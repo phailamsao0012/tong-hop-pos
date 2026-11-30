@@ -14,6 +14,8 @@ import { setPancakeTransport } from '@/lib/pancake/pancake';
 import { fakePancake } from '@/lib/demo/fake-pancake';
 import { DEMO_START, STAFF, UNITS, addDay, dayData, hrSnapshot, toSourceOrder, uuidOf, vnDayOfMs } from '@/lib/demo/world';
 import { MARKETING_TEAMS_KEY } from '@/lib/teams/marketing-teams';
+import { LUONG_CO_CHE_KEY } from '@/lib/luong/cai-dat';
+import { LUONG_AO } from '@/lib/demo/luong-ao';
 
 export const isDemo = () => env.DEMO_MODE === '1';
 
@@ -105,6 +107,9 @@ export async function ensureDemoSeed() {
   await db.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO NOTHING").bind(MARKETING_TEAMS_KEY, JSON.stringify((['HN', 'TN'] as const).map((b) => ({
     id: `mkt_${uuidOf(`mkt-team:${b}`)}`, name: b === 'HN' ? 'MKT Hà Nội' : 'MKT Thái Nguyên', memberIds: STAFF.filter((x) => x.dept === 'mkt' && x.branch === b).map((x) => x.id),
   }))), now).run();
+  // Cơ chế hoa hồng ẢO cho mục Lương (lib/demo/luong-ao.ts); chỉ ghi khi chưa có.
+  await db.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO NOTHING')
+    .bind(LUONG_CO_CHE_KEY, JSON.stringify({ ...LUONG_AO, capNhat: { luc: now, boi: 'demo' } }), now).run();
 }
 
 /**
