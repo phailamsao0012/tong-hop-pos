@@ -167,18 +167,75 @@ void test('mục Lương trên menu chỉ chủ hệ thống thấy, kể cả k
   for (const role of ['director', 'lead', 'staff', 'mentor'] as const) assert.equal(canView(parseAccess({ role, views_json: JSON.stringify(['luong', 'overview']) }), 'luong'), false, role);
 });
 
-void test('đối chiếu Tổng quan: tổng doanh số = DT đã nhận của Sale + CSKH cùng tháng, cùng POS (thế giới demo)', async () => {
+void test('đối chiếu Tổng quan: doanh số người đang làm = DT đã nhận của Sale + CSKH cùng tháng, cùng POS (thế giới demo 8 ngày)', async () => {
   resetSegmentReadyMemo();
-  const { raw, db } = await demoWorld(['2026-10-01', '2026-10-02'], Date.parse('2026-10-03T05:00:00Z'));
+  // 8 ngày đơn, "bây giờ" là 4 ngày sau ngày cuối: đủ thời gian để có đơn Đã nhận (2 ngày như trước thì chưa đơn nào giao xong).
+  const days = Array.from({ length: 8 }, (_, i) => `2026-10-${String(i + 1).padStart(2, '0')}`);
+  const { raw, db } = await demoWorld(days, Date.parse('2026-10-12T05:00:00Z'));
   try {
     raw.prepare('INSERT INTO app_settings(key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(SEGMENT_READY_KEY, SEGMENT_READY_VALUE, NOW);
     resetSegmentReadyMemo();
     await saveLuongSettings(db, { caiDat: LUONG_AO }, 'test', NOW);
     for (const pos of [[], ['thuy-san']]) {
-      const r = await hoaHongReport(db, '2026-10', pos, '2026-10-03');
+      const r = await hoaHongReport(db, '2026-10', pos, '2026-10-12');
       const [sale, cskh] = await Promise.all((['sale', 'cskh'] as const).map((team) => overviewReport({ posIds: pos, start: '2026-10-01', end: '2026-10-31', team })));
-      assert.ok(r.tong.doanhSo > 0, 'có doanh số');
-      assert.equal(r.tong.doanhSo, sale.current.total.receivedNet + cskh.current.total.receivedNet, `POS ${pos.join(',') || 'tất cả'}`);
+      const label = `POS ${pos.join(',') || 'tất cả'}`;
+      assert.ok(r.tong.doanhSo > 0, `có doanh số · ${label}`);
+      // Tổng quan bỏ người đã nghỉ; bảng Lương giữ họ (còn nợ hoa hồng) và gắn "đã nghỉ": so phần người đang làm, phần còn lại là người đã nghỉ.
+      const dangLam = r.rows.filter((x) => !x.daNghi).reduce((s, x) => s + x.doanhSo, 0);
+      assert.equal(dangLam, sale.current.total.receivedNet + cskh.current.total.receivedNet, label);
+      assert.equal(r.tong.doanhSo, dangLam + r.rows.filter((x) => x.daNghi).reduce((s, x) => s + x.doanhSo, 0));
     }
   } finally { resetSegmentReadyMemo(); raw.close(); }
+});
+
+void test('CSKH gợi ý theo POS chính (doanh số đã nhận lớn nhất trên mọi POS, không theo bộ lọc POS)', async () => {
+  const { raw, db } = world();
+  try {
+    await saveLuongSettings(db, { caiDat: LUONG_AO }, 'test', NOW);
+    const run = (sql: string, ...a: (string | number)[]) => raw.prepare(sql).run(...a);
+    // Gia: có số ở POS nhóm Gà và Mycos ảo (thuy-san) nhưng POS chính là bio-nano → CSKH Thái Nguyên.
+    for (const p of ['thuy-san', 'bio-nano']) run('INSERT INTO pos_users (id,pos_id,user_id,name,is_active,fetched_at) VALUES (?,?,?,?,1,?)', `${p}:u-gia`, p, 'u-gia', 'Gia CSKH', NOW);
+    run('INSERT INTO stats_daily (id,pos_id,day,seller_id,received_net,received_orders,orders,updated_at) VALUES (?,?,?,?,?,?,?,?)', 'ts:gia', 'thuy-san', '2026-11-03', 'u-gia', 10 * TR, 1, 1, NOW);
+    run('INSERT INTO stats_daily (id,pos_id,day,seller_id,received_net,received_orders,orders,updated_at) VALUES (?,?,?,?,?,?,?,?)', 'bn:gia', 'bio-nano', '2026-11-03', 'u-gia', 50 * TR, 5, 5, NOW);
+    // Hạnh: bằng doanh số hai POS, thuy-san nhiều đơn đã nhận hơn → POS chính thuy-san → CSKH Gà và Mycos.
+    for (const p of ['thuy-san', 'bio-nano']) run('INSERT INTO pos_users (id,pos_id,user_id,name,is_active,fetched_at) VALUES (?,?,?,?,1,?)', `${p}:u-hanh`, p, 'u-hanh', 'Hạnh CSKH', NOW);
+    run('INSERT INTO stats_daily (id,pos_id,day,seller_id,received_net,received_orders,orders,updated_at) VALUES (?,?,?,?,?,?,?,?)', 'ts:hanh', 'thuy-san', '2026-11-04', 'u-hanh', 20 * TR, 4, 4, NOW);
+    run('INSERT INTO stats_daily (id,pos_id,day,seller_id,received_net,received_orders,orders,updated_at) VALUES (?,?,?,?,?,?,?,?)', 'bn:hanh', 'bio-nano', '2026-11-04', 'u-hanh', 20 * TR, 2, 2, NOW);
+    const all = new Map((await hoaHongReport(db, THANG, [], TODAY)).rows.map((x) => [x.id, x]));
+    assert.deepEqual([all.get('u-gia')!.posChinh, all.get('u-gia')!.goiY], ['bio-nano', 'cskh-tn']);
+    assert.deepEqual([all.get('u-hanh')!.posChinh, all.get('u-hanh')!.goiY], ['thuy-san', 'cskh-ga-mycos']);
+    assert.deepEqual([all.get('u-cuc')!.posChinh, all.get('u-cuc')!.goiY], ['thuy-san', 'cskh-ga-mycos']);
+    // Lọc riêng thuy-san: Gia vẫn theo POS chính bio-nano, doanh số chỉ cộng thuy-san.
+    const ts = new Map((await hoaHongReport(db, THANG, ['thuy-san'], TODAY)).rows.map((x) => [x.id, x]));
+    assert.deepEqual([ts.get('u-gia')!.posChinh, ts.get('u-gia')!.coChe, ts.get('u-gia')!.doanhSo], ['bio-nano', 'cskh-tn', 10 * TR]);
+    // Gán tay vẫn ghi đè.
+    await saveLuongSettings(db, { gan: { 'u-gia': 'cskh-ga-mycos' } }, 'test', NOW);
+    const g = (await hoaHongReport(db, THANG, [], TODAY)).rows.find((x) => x.id === 'u-gia')!;
+    assert.deepEqual([g.coChe, g.goiY, g.ganTay], ['cskh-ga-mycos', 'cskh-tn', true]);
+  } finally { raw.close(); }
+});
+
+void test('người đã nghỉ trong tháng: còn doanh số đã nhận thì vẫn có dòng, gắn đã nghỉ; không có thì không hiện', async () => {
+  const { raw, db } = world();
+  try {
+    await saveLuongSettings(db, { caiDat: LUONG_AO }, 'test', NOW);
+    const run = (sql: string, ...a: (string | number | null)[]) => raw.prepare(sql).run(...a);
+    const nghi = (id: string, name: string, team: string, net: number) => {
+      run('INSERT INTO pos_users (id,pos_id,user_id,name,is_active,fetched_at) VALUES (?,?,?,?,1,?)', `bio-nano:${id}`, 'bio-nano', id, name, NOW);
+      run('INSERT INTO hr_pos_team (pos_user_id,employee_id,employee_name,team,status) VALUES (?,?,?,?,?)', id, `e-${id}`, name, team, 'da_nghi');
+      run('INSERT INTO stats_daily (id,pos_id,day,seller_id,received_net,received_orders,orders,updated_at) VALUES (?,?,?,?,?,?,?,?)', `bn:${id}`, 'bio-nano', '2026-11-05', id, net, net ? 3 : 0, 3, NOW);
+    };
+    nghi('u-hoa', 'Hoa SALE', 'sale', 90 * TR); // đã nghỉ, còn doanh số → có dòng
+    nghi('u-ich', 'Ích CSKH', 'cskh', 0); // đã nghỉ, không có đơn đã nhận → không hiện
+    nghi('u-kho', 'Khoa Kho', 'kho', 50 * TR); // đã nghỉ, không thuộc Sale / CSKH, không hậu tố → không hiện
+    const r = await hoaHongReport(db, THANG, [], TODAY);
+    const by = new Map(r.rows.map((x) => [x.id, x]));
+    assert.deepEqual([by.get('u-hoa')?.daNghi, by.get('u-hoa')?.boPhan, by.get('u-hoa')?.doanhSo], [true, 'sale', 90 * TR]);
+    assert.equal(by.get('u-hoa')!.tong, by.get('u-hoa')!.hoaHong + by.get('u-hoa')!.thuong);
+    assert.ok(by.get('u-hoa')!.tong > 0, 'vẫn có hoa hồng');
+    assert.equal(by.has('u-ich'), false);
+    assert.equal(by.has('u-kho'), false);
+    assert.equal(by.get('u-an')!.daNghi, false);
+  } finally { raw.close(); }
 });

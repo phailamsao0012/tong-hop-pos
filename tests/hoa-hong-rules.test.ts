@@ -100,14 +100,15 @@ void test('giai đoạn theo ngày vào làm', () => {
   assert.deepEqual(giaiDoanCuaThang('', '2026-11'), { giaiDoan: 'chinh-thuc', chuaRoNgayVao: true });
 });
 
-void test('gợi ý cơ chế: 4 trường hợp', () => {
+void test('gợi ý cơ chế: 4 trường hợp, CSKH theo POS chính', () => {
   const nhom = ['pos-ga', 'pos-mycos'];
-  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: 'Thái Nguyên', posIds: ['pos-ga'] }, nhom), 'sale-tn');
-  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: 'Hà Nội', posIds: ['pos-ga'] }, nhom), 'sale');
-  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: null, posIds: [] }, nhom), 'sale');
-  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: 'Hà Nội', posIds: ['pos-khac', 'pos-mycos'] }, nhom), 'cskh-ga-mycos');
-  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: 'Thái Nguyên', posIds: ['pos-khac'] }, nhom), 'cskh-tn');
-  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: null, posIds: ['pos-ga'] }, []), 'cskh-tn');
+  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: 'Thái Nguyên', posChinh: 'pos-ga' }, nhom), 'sale-tn');
+  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: 'Hà Nội', posChinh: 'pos-ga' }, nhom), 'sale');
+  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: null, posChinh: null }, nhom), 'sale');
+  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: 'Hà Nội', posChinh: 'pos-mycos' }, nhom), 'cskh-ga-mycos');
+  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: 'Thái Nguyên', posChinh: 'pos-khac' }, nhom), 'cskh-tn');
+  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: null, posChinh: null }, nhom), 'cskh-tn');
+  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: null, posChinh: 'pos-ga' }, []), 'cskh-tn');
 });
 
 void test('% đạt KPI', () => {

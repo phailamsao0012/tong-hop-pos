@@ -77,7 +77,7 @@ export function kiemGan(input: unknown): { gan?: GanCoChe; loi?: string } {
   if (entries.length > MAX_GAN) return { loi: `Tối đa ${MAX_GAN} người.` };
   const gan: GanCoChe = {};
   for (const [id, v] of entries) {
-    if (!id || id.length > 100 || [...id].some((ch) => ch.charCodeAt(0) < 32)) return { loi: 'Mã người không hợp lệ.' };
+    if (!id || id.length > 100 || Array.from(id).some((ch) => ch.charCodeAt(0) < 32)) return { loi: 'Mã người không hợp lệ.' };
     if (v === null || v === '') continue;
     if (!laMa(v)) return { loi: 'Mã cơ chế không hợp lệ.' };
     gan[id] = v;

@@ -102,16 +102,16 @@ export function giaiDoanCuaThang(ngayVaoLam: string | null | undefined, thang: s
   return { giaiDoan: lech <= 0 ? 'thu-viec-1' : lech === 1 ? 'thu-viec-2' : 'chinh-thuc', chuaRoNgayVao: false };
 }
 
-/** Người cần gợi ý cơ chế: bộ phận, văn phòng (tên, vd "Thái Nguyên"), các POS đang tính số. */
-export type NguoiGoiY = { boPhan: BoPhanLuong; vanPhong: string | null; posIds: string[] };
+/** Người cần gợi ý cơ chế: bộ phận, văn phòng (tên, vd "Thái Nguyên"), POS chính trong tháng (doanh số đã nhận lớn nhất trên mọi POS). */
+export type NguoiGoiY = { boPhan: BoPhanLuong; vanPhong: string | null; posChinh: string | null };
 
 const laThaiNguyen = (vanPhong: string | null) => /th[aá]i\s*nguy[eê]n/iu.test((vanPhong ?? '').normalize('NFC'));
 
-/** Sale ở văn phòng Thái Nguyên → Sale Thái Nguyên; Sale khác → Sale; CSKH thuộc POS nhóm Gà và Mycos → CSKH Gà và Mycos;
- *  CSKH còn lại → CSKH Thái Nguyên. Danh sách POS nhóm Gà và Mycos lấy từ cài đặt. */
+/** Sale ở văn phòng Thái Nguyên → Sale Thái Nguyên; Sale khác → Sale; CSKH có POS chính thuộc nhóm Gà và Mycos → CSKH Gà và Mycos;
+ *  CSKH còn lại → CSKH Thái Nguyên (Đầu não 30/11/2026: theo POS chính, không phải cứ có số ở POS nhóm là vào). Danh sách POS nhóm lấy từ cài đặt. */
 export function goiYCoChe(nguoi: NguoiGoiY, posNhomGaMycos: string[]): MaCoChe {
   if (nguoi.boPhan === 'sale') return laThaiNguyen(nguoi.vanPhong) ? 'sale-tn' : 'sale';
-  return nguoi.posIds.some((p) => posNhomGaMycos.includes(p)) ? 'cskh-ga-mycos' : 'cskh-tn';
+  return nguoi.posChinh !== null && posNhomGaMycos.includes(nguoi.posChinh) ? 'cskh-ga-mycos' : 'cskh-tn';
 }
 
 /** % đạt KPI (1 chữ số thập phân); chưa đặt KPI thì null. */

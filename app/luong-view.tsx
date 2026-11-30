@@ -3,13 +3,12 @@
 // Mục Lương (anh Vũ duyệt 30/11/2026): một bảng chung hoa hồng theo cơ chế cho Sale và CSKH, nút lọc từng cơ chế, chỉ chủ hệ thống xem.
 // Số tính ở máy chủ (lib/luong/hoa-hong-report.ts); trang chỉ hiện, sắp xếp, xuất Excel. Bậc thật nằm trong cài đặt, không ở repo.
 import { useMemo, useState } from 'react';
-import { Download, ListOrdered, Settings2, Wallet } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, ListOrdered, Settings2, Wallet } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { todayVn } from '@/lib/shared/report-time';
 import { TEN_CO_CHE, TEN_GIAI_DOAN, TONG_COT, TONG_CONG_THUC, type BacHoaHong, type CoChe, type MaCoChe } from '@/lib/luong/hoa-hong-rules';
 import type { BaoCaoHoaHong, DongHoaHong } from '@/lib/luong/hoa-hong-report';
-import { ChartCard, Definitions, EmptyState, ErrorBox, PageHeader, SegmentedControl, SkeletonTable, SortTh, StatusChip, TableWrap, ThinkingLine, posName, short, toast, useSort, vi, type Tone } from './ui-kit';
+import { ChartCard, Definitions, EmptyState, ErrorBox, PageHeader, SegmentedControl, SkeletonTable, SortTh, TableWrap, ThinkingLine, posName, short, toast, useSort, vi } from './ui-kit';
 import { useApi } from './use-api';
 import { usePosIds } from './pos-store';
 import { PosChips } from './overview-view';
@@ -34,15 +33,26 @@ const bacDat = (r: DongHoaHong) => r.theoThuViec ? 'Mức thử việc' : r.bac 
 /** Tiêu đề cột dài xuống dòng (giữ bảng vừa màn 1366 không thanh kéo ngang). */
 const hai = (s: string, rong = '5.5rem') => <span className="inline-block whitespace-normal leading-tight" style={{ maxWidth: rong }}>{s}</span>;
 const GIAI_DOAN_NGAN: Record<DongHoaHong['giaiDoan'], string> = { 'thu-viec-1': 'Thử việc 1', 'thu-viec-2': 'Thử việc 2', 'chinh-thuc': 'Chính thức' };
-const giaiDoanTone = (r: DongHoaHong): Tone => r.giaiDoan === 'chinh-thuc' ? 'gray' : 'orange';
+/** Tháng trước / sau của "yyyy-mm". */
+const doiThang = (m: string, n: number) => { const d = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 
-type SortKey = 'ten' | 'coChe' | 'giaiDoan' | 'doanhSo' | 'kpi' | 'phanTramDat' | 'bac' | 'phanTram' | 'hoaHong' | 'thuong' | 'tong' | 'conThieu';
+/** Chọn tháng kiểu của web (chữ tiếng Việt, nút tháng trước / sau), không dùng ô tháng của trình duyệt (hiện chữ tiếng Anh). */
+function ChonThang({ thang, onChange }: { thang: string; onChange: (m: string) => void }) {
+  const nay = todayVn().slice(0, 7);
+  return (
+    <div className="inline-flex items-center gap-1 rounded-xl border border-line bg-surface px-1 py-0.5">
+      <button type="button" className="btn icon" aria-label="Tháng trước" title="Tháng trước" onClick={() => onChange(doiThang(thang, -1))}><ChevronLeft size={15} /></button>
+      <output className="num min-w-[6.5rem] text-center text-[13px] font-semibold text-ink" aria-live="polite">Tháng {thangText(thang)}</output>
+      <button type="button" className="btn icon" aria-label="Tháng sau" title="Tháng sau" disabled={thang >= nay} onClick={() => onChange(doiThang(thang, 1))}><ChevronRight size={15} /></button>
+    </div>
+  );
+}
+
+type SortKey = 'ten' | 'coChe' | 'doanhSo' | 'phanTramDat' | 'phanTram' | 'hoaHong' | 'thuong' | 'tong' | 'conThieu';
 const sortValue = (r: DongHoaHong, k: SortKey): number | string | null => {
   switch (k) {
     case 'ten': return r.ten;
     case 'coChe': return TEN_CO_CHE[r.coChe];
-    case 'giaiDoan': return r.giaiDoan;
-    case 'bac': return r.theoThuViec ? -0.5 : r.bac;
     case 'conThieu': return r.conThieuDeLenBac;
     default: return r[k];
   }
@@ -70,7 +80,7 @@ export function LuongView({ onOpenSettings }: { onOpenSettings?: () => void }) {
       [`Hoa hồng tháng ${thangText(data.thang)} · ${loc === 'all' ? 'Tất cả cơ chế' : TEN_CO_CHE[loc]} · POS: ${data.posIds.map(posName).join(', ')}`],
       [TONG_CONG_THUC + '. ' + phamVi], [],
       head,
-      ...sorted.map((r) => [r.ten, r.boPhan === 'sale' ? 'Sale' : 'CSKH', coCheCua(r.coChe)?.ten ?? TEN_CO_CHE[r.coChe], TEN_GIAI_DOAN[r.giaiDoan], r.ngayVaoLam ?? 'Chưa rõ',
+      ...sorted.map((r) => [r.daNghi ? `${r.ten} (đã nghỉ)` : r.ten, r.boPhan === 'sale' ? 'Sale' : 'CSKH', coCheCua(r.coChe)?.ten ?? TEN_CO_CHE[r.coChe], TEN_GIAI_DOAN[r.giaiDoan], r.ngayVaoLam ?? 'Chưa rõ',
         r.doanhSo, r.donDaNhan, r.kpi || '', r.phanTramDat ?? '', bacDat(r), r.phanTram, r.hoaHong, r.thuong, r.tong, r.conThieuDeLenBac ?? '']),
       [`Tổng ${rows.length} người`, '', '', '', '', tong.doanhSo, '', '', '', '', '', tong.hoaHong, tong.thuong, tong.tong, ''],
     ]), 'Hoa hồng');
@@ -83,7 +93,7 @@ export function LuongView({ onOpenSettings }: { onOpenSettings?: () => void }) {
       <PageHeader eyebrow={`Tháng ${thangText(thang)} · ${posIds.length} POS`} title="Lương · Hoa hồng Sale và CSKH"
         subtitle="Hoa hồng theo cơ chế của từng người, tính trên doanh số giao thành công trong tháng"
         actions={<div className="flex flex-wrap items-center gap-2">
-          <Input type="month" className="h-8 w-auto" aria-label="Tháng tính hoa hồng" value={thang} max={todayVn().slice(0, 7)} onChange={(e) => { if (e.target.value) setThang(e.target.value); }} />
+          <ChonThang thang={thang} onChange={setThang} />
           <button type="button" className="btn" onClick={() => void xuatExcel()} disabled={!data?.rows.length}><Download size={14} />Xuất Excel</button>
           {onOpenSettings && <button type="button" className="btn" onClick={onOpenSettings}><Settings2 size={14} />Cơ chế hoa hồng</button>}
         </div>} />
@@ -112,13 +122,10 @@ export function LuongView({ onOpenSettings }: { onOpenSettings?: () => void }) {
                 <table className="tbl compact text-[12px]">
                   <thead><tr>
                     <SortTh k="ten" label="Nhân viên" sort={sort} align="left" />
-                    <SortTh k="coChe" label="Cơ chế" sort={sort} align="left" />
-                    <SortTh k="giaiDoan" label="Giai đoạn" sort={sort} align="left" />
+                    <SortTh k="coChe" label={hai('Cơ chế · giai đoạn', '6rem')} sort={sort} align="left" />
                     <SortTh k="doanhSo" label={hai('Doanh số giao thành công')} sort={sort} />
-                    <SortTh k="kpi" label="KPI" sort={sort} />
-                    <SortTh k="phanTramDat" label="% đạt" sort={sort} />
-                    <SortTh k="bac" label="Bậc đạt" sort={sort} align="left" />
-                    <SortTh k="phanTram" label={hai('% hoa hồng', '3.5rem')} sort={sort} />
+                    <SortTh k="phanTramDat" label={hai('KPI · % đạt', '4rem')} sort={sort} />
+                    <SortTh k="phanTram" label={hai('Bậc đạt · % hoa hồng', '5rem')} sort={sort} align="left" />
                     <SortTh k="hoaHong" label="Hoa hồng" sort={sort} />
                     <SortTh k="thuong" label={hai('Thưởng doanh số', '4.5rem')} sort={sort} />
                     <SortTh k="tong" full={TONG_COT} sort={sort}
@@ -129,15 +136,23 @@ export function LuongView({ onOpenSettings }: { onOpenSettings?: () => void }) {
                     <tr key={r.id} className="cursor-pointer" onClick={() => setChon(r)}>
                       <td className="min-w-[7rem] text-left font-medium">
                         {r.ten}
-                        {r.ganTay && <span className="ml-1.5 text-[10.5px] text-ink-3" title={`Gán tay; gợi ý: ${TEN_CO_CHE[r.goiY]}`}>gán tay</span>}
+                        {r.daNghi && <span className="ml-1.5 rounded bg-surface-2 px-1 text-[10.5px] font-normal text-ink-3" title="Đã nghỉ theo web nhân sự; vẫn tính hoa hồng các đơn đã nhận trong tháng">đã nghỉ</span>}
+                        {r.ganTay && <span className="ml-1.5 text-[10.5px] font-normal text-ink-3" title={`Gán tay; gợi ý: ${TEN_CO_CHE[r.goiY]}`}>gán tay</span>}
                       </td>
-                      <td className="max-w-[6rem] text-left">{coCheCua(r.coChe)?.ten ?? TEN_CO_CHE[r.coChe]}{!r.coCaiDat && <span className="block text-[10.5px] text-warn">chưa nhập bậc</span>}</td>
-                      <td className="text-left"><span title={TEN_GIAI_DOAN[r.giaiDoan]}><StatusChip tone={giaiDoanTone(r)} className="whitespace-nowrap">{GIAI_DOAN_NGAN[r.giaiDoan]}</StatusChip></span>{r.chuaRoNgayVao && <span className="block text-[10.5px] text-warn">chưa rõ ngày vào</span>}</td>
+                      <td className="text-left">
+                        <span className="block whitespace-nowrap">{coCheCua(r.coChe)?.ten ?? TEN_CO_CHE[r.coChe]}</span>
+                        <span className={`block text-[10.5px] ${r.giaiDoan === 'chinh-thuc' ? 'text-ink-3' : 'text-t-orange'}`} title={TEN_GIAI_DOAN[r.giaiDoan]}>{GIAI_DOAN_NGAN[r.giaiDoan]}{r.chuaRoNgayVao ? ' · chưa rõ ngày vào' : ''}</span>
+                        {!r.coCaiDat && <span className="block text-[10.5px] text-warn">chưa nhập bậc</span>}
+                      </td>
                       <td className="num r text-right" title={`${dong(r.doanhSo)} ₫ · ${vi.format(r.donDaNhan)} đơn`}>{short(r.doanhSo)}</td>
-                      <td className="num r text-right" title={r.kpi ? `${dong(r.kpi)} ₫` : undefined}>{r.kpi ? short(r.kpi) : '—'}</td>
-                      <td className="num r text-right">{r.phanTramDat === null ? '—' : phanTram(r.phanTramDat)}</td>
-                      <td className="text-left">{bacDat(r)}</td>
-                      <td className="num r text-right">{phanTram(r.phanTram)}</td>
+                      <td className="num r text-right" title={r.kpi ? `KPI ${dong(r.kpi)} ₫` : undefined}>
+                        <span className="block">{r.kpi ? short(r.kpi) : '—'}</span>
+                        <span className="block text-[10.5px] text-ink-3">{r.phanTramDat === null ? '—' : phanTram(r.phanTramDat)}</span>
+                      </td>
+                      <td className="text-left">
+                        <span className="block whitespace-nowrap">{bacDat(r)}</span>
+                        <span className="num block text-[10.5px] text-ink-3">{phanTram(r.phanTram)}</span>
+                      </td>
                       <td className="num r text-right">{dong(r.hoaHong)}</td>
                       <td className="num r text-right">{dong(r.thuong)}</td>
                       <td className="num r text-right font-semibold">{dong(r.tong)}</td>
@@ -145,14 +160,13 @@ export function LuongView({ onOpenSettings }: { onOpenSettings?: () => void }) {
                     </tr>
                   ))}</tbody>
                   <tfoot><tr className="font-semibold">
-                    <td className="text-left">Tổng {vi.format(rows.length)} người</td>
-                    <td /><td />
+                    <td className="text-left" colSpan={2}>Tổng {vi.format(rows.length)} người</td>
                     <td className="num r text-right" title={`${dong(tong.doanhSo)} ₫`}>{short(tong.doanhSo)}</td>
-                    <td /><td /><td /><td />
+                    <td className="text-left text-[10.5px] font-normal text-ink-3" colSpan={2}>{TONG_CONG_THUC}</td>
                     <td className="num r text-right">{dong(tong.hoaHong)}</td>
                     <td className="num r text-right">{dong(tong.thuong)}</td>
                     <td className="num r text-right">{dong(tong.tong)}</td>
-                    <td />
+                    <td className="num r text-right text-ink-3">—</td>
                   </tr></tfoot>
                 </table>
               </TableWrap>
@@ -191,7 +205,7 @@ function ChiTiet({ r, coChe, thang, start, end }: { r: DongHoaHong; coChe: CoChe
   const moc = coChe?.thuViec && r.giaiDoan !== 'chinh-thuc' ? coChe.thuViec[r.giaiDoan === 'thu-viec-1' ? 0 : 1] : null;
   const buoc: [string, string][] = [
     ['Doanh số giao thành công', `${dong(r.doanhSo)} ₫ · ${vi.format(r.donDaNhan)} đơn đã nhận${r.theoPos.length > 1 ? ` (${r.theoPos.map((p) => `${posName(p.posId)} ${short(p.doanhSo)}`).join(', ')})` : ''}`],
-    ['Cơ chế', `${coChe?.ten ?? TEN_CO_CHE[r.coChe]}${r.ganTay ? ' (gán tay)' : ' (gợi ý theo bộ phận, văn phòng, POS)'}`],
+    ['Cơ chế', `${coChe?.ten ?? TEN_CO_CHE[r.coChe]} · ${r.ganTay ? `gán tay (gợi ý: ${TEN_CO_CHE[r.goiY]})` : r.boPhan === 'cskh' ? `gợi ý theo POS chính: ${r.posChinh ? posName(r.posChinh) : 'chưa rõ'}` : `gợi ý theo văn phòng: ${r.vanPhong ?? 'chưa rõ'}`}`],
     ['Giai đoạn', `${TEN_GIAI_DOAN[r.giaiDoan]} · ngày vào làm ${ngay(r.ngayVaoLam)}${r.chuaRoNgayVao ? ' (chưa rõ, tính như chính thức)' : ''}`],
     ['Bậc đạt', !coChe ? 'Cơ chế này chưa nhập bậc nên chưa tính.'
       : r.theoThuViec ? `Đạt mốc thử việc ${moc === null ? '' : `${dong(moc)} ₫`}: hưởng ${phanTram(r.phanTram)}, không có thưởng.`
@@ -206,7 +220,7 @@ function ChiTiet({ r, coChe, thang, start, end }: { r: DongHoaHong; coChe: CoChe
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{r.ten}</DialogTitle>
+        <DialogTitle>{r.ten}{r.daNghi && <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 align-middle text-[11px] font-normal text-ink-3">đã nghỉ</span>}</DialogTitle>
         <DialogDescription>Hoa hồng tháng {thangText(thang)} · {r.boPhan === 'sale' ? 'Sale' : 'CSKH'}{r.vanPhong ? ` · ${r.vanPhong}` : ''}</DialogDescription>
       </DialogHeader>
       <ol className="space-y-2 text-[13px]">

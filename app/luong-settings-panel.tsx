@@ -24,6 +24,8 @@ const soChu = (n: number | null | undefined) => (n === null || n === undefined ?
 /** Tiền gõ có dấu chấm, phẩy, khoảng trắng ("1.000.000") → số đồng; trống → null. */
 const docTien = (s: string) => { const d = s.replace(/\D/g, ''); return d ? Number(d) : null; };
 const docPhanTram = (s: string) => { const t = s.trim().replace(',', '.'); return t ? Number(t) : null; };
+/** Mã ô nhập (cho nhãn htmlFor). */
+const fid = (id: MaCoChe, f: string) => `luong-${id}-${f}`;
 const BAC_TRONG: BacNhap = { tu: '', den: '', tuLoaiTru: false, phanTram: '', thuong: '' };
 
 function sangNhap(id: MaCoChe, c: CoChe | undefined): CoCheNhap {
@@ -92,22 +94,22 @@ function CoCheEditor({ caiDat, onSaved }: { caiDat: CaiDatLuong; onSaved: () => 
             {c.dung && (
               <div className="mt-3 space-y-3">
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                  <label className="text-[12px] text-ink-2">Tên hiện trên bảng<Input value={c.ten} onChange={(e) => sua(c.id, { ten: e.target.value })} /></label>
-                  <label className="text-[12px] text-ink-2">KPI doanh số tháng (đ)<Input inputMode="numeric" value={c.kpi} onChange={(e) => sua(c.id, { kpi: e.target.value })} /></label>
-                  <label className="flex items-center gap-2 self-end text-[12px] text-ink-2"><Switch checked={c.coThuViec} onCheckedChange={(v) => sua(c.id, { coThuViec: v })} />Có mức thử việc riêng</label>
+                  <div className="text-[12px] text-ink-2"><label htmlFor={fid(c.id, 'ten')}>Tên hiện trên bảng</label><Input id={fid(c.id, 'ten')} value={c.ten} onChange={(e) => sua(c.id, { ten: e.target.value })} /></div>
+                  <div className="text-[12px] text-ink-2"><label htmlFor={fid(c.id, 'kpi')}>KPI doanh số tháng (đ)</label><Input id={fid(c.id, 'kpi')} inputMode="numeric" value={c.kpi} onChange={(e) => sua(c.id, { kpi: e.target.value })} /></div>
+                  <div className="flex items-center gap-2 self-end text-[12px] text-ink-2"><Switch checked={c.coThuViec} onCheckedChange={(v) => sua(c.id, { coThuViec: v })} aria-label={`${TEN_CO_CHE[c.id]}: có mức thử việc riêng`} /><span>Có mức thử việc riêng</span></div>
                 </div>
                 {c.coThuViec && (
                   <div className="grid gap-2 sm:grid-cols-3">
-                    <label className="text-[12px] text-ink-2">Mốc thử việc tháng 1 (đ)<Input inputMode="numeric" value={c.m1} onChange={(e) => sua(c.id, { m1: e.target.value })} /></label>
-                    <label className="text-[12px] text-ink-2">Mốc thử việc tháng 2 (đ)<Input inputMode="numeric" value={c.m2} onChange={(e) => sua(c.id, { m2: e.target.value })} /></label>
-                    <label className="text-[12px] text-ink-2">% hoa hồng khi đạt mốc thử việc<Input inputMode="decimal" value={c.ptThuViec} onChange={(e) => sua(c.id, { ptThuViec: e.target.value })} /></label>
+                    <div className="text-[12px] text-ink-2"><label htmlFor={fid(c.id, 'm1')}>Mốc thử việc tháng 1 (đ)</label><Input id={fid(c.id, 'm1')} inputMode="numeric" value={c.m1} onChange={(e) => sua(c.id, { m1: e.target.value })} /></div>
+                    <div className="text-[12px] text-ink-2"><label htmlFor={fid(c.id, 'm2')}>Mốc thử việc tháng 2 (đ)</label><Input id={fid(c.id, 'm2')} inputMode="numeric" value={c.m2} onChange={(e) => sua(c.id, { m2: e.target.value })} /></div>
+                    <div className="text-[12px] text-ink-2"><label htmlFor={fid(c.id, 'pt')}>% hoa hồng khi đạt mốc thử việc</label><Input id={fid(c.id, 'pt')} inputMode="decimal" value={c.ptThuViec} onChange={(e) => sua(c.id, { ptThuViec: e.target.value })} /></div>
                   </div>
                 )}
                 <TableWrap>
                   <table className="tbl text-[12.5px]">
                     <thead><tr>
                       <th className="text-left">Bậc</th><th className="text-left">Từ (đ)</th><th className="text-left">Đúng mốc chưa tính</th>
-                      <th className="text-left">Đến dưới (đ, trống = không giới hạn)</th><th className="text-left">% hoa hồng</th><th className="text-left">Thưởng doanh số (đ)</th><th />
+                      <th className="text-left">Đến dưới (đ, trống = không giới hạn)</th><th className="text-left">% hoa hồng</th><th className="text-left">Thưởng doanh số (đ)</th><th className="text-left">Xoá</th>
                     </tr></thead>
                     <tbody>{c.bac.map((b, i) => (
                       <tr key={i}>
@@ -160,7 +162,7 @@ function GanEditor({ gan, coChe, onSaved }: { gan: GanCoChe; coChe: CoChe[]; onS
               <thead><tr><th className="text-left">Nhân viên</th><th className="text-left">Bộ phận</th><th className="text-left">Văn phòng</th><th className="text-left">Cơ chế</th></tr></thead>
               <tbody>{rows.map((r) => (
                 <tr key={r.id}>
-                  <td className="text-left font-medium">{r.ten}</td>
+                  <td className="text-left font-medium">{r.ten}{r.daNghi && <span className="ml-1.5 text-[10.5px] font-normal text-ink-3">đã nghỉ</span>}</td>
                   <td className="text-left">{r.boPhan === 'sale' ? 'Sale' : 'CSKH'}</td>
                   <td className="text-left">{r.vanPhong ?? '—'}</td>
                   <td className="text-left">
