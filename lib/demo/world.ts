@@ -444,6 +444,34 @@ export function dayData(posId: string, day: string): DayData {
         created_by: { id: holder.id, name: pancakeName(holder), fb_name: pancakeName(holder) } },
     });
   }
+  // 4) Ghi chú ảo đủ các trường hợp của luật đếm cuộc (30/11/2026, lib/reports/calls-rules.ts), khoảng cách ngày một lần:
+  //    knm, "dd/mm knm x2" liền sau cùng khách (cùng cuộc, không nghe máy), khách khác chen giữa, sáng gọi chiều gọi lại,
+  //    trùng nội dung, hai khách sát nhau dưới 1 phút, ghi ngoài giờ. Luồng số ngẫu nhiên riêng nên các ghi chú ở trên không đổi.
+  const sr = rng(`note-scenario:${posId}:${day}`);
+  if (di > 3 && sr() < 0.5) {
+    const x = pastCustomer(sr, posId, day, start, 2), y = pastCustomer(sr, posId, day, start, 2), z = pastCustomer(sr, posId, day, start, 2);
+    const holder = x ? holderOf(x.customerId, branchOf(x.sellerId), day) : null;
+    if (x && y && z && holder && y.customerId !== x.customerId && z.customerId !== x.customerId && z.customerId !== y.customerId) {
+      const script: [DemoOrder, number, string][] = [
+        [x, 8 * 60 + 5, 'knm'],
+        [x, 8 * 60 + 12, `${day.slice(8, 10)}/${day.slice(5, 7)} knm x2`],
+        [y, 8 * 60 + 40, 'Hướng dẫn liều dùng và thời điểm tạt, khách đã hiểu.'],
+        [x, 8 * 60 + 50, 'Khách gọi lại, tư vấn combo xử lý nước đầu vụ.'],
+        [z, 9 * 60 + 10, 'Hướng dẫn liều dùng và thời điểm tạt, khách đã hiểu.'],
+        [y, 9 * 60 + 10.5, 'Khách hẹn gọi lại sau 3 ngày khi xử lý xong ao.'],
+        [x, 14 * 60 + 30, 'Gọi lại theo hẹn chiều, khách chốt thêm men tiêu hóa.'],
+        [z, 19 * 60, 'Khách nhắn hỏi lại giá, đã báo giá.'],
+      ];
+      script.forEach(([c, minute, message], i) => {
+        const at = start + Math.round(minute * MIN);
+        out.notes.push({
+          posId, customer: c, at,
+          note: { id: uuidOf(`note-scenario:${posId}:${day}:${i}`), message, created_at: Math.floor(at / 1000), updated_at: Math.floor(at / 1000), order_id: null,
+            created_by: { id: holder.id, name: pancakeName(holder), fb_name: pancakeName(holder) } },
+        });
+      });
+    }
+  }
   dayCache.set(ck, out);
   return out;
 }
