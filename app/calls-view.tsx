@@ -28,13 +28,39 @@ import { Th,
   dmy, dt, posVar, short, timeOnly, toast, useMotionOK, vi, type SortState,
 } from './ui-kit';
 import { saveXlsx } from '@/app/save-xlsx';
+import { DAI_GIO_SO_O, DAI_GIO_TU, NHAN_SOI_TEN, mucTrong, tiLeNgheMay, type NhanSoi } from '@/lib/reports/calls-rules';
 
 type DayStat = { notes: number; customers: number; orders: number; net: number };
 type Staff = { authorId: string; name: string; department: string | null; assigned: number; notes: number; customers: number; orders: number; net: number; activeDays: number; byDay: Record<string, DayStat> };
 type Backfill = { posId: string; completed: boolean; page: number; done: number; total: number | null; percent: number | null }[];
 type Report = { period: { start: string; end: string; days: string[] }; staff: Staff[]; coverage: { customers: number; notes: number; firstNote: string | null; lastFetch: string | null; backfill?: Backfill; pendingCustomers?: number; unknownAuthorNotes?: number; unknownAuthors?: number }; definitions: Record<string, string> };
-type HistoryItem = { id: string; posId: string; posName: string; day: string; createdAt: string; author: string; customer: string; phone: string | null; message: string; source: string; assignedTo: string | null; customerSuccessOrders: number | null; customerPurchased: number | null; orders: { id: string; orderId: string; statusName: string; net: number; confirmedAt: string | null; items: string; seller: string | null }[] };
-type History = { authorId: string; author: string; period: { start: string; end: string }; days: { day: string; calls: number; customers: number; orders: number; net: number; aov: number | null }[]; items: HistoryItem[] };
+// Trường luật đếm cuộc (30/11/2026) đều tuỳ chọn: số "lần cuối" lưu trên trình duyệt từ bản cũ không có, không được làm vỡ trang.
+type HistoryItem = { id: string; posId: string; posName: string; day: string; createdAt: string; author: string; customer: string; phone: string | null; message: string; source: string; assignedTo: string | null; customerSuccessOrders: number | null; customerPurchased: number | null; orders: { id: string; orderId: string; statusName: string; net: number; confirmedAt: string | null; items: string; seller: string | null }[];
+  nhan?: NhanSoi[]; khongNgheMayLan?: number | null; gopVao?: string | null; gopVaoLuc?: string | null; gio?: number | null };
+type HistoryDay = { day: string; calls: number; customers: number; orders: number; net: number; aov: number | null;
+  cuoc?: number; khongNgheMay?: number; goiDuoc?: number; theoGio?: number[]; gioCoGhi?: number; quangTrongPhut?: number | null; canSoi?: number };
+type History = { authorId: string; author: string; period: { start: string; end: string }; days: HistoryDay[]; items: HistoryItem[] };
+const SCOPE_LINE = 'Đếm theo ghi chú Pancake, không phải nhật ký cuộc gọi';
+const knmLabel = (n: number) => n > 1 ? `không nghe máy ${n} lần` : 'không nghe máy';
+const gapText = (m: number | null | undefined) => m == null ? '—' : m >= 60 ? `${Math.floor(m / 60)} giờ ${m % 60 ? `${m % 60} phút` : ''}`.trim() : `${m} phút`;
+/** Dải 11 ô 7h–17h: đậm theo số cuộc, ô trắng là trống, ô 12h (nghỉ trưa) gạch chéo; bấm một ô để lọc giờ đó, bấm lại để bỏ. */
+function HourStrip({ counts, active, onPick, size = 'md' }: { counts: number[]; active?: number | null; onPick?: (hour: number | null) => void; size?: 'sm' | 'md' }) {
+  const max = Math.max(1, ...counts);
+  const cell = size === 'sm' ? 'h-4 w-4 text-[9px]' : 'h-7 min-w-7 px-1 text-[11px]';
+  return (
+    <span className="inline-flex gap-0.5" role={onPick ? 'group' : undefined} aria-label="Số cuộc theo giờ 7h–17h">
+      {counts.map((n, i) => {
+        const hour = DAI_GIO_TU + i, lunch = hour === 12, on = active === hour;
+        const style = n ? { background: `color-mix(in oklab, var(--primary) ${Math.round(18 + (n / max) * 72)}%, transparent)` } : undefined;
+        const cls = `num inline-flex items-center justify-center rounded-[4px] border ${on ? 'border-ink' : 'border-line'} ${cell} ${n / max > 0.55 ? 'text-white' : 'text-ink-2'} ${!n && lunch ? 'bg-[repeating-linear-gradient(45deg,var(--line)_0_2px,transparent_2px_6px)]' : ''}`;
+        const title = `${hour}h${lunch ? ' (nghỉ trưa)' : ''}: ${n} cuộc`;
+        return onPick
+          ? <button key={hour} type="button" className={`${cls} cursor-pointer`} style={style} title={title} aria-pressed={on} onClick={(e) => { e.stopPropagation(); onPick(on ? null : hour); }}>{size === 'md' ? (n || '') : ''}</button>
+          : <span key={hour} className={cls} style={style} title={title}>{size === 'md' ? (n || '') : ''}</span>;
+      })}
+    </span>
+  );
+}
 type CallSort = 'perDay' | 'notes' | 'customers' | 'assigned' | 'name';
 const CALL_SORT_LABELS: Record<CallSort, string> = { perDay: 'Theo ngày (cuộc/khách)', notes: 'Cuộc gọi', customers: 'Khách đã gọi', assigned: 'Data đang cầm', name: 'Tên' };
 /** Dòng bảng bấm được: Tab tới được, Enter / Space mở; phím bấm trên nút con bên trong không kích hoạt dòng. */
@@ -62,6 +88,8 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
   const [historyState, setHistoryState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [historyError, setHistoryError] = useState<string | null>(null);
   const histCtrl = useRef<AbortController | null>(null);
+  // Ô giờ đang lọc trong khung Lịch sử (7…17), null = mọi giờ.
+  const [hourFilter, setHourFilter] = useState<number | null>(null);
 
   // Số "lần cuối" hiện ngay từ trình duyệt (useApi), máy chủ trả số mới thì thay; đổi kỳ / POS thì tải lại theo URL mới (request cũ bị huỷ).
   const url = useMemo(() => `/api/reports/calls?${new URLSearchParams({ start, end, posIds: posIds.join(','), team })}`, [start, end, posIds, team]);
@@ -75,7 +103,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
   const openHistory = async (s: Staff) => {
     histCtrl.current?.abort();
     const ac = new AbortController(); histCtrl.current = ac;
-    setSelected(s); setHistory(null); setHistoryError(null); setHistoryState('loading');
+    setSelected(s); setHistory(null); setHistoryError(null); setHistoryState('loading'); setHourFilter(null);
     try {
       const r = await fetch(`/api/reports/calls/history?${new URLSearchParams({ authorId: s.authorId, start, end, posIds: posIds.join(',') })}`, { cache: 'no-store', signal: ac.signal });
       const body = await r.json().catch(() => ({})) as History & { error?: string };
@@ -133,16 +161,20 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
       [`Lịch sử cuộc gọi · ${history.author} · ${history.period.start} → ${history.period.end}`], [],
-      ['Ngày', 'Giờ gọi', 'Nhân viên', 'POS', 'Khách hàng', 'SĐT', 'Nội dung ghi chú', 'Khách được phân công cho', 'Khách đã mua (lần)', 'Khách đã mua (tiền)', 'Nguồn ghi chú'],
-      ...history.items.map((it) => [it.day, timeOnly(it.createdAt), it.author, it.posName, it.customer, it.phone ?? '', it.message, it.assignedTo ?? '', it.customerSuccessOrders ?? '', it.customerPurchased ?? '', it.source === 'order' ? 'Từ đơn hàng' : 'Từ hồ sơ khách']),
+      ['Ngày', 'Giờ gọi', 'Nhân viên', 'POS', 'Khách hàng', 'SĐT', 'Nội dung ghi chú', 'Khách được phân công cho', 'Khách đã mua (lần)', 'Khách đã mua (tiền)', 'Nguồn ghi chú', 'Không nghe máy (lần)', 'Cùng cuộc với ghi chú lúc', 'Cần soi'],
+      ...history.items.map((it) => [it.day, timeOnly(it.createdAt), it.author, it.posName, it.customer, it.phone ?? '', it.message, it.assignedTo ?? '', it.customerSuccessOrders ?? '', it.customerPurchased ?? '', it.source === 'order' ? 'Từ đơn hàng' : 'Từ hồ sơ khách',
+        it.khongNgheMayLan ?? '', it.gopVaoLuc ? timeOnly(it.gopVaoLuc) : '', (it.nhan ?? []).map((n) => NHAN_SOI_TEN[n]).join(', ')]),
     ]), 'Lịch sử');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Ngày', 'Cuộc gọi', 'Số khách'], ...history.days.map((d) => [d.day, d.calls, d.customers])]), 'Theo ngày');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+      ['Ngày', 'Ghi chú', 'Cuộc gọi (sau gộp)', 'Gọi được', 'Không nghe máy', '% nghe máy', 'Số khách', 'Giờ có ghi (/9)', 'Quãng trống dài nhất (phút)', 'Ghi chú cần soi'],
+      ...history.days.map((d) => { const r = tiLeNgheMay(d.goiDuoc ?? 0, d.cuoc ?? 0); return [d.day, d.calls, d.cuoc ?? '', d.goiDuoc ?? '', d.khongNgheMay ?? '', r === null ? '' : Number((r * 100).toFixed(1)), d.customers, d.gioCoGhi ?? '', d.quangTrongPhut ?? '', d.canSoi ?? '']; }),
+    ]), 'Theo ngày');
     saveXlsx(XLSX, wb, `lich-su-goi_${history.author.replace(/\s+/g, '-')}_${history.period.start}_${history.period.end}.xlsx`);
   };
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`} title="Cuộc gọi CSKH" subtitle="Mỗi ghi chú trên hồ sơ khách Pancake = một cuộc gọi"
+      <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`} title="Cuộc gọi CSKH" subtitle={SCOPE_LINE}
         actions={<><StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />{canExport && <Button variant="outline" onClick={exportStaff} disabled={!report}><FileDown size={14} />Xuất Excel bảng nhân viên</Button>}</>} />
       <CskhFocusBar />
       <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset}
@@ -271,42 +303,71 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                 <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 pt-4 pb-3 pr-12">
                   <div className="min-w-0">
                     <DialogTitle className="flex items-center gap-2 text-base"><PhoneCall size={16} className="shrink-0 text-primary" />Lịch sử cuộc gọi · {selected.name}</DialogTitle>
-                    <DialogDescription className="mt-0.5 text-xs">{`${periodLabel} · mỗi dòng một ghi chú; đơn chốt cùng ngày của khách đó gắn vào ghi chú đầu tiên trong ngày · tổng đơn chốt/doanh thu theo ngày tính theo người bán trên đơn`}</DialogDescription>
+                    <DialogDescription className="mt-0.5 text-xs">{`${periodLabel} · ${SCOPE_LINE.toLowerCase()} · mỗi dòng một ghi chú; ghi chú cùng khách liền nhau dưới 30 phút gộp một cuộc; đơn chốt cùng ngày của khách đó gắn vào ghi chú đầu tiên trong ngày · tổng đơn chốt/doanh thu theo ngày tính theo người bán trên đơn`}</DialogDescription>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">{canExport && <Button size="sm" onClick={exportHistory} disabled={!history}><FileDown size={14} />Xuất Excel lịch sử</Button>}<Button size="sm" variant="ghost" onClick={closeHistory}>Đóng</Button></div>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
                 {historyState === 'loading' && <SkeletonTable rows={5} cols={6} />}
                 {historyState === 'error' && <ErrorBox error={historyError ?? 'Không tải được lịch sử cuộc gọi.'} onRetry={() => void openHistory(selected)} />}
-                {history && (
+                {history && (() => {
+                  // Dải giờ của cả kỳ = tổng cuộc theo giờ của từng ngày; bấm một ô để chỉ xem ghi chú trong giờ đó.
+                  const hours = Array.from({ length: DAI_GIO_SO_O }, (_, i) => history.days.reduce((a, d) => a + (d.theoGio?.[i] ?? 0), 0));
+                  const shown = hourFilter === null ? history.items : history.items.filter((it) => it.gio === hourFilter);
+                  const hasRules = history.days.some((d) => d.cuoc !== undefined);
+                  return (
                   <>
+                    {hasRules && (
+                      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-ink-3">
+                        <span>Theo giờ 7h–17h</span>
+                        <HourStrip counts={hours} active={hourFilter} onPick={setHourFilter} />
+                        {hourFilter !== null && <Button size="sm" variant="ghost" onClick={() => setHourFilter(null)}>Bỏ lọc {hourFilter}h</Button>}
+                      </div>
+                    )}
                     <div className="mb-3 flex flex-wrap gap-2">
-                      {history.days.map((d) => (
-                        <div key={d.day} className="rounded-[10px] bg-surface-2 px-3 py-2 text-xs transition-colors duration-[var(--dur)] hover:bg-surface-3">
-                          <div className="num text-[13px] text-ink">{dmy(d.day)}</div>
-                          <div className="text-ink-2"><span className="num">{d.calls}</span> cuộc · <span className="num">{d.customers}</span> khách</div>
-                        </div>
-                      ))}
+                      {history.days.map((d) => {
+                        const gap = mucTrong(d.quangTrongPhut);
+                        return (
+                          <div key={d.day} className="rounded-[10px] bg-surface-2 px-3 py-2 text-xs transition-colors duration-[var(--dur)] hover:bg-surface-3">
+                            <div className="num text-[13px] text-ink">{dmy(d.day)}</div>
+                            {d.cuoc !== undefined ? (
+                              <>
+                                <div className="text-ink-2"><span className="num">{d.cuoc}</span> cuộc · <span className="num">{d.customers}</span> khách · <span className="num">{d.khongNgheMay ?? 0}</span> không nghe máy</div>
+                                <div className="text-ink-3"><span className="num">{d.calls}</span> ghi chú · giờ có ghi <span className="num">{d.gioCoGhi ?? 0}/9</span>
+                                  {d.quangTrongPhut != null && <> · trống dài nhất <span className={`num ${gap === 'do' ? 'text-bad' : gap === 'vang' ? 'text-warn' : ''}`}>{gapText(d.quangTrongPhut)}</span></>}
+                                  {(d.canSoi ?? 0) > 0 && <> · <span className="num text-bad">{d.canSoi}</span> cần soi</>}</div>
+                              </>
+                            ) : <div className="text-ink-2"><span className="num">{d.calls}</span> ghi chú · <span className="num">{d.customers}</span> khách</div>}
+                          </div>
+                        );
+                      })}
                     </div>
-                    {history.items.length ? (
+                    {shown.length ? (
                       <TableWrap minWidth={760}>
                         <table className="tbl">
                           <thead><tr><Th>Giờ</Th><Th>Khách hàng</Th><Th>POS</Th><Th>Nội dung ghi chú</Th></tr></thead>
                           <tbody>
-                            {history.items.map((it) => (
+                            {shown.map((it) => (
                               <tr key={it.id} className="[&>td]:align-top">
-                                <td className="num text-xs">{dmy(it.day)} {timeOnly(it.createdAt)}</td>
+                                <td className="num text-xs">{dmy(it.day)} {timeOnly(it.createdAt)}
+                                  {it.gopVao && <div className="text-[11px] text-ink-4" title="Ghi chú cùng khách, liền sau ghi chú trước dưới 30 phút: tính chung một cuộc">cùng cuộc{it.gopVaoLuc ? ` với ${timeOnly(it.gopVaoLuc)}` : ''}</div>}
+                                </td>
                                 <td className="text-xs"><div className="max-w-[12rem] truncate font-medium text-ink" title={it.customer}>{it.customer || '—'}</div><div className="text-ink-3">{it.phone ?? ''}{it.assignedTo ? ` · PC: ${it.assignedTo}` : ''}</div></td>
                                 <td className="text-xs"><PosBadge posId={it.posId} size={16} className="mr-1" />{it.posName}</td>
-                                <td className="max-w-md whitespace-pre-wrap text-xs">{it.message}{it.source === 'order' && <StatusChip tone="gray" className="ml-1">từ đơn</StatusChip>}</td>
+                                <td className="max-w-md whitespace-pre-wrap text-xs">{it.message}
+                                  {it.source === 'order' && <StatusChip tone="gray" className="ml-1">từ đơn</StatusChip>}
+                                  {it.khongNgheMayLan != null && <StatusChip tone="gray" className="ml-1">{knmLabel(it.khongNgheMayLan)}</StatusChip>}
+                                  {(it.nhan ?? []).map((n) => <StatusChip key={n} tone="red" className="ml-1">{NHAN_SOI_TEN[n]}</StatusChip>)}
+                                </td>
                               </tr>
                             ))}
                           </tbody>
                         </table>
                       </TableWrap>
-                    ) : <EmptyState text="Không có ghi chú trong kỳ." />}
+                    ) : <EmptyState text={hourFilter !== null ? `Không có ghi chú trong khung ${hourFilter}h.` : 'Không có ghi chú trong kỳ.'} />}
                   </>
-                )}
+                  );
+                })()}
                 </div>
               </DialogContent>
             )}
