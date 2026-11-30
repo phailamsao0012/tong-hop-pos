@@ -184,18 +184,21 @@ const GIVEN = ['An', 'Bình', 'Cường', 'Dũng', 'Giang', 'Hải', 'Hiếu', '
 const PREFIX = ['086', '096', '097', '098', '032', '033', '034', '035', '036', '037', '038', '039', '088', '091', '094', '083', '084', '085', '070', '076', '077', '078', '079', '089', '090', '093'];
 const SOURCES: [string, number][] = [['Facebook', 6], ['TikTok', 3], ['Zalo', 1], ['Website', 1]];
 const ASK_TAGS = ['Không nghe máy', 'Hẹn gọi lại', 'Chưa tiếp cận', 'Giá đắt'];
-const NOTE_TEXTS = [
-  'Gọi hỏi thăm sau khi dùng sản phẩm, khách phản hồi tôm khỏe, ăn tốt.',
-  'Khách hẹn gọi lại sau 3 ngày khi xử lý xong ao.',
-  'Hướng dẫn liều dùng và thời điểm tạt, khách đã hiểu.',
-  'Không nghe máy, nhắn Zalo hẹn gọi lại.',
-  'Khách đang thả lứa mới, tư vấn combo xử lý nước đầu vụ.',
-  'Khách hỏi giá sỉ cho đại lý, đã báo leader.',
-  'Nhắc khách đơn sắp hết, khách hẹn tuần sau đặt tiếp.',
-  'Khách phản ánh giao chậm, đã xin lỗi và theo dõi đơn.',
-  'Tư vấn thêm men tiêu hóa đi kèm, khách cân nhắc.',
-  'Khách hài lòng, giới thiệu thêm người quen nuôi cùng xã.',
+// Nội dung ghi chú ảo ghép từ 3 phần + số ao / số ngày (30/11/2026): 10 câu cố định làm gần như mọi ghi chú bị nhãn "trùng nội dung".
+const NOTE_OPEN = ['Gọi hỏi thăm', 'Gọi chăm sóc sau mua', 'Gọi nhắc lịch dùng', 'Gọi theo hẹn', 'Gọi tư vấn', 'Gọi xác nhận đơn', 'Gọi lại', 'Gọi kiểm tra ao', 'Gọi báo chương trình', 'Gọi hỏi tình hình'];
+const NOTE_BODY = [
+  'khách báo tôm khỏe, ăn tốt', 'khách đang xử lý nước đầu vụ', 'khách hỏi liều dùng và thời điểm tạt', 'khách mới thả lứa mới', 'khách hỏi giá sỉ cho đại lý',
+  'khách nói đơn sắp hết', 'khách phản ánh giao chậm', 'khách muốn thêm men tiêu hóa', 'khách giới thiệu người quen cùng xã', 'khách báo ao hơi đục',
+  'khách hỏi cách bảo quản', 'khách đang đi vắng, người nhà nghe',
 ];
+const NOTE_END = ['hẹn gọi lại sau {n} ngày', 'đã gửi hướng dẫn qua Zalo', 'đã báo leader', 'khách hẹn tuần sau đặt tiếp', 'khách cân nhắc thêm', 'đã ghi lịch nhắc', 'khách đồng ý thử combo', 'đã xin lỗi và theo dõi đơn'];
+const noteText = (r: R) => {
+  if (r() < 0.06) return 'knm';
+  const end = pick(r, NOTE_END).replace('{n}', String(2 + Math.floor(r() * 6)));
+  return `${pick(r, NOTE_OPEN)} ao ${1 + Math.floor(r() * 12)}, ${pick(r, NOTE_BODY)}, ${end}.`;
+};
+// Thứ tự POS cố định để chia phần giờ ghi trong khung 10 phút.
+const POS_ORDER = Object.keys(POS_VOLUME);
 
 // ---- đơn ----
 type Ev = { status: number; at: number; by: string | null };
@@ -431,18 +434,50 @@ export function dayData(posId: string, day: string): DayData {
   }
   // 3) Ghi chú CSKH (mỗi ghi chú = một cuộc gọi chăm sóc).
   const notes = Math.round(POS_VOLUME[posId] * 1.2 * factor);
+  const posSlot = Math.max(0, POS_ORDER.indexOf(posId)) % 6;
   for (let i = 0; i < notes && di > 3; i++) {
     const nr = rng(`note:${posId}:${day}:${i}`);
     const base = pastCustomer(nr, posId, day, start, 2);
     if (!base) continue;
     const holder = holderOf(base.customerId, branchOf(base.sellerId), day);
     if (!holder) continue;
-    const at = start + between(nr, 8, 18) * HOUR;
+    // Giờ ghi rải đều 8h–18h theo thứ tự ghi chú của POS (khung 10 phút), mỗi POS một phần riêng trong khung (cách nhau 1,6 phút,
+    // lệch ngẫu nhiên tối đa 30 giây): ghi chú của một người ở các POS khác nhau không rơi sát nhau dưới 1 phút như giờ ngẫu nhiên trước đây.
+    const cycle = Math.min(59, Math.floor((i * 60) / Math.max(1, notes)));
+    const at = start + 8 * HOUR + cycle * 10 * MIN + Math.round((posSlot * 1.6 + between(nr, 0, 0.5)) * MIN);
     out.notes.push({
       posId, customer: base, at,
-      note: { id: uuidOf(`note:${posId}:${day}:${i}`), message: pick(nr, NOTE_TEXTS), created_at: Math.floor(at / 1000), updated_at: Math.floor(at / 1000), order_id: null,
+      note: { id: uuidOf(`note:${posId}:${day}:${i}`), message: noteText(nr), created_at: Math.floor(at / 1000), updated_at: Math.floor(at / 1000), order_id: null,
         created_by: { id: holder.id, name: pancakeName(holder), fb_name: pancakeName(holder) } },
     });
+  }
+  // 4) Ghi chú ảo đủ các trường hợp của luật đếm cuộc (30/11/2026, lib/reports/calls-rules.ts), khoảng cách ngày một lần:
+  //    knm, "dd/mm knm x2" liền sau cùng khách (cùng cuộc, không nghe máy), khách khác chen giữa, sáng gọi chiều gọi lại,
+  //    trùng nội dung, hai khách sát nhau dưới 1 phút, ghi ngoài giờ. Luồng số ngẫu nhiên riêng nên các ghi chú ở trên không đổi.
+  const sr = rng(`note-scenario:${posId}:${day}`);
+  if (di > 3 && sr() < 0.5) {
+    const x = pastCustomer(sr, posId, day, start, 2), y = pastCustomer(sr, posId, day, start, 2), z = pastCustomer(sr, posId, day, start, 2);
+    const holder = x ? holderOf(x.customerId, branchOf(x.sellerId), day) : null;
+    if (x && y && z && holder && y.customerId !== x.customerId && z.customerId !== x.customerId && z.customerId !== y.customerId) {
+      const script: [DemoOrder, number, string][] = [
+        [x, 8 * 60 + 5, 'knm'],
+        [x, 8 * 60 + 12, `${day.slice(8, 10)}/${day.slice(5, 7)} knm x2`],
+        [y, 8 * 60 + 40, 'Hướng dẫn liều dùng và thời điểm tạt, khách đã hiểu.'],
+        [x, 8 * 60 + 50, 'Khách gọi lại, tư vấn combo xử lý nước đầu vụ.'],
+        [z, 9 * 60 + 10, 'Hướng dẫn liều dùng và thời điểm tạt, khách đã hiểu.'],
+        [y, 9 * 60 + 10.5, 'Khách hẹn gọi lại sau 3 ngày khi xử lý xong ao.'],
+        [x, 14 * 60 + 30, 'Gọi lại theo hẹn chiều, khách chốt thêm men tiêu hóa.'],
+        [z, 19 * 60, 'Khách nhắn hỏi lại giá, đã báo giá.'],
+      ];
+      script.forEach(([c, minute, message], i) => {
+        const at = start + Math.round(minute * MIN);
+        out.notes.push({
+          posId, customer: c, at,
+          note: { id: uuidOf(`note-scenario:${posId}:${day}:${i}`), message, created_at: Math.floor(at / 1000), updated_at: Math.floor(at / 1000), order_id: null,
+            created_by: { id: holder.id, name: pancakeName(holder), fb_name: pancakeName(holder) } },
+        });
+      });
+    }
   }
   dayCache.set(ck, out);
   return out;

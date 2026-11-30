@@ -100,6 +100,8 @@ type Calls = {
   staff: {
     authorId: string;
     notes: number;
+    // Số cuộc theo luật 30/11/2026 (lib/reports/calls-rules.ts); bản cũ lưu trên trình duyệt chưa có thì lấy số ghi chú.
+    cuoc?: number;
     customers: number;
     activeDays: number;
   }[];
@@ -285,11 +287,12 @@ export function TeamOverviewView({
         .reduce(
           (a, s) => ({
             notes: a.notes + s.notes,
+            calls: a.calls + (s.cuoc ?? s.notes),
             customers: a.customers + s.customers,
             people: a.people + (s.notes ? 1 : 0),
             personDays: a.personDays + s.activeDays,
           }),
-          { notes: 0, customers: 0, people: 0, personDays: 0 },
+          { notes: 0, calls: 0, customers: 0, people: 0, personDays: 0 },
         )
     : null;
   const periodLabel = `${dmy(start)} – ${dmy(end)}`;
@@ -508,12 +511,12 @@ export function TeamOverviewView({
           {/* Ô tự giãn lấp kín hàng, không để ô lẻ đứng một mình (anh Vũ 21/10/2026). */}
           <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             {team === 'cskh' && !mktLens && (
-              <KpiCard icon={PhoneCall} tone="gray" label="Cuộc gọi/note trong kỳ"
+              <KpiCard icon={PhoneCall} tone="gray" label="Cuộc gọi trong kỳ"
                 className="!p-3 [&_.val]:!text-xl"
-                value={calls ? vi.format(calls.notes) : '—'} loading={callsApi.loading && !calls}
-                note={callsApi.error ? 'Không tải được ghi chú' : 'Ghi chú chăm sóc trên hồ sơ khách'}
+                value={calls ? vi.format(calls.calls) : '—'} loading={callsApi.loading && !calls}
+                note={callsApi.error ? 'Không tải được ghi chú' : calls ? `Đếm theo ghi chú Pancake · ${vi.format(calls.notes)} ghi chú` : 'Đếm theo ghi chú Pancake'}
                 onClick={() => onNavigate('calls')}
-                tooltip={tip('Số ghi chú chăm sóc trên hồ sơ khách trong kỳ và phạm vi đang chọn; cùng dữ liệu khối Cuộc gọi.', calls ? vi.format(calls.notes) + ' ghi chú' : '—')} />
+                tooltip={tip('Đếm theo ghi chú Pancake, không phải nhật ký cuộc gọi. Ghi chú liền nhau cho cùng khách dưới 30 phút tính một cuộc; không nghe máy vẫn tính cuộc. Cùng số với trang Cuộc gọi.', calls ? `${vi.format(calls.calls)} cuộc từ ${vi.format(calls.notes)} ghi chú` : '—')} />
             )}
             <KpiCard
               icon={ICON.cancelled}
@@ -653,7 +656,7 @@ export function TeamOverviewView({
               <ChartCard
                 icon={PhoneCall}
                 title="Cuộc gọi"
-                subtitle={`Ghi chú chăm sóc trên hồ sơ khách · ${periodLabel}`}
+                subtitle={`Đếm theo ghi chú Pancake, không phải nhật ký cuộc gọi · ${periodLabel}`}
                 action={
                   <button
                     type="button"
@@ -672,7 +675,7 @@ export function TeamOverviewView({
                         Cuộc gọi
                       </div>
                       <div className="num mt-1 text-2xl font-bold text-ink">
-                        {vi.format(calls.notes)}
+                        {vi.format(calls.calls)}
                       </div>
                       <div className="text-xs text-ink-3">
                         {calls.people} người gọi
@@ -694,7 +697,7 @@ export function TeamOverviewView({
                       <div className="num mt-1 text-2xl font-bold text-ink">
                         {calls.personDays
                           ? vi.format(
-                              Math.round(calls.notes / calls.personDays),
+                              Math.round(calls.calls / calls.personDays),
                             )
                           : '—'}
                       </div>

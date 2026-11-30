@@ -28,7 +28,9 @@ import { StaleChip } from './stale-chip';
 import { downloadDeck, pctText, vnMoney, vnNum, SLIDE_COLORS, type Deck } from './slide-export';
 import { saveXlsx } from '@/app/save-xlsx';
 
-type CallsStaff = { authorId: string; notes: number; customers: number; activeDays: number; orders: number; net: number };
+// cuoc = số cuộc theo luật 30/11/2026 (lib/reports/calls-rules.ts); số lưu trên trình duyệt từ bản cũ chưa có thì lấy số ghi chú.
+type CallsStaff = { authorId: string; notes: number; cuoc?: number; customers: number; activeDays: number; orders: number; net: number };
+const callsOf = (c: CallsStaff | undefined) => c ? c.cuoc ?? c.notes : 0;
 
 type Report = OverviewReport & { current: OverviewReport['current'] & { byEmployeeDay: { sellerId: string; day: string; closedOrders: number; assignedOrders: number; closedNet: number }[] } };
 type Emp = Report['current']['byEmployeePos'][number] & { spark: number[]; prevRate: number | null; prevClosed: number | null; tag: { tone: 'green' | 'red' | 'orange' | 'blue' | 'gray'; label: string } };
@@ -141,7 +143,7 @@ export function CompareView() {
         case 'delivered': return r.groups.delivered.orders;
         case 'returned': return r.groups.returned.orders + r.groups.cancelled.orders;
         case 'customers': return c?.customers ?? 0;
-        case 'notes': return c?.notes ?? 0;
+        case 'notes': return callsOf(c);
         case 'perDay': return c && c.activeDays ? c.customers / c.activeDays : 0;
         case 'goal': return goalOf(r).done;
         default: return null;
@@ -420,7 +422,7 @@ export function CompareView() {
                         <td className="mut text-xs">{r.department ?? '—'}</td>
                         {compact ? <>
                           <td className="n">{c ? vi.format(c.customers) : '—'}</td>
-                          <td className="n">{c ? vi.format(c.notes) : '—'}</td>
+                          <td className="n">{c ? vi.format(callsOf(c)) : '—'}</td>
                           <td className="n">{c && c.activeDays ? vi.format(Math.round(c.customers / c.activeDays)) : '—'}</td>
                         </> : <>
                           <td className="n">{r.assignedHidden ? '—' : vi.format(r.assignedOrders)}</td>
@@ -458,7 +460,7 @@ export function CompareView() {
                   {!rows.length && <tr><td colSpan={colCount} className="py-6 text-center text-xs text-ink-3">{q ? `Không có nhân viên tên "${query.trim()}".` : 'Không có nhân viên có đơn trong kỳ.'}</td></tr>}
                 </tbody>
                 {rows.length > 0 && (() => {
-                  const T = rows.reduce((a, r) => ({ assigned: a.assigned + r.assignedOrders, closed: a.closed + r.closedOrders, net: a.net + r.closedNet, delivered: a.delivered + r.groups.delivered.orders, returned: a.returned + r.groups.returned.orders, cancelled: a.cancelled + r.groups.cancelled.orders, calls: a.calls + (calls[r.sellerId]?.notes ?? 0), customers: a.customers + (calls[r.sellerId]?.customers ?? 0), top: a.top + closeRateTop(r, ms.rateBase), den: a.den + closeRateBase(r, ms.rateBase) }), { top: 0, den: 0, assigned: 0, closed: 0, net: 0, delivered: 0, returned: 0, cancelled: 0, calls: 0, customers: 0 });
+                  const T = rows.reduce((a, r) => ({ assigned: a.assigned + r.assignedOrders, closed: a.closed + r.closedOrders, net: a.net + r.closedNet, delivered: a.delivered + r.groups.delivered.orders, returned: a.returned + r.groups.returned.orders, cancelled: a.cancelled + r.groups.cancelled.orders, calls: a.calls + callsOf(calls[r.sellerId]), customers: a.customers + (calls[r.sellerId]?.customers ?? 0), top: a.top + closeRateTop(r, ms.rateBase), den: a.den + closeRateBase(r, ms.rateBase) }), { top: 0, den: 0, assigned: 0, closed: 0, net: 0, delivered: 0, returned: 0, cancelled: 0, calls: 0, customers: 0 });
                   const hidden = rows.some((r) => r.assignedHidden);
                   return (
                     <tfoot><tr>
