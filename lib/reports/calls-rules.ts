@@ -39,6 +39,12 @@ export function khongNgheMayLan(text: string | null | undefined): number | null 
 
 /** Chuẩn hoá nội dung để so trùng: bỏ khoảng trắng hai đầu, gộp khoảng trắng, chữ thường. */
 export const chuanHoaNoiDung = (text: string | null | undefined) => (text ?? '').normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
+/** So trùng chỉ dùng 80 ký tự đầu (sau chuẩn hoá): báo cáo bảng chỉ giữ chừng đó mỗi ghi chú cho nhẹ, khung Lịch sử so cùng cách. */
+export const NOI_DUNG_SO_KY_TU = 80;
+/** Báo cáo đọc tối đa ngần này ký tự thô mỗi ghi chú (đủ dư cho khoảng trắng thừa trước khi cắt còn 80). */
+export const NOI_DUNG_DOC_KY_TU = 200;
+/** Rút gọn ngay lúc đọc: chỉ giữ phần đủ để nhận knm và so trùng. */
+export const rutGonNoiDung = (text: string | null | undefined) => chuanHoaNoiDung(text).slice(0, NOI_DUNG_SO_KY_TU);
 
 /** Thời điểm (ms) của created_at trong DB (UTC, có thể thiếu Z). */
 export function msOf(at: string) {
@@ -141,7 +147,7 @@ export function luatNgay(notes: GhiChu[], opts: { hetCa?: number | null; coNguoi
       if (gio >= DAI_GIO_TU && gio < DAI_GIO_TU + DAI_GIO_SO_O) theoGio[gio - DAI_GIO_TU]++;
     }
     if (coNguoiViet) {
-      const key = chuanHoaNoiDung(n.text);
+      const key = rutGonNoiDung(n.text);
       if (knm === null && key) { if (seen.has(key)) nhan.push('trung'); else seen.add(key); }
       if (p && (p.n.khach === null || p.n.khach !== n.khach) && ms - p.ms < SAT_NHAU_MS) {
         nhan.push('sat-nhau');
@@ -173,3 +179,32 @@ export function khoaKhach(posId: string, customerId: string | null | undefined, 
 
 /** Tỷ lệ nghe máy (gọi được ÷ tổng cuộc), null khi chưa có cuộc nào. */
 export const tiLeNgheMay = (goiDuoc: number, cuoc: number) => cuoc > 0 ? goiDuoc / cuoc : null;
+
+export type TongKy = {
+  cuoc: number; khongNgheMay: number; goiDuoc: number; canSoi: number;
+  /** Tổng cuộc theo giờ của cả kỳ (11 ô 7h…17h). */
+  theoGio: number[];
+  /** Trung bình "Giờ có ghi" trên các ngày người đó có ghi chú (null khi không có ngày nào). */
+  gioCoGhiTB: number | null;
+  /** Quãng trống dài nhất của ngày tệ nhất (trong các ngày có ghi chú) và ngày đó. */
+  quangTrongPhut: number | null; quangTrongNgay: string | null;
+  /** Số ngày có quãng trống đỏ (từ 120 phút). */
+  ngayDo: number;
+};
+export const tongKyRong = (): TongKy => ({ cuoc: 0, khongNgheMay: 0, goiDuoc: 0, canSoi: 0, theoGio: Array.from({ length: DAI_GIO_SO_O }, () => 0), gioCoGhiTB: null, quangTrongPhut: null, quangTrongNgay: null, ngayDo: 0 });
+
+/** Gộp kết quả từng ngày (của một người) thành số cả kỳ. Ngày không có ghi chú không có mặt trong danh sách nên không kéo trung bình. */
+export function gopKy(days: { day: string; tong: TongNgay }[]): TongKy {
+  const k = tongKyRong();
+  let gioSum = 0, gioDays = 0;
+  for (const { day, tong: t } of days) {
+    if (!t.ghiChu) continue;
+    k.cuoc += t.cuoc; k.khongNgheMay += t.khongNgheMay; k.goiDuoc += t.goiDuoc; k.canSoi += t.canSoi;
+    t.theoGio.forEach((n, i) => { k.theoGio[i] += n; });
+    gioSum += t.gioCoGhi; gioDays++;
+    if (t.quangTrongPhut !== null && (k.quangTrongPhut === null || t.quangTrongPhut > k.quangTrongPhut)) { k.quangTrongPhut = t.quangTrongPhut; k.quangTrongNgay = day; }
+    if (mucTrong(t.quangTrongPhut) === 'do') k.ngayDo++;
+  }
+  k.gioCoGhiTB = gioDays ? gioSum / gioDays : null;
+  return k;
+}
