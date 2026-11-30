@@ -6,6 +6,7 @@ import { StaffName } from './staff-name';
 import type { ReactNode } from 'react';
 import { groupStaffCommon, staffCommonTotal, staffRowsWithCommon, type StaffCommon } from '@/lib/reports/staff-merge';
 import { returnTone } from '@/lib/shared/return-tone';
+import type { RateCellValue } from './return-cancel-tip';
 import {
   useEffect,
   useMemo,
@@ -55,6 +56,7 @@ import { Th,
   useSort,
   vi,
   SortTh,
+  type TipRows,
 } from './ui-kit';
 
 const GROUP_COLORS = [
@@ -540,14 +542,24 @@ export const useTagPref = (team: string) =>
 export const useMergedTagPref = (team: string) =>
   usePref<(typeof TAG_PREFS)[number]>(`thp_tags_bang_${team}`, 'hide', TAG_PREFS);
 
-export function RateCells({ v }: { v?: { ret: number | null; returned: number; cancel: number | null; cancelled: number } }) {
+/** Ô Hoàn, Hủy: rê chuột (điện thoại: chạm) hiện số đơn, doanh số hoàn / hủy và phép chia (app/return-cancel-tip.ts). Khung mở sang trái, vào phía trong bảng. */
+function RateCell({ rate, count, unit, tip }: { rate: number | null; count: number; unit: string; tip?: TipRows }) {
+  const body = <>{pct(rate)}<span className="block text-[11px] font-normal text-ink-3">{vi.format(count)} {unit}</span></>;
+  return (
+    <td className={`n font-semibold ${toneCls(rate)}`}>
+      {tip ? <Tooltip side="left" content={<TipContent {...tip} />}><button type="button" className="cursor-help text-right">{body}</button></Tooltip> : body}
+    </td>
+  );
+}
+export function RateCells({ v }: { v?: RateCellValue }) {
+  if (!v) return <><td className="n font-semibold">—</td><td className="n font-semibold">—</td></>;
   return <>
-    <td className={`n font-semibold ${toneCls(v?.ret ?? null)}`}>{v ? <>{pct(v.ret)}<span className="block text-[11px] font-normal text-ink-3">{vi.format(v.returned)} đơn hoàn</span></> : '—'}</td>
-    <td className={`n font-semibold ${toneCls(v?.cancel ?? null)}`}>{v ? <>{pct(v.cancel)}<span className="block text-[11px] font-normal text-ink-3">{vi.format(v.cancelled)} đơn hủy</span></> : '—'}</td>
+    <RateCell rate={v.ret} count={v.returned} unit="đơn hoàn" tip={v.tip?.ret} />
+    <RateCell rate={v.cancel} count={v.cancelled} unit="đơn hủy" tip={v.tip?.cancel} />
   </>;
 }
 /** Tỷ lệ hoàn / hủy từng người (từ báo cáo tổng quan, cùng cách tính ô Hoàn, Hủy đầu trang); khóa '' là dòng tổng. */
-export type StaffRates = Map<string, { ret: number | null; returned: number; cancel: number | null; cancelled: number }>;
+export type StaffRates = Map<string, RateCellValue>;
 const toneCls = (v: number | null) => ({ red: 'text-bad', amber: 'text-warn', green: 'text-good', none: '' })[returnTone(v)];
 
 export function SaleGroupBlock({

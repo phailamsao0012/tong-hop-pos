@@ -7,6 +7,7 @@ import { AdvisorPanel } from './advisor-panel';
 // Số lấy từ cùng báo cáo Tổng quan POS (lọc đội), nên khớp các trang khác; trạng thái đơn theo bộ lọc chung trên thanh trên cùng.
 import { PackedRevenue, PACKED_HELP } from './sale-analytics-view';
 import { overviewStaffCommon } from '@/lib/reports/staff-merge';
+import { rateCellValue, sumRateInputs } from './return-cancel-tip';
 import type { PackedSeller } from '@/lib/reports/sale-packed';
 import { type MonthForecast } from '@/lib/kpi/forecast';
 import { todayVn } from '@/lib/shared/report-time';
@@ -260,9 +261,8 @@ export function TeamOverviewView({
   );
   // Cột Hoàn, Hủy ở bảng Từng nhân viên Sale: cùng cách tính hai ô Hoàn, Hủy đầu trang (khóa '' = tổng).
   const staffRates = useMemo(() => {
-    const rateOf = (m: Metrics) => ({ ret: returnRateOf(m, ms.returnBase), returned: m.groups.returned.orders, cancel: cancelRateOf(m), cancelled: Math.max(0, m.groups.cancelled.orders - (m.deletedOrders ?? 0)) });
-    const map: StaffRates = new Map((report?.current.byEmployee ?? []).filter((r) => r.sellerId).map((r) => [r.sellerId, rateOf(r)]));
-    if (report) map.set('', rateOf(report.current.total));
+    const map: StaffRates = new Map((report?.current.byEmployee ?? []).filter((r) => r.sellerId).map((r) => [r.sellerId, rateCellValue(r, ms.returnBase, r.name)]));
+    if (report) map.set('', rateCellValue(report.current.total, ms.returnBase, 'Tổng'));
     return map;
   }, [report, ms.returnBase]);
   const origins = report?.origins ?? [];
@@ -962,11 +962,8 @@ export function TeamOverviewView({
                           (t, r) => t + closeRateBase(r, ms.rateBase),
                           0,
                         );
-                      // Dòng tổng Hoàn, Hủy: cộng số đơn của những người trong bảng rồi tính như từng người.
-                      const sum = (f: (r: (typeof staff)[number]) => number) => staff.reduce((t, r) => t + f(r), 0);
-                      const g = (k: 'returned' | 'shipping' | 'delivered' | 'cancelled') => ({ orders: sum((r) => r.groups[k]?.orders ?? 0) });
-                      const all = { orders: sum((r) => r.orders), closedOrders: closed, deletedOrders: sum((r) => r.deletedOrders ?? 0), groups: { returned: g('returned'), shipping: g('shipping'), delivered: g('delivered'), cancelled: g('cancelled') } };
-                      const totalRates = { ret: returnRateOf(all, ms.returnBase), returned: all.groups.returned.orders, cancel: cancelRateOf(all), cancelled: Math.max(0, all.groups.cancelled.orders - all.deletedOrders) };
+                      // Dòng tổng Hoàn, Hủy: cộng số đơn và doanh số của những người trong bảng rồi tính như từng người.
+                      const totalRates = rateCellValue(sumRateInputs(staff), ms.returnBase, `Tổng · ${vi.format(staff.length)} người`);
                       return (
                         <tfoot>
                           <tr>
