@@ -8,7 +8,7 @@ import { LUONG_CO_CHE_KEY, LUONG_GAN_KEY, kiemCaiDat, saveLuongSettings } from '
 import { LUONG_AO } from '../lib/demo/luong-ao';
 import { SEGMENT_READY_KEY, SEGMENT_READY_VALUE, resetSegmentReadyMemo } from '../lib/reports/stats';
 import { overviewReport } from '../lib/reports/overview-report';
-import { parseAccess, scopeApi } from '../lib/auth/access';
+import { OWNER_VIEWS, canView, parseAccess, scopeApi } from '../lib/auth/access';
 import { PEOPLE_META_KEY } from '../lib/reports/growth';
 
 after(logout);
@@ -159,6 +159,12 @@ void test('quyền: chỉ chủ hệ thống; người khác nhận 403 ở cả
     const full = await (await hoaHong.GET(new Request(`https://x/api/luong/hoa-hong?month=${THANG}`))).json() as { rows: { id: string }[] };
     assert.equal(full.rows.length, 4);
   } finally { logout(); raw.close(); }
+});
+
+void test('mục Lương trên menu chỉ chủ hệ thống thấy, kể cả khi cấp tay cho vai trò khác', () => {
+  assert.ok(OWNER_VIEWS.includes('luong'));
+  assert.equal(canView(parseAccess({ role: 'owner' }), 'luong'), true);
+  for (const role of ['director', 'lead', 'staff', 'mentor'] as const) assert.equal(canView(parseAccess({ role, views_json: JSON.stringify(['luong', 'overview']) }), 'luong'), false, role);
 });
 
 void test('đối chiếu Tổng quan: tổng doanh số = DT đã nhận của Sale + CSKH cùng tháng, cùng POS (thế giới demo)', async () => {

@@ -16,7 +16,13 @@ export const TEN_CO_CHE: Record<MaCoChe, string> = {
   sale: 'Sale',
 };
 
+/** Công thức tổng anh chốt 30/11/2026: thưởng doanh số cộng thẳng vào tổng. Hiện ở tiêu đề cột, dòng tổng, khung chi tiết, file Excel. */
+export const TONG_CONG_THUC = 'Tổng = Hoa hồng + Thưởng doanh số';
+export const TONG_COT = 'Tổng (= Hoa hồng + Thưởng doanh số)';
+
 export type BoPhanLuong = 'sale' | 'cskh';
+/** Bộ phận của từng cơ chế (cố định theo mã). */
+export const BO_PHAN_CO_CHE: Record<MaCoChe, BoPhanLuong> = { 'cskh-ga-mycos': 'cskh', 'cskh-tn': 'cskh', 'sale-tn': 'sale', sale: 'sale' };
 
 /** Một bậc: doanh số trong [tu, den) (den null = không giới hạn trên). tuLoaiTru: file ghi "trên X" nên đúng X chưa vào bậc. */
 export type BacHoaHong = { tu: number; den: number | null; tuLoaiTru?: boolean; phanTram: number; thuong: number };

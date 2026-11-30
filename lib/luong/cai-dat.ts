@@ -3,7 +3,7 @@
 //   luong_gan_co_che_v1 = { [mã người POS]: mã cơ chế } (gán tay, ghi đè gợi ý)
 // Chỉ chủ hệ thống đọc / sửa (route app/api/luong/cai-dat). Mỗi lần lưu ghi ai sửa, lúc nào vào chính bản cài đặt và nhật ký audit_log.
 import { POS } from '@/lib/shared/report-model';
-import { MA_CO_CHE, type BacHoaHong, type CoChe, type MaCoChe } from '@/lib/luong/hoa-hong-rules';
+import { BO_PHAN_CO_CHE, MA_CO_CHE, type BacHoaHong, type CoChe, type MaCoChe } from '@/lib/luong/hoa-hong-rules';
 
 export const LUONG_CO_CHE_KEY = 'luong_co_che_v1';
 export const LUONG_GAN_KEY = 'luong_gan_co_che_v1';
@@ -51,7 +51,7 @@ export function kiemCaiDat(input: unknown): { caiDat?: Omit<CaiDatLuong, 'capNha
     const tenCoChe = ten(c.ten);
     if (!tenCoChe) return { loi: 'Tên cơ chế không hợp lệ.' };
     const rawBoPhan = c.boPhan, boPhan = rawBoPhan === 'sale' || rawBoPhan === 'cskh' ? rawBoPhan : null;
-    if (!boPhan) return { loi: `${tenCoChe}: chưa chọn bộ phận Sale hay CSKH.` };
+    if (!boPhan || boPhan !== BO_PHAN_CO_CHE[id]) return { loi: `${tenCoChe}: bộ phận không khớp cơ chế (cơ chế này cho ${BO_PHAN_CO_CHE[id] === 'sale' ? 'Sale' : 'CSKH'}).` };
     const kpi = tien(c.kpi ?? 0), ptThuViec = phanTram(c.phanTramThuViec ?? 0);
     if (kpi === null || ptThuViec === null) return { loi: `${tenCoChe}: KPI hoặc phần trăm thử việc không hợp lệ.` };
     let thuViec: [number, number] | null = null;

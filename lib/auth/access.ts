@@ -66,7 +66,8 @@ export const KPI_VIEWS = ['cskh-kpi', 'sale-kpi'];
 /** Trang chỉ chủ hệ thống: cấu hình, nhật ký, KPI. */
 /** Tăng trưởng nhân viên: số của từng người theo ngày, chỉ chủ hệ thống (anh Vũ 28/10/2026). */
 /** Hồ sơ nhân sự ('ho-so'): chỉ chủ hệ thống (anh Vũ 09/11/2026). */
-export const OWNER_VIEWS = ['ai-ask', 'config', 'audit', 'dispatch', 'growth', 'ho-so', ...KPI_VIEWS];
+/** Lương ('luong', hoa hồng theo cơ chế): chỉ chủ hệ thống (anh Vũ 30/11/2026). */
+export const OWNER_VIEWS = ['ai-ask', 'config', 'audit', 'dispatch', 'growth', 'ho-so', 'luong', ...KPI_VIEWS];
 /** Trang Tuyển dụng (ứng viên, SĐT, CV): chỉ chủ hệ thống và giám đốc, không cần cấp trong danh sách trang. */
 export const DIRECTOR_VIEWS = ['recruit', 'people', 'person', 'levels', 'org'];
 // Trang tự mở theo trang đã được cấp (khỏi phải cấp thêm quyền): Tự ups & từ MKT cho ai xem được Cuộc gọi / Khách theo nhân viên;
