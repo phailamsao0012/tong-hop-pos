@@ -64,10 +64,10 @@ function GapBadge({ minutes }: { minutes: number | null | undefined }) {
 /** Dải 11 ô 7h–17h: đậm theo số cuộc, ô trắng là trống, ô 12h (nghỉ trưa) gạch chéo; bấm một ô để lọc giờ đó, bấm lại để bỏ. */
 function HourStrip({ counts, active, onPick, size = 'md' }: { counts: number[]; active?: number | null; onPick?: (hour: number | null) => void; size?: 'sm' | 'md' }) {
   const max = Math.max(1, ...counts);
-  // Ô nhỏ trong bảng: dưới 2xl khoảng 10px, khe 1px (11 ô ≤ 120px); từ 2xl rộng hơn.
-  const cell = size === 'sm' ? 'h-3.5 w-2.5 text-[9px] 2xl:h-4 2xl:w-3.5' : 'h-7 min-w-7 px-1 text-[11px]';
+  // Ô nhỏ trong bảng: dưới 137.5rem khoảng 10px, khe 1px (11 ô ≤ 120px); từ 137.5rem (2200px) rộng hơn.
+  const cell = size === 'sm' ? 'h-3.5 w-2.5 text-[9px] min-[137.5rem]:h-4 min-[137.5rem]:w-3.5' : 'h-7 min-w-7 px-1 text-[11px]';
   return (
-    <span className={`inline-flex ${size === 'sm' ? 'gap-px 2xl:gap-0.5' : 'gap-0.5'}`} role={onPick ? 'group' : undefined} aria-label="Số cuộc theo giờ 7h–17h">
+    <span className={`inline-flex ${size === 'sm' ? 'gap-px min-[137.5rem]:gap-0.5' : 'gap-0.5'}`} role={onPick ? 'group' : undefined} aria-label="Số cuộc theo giờ 7h–17h">
       {counts.map((n, i) => {
         const hour = DAI_GIO_TU + i, lunch = hour === 12, on = active === hour;
         const style = n ? { background: `color-mix(in oklab, var(--primary) ${Math.round(18 + (n / max) * 72)}%, transparent)` } : undefined;
@@ -181,7 +181,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
   const metricLabel = metric === 'calls' ? 'Cuộc' : 'Khách';
   const multiDay = days.length > 1;
   const hoursText = (s: Staff) => s.gioCoGhiTB == null ? '—' : multiDay ? `TB ${oneDecimal.format(s.gioCoGhiTB)}/9` : `${Math.round(s.gioCoGhiTB)}/9`;
-  // Cột từng ngày chỉ từ 2xl và kỳ ≤ 7 ngày (không kéo ngang ở 1600 / 1920 khi xem cả tháng).
+  // Cột từng ngày chỉ từ 137.5rem (2200px) và kỳ ≤ 7 ngày (không kéo ngang ở 1600 / 1920 khi xem cả tháng).
   const showDayCols = days.length <= 7;
   const withHours = rows.filter((s) => s.gioCoGhiTB != null);
   const teamHoursText = withHours.length ? `TB ${oneDecimal.format(withHours.reduce((a, s) => a + (s.gioCoGhiTB ?? 0), 0) / withHours.length)}/9` : '—';
@@ -289,31 +289,31 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
           <ChartCard icon={Users} title={`Theo nhân viên · ${rows.length} người${threshold ? ` dưới ${threshold} ${metric === 'calls' ? 'cuộc' : 'khách'}/ngày` : ''}`}
             subtitle={`${SCOPE_LINE} · bấm vào một dòng để xem lịch sử từng ghi chú và xuất Excel · bấm một ô giờ để xem ghi chú giờ đó · bấm tiêu đề cột để sắp xếp`}
             info={`${metricLabel}/ngày = số ${metric === 'calls' ? 'cuộc gọi (sau gộp, gồm không nghe máy)' : 'khách đã gọi'} ÷ số ngày người đó có ít nhất một ghi chú. Mức = so với người cao nhất trong bảng; đỏ = dưới ngưỡng đang lọc. ${report.definitions.hours ?? ''} ${report.definitions.flags ?? ''}`}
-            action={<Button size="sm" variant={hideData ? 'default' : 'outline'} onClick={toggleHideData} aria-pressed={hideData}><Database size={13} />{hideData ? 'Hiện data đang cầm' : 'Ẩn data đang cầm'}</Button>}>
+            action={<Button size="sm" className="hidden min-[100rem]:inline-flex" variant={hideData ? 'default' : 'outline'} onClick={toggleHideData} aria-pressed={hideData}><Database size={13} />{hideData ? 'Hiện data đang cầm' : 'Ẩn data đang cầm'}</Button>}>
             {rows.length ? (
               <TableWrap maxHeight="36rem" minWidth={720} stickyFirst>
-                {/* Không kéo ngang ở 1366 / 1600 / 1920 (30/11/2026): dưới 2xl (96rem) ẩn Bộ phận, Ngày có gọi, cột /ngày + Mức, Xu hướng;
-                    cột từng ngày chỉ hiện từ 2xl và kỳ ≤ 7 ngày. Điện thoại vẫn cuộn trong khung bảng. */}
+                {/* Không kéo ngang ở 1366 / 1600 / 1920 (30/11/2026): dưới 137.5rem (2200px) ẩn Bộ phận, Ngày có gọi, cột /ngày + Mức, Xu hướng;
+                    cột từng ngày chỉ hiện từ 137.5rem (2200px) và kỳ ≤ 7 ngày. Điện thoại vẫn cuộn trong khung bảng. */}
                 <table className="tbl compact">
                   <thead>
                     <tr>
-                      <Th className="w-8">#</Th>
+                      <Th className="w-6">#</Th>
                       <SortTh k="name" label="Nhân viên" sort={staffSort} align="left" />
-                      <Th className="hidden 2xl:table-cell">Bộ phận</Th>
-                      <Th className="n hidden 2xl:table-cell">Ngày có gọi</Th>
+                      <Th className="hidden min-[137.5rem]:table-cell">Bộ phận</Th>
+                      <Th className="n hidden min-[137.5rem]:table-cell">Ngày có gọi</Th>
                       <SortTh k="calls" label="Cuộc gọi" sort={staffSort} />
                       <SortTh k="reached" label="Gọi được" full="Gọi được · % nghe máy" sort={staffSort} />
                       <SortTh k="knm" label={<span className="inline-block text-right leading-tight">Không nghe máy<br />· Cần soi</span>} full="Không nghe máy · Cần soi" sort={staffSort} />
                       <SortTh k="customers" label="KH đã gọi" full="Khách đã gọi" sort={staffSort} />
-                      <SortTh k="perDay" label={`${metricLabel}/ngày`} sort={staffSort} className="hidden 2xl:table-cell" />
-                      <Th className="hidden 2xl:table-cell">Mức</Th>
-                      {days.length > 1 && <Th className="hidden 2xl:table-cell">Xu hướng</Th>}
+                      <SortTh k="perDay" label={`${metricLabel}/ngày`} sort={staffSort} className="hidden min-[137.5rem]:table-cell" />
+                      <Th className="hidden min-[137.5rem]:table-cell">Mức</Th>
+                      {days.length > 1 && <Th className="hidden min-[137.5rem]:table-cell">Xu hướng</Th>}
                       <Th full="Theo giờ 7h–17h">Theo giờ</Th>
                       <SortTh k="hoursCovered" label="Giờ có ghi" sort={staffSort} />
                       <SortTh k="gap" label="Quãng trống" full="Quãng trống dài nhất" sort={staffSort} />
-                      {showDayCols && days.map((d) => <Th key={d} className="n hidden 2xl:table-cell">{dmy(d)}</Th>)}
-                      {/* Data đang cầm để cuối bảng (30/09/2026): chụp gửi nhân viên thì cắt bỏ phần bên phải, không lộ. */}
-                      {!hideData && <SortTh k="assigned" label="Data đang cầm" sort={staffSort} />}
+                      {showDayCols && days.map((d) => <Th key={d} className="n hidden min-[137.5rem]:table-cell">{dmy(d)}</Th>)}
+                      {/* Data đang cầm để cuối bảng (30/09/2026): chụp gửi nhân viên thì cắt bỏ phần bên phải, không lộ. Chỉ hiện từ 100rem (1600px) để 1366 không kéo ngang. */}
+                      {!hideData && <SortTh k="assigned" label="Data đang cầm" sort={staffSort} className="hidden min-[100rem]:table-cell" />}
                     </tr>
                   </thead>
                   <tbody>
@@ -323,43 +323,43 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                         <tr key={s.authorId || 'none'} tabIndex={0} aria-selected={on} onClick={() => void openHistory(s)} onKeyDown={rowKeys(() => void openHistory(s))}
                           className={`cursor-pointer focus-visible:-outline-offset-2 ${on ? '[&>td]:bg-tint-2' : ''}`}>
                           <td className="num text-[11px] text-ink-4">{i + 1}</td>
-                          <td className="font-medium text-ink"><span className="flex min-w-0 items-center gap-2"><span className="block max-w-[10rem] truncate 2xl:max-w-[14rem]" title={s.name}><StaffName id={s.authorId} name={s.name}/></span><HoverReveal className="hidden 2xl:inline-flex"><span className="btn sm">Lịch sử<ChevronRight size={12} /></span></HoverReveal></span></td>
-                          <td className="mut hidden text-xs 2xl:table-cell">{s.department ?? '—'}</td>
-                          <td className="n hidden 2xl:table-cell">{s.activeDays}</td>
+                          <td className="font-medium text-ink"><span className="flex min-w-0 items-center gap-2"><span className="block max-w-[10rem] truncate min-[137.5rem]:max-w-[14rem]" title={s.name}><StaffName id={s.authorId} name={s.name}/></span><HoverReveal className="hidden min-[137.5rem]:inline-flex"><span className="btn sm">Lịch sử<ChevronRight size={12} /></span></HoverReveal></span></td>
+                          <td className="mut hidden text-xs min-[137.5rem]:table-cell">{s.department ?? '—'}</td>
+                          <td className="n hidden min-[137.5rem]:table-cell">{s.activeDays}</td>
                           <td className="n" title={`${vi.format(s.notes)} ghi chú`}>{vi.format(s.calls)}</td>
                           <td className="n leading-tight"><div>{vi.format(s.reached)}</div><div className="text-[11px] font-normal text-ink-3" title="% nghe máy = gọi được ÷ tổng cuộc">{pctText(tiLeNgheMay(s.reached, s.calls))}</div></td>
                           <td className="n leading-tight"><div>{vi.format(s.knm)}</div><div className={`text-[11px] font-normal ${s.flags ? 'text-bad' : 'text-ink-4'}`} title="Ghi chú cần soi (chỉ để xem, không trừ)">{s.flags ? `${vi.format(s.flags)} cần soi` : '0 cần soi'}</div></td>
                           <td className="n">{vi.format(s.customers)}</td>
-                          <td className={`n hidden 2xl:table-cell ${low ? 'text-bad' : ''}`}>{vi.format(Math.round(v))}</td>
-                          <td className="hidden 2xl:table-cell"><ProgressBar value={v} max={maxPerDay} size="sm" width={56} low={low} /></td>
-                          {days.length > 1 && <td className="hidden 2xl:table-cell"><Sparkline data={days.map((d) => metricOfDay(s.byDay[d]))} width={72} height={22} reveal /></td>}
+                          <td className={`n hidden min-[137.5rem]:table-cell ${low ? 'text-bad' : ''}`}>{vi.format(Math.round(v))}</td>
+                          <td className="hidden min-[137.5rem]:table-cell"><ProgressBar value={v} max={maxPerDay} size="sm" width={56} low={low} /></td>
+                          {days.length > 1 && <td className="hidden min-[137.5rem]:table-cell"><Sparkline data={days.map((d) => metricOfDay(s.byDay[d]))} width={72} height={22} reveal /></td>}
                           <td><HourStrip counts={s.hours} size="sm" onPick={(h) => void openHistory(s, h)} /></td>
                           <td className="n text-xs">{hoursText(s)}</td>
                           <td className="n text-xs" title={s.quangTrongNgay ? `Ngày tệ nhất ${dmy(s.quangTrongNgay)}${multiDay ? ` · ${s.ngayDo ?? 0} ngày có quãng đỏ (từ 120 phút)` : ''}` : undefined}>
                             <GapBadge minutes={s.quangTrongPhut} />
                             {multiDay && (s.ngayDo ?? 0) > 0 && <div className="text-[11px] text-bad">{s.ngayDo} ngày đỏ</div>}
                           </td>
-                          {showDayCols && days.map((d) => <td key={d} className="n hidden text-xs 2xl:table-cell">{s.byDay[d] ? metricOfDay(s.byDay[d]) : <span className="text-ink-4">·</span>}</td>)}
-                          {!hideData && <td className="n">{s.assigned ? vi.format(s.assigned) : <span className="text-ink-4">—</span>}</td>}
+                          {showDayCols && days.map((d) => <td key={d} className="n hidden text-xs min-[137.5rem]:table-cell">{s.byDay[d] ? metricOfDay(s.byDay[d]) : <span className="text-ink-4">·</span>}</td>)}
+                          {!hideData && <td className="n hidden min-[100rem]:table-cell">{s.assigned ? vi.format(s.assigned) : <span className="text-ink-4">—</span>}</td>}
                         </tr>
                       );
                     })}
                   </tbody>
                   <tfoot>
                     <tr>
-                      {/* Ô tổng không để trống (luật a11y): gộp cột bằng colSpan, mỗi ô có chữ. Nhóm ẩn dưới 2xl gộp riêng để cột vẫn thẳng. */}
+                      {/* Ô tổng không để trống (luật a11y): gộp cột bằng colSpan, mỗi ô có chữ. Nhóm ẩn dưới 137.5rem gộp riêng để cột vẫn thẳng. */}
                       <td colSpan={2}>Tổng · {vi.format(rows.length)} người</td>
-                      <td colSpan={2} className="mut hidden text-xs 2xl:table-cell">{vi.format(days.length)} ngày</td>
+                      <td colSpan={2} className="mut hidden text-xs min-[137.5rem]:table-cell">{vi.format(days.length)} ngày</td>
                       <td className="n">{vi.format(totals.calls)}</td>
                       <td className="n leading-tight"><div>{vi.format(totals.reached)}</div><div className="text-[11px] font-normal text-ink-3">{pctText(tiLeNgheMay(totals.reached, totals.calls))}</div></td>
                       <td className="n leading-tight"><div>{vi.format(totals.knm)}</div><div className={`text-[11px] font-normal ${totals.flags ? 'text-bad' : 'text-ink-4'}`}>{vi.format(totals.flags)} cần soi</div></td>
                       <td className="n">{vi.format(totals.customers)}</td>
-                      <td colSpan={days.length > 1 ? 3 : 2} className="mut hidden text-xs 2xl:table-cell">TB {vi.format(avgCalls)} cuộc/người/ngày</td>
+                      <td colSpan={days.length > 1 ? 3 : 2} className="mut hidden text-xs min-[137.5rem]:table-cell">TB {vi.format(avgCalls)} cuộc/người/ngày</td>
                       <td><HourStrip counts={totals.hours} size="sm" /></td>
                       <td className="n text-xs">{teamHoursText}</td>
                       <td className="n text-xs">{vi.format(redPeople)} người đỏ</td>
-                      {showDayCols && days.map((d) => <td key={d} className="n hidden text-xs 2xl:table-cell">{metric === 'calls' ? dailyTotals.find((x) => x.day === d)?.calls : dailyTotals.find((x) => x.day === d)?.customers}</td>)}
-                      {!hideData && <td className="n">{vi.format(totals.assigned)}</td>}
+                      {showDayCols && days.map((d) => <td key={d} className="n hidden text-xs min-[137.5rem]:table-cell">{metric === 'calls' ? dailyTotals.find((x) => x.day === d)?.calls : dailyTotals.find((x) => x.day === d)?.customers}</td>)}
+                      {!hideData && <td className="n hidden min-[100rem]:table-cell">{vi.format(totals.assigned)}</td>}
                     </tr>
                   </tfoot>
                 </table>
