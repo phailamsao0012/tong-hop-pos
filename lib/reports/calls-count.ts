@@ -27,7 +27,7 @@ export async function demCuocTheoNgay(db: D1Database, o: { posIds: string[]; sta
   const now = o.now ?? Date.now();
   const days: string[] = [];
   for (let d = o.start; d <= o.end; d = addDays(d, 1)) days.push(d);
-  const out: NgayNguoi[][] = new Array<NgayNguoi[]>(days.length);
+  const out: NgayNguoi[][] = Array.from({ length: days.length }, (): NgayNguoi[] => []);
   for (let i = 0; i < days.length; i += NGAY_SONG_SONG) {
     const group = days.slice(i, i + NGAY_SONG_SONG);
     const res = await Promise.all(group.map((d) => demMotNgay(db, o.posIds, d, o.authorSql ?? '', now)));
@@ -42,9 +42,9 @@ async function demMotNgay(db: D1Database, posIds: string[], day: string, authorS
   const byAuthor = new Map<string, { name: string | null; notes: GhiChu[]; customers: Set<string> }>();
   let after: { at: string; id: string } | null = null;
   for (;;) {
-    const keyset = after ? ' AND n.created_at>=? AND (n.created_at>? OR n.id>?)' : '';
+    const keyset: string = after ? ' AND n.created_at>=? AND (n.created_at>? OR n.id>?)' : '';
     const binds: string[] = [...posIds, startUtc, endUtc, ...(after ? [after.at, after.at, after.id] : [])];
-    const page = (await db.prepare(`SELECT n.id, n.pos_id, n.customer_id, n.phone, n.author_id, n.author_name, n.created_at, n.source, substr(n.message,1,${NOI_DUNG_DOC_KY_TU}) AS m
+    const page: Row[] = (await db.prepare(`SELECT n.id, n.pos_id, n.customer_id, n.phone, n.author_id, n.author_name, n.created_at, n.source, substr(n.message,1,${NOI_DUNG_DOC_KY_TU}) AS m
       FROM customer_notes n WHERE n.pos_id IN (${ph}) AND n.created_at>=? AND n.created_at<?${keyset}${authorSql} ORDER BY n.created_at, n.id LIMIT ${TRANG_GHI_CHU}`)
       .bind(...binds).all<Row>()).results;
     for (const r of page) {
@@ -60,7 +60,7 @@ async function demMotNgay(db: D1Database, posIds: string[], day: string, authorS
       a.notes.push({ id: r.id, at: r.created_at, khach: khoaKhach(r.pos_id, r.customer_id, r.phone), text: rutGonNoiDung(r.m) });
     }
     if (page.length < TRANG_GHI_CHU) break;
-    const last = page[page.length - 1];
+    const last: Row = page[page.length - 1];
     after = { at: last.created_at, id: last.id };
   }
   const hetCa = hetCaPhut(day, now);

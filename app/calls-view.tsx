@@ -53,12 +53,21 @@ type History = { authorId: string; author: string; period: { start: string; end:
 const SCOPE_LINE = 'Đếm theo ghi chú Pancake, không phải nhật ký cuộc gọi';
 const knmLabel = (n: number) => n > 1 ? `không nghe máy ${n} lần` : 'không nghe máy';
 const gapText = (m: number | null | undefined) => m == null ? '—' : m >= 60 ? `${Math.floor(m / 60)} giờ ${m % 60 ? `${m % 60} phút` : ''}`.trim() : `${m} phút`;
+/** Quãng trống: từ 60 đến 119 phút màu vàng (--warn), từ 120 phút màu đỏ (--bad), dưới 60 phút không tô. Dùng chung cho bảng và khung Lịch sử. */
+function GapBadge({ minutes }: { minutes: number | null | undefined }) {
+  if (minutes == null) return <span className="text-ink-4">—</span>;
+  const m = mucTrong(minutes), txt = gapText(minutes);
+  if (m === 'do') return <span className="num inline-flex whitespace-nowrap rounded-full bg-bad-bg px-2 py-0.5 text-[11px] font-semibold text-bad">{txt}</span>;
+  if (m === 'vang') return <span className="num inline-flex whitespace-nowrap rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-warn">{txt}</span>;
+  return <span className="num">{txt}</span>;
+}
 /** Dải 11 ô 7h–17h: đậm theo số cuộc, ô trắng là trống, ô 12h (nghỉ trưa) gạch chéo; bấm một ô để lọc giờ đó, bấm lại để bỏ. */
 function HourStrip({ counts, active, onPick, size = 'md' }: { counts: number[]; active?: number | null; onPick?: (hour: number | null) => void; size?: 'sm' | 'md' }) {
   const max = Math.max(1, ...counts);
-  const cell = size === 'sm' ? 'h-4 w-3.5 text-[9px]' : 'h-7 min-w-7 px-1 text-[11px]';
+  // Ô nhỏ trong bảng: dưới 2xl khoảng 10px, khe 1px (11 ô ≤ 120px); từ 2xl rộng hơn.
+  const cell = size === 'sm' ? 'h-3.5 w-2.5 text-[9px] 2xl:h-4 2xl:w-3.5' : 'h-7 min-w-7 px-1 text-[11px]';
   return (
-    <span className="inline-flex gap-0.5" role={onPick ? 'group' : undefined} aria-label="Số cuộc theo giờ 7h–17h">
+    <span className={`inline-flex ${size === 'sm' ? 'gap-px 2xl:gap-0.5' : 'gap-0.5'}`} role={onPick ? 'group' : undefined} aria-label="Số cuộc theo giờ 7h–17h">
       {counts.map((n, i) => {
         const hour = DAI_GIO_TU + i, lunch = hour === 12, on = active === hour;
         const style = n ? { background: `color-mix(in oklab, var(--primary) ${Math.round(18 + (n / max) * 72)}%, transparent)` } : undefined;
@@ -172,6 +181,11 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
   const metricLabel = metric === 'calls' ? 'Cuộc' : 'Khách';
   const multiDay = days.length > 1;
   const hoursText = (s: Staff) => s.gioCoGhiTB == null ? '—' : multiDay ? `TB ${oneDecimal.format(s.gioCoGhiTB)}/9` : `${Math.round(s.gioCoGhiTB)}/9`;
+  // Cột từng ngày chỉ từ 2xl và kỳ ≤ 7 ngày (không kéo ngang ở 1600 / 1920 khi xem cả tháng).
+  const showDayCols = days.length <= 7;
+  const withHours = rows.filter((s) => s.gioCoGhiTB != null);
+  const teamHoursText = withHours.length ? `TB ${oneDecimal.format(withHours.reduce((a, s) => a + (s.gioCoGhiTB ?? 0), 0) / withHours.length)}/9` : '—';
+  const redPeople = rows.filter((s) => mucTrong(s.quangTrongPhut) === 'do').length;
 
   const exportStaff = async () => {
     if (!report) return;
@@ -277,27 +291,27 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
             info={`${metricLabel}/ngày = số ${metric === 'calls' ? 'cuộc gọi (sau gộp, gồm không nghe máy)' : 'khách đã gọi'} ÷ số ngày người đó có ít nhất một ghi chú. Mức = so với người cao nhất trong bảng; đỏ = dưới ngưỡng đang lọc. ${report.definitions.hours ?? ''} ${report.definitions.flags ?? ''}`}
             action={<Button size="sm" variant={hideData ? 'default' : 'outline'} onClick={toggleHideData} aria-pressed={hideData}><Database size={13} />{hideData ? 'Hiện data đang cầm' : 'Ẩn data đang cầm'}</Button>}>
             {rows.length ? (
-              <TableWrap maxHeight="36rem" minWidth={960} stickyFirst>
-                <table className="tbl">
+              <TableWrap maxHeight="36rem" minWidth={720} stickyFirst>
+                {/* Không kéo ngang ở 1366 / 1600 / 1920 (30/11/2026): dưới 2xl (96rem) ẩn Bộ phận, Ngày có gọi, cột /ngày + Mức, Xu hướng;
+                    cột từng ngày chỉ hiện từ 2xl và kỳ ≤ 7 ngày. Điện thoại vẫn cuộn trong khung bảng. */}
+                <table className="tbl compact">
                   <thead>
                     <tr>
                       <Th className="w-8">#</Th>
                       <SortTh k="name" label="Nhân viên" sort={staffSort} align="left" />
-                      {/* Màn dưới 1536px ẩn Bộ phận, Mức và cột từng ngày để bảng không kéo ngang ở 1366 (cột mới của luật cuộc 30/11/2026). */}
                       <Th className="hidden 2xl:table-cell">Bộ phận</Th>
-                      <Th className="n">Ngày có gọi</Th>
+                      <Th className="n hidden 2xl:table-cell">Ngày có gọi</Th>
                       <SortTh k="calls" label="Cuộc gọi" sort={staffSort} />
-                      <SortTh k="reached" label="Gọi được" sort={staffSort} />
-                      <SortTh k="reachRate" label="% nghe máy" sort={staffSort} />
-                      <SortTh k="knm" label="Không nghe máy · Cần soi" sort={staffSort} />
-                      <SortTh k="customers" label="Khách đã gọi" sort={staffSort} />
-                      <SortTh k="perDay" label={`${metricLabel}/ngày`} sort={staffSort} />
+                      <SortTh k="reached" label="Gọi được" full="Gọi được · % nghe máy" sort={staffSort} />
+                      <SortTh k="knm" label={<span className="inline-block text-right leading-tight">Không nghe máy<br />· Cần soi</span>} full="Không nghe máy · Cần soi" sort={staffSort} />
+                      <SortTh k="customers" label="KH đã gọi" full="Khách đã gọi" sort={staffSort} />
+                      <SortTh k="perDay" label={`${metricLabel}/ngày`} sort={staffSort} className="hidden 2xl:table-cell" />
                       <Th className="hidden 2xl:table-cell">Mức</Th>
-                      {days.length > 1 && <Th>Xu hướng</Th>}
-                      <Th>Theo giờ 7h–17h</Th>
+                      {days.length > 1 && <Th className="hidden 2xl:table-cell">Xu hướng</Th>}
+                      <Th full="Theo giờ 7h–17h">Theo giờ</Th>
                       <SortTh k="hoursCovered" label="Giờ có ghi" sort={staffSort} />
-                      <SortTh k="gap" label="Quãng trống dài nhất" sort={staffSort} />
-                      {days.length <= 14 && days.map((d) => <Th key={d} className="n hidden 2xl:table-cell">{dmy(d)}</Th>)}
+                      <SortTh k="gap" label="Quãng trống" full="Quãng trống dài nhất" sort={staffSort} />
+                      {showDayCols && days.map((d) => <Th key={d} className="n hidden 2xl:table-cell">{dmy(d)}</Th>)}
                       {/* Data đang cầm để cuối bảng (30/09/2026): chụp gửi nhân viên thì cắt bỏ phần bên phải, không lộ. */}
                       {!hideData && <SortTh k="assigned" label="Data đang cầm" sort={staffSort} />}
                     </tr>
@@ -309,28 +323,23 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                         <tr key={s.authorId || 'none'} tabIndex={0} aria-selected={on} onClick={() => void openHistory(s)} onKeyDown={rowKeys(() => void openHistory(s))}
                           className={`cursor-pointer focus-visible:-outline-offset-2 ${on ? '[&>td]:bg-tint-2' : ''}`}>
                           <td className="num text-[11px] text-ink-4">{i + 1}</td>
-                          <td className="font-medium text-ink"><span className="inline-flex items-center gap-2"><StaffName id={s.authorId} name={s.name} /><HoverReveal><span className="btn sm">Lịch sử<ChevronRight size={12} /></span></HoverReveal></span></td>
+                          <td className="font-medium text-ink"><span className="flex min-w-0 items-center gap-2"><span className="block max-w-[10rem] truncate 2xl:max-w-[14rem]" title={s.name}><StaffName id={s.authorId} name={s.name}/></span><HoverReveal className="hidden 2xl:inline-flex"><span className="btn sm">Lịch sử<ChevronRight size={12} /></span></HoverReveal></span></td>
                           <td className="mut hidden text-xs 2xl:table-cell">{s.department ?? '—'}</td>
-                          <td className="n">{s.activeDays}</td>
+                          <td className="n hidden 2xl:table-cell">{s.activeDays}</td>
                           <td className="n" title={`${vi.format(s.notes)} ghi chú`}>{vi.format(s.calls)}</td>
-                          <td className="n">{vi.format(s.reached)}</td>
-                          <td className="n">{pctText(tiLeNgheMay(s.reached, s.calls))}</td>
-                          <td className="n text-xs leading-tight"><div>{vi.format(s.knm)}</div><div className={s.flags ? 'text-bad' : 'text-ink-4'} title="Ghi chú cần soi (chỉ để xem, không trừ)">{s.flags ? `${vi.format(s.flags)} cần soi` : '—'}</div></td>
+                          <td className="n leading-tight"><div>{vi.format(s.reached)}</div><div className="text-[11px] font-normal text-ink-3" title="% nghe máy = gọi được ÷ tổng cuộc">{pctText(tiLeNgheMay(s.reached, s.calls))}</div></td>
+                          <td className="n leading-tight"><div>{vi.format(s.knm)}</div><div className={`text-[11px] font-normal ${s.flags ? 'text-bad' : 'text-ink-4'}`} title="Ghi chú cần soi (chỉ để xem, không trừ)">{s.flags ? `${vi.format(s.flags)} cần soi` : '0 cần soi'}</div></td>
                           <td className="n">{vi.format(s.customers)}</td>
-                          <td className={`n ${low ? 'text-bad' : ''}`}>{vi.format(Math.round(v))}</td>
+                          <td className={`n hidden 2xl:table-cell ${low ? 'text-bad' : ''}`}>{vi.format(Math.round(v))}</td>
                           <td className="hidden 2xl:table-cell"><ProgressBar value={v} max={maxPerDay} size="sm" width={56} low={low} /></td>
-                          {days.length > 1 && <td><Sparkline data={days.map((d) => metricOfDay(s.byDay[d]))} width={72} height={22} reveal /></td>}
+                          {days.length > 1 && <td className="hidden 2xl:table-cell"><Sparkline data={days.map((d) => metricOfDay(s.byDay[d]))} width={72} height={22} reveal /></td>}
                           <td><HourStrip counts={s.hours} size="sm" onPick={(h) => void openHistory(s, h)} /></td>
                           <td className="n text-xs">{hoursText(s)}</td>
                           <td className="n text-xs" title={s.quangTrongNgay ? `Ngày tệ nhất ${dmy(s.quangTrongNgay)}${multiDay ? ` · ${s.ngayDo ?? 0} ngày có quãng đỏ (từ 120 phút)` : ''}` : undefined}>
-                            {s.quangTrongPhut == null ? <span className="text-ink-4">—</span> : (() => {
-                              const m = mucTrong(s.quangTrongPhut);
-                              const txt = gapText(s.quangTrongPhut);
-                              return <>{m === 'do' ? <StatusChip tone="red">{txt}</StatusChip> : m === 'vang' ? <span className="inline-flex whitespace-nowrap rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-warn">{txt}</span> : txt}
-                                {multiDay && (s.ngayDo ?? 0) > 0 && <div className="text-[11px] text-bad">{s.ngayDo} ngày đỏ</div>}</>;
-                            })()}
+                            <GapBadge minutes={s.quangTrongPhut} />
+                            {multiDay && (s.ngayDo ?? 0) > 0 && <div className="text-[11px] text-bad">{s.ngayDo} ngày đỏ</div>}
                           </td>
-                          {days.length <= 14 && days.map((d) => <td key={d} className="n hidden text-xs 2xl:table-cell">{s.byDay[d] ? metricOfDay(s.byDay[d]) : <span className="text-ink-4">·</span>}</td>)}
+                          {showDayCols && days.map((d) => <td key={d} className="n hidden text-xs 2xl:table-cell">{s.byDay[d] ? metricOfDay(s.byDay[d]) : <span className="text-ink-4">·</span>}</td>)}
                           {!hideData && <td className="n">{s.assigned ? vi.format(s.assigned) : <span className="text-ink-4">—</span>}</td>}
                         </tr>
                       );
@@ -338,16 +347,18 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td /><td>Tổng</td><td className="hidden 2xl:table-cell" /><td />
+                      {/* Ô tổng không để trống (luật a11y): gộp cột bằng colSpan, mỗi ô có chữ. Nhóm ẩn dưới 2xl gộp riêng để cột vẫn thẳng. */}
+                      <td colSpan={2}>Tổng · {vi.format(rows.length)} người</td>
+                      <td colSpan={2} className="mut hidden text-xs 2xl:table-cell">{vi.format(days.length)} ngày</td>
                       <td className="n">{vi.format(totals.calls)}</td>
-                      <td className="n">{vi.format(totals.reached)}</td>
-                      <td className="n">{pctText(tiLeNgheMay(totals.reached, totals.calls))}</td>
-                      <td className="n text-xs leading-tight"><div>{vi.format(totals.knm)}</div><div className={totals.flags ? 'text-bad' : 'text-ink-4'}>{totals.flags ? `${vi.format(totals.flags)} cần soi` : '—'}</div></td>
+                      <td className="n leading-tight"><div>{vi.format(totals.reached)}</div><div className="text-[11px] font-normal text-ink-3">{pctText(tiLeNgheMay(totals.reached, totals.calls))}</div></td>
+                      <td className="n leading-tight"><div>{vi.format(totals.knm)}</div><div className={`text-[11px] font-normal ${totals.flags ? 'text-bad' : 'text-ink-4'}`}>{vi.format(totals.flags)} cần soi</div></td>
                       <td className="n">{vi.format(totals.customers)}</td>
-                      <td /><td className="hidden 2xl:table-cell" />{days.length > 1 && <td />}
+                      <td colSpan={days.length > 1 ? 3 : 2} className="mut hidden text-xs 2xl:table-cell">TB {vi.format(avgCalls)} cuộc/người/ngày</td>
                       <td><HourStrip counts={totals.hours} size="sm" /></td>
-                      <td /><td />
-                      {days.length <= 14 && days.map((d) => <td key={d} className="n hidden text-xs 2xl:table-cell">{metric === 'calls' ? dailyTotals.find((x) => x.day === d)?.calls : dailyTotals.find((x) => x.day === d)?.customers}</td>)}
+                      <td className="n text-xs">{teamHoursText}</td>
+                      <td className="n text-xs">{vi.format(redPeople)} người đỏ</td>
+                      {showDayCols && days.map((d) => <td key={d} className="n hidden text-xs 2xl:table-cell">{metric === 'calls' ? dailyTotals.find((x) => x.day === d)?.calls : dailyTotals.find((x) => x.day === d)?.customers}</td>)}
                       {!hideData && <td className="n">{vi.format(totals.assigned)}</td>}
                     </tr>
                   </tfoot>
@@ -385,7 +396,6 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                     )}
                     <div className="mb-3 flex flex-wrap gap-2">
                       {history.days.map((d) => {
-                        const gap = mucTrong(d.quangTrongPhut);
                         return (
                           <div key={d.day} className="rounded-[10px] bg-surface-2 px-3 py-2 text-xs transition-colors duration-[var(--dur)] hover:bg-surface-3">
                             <div className="num text-[13px] text-ink">{dmy(d.day)}</div>
@@ -393,7 +403,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                               <>
                                 <div className="text-ink-2"><span className="num">{d.cuoc}</span> cuộc · <span className="num">{d.customers}</span> khách · <span className="num">{d.khongNgheMay ?? 0}</span> không nghe máy</div>
                                 <div className="text-ink-3"><span className="num">{d.calls}</span> ghi chú · giờ có ghi <span className="num">{d.gioCoGhi ?? 0}/9</span>
-                                  {d.quangTrongPhut != null && <> · trống dài nhất <span className={`num ${gap === 'do' ? 'text-bad' : gap === 'vang' ? 'text-warn' : ''}`}>{gapText(d.quangTrongPhut)}</span></>}
+                                  {d.quangTrongPhut != null && <> · trống dài nhất <GapBadge minutes={d.quangTrongPhut} /></>}
                                   {(d.canSoi ?? 0) > 0 && <> · <span className="num text-bad">{d.canSoi}</span> cần soi</>}</div>
                               </>
                             ) : <div className="text-ink-2"><span className="num">{d.calls}</span> ghi chú · <span className="num">{d.customers}</span> khách</div>}
