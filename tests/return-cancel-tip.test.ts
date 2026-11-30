@@ -15,7 +15,7 @@ const row = (o: Partial<RateTipInput> & { ret?: [number, number]; cancel?: [numb
 });
 const rows = (t?: { rows?: [string, string][] }) => Object.fromEntries(t?.rows ?? []);
 
-test('có hoàn: số đơn, doanh số và phép chia đúng mẫu số "đã gửi ĐVVC"', () => {
+void test('có hoàn: số đơn, doanh số và phép chia đúng mẫu số "đã gửi ĐVVC"', () => {
   const v = rateCellValue(row(), 'shipped', 'Người A');
   assert.equal(v.ret, 6);
   assert.equal(v.tip?.ret.title, 'Hoàn · Người A');
@@ -26,12 +26,12 @@ test('có hoàn: số đơn, doanh số và phép chia đúng mẫu số "đã g
   assert.match(r['Tỷ lệ theo doanh số'], /^6,0% = /);
 });
 
-test('mẫu số theo Cách tính: đơn chốt và đơn lên', () => {
+void test('mẫu số theo Cách tính: đơn chốt và đơn lên', () => {
   assert.equal(rows(rateCellValue(row(), 'closed', 'A').tip?.ret)['Tỷ lệ theo đơn'], '5,0% = 3 / 60 đơn chốt');
   assert.equal(rows(rateCellValue(row(), 'created', 'A').tip?.ret)['Tỷ lệ theo đơn'], '3,0% = 3 / 100 đơn lên');
 });
 
-test('không hoàn và mẫu số 0: không chia, không hiện tỷ lệ theo doanh số', () => {
+void test('không hoàn và mẫu số 0: không chia, không hiện tỷ lệ theo doanh số', () => {
   const v = rateCellValue(row({ orders: 0, closedOrders: 0, closedNet: 0, net: 0, ret: [0, 0], cancel: [0, 0] }), 'closed', 'A');
   assert.equal(v.ret, null);
   assert.equal(v.cancel, null);
@@ -41,7 +41,7 @@ test('không hoàn và mẫu số 0: không chia, không hiện tỷ lệ theo d
   assert.equal(rows(v.tip?.cancel)['Tỷ lệ theo doanh số'], undefined);
 });
 
-test('hủy: trừ đơn đã xoá ở số đơn, ghi rõ doanh số còn gồm đơn xoá', () => {
+void test('hủy: trừ đơn đã xoá ở số đơn, ghi rõ doanh số còn gồm đơn xoá', () => {
   const none = rows(rateCellValue(row(), 'shipped', 'A').tip?.cancel);
   assert.equal(none['Đơn hủy'], '10 đơn');
   assert.doesNotMatch(none['Doanh số hủy'], /xoá/);
@@ -56,7 +56,7 @@ test('hủy: trừ đơn đã xoá ở số đơn, ghi rõ doanh số còn gồm
   assert.equal(r['Tỷ lệ theo doanh số'], undefined);
 });
 
-test('dòng Tổng bằng cộng các dòng', () => {
+void test('dòng Tổng bằng cộng các dòng', () => {
   const a = row(), b = row({ orders: 50, closedOrders: 30, ret: [2, 800_000], cancel: [5, 1_000_000], deletedOrders: 1 });
   const all = sumRateInputs([a, b]);
   assert.equal(all.orders, 150);
