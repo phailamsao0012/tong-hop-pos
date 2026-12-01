@@ -7,6 +7,7 @@ import { demoWorld } from './support/d1-sqlite';
 import { rebuildStats, resetSegmentReadyMemo, SEGMENT_READY_KEY, SEGMENT_READY_VALUE, revenueDate } from '../lib/reports/stats';
 import { closedDate, EMPTY_ORDER_FILTERS } from '../lib/pancake/order-segments';
 import { teamSubquery } from '../lib/teams/team';
+import { RANK_STAGES } from '../lib/reports/mkt-rank';
 import { overviewReport } from '../lib/reports/overview-report';
 import { sectionsReport } from '../lib/reports/sections-report';
 import { kpiDayReport } from '../lib/kpi/kpi-day-report';
@@ -146,6 +147,12 @@ void test('MKT: DT New theo ngày tạo đơn (đơn tạo 30/09, xác nhận 01
       assert.ok(r.newReceivedNet <= r.newNet, 'DT đã nhận New ≤ DT chốt New');
     }
     assert.ok(m!.summary.newReceivedNet >= AMOUNT, 'đơn Đã nhận vào DT đã nhận');
+    // Cột DT New đã nhận của bảng xếp hạng (01/12/2026) lấy số theo mốc: ≤ DT chốt cùng mốc, cộng các marketer = dòng tổng.
+    const st = m!.stageSummary.confirmed;
+    assert.ok(st.newReceivedNet >= AMOUNT && st.newReceivedNet <= st.newNet, 'mốc đã chốt: DT New đã nhận có đơn Đã nhận, ≤ DT chốt');
+    assert.ok(st.newReceivedOrders >= 1 && st.newReceivedOrders <= st.newOrders, 'số đơn New đã nhận ≤ đơn New');
+    for (const r of m!.byMarketer) for (const k of RANK_STAGES) assert.ok(r.stageMetrics[k].newReceivedNet <= r.stageMetrics[k].newNet, `${k}: DT New đã nhận ≤ DT chốt`);
+    assert.ok(Math.abs(m!.byMarketer.reduce((a, r) => a + r.stageMetrics.confirmed.newReceivedNet, 0) - st.newReceivedNet) < 1, 'cộng các marketer = dòng tổng');
   } finally { raw.close(); }
 });
 

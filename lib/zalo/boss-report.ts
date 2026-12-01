@@ -15,7 +15,8 @@ export type Money = { today: number; month: number; yesterday: number };
 export type TeamRow = { name: string; net: number; orders: number; base: number; closed: number; monthNet: number; goal: number | null };
 export type PersonRow = { name: string; team: string; net: number; orders: number; base: number; closed: number };
 export type MktTeamRow = { name: string; cost: number; newNet: number; leads: number; closed: number; leadsGoal: number | null; monthLeads: number;
-  /** Cùng khoảng giờ hôm qua (báo cáo trọn ngày: trọn ngày trước). */ prevNewNet?: number; prevLeads?: number };
+  /** Cùng khoảng giờ hôm qua (báo cáo trọn ngày: trọn ngày trước). */ prevNewNet?: number; prevLeads?: number;
+  /** DT New đã nhận (01/12/2026): đơn New ở Đã nhận / Đã thu tiền, số của trang Marketing (newReceivedNet). */ receivedNet?: number };
 /** Sale theo POS (mẫu rút gọn 17/11/2026): doanh thu, đơn, tỉ lệ chốt hôm nay và cùng khoảng giờ hôm qua. Cộng các dòng = ô SALE. */
 export type SalePosRow = { name: string; net: number; prevNet: number; orders: number; base: number; closed: number; prevBase: number; prevClosed: number };
 /** CSKH theo POS: doanh thu, đơn, doanh thu cùng khoảng giờ hôm qua. Cộng các dòng = ô CSKH. */

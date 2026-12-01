@@ -79,3 +79,18 @@ void test('báo cáo Marketing: Số đã chốt không vượt số về, tổn
   assert.ok(r.summary.createdNewClosedPhones > 0, 'demo có số đã chốt');
   assert.ok(r.byMarketer.reduce((a, x) => a + x.createdNewClosedPhones, 0) >= r.summary.createdNewClosedPhones, 'tổng đếm duy nhất ≤ cộng từng người');
 });
+
+void test('bảng gộp: DT New đã nhận = phép chia trên DT chốt, kèm số đơn; số lưu cũ chưa có thì không khung', async () => {
+  const g = await import('../lib/shared/mkt-rank-groups');
+  const { detailAddsUp } = await import('../lib/shared/num-detail');
+  const x = { ...row, newReceivedNet: 30_900_000, newReceivedOrders: 34 };
+  const s = g.newReceivedDetail(x, ctx)!;
+  assert.ok(detailAddsUp(s));
+  assert.equal(s.parts.find((p) => p.strong)?.value, 75);
+  assert.deepEqual(g.extraLabels(s), ['Đơn New đã nhận', 'Số đơn New']);
+  assert.equal(g.newReceivedRate(x), 75);
+  assert.deepEqual(g.extraLabels(g.newReceivedDetail({ ...x, newReceivedOrders: undefined }, ctx)!), ['Số đơn New'], 'chưa có số đơn: không ghi');
+  assert.equal(g.newReceivedDetail(row, ctx), null);
+  assert.equal(g.newReceivedRate(row), null);
+  assert.equal(g.newReceivedRate({ newNet: 0, newReceivedNet: 0 }), null, 'DT chốt 0: không chia');
+});

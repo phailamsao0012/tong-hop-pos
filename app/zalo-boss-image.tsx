@@ -347,7 +347,7 @@ function MktPage({ d }: { d: BossData }) {
   const closedAll = d.mkt.teams.reduce((a, t) => a + t.closed, 0), rate = closeRate({ base: d.mkt.leads, closed: closedAll });
   const teams: Cell[][] = d.mkt.teams.slice(0, MAX_MKT).map((t) => {
     const r = closeRate({ base: t.leads, closed: t.closed }), x = vsPrev(t.leads, t.prevLeads), xt = vsText(x, num);
-    return [{ t: t.name }, { t: t.cost ? money(t.cost) : '–' }, { t: money(t.newNet) }, tone(vsPrev(t.newNet, t.prevNewNet)), { t: num(t.leads), extra: { t: xt, tone: toneOf(x, xt) } }, { t: rateText(r), red: redRate(r, t.leads) }];
+    return [{ t: t.name }, { t: t.cost ? money(t.cost) : '–' }, { t: money(t.newNet) }, { t: t.receivedNet === undefined ? '–' : money(t.receivedNet) }, tone(vsPrev(t.newNet, t.prevNewNet)), { t: num(t.leads), extra: { t: xt, tone: toneOf(x, xt) } }, { t: rateText(r), red: redRate(r, t.leads) }];
   });
   const top: Cell[][] = topMkt(d).map((p, i) => { const r = closeRate({ base: p.leads, closed: p.closed ?? 0 }); return [{ t: `${i + 1}. ${p.name}` }, { t: p.team }, { t: p.cost ? money(p.cost) : '–' }, { t: money(p.newNet) }, { t: num(p.leads) }, { t: rateText(r, 0), red: redRate(r, p.leads) }]; });
   const c = coachMkt(d.mkt.people)[0];
@@ -362,7 +362,8 @@ function MktPage({ d }: { d: BossData }) {
       <Gap />
       <Col>
         <Title>MARKETING THEO TEAM</Title>
-        <RichTable head={['Team MKT', 'Chi phí', 'DT New', `DT so ${pw}`, 'Số new', 'TL chốt']} widths={[24, 13, 14, 16, 19, 14]} rows={teams.length ? teams : empty(6)} />
+        {/* DT đã nhận (01/12/2026): đơn New khách đã nhận / đã trả tiền, cùng số cột DT New đã nhận trang Marketing. 7 cột, độ rộng cộng 100. */}
+        <RichTable head={['Team MKT', 'Chi phí', 'DT New', 'DT đã nhận', `DT so ${pw}`, 'Số new', 'TL chốt']} widths={[19, 11, 12, 13, 16, 16, 13]} rows={teams.length ? teams : empty(7)} />
         {note ? <Txt style={{ height: H.mktNote, paddingTop: 8, fontSize: 16, color: C.muted }}>{note}</Txt> : null}
         <Gap />
       </Col>

@@ -27,7 +27,7 @@ type AggregateRow = {
   orders: number; phones: number; gross: number; net: number;
   confirmed: number; shipped: number; delivered: number; returned: number; cancelled: number; refund_net: number;
   cskh_orders: number; cskh_net: number; cskh_refund_net: number; sale_orders: number; sale_net: number; sale_refund_net: number; sale_phones: number; sale_closed_phones?: number;
-  /** DT đã nhận (27/11/2026): trong cùng nhóm đơn, đơn đang ở Đã nhận / Đã thu tiền; sale_ = phần New. */ received_net?: number; sale_received_net?: number;
+  /** DT đã nhận (27/11/2026): trong cùng nhóm đơn, đơn đang ở Đã nhận / Đã thu tiền; sale_ = phần New. */ received_net?: number; sale_received_net?: number; sale_received_orders?: number;
 };
 type MarketerRow = AggregateRow & { marketer_id: string };
 type MarketingTeamRow = AggregateRow & { marketing_team_id: string };
@@ -47,6 +47,7 @@ const aggregate = (r?: Partial<AggregateRow>) => ({
   /** Trong đó SĐT đã chốt: có ít nhất một đơn đã chốt (kể cả hủy sau đó), như dòng "Số đã chốt" của khung tách sản phẩm (25/11/2026). */ newClosedPhones: num(r?.sale_closed_phones),
   /** DT đã nhận: trong cùng các đơn, đơn đang ở Đã nhận / Đã thu tiền (luôn ≤ doanh thu); newReceivedNet = phần New (≤ DT chốt New). */
   receivedNet: num(r?.received_net), newReceivedNet: num(r?.sale_received_net),
+  /** Số đơn New đã nhận (01/12/2026, cột DT New đã nhận). */ newReceivedOrders: num(r?.sale_received_orders),
 });
 
 type Lens = Exclude<Awaited<ReturnType<typeof resolveMktLens>>, Response>;
@@ -136,7 +137,8 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
     COUNT(DISTINCT CASE WHEN o.seller_id IN ${saleSellers} THEN NULLIF(TRIM(o.phone),'') END) AS sale_phones,
     COUNT(DISTINCT CASE WHEN o.seller_id IN ${saleSellers} AND ${EVER_CONFIRMED} THEN NULLIF(TRIM(o.phone),'') END) AS sale_closed_phones,
     COALESCE(SUM(CASE WHEN o.status_code IN (3,16) THEN ${NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1')} ELSE 0 END),0) AS received_net,
-    COALESCE(SUM(CASE WHEN o.seller_id IN ${saleSellers} AND o.status_code IN (3,16) THEN ${NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1')} ELSE 0 END),0) AS sale_received_net`;
+    COALESCE(SUM(CASE WHEN o.seller_id IN ${saleSellers} AND o.status_code IN (3,16) THEN ${NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1')} ELSE 0 END),0) AS sale_received_net,
+    SUM(o.seller_id IN ${saleSellers} AND o.status_code IN (3,16)) AS sale_received_orders`;
 
   const optionScope = `o.pos_id IN (${ph}) AND ${marketer} IS NOT NULL${marketingTeam.sql}${teamFilter('o.seller_id', team)} AND o.created_at>=? AND o.created_at<? AND o.status_code<>7`;
   const optionBinds = [...posIds, ...marketingTeam.binds, startUtc, endUtc];
@@ -146,7 +148,7 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
     const condition = stageSql(key, 'o', PACKED_SQL);
     const count = (extra = '1') => `COALESCE(SUM(CASE WHEN (${condition}) AND (${extra}) THEN 1 ELSE 0 END),0)`;
     const sum = (value: string, extra = '1') => `COALESCE(SUM(CASE WHEN (${condition}) AND (${extra}) THEN ${value} ELSE 0 END),0)`;
-    const refund = 'o.status_code IN (4,5,15,6)';
+    const refund = 'o.status_code IN (4,5,15,6)', received = 'o.status_code IN (3,16)';
     const fields = {
       orders: count(), phones: `COUNT(DISTINCT CASE WHEN ${condition} THEN NULLIF(TRIM(o.phone),'') END)`,
       gross: sum('COALESCE(o.current_total,0)'), net: sum(rankNet), refund_net: sum(rankNet, refund),
@@ -154,6 +156,9 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
       sale_refund_net: sum(rankNet, `o.seller_id IN ${saleSellers} AND ${refund}`),
       cskh_orders: count(`o.seller_id IN ${cskhSellers}`), cskh_net: sum(rankNet, `o.seller_id IN ${cskhSellers}`),
       cskh_refund_net: sum(rankNet, `o.seller_id IN ${cskhSellers} AND ${refund}`),
+      // DT đã nhận theo từng mốc (01/12/2026, cột DT New đã nhận): bảng xếp hạng lấy số theo mốc, nên tiền đã nhận phải cùng mốc với DT chốt.
+      received_net: sum(rankNet, received), sale_received_net: sum(rankNet, `o.seller_id IN ${saleSellers} AND ${received}`),
+      sale_received_orders: count(`o.seller_id IN ${saleSellers} AND ${received}`),
     };
     return Object.entries(fields).map(([field, expression]) => `${expression} AS ${key}_${field}`);
   }).concat([
