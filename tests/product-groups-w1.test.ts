@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import type { DatabaseSync } from 'node:sqlite';
 import { GET } from '../app/api/reports/product-groups/route';
 import { dayData, toSourceOrder } from '../lib/demo/world';
-import { POS } from '../lib/shared/report-model';
+import { POS, POS_GOC } from '../lib/shared/report-model';
 import { demoWorld, emptyDb } from './support/d1-sqlite';
 import { loginAs } from './support/session';
 import { hashSnapshots } from './support/snapshot-hash';
@@ -92,7 +92,8 @@ void test('W1: JSON demo bỏ trường mới khớp nguyên bản sau X1 ở m�
   const snap = hashSnapshots(new URL('./fixtures/product-groups-after-x1.json', import.meta.url));
   for (const snapshot of snap.list) {
     const { params } = snapshot;
-    const r = await report(params);
+    // 01/12/2026 thêm 2 POS: băm cũ chụp khi demo có 6 POS, nên lọc đúng 6 POS gốc (POS_GOC). Số 6 POS gốc phải giữ nguyên từng băm.
+    const r = await report({ posIds: POS_GOC.join(','), ...params });
     // R2 chỉ thêm trường; vẫn so toàn bộ các trường cũ với snapshot gốc.
     // 03/11 thêm khách đã nhận / tiền khách trả: cũng chỉ thêm trường.
     const r2Fields = ['packed', 'packedRate', 'confirmedNotPacked', 'cancelledBeforePack', 'delivered', 'deliveredNet', 'paidNet'];

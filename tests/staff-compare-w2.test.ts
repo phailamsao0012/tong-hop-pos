@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import type { DatabaseSync } from 'node:sqlite';
 import { GET } from '../app/api/reports/staff-compare/route';
 import { GET as productGroups } from '../app/api/reports/product-groups/route';
-import { POS } from '../lib/shared/report-model';
+import { POS, POS_GOC } from '../lib/shared/report-model';
 import { demoWorld, emptyDb } from './support/d1-sqlite';
 import { loginAs } from './support/session';
 import { hashSnapshots } from './support/snapshot-hash';
@@ -87,7 +87,9 @@ void test('W2: JSON cũ giữ nguyên; seriesRate trùng pointValue và rowsTota
   const groups = new Set<number>();
   for (const snapshot of snap.list) {
     const { params } = snapshot;
-    const r = await report(params) as Report;
+    // 01/12/2026 thêm 2 POS: băm cũ chụp khi demo có 6 POS, nên lọc đúng 6 POS gốc (POS_GOC). Số 6 POS gốc phải giữ nguyên từng băm.
+    const scoped = { posIds: POS_GOC.join(','), ...params };
+    const r = await report(scoped) as Report;
     const old = JSON.parse(JSON.stringify(r)) as {
       rowsTotal?: unknown;
       chart?: unknown;
@@ -100,7 +102,7 @@ void test('W2: JSON cũ giữ nguyên; seriesRate trùng pointValue và rowsTota
       delete s.chart;
     }
     snap.check(snapshot, createHash('sha256').update(JSON.stringify(old)).digest('hex'));
-    const p = await report(params, true) as ProductReport;
+    const p = await report(scoped, true) as ProductReport;
     checkRowsTotal(r, p.staff.map((s) => s.sellerId));
     assert.equal(p.staff.length, p.staffTotal.people);
     buckets.add(r.bucket);

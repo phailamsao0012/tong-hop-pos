@@ -3,7 +3,7 @@
 // đều chạy bằng đúng mã của web thật trên dữ liệu này, nên công thức giữ nguyên. Hàm thuần, không phụ thuộc runtime Cloudflare.
 import type { SourceCustomer, SourceItem, SourceNote, SourceOrder, SourceUser, SourceVariation } from '@/lib/pancake/pancake';
 import type { HrSnapshot } from '@/lib/teams/hr-copy';
-import { POS } from '@/lib/shared/report-model';
+import { POS, POS_GOC } from '@/lib/shared/report-model';
 
 /** Ngày (giờ VN) bắt đầu có dữ liệu ảo. */
 export const DEMO_START = '2026-06-01';
@@ -436,19 +436,25 @@ export function dayData(posId: string, day: string): DayData {
     });
   }
   // 3) Ghi chú CSKH (mỗi ghi chú = một cuộc gọi chăm sóc).
-  const notes = Math.round(POS_VOLUME[posId] * 1.2 * factor);
-  // Khung 10 phút chia đều cho mọi POS (8 POS từ 01/12/2026: mỗi phần 1,25 phút, lệch tối đa 1/5 phần) để giữ cách nhau ít nhất 1 phút.
-  const posSlot = Math.max(0, POS_ORDER.indexOf(posId)), slotMin = 10 / POS_ORDER.length;
+  // 6 POS gốc: giữ nguyên cách sinh trước 01/12/2026 (cùng số ghi chú, cùng giờ, cùng lượt rút ngẫu nhiên).
+  // POS thêm sau (MGT, HÔ HẤP - COMBO 2): ghi chú ở khung riêng 7h00–7h59 (trước khung 8h–18h của POS gốc), lưới 2 phút,
+  // POS thứ j lệch j phút: ghi chú của một người ở các POS luôn cách nhau ít nhất 1 phút. Tối đa 30 ghi chú / ngày (30 ô lưới).
+  const goc = POS_GOC.indexOf(posId);
+  const extra = goc >= 0 ? -1 : POS.filter((p) => !POS_GOC.includes(p.id)).findIndex((p) => p.id === posId);
+  const notes = goc >= 0 ? Math.round(POS_VOLUME[posId] * 1.2 * factor) : Math.min(30, Math.round(POS_VOLUME[posId] * 1.2 * factor));
+  const posSlot = Math.max(0, POS_ORDER.indexOf(posId)) % 6;
   for (let i = 0; i < notes && di > 3; i++) {
     const nr = rng(`note:${posId}:${day}:${i}`);
     const base = pastCustomer(nr, posId, day, start, 2);
     if (!base) continue;
     const holder = holderOf(base.customerId, branchOf(base.sellerId), day);
     if (!holder) continue;
-    // Giờ ghi rải đều 8h–18h theo thứ tự ghi chú của POS (khung 10 phút), mỗi POS một phần riêng trong khung (cách nhau slotMin phút,
-    // lệch ngẫu nhiên tối đa 1/5 phần): ghi chú của một người ở các POS khác nhau không rơi sát nhau dưới 1 phút như giờ ngẫu nhiên trước đây.
+    // Giờ ghi rải đều 8h–18h theo thứ tự ghi chú của POS (khung 10 phút), mỗi POS một phần riêng trong khung (cách nhau 1,6 phút,
+    // lệch ngẫu nhiên tối đa 30 giây): ghi chú của một người ở các POS khác nhau không rơi sát nhau dưới 1 phút như giờ ngẫu nhiên trước đây.
     const cycle = Math.min(59, Math.floor((i * 60) / Math.max(1, notes)));
-    const at = start + 8 * HOUR + cycle * 10 * MIN + Math.round((posSlot * slotMin + between(nr, 0, slotMin * 0.2)) * MIN);
+    const at = goc >= 0
+      ? start + 8 * HOUR + cycle * 10 * MIN + Math.round((posSlot * 1.6 + between(nr, 0, 0.5)) * MIN)
+      : start + 7 * HOUR + (Math.min(29, Math.floor((i * 30) / Math.max(30, notes))) * 2 + Math.max(0, extra)) * MIN;
     out.notes.push({
       posId, customer: base, at,
       note: { id: uuidOf(`note:${posId}:${day}:${i}`), message: noteText(nr), created_at: Math.floor(at / 1000), updated_at: Math.floor(at / 1000), order_id: null,

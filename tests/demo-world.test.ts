@@ -81,3 +81,11 @@ void test('demo có đủ 8 POS: 2 POS mới (MGT, HÔ HẤP - COMBO 2) cũng c�
   assert.ok(dayData('mgt', '2026-10-03').notes.length > 0);
   assert.ok(dayData('ho-hap-combo-2', '2026-10-03').notes.length > 0);
 });
+
+void test('demo: ghi chú của 2 POS mới nằm khung riêng 7h00–7h59, MGT phút chẵn, HÔ HẤP phút lẻ (không đè giờ ghi chú POS gốc từ 8h)', () => {
+  const day = '2026-10-03', start = Date.parse(`${day}T00:00:00+07:00`);
+  const early = (posId: string) => dayData(posId, day).notes.map((n) => (n.at - start) / 60000).filter((m) => m >= 420 && m < 480);
+  assert.ok(early('mgt').length > 0 && early('ho-hap-combo-2').length > 0);
+  assert.ok(early('mgt').every((m) => m % 2 === 0));
+  assert.ok(early('ho-hap-combo-2').every((m) => m % 2 === 1));
+});

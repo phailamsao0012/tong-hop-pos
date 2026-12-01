@@ -5,6 +5,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { GET } from '../app/api/reports/staff-compare/route';
 import { buildCompareChart, type CompareChart, type CompareChartCell } from '../lib/reports/compare-chart';
 import { demoWorld } from './support/d1-sqlite';
+import { POS_GOC } from '../lib/shared/report-model';
 import { loginAs } from './support/session';
 import { hashSnapshots } from './support/snapshot-hash';
 
@@ -67,7 +68,8 @@ void test('W5: JSON trước W5 giữ nguyên trên demo; chart cả đội và 
   const snap = hashSnapshots(new URL('./fixtures/staff-compare-before-w5.json', import.meta.url));
   for (const snapshot of snap.list) {
     const { params } = snapshot;
-    const r = await report({ ...params, test: `w5-${++requestId}` });
+    // 01/12/2026 thêm 2 POS: băm cũ chụp khi demo có 6 POS, nên lọc đúng 6 POS gốc (POS_GOC). Số 6 POS gốc phải giữ nguyên từng băm.
+    const r = await report({ posIds: POS_GOC.join(','), ...params, test: `w5-${++requestId}` });
     const old = JSON.parse(JSON.stringify(r)) as { chart?: unknown; staff: { chart?: unknown }[] };
     delete old.chart;
     for (const s of old.staff) delete s.chart;
