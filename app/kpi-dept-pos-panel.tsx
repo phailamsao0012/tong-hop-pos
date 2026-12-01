@@ -63,7 +63,7 @@ export function DeptPosKpiPanel({ canEdit }: { canEdit: boolean }) {
             <td className="whitespace-nowrap font-semibold">{d.label}<span className="block text-[11px] font-normal text-ink-3">{d.note}</span></td>
             {POS.map((p) => { const k = `${d.id}:${p.id}`; return (
               <td key={p.id} className="n">{canEdit
-                ? <Input inputMode="decimal" value={vals[k] ?? ''} onChange={(e) => setVals((v) => ({ ...v, [k]: e.target.value }))} placeholder="—" aria-label={`KPI ${d.label} ${posShortName(p.id, p.name)} (triệu)`} className="h-8 w-20 text-right" />
+                ? <Input inputMode="decimal" value={vals[k] ?? ''} onChange={(e) => setVals((v) => ({ ...v, [k]: e.target.value }))} placeholder="—" aria-label={`KPI ${d.label} ${posShortName(p.id, p.name)} (triệu)`} className="h-8 w-16 text-right" />
                 : trieu(loaded[k] ?? 0) || '—'}</td>
             ); })}
             <td className="n">{trieu(total(d.id)) || '—'} tr</td>

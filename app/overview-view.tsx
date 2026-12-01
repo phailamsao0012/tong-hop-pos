@@ -37,6 +37,7 @@ import { LazyBlock } from './lazy-block';
 import { StaleChip } from './stale-chip';
 import { ReconcileLine } from './reconcile-line';
 import { PosBadge, PosTile } from './pos-badge';
+import { posIcon } from '@/lib/shared/pos-icons';
 
 import { PRODUCT_SEGMENTS, ORDER_ORIGINS, segmentsFor, type ProductSegment, type OrderFilters } from '@/lib/pancake/order-segments';
 import { OrderOriginFilter, useOrderOrigin, setOrderOrigin } from './order-origin-filter';
@@ -174,7 +175,8 @@ export function PosChips({ posIds, onChange, info }: { posIds: string[]; onChang
   if (visible.length <= 1) return null;
   return (
     // Một dòng duy nhất (anh Vũ 21/10/2026 "đừng chia 2 dòng"): màn hẹp thì vuốt ngang.
-    <div className="flex min-w-0 flex-col gap-1">
+    // 8 POS (01/12/2026): khung hẹp hơn 90rem thì nút hiện tên ngắn (lib/shared/pos-icons.ts), tên đủ khi rê chuột và cho trình đọc màn hình (.poschips trong globals.css).
+    <div className="poschips flex w-full min-w-0 flex-col gap-1">
     <div className="posrow flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto">
       <span className="shrink-0 text-[12.5px] font-semibold text-ink-2">POS:</span>
       {visible.map((p) => {
@@ -189,14 +191,14 @@ export function PosChips({ posIds, onChange, info }: { posIds: string[]; onChang
             <span className="r"><span>Lịch sử</span><span>{i.backfillDone ? 'Đã lấy đủ' : i.backfillMonth ? `đang lấy tháng ${i.backfillMonth.slice(5)}/${i.backfillMonth.slice(0, 4)}` : 'chưa lấy'}</span></span>
             {i.lastError && <span className="how block whitespace-normal">Lỗi: {i.lastError}</span>}
           </>
-        ) : null;
+        ) : <b>{p.name}</b>;
         return (
           <Tooltip key={p.id} content={tip}>
             <button type="button" aria-pressed={on}
               onClick={() => onChange(on ? (posIds.length > 1 ? posIds.filter((id) => id !== p.id) : posIds) : [...posIds, p.id])}
               className={`poschip ${on ? '' : 'is-off'}`} style={{ '--c': posVar(p.id) } as React.CSSProperties}>
               <PosBadge posId={p.id} size={22} muted={!on} />
-              {p.name}
+              <span className="pn-f">{p.name}</span><span className="pn-s" aria-hidden="true">{posIcon(p.id)?.short ?? p.name}</span>
               {i?.lastError ? <span className="rounded-full bg-bad-bg px-1.5 text-[10.5px] font-bold text-bad">lỗi</span> : i && !i.backfillDone && on ? <span className="rounded-full bg-warn-bg px-1.5 text-[10.5px] font-bold text-warn" title="Đang lấy lịch sử cũ">…</span> : null}
               <span className="ck" aria-hidden="true"><svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5" /></svg></span>
             </button>
@@ -395,7 +397,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
 
   const exportSlides = async () => {
     if (!report || !cur) return;
-    const posLabel = posIds.length === POS.length ? 'Tất cả 6 POS' : posIds.map(posName).join(', ');
+    const posLabel = posIds.length === POS.length ? `Tất cả ${POS.length} POS` : posIds.map(posName).join(', ');
     const labels = series.map((r) => groupBy === 'month' ? r.bucket : dmy(r.bucket));
     const topPos = posRows.filter((x) => x.row);
     const deck: Deck = {
@@ -568,7 +570,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
                 </SelectContent>
               </Select>
             }>
-            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[160rem]:grid-cols-8">
               {posRows.filter((r) => r.row).map(({ id, row, prev: p }) => (
                 <PosTile key={id} posId={id} name={posName(id)} revenue={row!.closedNet} orders={row!.closedOrders} aov={row!.averageOrder} rate={closeRateOf(row!, ms.rateBase)}
                   share={cur.closedNet ? row!.closedNet / cur.closedNet * 100 : null} change={p ? delta(row!.closedNet, p.closedNet) : null} spark={sparkOf(id)}

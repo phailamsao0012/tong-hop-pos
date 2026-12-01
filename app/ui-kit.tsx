@@ -7,6 +7,7 @@ import { Children, cloneElement, isValidElement, useCallback, useEffect, useLayo
 import type { LucideIcon } from 'lucide-react';
 import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, ChevronRight, Info, Monitor, Moon, RotateCw, Sun } from 'lucide-react';
 import { colLabel } from '@/lib/shared/column-labels';
+import { posIcon } from '@/lib/shared/pos-icons';
 import { POS } from '@/lib/shared/report-model';
 import { TEAM_LABELS, setTeam, useTeamChoice, type Team } from './team-store';
 import { motionOK, scrollToEl, scrollTop, useMotionOK } from './ui/motion';
@@ -42,7 +43,8 @@ export const delta = (a: number, b: number | null | undefined) => {
 };
 
 // Màu POS / trạng thái giữ mã hex (an toàn cho xuất pptx / canvas); trong DOM ưu tiên posVar() / STATUS_VARS để theo chủ đề sáng-tối.
-export const POS_COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#4a3aa7'];
+// Thứ tự theo POS; mã hex lấy từ lib/shared/pos-icons.ts (01/12/2026: 8 POS, trước đây viết tay 6 màu).
+export const POS_COLORS = POS.map((p) => posIcon(p.id)?.color ?? '#52514e');
 export const posColor = (posId: string) => POS_COLORS[POS.findIndex((p) => p.id === posId)] ?? '#52514e';
 export const posVar = (posId: string) => { const i = POS.findIndex((p) => p.id === posId); return i >= 0 ? `var(--pos-${i + 1})` : 'var(--ink-4)'; };
 export const posName = (posId: string) => POS.find((p) => p.id === posId)?.name ?? posId;
@@ -673,7 +675,7 @@ export function Skeleton({ className = '', style }: { className?: string; style?
   return <span className={`skel ${className}`} style={style} aria-hidden="true" />;
 }
 const SLOW_MS = 8000;
-const THINKING = ['Đang tổng hợp số liệu…', 'Đang đối chiếu 6 POS…', 'Đang tính doanh thu và tỷ lệ chốt…', 'Sắp xong…'];
+const THINKING = ['Đang tổng hợp số liệu…', `Đang đối chiếu ${POS.length} POS…`, 'Đang tính doanh thu và tỷ lệ chốt…', 'Sắp xong…'];
 /** Dòng chữ đổi dần (tổng hợp → đối chiếu → tính → sắp xong) khi đang tải; hiệu ứng chính là viền đa sắc của các ô (.ai-border). */
 export function ThinkingLine({ className = '', lines = THINKING }: { className?: string; lines?: string[] }) {
   const [i, setI] = useState(0);

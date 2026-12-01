@@ -237,7 +237,7 @@ export function CskhOriginBlock({
     <ChartCard
       icon={Sprout}
       title="Khách bắt nguồn từ đâu"
-      subtitle="Đếm KHÁCH (không phải đơn) của từng nhân viên CSKH trong kỳ, xếp theo sản phẩm của đơn ĐẦU TIÊN khách từng mua (cả 6 POS) — khác bảng đơn phía trên · bấm số để xem khách"
+      subtitle="Đếm KHÁCH (không phải đơn) của từng nhân viên CSKH trong kỳ, xếp theo sản phẩm của đơn ĐẦU TIÊN khách từng mua (mọi POS) — khác bảng đơn phía trên · bấm số để xem khách"
       info={r ? Object.values(r.definitions).join(' ') : undefined}
       loading={api.loading && !r}
       action={
@@ -285,7 +285,7 @@ export function CskhOriginBlock({
           <ThinkingLine
             lines={[
               'Đang tìm đơn đầu tiên của từng khách…',
-              'Đang đối chiếu 6 POS…',
+              'Đang đối chiếu các POS…',
               'Sắp xong…',
             ]}
           />

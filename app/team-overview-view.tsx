@@ -825,7 +825,7 @@ export function TeamOverviewView({
             title="Theo POS"
             subtitle={`Số của riêng bộ phận này · ${periodLabel}`}
           >
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[160rem]:grid-cols-8">
               {[...report.current.byPos]
                 .sort((a, b) => b.closedNet - a.closedNet)
                 .map((p) => {

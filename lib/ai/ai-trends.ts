@@ -19,7 +19,7 @@ const key = (date: string) => `ai_trend:${date}`;
 const DEPTS = ['sale', 'cskh', 'mkt', 'vandon'] as const;
 
 // Số đã nằm trên biểu đồ (anh Vũ 08/10: "chữ ít ai đọc"), nên AI chỉ viết một câu ngắn nêu điều đáng chú ý.
-const SYSTEM = 'Bạn là trợ lý phân tích kinh doanh của MEGATECH (bán thuốc thú y / thủy sản qua 6 cửa hàng Pancake POS). '
+const SYSTEM = `Bạn là trợ lý phân tích kinh doanh của MEGATECH (bán thuốc thú y / thủy sản qua ${POS.length} cửa hàng Pancake POS). `
   + 'Dữ liệu là số theo tuần (10 tuần, tuần cuối là tuần gần nhất) của 4 bộ phận, kèm team và sản phẩm. Sale, CSKH, MKT tính bằng doanh thu (triệu đồng). '
   + 'Vận đơn KHÔNG bán hàng, KHÔNG chốt đơn, KHÔNG có doanh thu: chỉ xác nhận và chuyển đơn đi. Số của Vận đơn gọi là "đơn chuyển đi", "doanh số chuyển đi" và % đơn hoàn; không bao giờ dùng chữ chốt, doanh thu, bán cho Vận đơn. '
   + 'Với mỗi bộ phận viết đúng 1 câu tiếng Việt, tối đa 20 chữ, nêu team hoặc sản phẩm đáng chú ý nhất (Vận đơn: nói về đơn hoàn). '

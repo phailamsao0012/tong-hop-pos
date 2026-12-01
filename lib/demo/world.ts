@@ -167,6 +167,9 @@ const POS_MIX: Record<string, [string, number][]> = {
   'bio-nano': [['shield', 4], ['clean', 3], ['skgk', 1], ['men', 1]],
   'megaroot': [['megaroot', 5], ['apex', 2], ['vogao', 1]],
   'oxytetra': [['oxy', 5], ['gentadox', 3], ['vitc', 1]],
+  // 01/12/2026: 2 POS mới (MGT, HÔ HẤP - COMBO 2), sản phẩm ảo lấy từ danh mục sẵn có.
+  'mgt': [['apex', 3], ['megaroot', 2], ['vitc', 2], ['men', 1]],
+  'ho-hap-combo-2': [['gentadox', 4], ['oxy', 3], ['vitc', 2], ['men', 1]],
 };
 /** Mix đổi theo ngày (27/11/2026): BIO NANO bán Doxytylo từ 01/11/2026. Đơn ảo trước đó giữ mix cũ nên các bản lưu của test (kỳ tháng 10) không đổi. */
 const MIX_FROM: Record<string, { from: string; mix: [string, number][] }> = {
@@ -174,7 +177,7 @@ const MIX_FROM: Record<string, { from: string; mix: [string, number][] }> = {
 };
 const mixOf = (posId: string, day: string) => { const m = MIX_FROM[posId]; return m && day >= m.from ? m.mix : POS_MIX[posId]; };
 /** Số data (đơn mới từ quảng cáo) mỗi ngày của từng POS. */
-const POS_VOLUME: Record<string, number> = { 'sieu-vo-gao': 30, 'mgt-apex': 22, 'thuy-san': 40, 'bio-nano': 28, 'megaroot': 18, 'oxytetra': 20 };
+const POS_VOLUME: Record<string, number> = { 'sieu-vo-gao': 30, 'mgt-apex': 22, 'thuy-san': 40, 'bio-nano': 28, 'megaroot': 18, 'oxytetra': 20, 'mgt': 16, 'ho-hap-combo-2': 14 };
 const variationId = (posId: string, key: string) => uuidOf(`variation:${posId}:${key}`);
 const productId = (key: string) => uuidOf(`product:${key}`);
 
@@ -434,17 +437,18 @@ export function dayData(posId: string, day: string): DayData {
   }
   // 3) Ghi chú CSKH (mỗi ghi chú = một cuộc gọi chăm sóc).
   const notes = Math.round(POS_VOLUME[posId] * 1.2 * factor);
-  const posSlot = Math.max(0, POS_ORDER.indexOf(posId)) % 6;
+  // Khung 10 phút chia đều cho mọi POS (8 POS từ 01/12/2026: mỗi phần 1,25 phút, lệch tối đa 1/5 phần) để giữ cách nhau ít nhất 1 phút.
+  const posSlot = Math.max(0, POS_ORDER.indexOf(posId)), slotMin = 10 / POS_ORDER.length;
   for (let i = 0; i < notes && di > 3; i++) {
     const nr = rng(`note:${posId}:${day}:${i}`);
     const base = pastCustomer(nr, posId, day, start, 2);
     if (!base) continue;
     const holder = holderOf(base.customerId, branchOf(base.sellerId), day);
     if (!holder) continue;
-    // Giờ ghi rải đều 8h–18h theo thứ tự ghi chú của POS (khung 10 phút), mỗi POS một phần riêng trong khung (cách nhau 1,6 phút,
-    // lệch ngẫu nhiên tối đa 30 giây): ghi chú của một người ở các POS khác nhau không rơi sát nhau dưới 1 phút như giờ ngẫu nhiên trước đây.
+    // Giờ ghi rải đều 8h–18h theo thứ tự ghi chú của POS (khung 10 phút), mỗi POS một phần riêng trong khung (cách nhau slotMin phút,
+    // lệch ngẫu nhiên tối đa 1/5 phần): ghi chú của một người ở các POS khác nhau không rơi sát nhau dưới 1 phút như giờ ngẫu nhiên trước đây.
     const cycle = Math.min(59, Math.floor((i * 60) / Math.max(1, notes)));
-    const at = start + 8 * HOUR + cycle * 10 * MIN + Math.round((posSlot * 1.6 + between(nr, 0, 0.5)) * MIN);
+    const at = start + 8 * HOUR + cycle * 10 * MIN + Math.round((posSlot * slotMin + between(nr, 0, slotMin * 0.2)) * MIN);
     out.notes.push({
       posId, customer: base, at,
       note: { id: uuidOf(`note:${posId}:${day}:${i}`), message: noteText(nr), created_at: Math.floor(at / 1000), updated_at: Math.floor(at / 1000), order_id: null,

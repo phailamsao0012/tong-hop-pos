@@ -74,7 +74,7 @@ export function emptyDb(vars: Record<string, string> = {}, meter: WriteMeter = {
   return { raw, db };
 }
 
-/** Dựng D1 giả có đơn demo của các ngày `days` (6 POS) và bản sao nhân sự demo; gán vào env.DB. */
+/** Dựng D1 giả có đơn demo của các ngày `days` (mọi POS, 8 POS từ 01/12/2026) và bản sao nhân sự demo; gán vào env.DB. */
 export async function demoWorld(days: string[], nowMs: number) {
   const { raw, db } = emptyDb();
   const now = new Date(nowMs).toISOString();

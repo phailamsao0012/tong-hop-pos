@@ -143,7 +143,7 @@ export function MonthlyView({ onNavigate }: { /** Mở trang khác (bấm cột 
     const goal = posIds.reduce((a, id) => a + (targets[`pos:${id}`]?.revenue ?? 0), 0);
     const deck: Deck = {
       title: `Báo cáo tháng ${month.slice(5)}/${month.slice(0, 4)}`, subtitle: `Tổng kết hiệu quả kinh doanh · ${dmy(start)} – ${dmy(end)} · so với tháng trước`,
-      meta: [{ label: 'POS', value: posIds.length === POS.length ? 'Tất cả 6 POS' : posIds.map(posName).join(', ') }, { label: 'Đồng bộ lúc', value: dt(report.syncedAt, true) }, { label: 'Doanh thu giao thành công', value: vnMoney(cur.groups.delivered.net) }, { label: 'Đơn chốt', value: vnNum(cur.closedOrders) }],
+      meta: [{ label: 'POS', value: posIds.length === POS.length ? `Tất cả ${POS.length} POS` : posIds.map(posName).join(', ') }, { label: 'Đồng bộ lúc', value: dt(report.syncedAt, true) }, { label: 'Doanh thu giao thành công', value: vnMoney(cur.groups.delivered.net) }, { label: 'Đơn chốt', value: vnNum(cur.closedOrders) }],
       slides: [
         { title: 'Chỉ số chính', subtitle: 'So với tháng trước', blocks: [
           { type: 'kpis', columns: 5, items: [

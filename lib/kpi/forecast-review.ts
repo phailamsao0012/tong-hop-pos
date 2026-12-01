@@ -79,7 +79,7 @@ export async function buildWeekReview(db: D1Database, weekStart: string) {
 }
 export type DayReview = Awaited<ReturnType<typeof buildDayReview>>;
 type ReviewData = DayReview | Awaited<ReturnType<typeof buildWeekReview>>;
-export const REVIEW_SYSTEM = `Bạn là trợ lý phân tích bán hàng của một công ty bán thuốc thú y / thủy sản qua 6 cửa hàng Pancake POS, bộ phận Sale, CSKH, Marketing. Dữ liệu là JSON đã tính sẵn: dự báo đầu ngày, thực tế, phần chênh đã tách theo nguyên nhân và theo người.
+export const REVIEW_SYSTEM = `Bạn là trợ lý phân tích bán hàng của một công ty bán thuốc thú y / thủy sản qua ${POS.length} cửa hàng Pancake POS, bộ phận Sale, CSKH, Marketing. Dữ liệu là JSON đã tính sẵn: dự báo đầu ngày, thực tế, phần chênh đã tách theo nguyên nhân và theo người.
 Viết tối đa 8 gạch đầu dòng tiếng Việt, mỗi dòng một câu ngắn: chênh bao nhiêu, phần lớn nhất do đâu, ai kéo xuống, ai kéo lên, người nghỉ, một việc nên làm.
 Chỉ dùng số có trong dữ liệu, viết tiền dạng '12,5 triệu'. Không tự cộng trừ ra số mới. Không đoán nguyên nhân ngoài dữ liệu. Dữ liệu thiếu thì nói rõ.
 Nhắc tới nhân viên thì viết đúng dạng [[nv:MÃ]], không viết tên. Không dùng chữ 'chốt', 'doanh thu' cho Vận đơn.`;

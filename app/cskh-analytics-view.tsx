@@ -118,7 +118,7 @@ export function CskhAnalyticsView() {
         onStart={setStart} onEnd={setEnd} />
       <PosChips posIds={posIds} onChange={setPosIds} />
       {error && !r && <ErrorBox error={error} onRetry={reload} />}
-      {!r && !error && <><SkeletonKpis count={4} className="xl:grid-cols-4" /><ChartCard title="Đường đi sản phẩm" subtitle="Đang tải…"><ThinkingLine lines={['Đang lấy lịch sử mua của từng khách…', 'Đang đối chiếu 6 POS…', 'Sắp xong…']} /><SkeletonTable rows={5} cols={4} /></ChartCard></>}
+      {!r && !error && <><SkeletonKpis count={4} className="xl:grid-cols-4" /><ChartCard title="Đường đi sản phẩm" subtitle="Đang tải…"><ThinkingLine lines={['Đang lấy lịch sử mua của từng khách…', `Đang đối chiếu ${POS.length} POS…`, 'Sắp xong…']} /><SkeletonTable rows={5} cols={4} /></ChartCard></>}
       {r && (
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">

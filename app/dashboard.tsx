@@ -787,9 +787,9 @@ function SidebarStatus({ good, bad, sub, onOpen }: { good: number; bad: { name: 
   const Tag = onOpen ? 'button' : 'div';
   return (
     <Tag type={onOpen ? 'button' : undefined} onClick={onOpen ? () => { onOpen(); setOpenMobile(false); } : undefined}
-      title={bad.length ? `Cần xem: ${bad.map((b) => `${b.name} (${b.reason})`).join(', ')}` : 'Cả 6 POS đồng bộ trong 15 phút qua'}
+      title={bad.length ? `Cần xem: ${bad.map((b) => `${b.name} (${b.reason})`).join(', ')}` : `Cả ${POS.length} POS đồng bộ trong 15 phút qua`}
       className={`block w-full rounded-xl bg-sb-box p-3.5 text-left text-[12.5px] text-sb-ink transition-colors duration-[var(--dur)] ${onOpen ? 'hover:bg-sb-accent focus-visible:outline-2 focus-visible:outline-lime' : ''}`}>
-      <span className="flex items-center gap-2 font-medium"><span className={`inline-block size-[7px] rounded-full ${tone}`} aria-hidden="true" />{good}/6 POS đang hoạt động</span>
+      <span className="flex items-center gap-2 font-medium"><span className={`inline-block size-[7px] rounded-full ${tone}`} aria-hidden="true" />{good}/{POS.length} POS đang hoạt động</span>
       <span className="mt-0.5 block text-[11px] text-sb-ink-2">{bad.length ? `Cần xem: ${bad.map((b) => b.name).join(', ')}` : sub}</span>
     </Tag>
   );
@@ -1063,7 +1063,7 @@ export default function Dashboard({ user, initialView, demo = false }: { user: S
       setLastAutoSyncAt(completedAt);
       setRawRefresh((value) => value + 1);
       if (manual) {
-        if (failed) notify(`Đã cập nhật ${updated}/6 POS; ${failed} POS chưa phản hồi và sẽ thử lại sau 5 phút.`, 'error');
+        if (failed) notify(`Đã cập nhật ${updated}/${POS.length} POS; ${failed} POS chưa phản hồi và sẽ thử lại sau 5 phút.`, 'error');
         else toast(`Đã cập nhật số liệu từ ${updated} POS`);
       }
     } finally {
@@ -1250,9 +1250,9 @@ export default function Dashboard({ user, initialView, demo = false }: { user: S
           const day = today();
           setFilters((f) => ({ ...f, start: day, end: day }));
           const issues: string[] = [];
-          if ((loaded.quality?.connectedPos ?? 0) < 6)
+          if ((loaded.quality?.connectedPos ?? 0) < POS.length)
             issues.push(
-              `mới kết nối ${loaded.quality?.connectedPos ?? 0}/6 POS`,
+              `mới kết nối ${loaded.quality?.connectedPos ?? 0}/${POS.length} POS`,
             );
           if (loaded.quality?.missingConfirmed)
             issues.push(
@@ -1788,7 +1788,7 @@ export default function Dashboard({ user, initialView, demo = false }: { user: S
               {cfgSection === 'luong' && <LuongSettingsPanel />}
               {cfgSection === 'kpi' && <><DeptPosKpiPanel canEdit={isOwner(user)} /><TargetsPanel canEdit={isOwner(user)} /><HolidaysPanel canEdit={isOwner(user)} /><MetricChangesCard /></>}
           {cfgSection === 'data' && (<Surface
-            title="Kết nối 6 POS"
+            title={`Kết nối ${POS.length} POS`}
             description="Kiểm tra API trước, sau đó chọn đúng mã cửa hàng cho từng POS"
           >
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
