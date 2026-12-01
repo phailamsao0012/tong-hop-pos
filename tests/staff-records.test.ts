@@ -78,3 +78,23 @@ void test('đơn lớn nhất: bỏ đơn hủy, xóa, mới; đọc theo chỉ 
   assert.equal(none.biggest, null);
   assert.equal(none.total, null);
 });
+
+void test('ô Tháng gần nhất: CSKH, MKT hiện DT chốt, không xét mốc tỷ lệ chốt', async () => {
+  const { lastMonthKind, closeRateWatched } = await import('../lib/reports/staff-records');
+  const thang = { orders: 25 };
+  assert.equal(lastMonthKind('cskh', thang), 'net');
+  assert.equal(lastMonthKind('mkt', thang), 'net');
+  assert.equal(closeRateWatched('cskh', thang), false, 'CSKH không bị tô đỏ, không vào Cần xem');
+  assert.equal(closeRateWatched('mkt', thang), false);
+  assert.equal(lastMonthKind('sale', thang), 'rate');
+  assert.equal(closeRateWatched('sale', thang), true);
+  assert.equal(lastMonthKind('sale', null), 'none');
+});
+
+void test('tháng đang chạy chưa có đơn lên: "chưa có đơn trong tháng", không báo vượt mốc (cả Sale)', async () => {
+  const { lastMonthKind, closeRateWatched } = await import('../lib/reports/staff-records');
+  assert.equal(lastMonthKind('sale', { orders: 0 }), 'empty');
+  assert.equal(closeRateWatched('sale', { orders: 0 }), false);
+  assert.equal(lastMonthKind(null, { orders: 0 }), 'empty');
+  assert.equal(lastMonthKind('cskh', { orders: 0 }), 'net', 'CSKH vẫn hiện DT chốt (0 ₫), không có tỷ lệ');
+});

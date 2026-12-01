@@ -112,3 +112,19 @@ export async function staffRecords(db: D1Database, id: string, dept: 'sale' | 'c
     } : null,
   };
 }
+
+/**
+ * Ô "Tháng gần nhất" và thẻ "Cần xem" của Hồ sơ (giao diện mới, chỉnh 01/12/2026):
+ * - 'net': CSKH, MKT không có tỷ lệ chốt (luật 31/10): hiện DT chốt (MKT: doanh số MKT) và số đơn, không tô đỏ theo mốc 40%.
+ * - 'empty': tháng chưa có đơn lên nào: hiện "chưa có đơn trong tháng", không báo vượt mốc, không 0,0% đỏ.
+ * - 'rate': còn lại (Sale; người chưa rõ bộ phận giữ như trước): tỷ lệ chốt, xét mốc đỏ.
+ * - 'none': chưa có tháng nào.
+ */
+export type LastMonthKind = 'none' | 'empty' | 'rate' | 'net';
+export function lastMonthKind(dept: 'sale' | 'cskh' | 'mkt' | null, m: { orders: number } | null): LastMonthKind {
+  if (!m) return 'none';
+  if (dept === 'cskh' || dept === 'mkt') return 'net';
+  return m.orders > 0 ? 'rate' : 'empty';
+}
+/** Có xét mốc tỷ lệ chốt (tô đỏ, "Cần xem") cho tháng này không: chỉ khi ô hiện tỷ lệ chốt. */
+export const closeRateWatched = (dept: 'sale' | 'cskh' | 'mkt' | null, m: { orders: number } | null) => lastMonthKind(dept, m) === 'rate';

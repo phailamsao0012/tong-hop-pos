@@ -12,7 +12,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/
 import { JOIN_SOURCE_LABELS } from '@/lib/reports/growth-calc';
 import { RATE_THRESHOLDS } from '@/lib/reports/metrics';
 import type { MonthRow, StaffProfile } from '@/lib/reports/staff-profile';
-import { RECORD_UNITS, type PeriodRecord, type RecordUnit, type StaffRecords } from '@/lib/reports/staff-records';
+import { RECORD_UNITS, closeRateWatched, lastMonthKind, type PeriodRecord, type RecordUnit, type StaffRecords } from '@/lib/reports/staff-records';
 import { STAFF_STATUSES } from '@/lib/teams/staff-status';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { useStaffStatus, STATUS_CLASS } from './staff-name';
@@ -300,11 +300,16 @@ export function StaffProfileBody({ data, today, onPick, uiMoi = false }: { data:
   if (uiMoi) {
     const last = data.months.at(-1) ?? null;
     const scope = `${data.name}${data.dept ? ` · ${DEPT[data.dept]}` : ''} · ${data.posSel.length ? data.pos.filter((p) => data.posSel.includes(p.id)).map((p) => p.name).join(', ') : 'mọi POS có tài khoản'}`;
+    // Tỷ lệ chốt và mốc đỏ 40% chỉ cho Sale (CSKH, MKT không có tỷ lệ chốt, luật 31/10); tháng chưa có đơn lên không xét mốc.
+    const rateMode = data.dept !== 'cskh' && !mkt;
+    const lastKind = lastMonthKind(data.dept, last);
+    const lastBad = !!last && closeRateWatched(data.dept, last) && overClose(last.rate);
     const monthWhy = (title: string, m: MonthRow): WhySpec => ({ title, value: shortMoney(m.net), scope: `${scope} · tháng ${mLabel(m.month)}`,
-      rows: [{ label: 'Đơn chốt', value: vi.format(m.closedOrders) }, { label: 'Đơn lên', value: vi.format(m.orders) }, ...(!mkt ? [{ label: 'Tỷ lệ chốt', value: pct(m.rate, 1), tone: overClose(m.rate) ? 'bad' as const : undefined }] : []),
+      rows: [{ label: 'Đơn chốt', value: vi.format(m.closedOrders) }, { label: 'Đơn lên', value: vi.format(m.orders) },
+        ...(rateMode ? [{ label: 'Tỷ lệ chốt', value: m.orders ? pct(m.rate, 1) : 'chưa có đơn trong tháng', tone: closeRateWatched(data.dept, m) && overClose(m.rate) ? 'bad' as const : undefined }] : []),
         { label: 'Hạng trong bộ phận', value: m.rank ? `${m.rank}/${m.of}` : '—' }],
       definition: Object.values(data.definitions).join(' ') });
-    const need: CanXemItem[] = !mkt && last && overClose(last.rate) ? [{ key: 'last-rate', team: true, text: `Tháng ${mLabel(last.month)}: chốt ${pct(last.rate, 1)}`, onClick: () => setWhy(monthWhy(`Tháng ${mLabel(last.month)}`, last)) }] : [];
+    const need: CanXemItem[] = last && lastBad ? [{ key: 'last-rate', team: true, text: `Tháng ${mLabel(last.month)}: chốt ${pct(last.rate, 1)}`, onClick: () => setWhy(monthWhy(`Tháng ${mLabel(last.month)}`, last)) }] : [];
     const k = (s: string) => `ui-moi:ho-so:${s}`;
     // Bấm một kỷ lục: khối "Theo kỳ" chuyển về đúng kỳ đó (đúng người, POS đang chọn) và cuộn lên khối ấy.
     const onPeriod = (r: PeriodRecord) => {
@@ -335,9 +340,11 @@ export function StaffProfileBody({ data, today, onPick, uiMoi = false }: { data:
       }, (e: Error) => { setWhy((cur) => (same(cur) ? { ...base, more: <p role="alert" className="text-[12.5px] text-bad">{e.message}</p> } : cur)); });
     };
     const lastCard = (
-      <KpiCard icon={CalendarDays} tone="gray" label={last ? `Tháng gần nhất · ${mLabel(last.month)}` : 'Tháng gần nhất'} className={`${KPI_TIGHT} ${!mkt && last && overClose(last.rate) ? KPI_RED : ''}`}
-        value={last ? (mkt ? shortMoney(last.net) : pct(last.rate, 1)) : '—'} note={last ? (mkt ? `${vi.format(last.closedOrders)} đơn` : `${shortMoney(last.net)} · ${vi.format(last.closedOrders)} đơn · tỷ lệ chốt`) : 'Chưa có số'}
-        chart={data.months.length > 1 ? <DuoSpark cur={data.months.map((m) => mkt ? m.net : m.rate)} bad={mkt ? undefined : overClose} /> : undefined}
+      <KpiCard icon={CalendarDays} tone="gray" label={last ? `Tháng gần nhất · ${mLabel(last.month)}` : 'Tháng gần nhất'} className={`${KPI_TIGHT} ${lastBad ? KPI_RED : ''}`}
+        value={last && lastKind === 'rate' ? pct(last.rate, 1) : last && lastKind === 'net' ? shortMoney(last.net) : '—'}
+        note={!last ? 'Chưa có số' : lastKind === 'empty' ? 'Chưa có đơn trong tháng'
+          : lastKind === 'net' ? `${vi.format(last.closedOrders)} đơn ${mkt ? 'xác nhận · doanh số MKT' : 'chốt · DT chốt'}` : `${shortMoney(last.net)} · ${vi.format(last.closedOrders)} đơn · tỷ lệ chốt`}
+        chart={data.months.length > 1 ? <DuoSpark cur={data.months.map((m) => rateMode ? m.rate : m.net)} bad={rateMode ? overClose : undefined} /> : undefined}
         onClick={last ? () => setWhy(monthWhy(`Tháng ${mLabel(last.month)}`, last)) : undefined} />
     );
     // Trên xuống (plan hồ sơ kỷ lục 01/12/2026): trạng thái → dải thông tin cơ bản (mốc + tổng từ trước tới nay) → chọn POS, kỳ → "Cần xem"
