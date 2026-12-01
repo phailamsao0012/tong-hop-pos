@@ -2,10 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { demoWorld } from './support/d1-sqlite';
+import { demoWorld, emptyDb } from './support/d1-sqlite';
+import { setPancakeTransport } from '../lib/pancake/pancake';
+import { DEFAULT_BUDGET, runScheduledSync } from '../lib/pancake/sync';
 import { resetSegmentReadyMemo } from '../lib/reports/stats';
 import { overviewReport } from '../lib/reports/overview-report';
-import { POS } from '../lib/shared/report-model';
+import { POS, POS_GOC, isUnconnectedNewPos } from '../lib/shared/report-model';
 import { posIcon } from '../lib/shared/pos-icons';
 import { POS_SHORT } from '../lib/shared/pos-short';
 import { POS_BEFORE_0112, restoreSavedPos, savedPosValue } from '../lib/shared/pos-saved';
@@ -77,4 +79,40 @@ void test('Tổng quan: tổng công ty = cộng đủ 8 POS; tổng tăng đún
       assert.equal(same?.closedOrders, r.closedOrders, r.posId);
     }
   } finally { raw.close(); }
+});
+
+void test('đồng bộ nền: 6 POS gốc đã ghép + 2 POS mới chưa ghép → không gọi danh sách cửa hàng, không tự thêm dòng pos_shops cho POS mới', async () => {
+  const { raw, db } = emptyDb();
+  const paths: string[] = [];
+  // Pancake giả: danh sách cửa hàng có đủ 8 tên (mã ảo 101..108), các đường khác trả rỗng.
+  setPancakeTransport(async (url) => {
+    paths.push(url.pathname);
+    return url.pathname.endsWith('/shops')
+      ? Response.json({ success: true, shops: POS.map((p, i) => ({ id: 101 + i, name: p.name })) })
+      : Response.json({ success: true, data: [], total_entries: 0 });
+  });
+  const run = () => runScheduledSync({ DB: db, PANCAKE_POS_API_KEY: 'k' } as Cloudflare.Env, new Date('2026-10-17T03:00:00Z'), 5000, { ...DEFAULT_BUDGET, backfillCap: 0 });
+  const newRows = () => Number(raw.prepare("SELECT COUNT(*) AS n FROM pos_shops WHERE id IN ('mgt','ho-hap-combo-2')").get()!.n);
+  try {
+    assert.deepEqual([...POS_GOC], POS.slice(0, 6).map((p) => p.id));
+    POS_GOC.forEach((id, i) => raw.prepare("INSERT INTO pos_shops (id,name,shop_id,status,enabled) VALUES (?,?,?,'connected',0)").run(id, id, String(i + 1)));
+    await run();
+    await run();
+    assert.ok(!paths.some((p) => p.endsWith('/shops')), `không gọi danh sách cửa hàng: ${paths.join(', ')}`);
+    assert.equal(newRows(), 0, 'không tự thêm 2 POS mới');
+    // POS gốc mất Shop ID: lượt sau vẫn tự ghép lại đúng POS đó (như cũ), nhưng không đụng 2 POS mới.
+    raw.prepare("UPDATE pos_shops SET shop_id=NULL WHERE id='bio-nano'").run();
+    await run();
+    assert.ok(paths.some((p) => p.endsWith('/shops')));
+    assert.equal(raw.prepare("SELECT shop_id FROM pos_shops WHERE id='bio-nano'").get()!.shop_id, String(101 + POS.findIndex((p) => p.id === 'bio-nano')));
+    assert.equal(newRows(), 0, 'ghép lại POS gốc không kéo theo POS mới');
+  } finally { raw.close(); }
+});
+
+void test('POS mới chưa ghép là "chưa kết nối", không phải lỗi; POS gốc chưa đồng bộ vẫn là lỗi', () => {
+  assert.equal(isUnconnectedNewPos('mgt', null), true);
+  assert.equal(isUnconnectedNewPos('ho-hap-combo-2', null, null), true);
+  assert.equal(isUnconnectedNewPos('mgt', '2026-12-01T15:40:00'), false, 'đã đồng bộ thì theo dõi như POS khác');
+  assert.equal(isUnconnectedNewPos('mgt', null, 'lỗi giả'), false, 'có lỗi thì vẫn báo');
+  assert.equal(isUnconnectedNewPos('mgt-apex', null), false, 'POS gốc chưa đồng bộ vẫn báo');
 });

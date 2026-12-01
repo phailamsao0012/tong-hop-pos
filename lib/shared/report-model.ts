@@ -9,6 +9,12 @@ export const POS = [
   { id: 'mgt', name: 'MGT' },
   { id: 'ho-hap-combo-2', name: 'HÔ HẤP - COMBO 2' },
 ] as const;
+/** 6 POS gốc (trước 01/12/2026). Đồng bộ tự ghép Shop ID theo tên chỉ cho các POS này; POS thêm về sau chủ hệ thống ghép tay
+ *  (Cấu hình → Kết nối) để lịch sử chỉ kéo sau 22h30 (anh Vũ). POS ngoài danh sách này chưa có Shop ID = "chưa kết nối", không phải lỗi. */
+export const POS_GOC: readonly string[] = ['sieu-vo-gao', 'mgt-apex', 'thuy-san', 'bio-nano', 'megaroot', 'oxytetra'];
+/** POS thêm sau (không thuộc POS_GOC) và chưa đồng bộ lần nào: hiện "chưa kết nối", không báo lỗi / chậm. */
+export const isUnconnectedNewPos = (posId: string, lastSyncAt: string | null | undefined, lastError?: string | null) =>
+  !POS_GOC.includes(posId) && !lastSyncAt && !lastError;
 export const EMPLOYEES = [
   { id: 'anh', name: 'Nguyễn Minh Anh' },
   { id: 'bao', name: 'Trần Quốc Bảo' },

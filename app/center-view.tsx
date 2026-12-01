@@ -25,7 +25,7 @@ import type { LucideIcon } from 'lucide-react';
 import { AlertTriangle, ArrowRight, BarChart3, CheckCircle2, ClipboardList, Database, Flame, Monitor, PackageCheck, Repeat, RotateCw, Target, Truck, UserX, Users, Wifi, WifiOff, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip } from '@/components/ui/chart';
-import { POS } from '@/lib/shared/report-model';
+import { POS, isUnconnectedNewPos } from '@/lib/shared/report-model';
 import { addDays, comparePeriod, todayVn } from '@/lib/shared/report-time';
 import { PeriodToolbar, PosChips, type OverviewReport } from './overview-view';
 import { fetchTargets, type TargetItem } from './targets-panel';
@@ -261,7 +261,8 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
   const bt = (batches?.batches ?? []).reduce((a, x) => ({ received: a.received + x.received, buyers: a.buyers + x.buyers, net: a.net + x.net }), { received: 0, buyers: 0, net: 0 });
   const seg = customers?.segments, g = customers?.groups;
   const buyers = g ? g.total - g.never : 0;
-  const syncBad = sync.filter((s) => posIds.includes(s.posId) && (s.lastError || !s.lastSyncAt || loadedAt - Date.parse(s.lastSyncAt) > 15 * 60000));
+  // POS thêm sau chưa ghép Shop ID (01/12/2026) là "chưa kết nối", không tính vào đồng bộ lỗi / chậm.
+  const syncBad = sync.filter((s) => posIds.includes(s.posId) && !isUnconnectedNewPos(s.posId, s.lastSyncAt, s.lastError) && (s.lastError || !s.lastSyncAt || loadedAt - Date.parse(s.lastSyncAt) > 15 * 60000));
   const alerts = shift?.alerts ?? [];
   // Màn Điều hành (giai đoạn 2b): tiến độ tháng hiện tại + ba bộ phận + việc cần xử lý gom từ các khối đã tải.
   const exec = useExec(posIds, targetMonth);
@@ -397,13 +398,14 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
     const s = sync.find((x) => x.posId === p.id);
     const bad = syncBad.some((x) => x.posId === p.id);
     const open = openSync === p.id;
-    const why = !s ? 'chưa có thông tin đồng bộ' : s.lastError ? `lỗi: ${s.lastError}` : !s.lastSyncAt ? 'chưa đồng bộ lần nào' : bad ? `đồng bộ cũ ${Math.round((loadedAt - Date.parse(s.lastSyncAt)) / 60000)} phút` : `đồng bộ ${dt(s.lastSyncAt, true)}`;
+    const off = !!s && isUnconnectedNewPos(s.posId, s.lastSyncAt, s.lastError);
+    const why = !s ? 'chưa có thông tin đồng bộ' : off ? 'chưa kết nối' : s.lastError ? `lỗi: ${s.lastError}` : !s.lastSyncAt ? 'chưa đồng bộ lần nào' : bad ? `đồng bộ cũ ${Math.round((loadedAt - Date.parse(s.lastSyncAt)) / 60000)} phút` : `đồng bộ ${dt(s.lastSyncAt, true)}`;
     const backfill = s?.backfillCursor && !s.backfillCursor.completed ? s.backfillCursor.month : null;
     return (
       <li key={p.id}>
         <button type="button" aria-expanded={open} aria-label={`${p.name}: ${why}`} onClick={() => setOpenSync(open ? null : p.id)} className={`${ROW_CLS} grid-cols-[minmax(0,1fr)_auto] py-1 text-xs`}>
           <span className="flex min-w-0 items-center gap-1.5"><PosBadge posId={p.id} size={16} className="shrink-0" /><span className="truncate">{p.name}</span></span>
-          <span className={`num flex items-center gap-1 ${bad ? 'text-bad' : 'text-good'}`}>{bad ? <WifiOff size={12} /> : <Wifi size={12} />}{timeOnly(s?.lastSyncAt)}{backfill && <span className="font-normal tracking-normal text-ink-3"> · lịch sử…</span>}</span>
+          <span className={`num flex items-center gap-1 ${bad ? 'text-bad' : off ? 'text-ink-3' : 'text-good'}`}>{bad || off ? <WifiOff size={12} /> : <Wifi size={12} />}{timeOnly(s?.lastSyncAt)}{backfill && <span className="font-normal tracking-normal text-ink-3"> · lịch sử…</span>}</span>
           <ContextLine className="col-span-full" open={open} indent={14}>{why}{backfill ? ` · đang lấy lịch sử tháng ${backfill}` : ''}</ContextLine>
         </button>
       </li>

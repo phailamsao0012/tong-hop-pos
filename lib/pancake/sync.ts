@@ -13,7 +13,7 @@ import {
   listOrdersPage, listUsers, listVariationsPage,
   type SourceOrder, type SourcePage,
 } from '@/lib/pancake/pancake';
-import { POS } from '@/lib/shared/report-model';
+import { POS, POS_GOC } from '@/lib/shared/report-model';
 import { SENT_CODES } from '@/lib/reports/shipping-lines';
 import { COMPANY_START_MONTH, addDays, todayVn, vnDayStartUtc } from '@/lib/shared/report-time';
 import { autoMapShops } from '@/lib/pancake/shop-map';
@@ -632,12 +632,13 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
   try {
     for (const name of DROP_OLD_INDEXES) await db.prepare(`DROP INDEX IF EXISTS ${name}`).run();
   } catch { /* bỏ qua khi bị chặn ghi */ }
-  // POS chưa có Shop ID: thử ghép tự động theo tên cửa hàng.
+  // POS gốc chưa có Shop ID: thử ghép tự động theo tên cửa hàng. Chỉ 6 POS gốc (POS_GOC): POS thêm sau (01/12/2026: MGT,
+  // HÔ HẤP - COMBO 2) chủ hệ thống ghép tay ở Cấu hình → Kết nối, để lịch sử chỉ kéo sau 22h30 và không gọi danh sách cửa hàng mỗi lượt.
   const missing = await db.prepare(
-    "SELECT COUNT(*) AS n FROM pos_shops WHERE shop_id IS NOT NULL AND shop_id GLOB '[0-9]*'",
-  ).first<{ n: number }>();
-  if (Number(missing?.n ?? 0) < POS.length) {
-    try { await autoMapShops(db, apiKey); } catch (e) { console.error('automap failed', e); /* thử lại ở lần sau */ }
+    `SELECT COUNT(*) AS n FROM pos_shops WHERE id IN (${POS_GOC.map(() => '?').join(',')}) AND shop_id IS NOT NULL AND shop_id GLOB '[0-9]*'`,
+  ).bind(...POS_GOC).first<{ n: number }>();
+  if (Number(missing?.n ?? 0) < POS_GOC.length) {
+    try { await autoMapShops(db, apiKey, POS_GOC); } catch (e) { console.error('automap failed', e); /* thử lại ở lần sau */ }
   }
   const shops = (await db.prepare(
     'SELECT id,shop_id,enabled,cursor,last_sync_at,users_synced_at,products_synced_at,customers_synced_at,customer_cursor,recent_watermark,recent_cursor FROM pos_shops WHERE enabled=1 AND shop_id IS NOT NULL',

@@ -116,6 +116,7 @@ import {
   POS,
   PRODUCTS,
   customerKey,
+  isUnconnectedNewPos,
   type Dataset,
   type Filters,
   type Order,
@@ -787,7 +788,7 @@ function SidebarStatus({ good, bad, sub, onOpen }: { good: number; bad: { name: 
   const Tag = onOpen ? 'button' : 'div';
   return (
     <Tag type={onOpen ? 'button' : undefined} onClick={onOpen ? () => { onOpen(); setOpenMobile(false); } : undefined}
-      title={bad.length ? `Cần xem: ${bad.map((b) => `${b.name} (${b.reason})`).join(', ')}` : `Cả ${POS.length} POS đồng bộ trong 15 phút qua`}
+      title={bad.length ? `Cần xem: ${bad.map((b) => `${b.name} (${b.reason})`).join(', ')}` : 'Mọi POS đã kết nối đều đồng bộ trong 15 phút qua'}
       className={`block w-full rounded-xl bg-sb-box p-3.5 text-left text-[12.5px] text-sb-ink transition-colors duration-[var(--dur)] ${onOpen ? 'hover:bg-sb-accent focus-visible:outline-2 focus-visible:outline-lime' : ''}`}>
       <span className="flex items-center gap-2 font-medium"><span className={`inline-block size-[7px] rounded-full ${tone}`} aria-hidden="true" />{good}/{POS.length} POS đang hoạt động</span>
       <span className="mt-0.5 block text-[11px] text-sb-ink-2">{bad.length ? `Cần xem: ${bad.map((b) => b.name).join(', ')}` : sub}</span>
@@ -1456,7 +1457,9 @@ export default function Dashboard({ user, initialView, demo = false }: { user: S
     const fetched = rawSync[p.id]?.fetchedAt ?? null;
     const err = shops.find((sh) => sh.id === p.id)?.lastError ?? null;
     const stale = !fetched || Date.now() - Date.parse(fetched) > 15 * 60000;
-    return { id: p.id, name: p.name, fetched, reason: err ? 'lỗi API' : !fetched ? 'chưa đồng bộ' : stale ? `cũ ${Math.round((Date.now() - Date.parse(fetched)) / 60000)} phút` : '', bad: Boolean(err) || stale };
+    // POS thêm sau chưa ghép Shop ID (01/12/2026): "chưa kết nối", không tính là lỗi / chậm.
+    if (isUnconnectedNewPos(p.id, fetched, err)) return { id: p.id, name: p.name, fetched, reason: 'chưa kết nối', bad: false, unconnected: true };
+    return { id: p.id, name: p.name, fetched, reason: err ? 'lỗi API' : !fetched ? 'chưa đồng bộ' : stale ? `cũ ${Math.round((Date.now() - Date.parse(fetched)) / 60000)} phút` : '', bad: Boolean(err) || stale, unconnected: false };
   });
   const badPos = posHealth.filter((p) => p.bad);
   const syncState: 'ok' | 'warn' | 'bad' = badPos.length === 0 ? 'ok' : badPos.length >= 3 ? 'bad' : 'warn';
@@ -1533,7 +1536,7 @@ export default function Dashboard({ user, initialView, demo = false }: { user: S
         </SidebarContent>
         <SidebarFooter className="px-3 pb-4 pt-1">
           <div className="mb-2 flex items-center justify-between gap-2 sm:hidden"><span className="text-[11px] text-[var(--sb-ink-2)]">Giao diện</span><ThemeSwitch /></div>
-          <SidebarStatus good={6 - badPos.length} bad={badPos.map((p) => ({ name: p.name, reason: p.reason }))}
+          <SidebarStatus good={posHealth.filter((p) => !p.bad && !p.unconnected).length} bad={badPos.map((p) => ({ name: p.name, reason: p.reason }))}
             sub={data.mode === 'demo'
               ? 'Chờ kết nối nguồn dữ liệu'
               : data.mode === 'empty'

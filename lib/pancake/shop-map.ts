@@ -26,15 +26,17 @@ export function matchShops(shops: { id: string; name: string }[]) {
   return result;
 }
 
-/** Điền shop_id cho POS chưa có; trả về danh sách cửa hàng và POS chưa ghép được. */
-export async function autoMapShops(db: D1Database, apiKey: string) {
+/** Điền shop_id cho POS chưa có; trả về danh sách cửa hàng và POS chưa ghép được.
+ *  only = chỉ xét các POS này (đồng bộ nền truyền POS_GOC); bỏ trống = mọi POS (nút kiểm tra kết nối của chủ hệ thống). */
+export async function autoMapShops(db: D1Database, apiKey: string, only?: readonly string[]) {
+  const scope = only ? POS.filter((p) => only.includes(p.id)) : POS;
   const shops = await listShops(apiKey);
   const rows = await db.prepare('SELECT id,shop_id FROM pos_shops').all<{ id: string; shop_id: string | null }>();
   const existing = new Map(rows.results.map((r) => [r.id, r.shop_id]));
   const matched = matchShops(shops);
   const statements: D1PreparedStatement[] = [];
   const mapped: { posId: string; shopId: string; shopName: string }[] = [];
-  for (const pos of POS) {
+  for (const pos of scope) {
     const current = existing.get(pos.id);
     if (current && /^\d+$/.test(current)) continue;
     const shop = matched.get(pos.id);
@@ -45,6 +47,6 @@ export async function autoMapShops(db: D1Database, apiKey: string) {
     mapped.push({ posId: pos.id, shopId: shop.id, shopName: shop.name });
   }
   if (statements.length) await db.batch(statements);
-  const unmatched = POS.filter((p) => !matched.get(p.id) && !/^\d+$/.test(existing.get(p.id) ?? '')).map((p) => p.id);
+  const unmatched = scope.filter((p) => !matched.get(p.id) && !/^\d+$/.test(existing.get(p.id) ?? '')).map((p) => p.id);
   return { shops, mapped, unmatched };
 }
