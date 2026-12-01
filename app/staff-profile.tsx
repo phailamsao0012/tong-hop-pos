@@ -2,16 +2,17 @@
 
 // Hồ sơ làm việc siêu chi tiết của một nhân sự (anh Vũ 03/11/2026, nhắc 07/11). Từ 09/11 là trang riêng "Hồ sơ nhân sự"; bấm tên
 // ở bất kỳ bảng nào chuyển sang trang này (openStaffProfile). Số tính ở lib/reports/staff-profile.ts.
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { currentStaffProfile, openStaffProfile, subscribeStaffProfile } from './staff-profile-link';
 import { filterPeople, type ProfileDeptFilter, type ProfilePerson } from '@/lib/reports/staff-profile-list';
 import { todayVn } from '@/lib/shared/report-time';
-import { ArrowLeft, Award, CalendarDays, Crown, Flag, Package, Search, TrendingUp, UserRound, Users } from 'lucide-react';
+import { ArrowLeft, Award, CalendarDays, Crown, Flag, Package, Receipt, Search, Sigma, TrendingUp, UserRound, Users } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { JOIN_SOURCE_LABELS } from '@/lib/reports/growth-calc';
 import { RATE_THRESHOLDS } from '@/lib/reports/metrics';
 import type { MonthRow, StaffProfile } from '@/lib/reports/staff-profile';
+import { RECORD_UNITS, type PeriodRecord, type RecordUnit, type StaffRecords } from '@/lib/reports/staff-records';
 import { STAFF_STATUSES } from '@/lib/teams/staff-status';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { useStaffStatus, STATUS_CLASS } from './staff-name';
@@ -22,7 +23,7 @@ import { BadgeShelf } from './staff-badges';
 import { apiJson } from './api-fetch';
 import { usePosIds } from './pos-store';
 import { POS } from '@/lib/shared/report-model';
-import { ProfilePeriod } from './staff-profile-period';
+import { ProfilePeriod, type PeriodFocus } from './staff-profile-period';
 
 const DEPT: Record<string, string> = { sale: 'Sale', cskh: 'CSKH', mkt: 'Marketing' };
 const mLabel = (m: string) => `${m.slice(5)}/${m.slice(2, 4)}`;
@@ -110,6 +111,89 @@ function MonthCharts({ months, mkt }: { months: MonthRow[]; mkt: boolean }) {
   );
 }
 
+// ===== Khối "Tốt nhất từ trước tới nay" (chỉ bố cục mới, cờ THP_UI_MOI; plan hồ sơ kỷ lục 01/12/2026). Số ở lib/reports/staff-records.ts. =====
+const UNIT_LABEL: Record<RecordUnit, string> = { day: 'Ngày', week: 'Tuần', month: 'Tháng', year: 'Năm' };
+const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+/** Nhãn thời gian của một kỳ kỷ lục: ngày, tuần (thứ Hai tới Chủ nhật), tháng, năm. */
+const periodLabel = (r: Pick<PeriodRecord, 'unit' | 'start' | 'end'>) =>
+  r.unit === 'day' ? dmyFull(r.start) : r.unit === 'week' ? `${dm(r.start)}–${dmyFull(r.end)}` : r.unit === 'month' ? `${r.start.slice(5, 7)}/${r.start.slice(0, 4)}` : r.start.slice(0, 4);
+
+/** Danh sách 4 dòng ngày / tuần / tháng / năm; mỗi dòng là nút đặt khối "Theo kỳ" về đúng kỳ đó. */
+function RecordList({ title, rows, value, detail, empty, tone, onPeriod }: {
+  title: string; rows: Record<RecordUnit, PeriodRecord | null>; value: (r: PeriodRecord) => string; detail: (r: PeriodRecord) => string;
+  empty: (u: RecordUnit) => string; tone?: (r: PeriodRecord) => string; onPeriod: (r: PeriodRecord) => void;
+}) {
+  return (
+    <section data-ui="tile" className="min-w-0 rounded-xl border border-line p-3">
+      <h5 className="mb-1.5 text-[13px] font-semibold">{title}</h5>
+      <ul className="divide-y divide-line">
+        {RECORD_UNITS.map((u) => {
+          const r = rows[u];
+          return (
+            <li key={u}>
+              {r ? (
+                <button type="button" onClick={() => onPeriod(r)} title="Xem đúng kỳ này ở khối Theo kỳ"
+                  className="tap grid w-full grid-cols-[3.2rem_minmax(0,auto)_minmax(0,1fr)] items-baseline gap-2 rounded-md px-1 py-2 text-left text-[13px] hover:bg-tint-2">
+                  <span className="text-ink-3">{UNIT_LABEL[u]}</span>
+                  <span className={`num font-semibold ${tone?.(r) ?? ''}`}>{value(r)}</span>
+                  <span className="num min-w-0 truncate text-right text-[12px] text-ink-3">{periodLabel(r)} · {detail(r)}</span>
+                </button>
+              ) : (
+                <p className="grid grid-cols-[3.2rem_minmax(0,1fr)] gap-2 px-1 py-2 text-[13px]"><span className="text-ink-3">{UNIT_LABEL[u]}</span><span className="text-[12px] text-ink-3">{empty(u)}</span></p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** Mục "Tốt nhất từ trước tới nay": đơn lớn nhất (bấm mở chi tiết đơn), ngày nhiều đơn chốt nhất, ô tháng gần nhất (lastCard, để so),
+ *  doanh thu chốt cao nhất và (chỉ Sale) tỷ lệ chốt cao nhất theo ngày / tuần / tháng / năm. Bấm một kỳ: khối "Theo kỳ" chuyển về kỳ đó. */
+function RecordsBlock({ rec, mkt, scope, onPeriod, onOrder, lastCard }: {
+  rec: StaffRecords; mkt: boolean; scope: string; onPeriod: (r: PeriodRecord) => void; onOrder: () => void; lastCard: ReactNode;
+}) {
+  const b = rec.biggest, t = rec.topClosedDay, rate = rec.rate;
+  const min = rec.min;
+  return (
+    <section aria-label="Tốt nhất từ trước tới nay" className="min-w-0 space-y-3">
+      <h4 className="flex items-center gap-1.5 text-[13px] font-semibold"><Crown size={15} aria-hidden="true" />Tốt nhất từ trước tới nay</h4>
+      <div className={tileGrid(mkt ? 2 : 3)}>
+        {!mkt && <KpiCard icon={Receipt} tone="orange" label="Đơn lớn nhất" className={KPI_TIGHT} value={b ? shortMoney(b.net) : '—'}
+          note={b ? `${dmyFull(b.day)} · ${b.posName} · đơn ${b.orderId}` : 'Chưa có đơn chốt'} onClick={b ? onOrder : undefined} />}
+        <KpiCard icon={TrendingUp} tone="green" label={mkt ? 'Ngày nhiều đơn xác nhận nhất' : 'Ngày nhiều đơn chốt nhất'} className={KPI_TIGHT}
+          value={t ? `${vi.format(t.closed)} đơn` : '—'} note={t ? `${dmyFull(t.start)} · ${shortMoney(t.net)}` : 'Chưa có số'} onClick={t ? () => onPeriod(t) : undefined} />
+        {lastCard}
+      </div>
+      <div className={`grid min-w-0 gap-3 ${rate ? 'lg:grid-cols-2' : ''}`}>
+        <RecordList title={mkt ? 'Doanh số MKT cao nhất' : 'Doanh thu chốt cao nhất'} rows={rec.net} value={(r) => shortMoney(r.net)}
+          detail={(r) => `${vi.format(r.closed)} đơn${mkt ? '' : ' chốt'}`} empty={() => 'Chưa có số'} onPeriod={onPeriod} />
+        {rate && <RecordList title="Tỷ lệ chốt cao nhất" rows={rate} value={(r) => pct(r.rate, 1)} tone={(r) => (overClose(r.rate) ? 'text-bad' : '')}
+          detail={(r) => `${vi.format(r.createdClosed)} ÷ ${vi.format(r.orders)} đơn lên`} empty={(u) => `Chưa có ${UNIT_LABEL[u].toLowerCase()} nào đủ ${vi.format(min[u])} đơn lên`} onPeriod={onPeriod} />}
+      </div>
+      <p className="text-[11px] text-ink-3">
+        {scope}. Tính trên mọi ngày từ ngày có đơn đầu tiên. {mkt ? 'Doanh số MKT theo ngày xác nhận.' : 'Doanh thu chốt theo ngày chốt.'}
+        {rate && ` Tỷ lệ chốt = đơn lên trong kỳ đã chốt ÷ đơn lên trong kỳ; chỉ xét ngày từ ${min.day}, tuần từ ${min.week}, tháng từ ${min.month}, năm từ ${vi.format(min.year)} đơn lên.`}
+        {!mkt && ' Đơn lớn nhất: đơn đã chốt trở đi, không tính Mới, Hủy, Xóa.'} Bấm một dòng để xem đúng kỳ đó ở khối Theo kỳ.
+      </p>
+    </section>
+  );
+}
+
+/** Chi tiết đơn (cùng API /api/raw/orders/detail của trang Đơn nguồn), chỉ các trường cần cho khung "Đơn lớn nhất". */
+type OrderPeek = {
+  orderId: string; posName: string; statusName: string; net: number | null; createdAt: string | null; customer: string | null;
+  sellerName: string | null; pancakeUrl: string | null;
+  items: { name: string; quantity: number; total: number | null; bonus: boolean }[];
+};
+/** Giờ VN dd/mm/yyyy hh:mm từ thời điểm UTC. */
+const vnTime = (iso: string | null) => {
+  if (!iso) return '—';
+  const d = new Date(Date.parse(iso.endsWith('Z') || iso.includes('+') ? iso : `${iso}Z`) + 7 * 3600000).toISOString();
+  return `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)} ${d.slice(11, 16)}`;
+};
+
 const chip = (on: boolean) => `tap rounded-full border px-2.5 py-1 ${on ? 'border-primary bg-primary text-primary-foreground font-semibold' : 'border-line hover:bg-surface-2'}`;
 
 /** Hàng POS người này có tài khoản: bấm để chọn một hay nhiều POS, "Tất cả" để bỏ chọn (anh Vũ 07/11). */
@@ -129,6 +213,8 @@ function PosPick({ data, onPick }: { data: StaffProfile; onPick?: (pos: string[]
 export function StaffProfileBody({ data, today, onPick, uiMoi = false }: { data: StaffProfile; today: string; onPick?: (pos: string[]) => void; /** Cờ THP_UI_MOI: bật thì bố cục kiểu mới. */ uiMoi?: boolean }) {
   // Giao diện mới: khung "Vì sao ra số này" đang mở (null = đóng).
   const [why, setWhy] = useState<WhySpec | null>(null);
+  // Giao diện mới: kỳ đặt cho khối "Theo kỳ" khi bấm một kỷ lục (gắn mã người để đổi người thì bỏ).
+  const [focus, setFocus] = useState<(PeriodFocus & { id: string }) | null>(null);
   const status = useStaffStatus()[data.id] ?? 'working';
   const mkt = data.dept === 'mkt', notes = insights(data, today), worked = daysSince(data.tenure?.joined ?? null, today);
   // [khối chung] Các khối dùng chung cho bố cục cũ và bố cục kiểu mới (cờ THP_UI_MOI): cùng JSX, chỉ chỗ đặt khác nhau.
@@ -140,13 +226,17 @@ export function StaffProfileBody({ data, today, onPick, uiMoi = false }: { data:
         {data.tenure && <span className="rounded-full bg-surface-2 px-2.5 py-1 num">T{data.tenure.t} · {worked !== null ? `${vi.format(worked)} ngày` : ''}</span>}
       </div>
   );
-  const factsSec = () => (
-      <section aria-label="Các mốc" className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+  // moi: bố cục mới thêm ô "Tổng từ trước tới nay" (5 ô); bố cục cũ gọi không tham số nên y như trước.
+  const total = data.records.total;
+  const factsSec = (moi?: boolean) => (
+      <section aria-label="Các mốc" className={moi ? 'grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5' : 'grid grid-cols-2 gap-2 lg:grid-cols-4'}>
         <Fact icon={CalendarDays} label="Ngày vào làm" value={dmyFull(data.tenure?.joined)} note={data.tenure ? `theo ${JOIN_SOURCE_LABELS[data.tenure.source]}` : 'chưa có ngày vào'} />
         <Fact icon={UserRound} label="Có tài khoản POS" value={dmyFull(data.posCreated)} note={data.pos.length ? `${data.pos.length} POS` : undefined} />
         <Fact icon={Flag} label="Ngày có đơn đầu tiên" value={dmyFull(data.firstOrderDay)}
           note={data.firstOrder ? `đơn ${data.firstOrder.orderId} · ${shortMoney(data.firstOrder.net)} · ${ORDER_STATUS[data.firstOrder.status] ?? ''}` : undefined} />
         <Fact icon={TrendingUp} label="Có đơn gần nhất" value={dmyFull(data.lastOrderDay)} />
+        {moi && <Fact icon={Sigma} label="Tổng từ trước tới nay" value={total ? shortMoney(total.net) : '—'}
+          note={total ? `${vi.format(total.closed)} đơn ${mkt ? 'xác nhận' : 'chốt'}${total.rate !== null ? ` · chốt ${pct(total.rate, 1)}` : ''}` : 'chưa có đơn'} />}
       </section>
   );
   const badgesSec = () => (
@@ -216,28 +306,53 @@ export function StaffProfileBody({ data, today, onPick, uiMoi = false }: { data:
       definition: Object.values(data.definitions).join(' ') });
     const need: CanXemItem[] = !mkt && last && overClose(last.rate) ? [{ key: 'last-rate', team: true, text: `Tháng ${mLabel(last.month)}: chốt ${pct(last.rate, 1)}`, onClick: () => setWhy(monthWhy(`Tháng ${mLabel(last.month)}`, last)) }] : [];
     const k = (s: string) => `ui-moi:ho-so:${s}`;
+    // Bấm một kỷ lục: khối "Theo kỳ" chuyển về đúng kỳ đó (đúng người, POS đang chọn) và cuộn lên khối ấy.
+    const onPeriod = (r: PeriodRecord) => {
+      setFocus({ id: data.id, start: r.start, end: r.end });
+      document.getElementById('ho-so-theo-ky')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    // Bấm "Đơn lớn nhất": mở khung chi tiết đơn ngay với số đã có, rồi điền thêm từ API chi tiết đơn của trang Đơn nguồn.
+    const big = data.records.biggest;
+    const onOrder = () => {
+      if (!big) return;
+      const base: WhySpec = { title: 'Đơn lớn nhất', value: money(big.net), scope: `${scope} · từ trước tới nay`,
+        rows: [{ label: 'Mã đơn', value: big.orderId }, { label: 'POS', value: big.posName }, { label: 'Trạng thái', value: ORDER_STATUS[big.status] ?? String(big.status) }, { label: 'Giờ chốt', value: vnTime(big.closedAt) }],
+        definition: 'Đơn có doanh thu lớn nhất của người này trên các POS đang tính, đơn đã chốt trở đi, không tính Mới, Hủy, Xóa.' };
+      const same = (cur: WhySpec | null) => cur?.title === base.title && cur.value === base.value;
+      setWhy({ ...base, more: <p className="text-[12.5px] text-ink-3">Đang tải chi tiết đơn…</p> });
+      void apiJson<OrderPeek>(`/api/raw/orders/detail?id=${encodeURIComponent(big.id)}`).then((d) => {
+        const url = d.pancakeUrl;
+        setWhy((cur) => (same(cur) ? {
+          ...base,
+          rows: [...(base.rows ?? []), { label: 'Giờ tạo', value: vnTime(d.createdAt) }, { label: 'Người bán', value: d.sellerName ?? '—' }, { label: 'Khách', value: d.customer || '—' }, { label: 'Doanh thu', value: money(d.net), strong: true }],
+          more: d.items.length ? (
+            <ul className="divide-y divide-line rounded-xl border border-line text-[12.5px]">
+              {d.items.map((i, n) => <li key={n} className="flex justify-between gap-2 px-3 py-1.5"><span className="min-w-0 break-words">{i.name}{i.bonus ? ' (tặng)' : ''} <span className="num text-ink-3">× {vi.format(i.quantity)}</span></span><span className="num whitespace-nowrap">{money(i.total)}</span></li>)}
+            </ul>
+          ) : undefined,
+          action: url ? { label: 'Mở trên Pancake', onClick: () => { window.open(url, '_blank', 'noopener,noreferrer'); } } : undefined,
+        } : cur));
+      }, (e: Error) => { setWhy((cur) => (same(cur) ? { ...base, more: <p role="alert" className="text-[12.5px] text-bad">{e.message}</p> } : cur)); });
+    };
+    const lastCard = (
+      <KpiCard icon={CalendarDays} tone="gray" label={last ? `Tháng gần nhất · ${mLabel(last.month)}` : 'Tháng gần nhất'} className={`${KPI_TIGHT} ${!mkt && last && overClose(last.rate) ? KPI_RED : ''}`}
+        value={last ? (mkt ? shortMoney(last.net) : pct(last.rate, 1)) : '—'} note={last ? (mkt ? `${vi.format(last.closedOrders)} đơn` : `${shortMoney(last.net)} · ${vi.format(last.closedOrders)} đơn · tỷ lệ chốt`) : 'Chưa có số'}
+        chart={data.months.length > 1 ? <DuoSpark cur={data.months.map((m) => mkt ? m.net : m.rate)} bad={mkt ? undefined : overClose} /> : undefined}
+        onClick={last ? () => setWhy(monthWhy(`Tháng ${mLabel(last.month)}`, last)) : undefined} />
+    );
+    // Trên xuống (plan hồ sơ kỷ lục 01/12/2026): trạng thái → dải thông tin cơ bản (mốc + tổng từ trước tới nay) → chọn POS, kỳ → "Cần xem"
+    // → "Tốt nhất từ trước tới nay" → biểu đồ, bảng Từng tháng → khối phụ thu gọn.
     return (
       <div className="min-w-0 space-y-4">
         {statusRow()}
+        {factsSec(true)}
         <PosPick data={data} onPick={onPick} />
-        <ProfilePeriod id={data.id} posSel={data.posSel} />
+        <div id="ho-so-theo-ky" className="scroll-mt-20"><ProfilePeriod id={data.id} posSel={data.posSel} focus={focus?.id === data.id ? focus : null} /></div>
         <CanXemStrip items={need} note={`Tỷ lệ chốt tháng dưới ${BOSS_CLOSE_RED}%`} />
-        <div className={tileGrid(mkt ? 3 : 4)}>
-          <KpiCard icon={Crown} tone="orange" label="Tháng doanh số cao nhất" className={KPI_TIGHT} value={data.best.month ? shortMoney(data.best.month.net) : '—'} note={data.best.month ? `tháng ${mLabel(data.best.month.month)}` : 'Chưa có số'}
-            onClick={data.best.month ? () => setWhy(monthWhy('Tháng doanh số cao nhất', data.best.month!)) : undefined} />
-          <KpiCard icon={TrendingUp} tone="green" label="Ngày doanh số cao nhất" className={KPI_TIGHT} value={data.best.day ? shortMoney(data.best.day.net) : '—'} note={data.best.day ? `${dmyFull(data.best.day.day)} · ${vi.format(data.best.day.orders)} đơn` : 'Chưa có số'}
-            onClick={data.best.day ? () => setWhy({ title: 'Ngày doanh số cao nhất', value: shortMoney(data.best.day!.net), scope, rows: [{ label: 'Ngày', value: dmyFull(data.best.day!.day) }, { label: 'Đơn', value: vi.format(data.best.day!.orders) }], definition: Object.values(data.definitions).join(' ') }) : undefined} />
-          {!mkt && <KpiCard icon={Award} tone="blue" label="Tháng tỷ lệ chốt cao nhất" className={KPI_TIGHT} value={data.best.rateMonth ? pct(data.best.rateMonth.rate, 1) : '—'} note={data.best.rateMonth ? `tháng ${mLabel(data.best.rateMonth.month)}` : 'Chưa có số'}
-            onClick={data.best.rateMonth ? () => setWhy(monthWhy('Tháng tỷ lệ chốt cao nhất', data.best.rateMonth!)) : undefined} />}
-          <KpiCard icon={CalendarDays} tone="gray" label={last ? `Tháng gần nhất · ${mLabel(last.month)}` : 'Tháng gần nhất'} className={`${KPI_TIGHT} ${!mkt && last && overClose(last.rate) ? KPI_RED : ''}`}
-            value={last ? (mkt ? shortMoney(last.net) : pct(last.rate, 1)) : '—'} note={last ? (mkt ? `${vi.format(last.closedOrders)} đơn` : `${shortMoney(last.net)} · ${vi.format(last.closedOrders)} đơn · tỷ lệ chốt`) : 'Chưa có số'}
-            chart={data.months.length > 1 ? <DuoSpark cur={data.months.map((m) => mkt ? m.net : m.rate)} bad={mkt ? undefined : overClose} /> : undefined}
-            onClick={last ? () => setWhy(monthWhy(`Tháng ${mLabel(last.month)}`, last)) : undefined} />
-        </div>
+        <RecordsBlock rec={data.records} mkt={mkt} scope={scope} onPeriod={onPeriod} onOrder={onOrder} lastCard={lastCard} />
         {data.months.length > 0 && <MonthCharts months={data.months} mkt={mkt} />}
         {data.months.length > 0 && monthsSec()}
         <div className="grid min-w-0 gap-3">
-          <FoldBlock icon={CalendarDays} title="Các mốc" storageKey={k('facts')}>{factsSec()}</FoldBlock>
           <FoldBlock icon={Award} title={`Huy hiệu · ${data.badges.length}`} storageKey={k('badges')}>{badgesSec()}</FoldBlock>
           {notes.length > 0 && <FoldBlock icon={TrendingUp} title="Phân tích nhanh" storageKey={k('notes')}>{notesSec()}</FoldBlock>}
           {data.products.length > 0 && <FoldBlock icon={Package} title={`Sản phẩm bán nhiều nhất tháng ${mLabel(data.productsMonth)}`} storageKey={k('products')}>{productsSec()}</FoldBlock>}

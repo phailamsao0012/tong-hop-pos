@@ -34,10 +34,18 @@ function Delta({ c }: { c: PeriodCard }) {
   return <span className={`text-[11px] ${d >= 0 ? 'text-good' : 'text-bad'}`}>{d >= 0 ? '+' : '−'}{Math.abs(d).toFixed(1).replace('.', ',')}% so kỳ trước</span>;
 }
 
-export function ProfilePeriod({ id, posSel }: { id: string; posSel: string[] }) {
+/** Kỳ do chỗ khác đặt (bấm một kỷ lục ở Hồ sơ giao diện mới): mỗi lần bấm là một đối tượng mới để bấm lại cùng kỳ vẫn đặt lại. */
+export type PeriodFocus = { start: string; end: string };
+
+export function ProfilePeriod({ id, posSel, focus }: { id: string; posSel: string[]; /** Chỉ bố cục mới truyền; không truyền thì y như cũ. */ focus?: PeriodFocus | null }) {
   const [today] = useState(() => todayVn());
   const [pick, setPick] = useState<Pick>('month');
   const [custom, setCustom] = useState(() => presetRange('month', today)!);
+  // Đặt kỳ theo focus ngay lúc vẽ khi focus đổi (không dùng effect).
+  const [seen, setSeen] = useState<PeriodFocus | null>(null);
+  if (focus && focus !== seen) {
+    setSeen(focus); setPick('custom'); setCustom({ start: focus.start, end: focus.end });
+  }
   const range = pick === 'custom' ? custom : presetRange(pick, today)!;
   const url = useMemo(() => {
     const q = new URLSearchParams({ period: '1', id, start: range.start, end: range.end });
