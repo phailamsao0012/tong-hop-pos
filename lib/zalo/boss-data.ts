@@ -174,7 +174,7 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     mktAnalytics({ posIds, start: prevDay, end: prevDay, db, untilUtc: prevCut, closedUntilUtc: prevClosedCut }),
     mo(prevDay, prevDay, prevCut),
   ]);
-  type WebTeam = { marketingTeamId: string; createdNewPhones?: number; newConfirmed?: number };
+  type WebTeam = { marketingTeamId: string; createdNewPhones?: number; newConfirmed?: number; newReceivedNet?: number };
   type WebM = { marketerId: string; createdNewPhones?: number; newConfirmed?: number };
   const webTeam = (w: typeof wToday, id: string) => (w?.byTeam as WebTeam[] | undefined)?.find((x) => x.marketingTeamId === id);
   const webLeads = (w: typeof wToday) => Number((w?.summary as { createdNewPhones?: number } | undefined)?.createdNewPhones ?? 0);
@@ -184,7 +184,7 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     const members = (mMonth ?? mToday).people.filter((p) => p.teamId === t.id);
     const goal = leadsOf(`team:${t.id}`) || members.reduce((a, p) => a + leadsOf(`employee:${p.id}`), 0) || null;
     const w = webTeam(wToday, t.id);
-    return { name: t.id === UNASSIGNED_TEAM ? 'Ngoài team' : t.name, cost: t.cost, newNet: t.newNet, leads: Number(w?.createdNewPhones ?? 0), closed: Number(w?.newConfirmed ?? 0), leadsGoal: goal,
+    return { name: t.id === UNASSIGNED_TEAM ? 'Ngoài team' : t.name, cost: t.cost, newNet: t.newNet, leads: Number(w?.createdNewPhones ?? 0), closed: Number(w?.newConfirmed ?? 0), receivedNet: Number(w?.newReceivedNet ?? 0), leadsGoal: goal,
       monthLeads: Number(webTeam(wMonth ?? wToday, t.id)?.createdNewPhones ?? 0),
       prevNewNet: mPrev.teams.find((x) => x.id === t.id)?.newNet ?? 0, prevLeads: Number(webTeam(wPrev, t.id)?.createdNewPhones ?? 0) };
   }).sort((a, b) => b.newNet - a.newNet);
