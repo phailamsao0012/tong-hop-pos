@@ -3,6 +3,9 @@
 import type { CaiDatLuong } from '@/lib/luong/cai-dat';
 
 const TR = 1_000_000;
+/** Team CSKH ảo chia trên web tổng (web_teams_v1) thuộc nhóm Gà và Mycos, để bản demo có cả CSKH trong team lẫn ngoài team.
+ *  unit: đơn vị ảo trong lib/demo/world.ts lấy làm thành viên (bản demo ghép mã người khi ghi cài đặt). */
+export const TEAM_NHOM_AO = { id: 'wt_0000a0a0-0000-4000-a000-00000000c5a1', name: 'CSKH Gà (ảo)', dept: 'cskh', office: null, unit: 'cskh-hn-1' } as const;
 export const LUONG_AO: Omit<CaiDatLuong, 'capNhat'> = {
   coChe: [
     { id: 'cskh-ga-mycos', ten: 'CSKH Gà và Mycos', boPhan: 'cskh', kpi: 100 * TR, thuViec: [20 * TR, 40 * TR], phanTramThuViec: 1,
@@ -14,6 +17,8 @@ export const LUONG_AO: Omit<CaiDatLuong, 'capNhat'> = {
     { id: 'sale', ten: 'Sale', boPhan: 'sale', kpi: 200 * TR, thuViec: [40 * TR, 80 * TR], phanTramThuViec: 1,
       bac: [{ tu: 80 * TR, den: 150 * TR, phanTram: 1.5, thuong: 0 }, { tu: 200 * TR, den: null, phanTram: 2.5, thuong: 2 * TR }] },
   ],
-  // POS nhóm Gà và Mycos trong bản demo: chọn tạm hai POS ảo.
+  // POS nhóm Gà và Mycos trong bản demo: chọn tạm hai POS ảo (chỉ dùng khi chưa chọn team nào).
   posNhomGaMycos: ['thuy-san', 'oxytetra'],
+  // Team nhóm Gà và Mycos trong bản demo: một team CSKH ảo (TEAM_NHOM_AO), CSKH ngoài team tính CSKH Thái Nguyên.
+  teamNhomGaMycos: [TEAM_NHOM_AO.id],
 };

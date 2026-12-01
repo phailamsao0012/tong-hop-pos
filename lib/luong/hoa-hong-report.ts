@@ -14,8 +14,8 @@ import { staffTenure } from '@/lib/teams/tenure';
 import { revenueStatsReady } from '@/lib/reports/stats';
 import { readLuongSettings, type CaiDatLuong } from '@/lib/luong/cai-dat';
 import {
-  MA_CO_CHE, TEN_CO_CHE, giaiDoanCuaThang, goiYCoChe, phanTramDat, tinhHoaHong,
-  type BoPhanLuong, type CoChe, type GiaiDoan, type KetQuaHoaHong, type MaCoChe,
+  MA_CO_CHE, TEN_CO_CHE, giaiDoanCuaThang, goiYCoCheLyDo, phanTramDat, tinhHoaHong,
+  type BoPhanLuong, type CoChe, type GiaiDoan, type KetQuaHoaHong, type LyDoGoiY, type MaCoChe,
 } from '@/lib/luong/hoa-hong-rules';
 
 export const THANG_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -38,6 +38,10 @@ export type DongHoaHong = {
   vanPhong: string | null; vanPhongNguon: 'team-web' | 'nhan-su' | 'ten' | null;
   /** Cơ chế đang tính (gán tay nếu có, không thì gợi ý); goiY = cơ chế gợi ý; ganTay = đang theo gán tay. */
   coChe: MaCoChe; goiY: MaCoChe; ganTay: boolean;
+  /** Vì sao gợi ý cơ chế đó (theo team web tổng / POS chính / văn phòng / mặc định). */
+  lyDoGoiY: LyDoGoiY;
+  /** Tên team CSKH (Chia team) của người này: team nhóm Gà và Mycos đã khớp, không thì team CSKH đầu tiên người này thuộc; null khi chưa vào team. */
+  teamCskh: string | null;
   /** Cơ chế đã có bậc trong cài đặt chưa; chưa có thì mọi số tiền là 0. */
   coCaiDat: boolean;
   ngayVaoLam: string | null; giaiDoan: GiaiDoan; chuaRoNgayVao: boolean;
@@ -50,7 +54,10 @@ export type DongHoaHong = {
 export type BaoCaoHoaHong = {
   thang: string; start: string; end: string; posIds: string[];
   chuaCaiDat: boolean; chuaSanSang: boolean;
-  coChe: CoChe[]; posNhomGaMycos: string[]; capNhat: CaiDatLuong['capNhat'];
+  coChe: CoChe[]; posNhomGaMycos: string[];
+  /** Mã team nhóm Gà và Mycos đang dùng (đã bỏ mã team không còn ở Chia team); rỗng = gợi ý CSKH theo POS chính. */
+  teamNhomGaMycos: string[];
+  capNhat: CaiDatLuong['capNhat'];
   rows: DongHoaHong[];
   tong: { doanhSo: number; donDaNhan: number; hoaHong: number; thuong: number; tong: number; nguoi: number };
   theoCoChe: { id: MaCoChe; ten: string; nguoi: number; tong: number }[];
@@ -66,6 +73,8 @@ const vanPhongTheoTen = (name: string) => {
   return / (sale|sales|cskh) tn /.test(w) ? 'Thái Nguyên' : / (sale|sales|cskh) hn /.test(w) ? 'Hà Nội' : null;
 };
 
+/** Cách gợi ý cơ chế khi cài đặt đã chọn team nhóm Gà và Mycos (thay dòng coChe của DINH_NGHIA). */
+const CO_CHE_THEO_TEAM = 'Cơ chế gợi ý: Sale văn phòng Thái Nguyên → Sale Thái Nguyên, Sale khác → Sale; CSKH thuộc team nhóm Gà và Mycos (chọn ở Cài đặt → Cơ chế hoa hồng, team chia ở Cài đặt → Chia team) → CSKH Gà và Mycos, CSKH còn lại → CSKH Thái Nguyên, không xét POS. Gán tay ở Cài đặt ghi đè gợi ý.';
 const DINH_NGHIA: Record<string, string> = {
   doanhSo: 'Doanh số giao thành công = doanh thu đã nhận: trong các đơn tính doanh thu (theo ngày tạo đơn, cùng cách Tổng quan), tổng tiền đơn đang ở Đã nhận hoặc Đã thu tiền. Cộng các POS đang chọn, từ ngày 1 tới hết ngày cuối tháng.',
   hoaHong: 'Hoa hồng = % hoa hồng của bậc đạt được × toàn bộ doanh số giao thành công (không luỹ tiến), làm tròn tới đồng. Khoảng doanh số cơ chế không ghi mức thì 0.',
@@ -84,11 +93,14 @@ export async function hoaHongReport(db: D1Database, thang: string, pick: string[
   const posIds = pick.filter((p) => valid.includes(p));
   const pos = posIds.length ? posIds : valid, sel = new Set(pos);
   const start = `${thang}-01`, end = lastDay(thang);
-  const { caiDat, gan } = await readLuongSettings(db);
+  const { caiDat, gan, teamCskh } = await readLuongSettings(db);
+  // Team nhóm Gà và Mycos còn ở Chia team (mã đã xoá bỏ qua); không còn team nào thì CSKH theo POS chính như trước 01/12/2026.
+  const teamNhom = caiDat.teamNhomGaMycos.filter((t) => teamCskh.some((x) => x.id === t));
   const base: BaoCaoHoaHong = {
     thang, start, end, posIds: pos, chuaCaiDat: !caiDat.coChe.length, chuaSanSang: false,
-    coChe: caiDat.coChe, posNhomGaMycos: caiDat.posNhomGaMycos, capNhat: caiDat.capNhat, rows: [],
-    tong: { doanhSo: 0, donDaNhan: 0, hoaHong: 0, thuong: 0, tong: 0, nguoi: 0 }, theoCoChe: [], tinhDenLuc: null, definitions: DINH_NGHIA,
+    coChe: caiDat.coChe, posNhomGaMycos: caiDat.posNhomGaMycos, teamNhomGaMycos: teamNhom, capNhat: caiDat.capNhat, rows: [],
+    tong: { doanhSo: 0, donDaNhan: 0, hoaHong: 0, thuong: 0, tong: 0, nguoi: 0 }, theoCoChe: [], tinhDenLuc: null,
+    definitions: teamNhom.length ? { ...DINH_NGHIA, coChe: CO_CHE_THEO_TEAM } : DINH_NGHIA,
   };
   // Chưa nhập bậc: không tính gì (trang hiện "Chưa nhập bậc hoa hồng").
   if (base.chuaCaiDat) return base;
@@ -143,10 +155,12 @@ export async function hoaHongReport(db: D1Database, thang: string, pick: string[
   const nameOf = new Map((names.results as { id: string; name: string | null }[]).map((r) => [String(r.id), (r.name ?? '').trim()]));
   const hrOf = new Map((hrOffice.results as { id: string; office: string | null }[]).map((r) => [String(r.id), r.office]));
   // Văn phòng theo team chia trên web tổng (Cài đặt → Chia team): chỉ lấy khi team ghi đúng một văn phòng.
-  const webOf = new Map<string, string>();
+  // Cùng lượt: các team CSKH mỗi người thuộc (để gợi ý cơ chế CSKH theo team).
+  const webOf = new Map<string, string>(), teamsOf = new Map<string, { id: string; ten: string }[]>();
   for (const t of parseWebTeams((webTeams.results[0] as { value?: string } | undefined)?.value)) {
     const offices = officeList(t.office);
     if (offices.length === 1) for (const m of t.memberIds) if (!webOf.has(m)) webOf.set(m, offices[0]);
+    if (t.dept === 'cskh') for (const m of t.memberIds) teamsOf.set(m, [...(teamsOf.get(m) ?? []), { id: t.id, ten: t.name }]);
   }
   const tenure = await staffTenure(db, today).catch(() => ({} as Awaited<ReturnType<typeof staffTenure>>));
 
@@ -161,7 +175,10 @@ export async function hoaHongReport(db: D1Database, thang: string, pick: string[
     const vanPhong = web ?? hr ?? byName;
     const vanPhongNguon = web ? 'team-web' : hr ? 'nhan-su' : byName ? 'ten' : null;
     const posChinh = posChinhCua(p.theoPos);
-    const goiY = goiYCoChe({ boPhan: p.boPhan, vanPhong, posChinh }, caiDat.posNhomGaMycos);
+    const teams = teamsOf.get(id) ?? [];
+    const g = goiYCoCheLyDo({ boPhan: p.boPhan, vanPhong, posChinh, teams: teams.map((t) => t.id) }, { pos: caiDat.posNhomGaMycos, team: teamNhom });
+    const goiY = g.ma;
+    const tenTeam = p.boPhan === 'cskh' ? (teams.find((t) => t.id === g.team) ?? teams.at(0))?.ten ?? null : null;
     const ganTay = gan[id];
     const ma = ganTay ?? goiY;
     const coChe = caiDat.coChe.find((c) => c.id === ma) ?? null;
@@ -170,7 +187,7 @@ export async function hoaHongReport(db: D1Database, thang: string, pick: string[
     const kq: KetQuaHoaHong = coChe ? tinhHoaHong(coChe, doanhSo, gd.giaiDoan)
       : { bac: null, theoThuViec: false, phanTram: 0, hoaHong: 0, thuong: 0, tong: 0, conThieuDeLenBac: null };
     rows.push({
-      id, ten, boPhan: p.boPhan, daNghi: p.daNghi, posChinh, vanPhong, vanPhongNguon, coChe: ma, goiY, ganTay: !!ganTay, coCaiDat: !!coChe,
+      id, ten, boPhan: p.boPhan, daNghi: p.daNghi, posChinh, vanPhong, vanPhongNguon, coChe: ma, goiY, ganTay: !!ganTay, lyDoGoiY: g.lyDo, teamCskh: tenTeam, coCaiDat: !!coChe,
       ngayVaoLam, giaiDoan: gd.giaiDoan, chuaRoNgayVao: gd.chuaRoNgayVao, doanhSo, donDaNhan, theoPos: theoPos.map(({ posId, doanhSo: ds, don }) => ({ posId, doanhSo: ds, don })),
       kpi: coChe?.kpi ?? 0, phanTramDat: coChe ? phanTramDat(doanhSo, coChe.kpi) : null, ...kq,
     });

@@ -1,7 +1,7 @@
 // Luật hoa hồng (lib/luong/hoa-hong-rules.ts) bằng cơ chế ẢO: số tròn tự đặt, không phải cơ chế thật của công ty.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { giaiDoanCuaThang, goiYCoChe, phanTramDat, timBac, tinhHoaHong, type CoChe } from '../lib/luong/hoa-hong-rules';
+import { giaiDoanCuaThang, goiYCoChe, goiYCoCheLyDo, phanTramDat, timBac, tinhHoaHong, type CoChe } from '../lib/luong/hoa-hong-rules';
 
 // Cơ chế ảo: dưới 10 triệu không có mức; [10tr, 20tr) 1%; [20tr, 30tr) không ghi mức; [30tr, 50tr) 2% + thưởng 500k;
 // "trên 50 triệu" 3% + thưởng 1tr. Thử việc: mốc 5tr tháng 1, 8tr tháng 2, hưởng 1,5%.
@@ -100,15 +100,32 @@ void test('giai đoạn theo ngày vào làm', () => {
   assert.deepEqual(giaiDoanCuaThang('', '2026-11'), { giaiDoan: 'chinh-thuc', chuaRoNgayVao: true });
 });
 
-void test('gợi ý cơ chế: 4 trường hợp, CSKH theo POS chính', () => {
-  const nhom = ['pos-ga', 'pos-mycos'];
-  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: 'Thái Nguyên', posChinh: 'pos-ga' }, nhom), 'sale-tn');
-  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: 'Hà Nội', posChinh: 'pos-ga' }, nhom), 'sale');
-  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: null, posChinh: null }, nhom), 'sale');
-  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: 'Hà Nội', posChinh: 'pos-mycos' }, nhom), 'cskh-ga-mycos');
-  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: 'Thái Nguyên', posChinh: 'pos-khac' }, nhom), 'cskh-tn');
-  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: null, posChinh: null }, nhom), 'cskh-tn');
-  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: null, posChinh: 'pos-ga' }, []), 'cskh-tn');
+void test('gợi ý cơ chế: 4 trường hợp, CSKH theo POS chính khi chưa chọn team', () => {
+  const nhom = { pos: ['pos-ga', 'pos-mycos'], team: [] };
+  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: 'Thái Nguyên', posChinh: 'pos-ga', teams: [] }, nhom), 'sale-tn');
+  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: 'Hà Nội', posChinh: 'pos-ga', teams: [] }, nhom), 'sale');
+  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: null, posChinh: null, teams: [] }, nhom), 'sale');
+  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: 'Hà Nội', posChinh: 'pos-mycos', teams: [] }, nhom), 'cskh-ga-mycos');
+  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: 'Thái Nguyên', posChinh: 'pos-khac', teams: [] }, nhom), 'cskh-tn');
+  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: null, posChinh: null, teams: [] }, nhom), 'cskh-tn');
+  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: null, posChinh: 'pos-ga', teams: [] }, { pos: [], team: [] }), 'cskh-tn');
+  // Chưa chọn team: người thuộc team nào cũng không đổi kết quả (giữ số cũ).
+  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: null, posChinh: 'pos-khac', teams: ['wt-ga'] }, nhom), 'cskh-tn');
+  assert.deepEqual(goiYCoCheLyDo({ boPhan: 'cskh', vanPhong: null, posChinh: 'pos-ga', teams: [] }, nhom), { ma: 'cskh-ga-mycos', lyDo: 'theo-pos', team: null });
+  assert.deepEqual(goiYCoCheLyDo({ boPhan: 'cskh', vanPhong: null, posChinh: null, teams: [] }, nhom), { ma: 'cskh-tn', lyDo: 'mac-dinh', team: null });
+  assert.deepEqual(goiYCoCheLyDo({ boPhan: 'sale', vanPhong: 'Thái Nguyên', posChinh: null, teams: [] }, nhom), { ma: 'sale-tn', lyDo: 'theo-van-phong', team: null });
+  assert.deepEqual(goiYCoCheLyDo({ boPhan: 'sale', vanPhong: null, posChinh: null, teams: [] }, nhom), { ma: 'sale', lyDo: 'mac-dinh', team: null });
+});
+
+void test('gợi ý cơ chế theo team: CSKH trong team nhóm → Gà và Mycos, ngoài team → Thái Nguyên, không xét POS; Sale không đổi', () => {
+  const nhom = { pos: ['pos-ga', 'pos-mycos'], team: ['wt-ga', 'wt-mycos'] };
+  // Thuộc team nhóm nhưng POS chính ngoài nhóm POS.
+  assert.deepEqual(goiYCoCheLyDo({ boPhan: 'cskh', vanPhong: 'Thái Nguyên', posChinh: 'pos-khac', teams: ['wt-mycos'] }, nhom), { ma: 'cskh-ga-mycos', lyDo: 'theo-team', team: 'wt-mycos' });
+  // Ngoài team nhưng POS chính trong nhóm POS.
+  assert.deepEqual(goiYCoCheLyDo({ boPhan: 'cskh', vanPhong: 'Hà Nội', posChinh: 'pos-ga', teams: ['wt-khac'] }, nhom), { ma: 'cskh-tn', lyDo: 'theo-team', team: null });
+  assert.deepEqual(goiYCoCheLyDo({ boPhan: 'cskh', vanPhong: null, posChinh: null, teams: [] }, nhom), { ma: 'cskh-tn', lyDo: 'theo-team', team: null });
+  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: 'Thái Nguyên', posChinh: 'pos-ga', teams: ['wt-ga'] }, nhom), 'sale-tn');
+  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: 'Hà Nội', posChinh: 'pos-ga', teams: ['wt-ga'] }, nhom), 'sale');
 });
 
 void test('% đạt KPI', () => {
