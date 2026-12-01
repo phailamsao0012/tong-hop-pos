@@ -99,7 +99,8 @@ const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 /** Một dòng log cho mỗi tin nhận: giờ VN, loại tin, mã người gửi rút gọn (không nội dung, không mã bot). */
 function logIncoming(item: unknown) {
   const o = item && typeof item === 'object' ? item as { event_name?: unknown; message?: { from?: { id?: unknown }; chat?: { id?: unknown } } } : {};
-  const who = String(o.message?.from?.id ?? o.message?.chat?.id ?? '');
+  const raw = o.message?.from?.id ?? o.message?.chat?.id;
+  const who = typeof raw === 'string' ? raw : typeof raw === 'number' ? String(raw) : '';
   const at = new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 19);
   console.log(`zalo nhận tin: ${at} ${typeof o.event_name === 'string' ? o.event_name.slice(0, 40) : 'không rõ loại'} từ ${who ? `…${who.slice(-4)}` : '?'}`);
 }

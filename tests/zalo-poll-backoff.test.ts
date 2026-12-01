@@ -18,7 +18,8 @@ function fakeWorld(reply: (method: string, body: { timeout?: string }) => Respon
   Date.now = () => clock;
   globalThis.setTimeout = ((fn: () => void, ms?: number) => { sleeps.push(ms ?? 0); clock += ms ?? 0; fn(); return 0; }) as unknown as typeof setTimeout;
   globalThis.fetch = async (url, init) => {
-    const method = String(url).split('/').pop()!;
+    const href = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+    const method = href.split('/').pop()!;
     methods.push(method);
     clock += 50;
     return reply(method, JSON.parse((init?.body as string) || '{}') as { timeout?: string });
