@@ -1,19 +1,24 @@
 // Cài đặt cơ chế hoa hồng (mục Lương, anh Vũ duyệt 30/11/2026). Lưu ở app_settings, KHÔNG ghi vào repo:
-//   luong_co_che_v1     = { coChe: CoChe[], posNhomGaMycos: string[], capNhat: { luc, boi } | null }
+//   luong_co_che_v1     = { coChe: CoChe[], posNhomGaMycos: string[], teamNhomGaMycos: string[], capNhat: { luc, boi } | null }
+//     teamNhomGaMycos (01/12/2026): mã team CSKH chia trên web tổng (web_teams_v1) tính cơ chế CSKH Gà và Mycos; rỗng = theo POS chính
+//     (posNhomGaMycos). Bản lưu trước 01/12/2026 không có trường này vẫn đọc được (coi như rỗng).
 //   luong_gan_co_che_v1 = { [mã người POS]: mã cơ chế } (gán tay, ghi đè gợi ý)
 // Chỉ chủ hệ thống đọc / sửa (route app/api/luong/cai-dat). Mỗi lần lưu ghi ai sửa, lúc nào vào chính bản cài đặt và nhật ký audit_log.
 import { POS } from '@/lib/shared/report-model';
+import { WEB_TEAMS_KEY, WEB_TEAM_ID, parseWebTeams } from '@/lib/teams/web-teams';
 import { BO_PHAN_CO_CHE, MA_CO_CHE, type BacHoaHong, type CoChe, type MaCoChe } from '@/lib/luong/hoa-hong-rules';
 
 export const LUONG_CO_CHE_KEY = 'luong_co_che_v1';
 export const LUONG_GAN_KEY = 'luong_gan_co_che_v1';
 
-export type CaiDatLuong = { coChe: CoChe[]; posNhomGaMycos: string[]; capNhat: { luc: string; boi: string } | null };
+export type CaiDatLuong = { coChe: CoChe[]; posNhomGaMycos: string[]; teamNhomGaMycos: string[]; capNhat: { luc: string; boi: string } | null };
+/** Team CSKH chia trên web tổng (để chọn team nhóm Gà và Mycos ở Cài đặt). */
+export type TeamCskh = { id: string; ten: string };
 export type GanCoChe = Record<string, MaCoChe>;
 
-export const CAI_DAT_TRONG: CaiDatLuong = { coChe: [], posNhomGaMycos: [], capNhat: null };
+export const CAI_DAT_TRONG: CaiDatLuong = { coChe: [], posNhomGaMycos: [], teamNhomGaMycos: [], capNhat: null };
 
-const MAX_BAC = 20, MAX_GAN = 2000, MAX_TIEN = 1e13;
+const MAX_BAC = 20, MAX_GAN = 2000, MAX_TIEN = 1e13, MAX_TEAM = 60;
 const laMa = (v: unknown): v is MaCoChe => typeof v === 'string' && (MA_CO_CHE as readonly string[]).includes(v);
 const tien = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_TIEN ? Math.round(v) : null;
 const phanTram = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100 ? Math.round(v * 1000) / 1000 : null;
@@ -39,8 +44,10 @@ function kiemBac(input: unknown, tenCoChe: string): { bac?: BacHoaHong[]; loi?: 
   return { bac };
 }
 
-/** Kiểm dữ liệu gửi lên từ trang Cài đặt. Trả bản đã làm sạch (chưa có capNhat) hoặc câu lỗi tiếng Việt. */
-export function kiemCaiDat(input: unknown): { caiDat?: Omit<CaiDatLuong, 'capNhat'>; loi?: string } {
+/** Kiểm dữ liệu gửi lên từ trang Cài đặt. Trả bản đã làm sạch (chưa có capNhat) hoặc câu lỗi tiếng Việt.
+ *  teamCoThat: mã các team CSKH đang có ở Chia team; truyền vào (lúc lưu) thì mã team không còn tồn tại bị bỏ. Không truyền (lúc đọc bản đã lưu)
+ *  thì giữ nguyên, báo cáo tự bỏ qua mã đã xoá và Cài đặt hiện "team đã xoá". */
+export function kiemCaiDat(input: unknown, teamCoThat?: readonly string[]): { caiDat?: Omit<CaiDatLuong, 'capNhat'>; loi?: string } {
   const r = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   if (!Array.isArray(r.coChe) || r.coChe.length > MA_CO_CHE.length) return { loi: 'Danh sách cơ chế không hợp lệ.' };
   const coChe: CoChe[] = [], da = new Set<string>();
@@ -67,7 +74,11 @@ export function kiemCaiDat(input: unknown): { caiDat?: Omit<CaiDatLuong, 'capNha
   }
   const posAll = POS.map((p) => p.id) as string[];
   if (!Array.isArray(r.posNhomGaMycos) || r.posNhomGaMycos.some((p) => typeof p !== 'string' || !posAll.includes(p))) return { loi: 'Danh sách POS nhóm Gà và Mycos không hợp lệ.' };
-  return { caiDat: { coChe, posNhomGaMycos: [...new Set(r.posNhomGaMycos as string[])] } };
+  // Bản lưu trước 01/12/2026 không có teamNhomGaMycos: coi như chưa chọn team (theo POS chính như cũ).
+  const rawTeam = r.teamNhomGaMycos ?? [];
+  if (!Array.isArray(rawTeam) || rawTeam.length > MAX_TEAM || rawTeam.some((t) => typeof t !== 'string' || !WEB_TEAM_ID.test(t))) return { loi: 'Danh sách team nhóm Gà và Mycos không hợp lệ.' };
+  const teamNhomGaMycos = [...new Set(rawTeam as string[])].filter((t) => !teamCoThat || teamCoThat.includes(t));
+  return { caiDat: { coChe, posNhomGaMycos: [...new Set(r.posNhomGaMycos as string[])], teamNhomGaMycos } };
 }
 
 /** Gán tay: { mã người POS: mã cơ chế }. Giá trị rỗng / null = bỏ gán (theo gợi ý). */
@@ -101,11 +112,14 @@ export function docGan(value: string | null | undefined): GanCoChe {
   try { return kiemGan(JSON.parse(value)).gan ?? {}; } catch { return {}; }
 }
 
-/** Cài đặt + gán tay trong một lượt đọc (hai dòng app_settings theo khoá chính). */
-export async function readLuongSettings(db: D1Database): Promise<{ caiDat: CaiDatLuong; gan: GanCoChe }> {
-  const rows = await db.prepare('SELECT key, value FROM app_settings WHERE key IN (?,?)').bind(LUONG_CO_CHE_KEY, LUONG_GAN_KEY).all<{ key: string; value: string }>();
+/** Team CSKH chia trên web tổng từ giá trị web_teams_v1 (mã, tên). */
+export const teamCskhTu = (value: string | null | undefined): TeamCskh[] => parseWebTeams(value).filter((t) => t.dept === 'cskh').map((t) => ({ id: t.id, ten: t.name }));
+
+/** Cài đặt + gán tay + danh sách team CSKH (Chia team) trong một lượt đọc (ba dòng app_settings theo khoá chính). */
+export async function readLuongSettings(db: D1Database): Promise<{ caiDat: CaiDatLuong; gan: GanCoChe; teamCskh: TeamCskh[] }> {
+  const rows = await db.prepare('SELECT key, value FROM app_settings WHERE key IN (?,?,?)').bind(LUONG_CO_CHE_KEY, LUONG_GAN_KEY, WEB_TEAMS_KEY).all<{ key: string; value: string }>();
   const get = (k: string) => rows.results.find((r) => r.key === k)?.value;
-  return { caiDat: docCaiDat(get(LUONG_CO_CHE_KEY)), gan: docGan(get(LUONG_GAN_KEY)) };
+  return { caiDat: docCaiDat(get(LUONG_CO_CHE_KEY)), gan: docGan(get(LUONG_GAN_KEY)), teamCskh: teamCskhTu(get(WEB_TEAMS_KEY)) };
 }
 
 /** Lưu cài đặt và gán tay (phần nào truyền thì lưu phần đó), kèm ai sửa, lúc nào. */

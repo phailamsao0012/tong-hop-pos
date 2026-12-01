@@ -29,6 +29,16 @@ function bacText(b: BacHoaHong) {
   const tu = `${b.tuLoaiTru ? 'Trên' : 'Từ'} ${dong(b.tu)}`;
   return b.den === null ? (b.tuLoaiTru ? tu : `${tu} trở lên`) : `${tu} đến dưới ${dong(b.den)}`;
 }
+/** Vì sao người này ở cơ chế đang tính: gán tay, theo team (Chia team), theo POS chính, theo văn phòng. */
+function lyDoCoChe(r: DongHoaHong) {
+  if (r.ganTay) return `gán tay (gợi ý: ${TEN_CO_CHE[r.goiY]})`;
+  switch (r.lyDoGoiY) {
+    case 'theo-team': return r.goiY === 'cskh-ga-mycos' ? `theo team: ${r.teamCskh ?? 'chưa rõ'}` : `theo team: ${r.teamCskh ?? 'chưa vào team nào'} (ngoài team nhóm Gà và Mycos)`;
+    case 'theo-pos': return `theo POS chính: ${r.posChinh ? posName(r.posChinh) : 'chưa rõ'}`;
+    case 'theo-van-phong': return `theo văn phòng: ${r.vanPhong ?? 'chưa rõ'}`;
+    default: return r.boPhan === 'cskh' ? 'theo POS chính: chưa rõ' : 'theo văn phòng: chưa rõ';
+  }
+}
 const bacDat = (r: DongHoaHong) => r.theoThuViec ? 'Mức thử việc' : r.bac === null ? 'Chưa vào bậc' : `Bậc ${r.bac + 1}`;
 /** Tiêu đề cột dài xuống dòng (giữ bảng vừa màn 1366 không thanh kéo ngang). */
 const hai = (s: string, rong = '5.5rem') => <span className="inline-block whitespace-normal leading-tight" style={{ maxWidth: rong }}>{s}</span>;
@@ -205,7 +215,7 @@ function ChiTiet({ r, coChe, thang, start, end }: { r: DongHoaHong; coChe: CoChe
   const moc = coChe?.thuViec && r.giaiDoan !== 'chinh-thuc' ? coChe.thuViec[r.giaiDoan === 'thu-viec-1' ? 0 : 1] : null;
   const buoc: [string, string][] = [
     ['Doanh số giao thành công', `${dong(r.doanhSo)} ₫ · ${vi.format(r.donDaNhan)} đơn đã nhận${r.theoPos.length > 1 ? ` (${r.theoPos.map((p) => `${posName(p.posId)} ${short(p.doanhSo)}`).join(', ')})` : ''}`],
-    ['Cơ chế', `${coChe?.ten ?? TEN_CO_CHE[r.coChe]} · ${r.ganTay ? `gán tay (gợi ý: ${TEN_CO_CHE[r.goiY]})` : r.boPhan === 'cskh' ? `gợi ý theo POS chính: ${r.posChinh ? posName(r.posChinh) : 'chưa rõ'}` : `gợi ý theo văn phòng: ${r.vanPhong ?? 'chưa rõ'}`}`],
+    ['Cơ chế', `${coChe?.ten ?? TEN_CO_CHE[r.coChe]} (${lyDoCoChe(r)})`],
     ['Giai đoạn', `${TEN_GIAI_DOAN[r.giaiDoan]} · ngày vào làm ${ngay(r.ngayVaoLam)}${r.chuaRoNgayVao ? ' (chưa rõ, tính như chính thức)' : ''}`],
     ['Bậc đạt', !coChe ? 'Cơ chế này chưa nhập bậc nên chưa tính.'
       : r.theoThuViec ? `Đạt mốc thử việc ${moc === null ? '' : `${dong(moc)} ₫`}: hưởng ${phanTram(r.phanTram)}, không có thưởng.`
@@ -221,7 +231,7 @@ function ChiTiet({ r, coChe, thang, start, end }: { r: DongHoaHong; coChe: CoChe
     <>
       <DialogHeader>
         <DialogTitle>{r.ten}{r.daNghi && <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 align-middle text-[11px] font-normal text-ink-3">đã nghỉ</span>}</DialogTitle>
-        <DialogDescription>Hoa hồng tháng {thangText(thang)} · {r.boPhan === 'sale' ? 'Sale' : 'CSKH'}{r.vanPhong ? ` · ${r.vanPhong}` : ''}</DialogDescription>
+        <DialogDescription>Hoa hồng tháng {thangText(thang)} · {r.boPhan === 'sale' ? 'Sale' : 'CSKH'}{r.teamCskh ? ` · ${r.teamCskh}` : ''}{r.vanPhong ? ` · ${r.vanPhong}` : ''}</DialogDescription>
       </DialogHeader>
       <ol className="space-y-2 text-[13px]">
         {buoc.map(([k, v], i) => (

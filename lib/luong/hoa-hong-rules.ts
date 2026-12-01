@@ -6,7 +6,7 @@
 //   - Thử việc tháng 1, tháng 2 theo ngày vào làm: đạt mốc thử việc của tháng đó thì lấy phần trăm thử việc, không thưởng;
 //     doanh số đủ vào bậc chính thức có phần trăm cao hơn thì theo bậc chính thức; chưa đạt mốc thì 0.
 
-/** Bốn cơ chế anh chốt 30/11/2026. CSKH của POS khác tạm tính theo cơ chế CSKH Thái Nguyên. */
+/** Bốn cơ chế anh chốt 30/11/2026. CSKH ngoài nhóm Gà và Mycos tính theo cơ chế CSKH Thái Nguyên. */
 export const MA_CO_CHE = ['cskh-ga-mycos', 'cskh-tn', 'sale-tn', 'sale'] as const;
 export type MaCoChe = (typeof MA_CO_CHE)[number];
 export const TEN_CO_CHE: Record<MaCoChe, string> = {
@@ -102,17 +102,34 @@ export function giaiDoanCuaThang(ngayVaoLam: string | null | undefined, thang: s
   return { giaiDoan: lech <= 0 ? 'thu-viec-1' : lech === 1 ? 'thu-viec-2' : 'chinh-thuc', chuaRoNgayVao: false };
 }
 
-/** Người cần gợi ý cơ chế: bộ phận, văn phòng (tên, vd "Thái Nguyên"), POS chính trong tháng (doanh số đã nhận lớn nhất trên mọi POS). */
-export type NguoiGoiY = { boPhan: BoPhanLuong; vanPhong: string | null; posChinh: string | null };
+/** Người cần gợi ý cơ chế: bộ phận, văn phòng (tên, vd "Thái Nguyên"), POS chính trong tháng (doanh số đã nhận lớn nhất trên mọi POS),
+ *  mã các team chia trên web tổng (Cài đặt → Chia team) người này thuộc. */
+export type NguoiGoiY = { boPhan: BoPhanLuong; vanPhong: string | null; posChinh: string | null; teams: string[] };
+/** Nhóm Gà và Mycos trong cài đặt: theo team web tổng (ưu tiên, anh Vũ 01/12/2026) hoặc theo POS chính (khi chưa chọn team nào). */
+export type NhomGaMycos = { pos: string[]; team: string[] };
+
+/** Vì sao gợi ý cơ chế đó: theo team web tổng, theo POS chính, theo văn phòng, hay mặc định (chưa rõ văn phòng / POS chính). */
+export type LyDoGoiY = 'theo-team' | 'theo-pos' | 'theo-van-phong' | 'mac-dinh';
+/** team = mã team nhóm Gà và Mycos người này thuộc (chỉ khi lyDo theo-team và vào cơ chế CSKH Gà và Mycos). */
+export type GoiYCoChe = { ma: MaCoChe; lyDo: LyDoGoiY; team: string | null };
 
 const laThaiNguyen = (vanPhong: string | null) => /th[aá]i\s*nguy[eê]n/iu.test((vanPhong ?? '').normalize('NFC'));
 
-/** Sale ở văn phòng Thái Nguyên → Sale Thái Nguyên; Sale khác → Sale; CSKH có POS chính thuộc nhóm Gà và Mycos → CSKH Gà và Mycos;
- *  CSKH còn lại → CSKH Thái Nguyên (Đầu não 30/11/2026: theo POS chính, không phải cứ có số ở POS nhóm là vào). Danh sách POS nhóm lấy từ cài đặt. */
-export function goiYCoChe(nguoi: NguoiGoiY, posNhomGaMycos: string[]): MaCoChe {
-  if (nguoi.boPhan === 'sale') return laThaiNguyen(nguoi.vanPhong) ? 'sale-tn' : 'sale';
-  return nguoi.posChinh !== null && posNhomGaMycos.includes(nguoi.posChinh) ? 'cskh-ga-mycos' : 'cskh-tn';
+/** Sale ở văn phòng Thái Nguyên → Sale Thái Nguyên; Sale khác → Sale.
+ *  CSKH, khi cài đặt đã chọn team nhóm Gà và Mycos (anh Vũ 01/12/2026 "theo team"): thuộc một trong các team đó → CSKH Gà và Mycos,
+ *  không thuộc → CSKH Thái Nguyên; không xét POS. Chưa chọn team nào: giữ luật cũ, POS chính thuộc nhóm POS → CSKH Gà và Mycos
+ *  (Đầu não 30/11/2026), còn lại → CSKH Thái Nguyên. Gán tay (ở báo cáo) vẫn thắng gợi ý. */
+export function goiYCoCheLyDo(nguoi: NguoiGoiY, nhom: NhomGaMycos): GoiYCoChe {
+  if (nguoi.boPhan === 'sale') return { ma: laThaiNguyen(nguoi.vanPhong) ? 'sale-tn' : 'sale', lyDo: nguoi.vanPhong ? 'theo-van-phong' : 'mac-dinh', team: null };
+  if (nhom.team.length) {
+    const team = nhom.team.find((t) => nguoi.teams.includes(t)) ?? null;
+    return { ma: team ? 'cskh-ga-mycos' : 'cskh-tn', lyDo: 'theo-team', team };
+  }
+  if (nguoi.posChinh === null) return { ma: 'cskh-tn', lyDo: 'mac-dinh', team: null };
+  return { ma: nhom.pos.includes(nguoi.posChinh) ? 'cskh-ga-mycos' : 'cskh-tn', lyDo: 'theo-pos', team: null };
 }
+/** Chỉ mã cơ chế gợi ý (xem goiYCoCheLyDo). */
+export const goiYCoChe = (nguoi: NguoiGoiY, nhom: NhomGaMycos): MaCoChe => goiYCoCheLyDo(nguoi, nhom).ma;
 
 /** % đạt KPI (1 chữ số thập phân); chưa đặt KPI thì null. */
 export const phanTramDat = (doanhSo: number, kpi: number) => (kpi > 0 ? Math.round((doanhSo / kpi) * 1000) / 10 : null);

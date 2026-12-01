@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { demoWorld, emptyDb } from './support/d1-sqlite';
 import { loginAs, logout } from './support/session';
 import { hoaHongReport } from '../lib/luong/hoa-hong-report';
-import { LUONG_CO_CHE_KEY, LUONG_GAN_KEY, kiemCaiDat, saveLuongSettings } from '../lib/luong/cai-dat';
+import { LUONG_CO_CHE_KEY, LUONG_GAN_KEY, docCaiDat, kiemCaiDat, saveLuongSettings } from '../lib/luong/cai-dat';
+import { WEB_TEAMS_KEY } from '../lib/teams/web-teams';
 import { LUONG_AO } from '../lib/demo/luong-ao';
 import { SEGMENT_READY_KEY, SEGMENT_READY_VALUE, resetSegmentReadyMemo } from '../lib/reports/stats';
 import { overviewReport } from '../lib/reports/overview-report';
@@ -13,6 +14,8 @@ import { PEOPLE_META_KEY } from '../lib/reports/growth';
 
 after(logout);
 const TR = 1_000_000, THANG = '2026-11', TODAY = '2026-11-30', NOW = '2026-11-30T03:00:00Z';
+// Mã team web tổng ảo (đúng dạng wt_<uuid>): team nhóm Gà và Mycos, một team CSKH khác, một mã team đã xoá.
+const TEAM_GA = 'wt_00000000-0000-4000-a000-0000000000a1', TEAM_KHAC = 'wt_00000000-0000-4000-a000-0000000000a2', TEAM_XOA = 'wt_00000000-0000-4000-a000-0000000000a9';
 
 /** D1 giả: 5 người (1 người không hậu tố), số theo ngày ở 3 POS, một dòng tháng trước. */
 function world() {
@@ -38,11 +41,32 @@ function world() {
   return { raw, db };
 }
 
+/** Chia team ảo trên web tổng: Dũng ở team Gà (ảo), Cúc ở một team CSKH khác, An ở một team Sale. */
+function chiaTeam(raw: ReturnType<typeof world>['raw']) {
+  raw.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?)').run(WEB_TEAMS_KEY, JSON.stringify([
+    { id: TEAM_GA, name: 'CSKH Gà (ảo)', dept: 'cskh', office: null, memberIds: ['u-dung'] },
+    { id: TEAM_KHAC, name: 'CSKH Khác (ảo)', dept: 'cskh', office: null, memberIds: ['u-cuc'] },
+    { id: 'wt_00000000-0000-4000-a000-0000000000b1', name: 'Sale (ảo)', dept: 'sale', office: null, memberIds: ['u-an'] },
+  ]), NOW);
+}
+
 void test('cơ chế ảo hợp lệ theo bộ kiểm cài đặt', () => {
   assert.ok(kiemCaiDat(LUONG_AO).caiDat);
   assert.equal(kiemCaiDat({ ...LUONG_AO, coChe: [{ ...LUONG_AO.coChe[0], bac: [{ tu: 10, den: 30, phanTram: 1, thuong: 0 }, { tu: 20, den: null, phanTram: 2, thuong: 0 }] }] }).caiDat, undefined, 'bậc chồng nhau');
   assert.equal(kiemCaiDat({ ...LUONG_AO, posNhomGaMycos: ['khong-co'] }).caiDat, undefined, 'POS lạ');
   assert.equal(kiemCaiDat({ ...LUONG_AO, coChe: [{ ...LUONG_AO.coChe[0], id: 'la' }] }).caiDat, undefined, 'mã cơ chế lạ');
+});
+
+void test('team nhóm Gà và Mycos: bản lưu cũ không có trường này vẫn đọc được; mã team sai dạng bị từ chối; mã đã xoá bị bỏ khi lưu', () => {
+  const cu = { coChe: LUONG_AO.coChe, posNhomGaMycos: LUONG_AO.posNhomGaMycos };
+  assert.deepEqual(kiemCaiDat(cu).caiDat?.teamNhomGaMycos, [], 'bản trước 01/12/2026');
+  const doc = docCaiDat(JSON.stringify({ ...cu, capNhat: { luc: NOW, boi: 'test' } }));
+  assert.equal(doc.coChe.length, 4, 'bản lưu cũ trên web thật vẫn đọc đủ cơ chế');
+  assert.deepEqual([doc.posNhomGaMycos, doc.teamNhomGaMycos], [LUONG_AO.posNhomGaMycos, []]);
+  assert.equal(kiemCaiDat({ ...LUONG_AO, teamNhomGaMycos: ['khong-phai-ma-team'] }).caiDat, undefined, 'mã team sai dạng');
+  assert.equal(kiemCaiDat({ ...LUONG_AO, teamNhomGaMycos: TEAM_GA }).caiDat, undefined, 'không phải danh sách');
+  assert.deepEqual(kiemCaiDat({ ...LUONG_AO, teamNhomGaMycos: [TEAM_GA, TEAM_XOA, TEAM_GA] }, [TEAM_GA, TEAM_KHAC]).caiDat?.teamNhomGaMycos, [TEAM_GA], 'bỏ mã đã xoá, bỏ trùng');
+  assert.deepEqual(kiemCaiDat({ ...LUONG_AO, teamNhomGaMycos: [TEAM_GA, TEAM_XOA] }).caiDat?.teamNhomGaMycos, [TEAM_GA, TEAM_XOA], 'đọc bản đã lưu: giữ nguyên để Cài đặt báo team đã xoá');
 });
 
 void test('chưa có cài đặt: không tính gì, báo chưa nhập bậc', async () => {
@@ -238,4 +262,65 @@ void test('người đã nghỉ trong tháng: còn doanh số đã nhận thì v
     assert.equal(by.has('u-kho'), false);
     assert.equal(by.get('u-an')!.daNghi, false);
   } finally { raw.close(); }
+});
+
+void test('CSKH theo team: trong team nhóm Gà và Mycos thì Gà và Mycos dù POS chính ngoài nhóm; ngoài team thì Thái Nguyên dù POS chính trong nhóm', async () => {
+  const { raw, db } = world();
+  try {
+    chiaTeam(raw);
+    await saveLuongSettings(db, { caiDat: { ...LUONG_AO, teamNhomGaMycos: [TEAM_GA] } }, 'test', NOW);
+    const r = await hoaHongReport(db, THANG, [], TODAY);
+    const by = new Map(r.rows.map((x) => [x.id, x]));
+    assert.deepEqual(r.teamNhomGaMycos, [TEAM_GA]);
+    // Dũng: team Gà (ảo), POS chính bio-nano (ngoài nhóm POS ảo) → CSKH Gà và Mycos. 85tr ở bậc ảo [50tr,100tr) 2%, không thưởng.
+    const d = by.get('u-dung')!;
+    assert.deepEqual([d.posChinh, d.coChe, d.goiY, d.lyDoGoiY, d.teamCskh, d.ganTay], ['bio-nano', 'cskh-ga-mycos', 'cskh-ga-mycos', 'theo-team', 'CSKH Gà (ảo)', false]);
+    assert.equal(d.tong, Math.round(85 * TR * 0.02));
+    // Cúc: team khác, POS chính thuy-san (trong nhóm POS ảo) → CSKH Thái Nguyên. 120tr "trên 80tr" 3% + 500k.
+    const c = by.get('u-cuc')!;
+    assert.deepEqual([c.posChinh, c.coChe, c.lyDoGoiY, c.teamCskh], ['thuy-san', 'cskh-tn', 'theo-team', 'CSKH Khác (ảo)']);
+    assert.equal(c.tong, Math.round(120 * TR * 0.03) + 500_000);
+    // Sale không đổi: vẫn theo văn phòng (An không rõ văn phòng → mặc định Sale).
+    assert.deepEqual([by.get('u-an')!.coChe, by.get('u-an')!.lyDoGoiY, by.get('u-an')!.teamCskh], ['sale', 'mac-dinh', null]);
+    assert.deepEqual([by.get('u-binh')!.coChe, by.get('u-binh')!.lyDoGoiY], ['sale-tn', 'theo-van-phong']);
+    assert.equal(r.tong.doanhSo, 375 * TR, 'đổi cách xếp cơ chế không đổi tổng doanh số');
+    assert.match(r.definitions.coChe, /team nhóm Gà và Mycos/);
+    // Gán tay vẫn thắng gợi ý theo team.
+    await saveLuongSettings(db, { gan: { 'u-cuc': 'cskh-ga-mycos', 'u-dung': 'cskh-tn' } }, 'test', NOW);
+    const g = new Map((await hoaHongReport(db, THANG, [], TODAY)).rows.map((x) => [x.id, x]));
+    assert.deepEqual([g.get('u-cuc')!.coChe, g.get('u-cuc')!.goiY, g.get('u-cuc')!.ganTay], ['cskh-ga-mycos', 'cskh-tn', true]);
+    assert.deepEqual([g.get('u-dung')!.coChe, g.get('u-dung')!.goiY, g.get('u-dung')!.ganTay], ['cskh-tn', 'cskh-ga-mycos', true]);
+  } finally { raw.close(); }
+});
+
+void test('CSKH theo team: chưa chọn team, hoặc chỉ còn mã team đã xoá, thì giữ luật POS chính như cũ', async () => {
+  const { raw, db } = world();
+  try {
+    chiaTeam(raw);
+    for (const teamNhomGaMycos of [[], [TEAM_XOA]]) {
+      await saveLuongSettings(db, { caiDat: { ...LUONG_AO, teamNhomGaMycos } }, 'test', NOW);
+      const r = await hoaHongReport(db, THANG, [], TODAY);
+      const by = new Map(r.rows.map((x) => [x.id, x]));
+      const label = teamNhomGaMycos.join(',') || 'rỗng';
+      assert.deepEqual(r.teamNhomGaMycos, [], label);
+      assert.deepEqual([by.get('u-cuc')!.coChe, by.get('u-cuc')!.lyDoGoiY], ['cskh-ga-mycos', 'theo-pos'], label);
+      assert.deepEqual([by.get('u-dung')!.coChe, by.get('u-dung')!.lyDoGoiY], ['cskh-tn', 'theo-pos'], label);
+      assert.doesNotMatch(r.definitions.coChe, /team nhóm/, label);
+    }
+  } finally { raw.close(); }
+});
+
+void test('API cài đặt: trả danh sách team CSKH, lưu team nhóm Gà và Mycos và bỏ mã team đã xoá', async () => {
+  const { raw } = world();
+  const caiDat = await import('../app/api/luong/cai-dat/route');
+  const put = (body: unknown) => caiDat.PUT(new Request('https://x/api/luong/cai-dat', { method: 'PUT', body: JSON.stringify(body) }));
+  try {
+    chiaTeam(raw);
+    await loginAs(raw, 'owner');
+    assert.equal((await put({ caiDat: { ...LUONG_AO, teamNhomGaMycos: ['sai-dang'] } })).status, 400);
+    assert.equal((await put({ caiDat: { ...LUONG_AO, teamNhomGaMycos: [TEAM_GA, TEAM_XOA] } })).status, 200);
+    const saved = await (await caiDat.GET()).json() as { caiDat: { teamNhomGaMycos: string[] }; teamCskh: { id: string; ten: string }[] };
+    assert.deepEqual(saved.caiDat.teamNhomGaMycos, [TEAM_GA]);
+    assert.deepEqual(saved.teamCskh, [{ id: TEAM_GA, ten: 'CSKH Gà (ảo)' }, { id: TEAM_KHAC, ten: 'CSKH Khác (ảo)' }], 'chỉ team CSKH');
+  } finally { logout(); raw.close(); }
 });

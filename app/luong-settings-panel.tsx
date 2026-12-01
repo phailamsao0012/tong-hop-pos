@@ -10,7 +10,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { POS } from '@/lib/shared/report-model';
 import { todayVn } from '@/lib/shared/report-time';
 import { BO_PHAN_CO_CHE, MA_CO_CHE, TEN_CO_CHE, TONG_CONG_THUC, type CoChe, type MaCoChe } from '@/lib/luong/hoa-hong-rules';
-import type { CaiDatLuong, GanCoChe } from '@/lib/luong/cai-dat';
+import type { CaiDatLuong, GanCoChe, TeamCskh } from '@/lib/luong/cai-dat';
 import type { BaoCaoHoaHong } from '@/lib/luong/hoa-hong-report';
 import { ChartCard, EmptyState, ErrorBox, SkeletonTable, TableWrap, toast, vi } from './ui-kit';
 import { useApi } from './use-api';
@@ -18,7 +18,7 @@ import { apiJson } from './api-fetch';
 
 type BacNhap = { tu: string; den: string; tuLoaiTru: boolean; phanTram: string; thuong: string };
 type CoCheNhap = { id: MaCoChe; dung: boolean; ten: string; kpi: string; coThuViec: boolean; m1: string; m2: string; ptThuViec: string; bac: BacNhap[] };
-type CaiDatTraVe = { caiDat: CaiDatLuong; gan: GanCoChe };
+type CaiDatTraVe = { caiDat: CaiDatLuong; gan: GanCoChe; teamCskh: TeamCskh[] };
 
 const soChu = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n));
 /** Tiền gõ có dấu chấm, phẩy, khoảng trắng ("1.000.000") → số đồng; trống → null. */
@@ -50,22 +50,26 @@ export function LuongSettingsPanel() {
   if (!data) return <ChartCard title="Đang tải cơ chế hoa hồng"><SkeletonTable rows={4} cols={5} /></ChartCard>;
   return (
     <>
-      <CoCheEditor key={data.caiDat.capNhat?.luc ?? 'moi'} caiDat={data.caiDat} onSaved={reload} />
+      <CoCheEditor key={data.caiDat.capNhat?.luc ?? 'moi'} caiDat={data.caiDat} teamCskh={data.teamCskh} onSaved={reload} />
       <GanEditor key={JSON.stringify(data.gan)} gan={data.gan} coChe={data.caiDat.coChe} onSaved={reload} />
     </>
   );
 }
 
-function CoCheEditor({ caiDat, onSaved }: { caiDat: CaiDatLuong; onSaved: () => void }) {
+function CoCheEditor({ caiDat, teamCskh, onSaved }: { caiDat: CaiDatLuong; teamCskh: TeamCskh[]; onSaved: () => void }) {
   const [list, setList] = useState<CoCheNhap[]>(() => MA_CO_CHE.map((id) => sangNhap(id, caiDat.coChe.find((c) => c.id === id))));
   const [nhom, setNhom] = useState<string[]>(caiDat.posNhomGaMycos);
+  const [nhomTeam, setNhomTeam] = useState<string[]>(caiDat.teamNhomGaMycos);
+  // Mã team đã chọn mà Chia team không còn: hiện "team đã xoá" để bỏ chọn; khi lưu máy chủ cũng tự bỏ.
+  const teamDaXoa = nhomTeam.filter((t) => !teamCskh.some((x) => x.id === t));
+  const theoTeam = nhomTeam.some((t) => teamCskh.some((x) => x.id === t));
   const [busy, setBusy] = useState(false);
   const sua = (id: MaCoChe, patch: Partial<CoCheNhap>) => setList((l) => l.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   const suaBac = (id: MaCoChe, i: number, patch: Partial<BacNhap>) => setList((l) => l.map((c) => (c.id === id ? { ...c, bac: c.bac.map((b, j) => (j === i ? { ...b, ...patch } : b)) } : c)));
   const luu = async () => {
     setBusy(true);
     try {
-      await apiJson('/api/luong/cai-dat', 'PUT', { caiDat: { coChe: list.filter((c) => c.dung).map(tuNhap), posNhomGaMycos: nhom } });
+      await apiJson('/api/luong/cai-dat', 'PUT', { caiDat: { coChe: list.filter((c) => c.dung).map(tuNhap), posNhomGaMycos: nhom, teamNhomGaMycos: nhomTeam } });
       toast('Đã lưu cơ chế hoa hồng.');
       onSaved();
     } catch (e) { toast(e instanceof Error ? e.message : 'Chưa lưu được.', { kind: 'error' }); }
@@ -78,7 +82,18 @@ function CoCheEditor({ caiDat, onSaved }: { caiDat: CaiDatLuong; onSaved: () => 
       <div className="space-y-4">
         {caiDat.capNhat && <p className="text-[12px] text-ink-3">Sửa lần cuối: {caiDat.capNhat.boi} · {new Date(caiDat.capNhat.luc).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p>}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[12.5px] font-semibold text-ink-2">POS nhóm Gà và Mycos (CSKH các POS này theo cơ chế CSKH Gà và Mycos):</span>
+          <span className="text-[12.5px] font-semibold text-ink-2">Team nhóm Gà và Mycos (CSKH trong các team này theo cơ chế CSKH Gà và Mycos, CSKH còn lại theo CSKH Thái Nguyên):</span>
+          {teamCskh.map((t) => {
+            const on = nhomTeam.includes(t.id);
+            return <button key={t.id} type="button" aria-pressed={on} className={`btn ${on ? 'primary' : ''}`} onClick={() => setNhomTeam((n) => (on ? n.filter((x) => x !== t.id) : [...n, t.id]))}>{t.ten}</button>;
+          })}
+          {teamDaXoa.map((id) => (
+            <button key={id} type="button" aria-pressed className="btn" title="Team này không còn ở Cài đặt → Chia team. Bấm để bỏ chọn." onClick={() => setNhomTeam((n) => n.filter((x) => x !== id))}>Team đã xoá · bỏ chọn</button>
+          ))}
+          {!teamCskh.length && <span className="text-[12px] text-ink-3">Chưa có team CSKH nào ở Cài đặt → Chia team.</span>}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[12.5px] font-semibold text-ink-2">POS nhóm Gà và Mycos (chỉ dùng khi chưa chọn team: CSKH có POS chính thuộc các POS này theo cơ chế CSKH Gà và Mycos){theoTeam ? ' · đang theo team, hàng này không dùng' : ''}:</span>
           {POS.map((p) => {
             const on = nhom.includes(p.id);
             return <button key={p.id} type="button" aria-pressed={on} className={`btn ${on ? 'primary' : ''}`} onClick={() => setNhom((n) => (on ? n.filter((x) => x !== p.id) : [...n, p.id]))}>{p.name}</button>;
@@ -151,7 +166,7 @@ function GanEditor({ gan, coChe, onSaved }: { gan: GanCoChe; coChe: CoChe[]; onS
   const rows = data?.rows ?? [];
   return (
     <ChartCard icon={UserCog} title="Gán cơ chế từng người"
-      subtitle="Mặc định theo gợi ý: Sale văn phòng Thái Nguyên → Sale Thái Nguyên, Sale khác → Sale; CSKH POS nhóm Gà và Mycos → CSKH Gà và Mycos, CSKH khác → CSKH Thái Nguyên. Gán tay khi gợi ý sai."
+      subtitle="Mặc định theo gợi ý: Sale văn phòng Thái Nguyên → Sale Thái Nguyên, Sale khác → Sale; CSKH trong team nhóm Gà và Mycos (chưa chọn team thì theo POS chính) → CSKH Gà và Mycos, CSKH khác → CSKH Thái Nguyên. Gán tay khi gợi ý sai."
       action={<button type="button" className="btn primary" onClick={() => void luu()} disabled={busy || !rows.length}><Save size={14} />Lưu gán</button>}>
       {!coChe.length ? <EmptyState text="Lưu bậc ít nhất một cơ chế trước, rồi gán người ở đây." />
         : !data ? <SkeletonTable rows={4} cols={4} />
