@@ -507,7 +507,7 @@ function pastCustomer(r: R, posId: string, day: string, before: number, minBack 
 
 // ---- đổi sang định dạng Pancake ----
 /** Đơn như Pancake trả ở thời điểm `now` (chỉ các sự kiện đã xảy ra). null khi đơn chưa được tạo. */
-export function toSourceOrder(o: DemoOrder, now: number): (SourceOrder & { returned_reason_name?: string }) | null {
+export function toSourceOrder(o: DemoOrder, now: number): (SourceOrder & { returned_reason_name?: string; partner?: { partner_name: string } | null }) | null {
   if (o.t0 > now) return null;
   const evs = o.events.filter((e) => e.at <= now);
   const last = evs[evs.length - 1];
@@ -543,10 +543,14 @@ export function toSourceOrder(o: DemoOrder, now: number): (SourceOrder & { retur
     order_sources: o.source, warehouse_id: 'kho-tong', note: null,
     tags: [...o.tags, ...(o.laterTags ?? []).filter((t) => t.at <= now).map((t) => t.name)].map((name) => ({ id: hash(name) % 100000, name })),
     status_history: evs.map((e, i) => ({ old_status: i ? evs[i - 1].status : undefined, status: e.status, editor_id: e.by ?? undefined, updated_at: pancakeTime(e.at) })),
+    // Hãng vận chuyển ảo (01/12/2026, ảnh Vận đơn theo hãng): chỉ đơn đã gửi đi mới có hãng; chia theo mã đơn để có đủ 4 hãng.
+    partner: evs.some((e) => e.status === 2) ? { partner_name: DEMO_CARRIERS[o.orderId % DEMO_CARRIERS.length] } : null,
     returned_reason_name: [4,15,5].includes(last.status) ? ['Khách đổi ý', 'Không liên lạc được', 'Sai sản phẩm', ''][o.orderId % 4] : undefined,
     items,
   };
 }
+
+const DEMO_CARRIERS = ['VTP', 'VTP', 'VTP', 'VTP', 'SPX Express', 'SPX Express', 'SPX Express', 'J&T', 'J&T', 'GHN'];
 
 const updatedAtOf = (o: DemoOrder, now: number) => {
   const evs = o.events.filter((e) => e.at <= now);

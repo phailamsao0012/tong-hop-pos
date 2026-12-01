@@ -9,7 +9,7 @@ import {
 export const BOSS_IMAGE_WIDTH = 1080;
 const C = { ink: '#14231c', muted: '#5f6f67', line: '#e3ebe6', soft: '#f2f6f3', green: '#2f6b4f', good: '#2e7d32', bad: '#c62828', badSoft: '#fdecea', barBg: '#e3e9e5', head: '#d6efe3' };
 const PAD = 44;
-const H = { mktNote: 40, head: 150, top: 250, secTitle: 48, cards: 150, th: 50, tr: 54, foot: 96, foot1: 150, gap: 30, warn: 64, people: 410, ship: 170 };
+const H = { mktNote: 40, head: 150, top: 250, secTitle: 48, cards: 150, th: 50, tr: 54, foot: 96, foot1: 150, shipNote: 30, gap: 30, warn: 64, people: 410, ship: 170 };
 const MAX_TEAMS = 12, MAX_POS = 8, MAX_MKT = 7;
 /** Cộng số về các team MKT lớn hơn tổng (một SĐT về từ nhiều team: mỗi team đếm, tổng đếm 1 lần) → chú thích nhỏ dưới bảng (anh Vũ 16/11/2026). */
 export const mktLeadsNote = (d: Pick<BossData, 'mkt'>) => { const sum = d.mkt.teams.reduce((a, t) => a + t.leads, 0); return sum > d.mkt.leads ? `Cộng các team ${num(sum)} số, lớn hơn tổng ${num(d.mkt.leads)} số về: một SĐT về từ nhiều team được đếm ở mỗi team, tổng chỉ đếm 1 lần.` : null; };
@@ -60,8 +60,10 @@ function SmallCard({ label, value, sub, red, width }: { label: string; value: st
 }
 /** Ô bảng có màu (mẫu rút gọn): chữ, màu chữ, nền đỏ nhạt khi chốt dưới ngưỡng; extra = số nhỏ cạnh số chính (vd "+12" cạnh số new). */
 type Cell = { t: string; tone?: string; red?: boolean; extra?: { t: string; tone: string } };
-function RichTable({ head, rows, widths }: { head: string[]; rows: Cell[][]; widths: number[] }) {
-  const cell = (i: number) => ({ width: `${widths[i]}%`, justifyContent: i === 0 ? 'flex-start' : 'flex-end', paddingLeft: 10, paddingRight: 10, alignItems: 'center' } as const);
+/** textCols: các cột chữ (tên người, team, hãng): một dòng, dài quá thì cắt "…" chứ không tràn đè cột bên (anh Vũ 01/12/2026). Ô số giữ nguyên. */
+function RichTable({ head, rows, widths, textCols = [0] }: { head: string[]; rows: Cell[][]; widths: number[]; textCols?: number[] }) {
+  const cell = (i: number) => ({ width: `${widths[i]}%`, justifyContent: i === 0 ? 'flex-start' : 'flex-end', paddingLeft: 10, paddingRight: 10, alignItems: 'center', overflow: 'hidden' } as const);
+  const clip = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flexShrink: 1 } as const;
   return (
     <Col>
       <Box style={{ height: H.th, borderBottom: `2px solid ${C.line}`, fontSize: 18, fontWeight: 700, color: C.muted }}>{head.map((h, i) => <Txt key={i} style={cell(i)}>{h}</Txt>)}</Box>
@@ -69,7 +71,7 @@ function RichTable({ head, rows, widths }: { head: string[]; rows: Cell[][]; wid
         <Box key={ri} style={{ height: H.tr, borderBottom: `1px solid ${C.line}`, fontSize: 22, background: '#fff' }}>
           {r.map((c, i) => (
             <Txt key={i} style={{ ...cell(i), fontWeight: i === 0 || c.tone ? 700 : 400, color: c.tone ?? C.ink, ...(c.red ? { background: C.badSoft, color: C.bad, fontWeight: 700 } : {}) }}>
-              <span style={{ whiteSpace: 'pre' }}>{c.t}</span>
+              <span style={textCols.includes(i) ? clip : { whiteSpace: 'pre' }}>{c.t}</span>
               {c.extra ? <span style={{ color: c.extra.tone, fontSize: 18, fontWeight: 700, marginLeft: 8, whiteSpace: 'pre' }}>{c.extra.t}</span> : null}
             </Txt>
           ))}
@@ -242,7 +244,7 @@ function pageHeight(page: BossPage, d: BossData) {
     case 'sale': return base + H.top + H.gap + tableH(Math.min(MAX_POS, d.sale.byPos?.length ?? 0)) + tableH(saleTeams(d).length) + tableH(topSale(d).length) + H.warn;
     case 'cskh': return base + H.top + H.gap + tableH(Math.min(MAX_POS, d.cskh.byPos?.length ?? 0)) + tableH(cskhTeams(d).length) + tableH(topCskh(d).length);
     case 'mkt': return base + H.top + H.gap + tableH(Math.min(MAX_MKT, d.mkt.teams.length)) + (mktLeadsNote(d) ? H.mktNote : 0) + tableH(topMkt(d).length) + H.warn;
-    default: return base + H.cards + H.gap + tableH(carriers(d).length);
+    default: return base + H.cards + H.gap + tableH(carriers(d).length) + (d.ship.month?.length ? tableH(d.ship.month.length) + H.shipNote : 0);
   }
 }
 
@@ -250,10 +252,10 @@ const tone = (v: number | null, fmt?: (n: number) => string): Cell => { const t 
 const redRate = (r: number | null, base: number) => r != null && base >= COACH_MIN_BASE && r < BOSS_CLOSE_RED;
 const empty = (n: number): Cell[][] => [[{ t: 'Chưa có số' }, ...Array.from({ length: n - 1 }, () => ({ t: '' }))]];
 const Gap = () => <Box style={{ height: H.gap }}>{''}</Box>;
-const Table = ({ title, head, widths, rows }: { title: string; head: string[]; widths: number[]; rows: Cell[][] }) => (
+const Table = ({ title, head, widths, rows, textCols }: { title: string; head: string[]; widths: number[]; rows: Cell[][]; textCols?: number[] }) => (
   <Col>
     <Title>{title}</Title>
-    <RichTable head={head} widths={widths} rows={rows.length ? rows : empty(head.length)} />
+    <RichTable head={head} widths={widths} rows={rows.length ? rows : empty(head.length)} textCols={textCols} />
     <Gap />
   </Col>
 );
@@ -314,7 +316,7 @@ function SalePage({ d }: { d: BossData }) {
       <Gap />
       <Table title="SALE THEO POS" head={['POS', 'Doanh thu', `DT so ${pw}`, 'Đơn', 'TL chốt', `TLC so ${pw}`]} widths={[29, 15, 16, 9, 13, 18]} rows={pos} />
       <Table title="SALE THEO TEAM" head={['Team', 'Doanh thu', 'Đơn', 'Số chia', 'TL chốt', 'KPI tháng']} widths={[32, 16, 10, 13, 14, 15]} rows={teams} />
-      <Table title={`TOP ${TOP} SALE`} head={['Nhân viên', 'Team', 'Doanh thu', 'Đơn', 'TL chốt']} widths={[34, 24, 16, 11, 15]} rows={top} />
+      <Table title={`TOP ${TOP} SALE`} head={['Nhân viên', 'Team', 'Doanh thu', 'Đơn', 'TL chốt']} widths={[34, 24, 16, 11, 15]} rows={top} textCols={[0, 1]} />
       <Note bad={!!c}>{c ? `Cần kèm: ${c.name} · chốt ${rateText(c.rate, 0)} / ${num(c.base)} số` : 'Cần kèm: không có'}</Note>
     </Frame>
   );
@@ -336,7 +338,7 @@ function CskhPage({ d }: { d: BossData }) {
       <Gap />
       <Table title="CSKH THEO POS" head={['POS', 'Doanh thu', `So ${pw}`, 'Đơn', 'TB đơn']} widths={[34, 18, 18, 12, 18]} rows={pos} />
       <Table title="CSKH THEO TEAM" head={['Team', 'Doanh thu', 'Đơn', 'TB đơn', 'KPI tháng']} widths={[36, 18, 12, 16, 18]} rows={teams} />
-      <Table title={`TOP ${TOP} CSKH`} head={['Nhân viên', 'Team', 'Doanh thu', 'Đơn', 'TB đơn']} widths={[34, 24, 16, 11, 15]} rows={top} />
+      <Table title={`TOP ${TOP} CSKH`} head={['Nhân viên', 'Team', 'Doanh thu', 'Đơn', 'TB đơn']} widths={[34, 24, 16, 11, 15]} rows={top} textCols={[0, 1]} />
     </Frame>
   );
 }
@@ -367,7 +369,7 @@ function MktPage({ d }: { d: BossData }) {
         {note ? <Txt style={{ height: H.mktNote, paddingTop: 8, fontSize: 16, color: C.muted }}>{note}</Txt> : null}
         <Gap />
       </Col>
-      <Table title={`TOP ${TOP} MARKETING`} head={['Marketer', 'Team', 'Chi phí', 'DT New', 'Số new', 'TL chốt']} widths={[30, 20, 13, 14, 11, 12]} rows={top} />
+      <Table title={`TOP ${TOP} MARKETING`} head={['Marketer', 'Team', 'Chi phí', 'DT New', 'Số new', 'TL chốt']} widths={[40, 18, 10, 12, 9, 11]} rows={top} textCols={[0, 1]} />
       <Note bad={!!c}>{c ? `Cần kèm: ${c.name} · chốt ${rateText(c.rate, 0)} / ${num(c.leads)} số new` : 'Cần kèm: không có'}</Note>
     </Frame>
   );
@@ -378,8 +380,12 @@ function ShipPage({ d }: { d: BossData }) {
   const netOf = new Map((d.ship.nets ?? []).map((x) => [x.name, x.net]));
   const rows: Cell[][] = list.map((c) => [{ t: c.name }, { t: num(c.orders) }, { t: netOf.has(c.name) ? money(netOf.get(c.name)!) : '–' }, { t: rateText(pct(c.orders, total), 0) }]);
   const ret = pct(d.sale.returned, d.sale.packed), can = pct(d.sale.cancelled, d.sale.packed);
+  // Bảng tháng theo hãng (anh Vũ 01/12/2026: "vận đơn thiếu, cho thêm các đơn vị vận chuyển khác"). Số lưu cũ không có ship.month thì bỏ bảng.
+  const month = d.ship.month ?? [];
+  const monthRows: Cell[][] = month.map((c) => [{ t: c.name }, { t: num(c.orders) }, { t: num(c.delivered) }, { t: num(c.returned) }, { t: num(c.cancelled) }]);
+  const monthFoot = month.length ? ' Bảng TỪ NGÀY 1 THEO HÃNG: đơn chuyển đi từ ngày 1 tới mốc này, mọi người lên đơn; Đã nhận / Hoàn / Hủy là trạng thái hiện tại của các đơn đó.' : '';
   return (
-    <Frame title="MEGATECH · Vận đơn" d={d} foot={`Ảnh 5/5. Đơn chuyển đi, Doanh số chuyển đi: đơn giao cho hãng vận chuyển trong ${d.range} (theo ngày chuyển đi, số riêng của Vận đơn, không cộng vào doanh thu). DS chuyển đi = doanh số chuyển đi. Hoàn / Hủy (tháng): trên đơn đi của Sale TỪ NGÀY 1 tới mốc này.`}>
+    <Frame title="MEGATECH · Vận đơn" d={d} footHeight={H.foot + (month.length ? H.shipNote : 0)} foot={`Ảnh 5/5. Đơn chuyển đi, Doanh số chuyển đi: đơn giao cho hãng vận chuyển trong ${d.range} (theo ngày chuyển đi, số riêng của Vận đơn, không cộng vào doanh thu). DS chuyển đi = doanh số chuyển đi. Hoàn / Hủy (tháng): trên đơn đi của Sale TỪ NGÀY 1 tới mốc này.${monthFoot}`}>
       <Box style={{ height: H.cards }}>
         <SmallCard width="23.5%" label="Đơn chuyển đi" value={num(d.ship.packed)} sub={d.range} />
         <SmallCard width="23.5%" label="DS chuyển đi" value={d.ship.net != null ? money(d.ship.net) : '–'} sub={d.range} />
@@ -388,6 +394,7 @@ function ShipPage({ d }: { d: BossData }) {
       </Box>
       <Gap />
       <Table title="THEO HÃNG VẬN CHUYỂN" head={['Hãng', 'Đơn chuyển đi', 'Doanh số chuyển đi', 'Phần đơn']} widths={[34, 20, 26, 20]} rows={rows} />
+      {month.length ? <Table title="TỪ NGÀY 1 THEO HÃNG" head={['Hãng', 'Đơn chuyển đi', 'Đã nhận', 'Hoàn', 'Hủy']} widths={[32, 20, 16, 16, 16]} rows={monthRows} /> : null}
     </Frame>
   );
 }

@@ -19,7 +19,7 @@ import { AFTER_PACK_CANCELLED_SQL, AFTER_PACK_RETURNED_SQL, PACKED_SQL } from '@
 import { KPI2_KEY, parseKpi2 } from '@/lib/kpi/kpi2';
 import { UNASSIGNED_TEAM } from '@/lib/teams/marketing-teams';
 import { loadPersonSplits, splitAmount } from '@/lib/zalo/team-pos-split';
-import { OUTSIDE_TEAM, type BossData, type CskhPosRow, type MktPersonRow, type MktTeamRow, type PersonRow, type PosRow, type SalePosRow, type TeamRow } from '@/lib/zalo/boss-report';
+import { OUTSIDE_TEAM, carrierLabel, shipMonthRows, type BossData, type CskhPosRow, type MktPersonRow, type MktTeamRow, type PersonRow, type PosRow, type SalePosRow, type TeamRow } from '@/lib/zalo/boss-report';
 
 const NET = 'COALESCE(o.net_total,COALESCE(o.current_total,0)-COALESCE(o.total_discount,0))';
 /** Tài khoản MKT: tên có hậu tố MKT, hoặc đã xếp vào team MKT (Cài đặt → Chia team). */
@@ -200,6 +200,8 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
   const ap = (afterPack.results as { packed: number; returned: number; cancelled: number }[])[0];
   // Đơn đi & vận đơn cũng cắt đúng khoảng giờ báo cáo (anh Vũ 16/11/2026).
   const ship = await vanDonCarriers(posIds, day, day, cut).catch(() => null);
+  // Ảnh Vận đơn: thêm bảng từ ngày 1 theo hãng (anh Vũ 01/12/2026). Lỗi thì bỏ bảng, không chặn báo cáo.
+  const shipMonth = await vanDonCarriers(posIds, monthStart, day, cut).catch(() => null);
   const company = posRows.reduce((a, r) => ({ net: a.net + r.net, orders: a.orders + r.orders, yesterday: a.yesterday + r.yesterday }), { net: 0, orders: 0, yesterday: 0 });
   const h = Number(hour);
   return {
@@ -217,7 +219,8 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     pos: posRows,
     ship: { packed: ship?.total.orders ?? 0, closed: company.orders, vtp: ship?.rows.find((r) => r.carrier === 'VTP')?.orders ?? 0, spx: ship?.rows.find((r) => r.carrier === 'SPX')?.orders ?? 0,
       others: (ship?.rows ?? []).filter((r) => r.carrier !== 'VTP' && r.carrier !== 'SPX' && r.orders > 0).map((r) => ({ name: r.carrier, orders: r.orders })),
-      net: ship?.total.net ?? 0, nets: (ship?.rows ?? []).filter((r) => r.orders > 0).map((r) => ({ name: r.carrier === 'VTP' ? 'Viettel Post' : r.carrier === 'SPX' ? 'Shopee Express' : r.carrier, net: r.net })) },
+      net: ship?.total.net ?? 0, nets: (ship?.rows ?? []).filter((r) => r.orders > 0).map((r) => ({ name: carrierLabel(r.carrier), net: r.net })),
+      ...(shipMonth ? { month: shipMonthRows(shipMonth.rows) } : {}) },
     overdueTasks: Number((overdue.results as { n: number }[])[0]?.n ?? 0),
   };
 }

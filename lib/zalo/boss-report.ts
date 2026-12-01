@@ -36,9 +36,17 @@ export type BossData = {
   mkt: { kpi: DeptKpi; leads: number; monthLeads: number; leadsGoal: number | null; cost: number; prevNewNet?: number; prevLeads?: number; /** Lúc chi phí QC của ngày được nhập lần cuối (ISO), null = chưa có. */ costAt?: string | null; teams: MktTeamRow[]; people: MktPersonRow[] };
   pos: PosRow[];
   ship: { packed: number; closed: number; vtp: number; spx: number; others?: { name: string; orders: number }[];
-    /** Doanh số chuyển đi trong khoảng giờ báo cáo (ảnh Vận đơn, 27/11/2026); số lưu cũ không có. */ net?: number; /** Doanh số theo hãng. */ nets?: { name: string; net: number }[] };
+    /** Doanh số chuyển đi trong khoảng giờ báo cáo (ảnh Vận đơn, 27/11/2026); số lưu cũ không có. */ net?: number; /** Doanh số theo hãng. */ nets?: { name: string; net: number }[];
+    /** Từ ngày 1 tới mốc báo cáo, theo hãng (01/12/2026); số lưu cũ không có thì ảnh bỏ bảng. */ month?: ShipMonthRow[] };
   overdueTasks: number;
 };
+
+export type ShipMonthRow = { name: string; orders: number; delivered: number; returned: number; cancelled: number };
+/** Tên hãng hiện trên ảnh: VTP / SPX đọc đầy đủ, hãng khác giữ nhãn gọn. */
+export const carrierLabel = (carrier: string) => (carrier === 'VTP' ? 'Viettel Post' : carrier === 'SPX' ? 'Shopee Express' : carrier);
+/** Ghép bảng "TỪ NGÀY 1 THEO HÃNG" từ các dòng vanDonCarriers: chỉ hãng có đơn, giữ thứ tự hãng. */
+export const shipMonthRows = (rows: readonly { carrier: string; orders: number; delivered: number; returned: number; cancelled: number }[]): ShipMonthRow[] =>
+  rows.filter((r) => r.orders > 0).map((r) => ({ name: carrierLabel(r.carrier), orders: r.orders, delivered: r.delivered, returned: r.returned, cancelled: r.cancelled }));
 
 export const pct = (a: number, b: number) => (b > 0 ? (a / b) * 100 : null);
 export const rateText = (v: number | null, digits = 1) => (v == null ? '–' : `${v.toFixed(digits).replace('.', ',')}%`);
