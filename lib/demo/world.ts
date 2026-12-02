@@ -167,8 +167,7 @@ const POS_MIX: Record<string, [string, number][]> = {
   'bio-nano': [['shield', 4], ['clean', 3], ['skgk', 1], ['men', 1]],
   'megaroot': [['megaroot', 5], ['apex', 2], ['vogao', 1]],
   'oxytetra': [['oxy', 5], ['gentadox', 3], ['vitc', 1]],
-  // 01/12/2026: 2 POS mới (MGT, HÔ HẤP - COMBO 2), sản phẩm ảo lấy từ danh mục sẵn có.
-  'mgt': [['apex', 3], ['megaroot', 2], ['vitc', 2], ['men', 1]],
+  // 01/12/2026: POS mới HÔ HẤP - COMBO 2, sản phẩm ảo lấy từ danh mục sẵn có.
   'ho-hap-combo-2': [['gentadox', 4], ['oxy', 3], ['vitc', 2], ['men', 1]],
 };
 /** Mix đổi theo ngày (27/11/2026): BIO NANO bán Doxytylo từ 01/11/2026. Đơn ảo trước đó giữ mix cũ nên các bản lưu của test (kỳ tháng 10) không đổi. */
@@ -177,7 +176,7 @@ const MIX_FROM: Record<string, { from: string; mix: [string, number][] }> = {
 };
 const mixOf = (posId: string, day: string) => { const m = MIX_FROM[posId]; return m && day >= m.from ? m.mix : POS_MIX[posId]; };
 /** Số data (đơn mới từ quảng cáo) mỗi ngày của từng POS. */
-const POS_VOLUME: Record<string, number> = { 'sieu-vo-gao': 30, 'mgt-apex': 22, 'thuy-san': 40, 'bio-nano': 28, 'megaroot': 18, 'oxytetra': 20, 'mgt': 16, 'ho-hap-combo-2': 14 };
+const POS_VOLUME: Record<string, number> = { 'sieu-vo-gao': 30, 'mgt-apex': 22, 'thuy-san': 40, 'bio-nano': 28, 'megaroot': 18, 'oxytetra': 20, 'ho-hap-combo-2': 14 };
 const variationId = (posId: string, key: string) => uuidOf(`variation:${posId}:${key}`);
 const productId = (key: string) => uuidOf(`product:${key}`);
 
@@ -437,7 +436,7 @@ export function dayData(posId: string, day: string): DayData {
   }
   // 3) Ghi chú CSKH (mỗi ghi chú = một cuộc gọi chăm sóc).
   // 6 POS gốc: giữ nguyên cách sinh trước 01/12/2026 (cùng số ghi chú, cùng giờ, cùng lượt rút ngẫu nhiên).
-  // POS thêm sau (MGT, HÔ HẤP - COMBO 2): ghi chú ở khung riêng 7h00–7h59 (trước khung 8h–18h của POS gốc), lưới 2 phút,
+  // POS thêm sau (HÔ HẤP - COMBO 2): ghi chú ở khung riêng 7h00–7h59 (trước khung 8h–18h của POS gốc), lưới 2 phút,
   // POS thứ j lệch j phút: ghi chú của một người ở các POS luôn cách nhau ít nhất 1 phút. Tối đa 30 ghi chú / ngày (30 ô lưới).
   const goc = POS_GOC.indexOf(posId);
   const extra = goc >= 0 ? -1 : POS.filter((p) => !POS_GOC.includes(p.id)).findIndex((p) => p.id === posId);

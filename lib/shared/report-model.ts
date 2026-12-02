@@ -5,8 +5,7 @@ export const POS = [
   { id: 'bio-nano', name: 'BIO NANO' },
   { id: 'megaroot', name: 'MEGAROOT' },
   { id: 'oxytetra', name: 'Oxytetra - Megatech' },
-  // Thêm 01/12/2026 (anh Vũ "đưa vào"): MGT là cửa hàng khác với MGT - APEX, không gộp. Tên đúng như trên Pancake.
-  { id: 'mgt', name: 'MGT' },
+  // Thêm 01/12/2026 (anh Vũ "đưa vào"). Tên đúng như trên Pancake. 02/12/2026 bỏ MGT: là cửa hàng tổng trên Pancake, đưa vào sẽ cộng trùng doanh thu.
   { id: 'ho-hap-combo-2', name: 'HÔ HẤP - COMBO 2' },
 ] as const;
 /** 6 POS gốc (trước 01/12/2026). Đồng bộ tự ghép Shop ID theo tên chỉ cho các POS này; POS thêm về sau chủ hệ thống ghép tay

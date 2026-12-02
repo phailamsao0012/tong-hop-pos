@@ -22,7 +22,7 @@ void test('utils: cn gộp lớp Tailwind, lớp sau thắng lớp trước', ()
   assert.equal(cn(['rounded', { hidden: false, block: true }]), 'rounded block');
 });
 
-void test('pos-icons: đủ 8 POS, đúng mã POS, màu hex khác nhau, nét vẽ không rỗng', () => {
+void test('pos-icons: đủ 7 POS, đúng mã POS, màu hex khác nhau, nét vẽ không rỗng', () => {
   assert.deepEqual(POS_ICONS.map((p) => p.id), POS.map((p) => p.id));
   for (const p of POS_ICONS) {
     assert.match(p.color, /^#[0-9a-f]{6}$/);
@@ -30,9 +30,10 @@ void test('pos-icons: đủ 8 POS, đúng mã POS, màu hex khác nhau, nét v�
     for (const d of p.paths) assert.match(d, /^[Mm]/, `${p.id}: nét phải bắt đầu bằng M`);
   }
   assert.equal(posIcon('mgt-apex')?.short, 'APEX');
-  assert.equal(posIcon('mgt')?.short, 'MGT');
+  assert.equal(posIcon('mgt'), undefined);
+  assert.equal(posIcon('ho-hap-combo-2')?.short, 'Hô hấp 2');
   assert.equal(posIcon('khong-co'), undefined);
-  // 01/12/2026: 8 POS, mỗi POS một màu và một tên ngắn riêng (MGT khác MGT - APEX).
+  // 7 POS (02/12/2026 bỏ MGT), mỗi POS một màu và một tên ngắn riêng.
   assert.equal(new Set(POS_ICONS.map((p) => p.color)).size, POS.length);
   assert.equal(new Set(POS_ICONS.map((p) => p.short)).size, POS.length);
 });

@@ -52,10 +52,9 @@ test('customers carry CSKH notes and a holder', () => {
 test('fake Pancake answers the shop list and users', () => {
   const [, shops] = fakePancake('GET', new URL('https://pos.pages.fm/api/v1/shops')) as [number, { shops: { id: number; name: string }[] }];
   assert.equal(shops.shops.length, POS.length);
-  // Danh sách cửa hàng ảo ghép đủ 8 POS theo tên (MGT và MGT - APEX là 2 cửa hàng khác nhau).
+  // Danh sách cửa hàng ảo ghép đủ mọi POS theo tên.
   const matched = matchShops(shops.shops.map((s) => ({ id: String(s.id), name: s.name })));
   assert.equal(matched.size, POS.length);
-  assert.notEqual(matched.get('mgt')?.id, matched.get('mgt-apex')?.id);
   const [status] = fakePancake('GET', new URL('https://pos.pages.fm/api/v1/shops/999/orders'));
   assert.equal(status, 404);
 });
@@ -71,21 +70,19 @@ test('HR snapshot puts every seller in a team with a Leader and a head', () => {
   assert.ok(rows.some((r) => r.status === 'da_nghi'));
 });
 
-void test('demo có đủ 8 POS: 2 POS mới (MGT, HÔ HẤP - COMBO 2) cũng có đơn và ghi chú ảo', () => {
-  assert.equal(POS.length, 8);
+void test('demo có đủ 7 POS: POS mới HÔ HẤP - COMBO 2 cũng có đơn và ghi chú ảo', () => {
+  assert.equal(POS.length, 7);
   for (const p of POS) {
     const d = dayData(p.id, '2026-10-03');
     assert.ok(d.orders.length > 0, `${p.id}: không có đơn ảo`);
     assert.ok(d.orders.every((o) => o.posId === p.id));
   }
-  assert.ok(dayData('mgt', '2026-10-03').notes.length > 0);
   assert.ok(dayData('ho-hap-combo-2', '2026-10-03').notes.length > 0);
 });
 
-void test('demo: ghi chú của 2 POS mới nằm khung riêng 7h00–7h59, MGT phút chẵn, HÔ HẤP phút lẻ (không đè giờ ghi chú POS gốc từ 8h)', () => {
+void test('demo: ghi chú của POS mới nằm khung riêng 7h00–7h59 (không đè giờ ghi chú POS gốc từ 8h)', () => {
   const day = '2026-10-03', start = Date.parse(`${day}T00:00:00+07:00`);
   const early = (posId: string) => dayData(posId, day).notes.map((n) => (n.at - start) / 60000).filter((m) => m >= 420 && m < 480);
-  assert.ok(early('mgt').length > 0 && early('ho-hap-combo-2').length > 0);
-  assert.ok(early('mgt').every((m) => m % 2 === 0));
-  assert.ok(early('ho-hap-combo-2').every((m) => m % 2 === 1));
+  assert.ok(early('ho-hap-combo-2').length > 0);
+  assert.equal(early('ho-hap-combo-2').length, dayData('ho-hap-combo-2', day).notes.length, 'mọi ghi chú POS mới trong khung 7h');
 });

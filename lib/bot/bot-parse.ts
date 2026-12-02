@@ -73,8 +73,8 @@ export function parseTeam(tokens: string[]): { team: Team | null; rest: string[]
 
 export function parsePos(tokens: string[]): { posIds: string[]; rest: string[] } {
   const posIds: string[] = [], rest: string[] = [];
-  // 01/12/2026: "mgt" là POS MGT mới (cửa hàng khác MGT - APEX), không còn trỏ về MGT - APEX; MGT - APEX gõ "apex" hoặc "mgtapex".
-  const aliases: Record<string, string> = { svg: 'sieu-vo-gao', gao: 'sieu-vo-gao', apex: 'mgt-apex', mgtapex: 'mgt-apex', mgt: 'mgt', thuysan: 'thuy-san', ts: 'thuy-san', bio: 'bio-nano', bionano: 'bio-nano', megaroot: 'megaroot', root: 'megaroot', oxy: 'oxytetra', oxytetra: 'oxytetra', hohap: 'ho-hap-combo-2', hohap2: 'ho-hap-combo-2', hh2: 'ho-hap-combo-2' };
+  // "mgt", "apex", "mgtapex" đều là MGT - APEX (02/12/2026: bỏ POS MGT riêng, "mgt" trở lại nghĩa trước 01/12).
+  const aliases: Record<string, string> = { svg: 'sieu-vo-gao', gao: 'sieu-vo-gao', apex: 'mgt-apex', mgtapex: 'mgt-apex', mgt: 'mgt-apex', thuysan: 'thuy-san', ts: 'thuy-san', bio: 'bio-nano', bionano: 'bio-nano', megaroot: 'megaroot', root: 'megaroot', oxy: 'oxytetra', oxytetra: 'oxytetra', hohap: 'ho-hap-combo-2', hohap2: 'ho-hap-combo-2', hh2: 'ho-hap-combo-2' };
   for (const t of tokens) {
     const k = norm(t);
     const hit = (Object.hasOwn(aliases, k) ? aliases[k] : undefined) ?? POS.find((p) => norm(p.name) === k || (k.length >= 4 && norm(p.name).includes(k)))?.id;

@@ -9,7 +9,7 @@ test('normalizeName strips diacritics and punctuation', () => {
   assert.equal(normalizeName('Oxytetra - Megatech'), 'oxytetramegatech');
 });
 
-void test('matchShops maps all 8 POS: MGT and MGT - APEX are separate shops', () => {
+void test('matchShops maps all 7 POS; shop MGT (tổng) is left out', () => {
   const shops = [
     { id: '1', name: 'Siêu Vô Gạo' },
     { id: '2', name: 'MGT-APEX' },
@@ -24,27 +24,15 @@ void test('matchShops maps all 8 POS: MGT and MGT - APEX are separate shops', ()
   assert.equal(result.size, POS.length);
   assert.equal(result.get('mgt-apex')?.id, '2');
   assert.equal(result.get('oxytetra')?.id, '6');
-  assert.equal(result.get('mgt')?.id, '7');
   assert.equal(result.get('ho-hap-combo-2')?.id, '8');
+  assert.ok(![...result.values()].some((s) => s.id === '7'), 'cửa hàng tổng MGT không ghép vào POS nào');
 });
 
-void test('matchShops: MGT never falls onto MGT - APEX, and the reverse', () => {
-  // Chỉ có cửa hàng MGT - APEX: POS MGT để trống (không khớp chứa với tên ngắn 3 ký tự).
-  const onlyApex = matchShops([{ id: '2', name: 'MGT - APEX' }]);
-  assert.equal(onlyApex.get('mgt-apex')?.id, '2');
-  assert.equal(onlyApex.get('mgt'), undefined);
-  // Chỉ có cửa hàng MGT: POS MGT - APEX để trống.
-  const onlyMgt = matchShops([{ id: '7', name: 'MGT' }]);
-  assert.equal(onlyMgt.get('mgt')?.id, '7');
-  assert.equal(onlyMgt.get('mgt-apex'), undefined);
-  // Thứ tự cửa hàng Pancake trả về không đổi kết quả; khớp đúng tên thắng.
-  const reversed = matchShops([{ id: '7', name: 'mgt' }, { id: '2', name: 'MGT – APEX' }]);
-  assert.equal(reversed.get('mgt')?.id, '7');
-  assert.equal(reversed.get('mgt-apex')?.id, '2');
-  // Tên Pancake lệch chút (khớp chứa) vẫn không làm hai POS tráo nhau.
+void test('matchShops: cửa hàng tổng MGT (02/12/2026 bỏ khỏi web) không ghép vào MGT - APEX hay POS nào', () => {
+  assert.equal(matchShops([{ id: '7', name: 'MGT' }]).size, 0);
   const loose = matchShops([{ id: '2', name: 'MGT - APEX (kho 1)' }, { id: '7', name: 'MGT' }]);
   assert.equal(loose.get('mgt-apex')?.id, '2');
-  assert.equal(loose.get('mgt')?.id, '7');
+  assert.equal(loose.size, 1);
 });
 
 void test('matchShops: HÔ HẤP - COMBO 2 khớp cả chữ không dấu, không khớp combo khác', () => {

@@ -23,9 +23,7 @@ export const POS_ICONS: PosIcon[] = [
     'M12 12v4.5c0 1.5-1 2.5-2.5 3.5', 'M12 15c1.5 0 3 1 3.5 3M12 17c.8 1.3.8 2.8 0 4.2M9.5 20L8 21.5M15.5 18l1.2 1.5'] },
   { id: 'oxytetra', short: 'Oxytetra', color: '#4a3aa7', meaning: 'Viên thuốc', paths: [
     'M10.31 18.38L18.58 11.44A3.8 3.8 0 0 0 13.69 5.62L5.42 12.56A3.8 3.8 0 0 0 10.31 18.38Z', 'M9.3 8.9l5.5 6.3', 'M16.8 7.6c.9.4 1.4 1 1.7 1.8'] },
-  // 01/12/2026: MGT (cửa hàng riêng, khác MGT - APEX) = huy hiệu lục giác chữ M; HÔ HẤP - COMBO 2 = hai lá phổi và khí quản.
-  { id: 'mgt', short: 'MGT', color: '#76891a', meaning: 'Huy hiệu chữ M', paths: [
-    'M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4Z', 'M8.5 15.5V9l3.5 4 3.5-4v6.5'] },
+  // 01/12/2026: HÔ HẤP - COMBO 2 = hai lá phổi và khí quản (02/12/2026 bỏ POS MGT: cửa hàng tổng).
   { id: 'ho-hap-combo-2', short: 'Hô hấp 2', color: '#0e93ad', meaning: 'Lá phổi', paths: [
     'M12 3v8', 'M12 11c-.8 1.2-1.8 1.8-3 2M12 11c.8 1.2 1.8 1.8 3 2',
     'M9 6.5c-2.6.3-5 3.6-5 9 0 2.8 1 4.5 3 4.5 1.4 0 2-1 2-2.6Z', 'M15 6.5c2.6.3 5 3.6 5 9 0 2.8-1 4.5-3 4.5-1.4 0-2-1-2-2.6Z'] },
