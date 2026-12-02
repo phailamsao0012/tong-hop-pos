@@ -83,6 +83,10 @@ void test('demo có đủ 7 POS: POS mới HÔ HẤP - COMBO 2 cũng có đơn v
 void test('demo: ghi chú của POS mới nằm khung riêng 7h00–7h59 (không đè giờ ghi chú POS gốc từ 8h)', () => {
   const day = '2026-10-03', start = Date.parse(`${day}T00:00:00+07:00`);
   const early = (posId: string) => dayData(posId, day).notes.map((n) => (n.at - start) / 60000).filter((m) => m >= 420 && m < 480);
+  // Ngoài khung 7h chỉ còn 8 ghi chú kịch bản (8h05–19h00, có ở mọi POS), không tính vào khung riêng.
+  const scenario = new Set([485, 492, 520, 530, 550, 550.5, 870, 1140]);
+  const rest = dayData('ho-hap-combo-2', day).notes.map((n) => (n.at - start) / 60000).filter((m) => !scenario.has(m));
   assert.ok(early('ho-hap-combo-2').length > 0);
-  assert.equal(early('ho-hap-combo-2').length, dayData('ho-hap-combo-2', day).notes.length, 'mọi ghi chú POS mới trong khung 7h');
+  assert.equal(early('ho-hap-combo-2').length, rest.length, 'mọi ghi chú thường của POS mới trong khung 7h');
+  assert.ok(early('ho-hap-combo-2').every((m) => m % 2 === 0), 'lưới 2 phút');
 });
