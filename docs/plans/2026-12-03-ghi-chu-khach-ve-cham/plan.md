@@ -10,6 +10,7 @@ Ngày 3/12/2026, anh Vũ 16h32 (ảnh một nhân viên CSKH: Pancake nhiều gh
 - Còn lại chỉ vòng duyệt toàn bộ 12 tiếng/lần, nên ghi chú trong ngày về trễ trung bình ~15 tiếng. Số ngày hôm trước khớp sau khi duyệt bù; số trong ngày thiếu ~30%.
 
 ## Cách làm
+0. Làm trước, không cần gọi thử: `lib/pancake/sync.ts` `REWALK_EVERY_MS` 12 tiếng → 0 (vòng duyệt toàn bộ xong là chạy vòng mới, vẫn trong quỹ 60% mỗi lượt). Ghi chú về chậm nhất ~1–1,5 giờ (Siêu Vô Gạo ~1 giờ/vòng, POS khác 3–18 phút). Chữ "chờ vòng 12 giờ" đổi thành "tối đa khoảng 1–2 giờ". Theo dõi 1 giờ đầu: health, dòng slow, số lệnh ghi; chậm thì quay lại.
 1. Bắt bệnh: PC gọi thử Pancake một lần (khoá nạp trong bộ nhớ từ `C:\thp\bi-mat\.dev.vars`, không in), cho 1 khách CSKH: `listCustomersPage(customer_ids)` và `load_customer_notes`. Chỉ ghi tên trường và số phần tử, không ghi nội dung.
 2. Sửa theo kết quả:
    - `loadCustomerNotes` đọc đúng dạng trả về; trả rỗng mà khách có note_count > 0 thì coi là lỗi, giữ trong hàng chờ.
