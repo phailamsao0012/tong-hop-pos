@@ -4,10 +4,11 @@ import { observeD1 } from '@/lib/ops/d1-usage';
 import { marketerStatements } from '@/lib/teams/marketer-ids';
 import { markDataChanged, trackDataWrites } from '@/lib/ops/data-version';
 import { normalizePhone } from '@/lib/reports/customer-stats';
-import { drainPendingNotes, loadCskhWatch, noteStatements, parseCustomerCursor, saveCskhWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent } from '@/lib/pancake/customers-sync';
+import { drainPendingNotes, loadCskhWatch, noteStatements, parseCustomerCursor, saveCskhWatch, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent } from '@/lib/pancake/customers-sync';
 import { teamSubquery } from '@/lib/teams/team';
 import { enqueueNotesGaps, loadNotesPending, saveNotesPending } from '@/lib/pancake/notes-pending';
-const REWALK_EVERY_MS = 12 * 3600000;
+// 03/12/2026 (anh Vũ: "quét liên tục"): duyệt lại toàn bộ khách ngay khi xong vòng trước, không chờ 12 giờ.
+export const REWALK_EVERY_MS = 0;
 import {
   CANCELLED_STATUSES, DELIVERED_STATUSES, RETURNED_STATUSES,
   listOrdersPage, listUsers, listVariationsPage,
@@ -690,7 +691,8 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
       const r = await guard(shop, 'cron_customers', () => syncCustomersRecent(db, shop, apiKey, 3, 25, notesPending));
       if (r && r.records) console.log(`customers ${shop.id}: ${r.records} rows, ${r.writes} writes, notes changed ${r.changedNotes}, full notes fetched ${r.fullNotes} (${r.fullNoteRows} notes)`);
     }
-    // 2b') Canh khách đang giao cho CSKH: hỏi lại theo customer_ids xoay vòng, bắt ghi chú không làm đổi updated_at (không chờ vòng 12 giờ).
+    // 2b') Canh khách đang giao cho CSKH: hỏi lại theo customer_ids xoay vòng, bắt ghi chú không làm đổi updated_at (không chờ vòng duyệt toàn bộ).
+    // Vòng nóng (khách CSKH có hoạt động 2 ngày) đi trước, vài phút một vòng; rồi vòng toàn bộ khách CSKH.
     // Các POS chạy song song trong 20% thời gian còn lại; ghi chú đổi vào hàng chờ, bước 2c lấy đủ ngay trong lượt này.
     if (notesPending && budgetLeft() && !writeLimitHit && used() < budget.backfillCap) {
       const cskhSub = teamSubquery('cskh', false);
@@ -699,13 +701,15 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
         const watch = await loadCskhWatch(db);
         const watchDeadline = Date.now() + Math.floor((budgetMs - (Date.now() - started)) * 0.2);
         await Promise.all(shops.map(async (shop) => {
+          const hot = await guard(shop, 'cron_cskh_watch', () => syncCskhHotWatch(db, shop, apiKey, staff, watch, notesPending, now, watchDeadline));
           const r = await guard(shop, 'cron_cskh_watch', () => syncCskhWatch(db, shop, apiKey, staff, watch, notesPending, watchDeadline));
-          if (r?.changed) console.log(`cskh watch ${shop.id}: ${r.checked} khách, ${r.changed} có ghi chú mới`);
+          // Mỗi lượt một dòng để đối chiếu: số khách hỏi Pancake và số Pancake trả (0 trả mà có hỏi = bộ lọc sai mã).
+          if (hot?.asked || r?.asked) console.log(`cskh watch ${shop.id}: hỏi ${(hot?.asked ?? 0) + (r?.asked ?? 0)} khách, Pancake trả ${(hot?.checked ?? 0) + (r?.checked ?? 0)}, ${(hot?.changed ?? 0) + (r?.changed ?? 0)} có ghi chú mới`);
         }));
         // Khách CSKH vừa ghi chú mà không giao cho CSKH (31/10/2026): mỗi 30 phút một vòng, cùng quỹ thời gian.
         await Promise.all(shops.map(async (shop) => {
           const r = await guard(shop, 'cron_cskh_noted', () => syncCskhNotedWatch(db, shop, apiKey, staff, watch, notesPending, now, watchDeadline));
-          if (r?.changed) console.log(`cskh noted ${shop.id}: ${r.checked} khách, ${r.changed} có ghi chú mới`);
+          if (r?.asked) console.log(`cskh noted ${shop.id}: hỏi ${r.asked} khách, Pancake trả ${r.checked}, ${r.changed} có ghi chú mới`);
         }));
         writes += await saveCskhWatch(db, watch);
       }
@@ -732,9 +736,9 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
     }
     // 3) Lịch sử khách hàng: duyệt toàn bộ danh sách khách cho tới khi xong — chạy TRƯỚC lịch sử đơn, có quỹ thời gian riêng
     // (tối đa 60% lượt) và song song các POS, để không bị lịch sử đơn "ăn" hết thời gian (trước đây chỉ được ~1 trang/phút).
-    // Vòng mới bắt đầu cách lúc bắt đầu vòng trước ít nhất 12 giờ; vòng đang chạy luôn được đi tiếp.
-    // Khoảng 1/5 ghi chú mới không làm đổi updated_at của khách trên Pancake nên có thể hiện trễ tới khoảng 12 giờ;
-    // mọi số khác không đổi. Con trỏ cũ thiếu startedAt thì dùng completedAt để tránh bắt đầu lại quá sớm.
+    // Quét liên tục (03/12/2026): xong vòng là bắt đầu vòng mới ở lượt sau; vòng đang chạy luôn được đi tiếp.
+    // Khoảng 1/5 ghi chú mới không làm đổi updated_at của khách trên Pancake: khách CSKH được canh riêng ở 2b'),
+    // khách khác chờ vòng duyệt này, tối đa khoảng 1–2 giờ.
     const customerCursors = new Map(shops.map((shop) => { const c = parseCustomerCursor(shop.customer_cursor ?? null) ?? { page: 1 }; return [shop.id, c.completed && now.getTime() - Date.parse(c.startedAt ?? c.completedAt ?? '0') >= REWALK_EVERY_MS ? { page: 1, total: c.total, firstCompletedAt: c.firstCompletedAt ?? c.completedAt } : c]; }));
     const customerPending = () => shops.filter((shop) => !customerCursors.get(shop.id)?.completed);
     const customerDeadline = Date.now() + Math.floor((budgetMs - (Date.now() - started)) * 0.6);

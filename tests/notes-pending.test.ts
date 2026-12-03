@@ -35,8 +35,10 @@ const note = (id: string, suffix = 'a'): SourceNote => ({
   message: 'Ghi chú ảo',
   created_at: noteTime + (suffix === 'a' ? 0 : 60),
 });
+// Bài cũ: mã nguồn trùng id cho gọn (bài khác mã ở tests/ghi-chu-ma-pancake.test.ts).
 const customer = (id: string): SourceCustomer => ({
   id,
+  customer_id: id,
   name: 'Khách ảo',
   notes: [note(id)],
 });
