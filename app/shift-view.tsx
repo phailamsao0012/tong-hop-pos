@@ -147,7 +147,7 @@ export function ShiftView() {
         <>
           <SkeletonKpis count={5} className="xl:grid-cols-5" />
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-            <ChartCard icon={Clock} title="Theo giờ" subtitle="Số nhận và số chốt từng giờ" loading><div className="h-64" /></ChartCard>
+            <ChartCard icon={Clock} title="Theo giờ" subtitle="Số nhận và số chốt theo giờ tạo đơn" loading><div className="h-64" /></ChartCard>
             <ChartCard icon={Zap} title="Xác nhận mới nhất" subtitle="Trong ca" loading><div className="h-40" /></ChartCard>
           </div>
           <ChartCard icon={Users} title="Nhân viên trong ca" subtitle="So với cùng ca hôm qua"><SkeletonTable rows={6} cols={8} /></ChartCard>
@@ -164,7 +164,7 @@ export function ShiftView() {
               delta={delta(t.closed, y.closed)} deltaLabel="So với cùng ca hôm qua" note={`TB ${vi.format(Math.round(t.closed / hoursInShift))} số/giờ · hôm qua ${vi.format(y.closed)}`}
               tooltip={tip(`${vi.format(t.closed)} số`, `${vi.format(y.closed)} số`, data.definitions.closed)} />
             <KpiCard icon={ICON.rate} tone="blue" label="Tỷ lệ chốt nóng" value={pct(t.rate)} delta={t.rate !== null && y.rate !== null ? t.rate - y.rate : null} deltaLabel="điểm % so với cùng ca hôm qua" note={`${vi.format(t.closed)} / ${vi.format(t.received)} số`}
-              tooltip={tip(`${pct(t.rate)} (${vi.format(t.closed)}/${vi.format(t.received)})`, `${pct(y.rate)} (${vi.format(y.closed)}/${vi.format(y.received)})`, 'Tỷ lệ chốt nóng = số chốt ÷ số nhận trong khung giờ; chênh lệch tính bằng điểm %.')} />
+              tooltip={tip(`${pct(t.rate)} (${vi.format(t.closed)}/${vi.format(t.received)})`, `${pct(y.rate)} (${vi.format(y.closed)}/${vi.format(y.received)})`, 'Tỷ lệ chốt nóng = số chốt ÷ số nhận của đơn tạo trong khung giờ (theo ngày tạo đơn); chênh lệch tính bằng điểm %.')} />
             <KpiCard icon={ICON.closed} tone="orange" label="Số đơn chốt nóng" value={vi.format(t.hotOrders)} countUp rawValue={t.hotOrders} format={(n) => vi.format(Math.round(n))}
               delta={delta(t.hotOrders, y.hotOrders)} deltaLabel="So với cùng ca hôm qua" note={`${vi.format(t.activityOrders)} đơn xác nhận trong ca (mọi nguồn)`}
               tooltip={tip(`${vi.format(t.hotOrders)} đơn`, `${vi.format(y.hotOrders)} đơn`, data.definitions.activity)} />
@@ -174,7 +174,7 @@ export function ShiftView() {
           </div>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
             <div className="space-y-4">
-              <ChartCard icon={Clock} title="Theo giờ" subtitle="Số nhận và số chốt từng giờ" info={`${data.definitions.received} ${data.definitions.closed}`}>
+              <ChartCard icon={Clock} title="Theo giờ" subtitle="Số nhận và số chốt theo giờ tạo đơn" info={`${data.definitions.received} ${data.definitions.closed}`}>
                 <div ref={chartRef} className="w-full">
                   <ChartContainer className="h-64 w-full aspect-auto" config={{ received: { label: 'Số đã nhận', color: 'var(--chart-bar)' }, closed: { label: 'Đơn đã chốt', color: 'var(--primary)' } }}>
                     <BarChart data={hourly} barGap={3} barCategoryGap="22%" margin={{ top: showLabels ? 16 : 6, right: 4, left: 0, bottom: 0 }}>
@@ -230,7 +230,7 @@ export function ShiftView() {
                       </tr></tfoot>
                     </table>
                   </TableWrap>
-                ) : <EmptyState text="Chưa có số được giao trong khung giờ này." />}
+                ) : <EmptyState text="Chưa có đơn tạo trong khung giờ này." />}
               </ChartCard>
             </div>
             <div className="space-y-4">

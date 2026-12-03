@@ -1,5 +1,9 @@
 // Tách khỏi app/api/reports/live/route.ts (cải tổ B4, 05/11/2026): chỉ dời chỗ, câu SQL và số liệu giữ nguyên.
+// 03/12/2026 (anh Vũ, plan 2026-12-03-chot-nong-ngay-tao): số nhận / số chốt nóng theo NGÀY TẠO ĐƠN như trang Trong ngày
+// (lib/kpi/hot-close.ts): nhóm = đơn tạo trong kỳ, đã có người bán, không phải đơn xoá; số chốt = SĐT trong nhóm có đơn đã chốt.
+// Đơn hoạt động và biểu đồ giờ vẫn theo giờ chốt lần đầu.
 import { env } from 'cloudflare:workers';
+import { CLOSED } from '@/lib/reports/stats';
 
 type MetricRow = {
   received: number;
@@ -17,7 +21,7 @@ type MetricRow = {
 
 type EmployeeRow = MetricRow & { employee_id: string };
 type ShopRow = { id: string; shop_id: string | null; last_sync_at: string | null };
-type AssignmentSourceRow = { pos_id: string; phone: string; seller_id: string };
+type AssignmentSourceRow = { id: string; pos_id: string; phone: string; seller_id: string; closer_id: string; current_total: number | null; is_closed: number };
 type ConfirmationSourceRow = {
   id: string;
   pos_id: string;
@@ -42,9 +46,11 @@ export async function liveReport({ posIds, employeeIds, start, end, endExclusive
   let hoursResult = { results: [] as Array<{ hour: string; orders: number }> };
   if (!onlyMonthly) {
     const assignmentResult = await env.DB.prepare(`
-      SELECT pos_id,phone,seller_id FROM raw_pos_orders
+      SELECT id,pos_id,phone,seller_id,COALESCE(first_confirmed_by,seller_id) AS closer_id,
+        COALESCE(net_total,COALESCE(current_total,0)-COALESCE(total_discount,0)) AS current_total,
+        CASE WHEN ${CLOSED} THEN 1 ELSE 0 END AS is_closed FROM raw_pos_orders
       WHERE pos_id IN (${posPlaceholders}) AND phone IS NOT NULL AND trim(phone)<>''
-        AND seller_id IS NOT NULL AND seller_assigned_at>=? AND seller_assigned_at<?
+        AND seller_id IS NOT NULL AND created_at>=? AND created_at<? AND status_code<>7
         ${employeeIds.length ? `AND seller_id IN (${employeePlaceholders})` : ''}
     `).bind(...posIds, start, endExclusive, ...employeeIds).all<AssignmentSourceRow>();
     const confirmationResult = await env.DB.prepare(`
@@ -57,11 +63,13 @@ export async function liveReport({ posIds, employeeIds, start, end, endExclusive
     `).bind(...posIds, start, endExclusive, ...employeeIds).all<ConfirmationSourceRow>();
 
     const assignments = new Map<string, AssignmentSourceRow & { normalized_phone: string }>();
+    const cohortOrders: Array<AssignmentSourceRow & { normalized_phone: string }> = [];
     for (const row of assignmentResult.results) {
       const phone = normalizedPhone(row.phone);
-      if (phone) assignments.set(`${row.pos_id}\u001f${phone}\u001f${row.seller_id}`, {
-        ...row, normalized_phone: phone,
-      });
+      if (!phone) continue;
+      const item = { ...row, normalized_phone: phone };
+      cohortOrders.push(item);
+      assignments.set(`${row.pos_id}\u001f${phone}\u001f${row.seller_id}`, item);
     }
     const confirmations = confirmationResult.results.map((row) => ({
       ...row, normalized_phone: normalizedPhone(row.phone), current_total: numberValue(row.current_total),
@@ -85,7 +93,6 @@ export async function liveReport({ posIds, employeeIds, start, end, endExclusive
     let hotOrders = 0, hotValue = 0, activityValue = 0;
     const hours = new Map<string, number>();
     for (const order of confirmations) {
-      const phoneKey = `${order.pos_id}\u001f${order.normalized_phone}`;
       const closer = metricFor(order.closer_id);
       closer.activity_orders++;
       closer.activity_current_value += order.current_total;
@@ -94,16 +101,19 @@ export async function liveReport({ posIds, employeeIds, start, end, endExclusive
         const hour = order.first_confirmed_at.slice(11, 13);
         hours.set(hour, (hours.get(hour) ?? 0) + 1);
       }
-      if (!cohort.has(phoneKey)) continue;
+    }
+    // Chốt nóng: đơn trong nhóm (tạo trong kỳ) đang ở trạng thái đã chốt; tính cho người chốt nếu người đó nhận SĐT này, không thì cho người bán.
+    for (const order of cohortOrders) {
+      if (!Number(order.is_closed)) continue;
+      const phoneKey = `${order.pos_id}\u001f${order.normalized_phone}`;
+      const value = numberValue(order.current_total);
       closedPhones.add(phoneKey);
       hotOrders++;
-      hotValue += order.current_total;
-      const assignmentKey = `${phoneKey}\u001f${order.closer_id}`;
-      if (assignments.has(assignmentKey)) {
-        closer.closedPhones.add(phoneKey);
-        closer.hot_orders++;
-        closer.current_value += order.current_total;
-      }
+      hotValue += value;
+      const owner = metricFor(assignments.has(`${phoneKey}\u001f${order.closer_id}`) ? order.closer_id : order.seller_id);
+      owner.closedPhones.add(phoneKey);
+      owner.hot_orders++;
+      owner.current_value += value;
     }
     for (const metric of employeeMetrics.values()) metric.closed = metric.closedPhones.size;
     employeeResult = { results: [...employeeMetrics.values()]
@@ -192,7 +202,7 @@ export async function liveReport({ posIds, employeeIds, start, end, endExclusive
       sourceOrders: 0,
       withAssignment: 0,
       withConfirmation: 0,
-      assignmentSource: 'Thời điểm giao người bán đang lưu trên đơn Pancake',
+      assignmentSource: 'Đơn tạo trong kỳ (ngày tạo đơn, giờ Việt Nam), người bán đang gán trên đơn Pancake',
       valueSource: 'Tổng hiện tại của đơn; chưa phải ảnh chụp giá trị tại lần xác nhận đầu tiên',
     },
   };

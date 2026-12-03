@@ -66,10 +66,10 @@ val SHIFTS = listOf("auto" to "Ca hiện tại", "morning" to "Ca sáng", "after
     }
     val tot = s["total"]; val y = s["yesterday"]; val staff = s["staff"].list
     Grid2(listOf(
-        { m -> KpiCard(Icons.Filled.PhoneCallback, C.blue, "Số đã nhận", Fmt.int(tot["received"].d), Fmt.delta(tot["received"].d, y["received"].dn), modifier = m) { nav.push(Screen.Orders(OrderQuery(day, day, basis = "assigned", title = "Số đã nhận"))) } },
-        { m -> KpiCard(MI.closed, C.good, "Số đã chốt", Fmt.int(tot["closed"].d), Fmt.delta(tot["closed"].d, y["closed"].dn), modifier = m) { nav.push(Screen.Orders(OrderQuery(day, day, group = "closed", basis = "confirmed", title = "Số đã chốt"))) } },
+        { m -> KpiCard(Icons.Filled.PhoneCallback, C.blue, "Số đã nhận", Fmt.int(tot["received"].d), Fmt.delta(tot["received"].d, y["received"].dn), modifier = m) { nav.push(Screen.Orders(OrderQuery(day, day, basis = "created", title = "Số đã nhận"))) } },
+        { m -> KpiCard(MI.closed, C.good, "Số đã chốt", Fmt.int(tot["closed"].d), Fmt.delta(tot["closed"].d, y["closed"].dn), modifier = m) { nav.push(Screen.Orders(OrderQuery(day, day, group = "closed", basis = "created", title = "Số đã chốt"))) } },
         { m -> KpiCard(MI.rate, C.purple, "Tỷ lệ chốt nóng", Fmt.pct(tot["rate"].dn), note = "hôm qua ${Fmt.pct(y["rate"].dn)}", modifier = m) },
-        { m -> KpiCard(MI.revenue, C.teal, "Giá trị đơn chốt", Fmt.short(staff.sumOf { it["hotValue"].d }) + " ₫", note = "so cùng ca hôm qua", modifier = m) { nav.push(Screen.Orders(OrderQuery(day, day, group = "closed", basis = "confirmed", title = "Đơn chốt"))) } },
+        { m -> KpiCard(MI.revenue, C.teal, "Giá trị đơn chốt", Fmt.short(staff.sumOf { it["hotValue"].d }) + " ₫", note = "so cùng ca hôm qua", modifier = m) { nav.push(Screen.Orders(OrderQuery(day, day, group = "closed", basis = "created", title = "Đơn chốt"))) } },
     ))
     SectionHead("Hiệu suất nhân viên", if (showAll) "Thu gọn" else "Xem tất cả") { showAll = !showAll }
     if (staff.isEmpty()) Panel { T("Chưa có nhân viên nhận số trong ca.", 13.sp, color = C.inkSoft) }
@@ -78,7 +78,7 @@ val SHIFTS = listOf("auto" to "Ca hiện tại", "morning" to "Ca sáng", "after
         val list = if (showAll) staff else staff.take(5)
         list.forEachIndexed { i, e ->
             val r = e["rate"].dn
-            Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Orders(OrderQuery(day, day, group = "closed", sellerId = e["employeeId"].s, basis = "confirmed", title = e["name"].s))) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Orders(OrderQuery(day, day, group = "closed", sellerId = e["employeeId"].s, basis = "created", title = e["name"].s))) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(e["name"].s, 38.dp); Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row { T(e["name"].s, 13.sp, FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f)); T("${Fmt.int(e["closed"].d)} đơn", 13.sp, FontWeight.Bold) }
@@ -94,7 +94,7 @@ val SHIFTS = listOf("auto" to "Ca hiện tại", "morning" to "Ca sáng", "after
         val c = if (a["level"].s == "high") C.bad else C.warn
         val emp = staff.firstOrNull { a["detail"].s.startsWith(it["name"].s) }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.copy(alpha = .08f)).border(1.dp, c.copy(alpha = .25f), RoundedCornerShape(14.dp)).clickable {
-            if (emp != null) nav.push(Screen.Orders(OrderQuery(day, day, group = if (a["title"].s.contains("quá tải")) "unconfirmed" else "", sellerId = emp["employeeId"].s, basis = "assigned", title = emp["name"].s))) else nav.push(Screen.Page("config"))
+            if (emp != null) nav.push(Screen.Orders(OrderQuery(day, day, group = if (a["title"].s.contains("quá tải")) "unconfirmed" else "", sellerId = emp["employeeId"].s, basis = "created", title = emp["name"].s))) else nav.push(Screen.Page("config"))
         }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(34.dp).clip(CircleShape).background(c), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Warning, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
             Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T(a["title"].s, 13.sp, FontWeight.Bold, c); T(a["detail"].s, 11.sp, color = C.inkSoft) }; Icon(Icons.Filled.ChevronRight, null, tint = c)
@@ -105,7 +105,7 @@ val SHIFTS = listOf("auto" to "Ca hiện tại", "morning" to "Ca sáng", "after
         val hrs = s["hourly"].list; val maxV = (hrs.maxOfOrNull { it["received"].d } ?: 1.0).coerceAtLeast(1.0)
         Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
             hrs.forEach { hr ->
-                Column(Modifier.weight(1f).fillMaxHeight().clickable { nav.push(Screen.Orders(OrderQuery(day, day, basis = "assigned", hour = hr["hour"].s.take(2).toIntOrNull(), title = "Số nhận ${hr["hour"].s}"))) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                Column(Modifier.weight(1f).fillMaxHeight().clickable { nav.push(Screen.Orders(OrderQuery(day, day, basis = "created", hour = hr["hour"].s.take(2).toIntOrNull(), title = "Số nhận ${hr["hour"].s}"))) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                     Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.BottomCenter) {
                         GrowCol(hr["received"].d / maxV, C.good.copy(alpha = .3f)); GrowCol(hr["closed"].d / maxV, C.good)
                     }
