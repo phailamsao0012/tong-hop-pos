@@ -120,7 +120,9 @@ void test('K2: three demo days and 24 hours of all sync stages, HR and dispatch 
     // Report only table/column counts, never record contents, even on a regression.
     const differences: Record<string, { rows: number; columns: Record<string, number> }> = {};
     for (const table of Object.keys(before.snapshots)) {
-      const oldRows = before.snapshots[table], newRows = after.snapshots[table];
+      // Cột mới source_customer_id (03/12/2026, mã nguồn Pancake để lấy ghi chú): bản ghi cũ không có cột này nên không so.
+      const strip = (rows: Record<string, unknown>[]) => table === 'pos_customers' ? rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'source_customer_id'))) : rows;
+      const oldRows = strip(before.snapshots[table]), newRows = strip(after.snapshots[table]);
       const columns: Record<string, number> = {};
       let rows = 0;
       for (let i = 0; i < Math.max(oldRows.length, newRows.length); i++) {
