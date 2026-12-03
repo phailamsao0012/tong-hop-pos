@@ -29,3 +29,9 @@ Số lần gọi Pancake như cũ (các đường này vốn đang chạy, chỉ
 
 ## Lên web
 Gộp với đợt lịch báo cáo sếp nếu kịp; tránh 30 phút quanh 17h, 22h.
+
+## Kết quả gọi thử (PC 3/12, chỉ tên trường) và thay đổi so với plan
+- Khách Pancake có 2 mã: `id` (đang lưu ở cột customer_id) và `customer_id` (mã nguồn). `load_customer_notes` và bộ lọc `customer_ids` chỉ nhận mã nguồn; hỏi bằng `id` thì rỗng. Đây là nguyên nhân hai đường hỏng.
+- Cần lưu mã nguồn: thêm cột `pos_customers.source_customer_id` (`drizzle/0055_customer_source_id.sql`, cột text cho phép trống). Máy PC không tự chạy migration nên code thêm cột lúc chạy (bỏ qua lỗi đã có cột). Plan trước ghi "không migration": đổi vì bắt buộc phải có mã này. Không bảng mới, không chỉ mục mới.
+- Vòng nóng: khách CSKH có ghi chú/cập nhật trong 2 ngày, 5 lô × 100 mỗi lượt, một vòng ~7–8 phút.
+- Nhánh claude/ghi-chu-lien-tuc df5ab696.
