@@ -30,3 +30,8 @@ Thêm 2 mốc + 1 lượt mỗi ngày, mỗi lượt vài truy vấn đọc trê
 
 ## Lên web
 PC dựng thư mục mới, sao lưu chay-node, lên sau 17h30 hôm nay (tránh mốc 17h, 22h). Lịch mới chạy từ 8h sáng mai.
+
+## Thêm (anh 16h28): ảnh Marketing
+5. Ô "Số new" mỗi team và ô SỐ NEW đầu ảnh thêm một dòng nhỏ chia theo POS bằng ký hiệu đã duyệt (`lib/shared/pos-short.ts`): ví dụ "SVG 60 · OXY 25 · BN 15". Chỉ ghi POS có số, nhiều trước. Cùng định nghĩa số new hiện tại, chia theo POS của đơn; một SĐT về nhiều POS thì đếm ở mỗi POS. Chân ảnh ghi nghĩa ký hiệu. Top 5 giữ nguyên.
+6. Bỏ cột "DT đã nhận" khỏi bảng Marketing theo team trong ảnh.
+Mẫu hình (số minh hoạ): https://claude.ai/artifact/CdAiyfBnYDXPRTe7Eeoj5C
