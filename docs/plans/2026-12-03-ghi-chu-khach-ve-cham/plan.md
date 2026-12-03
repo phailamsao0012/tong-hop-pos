@@ -15,7 +15,8 @@ Ngày 3/12/2026, anh Vũ 16h32 (ảnh một nhân viên CSKH: Pancake nhiều gh
    - `loadCustomerNotes` đọc đúng dạng trả về; trả rỗng mà khách có note_count > 0 thì coi là lỗi, giữ trong hàng chờ.
    - `syncCskhWatch` / `syncCskhNotedWatch` dùng đúng tham số lọc; lô có khách mà Pancake trả rỗng thì ghi cảnh báo.
    - Mỗi lượt ghi một dòng log "cskh watch: hỏi X khách, Pancake trả Y".
-3. Không đổi cách đếm cuộc gọi, không bảng mới, không migration.
+3. Quét liên tục (anh 17h04 "quét liên tục"): khách đang giao cho CSKH được hỏi lại ghi chú xoay vòng liên tục, không chờ vòng duyệt toàn bộ 12 tiếng; mục tiêu ghi chú về web trong khoảng 15 phút. Vòng duyệt toàn bộ (156k khách Siêu Vô Gạo, ~1 tiếng/vòng) giữ để bắt phần còn lại. Có giới hạn số lần gọi mỗi phút để không bị Pancake chặn (429).
+4. Không đổi cách đếm cuộc gọi, không bảng mới, không migration.
 
 ## Kiểm
 - Test dữ liệu giả: dạng trả về mới vẫn đọc được ghi chú; lô rỗng có cảnh báo; hàng chờ không xoá khách chưa lấy được.
