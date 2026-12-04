@@ -34,3 +34,15 @@ Ngày 4/12/2026, anh Vũ 8h14: "đừng chờ đến khi t ấn vào mới tính
 
 ## Lên web
 PC dựng thư mục mới, sao lưu chay-node, tránh 30 phút quanh 8h, 12h, 17h, 22h. Đêm đầu chạy 03h15.
+
+## Bổ sung từ PC (đọc code + log, 4/12)
+- Log có lần mở hồ sơ chậm 4s, 22s, 46s. Ba chỗ chậm: huy hiệu (`badgeBook`) và thâm niên (`staffTenure`) tính lại cho cả công ty mỗi lần mở một người; khối "Theo kỳ" có lúc đọc đơn gốc.
+- Cách cất (thay cho "mỗi kỳ một dòng"): mỗi người một dòng trong `staff_profile_cache` gồm
+  (a) hồ sơ chính; (b) "sổ ngày": mỗi ngày × mỗi POS có tài khoản các số cộng được (DT chốt, đơn chốt, đơn lên, đơn lên đã chốt, hủy, xoá) tới hết hôm qua; (c) sản phẩm theo tháng.
+  Mọi kỳ và mọi lựa chọn POS chỉ cộng trong bộ nhớ, nên chọn POS riêng cũng ra ngay.
+- Bộ lọc: Hôm nay, Hôm qua (mới), 7 ngày, Tuần này (mới), Tháng này, Tháng trước, Từ đầu đến nay (mới), Tùy chọn.
+- Việc đêm: bắt đầu SAU khi sao lưu đêm 02h30 xong, dừng trước 05h00; mỗi lượt vài giây rồi nghỉ; chưa xong thì đêm sau làm tiếp. Huy hiệu, thâm niên tính một lần cho cả công ty.
+- Khi bấm: trả số tính sẵn ngay ("Số lúc 03:xx · đang cập nhật"), tính lại 3 ngày gần nhất ở nền rồi thay số và ghi đè bản tính sẵn.
+- Công tắc biến môi trường tắt việc đêm; tắt thì tính như cũ. Bảng trống/hỏng thì tính như cũ.
+- Tiêu chí xong: mở hồ sơ bất kỳ dưới 1 giây kể cả "Từ đầu đến nay"; số khớp cách cũ (test so từng bộ lọc, 1 POS và nhiều POS, Sale/CSKH/MKT); đêm đầu xong trước 05h00; ban ngày không có dòng chậm từ việc đêm.
+- Thứ tự: lên bản ghi chú f4925b81 trước, hồ sơ tính sẵn sau.
