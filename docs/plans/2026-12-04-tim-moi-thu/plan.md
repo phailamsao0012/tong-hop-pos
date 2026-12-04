@@ -27,3 +27,28 @@ typecheck, test, lint (không quá nền), build trên cloud; ảnh thật màn 
 
 ## Lên web
 Chờ anh gõ câu duyệt. Nhánh claude/tim-moi-thu từ 22582666 (bản tối nay), lên sau bản tối nay.
+
+---
+
+## Bản 2 (anh chốt 4/12 17h28)
+
+Mẫu giao diện: `docs/giao-dien-moi/mau-cmdk-uistacks.md` (PR #150). Anh "ok chốt như m" 5 câu:
+1. Có dòng "✦ Hỏi AI "từ khoá"" ở đầu bảng, chỉ người được trang Hỏi AI (hiện chủ hệ thống) thấy.
+2. Tab/Enter ở dòng đó: mở trang Hỏi AI, điền sẵn câu, người dùng tự bấm gửi (không tự tốn tiền API).
+3. Chưa làm phím tắt 2 chữ.
+4. Bỏ hàng chip lọc; kết quả chia nhóm: Gợi ý (trang + lệnh) · Bản ghi (nhân viên, đơn, việc/họp, khách).
+5. Bảng theo sáng/tối của web; khi web tối thì giống video.
+Giao diện theo mục 3 của file mẫu: kính lúp thành vòng xoay khi đang tải, khung xương 4 dòng khi chờ `/api/search`, dòng chọn nền xám bo 8px, chân bảng "↑ ↓ Chọn · ↵ Mở · Tab Hỏi AI … Mở ở mọi trang Ctrl K".
+
+### Đường dẫn cho từng trang (anh: "các trang trên web đồng bộ như tệp ở trên PC, có đường dẫn")
+Em hiểu: mỗi trang và tab có một địa chỉ riêng dễ đọc như đường dẫn thư mục, và đầu trang ghi rõ mình đang ở đâu.
+- Địa chỉ: `posmegatech.com/sale/tong-quan`, `/giao-viec/cai-dat-bao-cao`, `/mkt/chi-phi-roas`... theo đúng nhóm trên menu (bộ phận › trang › tab). Bảng tên ở `lib/shared/duong-dan.ts` (một nơi duy nhất, có test: mỗi trang đúng một đường, không trùng).
+- Link cũ `?view=...` vẫn mở được (tự chuyển sang đường mới), bộ lọc POS/kỳ giữ nguyên trên địa chỉ.
+- Đầu mỗi trang có dòng đường dẫn: "Giao việc › Cài đặt báo cáo"; bấm từng chặng để lên cấp trên.
+- Nút "Sao chép đường dẫn" cạnh dòng đó để gửi người khác mở đúng chỗ.
+- Bảng tìm Ctrl K dùng chính bảng tên này, nên trang nào có trên menu là tìm được, ghi đường đi đầy đủ.
+- Quyền không đổi: mở đường dẫn trang không được xem thì về Tổng quan, như hiện nay.
+- Code: route bắt mọi đường (`app/[[...duong]]/page.tsx`) dựng lại đúng màn hình hiện có; không đổi số, không bảng mới, không migration.
+
+### Kiểm và lên
+typecheck, test, lint ≤ nền, build trên cloud; chụp màn 2K + điện thoại. Lên sau bản tối nay, ngoài giờ báo cáo, khi anh gõ câu duyệt trong khung chat PC.
