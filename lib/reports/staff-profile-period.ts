@@ -38,7 +38,9 @@ export function periodCards(dept: ProfileDept, cur: PeriodSums, prev: PeriodSums
 export function fillDays(start: string, end: string, rows: { day: string; net: number; orders: number }[]) {
   const by = new Map(rows.map((r) => [r.day, r]));
   const out: { day: string; net: number; orders: number }[] = [];
-  for (let d = start; d <= end && out.length < 400; d = addDays(d, 1)) out.push({ day: d, net: by.get(d)?.net ?? 0, orders: by.get(d)?.orders ?? 0 });
+  // Kỳ dài (bộ lọc "Từ đầu"): giữ 400 ngày cuối cho cột theo ngày.
+  const from = addDays(end, -399) > start ? addDays(end, -399) : start;
+  for (let d = from; d <= end && out.length < 400; d = addDays(d, 1)) out.push({ day: d, net: by.get(d)?.net ?? 0, orders: by.get(d)?.orders ?? 0 });
   return out;
 }
 
@@ -71,9 +73,17 @@ export async function staffProfilePeriod(db: D1Database, id: string, start: stri
     sums(start, end), sums(prev.start, prev.end), daily(start, end), daily(prev.start, prev.end),
     dept === 'mkt' ? Promise.resolve([] as { name: string; quantity: number; total: number }[])
       : db.prepare(`SELECT TRIM(name) AS name, SUM(closed_quantity) AS quantity, SUM(closed_total) AS total FROM stats_daily_seller_product
-          WHERE pos_id IN (${ph}) AND day>=? AND day<=? AND seller_id=? AND closed_quantity>0 AND LOWER(TRIM(name)) NOT LIKE 'quà tặng%' GROUP BY 1 ORDER BY quantity DESC LIMIT 8`)
+          WHERE pos_id IN (${ph}) AND day>=? AND day<=? AND seller_id=? AND closed_quantity>0 AND LOWER(TRIM(name)) NOT LIKE 'quà tặng%' GROUP BY 1 ORDER BY quantity DESC, name LIMIT 8`)
         .bind(...posIds, start, end, id).all<{ name: string; quantity: number; total: number }>().then((r) => r.results.map((p) => ({ name: p.name, quantity: Number(p.quantity), total: Number(p.total) }))),
   ]);
+  return periodBody({ id, name, dept, posSel }, start, end, cur, before, days, prevDays, products);
+}
+
+/** Phần trả về của khối "Theo kỳ", dùng chung cho cách tính lúc bấm và bản tính sẵn (lib/reports/staff-profile-cache.ts). */
+export function periodBody(who: { id: string; name: string; dept: ProfileDept; posSel: string[] }, start: string, end: string, cur: PeriodSums, before: PeriodSums,
+  days: { day: string; net: number; orders: number }[], prevDays: { day: string; net: number; orders: number }[], products: { name: string; quantity: number; total: number }[]) {
+  const { id, name, dept, posSel } = who;
+  const prev = prevRange(start, end);
   const active = (rows: { net: number; orders: number }[]) => rows.filter((r) => r.orders > 0 || r.net > 0).length;
   return {
     id, name, dept, posSel, period: { start, end }, previous: { start: prev.start, end: prev.end },
@@ -88,4 +98,6 @@ export async function staffProfilePeriod(db: D1Database, id: string, start: stri
     },
   };
 }
-export type StaffProfilePeriod = Awaited<ReturnType<typeof staffProfilePeriod>>;
+/** Có khi số lấy từ bảng nhớ Hồ sơ (tính sẵn ban đêm): giờ tính sẵn, và từ ngày nào trở đi được tính lại lúc bấm. */
+export type ProfileCacheInfo = { at: string; liveFrom: string };
+export type StaffProfilePeriod = ReturnType<typeof periodBody> & { cache?: ProfileCacheInfo };

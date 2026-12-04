@@ -1,4 +1,5 @@
 import { maybeSlimFillNightly } from '@/lib/reports/mkt-slim-fill';
+import { maybeProfileCacheNightly } from '@/lib/reports/staff-profile-cache';
 import { SEGMENT_EPOCH, SEGMENT_READY_KEY, SEGMENT_READY_VALUE, backfillSegmentMonth, segmentMonths, checkSegmentStatsNightly } from '@/lib/reports/stats';
 import { backfillMarketerIds } from '@/lib/teams/marketer-ids';
 import { backfillCallsCoverage } from '@/lib/reports/calls-coverage';
@@ -401,6 +402,8 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
           // Bảng gọn Marketing (bước 2): điền / đối chiếu ban đêm khi THP_MKT_SLIM_WRITE=1. Ghi thẳng env.DB, không qua tracker:
           // bảng gọn chỉ được đọc khi đã khớp bảng gốc nên không làm đổi số báo cáo, không cần xoá cache.
           if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await maybeSlimFillNightly(this.env.DB, this.env);
+          // Hồ sơ nhân sự tính sẵn (04/12/2026): 03h15–05h00 giờ VN, sau sao lưu 02h30. Bảng nhớ không đổi số báo cáo: ghi thẳng env.DB.
+          if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await maybeProfileCacheNightly(this.env.DB, this.env);
         } finally {
           if (tracker.changed()) {
             // Một dòng app_settings: cộng vào hạn mức ngày, không tính vào giai đoạn "stats" của bảng lượt ghi.

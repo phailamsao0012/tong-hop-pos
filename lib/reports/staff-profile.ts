@@ -7,7 +7,7 @@ import { vnRangeUtc } from '@/lib/shared/report-time';
 import { nameSuffixDept, teamSubquery } from '@/lib/teams/team';
 import type { ProfilePerson } from '@/lib/reports/staff-profile-list';
 import { staffTenure, type Tenure } from '@/lib/teams/tenure';
-import { badgeBook, type Badge } from '@/lib/reports/staff-badges';
+import { badgeBook, type Badge, type BadgeBook } from '@/lib/reports/staff-badges';
 
 export type ProfileDept = 'sale' | 'cskh' | 'mkt' | null;
 export type MonthRow = {
@@ -27,6 +27,7 @@ export type StaffProfile = {
   products: { name: string; quantity: number; total: number }[];
   productsMonth: string;
   definitions: Record<string, string>;
+  /** Có khi trả từ bảng nhớ Hồ sơ (tính sẵn ban đêm, lib/reports/staff-profile-cache.ts): giờ tính. */ cache?: { at: string };
 };
 
 const TOP = 3, RATE_MIN = 30;
@@ -85,7 +86,14 @@ export async function profileBasics(db: D1Database, id: string, today: string, p
   return { u, account, posIds, posSel, ph, fl, name, dept, since };
 }
 
-export async function staffProfile(db: D1Database, id: string, today: string, pick: string[] = []): Promise<StaffProfile> {
+/** Thâm niên và huy hiệu tính cho CẢ công ty: dùng chung giữa nhiều người (việc đêm, nhớ ngắn ở API) thay vì tính lại mỗi lần mở một người. */
+export type SharedBooks = { tenure: Record<string, Tenure> | null; book: BadgeBook | null };
+export async function loadSharedBooks(db: D1Database, today: string): Promise<SharedBooks> {
+  const [tenure, book] = await Promise.all([staffTenure(db, today).catch(() => null), badgeBook(db, today).catch(() => null)]);
+  return { tenure, book };
+}
+
+export async function staffProfile(db: D1Database, id: string, today: string, pick: string[] = [], shared?: SharedBooks): Promise<StaffProfile> {
   const month = today.slice(0, 7);
   const { u, account, posIds, posSel, ph, fl, name, dept, since } = await profileBasics(db, id, today, pick);
 
@@ -122,8 +130,8 @@ export async function staffProfile(db: D1Database, id: string, today: string, pi
     dept === 'mkt' ? Promise.resolve({ results: [] as { name: string; quantity: number; total: number }[] })
       : db.prepare(`SELECT TRIM(name) AS name, SUM(closed_quantity) AS quantity, SUM(closed_total) AS total FROM stats_daily_seller_product
           WHERE pos_id IN (${ph}) AND day>=? AND seller_id=? AND closed_quantity>0 AND LOWER(TRIM(name)) NOT LIKE 'quà tặng%' GROUP BY 1 ORDER BY quantity DESC LIMIT 8`).bind(...posIds, `${month}-01`, id).all<{ name: string; quantity: number; total: number }>(),
-    staffTenure(db, today).then((t) => t[id] ?? null).catch(() => null),
-    badgeBook(db, today).catch(() => null),
+    shared ? Promise.resolve(shared.tenure?.[id] ?? null) : staffTenure(db, today).then((t) => t[id] ?? null).catch(() => null),
+    shared ? Promise.resolve(shared.book) : badgeBook(db, today).catch(() => null),
   ]);
   // Đơn đầu tiên: chỉ đọc đơn của đúng ngày đầu (chỉ mục pos_id + created_at), không quét cả bảng đơn.
   const fd = dept === 'mkt' ? null : fl?.first ?? null;

@@ -20,7 +20,7 @@ import { BadgeShelf } from './staff-badges';
 import { apiJson } from './api-fetch';
 import { usePosIds } from './pos-store';
 import { POS } from '@/lib/shared/report-model';
-import { ProfilePeriod } from './staff-profile-period';
+import { ProfilePeriod, cacheTime } from './staff-profile-period';
 
 const DEPT: Record<string, string> = { sale: 'Sale', cskh: 'CSKH', mkt: 'Marketing' };
 const mLabel = (m: string) => `${m.slice(5)}/${m.slice(2, 4)}`;
@@ -240,13 +240,24 @@ export function StaffProfilePage({ onBack }: { onBack?: () => void }) {
   const [globalPos] = usePosIds();
   const pos = id && pick.id === id ? pick.pos : globalPos.length === POS.length ? [] : globalPos;
   const key = pos.join(',');
+  // Bản tính sẵn (ban đêm) hiện ngay; rồi gọi ?fresh=1 tính lại và ghi đè (04/12/2026). Nút "Tính lại" làm như vậy khi cần.
+  const [refreshing, setRefreshing] = useState(false);
+  const [again, setAgain] = useState<{ id: string; n: number }>({ id: '', n: 0 });
   useEffect(() => {
     if (!id) return;
     let live = true;
-    void apiJson<StaffProfile>(`/api/reports/staff-profile?id=${encodeURIComponent(id)}${key ? `&pos=${encodeURIComponent(key)}` : ''}`)
-      .then((data) => { if (live) setState({ id, key, data }); }, (e: Error) => { if (live) setState({ id, key, error: e.message }); });
-    return () => { live = false; };
-  }, [id, key]);
+    const url = `/api/reports/staff-profile?id=${encodeURIComponent(id)}${key ? `&pos=${encodeURIComponent(key)}` : ''}`;
+    const fresh = () => {
+      setRefreshing(true);
+      void apiJson<StaffProfile>(`${url}&fresh=1`)
+        .then((data) => { if (live) setState({ id, key, data }); }, () => { /* giữ bản tính sẵn đang hiện */ })
+        .finally(() => { if (live) setRefreshing(false); });
+    };
+    if (again.id === id && again.n) fresh();
+    else void apiJson<StaffProfile>(url)
+      .then((data) => { if (!live) return; setState({ id, key, data }); if (data.cache) fresh(); }, (e: Error) => { if (live) setState({ id, key, error: e.message }); });
+    return () => { live = false; setRefreshing(false); };
+  }, [id, key, again]);
   const loading = state?.id === id && state?.key !== key;
   const shown = useMemo(() => (people ? filterPeople(people, q, dept, (pid) => status[pid] === 'left') : []), [people, q, dept, status]);
   const name = (state?.id === id ? state?.data?.name : undefined) || target?.name || people?.find((p) => p.id === id)?.name;
@@ -292,7 +303,15 @@ export function StaffProfilePage({ onBack }: { onBack?: () => void }) {
         <section aria-label="Hồ sơ" aria-live="polite" className={`min-w-0 ${id && !showList ? '' : 'max-lg:hidden'}`}>
           {!id ? <p className="rounded-xl border border-dashed border-line p-6 text-center text-[13.5px] text-ink-3">Chọn một người ở danh sách để xem hồ sơ.</p>
             : <>
-              <h3 className="mb-2 text-xl font-semibold text-ink">{name ?? 'Nhân sự'}</h3>
+              <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h3 className="text-xl font-semibold text-ink">{name ?? 'Nhân sự'}</h3>
+                {state?.id === id && state.data && (
+                  <span className="text-[11.5px] text-ink-3">
+                    {state.data.cache ? `Tính sẵn lúc ${cacheTime(state.data.cache.at, today)}` : 'Số vừa tính'}{refreshing ? ' · đang cập nhật' : ''}
+                    {!refreshing && <button type="button" onClick={() => setAgain((a) => ({ id, n: a.n + 1 }))} className="tap ml-2 rounded px-1.5 py-0.5 text-primary hover:bg-tint-2">Tính lại</button>}
+                  </span>
+                )}
+              </div>
               {state?.id === id && state?.error ? <p role="alert" className="text-bad">{state.error}</p>
                 : state?.id !== id || !state?.data ? <p className="text-ink-3">Đang tải hồ sơ…</p>
                 : <div className={loading ? 'opacity-50 transition-opacity' : undefined}><StaffProfileBody data={state.data} today={today} onPick={(p) => setPick({ id, pos: p })} /></div>}
