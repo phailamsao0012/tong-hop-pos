@@ -161,7 +161,9 @@ void test('scheduler backfills event months newest first and publishes readiness
     fail = false;
     await build(state,observed);
     assert.equal(state.segmentPending!.length,0);
-    assert.ok(saved.length >= POS.length * 2);
+    // Mỗi (POS, tháng) phải dựng lưu trạng thái ít nhất một lần. Từ SEGMENT_EPOCH 4 số được chia theo ngày tạo, nên danh sách tháng
+    // chỉ lấy theo ngày tạo và ngày chốt (bỏ ngày giao sale): bộ dữ liệu này còn 1 tháng mỗi POS.
+    assert.ok(saved.length >= (await segmentMonths(db)).length);
     resetSegmentReadyMemo();
     assert.equal(await segmentStatsReady(db),true);
     compare(raw);

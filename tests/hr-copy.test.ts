@@ -136,7 +136,7 @@ test('chỉ tính doanh số người có hậu tố MKT / CSKH / SALE trong tê
   assert.ok(teamSubquery('sale', false)!.length < teamSubquery('sale')!.length);
 });
 
-test('tên Xuân Nghĩa có 2 hoặc 3 dấu cách giữa hai chữ vẫn được tính; tên Sàn, vận đơn vẫn không tính (plan việc tồn 04/12 phần B)', async () => {
+void test('tên Xuân Nghĩa có 2 hoặc 3 dấu cách giữa hai chữ vẫn được tính; tên Sàn, vận đơn vẫn không tính (plan việc tồn 04/12 phần B)', async () => {
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(':memory:');
   db.exec(`CREATE TABLE pos_users(user_id TEXT, name TEXT, department TEXT, is_active INTEGER);
