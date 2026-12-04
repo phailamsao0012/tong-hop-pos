@@ -1,0 +1,239 @@
+diff --git a/app/cskh-kpi-view.tsx b/app/cskh-kpi-view.tsx
+index e577e9e..df4cd87 100644
+--- a/app/cskh-kpi-view.tsx
++++ b/app/cskh-kpi-view.tsx
+@@ -17,7 +17,7 @@ import { kpiNeedPerDay, kpiNeedTotal } from '@/lib/kpi/kpi-need';
+ import { closeRateOf, closeRateOfMany } from '@/lib/reports/metrics';
+ import { useMetricSettings } from './metric-settings';
+ import { Th, ChartCard, ErrorBox, InfoTip, KpiCard, PageHeader, ProgressBar, SkeletonTable, TableWrap, Tooltip, money, pct, short, toast, vi } from './ui-kit';
+-import { daysInMonth, parseMoney, type TargetItem } from './targets-panel';
++import { daysInMonth, moneyChange, parseMoney, type TargetItem } from './targets-panel';
+ import { useApi } from './use-api';
+ import { StaleChip } from './stale-chip';
+ import { usePosIds, usePosStaffFilter } from './pos-store';
+@@ -225,7 +225,7 @@ function TeamKpiView({ team }: { team: KpiTeam }) {
+   const moneyInput = (id: string, name: string) => {
+     const shown = draft[id] ?? (items[id]?.revenue ? vi.format(items[id].revenue) : '');
+     return <Input inputMode="numeric" className={`${NUM_INPUT} w-28`} placeholder="0" value={shown} aria-label={`KPI doanh thu ${name}`}
+-      onChange={(e) => setDraft((d) => ({ ...d, [id]: e.target.value }))}
++      onChange={(e) => setDraft((d) => ({ ...d, [id]: moneyChange(e) }))}
+       onBlur={(e) => { set(id, 'revenue', parseMoney(e.target.value)); setDraft((d) => { const n = { ...d }; delete n[id]; return n; }); }} />;
+   };
+ 
+@@ -264,7 +264,7 @@ function TeamKpiView({ team }: { team: KpiTeam }) {
+       <ChartCard icon={Target} title={`KPI theo đầu người · ${monthLabel}`} subtitle={`Doanh thu đơn chốt (đơn đã xác nhận, như Pancake) của từng nhân viên ${label} · nhập số thường (3000000) hoặc 3tr, 1.5 tỷ`} loading={!loaded}
+         action={<div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-2 py-1.5">
+           <Wand2 size={14} className="text-primary" aria-hidden="true" /><span className="text-xs font-medium text-ink-2">Áp cho tất cả:</span>
+-          <Input id={`${team}-bulk-revenue`} inputMode="numeric" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Doanh thu" aria-label="KPI doanh thu áp cho tất cả" value={bulk.revenue} onChange={(e) => setBulk((b) => ({ ...b, revenue: e.target.value }))} />
++          <Input id={`${team}-bulk-revenue`} inputMode="numeric" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Doanh thu" aria-label="KPI doanh thu áp cho tất cả" value={bulk.revenue} onChange={(e) => setBulk((b) => ({ ...b, revenue: moneyChange(e) }))} />
+           {isSale && <Input id={`${team}-bulk-rate`} inputMode="decimal" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Tỉ lệ chốt %" aria-label="KPI tỉ lệ chốt áp cho tất cả" value={bulk.rate} onChange={(e) => setBulk((b) => ({ ...b, rate: e.target.value }))} />}
+           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={applyBulk} disabled={!bulk.revenue && !bulk.rate && !bulk.days}>Áp dụng</Button>
+         </div>}>
+diff --git a/app/giao-viec-kpi-view.tsx b/app/giao-viec-kpi-view.tsx
+index 877732e..bf588fc 100644
+--- a/app/giao-viec-kpi-view.tsx
++++ b/app/giao-viec-kpi-view.tsx
+@@ -23,7 +23,7 @@ import type { OverviewReport } from './overview-view';
+ import { setPeriodRange } from './period-store';
+ import { setPosIds, usePosIds } from './pos-store';
+ import { useGoalShare } from './goal-share-store';
+-import { parseMoney, type TargetItem } from './targets-panel';
++import { moneyChange, parseMoney, type TargetItem } from './targets-panel';
+ import { setHrUnit, useBranch, useHrUnit, useTeamChoice } from './team-store';
+ import { ChartCard, Definitions, EmptyState, ErrorBox, SkeletonTable, pct, shortMoney, toast, vi } from './ui-kit';
+ import { useApi } from './use-api';
+@@ -119,7 +119,7 @@ function AmountField({ id, label, value, onChange, placeholder, inputMode = 'num
+   return (
+     <label htmlFor={id} className="flex min-w-0 flex-col gap-1 text-[12px] text-ink-2">
+       {label}
+-      <Input id={id} className="num h-9 text-right" inputMode={inputMode} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
++      <Input id={id} className="num h-9 text-right" inputMode={inputMode} value={value} placeholder={placeholder} onChange={(e) => onChange(inputMode === 'numeric' ? moneyChange(e) : e.target.value)} />
+     </label>
+   );
+ }
+diff --git a/app/kpi-inline-editor.tsx b/app/kpi-inline-editor.tsx
+index f7da462..700ab86 100644
+--- a/app/kpi-inline-editor.tsx
++++ b/app/kpi-inline-editor.tsx
+@@ -6,7 +6,7 @@ import { useId, useState } from 'react';
+ import { Button } from '@/components/ui/button';
+ import { Input } from '@/components/ui/input';
+ import { parseRate } from '@/lib/kpi/kpi-pace';
+-import { parseMoney } from './targets-panel';
++import { moneyChange, parseMoney } from './targets-panel';
+ import { vi } from './ui-kit';
+ 
+ export function KpiInlineEditor({ withRate, rateHint, initialRevenue, initialRate, onSave, onCancel }: {
+@@ -30,7 +30,7 @@ export function KpiInlineEditor({ withRate, rateHint, initialRevenue, initialRat
+   return (
+     <form onSubmit={(event) => { event.preventDefault(); void submit(); }} className="flex flex-wrap items-end justify-end gap-2 text-left">
+       <label htmlFor={`${id}-revenue`} className="grid gap-1 text-xs text-ink-3">Doanh thu KPI tháng (₫)
+-        <Input id={`${id}-revenue`} inputMode="decimal" value={revenue} onChange={(event) => setRevenue(event.target.value)} placeholder="vd 500tr" className="h-9 w-36" />
++        <Input id={`${id}-revenue`} inputMode="decimal" value={revenue} onChange={(event) => setRevenue(moneyChange(event))} placeholder="vd 500tr" className="h-9 w-36" />
+       </label>
+       {withRate && (
+         <label htmlFor={`${id}-rate`} className="grid gap-1 text-xs text-ink-3">Tỉ lệ chốt mục tiêu (%)
+diff --git a/app/kpi2-panel.tsx b/app/kpi2-panel.tsx
+index ccd11db..2c58861 100644
+--- a/app/kpi2-panel.tsx
++++ b/app/kpi2-panel.tsx
+@@ -16,7 +16,7 @@ import { LINE_LABEL, type LineKey } from '@/lib/reports/mkt-product-split';
+ import { upsellOf, type UpsellRow } from '@/lib/reports/cskh-upsell';
+ import { qtyOf, type QtyBySeller } from '@/lib/reports/seller-product-qty';
+ import { apiJson } from './api-fetch';
+-import { parseMoney, type TargetItem } from './targets-panel';
++import { moneyChange, parseMoney, type TargetItem } from './targets-panel';
+ import { ChartCard, EmptyState, ErrorBox, SkeletonTable, pct, shortMoney, toast, vi } from './ui-kit';
+ import { useApi } from './use-api';
+ 
+@@ -150,7 +150,7 @@ export function Kpi2Panel({ seen, dept, teams, rows, period, end, editMonth, own
+         <label htmlFor={id} className="block truncate text-[11px] text-ink-3">{f.label}</label>
+         {editableHere
+           ? <Input id={id} className="num mt-0.5 h-7 px-1.5 text-right text-[13px]" inputMode="decimal" value={shown(k, f)} placeholder="KPI tháng"
+-              onChange={(e) => setDraft((d) => ({ ...d, [k]: { ...d[k], [f.key]: e.target.value } }))} />
++              onChange={(e) => setDraft((d) => ({ ...d, [k]: { ...d[k], [f.key]: f.kind === 'money' ? moneyChange(e) : e.target.value } }))} />
+           : <p id={id} className="num mt-0.5 text-right text-[13px] font-semibold">{fmt(f, monthValue(editMonth, k, f.key, ids))}</p>}
+         <p className="num mt-0.5 text-right text-[11px] text-ink-3">đạt {fmt(f, got)}{p !== null && <span className={p >= 100 ? 'text-good' : 'text-warn'}> · {pct(p, 0)}</span>}</p>
+       </div>
+diff --git a/app/targets-panel.tsx b/app/targets-panel.tsx
+index 3924960..e10aa46 100644
+--- a/app/targets-panel.tsx
++++ b/app/targets-panel.tsx
+@@ -1,7 +1,7 @@
+ 'use client';
+ 
+ // Cấu hình mục tiêu tháng: doanh thu đơn chốt và số đơn chốt cho từng POS và từng nhân viên.
+-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
++import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
+ import { PosBadge } from './pos-badge';
+ import { Copy, RotateCcw, RotateCw, Save, Target, Undo2, X } from 'lucide-react';
+ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+@@ -13,6 +13,7 @@ import { todayVn } from '@/lib/shared/report-time';
+ import { Th, ChartCard, ErrorBox, InfoTip, SkeletonTable, TableWrap, Tooltip, money, pct, posVar, toast, vi } from './ui-kit';
+ import { parseRate } from '@/lib/kpi/kpi-pace';
+ import { usePosIds, usePosStaffFilter } from './pos-store';
++import { caretAfterGroup, groupMoney } from '@/lib/shared/money-input';
+ // Nạp muộn để không vòng import (overview-view cũng import file này).
+ const PosChips = lazy(() => import('./overview-view').then((m) => ({ default: m.PosChips })));
+ 
+@@ -37,6 +38,17 @@ export function parseMoney(v: string) {
+   return Math.round(n * (m[2] === 'tr' || m[2] === 'triệu' || m[2] === 'trieu' || m[2] === 'm' ? 1e6 : 1e9));
+ }
+ 
++export { groupMoney };
++/** Ô nhập tiền (anh Vũ 04/12/2026): gõ số thì tự thêm dấu chấm hàng nghìn, con trỏ đứng yên sau chữ số vừa gõ. Dùng trong onChange. */
++export function moneyChange(e: ChangeEvent<HTMLInputElement>) {
++  const el = e.target, raw = el.value, out = groupMoney(raw);
++  if (out !== raw) {
++    const pos = caretAfterGroup(raw, el.selectionStart ?? raw.length, out);
++    requestAnimationFrame(() => { if (document.activeElement === el) el.setSelectionRange(pos, pos); });
++  }
++  return out;
++}
++
+ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
+   const today = todayVn();
+   const [month, setMonth] = useState(today.slice(0, 7));
+@@ -166,7 +178,7 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
+     const shown = draft[k] ?? (items[k]?.revenue ? vi.format(items[k].revenue) : '');
+     return (
+       <Input inputMode="numeric" className={`${NUM_INPUT} w-36`} placeholder="0" disabled={!canEdit} value={shown} aria-label={`Doanh thu mục tiêu ${name}`}
+-        onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))}
++        onChange={(e) => setDraft((d) => ({ ...d, [k]: moneyChange(e) }))}
+         onBlur={(e) => { const v = parseMoney(e.target.value); set(scope, refId, 'revenue', v); setDraft((d) => { const n = { ...d }; delete n[k]; return n; }); }} />
+     );
+   };
+diff --git a/app/team-groups-view.tsx b/app/team-groups-view.tsx
+index 685894e..88901c8 100644
+--- a/app/team-groups-view.tsx
++++ b/app/team-groups-view.tsx
+@@ -25,7 +25,7 @@ import { GlobalStatusFilter } from './status-filter';
+ import { useApi } from './use-api';
+ import { unitFor, useHrUnit } from './team-store';
+ import { StaleChip } from './stale-chip';
+-import { daysInMonth, fetchTargets, parseMoney, type TargetItem } from './targets-panel';
++import { daysInMonth, fetchTargets, groupMoney, moneyChange, parseMoney, type TargetItem } from './targets-panel';
+ import { KpiInlineEditor } from './kpi-inline-editor';
+ import { officeLabel, officeList } from '@/lib/teams/web-teams';
+ import { Th,
+@@ -373,7 +373,7 @@ function TeamKpi({ team, teams }: { team: Dept; teams: KpiTeam[] }) {
+     const byId = new Map((monthApi.data?.current.byEmployee ?? []).map((e) => [e.sellerId, e]));
+     return new Map(teams.map((t) => [t.id, t.people.reduce((s, p) => add(s, byId.get(p.id)), empty())]));
+   }, [monthApi.data, teams]);
+-  const val = (t: KpiTeam, k: 'revenue' | 'rate') => draft[t.id]?.[k] ?? (k === 'revenue' ? String(target(t.id)?.revenue || '') : String(target(t.id)?.closeRate ?? '').replace('.', ','));
++  const val = (t: KpiTeam, k: 'revenue' | 'rate') => draft[t.id]?.[k] ?? (k === 'revenue' ? groupMoney(String(target(t.id)?.revenue || '')) : String(target(t.id)?.closeRate ?? '').replace('.', ','));
+   const set = (id: string, k: 'revenue' | 'rate', v: string) => setDraft((d) => ({ ...d, [id]: { revenue: d[id]?.revenue ?? val(teams.find((t) => t.id === id)!, 'revenue'), rate: d[id]?.rate ?? val(teams.find((t) => t.id === id)!, 'rate'), [k]: v } }));
+   const save = async () => {
+     setSaving(true); setErr(null);
+@@ -409,7 +409,7 @@ function TeamKpi({ team, teams }: { team: Dept; teams: KpiTeam[] }) {
+                   <tr key={t.id}>
+                     <td><b className="font-semibold">{t.name}</b><span className="flex flex-wrap items-center gap-x-1 text-[11px] text-ink-3">{[t.mentor ? <ManagerChip key="m" label="Mentor" name={t.mentor} people={managed.mentor.get(t.mentor) ?? []} /> : null,
+                       t.leader ? <ManagerChip key="l" label="Leader" name={t.leader} people={managed.leader.get(t.leader) ?? []} /> : null].filter(Boolean).flatMap((x, i) => i ? [' · ', x] : [x])}</span></td>
+-                    <td className="r"><Input className="num ml-auto h-8 w-32 text-right" inputMode="numeric" value={val(t, 'revenue')} placeholder="vd 500tr" onChange={(e) => set(t.id, 'revenue', e.target.value)} aria-label={`Doanh thu mục tiêu ${t.name}`} /></td>
++                    <td className="r"><Input className="num ml-auto h-8 w-32 text-right" inputMode="numeric" value={val(t, 'revenue')} placeholder="vd 500tr" onChange={(e) => set(t.id, 'revenue', moneyChange(e))} aria-label={`Doanh thu mục tiêu ${t.name}`} />{goal > 0 && <span className="num mt-0.5 block text-[11px] text-ink-3">= {shortMoney(goal)}</span>}</td>
+                     {isSale && <td className="r"><span className="inline-flex items-center gap-1"><Input className="num ml-auto h-8 w-16 text-right" inputMode="decimal" value={val(t, 'rate')} placeholder="vd 35" onChange={(e) => set(t.id, 'rate', e.target.value)} aria-label={`Tỉ lệ chốt mục tiêu ${t.name}`} /><span className="text-xs text-ink-3">%</span></span></td>}
+                     <td className="r num">{monthApi.data ? <>{shortMoney(d.revenue)}<span className="block text-[11px] text-ink-3">{vi.format(d.closed)} đơn{isSale && rate !== null ? <> · <span className={goalRate ? (rate >= goalRate ? 'text-good' : 'text-bad') : ''}>chốt {pct(rate, 1)}</span>{goalRate ? ` / ${pct(goalRate, 1)}` : ''}</> : null}</span></> : '…'}</td>
+                     <td className="r num"><span className="flex items-center justify-end gap-2">{pct(p, 0)}<ProgressBar value={d.revenue} max={goal || 1} width={64} size="sm" color={p === null ? undefined : p >= 100 ? 'var(--good)' : p >= elapsed / daysInMonth(month) * 100 ? 'var(--t-lime)' : 'var(--warn)'} /></span></td>
+diff --git a/lib/shared/money-input.ts b/lib/shared/money-input.ts
+new file mode 100644
+index 0000000..824ff49
+--- /dev/null
++++ b/lib/shared/money-input.ts
+@@ -0,0 +1,22 @@
++// Ô nhập tiền KPI (anh Vũ 04/12/2026: "điền có dấu chấm dấu phẩy để biết điền bao nhiêu").
++// Gõ số thường thì tự thêm dấu chấm ngăn hàng nghìn: 1234500000 → 1.234.500.000.
++// Có chữ (500tr, 1,5 tỷ, 450k) thì để nguyên, vì parseMoney đọc được cả hai dạng.
++
++const group = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
++
++export function groupMoney(v: string) {
++  if (!/^[\d.,\s]*$/.test(v)) return v;
++  const digits = v.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
++  return digits ? group.format(Number(digits)) : '';
++}
++
++/** Vị trí con trỏ sau khi thêm dấu chấm: đứng sau đúng số chữ số đã có trước con trỏ, không nhảy về cuối. */
++export function caretAfterGroup(raw: string, caret: number, formatted: string) {
++  if (raw === formatted) return caret;
++  if (!/^[\d.,\s]*$/.test(raw)) return caret;
++  const before = raw.slice(0, caret).replace(/\D/g, '').replace(/^0+(?=\d)/, '').length;
++  if (!before) return 0;
++  let seen = 0;
++  for (let i = 0; i < formatted.length; i++) if (/\d/.test(formatted[i]) && ++seen === before) return i + 1;
++  return formatted.length;
++}
+diff --git a/tests/money-input.test.ts b/tests/money-input.test.ts
+new file mode 100644
+index 0000000..d26db85
+--- /dev/null
++++ b/tests/money-input.test.ts
+@@ -0,0 +1,29 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { caretAfterGroup, groupMoney } from '../lib/shared/money-input';
++
++void test('groupMoney thêm dấu chấm ngăn hàng nghìn khi gõ số thường', () => {
++  assert.equal(groupMoney('1234500000'), '1.234.500.000');
++  assert.equal(groupMoney('1.234.5000'), '12.345.000');
++  assert.equal(groupMoney('987000000'), '987.000.000');
++  assert.equal(groupMoney('500'), '500');
++  assert.equal(groupMoney('0'), '0');
++  assert.equal(groupMoney('007'), '7');
++  assert.equal(groupMoney(''), '');
++});
++
++void test('groupMoney để nguyên khi gõ tắt có chữ', () => {
++  assert.equal(groupMoney('500tr'), '500tr');
++  assert.equal(groupMoney('1,2 tỷ'), '1,2 tỷ');
++  assert.equal(groupMoney('450k'), '450k');
++});
++
++void test('caretAfterGroup giữ con trỏ sau đúng chữ số vừa gõ', () => {
++  // gõ thêm "0" vào cuối "1.000" → "10000", con trỏ ở cuối
++  assert.equal(caretAfterGroup('1.0000', 6, groupMoney('1.0000')), '10.000'.length);
++  // gõ "5" sau chữ số đầu của "1.000.000" → raw "15.000.000"? raw thực là "15.000.000" (con trỏ 2) → "15.000.000", con trỏ sau "15"
++  assert.equal(caretAfterGroup('15.000.000', 2, groupMoney('15.000.000')), 2);
++  // xoá dấu chấm trong "1.234.567" ở giữa → raw "1234.567", con trỏ 4 (sau "1234") → "1.234.567", con trỏ sau chữ số thứ 4
++  assert.equal(caretAfterGroup('1234.567', 4, groupMoney('1234.567')), 5);
++  assert.equal(caretAfterGroup('500tr', 3, '500tr'), 3);
++});

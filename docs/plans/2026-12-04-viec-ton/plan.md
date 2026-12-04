@@ -117,6 +117,27 @@ Năm phần dưới đây đi chung **một nhánh**, **một lần build** và 
 
 **Kiểm sau.** Sáng 5/12, PC so tổng từng tháng trước và sau cho doanh thu toàn công ty và số MKT. Tháng nào lệch trên 0,5% thì ghi rõ lý do.
 
+## Phần F. Ô nhập tiền KPI có dấu chấm (anh 4/12 14h57)
+
+**Mục tiêu.** Anh nói: "điền có dấu chấm dấu phẩy để biết điền bao nhiêu". Gõ `1234500000` thì ô hiện `1.234.500.000`.
+
+**Thiết kế.** Bản vá có sẵn: `o-nhap-tien-dau-cham.patch` (áp lên `c85e70ff`). Chỉ sửa giao diện, không đổi API, không đổi cách lưu.
+- Thêm `lib/shared/money-input.ts`:
+  - `groupMoney` tự thêm dấu chấm khi gõ số thường; có chữ (`500tr`, `1,2 tỷ`, `450k`) thì để nguyên;
+  - `caretAfterGroup` giữ con trỏ đứng sau chữ số vừa gõ.
+- Thêm `moneyChange` ở `app/targets-panel.tsx` và dùng cho mọi ô tiền KPI:
+  - bảng KPI team (`team-groups-view`), có thêm dòng nhỏ "= 1,23 tỷ ₫" dưới ô;
+  - KPI cá nhân (`targets-panel`, `cskh-kpi-view`, kể cả ô áp cho tất cả);
+  - Giao việc → KPI (Doanh thu tháng, TB đơn);
+  - `kpi2-panel` (ô tiền);
+  - `kpi-inline-editor`.
+- Ô tỉ lệ chốt giữ nguyên.
+- `parseMoney` vốn đã bỏ dấu chấm, nên số lưu không đổi.
+
+**Kiểm.**
+- `tests/money-input.test.ts`.
+- Typecheck 0 lỗi, lint không thêm lỗi.
+
 ## Lên web và lùi lại
 
 1. Đầu não kiểm trên cloud: typecheck 0 lỗi, test đạt hết, lint không thêm lỗi (mốc 1166), build đạt.
