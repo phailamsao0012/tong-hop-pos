@@ -23,6 +23,16 @@ export type LeadsByPos = { code: string; n: number }[];
 export const leadsSplit = (rows: LeadsByPos): LeadsByPos => rows.filter((r) => r.n > 0).sort((a, b) => b.n - a.n || a.code.localeCompare(b.code));
 /** "OXY 60 · SVG 30 · HH2 10" (rỗng khi không có số). */
 export const leadsSplitText = (rows: LeadsByPos | undefined) => (rows ?? []).map((r) => `${r.code} ${num(r.n)}`).join(' · ');
+/** Số new theo POS chia nhiều dòng, mỗi dòng tối đa maxChars ký tự, để ảnh Zalo ghi đủ mọi POS, không cắt "…" (Đầu não 04/12/2026). */
+export const leadsSplitLines = (rows: LeadsByPos | undefined, maxChars: number): string[] => {
+  const out: string[] = [];
+  for (const r of rows ?? []) {
+    const part = `${r.code} ${num(r.n)}`, last = out.at(-1);
+    if (last !== undefined && last.length + 3 + part.length <= maxChars) out[out.length - 1] = `${last} · ${part}`;
+    else out.push(part);
+  }
+  return out;
+};
 /** Sale theo POS (mẫu rút gọn 17/11/2026): doanh thu, đơn, tỉ lệ chốt hôm nay và cùng khoảng giờ hôm qua. Cộng các dòng = ô SALE. */
 export type SalePosRow = { name: string; net: number; prevNet: number; orders: number; base: number; closed: number; prevBase: number; prevClosed: number };
 /** CSKH theo POS: doanh thu, đơn, doanh thu cùng khoảng giờ hôm qua. Cộng các dòng = ô CSKH. */

@@ -3,14 +3,14 @@
 // Chiều cao tính trước theo số dòng (bossImageHeight) vì ImageResponse cần chiều cao cố định.
 import React from 'react';
 import {
-  BOSS_CANCEL_RED, BOSS_CLOSE_RED, BOSS_RETURN_RED, COACH_MIN_BASE, closeRate, coach, coachMkt, leadsSplitText, money, num, prevWordOf, rateText, rateVsPrev, rateVsText, vsPrev, vsText, warnings,
+  BOSS_CANCEL_RED, BOSS_CLOSE_RED, BOSS_RETURN_RED, COACH_MIN_BASE, closeRate, coach, coachMkt, leadsSplitLines, money, num, prevWordOf, rateText, rateVsPrev, rateVsText, vsPrev, vsText, warnings,
   pct, type BossData, type BossImage, type BossPage, type TeamRow } from '@/lib/zalo/boss-report';
 import { POS_SHORT } from '@/lib/shared/pos-short';
 
 export const BOSS_IMAGE_WIDTH = 1080;
 const C = { ink: '#14231c', muted: '#5f6f67', line: '#e3ebe6', soft: '#f2f6f3', green: '#2f6b4f', good: '#2e7d32', bad: '#c62828', badSoft: '#fdecea', barBg: '#e3e9e5', head: '#d6efe3' };
 const PAD = 44;
-const H = { trSub: 80, posNote: 44, mktNote: 40, head: 150, top: 250, secTitle: 48, cards: 150, th: 50, tr: 54, foot: 96, foot1: 150, shipNote: 30, gap: 30, warn: 64, people: 410, ship: 170 };
+const H = { subLine: 20, posNote: 44, mktNote: 40, head: 150, top: 250, secTitle: 48, cards: 150, th: 50, tr: 54, foot: 96, foot1: 150, shipNote: 30, gap: 30, warn: 64, people: 410, ship: 170 };
 const MAX_TEAMS = 12, MAX_POS = 8, MAX_MKT = 7;
 /** Cộng số về các team MKT lớn hơn tổng (một SĐT về từ nhiều team: mỗi team đếm, tổng đếm 1 lần) → chú thích nhỏ dưới bảng (anh Vũ 16/11/2026). */
 export const mktLeadsNote = (d: Pick<BossData, 'mkt'>) => { const sum = d.mkt.teams.reduce((a, t) => a + t.leads, 0); return sum > d.mkt.leads ? `Cộng các team ${num(sum)} số, lớn hơn tổng ${num(d.mkt.leads)} số về: một SĐT về từ nhiều team được đếm ở mỗi team, tổng chỉ đếm 1 lần.` : null; };
@@ -35,9 +35,9 @@ const Small = ({ children }: { children: React.ReactNode }) => (
 );
 
 /** Ô số lớn đầu ảnh (mẫu rút gọn 17/11/2026): số hôm nay, dưới là "so hôm qua" bằng tiền và các dòng phụ. */
-function BigTile({ label, value, lines, width }: { label: string; value: string; lines: React.ReactNode[]; width: number }) {
+function BigTile({ label, value, lines, width, height = H.top }: { label: string; value: string; lines: React.ReactNode[]; width: number; height?: number }) {
   return (
-    <Card width={width} height={H.top}>
+    <Card width={width} height={height}>
       <Lab>{label}</Lab>
       <Txt style={{ fontSize: 56, fontWeight: 700, marginTop: 4 }}>{value}</Txt>
       {lines}
@@ -60,8 +60,8 @@ function SmallCard({ label, value, sub, red, width }: { label: string; value: st
   );
 }
 /** Ô bảng có màu (mẫu rút gọn): chữ, màu chữ, nền đỏ nhạt khi chốt dưới ngưỡng; extra = số nhỏ cạnh số chính (vd "+12" cạnh số new);
- *  sub = dòng chữ nhỏ dưới số (vd số new theo POS "OXY 60 · SVG 30", 04/12/2026), cần hàng cao H.trSub. */
-type Cell = { t: string; tone?: string; red?: boolean; extra?: { t: string; tone: string }; sub?: string };
+ *  sub = các dòng chữ nhỏ dưới số (vd số new theo POS "OXY 60 · SVG 30", 04/12/2026), hàng cao theo số dòng (mktRowH). */
+type Cell = { t: string; tone?: string; red?: boolean; extra?: { t: string; tone: string }; sub?: string[] };
 /** textCols: các cột chữ (tên người, team, hãng): một dòng, dài quá thì cắt "…" chứ không tràn đè cột bên (anh Vũ 01/12/2026). Ô số giữ nguyên. */
 function RichTable({ head, rows, widths, textCols = [0], rowH = H.tr }: { head: string[]; rows: Cell[][]; widths: number[]; textCols?: number[]; rowH?: number }) {
   const cell = (i: number) => ({ width: `${widths[i]}%`, justifyContent: i === 0 ? 'flex-start' : 'flex-end', paddingLeft: 10, paddingRight: 10, alignItems: 'center', overflow: 'hidden' } as const);
@@ -78,10 +78,10 @@ function RichTable({ head, rows, widths, textCols = [0], rowH = H.tr }: { head: 
             ];
             return (
               <Txt key={i} style={{ ...cell(i), fontWeight: i === 0 || c.tone ? 700 : 400, color: c.tone ?? C.ink, ...(c.red ? { background: C.badSoft, color: C.bad, fontWeight: 700 } : {}) }}>
-                {c.sub
+                {c.sub?.length
                   ? <Col style={{ alignItems: 'flex-end', minWidth: 0, maxWidth: '100%' }}>
                     <Box style={{ alignItems: 'baseline' }}>{main}</Box>
-                    <span style={{ ...clip, maxWidth: '100%', fontSize: 15, fontWeight: 600, color: C.muted, marginTop: 2 }}>{c.sub}</span>
+                    {c.sub.map((line, li) => <span key={li} style={{ ...clip, maxWidth: '100%', fontSize: 15, fontWeight: 600, color: C.muted, marginTop: 2 }}>{line}</span>)}
                   </Col>
                   : main}
               </Txt>
@@ -92,6 +92,7 @@ function RichTable({ head, rows, widths, textCols = [0], rowH = H.tr }: { head: 
     </Col>
   );
 }
+/** Ảnh trọn ngày hôm qua (9h30, chỉ Sale + MKT) bỏ chữ "Ảnh n/5" ở chân ảnh (Đầu não 04/12/2026). */
 function Frame({ title, d, children, foot, footHeight = H.foot }: { title: string; d: BossData; children: React.ReactNode; foot: string; footHeight?: number }) {
   return (
     <Col style={{ width: '100%', height: '100%', background: '#fff', color: C.ink, fontFamily: 'Be Vietnam Pro' }}>
@@ -100,7 +101,7 @@ function Frame({ title, d, children, foot, footHeight = H.foot }: { title: strin
         <Txt style={{ fontSize: 24, color: C.head, marginTop: 8 }}>{`${d.title} · ${d.range} · ${d.until ? `so với 0h tới ${d.until} hôm qua` : `so với ngày ${prevWordOf(d)}`} · tất cả POS`}</Txt>
       </Col>
       <Col style={{ padding: `${H.gap}px ${PAD}px 0` }}>{children}</Col>
-      <Txt style={{ height: footHeight, padding: `24px ${PAD}px 0`, fontSize: 17, color: C.muted }}>{foot}</Txt>
+      <Txt style={{ height: footHeight, padding: `24px ${PAD}px 0`, fontSize: 17, color: C.muted }}>{d.until ? foot : foot.replace(/^Ảnh \d\/5\. /, '')}</Txt>
     </Col>
   );
 }
@@ -255,14 +256,19 @@ function pageHeight(page: BossPage, d: BossData) {
     case 'tong': return base + H.top + H.gap + H.top + H.gap + tableH(Math.min(MAX_POS, d.pos.length)) + H.secTitle + Math.max(1, warnings(d).length) * H.warn;
     case 'sale': return base + H.top + H.gap + tableH(Math.min(MAX_POS, d.sale.byPos?.length ?? 0)) + tableH(saleTeams(d).length) + tableH(topSale(d).length) + H.warn;
     case 'cskh': return base + H.top + H.gap + tableH(Math.min(MAX_POS, d.cskh.byPos?.length ?? 0)) + tableH(cskhTeams(d).length) + tableH(topCskh(d).length);
-    case 'mkt': return base + H.top + H.gap + H.secTitle + H.th + Math.max(1, Math.min(MAX_MKT, d.mkt.teams.length)) * mktRowH(d) + H.gap
+    case 'mkt': return base + H.top + mktTileExtra(d) + H.gap + H.secTitle + H.th + Math.max(1, Math.min(MAX_MKT, d.mkt.teams.length)) * mktRowH(d) + H.gap
       + (mktLeadsNote(d) ? H.mktNote : 0) + tableH(topMkt(d).length) + H.warn + (posLegend(d) ? H.posNote : 0);
     default: return base + H.cards + H.gap + tableH(carriers(d).length) + (d.ship.month?.length ? tableH(d.ship.month.length) + H.shipNote : 0);
   }
 }
 
-/** Số new theo POS (anh Vũ 04/12/2026): có thì hàng bảng team MKT cao hơn để ghi dòng nhỏ dưới số new. */
-const mktRowH = (d: BossData) => (d.mkt.teams.slice(0, MAX_MKT).some((t) => t.leadsByPos?.length) ? H.trSub : H.tr);
+/** Số new theo POS (anh Vũ 04/12/2026): mỗi dòng tối đa bấy nhiêu ký tự (ô Số new bảng team / ô SỐ NEW đầu ảnh), dài hơn thì xuống dòng. */
+const SUB_CHARS = 32, TILE_SUB_CHARS = 26;
+const teamSubLines = (t: BossData['mkt']['teams'][number]) => leadsSplitLines(t.leadsByPos, SUB_CHARS);
+/** Hàng bảng team MKT cao theo số dòng số new theo POS nhiều nhất (1 dòng: 80, 2 dòng: 100…). */
+const mktRowH = (d: BossData) => { const n = Math.max(0, ...d.mkt.teams.slice(0, MAX_MKT).map((t) => teamSubLines(t).length)); return n ? 60 + n * H.subLine : H.tr; };
+/** Ô SỐ NEW có chỗ cho 2 dòng số theo POS; từ dòng thứ 3 thì cả hàng ô cao thêm. */
+const mktTileExtra = (d: BossData) => Math.max(0, leadsSplitLines(d.mkt.leadsByPos, TILE_SUB_CHARS).length - 2) * H.subLine;
 /** Chú thích ký hiệu POS cuối ảnh MKT: chỉ các POS có trên ảnh, theo thứ tự POS_SHORT. */
 export const posLegend = (d: BossData) => {
   const used = new Set([...(d.mkt.leadsByPos ?? []), ...d.mkt.teams.slice(0, MAX_MKT).flatMap((t) => t.leadsByPos ?? [])].map((x) => x.code));
@@ -371,18 +377,18 @@ function MktPage({ d }: { d: BossData }) {
   const teams: Cell[][] = d.mkt.teams.slice(0, MAX_MKT).map((t) => {
     const r = closeRate({ base: t.leads, closed: t.closed }), x = vsPrev(t.leads, t.prevLeads), xt = vsText(x, num);
     // Bỏ cột DT đã nhận trên ảnh Zalo (anh Vũ 04/12/2026; trang web vẫn giữ). Dưới số new: số new theo POS.
-    return [{ t: t.name }, { t: t.cost ? money(t.cost) : '–' }, { t: money(t.newNet) }, tone(vsPrev(t.newNet, t.prevNewNet)), { t: num(t.leads), extra: { t: xt, tone: toneOf(x, xt) }, sub: leadsSplitText(t.leadsByPos) || undefined }, { t: rateText(r), red: redRate(r, t.leads) }];
+    return [{ t: t.name }, { t: t.cost ? money(t.cost) : '–' }, { t: money(t.newNet) }, tone(vsPrev(t.newNet, t.prevNewNet)), { t: num(t.leads), extra: { t: xt, tone: toneOf(x, xt) }, sub: teamSubLines(t) }, { t: rateText(r), red: redRate(r, t.leads) }];
   });
   const top: Cell[][] = topMkt(d).map((p, i) => { const r = closeRate({ base: p.leads, closed: p.closed ?? 0 }); return [{ t: `${i + 1}. ${p.name}` }, { t: p.team }, { t: p.cost ? money(p.cost) : '–' }, { t: money(p.newNet) }, { t: num(p.leads) }, { t: rateText(r, 0), red: redRate(r, p.leads) }]; });
   const c = coachMkt(d.mkt.people)[0];
-  const note = mktLeadsNote(d), legend = posLegend(d), split = leadsSplitText(d.mkt.leadsByPos);
+  const note = mktLeadsNote(d), legend = posLegend(d), split = leadsSplitLines(d.mkt.leadsByPos, TILE_SUB_CHARS), tileH = H.top + mktTileExtra(d);
   return (
     <Frame title="MEGATECH · Marketing" d={d} footHeight={H.foot + (legend ? H.posNote : 0)} foot={`Ảnh 4/5. DT New: doanh thu đơn New. Số new: số điện thoại mới chia cho Sale; TL chốt = đơn New chốt ÷ số new. Chi phí "–": chưa có chi phí trên sheet. Đỏ: chốt dưới ${BOSS_CLOSE_RED}% (từ ${COACH_MIN_BASE} số new).${legend}`}>
-      <Box style={{ height: H.top }}>
-        <BigTile label="DT NEW" value={money(d.mkt.kpi.todayNet)} width={tileW} lines={[<Line key="a">{''}<Tone v={nv} text={vsText(nv)} />{so}</Line>, <Line key="b">{kpiLine(d.mkt.kpi)}</Line>]} />
+      <Box style={{ height: tileH }}>
+        <BigTile label="DT NEW" value={money(d.mkt.kpi.todayNet)} width={tileW} height={tileH} lines={[<Line key="a">{''}<Tone v={nv} text={vsText(nv)} />{so}</Line>, <Line key="b">{kpiLine(d.mkt.kpi)}</Line>]} />
         <BigTile label="SỐ NEW" value={num(d.mkt.leads)} width={tileW} lines={[<Line key="a">{''}<Tone v={lv} text={vsText(lv, num)} />{so}</Line>, <Line key="b">{`TL chốt ${rateText(rate)}`}</Line>,
-          ...(split ? [<Txt key="c" style={{ fontSize: 17, fontWeight: 600, color: C.muted, marginTop: 4, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{split}</Txt>] : [])]} />
-        <BigTile label="CHI PHÍ QC" value={d.mkt.cost ? money(d.mkt.cost) : '–'} width={tileW} lines={[<Line key="a">{d.mkt.cost && d.mkt.kpi.todayNet ? `${rateText(pct(d.mkt.cost, d.mkt.kpi.todayNet), 0)} DT New` : 'chưa có chi phí'}</Line>]} />
+          ...split.map((line, i) => <Txt key={`c${i}`} style={{ fontSize: 15, fontWeight: 600, color: C.muted, marginTop: i ? 2 : 4, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{line}</Txt>)]} height={tileH} />
+        <BigTile label="CHI PHÍ QC" value={d.mkt.cost ? money(d.mkt.cost) : '–'} width={tileW} height={tileH} lines={[<Line key="a">{d.mkt.cost && d.mkt.kpi.todayNet ? `${rateText(pct(d.mkt.cost, d.mkt.kpi.todayNet), 0)} DT New` : 'chưa có chi phí'}</Line>]} />
       </Box>
       <Gap />
       <Col>

@@ -113,6 +113,27 @@ void test('số new theo POS (04/12/2026): ảnh MKT ghi dòng nhỏ dưới s�
   const y = bossImages(blank('2026-12-03', '09', true), false, BOSS_YESTERDAY_PAGES);
   assert.deepEqual(y.map((x) => x.img.page), ['sale', 'mkt']);
   assert.deepEqual(y.map((x) => x.text.slice(0, 3)), ['1/2', '2/2']);
+  const yHtml = renderToStaticMarkup(React.createElement(BossImageView, { img: y[1].img }));
+  assert.ok(!/Ảnh \d\/5/.test(yHtml), 'ảnh hôm qua không ghi "Ảnh 4/5"');
+});
+
+void test('số new theo POS nhiều POS (04/12/2026): xuống dòng, không cắt "…", ghi đủ mọi POS; số ảo', async () => {
+  const { leadsSplit, leadsSplitLines } = await import('../lib/zalo/boss-report');
+  const { BossImageView, bossImageHeight } = await import('../app/zalo-boss-image');
+  const seven = leadsSplit([{ code: 'SVG', n: 130 }, { code: 'APEX', n: 12 }, { code: 'TS', n: 61 }, { code: 'BN', n: 36 }, { code: 'ROOT', n: 6 }, { code: 'OXY', n: 70 }, { code: 'HH2', n: 25 }]);
+  const lines = leadsSplitLines(seven, 32);
+  assert.ok(lines.length >= 2 && lines.every((l) => l.length <= 32), 'mỗi dòng không quá 32 ký tự');
+  assert.equal(lines.join(' · '), 'SVG 130 · OXY 70 · TS 61 · BN 36 · HH2 25 · APEX 12 · ROOT 6', 'đủ 7 POS, đúng thứ tự');
+  assert.deepEqual(leadsSplitLines(undefined, 32), []);
+  assert.deepEqual(leadsSplitLines([{ code: 'OXY', n: 5 }], 32), ['OXY 5']);
+  const base = blank('2026-12-04', '12', false);
+  const team = { name: 'Team ảo', cost: 0, newNet: 0, leads: 340, closed: 0, leadsGoal: null, monthLeads: 0 };
+  const one: BossData = { ...base, mkt: { ...base.mkt, leads: 340, leadsByPos: seven.slice(0, 2), teams: [{ ...team, leadsByPos: seven.slice(0, 2) }] } };
+  const many: BossData = { ...base, mkt: { ...base.mkt, leads: 340, leadsByPos: seven, teams: [{ ...team, leadsByPos: seven }] } };
+  const page = (d: BossData) => bossImages(d, true).find((x) => x.img.page === 'mkt')!.img;
+  const html = renderToStaticMarkup(React.createElement(BossImageView, { img: page(many) }));
+  for (const p of seven) assert.ok(html.includes(`${p.code} ${p.n}`), `có ${p.code} ${p.n}`);
+  assert.ok(bossImageHeight(page(many)) > bossImageHeight(page(one)), 'nhiều dòng thì ảnh cao hơn');
 });
 
 void test('số báo cáo sếp: mốc giờ lẻ 10:30 và số new theo POS từ trang Marketing (thế giới demo)', async () => {
