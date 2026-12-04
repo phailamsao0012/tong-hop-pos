@@ -4,7 +4,7 @@ Anh Vũ trả lời 4/12 13h40: việc 4 "có", 5 "ok", 6 "có", 7 "ok tính l�
 Anh 13h36 "ok" cho việc tìm vì sao trang chậm.
 Năm phần dưới đây đi chung **một nhánh**, **một lần build** và **một lần lên web**, sau 22h30, để bảng tính sẵn dựng lại trong đêm.
 
-- Nhánh: `claude/viec-ton-0412`, tạo từ `c85e70ff` (bản đang chạy).
+- Nhánh: `claude/viec-ton-0412`, tạo từ `63483621` (bản đang chạy từ 15h59 4/12 = `c85e70ff` + phần F, G đã lên sớm).
 - Thư mục build: `C:\thp\cutover-viecton-0412`.
 - Không dựng đè thư mục web đang chạy. Kiểm typecheck, test, lint, build trên cloud. PC chỉ build.
 
@@ -36,7 +36,7 @@ Năm phần dưới đây đi chung **một nhánh**, **một lần build** và 
 - Có test: giao diện không còn gọi `fresh=1` khi tự mở.
 - Ngày 5/12, log `slow` của 8h–17h không có dòng nào trên 100 giây.
 
-**Lùi lại.** Quay về `c85e70ff` (xem cuối plan).
+**Lùi lại.** Quay về `63483621` (xem cuối plan).
 
 ## Phần B. Tên có dấu cách đôi rơi khỏi doanh số (việc 5)
 
@@ -121,7 +121,7 @@ Năm phần dưới đây đi chung **một nhánh**, **một lần build** và 
 
 **Mục tiêu.** Anh nói: "điền có dấu chấm dấu phẩy để biết điền bao nhiêu". Gõ `1234500000` thì ô hiện `1.234.500.000`.
 
-**Thiết kế.** Bản vá có sẵn: `o-nhap-tien-dau-cham.patch` (áp lên `c85e70ff`). Chỉ sửa giao diện, không đổi API, không đổi cách lưu.
+**ĐÃ LÊN 4/12 15h59 (63483621).** Bản vá: `o-nhap-tien-dau-cham.patch` (áp lên `c85e70ff`). Chỉ sửa giao diện, không đổi API, không đổi cách lưu.
 - Thêm `lib/shared/money-input.ts`:
   - `groupMoney` tự thêm dấu chấm khi gõ số thường; có chữ (`500tr`, `1,2 tỷ`, `450k`) thì để nguyên;
   - `caretAfterGroup` giữ con trỏ đứng sau chữ số vừa gõ.
@@ -144,7 +144,7 @@ Năm phần dưới đây đi chung **một nhánh**, **một lần build** và 
 - `app/zalo-link-guide.tsx:13`: `ZALO_BOT_LINK = ''` được ghi cứng trong code.
 - Vì vậy web thật không bao giờ hiện mã QR, khung chỉ ghi "Chưa có mã QR bot".
 
-**Thiết kế.** Bản vá có sẵn: `link-bot-zalo.patch` (áp lên `c85e70ff`, độc lập với Phần F).
+**ĐÃ LÊN 4/12 15h59 (63483621).** Bản vá: `link-bot-zalo.patch` (áp lên `c85e70ff`, độc lập với Phần F).
 - `lib/zalo/bot-link.ts`:
   - `normalizeBotLink` chỉ nhận https của Zalo (`zalo.me`, `*.zapps.me`, `*.zaloapp.com`), không nhận user/pass/cổng, tối đa 300 ký tự;
   - đọc và ghi khoá `app_settings` `zalo_bot_link`;
@@ -172,5 +172,5 @@ Năm phần dưới đây đi chung **một nhánh**, **một lần build** và 
 4. Theo dõi đến khi các bảng dựng xong. Sáng 5/12 kiểm ảnh báo sếp 8h và 9h30.
 
 **Lùi lại.**
-- Chép `C:\thp\sao-luu\chay-node-truoc-viecton-0412.ps1` đè `chay-node.ps1` và khởi động lại. Khi đó web về `c85e70ff`.
+- Chép `C:\thp\sao-luu\chay-node-truoc-viecton-0412.ps1` đè `chay-node.ps1` và khởi động lại. Khi đó web về `63483621`.
 - Bản cũ thấy mốc tính khác thì tự dựng lại bảng về cách cũ trong đêm. Nếu cần quay lại ngay, khôi phục DB từ bản sao lưu.
