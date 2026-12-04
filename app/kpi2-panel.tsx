@@ -16,7 +16,7 @@ import { LINE_LABEL, type LineKey } from '@/lib/reports/mkt-product-split';
 import { upsellOf, type UpsellRow } from '@/lib/reports/cskh-upsell';
 import { qtyOf, type QtyBySeller } from '@/lib/reports/seller-product-qty';
 import { apiJson } from './api-fetch';
-import { parseMoney, type TargetItem } from './targets-panel';
+import { moneyChange, parseMoney, type TargetItem } from './targets-panel';
 import { ChartCard, EmptyState, ErrorBox, SkeletonTable, pct, shortMoney, toast, vi } from './ui-kit';
 import { useApi } from './use-api';
 
@@ -150,7 +150,7 @@ export function Kpi2Panel({ seen, dept, teams, rows, period, end, editMonth, own
         <label htmlFor={id} className="block truncate text-[11px] text-ink-3">{f.label}</label>
         {editableHere
           ? <Input id={id} className="num mt-0.5 h-7 px-1.5 text-right text-[13px]" inputMode="decimal" value={shown(k, f)} placeholder="KPI tháng"
-              onChange={(e) => setDraft((d) => ({ ...d, [k]: { ...d[k], [f.key]: e.target.value } }))} />
+              onChange={(e) => setDraft((d) => ({ ...d, [k]: { ...d[k], [f.key]: f.kind === 'money' ? moneyChange(e) : e.target.value } }))} />
           : <p id={id} className="num mt-0.5 text-right text-[13px] font-semibold">{fmt(f, monthValue(editMonth, k, f.key, ids))}</p>}
         <p className="num mt-0.5 text-right text-[11px] text-ink-3">đạt {fmt(f, got)}{p !== null && <span className={p >= 100 ? 'text-good' : 'text-warn'}> · {pct(p, 0)}</span>}</p>
       </div>

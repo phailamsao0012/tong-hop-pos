@@ -23,7 +23,7 @@ import type { OverviewReport } from './overview-view';
 import { setPeriodRange } from './period-store';
 import { setPosIds, usePosIds } from './pos-store';
 import { useGoalShare } from './goal-share-store';
-import { parseMoney, type TargetItem } from './targets-panel';
+import { moneyChange, parseMoney, type TargetItem } from './targets-panel';
 import { setHrUnit, useBranch, useHrUnit, useTeamChoice } from './team-store';
 import { ChartCard, Definitions, EmptyState, ErrorBox, SkeletonTable, pct, shortMoney, toast, vi } from './ui-kit';
 import { useApi } from './use-api';
@@ -119,7 +119,7 @@ function AmountField({ id, label, value, onChange, placeholder, inputMode = 'num
   return (
     <label htmlFor={id} className="flex min-w-0 flex-col gap-1 text-[12px] text-ink-2">
       {label}
-      <Input id={id} className="num h-9 text-right" inputMode={inputMode} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <Input id={id} className="num h-9 text-right" inputMode={inputMode} value={value} placeholder={placeholder} onChange={(e) => onChange(inputMode === 'numeric' ? moneyChange(e) : e.target.value)} />
     </label>
   );
 }

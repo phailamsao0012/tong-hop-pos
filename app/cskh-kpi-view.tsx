@@ -17,7 +17,7 @@ import { kpiNeedPerDay, kpiNeedTotal } from '@/lib/kpi/kpi-need';
 import { closeRateOf, closeRateOfMany } from '@/lib/reports/metrics';
 import { useMetricSettings } from './metric-settings';
 import { Th, ChartCard, ErrorBox, InfoTip, KpiCard, PageHeader, ProgressBar, SkeletonTable, TableWrap, Tooltip, money, pct, short, toast, vi } from './ui-kit';
-import { daysInMonth, parseMoney, type TargetItem } from './targets-panel';
+import { daysInMonth, moneyChange, parseMoney, type TargetItem } from './targets-panel';
 import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
 import { usePosIds, usePosStaffFilter } from './pos-store';
@@ -225,7 +225,7 @@ function TeamKpiView({ team }: { team: KpiTeam }) {
   const moneyInput = (id: string, name: string) => {
     const shown = draft[id] ?? (items[id]?.revenue ? vi.format(items[id].revenue) : '');
     return <Input inputMode="numeric" className={`${NUM_INPUT} w-28`} placeholder="0" value={shown} aria-label={`KPI doanh thu ${name}`}
-      onChange={(e) => setDraft((d) => ({ ...d, [id]: e.target.value }))}
+      onChange={(e) => setDraft((d) => ({ ...d, [id]: moneyChange(e) }))}
       onBlur={(e) => { set(id, 'revenue', parseMoney(e.target.value)); setDraft((d) => { const n = { ...d }; delete n[id]; return n; }); }} />;
   };
 
@@ -264,7 +264,7 @@ function TeamKpiView({ team }: { team: KpiTeam }) {
       <ChartCard icon={Target} title={`KPI theo đầu người · ${monthLabel}`} subtitle={`Doanh thu đơn chốt (đơn đã xác nhận, như Pancake) của từng nhân viên ${label} · nhập số thường (3000000) hoặc 3tr, 1.5 tỷ`} loading={!loaded}
         action={<div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-2 py-1.5">
           <Wand2 size={14} className="text-primary" aria-hidden="true" /><span className="text-xs font-medium text-ink-2">Áp cho tất cả:</span>
-          <Input id={`${team}-bulk-revenue`} inputMode="numeric" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Doanh thu" aria-label="KPI doanh thu áp cho tất cả" value={bulk.revenue} onChange={(e) => setBulk((b) => ({ ...b, revenue: e.target.value }))} />
+          <Input id={`${team}-bulk-revenue`} inputMode="numeric" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Doanh thu" aria-label="KPI doanh thu áp cho tất cả" value={bulk.revenue} onChange={(e) => setBulk((b) => ({ ...b, revenue: moneyChange(e) }))} />
           {isSale && <Input id={`${team}-bulk-rate`} inputMode="decimal" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Tỉ lệ chốt %" aria-label="KPI tỉ lệ chốt áp cho tất cả" value={bulk.rate} onChange={(e) => setBulk((b) => ({ ...b, rate: e.target.value }))} />}
           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={applyBulk} disabled={!bulk.revenue && !bulk.rate && !bulk.days}>Áp dụng</Button>
         </div>}>

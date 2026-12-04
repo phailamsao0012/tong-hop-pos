@@ -1,7 +1,7 @@
 'use client';
 
 // Cấu hình mục tiêu tháng: doanh thu đơn chốt và số đơn chốt cho từng POS và từng nhân viên.
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { PosBadge } from './pos-badge';
 import { Copy, RotateCcw, RotateCw, Save, Target, Undo2, X } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -13,6 +13,7 @@ import { todayVn } from '@/lib/shared/report-time';
 import { Th, ChartCard, ErrorBox, InfoTip, SkeletonTable, TableWrap, Tooltip, money, pct, posVar, toast, vi } from './ui-kit';
 import { parseRate } from '@/lib/kpi/kpi-pace';
 import { usePosIds, usePosStaffFilter } from './pos-store';
+import { caretAfterGroup, groupMoney } from '@/lib/shared/money-input';
 // Nạp muộn để không vòng import (overview-view cũng import file này).
 const PosChips = lazy(() => import('./overview-view').then((m) => ({ default: m.PosChips })));
 
@@ -35,6 +36,17 @@ export function parseMoney(v: string) {
   if (!m) return Math.round(Number(v.replace(/\D/g, '')) || 0); // số thường, chấp nhận dấu chấm ngăn hàng nghìn
   const n = Number(m[1]) || 0;
   return Math.round(n * (m[2] === 'tr' || m[2] === 'triệu' || m[2] === 'trieu' || m[2] === 'm' ? 1e6 : 1e9));
+}
+
+export { groupMoney };
+/** Ô nhập tiền (anh Vũ 04/12/2026): gõ số thì tự thêm dấu chấm hàng nghìn, con trỏ đứng yên sau chữ số vừa gõ. Dùng trong onChange. */
+export function moneyChange(e: ChangeEvent<HTMLInputElement>) {
+  const el = e.target, raw = el.value, out = groupMoney(raw);
+  if (out !== raw) {
+    const pos = caretAfterGroup(raw, el.selectionStart ?? raw.length, out);
+    requestAnimationFrame(() => { if (document.activeElement === el) el.setSelectionRange(pos, pos); });
+  }
+  return out;
 }
 
 export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
@@ -166,7 +178,7 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
     const shown = draft[k] ?? (items[k]?.revenue ? vi.format(items[k].revenue) : '');
     return (
       <Input inputMode="numeric" className={`${NUM_INPUT} w-36`} placeholder="0" disabled={!canEdit} value={shown} aria-label={`Doanh thu mục tiêu ${name}`}
-        onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))}
+        onChange={(e) => setDraft((d) => ({ ...d, [k]: moneyChange(e) }))}
         onBlur={(e) => { const v = parseMoney(e.target.value); set(scope, refId, 'revenue', v); setDraft((d) => { const n = { ...d }; delete n[k]; return n; }); }} />
     );
   };
