@@ -68,3 +68,10 @@ export async function loadRecipients(db: D1Database): Promise<RecipientMap> {
   const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(REPORT_RECIPIENTS_KEY).first<{ value: string }>().catch(() => null);
   return parseRecipients(row?.value ?? null);
 }
+
+/** Id tài khoản vai trò Giám đốc (đang hoạt động) trong danh sách user_id cho trước. */
+export async function directorUserIds(db: D1Database, userIds: string[]): Promise<Set<string>> {
+  if (!userIds.length) return new Set();
+  const rows = (await db.prepare(`SELECT id FROM users WHERE disabled=0 AND role='director' AND id IN (${userIds.map(() => '?').join(',')})`).bind(...userIds).all<{ id: string }>()).results;
+  return new Set(rows.map((r) => r.id));
+}

@@ -102,7 +102,7 @@ void test('sếp vai trò Giám đốc: mặc định nhận báo cáo ca từng
   f.raw.prepare('UPDATE zalo_contacts SET chat_id=id WHERE id=?').run(other.id);
   await f.tick('08:00'); f.clear();
   await f.tick('12:00');
-  const teamCopies = (c: Contact) => f.to(c).filter((t) => /^📊 Team/.test(t)).length;
+  const teamCopies = (c: Contact) => f.to(c).filter((t) => t.startsWith('📊 Team')).length;
   assert.equal(teamCopies(f.boss), 2, 'Giám đốc nhận bản từng team (2 team)');
   assert.equal(teamCopies(other), 0, 'sếp thường không nhận như cũ');
   await writeZaloSetting(f.db, REPORT_RECIPIENTS_KEY, { [f.boss.id]: { slots: false }, [other.id]: { slots: true } });
