@@ -147,15 +147,15 @@ Năm phần dưới đây đi chung **một nhánh**, **một lần build** và 
 **Thiết kế.** Bản vá có sẵn: `link-bot-zalo.patch` (áp lên `c85e70ff`, độc lập với Phần F).
 - `lib/zalo/bot-link.ts`:
   - `normalizeBotLink` chỉ nhận https của Zalo (`zalo.me`, `*.zapps.me`, `*.zaloapp.com`), không nhận user/pass/cổng, tối đa 300 ký tự;
-  - đọc và ghi khoá `app_settings` `zalo_bot_link`.
+  - đọc và ghi khoá `app_settings` `zalo_bot_link`;
+  - chưa đặt thì dùng link mặc định `https://zalo.me/1807516381377104997` (bot anh gửi 4/12, link công khai, PC đã mở thử đúng bot);
+  - dán nhầm link trang quản trị `bot.zaloplatforms.com/bots/<số>` thì tự đổi sang `zalo.me/<số>`.
 - `app/api/zalo/bot-link/route.ts`:
   - GET: người đã đăng nhập đọc được link;
   - PUT: chỉ chủ hệ thống, link sai thì trả lỗi 400.
 - `app/zalo-link-guide.tsx`: khung "Nối Zalo" tự đọc link.
-  - Có link thì hiện mã QR.
-  - Chưa có link và người xem là chủ hệ thống: hiện ô "Dán link bot Zalo (làm một lần)" ngay trong khung.
-  - Chưa có link và người xem không phải chủ: hiện cách tìm bot trong Zalo.
-  - Chủ hệ thống có nút "Đổi link bot".
+  - Lên web là có mã QR ngay, anh không phải dán gì.
+  - Chủ hệ thống có nút "Đổi link bot" khi sau này đổi bot.
 - Không ghi dữ liệu khi lên web. `app_settings` chỉ đổi khi anh tự dán link.
 
 **Kiểm.** `tests/zalo-bot-link.test.ts` (link giả).
