@@ -246,7 +246,7 @@ export function StaffProfilePage({ onBack }: { onBack?: () => void }) {
   useEffect(() => {
     if (!id) return;
     let live = true;
-    const url = `/api/reports/staff-profile?id=${encodeURIComponent(id)}${key ? `&pos=${encodeURIComponent(key)}` : ''}`;
+    const url: `/api/${string}` = `/api/reports/staff-profile?id=${encodeURIComponent(id)}${key ? `&pos=${encodeURIComponent(key)}` : ''}`;
     const fresh = () => {
       setRefreshing(true);
       void apiJson<StaffProfile>(`${url}&fresh=1`)
