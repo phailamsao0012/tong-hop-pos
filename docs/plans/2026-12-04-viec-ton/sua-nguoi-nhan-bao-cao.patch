@@ -1,0 +1,51 @@
+diff --git a/app/api/giao-viec/nguoi-nhan/route.ts b/app/api/giao-viec/nguoi-nhan/route.ts
+index b6cccd5..4a9a77a 100644
+--- a/app/api/giao-viec/nguoi-nhan/route.ts
++++ b/app/api/giao-viec/nguoi-nhan/route.ts
+@@ -1,6 +1,6 @@
+ import { bossRoute } from '../me/route';
+ import { listContacts, writeZaloSetting } from '@/lib/zalo/zalo-work';
+-import { REPORT_RECIPIENTS_KEY, loadRecipients, validateRecipients } from '@/lib/zalo/report-recipients';
++import { REPORT_RECIPIENTS_KEY, directorUserIds, loadRecipients, validateRecipients } from '@/lib/zalo/report-recipients';
+ 
+ // Ai nhận báo cáo nào (Giao việc → Cài đặt báo cáo, anh Vũ 04/12/2026). Xem: người được giao việc. Lưu: chỉ chủ hệ thống.
+ // Hàng = sếp và leader đang hoạt động, đã nối Zalo. director: sếp có tài khoản vai trò Giám đốc (mặc định nhận báo cáo sáng / ca từng team).
+@@ -8,9 +8,7 @@ export async function GET(request: Request) {
+   return bossRoute(request, async (db, _actor, user) => {
+     const contacts = (await listContacts(db)).filter((c) => c.active && c.chat_id && (c.kind === 'boss' || c.kind === 'leader'));
+     const userIds = contacts.map((c) => c.user_id).filter((x): x is string => !!x);
+-    const directors = userIds.length
+-      ? new Set((await db.prepare(`SELECT id FROM users WHERE disabled=0 AND role='director' AND id IN (${userIds.map(() => '?').join(',')})`).bind(...userIds).all<{ id: string }>()).results.map((r) => r.id))
+-      : new Set<string>();
++    const directors = await directorUserIds(db, userIds);
+     return {
+       people: contacts.map((c) => ({ id: c.id, name: c.name, kind: c.kind, team: c.team_name || '', director: c.kind === 'boss' && !!c.user_id && directors.has(c.user_id) })),
+       recipients: await loadRecipients(db),
+diff --git a/lib/zalo/report-recipients.ts b/lib/zalo/report-recipients.ts
+index 22d5633..8a30c4d 100644
+--- a/lib/zalo/report-recipients.ts
++++ b/lib/zalo/report-recipients.ts
+@@ -68,3 +68,10 @@ export async function loadRecipients(db: D1Database): Promise<RecipientMap> {
+   const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(REPORT_RECIPIENTS_KEY).first<{ value: string }>().catch(() => null);
+   return parseRecipients(row?.value ?? null);
+ }
++
++/** Id tài khoản vai trò Giám đốc (đang hoạt động) trong danh sách user_id cho trước. */
++export async function directorUserIds(db: D1Database, userIds: string[]): Promise<Set<string>> {
++  if (!userIds.length) return new Set();
++  const rows = (await db.prepare(`SELECT id FROM users WHERE disabled=0 AND role='director' AND id IN (${userIds.map(() => '?').join(',')})`).bind(...userIds).all<{ id: string }>()).results;
++  return new Set(rows.map((r) => r.id));
++}
+diff --git a/tests/zalo-recipients.test.ts b/tests/zalo-recipients.test.ts
+index 89c625c..47af11f 100644
+--- a/tests/zalo-recipients.test.ts
++++ b/tests/zalo-recipients.test.ts
+@@ -102,7 +102,7 @@ void test('sếp vai trò Giám đốc: mặc định nhận báo cáo ca từng
+   f.raw.prepare('UPDATE zalo_contacts SET chat_id=id WHERE id=?').run(other.id);
+   await f.tick('08:00'); f.clear();
+   await f.tick('12:00');
+-  const teamCopies = (c: Contact) => f.to(c).filter((t) => /^📊 Team/.test(t)).length;
++  const teamCopies = (c: Contact) => f.to(c).filter((t) => t.startsWith('📊 Team')).length;
+   assert.equal(teamCopies(f.boss), 2, 'Giám đốc nhận bản từng team (2 team)');
+   assert.equal(teamCopies(other), 0, 'sếp thường không nhận như cũ');
+   await writeZaloSetting(f.db, REPORT_RECIPIENTS_KEY, { [f.boss.id]: { slots: false }, [other.id]: { slots: true } });
