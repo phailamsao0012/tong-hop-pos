@@ -147,12 +147,12 @@ void test('báo cáo ca: Leader gắn tài khoản nhận ảnh của từng tea
   assert.match(f.photos.find((p) => p.chat === f.boss.id)!.caption, /Team A[\s\S]*Team B|Team B[\s\S]*Team A/);
 });
 
-void test('báo cáo tổng quan cho sếp (14/11/2026): 8h và mỗi ca, sếp nhận 2 ảnh bossReport, không còn ảnh gộp cũ', async () => {
+void test('lịch báo cáo sếp riêng (04/12/2026): 8h, 10h, 12h, 15h, 17h, 22h đủ ảnh từ 0h; 9h30 Sale + MKT trọn ngày hôm qua; không gửi trùng', async () => {
   const f = await fixture();
   const calls: { day: string; hour: string; morning: boolean }[] = [];
   const bossData = async (day: string, hour: string, morning: boolean) => {
     calls.push({ day, hour, morning });
-    return { day, until: morning ? null : `${Number(hour)}h`, title: 't', range: 'r', company: { net: 0, orders: 0, yesterday: 0 },
+    return { day, until: morning ? null : `${Number(hour.slice(0, 2))}h`, title: 't', range: 'r', company: { net: 0, orders: 0, yesterday: 0 },
       sale: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, base: 0, closed: 0, prevBase: 0, prevClosed: 0, packed: 0, returned: 0, cancelled: 0, teams: [], people: [] },
       cskh: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, orders: 0, prevOrders: 0, base: 0, closed: 0, prevBase: 0, prevClosed: 0, teams: [], people: [] },
       mkt: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, leads: 0, monthLeads: 0, leadsGoal: null, cost: 0, teams: [], people: [] },
@@ -160,15 +160,54 @@ void test('báo cáo tổng quan cho sếp (14/11/2026): 8h và mỗi ca, sếp 
   };
   f.photoOk.value = true;
   const tick = (time: string) => maybeZaloTick(at(time), { db: f.db, send: f.send, snapshot: async () => ({ total: 100, orders: 1, people: {} }), morningData: f.morningData, sendPhoto: f.sendPhoto, bossData });
+  const toBoss = () => f.photos.filter((p) => p.chat === f.boss.id);
   await tick('08:00');
-  await tick('12:00');
-  // 8h: 2 báo cáo riêng — trọn ngày hôm qua và hôm nay 0h→8h (anh Vũ 15/11/2026); 12h: 1 báo cáo.
-  assert.deepEqual(calls.map((c) => [c.hour, c.morning]), [['08', true], ['08', false], ['12', false]]);
-  const toBoss = f.photos.filter((p) => p.chat === f.boss.id);
-  assert.equal(toBoss.length, 6, '2 ảnh mỗi báo cáo');
+  // 8h: chỉ báo cáo hôm nay 0h→8h (bỏ lượt tổng kết hôm qua lúc 8h); leader vẫn nhận báo cáo sáng.
+  assert.deepEqual(calls.map((c) => [c.hour, c.morning]), [['08', false]]);
+  assert.equal(toBoss().length, 2, 'chưa bật 5 ảnh: 2 ảnh kiểu cũ');
+  assert.ok(f.photos.some((p) => p.chat === f.leader.id), 'leader nhận báo cáo 8h');
+  await tick('08:00'); await tick('09:00');
+  assert.equal(calls.length, 1, 'cùng giờ chạy lại không gửi trùng; 9h không có lịch sếp');
+  await tick('09:30');
+  assert.deepEqual(calls.at(-1), { day: '2026-10-27', hour: '09:30', morning: true });
+  const y = toBoss().slice(2);
+  assert.equal(y.length, 2, '9h30: 2 ảnh');
+  assert.match(y[0].caption, /^1\/2 · Sale/); assert.match(y[1].caption, /^2\/2 · Marketing/);
+  await tick('09:30');
+  f.photos.length = 0;
+  for (const t of ['10:00', '12:00', '15:00', '17:00', '22:00']) await tick(t);
+  assert.deepEqual(calls.map((c) => c.hour), ['08', '09:30', '10', '12', '15', '17', '22']);
+  assert.ok(calls.slice(2).every((c) => !c.morning && c.day === '2026-10-27'));
+  assert.equal(toBoss().length, 10);
+  // Leader vẫn theo giờ ca cũ: 12h, 17h, 22h (không nhận 10h, 15h).
+  assert.equal(f.photos.filter((p) => p.chat === f.leader.id).length, 3);
   const kinds = f.raw.prepare("SELECT value FROM app_settings WHERE key LIKE 'zalo_img:%'").all().map((r) => JSON.parse((r as { value: string }).value).kind);
   assert.ok(kinds.includes('bossReport'));
   assert.ok(!kinds.includes('bossSlot'), 'không gửi ảnh gộp cũ');
+  // Tắt "Gửi báo cáo cho sếp": không gửi ở giờ nào.
+  await writeZaloSetting(f.db, 'zalo_report_v1', { boss: { send: false } });
+  await writeZaloSetting(f.db, 'zalo_tick_v1', { morningTest: 'anh-1' });
+  const n = calls.length;
+  for (const t of ['08:00', '09:30', '10:00']) await tick(t);
+  assert.equal(calls.length, n);
+});
+
+void test('lịch sếp đổi giờ ở Cài đặt báo cáo (giờ lẻ 10:30, không gửi hôm qua)', async () => {
+  const f = await fixture();
+  const hours: string[] = [];
+  const bossData = async (day: string, hour: string, morning: boolean) => {
+    hours.push(`${hour}${morning ? '*' : ''}`);
+    return { day, until: '1h', title: 't', range: 'r', company: { net: 0, orders: 0, yesterday: 0 },
+      sale: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, base: 0, closed: 0, prevBase: 0, prevClosed: 0, packed: 0, returned: 0, cancelled: 0, teams: [], people: [] },
+      cskh: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, orders: 0, prevOrders: 0, base: 0, closed: 0, prevBase: 0, prevClosed: 0, teams: [], people: [] },
+      mkt: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, leads: 0, monthLeads: 0, leadsGoal: null, cost: 0, teams: [], people: [] },
+      pos: [], ship: { packed: 0, closed: 0, vtp: 0, spx: 0 }, overdueTasks: 0 };
+  };
+  await writeZaloSetting(f.db, 'zalo_report_v1', { boss: { send: true, cumulative: true, times: ['10:30', '20:00'], yesterdayTime: null } });
+  f.photoOk.value = true;
+  const tick = (time: string) => maybeZaloTick(at(time), { db: f.db, send: f.send, snapshot: async () => ({ total: 100, orders: 1, people: {} }), morningData: f.morningData, sendPhoto: f.sendPhoto, bossData });
+  for (const t of ['08:00', '09:30', '10:00', '10:30', '12:00', '20:00']) await tick(t);
+  assert.deepEqual(hours, ['10:30', '20']);
 });
 
 void test('gửi ngay báo cáo sếp (14/11/2026): sendBossReportNow gửi 2 ảnh mốc 22h, cắt số đúng 22h', async () => {
@@ -188,4 +227,29 @@ void test('gửi ngay báo cáo sếp (14/11/2026): sendBossReportNow gửi 2 �
   assert.deepEqual(calls.map((c) => [c.day, c.hour, c.morning, new Date(c.now).toISOString()]), [['2026-11-14', '22', false, '2026-11-14T15:00:00.000Z']]);
   assert.equal(f.photos.filter((p) => p.chat === f.boss.id).length, 2);
   assert.ok(out.every((o) => o.photo) && out.length === 2);
+});
+
+void test('gửi ngay báo cáo sếp nhận giờ mới (04/12/2026): "08" là hôm nay 0h–8h, "15", "09:30" là Sale + MKT trọn ngày hôm qua', async () => {
+  const f = await fixture();
+  const { sendBossReportNow } = await import('../lib/zalo/zalo-tick');
+  const calls: [string, string, boolean, string][] = [];
+  const bossData = async (day: string, hour: string, morning: boolean, now?: number) => {
+    calls.push([day, hour, morning, new Date(now ?? 0).toISOString()]);
+    return { day, until: morning ? null : 'x', title: 't', range: 'r', company: { net: 0, orders: 0, yesterday: 0 },
+      sale: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, base: 0, closed: 0, prevBase: 0, prevClosed: 0, packed: 0, returned: 0, cancelled: 0, teams: [], people: [] },
+      cskh: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, orders: 0, prevOrders: 0, base: 0, closed: 0, prevBase: 0, prevClosed: 0, teams: [], people: [] },
+      mkt: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, leads: 0, monthLeads: 0, leadsGoal: null, cost: 0, teams: [], people: [] },
+      pos: [], ship: { packed: 0, closed: 0, vtp: 0, spx: 0 }, overdueTasks: 0 };
+  };
+  f.photoOk.value = true;
+  const o = { sendPhoto: f.sendPhoto, send: f.send, bossData };
+  assert.equal((await sendBossReportNow(f.db, '2026-12-04', '08', o)).length, 2);
+  assert.equal((await sendBossReportNow(f.db, '2026-12-04', '15', o)).length, 2);
+  const y = await sendBossReportNow(f.db, '2026-12-04', '09:30', o);
+  assert.deepEqual(y.map((x) => x.label.split(' ')[0]), ['sale', 'marketing']);
+  assert.deepEqual(calls, [
+    ['2026-12-04', '08', false, '2026-12-04T01:00:00.000Z'],
+    ['2026-12-04', '15', false, '2026-12-04T08:00:00.000Z'],
+    ['2026-12-04', '09:30', true, '2026-12-04T02:30:00.000Z'],
+  ]);
 });
