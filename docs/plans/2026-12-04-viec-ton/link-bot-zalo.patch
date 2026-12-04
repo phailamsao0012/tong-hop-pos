@@ -1,0 +1,183 @@
+diff --git a/app/api/zalo/bot-link/route.ts b/app/api/zalo/bot-link/route.ts
+new file mode 100644
+index 0000000..8c98bc3
+--- /dev/null
++++ b/app/api/zalo/bot-link/route.ts
+@@ -0,0 +1,22 @@
++import { env } from 'cloudflare:workers';
++import { forbidden, getSessionUser, unauthorized } from '@/lib/auth/auth';
++import { isOwner } from '@/lib/auth/access';
++import { normalizeBotLink, readBotLink, saveBotLink } from '@/lib/zalo/bot-link';
++
++// Link bot Zalo cho khung "Nối Zalo" (lib/zalo/bot-link.ts): ai mở được khung đều đọc; chỉ chủ hệ thống đặt hoặc xoá.
++export async function GET() {
++  const user = await getSessionUser();
++  if (!user) return unauthorized();
++  return Response.json({ link: await readBotLink(env.DB), canEdit: isOwner(user) }, { headers: { 'Cache-Control': 'private, no-store' } });
++}
++
++export async function PUT(request: Request) {
++  const user = await getSessionUser();
++  if (!user) return unauthorized();
++  if (!isOwner(user)) return forbidden();
++  const body = await request.json().catch(() => null) as { link?: unknown } | null;
++  const link = normalizeBotLink(body?.link);
++  if (link === null) return Response.json({ error: 'Link không đúng. Dán link bot Zalo dạng https://zalo.me/…' }, { status: 400 });
++  await saveBotLink(env.DB, link);
++  return Response.json({ link, canEdit: true });
++}
+diff --git a/app/zalo-link-guide.tsx b/app/zalo-link-guide.tsx
+index 6287d37..19ada39 100644
+--- a/app/zalo-link-guide.tsx
++++ b/app/zalo-link-guide.tsx
+@@ -2,17 +2,54 @@
+ 
+ // Khung hướng dẫn nối Zalo: bấm "Gắn Zalo" ở Chia team thì mở luôn các bước, kèm mã 6 số của người đó (anh Vũ 07/11/2026).
+ // Mỗi bước là hình màn hình điện thoại có mũi tên chỉ chỗ bấm (anh Vũ 07/11/2026: "làm ảnh màn hình điện thoại thực tế, chỉ mũi tên vào").
+-// Link bot thật chưa có: web thật hiện chỗ chờ, bản chạy thử (demo / máy) hiện mã QR ảo để xem cách làm.
+-import { useMemo, type ReactNode } from 'react';
++// Link bot đọc từ cài đặt (lib/zalo/bot-link.ts, anh Vũ 04/12/2026 "giải quyết triệt để"): chủ hệ thống dán một lần ngay trong khung này.
++// Chưa có link: chủ thấy ô dán link, người khác thấy cách tìm bot trong Zalo. Bản chạy thử (demo) hiện mã QR ảo để xem cách làm.
++import { useEffect, useMemo, useState, type ReactNode } from 'react';
+ import QRCode from 'qrcode';
+ import { ArrowLeft, Bot, ContactRound, Ellipsis, History, Image as ImageIcon, Images, LayoutGrid, List, MessageCircle, Mic, Newspaper, Pin, Plus, ScanLine, ScanQrCode, Search, SendHorizontal, Smile, SquareUser, UserRound, X } from 'lucide-react';
+ import type { TeamZaloState } from '@/lib/zalo/team-link';
+ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
++import { Button } from '@/components/ui/button';
++import { Input } from '@/components/ui/input';
++import { apiJson } from './api-fetch';
+ 
+-/** Link mở bot Zalo của công ty. Để trống tới khi anh gửi link thật. */
+-export const ZALO_BOT_LINK = '';
++/** Tên bot trên Zalo, để người nối tự tìm khi chưa có link. */
++const BOT_NAME = 'Bot Quản Lý MEGATECH';
+ const DEMO_BOT_LINK = 'https://zalo.me/0000000000';
+ 
++type BotLink = { link: string; canEdit: boolean };
++function useBotLink(open: boolean) {
++  const [state, setState] = useState<BotLink | null>(null);
++  useEffect(() => {
++    if (!open) return;
++    let live = true;
++    apiJson<BotLink>('/api/zalo/bot-link').then((r) => { if (live) setState(r); }, () => { if (live) setState({ link: '', canEdit: false }); });
++    return () => { live = false; };
++  }, [open]);
++  return [state, setState] as const;
++}
++
++/** Ô chủ hệ thống dán link bot ngay trong khung nối (lưu một lần cho mọi người). */
++function BotLinkForm({ onSaved }: { onSaved: (r: BotLink) => void }) {
++  const [value, setValue] = useState('');
++  const [busy, setBusy] = useState(false);
++  const [error, setError] = useState('');
++  const save = async () => {
++    setBusy(true); setError('');
++    try { onSaved(await apiJson<BotLink>('/api/zalo/bot-link', 'PUT', { link: value })); }
++    catch (e) { setError(e instanceof Error ? e.message : 'Không lưu được.'); } finally { setBusy(false); }
++  };
++  return (
++    <form className="grid w-60 gap-1.5 text-left" onSubmit={(e) => { e.preventDefault(); if (value.trim()) void save(); }}>
++      <label htmlFor="zalo-bot-link" className="text-[12px] font-medium text-ink-2">Dán link bot Zalo (làm một lần)</label>
++      <Input id="zalo-bot-link" value={value} onChange={(e) => setValue(e.target.value)} placeholder="https://zalo.me/…" className="h-8 text-[13px]" />
++      <span className="text-[11px] text-ink-3">Lấy ở trang quản lý bot: mở bot, bấm Chia sẻ rồi sao chép link. Lưu xong, mọi khung nối Zalo đều có mã QR.</span>
++      {error && <span role="alert" className="text-[11px] text-bad">{error}</span>}
++      <Button type="submit" size="sm" disabled={busy || !value.trim()}>{busy ? 'Đang lưu…' : 'Lưu link bot'}</Button>
++    </form>
++  );
++}
++
+ function useQr(link: string) {
+   // Vẽ QR bằng ô vuông SVG ngay trên máy, không gọi dịch vụ ngoài.
+   return useMemo(() => {
+@@ -172,7 +209,9 @@ function Step({ n, title, note, children }: { n: number; title: string; note?: R
+ }
+ 
+ export function ZaloLinkGuide({ open, name, code, demo, onClose }: { open: boolean; name: string; code: string; demo: boolean; onClose: () => void }) {
+-  const link = ZALO_BOT_LINK || (demo ? DEMO_BOT_LINK : '');
++  const [bot, setBot] = useBotLink(open);
++  const realLink = bot?.link ?? '';
++  const link = realLink || (demo ? DEMO_BOT_LINK : '');
+   const qr = useQr(link);
+   return (
+     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+@@ -183,12 +222,15 @@ export function ZaloLinkGuide({ open, name, code, demo, onClose }: { open: boole
+         </DialogHeader>
+         <div className="flex flex-wrap items-center justify-center gap-4 rounded-xl border border-[var(--primary)] bg-tint-2 p-3">
+           {link ? (qr && <a href={link} target="_blank" rel="noreferrer" title="Đang xem trên điện thoại thì bấm vào mã để mở Zalo"><QrSvg qr={qr} className="size-32 rounded-lg border border-line p-1" /></a>)
+-            : <span className="grid size-32 place-items-center rounded-lg border border-dashed border-line p-2 text-center text-[11px] text-ink-3">Chưa có mã QR bot. Chủ hệ thống thêm link bot Zalo thì mã hiện ở đây.</span>}
++            : !bot ? <span className="grid size-32 place-items-center rounded-lg border border-dashed border-line p-2 text-center text-[11px] text-ink-3">Đang tải…</span>
++            : bot.canEdit ? <BotLinkForm onSaved={setBot} />
++            : <span className="grid w-48 place-items-center rounded-lg border border-dashed border-line p-2 text-center text-[12px] text-ink-2">Chưa có mã QR: mở Zalo, tìm “{BOT_NAME}”, bấm Nhắn tin rồi gửi mã bên cạnh.</span>}
+           <div className="text-center">
+             <p className="text-[12px] text-ink-2">Mã nối của {name}</p>
+             <p className="num text-3xl font-bold tracking-[.2em] text-primary">{code}</p>
+             <p className="text-[11px] text-ink-3">Dùng một lần, hết hạn sau 24 giờ</p>
+-            {link && !ZALO_BOT_LINK && <p className="mt-1 text-[11px] text-warn">Mã QR ảo để xem cách làm.</p>}
++            {link && !realLink && <p className="mt-1 text-[11px] text-warn">Mã QR ảo để xem cách làm.</p>}
++            {realLink && bot?.canEdit && <button type="button" className="mt-1 text-[11px] text-ink-3 underline underline-offset-2 hover:text-primary" onClick={() => setBot({ link: '', canEdit: true })}>Đổi link bot</button>}
+           </div>
+         </div>
+         <ol className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 text-[13px] min-[26.25rem]:grid-cols-2 sm:grid-cols-3">
+diff --git a/lib/zalo/bot-link.ts b/lib/zalo/bot-link.ts
+new file mode 100644
+index 0000000..dd764cf
+--- /dev/null
++++ b/lib/zalo/bot-link.ts
+@@ -0,0 +1,30 @@
++// Link mở bot Zalo của công ty (anh Vũ 04/12/2026: "giải quyết triệt để"): chủ hệ thống dán một lần ngay trong khung "Nối Zalo",
++// lưu ở app_settings, mọi khung nối Zalo sau đó hiện mã QR. Đổi bot thì dán link mới, không cần build lại.
++export const BOT_LINK_KEY = 'zalo_bot_link';
++const HOSTS = ['zalo.me', 'zapps.me', 'zaloapp.com'];
++
++/** Chuẩn hoá link người dán: chỉ nhận https của Zalo (zalo.me, *.zapps.me, *.zaloapp.com). Trả '' khi xoá, null khi không hợp lệ. */
++export function normalizeBotLink(raw: unknown): string | null {
++  if (typeof raw !== 'string') return null;
++  const s = raw.trim();
++  if (!s) return '';
++  if (s.length > 300) return null;
++  let url: URL;
++  try { url = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`); } catch { return null; }
++  const host = url.hostname.toLowerCase();
++  if (!HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) return null;
++  if (url.username || url.password || url.port) return null;
++  url.protocol = 'https:';
++  return url.toString();
++}
++
++export async function readBotLink(db: D1Database): Promise<string> {
++  const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(BOT_LINK_KEY).first<{ value: string }>();
++  return normalizeBotLink(row?.value ?? '') ?? '';
++}
++
++export async function saveBotLink(db: D1Database, link: string) {
++  if (!link) { await db.prepare('DELETE FROM app_settings WHERE key=?').bind(BOT_LINK_KEY).run(); return; }
++  await db.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at')
++    .bind(BOT_LINK_KEY, link, new Date().toISOString()).run();
++}
+diff --git a/tests/zalo-bot-link.test.ts b/tests/zalo-bot-link.test.ts
+new file mode 100644
+index 0000000..afd385e
+--- /dev/null
++++ b/tests/zalo-bot-link.test.ts
+@@ -0,0 +1,21 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { normalizeBotLink } from '../lib/zalo/bot-link';
++
++void test('normalizeBotLink nhận link Zalo, thêm https khi thiếu', () => {
++  assert.equal(normalizeBotLink('https://zalo.me/1234567890'), 'https://zalo.me/1234567890');
++  assert.equal(normalizeBotLink('  zalo.me/1234567890 '), 'https://zalo.me/1234567890');
++  assert.equal(normalizeBotLink('http://zalo.me/abc'), 'https://zalo.me/abc');
++  assert.equal(normalizeBotLink('https://bot.zapps.me/x?y=1'), 'https://bot.zapps.me/x?y=1');
++});
++
++void test('normalizeBotLink xoá khi để trống, từ chối link lạ', () => {
++  assert.equal(normalizeBotLink(''), '');
++  assert.equal(normalizeBotLink('   '), '');
++  assert.equal(normalizeBotLink('https://evil.example/zalo.me'), null);
++  assert.equal(normalizeBotLink('https://zalo.me.evil.example/x'), null);
++  assert.equal(normalizeBotLink('javascript:alert(1)'), null);
++  assert.equal(normalizeBotLink('https://user:pw@zalo.me/x'), null);
++  assert.equal(normalizeBotLink(123), null);
++  assert.equal(normalizeBotLink(`https://zalo.me/${'a'.repeat(400)}`), null);
++});

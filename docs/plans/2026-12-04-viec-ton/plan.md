@@ -138,6 +138,28 @@ Năm phần dưới đây đi chung **một nhánh**, **một lần build** và 
 - `tests/money-input.test.ts`.
 - Typecheck 0 lỗi, lint không thêm lỗi.
 
+## Phần G. Mã QR nối Zalo lấy link bot từ cài đặt (anh 4/12 15h41 "giải quyết triệt để")
+
+**Hiện trạng.**
+- `app/zalo-link-guide.tsx:13`: `ZALO_BOT_LINK = ''` được ghi cứng trong code.
+- Vì vậy web thật không bao giờ hiện mã QR, khung chỉ ghi "Chưa có mã QR bot".
+
+**Thiết kế.** Bản vá có sẵn: `link-bot-zalo.patch` (áp lên `c85e70ff`, độc lập với Phần F).
+- `lib/zalo/bot-link.ts`:
+  - `normalizeBotLink` chỉ nhận https của Zalo (`zalo.me`, `*.zapps.me`, `*.zaloapp.com`), không nhận user/pass/cổng, tối đa 300 ký tự;
+  - đọc và ghi khoá `app_settings` `zalo_bot_link`.
+- `app/api/zalo/bot-link/route.ts`:
+  - GET: người đã đăng nhập đọc được link;
+  - PUT: chỉ chủ hệ thống, link sai thì trả lỗi 400.
+- `app/zalo-link-guide.tsx`: khung "Nối Zalo" tự đọc link.
+  - Có link thì hiện mã QR.
+  - Chưa có link và người xem là chủ hệ thống: hiện ô "Dán link bot Zalo (làm một lần)" ngay trong khung.
+  - Chưa có link và người xem không phải chủ: hiện cách tìm bot trong Zalo.
+  - Chủ hệ thống có nút "Đổi link bot".
+- Không ghi dữ liệu khi lên web. `app_settings` chỉ đổi khi anh tự dán link.
+
+**Kiểm.** `tests/zalo-bot-link.test.ts` (link giả).
+
 ## Lên web và lùi lại
 
 1. Đầu não kiểm trên cloud: typecheck 0 lỗi, test đạt hết, lint không thêm lỗi (mốc 1166), build đạt.
