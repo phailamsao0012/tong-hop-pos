@@ -111,7 +111,7 @@ export async function buildMktMonth(
 
 /** Khóa app_settings: tháng cũ đã điền xong (giá trị = MKT_EPOCH). Chưa xong thì nơi đọc quét đơn gốc như cũ. */
 export const MKT_READY_KEY = 'stats_mkt_ready';
-export const MKT_EPOCH = 2; // 2: theo ngày tạo đơn (27/11/2026)
+export const MKT_EPOCH = 3; // 2: theo ngày tạo đơn (27/11/2026); 3: tính lại mọi tháng theo luật hiện hành (plan việc tồn 04/12/2026 phần E)
 let ready = { value: false, at: 0 };
 /** Nhớ 60 giây mỗi isolate. */
 export async function mktStatsReady(db: D1Database) {

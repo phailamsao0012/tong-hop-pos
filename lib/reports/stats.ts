@@ -102,7 +102,7 @@ function sellerProductStatements(db: D1Database, posId: string, range: { start: 
 
 /** Khóa app_settings: tháng cũ của stats_daily_seller_product đã điền xong (bộ hẹn giờ ghi giá trị = SELLER_PRODUCT_EPOCH). */
 export const SELLER_PRODUCT_READY_KEY = 'stats_seller_product_ready';
-export const SELLER_PRODUCT_EPOCH = 2; // 2: theo ngày tạo đơn (27/11/2026)
+export const SELLER_PRODUCT_EPOCH = 3; // 2: theo ngày tạo đơn (27/11/2026); 3: tính lại mọi tháng theo luật hiện hành (plan việc tồn 04/12/2026 phần E)
 let sellerProductReady = { value: false, at: 0 };
 /** Đọc báo cáo sản phẩm từ bảng tính sẵn khi đã điền đủ lịch sử; chưa đủ thì nơi gọi đọc đơn gốc như cũ. Nhớ 60 giây mỗi isolate. */
 export async function sellerProductStatsReady(db: D1Database) {
@@ -196,8 +196,10 @@ export async function rebuildStats(db: D1Database, dirty: DirtyBuckets) {
         db.prepare(`SELECT ${dayExpr(revenueDate('o.'))} AS day, COALESCE(o.seller_id,'') AS seller_id, SUM(i.quantity) AS quantity
           FROM raw_pos_orders o JOIN raw_pos_order_items i ON i.order_id=o.id
           WHERE o.pos_id=? AND ${revenueDate('o.')}>=? AND ${revenueDate('o.')}<? AND o.${CLOSED} AND i.is_bonus=0 GROUP BY 1, 2`).bind(posId, startUtc, endUtc),
-        db.prepare(`SELECT ${dayExpr('seller_assigned_at')} AS day, COALESCE(seller_id,'') AS seller_id, COUNT(*) AS assigned_orders, SUM(CASE WHEN ${CLOSED} THEN 1 ELSE 0 END) AS assigned_closed_orders
-          FROM raw_pos_orders WHERE pos_id=? AND seller_assigned_at>=? AND seller_assigned_at<? AND status_code<>7 GROUP BY 1, 2`).bind(posId, startUtc, endUtc),
+        // Số được chia theo NGÀY TẠO đơn (plan việc tồn 04/12/2026 phần C, như trang Trong ngày từ 03/12): đơn đã giao sale tính vào ngày
+        // nó được tạo, không theo ngày giao. Đơn giao muộn làm bẩn ngày tạo (markDirtyOrder đánh dấu inserted_at).
+        db.prepare(`SELECT ${dayExpr('created_at')} AS day, COALESCE(seller_id,'') AS seller_id, COUNT(*) AS assigned_orders, SUM(CASE WHEN ${CLOSED} THEN 1 ELSE 0 END) AS assigned_closed_orders
+          FROM raw_pos_orders WHERE pos_id=? AND created_at>=? AND created_at<? AND seller_assigned_at IS NOT NULL AND status_code<>7 GROUP BY 1, 2`).bind(posId, startUtc, endUtc),
         // Sản phẩm của đơn chốt theo ngày tạo đơn, như "SL sản phẩm" trên Pancake lọc theo ngày tạo; theo người bán + tên dòng hàng,
         // stats_daily_product cộng lại từ đây.
         db.prepare(sellerProductSql).bind(posId, startUtc, endUtc),
@@ -278,13 +280,13 @@ export async function buildSellerProductMonth(db: D1Database, posId: string, mon
   return run(db, sellerProductStatements(db, posId, range, rows.results as Row[], existing.results as Row[], new Date().toISOString()));
 }
 
-/** Điền riêng cột assigned_closed_orders cho một (POS, tháng) — nhẹ hơn nhiều so với dựng lại cả bảng:
- * một câu đọc theo chỉ mục (pos_id, seller_assigned_at) và chỉ ghi những dòng có số > 0. Dùng cho STATS_EPOCH 6. */
+/** Điền riêng cột assigned_closed_orders cho một (POS, tháng) — nhẹ hơn nhiều so với dựng lại cả bảng; chỉ ghi những dòng có số > 0.
+ * Dùng cho STATS_EPOCH 6. Theo ngày tạo đơn như rebuildStats (plan việc tồn 04/12/2026 phần C). */
 export async function fillAssignedClosedMonth(db: D1Database, posId: string, month: string) {
   await ensureStatsSchema(db);
   const startUtc = vnDayStartUtc(`${month}-01`), endUtc = vnDayStartUtc(addDays([...monthDays(month)].pop()!, 1));
-  const rows = await db.prepare(`SELECT ${dayExpr('seller_assigned_at')} AS day, COALESCE(seller_id,'') AS seller_id, SUM(CASE WHEN ${CLOSED} THEN 1 ELSE 0 END) AS n
-    FROM raw_pos_orders INDEXED BY idx_raw_orders_pos_assignment WHERE pos_id=? AND seller_assigned_at>=? AND seller_assigned_at<? AND status_code<>7 GROUP BY 1, 2`)
+  const rows = await db.prepare(`SELECT ${dayExpr('created_at')} AS day, COALESCE(seller_id,'') AS seller_id, SUM(CASE WHEN ${CLOSED} THEN 1 ELSE 0 END) AS n
+    FROM raw_pos_orders WHERE pos_id=? AND created_at>=? AND created_at<? AND seller_assigned_at IS NOT NULL AND status_code<>7 GROUP BY 1, 2`)
     .bind(posId, startUtc, endUtc).all<{ day: string; seller_id: string; n: number }>();
   const statements = rows.results.filter((r) => Number(r.n) > 0).map((r) =>
     db.prepare('UPDATE stats_daily SET assigned_closed_orders=? WHERE id=? AND assigned_closed_orders<>?').bind(Number(r.n), `${posId}:${r.day}:${r.seller_id}`, Number(r.n)));
@@ -400,13 +402,15 @@ export const SEGMENT_READY_KEY = 'stats_segment_epoch';
 // 2 (27/11/2026): bộ thẻ mới theo thuốc chính, bỏ SK GK (lib/pancake/order-segments.ts). Đổi epoch thì bộ hẹn giờ điền lại cả bảng,
 // trong lúc đó báo cáo đọc đơn gốc (segmentStatsReady = false).
 // 3 (27/11/2026, gộp nhánh tối): bộ thẻ mới + doanh thu theo ngày tạo đơn + cột received_*, dựng lại một lần.
-export const SEGMENT_EPOCH = 3;
+// 4 (04/12/2026, plan việc tồn phần C, E): số được chia theo ngày tạo đơn; tính lại mọi tháng theo luật hiện hành.
+export const SEGMENT_EPOCH = 4;
 /** Giá trị cờ ready của bảng nhóm = cũng là cờ "bảng tính sẵn đã theo ngày tạo đơn" (revenueStatsReady). Luôn suy từ SEGMENT_EPOCH, không
  *  viết số: khi gộp nhánh khác cũng tăng SEGMENT_EPOCH thì chỉ cần tăng lên số kế tiếp, mọi nơi theo. */
 export const SEGMENT_READY_VALUE = String(SEGMENT_EPOCH);
 // Tăng số này khi đổi cách tính stats_daily để bộ hẹn giờ dựng lại toàn bộ từ đơn đã lưu (trước ở lib/ops/scheduler.ts).
 // 8: doanh thu / đơn chốt theo ngày tạo đơn + cột received_* (27/11/2026).
-export const STATS_EPOCH = 8;
+// 9: số được chia (assigned_*) theo ngày tạo đơn; tính lại mọi tháng theo luật hiện hành (plan việc tồn 04/12/2026 phần C, E).
+export const STATS_EPOCH = 9;
 /** Mốc "stats_daily đã dựng lại xong theo STATS_EPOCH": bộ hẹn giờ ghi khi hết danh sách (POS, tháng) phải dựng (27/11/2026).
  *  Lệnh tính lại thẻ chạy tay (scripts/pc/tinh-lai-the.ts) chỉ chạy khi có mốc này, để không bật cờ bảng thẻ (cũng là cờ doanh thu
  *  theo ngày tạo) trong lúc stats_daily còn nửa cũ nửa mới. */
@@ -455,7 +459,8 @@ function segmentReads(db: D1Database, posId: string, range: { start: string; end
     db.prepare(`SELECT ${dayExpr(revenueDate('o.'))} AS day, ${dimensions}, SUM(i.quantity) AS closed_quantity
       FROM raw_pos_orders o JOIN raw_pos_order_items i ON i.order_id=o.id
       WHERE o.pos_id=? AND ${revenueDate('o.')}>=? AND ${revenueDate('o.')}<? AND o.${CLOSED} AND i.is_bonus=0 GROUP BY 1,2,3,4`).bind(posId, start, end),
-    event('o.seller_assigned_at', `COUNT(*) AS assigned_orders, SUM(CASE WHEN ${CLOSED} THEN 1 ELSE 0 END) AS assigned_closed_orders`, 'AND status_code<>7'),
+    // Số được chia theo ngày tạo đơn (phần C), cùng cách với rebuildStats.
+    event('o.created_at', `COUNT(*) AS assigned_orders, SUM(CASE WHEN ${CLOSED} THEN 1 ELSE 0 END) AS assigned_closed_orders`, 'AND o.seller_assigned_at IS NOT NULL AND status_code<>7'),
     db.prepare(`SELECT id, ${STAT_COLUMNS.join(',')} FROM stats_daily_segment WHERE pos_id=? AND day>=? AND day<=?`).bind(posId, range.start, range.end),
   ];
 }
@@ -482,7 +487,6 @@ export async function segmentMonths(db: D1Database) {
   const rows = await db.prepare(`SELECT pos_id, substr(day,1,7) AS month FROM (
     SELECT pos_id, ${dayExpr('created_at')} AS day FROM raw_pos_orders
     UNION SELECT pos_id, ${dayExpr('first_closed_at')} AS day FROM raw_pos_orders
-    UNION SELECT pos_id, ${dayExpr('seller_assigned_at')} AS day FROM raw_pos_orders
   ) WHERE day IS NOT NULL GROUP BY pos_id, month ORDER BY month DESC, pos_id`).all<{pos_id: string; month: string}>();
   return rows.results.map(r => `${r.pos_id}:${r.month}`);
 }

@@ -216,8 +216,9 @@ void test('CSKH keeps original product order counts when duplicate item rows dif
 });
 
 void test('segment expression is locked to its epoch', () => {
-  // 2: bộ thẻ mới theo thuốc chính; 3: gộp nhánh tối (27/11/2026), cùng biểu thức thẻ, thêm doanh thu theo ngày tạo đơn và cột received_*.
-  const hashes: Record<number,string> = {1:'9840301b1e415b8049277632905f2861d90d61894374a1813a29cdc6602db18a',2:'69c5c9ea5f5e3d7b6fd9eeea1ff4f4c8a164d8d5095b5decca2b2eeedc75ed7e',3:'69c5c9ea5f5e3d7b6fd9eeea1ff4f4c8a164d8d5095b5decca2b2eeedc75ed7e'};
+  // 2: bộ thẻ mới theo thuốc chính; 3: gộp nhánh tối (27/11/2026), cùng biểu thức thẻ, thêm doanh thu theo ngày tạo đơn và cột received_*;
+  // 4: số được chia theo ngày tạo đơn, tính lại mọi tháng (04/12/2026), cùng biểu thức thẻ.
+  const hashes: Record<number,string> = {1:'9840301b1e415b8049277632905f2861d90d61894374a1813a29cdc6602db18a',2:'69c5c9ea5f5e3d7b6fd9eeea1ff4f4c8a164d8d5095b5decca2b2eeedc75ed7e',3:'69c5c9ea5f5e3d7b6fd9eeea1ff4f4c8a164d8d5095b5decca2b2eeedc75ed7e',4:'69c5c9ea5f5e3d7b6fd9eeea1ff4f4c8a164d8d5095b5decca2b2eeedc75ed7e'};
   assert.equal(createHash('sha256').update(segmentKeyExpr('o')).digest('hex'),hashes[SEGMENT_EPOCH], '\u0111\u1ed5i quy t\u1eafc nh\u00f3m th\u00ec t\u0103ng SEGMENT_EPOCH v\u00e0 c\u1eadp nh\u1eadt b\u0103m');
 });
 

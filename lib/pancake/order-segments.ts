@@ -140,7 +140,7 @@ export function segmentedStats(posIds: string[], startUtc: string, endUtc: strin
   const rawDaily = `stats_daily AS (
       ${baseSql}${event('created_at', values, '')} UNION ALL
       ${event(closedDate(filters), closed, `AND ${closedWhere(filters)}`)} UNION ALL
-      ${event('seller_assigned_at', { assigned_orders: '1', assigned_closed_orders: `CASE WHEN ${closedWhere(filters)} THEN 1 ELSE 0 END` }, 'AND status_code<>7')}
+      ${event('created_at', { assigned_orders: '1', assigned_closed_orders: `CASE WHEN ${closedWhere(filters)} THEN 1 ELSE 0 END` }, 'AND seller_assigned_at IS NOT NULL AND status_code<>7')}
     )`;
   const products = `stats_daily_product AS (
       SELECT o.pos_id, ${dayExpr(closedDate(filters, 'o.'))} AS day, i.product_id, MAX(i.name) AS name,
@@ -164,7 +164,7 @@ export function segmentedStats(posIds: string[], startUtc: string, endUtc: strin
   const daily = segmentReady ? `stats_daily AS (
     SELECT pos_id,seller_id,marketer_id,day,${STAT_COLUMNS.join(',')} FROM main.stats_daily_segment o
     WHERE pos_id IN (${ph}) AND day>=? AND day${base ? '<' : '<='}?${teamFilter('o.seller_id', team, true, unit)}${countedFilter('o.seller_id')}${seller}${segment}${originSql}
-    ${base ? `UNION ALL ${event('created_at', values, '')} UNION ALL ${event(closedDate(filters), closed, `AND ${closedWhere(filters)}`)} UNION ALL ${event('seller_assigned_at', { assigned_orders: '1', assigned_closed_orders: `CASE WHEN ${closedWhere(filters)} THEN 1 ELSE 0 END` }, 'AND status_code<>7')}` : ''}
+    ${base ? `UNION ALL ${event('created_at', values, '')} UNION ALL ${event(closedDate(filters), closed, `AND ${closedWhere(filters)}`)} UNION ALL ${event('created_at', { assigned_orders: '1', assigned_closed_orders: `CASE WHEN ${closedWhere(filters)} THEN 1 ELSE 0 END` }, 'AND seller_assigned_at IS NOT NULL AND status_code<>7')}` : ''}
   )` : rawDaily;
   const rawBinds = [...posIds, ...employeeIds, ...filter.binds];
   const dailyBinds = segmentReady ? [...posIds, read.start, read.end, ...employeeIds,
