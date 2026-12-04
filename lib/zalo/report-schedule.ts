@@ -24,8 +24,10 @@ export type ReportSchedule = {
   morning: { time: string; repeat: Repeat; sections: ReportSection[] };
   /** Báo cáo ca: mỗi giờ một lần, số từ 0h tới giờ đó; báo cáo gộp cho sếp tính khung từ giờ báo cáo trước. */
   slots: { times: string[]; repeat: Repeat; sections: ReportSection[] };
-  /** Báo cáo gộp các team gửi sếp ở mỗi ca: gửi hay không, có dòng luỹ kế không (anh Vũ 05/11/2026: "cho chỉnh cả ba"). */
-  boss: { send: boolean; cumulative: boolean };
+  /** Báo cáo sếp: gửi hay không, có dòng luỹ kế không (anh Vũ 05/11/2026: "cho chỉnh cả ba").
+   *  Lịch riêng (anh Vũ 04/12/2026): times = các giờ gửi đủ ảnh báo cáo, số từ 0h tới giờ đó so cùng giờ hôm qua;
+   *  yesterdayTime = giờ gửi ảnh Sale và MKT trọn ngày hôm qua (null = không gửi). Không theo giờ báo cáo leader. */
+  boss: { send: boolean; cumulative: boolean; times: string[]; yesterdayTime: string | null };
   /** Giờ gửi nhắc việc quá hạn / tới hạn hôm nay. */
   overdue: { time: string };
 };
@@ -33,10 +35,12 @@ export type ReportSchedule = {
 export const DEFAULT_REPORT_SCHEDULE: ReportSchedule = {
   morning: { time: '08:00', repeat: { mode: 'daily' }, sections: [...SECTION_KEYS] },
   slots: { times: ['12:00', '17:00', '22:00'], repeat: { mode: 'daily' }, sections: [...SECTION_KEYS] },
-  boss: { send: true, cumulative: true },
+  boss: { send: true, cumulative: true, times: ['08:00', '10:00', '12:00', '15:00', '17:00', '22:00'], yesterdayTime: '09:30' },
   overdue: { time: '08:00' },
 };
 export const MAX_SLOTS = 4;
+/** Số giờ gửi báo cáo sếp tối đa trong ngày. */
+export const MAX_BOSS_TIMES = 8;
 /** Giờ chọn được: 05:00 → 23:45, bước 15 phút (cron chạy mỗi phút, so đúng phút). */
 export const TIME_OPTIONS: string[] = Array.from({ length: (24 - 5) * 4 }, (_, i) => {
   const m = 5 * 60 + i * 15;
@@ -84,8 +88,8 @@ function cleanSections(v: unknown): ReportSection[] | null {
   if (!Array.isArray(v)) return null;
   return SECTION_KEYS.filter((k) => v.includes(k));
 }
-function cleanTimes(v: unknown): string[] | null {
-  if (!Array.isArray(v) || !v.length || v.length > MAX_SLOTS || v.some((t) => typeof t !== 'string' || !TIME_RE.test(t))) return null;
+function cleanTimes(v: unknown, max = MAX_SLOTS): string[] | null {
+  if (!Array.isArray(v) || !v.length || v.length > max || v.some((t) => typeof t !== 'string' || !TIME_RE.test(t))) return null;
   const times = [...new Set(v as string[])].sort();
   return times.length === v.length ? times : null;
 }
@@ -101,7 +105,9 @@ export function parseReportSchedule(raw: unknown): ReportSchedule {
   return {
     morning: { time: morningTime, repeat: cleanRepeat(o.morning?.repeat) ?? d.morning.repeat, sections: cleanSections(o.morning?.sections) ?? [...d.morning.sections] },
     slots: { times: slotTimes.length ? slotTimes : [...d.slots.times].filter((t) => t !== morningTime), repeat: cleanRepeat(o.slots?.repeat) ?? d.slots.repeat, sections: cleanSections(o.slots?.sections) ?? [...d.slots.sections] },
-    boss: { send: typeof o.boss?.send === 'boolean' ? o.boss.send : d.boss.send, cumulative: typeof o.boss?.cumulative === 'boolean' ? o.boss.cumulative : d.boss.cumulative },
+    boss: { send: typeof o.boss?.send === 'boolean' ? o.boss.send : d.boss.send, cumulative: typeof o.boss?.cumulative === 'boolean' ? o.boss.cumulative : d.boss.cumulative,
+      times: cleanTimes(o.boss?.times, MAX_BOSS_TIMES) ?? [...d.boss.times],
+      yesterdayTime: o.boss?.yesterdayTime === null ? null : typeof o.boss?.yesterdayTime === 'string' && TIME_RE.test(o.boss.yesterdayTime) ? o.boss.yesterdayTime : d.boss.yesterdayTime },
     overdue: { time: typeof o.overdue?.time === 'string' && TIME_RE.test(o.overdue.time) ? o.overdue.time : d.overdue.time },
   };
 }
@@ -122,7 +128,13 @@ export function validateReportSchedule(input: unknown): ReportSchedule {
   // Phần mới (05/11/2026) không gửi lên thì giữ mặc định, để trang bản cũ vẫn lưu được.
   const d = DEFAULT_REPORT_SCHEDULE;
   const flag = (v: unknown, fallback: boolean) => { if (v === undefined) return fallback; if (typeof v !== 'boolean') throw new Error('Cài đặt báo cáo gộp cho sếp không hợp lệ.'); return v; };
-  const boss = { send: flag(o.boss?.send, d.boss.send), cumulative: flag(o.boss?.cumulative, d.boss.cumulative) };
+  // Lịch báo cáo sếp (04/12/2026): trang bản cũ không gửi lên thì giữ mặc định.
+  const bossTimes = o.boss?.times === undefined ? [...d.boss.times] : cleanTimes(o.boss?.times, MAX_BOSS_TIMES);
+  if (!bossTimes) throw new Error(`Giờ báo cáo sếp: 1 đến ${MAX_BOSS_TIMES} giờ khác nhau, bước 15 phút.`);
+  const y = o.boss?.yesterdayTime === undefined ? d.boss.yesterdayTime : o.boss?.yesterdayTime;
+  if (y !== null && (typeof y !== 'string' || !TIME_RE.test(y))) throw new Error('Giờ gửi báo cáo hôm qua cho sếp phải là giờ:phút, bước 15 phút.');
+  if (y !== null && bossTimes.includes(y)) throw new Error('Giờ gửi báo cáo hôm qua không được trùng giờ báo cáo sếp.');
+  const boss = { send: flag(o.boss?.send, d.boss.send), cumulative: flag(o.boss?.cumulative, d.boss.cumulative), times: bossTimes, yesterdayTime: y as string | null };
   const overdueTime = o.overdue?.time ?? d.overdue.time;
   if (typeof overdueTime !== 'string' || !TIME_RE.test(overdueTime)) throw new Error('Giờ nhắc việc quá hạn phải là giờ:phút, bước 15 phút.');
   return { morning: { time, repeat: morningRepeat, sections: morningSections }, slots: { times, repeat: slotRepeat, sections: slotSections }, boss, overdue: { time: overdueTime } };

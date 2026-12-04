@@ -87,3 +87,47 @@ void test('gửi thử 5 ảnh chỉ cho một người ("to"), sếp không nh�
   assert.match(toBoss[4].caption, /^5\/5 · Vận đơn/);
   raw.close();
 });
+
+void test('số new theo POS (04/12/2026): ảnh MKT ghi dòng nhỏ dưới số new và ô SỐ NEW, chú thích mã POS; bỏ cột DT đã nhận; số ảo', async () => {
+  const { leadsSplit, leadsSplitText, BOSS_YESTERDAY_PAGES } = await import('../lib/zalo/boss-report');
+  const { BossImageView, bossImageHeight } = await import('../app/zalo-boss-image');
+  // Chỉ POS có số, nhiều trước.
+  const split = leadsSplit([{ code: 'SVG', n: 30 }, { code: 'APEX', n: 0 }, { code: 'HH2', n: 10 }, { code: 'OXY', n: 60 }]);
+  assert.deepEqual(split.map((x) => x.code), ['OXY', 'SVG', 'HH2']);
+  assert.equal(leadsSplitText(split), 'OXY 60 · SVG 30 · HH2 10');
+  assert.equal(leadsSplitText(undefined), '');
+  const base = blank('2026-12-04', '12', false);
+  const team = { name: 'Team ảo', cost: 1_000_000, newNet: 5_000_000, leads: 90, closed: 40, leadsGoal: null, monthLeads: 900, receivedNet: 777_000_000 };
+  const plain: BossData = { ...base, mkt: { ...base.mkt, leads: 90, teams: [team] } };
+  const withPos: BossData = { ...base, mkt: { ...base.mkt, leads: 90, leadsByPos: split, teams: [{ ...team, leadsByPos: split }] } };
+  const page = (d: BossData) => bossImages(d, true).find((x) => x.img.page === 'mkt')!.img;
+  const html = renderToStaticMarkup(React.createElement(BossImageView, { img: page(withPos) }));
+  assert.ok(!html.includes('DT đã nhận') && !html.includes('777 tr'), 'bỏ cột DT đã nhận');
+  assert.equal(html.split('OXY 60 · SVG 30 · HH2 10').length - 1, 2, 'dưới số new của team và dưới ô SỐ NEW');
+  assert.match(html, /OXY Oxytetra/); assert.match(html, /SVG Siêu Vô Gạo/); assert.match(html, /HH2 Hô hấp 2/);
+  assert.ok(!html.includes('APEX Apex'), 'chú thích chỉ POS có số');
+  assert.ok(bossImageHeight(page(withPos)) > bossImageHeight(page(plain)), 'hàng cao hơn và chú thích dài hơn');
+  const old = renderToStaticMarkup(React.createElement(BossImageView, { img: page(plain) }));
+  assert.ok(!old.includes('Số new theo POS'), 'số lưu cũ: không có dòng theo POS');
+  // Ảnh hôm qua 9h30: chỉ Sale và MKT, đánh số 1/2, 2/2, không theo khoá 5 ảnh.
+  const y = bossImages(blank('2026-12-03', '09', true), false, BOSS_YESTERDAY_PAGES);
+  assert.deepEqual(y.map((x) => x.img.page), ['sale', 'mkt']);
+  assert.deepEqual(y.map((x) => x.text.slice(0, 3)), ['1/2', '2/2']);
+});
+
+void test('số báo cáo sếp: mốc giờ lẻ 10:30 và số new theo POS từ trang Marketing (thế giới demo)', async () => {
+  const { raw, db } = await demoWorld(['2026-10-15', '2026-10-16'], Date.parse('2026-10-17T03:00:00Z'));
+  try {
+    await loginAs(raw, 'owner');
+    const { bossReportData } = await import('../lib/zalo/boss-data');
+    const d = await bossReportData('2026-10-16', '10:30', false, vn('2026-10-16T11:00:00'), db);
+    assert.equal(d.until, '10h30'); assert.match(d.title, /^10h30 /); assert.equal(d.range, 'số từ 0h tới 10h30');
+    const full = await bossReportData('2026-10-16', '22', false, vn('2026-10-16T22:00:00'), db);
+    const byPos = full.mkt.leadsByPos ?? [];
+    assert.ok(byPos.every((x, i) => x.n > 0 && (i === 0 || byPos[i - 1].n >= x.n)), 'chỉ POS có số, nhiều trước');
+    // Mỗi POS đếm SĐT riêng: cộng các POS không nhỏ hơn tổng; có số new thì có ít nhất một POS.
+    assert.ok(byPos.reduce((a, x) => a + x.n, 0) >= full.mkt.leads);
+    if (full.mkt.leads > 0) assert.ok(byPos.length > 0);
+    for (const t of full.mkt.teams) assert.ok((t.leadsByPos ?? []).reduce((a, x) => a + x.n, 0) >= t.leads, t.name);
+  } finally { raw.close(); }
+});

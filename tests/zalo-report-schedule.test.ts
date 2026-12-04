@@ -211,7 +211,17 @@ void test('API Cài đặt báo cáo: chưa chỉnh trả lịch mặc định; 
 void test('báo cáo gộp cho sếp và nhắc việc: mặc định như cũ; đổi giờ nhắc, tắt bản gộp, bỏ luỹ kế', async () => {
   // Lịch lưu từ bản trước (chưa có phần boss / overdue) vẫn đọc ra mặc định.
   const old = parseReportSchedule({ morning: D.morning, slots: D.slots });
-  assert.deepEqual(old.boss, { send: true, cumulative: true }); assert.deepEqual(old.overdue, { time: '08:00' });
+  assert.deepEqual(old.boss, { send: true, cumulative: true, times: ['08:00', '10:00', '12:00', '15:00', '17:00', '22:00'], yesterdayTime: '09:30' }); assert.deepEqual(old.overdue, { time: '08:00' });
+  // Lịch sếp riêng (04/12/2026): trang bản cũ gửi boss không có giờ thì giữ mặc định; giờ sai bị từ chối; null = không gửi hôm qua.
+  assert.deepEqual(validateReportSchedule({ ...D, boss: { send: true, cumulative: true } }).boss.times, D.boss.times);
+  assert.deepEqual(validateReportSchedule({ ...D, boss: { ...D.boss, times: ['15:00', '08:00'], yesterdayTime: null } }).boss, { send: true, cumulative: true, times: ['08:00', '15:00'], yesterdayTime: null });
+  assert.throws(() => validateReportSchedule({ ...D, boss: { ...D.boss, times: [] } }), /Giờ báo cáo sếp/);
+  assert.throws(() => validateReportSchedule({ ...D, boss: { ...D.boss, times: ['08:10'] } }), /Giờ báo cáo sếp/);
+  assert.throws(() => validateReportSchedule({ ...D, boss: { ...D.boss, times: ['08:00', '08:00'] } }), /Giờ báo cáo sếp/);
+  assert.throws(() => validateReportSchedule({ ...D, boss: { ...D.boss, yesterdayTime: '10:00' } }), /trùng/);
+  assert.throws(() => validateReportSchedule({ ...D, boss: { ...D.boss, yesterdayTime: '9h' } }), /hôm qua/);
+  assert.deepEqual(parseReportSchedule({ boss: { times: ['x'], yesterdayTime: 5 } }).boss, D.boss, 'lưu hỏng: dùng mặc định');
+  assert.equal(parseReportSchedule({ boss: { yesterdayTime: null } }).boss.yesterdayTime, null);
   assert.throws(() => validateReportSchedule({ ...D, overdue: { time: '08:10' } }), /nhắc việc quá hạn/);
   assert.throws(() => validateReportSchedule({ ...D, boss: { send: 'có' } }), /báo cáo gộp/);
 

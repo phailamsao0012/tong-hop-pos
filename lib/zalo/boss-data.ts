@@ -19,7 +19,8 @@ import { AFTER_PACK_CANCELLED_SQL, AFTER_PACK_RETURNED_SQL, PACKED_SQL } from '@
 import { KPI2_KEY, parseKpi2 } from '@/lib/kpi/kpi2';
 import { UNASSIGNED_TEAM } from '@/lib/teams/marketing-teams';
 import { loadPersonSplits, splitAmount } from '@/lib/zalo/team-pos-split';
-import { OUTSIDE_TEAM, carrierLabel, shipMonthRows, type BossData, type CskhPosRow, type MktPersonRow, type MktTeamRow, type PersonRow, type PosRow, type SalePosRow, type TeamRow } from '@/lib/zalo/boss-report';
+import { posCode } from '@/lib/shared/pos-short';
+import { OUTSIDE_TEAM, carrierLabel, leadsSplit, shipMonthRows, type BossData, type CskhPosRow, type MktPersonRow, type MktTeamRow, type PersonRow, type PosRow, type SalePosRow, type TeamRow } from '@/lib/zalo/boss-report';
 
 const NET = 'COALESCE(o.net_total,COALESCE(o.current_total,0)-COALESCE(o.total_discount,0))';
 /** Tài khoản MKT: tên có hậu tố MKT, hoặc đã xếp vào team MKT (Cài đặt → Chia team). */
@@ -30,7 +31,7 @@ const dowOf = (d: string) => DOW[new Date(`${d}T00:00:00Z`).getUTCDay()];
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 19);
 
 /**
- * sendDay: ngày gửi (VN). hour: "08" (báo cáo sáng: số trọn ngày hôm qua) hoặc "12" / "17" / "22" (số hôm nay từ 0h tới lúc gửi).
+ * sendDay: ngày gửi (VN). hour: giờ mốc "08" / "10" / "12" … hoặc "HH:MM" (số hôm nay từ 0h tới mốc đó); morning = true: số trọn ngày hôm qua.
  * now: thời điểm gửi (để so cùng giờ hôm qua).
  */
 export async function bossReportData(sendDay: string, hour: string, morning: boolean, now = Date.now(), db: D1Database = env.DB): Promise<BossData> {
@@ -40,7 +41,8 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
   const dayR = vnRangeUtc(day, day), prevR = vnRangeUtc(addDays(day, -1), addDays(day, -1)), monthR = vnRangeUtc(monthStart, day);
   // Cắt cùng giờ: báo cáo ca so 0h → giờ gửi của hôm nay với 0h → cùng giờ hôm qua; báo cáo sáng so trọn ngày.
   // Báo cáo ca cắt đúng giờ của ca (anh Vũ 16/11/2026: "0h tới 8h" chạy lúc 10h vẫn ra số tới 8h); chưa tới giờ đó thì cắt tại lúc chạy.
-  const slotEnd = Math.min(now, Date.parse(day + "T" + String(Number(hour)).padStart(2, "0") + ":00:00+07:00"));
+  const [hh, mm = '00'] = hour.split(':');
+  const slotEnd = Math.min(now, Date.parse(`${day}T${String(Number(hh)).padStart(2, '0')}:${mm}:00+07:00`));
   const cut = morning ? dayR.endUtc : iso(slotEnd), prevCut = morning ? prevR.endUtc : iso(slotEnd - 86400000);
   const from = prevR.startUtc < monthR.startUtc ? prevR.startUtc : monthR.startUtc;
   const sale = teamSubquery('sale')!, cskh = teamSubquery('cskh')!;
@@ -164,6 +166,12 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
   // TL chốt = đơn New ÷ số về, không lẫn đơn CSKH. Kết quả trang Marketing giữ 60 giây nên web vừa tính thì báo cáo dùng lại.
   const mo = (start: string, end: string, until = cut) => marketingOverview({ role: 'owner' } as never, new URLSearchParams({ basis: 'created', stage: 'confirmed', team: 'all', until }), posIds, start, end, null);
   const prevDay = addDays(day, -1);
+  // Số new theo POS (anh Vũ 04/12/2026): cùng cách đếm của trang Marketing, chọn từng POS một. Đọc lần lượt để không dồn tải.
+  const posLeads: { code: string; w: Awaited<ReturnType<typeof mo>> }[] = [];
+  for (const id of posIds) {
+    const w = await marketingOverview({ role: 'owner' } as never, new URLSearchParams({ basis: 'created', stage: 'confirmed', team: 'all', until: cut }), [id], day, day, null).catch(() => null);
+    posLeads.push({ code: posCode(id), w });
+  }
   const [mToday, mMonth, wToday, wMonth, mPrev, wPrev] = await Promise.all([
     // DT New theo ngày tạo đơn (27/11/2026), đơn đã xác nhận trước mốc chốt như Sale / CSKH.
     mktAnalytics({ posIds, start: day, end: day, db, untilUtc: cut, closedUntilUtc: closedCut }),
@@ -185,6 +193,7 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     const goal = leadsOf(`team:${t.id}`) || members.reduce((a, p) => a + leadsOf(`employee:${p.id}`), 0) || null;
     const w = webTeam(wToday, t.id);
     return { name: t.id === UNASSIGNED_TEAM ? 'Ngoài team' : t.name, cost: t.cost, newNet: t.newNet, leads: Number(w?.createdNewPhones ?? 0), closed: Number(w?.newConfirmed ?? 0), receivedNet: Number(w?.newReceivedNet ?? 0), leadsGoal: goal,
+      leadsByPos: leadsSplit(posLeads.map((x) => ({ code: x.code, n: Number(webTeam(x.w, t.id)?.createdNewPhones ?? 0) }))),
       monthLeads: Number(webTeam(wMonth ?? wToday, t.id)?.createdNewPhones ?? 0),
       prevNewNet: mPrev.teams.find((x) => x.id === t.id)?.newNet ?? 0, prevLeads: Number(webTeam(wPrev, t.id)?.createdNewPhones ?? 0) };
   }).sort((a, b) => b.newNet - a.newNet);
@@ -203,19 +212,20 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
   // Ảnh Vận đơn: thêm bảng từ ngày 1 theo hãng (anh Vũ 01/12/2026). Lỗi thì bỏ bảng, không chặn báo cáo.
   const shipMonth = await vanDonCarriers(posIds, monthStart, day, cut).catch(() => null);
   const company = posRows.reduce((a, r) => ({ net: a.net + r.net, orders: a.orders + r.orders, yesterday: a.yesterday + r.yesterday }), { net: 0, orders: 0, yesterday: 0 });
-  const h = Number(hour);
+  const h = `${Number(hh)}h${mm === '00' ? '' : mm}`;
   return {
-    day, until: morning ? null : `${h}h`,
+    day, until: morning ? null : h,
     // 8h gửi 2 báo cáo riêng (anh Vũ 15/11/2026): tổng kết trọn ngày hôm qua và báo cáo hôm nay từ 0h tới 8h.
-    title: morning ? `Tổng kết ${dowOf(day)} ${dm(day)}` : `${h}h ${dowOf(day)} ${dm(day)}`,
-    range: morning ? 'số trọn ngày' : `số từ 0h tới ${h}h`,
+    title: morning ? `Tổng kết ${dowOf(day)} ${dm(day)}` : `${h} ${dowOf(day)} ${dm(day)}`,
+    range: morning ? 'số trọn ngày' : `số từ 0h tới ${h}`,
     company,
     sale: { kpi: { goal: goalOfDept('sale'), monthNet: s.total.month, todayNet: s.total.today }, base: s.base, closed: s.closed, prevBase: s.prevBase, prevClosed: s.prevClosed,
       packed: Number(ap?.packed ?? 0), returned: Number(ap?.returned ?? 0), cancelled: Number(ap?.cancelled ?? 0), teams: s.teams, people: s.people, prevNet: s.total.prev, byPos: s.byPos },
     cskh: { kpi: { goal: goalOfDept('cskh'), monthNet: c.total.month, todayNet: c.total.today }, orders: c.total.orders, prevOrders: 0, base: c.base, closed: c.closed, prevBase: c.prevBase, prevClosed: c.prevClosed, teams: c.teams, people: c.people, prevNet: c.total.prev,
       byPos: c.byPos.map((r): CskhPosRow => ({ name: r.name, net: r.net, prevNet: r.prevNet, orders: r.orders })) },
     mkt: { kpi: { goal: goalOfDept('mkt'), monthNet: (mMonth ?? mToday).current.newNet, todayNet: mToday.current.newNet }, leads: webLeads(wToday), monthLeads: webLeads(wMonth ?? wToday),
-      leadsGoal: leadsGoalAll, cost: mToday.current.cost, prevNewNet: mPrev.current.newNet, prevLeads: webLeads(wPrev), costAt: (costRow.results as { at: string | null }[])[0]?.at ?? null, teams: mktTeamRows, people: mktPeople },
+      leadsGoal: leadsGoalAll, cost: mToday.current.cost,
+      leadsByPos: leadsSplit(posLeads.map((x) => ({ code: x.code, n: webLeads(x.w) }))), prevNewNet: mPrev.current.newNet, prevLeads: webLeads(wPrev), costAt: (costRow.results as { at: string | null }[])[0]?.at ?? null, teams: mktTeamRows, people: mktPeople },
     pos: posRows,
     ship: { packed: ship?.total.orders ?? 0, closed: company.orders, vtp: ship?.rows.find((r) => r.carrier === 'VTP')?.orders ?? 0, spx: ship?.rows.find((r) => r.carrier === 'SPX')?.orders ?? 0,
       others: (ship?.rows ?? []).filter((r) => r.carrier !== 'VTP' && r.carrier !== 'SPX' && r.orders > 0).map((r) => ({ name: r.carrier, orders: r.orders })),

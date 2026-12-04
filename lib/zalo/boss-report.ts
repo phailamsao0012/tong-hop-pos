@@ -16,7 +16,13 @@ export type TeamRow = { name: string; net: number; orders: number; base: number;
 export type PersonRow = { name: string; team: string; net: number; orders: number; base: number; closed: number };
 export type MktTeamRow = { name: string; cost: number; newNet: number; leads: number; closed: number; leadsGoal: number | null; monthLeads: number;
   /** Cùng khoảng giờ hôm qua (báo cáo trọn ngày: trọn ngày trước). */ prevNewNet?: number; prevLeads?: number;
-  /** DT New đã nhận (01/12/2026): đơn New ở Đã nhận / Đã thu tiền, số của trang Marketing (newReceivedNet). */ receivedNet?: number };
+  /** DT New đã nhận (01/12/2026): đơn New ở Đã nhận / Đã thu tiền, số của trang Marketing (newReceivedNet). */ receivedNet?: number;
+  /** Số new theo POS (04/12/2026), ký hiệu POS ngắn; số lưu cũ không có. */ leadsByPos?: LeadsByPos };
+/** Số new theo POS: chỉ POS có số, nhiều trước. Mỗi POS đếm SĐT khác nhau riêng, nên cộng các POS có thể lớn hơn tổng. */
+export type LeadsByPos = { code: string; n: number }[];
+export const leadsSplit = (rows: LeadsByPos): LeadsByPos => rows.filter((r) => r.n > 0).sort((a, b) => b.n - a.n || a.code.localeCompare(b.code));
+/** "OXY 60 · SVG 30 · HH2 10" (rỗng khi không có số). */
+export const leadsSplitText = (rows: LeadsByPos | undefined) => (rows ?? []).map((r) => `${r.code} ${num(r.n)}`).join(' · ');
 /** Sale theo POS (mẫu rút gọn 17/11/2026): doanh thu, đơn, tỉ lệ chốt hôm nay và cùng khoảng giờ hôm qua. Cộng các dòng = ô SALE. */
 export type SalePosRow = { name: string; net: number; prevNet: number; orders: number; base: number; closed: number; prevBase: number; prevClosed: number };
 /** CSKH theo POS: doanh thu, đơn, doanh thu cùng khoảng giờ hôm qua. Cộng các dòng = ô CSKH. */
@@ -33,7 +39,7 @@ export type BossData = {
   company: { net: number; orders: number; yesterday: number };
   sale: { kpi: DeptKpi; base: number; closed: number; prevBase: number; prevClosed: number; packed: number; returned: number; cancelled: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: SalePosRow[] };
   cskh: { kpi: DeptKpi; orders: number; prevOrders: number; base: number; closed: number; prevBase: number; prevClosed: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: CskhPosRow[] };
-  mkt: { kpi: DeptKpi; leads: number; monthLeads: number; leadsGoal: number | null; cost: number; prevNewNet?: number; prevLeads?: number; /** Lúc chi phí QC của ngày được nhập lần cuối (ISO), null = chưa có. */ costAt?: string | null; teams: MktTeamRow[]; people: MktPersonRow[] };
+  mkt: { kpi: DeptKpi; leads: number; monthLeads: number; leadsGoal: number | null; cost: number; /** Số new theo POS (04/12/2026). */ leadsByPos?: LeadsByPos; prevNewNet?: number; prevLeads?: number; /** Lúc chi phí QC của ngày được nhập lần cuối (ISO), null = chưa có. */ costAt?: string | null; teams: MktTeamRow[]; people: MktPersonRow[] };
   pos: PosRow[];
   ship: { packed: number; closed: number; vtp: number; spx: number; others?: { name: string; orders: number }[];
     /** Doanh số chuyển đi trong khoảng giờ báo cáo (ảnh Vận đơn, 27/11/2026); số lưu cũ không có. */ net?: number; /** Doanh số theo hãng. */ nets?: { name: string; net: number }[];
@@ -172,7 +178,18 @@ export const isBossPage = (v: unknown): v is BossPage => BOSS_PAGES.some((p) => 
  *  lệnh gửi ngay có "five": true thì gửi thử 5 ảnh (Đầu não 27/11/2026: gửi thử cho anh Vũ trước, chưa bật cho sếp). */
 export const BOSS_FIVE_KEY = 'zalo_boss_5_anh_v1';
 /** Danh sách ảnh một lượt báo cáo sếp, theo thứ tự gửi: ảnh, chữ kèm, nhãn (hàng chờ gửi lại). */
-export function bossImages(data: BossData, five: boolean): { img: BossImage; text: string; label: string }[] {
+/** Ảnh trọn ngày hôm qua gửi sếp lúc 9h30 (anh Vũ 04/12/2026): chỉ Sale và MKT. */
+export const BOSS_YESTERDAY_PAGES: BossPage[] = ['sale', 'mkt'];
+/** pages: chỉ gửi các trang này (luôn kiểu từng trang, không theo khoá 5 ảnh). */
+export function bossImages(data: BossData, five: boolean, pages?: BossPage[]): { img: BossImage; text: string; label: string }[] {
+  if (pages) {
+    const list = BOSS_PAGES.filter((p) => pages.includes(p.page));
+    return list.map(({ page, label }, i) => ({
+      img: { kind: 'bossReport', part: 1, page, data },
+      text: `${i + 1}/${list.length} · ${label} · ${data.title} · ${data.range}`.slice(0, 2000),
+      label: `${label.toLowerCase()} ${data.title}`,
+    }));
+  }
   if (!five) return [
     { img: { kind: 'bossReport', part: 1, data }, text: bossText(data), label: `tổng quan ${data.title}` },
     { img: { kind: 'bossReport', part: 2, data }, text: `Chi tiết & cảnh báo · ${data.title}`, label: `chi tiết ${data.title}` },
