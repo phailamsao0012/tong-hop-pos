@@ -1,0 +1,499 @@
+diff --git a/app/api/reports/staff-profile/route.ts b/app/api/reports/staff-profile/route.ts
+index 0fcac34..a46397c 100644
+--- a/app/api/reports/staff-profile/route.ts
++++ b/app/api/reports/staff-profile/route.ts
+@@ -5,6 +5,7 @@ import { DATE_RE, todayVn } from '@/lib/shared/report-time';
+ import { longOrNow } from '@/lib/ops/long-response';
+ import { profilePeople, staffProfile } from '@/lib/reports/staff-profile';
+ import { staffProfilePeriod } from '@/lib/reports/staff-profile-period';
++import { profileLane } from '@/lib/reports/profile-lane';
+ import { buildProfileCache, periodFromCache, profileCacheOn, profileFromCache, readProfileCache, sharedBooksMemo } from '@/lib/reports/staff-profile-cache';
+ 
+ // Trang Hồ sơ nhân sự (lib/reports/staff-profile.ts): chỉ chủ hệ thống xem (anh Vũ 09/11/2026: "quyền xem mặc định chỉ tôi và anh Nghĩa").
+@@ -38,12 +39,14 @@ export async function GET(request: Request) {
+   }
+   // ?fresh=1: tính lại ngay và ghi đè bản tính sẵn của người này (trình duyệt gọi sau khi đã hiện bản tính sẵn; nút "Tính lại").
+   if (cacheOn && params.get('fresh') === '1') {
+-    const built = await buildProfileCache(env.DB, id, today).catch((error: unknown) => { console.warn('hồ sơ tính sẵn: tính lại lỗi', error instanceof Error ? error.message : error); return null; });
++    const built = await profileLane(`fresh|${id}`, () => buildProfileCache(env.DB, id, today)).catch((error: unknown) => { console.warn('hồ sơ tính sẵn: tính lại lỗi', error instanceof Error ? error.message : error); return null; });
+     const fromBuilt = built ? profileFromCache(built, today, pos) : null;
+     if (fromBuilt) return Response.json(fromBuilt, { headers: { 'Cache-Control': 'private, no-store' } });
+   } else if (cached) {
+     const fromCache = profileFromCache(cached, today, pos);
+     if (fromCache) return Response.json(fromCache, { headers: { 'Cache-Control': 'private, no-store' } });
+   }
+-  return Response.json(await staffProfile(env.DB, id, today, pos, cacheOn ? await sharedBooksMemo(env.DB, today) : undefined), { headers: { 'Cache-Control': 'private, max-age=300' } });
++  // Tính trực tiếp: một lần mỗi lúc, cùng người cùng POS thì chờ chung (lib/reports/profile-lane.ts, plan việc tồn 04/12/2026).
++  const live = await profileLane(`live|${id}|${pos.join(',')}`, async () => staffProfile(env.DB, id, today, pos, cacheOn ? await sharedBooksMemo(env.DB, today) : undefined));
++  return Response.json(live, { headers: { 'Cache-Control': 'private, max-age=300' } });
+ }
+diff --git a/app/staff-profile.tsx b/app/staff-profile.tsx
+index ea414ca..4d91c08 100644
+--- a/app/staff-profile.tsx
++++ b/app/staff-profile.tsx
+@@ -12,6 +12,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/
+ import { JOIN_SOURCE_LABELS } from '@/lib/reports/growth-calc';
+ import { RATE_THRESHOLDS } from '@/lib/reports/metrics';
+ import type { MonthRow, StaffProfile } from '@/lib/reports/staff-profile';
++import { RECORD_UNITS, type PeriodRecord, type RecordUnit, type StaffRecords } from '@/lib/reports/staff-records';
+ import { STAFF_STATUSES } from '@/lib/teams/staff-status';
+ import { ORDER_STATUS } from '@/lib/pancake/pancake';
+ import { useStaffStatus, STATUS_CLASS } from './staff-name';
+@@ -46,6 +47,62 @@ function Achievement({ title, value, note }: { title: string; value: string; not
+   );
+ }
+ 
++// ===== Khối "Tốt nhất từ trước tới nay" (plan hồ sơ kỷ lục 01/12/2026; lên bố cục cũ theo plan việc tồn 04/12/2026). Số ở lib/reports/staff-records.ts. =====
++const UNIT_LABEL: Record<RecordUnit, string> = { day: 'Ngày', week: 'Tuần', month: 'Tháng', year: 'Năm' };
++const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
++/** Nhãn thời gian của một kỳ kỷ lục: ngày, tuần (thứ Hai tới Chủ nhật), tháng, năm. */
++const periodLabel = (r: Pick<PeriodRecord, 'unit' | 'start' | 'end'>) =>
++  r.unit === 'day' ? dmyFull(r.start) : r.unit === 'week' ? `${dm(r.start)}–${dmyFull(r.end)}` : r.unit === 'month' ? `${r.start.slice(5, 7)}/${r.start.slice(0, 4)}` : r.start.slice(0, 4);
++
++function RecordList({ title, rows, value, detail, empty }: {
++  title: string; rows: Record<RecordUnit, PeriodRecord | null>; value: (r: PeriodRecord) => string; detail: (r: PeriodRecord) => string; empty: (u: RecordUnit) => string;
++}) {
++  return (
++    <section className="min-w-0 rounded-xl border border-line p-3">
++      <h5 className="mb-1.5 text-[13px] font-semibold">{title}</h5>
++      <ul className="divide-y divide-line">
++        {RECORD_UNITS.map((u) => {
++          const r = rows[u];
++          return (
++            <li key={u} className={`grid gap-2 py-2 text-[13px] ${r ? 'grid-cols-[3.2rem_minmax(0,auto)_minmax(0,1fr)] items-baseline' : 'grid-cols-[3.2rem_minmax(0,1fr)]'}`}>
++              <span className="text-ink-3">{UNIT_LABEL[u]}</span>
++              {r ? <>
++                <span className="num font-semibold">{value(r)}</span>
++                <span className="num min-w-0 truncate text-right text-[12px] text-ink-3">{periodLabel(r)} · {detail(r)}</span>
++              </> : <span className="text-[12px] text-ink-3">{empty(u)}</span>}
++            </li>
++          );
++        })}
++      </ul>
++    </section>
++  );
++}
++
++function RecordsBlock({ rec, mkt }: { rec: StaffRecords; mkt: boolean }) {
++  const b = rec.biggest, t = rec.topClosedDay, rate = rec.rate, min = rec.min;
++  return (
++    <section aria-label="Tốt nhất từ trước tới nay" className="min-w-0 space-y-2">
++      <h4 className="flex items-center gap-1.5 text-[13px] font-semibold"><Crown size={15} aria-hidden="true" />Tốt nhất từ trước tới nay</h4>
++      <ul className={`grid gap-2 ${mkt ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
++        {!mkt && <Achievement title="Đơn lớn nhất" value={b ? shortMoney(b.net) : '—'} note={b ? `${dmyFull(b.day)} · ${b.posName} · đơn ${b.orderId}` : 'chưa có đơn chốt'} />}
++        <Achievement title={mkt ? 'Ngày nhiều đơn xác nhận nhất' : 'Ngày nhiều đơn chốt nhất'} value={t ? `${vi.format(t.closed)} đơn` : '—'} note={t ? `${dmyFull(t.start)} · ${shortMoney(t.net)}` : 'chưa có'} />
++        {rec.total && <Achievement title="Tổng từ trước tới nay" value={shortMoney(rec.total.net)} note={`${vi.format(rec.total.closed)} đơn${mkt ? '' : ' chốt'}${!mkt && rec.total.rate !== null ? ` · chốt ${pct(rec.total.rate, 1)}` : ''}`} />}
++      </ul>
++      <div className={`grid min-w-0 gap-2 ${rate ? 'lg:grid-cols-2' : ''}`}>
++        <RecordList title={mkt ? 'Doanh số MKT cao nhất' : 'Doanh thu chốt cao nhất'} rows={rec.net} value={(r) => shortMoney(r.net)}
++          detail={(r) => `${vi.format(r.closed)} đơn${mkt ? '' : ' chốt'}`} empty={() => 'Chưa có số'} />
++        {rate && <RecordList title="Tỷ lệ chốt cao nhất" rows={rate} value={(r) => pct(r.rate, 1)}
++          detail={(r) => `${vi.format(r.createdClosed)} ÷ ${vi.format(r.orders)} đơn lên`} empty={(u) => `Chưa có ${UNIT_LABEL[u].toLowerCase()} nào đủ ${vi.format(min[u])} đơn lên`} />}
++      </div>
++      <p className="text-[11px] text-ink-3">
++        Tính trên mọi ngày từ ngày có đơn đầu tiên, theo POS đang chọn. {mkt ? 'Doanh số MKT theo ngày xác nhận.' : 'Doanh thu chốt theo ngày chốt.'}
++        {rate && ` Tỷ lệ chốt = đơn lên trong kỳ đã chốt ÷ đơn lên trong kỳ; chỉ xét ngày từ ${min.day}, tuần từ ${min.week}, tháng từ ${min.month}, năm từ ${vi.format(min.year)} đơn lên.`}
++        {!mkt && ' Đơn lớn nhất: đơn đã chốt trở đi, không tính Mới, Hủy, Xóa.'}
++      </p>
++    </section>
++  );
++}
++
+ /** Nhận xét ngắn từ số: tháng này so tháng trước, so trung bình, xu hướng 3 tháng. */
+ export function insights(p: StaffProfile, today: string): string[] {
+   const out: string[] = [], ms = p.months, cur = ms.find((m) => m.month === today.slice(0, 7)), done = ms.filter((m) => m.month < today.slice(0, 7));
+@@ -166,6 +223,8 @@ export function StaffProfileBody({ data, today, onPick }: { data: StaffProfile;
+         </ul>
+       </section>
+ 
++      {data.records && <RecordsBlock rec={data.records} mkt={mkt} />}
++
+       {data.months.length > 0 && <MonthCharts months={data.months} mkt={mkt} />}
+ 
+       {data.months.length > 0 && (
+@@ -240,7 +299,8 @@ export function StaffProfilePage({ onBack }: { onBack?: () => void }) {
+   const [globalPos] = usePosIds();
+   const pos = id && pick.id === id ? pick.pos : globalPos.length === POS.length ? [] : globalPos;
+   const key = pos.join(',');
+-  // Bản tính sẵn (ban đêm) hiện ngay; rồi gọi ?fresh=1 tính lại và ghi đè (04/12/2026). Nút "Tính lại" làm như vậy khi cần.
++  // Bản tính sẵn (ban đêm) hiện ngay, kèm giờ tính. Không tự tính lại (plan việc tồn 04/12/2026: mỗi lần tự tính lại mất 7–8 phút và làm
++  // các trang khác chậm theo); muốn số mới thì bấm "Tính lại" (?fresh=1).
+   const [refreshing, setRefreshing] = useState(false);
+   const [again, setAgain] = useState<{ id: string; n: number }>({ id: '', n: 0 });
+   useEffect(() => {
+@@ -255,7 +315,7 @@ export function StaffProfilePage({ onBack }: { onBack?: () => void }) {
+     };
+     if (again.id === id && again.n) fresh();
+     else void apiJson<StaffProfile>(url)
+-      .then((data) => { if (!live) return; setState({ id, key, data }); if (data.cache) fresh(); }, (e: Error) => { if (live) setState({ id, key, error: e.message }); });
++      .then((data) => { if (live) setState({ id, key, data }); }, (e: Error) => { if (live) setState({ id, key, error: e.message }); });
+     return () => { live = false; setRefreshing(false); };
+   }, [id, key, again]);
+   const loading = state?.id === id && state?.key !== key;
+diff --git a/lib/reports/profile-lane.ts b/lib/reports/profile-lane.ts
+new file mode 100644
+index 0000000..1385b1b
+--- /dev/null
++++ b/lib/reports/profile-lane.ts
+@@ -0,0 +1,19 @@
++// Hồ sơ nhân sự tính trực tiếp là câu đọc nặng (đo 04/12/2026: 7–8 phút khi chưa có bản tính sẵn). Hai lần tính chạy song song
++// chiếm hết luồng đọc, mọi trang khác phải xếp hàng. Lane này cho chạy MỘT lần tính mỗi lúc trong tiến trình; cùng người, cùng POS
++// thì dùng chung một lần tính đang chạy (plan việc tồn 04/12/2026, phần A).
++export function createLane() {
++  const inflight = new Map<string, Promise<unknown>>();
++  let tail: Promise<unknown> = Promise.resolve();
++  return function lane<T>(key: string, fn: () => Promise<T>): Promise<T> {
++    const hit = inflight.get(key);
++    if (hit) return hit as Promise<T>;
++    const run = tail.then(fn, fn);
++    tail = run.then(() => undefined, () => undefined);
++    inflight.set(key, run);
++    void run.then(() => inflight.delete(key), () => inflight.delete(key));
++    return run;
++  };
++}
++
++/** Lane dùng chung cho route hồ sơ. */
++export const profileLane = createLane();
+diff --git a/lib/reports/staff-profile.ts b/lib/reports/staff-profile.ts
+index 5504967..0cadc1e 100644
+--- a/lib/reports/staff-profile.ts
++++ b/lib/reports/staff-profile.ts
+@@ -8,6 +8,7 @@ import { nameSuffixDept, teamSubquery } from '@/lib/teams/team';
+ import type { ProfilePerson } from '@/lib/reports/staff-profile-list';
+ import { staffTenure, type Tenure } from '@/lib/teams/tenure';
+ import { badgeBook, type Badge, type BadgeBook } from '@/lib/reports/staff-badges';
++import { staffRecords, type StaffRecords } from '@/lib/reports/staff-records';
+ 
+ export type ProfileDept = 'sale' | 'cskh' | 'mkt' | null;
+ export type MonthRow = {
+@@ -24,6 +25,7 @@ export type StaffProfile = {
+   best: { month: MonthRow | null; day: { day: string; net: number; orders: number } | null; rateMonth: MonthRow | null };
+   topMonths: MonthRow[];
+   /** Huy hiệu thành tích (lib/reports/staff-badges.ts). */ badges: Badge[];
++  /** Khối "Tốt nhất từ trước tới nay" (lib/reports/staff-records.ts); null khi đọc lỗi; bản tính sẵn cũ có thể thiếu. */ records?: StaffRecords | null;
+   products: { name: string; quantity: number; total: number }[];
+   productsMonth: string;
+   definitions: Record<string, string>;
+@@ -123,7 +125,7 @@ export async function staffProfile(db: D1Database, id: string, today: string, pi
+     ...m, rate: dept === 'mkt' || !m.orders ? null : m.createdClosed / m.orders * 100, rank: ranks.get(m.month)?.rank ?? null, of: ranks.get(m.month)?.of ?? 0,
+   }));
+ 
+-  const [bestDay, products, tenure, book] = await Promise.all([
++  const [bestDay, products, tenure, book, records] = await Promise.all([
+     dept === 'mkt'
+       ? db.prepare(`SELECT day, SUM(net) AS net, SUM(orders) AS orders FROM stats_daily_mkt WHERE pos_id IN (${ph}) AND day>=? AND marketer_id=? GROUP BY day ORDER BY net DESC LIMIT 1`).bind(...posIds, since, id).first<{ day: string; net: number; orders: number }>()
+       : db.prepare(`SELECT day, SUM(closed_net) AS net, SUM(closed_orders) AS orders FROM stats_daily WHERE pos_id IN (${ph}) AND day>=? AND seller_id=? GROUP BY day ORDER BY net DESC LIMIT 1`).bind(...posIds, since, id).first<{ day: string; net: number; orders: number }>(),
+@@ -132,6 +134,7 @@ export async function staffProfile(db: D1Database, id: string, today: string, pi
+           WHERE pos_id IN (${ph}) AND day>=? AND seller_id=? AND closed_quantity>0 AND LOWER(TRIM(name)) NOT LIKE 'quà tặng%' GROUP BY 1 ORDER BY quantity DESC LIMIT 8`).bind(...posIds, `${month}-01`, id).all<{ name: string; quantity: number; total: number }>(),
+     shared ? Promise.resolve(shared.tenure?.[id] ?? null) : staffTenure(db, today).then((t) => t[id] ?? null).catch(() => null),
+     shared ? Promise.resolve(shared.book) : badgeBook(db, today).catch(() => null),
++    staffRecords(db, id, dept, posIds, fl?.first ?? null, today).catch(() => null),
+   ]);
+   // Đơn đầu tiên: chỉ đọc đơn của đúng ngày đầu (chỉ mục pos_id + created_at), không quét cả bảng đơn.
+   const fd = dept === 'mkt' ? null : fl?.first ?? null;
+@@ -145,7 +148,7 @@ export async function staffProfile(db: D1Database, id: string, today: string, pi
+     tenure, posCreated: vnDay(created), firstOrderDay: fl?.first ?? null, lastOrderDay: fl?.last ?? null,
+     firstOrder: first ? { orderId: String(first.source_order_id), posName: POS.find((p) => p.id === first.pos_id)?.name ?? first.pos_id, net: Number(first.net), at: first.created_at, status: Number(first.status_code) } : null,
+     months, best: { month: best.month, rateMonth: best.rateMonth, day: bestDay && Number(bestDay.net) > 0 ? { day: bestDay.day, net: Number(bestDay.net), orders: Number(bestDay.orders) } : null },
+-    topMonths: best.topMonths, badges: book?.people[id] ?? [],
++    topMonths: best.topMonths, badges: book?.people[id] ?? [], records,
+     products: products.results.map((p) => ({ name: p.name, quantity: Number(p.quantity), total: Number(p.total) })), productsMonth: month,
+     definitions: {
+       scope: `Số 24 tháng gần nhất, cộng ${posSel.length ? 'các POS đang chọn' : 'mọi POS'}, đọc từ bảng tính sẵn theo ngày. Huy hiệu tính trên mọi POS.`,
+diff --git a/lib/reports/staff-records.ts b/lib/reports/staff-records.ts
+new file mode 100644
+index 0000000..3c04c4c
+--- /dev/null
++++ b/lib/reports/staff-records.ts
+@@ -0,0 +1,130 @@
++// Khối "Tốt nhất từ trước tới nay" của Hồ sơ nhân sự (anh Vũ 30/11/2026, duyệt plan 01/12/2026 "ok plan hồ sơ").
++// Tổng từ trước tới nay, ngày nhiều đơn chốt nhất, doanh thu chốt cao nhất và tỷ lệ chốt cao nhất theo ngày, tuần, tháng, năm:
++// đọc một lần bảng tính sẵn theo ngày (stats_daily; MKT đọc stats_daily_mkt) rồi gộp ngày thành tuần, tháng, năm ở đây.
++// Đơn lớn nhất: một lần đọc bảng đơn theo chỉ mục phủ sẵn có (pos_id, first_closed_at, status_code, seller_id, tiền), lấy 1 dòng.
++// Tỷ lệ chốt cùng cách hồ sơ đang dùng: đơn lên trong kỳ đã chốt ÷ đơn lên trong kỳ.
++import { POS } from '@/lib/shared/report-model';
++import { addDays, vnRangeUtc } from '@/lib/shared/report-time';
++import { weekStart } from '@/lib/shared/periods';
++
++/** Số đơn lên tối thiểu để một kỳ được xét tỷ lệ chốt cao nhất (plan: ngày 10, tuần 20, tháng 30, năm 300). Đổi mốc ở đây. */
++export const RECORD_MIN = { day: 10, week: 20, month: 30, year: 300 } as const;
++export type RecordUnit = keyof typeof RECORD_MIN;
++export const RECORD_UNITS: RecordUnit[] = ['day', 'week', 'month', 'year'];
++
++/** Một ngày của một người (cộng các POS đang tính). cc = đơn lên trong ngày đã chốt. */
++export type DayStat = { day: string; net: number; closed: number; orders: number; cc: number };
++export type PeriodRecord = {
++  unit: RecordUnit; start: string; end: string;
++  /** Doanh thu chốt, đơn chốt (theo ngày chốt). */ net: number; closed: number;
++  /** Đơn lên, đơn lên đã chốt (theo ngày tạo) để tính tỷ lệ chốt. */ orders: number; createdClosed: number; rate: number | null;
++};
++export type BiggestOrder = { id: string; orderId: string; posName: string; net: number; closedAt: string; day: string; status: number };
++export type StaffRecords = {
++  total: { net: number; closed: number; orders: number; createdClosed: number; rate: number | null } | null;
++  /** Ngày nhiều đơn chốt nhất. */ topClosedDay: PeriodRecord | null;
++  /** Doanh thu chốt cao nhất theo từng loại kỳ. */ net: Record<RecordUnit, PeriodRecord | null>;
++  /** Tỷ lệ chốt cao nhất theo từng loại kỳ; null = bộ phận không có khối này (chỉ Sale có). */ rate: Record<RecordUnit, PeriodRecord | null> | null;
++  biggest: BiggestOrder | null;
++  min: typeof RECORD_MIN;
++};
++
++const rateOf = (orders: number, cc: number) => (orders ? Math.min(orders, cc) / orders * 100 : null);
++
++/** Ngày đầu kỳ chứa ngày d: ngày, thứ Hai của tuần, mùng 1 của tháng, 1/1 của năm. */
++export function periodStart(d: string, unit: RecordUnit) {
++  return unit === 'day' ? d : unit === 'week' ? weekStart(d) : unit === 'month' ? `${d.slice(0, 7)}-01` : `${d.slice(0, 4)}-01-01`;
++}
++/** Ngày cuối kỳ bắt đầu từ start, không quá hôm nay. */
++export function periodEnd(start: string, unit: RecordUnit, today: string) {
++  const end = unit === 'day' ? start : unit === 'week' ? addDays(start, 6)
++    : unit === 'month' ? new Date(Date.UTC(Number(start.slice(0, 4)), Number(start.slice(5, 7)), 0)).toISOString().slice(0, 10)
++    : `${start.slice(0, 4)}-12-31`;
++  return end > today ? today : end;
++}
++
++/** Gộp các ngày thành kỳ (tăng dần theo thời gian). */
++export function bucketDays(days: DayStat[], unit: RecordUnit, today: string): PeriodRecord[] {
++  const map = new Map<string, PeriodRecord>();
++  for (const d of days) {
++    const start = periodStart(d.day, unit);
++    const b = map.get(start) ?? map.set(start, { unit, start, end: periodEnd(start, unit, today), net: 0, closed: 0, orders: 0, createdClosed: 0, rate: null }).get(start)!;
++    b.net += d.net; b.closed += d.closed; b.orders += d.orders; b.createdClosed += d.cc;
++  }
++  return [...map.values()].sort((a, b) => a.start.localeCompare(b.start)).map((b) => ({ ...b, createdClosed: Math.min(b.orders, b.createdClosed), rate: rateOf(b.orders, b.createdClosed) }));
++}
++
++/** Kỳ có giá trị lớn nhất; bằng nhau thì giữ kỳ sớm hơn. Không kỳ nào dương thì null. */
++const top = (list: PeriodRecord[], val: (r: PeriodRecord) => number | null) =>
++  list.reduce<PeriodRecord | null>((a, r) => { const v = val(r); return v !== null && v > 0 && (!a || v > (val(a) ?? 0)) ? r : a; }, null);
++
++/** Các kỷ lục từ số theo ngày. withRate: chỉ Sale có tỷ lệ chốt cao nhất; kỳ dưới RECORD_MIN đơn lên không được xét. */
++export function recordsOf(days: DayStat[], withRate: boolean, today: string): Omit<StaffRecords, 'biggest'> {
++  const by = Object.fromEntries(RECORD_UNITS.map((u) => [u, bucketDays(days, u, today)])) as Record<RecordUnit, PeriodRecord[]>;
++  const sum = days.reduce((a, d) => ({ net: a.net + d.net, closed: a.closed + d.closed, orders: a.orders + d.orders, cc: a.cc + d.cc }), { net: 0, closed: 0, orders: 0, cc: 0 });
++  const has = sum.net > 0 || sum.closed > 0 || sum.orders > 0;
++  return {
++    total: has ? { net: sum.net, closed: sum.closed, orders: sum.orders, createdClosed: Math.min(sum.orders, sum.cc), rate: withRate ? rateOf(sum.orders, sum.cc) : null } : null,
++    topClosedDay: top(by.day, (r) => r.closed),
++    net: Object.fromEntries(RECORD_UNITS.map((u) => [u, top(by[u], (r) => r.net)])) as Record<RecordUnit, PeriodRecord | null>,
++    rate: withRate ? Object.fromEntries(RECORD_UNITS.map((u) => [u, top(by[u].filter((r) => r.orders >= RECORD_MIN[u]), (r) => r.rate)])) as Record<RecordUnit, PeriodRecord | null> : null,
++    min: RECORD_MIN,
++  };
++}
++
++const vnDay = (iso: string) => new Date(Date.parse(iso.endsWith('Z') || iso.includes('+') ? iso : `${iso}Z`) + 7 * 3600000).toISOString().slice(0, 10);
++const CREATED_CLOSED = 'confirmed_orders+shipping_orders+delivered_orders+returned_orders';
++const NET = 'COALESCE(o.net_total,COALESCE(o.current_total,0)-COALESCE(o.total_discount,0))';
++
++/** Câu con tìm rowid đơn lớn nhất của một người bán: chỉ đọc chỉ mục phủ (mọi cột dùng đều nằm trong chỉ mục), 1 dòng. Tham số: POS…, mốc UTC, người bán. */
++export const biggestRowidSql = (ph: string) => `SELECT o.rowid FROM raw_pos_orders o INDEXED BY idx_raw_orders_pos_closed_status_money
++  WHERE o.pos_id IN (${ph}) AND o.first_closed_at>=? AND o.status_code NOT IN (0,6,7) AND o.seller_id=? ORDER BY ${NET} DESC, o.first_closed_at LIMIT 1`;
++
++/**
++ * Đọc số cho khối kỷ lục của một người.
++ * - Số theo ngày: stats_daily (chỉ mục pos_id, day) từ ngày có đơn đầu tiên; MKT: stats_daily_mkt (chỉ mục pos_id, day).
++ * - Đơn lớn nhất (không cho MKT): chỉ mục phủ idx_raw_orders_pos_closed_status_money, lọc đơn đã chốt trở đi, không Mới / Hủy / Xóa
++ *   (status_code NOT IN 0,6,7, như "Đơn chốt"), từ ngày có đơn đầu tiên; chỉ lấy rowid của 1 dòng rồi đọc mã đơn theo rowid.
++ */
++export async function staffRecords(db: D1Database, id: string, dept: 'sale' | 'cskh' | 'mkt' | null, posIds: string[], firstDay: string | null, today: string): Promise<StaffRecords> {
++  const ph = posIds.map(() => '?').join(',');
++  const mkt = dept === 'mkt';
++  if (!mkt && !firstDay) return { ...recordsOf([], dept === 'sale', today), biggest: null };
++  const from = firstDay ?? '2000-01-01';
++  const [daysRes, big] = await Promise.all([
++    mkt
++      ? db.prepare(`SELECT day, SUM(net) AS net, SUM(orders) AS closed, SUM(orders) AS orders, SUM(orders) AS cc FROM stats_daily_mkt WHERE pos_id IN (${ph}) AND marketer_id=? GROUP BY day`)
++        .bind(...posIds, id).all<DayStat>()
++      : db.prepare(`SELECT day, SUM(closed_net) AS net, SUM(closed_orders) AS closed, SUM(orders) AS orders, SUM(${CREATED_CLOSED}) AS cc
++          FROM stats_daily WHERE pos_id IN (${ph}) AND day>=? AND seller_id=? GROUP BY day`).bind(...posIds, from, id).all<DayStat>(),
++    mkt ? Promise.resolve(null)
++      : db.prepare(`SELECT id, source_order_id, pos_id, first_closed_at, status_code, COALESCE(net_total,COALESCE(current_total,0)-COALESCE(total_discount,0)) AS net
++          FROM raw_pos_orders WHERE rowid=(${biggestRowidSql(ph)})`)
++        .bind(...posIds, vnRangeUtc(from, from).startUtc, id)
++        .first<{ id: string; source_order_id: string; pos_id: string; first_closed_at: string; status_code: number; net: number }>().catch(() => null),
++  ]);
++  const days = daysRes.results.map((d) => ({ day: String(d.day), net: Number(d.net) || 0, closed: Number(d.closed) || 0, orders: Number(d.orders) || 0, cc: Number(d.cc) || 0 }));
++  return {
++    ...recordsOf(days, dept === 'sale', today),
++    biggest: big && Number(big.net) > 0 ? {
++      id: String(big.id), orderId: String(big.source_order_id), posName: POS.find((p) => p.id === big.pos_id)?.name ?? big.pos_id,
++      net: Number(big.net), closedAt: big.first_closed_at, day: vnDay(big.first_closed_at), status: Number(big.status_code),
++    } : null,
++  };
++}
++
++/**
++ * Ô "Tháng gần nhất" và thẻ "Cần xem" của Hồ sơ (giao diện mới, chỉnh 01/12/2026):
++ * - 'net': CSKH, MKT không có tỷ lệ chốt (luật 31/10): hiện DT chốt (MKT: doanh số MKT) và số đơn, không tô đỏ theo mốc 40%.
++ * - 'empty': tháng chưa có đơn lên nào: hiện "chưa có đơn trong tháng", không báo vượt mốc, không 0,0% đỏ.
++ * - 'rate': còn lại (Sale; người chưa rõ bộ phận giữ như trước): tỷ lệ chốt, xét mốc đỏ.
++ * - 'none': chưa có tháng nào.
++ */
++export type LastMonthKind = 'none' | 'empty' | 'rate' | 'net';
++export function lastMonthKind(dept: 'sale' | 'cskh' | 'mkt' | null, m: { orders: number } | null): LastMonthKind {
++  if (!m) return 'none';
++  if (dept === 'cskh' || dept === 'mkt') return 'net';
++  return m.orders > 0 ? 'rate' : 'empty';
++}
++/** Có xét mốc tỷ lệ chốt (tô đỏ, "Cần xem") cho tháng này không: chỉ khi ô hiện tỷ lệ chốt. */
++export const closeRateWatched = (dept: 'sale' | 'cskh' | 'mkt' | null, m: { orders: number } | null) => lastMonthKind(dept, m) === 'rate';
+diff --git a/pc/d1-core.ts b/pc/d1-core.ts
+index dc1fb01..bb95e69 100644
+--- a/pc/d1-core.ts
++++ b/pc/d1-core.ts
+@@ -67,7 +67,7 @@ export type Conn = { db: DatabaseSync; readonly: boolean; label: string; cache:
+ export function openConn(file: string, readonly: boolean, label: string): Conn {
+   const db = new DatabaseSync(file, { readOnly: readonly });
+   db.exec('PRAGMA busy_timeout=10000');
+-  if (!readonly && file !== ':memory:') db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL');
++  if (!readonly && file !== ':memory:') db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA journal_size_limit=268435456'); // WAL co về 256 MB sau checkpoint (plan việc tồn 04/12/2026)
+   // 64 MB bộ nhớ trang mỗi kết nối; mmap để các kết nối dùng chung trang trong RAM của hệ điều hành.
+   db.exec('PRAGMA cache_size=-65536; PRAGMA mmap_size=4294967296; PRAGMA temp_store=MEMORY');
+   return { db, readonly, label, cache: new Map() };
+diff --git a/tests/profile-lane.test.ts b/tests/profile-lane.test.ts
+new file mode 100644
+index 0000000..5fbdf64
+--- /dev/null
++++ b/tests/profile-lane.test.ts
+@@ -0,0 +1,35 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { createLane } from '../lib/reports/profile-lane';
++
++const defer = () => { let resolve!: (v: string) => void; const p = new Promise<string>((r) => { resolve = r; }); return { p, resolve }; };
++
++void test('cùng khoá dùng chung một lần tính đang chạy', async () => {
++  const lane = createLane();
++  let runs = 0;
++  const d = defer();
++  const a = lane('id1|', () => { runs++; return d.p; });
++  const b = lane('id1|', () => { runs++; return d.p; });
++  d.resolve('xong');
++  assert.equal(await a, 'xong');
++  assert.equal(await b, 'xong');
++  assert.equal(runs, 1);
++});
++
++void test('khoá khác chờ lần trước xong mới chạy, lỗi không chặn hàng', async () => {
++  const lane = createLane();
++  const order: string[] = [];
++  const d = defer();
++  const a = lane('a', async () => { order.push('a bắt đầu'); const v = await d.p; order.push('a xong'); return v; });
++  const b = lane('b', async () => { order.push('b bắt đầu'); return 'b'; });
++  await new Promise((r) => setTimeout(r, 10));
++  assert.deepEqual(order, ['a bắt đầu']);
++  d.resolve('a');
++  assert.equal(await a, 'a');
++  assert.equal(await b, 'b');
++  assert.deepEqual(order, ['a bắt đầu', 'a xong', 'b bắt đầu']);
++  const c = lane('c', () => Promise.reject(new Error('hỏng')));
++  await assert.rejects(c, /hỏng/);
++  assert.equal(await lane('d', async () => 'd'), 'd');
++  assert.equal(await lane('c', async () => 'c lại'), 'c lại');
++});
+diff --git a/tests/staff-records.test.ts b/tests/staff-records.test.ts
+new file mode 100644
+index 0000000..ad29426
+--- /dev/null
++++ b/tests/staff-records.test.ts
+@@ -0,0 +1,100 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++
++// Khối "Tốt nhất từ trước tới nay" của Hồ sơ nhân sự (lib/reports/staff-records.ts). Số giả, người giả.
++const day = (d: string, o: Partial<{ net: number; closed: number; orders: number; cc: number }> = {}) => ({ day: d, net: 0, closed: 0, orders: 0, cc: 0, ...o });
++
++void test('gộp ngày thành tuần (thứ Hai tới Chủ nhật), tháng, năm; kỳ đang chạy dừng ở hôm nay', async () => {
++  const { bucketDays } = await import('../lib/reports/staff-records');
++  // 2026-11-29 là Chủ nhật, 2026-11-30 là thứ Hai.
++  const days = [day('2026-11-29', { net: 100, closed: 1, orders: 4, cc: 2 }), day('2026-11-30', { net: 200, closed: 2, orders: 6, cc: 9 }), day('2026-12-01', { net: 50, closed: 1, orders: 2, cc: 1 })];
++  const weeks = bucketDays(days, 'week', '2026-12-01');
++  assert.deepEqual(weeks.map((w) => [w.start, w.end, w.net]), [['2026-11-23', '2026-11-29', 100], ['2026-11-30', '2026-12-01', 250]]);
++  assert.equal(weeks[1].createdClosed, 8, 'đơn lên đã chốt không vượt đơn lên (min như hồ sơ tháng)');
++  assert.equal(weeks[1].rate, 100);
++  const months = bucketDays(days, 'month', '2026-12-01');
++  assert.deepEqual(months.map((m) => [m.start, m.end, m.net, m.orders]), [['2026-11-01', '2026-11-30', 300, 10], ['2026-12-01', '2026-12-01', 50, 2]]);
++  const years = bucketDays(days, 'year', '2026-12-01');
++  assert.deepEqual(years.map((y) => [y.start, y.end, y.net, y.closed]), [['2026-01-01', '2026-12-01', 350, 4]]);
++});
++
++void test('tỷ lệ chốt cao nhất chỉ xét kỳ đủ đơn lên tối thiểu; doanh thu cao nhất không cần mốc', async () => {
++  const { recordsOf, RECORD_MIN } = await import('../lib/reports/staff-records');
++  assert.deepEqual(RECORD_MIN, { day: 10, week: 20, month: 30, year: 300 });
++  const days = [
++    day('2026-03-02', { net: 900, closed: 3, orders: 5, cc: 5 }), // 100% nhưng chỉ 5 đơn lên: không được chọn ngày
++    day('2026-03-03', { net: 300, closed: 6, orders: 10, cc: 6 }), // 60%, đủ 10 đơn
++    day('2026-03-04', { net: 400, closed: 4, orders: 12, cc: 5 }),
++  ];
++  const r = recordsOf(days, true, '2026-12-01');
++  assert.equal(r.rate?.day?.start, '2026-03-03');
++  assert.equal(r.rate?.day?.rate, 60);
++  assert.equal(r.rate?.week?.start, '2026-03-02', 'tuần 27 đơn lên ≥ 20');
++  assert.equal(r.rate?.month, null, 'tháng 27 đơn lên < 30: chưa có');
++  assert.equal(r.rate?.year, null);
++  assert.equal(r.net.day?.start, '2026-03-02', 'doanh thu ngày cao nhất không xét mốc đơn');
++  assert.equal(r.net.year?.net, 1600);
++  assert.equal(r.topClosedDay?.start, '2026-03-03');
++  assert.deepEqual(r.total, { net: 1600, closed: 13, orders: 27, createdClosed: 16, rate: 16 / 27 * 100 });
++});
++
++void test('CSKH, MKT không có khối tỷ lệ chốt; người chưa có đơn ra trạng thái rỗng', async () => {
++  const { recordsOf } = await import('../lib/reports/staff-records');
++  const r = recordsOf([day('2026-03-03', { net: 300, closed: 6, orders: 40, cc: 30 })], false, '2026-12-01');
++  assert.equal(r.rate, null);
++  assert.equal(r.total?.rate, null);
++  const empty = recordsOf([], true, '2026-12-01');
++  assert.equal(empty.total, null);
++  assert.equal(empty.topClosedDay, null);
++  assert.deepEqual(Object.values(empty.net), [null, null, null, null]);
++  assert.deepEqual(Object.values(empty.rate ?? {}), [null, null, null, null]);
++});
++
++void test('đơn lớn nhất: bỏ đơn hủy, xóa, mới; đọc theo chỉ mục phủ sẵn có; người chưa có đơn thì rỗng', async () => {
++  const { emptyDb } = await import('./support/d1-sqlite');
++  const { POS } = await import('../lib/shared/report-model');
++  const { staffRecords } = await import('../lib/reports/staff-records');
++  const { raw, db } = emptyDb();
++  const pos = POS[0].id;
++  const order = raw.prepare('INSERT INTO raw_pos_orders (id,pos_id,shop_id,source_order_id,fetched_at,seller_id,first_closed_at,created_at,status_code,net_total) VALUES (?,?,?,?,?,?,?,?,?,?)');
++  order.run('o1', pos, 'demo', 'DON-1', 'x', 'nv-gia', '2026-03-03T02:00:00Z', '2026-03-03T01:00:00Z', 3, 2_000_000);
++  order.run('o2', pos, 'demo', 'DON-2', 'x', 'nv-gia', '2026-03-04T02:00:00Z', '2026-03-04T01:00:00Z', 6, 9_000_000); // hủy
++  order.run('o3', pos, 'demo', 'DON-3', 'x', 'nv-gia', '2026-03-05T02:00:00Z', '2026-03-05T01:00:00Z', 7, 8_000_000); // xóa
++  order.run('o4', pos, 'demo', 'DON-4', 'x', 'nv-khac', '2026-03-05T02:00:00Z', '2026-03-05T01:00:00Z', 3, 7_000_000); // người khác
++  order.run('o5', pos, 'demo', 'DON-5', 'x', 'nv-gia', '2026-03-06T02:00:00Z', '2026-03-06T01:00:00Z', 1, 3_000_000);
++  raw.prepare("INSERT INTO stats_daily (id,pos_id,day,seller_id,orders,closed_orders,closed_net,confirmed_orders,delivered_orders,updated_at) VALUES (?,?,?,?,?,?,?,?,?,'x')")
++    .run('s1', pos, '2026-03-03', 'nv-gia', 12, 2, 5_000_000, 3, 4);
++  const r = await staffRecords(db, 'nv-gia', 'sale', [pos], '2026-03-01', '2026-12-01');
++  assert.equal(r.biggest?.orderId, 'DON-5');
++  assert.equal(r.biggest?.net, 3_000_000);
++  assert.equal(r.biggest?.day, '2026-03-06');
++  assert.equal(r.net.day?.net, 5_000_000);
++  assert.equal(r.rate?.day?.createdClosed, 7);
++  // Câu tìm đơn lớn nhất đi theo chỉ mục phủ (pos_id, first_closed_at, status_code, seller_id, tiền), không quét bảng.
++  const { biggestRowidSql } = await import('../lib/reports/staff-records');
++  const plan = raw.prepare(`EXPLAIN QUERY PLAN ${biggestRowidSql('?')}`).all(pos, '2026-02-28T17:00:00.000Z', 'nv-gia') as { detail: string }[];
++  assert.ok(plan.some((p) => /COVERING INDEX idx_raw_orders_pos_closed_status_money/.test(p.detail)), JSON.stringify(plan));
++  const none = await staffRecords(db, 'nv-moi', 'sale', [pos], null, '2026-12-01');
++  assert.equal(none.biggest, null);
++  assert.equal(none.total, null);
++});
++
++void test('ô Tháng gần nhất: CSKH, MKT hiện DT chốt, không xét mốc tỷ lệ chốt', async () => {
++  const { lastMonthKind, closeRateWatched } = await import('../lib/reports/staff-records');
++  const thang = { orders: 25 };
++  assert.equal(lastMonthKind('cskh', thang), 'net');
++  assert.equal(lastMonthKind('mkt', thang), 'net');
++  assert.equal(closeRateWatched('cskh', thang), false, 'CSKH không bị tô đỏ, không vào Cần xem');
++  assert.equal(closeRateWatched('mkt', thang), false);
++  assert.equal(lastMonthKind('sale', thang), 'rate');
++  assert.equal(closeRateWatched('sale', thang), true);
++  assert.equal(lastMonthKind('sale', null), 'none');
++});
++
++void test('tháng đang chạy chưa có đơn lên: "chưa có đơn trong tháng", không báo vượt mốc (cả Sale)', async () => {
++  const { lastMonthKind, closeRateWatched } = await import('../lib/reports/staff-records');
++  assert.equal(lastMonthKind('sale', { orders: 0 }), 'empty');
++  assert.equal(closeRateWatched('sale', { orders: 0 }), false);
++  assert.equal(lastMonthKind(null, { orders: 0 }), 'empty');
++  assert.equal(lastMonthKind('cskh', { orders: 0 }), 'net', 'CSKH vẫn hiện DT chốt (0 ₫), không có tỷ lệ');
++});
