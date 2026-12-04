@@ -136,6 +136,24 @@ test('chỉ tính doanh số người có hậu tố MKT / CSKH / SALE trong tê
   assert.ok(teamSubquery('sale', false)!.length < teamSubquery('sale')!.length);
 });
 
+test('tên Xuân Nghĩa có 2 hoặc 3 dấu cách giữa hai chữ vẫn được tính; tên Sàn, vận đơn vẫn không tính (plan việc tồn 04/12 phần B)', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE pos_users(user_id TEXT, name TEXT, department TEXT, is_active INTEGER);
+    CREATE TABLE hr_pos_team(pos_user_id TEXT PRIMARY KEY, team TEXT, status TEXT);
+    CREATE TABLE app_settings(key TEXT PRIMARY KEY, value TEXT, updated_at TEXT);`);
+  const add = db.prepare('INSERT INTO pos_users VALUES (?,?,?,1)');
+  add.run('hai', 'NV999 - Demo Xuân  Nghĩa TPKD', '');
+  add.run('ba', 'Demo Xuân   Nghĩa', '');
+  add.run('nfd', `Demo ${'Xuân  Nghĩa'.normalize('NFD')}`, '');
+  add.run('hoa', 'DEMO XUÂN  NGHĨA', '');
+  add.run('san', 'Demo  Sàn', '');
+  add.run('vd', 'NV998 Demo  Vận đơn VĐ', '');
+  add.run('khac', 'Xuân  Hoa', '');
+  const ids = (db.prepare(COUNTED_STAFF.slice(1, -1)).all() as { user_id: string }[]).map((r) => r.user_id).sort();
+  assert.deepEqual(ids, ['ba', 'hai', 'hoa', 'nfd']);
+});
+
 test('lead, mentor không có hậu tố nhưng đã xếp vào team ở Chia team vẫn được tính doanh số và thuộc bộ phận team đó', async () => {
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(':memory:');

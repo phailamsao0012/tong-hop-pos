@@ -84,7 +84,10 @@ export const HIDDEN_STAFF_SQL = `${LEFT_STAFF_SQL} UNION ${REMOVED_STAFF_SQL}`;
  */
 export const COUNTED_STAFF_KEY = 'counted_staff_extra';
 // Tên Xuân Nghĩa ghi cả dạng dựng sẵn (NFC) lẫn dạng tách dấu (NFD) để không lệch theo cách Pancake lưu.
-export const COUNTED_NAME = `(${nameSuffix('sale', 'sales', 'cskh', 'mkt')} OR name LIKE '%Xuân Nghĩa%' OR name LIKE '%XUÂN NGHĨA%' OR name LIKE '%${'Xuân Nghĩa'.normalize('NFD')}%')`;
+// So trên tên đã gộp dấu cách thừa (plan việc tồn 04/12/2026 phần B): một tài khoản ghi "Xuân  Nghĩa" (2 dấu cách) từng bị rơi khỏi số đơn,
+// số chia, tỉ lệ chốt. Ba lượt replace gộp được tới 8 dấu cách liền nhau. Hậu tố MKT / CSKH / SALE giữ nguyên cách nhận.
+const ONE_SPACE_NAME = "replace(replace(replace(name,'  ',' '),'  ',' '),'  ',' ')";
+export const COUNTED_NAME = `(${nameSuffix('sale', 'sales', 'cskh', 'mkt')} OR ${['Xuân Nghĩa', 'XUÂN NGHĨA', 'Xuân Nghĩa'.normalize('NFD')].map((w) => `${ONE_SPACE_NAME} LIKE '%${w}%'`).join(' OR ')})`;
 const COUNTED_EXTRA = `user_id IN (SELECT value FROM json_each((SELECT CASE WHEN json_valid(value) THEN value ELSE '[]' END FROM app_settings WHERE key='${COUNTED_STAFF_KEY}')))`;
 // Người đã xếp vào một team ở Cài đặt → Chia team (Sale/CSKH lẫn MKT) luôn được tính, kể cả lead, mentor có tên không mang hậu tố
 // (anh Vũ 03/11/2026: "anh đắc đạt làm lead thì mặc định ... vẫn tính doanh thu, vẫn tính mọi thứ phát sinh từ tài khoản pos").
