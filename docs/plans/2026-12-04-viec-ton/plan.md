@@ -156,6 +156,7 @@ Năm phần dưới đây đi chung **một nhánh**, **một lần build** và 
 - `app/zalo-link-guide.tsx`: khung "Nối Zalo" tự đọc link.
   - Lên web là có mã QR ngay, anh không phải dán gì.
   - Chủ hệ thống có nút "Đổi link bot" khi sau này đổi bot.
+  - Dự phòng khi không quét được (anh 15h46): dưới mã QR hiện link chữ, nút "Mở Zalo", "Sao chép link", "Sao chép mã nối", và dòng cách tìm bot theo tên.
 - Không ghi dữ liệu khi lên web. `app_settings` chỉ đổi khi anh tự dán link.
 
 **Kiểm.** `tests/zalo-bot-link.test.ts` (link giả).
