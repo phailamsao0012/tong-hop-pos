@@ -12,6 +12,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/
 import { JOIN_SOURCE_LABELS } from '@/lib/reports/growth-calc';
 import { RATE_THRESHOLDS } from '@/lib/reports/metrics';
 import type { MonthRow, StaffProfile } from '@/lib/reports/staff-profile';
+import { RECORD_UNITS, type PeriodRecord, type RecordUnit, type StaffRecords } from '@/lib/reports/staff-records';
 import { STAFF_STATUSES } from '@/lib/teams/staff-status';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { useStaffStatus, STATUS_CLASS } from './staff-name';
@@ -43,6 +44,62 @@ function Achievement({ title, value, note }: { title: string; value: string; not
       <Award size={18} className="mt-0.5 shrink-0 text-[var(--warn)]" aria-hidden="true" />
       <div className="min-w-0"><p className="text-[12px] text-ink-3">{title}</p><p className="num font-semibold">{value}</p><p className="text-[11px] text-ink-3">{note}</p></div>
     </li>
+  );
+}
+
+// ===== Khối "Tốt nhất từ trước tới nay" (plan hồ sơ kỷ lục 01/12/2026; lên bố cục cũ theo plan việc tồn 04/12/2026). Số ở lib/reports/staff-records.ts. =====
+const UNIT_LABEL: Record<RecordUnit, string> = { day: 'Ngày', week: 'Tuần', month: 'Tháng', year: 'Năm' };
+const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+/** Nhãn thời gian của một kỳ kỷ lục: ngày, tuần (thứ Hai tới Chủ nhật), tháng, năm. */
+const periodLabel = (r: Pick<PeriodRecord, 'unit' | 'start' | 'end'>) =>
+  r.unit === 'day' ? dmyFull(r.start) : r.unit === 'week' ? `${dm(r.start)}–${dmyFull(r.end)}` : r.unit === 'month' ? `${r.start.slice(5, 7)}/${r.start.slice(0, 4)}` : r.start.slice(0, 4);
+
+function RecordList({ title, rows, value, detail, empty }: {
+  title: string; rows: Record<RecordUnit, PeriodRecord | null>; value: (r: PeriodRecord) => string; detail: (r: PeriodRecord) => string; empty: (u: RecordUnit) => string;
+}) {
+  return (
+    <section className="min-w-0 rounded-xl border border-line p-3">
+      <h5 className="mb-1.5 text-[13px] font-semibold">{title}</h5>
+      <ul className="divide-y divide-line">
+        {RECORD_UNITS.map((u) => {
+          const r = rows[u];
+          return (
+            <li key={u} className={`grid gap-2 py-2 text-[13px] ${r ? 'grid-cols-[3.2rem_minmax(0,auto)_minmax(0,1fr)] items-baseline' : 'grid-cols-[3.2rem_minmax(0,1fr)]'}`}>
+              <span className="text-ink-3">{UNIT_LABEL[u]}</span>
+              {r ? <>
+                <span className="num font-semibold">{value(r)}</span>
+                <span className="num min-w-0 truncate text-right text-[12px] text-ink-3">{periodLabel(r)} · {detail(r)}</span>
+              </> : <span className="text-[12px] text-ink-3">{empty(u)}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function RecordsBlock({ rec, mkt }: { rec: StaffRecords; mkt: boolean }) {
+  const b = rec.biggest, t = rec.topClosedDay, rate = rec.rate, min = rec.min;
+  return (
+    <section aria-label="Tốt nhất từ trước tới nay" className="min-w-0 space-y-2">
+      <h4 className="flex items-center gap-1.5 text-[13px] font-semibold"><Crown size={15} aria-hidden="true" />Tốt nhất từ trước tới nay</h4>
+      <ul className={`grid gap-2 ${mkt ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+        {!mkt && <Achievement title="Đơn lớn nhất" value={b ? shortMoney(b.net) : '—'} note={b ? `${dmyFull(b.day)} · ${b.posName} · đơn ${b.orderId}` : 'chưa có đơn chốt'} />}
+        <Achievement title={mkt ? 'Ngày nhiều đơn xác nhận nhất' : 'Ngày nhiều đơn chốt nhất'} value={t ? `${vi.format(t.closed)} đơn` : '—'} note={t ? `${dmyFull(t.start)} · ${shortMoney(t.net)}` : 'chưa có'} />
+        {rec.total && <Achievement title="Tổng từ trước tới nay" value={shortMoney(rec.total.net)} note={`${vi.format(rec.total.closed)} đơn${mkt ? '' : ' chốt'}${!mkt && rec.total.rate !== null ? ` · chốt ${pct(rec.total.rate, 1)}` : ''}`} />}
+      </ul>
+      <div className={`grid min-w-0 gap-2 ${rate ? 'lg:grid-cols-2' : ''}`}>
+        <RecordList title={mkt ? 'Doanh số MKT cao nhất' : 'Doanh thu chốt cao nhất'} rows={rec.net} value={(r) => shortMoney(r.net)}
+          detail={(r) => `${vi.format(r.closed)} đơn${mkt ? '' : ' chốt'}`} empty={() => 'Chưa có số'} />
+        {rate && <RecordList title="Tỷ lệ chốt cao nhất" rows={rate} value={(r) => pct(r.rate, 1)}
+          detail={(r) => `${vi.format(r.createdClosed)} ÷ ${vi.format(r.orders)} đơn lên`} empty={(u) => `Chưa có ${UNIT_LABEL[u].toLowerCase()} nào đủ ${vi.format(min[u])} đơn lên`} />}
+      </div>
+      <p className="text-[11px] text-ink-3">
+        Tính trên mọi ngày từ ngày có đơn đầu tiên, theo POS đang chọn. {mkt ? 'Doanh số MKT theo ngày xác nhận.' : 'Doanh thu chốt theo ngày chốt.'}
+        {rate && ` Tỷ lệ chốt = đơn lên trong kỳ đã chốt ÷ đơn lên trong kỳ; chỉ xét ngày từ ${min.day}, tuần từ ${min.week}, tháng từ ${min.month}, năm từ ${vi.format(min.year)} đơn lên.`}
+        {!mkt && ' Đơn lớn nhất: đơn đã chốt trở đi, không tính Mới, Hủy, Xóa.'}
+      </p>
+    </section>
   );
 }
 
@@ -166,6 +223,8 @@ export function StaffProfileBody({ data, today, onPick }: { data: StaffProfile; 
         </ul>
       </section>
 
+      {data.records && <RecordsBlock rec={data.records} mkt={mkt} />}
+
       {data.months.length > 0 && <MonthCharts months={data.months} mkt={mkt} />}
 
       {data.months.length > 0 && (
@@ -240,7 +299,8 @@ export function StaffProfilePage({ onBack }: { onBack?: () => void }) {
   const [globalPos] = usePosIds();
   const pos = id && pick.id === id ? pick.pos : globalPos.length === POS.length ? [] : globalPos;
   const key = pos.join(',');
-  // Bản tính sẵn (ban đêm) hiện ngay; rồi gọi ?fresh=1 tính lại và ghi đè (04/12/2026). Nút "Tính lại" làm như vậy khi cần.
+  // Bản tính sẵn (ban đêm) hiện ngay, kèm giờ tính. Không tự tính lại (plan việc tồn 04/12/2026: mỗi lần tự tính lại mất 7–8 phút và làm
+  // các trang khác chậm theo); muốn số mới thì bấm "Tính lại" (?fresh=1).
   const [refreshing, setRefreshing] = useState(false);
   const [again, setAgain] = useState<{ id: string; n: number }>({ id: '', n: 0 });
   useEffect(() => {
@@ -255,7 +315,7 @@ export function StaffProfilePage({ onBack }: { onBack?: () => void }) {
     };
     if (again.id === id && again.n) fresh();
     else void apiJson<StaffProfile>(url)
-      .then((data) => { if (!live) return; setState({ id, key, data }); if (data.cache) fresh(); }, (e: Error) => { if (live) setState({ id, key, error: e.message }); });
+      .then((data) => { if (live) setState({ id, key, data }); }, (e: Error) => { if (live) setState({ id, key, error: e.message }); });
     return () => { live = false; setRefreshing(false); };
   }, [id, key, again]);
   const loading = state?.id === id && state?.key !== key;

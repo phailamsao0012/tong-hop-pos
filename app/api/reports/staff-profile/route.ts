@@ -5,6 +5,7 @@ import { DATE_RE, todayVn } from '@/lib/shared/report-time';
 import { longOrNow } from '@/lib/ops/long-response';
 import { profilePeople, staffProfile } from '@/lib/reports/staff-profile';
 import { staffProfilePeriod } from '@/lib/reports/staff-profile-period';
+import { profileLane } from '@/lib/reports/profile-lane';
 import { buildProfileCache, periodFromCache, profileCacheOn, profileFromCache, readProfileCache, sharedBooksMemo } from '@/lib/reports/staff-profile-cache';
 
 // Trang Hồ sơ nhân sự (lib/reports/staff-profile.ts): chỉ chủ hệ thống xem (anh Vũ 09/11/2026: "quyền xem mặc định chỉ tôi và anh Nghĩa").
@@ -38,12 +39,14 @@ export async function GET(request: Request) {
   }
   // ?fresh=1: tính lại ngay và ghi đè bản tính sẵn của người này (trình duyệt gọi sau khi đã hiện bản tính sẵn; nút "Tính lại").
   if (cacheOn && params.get('fresh') === '1') {
-    const built = await buildProfileCache(env.DB, id, today).catch((error: unknown) => { console.warn('hồ sơ tính sẵn: tính lại lỗi', error instanceof Error ? error.message : error); return null; });
+    const built = await profileLane(`fresh|${id}`, () => buildProfileCache(env.DB, id, today)).catch((error: unknown) => { console.warn('hồ sơ tính sẵn: tính lại lỗi', error instanceof Error ? error.message : error); return null; });
     const fromBuilt = built ? profileFromCache(built, today, pos) : null;
     if (fromBuilt) return Response.json(fromBuilt, { headers: { 'Cache-Control': 'private, no-store' } });
   } else if (cached) {
     const fromCache = profileFromCache(cached, today, pos);
     if (fromCache) return Response.json(fromCache, { headers: { 'Cache-Control': 'private, no-store' } });
   }
-  return Response.json(await staffProfile(env.DB, id, today, pos, cacheOn ? await sharedBooksMemo(env.DB, today) : undefined), { headers: { 'Cache-Control': 'private, max-age=300' } });
+  // Tính trực tiếp: một lần mỗi lúc, cùng người cùng POS thì chờ chung (lib/reports/profile-lane.ts, plan việc tồn 04/12/2026).
+  const live = await profileLane(`live|${id}|${pos.join(',')}`, async () => staffProfile(env.DB, id, today, pos, cacheOn ? await sharedBooksMemo(env.DB, today) : undefined));
+  return Response.json(live, { headers: { 'Cache-Control': 'private, max-age=300' } });
 }

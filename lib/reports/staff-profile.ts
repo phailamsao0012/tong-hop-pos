@@ -8,6 +8,7 @@ import { nameSuffixDept, teamSubquery } from '@/lib/teams/team';
 import type { ProfilePerson } from '@/lib/reports/staff-profile-list';
 import { staffTenure, type Tenure } from '@/lib/teams/tenure';
 import { badgeBook, type Badge, type BadgeBook } from '@/lib/reports/staff-badges';
+import { staffRecords, type StaffRecords } from '@/lib/reports/staff-records';
 
 export type ProfileDept = 'sale' | 'cskh' | 'mkt' | null;
 export type MonthRow = {
@@ -24,6 +25,7 @@ export type StaffProfile = {
   best: { month: MonthRow | null; day: { day: string; net: number; orders: number } | null; rateMonth: MonthRow | null };
   topMonths: MonthRow[];
   /** Huy hiệu thành tích (lib/reports/staff-badges.ts). */ badges: Badge[];
+  /** Khối "Tốt nhất từ trước tới nay" (lib/reports/staff-records.ts); null khi đọc lỗi; bản tính sẵn cũ có thể thiếu. */ records?: StaffRecords | null;
   products: { name: string; quantity: number; total: number }[];
   productsMonth: string;
   definitions: Record<string, string>;
@@ -123,7 +125,7 @@ export async function staffProfile(db: D1Database, id: string, today: string, pi
     ...m, rate: dept === 'mkt' || !m.orders ? null : m.createdClosed / m.orders * 100, rank: ranks.get(m.month)?.rank ?? null, of: ranks.get(m.month)?.of ?? 0,
   }));
 
-  const [bestDay, products, tenure, book] = await Promise.all([
+  const [bestDay, products, tenure, book, records] = await Promise.all([
     dept === 'mkt'
       ? db.prepare(`SELECT day, SUM(net) AS net, SUM(orders) AS orders FROM stats_daily_mkt WHERE pos_id IN (${ph}) AND day>=? AND marketer_id=? GROUP BY day ORDER BY net DESC LIMIT 1`).bind(...posIds, since, id).first<{ day: string; net: number; orders: number }>()
       : db.prepare(`SELECT day, SUM(closed_net) AS net, SUM(closed_orders) AS orders FROM stats_daily WHERE pos_id IN (${ph}) AND day>=? AND seller_id=? GROUP BY day ORDER BY net DESC LIMIT 1`).bind(...posIds, since, id).first<{ day: string; net: number; orders: number }>(),
@@ -132,6 +134,7 @@ export async function staffProfile(db: D1Database, id: string, today: string, pi
           WHERE pos_id IN (${ph}) AND day>=? AND seller_id=? AND closed_quantity>0 AND LOWER(TRIM(name)) NOT LIKE 'quà tặng%' GROUP BY 1 ORDER BY quantity DESC LIMIT 8`).bind(...posIds, `${month}-01`, id).all<{ name: string; quantity: number; total: number }>(),
     shared ? Promise.resolve(shared.tenure?.[id] ?? null) : staffTenure(db, today).then((t) => t[id] ?? null).catch(() => null),
     shared ? Promise.resolve(shared.book) : badgeBook(db, today).catch(() => null),
+    staffRecords(db, id, dept, posIds, fl?.first ?? null, today).catch(() => null),
   ]);
   // Đơn đầu tiên: chỉ đọc đơn của đúng ngày đầu (chỉ mục pos_id + created_at), không quét cả bảng đơn.
   const fd = dept === 'mkt' ? null : fl?.first ?? null;
@@ -145,7 +148,7 @@ export async function staffProfile(db: D1Database, id: string, today: string, pi
     tenure, posCreated: vnDay(created), firstOrderDay: fl?.first ?? null, lastOrderDay: fl?.last ?? null,
     firstOrder: first ? { orderId: String(first.source_order_id), posName: POS.find((p) => p.id === first.pos_id)?.name ?? first.pos_id, net: Number(first.net), at: first.created_at, status: Number(first.status_code) } : null,
     months, best: { month: best.month, rateMonth: best.rateMonth, day: bestDay && Number(bestDay.net) > 0 ? { day: bestDay.day, net: Number(bestDay.net), orders: Number(bestDay.orders) } : null },
-    topMonths: best.topMonths, badges: book?.people[id] ?? [],
+    topMonths: best.topMonths, badges: book?.people[id] ?? [], records,
     products: products.results.map((p) => ({ name: p.name, quantity: Number(p.quantity), total: Number(p.total) })), productsMonth: month,
     definitions: {
       scope: `Số 24 tháng gần nhất, cộng ${posSel.length ? 'các POS đang chọn' : 'mọi POS'}, đọc từ bảng tính sẵn theo ngày. Huy hiệu tính trên mọi POS.`,
