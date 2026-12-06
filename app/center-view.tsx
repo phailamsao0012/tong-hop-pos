@@ -327,7 +327,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
       tip: goal ? { period: `Tháng ${end.slice(5, 7)}/${end.slice(0, 4)}`, current: money(cur.closedNet), previous: money(goal), previousLabel: 'Mục tiêu tháng', diff: `còn ${money(Math.max(0, goal - cur.closedNet))}`, definition: 'Doanh thu đơn chốt trong kỳ ÷ tổng mục tiêu tháng của các POS đang chọn.' } : { definition: 'Đặt mục tiêu doanh thu từng POS tại Cấu hình → Mục tiêu tháng.' }, view: goal ? 'monthly' : 'config', tv: true },
   ] : [];
   const kpiCard = (k: KpiDef, className: string) => (
-    <KpiCard key={k.key} id={k.key === 'goal' ? 'muc-tieu-thang' : undefined} className={className} icon={k.icon} tone={k.tone} label={k.label} value={k.value} unit={k.unit} countUp={k.raw !== undefined} rawValue={k.raw} format={k.format}
+    <KpiCard key={k.key} className={className} icon={k.icon} tone={k.tone} label={k.label} value={k.value} unit={k.unit} countUp={k.raw !== undefined} rawValue={k.raw} format={k.format}
       delta={k.delta} deltaLabel={k.deltaLabel} note={k.note || undefined} tooltip={k.tip} progress={k.progress} onClick={() => onNavigate(k.view)} />
   );
 

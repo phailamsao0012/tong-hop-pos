@@ -24,8 +24,7 @@ const b = (view: string, id: string, label: string, words: string[] = [], sectio
 export const PAGE_BLOCKS: PageBlock[] = [
   // Điều hành
   b('center', 'can-xu-ly', 'Cần xử lý', ['việc cần làm ngay', 'cần làm ngay', 'việc gấp']),
-  b('center', 'muc-tieu-thang', 'Mục tiêu tháng', ['đạt mục tiêu', '% mục tiêu']),
-  b('center', 'tien-do-thang', 'Tiến độ tháng · doanh thu cộng dồn', ['tiến độ tháng', 'doanh thu cộng dồn', 'cộng dồn']),
+  b('center', 'tien-do-thang', 'Tiến độ tháng · doanh thu cộng dồn', ['tiến độ tháng', 'doanh thu cộng dồn', 'cộng dồn', 'mục tiêu tháng', 'đạt mục tiêu', '% mục tiêu']), // thẻ Mục tiêu tháng gộp vào đây (đợt S, 06/12/2026)
   b('center', 'ba-bo-phan', 'Ba bộ phận · từ đầu tháng', ['ba bộ phận', '3 bộ phận', 'so ba bộ phận']),
   b('center', 'du-bao-doanh-thu', 'Dự báo doanh thu', ['dự báo', 'dự báo cuối tháng', 'dự báo tuần']),
   b('center', 'doi-chieu-pancake', 'Đơn chốt theo Pancake', ['đối chiếu pancake', 'số tham chiếu pancake', 'so với pancake']),
