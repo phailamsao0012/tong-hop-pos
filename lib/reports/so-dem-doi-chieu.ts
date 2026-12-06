@@ -3,6 +3,8 @@
 // thay cho câu đếm lại đơn gốc mỗi lần mở trang. Không sửa số, không gửi tin ra ngoài.
 import { CLOSED, NET, dayExpr, revenueDate, revenueStatsReady } from '@/lib/reports/stats';
 import { VN_OFFSET_HOURS, addDays, vnDayStartUtc } from '@/lib/shared/report-time';
+import { POS } from '@/lib/shared/report-model';
+import { buildKhachKy, checkKhachKy, turnOffKhachKy, type KhachKyCheck } from '@/lib/reports/khach-ky';
 
 export const DOI_CHIEU_KEY = 'so_dem_doi_chieu';
 /** Số ngày đã qua được đối chiếu mỗi đêm (đủ tháng này và cuối tháng trước). */
@@ -14,7 +16,7 @@ const TO_HOUR = '06:00';
 
 type Sum = { orders: number; net: number };
 export type DoiChieuLech = { posId: string; day: string; raw: Sum; stats: Sum };
-export type DoiChieuDem = { at: string; from: string; to: string; ok: boolean; raw: Sum; stats: Sum; days: number; lech: DoiChieuLech[] };
+export type DoiChieuDem = { at: string; from: string; to: string; ok: boolean; raw: Sum; stats: Sum; days: number; lech: DoiChieuLech[]; khach?: KhachKyCheck | null };
 
 /** Lệch khi số đơn khác, hoặc doanh thu khác từ 1.000đ (cùng ngưỡng dòng đối chiếu cũ). */
 const differs = (a: Sum, b: Sum) => a.orders !== b.orders || Math.abs(a.net - b.net) >= 1000;
@@ -58,7 +60,22 @@ export async function doiChieuSoDemNightly(db: D1Database, now = new Date()) {
   if (last && last.to === addDays(today, -1)) return 0;
   const result = await doiChieuSoDem(db, addDays(today, -DOI_CHIEU_DAYS), addDays(today, -1), now.toISOString());
   if (!result.ok) console.warn(`đối chiếu sổ đêm: lệch ${result.lech.length} ngày POS`);
+  // Số khách kỳ đang chạy (cách C'): số từ tập so với đếm thẳng đơn gốc. Lệch trong 7 đêm đầu thì tắt hẳn đường này (Đầu não 06/12/2026).
+  let writes = 0;
+  const khach = await checkKhachKy(db, POS.map((p) => p.id), today);
+  if (khach && !khach.ok) {
+    console.warn(`đối chiếu số khách kỳ đang chạy: lệch ${khach.lech.length} ô`);
+    if (!khach.off && khach.nights <= 7) {
+      const reason = `Đối chiếu đêm ${today} lệch ${khach.lech.length} ô POS × phạm vi trong ${khach.nights} đêm đầu: tắt, đếm đơn gốc.`;
+      writes += await turnOffKhachKy(db, reason);
+      khach.off = reason;
+    }
+  }
+  result.khach = khach;
   const r = await db.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at')
     .bind(DOI_CHIEU_KEY, JSON.stringify(result), now.toISOString()).run();
-  return Number(r.meta?.rows_written ?? 1);
+  writes += Number(r.meta?.rows_written ?? 1);
+  // Dựng lại tập tuần này + tháng này cho ngày mới (đường đã tắt thì thôi).
+  if (!khach?.off) writes += await buildKhachKy(db, now);
+  return writes;
 }

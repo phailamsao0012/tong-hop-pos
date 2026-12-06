@@ -41,3 +41,26 @@ void test('Đối chiếu đêm: chạy sau 04:20 VN khi bảng đã sẵn, mỗ
     assert.equal((raw.prepare('SELECT COUNT(*) AS n FROM app_settings WHERE key=?').get(DOI_CHIEU_KEY) as { n: number }).n, 1);
   } finally { raw.close(); }
 });
+
+void test('Đối chiếu đêm số khách: đêm đầu dựng tập; lệch trong 7 đêm đầu thì tắt hẳn đường tính sẵn', async () => {
+  const { readKhachKyMeta, khachKyCounts } = await import('../lib/reports/khach-ky');
+  const { raw, db } = await demoWorld(DAYS, NOW);
+  try {
+    markRevenueReady(raw);
+    const at = (vn: string) => new Date(`${vn}+07:00`);
+    assert.ok(await doiChieuSoDemNightly(db, at('2026-12-03T04:30:00')) > 0);
+    assert.equal((await readDoiChieuDem(db))?.khach, null, 'đêm đầu chưa có tập để so');
+    assert.equal((await readKhachKyMeta(db))?.nights, 1);
+    // Đêm sau, không đổi gì: khớp.
+    assert.ok(await doiChieuSoDemNightly(db, at('2026-12-04T04:30:00')) > 0);
+    assert.equal((await readDoiChieuDem(db))?.khach?.ok, true);
+    // Đổi đơn mà không qua đồng bộ (không đánh dấu SĐT): đêm sau thấy lệch và tắt.
+    raw.exec("UPDATE raw_pos_orders SET status_code=7 WHERE id IN (SELECT id FROM raw_pos_orders WHERE phone<>'' AND status_code<>7 ORDER BY id LIMIT 3)");
+    await doiChieuSoDemNightly(db, at('2026-12-05T04:30:00'));
+    const k = (await readDoiChieuDem(db))?.khach;
+    assert.equal(k?.ok, false);
+    assert.ok(k?.off);
+    assert.ok((await readKhachKyMeta(db))?.off);
+    assert.equal(await khachKyCounts(db, { posIds: ['bio-nano'], start: '2026-12-01', end: '2026-12-05', team: 'all', plain: true, today: '2026-12-05' }), null, 'đã tắt thì đọc đơn gốc');
+  } finally { raw.close(); }
+});
