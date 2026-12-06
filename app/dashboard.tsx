@@ -27,7 +27,7 @@ import {
   UsersRound,
 } from 'lucide-react';
 import { Copy } from 'lucide-react';
-import { AlertTriangle, LogOut, Maximize2, MonitorPlay, X, ChevronLeft, Menu, PhoneCall, HeartHandshake, House, TrendingUp, UserCheck, Sparkles, ShieldCheck, Package, Shuffle, UserX, IdCard, Wallet } from 'lucide-react';
+import { AlertTriangle, LogOut, Maximize2, X, ChevronLeft, Menu, PhoneCall, HeartHandshake, House, TrendingUp, UserCheck, Sparkles, ShieldCheck, Package, Shuffle, UserX, IdCard, Wallet } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, XAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -92,12 +92,10 @@ import { SecurityPanel } from './security-panel';
 
 import { StaffStatusPanel, StatusPainter } from './staff-name';
 import { TEAM_LABELS, useMktTeam, setHrUnit, setPageDept, setTeam, useHrUnit, useTeamChoice } from './team-store';
-import { HrTeamPicker } from './hr-team-picker';
-import { BranchSwitch } from './branch-switch';
 import { useBranch } from './team-store';
 import { noteCritterPage } from './loading-critter/pick';
 import { CritterSettingPanel } from './loading-critter/setting';
-import { EmptyState, ErrorBox, PageHeader, SkeletonTable, SyncPill, TeamSwitch, ThemeSwitch, Toaster, Toolbar, motionOK, timeOnly, toast, useMotionOK } from './ui-kit';
+import { EmptyState, ErrorBox, PageHeader, SkeletonTable, SyncPill, ThemeSwitch, Toaster, Toolbar, motionOK, timeOnly, toast, useMotionOK } from './ui-kit';
 import { watchSystemTheme } from './ui/theme';
 
 import {
@@ -155,8 +153,10 @@ const PipelineView = lazy(() => import('./pipeline-view').then((m) => ({ default
 const VanDonView = lazy(() => import('./van-don-view').then((m) => ({ default: m.VanDonView })));
 const CenterView = lazy(() => import('./center-view').then((m) => ({ default: m.CenterView })));
 const CallsView = lazy(() => import('./calls-view').then((m) => ({ default: m.CallsView })));
-import { GlobalStatusFilter } from './status-filter';
-import { MetricChangesCard, MetricSettingsButton } from './metric-settings';
+import { MetricChangesCard } from './metric-settings';
+import { ThemMenu } from './them-menu';
+import { DangXemBar, DangXemOwner } from './dang-xem-bar';
+import { boLocCua, type BoLoc } from '@/lib/shared/bo-loc-trang';
 import { SettingsHub, SettingsSectionHeader, useSettingsPills, type SettingsSection } from './settings-hub';
 import { savedSettingsSection, useStayOnReload } from './stay-on-reload';
 import { IdleLock, Watermark } from './idle-lock';
@@ -1000,6 +1000,11 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   // Nút Tất cả / Sale / CSKH chỉ ở trang chung (Tổng quan…); vào riêng Sale, CSKH, Marketing, Vận đơn thì ẩn nút và bỏ lựa chọn,
   // trang tự tính theo bộ phận của nó (anh Vũ 04/11/2026: "khi tôi ấn vào bộ phận sale riêng, thì bỏ cái đó đi").
   const deptPage = !!activeDept && DEPT_PAGE_KEYS.includes(activeDept);
+  // Hàng "Đang xem" (khung mới G2): trang khai bộ lọc nào ở lib/shared/bo-loc-trang.ts thì hàng giữ bộ lọc đó, ô chọn trong trang tự ẩn.
+  const barFilters = boLocCua(view);
+  const barOn = !presenting && user.role !== 'mentor' && barFilters.length > 0;
+  const barKey = barOn ? barFilters.join(',') : '';
+  const barOwns = useMemo(() => new Set<BoLoc>(barKey ? (barKey.split(',') as BoLoc[]) : []), [barKey]);
   useEffect(() => { if (deptPage && lockedTeam === 'all' && !hrUnit && team !== 'all') setTeam('all'); }, [deptPage, view]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!canView(user, view)) {
@@ -1605,33 +1610,33 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
         <StatusPainter />
         <IdleLock paused={presenting} owner={user.role === 'owner'} onLogout={async () => { await clearSnapshots(); await fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/login'; }} />
         {user.role !== 'owner' && <Watermark text={`${user.displayName} · ${user.email} · ${today()}`} />}
-        {/* Màn 1280–1440 (có thanh bên): tên web chỉ hiện từ 1700px, chữ "Trình chiếu" từ 2xl, để thanh trên không tràn (QA 08/10). */}
+        {/* Thanh trên gọn (khung mới G2, anh Vũ ok 06/12/2026): menu, tên trang, tìm, đồng bộ, "Thêm", tài khoản. Bộ lọc xuống hàng "Đang xem". */}
         {!presenting && <header className="topbar">
           <SidebarTrigger className="shrink-0 text-ink-2" aria-label="Mở / đóng menu" />
-          <div className="hidden items-baseline gap-2 min-[1700px]:flex">
-            <strong className="whitespace-nowrap text-[12.5px] font-bold tracking-[.08em] text-ink">TỔNG HỢP POS</strong>
-            <span className="whitespace-nowrap text-[11px] text-ink-3">CSKH & Sale</span>
-          </div>
+          {(() => {
+            const r = mounted ? routeOf(view, activeDept) : undefined;
+            const home = r?.dept && r.trail.length > 1 ? deptHome(r.dept, canNavigate) : undefined;
+            const trail = r?.trail ?? [title];
+            return (
+              <nav aria-label="Trang đang mở" className="page-trail">
+                {trail.map((t, i) => <Fragment key={t}>{i > 0 && <ChevronRight size={15} className="shrink-0 text-ink-4" aria-hidden="true" />}{i === 0 && trail.length > 1 && home && home.view !== view
+                  ? <button type="button" className="link tap shrink-0 text-ink-3 hover:text-ink" onClick={() => goTo(home.view as View, home.dept)}>{t}</button>
+                  : <span className={i === trail.length - 1 ? 'min-w-0 truncate text-ink' : 'shrink-0 text-ink-3'} aria-current={i === trail.length - 1 ? 'page' : undefined}>{t}</span>}</Fragment>)}
+              </nav>
+            );
+          })()}
           {user.role !== 'mentor' && <>
-          <button type="button" className="field relative mx-auto hidden w-full min-w-0 max-w-xs cursor-text items-center gap-2 pl-2.5 text-left text-ink-3 md:flex lg:max-w-sm" onClick={() => setFindOpen(true)} aria-label="Tìm mọi thứ (Ctrl K)">
+          <button type="button" className="field relative ml-auto hidden w-full min-w-0 max-w-xs cursor-text items-center gap-2 pl-2.5 text-left text-ink-3 md:flex lg:max-w-sm" onClick={() => setFindOpen(true)} aria-label="Tìm mọi thứ (Ctrl K)">
             <Search size={14} className="shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate">Tìm trang, nhân viên, khách, đơn…</span>
             <kbd className="shrink-0 rounded border border-line px-1.5 text-[11px]">Ctrl K</kbd>
           </button>
           <button type="button" className="btn icon ml-auto md:hidden" title="Tìm mọi thứ" aria-label="Tìm mọi thứ" onClick={() => setFindOpen(true)}><Search size={15} /></button>
-          {user.team === 'all' && !deptPage && <TeamSwitch size="sm" />}
-          <BranchSwitch />
-          {(canView(user, 'sale-teams') || canView(user, 'cskh-teams') || canView(user, 'van-don')) && <HrTeamPicker section={activeDept} />}
-          {/* Trang Vận đơn không dùng bộ lọc trạng thái, và Vận đơn không có chữ "chốt" (anh Vũ 10/10/2026). */}
-          {view !== 'van-don' && <GlobalStatusFilter className="hidden md:inline-flex" />}
-          <MetricSettingsButton className="hidden lg:inline-flex" />
-          <SyncPill lastSyncAt={lastSyncIso} state={syncState} detail={syncDetail} busy={refresh.busy} className="hidden xl:inline-flex" />
-          <button type="button" onClick={startPresenting} title="Trình chiếu toàn màn hình (Esc để thoát)" aria-label="Trình chiếu toàn màn hình"
-            className="btn primary hidden md:inline-flex 2xl:px-3 max-2xl:w-8 max-2xl:px-0">
-            <MonitorPlay size={14} /><span className="hidden 2xl:inline">Trình chiếu</span>
-          </button>
+          <SyncPill lastSyncAt={lastSyncIso} state={syncState} detail={syncDetail} busy={refresh.busy} className="hidden lg:inline-flex" />
           </>}
-          <ThemeSwitch className="hidden sm:inline-flex" />
+          {user.role === 'mentor' && <span className="ml-auto" />}
+          <ThemMenu onPresent={user.role !== 'mentor' ? startPresenting : undefined} showMetrics={user.role !== 'mentor'}
+              onCopyPath={() => { const r = routeOf(view, activeDept); const url = window.location.origin + (r?.path ?? window.location.pathname); void navigator.clipboard?.writeText(url).then(() => toast('Đã sao chép đường dẫn')).catch(() => toast(url)); }} />
           <div className="user">
             <button type="button" title="Bảo mật tài khoản" aria-label="Bảo mật tài khoản" onClick={() => setView('security')} className="grid size-[26px] max-md:size-8 pointer-coarse:size-8 place-items-center rounded-full bg-primary text-[10.5px] font-semibold tracking-[.02em] text-primary-ink transition-colors duration-[var(--dur)] hover:bg-primary-2">{initials(user.displayName)}</button>
             <div className="hidden max-w-40 whitespace-nowrap leading-[1.15] 2xl:block [&>div]:truncate" title={`${ROLE_LABELS[user.role]}${user.title ? ` · ${user.title}` : ''}`}>
@@ -1666,6 +1671,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
         <LongWaitNote />
         <RefreshStick busy={refresh.busy} />
         <main className={`${refreshClass} ${presenting ? 'w-full px-8 pb-20 pt-6' : 'mx-auto w-full max-w-[1360px] 2xl:max-w-[2400px] px-4 pt-4 pb-[calc(88px+env(safe-area-inset-bottom,0px))] sm:pt-6 md:px-6 md:pb-12'}`} style={presenting ? { zoom: 1.15 } : undefined}>
+          <DangXemOwner value={barOwns}>
           {team !== 'all' && !hrUnit && !['config', 'audit', 'thoi-quen-xem'].includes(view) && (
             <div className="notice warn mb-4 items-center justify-between" role="status">
               <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />
@@ -1729,6 +1735,9 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
               </nav>
             );
           })()}
+          {barOn && mounted && <DangXemBar filters={barFilters} section={activeDept}
+            deptLabel={deptPage ? DEPT_LAYOUT.find((d) => d.key === activeDept)?.label : undefined}
+            canBoPhan={user.team === 'all'} canTeam={canView(user, 'sale-teams') || canView(user, 'cskh-teams') || canView(user, 'van-don')} />}
           {!SELF_HEADED.includes(view) && (
             <PageHeader
               eyebrow={['overview', 'customers', 'repurchase', 'dormant', 'batches'].includes(view) ? 'Số liệu Pancake POS tại thời điểm đồng bộ'
@@ -2100,6 +2109,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
             </div>
           )}
           </Suspense>
+          </DangXemOwner>
         </main>
       </SidebarInset>
       <Dialog open={!!detail} onOpenChange={(open) => !open && setDetail(null)}>

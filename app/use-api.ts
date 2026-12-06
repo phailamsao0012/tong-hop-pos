@@ -110,6 +110,10 @@ export function useRefreshStatus(): RefreshStatus {
   return useSyncExternalStore(subscribeRefresh, () => refreshStatus, () => SERVER_STATUS);
 }
 
+// Nút "Tải lại" ở hàng Đang xem (khung mới G2): tải lại mọi API báo cáo đang mở trên trang, như bấm Tải lại của từng khối.
+const reloaders = new Set<() => void>();
+export function reloadAllApis() { for (const r of reloaders) r(); }
+
 export type ApiState<T> = {
   data: T | null;
   /** Thời điểm lấy số đang hiện (ISO). */ at: string | null;
@@ -131,6 +135,7 @@ export function useApi<T>(rawUrl: string | null, options: { refreshMs?: number; 
   const [state, setState] = useState<ApiState<T>>({ data: null, at: null, stale: false, loading: !!url, error: null });
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((t) => t + 1), []);
+  useEffect(() => { reloaders.add(reload); return () => { reloaders.delete(reload); }; }, [reload]);
   const urlRef = useRef(url);
   useEffect(() => {
     urlRef.current = url;

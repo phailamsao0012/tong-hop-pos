@@ -1,5 +1,6 @@
 'use client';
 
+import { useKhiDoi } from './dang-xem-bar';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -74,6 +75,8 @@ export function MentorView() {
     setRefresh((value) => value + 1);
   };
   const reset = () => { setPage(1); setCustomerId(''); setOrderSeller(''); setOrderPage(1); };
+  // Đổi POS ở hàng Đang xem cũng về trang 1 như bấm POS trong trang.
+  useKhiDoi(posList.join(','), reset);
   const openOrders = (id: string) => { setOrderSeller(id); setOrderPage(1); setCustomerId(''); };
 
   return <div className="space-y-5">

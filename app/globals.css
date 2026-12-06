@@ -604,25 +604,25 @@ table th { white-space: nowrap; font-weight: 600; font-size: 11.5px; letter-spac
   .topbar { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 24px; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
   @media (max-width: 1440px) { .topbar { gap: 6px; padding: 0 16px; } }
   @media (max-width: 900px) { .topbar { min-height: 52px; padding: 0 16px; } }
-  /* Máy tính bảng / điện thoại gập khi mở (768–1099px, có thanh bên): một dòng không đủ chỗ (đo 05/11/2026: tràn 74–292px, nút Đăng xuất bị đẩy ra ngoài).
-     Ba ô bấm (Tất cả/Sale/CSKH, chi nhánh, sáng/tối) xuống dòng thứ hai như điện thoại; dòng trên còn menu, tìm, Team, lọc trạng thái, tài khoản. */
-  @media (min-width: 768px) and (max-width: 1099px) {
-    .topbar { flex-wrap: wrap; row-gap: 6px; padding-block: 6px; }
-    .topbar::after { content: ''; order: 9; flex-basis: 100%; height: 0; }
-    .topbar > .seg { order: 10; }
-    .topbar > form { flex: 1 1 8rem; }
-  }
-  /* Điện thoại: thanh trên tràn ngang làm trình duyệt thu nhỏ cả trang (số chỉ chiếm nửa màn, anh Vũ 30/10/2026).
-     Hai ô bấm Tất cả/Sale/CSKH và Tổng/Hà Nội/Thái Nguyên xuống dòng thứ hai, chia đều bề ngang; dòng trên còn menu, tìm, Team, tài khoản. */
+  /* Tên trang trên thanh trên (khung mới G2): "Sale › Tổng quan" cỡ chữ tiêu đề, tên dài thì cắt bớt, không đẩy nút ra ngoài. */
+  .page-trail { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; font-size: 17px; font-weight: 650; letter-spacing: -.01em; line-height: 1.2; white-space: nowrap; }
+  @media (max-width: 767px) { .page-trail { font-size: 15px; } .topbar { padding: 0 12px; gap: 6px; } }
+  /* Hàng "Đang xem": bộ lọc chung của trang, ngay dưới tên trang. Điện thoại: một dòng, vuốt ngang trong hàng. */
+  .dang-xem { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+  .dang-xem-label { font-size: 12px; font-weight: 600; color: var(--ink-3); }
+  .dang-xem-end { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; min-width: 0; }
+  /* Bộ lọc trang này không dùng: mờ, không bấm được, rê chuột ghi "Trang này không lọc theo …". */
+  .btn.is-dim { opacity: .5; cursor: default; pointer-events: auto; box-shadow: none; }
+  .btn.is-dim:hover { background: var(--surface); }
   @media (max-width: 767px) {
-    .topbar { flex-wrap: wrap; row-gap: 6px; padding: 6px 12px; gap: 6px; }
-    .topbar::after { content: ''; order: 9; flex-basis: 100%; height: 0; }
-    .topbar > .seg { order: 10; flex: 1 1 auto; min-width: 0; }
-    .topbar > .seg .seg-btn { flex: 1 1 0; justify-content: center; padding-inline: 6px; }
+    .dang-xem { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+    .dang-xem::-webkit-scrollbar { display: none; }
+    .dang-xem > * { flex: none; }
     /* Ô bấm nhiều lựa chọn trong trang (vd chỉ số biểu đồ) không đẩy trang rộng ra: co lại, vuốt ngang trong ô. */
     .seg { flex-shrink: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
     .seg::-webkit-scrollbar { display: none; }
     :where(.flex, .inline-flex):has(> .seg) { min-width: 0; max-width: 100%; }
+    .dang-xem > .seg { flex: none; overflow: visible; }
   }
   .user { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); flex: none; transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease); }
   .user:hover { background: var(--surface-2); border-color: var(--line-3); }
