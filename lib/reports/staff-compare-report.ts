@@ -1,7 +1,7 @@
 // Tách khỏi app/api/reports/staff-compare/route.ts (cải tổ B4, 05/11/2026): chỉ dời chỗ, câu SQL và số liệu giữ nguyên.
 import { parseStatus, statusSql } from '@/lib/pancake/order-status';
-import { VN_OFFSET_HOURS, compareWindow, daysBetween, vnRangeUtc } from '@/lib/shared/report-time';
-import { CLOSED, revenueDate } from '@/lib/reports/stats';
+import { VN_OFFSET_HOURS, addDays, compareWindow, daysBetween, todayVn, vnDayStartUtc, vnRangeUtc } from '@/lib/shared/report-time';
+import { CLOSED, revenueDate, revenueStatsReady } from '@/lib/reports/stats';
 import { teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
 import { buildCompareChart } from '@/lib/reports/compare-chart';
 
@@ -30,11 +30,36 @@ export async function staffCompareBody(p: URLSearchParams, start: string, end: s
   const bucketOf = (col: string) => { const local = `datetime(${col},'+${VN_OFFSET_HOURS} hours')`; return hourly ? `CAST(strftime('%H',${local}) AS INTEGER)` : `date(${local})`; };
 
   // Mỗi kỳ hai lượt: đơn chốt theo (người, ngày/giờ chốt) và số chia theo (người, ngày/giờ tạo). Tổng và chuỗi của cả đội cộng từ đây.
-  const period = (from: string, to: string) => [
+  const rawPair = (from: string, to: string) => [
     db.prepare(`SELECT ${staffCol} AS s, ${bucketOf(cdate)} AS b, COUNT(*) AS n, COALESCE(SUM(${NET}),0) AS net FROM raw_pos_orders o WHERE ${scope} AND ${cdate}>=? AND ${cdate}<? AND ${cwhere} GROUP BY 1,2`).bind(...scopeBinds, from, to),
     db.prepare(`SELECT ${staffCol} AS s, ${bucketOf('o.created_at')} AS b, COUNT(*) AS n, SUM(CASE WHEN o.${CLOSED} THEN 1 ELSE 0 END) AS c FROM raw_pos_orders o WHERE ${scope} AND o.created_at>=? AND o.created_at<? AND o.status_code<>7 GROUP BY 1,2`).bind(...scopeBinds, from, to),
   ];
-  const res = await db.batch([...period(cur.startUtc, cur.endUtc), ...period(cmp.startUtc, cmp.endUtc)]);
+  // Sổ đêm (06/12/2026): theo người bán, trạng thái mặc định, không lọc thẻ, theo ngày thì các ngày đã trọn đọc stats_daily
+  // (đơn chốt = closed_*, số chia = orders, đã chốt = closed_orders, cùng ngày tạo đơn và cùng CLOSED); hôm nay và ngày cắt giờ của kỳ so
+  // vẫn đọc đơn gốc. Bộ lọc khác (theo NV chăm sóc, thẻ, trạng thái, so theo giờ) quét đơn gốc như trước.
+  const statsOk = !hourly && status.isDefault && staffCol === 'o.seller_id' && !tag && await revenueStatsReady(db);
+  const yesterday = addDays(todayVn(), -1);
+  const statsPair = (fromDay: string, toDay: string) => [
+    db.prepare(`SELECT o.seller_id AS s, o.day AS b, SUM(o.closed_orders) AS n, COALESCE(SUM(o.closed_net),0) AS net FROM stats_daily o WHERE ${scope} AND o.day>=? AND o.day<=? GROUP BY 1,2 HAVING SUM(o.closed_orders)>0`).bind(...scopeBinds, fromDay, toDay),
+    db.prepare(`SELECT o.seller_id AS s, o.day AS b, SUM(o.orders) AS n, SUM(o.closed_orders) AS c FROM stats_daily o WHERE ${scope} AND o.day>=? AND o.day<=? GROUP BY 1,2 HAVING SUM(o.orders)>0`).bind(...scopeBinds, fromDay, toDay),
+  ];
+  /** Một kỳ (ngày VN fromDay..toDay, kết thúc thật ở toUtc): [câu đơn chốt…], [câu số chia…]. */
+  const period = (fromDay: string, toDay: string, fromUtc: string, toUtc: string) => {
+    if (!statsOk) { const [a, b] = rawPair(fromUtc, toUtc); return { closed: [a], created: [b] }; }
+    const lastFull = toUtc === vnDayStartUtc(addDays(toDay, 1)) ? toDay : addDays(toDay, -1);
+    const fullEnd = lastFull < yesterday ? lastFull : yesterday;
+    const out = { closed: [] as D1PreparedStatement[], created: [] as D1PreparedStatement[] };
+    if (fullEnd >= fromDay) { const [a, b] = statsPair(fromDay, fullEnd); out.closed.push(a); out.created.push(b); }
+    const restFrom = fullEnd >= fromDay ? vnDayStartUtc(addDays(fullEnd, 1)) : fromUtc;
+    if (restFrom < toUtc) { const [a, b] = rawPair(restFrom, toUtc); out.closed.push(a); out.created.push(b); }
+    return out;
+  };
+  const parts = [period(start, end, cur.startUtc, cur.endUtc), period(range.start, range.end, cmp.startUtc, cmp.endUtc)];
+  const order = parts.flatMap((x) => [x.closed, x.created]);
+  const flat = await db.batch(order.flat());
+  // Gộp lại đúng 4 nhóm dòng như trước: [chốt kỳ này, chia kỳ này, chốt kỳ so, chia kỳ so].
+  let k = 0;
+  const res = order.map((group) => ({ results: group.flatMap(() => flat[k++].results) }));
 
   type Cell = { closed: number; closedNet: number; created: number; createdClosed: number };
   const blank = (): Cell => ({ closed: 0, closedNet: 0, created: 0, createdClosed: 0 });

@@ -122,7 +122,7 @@ export function insights(p: StaffProfile, today: string): string[] {
   const rated = done.filter((m) => m.rate !== null && m.orders >= 30);
   if (rated.length) {
     const avg = rated.reduce((a, m) => a + (m.rate ?? 0), 0) / rated.length;
-    out.push(`Tỷ lệ chốt trung bình ${pct(avg, 1)}${avg >= RATE_THRESHOLDS.good ? ', đạt mức xanh 42%' : ', dưới mức 42%'}.`);
+    out.push(`Tỷ lệ chốt trung bình ${pct(avg, 1)}${avg >= RATE_THRESHOLDS.good ? `, đạt mức xanh ${RATE_THRESHOLDS.good}%` : `, dưới mức ${RATE_THRESHOLDS.good}%`}.`);
   }
   if (p.topMonths.length) out.push(`Lọt top ${p.topMonths.length} tháng: ${p.topMonths.map((m) => `${mLabel(m.month)} (hạng ${m.rank})`).join(', ')}.`);
   return out;
@@ -147,7 +147,7 @@ function MonthCharts({ months, mkt }: { months: MonthRow[]; mkt: boolean }) {
       </section>
       <section className="min-w-0 rounded-xl border border-line p-3">
         <h4 className="text-[13px] font-semibold">{mkt ? 'Đơn xác nhận từng tháng' : 'Tỷ lệ chốt từng tháng'}</h4>
-        <p className="text-[11px] text-ink-3">{mkt ? 'Đơn do marketer mang về đã xác nhận' : 'Vạch ngang = mức xanh 42%'}</p>
+        <p className="text-[11px] text-ink-3">{mkt ? 'Đơn do marketer mang về đã xác nhận' : `Vạch ngang = mức xanh ${RATE_THRESHOLDS.good}%`}</p>
         <ChartContainer config={{ rate: { label: 'Tỷ lệ chốt', color: 'var(--primary)' }, orders: { label: 'Đơn', color: 'var(--primary)' } }} className="mt-2 aspect-auto h-52 w-full">
           {mkt ? (
             <BarChart data={data} margin={{ left: 0, right: 4 }}><CartesianGrid vertical={false} /><XAxis dataKey="key" tick={{ fontSize: 11 }} minTickGap={8} /><YAxis width={40} tick={{ fontSize: 11 }} />

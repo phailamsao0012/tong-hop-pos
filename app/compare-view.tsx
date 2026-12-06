@@ -35,7 +35,7 @@ const callsOf = (c: CallsStaff | undefined) => c ? c.cuoc ?? c.notes : 0;
 type Report = OverviewReport & { current: OverviewReport['current'] & { byEmployeeDay: { sellerId: string; day: string; closedOrders: number; assignedOrders: number; closedNet: number }[] } };
 type Emp = Report['current']['byEmployeePos'][number] & { spark: number[]; prevRate: number | null; prevClosed: number | null; tag: { tone: 'green' | 'red' | 'orange' | 'blue' | 'gray'; label: string } };
 type SortKey = 'name' | 'department' | 'assigned' | 'closed' | 'rate' | 'prev' | 'aov' | 'net' | 'delivered' | 'returned' | 'customers' | 'notes' | 'perDay' | 'goal';
-const TARGET = RATE_THRESHOLDS.good; // 42% (anh Vũ 07/11/2026)
+const TARGET = RATE_THRESHOLDS.good; // 40% (anh Vũ 06/12/2026)
 /** Bỏ dấu để tìm tên không phân biệt dấu / hoa thường. */
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
 /** Chênh lệch "+963 · +3,8%" cho tooltip KPI. */

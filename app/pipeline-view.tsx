@@ -3,10 +3,9 @@
 // Vận hành đơn theo nhân viên: từ đơn chốt → xuất kho → gửi hàng → đã nhận / hoàn / hủy, giống bảng kho làm tay.
 import { usePosIds } from './pos-store';
 import { usePeriod } from './period-store';
-import { ICON } from './icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PosBadge } from './pos-badge';
-import { CheckCircle2, PackageCheck, Truck, Warehouse } from 'lucide-react';
+import { CheckCircle2, PackageCheck, Truck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { POS } from '@/lib/shared/report-model';
@@ -16,7 +15,7 @@ import { useTeam } from './team-store';
 import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
 import { ShippingLines } from './shipping-lines';
-import { Th, ChartCard, ErrorBox, EmptyState, Funnel, KpiCard, PageHeader, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, dmy, money, pct, posName, posVar, shortMoney, toast, vi, type SortState } from './ui-kit';
+import { Th, ChartCard, ErrorBox, EmptyState, Funnel, PageHeader, SegmentedControl, SkeletonTable, SortTh, StatusChip, TableWrap, dmy, money, pct, posName, posVar, shortMoney, toast, vi, type SortState } from './ui-kit';
 import { saveXlsx } from '@/app/save-xlsx';
 
 type Bucket = { orders: number; net: number; gross: number };
@@ -115,7 +114,6 @@ export function PipelineView() {
   };
 
   const period = `${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`;
-  const kpiTip = (current: string, definition: string) => ({ period, current, definition });
 
   return (
     <div className="space-y-5">
@@ -144,7 +142,6 @@ export function PipelineView() {
       {error && !report && <ErrorBox error={error} onRetry={reload} />}
       {!report && !error && (
         <>
-          <SkeletonKpis count={6} className="2xl:grid-cols-6" />
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
             <ChartCard id="hanh-trinh-don" icon={Truck} title="Hành trình đơn trong kỳ" loading><div className="h-48" /></ChartCard>
             <ChartCard id="van-hanh-theo-pos" icon={PackageCheck} title="Theo POS"><SkeletonTable rows={6} cols={6} /></ChartCard>
@@ -154,33 +151,13 @@ export function PipelineView() {
       )}
       {report && T && (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6 transition-opacity duration-[var(--dur)]" aria-busy={busy || undefined}>
-
-            <KpiCard icon={CheckCircle2} tone="green" label={basis === 'confirmed' ? 'Đơn chốt trong kỳ' : 'Đơn tạo trong kỳ đã chốt'} value={vi.format(T.closed.orders)} countUp rawValue={T.closed.orders} format={(n) => vi.format(Math.round(n))}
-              note={`Doanh số ${shortMoney(T.closed.gross)}${basis === 'created' && T.unconfirmed.orders ? ` · ${vi.format(T.unconfirmed.orders)} chưa chốt` : ''}`}
-              tooltip={kpiTip(`${vi.format(T.closed.orders)} đơn · ${money(T.closed.gross)}`, report.definitions.basis)} />
-            <KpiCard icon={Warehouse} tone="gray" label="Chưa xuất kho" value={vi.format(T.processing.orders)} countUp rawValue={T.processing.orders} format={(n) => vi.format(Math.round(n))}
-              note={`${pct(rate(T.processing.orders, T.closed.orders))} đơn chốt · ${shortMoney(T.processing.net)}`}
-              tooltip={kpiTip(`${vi.format(T.processing.orders)} đơn · ${money(T.processing.net)}`, 'Chưa xuất = đã xác nhận, đang đóng hàng, chờ chuyển hàng, chờ hàng/in.')} />
-            <KpiCard icon={ICON.shipping} tone="orange" label="Đang giao" value={vi.format(T.shipping.orders)} countUp rawValue={T.shipping.orders} format={(n) => vi.format(Math.round(n))}
-              note={`${pct(rate(T.shipping.orders, T.shipped.orders))} đơn đã xuất · ${shortMoney(T.shipping.net)}`}
-              tooltip={kpiTip(`${vi.format(T.shipping.orders)} đơn · ${money(T.shipping.net)}`, 'Đang giao = shipper đã lấy, chưa giao xong; % tính trên đơn đã xuất đi.')} />
-            <KpiCard icon={PackageCheck} tone="teal" label="Đã nhận (thành công)" value={vi.format(T.delivered.orders)} countUp rawValue={T.delivered.orders} format={(n) => vi.format(Math.round(n))}
-              note={`${pct(rate(T.delivered.orders, T.shipped.orders))} đơn đã xuất · ${shortMoney(T.delivered.net)}`}
-              tooltip={kpiTip(`${vi.format(T.delivered.orders)} đơn · ${money(T.delivered.net)}`, '% thành công = đã nhận ÷ đã xuất đi.')} />
-            <KpiCard icon={ICON.returned} tone="purple" label="Hoàn" value={vi.format(T.returned.orders)} countUp rawValue={T.returned.orders} format={(n) => vi.format(Math.round(n))}
-              note={`Tỷ lệ hoàn ${pct(rate(T.returned.orders, T.shipped.orders))} · ${shortMoney(T.returned.gross)}`}
-              tooltip={kpiTip(`${vi.format(T.returned.orders)} đơn · ${money(T.returned.gross)}`, 'Tỷ lệ hoàn = hoàn ÷ đã xuất đi; tiền hoàn tính theo doanh số (tổng giá sản phẩm).')} />
-            <KpiCard icon={ICON.cancelled} tone="red" label="Hủy sau chốt" value={vi.format(T.cancelled.orders)} countUp rawValue={T.cancelled.orders} format={(n) => vi.format(Math.round(n))}
-              note={`${pct(rate(T.cancelled.orders, T.closed.orders))} đơn chốt`}
-              tooltip={kpiTip(`${vi.format(T.cancelled.orders)} đơn`, 'Hủy = đơn bị hủy sau khi đã chốt; % tính trên đơn chốt.')} />
-          </div>
+          {/* Bỏ số lặp (đợt S, anh ok 06/12/2026): bỏ hàng thẻ đầu, mọi số ở hành trình đơn bên dưới (đơn chốt, đã xuất, đã nhận, từng trạng thái chưa xuất, đang giao, hoàn, hủy sau chốt). */}
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
             <ChartCard id="hanh-trinh-don" icon={Truck} title="Hành trình đơn trong kỳ" subtitle={report.definitions.flow}>
               <Funnel steps={[
-                { label: 'Đơn chốt', value: T.closed.orders, note: shortMoney(T.closed.net) },
-                { label: 'Đã xuất đi (shipper đã lấy)', value: T.shipped.orders, note: `${pct(rate(T.shipped.orders, T.closed.orders))} chuyển hàng/chốt` },
-                { label: 'Đã nhận', value: T.delivered.orders, note: `${pct(rate(T.delivered.orders, T.shipped.orders))} thành công` },
+                { label: basis === 'confirmed' ? 'Đơn chốt' : 'Đơn tạo trong kỳ đã chốt', value: T.closed.orders, note: `${shortMoney(T.closed.net)} · doanh số ${shortMoney(T.closed.gross)}${basis === 'created' && T.unconfirmed.orders ? ` · ${vi.format(T.unconfirmed.orders)} chưa chốt` : ''}` },
+                { label: 'Đã xuất đi (shipper đã lấy)', value: T.shipped.orders, note: '% = đã xuất ÷ đơn chốt' },
+                { label: 'Đã nhận', value: T.delivered.orders, note: '% thành công = đã nhận ÷ đã xuất' },
               ]} />
               <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
                 {([['pending', 'Chờ xác nhận'], ['confirmed', 'Đã xác nhận'], ['packing', 'Đang đóng hàng'], ['waiting', 'Chờ chuyển hàng'], ['other', 'Chờ hàng / in']] as const).map(([k, l]) => (
@@ -188,6 +165,19 @@ export function PipelineView() {
                     <div className="truncate text-[11px] text-ink-3" title={l}>{l}</div>
                     <div className="num text-lg leading-tight text-ink">{vi.format(T[k].orders)}</div>
                     <div className="num text-[11px] text-ink-3">{shortMoney(T[k].net)}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2 grid grid-cols-3 gap-2 text-xs transition-opacity duration-[var(--dur)]" aria-busy={busy || undefined}>
+                {([
+                  ['Đang giao', T.shipping.orders, `${pct(rate(T.shipping.orders, T.shipped.orders))} đơn đã xuất · ${shortMoney(T.shipping.net)}`, 'Đang giao = shipper đã lấy, chưa giao xong; % tính trên đơn đã xuất đi.'],
+                  ['Hoàn', T.returned.orders, `Tỷ lệ hoàn ${pct(rate(T.returned.orders, T.shipped.orders))} · ${shortMoney(T.returned.gross)}`, 'Tỷ lệ hoàn = hoàn ÷ đã xuất đi; tiền hoàn tính theo doanh số (tổng giá sản phẩm).'],
+                  ['Hủy sau chốt', T.cancelled.orders, `${pct(rate(T.cancelled.orders, T.closed.orders))} đơn chốt`, 'Hủy = đơn bị hủy sau khi đã chốt; % tính trên đơn chốt.'],
+                ] as const).map(([l, n, note, tip]) => (
+                  <div key={l} title={tip} className="rounded-lg bg-surface-2 p-2.5">
+                    <div className="truncate text-[11px] text-ink-3">{l}</div>
+                    <div className="num text-lg leading-tight text-ink">{vi.format(n)}</div>
+                    <div className="num text-[11px] text-ink-3">{note}</div>
                   </div>
                 ))}
               </div>

@@ -1,7 +1,7 @@
 [
 ["cần xử lý","center","can-xu-ly"],["việc cần làm ngay","center","can-xu-ly"],["tiến độ tháng","center","tien-do-thang"],["doanh thu cộng dồn","center","tien-do-thang"],
 ["ba bộ phận","center","ba-bo-phan"],["dự báo doanh thu","center","du-bao-doanh-thu"],["dự báo cuối tháng","center","du-bao-doanh-thu"],["đối chiếu pancake","center","doi-chieu-pancake"],
-["xu hướng 30 ngày","center","xu-huong-30-ngay"],["mục tiêu tháng","center","muc-tieu-thang"],["phễu mkt","marketing","pheu-mkt"],["bảng marketer","marketing","xep-hang-marketer"],
+["xu hướng 30 ngày","center","xu-huong-30-ngay"],["mục tiêu tháng","center","tien-do-thang"],["phễu mkt","marketing","pheu-mkt"],["bảng marketer","marketing","xep-hang-marketer"],
 ["dt new đã nhận","marketing","xep-hang-marketer"],["chi phí theo ngày","mkt-roas","chi-phi-theo-ngay"],["bảng nhân viên sale","compare","so-sanh-chi-tiet"],["xếp hạng sale","compare","so-sanh-chi-tiet"],
 ["dt đóng hàng trở đi","sale-overview","sale-packed"],["dự đoán khuyến nghị","sale-overview","du-doan-khuyen-nghi"],["sức chứa sale","sale-overview","du-doan-khuyen-nghi"],["lý do không mua","sale-overview","du-doan-khuyen-nghi"],
 ["nhóm sản phẩm sale","sale-overview","chot-theo-nhom-san-pham"],["chốt nóng ca sáng","shift","theo-gio"],["lý do hoàn theo sản phẩm","returns","bang-ly-do-hoan"],["hành trình đơn","pipeline","hanh-trinh-don"],

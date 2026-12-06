@@ -87,8 +87,9 @@ export function MonthPace({ exec, goal, onOpen }: { exec: ReturnType<typeof useE
             </ComposedChart>
           </ChartContainer>
           <dl className="m-0 grid grid-cols-2 gap-3 text-[12.5px] lg:grid-cols-1">
-            <div><dt className="text-ink-3">Đã đạt</dt><dd className="m-0"><b className="num text-lg text-ink">{shortMoney(calc.done)}</b>{goal > 0 && <span className="ml-1 text-ink-2">{pct(calc.done / goal * 100, 0)} mục tiêu</span>}</dd></div>
-            {calc.left > 0 && <div><dt className="text-ink-3">Dự báo cuối tháng</dt><dd className="m-0"><b className="num text-lg text-ink">{shortMoney(calc.forecast)}</b>{goal > 0 && <span className={`ml-1 ${calc.forecast >= goal ? 'text-good' : 'text-bad'}`}>{pct(calc.forecast / goal * 100, 0)}</span>}</dd></div>}
+            <div><dt className="text-ink-3">Đã đạt</dt><dd className="m-0"><b className="num text-lg text-ink">{shortMoney(calc.done)}</b>{goal > 0 && <span className="ml-1 text-ink-2">{pct(calc.done / goal * 100, 0)} mục tiêu</span>}</dd>
+              {goal > 0 && <dd className="m-0 text-ink-3">Còn {shortMoney(Math.max(0, goal - calc.done))} tới mục tiêu tháng</dd>}</div>
+            {/* Dự báo cuối tháng chỉ ghi ở "Cần xử lý" (đợt S, 06/12/2026); ở đây còn nét đứt trên biểu đồ. */}
             <div><dt className="text-ink-3">{calc.need !== null ? `Cần mỗi ngày (${calc.left} ngày còn lại)` : 'Trung bình mỗi ngày'}</dt><dd className="m-0"><b className="num text-ink">{shortMoney(calc.need ?? calc.perDay)}</b>{calc.need !== null && <span className="ml-1 text-ink-3">đang {shortMoney(calc.perDay)}/ngày</span>}</dd></div>
             <div><dt className="text-ink-3">So cùng kỳ tháng trước</dt><dd className="m-0 flex items-center gap-1.5"><span className="num text-ink">{shortMoney(d.prevTotal.net)}</span><DeltaPill value={delta(d.total.net, d.prevTotal.net)} /></dd></div>
             {!goal && <p className="col-span-full m-0 text-[11.5px] text-ink-3">Chưa đặt mục tiêu tháng cho các POS này (Cấu hình → Mục tiêu tháng) nên chưa vẽ đường mục tiêu.</p>}

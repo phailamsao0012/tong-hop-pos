@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { currentSlot, lowRateText, pickLowRate } from '../lib/zalo/low-rate';
 
-void test('báo tỷ lệ chốt dưới 42%: đủ 10 số, 1 lần mỗi khung, sang ngày mới thì báo lại', () => {
+void test('báo tỷ lệ chốt dưới 40%: đủ 10 số, 1 lần mỗi khung, sang ngày mới thì báo lại', () => {
   const rows = [
     { sellerId: 'a', name: 'Bạn A', base: 20, closed: 7 }, // 35%
     { sellerId: 'b', name: 'Bạn B', base: 9, closed: 1 }, // chưa đủ số
-    { sellerId: 'c', name: 'Bạn C', base: 50, closed: 21 }, // 42% xanh
+    { sellerId: 'c', name: 'Bạn C', base: 50, closed: 20 }, // 40% xanh (ngưỡng 40% từ 06/12/2026)
     { sellerId: 'd', name: 'Bạn D', base: 10, closed: 2 }, // 20%
   ];
   const first = pickLowRate(rows, {}, '2026-11-07', '12:00', 't1');
@@ -18,7 +18,7 @@ void test('báo tỷ lệ chốt dưới 42%: đủ 10 số, 1 lần mỗi khung
   assert.equal(currentSlot(['12:00', '17:00', '22:00'], '12:15'), '17:00');
   assert.equal(currentSlot(['12:00', '17:00', '22:00'], '22:00'), 'cuoi-ngay');
   const text = lowRateText('Team X', '14:15', first.low);
-  assert.ok(text.startsWith('🔴 Tỷ lệ chốt dưới 42% · Team X · hôm nay tới 14:15'));
+  assert.ok(text.startsWith('🔴 Tỷ lệ chốt dưới 40% · Team X · hôm nay tới 14:15'));
   assert.ok(text.includes('• Bạn D: 20% (2/10 số)'));
 });
 

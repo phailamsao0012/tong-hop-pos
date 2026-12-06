@@ -100,6 +100,8 @@ void test('K1: three demo days and 24 hours of sync, HR and dispatch preserve ta
       const snapshots = Object.fromEntries(tables.map((table) => [table, fixture.raw.prepare(`SELECT * FROM ${table} ORDER BY 1`).all().map((r) => {
         const row = { ...r }; delete row.fetched_at;
         if (table !== 'raw_pos_orders' && table !== 'raw_pos_order_items') delete row.updated_at;
+        // Cột KPI ngày ever_closed_* (sổ đêm 06/12/2026) chưa có trong đường ghi cũ: đối chiếu riêng ở tests/so-dem-kpi.test.ts.
+        delete row.ever_closed_orders; delete row.ever_closed_net;
         return row;
       })]));
       fixture.raw.close();

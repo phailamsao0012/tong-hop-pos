@@ -206,7 +206,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   const prune = hour === '02' && state.prune !== day;
   // Gửi thử báo cáo 8h cho sếp MỘT lần sau khi lên bản có ảnh (anh Vũ 02/11/2026: "gửi thử t xem có xem được k").
   const morningTest = settings.morningBrief && state.morningTest !== MORNING_TEST;
-  // Báo ngay Sale tỷ lệ chốt dưới 42% (07/11/2026): mỗi 15 phút, từ giờ báo cáo sáng tới giờ báo cáo ca cuối.
+  // Báo ngay Sale tỷ lệ chốt dưới 40% (07/11/2026, 40% từ 06/12/2026): mỗi 15 phút, từ giờ báo cáo sáng tới giờ báo cáo ca cuối.
   const lastSlot = [...schedule.slots.times].sort().at(-1) ?? '22:00';
   const lowRate = Number(time.slice(3)) % LOW_RATE_EVERY_MIN === 0 && time >= schedule.morning.time && time <= lastSlot;
   // Lịch báo cáo sếp riêng (anh Vũ 04/12/2026): giờ gửi đủ ảnh (số 0h tới giờ đó) và giờ gửi Sale + MKT trọn ngày hôm qua. Mỗi giờ một lần mỗi ngày.
