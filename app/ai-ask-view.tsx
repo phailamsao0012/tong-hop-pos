@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, Plus } from 'lucide-react';
 import { addDays, todayVn } from '@/lib/shared/report-time';
 import { useApi } from './use-api';
-import { takeNavHint } from './nav-focus';
+import { takeNavHint, takeNavHintOnce } from './nav-focus';
 import { AiMarkdown, ForecastReview } from './forecast-card';
 import { AiBot, type BotMood } from './ai-bot';
 
@@ -61,7 +61,7 @@ function Bubbles({ turn, onRetry, mood }: { turn: Turn & { error?: string; pendi
 export function AiAskView({ onNavigate }: { onNavigate: (view: string) => void }) {
   const api = useApi<History>('/api/ai/ask');
   const [tab, setTab] = useState<Tab>(() => (takeNavHint('ai-tab') as Tab | undefined) ?? 'chat');
-  const [question, setQuestion] = useState(''), [busy, setBusy] = useState(false), [pending, setPending] = useState('');
+  const [question, setQuestion] = useState(() => takeNavHint('ai-question') ?? ''), [busy, setBusy] = useState(false), [pending, setPending] = useState('');
   const [local, setLocal] = useState<(Turn & { error?: string })[]>([]);
   const [latest, setLatest] = useState<{ spend: Spend; used: number; cap: number } | null>(null);
   const [start, setStart] = useState(readStart), [showOld, setShowOld] = useState(false);
@@ -111,6 +111,10 @@ export function AiAskView({ onNavigate }: { onNavigate: (view: string) => void }
       setLatest(null); api.reload();
     } finally { setBusy(false); setPending(''); input.current?.focus(); }
   }
+  // Đến từ Ô Tìm mọi thứ (Tab / "Hỏi AI"): câu đã điền sẵn, tự gửi một lần khi lịch sử đã tải (anh Vũ chốt 04/12/2026).
+  const autoSend = useRef(false);
+  useEffect(() => { if (takeNavHintOnce('ai-send') === '1') autoSend.current = true; }, []);
+  useEffect(() => { if (autoSend.current && (api.data || api.error)) { autoSend.current = false; void ask(); } }); // eslint-disable-line react-hooks/exhaustive-deps
   function newThread() {
     // Mốc là giờ máy chủ của câu mới nhất, không lấy giờ điện thoại (lệch giờ thì câu mới bị giấu).
     const at = [...thread, ...older].reduce((max, t) => t.at > max ? t.at : max, '') || new Date().toISOString();

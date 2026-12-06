@@ -11,6 +11,9 @@ let hints: Record<string, { value: string; at: number }> = {};
  */
 export function takeNavHint(key: string): string | undefined { const h = hints[key]; return h && Date.now() - h.at < 8000 ? h.value : undefined; }
 
+/** Đọc rồi xoá gợi ý (việc chỉ được làm một lần, ví dụ tự gửi câu Hỏi AI từ Ô Tìm mọi thứ). */
+export function takeNavHintOnce(key: string): string | undefined { const v = takeNavHint(key); if (key in hints) { const { [key]: _drop, ...rest } = hints; hints = rest; } return v; }
+
 /** Ghi gợi ý cho trang sắp mở (hết hiệu lực sau 8 giây, xem takeNavHint); dùng cả khi trang đích không có khối để cuộn tới. */
 export function setNavHint(hint: Record<string, string>) {
   const at = Date.now();
