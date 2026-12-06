@@ -58,6 +58,10 @@ export const CLOSED_COLUMNS = [
 // assigned_closed_orders: trong số đơn chia ngày đó, bao nhiêu đơn nay đã chốt (tỷ lệ chốt ÷ số chia không vượt 100%, 29/09/2026).
 export const STAT_COLUMNS = [...CREATED_COLUMNS, ...CLOSED_COLUMNS, 'assigned_orders', 'assigned_closed_orders'] as const;
 
+// KPI ngày, chia mục tiêu POS (sổ đêm 06/12/2026, Đầu não: thêm cột, KHÔNG dùng closed_*, không đổi số): đơn ĐÃ TỪNG chốt theo ngày tạo đơn,
+// tính cả đơn chốt rồi hủy / hoàn ("đã chốt là chốt"), chỉ bỏ đơn xoá = first_closed_at IS NOT NULL AND status_code<>7. Chỉ có ở stats_daily.
+export const KPI_COLUMNS = ['ever_closed_orders', 'ever_closed_net'] as const;
+export const EVER_CLOSED = 'first_closed_at IS NOT NULL AND status_code<>7';
 /** Cột thêm sau (bảng cũ chưa có; migration 0031, 0054 cũng thêm). Lỗi "duplicate column" = đã có. */
 const LATE_COLUMNS = ['assigned_closed_orders', 'received_orders', 'received_net'] as const;
 async function addColumns(db: D1Database, table: string, columns: readonly string[]) {
@@ -71,7 +75,7 @@ const statsSchemas = new WeakSet<D1Database>();
 export async function ensureStatsSchema(db: D1Database) {
   await ensureSegmentSchema(db);
   if (statsSchemas.has(db)) return;
-  await addColumns(db, 'stats_daily', LATE_COLUMNS);
+  await addColumns(db, 'stats_daily', [...LATE_COLUMNS, ...KPI_COLUMNS]);
   statsSchemas.add(db);
 }
 export const PRODUCT_COLUMNS = [
@@ -178,6 +182,48 @@ function dayRanges(days: Set<string>): { start: string; end: string }[] {
   return ranges;
 }
 
+const everClosedRead = (db: D1Database, posId: string, startUtc: string, endUtc: string) =>
+  db.prepare(`SELECT ${dayExpr(revenueDate())} AS day, COALESCE(seller_id,'') AS seller_id, COUNT(*) AS ever_closed_orders, COALESCE(SUM(${NET}),0) AS ever_closed_net
+    FROM raw_pos_orders WHERE pos_id=? AND ${revenueDate()}>=? AND ${revenueDate()}<? AND ${EVER_CLOSED} GROUP BY 1, 2`).bind(posId, startUtc, endUtc);
+
+/** Khóa app_settings: cột KPI_COLUMNS của các tháng cũ đã điền xong (= KPI_EPOCH); chưa xong thì KPI ngày đọc đơn gốc như trước. */
+export const KPI_READY_KEY = 'stats_kpi_ready';
+export const KPI_EPOCH = 1;
+let kpiReady = { value: false, at: 0 };
+export async function kpiStatsReady(db: D1Database) {
+  if (Date.now() - kpiReady.at < 60000) return kpiReady.value;
+  let value = false;
+  try {
+    const r = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(KPI_READY_KEY).first<{ value: string }>();
+    value = r?.value === String(KPI_EPOCH);
+  } catch { value = false; }
+  kpiReady = { value, at: Date.now() };
+  return value;
+}
+/** Chỉ cho test: quên cờ đã nhớ. */
+export function resetKpiReadyMemo() { kpiReady = { value: false, at: 0 }; }
+/** Điền KPI_COLUMNS cho một (POS, tháng) đã có dòng stats_daily (bộ hẹn giờ gọi dần, ban đêm). Chỉ sửa dòng có số khác; các cột khác giữ nguyên. */
+export async function fillEverClosedMonth(db: D1Database, posId: string, month: string) {
+  await ensureStatsSchema(db);
+  const days = [...monthDays(month)];
+  const startUtc = vnDayStartUtc(days[0]), endUtc = vnDayStartUtc(addDays(days[days.length - 1], 1));
+  const [fresh, old] = await db.batch([
+    everClosedRead(db, posId, startUtc, endUtc),
+    db.prepare(`SELECT day, seller_id, ${KPI_COLUMNS.join(',')} FROM stats_daily WHERE pos_id=? AND day>=? AND day<=?`).bind(posId, days[0], days[days.length - 1]),
+  ]);
+  const want = new Map((fresh.results as Row[]).map((r) => [`${String(r.day)} ${String(r.seller_id ?? '')}`, r]));
+  const now = new Date().toISOString();
+  const statements: D1PreparedStatement[] = [];
+  for (const r of old.results as Row[]) {
+    const w = want.get(`${String(r.day)} ${String(r.seller_id ?? '')}`);
+    const next = KPI_COLUMNS.map((c) => Number(w?.[c] ?? 0));
+    if (KPI_COLUMNS.every((c, i) => Number(r[c] ?? 0) === next[i])) continue;
+    statements.push(db.prepare(`UPDATE stats_daily SET ${KPI_COLUMNS.map((c) => `${c}=?`).join(',')}, updated_at=? WHERE pos_id=? AND day=? AND seller_id=?`)
+      .bind(...next, now, posId, String(r.day), String(r.seller_id ?? '')));
+  }
+  return run(db, statements);
+}
+
 /** Tính lại số liệu cho các (POS, ngày) đã đổi. Trả về số dòng ghi. */
 export async function rebuildStats(db: D1Database, dirty: DirtyBuckets) {
   await ensureStatsSchema(db);
@@ -187,7 +233,7 @@ export async function rebuildStats(db: D1Database, dirty: DirtyBuckets) {
   for (const [posId, days] of dirty) {
     for (const range of dayRanges(days)) {
       const startUtc = vnDayStartUtc(range.start), endUtc = vnDayStartUtc(addDays(range.end, 1));
-      const [createdRows, closedRows, closedQty, assignedRows, sellerProductRows, sellerProductOld, mktRows, mktOld, ...segmentResults] = await db.batch([
+      const [createdRows, closedRows, closedQty, assignedRows, everRows, sellerProductRows, sellerProductOld, mktRows, mktOld, ...segmentResults] = await db.batch([
         db.prepare(`SELECT ${dayExpr('created_at')} AS day, COALESCE(seller_id,'') AS seller_id, ${createdSelect}
           FROM raw_pos_orders WHERE pos_id=? AND created_at>=? AND created_at<? GROUP BY 1, 2`).bind(posId, startUtc, endUtc),
         // Doanh thu / đơn chốt / SL bán theo ngày tạo đơn (revenueDate).
@@ -200,6 +246,8 @@ export async function rebuildStats(db: D1Database, dirty: DirtyBuckets) {
         // nó được tạo, không theo ngày giao. Đơn giao muộn làm bẩn ngày tạo (markDirtyOrder đánh dấu inserted_at).
         db.prepare(`SELECT ${dayExpr('created_at')} AS day, COALESCE(seller_id,'') AS seller_id, COUNT(*) AS assigned_orders, SUM(CASE WHEN ${CLOSED} THEN 1 ELSE 0 END) AS assigned_closed_orders
           FROM raw_pos_orders WHERE pos_id=? AND created_at>=? AND created_at<? AND seller_assigned_at IS NOT NULL AND status_code<>7 GROUP BY 1, 2`).bind(posId, startUtc, endUtc),
+        // KPI ngày: đơn đã từng chốt (kể cả đã hủy / hoàn) theo ngày tạo đơn (KPI_COLUMNS).
+        everClosedRead(db, posId, startUtc, endUtc),
         // Sản phẩm của đơn chốt theo ngày tạo đơn, như "SL sản phẩm" trên Pancake lọc theo ngày tạo; theo người bán + tên dòng hàng,
         // stats_daily_product cộng lại từ đây.
         db.prepare(sellerProductSql).bind(posId, startUtc, endUtc),
@@ -212,7 +260,7 @@ export async function rebuildStats(db: D1Database, dirty: DirtyBuckets) {
       const merged = new Map<string, Record<string, number>>();
       const bucket = (day: string, seller: string) => {
         const key = `${day} ${seller}`;
-        if (!merged.has(key)) merged.set(key, Object.fromEntries(STAT_COLUMNS.map((c) => [c, 0])));
+        if (!merged.has(key)) merged.set(key, Object.fromEntries([...STAT_COLUMNS, ...KPI_COLUMNS].map((c) => [c, 0])));
         return merged.get(key)!;
       };
       for (const r of createdRows.results as Row[]) {
@@ -224,6 +272,7 @@ export async function rebuildStats(db: D1Database, dirty: DirtyBuckets) {
         for (const c of CLOSED_COLUMNS) if (c !== 'closed_quantity') b[c] = Number(r[c] ?? 0);
       }
       for (const r of closedQty.results as Row[]) bucket(String(r.day), String(r.seller_id ?? '')).closed_quantity = Number(r.quantity ?? 0);
+      for (const r of everRows.results as Row[]) { const b = bucket(String(r.day), String(r.seller_id ?? '')); for (const c of KPI_COLUMNS) b[c] = Number(r[c] ?? 0); }
       for (const r of assignedRows.results as Row[]) { const b = bucket(String(r.day), String(r.seller_id ?? '')); b.assigned_orders = Number(r.assigned_orders ?? 0); b.assigned_closed_orders = Number(r.assigned_closed_orders ?? 0); }
 
       const statements: D1PreparedStatement[] = segmentStatements(db, posId, range, segmentResults, now);
