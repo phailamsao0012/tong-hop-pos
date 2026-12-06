@@ -6,6 +6,7 @@ import { SENT_CODES } from '@/lib/reports/shipping-lines';
 import { MARKETING_TEAMS_KEY, marketingTeamFilter, parseMarketingTeams } from '@/lib/teams/marketing-teams';
 import { mktClosedStatus } from '@/lib/reports/mkt-closed';
 import { RAW_SOURCE, type MktSource } from '@/lib/reports/mkt-source';
+import { hourlyThrough, splitHourly, trendHourlyQuery } from '@/lib/reports/so-theo-gio';
 
 export const TREND_DEPTS = ['sale', 'cskh', 'mkt', 'vandon'] as const;
 export type TrendDept = typeof TREND_DEPTS[number];
@@ -130,15 +131,33 @@ export async function trendCards(db: D1Database, opts: TrendOptions, depts: Tren
   const names = await db.prepare(`SELECT user_id AS id, MAX(name) AS name FROM pos_users WHERE pos_id IN (${opts.posIds.map(() => '?').join(',')}) GROUP BY user_id`).bind(...opts.posIds).all<{ id: string; name: string }>();
   const nameMap = new Map(names.results.map((r) => [r.id, r.name]));
   const cards: Partial<Record<TrendDept, Omit<ReturnType<typeof periodCard>, 'rows'> & { unit: 'money' | 'orders'; rows: (ReturnType<typeof periodCard>['rows'][number] & { name: string })[] }>> = {};
+  // Sổ đêm theo giờ (06/12/2026, lib/reports/so-theo-gio.ts): Sale / CSKH / MKT đọc stats_hourly cho các ngày trọn tới hôm qua, phần còn lại
+  // (hôm nay, ngày kỳ trước bị cắt giờ) đọc đơn gốc như cũ. Vận đơn (ngày gửi chưa có trong dấu ngày bẩn) và MKT bảng gọn giữ đường cũ.
+  const through = await hourlyThrough(db);
+  /** Điểm (ngày, giờ, người) của [fromDay 00:00 VN, endUtc), cùng hàng và thứ tự như một câu trendQuery. */
+  const read = async (dept: TrendDept, fromDay: string, endUtc: string) => {
+    const rawRead = async (startUtc: string) => {
+      const q = trendQuery(dept, opts.posIds, startUtc, endUtc, scopeOf(dept), scopeBinds, bySent, false, src);
+      return (await db.prepare(q.sql).bind(...q.binds).all<TrendPoint>()).results;
+    };
+    if (through === null || dept === 'vandon' || src.slim) return rawRead(vnDayStartUtc(fromDay));
+    const { lastDay, restUtc } = splitHourly(fromDay, endUtc, through, now);
+    const out: TrendPoint[] = [];
+    if (lastDay >= fromDay) {
+      const condition = dept === 'mkt' ? ` AND o.marketer_id IN ${MKT_STAFF}` : teamFilter('o.seller_id', dept);
+      const h = trendHourlyQuery(dept, opts.posIds, fromDay, lastDay, condition, scopeOf(dept), scopeBinds);
+      out.push(...(await db.prepare(h.sql).bind(...h.binds).all<TrendPoint>()).results);
+    }
+    if (restUtc < endUtc) out.push(...await rawRead(restUtc));
+    return out;
+  };
   for (const dept of depts) {
     if (!scoped[dept]) {
-      const q = trendQuery(dept, opts.posIds, vnDayStartUtc(addDays(today, -28)), vnDayStartUtc(today), scopeOf(dept), scopeBinds, bySent, false, src);
-      const history = await db.prepare(q.sql).bind(...q.binds).all<TrendPoint>();
-      scoped[dept] = hourlyProfile(history.results, today);
+      const history = await read(dept, addDays(today, -28), vnDayStartUtc(today));
+      scoped[dept] = hourlyProfile(history, today);
     }
     const end = opts.end > today ? today : opts.end;
-    const q = trendQuery(dept, opts.posIds, vnDayStartUtc(opts.start), end === today ? new Date(now).toISOString().slice(0, 19) : vnRangeUtc(opts.start, end).endUtc, scopeOf(dept), scopeBinds, bySent, false, src);
-    const points = await db.prepare(q.sql).bind(...q.binds).all<TrendPoint>();
+    const points = { results: await read(dept, opts.start, end === today ? new Date(now).toISOString().slice(0, 19) : vnRangeUtc(opts.start, end).endUtc) };
     // Cắt kỳ trước chính xác tới giây hiện tại ngay trong SQL, trước khi gom theo giờ.
     let previousEnd = vnRangeUtc(period.prev.start, period.prev.end).endUtc;
     if (opts.start <= today && opts.end >= today) {
@@ -146,8 +165,7 @@ export async function trendCards(db: D1Database, opts: TrendOptions, depts: Tren
       const elapsed = now - Date.parse(`${vnDayStartUtc(today)}Z`);
       previousEnd = new Date(Date.parse(`${vnDayStartUtc(prevDay)}Z`) + elapsed).toISOString().slice(0, 19);
     }
-    const previousQuery = trendQuery(dept, opts.posIds, vnDayStartUtc(period.prev.start), previousEnd, scopeOf(dept), scopeBinds, bySent, false, src);
-    const previous = await db.prepare(previousQuery.sql).bind(...previousQuery.binds).all<TrendPoint>();
+    const previous = { results: await read(dept, period.prev.start, previousEnd) };
     const card = periodCard([...points.results, ...previous.results], opts, scoped[dept]!, now);
     cards[dept] = { ...card, unit: dept === 'vandon' ? 'orders' : 'money', rows: card.rows.map((r) => ({ ...r, name: nameMap.get(r.id) ?? 'Chưa gắn nhân viên' })) };
   }

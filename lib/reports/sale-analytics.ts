@@ -10,6 +10,7 @@ import { vnRangeUtc } from '@/lib/shared/report-time';
 import { byWeekday, dayRows, vnDayHour } from '@/lib/reports/sale-hours';
 import { STATUS_GROUPS } from '@/lib/reports/stats';
 import { teamFilter } from '@/lib/teams/team';
+import { hourlyThrough, splitHourly } from '@/lib/reports/so-theo-gio';
 
 const NET = 'COALESCE(net_total,COALESCE(current_total,0)-COALESCE(total_discount,0))';
 const NOT_CLOSED = [...STATUS_GROUPS.new, ...STATUS_GROUPS.cancelled].join(',');
@@ -30,7 +31,19 @@ export async function saleAnalytics(opts: { posIds: string[]; start: string; end
   const binds = [...opts.posIds, startUtc, endUtc];
   const sale = teamFilter('seller_id', 'sale');
   const packed = new Map((await packedBySeller(db, opts)).map((r) => [r.sellerId, r]));
-  const [assigned, closed, names, hourly] = await db.batch([
+  // Sổ đêm theo giờ (06/12/2026, lib/reports/so-theo-gio.ts): Giờ vàng (đơn chốt, doanh thu theo giờ chốt) đọc stats_hourly cho các ngày
+  // trọn tới hôm qua (fc_* = trạng thái khác 0, 6, 7, cùng điều kiện câu gốc dưới), hôm nay đọc đơn gốc. Chưa có cờ sổ thì như cũ.
+  const through = await hourlyThrough(db);
+  const split = through === null ? null : splitHourly(opts.start, endUtc, through);
+  const hourFrom = split ? split.restUtc : startUtc;
+  const hourReads = [
+    ...(split && split.lastDay >= opts.start ? [db.prepare(`SELECT day || ' ' || printf('%02d', hour) AS dh, SUM(fc_closed) AS closed, SUM(fc_net) AS net
+      FROM stats_hourly WHERE pos_id IN (${ph}) AND day>=? AND day<=? AND seller_id IS NOT NULL${sale} GROUP BY dh`).bind(...opts.posIds, opts.start, split.lastDay)] : []),
+    ...(hourFrom < endUtc ? [db.prepare(`SELECT strftime('%Y-%m-%d %H', first_closed_at, '+7 hours') AS dh, COUNT(*) - SUM(status_code=6) AS closed, COALESCE(SUM(CASE WHEN status_code<>6 THEN ${NET} END),0) AS net
+      FROM raw_pos_orders WHERE pos_id IN (${ph}) AND first_closed_at>=? AND first_closed_at<? AND status_code NOT IN (0,7) AND seller_id IS NOT NULL${sale}
+      GROUP BY dh`).bind(...opts.posIds, hourFrom, endUtc)] : []),
+  ];
+  const [assigned, closed, names, ...hourParts] = await db.batch([
     db.prepare(`SELECT seller_id, seller_assigned_at AS at, first_closed_at AS closed_at, status_code FROM raw_pos_orders
       WHERE pos_id IN (${ph}) AND seller_assigned_at>=? AND seller_assigned_at<? AND seller_id IS NOT NULL${sale}`).bind(...binds),
     db.prepare(`SELECT seller_id, COUNT(*) AS closed, COALESCE(SUM(CASE WHEN status_code<>6 THEN ${NET} END),0) AS net, SUM(status_code IN (${RETURNED})) AS returned, SUM(status_code=6) AS cancelled
@@ -38,11 +51,10 @@ export async function saleAnalytics(opts: { posIds: string[]; start: string; end
       GROUP BY seller_id`).bind(...binds),
     db.prepare("SELECT user_id, MAX(name) AS name, MAX(department) AS department FROM pos_users WHERE name<>'' GROUP BY user_id"),
     // Đơn chốt theo GIỜ CHỐT (ngày + giờ vào Chờ xác nhận lần đầu, giờ Việt Nam): giữ giờ chốt đúng nghĩa (giờ nào chốt được nhiều),
-    // nên tổng biểu đồ này có thể khác ô Doanh thu (ô đó theo ngày tạo đơn từ 27/11/2026).
-    db.prepare(`SELECT strftime('%Y-%m-%d %H', first_closed_at, '+7 hours') AS dh, COUNT(*) - SUM(status_code=6) AS closed, COALESCE(SUM(CASE WHEN status_code<>6 THEN ${NET} END),0) AS net
-      FROM raw_pos_orders WHERE pos_id IN (${ph}) AND first_closed_at>=? AND first_closed_at<? AND status_code NOT IN (0,7) AND seller_id IS NOT NULL${sale}
-      GROUP BY dh`).bind(...binds),
+    // nên tổng biểu đồ này có thể khác ô Doanh thu (ô đó theo ngày tạo đơn từ 27/11/2026). Câu ở hourReads trên.
+    ...hourReads,
   ]);
+  const hourly = { results: hourParts.flatMap((r) => r.results) };
   const nameMap = new Map((names.results as { user_id: string; name: string; department: string | null }[]).map((r) => [r.user_id, r]));
   type S = { assigned: number; closedFromAssigned: number; minutes: number[] };
   const per = new Map<string, S>();
