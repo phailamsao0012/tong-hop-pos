@@ -2,6 +2,7 @@
 // Pancake POS và web nhân sự được thay bằng bản giả (lib/demo/world.ts) nên đồng bộ, số liệu ngày, KPI, báo cáo chạy đúng công thức thật
 // trên người và số ảo. Không có đường nào từ bản demo chạm tới dữ liệu thật: khác Worker, khác D1, không có khóa Pancake, không nối web nhân sự.
 import { KHACH_KY_META } from '@/lib/reports/khach-ky';
+import { clearSanPhamNgay } from '@/lib/reports/san-pham-ngay';
 import { clearSlimPos } from '@/lib/reports/mkt-slim';
 import { env } from 'cloudflare:workers';
 import { hashPassword } from '@/lib/auth/auth';
@@ -140,6 +141,8 @@ async function resetWorldIfChanged() {
   await db.prepare('UPDATE pos_shops SET cursor=NULL, recent_watermark=NULL, recent_cursor=NULL, last_sync_at=NULL, products_synced_at=NULL').run();
   // Đơn gốc vừa xoá hết không qua đồng bộ: bỏ tập khách kỳ đang chạy để trang đếm đơn gốc tới lần dựng đêm sau (lib/reports/khach-ky.ts).
   await db.prepare(`DELETE FROM app_settings WHERE key='${KHACH_KY_META}'`).run();
+  // Sổ Sản phẩm cũng vậy: bỏ sổ, trang đọc đơn gốc tới khi đêm dựng lại (lib/reports/san-pham-ngay.ts).
+  await clearSanPhamNgay(db);
   await db.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('demo_world',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at")
     .bind(WORLD_VERSION, new Date().toISOString()).run();
 }
