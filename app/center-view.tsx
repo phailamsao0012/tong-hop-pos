@@ -327,7 +327,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
       tip: goal ? { period: `Tháng ${end.slice(5, 7)}/${end.slice(0, 4)}`, current: money(cur.closedNet), previous: money(goal), previousLabel: 'Mục tiêu tháng', diff: `còn ${money(Math.max(0, goal - cur.closedNet))}`, definition: 'Doanh thu đơn chốt trong kỳ ÷ tổng mục tiêu tháng của các POS đang chọn.' } : { definition: 'Đặt mục tiêu doanh thu từng POS tại Cấu hình → Mục tiêu tháng.' }, view: goal ? 'monthly' : 'config', tv: true },
   ] : [];
   const kpiCard = (k: KpiDef, className: string) => (
-    <KpiCard key={k.key} className={className} icon={k.icon} tone={k.tone} label={k.label} value={k.value} unit={k.unit} countUp={k.raw !== undefined} rawValue={k.raw} format={k.format}
+    <KpiCard key={k.key} id={k.key === 'goal' ? 'muc-tieu-thang' : undefined} className={className} icon={k.icon} tone={k.tone} label={k.label} value={k.value} unit={k.unit} countUp={k.raw !== undefined} rawValue={k.raw} format={k.format}
       delta={k.delta} deltaLabel={k.deltaLabel} note={k.note || undefined} tooltip={k.tip} progress={k.progress} onClick={() => onNavigate(k.view)} />
   );
 
@@ -513,29 +513,29 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
       </div>
       {canForecast && <ForecastCard onOpen={canRegenerateAi ? () => { onNavigate('ai-ask'); focusAfterNav('ai-yesterday', { 'ai-tab': 'day' }); } : undefined} />}
       {canRegenerateAi && <ForecastReview onNavigate={onNavigate} />}
-      <PancakeReference posIds={posIds} start={start} end={end} title="Đơn chốt theo Pancake" />
+      <PancakeReference id="doi-chieu-pancake" posIds={posIds} start={start} end={end} title="Đơn chốt theo Pancake" />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <ChartCard className="min-w-0 lg:col-span-7" icon={BarChart3} title="Xu hướng 30 ngày" subtitle="Doanh thu (triệu ₫) và đơn chốt theo ngày · rê chuột hoặc dùng phím ← → để xem từng ngày" more={{ label: 'Xem chi tiết', onClick: () => onNavigate('overview') }} loading={firstLoad(!!trend, 'trend')}>
+        <ChartCard className="min-w-0 lg:col-span-7" icon={BarChart3} id="xu-huong-30-ngay" title="Xu hướng 30 ngày" subtitle="Doanh thu (triệu ₫) và đơn chốt theo ngày · rê chuột hoặc dùng phím ← → để xem từng ngày" more={{ label: 'Xem chi tiết', onClick: () => onNavigate('overview') }} loading={firstLoad(!!trend, 'trend')}>
           <BlockNote error={errors.trend} hasData={!!trend} onRetry={reload} />
           {trend && trendChart('h-72')}
         </ChartCard>
-        <ChartCard className="min-w-0 lg:col-span-5" icon={ClipboardList} title="Trạng thái đơn" subtitle="Đơn tạo trong kỳ · trạng thái lúc đồng bộ" info={defs.groups} more={{ label: 'Xem chi tiết', onClick: () => onNavigate('overview') }} loading={firstLoad(!!cur, 'overview')}>
+        <ChartCard className="min-w-0 lg:col-span-5" icon={ClipboardList} id="trang-thai-don" title="Trạng thái đơn" subtitle="Đơn tạo trong kỳ · trạng thái lúc đồng bộ" info={defs.groups} more={{ label: 'Xem chi tiết', onClick: () => onNavigate('overview') }} loading={firstLoad(!!cur, 'overview')}>
           <BlockNote error={errors.overview} hasData={!!cur} onRetry={reload} />
           {donut(160)}
         </ChartCard>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <ChartCard className="min-w-0 lg:col-span-7" icon={BarChart3} title="Xếp hạng POS" subtitle="Doanh thu đơn chốt · rê chuột xem chốt, tỷ trọng, AOV, kỳ trước" more={{ label: 'Xem chi tiết', onClick: () => onNavigate('overview') }} loading={firstLoad(!!cur, 'overview')}>
+        <ChartCard className="min-w-0 lg:col-span-7" icon={BarChart3} id="xep-hang-pos" title="Xếp hạng POS" subtitle="Doanh thu đơn chốt · rê chuột xem chốt, tỷ trọng, AOV, kỳ trước" more={{ label: 'Xem chi tiết', onClick: () => onNavigate('overview') }} loading={firstLoad(!!cur, 'overview')}>
           <BlockNote error={errors.overview} hasData={!!cur} onRetry={reload} />
           {cur && posBars(false)}
         </ChartCard>
-        <ChartCard className="min-w-0 lg:col-span-5" icon={Truck} title="Vận hành đơn" subtitle="Chốt → xuất đi → đã nhận" more={{ label: 'Xem chi tiết', onClick: () => onNavigate('pipeline') }} loading={firstLoad(!!pipeline, 'pipeline')}>
+        <ChartCard className="min-w-0 lg:col-span-5" icon={Truck} id="van-hanh-don-tom-tat" title="Vận hành đơn" subtitle="Chốt → xuất đi → đã nhận" more={{ label: 'Xem chi tiết', onClick: () => onNavigate('pipeline') }} loading={firstLoad(!!pipeline, 'pipeline')}>
           <BlockNote error={errors.pipeline} hasData={!!pipeline} onRetry={reload} />
           {funnelBlock(false)}
         </ChartCard>
-        <ChartCard className="min-w-0 lg:col-span-12" icon={AlertTriangle} title={`Cảnh báo & đồng bộ${alerts.length ? ` (${alerts.length})` : ''}`} subtitle={`Ca hiện tại · kết nối ${POS.length} POS`} more={{ label: 'Xem ca', onClick: () => onNavigate('shift') }} loading={firstLoad(!!shift || sync.length > 0, 'shift')}>
+        <ChartCard className="min-w-0 lg:col-span-12" icon={AlertTriangle} id="canh-bao-dong-bo" title={`Cảnh báo & đồng bộ${alerts.length ? ` (${alerts.length})` : ''}`} subtitle={`Ca hiện tại · kết nối ${POS.length} POS`} more={{ label: 'Xem ca', onClick: () => onNavigate('shift') }} loading={firstLoad(!!shift || sync.length > 0, 'shift')}>
           <BlockNote error={errors.shift} hasData={!!shift} onRetry={reload} />
           {shift && (alerts.length
             ? <ul className="m-0 mb-3 list-none space-y-1.5 p-0">{alerts.slice(0, 5).map((a, i) => alertItem(a, i, false))}</ul>
@@ -548,7 +548,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
       </div>
 
       <div ref={lowRef} className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <ChartCard icon={Users} title="Nhân viên" subtitle="Sale đo tỷ lệ chốt (từ 10 đơn chia) · CSKH đo AOV (từ 10 đơn chốt)" info={defs.rate} more={{ label: 'So sánh nhân viên', onClick: () => onNavigate('compare') }} className="min-w-0 lg:col-span-7" loading={firstLoad(!!cur, 'overview')}>
+        <ChartCard icon={Users} id="nhan-vien-dieu-hanh" title="Nhân viên" subtitle="Sale đo tỷ lệ chốt (từ 10 đơn chia) · CSKH đo AOV (từ 10 đơn chốt)" info={defs.rate} more={{ label: 'So sánh nhân viên', onClick: () => onNavigate('compare') }} className="min-w-0 lg:col-span-7" loading={firstLoad(!!cur, 'overview')}>
           <BlockNote error={errors.overview} hasData={!!cur} onRetry={reload} />
           {cur && (
             <div className="space-y-4">

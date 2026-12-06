@@ -464,7 +464,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
           <KpiCard icon={PackageCheck} tone="purple" label="Đã nhận / thu tiền" value={vi.format(s.deliveredOrders)} note={`${pct(s.deliveryRate)} trên đơn đã gửi`} />
         </div>
 
-        <ChartCard icon={Target} title="Phễu đơn Marketing" subtitle="Cohort đơn có Marketer được tạo trong kỳ · trạng thái hiện tại trên Pancake">
+        <ChartCard id="pheu-mkt" icon={Target} title="Phễu đơn Marketing" subtitle="Cohort đơn có Marketer được tạo trong kỳ · trạng thái hiện tại trên Pancake">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {[
               ['Đơn tạo', s.createdOrders, s.createdOrders ? 100 : null, 'gray'], ['Đã xác nhận', s.confirmedOrders, s.confirmationRate, 'blue'],
@@ -478,7 +478,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
           </div>
         </ChartCard>
 
-        <ChartCard icon={BarChart3} title={rankingMode === 'team' ? 'Xếp hạng team Marketing' : 'Xếp hạng marketer'} subtitle={`Chỉ số theo mốc: ${STAGES[otherStages ? stage : rankStage]} · phễu theo đơn tạo trong kỳ`}
+        <ChartCard id="xep-hang-marketer" icon={BarChart3} title={rankingMode === 'team' ? 'Xếp hạng team Marketing' : 'Xếp hạng marketer'} subtitle={`Chỉ số theo mốc: ${STAGES[otherStages ? stage : rankStage]} · phễu theo đơn tạo trong kỳ`}
           action={<div className="flex flex-wrap items-center gap-2">
             <fieldset className="flex flex-wrap rounded-lg border border-line p-0.5"><legend className="sr-only">Mốc xếp hạng</legend>
               {RANK_STAGES.map((key) => <button key={key} type="button" aria-pressed={!otherStages && rankStage === key} className={`rounded-md px-3 py-1.5 text-xs font-semibold tap ${!otherStages && rankStage === key ? 'bg-primary text-white' : 'text-ink-2 hover:bg-surface-2'}`} onClick={() => { setRankStage(key); setOtherStages(false); sort.setKey('rank'); }}>{({ confirmed: 'Chốt', packed: 'Đóng hàng', shipped: 'Đã gửi', delivered: 'Đã nhận' })[key]}</button>)}

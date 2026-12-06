@@ -577,6 +577,7 @@ export function SaleGroupBlock({
   deptNet = 0,
   renderPacked,
   onCompare,
+  id,
   subtitle = 'Số chia = đơn lên trong kỳ (như ô Tất cả trên Pancake) · tỷ lệ chốt = số chia đã chốt ÷ số chia (không vượt 100%); theo nhóm = số chia đã chốt thuộc nhóm ÷ tổng số chia · một đơn có cả hai loại tính ở cả hai nhóm · bấm số để xem từng đơn',
 }: Params & {
   /** Có thì thêm cột Hoàn, Hủy tô màu (anh Vũ 21/10/2026: đỏ từ 7%, vàng từ 5%, xanh dưới 5%). */
@@ -594,6 +595,7 @@ export function SaleGroupBlock({
   /** Doanh thu chốt cả bộ phận (ô Doanh thu đầu trang), để tính tỷ trọng. */ deptNet?: number;
   /** Ô DT đóng hàng trở đi (Sale): sellerId null = dòng Tổng. */ renderPacked?: (sellerId: string | null, net: number | undefined) => ReactNode;
   /** Nút So sánh nhân viên ở đầu bảng. */ onCompare?: () => void;
+  /** id DOM để ô Tìm mọi thứ cuộn tới. */ id?: string;
 }) {
   const [oldPref, setOldPref] = useTagPref(team), [mergedPref, setMergedPref] = useMergedTagPref(team);
   const [tagPref, setTagPref] = common ? [mergedPref, setMergedPref] : [oldPref, setOldPref];
@@ -836,6 +838,7 @@ export function SaleGroupBlock({
         : `${vi.format(c.createdClosed)}/${vi.format(dim === 'tag' ? c.created : of.created)} số chia`;
   return (
     <ChartCard
+      id={id}
       icon={showTags ? Layers : Users}
       title={
         !showTags && plainTitle

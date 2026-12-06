@@ -146,10 +146,10 @@ export function PipelineView() {
         <>
           <SkeletonKpis count={6} className="2xl:grid-cols-6" />
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-            <ChartCard icon={Truck} title="Hành trình đơn trong kỳ" loading><div className="h-48" /></ChartCard>
-            <ChartCard icon={PackageCheck} title="Theo POS"><SkeletonTable rows={6} cols={6} /></ChartCard>
+            <ChartCard id="hanh-trinh-don" icon={Truck} title="Hành trình đơn trong kỳ" loading><div className="h-48" /></ChartCard>
+            <ChartCard id="van-hanh-theo-pos" icon={PackageCheck} title="Theo POS"><SkeletonTable rows={6} cols={6} /></ChartCard>
           </div>
-          <ChartCard icon={CheckCircle2} title="Theo nhân viên"><SkeletonTable rows={8} cols={8} /></ChartCard>
+          <ChartCard id="van-hanh-theo-nhan-vien" icon={CheckCircle2} title="Theo nhân viên"><SkeletonTable rows={8} cols={8} /></ChartCard>
         </>
       )}
       {report && T && (
@@ -176,7 +176,7 @@ export function PipelineView() {
               tooltip={kpiTip(`${vi.format(T.cancelled.orders)} đơn`, 'Hủy = đơn bị hủy sau khi đã chốt; % tính trên đơn chốt.')} />
           </div>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-            <ChartCard icon={Truck} title="Hành trình đơn trong kỳ" subtitle={report.definitions.flow}>
+            <ChartCard id="hanh-trinh-don" icon={Truck} title="Hành trình đơn trong kỳ" subtitle={report.definitions.flow}>
               <Funnel steps={[
                 { label: 'Đơn chốt', value: T.closed.orders, note: shortMoney(T.closed.net) },
                 { label: 'Đã xuất đi (shipper đã lấy)', value: T.shipped.orders, note: `${pct(rate(T.shipped.orders, T.closed.orders))} chuyển hàng/chốt` },
@@ -192,7 +192,7 @@ export function PipelineView() {
                 ))}
               </div>
             </ChartCard>
-            <ChartCard icon={PackageCheck} title="Theo POS" subtitle="Cùng bộ lọc kỳ và bộ phận (bộ phận áp cho bảng nhân viên)">
+            <ChartCard id="van-hanh-theo-pos" icon={PackageCheck} title="Theo POS" subtitle="Cùng bộ lọc kỳ và bộ phận (bộ phận áp cho bảng nhân viên)">
               <TableWrap minWidth={640}>
                 <table className="tbl">
                   <thead><tr><Th>POS</Th><Th className="n">Chốt</Th><Th className="n">Xuất đi</Th><Th className="n">Đã nhận</Th><Th className="n">% TC</Th><Th className="n">Hoàn</Th><Th className="n">% hoàn</Th><Th className="n">Hủy</Th><Th className="n">DT thành công</Th></tr></thead>
@@ -219,7 +219,7 @@ export function PipelineView() {
             </ChartCard>
           </div>
           <ShippingLines start={start} end={end} posIds={posIds} basis={basis} team={team} />
-          <ChartCard icon={CheckCircle2} title={`Theo nhân viên · ${rows.length} người`} subtitle={`${report.definitions.shipped} ${report.definitions.rates}`}
+          <ChartCard id="van-hanh-theo-nhan-vien" icon={CheckCircle2} title={`Theo nhân viên · ${rows.length} người`} subtitle={`${report.definitions.shipped} ${report.definitions.rates}`}
             action={
               <div className="flex flex-wrap items-center gap-2">
                 <SegmentedControl ariaLabel="Nhóm cột hiển thị" size="sm" value={colGroup} onChange={setColGroup} options={GROUP_OPTIONS} />

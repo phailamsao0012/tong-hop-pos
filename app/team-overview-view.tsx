@@ -499,7 +499,7 @@ export function TeamOverviewView({
               </>
             ) : (
               <>
-                <KpiCard icon={ICON.revenue} tone="green" label="DT đóng hàng trở đi"
+                <KpiCard id="sale-packed" icon={ICON.revenue} tone="green" label="DT đóng hàng trở đi"
                   value={packedNet == null ? '—' : shortMoney(packedNet)}
                   note={<PackedRevenue params={q} net={packedNet} label="Xem danh sách đơn" />}
                   tooltip={tip(PACKED_HELP, packedNet == null ? '—' : money(packedNet))} />
@@ -721,7 +721,7 @@ export function TeamOverviewView({
 
           {team === 'sale' && !mktLens && (
             // Bảng nhân viên gộp (27/11/2026, plan gọn trang đợt 2): một bảng thay cho "Từng nhân viên" + "Theo nhân viên"; số chung từ báo cáo tổng quan.
-            <LazyBlock className="h-72"><SaleGroupBlock start={start} end={end} posIds={posIds} rates={staffRates}
+            <LazyBlock id="chot-theo-nhom-san-pham" className="h-72"><SaleGroupBlock id="chot-theo-nhom-san-pham" start={start} end={end} posIds={posIds} rates={staffRates}
               common={overviewStaffCommon(report.current.byEmployee, report.packedStaff, ms.rateBase, cur?.closedNet ?? 0)} deptNet={cur?.closedNet ?? 0}
               renderPacked={(id, net) => <PackedRevenue params={id ? new URLSearchParams({ ...Object.fromEntries(q), employeeIds: id }) : q} net={net} />}
               onCompare={() => onNavigate('compare')} /></LazyBlock>

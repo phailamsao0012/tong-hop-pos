@@ -27,7 +27,7 @@ export function ReturnsView({ onOpen }: { onOpen: () => void }) {
     <PosChips posIds={posIds} onChange={setPosIds} />
     {error && <ErrorBox error={error} onRetry={reload} />}
     {loading && !data && <Skeleton className="h-64 w-full" />}
-    {data && <section className="card flex flex-col gap-4 p-4">
+    {data && <section id="bang-ly-do-hoan" className="card flex flex-col gap-4 p-4">
       {data.limited && <output className="notice">Đã giới hạn 5.000 đơn hoàn mới nhất trong kỳ.</output>}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-baseline gap-3">

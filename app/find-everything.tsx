@@ -17,6 +17,7 @@ import {
   CalendarDays,
   Clock,
   FileText,
+  LayoutList,
   Loader2,
   Package,
   Search,
@@ -36,11 +37,13 @@ import {
 import { ROUTES, type PageRoute } from '@/lib/shared/duong-dan';
 import {
   findNamed,
-  findPages,
+  findPagesAndBlocks,
   looksNumeric,
+  type BlockHit,
   pushRecent,
   taskNo,
 } from '@/lib/shared/tim-kiem';
+import type { PageBlock } from '@/lib/shared/khoi-trang';
 import { openStaffProfile } from './staff-profile-link';
 import { setNavHint } from './nav-focus';
 import { apiJson } from './api-fetch';
@@ -151,6 +154,7 @@ export function FindEverything({
   onOpenChange,
   can,
   onRoute,
+  onBlock,
   canProfile,
   workBoss,
 }: {
@@ -160,6 +164,8 @@ export function FindEverything({
   can: (view: string) => boolean;
   /** Mở một trang (đổi trang và đường dẫn). */
   onRoute: (route: PageRoute) => void;
+  /** Mở một khối trong trang (đợt 2): đổi trang, mở mục Cài đặt nếu cần, cuộn tới khối và nháy 2 giây. */
+  onBlock: (block: PageBlock, route: PageRoute) => void;
   canProfile: boolean;
   workBoss: boolean;
 }) {
@@ -218,10 +224,15 @@ export function FindEverything({
     (workBoss && wantMeeting && !meetings);
 
   const canAsk = can('ai-ask');
-  const pages = useMemo(
-    () => (query ? findPages(query, can, 8) : []),
+  const found = useMemo(
+    () =>
+      query
+        ? findPagesAndBlocks(query, can)
+        : { pages: [], lead: [], blocks: [] },
     [query, can],
   );
+  const pages = found.pages,
+    blocks = [...found.lead, ...found.blocks];
   const recentRoutes = useMemo(
     () =>
       recent
@@ -261,6 +272,11 @@ export function FindEverything({
     close();
     onRoute(r);
   };
+  const goBlock = (blk: PageBlock, r: PageRoute) => {
+    saveRecent(pushRecent(readRecent(), r.path));
+    close();
+    onBlock(blk, r);
+  };
   const byView = (view: string) => ROUTES.find((r) => r.view === view);
   const askAi = () => {
     const r = byView('ai-ask');
@@ -280,8 +296,39 @@ export function FindEverything({
     query.length >= 2 &&
     !!customers &&
     can('customers') &&
-    (numeric || (!pages.length && !taskNo(query)));
-  const showSkeleton = !!query && loading && !pages.length && !people.length;
+    (numeric || (!pages.length && !blocks.length && !taskNo(query)));
+  const showSkeleton =
+    !!query && loading && !pages.length && !blocks.length && !people.length;
+  const pageGroup = pages.length > 0 && (
+    <CommandGroup heading="Trang">
+      {pages.map(({ route: r }) => (
+        <PageItem
+          key={r.path}
+          r={r}
+          icon={<FileText aria-hidden="true" />}
+          onSelect={() => go(r)}
+        />
+      ))}
+    </CommandGroup>
+  );
+  const blockItems = (list: BlockHit[]) =>
+    list.map(({ block: blk, route: r }) => (
+      <CommandItem
+        key={`${blk.view}#${blk.id}`}
+        value={`${r.path}#${blk.id}`}
+        onSelect={() => goBlock(blk, r)}
+        className="py-2"
+      >
+        <LayoutList aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate">
+          <span className="text-ink-3">{r.trail.join(' › ')} › </span>
+          {blk.label}
+        </span>
+        <small className="hidden max-w-[45%] shrink truncate font-mono text-[11px] text-ink-3 sm:block">
+          {r.path}#{blk.id}
+        </small>
+      </CommandItem>
+    ));
 
   return (
     <CommandDialog
@@ -360,16 +407,17 @@ export function FindEverything({
                 ))}
             </CommandGroup>
           )}
-          {pages.length > 0 && (
-            <CommandGroup heading="Trang">
-              {pages.map(({ route: r }) => (
-                <PageItem
-                  key={r.path}
-                  r={r}
-                  icon={<FileText aria-hidden="true" />}
-                  onSelect={() => go(r)}
-                />
-              ))}
+          {found.lead.length > 0 && (
+            <CommandGroup heading="Mục trong trang">
+              {blockItems(found.lead)}
+            </CommandGroup>
+          )}
+          {pageGroup}
+          {found.blocks.length > 0 && (
+            <CommandGroup
+              heading={found.lead.length ? 'Mục khác trong trang' : 'Mục trong trang'}
+            >
+              {blockItems(found.blocks)}
             </CommandGroup>
           )}
           {(task ||

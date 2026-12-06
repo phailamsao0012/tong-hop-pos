@@ -209,7 +209,7 @@ export function LuongView({ onOpenSettings }: { onOpenSettings?: () => void }) {
               </TableWrap>
             )}
             {tongNhom.length > 0 && (
-              <div className="mt-4 space-y-2">
+              <div id="tong-theo-co-che" className="mt-4 space-y-2">
                 <b className="block text-[13px] text-ink">Tổng theo cơ chế</b>
                 <TableWrap>
                   <table className="tbl compact text-[12px]">
@@ -230,7 +230,7 @@ export function LuongView({ onOpenSettings }: { onOpenSettings?: () => void }) {
             )}
             {rows.length > 0 && <p className="mt-3 text-[12.5px] text-ink-2">{TONG_CONG_THUC}: <b className="num">{dong(tong.hoaHong)}</b> + <b className="num">{dong(tong.thuong)}</b> = <b className="num text-ink">{dong(tong.tong)} ₫</b></p>}
           </ChartCard>
-          <Definitions items={data.definitions} />
+          <Definitions id="cach-tinh-luong" items={data.definitions} />
         </div>
       )}
       <Dialog open={!!chon} onOpenChange={(open) => { if (!open) setChon(null); }}>
