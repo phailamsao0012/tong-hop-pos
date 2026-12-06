@@ -39,10 +39,11 @@ export function allLenh(ctx: LenhCtx): Lenh[] {
       { id: 'team:cskh', label: 'Chỉ xem bộ phận CSKH', words: ['bộ phận cskh', 'chọn bộ phận', 'đổi bộ phận', 'xem cskh'] },
     );
   }
-  const theme = ['sáng tối', 'giao diện', 'chế độ tối', 'nền tối', 'đổi màu nền', 'dark mode'];
+  // Chữ chung chỉ gồm chữ không nghiêng về sáng hay tối, để "nền tối" ra đúng Giao diện tối.
+  const theme = ['sáng tối', 'giao diện', 'đổi màu nền'];
   out.push(
-    { id: 'theme:light', label: 'Giao diện sáng', words: ['sáng', 'nền sáng', ...theme] },
-    { id: 'theme:dark', label: 'Giao diện tối', words: ['tối', 'nền tối', ...theme] },
+    { id: 'theme:light', label: 'Giao diện sáng', words: ['sáng', 'nền sáng', 'chế độ sáng', 'light mode', ...theme] },
+    { id: 'theme:dark', label: 'Giao diện tối', words: ['tối', 'nền tối', 'chế độ tối', 'dark mode', ...theme] },
     { id: 'theme:system', label: 'Giao diện theo máy', words: ['theo hệ thống', ...theme] },
     { id: 'present', label: 'Trình chiếu toàn màn hình', words: ['trình chiếu', 'toàn màn hình', 'chiếu lên tivi', 'present'] },
     { id: 'cach-tinh', label: 'Mở Cách tính (tỷ lệ chốt, hoàn, mua thành công)', words: ['cách tính', 'công thức', 'cách tính tỉ lệ'] },

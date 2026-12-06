@@ -39,3 +39,9 @@ void test('vai không phải chủ hệ thống: không có đồng bộ; bộ p
 });
 
 void test('chữ một ký tự không ra lệnh', () => assert.deepEqual(findLenh('t', owner), []));
+
+void test('chữ riêng của lệnh giao diện thắng chữ chung', () => {
+  const ctx = { owner: false, teamFree: false, posIds: null };
+  for (const [q, id] of [['nền tối', 'theme:dark'], ['chế độ tối', 'theme:dark'], ['dark mode', 'theme:dark'], ['nền sáng', 'theme:light'], ['chế độ sáng', 'theme:light']] as const)
+    assert.equal(findLenh(q, ctx)[0]?.lenh.id, id, q);
+});
