@@ -3,7 +3,7 @@
 // Nút "Thêm" trên thanh trên (khung mới G2, anh Vũ ok 06/12/2026): gom các nút phụ trước đây nằm rải trên thanh
 // (Trình chiếu, Cách tính, Sáng/Tối, Sao chép đường dẫn) vào một menu thả, mỗi việc tới được trong ≤ 2 lần bấm.
 // Bộ lọc (bộ phận, văn phòng, team, trạng thái đơn) không nằm ở đây mà ở hàng "Đang xem" (app/dang-xem-bar.tsx).
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Calculator, ChevronLeft, ChevronRight, Copy, Ellipsis, MonitorPlay, Tv } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
@@ -46,6 +46,14 @@ export function ThemMenu({ onPresent, onCopyPath, onTv, showMetrics = true }: {
   // Điện thoại (khung mới G2 bước 7): "Thêm" mở thành ngăn kéo từ dưới lên, nút to dễ bấm; máy tính vẫn là menu thả.
   const phone = useMediaQuery('(max-width: 767px)');
   const onOpenChange = (o: boolean) => { setOpen(o); if (!o) setPanel('menu'); };
+  // Ô Tìm mọi thứ (lệnh "Trình chiếu", "Cách tính") gọi tới đây bằng sự kiện cửa sổ, không cần nút nằm sẵn trên thanh.
+  useEffect(() => {
+    const present = () => onPresent?.();
+    const metrics = () => { if (showMetrics) { setPanel('metrics'); setOpen(true); } };
+    window.addEventListener('thp-present', present);
+    window.addEventListener('thp-cach-tinh', metrics);
+    return () => { window.removeEventListener('thp-present', present); window.removeEventListener('thp-cach-tinh', metrics); };
+  }, [onPresent, showMetrics]);
   const body = (
     <>
         {panel === 'metrics' ? (

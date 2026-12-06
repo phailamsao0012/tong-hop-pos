@@ -305,8 +305,8 @@ export function FindEverything({
     else if (kind === 'team') setTeam(arg as 'all' | 'sale' | 'cskh');
     else if (kind === 'theme') setTheme(arg as 'light' | 'dark' | 'system');
     // Trình chiếu và Cách tính: bấm đúng nút sẵn có trên thanh trên, để chạy cùng một đường như khi bấm tay.
-    else if (kind === 'present') document.querySelector<HTMLElement>('[aria-label="Trình chiếu toàn màn hình"]')?.click();
-    else if (kind === 'cach-tinh') window.setTimeout(() => document.querySelector<HTMLElement>('[aria-label="Cách tính"]')?.click(), 50);
+    else if (kind === 'present') window.dispatchEvent(new Event('thp-present'));
+    else if (kind === 'cach-tinh') window.setTimeout(() => window.dispatchEvent(new Event('thp-cach-tinh')), 50);
     else if (kind === 'reload') window.location.reload();
     else if (kind === 'sync')
       void apiJson('/api/sync/scheduler', 'POST')
