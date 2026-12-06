@@ -5,6 +5,7 @@ import { maybeDailySummary } from '@/lib/ai/ai-summary';
 import { maybeForecastTick } from '@/lib/kpi/forecast-run';
 import { maybeDailyTrendNotes } from '@/lib/ai/ai-trends';
 import { SyncScheduler } from '@/lib/ops/scheduler';
+import { cleanApiPath, cleanPos, cleanTeam, flushViewLog, logView, periodOfParams } from '@/lib/ops/view-log';
 import { getSessionUserFromRequest } from '@/lib/auth/auth';
 import { cacheScopeFor, scopeApi } from '@/lib/auth/access';
 import { isCanonicalPath } from '@/lib/auth/path-guard';
@@ -257,6 +258,8 @@ async function warmRecentReports(env: Cloudflare.Env, ctx: ExecutionContext) {
   if (done) console.log(`warmed ${done} report(s) in ${Date.now() - started}ms`);
 }
 
+/** API báo cáo ghi vào sổ lượt xem: báo cáo, Marketing, cuộc gọi. */
+const VIEW_LOG_API = /^\/api\/(reports\/|marketing\/|calls(\/|$))/;
 const BATCH_MAX = 12;
 const batchable = (path: string) => (path.startsWith('/api/reports/') && path !== '/api/reports/batch') || path === '/api/sync/pos' || path === '/api/employees';
 async function batchReports(request: Request, env: Cloudflare.Env, ctx: ExecutionContext, user: SessionUser) {
@@ -400,12 +403,19 @@ export default {
       if (request.method !== 'GET' && request.method !== 'HEAD' && pathname.startsWith('/api/')) forgetVersion();
       // Ghi lại request chậm (kèm đường dẫn) để tra trong Workers Logs khi web "treo".
       const ms = Date.now() - started;
-      if (ms > 3000) console.warn(`slow ${request.method} ${pathname} ${ms}ms`);
+      if (ms > 3000) console.warn(`slow ${new Date().toISOString()} ${request.method} ${pathname} ${ms}ms`);
+      // Sổ lượt xem (sổ đêm bước 2, 06/12/2026): báo cáo nào, kỳ nào, POS nào, mất bao lâu; ghi gom, không làm chậm trả lời.
+      if (sessionUser && request.method === 'GET' && VIEW_LOG_API.test(pathname)) {
+        const sp = new URL(request.url).searchParams;
+        ctx.waitUntil(logView(env.DB, { at: new Date().toISOString(), userId: sessionUser.userId, kind: 'api', view: cleanApiPath(pathname), period: periodOfParams(sp), pos: cleanPos(sp.get('posIds') ?? ''), team: cleanTeam(sp.get('team') ?? ''), dept: '', metric: '', ms }));
+      }
     }
   },
   // Cron Trigger chỉ "đánh thức" bộ hẹn giờ DO; DO là nơi duy nhất chạy đồng bộ (không chạy chồng hai lượt lên D1).
   // Cron chạy mỗi phút cho báo đơn kẹt; các việc cũ vẫn giữ nhịp 5 phút. Chia số đã bỏ 21/10/2026 (dữ liệu cũ giữ nguyên).
   async scheduled(controller: ScheduledController, env: Cloudflare.Env, ctx: ExecutionContext) {
+    // Đẩy sổ lượt xem còn trong hàng chờ (trang không ai mở thêm thì hàng chờ không tự đẩy).
+    ctx.waitUntil(flushViewLog(env.DB));
     // Bản PC chỉ xem: chỉ đồng bộ Pancake, kéo web nhân sự và làm nóng báo cáo. Nhắn tin, AI, sao lưu R2 để web chính làm (tránh trùng).
     if (isReadOnly()) {
       ctx.waitUntil(warmRecentReports(env, ctx).catch((error) => console.error('warm reports failed', error)));

@@ -154,6 +154,7 @@ export const PAGE_WORDS: Record<string, string[]> = {
     'đơn gốc',
   ],
   security: ['mật khẩu', 'đổi mật khẩu', '2 lớp', 'đăng nhập'],
+  'thoi-quen-xem': ['thói quen xem', 'thói quen', 'sếp xem gì', 'lượt xem', 'trang hay xem', 'báo cáo chậm'],
   mentor: ['team của tôi', 'team tôi'],
   luong: [
     'hoa hồng',

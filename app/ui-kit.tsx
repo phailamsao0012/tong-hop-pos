@@ -122,7 +122,7 @@ export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, de
   const fmt = format ?? ((n: number) => n === rawValue ? value : vi.format(Math.round(n)));
   const w = progress ? (progress.max ? Math.min(100, Math.max(0, progress.value / progress.max * 100)) : 0) : 0;
   return (
-    <Tag id={id} type={onClick ? 'button' : undefined} onClick={onClick}
+    <Tag id={id} type={onClick ? 'button' : undefined} onClick={onClick} data-metric={id ?? label}
       tabIndex={!onClick && content ? 0 : undefined}
       aria-pressed={onClick && active !== undefined ? active : undefined}
       className={`kpi @container ${active ? 'is-active' : ''} ${hook.open ? 'is-open' : ''} ${loading ? 'is-loading' : ''} ${onClick || content ? 'cursor-pointer' : 'cursor-default'} ${className}`}
