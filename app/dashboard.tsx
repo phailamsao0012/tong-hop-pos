@@ -3,6 +3,7 @@ import { usePosIds } from './pos-store';
 
 import { currentStaffProfile, setProfileEnabled, subscribeStaffProfile } from './staff-profile-link';
 import { focusAfterNav, takeNavHint } from './nav-focus';
+import { blockOf, type PageBlock } from '@/lib/shared/khoi-trang';
 import { FindEverything, useFindEverythingKey } from './find-everything';
 import { deptHome, routeOf, routeOfPath, type PageRoute } from '@/lib/shared/duong-dan';
 import { Spotlight } from './spotlight';
@@ -826,15 +827,18 @@ function Surface({
   children,
   action,
   className = '',
+  id,
 }: {
   title: string;
   description?: string;
   children: React.ReactNode;
   action?: React.ReactNode;
   className?: string;
+  /** id DOM để ô Tìm mọi thứ cuộn tới (lib/shared/khoi-trang.ts). */
+  id?: string;
 }) {
   return (
-    <section className={`card min-w-0 ${className}`}>
+    <section id={id} className={`card min-w-0 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4 max-sm:px-4">
         <div className="min-w-0">
           <h2 className="display text-xl font-semibold tracking-[-.02em] text-ink">{title}</h2>
@@ -900,6 +904,8 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   }, [user]);
   // Đổi trang thì đổi đường dẫn trên thanh địa chỉ (lần đầu thay tại chỗ, bỏ ?view= cũ; các lần sau thêm vào lịch sử để nút Quay lại đi đúng trang).
   const firstSync = useRef(true);
+  // Mở tới một khối (ô Tìm mọi thứ đợt 2): đường dẫn mới mang #ma-khoi để F5 và dán link vẫn tới đúng khối.
+  const pendingHash = useRef<string | null>(null);
   useEffect(() => {
     const r = routeOf(view, activeDept);
     if (!r) return;
@@ -910,7 +916,8 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
       if (url.pathname !== r.path || had) { url.pathname = r.path; window.history.replaceState(window.history.state, '', url); }
       return;
     }
-    if (url.pathname !== r.path) { url.pathname = r.path; url.hash = ''; window.history.pushState(null, '', url); }
+    if (url.pathname !== r.path) { url.pathname = r.path; url.hash = pendingHash.current ?? ''; window.history.pushState(null, '', url); }
+    pendingHash.current = null;
   }, [view, activeDept]);
   useEffect(() => {
     const onPop = () => {
@@ -1566,6 +1573,26 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   const stay = isOwner(user) && !user.actingAs;
   useStayOnReload(stay, view, cfgSection);
   useEffect(() => { if (stay) { const c = savedSettingsSection('config'); if (c && view === 'config') setCfgSection(c as SettingsSection); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Ô Tìm mọi thứ đợt 2 (06/12/2026): mở trang của khối, mở mục Cài đặt nếu cần, cuộn tới khối và nháy viền 2 giây.
+  const openBlock = (blk: PageBlock, deptKey?: string) => {
+    if (blk.section) setCfgSection(blk.section);
+    if (view === blk.view) { const url = new URL(window.location.href); url.hash = blk.id; window.history.replaceState(window.history.state, '', url); }
+    else pendingHash.current = blk.id;
+    goTo(blk.view as View, deptKey);
+    focusAfterNav(blk.id);
+  };
+  // Địa chỉ có #ma-khoi (F5, dán link, Quay lại): đặt sau phần giữ mục Cài đặt khi F5 để mục của khối thắng.
+  useEffect(() => {
+    const readBlock = () => {
+      const r = routeOfPath(window.location.pathname), blk = r && blockOf(r.view, window.location.hash);
+      if (!blk || !canNavigate(blk.view)) return;
+      if (blk.section) setCfgSection(blk.section);
+      focusAfterNav(blk.id);
+    };
+    readBlock();
+    window.addEventListener('hashchange', readBlock);
+    return () => window.removeEventListener('hashchange', readBlock);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const pills = useSettingsPills(view === 'config' && isOwner(user));
   const updatedText = !gated && view === 'raw-orders'
     ? dateText(rawSync[rawPosId]?.fetchedAt ?? null)
@@ -1699,7 +1726,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
                 </nav>
                 <code className="hidden truncate rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] sm:inline">{r.path}</code>
                 <button type="button" className="tap inline-flex items-center gap-1 rounded px-1 hover:text-ink" title="Sao chép đường dẫn trang này" aria-label="Sao chép đường dẫn trang này"
-                  onClick={() => { const url = window.location.origin + r.path; void navigator.clipboard?.writeText(url).then(() => toast('Đã sao chép đường dẫn')).catch(() => toast(url)); }}>
+                  onClick={() => { const blk = blockOf(view, window.location.hash), url = window.location.origin + r.path + (blk ? `#${blk.id}` : ''); void navigator.clipboard?.writeText(url).then(() => toast('Đã sao chép đường dẫn')).catch(() => toast(url)); }}>
                   <Copy size={12} aria-hidden="true" /><span className="hidden sm:inline">Sao chép</span>
                 </button>
               </div>
@@ -1863,10 +1890,11 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
           {!gated && view === 'config' && isOwner(user) && cfgSection !== null && (
             <div className="space-y-5">
               <SettingsSectionHeader section={cfgSection} onBack={() => setCfgSection(null)} pill={pills[cfgSection]} />
-              {cfgSection === 'team' && <><TeamSheetPanel /><StaffStatusPanel /><PermissionTreePanel /><MarketingTeamsPanel /><UsersPanel currentUser={user} Surface={Surface} /><HrSyncPanel /></>}
+              {cfgSection === 'team' && <><TeamSheetPanel /><StaffStatusPanel /><PermissionTreePanel /><MarketingTeamsPanel /><div id="tai-khoan"><UsersPanel currentUser={user} Surface={Surface} /></div><HrSyncPanel /></>}
               {cfgSection === 'luong' && <LuongSettingsPanel />}
               {cfgSection === 'kpi' && <><DeptPosKpiPanel canEdit={isOwner(user)} /><TargetsPanel canEdit={isOwner(user)} /><HolidaysPanel canEdit={isOwner(user)} /><MetricChangesCard /></>}
           {cfgSection === 'data' && (<Surface
+            id="ket-noi-pos"
             title={`Kết nối ${POS.length} POS`}
             description="Kiểm tra API trước, sau đó chọn đúng mã cửa hàng cho từng POS"
           >
@@ -2093,9 +2121,9 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
               người chốt và giá trị tại lần xác nhận đầu tiên.
             </p>
           </Surface>)}
-              {cfgSection === 'data' && <><SchedulerPanel Surface={Surface} /><CatalogPanel /></>}
-              {cfgSection === 'alert' && <><AlertPanel Surface={Surface} /><WatchPanel /></>}
-              {cfgSection === 'sys' && <BackupPanel Surface={Surface} />}
+              {cfgSection === 'data' && <><div id="lich-dong-bo"><SchedulerPanel Surface={Surface} /></div><CatalogPanel /></>}
+              {cfgSection === 'alert' && <><div id="canh-bao-telegram"><AlertPanel Surface={Surface} /></div><WatchPanel /></>}
+              {cfgSection === 'sys' && <div id="sao-luu"><BackupPanel Surface={Surface} /></div>}
               {cfgSection === 'look' && <CritterSettingPanel Surface={Surface} demo={demo} />}
             </div>
           )}
@@ -2247,6 +2275,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
         </DialogContent>
       </Dialog>
       {findOpen && <FindEverything open onOpenChange={setFindOpen} can={canNavigate} canProfile={profileOn} workBoss={workBoss}
+        onBlock={(blk, r) => openBlock(blk, r.dept)}
         onRoute={(r: PageRoute) => { if (r.view === 'customers') { const q = takeNavHint('cust.q'); if (q) setSearchQuery(q); } goTo(r.view as View, r.dept); }} />}
       <Toaster />
     </SidebarProvider>

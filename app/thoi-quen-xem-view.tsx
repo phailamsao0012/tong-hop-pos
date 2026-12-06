@@ -55,7 +55,7 @@ export function ThoiQuenXemView() {
       {empty && !loading && <EmptyState text={`Chưa có lượt xem nào trong ${days} ngày qua. Sổ bắt đầu ghi từ khi bản này lên web.`} />}
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <ChartCard icon={Eye} title="Trang hay mở" subtitle="Lượt mở · số người · thời gian tải xong (trung vị)">
+        <ChartCard icon={Eye} id="trang-hay-mo" title="Trang hay mở" subtitle="Lượt mở · số người · thời gian tải xong (trung vị)">
           {skel && <SkeletonTable rows={6} cols={4} />}
           {data && data.pages.length > 0 && (
             <TableWrap maxHeight={420} sticky>
@@ -70,7 +70,7 @@ export function ThoiQuenXemView() {
           {data && !data.pages.length && !loading && <EmptyState text="Chưa có lượt mở trang." />}
         </ChartCard>
 
-        <ChartCard icon={Filter} title="Bộ lọc hay chọn" subtitle="Trang × kỳ × POS × team, đếm cả lượt mở và lượt đổi bộ lọc">
+        <ChartCard icon={Filter} id="bo-loc-hay-chon" title="Bộ lọc hay chọn" subtitle="Trang × kỳ × POS × team, đếm cả lượt mở và lượt đổi bộ lọc">
           {skel && <SkeletonTable rows={6} cols={5} />}
           {data && data.filters.length > 0 && (
             <TableWrap maxHeight={420} sticky>
@@ -85,7 +85,7 @@ export function ThoiQuenXemView() {
           {data && !data.filters.length && !loading && <EmptyState text="Chưa có bộ lọc nào được ghi." />}
         </ChartCard>
 
-        <ChartCard icon={MousePointerClick} title="Thông số được xem" subtitle="Bấm vào thẻ số · nhìn thẻ số trên màn quá 5 giây">
+        <ChartCard icon={MousePointerClick} id="thong-so-duoc-xem" title="Thông số được xem" subtitle="Bấm vào thẻ số · nhìn thẻ số trên màn quá 5 giây">
           {skel && <SkeletonTable rows={6} cols={4} />}
           {data && data.metrics.length > 0 && (
             <TableWrap maxHeight={420} sticky>
@@ -100,7 +100,7 @@ export function ThoiQuenXemView() {
           {data && !data.metrics.length && !loading && <EmptyState text="Chưa có thông số nào được bấm hoặc nhìn lâu." />}
         </ChartCard>
 
-        <ChartCard icon={Gauge} title="Báo cáo chậm" subtitle="Thời gian máy chủ trả số: trung vị (p50), 9/10 lần nhanh hơn (p90), lâu nhất">
+        <ChartCard icon={Gauge} id="bao-cao-cham" title="Báo cáo chậm" subtitle="Thời gian máy chủ trả số: trung vị (p50), 9/10 lần nhanh hơn (p90), lâu nhất">
           {skel && <SkeletonTable rows={6} cols={5} />}
           {data && data.slow.length > 0 && (
             <TableWrap maxHeight={420} sticky>
@@ -116,7 +116,7 @@ export function ThoiQuenXemView() {
         </ChartCard>
       </div>
 
-      <ChartCard icon={Clock} title="Giờ hay xem" subtitle="Lượt mở trang theo giờ Việt Nam">
+      <ChartCard icon={Clock} id="gio-hay-xem" title="Giờ hay xem" subtitle="Lượt mở trang theo giờ Việt Nam">
         {skel && <SkeletonTable rows={2} cols={6} />}
         {data && (
           <div className="flex h-36 items-end gap-1" aria-label="Lượt mở trang theo giờ">

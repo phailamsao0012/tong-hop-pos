@@ -427,11 +427,11 @@ export function heat(v: number | null): CSSProperties {
 }
 
 /** Khối "Cách tính" gập lại, thay cho đoạn giải thích dài ở cuối trang. */
-export function Definitions({ items, title = 'Cách tính và nguồn số liệu', className = '' }: { items: Record<string, string> | string[]; title?: string; className?: string }) {
+export function Definitions({ items, title = 'Cách tính và nguồn số liệu', className = '', id }: { items: Record<string, string> | string[]; title?: string; className?: string; /** id DOM để ô Tìm mọi thứ cuộn tới. */ id?: string }) {
   const list = Array.isArray(items) ? items : Object.values(items);
   if (!list.length) return null;
   return (
-    <details className={`defs ${className}`}>
+    <details id={id} className={`defs ${className}`}>
       <summary><Info size={14} className="shrink-0 text-ink-3" aria-hidden="true" />{title}<ChevronDown size={14} className="chev" aria-hidden="true" /></summary>
       <ul className="list-disc space-y-1 px-4 py-3 pl-8 leading-relaxed">{list.map((v, i) => <li key={i}>{v}</li>)}</ul>
     </details>

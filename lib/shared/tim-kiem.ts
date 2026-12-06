@@ -2,6 +2,7 @@
 // Thuần logic, không React. Giao diện ở app/find-everything.tsx.
 import { ROUTES, type PageRoute } from './duong-dan';
 import { PAGE_LIST } from './page-list';
+import { PAGE_BLOCKS, type PageBlock } from './khoi-trang';
 
 const FULL_LABEL = new Map<string, string>(
   PAGE_LIST.map((p) => [p.id, p.label]),
@@ -28,7 +29,7 @@ export const PAGE_WORDS: Record<string, string[]> = {
   batches: ['data', 'data cấp', 'chia data'],
   dispatch: ['chia số', 'chia data tự động'],
   uncounted: ['ngoài hậu tố', 'không hậu tố', 'không tính doanh số'],
-  products: ['top sản phẩm', 'bán chạy', 'mặt hàng', 'hàng bán'],
+  products: ['top sản phẩm', 'bán chạy', 'mặt hàng', 'hàng bán', 'danh mục sản phẩm'],
   'sale-overview': [
     'tỉ lệ chốt',
     'doanh số sale',
@@ -294,4 +295,61 @@ export const looksNumeric = (q: string) => /^\+?\d[\d .-]{3,}$/.test(q.trim());
 /** "Mở gần đây": tối đa 5 trang, mới nhất trước, không trùng. */
 export function pushRecent(list: string[], path: string, max = 5): string[] {
   return [path, ...list.filter((p) => p !== path)].slice(0, max);
+}
+
+export type BlockHit = { kind: 'block'; block: PageBlock; route: PageRoute; score: number };
+
+/** Khối khớp dưới mức này chỉ hiện khi không có trang nào khớp (tránh "doanh thu" kéo ra cả chục khối). */
+const BLOCK_MIN = 40;
+
+/** Khối trong trang khớp chữ gõ (Ctrl K đợt 2): chỉ khối ở trang người đó được xem. Điểm thấp hơn trang cùng tên nửa điểm. */
+export function findBlocks(
+  query: string,
+  can: (view: string) => boolean,
+  limit = 6,
+): BlockHit[] {
+  const q = normalizeQuery(query);
+  if (!q) return [];
+  const out: BlockHit[] = [];
+  for (const block of PAGE_BLOCKS) {
+    if (!can(block.view)) continue;
+    const route = ROUTES.find((r) => r.view === block.view);
+    if (!route) continue;
+    const page = FULL_LABEL.get(block.view) ?? route.trail.at(-1)!;
+    const score = Math.max(
+      scoreText(q, block.label, block.words),
+      scoreText(q, `${page} ${block.label}`),
+    );
+    if (score) out.push({ kind: 'block', block, route, score: score - 0.5 });
+  }
+  return out
+    .sort((a, b) => b.score - a.score || a.route.path.localeCompare(b.route.path))
+    .slice(0, limit);
+}
+
+/**
+ * Kết quả trang và khối theo đúng thứ tự hiện trong ô: `lead` (khối đứng trên nhóm Trang), `pages`, rồi `blocks` (khối còn lại, dưới nhóm Trang).
+ * Chỉ khối thắng trang đầu mới được đứng trên, tối đa 2, để trang đúng không bị đẩy khỏi 3 dòng đầu.
+ */
+export function findPagesAndBlocks(
+  query: string,
+  can: (view: string) => boolean,
+): { pages: FindHit[]; lead: BlockHit[]; blocks: BlockHit[] } {
+  const pages = findPages(query, can, 8),
+    q = normalizeQuery(query);
+  const all = findBlocks(query, can, 6);
+  const found = pages.length ? all.filter((b) => b.score >= BLOCK_MIN) : all;
+  const top = pages[0];
+  if (!top) return { pages, lead: found, blocks: [] };
+  // Khối đứng trên khi điểm cao hơn trang đầu, hoặc khi chữ gõ khớp mạnh tên khối (≥ 90) mà tên trang đầu khớp yếu hơn, tức trang chỉ
+  // khớp nhờ từ hay gọi (gõ "sao lưu": trang Cài đặt có từ "sao lưu" nhưng người gõ muốn tới khối Sao lưu đêm). Trang trùng tên vẫn đứng trước.
+  const full = FULL_LABEL.get(top.route.view),
+    pageOwn = Math.max(scoreText(q, top.route.trail.at(-1)!), full ? scoreText(q, full) : 0);
+  const wins = (b: BlockHit) => b.score > top.score || (b.score >= 90 && pageOwn < b.score);
+  const lead: BlockHit[] = [];
+  for (const b of found) {
+    if (lead.length < 2 && wins(b)) lead.push(b);
+    else break;
+  }
+  return { pages, lead, blocks: found.slice(lead.length) };
 }

@@ -147,10 +147,10 @@ export function ShiftView() {
         <>
           <SkeletonKpis count={5} className="xl:grid-cols-5" />
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-            <ChartCard icon={Clock} title="Theo giờ" subtitle="Số nhận và số chốt theo giờ tạo đơn" loading><div className="h-64" /></ChartCard>
-            <ChartCard icon={Zap} title="Xác nhận mới nhất" subtitle="Trong ca" loading><div className="h-40" /></ChartCard>
+            <ChartCard id="theo-gio" icon={Clock} title="Theo giờ" subtitle="Số nhận và số chốt theo giờ tạo đơn" loading><div className="h-64" /></ChartCard>
+            <ChartCard id="xac-nhan-moi-nhat" icon={Zap} title="Xác nhận mới nhất" subtitle="Trong ca" loading><div className="h-40" /></ChartCard>
           </div>
-          <ChartCard icon={Users} title="Nhân viên trong ca" subtitle="So với cùng ca hôm qua"><SkeletonTable rows={6} cols={8} /></ChartCard>
+          <ChartCard id="nhan-vien-trong-ca" icon={Users} title="Nhân viên trong ca" subtitle="So với cùng ca hôm qua"><SkeletonTable rows={6} cols={8} /></ChartCard>
         </>
       )}
       {data && t && y && (
@@ -174,7 +174,7 @@ export function ShiftView() {
           </div>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
             <div className="space-y-4">
-              <ChartCard icon={Clock} title="Theo giờ" subtitle="Số nhận và số chốt theo giờ tạo đơn" info={`${data.definitions.received} ${data.definitions.closed}`}>
+              <ChartCard id="theo-gio" icon={Clock} title="Theo giờ" subtitle="Số nhận và số chốt theo giờ tạo đơn" info={`${data.definitions.received} ${data.definitions.closed}`}>
                 <div ref={chartRef} className="w-full">
                   <ChartContainer className="h-64 w-full aspect-auto" config={{ received: { label: 'Số đã nhận', color: 'var(--chart-bar)' }, closed: { label: 'Đơn đã chốt', color: 'var(--primary)' } }}>
                     <BarChart data={hourly} barGap={3} barCategoryGap="22%" margin={{ top: showLabels ? 16 : 6, right: 4, left: 0, bottom: 0 }}>
@@ -194,7 +194,7 @@ export function ShiftView() {
                 </div>
                 {!showLabels && hourly.length > 0 && <p className="mt-1 text-[11px] text-ink-4">Rê chuột / chạm vào cột để xem số từng giờ.</p>}
               </ChartCard>
-              <ChartCard icon={Users} title="Nhân viên trong ca" subtitle="So với cùng ca hôm qua"
+              <ChartCard id="nhan-vien-trong-ca" icon={Users} title="Nhân viên trong ca" subtitle="So với cùng ca hôm qua"
                 action={<SegmentedControl ariaLabel="Sắp xếp nhân viên theo" size="sm" value={staffSort} onChange={setStaffSort} options={STAFF_SORTS} />}>
                 {staff.length ? (
                   <TableWrap maxHeight="30rem" sticky minWidth={720}>
@@ -234,7 +234,7 @@ export function ShiftView() {
               </ChartCard>
             </div>
             <div className="space-y-4">
-              <ChartCard icon={Zap} title="Xác nhận mới nhất" subtitle="Trong ca">
+              <ChartCard id="xac-nhan-moi-nhat" icon={Zap} title="Xác nhận mới nhất" subtitle="Trong ca">
                 {data.feed.length ? (
                   <ul className="max-h-[22rem] space-y-1.5 overflow-auto overscroll-contain">
                     {data.feed.map((f) => (
@@ -250,7 +250,7 @@ export function ShiftView() {
                   </ul>
                 ) : <EmptyState text="Chưa có đơn nào được xác nhận trong ca." />}
               </ChartCard>
-              <ChartCard icon={AlertTriangle} title="Cảnh báo" subtitle="Chốt thấp · quá tải · đồng bộ">
+              <ChartCard id="canh-bao-ca" icon={AlertTriangle} title="Cảnh báo" subtitle="Chốt thấp · quá tải · đồng bộ">
                 {data.alerts.length ? (
                   <ul className="space-y-2">
                     {data.alerts.map((a, i) => (

@@ -103,7 +103,7 @@ function CoCheEditor({ caiDat, onSaved }: { caiDat: CaiDatLuong; onSaved: () => 
     finally { setBusy(false); }
   };
   return (
-    <ChartCard icon={Wallet} title="Cơ chế hoa hồng theo dự án"
+    <ChartCard id="co-che-hoa-hong" icon={Wallet} title="Cơ chế hoa hồng theo dự án"
       subtitle={`Hoa hồng = % của bậc đạt được × toàn bộ doanh số giao thành công. ${TONG_CONG_THUC}. Khoảng không có bậc thì 0. Áp từ tháng 11/2026.`}
       action={<button type="button" className="btn primary" onClick={() => void luu()} disabled={busy}><Save size={14} />Lưu cơ chế</button>}>
       <div className="space-y-4">
@@ -199,7 +199,7 @@ function GanEditor({ gan, coChe, onSaved }: { gan: GanCoChe; coChe: CoChe[]; onS
   };
   const rows = data?.rows ?? [];
   return (
-    <ChartCard icon={UserCog} title="Gán cơ chế từng người"
+    <ChartCard id="gan-co-che" icon={UserCog} title="Gán cơ chế từng người"
       subtitle="Mặc định theo gợi ý: bộ phận của người đó + dự án có doanh số giao thành công lớn nhất của họ trong tháng. POS chính ngoài 4 dự án thì chưa xếp, hoa hồng chưa tính. Gán tay khi gợi ý sai hoặc chưa xếp."
       action={<button type="button" className="btn primary" onClick={() => void luu()} disabled={busy || !rows.length}><Save size={14} />Lưu gán</button>}>
       {!coChe.length ? <EmptyState text="Lưu bậc ít nhất một cơ chế trước, rồi gán người ở đây." />

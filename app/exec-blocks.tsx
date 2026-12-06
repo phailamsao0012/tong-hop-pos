@@ -58,7 +58,7 @@ export function MonthPace({ exec, goal, onOpen }: { exec: ReturnType<typeof useE
     return { rows, done, forecast, perDay, need: goal && left > 0 ? Math.max(0, goal - done) / left : null, left };
   }, [d, goal]);
   return (
-    <ChartCard icon={Target} title="Tiến độ tháng · doanh thu cộng dồn" loading={!d && !exec.error}
+    <ChartCard id="tien-do-thang" icon={Target} title="Tiến độ tháng · doanh thu cộng dồn" loading={!d && !exec.error}
       subtitle={d ? `Tháng ${Number(d.month.slice(5, 7))}/${d.month.slice(0, 4)} · ngày ${d.day}/${d.daysInMonth} · đơn chốt theo ngày tạo đơn` : undefined}
       info={d?.definitions.pace} more={onOpen ? { label: 'Báo cáo tháng', onClick: onOpen } : undefined}>
       {exec.error && !d ? <ErrorBox error={exec.error} onRetry={exec.reload} /> : !d || !calc ? <><ThinkingLine /><SkeletonTable rows={4} cols={3} /></> : (
@@ -105,7 +105,7 @@ export function TeamsCompare({ exec, onOpen }: { exec: ReturnType<typeof useExec
   const d = exec.data;
   const max = d ? Math.max(1, ...d.teams.flatMap((t) => [t.current.net, t.previous.net])) : 1;
   return (
-    <ChartCard icon={UsersRound} title="Ba bộ phận · từ đầu tháng" subtitle={d ? `Thanh mờ = cùng kỳ tháng trước (${d.prevStart.slice(8)}–${d.prevEnd.slice(8)}/${d.prevStart.slice(5, 7)}${d.prevCutoff ? `, ngày cuối tới ${d.prevCutoff}` : ''})` : undefined}
+    <ChartCard id="ba-bo-phan" icon={UsersRound} title="Ba bộ phận · từ đầu tháng" subtitle={d ? `Thanh mờ = cùng kỳ tháng trước (${d.prevStart.slice(8)}–${d.prevEnd.slice(8)}/${d.prevStart.slice(5, 7)}${d.prevCutoff ? `, ngày cuối tới ${d.prevCutoff}` : ''})` : undefined}
       info={d?.definitions.teams} loading={!d && !exec.error}>
       {exec.error && !d ? <ErrorBox error={exec.error} onRetry={exec.reload} /> : !d ? <SkeletonTable rows={3} cols={2} /> : (
         <ul className="m-0 list-none space-y-4 p-0">
@@ -136,7 +136,7 @@ export function Attention({ items, summary, onNavigate, ai, onRegenerate }: { it
   const [all, setAll] = useState(false);
   const shown = all ? sorted : sorted.slice(0, 8);
   return (
-    <ChartCard icon={AlertTriangle} title={`Cần xử lý${sorted.length ? ` · ${sorted.length}` : ''}`} subtitle="Xếp theo mức độ · bấm để mở trang liên quan">
+    <ChartCard id="can-xu-ly" icon={AlertTriangle} title={`Cần xử lý${sorted.length ? ` · ${sorted.length}` : ''}`} subtitle="Xếp theo mức độ · bấm để mở trang liên quan">
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="grid gap-3 self-start">
         {ai?.status === 'done' && ai.text && (

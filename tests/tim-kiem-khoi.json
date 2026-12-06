@@ -1,0 +1,14 @@
+[
+["cần xử lý","center","can-xu-ly"],["việc cần làm ngay","center","can-xu-ly"],["tiến độ tháng","center","tien-do-thang"],["doanh thu cộng dồn","center","tien-do-thang"],
+["ba bộ phận","center","ba-bo-phan"],["dự báo doanh thu","center","du-bao-doanh-thu"],["dự báo cuối tháng","center","du-bao-doanh-thu"],["đối chiếu pancake","center","doi-chieu-pancake"],
+["xu hướng 30 ngày","center","xu-huong-30-ngay"],["mục tiêu tháng","center","muc-tieu-thang"],["phễu mkt","marketing","pheu-mkt"],["bảng marketer","marketing","xep-hang-marketer"],
+["dt new đã nhận","marketing","xep-hang-marketer"],["chi phí theo ngày","mkt-roas","chi-phi-theo-ngay"],["bảng nhân viên sale","compare","so-sanh-chi-tiet"],["xếp hạng sale","compare","so-sanh-chi-tiet"],
+["dt đóng hàng trở đi","sale-overview","sale-packed"],["dự đoán khuyến nghị","sale-overview","du-doan-khuyen-nghi"],["sức chứa sale","sale-overview","du-doan-khuyen-nghi"],["lý do không mua","sale-overview","du-doan-khuyen-nghi"],
+["nhóm sản phẩm sale","sale-overview","chot-theo-nhom-san-pham"],["chốt nóng ca sáng","shift","theo-gio"],["lý do hoàn theo sản phẩm","returns","bang-ly-do-hoan"],["hành trình đơn","pipeline","hanh-trinh-don"],
+["đơn vị vận chuyển","van-don","theo-don-vi-van-chuyen"],["đơn kẹt lâu","pipeline","hanh-trinh-don"],["tổng theo cơ chế","luong","tong-theo-co-che"],["cách tính lương","luong","cach-tinh-luong"],
+["cơ chế hoa hồng","config","co-che-hoa-hong"],["pos của dự án","config","co-che-hoa-hong"],["gán cơ chế","config","gan-co-che"],["sao lưu","config","sao-luu"],
+["lịch đồng bộ","config","lich-dong-bo"],["tài khoản","config","tai-khoan"],["thêm tài khoản","config","tai-khoan"],["phân quyền","config","so-do-quyen"],
+["chia team","config","chia-team"],["ngày nghỉ","config","ngay-le"],["cảnh báo","config","canh-bao-telegram"],["danh mục sản phẩm","products",null],
+["nối web nhân sự","config","noi-web-nhan-su"],["mục tiêu doanh thu","config","muc-tieu"],["trang hay mở","thoi-quen-xem","trang-hay-mo"],["báo cáo chậm","thoi-quen-xem","bao-cao-cham"],
+["giờ sếp xem","thoi-quen-xem","gio-hay-xem"]
+]
