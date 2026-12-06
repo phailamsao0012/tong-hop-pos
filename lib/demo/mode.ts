@@ -15,7 +15,7 @@ import { fakePancake } from '@/lib/demo/fake-pancake';
 import { DEMO_START, STAFF, UNITS, addDay, dayData, hrSnapshot, toSourceOrder, uuidOf, vnDayOfMs } from '@/lib/demo/world';
 import { MARKETING_TEAMS_KEY } from '@/lib/teams/marketing-teams';
 import { LUONG_CO_CHE_KEY } from '@/lib/luong/cai-dat';
-import { LUONG_AO, TEAM_NHOM_AO } from '@/lib/demo/luong-ao';
+import { LUONG_AO, TEAM_CSKH_AO } from '@/lib/demo/luong-ao';
 import { WEB_TEAMS_KEY } from '@/lib/teams/web-teams';
 
 export const isDemo = () => env.DEMO_MODE === '1';
@@ -111,8 +111,8 @@ export async function ensureDemoSeed() {
   // Cơ chế hoa hồng ẢO cho mục Lương (lib/demo/luong-ao.ts); chỉ ghi khi chưa có.
   await db.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO NOTHING')
     .bind(LUONG_CO_CHE_KEY, JSON.stringify({ ...LUONG_AO, capNhat: { luc: now, boi: 'demo' } }), now).run();
-  // Một team CSKH ảo trên web tổng (nhóm Gà và Mycos của cơ chế ảo); chỉ ghi khi chưa có team web tổng nào. Nguồn team demo vẫn là web nhân sự.
-  const { unit, ...teamAo } = TEAM_NHOM_AO;
+  // Một team CSKH ảo trên web tổng; chỉ ghi khi chưa có team web tổng nào. Nguồn team demo vẫn là web nhân sự.
+  const { unit, ...teamAo } = TEAM_CSKH_AO;
   await db.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO NOTHING')
     .bind(WEB_TEAMS_KEY, JSON.stringify([{ ...teamAo, memberIds: STAFF.filter((x) => x.unit === unit).map((x) => x.id) }]), now).run();
 }
