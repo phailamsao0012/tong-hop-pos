@@ -207,7 +207,7 @@ export function PosChips({ posIds, onChange, info }: { posIds: string[]; onChang
             <button type="button" aria-pressed={on}
               onClick={() => onChange(on ? (posIds.length > 1 ? posIds.filter((id) => id !== p.id) : posIds) : [...posIds, p.id])}
               className={`poschip ${on ? '' : 'is-off'}`} style={{ '--c': posVar(p.id) } as React.CSSProperties}>
-              <PosBadge posId={p.id} size={22} muted={!on} />
+              <span className="pdot" aria-hidden="true" />
               <span className="pn-f">{p.name}</span><span className="pn-s" aria-hidden="true">{posIcon(p.id)?.short ?? p.name}</span>
               {i?.lastError ? <span className="rounded-full bg-bad-bg px-1.5 text-[10.5px] font-bold text-bad">lỗi</span> : i && !i.backfillDone && on && !isUnconnectedNewPos(p.id, i.syncedAt) ? <span className="pc-wait rounded-full bg-warn-bg px-1.5 text-[10.5px] font-bold text-warn" title="Đang lấy lịch sử cũ">…</span> : null}
               <span className="ck" aria-hidden="true"><svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5" /></svg></span>

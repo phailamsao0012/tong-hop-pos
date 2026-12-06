@@ -64,7 +64,8 @@ export const BO_LOC_TRANG: Record<string, readonly BoLoc[]> = {
   'giao-viec-chat': [],
   'giao-viec-hop': [],
   'giao-viec-zalo': [],
-  'giao-viec-kpi': [],
+  // KPI team đọc POS, bộ phận, văn phòng, team chung để tính tiến độ (app/giao-viec-kpi-view.tsx).
+  'giao-viec-kpi': [P, B, V, T, S],
   'giao-viec-bao-cao': [],
   config: [],
   audit: [],

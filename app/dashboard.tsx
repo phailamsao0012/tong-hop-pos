@@ -26,7 +26,6 @@ import {
   SlidersHorizontal,
   UsersRound,
 } from 'lucide-react';
-import { Copy } from 'lucide-react';
 import { AlertTriangle, LogOut, Maximize2, X, ChevronLeft, Menu, PhoneCall, HeartHandshake, House, TrendingUp, UserCheck, Sparkles, ShieldCheck, Package, Shuffle, UserX, IdCard, Wallet } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, XAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
@@ -95,7 +94,7 @@ import { TEAM_LABELS, useMktTeam, setHrUnit, setPageDept, setTeam, useHrUnit, us
 import { useBranch } from './team-store';
 import { noteCritterPage } from './loading-critter/pick';
 import { CritterSettingPanel } from './loading-critter/setting';
-import { EmptyState, ErrorBox, PageHeader, SkeletonTable, SyncPill, ThemeSwitch, Toaster, Toolbar, motionOK, timeOnly, toast, useMotionOK } from './ui-kit';
+import { EmptyState, ErrorBox, PageHeader, SkeletonTable, SyncPill, ThemeSwitch, PageTitleCtx, Toaster, Toolbar, motionOK, timeOnly, toast, useMotionOK } from './ui-kit';
 import { watchSystemTheme } from './ui/theme';
 
 import {
@@ -157,6 +156,7 @@ import { MetricChangesCard } from './metric-settings';
 import { ThemMenu } from './them-menu';
 import { DangXemBar, DangXemOwner } from './dang-xem-bar';
 import { boLocCua, type BoLoc } from '@/lib/shared/bo-loc-trang';
+import { PRESETS, type PresetKey } from '@/lib/shared/periods';
 import { SettingsHub, SettingsSectionHeader, useSettingsPills, type SettingsSection } from './settings-hub';
 import { savedSettingsSection, useStayOnReload } from './stay-on-reload';
 import { IdleLock, Watermark } from './idle-lock';
@@ -476,16 +476,22 @@ const deptViews = (keys: string[]) => DEPT_LAYOUT.filter((d) => keys.includes(d.
 // Con người (nhân sự, cấp bậc, tổ chức & mục tiêu, tuyển dụng) đã chuyển sang web nhân sự từ 01/10/2026; mục menu dẫn sang đó.
 const CRM_URL = 'https://crm.tonghopposmegatech.io.vn';
 const CRM_VIEWS: Partial<Record<string, string>> = { people: 'performance', person: 'performance', org: 'performance', levels: 'performance', recruit: 'recruit' };
+/** Nhóm một dòng trên menu mà có nhiều trang: hàng tab trên đầu trang như bộ phận (không đổi đường dẫn). */
+const TAB_GROUPS: { title: string; ids: View[] }[] = [
+  { title: 'Điều hành', ids: ['center', 'overview', 'products'] },
+  { title: 'Báo cáo & AI', ids: ['monthly', 'custom', 'uncounted'] },
+];
 const NAV_GROUPS: NavGroup[] = [
   { title: 'Team của tôi', ids: ['mentor'], color: 'var(--primary)', icon: UsersRound, solo: true },
-  { title: 'Điều hành', ids: ['center'], color: 'var(--primary)', icon: House, solo: true },
-  { title: 'Doanh thu', ids: ['overview', 'products'], color: 'var(--t-blue)', icon: TrendingUp },
+  // Khung mới G2 (anh Vũ ok 06/12/2026): menu ≤ 12 dòng. Tổng quan POS và Sản phẩm thành tab của Điều hành; Báo cáo & AI một dòng có tab.
+  // Địa chỉ trang không đổi (các trang này không nằm trong DEPT_LAYOUT nên đường dẫn vẫn là /tong-quan-pos, /san-pham...).
+  { title: 'Điều hành', ids: ['center', 'overview', 'products'], color: 'var(--primary)', icon: House, solo: true },
   { title: 'Bộ phận', ids: deptViews(['sale', 'cskh', 'mkt', 'van-don']), accent: true, color: 'var(--warn)', icon: UsersRound, depts: ['sale', 'cskh', 'mkt', 'van-don'] },
   // Mục Lương riêng (anh Vũ 30/11/2026: "lương riêng 1 bảng nhé, đừng dồn vào cskh và sale"): chỉ chủ hệ thống thấy (OWNER_VIEWS).
   { title: 'Lương', ids: ['luong'], color: 'var(--t-green)', icon: Wallet, solo: true },
   // Data được cấp tạm ẩn khỏi menu (25/09/2026: chưa cần); trang vẫn còn, mở lại bằng cách thêm 'batches' vào tab của Sale.
   { title: 'Khách hàng', ids: deptViews(['khach']), depts: ['khach'], color: 'var(--t-teal)', icon: UserCheck },
-  { title: 'Báo cáo & AI', ids: ['monthly', 'custom', 'uncounted'], color: 'var(--t-orange)', icon: Sparkles },
+  { title: 'Báo cáo & AI', ids: ['monthly', 'custom', 'uncounted'], color: 'var(--t-orange)', icon: Sparkles, solo: true },
   { title: 'Giao việc', ids: deptViews(['giao-viec']), depts: ['giao-viec'], color: 'var(--primary)', icon: UsersRound },
   { title: 'Hệ thống', ids: deptViews(['cai-dat']), depts: ['cai-dat'], color: 'var(--ink-3)', icon: ShieldCheck },
 ];
@@ -750,7 +756,7 @@ function SidebarNav({ groups, view, activeDept, onSelect, navOpen, onToggleGroup
           const n = g.items[0];
           return (
             <div key={g.title} className="nav-group mb-2">
-              <button type="button" className={`nav-item nav-solo ${view === n.id ? 'is-active' : ''}`} aria-current={view === n.id ? 'page' : undefined}
+              <button type="button" className={`nav-item nav-solo ${(n.match ? n.match.includes(view) : view === n.id) ? 'is-active' : ''}`} aria-current={(n.match ? n.match.includes(view) : view === n.id) ? 'page' : undefined}
                 onClick={() => { onSelect(n.id, n.deptKey); setOpenMobile(false); }}>{chip}<span>{n.label}</span></button>
             </div>
           );
@@ -1418,6 +1424,13 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   const products = useMemo(() => productRows(data, filters), [data, filters]);
   const upsell = useMemo(() => upsellSummary(data, filters), [data, filters]);
   const title = navigation.find((n) => n.id === view)?.label ?? '';
+  // Tên trang đã hiện ở thanh trên: PageHeader trong trang trùng tên thì không vẽ lần nữa (khung mới G2, tên trang ≤ 2 lần).
+  const pageNames = useMemo(() => {
+    const r = mounted ? routeOf(view, activeDept) : undefined;
+    const last = r?.trail[r.trail.length - 1];
+    const dept = r?.dept ? r.trail[0] : undefined;
+    return mounted ? [title, ...(last ? [last, ...(dept ? [`${last} ${dept}`] : [])] : [])] : [];
+  }, [mounted, view, activeDept, title]);
   const lastSyncIso = Object.values(rawSync).map((r) => r.fetchedAt).filter(Boolean).sort().at(-1) ?? null;
   const initials = (name: string) => name.trim().split(/\s+/).slice(-2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
   const SELF_HEADED: View[] = ['luong', 'giao-viec', 'giao-viec-chat', 'giao-viec-hop', 'giao-viec-zalo', 'giao-viec-kpi', 'giao-viec-bao-cao', 'mentor', 'returns', 'growth', 'ho-so', 'tasks', 'custom', 'center', 'overview', 'customers', 'dormant', 'repurchase', 'batches', 'monthly', 'shift', 'compare', 'raw-orders', 'pipeline', 'van-don', 'calls', 'origin', 'cskh-overview', 'sale-overview', 'care', 'cskh-kpi', 'sale-kpi', 'sale-teams', 'cskh-teams', 'cskh-analytics', 'sale-analytics', 'sale-quality', 'mkt-roas', 'customer360', 'products', 'people', 'person', 'levels', 'org', 'marketing', 'recruit', 'security', 'audit', 'thoi-quen-xem', 'dispatch', 'ai-ask', 'uncounted'];
@@ -1550,7 +1563,11 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
       ? visibleDepts.filter((d) => g.depts!.includes(d.key)).map((d) => ({ d, tabs: layoutFor(d.key, (id) => canNavigate(id)).flatMap((s) => s.tabs) })).filter((x) => x.tabs.length)
         .map(({ d, tabs }) => ({ id: tabs[0][0] as View, label: d.label, icon: DEPT_ICONS[d.key], deptKey: d.key, match: tabs.map(([id]) => id as View) }))
       : g.ids.filter((id) => canNavigate(id)).map((id) => { const n = navigation.find((x) => x.id === id)!; return id === 'people' ? { ...n, match: ['people', 'person'] as View[] } : n; }),
-  })).filter((g) => g.items.length), [canNavigate, visibleDepts]);
+  })).filter((g) => g.items.length).map((g) => {
+    // Nhóm chỉ còn một mục (Khách hàng, Giao việc, Cài đặt) hiện thẳng mục đó; nhóm một dòng có tab (Điều hành, Báo cáo & AI) gom các trang vào một mục.
+    if (g.solo && g.items.length > 1) return { ...g, items: [{ ...g.items[0], label: g.title, match: g.items.flatMap((n: NavItem) => n.match ?? [n.id]) }] as NavItem[] };
+    return { ...g, items: g.items as NavItem[], solo: g.solo || (g.items.length === 1 && !g.accent) };
+  }), [canNavigate, visibleDepts]);
   const navCounts: NavCounts = {
     ...(cskhBadge && canView(user, 'calls') ? { calls: { value: cskhBadge.callsToday, title: 'Cuộc gọi CSKH hôm nay' }, care: { value: cskhBadge.over20, hot: true, title: 'Khách quá 20 ngày chưa note' } } : {}),
   };
@@ -1622,6 +1639,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
                 {trail.map((t, i) => <Fragment key={t}>{i > 0 && <ChevronRight size={15} className="shrink-0 text-ink-4" aria-hidden="true" />}{i === 0 && trail.length > 1 && home && home.view !== view
                   ? <button type="button" className="link tap shrink-0 text-ink-3 hover:text-ink" onClick={() => goTo(home.view as View, home.dept)}>{t}</button>
                   : <span className={i === trail.length - 1 ? 'min-w-0 truncate text-ink' : 'shrink-0 text-ink-3'} aria-current={i === trail.length - 1 ? 'page' : undefined}>{t}</span>}</Fragment>)}
+              {mounted && barFilters.includes('ky') && <span className="num ml-1 hidden shrink-0 text-[12px] font-normal text-ink-3 lg:inline">{logPeriod.preset !== 'custom' && logPeriod.preset in PRESETS ? `${PRESETS[logPeriod.preset as PresetKey]} · ` : ''}{logPeriod.start.split('-').reverse().slice(0, 2).join('/')}{logPeriod.end !== logPeriod.start ? ` – ${logPeriod.end.split('-').reverse().join('/')}` : ''}</span>}
               </nav>
             );
           })()}
@@ -1671,7 +1689,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
         <LongWaitNote />
         <RefreshStick busy={refresh.busy} />
         <main className={`${refreshClass} ${presenting ? 'w-full px-8 pb-20 pt-6' : 'mx-auto w-full max-w-[1360px] 2xl:max-w-[2400px] px-4 pt-4 pb-[calc(88px+env(safe-area-inset-bottom,0px))] sm:pt-6 md:px-6 md:pb-12'}`} style={presenting ? { zoom: 1.15 } : undefined}>
-          <DangXemOwner value={barOwns}>
+          <DangXemOwner value={barOwns}><PageTitleCtx.Provider value={pageNames}>
           {team !== 'all' && !hrUnit && !['config', 'audit', 'thoi-quen-xem'].includes(view) && (
             <div className="notice warn mb-4 items-center justify-between" role="status">
               <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />
@@ -1691,24 +1709,15 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
               <button type="button" className="link tap ml-auto shrink-0 text-xs font-semibold underline" onClick={() => setHrUnit(null)}>Bỏ chọn team</button>
             </div>
           )}
-          {mounted && !presenting && (() => {
-            // Dòng đường dẫn đầu trang (như thư mục trên máy): bấm tên bộ phận về tab đầu của bộ phận; nút sao chép cả địa chỉ.
-            const r = routeOf(view, activeDept);
-            if (!r) return null;
-            const home = r.dept && r.trail.length > 1 ? deptHome(r.dept, canNavigate) : undefined;
+          {(() => {
+            // Hàng tab của nhóm một dòng (Điều hành: Điều hành · Tổng quan POS · Sản phẩm; Báo cáo & AI).
+            const g = TAB_GROUPS.find((x) => x.ids.includes(view));
+            const tabs = g?.ids.filter((id) => canNavigate(id)) ?? [];
+            if (!g || tabs.length < 2 || presenting) return null;
             return (
-              <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] text-ink-3">
-                <nav aria-label="Đường dẫn trang" className="flex min-w-0 items-center gap-1.5">
-                  {r.trail.map((t, i) => <Fragment key={t}>{i > 0 && <ChevronRight size={12} aria-hidden="true" />}{i === 0 && home && home.view !== view
-                    ? <button type="button" className="link tap hover:text-ink" onClick={() => goTo(home.view as View, home.dept)}>{t}</button>
-                    : <span className={i === r.trail.length - 1 ? 'font-medium text-ink-2' : ''} aria-current={i === r.trail.length - 1 ? 'page' : undefined}>{t}</span>}</Fragment>)}
-                </nav>
-                <code className="hidden truncate rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] sm:inline">{r.path}</code>
-                <button type="button" className="tap inline-flex items-center gap-1 rounded px-1 hover:text-ink" title="Sao chép đường dẫn trang này" aria-label="Sao chép đường dẫn trang này"
-                  onClick={() => { const url = window.location.origin + r.path; void navigator.clipboard?.writeText(url).then(() => toast('Đã sao chép đường dẫn')).catch(() => toast(url)); }}>
-                  <Copy size={12} aria-hidden="true" /><span className="hidden sm:inline">Sao chép</span>
-                </button>
-              </div>
+              <nav className="dept-tabs mb-4" aria-label={`Các trang của ${g.title}`}>
+                {tabs.map((id) => <button key={id} type="button" className={`dept-tab ${view === id ? 'is-active' : ''}`} aria-current={view === id ? 'page' : undefined} onClick={() => goTo(id)}>{navigation.find((n) => n.id === id)?.label}</button>)}
+              </nav>
             );
           })()}
           {(() => {
@@ -2109,7 +2118,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
             </div>
           )}
           </Suspense>
-          </DangXemOwner>
+          </PageTitleCtx.Provider></DangXemOwner>
         </main>
       </SidebarInset>
       <Dialog open={!!detail} onOpenChange={(open) => !open && setDetail(null)}>

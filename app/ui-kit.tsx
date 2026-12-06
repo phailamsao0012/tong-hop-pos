@@ -3,7 +3,7 @@
 // Bộ thành phần giao diện dùng chung v2 cho các trang báo cáo: thẻ chỉ số, thẻ biểu đồ, huy hiệu chênh lệch, sparkline,
 // vòng tròn trạng thái, phễu, bảng cohort, tooltip, đếm số, xương tải, toast, bộ chọn phân đoạn, viên đồng bộ.
 // Mọi màu lấy từ token trong globals.css (var(--…)); mọi chữ số dùng lớp .num (Be Vietnam Pro 600, tabular). Hướng dẫn: scratchpad/ui-apply/ui-kit-v2.md.
-import { Children, cloneElement, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { Children, cloneElement, createContext, useContext, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, ChevronRight, Info, Monitor, Moon, RotateCw, Sun } from 'lucide-react';
 import { colLabel } from '@/lib/shared/column-labels';
@@ -252,13 +252,19 @@ export function ChartCard({ icon: Icon, title, subtitle, action, info, children,
   );
 }
 
+/** Tên trang đang hiện ở thanh trên (khung mới G2): PageHeader trùng tên thì chỉ giữ h1 cho trình đọc màn hình, không vẽ lần thứ ba. */
+export const PageTitleCtx = createContext<readonly string[]>([]);
+
 export function PageHeader({ eyebrow, title, subtitle, badge, actions, className = '' }: { eyebrow?: string; title: string; subtitle?: string; badge?: ReactNode; actions?: ReactNode; className?: string }) {
+  const shown = useContext(PageTitleCtx).includes(title);
+  if (shown && !eyebrow && !badge && !actions) return <h1 className="sr-only">{title}</h1>;
   // Gọn một dòng (anh Vũ 21/10/2026: khối tiêu đề + chữ giải thích "chiếm quá nhiều diện tích"): kỳ đứng cạnh tiêu đề, lời giải thích chỉ hiện khi rê/chạm vào tiêu đề.
   return (
     <div className={`mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${className}`}>
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-        <h1 className="display flex flex-wrap items-center gap-2 text-lg font-semibold leading-tight tracking-[-.02em] text-ink sm:text-xl" title={subtitle}>{title}{badge}</h1>
-        {eyebrow && <p className="text-[11.5px] font-semibold tabular-nums text-ink-3">{eyebrow}</p>}
+        <h1 className={shown ? 'sr-only' : 'display flex flex-wrap items-center gap-2 text-lg font-semibold leading-tight tracking-[-.02em] text-ink sm:text-xl'} title={subtitle}>{title}{!shown && badge}</h1>
+        {shown && badge}
+        {eyebrow && <p className="text-[11.5px] font-semibold tabular-nums text-ink-3" title={shown ? subtitle : undefined}>{eyebrow}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

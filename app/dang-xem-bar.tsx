@@ -16,7 +16,7 @@ import { todayVn } from '@/lib/shared/report-time';
 import { usePeriod } from './period-store';
 import { usePosIds } from './pos-store';
 import { scopedPos, useScope } from './access-store';
-import { PosBadge } from './pos-badge';
+import { posVar } from './ui-kit';
 import { TEAM_LABELS, setBranch, setHrUnit, setTeam, useBranch, useHrUnit, useTeamChoice } from './team-store';
 import { setOrderStatus, useOrderStatus } from './status-store';
 import { GlobalStatusFilter } from './status-filter';
@@ -106,7 +106,7 @@ function PosChip() {
         return (
           <button key={p.id} type="button" aria-pressed={sel} className={`${ROW} text-ink`}
             onClick={() => setPosIds(sel ? (posIds.length > 1 ? posIds.filter((id) => id !== p.id) : posIds) : [...posIds, p.id])}>
-            <PosBadge posId={p.id} size={20} muted={!sel} />
+            <span className="size-2 shrink-0 rounded-full" style={{ background: posVar(p.id), opacity: sel ? 1 : 0.45 }} aria-hidden="true" />
             <span className={`min-w-0 flex-1 truncate ${sel ? '' : 'text-ink-3'}`}>{p.name}</span>
             <Check size={14} className={sel ? 'text-primary' : 'invisible'} aria-hidden="true" />
           </button>
