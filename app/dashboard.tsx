@@ -477,8 +477,9 @@ const deptViews = (keys: string[]) => DEPT_LAYOUT.filter((d) => keys.includes(d.
 const CRM_URL = 'https://crm.tonghopposmegatech.io.vn';
 const CRM_VIEWS: Partial<Record<string, string>> = { people: 'performance', person: 'performance', org: 'performance', levels: 'performance', recruit: 'recruit' };
 /** Nhóm một dòng trên menu mà có nhiều trang: hàng tab trên đầu trang như bộ phận (không đổi đường dẫn). */
-const TAB_GROUPS: { title: string; ids: View[] }[] = [
-  { title: 'Điều hành', ids: ['center', 'overview', 'products'] },
+const TAB_GROUPS: { title: string; ids: View[]; labels?: Partial<Record<View, string>> }[] = [
+  // Tên tab ngắn để tên trang không lặp ba lần (menu, thanh trên, tab); Ctrl K vẫn tìm theo tên cũ (PAGE_LIST không đổi).
+  { title: 'Điều hành', ids: ['center', 'overview', 'products'], labels: { center: 'Tổng thể', overview: 'Theo POS' } },
   { title: 'Báo cáo & AI', ids: ['monthly', 'custom', 'uncounted'] },
 ];
 const NAV_GROUPS: NavGroup[] = [
@@ -1716,7 +1717,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
             if (!g || tabs.length < 2 || presenting) return null;
             return (
               <nav className="dept-tabs mb-4" aria-label={`Các trang của ${g.title}`}>
-                {tabs.map((id) => <button key={id} type="button" className={`dept-tab ${view === id ? 'is-active' : ''}`} aria-current={view === id ? 'page' : undefined} onClick={() => goTo(id)}>{navigation.find((n) => n.id === id)?.label}</button>)}
+                {tabs.map((id) => <button key={id} type="button" className={`dept-tab ${view === id ? 'is-active' : ''}`} aria-current={view === id ? 'page' : undefined} onClick={() => goTo(id)}>{g.labels?.[id] ?? navigation.find((n) => n.id === id)?.label}</button>)}
               </nav>
             );
           })()}
