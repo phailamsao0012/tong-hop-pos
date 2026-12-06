@@ -23,23 +23,31 @@ export type NgayNguoi = { authorId: string; authorName: string | null; day: stri
  * Kết quả xếp theo ngày tăng dần rồi theo mã người viết, để thứ tự luôn giống nhau.
  */
 export async function demCuocTheoNgay(db: D1Database, o: { posIds: string[]; start: string; end: string; authorSql?: string; now?: number }): Promise<NgayNguoi[]> {
-  if (!o.posIds.length) return [];
-  const now = o.now ?? Date.now();
   const days: string[] = [];
   for (let d = o.start; d <= o.end; d = addDays(d, 1)) days.push(d);
+  return demCacNgay(db, o.posIds, days, o.authorSql ?? '', o.now ?? Date.now());
+}
+
+/** Như demCuocTheoNgay nhưng cho một danh sách ngày bất kỳ (tăng dần); sổ đêm (calls-daily.ts) dùng cho các ngày chưa có sổ. */
+export async function demCacNgay(db: D1Database, posIds: string[], days: string[], authorSql: string, now: number): Promise<NgayNguoi[]> {
+  if (!posIds.length) return [];
   const out: NgayNguoi[][] = Array.from({ length: days.length }, (): NgayNguoi[] => []);
   for (let i = 0; i < days.length; i += NGAY_SONG_SONG) {
     const group = days.slice(i, i + NGAY_SONG_SONG);
-    const res = await Promise.all(group.map((d) => demMotNgay(db, o.posIds, d, o.authorSql ?? '', now)));
+    const res = await Promise.all(group.map(async (d) => gomNgay(await docNgay(db, posIds, d, authorSql), d, now)));
     res.forEach((r, j) => { out[i + j] = r; });
   }
   return out.flat();
 }
 
-async function demMotNgay(db: D1Database, posIds: string[], day: string, authorSql: string, now: number): Promise<NgayNguoi[]> {
+/** Một ghi chú đã rút gọn: đủ để đếm (người viết, khách, nội dung ngắn), không giữ cả nội dung. */
+export type DongGhiChu = { authorId: string | null; authorName: string | null; posId: string; khach: string | null; note: GhiChu };
+
+/** Đọc mọi ghi chú của một ngày VN (đã rút gọn), phân trang theo khoá (created_at, id). */
+export async function docNgay(db: D1Database, posIds: string[], day: string, authorSql: string): Promise<DongGhiChu[]> {
   const { startUtc, endUtc } = vnRangeUtc(day, day);
   const ph = posIds.map(() => '?').join(',');
-  const byAuthor = new Map<string, { name: string | null; notes: GhiChu[]; customers: Set<string> }>();
+  const out: DongGhiChu[] = [];
   let after: { at: string; id: string } | null = null;
   for (;;) {
     const keyset: string = after ? ' AND n.created_at>=? AND (n.created_at>? OR n.id>?)' : '';
@@ -48,20 +56,30 @@ async function demMotNgay(db: D1Database, posIds: string[], day: string, authorS
       FROM customer_notes n WHERE n.pos_id IN (${ph}) AND n.created_at>=? AND n.created_at<?${keyset}${authorSql} ORDER BY n.created_at, n.id LIMIT ${TRANG_GHI_CHU}`)
       .bind(...binds).all<Row>()).results;
     for (const r of page) {
-      const id = r.author_id ?? '';
-      let a = byAuthor.get(id);
-      if (!a) { a = { name: null, notes: [], customers: new Set() }; byAuthor.set(id, a); }
-      // Như MAX(author_name) của câu cũ.
-      if (r.author_name !== null && (a.name === null || r.author_name > a.name)) a.name = r.author_name;
       // Như COUNT(DISTINCT pos_id||':'||COALESCE(customer_id,phone)): thiếu cả hai thì không tính khách.
       const c = r.customer_id ?? r.phone;
-      if (c !== null) a.customers.add(`${r.pos_id}:${c}`);
       // Rút gọn nội dung ngay lúc đọc: chỉ giữ phần đủ nhận knm và so trùng.
-      a.notes.push({ id: r.id, at: r.created_at, khach: khoaKhach(r.pos_id, r.customer_id, r.phone), text: rutGonNoiDung(r.m) });
+      out.push({ authorId: r.author_id, authorName: r.author_name, posId: r.pos_id, khach: c === null ? null : `${r.pos_id}:${c}`,
+        note: { id: r.id, at: r.created_at, khach: khoaKhach(r.pos_id, r.customer_id, r.phone), text: rutGonNoiDung(r.m) } });
     }
     if (page.length < TRANG_GHI_CHU) break;
     const last: Row = page[page.length - 1];
     after = { at: last.created_at, id: last.id };
+  }
+  return out;
+}
+
+/** Gộp ghi chú của MỘT ngày theo người viết và chạy luật cuộc. Thứ tự đầu vào không ảnh hưởng kết quả. */
+export function gomNgay(rows: Iterable<DongGhiChu>, day: string, now: number): NgayNguoi[] {
+  const byAuthor = new Map<string, { name: string | null; notes: GhiChu[]; customers: Set<string> }>();
+  for (const r of rows) {
+    const id = r.authorId ?? '';
+    let a = byAuthor.get(id);
+    if (!a) { a = { name: null, notes: [], customers: new Set() }; byAuthor.set(id, a); }
+    // Như MAX(author_name) của câu cũ.
+    if (r.authorName !== null && (a.name === null || r.authorName > a.name)) a.name = r.authorName;
+    if (r.khach !== null) a.customers.add(r.khach);
+    a.notes.push(r.note);
   }
   const hetCa = hetCaPhut(day, now);
   return [...byAuthor.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([authorId, a]) => ({
