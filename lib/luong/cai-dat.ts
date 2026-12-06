@@ -1,5 +1,5 @@
 // Cài đặt cơ chế hoa hồng (mục Lương, anh Vũ duyệt 30/11/2026; theo dự án từ 06/12/2026). Lưu ở app_settings, KHÔNG ghi vào repo:
-//   luong_co_che_v1     = { coChe: CoChe[] (8 mã theo dự án), posDuAn: { mycos, ga, lon, thuy-san: mã POS[] }, capNhat: { luc, boi } | null }
+//   luong_co_che_v1     = { coChe: CoChe[] (8 mã theo dự án), posDuAn: { mycos, ga, lon, thuy-san: mã POS[] }, chepTu?: { mã: tên cũ }, capNhat: { luc, boi } | null }
 //   luong_gan_co_che_v1 = { [mã người POS]: mã cơ chế } (gán tay, ghi đè gợi ý)
 // Bản lưu cũ (4 cơ chế theo vùng, posNhomGaMycos, teamNhomGaMycos) chuyển lúc đọc (chuyenBanCu), chỉ ghi lại khi chủ hệ thống bấm Lưu.
 // Chỉ chủ hệ thống đọc / sửa (route app/api/luong/cai-dat). Mỗi lần lưu ghi ai sửa, lúc nào vào chính bản cài đặt và nhật ký audit_log.
@@ -11,7 +11,7 @@ export const LUONG_GAN_KEY = 'luong_gan_co_che_v1';
 
 /** Phần được lưu. */
 export type CaiDatLuu = { coChe: CoChe[]; posDuAn: PosDuAn };
-/** Phần đọc ra: thêm nhãn chuyển từ bản cũ (chỉ có khi bản lưu còn dạng cũ, mất sau lần Lưu đầu) và ai sửa lần cuối.
+/** Phần đọc ra: thêm nhãn chuyển từ bản cũ (giữ qua lần Lưu tới khi sửa số của chính cơ chế đó, giuNhanChep) và ai sửa lần cuối.
  *  chepTu: cơ chế mới chép bậc từ cơ chế cũ nào (tên cũ). posGaMycosCu: POS nhóm Gà và Mycos cũ chưa tách được sang Gà hay Mycos. */
 export type CaiDatLuong = CaiDatLuu & { chepTu: Partial<Record<MaCoChe, string>>; posGaMycosCu: string[]; capNhat: { luc: string; boi: string } | null };
 export type GanCoChe = Record<string, MaCoChe>;
@@ -163,7 +163,7 @@ export function docCaiDat(value: string | null | undefined): CaiDatLuong {
     if (v.posDuAn === undefined) { const c = chuyenBanCu(v); return c ? { ...c, capNhat } : CAI_DAT_TRONG; }
     const k = kiemCaiDat(v);
     if (!k.caiDat) return CAI_DAT_TRONG;
-    return { ...k.caiDat, chepTu: {}, posGaMycosCu: [], capNhat };
+    return { ...k.caiDat, chepTu: docChepTu(v.chepTu), posGaMycosCu: [], capNhat };
   } catch { return CAI_DAT_TRONG; }
 }
 export function docGan(value: string | null | undefined): GanCoChe {
@@ -176,6 +176,25 @@ export function docGan(value: string | null | undefined): GanCoChe {
   } catch { return {}; }
 }
 
+/** Nhãn "chép từ" đã lưu: chỉ mã cơ chế hợp lệ, tên ngắn. */
+function docChepTu(v: unknown): CaiDatLuong['chepTu'] {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  return Object.fromEntries(Object.entries(v).filter(([id, t]) => laMa(id) && ten(t) !== null).map(([id, t]) => [id, ten(t)!]));
+}
+
+const cungSo = (a: CoChe, b: CoChe) => a.kpi === b.kpi && JSON.stringify(a.thuViec) === JSON.stringify(b.thuViec) && JSON.stringify(a.bac) === JSON.stringify(b.bac);
+/** Nhãn "chép từ" giữ qua lần Lưu (Đầu não 06/12/2026): cơ chế nào bậc, KPI, mốc thử việc vẫn y như lúc chép thì giữ nhãn;
+ *  sửa số của chính cơ chế đó rồi Lưu mới mất nhãn. Lưu chỉ để chọn POS dự án không làm mất nhãn. */
+export function giuNhanChep(truoc: CaiDatLuong, moi: CaiDatLuu): CaiDatLuong['chepTu'] {
+  const cu = new Map(truoc.coChe.map((c) => [c.id, c]));
+  const giu: CaiDatLuong['chepTu'] = {};
+  for (const c of moi.coChe) {
+    const nhan = truoc.chepTu[c.id], goc = cu.get(c.id);
+    if (nhan && goc && cungSo(goc, c)) giu[c.id] = nhan;
+  }
+  return giu;
+}
+
 /** Cài đặt + gán tay trong một lượt đọc (hai dòng app_settings theo khoá chính). */
 export async function readLuongSettings(db: D1Database): Promise<{ caiDat: CaiDatLuong; gan: GanCoChe }> {
   const rows = await db.prepare('SELECT key, value FROM app_settings WHERE key IN (?,?)').bind(LUONG_CO_CHE_KEY, LUONG_GAN_KEY).all<{ key: string; value: string }>();
@@ -183,11 +202,16 @@ export async function readLuongSettings(db: D1Database): Promise<{ caiDat: CaiDa
   return { caiDat: docCaiDat(get(LUONG_CO_CHE_KEY)), gan: docGan(get(LUONG_GAN_KEY)) };
 }
 
-/** Lưu cài đặt và gán tay (phần nào truyền thì lưu phần đó), kèm ai sửa, lúc nào. Bản lưu chỉ gồm coChe, posDuAn, capNhat. */
+/** Lưu cài đặt và gán tay (phần nào truyền thì lưu phần đó), kèm ai sửa, lúc nào. Bản lưu gồm coChe, posDuAn, capNhat
+ *  và chepTu (nhãn "chép từ" của cơ chế chưa sửa số, giuNhanChep). */
 export async function saveLuongSettings(db: D1Database, input: { caiDat?: CaiDatLuu; gan?: GanCoChe }, boi: string, luc: string) {
   const up = 'INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at';
   const stmts: D1PreparedStatement[] = [];
-  if (input.caiDat) stmts.push(db.prepare(up).bind(LUONG_CO_CHE_KEY, JSON.stringify({ coChe: input.caiDat.coChe, posDuAn: input.caiDat.posDuAn, capNhat: { luc, boi } }), luc));
+  if (input.caiDat) {
+    const truoc = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(LUONG_CO_CHE_KEY).first<{ value: string }>();
+    const chepTu = giuNhanChep(docCaiDat(truoc?.value), input.caiDat);
+    stmts.push(db.prepare(up).bind(LUONG_CO_CHE_KEY, JSON.stringify({ coChe: input.caiDat.coChe, posDuAn: input.caiDat.posDuAn, ...(Object.keys(chepTu).length ? { chepTu } : {}), capNhat: { luc, boi } }), luc));
+  }
   if (input.gan) stmts.push(db.prepare(up).bind(LUONG_GAN_KEY, JSON.stringify(input.gan), luc));
   if (stmts.length) await db.batch(stmts);
 }

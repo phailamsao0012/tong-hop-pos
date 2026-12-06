@@ -136,7 +136,7 @@ export function LuongView({ onOpenSettings }: { onOpenSettings?: () => void }) {
       {data && !data.chuaCaiDat && !data.chuaSanSang && (
         <div className="space-y-4" aria-busy={loading}>
           <p className="text-[12.5px] text-ink-2">{phamVi}</p>
-          {Object.keys(data.chepTu).length > 0 && <output className="notice warn">Bậc 8 cơ chế theo dự án đang chép tạm từ 4 cơ chế cũ, chưa sửa. Kiểm bậc và POS từng dự án ở Cài đặt → Cơ chế hoa hồng rồi bấm Lưu.</output>}
+          {Object.keys(data.chepTu).length > 0 && <output className="notice warn">Bậc {Object.keys(data.chepTu).length} cơ chế theo dự án đang chép tạm từ cơ chế cũ, chưa sửa. Kiểm bậc và POS từng dự án ở Cài đặt → Cơ chế hoa hồng rồi bấm Lưu.</output>}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <div className="flex max-w-full items-center gap-2 overflow-x-auto"><span className="shrink-0 text-[12px] font-semibold text-ink-2">Dự án</span>
               <SegmentedControl size="sm" ariaLabel="Lọc theo dự án" value={locDuAn} onChange={setLocDuAn}

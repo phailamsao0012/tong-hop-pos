@@ -108,7 +108,7 @@ function CoCheEditor({ caiDat, onSaved }: { caiDat: CaiDatLuong; onSaved: () => 
       action={<button type="button" className="btn primary" onClick={() => void luu()} disabled={busy}><Save size={14} />Lưu cơ chế</button>}>
       <div className="space-y-4">
         {caiDat.capNhat && <p className="text-[12px] text-ink-3">Sửa lần cuối: {caiDat.capNhat.boi} · {new Date(caiDat.capNhat.luc).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p>}
-        {banCu && <output className="notice warn">Cài đặt đang là bản cũ 4 cơ chế, đã chép tạm sang 8 cơ chế theo dự án (chưa lưu). Kiểm bậc từng dự án, chọn POS cho 4 dự án rồi bấm Lưu cơ chế.</output>}
+        {banCu && <output className="notice warn">Còn {Object.keys(chepTu).length} cơ chế có bậc chép tạm từ cơ chế cũ, chưa sửa (nhãn vàng). Kiểm bậc từng dự án, chọn POS cho 4 dự án rồi bấm Lưu cơ chế. Nhãn chỉ mất khi sửa bậc hoặc KPI của chính cơ chế đó rồi Lưu.</output>}
         <section className="space-y-2 rounded-2xl border border-line p-3.5">
           <b className="block text-[13.5px] text-ink">POS của từng dự án</b>
           <p className="text-[12px] text-ink-3">Mỗi người được xếp vào dự án có doanh số giao thành công lớn nhất của họ trong tháng (cộng các POS của dự án). Một POS chỉ thuộc một dự án; bấm POS đang ở dự án khác thì chuyển sang dự án này.</p>

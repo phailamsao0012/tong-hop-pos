@@ -91,7 +91,28 @@ void test('gán tay cũ: mã cơ chế đã bỏ thì bỏ qua (người đó th
   assert.equal(kiemGan({ 'u-a': 'sale-tn' }).gan, undefined);
 });
 
-void test('lưu xong thì bản lưu là dạng mới, mất nhãn "chép từ"', async () => {
+void test('nhãn "chép từ" giữ qua lần Lưu chọn POS, chỉ mất ở cơ chế bị sửa bậc / KPI', async () => {
+  const { raw, db } = world();
+  try {
+    raw.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?)').run(LUONG_CO_CHE_KEY, JSON.stringify(LUONG_AO_BAN_CU), NOW);
+    const truoc = docCaiDat(JSON.stringify(LUONG_AO_BAN_CU));
+    assert.equal(Object.keys(truoc.chepTu).length, 8);
+    // Lần Lưu đầu chỉ để chọn POS dự án: số y nguyên nên giữ đủ 8 nhãn.
+    await saveLuongSettings(db, { caiDat: { coChe: truoc.coChe, posDuAn: LUONG_AO.posDuAn } }, 'test', NOW);
+    const sau1 = (await hoaHongReport(db, THANG, [], TODAY)).chepTu;
+    assert.deepEqual(sau1, truoc.chepTu);
+    // Sửa KPI của CSKH Gà, sửa bậc của Sale Lợn: chỉ hai cơ chế đó mất nhãn.
+    const coChe = truoc.coChe.map((c) => c.id === 'cskh-ga' ? { ...c, kpi: c.kpi + 1_000_000 } : c.id === 'sale-lon' ? { ...c, bac: c.bac.slice(0, -1) } : c);
+    await saveLuongSettings(db, { caiDat: { coChe, posDuAn: LUONG_AO.posDuAn } }, 'test', NOW);
+    const sau2 = (await hoaHongReport(db, THANG, [], TODAY)).chepTu;
+    assert.deepEqual(Object.keys(sau2).sort(), Object.keys(truoc.chepTu).filter((k) => k !== 'cskh-ga' && k !== 'sale-lon').sort());
+    // Đã mất thì không quay lại dù số trùng lại bản chép.
+    await saveLuongSettings(db, { caiDat: { coChe: truoc.coChe, posDuAn: LUONG_AO.posDuAn } }, 'test', NOW);
+    assert.equal((await hoaHongReport(db, THANG, [], TODAY)).chepTu['cskh-ga'], undefined);
+  } finally { raw.close(); }
+});
+
+void test('lưu xong thì bản lưu là dạng mới, chỉ còn nhãn "chép từ" ở cơ chế chưa đổi số', async () => {
   const { raw, db } = world();
   try {
     raw.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?)').run(LUONG_CO_CHE_KEY, JSON.stringify(LUONG_AO_BAN_CU), NOW);
@@ -103,8 +124,9 @@ void test('lưu xong thì bản lưu là dạng mới, mất nhãn "chép từ"'
     assert.equal(JSON.parse(raw.prepare('SELECT value FROM app_settings WHERE key=?').get(LUONG_CO_CHE_KEY)!.value as string).posDuAn, undefined, 'đọc không ghi lại');
     await saveLuongSettings(db, { caiDat: LUONG_AO }, 'test', NOW);
     const saved = JSON.parse(raw.prepare('SELECT value FROM app_settings WHERE key=?').get(LUONG_CO_CHE_KEY)!.value as string) as Record<string, unknown>;
-    assert.deepEqual(Object.keys(saved).sort(), ['capNhat', 'coChe', 'posDuAn']);
-    assert.deepEqual((await hoaHongReport(db, THANG, [], TODAY)).chepTu, {});
+    assert.deepEqual(Object.keys(saved).sort(), ['capNhat', 'chepTu', 'coChe', 'posDuAn']);
+    // LUONG_AO giữ nguyên số bản chép ở Sale Mycos, CSKH Mycos, CSKH Gà, CSKH Lợn; các cơ chế còn lại đã đổi số nên mất nhãn.
+    assert.deepEqual(Object.keys((await hoaHongReport(db, THANG, [], TODAY)).chepTu).sort(), ['cskh-ga', 'cskh-lon', 'cskh-mycos', 'sale-mycos']);
   } finally { raw.close(); }
 });
 
