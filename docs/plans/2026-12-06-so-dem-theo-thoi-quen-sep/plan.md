@@ -74,3 +74,25 @@ Thay câu hỏi cách A/B ở trên. Hướng anh chốt:
 |---|---|---|
 | 2b | PC đo độ trễ đổi trạng thái đơn (chỉ đọc) | Có số ngày chốt sổ đề xuất gửi anh |
 | 3b | Kiểm kê mọi con số trên web: nguồn, hạt, cộng được hay không | Bảng đủ 100% trang, không sót số nào |
+
+## Phân việc (anh 6/12 11h00)
+Đầu não chỉ viết plan và kiểm. Tổ web tổng viết code và sửa. PC chỉ build, lên web, đo.
+Nền code: commit đang chạy web thật `7bfd7832` (nhánh `claude/anh-van-don-17h`). Không chạy `pnpm format` cả repo. Lint không vượt 1165.
+
+## Giao Tổ web tổng · bước 2: sổ lượt xem + trang "Thói quen xem"
+Hiện trạng đã đọc trong code:
+- `app/dashboard.tsx` (effect gọi `/api/activity`) chỉ gửi `{ view }` mỗi lần đổi trang.
+- `app/api/activity/route.ts` ghi `audit_log` action `view`, target = mã trang. Body đã khai `posIds`, `team` nhưng chưa dùng.
+- `worker.ts` đo thời gian mỗi request, chỉ `console.warn` khi quá 3 giây, không kèm giờ và người.
+- `stats_daily` (POS × ngày × người bán, ba mốc ngày, có epoch) là bảng tính sẵn theo ngày đã có; `staff_profile_cache` là mẫu tạo bảng lúc chạy (`CREATE TABLE IF NOT EXISTS`, PC không chạy migration).
+
+Việc:
+1. `lib/ops/view-log.ts`: bảng `view_log` tạo lúc chạy theo mẫu `ensureProfileCacheTable`. Cột: id, at, user_id, kind (`open` / `filter` / `metric` / `api`), view, period (mã kỳ có sẵn hoặc `from..to`), pos (danh sách mã POS, rỗng = tất cả), team, dept, metric (mã thẻ / con số), ms. Chỉ mã và số đếm, không tên khách, không SĐT, không từ khoá tìm. Hàm ghi không bao giờ làm hỏng request chính. Giữ 180 ngày, việc đêm xoá dòng cũ.
+2. `/api/activity`: nhận thêm `filters { period, posIds, team, dept }`, `metric`, `ms`; kiểm chặt kiểu và độ dài như phần `view` đang làm; vẫn ghi `audit_log` như cũ.
+3. `app/dashboard.tsx`: gửi `open` kèm bộ lọc đang chọn khi đổi trang; gửi `filter` khi đổi kỳ / POS / team (gom 2 giây, không gửi liên tục); gửi `ms` = thời gian từ lúc mở trang tới lúc các báo cáo của trang trả về.
+4. Thẻ số và con số bấm được: thêm thuộc tính `data-metric="<mã>"` ở linh kiện thẻ dùng chung; một bộ nghe chung ghi `metric` khi bấm, và khi thẻ nằm trong màn quá 5 giây (IntersectionObserver, mỗi thẻ một lần mỗi lượt mở trang).
+5. `worker.ts`: với GET `/api/reports/*`, `/api/marketing/*`, `/api/calls*` ghi `view_log` kind `api` (đường dẫn, kỳ, POS, ms, user) qua `ctx.waitUntil`; dòng `slow` thêm giờ ISO.
+6. Trang mới `thoi-quen-xem` trong Cài đặt, chỉ chủ hệ thống (`OWNER_VIEWS`): chọn người + 7 / 30 / 90 ngày; bảng top trang, top bộ lọc, top thông số, API chậm nhất (số lần, trung vị, p90), giờ xem trong ngày. Có trạng thái rỗng / đang tải / lỗi; thêm vào danh sách trang của Ctrl K và đường dẫn trang.
+7. `lib/demo/`: dữ liệu ảo cho trang này. Test `tests/view-log.test.ts`: kiểm lọc đầu vào, gom nhóm, xoá dòng cũ.
+
+Xong khi: `pnpm typecheck`, `pnpm test`, `pnpm lint` (≤ 1165), `pnpm build` đạt; ảnh trang "Thói quen xem" số ảo ở màn 2K và điện thoại; báo Đầu não nhánh + commit để kiểm một lần rồi giao PC build và lên.
