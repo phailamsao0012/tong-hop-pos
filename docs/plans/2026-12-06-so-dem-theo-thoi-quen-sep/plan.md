@@ -50,3 +50,27 @@ Kết quả: bảng "số nào, loại nào, lấy từ sổ nào" + ước dung
 | 3 | Bảng phân loại số A/B/C cho top trang, đo dung lượng / thời gian | Gửi anh bảng + đề xuất đợt 1 |
 | 4 | Sổ đêm đợt 1 (1–2 trang top), chạy song song 7 đêm | Từng ô khớp, thời gian mở giảm, anh ok bật |
 | 5 | Các đợt sau theo top | như bước 4 |
+
+## Bản 2 (anh góp ý 6/12 10h54, chờ anh "ok plan sổ đêm bản 2")
+Thay câu hỏi cách A/B ở trên. Hướng anh chốt:
+- **Mọi con số tính toán trên web đều tính sẵn**, không chỉ trang sếp hay xem. Thứ tự làm vẫn theo trang xem nhiều và chậm nhất.
+- Hạt nhỏ nhất: **ngày × người × POS × vai trò (Sale / CSKH / MKT)**, thêm chiều nào trang đang lọc (dự án, nguồn, nhóm sản phẩm). Team, tháng, quý, năm là phép cộng.
+- **Chỉ cất tổng và số đếm**, không cất tỉ lệ. Tỉ lệ chốt, % hoàn, % hủy, AOV, ROAS chia lúc xem từ tổng đã cộng.
+- **Số đếm không trùng** (số khách, khách new, xếp hạng, top sản phẩm): tính sẵn riêng cho tuần, tháng, quý, năm.
+- **Hai mốc ngày**: trang nào tính theo ngày tạo đơn, trang nào theo ngày chuyển đi / đã nhận thì cất theo đúng mốc trang đó đang dùng. Không đổi cách tính.
+- **Cửa sổ tính lại** (anh: "1 tuần hoặc hơn", "mỗi tuần tính lại 1 lần"): tạm 10 ngày gần nhất tính lại mỗi đêm, mỗi tuần tính lại 90 ngày, mỗi tháng tính lại cả năm. Số chính thức chọn sau khi PC đo đơn còn đổi trạng thái tới ngày thứ mấy (chỉ đọc).
+- **Sổ lệch**: mỗi lần tính lại ghi ngày, người, số cũ, số mới.
+- **Nguồn về trễ / sửa sau** (chi phí MKT, ghi chú, cuộc gọi, KPI, chuyển team): đánh dấu ngày bị ảnh hưởng, đêm tính lại đúng các ngày đó.
+- **Đổi công thức**: tăng số phiên bản, tính lại toàn bộ ban đêm. Mở rộng cơ chế epoch đang có của các bảng tính sẵn, không dựng hệ thứ hai.
+- **Đối chiếu tự động mỗi đêm**: so tổng sổ đêm với tổng từ đơn gốc cho vài tháng ngẫu nhiên, lệch thì báo chủ hệ thống.
+- **Hôm nay** = sổ tới hôm qua + tính lúc xem riêng phần hôm nay.
+- **Giờ chạy**: 04h15–06h00 (sau sao lưu) hoặc 22h30–02h30 cho lần tính lại lớn. Dời việc hồ sơ 03h15 ra sau 04h15.
+
+### Câu còn mở (hỏi anh khi tới bước đó)
+- Người đổi team giữa kỳ: số cũ tính cho team lúc đó hay team hiện tại. Mặc định giữ đúng cách trang đang tính hôm nay.
+
+### Bước thêm
+| Bước | Việc | Xong khi |
+|---|---|---|
+| 2b | PC đo độ trễ đổi trạng thái đơn (chỉ đọc) | Có số ngày chốt sổ đề xuất gửi anh |
+| 3b | Kiểm kê mọi con số trên web: nguồn, hạt, cộng được hay không | Bảng đủ 100% trang, không sót số nào |
