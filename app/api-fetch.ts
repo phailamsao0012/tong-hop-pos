@@ -128,6 +128,14 @@ export async function apiJson<T>(path: `/api/${string}`, method: 'GET' | 'PUT' |
   return d;
 }
 
+/** GET có thể huỷ (ô Tìm mọi thứ: gõ tiếp thì huỷ lời gọi cũ). Lỗi máy chủ ném Error như apiJson. */
+export async function apiGet<T>(path: `/api/${string}`, signal: AbortSignal): Promise<T> {
+  const r = await fetch(path, { cache: 'no-store', signal });
+  const d = await r.json().catch(() => ({})) as T & { error?: string };
+  if (!r.ok) throw new Error(d.error ?? `Lỗi máy chủ (${r.status}).`);
+  return d;
+}
+
 /** Gửi lời báo nhỏ không chờ trả lời (sổ lượt xem, nhật ký): keepalive để vẫn đi khi rời trang; lỗi thì bỏ qua. */
 export function apiSend(path: `/api/${string}`, body: unknown): void {
   void fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => undefined);

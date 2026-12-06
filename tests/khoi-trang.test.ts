@@ -19,13 +19,15 @@ const FILES: Record<string, string[]> = {
   pipeline: ['pipeline-view'],
   luong: ['luong-view'],
   'thoi-quen-xem': ['thoi-quen-xem-view'],
+  'ai-ask': ['ai-ask-view'],
   config: ['dashboard', 'team-sheet-panel', 'staff-name', 'permission-tree-panel', 'marketing-teams-panel', 'hr-sync-panel', 'luong-settings-panel',
     'kpi-dept-pos-panel', 'targets-panel', 'catalog-panel', 'watch-panel'],
 };
 const src = (f: string) => readFileSync(new URL(`../app/${f}.tsx`, import.meta.url), 'utf8');
 
 void test('mọi khối trong danh mục trỏ tới id có thật trên trang của nó', () => {
-  const miss = PAGE_BLOCKS.filter((x) => !(FILES[x.view] ?? []).some((f) => src(f).includes(`"${x.id}"`) || src(f).includes(`'${x.id}'`)));
+  // Tab dùng chung một khối thì cuộn tới `target`.
+  const miss = PAGE_BLOCKS.filter((x) => { const id = x.target ?? x.id; return !(FILES[x.view] ?? []).some((f) => src(f).includes(`"${id}"`) || src(f).includes(`'${id}'`)); });
   assert.deepEqual(miss.map((x) => `${x.view}#${x.id}`), []);
 });
 
@@ -51,5 +53,10 @@ void test('id khối: chữ thường, số, gạch ngang; không trùng trong m
     assert.equal(x.view === 'config', !!x.section, `${x.id}: khối Cài đặt phải ghi mục, khối trang khác thì không`);
   }
   assert.equal(blockOf('config', '#sao-luu')?.section, 'sys');
+  // Tab: có gợi ý mở tab; trang đích đọc đúng khoá gợi ý đó.
+  assert.deepEqual(blockOf('ai-ask', 'ai-hom-qua-lech')?.hint, { 'ai-tab': 'day' });
+  assert.ok(src('ai-ask-view').includes("takeNavHint('ai-tab')"));
+  assert.equal(blockOf('van-don', 'theo-tung-team')?.target, 'vd-sellers');
+  assert.ok(src('van-don-view').includes("takeNavHint('van-don.level')"));
   assert.equal(blockOf('center', 'sao-luu'), undefined);
 });

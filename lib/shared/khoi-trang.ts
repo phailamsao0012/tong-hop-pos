@@ -17,9 +17,14 @@ export type PageBlock = {
   words: string[];
   /** Khối nằm trong mục Cài đặt nào (mở mục đó trước khi cuộn). */
   section?: CaiDatMuc;
+  /** Tab con: gợi ý trang đích đọc lúc mở (takeNavHint) để mở đúng tab, ví dụ { 'ai-tab': 'day' }. */
+  hint?: Record<string, string>;
+  /** id DOM để cuộn tới khi khác `id` (nhiều tab cùng hiện trong một khối). */
+  target?: string;
 };
 
 const b = (view: string, id: string, label: string, words: string[] = [], section?: CaiDatMuc): PageBlock => ({ view, id, label, words, section });
+const tab = (view: string, id: string, label: string, words: string[], hint: Record<string, string>, target?: string): PageBlock => ({ view, id, label, words, hint, target });
 
 export const PAGE_BLOCKS: PageBlock[] = [
   // Điều hành
@@ -63,6 +68,10 @@ export const PAGE_BLOCKS: PageBlock[] = [
   b('van-don', 'vd-return', 'Hoàn trong kỳ', ['đơn hoàn vận đơn', 'hoàn trong kỳ', 'tỉ lệ hoàn vận đơn']),
   b('van-don', 'vd-sellers', 'Phía lên đơn (Sale, CSKH)', ['người lên đơn']),
   b('van-don', 'vd-xac-nhan', 'Phía xác nhận (Vận đơn)', ['người xác nhận', 'phía xác nhận']),
+  // Tab "Xem theo" của Vận đơn: cùng bảng Phía lên đơn, đổi cấp người / team / bộ phận (đợt 3, 06/12/2026).
+  tab('van-don', 'theo-tung-nguoi', 'Xem theo từng người', ['vận đơn từng người', 'người lên đơn từng người'], { 'van-don.level': 'person' }, 'vd-sellers'),
+  tab('van-don', 'theo-tung-team', 'Xem theo từng team', ['vận đơn từng team', 'vận đơn theo team'], { 'van-don.level': 'team' }, 'vd-sellers'),
+  tab('van-don', 'theo-tung-bo-phan', 'Xem theo từng bộ phận', ['vận đơn từng bộ phận', 'vận đơn theo bộ phận'], { 'van-don.level': 'dept' }, 'vd-sellers'),
   b('van-don', 'vd-ly-do-khong-xac-nhan', 'Lý do không xác nhận được', ['không xác nhận được', 'lý do hủy chờ xác nhận']),
   b('pipeline', 'hanh-trinh-don', 'Hành trình đơn trong kỳ', ['hành trình đơn', 'đơn kẹt lâu', 'đơn đi tới đâu']),
   b('pipeline', 'van-hanh-theo-pos', 'Theo POS', ['vận hành theo pos']),
@@ -98,6 +107,10 @@ export const PAGE_BLOCKS: PageBlock[] = [
   b('config', 'canh-bao-telegram', 'Cảnh báo Telegram', ['cảnh báo', 'telegram', 'ngưỡng chốt nóng'], 'alert'),
   b('config', 'canh-gac', 'Canh gác 24/7', ['canh gác', 'canh máy', 'báo khi đồng bộ ngừng'], 'alert'),
   b('config', 'sao-luu', 'Sao lưu đêm', ['sao lưu', 'khôi phục', 'backup'], 'sys'),
+  // Tab của Hỏi AI (đợt 3, 06/12/2026).
+  tab('ai-ask', 'ai-chat', 'Chat với AI', ['chat ai', 'hỏi đáp ai', 'trò chuyện ai'], { 'ai-tab': 'chat' }),
+  tab('ai-ask', 'ai-hom-qua-lech', 'Hôm qua dự báo lệch', ['dự báo lệch', 'hôm qua lệch', 'dự báo hôm qua'], { 'ai-tab': 'day' }),
+  tab('ai-ask', 'ai-tuan-truoc-lech', 'Tuần trước dự báo lệch', ['tuần trước lệch', 'dự báo tuần trước'], { 'ai-tab': 'week' }),
 ];
 
 const BY_ID = new Map(PAGE_BLOCKS.map((x) => [`${x.view}#${x.id}`, x]));

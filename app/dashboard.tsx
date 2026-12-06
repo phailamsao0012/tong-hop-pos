@@ -2,7 +2,7 @@
 import { usePosIds } from './pos-store';
 
 import { currentStaffProfile, setProfileEnabled, subscribeStaffProfile } from './staff-profile-link';
-import { focusAfterNav, takeNavHint } from './nav-focus';
+import { focusAfterNav, setNavHint, takeNavHint } from './nav-focus';
 import { blockOf, type PageBlock } from '@/lib/shared/khoi-trang';
 import { FindEverything, useFindEverythingKey } from './find-everything';
 import { deptHome, routeOf, routeOfPath, type PageRoute } from '@/lib/shared/duong-dan';
@@ -1579,15 +1579,17 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
     if (view === blk.view) { const url = new URL(window.location.href); url.hash = blk.id; window.history.replaceState(window.history.state, '', url); }
     else pendingHash.current = blk.id;
     goTo(blk.view as View, deptKey);
-    focusAfterNav(blk.id);
+    focusAfterNav(blk.target ?? blk.id, blk.hint);
   };
+  // Tab con (Hỏi AI, Vận đơn): trang đọc gợi ý tab lúc dựng, nên khi F5 / dán link phải đặt gợi ý trước khi trang con dựng lần đầu.
+  useState(() => { if (typeof window !== 'undefined') { const r = routeOfPath(window.location.pathname), blk = r && blockOf(r.view, window.location.hash); if (blk?.hint) setNavHint(blk.hint); } });
   // Địa chỉ có #ma-khoi (F5, dán link, Quay lại): đặt sau phần giữ mục Cài đặt khi F5 để mục của khối thắng.
   useEffect(() => {
     const readBlock = () => {
       const r = routeOfPath(window.location.pathname), blk = r && blockOf(r.view, window.location.hash);
       if (!blk || !canNavigate(blk.view)) return;
       if (blk.section) setCfgSection(blk.section);
-      focusAfterNav(blk.id);
+      focusAfterNav(blk.target ?? blk.id);
     };
     readBlock();
     window.addEventListener('hashchange', readBlock);
@@ -2274,7 +2276,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
           )}
         </DialogContent>
       </Dialog>
-      {findOpen && <FindEverything open onOpenChange={setFindOpen} can={canNavigate} canProfile={profileOn} workBoss={workBoss}
+      {findOpen && <FindEverything open onOpenChange={setFindOpen} can={canNavigate} scope={{ owner: isOwner(user) && !user.actingAs, teamFree: user.team === 'all' && lockedTeam === 'all' && !deptPage, posIds: user.posIds }}
         onBlock={(blk, r) => openBlock(blk, r.dept)}
         onRoute={(r: PageRoute) => { if (r.view === 'customers') { const q = takeNavHint('cust.q'); if (q) setSearchQuery(q); } goTo(r.view as View, r.dept); }} />}
       <Toaster />

@@ -4,16 +4,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { findPagesAndBlocks } from '../lib/shared/tim-kiem';
+import { findLenh, lenhFirst } from '../lib/shared/lenh';
 import { canView } from '../lib/auth/access';
 
 const owner = { role: 'owner' } as Parameters<typeof canView>[0];
 const can = (id: string) => canView(owner, id);
 
-/** Ba dòng đầu của ô (trang và khối theo thứ tự hiện). */
+/** Ba dòng đầu của ô (khối đứng trên, lệnh, trang, khối khác — đúng thứ tự app/find-everything.tsx). Lệnh ghi "-". */
 export function topRows(q: string): string[] {
   const { pages, lead, blocks } = findPagesAndBlocks(q, can);
+  const cmds = findLenh(q, { owner: true, teamFree: true, posIds: null }).map(() => '-');
+  const first = lenhFirst(findLenh(q, { owner: true, teamFree: true, posIds: null }), pages[0]?.score ?? 0);
   const key = (h: (typeof blocks)[number]) => `${h.block.view}#${h.block.id}`;
-  return [...lead.map(key), ...pages.map((h) => h.route.view), ...blocks.map(key)].slice(0, 3);
+  return [...lead.map(key), ...(first ? cmds : []), ...pages.map((h) => h.route.view), ...blocks.map(key), ...(first ? [] : cmds)].slice(0, 3);
 }
 
 void test('bộ 45 câu tìm khối: khối đúng trong 3 dòng đầu ≥ 85%', () => {
@@ -43,7 +46,7 @@ void test('gõ đúng tên khối thì khối đứng trước trang chỉ khớ
   assert.equal(findPagesAndBlocks('lương', () => true).lead.length, 0);
 });
 
-void test('bộ 70 câu cũ theo thứ tự ô hiện (có khối xen vào): trang đúng trong 3 dòng đầu ≥ 66/70', () => {
+void test('bộ 70 câu cũ theo thứ tự ô hiện (khối và lệnh xen vào): trang hoặc lệnh đúng trong 3 dòng đầu ≥ 69/70', () => {
   const set = JSON.parse(readFileSync(new URL('./tim-kiem-70-cau.json', import.meta.url), 'utf8')) as [string, string][];
   const miss: string[] = [];
   let ok = 0;
@@ -51,6 +54,6 @@ void test('bộ 70 câu cũ theo thứ tự ô hiện (có khối xen vào): tra
     if (topRows(q).some((r) => w.split('|').includes(r))) ok++;
     else miss.push(q);
   }
-  assert.ok(ok >= 66, `3 dòng đầu ${ok}/70; trượt: ${miss.join(' | ')}`);
+  assert.ok(ok >= 69, `3 dòng đầu ${ok}/70; trượt: ${miss.join(' | ')}`);
   console.log(`70 câu theo ô: ${ok}/70 · trượt: ${miss.join(' | ')}`);
 });

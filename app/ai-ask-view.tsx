@@ -131,9 +131,9 @@ export function AiAskView({ onNavigate }: { onNavigate: (view: string) => void }
     <div className="flex gap-1 rounded-full bg-surface-2 p-1" role="tablist" aria-label="Hỏi AI">
       {tabs.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={`flex-1 whitespace-nowrap rounded-full px-2 py-1.5 text-sm ${tab === id ? 'bg-surface font-semibold shadow-sm' : 'text-ink-3'}`} onClick={() => setTab(id)}>{label}</button>)}
     </div>
-    {tab === 'day' && <ForecastReview onNavigate={onNavigate} />}
-    {tab === 'week' && <ForecastReview week={lastMonday} title="Tuần trước dự báo lệch bao nhiêu" onNavigate={onNavigate} />}
-    {tab === 'chat' && <section className="card mx-auto flex w-full min-w-0 max-w-3xl flex-col p-0">
+    {tab === 'day' && <div id="ai-hom-qua-lech"><ForecastReview onNavigate={onNavigate} /></div>}
+    {tab === 'week' && <div id="ai-tuan-truoc-lech"><ForecastReview week={lastMonday} title="Tuần trước dự báo lệch bao nhiêu" onNavigate={onNavigate} /></div>}
+    {tab === 'chat' && <section id="ai-chat" className="card mx-auto flex w-full min-w-0 max-w-3xl flex-col p-0">
       <div className="border-b border-line p-3"><Budget spend={spend} used={used} cap={cap} /></div>
       {api.error && <p role="alert" className="px-4 pt-3 text-sm">{api.error} <button className="link" onClick={api.reload}>Thử lại</button></p>}
       <ol className="min-h-[45vh] space-y-3 p-4" aria-live="polite">

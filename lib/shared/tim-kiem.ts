@@ -345,7 +345,7 @@ export function findPagesAndBlocks(
   // khớp nhờ từ hay gọi (gõ "sao lưu": trang Cài đặt có từ "sao lưu" nhưng người gõ muốn tới khối Sao lưu đêm). Trang trùng tên vẫn đứng trước.
   const full = FULL_LABEL.get(top.route.view),
     pageOwn = Math.max(scoreText(q, top.route.trail.at(-1)!), full ? scoreText(q, full) : 0);
-  const wins = (b: BlockHit) => b.score > top.score || (b.score >= 90 && pageOwn < b.score);
+  const wins = (b: BlockHit) => b.score > top.score || (b.score >= 90 && pageOwn < 90 && pageOwn < b.score);
   const lead: BlockHit[] = [];
   for (const b of found) {
     if (lead.length < 2 && wins(b)) lead.push(b);

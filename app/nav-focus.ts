@@ -27,7 +27,10 @@ export function focusAfterNav(id: string, hint?: Record<string, string>) {
   const tick = () => {
     const el = document.getElementById(id);
     if (el && !el.classList.contains('is-loading')) {
-      el.scrollIntoView({ behavior: motionOK() ? 'smooth' : 'auto', block: 'center' });
+      // Khối cao hơn màn thì cuộn sát đầu khối, chừa chỗ cho thanh trên đang dính (kiểm đợt 2, 06/12/2026: đầu khối bị che 24px).
+      const top = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+      el.style.scrollMarginTop = `${Math.max(0, Math.round(top)) + 12}px`;
+      el.scrollIntoView({ behavior: motionOK() ? 'smooth' : 'auto', block: el.offsetHeight > window.innerHeight * 0.7 ? 'start' : 'center' });
       el.classList.add('nav-flash');
       window.setTimeout(() => el.classList.remove('nav-flash'), 2400);
       return;
