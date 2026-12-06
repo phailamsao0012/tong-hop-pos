@@ -12,6 +12,8 @@ const PAGES: { view: string; dept: string; w: number; ms: number; metrics: strin
   { view: 'calls', dept: 'cskh', w: 2, ms: 7800, metrics: ['cuoc-goi'], api: '/api/calls' },
   { view: 'monthly', dept: '', w: 2, ms: 9400, metrics: ['doanh-so-thang'], api: '/api/reports/monthly' },
 ];
+/** Tên tiếng Việt của mã thông số ảo (như chữ trên thẻ). */
+const NAMES: Record<string, string> = { 'doanh-so': 'Doanh số', 'don-new': 'Đơn New', 'ti-le-chot': 'Tỷ lệ chốt', 'so-ve': 'Số về', 'chi-phi': 'Chi phí quảng cáo', roas: 'ROAS', kpi: 'KPI tháng', 'can-ngay': 'Cần/ngày', 'don-chuyen-di': 'Đơn chuyển đi', 'cuoc-goi': 'Cuộc gọi', 'doanh-so-thang': 'Doanh số tháng' };
 const PERIODS = ['today', 'month', 'yesterday', 'week', 'lastMonth'];
 const TEAMS = ['all', 'sale', 'cskh'];
 const HOURS = [8, 9, 10, 12, 14, 17, 21, 22];
@@ -37,8 +39,8 @@ export function demoViewLogRows(userIds: string[], now: number): ViewLogRow[] {
         rows.push({ at: at(200), userId, kind: 'api', view: pick.api, period, pos, team, dept: '', metric: '', ms: Math.round(ms * 0.8) });
         if (seed % 3 === 0) rows.push({ at: at(20000), userId, kind: 'filter', view: pick.view, period: PERIODS[(seed + 1) % PERIODS.length], pos, team, dept: pick.dept, metric: '', ms: null });
         pick.metrics.forEach((m, i) => {
-          if ((seed + i) % 2 === 0) rows.push({ at: at(8000), userId, kind: 'metric', view: pick.view, period, pos, team, dept: pick.dept, metric: `${m}#seen`, ms: null });
-          if ((seed + i) % 5 === 0) rows.push({ at: at(12000), userId, kind: 'metric', view: pick.view, period, pos, team, dept: pick.dept, metric: `${m}#click`, ms: null });
+          if ((seed + i) % 2 === 0) rows.push({ at: at(8000), userId, kind: 'metric', view: pick.view, period, pos, team, dept: pick.dept, metric: `${m}#seen`, ms: null, label: NAMES[m] ?? '' });
+          if ((seed + i) % 5 === 0) rows.push({ at: at(12000), userId, kind: 'metric', view: pick.view, period, pos, team, dept: pick.dept, metric: `${m}#click`, ms: null, label: NAMES[m] ?? '' });
         });
       }
     }

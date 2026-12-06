@@ -5,7 +5,7 @@ import { emptyDb } from './support/d1-sqlite';
 import { POS } from '../lib/shared/report-model';
 import {
   cleanApiPath, cleanMetric, cleanPeriod, cleanPos, cleanTeam, cleanView, flushViewLog, insertViewLogRows, logView, periodOfParams,
-  pruneViewLog, rowFromBody, viewHabits, type ViewLogRow,
+  cleanLabel, pruneViewLog, rowFromBody, viewHabits, type ViewLogRow,
 } from '../lib/ops/view-log';
 import { demoViewLogRows } from '../lib/demo/view-log-ao';
 import { metricCode } from '../app/view-log-client';
@@ -33,6 +33,11 @@ void test('lọc đầu vào: chỉ nhận đúng dạng mã, bỏ mọi thứ l
   const r = rowFromBody('u1', { kind: 'open', view: 'center', filters: { period: 'month', posIds: [], team: 'all', dept: '' }, ms: 1234 }, new Date(NOW));
   assert.equal(r?.ms, 1234);
   assert.equal(r?.period, 'month');
+  // Tên thông số tiếng Việt: giữ dấu, gộp khoảng trắng, bỏ ký tự điều khiển và < >, ≤ 60 ký tự; chỉ dòng metric mới có.
+  assert.equal(cleanLabel('  Tỷ lệ   chốt\n<b>'), 'Tỷ lệ chốt b');
+  assert.equal(cleanLabel('x'.repeat(80)).length, 60);
+  assert.equal(rowFromBody('u1', { kind: 'metric', view: 'center', metric: 'ti-le-chot#click', label: 'Tỷ lệ chốt' })?.label, 'Tỷ lệ chốt');
+  assert.equal(rowFromBody('u1', { kind: 'open', view: 'center', label: 'Tỷ lệ chốt' })?.label, '');
 });
 
 void test('ghi gom: chưa tới hạn thì chưa ghi, ép đẩy thì ghi hết', async () => {
@@ -50,7 +55,7 @@ void test('gom nhóm cho trang Thói quen xem', async () => {
   await insertViewLogRows(db, [
     row({ ms: 1000 }), row({ ms: 3000 }), row({ ms: 2000 }), row({ view: 'marketing', userId: 'u2', ms: 9000 }),
     row({ kind: 'filter', period: 'today', ms: null }),
-    row({ kind: 'metric', metric: 'doanh-so#click', ms: null }), row({ kind: 'metric', metric: 'doanh-so#seen', ms: null }), row({ kind: 'metric', metric: 'doanh-so#seen', ms: null }),
+    row({ kind: 'metric', metric: 'doanh-so#click', ms: null, label: 'Doanh số' }), row({ kind: 'metric', metric: 'doanh-so#seen', ms: null }), row({ kind: 'metric', metric: 'doanh-so#seen', ms: null }),
     ...Array.from({ length: 10 }, (_, i) => row({ kind: 'api', view: '/api/reports/center', ms: (i + 1) * 100 })),
     row({ at: new Date(NOW - 40 * 86400000).toISOString() }), // ngoài 30 ngày
   ]);
@@ -61,13 +66,24 @@ void test('gom nhóm cho trang Thói quen xem', async () => {
   assert.equal(h.pages[0].view, 'center', 'trang mở nhiều nhất đứng đầu');
   assert.equal(h.total.opens, 4);
   assert.equal(h.total.api, 10);
-  assert.deepEqual(h.metrics.find((m) => m.metric === 'doanh-so'), { view: 'center', metric: 'doanh-so', clicks: 1, seen: 2 });
+  assert.deepEqual(h.metrics.find((m) => m.metric === 'doanh-so'), { view: 'center', metric: 'doanh-so', label: 'Doanh số', clicks: 1, seen: 2 });
   const slow = h.slow.find((s) => s.path === '/api/reports/center')!;
   assert.deepEqual([slow.n, slow.p50, slow.p90, slow.max], [10, 500, 900, 1000]);
   assert.equal(h.users.find((u) => u.id === 'u1')?.name, 'Người A');
   assert.equal(h.filters.find((f) => f.period === 'today')?.n, 1);
   const one = await viewHabits(db, { days: 30, userId: 'u2', now: NOW });
   assert.deepEqual(one.pages.map((p) => p.view), ['marketing'], 'lọc một người');
+});
+
+void test('bảng tạo trước khi có cột tên thông số: tự thêm cột, dòng cũ hiện mã', async () => {
+  const { raw, db } = emptyDb();
+  raw.prepare(`CREATE TABLE view_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, user_id TEXT NOT NULL, kind TEXT NOT NULL, view TEXT NOT NULL,
+    period TEXT NOT NULL DEFAULT '', pos TEXT NOT NULL DEFAULT '', team TEXT NOT NULL DEFAULT '', dept TEXT NOT NULL DEFAULT '', metric TEXT NOT NULL DEFAULT '', ms INTEGER)`).run();
+  raw.prepare("INSERT INTO view_log (at,user_id,kind,view,metric) VALUES (?,?,?,?,?)").run(new Date(NOW - 3600000).toISOString(), 'u1', 'metric', 'center', 'don-new#seen');
+  await insertViewLogRows(db, [row({ kind: 'metric', metric: 'roas#click', ms: null, label: 'ROAS' })]);
+  const h = await viewHabits(db, { days: 30, now: NOW });
+  assert.equal(h.metrics.find((m) => m.metric === 'don-new')?.label, 'don-new');
+  assert.equal(h.metrics.find((m) => m.metric === 'roas')?.label, 'ROAS');
 });
 
 void test('xoá dòng quá 180 ngày', async () => {
@@ -85,6 +101,6 @@ void test('dữ liệu ảo: 30 ngày, mọi dòng qua được bộ lọc đầ
     assert.equal(r.kind === 'api' ? cleanApiPath(r.view) : cleanView(r.view), r.view);
     assert.equal(cleanPeriod(r.period), r.period);
     assert.equal(cleanTeam(r.team), r.team);
-    if (r.metric) assert.equal(cleanMetric(r.metric), r.metric);
+    if (r.metric) { assert.equal(cleanMetric(r.metric), r.metric); assert.ok(r.label && cleanLabel(r.label) === r.label, 'thông số ảo có tên tiếng Việt'); }
   }
 });

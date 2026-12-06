@@ -72,10 +72,21 @@ export function useViewLog(view: string, filters: ViewFilters, enabled: boolean)
   // Thông số: bấm vào phần tử có data-metric, hoặc phần tử đó nằm trên màn quá 5 giây (mỗi thẻ một lần mỗi lượt mở trang).
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return;
-    const queue = new Set<string>(), seen = new Set<string>(), timers = new Map<Element, number>();
-    const flush = () => { if (!queue.size) return; post({ kind: 'metric', view, metrics: [...queue].slice(0, 30), filters: filtersRef.current }); queue.clear(); };
+    const queue = new Set<string>(), seen = new Set<string>(), timers = new Map<Element, number>(), names = new Map<string, string>();
+    const flush = () => {
+      if (!queue.size) return;
+      const metrics = [...queue].slice(0, 30);
+      const labels = Object.fromEntries(metrics.map((m) => m.split('#')[0]).filter((c) => names.has(c)).map((c) => [c, names.get(c)!]));
+      post({ kind: 'metric', view, metrics, labels, filters: filtersRef.current }); queue.clear();
+    };
     const every = window.setInterval(flush, METRIC_FLUSH_MS);
-    const codeOf = (el: Element) => metricCode(el.getAttribute('data-metric') ?? '');
+    // Mã để gom, tên tiếng Việt (chữ trên thẻ) để trang Thói quen xem hiện cho dễ đọc.
+    const codeOf = (el: Element) => {
+      const c = metricCode(el.getAttribute('data-metric') ?? '');
+      const name = el.getAttribute('data-metric-label');
+      if (c && name) names.set(c, name);
+      return c;
+    };
     const onClick = (e: MouseEvent) => {
       const el = (e.target as Element | null)?.closest?.('[data-metric]');
       const c = el && codeOf(el);

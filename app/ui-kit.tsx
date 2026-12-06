@@ -38,7 +38,8 @@ export const timeOnly = (iso: string | null | undefined) => iso
   : '—';
 export const delta = (a: number, b: number | null | undefined) => {
   if (b === null || b === undefined) return null;
-  if (!b) return a ? Infinity : 0;
+  // Cả hai kỳ đều 0: không có gì để so, trả null để ẩn thay vì hiện "0,0%" (đánh giá giao diện 06/12/2026).
+  if (!b) return a ? Infinity : null;
   return (a - b) / b * 100;
 };
 
@@ -122,7 +123,7 @@ export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, de
   const fmt = format ?? ((n: number) => n === rawValue ? value : vi.format(Math.round(n)));
   const w = progress ? (progress.max ? Math.min(100, Math.max(0, progress.value / progress.max * 100)) : 0) : 0;
   return (
-    <Tag id={id} type={onClick ? 'button' : undefined} onClick={onClick} data-metric={id ?? label}
+    <Tag id={id} type={onClick ? 'button' : undefined} onClick={onClick} data-metric={id ?? label} data-metric-label={label}
       tabIndex={!onClick && content ? 0 : undefined}
       aria-pressed={onClick && active !== undefined ? active : undefined}
       className={`kpi @container ${active ? 'is-active' : ''} ${hook.open ? 'is-open' : ''} ${loading ? 'is-loading' : ''} ${onClick || content ? 'cursor-pointer' : 'cursor-default'} ${className}`}
@@ -315,7 +316,9 @@ export function Donut({ slices, centerValue, centerLabel, size = 172, thickness 
   /** Số thô để đếm lên ở tâm (giá trị cuối vẫn in bằng centerValue). */ centerRaw?: number;
   className?: string;
 }) {
-  const total = slices.reduce((a, s) => a + s.value, 0) || 1;
+  const sum = slices.reduce((a, s) => a + s.value, 0), total = sum || 1;
+  // Không có đơn nào: tỷ trọng hiện "–" thay vì "0,0%" (đánh giá giao diện 06/12/2026).
+  const empty = sum === 0;
   const hotW = thickness + 6;
   const r = (size - hotW) / 2, c = 2 * Math.PI * r;
   // Số ở tâm co theo lỗ tròn để không tràn lên vòng (vòng nhỏ ở màn TV + số 5–6 chữ số, lỗi 25/09/2026).
@@ -363,7 +366,7 @@ export function Donut({ slices, centerValue, centerLabel, size = 172, thickness 
             <i className="size-2 shrink-0 rounded-[2px]" style={{ background: s.color }} />
             <span className="min-w-0 flex-1 truncate">{s.label}</span>
             <span className="num whitespace-nowrap text-ink">{format(s.value)}</span>
-            <span className="num w-11 text-right text-[11px] text-ink-3">{pct(s.value / total * 100)}</span>
+            <span className="num w-11 text-right text-[11px] text-ink-3">{empty ? '–' : pct(s.value / total * 100)}</span>
           </li>
         ))}
       </ul>

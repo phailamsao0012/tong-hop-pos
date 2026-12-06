@@ -8,7 +8,7 @@ import { DATE_RE } from '@/lib/shared/report-time';
 export const VIEW_LOG_KEEP_DAYS = 180;
 export const VIEW_LOG_KINDS = ['open', 'filter', 'metric', 'api'] as const;
 export type ViewLogKind = (typeof VIEW_LOG_KINDS)[number];
-export type ViewLogRow = { at: string; userId: string; kind: ViewLogKind; view: string; period: string; pos: string; team: string; dept: string; metric: string; ms: number | null };
+export type ViewLogRow = { at: string; userId: string; kind: ViewLogKind; view: string; period: string; pos: string; team: string; dept: string; metric: string; ms: number | null; /** Tên thông số tiếng Việt (chữ trên thẻ), chỉ dòng metric. */ label?: string };
 
 const FLUSH_EVERY_MS = 60000;
 const FLUSH_MAX_ROWS = 300;
@@ -39,6 +39,11 @@ export const cleanTeam = (v: unknown) => code(v, 90, /^(all|sale|cskh|mkt)(:[A-Z
 export const cleanDept = (v: unknown) => code(v, 30, /^[a-z0-9-]+$/);
 /** Mã thông số: chữ thường không dấu, có thể kèm '#click' / '#seen'. */
 export const cleanMetric = (v: unknown) => code(v, 70, /^[a-z0-9][a-z0-9._-]*(#(click|seen))?$/);
+/** Tên thông số hiện trên thẻ (để trang Thói quen xem hiện tên tiếng Việt, Đầu não 06/12/2026): bỏ ký tự điều khiển, gộp khoảng trắng, ≤ 60 ký tự. */
+export function cleanLabel(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  return Array.from(v.replace(/\s+/g, ' ').trim()).filter((ch) => ch.charCodeAt(0) >= 32 && !'<>'.includes(ch)).join('').slice(0, 60).trim();
+}
 /** Đường dẫn API (kind 'api'): chỉ phần đường dẫn, không query. */
 export const cleanApiPath = (v: unknown) => code(v, 80, /^\/api\/[a-z0-9/_-]+$/);
 export function cleanMs(v: unknown): number | null {
@@ -61,7 +66,7 @@ export function rowFromBody(userId: string, body: Record<string, unknown>, now =
   const f = body.filters && typeof body.filters === 'object' ? (body.filters as Record<string, unknown>) : {};
   const metric = kind === 'metric' ? cleanMetric(body.metric) : '';
   if (kind === 'metric' && !metric) return null;
-  return { at: now.toISOString(), userId, kind, view, period: cleanPeriod(f.period), pos: cleanPos(f.posIds), team: cleanTeam(f.team), dept: cleanDept(f.dept), metric, ms: cleanMs(body.ms) };
+  return { at: now.toISOString(), userId, kind, view, period: cleanPeriod(f.period), pos: cleanPos(f.posIds), team: cleanTeam(f.team), dept: cleanDept(f.dept), metric, ms: cleanMs(body.ms), label: metric ? cleanLabel(body.label) : '' };
 }
 
 // ---- Bảng + ghi gom ----
@@ -70,7 +75,10 @@ export async function ensureViewLogTable(db: D1Database) {
   if (ready.has(db)) return;
   await db.prepare(`CREATE TABLE IF NOT EXISTS view_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, user_id TEXT NOT NULL, kind TEXT NOT NULL,
     view TEXT NOT NULL, period TEXT NOT NULL DEFAULT '', pos TEXT NOT NULL DEFAULT '', team TEXT NOT NULL DEFAULT '', dept TEXT NOT NULL DEFAULT '',
-    metric TEXT NOT NULL DEFAULT '', ms INTEGER)`).run();
+    metric TEXT NOT NULL DEFAULT '', ms INTEGER, label TEXT NOT NULL DEFAULT '')`).run();
+  // Bảng tạo trước khi có cột tên thông số: thêm cột (một lần).
+  const cols = await db.prepare('PRAGMA table_info(view_log)').all<{ name: string }>();
+  if (!cols.results.some((c) => c.name === 'label')) await db.prepare("ALTER TABLE view_log ADD COLUMN label TEXT NOT NULL DEFAULT ''").run();
   await db.prepare('CREATE INDEX IF NOT EXISTS view_log_kind_at ON view_log (kind, at)').run();
   await db.prepare('CREATE INDEX IF NOT EXISTS view_log_user_at ON view_log (user_id, at)').run();
   ready.add(db);
@@ -112,11 +120,11 @@ export function flushViewLog(db: D1Database, force = false, now = Date.now()): P
 export async function insertViewLogRows(db: D1Database, rows: ViewLogRow[]) {
   await ensureViewLogTable(db);
   const stmts: D1PreparedStatement[] = [];
-  // 10 cột mỗi dòng, 9 dòng mỗi câu (90 tham số, D1 giới hạn 100).
+  // 11 cột mỗi dòng, 9 dòng mỗi câu (99 tham số, D1 giới hạn 100).
   for (let i = 0; i < rows.length; i += 9) {
     const part = rows.slice(i, i + 9);
-    stmts.push(db.prepare(`INSERT INTO view_log (at,user_id,kind,view,period,pos,team,dept,metric,ms) VALUES ${part.map(() => '(?,?,?,?,?,?,?,?,?,?)').join(',')}`)
-      .bind(...part.flatMap((r) => [r.at, r.userId, r.kind, r.view, r.period, r.pos, r.team, r.dept, r.metric, r.ms])));
+    stmts.push(db.prepare(`INSERT INTO view_log (at,user_id,kind,view,period,pos,team,dept,metric,ms,label) VALUES ${part.map(() => '(?,?,?,?,?,?,?,?,?,?,?)').join(',')}`)
+      .bind(...part.flatMap((r) => [r.at, r.userId, r.kind, r.view, r.period, r.pos, r.team, r.dept, r.metric, r.ms, r.label ?? ''])));
   }
   for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
 }
@@ -133,7 +141,7 @@ export type HabitData = {
   users: { id: string; name: string; opens: number }[];
   pages: { view: string; opens: number; users: number; medianMs: number | null; lastAt: string }[];
   filters: { view: string; period: string; pos: string; team: string; n: number }[];
-  metrics: { view: string; metric: string; clicks: number; seen: number }[];
+  metrics: { view: string; metric: string; label: string; clicks: number; seen: number }[];
   slow: { path: string; n: number; p50: number; p90: number; max: number }[];
   hours: { hour: number; n: number }[];
   total: { opens: number; api: number };
@@ -158,8 +166,8 @@ export async function viewHabits(db: D1Database, opts: { days: number; userId?: 
     q<{ k: string; p50: number }>(pct('view'), b('open')),
     q<{ view: string; period: string; pos: string; team: string; n: number }>(`SELECT view, period, pos, team, COUNT(*) AS n FROM view_log
       WHERE kind IN ('open','filter') AND at>=?${who} GROUP BY view, period, pos, team ORDER BY n DESC LIMIT 40`, opts.userId ? [from, opts.userId] : [from]),
-    q<{ view: string; metric: string; clicks: number; seen: number }>(`SELECT view, CASE WHEN instr(metric,'#')>0 THEN substr(metric,1,instr(metric,'#')-1) ELSE metric END AS metric,
-      SUM(metric NOT LIKE '%#seen') AS clicks, SUM(metric LIKE '%#seen') AS seen FROM view_log WHERE kind=? AND at>=?${who} GROUP BY 1,2 ORDER BY clicks DESC, seen DESC LIMIT 40`, b('metric')),
+    q<{ view: string; metric: string; label: string | null; clicks: number; seen: number }>(`SELECT view, CASE WHEN instr(metric,'#')>0 THEN substr(metric,1,instr(metric,'#')-1) ELSE metric END AS metric,
+      MAX(label) AS label, SUM(metric NOT LIKE '%#seen') AS clicks, SUM(metric LIKE '%#seen') AS seen FROM view_log WHERE kind=? AND at>=?${who} GROUP BY 1,2 ORDER BY clicks DESC, seen DESC LIMIT 40`, b('metric')),
     q<{ k: string; n: number; p50: number; p90: number; mx: number }>(pct('view'), b('api')),
     q<{ hour: string; n: number }>(`SELECT strftime('%H', at, '+7 hours') AS hour, COUNT(*) AS n FROM view_log WHERE kind=? AND at>=?${who} GROUP BY 1`, b('open')),
   ]);
@@ -171,7 +179,7 @@ export async function viewHabits(db: D1Database, opts: { days: number; userId?: 
     users: users.map((u) => ({ id: u.id, name: u.name ?? 'Tài khoản đã xoá', opens: Number(u.opens) })),
     pages: pages.map((p) => ({ view: p.view, opens: Number(p.opens), users: Number(p.users), medianMs: ms.get(p.view) ?? null, lastAt: p.lastAt })),
     filters: filters.map((f) => ({ ...f, n: Number(f.n) })),
-    metrics: metrics.map((m) => ({ ...m, clicks: Number(m.clicks), seen: Number(m.seen) })),
+    metrics: metrics.map((m) => ({ ...m, label: m.label || m.metric, clicks: Number(m.clicks), seen: Number(m.seen) })),
     slow: slow.map((s) => ({ path: s.k, n: Number(s.n), p50: Number(s.p50), p90: Number(s.p90), max: Number(s.mx) })).sort((a, z) => z.p90 - a.p90).slice(0, 30),
     hours: Array.from({ length: 24 }, (_, hour) => ({ hour, n: byHour.get(hour) ?? 0 })),
     total: { opens: hours.reduce((s, h) => s + Number(h.n), 0), api },

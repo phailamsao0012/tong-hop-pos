@@ -8,7 +8,7 @@ import { logView, rowFromBody } from '@/lib/ops/view-log';
 const EXTRA: Record<string, string> = { config: 'Cấu hình & kết nối', security: 'Bảo mật tài khoản', audit: 'Nhật ký hoạt động', 'cskh-kpi': 'KPI CSKH', 'sale-kpi': 'KPI Sale' };
 export async function POST(request: Request) {
   const user = await getSessionUser(); if (!user) return unauthorized();
-  let body: { view?: unknown; posIds?: unknown; team?: unknown; kind?: unknown; filters?: unknown; metric?: unknown; metrics?: unknown; ms?: unknown; export?: { file?: unknown; rows?: unknown; sheets?: unknown } };
+  let body: { view?: unknown; posIds?: unknown; team?: unknown; kind?: unknown; filters?: unknown; metric?: unknown; metrics?: unknown; labels?: unknown; ms?: unknown; export?: { file?: unknown; rows?: unknown; sheets?: unknown } };
   try { body = await request.json(); } catch { return Response.json({ error: 'JSON không hợp lệ.' }, { status: 400 }); }
   const view = typeof body.view === 'string' ? body.view.slice(0, 40) : '';
   // Chỉ nhận mã trang dạng chữ thường, số, gạch ngang (QA 11/10 N3): nhật ký không nhận chuỗi tuỳ ý từ trình duyệt.
@@ -17,7 +17,9 @@ export async function POST(request: Request) {
   if (body.kind !== undefined) {
     if (!canView(user, view) && !Object.hasOwn(EXTRA, view)) return Response.json({ error: 'Trang không hợp lệ.' }, { status: 400 });
     const metrics = body.kind === 'metric' ? (Array.isArray(body.metrics) ? body.metrics.slice(0, 30) : [body.metric]) : [null];
-    const rows = metrics.map((m) => rowFromBody(user.userId, { ...body, view, metric: m } as Record<string, unknown>)).filter((r) => r !== null);
+    const labels = body.labels && typeof body.labels === 'object' && !Array.isArray(body.labels) ? (body.labels as Record<string, unknown>) : {};
+    const nameOf = (m: unknown) => typeof m === 'string' && Object.hasOwn(labels, m.split('#')[0]) ? labels[m.split('#')[0]] : undefined;
+    const rows = metrics.map((m) => rowFromBody(user.userId, { ...body, view, metric: m, label: nameOf(m) } as Record<string, unknown>)).filter((r) => r !== null);
     if (!rows.length) return Response.json({ error: 'Lượt xem không hợp lệ.' }, { status: 400 });
     for (const r of rows) void logView(env.DB, r);
     return Response.json({ ok: true });

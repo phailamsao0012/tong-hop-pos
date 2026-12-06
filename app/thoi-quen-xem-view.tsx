@@ -92,7 +92,7 @@ export function ThoiQuenXemView() {
               <table className="tbl">
                 <thead><tr><Th>Trang</Th><Th>Thông số</Th><Th className="n">Bấm</Th><Th className="n">Nhìn lâu</Th></tr></thead>
                 <tbody>{data.metrics.map((m, i) => (
-                  <tr key={i}><td className="font-medium">{pageName(m.view)}</td><td className="text-xs">{m.metric}</td><td className="num n">{vi.format(m.clicks)}</td><td className="num n">{vi.format(m.seen)}</td></tr>
+                  <tr key={i}><td className="font-medium">{pageName(m.view)}</td><td className="text-xs" title={m.metric}>{m.label}</td><td className="num n">{vi.format(m.clicks)}</td><td className="num n">{vi.format(m.seen)}</td></tr>
                 ))}</tbody>
               </table>
             </TableWrap>
