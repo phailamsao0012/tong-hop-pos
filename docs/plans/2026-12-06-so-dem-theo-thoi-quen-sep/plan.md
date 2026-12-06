@@ -96,3 +96,22 @@ Việc:
 7. `lib/demo/`: dữ liệu ảo cho trang này. Test `tests/view-log.test.ts`: kiểm lọc đầu vào, gom nhóm, xoá dòng cũ.
 
 Xong khi: `pnpm typecheck`, `pnpm test`, `pnpm lint` (≤ 1165), `pnpm build` đạt; ảnh trang "Thói quen xem" số ảo ở màn 2K và điện thoại; báo Đầu não nhánh + commit để kiểm một lần rồi giao PC build và lên.
+
+## Kết quả bước 2b (PC đo 6/12, chỉ đọc) và số chốt
+- Đơn đã qua xác nhận: 94% yên sau 7 ngày, 98% sau 10 ngày, 99,5% sau 14 ngày, 99,9% sau 21 ngày.
+- Phần doanh thu còn đổi trạng thái: sau 7 ngày 7,6%; 10 ngày 2,3%; 14 ngày 0,8%; 30 ngày 0,1%; 60 ngày 0.
+- Hoàn chậm nhất (mốc 99% khoảng 18 ngày), hủy khoảng 11 ngày, đã nhận khoảng 9 ngày.
+- **Chốt:** mỗi đêm tính lại 14 ngày gần nhất; mỗi tuần tính lại 60 ngày; mỗi tháng tính lại cả năm. Sổ lệch ghi mọi thay đổi ngoài 14 ngày.
+- Chưa đo được: sửa tiền hoặc đổi người phụ trách không kèm đổi trạng thái. Lần tính lại tuần / tháng và đối chiếu đêm là lưới chặn cho loại này.
+- Bảng theo ngày đã có: `stats_daily` (POS × ngày × người bán), `stats_daily_segment` (thêm phân khúc × marketer), `stats_daily_mkt`, `stats_daily_seller_product`, `stats_daily_product`, `customer_stats`, `customer_seller_stats`, bảng gọn Marketing, `staff_profile_cache`. Mỗi bảng có epoch riêng.
+- Chưa có: chiều người CSKH (care) theo ngày, cuộc gọi / ghi chú theo ngày × người, chi phí quảng cáo gộp theo ngày × marketer, team tại thời điểm.
+
+## Kiểm kê sơ bộ (máy quét import của từng API, 6/12)
+Gần như mọi API báo cáo còn đọc thẳng bảng đơn gốc ở ít nhất một nhánh, dù bảng theo ngày đã có. Việc chính của sổ đêm vì vậy là **chuyển từng báo cáo sang đọc bảng theo ngày**, chỉ thêm bảng mới ở chỗ thiếu chiều.
+Thứ tự (theo lượt xem của sếp × độ chậm):
+1. `reports/cskh-badge` (số nhanh CSKH: đọc ghi chú và khách, không qua bảng ngày) → cần bảng ngày × người CSKH cho ghi chú / cuộc gọi.
+2. `reports/overview`, `reports/advisor`, `reports/trend-cards`, `reports/trends` (Điều hành, Tổng quan Sale / CSKH).
+3. `marketing/analytics`, `reports/marketing`, `marketing/trend`.
+4. `reports/calls`, `reports/care`, `reports/shift`, `reports/staff-compare`, `reports/kpi-*`, `targets`.
+5. Các trang còn lại: sản phẩm, nguồn, vận đơn, hoàn, mua lại, khách hàng.
+Mỗi mục, trước khi code, Tổ web tổng ghi vào plan này: báo cáo đang quét gì, số nào cộng được từ bảng ngày, số nào là đếm không trùng (cần bảng theo kỳ), thiếu chiều gì.
