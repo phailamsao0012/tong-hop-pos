@@ -3,6 +3,7 @@
 // Sổ lượt xem phía trình duyệt (sổ đêm bước 2, anh Vũ 06/12/2026): báo máy chủ lượt mở trang kèm bộ lọc và thời gian tải xong,
 // lượt đổi bộ lọc (gom 2 giây), thông số được bấm hoặc nằm trên màn quá 5 giây. Chỉ gửi mã trang, mã thông số, mã kỳ / POS / team.
 import { useEffect, useRef } from 'react';
+import { apiSend } from './api-fetch';
 
 export type ViewFilters = { period: string; posIds: string[]; team: string; dept: string };
 const REPORT_API = /^\/api\/(reports\/|marketing\/|calls(\/|\?|$))/;
@@ -26,7 +27,7 @@ export function reportEnd() {
 }
 
 function post(body: Record<string, unknown>) {
-  void fetch('/api/activity', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => undefined);
+  apiSend('/api/activity', body);
 }
 
 /** Mã thông số từ tên thẻ: không dấu, chữ thường, nối gạch ngang (≤ 60 ký tự). */

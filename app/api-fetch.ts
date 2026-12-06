@@ -127,3 +127,8 @@ export async function apiJson<T>(path: `/api/${string}`, method: 'GET' | 'PUT' |
   if (!r.ok) throw new Error(d.error ?? `Lỗi máy chủ (${r.status}).`);
   return d;
 }
+
+/** Gửi lời báo nhỏ không chờ trả lời (sổ lượt xem, nhật ký): keepalive để vẫn đi khi rời trang; lỗi thì bỏ qua. */
+export function apiSend(path: `/api/${string}`, body: unknown): void {
+  void fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => undefined);
+}
