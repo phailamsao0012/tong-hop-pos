@@ -21,6 +21,7 @@ import { autoMapShops } from '@/lib/pancake/shop-map';
 import { NOT_CLOSED_CODES, markDirtyOrder, monthDays, rebuildStats, type DirtyBuckets } from '@/lib/reports/stats';
 import { markDirtyCustomer, rebuildCustomerStats, type DirtyCustomers } from '@/lib/reports/customer-stats';
 import { markKhachKyDirty } from '@/lib/reports/khach-ky';
+import { markSanPhamDirty } from '@/lib/reports/san-pham-ngay';
 import { toIso } from '@/lib/teams/hr-link';
 
 // Lịch sử được lấy từ tháng hiện tại lùi dần về `oldestMonth` (đơn mới ưu tiên trước).
@@ -401,6 +402,8 @@ export async function syncRecent(db: D1Database, shop: ShopRow, apiKey: string, 
       if (caughtUp) { mark = runMs; cluster = null; }
     }
   } finally {
+    // Sổ đêm Sản phẩm (lib/reports/san-pham-ngay.ts): ngày đã qua có đơn đổi đọc đơn gốc tới khi đêm dựng lại. Ghi trước rebuildStats để lỗi ở đó không làm sót ngày bẩn.
+    writes += await markSanPhamDirty(db, dirty);
     writes += await rebuildStats(db, dirty);
     writes += await rebuildCustomerStats(db, dirtyCustomers);
     // Số khách kỳ đang chạy (lib/reports/khach-ky.ts): ghi lại SĐT có đơn đổi để lần xem sau đếm lại đúng SĐT đó.
@@ -484,6 +487,7 @@ export async function syncBackfill(db: D1Database, shop: ShopRow, apiKey: string
     : { month: cursor.month, page: cursor.page + used, pageSize, oldestMonth };
   if (next.month < oldestMonth) next.completed = true;
   let writes = await writeBatched(db, statements);
+  writes += await markSanPhamDirty(db, dirty);
   writes += await rebuildStats(db, dirty);
   writes += await rebuildCustomerStats(db, dirtyCustomers);
   writes += await markKhachKyDirty(db, dirtyCustomers);

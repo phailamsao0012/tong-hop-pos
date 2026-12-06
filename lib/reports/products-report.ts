@@ -4,28 +4,26 @@
 import { env } from 'cloudflare:workers';
 import { groupsOf } from '@/lib/reports/product-groups';
 import { compareWindow, comparePeriod, vnRangeUtc } from '@/lib/shared/report-time';
-import { dayExpr, revenueDate } from '@/lib/reports/stats';
+import { sanPhamNhanh, sanPhamRaw, sanPhamSeriesNhanh, sanPhamSeriesRaw } from '@/lib/reports/san-pham-ngay';
 
-type Row = { name: string; orders: number; qty: number; ret_qty: number; revenue: number };
-
-async function aggregate(posIds: string[], start: string, end: string, cutoffUtc: string | null = null) {
-  const { startUtc, endUtc } = cutoffUtc ? { startUtc: vnRangeUtc(start, end).startUtc, endUtc: cutoffUtc } : vnRangeUtc(start, end);
-  const ph = posIds.map(() => '?').join(',');
-  const res = await env.DB.prepare(`SELECT TRIM(i.name) AS name, COUNT(DISTINCT o.id) AS orders, SUM(i.quantity) AS qty,
-      SUM(CASE WHEN o.status_code IN (4,5,15) THEN i.quantity ELSE MIN(i.returned_count, i.quantity) END) AS ret_qty, SUM(i.line_total) AS revenue
-    FROM raw_pos_orders o JOIN raw_pos_order_items i ON i.order_id=o.id
-    WHERE o.pos_id IN (${ph}) AND ${revenueDate('o.')}>=? AND ${revenueDate('o.')}<? AND o.status_code NOT IN (0,6,7)
-      AND i.is_bonus=0 AND i.quantity>0 AND TRIM(i.name)<>'' AND TRIM(i.name) NOT LIKE 'quà tặng%'
-    GROUP BY 1`).bind(...posIds, startUtc, endUtc).all<Row>();
-  return res.results;
+// Sổ đêm (06/12/2026): ngày đã qua đọc sổ san_pham_ngay, hôm nay / ngày chưa có sổ đọc đơn gốc; số giống hệt câu cũ (lib/reports/san-pham-ngay.ts).
+// soDem=false: đọc đơn gốc hết (đối chiếu, test); now: giờ tính (test).
+async function aggregate(posIds: string[], start: string, end: string, cutoffUtc: string | null, soDem: boolean, now: number) {
+  if (!soDem) {
+    const { startUtc, endUtc } = cutoffUtc ? { startUtc: vnRangeUtc(start, end).startUtc, endUtc: cutoffUtc } : vnRangeUtc(start, end);
+    return sanPhamRaw(env.DB, posIds, startUtc, endUtc);
+  }
+  return sanPhamNhanh(env.DB, { posIds, start, end, cutoffUtc, now });
 }
 
 export type ProductsReport = Awaited<ReturnType<typeof productsReport>>;
 
-export async function productsReport(opts: { posIds: string[]; start: string; end: string }) {
+export async function productsReport(opts: { posIds: string[]; start: string; end: string }, o: { soDem?: boolean; now?: number } = {}) {
+  const soDem = o.soDem ?? true;
+  const now = o.now ?? Date.now();
   // Kỳ trước cắt ở cùng giờ hiện tại khi kỳ đang xem kết thúc hôm nay.
-  const prev = compareWindow(opts.end, comparePeriod(opts.start, opts.end, 'previous'));
-  const [cur, before] = await Promise.all([aggregate(opts.posIds, opts.start, opts.end), aggregate(opts.posIds, prev.start, prev.end, prev.cutoff ? prev.endUtc : null)]);
+  const prev = compareWindow(opts.end, comparePeriod(opts.start, opts.end, 'previous'), now);
+  const [cur, before] = await Promise.all([aggregate(opts.posIds, opts.start, opts.end, null, soDem, now), aggregate(opts.posIds, prev.start, prev.end, prev.cutoff ? prev.endUtc : null, soDem, now)]);
   const prevMap = new Map(before.map((r) => [r.name, r]));
   const rows = cur.map((r) => {
     const p = prevMap.get(r.name);
@@ -37,13 +35,9 @@ export async function productsReport(opts: { posIds: string[]; start: string; en
   }).sort((a, b) => b.revenue - a.revenue);
   // Xu hướng theo ngày cho 8 sản phẩm doanh thu cao nhất.
   const top = rows.slice(0, 8).map((r) => r.name);
-  const { startUtc, endUtc } = vnRangeUtc(opts.start, opts.end);
-  const ph = opts.posIds.map(() => '?').join(',');
-  const series = top.length ? (await env.DB.prepare(`SELECT TRIM(i.name) AS name, ${dayExpr(revenueDate('o.'))} AS day, SUM(i.line_total) AS revenue, SUM(i.quantity) AS qty
-      FROM raw_pos_orders o JOIN raw_pos_order_items i ON i.order_id=o.id
-      WHERE o.pos_id IN (${ph}) AND ${revenueDate('o.')}>=? AND ${revenueDate('o.')}<? AND o.status_code NOT IN (0,6,7)
-        AND i.is_bonus=0 AND i.quantity>0 AND TRIM(i.name) IN (${top.map(() => '?').join(',')})
-      GROUP BY 1,2 ORDER BY 2`).bind(...opts.posIds, startUtc, endUtc, ...top).all<{ name: string; day: string; revenue: number; qty: number }>()).results : [];
+  const series = !top.length ? [] : soDem
+    ? await sanPhamSeriesNhanh(env.DB, { posIds: opts.posIds, start: opts.start, end: opts.end, names: top, now })
+    : await sanPhamSeriesRaw(env.DB, opts.posIds, vnRangeUtc(opts.start, opts.end).startUtc, vnRangeUtc(opts.start, opts.end).endUtc, top);
   const groups = new Map<string, { revenue: number; qty: number; prevRevenue: number }>();
   for (const r of rows) { const g = groups.get(r.group) ?? { revenue: 0, qty: 0, prevRevenue: 0 }; g.revenue += r.revenue; g.qty += r.qty; g.prevRevenue += r.prevRevenue; groups.set(r.group, g); }
   const sum = (k: 'revenue' | 'qty' | 'returnedQty' | 'prevRevenue') => rows.reduce((t, r) => t + r[k], 0);

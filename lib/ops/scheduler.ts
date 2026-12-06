@@ -14,6 +14,7 @@ import { SELLER_PRODUCT_EPOCH, SELLER_PRODUCT_READY_KEY, SENT_AT_EPOCH, SENT_AT_
 import { VN_OFFSET_HOURS } from '@/lib/shared/report-time';
 import { DAY_EXPR, KPI_EPOCH, KPI_READY_KEY, fillEverClosedMonth } from '@/lib/reports/stats';
 import { buildCallsDailyNightly } from '@/lib/reports/calls-daily';
+import { buildSanPhamNgayNightly } from '@/lib/reports/san-pham-ngay';
 import { buildCustomerStatsMonth } from '@/lib/reports/customer-stats';
 import { runAlerts } from '@/lib/bot/alerts';
 import { flushRecruitNotifications, nextRecruitFlushAt } from '@/lib/teams/recruit';
@@ -313,6 +314,8 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
     }
     // Sổ cuộc gọi (calls_daily, sổ đêm 06/12/2026): ngày bẩn (ghi chú về trễ), hôm qua, rồi lùi dần ngày cũ; chỉ ban đêm, ngắn như trên.
     if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) writes += await buildCallsDailyNightly(db, (w) => light() && s.writesUsed + writes + w < DEFAULT_BUDGET.backfillCap);
+    // Sổ Sản phẩm (san_pham_ngay, sổ đêm 06/12/2026): (POS, ngày) bẩn, hôm qua, rồi lùi dần ngày cũ; chỉ ban đêm, ngắn như trên.
+    if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) writes += await buildSanPhamNgayNightly(db, (w) => light() && s.writesUsed + writes + w < DEFAULT_BUDGET.backfillCap);
     return writes;
   }
 
