@@ -40,7 +40,7 @@ export function ThoiQuenXemView() {
           <legend className="sr-only">Khoảng ngày</legend>
           {DAYS.map((d) => <Button key={d} size="sm" variant={d === days ? 'default' : 'outline'} aria-pressed={d === days} onClick={() => setDays(d)}>{d} ngày</Button>)}
         </fieldset>
-        <Select value={userId} onValueChange={(v) => setUserId(v ?? 'all')}>
+        <Select value={userId} items={{ all: 'Mọi người', ...Object.fromEntries((data?.users ?? []).map((u) => [u.id, u.name])) }} onValueChange={(v) => setUserId(v ?? 'all')}>
           <SelectTrigger className="min-w-44" aria-label="Người xem"><SelectValue placeholder="Người xem" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Mọi người</SelectItem>
