@@ -23,6 +23,7 @@ import { POS } from '@/lib/shared/report-model';
 import { addDays, todayVn } from '@/lib/shared/report-time';
 import { PeriodFields, PosChips } from './overview-view';
 import { usePeriod } from './period-store';
+import { useKhiDoi } from './dang-xem-bar';
 import { ORDER_ORIGINS } from '@/lib/pancake/order-segments';
 import { OrderOriginFilter, useOrderOrigin } from './order-origin-filter';
 import { useTeam } from './team-store';
@@ -254,6 +255,8 @@ function ProfilesView({ initialQ }: { initialQ: string }) {
   const ctrl = useRef<AbortController | null>(null);
   const reset = () => setPage(1);
   const { query, applyNow } = useDebouncedQuery(q, useCallback(() => setPage(1), []));
+  // Đổi POS ở hàng Đang xem cũng về trang 1 như bấm POS trong trang.
+  useKhiDoi(posIds.join(','), reset);
 
   const range = periodKey === 'custom' ? { start, end } : periodRange(periodKey, today);
   const periodMode = !!range;
@@ -403,6 +406,8 @@ function DormantView({ canExport }: { canExport: boolean }) {
   const [exporting, setExporting] = useState(false);
   const reset = () => setPage(1);
   const { query, applyNow } = useDebouncedQuery(q, useCallback(() => setPage(1), []));
+  // Đổi POS ở hàng Đang xem cũng về trang 1 như bấm POS trong trang.
+  useKhiDoi(posIds.join(','), reset);
   const buildParams = (size: number, pg: number) => new URLSearchParams({ posIds: posIds.join(','), q: query, page: String(pg), size: String(size), sort, sellerId, group, team });
   // Số "lần cuối" hiện ngay từ trình duyệt (useApi), máy chủ trả số mới thì thay; đổi bộ lọc / gõ tìm / đổi trang thì tải lại theo URL mới (request cũ bị huỷ).
   // eslint-disable-next-line react-hooks/exhaustive-deps

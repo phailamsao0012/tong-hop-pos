@@ -1,6 +1,7 @@
 'use client';
 
 // Đơn nguồn Pancake POS: kiểm tra, đối soát và đánh giá độ đầy đủ dữ liệu đơn đã đồng bộ.
+import { useBarOwns, useKhiDoi } from './dang-xem-bar';
 import { usePosIds, useStaffInPos } from './pos-store';
 import { usePeriod } from './period-store';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
@@ -126,6 +127,9 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
   const close = () => { detailReq.current?.abort(); setDetail(null); setDetailId(null); setDetailError(null); };
   const rowKey = (id: string) => (e: KeyboardEvent<HTMLTableRowElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void open(id); } };
   const reset = () => setPage(1);
+  // Đổi kỳ ở hàng Đang xem cũng về trang 1 và bỏ ngày đang xem riêng, như đổi kỳ trong trang.
+  useKhiDoi(`${period.preset}|${period.start}|${period.end}`, () => { reset(); setDay(null); });
+  const barKy = useBarOwns('ky');
   const scoped = sync.filter((s) => posIds.includes(s.posId));
   const tot = scoped.reduce((a, s) => ({ records: a.records + s.records, assigned: a.assigned + s.withAssignmentTime, confirmed: a.confirmed + s.withConfirmation, errors: a.errors + s.errors24h }), { records: 0, assigned: 0, confirmed: 0, errors: 0 });
   const lastSync = scoped.map((s) => s.lastSyncAt).filter(Boolean).sort((a, b) => String(a).localeCompare(String(b))).at(-1) ?? null;
@@ -150,10 +154,10 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
         <KpiCard icon={AlertTriangle} tone={tot.errors ? 'red' : 'gray'} label="Lỗi đồng bộ 24 giờ" value={vi.format(tot.errors)} note={scoped.filter((s) => s.lastError).map((s) => `${posName(s.posId)}: ${s.lastError?.slice(0, 40)}`).join(' · ') || 'Không có lỗi đang treo'}
           tooltip={{ current: `${vi.format(tot.errors)} lỗi`, definition: 'Số lượt đồng bộ lỗi trong 24 giờ qua của các POS đang chọn; ghi chú là lỗi gần nhất còn treo.' }} />
       </div>
-      <Toolbar>
+      {!barKy && <Toolbar>
         <PeriodFields preset={period.preset} start={period.start} end={period.end} onPreset={(v) => { reset(); setDay(null); period.setPreset(v); }}
           onStart={(v) => { reset(); setDay(null); period.setStart(v); }} onEnd={(v) => { reset(); setDay(null); period.setEnd(v); }} />
-      </Toolbar>
+      </Toolbar>}
       {day && <p className="notice flex flex-wrap items-center gap-2">Đang xem đơn tạo ngày {dt(`${day}T00:00:00+07:00`)}{group ? ` · ${GROUPS[group]}` : ''} (mở từ biểu đồ Trạng thái đơn).
         <button type="button" className="btn sm" onClick={() => { reset(); setDay(null); setGroup(''); }}>Về kỳ {dt(`${period.start}T00:00:00+07:00`)} – {dt(`${period.end}T00:00:00+07:00`)}</button></p>}
       <SearchBar onGroupChange={setGroupBy} pageKey="raw-orders" placeholder="Tìm theo mã đơn, SĐT hoặc tên khách" onTextChange={setQDraft} onSearch={() => { reset(); setQ(qDraft.trim()); }} value={{ text: qDraft, filters: { group, sellerId, posIds: posIds.join(','), orderOrigin: orderOrigin === 'all' ? '' : orderOrigin, marketerId }, groupBy }}

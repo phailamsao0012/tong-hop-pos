@@ -2,6 +2,7 @@
 
 // Chất lượng khách của Sale (29/09/2026): Sale chốt cho khách nào, sản phẩm gì, và khách có quay lại mua qua CSKH không.
 // Sale "chốt láo" thường hoàn nhiều và khách gần như không quay lại; Sale tốt thì CSKH upsell dễ, khách mua lại đều.
+import { useKhiDoi } from './dang-xem-bar';
 import { usePosIds } from './pos-store';
 import { AiPackButton } from './ai-pack';
 import { useMemo, useState } from 'react';
@@ -26,6 +27,8 @@ export function SaleQualityView() {
   const { preset, start, end, setPreset, setStart, setEnd } = usePeriod();
   const [posIds, setPosIds] = usePosIds();
   const [pick, setPick] = useState<{ id: string; name: string } | null>(null);
+  // Đổi kỳ / POS ở hàng Đang xem cũng bỏ dòng đang chọn như đổi trong trang.
+  useKhiDoi(`${start}|${end}|${posIds.join(',')}`, () => setPick(null));
   const base = useMemo(() => new URLSearchParams({ start, end, posIds: posIds.join(',') }).toString(), [start, end, posIds]);
   const { data: r, loading, error, reload } = useApi<SaleQuality>(`/api/reports/sale-quality?${base}`, { keep: false });
   const detail = useApi<SaleQuality>(pick ? `/api/reports/sale-quality?${base}&staffId=${encodeURIComponent(pick.id)}` : null, { keep: false });

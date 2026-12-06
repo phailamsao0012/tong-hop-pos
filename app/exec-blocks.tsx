@@ -2,8 +2,9 @@
 
 // Màn Điều hành (giai đoạn 2b · 26/09/2026): ba khối trả lời "tháng này có đi đúng hướng không":
 // tiến độ doanh thu cộng dồn so mục tiêu + dự báo cuối tháng, ba bộ phận so cùng kỳ tháng trước, và việc cần xử lý kèm tóm tắt tự động.
-import { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowRight, Sparkles, Target, UsersRound } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { usePref } from './overview-trends';
+import { AlertTriangle, ArrowRight, ChevronRight, Sparkles, Target, UsersRound } from 'lucide-react';
 import { AiBot } from './ai-bot';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
@@ -176,5 +177,34 @@ export function Attention({ items, summary, onNavigate, ai, onRegenerate }: { it
         ) : <p className="m-0 text-[12.5px] text-ink-3">Không có việc gì cần xử lý ngay.</p>}
       </div>
     </ChartCard>
+  );
+}
+
+/**
+ * Khối phụ gập sẵn ở Điều hành (khung mới G2 bước 5, anh Vũ ok 06/12/2026): một hàng tiêu đề có số tóm tắt, bấm mở.
+ * Nội dung vẫn dựng sẵn khi gập (ẩn bằng hidden) nên số tải như cũ, mở ra thấy ngay; mở/gập nhớ theo máy (usePref).
+ * Ctrl K hoặc link #khối trỏ vào một khối bên trong thì tự mở (nav-focus.ts gửi sự kiện 'thp-gap-open').
+ */
+export function GapBlock({ id, title, summary, children }: { id: string; title: string; summary?: string; children: ReactNode }) {
+  const [state, setState] = usePref<'mo' | 'gap'>(`thp.dieu-hanh.${id}`, 'gap', ['mo', 'gap']);
+  const open = state === 'mo';
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const onOpen = () => setState('mo');
+    el.addEventListener('thp-gap-open', onOpen);
+    return () => el.removeEventListener('thp-gap-open', onOpen);
+  }, [setState]);
+  return (
+    <div ref={ref} data-gap-closed={open ? undefined : ''} className="space-y-4">
+      <button type="button" aria-expanded={open} aria-controls={`gap-${id}`} onClick={() => setState(open ? 'gap' : 'mo')}
+        className="flex w-full min-w-0 items-center gap-3 rounded-xl border border-card-line bg-surface px-4 py-3 text-left shadow-card transition-colors duration-[var(--dur)] hover:bg-surface-2">
+        <ChevronRight size={16} className={`shrink-0 text-ink-3 transition-transform duration-[var(--dur)] ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
+        <span className="display shrink-0 text-[15px] font-semibold text-ink">{title}</span>
+        {summary && <span className="num min-w-0 truncate text-[12.5px] text-ink-3">{summary}</span>}
+        <span className="ml-auto shrink-0 text-[12px] font-medium text-primary">{open ? 'Thu gọn' : 'Mở'}</span>
+      </button>
+      <div id={`gap-${id}`} hidden={!open} className="space-y-4">{children}</div>
+    </div>
   );
 }

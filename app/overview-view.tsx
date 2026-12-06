@@ -31,6 +31,7 @@ import { Th,
 import { fetchTargets, type TargetItem } from './targets-panel';
 import { unitFor, useHrUnit, useTeam, withUnit, useMktTeam } from './team-store';
 import { scopedPos, useScope } from './access-store';
+import { useBarOwns } from './dang-xem-bar';
 import { downloadDeck, pctText, trieu, vnMoney, vnNum, SLIDE_COLORS, type Deck } from './slide-export';
 import { useApi } from './use-api';
 import { LazyBlock } from './lazy-block';
@@ -102,6 +103,9 @@ export function GoalCell({ value, goal, sub }: { value: number; goal: number; su
 /** Bộ chọn kỳ (kỳ có sẵn + cặp ngày) — một bộ lọc ngày duy nhất cho toàn web, dùng trong PeriodToolbar hoặc gắn vào thanh lọc riêng của trang. */
 export function PeriodFields(props: { preset: string; start: string; end: string; onPreset: (v: string) => void; onStart: (v: string) => void; onEnd: (v: string) => void }) {
   const today = todayVn();
+  // Hàng "Đang xem" giữ kỳ cho trang này (khung mới G2): không vẽ thêm bộ chọn kỳ trong trang.
+  const barKy = useBarOwns('ky');
+  if (barKy) return null;
   return (
     <>
       <span className="px-1 text-[12.5px] font-semibold text-ink-2">Kỳ</span>
@@ -130,6 +134,10 @@ export function PeriodToolbar(props: {
   onGroupBy?: (v: 'day' | 'week' | 'month') => void; onCompare?: (v: string) => void; onCstart?: (v: string) => void; onCend?: (v: string) => void;
   loading?: boolean; onReload?: () => void; onExport?: () => void; exportDisabled?: boolean; extra?: React.ReactNode;
 }) {
+  // Hàng "Đang xem" giữ kỳ và nút Tải lại: thanh này chỉ còn nhóm theo / so với / phần riêng của trang / xuất Excel, không còn gì thì ẩn.
+  const barKy = useBarOwns('ky');
+  const reload = barKy ? undefined : props.onReload;
+  if (barKy && !(props.groupBy && props.onGroupBy) && !(props.compare !== undefined && props.onCompare) && !props.extra && !props.onExport) return null;
   return (
     <Toolbar>
       <PeriodFields preset={props.preset} start={props.start} end={props.end} onPreset={props.onPreset} onStart={props.onStart} onEnd={props.onEnd} />
@@ -157,8 +165,8 @@ export function PeriodToolbar(props: {
       )}
       {props.extra}
       <div className="ml-auto flex gap-2">
-        {props.onReload && (
-          <Button variant="outline" className={props.loading ? 'ai-border' : ''} onClick={props.onReload} disabled={props.loading} aria-busy={props.loading || undefined}>
+        {reload && (
+          <Button variant="outline" className={props.loading ? 'ai-border' : ''} onClick={reload} disabled={props.loading} aria-busy={props.loading || undefined}>
             <RotateCcw size={14} aria-hidden="true" />{props.loading ? 'Đang tính…' : 'Tải lại'}
           </Button>
         )}
@@ -172,7 +180,9 @@ export function PeriodToolbar(props: {
 export function PosChips({ posIds, onChange, info }: { posIds: string[]; onChange: (v: string[]) => void; info?: OverviewReport['pos'] }) {
   const scope = useScope();
   const visible = scopedPos(scope);
-  if (visible.length <= 1) return null;
+  // Hàng "Đang xem" giữ POS cho trang này (khung mới G2): bấm nút POS ở đó để chọn.
+  const barPos = useBarOwns('pos');
+  if (visible.length <= 1 || barPos) return null;
   return (
     // Một dòng duy nhất (anh Vũ 21/10/2026 "đừng chia 2 dòng"): màn hẹp thì vuốt ngang.
     // 8 POS (01/12/2026): khung hẹp hơn 90rem thì nút hiện tên ngắn (lib/shared/pos-icons.ts), tên đủ khi rê chuột và cho trình đọc màn hình (.poschips trong globals.css).
@@ -197,7 +207,7 @@ export function PosChips({ posIds, onChange, info }: { posIds: string[]; onChang
             <button type="button" aria-pressed={on}
               onClick={() => onChange(on ? (posIds.length > 1 ? posIds.filter((id) => id !== p.id) : posIds) : [...posIds, p.id])}
               className={`poschip ${on ? '' : 'is-off'}`} style={{ '--c': posVar(p.id) } as React.CSSProperties}>
-              <PosBadge posId={p.id} size={22} muted={!on} />
+              <span className="pdot" aria-hidden="true" />
               <span className="pn-f">{p.name}</span><span className="pn-s" aria-hidden="true">{posIcon(p.id)?.short ?? p.name}</span>
               {i?.lastError ? <span className="rounded-full bg-bad-bg px-1.5 text-[10.5px] font-bold text-bad">lỗi</span> : i && !i.backfillDone && on && !isUnconnectedNewPos(p.id, i.syncedAt) ? <span className="pc-wait rounded-full bg-warn-bg px-1.5 text-[10.5px] font-bold text-warn" title="Đang lấy lịch sử cũ">…</span> : null}
               <span className="ck" aria-hidden="true"><svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5" /></svg></span>

@@ -67,6 +67,7 @@ import {
 import { POS } from '@/lib/shared/report-model';
 import { PeriodToolbar, PosChips, type OverviewReport } from './overview-view';
 import { GlobalStatusFilter } from './status-filter';
+import { useBarOwns } from './dang-xem-bar';
 import { parseStatus } from '@/lib/pancake/order-status';
 import { useOrderStatus } from './status-store';
 import { LazyBlock } from './lazy-block';
@@ -133,6 +134,7 @@ export function TeamOverviewView({
   const cancelRate = (m: Metrics) => cancelRateOf(m);
   const returnRate = (m: Metrics) => returnRateOf(m, ms.returnBase);
   const { preset, start, end, setPreset, setStart, setEnd } = usePeriod();
+  const barStatus = useBarOwns('trang-thai');
   const [posIds, setPosIds] = usePosIds();
   const status = parseStatus(useOrderStatus());
   const focus = useCskhFocus();
@@ -337,7 +339,7 @@ export function TeamOverviewView({
         onEnd={setEnd}
         loading={api.loading}
         onReload={api.reload}
-        extra={<GlobalStatusFilter size="md" className="md:hidden" />}
+        extra={barStatus ? undefined : <GlobalStatusFilter size="md" className="md:hidden" />}
       />
       <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
       {segment && (

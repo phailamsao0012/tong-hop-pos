@@ -22,6 +22,7 @@ import { useGoalShare } from './goal-share-store';
 import { useMetricSettings } from './metric-settings';
 import { PeriodToolbar, PosChips, type OverviewReport } from './overview-view';
 import { GlobalStatusFilter } from './status-filter';
+import { useBarOwns } from './dang-xem-bar';
 import { useApi } from './use-api';
 import { unitFor, useHrUnit } from './team-store';
 import { StaleChip } from './stale-chip';
@@ -127,6 +128,7 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
 
   const ms = useMetricSettings();
   const { preset, start, end, setPreset, setStart, setEnd } = usePeriod();
+  const barStatus = useBarOwns('trang-thai');
   const [posIds, setPosIds] = usePosIds();
   const q = useMemo(() => new URLSearchParams({ start, end, posIds: posIds.join(','), team }), [start, end, posIds, team]);
   // Cùng lời gọi với trang Tổng quan bộ phận (dùng chung bộ nhớ đệm, số khớp nhau).
@@ -185,7 +187,7 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-[13px] font-medium hover:bg-surface-2"><UsersRound size={14} />Tạo team / xếp người<ExternalLink size={12} className="text-ink-3" /></a>
           <StaleChip stale={api.stale} at={api.at} loading={api.loading} error={report ? api.error : null} onRetry={api.reload} />
         </span>} />
-      <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset} onStart={setStart} onEnd={setEnd} loading={api.loading} onReload={api.reload} extra={<GlobalStatusFilter size="md" className="md:hidden" />} />
+      <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset} onStart={setStart} onEnd={setEnd} loading={api.loading} onReload={api.reload} extra={barStatus ? undefined : <GlobalStatusFilter size="md" className="md:hidden" />} />
       <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
       {offices.length > 1 && <SegmentedControl ariaLabel="Chi nhánh" value={curBranch} onChange={setBranch} options={[{ value: ALL, label: 'Mọi chi nhánh' }, ...offices.map((o) => ({ value: o, label: o, icon: Building2 }))]} />}
       {error && !rows && <ErrorBox error={error} onRetry={() => { api.reload(); teamsApi.reload(); }} />}

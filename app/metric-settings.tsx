@@ -80,14 +80,31 @@ export function MetricSettingsButton({ className = '' }: { className?: string })
         <Calculator size={14} aria-hidden="true" /><span className="hidden 2xl:inline">Cách tính</span>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 max-h-[75vh] space-y-2 overflow-y-auto p-2">
-        <Group title="Tỷ lệ chốt so với" value={m.rateBase} options={RATE_BASES} onChange={(rateBase) => setMetricSettings({ rateBase })} />
-        <Group title="Tỷ lệ hoàn chia cho" value={m.returnBase} options={RETURN_BASES} onChange={(returnBase) => setMetricSettings({ returnBase })} />
-        <Group title="Mua thành công gồm" value={m.success} options={SUCCESS_BASES} onChange={(success) => setMetricSettings({ success })} />
-        <p className="border-t px-2 pt-2 text-[11px] text-ink-3">Lưu theo tài khoản: web, app iPhone/Android dùng chung. Khối "Số tham chiếu Pancake" luôn giữ nguyên cách Pancake tính để đối chiếu.</p>
-        {changed && <button type="button" className="w-full rounded-md px-2 py-1.5 text-sm font-medium text-primary hover:bg-surface-2" onClick={resetMetricSettings}>Về mặc định công ty</button>}
+        <MetricSettingsPanel />
       </PopoverContent>
     </Popover>
   );
+}
+
+/** Nội dung "Cách tính" (dùng trong nút riêng và trong menu "Thêm" của thanh trên). */
+export function MetricSettingsPanel() {
+  const m = useMetricSettings();
+  const company = useCompanyDefault();
+  const changed = !same(m, company);
+  return (
+    <>
+      <Group title="Tỷ lệ chốt so với" value={m.rateBase} options={RATE_BASES} onChange={(rateBase) => setMetricSettings({ rateBase })} />
+      <Group title="Tỷ lệ hoàn chia cho" value={m.returnBase} options={RETURN_BASES} onChange={(returnBase) => setMetricSettings({ returnBase })} />
+      <Group title="Mua thành công gồm" value={m.success} options={SUCCESS_BASES} onChange={(success) => setMetricSettings({ success })} />
+      <p className="border-t px-2 pt-2 text-[11px] text-ink-3">Lưu theo tài khoản: web, app iPhone/Android dùng chung. Khối "Số tham chiếu Pancake" luôn giữ nguyên cách Pancake tính để đối chiếu.</p>
+      {changed && <button type="button" className="w-full rounded-md px-2 py-1.5 text-sm font-medium text-primary hover:bg-surface-2" onClick={resetMetricSettings}>Về mặc định công ty</button>}
+    </>
+  );
+}
+
+/** Cách tính đang khác mặc định công ty (chấm báo trên nút "Thêm"). */
+export function useMetricSettingsChanged() {
+  return !same(useMetricSettings(), useCompanyDefault());
 }
 
 // Bảng "trước / sau" cho sếp (Hệ thống): chỉ số nào đã thống nhất cách tính từ 26/09/2026 và giờ chọn được ở đâu.
