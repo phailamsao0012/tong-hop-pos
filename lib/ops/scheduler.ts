@@ -405,7 +405,7 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
           if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await maybeSlimFillNightly(this.env.DB, this.env);
           // Hồ sơ nhân sự tính sẵn (04/12/2026): 03h15–05h00 giờ VN, sau sao lưu 02h30. Bảng nhớ không đổi số báo cáo: ghi thẳng env.DB.
           if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await maybeProfileCacheNightly(this.env.DB, this.env);
-          // Đối chiếu sổ đêm với đơn gốc (06/12/2026): sau 02:45 VN, một lần mỗi đêm, một dòng app_settings; không đổi số báo cáo.
+          // Đối chiếu sổ đêm với đơn gốc (06/12/2026): sau 04:20 VN, một lần mỗi đêm, một dòng app_settings; không đổi số báo cáo.
           if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await doiChieuSoDemNightly(this.env.DB);
         } finally {
           if (tracker.changed()) {

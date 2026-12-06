@@ -7,8 +7,10 @@ import { VN_OFFSET_HOURS, addDays, vnDayStartUtc } from '@/lib/shared/report-tim
 export const DOI_CHIEU_KEY = 'so_dem_doi_chieu';
 /** Số ngày đã qua được đối chiếu mỗi đêm (đủ tháng này và cuối tháng trước). */
 export const DOI_CHIEU_DAYS = 35;
-/** Giờ VN sớm nhất chạy (sau kiểm bảng nhóm 02:30 và sao lưu). */
-const FROM_HOUR = '02:45';
+/** Giờ VN sớm nhất chạy: cửa sổ sổ đêm 04h15–06h (plan bản 2), sau sao lưu 02h30–04h15 và hồ sơ 03h15. */
+const FROM_HOUR = '04:20';
+/** Hết cửa sổ: lỡ đêm nay thì trang vẫn hiện kết quả đêm trước kèm giờ chạy, không chạy ban ngày. */
+const TO_HOUR = '06:00';
 
 type Sum = { orders: number; net: number };
 export type DoiChieuLech = { posId: string; day: string; raw: Sum; stats: Sum };
@@ -46,11 +48,12 @@ export async function readDoiChieuDem(db: D1Database): Promise<DoiChieuDem | nul
   } catch { return null; }
 }
 
-/** Một lần mỗi đêm sau 02:45 VN, khi bảng tổng hợp đã dựng theo ngày tạo đơn: đối chiếu DOI_CHIEU_DAYS ngày đã qua, ghi một dòng. */
+/** Một lần mỗi đêm sau 04:20 VN, khi bảng tổng hợp đã dựng theo ngày tạo đơn: đối chiếu DOI_CHIEU_DAYS ngày đã qua, ghi một dòng. */
 export async function doiChieuSoDemNightly(db: D1Database, now = new Date()) {
   const vn = new Date(now.getTime() + VN_OFFSET_HOURS * 3600000).toISOString();
   const today = vn.slice(0, 10);
-  if (vn.slice(11, 16) < FROM_HOUR || !(await revenueStatsReady(db))) return 0;
+  const hm = vn.slice(11, 16);
+  if (hm < FROM_HOUR || hm >= TO_HOUR || !(await revenueStatsReady(db))) return 0;
   const last = await readDoiChieuDem(db);
   if (last && last.to === addDays(today, -1)) return 0;
   const result = await doiChieuSoDem(db, addDays(today, -DOI_CHIEU_DAYS), addDays(today, -1), now.toISOString());

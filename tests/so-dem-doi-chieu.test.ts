@@ -23,20 +23,21 @@ void test('Đối chiếu đêm: bảng tổng hợp khớp đơn gốc; sửa l
   } finally { raw.close(); }
 });
 
-void test('Đối chiếu đêm: chạy sau 02:45 VN khi bảng đã sẵn, mỗi đêm một lần, trang đọc lại được kết quả', async () => {
+void test('Đối chiếu đêm: chạy sau 04:20 VN khi bảng đã sẵn, mỗi đêm một lần, trang đọc lại được kết quả', async () => {
   const { raw, db } = await demoWorld(DAYS, NOW);
   try {
     const at = (vn: string) => new Date(`${vn}+07:00`);
     assert.equal(await readDoiChieuDem(db), null);
     assert.equal(await doiChieuSoDemNightly(db, at('2026-12-04T03:00:00')), 0, 'bảng chưa dựng theo ngày tạo đơn thì chưa chạy');
     markRevenueReady(raw);
-    assert.equal(await doiChieuSoDemNightly(db, at('2026-12-04T02:30:00')), 0, 'trước 02:45 chưa chạy');
-    assert.ok(await doiChieuSoDemNightly(db, at('2026-12-04T03:00:00')) > 0);
+    assert.equal(await doiChieuSoDemNightly(db, at('2026-12-04T04:15:00')), 0, 'trước 04:20 chưa chạy');
+    assert.equal(await doiChieuSoDemNightly(db, at('2026-12-04T09:00:00')), 0, 'ban ngày không chạy');
+    assert.ok(await doiChieuSoDemNightly(db, at('2026-12-04T04:30:00')) > 0);
     const saved = await readDoiChieuDem(db);
     assert.equal(saved?.to, '2026-12-03');
-    assert.equal(saved?.at, at('2026-12-04T03:00:00').toISOString());
+    assert.equal(saved?.at, at('2026-12-04T04:30:00').toISOString());
     assert.equal(saved?.ok, true);
-    assert.equal(await doiChieuSoDemNightly(db, at('2026-12-04T05:00:00')), 0, 'cùng đêm không chạy lại');
+    assert.equal(await doiChieuSoDemNightly(db, at('2026-12-04T05:50:00')), 0, 'cùng đêm không chạy lại');
     assert.equal((raw.prepare('SELECT COUNT(*) AS n FROM app_settings WHERE key=?').get(DOI_CHIEU_KEY) as { n: number }).n, 1);
   } finally { raw.close(); }
 });
