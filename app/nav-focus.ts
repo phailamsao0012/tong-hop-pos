@@ -26,6 +26,9 @@ export function focusAfterNav(id: string, hint?: Record<string, string>) {
   const started = Date.now();
   const tick = () => {
     const el = document.getElementById(id);
+    // Khối nằm trong phần đang gập (Điều hành, khung mới G2): mở phần đó rồi chờ lượt sau mới cuộn.
+    const gap = el?.closest('[data-gap-closed]');
+    if (gap) { gap.dispatchEvent(new Event('thp-gap-open')); window.setTimeout(tick, 200); return; }
     if (el && !el.classList.contains('is-loading')) {
       el.scrollIntoView({ behavior: motionOK() ? 'smooth' : 'auto', block: 'center' });
       el.classList.add('nav-flash');

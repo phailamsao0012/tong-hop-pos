@@ -155,6 +155,7 @@ const CenterView = lazy(() => import('./center-view').then((m) => ({ default: m.
 const CallsView = lazy(() => import('./calls-view').then((m) => ({ default: m.CallsView })));
 import { MetricChangesCard } from './metric-settings';
 import { ThemMenu } from './them-menu';
+import { useMediaQuery } from './use-media';
 import { DangXemBar, DangXemOwner } from './dang-xem-bar';
 import { boLocCua, type BoLoc } from '@/lib/shared/bo-loc-trang';
 import { PRESETS, type PresetKey } from '@/lib/shared/periods';
@@ -1016,6 +1017,8 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   const deptPage = !!activeDept && DEPT_PAGE_KEYS.includes(activeDept);
   // Hàng "Đang xem" (khung mới G2): trang khai bộ lọc nào ở lib/shared/bo-loc-trang.ts thì hàng giữ bộ lọc đó, ô chọn trong trang tự ẩn.
   const barFilters = boLocCua(view);
+  // Màn hình TV của Điều hành chỉ có ở màn từ 1280px (center-view.tsx).
+  const tvRoom = useMediaQuery('(min-width: 1280px)');
   const barOn = !presenting && user.role !== 'mentor' && barFilters.length > 0;
   const barKey = barOn ? barFilters.join(',') : '';
   const barOwns = useMemo(() => new Set<BoLoc>(barKey ? (barKey.split(',') as BoLoc[]) : []), [barKey]);
@@ -1681,7 +1684,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
           <SyncPill lastSyncAt={lastSyncIso} state={syncState} detail={syncDetail} busy={refresh.busy} className="hidden lg:inline-flex" />
           </>}
           {user.role === 'mentor' && <span className="ml-auto" />}
-          <ThemMenu onPresent={user.role !== 'mentor' ? startPresenting : undefined} showMetrics={user.role !== 'mentor'}
+          <ThemMenu onPresent={user.role !== 'mentor' ? startPresenting : undefined} onTv={view === 'center' && tvRoom ? () => window.dispatchEvent(new Event('thp-tv')) : undefined} showMetrics={user.role !== 'mentor'}
               onCopyPath={() => { const r = routeOf(view, activeDept); const blk = blockOf(view, window.location.hash); const url = window.location.origin + (r?.path ?? window.location.pathname) + (blk ? `#${blk.id}` : ''); void navigator.clipboard?.writeText(url).then(() => toast('Đã sao chép đường dẫn')).catch(() => toast(url)); }} />
           <div className="user">
             <button type="button" title="Bảo mật tài khoản" aria-label="Bảo mật tài khoản" onClick={() => setView('security')} className="grid size-[26px] max-md:size-8 pointer-coarse:size-8 place-items-center rounded-full bg-primary text-[10.5px] font-semibold tracking-[.02em] text-primary-ink transition-colors duration-[var(--dur)] hover:bg-primary-2">{initials(user.displayName)}</button>

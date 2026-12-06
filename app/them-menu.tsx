@@ -4,7 +4,7 @@
 // (Trình chiếu, Cách tính, Sáng/Tối, Sao chép đường dẫn) vào một menu thả, mỗi việc tới được trong ≤ 2 lần bấm.
 // Bộ lọc (bộ phận, văn phòng, team, trạng thái đơn) không nằm ở đây mà ở hàng "Đang xem" (app/dang-xem-bar.tsx).
 import { useState, useSyncExternalStore } from 'react';
-import { Calculator, ChevronLeft, ChevronRight, Copy, Ellipsis, MonitorPlay } from 'lucide-react';
+import { Calculator, ChevronLeft, ChevronRight, Copy, Ellipsis, MonitorPlay, Tv } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
 import { useMediaQuery } from './use-media';
@@ -32,9 +32,10 @@ function useNewHint(): boolean {
 
 const ROW = 'flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-sm text-ink hover:bg-surface-2 focus-visible:bg-surface-2';
 
-export function ThemMenu({ onPresent, onCopyPath, showMetrics = true }: {
+export function ThemMenu({ onPresent, onCopyPath, onTv, showMetrics = true }: {
   /** Trình chiếu toàn màn hình; không truyền thì không hiện mục này. */ onPresent?: () => void;
   /** Sao chép đường dẫn trang đang mở. */ onCopyPath?: () => void;
+  /** Màn hình TV (chỉ trang Điều hành, màn rộng). */ onTv?: () => void;
   /** Mục "Cách tính" (ẩn với tài khoản không xem báo cáo). */ showMetrics?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -55,6 +56,7 @@ export function ThemMenu({ onPresent, onCopyPath, showMetrics = true }: {
         ) : (
           <>
             {onPresent && <button type="button" className={ROW} onClick={() => { close(); onPresent(); }}><MonitorPlay size={15} aria-hidden="true" />Trình chiếu<span className="ml-auto text-[11px] text-ink-3">Esc để thoát</span></button>}
+            {onTv && <button type="button" className={ROW} onClick={() => { close(); onTv(); }}><Tv size={15} aria-hidden="true" />Màn hình TV<span className="ml-auto text-[11px] text-ink-3">Esc để thoát</span></button>}
             {showMetrics && <button type="button" className={ROW} onClick={() => setPanel('metrics')}>
               <Calculator size={15} aria-hidden="true" />Cách tính tỷ lệ
               {metricsChanged && <span className="rounded-full bg-warn-bg px-1.5 text-[10.5px] font-bold text-warn">đã đổi</span>}
