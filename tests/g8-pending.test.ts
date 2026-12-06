@@ -66,6 +66,8 @@ void test('G8: repeated existing/new customers and orders use the latest pending
           const snapshot = Object.fromEntries(tables.map((table) => [table, f.raw.prepare(`SELECT * FROM ${table} ORDER BY id`).all().map((r) => {
             const row = { ...r }; delete row.fetched_at;
             if (table.startsWith('stats_') || table.startsWith('customer_') && table !== 'customer_notes') delete row.updated_at;
+            // Cột KPI ngày ever_closed_* (sổ đêm 06/12/2026) chưa có trong mã cũ: đối chiếu riêng ở tests/so-dem-kpi.test.ts.
+            delete row.ever_closed_orders; delete row.ever_closed_net;
             return row;
           })]));
           if (mode.startsWith('orders')) assert.ok(snapshot.customer_stats.length > 0, 'customer totals must be exercised');

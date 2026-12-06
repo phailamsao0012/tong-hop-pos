@@ -1,5 +1,6 @@
 import { maybeSlimFillNightly } from '@/lib/reports/mkt-slim-fill';
 import { maybeProfileCacheNightly } from '@/lib/reports/staff-profile-cache';
+import { doiChieuSoDemNightly } from '@/lib/reports/so-dem-doi-chieu';
 import { SEGMENT_EPOCH, SEGMENT_READY_KEY, SEGMENT_READY_VALUE, backfillSegmentMonth, segmentMonths, checkSegmentStatsNightly } from '@/lib/reports/stats';
 import { backfillMarketerIds } from '@/lib/teams/marketer-ids';
 import { backfillCallsCoverage } from '@/lib/reports/calls-coverage';
@@ -10,7 +11,8 @@ import { DEFAULT_BUDGET, WRITE_LIMIT_ERROR, buildStatsMonth, runScheduledSync } 
 import { MKT_EPOCH, MKT_READY_KEY, buildMktMonth } from '@/lib/reports/stats-mkt';
 import { STATS_EPOCH, markStatsDailyDone } from '@/lib/reports/stats';
 import { SELLER_PRODUCT_EPOCH, SELLER_PRODUCT_READY_KEY, SENT_AT_EPOCH, SENT_AT_READY_KEY, buildSellerProductMonth, countSentEstimatedMonth, fillClosedAtMonth, fillSentAtMonth } from '@/lib/reports/stats';
-import { DAY_EXPR } from '@/lib/reports/stats';
+import { VN_OFFSET_HOURS } from '@/lib/shared/report-time';
+import { DAY_EXPR, KPI_EPOCH, KPI_READY_KEY, fillEverClosedMonth } from '@/lib/reports/stats';
 import { buildCustomerStatsMonth } from '@/lib/reports/customer-stats';
 import { runAlerts } from '@/lib/bot/alerts';
 import { flushRecruitNotifications, nextRecruitFlushAt } from '@/lib/teams/recruit';
@@ -59,6 +61,9 @@ type State = {
   /** (POS:tháng) còn phải điền giờ gửi first_sent_at (migration 0043); null = chưa liệt kê. */
   sentPending?: string[] | null;
   sentEpoch?: number;
+  /** (POS:tháng) còn phải điền cột KPI ngày ever_closed_* của stats_daily (sổ đêm 06/12/2026); null = chưa liệt kê. */
+  kpiPending?: string[] | null;
+  kpiEpoch?: number;
   /** POS đã liệt kê tháng để điền giờ gửi: POS thêm vào giữa chừng phải điền nốt rồi mới bật cờ (QA 10/10/2026). */
   sentPos?: string[];
   /** Demo: phiên bản thế giới ảo lúc liệt kê việc lần trước; đổi thì liệt kê lại hết (27/11/2026). */
@@ -94,6 +99,7 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
     if (state.mktEpoch !== MKT_EPOCH) { state.mktEpoch = MKT_EPOCH; state.mktPending = null; }
     if (state.segmentEpoch !== SEGMENT_EPOCH) { state.segmentEpoch = SEGMENT_EPOCH; state.segmentPending = null; }
     if (state.sentEpoch !== SENT_AT_EPOCH) { state.sentEpoch = SENT_AT_EPOCH; state.sentPending = null; }
+    if (state.kpiEpoch !== KPI_EPOCH) { state.kpiEpoch = KPI_EPOCH; state.kpiPending = null; }
     return state;
   }
 
@@ -287,6 +293,23 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
           .bind(SENT_AT_READY_KEY, String(SENT_AT_EPOCH), new Date().toISOString()).run();
       }
     }
+    // Cột KPI ngày (ever_closed_*, sổ đêm 06/12/2026): điền tháng cũ chỉ ban đêm 22h–06h VN (luật điền lịch sử), mới trước cũ sau, ngắn như trên.
+    // Đơn mới đã có cột này qua rebuildStats; hết danh sách thì ghi cờ để KPI ngày đọc bảng.
+    const vnHm = new Date(Date.now() + VN_OFFSET_HOURS * 3600000).toISOString().slice(11, 16);
+    if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00')) {
+      if (s.kpiPending == null) s.kpiPending = await listMonths();
+      while (s.kpiPending.length && light()) {
+        const [posId, month] = s.kpiPending[0].split(':');
+        writes += await fillEverClosedMonth(db, posId, month);
+        s.kpiPending.shift();
+        await this.ctx.storage.put('state', { ...s, writesUsed: s.writesUsed + writes });
+      }
+      if (!s.kpiPending.length) {
+        const r = await db.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at WHERE app_settings.value IS NOT excluded.value')
+          .bind(KPI_READY_KEY, String(KPI_EPOCH), new Date().toISOString()).run();
+        writes += Number(r.meta?.rows_written ?? 0);
+      }
+    }
     return writes;
   }
 
@@ -404,6 +427,8 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
           if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await maybeSlimFillNightly(this.env.DB, this.env);
           // Hồ sơ nhân sự tính sẵn (04/12/2026): 03h15–05h00 giờ VN, sau sao lưu 02h30. Bảng nhớ không đổi số báo cáo: ghi thẳng env.DB.
           if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await maybeProfileCacheNightly(this.env.DB, this.env);
+          // Đối chiếu sổ đêm với đơn gốc (06/12/2026): sau 04:20 VN, một lần mỗi đêm, một dòng app_settings; không đổi số báo cáo.
+          if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await doiChieuSoDemNightly(this.env.DB);
         } finally {
           if (tracker.changed()) {
             // Một dòng app_settings: cộng vào hạn mức ngày, không tính vào giai đoạn "stats" của bảng lượt ghi.

@@ -1,6 +1,7 @@
 // Chế độ demo (04/10/2026, anh Vũ): cùng mã nguồn với web thật, chạy ở một Worker riêng (DEMO_MODE=1) với kho dữ liệu D1 riêng.
 // Pancake POS và web nhân sự được thay bằng bản giả (lib/demo/world.ts) nên đồng bộ, số liệu ngày, KPI, báo cáo chạy đúng công thức thật
 // trên người và số ảo. Không có đường nào từ bản demo chạm tới dữ liệu thật: khác Worker, khác D1, không có khóa Pancake, không nối web nhân sự.
+import { KHACH_KY_META } from '@/lib/reports/khach-ky';
 import { clearSlimPos } from '@/lib/reports/mkt-slim';
 import { env } from 'cloudflare:workers';
 import { hashPassword } from '@/lib/auth/auth';
@@ -137,6 +138,8 @@ async function resetWorldIfChanged() {
   // Kéo lại từ đầu (Đầu não 27/11/2026: đổi WORLD_VERSION mà file trạng thái hẹn giờ cũ còn mốc nước / con trỏ thì demo không kéo lại đơn):
   // xoá con trỏ lịch sử, mốc nước đơn vừa sửa, giờ đồng bộ; bộ hẹn giờ thấy demo_world đổi thì liệt kê lại việc dựng số liệu (lib/ops/scheduler.ts).
   await db.prepare('UPDATE pos_shops SET cursor=NULL, recent_watermark=NULL, recent_cursor=NULL, last_sync_at=NULL, products_synced_at=NULL').run();
+  // Đơn gốc vừa xoá hết không qua đồng bộ: bỏ tập khách kỳ đang chạy để trang đếm đơn gốc tới lần dựng đêm sau (lib/reports/khach-ky.ts).
+  await db.prepare(`DELETE FROM app_settings WHERE key='${KHACH_KY_META}'`).run();
   await db.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('demo_world',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at")
     .bind(WORLD_VERSION, new Date().toISOString()).run();
 }

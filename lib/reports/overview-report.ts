@@ -4,10 +4,12 @@ import { segmentStatsReady } from '@/lib/reports/stats';
 import { env } from 'cloudflare:workers';
 import { POS } from '@/lib/shared/report-model';
 import { compareWindow, comparePeriod, vnRangeUtc } from '@/lib/shared/report-time';
-import { CLOSED, NET, PRODUCT_COLUMNS, STAT_COLUMNS, STATUS_GROUPS, ensureStatsSchema, sellerProductStatsReady, type GroupKey } from '@/lib/reports/stats';
+import { PRODUCT_COLUMNS, STAT_COLUMNS, STATUS_GROUPS, ensureStatsSchema, sellerProductStatsReady, type GroupKey } from '@/lib/reports/stats';
 import { parseCursor } from '@/lib/pancake/sync';
 import { HIDDEN_STAFF_SQL, countedFilter, teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
 
+import { readDoiChieuDem } from '@/lib/reports/so-dem-doi-chieu';
+import { khachKyCounts } from '@/lib/reports/khach-ky';
 import { segmentsFor, EMPTY_ORDER_FILTERS, closedDate, closedWhere, orderFilterSql, segmentedStats, type OrderFilters } from '@/lib/pancake/order-segments';
 
 type Row = Record<string, number | string | null>;
@@ -80,7 +82,12 @@ async function periodReport(
   // Số khách: SĐT khác nhau của đơn tạo trong kỳ (all) và của đơn chốt tạo trong kỳ (closed).
   const customerWhere = `pos_id IN (${posPlaceholders}) AND phone IS NOT NULL AND phone<>'' AND status_code<>7${employeeFilter}${rawFilter.sql}`;
   const customerBinds = [...posIds, ...employeeIds, ...rawFilter.binds];
-  const [total, byPos, series, byEmployee, byEmployeePos, byProduct, customers, closedCustomers, employeeSeries, recon] = await db.batch([
+  // Số khách tuần này / tháng này (sổ đêm, cách C' 06/12/2026): tập tính sẵn + SĐT có đơn đổi từ lúc dựng, ra đúng số đếm đơn gốc.
+  // Có lọc người / chi nhánh / nhóm hàng / trạng thái, kỳ khác, hoặc tập chưa dùng được thì đếm đơn gốc như trước.
+  const plain = !cutoffUtc && !employeeIds.length && !unit && rawFilter.sql === '' && filters.status.isDefault;
+  const fastCustomers = plain ? await khachKyCounts(db, { posIds, start, end, team, plain }) : null;
+  const none = db.prepare('SELECT NULL AS pos_id WHERE 0');
+  const [total, byPos, series, byEmployee, byEmployeePos, byProduct, customers, closedCustomers, employeeSeries] = await db.batch([
     stats(`SELECT ${sumColumns} FROM stats_daily WHERE ${where}`).bind(...binds),
     stats(`SELECT pos_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY pos_id`).bind(...binds),
     stats(`SELECT ${bucketOf(groupBy)} AS bucket, pos_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY bucket, pos_id ORDER BY bucket`).bind(...binds),
@@ -93,27 +100,21 @@ async function periodReport(
       ? db.prepare(`SELECT pos_id, product_id, MAX(name) AS name, ${sumProductColumns} FROM stats_daily_seller_product WHERE ${where} GROUP BY pos_id, product_id ORDER BY closed_total DESC LIMIT 200`).bind(...binds)
       : db.prepare(virtual.sql + `SELECT pos_id, product_id, MAX(name) AS name, ${sumProductColumns} FROM stats_daily_product WHERE pos_id IN (${posPlaceholders}) AND day>=? AND day<=? GROUP BY pos_id, product_id ORDER BY closed_total DESC LIMIT 200`).bind(...virtual.binds, ...posIds, start, end),
     // Số khách: đếm SĐT khác nhau trong kỳ (đọc bảng đơn theo index pos_id+created_at).
-    db.prepare(`SELECT pos_id, COUNT(DISTINCT phone) AS all_customers FROM raw_pos_orders WHERE ${customerWhere} AND created_at>=? AND created_at<? GROUP BY pos_id`)
+    fastCustomers ? none : db.prepare(`SELECT pos_id, COUNT(DISTINCT phone) AS all_customers FROM raw_pos_orders WHERE ${customerWhere} AND created_at>=? AND created_at<? GROUP BY pos_id`)
       .bind(...customerBinds, startUtc, endUtc),
-    db.prepare(`SELECT pos_id, COUNT(DISTINCT phone) AS closed_customers FROM raw_pos_orders WHERE ${customerWhere} AND ${closedWhere(filters)} AND ${closedDate(filters)}>=? AND ${closedDate(filters)}<? GROUP BY pos_id`)
+    fastCustomers ? none : db.prepare(`SELECT pos_id, COUNT(DISTINCT phone) AS closed_customers FROM raw_pos_orders WHERE ${customerWhere} AND ${closedWhere(filters)} AND ${closedDate(filters)}>=? AND ${closedDate(filters)}<? GROUP BY pos_id`)
       .bind(...customerBinds, startUtc, endUtc),
     // Chuỗi theo nhân viên × ngày (cho sparkline so sánh nhân viên).
     stats(`SELECT seller_id, day, SUM(closed_orders) AS closed_orders, SUM(assigned_orders) AS assigned_orders, SUM(closed_net) AS closed_net FROM stats_daily WHERE ${where} GROUP BY seller_id, day`).bind(...binds),
-    // Đối chiếu: đếm lại đơn chốt, doanh số và doanh thu THẲNG từ đơn gốc theo ngày tạo đơn (chỉ mục idx_raw_orders_pos_created),
-    // độc lập với bảng stats_daily; giao diện so hai kết quả và báo vàng nếu lệch.
-    db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(current_total,0)),0) AS gross, COALESCE(SUM(${NET}),0) AS net FROM raw_pos_orders
-      WHERE pos_id IN (${posPlaceholders}) AND ${closedDate(filters)}>=? AND ${closedDate(filters)}<? AND ${closedWhere(filters)}${employeeFilter}${rawFilter.sql}`).bind(...posIds, startUtc, endUtc, ...employeeIds, ...rawFilter.binds),
   ]);
-  const reconRow = (recon.results[0] as Row) ?? null;
-  const reconcile = reconRow ? { orders: Number(reconRow.n ?? 0), gross: Number(reconRow.gross ?? 0), net: Number(reconRow.net ?? 0), discount: Number(reconRow.gross ?? 0) - Number(reconRow.net ?? 0) } : null;
   const closedMap = new Map((closedCustomers.results as Row[]).map((r) => [String(r.pos_id), Number(r.closed_customers)]));
   const customerMap = new Map<string, { all: number; closed: number }>();
   for (const r of customers.results as Row[]) customerMap.set(String(r.pos_id), { all: Number(r.all_customers), closed: closedMap.get(String(r.pos_id)) ?? 0 });
   for (const [posId, closed] of closedMap) if (!customerMap.has(posId)) customerMap.set(posId, { all: 0, closed });
+  if (fastCustomers) for (const [posId, c] of fastCustomers) customerMap.set(posId, c);
   const totalCustomers = [...customerMap.values()].reduce((a, c) => ({ all: a.all + c.all, closed: a.closed + c.closed }), { all: 0, closed: 0 });
   return {
     period: { start, end },
-    reconcile,
     total: toMetrics((total.results[0] as Row) ?? null, totalCustomers),
     byPos: (byPos.results as Row[]).map((r) => ({ posId: String(r.pos_id), ...toMetrics(r, customerMap.get(String(r.pos_id)) ?? { all: 0, closed: 0 }) })),
     series: (series.results as Row[]).map((r) => ({ bucket: String(r.bucket), posId: String(r.pos_id), ...toMetrics(r) })),
@@ -173,7 +174,7 @@ export async function overviewReport(options: OverviewOptions) {
   const now = (f: OrderFilters | undefined) => periodReport(posIds, start, end, groupBy, employeeIds, options.team ?? 'all', f, null, unit);
   const before = (f: OrderFilters | undefined) => cmpWindow
     ? periodReport(posIds, cmpWindow.start, cmpWindow.end, groupBy, employeeIds, options.team ?? 'all', f, cmpWindow.cutoff ? cmpWindow.endUtc : null, unit) : null;
-  const [currentRaw, previousRaw, currentBase, previousBase, shops, names, products, left] = await Promise.all([
+  const [currentRaw, previousRaw, currentBase, previousBase, shops, names, products, left, nightCheck] = await Promise.all([
     now(options.filters),
     before(options.filters),
     grouped ? now(allProducts) : null,
@@ -184,6 +185,8 @@ export async function overviewReport(options: OverviewOptions) {
     env.DB.prepare(`SELECT pos_id,product_id,MAX(product_name) AS name FROM pos_products WHERE pos_id IN (${posIds.map(() => '?').join(',')}) GROUP BY pos_id,product_id`)
       .bind(...posIds).all<{ pos_id: string; product_id: string; name: string }>(),
     env.DB.prepare(HIDDEN_STAFF_SQL).all<{ user_id: string }>(),
+    // Đối chiếu với đơn gốc: đọc kết quả lần chạy đêm gần nhất (sổ đêm 06/12/2026), không đếm lại đơn gốc mỗi lần mở trang.
+    readDoiChieuDem(env.DB),
   ]);
   // Người đã nghỉ theo web nhân sự hoặc đã bị xoá khỏi mọi POS (02/11/2026): không hiện trong bảng theo nhân viên (tổng của cửa hàng vẫn giữ nguyên).
   const gone = new Set(left.results.map((r) => r.user_id));
@@ -244,6 +247,7 @@ export async function overviewReport(options: OverviewOptions) {
     }),
     syncedAt: shops.results.map((s) => s.last_sync_at).filter(Boolean).sort((a, b) => String(a).localeCompare(String(b)))[0] ?? null,
     current: withNames(current),
+    nightCheck,
     compare: previous ? withNames(previous) : null,
     departments: [...new Set(names.results.map((r) => r.department).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'vi')),
     definitions: {

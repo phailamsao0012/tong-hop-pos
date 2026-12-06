@@ -20,6 +20,7 @@ import { COMPANY_START_MONTH, addDays, todayVn, vnDayStartUtc } from '@/lib/shar
 import { autoMapShops } from '@/lib/pancake/shop-map';
 import { NOT_CLOSED_CODES, markDirtyOrder, monthDays, rebuildStats, type DirtyBuckets } from '@/lib/reports/stats';
 import { markDirtyCustomer, rebuildCustomerStats, type DirtyCustomers } from '@/lib/reports/customer-stats';
+import { markKhachKyDirty } from '@/lib/reports/khach-ky';
 import { toIso } from '@/lib/teams/hr-link';
 
 // Lịch sử được lấy từ tháng hiện tại lùi dần về `oldestMonth` (đơn mới ưu tiên trước).
@@ -402,6 +403,8 @@ export async function syncRecent(db: D1Database, shop: ShopRow, apiKey: string, 
   } finally {
     writes += await rebuildStats(db, dirty);
     writes += await rebuildCustomerStats(db, dirtyCustomers);
+    // Số khách kỳ đang chạy (lib/reports/khach-ky.ts): ghi lại SĐT có đơn đổi để lần xem sau đếm lại đúng SĐT đó.
+    writes += await markKhachKyDirty(db, dirtyCustomers);
   }
   const watermark = new Date(Math.min(mark!, Date.now())).toISOString();
   const recentCursor = caughtUp ? null : cursorJson();
@@ -483,6 +486,7 @@ export async function syncBackfill(db: D1Database, shop: ShopRow, apiKey: string
   let writes = await writeBatched(db, statements);
   writes += await rebuildStats(db, dirty);
   writes += await rebuildCustomerStats(db, dirtyCustomers);
+  writes += await markKhachKyDirty(db, dirtyCustomers);
   const finalStatements = [
     // history_start chỉ lùi về trước, không tiến lên (khi duyệt lại lịch sử từ tháng hiện tại).
     db.prepare("UPDATE pos_shops SET cursor=?,status='connected',last_error=NULL,history_start=MIN(COALESCE(history_start,?),?) WHERE id=?")

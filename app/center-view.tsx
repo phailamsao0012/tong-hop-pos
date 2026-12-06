@@ -505,7 +505,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
         <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-12">
           {/* Thẻ "Mục tiêu tháng" gộp vào khối "Tiến độ tháng" bên dưới (đợt S, 06/12/2026); màn hình TV vẫn giữ thẻ này. */}
           {kpis.filter((k) => k.key !== 'goal').map((k, i) => kpiCard(k, i < 4 ? 'lg:col-span-3' : 'lg:col-span-6'))}
-          <ReconcileLine className="col-span-full" totals={{ ...cur, reconcile: report?.current.reconcile }} />
+          <ReconcileLine className="col-span-full" check={report?.nightCheck} />
         </div>
       ) : firstLoad(false, 'overview') ? <SkeletonKpis count={6} /> : null}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
