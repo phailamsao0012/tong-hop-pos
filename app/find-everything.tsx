@@ -8,11 +8,13 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
 import { Command as CommandPrimitive } from 'cmdk';
 import {
+  CalendarDays,
   Clock,
   FileText,
   Loader2,
@@ -50,6 +52,7 @@ type Emp = {
   active: boolean;
 };
 type TaskRow = { id: string; no: number; title: string };
+type MeetingRow = { id: string; no: number; title: string; start_at: string };
 
 const RECENT_KEY = 'thp_tim_gan_day';
 function readRecent(): string[] {
@@ -108,7 +111,39 @@ export function useFindEverythingKey(open: () => void) {
 
 // Danh sách nhân viên / việc tải một lần mỗi phiên, dùng lại cho các lần mở sau.
 let empCache: Emp[] | null = null,
-  taskCache: TaskRow[] | null = null;
+  taskCache: TaskRow[] | null = null,
+  meetingCache: MeetingRow[] | null = null;
+
+/** Khung ô tìm trên điện thoại bám theo màn đang nhìn (visualViewport), không theo bề rộng trang:
+ *  trang có hàng nút rộng hơn màn thì khung cũ lệch trái, chữ bị cắt (đánh giá Ctrl K 06/12/2026). Màn ≥ 640px giữ cách căn giữa cũ. */
+function useViewportBox(): CSSProperties | undefined {
+  const [box, setBox] = useState<CSSProperties | undefined>();
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const update = () => {
+      const w = vv?.width ?? document.documentElement.clientWidth;
+      if (w >= 640) {
+        setBox(undefined);
+        return;
+      }
+      setBox({
+        left: (vv?.offsetLeft ?? 0) + 12,
+        width: w - 24,
+        maxWidth: 'none',
+      });
+    };
+    update();
+    vv?.addEventListener('resize', update);
+    vv?.addEventListener('scroll', update);
+    window.addEventListener('resize', update);
+    return () => {
+      vv?.removeEventListener('resize', update);
+      vv?.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+  return box;
+}
 
 /** Dashboard chỉ gắn ô này khi đang mở, nên mỗi lần mở là ô trống và "Mở gần đây" mới. */
 export function FindEverything({
@@ -132,6 +167,8 @@ export function FindEverything({
   const [recent] = useState(readRecent);
   const [emps, setEmps] = useState<Emp[] | null>(empCache);
   const [tasks, setTasks] = useState<TaskRow[] | null>(taskCache);
+  const [meetings, setMeetings] = useState<MeetingRow[] | null>(meetingCache);
+  const box = useViewportBox();
   const query = q.trim();
 
   useEffect(() => {
@@ -161,7 +198,24 @@ export function FindEverything({
       live = false;
     };
   }, [workBoss, wantTask, tasks]);
-  const loading = (canProfile && !emps) || (workBoss && wantTask && !tasks);
+  const wantMeeting = taskNo(query)?.kind === 'meeting';
+  useEffect(() => {
+    if (!workBoss || !wantMeeting || meetings) return;
+    let live = true;
+    void apiJson<{ meetings: MeetingRow[] }>('/api/giao-viec/hop')
+      .catch(() => ({ meetings: [] as MeetingRow[] }))
+      .then((d) => {
+        meetingCache = d.meetings;
+        if (live) setMeetings(d.meetings);
+      });
+    return () => {
+      live = false;
+    };
+  }, [workBoss, wantMeeting, meetings]);
+  const loading =
+    (canProfile && !emps) ||
+    (workBoss && wantTask && !tasks) ||
+    (workBoss && wantMeeting && !meetings);
 
   const canAsk = can('ai-ask');
   const pages = useMemo(
@@ -191,6 +245,12 @@ export function FindEverything({
     const t = taskNo(query);
     return t?.kind === 'task' ? tasks?.find((x) => x.no === t.no) : undefined;
   }, [query, tasks]);
+  const meeting = useMemo(() => {
+    const t = taskNo(query);
+    return t?.kind === 'meeting'
+      ? meetings?.find((x) => x.no === t.no)
+      : undefined;
+  }, [query, meetings]);
   const numeric = looksNumeric(query);
 
   const close = () => onOpenChange(false);
@@ -215,6 +275,12 @@ export function FindEverything({
   };
   const customers = byView('customers'),
     orders = byView('raw-orders');
+  // "Tìm khách" chỉ khi chữ gõ không khớp trang nào (giống tên người) hoặc là số (đợt 1 sửa Ctrl K, 06/12/2026).
+  const showCustomer =
+    query.length >= 2 &&
+    !!customers &&
+    can('customers') &&
+    (numeric || (!pages.length && !taskNo(query)));
   const showSkeleton = !!query && loading && !pages.length && !people.length;
 
   return (
@@ -223,7 +289,8 @@ export function FindEverything({
       onOpenChange={onOpenChange}
       title="Tìm mọi thứ"
       description="Tìm trang, nhân viên, việc, khách, đơn"
-      className="top-[10%] grid-cols-[minmax(0,1fr)] sm:top-1/3 sm:max-w-xl"
+      className="top-[10%] grid-cols-[minmax(0,1fr)] max-sm:translate-x-0 sm:top-1/3 sm:max-w-xl"
+      style={box}
     >
       <CommandPrimitive
         shouldFilter={false}
@@ -261,19 +328,6 @@ export function FindEverything({
             <CommandEmpty>
               Không thấy “{query}”. Thử gõ ít chữ hơn, hoặc không dấu.
             </CommandEmpty>
-          )}
-          {canAsk && query && (
-            <CommandGroup>
-              <CommandItem value="hoi-ai" onSelect={askAi} className="py-2">
-                <Sparkles className="text-brand" aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate">
-                  Hỏi AI: “{query}”
-                </span>
-                <kbd className="ml-auto shrink-0 rounded border border-line px-1.5 text-[11px] text-ink-3">
-                  Tab
-                </kbd>
-              </CommandItem>
-            </CommandGroup>
           )}
           {!query && recentRoutes.length > 0 && (
             <CommandGroup heading="Mở gần đây">
@@ -319,14 +373,16 @@ export function FindEverything({
             </CommandGroup>
           )}
           {(task ||
+            meeting ||
             people.length > 0 ||
-            (query.length >= 2 && customers && can('customers')) ||
+            showCustomer ||
             (numeric && orders && can('raw-orders'))) && (
             <CommandSeparator className="my-1" />
           )}
           {(task ||
+            meeting ||
             people.length > 0 ||
-            (query.length >= 2 && customers && can('customers')) ||
+            showCustomer ||
             (numeric && orders && can('raw-orders'))) && (
             <CommandGroup heading="Bản ghi">
               {task &&
@@ -346,6 +402,23 @@ export function FindEverything({
                     </CommandItem>
                   ) : null;
                 })()}
+              {meeting &&
+                (() => {
+                  const hop = byView('giao-viec-hop');
+                  return hop && can('giao-viec-hop') ? (
+                    <CommandItem
+                      value={`meeting-${meeting.id}`}
+                      onSelect={() => go(hop, { 'gv.meeting': meeting.id })}
+                    >
+                      <CalendarDays aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate">
+                        <strong className="num">H{meeting.no}</strong> ·{' '}
+                        {meeting.title}
+                      </span>
+                      <small className="shrink-0 text-ink-3">Họp</small>
+                    </CommandItem>
+                  ) : null;
+                })()}
               {people.map((e) => (
                 <CommandItem
                   key={e.id}
@@ -360,7 +433,7 @@ export function FindEverything({
                   <small className="shrink-0 text-ink-3">Hồ sơ nhân sự</small>
                 </CommandItem>
               ))}
-              {query.length >= 2 && customers && can('customers') && (
+              {showCustomer && (
                 <CommandItem
                   value="khach"
                   onSelect={() => go(customers, { 'cust.q': query })}
@@ -388,6 +461,19 @@ export function FindEverything({
                   </small>
                 </CommandItem>
               )}
+            </CommandGroup>
+          )}
+          {canAsk && query && (
+            <CommandGroup heading="Hỏi AI">
+              <CommandItem value="hoi-ai" onSelect={askAi} className="py-2">
+                <Sparkles className="text-brand" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">
+                  Hỏi AI: “{query}”
+                </span>
+                <kbd className="ml-auto shrink-0 rounded border border-line px-1.5 text-[11px] text-ink-3">
+                  Tab
+                </kbd>
+              </CommandItem>
             </CommandGroup>
           )}
           {showSkeleton && (
@@ -426,7 +512,11 @@ function PageItem({
     <CommandItem value={r.path} onSelect={onSelect} className="py-2">
       {icon}
       <span className="min-w-0 flex-1 truncate">
-        {r.trail.length > 1 && <span className="text-ink-3">{r.trail.slice(0, -1).join(' › ')} › </span>}
+        {r.trail.length > 1 && (
+          <span className="text-ink-3">
+            {r.trail.slice(0, -1).join(' › ')} ›{' '}
+          </span>
+        )}
         {r.trail.at(-1)}
       </span>
       <small className="hidden max-w-[45%] shrink truncate font-mono text-[11px] text-ink-3 sm:block">
