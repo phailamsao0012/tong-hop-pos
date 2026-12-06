@@ -15,6 +15,7 @@ import {
 } from '@/lib/zalo/report-schedule';
 import { ChartCard, Definitions, ErrorBox, SegmentedControl, SkeletonTable, StatusChip, toast } from './ui-kit';
 import { workApi } from './giao-viec-view';
+import { GiaoViecNguoiNhan } from './giao-viec-nguoi-nhan-view';
 
 type Data = { schedule: ReportSchedule; customized: boolean; morningBrief: boolean; slotReports: boolean; remindBeforeMeetingMin: number; owner: boolean };
 /** Phút nhắc trước giờ họp; giá trị đang lưu lạ (đặt ở Danh bạ Zalo) vẫn hiện được. */
@@ -234,6 +235,9 @@ export function GiaoViecBaoCaoView() {
         <button type="button" className="btn primary" disabled={busy} onClick={() => void save()}><Save size={14} />{busy ? 'Đang lưu…' : 'Lưu cài đặt'}</button>
         <button type="button" className="btn" disabled={busy} onClick={() => { setSchedule(DEFAULT_REPORT_SCHEDULE); setOn({ morning: true, slots: true }); setRemind(DEFAULT_REMIND); }}>Về lịch mặc định</button>
       </div>
+
+      {/* Ai nhận báo cáo nào (04/12/2026): bảng riêng, nút lưu riêng (chỉ chủ hệ thống). */}
+      <GiaoViecNguoiNhan />
 
       <Definitions items={[
         'Mặc định (chưa chỉnh): báo cáo sáng 08:00, báo cáo ca 12:00, 17:00, 22:00, hằng ngày, đủ mọi mục; sếp nhận bản gộp có luỹ kế; nhắc việc quá hạn 08:00; nhắc họp trước 60 phút — đúng như trước khi có trang này.',
