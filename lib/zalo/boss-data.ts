@@ -15,6 +15,7 @@ import { WEB_TEAMS_KEY, parseWebTeams } from '@/lib/teams/web-teams';
 import { mktAnalytics } from '@/lib/reports/mkt-analytics';
 import { marketingOverview } from '@/lib/reports/marketing-overview';
 import { vanDonCarriers } from '@/lib/reports/van-don-carriers';
+import { vanDonByPos } from '@/lib/reports/van-don-by-pos';
 import { AFTER_PACK_CANCELLED_SQL, AFTER_PACK_RETURNED_SQL, PACKED_SQL } from '@/lib/reports/van-don';
 import { KPI2_KEY, parseKpi2 } from '@/lib/kpi/kpi2';
 import { UNASSIGNED_TEAM } from '@/lib/teams/marketing-teams';
@@ -211,6 +212,8 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
   const ship = await vanDonCarriers(posIds, day, day, cut).catch(() => null);
   // Ảnh Vận đơn: thêm bảng từ ngày 1 theo hãng (anh Vũ 01/12/2026). Lỗi thì bỏ bảng, không chặn báo cáo.
   const shipMonth = await vanDonCarriers(posIds, monthStart, day, cut).catch(() => null);
+  // Ảnh Vận đơn 17h: từ ngày 1 theo dự án × Sale / CSKH (anh Vũ 06/12/2026). Lỗi thì ảnh vẽ kiểu cũ, không chặn báo cáo.
+  const shipByPos = await vanDonByPos(db, posIds, monthStart, day, cut, (id) => POS.find((p) => p.id === id)?.name ?? id).catch(() => null);
   const company = posRows.reduce((a, r) => ({ net: a.net + r.net, orders: a.orders + r.orders, yesterday: a.yesterday + r.yesterday }), { net: 0, orders: 0, yesterday: 0 });
   const h = `${Number(hh)}h${mm === '00' ? '' : mm}`;
   return {
@@ -230,7 +233,7 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     ship: { packed: ship?.total.orders ?? 0, closed: company.orders, vtp: ship?.rows.find((r) => r.carrier === 'VTP')?.orders ?? 0, spx: ship?.rows.find((r) => r.carrier === 'SPX')?.orders ?? 0,
       others: (ship?.rows ?? []).filter((r) => r.carrier !== 'VTP' && r.carrier !== 'SPX' && r.orders > 0).map((r) => ({ name: r.carrier, orders: r.orders })),
       net: ship?.total.net ?? 0, nets: (ship?.rows ?? []).filter((r) => r.orders > 0).map((r) => ({ name: carrierLabel(r.carrier), net: r.net })),
-      ...(shipMonth ? { month: shipMonthRows(shipMonth.rows) } : {}) },
+      ...(shipMonth ? { month: shipMonthRows(shipMonth.rows) } : {}), ...(shipByPos ? { byPos: shipByPos } : {}) },
     overdueTasks: Number((overdue.results as { n: number }[])[0]?.n ?? 0),
   };
 }

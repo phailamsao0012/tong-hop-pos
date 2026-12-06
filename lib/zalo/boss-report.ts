@@ -53,10 +53,20 @@ export type BossData = {
   pos: PosRow[];
   ship: { packed: number; closed: number; vtp: number; spx: number; others?: { name: string; orders: number }[];
     /** Doanh số chuyển đi trong khoảng giờ báo cáo (ảnh Vận đơn, 27/11/2026); số lưu cũ không có. */ net?: number; /** Doanh số theo hãng. */ nets?: { name: string; net: number }[];
-    /** Từ ngày 1 tới mốc báo cáo, theo hãng (01/12/2026); số lưu cũ không có thì ảnh bỏ bảng. */ month?: ShipMonthRow[] };
+    /** Từ ngày 1 tới mốc báo cáo, theo hãng (01/12/2026); số lưu cũ không có thì ảnh bỏ bảng. */ month?: ShipMonthRow[];
+    /** Từ ngày 1 tới mốc báo cáo, theo dự án × Sale / CSKH (06/12/2026); số lưu cũ không có thì ảnh vẽ kiểu cũ. */ byPos?: ShipByPos };
   overdueTasks: number;
 };
 
+/** Đơn xuất đi theo dự án (POS), chia theo bộ phận của người lên đơn. other = người lên đơn không thuộc Sale / CSKH. */
+export type ShipPosRow = { name: string; sale: number; cskh: number; other: number; total: number; net: number };
+/** "Khác gồm": từng nhóm ghi số đơn và tối đa 3 người nhiều đơn nhất (anh Vũ 06/12/2026: "nếu có khác phải ghi rõ ràng"). */
+export type ShipOtherGroup = { label: string; orders: number; people: { name: string; orders: number }[] };
+export type ShipByPos = { rows: ShipPosRow[]; total: ShipPosRow; other: ShipOtherGroup[] };
+/** Ảnh Vận đơn chỉ gửi trong lượt 17h (ý sếp 05/12/2026: "hằng ngày báo cáo vận đơn này gửi 1 lần là 17h thôi"). */
+export const SHIP_PAGE_UNTIL = '17h';
+/** Các trang của một lượt ảnh sếp theo giờ: lượt 17h đủ 5 trang, các mốc khác 4 trang (không có Vận đơn). */
+export const bossPagesAt = (until: string | null) => BOSS_PAGES.filter((p) => p.page !== 'vandon' || until === SHIP_PAGE_UNTIL);
 export type ShipMonthRow = { name: string; orders: number; delivered: number; returned: number; cancelled: number };
 /** Tên hãng hiện trên ảnh: VTP / SPX đọc đầy đủ, hãng khác giữ nhãn gọn. */
 export const carrierLabel = (carrier: string) => (carrier === 'VTP' ? 'Viettel Post' : carrier === 'SPX' ? 'Shopee Express' : carrier);
@@ -190,8 +200,8 @@ export const BOSS_FIVE_KEY = 'zalo_boss_5_anh_v1';
 /** Danh sách ảnh một lượt báo cáo sếp, theo thứ tự gửi: ảnh, chữ kèm, nhãn (hàng chờ gửi lại). */
 /** Ảnh trọn ngày hôm qua gửi sếp lúc 9h30 (anh Vũ 04/12/2026): chỉ Sale và MKT. */
 export const BOSS_YESTERDAY_PAGES: BossPage[] = ['sale', 'mkt'];
-/** pages: chỉ gửi các trang này (luôn kiểu từng trang, không theo khoá 5 ảnh). */
-export function bossImages(data: BossData, five: boolean, pages?: BossPage[]): { img: BossImage; text: string; label: string }[] {
+/** pages: chỉ gửi các trang này (luôn kiểu từng trang, không theo khoá 5 ảnh). allPages: gửi thử, đủ 5 trang ở mọi mốc. */
+export function bossImages(data: BossData, five: boolean, pages?: BossPage[], allPages = false): { img: BossImage; text: string; label: string }[] {
   if (pages) {
     const list = BOSS_PAGES.filter((p) => pages.includes(p.page));
     return list.map(({ page, label }, i) => ({
@@ -204,9 +214,10 @@ export function bossImages(data: BossData, five: boolean, pages?: BossPage[]): {
     { img: { kind: 'bossReport', part: 1, data }, text: bossText(data), label: `tổng quan ${data.title}` },
     { img: { kind: 'bossReport', part: 2, data }, text: `Chi tiết & cảnh báo · ${data.title}`, label: `chi tiết ${data.title}` },
   ];
-  return BOSS_PAGES.map(({ page, label }, i) => ({
+  const list = allPages ? BOSS_PAGES : bossPagesAt(data.until);
+  return list.map(({ page, label }, i) => ({
     img: { kind: 'bossReport', part: 1, page, data },
-    text: (i === 0 ? bossText(data) : `${i + 1}/${BOSS_PAGES.length} · ${label} · ${data.title}`).slice(0, 2000),
+    text: (i === 0 ? bossText(data) : `${i + 1}/${list.length} · ${label} · ${data.title}`).slice(0, 2000),
     label: `${label.toLowerCase()} ${data.title}`,
   }));
 }

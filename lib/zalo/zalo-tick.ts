@@ -131,7 +131,7 @@ export async function sendBossReportNow(db: D1Database, day: string, hour: strin
   if (!bosses.length) return [];
   const data = await (opts.bossData ?? bossReportData)(day, hour, yesterday, at, db);
   const photo = opts.sendPhoto ?? ((chatId: string, url: string, caption: string) => sendZaloPhoto(env.ZALO_BOT_TOKEN, chatId, url, caption, db));
-  const list = yesterday ? bossImages(data, true, BOSS_YESTERDAY_PAGES) : bossImages(data, opts.five ?? await bossFiveOn(db));
+  const list = yesterday ? bossImages(data, true, BOSS_YESTERDAY_PAGES) : bossImages(data, opts.five ?? await bossFiveOn(db), undefined, !!opts.to);
   const out: { name: string; label: string; photo: boolean }[] = [];
   for (const c of bosses) for (const { img, text, label } of list) {
     const id = await saveMorningImage(db, img, Date.now());

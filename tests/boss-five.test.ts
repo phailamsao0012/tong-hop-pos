@@ -17,7 +17,12 @@ const blank = (day: string, hour: string, morning: boolean): BossData => ({ day,
   pos: [], ship: { packed: 0, closed: 0, vtp: 0, spx: 0 }, overdueTasks: 0 });
 
 void test('5 ảnh: thứ tự Tổng quan, Sale, CSKH, MKT, Vận đơn; chưa bật thì 2 ảnh kiểu cũ', () => {
-  const d = blank('2026-11-27', '12', false);
+  // Ảnh Vận đơn chỉ có trong lượt 17h (ý sếp 05/12/2026); mốc khác 4 ảnh, gửi thử (allPages) vẫn đủ 5.
+  const noon = bossImages(blank('2026-11-27', '12', false), true);
+  assert.deepEqual(noon.map((x) => x.img.page), ['tong', 'sale', 'cskh', 'mkt']);
+  assert.deepEqual(noon.slice(1).map((x) => x.text.slice(0, 3)), ['2/4', '3/4', '4/4']);
+  assert.equal(bossImages(blank('2026-11-27', '12', false), true, undefined, true).length, 5);
+  const d = blank('2026-11-27', '17', false);
   const five = bossImages(d, true);
   assert.deepEqual(five.map((x) => x.img.page), ['tong', 'sale', 'cskh', 'mkt', 'vandon']);
   assert.match(five[0].text, /Báo cáo tổng quan/);
@@ -43,6 +48,17 @@ void test('5 ảnh vẽ được với số demo và số rỗng; chiều cao đ
         assert.ok(bossImageHeight(img) > 600 && bossImageHeight(img) < 4000, `${img.page}: chiều cao ${bossImageHeight(img)}`);
       }
     }
+    // Ảnh Vận đơn 17h: số cả tháng theo dự án × Sale / CSKH, có dòng Tổng cộng; tổng đơn khớp bảng theo hãng.
+    const ship = bossImages(d, true)[4].img, shipHtml = renderToStaticMarkup(React.createElement(BossImageView, { img: ship }));
+    assert.ok(d.ship.byPos, 'có số theo dự án');
+    assert.match(shipHtml, /THEO DỰ ÁN/); assert.match(shipHtml, /Tổng cộng/); assert.match(shipHtml, /TỔNG CẢ THÁNG/);
+    assert.equal(d.ship.byPos.total.total, (d.ship.month ?? []).reduce((a, r) => a + r.orders, 0));
+    assert.equal(d.ship.byPos.total.total, d.ship.byPos.total.sale + d.ship.byPos.total.cskh + d.ship.byPos.total.other);
+    assert.equal(d.ship.byPos.total.other, d.ship.byPos.other.reduce((a, g) => a + g.orders, 0), 'Khác gồm: cộng các nhóm = cột Khác');
+    // Ảnh mốc khác 17h ghi "Ảnh n/4".
+    const at12 = await bossReportData('2026-10-16', '12', false, vn('2026-10-16T12:00:00'), db);
+    assert.match(renderToStaticMarkup(React.createElement(BossImageView, { img: bossImages(at12, true)[1].img })), /Ảnh 2\/4\./);
+    assert.match(renderToStaticMarkup(React.createElement(BossImageView, { img: bossImages(d, true)[1].img })), /Ảnh 2\/5\./);
     // Ảnh Sale có bảng theo team và top người khi có số; nhiều dòng thì cao hơn ảnh rỗng.
     const sale = bossImages(d, true)[1].img, empty = bossImages(blank('2026-10-16', '17', false), true)[1].img;
     const html = renderToStaticMarkup(React.createElement(BossImageView, { img: sale }));

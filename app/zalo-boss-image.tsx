@@ -4,13 +4,13 @@
 import React from 'react';
 import {
   BOSS_CANCEL_RED, BOSS_CLOSE_RED, BOSS_RETURN_RED, COACH_MIN_BASE, closeRate, coach, coachMkt, leadsSplitLines, money, num, prevWordOf, rateText, rateVsPrev, rateVsText, vsPrev, vsText, warnings,
-  pct, type BossData, type BossImage, type BossPage, type TeamRow } from '@/lib/zalo/boss-report';
+  pct, bossPagesAt, type BossData, type BossImage, type BossPage, type ShipByPos, type ShipPosRow, type TeamRow } from '@/lib/zalo/boss-report';
 import { POS_SHORT } from '@/lib/shared/pos-short';
 
 export const BOSS_IMAGE_WIDTH = 1080;
 const C = { ink: '#14231c', muted: '#5f6f67', line: '#e3ebe6', soft: '#f2f6f3', green: '#2f6b4f', good: '#2e7d32', bad: '#c62828', badSoft: '#fdecea', barBg: '#e3e9e5', head: '#d6efe3' };
 const PAD = 44;
-const H = { subLine: 20, posNote: 44, mktNote: 40, head: 150, top: 250, secTitle: 48, cards: 150, th: 50, tr: 54, foot: 96, foot1: 150, shipNote: 30, gap: 30, warn: 64, people: 410, ship: 170 };
+const H = { subLine: 20, posNote: 44, mktNote: 40, head: 150, top: 250, secTitle: 48, cards: 150, th: 50, tr: 54, foot: 96, foot1: 150, shipNote: 30, shipOther: 84, gap: 30, warn: 64, people: 410, ship: 170 };
 const MAX_TEAMS = 12, MAX_POS = 8, MAX_MKT = 7;
 /** Cộng số về các team MKT lớn hơn tổng (một SĐT về từ nhiều team: mỗi team đếm, tổng đếm 1 lần) → chú thích nhỏ dưới bảng (anh Vũ 16/11/2026). */
 export const mktLeadsNote = (d: Pick<BossData, 'mkt'>) => { const sum = d.mkt.teams.reduce((a, t) => a + t.leads, 0); return sum > d.mkt.leads ? `Cộng các team ${num(sum)} số, lớn hơn tổng ${num(d.mkt.leads)} số về: một SĐT về từ nhiều team được đếm ở mỗi team, tổng chỉ đếm 1 lần.` : null; };
@@ -93,15 +93,17 @@ function RichTable({ head, rows, widths, textCols = [0], rowH = H.tr }: { head: 
   );
 }
 /** Ảnh trọn ngày hôm qua (9h30, chỉ Sale + MKT) bỏ chữ "Ảnh n/5" ở chân ảnh (Đầu não 04/12/2026). */
-function Frame({ title, d, children, foot, footHeight = H.foot }: { title: string; d: BossData; children: React.ReactNode; foot: string; footHeight?: number }) {
+/** Lượt không có ảnh Vận đơn (mọi mốc trừ 17h) chỉ có 4 ảnh: chữ "Ảnh n/5" ở chân đổi thành "Ảnh n/4". sub: dòng phụ riêng của trang. */
+function Frame({ title, d, children, foot, footHeight = H.foot, sub }: { title: string; d: BossData; children: React.ReactNode; foot: string; footHeight?: number; sub?: string }) {
+  const count = bossPagesAt(d.until).length;
   return (
     <Col style={{ width: '100%', height: '100%', background: '#fff', color: C.ink, fontFamily: 'Be Vietnam Pro' }}>
       <Col style={{ height: H.head, background: C.green, padding: `34px ${PAD}px 0` }}>
         <Txt style={{ fontSize: 44, fontWeight: 700, color: '#fff' }}>{title}</Txt>
-        <Txt style={{ fontSize: 24, color: C.head, marginTop: 8 }}>{`${d.title} · ${d.range} · ${d.until ? `so với 0h tới ${d.until} hôm qua` : `so với ngày ${prevWordOf(d)}`} · tất cả POS`}</Txt>
+        <Txt style={{ fontSize: 24, color: C.head, marginTop: 8 }}>{sub ?? `${d.title} · ${d.range} · ${d.until ? `so với 0h tới ${d.until} hôm qua` : `so với ngày ${prevWordOf(d)}`} · tất cả POS`}</Txt>
       </Col>
       <Col style={{ padding: `${H.gap}px ${PAD}px 0` }}>{children}</Col>
-      <Txt style={{ height: footHeight, padding: `24px ${PAD}px 0`, fontSize: 17, color: C.muted }}>{d.until ? foot : foot.replace(/^Ảnh \d\/5\. /, '')}</Txt>
+      <Txt style={{ height: footHeight, padding: `24px ${PAD}px 0`, fontSize: 17, color: C.muted }}>{d.until ? foot.replace(/^Ảnh ([1-4])\/5\. /, `Ảnh $1/${count}. `) : foot.replace(/^Ảnh \d\/5\. /, '')}</Txt>
     </Col>
   );
 }
@@ -250,6 +252,13 @@ const topCskh = (d: BossData) => [...d.cskh.people].sort((a, b) => b.net - a.net
 const topMkt = (d: BossData) => [...d.mkt.people].sort((a, b) => b.newNet - a.newNet).slice(0, TOP);
 const carriers = (d: BossData) => [{ name: 'Viettel Post', orders: d.ship.vtp }, { name: 'Shopee Express', orders: d.ship.spx }, ...(d.ship.others ?? [])].filter((c) => c.orders > 0);
 
+/** Dòng "Khác gồm…" dưới bảng dự án: từng nhóm, số đơn, tên người (anh Vũ 06/12/2026: "nếu có khác phải ghi rõ ràng"). Không có đơn Khác thì null. */
+export function shipOtherText(b: ShipByPos): string | null {
+  if (!b.total.other) return null;
+  const parts = b.other.map((g) => `${g.label} ${num(g.orders)}${g.people.length ? ` (${g.people.map((p) => `${p.name} ${num(p.orders)}`).join(', ')})` : ''}`);
+  return `Khác gồm ${num(b.total.other)} đơn: ${parts.join(' · ')}.`;
+}
+
 function pageHeight(page: BossPage, d: BossData) {
   const base = H.head + H.gap + H.foot + 10;
   switch (page) {
@@ -258,7 +267,9 @@ function pageHeight(page: BossPage, d: BossData) {
     case 'cskh': return base + H.top + H.gap + tableH(Math.min(MAX_POS, d.cskh.byPos?.length ?? 0)) + tableH(cskhTeams(d).length) + tableH(topCskh(d).length);
     case 'mkt': return base + H.top + mktTileExtra(d) + H.gap + H.secTitle + H.th + Math.max(1, Math.min(MAX_MKT, d.mkt.teams.length)) * mktRowH(d) + H.gap
       + (mktLeadsNote(d) ? H.mktNote : 0) + tableH(topMkt(d).length) + H.warn + (posLegend(d) ? H.posNote : 0);
-    default: return base + H.cards + H.gap + tableH(carriers(d).length) + (d.ship.month?.length ? tableH(d.ship.month.length) + H.shipNote : 0);
+    default: return d.ship.byPos
+      ? base + H.cards + H.gap + tableH(d.ship.byPos.rows.length + 1) + (shipOtherText(d.ship.byPos) ? H.shipOther : 0) + (d.ship.month?.length ? tableH(d.ship.month.length) : 0) + H.shipNote
+      : base + H.cards + H.gap + tableH(carriers(d).length) + (d.ship.month?.length ? tableH(d.ship.month.length) + H.shipNote : 0);
   }
 }
 
@@ -404,7 +415,37 @@ function MktPage({ d }: { d: BossData }) {
   );
 }
 
+/** Ảnh Vận đơn 17h (ý sếp 05/12/2026): số TỔNG CẢ THÁNG, đơn xuất đi từng dự án, chia Sale / CSKH theo người lên đơn. */
+function ShipMonthPage({ d, b }: { d: BossData; b: ShipByPos }) {
+  const hasOther = b.total.other > 0, monthNo = Number(d.day.slice(5, 7)), first = `01/${d.day.slice(5, 7)}`;
+  const line = (r: ShipPosRow, bold: boolean): Cell[] => {
+    const tone = bold ? C.ink : undefined;
+    return [{ t: r.name, tone }, { t: num(r.sale), tone }, { t: num(r.cskh), tone }, ...(hasOther ? [{ t: num(r.other), tone }] : []), { t: num(r.total), tone: C.ink }, { t: money(r.net), tone }];
+  };
+  const rows = [...b.rows.map((r) => line(r, false)), line(b.total, true)];
+  const ret = pct(d.sale.returned, d.sale.packed), can = pct(d.sale.cancelled, d.sale.packed);
+  const month = d.ship.month ?? [];
+  const monthRows: Cell[][] = month.map((c) => [{ t: c.name }, { t: num(c.orders) }, { t: num(c.delivered) }, { t: num(c.returned) }, { t: num(c.cancelled) }]);
+  const other = shipOtherText(b), until = d.until ?? 'hết ngày';
+  return (
+    <Frame title={`MEGATECH · Vận đơn tháng ${monthNo}`} d={d} sub={`${d.title} · số TỔNG CẢ THÁNG, từ ${first} tới ${until} hôm nay · tất cả dự án`} footHeight={H.foot + H.shipNote}
+      foot={`Ảnh 5/5. Đơn xuất đi = đơn giao cho hãng vận chuyển lần đầu trong tháng (theo ngày chuyển đi), số riêng của Vận đơn, không cộng vào doanh thu. Sale / CSKH tính theo người lên đơn${hasOther ? '; Khác là người lên đơn không thuộc Sale hay CSKH' : ''}. Hoàn / Hủy (tháng): trên đơn đi của Sale từ ${first}. Bảng theo hãng: Đã nhận / Hoàn / Hủy là trạng thái hiện tại.`}>
+      <Box style={{ height: H.cards }}>
+        <SmallCard width="23.5%" label="Đơn xuất đi (tháng)" value={num(b.total.total)} sub={`từ ${first}`} />
+        <SmallCard width="23.5%" label="DS chuyển đi (tháng)" value={money(b.total.net)} sub={`từ ${first}`} />
+        <SmallCard width="23.5%" label={`Hôm nay 0h–${until}`} value={num(d.ship.packed)} sub="đơn xuất đi" />
+        <SmallCard width="23.5%" label="Hoàn / Hủy (tháng)" value={`${num(d.sale.returned)} / ${num(d.sale.cancelled)}`} sub={`${rateText(ret)} / ${rateText(can)}`} red={(ret != null && ret >= BOSS_RETURN_RED) || (can != null && can >= BOSS_CANCEL_RED)} />
+      </Box>
+      <Gap />
+      <Table title={`THEO DỰ ÁN · TỪ ${first}`} head={['Dự án', 'Sale', 'CSKH', ...(hasOther ? ['Khác'] : []), 'Tổng đơn', 'DS chuyển đi']} widths={hasOther ? [30, 13, 13, 12, 14, 18] : [34, 15, 15, 16, 20]} rows={rows} />
+      {other ? <Txt style={{ height: H.shipOther - 14, marginBottom: 14, padding: '0 16px', alignItems: 'center', borderRadius: 12, fontSize: 18, lineHeight: 1.3, background: C.soft, color: C.ink, overflow: 'hidden' }}>{other}</Txt> : null}
+      {month.length ? <Table title={`THEO HÃNG · TỪ ${first}`} head={['Hãng', 'Đơn xuất đi', 'Đã nhận', 'Hoàn', 'Hủy']} widths={[32, 20, 16, 16, 16]} rows={monthRows} /> : null}
+    </Frame>
+  );
+}
+
 function ShipPage({ d }: { d: BossData }) {
+  if (d.ship.byPos) return <ShipMonthPage d={d} b={d.ship.byPos} />;
   const list = carriers(d), total = list.reduce((a, c) => a + c.orders, 0);
   const netOf = new Map((d.ship.nets ?? []).map((x) => [x.name, x.net]));
   const rows: Cell[][] = list.map((c) => [{ t: c.name }, { t: num(c.orders) }, { t: netOf.has(c.name) ? money(netOf.get(c.name)!) : '–' }, { t: rateText(pct(c.orders, total), 0) }]);
