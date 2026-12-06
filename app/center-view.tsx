@@ -498,6 +498,8 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
       <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset} onStart={setStart} onEnd={setEnd} loading={loading} onReload={reload} />
       <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
       {topError}
+      {/* Cần xử lý ngay dưới hàng bộ lọc, trên thẻ số (đánh giá giao diện 06/12/2026, G1 bước 3). */}
+      <Attention items={attention} summary={summary} onNavigate={onNavigate} ai={allPos ? aiApi.data?.summary ?? null : null} onRegenerate={canRegenerateAi && allPos ? () => void regenerateAi() : undefined} />
 
       {cur ? (
         <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-12">
@@ -511,8 +513,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
       </div>
       {canForecast && <ForecastCard onOpen={canRegenerateAi ? () => { onNavigate('ai-ask'); focusAfterNav('ai-yesterday', { 'ai-tab': 'day' }); } : undefined} />}
       {canRegenerateAi && <ForecastReview onNavigate={onNavigate} />}
-      <Attention items={attention} summary={summary} onNavigate={onNavigate} ai={allPos ? aiApi.data?.summary ?? null : null} onRegenerate={canRegenerateAi && allPos ? () => void regenerateAi() : undefined} />
-      <PancakeReference posIds={posIds} start={start} end={end} />
+      <PancakeReference posIds={posIds} start={start} end={end} title="Đơn chốt theo Pancake" />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <ChartCard className="min-w-0 lg:col-span-7" icon={BarChart3} title="Xu hướng 30 ngày" subtitle="Doanh thu (triệu ₫) và đơn chốt theo ngày · rê chuột hoặc dùng phím ← → để xem từng ngày" more={{ label: 'Xem chi tiết', onClick: () => onNavigate('overview') }} loading={firstLoad(!!trend, 'trend')}>

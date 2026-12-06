@@ -286,6 +286,7 @@ export function VanDonView() {
             ].map((c) => <KpiCard key={c.key} icon={c.icon} label={c.label} value={vi.format(c.count)} onClick={() => openCard(c.key)} active={card === c.key} tooltip={{ definition: c.definition, period }} note={<>
               <span className="block">Doanh số chuyển đi {money(c.net)}</span>
               <span className="block">{pct(share(c.count, c.prev))} so với {c.base}</span>
+              {(share(c.count, c.prev) ?? 0) > 100 && <span className="block text-[11px]">{c.key === 'sent' && bySent ? 'Vượt 100% vì Đơn chuyển đếm đơn giao ĐVVC lần đầu trong kỳ theo ngày gửi, khác nhóm đơn của thẻ trước.' : 'Vượt 100% vì hai thẻ đếm hai nhóm đơn khác nhau; cách tính ở chú thích thẻ.'}</span>}
               <span className="block">Đang nằm ở bước này: {vi.format(c.at)}</span>
               {c.key === 'returned' && <><span className="block">Theo đơn: {pct(t.returnRate)} · hoàn ÷ đơn chuyển</span><span className="block">Theo doanh số chuyển đi: {pct(t.returnRateNet)} · giá trị hoàn ÷ doanh số chuyển đi</span></>}
             </>} />)}

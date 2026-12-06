@@ -59,7 +59,7 @@ export function MonthPace({ exec, goal, onOpen }: { exec: ReturnType<typeof useE
   }, [d, goal]);
   return (
     <ChartCard icon={Target} title="Tiến độ tháng · doanh thu cộng dồn" loading={!d && !exec.error}
-      subtitle={d ? `Tháng ${Number(d.month.slice(5, 7))}/${d.month.slice(0, 4)} · ngày ${d.day}/${d.daysInMonth} · đơn chốt theo ngày xác nhận` : undefined}
+      subtitle={d ? `Tháng ${Number(d.month.slice(5, 7))}/${d.month.slice(0, 4)} · ngày ${d.day}/${d.daysInMonth} · đơn chốt theo ngày tạo đơn` : undefined}
       info={d?.definitions.pace} more={onOpen ? { label: 'Báo cáo tháng', onClick: onOpen } : undefined}>
       {exec.error && !d ? <ErrorBox error={exec.error} onRetry={exec.reload} /> : !d || !calc ? <><ThinkingLine /><SkeletonTable rows={4} cols={3} /></> : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_14rem]">

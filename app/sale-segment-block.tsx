@@ -68,7 +68,7 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
           return (
             <div key={seg} className="rounded-xl border border-line p-4" style={{ borderTop: `3px solid ${COLOR[seg]}` }}>
               <div className="flex items-baseline justify-between gap-2"><button type="button" onClick={() => setOpen(seg)} className="text-left font-bold text-ink hover:underline">{LABEL[seg]}</button>
-                {cur && prev && <DeltaPill value={delta(cur.closedNet, prev.closedNet)} label="so kỳ trước" />}</div>
+                {cur && prev && (cur.closedNet || prev.closedNet) ? <DeltaPill value={delta(cur.closedNet, prev.closedNet)} label="so kỳ trước" /> : null}</div>
               {!cur ? <div className="mt-3 h-14 animate-pulse rounded-lg bg-surface-2" /> : (
                 <>
                   <div className="mt-2 flex items-baseline gap-2"><strong className="num text-3xl text-ink">{shortMoney(cur.closedNet)}</strong></div>

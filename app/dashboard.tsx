@@ -848,7 +848,8 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   const [workBoss, setWorkBoss] = useState(false);
   useEffect(() => { let live = true; fetch('/api/giao-viec/me', { cache: 'no-store' }).then(r => r.json() as Promise<{ boss?: boolean }>).then(d => { if (live) setWorkBoss(d.boss === true); }).catch(() => {}); return () => { live = false; }; }, []);
   // KPI team: chủ hệ thống đặt; leader / mentor / giám đốc xem KPI team mình cầm (05/11/2026). Các tab Giao việc khác theo người được giao việc.
-  const canNavigate = useCallback((id: string) => id === 'giao-viec-kpi' ? workBoss || ['director', 'lead', 'mentor'].includes(user.role) : id.startsWith('giao-viec') ? workBoss : canView(user, id), [workBoss, user]);
+  // Trang nhân sự (people, person, org, levels, recruit) ở web nhân sự: bản demo không có web đó nên ô tìm không đưa ra (G1b bước 3, 06/12/2026).
+  const canNavigate = useCallback((id: string) => demo && id in CRM_VIEWS ? false : id === 'giao-viec-kpi' ? workBoss || ['director', 'lead', 'mentor'].includes(user.role) : id.startsWith('giao-viec') ? workBoss : canView(user, id), [workBoss, user, demo]);
   setSnapshotScope(user.userId);
   // Trang mở thẳng bằng ?view= chỉ biết ở trình duyệt: phần phụ thuộc trang hiện tại ngoài Suspense (thanh tab bộ phận) vẽ sau khi gắn để khớp HTML máy chủ.
   const [mounted, setMounted] = useState(false);
@@ -864,6 +865,10 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
     return v && navigation.some((n) => n.id === v) && !(v in CRM_VIEWS) ? (v as View) : 'center';
   });
   setPageDept(PAGE_DEPT.get(view) ?? null);
+  // Mở thẳng đường dẫn trang nhân sự (vd /nhan-su): chuyển sang trang đó trên web nhân sự, không rơi về Điều hành (G1b bước 3).
+  useEffect(() => {
+    if (!demo && startRoute && startRoute.view in CRM_VIEWS && canView(user, startRoute.view)) window.location.replace(`${CRM_URL}/?view=${CRM_VIEWS[startRoute.view]}`);
+  }, [demo, startRoute, user]);
   // Bấm tên ở bảng nào cũng sang trang Hồ sơ nhân sự (anh Vũ 09/11/2026); chỉ chủ hệ thống. Nhớ trang cũ cho nút Quay lại.
   const profileOn = canView(user, 'ho-so');
   useLayoutEffect(() => { setProfileEnabled(profileOn); }, [profileOn]);

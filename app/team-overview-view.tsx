@@ -1,4 +1,5 @@
 'use client';
+import { cancelRateClass, closeRateClass, returnRateClass } from '@/lib/shared/close-rate';
 import { StaffName } from './staff-name';
 import { AdvisorPanel } from './advisor-panel';
 
@@ -127,6 +128,8 @@ export function TeamOverviewView({
   /** Chủ hệ thống: hiện tiến độ KPI tháng ở đầu trang. */ kpi?: boolean;
 }) {
   const ms = useMetricSettings();
+  // Kỳ này và kỳ trước đều 0: không in "0,0% so kỳ trước" (G1b bước 4, 06/12/2026).
+  const dlt = (a: number, b: number | null | undefined) => (!a && !b ? null : delta(a, b));
   const cancelRate = (m: Metrics) => cancelRateOf(m);
   const returnRate = (m: Metrics) => returnRateOf(m, ms.returnBase);
   const { preset, start, end, setPreset, setStart, setEnd } = usePeriod();
@@ -334,7 +337,7 @@ export function TeamOverviewView({
         onEnd={setEnd}
         loading={api.loading}
         onReload={api.reload}
-        extra={<GlobalStatusFilter size="md" />}
+        extra={<GlobalStatusFilter size="md" className="md:hidden" />}
       />
       <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
       {segment && (
@@ -373,11 +376,11 @@ export function TeamOverviewView({
               countUp
               rawValue={cur.closedNet}
               format={shortMoney}
-              delta={prev ? delta(cur.closedNet, prev.closedNet) : undefined}
+              delta={prev ? dlt(cur.closedNet, prev.closedNet) : undefined}
               note={
                 <>
                   <span className="block">Đơn chốt · {statusNote}</span>
-                  {forecast && <span className="mt-1 block">
+                  {forecast && forecast.revenue > 0 && <span className="mt-1 block">
                     Dự báo cuối tháng: {shortMoney(forecast.revenue)}
                     {forecast.targetPercent != null && <span className="block">{pct(forecast.targetPercent)} mục tiêu · {shortMoney(forecast.target)}</span>}
                     <span className="block text-[11px]">dự báo theo tốc độ từ đầu tháng</span>
@@ -398,7 +401,7 @@ export function TeamOverviewView({
               tone="lime"
               label="DT đã nhận"
               value={shortMoney(cur.receivedNet ?? cur.groups.delivered.net)}
-              delta={prev ? delta(cur.receivedNet ?? cur.groups.delivered.net, prev.receivedNet ?? prev.groups.delivered.net) : undefined}
+              delta={prev ? dlt(cur.receivedNet ?? cur.groups.delivered.net, prev.receivedNet ?? prev.groups.delivered.net) : undefined}
               note={`${pct(cur.closedNet ? (cur.receivedNet ?? cur.groups.delivered.net) / cur.closedNet * 100 : null, 0)} doanh thu · ${vi.format(cur.receivedOrders ?? cur.groups.delivered.orders)} đơn đã nhận`}
               onClick={() => { setNavHint({ 'raw.group': 'delivered' }); onNavigate('raw-orders'); }}
               tooltip={tip(
@@ -415,7 +418,7 @@ export function TeamOverviewView({
               value={shortMoney(cur.averageOrder)}
               delta={
                 prev?.averageOrder && cur.averageOrder
-                  ? delta(cur.averageOrder, prev.averageOrder)
+                  ? dlt(cur.averageOrder, prev.averageOrder)
                   : undefined
               }
               note={`Giao thành công TB ${shortMoney(cur.deliveredAverage)}`}
@@ -435,7 +438,7 @@ export function TeamOverviewView({
               countUp
               rawValue={cur.closedOrders}
               delta={
-                prev ? delta(cur.closedOrders, prev.closedOrders) : undefined
+                prev ? dlt(cur.closedOrders, prev.closedOrders) : undefined
               }
               note={`${vi.format(cur.closedCustomers ?? 0)} khách · ${vi.format(cur.closedQuantity)} sản phẩm`}
               chart={(() => { const s = daily((_, n) => n); return s?.length ? <PeriodBars series={s} unit="orders" kind="cum" periodEnd={end} fill /> : undefined; })()}
@@ -466,6 +469,7 @@ export function TeamOverviewView({
                   tone="purple"
                   label="Tỷ lệ chốt"
                   value={pct(r)}
+                  valueClass={closeRateClass(r)}
                   note={`${vi.format(closeRateTop(cur, ms.rateBase))} đã chốt / ${vi.format(den)} ${ms.rateBase === 'assigned' ? 'đơn được chia' : 'đơn lên'}`}
                   delta={r != null && pr != null ? r - pr : undefined}
                   deltaLabel="điểm so kỳ trước"
@@ -497,11 +501,11 @@ export function TeamOverviewView({
               <>
                 <KpiCard icon={ICON.revenue} tone="green" label="DT đóng hàng trở đi"
                   value={packedNet == null ? '—' : shortMoney(packedNet)}
-                  note={<PackedRevenue params={q} net={packedNet} />}
+                  note={<PackedRevenue params={q} net={packedNet} label="Xem danh sách đơn" />}
                   tooltip={tip(PACKED_HELP, packedNet == null ? '—' : money(packedNet))} />
                 <KpiCard icon={ICON.orders} tone="gray" label="Số được chia"
                   value={vi.format(cur.assignedOrders)}
-                  delta={prev ? delta(cur.assignedOrders, prev.assignedOrders) : undefined}
+                  delta={prev ? dlt(cur.assignedOrders, prev.assignedOrders) : undefined}
                   note="Đơn được chia trong kỳ · POS và team đang chọn"
                   tooltip={tip(METRIC_DEFS.rate('assigned').def, vi.format(cur.assignedOrders) + ' đơn')} />
               </>
@@ -524,6 +528,7 @@ export function TeamOverviewView({
               label="Hủy"
               className="!p-3 [&_.val]:!text-xl"
               value={pct(cancelRate(cur))}
+              valueClass={cancelRateClass(cancelRate(cur))}
               note={`${vi.format(cur.groups.cancelled.orders)} đơn · ${shortMoney(cur.groups.cancelled.net)}`}
               invert
               tooltip={tip(
@@ -537,6 +542,7 @@ export function TeamOverviewView({
               label="Hoàn"
               className="!p-3 [&_.val]:!text-xl"
               value={pct(returnRate(cur))}
+              valueClass={returnRateClass(returnRate(cur))}
               note={`${vi.format(cur.groups.returned.orders)} đơn · giao TC ${vi.format(cur.groups.delivered.orders)}`}
               invert
               tooltip={tip(
@@ -610,7 +616,7 @@ export function TeamOverviewView({
               value={vi.format(cur.orders)}
               countUp
               rawValue={cur.orders}
-              delta={prev ? delta(cur.orders, prev.orders) : undefined}
+              delta={prev ? dlt(cur.orders, prev.orders) : undefined}
               note={
                 <>
                   {shortMoney(cur.net)} · {vi.format(cur.groups.new.orders)} còn
@@ -853,7 +859,7 @@ export function TeamOverviewView({
                           : null
                       }
                       change={
-                        prevPos ? delta(p.closedNet, prevPos.closedNet) : null
+                        prevPos ? dlt(p.closedNet, prevPos.closedNet) : null
                       }
                       spark={buckets.map(
                         (bk) =>

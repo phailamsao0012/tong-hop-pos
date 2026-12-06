@@ -19,7 +19,7 @@ export const CAU_THAT: [string, string[]][] = [
   ['bậc hoa hồng', ['luong']],
   ['chốt nóng', ['shift']],
   ['trong ngày', ['shift']],
-  ['số được chia', ['marketing', 'batches']],
+  ['số được chia', ['sale-overview', 'shift', 'sale-kpi']],
   ['data được cấp', ['batches']],
   ['tỉ lệ chốt', ['sale-overview', 'compare']],
   ['tl chốt sale', ['sale-overview', 'compare']],
@@ -114,4 +114,22 @@ void test('mọi trang trong menu đều có từ hay gọi', async () => {
   const { PAGE_LIST } = await import('../lib/shared/page-list');
   const { PAGE_WORDS } = await import('../lib/shared/tim-kiem');
   assert.deepEqual(PAGE_LIST.filter((p) => !PAGE_WORDS[p.id]?.length).map((p) => p.id), []);
+});
+
+void test('bộ 70 câu Đầu não đo 06/12 (vai Chủ hệ thống): trang đúng trong 3 dòng đầu ≥ 90%', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { canView } = await import('../lib/auth/access');
+  const set = JSON.parse(readFileSync(new URL('./tim-kiem-70-cau.json', import.meta.url), 'utf8')) as [string, string][];
+  const owner = { role: 'owner' } as Parameters<typeof canView>[0];
+  const miss: string[] = [];
+  let top3 = 0;
+  for (const [q, w] of set) {
+    const want = w.split('|');
+    const views = findPages(q, (id) => canView(owner, id)).map((h) => h.route.view);
+    if (views.slice(0, 3).some((v) => want.includes(v))) top3++;
+    else miss.push(q);
+  }
+  assert.equal(set.length, 70);
+  // 4 câu lệnh (sáng tối, đăng xuất, đổi kỳ, tháng trước) chờ đợt 3 nên chưa đạt.
+  assert.ok(top3 / set.length >= 0.9, `3 dòng đầu ${top3}/70; trượt: ${miss.join(' | ')}`);
 });

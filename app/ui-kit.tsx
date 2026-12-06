@@ -99,7 +99,7 @@ export function StatusChip({ tone = 'gray', children, className = '' }: { tone?:
 }
 
 export type KpiTooltip = ReactNode | TipRows;
-export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, deltaLabel = 'so kỳ trước', invert, note, onClick, active, tooltip, tip, countUp, rawValue, format, unit, progress, sparkline, chart, loading, className = '', id }: {
+export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, deltaLabel = 'so kỳ trước', invert, note, onClick, active, tooltip, tip, countUp, rawValue, format, unit, progress, sparkline, chart, loading, className = '', id, valueClass = '' }: {
   icon: LucideIcon; tone?: Tone; label: string; value: string; delta?: number | null; deltaLabel?: string; invert?: boolean; note?: ReactNode; onClick?: () => void; active?: boolean;
   /** Tooltip khi rê chuột / focus: ReactNode tuỳ ý hoặc { title?, period?, current?, previous?, previousLabel?, diff?, definition? }. */
   tooltip?: KpiTooltip; /** Bí danh của tooltip (theo bản thiết kế). */ tip?: KpiTooltip;
@@ -110,6 +110,7 @@ export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, de
   /** Đường xu hướng 56×24 cạnh chênh lệch; chỉ vẽ từ dữ liệu thật được truyền vào. */ sparkline?: number[];
   /** Biểu đồ nhỏ lấp chỗ trống giữa số và chênh lệch (anh Vũ 21/10/2026: "thêm biểu đồ vào chỗ trống"). */ chart?: ReactNode;
   loading?: boolean; className?: string; /** id DOM (để trang khác cuộn tới, xem nav-focus.ts). */ id?: string;
+  /** Lớp màu cho con số (vd 'text-bad' theo lib/shared/close-rate.ts). */ valueClass?: string;
 }) {
   const rows = tip ?? tooltip;
   const content = rows === undefined || rows === null || rows === false ? null : isTipRows(rows) ? <TipContent {...rows} title={rows.title ?? label} /> : rows;
@@ -128,7 +129,7 @@ export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, de
       {...hook.props}>
       <span className={`tile ${TONES[tone]}`}><Icon size={16} /></span>
       <span className="lbl" title={label}>{label}</span>
-      <span className="val" style={{ fontSize: fit }} title={value}>
+      <span className={`val ${valueClass}`} style={{ fontSize: fit }} title={value}>
         {canCount ? <CountUp value={rawValue!} format={fmt} /> : value}
         {unit && <span className="ml-1 text-[.5em] font-semibold tracking-normal text-ink-3">{unit}</span>}
       </span>
