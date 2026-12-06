@@ -17,7 +17,10 @@ Anh Vũ 06/12/2026 chuyển ý sếp (05/12): ảnh Vận đơn khó hiểu ("n�
    - Bảng chính **THEO DỰ ÁN (tháng)**: Dự án | Sale | CSKH | Khác | Tổng đơn | DS chuyển đi; dòng cuối **Tổng cộng** đậm.
      Dự án = POS (Siêu Vô Gạo, Apex, Thủy sản, Bio Nano, Megaroot, Oxytetra, Hô hấp…), chỉ POS có đơn.
      Sale / CSKH theo **người lên đơn** (seller_id), cùng cách chia bộ phận của trang Vận đơn (`deptFor`, web nhân sự thắng Pancake).
-     "Khác" = người lên đơn không thuộc Sale / CSKH (Vận đơn tự lên, sàn, chưa gắn); cột ẩn khi bằng 0, để Tổng luôn khớp.
+     "Khác" = người lên đơn không thuộc Sale / CSKH; cột ẩn khi bằng 0, để Tổng luôn khớp.
+     **Anh Vũ 06/12 8h57: "nếu có Khác phải ghi rõ ràng"** → khi Khác > 0, ngay dưới bảng có dòng "Khác gồm: …" chia theo nhóm
+     (Vận đơn tự lên đơn · Sàn · Người chưa gắn bộ phận · Đơn không có người lên đơn), mỗi nhóm ghi số đơn và tên tối đa 3 người nhiều đơn nhất
+     (tên lấy lúc vẽ ảnh, không ghi vào repo).
    - Bảng phụ **THEO HÃNG (tháng)** giữ như cũ (Đơn xuất đi / Đã nhận / Hoàn / Hủy), thu nhỏ.
    - Bỏ bảng "Theo hãng vận chuyển" 0h tới mốc (thay bằng ô "Hôm nay").
    - Chú thích cuối ảnh 2 dòng: "Đơn xuất đi = đơn giao cho hãng vận chuyển lần đầu trong tháng (theo ngày chuyển đi), số riêng
@@ -36,5 +39,5 @@ Anh Vũ 06/12/2026 chuyển ý sếp (05/12): ảnh Vận đơn khó hiểu ("n�
 | 5 | PC build thư mục mới, lên web ngoài giờ báo cáo | anh ok |
 
 ## Hỏi anh
-- Cột "Khác" (người lên đơn không phải Sale/CSKH): giữ để Tổng khớp (đề xuất), hay bỏ hẳn?
+- ~~Cột "Khác"~~: anh trả lời 06/12: giữ, ghi rõ gồm ai (xem trên).
 - Bảng "Theo hãng (tháng)": giữ dưới bảng dự án (đề xuất) hay bỏ?
