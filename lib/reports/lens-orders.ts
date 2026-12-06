@@ -4,10 +4,11 @@
 import { lensDatabase, type MktLens } from '@/lib/shared/scope-filter';
 import { POS } from '@/lib/shared/report-model';
 import { compareWindow, comparePeriod, vnRangeUtc } from '@/lib/shared/report-time';
-import { NET, PRODUCT_COLUMNS, STAT_COLUMNS, STATUS_GROUPS, sellerProductStatsReady, type GroupKey } from '@/lib/reports/stats';
+import { PRODUCT_COLUMNS, STAT_COLUMNS, STATUS_GROUPS, sellerProductStatsReady, type GroupKey } from '@/lib/reports/stats';
 import { parseCursor } from '@/lib/pancake/sync';
 import { HIDDEN_STAFF_SQL, countedFilter, teamFilter, usingHrTeams, type HrUnit, type Team } from '@/lib/teams/team';
 
+import { readDoiChieuDem } from '@/lib/reports/so-dem-doi-chieu';
 import { segmentsFor, EMPTY_ORDER_FILTERS, closedDate, closedWhere, orderFilterSql, segmentedStats, type OrderFilters } from '@/lib/pancake/order-segments';
 
 type Row = Record<string, number | string | null>;
@@ -79,7 +80,7 @@ async function periodReport(
   // Số khách: SĐT khác nhau của đơn tạo trong kỳ (all) và của đơn chốt tạo trong kỳ (closed).
   const customerWhere = `pos_id IN (${posPlaceholders}) AND phone IS NOT NULL AND phone<>'' AND status_code<>7${employeeFilter}${rawFilter.sql}`;
   const customerBinds = [...posIds, ...employeeIds, ...rawFilter.binds];
-  const [total, byPos, series, byEmployee, byEmployeePos, byProduct, customers, closedCustomers, employeeSeries, recon] = await db.batch([
+  const [total, byPos, series, byEmployee, byEmployeePos, byProduct, customers, closedCustomers, employeeSeries] = await db.batch([
     stats(`SELECT ${sumColumns} FROM stats_daily WHERE ${where}`).bind(...binds),
     stats(`SELECT pos_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY pos_id`).bind(...binds),
     stats(`SELECT ${bucketOf(groupBy)} AS bucket, pos_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY bucket, pos_id ORDER BY bucket`).bind(...binds),
@@ -98,13 +99,7 @@ async function periodReport(
       .bind(...customerBinds, startUtc, endUtc),
     // Chuỗi theo nhân viên × ngày (cho sparkline so sánh nhân viên).
     stats(`SELECT seller_id, day, SUM(closed_orders) AS closed_orders, SUM(assigned_orders) AS assigned_orders, SUM(closed_net) AS closed_net FROM stats_daily WHERE ${where} GROUP BY seller_id, day`).bind(...binds),
-    // Đối chiếu: đếm lại đơn chốt, doanh số và doanh thu THẲNG từ đơn gốc (chỉ mục bao phủ idx_raw_orders_pos_confirmed_status_money),
-    // độc lập với bảng stats_daily; giao diện so hai kết quả và báo vàng nếu lệch.
-    db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(current_total,0)),0) AS gross, COALESCE(SUM(${NET}),0) AS net FROM raw_pos_orders
-      WHERE pos_id IN (${posPlaceholders}) AND ${closedDate(filters)}>=? AND ${closedDate(filters)}<? AND ${closedWhere(filters)}${employeeFilter}${rawFilter.sql}`).bind(...posIds, startUtc, endUtc, ...employeeIds, ...rawFilter.binds),
   ]);
-  const reconRow = (recon.results[0] as Row) ?? null;
-  const reconcile = reconRow ? { orders: Number(reconRow.n ?? 0), gross: Number(reconRow.gross ?? 0), net: Number(reconRow.net ?? 0), discount: Number(reconRow.gross ?? 0) - Number(reconRow.net ?? 0) } : null;
   const closedMap = new Map((closedCustomers.results as Row[]).map((r) => [String(r.pos_id), Number(r.closed_customers)]));
   const customerMap = new Map<string, { all: number; closed: number }>();
   for (const r of customers.results as Row[]) customerMap.set(String(r.pos_id), { all: Number(r.all_customers), closed: closedMap.get(String(r.pos_id)) ?? 0 });
@@ -112,7 +107,6 @@ async function periodReport(
   const totalCustomers = [...customerMap.values()].reduce((a, c) => ({ all: a.all + c.all, closed: a.closed + c.closed }), { all: 0, closed: 0 });
   return {
     period: { start, end },
-    reconcile,
     total: toMetrics((total.results[0] as Row) ?? null, totalCustomers),
     byPos: (byPos.results as Row[]).map((r) => ({ posId: String(r.pos_id), ...toMetrics(r, customerMap.get(String(r.pos_id)) ?? { all: 0, closed: 0 }) })),
     series: (series.results as Row[]).map((r) => ({ bucket: String(r.bucket), posId: String(r.pos_id), ...toMetrics(r) })),
@@ -172,7 +166,7 @@ async function buildLensReport(database: D1Database, options: OverviewOptions, l
   const now = (f: OrderFilters | undefined) => periodReport(db, posIds, start, end, groupBy, employeeIds, options.team ?? 'all', f, null, unit);
   const before = (f: OrderFilters | undefined) => cmpWindow
     ? periodReport(db, posIds, cmpWindow.start, cmpWindow.end, groupBy, employeeIds, options.team ?? 'all', f, cmpWindow.cutoff ? cmpWindow.endUtc : null, unit) : null;
-  const [currentRaw, previousRaw, currentBase, previousBase, shops, names, products, left] = await Promise.all([
+  const [currentRaw, previousRaw, currentBase, previousBase, shops, names, products, left, nightCheck] = await Promise.all([
     now(options.filters),
     before(options.filters),
     grouped ? now(allProducts) : null,
@@ -183,6 +177,8 @@ async function buildLensReport(database: D1Database, options: OverviewOptions, l
     db.prepare(`SELECT pos_id,product_id,MAX(product_name) AS name FROM pos_products WHERE pos_id IN (${posIds.map(() => '?').join(',')}) GROUP BY pos_id,product_id`)
       .bind(...posIds).all<{ pos_id: string; product_id: string; name: string }>(),
     db.prepare(HIDDEN_STAFF_SQL).all<{ user_id: string }>(),
+    // Đối chiếu với đơn gốc: kết quả lần chạy đêm gần nhất (sổ đêm 06/12/2026), không đếm lại đơn gốc mỗi lần mở trang.
+    readDoiChieuDem(db),
   ]);
   // Người đã nghỉ theo web nhân sự: không hiện trong bảng theo nhân viên (tổng của cửa hàng vẫn giữ nguyên).
   const gone = new Set(left.results.map((r) => r.user_id));
@@ -243,6 +239,7 @@ async function buildLensReport(database: D1Database, options: OverviewOptions, l
     }),
     syncedAt: shops.results.map((s) => s.last_sync_at).filter(Boolean).sort((a, b) => String(a).localeCompare(String(b)))[0] ?? null,
     current: withNames(current),
+    nightCheck,
     compare: previous ? withNames(previous) : null,
     departments: [...new Set(names.results.map((r) => r.department).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'vi')),
     definitions: {
