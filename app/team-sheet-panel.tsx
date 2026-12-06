@@ -177,7 +177,7 @@ export function TeamSheetPanel() {
   };
 
   return (
-    <ChartCard icon={UsersRound} title="Chia team" subtitle={data?.source === 'hr' ? 'Đang lấy team từ web nhân sự. Lưu ở đây thì chuyển sang chia trên web tổng.' : 'Team Sale, CSKH, MKT chia trên web tổng'}>
+    <ChartCard id="chia-team" icon={UsersRound} title="Chia team" subtitle={data?.source === 'hr' ? 'Đang lấy team từ web nhân sự. Lưu ở đây thì chuyển sang chia trên web tổng.' : 'Team Sale, CSKH, MKT chia trên web tổng'}>
       {error && <ErrorBox error={error} />}
       {data && (
         <div className="space-y-4">

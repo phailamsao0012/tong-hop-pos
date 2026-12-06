@@ -606,6 +606,8 @@ table th { white-space: nowrap; font-weight: 600; font-size: 11.5px; letter-spac
   .topbar { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 24px; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
   @media (max-width: 1440px) { .topbar { gap: 6px; padding: 0 16px; } }
   @media (max-width: 900px) { .topbar { min-height: 52px; padding: 0 16px; } }
+  /* Khối có id (Ctrl K mở tới khối, link có #khối): cuộn tới thì nằm ngay dưới thanh trên dính, không bị che. */
+  main [id] { scroll-margin-top: 72px; }
   /* Tên trang trên thanh trên (khung mới G2): "Sale › Tổng quan" cỡ chữ tiêu đề, tên dài thì cắt bớt, không đẩy nút ra ngoài. */
   .page-trail { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; font-size: 17px; font-weight: 650; letter-spacing: -.01em; line-height: 1.2; white-space: nowrap; }
   @media (max-width: 767px) { .page-trail { font-size: 15px; } .topbar { padding: 0 12px; gap: 6px; } }

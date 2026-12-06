@@ -36,7 +36,7 @@ import { downloadDeck, pctText, trieu, vnMoney, vnNum, SLIDE_COLORS, type Deck }
 import { useApi } from './use-api';
 import { LazyBlock } from './lazy-block';
 import { StaleChip } from './stale-chip';
-import { ReconcileLine } from './reconcile-line';
+import { ReconcileLine, type NightCheck } from './reconcile-line';
 import { PosBadge, PosTile } from './pos-badge';
 import { posIcon } from '@/lib/shared/pos-icons';
 
@@ -54,7 +54,6 @@ type Metrics = {
 };
 type Period = {
   period: { start: string; end: string };
-  /** Đếm lại từ đơn gốc để đối chiếu với total (xem reconcile-line.tsx). */ reconcile?: { orders: number; gross: number; discount: number; net: number } | null;
   total: Metrics;
   byPos: (Metrics & { posId: string })[];
   series: (Metrics & { bucket: string; posId: string })[];
@@ -68,6 +67,7 @@ export type OverviewReport = {
   pos: { id: string; name: string; connected: boolean; status: string; syncedAt: string | null; historyStart: string | null; backfillDone: boolean; backfillMonth: string | null; lastError: string | null }[];
   current: Period; compare: Period | null; definitions: Record<string, string>; departments: string[];
   comparePeriod: { start: string; end: string; cutoff?: string | null } | null; assignedVisible?: boolean;
+  /** Kết quả đối chiếu đêm gần nhất với đơn gốc (xem reconcile-line.tsx); null = chưa chạy. */ nightCheck?: NightCheck | null;
 };
 
 const monthStart = (d: string) => `${d.slice(0, 7)}-01`;
@@ -508,7 +508,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
 
       {report && cur && (
         <>
-          <ReconcileLine totals={{ ...cur, reconcile: report.current.reconcile }} />
+          <ReconcileLine check={report.nightCheck} />
           {/* Ô Doanh thu công ty ở đầu trang cuộn tới đây. */}
           <div id="pancake-ref" className="scroll-mt-20"><LazyBlock><PancakeReference posIds={posIds} start={start} end={end} /></LazyBlock></div>
           {team === 'sale' && !!report.productSegments?.length && <ChartCard title="Chốt Sale theo nhóm đơn" subtitle="Mỗi đơn chỉ thuộc một nhóm: đơn POS Oxytetra là Combo Oxytetra + Bổ đậm đặc; các POS khác có Gentadox / Detox là kháng sinh, có SK / GK là SK GK, còn lại là Khác.">

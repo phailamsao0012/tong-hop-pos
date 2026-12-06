@@ -15,6 +15,8 @@ const writeFactors = new WeakMap<DatabaseSync, { version: number; sql: Map<strin
 
 export function estimatedWrites(db: DatabaseSync, sql: string, changes: number) {
   if (!changes) return 0;
+  // Câu đổi lược đồ (thêm cột lúc chạy, như ensureStatsSchema) không ghi dòng dữ liệu; changes ở đây là của câu trước.
+  if (/^\s*(ALTER|CREATE|DROP)\b/i.test(sql)) return 0;
   // Full-day comparisons reuse the same SQL many times. Invalidate on any schema change.
   const version = Number(db.prepare('PRAGMA schema_version').get()!.schema_version);
   let cached = writeFactors.get(db);

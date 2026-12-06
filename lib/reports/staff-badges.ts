@@ -88,7 +88,7 @@ export function computeBadges(people: BadgePerson[], thisMonth: string, extras: 
     }
     for (const [id, ms2] of wins) add(id, { key: 'champion', tier: 'quan-quan', label: `Quán quân tháng ×${ms2.length}`, note: `Hạng 1 phòng: ${ms2.slice(-4).map(mLabel).join(', ')}`, month: ms2.at(-1) });
     for (const [id, ms2] of tops) add(id, { key: 'top3', tier: 'top', label: `Top 3 tháng ×${ms2.length}`, note: `Hạng 2–3 phòng: ${ms2.slice(-4).map(mLabel).join(', ')}`, month: ms2.at(-1) });
-    // 4. Bền bỉ: Sale có tỷ lệ chốt từ 42% liền 3 tháng; CSKH, MKT có doanh số tăng liền 3 tháng.
+    // 4. Bền bỉ: Sale có tỷ lệ chốt từ 40% liền 3 tháng; CSKH, MKT có doanh số tăng liền 3 tháng.
     for (const p of list) {
       const done = p.months.filter((m) => m.month < thisMonth);
       let run = 0, bestRun = 0, end: string | null = null;

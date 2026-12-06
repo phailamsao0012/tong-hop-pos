@@ -21,6 +21,10 @@ import { ChartCard, EmptyState, ErrorBox, SkeletonTable, pct, shortMoney, toast,
 import { useApi } from './use-api';
 
 type Dept = 'sale' | 'cskh';
+/** KPI team chỉ hiện một chỗ (ô KPI cả team, đợt S 06/12/2026): dòng "đã chia" ghi phần còn / vượt thay vì lặp lại KPI team. */
+const splitLeft = (split: number, team: number, fmt: (n: number) => string) =>
+  split > team ? ` · chia vượt ${fmt(split - team)}` : split === team ? ' · chia đủ' : ` · còn ${fmt(team - split)}`;
+
 export type Kpi2Team = { id: string; name: string; leader: string | null; members: { id: string; name: string }[] };
 type Extra = { qty: QtyBySeller; prevQty: QtyBySeller; upsell: UpsellRow[]; prevPeriod: { start: string; end: string; cutoff: string | null } };
 type Kpi2Resp = { items: Kpi2Map; editable?: string[] | null };
@@ -184,10 +188,10 @@ export function Kpi2Panel({ seen, dept, teams, rows, period, end, editMonth, own
                       {(lines.length > 0 || (revTeam && fields.some((f) => f.key === 'revenue'))) && (
                         <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-ink-3">
                           {fields.some((f) => f.key === 'revenue') && revTeam !== null && (revSplit === null
-                            ? <span title="Không có quyền xem KPI một số người trong team">Doanh số đã chia – / {shortMoney(revTeam)}</span>
-                            : <span className={revSplit > revTeam ? 'font-semibold text-bad' : ''}>Doanh số đã chia {shortMoney(revSplit)} / {shortMoney(revTeam)}{revSplit > revTeam ? ' · chia vượt' : ''}</span>)}
+                            ? <span title="Không có quyền xem KPI một số người trong team">Doanh số đã chia –</span>
+                            : <span className={revSplit > revTeam ? 'font-semibold text-bad' : ''}>Doanh số đã chia {shortMoney(revSplit)}{splitLeft(revSplit, revTeam, shortMoney)}</span>)}
                           {lines.filter((l) => fields.some((f) => f.key === l.field)).map((l) => (
-                            <span key={l.field} className={l.over ? 'font-semibold text-bad' : ''}>{fieldLabel(l.field)} đã chia {vi.format(l.split)} / {l.team === null ? 'chưa đặt' : vi.format(l.team)}{l.over ? ' · chia vượt' : ''}</span>
+                            <span key={l.field} className={l.over ? 'font-semibold text-bad' : ''}>{fieldLabel(l.field)} đã chia {vi.format(l.split)}{l.team === null ? ' · team chưa đặt' : splitLeft(l.split, l.team, (n) => vi.format(n))}</span>
                           ))}
                         </p>
                       )}

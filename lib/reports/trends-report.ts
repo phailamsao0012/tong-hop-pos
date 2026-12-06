@@ -9,7 +9,7 @@ import { MARKETING_TEAMS_KEY, parseMarketingTeams } from '@/lib/teams/marketing-
 import { EMPTY_ORDER_FILTERS, orderFilterSql, type ProductSegment } from '@/lib/pancake/order-segments';
 import { addDays, todayVn, vnRangeUtc } from '@/lib/shared/report-time';
 import { RETURNED_CODES, SENT_CODES } from '@/lib/reports/shipping-lines';
-import { CLOSED, STATUS_GROUPS, dayExpr, revenueDate, sellerProductStatsReady, sentAtReady } from '@/lib/reports/stats';
+import { CLOSED, STATUS_GROUPS, dayExpr, revenueDate, revenueStatsReady, sellerProductStatsReady, sentAtReady } from '@/lib/reports/stats';
 import { mktStatsReady } from '@/lib/reports/stats-mkt';
 import { MKT_STAFF, countedCase, teamSubquery } from '@/lib/teams/team';
 import { TREND_DAYS, buildTrends, type ClosedTrendRow, type CohortRow, type MktTrendRow, type ProductTrendRow } from '@/lib/reports/trends';
@@ -46,6 +46,35 @@ export async function trendsBody(opts: TrendsOpts) {
   return { ...(await trendsReport(opts)), definitions: TRENDS_DEFINITIONS };
 }
 
+/** Đơn chốt theo ngày tạo × người bán × team × cờ đi / hoàn, quét đơn gốc (cách cũ, còn dùng khi lọc nhóm hàng hoặc chưa có ngày gửi). */
+export function closedTrendFromRaw(db: D1Database, closedWhere: string, binds: string[], bySent: boolean) {
+  const sentFlag = bySent ? '0' : `CASE WHEN o.status_code IN (${SENT_CODES.join(',')}) THEN 1 ELSE 0 END`;
+  const retFlag = `CASE WHEN o.status_code IN (${RETURNED_CODES.join(',')}) THEN 1 ELSE 0 END`;
+  return db.prepare(`SELECT ${dayExpr(revenueDate('o.'))} AS day, o.seller_id,
+      CASE WHEN o.seller_id IN ${teamSubquery('sale')} THEN 'sale' WHEN o.seller_id IN ${teamSubquery('cskh')} THEN 'cskh' ELSE 'other' END AS team,
+      ${sentFlag} AS sent, ${bySent ? '0' : retFlag} AS ret,
+      ${countedCase('o.seller_id')} AS counted, COUNT(*) AS n, COALESCE(SUM(${NET}),0) AS net
+    FROM raw_pos_orders o WHERE ${closedWhere} GROUP BY 1, 2, 3, 4, 5, 6`).bind(...binds);
+}
+
+/** Điều kiện đơn chốt theo ngày tạo của trendsReport (POS, khoảng giờ UTC, lọc nhóm hàng). */
+export function closedTrendWhere(posIds: string[], productSegment: ProductSegment) {
+  const seg = orderFilterSql({ ...EMPTY_ORDER_FILTERS, productSegment }, 'all', 'o').sql;
+  return `o.pos_id IN (${posIds.map(() => '?').join(',')}) AND ${revenueDate('o.')}>=? AND ${revenueDate('o.')}<? AND o.${CLOSED}${seg}`;
+}
+
+/** Đơn chốt theo ngày tạo × người bán từ stats_daily, cùng dạng dòng với câu đơn gốc của trendsReport khi đã có ngày gửi
+ *  (cờ đi / hoàn = 0). seller_id rỗng trong bảng trả lại NULL như đơn gốc. Chỉ gọi khi bảng đã dựng xong theo ngày tạo (revenueStatsReady):
+ *  bảng ảo lúc đang dựng lại (statsDailySource) chỉ có người được tính doanh số, thiếu dòng "other" mà Xu hướng cần. */
+export function closedTrendFromStats(db: D1Database, posIds: string[], first: string, end: string) {
+  const sid = "NULLIF(seller_id,'')";
+  return db.prepare(`SELECT day, ${sid} AS seller_id,
+      CASE WHEN ${sid} IN ${teamSubquery('sale')} THEN 'sale' WHEN ${sid} IN ${teamSubquery('cskh')} THEN 'cskh' ELSE 'other' END AS team,
+      0 AS sent, 0 AS ret, ${countedCase(sid)} AS counted, SUM(closed_orders) AS n, COALESCE(SUM(closed_net),0) AS net
+    FROM stats_daily WHERE pos_id IN (${posIds.map(() => '?').join(',')}) AND day>=? AND day<=? GROUP BY 1, 2, 3, 4, 5, 6 HAVING SUM(closed_orders)>0`)
+    .bind(...posIds, first, end);
+}
+
 /** Xu hướng đến ngày `end` (không quá hôm nay); `start` chỉ để tô nền kỳ đang chọn. */
 export async function trendsReport(opts: TrendsOpts) {
   const today = todayVn();
@@ -58,9 +87,8 @@ export async function trendsReport(opts: TrendsOpts) {
   const cohortStart = vnRangeUtc(addDays(end, -13), end).startUtc;
   const ph = opts.posIds.map(() => '?').join(',');
   const seg = orderFilterSql({ ...EMPTY_ORDER_FILTERS, productSegment: opts.productSegment }, 'all', 'o').sql;
-  const sale = teamSubquery('sale'), cskh = teamSubquery('cskh');
   // Đơn chốt / doanh thu theo ngày tạo đơn (revenueDate, 27/11/2026).
-  const closedWhere = `o.pos_id IN (${ph}) AND ${revenueDate('o.')}>=? AND ${revenueDate('o.')}<? AND o.${CLOSED}${seg}`;
+  const closedWhere = closedTrendWhere(opts.posIds, opts.productSegment);
   const binds = [...opts.posIds, startUtc, endUtc];
   // Dòng sản phẩm: không lọc nhóm hàng thì đọc bảng tính sẵn theo ngày tạo đơn (dựng lại mỗi lượt đồng bộ, cùng điều kiện dòng bán);
   // bảng chưa điền đủ lịch sử hoặc có lọc nhóm hàng thì nối đơn gốc với dòng sản phẩm như trước.
@@ -81,14 +109,14 @@ export async function trendsReport(opts: TrendsOpts) {
   // Vận đơn theo ngày gửi hàng (anh Vũ 10/10/2026) khi đã điền đủ giờ gửi đơn cũ: đơn đi lấy riêng theo first_sent_at (dòng counted=0 chỉ cộng vào
   // Vận đơn), đơn chốt không còn cờ đi / hoàn. Chưa đủ thì như cũ: đơn đi trong các đơn chốt theo ngày chốt.
   const bySent = await sentAtReady(env.DB);
-  const sentFlag = bySent ? '0' : `CASE WHEN o.status_code IN (${SENT_CODES.join(',')}) THEN 1 ELSE 0 END`;
   const retFlag = `CASE WHEN o.status_code IN (${RETURNED_CODES.join(',')}) THEN 1 ELSE 0 END`;
+  // Sổ đêm (06/12/2026): không lọc nhóm hàng và đã có ngày gửi thì đơn chốt theo ngày × người đọc stats_daily (cùng CLOSED, NET, ngày tạo đơn),
+  // không quét 98 ngày đơn gốc. Còn lại (lọc nhóm hàng / chưa có ngày gửi, cần cờ đi / hoàn) quét đơn gốc như trước.
+  const closedQuery = opts.productSegment === 'all' && bySent && await revenueStatsReady(env.DB)
+    ? closedTrendFromStats(env.DB, opts.posIds, first, end)
+    : closedTrendFromRaw(env.DB, closedWhere, binds, bySent);
   const [closed, mkt, productRows, cohort, hr, users, mktTeams, sentRows] = await env.DB.batch([
-    env.DB.prepare(`SELECT ${dayExpr(revenueDate('o.'))} AS day, o.seller_id,
-        CASE WHEN o.seller_id IN ${sale} THEN 'sale' WHEN o.seller_id IN ${cskh} THEN 'cskh' ELSE 'other' END AS team,
-        ${sentFlag} AS sent, ${bySent ? '0' : retFlag} AS ret,
-        ${countedCase('o.seller_id')} AS counted, COUNT(*) AS n, COALESCE(SUM(${NET}),0) AS net
-      FROM raw_pos_orders o WHERE ${closedWhere} GROUP BY 1, 2, 3, 4, 5, 6`).bind(...binds),
+    closedQuery,
     mktQuery,
     products,
     env.DB.prepare(`SELECT ${dayExpr('o.created_at')} AS day, ${GROUP_CASE} AS grp, COUNT(*) AS n
