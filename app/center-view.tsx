@@ -291,8 +291,8 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
   const summary = useMemo(() => {
     const out: string[] = [];
     if (ex) {
-      const fc = ex.day ? ex.total.net / ex.day * ex.daysInMonth : 0;
-      out.push(`Từ đầu tháng: ${shortMoney(ex.total.net)}${monthGoal ? ` (${pct(ex.total.net / monthGoal * 100, 0)} mục tiêu)` : ''}, dự báo cuối tháng ${shortMoney(fc)}; ${ex.prevTotal.net ? `${ex.total.net >= ex.prevTotal.net ? 'hơn' : 'kém'} cùng kỳ tháng trước ${pct(Math.abs(delta(ex.total.net, ex.prevTotal.net) ?? 0), 0)}` : 'chưa có số tháng trước để so'}.`);
+      // Bỏ số lặp (đợt S, 06/12/2026): doanh thu, % mục tiêu và dự báo cuối tháng đã có ở "Tiến độ tháng" / "Cần xử lý", tóm tắt chỉ giữ phần so sánh.
+      out.push(`Doanh thu từ đầu tháng ${ex.prevTotal.net ? `${ex.total.net >= ex.prevTotal.net ? 'hơn' : 'kém'} cùng kỳ tháng trước ${pct(Math.abs(delta(ex.total.net, ex.prevTotal.net) ?? 0), 0)}` : 'chưa có số tháng trước để so'}.`);
       const moves = ex.teams.filter((t) => t.previous.net).map((t) => ({ t, d: delta(t.current.net, t.previous.net) ?? 0 })).sort((a, b) => b.d - a.d);
       if (moves.length) out.push(moves.map(({ t, d }) => `${t.label} ${d >= 0 ? 'tăng' : 'giảm'} ${pct(Math.abs(d), 0)}`).join(', ') + ' so cùng kỳ tháng trước.');
     }
@@ -302,7 +302,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
       out.push(`Tỷ lệ chốt ${pct(closeRateOf(cur, ms.rateBase))}, hoàn ${pct(rr)}, hủy ${pct(cr)} trong kỳ đang xem.`);
     }
     return out;
-  }, [ex, monthGoal, posRows, posTotal, cur, ms.rateBase, ms.returnBase]);
+  }, [ex, posRows, posTotal, cur, ms.rateBase, ms.returnBase]);
   const periodLabel = `${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`;
   const failed = (Object.keys(errors) as Block[]).filter((k) => errors[k]);
   const firstLoad = (has: boolean, block: Block) => !has && !errors[block];
@@ -503,10 +503,11 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
 
       {cur ? (
         <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-12">
-          {kpis.map((k, i) => kpiCard(k, i < 4 ? 'lg:col-span-3' : i === 4 ? 'lg:col-span-6' : i === 6 ? 'max-lg:col-span-2 lg:col-span-3' : 'lg:col-span-3'))}
+          {/* Thẻ "Mục tiêu tháng" gộp vào khối "Tiến độ tháng" bên dưới (đợt S, 06/12/2026); màn hình TV vẫn giữ thẻ này. */}
+          {kpis.filter((k) => k.key !== 'goal').map((k, i) => kpiCard(k, i < 4 ? 'lg:col-span-3' : 'lg:col-span-6'))}
           <ReconcileLine className="col-span-full" totals={{ ...cur, reconcile: report?.current.reconcile }} />
         </div>
-      ) : firstLoad(false, 'overview') ? <SkeletonKpis count={7} /> : null}
+      ) : firstLoad(false, 'overview') ? <SkeletonKpis count={6} /> : null}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8"><MonthPace exec={exec} goal={monthGoal} onOpen={() => onNavigate('monthly')} /></div>
         <div className="min-w-0 lg:col-span-4"><TeamsCompare exec={exec} onOpen={(k) => onNavigate(k === 'sale' ? 'sale-overview' : k === 'cskh' ? 'cskh-overview' : 'marketing')} /></div>

@@ -424,7 +424,8 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
       <MarketerDetailSheet marketerId={detailId} onClose={() => setDetailId(null)} posIds={posIds} page={{ start, end }} saleTeams={saleTeams} />
       {saleTeam === '__all' && <MktTrendPanel start={start} end={end} posIds={posIds} marketerId={marketerId} teamId={marketingTeamId} />}
       <AdvisorPanel dept="mkt" />
-      <TrendNotes depts={['mkt']} mktTeam={marketingTeamId} />
+      {/* Bỏ số lặp (đợt S, 06/12/2026): DT MKT giữ ở thẻ "Số chính Marketing"; khối theo kỳ chỉ hiện khi không có thẻ đó. */}
+      {!onOpenRoas && <TrendNotes depts={['mkt']} mktTeam={marketingTeamId} />}
       <Toolbar>
         <span className="px-1 text-[12.5px] font-semibold text-ink-2">Cách tính</span>
         <MarketingTeamSelect teams={marketingTeams} onPos={onPos} value={marketingTeamId} onChange={(v) => { setMarketingTeamId(v); setMarketerId('__all'); }} />
@@ -456,7 +457,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 min-[118.75rem]:grid-cols-8">
           <KpiCard id="mkt-orders" icon={Megaphone} tone="green" label={STAGES[stage]} value={vi.format(s.orders)} note={BASES[basis]} tooltip="Số đơn có Marketer trên Pancake, theo mốc thời gian và trạng thái đang chọn." />
           <KpiCard icon={Phone} tone="blue" label="SĐT trên đơn" value={vi.format(s.phones)} note="SĐT duy nhất · không phải tổng lead" tooltip="Chỉ đếm số điện thoại xuất hiện trên đơn Pancake của marketer." />
-          <KpiCard id="mkt-rate" icon={CheckCircle2} tone="teal" label="Tỷ lệ xác nhận" value={pct(s.confirmationRate)} note={`${vi.format(s.confirmedOrders)} / ${vi.format(s.createdOrders)} đơn`} />
+          <KpiCard id="mkt-rate" icon={CheckCircle2} tone="teal" label="Tỷ lệ xác nhận" value={pct(s.confirmationRate)} note="Đơn đã xác nhận ÷ đơn tạo · số đơn ở phễu bên dưới" />
           <KpiCard id="mkt-revenue" icon={ICON.revenue} tone="lime" label="Doanh thu theo mốc" value={shortMoney(s.net)} note={`AOV ${money(s.averageOrder)}`} />
           {s.receivedNet !== undefined && <KpiCard icon={ICON.revenue} tone="green" label="DT đã nhận" value={shortMoney(s.receivedNet)} note={`${pct(s.net ? s.receivedNet / s.net * 100 : null, 0)} doanh thu theo mốc`} tooltip="Trong các đơn của ô Doanh thu theo mốc, tổng tiền đơn đang ở Đã nhận / Đã thu tiền." />}
           <KpiCard icon={ICON.revenue} tone="blue" label="Doanh thu / SĐT" value={money(s.revenuePerPhone)} note="Trên số điện thoại có đơn theo mốc" />

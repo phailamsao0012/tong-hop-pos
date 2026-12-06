@@ -551,7 +551,8 @@ export function TeamOverviewView({
               )}
             />
           </div>
-          {!focusId && !mktLens && <TrendNotes depts={[team]} team={team} />}
+          {/* Bỏ số lặp (đợt S, 06/12/2026): Tổng quan CSKH bỏ khối theo kỳ (lặp doanh thu ở thẻ số phía trên). */}
+          {!focusId && !mktLens && team !== 'cskh' && <TrendNotes depts={[team]} team={team} />}
           {kpi && team === 'cskh' && !mktLens && (
             <LazyBlock><TeamKpiProgress
               team="cskh"
