@@ -6,6 +6,8 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Calculator, ChevronLeft, ChevronRight, Copy, Ellipsis, MonitorPlay } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
+import { useMediaQuery } from './use-media';
 import { MetricSettingsPanel, useMetricSettingsChanged } from './metric-settings';
 import { ThemeSwitch } from './ui-kit';
 
@@ -40,13 +42,11 @@ export function ThemMenu({ onPresent, onCopyPath, showMetrics = true }: {
   const metricsChanged = useMetricSettingsChanged();
   const hint = useNewHint();
   const close = () => setOpen(false);
-  return (
-    <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setPanel('menu'); }}>
-      <PopoverTrigger render={<button type="button" className={`btn sm relative ${metricsChanged ? 'is-warn' : ''}`} aria-label="Thêm: trình chiếu, cách tính, giao diện, sao chép đường dẫn" title="Thêm" />}>
-        <Ellipsis size={15} aria-hidden="true" /><span className="hidden sm:inline">Thêm</span>
-        {hint && <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-primary" aria-hidden="true" />}
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 max-h-[75vh] gap-1 overflow-y-auto p-1.5">
+  // Điện thoại (khung mới G2 bước 7): "Thêm" mở thành ngăn kéo từ dưới lên, nút to dễ bấm; máy tính vẫn là menu thả.
+  const phone = useMediaQuery('(max-width: 767px)');
+  const onOpenChange = (o: boolean) => { setOpen(o); if (!o) setPanel('menu'); };
+  const body = (
+    <>
         {panel === 'metrics' ? (
           <>
             <button type="button" className={`${ROW} font-semibold`} onClick={() => setPanel('menu')}><ChevronLeft size={15} aria-hidden="true" />Cách tính</button>
@@ -67,6 +67,28 @@ export function ThemMenu({ onPresent, onCopyPath, showMetrics = true }: {
             </div>
           </>
         )}
+    </>
+  );
+  if (phone) return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerTrigger render={<button type="button" className={`btn sm relative ${metricsChanged ? 'is-warn' : ''}`} aria-label="Thêm: trình chiếu, cách tính, giao diện, sao chép đường dẫn" title="Thêm" />}>
+        <Ellipsis size={15} aria-hidden="true" /><span className="hidden sm:inline">Thêm</span>
+        {hint && <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-primary" aria-hidden="true" />}
+      </DrawerTrigger>
+      <DrawerContent className="max-h-[85vh] gap-1 overflow-y-auto px-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))] pt-2 [&_button]:min-h-11">
+        <DrawerTitle className="px-2 pb-1 text-sm font-semibold text-ink">Thêm</DrawerTitle>
+        {body}
+      </DrawerContent>
+    </Drawer>
+  );
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger render={<button type="button" className={`btn sm relative ${metricsChanged ? 'is-warn' : ''}`} aria-label="Thêm: trình chiếu, cách tính, giao diện, sao chép đường dẫn" title="Thêm" />}>
+        <Ellipsis size={15} aria-hidden="true" /><span className="hidden sm:inline">Thêm</span>
+        {hint && <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-primary" aria-hidden="true" />}
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72 max-h-[75vh] gap-1 overflow-y-auto p-1.5">
+        {body}
       </PopoverContent>
     </Popover>
   );
