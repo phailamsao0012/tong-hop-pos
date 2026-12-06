@@ -1,24 +1,24 @@
-// Cài đặt cơ chế hoa hồng (mục Lương, anh Vũ duyệt 30/11/2026). Lưu ở app_settings, KHÔNG ghi vào repo:
-//   luong_co_che_v1     = { coChe: CoChe[], posNhomGaMycos: string[], teamNhomGaMycos: string[], capNhat: { luc, boi } | null }
-//     teamNhomGaMycos (01/12/2026): mã team CSKH chia trên web tổng (web_teams_v1) tính cơ chế CSKH Gà và Mycos; rỗng = theo POS chính
-//     (posNhomGaMycos). Bản lưu trước 01/12/2026 không có trường này vẫn đọc được (coi như rỗng).
+// Cài đặt cơ chế hoa hồng (mục Lương, anh Vũ duyệt 30/11/2026; theo dự án từ 06/12/2026). Lưu ở app_settings, KHÔNG ghi vào repo:
+//   luong_co_che_v1     = { coChe: CoChe[] (8 mã theo dự án), posDuAn: { mycos, ga, lon, thuy-san: mã POS[] }, capNhat: { luc, boi } | null }
 //   luong_gan_co_che_v1 = { [mã người POS]: mã cơ chế } (gán tay, ghi đè gợi ý)
+// Bản lưu cũ (4 cơ chế theo vùng, posNhomGaMycos, teamNhomGaMycos) chuyển lúc đọc (chuyenBanCu), chỉ ghi lại khi chủ hệ thống bấm Lưu.
 // Chỉ chủ hệ thống đọc / sửa (route app/api/luong/cai-dat). Mỗi lần lưu ghi ai sửa, lúc nào vào chính bản cài đặt và nhật ký audit_log.
 import { POS } from '@/lib/shared/report-model';
-import { WEB_TEAMS_KEY, WEB_TEAM_ID, parseWebTeams } from '@/lib/teams/web-teams';
-import { BO_PHAN_CO_CHE, MA_CO_CHE, type BacHoaHong, type CoChe, type MaCoChe } from '@/lib/luong/hoa-hong-rules';
+import { BO_PHAN_CO_CHE, DU_AN, MA_CO_CHE, POS_DU_AN_TRONG, TEN_CO_CHE, TEN_DU_AN, type BacHoaHong, type BoPhanLuong, type CoChe, type MaCoChe, type PosDuAn } from '@/lib/luong/hoa-hong-rules';
 
 export const LUONG_CO_CHE_KEY = 'luong_co_che_v1';
 export const LUONG_GAN_KEY = 'luong_gan_co_che_v1';
 
-export type CaiDatLuong = { coChe: CoChe[]; posNhomGaMycos: string[]; teamNhomGaMycos: string[]; capNhat: { luc: string; boi: string } | null };
-/** Team CSKH chia trên web tổng (để chọn team nhóm Gà và Mycos ở Cài đặt). */
-export type TeamCskh = { id: string; ten: string };
+/** Phần được lưu. */
+export type CaiDatLuu = { coChe: CoChe[]; posDuAn: PosDuAn };
+/** Phần đọc ra: thêm nhãn chuyển từ bản cũ (chỉ có khi bản lưu còn dạng cũ, mất sau lần Lưu đầu) và ai sửa lần cuối.
+ *  chepTu: cơ chế mới chép bậc từ cơ chế cũ nào (tên cũ). posGaMycosCu: POS nhóm Gà và Mycos cũ chưa tách được sang Gà hay Mycos. */
+export type CaiDatLuong = CaiDatLuu & { chepTu: Partial<Record<MaCoChe, string>>; posGaMycosCu: string[]; capNhat: { luc: string; boi: string } | null };
 export type GanCoChe = Record<string, MaCoChe>;
 
-export const CAI_DAT_TRONG: CaiDatLuong = { coChe: [], posNhomGaMycos: [], teamNhomGaMycos: [], capNhat: null };
+export const CAI_DAT_TRONG: CaiDatLuong = { coChe: [], posDuAn: POS_DU_AN_TRONG, chepTu: {}, posGaMycosCu: [], capNhat: null };
 
-const MAX_BAC = 20, MAX_GAN = 2000, MAX_TIEN = 1e13, MAX_TEAM = 60;
+const MAX_BAC = 20, MAX_GAN = 2000, MAX_TIEN = 1e13;
 const laMa = (v: unknown): v is MaCoChe => typeof v === 'string' && (MA_CO_CHE as readonly string[]).includes(v);
 const tien = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_TIEN ? Math.round(v) : null;
 const phanTram = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100 ? Math.round(v * 1000) / 1000 : null;
@@ -44,41 +44,97 @@ function kiemBac(input: unknown, tenCoChe: string): { bac?: BacHoaHong[]; loi?: 
   return { bac };
 }
 
-/** Kiểm dữ liệu gửi lên từ trang Cài đặt. Trả bản đã làm sạch (chưa có capNhat) hoặc câu lỗi tiếng Việt.
- *  teamCoThat: mã các team CSKH đang có ở Chia team; truyền vào (lúc lưu) thì mã team không còn tồn tại bị bỏ. Không truyền (lúc đọc bản đã lưu)
- *  thì giữ nguyên, báo cáo tự bỏ qua mã đã xoá và Cài đặt hiện "team đã xoá". */
-export function kiemCaiDat(input: unknown, teamCoThat?: readonly string[]): { caiDat?: Omit<CaiDatLuong, 'capNhat'>; loi?: string } {
+type MotCoChe<M extends string> = { id: M; ten: string; boPhan: BoPhanLuong; kpi: number; thuViec: [number, number] | null; phanTramThuViec: number; bac: BacHoaHong[] };
+/** Kiểm một cơ chế (dùng chung cho bản mới và bản cũ khi chuyển). */
+function kiemMotCoChe<M extends string>(x: unknown, boPhanCua: Record<M, BoPhanLuong>): { c?: MotCoChe<M>; loi?: string } {
+  const c = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+  const rawId = c.id, id = typeof rawId === 'string' && Object.hasOwn(boPhanCua, rawId) ? (rawId as M) : null;
+  if (!id) return { loi: 'Mã cơ chế không hợp lệ.' };
+  const tenCoChe = ten(c.ten);
+  if (!tenCoChe) return { loi: 'Tên cơ chế không hợp lệ.' };
+  const rawBoPhan = c.boPhan, boPhan = rawBoPhan === 'sale' || rawBoPhan === 'cskh' ? rawBoPhan : null;
+  if (!boPhan || boPhan !== boPhanCua[id]) return { loi: `${tenCoChe}: bộ phận không khớp cơ chế (cơ chế này cho ${boPhanCua[id] === 'sale' ? 'Sale' : 'CSKH'}).` };
+  const kpi = tien(c.kpi ?? 0), ptThuViec = phanTram(c.phanTramThuViec ?? 0);
+  if (kpi === null || ptThuViec === null) return { loi: `${tenCoChe}: KPI hoặc phần trăm thử việc không hợp lệ.` };
+  let thuViec: [number, number] | null = null;
+  if (c.thuViec !== null && c.thuViec !== undefined) {
+    const m1 = Array.isArray(c.thuViec) ? tien(c.thuViec[0]) : null, m2 = Array.isArray(c.thuViec) ? tien(c.thuViec[1]) : null;
+    if (m1 === null || m2 === null) return { loi: `${tenCoChe}: mốc thử việc không hợp lệ.` };
+    thuViec = [m1, m2];
+  }
+  const b = kiemBac(c.bac, tenCoChe);
+  if (!b.bac) return { loi: b.loi };
+  return { c: { id, ten: tenCoChe, boPhan, kpi, thuViec, phanTramThuViec: ptThuViec, bac: b.bac } };
+}
+
+const posTen = (id: string) => POS.find((p) => p.id === id)?.name ?? id;
+
+/** POS theo dự án: mỗi dự án một danh sách mã POS có thật; một POS chỉ thuộc một dự án. */
+function kiemPosDuAn(input: unknown): { posDuAn?: PosDuAn; loi?: string } {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return { loi: 'POS theo dự án không hợp lệ.' };
+  const r = input as Record<string, unknown>, posAll = POS.map((p) => p.id) as string[];
+  const out: PosDuAn = { ...POS_DU_AN_TRONG }, cua = new Map<string, string>();
+  for (const d of DU_AN) {
+    const list = r[d] ?? [];
+    if (!Array.isArray(list) || list.some((p) => typeof p !== 'string' || !posAll.includes(p))) return { loi: `POS của dự án ${TEN_DU_AN[d]} không hợp lệ.` };
+    const uniq = [...new Set(list as string[])];
+    for (const p of uniq) {
+      const da = cua.get(p);
+      if (da) return { loi: `POS ${posTen(p)} đang ở cả dự án ${da} và ${TEN_DU_AN[d]}; một POS chỉ thuộc một dự án.` };
+      cua.set(p, TEN_DU_AN[d]);
+    }
+    out[d] = uniq;
+  }
+  return { posDuAn: out };
+}
+
+/** Kiểm dữ liệu gửi lên từ trang Cài đặt (bản 8 cơ chế theo dự án). Trả bản đã làm sạch hoặc câu lỗi tiếng Việt. */
+export function kiemCaiDat(input: unknown): { caiDat?: CaiDatLuu; loi?: string } {
   const r = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   if (!Array.isArray(r.coChe) || r.coChe.length > MA_CO_CHE.length) return { loi: 'Danh sách cơ chế không hợp lệ.' };
   const coChe: CoChe[] = [], da = new Set<string>();
   for (const x of r.coChe) {
-    const c = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
-    const rawId = c.id, id = laMa(rawId) ? rawId : null;
-    if (!id || da.has(id)) return { loi: 'Mã cơ chế không hợp lệ.' };
-    const tenCoChe = ten(c.ten);
-    if (!tenCoChe) return { loi: 'Tên cơ chế không hợp lệ.' };
-    const rawBoPhan = c.boPhan, boPhan = rawBoPhan === 'sale' || rawBoPhan === 'cskh' ? rawBoPhan : null;
-    if (!boPhan || boPhan !== BO_PHAN_CO_CHE[id]) return { loi: `${tenCoChe}: bộ phận không khớp cơ chế (cơ chế này cho ${BO_PHAN_CO_CHE[id] === 'sale' ? 'Sale' : 'CSKH'}).` };
-    const kpi = tien(c.kpi ?? 0), ptThuViec = phanTram(c.phanTramThuViec ?? 0);
-    if (kpi === null || ptThuViec === null) return { loi: `${tenCoChe}: KPI hoặc phần trăm thử việc không hợp lệ.` };
-    let thuViec: [number, number] | null = null;
-    if (c.thuViec !== null && c.thuViec !== undefined) {
-      const m1 = Array.isArray(c.thuViec) ? tien(c.thuViec[0]) : null, m2 = Array.isArray(c.thuViec) ? tien(c.thuViec[1]) : null;
-      if (m1 === null || m2 === null) return { loi: `${tenCoChe}: mốc thử việc không hợp lệ.` };
-      thuViec = [m1, m2];
-    }
-    const b = kiemBac(c.bac, tenCoChe);
-    if (!b.bac) return { loi: b.loi };
-    da.add(id);
-    coChe.push({ id, ten: tenCoChe, boPhan, kpi, thuViec, phanTramThuViec: ptThuViec, bac: b.bac });
+    const k = kiemMotCoChe<MaCoChe>(x, BO_PHAN_CO_CHE);
+    if (!k.c) return { loi: k.loi };
+    if (da.has(k.c.id)) return { loi: 'Mã cơ chế không hợp lệ.' };
+    da.add(k.c.id);
+    coChe.push(k.c);
+  }
+  coChe.sort((a, b) => MA_CO_CHE.indexOf(a.id) - MA_CO_CHE.indexOf(b.id));
+  const p = kiemPosDuAn(r.posDuAn);
+  if (!p.posDuAn) return { loi: p.loi };
+  return { caiDat: { coChe, posDuAn: p.posDuAn } };
+}
+
+/** Bốn cơ chế cũ (30/11/2026 tới 06/12/2026), chỉ để chuyển bản lưu cũ. */
+const BO_PHAN_CU = { 'cskh-ga-mycos': 'cskh', 'cskh-tn': 'cskh', 'sale-tn': 'sale', sale: 'sale' } as const satisfies Record<string, BoPhanLuong>;
+type MaCu = keyof typeof BO_PHAN_CU;
+/** Bậc ban đầu của 8 cơ chế mới chép từ cơ chế cũ nào (plan 06/12/2026 mục 5). Sale Thái Nguyên cũ bỏ. */
+const CHEP_TU: Record<MaCoChe, MaCu> = {
+  'sale-mycos': 'sale', 'cskh-mycos': 'cskh-ga-mycos', 'sale-ga': 'sale', 'cskh-ga': 'cskh-ga-mycos',
+  'sale-lon': 'sale', 'cskh-lon': 'cskh-tn', 'sale-thuy-san': 'sale', 'cskh-thuy-san': 'cskh-tn',
+};
+
+/** Bản lưu cũ → 8 cơ chế: chép bậc theo CHEP_TU, gắn nhãn "chép từ". POS nhóm Gà và Mycos cũ không tách được sang Gà hay Mycos
+ *  (không đoán theo tên POS): để chủ hệ thống chọn, Cài đặt đánh dấu các POS đó. Bản cũ hỏng thì null. */
+export function chuyenBanCu(v: Record<string, unknown>): Omit<CaiDatLuong, 'capNhat'> | null {
+  if (!Array.isArray(v.coChe)) return null;
+  const cu = new Map<MaCu, MotCoChe<MaCu>>();
+  for (const x of v.coChe) {
+    const k = kiemMotCoChe<MaCu>(x, BO_PHAN_CU);
+    if (!k.c) return null;
+    cu.set(k.c.id, k.c);
+  }
+  const coChe: CoChe[] = [], chepTu: Partial<Record<MaCoChe, string>> = {};
+  for (const id of MA_CO_CHE) {
+    const goc = cu.get(CHEP_TU[id]);
+    if (!goc) continue;
+    coChe.push({ ...goc, id, ten: TEN_CO_CHE[id], boPhan: BO_PHAN_CO_CHE[id], bac: goc.bac.map((b) => ({ ...b })), thuViec: goc.thuViec ? [goc.thuViec[0], goc.thuViec[1]] : null });
+    chepTu[id] = goc.ten;
   }
   const posAll = POS.map((p) => p.id) as string[];
-  if (!Array.isArray(r.posNhomGaMycos) || r.posNhomGaMycos.some((p) => typeof p !== 'string' || !posAll.includes(p))) return { loi: 'Danh sách POS nhóm Gà và Mycos không hợp lệ.' };
-  // Bản lưu trước 01/12/2026 không có teamNhomGaMycos: coi như chưa chọn team (theo POS chính như cũ).
-  const rawTeam = r.teamNhomGaMycos ?? [];
-  if (!Array.isArray(rawTeam) || rawTeam.length > MAX_TEAM || rawTeam.some((t) => typeof t !== 'string' || !WEB_TEAM_ID.test(t))) return { loi: 'Danh sách team nhóm Gà và Mycos không hợp lệ.' };
-  const teamNhomGaMycos = [...new Set(rawTeam as string[])].filter((t) => !teamCoThat || teamCoThat.includes(t));
-  return { caiDat: { coChe, posNhomGaMycos: [...new Set(r.posNhomGaMycos as string[])], teamNhomGaMycos } };
+  const posGaMycosCu = Array.isArray(v.posNhomGaMycos) ? [...new Set(v.posNhomGaMycos.filter((p): p is string => typeof p === 'string' && posAll.includes(p)))] : [];
+  return { coChe, posDuAn: POS_DU_AN_TRONG, chepTu, posGaMycosCu };
 }
 
 /** Gán tay: { mã người POS: mã cơ chế }. Giá trị rỗng / null = bỏ gán (theo gợi ý). */
@@ -101,32 +157,37 @@ export function docCaiDat(value: string | null | undefined): CaiDatLuong {
   if (!value) return CAI_DAT_TRONG;
   try {
     const v = JSON.parse(value) as Record<string, unknown>;
+    const cn = v.capNhat as { luc?: unknown; boi?: unknown } | null | undefined;
+    const capNhat = cn && typeof cn.luc === 'string' && typeof cn.boi === 'string' ? { luc: cn.luc, boi: cn.boi } : null;
+    // Bản lưu trước 06/12/2026 không có posDuAn: chuyển lúc đọc, không ghi lại.
+    if (v.posDuAn === undefined) { const c = chuyenBanCu(v); return c ? { ...c, capNhat } : CAI_DAT_TRONG; }
     const k = kiemCaiDat(v);
     if (!k.caiDat) return CAI_DAT_TRONG;
-    const cn = v.capNhat as { luc?: unknown; boi?: unknown } | null | undefined;
-    return { ...k.caiDat, capNhat: cn && typeof cn.luc === 'string' && typeof cn.boi === 'string' ? { luc: cn.luc, boi: cn.boi } : null };
+    return { ...k.caiDat, chepTu: {}, posGaMycosCu: [], capNhat };
   } catch { return CAI_DAT_TRONG; }
 }
 export function docGan(value: string | null | undefined): GanCoChe {
   if (!value) return {};
-  try { return kiemGan(JSON.parse(value)).gan ?? {}; } catch { return {}; }
+  try {
+    // Gán tay cũ theo mã cơ chế đã bỏ (06/12/2026): bỏ qua, người đó quay về gợi ý tự động.
+    const v = JSON.parse(value) as unknown;
+    const con = v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([, m]) => laMa(m))) : v;
+    return kiemGan(con).gan ?? {};
+  } catch { return {}; }
 }
 
-/** Team CSKH chia trên web tổng từ giá trị web_teams_v1 (mã, tên). */
-export const teamCskhTu = (value: string | null | undefined): TeamCskh[] => parseWebTeams(value).filter((t) => t.dept === 'cskh').map((t) => ({ id: t.id, ten: t.name }));
-
-/** Cài đặt + gán tay + danh sách team CSKH (Chia team) trong một lượt đọc (ba dòng app_settings theo khoá chính). */
-export async function readLuongSettings(db: D1Database): Promise<{ caiDat: CaiDatLuong; gan: GanCoChe; teamCskh: TeamCskh[] }> {
-  const rows = await db.prepare('SELECT key, value FROM app_settings WHERE key IN (?,?,?)').bind(LUONG_CO_CHE_KEY, LUONG_GAN_KEY, WEB_TEAMS_KEY).all<{ key: string; value: string }>();
+/** Cài đặt + gán tay trong một lượt đọc (hai dòng app_settings theo khoá chính). */
+export async function readLuongSettings(db: D1Database): Promise<{ caiDat: CaiDatLuong; gan: GanCoChe }> {
+  const rows = await db.prepare('SELECT key, value FROM app_settings WHERE key IN (?,?)').bind(LUONG_CO_CHE_KEY, LUONG_GAN_KEY).all<{ key: string; value: string }>();
   const get = (k: string) => rows.results.find((r) => r.key === k)?.value;
-  return { caiDat: docCaiDat(get(LUONG_CO_CHE_KEY)), gan: docGan(get(LUONG_GAN_KEY)), teamCskh: teamCskhTu(get(WEB_TEAMS_KEY)) };
+  return { caiDat: docCaiDat(get(LUONG_CO_CHE_KEY)), gan: docGan(get(LUONG_GAN_KEY)) };
 }
 
-/** Lưu cài đặt và gán tay (phần nào truyền thì lưu phần đó), kèm ai sửa, lúc nào. */
-export async function saveLuongSettings(db: D1Database, input: { caiDat?: Omit<CaiDatLuong, 'capNhat'>; gan?: GanCoChe }, boi: string, luc: string) {
+/** Lưu cài đặt và gán tay (phần nào truyền thì lưu phần đó), kèm ai sửa, lúc nào. Bản lưu chỉ gồm coChe, posDuAn, capNhat. */
+export async function saveLuongSettings(db: D1Database, input: { caiDat?: CaiDatLuu; gan?: GanCoChe }, boi: string, luc: string) {
   const up = 'INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at';
   const stmts: D1PreparedStatement[] = [];
-  if (input.caiDat) stmts.push(db.prepare(up).bind(LUONG_CO_CHE_KEY, JSON.stringify({ ...input.caiDat, capNhat: { luc, boi } }), luc));
+  if (input.caiDat) stmts.push(db.prepare(up).bind(LUONG_CO_CHE_KEY, JSON.stringify({ coChe: input.caiDat.coChe, posDuAn: input.caiDat.posDuAn, capNhat: { luc, boi } }), luc));
   if (input.gan) stmts.push(db.prepare(up).bind(LUONG_GAN_KEY, JSON.stringify(input.gan), luc));
   if (stmts.length) await db.batch(stmts);
 }

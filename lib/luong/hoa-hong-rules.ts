@@ -6,23 +6,27 @@
 //   - Thử việc tháng 1, tháng 2 theo ngày vào làm: đạt mốc thử việc của tháng đó thì lấy phần trăm thử việc, không thưởng;
 //     doanh số đủ vào bậc chính thức có phần trăm cao hơn thì theo bậc chính thức; chưa đạt mốc thì 0.
 
-/** Bốn cơ chế anh chốt 30/11/2026. CSKH ngoài nhóm Gà và Mycos tính theo cơ chế CSKH Thái Nguyên. */
-export const MA_CO_CHE = ['cskh-ga-mycos', 'cskh-tn', 'sale-tn', 'sale'] as const;
+/** Bốn dự án (sếp 05/12/2026, anh Vũ 06/12/2026). POS thuộc dự án nào chọn ở Cài đặt (luong_co_che_v1.posDuAn), không ghi trong code. */
+export const DU_AN = ['mycos', 'ga', 'lon', 'thuy-san'] as const;
+export type DuAn = (typeof DU_AN)[number];
+export const TEN_DU_AN: Record<DuAn, string> = { mycos: 'Mycos', ga: 'Gà', lon: 'Lợn', 'thuy-san': 'Thủy sản' };
+
+/** Tám cơ chế = 4 dự án × 2 bộ phận, áp từ tháng 11/2026 (thay 4 cơ chế theo vùng ngày 30/11/2026). Thứ tự hiện đúng như sếp ghi. */
+export const MA_CO_CHE = ['sale-mycos', 'cskh-mycos', 'sale-ga', 'cskh-ga', 'sale-lon', 'cskh-lon', 'sale-thuy-san', 'cskh-thuy-san'] as const;
 export type MaCoChe = (typeof MA_CO_CHE)[number];
-export const TEN_CO_CHE: Record<MaCoChe, string> = {
-  'cskh-ga-mycos': 'CSKH Gà và Mycos',
-  'cskh-tn': 'CSKH Thái Nguyên',
-  'sale-tn': 'Sale Thái Nguyên',
-  sale: 'Sale',
-};
+export type BoPhanLuong = 'sale' | 'cskh';
+/** Mã cơ chế của một bộ phận trong một dự án. */
+export const maCoChe = (boPhan: BoPhanLuong, duAn: DuAn): MaCoChe => `${boPhan}-${duAn}`;
+/** Bộ phận của từng cơ chế (cố định theo mã). */
+export const BO_PHAN_CO_CHE = Object.fromEntries(MA_CO_CHE.map((m) => [m, m.startsWith('sale-') ? 'sale' : 'cskh'])) as Record<MaCoChe, BoPhanLuong>;
+/** Dự án của từng cơ chế. */
+export const DU_AN_CO_CHE = Object.fromEntries(MA_CO_CHE.map((m) => [m, m.replace(/^(sale|cskh)-/, '')])) as Record<MaCoChe, DuAn>;
+export const TEN_BO_PHAN: Record<BoPhanLuong, string> = { sale: 'Sale', cskh: 'CSKH' };
+export const TEN_CO_CHE = Object.fromEntries(MA_CO_CHE.map((m) => [m, `${TEN_BO_PHAN[BO_PHAN_CO_CHE[m]]} ${TEN_DU_AN[DU_AN_CO_CHE[m]]}`])) as Record<MaCoChe, string>;
 
 /** Công thức tổng anh chốt 30/11/2026: thưởng doanh số cộng thẳng vào tổng. Hiện ở tiêu đề cột, dòng tổng, khung chi tiết, file Excel. */
 export const TONG_CONG_THUC = 'Tổng = Hoa hồng + Thưởng doanh số';
 export const TONG_COT = 'Tổng (= Hoa hồng + Thưởng doanh số)';
-
-export type BoPhanLuong = 'sale' | 'cskh';
-/** Bộ phận của từng cơ chế (cố định theo mã). */
-export const BO_PHAN_CO_CHE: Record<MaCoChe, BoPhanLuong> = { 'cskh-ga-mycos': 'cskh', 'cskh-tn': 'cskh', 'sale-tn': 'sale', sale: 'sale' };
 
 /** Một bậc: doanh số trong [tu, den) (den null = không giới hạn trên). tuLoaiTru: file ghi "trên X" nên đúng X chưa vào bậc. */
 export type BacHoaHong = { tu: number; den: number | null; tuLoaiTru?: boolean; phanTram: number; thuong: number };
@@ -102,34 +106,46 @@ export function giaiDoanCuaThang(ngayVaoLam: string | null | undefined, thang: s
   return { giaiDoan: lech <= 0 ? 'thu-viec-1' : lech === 1 ? 'thu-viec-2' : 'chinh-thuc', chuaRoNgayVao: false };
 }
 
-/** Người cần gợi ý cơ chế: bộ phận, văn phòng (tên, vd "Thái Nguyên"), POS chính trong tháng (doanh số đã nhận lớn nhất trên mọi POS),
- *  mã các team chia trên web tổng (Cài đặt → Chia team) người này thuộc. */
-export type NguoiGoiY = { boPhan: BoPhanLuong; vanPhong: string | null; posChinh: string | null; teams: string[] };
-/** Nhóm Gà và Mycos trong cài đặt: theo team web tổng (ưu tiên, anh Vũ 01/12/2026) hoặc theo POS chính (khi chưa chọn team nào). */
-export type NhomGaMycos = { pos: string[]; team: string[] };
+/** Doanh số giao thành công của người trong tháng theo từng POS (mọi POS, không theo bộ lọc). */
+export type DoanhSoPos = { posId: string; doanhSo: number; don: number; donTao: number };
+/** POS của từng dự án (Cài đặt → Cơ chế hoa hồng). Một POS chỉ thuộc một dự án. */
+export type PosDuAn = Record<DuAn, string[]>;
+export const POS_DU_AN_TRONG: PosDuAn = { mycos: [], ga: [], lon: [], 'thuy-san': [] };
 
-/** Vì sao gợi ý cơ chế đó: theo team web tổng, theo POS chính, theo văn phòng, hay mặc định (chưa rõ văn phòng / POS chính). */
-export type LyDoGoiY = 'theo-team' | 'theo-pos' | 'theo-van-phong' | 'mac-dinh';
-/** team = mã team nhóm Gà và Mycos người này thuộc (chỉ khi lyDo theo-team và vào cơ chế CSKH Gà và Mycos). */
-export type GoiYCoChe = { ma: MaCoChe; lyDo: LyDoGoiY; team: string | null };
+/** Vì sao xếp cơ chế đó: dự án có doanh số lớn nhất tháng, hay chưa xếp được (POS chính ngoài 4 dự án / chưa có doanh số). */
+export type LyDoGoiY = 'du-an-lon-nhat' | 'chua-xep';
+export type GoiYCoChe = { ma: MaCoChe | null; duAn: DuAn | null; lyDo: LyDoGoiY; theoDuAn: { duAn: DuAn; doanhSo: number }[] };
 
-const laThaiNguyen = (vanPhong: string | null) => /th[aá]i\s*nguy[eê]n/iu.test((vanPhong ?? '').normalize('NFC'));
+/** Dự án của một POS theo cài đặt; POS chưa gắn dự án nào thì null. */
+export const duAnCuaPos = (posDuAn: PosDuAn, posId: string): DuAn | null => DU_AN.find((d) => posDuAn[d].includes(posId)) ?? null;
 
-/** Sale ở văn phòng Thái Nguyên → Sale Thái Nguyên; Sale khác → Sale.
- *  CSKH, khi cài đặt đã chọn team nhóm Gà và Mycos (anh Vũ 01/12/2026 "theo team"): thuộc một trong các team đó → CSKH Gà và Mycos,
- *  không thuộc → CSKH Thái Nguyên; không xét POS. Chưa chọn team nào: giữ luật cũ, POS chính thuộc nhóm POS → CSKH Gà và Mycos
- *  (Đầu não 30/11/2026), còn lại → CSKH Thái Nguyên. Gán tay (ở báo cáo) vẫn thắng gợi ý. */
-export function goiYCoCheLyDo(nguoi: NguoiGoiY, nhom: NhomGaMycos): GoiYCoChe {
-  if (nguoi.boPhan === 'sale') return { ma: laThaiNguyen(nguoi.vanPhong) ? 'sale-tn' : 'sale', lyDo: nguoi.vanPhong ? 'theo-van-phong' : 'mac-dinh', team: null };
-  if (nhom.team.length) {
-    const team = nhom.team.find((t) => nguoi.teams.includes(t)) ?? null;
-    return { ma: team ? 'cskh-ga-mycos' : 'cskh-tn', lyDo: 'theo-team', team };
-  }
-  if (nguoi.posChinh === null) return { ma: 'cskh-tn', lyDo: 'mac-dinh', team: null };
-  return { ma: nhom.pos.includes(nguoi.posChinh) ? 'cskh-ga-mycos' : 'cskh-tn', lyDo: 'theo-pos', team: null };
+/** POS chính trong tháng: POS có doanh số giao thành công lớn nhất. Bằng nhau thì POS nhiều đơn đã nhận hơn, rồi nhiều đơn tạo hơn,
+ *  rồi theo thứ tự `thuTuPos`. Không có dòng nào thì null. */
+export function posChinhTu(list: DoanhSoPos[], thuTuPos: readonly string[] = []): string | null {
+  const order = (id: string) => { const i = thuTuPos.indexOf(id); return i < 0 ? 999 : i; };
+  return [...list].sort((a, b) => b.doanhSo - a.doanhSo || b.don - a.don || b.donTao - a.donTao || order(a.posId) - order(b.posId))[0]?.posId ?? null;
 }
-/** Chỉ mã cơ chế gợi ý (xem goiYCoCheLyDo). */
-export const goiYCoChe = (nguoi: NguoiGoiY, nhom: NhomGaMycos): MaCoChe => goiYCoCheLyDo(nguoi, nhom).ma;
+
+/** Xếp cơ chế (sếp 05/12/2026, plan 06/12/2026): bộ phận như cũ + dự án = dự án có doanh số giao thành công lớn nhất của người trong tháng
+ *  (cộng mọi POS của dự án). Toàn bộ doanh số của người tính theo bậc cơ chế đó. POS chính (POS lớn nhất) không thuộc dự án nào, hoặc
+ *  không có doanh số ở dự án nào: chưa xếp, không tự đoán. Bằng nhau thì dự án nhiều đơn đã nhận hơn, rồi theo thứ tự DU_AN.
+ *  Gán tay (ở báo cáo) vẫn thắng. */
+export function goiYCoCheLyDo(boPhan: BoPhanLuong, theoPos: DoanhSoPos[], posDuAn: PosDuAn, thuTuPos: readonly string[] = []): GoiYCoChe {
+  const tong = DU_AN.map((duAn) => ({ duAn, doanhSo: 0, don: 0 }));
+  for (const p of theoPos) {
+    const d = duAnCuaPos(posDuAn, p.posId);
+    if (!d) continue;
+    const t = tong[DU_AN.indexOf(d)];
+    t.doanhSo += p.doanhSo; t.don += p.don;
+  }
+  const theoDuAn = tong.filter((t) => t.doanhSo !== 0 || t.don > 0).map(({ duAn, doanhSo }) => ({ duAn, doanhSo }));
+  const chinh = posChinhTu(theoPos.filter((p) => p.doanhSo > 0 || p.don > 0), thuTuPos);
+  const best = [...tong].filter((t) => t.doanhSo > 0).sort((a, b) => b.doanhSo - a.doanhSo || b.don - a.don)[0];
+  if (!chinh || !duAnCuaPos(posDuAn, chinh) || !best) return { ma: null, duAn: null, lyDo: 'chua-xep', theoDuAn };
+  return { ma: maCoChe(boPhan, best.duAn), duAn: best.duAn, lyDo: 'du-an-lon-nhat', theoDuAn };
+}
+/** Chỉ mã cơ chế gợi ý (xem goiYCoCheLyDo); null = chưa xếp dự án. */
+export const goiYCoChe = (boPhan: BoPhanLuong, theoPos: DoanhSoPos[], posDuAn: PosDuAn): MaCoChe | null => goiYCoCheLyDo(boPhan, theoPos, posDuAn).ma;
 
 /** % đạt KPI (1 chữ số thập phân); chưa đặt KPI thì null. */
 export const phanTramDat = (doanhSo: number, kpi: number) => (kpi > 0 ? Math.round((doanhSo / kpi) * 1000) / 10 : null);

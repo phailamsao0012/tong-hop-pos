@@ -1,13 +1,15 @@
 // Luật hoa hồng (lib/luong/hoa-hong-rules.ts) bằng cơ chế ẢO: số tròn tự đặt, không phải cơ chế thật của công ty.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { giaiDoanCuaThang, goiYCoChe, goiYCoCheLyDo, phanTramDat, timBac, tinhHoaHong, type CoChe } from '../lib/luong/hoa-hong-rules';
+import {
+  BO_PHAN_CO_CHE, DU_AN_CO_CHE, MA_CO_CHE, POS_DU_AN_TRONG, TEN_CO_CHE, giaiDoanCuaThang, goiYCoChe, goiYCoCheLyDo, maCoChe, phanTramDat, timBac, tinhHoaHong, type CoChe,
+} from '../lib/luong/hoa-hong-rules';
 
 // Cơ chế ảo: dưới 10 triệu không có mức; [10tr, 20tr) 1%; [20tr, 30tr) không ghi mức; [30tr, 50tr) 2% + thưởng 500k;
 // "trên 50 triệu" 3% + thưởng 1tr. Thử việc: mốc 5tr tháng 1, 8tr tháng 2, hưởng 1,5%.
 const TR = 1_000_000;
 const ao: CoChe = {
-  id: 'sale', ten: 'Sale ảo', boPhan: 'sale', kpi: 40 * TR, thuViec: [5 * TR, 8 * TR], phanTramThuViec: 1.5,
+  id: 'sale-ga', ten: 'Sale ảo', boPhan: 'sale', kpi: 40 * TR, thuViec: [5 * TR, 8 * TR], phanTramThuViec: 1.5,
   bac: [
     { tu: 10 * TR, den: 20 * TR, phanTram: 1, thuong: 0 },
     { tu: 30 * TR, den: 50 * TR, phanTram: 2, thuong: 500_000 },
@@ -100,32 +102,38 @@ void test('giai đoạn theo ngày vào làm', () => {
   assert.deepEqual(giaiDoanCuaThang('', '2026-11'), { giaiDoan: 'chinh-thuc', chuaRoNgayVao: true });
 });
 
-void test('gợi ý cơ chế: 4 trường hợp, CSKH theo POS chính khi chưa chọn team', () => {
-  const nhom = { pos: ['pos-ga', 'pos-mycos'], team: [] };
-  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: 'Thái Nguyên', posChinh: 'pos-ga', teams: [] }, nhom), 'sale-tn');
-  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: 'Hà Nội', posChinh: 'pos-ga', teams: [] }, nhom), 'sale');
-  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: null, posChinh: null, teams: [] }, nhom), 'sale');
-  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: 'Hà Nội', posChinh: 'pos-mycos', teams: [] }, nhom), 'cskh-ga-mycos');
-  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: 'Thái Nguyên', posChinh: 'pos-khac', teams: [] }, nhom), 'cskh-tn');
-  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: null, posChinh: null, teams: [] }, nhom), 'cskh-tn');
-  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: null, posChinh: 'pos-ga', teams: [] }, { pos: [], team: [] }), 'cskh-tn');
-  // Chưa chọn team: người thuộc team nào cũng không đổi kết quả (giữ số cũ).
-  assert.equal(goiYCoChe({ boPhan: 'cskh', vanPhong: null, posChinh: 'pos-khac', teams: ['wt-ga'] }, nhom), 'cskh-tn');
-  assert.deepEqual(goiYCoCheLyDo({ boPhan: 'cskh', vanPhong: null, posChinh: 'pos-ga', teams: [] }, nhom), { ma: 'cskh-ga-mycos', lyDo: 'theo-pos', team: null });
-  assert.deepEqual(goiYCoCheLyDo({ boPhan: 'cskh', vanPhong: null, posChinh: null, teams: [] }, nhom), { ma: 'cskh-tn', lyDo: 'mac-dinh', team: null });
-  assert.deepEqual(goiYCoCheLyDo({ boPhan: 'sale', vanPhong: 'Thái Nguyên', posChinh: null, teams: [] }, nhom), { ma: 'sale-tn', lyDo: 'theo-van-phong', team: null });
-  assert.deepEqual(goiYCoCheLyDo({ boPhan: 'sale', vanPhong: null, posChinh: null, teams: [] }, nhom), { ma: 'sale', lyDo: 'mac-dinh', team: null });
+void test('8 cơ chế theo dự án: mã, tên, bộ phận, dự án, đúng thứ tự sếp ghi', () => {
+  assert.deepEqual([...MA_CO_CHE], ['sale-mycos', 'cskh-mycos', 'sale-ga', 'cskh-ga', 'sale-lon', 'cskh-lon', 'sale-thuy-san', 'cskh-thuy-san']);
+  assert.deepEqual(MA_CO_CHE.map((m) => TEN_CO_CHE[m]), ['Sale Mycos', 'CSKH Mycos', 'Sale Gà', 'CSKH Gà', 'Sale Lợn', 'CSKH Lợn', 'Sale Thủy sản', 'CSKH Thủy sản']);
+  assert.equal(BO_PHAN_CO_CHE['cskh-thuy-san'], 'cskh');
+  assert.equal(DU_AN_CO_CHE['sale-thuy-san'], 'thuy-san');
+  assert.equal(maCoChe('cskh', 'lon'), 'cskh-lon');
 });
 
-void test('gợi ý cơ chế theo team: CSKH trong team nhóm → Gà và Mycos, ngoài team → Thái Nguyên, không xét POS; Sale không đổi', () => {
-  const nhom = { pos: ['pos-ga', 'pos-mycos'], team: ['wt-ga', 'wt-mycos'] };
-  // Thuộc team nhóm nhưng POS chính ngoài nhóm POS.
-  assert.deepEqual(goiYCoCheLyDo({ boPhan: 'cskh', vanPhong: 'Thái Nguyên', posChinh: 'pos-khac', teams: ['wt-mycos'] }, nhom), { ma: 'cskh-ga-mycos', lyDo: 'theo-team', team: 'wt-mycos' });
-  // Ngoài team nhưng POS chính trong nhóm POS.
-  assert.deepEqual(goiYCoCheLyDo({ boPhan: 'cskh', vanPhong: 'Hà Nội', posChinh: 'pos-ga', teams: ['wt-khac'] }, nhom), { ma: 'cskh-tn', lyDo: 'theo-team', team: null });
-  assert.deepEqual(goiYCoCheLyDo({ boPhan: 'cskh', vanPhong: null, posChinh: null, teams: [] }, nhom), { ma: 'cskh-tn', lyDo: 'theo-team', team: null });
-  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: 'Thái Nguyên', posChinh: 'pos-ga', teams: ['wt-ga'] }, nhom), 'sale-tn');
-  assert.equal(goiYCoChe({ boPhan: 'sale', vanPhong: 'Hà Nội', posChinh: 'pos-ga', teams: ['wt-ga'] }, nhom), 'sale');
+// POS ảo theo dự án (không phải cách chia thật): pos-a, pos-b thuộc Gà; pos-c thuộc Lợn; pos-x không thuộc dự án nào.
+const posDuAn = { mycos: [], ga: ['pos-a', 'pos-b'], lon: ['pos-c'], 'thuy-san': [] };
+const ds = (posId: string, doanhSo: number, don = 1) => ({ posId, doanhSo, don, donTao: don });
+
+void test('xếp dự án: dự án có doanh số giao thành công lớn nhất tháng (cộng các POS của dự án)', () => {
+  // Gà 30 + 30 = 60 > Lợn 50, dù POS lớn nhất (pos-c) thuộc Lợn.
+  const g = goiYCoCheLyDo('sale', [ds('pos-a', 30 * TR), ds('pos-b', 30 * TR), ds('pos-c', 50 * TR)], posDuAn);
+  assert.deepEqual([g.ma, g.duAn, g.lyDo], ['sale-ga', 'ga', 'du-an-lon-nhat']);
+  assert.deepEqual(g.theoDuAn, [{ duAn: 'ga', doanhSo: 60 * TR }, { duAn: 'lon', doanhSo: 50 * TR }]);
+  assert.equal(goiYCoChe('cskh', [ds('pos-c', 10 * TR), ds('pos-x', 5 * TR)], posDuAn), 'cskh-lon');
+});
+
+void test('chưa xếp dự án: POS chính ngoài 4 dự án, không có doanh số, hoặc chưa gắn POS nào; không tự đoán', () => {
+  assert.deepEqual(goiYCoCheLyDo('cskh', [ds('pos-x', 90 * TR), ds('pos-a', 10 * TR)], posDuAn).ma, null);
+  assert.equal(goiYCoCheLyDo('cskh', [ds('pos-x', 90 * TR), ds('pos-a', 10 * TR)], posDuAn).lyDo, 'chua-xep');
+  assert.equal(goiYCoChe('sale', [], posDuAn), null);
+  assert.equal(goiYCoChe('sale', [ds('pos-a', 0, 0)], posDuAn), null);
+  assert.equal(goiYCoChe('sale', [ds('pos-a', 50 * TR)], POS_DU_AN_TRONG), null);
+});
+
+void test('bằng doanh số: dự án nhiều đơn hơn, rồi theo thứ tự dự án', () => {
+  assert.equal(goiYCoChe('sale', [ds('pos-a', 20 * TR, 2), ds('pos-c', 20 * TR, 5)], posDuAn), 'sale-lon');
+  // Bằng cả đơn: POS chính theo thứ tự POS truyền vào, dự án theo thứ tự DU_AN (Gà trước Lợn).
+  assert.equal(goiYCoCheLyDo('sale', [ds('pos-c', 20 * TR, 2), ds('pos-a', 20 * TR, 2)], posDuAn, ['pos-a', 'pos-c']).ma, 'sale-ga');
 });
 
 void test('% đạt KPI', () => {
