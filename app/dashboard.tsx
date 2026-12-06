@@ -22,6 +22,7 @@ import {
   Search,
   Settings2,
   ScrollText,
+  Eye,
   SlidersHorizontal,
   UsersRound,
 } from 'lucide-react';
@@ -181,6 +182,7 @@ const PermissionTreePanel = lazy(() => import('./permission-tree-panel').then((m
 const AiAskView = lazy(() => import('./ai-ask-view').then((m) => ({ default: m.AiAskView })));
 const DispatchView = lazy(() => import('./dispatch-view').then((m) => ({ default: m.DispatchView })));
 const AuditView = lazy(() => import('./audit-view').then((m) => ({ default: m.AuditView })));
+const ThoiQuenXemView = lazy(() => import('./thoi-quen-xem-view').then((m) => ({ default: m.ThoiQuenXemView })));
 const CatalogPanel = lazy(() => import('./catalog-panel').then((m) => ({ default: m.CatalogPanel })));
 const TargetsPanel = lazy(() => import('./targets-panel').then((m) => ({ default: m.TargetsPanel })));
 const DeptPosKpiPanel = lazy(() => import('./kpi-dept-pos-panel').then((m) => ({ default: m.DeptPosKpiPanel })));
@@ -192,6 +194,8 @@ import { SkeletonKpis } from './ui-kit';
 import { RefreshStick } from './stickman/slot';
 import { AiBotGlyph } from './ai-bot';
 import { LongWaitNote } from './long-wait';
+import { usePeriod } from './period-store';
+import { useViewLog } from './view-log-client';
 
 const MentorView = lazy(() => import('./mentor-view').then((m) => ({ default: m.MentorView })));
 
@@ -240,6 +244,7 @@ type View = 'giao-viec' | 'giao-viec-chat' | 'giao-viec-hop' | 'giao-viec-zalo' 
   | 'security'
   | 'raw-orders'
   | 'audit'
+  | 'thoi-quen-xem'
   | 'dispatch'
   | 'config';
 /** Trang đã lọc được theo một team web nhân sự (?hrTeam=, 10/10/2026). Trang khác hiện dòng nhắc "chưa lọc được theo team". */
@@ -455,6 +460,7 @@ const NAV_ICONS: Record<PageId, typeof Activity> = {
   'giao-viec-bao-cao': UsersRound,
   config: Settings2,
   audit: ScrollText,
+  'thoi-quen-xem': Eye,
   security: Settings2,
 };
 const navigation: { id: View; label: string; icon: typeof Activity }[] = PAGE_LIST.map((p) => ({ id: p.id as View, label: p.label, icon: NAV_ICONS[p.id] }));
@@ -925,6 +931,15 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   const hrUnit = selectedUnit?.branchOnly ? null : selectedUnit;
   const mktLens = useMktTeam();
   const branch = useBranch();
+  // Sổ lượt xem (sổ đêm bước 2): lượt mở trang kèm bộ lọc, đổi bộ lọc, thông số bấm / nhìn. Cùng điều kiện với nhật ký hoạt động.
+  const logPeriod = usePeriod();
+  const [logPos] = usePosIds();
+  useViewLog(view, {
+    period: logPeriod.preset === 'custom' ? `${logPeriod.start}..${logPeriod.end}` : logPeriod.preset,
+    posIds: logPos,
+    team: hrUnit && hrUnit.id.length <= 80 ? `${team}:${hrUnit.id}` : team,
+    dept: activeDept ?? '',
+  }, !(gated || user.role === 'mentor' && !user.teamScope));
   // Chế độ trình chiếu: toàn màn hình, ẩn khung, phóng chữ; ← → chuyển trang báo cáo, Esc thoát.
   const [presenting, setPresenting] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -1395,7 +1410,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   const title = navigation.find((n) => n.id === view)?.label ?? '';
   const lastSyncIso = Object.values(rawSync).map((r) => r.fetchedAt).filter(Boolean).sort().at(-1) ?? null;
   const initials = (name: string) => name.trim().split(/\s+/).slice(-2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
-  const SELF_HEADED: View[] = ['luong', 'giao-viec', 'giao-viec-chat', 'giao-viec-hop', 'giao-viec-zalo', 'giao-viec-kpi', 'giao-viec-bao-cao', 'mentor', 'returns', 'growth', 'ho-so', 'tasks', 'custom', 'center', 'overview', 'customers', 'dormant', 'repurchase', 'batches', 'monthly', 'shift', 'compare', 'raw-orders', 'pipeline', 'van-don', 'calls', 'origin', 'cskh-overview', 'sale-overview', 'care', 'cskh-kpi', 'sale-kpi', 'sale-teams', 'cskh-teams', 'cskh-analytics', 'sale-analytics', 'sale-quality', 'mkt-roas', 'customer360', 'products', 'people', 'person', 'levels', 'org', 'marketing', 'recruit', 'security', 'audit', 'dispatch', 'ai-ask', 'uncounted'];
+  const SELF_HEADED: View[] = ['luong', 'giao-viec', 'giao-viec-chat', 'giao-viec-hop', 'giao-viec-zalo', 'giao-viec-kpi', 'giao-viec-bao-cao', 'mentor', 'returns', 'growth', 'ho-so', 'tasks', 'custom', 'center', 'overview', 'customers', 'dormant', 'repurchase', 'batches', 'monthly', 'shift', 'compare', 'raw-orders', 'pipeline', 'van-don', 'calls', 'origin', 'cskh-overview', 'sale-overview', 'care', 'cskh-kpi', 'sale-kpi', 'sale-teams', 'cskh-teams', 'cskh-analytics', 'sale-analytics', 'sale-quality', 'mkt-roas', 'customer360', 'products', 'people', 'person', 'levels', 'org', 'marketing', 'recruit', 'security', 'audit', 'thoi-quen-xem', 'dispatch', 'ai-ask', 'uncounted'];
   const changeFilters = (patch: Partial<Filters>) =>
     setFilters((f) => ({ ...f, ...patch }));
   const setPeriodChoice = (choice: string) => {
@@ -1646,7 +1661,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
         <LongWaitNote />
         <RefreshStick busy={refresh.busy} />
         <main className={`${refreshClass} ${presenting ? 'w-full px-8 pb-20 pt-6' : 'mx-auto w-full max-w-[1360px] 2xl:max-w-[2400px] px-4 pt-4 pb-[calc(88px+env(safe-area-inset-bottom,0px))] sm:pt-6 md:px-6 md:pb-12'}`} style={presenting ? { zoom: 1.15 } : undefined}>
-          {team !== 'all' && !hrUnit && !['config', 'audit'].includes(view) && (
+          {team !== 'all' && !hrUnit && !['config', 'audit', 'thoi-quen-xem'].includes(view) && (
             <div className="notice warn mb-4 items-center justify-between" role="status">
               <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />
               {PAGE_DEPT.get(view) && PAGE_DEPT.get(view) !== team ? <span><strong>Trang {TEAM_LABELS[PAGE_DEPT.get(view)!]} đang chọn {TEAM_LABELS[team]}</strong>: chỉ tính người vừa thuộc {TEAM_LABELS[PAGE_DEPT.get(view)!]} vừa thuộc {TEAM_LABELS[team]}. Bấm &quot;Tất cả&quot; hoặc &quot;{TEAM_LABELS[PAGE_DEPT.get(view)!]}&quot; ở thanh trên để xem số.</span>
@@ -1656,7 +1671,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
           )}
           {mktLens && <output className="notice warn mb-4">Đang xem team MKT {mktLens.name}: chỉ tính đơn có Marketer thuộc team này, Sale và CSKH là người chốt các đơn đó.</output>}
           {branch && <div className="notice warn mb-4" role="status">Trang này chưa lọc đầy đủ theo chi nhánh: các khối MKT, xu hướng và Theo team vẫn có thể hiện số Tổng.</div>}
-          {hrUnit && !['config', 'audit'].includes(view) && (
+          {hrUnit && !['config', 'audit', 'thoi-quen-xem'].includes(view) && (
             <div className="notice warn mb-4 items-center justify-between" role="status">
               <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />
               {UNIT_VIEWS.includes(view)
@@ -1721,7 +1736,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
               ) : undefined}
             />
           )}
-          {!['luong', 'giao-viec', 'giao-viec-chat', 'giao-viec-hop', 'giao-viec-zalo', 'giao-viec-kpi', 'giao-viec-bao-cao', 'mentor', 'growth', 'ho-so', 'custom', 'config', 'center', 'raw-orders', 'overview', 'customers', 'repurchase', 'dormant', 'batches', 'monthly', 'shift', 'compare', 'pipeline', 'van-don', 'calls', 'origin', 'cskh-overview', 'sale-overview', 'care', 'cskh-kpi', 'sale-kpi', 'sale-teams', 'cskh-teams', 'cskh-analytics', 'sale-analytics', 'sale-quality', 'mkt-roas', 'customer360', 'products', 'people', 'person', 'levels', 'org', 'marketing', 'recruit', 'security', 'audit', 'dispatch', 'ai-ask', 'uncounted'].includes(view) && (
+          {!['luong', 'giao-viec', 'giao-viec-chat', 'giao-viec-hop', 'giao-viec-zalo', 'giao-viec-kpi', 'giao-viec-bao-cao', 'mentor', 'growth', 'ho-so', 'custom', 'config', 'center', 'raw-orders', 'overview', 'customers', 'repurchase', 'dormant', 'batches', 'monthly', 'shift', 'compare', 'pipeline', 'van-don', 'calls', 'origin', 'cskh-overview', 'sale-overview', 'care', 'cskh-kpi', 'sale-kpi', 'sale-teams', 'cskh-teams', 'cskh-analytics', 'sale-analytics', 'sale-quality', 'mkt-roas', 'customer360', 'products', 'people', 'person', 'levels', 'org', 'marketing', 'recruit', 'security', 'audit', 'thoi-quen-xem', 'dispatch', 'ai-ask', 'uncounted'].includes(view) && (
             <Toolbar className="mb-5">
               <span className="px-1.5 text-[12.5px] font-semibold text-ink-2">
                 Bộ lọc
@@ -1835,6 +1850,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
           {!gated && canNavigate('giao-viec-kpi') && view === 'giao-viec-kpi' && <GiaoViecKpiView owner={isOwner(user)} onOpen={(v) => goTo(v)} />}
           {!gated && workBoss && view === 'giao-viec-bao-cao' && <GiaoViecBaoCaoView />}
           {!gated && view === 'audit' && isOwner(user) && <AuditView />}
+          {!gated && view === 'thoi-quen-xem' && isOwner(user) && <ThoiQuenXemView />}
           {!gated && view === 'dispatch' && isOwner(user) && <DispatchView />}
           {!gated && view === 'config' && isOwner(user) && cfgSection === null && (
             <SettingsHub pills={pills} onOpen={(section) => section === 'me' ? goTo('security') : setCfgSection(section)} />

@@ -50,6 +50,7 @@ export const PAGE_LIST = [
   { id: 'giao-viec-bao-cao', label: 'Cài đặt báo cáo' },
   { id: 'config', label: 'Cài đặt' },
   { id: 'audit', label: 'Nhật ký hoạt động' },
+  { id: 'thoi-quen-xem', label: 'Thói quen xem' },
   { id: 'security', label: 'Bảo mật tài khoản' },
 ] as const;
 export type PageId = (typeof PAGE_LIST)[number]['id'];

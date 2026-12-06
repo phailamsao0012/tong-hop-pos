@@ -4,6 +4,7 @@
 //   trên mạng chậm (mỗi vòng đi–về ~1 giây từ Việt Nam tới workers.dev) đây là khác biệt lớn nhất.
 import { segLensNow, withSeg } from './team-store';
 import { longWaitEnd, longWaitStart } from './long-wait';
+import { isReportApi, reportEnd, reportStart } from './view-log-client';
 
 const TIMEOUT_MS = 45000;
 const RETRY_DELAY_MS = 1500;
@@ -109,6 +110,11 @@ export function installApiFetch() {
         queue.push({ url, signal: outer, resolve, reject });
         if (!timer) timer = window.setTimeout(() => { void flush(); }, BATCH_WINDOW_MS);
       });
+    }
+    // Sổ lượt xem: đếm báo cáo đang tải để biết lúc trang tải xong (view-log-client).
+    if (method === 'GET' && isReportApi(url)) {
+      reportStart();
+      try { return await send(input, init, outer, true); } finally { reportEnd(); }
     }
     return send(input, init, outer, method === 'GET');
   };

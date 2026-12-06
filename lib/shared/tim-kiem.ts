@@ -35,6 +35,7 @@ export const PAGE_WORDS: Record<string, string[]> = {
   'ho-so': ['hồ sơ', 'kỷ lục', 'nhân viên'],
   security: ['mật khẩu', '2 lớp', 'đăng nhập'],
   audit: ['nhật ký', 'ai đã làm'],
+  'thoi-quen-xem': ['thói quen', 'sếp xem gì', 'lượt xem', 'trang hay xem'],
   config: ['cài đặt', 'cấu hình', 'pos', 'chia team'],
   shift: ['chốt nóng', 'hôm nay', 'trong ngày'],
   customers: ['khách', 'số điện thoại', 'sđt'],
