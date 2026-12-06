@@ -165,7 +165,8 @@ export function DangXemBar({ filters, deptLabel, canTeam, canBoPhan, section }: 
   const has = (f: BoLoc) => filters.includes(f);
   const dimmed: BoLoc[] = [];
   const dim = (f: BoLoc) => { dimmed.push(f); return true; };
-  const changed = team !== 'all' || !!branch || !!unit || status !== DEFAULT_STATUS;
+  // Tài khoản khoá một bộ phận (Leader Sale...) không tính bộ phận là "đã đổi": Đặt lại không đụng tới bộ phận của họ.
+  const changed = (canBoPhan && team !== 'all') || !!branch || !!unit || status !== DEFAULT_STATUS;
   const statusShort = parseStatus(status, DEFAULT_STATUS as StatusPreset).short;
   return (
     <div className="dang-xem mb-4" aria-label="Bộ lọc đang xem">
@@ -176,7 +177,7 @@ export function DangXemBar({ filters, deptLabel, canTeam, canBoPhan, section }: 
       {has('van-phong') ? <VanPhongChip /> : dim('van-phong') && <DimChip icon={Building2} f="van-phong" value={branchName} />}
       {canTeam && (has('team') ? <HrTeamPicker section={section} /> : dim('team') && <DimChip icon={UsersRound} f="team" value={unit && !unit.branchOnly ? unit.name.split(' · ').pop() ?? unit.name : 'Mọi team'} />)}
       {has('trang-thai') ? <GlobalStatusFilter /> : dim('trang-thai') && <DimChip icon={ListFilter} f="trang-thai" value={statusShort} />}
-      {changed && <button type="button" className="link tap text-[12.5px] font-semibold" onClick={() => { setTeam('all'); setBranch(null); setHrUnit(null); setOrderStatus(DEFAULT_STATUS); }}>Đặt lại</button>}
+      {changed && <button type="button" className="link tap text-[12.5px] font-semibold" onClick={() => { if (canBoPhan) setTeam('all'); setBranch(null); setHrUnit(null); setOrderStatus(DEFAULT_STATUS); }}>Đặt lại</button>}
       <span className="dang-xem-end">
         {dimmed.length > 0 && (() => {
           const other = dimmed.filter((f) => !(deptLabel && f === 'bo-phan')).map((f) => BO_LOC_TEN[f]);
