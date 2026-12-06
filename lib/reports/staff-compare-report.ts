@@ -4,6 +4,7 @@ import { VN_OFFSET_HOURS, addDays, compareWindow, daysBetween, todayVn, vnDaySta
 import { CLOSED, revenueDate, revenueStatsReady } from '@/lib/reports/stats';
 import { teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
 import { buildCompareChart } from '@/lib/reports/compare-chart';
+import { hourlyThrough } from '@/lib/reports/so-theo-gio';
 
 // So cùng kỳ cho bảng Từng nhân viên ở Tổng quan Sale / CSKH (anh Vũ 12/10/2026: "biểu đồ mini để xem so với cùng kì… tôi muốn có tùy chọn").
 // ?mode=previous|weekday|monthday|year (lib/report-time.ts shiftPeriod) &step=1.. hoặc ?mode=custom&cstart=&cend=.
@@ -43,8 +44,20 @@ export async function staffCompareBody(p: URLSearchParams, start: string, end: s
     db.prepare(`SELECT o.seller_id AS s, o.day AS b, SUM(o.closed_orders) AS n, COALESCE(SUM(o.closed_net),0) AS net FROM stats_daily o WHERE ${scope} AND o.day>=? AND o.day<=? GROUP BY 1,2 HAVING SUM(o.closed_orders)>0`).bind(...scopeBinds, fromDay, toDay),
     db.prepare(`SELECT o.seller_id AS s, o.day AS b, SUM(o.orders) AS n, SUM(o.closed_orders) AS c FROM stats_daily o WHERE ${scope} AND o.day>=? AND o.day<=? GROUP BY 1,2 HAVING SUM(o.orders)>0`).bind(...scopeBinds, fromDay, toDay),
   ];
+  // Sổ đêm theo giờ (06/12/2026, lib/reports/so-theo-gio.ts): so theo giờ, cùng bộ lọc như trên (không lens MKT: lens lọc đơn gốc theo
+  // Marketer ngay trong câu FROM raw_pos_orders), một ngày TRỌN đã qua đọc stats_hourly (closed_* và created_orders theo giờ tạo đơn,
+  // cùng CLOSED / status_code<>7). Hôm nay và ngày kỳ so bị cắt giờ vẫn đọc đơn gốc.
+  const lensOn = !!p.get('mktTeam') && p.get('mktTeam') !== '__all';
+  const through = hourly && status.isDefault && staffCol === 'o.seller_id' && !tag && !lensOn ? await hourlyThrough(db) : null;
+  const hourPair = (day: string) => [
+    db.prepare(`SELECT o.seller_id AS s, o.hour AS b, SUM(o.closed_orders) AS n, COALESCE(SUM(o.closed_net),0) AS net FROM stats_hourly o WHERE ${scope} AND o.day=? GROUP BY 1,2 HAVING SUM(o.closed_orders)>0`).bind(...scopeBinds, day),
+    db.prepare(`SELECT o.seller_id AS s, o.hour AS b, SUM(o.created_orders) AS n, SUM(o.closed_orders) AS c FROM stats_hourly o WHERE ${scope} AND o.day=? GROUP BY 1,2 HAVING SUM(o.created_orders)>0`).bind(...scopeBinds, day),
+  ];
   /** Một kỳ (ngày VN fromDay..toDay, kết thúc thật ở toUtc): [câu đơn chốt…], [câu số chia…]. */
   const period = (fromDay: string, toDay: string, fromUtc: string, toUtc: string) => {
+    if (through !== null && fromDay === toDay && toDay <= yesterday && toDay <= through && fromUtc === vnDayStartUtc(fromDay) && toUtc === vnDayStartUtc(addDays(toDay, 1))) {
+      const [a, b] = hourPair(fromDay); return { closed: [a], created: [b] };
+    }
     if (!statsOk) { const [a, b] = rawPair(fromUtc, toUtc); return { closed: [a], created: [b] }; }
     const lastFull = toUtc === vnDayStartUtc(addDays(toDay, 1)) ? toDay : addDays(toDay, -1);
     const fullEnd = lastFull < yesterday ? lastFull : yesterday;

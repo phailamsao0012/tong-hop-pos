@@ -11,6 +11,7 @@ import type { SourceOrder } from '@/lib/pancake/pancake';
 import { SENT_CODES } from '@/lib/reports/shipping-lines';
 import { diffStatements, run, upsertStatement } from '@/lib/reports/stats-write';
 import { ensureMktSchema, mktReads, mktStatements } from '@/lib/reports/stats-mkt';
+import { rebuildHourly } from '@/lib/reports/so-theo-gio';
 
 // Ba giai đoạn đơn thống nhất toàn hệ thống (anh Vũ 08/10/2026): new (Mới) → chốt (Chờ xác nhận, Đã xác nhận, kho / in)
 // → chuyển hàng (Đang đóng hàng, Chờ chuyển, Đã gửi hàng); sau đó là kết quả giao: đã nhận, hoàn, hủy.
@@ -315,7 +316,8 @@ export async function rebuildStats(db: D1Database, dirty: DirtyBuckets) {
       writes += await run(db, statements);
     }
   }
-  return writes;
+  // Sổ theo giờ (stats_hourly, lib/reports/so-theo-gio.ts): ngày bẩn đã qua dựng lại, để đơn cũ đổi trạng thái muộn vẫn đúng.
+  return writes + await rebuildHourly(db, dirty);
 }
 
 /** Điền stats_daily_seller_product cho một (POS, tháng) đã có đơn trước khi bảng ra đời (bộ hẹn giờ gọi dần, mới trước cũ sau). */
