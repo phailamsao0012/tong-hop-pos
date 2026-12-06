@@ -13,6 +13,9 @@ import { STATS_EPOCH, markStatsDailyDone } from '@/lib/reports/stats';
 import { SELLER_PRODUCT_EPOCH, SELLER_PRODUCT_READY_KEY, SENT_AT_EPOCH, SENT_AT_READY_KEY, buildSellerProductMonth, countSentEstimatedMonth, fillClosedAtMonth, fillSentAtMonth } from '@/lib/reports/stats';
 import { VN_OFFSET_HOURS } from '@/lib/shared/report-time';
 import { DAY_EXPR, KPI_EPOCH, KPI_READY_KEY, fillEverClosedMonth } from '@/lib/reports/stats';
+import { buildCallsDailyNightly } from '@/lib/reports/calls-daily';
+import { buildSanPhamNgayNightly } from '@/lib/reports/san-pham-ngay';
+import { HOURLY_EPOCH, hourlyNightly } from '@/lib/reports/so-theo-gio';
 import { buildCustomerStatsMonth } from '@/lib/reports/customer-stats';
 import { runAlerts } from '@/lib/bot/alerts';
 import { flushRecruitNotifications, nextRecruitFlushAt } from '@/lib/teams/recruit';
@@ -64,6 +67,11 @@ type State = {
   /** (POS:tháng) còn phải điền cột KPI ngày ever_closed_* của stats_daily (sổ đêm 06/12/2026); null = chưa liệt kê. */
   kpiPending?: string[] | null;
   kpiEpoch?: number;
+  /** (POS:tháng) còn phải điền sổ theo giờ stats_hourly (sổ đêm 06/12/2026); null = chưa liệt kê. */
+  hourlyPending?: string[] | null;
+  /** Ngày VN lúc liệt kê hourlyPending: ngày trước đó đã có sổ khi điền xong, từ ngày đó dựng từng ngày. */
+  hourlyListDay?: string | null;
+  hourlyEpoch?: number;
   /** POS đã liệt kê tháng để điền giờ gửi: POS thêm vào giữa chừng phải điền nốt rồi mới bật cờ (QA 10/10/2026). */
   sentPos?: string[];
   /** Demo: phiên bản thế giới ảo lúc liệt kê việc lần trước; đổi thì liệt kê lại hết (27/11/2026). */
@@ -100,6 +108,7 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
     if (state.segmentEpoch !== SEGMENT_EPOCH) { state.segmentEpoch = SEGMENT_EPOCH; state.segmentPending = null; }
     if (state.sentEpoch !== SENT_AT_EPOCH) { state.sentEpoch = SENT_AT_EPOCH; state.sentPending = null; }
     if (state.kpiEpoch !== KPI_EPOCH) { state.kpiEpoch = KPI_EPOCH; state.kpiPending = null; }
+    if (state.hourlyEpoch !== HOURLY_EPOCH) { state.hourlyEpoch = HOURLY_EPOCH; state.hourlyPending = null; state.hourlyListDay = null; }
     return state;
   }
 
@@ -310,6 +319,18 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
         writes += Number(r.meta?.rows_written ?? 0);
       }
     }
+    // Sổ theo giờ (stats_hourly, sổ đêm 06/12/2026): chỉ ban đêm, ngắn như trên; lần đầu điền tháng cũ (mới trước cũ sau), sau đó mỗi đêm
+    // dựng ngày vừa qua và tiến cờ để Xu hướng, So cùng kỳ theo giờ, Giờ vàng đọc sổ (lib/reports/so-theo-gio.ts hourlyNightly).
+    if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) {
+      const job = { pending: s.hourlyPending ?? null, listDay: s.hourlyListDay ?? null };
+      const save = async () => { Object.assign(s, { hourlyPending: job.pending, hourlyListDay: job.listDay }); await this.ctx.storage.put('state', { ...s, writesUsed: s.writesUsed + writes }); };
+      writes += await hourlyNightly(db, job, light, save);
+      Object.assign(s, { hourlyPending: job.pending, hourlyListDay: job.listDay });
+    }
+    // Sổ cuộc gọi (calls_daily, sổ đêm 06/12/2026): ngày bẩn (ghi chú về trễ), hôm qua, rồi lùi dần ngày cũ; chỉ ban đêm, ngắn như trên.
+    if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) writes += await buildCallsDailyNightly(db, (w) => light() && s.writesUsed + writes + w < DEFAULT_BUDGET.backfillCap);
+    // Sổ Sản phẩm (san_pham_ngay, sổ đêm 06/12/2026): (POS, ngày) bẩn, hôm qua, rồi lùi dần ngày cũ; chỉ ban đêm, ngắn như trên.
+    if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) writes += await buildSanPhamNgayNightly(db, (w) => light() && s.writesUsed + writes + w < DEFAULT_BUDGET.backfillCap);
     return writes;
   }
 
@@ -383,7 +404,7 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
       const world = w?.value ?? null;
       if (world !== (s.demoWorld ?? null)) {
         Object.assign(s, { demoWorld: world, lastRunAt: null, backfillPending: null, writesUsed: 0, writeBlockedUntil: null, statsPending: null, customerPending: null,
-          sellerProductPending: null, mktPending: null, segmentPending: null, sentPending: null, sentPos: [] });
+          sellerProductPending: null, mktPending: null, segmentPending: null, sentPending: null, sentPos: [], hourlyPending: null, hourlyListDay: null });
         await this.ctx.storage.put('state', s);
       }
     }

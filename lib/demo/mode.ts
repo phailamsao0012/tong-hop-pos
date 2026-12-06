@@ -2,6 +2,7 @@
 // Pancake POS và web nhân sự được thay bằng bản giả (lib/demo/world.ts) nên đồng bộ, số liệu ngày, KPI, báo cáo chạy đúng công thức thật
 // trên người và số ảo. Không có đường nào từ bản demo chạm tới dữ liệu thật: khác Worker, khác D1, không có khóa Pancake, không nối web nhân sự.
 import { KHACH_KY_META } from '@/lib/reports/khach-ky';
+import { clearSanPhamNgay } from '@/lib/reports/san-pham-ngay';
 import { clearSlimPos } from '@/lib/reports/mkt-slim';
 import { env } from 'cloudflare:workers';
 import { hashPassword } from '@/lib/auth/auth';
@@ -134,12 +135,18 @@ async function resetWorldIfChanged() {
     await db.prepare('DELETE FROM raw_pos_order_items WHERE pos_id=?').bind(p.id).run();
     await db.prepare('DELETE FROM raw_pos_orders WHERE pos_id=?').bind(p.id).run();
     await db.batch(['stats_daily', 'stats_daily_product', 'stats_daily_seller_product', 'stats_daily_mkt', 'customer_stats', 'customer_seller_stats'].map((t) => db.prepare(`DELETE FROM ${t} WHERE pos_id=?`).bind(p.id)));
+    // Sổ theo giờ (lib/reports/so-theo-gio.ts) tạo lúc chạy nên có thể chưa có bảng: xoá riêng, bỏ qua lỗi.
+    await db.prepare('DELETE FROM stats_hourly WHERE pos_id=?').bind(p.id).run().catch(() => undefined);
   }
   // Kéo lại từ đầu (Đầu não 27/11/2026: đổi WORLD_VERSION mà file trạng thái hẹn giờ cũ còn mốc nước / con trỏ thì demo không kéo lại đơn):
   // xoá con trỏ lịch sử, mốc nước đơn vừa sửa, giờ đồng bộ; bộ hẹn giờ thấy demo_world đổi thì liệt kê lại việc dựng số liệu (lib/ops/scheduler.ts).
   await db.prepare('UPDATE pos_shops SET cursor=NULL, recent_watermark=NULL, recent_cursor=NULL, last_sync_at=NULL, products_synced_at=NULL').run();
   // Đơn gốc vừa xoá hết không qua đồng bộ: bỏ tập khách kỳ đang chạy để trang đếm đơn gốc tới lần dựng đêm sau (lib/reports/khach-ky.ts).
   await db.prepare(`DELETE FROM app_settings WHERE key='${KHACH_KY_META}'`).run();
+  // Sổ Sản phẩm cũng vậy: bỏ sổ, trang đọc đơn gốc tới khi đêm dựng lại (lib/reports/san-pham-ngay.ts).
+  await clearSanPhamNgay(db);
+  // Sổ theo giờ đã xoá ở trên: bỏ cờ để báo cáo đọc đơn gốc tới khi đêm điền lại (lib/reports/so-theo-gio.ts).
+  await db.prepare("DELETE FROM app_settings WHERE key='stats_hourly_through'").run();
   await db.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('demo_world',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at")
     .bind(WORLD_VERSION, new Date().toISOString()).run();
 }

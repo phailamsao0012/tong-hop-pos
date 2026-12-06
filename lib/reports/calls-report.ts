@@ -9,7 +9,7 @@ import { parseTeam, teamFilter, type HrUnit, type Team } from '@/lib/teams/team'
 import { customerBackfillProgress } from '@/lib/pancake/customers-sync';
 import { countPendingNotes } from '@/lib/pancake/notes-pending';
 import { CLOSED, revenueDate } from '@/lib/reports/stats';
-import { demCuocTheoNgay } from '@/lib/reports/calls-count';
+import { demCuocNhanh } from '@/lib/reports/calls-daily';
 import { gopKy, tongKyRong, type TongKy, type TongNgay } from '@/lib/reports/calls-rules';
 
 const VN_DAY = (col: string) => `date(datetime(${col},'+7 hours'))`;
@@ -74,7 +74,8 @@ export async function callsReport({ posIds, start, end, team, unit }: CallsOpts)
   const tf = teamFilter('n.author_id', team, false, unit);
   const [daily, [orders, names, assigned, cursors, unknownAuthors], pendingCustomers, cov] = await Promise.all([
     // Ghi chú theo người viết × ngày: số ghi chú, số khách (như cũ) và số cuộc theo luật 30/11/2026 (calls-count.ts, đọc từng ngày, gộp ngay).
-    demCuocTheoNgay(env.DB, { posIds, start, end, authorSql: tf }),
+    // Sổ đêm (06/12/2026): ngày đã qua có sổ sạch đọc calls_daily, hôm nay và ngày chưa có sổ đọc ghi chú gốc; cùng số (calls-daily.ts).
+    demCuocNhanh(env.DB, { posIds, start, end, authorSql: tf }),
     env.DB.batch([
     // Đơn chốt / doanh thu theo NGƯỜI BÁN trên đơn, ngày tạo đơn (từ 27/11/2026; đơn từ Chờ xác nhận) — cùng cách tính với Tổng quan POS.
     env.DB.prepare(`SELECT o.seller_id AS author_id, ${VN_DAY(revenueDate('o.'))} AS day, COUNT(*) AS orders, SUM(${NET}) AS net
