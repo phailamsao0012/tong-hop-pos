@@ -1,4 +1,4 @@
-// Báo ngay qua Zalo khi Sale có tỷ lệ chốt dưới 42% (anh Vũ 07/11/2026: "nếu sale tỉ lệ chốt của ai dưới 42% sẽ báo ngay về zalo",
+// Báo ngay qua Zalo khi Sale có tỷ lệ chốt dưới 40% (anh Vũ 07/11/2026, ngưỡng 40% từ 06/12/2026: "nếu sale tỉ lệ chốt của ai dưới 42% sẽ báo ngay về zalo",
 // "gửi cho các đầu lead và mentor"). Mặc định Claude chọn, anh "ok hợp lý": tỷ lệ của hôm nay, chỉ xét người đã có ≥ 10 số,
 // mỗi người báo tối đa 1 lần trong một khung báo cáo, xét mỗi 15 phút. Tỷ lệ = đơn lên hôm nay đã chốt ÷ đơn lên hôm nay
 // (cách tính mặc định của web, lib/reports/overview-report.ts). Đọc bảng tổng hợp stats_daily, một câu cho mọi team.
