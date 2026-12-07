@@ -222,6 +222,15 @@ export function bossImages(data: BossData, five: boolean, pages?: BossPage[], al
   }));
 }
 
+/** Lọc lượt ảnh theo trang một người chọn (07/12/2026), đánh lại số "1/3 · …" cho khớp số ảnh người đó nhận.
+ *  Lượt 2 ảnh kiểu cũ (chưa bật 5 ảnh) không chia theo trang: ai nhận lượt đó nhận cả 2 ảnh. Không vẽ thêm ảnh nào. */
+export function pickBossImages<T extends { img: BossImage; text: string }>(list: T[], pages: readonly BossPage[]): T[] {
+  if (list.some((x) => !x.img.page)) return pages.length ? list : [];
+  const out = list.filter((x) => pages.includes(x.img.page!));
+  if (out.length === list.length) return list;
+  return out.map((x, i) => ({ ...x, text: x.text.replace(/^\d+\/\d+ · /, `${i + 1}/${out.length} · `) }));
+}
+
 /** "12/11" của ngày trước ngày d (dùng ở ảnh 8h thay chữ "hôm qua"). */
 export function prevDay(day: string) {
   const t = new Date(`${day}T00:00:00Z`); t.setUTCDate(t.getUTCDate() - 1);

@@ -156,3 +156,76 @@ void test('API người nhận: xem được danh sách sếp + leader đã nố
     assert.equal((await GET(new Request(url))).status, 403);
   } finally { logout(); }
 });
+
+// Chọn ảnh nào, mốc nào cho từng người (anh Vũ 07/12/2026 "cùng một khung giờ, gửi báo cáo x cho người a, báo cáo y cho người b").
+void test('chọn theo người: chỉ Sale lúc 10h thì đúng 10h nhận 1 ảnh Sale; người cũ không có trường mới nhận như cũ; số đọc 1 lần mỗi mốc', async () => {
+  const f = await fixture();
+  const { BOSS_FIVE_KEY } = await import('../lib/zalo/boss-report');
+  const { maybeZaloTick } = await import('../lib/zalo/zalo-tick');
+  f.raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES (?,'1','2026-10-27T00:00:00Z')").run(BOSS_FIVE_KEY);
+  // Sếp: chỉ ảnh Sale lúc 10h. Leader A: tick ảnh sếp kiểu cũ (không có trường mới). Bỏ báo cáo sáng / ca để chỉ đếm ảnh sếp.
+  await writeZaloSetting(f.db, REPORT_RECIPIENTS_KEY, {
+    [f.boss.id]: { bossPages: ['sale'], bossHours: ['10:00'] },
+    [f.a.id]: { bossTimes: true, morning: false, slots: false },
+    [f.b.id]: { morning: false, slots: false },
+  });
+  let loads = 0;
+  const bossData = async (day: string, hour: string, morning: boolean) => { loads++; return f.bossData(day, hour, morning); };
+  const tick = (time: string) => maybeZaloTick(at(time), { db: f.db, send: f.send, sendPhoto: f.sendPhoto, snapshot: async () => ({ total: 100, orders: 1, people: {} }), bossData });
+  const shots = (c: Contact) => f.photos.filter((p) => p.chat === c.id).map((p) => p.caption);
+
+  await tick('10:00');
+  assert.deepEqual(shots(f.boss), ['1/1 · Sale · t'], 'sếp: đúng 1 ảnh Sale, đánh số lại 1/1');
+  assert.equal(shots(f.a).length, 4, 'leader A như cũ: đủ 4 ảnh (10h không có Vận đơn)');
+  assert.equal(shots(f.b).length, 0, 'leader B không tick ảnh sếp');
+  assert.equal(loads, 1, 'số đọc một lần cho cả mốc');
+  f.clear(); loads = 0;
+
+  await tick('12:00');
+  assert.deepEqual(shots(f.boss), [], 'sếp không chọn 12h: không nhận');
+  assert.equal(shots(f.a).length, 4);
+  f.clear();
+
+  await tick('17:00');
+  assert.deepEqual(shots(f.boss), []);
+  assert.equal(shots(f.a).length, 5, 'lượt 17h đủ 5 ảnh, có Vận đơn');
+  f.clear();
+
+  // Vận đơn chỉ có ở 17h: chọn Vận đơn lúc 10h thì 10h không có ảnh nào.
+  await writeZaloSetting(f.db, REPORT_RECIPIENTS_KEY, { [f.boss.id]: { bossPages: ['vandon'], bossHours: ['10:00', '17:00'], yesterdayPages: ['mkt'] } });
+  f.raw.prepare("UPDATE app_settings SET value='{\"morningTest\":\"anh-1\"}' WHERE key='zalo_tick_v1'").run();
+  await tick('10:00');
+  assert.deepEqual(shots(f.boss), []);
+  await tick('09:30');
+  assert.deepEqual(shots(f.boss), ['1/1 · Marketing · t · r'], 'ảnh hôm qua chỉ MKT');
+  f.clear();
+  await tick('17:00');
+  assert.deepEqual(shots(f.boss), ['1/1 · Vận đơn · t']);
+});
+
+void test('pickBossImages: lọc theo trang, không thêm ảnh; lượt 2 ảnh kiểu cũ giữ nguyên', async () => {
+  const { bossImages, pickBossImages } = await import('../lib/zalo/boss-report');
+  const d = (await (async () => { const f = await fixture(); return f.bossData('2026-10-27', '17', false); })());
+  const all = bossImages(d, true);
+  assert.equal(all.length, 5);
+  assert.deepEqual(pickBossImages(all, ['tong', 'mkt']).map((x) => x.img.page), ['tong', 'mkt']);
+  assert.equal(pickBossImages(all, ['tong', 'sale', 'cskh', 'mkt', 'vandon']), all, 'chọn đủ = đúng danh sách cũ');
+  assert.deepEqual(pickBossImages(all, []), []);
+  const two = bossImages(d, false);
+  assert.equal(pickBossImages(two, ['sale']).length, 2);
+});
+
+void test('lưu lựa chọn ảnh / giờ: chỉ nhận trang và mốc có sẵn; tóm tắt đọc đúng', async () => {
+  const { picksSummary } = await import('../lib/zalo/report-recipients');
+  const ids = new Set(['p1']);
+  const times = ['08:00', '10:00', '12:00', '15:00', '17:00', '22:00'];
+  assert.deepEqual(validateRecipients({ p1: { bossPages: ['cskh', 'sale', 'sale'], bossHours: ['17:00', '10:00'] } }, ids, times), { p1: { bossPages: ['sale', 'cskh'], bossHours: ['10:00', '17:00'] } });
+  assert.throws(() => validateRecipients({ p1: { bossPages: ['la'] } }, ids, times));
+  assert.throws(() => validateRecipients({ p1: { bossHours: ['11:00'] } }, ids, times), /không còn trong lịch/);
+  assert.throws(() => validateRecipients({ p1: { yesterdayPages: ['cskh'] } }, ids, times), 'ảnh hôm qua chỉ Sale, MKT');
+  assert.deepEqual(parseRecipients({ p1: { bossPages: ['sale', 'x'], bossHours: ['25:00', '10:00'], slots: true } }), { p1: { slots: true, bossPages: ['sale'], bossHours: ['10:00'] } });
+  const boss = { id: 'p1', kind: 'boss' as const };
+  assert.equal(picksSummary({ p1: { bossPages: ['sale', 'cskh'], bossHours: ['10:00', '17:00'], yesterdayPages: ['sale'] } }, boss, times, '09:30'), 'Nhận ảnh: Sale, CSKH lúc 10h, 17h · hôm qua (9h30): Sale');
+  assert.equal(picksSummary({ p1: { bossHours: [], bossYesterday: false } }, boss, times, '09:30'), 'Không nhận ảnh sếp');
+  assert.match(picksSummary({}, boss, times, '09:30'), /^Nhận ảnh: Tổng, Sale, CSKH, MKT, Vận đơn lúc 8h, 10h, 12h, 15h, 17h, 22h \(Vận đơn chỉ lúc 17h\)/);
+});

@@ -10,9 +10,9 @@ import { queuePhoto, retryWaitingPhotos } from '@/lib/zalo/photo-wait';
 import { webOrigin } from '@/lib/notify/origin';
 import { logMessage, pruneMessages, type ChatKind } from '@/lib/zalo/zalo-chat';
 import { loadReportTargets } from '@/lib/zalo/team-link';
-import { loadRecipients, receives } from '@/lib/zalo/report-recipients';
+import { bossPagesAt as bossPagesFor, loadRecipients, receives, yesterdayPagesOf } from '@/lib/zalo/report-recipients';
 import { buildBossSlotReport, bossSlotText, type BossSlotReport, type BossSlotTeam } from '@/lib/zalo/slot-report';
-import { BOSS_FIVE_KEY, BOSS_YESTERDAY_PAGES, bossImages, type BossImage } from '@/lib/zalo/boss-report';
+import { BOSS_FIVE_KEY, BOSS_YESTERDAY_PAGES, bossImages, pickBossImages, type BossImage } from '@/lib/zalo/boss-report';
 import { bossReportData } from '@/lib/zalo/boss-data';
 import { buildMorningReport, morningText, withHidden, type MorningData, type MorningReport } from '@/lib/zalo/morning-report';
 import { REPORT_SCHEDULE_KEY, hiddenSections, legacySlotKey, parseReportSchedule, previousTime, runsOn, timeKey, timeLabel } from '@/lib/zalo/report-schedule';
@@ -127,13 +127,16 @@ export async function sendBossReportNow(db: D1Database, day: string, hour: strin
   const all = (await listContacts(db)).filter((c) => c.active && c.chat_id);
   // Gửi thử ("to") chỉ gửi đúng người đó; còn lại theo bảng "Ai nhận báo cáo nào" (mặc định: người loại sếp).
   const recipients = opts.to ? {} : await loadRecipients(db);
-  const bosses = opts.to ? all.filter((c) => c.id === opts.to) : all.filter((c) => receives(recipients, c, yesterday ? 'bossYesterday' : 'bossTimes'));
+  // Theo bảng: mỗi người nhận đúng ảnh và đúng mốc đã chọn (07/12/2026); thiếu lựa chọn = đủ bộ như cũ.
+  const time = hour.includes(':') ? hour : `${hour}:00`;
+  const pagesOf = (c: Contact) => yesterday ? yesterdayPagesOf(recipients, c) : bossPagesFor(recipients, c, time);
+  const bosses = opts.to ? all.filter((c) => c.id === opts.to) : all.filter((c) => pagesOf(c).length);
   if (!bosses.length) return [];
   const data = await (opts.bossData ?? bossReportData)(day, hour, yesterday, at, db);
   const photo = opts.sendPhoto ?? ((chatId: string, url: string, caption: string) => sendZaloPhoto(env.ZALO_BOT_TOKEN, chatId, url, caption, db));
-  const list = yesterday ? bossImages(data, true, BOSS_YESTERDAY_PAGES) : bossImages(data, opts.five ?? await bossFiveOn(db), undefined, !!opts.to);
+  const list = yesterday ? null : bossImages(data, opts.five ?? await bossFiveOn(db), undefined, !!opts.to);
   const out: { name: string; label: string; photo: boolean }[] = [];
-  for (const c of bosses) for (const { img, text, label } of list) {
+  for (const c of bosses) for (const { img, text, label } of opts.to ? (list ?? bossImages(data, true, BOSS_YESTERDAY_PAGES)) : list ? pickBossImages(list, pagesOf(c)) : bossImages(data, true, pagesOf(c))) {
     const id = await saveMorningImage(db, img, Date.now());
     const ok = await photo(c.chat_id!, `${webOrigin()}/api/zalo/anh/${id}`, text);
     // Ảnh chưa gửi được: chờ gửi lại ảnh (lib/zalo/photo-wait.ts), không gửi bản chữ thay ảnh (anh Vũ 20/11/2026).
@@ -307,19 +310,23 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   // Đánh dấu đã gửi kể cả khi lỗi số, để không gửi trùng; ảnh Zalo chưa nhận thì vào hàng chờ gửi lại như cũ.
   if (bossTime || bossYesterday) {
     // Người nhận theo bảng "Ai nhận báo cáo nào": mặc định người loại sếp; leader được tick cũng nhận.
-    const timesTo = contacts.filter((c) => c.chat_id && gets(c, 'bossTimes')), yesterdayTo = contacts.filter((c) => c.chat_id && gets(c, 'bossYesterday'));
+    // Từ 07/12/2026 mỗi người chọn được ảnh nào, mốc nào (bossPages / bossHours / yesterdayPages); chưa chọn = đủ bộ, mọi mốc như cũ.
+    const pagesAt = (c: Contact) => bossTime ? bossPagesFor(recipients, c, bossTime, directors.has(c.id)) : [];
+    const pagesY = (c: Contact) => yesterdayPagesOf(recipients, c, directors.has(c.id));
+    const timesTo = contacts.filter((c) => c.chat_id && pagesAt(c).length), yesterdayTo = contacts.filter((c) => c.chat_id && pagesY(c).length);
     if (timesTo.length || yesterdayTo.length) {
       const load = options.bossData ?? bossReportData;
       if (bossTime && timesTo.length) {
         try {
-          const data = await load(day, timeKey(bossTime), false, now, db), five = await bossFiveOn(db);
-          for (const boss of timesTo) for (const { img, text, label } of bossImages(data, five)) await sendImage(boss, img, text, label);
+          // Số đọc một lần, danh sách ảnh dựng một lần; mỗi người chỉ lấy phần ảnh mình chọn.
+          const data = await load(day, timeKey(bossTime), false, now, db), five = await bossFiveOn(db), list = bossImages(data, five);
+          for (const boss of timesTo) for (const { img, text, label } of pickBossImages(list, pagesAt(boss))) await sendImage(boss, img, text, label);
         } catch (e) { console.error('zalo boss report failed', e); }
       }
       if (bossYesterday && yesterdayTo.length) {
         try {
           const data = await load(day, timeKey(schedule.boss.yesterdayTime!), true, now, db);
-          for (const boss of yesterdayTo) for (const { img, text, label } of bossImages(data, true, BOSS_YESTERDAY_PAGES)) await sendImage(boss, img, text, label);
+          for (const boss of yesterdayTo) for (const { img, text, label } of bossImages(data, true, pagesY(boss))) await sendImage(boss, img, text, label);
         } catch (e) { console.error('zalo boss yesterday failed', e); }
       }
     }
