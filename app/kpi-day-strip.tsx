@@ -1,7 +1,7 @@
 'use client';
 
 // Dải KPI tháng chia ngày trong khối Sale / CSKH / MKT ở Tổng quan (anh Vũ 12/11/2026).
-// Số chính: thiếu (đỏ) / dư (xanh) so với phải đạt tới hết hôm qua; số tự đổi khi có đơn chốt mới. Dòng nhỏ: % tháng, hôm nay cần bao nhiêu.
+// Số chính: thiếu (đỏ) / dư (xanh) so với phải đạt tính cả hôm nay (anh Vũ 07/12/2026); số tự đổi khi có đơn chốt mới. Dòng nhỏ: % tháng, hôm nay cần bao nhiêu.
 import type { KpiDayDept, KpiDayReport } from '@/lib/kpi/kpi-day-report';
 import { signedShort, millions } from '@/lib/kpi/kpi-pace';
 import { posShortName } from '@/lib/shared/pos-short';
@@ -22,7 +22,7 @@ export function KpiDayStrip({ dept, report }: { dept: KpiDayDept | undefined; re
   const behind = k.diff < 0;
   const title = [
     `${label}: ${millions(k.goal)} · ${millions(k.daily)}/ngày (${k.daysInMonth} ngày)`,
-    `Phải đạt tới hết hôm qua (${k.dayOfMonth - 1} ngày): ${millions(k.mustByYesterday)}`,
+    `Phải đạt = KPI ngày × số ngày tính cả hôm nay (${k.dayOfMonth} ngày): ${millions(k.mustByToday)}`,
     `Đã đạt tới lúc này: ${millions(k.achieved)} (hôm nay ${millions(k.achievedToday)})`,
     'Đã chốt là chốt: đơn hoàn / hủy về sau không trừ.',
     ...dept.byPos.filter((r) => r.goal > 0).map((r) => `· ${posShortName(r.posId)}: KPI ${millions(r.goal)} · đạt ${millions(r.achieved)}`),

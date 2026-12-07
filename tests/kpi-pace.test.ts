@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { kpiPace, parseRate, signedShort } from '../lib/kpi/kpi-pace';
+import { kpiPace, paceDays, parseRate, signedShort } from '../lib/kpi/kpi-pace';
 
 // Số ảo theo ví dụ của anh: 300tr / 30 ngày = 10tr một ngày.
 void test('daily target and differences', () => {
@@ -38,4 +38,14 @@ void test('parseRate: ô nhập KPI tỉ lệ chốt', () => {
   assert.equal(parseRate(''), null);
   assert.equal(parseRate('0'), null);
   assert.equal(parseRate('abc'), null);
+});
+
+void test('paceDays: tháng này tính cả hôm nay (anh Vũ 07/12/2026, "mùng 7 nhân 7"); tháng qua cả tháng; tháng sau 0', () => {
+  assert.equal(paceDays('2026-12', '2026-12-07', 31), 7);
+  assert.equal(paceDays('2026-12', '2026-12-01', 31), 1);
+  assert.equal(paceDays('2026-11', '2026-12-07', 30), 30);
+  assert.equal(paceDays('2027-01', '2026-12-07', 31), 0);
+  const p = kpiPace({ goal: 310e6, workingDays: null, daysInMonth: 31, daysElapsed: paceDays('2026-12', '2026-12-07', 31), monthNet: 60e6, todayNet: 0 })!;
+  assert.equal(p.paceTarget, 70e6);
+  assert.equal(p.paceDiff, -10e6);
 });

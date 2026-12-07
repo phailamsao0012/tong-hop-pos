@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { OrderOriginFilter, useOrderOrigin } from './order-origin-filter';
 import type { Team } from '@/lib/teams/team';
 import { todayVn } from '@/lib/shared/report-time';
-import { kpiPace, parseRate, signedShort } from '@/lib/kpi/kpi-pace';
+import { kpiPace, paceDays, parseRate, signedShort } from '@/lib/kpi/kpi-pace';
 import { kpiNeedPerDay, kpiNeedTotal } from '@/lib/kpi/kpi-need';
 import { closeRateOf, closeRateOfMany } from '@/lib/reports/metrics';
 import { useMetricSettings } from './metric-settings';
@@ -172,8 +172,8 @@ function TeamKpiView({ team }: { team: KpiTeam }) {
   const totalDone = staff.reduce((a, e) => a + (done(e.id)?.closedNet ?? 0), 0);
   const withGoal = staff.filter((e) => items[e.id]?.revenue);
   const isCurrent = month === today.slice(0, 7);
-  // So tiến độ tới hết hôm qua (anh Vũ 12/11/2026), đã đạt tính tới lúc này.
-  const daysElapsed = isCurrent ? Number(today.slice(8, 10)) - 1 : `${month}-01` > today ? 0 : dim;
+  // So tiến độ: KPI ngày × số ngày tính cả hôm nay (anh Vũ 07/12/2026 thay quyết định 12/11 "tới hết hôm qua"), đã đạt tính tới lúc này.
+  const daysElapsed = paceDays(month, today, dim);
   // Cột Cần/ngày (anh Vũ 27/11/2026): phép tính ở lib/kpi/kpi-need.ts; bấm / rê vào số ra chi tiết.
   const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
   const needCell = (name: string, goal: number | null, net: number) => {
@@ -198,7 +198,7 @@ function TeamKpiView({ team }: { team: KpiTeam }) {
       </Tooltip>
     );
   };
-  const onTrack = withGoal.filter((e) => { const g = goalOf(e.id); const d = done(e.id)?.closedNet ?? 0; const elapsed = isCurrent ? Number(today.slice(8, 10)) : dim; return d / g >= elapsed / dim; }).length;
+  const onTrack = withGoal.filter((e) => { const g = goalOf(e.id); const d = done(e.id)?.closedNet ?? 0; return d / g >= daysElapsed / dim; }).length;
   const totalDaily = staff.reduce((a, e) => a + (goalOf(e.id) / dim), 0);
   const totalTodayNet = staff.reduce((a, e) => a + todayNet(e.id), 0);
   const paceOf = (id: string) => { const t = items[id]; return t ? kpiPace({ goal: goalOf(id), workingDays: t.workingDays ?? null, daysInMonth: dim, daysElapsed, monthNet: done(id)?.closedNet ?? 0, todayNet: todayNet(id) }) : null; };
@@ -256,7 +256,7 @@ function TeamKpiView({ team }: { team: KpiTeam }) {
         <KpiCard icon={Wallet} tone="teal" label="Đã đạt (doanh thu chốt)" value={short(totalDone)} unit="₫" countUp rawValue={totalDone} format={short} note={totalGoal ? `${pct(totalDone / totalGoal * 100, 0)} KPI · ngày ${daysElapsed}/${dim}` : 'Chưa đặt KPI'} progress={totalGoal ? { value: totalDone, max: totalGoal } : undefined}
           tooltip={{ period: monthLabel, current: money(totalDone), previous: totalGoal ? money(totalGoal) : undefined, previousLabel: 'KPI tháng', definition: `Doanh thu đơn chốt (đơn đã xác nhận, sau giảm giá) của nhân viên ${label} từ đầu tháng tới hôm nay${totalGoal ? `, đạt ${pct(totalDone / totalGoal * 100, 1)} KPI` : ''}.` }} />
         <KpiCard icon={TrendingUp} tone={withGoal.length && onTrack / withGoal.length >= 0.5 ? 'green' : 'orange'} label="Đang đúng tiến độ" value={withGoal.length ? `${onTrack} / ${withGoal.length}` : '—'} note="Đạt ≥ phần KPI tương ứng số ngày đã qua"
-          tooltip={{ period: monthLabel, current: withGoal.length ? `${onTrack} / ${withGoal.length} người` : '—', definition: `Người đã đạt ít nhất ${daysElapsed}/${dim} KPI tháng (tỷ lệ số ngày đã qua). Thẻ xanh khi từ nửa đội trở lên đúng tiến độ.` }} />
+          tooltip={{ period: monthLabel, current: withGoal.length ? `${onTrack} / ${withGoal.length} người` : '—', definition: `Người đã đạt ít nhất ${daysElapsed}/${dim} KPI tháng (số ngày tính cả hôm nay). Thẻ xanh khi từ nửa đội trở lên đúng tiến độ.` }} />
       </div>
 
       <TeamKpiPanel team={team} />
@@ -277,7 +277,7 @@ function TeamKpiView({ team }: { team: KpiTeam }) {
                 {isSale && <Th><span className="inline-flex items-center gap-0.5">Ca (giờ)<InfoTip text="Ca làm việc: giờ bắt đầu – giờ kết thúc (0–24). Dùng ở Trong ngày · chốt nóng, chế độ Ca cá nhân." /></span></Th>}
                 <Th className="n">Đã đạt</Th><Th>% tháng</Th><Th className="n">KPI ngày</Th>
                 <Th className="n"><span className="inline-flex items-center gap-0.5">Hôm nay<InfoTip text="Doanh thu chốt hôm nay trừ KPI ngày: +3tr là vượt 3 triệu, −2tr là còn thiếu 2 triệu. Trang tự tải lại mỗi giờ." /></span></Th>
-                <Th className="n"><span className="inline-flex items-center gap-0.5">So tiến độ<InfoTip text="Đã đạt trong tháng trừ phần KPI phải có đến hôm nay (KPI ngày × số ngày đã qua trọn, tới hết hôm qua)." /></span></Th>
+                <Th className="n"><span className="inline-flex items-center gap-0.5">So tiến độ<InfoTip text="Đã đạt trong tháng trừ phần KPI phải có đến hôm nay (KPI ngày × số ngày tính cả hôm nay)." /></span></Th>
                 {!isSale && <Th className="n"><span className="inline-flex items-center gap-0.5">Cần/ngày<InfoTip text="KPI doanh thu còn thiếu chia cho số ngày còn lại của tháng, tính cả hôm nay. Đạt = đã đủ KPI. Bấm vào số để xem phép tính." /></span></Th>}
               </tr></thead>
               <tbody>
@@ -301,7 +301,7 @@ function TeamKpiView({ team }: { team: KpiTeam }) {
                         </Tooltip>
                       )}</td>
                       <td className="n">{(() => { const pc = report ? paceOf(e.id) : null; return pc ? (
-                        <Tooltip content={<><b>So tiến độ · {e.name}</b><span className="r"><span>Đã đạt</span><span className="num">{money(net)}</span></span><span className="r"><span>Phải có đến hôm nay</span><span className="num">{money(pc.paceTarget)}</span></span><span className="how block">= {money(pc.daily)} × {Math.min(daysElapsed, days)} ngày</span></>}>
+                        <Tooltip content={<><b>So tiến độ · {e.name}</b><span className="r"><span>Đã đạt</span><span className="num">{money(net)}</span></span><span className="r"><span>Phải có đến hôm nay</span><span className="num">{money(pc.paceTarget)}</span></span><span className="how block">= KPI ngày {money(pc.daily)} × {Math.min(daysElapsed, days)} ngày (tính cả hôm nay)</span></>}>
                           <span className={`num cursor-help text-xs font-semibold ${diffTone(pc.paceDiff)}`}>{signedShort(pc.paceDiff)}</span>
                         </Tooltip>
                       ) : <span className="text-xs text-ink-4">—</span>; })()}</td>

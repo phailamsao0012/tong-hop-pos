@@ -108,15 +108,11 @@ export function deptKpi(k: DeptKpi, day: string | BossData): KpiDay | null {
   return bossPace(k.goal, day, k.monthNet, k.todayNet);
 }
 
-/** Tiến độ KPI tháng cho báo cáo sếp. Báo cáo ca (12h/17h/22h, until có giờ): như web — phải đạt tới hết hôm qua, đã đạt gồm hôm nay.
- *  Báo cáo 8h (until = null, số trọn ngày hôm qua): phải đạt = KPI ngày × số ngày TÍNH TỚI HẾT HÔM QUA (sửa lỗi lệch 1 ngày, Đầu não 14/11). */
+/** Tiến độ KPI tháng cho báo cáo sếp: phải đạt = KPI ngày × số ngày tính cả ngày của số (anh Vũ 07/12/2026, như web).
+ *  Báo cáo ca: ngày của số là hôm nay; báo cáo 8h (until = null): ngày của số là hôm qua, số trọn ngày. */
 export function bossPace(goal: number | null | undefined, d: string | Pick<BossData, 'day' | 'until'>, achieved: number, achievedToday: number): KpiDay | null {
   if (!goal) return null;
-  const day = typeof d === 'string' ? d : d.day, fullDay = typeof d !== 'string' && d.until == null;
-  const k = kpiDay({ goal, today: day, achieved, achievedToday });
-  if (!k || !fullDay) return k;
-  const must = k.daily * k.dayOfMonth, diff = achieved - must;
-  return { ...k, mustByYesterday: must, diff, needToday: Math.max(0, k.daily - diff) };
+  return kpiDay({ goal, today: typeof d === 'string' ? d : d.day, achieved, achievedToday });
 }
 
 /** Tỉ lệ chốt = đơn lên trong kỳ đã chốt ÷ đơn lên trong kỳ (cách tính mặc định của web). */

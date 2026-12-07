@@ -116,20 +116,21 @@ void test('xác nhận, huỷ, xem; tin thường không phải lệnh KPI', () 
   assert.equal(parseKpiCommand('kpi số Cẩm Tú'), null);
 });
 
-void test('tiến độ tháng: báo cáo 8h phải đạt tính tới HẾT hôm qua; báo cáo ca như web (Đầu não 14/11/2026)', () => {
+void test('tiến độ tháng: phải đạt tính cả ngày của số (anh Vũ 07/12/2026); báo cáo 8h là trọn hôm qua, báo cáo ca như web', () => {
   // KPI 300 triệu tháng 11 (30 ngày) → 10 triệu/ngày.
   const mid = bossPace(300e6, { day: '2026-11-13', until: null }, 130e6, 10e6)!;
-  assert.equal(mid.mustByYesterday, 130e6, 'báo cáo 8h ngày 14: phải đạt 13 ngày KPI');
+  assert.equal(mid.mustByToday, 130e6, 'báo cáo 8h ngày 14: phải đạt 13 ngày KPI');
   assert.equal(mid.diff, 0);
   const first = bossPace(300e6, { day: '2026-11-01', until: null }, 12e6, 12e6)!;
-  assert.equal(first.mustByYesterday, 10e6, 'báo cáo 8h ngày 2: phải đạt 1 ngày');
+  assert.equal(first.mustByToday, 10e6, 'báo cáo 8h ngày 2: phải đạt 1 ngày');
   assert.equal(first.diff, 2e6);
   const last = bossPace(300e6, { day: '2026-11-30', until: null }, 290e6, 5e6)!;
-  assert.equal(last.mustByYesterday, 300e6, 'báo cáo 8h ngày 1/12 (số ngày 30/11): phải đạt cả tháng');
+  assert.equal(last.mustByToday, 300e6, 'báo cáo 8h ngày 1/12 (số ngày 30/11): phải đạt cả tháng');
   assert.equal(last.diff, -10e6);
   const slot = bossPace(300e6, { day: '2026-11-14', until: '12h' }, 135e6, 5e6)!;
-  assert.equal(slot.mustByYesterday, 130e6, 'báo cáo 12h ngày 14: phải đạt tới hết hôm qua (13 ngày), đã đạt gồm hôm nay');
-  assert.equal(slot.diff, 5e6);
+  assert.equal(slot.mustByToday, 140e6, 'báo cáo 12h ngày 14: phải đạt tính cả hôm nay (14 ngày), đã đạt gồm hôm nay');
+  assert.equal(slot.diff, -5e6);
+  assert.equal(slot.needToday, 5e6);
   assert.equal(bossPace(null, { day: '2026-11-14', until: null }, 1, 1), null);
 });
 
