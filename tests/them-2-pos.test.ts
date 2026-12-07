@@ -24,7 +24,7 @@ void test('danh sách POS: 7 POS, không có MGT (cửa hàng tổng), mã khôn
   assert.ok(!POS.some((p) => (p.id as string) === 'mgt'), 'không còn POS MGT');
   assert.ok(!read('app/globals.css').includes('--pos-8'), 'bỏ màu --pos-8');
   assert.equal(new Set(POS.map((p) => p.id)).size, POS.length);
-  assert.deepEqual(POS.slice(6).map((p) => [p.id, p.name]), [['ho-hap-combo-2', 'HÔ HẤP - COMBO 2']]);
+  assert.deepEqual(POS.slice(6).map((p) => [p.id, p.name]), [['ho-hap-combo-2', 'MGT - HÔ HẤP & COMBO 2']]);
   assert.equal(POS.find((p) => p.id === 'mgt-apex')?.name, 'MGT - APEX');
   const css = read('app/globals.css');
   for (let i = 1; i <= POS.length; i++) {
