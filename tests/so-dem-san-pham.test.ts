@@ -89,12 +89,17 @@ void test('Sản phẩm: sổ đêm ra đúng số đơn gốc (kỳ, POS, cắt
     assert.notDeepEqual(await productsReport(q, { now }), await productsReport(q, { soDem: false, now }), 'sổ sửa tay phải làm lệch');
     for (const p of ALL) await buildSanPhamDay(db, p, DAYS[10], now);
     // Kỳ trước cắt giờ cũng đọc sổ cho các ngày đủ (ngày bị cắt đọc gốc).
-    raw.exec(`UPDATE san_pham_ngay SET revenue=revenue+1000000 WHERE day='${DAYS[2]}'`);
-    const cutQ = { posIds: ALL, start: DAYS[7], end: today };
+    // Kỳ bắt đầu ngày 01 thì kỳ trước là cùng ngày tháng trước (ngoài bộ số ảo 14 ngày): chọn kỳ khác ngày 01, sửa tay ngày đầu
+    // của chính kỳ trước (test hỏng ngày 07/12/2026 vì DAYS[7] rơi vào 01/12).
+    const cutStart = DAYS[7].endsWith('-01') ? DAYS[8] : DAYS[7];
+    const prevDay = comparePeriod(cutStart, today, 'previous').start;
+    assert.ok(DAYS.includes(prevDay) && prevDay < cutStart, 'ngày sửa tay thuộc kỳ trước và có số ảo');
+    raw.exec(`UPDATE san_pham_ngay SET revenue=revenue+1000000 WHERE day='${prevDay}'`);
+    const cutQ = { posIds: ALL, start: cutStart, end: today };
     const a = await productsReport(cutQ, { now }), b = await productsReport(cutQ, { soDem: false, now });
     assert.ok(a.total.prevRevenue > b.total.prevRevenue, 'kỳ trước cắt giờ đọc sổ');
     assert.deepEqual(a.rows.map((r) => [r.name, r.revenue, r.qty, r.orders, r.returnedQty]), b.rows.map((r) => [r.name, r.revenue, r.qty, r.orders, r.returnedQty]));
-    raw.exec(`UPDATE san_pham_ngay SET revenue=revenue-1000000 WHERE day='${DAYS[2]}'`);
+    raw.exec(`UPDATE san_pham_ngay SET revenue=revenue-1000000 WHERE day='${prevDay}'`);
     await sameAsRaw('dựng lại sau sửa tay', { posSets: [ALL] });
 
     // 5. Đơn cũ đổi sau khi dựng, qua lượt đồng bộ thật: hoàn cả đơn, trả một phần, xoá đơn, bớt một dòng hàng.
