@@ -64,7 +64,8 @@ export async function GET(request: Request) {
     return longOrNow(request, user.userId, start, end, async () => ({ status: 200, body: { combos: await segmentCombos(db, comboOpts) } }));
   }
   const packedStaff = team === 'sale' ? await packedBySeller(db, packedOpts) : undefined;
-  const reportOptions = { posIds: requested, start, end, groupBy, employeeIds, compare, team, unit, filters: parseOrderFilters(params, team) };
+  // ?customers=0: không đếm số khách (Xu hướng 30 ngày ở Điều hành chỉ dùng chuỗi theo ngày; 07/12/2026).
+  const reportOptions = { posIds: requested, start, end, groupBy, employeeIds, compare, team, unit, filters: parseOrderFilters(params, team), noCustomers: params.get('customers') === '0' };
   const report = lens ? await lensOrders(env.DB, reportOptions, lens) : await overviewReport(reportOptions);
   // Đơn chia của CSKH chỉ chủ hệ thống và giám đốc được xem (yêu cầu 19/09/2026): các tài khoản khác không nhận số này từ máy chủ.
   const assignedVisible = user.role === 'owner' || user.role === 'director';

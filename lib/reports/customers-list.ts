@@ -148,6 +148,19 @@ export async function customersList(p: URLSearchParams, posIds: string[], q: str
         COUNT(*) AS total
       FROM customer_stats WHERE pos_id IN (${posIds.map(() => '?').join(',')})${sellerId ? ' AND seller_id=?' : ''}${teamFilter('seller_id', team)}`)
       .bind(today, today, today, today, today, today, today, today, today, today, today, today, today, ...posIds, ...(sellerId ? [sellerId] : []));
+  const groupView = (g: Record<string, number>) => ({
+    groups: { never: Number(g.never ?? 0), active: Number(g.active ?? 0), '30-45': Number(g.g30 ?? 0), '46-60': Number(g.g46 ?? 0), '61-90': Number(g.g61 ?? 0), '90+': Number(g.g90 ?? 0), total: Number(g.total ?? 0) },
+    groupNets: { '30-45': Number(g.g30_net ?? 0), '46-60': Number(g.g46_net ?? 0), '61-90': Number(g.g61_net ?? 0), '90+': Number(g.g90_net ?? 0) },
+    segments: { vip: Number(g.seg_vip ?? 0), loyal: Number(g.seg_loyal ?? 0), active: Number(g.active ?? 0), new: Number(g.seg_new ?? 0), risk: Number(g.seg_risk ?? 0), potential: Number(g.seg_potential ?? 0), dormant: Number(g.g90 ?? 0), never: Number(g.never ?? 0),
+      buyers: Number(g.total ?? 0) - Number(g.never ?? 0), ltvTotal: Number(g.ltv_total ?? 0) },
+  });
+  const remember = (g: Record<string, number>) => { groupMemo.set(groupKey, { at: Date.now(), value: g }); if (groupMemo.size > 200) groupMemo.delete(groupMemo.keys().next().value!); };
+  // ?only=groups (Điều hành, 07/12/2026): chỉ đếm nhóm / phân khúc, bỏ câu danh sách xếp theo tiền và câu đếm (mỗi câu quét cả customer_stats).
+  if (p.get('only') === 'groups') {
+    const g = useCached ? cachedGroups!.value : (await groupsStmt.first<Record<string, number>>()) ?? {};
+    if (!useCached) remember(g);
+    return groupView(g);
+  }
   const [rows, count, groupsRes, names] = await db.batch([
     db.prepare(`SELECT id,pos_id,phone,name,seller_id,first_order_at,last_order_at,orders,closed_orders,success_orders,success_net,success_quantity,returned_orders,cancelled_orders,first_success_at,last_success_at,product_kinds,products_json
       FROM customer_stats WHERE ${whereSql} ORDER BY ${Object.hasOwn(ORDER, sort) ? ORDER[sort] : ORDER.recent} LIMIT ? OFFSET ?`).bind(...binds, size + 1, (page - 1) * size),
@@ -157,7 +170,7 @@ export async function customersList(p: URLSearchParams, posIds: string[], q: str
   ]);
   const nameMap = new Map((names.results as { user_id: string; name: string }[]).map((r) => [r.user_id, r.name]));
   const g = useCached ? cachedGroups!.value : groupsRes.results[0] as Record<string, number>;
-  if (!useCached) { groupMemo.set(groupKey, { at: Date.now(), value: g }); if (groupMemo.size > 200) groupMemo.delete(groupMemo.keys().next().value!); }
+  if (!useCached) remember(g);
   const list = (rows.results as Row[]).slice(0, size).map((r) => {
     const last = r.last_success_at ? new Date(`${r.last_success_at}Z`) : null;
     const days = last ? Math.floor((Date.parse(`${today}T00:00:00Z`) - (last.getTime() - (last.getTime() % 86400000)) ) / 86400000) : null;
@@ -175,10 +188,7 @@ export async function customersList(p: URLSearchParams, posIds: string[], q: str
   });
   return {
     page, size, hasMore: rows.results.length > size, total: Number((count.results[0] as { n: number }).n),
-    groups: { never: Number(g.never ?? 0), active: Number(g.active ?? 0), '30-45': Number(g.g30 ?? 0), '46-60': Number(g.g46 ?? 0), '61-90': Number(g.g61 ?? 0), '90+': Number(g.g90 ?? 0), total: Number(g.total ?? 0) },
-    groupNets: { '30-45': Number(g.g30_net ?? 0), '46-60': Number(g.g46_net ?? 0), '61-90': Number(g.g61_net ?? 0), '90+': Number(g.g90_net ?? 0) },
-    segments: { vip: Number(g.seg_vip ?? 0), loyal: Number(g.seg_loyal ?? 0), active: Number(g.active ?? 0), new: Number(g.seg_new ?? 0), risk: Number(g.seg_risk ?? 0), potential: Number(g.seg_potential ?? 0), dormant: Number(g.g90 ?? 0), never: Number(g.never ?? 0),
-      buyers: Number(g.total ?? 0) - Number(g.never ?? 0), ltvTotal: Number(g.ltv_total ?? 0) },
+    ...groupView(g),
     customers: list,
     definitions: {
       success: 'Mua thành công = đơn ở trạng thái Đã nhận (3) hoặc Đã thu tiền (16); tiền mua = doanh thu sau mọi giảm trừ (như Pancake).',

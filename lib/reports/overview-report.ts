@@ -55,7 +55,7 @@ const bucketOf = (groupBy: 'day' | 'week' | 'month') =>
 
 async function periodReport(
   posIds: string[], start: string, end: string, groupBy: 'day' | 'week' | 'month', employeeIds: string[], team: Team = 'all', filters: OrderFilters = EMPTY_ORDER_FILTERS,
-  cutoffUtc: string | null = null, unit: HrUnit | null = null,
+  cutoffUtc: string | null = null, unit: HrUnit | null = null, noCustomers = false,
 ) {
   const db = env.DB;
   const posPlaceholders = posIds.map(() => '?').join(',');
@@ -85,7 +85,8 @@ async function periodReport(
   // Số khách tuần này / tháng này (sổ đêm, cách C' 06/12/2026): tập tính sẵn + SĐT có đơn đổi từ lúc dựng, ra đúng số đếm đơn gốc.
   // Có lọc người / chi nhánh / nhóm hàng / trạng thái, kỳ khác, hoặc tập chưa dùng được thì đếm đơn gốc như trước.
   const plain = !cutoffUtc && !employeeIds.length && !unit && rawFilter.sql === '' && filters.status.isDefault;
-  const fastCustomers = plain ? await khachKyCounts(db, { posIds, start, end, team, plain }) : null;
+  // noCustomers (Xu hướng 30 ngày ở Điều hành, 07/12/2026): không đếm SĐT, số khách để trống (null), các số khác giữ nguyên.
+  const fastCustomers = noCustomers ? new Map<string, { all: number; closed: number }>() : plain ? await khachKyCounts(db, { posIds, start, end, team, plain }) : null;
   const none = db.prepare('SELECT NULL AS pos_id WHERE 0');
   const [total, byPos, series, byEmployee, byEmployeePos, byProduct, customers, closedCustomers, employeeSeries] = await db.batch([
     stats(`SELECT ${sumColumns} FROM stats_daily WHERE ${where}`).bind(...binds),
@@ -115,8 +116,8 @@ async function periodReport(
   const totalCustomers = [...customerMap.values()].reduce((a, c) => ({ all: a.all + c.all, closed: a.closed + c.closed }), { all: 0, closed: 0 });
   return {
     period: { start, end },
-    total: toMetrics((total.results[0] as Row) ?? null, totalCustomers),
-    byPos: (byPos.results as Row[]).map((r) => ({ posId: String(r.pos_id), ...toMetrics(r, customerMap.get(String(r.pos_id)) ?? { all: 0, closed: 0 }) })),
+    total: toMetrics((total.results[0] as Row) ?? null, noCustomers ? undefined : totalCustomers),
+    byPos: (byPos.results as Row[]).map((r) => ({ posId: String(r.pos_id), ...toMetrics(r, noCustomers ? undefined : customerMap.get(String(r.pos_id)) ?? { all: 0, closed: 0 }) })),
     series: (series.results as Row[]).map((r) => ({ bucket: String(r.bucket), posId: String(r.pos_id), ...toMetrics(r) })),
     byEmployee: (byEmployee.results as Row[]).map((r) => ({ sellerId: String(r.seller_id ?? ''), ...toMetrics(r) })),
     byEmployeePos: (byEmployeePos.results as Row[]).map((r) => ({ posId: String(r.pos_id), sellerId: String(r.seller_id ?? ''), ...toMetrics(r) })),
@@ -155,6 +156,8 @@ export type OverviewOptions = {
   /** Một team bên web nhân sự (lib/hr-unit.ts): lọc người bán theo team đó thay cho cả bộ phận `team`. */
   unit?: HrUnit | null;
   compare?: 'none' | 'previous' | 'year' | { start: string; end: string };
+  /** Không đếm số khách (SĐT khác nhau trên đơn gốc): số khách để trống. Cho lời gọi chỉ cần chuỗi theo ngày (?customers=0). */
+  noCustomers?: boolean;
 };
 
 export async function overviewReport(options: OverviewOptions) {
@@ -171,9 +174,10 @@ export async function overviewReport(options: OverviewOptions) {
   const grouped = !!options.filters && options.filters.productSegment !== 'all';
   const allProducts = grouped ? { ...options.filters!, productSegment: 'all' as const } : undefined;
   const unit = options.unit ?? null;
-  const now = (f: OrderFilters | undefined) => periodReport(posIds, start, end, groupBy, employeeIds, options.team ?? 'all', f, null, unit);
+  const noCustomers = !!options.noCustomers;
+  const now = (f: OrderFilters | undefined) => periodReport(posIds, start, end, groupBy, employeeIds, options.team ?? 'all', f, null, unit, noCustomers);
   const before = (f: OrderFilters | undefined) => cmpWindow
-    ? periodReport(posIds, cmpWindow.start, cmpWindow.end, groupBy, employeeIds, options.team ?? 'all', f, cmpWindow.cutoff ? cmpWindow.endUtc : null, unit) : null;
+    ? periodReport(posIds, cmpWindow.start, cmpWindow.end, groupBy, employeeIds, options.team ?? 'all', f, cmpWindow.cutoff ? cmpWindow.endUtc : null, unit, noCustomers) : null;
   const [currentRaw, previousRaw, currentBase, previousBase, shops, names, products, left, nightCheck] = await Promise.all([
     now(options.filters),
     before(options.filters),

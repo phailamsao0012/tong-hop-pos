@@ -7,12 +7,13 @@ import {
   currentMonth, loadShop, parseCursor, startBackfillCursor,
   syncBackfill, syncProducts, syncRecent, syncUsers, type BackfillCursor,
 } from '@/lib/pancake/sync';
-import { markSyncError, syncStatus } from '@/lib/pancake/sync-status';
+import { markSyncError, syncStatus, syncStatusLite } from '@/lib/pancake/sync-status';
 
-// Trạng thái đồng bộ (lib/pancake/sync-status.ts).
-export async function GET() {
+// Trạng thái đồng bộ (lib/pancake/sync-status.ts). ?lite=1: chỉ giờ đồng bộ / lỗi (vỏ web, Điều hành).
+export async function GET(request: Request) {
   if (!(await getSessionUser())) return unauthorized('Đăng nhập để xem dữ liệu POS.');
-  return Response.json(await syncStatus(), { headers: { 'Cache-Control': 'no-store' } });
+  const lite = new URL(request.url).searchParams.get('lite') === '1';
+  return Response.json(lite ? await syncStatusLite() : await syncStatus(), { headers: { 'Cache-Control': 'no-store' } });
 }
 
 type Action = 'recent' | 'backfill' | 'restart' | 'users' | 'products';

@@ -68,5 +68,16 @@ export async function syncStatus() {
   });
 }
 
+/** Bản nhẹ (?lite=1, 07/12/2026): chỉ giờ đồng bộ, lỗi, trạng thái, mốc lấy lịch sử mỗi POS, một câu trên pos_shops. Vỏ web và Điều hành
+ *  chỉ cần chừng này; bản đủ (đếm lại mọi đơn, lượt chạy) để cho Cài đặt kết nối, Đơn gốc, Lịch chạy. */
+export async function syncStatusLite() {
+  const shops = await env.DB.prepare('SELECT id,cursor,last_sync_at,last_error,status FROM pos_shops').all<{ id: string; cursor: string | null; last_sync_at: string | null; last_error: string | null; status: string }>();
+  const byShop = new Map(shops.results.map((r) => [r.id, r]));
+  return POS.map((p) => {
+    const shop = byShop.get(p.id);
+    return { posId: p.id, fetchedAt: shop?.last_sync_at ?? null, lastSyncAt: shop?.last_sync_at ?? null, lastError: shop?.last_error ?? null, status: shop?.status ?? 'pending', backfillCursor: parseCursor(shop?.cursor ?? null) };
+  });
+}
+
 /** Ghi lỗi đồng bộ bấm tay của một POS. */
 export const markSyncError = (posId: string, message: string) => env.DB.prepare("UPDATE pos_shops SET status='error',last_error=? WHERE id=?").bind(message.slice(0, 500), posId).run();

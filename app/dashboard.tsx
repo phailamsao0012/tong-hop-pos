@@ -1112,12 +1112,17 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   const backfillStop = useRef(false);
   const [stoppingBackfill, setStoppingBackfill] = useState(false);
 
+  // Vỏ web chỉ cần giờ đồng bộ: bản nhẹ (07/12/2026). Số đếm đơn nguồn chỉ trang Cài đặt hiện, nên chỉ ở đó mới lấy bản đủ;
+  // bản nhẹ gộp vào số đếm đã có, không xoá.
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const refreshRawSync = async () => {
     try {
-      const response = await fetch('/api/sync/pos', { cache: 'no-store' });
+      const full = viewRef.current === 'config';
+      const response = await fetch(full ? '/api/sync/pos' : '/api/sync/pos?lite=1', { cache: 'no-store' });
       if (!response.ok) return;
       const rows = await response.json() as RawSyncRow[];
-      setRawSync(Object.fromEntries(rows.map((r) => [r.posId, r])));
+      setRawSync((prev) => Object.fromEntries(rows.map((r) => [r.posId, { ...prev[r.posId], ...r }])));
     } catch { /* The source warehouse may not yet be available. */ }
   };
   const syncRecentAll = async (manual = false) => {
@@ -1377,6 +1382,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
     void Promise.resolve().then(() => checkConnection());
     void Promise.resolve().then(() => refreshRawSync());
   }, [user.role, user.teamScope]);
+  useEffect(() => { if (view === 'config') void refreshRawSync(); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // Đồng bộ định kỳ do bộ lập lịch trên Cloudflare đảm nhiệm (5 phút/lần); trình duyệt chỉ làm mới số liệu.
   useEffect(() => {
     if (user.role === 'mentor' && !user.teamScope) return;

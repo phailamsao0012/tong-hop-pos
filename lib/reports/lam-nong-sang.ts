@@ -46,7 +46,8 @@ export async function lamNongSang(db: D1Database, now = new Date(), warm?: (o: {
   warmedDay = today;
   const run = warm ?? (async (o) => {
     const [{ overviewReport }, { parseOrderFilters }] = await Promise.all([import('@/lib/reports/overview-report'), import('@/lib/pancake/order-segments')]);
-    return overviewReport({ posIds: o.posIds, start: o.start, end: o.end, groupBy: 'day', employeeIds: [], compare: o.compare, team: o.team, unit: null, filters: parseOrderFilters(new URLSearchParams(), o.team) });
+    // Lời gọi 30 ngày của Điều hành không đếm số khách (?customers=0), làm nóng y như vậy.
+    return overviewReport({ posIds: o.posIds, start: o.start, end: o.end, groupBy: 'day', employeeIds: [], compare: o.compare, team: o.team, unit: null, filters: parseOrderFilters(new URLSearchParams(), o.team), noCustomers: o.compare === 'none' });
   });
   const yesterday = addDays(today, -1);
   let n = 0;

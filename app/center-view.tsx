@@ -197,16 +197,18 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
   const q = useMemo(() => { const base = { posIds: posIds.join(','), team }; return (extra: Record<string, string>) => new URLSearchParams({ ...base, ...extra }).toString(); }, [posIds, team]);
   const REFRESH = 5 * 60000;
   const overviewApi = useApi<OverviewReport>(useMemo(() => `/api/reports/overview?${q({ start, end, groupBy: 'day', compare: 'previous' })}`, [q, start, end]), { refreshMs: REFRESH });
-  const trendApi = useApi<OverviewReport>(useMemo(() => `/api/reports/overview?${q({ start: addDays(today, -29), end: today, groupBy: 'day', compare: 'none' })}`, [q, today]), { refreshMs: REFRESH });
+  const trendApi = useApi<OverviewReport>(useMemo(() => `/api/reports/overview?${q({ start: addDays(today, -29), end: today, groupBy: 'day', compare: 'none', customers: '0' })}`, [q, today]), { refreshMs: REFRESH });
   const shiftApi = useApi<Shift>(useMemo(() => `/api/reports/shift?${q({ date: today, shift: 'auto' })}`, [q, today]), { refreshMs: REFRESH });
   const pipelineApi = useApi<Pipeline>(useMemo(() => `/api/reports/pipeline?${q({ start, end, basis: 'confirmed' })}`, [q, start, end]), { refreshMs: REFRESH });
-  const customersApi = useApi<Customers>(useMemo(() => `/api/reports/customers?${q({ group: 'all', page: '1', sort: 'spend' })}`, [q]), { refreshMs: REFRESH });
-  // Mua lại & data nằm dưới màn hình đầu: chỉ gọi khi hàng đó sắp lộ ra (màn TV thì gọi ngay).
+  // Mua lại & data, Khách hàng nằm dưới màn hình đầu: chỉ gọi khi hàng đó sắp lộ ra (màn TV thì gọi ngay).
   const [lowRef, lowSeen] = useLazySeen();
   const lowDefer = !lowSeen && !tv;
+  // Khách hàng chỉ cần đếm nhóm / phân khúc (07/12/2026): không lấy danh sách khách (câu xếp cả bảng khách chậm khi DB lạnh).
+  const customersApi = useApi<Customers>(useMemo(() => `/api/reports/customers?${q({ group: 'all', only: 'groups' })}`, [q]), { refreshMs: REFRESH, defer: lowDefer });
   const repurchaseApi = useApi<Repurchase>(useMemo(() => `/api/reports/repurchase?${q({ start, end })}`, [q, start, end]), { refreshMs: REFRESH, defer: lowDefer });
   const batchesApi = useApi<Batches>(useMemo(() => `/api/reports/batches?${q({ start, end })}`, [q, start, end]), { refreshMs: REFRESH, defer: lowDefer });
-  const syncApi = useApi<SyncRow[]>('/api/sync/pos', { refreshMs: REFRESH });
+  // Chỉ cần giờ đồng bộ / lỗi mỗi POS: bản nhẹ, không đếm lại mọi đơn (07/12/2026).
+  const syncApi = useApi<SyncRow[]>('/api/sync/pos?lite=1', { refreshMs: REFRESH });
   const targetMonth = end.slice(0, 7);
   useEffect(() => { void fetchTargets(targetMonth).then(setTargets); }, [targetMonth, targetsTick]);
   const report = overviewApi.data, trend = trendApi.data, shift = shiftApi.data, pipeline = pipelineApi.data, customers = customersApi.data, repurchase = repurchaseApi.data, batches = batchesApi.data;
