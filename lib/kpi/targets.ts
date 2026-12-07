@@ -160,9 +160,12 @@ export async function targetStaff(db: D1Database, user: Access & { userId: strin
   return rows.results.map((row) => row.pos_user_id);
 }
 
+/** Leader / Mentor chỉ xem KPI, không đặt (anh Vũ 07/12/2026 "Chỉ xem, không sửa"); giám đốc đặt KPI người mình quản lý như cũ. */
 export function canWriteTarget(user: Access, ids: string[] | null, scope: string, refId: string) {
-  return user.role === 'owner' || (scope === 'employee' && ['director', 'lead', 'mentor'].includes(user.role) && !!ids?.includes(refId));
+  return user.role === 'owner' || (scope === 'employee' && user.role === 'director' && !!ids?.includes(refId));
 }
+/** Người được sửa KPI cá nhân (cờ `editable` trả cho trang): chỉ giám đốc; Leader / Mentor / nhân viên luôn rỗng. */
+export const editableStaff = (user: Access, ids: string[] | null) => user.role === 'director' ? ids : [];
 
 // Ghi KPI tháng (PUT /api/targets). Tách khỏi app/api/targets/route.ts (cải tổ B5, 05/11/2026), câu SQL giữ nguyên.
 /** Một dòng app_settings của KPI: chi phí trần `target_cost:<tháng>`, tỷ lệ chốt `target_rate:<tháng>`. */

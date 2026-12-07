@@ -1,4 +1,4 @@
-import { allowedPos, MENTOR_REPORTS, scopeApi, type Access } from '@/lib/auth/access';
+import { allowedPos, MENTOR_REPORTS, mentorPage, scopeApi, type Access } from '@/lib/auth/access';
 import { MENTOR_SQL } from '@/lib/teams/hr-teams';
 import { maskPhone } from '@/lib/bot/bot-guard-core';
 import { maskPhonesIn } from '@/lib/ops/audit';
@@ -64,6 +64,10 @@ export function mentorOrdersQuery(posIds: string[], ids: string[], start: string
     binds: [...posIds, range.startUtc, range.endUtc, ...filter.binds],
   };
 }
+
+/** Báo cáo này trả bảng riêng của trang Team của tôi: Mentor cũ (chưa gán team), hoặc Mentor / Leader đã gán team mở trang Team của tôi
+ *  (?mentorView=1, cần được xem trang 'mentor'; anh Vũ 07/12/2026 tick trang nào xem được trang đó). */
+export const isMentorRequest = (user: Access, request: Request) => (user.role === 'mentor' && !user.teamScope) || mentorPage(user, request.method, new URL(request.url));
 
 /** Route Mentor có hợp đồng riêng, chỉ được dùng bởi Team của tôi. Không cache phạm vi HR. */
 export async function mentorReport(db: D1Database, user: ScopeUser, request: Request): Promise<Response> {

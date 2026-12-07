@@ -89,7 +89,16 @@ const IMPLIED: Record<string, string[]> = {
   'sale-quality': ['sale-analytics', 'compare', 'sale-overview'],
   'cskh-analytics': ['calls', 'care', 'origin', 'repurchase', 'dormant', 'cskh-overview'],
 };
-export const canView = (a: Access, view: string): boolean => a.teamScope ? view === 'security' || scopeViews(a.teamScope).includes(view)
+/** Trang KPI CSKH / Sale của Mentor / Leader đã gán team: luôn mở, chỉ xem số team mình, không sửa (anh Vũ 07/12/2026 "Chỉ xem, không sửa").
+ *  Ghi KPI vẫn chỉ chủ hệ thống (và giám đốc như cũ): scopeApi + canWriteTarget chặn ở máy chủ. */
+export const teamKpiViews = (a: Access): string[] => a.teamScope && (a.role === 'mentor' || a.role === 'lead')
+  ? (a.teamScope.dept === 'all' ? [...KPI_VIEWS] : [`${a.teamScope.dept}-kpi`]) : [];
+const ticked = (a: Access, view: string) => !OWNER_VIEWS.includes(view) && [view, ...(IMPLIED[view] ?? [])].some((v) => (a.views ?? []).includes(v));
+// Mentor / Leader đã gán team (teamScope): trang mặc định của bộ phận + KPI team mình, CỘNG trang được tick trong tài khoản
+// (luật chung anh Vũ 07/12/2026: "nếu không tích thì giữ như mặc định, còn nếu tích thì theo tích"). Trang tick thêm hiện số theo quyền
+// POS / bộ phận / team của tài khoản; trang chỉ chủ hệ thống, trang giám đốc vẫn đóng.
+export const canView = (a: Access, view: string): boolean => a.teamScope
+  ? view === 'security' || scopeViews(a.teamScope).includes(view) || teamKpiViews(a).includes(view) || (!DIRECTOR_VIEWS.includes(view) && ticked(a, view))
   : view === 'mentor' ? a.role === 'mentor' : a.role === 'mentor' ? view === 'security' : (view === 'security' || view === 'tasks') ? true : isOwner(a) ? true
   : view.startsWith('giao-viec') ? a.role === 'director' || a.role === 'lead'
   : DIRECTOR_VIEWS.includes(view) ? a.role === 'director'
@@ -138,7 +147,7 @@ const VIEW_GATES: [string, string[]][] = [
   ['/api/reports/sections', ['overview']],
   ['/api/reports/uncounted', ['uncounted', 'overview']],
   ['/api/reports/trends', ['overview']],
-  ['/api/reports/overview', ['overview', 'center', 'monthly', 'compare', 'custom', 'batches', 'cskh-overview', 'sale-overview']],
+  ['/api/reports/overview', ['overview', 'center', 'monthly', 'compare', 'custom', 'batches', 'cskh-overview', 'sale-overview', ...KPI_VIEWS]],
   ['/api/reports/pancake-ref', ['overview', 'center', 'cskh-overview', 'sale-overview']],
   ['/api/reports/exec', ['center']],
   ['/api/ai/forecast', ['center']],
@@ -164,7 +173,7 @@ const VIEW_GATES: [string, string[]][] = [
   ['/api/marketing/costs', ['mkt-roas']],
   ['/api/marketing/sheet', ['mkt-roas']],
   // Danh sách team (ô chọn team trên thanh lọc, 10/10/2026): ai xem được trang có lọc theo team (Tổng quan Sale / CSKH / POS, Vận đơn).
-  ['/api/teams', ['sale-teams', 'cskh-teams', 'van-don']],
+  ['/api/teams', ['sale-teams', 'cskh-teams', 'van-don', ...KPI_VIEWS]],
   // Phần Nhân sự trong app (qua web nhân sự): chỉ chủ hệ thống và giám đốc.
   ['/api/sat/hr', ['people']],
 ];
@@ -172,13 +181,18 @@ const VIEW_GATES: [string, string[]][] = [
 /** Kiểm tra và thu hẹp một yêu cầu API theo quyền: trả về lý do chặn, hoặc URL đã sửa tham số posIds/team. */
 export const MENTOR_REPORTS = ['/api/reports/customers', '/api/reports/customer360', '/api/reports/customer-detail', '/api/reports/care', '/api/reports/calls', '/api/reports/repurchase', '/api/reports/staff-detail', '/api/reports/staff-compare'];
 
+/** Yêu cầu từ trang Team của tôi của Mentor / Leader đã gán team (?mentorView=1, chỉ GET các báo cáo Mentor, cần được xem trang 'mentor').
+ *  Người nằm trong phạm vi vẫn tính từ teamScope ở máy chủ (staffScope), không nhận từ trình duyệt. */
+export const mentorPage = (a: Access, method: string, url: URL) => !!a.teamScope && method === 'GET' && MENTOR_REPORTS.includes(url.pathname)
+  && url.searchParams.get('mentorView') === '1' && canView(a, 'mentor');
+
 export function scopeApi(a: Access & { userId?: string }, method: string, url: URL): { blocked?: string; url: URL } {
   const path = url.pathname;
   if (a.role === 'mentor' && !a.teamScope) {
     // tasks hiện gộp khách trọn đời qua email, chưa nhận staffScope; đóng cho
     // Mentor đến khi route này được đưa vào danh sách file được sửa.
     const allowed = (method === 'GET' && MENTOR_REPORTS.includes(path))
-      || (path === '/api/targets' && (method === 'GET' || method === 'PUT'))
+      || (path === '/api/targets' && method === 'GET')
       || path.startsWith('/api/auth/') || path === '/api/prefs/metrics';
     if (!allowed) return { blocked: 'Mentor chỉ được xem team của mình.', url };
     const out = new URL(url);
@@ -201,10 +215,11 @@ export function scopeApi(a: Access & { userId?: string }, method: string, url: U
   if (path.startsWith('/api/recruit') && !canView(a, 'recruit')) return { blocked: 'Phần Tuyển dụng chỉ dành cho chủ hệ thống và giám đốc.', url };
   if (!isOwner(a)) {
     if (OWNER_ONLY.some((p) => path === p || path.startsWith(`${p}/`))) return { blocked: 'Chỉ chủ hệ thống mới dùng được phần này.', url };
-    if (((path === '/api/targets' && !['director', 'lead'].includes(a.role)) || path === '/api/staff-settings') && method !== 'GET') return { blocked: 'Chỉ chủ hệ thống mới đặt KPI và mục tiêu.', url };
+    // Leader / Mentor chỉ xem KPI (anh Vũ 07/12/2026); giám đốc giữ quyền đặt KPI người mình quản lý như cũ.
+    if ((((path === '/api/targets' || path === '/api/kpi2') && a.role !== 'director') || path === '/api/staff-settings') && method !== 'GET') return { blocked: 'Chỉ chủ hệ thống mới đặt KPI và mục tiêu.', url };
     if (path.startsWith('/api/sync/') && method !== 'GET') return { blocked: 'Chỉ chủ hệ thống mới chạy đồng bộ.', url };
     const gate = VIEW_GATES.find(([p]) => path === p || path.startsWith(`${p}/`));
-    if (gate && !gate[1].some((v) => canView(a, v))) return { blocked: 'Tài khoản của bạn không được cấp quyền xem phần này.', url };
+    if (gate && !mentorPage(a, method, url) && !gate[1].some((v) => canView(a, v))) return { blocked: 'Tài khoản của bạn không được cấp quyền xem phần này.', url };
   }
   const out = new URL(url);
   const allowed = allowedPos(a);
@@ -217,6 +232,8 @@ export function scopeApi(a: Access & { userId?: string }, method: string, url: U
     }
   }
   if (a.teamScope) {
+    // Trang Team của tôi (Mentor đã gán team, có tick): route trả bảng riêng của Mentor, không qua bộ nhớ đệm (giống Mentor cũ).
+    if (mentorPage(a, method, url)) out.searchParams.set('mentorScope', `${a.userId ?? '__none__'}:${crypto.randomUUID()}`);
     // Phạm vi lấy từ phiên, không nhận từ trình duyệt; mã team đã qua WEB_TEAM_ID. Nằm trong URL nên khóa cache tách theo phạm vi.
     out.searchParams.set('wscope', a.teamScope.ids.length ? a.teamScope.ids.join(',') : 'none');
     out.searchParams.set('team', a.teamScope.dept === 'all' ? (a.team === 'all' ? parseScopeTeam(out.searchParams.get('team')) : a.team) : a.teamScope.dept);

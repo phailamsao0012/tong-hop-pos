@@ -22,8 +22,11 @@ void test('kpi2: quyền xem và ghi (Leader không sửa team, không sửa ng�
   assert.deepEqual(visibleKpi2(map, [], []), {});
   assert.equal(canWriteKpi2(true, null, 'team:t1'), true);
   assert.equal(canWriteKpi2(false, ['e1'], 'team:t1'), false);
-  assert.equal(canWriteKpi2(false, ['e1'], 'employee:e1'), true);
-  assert.equal(canWriteKpi2(false, ['e1'], 'employee:e9'), false);
+  assert.equal(canWriteKpi2(false, ['e1'], 'employee:e1', 'director'), true);
+  // Leader / Mentor chỉ xem (anh Vũ 07/12/2026).
+  assert.equal(canWriteKpi2(false, ['e1'], 'employee:e1', 'lead'), false);
+  assert.equal(canWriteKpi2(false, ['e1'], 'employee:e1', 'mentor'), false);
+  assert.equal(canWriteKpi2(false, ['e1'], 'employee:e9', 'director'), false);
   assert.equal(canWriteKpi2(false, null, 'employee:e1'), false);
 });
 

@@ -1891,8 +1891,8 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
           {/* Bỏ hẳn Việc của tôi (anh Vũ 31/10/2026: "xóa hẳn ngay cái việc của tôi"): khối này đọc D1 nhiều nhất kỳ 17/10. */}
           {!gated && view === 'mentor' && canView(user, 'mentor') && <MentorView />}
           {!gated && view === 'care' && <CareView />}
-          {!gated && view === 'cskh-kpi' && canView(user, 'cskh-kpi') && <CskhKpiView />}
-          {!gated && view === 'sale-kpi' && canView(user, 'sale-kpi') && <SaleKpiView />}
+          {!gated && view === 'cskh-kpi' && canView(user, 'cskh-kpi') && <CskhKpiView owner={isOwner(user)} />}
+          {!gated && view === 'sale-kpi' && canView(user, 'sale-kpi') && <SaleKpiView owner={isOwner(user)} />}
           {!gated && view === 'sale-teams' && <TeamGroupsView key="sale" team="sale" owner={isOwner(user)} />}
           {!gated && view === 'cskh-teams' && <TeamGroupsView key="cskh" team="cskh" owner={isOwner(user)} />}
           {!gated && view === 'cskh-analytics' && <CskhAnalyticsView />}

@@ -9,7 +9,6 @@ import { todayVn } from '@/lib/shared/report-time';
 import { POS } from '@/lib/shared/report-model';
 import { usePosIds } from './pos-store';
 import { PosChips } from './overview-view';
-import { KpiInlineEditor } from './kpi-inline-editor';
 import { Th, TableWrap } from './ui-kit';
 
 const number = (value: number | null) => value === null ? '—' : new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(value);
@@ -29,7 +28,8 @@ export function MentorView() {
   const [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   // POS được chọn ở đây chỉ trong các POS máy chủ cấp cho tài khoản.
-  const params = new URLSearchParams({ start, end, ...(posIds ? { posIds } : {}) }).toString();
+  // mentorView=1: Mentor / Leader đã gán team mở trang này (tick "Team của tôi") nhận đúng bảng của trang; máy chủ vẫn tự tính người trong team.
+  const params = new URLSearchParams({ start, end, ...(posIds ? { posIds } : {}), mentorView: '1' }).toString();
   useEffect(() => {
     const controller = new AbortController();
     const read = async <T,>(path: string): Promise<T> => {
@@ -52,28 +52,7 @@ export function MentorView() {
       .finally(() => { if (!controller.signal.aborted) setBusy(false); });
     return () => controller.abort();
   }, [params, q, sellerId, page, customerId, orderSeller, orderPage, refresh]);
-  type TargetRow = { scope: string; refId: string; closedOrders: number; workingDays: number | null; closeRate?: number | null };
-  const readTargets = async () => {
-    const previousResponse = await fetch(`/api/targets?month=${today.slice(0, 7)}`, { cache: 'no-store' });
-    if (!previousResponse.ok) throw new Error('Không tải được KPI hiện tại.');
-    return (await previousResponse.json() as { items: TargetRow[] }).items;
-  };
-  // Đặt KPI bằng ô nhập ngay trong bảng (trước đây là window.prompt; đánh giá giao diện điện thoại 21/10/2026).
-  const [kpiEditing, setKpiEditing] = useState<{ id: string; revenue: number | null; rate: number | null } | null>(null);
-  const openTarget = async (id: string, revenue: number | null) => {
-    try { setKpiEditing({ id, revenue, rate: (await readTargets()).find((item) => item.scope === 'employee' && item.refId === id)?.closeRate ?? null }); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'Không tải được KPI hiện tại.'); }
-  };
-  const setTarget = async (id: string, revenue: number, closeRate: number | null) => {
-    // Anh Vũ 02/11/2026: KPI Sale = doanh số + tỉ lệ chốt, CSKH chỉ doanh số (bỏ trống tỉ lệ).
-    let previous: TargetRow[];
-    try { previous = await readTargets(); } catch { setError('Không tải được KPI hiện tại.'); return; }
-    const existing = previous.find((item) => item.scope === 'employee' && item.refId === id);
-    const response = await fetch('/api/targets', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month: today.slice(0, 7), only: [`employee:${id}`], items: [{ ...existing, scope: 'employee', refId: id, revenue, closedOrders: existing?.closedOrders ?? 0, closeRate }] }) });
-    if (!response.ok) { setError('Không lưu được KPI.'); return; }
-    setKpiEditing(null);
-    setRefresh((value) => value + 1);
-  };
+  // Leader / Mentor chỉ xem KPI, không đặt (anh Vũ 07/12/2026 "Chỉ xem, không sửa"): bỏ nút Đặt KPI, chủ hệ thống đặt ở trang KPI.
   const reset = () => { setPage(1); setCustomerId(''); setOrderSeller(''); setOrderPage(1); };
   // Đổi POS ở hàng Đang xem cũng về trang 1 như bấm POS trong trang.
   useKhiDoi(posList.join(','), reset);
@@ -96,10 +75,7 @@ export function MentorView() {
           <td className="p-3"><button className="link" title="Cách tính: doanh thu đơn chốt trong kỳ; bấm xem đơn tạo ra số này" onClick={() => openOrders(person.id)}>{number(person.net)} ₫</button></td>
           <td className="p-3"><button className="link" title="Cách tính: đơn chốt trong kỳ" onClick={() => openOrders(person.id)}>{number(person.closedOrders)}</button></td><td className="p-3" title="Cách tính: doanh thu ÷ đơn chốt"><button className="link" onClick={() => openOrders(person.id)}>{number(person.aov)}</button></td>
           <td className="p-3">{number(person.closeRate)}{person.closeRate === null ? '' : '%'}</td><td className="p-3">{number(person.returnRate)}{person.returnRate === null ? '' : '%'}</td>
-          <td className="p-3" title="Cách tính: doanh thu tháng hiện tại ÷ mục tiêu doanh thu tháng, trong POS được cấp">{person.target === null ? 'Chưa đặt' : `${number(person.monthNet)} / ${number(person.target)} ₫ (${person.target ? number(person.monthNet / person.target * 100) : '—'}%)`} {kpiEditing?.id === person.id
-            ? <KpiInlineEditor withRate rateHint="Bỏ trống tỉ lệ chốt nếu là CSKH." initialRevenue={kpiEditing.revenue} initialRate={kpiEditing.rate}
-              onSave={(revenue, rate) => setTarget(person.id, revenue, rate)} onCancel={() => setKpiEditing(null)} />
-            : <button type="button" className="link" onClick={() => void openTarget(person.id, person.target)}>Đặt KPI</button>}</td></tr>)}</tbody>
+          <td className="p-3" title="Cách tính: doanh thu tháng hiện tại ÷ mục tiêu doanh thu tháng, trong POS được cấp">{person.target === null ? 'Chưa đặt' : `${number(person.monthNet)} / ${number(person.target)} ₫ (${person.target ? number(person.monthNet / person.target * 100) : '—'}%)`}</td></tr>)}</tbody>
       </table></TableWrap>{!staff.staff.length && <p className="p-4 text-ink-2">Chưa có người trong phạm vi. Chủ hệ thống cần kiểm tra liên kết hồ sơ và ghế Mentor đang hiệu lực.</p>}</div>
     </>}
     {orders && <section className="space-y-3 rounded-xl border border-line bg-surface p-4"><h2 className="text-lg font-semibold">Đơn chốt tạo ra số của {staff?.staff.find((person) => person.id === orderSeller)?.name}</h2><p className="text-xs text-ink-2">Giữ nguyên kỳ {start} → {end} và POS đang chọn.</p>

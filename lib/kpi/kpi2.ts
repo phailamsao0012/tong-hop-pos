@@ -62,10 +62,11 @@ export function visibleKpi2(map: Kpi2Map, teams: string[] | null, staff: string[
   }));
 }
 
-/** Ghi được khoá này không: KPI team chỉ chủ hệ thống; KPI người theo danh sách người được chia (targetStaff). */
-export function canWriteKpi2(owner: boolean, staff: string[] | null, key: string) {
+/** Ghi được khoá này không: KPI team chỉ chủ hệ thống; KPI người: giám đốc theo danh sách người mình quản lý (targetStaff).
+ *  Leader / Mentor chỉ xem (anh Vũ 07/12/2026 "Chỉ xem, không sửa"). */
+export function canWriteKpi2(owner: boolean, staff: string[] | null, key: string, role?: string) {
   if (owner) return true;
-  return key.startsWith('employee:') && !!staff?.includes(key.slice(9));
+  return role === 'director' && key.startsWith('employee:') && !!staff?.includes(key.slice(9));
 }
 
 export type SplitLine = { field: string; team: number | null; split: number; over: boolean };

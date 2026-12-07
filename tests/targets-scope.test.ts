@@ -16,15 +16,17 @@ void test('C2: chủ đặt team MKT, lưu chi phí trần và nhật ký', asyn
   assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action='targets.set'").get()?.n, 1);
   raw.close();
 });
-void test('C2: kiểm từng refId, team chỉ chủ, nhân viên không ghi', () => {
+void test('C2: kiểm từng refId, team chỉ chủ; Leader / Mentor / nhân viên không ghi (anh Vũ 07/12/2026 chỉ xem)', () => {
   for (const role of ['director', 'lead', 'mentor', 'staff'] as const) {
     const user = parseAccess({ role });
-    assert.equal(canWriteTarget(user, ['staff-a'], 'employee', 'staff-a'), role !== 'staff');
+    assert.equal(canWriteTarget(user, ['staff-a'], 'employee', 'staff-a'), role === 'director');
     assert.equal(canWriteTarget(user, ['staff-a'], 'employee', 'staff-b'), false);
     assert.equal(canWriteTarget(user, ['staff-a'], 'team', 'team-a'), false);
     assert.equal(canWriteTarget(user, ['staff-a'], 'pos', 'pos-a'), false);
   }
-  assert.equal(scopeApi(parseAccess({ role: 'mentor' }), 'PUT', new URL('http://local/api/targets')).blocked, undefined);
+  assert.ok(scopeApi(parseAccess({ role: 'mentor' }), 'PUT', new URL('http://local/api/targets')).blocked);
+  assert.ok(scopeApi(parseAccess({ role: 'lead' }), 'PUT', new URL('http://local/api/targets')).blocked);
+  assert.equal(scopeApi(parseAccess({ role: 'director' }), 'PUT', new URL('http://local/api/targets')).blocked, undefined);
 });
 void test('C2: giám đốc không xóa cả tháng hoặc refId ngoài quyền; không thay số khi bị từ chối', async () => {
   const { raw, db } = emptyDb();
@@ -61,11 +63,13 @@ void test('C2: giám đốc ghi người có manager_id, từ chối người ng
   raw.prepare("UPDATE hr_employees SET main_user_id=? WHERE id='employee-a'").run(mentorId);
   assert.deepEqual(await targetStaff(db, { role: 'mentor', userId: mentorId, views: [], posIds: null, team: 'all' }), ['staff-a']);
   assert.deepEqual(await targetStaff(db, { role: 'mentor', userId: mentorId, views: [], posIds: ['pos-b'], team: 'all' }), []);
-  assert.equal((await PUT(req([{ scope: 'employee', refId: 'staff-a', revenue: 300 }], ['employee:staff-a']))).status, 200);
+  // Mentor chỉ xem KPI, không đặt (anh Vũ 07/12/2026), kể cả người mình kèm.
+  assert.equal((await PUT(req([{ scope: 'employee', refId: 'staff-a', revenue: 300 }], ['employee:staff-a']))).status, 403);
   assert.equal((await PUT(req([{ scope: 'employee', refId: 'staff-b', revenue: 900 }], ['employee:staff-b']))).status, 403);
-  const visible = await (await GET(new Request('http://local/api/targets?month=2026-10'))).json() as { items: { refId: string; revenue: number }[] };
-  assert.deepEqual(visible.items.map((item) => [item.refId, item.revenue]), [['staff-a', 300]]);
-  assert.equal((await PUT(req([{ scope: 'employee', refId: 'staff-a', revenue: -1 }], ['employee:staff-a']))).status, 400);
+  const visible = await (await GET(new Request('http://local/api/targets?month=2026-10'))).json() as { items: { refId: string; revenue: number }[]; editable: string[] };
+  assert.deepEqual(visible.items.map((item) => [item.refId, item.revenue]), [['staff-a', 200]]);
+  assert.deepEqual(visible.editable, []);
+  assert.equal((await PUT(req([{ scope: 'employee', refId: 'staff-a', revenue: -1 }], ['employee:staff-a']))).status, 403);
   raw.close();
 });
 
@@ -83,10 +87,9 @@ void test('S1: lead chỉ ghi cấp dưới, director thêm bộ phận; GET/PUT
   assert.deepEqual((await targetStaff(db,{...parseAccess({role:'lead',team:'sale'}),userId:lead}))?.sort(),['a','c','e']);
   assert.deepEqual(await targetStaff(db,{...parseAccess({role:'lead',team:'sale',pos_ids_json:'["pos-b"]'}),userId:lead}),[]);
   const put=(id:string)=>PUT(req([{scope:'employee',refId:id,revenue:200}],['employee:'+id]));
-  assert.equal((await put('b')).status,403);
-  assert.equal((await put('a')).status,200);
-  assert.equal((await put('c')).status,200);
-  assert.equal((await put('e')).status,200);
+  // Leader chỉ xem KPI (anh Vũ 07/12/2026): cả cấp dưới cũng không ghi được.
+  for (const id of ['a','b','c','e']) assert.equal((await put(id)).status,403);
+  for (const id of ['a','c','e']) raw.prepare("INSERT INTO targets(id,month,scope,ref_id,revenue,updated_at) VALUES (?,'2026-10','employee',?,200,'2026-10-01')").run('t-'+id,id);
   const director=await loginAs(raw,'director',{team:'sale'});
   raw.prepare('UPDATE users SET manager_id=? WHERE id=?').run(director,'user-c');
   assert.equal((await put('b')).status,200);

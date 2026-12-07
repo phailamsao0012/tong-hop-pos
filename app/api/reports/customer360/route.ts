@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { mentorReport } from '@/lib/teams/staff-scope';
+import { isMentorRequest, mentorReport } from '@/lib/teams/staff-scope';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { khach360DemKey, readKhach360Dem } from '@/lib/reports/khach-360-dem';
 import { privateJson } from '@/lib/auth/phone-privacy';
@@ -11,7 +11,7 @@ const headers = { 'Cache-Control': 'private, no-store' };
 export async function GET(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
-  if (user.role === 'mentor' && !user.teamScope) return mentorReport(env.DB, user, request);
+  if (isMentorRequest(user, request)) return mentorReport(env.DB, user, request);
   const p = new URL(request.url).searchParams;
   const valid = new Set<string>(POS.map((x) => x.id));
   const requested = (p.get('posIds') ?? '').split(',').filter(Boolean);

@@ -315,7 +315,7 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
               </TableWrap>
             ) : <EmptyState text="Chưa có team nào có số liệu trong kỳ này." />}
           </ChartCard>
-          {owner && <TeamKpi team={team} teams={teamsOnly} />}
+          {owner && <TeamKpi team={team} teams={teamsOnly} readOnly={false} />}
         </>
       )}
     </div>
@@ -326,16 +326,17 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
 type KpiTeam = { id: string; name: string; mentor?: string | null; leader: string | null; people: { id: string; name: string; active: boolean }[] };
 
 /** KPI team đặt ngay ở trang KPI (anh Vũ 21/10/2026: "set kpi cho team đâu chưa thấy nhỉ"); cùng khối với trang Theo team. */
-export function TeamKpiPanel({ team }: { team: Dept }) {
+/** readOnly: Mentor / Leader đã gán team chỉ xem KPI team mình (anh Vũ 07/12/2026); /api/teams chỉ trả team họ cầm. */
+export function TeamKpiPanel({ team, readOnly = false }: { team: Dept; readOnly?: boolean }) {
   const api = useApi<{ teams: HrTeamGroup[] }>(`/api/teams?team=${team}`);
   const inPos = usePosStaffFilter();
   const teams = useMemo<KpiTeam[]>(() => (api.data?.teams ?? []).filter((t) => t.id !== 'none' && t.id !== UNLINKED)
     .map((t) => ({ id: t.id, name: t.name, mentor: t.mentor ?? null, leader: t.leader, people: t.members.filter((m) => !inPos || inPos(m.posUserId)).map((m) => ({ id: m.posUserId, name: m.name, active: m.active })) })).filter((t) => !inPos || t.people.length), [api.data, inPos]);
   if (!teams.length) return null;
-  return <TeamKpi team={team} teams={teams} />;
+  return <TeamKpi team={team} teams={teams} readOnly={readOnly} />;
 }
 
-function TeamKpi({ team, teams }: { team: Dept; teams: KpiTeam[] }) {
+function TeamKpi({ team, teams, readOnly }: { team: Dept; teams: KpiTeam[]; readOnly: boolean }) {
   // Quy tắc POS (anh Vũ 12/11/2026): số đã đạt / thực đạt tính trên POS đang chọn.
   const [kpiPos] = usePosIds();
   const today = todayVn();
@@ -390,10 +391,10 @@ function TeamKpi({ team, teams }: { team: Dept; teams: KpiTeam[] }) {
   const dirty = Object.keys(draft).length > 0;
 
   return (
-    <ChartCard icon={Target} title={`KPI tháng theo team ${LABEL[team]}`} subtitle="Chỉ chủ hệ thống xem và đặt · tiến độ từ đầu tháng, cộng mọi POS của từng người · chọn POS thì chỉ còn người của POS đó"
+    <ChartCard icon={Target} title={`KPI tháng theo team ${LABEL[team]}`} subtitle={readOnly ? 'Team bạn cầm · chỉ xem, KPI do chủ hệ thống đặt · tiến độ từ đầu tháng, cộng mọi POS của từng người' : 'Chỉ chủ hệ thống xem và đặt · tiến độ từ đầu tháng, cộng mọi POS của từng người · chọn POS thì chỉ còn người của POS đó'}
       action={<span className="flex items-center gap-2">
         <Input type="month" className="h-8 w-40 text-[13px]" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="Tháng" />
-        <Button size="sm" disabled={!dirty || saving} onClick={() => void save()}><Save size={14} />{saving ? 'Đang lưu…' : 'Lưu'}</Button>
+        {!readOnly && <Button size="sm" disabled={!dirty || saving} onClick={() => void save()}><Save size={14} />{saving ? 'Đang lưu…' : 'Lưu'}</Button>}
       </span>}>
       {err && <ErrorBox error={err} />}
       {!items ? <SkeletonTable rows={4} cols={6} /> : teams.length ? (
@@ -411,12 +412,12 @@ function TeamKpi({ team, teams }: { team: Dept; teams: KpiTeam[] }) {
                   <tr key={t.id}>
                     <td><b className="font-semibold">{t.name}</b><span className="flex flex-wrap items-center gap-x-1 text-[11px] text-ink-3">{[t.mentor ? <ManagerChip key="m" label="Mentor" name={t.mentor} people={managed.mentor.get(t.mentor) ?? []} /> : null,
                       t.leader ? <ManagerChip key="l" label="Leader" name={t.leader} people={managed.leader.get(t.leader) ?? []} /> : null].filter(Boolean).flatMap((x, i) => i ? [' · ', x] : [x])}</span></td>
-                    <td className="r"><Input className="num ml-auto h-8 w-32 text-right" inputMode="numeric" value={val(t, 'revenue')} placeholder="vd 500tr" onChange={(e) => set(t.id, 'revenue', moneyChange(e))} aria-label={`Doanh thu mục tiêu ${t.name}`} />{goal > 0 && <span className="num mt-0.5 block text-[11px] text-ink-3">= {shortMoney(goal)}</span>}</td>
-                    {isSale && <td className="r"><span className="inline-flex items-center gap-1"><Input className="num ml-auto h-8 w-16 text-right" inputMode="decimal" value={val(t, 'rate')} placeholder="vd 35" onChange={(e) => set(t.id, 'rate', e.target.value)} aria-label={`Tỉ lệ chốt mục tiêu ${t.name}`} /><span className="text-xs text-ink-3">%</span></span></td>}
+                    <td className="r">{readOnly ? <span className="num">{goal ? shortMoney(goal) : '—'}</span> : <Input className="num ml-auto h-8 w-32 text-right" inputMode="numeric" value={val(t, 'revenue')} placeholder="vd 500tr" onChange={(e) => set(t.id, 'revenue', moneyChange(e))} aria-label={`Doanh thu mục tiêu ${t.name}`} />}{!readOnly && goal > 0 && <span className="num mt-0.5 block text-[11px] text-ink-3">= {shortMoney(goal)}</span>}</td>
+                    {isSale && <td className="r">{readOnly ? <span className="num">{goalRate ? pct(goalRate, 1) : '—'}</span> : <span className="inline-flex items-center gap-1"><Input className="num ml-auto h-8 w-16 text-right" inputMode="decimal" value={val(t, 'rate')} placeholder="vd 35" onChange={(e) => set(t.id, 'rate', e.target.value)} aria-label={`Tỉ lệ chốt mục tiêu ${t.name}`} /><span className="text-xs text-ink-3">%</span></span>}</td>}
                     <td className="r num">{monthApi.data ? <>{shortMoney(d.revenue)}<span className="block text-[11px] text-ink-3">{vi.format(d.closed)} đơn{isSale && rate !== null ? <> · <span className={goalRate ? (rate >= goalRate ? 'text-good' : 'text-bad') : ''}>chốt {pct(rate, 1)}</span>{goalRate ? ` / ${pct(goalRate, 1)}` : ''}</> : null}</span></> : '…'}</td>
                     <td className="r num"><span className="flex items-center justify-end gap-2">{pct(p, 0)}<ProgressBar value={d.revenue} max={goal || 1} width={64} size="sm" color={p === null ? undefined : p >= 100 ? 'var(--good)' : p >= elapsed / daysInMonth(month) * 100 ? 'var(--t-lime)' : 'var(--warn)'} /></span></td>
                     <td className="r num">{monthApi.data ? <>{shortMoney(forecast)}{goal ? <span className={`block text-[11px] ${forecast >= goal ? 'text-good' : 'text-bad'}`}>{pct(forecast / goal * 100, 0)} mục tiêu</span> : null}</> : '…'}</td>
-                    <td className="r num">{pers.revenue ? <button type="button" className="text-primary underline-offset-2 hover:underline tap" title="Dùng tổng KPI cá nhân làm KPI team" onClick={() => setDraft((x) => ({ ...x, [t.id]: { revenue: String(pers.revenue), rate: x[t.id]?.rate ?? val(t, 'rate') } }))}>{shortMoney(pers.revenue)}</button> : <span className="text-ink-3">—</span>}</td>
+                    <td className="r num">{pers.revenue && readOnly ? shortMoney(pers.revenue) : pers.revenue ? <button type="button" className="text-primary underline-offset-2 hover:underline tap" title="Dùng tổng KPI cá nhân làm KPI team" onClick={() => setDraft((x) => ({ ...x, [t.id]: { revenue: String(pers.revenue), rate: x[t.id]?.rate ?? val(t, 'rate') } }))}>{shortMoney(pers.revenue)}</button> : <span className="text-ink-3">—</span>}</td>
                   </tr>
                 );
               })}
