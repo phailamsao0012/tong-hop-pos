@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { currentSlot, lowRateText, pickLowRate } from '../lib/zalo/low-rate';
+import { currentSlot, lowRateDue, lowRateText, pickLowRate } from '../lib/zalo/low-rate';
 
 void test('báo tỷ lệ chốt dưới 40%: đủ 10 số, 1 lần mỗi khung, sang ngày mới thì báo lại', () => {
   const rows = [
@@ -35,4 +35,16 @@ void test('todayRates đọc stats_daily hôm nay', async () => {
   row({ pos_id: 'p1', day: '2026-11-06', seller_id: 's1', orders: 50, confirmed_orders: 50, shipping_orders: 0, delivered_orders: 0, returned_orders: 0 });
   const out = await todayRates(db, ['s1', 's2'], '2026-11-07');
   assert.deepEqual(out, [{ sellerId: 's1', name: 's1', base: 20, closed: 6 }]);
+});
+
+void test('cảnh báo chạy theo giờ làm việc Zalo, không theo giờ báo cáo sáng / khung cuối (07/12/2026)', () => {
+  // Cài đặt thật: báo cáo sáng 17:30, khung cuối 16:30; giờ làm việc 08:30–21:30.
+  const [from, to] = ['08:30', '21:30'];
+  assert.equal(lowRateDue('10:15', from, to), true, '10:15 phải chạy');
+  assert.equal(lowRateDue('22:15', from, to), false, '22:15 ngoài giờ làm việc');
+  assert.equal(lowRateDue('10:20', from, to), false, 'chỉ mỗi 15 phút');
+  assert.equal(lowRateDue('08:15', from, to), false);
+  assert.equal(lowRateDue('21:30', from, to), true);
+  assert.equal(lowRateDue('18:00', from, to), true, 'sau khung cuối 16:30 vẫn chạy');
+  assert.equal(currentSlot(['08:00', '12:00', '16:30'], '18:00'), 'cuoi-ngay', 'sau khung cuối: mỗi người 1 lần cho phần cuối ngày');
 });

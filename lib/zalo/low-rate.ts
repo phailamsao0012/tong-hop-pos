@@ -50,6 +50,11 @@ export function lowRateText(team: string, time: string, low: (SellerToday & { ra
   ].join('\n');
 }
 
+/** Có xét cảnh báo lúc này không (07/12/2026): mỗi 15 phút trong giờ làm việc của cài đặt Zalo (idleFrom–idleTo),
+ *  không theo giờ báo cáo sáng / khung cuối (trước đây cài đặt sáng 17:30, khung cuối 16:30 nên không bao giờ chạy). */
+export function lowRateDue(time: string, from: string, to: string) {
+  return Number(time.slice(3)) % LOW_RATE_EVERY_MIN === 0 && time >= from && time <= to;
+}
 /** Khung báo cáo đang chạy: giờ báo cáo kế tiếp trong lịch (vd "12:00"), sau giờ cuối thì "cuối ngày". */
 export function currentSlot(times: string[], time: string) {
   return [...times].sort().find((t) => t > time) ?? 'cuoi-ngay';

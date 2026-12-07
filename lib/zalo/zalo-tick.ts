@@ -24,7 +24,7 @@ import { kpi2Rows, type Kpi2Row } from '@/lib/zalo/kpi2-report';
 import { sellerProductQty, qtyOf } from '@/lib/reports/seller-product-qty';
 import { cskhUpsell, upsellOf } from '@/lib/reports/cskh-upsell';
 import { POS } from '@/lib/shared/report-model';
-import { LOW_RATE_EVERY_MIN, LOW_RATE_KEY, currentSlot, lowRateText, pickLowRate, todayRates, type LowRateState } from '@/lib/zalo/low-rate';
+import { LOW_RATE_KEY, currentSlot, lowRateDue, lowRateText, pickLowRate, todayRates, type LowRateState } from '@/lib/zalo/low-rate';
 import { WEB_TEAMS_KEY, parseWebTeams } from '@/lib/teams/web-teams';
 import { DEFAULT_ZALO_SETTINGS, listContacts, writeZaloSetting, formatList, formatOverdue, formatIdleAlert, formatMeetingMessage, type Contact, type Task, type Meeting, type ZaloSend } from '@/lib/zalo/zalo-work';
 
@@ -207,8 +207,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   // Gửi thử báo cáo 8h cho sếp MỘT lần sau khi lên bản có ảnh (anh Vũ 02/11/2026: "gửi thử t xem có xem được k").
   const morningTest = settings.morningBrief && state.morningTest !== MORNING_TEST;
   // Báo ngay Sale tỷ lệ chốt dưới 40% (07/11/2026, 40% từ 06/12/2026): mỗi 15 phút, từ giờ báo cáo sáng tới giờ báo cáo ca cuối.
-  const lastSlot = [...schedule.slots.times].sort().at(-1) ?? '22:00';
-  const lowRate = Number(time.slice(3)) % LOW_RATE_EVERY_MIN === 0 && time >= schedule.morning.time && time <= lastSlot;
+  const lowRate = lowRateDue(time, settings.idleFrom, settings.idleTo);
   // Lịch báo cáo sếp riêng (anh Vũ 04/12/2026): giờ gửi đủ ảnh (số 0h tới giờ đó) và giờ gửi Sale + MKT trọn ngày hôm qua. Mỗi giờ một lần mỗi ngày.
   const bossTime = schedule.boss.send && !options.legacyBossSlot && schedule.boss.times.includes(time) && state.boss?.[time] !== day ? time : null;
   const bossYesterday = schedule.boss.send && !options.legacyBossSlot && time === schedule.boss.yesterdayTime && state.bossY !== day;
