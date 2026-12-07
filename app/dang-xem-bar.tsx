@@ -23,6 +23,8 @@ import { GlobalStatusFilter } from './status-filter';
 import { HrTeamPicker } from './hr-team-picker';
 import { BranchSwitch } from './branch-switch';
 import { reloadAllApis, useApi, useRefreshStatus } from './use-api';
+import { useMediaQuery } from './use-media';
+import { PosVien } from './pos-vien';
 import type { Team } from '@/lib/teams/team';
 
 /** Các bộ lọc hàng "Đang xem" đang giữ cho trang này: ô chọn kỳ / POS trong trang tự ẩn để không vẽ hai lần. */
@@ -168,11 +170,16 @@ export function DangXemBar({ filters, deptLabel, canTeam, canBoPhan, section }: 
   // Tài khoản khoá một bộ phận (Leader Sale...) không tính bộ phận là "đã đổi": Đặt lại không đụng tới bộ phận của họ.
   const changed = (canBoPhan && team !== 'all') || !!branch || !!unit || status !== DEFAULT_STATUS;
   const statusShort = parseStatus(status, DEFAULT_STATUS as StatusPreset).short;
-  return (
-    <div className="dang-xem mb-4" aria-label="Bộ lọc đang xem">
+  // Máy tính: POS là hàng viên bấm thẳng ngay dưới (anh Vũ 07/12/2026 "các pos cho về như cũ đi cho dễ bấm").
+  // Điện thoại: giữ nút "POS" mở danh sách cho gọn, hàng viên dài sẽ tràn ngang.
+  const desk = useMediaQuery('(min-width: 768px)');
+  const [posIds, setPosIds] = usePosIds();
+  const posRow = has('pos') && desk;
+  const bar = (
+    <div className={`dang-xem ${posRow ? '' : 'mb-4'}`} aria-label="Bộ lọc đang xem">
       <span className="dang-xem-label">Đang xem</span>
       {has('ky') && <KyChip />}
-      {has('pos') && <PosChip />}
+      {has('pos') && !desk && <PosChip />}
       {canBoPhan && (has('bo-phan') && !deptLabel ? <BoPhanChip /> : dim('bo-phan') && <DimChip icon={Layers} f="bo-phan" value={deptLabel ?? (team === 'all' ? 'Tất cả bộ phận' : TEAM_LABELS[team])} />)}
       {has('van-phong') ? <VanPhongChip /> : dim('van-phong') && <DimChip icon={Building2} f="van-phong" value={branchName} />}
       {canTeam && (has('team') ? <HrTeamPicker section={section} /> : dim('team') && <DimChip icon={UsersRound} f="team" value={unit && !unit.branchOnly ? unit.name.split(' · ').pop() ?? unit.name : 'Mọi team'} />)}
@@ -189,6 +196,13 @@ export function DangXemBar({ filters, deptLabel, canTeam, canBoPhan, section }: 
           <RotateCcw size={14} aria-hidden="true" className={busy ? 'animate-spin' : ''} /><span className="hidden sm:inline">{busy ? 'Đang tải…' : 'Tải lại'}</span>
         </button>
       </span>
+    </div>
+  );
+  if (!posRow) return bar;
+  return (
+    <div className="mb-4">
+      {bar}
+      <div className="dang-xem-pos mt-2"><PosVien posIds={posIds} onChange={setPosIds} wrap /></div>
     </div>
   );
 }
