@@ -31,6 +31,10 @@ declare namespace Cloudflare {
     ANTHROPIC_API_KEY?: string;
     /** "1" ở Worker bản demo (tong-hop-pos-demo): Pancake và web nhân sự giả, tài khoản demo, xem lib/demo/mode.ts. */
     DEMO_MODE?: string;
+    /** Bản xem thử trên PC (07/12/2026): mật khẩu tài khoản demo riêng, trang đăng nhập không in ra. */
+    THP_DEMO_PASSWORD?: string;
+    /** "1" = tiến trình xem thử trên PC (dải "Bản xem thử · Thoát"). */
+    THP_XEM_THU?: string;
     /** "1": sau đồng bộ trả ngay bản báo cáo gần nhất, tính lại ngầm một lượt (worker.ts cachedReport). Hiện chỉ bật ở bản demo. */
     THP_SWR?: string;
     /** "1" chỉ ở bản PC chạy song song (lib/ops/read-only.ts): chặn mọi lệnh sửa, không nhắn tin ra ngoài. Cloudflare không đặt. */

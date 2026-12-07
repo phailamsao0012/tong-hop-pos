@@ -481,6 +481,7 @@ table th { white-space: nowrap; font-weight: 600; font-size: 11.5px; letter-spac
   .demo-account:disabled { opacity: .6; cursor: progress; }
   .demo-ribbon { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 80; pointer-events: none; padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: #5b3a00; background: #ffe9b3; border: 1px solid #f3cf73; box-shadow: 0 2px 8px rgb(0 0 0 / .12); white-space: nowrap; }
   /* Điện thoại có thanh tab dưới (< 768px): nhãn demo nằm trên thanh tab, không đè nút tab. */
+  .demo-ribbon-out { pointer-events: auto; color: inherit; text-decoration: underline; font-weight: 700; background: none; border: 0; padding: 0; font-size: inherit; cursor: pointer; }
   @media (max-width: 767px) { .demo-ribbon { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); } }
   /* Ô biểu tượng POS (app/pos-badge.tsx) */
   .posb { display: inline-grid; place-items: center; flex: none; vertical-align: middle; border-radius: 28%; color: var(--c);

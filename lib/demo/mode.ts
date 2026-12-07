@@ -24,6 +24,11 @@ export const isDemo = () => env.DEMO_MODE === '1';
 
 /** Mật khẩu chung của các tài khoản demo (ghi công khai trên trang đăng nhập demo). */
 export const DEMO_PASSWORD = 'demo@2026';
+/** Bản xem thử trên PC (anh Vũ 07/12/2026): đặt THP_DEMO_PASSWORD thì tài khoản demo dùng mật khẩu đó và trang đăng nhập không in mật khẩu. */
+export const demoPassword = () => env.THP_DEMO_PASSWORD?.trim() || DEMO_PASSWORD;
+export const demoPasswordPublic = () => !env.THP_DEMO_PASSWORD?.trim();
+/** Tiến trình "xem thử" chạy cạnh web thật trên PC (DEMO_MODE=1 + THP_XEM_THU=1, DB ảo riêng). */
+export const isXemThu = () => isDemo() && env.THP_XEM_THU === '1';
 const staffNamed = (unit: string, level: string) => STAFF.find((s) => s.unit === unit && s.level === level)!;
 const SALE_VIEWS = ['center', 'overview', 'shift', 'sale-overview', 'compare', 'batches', 'sale-analytics', 'sale-quality', 'sale-teams', 'products', 'monthly'];
 const CSKH_VIEWS = ['center', 'cskh-overview', 'calls', 'care', 'repurchase', 'dormant', 'origin', 'cskh-analytics', 'cskh-teams', 'customers', 'customer360'];
@@ -72,7 +77,7 @@ export async function ensureDemoSeed() {
   const now = new Date().toISOString();
   const has = await db.prepare('SELECT COUNT(*) AS n FROM users').first<{ n: number }>();
   if (!Number(has?.n)) {
-    const hash = await hashPassword(DEMO_PASSWORD);
+    const hash = await hashPassword(demoPassword());
     await db.batch(DEMO_ACCOUNTS.map((a) => db.prepare('INSERT OR IGNORE INTO users (id,email,name,password_hash,role,disabled,created_at,updated_at,title,views_json,pos_ids_json,team) VALUES (?,?,?,?,?,0,?,?,?,?,?,?)')
       .bind(crypto.randomUUID(), a.email, a.name, hash, a.role, now, now, a.title, a.views ? JSON.stringify(a.views) : '', '', a.team)));
   }
@@ -92,7 +97,7 @@ export async function ensureDemoSeed() {
   if (!mentorUser) {
     const id = crypto.randomUUID();
     await db.prepare('INSERT INTO users (id,email,name,password_hash,role,disabled,created_at,updated_at,title,views_json,pos_ids_json,team) VALUES (?,?,?,?,?,0,?,?,?,?,?,?)')
-      .bind(id, mentorAccount.email, mentorAccount.name, await hashPassword(DEMO_PASSWORD), 'mentor', now, now, 'Mentor', '["mentor"]', '', 'all').run();
+      .bind(id, mentorAccount.email, mentorAccount.name, await hashPassword(demoPassword()), 'mentor', now, now, 'Mentor', '["mentor"]', '', 'all').run();
     mentorUser = { id };
   }
   const mentorStaff = staffNamed('sale-hn-1', 'leader');

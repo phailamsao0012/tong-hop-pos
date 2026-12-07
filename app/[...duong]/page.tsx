@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { getSessionUser, hasAnyUser } from '@/lib/auth/auth';
 import Dashboard from '../dashboard';
 import { ensureDemoSeed, isDemo } from '@/lib/demo/mode';
+import { DemoRibbon } from '../demo-ribbon';
 import { isReadOnly } from '@/lib/ops/read-only';
 
 export const dynamic = 'force-dynamic';
@@ -26,9 +27,7 @@ export default async function DuongDan({
     return (
       <>
         {dashboard}
-        <div className="demo-ribbon" role="note">
-          Bản demo · người và số liệu ảo
-        </div>
+        <DemoRibbon />
       </>
     );
   return isReadOnly() ? (
