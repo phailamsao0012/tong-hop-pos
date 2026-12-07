@@ -1,6 +1,8 @@
 import { maybeSlimFillNightly } from '@/lib/reports/mkt-slim-fill';
 import { maybeProfileCacheNightly } from '@/lib/reports/staff-profile-cache';
 import { doiChieuSoDemNightly } from '@/lib/reports/so-dem-doi-chieu';
+import { advisorDemNightly } from '@/lib/reports/advisor-dem';
+import { lamNongSang } from '@/lib/reports/lam-nong-sang';
 import { SEGMENT_EPOCH, SEGMENT_READY_KEY, SEGMENT_READY_VALUE, backfillSegmentMonth, segmentMonths, checkSegmentStatsNightly } from '@/lib/reports/stats';
 import { backfillMarketerIds } from '@/lib/teams/marketer-ids';
 import { backfillCallsCoverage } from '@/lib/reports/calls-coverage';
@@ -450,6 +452,11 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
           if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await maybeProfileCacheNightly(this.env.DB, this.env);
           // Đối chiếu sổ đêm với đơn gốc (06/12/2026): sau 04:20 VN, một lần mỗi đêm, một dòng app_settings; không đổi số báo cáo.
           if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await doiChieuSoDemNightly(this.env.DB);
+          // Khối Dự đoán & khuyến nghị tính một lần ban đêm (04h30–06h VN, anh Vũ 07/12/2026), ban ngày chỉ đọc bản lưu. Ghi qua tracker để
+          // phiên bản dữ liệu đổi, khối đang nhớ "chưa có bản" trong cache báo cáo hiện bản mới.
+          if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await advisorDemNightly(statsDb);
+          // Làm nóng sáng (06h05–06h30 VN, một lần/ngày): chỉ đọc, tính trước Tổng quan Hôm qua và 30 ngày cho phạm vi hay xem.
+          await lamNongSang(this.env.DB);
         } finally {
           if (tracker.changed()) {
             // Một dòng app_settings: cộng vào hạn mức ngày, không tính vào giai đoạn "stats" của bảng lượt ghi.

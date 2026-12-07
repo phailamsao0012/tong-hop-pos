@@ -1,11 +1,11 @@
 ﻿'use client';
 import { vanDonLabel } from '@/lib/shared/van-don-label';
-import { usePeriod } from './period-store';
 import { usePosIds } from './pos-store';
 import { POS } from '@/lib/shared/report-model';
 import { useTeam, useHrUnit, useBranch, useMktTeam, withUnit, unitFor } from './team-store';
 import { useApi, useLazySeen } from './use-api';
 import { staffGap, bucketBars, reasonBars, type AdvisorReport } from '@/lib/bot/advisor';
+import { todayVn, addDays } from '@/lib/shared/report-time';
 import type { ReactNode } from 'react';
 import { short, shortMoney } from './ui-kit';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
@@ -15,18 +15,20 @@ import type { TrendDept } from '@/lib/reports/trend-period';
 
 export function AdvisorPanel({ dept }: { dept?: TrendDept }) {
   const label = (text: string) => dept === 'vandon' ? vanDonLabel(text) : text;
-  const { start, end, preset } = usePeriod();
   const [posIds] = usePosIds();
   const selected = useTeam(), hrUnit = useHrUnit();
   const branch = useBranch(), mkt = useMktTeam();
   const team = dept === 'sale' || dept === 'cskh' ? dept : selected;
-  const p = new URLSearchParams({ start, end, preset, posIds: posIds.join(','), team, depts: dept ?? 'sale,cskh,mkt,vandon' });
+  // Bản tính đêm, kỳ cố định Hôm qua (lib/reports/advisor-dem.ts, anh Vũ 07/12/2026): không gửi kỳ của trang.
+  const p = new URLSearchParams({ posIds: posIds.join(','), team, depts: dept ?? 'sale,cskh,mkt,vandon' });
   if (branch) p.set('branch', branch);
   if (mkt) p.set('mktTeam', mkt.id);
   const url = withUnit(`/api/reports/advisor?${p}`, unitFor(hrUnit, team));
   // Khung này thường ở dưới màn hình đầu: chỉ gọi khi kéo gần tới (28/10/2026).
   const [ref, seen] = useLazySeen<HTMLElement>();
-  const { data, error, loading, reload } = useApi<AdvisorReport>(url, { defer: !seen });
+  const res = useApi<AdvisorDemResponse>(url, { defer: !seen });
+  const { error, loading, reload } = res;
+  const data = res.data?.status === 'ok' ? res.data : null;
   // Phân tích sâu là của toàn công ty: chỉ khi chọn đủ mọi POS (quy tắc POS mục E, anh Vũ 12/11/2026).
   const allPos = posIds.length === POS.length;
   const deep = useApi<{ insight: DisplayInsight | null }>(allPos ? '/api/ai/insights' : null, { defer: !seen });
@@ -49,9 +51,11 @@ export function AdvisorPanel({ dept }: { dept?: TrendDept }) {
     {/* Tiêu đề và kỳ chung một dòng (anh Vũ 21/10/2026). */}
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
       <h2 className="font-semibold text-ink">Dự đoán & khuyến nghị</h2>
-      <p className="text-xs text-ink-3">{start.slice(8, 10)}/{start.slice(5, 7)} – {end.slice(8, 10)}/{end.slice(5, 7)} · theo bộ lọc đang chọn</p>
+      {data && <p className="text-xs text-ink-3">{advisorDemNote(data.builtAt, data.day)}</p>}
     </div>
-    {loading && !data && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Đang tải khuyến nghị">{[1, 2, 3].map(n => <div key={n} className="h-48 animate-pulse rounded-xl bg-tint" />)}</div>}
+    {res.data?.status === 'scope' && <p className="text-sm text-ink-3">Phân tích chỉ có khi xem tất cả POS hoặc một POS.</p>}
+    {res.data?.status === 'missing' && <p className="text-sm text-ink-3">Sẽ có sau lần tính đêm nay.</p>}
+    {loading && !res.data && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Đang tải khuyến nghị">{[1, 2, 3].map(n => <div key={n} className="h-48 animate-pulse rounded-xl bg-tint" />)}</div>}
     {error && <button type="button" onClick={reload} className="text-sm underline">Chưa tải được khuyến nghị · Thử lại</button>}
     {data && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {sale && gap && tile('Sức chứa Sale', <span className={gap.kind === 'over' || gap.kind === 'even' ? 'text-primary' : ''}>{chip(gap.kind === 'unknown' ? 'Chưa đủ số' : gap.kind === 'even' ? 'Vừa đủ' : `${gap.kind === 'over' ? 'Dư' : 'Thiếu'} khoảng ${number(gap.n)} người`, gap.kind === 'short', gap.kind === 'over' || gap.kind === 'even')}</span>,
@@ -96,4 +100,12 @@ export function AdvisorPanel({ dept }: { dept?: TrendDept }) {
       </>}
     </div>}
   </section>;
+}
+
+type AdvisorDemResponse = { status: 'scope' | 'missing' } | ({ status: 'ok'; day: string; builtAt: string } & AdvisorReport);
+/** "Tính lúc hh:mm ngày dd/mm · số tới hết hôm qua (dd/mm) · không theo kỳ đang chọn" (giờ VN). */
+function advisorDemNote(builtAt: string, day: string, today = todayVn()) {
+  const vn = new Date(Date.parse(builtAt) + 7 * 3600000).toISOString();
+  const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  return `Tính lúc ${vn.slice(11, 16)} ngày ${dm(vn.slice(0, 10))} · số tới hết ${day === addDays(today, -1) ? 'hôm qua' : 'ngày'} ${dm(day)} · không theo kỳ đang chọn`;
 }
