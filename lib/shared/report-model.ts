@@ -8,6 +8,15 @@ export const POS = [
   // Thêm 01/12/2026 (anh Vũ "đưa vào"). Tên đúng như trên Pancake. 02/12/2026 bỏ MGT: là cửa hàng tổng trên Pancake, đưa vào sẽ cộng trùng doanh thu.
   { id: 'ho-hap-combo-2', name: 'HÔ HẤP - COMBO 2' },
 ] as const;
+/** Thứ tự POS ở MỌI chỗ chọn POS (hàng viên, nút POS, ô chọn, Cài đặt quyền), theo danh sách cửa hàng trên Pancake (anh Vũ 07/12/2026).
+ *  Chỉ thứ tự hiển thị ở chỗ chọn: không đổi mảng POS, tên POS hay thứ tự bảng / ảnh Zalo. POS chưa có trong danh sách đứng cuối. */
+export const POS_THU_TU: readonly string[] = ['sieu-vo-gao', 'oxytetra', 'ho-hap-combo-2', 'bio-nano', 'thuy-san', 'megaroot', 'mgt-apex'];
+export const posTheoThuTu = <T extends { id: string }>(list: readonly T[]): T[] => {
+  const rank = (id: string) => { const i = POS_THU_TU.indexOf(id); return i < 0 ? POS_THU_TU.length : i; };
+  return [...list].sort((a, b) => rank(a.id) - rank(b.id));
+};
+/** Mọi POS theo thứ tự chỗ chọn. */
+export const POS_CHON = posTheoThuTu(POS);
 /** 6 POS gốc (trước 01/12/2026). Đồng bộ tự ghép Shop ID theo tên chỉ cho các POS này; POS thêm về sau chủ hệ thống ghép tay
  *  (Cấu hình → Kết nối) để lịch sử chỉ kéo sau 22h30 (anh Vũ). POS ngoài danh sách này chưa có Shop ID = "chưa kết nối", không phải lỗi. */
 export const POS_GOC: readonly string[] = ['sieu-vo-gao', 'mgt-apex', 'thuy-san', 'bio-nano', 'megaroot', 'oxytetra'];

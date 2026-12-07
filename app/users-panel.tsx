@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ALL_VIEWS, ROLE_LABELS, VIEW_LABELS, isOwner, type Role } from '@/lib/auth/access';
 import { LEVEL_DEPTS, LEVEL_LABELS, levelsFromViews, teamForLevels, viewsForLevels, type AccessLevel, type DeptKey, type DeptLevels } from '@/lib/auth/access-levels';
-import { POS } from '@/lib/shared/report-model';
+import { POS, POS_CHON } from '@/lib/shared/report-model';
 import { TEAM_LABELS, type Team } from '@/lib/teams/team';
 import { ownerField, teamsOwnedBy, teamsWithPerson, type PosPerson, type TeamChoice } from '@/lib/teams/account-from-pos';
 import type { SessionUser } from '@/lib/auth/auth';
@@ -255,7 +255,7 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <fieldset>
                     <legend className="mb-1 text-xs font-semibold text-ink-2">POS được xem <span className="font-normal text-ink-3">(không chọn = tất cả)</span></legend>
-                    <div className="flex flex-wrap gap-x-3 gap-y-1">{POS.map((p) => <label key={p.id} className="flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-[13px] transition-colors duration-[var(--dur)] hover:bg-surface-2"><input type="checkbox" className={CHECK} checked={draft.posIds.includes(p.id)} onChange={() => setDraft({ ...draft, posIds: toggle(draft.posIds, p.id) })} />{p.name}</label>)}</div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1">{POS_CHON.map((p) => <label key={p.id} className="flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-[13px] transition-colors duration-[var(--dur)] hover:bg-surface-2"><input type="checkbox" className={CHECK} checked={draft.posIds.includes(p.id)} onChange={() => setDraft({ ...draft, posIds: toggle(draft.posIds, p.id) })} />{p.name}</label>)}</div>
                   </fieldset>
                   <div>
                     <span className={FIELD_LABEL}>Nhóm được xem</span>

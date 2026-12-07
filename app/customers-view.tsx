@@ -14,7 +14,7 @@ import { AlertTriangle, Award, Calendar, Cake, ChevronLeft, ChevronRight, Clock,
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { POS } from '@/lib/shared/report-model';
+import { POS_CHON } from '@/lib/shared/report-model';
 import { addDays, todayVn } from '@/lib/shared/report-time';
 import { useTeam } from './team-store';
 import { useApi } from './use-api';
@@ -263,7 +263,7 @@ export function CustomersPage({ initialQ = '', canExport = false }: { initialQ?:
         filters={[
           { key: 'sellerId', label: 'Người phụ trách', options: posEmployees.map(e => ({ value: e.id, label: e.name })) },
           { key: 'segment', label: 'Phân khúc', options: Object.entries(SEGMENTS).filter(([key]) => key).map(([value, s]) => ({ value, label: s.label })) },
-          { key: 'posIds', label: 'POS', multiple: true, options: POS.map(p => ({ value: p.id, label: p.name })) },
+          { key: 'posIds', label: 'POS', multiple: true, options: POS_CHON.map(p => ({ value: p.id, label: p.name })) },
         ]}
         onChange={v => { reset(); setQ(v.text); setSellerId(v.filters.sellerId || ''); if ((v.filters.segment || '') !== segment) { setPeriodKey('all'); setSegment(v.filters.segment || ''); } if ((v.filters.posIds || '') !== posIds.join(',')) setPosIds((v.filters.posIds || '').split(',').filter(Boolean)); setGroupBy(v.groupBy); }} />
       {error && !data && <ErrorBox error={error} onRetry={reload} />}
