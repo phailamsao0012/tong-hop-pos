@@ -74,7 +74,7 @@ export function parseTeam(tokens: string[]): { team: Team | null; rest: string[]
 export function parsePos(tokens: string[]): { posIds: string[]; rest: string[] } {
   const posIds: string[] = [], rest: string[] = [];
   // "mgt", "apex", "mgtapex" đều là MGT - APEX (02/12/2026: bỏ POS MGT riêng, "mgt" trở lại nghĩa trước 01/12).
-  const aliases: Record<string, string> = { svg: 'sieu-vo-gao', gao: 'sieu-vo-gao', gentadox: 'sieu-vo-gao', mycos: 'oxytetra', mycossuis: 'oxytetra', teamga: 'bio-nano', apex: 'mgt-apex', mgtapex: 'mgt-apex', mgt: 'mgt-apex', thuysan: 'thuy-san', ts: 'thuy-san', bio: 'bio-nano', bionano: 'bio-nano', megaroot: 'megaroot', root: 'megaroot', oxy: 'oxytetra', oxytetra: 'oxytetra', hohap: 'ho-hap-combo-2', hohap2: 'ho-hap-combo-2', hh2: 'ho-hap-combo-2' };
+  const aliases: Record<string, string> = { svg: 'sieu-vo-gao', gao: 'sieu-vo-gao', gentadox: 'sieu-vo-gao', mycos: 'oxytetra', mycossuis: 'oxytetra', teamga: 'bio-nano', doxy: 'bio-nano', doxytylo: 'bio-nano', apex: 'mgt-apex', mgtapex: 'mgt-apex', mgt: 'mgt-apex', thuysan: 'thuy-san', ts: 'thuy-san', bio: 'bio-nano', bionano: 'bio-nano', megaroot: 'megaroot', root: 'megaroot', oxy: 'oxytetra', oxytetra: 'oxytetra', hohap: 'ho-hap-combo-2', hohap2: 'ho-hap-combo-2', hh2: 'ho-hap-combo-2' };
   for (const t of tokens) {
     const k = norm(t);
     const hit = (Object.hasOwn(aliases, k) ? aliases[k] : undefined) ?? POS.find((p) => posTenSo(p).some((n) => norm(n) === k || (k.length >= 4 && norm(n).includes(k))))?.id;

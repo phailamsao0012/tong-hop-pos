@@ -15,7 +15,7 @@ export const POS_ICONS: PosIcon[] = [
   { id: 'thuy-san', short: 'THUỶ SẢN', color: '#1baf7a', meaning: 'Cá và sóng nước', paths: [
     'M3 12c2.8-4.2 7.5-5.5 11.5-3.6L19 5.5v13l-4.5-2.9C10.5 17.5 5.8 16.2 3 12Z', circle(8.5, 11, 0.6),
     'M2.5 20.5c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0'] },
-  { id: 'bio-nano', short: 'TEAM GÀ', color: '#eda100', meaning: 'Phân tử sinh học', paths: [
+  { id: 'bio-nano', short: 'DOXY TYLO', color: '#eda100', meaning: 'Phân tử sinh học', paths: [
     circle(12, 12, 2.6), circle(5, 6, 1.8), circle(19, 6, 1.8), circle(12, 20.5, 1.8),
     'M6.5 7.2L10 10.4M17.5 7.2L14 10.4M12 14.6v4.1', 'M5 11.5c-1.8 1.8-1.8 4.6 0 6.5M19 11.5c1.8 1.8 1.8 4.6 0 6.5'] },
   { id: 'megaroot', short: 'MEGAROOT', color: '#e87ba4', meaning: 'Mầm cây có rễ', paths: [
