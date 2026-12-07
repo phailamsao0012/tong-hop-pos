@@ -1,13 +1,21 @@
+// Tên hiển thị giống hệt tên cửa hàng trên Pancake (anh Vũ 07/12/2026 "cho tên giống hệt nhé", ảnh danh sách cửa hàng); mã id giữ nguyên.
+// Tên cũ ở POS_TEN_CU: vẫn dùng để ghép Shop ID theo tên, lệnh bot và tìm Ctrl K.
 export const POS = [
-  { id: 'sieu-vo-gao', name: 'Siêu Vô Gạo' },
+  { id: 'sieu-vo-gao', name: 'MGT - GENTADOX' },
   { id: 'mgt-apex', name: 'MGT - APEX' },
-  { id: 'thuy-san', name: 'THỦY SẢN MEGATECH' },
-  { id: 'bio-nano', name: 'BIO NANO' },
+  { id: 'thuy-san', name: 'MGT- THUỶ SẢN' },
+  { id: 'bio-nano', name: 'TEAM GÀ' },
   { id: 'megaroot', name: 'MEGAROOT' },
-  { id: 'oxytetra', name: 'Oxytetra - Megatech' },
+  { id: 'oxytetra', name: 'MGT - MYCOS SUIS' },
   // Thêm 01/12/2026 (anh Vũ "đưa vào"). Tên đúng như trên Pancake. 02/12/2026 bỏ MGT: là cửa hàng tổng trên Pancake, đưa vào sẽ cộng trùng doanh thu.
   { id: 'ho-hap-combo-2', name: 'HÔ HẤP - COMBO 2' },
 ] as const;
+/** Tên POS trước 07/12/2026: ghép cửa hàng theo tên, lệnh bot, tìm Ctrl K vẫn nhận tên cũ. */
+export const POS_TEN_CU: Readonly<Record<string, string>> = {
+  'sieu-vo-gao': 'Siêu Vô Gạo', 'thuy-san': 'THỦY SẢN MEGATECH', 'bio-nano': 'BIO NANO', oxytetra: 'Oxytetra - Megatech',
+};
+/** Mọi tên của một POS (tên hiện tại, tên cũ) để so khớp chữ. */
+export const posTenSo = (p: { id: string; name: string }) => [p.name, ...(POS_TEN_CU[p.id] ? [POS_TEN_CU[p.id]] : [])];
 /** Thứ tự POS ở MỌI chỗ chọn POS (hàng viên, nút POS, ô chọn, Cài đặt quyền), theo danh sách cửa hàng trên Pancake (anh Vũ 07/12/2026).
  *  Chỉ thứ tự hiển thị ở chỗ chọn: không đổi mảng POS, tên POS hay thứ tự bảng / ảnh Zalo. POS chưa có trong danh sách đứng cuối. */
 export const POS_THU_TU: readonly string[] = ['sieu-vo-gao', 'oxytetra', 'ho-hap-combo-2', 'bio-nano', 'thuy-san', 'megaroot', 'mgt-apex'];

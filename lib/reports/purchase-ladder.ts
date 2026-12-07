@@ -175,7 +175,7 @@ const chunks = (list: string[]) => { const out: string[][] = []; for (let i = 0;
  *  - nhóm của khách = thẻ sản phẩm của đơn T0 theo bộ thẻ mới của POS (lib/pancake/order-segments.ts, có cả "Khác"), không còn "không tính". */
 export const CSKH_LADDER_DEFINITIONS = {
   t: 'T0 = đơn đầu tiên khách đã nhận hàng (Đã nhận / Đã thu tiền); T1 = lần mua đã nhận thứ 2, T2 = lần thứ 3… tới lần mua nhiều nhất của khách, chỉ tính đơn ở các POS đang chọn, ai bán cũng tính. % = số khách tới bậc đó ÷ số khách T0; "so bậc trước" = ÷ số khách ở bậc liền trước.',
-  groups: 'Nhóm của khách = thẻ sản phẩm của đơn T0, theo bộ thẻ của POS (như thẻ ở Tổng quan): Siêu Vô Gạo → Gentadox / Combo Oxytetra + Bổ đậm đặc / Sát trùng, Glucan, Điện giải / Khác; BIO NANO → Doxytylo / Khác; Oxytetra → Combo Oxytetra + Bổ đậm đặc; POS khác → Khác. Mỗi khách đúng một thẻ, cộng các thẻ = tổng.',
+  groups: 'Nhóm của khách = thẻ sản phẩm của đơn T0, theo bộ thẻ của POS (như thẻ ở Tổng quan): MGT - GENTADOX → Gentadox / Combo Oxytetra + Bổ đậm đặc / Sát trùng, Glucan, Điện giải / Khác; TEAM GÀ → Doxytylo / Khác; MGT - MYCOS SUIS → Combo Oxytetra + Bổ đậm đặc; POS khác → Khác. Mỗi khách đúng một thẻ, cộng các thẻ = tổng.',
   origin: 'Chỉ tính khách có đơn đã nhận ĐẦU TIÊN (xét mọi POS) ở một POS đang chọn. Khách cùng số điện thoại mà đơn đầu ở POS khác thì không tính, chỉ ghi số khách theo POS nguồn ở dòng chú thích.',
   cross: 'Up sang thẻ khác = khách sau đơn T0 có mua một đơn thuộc thẻ khác thẻ của T0.',
   gap: LADDER_DEFINITIONS.gap,

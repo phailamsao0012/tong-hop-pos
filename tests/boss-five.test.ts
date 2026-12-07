@@ -108,9 +108,9 @@ void test('số new theo POS (04/12/2026): ảnh MKT ghi dòng nhỏ dưới s�
   const { leadsSplit, leadsSplitText, BOSS_YESTERDAY_PAGES } = await import('../lib/zalo/boss-report');
   const { BossImageView, bossImageHeight } = await import('../app/zalo-boss-image');
   // Chỉ POS có số, nhiều trước.
-  const split = leadsSplit([{ code: 'SVG', n: 30 }, { code: 'APEX', n: 0 }, { code: 'HH2', n: 10 }, { code: 'OXY', n: 60 }]);
-  assert.deepEqual(split.map((x) => x.code), ['OXY', 'SVG', 'HH2']);
-  assert.equal(leadsSplitText(split), 'OXY 60 · SVG 30 · HH2 10');
+  const split = leadsSplit([{ code: 'GENTA', n: 30 }, { code: 'APEX', n: 0 }, { code: 'HH2', n: 10 }, { code: 'MYCOS', n: 60 }]);
+  assert.deepEqual(split.map((x) => x.code), ['MYCOS', 'GENTA', 'HH2']);
+  assert.equal(leadsSplitText(split), 'MYCOS 60 · GENTA 30 · HH2 10');
   assert.equal(leadsSplitText(undefined), '');
   const base = blank('2026-12-04', '12', false);
   const team = { name: 'Team ảo', cost: 1_000_000, newNet: 5_000_000, leads: 90, closed: 40, leadsGoal: null, monthLeads: 900, receivedNet: 777_000_000 };
@@ -119,8 +119,9 @@ void test('số new theo POS (04/12/2026): ảnh MKT ghi dòng nhỏ dưới s�
   const page = (d: BossData) => bossImages(d, true).find((x) => x.img.page === 'mkt')!.img;
   const html = renderToStaticMarkup(React.createElement(BossImageView, { img: page(withPos) }));
   assert.ok(!html.includes('DT đã nhận') && !html.includes('777 tr'), 'bỏ cột DT đã nhận');
-  assert.equal(html.split('OXY 60 · SVG 30 · HH2 10').length - 1, 2, 'dưới số new của team và dưới ô SỐ NEW');
-  assert.match(html, /OXY Oxytetra/); assert.match(html, /SVG Siêu Vô Gạo/); assert.match(html, /HH2 Hô hấp 2/);
+  // Mã POS dài hơn từ 07/12/2026 (GENTA, MYCOS) nên dòng có thể xuống dòng: kiểm từng mục có ở cả 2 chỗ.
+  for (const part of ['MYCOS 60', 'GENTA 30', 'HH2 10']) assert.equal(html.split(part).length - 1, 2, `${part}: dưới số new của team và dưới ô SỐ NEW`);
+  assert.match(html, /MYCOS Mycos Suis/); assert.match(html, /GENTA Gentadox/); assert.match(html, /HH2 Hô hấp 2/);
   assert.ok(!html.includes('APEX Apex'), 'chú thích chỉ POS có số');
   assert.ok(bossImageHeight(page(withPos)) > bossImageHeight(page(plain)), 'hàng cao hơn và chú thích dài hơn');
   const old = renderToStaticMarkup(React.createElement(BossImageView, { img: page(plain) }));

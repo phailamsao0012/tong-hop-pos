@@ -8,7 +8,7 @@
 // SĐT che như các trang khác (customerPhone: chủ hệ thống và giám đốc thấy đủ, vai khác thấy 3 số cuối).
 import type { SessionUser } from '@/lib/auth/auth';
 import { allowedPos, canView } from '@/lib/auth/access';
-import { POS } from '@/lib/shared/report-model';
+import { POS, posTenSo } from '@/lib/shared/report-model';
 import { escapeLike, orderKeys, phoneVariants } from '@/lib/shared/search-query';
 import { findNamed, foldVi, scoreText, taskNo } from '@/lib/shared/tim-kiem';
 import { teamFilter } from '@/lib/teams/team';
@@ -58,7 +58,7 @@ export const shownPhone = (phone: string | null | undefined, role: Who['role']) 
 /** POS khớp tên (không đọc D1). */
 export function findPos(q: string, who: Who): RecordHit[] {
   const allowed = new Set(allowedPos(who));
-  return findNamed(q, POS.filter((p) => allowed.has(p.id)), (p) => p.name, RECORD_LIMIT)
+  return findNamed(q, POS.filter((p) => allowed.has(p.id)), (p) => posTenSo(p).join(' '), RECORD_LIMIT)
     .map((p) => ({ kind: 'pos' as const, id: p.id, title: p.name, sub: 'Mở Tổng quan POS, chỉ chọn POS này', view: 'overview' }));
 }
 

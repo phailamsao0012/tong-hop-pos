@@ -119,7 +119,7 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
     definitions: {
       note: 'Ghi chú trao đổi = ghi chú nhân viên viết trên hồ sơ khách ở Pancake (mục Khách hàng). Mọi cuộc gọi đều phải ghi chú, nên "lần note cuối" = lần chăm sóc gần nhất.',
       days: '"N ngày chưa note" tính từ ghi chú mới nhất của bất kỳ ai; khách chưa có ghi chú nào được đưa vào danh sách và đánh dấu "Chưa note".',
-      basket: '"Chỉ mua kháng sinh": mọi sản phẩm khách đã mua trong đơn thành công là Gentadox / Detox (POS Siêu Vô Gạo thêm Oxy + Bổ huyết, Bio Nano Shield). "Chỉ mua combo SK + GK": mọi sản phẩm đã mua là SK, GK hoặc Godkill. Hàng tặng không tính.',
+      basket: '"Chỉ mua kháng sinh": mọi sản phẩm khách đã mua trong đơn thành công là Gentadox / Detox (POS MGT - GENTADOX thêm Oxy + Bổ huyết, Bio Nano Shield). "Chỉ mua combo SK + GK": mọi sản phẩm đã mua là SK, GK hoặc Godkill. Hàng tặng không tính.',
       source: 'Đã nhận, số tiền đã chi, lần mua cuối, thẻ và người phân công lấy đúng theo hồ sơ khách Pancake (cập nhật theo đồng bộ khách hàng, vài phút một lần).',
     },
   };

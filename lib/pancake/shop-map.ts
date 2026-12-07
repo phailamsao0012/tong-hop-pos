@@ -1,5 +1,5 @@
 import { listShops } from '@/lib/pancake/pancake';
-import { POS } from '@/lib/shared/report-model';
+import { POS, posTenSo } from '@/lib/shared/report-model';
 
 /** Bỏ dấu, chữ thường, chỉ giữ chữ và số để so tên cửa hàng. */
 export const normalizeName = (value: string) =>
@@ -11,16 +11,17 @@ export function matchShops(shops: { id: string; name: string }[]) {
   const result = new Map<string, { id: string; name: string }>();
   const taken = new Set<string>();
   const normalized = shops.map((s) => ({ ...s, key: normalizeName(s.name) }));
+  // So cả tên hiện tại (giống hệt Pancake) lẫn tên cũ (07/12/2026).
   for (const pos of POS) {
-    const key = normalizeName(pos.name);
-    const exact = normalized.find((s) => s.key === key && !taken.has(s.id));
+    const keys = posTenSo(pos).map(normalizeName);
+    const exact = normalized.find((s) => keys.includes(s.key) && !taken.has(s.id));
     if (exact) { result.set(pos.id, exact); taken.add(exact.id); }
   }
   for (const pos of POS) {
     if (result.has(pos.id)) continue;
-    const key = normalizeName(pos.name);
-    const candidates = normalized.filter((s) => !taken.has(s.id) && s.key.length >= 5 && key.length >= 5 &&
-      (s.key.includes(key) || key.includes(s.key)));
+    const keys = posTenSo(pos).map(normalizeName);
+    const candidates = normalized.filter((s) => !taken.has(s.id) && s.key.length >= 5 && keys.some((key) => key.length >= 5 &&
+      (s.key.includes(key) || key.includes(s.key))));
     if (candidates.length === 1) { result.set(pos.id, candidates[0]); taken.add(candidates[0].id); }
   }
   return result;

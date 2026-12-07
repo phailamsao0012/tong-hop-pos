@@ -19,3 +19,20 @@ void test('POS được cấp giữ thứ tự Pancake; POS lạ đứng cuối'
   assert.deepEqual(scopedPos({ posIds: null, team: 'all' }).map((p) => p.id), ORDER);
   assert.deepEqual(posTheoThuTu([{ id: 'moi' }, { id: 'megaroot' }, { id: 'oxytetra' }]).map((p) => p.id), ['oxytetra', 'megaroot', 'moi']);
 });
+
+void test('tên POS giống hệt Pancake; ghép cửa hàng, lệnh bot, Ctrl K nhận cả tên mới lẫn tên cũ', async () => {
+  const { matchShops } = await import('../lib/pancake/shop-map');
+  const { parsePos } = await import('../lib/bot/bot-parse');
+  const { findPos } = await import('../lib/shared/tim-ban-ghi');
+  const name = (id: string) => POS.find((p) => p.id === id)!.name;
+  assert.deepEqual(ORDER.map(name), ['MGT - GENTADOX', 'MGT - MYCOS SUIS', 'HÔ HẤP - COMBO 2', 'TEAM GÀ', 'MGT- THUỶ SẢN', 'MEGAROOT', 'MGT - APEX']);
+  // Cửa hàng ảo đặt tên mới (giống Pancake hiện tại) hoặc tên cũ: vẫn ghép đúng mã POS.
+  const now = matchShops(ORDER.map((id, i) => ({ id: `s${i}`, name: name(id) })));
+  for (const [i, id] of ORDER.entries()) assert.equal(now.get(id)?.id, `s${i}`, id);
+  const old = matchShops([{ id: 'a', name: 'Siêu Vô Gạo' }, { id: 'b', name: 'Oxytetra - Megatech' }, { id: 'c', name: 'BIO NANO' }]);
+  assert.equal(old.get('sieu-vo-gao')?.id, 'a'); assert.equal(old.get('oxytetra')?.id, 'b'); assert.equal(old.get('bio-nano')?.id, 'c');
+  assert.deepEqual(parsePos(['gentadox', 'mycos', 'svg', 'oxytetra']).posIds, ['sieu-vo-gao', 'oxytetra']);
+  const who = { role: 'owner', views: null, posIds: null, team: 'all' } as Parameters<typeof findPos>[1];
+  assert.deepEqual(findPos('vô gạo', who).map((h) => [h.id, h.title]), [['sieu-vo-gao', 'MGT - GENTADOX']]);
+  assert.deepEqual(findPos('team gà', who).map((h) => h.id), ['bio-nano']);
+});

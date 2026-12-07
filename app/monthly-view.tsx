@@ -21,8 +21,8 @@ import { Th,
   delta, dmy, dt, money, pct, posColor, posName, posVar, short, shortMoney, toast, useMotionOK, useSort, vi, type TipRows,
 } from './ui-kit';
 
-// Nhãn trục X ngắn gọn cho biểu đồ cột ("Oxytetra - Megatech" → "Oxytetra"), tên đầy đủ vẫn hiện ở tooltip.
-const shortPosName = (n: string) => { const h = n.split(' - ')[0].trim(); return h.length > 13 ? `${h.slice(0, 12)}…` : h; };
+// Nhãn trục X ngắn gọn cho biểu đồ cột ("MGT - MYCOS SUIS" → "MYCOS SUIS"), tên đầy đủ vẫn hiện ở tooltip.
+const shortPosName = (n: string) => { const h = n.replace(/^MGT\s*-\s*/, '').trim(); return h.length > 13 ? `${h.slice(0, 12)}…` : h; };
 import { fetchTargets, type TargetItem } from './targets-panel';
 import { useTeam } from './team-store';
 import { downloadDeck, pctText, trieu, vnMoney, vnNum, SLIDE_COLORS, type Deck } from './slide-export';

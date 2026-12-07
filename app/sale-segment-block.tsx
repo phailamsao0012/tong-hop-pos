@@ -88,7 +88,7 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
           <span className="font-medium" style={{ color: COLOR.khac }}>Khác gồm:</span>
           {others.slice(0, 10).map(([name, v]) => <span key={name} className="text-ink-2">{name} <b className="num text-ink">{shortMoney(v)}</b></span>)}
           {others.length > 10 && <span className="text-ink-3">và {others.length - 10} sản phẩm nữa</span>}
-          {posList.length !== 1 && <span className="text-[11.5px] text-ink-3">· tính theo POS: sản phẩm không thuộc thẻ riêng của POS bán ra (vd Gentadox bán ở POS ngoài Siêu Vô Gạo) xếp vào Khác</span>}
+          {posList.length !== 1 && <span className="text-[11.5px] text-ink-3">· tính theo POS: sản phẩm không thuộc thẻ riêng của POS bán ra (vd Gentadox bán ở POS ngoài MGT - GENTADOX) xếp vào Khác</span>}
         </p>
       )}
       <div className="mt-4">

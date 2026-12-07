@@ -101,7 +101,7 @@ void test('bot đặt KPI: người 2 team vẫn 1 dòng số tổng, ghi phần
   const now = Date.parse('2026-11-14T02:00:00Z'), boss = { name: 'Anh Vũ', user_id: 'owner-1' };
   const preview = String(await bossKpiCommand(db, boss, 'chat', 'kpi doanh thu Hạ Vy 700', now));
   assert.match(preview, /\(1 dòng\)/);
-  assert.match(preview, /• Hạ Vy CSKH: 420 triệu → 700 triệu\n {3}↳ chia theo POS: CSKH - Hạ Vy \(Siêu Vô Gạo\) 400 triệu · CSKH Nấm \(Oxytetra - Megatech\) 300 triệu/);
+  assert.match(preview, /• Hạ Vy CSKH: 420 triệu → 700 triệu\n {3}↳ chia theo POS: CSKH - Hạ Vy \(MGT - GENTADOX\) 400 triệu · CSKH Nấm \(MGT - MYCOS SUIS\) 300 triệu/);
   assert.match(String(await bossKpiCommand(db, boss, 'chat', 'OK', now)), /^Đã lưu/);
   assert.equal((raw.prepare("SELECT revenue FROM targets WHERE id='2026-11:employee:h'").get() as { revenue: number }).revenue, 700 * tr);
   const d = await bossReportData('2026-11-14', '17', false, Date.parse('2026-11-14T10:00:00Z'), db);

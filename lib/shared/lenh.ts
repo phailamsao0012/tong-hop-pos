@@ -2,7 +2,7 @@
 // (đổi kỳ, chọn POS, chọn bộ phận, sáng / tối, trình chiếu, cách tính, tải lại, đồng bộ ngay, đăng xuất).
 // Hàm thuần: chỉ chọn lệnh khớp chữ gõ; việc chạy lệnh nằm ở app/find-everything.tsx.
 import { PRESETS } from '@/lib/shared/periods';
-import { POS } from '@/lib/shared/report-model';
+import { POS, posTenSo } from '@/lib/shared/report-model';
 import { normalizeQuery, scoreText } from '@/lib/shared/tim-kiem';
 
 export type Lenh = {
@@ -30,7 +30,7 @@ export function allLenh(ctx: LenhCtx): Lenh[] {
   const pos = POS.filter((p) => !ctx.posIds || ctx.posIds.includes(p.id));
   if (pos.length > 1) {
     out.push({ id: 'pos:all', label: 'Chọn tất cả POS', words: ['tất cả pos', 'mọi pos', 'chọn pos', 'bỏ chọn pos'] });
-    for (const p of pos) out.push({ id: `pos:${p.id}`, label: `Chỉ xem POS ${p.name}`, words: [p.name, `pos ${p.name}`, 'chọn pos'] });
+    for (const p of pos) out.push({ id: `pos:${p.id}`, label: `Chỉ xem POS ${p.name}`, words: [...posTenSo(p), `pos ${p.name}`, 'chọn pos'] });
   }
   if (ctx.teamFree) {
     out.push(

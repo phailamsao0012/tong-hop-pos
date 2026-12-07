@@ -443,7 +443,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
       <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
       <div className="flex flex-wrap items-center gap-3"><span className="text-sm font-semibold text-ink-2">Nhóm đơn</span>
         <SegmentedControl<ProductSegment> ariaLabel="Nhóm sản phẩm / nhãn đơn" value={productSegment} onChange={setProductSegment} options={(['all', ...segmentsFor(posIds)] as ProductSegment[]).map((value) => ({ value, label: PRODUCT_SEGMENTS[value] }))} />
-        <span className="text-xs text-ink-3">Kháng sinh: Gentadox, Detox (Siêu Vô Gạo thêm Oxy + Bổ huyết, Bio Nano Shield) · SK GK · Khác là loại còn lại · POS Oxytetra chỉ có Combo Oxytetra + Bổ đậm đặc</span>
+        <span className="text-xs text-ink-3">Kháng sinh: Gentadox, Detox (MGT - GENTADOX thêm Oxy + Bổ huyết, Bio Nano Shield) · SK GK · Khác là loại còn lại · POS MGT - MYCOS SUIS chỉ có Combo Oxytetra + Bổ đậm đặc</span>
       </div>
       <OrderOriginFilter team={team} marketers={report?.origins} />
       {report?.pos.some((p) => posIds.includes(p.id) && !p.backfillDone) && (
@@ -471,7 +471,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
           <ReconcileLine check={report.nightCheck} />
           {/* Ô Doanh thu công ty ở đầu trang cuộn tới đây. */}
           <div id="pancake-ref" className="scroll-mt-20"><LazyBlock><PancakeReference posIds={posIds} start={start} end={end} /></LazyBlock></div>
-          {team === 'sale' && !!report.productSegments?.length && <ChartCard title="Chốt Sale theo nhóm đơn" subtitle="Mỗi đơn chỉ thuộc một nhóm: đơn POS Oxytetra là Combo Oxytetra + Bổ đậm đặc; các POS khác có Gentadox / Detox là kháng sinh, có SK / GK là SK GK, còn lại là Khác.">
+          {team === 'sale' && !!report.productSegments?.length && <ChartCard title="Chốt Sale theo nhóm đơn" subtitle="Mỗi đơn chỉ thuộc một nhóm: đơn POS MGT - MYCOS SUIS là Combo Oxytetra + Bổ đậm đặc; các POS khác có Gentadox / Detox là kháng sinh, có SK / GK là SK GK, còn lại là Khác.">
             <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]">{report.productSegments.map(r => <button key={r.key} className={`rounded-xl border p-4 text-left transition-colors hover:bg-tint ${productSegment === r.key ? 'border-primary bg-tint' : 'border-line'}`} onClick={() => setProductSegment(r.key as ProductSegment)}>
               <div className="flex justify-between gap-3"><strong>{PRODUCT_SEGMENTS[r.key as ProductSegment]}</strong><span className="text-xs text-ink-3">Xem nhóm →</span></div>
               <div className="mt-3 flex items-baseline gap-3"><strong className="num text-3xl">{vi.format(r.closedOrders)}</strong><span className="text-ink-3">đơn chốt</span><strong className="num ml-auto text-xl text-primary">{pct(closeRateOf(r, ms.rateBase))}</strong></div>
