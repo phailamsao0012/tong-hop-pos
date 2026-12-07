@@ -21,24 +21,23 @@ import { Button } from '@/components/ui/button';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { POS, isUnconnectedNewPos } from '@/lib/shared/report-model';
+import { POS } from '@/lib/shared/report-model';
 import { addDays, comparePeriod, todayVn } from '@/lib/shared/report-time';
 import { Th,
   ChartCard, Definitions, DeltaPill, Donut, ErrorBox, HoverReveal, KpiCard, MiniStat, PageHeader, ProgressBar, SegmentedControl, SortTh, Sparkline,
-  STATUS_COLORS, STATUS_LABELS, STATUS_VARS, TableWrap, Toolbar, Tooltip,
+  STATUS_COLORS, STATUS_LABELS, STATUS_VARS, TableWrap, Toolbar,
   delta, dmy, dt, money, pct, posColor, posName, posVar, short, shortMoney, timeOnly, toast, useMotionOK, vi, type SortState,
 } from './ui-kit';
 import { fetchTargets, type TargetItem } from './targets-panel';
 import { unitFor, useHrUnit, useTeam, withUnit, useMktTeam } from './team-store';
-import { scopedPos, useScope } from './access-store';
 import { useBarOwns } from './dang-xem-bar';
+import { PosVien } from './pos-vien';
 import { downloadDeck, pctText, trieu, vnMoney, vnNum, SLIDE_COLORS, type Deck } from './slide-export';
 import { useApi } from './use-api';
 import { LazyBlock } from './lazy-block';
 import { StaleChip } from './stale-chip';
 import { ReconcileLine, type NightCheck } from './reconcile-line';
 import { PosBadge, PosTile } from './pos-badge';
-import { posIcon } from '@/lib/shared/pos-icons';
 
 import { PRODUCT_SEGMENTS, ORDER_ORIGINS, segmentsFor, type ProductSegment, type OrderFilters } from '@/lib/pancake/order-segments';
 import { OrderOriginFilter, useOrderOrigin, setOrderOrigin } from './order-origin-filter';
@@ -178,49 +177,10 @@ export function PeriodToolbar(props: {
 
 // Hàng nút bấm từng POS, xổ sẵn để chọn nhanh (anh Vũ 21/10/2026 bỏ ô thả xuống "Tất cả n POS" vì khó dùng).
 export function PosChips({ posIds, onChange, info }: { posIds: string[]; onChange: (v: string[]) => void; info?: OverviewReport['pos'] }) {
-  const scope = useScope();
-  const visible = scopedPos(scope);
-  // Hàng "Đang xem" giữ POS cho trang này (khung mới G2): bấm nút POS ở đó để chọn.
+  // Hàng "Đang xem" giữ POS cho trang này (khung mới G2): viên POS nằm ở đó (máy tính) hoặc nút POS (điện thoại).
   const barPos = useBarOwns('pos');
-  if (visible.length <= 1 || barPos) return null;
-  return (
-    // Một dòng duy nhất (anh Vũ 21/10/2026 "đừng chia 2 dòng"): màn hẹp thì vuốt ngang.
-    // 8 POS (01/12/2026): khung hẹp hơn 90rem thì nút hiện tên ngắn (lib/shared/pos-icons.ts), tên đủ khi rê chuột và cho trình đọc màn hình (.poschips trong globals.css).
-    <div className="poschips flex w-full min-w-0 flex-col gap-1">
-    <div className="posrow flex min-w-0 flex-nowrap items-center overflow-x-auto">
-      <span className="shrink-0 text-[12.5px] font-semibold text-ink-2">POS:</span>
-      {visible.map((p) => {
-        const on = posIds.includes(p.id);
-        const i = info?.find((x) => x.id === p.id);
-        // Trạng thái kết nối / đồng bộ / lịch sử hiện trong tooltip (rê chuột, focus, chạm) thay vì title chỉ hiện khi rê chuột.
-        const tip = i ? (
-          <>
-            <b>{p.name}</b>
-            <span className="r"><span>Trạng thái</span><span>{i.lastError ? 'Lỗi đồng bộ' : i.status === 'connected' ? 'Đã kết nối' : isUnconnectedNewPos(p.id, i.syncedAt) ? 'Chưa kết nối' : i.status}</span></span>
-            <span className="r"><span>Đồng bộ</span><span className="num">{dt(i.syncedAt, true)}</span></span>
-            <span className="r"><span>Lịch sử</span><span>{i.backfillDone ? 'Đã lấy đủ' : i.backfillMonth ? `đang lấy tháng ${i.backfillMonth.slice(5)}/${i.backfillMonth.slice(0, 4)}` : 'chưa lấy'}</span></span>
-            {i.lastError && <span className="how block whitespace-normal">Lỗi: {i.lastError}</span>}
-          </>
-        ) : <b>{p.name}</b>;
-        return (
-          <Tooltip key={p.id} content={tip}>
-            <button type="button" aria-pressed={on}
-              onClick={() => onChange(on ? (posIds.length > 1 ? posIds.filter((id) => id !== p.id) : posIds) : [...posIds, p.id])}
-              className={`poschip ${on ? '' : 'is-off'}`} style={{ '--c': posVar(p.id) } as React.CSSProperties}>
-              <span className="pdot" aria-hidden="true" />
-              <span className="pn-f">{p.name}</span><span className="pn-s" aria-hidden="true">{posIcon(p.id)?.short ?? p.name}</span>
-              {i?.lastError ? <span className="rounded-full bg-bad-bg px-1.5 text-[10.5px] font-bold text-bad">lỗi</span> : i && !i.backfillDone && on && !isUnconnectedNewPos(p.id, i.syncedAt) ? <span className="pc-wait rounded-full bg-warn-bg px-1.5 text-[10.5px] font-bold text-warn" title="Đang lấy lịch sử cũ">…</span> : null}
-              <span className="ck" aria-hidden="true"><svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5" /></svg></span>
-            </button>
-          </Tooltip>
-        );
-      })}
-      <button type="button" className="link shrink-0 text-[12.5px]" onClick={() => onChange(visible.map((p) => p.id))}>Tất cả</button>
-    </div>
-      {/* Lựa chọn POS dùng chung mọi trang và nhớ qua lần mở sau (app/pos-store.ts). */}
-      {visible.some((p) => !posIds.includes(p.id)) && <span className="text-[11.5px] text-ink-3">Đang lọc {posIds.filter((id) => visible.some((p) => p.id === id)).length}/{visible.length} POS, giữ nguyên khi sang trang khác</span>}
-    </div>
-  );
+  if (barPos) return null;
+  return <PosVien posIds={posIds} onChange={onChange} info={info} />;
 }
 
 export function OverviewView({ onNavigate, canRewriteAi = false }: {

@@ -41,7 +41,7 @@ void test('hàng nút POS: 7 nút vẫn một dòng ở 1366 nhờ tên ngắn, 
   const short = POS.map((p) => posIcon(p.id)?.short ?? p.name);
   assert.ok(width(short) <= 1070, `tên ngắn rộng ${width(short)}px`);
   assert.equal(new Set(short).size, POS.length, 'tên ngắn không trùng');
-  const view = read('app/overview-view.tsx');
+  const view = read('app/pos-vien.tsx');
   assert.match(view, /className="pn-f">\{p\.name\}<\/span><span className="pn-s" aria-hidden="true">/);
   assert.match(view, /<div className="poschips /);
   const css = read('app/globals.css');
