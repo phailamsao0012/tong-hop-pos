@@ -513,17 +513,8 @@ table th { white-space: nowrap; font-weight: 600; font-size: 11.5px; letter-spac
   .poschip.is-off .pdot { opacity: .45; }
   .poschip.is-off:hover { border-color: var(--line-3); color: var(--ink-2); }
   .poschip.is-off .ck { display: none; }
-  /* 8 POS (01/12/2026): hàng nút vẫn một dòng ở 1366. Khung hẹp hơn 90rem (1440px, cả hàng tên đủ cần khoảng 1350px) thì hiện tên ngắn; tên đủ vẫn còn cho trình đọc màn hình và trong tooltip. */
+  /* 07/12/2026: viên luôn ghi tên đủ giống hệt Pancake (bỏ tên ngắn ở khung hẹp); hàng viên xuống dòng khi chật. */
   .poschips { container-type: inline-size; }
-  .poschip .pn-s { display: none; }
-  @container (max-width: 90rem) {
-    /* 1366 (kiểm cloud 01/12/2026: thiếu 29px): bỏ dấu "…" đang lấy lịch sử (vẫn có trong tooltip), khe và lề nút hẹp lại. */
-    .posrow { gap: 4px; }
-    .poschip { gap: 4px; padding: 0 6px 0 3px; }
-    .poschip .pc-wait { display: none; }
-    .poschip .pn-s { display: inline; }
-    .poschip .pn-f { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-  }
   .btn.is-warn { border-color: color-mix(in srgb, var(--warn) 55%, transparent); background: var(--warn-bg); }
   .btn.is-busy svg { animation: spin .8s linear infinite; }
   .link { color: var(--primary); text-decoration: none; text-underline-offset: 2px; transition: color var(--dur) var(--ease); }

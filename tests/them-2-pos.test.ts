@@ -8,7 +8,6 @@ import { DEFAULT_BUDGET, runScheduledSync } from '../lib/pancake/sync';
 import { resetSegmentReadyMemo } from '../lib/reports/stats';
 import { overviewReport } from '../lib/reports/overview-report';
 import { POS, POS_GOC, isUnconnectedNewPos } from '../lib/shared/report-model';
-import { posIcon } from '../lib/shared/pos-icons';
 import { POS_SHORT } from '../lib/shared/pos-short';
 import { POS_BEFORE_0112, restoreSavedPos, savedPosValue } from '../lib/shared/pos-saved';
 import { allowedPos, parseAccess } from '../lib/auth/access';
@@ -34,19 +33,15 @@ void test('danh sách POS: 7 POS, không có MGT (cửa hàng tổng), mã khôn
   for (const p of POS) assert.ok(POS_SHORT[p.id], `${p.id}: thiếu tên ngắn trong pos-short`);
 });
 
-void test('hàng nút POS: 7 nút vẫn một dòng ở 1366 nhờ tên ngắn, tên đủ cho trình đọc màn hình và tooltip', () => {
-  // Ước độ rộng (chữ 12,5px đậm vừa ≈ 7,5px / ký tự; mỗi nút thêm viền, lề, biểu tượng 22px, dấu tích ≈ 61px; khe 6px; "POS:" và "Tất cả" ≈ 70px).
-  // 1366 − sidebar 15,5rem (248px) − lề trang 2 × 24px = 1070px.
-  const width = (names: string[]) => names.reduce((a, n) => a + n.length * 7.5 + 61, 0) + (names.length + 1) * 6 + 70;
-  const short = POS.map((p) => posIcon(p.id)?.short ?? p.name);
-  assert.ok(width(short) <= 1070, `tên ngắn rộng ${width(short)}px`);
-  assert.equal(new Set(short).size, POS.length, 'tên ngắn không trùng');
+void test('hàng viên POS: ghi tên đủ giống hệt Pancake (07/12/2026), chật thì xuống dòng, không cuộn ngang', () => {
   const view = read('app/pos-vien.tsx');
-  assert.match(view, /className="pn-f">\{p\.name\}<\/span><span className="pn-s" aria-hidden="true">/);
-  assert.match(view, /<div className="poschips /);
+  assert.match(view, /<span className="pn-f">\{p\.name\}<\/span>/);
+  assert.doesNotMatch(view, /pn-s|posIcon\(p\.id\)\?\.short/, 'viên không dùng tên ngắn');
+  assert.match(view, /className="posrow flex min-w-0 flex-wrap items-center"/);
+  assert.doesNotMatch(view, /overflow-x-auto/, 'hàng viên không cuộn ngang');
+  assert.ok(POS.every((p) => p.name.startsWith('MGT - ')), 'tên POS đủ như Pancake');
   const css = read('app/globals.css');
-  assert.match(css, /\.poschips \{ container-type: inline-size; \}/);
-  assert.match(css, /@container \(max-width: \d+rem\)/);
+  assert.doesNotMatch(css, /\.poschip \.pn-f \{ position: absolute/, 'không giấu tên đủ ở khung hẹp');
 });
 
 void test('POS đã lưu trong trình duyệt: đủ 6 POS cũ hoặc "all" thành đủ 7 POS; chọn một phần thì giữ nguyên; mã mgt cũ bị bỏ qua', () => {
