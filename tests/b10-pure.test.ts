@@ -31,7 +31,7 @@ void test('pos-icons: đủ 7 POS, đúng mã POS, màu hex khác nhau, nét v�
   }
   assert.equal(posIcon('mgt-apex')?.short, 'APEX');
   assert.equal(posIcon('mgt'), undefined);
-  assert.equal(posIcon('ho-hap-combo-2')?.short, 'Hô hấp 2');
+  assert.equal(posIcon('ho-hap-combo-2')?.short, 'HÔ HẤP 2');
   assert.equal(posIcon('khong-co'), undefined);
   // 7 POS (02/12/2026 bỏ MGT), mỗi POS một màu và một tên ngắn riêng.
   assert.equal(new Set(POS_ICONS.map((p) => p.color)).size, POS.length);
