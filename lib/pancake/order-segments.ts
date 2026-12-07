@@ -40,8 +40,15 @@ export type OrderFilters = { productSegment: ProductSegment; orderOrigin: OrderO
 //   POS Siêu Vô Gạo → Gentadox (gồm các cỡ, mã cũ, và tên cũ Oxy + Bổ huyết, Bio Nano Shield) → Combo Oxytetra (đơn có Oxytetra)
 //     → Sát trùng, Glucan, Điện giải (đơn có Bencid / Glucan / Gluco) → Khác;
 //   POS BIO NANO → Doxytylo (mọi cỡ) → Khác; POS khác → Khác.
+// Tên nhóm ngắn gọn (sếp qua anh Vũ 07/12/2026 16h13): chỉ đổi tên hiện, mã nhóm và cách xếp đơn giữ nguyên.
+//   Mycos = Combo Oxytetra + Bổ đậm đặc; Hô hấp - Combo2 = Sát trùng, Glucan, Điện giải; Doxy Tylo = Doxytylo.
 export const PRODUCT_SEGMENTS: Record<ProductSegment, string> = {
-  all: 'Tất cả sản phẩm', gentadox: 'Gentadox', oxy: 'Combo Oxytetra + Bổ đậm đặc', 'sat-trung': 'Sát trùng, Glucan, Điện giải', doxytylo: 'Doxytylo', khac: 'Khác',
+  all: 'Tất cả sản phẩm', gentadox: 'Gentadox', oxy: 'Mycos', 'sat-trung': 'Hô hấp - Combo2', doxytylo: 'Doxy Tylo', khac: 'Khác',
+};
+/** Nhóm gồm những gì (chú thích dưới viên Nhóm đơn, rê chuột): tên nhóm đã ngắn nên ghi lại nội dung cũ. */
+export const SEGMENT_CONTENTS: Record<SegmentKey, string> = {
+  gentadox: 'Gentadox các cỡ (MGT - GENTADOX tính cả Oxy + Bổ huyết, Bio Nano Shield)', oxy: 'Combo Oxytetra + Bổ đậm đặc',
+  'sat-trung': 'Sát trùng, Glucan, Điện giải', doxytylo: 'Doxytylo các cỡ', khac: 'mọi đơn còn lại',
 };
 /** POS tính tên cũ Oxy + Bổ huyết và Bio Nano Shield vào Gentadox (giữ cách cũ của 31/10/2026; lib/reports/care-basket.ts dùng). */
 export const ANTIBIOTIC_EXTRA_POS = GENTADOX_POS;

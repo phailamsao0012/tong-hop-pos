@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { EMPTY_ORDER_FILTERS, orderFilterSql, parseOrderFilters, parseSegment, segmentKeyExpr, segmentedStats, segmentsFor, type OrderFilters, type ProductSegment } from '../lib/pancake/order-segments';
+import { EMPTY_ORDER_FILTERS, PRODUCT_SEGMENTS, SEGMENT_CONTENTS, SEGMENT_KEYS, orderFilterSql, parseOrderFilters, parseSegment, segmentKeyExpr, segmentedStats, segmentsFor, type OrderFilters, type ProductSegment } from '../lib/pancake/order-segments';
 import type { Team } from '../lib/teams/team';
 
 function fixture() {
@@ -160,4 +160,12 @@ void test('POS Oxytetra chỉ có một nhóm Combo Oxytetra + Bổ đậm đặ
   assert.deepEqual(segmentsFor(both),['gentadox','oxy','sat-trung','khac']);
   assert.deepEqual(segmentsFor(['bio-nano','oxytetra']),['oxy','doxytylo','khac']);
   db.close();
+});
+
+void test('tên nhóm ngắn gọn (07/12/2026): chỉ đổi tên hiện, mã nhóm giữ, nhóm nào cũng có ghi chú gồm gì', () => {
+  assert.deepEqual(SEGMENT_KEYS, ['gentadox', 'oxy', 'sat-trung', 'doxytylo', 'khac']);
+  assert.deepEqual(PRODUCT_SEGMENTS, { all: 'Tất cả sản phẩm', gentadox: 'Gentadox', oxy: 'Mycos', 'sat-trung': 'Hô hấp - Combo2', doxytylo: 'Doxy Tylo', khac: 'Khác' });
+  assert.equal(SEGMENT_CONTENTS.oxy, 'Combo Oxytetra + Bổ đậm đặc');
+  assert.equal(SEGMENT_CONTENTS['sat-trung'], 'Sát trùng, Glucan, Điện giải');
+  for (const k of SEGMENT_KEYS) assert.ok(SEGMENT_CONTENTS[k], k);
 });
