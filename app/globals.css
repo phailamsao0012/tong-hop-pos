@@ -594,8 +594,8 @@ table th { white-space: nowrap; font-weight: 600; font-size: 11.5px; letter-spac
   .tab.is-active::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 26px; height: 2px; border-radius: 0 0 2px 2px; background: var(--primary); }
   .tab:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
-  /* Thanh trên cùng. */
-  .topbar { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 24px; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  /* Thanh trên cùng. Nền đặc (08/12/2026, lỗi giao diện tối): nền trong 86% để lộ chữ của hàng Đang xem / tab cuộn bên dưới thành chữ mờ chồng nhau. */
+  .topbar { position: sticky; top: 0; z-index: 25; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 24px; background: var(--bg); border-bottom: 1px solid var(--line); }
   @media (max-width: 1440px) { .topbar { gap: 6px; padding: 0 16px; } }
   @media (max-width: 900px) { .topbar { min-height: 52px; padding: 0 16px; } }
   /* Khối có id (Ctrl K mở tới khối, link có #khối): cuộn tới thì nằm ngay dưới thanh trên dính, không bị che. */
