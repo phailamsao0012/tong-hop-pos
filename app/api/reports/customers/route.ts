@@ -7,6 +7,18 @@ import { DATE_RE, todayVn } from '@/lib/shared/report-time';
 import { parseTeam } from '@/lib/teams/team';
 import { checkSearchLimit } from '@/lib/shared/search-limit';
 import { customersList, periodTop } from '@/lib/reports/customers-list';
+import { HEAVY_TIMEOUT_MS, heavyQuery, singleFlight, withTimeout } from '@/lib/shared/heavy-query';
+
+// Sự cố 08/12/2026: nhiều lượt cùng bộ lọc chạy chồng nhau (mỗi lượt 400–600 s trên PC). Cùng URL đang tính thì chờ chung;
+// quá 60 giây trả 503 (lớp cache trả bản gần nhất nếu có), câu nặng chỉ chạy trên 2 luồng đọc riêng (pc/d1.ts).
+const flights = singleFlight<unknown>();
+const heavy = (key: string, fn: () => Promise<unknown>) => withTimeout(flights.run(key, () => heavyQuery(fn)), HEAVY_TIMEOUT_MS, 'customers timeout')
+  .then((body) => Response.json(body, { headers: { 'Cache-Control': 'private, no-store' } }))
+  .catch((e: unknown) => {
+    if ((e as Error)?.message !== 'customers timeout') throw e;
+    console.warn('customers quá 60 s', key.slice(0, 200));
+    return Response.json({ error: 'Danh sách khách đang tính lâu, thử lại sau ít phút.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  });
 
 // Danh sách khách theo POS × SĐT (lib/reports/customers-list.ts).
 export async function GET(request: Request) {
@@ -41,7 +53,8 @@ async function customersRoute(request: Request, user: SessionUser) {
   // Có kỳ → "Top khách trong kỳ": gộp đơn thành công tạo trong kỳ theo (POS, SĐT), đọc theo chỉ mục (pos_id, created_at).
   if (start || end) {
     if (!DATE_RE.test(start) || !DATE_RE.test(end) || start > end) return Response.json({ error: 'Khoảng ngày không hợp lệ.' }, { status: 400 });
-    return Response.json(await periodTop({ posIds, q, sellerId, page, size, sort, start, end, today, team }), { headers: { 'Cache-Control': 'private, no-store' } });
+    return heavy(`top|${[...p].join('&')}|${today}`, () => periodTop({ posIds, q, sellerId, page, size, sort, start, end, today, team }));
   }
-  return Response.json(await customersList(p, posIds, q, group, sellerId, page, size, today, sort, team), { headers: { 'Cache-Control': 'private, no-store' } });
+  // Khoá gồm mọi tham số URL (kể cả seg / wscope đổi phạm vi team) và ngày; quyền đã kiểm ở trên.
+  return heavy(`list|${[...p].join('&')}|${today}`, () => customersList(p, posIds, q, group, sellerId, page, size, today, sort, team));
 }

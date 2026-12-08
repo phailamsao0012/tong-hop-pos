@@ -9,6 +9,13 @@ import { teamSubquery } from '@/lib/teams/team';
 import { enqueueNotesGaps, loadNotesPending, saveNotesPending } from '@/lib/pancake/notes-pending';
 // 03/12/2026 (anh Vũ: "quét liên tục"): duyệt lại toàn bộ khách ngay khi xong vòng trước, không chờ 12 giờ.
 export const REWALK_EVERY_MS = 0;
+/** Duyệt khách cũ (sự cố 08/12/2026: ghi liên tục ban ngày cùng lúc báo cáo khách hàng chậm 400–600 s): 22h30–05h30 giờ VN chạy đủ
+ *  (12 trang mỗi POS, lặp tới hết 60% lượt); ban ngày chỉ một lượt nhỏ 2 trang mỗi POS để vẫn "quét liên tục" mà không ghi dồn. */
+export function customerWalkPlan(now: Date) {
+  const m = ((now.getUTCHours() + 7) % 24) * 60 + now.getUTCMinutes();
+  const night = m >= 22 * 60 + 30 || m < 5 * 60 + 30;
+  return night ? { night, pages: 12, rounds: Infinity } : { night, pages: 2, rounds: 1 };
+}
 import {
   CANCELLED_STATUSES, DELIVERED_STATUSES, RETURNED_STATUSES,
   listOrdersPage, listUsers, listVariationsPage,
@@ -750,9 +757,10 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
     const customerCursors = new Map(shops.map((shop) => { const c = parseCustomerCursor(shop.customer_cursor ?? null) ?? { page: 1 }; return [shop.id, c.completed && now.getTime() - Date.parse(c.startedAt ?? c.completedAt ?? '0') >= REWALK_EVERY_MS ? { page: 1, total: c.total, firstCompletedAt: c.firstCompletedAt ?? c.completedAt } : c]; }));
     const customerPending = () => shops.filter((shop) => !customerCursors.get(shop.id)?.completed);
     const customerDeadline = Date.now() + Math.floor((budgetMs - (Date.now() - started)) * 0.6);
-    while (Date.now() < customerDeadline && !writeLimitHit && used() < budget.backfillCap && customerPending().length) {
+    const walk = customerWalkPlan(now);
+    for (let round = 0; round < walk.rounds && Date.now() < customerDeadline && !writeLimitHit && used() < budget.backfillCap && customerPending().length; round++) {
       const t0 = Date.now();
-      const results = await Promise.all(customerPending().map(async (shop) => [shop, await guard(shop, 'cron_customers_backfill', () => syncCustomersBackfill(db, shop, apiKey, customerCursors.get(shop.id)!, 12, notesPending))] as const));
+      const results = await Promise.all(customerPending().map(async (shop) => [shop, await guard(shop, 'cron_customers_backfill', () => syncCustomersBackfill(db, shop, apiKey, customerCursors.get(shop.id)!, walk.pages, notesPending))] as const));
       let progressed = false;
       for (const [shop, r] of results) {
         if (!r) { customerCursors.set(shop.id, { page: 0, completed: true }); continue; }

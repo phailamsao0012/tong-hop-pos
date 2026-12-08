@@ -1,0 +1,36 @@
+// Câu báo cáo nặng (sự cố 08/12/2026 10h07–10h22: /api/reports/customers mỗi lượt 400–600 s, 6–8 lượt cùng lúc chiếm hết
+// 6 luồng đọc trên PC, mọi trang và đồng bộ xếp hàng). Đánh dấu theo từng request bằng AsyncLocalStorage: D1 trên PC (pc/d1.ts)
+// chỉ cho câu nặng chạy trên 2 luồng đọc riêng và cắt câu quá HEAVY_TIMEOUT_MS. Trên Cloudflare chỉ có tác dụng gộp lượt trùng.
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+/** Giới hạn một câu nặng trên PC; quá thì luồng đọc đó bị dừng và dựng lại. */
+export const HEAVY_TIMEOUT_MS = 60_000;
+
+// Một kho dùng chung qua globalThis: web (dist/server) và D1 của PC (dist/pc) là hai bản build riêng, mỗi bản có bản sao module này.
+const KEY = Symbol.for('thp.heavyQuery');
+const g = globalThis as { [KEY]?: AsyncLocalStorage<boolean> };
+const store = (g[KEY] ??= new AsyncLocalStorage<boolean>());
+/** Chạy fn với mọi câu D1 bên trong được coi là câu nặng. */
+export const heavyQuery = <T>(fn: () => T): T => store.run(true, fn);
+export const isHeavyQuery = () => store.getStore() === true;
+
+/** Gộp lượt trùng: cùng khoá đang tính thì chờ chung kết quả, không chạy câu thứ hai. */
+export function singleFlight<T>() {
+  const running = new Map<string, Promise<T>>();
+  return {
+    run(key: string, fn: () => Promise<T>): Promise<T> {
+      const got = running.get(key);
+      if (got) return got;
+      const p = fn().finally(() => running.delete(key));
+      running.set(key, p);
+      return p;
+    },
+    size: () => running.size,
+  };
+}
+
+/** Quá ms thì trả lỗi (việc bên dưới vẫn chạy tiếp tới khi tự xong hoặc bị luồng đọc cắt). */
+export function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([p, new Promise<never>((_, fail) => { timer = setTimeout(() => fail(new Error(message)), ms); })]).finally(() => clearTimeout(timer));
+}
