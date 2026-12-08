@@ -11,17 +11,18 @@ const row = {
 };
 const ctx = { name: 'NV901 - Người giả', scope: '01/11–21/11' };
 
-void test('bảng gộp: khung Số đã chốt = đã chốt + chưa chốt = tổng số về, kèm Đơn tạo', async () => {
-  const { closedPhonesDetail, extraLabels } = await import('../lib/shared/mkt-rank-groups');
+void test('bảng gộp: khung Số về = đã chốt + chưa chốt, kèm Đơn tạo; tiêu đề Số về, kèm Đơn tạo', async () => {
+  const { newPhonesDetail, extraLabels } = await import('../lib/shared/mkt-rank-groups');
   const { detailAddsUp } = await import('../lib/shared/num-detail');
-  const s = closedPhonesDetail(row, ctx);
+  const s = newPhonesDetail(row, ctx);
   assert.ok(detailAddsUp(s));
   assert.deepEqual(s.parts.map((p) => p.value), [61, 57, 118]);
   assert.equal(s.parts.find((p) => p.strong)?.value, row.createdNewPhones);
+  assert.equal(s.title, 'Số về');
   assert.deepEqual(extraLabels(s), ['Đơn tạo trong kỳ']);
   assert.equal(s.extra?.[0].value, 140);
   // Số cũ chưa có trường mới: coi như 0 đã chốt, không âm.
-  const old = closedPhonesDetail({ ...row, createdNewClosedPhones: undefined }, ctx);
+  const old = newPhonesDetail({ ...row, createdNewClosedPhones: undefined }, ctx);
   assert.deepEqual(old.parts.map((p) => p.value), [0, 118, 118]);
 });
 

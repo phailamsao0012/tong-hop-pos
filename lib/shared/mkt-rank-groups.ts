@@ -23,18 +23,19 @@ type Ctx = { name: string; scope: string };
 
 const rate = (a: number, b: number) => b > 0 ? a / b * 100 : null;
 
-/** Số đã chốt (số chính của nhóm Chốt) = SĐT chia Sale có ít nhất một đơn đã chốt. Khung: tổng số về = đã chốt + chưa chốt, kèm Đơn tạo. */
-export function closedPhonesDetail(x: RankNums, ctx: Ctx): NumDetailSpec {
+/** Số về (số chính của nhóm Chốt, anh Vũ 08/12/2026: bỏ cột Số đã chốt vì gần như trùng Đơn New) = SĐT chia Sale, đúng mẫu số TL chốt.
+ *  Khung: trong đó đã chốt + chưa chốt = Số về, kèm Đơn tạo. */
+export function newPhonesDetail(x: RankNums, ctx: Ctx): NumDetailSpec {
   const closed = x.createdNewClosedPhones ?? 0, total = x.createdNewPhones;
   return {
-    title: 'Số đã chốt', scope: `${ctx.name} · ${ctx.scope}`, op: 'sum',
+    title: 'Số về', scope: `${ctx.name} · ${ctx.scope}`, op: 'sum',
     parts: [
       { label: 'Số đã chốt (có đơn đã chốt)', value: closed, kind: 'count' },
       { label: 'Số chưa chốt (vẫn là số new)', value: Math.max(0, total - closed), kind: 'count', tone: 'warn' },
-      { label: 'Tổng số về (SĐT chia Sale)', value: total, kind: 'count', strong: true },
+      { label: 'Số về (SĐT chia Sale)', value: total, kind: 'count', strong: true },
     ],
     extra: [{ label: 'Đơn tạo trong kỳ', value: x.createdOrders, kind: 'count' }],
-    how: 'Số = SĐT khác nhau trên đơn tạo trong kỳ đang chia cho Sale. Đã chốt = có ít nhất 1 đơn đã chốt, kể cả hủy / hoàn sau đó.',
+    how: 'Số về = SĐT khác nhau trên đơn tạo trong kỳ đang chia cho Sale, là mẫu số của TL chốt. Đã chốt = có ít nhất 1 đơn đã chốt, kể cả hủy / hoàn sau đó.',
   };
 }
 
