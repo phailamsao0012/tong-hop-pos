@@ -36,8 +36,12 @@ export function estimatedWrites(db: DatabaseSync, sql: string, changes: number) 
   let touched = 0;
   for (const index of indexes) {
     const info = db.prepare(`PRAGMA index_info(${quote(String(index.name))})`).all();
-    // Expression/partial indexes are conservatively counted for every UPDATE.
-    if (!update || index.partial || info.some((c) => c.name === null || columns.has(String(c.name).toLowerCase()))) touched++;
+    // Partial indexes are conservatively counted for every UPDATE; expression indexes when the SET touches a column named in the expression.
+    const expression = () => {
+      const def = String(db.prepare('SELECT sql FROM sqlite_master WHERE type=? AND name=?').get('index', String(index.name))?.sql ?? '').toLowerCase();
+      return !def || [...columns].some((c) => new RegExp(`\\b${c}\\b`).test(def.slice(def.indexOf('('))));
+    };
+    if (!update || index.partial || info.some((c) => c.name !== null && columns.has(String(c.name).toLowerCase())) || (info.some((c) => c.name === null) && expression())) touched++;
   }
   cached.sql.set(sql, 1 + touched);
   return changes * (1 + touched);

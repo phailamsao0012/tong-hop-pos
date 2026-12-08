@@ -202,11 +202,6 @@ export async function customersList(p: URLSearchParams, posIds: string[], q: str
   } else if (group === 'active') { where.push(`success_orders>0 AND ${daysExpr} < 30`); binds.push(today); }
   const whereSql = where.join(' AND ');
   const db = env.DB;
-  // Sắp "gần nhất" (mặc định) không lọc người bán / tìm kiếm: đọc theo chỉ mục idx_customer_stats_recent và dừng ở dòng size+1,
-  // bỏ bước sắp xếp cả bảng (PC đo 2,2 s). "+pos_id" để SQLite không chọn chỉ mục theo POS (rồi phải sắp lại); lọc hẹp thì giữ cách cũ.
-  const recent = !Object.hasOwn(ORDER, sort) || sort === 'recent';
-  const fastRecent = recent && !sellerId && !q && await ensureRecentIndex(db);
-  const listWhere = fastRecent ? `+${whereSql}` : whereSql;
   // Đếm nhóm (không áp bộ lọc nhóm) để hiện tổng quan: số chung tính một lần cho mọi người (groupsFor ở trên).
   const groupView = (g: Record<string, number>) => ({
     groups: { never: Number(g.never ?? 0), active: Number(g.active ?? 0), '30-45': Number(g.g30 ?? 0), '46-60': Number(g.g46 ?? 0), '61-90': Number(g.g61 ?? 0), '90+': Number(g.g90 ?? 0), total: Number(g.total ?? 0) },
@@ -218,6 +213,11 @@ export async function customersList(p: URLSearchParams, posIds: string[], q: str
   if (p.get('only') === 'groups') {
     return groupView(await groupsFor(db, today, posIds, sellerId, team));
   }
+  // Sắp "gần nhất" (mặc định) không lọc người bán / tìm kiếm: đọc theo chỉ mục idx_customer_stats_recent và dừng ở dòng size+1,
+  // bỏ bước sắp xếp cả bảng (PC đo 2,2 s). "+pos_id" để SQLite không chọn chỉ mục theo POS (rồi phải sắp lại); lọc hẹp thì giữ cách cũ.
+  const recent = !Object.hasOwn(ORDER, sort) || sort === 'recent';
+  const fastRecent = recent && !sellerId && !q && await ensureRecentIndex(db);
+  const listWhere = fastRecent ? `+${whereSql}` : whereSql;
   const [[rows, count, names], g] = await Promise.all([db.batch([
     db.prepare(`SELECT id,pos_id,phone,name,seller_id,first_order_at,last_order_at,orders,closed_orders,success_orders,success_net,success_quantity,returned_orders,cancelled_orders,first_success_at,last_success_at,product_kinds,products_json
       FROM customer_stats WHERE ${listWhere} ORDER BY ${recent ? ORDER.recent : ORDER[sort]} LIMIT ? OFFSET ?`).bind(...binds, size + 1, (page - 1) * size),
