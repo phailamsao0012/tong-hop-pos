@@ -71,3 +71,48 @@ void test('danh sách khách "gần nhất": dùng chỉ mục, cùng thứ tự
     assert.deepEqual(new Set(pages.map((r) => `${r.posId}|${r.phone}`)), new Set(old.map((r) => r.id)), 'cùng khách');
   } finally { mock.timers.reset(); }
 });
+
+void test('Tổng quan kỳ so sánh cắt giờ: sản phẩm ngày đủ đọc sổ theo người bán, chỉ ngày cuối đọc đơn gốc; số giống hệt đường cũ', async () => {
+  const now = Date.parse('2026-11-20T05:00:00Z');
+  const today = '2026-11-20';
+  const days = Array.from({ length: 50 }, (_, i) => addDays(today, i - 49));
+  mock.timers.enable({ apis: ['Date'], now });
+  const { db, raw } = await demoWorld(days, now);
+  try {
+    const { markRevenueReady } = await import('./support/revenue-ready');
+    const { SELLER_PRODUCT_READY_KEY, SELLER_PRODUCT_EPOCH } = await import('../lib/reports/stats');
+    const { overviewReport } = await import('../lib/reports/overview-report');
+    markRevenueReady(raw);
+    const { sellerProductStatsReady } = await import('../lib/reports/stats');
+    // Cờ "sổ sản phẩm theo người bán đủ" nhớ 60 giây: đọc lại ở mốc giờ sau rồi quay về đúng giờ cũ, để hai đường cùng mốc cắt giờ của kỳ so sánh.
+    let shift = 0;
+    const setReady = async (v: string) => {
+      raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,'x') ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(SELLER_PRODUCT_READY_KEY, v);
+      mock.timers.setTime(now + (shift += 100000));
+      assert.equal(await sellerProductStatsReady(db), v === String(SELLER_PRODUCT_EPOCH));
+      mock.timers.setTime(now);
+    };
+    const cases = [
+      { team: 'all' as const }, { team: 'sale' as const }, { team: 'all' as const, posIds: [POS[0].id, POS[1].id] },
+    ];
+    for (const c of cases) {
+      const opts = { posIds: c.posIds ?? [], start: '2026-11-01', end: today, groupBy: 'day' as const, compare: 'previous' as const, team: c.team };
+      await setReady(String(SELLER_PRODUCT_EPOCH));
+      const seen: string[] = [];
+      const prepare = db.prepare.bind(db);
+      db.prepare = ((sql: string) => { seen.push(sql); return prepare(sql); }) as typeof db.prepare;
+      const fast = await overviewReport(opts);
+      db.prepare = prepare;
+      assert.ok(seen.some((s) => s.includes('UNION ALL SELECT pos_id, product_id, name') && s.includes('stats_daily_seller_product')), 'kỳ so sánh đọc sổ sản phẩm');
+      await setReady('0');
+      const old = await overviewReport(opts);
+      assert.ok(fast.compare && old.compare);
+      const key = (r: { posId: string; productId: string }) => `${r.posId}:${r.productId}`;
+      const sort = <T extends { posId: string; productId: string }>(a: T[]) => [...a].sort((x, y) => key(x).localeCompare(key(y)));
+      assert.ok(fast.compare.byProduct.length > 5, 'đủ sản phẩm để so');
+      assert.deepEqual(sort(fast.compare.byProduct), sort(old.compare.byProduct), `sản phẩm kỳ so sánh khớp (${c.team})`);
+      assert.deepEqual(fast.compare.total, old.compare.total);
+      assert.deepEqual(fast.current, old.current);
+    }
+  } finally { mock.timers.reset(); }
+});

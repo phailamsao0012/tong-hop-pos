@@ -74,7 +74,12 @@ async function periodReport(
   const virtual = segmentedStats(posIds, startUtc, endUtc, team, filters, employeeIds, base, unit, read);
   const totals = segmentedStats(posIds, startUtc, endUtc, team, filters, employeeIds, base, unit, { ...read, withProducts: false });
   const filtered = narrowed || !!cutoffUtc || !segmentReady;
-  const sellerProductReady = !filtered && await sellerProductStatsReady(db);
+  const sellerProductReady = (!filtered || (!!base && !narrowed)) && await sellerProductStatsReady(db);
+  // Kỳ so sánh cắt giờ (tốc độ bước 1, anh Vũ duyệt 08/12/2026): sản phẩm của các ngày đủ đọc sổ theo người bán, chỉ ngày cuối
+  // (tới cùng mốc giờ) đọc đơn gốc, thay vì quét đơn gốc + dòng hàng cả kỳ. Số giữ nguyên (test toc-do-buoc-1 đối chiếu hai đường).
+  const productBase = !!base && !narrowed && sellerProductReady;
+  const lastDayProducts = productBase ? segmentedStats(posIds, base.lastDayStartUtc, endUtc, team, filters, employeeIds, null, unit, null) : null;
+  const fullDays = `pos_id IN (${posPlaceholders}) AND day>=? AND day<?${employeeFilter}`;
   const stats = (sql: string) => {
     const useRaw = filtered;
     return { bind: (...args: (string | number)[]) => db.prepare((useRaw ? totals.sql : '') + sql).bind(...(useRaw ? totals.binds : []), ...args) };
@@ -97,7 +102,12 @@ async function periodReport(
     stats(`SELECT pos_id, seller_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY pos_id, seller_id ORDER BY closed_net DESC LIMIT 600`).bind(...binds),
     // Sản phẩm chỉ tính đơn của người được tính doanh số (cùng tổng phía trên): bảng tính sẵn theo người bán khi đã điền đủ lịch sử,
     // chưa đủ thì đọc đơn gốc (bảng stats_daily_product không có người bán).
-    !filtered && sellerProductReady
+    lastDayProducts
+      ? db.prepare(lastDayProducts.sql + `SELECT pos_id, product_id, MAX(name) AS name, ${sumProductColumns} FROM (
+          SELECT pos_id, product_id, name, ${PRODUCT_COLUMNS.join(',')} FROM stats_daily_seller_product WHERE ${fullDays}
+          UNION ALL SELECT pos_id, product_id, name, ${PRODUCT_COLUMNS.join(',')} FROM stats_daily_product) GROUP BY pos_id, product_id ORDER BY closed_total DESC LIMIT 200`)
+        .bind(...lastDayProducts.binds, ...posIds, start, end, ...employeeIds)
+      : !filtered && sellerProductReady
       ? db.prepare(`SELECT pos_id, product_id, MAX(name) AS name, ${sumProductColumns} FROM stats_daily_seller_product WHERE ${where} GROUP BY pos_id, product_id ORDER BY closed_total DESC LIMIT 200`).bind(...binds)
       : db.prepare(virtual.sql + `SELECT pos_id, product_id, MAX(name) AS name, ${sumProductColumns} FROM stats_daily_product WHERE pos_id IN (${posPlaceholders}) AND day>=? AND day<=? GROUP BY pos_id, product_id ORDER BY closed_total DESC LIMIT 200`).bind(...virtual.binds, ...posIds, start, end),
     // Số khách: đếm SĐT khác nhau trong kỳ (đọc bảng đơn theo index pos_id+created_at).
