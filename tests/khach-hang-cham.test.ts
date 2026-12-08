@@ -66,10 +66,3 @@ void test('PC: tắt web không chờ câu đọc dài (đóng tối đa readerC
   assert.ok(Date.now() - t0 < 5000, `đóng trong ${Date.now() - t0} ms`);
   await assert.rejects(slow, /đã dừng/);
 });
-
-void test('duyệt khách cũ: 22h30–05h30 giờ VN chạy đủ, ban ngày một lượt nhỏ 2 trang', async () => {
-  const { customerWalkPlan } = await import('../lib/pancake/sync');
-  const at = (vn: string) => customerWalkPlan(new Date(`2026-12-08T${vn}:00+07:00`));
-  for (const t of ['22:30', '23:59', '00:00', '03:00', '05:29']) assert.deepEqual(at(t), { night: true, pages: 12, rounds: Infinity }, t);
-  for (const t of ['05:30', '08:00', '10:07', '15:00', '22:29']) assert.deepEqual(at(t), { night: false, pages: 2, rounds: 1 }, t);
-});

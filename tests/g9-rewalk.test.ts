@@ -7,8 +7,7 @@ import { setPancakeTransport } from '../lib/pancake/pancake';
 import { POS } from '../lib/shared/report-model';
 
 void test('G9 + quét liên tục (03/12/2026): xong vòng là lượt sau bắt đầu vòng mới, giữ tiến độ lần đầu', async (t) => {
-  // 23h giờ VN: duyệt khách cũ chạy đủ ban đêm (ban ngày chỉ lượt nhỏ, 08/12/2026).
-  const start = Date.parse('2026-10-17T16:00:00Z'), hour = 3600000;
+  const start = Date.parse('2026-10-18T00:00:00Z'), hour = 3600000;
   t.mock.timers.enable({ apis: ['Date'], now: start });
   const initial: CustomerCursor = { page: 1, total: 0, startedAt: new Date(start).toISOString(),
     windowEnd: start / 1000, windowDays: 1, fetched: 0 };
