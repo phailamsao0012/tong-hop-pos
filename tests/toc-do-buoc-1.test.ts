@@ -1,0 +1,49 @@
+// Tốc độ bước 1 (anh Vũ duyệt 08/12/2026 "ok plan tốc độ nâng pc"):
+// - huy hiệu CSKH / thâm niên lưu sẵn 5 phút, có lượt đồng bộ mới thì tính lại, nhiều người cùng mở thì tính một lần;
+// - danh sách khách sắp "gần nhất" đọc theo chỉ mục idx_customer_stats_recent, ra cùng danh sách như cách cũ.
+import assert from 'node:assert/strict';
+import { mock, test } from 'node:test';
+import { demoWorld } from './support/d1-sqlite';
+import { loginAs } from './support/session';
+import { POS } from '../lib/shared/report-model';
+import { addDays } from '../lib/shared/report-time';
+import { buildCustomerStatsMonth } from '../lib/reports/customer-stats';
+
+const NOW = Date.parse('2026-11-05T05:00:00Z');
+const TODAY = '2026-11-05';
+const DAYS = Array.from({ length: 10 }, (_, i) => addDays(TODAY, i - 9));
+const ALL = POS.map((p) => p.id).join(',');
+
+void test('danh sách khách "gần nhất": dùng chỉ mục, cùng thứ tự và cùng khách như cách sắp cũ', async () => {
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  const { db, raw } = await demoWorld(DAYS, NOW);
+  try {
+    for (const p of POS) for (const m of ['2026-10', '2026-11']) await buildCustomerStatsMonth(db, p.id, m);
+    await loginAs(raw, 'owner');
+    const plan = raw.prepare(`EXPLAIN QUERY PLAN SELECT id FROM customer_stats WHERE +pos_id IN (${POS.map(() => '?').join(',')}) ORDER BY COALESCE(last_success_at,last_order_at) DESC LIMIT 51`)
+      .all(...POS.map((p) => p.id)).map((r) => String((r as { detail: string }).detail)).join(' | ');
+    assert.match(plan, /idx_customer_stats_recent/);
+    assert.doesNotMatch(plan, /TEMP B-TREE/);
+
+    const customers = (await import('../app/api/reports/customers/route')).GET;
+    const seen: string[] = [];
+    const prepare = db.prepare.bind(db);
+    db.prepare = ((sql: string) => { seen.push(sql); return prepare(sql); }) as typeof db.prepare;
+    type Row = { posId: string; phone: string; lastSuccessAt: string | null; lastOrderAt: string | null };
+    const pages: Row[] = [];
+    for (let page = 1; ; page++) {
+      const res = await customers(new Request(`http://local/api/reports/customers?posIds=${ALL}&group=all&page=${page}&size=50`));
+      assert.equal(res.status, 200);
+      const body = await res.json() as { customers: Row[]; hasMore: boolean };
+      pages.push(...body.customers);
+      if (!body.hasMore) break;
+    }
+    db.prepare = prepare;
+    assert.ok(seen.some((s) => /WHERE \+/.test(s) && /ORDER BY COALESCE/.test(s)), 'đi đường chỉ mục');
+    const old = raw.prepare("SELECT pos_id||'|'||phone AS id, COALESCE(last_success_at,last_order_at) AS r FROM customer_stats ORDER BY COALESCE(last_success_at,last_order_at) DESC").all() as { id: string; r: string | null }[];
+    assert.ok(old.length > 50, 'đủ khách để thử nhiều trang');
+    assert.equal(pages.length, old.length);
+    assert.deepEqual(pages.map((r) => r.lastSuccessAt ?? r.lastOrderAt), old.map((r) => r.r), 'cùng thứ tự');
+    assert.deepEqual(new Set(pages.map((r) => `${r.posId}|${r.phone}`)), new Set(old.map((r) => r.id)), 'cùng khách');
+  } finally { mock.timers.reset(); }
+});
