@@ -3,16 +3,40 @@
 // - danh sách khách sắp "gần nhất" đọc theo chỉ mục idx_customer_stats_recent, ra cùng danh sách như cách cũ.
 import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
-import { demoWorld } from './support/d1-sqlite';
+import { demoWorld, emptyDb } from './support/d1-sqlite';
 import { loginAs } from './support/session';
 import { POS } from '../lib/shared/report-model';
 import { addDays } from '../lib/shared/report-time';
 import { buildCustomerStatsMonth } from '../lib/reports/customer-stats';
+import { versionedMemo } from '../lib/shared/heavy-query';
 
 const NOW = Date.parse('2026-11-05T05:00:00Z');
 const TODAY = '2026-11-05';
 const DAYS = Array.from({ length: 10 }, (_, i) => addDays(TODAY, i - 9));
 const ALL = POS.map((p) => p.id).join(',');
+
+void test('lưu sẵn theo mốc dữ liệu: trúng trong 5 phút, đổi mốc hoặc quá 5 phút thì tính lại, lượt trùng tính một lần', async () => {
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  try {
+    const { db, raw } = emptyDb();
+    const setVer = (v: string) => raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('data_changed_at',?,'x') ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(v);
+    setVer('v1');
+    const memo = versionedMemo<number>(5 * 60000);
+    let runs = 0;
+    const job = async () => { await new Promise((r) => setImmediate(r)); return ++runs; };
+    const [a, b] = await Promise.all([memo(db, 'k', job), memo(db, 'k', job)]);
+    assert.equal(runs, 1); assert.equal(a, 1); assert.equal(b, 1);
+    assert.equal(await memo(db, 'k', job), 1, 'trong 5 phút, cùng mốc: dùng lại');
+    assert.equal(await memo(db, 'khac', job), 2, 'khoá khác tính riêng');
+    setVer('v2');
+    assert.equal(await memo(db, 'k', job), 3, 'có lượt đồng bộ mới: tính lại');
+    mock.timers.tick(5 * 60000 + 1);
+    assert.equal(await memo(db, 'k', job), 4, 'quá 5 phút: tính lại');
+    // DB khác không dùng chung kết quả.
+    const other = emptyDb().db;
+    assert.equal(await memo(other, 'k', job), 5);
+  } finally { mock.timers.reset(); }
+});
 
 void test('danh sách khách "gần nhất": dùng chỉ mục, cùng thứ tự và cùng khách như cách sắp cũ', async () => {
   mock.timers.enable({ apis: ['Date'], now: NOW });

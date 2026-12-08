@@ -34,3 +34,25 @@ export function withTimeout<T>(p: Promise<T>, ms: number, message: string): Prom
   let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([p, new Promise<never>((_, fail) => { timer = setTimeout(() => fail(new Error(message)), ms); })]).finally(() => clearTimeout(timer));
 }
+
+/** Nhớ kết quả ttlMs theo khoá, theo từng DB; mốc "dữ liệu đổi" (app_settings data_changed_at, lib/ops/data-version.ts) đổi thì tính lại.
+ *  Cùng khoá đang tính thì chờ chung (tốc độ bước 1, anh Vũ duyệt 08/12/2026: huy hiệu CSKH, thâm niên ~3,3 s). */
+export function versionedMemo<T>(ttlMs: number) {
+  const store = new WeakMap<D1Database, Map<string, { at: number; ver: string; value: T }>>();
+  const flights = new WeakMap<D1Database, ReturnType<typeof singleFlight<T>>>();
+  return async (db: D1Database, key: string, compute: () => Promise<T>): Promise<T> => {
+    const ver = String((await db.prepare("SELECT value FROM app_settings WHERE key='data_changed_at'").first<{ value: string }>().catch(() => null))?.value ?? '');
+    let map = store.get(db);
+    if (!map) store.set(db, map = new Map());
+    const hit = map.get(key);
+    if (hit && hit.ver === ver && Date.now() - hit.at < ttlMs) return hit.value;
+    let f = flights.get(db);
+    if (!f) flights.set(db, f = singleFlight<T>());
+    return f.run(`${key}|${ver}`, async () => {
+      const value = await compute();
+      map.set(key, { at: Date.now(), ver, value });
+      if (map.size > 300) map.delete(map.keys().next().value!);
+      return value;
+    });
+  };
+}
