@@ -5,6 +5,7 @@ import { vnRangeUtc } from '@/lib/shared/report-time';
 import { teamFilter, type Team } from '@/lib/teams/team';
 import { SUCCESS } from '@/lib/reports/customer-stats';
 import { escapeLike, phoneVariants } from '@/lib/shared/search-query';
+import { heavyQuery, singleFlight } from '@/lib/shared/heavy-query';
 
 // Danh sách khách theo POS × SĐT từ customer_stats: tìm kiếm, khách lâu chưa mua theo nhóm ngày,
 // khách chưa từng mua thành công.
@@ -102,7 +103,71 @@ export async function periodTop({ posIds, q, sellerId, page, size, sort, start, 
   };
 }
 
-const groupMemo = new Map<string, { at: number; value: Record<string, number> }>();
+// Đếm nhóm / phân khúc (sự cố 08/12/2026, PC đo: câu đếm quét cả customer_stats ~256 nghìn dòng mất 3,75 s, mỗi tổ hợp POS × người bán × team
+// một câu riêng, Điều hành tự làm mới 5 phút / lần ở nhiều máy). Nay tính CHUNG một lần mỗi 10 phút cho mọi người: gom theo (POS, người bán),
+// rồi lọc POS / người bán / team trong bộ nhớ. Số y như câu cũ (cùng biểu thức, cùng ngày VN), chỉ đổi chỗ cộng.
+export const GROUP_COLS = ['never', 'active', 'g30', 'g46', 'g61', 'g90', 'g30_net', 'g46_net', 'g61_net', 'g90_net', 'seg_vip', 'seg_loyal', 'seg_new', 'seg_risk', 'seg_potential', 'ltv_total', 'total'] as const;
+export type GroupRow = { pos_id: string; seller_id: string | null } & Record<(typeof GROUP_COLS)[number], number>;
+const GROUPS_TTL_MS = 10 * 60000;
+// Theo từng DB (test, bản demo mỗi lượt một DB riêng), trong mỗi DB theo ngày.
+const sharedGroups = new WeakMap<D1Database, { day: string; at: number; rows: GroupRow[] }>();
+const groupFlights = new WeakMap<D1Database, ReturnType<typeof singleFlight<GroupRow[]>>>();
+
+async function allGroups(db: D1Database, today: string): Promise<GroupRow[]> {
+  const hit = sharedGroups.get(db);
+  if (hit && hit.day === today && Date.now() - hit.at < GROUPS_TTL_MS) return hit.rows;
+  let flights = groupFlights.get(db);
+  if (!flights) groupFlights.set(db, flights = singleFlight<GroupRow[]>());
+  return flights.run(today, () => heavyQuery(async () => {
+    const daysExpr = `CAST(julianday(?) - julianday(date(datetime(last_success_at,'+7 hours'))) AS INTEGER)`;
+    const rows = (await db.prepare(`SELECT pos_id, seller_id,
+        SUM(CASE WHEN success_orders=0 THEN 1 ELSE 0 END) AS never,
+        SUM(CASE WHEN success_orders>0 AND ${daysExpr}<30 THEN 1 ELSE 0 END) AS active,
+        SUM(CASE WHEN success_orders>0 AND ${daysExpr} BETWEEN 30 AND 45 THEN 1 ELSE 0 END) AS g30,
+        SUM(CASE WHEN success_orders>0 AND ${daysExpr} BETWEEN 46 AND 60 THEN 1 ELSE 0 END) AS g46,
+        SUM(CASE WHEN success_orders>0 AND ${daysExpr} BETWEEN 61 AND 90 THEN 1 ELSE 0 END) AS g61,
+        SUM(CASE WHEN success_orders>0 AND ${daysExpr}>90 THEN 1 ELSE 0 END) AS g90,
+        SUM(CASE WHEN success_orders>0 AND ${daysExpr} BETWEEN 30 AND 45 THEN success_net ELSE 0 END) AS g30_net,
+        SUM(CASE WHEN success_orders>0 AND ${daysExpr} BETWEEN 46 AND 60 THEN success_net ELSE 0 END) AS g46_net,
+        SUM(CASE WHEN success_orders>0 AND ${daysExpr} BETWEEN 61 AND 90 THEN success_net ELSE 0 END) AS g61_net,
+        SUM(CASE WHEN success_orders>0 AND ${daysExpr}>90 THEN success_net ELSE 0 END) AS g90_net,
+        SUM(CASE WHEN ${SEGMENTS.vip} THEN 1 ELSE 0 END) AS seg_vip,
+        SUM(CASE WHEN ${SEGMENTS.loyal} THEN 1 ELSE 0 END) AS seg_loyal,
+        SUM(CASE WHEN ${SEGMENTS.new} THEN 1 ELSE 0 END) AS seg_new,
+        SUM(CASE WHEN ${SEGMENTS.risk} THEN 1 ELSE 0 END) AS seg_risk,
+        SUM(CASE WHEN ${SEGMENTS.potential} THEN 1 ELSE 0 END) AS seg_potential,
+        SUM(CASE WHEN success_orders>0 THEN success_net ELSE 0 END) AS ltv_total,
+        COUNT(*) AS total
+      FROM customer_stats GROUP BY pos_id, seller_id`)
+      .bind(today, today, today, today, today, today, today, today, today, today, today, today, today).all<GroupRow>()).results;
+    sharedGroups.set(db, { day: today, at: Date.now(), rows });
+    return rows;
+  }));
+}
+
+/** Cộng các dòng (POS, người bán) thuộc phạm vi: POS đang chọn, người bán (nếu lọc), người bán trong team (allowed; null = không lọc team). */
+export function sumGroups(rows: GroupRow[], posIds: string[], sellerId: string, allowed: Set<string> | null) {
+  const pos = new Set(posIds), out = Object.fromEntries(GROUP_COLS.map((c) => [c, 0])) as Record<(typeof GROUP_COLS)[number], number>;
+  for (const r of rows) {
+    if (!pos.has(r.pos_id)) continue;
+    if (sellerId && r.seller_id !== sellerId) continue;
+    if (allowed && (r.seller_id === null || !allowed.has(String(r.seller_id)))) continue;
+    for (const c of GROUP_COLS) out[c] += Number(r[c] ?? 0);
+  }
+  return out;
+}
+
+/** Số nhóm cho một phạm vi: lọc team bằng đúng biểu thức teamFilter như câu cũ, chạy trên danh sách người bán (rẻ). */
+async function groupsFor(db: D1Database, today: string, posIds: string[], sellerId: string, team: Team) {
+  const rows = await allGroups(db, today);
+  const filter = teamFilter('value', team);
+  let allowed: Set<string> | null = null;
+  if (filter) {
+    const ids = [...new Set(rows.map((r) => r.seller_id).filter((x): x is string => x !== null && x !== undefined).map(String))];
+    allowed = new Set((await db.prepare(`SELECT value FROM json_each(?) WHERE 1=1${filter}`).bind(JSON.stringify(ids)).all<{ value: string }>()).results.map((r) => String(r.value)));
+  }
+  return sumGroups(rows, posIds, sellerId, allowed);
+}
 
 /** Danh sách khách theo nhóm ngày chưa mua / phân khúc / tìm kiếm (không theo kỳ). */
 export async function customersList(p: URLSearchParams, posIds: string[], q: string, group: string, sellerId: string, page: number, size: number, today: string, sort: string, team: Team) {
@@ -122,55 +187,24 @@ export async function customersList(p: URLSearchParams, posIds: string[], q: str
   } else if (group === 'active') { where.push(`success_orders>0 AND ${daysExpr} < 30`); binds.push(today); }
   const whereSql = where.join(' AND ');
   const db = env.DB;
-  // Đếm nhóm (không áp bộ lọc nhóm) để hiện tổng quan. Quét cả bảng customer_stats (~200 nghìn dòng) và không phụ thuộc
-  // trang / tìm kiếm / nhóm đang chọn → nhớ 10 phút theo (POS, người bán, bộ phận, ngày); Điều hành tự làm mới 5 phút / lần
-  // và từng góp phần làm D1 quá tải (29/09/2026).
-  const groupKey = `${posIds.join(',')}|${sellerId}|${team}|${today}`;
-  const cachedGroups = groupMemo.get(groupKey);
-  const useCached = !!cachedGroups && Date.now() - cachedGroups.at < 10 * 60000;
-  const groupsStmt = db.prepare(`SELECT
-        SUM(CASE WHEN success_orders=0 THEN 1 ELSE 0 END) AS never,
-        SUM(CASE WHEN success_orders>0 AND ${daysExpr}<30 THEN 1 ELSE 0 END) AS active,
-        SUM(CASE WHEN success_orders>0 AND ${daysExpr} BETWEEN 30 AND 45 THEN 1 ELSE 0 END) AS g30,
-        SUM(CASE WHEN success_orders>0 AND ${daysExpr} BETWEEN 46 AND 60 THEN 1 ELSE 0 END) AS g46,
-        SUM(CASE WHEN success_orders>0 AND ${daysExpr} BETWEEN 61 AND 90 THEN 1 ELSE 0 END) AS g61,
-        SUM(CASE WHEN success_orders>0 AND ${daysExpr}>90 THEN 1 ELSE 0 END) AS g90,
-        SUM(CASE WHEN success_orders>0 AND ${daysExpr} BETWEEN 30 AND 45 THEN success_net ELSE 0 END) AS g30_net,
-        SUM(CASE WHEN success_orders>0 AND ${daysExpr} BETWEEN 46 AND 60 THEN success_net ELSE 0 END) AS g46_net,
-        SUM(CASE WHEN success_orders>0 AND ${daysExpr} BETWEEN 61 AND 90 THEN success_net ELSE 0 END) AS g61_net,
-        SUM(CASE WHEN success_orders>0 AND ${daysExpr}>90 THEN success_net ELSE 0 END) AS g90_net,
-        SUM(CASE WHEN ${SEGMENTS.vip} THEN 1 ELSE 0 END) AS seg_vip,
-        SUM(CASE WHEN ${SEGMENTS.loyal} THEN 1 ELSE 0 END) AS seg_loyal,
-        SUM(CASE WHEN ${SEGMENTS.new} THEN 1 ELSE 0 END) AS seg_new,
-        SUM(CASE WHEN ${SEGMENTS.risk} THEN 1 ELSE 0 END) AS seg_risk,
-        SUM(CASE WHEN ${SEGMENTS.potential} THEN 1 ELSE 0 END) AS seg_potential,
-        SUM(CASE WHEN success_orders>0 THEN success_net ELSE 0 END) AS ltv_total,
-        COUNT(*) AS total
-      FROM customer_stats WHERE pos_id IN (${posIds.map(() => '?').join(',')})${sellerId ? ' AND seller_id=?' : ''}${teamFilter('seller_id', team)}`)
-      .bind(today, today, today, today, today, today, today, today, today, today, today, today, today, ...posIds, ...(sellerId ? [sellerId] : []));
+  // Đếm nhóm (không áp bộ lọc nhóm) để hiện tổng quan: số chung tính một lần cho mọi người (groupsFor ở trên).
   const groupView = (g: Record<string, number>) => ({
     groups: { never: Number(g.never ?? 0), active: Number(g.active ?? 0), '30-45': Number(g.g30 ?? 0), '46-60': Number(g.g46 ?? 0), '61-90': Number(g.g61 ?? 0), '90+': Number(g.g90 ?? 0), total: Number(g.total ?? 0) },
     groupNets: { '30-45': Number(g.g30_net ?? 0), '46-60': Number(g.g46_net ?? 0), '61-90': Number(g.g61_net ?? 0), '90+': Number(g.g90_net ?? 0) },
     segments: { vip: Number(g.seg_vip ?? 0), loyal: Number(g.seg_loyal ?? 0), active: Number(g.active ?? 0), new: Number(g.seg_new ?? 0), risk: Number(g.seg_risk ?? 0), potential: Number(g.seg_potential ?? 0), dormant: Number(g.g90 ?? 0), never: Number(g.never ?? 0),
       buyers: Number(g.total ?? 0) - Number(g.never ?? 0), ltvTotal: Number(g.ltv_total ?? 0) },
   });
-  const remember = (g: Record<string, number>) => { groupMemo.set(groupKey, { at: Date.now(), value: g }); if (groupMemo.size > 200) groupMemo.delete(groupMemo.keys().next().value!); };
   // ?only=groups (Điều hành, 07/12/2026): chỉ đếm nhóm / phân khúc, bỏ câu danh sách xếp theo tiền và câu đếm (mỗi câu quét cả customer_stats).
   if (p.get('only') === 'groups') {
-    const g = useCached ? cachedGroups!.value : (await groupsStmt.first<Record<string, number>>()) ?? {};
-    if (!useCached) remember(g);
-    return groupView(g);
+    return groupView(await groupsFor(db, today, posIds, sellerId, team));
   }
-  const [rows, count, groupsRes, names] = await db.batch([
+  const [[rows, count, names], g] = await Promise.all([db.batch([
     db.prepare(`SELECT id,pos_id,phone,name,seller_id,first_order_at,last_order_at,orders,closed_orders,success_orders,success_net,success_quantity,returned_orders,cancelled_orders,first_success_at,last_success_at,product_kinds,products_json
       FROM customer_stats WHERE ${whereSql} ORDER BY ${Object.hasOwn(ORDER, sort) ? ORDER[sort] : ORDER.recent} LIMIT ? OFFSET ?`).bind(...binds, size + 1, (page - 1) * size),
     db.prepare(`SELECT COUNT(*) AS n FROM customer_stats WHERE ${whereSql}`).bind(...binds),
-    useCached ? db.prepare('SELECT 1 AS cached') : groupsStmt,
     db.prepare("SELECT user_id,name FROM pos_users WHERE name<>''"),
-  ]);
+  ]), groupsFor(db, today, posIds, sellerId, team)]);
   const nameMap = new Map((names.results as { user_id: string; name: string }[]).map((r) => [r.user_id, r.name]));
-  const g = useCached ? cachedGroups!.value : groupsRes.results[0] as Record<string, number>;
-  if (!useCached) remember(g);
   const list = (rows.results as Row[]).slice(0, size).map((r) => {
     const last = r.last_success_at ? new Date(`${r.last_success_at}Z`) : null;
     const days = last ? Math.floor((Date.parse(`${today}T00:00:00Z`) - (last.getTime() - (last.getTime() % 86400000)) ) / 86400000) : null;

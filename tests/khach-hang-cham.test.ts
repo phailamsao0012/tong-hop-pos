@@ -66,3 +66,38 @@ void test('PC: tắt web không chờ câu đọc dài (đóng tối đa readerC
   assert.ok(Date.now() - t0 < 5000, `đóng trong ${Date.now() - t0} ms`);
   await assert.rejects(slow, /đã dừng/);
 });
+
+void test('đếm nhóm khách tính chung một lần: lọc POS / người bán / team ra đúng số câu riêng cũ', async () => {
+  const { mock } = await import('node:test');
+  const { demoWorld } = await import('./support/d1-sqlite');
+  const { loginAs } = await import('./support/session');
+  const { POS } = await import('../lib/shared/report-model');
+  const { addDays } = await import('../lib/shared/report-time');
+  const { buildCustomerStatsMonth } = await import('../lib/reports/customer-stats');
+  const { teamFilter } = await import('../lib/teams/team');
+  const NOW = Date.parse('2026-11-05T05:00:00Z');
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  const { db, raw } = await demoWorld(Array.from({ length: 10 }, (_, i) => addDays('2026-11-05', i - 9)), NOW);
+  try {
+    for (const p of POS) for (const m of ['2026-10', '2026-11']) await buildCustomerStatsMonth(db, p.id, m);
+    await loginAs(raw, 'owner');
+    const { GET } = await import('../app/api/reports/customers/route');
+    const seller = (await db.prepare('SELECT seller_id AS s FROM customer_stats WHERE seller_id IS NOT NULL GROUP BY seller_id ORDER BY COUNT(*) DESC LIMIT 1').first<{ s: string }>())!.s;
+    const two = POS.slice(0, 2).map((p) => p.id);
+    const seen: string[] = [];
+    const prepare = db.prepare.bind(db);
+    db.prepare = ((sql: string) => { seen.push(sql); return prepare(sql); }) as typeof db.prepare;
+    for (const [pos, sellerId, team] of [[POS.map((p) => p.id), '', 'all'], [two, '', 'all'], [POS.map((p) => p.id), '', 'sale'], [POS.map((p) => p.id), '', 'cskh'], [POS.map((p) => p.id), seller, 'all']] as const) {
+      const qs = `posIds=${pos.join(',')}&group=all&only=groups${sellerId ? `&sellerId=${sellerId}` : ''}${team !== 'all' ? `&team=${team}` : ''}`;
+      const res = await GET(new Request(`http://local/api/reports/customers?${qs}`));
+      assert.equal(res.status, 200, qs);
+      const body = await res.json() as { groups: { total: number; never: number }; segments: { ltvTotal: number } };
+      const ref = (await prepare(`SELECT COUNT(*) AS total, SUM(CASE WHEN success_orders=0 THEN 1 ELSE 0 END) AS never, SUM(CASE WHEN success_orders>0 THEN success_net ELSE 0 END) AS ltv
+        FROM customer_stats WHERE pos_id IN (${pos.map(() => '?').join(',')})${sellerId ? ' AND seller_id=?' : ''}${teamFilter('seller_id', team)}`).bind(...pos, ...(sellerId ? [sellerId] : [])).first<{ total: number; never: number | null; ltv: number | null }>())!;
+      assert.equal(body.groups.total, ref.total, qs);
+      assert.equal(body.groups.never, Number(ref.never ?? 0), qs);
+      assert.equal(body.segments.ltvTotal, Number(ref.ltv ?? 0), qs);
+    }
+    assert.ok(seen.filter((s) => /FROM customer_stats GROUP BY pos_id, seller_id/.test(s)).length === 1, 'quét customer_stats đúng một lần cho năm phạm vi');
+  } finally { mock.timers.reset(); }
+});
