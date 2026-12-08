@@ -26,6 +26,9 @@ import { cskhUpsell, upsellOf } from '@/lib/reports/cskh-upsell';
 import { POS } from '@/lib/shared/report-model';
 import { LOW_RATE_KEY, currentSlot, lowRateDue, lowRateText, pickLowRate, todayRates, type LowRateState } from '@/lib/zalo/low-rate';
 import { WEB_TEAMS_KEY, parseWebTeams } from '@/lib/teams/web-teams';
+import { mktTeams } from '@/lib/teams/mkt-teams-source';
+import { analyzeSources, pickSourceAlerts, sellerNames, sourceAlertText, sourceRows, weakSourceText, type SourceAlertState } from '@/lib/reports/sale-nguon';
+import { SOURCE_ALERT_KEY, mktLeaderContacts, ownerContacts } from '@/lib/zalo/alert-recipients';
 import { DEFAULT_ZALO_SETTINGS, listContacts, writeZaloSetting, formatList, formatOverdue, formatIdleAlert, formatMeetingMessage, type Contact, type Task, type Meeting, type ZaloSend } from '@/lib/zalo/zalo-work';
 
 type Snapshot = { total: number; orders: number; created?: number; createdClosed?: number; people: Record<string, { name: string; total: number; orders: number }> };
@@ -386,26 +389,54 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   }
   if (lowRate) {
     try {
-      const [saved, teamsRow] = await Promise.all([
+      const [saved, teamsRow, srcSaved] = await Promise.all([
         db.prepare('SELECT value FROM app_settings WHERE key=?').bind(LOW_RATE_KEY).first<{ value: string }>(),
         db.prepare('SELECT value FROM app_settings WHERE key=?').bind(WEB_TEAMS_KEY).first<{ value: string }>(),
+        db.prepare('SELECT value FROM app_settings WHERE key=?').bind(SOURCE_ALERT_KEY).first<{ value: string }>(),
       ]);
+      // Chạy thử (cài đặt alertTrial, mặc định bật, anh Vũ 08/12/2026): mọi tin cảnh báo chỉ gửi chủ hệ thống, đầu tin "[Thử]".
+      const trial = settings.alertTrial !== false;
+      const owners = trial ? await ownerContacts(db, contacts) : [];
       const saleTeams = parseWebTeams(teamsRow?.value).filter((t) => t.dept === 'sale' && t.memberIds.length);
-      const targets = (await loadReportTargets(db, leaders)).filter((c) => c.dept === 'sale' && c.chat_id);
-      const watched = saleTeams.filter((t) => targets.some((c) => c.team_id === t.id));
+      const targets = trial ? [] : (await loadReportTargets(db, leaders)).filter((c) => c.dept === 'sale' && c.chat_id);
+      const watched = saleTeams.filter((t) => trial ? owners.length > 0 : targets.some((c) => c.team_id === t.id));
+      const deliver = async (to: Contact[], text: string) => { for (const c of trial ? owners : to) await send(c, trial ? `[Thử] ${text}` : text); };
+      const window = currentSlot(schedule.slots.times, time);
       if (watched.length) {
         let lr = parse<LowRateState>(saved?.value, {});
         const rows = await todayRates(db, [...new Set(watched.flatMap((t) => t.memberIds))], day);
-        const window = currentSlot(schedule.slots.times, time);
         for (const t of watched) {
           const picked = pickLowRate(rows.filter((r) => t.memberIds.includes(r.sellerId)), lr, day, window, t.id);
           lr = picked.state;
           if (!picked.low.length) continue;
-          for (const c of targets.filter((x) => x.team_id === t.id)) await send(c, lowRateText(t.name, time, picked.low));
+          await deliver(targets.filter((x) => x.team_id === t.id), lowRateText(t.name, time, picked.low));
         }
         await writeZaloSetting(db, LOW_RATE_KEY, lr);
       }
-    } catch { console.error('zalo low rate failed'); }
+      // Chốt theo nguồn MKT (plan 2026-12-07-chot-theo-nguon): một câu đọc đơn gốc hôm nay cho mọi POS, chỉ khi có người nhận.
+      const { teams: mkt } = await mktTeams(db);
+      const mktTargets = trial ? [] : mktLeaderContacts(contacts, mkt);
+      if (watched.length || (!trial && mktTargets.length)) {
+        const t0 = Date.now();
+        const srcRows = await sourceRows(db, POS.map((p) => p.id), day, day, null, now);
+        const names = await sellerNames(db, [...new Set(srcRows.map((r) => r.seller_id))]);
+        console.log('zalo chot nguon', `${Date.now() - t0}ms`, srcRows.length);
+        const analysis = analyzeSources(srcRows, mkt, names);
+        let st = parse<SourceAlertState>(srcSaved?.value, {});
+        for (const t of watched) {
+          const picked = pickSourceAlerts(analysis, st, day, window, new Set(t.memberIds));
+          st = picked.state;
+          if (picked.sellers.length) await deliver(targets.filter((x) => x.team_id === t.id), sourceAlertText(t.name, time, picked.sellers));
+        }
+        const weak = pickSourceAlerts(analysis, st, day, window);
+        st = weak.state;
+        for (const w of weak.weak) {
+          const to = mktTargets.filter((c) => c.mktTeam === w.team);
+          if (trial ? owners.length : to.length) await deliver(to, weakSourceText(time, [w]));
+        }
+        await writeZaloSetting(db, SOURCE_ALERT_KEY, st);
+      }
+    } catch (e) { console.error('zalo low rate failed', e); }
   }
   if (prune) { try { await pruneMessages(db, now); await pruneMorningImages(db, now); } catch { console.error('zalo chat prune failed'); } state.prune = day; }
   await writeZaloSetting(db, 'zalo_tick_v1', state);

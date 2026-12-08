@@ -370,7 +370,9 @@ export async function saveBosses(db: D1Database, ids: string[]) {
   for (const c of removed) await deactivateContact(db, c.id);
   await writeZaloSetting(db, 'zalo_bosses_v1', [...new Set(ids)]);
 }
-export const DEFAULT_ZALO_SETTINGS = { morningBrief: true, slotReports: true, idleMinutes: 60, idleFrom: '08:30', idleTo: '21:30', remindBeforeMeetingMin: 60 };
+/** alertTrial (anh Vũ 08/12/2026, plan chốt theo nguồn): chạy thử cảnh báo tỷ lệ chốt, MẶC ĐỊNH BẬT — mọi tin cảnh báo chỉ gửi chủ hệ thống,
+ *  đầu tin ghi "[Thử]"; tắt thì gửi leader / mentor Sale và leader MKT. */
+export const DEFAULT_ZALO_SETTINGS = { morningBrief: true, slotReports: true, idleMinutes: 60, idleFrom: '08:30', idleTo: '21:30', remindBeforeMeetingMin: 60, alertTrial: true };
 export async function readZaloSetting<T>(db: D1Database, key: string, fallback: T): Promise<T> {
   const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(key).first<{ value: string }>();
   try { return row ? JSON.parse(row.value) : fallback; } catch { return fallback; }
@@ -380,7 +382,7 @@ export async function writeZaloSetting(db: D1Database, key: string, value: unkno
 }
 export async function saveZaloSettings(db: D1Database, input: typeof DEFAULT_ZALO_SETTINGS) {
   if (typeof input.morningBrief !== 'boolean' || typeof input.slotReports !== 'boolean' || !Number.isInteger(input.idleMinutes) || input.idleMinutes < 15 || input.idleMinutes > 1440 || !Number.isInteger(input.remindBeforeMeetingMin) || input.remindBeforeMeetingMin < 1 || input.remindBeforeMeetingMin > 1440 || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.idleFrom) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.idleTo) || input.idleFrom >= input.idleTo) fail('Cài đặt không hợp lệ.');
-  const value = Object.fromEntries(Object.keys(DEFAULT_ZALO_SETTINGS).map(k => [k, input[k as keyof typeof input]]));
+  const value = { ...Object.fromEntries(Object.keys(DEFAULT_ZALO_SETTINGS).map(k => [k, input[k as keyof typeof input]])), alertTrial: input.alertTrial !== false };
   await writeZaloSetting(db, 'zalo_settings_v1', value);
 }
 export async function webTaskDetail(db: D1Database, actor: Actor, id: string) {

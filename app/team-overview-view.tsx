@@ -17,6 +17,7 @@ import { usePeriod } from './period-store';
 import { ICON } from './icons';
 import { PancakeReference } from './pancake-reference';
 import { SaleSegmentBlock } from './sale-segment-block';
+import { SaleNguonBlock } from './sale-nguon-block';
 import {
   METRIC_DEFS,
   cancelRateOf,
@@ -563,6 +564,7 @@ export function TeamOverviewView({
             /></LazyBlock>
           )}
           {team === 'sale' && !mktLens && <SaleSegmentBlock q={q.toString()} periodLabel={periodLabel} />}
+          {team === 'sale' && !mktLens && !focusId && <LazyBlock><SaleNguonBlock q={q.toString()} periodLabel={periodLabel} /></LazyBlock>}
           <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             {showTags &&
               (() => {
