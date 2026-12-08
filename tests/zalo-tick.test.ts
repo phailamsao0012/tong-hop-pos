@@ -44,6 +44,9 @@ void test('báo cáo 8h: gửi ảnh kèm chữ; Zalo không nhận ảnh thì g
   assert.equal(f.photos.length, 1); assert.match(f.photos[0].url, /\/api\/zalo\/anh\/[0-9a-f]{32}$/); assert.match(f.photos[0].caption, /Doanh số hôm qua: 90 tr/);
   assert.equal(f.messages.length, 1); // ảnh bị từ chối → bản chữ
   f.photoOk.value = true; f.photos.length = 0; f.messages.length = 0;
+  // Gửi thử chỉ tới người nhận tin thử đã chọn (anh Vũ 08/12/2026).
+  f.raw.prepare("UPDATE zalo_contacts SET user_id='u-sep' WHERE id=?").run(f.boss.id);
+  await writeZaloSetting(f.db, 'zalo_settings_v1', { ...DEFAULT_ZALO_SETTINGS, alertTrialUsers: ['u-sep'] });
   await writeZaloSetting(f.db, 'zalo_tick_v1', {});
   await f.tick('09:30');
   assert.equal(f.photos.length, 1); assert.equal(f.photos[0].chat, f.boss.id); assert.match(f.photos[0].caption, /^Gửi thử báo cáo 8h/);

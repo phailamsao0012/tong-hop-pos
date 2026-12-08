@@ -100,18 +100,27 @@ void test('chạy thử (mặc định): cảnh báo cũ và chốt theo nguồn
   const { raw, db } = await world();
   raw.prepare("INSERT INTO users (id,email,name,role,password_hash,disabled,created_at,updated_at) VALUES ('u-owner','owner@demo.invalid','Chủ demo','owner','x',0,'x','x')").run();
   const owner = await saveContact(db, { name: 'Chủ demo', kind: 'boss', user_id: 'u-owner' } as Partial<Contact> as never);
+  // Chủ hệ thống thứ hai cũng gắn Zalo nhưng không được chọn nhận tin thử: không bao giờ nhận.
+  raw.prepare("INSERT INTO users (id,email,name,role,password_hash,disabled,created_at,updated_at) VALUES ('u-owner2','owner2@demo.invalid','Chủ demo 2','owner','x',0,'x','x')").run();
+  const owner2 = await saveContact(db, { name: 'Chủ demo 2', kind: 'boss', user_id: 'u-owner2' } as Partial<Contact> as never);
   const leader = await saveContact(db, { name: 'Leader Sale demo', kind: 'leader', team_id: 'ts1', team_name: 'Team Sale 1', dept: 'sale' } as never);
   raw.prepare('UPDATE zalo_contacts SET chat_id=id').run();
   raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('zalo_tick_v1','{\"morningTest\":\"anh-1\"}','x')").run();
   const messages: { chat: string; text: string }[] = [];
   const send = async (chat: string, text: string) => { messages.push({ chat, text }); };
+  // Chạy thử, chưa chọn người nhận thử: không gửi ai (anh Vũ 08/12/2026 9h53).
   await maybeZaloTick(Date.parse('2026-12-08T10:15:00+07:00'), { db, send });
+  assert.equal(messages.filter((m) => /Tỷ lệ chốt/.test(m.text)).length, 0, 'chưa chọn người nhận thử thì không gửi');
+  await writeZaloSetting(db, 'zalo_settings_v1', { ...DEFAULT_ZALO_SETTINGS, alertTrialUsers: ['u-owner'] });
+  await writeZaloSetting(db, 'zalo_chot_nguon_v1', {});
+  messages.length = 0; await maybeZaloTick(Date.parse('2026-12-08T10:15:00+07:00'), { db, send });
   const src = messages.filter((m) => /theo nguồn MKT/.test(m.text));
   assert.equal(src.length, 1); assert.equal(src[0].chat, owner.id);
   assert.match(src[0].text, /^\[Thử\] 🔴 Tỷ lệ chốt theo nguồn MKT thấp · Team Sale 1/);
   assert.match(src[0].text, /🔴 Team MKT A: 1\/8 \(13%\) · chung nguồn 50%/);
   assert.ok(!messages.some((m) => m.chat === leader.id), 'chạy thử không gửi leader');
   assert.ok(messages.every((m) => m.text.startsWith('[Thử] ')));
+  assert.ok(!messages.some((m) => m.chat === owner2.id), 'chủ hệ thống không được chọn không nhận tin thử');
   // Cùng khung: không báo lại.
   messages.length = 0; await maybeZaloTick(Date.parse('2026-12-08T10:30:00+07:00'), { db, send });
   assert.equal(messages.filter((m) => /theo nguồn MKT/.test(m.text)).length, 0);
@@ -132,6 +141,13 @@ void test('người nhận: chủ hệ thống theo vai trò owner; leader MKT t
   raw.prepare("INSERT INTO users (id,email,name,role,password_hash,disabled,created_at,updated_at) VALUES ('u1','a@demo.invalid','A','owner','x',0,'x','x'),('u2','b@demo.invalid','B','director','x',0,'x','x')").run();
   const c = (id: string, user: string | null, sellers: string[] = []): Contact => ({ id, name: id, kind: 'boss', user_id: user, team_id: null, team_name: '', dept: '', leader_id: null, pos_seller_ids: JSON.stringify(sellers), chat_id: id, active: 1 });
   assert.deepEqual((await ownerContacts(db, [c('a', 'u1'), c('b', 'u2'), c('a2', 'u1')])).map((x) => x.id), ['a', 'a2']);
+  // Người nhận tin thử: chỉ tài khoản đã chọn; danh sách rỗng = không ai; chọn tài khoản không phải chủ hệ thống thì không gửi.
+  raw.prepare("INSERT INTO users (id,email,name,role,password_hash,disabled,created_at,updated_at) VALUES ('u3','c@demo.invalid','C','owner','x',0,'x','x')").run();
+  const all = [c('a', 'u1'), c('b', 'u2'), c('d', 'u3')];
+  assert.deepEqual((await ownerContacts(db, all)).map((x) => x.id), ['a', 'd']);
+  assert.deepEqual((await ownerContacts(db, all, ['u3'])).map((x) => x.id), ['d']);
+  assert.deepEqual(await ownerContacts(db, all, []), []);
+  assert.deepEqual(await ownerContacts(db, all, ['u2']), []);
   const leaders = mktLeaderContacts([c('x', 'u5'), c('y', null, ['p7']), c('z', 'u9')], [{ id: 'mA', name: 'A', memberIds: [], leaderUserId: 'u5' }, { id: 'mB', name: 'B', memberIds: [], mentorPosId: 'p7' }]);
   assert.deepEqual(leaders.map((l) => [l.id, l.mktTeam]), [['x', 'mA'], ['y', 'mB']]);
 });

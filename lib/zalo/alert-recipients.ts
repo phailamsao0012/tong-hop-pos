@@ -1,5 +1,6 @@
 // Người nhận cảnh báo tỷ lệ chốt (plan 2026-12-07-chot-theo-nguon, anh Vũ 08/12/2026).
-// - Chạy thử (alertTrial bật, mặc định): chỉ chủ hệ thống đã gắn Zalo (tài khoản vai trò owner).
+// - Chạy thử (alertTrial bật, mặc định): chỉ chủ hệ thống có tài khoản web nằm trong danh sách đã chọn (alertTrialUsers, anh Vũ 08/12/2026 9h53: "thử chỉ cho t thấy thôi nha").
+//   Chưa chọn, hoặc người đó ngừng / chưa nối Zalo: không gửi ai (không rơi về gửi mọi chủ hệ thống).
 // - Tắt chạy thử: leader / mentor team Sale (như cảnh báo cũ) và leader / mentor team MKT cho tin "nguồn yếu".
 import type { Contact } from '@/lib/zalo/zalo-work';
 import type { MarketingTeam } from '@/lib/teams/marketing-teams';
@@ -7,9 +8,10 @@ import type { MarketingTeam } from '@/lib/teams/marketing-teams';
 /** Khoá app_settings: cặp Sale × team MKT và nguồn yếu đã báo trong khung nào (mỗi cặp 1 lần mỗi khung). */
 export const SOURCE_ALERT_KEY = 'zalo_chot_nguon_v1';
 
-/** Chủ hệ thống đã gắn Zalo (mỗi chat một lần). */
-export async function ownerContacts(db: D1Database, contacts: Contact[]) {
-  const ids = (await db.prepare("SELECT id FROM users WHERE role='owner' AND disabled=0").all<{ id: string }>()).results.map((r) => r.id);
+/** Chủ hệ thống đã gắn Zalo (mỗi chat một lần). only = chỉ các tài khoản web này (người nhận tin thử); mảng rỗng = không ai. */
+export async function ownerContacts(db: D1Database, contacts: Contact[], only?: readonly string[]) {
+  if (only && !only.length) return [];
+  const ids = (await db.prepare("SELECT id FROM users WHERE role='owner' AND disabled=0").all<{ id: string }>()).results.map((r) => r.id).filter((id) => !only || only.includes(id));
   return uniqueChats(contacts.filter((c) => c.active && c.chat_id && c.user_id && ids.includes(c.user_id)));
 }
 

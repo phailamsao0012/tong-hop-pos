@@ -172,9 +172,17 @@ void test('lịch tự chọn: phút không có việc vẫn chỉ một lần �
 void test('gửi thử cho sếp một lần: chữ theo giờ báo cáo sáng; chưa chỉnh lịch thì y như cũ', async () => {
   const f = await fixture();
   await writeZaloSetting(f.db, 'zalo_tick_v1', {});
+  // Chưa chọn người nhận tin thử: không gửi ai (anh Vũ 08/12/2026).
   await f.tick('09:30');
+  assert.ok(!f.messages.some((m) => m.text.startsWith('Gửi thử báo cáo')));
+  f.raw.prepare("UPDATE zalo_contacts SET user_id='u-sep' WHERE id=?").run(f.boss.id);
+  await writeZaloSetting(f.db, 'zalo_settings_v1', { ...DEFAULT_ZALO_SETTINGS, alertTrialUsers: ['u-sep'] });
+  await writeZaloSetting(f.db, 'zalo_tick_v1', {});
+  f.messages.length = 0; await f.tick('09:30');
   assert.ok(f.messages.some((m) => m.chat === f.boss.id && m.text.startsWith('Gửi thử báo cáo 8h (leader nhận lúc 8:00 mỗi sáng)\n')));
   const g = await fixture(custom({ morning: { time: '07:30', repeat: { mode: 'days', days: [1, 2, 3, 4, 5] } } }));
+  g.raw.prepare("UPDATE zalo_contacts SET user_id='u-sep' WHERE id=?").run(g.boss.id);
+  await writeZaloSetting(g.db, 'zalo_settings_v1', { ...DEFAULT_ZALO_SETTINGS, alertTrialUsers: ['u-sep'] });
   await writeZaloSetting(g.db, 'zalo_tick_v1', {});
   await g.tick('09:30');
   assert.ok(g.messages.some((m) => m.chat === g.boss.id && m.text.startsWith('Gửi thử báo cáo 7h30 (leader nhận lúc 7:30 theo lịch đã đặt)\n')));

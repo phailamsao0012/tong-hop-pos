@@ -371,8 +371,9 @@ export async function saveBosses(db: D1Database, ids: string[]) {
   await writeZaloSetting(db, 'zalo_bosses_v1', [...new Set(ids)]);
 }
 /** alertTrial (anh Vũ 08/12/2026, plan chốt theo nguồn): chạy thử cảnh báo tỷ lệ chốt, MẶC ĐỊNH BẬT — mọi tin cảnh báo chỉ gửi chủ hệ thống,
- *  đầu tin ghi "[Thử]"; tắt thì gửi leader / mentor Sale và leader MKT. */
-export const DEFAULT_ZALO_SETTINGS = { morningBrief: true, slotReports: true, idleMinutes: 60, idleFrom: '08:30', idleTo: '21:30', remindBeforeMeetingMin: 60, alertTrial: true };
+ *  đầu tin ghi "[Thử]"; tắt thì gửi leader / mentor Sale và leader MKT.
+ *  alertTrialUsers (anh Vũ 08/12/2026 9h53): mã tài khoản web nhận tin thử; rỗng = không gửi ai. */
+export const DEFAULT_ZALO_SETTINGS = { morningBrief: true, slotReports: true, idleMinutes: 60, idleFrom: '08:30', idleTo: '21:30', remindBeforeMeetingMin: 60, alertTrial: true, alertTrialUsers: [] as string[] };
 export async function readZaloSetting<T>(db: D1Database, key: string, fallback: T): Promise<T> {
   const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(key).first<{ value: string }>();
   try { return row ? JSON.parse(row.value) : fallback; } catch { return fallback; }
@@ -381,8 +382,8 @@ export async function writeZaloSetting(db: D1Database, key: string, value: unkno
   await db.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at').bind(key, JSON.stringify(value), new Date().toISOString()).run();
 }
 export async function saveZaloSettings(db: D1Database, input: typeof DEFAULT_ZALO_SETTINGS) {
-  if (typeof input.morningBrief !== 'boolean' || typeof input.slotReports !== 'boolean' || !Number.isInteger(input.idleMinutes) || input.idleMinutes < 15 || input.idleMinutes > 1440 || !Number.isInteger(input.remindBeforeMeetingMin) || input.remindBeforeMeetingMin < 1 || input.remindBeforeMeetingMin > 1440 || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.idleFrom) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.idleTo) || input.idleFrom >= input.idleTo) fail('Cài đặt không hợp lệ.');
-  const value = { ...Object.fromEntries(Object.keys(DEFAULT_ZALO_SETTINGS).map(k => [k, input[k as keyof typeof input]])), alertTrial: input.alertTrial !== false };
+  if (typeof input.morningBrief !== 'boolean' || typeof input.slotReports !== 'boolean' || !Number.isInteger(input.idleMinutes) || input.idleMinutes < 15 || input.idleMinutes > 1440 || !Number.isInteger(input.remindBeforeMeetingMin) || input.remindBeforeMeetingMin < 1 || input.remindBeforeMeetingMin > 1440 || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.idleFrom) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.idleTo) || input.idleFrom >= input.idleTo || (input.alertTrialUsers != null && (!Array.isArray(input.alertTrialUsers) || input.alertTrialUsers.length > 20 || input.alertTrialUsers.some(id => typeof id !== 'string' || id.length > 80)))) fail('Cài đặt không hợp lệ.');
+  const value = { ...Object.fromEntries(Object.keys(DEFAULT_ZALO_SETTINGS).map(k => [k, input[k as keyof typeof input]])), alertTrial: input.alertTrial !== false, alertTrialUsers: [...new Set(input.alertTrialUsers ?? [])] };
   await writeZaloSetting(db, 'zalo_settings_v1', value);
 }
 export async function webTaskDetail(db: D1Database, actor: Actor, id: string) {

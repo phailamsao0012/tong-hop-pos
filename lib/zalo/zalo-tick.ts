@@ -329,8 +329,9 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
     if (bossYesterday) state.bossY = day;
   }
   if (morningTest) {
-    // Gửi thử một lần cho sếp; sếp bỏ tick "Báo cáo sáng" thì không gửi.
-    const bosses = contacts.filter((c) => c.kind === 'boss' && c.chat_id && receives(recipients, c, 'morning', true));
+    // Gửi thử một lần; sếp bỏ tick "Báo cáo sáng" thì không gửi. Chỉ người nhận tin thử (alertTrialUsers, anh Vũ 08/12/2026: "duy nhất t thôi"); chưa chọn thì không gửi ai.
+    const trialUsers = Array.isArray(settings.alertTrialUsers) ? settings.alertTrialUsers : [];
+    const bosses = contacts.filter((c) => c.kind === 'boss' && c.chat_id && !!c.user_id && trialUsers.includes(c.user_id) && receives(recipients, c, 'morning', true));
     for (const leader of leaders) {
       const numbers = bosses.length ? await (options.morningData ?? zaloMorningData)(leader, day).catch(() => null) : null;
       if (!numbers) continue;
@@ -394,9 +395,10 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
         db.prepare('SELECT value FROM app_settings WHERE key=?').bind(WEB_TEAMS_KEY).first<{ value: string }>(),
         db.prepare('SELECT value FROM app_settings WHERE key=?').bind(SOURCE_ALERT_KEY).first<{ value: string }>(),
       ]);
-      // Chạy thử (cài đặt alertTrial, mặc định bật, anh Vũ 08/12/2026): mọi tin cảnh báo chỉ gửi chủ hệ thống, đầu tin "[Thử]".
+      // Chạy thử (cài đặt alertTrial, mặc định bật, anh Vũ 08/12/2026): mọi tin cảnh báo chỉ gửi chủ hệ thống có tài khoản trong alertTrialUsers, đầu tin "[Thử]".
+      // Chưa chọn người nhận thử: không gửi ai (anh Vũ 9h53 "thử chỉ cho t thấy thôi nha").
       const trial = settings.alertTrial !== false;
-      const owners = trial ? await ownerContacts(db, contacts) : [];
+      const owners = trial ? await ownerContacts(db, contacts, Array.isArray(settings.alertTrialUsers) ? settings.alertTrialUsers : []) : [];
       const saleTeams = parseWebTeams(teamsRow?.value).filter((t) => t.dept === 'sale' && t.memberIds.length);
       const targets = trial ? [] : (await loadReportTargets(db, leaders)).filter((c) => c.dept === 'sale' && c.chat_id);
       const watched = saleTeams.filter((t) => trial ? owners.length > 0 : targets.some((c) => c.team_id === t.id));
