@@ -4,6 +4,7 @@
 // Bản lưu cũ (4 cơ chế theo vùng, posNhomGaMycos, teamNhomGaMycos) chuyển lúc đọc (chuyenBanCu), chỉ ghi lại khi chủ hệ thống bấm Lưu.
 // Chỉ chủ hệ thống đọc / sửa (route app/api/luong/cai-dat). Mỗi lần lưu ghi ai sửa, lúc nào vào chính bản cài đặt và nhật ký audit_log.
 import { POS } from '@/lib/shared/report-model';
+import { LUONG_THANG_KEY, banChoThang, docPhienBan, lichSuHien, luuBan, veBanTruoc, type LichSuSua, type TiLeRieng } from '@/lib/luong/phien-ban';
 import { BO_PHAN_CO_CHE, DU_AN, MA_CO_CHE, POS_DU_AN_TRONG, TEN_CO_CHE, TEN_DU_AN, type BacHoaHong, type BoPhanLuong, type CoChe, type MaCoChe, type PosDuAn } from '@/lib/luong/hoa-hong-rules';
 
 export const LUONG_CO_CHE_KEY = 'luong_co_che_v1';
@@ -195,23 +196,52 @@ export function giuNhanChep(truoc: CaiDatLuong, moi: CaiDatLuu): CaiDatLuong['ch
   return giu;
 }
 
-/** Cài đặt + gán tay trong một lượt đọc (hai dòng app_settings theo khoá chính). */
-export async function readLuongSettings(db: D1Database): Promise<{ caiDat: CaiDatLuong; gan: GanCoChe }> {
-  const rows = await db.prepare('SELECT key, value FROM app_settings WHERE key IN (?,?)').bind(LUONG_CO_CHE_KEY, LUONG_GAN_KEY).all<{ key: string; value: string }>();
+/** Phần đọc ra theo tháng (việc 1 plan 14 việc 09/12/2026): bản áp cho tháng, tỉ lệ riêng, bản đó áp từ tháng nào, lịch sử sửa. */
+export type LuongTheoThang = { caiDat: CaiDatLuong; gan: GanCoChe; rieng: TiLeRieng; apTu: string | null; lichSu: LichSuSua[]; coBanTruoc: boolean };
+
+/** Cài đặt + gán tay trong một lượt đọc (ba dòng app_settings theo khoá chính). `thang` (yyyy-mm): bản áp cho tháng đó; không có = bản gốc. */
+export async function readLuongSettings(db: D1Database, thang: string | null = null): Promise<LuongTheoThang> {
+  const rows = await db.prepare('SELECT key, value FROM app_settings WHERE key IN (?,?,?)').bind(LUONG_CO_CHE_KEY, LUONG_GAN_KEY, LUONG_THANG_KEY).all<{ key: string; value: string }>();
   const get = (k: string) => rows.results.find((r) => r.key === k)?.value;
-  return { caiDat: docCaiDat(get(LUONG_CO_CHE_KEY)), gan: docGan(get(LUONG_GAN_KEY)) };
+  const pb = docPhienBan(get(LUONG_THANG_KEY));
+  const ban = banChoThang(pb, get(LUONG_CO_CHE_KEY) ?? null, thang);
+  return { caiDat: docCaiDat(ban.value), gan: docGan(get(LUONG_GAN_KEY)), rieng: ban.rieng, apTu: ban.tu, lichSu: lichSuHien(pb), coBanTruoc: pb.lichSu.length > 0 };
 }
 
-/** Lưu cài đặt và gán tay (phần nào truyền thì lưu phần đó), kèm ai sửa, lúc nào. Bản lưu gồm coChe, posDuAn, capNhat
- *  và chepTu (nhãn "chép từ" của cơ chế chưa sửa số, giuNhanChep). */
-export async function saveLuongSettings(db: D1Database, input: { caiDat?: CaiDatLuu; gan?: GanCoChe }, boi: string, luc: string) {
+/** Lưu cài đặt, tỉ lệ riêng và gán tay (phần nào truyền thì lưu phần đó), kèm ai sửa, lúc nào. Bản lưu gồm coChe, posDuAn, capNhat
+ *  và chepTu (nhãn "chép từ" của cơ chế chưa sửa số, giuNhanChep). Cài đặt / tỉ lệ riêng: `thang` = áp từ tháng đó trở đi (tháng trước
+ *  giữ), `caThangTruoc` hoặc không có tháng = áp mọi tháng (như trước 09/12/2026). Bản cũ chụp lại để "Về bản trước". */
+export async function saveLuongSettings(db: D1Database, input: { caiDat?: CaiDatLuu; rieng?: TiLeRieng; gan?: GanCoChe; thang?: string | null; caThangTruoc?: boolean }, boi: string, luc: string) {
   const up = 'INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at';
   const stmts: D1PreparedStatement[] = [];
-  if (input.caiDat) {
-    const truoc = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(LUONG_CO_CHE_KEY).first<{ value: string }>();
-    const chepTu = giuNhanChep(docCaiDat(truoc?.value), input.caiDat);
-    stmts.push(db.prepare(up).bind(LUONG_CO_CHE_KEY, JSON.stringify({ coChe: input.caiDat.coChe, posDuAn: input.caiDat.posDuAn, ...(Object.keys(chepTu).length ? { chepTu } : {}), capNhat: { luc, boi } }), luc));
+  if (input.caiDat || input.rieng) {
+    const rows = await db.prepare('SELECT key, value FROM app_settings WHERE key IN (?,?)').bind(LUONG_CO_CHE_KEY, LUONG_THANG_KEY).all<{ key: string; value: string }>();
+    const get = (k: string) => rows.results.find((r) => r.key === k)?.value ?? null;
+    const pb = docPhienBan(get(LUONG_THANG_KEY)), goc = get(LUONG_CO_CHE_KEY);
+    const thang = input.thang ?? null;
+    const hienTai = banChoThang(pb, goc, thang);
+    const truoc = docCaiDat(hienTai.value);
+    const caiDat = input.caiDat ?? { coChe: truoc.coChe, posDuAn: truoc.posDuAn };
+    const chepTu = giuNhanChep(truoc, caiDat);
+    const value = JSON.stringify({ coChe: caiDat.coChe, posDuAn: caiDat.posDuAn, ...(Object.keys(chepTu).length ? { chepTu } : {}), capNhat: { luc, boi } });
+    const moi = luuBan(pb, goc, { value, rieng: input.rieng ?? hienTai.rieng, thang, caThangTruoc: !!input.caThangTruoc, boi, luc });
+    if (moi.goc !== null && moi.goc !== goc) stmts.push(db.prepare(up).bind(LUONG_CO_CHE_KEY, moi.goc, luc));
+    stmts.push(db.prepare(up).bind(LUONG_THANG_KEY, JSON.stringify(moi.s), luc));
   }
   if (input.gan) stmts.push(db.prepare(up).bind(LUONG_GAN_KEY, JSON.stringify(input.gan), luc));
   if (stmts.length) await db.batch(stmts);
+}
+
+/** Về bản trước lần lưu cơ chế gần nhất. Trả lần lưu vừa bỏ (để ghi nhật ký) hoặc null khi không còn bản nào. */
+export async function revertLuongSettings(db: D1Database, luc: string): Promise<LichSuSua | null> {
+  const rows = await db.prepare('SELECT key, value FROM app_settings WHERE key IN (?,?)').bind(LUONG_CO_CHE_KEY, LUONG_THANG_KEY).all<{ key: string; value: string }>();
+  const get = (k: string) => rows.results.find((r) => r.key === k)?.value ?? null;
+  const v = veBanTruoc(docPhienBan(get(LUONG_THANG_KEY)));
+  if (!v) return null;
+  const up = 'INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at';
+  await db.batch([
+    v.goc === null ? db.prepare('DELETE FROM app_settings WHERE key=?').bind(LUONG_CO_CHE_KEY) : db.prepare(up).bind(LUONG_CO_CHE_KEY, v.goc, luc),
+    db.prepare(up).bind(LUONG_THANG_KEY, JSON.stringify(v.s), luc),
+  ]);
+  return v.boLan;
 }

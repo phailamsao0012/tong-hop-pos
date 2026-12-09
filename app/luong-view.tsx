@@ -4,6 +4,8 @@
 // dự án và bộ phận, dòng tổng từng cơ chế. Chỉ chủ hệ thống xem.
 // Số tính ở máy chủ (lib/luong/hoa-hong-report.ts); trang chỉ hiện, sắp xếp, xuất Excel. Bậc thật nằm trong cài đặt, không ở repo.
 import { useMemo, useState } from 'react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { LuongSettingsPanel } from './luong-settings-panel';
 import { ChevronLeft, ChevronRight, Download, ListOrdered, Settings2, Wallet } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { todayVn } from '@/lib/shared/report-time';
@@ -77,6 +79,8 @@ export function LuongView({ onOpenSettings }: { onOpenSettings?: () => void }) {
   const [locDuAn, setLocDuAn] = useState<'all' | DuAn | 'chua-xep'>('all');
   const [locBoPhan, setLocBoPhan] = useState<'all' | BoPhanLuong>('all');
   const [chon, setChon] = useState<DongHoaHong | null>(null);
+  // Sửa cơ chế ngay ở trang Lương (09/12/2026, việc 1): áp từ tháng đang xem trở đi.
+  const [suaCoChe, setSuaCoChe] = useState(false);
   const sort = useSort<SortKey>('tong');
   const rows = useMemo(() => (data?.rows ?? []).filter((r) => hopLoc(r.coChe, locDuAn, locBoPhan) && (locBoPhan === 'all' || r.boPhan === locBoPhan)), [data, locDuAn, locBoPhan]);
   // Dòng tổng theo từng cơ chế (theo đúng bộ lọc), cộng nhóm Chưa xếp dự án nếu có người.
@@ -120,9 +124,16 @@ export function LuongView({ onOpenSettings }: { onOpenSettings?: () => void }) {
         actions={<div className="flex flex-wrap items-center gap-2">
           <ChonThang thang={thang} onChange={setThang} />
           <button type="button" className="btn" onClick={() => void xuatExcel()} disabled={!data?.rows.length}><Download size={14} />Xuất Excel</button>
-          {onOpenSettings && <button type="button" className="btn" onClick={onOpenSettings}><Settings2 size={14} />Cơ chế hoa hồng</button>}
+          {onOpenSettings && <button type="button" className="btn primary" onClick={() => setSuaCoChe(true)}><Settings2 size={14} />Sửa cơ chế</button>}
         </div>} />
       <PosChips posIds={posIds} onChange={setPosIds} />
+      {data?.apTu && <p className="text-[12px] text-ink-3">Tháng {thangText(thang)} tính theo bản cơ chế sửa áp từ tháng {thangText(data.apTu)}.</p>}
+      <Sheet open={suaCoChe} onOpenChange={setSuaCoChe}>
+        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-4xl">
+          <SheetHeader><SheetTitle>Sửa cơ chế · tháng {thangText(thang)}</SheetTitle></SheetHeader>
+          <div className="space-y-4 p-4">{suaCoChe && <LuongSettingsPanel thang={thang} onSaved={reload} />}</div>
+        </SheetContent>
+      </Sheet>
       {error && !data && <ErrorBox error={error} onRetry={reload} />}
       {!data && !error && <ChartCard title="Đang tính hoa hồng"><ThinkingLine /><SkeletonTable rows={6} cols={8} /></ChartCard>}
       {data?.chuaCaiDat && (
@@ -183,7 +194,7 @@ export function LuongView({ onOpenSettings }: { onOpenSettings?: () => void }) {
                       </td>
                       <td className="text-left">
                         <span className="block whitespace-nowrap">{bacDat(r)}</span>
-                        <span className="num block text-[10.5px] text-ink-3">{phanTram(r.phanTram)}</span>
+                        <span className="num block text-[10.5px] text-ink-3">{phanTram(r.phanTram)}{r.phanTramRieng != null && <span className="ml-1 rounded bg-tint-2 px-1 text-[10px] font-semibold text-primary" title="Tỉ lệ riêng của người này, thay % của bậc">riêng</span>}</span>
                       </td>
                       {r.coChe ? <td className="num r text-right">{dong(r.hoaHong)}</td> : (
                         <td className="r text-right">

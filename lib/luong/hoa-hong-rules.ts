@@ -149,3 +149,11 @@ export const goiYCoChe = (boPhan: BoPhanLuong, theoPos: DoanhSoPos[], posDuAn: P
 
 /** % đạt KPI (1 chữ số thập phân); chưa đặt KPI thì null. */
 export const phanTramDat = (doanhSo: number, kpi: number) => (kpi > 0 ? Math.round((doanhSo / kpi) * 1000) / 10 : null);
+
+/** Tỉ lệ riêng của một người (anh Vũ duyệt plan 14 việc 09/12/2026, việc 1): % riêng thay % của bậc / mức thử việc, tính trên toàn bộ
+ *  doanh số (kể cả khi chưa vào bậc nào); thưởng doanh số của bậc giữ nguyên. */
+export function apTiLeRieng(kq: KetQuaHoaHong, doanhSo: number, phanTram: number): KetQuaHoaHong {
+  const ds = Math.max(0, Math.round(doanhSo));
+  const hoaHong = Math.round((phanTram * ds) / 100);
+  return { ...kq, phanTram, hoaHong, tong: hoaHong + kq.thuong };
+}

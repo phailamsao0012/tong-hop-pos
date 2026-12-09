@@ -15,7 +15,7 @@ import { staffTenure } from '@/lib/teams/tenure';
 import { revenueStatsReady } from '@/lib/reports/stats';
 import { readLuongSettings, type CaiDatLuong } from '@/lib/luong/cai-dat';
 import {
-  MA_CO_CHE, TEN_CO_CHE, giaiDoanCuaThang, goiYCoCheLyDo, phanTramDat, posChinhTu, tinhHoaHong,
+  MA_CO_CHE, TEN_CO_CHE, apTiLeRieng, giaiDoanCuaThang, goiYCoCheLyDo, phanTramDat, posChinhTu, tinhHoaHong,
   type BoPhanLuong, type CoChe, type DoanhSoPos, type DuAn, type GiaiDoan, type KetQuaHoaHong, type LyDoGoiY, type MaCoChe, type PosDuAn,
 } from '@/lib/luong/hoa-hong-rules';
 
@@ -43,6 +43,7 @@ export type DongHoaHong = {
   /** Doanh số theo từng POS đang chọn (để mở danh sách đơn đúng POS). */
   theoPos: { posId: string; doanhSo: number; don: number }[];
   kpi: number; phanTramDat: number | null;
+  /** % riêng của người này (09/12/2026), thay % của bậc; null = theo bậc. */ phanTramRieng?: number | null;
 } & KetQuaHoaHong;
 
 export type BaoCaoHoaHong = {
@@ -52,6 +53,8 @@ export type BaoCaoHoaHong = {
   /** Cài đặt còn là bản cũ chuyển lúc đọc (chưa Lưu lần nào theo dự án): cơ chế nào chép bậc từ đâu. */
   chepTu: CaiDatLuong['chepTu'];
   capNhat: CaiDatLuong['capNhat'];
+  /** Bản cơ chế áp cho tháng này áp từ tháng nào (sửa ở trang Lương, 09/12/2026); null = bản gốc (mọi tháng). */
+  apTu: string | null;
   rows: DongHoaHong[];
   tong: { doanhSo: number; donDaNhan: number; hoaHong: number; thuong: number; tong: number; nguoi: number };
   /** Dòng tổng theo từng cơ chế (đủ 8, theo thứ tự MA_CO_CHE). */
@@ -90,7 +93,7 @@ export async function hoaHongReport(db: D1Database, thang: string, pick: string[
   const posIds = pick.filter((p) => valid.includes(p));
   const pos = posIds.length ? posIds : valid, sel = new Set(pos);
   const start = `${thang}-01`, end = lastDay(thang);
-  const { caiDat, gan } = await readLuongSettings(db);
+  const { caiDat, gan, rieng, apTu } = await readLuongSettings(db, thang);
   const nhom = <I,>(id: I, ten: string, list: DongHoaHong[]): TongNhom<I> => ({
     id, ten, nguoi: list.length, doanhSo: list.reduce((s, r) => s + r.doanhSo, 0), hoaHong: list.reduce((s, r) => s + r.hoaHong, 0),
     thuong: list.reduce((s, r) => s + r.thuong, 0), tong: list.reduce((s, r) => s + r.tong, 0),
@@ -99,7 +102,7 @@ export async function hoaHongReport(db: D1Database, thang: string, pick: string[
   const theoCoChe = (rows: DongHoaHong[]) => MA_CO_CHE.map((id) => nhom(id, tenCoChe(id), rows.filter((r) => r.coChe === id)));
   const base: BaoCaoHoaHong = {
     thang, start, end, posIds: pos, chuaCaiDat: !caiDat.coChe.length, chuaSanSang: false,
-    coChe: caiDat.coChe, posDuAn: caiDat.posDuAn, chepTu: caiDat.chepTu, capNhat: caiDat.capNhat, rows: [],
+    coChe: caiDat.coChe, posDuAn: caiDat.posDuAn, chepTu: caiDat.chepTu, capNhat: caiDat.capNhat, apTu, rows: [],
     tong: { doanhSo: 0, donDaNhan: 0, hoaHong: 0, thuong: 0, tong: 0, nguoi: 0 }, theoCoChe: theoCoChe([]), chuaXep: nhom(null, 'Chưa xếp dự án', []), tinhDenLuc: null,
     definitions: DINH_NGHIA,
   };
@@ -182,12 +185,15 @@ export async function hoaHongReport(db: D1Database, thang: string, pick: string[
     const coChe = ma ? caiDat.coChe.find((c) => c.id === ma) ?? null : null;
     const ngayVaoLam = tenure[id]?.joined ?? null;
     const gd = giaiDoanCuaThang(ngayVaoLam, thang);
-    const kq: KetQuaHoaHong = coChe ? tinhHoaHong(coChe, doanhSo, gd.giaiDoan)
+    const kq0: KetQuaHoaHong = coChe ? tinhHoaHong(coChe, doanhSo, gd.giaiDoan)
       : { bac: null, theoThuViec: false, phanTram: 0, hoaHong: 0, thuong: 0, tong: 0, conThieuDeLenBac: null };
+    // Tỉ lệ riêng (09/12/2026): % riêng của người đó thay % của bậc, thưởng doanh số của bậc giữ nguyên.
+    const phanTramRieng = coChe && rieng[id] !== undefined ? rieng[id] : null;
+    const kq = phanTramRieng === null ? kq0 : apTiLeRieng(kq0, doanhSo, phanTramRieng);
     rows.push({
       id, ten, boPhan: p.boPhan, daNghi: p.daNghi, posChinh, vanPhong, vanPhongNguon, coChe: ma, goiY, ganTay: !!ganTay, lyDoGoiY: g.lyDo, duAnGoiY: g.duAn, theoDuAn: g.theoDuAn, coCaiDat: !!coChe,
       ngayVaoLam, giaiDoan: gd.giaiDoan, chuaRoNgayVao: gd.chuaRoNgayVao, doanhSo, donDaNhan, theoPos: theoPos.map(({ posId, doanhSo: ds, don }) => ({ posId, doanhSo: ds, don })),
-      kpi: coChe?.kpi ?? 0, phanTramDat: coChe ? phanTramDat(doanhSo, coChe.kpi) : null, ...kq,
+      kpi: coChe?.kpi ?? 0, phanTramDat: coChe ? phanTramDat(doanhSo, coChe.kpi) : null, ...kq, phanTramRieng,
     });
   }
   rows.sort((a, b) => b.tong - a.tong || b.doanhSo - a.doanhSo || a.ten.localeCompare(b.ten, 'vi'));
