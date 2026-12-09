@@ -190,3 +190,24 @@ void test('S1: Mentor tìm tên khách, không dò bằng vài số điện tho�
   assert.ok((await search('Khách ảo')).length>0);
  } finally {raw.close();}
 });
+
+void test('Đợt D: nhánh khách của Team của tôi chạy luồng nặng, lượt trùng dùng chung; bảng nhân viên giữ luồng thường', async () => {
+  const { isHeavyQuery } = await import('../lib/shared/heavy-query');
+  const { raw, db } = fixture();
+  try {
+    const seen: { sql: string; heavy: boolean }[] = [];
+    const spy = new Proxy(db, { get(target, key) {
+      if (key === 'prepare') return (sql: string) => { seen.push({ sql, heavy: isHeavyQuery() }); return target.prepare(sql); };
+      const v = Reflect.get(target, key) as unknown;
+      return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(target) : v;
+    } }) as D1Database;
+    const [a, b] = await Promise.all([mentorReport(spy, user, request()), mentorReport(spy, user, request())]);
+    assert.deepEqual(await a.json(), await b.json());
+    const scoped = seen.filter((s) => s.sql.includes('scoped_orders'));
+    assert.equal(scoped.length, 1, 'hai lượt trùng chỉ chạy một câu');
+    assert.ok(scoped.every((s) => s.heavy));
+    seen.length = 0;
+    assert.equal((await mentorReport(spy, user, request('/api/reports/staff-compare'))).status, 200);
+    assert.ok(seen.length > 0 && seen.every((s) => !s.heavy));
+  } finally { raw.close(); }
+});

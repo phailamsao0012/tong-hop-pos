@@ -7,6 +7,7 @@ import { CLOSED, revenueDate } from '@/lib/reports/stats';
 import { COUNTED_STAFF, WORKING, teamFilter, webTeamMembers } from '@/lib/teams/team';
 import { WEB_TEAM_ID } from '@/lib/teams/web-teams';
 import { POS } from '@/lib/shared/report-model';
+import { HEAVY_TIMEOUT_MS, heavyQuery, singleFlight, withTimeout } from '@/lib/shared/heavy-query';
 
 type ScopeUser = Access & { userId: string };
 const ph = (ids: readonly string[]) => ids.map(() => '?').join(',');
@@ -69,8 +70,28 @@ export function mentorOrdersQuery(posIds: string[], ids: string[], start: string
  *  (?mentorView=1, cần được xem trang 'mentor'; anh Vũ 07/12/2026 tick trang nào xem được trang đó). */
 export const isMentorRequest = (user: Access, request: Request) => (user.role === 'mentor' && !user.teamScope) || mentorPage(user, request.method, new URL(request.url));
 
+// Đợt D (09/12/2026): nhánh khách của Team của tôi (customers, care, customer-detail…) từng chạy 307–321 s trên luồng đọc thường,
+// mọi câu khác xếp hàng sau nó. Chạy trên luồng đọc nặng của PC, quá HEAVY_TIMEOUT_MS thì trả 503; cùng người cùng URL đang tính
+// thì chờ chung. Bảng nhân viên (staff-compare / staff-detail) đọc stats_daily, nhẹ, giữ luồng thường.
+const mentorFlights = singleFlight<Response>();
+const MENTOR_LIGHT = new Set(['/api/reports/staff-compare', '/api/reports/staff-detail']);
+
 /** Route Mentor có hợp đồng riêng, chỉ được dùng bởi Team của tôi. Không cache phạm vi HR. */
 export async function mentorReport(db: D1Database, user: ScopeUser, request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  if (MENTOR_LIGHT.has(url.pathname)) return mentorReportRun(db, user, request);
+  const key = `${user.userId}|${request.method}|${url.pathname}?${url.searchParams}`;
+  try {
+    const shared = await withTimeout(mentorFlights.run(key, () => heavyQuery(() => mentorReportRun(db, user, request))), HEAVY_TIMEOUT_MS, 'mentor timeout');
+    return shared.clone();
+  } catch (e) {
+    if ((e as Error)?.message !== 'mentor timeout') throw e;
+    console.warn('mentor quá 60 s', url.pathname);
+    return Response.json({ error: 'Danh sách đang tính lâu, thử lại sau ít phút.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
+}
+
+async function mentorReportRun(db: D1Database, user: ScopeUser, request: Request): Promise<Response> {
   const scoped = scopeApi(user, request.method, new URL(request.url));
   if (scoped.blocked || !MENTOR_REPORTS.includes(scoped.url.pathname)) return Response.json({ error: scoped.blocked ?? 'Không có quyền.' }, { status: 403 });
   const p = scoped.url.searchParams, today = todayVn(), month = today.slice(0, 7);
