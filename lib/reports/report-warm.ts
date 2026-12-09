@@ -5,6 +5,7 @@ import { withSegLens } from '@/lib/shared/seg-lens';
 import { parseTrendsParams, trendsBody } from '@/lib/reports/trends-report';
 import { callsReport, parseCallsParams } from '@/lib/reports/calls-report';
 import { careReport, parseCareParams } from '@/lib/reports/care-report';
+import { heavyQuery } from '@/lib/shared/heavy-query';
 
 /** Ba báo cáo tính lại bằng hàm riêng (warmBody, không cần phiên người xem). */
 export const WARM_BODY_PATHS = new Set(['/api/reports/trends', '/api/reports/calls', '/api/reports/care']);
@@ -34,7 +35,9 @@ export function pickWarm(entries: RecentReport[], now: number, max = WARM_MAX, r
 export async function warmBody(url: URL): Promise<string | null> {
   if (!WARM_BODY_PATHS.has(url.pathname)) return null;
   const p = url.searchParams;
-  return withSegLens(url, async () => {
+  // Đợt C (09/12/2026): lượt làm nóng chạy trên luồng đọc nặng của PC như lượt làm nóng bằng route, không chiếm luồng thường
+  // (PC đo 9h28: lượt làm nóng xu hướng/cuộc gọi 9–19 s chiếm r3–r6, ô nhẹ phải chờ).
+  return heavyQuery(() => withSegLens(url, async () => {
     if (url.pathname === '/api/reports/trends') {
       const opts = parseTrendsParams(p);
       return 'error' in opts ? null : JSON.stringify(await trendsBody(opts));
@@ -46,5 +49,5 @@ export async function warmBody(url: URL): Promise<string | null> {
     const opts = parseCareParams(p);
     // Tìm kiếm theo tên/SĐT là mỗi người một kiểu, không làm nóng.
     return 'error' in opts || opts.q ? null : JSON.stringify(await careReport(opts));
-  });
+  }));
 }

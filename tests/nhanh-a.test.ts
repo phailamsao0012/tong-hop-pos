@@ -18,7 +18,8 @@ function fresh() {
   db.close();
   return file;
 }
-const SLOW = 'WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x<10000000) SELECT count(*) AS n, ? AS tag FROM c';
+// 30 triệu dòng (~3–5 s): đủ trên 1 giây cả khi máy kiểm bận (10 triệu từng ra 972 ms).
+const SLOW = 'WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x<30000000) SELECT count(*) AS n, ? AS tag FROM c';
 
 void test('A6: câu trên 1 giây ghi log kèm đường dẫn, ms, 200 ký tự SQL; không ghi giá trị bind; câu nhanh không ghi', { timeout: 60000 }, async () => {
   assert.equal(queryOrigin(), '');

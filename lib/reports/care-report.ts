@@ -17,6 +17,22 @@ const CARE_SORTS: Record<string, string> = {
   name: 'c.name COLLATE NOCASE ASC',
 };
 
+// Đợt C (09/12/2026, plan docs/plans/2026-12-09-nhanh-nhu-pancake): chỉ mục bao phủ cho khách đã phân công, để đếm tổng, đếm theo
+// nhân viên và chọn trang danh sách chỉ đọc chỉ mục, không đọc cả dòng khách (đo trên bộ ảo 600k khách: 250 ms → 20–35 ms mỗi câu).
+// Tạo một lần mỗi tiến trình nếu chưa có (cũng có ở drizzle/0059).
+export const CARE_INDEX_SQL = 'CREATE INDEX IF NOT EXISTS idx_pos_customers_care ON pos_customers (assigned_user_id,pos_id,last_note_at,succeed_order_count,purchased_amount,phone,id) WHERE assigned_user_id IS NOT NULL';
+const careIndex = new WeakMap<D1Database, Promise<boolean>>();
+export function ensureCareIndex(db: D1Database): Promise<boolean> {
+  let p = careIndex.get(db);
+  if (!p) {
+    const t0 = Date.now();
+    p = db.prepare(CARE_INDEX_SQL).run().then(() => { const ms = Date.now() - t0; if (ms > 1000) console.log(`tạo idx_pos_customers_care ${ms} ms`); return true; })
+      .catch((e: unknown) => { console.error('idx_pos_customers_care lỗi', e); return false; });
+    careIndex.set(db, p);
+  }
+  return p;
+}
+
 export type CareOpts = { posIds: string[]; assigned: string; q: string; minDays: number; size: number; page: number; sort: string; basket?: CareBasket };
 
 /** Đọc bộ lọc từ URL (route và lượt làm nóng cache dùng chung); POS sai thì trả câu báo lỗi. */
@@ -55,11 +71,15 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
   // Lọc theo hàng đã mua: nối customer_stats theo khoá pos:phone (một dòng mỗi khách), chỉ khi có chọn.
   if (basket !== 'all') where.push(`c.phone IS NOT NULL AND EXISTS (SELECT 1 FROM customer_stats cs WHERE cs.id=c.pos_id||':'||c.phone${careBasketSql(basket)})`);
   const whereSql = `WHERE ${where.join(' AND ')}${tf}`;
+  await ensureCareIndex(env.DB);
 
+  // Danh sách: chọn mã khách của trang trước (chỉ đọc chỉ mục khi sắp theo lần note), rồi mới đọc đủ cột của đúng các khách đó.
+  // Cùng điều kiện, cùng thứ tự, cùng trang như câu cũ.
   const [list, summary, staff, names, shops] = await env.DB.batch([
     env.DB.prepare(`SELECT c.id, c.pos_id, c.customer_id, c.name, c.phone, c.assigned_user_id, c.level, c.order_count, c.succeed_order_count, c.purchased_amount, c.last_order_at, c.inserted_at, c.tags_json, c.note_count, c.last_note_at,
         CASE WHEN c.last_note_at IS NULL THEN NULL ELSE CAST(julianday('now') - julianday(c.last_note_at) AS INTEGER) END AS days_since_note
-      FROM pos_customers c ${whereSql} ORDER BY ${CARE_SORTS[sort]}, c.id LIMIT ? OFFSET ?`).bind(...binds, size, (page - 1) * size),
+      FROM pos_customers c WHERE c.id IN (SELECT c.id FROM pos_customers c ${whereSql} ORDER BY ${CARE_SORTS[sort]}, c.id LIMIT ? OFFSET ?)
+      ORDER BY ${CARE_SORTS[sort]}, c.id`).bind(...binds, size, (page - 1) * size),
     env.DB.prepare(`SELECT COUNT(*) AS total, SUM(c.last_note_at IS NULL) AS never_noted, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over20, SUM(c.succeed_order_count>0) AS buyers, SUM(c.purchased_amount) AS purchased
       FROM pos_customers c ${whereSql}`).bind(cutoff(20), ...binds),
     // Theo nhân viên được phân công (không phụ thuộc bộ lọc nhân viên/tìm kiếm/N ngày, chỉ theo POS + nhóm).

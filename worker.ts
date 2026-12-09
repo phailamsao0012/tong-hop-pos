@@ -304,8 +304,14 @@ async function batchReports(request: Request, env: Cloudflare.Env, ctx: Executio
     // Chỉ chuyển cookie/accept: giữ nguyên header của POST (content-type, content-length) cho một GET làm handler chờ body mãi.
     const h = new Headers(); const ck = request.headers.get('cookie'); if (ck) h.set('cookie', ck); h.set('accept', 'application/json');
     const sub = new Request(r.url.toString(), { method: 'GET', headers: h });
+    const subStarted = Date.now();
     try {
       const res = await cachedReport(sub, env, ctx, subUrl.pathname, () => withSegLens(r.url, () => handler.fetch(sub, env, ctx)), user);
+      // Sổ lượt xem cho từng URL con (Đợt C 09/12/2026: trước đây lượt đi qua gộp báo cáo không vào sổ, vd. /api/reports/care).
+      if (VIEW_LOG_API.test(subUrl.pathname)) {
+        const sp = r.url.searchParams;
+        ctx.waitUntil(logView(env.DB, { at: new Date().toISOString(), userId: user.userId, kind: 'api', view: cleanApiPath(subUrl.pathname), period: periodOfParams(sp), pos: cleanPos(sp.get('posIds') ?? ''), team: cleanTeam(sp.get('team') ?? ''), dept: '', metric: '', ms: Date.now() - subStarted }));
+      }
       // Lượt xuất / mở hồ sơ đi qua gộp báo cáo cũng phải vào nhật ký như gọi riêng.
       const kind = classifyApi('GET', subUrl.pathname, subUrl.searchParams);
       if (kind) ctx.waitUntil(audit({ ...kind, userId: user.userId, email: user.email, name: user.displayName, detail: scrubSearch(subUrl.search), status: res.status, request }));
