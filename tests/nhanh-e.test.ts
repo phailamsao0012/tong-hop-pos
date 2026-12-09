@@ -7,11 +7,11 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { env } from 'cloudflare:workers';
-import { BACKGROUND_TIMEOUT_MS, backgroundQuery, heavyQuery, heavyTimeoutMs, isHeavyQuery } from '../lib/shared/heavy-query';
-import { HEAVY_ROUTES, heavyRoute, isHeavyRoute } from '../lib/shared/heavy-route';
+import { BACKGROUND_TIMEOUT_MS, backgroundQuery, backgroundTimeoutMs, heavyQuery, isHeavyQuery } from '../lib/shared/heavy-query';
+import { HEAVY_ROUTES, OVERVIEW_LIGHT_DAYS, heavyRoute, isHeavyRoute } from '../lib/shared/heavy-route';
 import { STATS_RANGE_DAYS, dayRanges, rebuildStats, type DirtyBuckets } from '../lib/reports/stats';
 import { cskhBadge } from '../lib/reports/cskh-badge';
-import { openD1 } from '../pc/d1';
+import { BACKGROUND_LANES, HEAVY_LANES, openD1 } from '../pc/d1';
 import { demoWorld, emptyDb } from './support/d1-sqlite';
 
 const dir = mkdtempSync(join(tmpdir(), 'nhanh-e-'));
@@ -25,29 +25,50 @@ function fresh() {
 }
 const SLOW = 'WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x<30000000) SELECT count(*) AS n FROM c';
 
-void test('việc nền: câu đọc là câu nặng với giới hạn riêng; heavyQuery bên trong theo giới hạn báo cáo', () => {
-  assert.equal(heavyTimeoutMs(), undefined);
+void test('việc nền: có giới hạn riêng, không phải câu nặng; heavyQuery bên trong là câu nặng', () => {
+  assert.equal(backgroundTimeoutMs(), undefined);
   assert.equal(BACKGROUND_TIMEOUT_MS, 300_000);
-  assert.deepEqual(backgroundQuery(() => [isHeavyQuery(), heavyTimeoutMs()]), [true, 300_000]);
-  assert.deepEqual(backgroundQuery(() => heavyQuery(() => [isHeavyQuery(), heavyTimeoutMs()])), [true, undefined]);
-  assert.deepEqual(heavyQuery(() => [isHeavyQuery(), heavyTimeoutMs()]), [true, undefined]);
+  assert.deepEqual(backgroundQuery(() => [isHeavyQuery(), backgroundTimeoutMs()]), [false, 300_000]);
+  assert.deepEqual(backgroundQuery(() => heavyQuery(() => [isHeavyQuery(), backgroundTimeoutMs()])), [true, undefined]);
+  assert.deepEqual(heavyQuery(() => [isHeavyQuery(), backgroundTimeoutMs()]), [true, undefined]);
 });
 
-void test('PC: việc nền chạy trên luồng nặng và bị cắt theo giới hạn của việc nền', { timeout: 60000 }, async () => {
-  const db = await openD1(fresh(), { readers: 4, heavyTimeoutMs: 600000, readerCloseMs: 300 });
+void test('PC 6 luồng: r1–r2 nặng, r3 nền, r4–r6 nhẹ; đồng bộ giữ luồng nền thì câu nhẹ và báo cáo nặng vẫn trả ngay', { timeout: 60000 }, async () => {
+  assert.equal(HEAVY_LANES, 2); assert.equal(BACKGROUND_LANES, 1);
+  const lines: string[] = [];
+  const db = await openD1(fresh(), { readers: 6, readerCloseMs: 300, onSlow: (l) => lines.push(l) });
   try {
+    // Hai câu nền dài (giả lượt đồng bộ) xếp trên luồng nền.
+    const sync = [1, 2].map(() => backgroundQuery(() => db.prepare(SLOW).first()));
+    await new Promise((r) => setTimeout(r, 100));
     const t0 = Date.now();
-    await assert.rejects(backgroundQuery(() => db.prepare(SLOW).first(), 700), /quá 1 giây, đã dừng chờ/);
-    assert.ok(Date.now() - t0 < 2500, 'giới hạn việc nền thắng giới hạn mặc định');
-    assert.deepEqual(await backgroundQuery(() => db.prepare('SELECT v FROM t').first()), { v: 'a' });
-    assert.equal(db.stats().heavy, 2);
+    // Huy hiệu CSKH / Tổng quan Hôm nay (câu thường) và báo cáo nặng không xếp sau đồng bộ.
     assert.deepEqual(await db.prepare('SELECT v FROM t').first(), { v: 'a' });
-    assert.equal(db.stats().heavy, 2, 'câu thường không đi luồng nặng');
+    assert.deepEqual(await heavyQuery(() => db.prepare('SELECT count(*) AS n FROM t').first()), { n: 1 });
+    assert.ok(Date.now() - t0 < 500, `trả ngay (${Date.now() - t0} ms)`);
+    for (const p of sync) assert.ok(await p);
+    assert.equal(db.stats().background, 2);
+    assert.equal(db.stats().heavy, 1);
+    const syncLines = lines.filter((l) => l.includes('WITH RECURSIVE'));
+    assert.equal(syncLines.length, 2);
+    for (const l of syncLines) assert.match(l, /pc-sqlite-r3:/, l);
+    assert.match(syncLines[1], /chờ luồng [1-9]\d+ ms/, 'câu nền thứ hai chờ câu thứ nhất trên cùng luồng r3');
   } finally { await db.close(); }
 });
 
-void test('route nặng: danh sách theo log PC, chỉ GET, mỗi đường dẫn có route thật', () => {
-  for (const p of ['/api/reports/overview', '/api/reports/care', '/api/reports/care/ladder', '/api/reports/calls', '/api/reports/cskh-badge',
+void test('PC: việc nền bị cắt theo giới hạn riêng; ít luồng thì dùng chung luồng nặng', { timeout: 60000 }, async () => {
+  const db = await openD1(fresh(), { readers: 3, heavyTimeoutMs: 600000, readerCloseMs: 300 });
+  try {
+    const t0 = Date.now();
+    await assert.rejects(backgroundQuery(() => db.prepare(SLOW).first(), 700), /quá 1 giây, đã dừng chờ \(pc-sqlite-r[12]\)/);
+    assert.ok(Date.now() - t0 < 2500);
+    assert.deepEqual(await db.prepare('SELECT v FROM t').first(), { v: 'a' });
+    assert.equal(db.stats().background, 1);
+  } finally { await db.close(); }
+});
+
+void test('route nặng: danh sách theo log PC, chỉ GET, mỗi đường dẫn có route thật; Tổng quan kỳ ngắn và huy hiệu CSKH đi luồng nhẹ', () => {
+  for (const p of ['/api/reports/care', '/api/reports/care/ladder', '/api/reports/calls',
     '/api/reports/pancake-ref', '/api/targets/pos-share', '/api/staff-tenure', '/api/marketing/analytics']) {
     assert.ok(HEAVY_ROUTES.has(p), p);
     assert.equal(isHeavyRoute('GET', p), true);
@@ -55,6 +76,17 @@ void test('route nặng: danh sách theo log PC, chỉ GET, mỗi đường dẫ
   }
   for (const p of HEAVY_ROUTES) assert.ok(existsSync(join('app', p, 'route.ts')), p);
   assert.equal(isHeavyRoute('GET', '/api/reports/staff-compare'), false);
+  assert.equal(isHeavyRoute('GET', '/api/reports/cskh-badge'), false, 'huy hiệu CSKH đi luồng nhẹ');
+  // Tổng quan: kỳ ngắn đi luồng nhẹ, kỳ dài hơn 7 ngày hoặc lọc nhóm sản phẩm đi luồng nặng.
+  assert.equal(OVERVIEW_LIGHT_DAYS, 7);
+  const ov = (q: string) => isHeavyRoute('GET', '/api/reports/overview', new URLSearchParams(q));
+  assert.equal(ov('start=2026-12-09&end=2026-12-09'), false, 'Hôm nay');
+  assert.equal(ov('start=2026-12-03&end=2026-12-09'), false, '7 ngày');
+  assert.equal(ov('start=2026-12-02&end=2026-12-09'), true, '8 ngày');
+  assert.equal(ov('start=2026-12-01&end=2026-12-09&productSegment=all'), true, 'tháng này');
+  assert.equal(ov('start=2026-12-09&end=2026-12-09&productSegment=all'), false);
+  assert.equal(ov('start=2026-12-09&end=2026-12-09&productSegment=ga'), true, 'thẻ nhóm sản phẩm');
+  assert.equal(ov('branches=1'), false);
 });
 
 void test('route nặng: cùng khoá tính một lần trên luồng nặng, mỗi người nhận bản riêng; quá giờ trả 503', async () => {

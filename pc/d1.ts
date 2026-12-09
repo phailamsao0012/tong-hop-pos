@@ -3,7 +3,7 @@
 // cho phép đọc song song); câu ghi, batch có ghi và exec đi qua một luồng ghi duy nhất. Kết quả, lỗi, meta giữ đúng dạng D1.
 import { Worker } from 'node:worker_threads';
 import { bindValue, handle, openConn, type Bound, type Conn, type Reply, type Request } from './d1-core';
-import { HEAVY_TIMEOUT_MS, heavyTimeoutMs, isHeavyQuery } from '../lib/shared/heavy-query';
+import { HEAVY_TIMEOUT_MS, backgroundTimeoutMs, isHeavyQuery } from '../lib/shared/heavy-query';
 import { SLOW_QUERY_MS, queryOrigin, slowQueryLine } from '../lib/shared/query-origin';
 
 export type PcD1Options = {
@@ -20,9 +20,12 @@ export type PcD1Options = {
 };
 /** Số luồng đọc dành cho câu nặng (Đầu não 08/12/2026: tối đa 2/6). */
 export const HEAVY_LANES = 2;
+/** Luồng đọc riêng của việc nền (đồng bộ, cron), sau các luồng nặng (đợt E 09/12/2026): với 6 luồng là r1–r2 nặng, r3 nền, r4–r6 nhẹ.
+ *  Ít luồng quá (dưới HEAVY_LANES + 2) thì việc nền dùng chung luồng nặng. */
+export const BACKGROUND_LANES = 1;
 /** Tắt web: luồng đọc đóng tối đa 10 s rồi dừng hẳn; luồng ghi chờ tối đa 30 s (SQLite WAL tự lùi giao dịch dở). */
 const READER_CLOSE_MS = 10_000, WRITER_CLOSE_MS = 30_000;
-export type PcD1 = D1Database & { close(): Promise<void>; stats(): { reads: number; writes: number; rerouted: number; heavy: number } };
+export type PcD1 = D1Database & { close(): Promise<void>; stats(): { reads: number; writes: number; rerouted: number; heavy: number; background: number } };
 
 const READ = /^\s*(?:SELECT|WITH|VALUES)\b/i;
 const WRITE_WORD = /\b(?:INSERT|UPDATE|DELETE|REPLACE\s+INTO|CREATE|DROP|ALTER)\b/i;
@@ -152,12 +155,15 @@ export async function openD1(file: string, opts: PcD1Options = {}): Promise<PcD1
     readers = Array.from({ length: n }, (_, i) => workerLane(url, file, true, `pc-sqlite-r${i + 1}`));
   }
   const learnedWrites = new Set<string>();
-  const stats = { reads: 0, writes: 0, rerouted: 0, heavy: 0 };
+  const stats = { reads: 0, writes: 0, rerouted: 0, heavy: 0, background: 0 };
   // Câu nặng (lib/shared/heavy-query.ts) chỉ chạy trên HEAVY_LANES luồng đầu và bị cắt sau HEAVY_TIMEOUT_MS; câu thường dùng các luồng còn lại
   // (ít luồng quá thì dùng chung). Sự cố 08/12/2026: 6–8 câu khách hàng chiếm hết 6 luồng, mọi trang và đồng bộ phải xếp hàng.
   const least = (list: Lane[]) => list.reduce((a, b) => (b.pending() < a.pending() ? b : a));
   const heavyLanes = () => readers.slice(0, Math.min(HEAVY_LANES, readers.length));
-  const pick = () => least(readers.length > HEAVY_LANES ? readers.slice(HEAVY_LANES) : readers);
+  const ownBackground = readers.length >= HEAVY_LANES + BACKGROUND_LANES + 1;
+  const backgroundLanes = () => (ownBackground ? readers.slice(HEAVY_LANES, HEAVY_LANES + BACKGROUND_LANES) : heavyLanes());
+  const lightFrom = ownBackground ? HEAVY_LANES + BACKGROUND_LANES : HEAVY_LANES;
+  const pick = () => least(readers.length > lightFrom ? readers.slice(lightFrom) : readers);
 
   /** Chạy trên luồng đọc nếu là câu đọc; luồng đọc từ chối vì chỉ đọc thì nhớ câu đó và chạy lại trên luồng ghi. */
   const slowLog = opts.onSlow ?? ((line: string) => console.warn(line));
@@ -167,9 +173,13 @@ export async function openD1(file: string, opts: PcD1Options = {}): Promise<PcD1
     if (!read) { stats.writes++; return writer.run(req, undefined, slow); }
     stats.reads++;
     const heavy = isHeavyQuery();
+    const background = heavy ? undefined : backgroundTimeoutMs();
     if (heavy) stats.heavy++;
+    if (background !== undefined) stats.background++;
     try {
-      return await (heavy ? least(heavyLanes()).run(req, heavyTimeoutMs() ?? opts.heavyTimeoutMs ?? HEAVY_TIMEOUT_MS, slow) : pick().run(req, undefined, slow));
+      return await (heavy ? least(heavyLanes()).run(req, opts.heavyTimeoutMs ?? HEAVY_TIMEOUT_MS, slow)
+        : background !== undefined ? least(backgroundLanes()).run(req, background, slow)
+          : pick().run(req, undefined, slow));
     } catch (e) {
       if (!(e as { readonlyConn?: boolean }).readonlyConn) throw e;
       for (const s of sqls) learnedWrites.add(s);

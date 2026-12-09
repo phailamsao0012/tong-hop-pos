@@ -160,7 +160,7 @@ const cacheKeys = (role: string, version: string, url: string, scope = '') => {
 };
 /** Route có câu nặng (lib/shared/heavy-route.ts, đợt E 09/12/2026): chạy trên luồng nặng, quá giờ trả 503, cùng người cùng URL tính một lần. */
 function heavyRun(request: Request, pathname: string, user: SessionUser | null, run: () => Promise<Response>) {
-  if (!user || !isHeavyRoute(request.method, pathname)) return run();
+  if (!user || !isHeavyRoute(request.method, pathname, new URL(request.url).searchParams)) return run();
   return heavyRoute(`${user.userId}>${user.actingAs?.ownerId ?? ''}|${request.url}`, run);
 }
 async function cachedReport(request: Request, env: Cloudflare.Env, ctx: ExecutionContext, pathname: string, run: () => Promise<Response>, user: SessionUser | null = null) {

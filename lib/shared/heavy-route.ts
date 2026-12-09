@@ -9,14 +9,26 @@ export const HEAVY_ROUTES: ReadonlySet<string> = new Set([
   '/api/reports/care',
   '/api/reports/care/ladder',
   '/api/reports/calls',
-  '/api/reports/cskh-badge',
   '/api/reports/pancake-ref',
   '/api/targets/pos-share',
   '/api/staff-tenure',
   '/api/marketing/analytics',
 ]);
 
-export const isHeavyRoute = (method: string, pathname: string) => method === 'GET' && HEAVY_ROUTES.has(pathname);
+/** Tổng quan là trang mở nhiều nhất: chỉ kỳ dài hơn OVERVIEW_LIGHT_DAYS ngày hoặc có lọc nhóm sản phẩm mới đi luồng nặng; kỳ ngắn
+ *  (Hôm nay, 7 ngày) đi luồng nhẹ như cũ (Đầu não kiểm đợt E 09/12/2026). cskh-badge không ở đây: câu đếm đã đọc thẳng chỉ mục. */
+export const OVERVIEW_LIGHT_DAYS = 7;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+function overviewHeavy(params: URLSearchParams) {
+  const seg = params.get('productSegment');
+  if (seg && seg !== 'all') return true;
+  const start = params.get('start') ?? '', end = params.get('end') ?? '';
+  if (!DAY.test(start) || !DAY.test(end)) return false;
+  return (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000 + 1 > OVERVIEW_LIGHT_DAYS;
+}
+
+export const isHeavyRoute = (method: string, pathname: string, params: URLSearchParams = new URLSearchParams()) =>
+  method === 'GET' && HEAVY_ROUTES.has(pathname) && (pathname !== '/api/reports/overview' || overviewHeavy(params));
 
 const flights = singleFlight<Response>();
 const TIMEOUT = 'heavy route timeout';
