@@ -7,6 +7,8 @@
 // trả lý do để ghi vào bảng việc ở Cài đặt, không ném lỗi ra trang.
 import { env } from 'cloudflare:workers';
 import { CLAUDE_MODEL, addSpend, budgetLeft, claudeClient, usageOf } from '@/lib/ai/claude';
+import { cachedAiCred, loadAiCred, type AiCred } from '@/lib/ai/ai-cred';
+import { isDemo } from '@/lib/demo/mode';
 
 export const WORKERS_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 export type AiSource = 'workers' | 'claude' | 'ollama';
@@ -16,6 +18,11 @@ export type AiPick = { source: AiSource; model: string; run: (chat: AiChat) => P
 
 type Env = { AI?: Ai; THP_AI_SOURCE?: string; CF_AI_ACCOUNT_ID?: string; CF_AI_TOKEN?: string; OLLAMA_URL?: string; OLLAMA_MODEL?: string; ANTHROPIC_API_KEY?: string };
 
+/** Biến môi trường ưu tiên; thiếu cả hai thì lấy khoá nhập trên web (Cài đặt > Hệ thống, lib/ai/ai-cred.ts, 09/12/2026). */
+export function withSavedCred(e: Env, cred: Pick<AiCred, 'accountId' | 'token'> | null): Env {
+  return e.CF_AI_ACCOUNT_ID && e.CF_AI_TOKEN || !cred ? e : { ...e, CF_AI_ACCOUNT_ID: cred.accountId, CF_AI_TOKEN: cred.token };
+}
+
 /** Chọn nguồn theo cấu hình (thuần, để test): trả nguồn sẽ dùng hoặc lý do tắt. */
 export function chooseAiSource(e: Env): { source: AiSource; via?: 'binding' | 'rest' } | { source: null; reason: string } {
   const want = (e.THP_AI_SOURCE ?? '').trim().toLowerCase();
@@ -23,7 +30,7 @@ export function chooseAiSource(e: Env): { source: AiSource; via?: 'binding' | 'r
   if (!want || want === 'workers') {
     if (e.AI) return { source: 'workers', via: 'binding' };
     if (e.CF_AI_ACCOUNT_ID && e.CF_AI_TOKEN) return { source: 'workers', via: 'rest' };
-    return { source: null, reason: 'chưa gắn Workers AI (thiếu CF_AI_ACCOUNT_ID / CF_AI_TOKEN)' };
+    return { source: null, reason: 'thiếu khoá Workers AI (nhập ở ô ngay trên)' };
   }
   if (want === 'claude') return e.ANTHROPIC_API_KEY ? { source: 'claude' } : { source: null, reason: 'chưa có khoá Claude API (ANTHROPIC_API_KEY)' };
   return e.OLLAMA_URL && e.OLLAMA_MODEL ? { source: 'ollama' } : { source: null, reason: 'chưa cấu hình mô hình trên PC (OLLAMA_URL, OLLAMA_MODEL)' };
@@ -37,7 +44,15 @@ async function postJson(url: string, body: unknown, headers: Record<string, stri
 }
 const text = (v: unknown): string => typeof v === 'string' ? v : v === null || v === undefined ? '' : JSON.stringify(v);
 
-export function pickAi(e: Env = env as unknown as Env): AiPick {
+/** Đọc khoá đã lưu (nhớ 5 phút) rồi chọn nguồn. Các việc AI gọi hàm này. */
+export async function pickAiReady(db: D1Database = env.DB): Promise<AiPick> {
+  await loadAiCred(db).catch(() => null);
+  return pickAi();
+}
+
+export function pickAi(base: Env = env as unknown as Env): AiPick {
+  // Bản demo không dùng khoá nhập trên web (ô chỉ để xem thử, khoá giả), nên không bao giờ gọi AI thật.
+  const e = isDemo() ? base : withSavedCred(base, cachedAiCred());
   const c = chooseAiSource(e);
   if (!c.source) return c;
   if (c.source === 'workers') {

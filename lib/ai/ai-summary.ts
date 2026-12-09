@@ -5,7 +5,7 @@ import { env } from 'cloudflare:workers';
 import { overviewReport } from '@/lib/reports/overview-report';
 import { POS } from '@/lib/shared/report-model';
 import { addDays, todayVn, VN_OFFSET_HOURS } from '@/lib/shared/report-time';
-import { pickAi } from '@/lib/ai/ai-provider';
+import { pickAiReady } from '@/lib/ai/ai-provider';
 import { heavyGate, logHeavy, runDeferred, runHeavy } from '@/lib/ops/lich-nang';
 
 /** Giờ VN bắt đầu viết tóm tắt sáng (việc 4: xong trước 7h30). */
@@ -47,7 +47,7 @@ const SYSTEM = `Bạn là trợ lý phân tích kinh doanh của MEGATECH (bán 
 
 export async function generateSummary(date = todayVn()): Promise<AiSummary> {
   const now = new Date().toISOString();
-  const ai = pickAi();
+  const ai = await pickAiReady(env.DB);
   if (!ai.source) return { date, status: 'error', at: now, error: ai.reason };
   let f: Awaited<ReturnType<typeof facts>> | undefined;
   try {
@@ -79,7 +79,7 @@ export async function refreshSummary(date = todayVn()) { const s = await generat
 export async function maybeDailySummary(now = new Date()) {
   if (!heavyGate(now).ok) return;
   // Chưa có nguồn AI: ghi lý do vào bảng việc (một lần mỗi giờ là đủ), không tạo dòng lỗi mỗi ngày.
-  const ai = pickAi();
+  const ai = await pickAiReady(env.DB);
   if (!ai.source) { if (now.getUTCMinutes() < 5) await logHeavy(env.DB, 'summary', { at: now.toISOString(), freeGb: null, status: 'bo', note: ai.reason }); return; }
   const date = todayVn();
   if (await runDeferred(env.DB, 'summary', now, () => refreshSummary(date)) !== 'none') return;

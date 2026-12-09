@@ -3,7 +3,7 @@
 // mỗi ngày một lần sau 7h30 giờ VN, lưu ở app_settings (ai_trend:YYYY-MM-DD). AI lỗi hoặc chưa gắn thì dùng nhận xét tự tính từ số.
 import { env } from 'cloudflare:workers';
 import { SUMMARY_FROM_HOUR } from '@/lib/ai/ai-summary';
-import { pickAi } from '@/lib/ai/ai-provider';
+import { pickAiReady } from '@/lib/ai/ai-provider';
 import { heavyGate, runDeferred, runHeavy } from '@/lib/ops/lich-nang';
 import { POS } from '@/lib/shared/report-model';
 import { addDays, todayVn, VN_OFFSET_HOURS } from '@/lib/shared/report-time';
@@ -37,7 +37,7 @@ async function build(date: string): Promise<TrendNoteSet> {
   const f = trendFacts(report);
   const rules = ruleNotes(f);
   const changes = changesOf(f);
-  const ai = pickAi();
+  const ai = await pickAiReady(env.DB);
   if (!ai.source) return { date, status: 'done', source: 'rule', notes: rules, changes, weekEnd: f.weekEnd, at: now, error: ai.reason };
   // Gửi AI số tròn triệu cho gọn.
   const mil = (v: number) => Math.round(v / 1e5) / 10;
