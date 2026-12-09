@@ -43,3 +43,13 @@ void test('A6: câu trên 1 giây ghi log kèm đường dẫn, ms, 200 ký tự
     } finally { await db.close(); }
   }
 });
+
+void test('A1: số lần cuối trong trình duyệt hết hạn 24 giờ, không lưu nhân sự / lương / tài khoản / hồ sơ khách', async () => {
+  const { SNAPSHOT_MAX_AGE_MS, snapshotAllowed } = await import('../app/snapshot-policy');
+  assert.equal(SNAPSHOT_MAX_AGE_MS, 24 * 3600000);
+  for (const ok of ['/api/reports/overview?start=2026-12-01', '/api/reports/exec', '/api/marketing/analytics?x=1', '/api/reports/customers?only=groups', '/api/sync/pos', '/api/teams?list=1', '/api/employees?team=sale'])
+    assert.equal(snapshotAllowed(ok), true, ok);
+  for (const no of ['/api/luong/hoa-hong?m=2026-12', '/api/hr/people', '/api/users', '/api/auth/me', '/api/audit', '/api/recruit/x', '/api/reports/staff-profile?id=1', '/api/reports/customer-detail?p=1', '/api/reports/customer360', '/api/ai/ask', 'https://x/api/reports/overview'])
+    assert.equal(snapshotAllowed(no), false, no);
+  assert.equal(snapshotAllowed('/api/reports/staff-profiles-x'), true, 'chỉ chặn đúng tên đường dẫn');
+});

@@ -8,11 +8,12 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { useOrderStatus, withOrderStatus, withSuccess } from './status-store';
 import { useMetricSettings } from './metric-settings';
 import { useSegLens, withSeg } from './team-store';
+import { SNAPSHOT_MAX_AGE_MS, snapshotAllowed } from './snapshot-policy';
 
 const DB_NAME = 'thp-reports';
 const STORE = 'api';
 const MAX_ENTRY_BYTES = 6_000_000;
-const MAX_AGE_MS = 7 * 24 * 3600000;
+const MAX_AGE_MS = SNAPSHOT_MAX_AGE_MS;
 const MAX_ENTRIES = 150;
 let scope = 'anon';
 let dbPromise: Promise<IDBDatabase | null> | null = null;
@@ -52,6 +53,7 @@ export type Snapshot<T> = { data: T; at: string };
 type Row = { key: string; at: number; data: unknown; scope: string };
 
 export async function readSnapshot<T>(url: string): Promise<Snapshot<T> | null> {
+  if (!snapshotAllowed(url)) return null;
   const row = await tx<Row | undefined>('readonly', (s) => s.get(keyOf(url)) as IDBRequest<Row | undefined>);
   if (!row || typeof row.at !== 'number') return null;
   if (Date.now() - row.at > MAX_AGE_MS) { void tx('readwrite', (s) => { s.delete(keyOf(url)); }); return null; }
@@ -59,6 +61,7 @@ export async function readSnapshot<T>(url: string): Promise<Snapshot<T> | null> 
 }
 let writesSinceTrim = 0;
 export async function writeSnapshot<T>(url: string, data: T) {
+  if (!snapshotAllowed(url)) return;
   try {
     // Ước lượng cỡ để không lưu kết quả quá lớn (danh sách "xem toàn bộ" hàng nghìn dòng).
     const size = JSON.stringify(data).length;
@@ -67,7 +70,7 @@ export async function writeSnapshot<T>(url: string, data: T) {
     if (++writesSinceTrim >= 20) { writesSinceTrim = 0; void trim(); }
   } catch { /* hết chỗ hoặc bị chặn: bỏ qua, web vẫn chạy bình thường */ }
 }
-/** Bỏ các bản cũ nhất khi vượt số lượng, và bản quá 7 ngày. */
+/** Bỏ các bản cũ nhất khi vượt số lượng, và bản quá 24 giờ. */
 async function trim() {
   const db = await openDb(); if (!db) return;
   try {
