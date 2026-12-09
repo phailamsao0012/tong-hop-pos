@@ -3,6 +3,7 @@
 // khối Marketing, bảng POS); ảnh 2 chi tiết & cảnh báo. Luôn giao diện sáng. Gửi 8h / 12h / 17h / 22h cho người nhận loại 'boss'.
 // Phần này thuần (không đụng cloudflare:workers) để test được; số lấy ở lib/zalo/boss-data.ts.
 import { daysInMonthOf, kpiDay, type KpiDay } from '@/lib/kpi/kpi-day';
+import type { SpNewRow } from '@/lib/zalo/new-theo-sp';
 
 export const BOSS_CLOSE_RED = 40; // tỉ lệ chốt dưới 40% tô đỏ (mọi trang)
 export const BOSS_RETURN_RED = 7; // hoàn từ 7%
@@ -52,7 +53,8 @@ export type BossData = {
   company: { net: number; orders: number; yesterday: number };
   sale: { kpi: DeptKpi; base: number; closed: number; prevBase: number; prevClosed: number; packed: number; returned: number; cancelled: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: SalePosRow[]; cells?: GoiCell[]; goals?: Record<string, number> };
   cskh: { kpi: DeptKpi; orders: number; prevOrders: number; base: number; closed: number; prevBase: number; prevClosed: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: CskhPosRow[]; cells?: GoiCell[]; goals?: Record<string, number> };
-  mkt: { kpi: DeptKpi; leads: number; monthLeads: number; leadsGoal: number | null; cost: number; /** Số new theo POS (04/12/2026). */ leadsByPos?: LeadsByPos; prevNewNet?: number; prevLeads?: number; /** Lúc chi phí QC của ngày được nhập lần cuối (ISO), null = chưa có. */ costAt?: string | null; teams: MktTeamRow[]; people: MktPersonRow[] };
+  mkt: { kpi: DeptKpi; leads: number; monthLeads: number; leadsGoal: number | null; cost: number; /** Số new theo POS (04/12/2026). */ leadsByPos?: LeadsByPos; prevNewNet?: number; prevLeads?: number; /** Lúc chi phí QC của ngày được nhập lần cuối (ISO), null = chưa có. */ costAt?: string | null; teams: MktTeamRow[]; people: MktPersonRow[];
+    /** TL chốt theo sản phẩm (việc 10, 09/12/2026): số new chia theo sản phẩm marketer chạy, đơn chốt theo món; số lưu cũ không có thì ảnh bỏ bảng. */ bySp?: SpNewRow[] };
   pos: PosRow[];
   ship: { packed: number; closed: number; vtp: number; spx: number; others?: { name: string; orders: number }[];
     /** Doanh số chuyển đi trong khoảng giờ báo cáo (ảnh Vận đơn, 27/11/2026); số lưu cũ không có. */ net?: number; /** Doanh số theo hãng. */ nets?: { name: string; net: number }[];
