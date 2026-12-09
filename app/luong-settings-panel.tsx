@@ -85,7 +85,7 @@ function PhamViSua({ thang, apTu, caThangTruoc, onCaThangTruoc, lichSu, coBanTru
       subtitle={thang ? (caThangTruoc ? 'Lưu sẽ áp cho MỌI tháng, kể cả các tháng trước.' : `Lưu sẽ áp từ tháng ${thangChu(thang)} trở đi; các tháng trước giữ nguyên.`) + (apTu ? ` Tháng này đang theo bản áp từ ${thangChu(apTu)}.` : ' Tháng này đang theo bản chung.') : 'Lưu ở đây áp cho mọi tháng. Sửa theo tháng ở trang Lương → Sửa cơ chế.'}
       action={<button type="button" className="btn" disabled={busy || !coBanTruoc} onClick={onVeBanTruoc} title="Bỏ lần lưu gần nhất, quay về bản trước đó"><Undo2 size={14} />Về bản trước</button>}>
       <div className="space-y-2">
-        {thang && <label className="flex items-center gap-2 text-[13px] text-ink-2"><Switch checked={caThangTruoc} onCheckedChange={onCaThangTruoc} aria-label="Áp cả tháng trước" />Áp cả tháng trước</label>}
+        {thang && <div className="flex items-center gap-2 text-[13px] text-ink-2"><Switch checked={caThangTruoc} onCheckedChange={onCaThangTruoc} aria-label="Áp cả tháng trước" /><span>Áp cả tháng trước</span></div>}
         {lichSu.length > 0 && <>
           <button type="button" className="text-[12.5px] text-ink-2 underline tap" onClick={() => setMo((v) => !v)} aria-expanded={mo}>Lịch sử sửa ({lichSu.length})</button>
           {mo && <ul className="m-0 list-none space-y-1 p-0 text-[12.5px] text-ink-2">{lichSu.map((l, i) => <li key={i}>{lucChu(l.luc)} · {l.boi} · {l.caThangTruoc || !l.thang ? 'áp mọi tháng' : `áp từ tháng ${thangChu(l.thang)}`}</li>)}</ul>}
