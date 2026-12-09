@@ -67,6 +67,7 @@ import {
 } from '@/components/ui/chart';
 import { POS } from '@/lib/shared/report-model';
 import { PeriodToolbar, PosChips, type OverviewReport } from './overview-view';
+import { DataMoiTile } from './data-moi-tile';
 import { GlobalStatusFilter } from './status-filter';
 import { useBarOwns } from './dang-xem-bar';
 import { parseStatus } from '@/lib/pancake/order-status';
@@ -343,6 +344,7 @@ export function TeamOverviewView({
         extra={barStatus ? undefined : <GlobalStatusFilter size="md" className="md:hidden" />}
       />
       <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
+      {team === 'sale' && <DataMoiTile posIds={posIds} />}
       {segment && (
         <output className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-primary/40 bg-tint px-3 py-2 text-[13px] text-ink">
           <span>Đang lọc nhóm đơn <b>{PRODUCT_SEGMENTS[segment]}</b> như ở Tổng quan POS: ô số, biểu đồ và bảng nhân viên tính theo nhóm này; các khối khác vẫn tính mọi nhóm.</span>

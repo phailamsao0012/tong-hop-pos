@@ -349,6 +349,11 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
     if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) writes += await buildCallsDailyNightly(db, (w) => light() && s.writesUsed + writes + w < DEFAULT_BUDGET.backfillCap);
     // Sổ Sản phẩm (san_pham_ngay, sổ đêm 06/12/2026): (POS, ngày) bẩn, hôm qua, rồi lùi dần ngày cũ; chỉ ban đêm, ngắn như trên.
     if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) writes += await buildSanPhamNgayNightly(db, (w) => light() && s.writesUsed + writes + w < DEFAULT_BUDGET.backfillCap);
+    // Sổ Data mới (việc 7, 09/12/2026): số new theo (POS, tháng, team MKT), gọi đúng hàm trang Marketing; chỉ ban đêm, ngắn như trên.
+    if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) {
+      const { buildDataMoiNightly, marketingCounter } = await import('@/lib/reports/data-moi-dem');
+      writes += await buildDataMoiNightly(db, marketingCounter, light);
+    }
     return writes;
   }
 
