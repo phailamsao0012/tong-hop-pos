@@ -462,6 +462,11 @@ export const SEGMENT_EPOCH = 4;
 /** Giá trị cờ ready của bảng nhóm = cũng là cờ "bảng tính sẵn đã theo ngày tạo đơn" (revenueStatsReady). Luôn suy từ SEGMENT_EPOCH, không
  *  viết số: khi gộp nhánh khác cũng tăng SEGMENT_EPOCH thì chỉ cần tăng lên số kế tiếp, mọi nơi theo. */
 export const SEGMENT_READY_VALUE = String(SEGMENT_EPOCH);
+/** Đổi luật thẻ chỉ ở vài POS (09/12/2026, plan 14 việc, việc 8 + 14: POS Gentadox thêm Flo-Doxy, Doxytylo; POS Hô hấp & Combo 2 tách Hô hấp / CB2)
+ *  thì KHÔNG tăng SEGMENT_EPOCH (tăng là tắt cờ sẵn sàng, cả web đọc đơn gốc tới khi tính lại xong mọi POS, nặng ban ngày). Thay vào đó tăng
+ *  `id` ở đây: bộ hẹn giờ tính lại bảng thẻ của đúng các POS này, chỉ ban đêm 22h–06h, cờ sẵn sàng giữ nguyên. Tổng mỗi ngày không đổi
+ *  (mỗi đơn vẫn đúng một thẻ), chỉ cách chia thẻ của các POS này đổi; tới lúc tính xong, ngày cũ của các POS này vẫn theo thẻ cũ. */
+export const SEGMENT_REDO = { id: 1, pos: ['sieu-vo-gao', 'ho-hap-combo-2'] } as const;
 // Tăng số này khi đổi cách tính stats_daily để bộ hẹn giờ dựng lại toàn bộ từ đơn đã lưu (trước ở lib/ops/scheduler.ts).
 // 8: doanh thu / đơn chốt theo ngày tạo đơn + cột received_* (27/11/2026).
 // 9: số được chia (assigned_*) theo ngày tạo đơn; tính lại mọi tháng theo luật hiện hành (plan việc tồn 04/12/2026 phần C, E).

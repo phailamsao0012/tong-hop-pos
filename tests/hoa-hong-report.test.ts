@@ -250,7 +250,7 @@ void test('quyền: chỉ chủ hệ thống; người khác nhận 403 ở cả
     for (const role of ['director', 'lead', 'staff'] as const) {
       await loginAs(raw, role, { views: ['overview', 'sale-overview', 'cskh-overview'] });
       assert.equal((await hoaHong.GET(new Request(`https://x/api/luong/hoa-hong?month=${THANG}`))).status, 403, role);
-      assert.equal((await caiDat.GET()).status, 403, role);
+      assert.equal((await caiDat.GET(new Request('http://x/api/luong/cai-dat'))).status, 403, role);
       assert.equal((await put({ caiDat: LUONG_AO })).status, 403, role);
       const a = parseAccess({ role, views_json: JSON.stringify(['overview']) });
       assert.ok(scopeApi(a, 'GET', new URL('https://x/api/luong/hoa-hong')).blocked, `${role} bị chặn ở cổng`);
@@ -270,7 +270,7 @@ void test('quyền: chỉ chủ hệ thống; người khác nhận 403 ở cả
     const ok = await put({ caiDat: LUONG_AO, gan: { 'u-an': 'sale-lon', 'u-cuc': null } });
     assert.equal(ok.status, 200);
     assert.ok(!decodeURIComponent(ok.headers.get('x-audit') ?? '').match(/\d{4,}/), 'nhật ký không ghi tiền, bậc');
-    const saved = await (await caiDat.GET()).json() as { caiDat: { coChe: unknown[]; posDuAn: Record<string, string[]>; capNhat: { boi: string } | null }; gan: Record<string, string> };
+    const saved = await (await caiDat.GET(new Request('http://x/api/luong/cai-dat'))).json() as { caiDat: { coChe: unknown[]; posDuAn: Record<string, string[]>; capNhat: { boi: string } | null }; gan: Record<string, string> };
     assert.equal(saved.caiDat.coChe.length, 8);
     assert.deepEqual(saved.caiDat.posDuAn, LUONG_AO.posDuAn);
     assert.ok(saved.caiDat.capNhat?.boi, 'ghi ai sửa');

@@ -17,7 +17,7 @@ import { POS } from '@/lib/shared/report-model';
 import { PosChips } from './overview-view';
 import { CARE_BASKETS, parseCareBasket, type CareBasket } from '@/lib/reports/care-basket';
 import { useApi } from './use-api';
-import { LadderMembers, LadderTable, ladderExtras, type LadderLine, type LadderPick } from './ladder-table';
+import { LadderMembers, LadderTable, emptyLadderLine, ladderExtras, type LadderLine, type LadderPick } from './ladder-table';
 import { StaleChip } from './stale-chip';
 import { Th,
   Avatar, BackfillNotice, ChartCard, Definitions, EmptyState, ErrorBox, FoldBlock, HoverReveal, KpiCard, posName, PageHeader, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, Toolbar,
@@ -438,9 +438,10 @@ function CareLadderBlock({ assigned, name, posIds }: { assigned: string; name: s
       {api.error && !r ? <ErrorBox error={api.error} onRetry={api.reload} /> : !r ? <SkeletonTable rows={3} cols={8} /> : (
         <>
           <LadderTable first="Đơn đầu (T0)" steps={r.steps} rows={r.groups.map((g) => ({ key: g.label, label: g.label, line: g }))}
-            extra={[{ ...ladderExtras.cross, head: 'Up sang thẻ khác' }, ladderExtras.own, ladderExtras.later]} total={{ label: `Tổng ${r.groups.length} thẻ`, line: r.total }} onPick={setPick} picked={pick} />
+            extra={[{ ...ladderExtras.cross, head: 'Up sang thẻ khác' }, ladderExtras.own, ladderExtras.later]} total={{ label: `Tổng ${r.groups.filter((g) => !emptyLadderLine(g)).length} thẻ`, line: r.total }} onPick={setPick} picked={pick} />
           {pick && <LadderMembers key={`${assigned}|${pick.row}|${pick.step}`} baseUrl={base} pick={pick} onClose={() => setPick(null)} title={`khach-${name}`} />}
-          <p className="m-0 mt-2 text-[12px] text-ink-3">Data đang cầm {vi.format(r.data)} khách · {vi.format(r.data - r.noDelivered)} khách đã từng nhận hàng · {vi.format(r.total.t0)} khách có đơn đầu ở POS đang chọn{r.other ? ` · ${vi.format(r.other)} khách đơn đầu là sản phẩm khác (không tính)` : ''}{r.noDelivered ? ` · ${vi.format(r.noDelivered)} khách chưa có đơn đã nhận` : ''}.{r.approx ? ` Data lớn: ${vi.format(r.approx)} đơn chưa gắn thẻ nên chưa xét tên sản phẩm (đang tính vào "sản phẩm khác") — gắn thẻ đơn đầy đủ để số chính xác hơn.` : ''}</p>
+          <p className="m-0 mt-2 text-[12px] font-medium text-ink-2">T0 = đơn đầu tại POS đang chọn (đơn đã nhận đầu tiên của khách ở POS đó; khách mua đầu ở POS khác không tính).</p>
+          <p className="m-0 mt-1 text-[12px] text-ink-3">Data đang cầm {vi.format(r.data)} khách · {vi.format(r.data - r.noDelivered)} khách đã từng nhận hàng · {vi.format(r.total.t0)} khách có đơn đầu ở POS đang chọn{r.other ? ` · ${vi.format(r.other)} khách đơn đầu là sản phẩm khác (không tính)` : ''}{r.noDelivered ? ` · ${vi.format(r.noDelivered)} khách chưa có đơn đã nhận` : ''}.{r.approx ? ` Data lớn: ${vi.format(r.approx)} đơn chưa gắn thẻ nên chưa xét tên sản phẩm (đang tính vào "sản phẩm khác") — gắn thẻ đơn đầy đủ để số chính xác hơn.` : ''}</p>
           {!!r.fromOther?.length && (
             <p className="m-0 mt-1 text-[12px] text-ink-3">
               Không tính {vi.format(r.fromOther.reduce((a, x) => a + x.customers, 0))} khách bắt nguồn POS khác (đơn đã nhận đầu tiên ở POS không chọn): {r.fromOther.map((x) => `${x.name} ${vi.format(x.customers)}`).join(' · ')}.

@@ -43,7 +43,8 @@ import { StaleChip } from './stale-chip';
 import { ReconcileLine, type NightCheck } from './reconcile-line';
 import { PosBadge, PosTile } from './pos-badge';
 
-import { PRODUCT_SEGMENTS, SEGMENT_CONTENTS, ORDER_ORIGINS, segmentsFor, type ProductSegment, type OrderFilters } from '@/lib/pancake/order-segments';
+import { SentTodayTile } from './chuyen-hom-nay-tile';
+import { PRODUCT_SEGMENTS, SEGMENT_CONTENTS, SEGMENT_RULE_TEXT, ORDER_ORIGINS, segmentsFor, type ProductSegment, type OrderFilters } from '@/lib/pancake/order-segments';
 import { OrderOriginFilter, useOrderOrigin, setOrderOrigin } from './order-origin-filter';
 
 type Metrics = {
@@ -77,6 +78,7 @@ const monthStart = (d: string) => `${d.slice(0, 7)}-01`;
 // Bộ lọc kỳ dùng chung cho toàn web (yêu cầu 30/09/2026): cùng một danh sách kỳ, chọn ở trang nào thì sang trang khác vẫn giữ.
 import { PRESETS, PRESET_SHORT, compareText, presetRange, type PresetKey } from '@/lib/shared/periods';
 import { saveXlsx } from '@/app/save-xlsx';
+import { SegBadge } from './sp-badge';
 export { PRESETS, presetRange };
 const PRESET_OPTIONS = (Object.keys(PRESETS) as PresetKey[]).map((k) => ({ value: k as string, label: PRESET_SHORT[k], title: PRESETS[k], icon: k === 'custom' ? CalendarDays : undefined }));
 const GROUPS = { day: 'Theo ngày', week: 'Theo tuần', month: 'Theo tháng' };
@@ -534,9 +536,9 @@ export function OverviewView({ onNavigate, canRewriteAi = false, uiMoi = false }
       <LazyBlock className="h-24"><UncountedStaff start={start} end={end} posIds={posIds} onOpen={onNavigate ? () => onNavigate('uncounted') : undefined} /></LazyBlock>
   );
   const segCard = (/*{}*/report: OverviewReport) => (
-          team === 'sale' && !!report.productSegments?.length && <ChartCard title="Chốt Sale theo nhóm đơn" subtitle="Mỗi đơn chỉ thuộc một nhóm, xét theo thuốc chính: đơn POS MGT - MYCOS SUIS là Mycos (Combo Oxytetra + Bổ đậm đặc); POS MGT - GENTADOX chia Gentadox, Mycos, Hô hấp - Combo2 (Sát trùng, Glucan, Điện giải); POS MGT - DOXY TYLO có Doxy Tylo; còn lại là Khác.">
+          team === 'sale' && !!report.productSegments?.length && <ChartCard title="Chốt Sale theo nhóm đơn" subtitle={SEGMENT_RULE_TEXT}>
             <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]">{report.productSegments.map(r => <button key={r.key} data-ui="tile-pick" aria-pressed={productSegment === r.key} className={`rounded-xl border p-4 text-left transition-colors hover:bg-tint ${productSegment === r.key ? 'border-primary bg-tint' : 'border-line'}`} onClick={() => setProductSegment(r.key as ProductSegment)}>
-              <div className="flex justify-between gap-3"><strong>{PRODUCT_SEGMENTS[r.key as ProductSegment]}</strong><span className="text-xs text-ink-3">Xem nhóm →</span></div>
+              <div className="flex justify-between gap-3"><strong className="flex items-center gap-1.5"><SegBadge seg={r.key} />{PRODUCT_SEGMENTS[r.key as ProductSegment]}</strong><span className="text-xs text-ink-3">Xem nhóm →</span></div>
               <div className="mt-3 flex items-baseline gap-3"><strong className="num text-3xl">{vi.format(r.closedOrders)}</strong><span className="text-ink-3">đơn chốt</span><strong className="num ml-auto text-xl text-primary">{pct(closeRateOf(r, ms.rateBase))}</strong></div>
               <p className="mt-2 text-xs text-ink-3">{vi.format(r.orders)} đơn tạo mới · Doanh thu cả đơn {money(r.closedNet)}</p>
             </button>)}</div>
@@ -805,6 +807,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false, uiMoi = false }
     return (
       <div className="min-w-0 space-y-4">
         <PageHeadMoi title="Tổng quan POS" scope={scope} tools={periodEl} right={actionsEl} pos={<PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} nums={report ? posNumsOf(report) : undefined} />} />
+        <SentTodayTile posIds={posIds} />
         {segRow()}
         <OrderOriginFilter team={team} marketers={report?.origins} />
         {backfillNote()}
@@ -845,6 +848,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false, uiMoi = false }
         actions={actionsEl} />
       {periodEl}
       <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
+      <SentTodayTile posIds={posIds} />
       {segRow()}
       <OrderOriginFilter team={team} marketers={report?.origins} />
       {backfillNote()}

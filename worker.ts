@@ -472,12 +472,12 @@ export default {
     ctx.waitUntil(checkScheduler(env, () => scheduler(env).status()).catch((error) => console.error('watch sched failed', error)));
     await refreshTeamSource();
     ctx.waitUntil(scheduler(env).kick().catch((error) => console.error('scheduler kick failed', error)));
-    // Tóm tắt sáng bằng Workers AI: một lần mỗi ngày sau 7h30 giờ VN.
-    ctx.waitUntil(maybeDailySummary().catch((error) => console.error('ai summary failed', error)));
+    // Tóm tắt sáng bằng AI (nguồn cắm được, lib/ai/ai-provider.ts): một lần mỗi ngày từ 6h giờ VN, theo lịch tính nặng (lib/ops/lich-nang.ts).
+    ctx.waitUntil(maybeDailySummary(new Date(controller.scheduledTime)).catch((error) => console.error('ai summary failed', error)));
     ctx.waitUntil(maybeReviewTick(new Date(controller.scheduledTime)).catch(logReviewError));
     ctx.waitUntil(maybeForecastTick(new Date(controller.scheduledTime)).catch(() => console.error('forecast tick failed')));
-    // Nhận xét xu hướng theo bộ phận: cũng một lần mỗi ngày sau 7h30.
-    ctx.waitUntil(maybeDailyTrendNotes().catch((error) => console.error('ai trend notes failed', error)));
+    // Nhận xét xu hướng theo bộ phận: cũng một lần mỗi ngày từ 6h, theo lịch tính nặng.
+    ctx.waitUntil(maybeDailyTrendNotes(new Date(controller.scheduledTime)).catch((error) => console.error('ai trend notes failed', error)));
     // Sao lưu đêm nhóm bảng không lấy lại được ra R2: một lần mỗi ngày từ 02:00 giờ VN (chưa gắn kho R2 thì chỉ ghi "chưa cấu hình").
     ctx.waitUntil(maybeNightlyBackup(new Date(controller.scheduledTime)).catch((error) => console.error('backup failed', error)));
     // Bản sao web nhân sự: kéo mỗi lượt Cron (chỉ ghi khi dữ liệu đổi).

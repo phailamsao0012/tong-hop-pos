@@ -18,6 +18,7 @@ import { saveXlsx } from '@/app/save-xlsx';
 import { DeliveredProductsBlock } from './delivered-products-block';
 import { BOSS_RETURN_RED, COACH_MIN_BASE } from '@/lib/zalo/boss-report';
 import { CanXemStrip, KPI_RED, KPI_TIGHT, PageHeadMoi, WhySheet, overRet, tileGrid, type CanXemItem, type WhySpec } from './trang-moi';
+import { SpOfName } from './sp-badge';
 
 const GROUP_COLORS: Record<string, string> = { 'Kháng sinh': 'var(--ai-3)', 'Combo': 'var(--ai-5)', 'Khác': 'var(--ink-4)' };
 
@@ -75,7 +76,7 @@ export function ProductsView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật th�
                   {top.map((x, i) => (
                     <li key={x.name} className="grid grid-cols-[1.25rem_minmax(0,14rem)_minmax(0,1fr)_6.5rem] items-center gap-2 text-[12.5px]">
                       <span className="num inline-block w-4 shrink-0 text-right text-[11px] text-ink-4">{i + 1}</span>
-                      <span className="truncate text-ink" title={x.name}>{x.name}</span>
+                      <span className="flex min-w-0 items-center gap-1.5" title={x.name}><SpOfName name={x.name} /><span className="truncate text-ink">{x.name}</span></span>
                       <span className="grid gap-0.5">
                         <span className="h-2.5 overflow-hidden rounded-full bg-surface-2"><i className="block h-full rounded-full" style={{ width: `${x.revenue / topMax * 100}%`, background: GROUP_COLORS[x.group] }} /></span>
                         <span className="h-1 overflow-hidden rounded-full"><i className="block h-full rounded-full opacity-35" style={{ width: `${x.prevRevenue / topMax * 100}%`, background: GROUP_COLORS[x.group] }} /></span>
@@ -125,7 +126,7 @@ export function ProductsView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật th�
                   </tr></thead>
                   <tbody>{rows.map((x) => (
                     <tr key={x.name}>
-                      <td className="max-w-[22rem] text-left font-medium text-ink"><span className="line-clamp-2">{x.name}</span><span className="flex items-center gap-1 text-[11px] font-normal text-ink-3"><i className="size-2 rounded-full" style={{ background: GROUP_COLORS[x.group] }} />{x.group}</span></td>
+                      <td className="max-w-[22rem] text-left font-medium text-ink"><span className="flex items-start gap-1.5"><SpOfName name={x.name} /><span className="line-clamp-2">{x.name}</span></span><span className="flex items-center gap-1 text-[11px] font-normal text-ink-3"><i className="size-2 rounded-full" style={{ background: GROUP_COLORS[x.group] }} />{x.group}</span></td>
                       <td className="n">{shortMoney(x.revenue)}<span className="block text-[11px] text-ink-3">{pct(r.total.revenue ? x.revenue / r.total.revenue * 100 : null, 1)}</span></td>
                       <td className="n">{x.prevRevenue ? <DeltaPill variant="plain" value={x.growth} /> : <span className="text-[11px] text-ink-3">mới</span>}<span className="block text-[11px] text-ink-3">{shortMoney(x.prevRevenue)}</span></td>
                       <td className="n">{vi.format(x.qty)}</td>

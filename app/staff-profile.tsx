@@ -208,7 +208,8 @@ export function StaffProfileBody({ data, today, onPick, uiMoi = false }: { data:
   );
   const badgesSec = () => (
       <section>
-        <h4 className="mb-2 text-[13px] font-semibold">Huy hiệu ({data.badges.length})</h4>
+        {/* Huy hiệu xét trên cả công ty, không theo POS đang chọn (quy tắc POS mục E, 12/11/2026): ghi rõ phạm vi. */}
+        <h4 className="mb-2 text-[13px] font-semibold">Huy hiệu ({data.badges.length}) <span className="font-normal text-ink-3">· toàn công ty, mọi POS</span></h4>
         <BadgeShelf badges={data.badges} />
       </section>
   );

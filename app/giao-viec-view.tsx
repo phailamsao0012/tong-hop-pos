@@ -28,7 +28,7 @@ const vnNowTime = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(1
 const monthEnd = (day: string) => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).toISOString().slice(0, 10);
 export const dayAfter = (day: string, n: number) => new Date(Date.parse(day) + n * 86400000).toISOString().slice(0, 10);
 export function WorkMessage({ text }: { text: string }) { return text ? <output className="block text-sm text-ink-3 break-words">{text}</output> : null; }
-export type WorkData = { tasks: Task[]; contacts: Contact[]; summaries: { leaderId: string; staff: { id: string; name: string; open: number; overdue: number; done: number }[] }[] };
+export type WorkData = { tasks: Task[]; contacts: Contact[]; /** Tên người đã xoá hẳn khỏi danh bạ (việc cũ vẫn hiện tên). */ removed?: Record<string, string>; summaries: { leaderId: string; staff: { id: string; name: string; open: number; overdue: number; done: number }[] }[] };
 export function GiaoViecView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật thì bố cục kiểu mới, tắt thì y như cũ. */ uiMoi?: boolean } = {}) {
   // Giao diện mới: khung "Vì sao ra số này" đang mở (null = đóng).
   const [why, setWhy] = useState<WhySpec | null>(null);
@@ -45,7 +45,7 @@ export function GiaoViecView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật th�
   const [status, setStatus] = useState<Status>('moi'), [reason, setReason] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false);
   const load = async () => setData(await workApi<WorkData>(`/api/giao-viec?month=${month}${week ? `&week=${week}` : ''}`));
   const leaders = data.contacts.filter(c => c.kind === 'leader' && c.active);
-  const name = (id: string) => data.contacts.find(c => c.id === id)?.name ?? 'Người nhận';
+  const name = (id: string) => data.contacts.find(c => c.id === id)?.name ?? (data.removed?.[id] ? `${data.removed[id]} (đã xoá)` : 'Người nhận');
   const open = (t: Task) => !['xong', 'huy'].includes(t.status);
   const matches = (t: Task) => filter === 'all' || filter === 'open' && open(t) || filter === 'overdue' && taskState(t, today, nowTime) === 'overdue' || filter === 'chua_xong' && t.status === 'chua_xong' || filter === 'xong' && t.status === 'xong';
   const base = data.tasks.filter(t => (!leader || t.assignee_id === leader || data.contacts.find(c => c.id === t.assignee_id)?.leader_id === leader) && (!person || t.assignee_id === person));

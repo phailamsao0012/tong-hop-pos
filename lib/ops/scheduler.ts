@@ -4,7 +4,7 @@ import { doiChieuSoDemNightly } from '@/lib/reports/so-dem-doi-chieu';
 import { advisorDemNightly } from '@/lib/reports/advisor-dem';
 import { khach360DemNightly } from '@/lib/reports/khach-360-dem';
 import { lamNongSang } from '@/lib/reports/lam-nong-sang';
-import { SEGMENT_EPOCH, SEGMENT_READY_KEY, SEGMENT_READY_VALUE, backfillSegmentMonth, segmentMonths, checkSegmentStatsNightly } from '@/lib/reports/stats';
+import { SEGMENT_EPOCH, SEGMENT_REDO, SEGMENT_READY_KEY, SEGMENT_READY_VALUE, backfillSegmentMonth, segmentMonths, checkSegmentStatsNightly } from '@/lib/reports/stats';
 import { backfillMarketerIds } from '@/lib/teams/marketer-ids';
 import { backfillCallsCoverage } from '@/lib/reports/calls-coverage';
 import { addUsage, cycleSummary, observeD1, type UsageDay } from '@/lib/ops/d1-usage';
@@ -64,6 +64,9 @@ type State = {
   mktEpoch?: number;
   segmentPending?: string[] | null;
   segmentEpoch?: number;
+  /** (POS:tháng) còn phải tính lại thẻ theo SEGMENT_REDO (đổi luật thẻ vài POS, chỉ ban đêm, không tắt cờ sẵn sàng); null = chưa liệt kê. */
+  segmentRedoPending?: string[] | null;
+  segmentRedoId?: number;
   /** (POS:tháng) còn phải điền giờ gửi first_sent_at (migration 0043); null = chưa liệt kê. */
   sentPending?: string[] | null;
   sentEpoch?: number;
@@ -109,6 +112,7 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
     if (state.sellerProductEpoch !== SELLER_PRODUCT_EPOCH) { state.sellerProductEpoch = SELLER_PRODUCT_EPOCH; state.sellerProductPending = null; }
     if (state.mktEpoch !== MKT_EPOCH) { state.mktEpoch = MKT_EPOCH; state.mktPending = null; }
     if (state.segmentEpoch !== SEGMENT_EPOCH) { state.segmentEpoch = SEGMENT_EPOCH; state.segmentPending = null; }
+    if (state.segmentRedoId !== SEGMENT_REDO.id) { state.segmentRedoId = SEGMENT_REDO.id; state.segmentRedoPending = null; }
     if (state.sentEpoch !== SENT_AT_EPOCH) { state.sentEpoch = SENT_AT_EPOCH; state.sentPending = null; }
     if (state.kpiEpoch !== KPI_EPOCH) { state.kpiEpoch = KPI_EPOCH; state.kpiPending = null; }
     if (state.hourlyEpoch !== HOURLY_EPOCH) { state.hourlyEpoch = HOURLY_EPOCH; state.hourlyPending = null; state.hourlyListDay = null; }
@@ -322,6 +326,17 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
         writes += Number(r.meta?.rows_written ?? 0);
       }
     }
+    // Tính lại bảng thẻ của vài POS đổi luật (SEGMENT_REDO, 09/12/2026): chỉ ban đêm, sau khi bảng thẻ đã điền xong, mới trước cũ sau, ngắn như trên.
+    if (!s.statsPending.length && s.segmentPending != null && !s.segmentPending.length && (vnHm >= '22:00' || vnHm < '06:00')) {
+      const redoPos = new Set<string>(SEGMENT_REDO.pos);
+      if (s.segmentRedoPending == null) s.segmentRedoPending = (await segmentMonths(db)).filter((x) => redoPos.has(x.split(':')[0]));
+      while (s.segmentRedoPending.length && light()) {
+        const [posId, month] = s.segmentRedoPending[0].split(':');
+        writes += await backfillSegmentMonth(db, posId, month);
+        s.segmentRedoPending.shift();
+        await this.ctx.storage.put('state', { ...s, writesUsed: s.writesUsed + writes });
+      }
+    }
     // Sổ theo giờ (stats_hourly, sổ đêm 06/12/2026): chỉ ban đêm, ngắn như trên; lần đầu điền tháng cũ (mới trước cũ sau), sau đó mỗi đêm
     // dựng ngày vừa qua và tiến cờ để Xu hướng, So cùng kỳ theo giờ, Giờ vàng đọc sổ (lib/reports/so-theo-gio.ts hourlyNightly).
     if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) {
@@ -334,6 +349,11 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
     if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) writes += await buildCallsDailyNightly(db, (w) => light() && s.writesUsed + writes + w < DEFAULT_BUDGET.backfillCap);
     // Sổ Sản phẩm (san_pham_ngay, sổ đêm 06/12/2026): (POS, ngày) bẩn, hôm qua, rồi lùi dần ngày cũ; chỉ ban đêm, ngắn như trên.
     if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) writes += await buildSanPhamNgayNightly(db, (w) => light() && s.writesUsed + writes + w < DEFAULT_BUDGET.backfillCap);
+    // Sổ Data mới (việc 7, 09/12/2026): số new theo (POS, tháng, team MKT), gọi đúng hàm trang Marketing; chỉ ban đêm, ngắn như trên.
+    if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) {
+      const { buildDataMoiNightly, marketingCounter } = await import('@/lib/reports/data-moi-dem');
+      writes += await buildDataMoiNightly(db, marketingCounter, light);
+    }
     return writes;
   }
 

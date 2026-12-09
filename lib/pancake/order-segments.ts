@@ -5,7 +5,9 @@ import { parseStatus, statusSql, type StatusFilter } from '@/lib/pancake/order-s
 
 // Bộ thẻ mới (anh Vũ 27/11/2026 8h38 "ok plan thẻ sản phẩm mới…", plan docs/plans/2026-11-27-the-san-pham-moi): thẻ theo THUỐC CHÍNH của đơn,
 // từng POS một bộ; bỏ thẻ SK GK (đã ngừng bán). Khoá cũ 'gentadox', 'oxy', 'khac' giữ nguyên; 'skgk' cũ đọc như 'khac'.
-export const SEGMENT_KEYS = ['gentadox', 'oxy', 'sat-trung', 'doxytylo', 'khac'] as const;
+// 09/12/2026 (anh Vũ duyệt plan 14 việc, việc 8 + 14): thêm 'ho-hap' (Hô hấp = Flo-Doxy + Brom long đờm, POS Hô hấp & Combo 2) và
+// 'flo-doxy' (POS Gentadox). Thứ tự mảng là thứ tự hiện thẻ.
+export const SEGMENT_KEYS = ['gentadox', 'oxy', 'ho-hap', 'sat-trung', 'flo-doxy', 'doxytylo', 'khac'] as const;
 export type SegmentKey = typeof SEGMENT_KEYS[number];
 export type ProductSegment = 'all' | SegmentKey;
 /** POS chỉ bán một combo (anh Vũ 04/11/2026: "bên pos oxytetra chỉ bán duy nhất combo oxytetra và bổ đậm đặc, không có cái khác"):
@@ -15,10 +17,13 @@ export const COMBO_OXY_POS = 'oxytetra';
 export const GENTADOX_POS = 'sieu-vo-gao';
 /** POS BIO NANO: Doxytylo → Khác. */
 export const DOXYTYLO_POS = 'bio-nano';
+/** POS Hô hấp & Combo 2: Hô hấp (Flo + Brom) → CB2 (Bencid + Glucan) → Khác (anh Vũ 09/12/2026). */
+export const HO_HAP_POS = 'ho-hap-combo-2';
 /** Thẻ (trừ Khác) của từng POS, theo thứ tự xét; POS không có trong bảng chỉ có Khác. POS Oxytetra chỉ có Combo (không có Khác). */
 export const POS_SEGMENTS: Record<string, readonly SegmentKey[]> = {
-  [GENTADOX_POS]: ['gentadox', 'oxy', 'sat-trung'],
+  [GENTADOX_POS]: ['gentadox', 'oxy', 'sat-trung', 'flo-doxy', 'doxytylo'],
   [DOXYTYLO_POS]: ['doxytylo'],
+  [HO_HAP_POS]: ['ho-hap', 'sat-trung'],
   [COMBO_OXY_POS]: ['oxy'],
 };
 /** Thẻ cần hiện theo POS đang chọn: hợp thẻ của các POS, không lặp, theo thứ tự SEGMENT_KEYS. */
@@ -39,17 +44,27 @@ export type OrderFilters = { productSegment: ProductSegment; orderOrigin: OrderO
 //   POS Oxytetra → Combo Oxytetra (POS chỉ bán combo này, anh Vũ 04/11/2026);
 //   POS Siêu Vô Gạo → Gentadox (gồm các cỡ, mã cũ, và tên cũ Oxy + Bổ huyết, Bio Nano Shield) → Combo Oxytetra (đơn có Oxytetra)
 //     → Sát trùng, Glucan, Điện giải (đơn có Bencid / Glucan / Gluco) → Khác;
-//   POS BIO NANO → Doxytylo (mọi cỡ) → Khác; POS khác → Khác.
+//     → Flo-Doxy → Doxytylo → Khác (09/12/2026: Flo-Doxy và Doxytylo trước nằm trong Khác);
+//   POS BIO NANO → Doxytylo (mọi cỡ) → Khác;
+//   POS Hô hấp & Combo 2 → Hô hấp (đơn có Flo-Doxy hoặc Brom long đờm, kể cả đơn có thêm Bencid) → CB2 (Bencid / Bio-Nano Clean / Glucan / Gluco KC,
+//     không có Flo / Brom) → Khác; POS khác → Khác. Bio-Nano Clean là Bencid (anh Vũ 09/12/2026).
 // Tên nhóm ngắn gọn (sếp qua anh Vũ 07/12/2026 16h13): chỉ đổi tên hiện, mã nhóm và cách xếp đơn giữ nguyên.
-//   Mycos = Combo Oxytetra + Bổ đậm đặc; Hô hấp - Combo2 = Sát trùng, Glucan, Điện giải; Doxy Tylo = Doxytylo.
+//   Doxy Tylo = Doxytylo. 09/12/2026 (việc 9): tên thẻ không trùng tên POS nữa: 'Mycos' → 'Combo Oxytetra', 'Hô hấp - Combo2' → 'CB2 (Bencid + Glucan)'.
 export const PRODUCT_SEGMENTS: Record<ProductSegment, string> = {
-  all: 'Tất cả sản phẩm', gentadox: 'Gentadox', oxy: 'Mycos', 'sat-trung': 'Hô hấp - Combo2', doxytylo: 'Doxy Tylo', khac: 'Khác',
+  all: 'Tất cả sản phẩm', gentadox: 'Gentadox', oxy: 'Combo Oxytetra', 'ho-hap': 'Hô hấp (Flo + Brom)', 'sat-trung': 'CB2 (Bencid + Glucan)',
+  'flo-doxy': 'Flo-Doxy', doxytylo: 'Doxy Tylo', khac: 'Khác',
 };
 /** Nhóm gồm những gì (chú thích dưới viên Nhóm đơn, rê chuột): tên nhóm đã ngắn nên ghi lại nội dung cũ. */
 export const SEGMENT_CONTENTS: Record<SegmentKey, string> = {
   gentadox: 'Gentadox các cỡ (MGT - GENTADOX tính cả Oxy + Bổ huyết, Bio Nano Shield)', oxy: 'Combo Oxytetra + Bổ đậm đặc',
-  'sat-trung': 'Sát trùng, Glucan, Điện giải', doxytylo: 'Doxytylo các cỡ', khac: 'mọi đơn còn lại',
+  'ho-hap': 'Flo-Doxy, Brom long đờm (kể cả đơn có thêm Bencid)', 'sat-trung': 'Bencid (Bio-Nano Clean), Glucan, Gluco KC, điện giải',
+  'flo-doxy': 'Flo-Doxy các cỡ', doxytylo: 'Doxytylo các cỡ', khac: 'mọi đơn còn lại',
 };
+/** Luật xếp thẻ bằng lời (chú thích ở Tổng quan, Tra cứu, Bậc thang mua): một chỗ để đổi tên thẻ thì chữ đổi theo. */
+export const SEGMENT_RULE_TEXT = 'Mỗi đơn đúng một nhóm, xét theo thuốc chính. POS MGT - MYCOS SUIS: mọi đơn là Combo Oxytetra (Combo Oxytetra + Bổ đậm đặc). '
+  + 'POS MGT - GENTADOX: Gentadox (các cỡ, tính cả Oxy + Bổ huyết, Bio Nano Shield) → Combo Oxytetra (đơn có Oxytetra) → CB2 (Bencid + Glucan: Bencid, Bio-Nano Clean, Glucan, Gluco KC) → Flo-Doxy → Doxy Tylo → Khác. '
+  + 'POS MGT - HÔ HẤP & COMBO 2: Hô hấp (Flo + Brom: đơn có Flo-Doxy hoặc Brom long đờm, kể cả đơn có thêm Bencid) → CB2 (Bencid + Glucan, không có Flo / Brom) → Khác. '
+  + 'POS MGT - DOXY TYLO: Doxy Tylo → Khác. POS khác: Khác. Các nhóm cộng lại bằng tổng.';
 /** POS tính tên cũ Oxy + Bổ huyết và Bio Nano Shield vào Gentadox (giữ cách cũ của 31/10/2026; lib/reports/care-basket.ts dùng). */
 export const ANTIBIOTIC_EXTRA_POS = GENTADOX_POS;
 export const ORDER_ORIGINS = { all: 'Cả hai nguồn', self: 'Tự ups · không MKT', mkt: 'Từ MKT' };
@@ -77,7 +92,9 @@ function hasItem(alias: string, likes: readonly string[]) {
 export const SEGMENT_ITEM_LIKES: Record<Exclude<SegmentKey, 'khac'>, readonly string[]> = {
   gentadox: ['%gentadox%', '%oxy%huy%', '%nano shield%'],
   oxy: ['%oxytetra%'],
-  'sat-trung': ['%bencid%', '%glucan%', '%gluco%'],
+  'ho-hap': ['%flo%doxy%', '%brom%'],
+  'sat-trung': ['%bencid%', '%nano clean%', '%nano-clean%', '%glucan%', '%gluco%'],
+  'flo-doxy': ['%flo%doxy%'],
   doxytylo: ['%doxytylo%', '%doxy%tylo%'],
 };
 /** Khoá thẻ của một đơn (bí danh bảng đơn `alias`), một biểu thức SQL. Đổi luật thì tăng SEGMENT_EPOCH (lib/reports/stats.ts). */

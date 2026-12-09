@@ -1,6 +1,7 @@
 'use client';
 
 // Đơn nguồn Pancake POS: kiểm tra, đối soát và đánh giá độ đầy đủ dữ liệu đơn đã đồng bộ.
+import { useLocParam } from './loc-store';
 import { useBarOwns, useKhiDoi } from './dang-xem-bar';
 import { usePosIds, useStaffInPos } from './pos-store';
 import { usePeriod } from './period-store';
@@ -82,7 +83,8 @@ export function RawOrdersView({ onSyncNow, syncing, uiMoi = false }: { onSyncNow
   const [error, setError] = useState<string | null>(null);
   const reqRef = useRef<AbortController | null>(null);
   const detailReq = useRef<AbortController | null>(null);
-  useEffect(() => { setPage(1); setList(null); }, [orderOrigin, marketerId, team]);
+  const loc = useLocParam();
+  useEffect(() => { setPage(1); setList(null); }, [orderOrigin, marketerId, team, loc]);
 
   useEffect(() => { void fetch(`/api/employees?team=${team}`).then((r) => r.ok ? r.json() as Promise<Employee[]> : []).then((rows) => setEmployees(rows)).catch(() => undefined); }, [team]);
   const loadSync = useCallback(async () => { try { const r = await fetch('/api/sync/pos', { cache: 'no-store' }); if (r.ok) setSync(await r.json() as SyncRow[]); } catch { /* bỏ qua */ } }, []);
@@ -96,6 +98,7 @@ export function RawOrdersView({ onSyncNow, syncing, uiMoi = false }: { onSyncNow
       const params = searchParams({ posIds: posIds.join(','), page: String(page), size: String(size), group, sellerId, q, team, orderOrigin, marketerId });
       if (start) params.set('start', start);
       if (end) params.set('end', end);
+      if (loc) params.set('loc', loc);
       const r = await fetch(`/api/raw/orders?${params}`, { cache: 'no-store', signal: ctrl.signal });
       const body = await r.json() as List & { error?: string };
       if (ctrl.signal.aborted) return;
@@ -107,7 +110,7 @@ export function RawOrdersView({ onSyncNow, syncing, uiMoi = false }: { onSyncNow
       setError(e instanceof Error ? e.message : 'Không đọc được đơn nguồn.');
       if (manual) toast('Không tải lại được đơn nguồn.', { kind: 'error' });
     } finally { if (!ctrl.signal.aborted) setLoading(false); }
-  }, [posIds, page, size, group, sellerId, q, start, end, team, orderOrigin, marketerId]);
+  }, [posIds, page, size, group, sellerId, q, start, end, team, orderOrigin, marketerId, loc]);
   useEffect(() => { void load(); return () => reqRef.current?.abort(); }, [load]);
   useEffect(() => { void loadSync(); }, [loadSync]);
   const open = async (id: string) => {

@@ -2,11 +2,12 @@ import { bossRoute } from './me/route';
 import { listTasks, listContacts, createTask, weekSummary } from '@/lib/zalo/zalo-work';
 import { createZaloSender } from '@/lib/zalo/zalo';
 import { todayVn } from '@/lib/shared/report-time';
+import { removedNames } from '@/lib/zalo/xoa-han';
 export async function GET(request: Request) {
   return bossRoute(request, async (db, actor) => {
     const p = new URL(request.url).searchParams;
     const contacts = await listContacts(db);
-    return { tasks: await listTasks(db, { actor, status: 'all', month: p.get('month') || undefined, week: p.get('week') ? Number(p.get('week')) : undefined }), contacts, summaries: await Promise.all(contacts.filter(c => c.active && c.kind === 'leader').map(async c => ({ leaderId: c.id, staff: await weekSummary(db, c.id, todayVn()) }))) };
+    return { tasks: await listTasks(db, { actor, status: 'all', month: p.get('month') || undefined, week: p.get('week') ? Number(p.get('week')) : undefined }), contacts, removed: await removedNames(db), summaries: await Promise.all(contacts.filter(c => c.active && c.kind === 'leader').map(async c => ({ leaderId: c.id, staff: await weekSummary(db, c.id, todayVn()) }))) };
   });
 }
 export async function POST(request: Request) {

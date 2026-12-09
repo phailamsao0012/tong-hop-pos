@@ -31,7 +31,7 @@ void test('CSKH bậc thang theo POS: bỏ khách bắt nguồn POS khác, ghi c
   assert.deepEqual(r.fromOther.map((x) => [x.posId, x.customers]), [['bio-nano', 1]]);
   assert.equal(r.total.t0, 2, 'chỉ A và C');
   const byLabel = new Map(r.groups.map((g) => [g.label, g]));
-  assert.deepEqual(r.groups.map((g) => g.key), ['gentadox', 'oxy', 'sat-trung', 'khac'], 'bộ thẻ của Siêu Vô Gạo');
+  assert.deepEqual(r.groups.map((g) => g.key), ['gentadox', 'oxy', 'sat-trung', 'flo-doxy', 'doxytylo', 'khac'], 'bộ thẻ của Siêu Vô Gạo');
   assert.equal(byLabel.get('Gentadox')!.t0, 1);
   assert.equal(byLabel.get('Khác')!.t0, 1);
   assert.equal(r.groups.reduce((a, g) => a + g.t0, 0), r.total.t0, 'cộng các thẻ = tổng');
@@ -41,9 +41,14 @@ void test('CSKH bậc thang theo POS: bỏ khách bắt nguồn POS khác, ghi c
   assert.equal(byLabel.get('Gentadox')!.cross, 1, 'up sang thẻ Sát trùng');
   assert.equal(r.steps, 1);
   // Danh sách khách của ô dùng tên thẻ.
-  const list = await ladderResponse(r, new URLSearchParams({ step: '0', listGroup: 'Gentadox' })) as { total: number; group: string | null };
+  // Tên khách / người cầm khách chỉ lấy ở POS đang chọn (09/12/2026): tên và hồ sơ ở BIO NANO không lọt vào.
+  raw.prepare("UPDATE raw_pos_orders SET customer_name='Tên ở BIO NANO' WHERE pos_id='bio-nano' AND phone='0900000001'").run();
+  cust.run('c-bio', 'bio-nano', 'c-bio', '0900000001', 'nv-khac', 'x');
+  const list = await ladderResponse(r, new URLSearchParams({ step: '0', listGroup: 'Gentadox' }), ['sieu-vo-gao']) as { total: number; group: string | null; customers: { name: string; care: string | null }[] };
   assert.equal(list.group, 'Gentadox');
   assert.equal(list.total, 1);
+  assert.equal(list.customers[0].name, '');
+  assert.equal(list.customers[0].care, 'nv-cskh');
 
   // Xem cả hai POS: B đầu ở BIO NANO (đang chọn) nên tính; A đầu ở Siêu Vô Gạo, cả 3 đơn cộng.
   const both = await cskhLadder({ staffId: 'nv-cskh', posIds: ['sieu-vo-gao', 'bio-nano'] });

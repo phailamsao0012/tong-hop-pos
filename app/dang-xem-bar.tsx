@@ -4,8 +4,8 @@
 // Kỳ · POS · Bộ phận · Văn phòng · Team · Trạng thái đơn. Mỗi bộ lọc là một nút nhỏ ghi giá trị đang chọn, bấm mở ô chọn.
 // Trang không dùng bộ lọc nào (lib/shared/bo-loc-trang.ts) thì nút đó mờ đi và cuối hàng ghi "Trang này không lọc theo …".
 // Hàng chỉ đổi chỗ đặt nút: vẫn ghi vào đúng các kho bộ lọc cũ (period-store, pos-store, team-store, status-store) nên câu hỏi gửi máy chủ không đổi.
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, CalendarDays, Check, Building2, Layers, ListFilter, RotateCcw, Store, UsersRound } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowRight, CalendarDays, Check, Building2, Filter, Layers, ListFilter, RotateCcw, Store, UsersRound } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { PRESETS, type PresetKey } from '@/lib/shared/periods';
@@ -25,14 +25,12 @@ import { BranchSwitch } from './branch-switch';
 import { reloadAllApis, useApi, useRefreshStatus } from './use-api';
 import { useMediaQuery } from './use-media';
 import { PosVien } from './pos-vien';
+import { LocChip } from './loc-filter';
+import { setLocRules, useLocRules } from './loc-store';
 import type { Team } from '@/lib/teams/team';
 
-/** Các bộ lọc hàng "Đang xem" đang giữ cho trang này: ô chọn kỳ / POS trong trang tự ẩn để không vẽ hai lần. */
-const OwnCtx = createContext<ReadonlySet<BoLoc>>(new Set());
-export const DangXemOwner = OwnCtx.Provider;
-export function useBarOwns(f: BoLoc): boolean {
-  return useContext(OwnCtx).has(f);
-}
+/** Các bộ lọc hàng "Đang xem" đang giữ cho trang này: ô chọn kỳ / POS trong trang tự ẩn để không vẽ hai lần (app/dang-xem-ctx.ts). */
+export { DangXemOwner, useBarOwns } from './dang-xem-ctx';
 
 /** Chạy fn khi key đổi (bỏ lần đầu): việc phụ trang tự làm khi đổi bộ lọc (về trang 1, bỏ dòng đang chọn) nay theo kho bộ lọc thay vì theo nút. */
 export function useKhiDoi(key: string, fn: () => void) {
@@ -161,6 +159,7 @@ export function DangXemBar({ filters, deptLabel, canTeam, canBoPhan, section }: 
   const branch = useBranch();
   const unit = useHrUnit();
   const status = useOrderStatus();
+  const locRules = useLocRules();
   const { busy, freshAt } = useRefreshStatus();
   const updatedText = freshAt ? new Date(freshAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) : null;
   const branchName = useBranchName();
@@ -168,7 +167,7 @@ export function DangXemBar({ filters, deptLabel, canTeam, canBoPhan, section }: 
   const dimmed: BoLoc[] = [];
   const dim = (f: BoLoc) => { dimmed.push(f); return true; };
   // Tài khoản khoá một bộ phận (Leader Sale...) không tính bộ phận là "đã đổi": Đặt lại không đụng tới bộ phận của họ.
-  const changed = (canBoPhan && team !== 'all') || !!branch || !!unit || status !== DEFAULT_STATUS;
+  const changed = (canBoPhan && team !== 'all') || !!branch || !!unit || status !== DEFAULT_STATUS || (has('loc') && locRules.length > 0);
   const statusShort = parseStatus(status, DEFAULT_STATUS as StatusPreset).short;
   // Máy tính: POS là hàng viên bấm thẳng ngay dưới (anh Vũ 07/12/2026 "các pos cho về như cũ đi cho dễ bấm").
   // Điện thoại: giữ nút "POS" mở danh sách cho gọn, hàng viên dài sẽ tràn ngang.
@@ -184,7 +183,8 @@ export function DangXemBar({ filters, deptLabel, canTeam, canBoPhan, section }: 
       {has('van-phong') ? <VanPhongChip /> : dim('van-phong') && <DimChip icon={Building2} f="van-phong" value={branchName} />}
       {canTeam && (has('team') ? <HrTeamPicker section={section} /> : dim('team') && <DimChip icon={UsersRound} f="team" value={unit && !unit.branchOnly ? unit.name.split(' · ').pop() ?? unit.name : 'Mọi team'} />)}
       {has('trang-thai') ? <GlobalStatusFilter /> : dim('trang-thai') && <DimChip icon={ListFilter} f="trang-thai" value={statusShort} />}
-      {changed && <button type="button" className="link tap text-[12.5px] font-semibold" onClick={() => { if (canBoPhan) setTeam('all'); setBranch(null); setHrUnit(null); setOrderStatus(DEFAULT_STATUS); }}>Đặt lại</button>}
+      {has('loc') ? <LocChip /> : locRules.length > 0 && dim('loc') && <DimChip icon={Filter} f="loc" value={`${locRules.length} điều kiện lọc · chưa theo`} />}
+      {changed && <button type="button" className="link tap text-[12.5px] font-semibold" onClick={() => { if (canBoPhan) setTeam('all'); setBranch(null); setHrUnit(null); setOrderStatus(DEFAULT_STATUS); if (has('loc')) setLocRules([]); }}>Đặt lại</button>}
       <span className="dang-xem-end">
         {dimmed.length > 0 && (() => {
           const other = dimmed.filter((f) => !(deptLabel && f === 'bo-phan')).map((f) => BO_LOC_TEN[f]);

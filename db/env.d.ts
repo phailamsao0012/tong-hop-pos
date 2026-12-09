@@ -27,6 +27,14 @@ declare namespace Cloudflare {
     LOCAL_DEV?: string;
     /** Cloudflare Workers AI (tóm tắt sáng, giai đoạn 6b). */
     AI?: Ai;
+    /** Nguồn AI cho tóm tắt sáng / xu hướng (việc 4, 09/12/2026, lib/ai/ai-provider.ts): workers | claude | ollama. Trống = tự chọn Workers AI nếu có. */
+    THP_AI_SOURCE?: string;
+    /** Workers AI gọi qua mạng (bản PC): mã tài khoản Cloudflare và token chỉ quyền Workers AI (biến bí mật). */
+    CF_AI_ACCOUNT_ID?: string;
+    CF_AI_TOKEN?: string;
+    /** Mô hình chạy trên PC (Ollama), vd. http://127.0.0.1:11434 và tên mô hình. */
+    OLLAMA_URL?: string;
+    OLLAMA_MODEL?: string;
     /** Khoá Claude API (biến bí mật, đặt trên trang Cloudflare). Không bao giờ ghi ra log hay trả về trình duyệt. */
     ANTHROPIC_API_KEY?: string;
     /** "1" ở Worker bản demo (tong-hop-pos-demo): Pancake và web nhân sự giả, tài khoản demo, xem lib/demo/mode.ts. */

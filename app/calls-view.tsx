@@ -24,10 +24,11 @@ import { useTeam } from './team-store';
 import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
 import { Th,
-  BackfillNotice, ChartCard, Definitions, ErrorBox, EmptyState, FoldBlock, HoverReveal, KpiCard, posName, PageHeader, ProgressBar, SkeletonKpis, SkeletonTable, SortTh, Sparkline, StatusChip, TableWrap,
+  BackfillNotice, ChartCard, Definitions, ErrorBox, EmptyState, FoldBlock, HoverReveal, KpiCard, posName, PageHeader, ProgressBar, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, Sparkline, StatusChip, TableWrap,
   dmy, dt, posVar, short, timeOnly, toast, useMotionOK, vi, type SortState, barRadius,
 } from './ui-kit';
 import { saveXlsx } from '@/app/save-xlsx';
+import { CallsTeamTable } from './calls-team-table';
 import { DuoSpark, KPI_TIGHT, PageHeadMoi, WhySheet, tileGrid, type WhySpec } from './trang-moi';
 import { DAI_GIO_SO_O, DAI_GIO_TU, NHAN_SOI_TEN, mucTrong, tiLeNgheMay, type NhanSoi } from '@/lib/reports/calls-rules';
 
@@ -117,6 +118,8 @@ export function CallsView({ canExport = false, uiMoi = false }: { canExport?: bo
   useEffect(() => { try { setHideData(localStorage.getItem('thp.calls.hideData') === '1'); } catch { /* bỏ qua */ } }, []);
   const toggleHideData = () => setHideData((v) => { try { localStorage.setItem('thp.calls.hideData', v ? '0' : '1'); } catch { /* bỏ qua */ } return !v; });
   const [department, setDepartment] = useState('all');
+  // Cá nhân | Theo team (09/12/2026, việc 2): team con ở Chia team.
+  const [groupView, setGroupView] = useState<'person' | 'team'>('person');
   const [callSort, setCallSort] = useState<CallSort>('perDay');
   const [callDesc, setCallDesc] = useState(true);
   const [selected, setSelected] = useState<Staff | null>(null);
@@ -282,8 +285,8 @@ export function CallsView({ canExport = false, uiMoi = false }: { canExport?: bo
           <ChartCard icon={Users} title={`Theo nhân viên · ${rows.length} người${threshold ? ` dưới ${threshold} ${metric === 'calls' ? 'cuộc' : 'khách'}/ngày` : ''}`}
             subtitle={`${SCOPE_LINE} · bấm vào một dòng để xem lịch sử từng ghi chú và xuất Excel · bấm một ô giờ để xem ghi chú giờ đó · bấm tiêu đề cột để sắp xếp`}
             info={`${metricLabel}/ngày = số ${metric === 'calls' ? 'cuộc gọi (sau gộp, gồm không nghe máy)' : 'khách đã gọi'} ÷ số ngày người đó có ít nhất một ghi chú. Mức = so với người cao nhất trong bảng; đỏ = dưới ngưỡng đang lọc. ${report.definitions.hours ?? ''} ${report.definitions.flags ?? ''}`}
-            action={<Button size="sm" className="hidden min-[100rem]:inline-flex" variant={hideData ? 'default' : 'outline'} onClick={toggleHideData} aria-pressed={hideData}><Database size={13} />{hideData ? 'Hiện data đang cầm' : 'Ẩn data đang cầm'}</Button>}>
-            {rows.length ? (
+            action={<div className="flex flex-wrap items-center gap-2"><SegmentedControl<'person' | 'team'> size="sm" ariaLabel="Xem theo" value={groupView} onChange={setGroupView} options={[{ value: 'person', label: 'Cá nhân' }, { value: 'team', label: 'Theo team' }]} />{groupView === 'person' && <Button size="sm" className="hidden min-[100rem]:inline-flex" variant={hideData ? 'default' : 'outline'} onClick={toggleHideData} aria-pressed={hideData}><Database size={13} />{hideData ? 'Hiện data đang cầm' : 'Ẩn data đang cầm'}</Button>}</div>}>
+            {groupView === 'team' ? <CallsTeamTable rows={rows} onPerson={(s) => void openHistory(s)} /> : rows.length ? (
               <TableWrap maxHeight="36rem" minWidth={720} stickyFirst>
                 {/* Không kéo ngang ở 1366 / 1600 / 1920 (30/11/2026): dưới 137.5rem (2200px) ẩn Bộ phận, Ngày có gọi, cột /ngày + Mức, Xu hướng;
                     cột từng ngày chỉ hiện từ 137.5rem (2200px) và kỳ ≤ 7 ngày. Điện thoại vẫn cuộn trong khung bảng. */}

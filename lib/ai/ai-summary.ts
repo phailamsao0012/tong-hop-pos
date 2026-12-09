@@ -1,12 +1,16 @@
 // Tóm tắt sáng bằng AI (kế hoạch quản trị, giai đoạn 6b · 26/09/2026): Cloudflare Workers AI (gói miễn phí 10.000 neurons/ngày,
-// Cloudflare không dùng dữ liệu để huấn luyện). Chỉ gửi số đã tổng hợp (không SĐT, không tên khách); mỗi ngày một lần sau 7h30 giờ VN,
+// Cloudflare không dùng dữ liệu để huấn luyện). Chỉ gửi số đã tổng hợp (không SĐT, không tên khách); mỗi ngày một lần từ 6h giờ VN (lịch tính nặng, việc 4 09/12/2026),
 // chạy từ Cron Trigger, lưu ở app_settings (ai_summary:YYYY-MM-DD) để màn Điều hành đọc.
 import { env } from 'cloudflare:workers';
 import { overviewReport } from '@/lib/reports/overview-report';
 import { POS } from '@/lib/shared/report-model';
 import { addDays, todayVn, VN_OFFSET_HOURS } from '@/lib/shared/report-time';
+import { pickAi } from '@/lib/ai/ai-provider';
+import { heavyGate, logHeavy, runDeferred, runHeavy } from '@/lib/ops/lich-nang';
 
-export const AI_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+/** Giờ VN bắt đầu viết tóm tắt sáng (việc 4: xong trước 7h30). */
+export const SUMMARY_FROM_HOUR = 6;
+
 export type AiSummary = { date: string; status: 'running' | 'done' | 'error'; text?: string; facts?: Record<string, unknown>; model?: string; at: string; error?: string };
 const key = (date: string) => `ai_summary:${date}`;
 const r0 = (n: number | null | undefined) => n === null || n === undefined ? null : Math.round(n);
@@ -43,20 +47,17 @@ const SYSTEM = `Bạn là trợ lý phân tích kinh doanh của MEGATECH (bán 
 
 export async function generateSummary(date = todayVn()): Promise<AiSummary> {
   const now = new Date().toISOString();
-  if (!env.AI) return { date, status: 'error', at: now, error: 'Chưa gắn Workers AI (binding AI).' };
+  const ai = pickAi();
+  if (!ai.source) return { date, status: 'error', at: now, error: ai.reason };
   let f: Awaited<ReturnType<typeof facts>> | undefined;
   try {
     f = await facts(date);
-    const out = await env.AI.run(AI_MODEL as Parameters<Ai['run']>[0], {
-      messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `Dữ liệu (JSON, tiền tính bằng đồng):\n${JSON.stringify(f)}` }],
-      max_tokens: 500, temperature: 0.2,
-    } as never) as { response?: string };
-    const raw = String(out?.response ?? '').trim();
+    const raw = (await ai.run({ system: SYSTEM, user: `Dữ liệu (JSON, tiền tính bằng đồng):\n${JSON.stringify(f)}`, maxTokens: 500 })).trim();
     // Chỉ giữ các gạch đầu dòng (bỏ câu mở đầu kiểu "Dưới đây là…"), chuẩn hóa về dấu "•".
     const bullets = raw.split('\n').map((l) => l.trim()).filter((l) => /^([*•-]|\d+[.)])\s+/.test(l)).map((l) => `• ${l.replace(/^([*•-]|\d+[.)])\s+/, '').replace(/\*\*/g, '')}`);
     const text = bullets.length >= 3 ? bullets.join('\n') : raw;
     if (!text) throw new Error('AI không trả lời');
-    return { date, status: 'done', text, facts: f, model: AI_MODEL, at: now };
+    return { date, status: 'done', text, facts: f, model: ai.model, at: now };
   } catch (e) {
     return { date, status: 'error', facts: f, at: now, error: e instanceof Error ? e.message : 'Lỗi gọi AI' };
   }
@@ -72,12 +73,18 @@ const write = (s: AiSummary) => env.DB.prepare('INSERT INTO app_settings (key,va
 /** Tạo và lưu tóm tắt của một ngày (dùng khi chủ hệ thống bấm "Tạo lại"). */
 export async function refreshSummary(date = todayVn()) { const s = await generateSummary(date); await write(s); return s; }
 
-/** Gọi từ Cron mỗi 5 phút: sau 7h30 giờ VN mà hôm nay chưa có tóm tắt thì tạo một lần (khóa bằng dòng 'running' để không chạy chồng). */
-export async function maybeDailySummary() {
-  if (!env.AI) return;
-  const vn = new Date(Date.now() + VN_OFFSET_HOURS * 3600000);
-  if (vn.getUTCHours() * 60 + vn.getUTCMinutes() < 7 * 60 + 30) return;
+/** Gọi từ Cron mỗi 5 phút: từ 6h giờ VN mà hôm nay chưa có tóm tắt thì tạo một lần (khóa bằng dòng 'running' để không chạy chồng).
+ * Lịch tính nặng (lib/ops/lich-nang.ts, việc 4 09/12/2026): chỉ chạy ngoài cao điểm và đủ RAM; trước là sau 7h30, nay từ 6h để xong trước 7h30.
+ * Chủ hệ thống bấm "Tạo ngay" lúc cao điểm thì hẹn giờ; tới giờ hẹn thì viết lại. */
+export async function maybeDailySummary(now = new Date()) {
+  if (!heavyGate(now).ok) return;
+  // Chưa có nguồn AI: ghi lý do vào bảng việc (một lần mỗi giờ là đủ), không tạo dòng lỗi mỗi ngày.
+  const ai = pickAi();
+  if (!ai.source) { if (now.getUTCMinutes() < 5) await logHeavy(env.DB, 'summary', { at: now.toISOString(), freeGb: null, status: 'bo', note: ai.reason }); return; }
   const date = todayVn();
+  if (await runDeferred(env.DB, 'summary', now, () => refreshSummary(date)) !== 'none') return;
+  const vn = new Date(now.getTime() + VN_OFFSET_HOURS * 3600000);
+  if (vn.getUTCHours() < SUMMARY_FROM_HOUR) return;
   const lock = await env.DB.prepare("INSERT OR IGNORE INTO app_settings (key,value,updated_at) VALUES (?,?,?)")
     .bind(key(date), JSON.stringify({ date, status: 'running', at: new Date().toISOString() } satisfies AiSummary), new Date().toISOString()).run();
   if (!lock.meta.changes) {
@@ -85,5 +92,5 @@ export async function maybeDailySummary() {
     const cur = await readSummary(date);
     if (!cur || cur.status !== 'running' || Date.now() - Date.parse(cur.at) < 10 * 60000) return;
   }
-  await write(await generateSummary(date));
+  await runHeavy(env.DB, 'summary', now, async () => write(await generateSummary(date)));
 }

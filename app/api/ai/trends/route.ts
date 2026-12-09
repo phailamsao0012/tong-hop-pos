@@ -2,6 +2,7 @@ import { forbidden, getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { canView, isOwner } from '@/lib/auth/access';
 import { currentTrendNotes, refreshTrendNotes } from '@/lib/ai/ai-trends';
 import { POS } from '@/lib/shared/report-model';
+import { heavyPost } from '@/lib/ops/lich-nang-post';
 
 // Nhận xét xu hướng mỗi sáng theo bộ phận (lib/ai-trends.ts). Ai xem được Tổng quan POS thấy cả 4 bộ phận;
 // người khác chỉ thấy bộ phận có trang mình được xem (Tổng quan Sale, Tổng quan CSKH, Marketing, Vận đơn).
@@ -21,9 +22,9 @@ export async function GET(request: Request) {
   return Response.json({ ...s, notes, charts, changes, error: isOwner(user) ? s.error : undefined }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
-export async function POST() {
+export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
   if (!isOwner(user)) return forbidden('Chỉ chủ hệ thống viết lại nhận xét.');
-  return Response.json(await refreshTrendNotes());
+  return heavyPost(request, 'trends', () => refreshTrendNotes());
 }

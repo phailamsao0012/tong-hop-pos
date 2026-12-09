@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { useOrderStatus, withOrderStatus, withSuccess } from './status-store';
 import { useMetricSettings } from './metric-settings';
 import { useSegLens, withSeg } from './team-store';
+import { useLocParam, withLoc } from './loc-store';
 import { SNAPSHOT_MAX_AGE_MS, snapshotAllowed } from './snapshot-policy';
 
 const DB_NAME = 'thp-reports';
@@ -133,7 +134,8 @@ export type UseApi<T> = ApiState<T> & { reload: () => void };
  */
 export function useApi<T>(rawUrl: string | null, options: { refreshMs?: number; keep?: boolean; defer?: boolean } = {}): UseApi<T> {
   // Bộ lọc trạng thái đơn chung: gắn ?status= vào các API báo cáo có hỗ trợ, đổi trạng thái thì tải lại.
-  const url = withSeg(withSuccess(withOrderStatus(rawUrl, useOrderStatus()), useMetricSettings().success), useSegLens());
+  // Bộ lọc Bao gồm / Loại trừ (loc-store): chỉ trang có nút Bộ lọc ở hàng Đang xem.
+  const url = withLoc(withSeg(withSuccess(withOrderStatus(rawUrl, useOrderStatus()), useMetricSettings().success), useSegLens()), useLocParam());
   const { refreshMs = 0, keep = true, defer = false } = options;
   const [state, setState] = useState<ApiState<T>>({ data: null, at: null, stale: false, loading: !!url, error: null });
   const [tick, setTick] = useState(0);

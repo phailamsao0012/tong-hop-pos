@@ -14,11 +14,12 @@ import { ChartCard, DeltaPill, EmptyState, SkeletonTable, SortTh, TableWrap, del
 import { useApi } from './use-api';
 import { useState } from 'react';
 import { SegmentDetail } from './segment-detail';
+import { SegBadge } from './sp-badge';
 
 type Seg = typeof SEGMENT_KEYS[number];
 // Bộ thẻ mới 27/11/2026 (lib/pancake/order-segments.ts): thẻ theo thuốc chính từng POS, bỏ SK GK.
 const LABEL = PRODUCT_SEGMENTS as Record<Seg, string>;
-const COLOR: Record<Seg, string> = { gentadox: 'var(--primary)', oxy: 'var(--t-purple, #6d4bc3)', 'sat-trung': 'var(--t-blue)', doxytylo: 'var(--t-teal, #0f8b8d)', khac: 'var(--t-orange)' };
+const COLOR: Record<Seg, string> = { gentadox: 'var(--primary)', oxy: 'var(--t-purple, #6d4bc3)', 'ho-hap': 'var(--t-pink, #c2477a)', 'sat-trung': 'var(--t-blue)', 'flo-doxy': 'var(--t-amber, #b7791f)', doxytylo: 'var(--t-teal, #0f8b8d)', khac: 'var(--t-orange)' };
 type SortKey = 'name' | Seg | `${Seg}N` | 'total';
 const url = (q: string, seg: Seg, segs: Seg[]) => segs.includes(seg) ? `/api/reports/overview?${q}&groupBy=day&compare=previous&productSegment=${seg}` : null;
 
@@ -38,7 +39,9 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
   const reports: Record<Seg, OverviewReport | null> = {
     gentadox: useApi<OverviewReport>(url(q, 'gentadox', segs)).data,
     oxy: useApi<OverviewReport>(url(q, 'oxy', segs)).data,
+    'ho-hap': useApi<OverviewReport>(url(q, 'ho-hap', segs)).data,
     'sat-trung': useApi<OverviewReport>(url(q, 'sat-trung', segs)).data,
+    'flo-doxy': useApi<OverviewReport>(url(q, 'flo-doxy', segs)).data,
     doxytylo: useApi<OverviewReport>(url(q, 'doxytylo', segs)).data,
     khac: useApi<OverviewReport>(url(q, 'khac', segs)).data,
   };
@@ -98,7 +101,7 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
               <thead><tr>
                 <SortTh k="name" label="Nhân viên" sort={sort} align="left" />
                 {segs.map((seg) => [
-                  <SortTh key={seg} k={seg} label={PRODUCT_SEGMENTS[seg]} sort={sort} />,
+                  <SortTh key={seg} k={seg} label={<span className="inline-flex items-center gap-1"><SegBadge seg={seg} />{PRODUCT_SEGMENTS[seg]}</span>} full={PRODUCT_SEGMENTS[seg]} sort={sort} />,
                   <SortTh key={`${seg}N`} k={`${seg}N`} label="Đơn" sort={sort} />,
                 ])}
                 <SortTh k="total" label="Tổng" sort={sort} />

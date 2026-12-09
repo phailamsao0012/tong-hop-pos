@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   if (p.get('by') === 'group') {
     const start = p.get('start') ?? '', end = p.get('end') ?? '';
     if (!DATE_RE.test(start) || !DATE_RE.test(end) || start > end) return Response.json({ error: 'Khoảng ngày không hợp lệ.' }, { status: 400 });
-    return Response.json(await ladderResponse(await saleGroupLadder({ posIds, staffId, ...vnRangeUtc(start, end) }), p), { headers: { 'Cache-Control': 'private, no-store' } });
+    return Response.json(await ladderResponse(await saleGroupLadder({ posIds, staffId, ...vnRangeUtc(start, end) }), p, posIds), { headers: { 'Cache-Control': 'private, no-store' } });
   }
   return Response.json(await saleLadder({ posIds, staffId, group, today: todayVn() }), { headers: { 'Cache-Control': 'private, no-store' } });
 }

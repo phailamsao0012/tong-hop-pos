@@ -1,5 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { bossRoute } from '../me/route';
+import { audit } from '@/lib/ops/audit';
+import { removeContact } from '@/lib/zalo/xoa-han';
 import { bossUserOptions, listContacts, saveContact, deactivateContact, createPairCode, readZaloSetting, saveZaloSettings, saveBosses, DEFAULT_ZALO_SETTINGS, type Contact } from '@/lib/zalo/zalo-work';
 export async function GET(request: Request) {
   return bossRoute(request, async (db, _actor, user) => ({
@@ -26,6 +28,15 @@ export async function PATCH(request: Request) {
     if (input.active === 0) return deactivateContact(db, current.id);
     return saveContact(db, { ...current, ...input, user_id: current.user_id, kind: current.kind });
   });
+}
+/** Xoá hẳn người đã Ngừng (09/12/2026, việc 6): chỉ chủ hệ thống, gõ đúng tên. */
+export async function DELETE(request: Request) {
+  return bossRoute(request, async (db, actor, user) => {
+    const input = await request.json() as { id?: string; confirmName?: string };
+    const r = await removeContact(db, { id: String(input.id ?? ''), confirmName: String(input.confirmName ?? ''), by: actor.id });
+    await audit({ request, userId: user.userId, action: 'giao-viec.zalo.xoa-han', target: r.id, detail: `Xoá hẳn khỏi danh bạ Zalo: ${r.name} · huỷ ${r.cancelledTasks} việc chưa xong${r.hadGoi ? ' · xoá gói báo cáo' : ''}${r.hadPairCode ? ' · huỷ mã nối' : ''}` });
+    return r;
+  }, true);
 }
 export async function PUT(request: Request) {
   return bossRoute(request, async (db, _actor, user) => {

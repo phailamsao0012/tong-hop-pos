@@ -69,6 +69,18 @@ void test('Thẻ theo thuốc chính từng POS (27/11/2026): bảng tên món �
     ['t14','bio-nano',['HEPA ảo 500ml'],'khac'],
     ['t15','oxytetra',['THUỐC THÚ Y GENTADOX'],'oxy'],
     ['t16','mgt-apex',['Thuốc thú y Oxytetra'],'khac'],
+    // 09/12/2026 (plan 14 việc): POS Gentadox thêm Flo-Doxy, Doxytylo (trước vào Khác); Bio-Nano Clean là Bencid.
+    ['t17','sieu-vo-gao',['Thuốc thú y Flo-Doxy ảo 100g'],'flo-doxy'],
+    ['t18','sieu-vo-gao',['Thuốc thú y Doxytylo 10g'],'doxytylo'],
+    ['t19','sieu-vo-gao',['Sát trùng Bio-Nano Clean 1L'],'sat-trung'],
+    ['t20','sieu-vo-gao',['THUỐC THÚ Y GENTADOX','Thuốc thú y Flo-Doxy ảo 100g'],'gentadox'],
+    // POS Hô hấp & Combo 2: Hô hấp = Flo hoặc Brom (kể cả có Bencid) → CB2 = Bencid / Glucan / Gluco KC → Khác.
+    ['t21','ho-hap-combo-2',['Thuốc thú y Flodoxy ảo','Sát trùng Bencid'],'ho-hap'],
+    ['t22','ho-hap-combo-2',['Brom long đờm ảo 1L'],'ho-hap'],
+    ['t23','ho-hap-combo-2',['Sát trùng Bencid','Vitamin Glucan ảo 1kg'],'sat-trung'],
+    ['t24','ho-hap-combo-2',['Gluco KC ảo'],'sat-trung'],
+    ['t25','ho-hap-combo-2',['Bio Nano Clean ảo'],'sat-trung'],
+    ['t26','ho-hap-combo-2',['Men tỏi ảo 100g'],'khac'],
   ];
   for (const [id, pos, items] of CASES) order(id, pos, items);
   const keyOf = (id: string) => (db.prepare(`SELECT ${segmentKeyExpr('o')} AS k FROM raw_pos_orders o WHERE o.id=?`).get(id) as { k: string }).k;
@@ -78,10 +90,12 @@ void test('Thẻ theo thuốc chính từng POS (27/11/2026): bảng tên món �
     const v = segmentedStats([pos],'2026-09-21T17:00:00','2026-09-22T17:00:00','cskh',{ ...EMPTY_ORDER_FILTERS, productSegment: k });
     return Number((db.prepare(v.sql + 'SELECT SUM(closed_orders) AS closed FROM stats_daily').get(...v.binds) as { closed: number | null }).closed ?? 0);
   };
-  for (const pos of ['sieu-vo-gao','bio-nano','oxytetra','mgt-apex']) {
+  for (const pos of ['sieu-vo-gao','bio-nano','oxytetra','mgt-apex','ho-hap-combo-2']) {
     assert.equal(segmentsFor([pos]).map((k) => closed(pos, k)).reduce((x, y) => x + y, 0), closed(pos, 'all'), pos);
   }
-  assert.equal(closed('sieu-vo-gao','sat-trung'), 2, 'đơn mẫu mkt (Bencid) và t7');
+  assert.equal(closed('sieu-vo-gao','sat-trung'), 3, 'đơn mẫu mkt (Bencid), t7 và t19 (Bio-Nano Clean)');
+  assert.equal(closed('ho-hap-combo-2','ho-hap'), 2);
+  assert.equal(closed('ho-hap-combo-2','sat-trung'), 3);
   assert.equal(closed('bio-nano','doxytylo'), 2);
   // Khoá cũ skgk (URL cũ) đọc như Khác.
   assert.equal(parseOrderFilters(new URLSearchParams('productSegment=skgk'), 'sale').productSegment, 'khac');
@@ -154,18 +168,19 @@ void test('POS Oxytetra chỉ có một nhóm Combo Oxytetra + Bổ đậm đặ
   const parts = segmentsFor(both).map((k) => net(both,k)).reduce((a,b)=>a+b,0);
   assert.equal(parts,net(both,'all'));
   assert.deepEqual(segmentsFor(['oxytetra']),['oxy']);
-  assert.deepEqual(segmentsFor(['sieu-vo-gao']),['gentadox','oxy','sat-trung','khac']);
+  assert.deepEqual(segmentsFor(['sieu-vo-gao']),['gentadox','oxy','sat-trung','flo-doxy','doxytylo','khac']);
+  assert.deepEqual(segmentsFor(['ho-hap-combo-2']),['ho-hap','sat-trung','khac']);
   assert.deepEqual(segmentsFor(['bio-nano']),['doxytylo','khac']);
   assert.deepEqual(segmentsFor(['mgt-apex']),['khac']);
-  assert.deepEqual(segmentsFor(both),['gentadox','oxy','sat-trung','khac']);
+  assert.deepEqual(segmentsFor(both),['gentadox','oxy','sat-trung','flo-doxy','doxytylo','khac']);
   assert.deepEqual(segmentsFor(['bio-nano','oxytetra']),['oxy','doxytylo','khac']);
   db.close();
 });
 
-void test('tên nhóm ngắn gọn (07/12/2026): chỉ đổi tên hiện, mã nhóm giữ, nhóm nào cũng có ghi chú gồm gì', () => {
-  assert.deepEqual(SEGMENT_KEYS, ['gentadox', 'oxy', 'sat-trung', 'doxytylo', 'khac']);
-  assert.deepEqual(PRODUCT_SEGMENTS, { all: 'Tất cả sản phẩm', gentadox: 'Gentadox', oxy: 'Mycos', 'sat-trung': 'Hô hấp - Combo2', doxytylo: 'Doxy Tylo', khac: 'Khác' });
+void test('tên nhóm (09/12/2026 việc 9): tên thẻ không trùng tên POS; mã nhóm giữ, nhóm nào cũng có ghi chú gồm gì', () => {
+  assert.deepEqual(SEGMENT_KEYS, ['gentadox', 'oxy', 'ho-hap', 'sat-trung', 'flo-doxy', 'doxytylo', 'khac']);
+  assert.deepEqual(PRODUCT_SEGMENTS, { all: 'Tất cả sản phẩm', gentadox: 'Gentadox', oxy: 'Combo Oxytetra', 'ho-hap': 'Hô hấp (Flo + Brom)', 'sat-trung': 'CB2 (Bencid + Glucan)', 'flo-doxy': 'Flo-Doxy', doxytylo: 'Doxy Tylo', khac: 'Khác' });
   assert.equal(SEGMENT_CONTENTS.oxy, 'Combo Oxytetra + Bổ đậm đặc');
-  assert.equal(SEGMENT_CONTENTS['sat-trung'], 'Sát trùng, Glucan, Điện giải');
+  for (const k of SEGMENT_KEYS) assert.ok(!['Mycos', 'Hô hấp - Combo2'].includes(PRODUCT_SEGMENTS[k]), k);
   for (const k of SEGMENT_KEYS) assert.ok(SEGMENT_CONTENTS[k], k);
 });

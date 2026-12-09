@@ -2,8 +2,8 @@
 // qua CSKH không — mua gì, bao nhiêu đơn, bao nhiêu tiền, bao lâu thì quay lại. Sale "chốt láo" thường hoàn nhiều và khách gần như
 // không quay lại; Sale tốt thì CSKH upsell dễ, khách mua lại đều.
 // Nhóm khách: đơn đã chốt (xác nhận trở đi, kể cả hoàn) TẠO trong kỳ đang chọn (bộ lọc ngày chung của web, không giới hạn độ dài),
-// người bán thuộc bộ phận Sale. Mỗi SĐT tính cho Sale của đơn đầu tiên trong kỳ (đơn gốc). Mua lại = đơn đã chốt tạo SAU đơn gốc, cùng SĐT, trên cả 6 POS,
-// tính tới hôm nay; "qua CSKH" = NV chăm sóc trên đơn (trống thì người bán) thuộc bộ phận CSKH.
+// người bán thuộc bộ phận Sale. Mỗi SĐT tính cho Sale của đơn đầu tiên trong kỳ (đơn gốc). Mua lại = đơn đã chốt tạo SAU đơn gốc, cùng SĐT, trên các POS đang chọn
+// (quy tắc POS mục D, anh Vũ 12/11/2026), tính tới hôm nay; "qua CSKH" = NV chăm sóc trên đơn (trống thì người bán) thuộc bộ phận CSKH.
 // Đọc bằng chỉ mục phủ idx_raw_orders_pos_status_phone_tags (không đọc JSON gốc); chỉ tiền / NV chăm sóc của đơn mua lại
 // (và đơn gốc khi xem chi tiết một người) mới đọc theo rowid.
 import { env } from 'cloudflare:workers';
@@ -164,7 +164,7 @@ async function computeSaleQuality(opts: Opts) {
     total: pack(total), staff: staff.map(pack).sort((a, b) => b.customers - a.customers), list,
     definitions: {
       cohort: 'Khách = SĐT có đơn đã chốt (xác nhận trở đi, kể cả hoàn) tạo trong kỳ đang chọn, người bán thuộc bộ phận Sale; mỗi SĐT tính cho Sale của đơn đầu tiên trong kỳ (đơn gốc).',
-      repeat: 'Mua lại qua CSKH = đơn đã chốt tạo SAU đơn gốc, cùng SĐT, trên cả 6 POS, tính tới hôm nay, có NV chăm sóc (trống thì người bán) thuộc bộ phận CSKH.',
+      repeat: 'Mua lại qua CSKH = đơn đã chốt tạo SAU đơn gốc, cùng SĐT, trên các POS đang chọn, tính tới hôm nay, có NV chăm sóc (trống thì người bán) thuộc bộ phận CSKH.',
       mature: `Đủ ${MATURE_DAYS} ngày = đơn gốc cách hôm nay từ ${MATURE_DAYS} ngày; so tỷ lệ mua lại giữa các Sale nên dùng nhóm này để công bằng (khách mới chốt chưa kịp quay lại).`,
       returnRate: 'Hoàn = đơn gốc của Sale đang ở trạng thái hoàn / đang hoàn; tỷ lệ = đơn hoàn ÷ đơn Sale chốt trong kỳ.',
       saleAgain: 'Quay lại qua Sale = khách có đơn sau đó nhưng người bán / chăm sóc không thuộc CSKH.',

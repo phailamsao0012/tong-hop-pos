@@ -4,6 +4,7 @@ import { overviewReport } from '@/lib/reports/overview-report';
 import { countedFilter } from '@/lib/teams/team';
 import { addDays, vnRangeUtc } from '@/lib/shared/report-time';
 import { pruneAiRows } from '@/lib/ai/claude';
+import { runHeavy } from '@/lib/ops/lich-nang';
 import { baselineOf, forecastToday, forecastWeek, hourShares, personExpected, shareAt, type Parts } from '@/lib/kpi/forecast-day';
 
 type Person = { id: string; dept: string; team: string } & Parts;
@@ -105,6 +106,7 @@ export async function runForecast(db: D1Database, now: Date) {
 export async function maybeForecastTick(now = new Date()) {
   const local = new Date(now.getTime() + 7 * 3600_000);
   if (now.getUTCMinutes() % 30 !== 0 || local.getUTCHours() < 7) return;
-  try { await runForecast(env.DB, now); }
+  // Lịch tính nặng (việc 4, 09/12/2026): giờ cao điểm hoặc thiếu RAM thì bỏ lượt này, đường trong ngày hở ở giờ đó.
+  try { await runHeavy(env.DB, 'forecast', now, () => runForecast(env.DB, now)); }
   catch { console.error('forecast tick failed'); }
 }

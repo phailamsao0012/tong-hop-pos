@@ -141,6 +141,7 @@ const UsersPanel = lazy(() => import('./users-panel').then((m) => ({ default: m.
 const OverviewView = lazy(() => import('./overview-view').then((m) => ({ default: m.OverviewView })));
 const SchedulerPanel = lazy(() => import('./scheduler-panel').then((m) => ({ default: m.SchedulerPanel })));
 const BackupPanel = lazy(() => import('./backup-panel').then((m) => ({ default: m.BackupPanel })));
+const LichNangPanel = lazy(() => import('./lich-nang-panel').then((m) => ({ default: m.LichNangPanel })));
 const BatchesView = lazy(() => import('./cskh-view').then((m) => ({ default: m.BatchesView })));
 const CustomersView = lazy(() => import('./cskh-view').then((m) => ({ default: m.CustomersView })));
 const RepurchaseView = lazy(() => import('./cskh-view').then((m) => ({ default: m.RepurchaseView })));
@@ -2236,7 +2237,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
           {cfgSection === 'data' && cfgPosConnect}
               {cfgSection === 'data' && <><div id="lich-dong-bo"><SchedulerPanel Surface={Surface} /></div><CatalogPanel /></>}
               {cfgSection === 'alert' && <><div id="canh-bao-telegram"><AlertPanel Surface={Surface} /></div><WatchPanel /></>}
-              {cfgSection === 'sys' && <div id="sao-luu"><BackupPanel Surface={Surface} /></div>}
+              {cfgSection === 'sys' && <><div id="lich-tinh-nang"><LichNangPanel Surface={Surface} /></div><div id="sao-luu"><BackupPanel Surface={Surface} /></div></>}
               {cfgSection === 'look' && <CritterSettingPanel Surface={Surface} demo={demo} />}
             </div>
           )}
