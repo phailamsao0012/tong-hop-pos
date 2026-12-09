@@ -20,12 +20,17 @@ const prevLabel = (i: number) => i === 0 ? 'T0' : `T${i}`;
 /** Ô đang mở danh sách khách: dòng (key, hoặc null = tổng) và bậc (0 = T0, k = Tk). */
 export type LadderPick = { row: string | null; label: string; step: number };
 
-export function LadderTable({ rows, steps, first, extra = [], total, onPick, picked }: {
+/** Dòng không có khách nào (T0 và mọi bậc đều 0): ẩn khỏi bảng (anh Vũ 09/12/2026, plan 14 việc, việc 9). */
+export const emptyLadderLine = (l: LadderLine) => !l.t0 && l.ladder.every((c) => !c.n) && !l.cross && !l.ownCustomers && !l.laterOrders;
+
+export function LadderTable({ rows: allRows, steps, first, extra = [], total, onPick, picked }: {
   rows: { key: string; label: ReactNode; sub?: ReactNode; line: LadderLine }[]; steps: number; first: string;
   /** Cột thêm sau các bậc: tiêu đề + cách lấy giá trị. */ extra?: { head: string; cell: (l: LadderLine) => ReactNode }[];
   total?: { label: string; line: LadderLine };
   /** Bấm số T0 / Tk để xem danh sách khách của ô đó. */ onPick?: (p: LadderPick) => void; picked?: LadderPick | null;
 }) {
+  const rows = allRows.filter((r) => !emptyLadderLine(r.line));
+  const hidden = allRows.length - rows.length;
   const isOn = (row: string | null, step: number) => !!picked && picked.row === row && picked.step === step;
   const pickable = (row: string | null, label: string, step: number, n: number, child: ReactNode) => onPick && n > 0
     ? <button type="button" className={`block w-full cursor-pointer rounded-md text-right tap hover:underline ${isOn(row, step) ? 'outline-2 outline-primary' : ''}`} aria-pressed={isOn(row, step)}
@@ -42,6 +47,7 @@ export function LadderTable({ rows, steps, first, extra = [], total, onPick, pic
     </td>
   ));
   return (
+    <>
     <TableWrap minWidth={176 + 96 + steps * 112 + extra.length * 136} stickyFirst>
       {/* Cột cố định bề rộng, tiêu đề và số cùng căn phải, ô nào cũng 3 dòng để các hàng thẳng nhau. */}
       <table className="tbl" style={{ tableLayout: 'fixed' }}>
@@ -76,6 +82,8 @@ export function LadderTable({ rows, steps, first, extra = [], total, onPick, pic
         )}
       </table>
     </TableWrap>
+    {hidden > 0 && <p className="m-0 mt-1 text-[12px] text-ink-3">Ẩn {hidden} nhóm không có khách nào.</p>}
+    </>
   );
 }
 
