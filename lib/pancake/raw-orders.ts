@@ -8,6 +8,7 @@ import { CLOSED, STATUS_GROUPS, type GroupKey } from '@/lib/reports/stats';
 import { parseTeam, teamFilter } from '@/lib/teams/team';
 import { escapeLike, orderKeys, phoneVariants } from '@/lib/shared/search-query';
 import { hasRawJsonOf } from '@/lib/pancake/raw-json';
+import { locSql, parseLoc } from '@/lib/shared/loc-filter';
 
 // Đơn nguồn Pancake: danh sách có bộ lọc (POS, ngày tạo, nhóm trạng thái, nhân viên, mã đơn / SĐT).
 // Truy vấn theo chỉ mục (pos_id, created_at); tìm SĐT dùng chỉ mục (pos_id, phone) khi nhập đủ số.
@@ -51,7 +52,9 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
   }
   const team = parseTeam(params.get('team'));
   const filter = orderFilterSql(parseOrderFilters(params, team), team, 'raw_pos_orders');
-  const whereSql = where.join(' AND ') + filter.sql;
+  const loc = parseLoc(params.get('loc'));
+  // Bộ lọc Bao gồm / Loại trừ (việc 3): route đã trả 400 khi sai cú pháp.
+  const whereSql = where.join(' AND ') + filter.sql + (Array.isArray(loc) ? locSql(loc, 'raw_pos_orders') : '');
   binds.push(...filter.binds);
   const rows = await env.DB.prepare(`SELECT marketer_id,id,source_order_id,pos_id,phone,customer_name,created_at,updated_at,status_code,seller_id,seller_assigned_at,current_total,net_total,first_confirmed_at,first_confirmed_by,delivered_at,history_limited,${hasRawJsonOf('raw_pos_orders')} AS has_raw,order_source,fetched_at
     FROM ${source} WHERE ${whereSql} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`).bind(...binds, size + 1, (page - 1) * size).all<RawOrder>();

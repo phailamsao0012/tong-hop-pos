@@ -3,8 +3,11 @@ import { parseTeam, teamFilter, type HrUnit } from '@/lib/teams/team';
 import type { Team } from '@/lib/teams/team';
 import { mktTeams } from '@/lib/teams/mkt-teams-source';
 import { marketingTeamFilter } from '@/lib/teams/marketing-teams';
+import { locSql, parseLoc, type LocRule } from '@/lib/shared/loc-filter';
 
-export type MktLens = { id: string; name: string; sql: string; ordersSql?: string };
+export type MktLens = { id: string; name: string; sql: string; ordersSql?: string;
+  /** Chỉ áp cho bảng đơn gốc raw_pos_orders (bộ lọc Bao gồm / Loại trừ, lib/shared/loc-filter.ts), cột ghi kèm tên bảng. */
+  rawSql?: string };
 const literal = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
 /** Chỉ đọc bản sao local; danh sách team dùng cùng nguồn với trang MKT (B1). */
@@ -32,7 +35,21 @@ export function lensSql(sql: string, lens: MktLens): string {
   // mkt_orders_slim: bảng gọn Marketing (báo cáo kỳ dài, lib/reports/mkt-source.ts) lọc đúng như bảng đơn gốc.
   return sql.replace(/\bFROM (raw_pos_orders|mkt_orders_slim|ad_costs)(?:\s+(o))?(?:\s+INDEXED BY (\w+))?/g,
     (_match, table: string, alias: string | undefined, index: string | undefined) =>
-      `FROM (SELECT * FROM ${table}${index ? ` INDEXED BY ${index}` : ''} WHERE 1=1${lens.sql}${table !== 'ad_costs' ? lens.ordersSql ?? '' : ''}) AS ${alias ?? table}`);
+      `FROM (SELECT * FROM ${table}${index ? ` INDEXED BY ${index}` : ''} WHERE 1=1${lens.sql}${table !== 'ad_costs' ? lens.ordersSql ?? '' : ''}${table === 'raw_pos_orders' ? lens.rawSql ?? '' : ''}) AS ${alias ?? table}`);
+}
+
+/** Gắn bộ lọc Bao gồm / Loại trừ vào lớp lọc (có hoặc chưa có team MKT). Không có luật → giữ nguyên. */
+export function withLocLens(lens: MktLens | null, rules: readonly LocRule[]): MktLens | null {
+  if (!rules.length) return lens;
+  const rawSql = locSql(rules, 'raw_pos_orders');
+  return lens ? { ...lens, rawSql: (lens.rawSql ?? '') + rawSql } : { id: '__loc', name: '', sql: '', rawSql };
+}
+
+/** Đọc ?loc= của route và trả env.DB đã lọc (trang Vận đơn, ô Hôm nay đã chuyển đi); sai cú pháp → 400. */
+export function locDatabase(db: D1Database, params: URLSearchParams, lens: MktLens | null = null): D1Database | Response {
+  const rules = parseLoc(params.get('loc'));
+  if (!Array.isArray(rules)) return Response.json({ error: rules.error }, { status: 400 });
+  return lensDatabase(db, withLocLens(lens, rules));
 }
 
 export function lensDatabase(db: D1Database, lens: MktLens | null): D1Database {

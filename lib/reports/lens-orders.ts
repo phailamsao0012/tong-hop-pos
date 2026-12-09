@@ -263,7 +263,7 @@ const memo = new WeakMap<D1Database, Map<string, { at: number; report: LensRepor
 export async function lensOrders(database: D1Database, options: OverviewOptions, lens: MktLens): Promise<LensReport> {
   let entries = memo.get(database);
   if (!entries) { entries = new Map(); memo.set(database, entries); }
-  const key = JSON.stringify([options, lens.sql, usingHrTeams()]);
+  const key = JSON.stringify([options, lens.sql, lens.rawSql ?? '', usingHrTeams()]);
   const cached = entries.get(key);
   if (cached && Date.now() - cached.at < 5 * 60000) return structuredClone(cached.report);
   const report = await buildLensReport(database, options, lens);

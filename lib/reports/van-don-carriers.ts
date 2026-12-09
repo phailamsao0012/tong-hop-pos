@@ -23,14 +23,14 @@ export function carrierKey(name: string | null | undefined): CarrierKey {
 const ORDER: CarrierKey[] = ['VTP', 'SPX', 'J&T', 'GHN', 'GHTK', 'Khác'];
 
 /** untilUtc: cắt tới giờ này (báo cáo sếp theo ca); không có thì hết ngày end. */
-export async function vanDonCarriers(posIds: string[], start: string, end: string, untilUtc?: string): Promise<{ rows: CarrierRow[]; total: CarrierRow }> {
+export async function vanDonCarriers(posIds: string[], start: string, end: string, untilUtc?: string, db: D1Database = env.DB): Promise<{ rows: CarrierRow[]; total: CarrierRow }> {
   const range = vnRangeUtc(start, end), startUtc = range.startUtc, endUtc = untilUtc && untilUtc < range.endUtc ? untilUtc : range.endUtc;
   const ph = posIds.map(() => '?').join(',');
   const net = NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1');
   const rj = rawJsonJoin('o');
   const partner = `COALESCE(json_extract(${rj.expr},'$.partner.partner_name'), json_extract(${rj.expr},'$.partner_name'), json_extract(${rj.expr},'$.partner.name'), '')`;
   const tag = (t: string) => `EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(o.tags_json) THEN o.tags_json ELSE '[]' END) g WHERE UPPER(TRIM(COALESCE(json_extract(g.value,'$.name'), g.value)))='${t}')`;
-  const rows = await env.DB.prepare(`SELECT ${partner} AS partner, COUNT(*) AS orders,
+  const rows = await db.prepare(`SELECT ${partner} AS partner, COUNT(*) AS orders,
       SUM(CASE WHEN o.status_code=2 THEN 1 ELSE 0 END) AS shipping,
       SUM(CASE WHEN o.status_code IN (3,16) THEN 1 ELSE 0 END) AS delivered,
       SUM(CASE WHEN o.status_code IN (4,15,5) THEN 1 ELSE 0 END) AS returned,

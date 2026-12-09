@@ -2,7 +2,7 @@
 // bộ lọc trang có dùng thì bấm được, trang không dùng thì mờ đi kèm câu "Trang này không lọc theo …", trang không dùng bộ lọc nào thì ẩn cả hàng.
 // Bảng chỉ nói trang ĐANG dùng bộ lọc nào (đọc từ mã trang), không đổi cách tính hay câu hỏi gửi lên máy chủ. Có test: mọi trang trong ROUTES đều phải có dòng ở đây.
 
-export const BO_LOC = ['ky', 'pos', 'bo-phan', 'van-phong', 'team', 'trang-thai'] as const;
+export const BO_LOC = ['ky', 'pos', 'bo-phan', 'van-phong', 'team', 'trang-thai', 'loc'] as const;
 export type BoLoc = (typeof BO_LOC)[number];
 
 export const BO_LOC_TEN: Record<BoLoc, string> = {
@@ -12,9 +12,11 @@ export const BO_LOC_TEN: Record<BoLoc, string> = {
   'van-phong': 'văn phòng',
   team: 'team',
   'trang-thai': 'trạng thái đơn',
+  // Bộ lọc Bao gồm / Loại trừ giống Pancake (việc 3, plan 14 việc 09/12/2026): app/loc-filter.tsx.
+  loc: 'bộ lọc bao gồm / loại trừ',
 };
 
-const K = 'ky', P = 'pos', B = 'bo-phan', V = 'van-phong', T = 'team', S = 'trang-thai';
+const K = 'ky', P = 'pos', B = 'bo-phan', V = 'van-phong', T = 'team', S = 'trang-thai', L = 'loc';
 
 /** Trang → các bộ lọc chung trang đó dùng. [] = trang không lọc (Cài đặt, Giao việc, Nhân sự...). */
 export const BO_LOC_TRANG: Record<string, readonly BoLoc[]> = {
@@ -26,10 +28,10 @@ export const BO_LOC_TRANG: Record<string, readonly BoLoc[]> = {
   compare: [K, P, B, S],
   products: [K, P, B],
   uncounted: [K, P, B],
-  'raw-orders': [K, P, B],
+  'raw-orders': [K, P, B, L],
   pipeline: [K, P, B],
   // Sale
-  'sale-overview': [K, P, B, V, T, S],
+  'sale-overview': [K, P, B, V, T, S, L],
   'sale-teams': [K, P, B, V, T, S],
   'sale-analytics': [K, P, B, S],
   'sale-quality': [K, P, B],
@@ -37,7 +39,7 @@ export const BO_LOC_TRANG: Record<string, readonly BoLoc[]> = {
   shift: [P, B, S],
   'sale-kpi': [P, B, S],
   // CSKH
-  'cskh-overview': [K, P, B, V, T, S],
+  'cskh-overview': [K, P, B, V, T, S, L],
   'cskh-teams': [K, P, B, V, T, S],
   'cskh-analytics': [K, P, B],
   origin: [K, P, B],
@@ -47,7 +49,7 @@ export const BO_LOC_TRANG: Record<string, readonly BoLoc[]> = {
   // Marketing, Vận đơn
   marketing: [K, P, B, V, T],
   'mkt-roas': [K, P, B],
-  'van-don': [K, P, B, V, T],
+  'van-don': [K, P, B, V, T, L],
   // Khách hàng
   customer360: [P, B],
   customers: [P, B],

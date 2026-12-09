@@ -14,6 +14,7 @@ export const POS_SCOPE_ROUTES: Record<string, string> = {
   'cskh-analytics': '/api/reports/cskh-analytics?start={S}&end={E}&posIds={P}',
   'cskh-badge': '/api/reports/cskh-badge?posIds={P}',
   'cskh-origin': '/api/reports/cskh-origin?start={S}&end={E}&posIds={P}&dim=main&basis=both',
+  'loc-options': '/api/reports/loc-options?posIds={P}',
   'data-moi': '/api/reports/data-moi?posIds={P}',
   'customer-detail': '/api/reports/customer-detail?posIds={P}&phone={PHONE}',
   'customer360': '/api/reports/customer360?posIds={P}&phone={PHONE}',
@@ -35,6 +36,9 @@ export const POS_SCOPE_ROUTES: Record<string, string> = {
   'overview-all': '/api/reports/overview?posIds={P}&team=all&start={S}&end={E}&groupBy=day&compare=previous',
   'overview-sale': '/api/reports/overview?start={S}&end={E}&posIds={P}&team=sale&groupBy=day&compare=previous',
   'overview-cskh': '/api/reports/overview?start={S}&end={E}&posIds={P}&team=cskh&groupBy=day&compare=previous',
+  // Bộ lọc Bao gồm / Loại trừ (việc 3): đường lọc đơn gốc.
+  'overview-sale-loc': '/api/reports/overview?start={S}&end={E}&posIds={P}&team=sale&groupBy=day&compare=previous&loc=%5B%7B%22f%22%3A%22product%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22khac%22%5D%7D%2C%7B%22f%22%3A%22marketer%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22__none%22%5D%7D%5D',
+  'overview-cskh-loc': '/api/reports/overview?start={S}&end={E}&posIds={P}&team=cskh&groupBy=day&compare=previous&loc=%5B%7B%22f%22%3A%22status%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%226%22%5D%7D%2C%7B%22f%22%3A%22carrier%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22GHN%22%5D%7D%5D',
   'pancake-ref': '/api/reports/pancake-ref?start={S}&end={E}&posIds={P}',
   'pipeline': '/api/reports/pipeline?posIds={P}&team=all&start={S}&end={E}&basis=confirmed',
   'product-groups-sale': '/api/reports/product-groups?start={S}&end={E}&posIds={P}&team=sale&dim=tag&basis=both&by=seller',
@@ -57,6 +61,7 @@ export const POS_SCOPE_ROUTES: Record<string, string> = {
   'trends': '/api/reports/trends?start={S}&end={E}&posIds={P}&productSegment=all',
   'uncounted': '/api/reports/uncounted?start={S}&end={E}&posIds={P}',
   'van-don': '/api/reports/van-don?start={S}&end={E}&posIds={P}',
+  'van-don-loc': '/api/reports/van-don?start={S}&end={E}&posIds={P}&loc=%5B%7B%22f%22%3A%22status%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%226%22%5D%7D%2C%7B%22f%22%3A%22carrier%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22GHN%22%5D%7D%5D',
   'van-don-carriers': '/api/reports/van-don-carriers?start={S}&end={E}&posIds={P}',
   'mkt-analytics': '/api/marketing/analytics?start={S}&end={E}&posIds={P}',
   'mkt-cross': '/api/marketing/cross?start={S}&end={E}&posIds={P}',
@@ -67,6 +72,7 @@ export const POS_SCOPE_ROUTES: Record<string, string> = {
   'mkt-sheet-check': '/api/marketing/sheet-check?start={S}&end={E}&posIds={P}',
   'mkt-trend': '/api/marketing/trend?start={S}&end={E}&posIds={P}',
   'raw-orders': '/api/raw/orders?start={S}&end={E}&posIds={P}',
+  'raw-orders-loc': '/api/raw/orders?start={S}&end={E}&posIds={P}&loc=%5B%7B%22f%22%3A%22product%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22khac%22%5D%7D%2C%7B%22f%22%3A%22marketer%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22__none%22%5D%7D%5D',
   'hoa-hong': '/api/luong/hoa-hong?month={M}&posIds={P}',
   'pos-share': '/api/targets/pos-share?month={M}&posIds={P}',
 };

@@ -1,7 +1,8 @@
 import { lensOrders } from '@/lib/reports/lens-orders';
 import { segmentCombos } from '@/lib/reports/segment-combos';
 import { longOrNow } from '@/lib/ops/long-response';
-import { resolveMktLens, lensDatabase } from '@/lib/shared/scope-filter';
+import { resolveMktLens, lensDatabase, withLocLens } from '@/lib/shared/scope-filter';
+import { LOC_MAX_DAYS, locTooLong, parseLoc } from '@/lib/shared/loc-filter';
 import { packedBySeller, packedOrderPage } from '@/lib/reports/sale-packed';
 import { parseOrderFilters } from '@/lib/pancake/order-segments';
 import { parseTeam } from '@/lib/teams/team';
@@ -21,8 +22,10 @@ import { heavyQuery } from '@/lib/shared/heavy-query';
 // đọc nặng của PC (2 luồng riêng) để loạt thẻ không chiếm hết luồng thường, các ô nhẹ (cskh-badge, sale-nguon) không phải xếp hàng
 // (Đầu não đo 09/12/2026 8h52: 16 lượt overview trong 1 phút làm ô nhẹ lên ~3,9 s). Số liệu không đổi.
 export function GET(request: Request) {
-  const seg = new URL(request.url).searchParams.get('productSegment');
-  return seg && seg !== 'all' ? heavyQuery(() => overviewGet(request)) : overviewGet(request);
+  const params = new URL(request.url).searchParams;
+  const seg = params.get('productSegment');
+  // Bộ lọc Bao gồm / Loại trừ (việc 3, 09/12/2026): mọi số tính lại từ đơn gốc nên cũng đi luồng nặng.
+  return (seg && seg !== 'all') || params.get('loc') ? heavyQuery(() => overviewGet(request)) : overviewGet(request);
 }
 
 async function overviewGet(request: Request) {
@@ -55,8 +58,14 @@ async function overviewGet(request: Request) {
   const scope = await resolveHrUnit(params, parseTeam(params.get('team')));
   if (scope instanceof Response) return scope;
   const { team, unit } = scope;
-  const lens = await resolveMktLens(env.DB, params);
-  if (lens instanceof Response) return lens;
+  const mktLens = await resolveMktLens(env.DB, params);
+  if (mktLens instanceof Response) return mktLens;
+  const loc = parseLoc(params.get('loc'));
+  if (!Array.isArray(loc)) return Response.json({ error: loc.error }, { status: 400 });
+  if (loc.length && locTooLong(start, end))
+    return Response.json({ error: `Bộ lọc bao gồm / loại trừ: chọn kỳ ngắn hơn (tối đa ${LOC_MAX_DAYS} ngày).` }, { status: 400 });
+  // Có bộ lọc thì đi đường "lọc đơn gốc" như lọc team MKT (lensOrders): bảng tính sẵn theo ngày không có các trường này.
+  const lens = withLocLens(mktLens, loc);
   const db = lensDatabase(env.DB, lens);
   const packedOpts = { posIds: requested.length ? requested : POS.map((p) => p.id), start, end,
     scope: { unit, employeeIds, filters: parseOrderFilters(params, team) } };

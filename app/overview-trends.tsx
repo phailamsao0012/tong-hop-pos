@@ -13,6 +13,7 @@ import type { TrendCardsResponse } from '@/lib/reports/trend-period';
 import { DEPT_LABELS, TREND_DIMS, TREND_WEEKS, isOrdersOnly, movingAvg, weekChange, weekly, type Change, type DeptKey, type TrendDim, type TrendReport, type TrendSeries } from '@/lib/reports/trends';
 import type { GroupKey } from '@/lib/reports/stats';
 import { useApi, useLazySeen } from './use-api';
+import { useLocParam } from './loc-store';
 import { CountUp } from './ui/count-up';
 import { drawIn, useGlide, useInView, useTween } from './ui/chart-motion';
 import { Th, EmptyState, ErrorBox, STATUS_LABELS, STATUS_VARS, SegmentedControl, Skeleton, TableWrap, dmy, dt, pct, short, vi } from './ui-kit';
@@ -638,12 +639,13 @@ export function TrendNotes({ depts = NOTE_DEPTS, className = '', onOpen, team: t
   // Chỉ gọi khi khung sắp lộ ra màn hình (28/10/2026).
   const [ref, seen] = useLazySeen();
   const { params, team, unit, data, error } = useTrendCards(depts, teamOverride, mktTeam, !seen);
+  const loc = useLocParam();
   if (error) return <ErrorBox error={error} />;
   if (!data) return <div ref={ref}><Skeleton className={`h-44 w-full ${className}`} /></div>;
   const shown = depts.filter((d) => data.cards[d]);
   if (!shown.length) return <div ref={ref} />;
   return <section ref={ref} className={`card p-3 ${className}`} aria-label="Xu hướng từng bộ phận">
-    <header className="mb-2 text-[12px] text-ink-3">Theo kỳ: {data.period.label} · POS đang chọn · {team === 'all' ? 'Sale + CSKH' : team === 'sale' ? 'Sale' : 'CSKH'}{unit ? ` · ${unit.name}` : ''}</header>
+    <header className="mb-2 text-[12px] text-ink-3">Theo kỳ: {data.period.label} · POS đang chọn · {team === 'all' ? 'Sale + CSKH' : team === 'sale' ? 'Sale' : 'CSKH'}{unit ? ` · ${unit.name}` : ''}{loc && <span className="text-warn"> · khối này chưa theo bộ lọc bao gồm / loại trừ</span>}</header>
     <div className={`grid auto-rows-fr gap-2 ${shown.length === 1 ? '' : shown.length === 2 ? 'sm:grid-cols-2' : shown.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2 xl:grid-cols-4'}`}>
       {shown.map((d) => <DeptTile key={d} d={d} card={data.cards[d]!} note={data.notes?.[d]} onOpen={onOpen ? () => onOpen(d) : undefined} onDetail={(staff) => setDetail({ dept: d, staff })} />)}
     </div>

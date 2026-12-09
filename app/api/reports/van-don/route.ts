@@ -1,4 +1,4 @@
-import { resolveMktLens, lensDatabase } from '@/lib/shared/scope-filter';
+import { resolveMktLens, locDatabase } from '@/lib/shared/scope-filter';
 import { env } from 'cloudflare:workers';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { POS } from '@/lib/shared/report-model';
@@ -20,7 +20,8 @@ export async function GET(request: Request) {
   const posIds = requested.length ? requested : POS.map((x) => x.id);
   const lens = await resolveMktLens(env.DB, p);
   if (lens instanceof Response) return lens;
-  const db = lensDatabase(env.DB, lens);
+  const db = locDatabase(env.DB, p, lens);
+  if (db instanceof Response) return db;
   // ?hrTeam=<mã team web nhân sự>: chỉ đơn có người lên đơn thuộc team đó (người xác nhận là ai cũng giữ, để thấy Vận đơn xử lý đơn của team).
   const unitScope = await resolveHrUnit(p, parseTeam(p.get('team')));
   if (unitScope instanceof Response) return unitScope;
