@@ -5,8 +5,7 @@ import { usePosIds } from './pos-store';
 import { usePeriod } from './period-store';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PosBadge } from './pos-badge';
-import { ICON } from './icons';
-import { CheckCircle2, PackageCheck, Truck, Warehouse } from 'lucide-react';
+import { CheckCircle2, PackageCheck, Truck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { POS } from '@/lib/shared/report-model';
@@ -16,10 +15,10 @@ import { useTeam } from './team-store';
 import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
 import { ShippingLines } from './shipping-lines';
-import { Th, ChartCard, ErrorBox, EmptyState, FoldBlock, Funnel, KpiCard, PageHeader, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, dmy, money, pct, posName, posVar, shortMoney, toast, vi, type SortState } from './ui-kit';
+import { Th, ChartCard, ErrorBox, EmptyState, FoldBlock, Funnel, PageHeader, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, dmy, money, pct, posName, posVar, shortMoney, toast, vi, type SortState } from './ui-kit';
 import { saveXlsx } from '@/app/save-xlsx';
 import { BOSS_CANCEL_RED, BOSS_RETURN_RED, COACH_MIN_BASE } from '@/lib/zalo/boss-report';
-import { CanXemStrip, KPI_RED, KPI_TIGHT, PageHeadMoi, WhySheet, overCancel, overRet, tileGrid, type CanXemItem, type WhySpec } from './trang-moi';
+import { CanXemStrip, PageHeadMoi, WhySheet, overCancel, overRet, type CanXemItem, type WhySpec } from './trang-moi';
 
 type Bucket = { orders: number; net: number; gross: number };
 type BucketKey = 'closed' | 'processing' | 'shipping' | 'delivered' | 'returned' | 'cancelled' | 'shipped' | 'confirmed' | 'packing' | 'waiting' | 'other' | 'unconfirmed' | 'pending';
@@ -276,7 +275,6 @@ export function PipelineView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật th�
     scan('all', 'Cả trang', T, true);
     if (report.byPos.length > 1) for (const p of report.byPos) scan(p.posId, p.posName, p.buckets, false);
     for (const e of rows) scan(e.sellerId || 'none', e.name, e.buckets, false);
-    const tile = (label: string, b: { orders: number; net: number }, definition: string, extra: { label: string; value: string }[] = []) => () => setWhy({ title: label, value: `${vi.format(b.orders)} đơn`, scope, rows: [{ label: 'Tiền', value: money(b.net) }, ...extra], definition });
     const k = (s: string) => `ui-moi:pipeline:${s}`;
     return (
       <div className="min-w-0 space-y-4">
