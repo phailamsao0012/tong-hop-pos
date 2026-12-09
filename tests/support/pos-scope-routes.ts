@@ -14,6 +14,7 @@ export const POS_SCOPE_ROUTES: Record<string, string> = {
   'cskh-analytics': '/api/reports/cskh-analytics?start={S}&end={E}&posIds={P}',
   'cskh-badge': '/api/reports/cskh-badge?posIds={P}',
   'cskh-origin': '/api/reports/cskh-origin?start={S}&end={E}&posIds={P}&dim=main&basis=both',
+  'data-moi': '/api/reports/data-moi?posIds={P}',
   'customer-detail': '/api/reports/customer-detail?posIds={P}&phone={PHONE}',
   'customer360': '/api/reports/customer360?posIds={P}&phone={PHONE}',
   'customers': '/api/reports/customers?posIds={P}&q=&page=1&size=50&sort=spend&sellerId=&team=all&group=all',
