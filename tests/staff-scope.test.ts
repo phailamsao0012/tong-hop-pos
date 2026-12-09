@@ -211,3 +211,47 @@ void test('Đợt D: nhánh khách của Team của tôi chạy luồng nặng, 
     assert.ok(seen.length > 0 && seen.every((s) => !s.heavy));
   } finally { raw.close(); }
 });
+
+// Câu cũ (trước Đợt D 09/12/2026), giữ nguyên để so kết quả.
+const OLD_CUSTOMERS = (ordersSql: string, posIds: string[], visibleIds: string[], customerId: string | null, q: string) => `WITH scoped_orders AS (${ordersSql})
+    SELECT c.id,c.name,c.phone,c.pos_id AS posId,c.last_note_at AS lastNoteAt,
+      COUNT(o.id) AS orders,COALESCE(SUM(o.net),0) AS net
+    FROM pos_customers c LEFT JOIN scoped_orders o ON o.pos_id=c.pos_id AND (o.customer_id=c.customer_id OR (o.phone=c.phone AND c.phone IS NOT NULL))
+    WHERE c.pos_id IN (${posIds.map(() => '?').join(',')}) AND (c.assigned_user_id IN (${visibleIds.map(() => '?').join(',')}) OR o.id IS NOT NULL)
+      ${customerId ? 'AND c.id=?' : ''}${q ? "AND instr(lower(c.name),lower(?))>0" : ''}
+    GROUP BY c.id ORDER BY c.last_note_at DESC,c.id LIMIT 51 OFFSET ?`;
+
+void test('Đợt D: câu khách Team của tôi mới cho đúng kết quả câu cũ (mã khách / SĐT trùng / SĐT trống / khách phân công / lọc / trang) và đi theo chỉ mục', async () => {
+  const { mentorCustomersQuery } = await import('../lib/teams/staff-scope');
+  const { raw } = emptyDb();
+  try {
+    const P = [POS[0].id, POS[1].id], staff = ['s1', 's2', 's3', 's4'];
+    for (const s of staff) raw.prepare('INSERT INTO pos_users (id,pos_id,user_id,name,fetched_at) VALUES (?,?,?,?,?)').run(s, P[0], s, `${s} SALE`, stamp);
+    let seed = 7; const rnd = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+    for (let i = 0; i < 300; i++) {
+      const p = P[i % 2], phone = rnd(5) === 0 ? null : `0900${String(rnd(120)).padStart(6, '0')}`;
+      raw.prepare('INSERT INTO pos_customers (id,pos_id,customer_id,name,phone,assigned_user_id,last_note_at,fetched_at) VALUES (?,?,?,?,?,?,?,?)')
+        .run(`${p}:k${i}`, p, `k${i}`, `Khách Ảo ${rnd(9)}`, phone, rnd(3) ? staff[rnd(5)] ?? null : null, rnd(4) ? `${day} 0${rnd(9)}:00:00` : null, stamp);
+    }
+    for (let i = 0; i < 400; i++) {
+      const p = P[rnd(2)], cust = rnd(6) === 0 ? null : `k${rnd(330)}`, phone = rnd(4) === 0 ? null : `0900${String(rnd(120)).padStart(6, '0')}`;
+      raw.prepare('INSERT INTO raw_pos_orders (id,pos_id,shop_id,source_order_id,customer_id,customer_name,phone,seller_id,care_id,created_at,first_closed_at,status_code,net_total,fetched_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,3,?,?)')
+        .run(`o${i}`, p, 'shop', `o${i}`, cust, 'Khách ảo', phone, staff[rnd(4)], rnd(3) ? null : staff[rnd(4)], stamp, stamp, 100 + rnd(900), stamp);
+    }
+    let compared = 0;
+    for (const visible of [['s1'], ['s1', 's3'], ['s2', 's3', 's4']]) for (const [customerId, q] of [[null, ''], [null, 'ảo 3'], [`${P[0]}:k10`, ''], [`${P[1]}:k11`, '']] as const) for (const page of [1, 2]) {
+      const orders = mentorOrdersQuery(P, visible, day, day);
+      const want = raw.prepare(OLD_CUSTOMERS(orders.sql, P, visible, customerId, q)).all(...orders.binds, ...P, ...visible, ...(customerId ? [customerId] : []), ...(q ? [q] : []), (page - 1) * 50);
+      const nq = mentorCustomersQuery(orders, P, visible, customerId, q, page);
+      const got = raw.prepare(nq.sql).all(...nq.binds);
+      assert.deepEqual(got.map((r) => ({ ...r })), want.map((r) => ({ ...r })), `${visible.join(',')} ${customerId} ${q} ${page}`);
+      compared += want.length;
+    }
+    assert.ok(compared > 200, `phải so đủ khách (${compared})`);
+    const orders = mentorOrdersQuery(P, ['s1'], day, day), nq = mentorCustomersQuery(orders, P, ['s1'], null, '', 1);
+    const plan = raw.prepare(`EXPLAIN QUERY PLAN ${nq.sql}`).all(...nq.binds).map((r) => String(r.detail)).join(' | ');
+    assert.match(plan, /idx_pos_customers_customer/);
+    assert.match(plan, /idx_pos_customers_phone/);
+    assert.doesNotMatch(plan, /SCAN c\b/);
+  } finally { raw.close(); }
+});

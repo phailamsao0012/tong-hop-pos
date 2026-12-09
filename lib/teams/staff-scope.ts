@@ -66,6 +66,32 @@ export function mentorOrdersQuery(posIds: string[], ids: string[], start: string
   };
 }
 
+/** Khách của Team của tôi: được team phân công, hoặc có đơn chốt trong kỳ do team bán/chăm sóc (khớp mã khách hoặc SĐT).
+ *  Đợt D (09/12/2026): câu cũ nối pos_customers với đơn bằng điều kiện OR nên quét mọi khách × mọi đơn (307–321 s trên PC).
+ *  Câu mới đi từ đơn trong phạm vi (ít) sang khách qua chỉ mục mã khách và chỉ mục SĐT, cộng khách được phân công qua chỉ mục
+ *  người phụ trách. Cùng khách, cùng số đơn, cùng tiền, cùng thứ tự (tests/staff-scope.test.ts so với câu cũ). */
+export function mentorCustomersQuery(orders: { sql: string; binds: (string | number)[] }, posIds: string[], visibleIds: string[], customerId: string | null, q: string, page: number) {
+  return {
+    sql: `WITH scoped_orders AS MATERIALIZED (${orders.sql}),
+    matches AS MATERIALIZED (
+      SELECT c.id AS cid, o.id AS oid, o.net AS net FROM scoped_orders o JOIN pos_customers c ON c.pos_id=o.pos_id AND c.customer_id=o.customer_id
+      UNION
+      SELECT c.id, o.id, o.net FROM scoped_orders o JOIN pos_customers c ON c.pos_id=o.pos_id AND c.phone=o.phone WHERE c.phone IS NOT NULL
+    ),
+    cand AS (
+      SELECT c.id FROM pos_customers c WHERE c.pos_id IN (${ph(posIds)}) AND c.assigned_user_id IN (${ph(visibleIds)})
+      UNION SELECT cid FROM matches
+    )
+    SELECT c.id,c.name,c.phone,c.pos_id AS posId,c.last_note_at AS lastNoteAt,
+      COUNT(m.oid) AS orders,COALESCE(SUM(m.net),0) AS net
+    FROM cand JOIN pos_customers c ON c.id=cand.id LEFT JOIN matches m ON m.cid=c.id
+    WHERE c.pos_id IN (${ph(posIds)})
+      ${customerId ? 'AND c.id=?' : ''}${q ? "AND instr(lower(c.name),lower(?))>0" : ''}
+    GROUP BY c.id ORDER BY c.last_note_at DESC,c.id LIMIT 51 OFFSET ?`,
+    binds: [...orders.binds, ...posIds, ...visibleIds, ...posIds, ...(customerId ? [customerId] : []), ...(q ? [q] : []), (page - 1) * 50],
+  };
+}
+
 /** Báo cáo này trả bảng riêng của trang Team của tôi: Mentor cũ (chưa gán team), hoặc Mentor / Leader đã gán team mở trang Team của tôi
  *  (?mentorView=1, cần được xem trang 'mentor'; anh Vũ 07/12/2026 tick trang nào xem được trang đó). */
 export const isMentorRequest = (user: Access, request: Request) => (user.role === 'mentor' && !user.teamScope) || mentorPage(user, request.method, new URL(request.url));
@@ -144,15 +170,8 @@ async function mentorReportRun(db: D1Database, user: ScopeUser, request: Request
   // vì số ở đó có thể cộng cả đơn của nhân viên ngoài team.
   const customerId = p.get('customerId');
   const q = (p.get('q') ?? '').trim().slice(0, 60);
-  const customers = await db.prepare(`WITH scoped_orders AS (${orders.sql})
-    SELECT c.id,c.name,c.phone,c.pos_id AS posId,c.last_note_at AS lastNoteAt,
-      COUNT(o.id) AS orders,COALESCE(SUM(o.net),0) AS net
-    FROM pos_customers c LEFT JOIN scoped_orders o ON o.pos_id=c.pos_id AND (o.customer_id=c.customer_id OR (o.phone=c.phone AND c.phone IS NOT NULL))
-    WHERE c.pos_id IN (${ph(posIds)}) AND (c.assigned_user_id IN (${ph(visibleIds)}) OR o.id IS NOT NULL)
-      ${customerId ? 'AND c.id=?' : ''}${q ? "AND instr(lower(c.name),lower(?))>0" : ''}
-    GROUP BY c.id ORDER BY c.last_note_at DESC,c.id LIMIT 51 OFFSET ?`)
-    .bind(...orders.binds, ...posIds, ...visibleIds, ...(customerId ? [customerId] : []), ...(q ? [q] : []), (page - 1) * 50)
-    .all<MentorCustomer>();
+  const cq = mentorCustomersQuery(orders, posIds, visibleIds, customerId, q, page);
+  const customers = await db.prepare(cq.sql).bind(...cq.binds).all<MentorCustomer>();
   if (path === '/api/reports/customer-detail') {
     if (!customerId || !customers.results.length) return json({ error: 'Không tìm thấy khách trong phạm vi.' }, 404);
     const customer = customers.results[0];
