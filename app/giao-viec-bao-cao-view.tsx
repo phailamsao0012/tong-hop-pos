@@ -15,7 +15,7 @@ import {
 } from '@/lib/zalo/report-schedule';
 import { ChartCard, Definitions, ErrorBox, SegmentedControl, SkeletonTable, StatusChip, toast } from './ui-kit';
 import { workApi } from './giao-viec-view';
-import { GiaoViecNguoiNhan } from './giao-viec-nguoi-nhan-view';
+import { GiaoViecGoi } from './giao-viec-goi-view';
 
 type Data = { schedule: ReportSchedule; customized: boolean; morningBrief: boolean; slotReports: boolean; remindBeforeMeetingMin: number; owner: boolean };
 /** Phút nhắc trước giờ họp; giá trị đang lưu lạ (đặt ở Danh bạ Zalo) vẫn hiện được. */
@@ -236,8 +236,8 @@ export function GiaoViecBaoCaoView() {
         <button type="button" className="btn" disabled={busy} onClick={() => { setSchedule(DEFAULT_REPORT_SCHEDULE); setOn({ morning: true, slots: true }); setRemind(DEFAULT_REMIND); }}>Về lịch mặc định</button>
       </div>
 
-      {/* Ai nhận báo cáo nào (04/12/2026): bảng riêng, nút lưu riêng (chỉ chủ hệ thống). */}
-      <GiaoViecNguoiNhan />
+      {/* Gói báo cáo từng người (09/12/2026, thay bảng "Ai nhận báo cáo nào"): ai nhận gì chỉ theo gói anh tick. */}
+      <GiaoViecGoi />
 
       <Definitions items={[
         'Mặc định (chưa chỉnh): báo cáo sáng 08:00, báo cáo ca 12:00, 17:00, 22:00, hằng ngày, đủ mọi mục; sếp nhận bản gộp có luỹ kế; nhắc việc quá hạn 08:00; nhắc họp trước 60 phút — đúng như trước khi có trang này.',
@@ -247,6 +247,7 @@ export function GiaoViecBaoCaoView() {
         'Mục bỏ chọn không hiện ở cả ảnh và bản chữ gửi leader. Dòng doanh số đầu báo cáo luôn có. Báo cáo gộp cho sếp: doanh số từng team trong khung, kèm luỹ kế từ 0h nếu chọn.',
         'Công tắc bật / tắt và số phút nhắc họp dùng chung với "Cài đặt thông báo" ở Danh bạ Zalo: sửa một nơi, nơi kia đổi theo. Nhắc việc quá hạn gửi người nhận việc và người giao việc. Báo thiếu số giữ như cũ.',
         'Lưu cài đặt không gửi tin nào. Bản demo không gửi Zalo thật, chỉ ghi vào hộp thư demo.',
+        'Ai nhận gì chỉ theo gói từng người ở thẻ "Gói báo cáo từng người" (anh Vũ 09/12/2026). Lịch bên trên là các mốc chung và công tắc tắt cả hệ thống; giờ mới thêm vào lịch không tự vào gói của ai.',
       ]} />
     </section>
   );

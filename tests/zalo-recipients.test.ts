@@ -6,6 +6,7 @@ import { loginAs, logout } from './support/session';
 import { createMeeting, createTask, saveContact, writeZaloSetting, type Contact } from '../lib/zalo/zalo-work';
 import { REPORT_RECIPIENTS_KEY, defaultReceives, parseRecipients, receives, validateRecipients } from '../lib/zalo/report-recipients';
 import type { BossData } from '../lib/zalo/boss-report';
+import { GOI_KEY } from '../lib/zalo/goi/goi';
 
 const at = (time: string) => Date.parse(`2026-10-27T${time}:00+07:00`);
 const blank = (day: string, hour: string, morning: boolean): BossData => ({ day, until: morning ? null : `${Number(hour.slice(0, 2))}h`, title: 't', range: 'r', company: { net: 0, orders: 0, yesterday: 0 },
@@ -70,8 +71,12 @@ void test('bỏ tick: người đó không nhận đúng loại đó; tick thêm
   assert.ok(!f.to(f.a).some((t) => /Báo cáo 12h/.test(t)), 'leader A bỏ báo cáo ca');
   assert.ok(f.to(f.b).some((t) => /Báo cáo 12h/.test(t)), 'leader B vẫn nhận ca');
   // Leader A không nhận ca nhưng số team A vẫn được chụp: ca 17h của leader B không đổi, và bật lại thì A nhận bình thường.
+  // Gói báo cáo từng người (09/12/2026): bảng cũ chỉ dùng để chép gói lần đầu. Sửa bảng sau đó không đổi gì; xoá gói thì lượt sau chép lại.
   await writeZaloSetting(f.db, REPORT_RECIPIENTS_KEY, {});
   f.clear();
+  await f.tick('15:00');
+  assert.equal(f.to(f.boss).length, 0, 'bảng cũ đổi nhưng gói giữ nguyên');
+  f.raw.prepare(`DELETE FROM app_settings WHERE key='${GOI_KEY}'`).run();
   await f.tick('17:00');
   assert.ok(f.to(f.a).some((t) => /Báo cáo 17h/.test(t)));
   assert.equal(f.to(f.boss).length, 2, 'xoá khoá: sếp nhận lại ảnh sếp');
@@ -106,6 +111,7 @@ void test('sếp vai trò Giám đốc: mặc định nhận báo cáo ca từng
   assert.equal(teamCopies(f.boss), 2, 'Giám đốc nhận bản từng team (2 team)');
   assert.equal(teamCopies(other), 0, 'sếp thường không nhận như cũ');
   await writeZaloSetting(f.db, REPORT_RECIPIENTS_KEY, { [f.boss.id]: { slots: false }, [other.id]: { slots: true } });
+  f.raw.prepare(`DELETE FROM app_settings WHERE key='${GOI_KEY}'`).run(); // chép lại gói từ bảng mới
   await writeZaloSetting(f.db, 'zalo_tick_v1', { morningTest: 'anh-1' });
   await f.tick('08:00'); f.clear();
   await f.tick('12:00');

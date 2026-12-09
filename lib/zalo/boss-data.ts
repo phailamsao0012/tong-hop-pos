@@ -21,7 +21,7 @@ import { KPI2_KEY, parseKpi2 } from '@/lib/kpi/kpi2';
 import { UNASSIGNED_TEAM } from '@/lib/teams/marketing-teams';
 import { loadPersonSplits, splitAmount } from '@/lib/zalo/team-pos-split';
 import { posCode } from '@/lib/shared/pos-short';
-import { OUTSIDE_TEAM, carrierLabel, leadsSplit, shipMonthRows, type BossData, type CskhPosRow, type MktPersonRow, type MktTeamRow, type PersonRow, type PosRow, type SalePosRow, type TeamRow } from '@/lib/zalo/boss-report';
+import { OUTSIDE_TEAM, carrierLabel, leadsSplit, shipMonthRows, type BossData, type CskhPosRow, type GoiCell, type MktPersonRow, type MktTeamRow, type PersonRow, type PosRow, type SalePosRow, type TeamRow } from '@/lib/zalo/boss-report';
 
 const NET = 'COALESCE(o.net_total,COALESCE(o.current_total,0)-COALESCE(o.total_discount,0))';
 /** Tài khoản MKT: tên có hậu tố MKT, hoặc đã xếp vào team MKT (Cài đặt → Chia team). */
@@ -158,7 +158,22 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     }).filter((r) => r.net || r.prevNet || r.orders || r.base).sort((a, b) => b.net - a.net);
     const r = ratePos.filter((x) => x.dept === dept).reduce((p, x) => ({ base: p.base + x.base, closed: p.closed + x.closed }), { base: 0, closed: 0 });
     const p = prevRate.get(dept);
-    return { total, byPos, teams: teamRows, people, base: r.base, closed: r.closed, prevBase: Number(p?.base ?? 0), prevClosed: Math.min(Number(p?.base ?? 0), Number(p?.closed ?? 0)) };
+    // Ô người × POS cho gói báo cáo từng người (09/12/2026): cùng các dòng số trên, chỉ giữ thêm chiều POS và team; không câu đọc mới.
+    const cellMap = new Map<string, GoiCell>();
+    const cellOf = (id: string, pos: string, name: string | null) => {
+      const k = `${id}|${pos}`;
+      let x = cellMap.get(k);
+      if (!x) {
+        const teamKey = keyOf(id, pos);
+        cellMap.set(k, x = { id, name: name ?? sellerMap.get(id)?.name ?? id.slice(0, 8), teamId: teamKey === OUT ? '' : teamKey, team: teamKey === OUT ? OUTSIDE_TEAM : own.find((t) => t.id === teamKey)?.name ?? teamKey, pos, net: 0, orders: 0, month: 0, prev: 0, base: 0, closed: 0 });
+      }
+      return x;
+    };
+    for (const r of sellerPos) if (r.id && r.dept === dept) { const x = cellOf(String(r.id), r.pos, r.name); x.net += Number(r.today_net); x.orders += Number(r.today_orders); x.month += Number(r.month_net); x.prev += Number(r.prev_net); }
+    for (const r of ratePos) if (r.dept === dept) { const x = cellOf(r.id, r.pos, null); x.base += r.base; x.closed += r.closed; }
+    const goals = Object.fromEntries([...empGoal].filter(([id, g]) => deptOf.get(id) === dept && g));
+    return { total, byPos, teams: teamRows, people, base: r.base, closed: r.closed, prevBase: Number(p?.base ?? 0), prevClosed: Math.min(Number(p?.base ?? 0), Number(p?.closed ?? 0)),
+      cells: [...cellMap.values()], goals };
   };
   const s = deptRows('sale'), c = deptRows('cskh');
 
@@ -200,7 +215,7 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
   }).sort((a, b) => b.newNet - a.newNet);
   const teamName = (id: string) => (id === UNASSIGNED_TEAM ? 'Ngoài team' : mToday.teams.find((x) => x.id === id)?.name ?? 'Ngoài team');
   const webPeople = new Map(((wToday?.byMarketer ?? []) as WebM[]).map((x) => [x.marketerId, x]));
-  const mktPeople: MktPersonRow[] = mToday.people.map((p) => ({ name: p.name, team: teamName(p.teamId), cost: p.cost, newNet: p.newNet,
+  const mktPeople: MktPersonRow[] = mToday.people.map((p) => ({ id: p.id, name: p.name, team: teamName(p.teamId), cost: p.cost, newNet: p.newNet,
     leads: Number(webPeople.get(p.id)?.createdNewPhones ?? 0), closed: Number(webPeople.get(p.id)?.newConfirmed ?? 0) }));
   // KPI số cả bộ phận: dòng "dept:mkt" nếu đặt; không thì cộng KPI số các team (team chưa đặt thì cộng KPI số từng người).
   const leadsGoalAll = leadsOf('dept:mkt') || mktTeamRows.reduce((a, t) => a + (t.leadsGoal ?? 0), 0) || null;
@@ -223,9 +238,9 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     range: morning ? 'số trọn ngày' : `số từ 0h tới ${h}`,
     company,
     sale: { kpi: { goal: goalOfDept('sale'), monthNet: s.total.month, todayNet: s.total.today }, base: s.base, closed: s.closed, prevBase: s.prevBase, prevClosed: s.prevClosed,
-      packed: Number(ap?.packed ?? 0), returned: Number(ap?.returned ?? 0), cancelled: Number(ap?.cancelled ?? 0), teams: s.teams, people: s.people, prevNet: s.total.prev, byPos: s.byPos },
+      packed: Number(ap?.packed ?? 0), returned: Number(ap?.returned ?? 0), cancelled: Number(ap?.cancelled ?? 0), teams: s.teams, people: s.people, prevNet: s.total.prev, byPos: s.byPos, cells: s.cells, goals: s.goals },
     cskh: { kpi: { goal: goalOfDept('cskh'), monthNet: c.total.month, todayNet: c.total.today }, orders: c.total.orders, prevOrders: 0, base: c.base, closed: c.closed, prevBase: c.prevBase, prevClosed: c.prevClosed, teams: c.teams, people: c.people, prevNet: c.total.prev,
-      byPos: c.byPos.map((r): CskhPosRow => ({ name: r.name, net: r.net, prevNet: r.prevNet, orders: r.orders })) },
+      byPos: c.byPos.map((r): CskhPosRow => ({ name: r.name, net: r.net, prevNet: r.prevNet, orders: r.orders })), cells: c.cells, goals: c.goals },
     mkt: { kpi: { goal: goalOfDept('mkt'), monthNet: (mMonth ?? mToday).current.newNet, todayNet: mToday.current.newNet }, leads: webLeads(wToday), monthLeads: webLeads(wMonth ?? wToday),
       leadsGoal: leadsGoalAll, cost: mToday.current.cost,
       leadsByPos: leadsSplit(posLeads.map((x) => ({ code: x.code, n: webLeads(x.w) }))), prevNewNet: mPrev.current.newNet, prevLeads: webLeads(wPrev), costAt: (costRow.results as { at: string | null }[])[0]?.at ?? null, teams: mktTeamRows, people: mktPeople },

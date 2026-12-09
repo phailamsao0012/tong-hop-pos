@@ -1,5 +1,6 @@
 // Lịch gửi báo cáo Zalo (Giao việc → Cài đặt báo cáo, anh Vũ 28/10/2026). Chưa chỉnh thì giữ đúng lịch đang chạy (8h; 12h / 17h / 22h);
 // chỉnh giờ, lặp lại, mục trong báo cáo thì lượt cron mỗi phút đọc theo. Không gửi tin thật: hàm gửi và gửi ảnh là hàm giả ghi vào mảng.
+import { GOI_KEY, type GoiStore } from '@/lib/zalo/goi/goi';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyDb } from './support/d1-sqlite';
@@ -154,7 +155,14 @@ void test('lên bản giữa ngày: ca 12h đã gửi theo khoá cũ slot12 thì
   await f.tick('17:00'); assert.equal(f.messages.length, 2);
   await writeZaloSetting(f.db, REPORT_SCHEDULE_KEY, custom({ slots: { times: ['12:00', '17:00', '20:00'] } }));
   await f.tick('17:00'); await f.tick('12:00'); assert.equal(f.messages.length, 2, 'đổi lịch giữa ngày không gửi lại ca đã gửi');
-  await f.tick('20:00'); assert.equal(f.messages.length, 4); assert.match(f.messages[3].text, /khung 17h–20h: 300/);
+  // Gói báo cáo từng người (09/12/2026, "sửa cứng"): giờ mới của lịch chung không tự vào gói; anh tick giờ đó cho người nào thì người đó mới nhận.
+  const toLeader = () => f.messages.filter((m) => m.chat === f.leader.id);
+  await f.tick('20:00'); assert.equal(toLeader().length, 1, 'giờ 20h chưa có trong gói nên leader chưa nhận');
+  const store = JSON.parse((f.raw.prepare(`SELECT value FROM app_settings WHERE key='${GOI_KEY}'`).get() as { value: string }).value) as GoiStore;
+  for (const g of Object.values(store.people)) if (g.slots.times.length) g.slots.times.push('20:00');
+  await writeZaloSetting(f.db, GOI_KEY, store);
+  await writeZaloSetting(f.db, 'zalo_tick_v1', { ...f.state(), slots: { '12:00': '2026-10-27', '17:00': '2026-10-27' } });
+  await f.tick('20:00'); assert.equal(toLeader().length, 2); assert.match(f.messages.at(-1)!.text, /khung 17h–20h: 300/);
 });
 
 void test('lịch tự chọn: phút không có việc vẫn chỉ một lần đọc D1; tắt báo cáo ca thì giờ ca mới cũng không gửi', async () => {
