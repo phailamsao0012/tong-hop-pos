@@ -4,6 +4,7 @@
 import { Worker } from 'node:worker_threads';
 import { bindValue, handle, openConn, type Bound, type Conn, type Reply, type Request } from './d1-core';
 import { HEAVY_TIMEOUT_MS, isHeavyQuery } from '../lib/shared/heavy-query';
+import { SLOW_QUERY_MS, queryOrigin, slowQueryLine } from '../lib/shared/query-origin';
 
 export type PcD1Options = {
   /** Số luồng đọc. 0 = chạy hết trên luồng chính, một kết nối (dùng cho test và máy yếu). */
@@ -14,6 +15,8 @@ export type PcD1Options = {
   heavyTimeoutMs?: number;
   /** Thời gian chờ luồng đọc đóng gọn trước khi dừng hẳn (mặc định 10 s); test dùng số nhỏ. */
   readerCloseMs?: number;
+  /** Ghi log câu chậm (mặc định console.warn khi chờ + chạy từ SLOW_QUERY_MS); test thay để đếm. */
+  onSlow?: (line: string) => void;
 };
 /** Số luồng đọc dành cho câu nặng (Đầu não 08/12/2026: tối đa 2/6). */
 export const HEAVY_LANES = 2;
@@ -26,14 +29,15 @@ const WRITE_WORD = /\b(?:INSERT|UPDATE|DELETE|REPLACE\s+INTO|CREATE|DROP|ALTER)\
 /** Câu chỉ đọc thì đi luồng đọc. Đoán sai cũng không hỏng: kết nối đọc báo SQLITE_READONLY thì chạy lại trên luồng ghi. */
 export const isReadSql = (sql: string) => READ.test(sql) && !(/^\s*WITH\b/i.test(sql) && WRITE_WORD.test(sql)) && !/\bRETURNING\b/i.test(sql);
 
-type Lane = { run(req: Omit<Request, 'id'>, timeoutMs?: number): Promise<unknown>; pending(): number; close(graceMs?: number): Promise<void> };
+type Slow = { origin: string; log: (line: string) => void };
+type Lane = { run(req: Omit<Request, 'id'>, timeoutMs?: number, slow?: Slow): Promise<unknown>; pending(): number; close(graceMs?: number): Promise<void> };
 
 /** Luồng phụ giữ một kết nối, gửi từng câu một (hàng chờ nằm ở luồng chính). Câu có timeoutMs (tính từ lúc vào hàng) quá giờ thì
  *  báo lỗi ngay cho người gọi; câu đang chạy dở vẫn chạy nốt trong luồng (node:sqlite không ngắt được câu đang chạy, terminate
  *  cũng chỉ có hiệu lực khi câu xong), luồng bận tới lúc đó. Sự cố 08/12/2026: câu khách hàng 600 s giữ luồng đọc. */
 function workerLane(url: URL, file: string, readonly: boolean, label: string): Lane {
   const w = new Worker(url, { workerData: { file, readonly, label } });
-  type Job = { id: number; req: Omit<Request, 'id'>; ok(v: unknown): void; fail(e: Error): void; timer?: ReturnType<typeof setTimeout>; gone?: boolean };
+  type Job = { id: number; req: Omit<Request, 'id'>; ok(v: unknown): void; fail(e: Error): void; timer?: ReturnType<typeof setTimeout>; gone?: boolean; slow?: Slow; queued: number; sent?: number };
   let seq = 0;
   const queue: Job[] = [];
   let running: Job | null = null;
@@ -47,6 +51,7 @@ function workerLane(url: URL, file: string, readonly: boolean, label: string): L
     const job = queue.shift();
     if (!job) return;
     running = job;
+    job.sent = Date.now();
     w.postMessage({ ...job.req, id: job.id });
   };
   w.on('message', (m: Reply) => {
@@ -55,6 +60,7 @@ function workerLane(url: URL, file: string, readonly: boolean, label: string): L
     if (!job || job.id !== m.id) return;
     running = null;
     clearTimeout(job.timer);
+    logSlow(job, label);
     if (!job.gone) {
       if (m.ok) job.ok(m.value);
       else job.fail(Object.assign(new Error(m.message), { readonlyConn: m.readonly }));
@@ -70,11 +76,11 @@ function workerLane(url: URL, file: string, readonly: boolean, label: string): L
   w.on('error', die);
   w.on('exit', (code) => die(new Error(`D1_ERROR: luồng ${label} đã dừng (mã ${code})`)));
   return {
-    async run(req, timeoutMs) {
+    async run(req, timeoutMs, slow) {
       await started;
       if (dead) throw dead;
       return new Promise((ok, fail) => {
-        const job: Job = { id: ++seq, req, ok, fail };
+        const job: Job = { id: ++seq, req, ok, fail, slow, queued: Date.now() };
         if (timeoutMs) job.timer = setTimeout(() => {
           job.gone = true;
           const i = queue.indexOf(job);
@@ -109,10 +115,22 @@ function workerLane(url: URL, file: string, readonly: boolean, label: string): L
   };
 }
 
+/** Câu chạy xong: chờ + chạy từ SLOW_QUERY_MS thì ghi một dòng (nguồn, luồng, ms, 200 ký tự SQL; không ghi giá trị bind). */
+function logSlow(job: { req: Omit<Request, 'id'>; slow?: Slow; queued: number; sent?: number }, label: string) {
+  if (!job.slow) return;
+  const end = Date.now(), sent = job.sent ?? job.queued;
+  if (end - job.queued < SLOW_QUERY_MS) return;
+  const r = job.req as { op?: { sql: string }; batch?: { sql: string }[]; exec?: string };
+  const sql = r.op?.sql ?? r.batch?.[0]?.sql ?? r.exec ?? '';
+  job.slow.log(slowQueryLine({ origin: job.slow.origin, lane: label, sql, runMs: end - sent, waitMs: sent - job.queued, batch: r.batch?.length }));
+}
+
 function inlineLane(conn: Conn): Lane {
   return {
-    async run(req) {
+    async run(req, _timeoutMs, slow) {
+      const queued = Date.now();
       const m = handle(conn, { ...req, id: 1 } as Request);
+      logSlow({ req, slow, queued }, 'pc-sqlite');
       if (m.ok) return m.value;
       throw Object.assign(new Error(m.message), { readonlyConn: m.readonly });
     },
@@ -142,19 +160,21 @@ export async function openD1(file: string, opts: PcD1Options = {}): Promise<PcD1
   const pick = () => least(readers.length > HEAVY_LANES ? readers.slice(HEAVY_LANES) : readers);
 
   /** Chạy trên luồng đọc nếu là câu đọc; luồng đọc từ chối vì chỉ đọc thì nhớ câu đó và chạy lại trên luồng ghi. */
+  const slowLog = opts.onSlow ?? ((line: string) => console.warn(line));
   async function route(req: Omit<Request, 'id'>, sqls: string[]) {
+    const slow: Slow = { origin: queryOrigin(), log: slowLog };
     const read = readers.length > 0 && sqls.every((s) => isReadSql(s) && !learnedWrites.has(s));
-    if (!read) { stats.writes++; return writer.run(req); }
+    if (!read) { stats.writes++; return writer.run(req, undefined, slow); }
     stats.reads++;
     const heavy = isHeavyQuery();
     if (heavy) stats.heavy++;
     try {
-      return await (heavy ? least(heavyLanes()).run(req, opts.heavyTimeoutMs ?? HEAVY_TIMEOUT_MS) : pick().run(req));
+      return await (heavy ? least(heavyLanes()).run(req, opts.heavyTimeoutMs ?? HEAVY_TIMEOUT_MS, slow) : pick().run(req, undefined, slow));
     } catch (e) {
       if (!(e as { readonlyConn?: boolean }).readonlyConn) throw e;
       for (const s of sqls) learnedWrites.add(s);
       stats.rerouted++;
-      return writer.run(req);
+      return writer.run(req, undefined, slow);
     }
   }
 
@@ -177,7 +197,7 @@ export async function openD1(file: string, opts: PcD1Options = {}): Promise<PcD1
       const items = list.map((x) => (x as unknown as { __pc: Stmt }).__pc);
       return route({ batch: items }, items.map((i) => i.sql));
     },
-    exec: (sql: string) => { stats.writes++; return writer.run({ exec: sql }); },
+    exec: (sql: string) => { stats.writes++; return writer.run({ exec: sql }, undefined, { origin: queryOrigin(), log: slowLog }); },
     dump: () => Promise.reject(new Error('D1_ERROR: dump không hỗ trợ trên PC')),
     withSession: () => db,
     stats: () => ({ ...stats }),

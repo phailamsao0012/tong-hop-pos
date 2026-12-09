@@ -4,6 +4,7 @@
 // Giá trị lưu bằng v8.serialize (cùng kiểu "structured clone" như Cloudflare).
 import { DatabaseSync } from 'node:sqlite';
 import { deserialize, serialize } from 'node:v8';
+import { withQueryOrigin } from '../lib/shared/query-origin';
 
 type AlarmTarget = { alarm?: () => Promise<void> | void };
 const MAX_TIMEOUT = 2 ** 31 - 1;
@@ -84,7 +85,7 @@ export class DoStorage {
     this.db.prepare('DELETE FROM do_alarm WHERE ns = ? AND at = ?').run(this.ns, at);
     this.running = true;
     try {
-      await this.target?.alarm?.();
+      await withQueryOrigin(`alarm ${this.ns}`, async () => this.target?.alarm?.());
       this.retries = 0;
     } catch (e) {
       console.error('alarm failed', e);

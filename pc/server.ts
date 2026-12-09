@@ -9,6 +9,7 @@
 //   THP_VARS    file .dev.vars (bí mật, KHOÁ=giá trị)     THP_DIST    thư mục build (mặc định thư mục dist của repo)
 //   PORT=8787   HOST=127.0.0.1   THP_READERS=6 (số luồng đọc)   THP_CRON=0 để tắt đồng hồ mỗi phút
 //   THP_XEM_THU_PORT=8790 cổng bản xem thử (pc/xem-thu.ts); 0 = tắt. Tiến trình xem thử (DEMO_MODE=1) không chuyển tiếp nữa.
+import { withQueryOrigin } from '../lib/shared/query-origin';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { register } from 'node:module';
@@ -84,7 +85,7 @@ const server = createServer((req, res) => {
   // Có cookie xem thử: sang tiến trình số ảo, cookie thật không đi theo. Webhook luôn ở web thật.
   if (XT_PORT > 0 && wantsXemThu(req.headers.cookie) && !isWebhook(path)) return proxyXemThu(req, res, XT_PORT);
   const started = Date.now();
-  worker.default.fetch(toRequest(req, PORT), env, ctx())
+  withQueryOrigin(`${req.method} ${path}`, () => worker.default.fetch(toRequest(req, PORT), env, ctx()))
     .then((r) => writeResponse(res, r, req.method === 'HEAD'))
     .catch((e) => {
       console.error('request failed', req.method, path, e);
@@ -102,7 +103,7 @@ function nextCron() {
   const now = Date.now();
   const at = Math.floor(now / 60000) * 60000 + 60000;
   cronTimer = setTimeout(() => {
-    worker.default.scheduled({ cron: '* * * * *', scheduledTime: at, noRetry() {} }, env, ctx()).catch((e) => console.error('scheduled failed', e));
+    withQueryOrigin('cron', () => worker.default.scheduled({ cron: '* * * * *', scheduledTime: at, noRetry() {} }, env, ctx())).catch((e) => console.error('scheduled failed', e));
     nextCron();
   }, at - now);
 }
