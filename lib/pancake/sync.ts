@@ -9,6 +9,14 @@ import { teamSubquery } from '@/lib/teams/team';
 import { enqueueNotesGaps, loadNotesPending, saveNotesPending } from '@/lib/pancake/notes-pending';
 // 03/12/2026 (anh Vũ: "quét liên tục"): duyệt lại toàn bộ khách ngay khi xong vòng trước, không chờ 12 giờ.
 export const REWALK_EVERY_MS = 0;
+/** Giờ VN được duyệt khách cũ (anh Vũ 09/12/2026 7h45 "nạp khách cũ chạy đêm", thay "quét liên tục" 03/12): 22h30–05h30.
+ *  Ngoài khung này lượt đồng bộ bỏ hẳn bước duyệt khách cũ (đơn mới, khách mới, ghi chú CSKH vẫn chạy bình thường). */
+export const CUSTOMER_WALK_VN = { from: 22 * 60 + 30, to: 5 * 60 + 30 };
+export function customerWalkOpen(now: Date): boolean {
+  const vn = new Date(now.getTime() + 7 * 3600000);
+  const m = vn.getUTCHours() * 60 + vn.getUTCMinutes();
+  return m >= CUSTOMER_WALK_VN.from || m < CUSTOMER_WALK_VN.to;
+}
 import {
   CANCELLED_STATUSES, DELIVERED_STATUSES, RETURNED_STATUSES,
   listOrdersPage, listUsers, listVariationsPage,
@@ -744,11 +752,12 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
     }
     // 3) Lịch sử khách hàng: duyệt toàn bộ danh sách khách cho tới khi xong — chạy TRƯỚC lịch sử đơn, có quỹ thời gian riêng
     // (tối đa 60% lượt) và song song các POS, để không bị lịch sử đơn "ăn" hết thời gian (trước đây chỉ được ~1 trang/phút).
-    // Quét liên tục (03/12/2026): xong vòng là bắt đầu vòng mới ở lượt sau; vòng đang chạy luôn được đi tiếp.
+    // Quét liên tục (03/12/2026), từ 09/12/2026 chỉ trong khung đêm CUSTOMER_WALK_VN (22h30–05h30 VN): xong vòng là bắt đầu vòng mới ở lượt sau.
     // Khoảng 1/5 ghi chú mới không làm đổi updated_at của khách trên Pancake: khách CSKH được canh riêng ở 2b'),
     // khách khác chờ vòng duyệt này, tối đa khoảng 1–2 giờ.
     const customerCursors = new Map(shops.map((shop) => { const c = parseCustomerCursor(shop.customer_cursor ?? null) ?? { page: 1 }; return [shop.id, c.completed && now.getTime() - Date.parse(c.startedAt ?? c.completedAt ?? '0') >= REWALK_EVERY_MS ? { page: 1, total: c.total, firstCompletedAt: c.firstCompletedAt ?? c.completedAt } : c]; }));
-    const customerPending = () => shops.filter((shop) => !customerCursors.get(shop.id)?.completed);
+    const walkOpen = customerWalkOpen(now);
+    const customerPending = () => (walkOpen ? shops.filter((shop) => !customerCursors.get(shop.id)?.completed) : []);
     const customerDeadline = Date.now() + Math.floor((budgetMs - (Date.now() - started)) * 0.6);
     while (Date.now() < customerDeadline && !writeLimitHit && used() < budget.backfillCap && customerPending().length) {
       const t0 = Date.now();
