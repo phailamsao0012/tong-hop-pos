@@ -4,10 +4,12 @@ import { segmentStatsReady } from '@/lib/reports/stats';
 import { env } from 'cloudflare:workers';
 import { POS } from '@/lib/shared/report-model';
 import { compareWindow, comparePeriod, vnRangeUtc } from '@/lib/shared/report-time';
-import { CLOSED, NET, PRODUCT_COLUMNS, STAT_COLUMNS, STATUS_GROUPS, ensureStatsSchema, sellerProductStatsReady, type GroupKey } from '@/lib/reports/stats';
+import { PRODUCT_COLUMNS, STAT_COLUMNS, STATUS_GROUPS, ensureStatsSchema, sellerProductStatsReady, type GroupKey } from '@/lib/reports/stats';
 import { parseCursor } from '@/lib/pancake/sync';
 import { HIDDEN_STAFF_SQL, countedFilter, teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
 
+import { readDoiChieuDem } from '@/lib/reports/so-dem-doi-chieu';
+import { khachKyCounts } from '@/lib/reports/khach-ky';
 import { segmentsFor, EMPTY_ORDER_FILTERS, closedDate, closedWhere, orderFilterSql, segmentedStats, type OrderFilters } from '@/lib/pancake/order-segments';
 
 type Row = Record<string, number | string | null>;
@@ -20,15 +22,18 @@ function toMetrics(row: Row | null, customers?: { all: number; closed: number })
     key, { orders: n(`${key}_orders`), net: n(`${key}_net`) },
   ])) as Record<GroupKey, { orders: number; net: number }>;
   const closedOrders = n('closed_orders');
-  // Tỷ lệ chốt không vượt 100% (29/09/2026): tử số là đơn của CHÍNH mẫu số đã chốt, không phải đơn chốt theo ngày chốt
-  // (có cả đơn chia / tạo từ trước). Đơn tạo trong kỳ đã chốt = đang ở trạng thái xác nhận trở đi (không mới, không hủy).
-  const createdClosedOrders = groups.confirmed.orders + groups.shipping.orders + groups.delivered.orders + groups.returned.orders;
+  // Tỷ lệ chốt không vượt 100% (29/09/2026): tử số là đơn của CHÍNH mẫu số đã chốt. Từ 27/11/2026 đơn chốt đã theo ngày tạo đơn
+  // nên tử số chính là đơn chốt (đơn tạo trong kỳ, nay ở Chờ xác nhận trở đi, không mới / hủy / xoá).
+  const createdClosedOrders = closedOrders;
+  // Doanh thu đã nhận: trong các đơn tính doanh thu, đơn đang ở Đã nhận / Đã thu tiền (luôn ≤ doanh thu).
+  const receivedNet = n('received_net');
   const assignedClosedOrders = n('assigned_closed_orders');
   return {
     orders: n('orders'), deletedOrders: n('deleted_orders'), gross: n('gross'), discount: n('discount'), net: n('net'),
     shippingFee: n('shipping_fee'), cod: n('cod'), customers: customers?.all ?? null,
     closedOrders, closedGross: n('closed_gross'), closedDiscount: n('closed_discount'), closedNet: n('closed_net'),
     closedShippingFee: n('closed_shipping_fee'), closedCustomers: customers?.closed ?? null, closedQuantity: n('closed_quantity'),
+    receivedOrders: n('received_orders'), receivedNet, receivedShare: n('closed_net') ? receivedNet / n('closed_net') * 100 : null,
     assignedOrders: n('assigned_orders'), assignedHidden: false, createdClosedOrders, assignedClosedOrders,
     closeRate: n('orders') ? createdClosedOrders / n('orders') * 100 : null,
     assignedCloseRate: n('assigned_orders') ? assignedClosedOrders / n('assigned_orders') * 100 : null,
@@ -50,7 +55,7 @@ const bucketOf = (groupBy: 'day' | 'week' | 'month') =>
 
 async function periodReport(
   posIds: string[], start: string, end: string, groupBy: 'day' | 'week' | 'month', employeeIds: string[], team: Team = 'all', filters: OrderFilters = EMPTY_ORDER_FILTERS,
-  cutoffUtc: string | null = null, unit: HrUnit | null = null,
+  cutoffUtc: string | null = null, unit: HrUnit | null = null, noCustomers = false,
 ) {
   const db = env.DB;
   const posPlaceholders = posIds.map(() => '?').join(',');
@@ -62,22 +67,33 @@ async function periodReport(
   const { startUtc, endUtc } = cutoffUtc ? { startUtc: vnRangeUtc(start, end).startUtc, endUtc: cutoffUtc } : vnRangeUtc(start, end);
   const rawFilter = orderFilterSql(filters, team, 'raw_pos_orders');
   const narrowed = filters.productSegment !== 'all' || team === 'cskh' || !filters.status.isDefault;
-  // Chưa sẵn sàng: giữ đường cũ; khi lọc, chỉ ghép ngày đủ nếu bảng nhóm đã sẵn sàng.
+  // Bảng tính sẵn chỉ dùng khi đã dựng lại theo ngày tạo đơn (revenueStatsReady); chưa xong thì mọi số tính từ đơn gốc, không trộn hai cách.
   const segmentReady = await segmentStatsReady(db);
-  const base = cutoffUtc && filters.status.isDefault && (!narrowed || segmentReady) ? { start, lastDay: end, lastDayStartUtc: vnRangeUtc(end, end).startUtc } : null;
+  const base = cutoffUtc && filters.status.isDefault && segmentReady ? { start, lastDay: end, lastDayStartUtc: vnRangeUtc(end, end).startUtc } : null;
   const read = { start, end, ready: segmentReady };
   const virtual = segmentedStats(posIds, startUtc, endUtc, team, filters, employeeIds, base, unit, read);
   const totals = segmentedStats(posIds, startUtc, endUtc, team, filters, employeeIds, base, unit, { ...read, withProducts: false });
-  const filtered = narrowed || !!cutoffUtc;
-  const sellerProductReady = !filtered && await sellerProductStatsReady(db);
+  const filtered = narrowed || !!cutoffUtc || !segmentReady;
+  const sellerProductReady = (!filtered || (!!base && !narrowed)) && await sellerProductStatsReady(db);
+  // Kỳ so sánh cắt giờ (tốc độ bước 1, anh Vũ duyệt 08/12/2026): sản phẩm của các ngày đủ đọc sổ theo người bán, chỉ ngày cuối
+  // (tới cùng mốc giờ) đọc đơn gốc, thay vì quét đơn gốc + dòng hàng cả kỳ. Số giữ nguyên (test toc-do-buoc-1 đối chiếu hai đường).
+  const productBase = !!base && !narrowed && sellerProductReady;
+  const lastDayProducts = productBase ? segmentedStats(posIds, base.lastDayStartUtc, endUtc, team, filters, employeeIds, null, unit, null) : null;
+  const fullDays = `pos_id IN (${posPlaceholders}) AND day>=? AND day<?${employeeFilter}`;
   const stats = (sql: string) => {
     const useRaw = filtered;
     return { bind: (...args: (string | number)[]) => db.prepare((useRaw ? totals.sql : '') + sql).bind(...(useRaw ? totals.binds : []), ...args) };
   };
-  // Số khách: SĐT khác nhau của đơn tạo trong kỳ (all) và của đơn chốt trong kỳ theo ngày chốt (closed).
+  // Số khách: SĐT khác nhau của đơn tạo trong kỳ (all) và của đơn chốt tạo trong kỳ (closed).
   const customerWhere = `pos_id IN (${posPlaceholders}) AND phone IS NOT NULL AND phone<>'' AND status_code<>7${employeeFilter}${rawFilter.sql}`;
   const customerBinds = [...posIds, ...employeeIds, ...rawFilter.binds];
-  const [total, byPos, series, byEmployee, byEmployeePos, byProduct, customers, closedCustomers, employeeSeries, recon] = await db.batch([
+  // Số khách tuần này / tháng này (sổ đêm, cách C' 06/12/2026): tập tính sẵn + SĐT có đơn đổi từ lúc dựng, ra đúng số đếm đơn gốc.
+  // Có lọc người / chi nhánh / nhóm hàng / trạng thái, kỳ khác, hoặc tập chưa dùng được thì đếm đơn gốc như trước.
+  const plain = !cutoffUtc && !employeeIds.length && !unit && rawFilter.sql === '' && filters.status.isDefault;
+  // noCustomers (Xu hướng 30 ngày ở Điều hành, 07/12/2026): không đếm SĐT, số khách để trống (null), các số khác giữ nguyên.
+  const fastCustomers = noCustomers ? new Map<string, { all: number; closed: number }>() : plain ? await khachKyCounts(db, { posIds, start, end, team, plain }) : null;
+  const none = db.prepare('SELECT NULL AS pos_id WHERE 0');
+  const [total, byPos, series, byEmployee, byEmployeePos, byProduct, customers, closedCustomers, employeeSeries] = await db.batch([
     stats(`SELECT ${sumColumns} FROM stats_daily WHERE ${where}`).bind(...binds),
     stats(`SELECT pos_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY pos_id`).bind(...binds),
     stats(`SELECT ${bucketOf(groupBy)} AS bucket, pos_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY bucket, pos_id ORDER BY bucket`).bind(...binds),
@@ -86,33 +102,32 @@ async function periodReport(
     stats(`SELECT pos_id, seller_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY pos_id, seller_id ORDER BY closed_net DESC LIMIT 600`).bind(...binds),
     // Sản phẩm chỉ tính đơn của người được tính doanh số (cùng tổng phía trên): bảng tính sẵn theo người bán khi đã điền đủ lịch sử,
     // chưa đủ thì đọc đơn gốc (bảng stats_daily_product không có người bán).
-    !filtered && sellerProductReady
+    lastDayProducts
+      ? db.prepare(lastDayProducts.sql + `SELECT pos_id, product_id, MAX(name) AS name, ${sumProductColumns} FROM (
+          SELECT pos_id, product_id, name, ${PRODUCT_COLUMNS.join(',')} FROM stats_daily_seller_product WHERE ${fullDays}
+          UNION ALL SELECT pos_id, product_id, name, ${PRODUCT_COLUMNS.join(',')} FROM stats_daily_product) GROUP BY pos_id, product_id ORDER BY closed_total DESC LIMIT 200`)
+        .bind(...lastDayProducts.binds, ...posIds, start, end, ...employeeIds)
+      : !filtered && sellerProductReady
       ? db.prepare(`SELECT pos_id, product_id, MAX(name) AS name, ${sumProductColumns} FROM stats_daily_seller_product WHERE ${where} GROUP BY pos_id, product_id ORDER BY closed_total DESC LIMIT 200`).bind(...binds)
       : db.prepare(virtual.sql + `SELECT pos_id, product_id, MAX(name) AS name, ${sumProductColumns} FROM stats_daily_product WHERE pos_id IN (${posPlaceholders}) AND day>=? AND day<=? GROUP BY pos_id, product_id ORDER BY closed_total DESC LIMIT 200`).bind(...virtual.binds, ...posIds, start, end),
     // Số khách: đếm SĐT khác nhau trong kỳ (đọc bảng đơn theo index pos_id+created_at).
-    db.prepare(`SELECT pos_id, COUNT(DISTINCT phone) AS all_customers FROM raw_pos_orders WHERE ${customerWhere} AND created_at>=? AND created_at<? GROUP BY pos_id`)
+    fastCustomers ? none : db.prepare(`SELECT pos_id, COUNT(DISTINCT phone) AS all_customers FROM raw_pos_orders WHERE ${customerWhere} AND created_at>=? AND created_at<? GROUP BY pos_id`)
       .bind(...customerBinds, startUtc, endUtc),
-    db.prepare(`SELECT pos_id, COUNT(DISTINCT phone) AS closed_customers FROM raw_pos_orders WHERE ${customerWhere} AND ${closedWhere(filters)} AND ${closedDate(filters)}>=? AND ${closedDate(filters)}<? GROUP BY pos_id`)
+    fastCustomers ? none : db.prepare(`SELECT pos_id, COUNT(DISTINCT phone) AS closed_customers FROM raw_pos_orders WHERE ${customerWhere} AND ${closedWhere(filters)} AND ${closedDate(filters)}>=? AND ${closedDate(filters)}<? GROUP BY pos_id`)
       .bind(...customerBinds, startUtc, endUtc),
     // Chuỗi theo nhân viên × ngày (cho sparkline so sánh nhân viên).
     stats(`SELECT seller_id, day, SUM(closed_orders) AS closed_orders, SUM(assigned_orders) AS assigned_orders, SUM(closed_net) AS closed_net FROM stats_daily WHERE ${where} GROUP BY seller_id, day`).bind(...binds),
-    // Đối chiếu: đếm lại đơn chốt, doanh số và doanh thu THẲNG từ đơn gốc (chỉ mục bao phủ idx_raw_orders_pos_confirmed_status_money),
-    // độc lập với bảng stats_daily; giao diện so hai kết quả và báo vàng nếu lệch.
-    db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(current_total,0)),0) AS gross, COALESCE(SUM(${NET}),0) AS net FROM raw_pos_orders
-      WHERE pos_id IN (${posPlaceholders}) AND ${closedDate(filters)}>=? AND ${closedDate(filters)}<? AND ${closedWhere(filters)}${employeeFilter}${rawFilter.sql}`).bind(...posIds, startUtc, endUtc, ...employeeIds, ...rawFilter.binds),
   ]);
-  const reconRow = (recon.results[0] as Row) ?? null;
-  const reconcile = reconRow ? { orders: Number(reconRow.n ?? 0), gross: Number(reconRow.gross ?? 0), net: Number(reconRow.net ?? 0), discount: Number(reconRow.gross ?? 0) - Number(reconRow.net ?? 0) } : null;
   const closedMap = new Map((closedCustomers.results as Row[]).map((r) => [String(r.pos_id), Number(r.closed_customers)]));
   const customerMap = new Map<string, { all: number; closed: number }>();
   for (const r of customers.results as Row[]) customerMap.set(String(r.pos_id), { all: Number(r.all_customers), closed: closedMap.get(String(r.pos_id)) ?? 0 });
   for (const [posId, closed] of closedMap) if (!customerMap.has(posId)) customerMap.set(posId, { all: 0, closed });
+  if (fastCustomers) for (const [posId, c] of fastCustomers) customerMap.set(posId, c);
   const totalCustomers = [...customerMap.values()].reduce((a, c) => ({ all: a.all + c.all, closed: a.closed + c.closed }), { all: 0, closed: 0 });
   return {
     period: { start, end },
-    reconcile,
-    total: toMetrics((total.results[0] as Row) ?? null, totalCustomers),
-    byPos: (byPos.results as Row[]).map((r) => ({ posId: String(r.pos_id), ...toMetrics(r, customerMap.get(String(r.pos_id)) ?? { all: 0, closed: 0 }) })),
+    total: toMetrics((total.results[0] as Row) ?? null, noCustomers ? undefined : totalCustomers),
+    byPos: (byPos.results as Row[]).map((r) => ({ posId: String(r.pos_id), ...toMetrics(r, noCustomers ? undefined : customerMap.get(String(r.pos_id)) ?? { all: 0, closed: 0 }) })),
     series: (series.results as Row[]).map((r) => ({ bucket: String(r.bucket), posId: String(r.pos_id), ...toMetrics(r) })),
     byEmployee: (byEmployee.results as Row[]).map((r) => ({ sellerId: String(r.seller_id ?? ''), ...toMetrics(r) })),
     byEmployeePos: (byEmployeePos.results as Row[]).map((r) => ({ posId: String(r.pos_id), sellerId: String(r.seller_id ?? ''), ...toMetrics(r) })),
@@ -151,6 +166,8 @@ export type OverviewOptions = {
   /** Một team bên web nhân sự (lib/hr-unit.ts): lọc người bán theo team đó thay cho cả bộ phận `team`. */
   unit?: HrUnit | null;
   compare?: 'none' | 'previous' | 'year' | { start: string; end: string };
+  /** Không đếm số khách (SĐT khác nhau trên đơn gốc): số khách để trống. Cho lời gọi chỉ cần chuỗi theo ngày (?customers=0). */
+  noCustomers?: boolean;
 };
 
 export async function overviewReport(options: OverviewOptions) {
@@ -167,10 +184,11 @@ export async function overviewReport(options: OverviewOptions) {
   const grouped = !!options.filters && options.filters.productSegment !== 'all';
   const allProducts = grouped ? { ...options.filters!, productSegment: 'all' as const } : undefined;
   const unit = options.unit ?? null;
-  const now = (f: OrderFilters | undefined) => periodReport(posIds, start, end, groupBy, employeeIds, options.team ?? 'all', f, null, unit);
+  const noCustomers = !!options.noCustomers;
+  const now = (f: OrderFilters | undefined) => periodReport(posIds, start, end, groupBy, employeeIds, options.team ?? 'all', f, null, unit, noCustomers);
   const before = (f: OrderFilters | undefined) => cmpWindow
-    ? periodReport(posIds, cmpWindow.start, cmpWindow.end, groupBy, employeeIds, options.team ?? 'all', f, cmpWindow.cutoff ? cmpWindow.endUtc : null, unit) : null;
-  const [currentRaw, previousRaw, currentBase, previousBase, shops, names, products, left] = await Promise.all([
+    ? periodReport(posIds, cmpWindow.start, cmpWindow.end, groupBy, employeeIds, options.team ?? 'all', f, cmpWindow.cutoff ? cmpWindow.endUtc : null, unit, noCustomers) : null;
+  const [currentRaw, previousRaw, currentBase, previousBase, shops, names, products, left, nightCheck] = await Promise.all([
     now(options.filters),
     before(options.filters),
     grouped ? now(allProducts) : null,
@@ -181,6 +199,8 @@ export async function overviewReport(options: OverviewOptions) {
     env.DB.prepare(`SELECT pos_id,product_id,MAX(product_name) AS name FROM pos_products WHERE pos_id IN (${posIds.map(() => '?').join(',')}) GROUP BY pos_id,product_id`)
       .bind(...posIds).all<{ pos_id: string; product_id: string; name: string }>(),
     env.DB.prepare(HIDDEN_STAFF_SQL).all<{ user_id: string }>(),
+    // Đối chiếu với đơn gốc: đọc kết quả lần chạy đêm gần nhất (sổ đêm 06/12/2026), không đếm lại đơn gốc mỗi lần mở trang.
+    readDoiChieuDem(env.DB),
   ]);
   // Người đã nghỉ theo web nhân sự hoặc đã bị xoá khỏi mọi POS (02/11/2026): không hiện trong bảng theo nhân viên (tổng của cửa hàng vẫn giữ nguyên).
   const gone = new Set(left.results.map((r) => r.user_id));
@@ -241,16 +261,18 @@ export async function overviewReport(options: OverviewOptions) {
     }),
     syncedAt: shops.results.map((s) => s.last_sync_at).filter(Boolean).sort((a, b) => String(a).localeCompare(String(b)))[0] ?? null,
     current: withNames(current),
+    nightCheck,
     compare: previous ? withNames(previous) : null,
     departments: [...new Set(names.results.map((r) => r.department).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'vi')),
     definitions: {
       basis: 'Giờ Việt Nam. Đơn tạo mới và các nhóm trạng thái tính theo ngày tạo đơn (trạng thái hiện tại lúc đồng bộ).',
-      closed: 'Đơn chốt, Doanh thu, SL bán thực, Số khách xếp theo ngày CHỐT đơn (lần đầu vào Chờ xác nhận hoặc sau đó): gồm mọi đơn từ Chờ xác nhận trở đi (đã xác nhận, đóng gói, chờ chuyển, đang giao, đã nhận, kể cả hoàn). Đơn mới, Hủy, Xóa không tính. Ô Đơn chốt trên Pancake không tính Chờ xác nhận nên có thể thấp hơn.',
+      closed: 'Đơn chốt, Doanh thu, SL bán thực, Số khách xếp theo NGÀY TẠO ĐƠN (từ 27/11/2026): gồm mọi đơn tạo trong kỳ nay ở Chờ xác nhận trở đi (đã xác nhận, đóng gói, chờ chuyển, đang giao, đã nhận, kể cả hoàn). Đơn mới, Hủy, Xóa không tính. Đơn tạo hôm trước, chốt hôm sau vẫn tính cho ngày tạo, nên số các ngày đã qua có thể đổi khi đơn được chốt hoặc hủy muộn.',
+      received: 'Doanh thu đã nhận = trong chính các đơn tính doanh thu (cùng kỳ theo ngày tạo, cùng bộ lọc), tổng tiền các đơn đang ở Đã nhận hoặc Đã thu tiền. Luôn không vượt doanh thu; % đã nhận = DT đã nhận ÷ doanh thu.',
       revenue: 'Doanh thu = tổng tiền đơn chốt sau khi trừ giảm giá / quà tặng (chưa gồm phí vận chuyển). GTTB = doanh thu ÷ đơn chốt.',
       quantity: 'SL bán thực = tổng số lượng sản phẩm trong đơn chốt. Số khách = số SĐT khác nhau có đơn chốt.',
-      segments: 'Combo Oxytetra + Bổ đậm đặc: mọi đơn POS Oxytetra (POS này chỉ bán combo đó). Các POS khác: Kháng sinh: đơn có sản phẩm Gentadox hoặc Detox không phải quà tặng; riêng POS Siêu Vô Gạo tính thêm Oxy + Bổ huyết và Bio Nano Shield. SK GK: đơn có SK, GK hoặc Godkill (hay gắn nhãn SK + GK) mà không có kháng sinh. Khác: mọi đơn còn lại. Mỗi đơn chỉ thuộc một nhóm nên ba nhóm cộng lại bằng tổng. Doanh thu là toàn bộ đơn thuộc nhóm.',
+      segments: 'Mỗi đơn đúng một nhóm, xét theo thuốc chính. Mycos (Combo Oxytetra + Bổ đậm đặc): mọi đơn POS MGT - MYCOS SUIS, và đơn có Oxytetra ở POS MGT - GENTADOX. Gentadox: đơn có Gentadox các cỡ (POS MGT - GENTADOX tính cả Oxy + Bổ huyết, Bio Nano Shield). Hô hấp - Combo2 (Sát trùng, Glucan, Điện giải): đơn có Bencid, Glucan hoặc Gluco ở POS MGT - GENTADOX. Doxy Tylo: đơn có Doxytylo ở POS MGT - DOXY TYLO. Khác: mọi đơn còn lại. Các nhóm cộng lại bằng tổng. Doanh thu là toàn bộ đơn thuộc nhóm.',
       origin: 'Chỉ áp dụng CSKH: không có Marketer = tự ups; có Marketer = từ MKT. Lọc nguồn và người MKT áp dụng đồng thời cho mọi chỉ số, bảng, biểu đồ và kỳ so sánh trong báo cáo.',
-      overviewRate: 'Tỷ lệ chốt tổng quan = đơn chốt trong kỳ ÷ đơn tạo mới trong kỳ. Hai số dùng ngày chốt và ngày tạo tương ứng; có thể vượt 100% khi chốt đơn cũ. Không có đơn tạo mới thì tỷ lệ để trống.',
+      overviewRate: 'Tỷ lệ chốt tổng quan = đơn tạo trong kỳ đã chốt ÷ đơn tạo mới trong kỳ (cả hai theo ngày tạo đơn, không vượt 100%). Không có đơn tạo mới thì tỷ lệ để trống.',
       rate: 'Tỷ lệ chốt nhân viên = đơn chốt trong kỳ ÷ đơn chia trong kỳ (đơn được giao cho nhân viên đó theo thời điểm giao người bán).',
       groups: 'Mới: 0,17 · Đã xác nhận/đang xử lý: 1,8,9,11,12,13,20 · Đang giao: 2 · Giao thành công: 3,16 · Hoàn: 4,5,15 · Hủy: 6 · Xóa: 7.',
     },

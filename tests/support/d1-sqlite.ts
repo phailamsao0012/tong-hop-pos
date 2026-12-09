@@ -15,6 +15,8 @@ const writeFactors = new WeakMap<DatabaseSync, { version: number; sql: Map<strin
 
 export function estimatedWrites(db: DatabaseSync, sql: string, changes: number) {
   if (!changes) return 0;
+  // Câu đổi lược đồ (thêm cột lúc chạy, như ensureStatsSchema) không ghi dòng dữ liệu; changes ở đây là của câu trước.
+  if (/^\s*(ALTER|CREATE|DROP)\b/i.test(sql)) return 0;
   // Full-day comparisons reuse the same SQL many times. Invalidate on any schema change.
   const version = Number(db.prepare('PRAGMA schema_version').get()!.schema_version);
   let cached = writeFactors.get(db);
@@ -34,8 +36,12 @@ export function estimatedWrites(db: DatabaseSync, sql: string, changes: number) 
   let touched = 0;
   for (const index of indexes) {
     const info = db.prepare(`PRAGMA index_info(${quote(String(index.name))})`).all();
-    // Expression/partial indexes are conservatively counted for every UPDATE.
-    if (!update || index.partial || info.some((c) => c.name === null || columns.has(String(c.name).toLowerCase()))) touched++;
+    // Partial indexes are conservatively counted for every UPDATE; expression indexes when the SET touches a column named in the expression.
+    const expression = () => {
+      const def = String(db.prepare('SELECT sql FROM sqlite_master WHERE type=? AND name=?').get('index', String(index.name))?.sql ?? '').toLowerCase();
+      return !def || [...columns].some((c) => new RegExp(`\\b${c}\\b`).test(def.slice(def.indexOf('('))));
+    };
+    if (!update || index.partial || info.some((c) => c.name !== null && columns.has(String(c.name).toLowerCase())) || (info.some((c) => c.name === null) && expression())) touched++;
   }
   cached.sql.set(sql, 1 + touched);
   return changes * (1 + touched);
@@ -74,7 +80,7 @@ export function emptyDb(vars: Record<string, string> = {}, meter: WriteMeter = {
   return { raw, db };
 }
 
-/** Dựng D1 giả có đơn demo của các ngày `days` (6 POS) và bản sao nhân sự demo; gán vào env.DB. */
+/** Dựng D1 giả có đơn demo của các ngày `days` (mọi POS: 7 POS từ 02/12/2026) và bản sao nhân sự demo; gán vào env.DB. */
 export async function demoWorld(days: string[], nowMs: number) {
   const { raw, db } = emptyDb();
   const now = new Date(nowMs).toISOString();

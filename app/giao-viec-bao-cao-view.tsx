@@ -10,12 +10,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Input } from '@/components/ui/input';
 import {
-  DEFAULT_REPORT_SCHEDULE, MAX_SLOTS, REPORT_SECTIONS, SECTION_KEYS, TIME_OPTIONS, WEEKDAY_SHORT, previousTime, repeatLabel, timeLabel,
+  DEFAULT_REPORT_SCHEDULE, MAX_BOSS_TIMES, MAX_SLOTS, REPORT_SECTIONS, SECTION_KEYS, TIME_OPTIONS, WEEKDAY_SHORT, previousTime, repeatLabel, timeLabel,
   type Repeat, type ReportSchedule, type ReportSection,
 } from '@/lib/zalo/report-schedule';
 import { ChartCard, FoldBlock, Definitions, ErrorBox, SegmentedControl, SkeletonTable, StatusChip, toast } from './ui-kit';
 import { PageHeadMoi } from './trang-moi';
 import { workApi } from './giao-viec-view';
+import { GiaoViecGoi } from './giao-viec-goi-view';
 
 type Data = { schedule: ReportSchedule; customized: boolean; morningBrief: boolean; slotReports: boolean; remindBeforeMeetingMin: number; owner: boolean };
 /** Phút nhắc trước giờ họp; giá trị đang lưu lạ (đặt ở Danh bạ Zalo) vẫn hiện được. */
@@ -88,6 +89,7 @@ export function GiaoViecBaoCaoView({ uiMoi = false }: { /** Cờ THP_UI_MOI: b�
   const setSlots = (patch: Partial<ReportSchedule['slots']>) => setSchedule((x) => ({ ...x, slots: { ...x.slots, ...patch } }));
   const setBoss = (patch: Partial<ReportSchedule['boss']>) => setSchedule((x) => ({ ...x, boss: { ...x.boss, ...patch } }));
   const b = schedule.boss, od = schedule.overdue;
+  const bossFree = TIME_OPTIONS.filter((t) => !b.times.includes(t) && t !== b.yesterdayTime);
   const freeTimes = TIME_OPTIONS.filter((t) => t !== m.time && !s.times.includes(t));
   const save = async () => {
     setBusy(true);
@@ -114,8 +116,8 @@ export function GiaoViecBaoCaoView({ uiMoi = false }: { /** Cờ THP_UI_MOI: b�
             <dd className="mt-1 text-ink-2">{sortedSlots.join(', ')} · {repeatLabel(s.repeat)} · {s.sections.length}/{SECTION_KEYS.length} mục</dd>
           </div>
           <div className="rounded-lg bg-surface-2 p-3 sm:col-span-2">
-            <dt className="flex flex-wrap items-center gap-2 font-semibold text-ink">Báo cáo gộp cho sếp và nhắc nhở <StatusChip tone={b.send ? 'green' : 'gray'}>{b.send ? 'Gộp: đang bật' : 'Gộp: đang tắt'}</StatusChip></dt>
-            <dd className="mt-1 text-ink-2">Gộp mỗi ca{b.cumulative ? ', có luỹ kế' : ', không luỹ kế'} · Nhắc việc quá hạn {od.time} · Nhắc họp trước {remind} phút</dd>
+            <dt className="flex flex-wrap items-center gap-2 font-semibold text-ink">Báo cáo cho sếp và nhắc nhở <StatusChip tone={b.send ? 'green' : 'gray'}>{b.send ? 'Sếp: đang bật' : 'Sếp: đang tắt'}</StatusChip></dt>
+            <dd className="mt-1 text-ink-2">{b.send ? `Sếp: ${b.times.map(timeLabel).join(', ')}${b.yesterdayTime ? ` · hôm qua lúc ${timeLabel(b.yesterdayTime)}` : ''}` : 'Không gửi sếp'} · Nhắc việc quá hạn {od.time} · Nhắc họp trước {remind} phút</dd>
           </div>
         </dl>
       </ChartCard>
@@ -165,7 +167,7 @@ export function GiaoViecBaoCaoView({ uiMoi = false }: { /** Cờ THP_UI_MOI: b�
                   </button>
                 )}
               </div>
-              {windows.length > 0 && <p className="text-xs text-ink-3">Khung báo cáo gộp cho sếp: {windows.join(' · ')}</p>}
+              {windows.length > 0 && <p className="text-xs text-ink-3">Khung giờ báo cáo ca: {windows.join(' · ')}</p>}
             </div>
             <RepeatPicker id="bc-slots" value={s.repeat} onChange={(repeat) => setSlots({ repeat })} />
             <Sections part="slots" value={s.sections} onChange={(sections) => setSlots({ sections })} />
@@ -174,12 +176,42 @@ export function GiaoViecBaoCaoView({ uiMoi = false }: { /** Cờ THP_UI_MOI: b�
       </div>
   );
   const bossCard = (fold?: { storageKey: string; summary?: string }) => (
-      <ChartCard collapse={fold} title="Báo cáo gộp cho sếp và nhắc nhở" subtitle="Sếp nhận một bản gộp các team ở mỗi giờ ca">
+      <ChartCard collapse={fold} title="Báo cáo cho sếp và nhắc nhở" subtitle="Lịch riêng của sếp, không theo giờ báo cáo leader">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-3">
             <label htmlFor="bc-boss-on" className="tap flex cursor-pointer items-center justify-between gap-3 text-sm text-ink">
-              Gửi báo cáo gộp cho sếp mỗi ca
+              Gửi báo cáo cho sếp
               <Switch id="bc-boss-on" checked={b.send} onCheckedChange={(v) => setBoss({ send: v })} />
+            </label>
+            {/* Lịch sếp (anh Vũ 04/12/2026): mỗi giờ gửi đủ ảnh, số từ 0h tới giờ đó so cùng giờ hôm qua. */}
+            <div className="space-y-2">
+              <p className="text-sm text-ink-2">Giờ gửi đủ ảnh (số từ 0h tới giờ gửi, so cùng giờ hôm qua)</p>
+              <div className="flex flex-wrap items-center gap-2">
+                {b.times.map((t, i) => (
+                  <span key={`${i}-${t}`} className="inline-flex items-center gap-1">
+                    <NativeSelect aria-label={`Giờ báo cáo sếp ${i + 1}`} className="w-28" value={t} disabled={!b.send}
+                      onChange={(e) => setBoss({ times: b.times.map((x, j) => (j === i ? e.target.value : x)).sort() })}>
+                      {[t, ...bossFree].sort().map((o) => <option key={o} value={o}>{o}</option>)}
+                    </NativeSelect>
+                    {b.times.length > 1 && (
+                      <button type="button" className="btn sm icon tap" aria-label={`Bỏ giờ sếp ${t}`} disabled={!b.send} onClick={() => setBoss({ times: b.times.filter((_, j) => j !== i) })}><X size={14} /></button>
+                    )}
+                  </span>
+                ))}
+                {b.times.length < MAX_BOSS_TIMES && bossFree.length > 0 && (
+                  <button type="button" className="btn sm tap" disabled={!b.send} onClick={() => setBoss({ times: [...b.times, bossFree.find((t) => t > (b.times.at(-1) ?? '')) ?? bossFree[0]].sort() })}>
+                    <Plus size={14} />Thêm giờ
+                  </button>
+                )}
+              </div>
+            </div>
+            <label htmlFor="bc-boss-y" className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
+              Ảnh Sale và MKT trọn ngày hôm qua lúc
+              <NativeSelect id="bc-boss-y" className="w-28" value={b.yesterdayTime ?? ''} disabled={!b.send}
+                onChange={(e) => setBoss({ yesterdayTime: e.target.value || null })}>
+                <option value="">Không gửi</option>
+                {TIME_OPTIONS.filter((t) => t === b.yesterdayTime || !b.times.includes(t)).map((t) => <option key={t} value={t}>{t}</option>)}
+              </NativeSelect>
             </label>
             <label htmlFor="bc-boss-cum" className="tap flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-[13px] text-ink hover:bg-surface-2">
               <Checkbox id="bc-boss-cum" checked={b.cumulative} disabled={!b.send} onCheckedChange={(v) => setBoss({ cumulative: v === true })} />
@@ -218,6 +250,7 @@ export function GiaoViecBaoCaoView({ uiMoi = false }: { /** Cờ THP_UI_MOI: b�
         'Mục bỏ chọn không hiện ở cả ảnh và bản chữ gửi leader. Dòng doanh số đầu báo cáo luôn có. Báo cáo gộp cho sếp: doanh số từng team trong khung, kèm luỹ kế từ 0h nếu chọn.',
         'Công tắc bật / tắt và số phút nhắc họp dùng chung với "Cài đặt thông báo" ở Danh bạ Zalo: sửa một nơi, nơi kia đổi theo. Nhắc việc quá hạn gửi người nhận việc và người giao việc. Báo thiếu số giữ như cũ.',
         'Lưu cài đặt không gửi tin nào. Bản demo không gửi Zalo thật, chỉ ghi vào hộp thư demo.',
+        'Ai nhận gì chỉ theo gói từng người ở thẻ "Gói báo cáo từng người" (anh Vũ 09/12/2026). Lịch bên trên là các mốc chung và công tắc tắt cả hệ thống; giờ mới thêm vào lịch không tự vào gói của ai.',
       ]} />
   );
   // [hết khối chung]
@@ -236,6 +269,7 @@ export function GiaoViecBaoCaoView({ uiMoi = false }: { /** Cờ THP_UI_MOI: b�
           <FoldBlock icon={CalendarClock} title="Cách tính và lịch mặc định" storageKey="ui-moi:giao-viec-bao-cao:defs">{defsEl()}</FoldBlock>
         </div>
         {saveRow()}
+        <GiaoViecGoi />
       </section>
     );
   }
@@ -249,6 +283,9 @@ export function GiaoViecBaoCaoView({ uiMoi = false }: { /** Cờ THP_UI_MOI: b�
       {bossCard()}
 
       {saveRow()}
+
+      {/* Gói báo cáo từng người (09/12/2026, thay bảng "Ai nhận báo cáo nào"): ai nhận gì chỉ theo gói anh tick. */}
+      <GiaoViecGoi />
 
       {defsEl()}
     </section>

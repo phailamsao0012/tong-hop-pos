@@ -285,6 +285,7 @@ export function VanDonView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật thì 
             .map((c) => <KpiCard key={c.key} icon={c.icon} label={c.label} value={vi.format(c.count)} onClick={() => openCard(c.key)} active={card === c.key} tooltip={{ definition: c.definition, period }} note={<>
               <span className="block">Doanh số chuyển đi {money(c.net)}</span>
               <span className="block">{pct(share(c.count, c.prev))} so với {c.base}</span>
+              {(share(c.count, c.prev) ?? 0) > 100 && <span className="block text-[11px]">{c.key === 'sent' && bySent ? 'Vượt 100% vì Đơn chuyển đếm đơn giao ĐVVC lần đầu trong kỳ theo ngày gửi, khác nhóm đơn của thẻ trước.' : 'Vượt 100% vì hai thẻ đếm hai nhóm đơn khác nhau; cách tính ở chú thích thẻ.'}</span>}
               <span className="block">Đang nằm ở bước này: {vi.format(c.at)}</span>
               {c.key === 'returned' && <><span className="block">Theo đơn: {pct(t.returnRate)} · hoàn ÷ đơn chuyển</span><span className="block">Theo doanh số chuyển đi: {pct(t.returnRateNet)} · giá trị hoàn ÷ doanh số chuyển đi</span></>}
             </>} />)
@@ -316,12 +317,12 @@ export function VanDonView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật thì 
           </ChartCard>
   );
   const confirmCard = (report: Report, fold?: { storageKey: string; summary?: string }) => (
-          <ChartCard collapse={fold} icon={BadgeCheck} title="Phía xác nhận (Vận đơn)" subtitle="Hoàn cao ở đơn một người đã xác nhận là dấu hiệu gọi xác nhận kém." info={report.definitions['Người xác nhận']}>
+          <ChartCard id="vd-xac-nhan" collapse={fold} icon={BadgeCheck} title="Phía xác nhận (Vận đơn)" subtitle="Hoàn cao ở đơn một người đã xác nhận là dấu hiệu gọi xác nhận kém." info={report.definitions['Người xác nhận']}>
             <LineTable rows={confirmers} cols={CONFIRMER_COLS} level={level} first={first} />
           </ChartCard>
   );
   const reasonsCard = (report: Report, t: Report['total'], fold?: { storageKey: string; summary?: string }) => (
-          <ChartCard collapse={fold} icon={PhoneOff} title="Lý do không xác nhận được" subtitle={`${vi.format(t.failed)} đơn bị hủy khi đang Chờ xác nhận`} info={report.definitions['Không xác nhận được']}>
+          <ChartCard id="vd-ly-do-khong-xac-nhan" collapse={fold} icon={PhoneOff} title="Lý do không xác nhận được" subtitle={`${vi.format(t.failed)} đơn bị hủy khi đang Chờ xác nhận`} info={report.definitions['Không xác nhận được']}>
             {report.reasons.length ? (
               <ul className="space-y-2.5">
                 {report.reasons.map((r) => (
@@ -390,7 +391,8 @@ export function VanDonView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật thì 
                   ...(c.key === 'returned' ? [{ label: 'Theo đơn (hoàn ÷ đơn chuyển)', value: pct(t.returnRate), tone: overRet(t.returnRate) ? 'bad' as const : undefined }, { label: 'Theo doanh số chuyển đi', value: pct(t.returnRateNet) }] : []),
                 ],
                 mark: c.key === 'returned' ? `Đỏ từ ${BOSS_RETURN_RED}%` : undefined,
-                definition: c.definition,
+                // Vượt 100% (bản web thật): ghi lý do ngay dưới cách tính.
+                definition: (share(c.count, c.prev) ?? 0) > 100 ? `${c.definition} ${c.key === 'sent' && bySent ? 'Vượt 100% vì Đơn chuyển đếm đơn giao ĐVVC lần đầu trong kỳ theo ngày gửi, khác nhóm đơn của thẻ trước.' : 'Vượt 100% vì hai thẻ đếm hai nhóm đơn khác nhau; cách tính ở chú thích thẻ.'}` : c.definition,
                 more: <Button size="sm" variant="outline" className="self-start" onClick={() => { setWhy(null); openCard(c.key); }}>Xem danh sách đơn tính ra số này</Button>,
               })} />
           ))}

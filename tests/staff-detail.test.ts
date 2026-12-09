@@ -64,8 +64,9 @@ void test('S1W: ghi chú có chữ, quyền số chia, đếm trong kỳ, phạm
     const posIds = POS.map(p => p.id);
     for (const rateBase of ['created','assigned']) {
       const body = await (await request({...params,rateBase})).json() as Detail;
-      for (const [column,key] of [['created_at','createdPhones'],['seller_assigned_at','assignedPhones']] as const) {
-        const expected = raw.prepare(`SELECT COUNT(DISTINCT NULLIF(phone,'')) AS n FROM raw_pos_orders WHERE pos_id IN (${posIds.map(() => '?').join(',')}) AND seller_id=? AND status_code<>7 AND ${column}>=? AND ${column}<?`).get(...posIds,seller.seller_id,startUtc,endUtc) as {n:number};
+      // Số được chia theo ngày tạo đơn (plan việc tồn 04/12/2026 phần C): SĐT của đơn đã giao sale, tạo trong kỳ.
+      for (const [extra,key] of [['','createdPhones'],[' AND seller_assigned_at IS NOT NULL','assignedPhones']] as const) {
+        const expected = raw.prepare(`SELECT COUNT(DISTINCT NULLIF(phone,'')) AS n FROM raw_pos_orders WHERE pos_id IN (${posIds.map(() => '?').join(',')}) AND seller_id=? AND status_code<>7${extra} AND created_at>=? AND created_at<?`).get(...posIds,seller.seller_id,startUtc,endUtc) as {n:number};
         assert.equal(body.summary[key],expected.n);
       }
     }

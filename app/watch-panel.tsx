@@ -49,7 +49,7 @@ export function WatchPanel() {
   };
   const open = data?.incidents?.filter((i) => !i.resolvedAt) ?? [];
 
-  return <ChartCard icon={ShieldAlert} title="Canh gác 24/7"
+  return <ChartCard id="canh-gac" icon={ShieldAlert} title="Canh gác 24/7"
     subtitle="Báo Telegram khi đồng bộ đơn ngừng, đơn về trễ, chia số tự tắt, D1 hết hạn mức ghi hoặc sắp đầy, bộ hẹn giờ lỗi, sao lưu đêm lỗi. 🔴 báo ngay cả đêm; 🟠 🟡 từ 22:00 đến 07:00 gom một tin lúc 07:00.">
     {error && <ErrorBox error={error} onRetry={() => void load()} className="mb-3" />}
     {data && <div className="space-y-3">

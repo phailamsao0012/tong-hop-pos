@@ -1,4 +1,4 @@
-import { mentorReport } from '@/lib/teams/staff-scope';
+import { isMentorRequest, mentorReport } from '@/lib/teams/staff-scope';
 import { env } from 'cloudflare:workers';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { POS } from '@/lib/shared/report-model';
@@ -11,7 +11,7 @@ import { staffDetailReport } from '@/lib/reports/staff-detail-report';
 export async function GET(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
-  if (user.role === 'mentor' && !user.teamScope) return mentorReport(env.DB, user, request);
+  if (isMentorRequest(user, request)) return mentorReport(env.DB, user, request);
   const p = new URL(request.url).searchParams;
   const start = p.get('start') ?? '', end = p.get('end') ?? '';
   const validDay = (s: string) => DATE_RE.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10) === s;

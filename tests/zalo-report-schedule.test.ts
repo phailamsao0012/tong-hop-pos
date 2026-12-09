@@ -1,5 +1,6 @@
 // Lịch gửi báo cáo Zalo (Giao việc → Cài đặt báo cáo, anh Vũ 28/10/2026). Chưa chỉnh thì giữ đúng lịch đang chạy (8h; 12h / 17h / 22h);
 // chỉnh giờ, lặp lại, mục trong báo cáo thì lượt cron mỗi phút đọc theo. Không gửi tin thật: hàm gửi và gửi ảnh là hàm giả ghi vào mảng.
+import { GOI_KEY, type GoiStore } from '@/lib/zalo/goi/goi';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyDb } from './support/d1-sqlite';
@@ -154,7 +155,14 @@ void test('lên bản giữa ngày: ca 12h đã gửi theo khoá cũ slot12 thì
   await f.tick('17:00'); assert.equal(f.messages.length, 2);
   await writeZaloSetting(f.db, REPORT_SCHEDULE_KEY, custom({ slots: { times: ['12:00', '17:00', '20:00'] } }));
   await f.tick('17:00'); await f.tick('12:00'); assert.equal(f.messages.length, 2, 'đổi lịch giữa ngày không gửi lại ca đã gửi');
-  await f.tick('20:00'); assert.equal(f.messages.length, 4); assert.match(f.messages[3].text, /khung 17h–20h: 300/);
+  // Gói báo cáo từng người (09/12/2026, "sửa cứng"): giờ mới của lịch chung không tự vào gói; anh tick giờ đó cho người nào thì người đó mới nhận.
+  const toLeader = () => f.messages.filter((m) => m.chat === f.leader.id);
+  await f.tick('20:00'); assert.equal(toLeader().length, 1, 'giờ 20h chưa có trong gói nên leader chưa nhận');
+  const store = JSON.parse((f.raw.prepare(`SELECT value FROM app_settings WHERE key='${GOI_KEY}'`).get() as { value: string }).value) as GoiStore;
+  for (const g of Object.values(store.people)) if (g.slots.times.length) g.slots.times.push('20:00');
+  await writeZaloSetting(f.db, GOI_KEY, store);
+  await writeZaloSetting(f.db, 'zalo_tick_v1', { ...f.state(), slots: { '12:00': '2026-10-27', '17:00': '2026-10-27' } });
+  await f.tick('20:00'); assert.equal(toLeader().length, 2); assert.match(f.messages.at(-1)!.text, /khung 17h–20h: 300/);
 });
 
 void test('lịch tự chọn: phút không có việc vẫn chỉ một lần đọc D1; tắt báo cáo ca thì giờ ca mới cũng không gửi', async () => {
@@ -172,9 +180,17 @@ void test('lịch tự chọn: phút không có việc vẫn chỉ một lần �
 void test('gửi thử cho sếp một lần: chữ theo giờ báo cáo sáng; chưa chỉnh lịch thì y như cũ', async () => {
   const f = await fixture();
   await writeZaloSetting(f.db, 'zalo_tick_v1', {});
+  // Chưa chọn người nhận tin thử: không gửi ai (anh Vũ 08/12/2026).
   await f.tick('09:30');
+  assert.ok(!f.messages.some((m) => m.text.startsWith('Gửi thử báo cáo')));
+  f.raw.prepare("UPDATE zalo_contacts SET user_id='u-sep' WHERE id=?").run(f.boss.id);
+  await writeZaloSetting(f.db, 'zalo_settings_v1', { ...DEFAULT_ZALO_SETTINGS, alertTrialUsers: ['u-sep'] });
+  await writeZaloSetting(f.db, 'zalo_tick_v1', {});
+  f.messages.length = 0; await f.tick('09:30');
   assert.ok(f.messages.some((m) => m.chat === f.boss.id && m.text.startsWith('Gửi thử báo cáo 8h (leader nhận lúc 8:00 mỗi sáng)\n')));
   const g = await fixture(custom({ morning: { time: '07:30', repeat: { mode: 'days', days: [1, 2, 3, 4, 5] } } }));
+  g.raw.prepare("UPDATE zalo_contacts SET user_id='u-sep' WHERE id=?").run(g.boss.id);
+  await writeZaloSetting(g.db, 'zalo_settings_v1', { ...DEFAULT_ZALO_SETTINGS, alertTrialUsers: ['u-sep'] });
   await writeZaloSetting(g.db, 'zalo_tick_v1', {});
   await g.tick('09:30');
   assert.ok(g.messages.some((m) => m.chat === g.boss.id && m.text.startsWith('Gửi thử báo cáo 7h30 (leader nhận lúc 7:30 theo lịch đã đặt)\n')));
@@ -211,7 +227,17 @@ void test('API Cài đặt báo cáo: chưa chỉnh trả lịch mặc định; 
 void test('báo cáo gộp cho sếp và nhắc việc: mặc định như cũ; đổi giờ nhắc, tắt bản gộp, bỏ luỹ kế', async () => {
   // Lịch lưu từ bản trước (chưa có phần boss / overdue) vẫn đọc ra mặc định.
   const old = parseReportSchedule({ morning: D.morning, slots: D.slots });
-  assert.deepEqual(old.boss, { send: true, cumulative: true }); assert.deepEqual(old.overdue, { time: '08:00' });
+  assert.deepEqual(old.boss, { send: true, cumulative: true, times: ['08:00', '10:00', '12:00', '15:00', '17:00', '22:00'], yesterdayTime: '09:30' }); assert.deepEqual(old.overdue, { time: '08:00' });
+  // Lịch sếp riêng (04/12/2026): trang bản cũ gửi boss không có giờ thì giữ mặc định; giờ sai bị từ chối; null = không gửi hôm qua.
+  assert.deepEqual(validateReportSchedule({ ...D, boss: { send: true, cumulative: true } }).boss.times, D.boss.times);
+  assert.deepEqual(validateReportSchedule({ ...D, boss: { ...D.boss, times: ['15:00', '08:00'], yesterdayTime: null } }).boss, { send: true, cumulative: true, times: ['08:00', '15:00'], yesterdayTime: null });
+  assert.throws(() => validateReportSchedule({ ...D, boss: { ...D.boss, times: [] } }), /Giờ báo cáo sếp/);
+  assert.throws(() => validateReportSchedule({ ...D, boss: { ...D.boss, times: ['08:10'] } }), /Giờ báo cáo sếp/);
+  assert.throws(() => validateReportSchedule({ ...D, boss: { ...D.boss, times: ['08:00', '08:00'] } }), /Giờ báo cáo sếp/);
+  assert.throws(() => validateReportSchedule({ ...D, boss: { ...D.boss, yesterdayTime: '10:00' } }), /trùng/);
+  assert.throws(() => validateReportSchedule({ ...D, boss: { ...D.boss, yesterdayTime: '9h' } }), /hôm qua/);
+  assert.deepEqual(parseReportSchedule({ boss: { times: ['x'], yesterdayTime: 5 } }).boss, D.boss, 'lưu hỏng: dùng mặc định');
+  assert.equal(parseReportSchedule({ boss: { yesterdayTime: null } }).boss.yesterdayTime, null);
   assert.throws(() => validateReportSchedule({ ...D, overdue: { time: '08:10' } }), /nhắc việc quá hạn/);
   assert.throws(() => validateReportSchedule({ ...D, boss: { send: 'có' } }), /báo cáo gộp/);
 

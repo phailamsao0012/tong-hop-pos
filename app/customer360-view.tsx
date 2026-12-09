@@ -10,6 +10,9 @@ import { Button } from '@/components/ui/button';
 import { POS } from '@/lib/shared/report-model';
 import { todayVn } from '@/lib/shared/report-time';
 import type { Customer360 } from '@/lib/reports/customer360';
+type Khach360Response = { status: 'scope' | 'missing' } | ({ status: 'ok'; day: string; builtAt: string } & Customer360);
+/** "Số tính tới hết đêm qua, lúc hh:mm dd/mm" (giờ VN). */
+const khach360Note = (builtAt: string) => { const vn = new Date(Date.parse(builtAt) + 7 * 3600000).toISOString(); return `Số tính tới hết đêm qua, lúc ${vn.slice(11, 16)} ${vn.slice(8, 10)}/${vn.slice(5, 7)}`; };
 import { ICON } from './icons';
 import { PosChips } from './overview-view';
 import { useApi } from './use-api';
@@ -25,7 +28,9 @@ export function Customer360View({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật 
   const [posIds, setPosIds] = usePosIds();
   const [customer, setCustomer] = useState<{ phone: string; posIds: string[]; ref?: string } | null>(null);
   const url = useMemo(() => `/api/reports/customer360?${new URLSearchParams({ posIds: posIds.join(',') })}`, [posIds]);
-  const { data: r, error, reload } = useApi<Customer360>(url);
+  // Bản tính đêm (07/12/2026): trang chỉ đọc bản lưu; chưa có bản hoặc chọn nhiều POS chưa đủ thì báo, không tính sống.
+  const { data: res, error, reload } = useApi<Khach360Response>(url);
+  const r = res?.status === 'ok' ? res : null;
   type K = 'net' | 'orders' | 'since' | 'overdue';
   const sort = useSort<K>('net');
   const due = useMemo(() => sort.apply(r?.due ?? [], (x, k) => x[k]), [r, sort]);
@@ -55,6 +60,14 @@ export function Customer360View({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật 
           definitions: r.definitions,
           questions: ['Tập khách đang khỏe không (tỷ lệ mua lại, nhóm có nguy cơ, đang ngủ)?', 'Nên gọi lại khách sau bao nhiêu ngày? Nhóm nào ưu tiên?', 'Gợi ý chương trình giữ chân khách mới mua 1 lần.'],
         })} /><Button variant="outline" onClick={() => void exportDue()} disabled={!r?.due.length}><FileDown size={14} />Xuất danh sách gọi lại</Button></>
+  );
+  // Bản tính đêm (07/12/2026): báo khi chọn nhiều POS chưa đủ, chưa có bản, hoặc giờ tính của bản đang xem.
+  const statusNotes = () => (
+    <>
+      {res?.status === 'scope' && <p className="rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] text-ink-3">Khách hàng 360 chỉ có khi xem tất cả POS hoặc một POS.</p>}
+      {res?.status === 'missing' && <p className="rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] text-ink-3">Chưa có số, tính đêm nay.</p>}
+      {r && <p className="text-[12px] text-ink-3">{khach360Note(r.builtAt)} · không đổi theo đồng bộ trong ngày.</p>}
+    </>
   );
   const detailEl = () => (
       <CustomerDetail key={customer ? customer.phone + customer.posIds.join() : "closed"} customer={customer} onClose={() => setCustomer(null)} />
@@ -133,10 +146,11 @@ export function Customer360View({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật 
     return (
       <div className="min-w-0 space-y-4">
         {detailEl()}
-        <PageHeadMoi title="Khách hàng 360" scope={scope} hint="Khách gộp theo số điện thoại trên cả 6 POS: đang ở giai đoạn nào, bao lâu mua lại một lần"
+        <PageHeadMoi title="Khách hàng 360" scope={scope} hint={`Khách gộp theo số điện thoại trên cả ${POS.length} POS: đang ở giai đoạn nào, bao lâu mua lại một lần`}
           right={headActions()} pos={<PosChips posIds={posIds} onChange={setPosIds} />} />
         {error && !r && <ErrorBox error={error} onRetry={reload} />}
-        {!r && !error && <SkeletonKpis count={4} className="xl:grid-cols-4" />}
+        {statusNotes()}
+        {!res && !error && <SkeletonKpis count={4} className="xl:grid-cols-4" />}
         {r && (
           <>
             <div className={tileGrid(4)}>
@@ -165,11 +179,12 @@ export function Customer360View({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật 
   return (
     <div className="space-y-5">
       {detailEl()}
-      <PageHeader eyebrow="Toàn bộ lịch sử" title="Khách hàng 360" subtitle="Khách gộp theo số điện thoại trên cả 6 POS: đang ở giai đoạn nào, bao lâu mua lại một lần, ai tới hạn cần gọi"
+      <PageHeader eyebrow="Toàn bộ lịch sử" title="Khách hàng 360" subtitle={`Khách gộp theo số điện thoại trên cả ${POS.length} POS: đang ở giai đoạn nào, bao lâu mua lại một lần, ai tới hạn cần gọi`}
         actions={headActions()} />
       <PosChips posIds={posIds} onChange={setPosIds} />
       {error && !r && <ErrorBox error={error} onRetry={reload} />}
-      {!r && !error && <><SkeletonKpis count={4} className="xl:grid-cols-4" /><ChartCard title="Vòng đời khách" subtitle="Đang tải…"><ThinkingLine lines={['Đang gộp khách trên 6 POS…', 'Đang tính khoảng cách mua lại…']} /><SkeletonTable rows={4} cols={4} /></ChartCard></>}
+      {statusNotes()}
+      {!res && !error && <><SkeletonKpis count={4} className="xl:grid-cols-4" /><ChartCard title="Vòng đời khách" subtitle="Đang tải…"><ThinkingLine lines={[`Đang gộp khách trên ${POS.length} POS…`, 'Đang tính khoảng cách mua lại…']} /><SkeletonTable rows={4} cols={4} /></ChartCard></>}
       {r && (
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">

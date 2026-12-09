@@ -10,7 +10,7 @@ struct ShiftView: View {
     @State private var showAll = false
     private var day: String { VNDate.string(date) }
     private func staffQuery(_ s: API.ShiftStaff, closed: Bool) -> OrderQuery {
-        OrderQuery(start: day, end: day, posIds: [], group: closed ? "closed" : "", sellerId: s.employeeId, basis: closed ? "confirmed" : "assigned", title: s.name)
+        OrderQuery(start: day, end: day, posIds: [], group: closed ? "closed" : "", sellerId: s.employeeId, basis: "created", title: s.name)
     }
     private var progress: (Double, String) {
         guard let d = data, d.isToday else { return (1, "Đã kết thúc") }
@@ -42,10 +42,10 @@ struct ShiftView: View {
                 }
                 // 4 số của ca
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, group: "", basis: "assigned", title: "Số đã nhận"))) { KpiCard(icon: "phone.arrow.down.left.fill", tint: .blue, label: "Số đã nhận", value: Fmt.int(d.total.received), delta: Fmt.delta(d.total.received, d.yesterday.received)) }
-                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, group: "closed", basis: "confirmed", title: "Số đã chốt"))) { KpiCard(icon: "ic_m_closed", tint: .good, label: "Số đã chốt", value: Fmt.int(d.total.closed), delta: Fmt.delta(d.total.closed, d.yesterday.closed)) }
+                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, group: "", basis: "created", title: "Số đã nhận"))) { KpiCard(icon: "phone.arrow.down.left.fill", tint: .blue, label: "Số đã nhận", value: Fmt.int(d.total.received), delta: Fmt.delta(d.total.received, d.yesterday.received)) }
+                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, group: "closed", basis: "created", title: "Số đã chốt"))) { KpiCard(icon: "ic_m_closed", tint: .good, label: "Số đã chốt", value: Fmt.int(d.total.closed), delta: Fmt.delta(d.total.closed, d.yesterday.closed)) }
                     KpiCard(icon: "ic_m_rate", tint: .purple, label: "Tỷ lệ chốt nóng", value: Fmt.pct(d.total.rate), note: "hôm qua \(Fmt.pct(d.yesterday.rate))")
-                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, group: "closed", basis: "confirmed", title: "Đơn chốt"))) { KpiCard(icon: "ic_m_revenue", tint: .teal, label: "Giá trị đơn chốt", value: Fmt.shortMoney(d.staff.reduce(0) { $0 + $1.hotValue }), note: "so cùng ca hôm qua") }
+                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, group: "closed", basis: "created", title: "Đơn chốt"))) { KpiCard(icon: "ic_m_revenue", tint: .teal, label: "Giá trị đơn chốt", value: Fmt.shortMoney(d.staff.reduce(0) { $0 + $1.hotValue }), note: "so cùng ca hôm qua") }
                 }.buttonStyle(.plain)
                 // Hiệu suất nhân viên
                 SectionHead(title: "Hiệu suất nhân viên", action: showAll ? "Thu gọn" : "Xem tất cả")
@@ -91,7 +91,7 @@ struct ShiftView: View {
                     let maxV = max(1, d.hourly.map(\.received).max() ?? 1)
                     HStack(alignment: .bottom, spacing: 6) {
                         ForEach(d.hourly, id: \.hour) { h in
-                            NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, group: "", basis: "assigned", hour: Int(h.hour.prefix(2)), title: "Số nhận \(h.hour)"))) {
+                            NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, group: "", basis: "created", hour: Int(h.hour.prefix(2)), title: "Số nhận \(h.hour)"))) {
                                 VStack(spacing: 3) {
                                     ZStack(alignment: .bottom) {
                                         GrowBar(height: max(3, 80 * h.received / maxV), color: Color.good.opacity(0.3))
@@ -126,7 +126,7 @@ struct ShiftView: View {
     private func rateColor(_ r: Double?) -> Color { Fmt.rateTone(r) }
     private func rateLabel(_ r: Double?) -> String { Fmt.rateWord(r) }
     private func alertRoute(_ a: API.ShiftAlert, in d: API.Shift) -> Route {
-        if let s = d.staff.first(where: { a.detail.hasPrefix($0.name) }) { return .orders(OrderQuery(start: day, end: day, group: a.title.contains("quá tải") ? "unconfirmed" : "", sellerId: s.employeeId, basis: "assigned", title: s.name)) }
+        if let s = d.staff.first(where: { a.detail.hasPrefix($0.name) }) { return .orders(OrderQuery(start: day, end: day, group: a.title.contains("quá tải") ? "unconfirmed" : "", sellerId: s.employeeId, basis: "created", title: s.name)) }
         return .page("config")
     }
     @MainActor func load() async {

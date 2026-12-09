@@ -1,6 +1,7 @@
 // Mọi lần gọi Zalo đi qua đây; demo chỉ ghi hộp thư D1.
 import { env } from 'cloudflare:workers';
 import { guardReadOnly, isReadOnly } from '@/lib/ops/read-only';
+import { parseRetryAfter, pollPause, type PollOutcome } from '@/lib/zalo/poll-backoff';
 
 export async function webhookSecret(token: string) {
   const bytes = new TextEncoder();
@@ -70,31 +71,54 @@ export async function deleteWebhook(token: string | undefined) {
   catch { console.error('zalo webhook delete failed'); return { ok: false }; }
 }
 type ZaloRaw = { ok?: boolean; result?: unknown; error_code?: unknown; description?: unknown };
-async function raw(token: string, method: string, body: unknown, timeoutMs = 10000): Promise<{ http: number; body: ZaloRaw | string }> {
+async function raw(token: string, method: string, body: unknown, timeoutMs = 10000): Promise<{ http: number; body: ZaloRaw | string; retryAfter?: number }> {
   if (isReadOnly()) return { http: 0, body: 'bản chỉ xem: không gọi Zalo' };
   try {
     const response = await fetch(`https://bot-api.zaloplatforms.com/bot${token}/${method}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
     });
-    const text = await response.text();
-    try { return { http: response.status, body: JSON.parse(text) as ZaloRaw }; } catch { return { http: response.status, body: text.slice(0, 200) }; }
+    const text = await response.text(), retryAfter = parseRetryAfter(response.headers.get('retry-after'));
+    try { return { http: response.status, body: JSON.parse(text) as ZaloRaw, retryAfter }; } catch { return { http: response.status, body: text.replace(/\s+/g, ' ').trim().slice(0, 200), retryAfter }; }
   } catch (error) { return { http: 0, body: error instanceof Error ? error.message.slice(0, 200) : 'lỗi mạng' }; }
 }
 function brief(r: { http: number; body: ZaloRaw | string }) {
-  if (typeof r.body === 'string') return `HTTP ${r.http}: ${r.body}`;
+  // 429 của Zalo trả trang HTML nhiều dòng: chỉ giữ đầu trang trên một dòng.
+  if (typeof r.body === 'string') return `HTTP ${r.http}: ${r.body.slice(0, r.http === 429 ? 40 : 200)}`;
   const b = r.body, res = b.result;
   const shape = Array.isArray(res) ? `mảng ${res.length} tin` : res && typeof res === 'object' ? `đối tượng {${Object.keys(res).join(',')}}` : String(res);
   return `HTTP ${r.http} ok=${String(b.ok)}${b.error_code !== undefined ? ` mã=${String(b.error_code)}` : ''}${b.description ? ` (${String(b.description).slice(0, 120)})` : ''} · ${shape}`;
 }
-export type ZaloPollStats = { calls: number; got: number; handled: number; webhook: string; last: string; err: string; shape: string };
+export type ZaloPollStats = {
+  calls: number; got: number; handled: number; webhook: string; last: string; err: string; shape: string;
+  /** Số lần Zalo trả 408 / không có tin, số lần 429 trong lượt. */
+  n408?: number; n429?: number;
+  /** Mức chờ 429 (ms) và mốc được hỏi lại (ms); nạp từ lượt trước, lượt này ghi lại để lượt sau nối tiếp. */
+  rate?: number; until?: number;
+};
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+/** Một dòng log cho mỗi tin nhận: giờ VN, loại tin, mã người gửi rút gọn (không nội dung, không mã bot). */
+function logIncoming(item: unknown) {
+  const o = item && typeof item === 'object' ? item as { event_name?: unknown; message?: { from?: { id?: unknown }; chat?: { id?: unknown } } } : {};
+  const raw = o.message?.from?.id ?? o.message?.chat?.id;
+  const who = typeof raw === 'string' ? raw : typeof raw === 'number' ? String(raw) : '';
+  const at = new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 19);
+  console.log(`zalo nhận tin: ${at} ${typeof o.event_name === 'string' ? o.event_name.slice(0, 40) : 'không rõ loại'} từ ${who ? `…${who.slice(-4)}` : '?'}`);
+}
 /** Mỗi phút cron gọi getUpdates (long polling) tới khi hết quỹ giờ; mỗi tin đưa vào handle dạng { result: tin }.
  *  Chỉ gỡ webhook khi Zalo báo còn webhook (gỡ mỗi lượt có thể làm rơi tin đang chờ giữa hai lượt),
  *  Zalo KHÔNG giữ tin: tin đến lúc không có lượt getUpdates nào đang chờ là mất, nên lượt cron hỏi liền tay tới hết quỹ giờ
- *  (mặc định dài hơn một phút một chút để nối với lượt sau). Hết giờ chờ thì hỏi tiếp; lỗi mạng/tạm thời thì nghỉ 2 giây rồi hỏi tiếp;
- *  chỉ dừng khi Zalo báo sai mã bot (401/403/404). */
-export async function pollZaloUpdates(token: string | undefined, handle: (update: unknown) => Promise<void>, budgetMs = 64000, waitSec = 20, stats: ZaloPollStats = { calls: 0, got: 0, handled: 0, webhook: '', last: '', err: '', shape: '' }) {
+ *  (mặc định dài hơn một phút một chút để nối với lượt sau). Hết giờ chờ thì hỏi tiếp ngay; 408 / không có tin thì nghỉ 1,5 giây;
+ *  429 thì nghỉ tăng dần 5-10-20-40 giây, trần 60 giây (theo Retry-After nếu có), mức chờ nối qua lượt cron (stats.rate/until);
+ *  lỗi mạng/tạm thời khác nghỉ 2 giây; chỉ dừng khi Zalo báo sai mã bot (401/403/404). Nhịp nghỉ: lib/zalo/poll-backoff.ts.
+ *  onRate: gọi khi vừa gặp 429 để lưu mức chờ ngay (lượt cron sau chạy chồng vài giây cũng biết mà chờ). */
+export async function pollZaloUpdates(token: string | undefined, handle: (update: unknown) => Promise<void>, budgetMs = 64000, waitSec = 20, stats: ZaloPollStats = { calls: 0, got: 0, handled: 0, webhook: '', last: '', err: '', shape: '' }, onRate?: (stats: ZaloPollStats) => Promise<void>) {
   if (env.DEMO_MODE === '1' || !token?.trim()) return 0;
   const t = token.trim(), end = Date.now() + budgetMs;
+  stats.n408 ??= 0; stats.n429 ??= 0; stats.rate ??= 0; stats.until ??= 0;
+  // Lượt trước đang bị 429 và chưa tới giờ hỏi lại: chờ tiếp (trong quỹ giờ) rồi mới hỏi.
+  const resumeAt = stats.until ?? 0;
+  if (resumeAt > Date.now()) await sleep(Math.min(resumeAt - Date.now(), Math.max(0, end - Date.now())));
+  if (end - Date.now() < 2000) return stats.handled;
   const info = await raw(t, 'getWebhookInfo', {});
   const hookUrl = typeof info.body === 'object' && info.body.result && typeof info.body.result === 'object' ? (info.body.result as { url?: unknown }).url : '';
   stats.webhook = typeof hookUrl === 'string' && hookUrl ? 'còn webhook, đã gỡ' : 'không có webhook';
@@ -109,23 +133,36 @@ export async function pollZaloUpdates(token: string | undefined, handle: (update
     stats.last = brief(r);
     if (typeof r.body !== 'object' || r.body.ok !== true) {
       const why = typeof r.body === 'object' ? String(r.body.description ?? '') : r.body;
-      if (r.http !== 0 && /timeout|time out|no update/i.test(why)) continue;
       const code = typeof r.body === 'object' ? Number(r.body.error_code) : NaN;
-      console.log('zalo poll: getUpdates', stats.last);
-      if ([401, 403, 404].includes(r.http) || [401, 403, 404].includes(code)) return stats.handled;
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      const outcome: PollOutcome = r.http === 429 || code === 429 ? 'rate'
+        : r.http !== 0 && (r.http === 408 || code === 408 || /timeout|time out|no update/i.test(why)) ? 'empty' : 'error';
+      if (outcome === 'error' && ([401, 403, 404].includes(r.http) || [401, 403, 404].includes(code))) { console.log('zalo poll: getUpdates', stats.last); return stats.handled; }
+      const next = pollPause(outcome, stats.rate ?? 0, r.retryAfter);
+      stats.rate = next.level;
+      if (outcome === 'empty') stats.n408 = (stats.n408 ?? 0) + 1;
+      else if (outcome === 'rate') {
+        stats.n429 = (stats.n429 ?? 0) + 1;
+        stats.until = Date.now() + next.pauseMs;
+        // Một dòng ngắn mỗi lần 429 (đã giãn ít nhất 5 giây), không in trang HTML.
+        console.log(`zalo poll: getUpdates HTTP 429, nghỉ ${Math.round(next.pauseMs / 1000)} giây${r.retryAfter != null ? ` (Retry-After ${r.retryAfter})` : ''}`);
+        await onRate?.(stats).catch(() => console.error('zalo poll: lưu mức chờ lỗi'));
+      } else console.log('zalo poll: getUpdates', stats.last);
+      await sleep(Math.min(next.pauseMs, Math.max(0, end - Date.now())));
       continue;
     }
+    stats.rate = pollPause('ok', stats.rate ?? 0).level;
+    stats.until = 0;
     const res = r.body.result;
     const items = Array.isArray(res) ? res : res && typeof res === 'object' ? [res] : [];
     stats.got += items.length;
     for (const item of items) {
       const m = item && typeof item === 'object' ? (item as { message?: unknown }).message : undefined;
       stats.shape = `tin {${item && typeof item === 'object' ? Object.keys(item).join(',') : typeof item}}${m && typeof m === 'object' ? ` message {${Object.keys(m).join(',')}}` : ''}`;
+      logIncoming(item);
       try { await handle({ result: item }); stats.handled++; }
       catch (error) { stats.err = error instanceof Error ? error.message.slice(0, 120) : 'lỗi xử lý'; console.error('zalo update failed'); }
     }
-    if (!items.length && Date.now() - started < 1000) await new Promise(resolve => setTimeout(resolve, 1000));
+    if (!items.length && Date.now() - started < 1000) await sleep(1000);
   }
   return stats.handled;
 }

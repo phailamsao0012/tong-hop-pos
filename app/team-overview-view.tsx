@@ -1,4 +1,5 @@
 'use client';
+import { cancelRateClass, closeRateClass, returnRateClass } from '@/lib/shared/close-rate';
 import { StaffName } from './staff-name';
 import { AdvisorPanel } from './advisor-panel';
 
@@ -7,6 +8,7 @@ import { AdvisorPanel } from './advisor-panel';
 // Số lấy từ cùng báo cáo Tổng quan POS (lọc đội), nên khớp các trang khác; trạng thái đơn theo bộ lọc chung trên thanh trên cùng.
 import { PackedRevenue, PACKED_HELP } from './sale-analytics-view';
 import { overviewStaffCommon } from '@/lib/reports/staff-merge';
+import { rateCellValue, sumRateInputs } from './return-cancel-tip';
 import type { PackedSeller } from '@/lib/reports/sale-packed';
 import { type MonthForecast } from '@/lib/kpi/forecast';
 import { todayVn } from '@/lib/shared/report-time';
@@ -15,6 +17,7 @@ import { usePeriod } from './period-store';
 import { ICON } from './icons';
 import { PancakeReference } from './pancake-reference';
 import { SaleSegmentBlock } from './sale-segment-block';
+import { SaleNguonBlock } from './sale-nguon-block';
 import {
   METRIC_DEFS,
   cancelRateOf,
@@ -30,7 +33,7 @@ import { BOSS_CANCEL_RED, BOSS_CLOSE_RED, BOSS_RETURN_RED, COACH_MIN_BASE } from
 import { CanXemStrip, DuoSpark, KPI_RED, KPI_TIGHT, PageHeadMoi, WhySheet, type CanXemItem, type WhySpec } from './trang-moi';
 import { useMetricSettings } from './metric-settings';
 import { useMemo, useState } from 'react';
-import { takeNavHint } from './nav-focus';
+import { setNavHint, takeNavHint } from './nav-focus';
 import { SEGMENT_HINT, segmentFromHint } from '@/lib/shared/drill-hint';
 import { PRODUCT_SEGMENTS } from '@/lib/pancake/order-segments';
 import { PosTile } from './pos-badge';
@@ -67,6 +70,7 @@ import {
   Target,
   TrendingUp,
   UsersRound,
+  Split,
 } from 'lucide-react';
 import {
   ChartContainer,
@@ -78,6 +82,7 @@ import {
 import { POS } from '@/lib/shared/report-model';
 import { PeriodToolbar, PosChips, posNumsOf, type OverviewReport } from './overview-view';
 import { GlobalStatusFilter } from './status-filter';
+import { useBarOwns } from './dang-xem-bar';
 import { parseStatus } from '@/lib/pancake/order-status';
 import { useOrderStatus } from './status-store';
 import { LazyBlock } from './lazy-block';
@@ -114,6 +119,8 @@ type Calls = {
   staff: {
     authorId: string;
     notes: number;
+    // Số cuộc theo luật 30/11/2026 (lib/reports/calls-rules.ts); bản cũ lưu trên trình duyệt chưa có thì lấy số ghi chú.
+    cuoc?: number;
     customers: number;
     activeDays: number;
   }[];
@@ -140,9 +147,12 @@ export function TeamOverviewView({
   /** Cờ THP_UI_MOI (dashboard truyền xuống): bật thì dựng bố cục trang kiểu mới; tắt thì y như cũ. */ uiMoi?: boolean;
 }) {
   const ms = useMetricSettings();
+  // Kỳ này và kỳ trước đều 0: không in "0,0% so kỳ trước" (G1b bước 4, 06/12/2026).
+  const dlt = (a: number, b: number | null | undefined) => (!a && !b ? null : delta(a, b));
   const cancelRate = (m: Metrics) => cancelRateOf(m);
   const returnRate = (m: Metrics) => returnRateOf(m, ms.returnBase);
   const { preset, start, end, setPreset, setStart, setEnd } = usePeriod();
+  const barStatus = useBarOwns('trang-thai');
   const [posIds, setPosIds] = usePosIds();
   const status = parseStatus(useOrderStatus());
   const focus = useCskhFocus();
@@ -278,9 +288,8 @@ export function TeamOverviewView({
   );
   // Cột Hoàn, Hủy ở bảng Từng nhân viên Sale: cùng cách tính hai ô Hoàn, Hủy đầu trang (khóa '' = tổng).
   const staffRates = useMemo(() => {
-    const rateOf = (m: Metrics) => ({ ret: returnRateOf(m, ms.returnBase), returned: m.groups.returned.orders, cancel: cancelRateOf(m), cancelled: Math.max(0, m.groups.cancelled.orders - (m.deletedOrders ?? 0)) });
-    const map: StaffRates = new Map((report?.current.byEmployee ?? []).filter((r) => r.sellerId).map((r) => [r.sellerId, rateOf(r)]));
-    if (report) map.set('', rateOf(report.current.total));
+    const map: StaffRates = new Map((report?.current.byEmployee ?? []).filter((r) => r.sellerId).map((r) => [r.sellerId, rateCellValue(r, ms.returnBase, r.name)]));
+    if (report) map.set('', rateCellValue(report.current.total, ms.returnBase, 'Tổng'));
     return map;
   }, [report, ms.returnBase]);
   const origins = report?.origins ?? [];
@@ -303,17 +312,19 @@ export function TeamOverviewView({
         .reduce(
           (a, s) => ({
             notes: a.notes + s.notes,
+            calls: a.calls + (s.cuoc ?? s.notes),
             customers: a.customers + s.customers,
             people: a.people + (s.notes ? 1 : 0),
             personDays: a.personDays + s.activeDays,
           }),
-          { notes: 0, customers: 0, people: 0, personDays: 0 },
+          { notes: 0, calls: 0, customers: 0, people: 0, personDays: 0 },
         )
     : null;
   const periodLabel = `${dmy(start)} – ${dmy(end)}`;
+  // Mỗi con số ghi rõ phạm vi (27/11/2026): doanh thu / đơn chốt theo ngày tạo đơn.
   const statusNote = status.isDefault
-    ? 'đơn đã xác nhận trở đi'
-    : `trạng thái: ${status.label.toLowerCase()}`;
+    ? 'đơn đã xác nhận trở đi, theo ngày tạo đơn'
+    : `trạng thái: ${status.label.toLowerCase()}, theo ngày tạo đơn`;
   const rateOf = (m: Metrics) =>
     team === 'sale' ? closeRateOf(m, ms.rateBase) : closeRateOf(m, ms.rateBase);
   const tip = (definition: string, current: string, previous?: string) => ({
@@ -384,7 +395,7 @@ export function TeamOverviewView({
               value={vi.format(cur.orders)}
               countUp
               rawValue={cur.orders}
-              delta={prev ? delta(cur.orders, prev.orders) : undefined}
+              delta={prev ? dlt(cur.orders, prev.orders) : undefined}
               note={
                 <>
                   {shortMoney(cur.net)} · {vi.format(cur.groups.new.orders)} còn
@@ -420,7 +431,7 @@ export function TeamOverviewView({
               <ChartCard collapse={fold}
                 icon={PhoneCall}
                 title="Cuộc gọi"
-                subtitle={`Ghi chú chăm sóc trên hồ sơ khách · ${periodLabel}`}
+                subtitle={`Đếm theo ghi chú Pancake, không phải nhật ký cuộc gọi · ${periodLabel}`}
                 action={
                   <button
                     type="button"
@@ -439,7 +450,7 @@ export function TeamOverviewView({
                         Cuộc gọi
                       </div>
                       <div className="num mt-1 text-2xl font-bold text-ink">
-                        {vi.format(calls.notes)}
+                        {vi.format(calls.calls)}
                       </div>
                       <div className="text-xs text-ink-3">
                         {calls.people} người gọi
@@ -461,7 +472,7 @@ export function TeamOverviewView({
                       <div className="num mt-1 text-2xl font-bold text-ink">
                         {calls.personDays
                           ? vi.format(
-                              Math.round(calls.notes / calls.personDays),
+                              Math.round(calls.calls / calls.personDays),
                             )
                           : '—'}
                       </div>
@@ -478,7 +489,7 @@ export function TeamOverviewView({
   );
   const saleStaffBlock = (cur: Metrics, report: Rep) => (
             // Bảng nhân viên gộp (27/11/2026, plan gọn trang đợt 2): một bảng thay cho "Từng nhân viên" + "Theo nhân viên"; số chung từ báo cáo tổng quan.
-            <LazyBlock className="h-72"><SaleGroupBlock start={start} end={end} posIds={posIds} rates={staffRates}
+            <LazyBlock id="chot-theo-nhom-san-pham" className="h-72"><SaleGroupBlock id="chot-theo-nhom-san-pham" start={start} end={end} posIds={posIds} rates={staffRates}
               common={overviewStaffCommon(report.current.byEmployee, report.packedStaff, ms.rateBase, cur?.closedNet ?? 0)} deptNet={cur?.closedNet ?? 0}
               renderPacked={(id, net) => <PackedRevenue params={id ? new URLSearchParams({ ...Object.fromEntries(q), employeeIds: id }) : q} net={net} />}
               onCompare={() => onNavigate('compare')} /></LazyBlock>
@@ -509,7 +520,7 @@ export function TeamOverviewView({
             title="Theo POS"
             subtitle={`Số của riêng bộ phận này · ${periodLabel}`}
           >
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[160rem]:grid-cols-8">
               {[...report.current.byPos]
                 .sort((a, b) => b.closedNet - a.closedNet)
                 .map((p) => {
@@ -537,7 +548,7 @@ export function TeamOverviewView({
                           : null
                       }
                       change={
-                        prevPos ? delta(p.closedNet, prevPos.closedNet) : null
+                        prevPos ? dlt(p.closedNet, prevPos.closedNet) : null
                       }
                       spark={buckets.map(
                         (bk) =>
@@ -648,11 +659,8 @@ export function TeamOverviewView({
                           (t, r) => t + closeRateBase(r, ms.rateBase),
                           0,
                         );
-                      // Dòng tổng Hoàn, Hủy: cộng số đơn của những người trong bảng rồi tính như từng người.
-                      const sum = (f: (r: (typeof staff)[number]) => number) => staff.reduce((t, r) => t + f(r), 0);
-                      const g = (k: 'returned' | 'shipping' | 'delivered' | 'cancelled') => ({ orders: sum((r) => r.groups[k]?.orders ?? 0) });
-                      const all = { orders: sum((r) => r.orders), closedOrders: closed, deletedOrders: sum((r) => r.deletedOrders ?? 0), groups: { returned: g('returned'), shipping: g('shipping'), delivered: g('delivered'), cancelled: g('cancelled') } };
-                      const totalRates = { ret: returnRateOf(all, ms.returnBase), returned: all.groups.returned.orders, cancel: cancelRateOf(all), cancelled: Math.max(0, all.groups.cancelled.orders - all.deletedOrders) };
+                      // Dòng tổng Hoàn, Hủy: cộng số đơn và doanh số của những người trong bảng rồi tính như từng người.
+                      const totalRates = rateCellValue(sumRateInputs(staff), ms.returnBase, `Tổng · ${vi.format(staff.length)} người`);
                       return (
                         <tfoot>
                           <tr>
@@ -811,7 +819,7 @@ export function TeamOverviewView({
         {/* 1. Đầu trang (PageHeadMoi): tên, dòng phạm vi, chọn kỳ; hàng POS chỉ chung dòng khi đủ chỗ, thiếu chỗ xuống dòng riêng. */}
         <PageHeadMoi title={title} hint={SUB[team]} scope={scope}
           tools={<PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset} onStart={setStart} onEnd={setEnd}
-            loading={api.loading} onReload={api.reload} extra={<GlobalStatusFilter size="md" />} />}
+            loading={api.loading} onReload={api.reload} extra={barStatus ? undefined : <GlobalStatusFilter size="md" />} />}
           right={<StaleChip stale={api.stale} at={api.at} loading={api.loading} error={report ? api.error : null} onRetry={api.reload} />}
           pos={<PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} nums={report ? posNumsOf(report) : undefined} />} />
         {segment && (
@@ -822,26 +830,26 @@ export function TeamOverviewView({
         )}
         {team === 'cskh' && <CskhFocusBar />}
         {api.error && !report && <ErrorBox error={api.error} onRetry={api.reload} />}
-        {!cur && !api.error && <SkeletonKpis count={6} className="sm:grid-cols-3 xl:grid-cols-6" />}
+        {!cur && !api.error && <SkeletonKpis count={7} className="sm:grid-cols-4 xl:grid-cols-7" />}
         {cur && report && (
           <>
             {/* 2. Cần xem: chỉ hiện khi có số vượt mốc. */}
             <CanXemStrip items={need} note={`Mốc: ${team === 'sale' ? `chốt dưới ${BOSS_CLOSE_RED}%, ` : ''}hoàn từ ${BOSS_RETURN_RED}%, hủy từ ${BOSS_CANCEL_RED}% · bấm để xem vì sao`} />
 
-            {/* 3. Một hàng 6 ô số: điện thoại 2 cột, máy tính bảng 3 cột, từ 1280px đủ 6 ô một hàng (không ô trống). */}
-            <div className="stagger grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" aria-busy={api.loading}>
+            {/* 3. Một hàng 7 ô số (thêm DT đã nhận từ web thật 27/11/2026): điện thoại 2 cột, máy tính bảng 4 cột, từ 1280px đủ 7 ô một hàng. */}
+            <div className="stagger grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7" aria-busy={api.loading}>
               <KpiCard id={`${team}-revenue`} icon={ICON.revenue} tone="green" label={`Doanh thu ${name}`} className={KPI_TIGHT}
                 chart={spark(dayRows.map((d) => d.net), dayRows.map((d) => d.prevNet))}
                 value={shortMoney(cur.closedNet)} countUp rawValue={cur.closedNet} format={shortMoney}
-                delta={prev ? delta(cur.closedNet, prev.closedNet) : undefined}
-                note={`Đơn chốt · ${statusNote}${forecast ? ` · dự báo cuối tháng ${shortMoney(forecast.revenue)}` : ''}`}
+                delta={prev ? dlt(cur.closedNet, prev.closedNet) : undefined}
+                note={`Đơn chốt · ${statusNote}${forecast && forecast.revenue > 0 ? ` · dự báo cuối tháng ${shortMoney(forecast.revenue)}` : ''}`}
                 onClick={() => setWhy({
                   title: `Doanh thu ${name}`, value: money(cur.closedNet), scope, previous: prev ? money(prev.closedNet) : undefined,
                   rows: [
                     { label: 'Đơn chốt', value: vi.format(cur.closedOrders) },
                     { label: 'AOV (doanh thu ÷ đơn chốt)', value: money(cur.averageOrder) },
-                    ...(forecast ? [{ label: 'Dự báo cuối tháng (theo tốc độ từ đầu tháng)', value: shortMoney(forecast.revenue) }] : []),
-                    ...(forecast?.targetPercent != null ? [{ label: `So mục tiêu ${shortMoney(forecast.target)}`, value: pct(forecast.targetPercent) }] : []),
+                    ...(forecast && forecast.revenue > 0 ? [{ label: 'Dự báo cuối tháng (theo tốc độ từ đầu tháng)', value: shortMoney(forecast.revenue) }] : []),
+                    ...(forecast && forecast.revenue > 0 && forecast.targetPercent != null ? [{ label: `So mục tiêu ${shortMoney(forecast.target)}`, value: pct(forecast.targetPercent) }] : []),
                   ],
                   definition: report.definitions.revenue,
                   more: team === 'sale' ? (
@@ -851,9 +859,20 @@ export function TeamOverviewView({
                     </div>
                   ) : undefined,
                 })} />
+              {/* DT đã nhận (web thật 27/11/2026): cùng số, cùng cách bấm như bố cục cũ (mở danh sách đơn Giao thành công, giữ bộ lọc). */}
+              <KpiCard id={`${team}-received`} icon={ICON.revenue} tone="lime" label="DT đã nhận" className={KPI_TIGHT}
+                value={shortMoney(cur.receivedNet ?? cur.groups.delivered.net)}
+                delta={prev ? dlt(cur.receivedNet ?? cur.groups.delivered.net, prev.receivedNet ?? prev.groups.delivered.net) : undefined}
+                note={`${pct(cur.closedNet ? (cur.receivedNet ?? cur.groups.delivered.net) / cur.closedNet * 100 : null, 0)} doanh thu · ${vi.format(cur.receivedOrders ?? cur.groups.delivered.orders)} đơn đã nhận`}
+                onClick={() => { setNavHint({ 'raw.group': 'delivered' }); onNavigate('raw-orders'); }}
+                tooltip={tip(
+                  'Trong các đơn tính doanh thu (cùng kỳ theo ngày tạo đơn, cùng bộ lọc), tổng tiền đơn đang ở Đã nhận / Đã thu tiền. Luôn không vượt doanh thu. Bấm để xem danh sách đơn.',
+                  money(cur.receivedNet ?? cur.groups.delivered.net),
+                  prev ? money(prev.receivedNet ?? prev.groups.delivered.net) : undefined,
+                )} />
               <KpiCard id={`${team}-closed`} icon={ICON.closed} tone="blue" label={`Đơn chốt ${name}`} className={KPI_TIGHT}
                 value={vi.format(cur.closedOrders)} countUp rawValue={cur.closedOrders}
-                delta={prev ? delta(cur.closedOrders, prev.closedOrders) : undefined}
+                delta={prev ? dlt(cur.closedOrders, prev.closedOrders) : undefined}
                 note={`${vi.format(cur.closedCustomers ?? 0)} khách · ${vi.format(cur.closedQuantity)} sản phẩm`}
                 chart={spark(dayRows.map((d) => d.orders), dayRows.map((d) => d.prevOrders))}
                 onClick={() => setWhy({
@@ -870,7 +889,7 @@ export function TeamOverviewView({
                 })} />
               <KpiCard id={`${team}-aov`} icon={ICON.aov} tone="teal" label={`AOV ${name}`} className={KPI_TIGHT}
                 value={shortMoney(cur.averageOrder)}
-                delta={prev?.averageOrder && cur.averageOrder ? delta(cur.averageOrder, prev.averageOrder) : undefined}
+                delta={prev?.averageOrder && cur.averageOrder ? dlt(cur.averageOrder, prev.averageOrder) : undefined}
                 note={`Giao thành công TB ${shortMoney(cur.deliveredAverage)}`}
                 chart={spark(dayRows.map((d) => d.aov), dayRows.map((d) => d.prevAov))}
                 onClick={() => setWhy({
@@ -888,7 +907,7 @@ export function TeamOverviewView({
                 return (
                   <KpiCard id={`${team}-rate`} icon={ICON.rate} tone="purple" label="Tỷ lệ chốt Sale" className={`${KPI_TIGHT} ${overClose(r) ? red : ''}`}
                     chart={spark(dayRows.map((d) => d.close), dayRows.map((d) => d.prevClose), overClose)}
-                    value={pct(r)} delta={r != null && pr != null ? r - pr : undefined} deltaLabel="điểm so kỳ trước"
+                    value={pct(r)} valueClass={closeRateClass(r)} delta={r != null && pr != null ? r - pr : undefined} deltaLabel="điểm so kỳ trước"
                     note={`${vi.format(closeRateTop(cur, ms.rateBase))} đã chốt / ${vi.format(den)} ${ms.rateBase === 'assigned' ? 'đơn được chia' : 'đơn lên'}`}
                     progress={den ? { value: closeRateTop(cur, ms.rateBase), max: den } : undefined}
                     onClick={() => setWhy(whyRate('close', cur, 'Đội Sale', prev))} />
@@ -909,13 +928,13 @@ export function TeamOverviewView({
                   })} />
               )}
               <KpiCard icon={ICON.cancelled} tone="red" label={`Hủy ${name}`} className={`${KPI_TIGHT} ${overCancel(cancelRate(cur)) ? red : ''}`}
-                value={pct(cancelRate(cur))} invert
+                value={pct(cancelRate(cur))} valueClass={cancelRateClass(cancelRate(cur))} invert
                 delta={(() => { const a = cancelRate(cur), b = prev ? cancelRate(prev) : null; return a != null && b != null ? a - b : undefined; })()} deltaLabel="điểm so kỳ trước"
                 chart={spark(dayRows.map((d) => d.cancel), dayRows.map((d) => d.prevCancel), overCancel)}
                 note={`÷ đơn lên · ${vi.format(cur.groups.cancelled.orders)} đơn · ${shortMoney(cur.groups.cancelled.net)}`}
                 onClick={() => setWhy(whyRate('cancel', cur, `Đội ${name}`, prev))} />
               <KpiCard icon={ICON.returned} tone="orange" label={`Hoàn ${name}`} className={`${KPI_TIGHT} ${overRet(returnRate(cur)) ? red : ''}`}
-                value={pct(returnRate(cur))} invert
+                value={pct(returnRate(cur))} valueClass={returnRateClass(returnRate(cur))} invert
                 delta={(() => { const a = returnRate(cur), b = prev ? returnRate(prev) : null; return a != null && b != null ? a - b : undefined; })()} deltaLabel="điểm so kỳ trước"
                 chart={spark(dayRows.map((d) => d.ret), dayRows.map((d) => d.prevRet), overRet)}
                 note={`${RETURN_BASES[ms.returnBase].short} · ${vi.format(cur.groups.returned.orders)} đơn`}
@@ -968,7 +987,10 @@ export function TeamOverviewView({
               {team === 'sale' && !mktLens && (
                 <FoldBlock icon={Layers} title="Đơn chốt theo nhóm sản phẩm" storageKey={k('segment')}><SaleSegmentBlock q={q.toString()} periodLabel={periodLabel} /></FoldBlock>
               )}
-              {team === 'cskh' && !mktLens && callsCard({ storageKey: k('calls'), summary: calls ? `${vi.format(calls.notes)} cuộc gọi · ${vi.format(calls.customers)} khách` : undefined })}
+              {team === 'sale' && !mktLens && !focusId && (
+                <FoldBlock icon={Split} title="Sale × nguồn MKT" storageKey={k('nguon')}><LazyBlock><SaleNguonBlock q={q.toString()} periodLabel={periodLabel} /></LazyBlock></FoldBlock>
+              )}
+              {team === 'cskh' && !mktLens && callsCard({ storageKey: k('calls'), summary: calls ? `${vi.format(calls.calls)} cuộc gọi · ${vi.format(calls.customers)} khách` : undefined })}
               {team === 'cskh' && !mktLens && (
                 <FoldBlock icon={UsersRound} title="Khách bắt nguồn từ đâu" storageKey={k('origin')}>
                   <LazyBlock className="h-72"><CskhOriginBlock start={start} end={end} posIds={posIds} focusId={focusId} /></LazyBlock>
@@ -980,7 +1002,8 @@ export function TeamOverviewView({
                 </FoldBlock>
               )}
               <FoldBlock icon={ICON.orders} title="Đơn lên trong kỳ và đơn theo thẻ đơn" summary={`${vi.format(cur.orders)} đơn lên`} storageKey={k('orders')}>{extraTiles(cur, report)}</FoldBlock>
-              {!focusId && !mktLens && (
+              {/* Web thật 06/12/2026: Tổng quan CSKH bỏ khối theo kỳ (lặp doanh thu ở ô số). */}
+              {!focusId && !mktLens && team !== 'cskh' && (
                 <FoldBlock icon={TrendingUp} title="Xu hướng" storageKey={k('trend')}><TrendNotes depts={[team]} team={team} /></FoldBlock>
               )}
               {!focusId && (
@@ -1025,7 +1048,7 @@ export function TeamOverviewView({
         onEnd={setEnd}
         loading={api.loading}
         onReload={api.reload}
-        extra={<GlobalStatusFilter size="md" />}
+        extra={barStatus ? undefined : <GlobalStatusFilter size="md" className="md:hidden" />}
       />
       <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
       {segment && (
@@ -1040,7 +1063,7 @@ export function TeamOverviewView({
       )}
       {!cur && !api.error && (
         <>
-          <SkeletonKpis count={6} className="lg:grid-cols-3 2xl:grid-cols-6" />
+          <SkeletonKpis count={team === 'sale' ? 7 : 6} className={team === 'sale' ? 'lg:grid-cols-4 min-[112.5rem]:grid-cols-7' : 'lg:grid-cols-3 2xl:grid-cols-6'} />
           <ChartCard title="Theo ngày" subtitle="Đang tải…">
             <SkeletonTable rows={5} cols={5} />
           </ChartCard>
@@ -1049,10 +1072,13 @@ export function TeamOverviewView({
       {cur && report && (
         <>
           <div
-            className="stagger grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6 transition-opacity"
+            // Sale 7 ô (thêm DT đã nhận, 27/11/2026): từ 1800px (112.5rem, viết rem để Tailwind xếp đúng sau lg:) một hàng 7 cột; 1024–1799px lưới 4 cột, ô Doanh thu rộng 2 ô → hai hàng đủ chỗ, không ô trống.
+            // CSKH 6 ô: 3 cột / 6 cột như cũ.
+            className={`stagger grid grid-cols-2 gap-3 sm:gap-4 ${team === 'sale' ? 'lg:grid-cols-4 min-[112.5rem]:grid-cols-7' : 'lg:grid-cols-3 2xl:grid-cols-6'} transition-opacity`}
             aria-busy={api.loading}
           >
             <KpiCard
+              className={team === 'sale' ? 'col-span-2 sm:col-span-2 lg:col-span-2 min-[112.5rem]:col-span-1' : ''}
               id={`${team}-revenue`}
               icon={ICON.revenue}
               tone="green"
@@ -1061,11 +1087,11 @@ export function TeamOverviewView({
               countUp
               rawValue={cur.closedNet}
               format={shortMoney}
-              delta={prev ? delta(cur.closedNet, prev.closedNet) : undefined}
+              delta={prev ? dlt(cur.closedNet, prev.closedNet) : undefined}
               note={
                 <>
                   <span className="block">Đơn chốt · {statusNote}</span>
-                  {forecast && <span className="mt-1 block">
+                  {forecast && forecast.revenue > 0 && <span className="mt-1 block">
                     Dự báo cuối tháng: {shortMoney(forecast.revenue)}
                     {forecast.targetPercent != null && <span className="block">{pct(forecast.targetPercent)} mục tiêu · {shortMoney(forecast.target)}</span>}
                     <span className="block text-[11px]">dự báo theo tốc độ từ đầu tháng</span>
@@ -1078,6 +1104,23 @@ export function TeamOverviewView({
                 prev ? money(prev.closedNet) : undefined,
               )}
             />
+            {/* DT đã nhận (anh Vũ 27/11/2026): trong các đơn tính doanh thu, đơn đang ở Đã nhận / Đã thu tiền. Bấm mở danh sách đơn Giao thành công,
+                giữ kỳ, POS và bộ phận đang chọn (trang Đơn nguồn đọc cùng kho lọc). */}
+            <KpiCard
+              id={`${team}-received`}
+              icon={ICON.revenue}
+              tone="lime"
+              label="DT đã nhận"
+              value={shortMoney(cur.receivedNet ?? cur.groups.delivered.net)}
+              delta={prev ? dlt(cur.receivedNet ?? cur.groups.delivered.net, prev.receivedNet ?? prev.groups.delivered.net) : undefined}
+              note={`${pct(cur.closedNet ? (cur.receivedNet ?? cur.groups.delivered.net) / cur.closedNet * 100 : null, 0)} doanh thu · ${vi.format(cur.receivedOrders ?? cur.groups.delivered.orders)} đơn đã nhận`}
+              onClick={() => { setNavHint({ 'raw.group': 'delivered' }); onNavigate('raw-orders'); }}
+              tooltip={tip(
+                'Trong các đơn tính doanh thu (cùng kỳ theo ngày tạo đơn, cùng bộ lọc), tổng tiền đơn đang ở Đã nhận / Đã thu tiền. Luôn không vượt doanh thu. Bấm để xem danh sách đơn.',
+                money(cur.receivedNet ?? cur.groups.delivered.net),
+                prev ? money(prev.receivedNet ?? prev.groups.delivered.net) : undefined,
+              )}
+            />
             <KpiCard
               id={`${team}-aov`}
               icon={ICON.aov}
@@ -1086,7 +1129,7 @@ export function TeamOverviewView({
               value={shortMoney(cur.averageOrder)}
               delta={
                 prev?.averageOrder && cur.averageOrder
-                  ? delta(cur.averageOrder, prev.averageOrder)
+                  ? dlt(cur.averageOrder, prev.averageOrder)
                   : undefined
               }
               note={`Giao thành công TB ${shortMoney(cur.deliveredAverage)}`}
@@ -1106,7 +1149,7 @@ export function TeamOverviewView({
               countUp
               rawValue={cur.closedOrders}
               delta={
-                prev ? delta(cur.closedOrders, prev.closedOrders) : undefined
+                prev ? dlt(cur.closedOrders, prev.closedOrders) : undefined
               }
               note={`${vi.format(cur.closedCustomers ?? 0)} khách · ${vi.format(cur.closedQuantity)} sản phẩm`}
               chart={(() => { const s = daily((_, n) => n); return s?.length ? <PeriodBars series={s} unit="orders" kind="cum" periodEnd={end} fill /> : undefined; })()}
@@ -1137,6 +1180,7 @@ export function TeamOverviewView({
                   tone="purple"
                   label="Tỷ lệ chốt"
                   value={pct(r)}
+                  valueClass={closeRateClass(r)}
                   note={`${vi.format(closeRateTop(cur, ms.rateBase))} đã chốt / ${vi.format(den)} ${ms.rateBase === 'assigned' ? 'đơn được chia' : 'đơn lên'}`}
                   delta={r != null && pr != null ? r - pr : undefined}
                   deltaLabel="điểm so kỳ trước"
@@ -1166,13 +1210,13 @@ export function TeamOverviewView({
               </>
             ) : (
               <>
-                <KpiCard icon={ICON.revenue} tone="green" label="DT đóng hàng trở đi"
+                <KpiCard id="sale-packed" icon={ICON.revenue} tone="green" label="DT đóng hàng trở đi"
                   value={packedNet == null ? '—' : shortMoney(packedNet)}
-                  note={<PackedRevenue params={q} net={packedNet} />}
+                  note={<PackedRevenue params={q} net={packedNet} label="Xem danh sách đơn" />}
                   tooltip={tip(PACKED_HELP, packedNet == null ? '—' : money(packedNet))} />
                 <KpiCard icon={ICON.orders} tone="gray" label="Số được chia"
                   value={vi.format(cur.assignedOrders)}
-                  delta={prev ? delta(cur.assignedOrders, prev.assignedOrders) : undefined}
+                  delta={prev ? dlt(cur.assignedOrders, prev.assignedOrders) : undefined}
                   note="Đơn được chia trong kỳ · POS và team đang chọn"
                   tooltip={tip(METRIC_DEFS.rate('assigned').def, vi.format(cur.assignedOrders) + ' đơn')} />
               </>
@@ -1182,12 +1226,12 @@ export function TeamOverviewView({
           {/* Ô tự giãn lấp kín hàng, không để ô lẻ đứng một mình (anh Vũ 21/10/2026). */}
           <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             {team === 'cskh' && !mktLens && (
-              <KpiCard icon={PhoneCall} tone="gray" label="Cuộc gọi/note trong kỳ"
+              <KpiCard icon={PhoneCall} tone="gray" label="Cuộc gọi trong kỳ"
                 className="!p-3 [&_.val]:!text-xl"
-                value={calls ? vi.format(calls.notes) : '—'} loading={callsApi.loading && !calls}
-                note={callsApi.error ? 'Không tải được ghi chú' : 'Ghi chú chăm sóc trên hồ sơ khách'}
+                value={calls ? vi.format(calls.calls) : '—'} loading={callsApi.loading && !calls}
+                note={callsApi.error ? 'Không tải được ghi chú' : calls ? `Đếm theo ghi chú Pancake · ${vi.format(calls.notes)} ghi chú` : 'Đếm theo ghi chú Pancake'}
                 onClick={() => onNavigate('calls')}
-                tooltip={tip('Số ghi chú chăm sóc trên hồ sơ khách trong kỳ và phạm vi đang chọn; cùng dữ liệu khối Cuộc gọi.', calls ? vi.format(calls.notes) + ' ghi chú' : '—')} />
+                tooltip={tip('Đếm theo ghi chú Pancake, không phải nhật ký cuộc gọi. Ghi chú liền nhau cho cùng khách dưới 30 phút tính một cuộc; không nghe máy vẫn tính cuộc. Cùng số với trang Cuộc gọi.', calls ? `${vi.format(calls.calls)} cuộc từ ${vi.format(calls.notes)} ghi chú` : '—')} />
             )}
             <KpiCard
               icon={ICON.cancelled}
@@ -1195,6 +1239,7 @@ export function TeamOverviewView({
               label="Hủy"
               className="!p-3 [&_.val]:!text-xl"
               value={pct(cancelRate(cur))}
+              valueClass={cancelRateClass(cancelRate(cur))}
               note={`${vi.format(cur.groups.cancelled.orders)} đơn · ${shortMoney(cur.groups.cancelled.net)}`}
               invert
               tooltip={tip(
@@ -1208,6 +1253,7 @@ export function TeamOverviewView({
               label="Hoàn"
               className="!p-3 [&_.val]:!text-xl"
               value={pct(returnRate(cur))}
+              valueClass={returnRateClass(returnRate(cur))}
               note={`${vi.format(cur.groups.returned.orders)} đơn · giao TC ${vi.format(cur.groups.delivered.orders)}`}
               invert
               tooltip={tip(
@@ -1216,7 +1262,8 @@ export function TeamOverviewView({
               )}
             />
           </div>
-          {!focusId && !mktLens && <TrendNotes depts={[team]} team={team} />}
+          {/* Bỏ số lặp (đợt S, 06/12/2026): Tổng quan CSKH bỏ khối theo kỳ (lặp doanh thu ở thẻ số phía trên). */}
+          {!focusId && !mktLens && team !== 'cskh' && <TrendNotes depts={[team]} team={team} />}
           {kpi && team === 'cskh' && !mktLens && (
             <LazyBlock><TeamKpiProgress
               team="cskh"
@@ -1225,6 +1272,7 @@ export function TeamOverviewView({
             /></LazyBlock>
           )}
           {team === 'sale' && !mktLens && <SaleSegmentBlock q={q.toString()} periodLabel={periodLabel} />}
+          {team === 'sale' && !mktLens && !focusId && <LazyBlock><SaleNguonBlock q={q.toString()} periodLabel={periodLabel} /></LazyBlock>}
           {extraTiles(cur, report)}
           {/* Số cả cửa hàng: ẩn khi đang xem riêng một nhân viên để ảnh chụp không lộ số người khác. */}
           {!focusId && !mktLens && (

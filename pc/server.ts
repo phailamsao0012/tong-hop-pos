@@ -8,6 +8,11 @@
 //   THP_DB      (bắt buộc) file SQLite bản chép D1        THP_DO_DB   file trạng thái bộ hẹn giờ (mặc định do.sqlite cạnh THP_DB)
 //   THP_VARS    file .dev.vars (bí mật, KHOÁ=giá trị)     THP_DIST    thư mục build (mặc định thư mục dist của repo)
 //   PORT=8787   HOST=127.0.0.1   THP_READERS=6 (số luồng đọc)   THP_CRON=0 để tắt đồng hồ mỗi phút
+//   THP_XEM_THU_PORT=8790 cổng bản xem thử (pc/xem-thu.ts); 0 = tắt. Tiến trình xem thử (DEMO_MODE=1) không chuyển tiếp nữa.
+import { withQueryOrigin } from '../lib/shared/query-origin';
+import { backgroundQuery } from '../lib/shared/heavy-query';
+import { RAW_JSON_TABLE_SQL } from '../lib/pancake/raw-json';
+import { markPcRuntime } from '../lib/shared/pc-runtime';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { register } from 'node:module';
@@ -18,6 +23,7 @@ import { env } from './cloudflare-workers';
 import { installCaches } from './cache';
 import { openD1 } from './d1';
 import { durableNamespace } from './durable';
+import { handleXemThuRoute, isWebhook, proxyXemThu, wantsXemThu } from './xem-thu';
 
 type Ctx = { waitUntil(p: Promise<unknown>): void; passThroughOnException(): void; props: Record<string, unknown> };
 type WorkerModule = {
@@ -58,15 +64,22 @@ const vars = {
   ...Object.fromEntries(Object.entries(process.env).filter(([k, v]) => /^THP_(NO_MFA|READ_ONLY|SWR|LOGIN_NOTICE|UI_MOI|SNAPSHOT_AT|MKT_SLIM_WRITE|MKT_SLIM)$/.test(k) && typeof v === 'string')) as Record<string, string>,
 };
 installCaches();
+markPcRuntime();
 const db = await openD1(resolve(DB_FILE), { readers: Number(process.env.THP_READERS ?? 6) });
+// Đợt B (09/12/2026): bảng JSON gốc đơn phải có trước khi phục vụ (đọc dùng COALESCE bảng mới → cột cũ).
+await db.prepare(RAW_JSON_TABLE_SQL).run();
 Object.assign(env, vars, { DB: db });
 register(new URL(import.meta.url.endsWith('.ts') ? './hooks.ts' : './hooks.js', import.meta.url));
 const worker = (await import(pathToFileURL(join(DIST, 'server', 'index.js')).href)) as WorkerModule;
 const sched = durableNamespace(DO_FILE, 'SyncScheduler', worker.SyncScheduler, env);
 env.SYNC_SCHEDULER = sched;
 
+// Bản xem thử (07/12/2026): chỉ tiến trình thật chuyển tiếp; tiến trình xem thử (DEMO_MODE=1) không.
+const XT_PORT = vars.DEMO_MODE === '1' ? 0 : Number(process.env.THP_XEM_THU_PORT ?? 8790);
+
 const server = createServer((req, res) => {
   const path = (req.url ?? '/').split('?')[0];
+  if (XT_PORT > 0 && handleXemThuRoute(req, res, path)) return;
   if ((req.method === 'GET' || req.method === 'HEAD') && path === '/__pc/health' && /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress ?? '')) {
     res.setHeader('content-type', 'application/json');
     return res.end(JSON.stringify({ ok: true, uptime: process.uptime(), d1: db.stats(), pending: pending.size }));
@@ -75,8 +88,10 @@ const server = createServer((req, res) => {
     const file = staticFile(CLIENT, path);
     if (file) return sendStatic(req, res, file, headerRules(path));
   }
+  // Có cookie xem thử: sang tiến trình số ảo, cookie thật không đi theo. Webhook luôn ở web thật.
+  if (XT_PORT > 0 && wantsXemThu(req.headers.cookie) && !isWebhook(path)) return proxyXemThu(req, res, XT_PORT);
   const started = Date.now();
-  worker.default.fetch(toRequest(req, PORT), env, ctx())
+  withQueryOrigin(`${req.method} ${path}`, () => worker.default.fetch(toRequest(req, PORT), env, ctx()))
     .then((r) => writeResponse(res, r, req.method === 'HEAD'))
     .catch((e) => {
       console.error('request failed', req.method, path, e);
@@ -94,7 +109,7 @@ function nextCron() {
   const now = Date.now();
   const at = Math.floor(now / 60000) * 60000 + 60000;
   cronTimer = setTimeout(() => {
-    worker.default.scheduled({ cron: '* * * * *', scheduledTime: at, noRetry() {} }, env, ctx()).catch((e) => console.error('scheduled failed', e));
+    withQueryOrigin('cron', () => backgroundQuery(() => worker.default.scheduled({ cron: '* * * * *', scheduledTime: at, noRetry() {} }, env, ctx()))).catch((e) => console.error('scheduled failed', e));
     nextCron();
   }, at - now);
 }

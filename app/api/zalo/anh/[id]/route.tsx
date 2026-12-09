@@ -11,6 +11,9 @@ import { BOSS_IMAGE_WIDTH, BossImageView, bossImageHeight } from '@/app/zalo-bos
 import type { MorningReport } from '@/lib/zalo/morning-report';
 import type { BossSlotReport } from '@/lib/zalo/slot-report';
 import type { BossImage } from '@/lib/zalo/boss-report';
+import { GoiImageView } from '@/app/zalo-goi-image';
+import { GOI_IMAGE_WIDTH, goiHeight } from '@/lib/zalo/goi/trang';
+import type { GoiReport } from '@/lib/zalo/goi/danh-muc';
 
 // Ảnh báo cáo 8h cho Zalo tải (không đăng nhập; mã ngẫu nhiên, hết hạn sau 3 ngày — xem lib/zalo/morning-store.ts).
 // Phông Be Vietnam Pro (giấy phép OFL) tải từ Google Fonts, giữ trong bộ nhớ của tiến trình.
@@ -66,10 +69,11 @@ export async function GET(
   const id = (await params).id, now = Date.now();
   const hit = drawn.get(id);
   if (hit && now - hit.at < PNG_TTL) return png(hit.png);
-  const report = await loadMorningImage<MorningReport | BossSlotReport | BossImage>(env.DB, id);
+  const report = await loadMorningImage<MorningReport | BossSlotReport | BossImage | GoiReport>(env.DB, id);
   if (!report) return new Response('Ảnh đã hết hạn.', { status: 404 });
   const opts = { fonts: await loadFonts() };
-  const image = 'kind' in report && report.kind === 'bossReport' ? new ImageResponse(<BossImageView img={report} />, { width: BOSS_IMAGE_WIDTH, height: bossImageHeight(report), ...opts })
+  const image = 'kind' in report && report.kind === 'goi' ? new ImageResponse(<GoiImageView r={report} />, { width: GOI_IMAGE_WIDTH, height: goiHeight(report), ...opts })
+    : 'kind' in report && report.kind === 'bossReport' ? new ImageResponse(<BossImageView img={report} />, { width: BOSS_IMAGE_WIDTH, height: bossImageHeight(report), ...opts })
     : 'kind' in report && report.kind === 'bossSlot' ? new ImageResponse(<BossSlotImage r={report} />, { width: SLOT_IMAGE_WIDTH, height: bossSlotImageHeight(report), ...opts })
     : new ImageResponse(<MorningImage r={report as MorningReport} />, { width: MORNING_IMAGE_WIDTH, height: morningImageHeight(report as MorningReport), ...opts });
   const body = await image.arrayBuffer();

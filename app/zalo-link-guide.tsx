@@ -2,16 +2,78 @@
 
 // Khung hướng dẫn nối Zalo: bấm "Gắn Zalo" ở Chia team thì mở luôn các bước, kèm mã 6 số của người đó (anh Vũ 07/11/2026).
 // Mỗi bước là hình màn hình điện thoại có mũi tên chỉ chỗ bấm (anh Vũ 07/11/2026: "làm ảnh màn hình điện thoại thực tế, chỉ mũi tên vào").
-// Link bot thật chưa có: web thật hiện chỗ chờ, bản chạy thử (demo / máy) hiện mã QR ảo để xem cách làm.
-import { useMemo, type ReactNode } from 'react';
+// Link bot đọc từ cài đặt (lib/zalo/bot-link.ts, anh Vũ 04/12/2026 "giải quyết triệt để"): chủ hệ thống dán một lần ngay trong khung này.
+// Chưa có link: chủ thấy ô dán link, người khác thấy cách tìm bot trong Zalo. Bản chạy thử (demo) hiện mã QR ảo để xem cách làm.
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import { ArrowLeft, Bot, ContactRound, Ellipsis, History, Image as ImageIcon, Images, LayoutGrid, List, MessageCircle, Mic, Newspaper, Pin, Plus, ScanLine, ScanQrCode, Search, SendHorizontal, Smile, SquareUser, UserRound, X } from 'lucide-react';
 import type { TeamZaloState } from '@/lib/zalo/team-link';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { apiJson } from './api-fetch';
 
-/** Link mở bot Zalo của công ty. Để trống tới khi anh gửi link thật. */
-export const ZALO_BOT_LINK = '';
+/** Tên bot trên Zalo, để người nối tự tìm khi chưa có link. */
+const BOT_NAME = 'Bot Quản Lý MEGATECH';
 const DEMO_BOT_LINK = 'https://zalo.me/0000000000';
+
+type BotLink = { link: string; canEdit: boolean };
+function useBotLink(open: boolean) {
+  const [state, setState] = useState<BotLink | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    apiJson<BotLink>('/api/zalo/bot-link').then((r) => { if (live) setState(r); }, () => { if (live) setState({ link: '', canEdit: false }); });
+    return () => { live = false; };
+  }, [open]);
+  return [state, setState] as const;
+}
+
+/** Ô chủ hệ thống dán link bot ngay trong khung nối (lưu một lần cho mọi người). */
+function BotLinkForm({ onSaved }: { onSaved: (r: BotLink) => void }) {
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const save = async () => {
+    setBusy(true); setError('');
+    try { onSaved(await apiJson<BotLink>('/api/zalo/bot-link', 'PUT', { link: value })); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Không lưu được.'); } finally { setBusy(false); }
+  };
+  return (
+    <form className="grid w-60 gap-1.5 text-left" onSubmit={(e) => { e.preventDefault(); if (value.trim()) void save(); }}>
+      <label htmlFor="zalo-bot-link" className="text-[12px] font-medium text-ink-2">Link bot Zalo mới</label>
+      <Input id="zalo-bot-link" value={value} onChange={(e) => setValue(e.target.value)} placeholder="https://zalo.me/…" className="h-8 text-[13px]" />
+      <span className="text-[11px] text-ink-3">Dán link zalo.me/… hoặc link trang quản lý bot. Lưu xong, mọi khung nối Zalo dùng mã QR mới.</span>
+      {error && <span role="alert" className="text-[11px] text-bad">{error}</span>}
+      <Button type="submit" size="sm" disabled={busy || !value.trim()}>{busy ? 'Đang lưu…' : 'Lưu link bot'}</Button>
+    </form>
+  );
+}
+
+/** Dự phòng khi không quét được mã (anh Vũ 04/12/2026: "thêm cả link làm dự phòng, lỡ k quét được"). */
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [done, setDone] = useState(false);
+  const copy = () => {
+    void navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }, () => { /* máy không cho chép: người dùng tự bôi đen chữ */ });
+  };
+  return <Button type="button" size="sm" variant="outline" className="h-7 text-[12px]" onClick={copy}>{done ? 'Đã chép' : label}</Button>;
+}
+function Backup({ link, code }: { link: string; code: string }) {
+  return (
+    <div className="grid gap-1.5 rounded-xl border border-line p-3 text-[12.5px] text-ink-2">
+      {link && <>
+        <p className="m-0 font-medium text-ink">Không quét được mã? Bấm hoặc gửi link này cho người cần nối:</p>
+        <p className="m-0 select-all break-all font-mono text-[12px] text-primary">{link}</p>
+        <span className="flex flex-wrap gap-2">
+          <a href={link} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center rounded-md bg-primary px-3 text-[12px] font-medium text-primary-foreground no-underline hover:opacity-90">Mở Zalo</a>
+          <CopyButton text={link} label="Sao chép link" />
+          <CopyButton text={code} label="Sao chép mã nối" />
+        </span>
+      </>}
+      <p className="m-0 text-[11.5px] text-ink-3">Hoặc mở Zalo, tìm “{BOT_NAME}”, bấm Nhắn tin rồi gửi 6 số <b className="num text-ink-2">{code}</b>.</p>
+    </div>
+  );
+}
 
 function useQr(link: string) {
   // Vẽ QR bằng ô vuông SVG ngay trên máy, không gọi dịch vụ ngoài.
@@ -172,7 +234,9 @@ function Step({ n, title, note, children }: { n: number; title: string; note?: R
 }
 
 export function ZaloLinkGuide({ open, name, code, demo, onClose }: { open: boolean; name: string; code: string; demo: boolean; onClose: () => void }) {
-  const link = ZALO_BOT_LINK || (demo ? DEMO_BOT_LINK : '');
+  const [bot, setBot] = useBotLink(open);
+  const realLink = bot?.link ?? '';
+  const link = realLink || (demo ? DEMO_BOT_LINK : '');
   const qr = useQr(link);
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -183,14 +247,18 @@ export function ZaloLinkGuide({ open, name, code, demo, onClose }: { open: boole
         </DialogHeader>
         <div className="flex flex-wrap items-center justify-center gap-4 rounded-xl border border-[var(--primary)] bg-tint-2 p-3">
           {link ? (qr && <a href={link} target="_blank" rel="noreferrer" title="Đang xem trên điện thoại thì bấm vào mã để mở Zalo"><QrSvg qr={qr} className="size-32 rounded-lg border border-line p-1" /></a>)
-            : <span className="grid size-32 place-items-center rounded-lg border border-dashed border-line p-2 text-center text-[11px] text-ink-3">Chưa có mã QR bot. Chủ hệ thống thêm link bot Zalo thì mã hiện ở đây.</span>}
+            : !bot ? <span className="grid size-32 place-items-center rounded-lg border border-dashed border-line p-2 text-center text-[11px] text-ink-3">Đang tải…</span>
+            : bot.canEdit ? <BotLinkForm onSaved={setBot} />
+            : <span className="grid w-48 place-items-center rounded-lg border border-dashed border-line p-2 text-center text-[12px] text-ink-2">Chưa có mã QR: mở Zalo, tìm “{BOT_NAME}”, bấm Nhắn tin rồi gửi mã bên cạnh.</span>}
           <div className="text-center">
             <p className="text-[12px] text-ink-2">Mã nối của {name}</p>
             <p className="num text-3xl font-bold tracking-[.2em] text-primary">{code}</p>
             <p className="text-[11px] text-ink-3">Dùng một lần, hết hạn sau 24 giờ</p>
-            {link && !ZALO_BOT_LINK && <p className="mt-1 text-[11px] text-warn">Mã QR ảo để xem cách làm.</p>}
+            {link && !realLink && <p className="mt-1 text-[11px] text-warn">Mã QR ảo để xem cách làm.</p>}
+            {realLink && bot?.canEdit && <button type="button" className="mt-1 text-[11px] text-ink-3 underline underline-offset-2 hover:text-primary" onClick={() => setBot({ link: '', canEdit: true })}>Đổi link bot</button>}
           </div>
         </div>
+        <Backup link={realLink || link} code={code} />
         <ol className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 text-[13px] min-[26.25rem]:grid-cols-2 sm:grid-cols-3">
           <Step n={1} title="Mở Zalo, bấm nút quét QR"><Screen1 /></Step>
           <Step n={2} title="Quét mã QR ở trên" note="Đang xem trên điện thoại thì bấm thẳng vào mã QR."><Screen2 qr={qr} /></Step>

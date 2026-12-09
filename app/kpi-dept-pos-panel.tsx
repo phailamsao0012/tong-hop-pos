@@ -55,7 +55,7 @@ export function DeptPosKpiPanel({ canEdit }: { canEdit: boolean }) {
   };
   const total = (dept: string) => POS.reduce((a, p) => a + parseTrieu(vals[`${dept}:${p.id}`] ?? ''), 0);
   return (
-    <ChartCard icon={Target} title="KPI bộ phận × POS" info={`KPI tháng của Sale / CSKH / MKT trên từng POS, nhập theo triệu đồng. Tổng quan chia đều cho ${days} ngày của tháng (Chủ nhật, lễ cũng tính) và báo thiếu / dư so với phải đạt tới hết hôm qua. Đã chốt là chốt: đơn hoàn / hủy về sau không trừ. MKT tính trên DT New.`}
+    <ChartCard id="kpi-bo-phan-pos" icon={Target} title="KPI bộ phận × POS" info={`KPI tháng của Sale / CSKH / MKT trên từng POS, nhập theo triệu đồng. Tổng quan chia đều cho ${days} ngày của tháng (Chủ nhật, lễ cũng tính) và báo thiếu / dư so với phải đạt tới hết hôm qua. Đã chốt là chốt: đơn hoàn / hủy về sau không trừ. MKT tính trên DT New.`}
       action={<div className="flex items-center gap-2"><Input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="h-8 w-36" aria-label="Tháng" />{canEdit && <Button size="sm" onClick={save} disabled={busy}><Save size={14} />Lưu</Button>}</div>}>
       <TableWrap><table className="tbl compact"><thead><tr><Th>Bộ phận</Th>{POS.map((p) => <Th key={p.id} className="n" title={p.name}>{posShortName(p.id, p.name)}</Th>)}<Th className="n">Tổng</Th><Th className="n" hint={`Tổng ÷ ${days} ngày`}>/ngày</Th></tr></thead>
         <tbody>{DEPTS.map((d) => (
@@ -63,7 +63,7 @@ export function DeptPosKpiPanel({ canEdit }: { canEdit: boolean }) {
             <td className="whitespace-nowrap font-semibold">{d.label}<span className="block text-[11px] font-normal text-ink-3">{d.note}</span></td>
             {POS.map((p) => { const k = `${d.id}:${p.id}`; return (
               <td key={p.id} className="n">{canEdit
-                ? <Input inputMode="decimal" value={vals[k] ?? ''} onChange={(e) => setVals((v) => ({ ...v, [k]: e.target.value }))} placeholder="—" aria-label={`KPI ${d.label} ${posShortName(p.id, p.name)} (triệu)`} className="h-8 w-20 text-right" />
+                ? <Input inputMode="decimal" value={vals[k] ?? ''} onChange={(e) => setVals((v) => ({ ...v, [k]: e.target.value }))} placeholder="—" aria-label={`KPI ${d.label} ${posShortName(p.id, p.name)} (triệu)`} className="h-8 w-16 text-right" />
                 : trieu(loaded[k] ?? 0) || '—'}</td>
             ); })}
             <td className="n">{trieu(total(d.id)) || '—'} tr</td>
@@ -93,7 +93,7 @@ export function HolidaysPanel({ canEdit }: { canEdit: boolean }) {
   };
   const ddmm = (d: string | null) => d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '—';
   return (
-    <ChartCard icon={CalendarHeart} title="Ngày lễ cố định trong năm" info="Chỉ để đánh dấu ngày lễ trên KPI, biểu đồ, báo cáo (biết vì sao hôm đó số thấp). KPI vẫn chia đều mọi ngày. Ngày âm lịch tự đổi sang ngày dương của từng năm."
+    <ChartCard id="ngay-le" icon={CalendarHeart} title="Ngày lễ cố định trong năm" info="Chỉ để đánh dấu ngày lễ trên KPI, biểu đồ, báo cáo (biết vì sao hôm đó số thấp). KPI vẫn chia đều mọi ngày. Ngày âm lịch tự đổi sang ngày dương của từng năm."
       action={canEdit ? <div className="flex items-center gap-2"><Button size="sm" variant="outline" onClick={() => setList((l) => [...l, { name: '', kind: 'solar', month: 1, day: 1 }])}><Plus size={14} />Thêm</Button><Button size="sm" onClick={save} disabled={busy}><Save size={14} />Lưu</Button></div> : undefined}>
       {!saved && <p className="mb-2 text-[11.5px] text-warn">Đang hiện danh sách gợi ý, chưa lưu. Sửa rồi bấm Lưu để dùng.</p>}
       <TableWrap><table className="tbl compact"><thead><tr><Th>Tên</Th><Th>Lịch</Th><Th className="n">Ngày</Th><Th className="n">Tháng</Th><Th className="n">{`Năm ${year}`}</Th><Th className="n">{`Năm ${year + 1}`}</Th>{canEdit && <Th><span className="sr-only">Xoá</span></Th>}</tr></thead>

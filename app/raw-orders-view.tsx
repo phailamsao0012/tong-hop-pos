@@ -1,6 +1,7 @@
 'use client';
 
 // Đơn nguồn Pancake POS: kiểm tra, đối soát và đánh giá độ đầy đủ dữ liệu đơn đã đồng bộ.
+import { useBarOwns, useKhiDoi } from './dang-xem-bar';
 import { usePosIds, useStaffInPos } from './pos-store';
 import { usePeriod } from './period-store';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
@@ -12,7 +13,7 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { PageHeadMoi } from './trang-moi';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { setOrderOrigin, useOrderOrigin } from './order-origin-filter';
-import { POS } from '@/lib/shared/report-model';
+import { POS_CHON } from '@/lib/shared/report-model';
 import { PeriodFields } from './overview-view';
 import { useTeam } from './team-store';
 import { takeNavHint } from './nav-focus';
@@ -63,8 +64,9 @@ export function RawOrdersView({ onSyncNow, syncing, uiMoi = false }: { onSyncNow
   const start = day ?? period.start, end = day ?? period.end;
   const [group, setGroup] = useState(() => { const g = takeNavHint('raw.group'); return g && g in GROUPS ? g : ''; });
   const [sellerId, setSellerId] = useState('');
-  const [q, setQ] = useState('');
-  const [qDraft, setQDraft] = useState('');
+  const [hintQ] = useState(() => takeNavHint('raw.q') ?? '');
+  const [q, setQ] = useState(hintQ);
+  const [qDraft, setQDraft] = useState(hintQ);
   const [groupBy, setGroupBy] = useState('');
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
@@ -127,6 +129,9 @@ export function RawOrdersView({ onSyncNow, syncing, uiMoi = false }: { onSyncNow
   const close = () => { detailReq.current?.abort(); setDetail(null); setDetailId(null); setDetailError(null); };
   const rowKey = (id: string) => (e: KeyboardEvent<HTMLTableRowElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void open(id); } };
   const reset = () => setPage(1);
+  // Đổi kỳ ở hàng Đang xem cũng về trang 1 và bỏ ngày đang xem riêng, như đổi kỳ trong trang.
+  useKhiDoi(`${period.preset}|${period.start}|${period.end}`, () => { reset(); setDay(null); });
+  const barKy = useBarOwns('ky');
   const scoped = sync.filter((s) => posIds.includes(s.posId));
   const tot = scoped.reduce((a, s) => ({ records: a.records + s.records, assigned: a.assigned + s.withAssignmentTime, confirmed: a.confirmed + s.withConfirmation, errors: a.errors + s.errors24h }), { records: 0, assigned: 0, confirmed: 0, errors: 0 });
   const lastSync = scoped.map((s) => s.lastSyncAt).filter(Boolean).sort((a, b) => String(a).localeCompare(String(b))).at(-1) ?? null;
@@ -150,7 +155,7 @@ export function RawOrdersView({ onSyncNow, syncing, uiMoi = false }: { onSyncNow
       </div>
   );
   const periodBar = () => (
-      <Toolbar>
+      !barKy && <Toolbar>
         <PeriodFields preset={period.preset} start={period.start} end={period.end} onPreset={(v) => { reset(); setDay(null); period.setPreset(v); }}
           onStart={(v) => { reset(); setDay(null); period.setStart(v); }} onEnd={(v) => { reset(); setDay(null); period.setEnd(v); }} />
       </Toolbar>
@@ -165,7 +170,7 @@ export function RawOrdersView({ onSyncNow, syncing, uiMoi = false }: { onSyncNow
         filters={[
           { key: 'group', label: 'Trạng thái', options: Object.entries(GROUPS).filter(([key]) => key).map(([value, label]) => ({ value, label })) },
           { key: 'sellerId', label: 'Nhân viên', options: posEmployees.map(e => ({ value: e.id, label: e.name })) },
-          { key: 'posIds', label: 'POS', multiple: true, options: POS.map(p => ({ value: p.id, label: p.name })) },
+          { key: 'posIds', label: 'POS', multiple: true, options: POS_CHON.map(p => ({ value: p.id, label: p.name })) },
           ...(team === 'cskh' ? [{ key: 'orderOrigin', label: 'Nguồn đơn CSKH', options: [{ value: 'self', label: 'Tự ups' }, { value: 'mkt', label: 'Từ MKT' }] }, { key: 'marketerId', label: 'Marketer', options: (list?.marketers ?? []).map(m => ({ value: m.marketerId, label: m.marketerName })) }] : []),
         ]}
         onChange={v => { reset(); setQDraft(v.text); setQ(v.text.trim()); setGroup(v.filters.group || ''); setSellerId(v.filters.sellerId || ''); if ((v.filters.posIds || '') !== posIds.join(',')) setPosIds((v.filters.posIds || '').split(',').filter(Boolean)); if (team === 'cskh' && ((v.filters.orderOrigin || 'all') !== orderOrigin || (v.filters.marketerId || '') !== marketerId)) setOrderOrigin(v.filters.orderOrigin === 'mkt' ? 'mkt' : v.filters.orderOrigin === 'self' ? 'self' : 'all', v.filters.marketerId); setGroupBy(v.groupBy); }} />

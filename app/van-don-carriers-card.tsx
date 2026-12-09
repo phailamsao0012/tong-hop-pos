@@ -30,7 +30,7 @@ export function VanDonCarriersCard({ start, end, posIds }: { start: string; end:
     );
   };
   return (
-    <ChartCard icon={Truck} title="Theo đơn vị vận chuyển" loading={loading && !data}
+    <ChartCard id="theo-don-vi-van-chuyen" icon={Truck} title="Theo đơn vị vận chuyển" loading={loading && !data}
       info="Đơn gửi lần đầu trong kỳ, POS đang chọn. Đơn vị vận chuyển lấy từ dữ liệu đơn trên Pancake. Hai cột cuối: số đơn có gắn thẻ VTP / SPX (người dùng tự gắn trên Pancake), để so với đơn vị vận chuyển thật. Tỉ lệ hoàn từ 7% tô đỏ."
       collapse={{ storageKey: 'vd-collapse-carriers', summary: data ? `VTP ${vi.format(by('VTP')?.orders ?? 0)} · SPX ${vi.format(by('SPX')?.orders ?? 0)} đơn` : undefined }}>
       {!data ? null : !data.rows.length ? <EmptyState text="Không có đơn gửi trong kỳ." /> : (

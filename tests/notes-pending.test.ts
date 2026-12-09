@@ -35,8 +35,10 @@ const note = (id: string, suffix = 'a'): SourceNote => ({
   message: 'Ghi chú ảo',
   created_at: noteTime + (suffix === 'a' ? 0 : 60),
 });
+// Bài cũ: mã nguồn trùng id cho gọn (bài khác mã ở tests/ghi-chu-ma-pancake.test.ts).
 const customer = (id: string): SourceCustomer => ({
   id,
+  customer_id: id,
   name: 'Khách ảo',
   notes: [note(id)],
 });
@@ -278,6 +280,8 @@ void test('lưu hàng chờ lỗi: ghi log, giữ bản chưa lưu để thử l
 });
 
 void test('cron hàng chờ lớn: chia 25% thời gian còn lại cho POS có hàng chờ, vẫn chạy bước 3 và 4', async (t) => {
+  // A5 (09/12/2026): bước 3 duyệt khách cũ chỉ chạy 22h30–05h30 VN, nên lượt này chạy lúc 23h VN.
+  const at = '2026-10-27T16:00:00.000Z';
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse(at) });
   const f = fixture(t);
   f.raw.exec('DELETE FROM pos_shops');

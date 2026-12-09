@@ -45,7 +45,7 @@ export function DispatchView() {
     finally { setLoading(false); }
   }, []);
   // Tự làm mới mỗi 20 giây để thấy số vừa chia.
-  useEffect(() => { void load(); const t = window.setInterval(() => void load(), 20000); return () => clearInterval(t); }, [load]);
+  useEffect(() => { void load(); const t = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 20000); return () => clearInterval(t); }, [load]);
 
   const act = async (key: string, body: unknown, done?: string) => {
     setBusy(key);

@@ -4,6 +4,8 @@
 //   trên mạng chậm (mỗi vòng đi–về ~1 giây từ Việt Nam tới workers.dev) đây là khác biệt lớn nhất.
 import { segLensNow, withSeg } from './team-store';
 import { longWaitEnd, longWaitStart } from './long-wait';
+import { isReportApi, reportEnd, reportStart } from './view-log-client';
+import { shareInflight } from './inflight-share';
 
 const TIMEOUT_MS = 45000;
 const RETRY_DELAY_MS = 1500;
@@ -64,6 +66,8 @@ export function installApiFetch() {
     }
   };
 
+  const reports = shareInflight((u) => send(u, { cache: 'no-store' }, null, true));
+
   const flush = async () => {
     timer = 0;
     const items = queue.filter((p) => { if (p.signal?.aborted) { p.reject(p.signal.reason ?? new DOMException('Đã hủy.', 'AbortError')); return false; } return true; });
@@ -110,6 +114,12 @@ export function installApiFetch() {
         if (!timer) timer = window.setTimeout(() => { void flush(); }, BATCH_WINDOW_MS);
       });
     }
+    // Sổ lượt xem: đếm báo cáo đang tải để biết lúc trang tải xong (view-log-client).
+    // GET báo cáo cùng URL đang chạy thì dùng chung một request (A4, 09/12/2026); request chung không gắn signal của riêng ai.
+    if (method === 'GET' && isReportApi(url)) {
+      reportStart();
+      try { return typeof input === 'string' && Object.keys(init ?? {}).every((k) => k === 'cache' || k === 'signal') ? await reports.fetch(input, outer) : await send(input, init, outer, true); } finally { reportEnd(); }
+    }
     return send(input, init, outer, method === 'GET');
   };
 }
@@ -120,4 +130,17 @@ export async function apiJson<T>(path: `/api/${string}`, method: 'GET' | 'PUT' |
   const d = await r.json().catch(() => ({})) as T & { error?: string };
   if (!r.ok) throw new Error(d.error ?? `Lỗi máy chủ (${r.status}).`);
   return d;
+}
+
+/** GET có thể huỷ (ô Tìm mọi thứ: gõ tiếp thì huỷ lời gọi cũ). Lỗi máy chủ ném Error như apiJson. */
+export async function apiGet<T>(path: `/api/${string}`, signal: AbortSignal): Promise<T> {
+  const r = await fetch(path, { cache: 'no-store', signal });
+  const d = await r.json().catch(() => ({})) as T & { error?: string };
+  if (!r.ok) throw new Error(d.error ?? `Lỗi máy chủ (${r.status}).`);
+  return d;
+}
+
+/** Gửi lời báo nhỏ không chờ trả lời (sổ lượt xem, nhật ký): keepalive để vẫn đi khi rời trang; lỗi thì bỏ qua. */
+export function apiSend(path: `/api/${string}`, body: unknown): void {
+  void fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => undefined);
 }

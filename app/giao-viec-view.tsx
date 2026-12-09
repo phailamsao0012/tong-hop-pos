@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { KPI_TIGHT, PageHeadMoi, WhySheet, WhyTile, tileGrid, type WhySpec } from './trang-moi';
+import { takeNavHintOnce } from './nav-focus';
 import { STATUS_LABELS, weekOfMonth, taskState, type Contact, type Task, type Status } from '@/lib/zalo/zalo-work';
 
 // fetch được cài qua app/api-fetch.ts tại dashboard.
@@ -43,7 +44,6 @@ export function GiaoViecView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật th�
   const [start, setStart] = useState(today), [useTime, setUseTime] = useState(false), [startTime, setStartTime] = useState('08:00'), [dueTime, setDueTime] = useState('17:00');
   const [status, setStatus] = useState<Status>('moi'), [reason, setReason] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false);
   const load = async () => setData(await workApi<WorkData>(`/api/giao-viec?month=${month}${week ? `&week=${week}` : ''}`));
-  useEffect(() => { let live = true; workApi<WorkData>(`/api/giao-viec?month=${month}${week ? `&week=${week}` : ''}`).then(d => { if (live) { setData(d); setLoadError(''); } }).catch(e => { if (live) setLoadError(e.message); }).finally(() => { if (live) setLoading(false); }); return () => { live = false; }; }, [month, week]);
   const leaders = data.contacts.filter(c => c.kind === 'leader' && c.active);
   const name = (id: string) => data.contacts.find(c => c.id === id)?.name ?? 'Người nhận';
   const open = (t: Task) => !['xong', 'huy'].includes(t.status);
@@ -52,6 +52,8 @@ export function GiaoViecView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật th�
   const show = async (t: Task) => {
     try { const d = await workApi<{ task: Task; events: typeof events }>(`/api/giao-viec/${t.id}`); setSelected(d.task); setEvents(d.events); setTitle(d.task.title); setDetail(d.task.detail); setDue(d.task.due_date ?? ''); setStart(d.task.start_date ?? ''); setUseTime(!!(d.task.start_time || d.task.due_time)); setStartTime(d.task.start_time ?? '08:00'); setDueTime(d.task.due_time ?? '17:00'); setUrgent(!!d.task.urgent); setAssignee(d.task.assignee_id); setStatus(d.task.status); setReason(d.task.reason); setNote(''); } catch (e) { setMessage((e as Error).message); }
   };
+  // Ô Tìm mọi thứ (gõ V12): tải xong thì mở thẳng việc đó.
+  useEffect(() => { let live = true; workApi<WorkData>(`/api/giao-viec?month=${month}${week ? `&week=${week}` : ''}`).then(d => { if (live) { setData(d); setLoadError(''); const id = takeNavHintOnce('gv.task'); if (id) void show({ id } as Task); } }).catch(e => { if (live) setLoadError(e.message); }).finally(() => { if (live) setLoading(false); }); return () => { live = false; }; }, [month, week]);
   const run = async (action: () => Promise<void>) => { if (busy) return; setBusy(true); try { await action(); await load(); } catch (e) { setMessage((e as Error).message); } finally { setBusy(false); } };
   // Giờ chỉ gửi khi tích "Chọn giờ"; gửi chuỗi rỗng để xoá giờ cũ khi bỏ tích.
   const timeBody = () => ({ startDate: start || null, dueDate: due || null, startTime: useTime && start ? startTime : '', dueTime: useTime && due ? dueTime : '' });

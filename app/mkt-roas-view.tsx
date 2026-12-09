@@ -143,7 +143,7 @@ export function MktRoasView({ owner = false, uiMoi = false }: { owner?: boolean;
           team === 'all' && <p className="text-xs text-ink-3" title="Chi phí QC chỉ so với đơn New do Sale chốt; giữ phạm vi marketer có chi phí">New {shortMoney(r.total.newNet)} · CSKH {shortMoney(r.total.cskhNet)} · Khác {shortMoney(r.total.otherNet)} · ROAS và CP/đơn theo đơn New</p>
   );
   const entryCard = (r: Roas) => (
-            <ChartCard icon={Plus} title="Nhập chi phí" subtitle="Nhập từng dòng, hoặc tải file mẫu, điền rồi tải lên">
+            <ChartCard id="nhap-chi-phi" icon={Plus} title="Nhập chi phí" subtitle="Nhập từng dòng, hoặc tải file mẫu, điền rồi tải lên">
               <div className="grid gap-2 sm:grid-cols-[9rem_minmax(0,1fr)_9rem]">
                 <Input id="cost-day" type="date" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} aria-label="Ngày" />
                 <select id="cost-marketer" className={SELECT} value={form.marketerId} onChange={(e) => setForm({ ...form, marketerId: e.target.value })} aria-label="Marketer">
@@ -173,7 +173,7 @@ export function MktRoasView({ owner = false, uiMoi = false }: { owner?: boolean;
             </ChartCard>
   );
   const dailyCard = (fold?: { storageKey: string; summary?: string }) => !r ? null : (
-            <ChartCard collapse={fold} icon={Wallet} title="Chi phí theo ngày" subtitle="Tổng chi phí đã nhập mỗi ngày trong kỳ">
+            <ChartCard id="chi-phi-theo-ngay" collapse={fold} icon={Wallet} title="Chi phí theo ngày" subtitle="Tổng chi phí đã nhập mỗi ngày trong kỳ">
               {r.daily.length ? (
                 <div className="flex h-40 items-end gap-[3px]" role="img" aria-label="Chi phí theo ngày">
                   {days.map((d) => <span key={d.day} title={`${dmy(d.day)}: ${money(d.amount)}`} className={`min-w-[3px] flex-1 rounded-t-sm ${d.amount ? 'bg-[var(--warn)]' : 'bg-surface-2'}`} style={{ height: `${d.amount ? Math.max(3, d.amount / dailyMax * 100) : 2}%` }} />)}
@@ -183,7 +183,7 @@ export function MktRoasView({ owner = false, uiMoi = false }: { owner?: boolean;
             </ChartCard>
   );
   const roasCard = (r: Roas) => (
-          <ChartCard icon={ICON.marketing} title={`ROAS theo marketer · ${rows.length} người`} subtitle="Bấm tiêu đề cột để sắp xếp · marketer chưa nhập chi phí hiện —" info={r.definitions.quality}>
+          <ChartCard id="roas-theo-marketer" icon={ICON.marketing} title={`ROAS theo marketer · ${rows.length} người`} subtitle="Bấm tiêu đề cột để sắp xếp · marketer chưa nhập chi phí hiện —" info={r.definitions.quality}>
             {rows.length ? (
               <TableWrap minWidth={980} maxHeight="32rem" stickyFirst>
                 <table className="tbl">

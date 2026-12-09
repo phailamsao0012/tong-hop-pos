@@ -4,12 +4,14 @@ import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from 'node
 import { env } from 'cloudflare:workers';
 import { emptyDb } from './support/d1-sqlite';
 import { libPath } from './support/lib-path';
+import { legacyRevenueBasis } from './support/legacy-basis';
 import { SHOPS, dayData, toSourceOrder } from '../lib/demo/world';
 import { fakePancake } from '../lib/demo/fake-pancake';
 import { setPancakeTransport } from '../lib/pancake/pancake';
 import * as currentSync from '../lib/pancake/sync';
 import * as currentHr from '../lib/teams/hr-sync';
 import * as currentDispatch from '../lib/zalo/dispatch';
+import { foldJson, snapshotSelect } from './support/raw-json-snapshot';
 
 void test('K1: index estimate is opt-in and counts only indexes touched by SET', async () => {
   const counts: number[] = [];
@@ -38,7 +40,8 @@ void test('K1: three demo days and 24 hours of sync, HR and dispatch preserve ta
     for (const file of files) {
       const fixture = new URL(`./fixtures/fad5bb7/${file}.ts.txt`, import.meta.url);
       assert.ok(existsSync(fixture), `thiếu tests/fixtures/fad5bb7/${file}.ts.txt`);
-      let source = readFileSync(fixture, 'utf8');
+      // Bản cũ đổi sang doanh thu theo ngày tạo + received_* (27/11/2026) để chỉ so cách ghi, xem tests/support/legacy-basis.ts.
+      let source = legacyRevenueBasis(file, readFileSync(fixture, 'utf8'));
       source = source.replace(/from ['"]@\/lib\/([^'"]+)['"]/g, (_all, name: string) =>
         `from '${files.includes(name) ? './' + name : '../../../' + libPath(name)}'`);
       writeFileSync(new URL(`${file}.ts`, directory), source);
@@ -95,9 +98,11 @@ void test('K1: three demo days and 24 hours of sync, HR and dispatch preserve ta
       // stats_daily_mkt (0050) ra đời sau bản cũ fad5bb7 nên bản cũ không ghi; bảng này so với đơn gốc ở tests/mkt-stats.test.ts.
       const tables = ['raw_pos_orders', 'raw_pos_order_items', 'customer_stats', 'customer_seller_stats',
         ...fixture.raw.prepare("SELECT name FROM sqlite_master WHERE type='table' AND (name LIKE 'stats_daily%' OR name LIKE 'hr_%') AND name NOT IN ('stats_daily_mkt','stats_daily_segment') ORDER BY name").all().map((r) => String(r.name))];
-      const snapshots = Object.fromEntries(tables.map((table) => [table, fixture.raw.prepare(`SELECT * FROM ${table} ORDER BY 1`).all().map((r) => {
-        const row = { ...r }; delete row.fetched_at;
+      const snapshots = Object.fromEntries(tables.map((table) => [table, fixture.raw.prepare(snapshotSelect(table, '1')).all().map((r) => {
+        const row = foldJson({ ...r }); delete row.fetched_at;
         if (table !== 'raw_pos_orders' && table !== 'raw_pos_order_items') delete row.updated_at;
+        // Cột KPI ngày ever_closed_* (sổ đêm 06/12/2026) chưa có trong đường ghi cũ: đối chiếu riêng ở tests/so-dem-kpi.test.ts.
+        delete row.ever_closed_orders; delete row.ever_closed_net;
         return row;
       })]));
       fixture.raw.close();

@@ -31,12 +31,18 @@ declare namespace Cloudflare {
     ANTHROPIC_API_KEY?: string;
     /** "1" ở Worker bản demo (tong-hop-pos-demo): Pancake và web nhân sự giả, tài khoản demo, xem lib/demo/mode.ts. */
     DEMO_MODE?: string;
+    /** Bản xem thử trên PC (07/12/2026): mật khẩu tài khoản demo riêng, trang đăng nhập không in ra. */
+    THP_DEMO_PASSWORD?: string;
+    /** "1" = tiến trình xem thử trên PC (dải "Bản xem thử · Thoát"). */
+    THP_XEM_THU?: string;
     /** "1": sau đồng bộ trả ngay bản báo cáo gần nhất, tính lại ngầm một lượt (worker.ts cachedReport). Hiện chỉ bật ở bản demo. */
     THP_SWR?: string;
     /** "1" chỉ ở bản PC chạy song song (lib/ops/read-only.ts): chặn mọi lệnh sửa, không nhắn tin ra ngoài. Cloudflare không đặt. */
     THP_READ_ONLY?: string;
     /** "1": ghi kèm bảng gọn Marketing khi đồng bộ đơn (lib/reports/mkt-slim.ts, plan Marketing kỳ dài nhanh bước 1). Mặc định tắt. */
     THP_MKT_SLIM_WRITE?: string;
+    /** "0": tắt bảng nhớ Hồ sơ nhân sự (lib/reports/staff-profile-cache.ts): không chạy việc đêm, không đọc bản tính sẵn, tính như cũ. Mặc định bật. */
+    THP_PROFILE_CACHE?: string;
     /** "1": bốn báo cáo Marketing kỳ dài (> 62 ngày) đọc bảng gọn khi đã điền đủ (lib/reports/mkt-source.ts, bước 3). Mặc định tắt. */
     THP_MKT_SLIM?: string;
     /** "1": bỏ mọi bước xác thực 2 lớp khi đăng nhập (lib/auth/mfa.ts noMfa). Anh Vũ 10/11/2026. */

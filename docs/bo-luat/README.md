@@ -165,6 +165,12 @@ Phần này là bản tóm theo bài tư vấn pháp lý đọc ngày 10/11/2026
 3. **Đặt lại mật khẩu:** người dùng tự làm qua "Quên mật khẩu", mã gửi về email của họ. Không ai biết mật khẩu của người khác. Không dùng mật khẩu tạm gửi qua chat.
 4. **Đổi mật khẩu hàng loạt** (như đổi `AUTH_SECRET` ngày chuyển sang PC): báo trước mọi người ngày giờ và cách làm, kiểm email "Quên mật khẩu" gửi được trước, sao lưu bảng tài khoản, anh đồng ý đúng thao tác.
 5. **Xác thực 2 lớp mất máy:** người đó báo chủ hệ thống, chủ hệ thống gỡ 2 lớp sau khi xác minh qua kênh khác, ghi nhật ký.
+6. **Trang được xem (anh duyệt 07/12/2026): "nếu không tích thì giữ như mặc định, còn nếu tích thì theo tích".**
+   - Tài khoản chưa tick trang nào dùng trang mặc định của vai trò. Tick thì mở thêm đúng các trang được tick (kèm trang tự mở theo, `IMPLIED` ở `lib/auth/access.ts`).
+   - Mentor / Leader đã gán team ở Cài đặt → Team: mặc định là các trang của bộ phận mình và trang KPI bộ phận mình; tick thêm trang nào thì xem được trang đó. Số trên trang tick thêm theo POS, bộ phận, team của tài khoản.
+   - Trang chỉ chủ hệ thống (cấu hình, nhật ký, lương, hồ sơ, tăng trưởng…) và trang giám đốc không mở bằng tick.
+   - KPI: Mentor / Leader chỉ XEM KPI team mình và từng người trong team, không thấy team khác. Đặt / sửa KPI chỉ chủ hệ thống (giám đốc giữ quyền đặt KPI người mình quản lý như cũ). Máy chủ chặn ghi (`scopeApi`, `canWriteTarget`, `canWriteKpi2`), không chỉ giấu ô nhập.
+   - Mentor chưa gán team (vai Mentor cũ) giữ nguyên trang Team của tôi.
 
 ## 12. Giao diện
 

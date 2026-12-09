@@ -1,6 +1,6 @@
 // Hồ sơ nhân sự: số của MỘT người trong một kỳ chọn (anh Vũ 26/11/2026 13h51: "phần hồ sơ này, xem theo khoảng thời gian từng người").
 // Cùng nguồn và cùng cách tính với phần theo tháng của hồ sơ (lib/reports/staff-profile.ts), chỉ đổi từ tháng sang kỳ chọn:
-// - Sale / CSKH: bảng stats_daily theo người bán: DT chốt = closed_net, đơn chốt = closed_orders theo ngày chốt;
+// - Sale / CSKH: bảng stats_daily theo người bán: DT chốt = closed_net, đơn chốt = closed_orders theo ngày tạo đơn (27/11/2026);
 //   TL chốt = đơn lên trong kỳ đã chốt ÷ đơn lên (như cột tỷ lệ từng tháng); TL hủy = cancelRateOf (lib/reports/metrics.ts, như Tổng quan).
 // - MKT: bảng stats_daily_mkt theo marketer (doanh số, đơn theo ngày xác nhận), như phần theo tháng.
 // - Sản phẩm: stats_daily_seller_product (số lượng trên đơn chốt, không tính quà tặng), như "Sản phẩm tháng này".
@@ -8,6 +8,7 @@
 import { addDays } from '@/lib/shared/report-time';
 import { cancelRateOf } from '@/lib/reports/metrics';
 import { profileBasics, type ProfileDept } from '@/lib/reports/staff-profile';
+import { statsDailySource } from '@/lib/pancake/order-segments';
 
 export type PeriodSums = { net: number; closedOrders: number; orders: number; createdClosed: number; cancelled: number; deleted: number };
 export type PeriodCard = { key: 'net' | 'closed' | 'rate' | 'cancel' | 'aov' | 'days'; label: string; value: number | null; prev: number | null; kind: 'money' | 'count' | 'pct' };
@@ -37,7 +38,9 @@ export function periodCards(dept: ProfileDept, cur: PeriodSums, prev: PeriodSums
 export function fillDays(start: string, end: string, rows: { day: string; net: number; orders: number }[]) {
   const by = new Map(rows.map((r) => [r.day, r]));
   const out: { day: string; net: number; orders: number }[] = [];
-  for (let d = start; d <= end && out.length < 400; d = addDays(d, 1)) out.push({ day: d, net: by.get(d)?.net ?? 0, orders: by.get(d)?.orders ?? 0 });
+  // Kỳ dài (bộ lọc "Từ đầu"): giữ 400 ngày cuối cho cột theo ngày.
+  const from = addDays(end, -399) > start ? addDays(end, -399) : start;
+  for (let d = from; d <= end && out.length < 400; d = addDays(d, 1)) out.push({ day: d, net: by.get(d)?.net ?? 0, orders: by.get(d)?.orders ?? 0 });
   return out;
 }
 
@@ -53,9 +56,10 @@ export async function staffProfilePeriod(db: D1Database, id: string, start: stri
         .bind(...posIds, s, e, id).first<{ net: number; orders: number }>();
       return { ...ZERO, net: Number(r?.net ?? 0), closedOrders: Number(r?.orders ?? 0), orders: Number(r?.orders ?? 0), createdClosed: Number(r?.orders ?? 0) };
     }
-    const r = await db.prepare(`SELECT COALESCE(SUM(closed_net),0) AS net, COALESCE(SUM(closed_orders),0) AS closed, COALESCE(SUM(orders),0) AS orders,
+    const src = await statsDailySource(db, posIds, s, e); // bảng đang dựng lại theo ngày tạo: đọc đơn gốc
+    const r = await db.prepare(`${src.sql}SELECT COALESCE(SUM(closed_net),0) AS net, COALESCE(SUM(closed_orders),0) AS closed, COALESCE(SUM(orders),0) AS orders,
         COALESCE(SUM(${CREATED_CLOSED}),0) AS cc, COALESCE(SUM(cancelled_orders),0) AS cancelled, COALESCE(SUM(deleted_orders),0) AS deleted
-      FROM stats_daily WHERE pos_id IN (${ph}) AND day>=? AND day<=? AND seller_id=?`).bind(...posIds, s, e, id)
+      FROM stats_daily WHERE pos_id IN (${ph}) AND day>=? AND day<=? AND seller_id=?`).bind(...src.binds, ...posIds, s, e, id)
       .first<{ net: number; closed: number; orders: number; cc: number; cancelled: number; deleted: number }>();
     return { net: Number(r?.net ?? 0), closedOrders: Number(r?.closed ?? 0), orders: Number(r?.orders ?? 0), createdClosed: Number(r?.cc ?? 0), cancelled: Number(r?.cancelled ?? 0), deleted: Number(r?.deleted ?? 0) };
   };
@@ -69,9 +73,17 @@ export async function staffProfilePeriod(db: D1Database, id: string, start: stri
     sums(start, end), sums(prev.start, prev.end), daily(start, end), daily(prev.start, prev.end),
     dept === 'mkt' ? Promise.resolve([] as { name: string; quantity: number; total: number }[])
       : db.prepare(`SELECT TRIM(name) AS name, SUM(closed_quantity) AS quantity, SUM(closed_total) AS total FROM stats_daily_seller_product
-          WHERE pos_id IN (${ph}) AND day>=? AND day<=? AND seller_id=? AND closed_quantity>0 AND LOWER(TRIM(name)) NOT LIKE 'quà tặng%' GROUP BY 1 ORDER BY quantity DESC LIMIT 8`)
+          WHERE pos_id IN (${ph}) AND day>=? AND day<=? AND seller_id=? AND closed_quantity>0 AND LOWER(TRIM(name)) NOT LIKE 'quà tặng%' GROUP BY 1 ORDER BY quantity DESC, name LIMIT 8`)
         .bind(...posIds, start, end, id).all<{ name: string; quantity: number; total: number }>().then((r) => r.results.map((p) => ({ name: p.name, quantity: Number(p.quantity), total: Number(p.total) }))),
   ]);
+  return periodBody({ id, name, dept, posSel }, start, end, cur, before, days, prevDays, products);
+}
+
+/** Phần trả về của khối "Theo kỳ", dùng chung cho cách tính lúc bấm và bản tính sẵn (lib/reports/staff-profile-cache.ts). */
+export function periodBody(who: { id: string; name: string; dept: ProfileDept; posSel: string[] }, start: string, end: string, cur: PeriodSums, before: PeriodSums,
+  days: { day: string; net: number; orders: number }[], prevDays: { day: string; net: number; orders: number }[], products: { name: string; quantity: number; total: number }[]) {
+  const { id, name, dept, posSel } = who;
+  const prev = prevRange(start, end);
   const active = (rows: { net: number; orders: number }[]) => rows.filter((r) => r.orders > 0 || r.net > 0).length;
   return {
     id, name, dept, posSel, period: { start, end }, previous: { start: prev.start, end: prev.end },
@@ -86,4 +98,6 @@ export async function staffProfilePeriod(db: D1Database, id: string, start: stri
     },
   };
 }
-export type StaffProfilePeriod = Awaited<ReturnType<typeof staffProfilePeriod>>;
+/** Có khi số lấy từ bảng nhớ Hồ sơ (tính sẵn ban đêm): giờ tính sẵn, và từ ngày nào trở đi được tính lại lúc bấm. */
+export type ProfileCacheInfo = { at: string; liveFrom: string };
+export type StaffProfilePeriod = ReturnType<typeof periodBody> & { cache?: ProfileCacheInfo };

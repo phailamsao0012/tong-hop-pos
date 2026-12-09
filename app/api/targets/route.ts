@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { forbidden, getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { isOwner } from '@/lib/auth/access';
-import { canWriteTarget, lastTargetBackup, managedTeams, targetStaff, listTargets, parseTargetCosts, readTargetSetting, undoTargets, visibleTargets, writeTargets } from '@/lib/kpi/targets';
+import { canWriteTarget, editableStaff, lastTargetBackup, managedTeams, targetStaff, listTargets, parseTargetCosts, readTargetSetting, undoTargets, visibleTargets, writeTargets } from '@/lib/kpi/targets';
 import { audit } from '@/lib/ops/audit';
 
 // KPI team/POS chỉ chủ hệ thống; KPI cá nhân kiểm quyền từng người.
@@ -26,13 +26,14 @@ export async function GET(request: Request) {
   const visible = await visibleTargets(env.DB, user, items, ids, teams);
   // seeKpiOf: KPI cá nhân của ai xem được (người mình quản lý + chính mình). Trang cộng KPI cả team mà thiếu người thì hiện "–" (17/11/2026).
   const seeKpiOf = [...new Set([...(ids ?? []), ...visible.filter((i) => i.scope === 'employee').map((i) => i.refId)])];
-  return Response.json({ month, items: visible, previous: { ...prev, items: await visibleTargets(env.DB, user, prev.items, ids, teams) }, teams, seeKpiOf, ...(user.role === 'staff' ? {} : { editable: ids }) }, { headers: { 'Cache-Control': 'private, no-store' } });
+  return Response.json({ month, items: visible, previous: { ...prev, items: await visibleTargets(env.DB, user, prev.items, ids, teams) }, teams, seeKpiOf, ...(user.role === 'staff' ? {} : { editable: editableStaff(user, ids) }) }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 export async function PUT(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
-  if (!['owner', 'director', 'lead', 'mentor'].includes(user.role)) return forbidden();
+  // Leader / Mentor chỉ xem KPI (anh Vũ 07/12/2026).
+  if (!['owner', 'director'].includes(user.role)) return forbidden();
   let body: { month?: string; only?: string[]; items?: { scope?: string; refId?: string; revenue?: number; closedOrders?: number; workingDays?: number | null; costCeiling?: number | null; closeRate?: number | null; aov?: number | null }[] };
   try { body = await request.json(); } catch { return Response.json({ error: 'JSON không hợp lệ.' }, { status: 400 }); }
   if (!body || typeof body !== 'object' || (Array.isArray(body.items) && body.items.some((it) => !it || typeof it !== 'object'))) return Response.json({ error: 'Dữ liệu không hợp lệ.' }, { status: 400 });
@@ -57,7 +58,7 @@ export async function PUT(request: Request) {
   const only = await writeTargets(user, { only: body.only, items: body.items }, month, caps, storedRates, now, storedAov?.value ?? null);
   await audit({ action: 'targets.set', userId: user.userId, target: month, detail: JSON.stringify({ keys: only ?? body.items.map((it) => `${it.scope}:${it.refId}`) }), request });
   const saved = await listTargets(month);
-  return Response.json({ ok: true, month, items: await visibleTargets(env.DB, user, saved, ids), editable: ids });
+  return Response.json({ ok: true, month, items: await visibleTargets(env.DB, user, saved, ids), editable: isOwner(user) ? ids : editableStaff(user, ids) });
 }
 
 /** Hoàn tác lần lưu KPI gần nhất của tháng trên web (chủ hệ thống; plan sửa web 1.1, 17/11/2026). */

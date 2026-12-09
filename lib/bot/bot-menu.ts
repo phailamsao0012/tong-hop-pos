@@ -69,7 +69,7 @@ export async function startScreen(name: string, team: Team = 'all') {
     HEADER,
     greeting(name),
     LINE,
-    `<b>Hôm nay · 6 POS · ${esc(teamTitle(team))}</b> · ${r.syncedAt ? new Date(`${r.syncedAt}`).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' }) : '—'}`,
+    `<b>Hôm nay · tất cả POS · ${esc(teamTitle(team))}</b> · ${r.syncedAt ? new Date(`${r.syncedAt}`).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' }) : '—'}`,
     `${NAMES.orders}: <b>${vi.format(c.orders)}</b>${d(c.orders, p?.orders)}`,
     `Đơn chốt: <b>${vi.format(c.closedOrders)}</b>${d(c.closedOrders, p?.closedOrders)}`,
     `${rateLabel(r.metricSettings)}: <b>${pct(c.rate)}</b>  ${bar(c.rate)}`,

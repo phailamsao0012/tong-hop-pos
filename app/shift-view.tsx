@@ -146,7 +146,7 @@ export function ShiftView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật thì b
       </Toolbar>
   );
   const hourCard = (data: Shift) => (
-              <ChartCard icon={Clock} title="Theo giờ" subtitle="Số nhận và số chốt từng giờ" info={`${data.definitions.received} ${data.definitions.closed}`}>
+              <ChartCard id="theo-gio" icon={Clock} title="Theo giờ" subtitle="Số nhận và số chốt theo giờ tạo đơn" info={`${data.definitions.received} ${data.definitions.closed}`}>
                 <div ref={chartRef} className="w-full">
                   <ChartContainer className="h-64 w-full aspect-auto" config={{ received: { label: 'Số đã nhận', color: 'var(--chart-bar)' }, closed: { label: 'Đơn đã chốt', color: 'var(--primary)' } }}>
                     <BarChart data={hourly} barGap={3} barCategoryGap="22%" margin={{ top: showLabels ? 16 : 6, right: 4, left: 0, bottom: 0 }}>
@@ -168,7 +168,7 @@ export function ShiftView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật thì b
               </ChartCard>
   );
   const staffCard = (data: Shift) => (
-              <ChartCard icon={Users} title="Nhân viên trong ca" subtitle="So với cùng ca hôm qua"
+              <ChartCard id="nhan-vien-trong-ca" icon={Users} title="Nhân viên trong ca" subtitle="So với cùng ca hôm qua"
                 action={<SegmentedControl ariaLabel="Sắp xếp nhân viên theo" size="sm" value={staffSort} onChange={setStaffSort} options={STAFF_SORTS} />}>
                 {staff.length ? (
                   <TableWrap maxHeight="30rem" sticky minWidth={720}>
@@ -204,11 +204,11 @@ export function ShiftView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật thì b
                       </tr></tfoot>
                     </table>
                   </TableWrap>
-                ) : <EmptyState text="Chưa có số được giao trong khung giờ này." />}
+                ) : <EmptyState text="Chưa có đơn tạo trong khung giờ này." />}
               </ChartCard>
   );
   const feedCard = (data: Shift, fold?: { storageKey: string; summary?: string }) => (
-              <ChartCard collapse={fold} icon={Zap} title="Xác nhận mới nhất" subtitle="Trong ca">
+              <ChartCard id="xac-nhan-moi-nhat" collapse={fold} icon={Zap} title="Xác nhận mới nhất" subtitle="Trong ca">
                 {data.feed.length ? (
                   <ul className="max-h-[22rem] space-y-1.5 overflow-auto overscroll-contain">
                     {data.feed.map((f) => (
@@ -226,7 +226,7 @@ export function ShiftView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật thì b
               </ChartCard>
   );
   const alertsCard = (data: Shift, fold?: { storageKey: string; summary?: string }) => (
-              <ChartCard collapse={fold} icon={AlertTriangle} title="Cảnh báo" subtitle="Chốt thấp · quá tải · đồng bộ">
+              <ChartCard id="canh-bao-ca" collapse={fold} icon={AlertTriangle} title="Cảnh báo" subtitle="Chốt thấp · quá tải · đồng bộ">
                 {data.alerts.length ? (
                   <ul className="space-y-2">
                     {data.alerts.map((a, i) => (
@@ -266,7 +266,7 @@ export function ShiftView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật thì b
             note={`TB ${vi.format(Math.round(t.closed / hoursInShift))} số/giờ · hôm qua ${vi.format(y.closed)}`} chart={<DuoSpark cur={hourly.map((h) => h.closed)} />}
             onClick={() => setWhy(cmp('Số đã chốt', `${vi.format(t.closed)} số`, `${vi.format(y.closed)} số`, data.definitions.closed, [{ label: 'Trung bình mỗi giờ', value: vi.format(Math.round(t.closed / hoursInShift)) }]))} />
           <KpiCard icon={ICON.rate} tone="blue" label="Tỷ lệ chốt nóng" className={KPI_TIGHT} value={pct(t.rate)} delta={t.rate !== null && y.rate !== null ? t.rate - y.rate : null} deltaLabel="điểm so cùng ca hôm qua" note={`${vi.format(t.closed)} / ${vi.format(t.received)} số`}
-            onClick={() => setWhy(cmp('Tỷ lệ chốt nóng', pct(t.rate), pct(y.rate), 'Tỷ lệ chốt nóng = số chốt ÷ số nhận trong khung giờ; chênh lệch tính bằng điểm %.', [{ label: 'Số chốt', value: vi.format(t.closed) }, { label: 'Số nhận', value: vi.format(t.received) }]))} />
+            onClick={() => setWhy(cmp('Tỷ lệ chốt nóng', pct(t.rate), pct(y.rate), 'Tỷ lệ chốt nóng = số chốt ÷ số nhận của đơn tạo trong khung giờ (theo ngày tạo đơn); chênh lệch tính bằng điểm %.', [{ label: 'Số chốt', value: vi.format(t.closed) }, { label: 'Số nhận', value: vi.format(t.received) }]))} />
           <KpiCard icon={ICON.closed} tone="orange" label="Đơn chốt nóng" className={KPI_TIGHT} value={vi.format(t.hotOrders)} delta={delta(t.hotOrders, y.hotOrders)} deltaLabel="so cùng ca hôm qua" note={`${vi.format(t.activityOrders)} đơn xác nhận trong ca (mọi nguồn)`}
             onClick={() => setWhy(cmp('Đơn chốt nóng', `${vi.format(t.hotOrders)} đơn`, `${vi.format(y.hotOrders)} đơn`, data.definitions.activity, [{ label: 'Đơn xác nhận trong ca (mọi nguồn)', value: vi.format(t.activityOrders) }]))} />
           <KpiCard icon={Wallet} tone="purple" label="Giá trị hiện tại đơn chốt" className={KPI_TIGHT} value={shortMoney(t.hotValue)} delta={delta(t.hotValue, y.hotValue)} deltaLabel="so cùng ca hôm qua" note="Không phải doanh thu Pancake"
@@ -301,10 +301,10 @@ export function ShiftView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật thì b
         <>
           <SkeletonKpis count={5} className="xl:grid-cols-5" />
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-            <ChartCard icon={Clock} title="Theo giờ" subtitle="Số nhận và số chốt từng giờ" loading><div className="h-64" /></ChartCard>
-            <ChartCard icon={Zap} title="Xác nhận mới nhất" subtitle="Trong ca" loading><div className="h-40" /></ChartCard>
+            <ChartCard id="theo-gio" icon={Clock} title="Theo giờ" subtitle="Số nhận và số chốt theo giờ tạo đơn" loading><div className="h-64" /></ChartCard>
+            <ChartCard id="xac-nhan-moi-nhat" icon={Zap} title="Xác nhận mới nhất" subtitle="Trong ca" loading><div className="h-40" /></ChartCard>
           </div>
-          <ChartCard icon={Users} title="Nhân viên trong ca" subtitle="So với cùng ca hôm qua"><SkeletonTable rows={6} cols={8} /></ChartCard>
+          <ChartCard id="nhan-vien-trong-ca" icon={Users} title="Nhân viên trong ca" subtitle="So với cùng ca hôm qua"><SkeletonTable rows={6} cols={8} /></ChartCard>
         </>
       )}
       {data && t && y && (
@@ -318,7 +318,7 @@ export function ShiftView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật thì b
               delta={delta(t.closed, y.closed)} deltaLabel="So với cùng ca hôm qua" note={`TB ${vi.format(Math.round(t.closed / hoursInShift))} số/giờ · hôm qua ${vi.format(y.closed)}`}
               tooltip={tip(`${vi.format(t.closed)} số`, `${vi.format(y.closed)} số`, data.definitions.closed)} />
             <KpiCard icon={ICON.rate} tone="blue" label="Tỷ lệ chốt nóng" value={pct(t.rate)} delta={t.rate !== null && y.rate !== null ? t.rate - y.rate : null} deltaLabel="điểm % so với cùng ca hôm qua" note={`${vi.format(t.closed)} / ${vi.format(t.received)} số`}
-              tooltip={tip(`${pct(t.rate)} (${vi.format(t.closed)}/${vi.format(t.received)})`, `${pct(y.rate)} (${vi.format(y.closed)}/${vi.format(y.received)})`, 'Tỷ lệ chốt nóng = số chốt ÷ số nhận trong khung giờ; chênh lệch tính bằng điểm %.')} />
+              tooltip={tip(`${pct(t.rate)} (${vi.format(t.closed)}/${vi.format(t.received)})`, `${pct(y.rate)} (${vi.format(y.closed)}/${vi.format(y.received)})`, 'Tỷ lệ chốt nóng = số chốt ÷ số nhận của đơn tạo trong khung giờ (theo ngày tạo đơn); chênh lệch tính bằng điểm %.')} />
             <KpiCard icon={ICON.closed} tone="orange" label="Số đơn chốt nóng" value={vi.format(t.hotOrders)} countUp rawValue={t.hotOrders} format={(n) => vi.format(Math.round(n))}
               delta={delta(t.hotOrders, y.hotOrders)} deltaLabel="So với cùng ca hôm qua" note={`${vi.format(t.activityOrders)} đơn xác nhận trong ca (mọi nguồn)`}
               tooltip={tip(`${vi.format(t.hotOrders)} đơn`, `${vi.format(y.hotOrders)} đơn`, data.definitions.activity)} />

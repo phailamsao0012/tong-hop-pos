@@ -2,7 +2,10 @@
 import { usePosIds } from './pos-store';
 
 import { currentStaffProfile, setProfileEnabled, subscribeStaffProfile } from './staff-profile-link';
-import { focusAfterNav } from './nav-focus';
+import { focusAfterNav, setNavHint, takeNavHint } from './nav-focus';
+import { blockOf, type PageBlock } from '@/lib/shared/khoi-trang';
+import { FindEverything, useFindEverythingKey } from './find-everything';
+import { deptHome, routeOf, routeOfPath, type PageRoute } from '@/lib/shared/duong-dan';
 import { Spotlight } from './spotlight';
 import { Fragment, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from 'react';
 import {
@@ -20,10 +23,11 @@ import {
   Search,
   Settings2,
   ScrollText,
+  Eye,
   SlidersHorizontal,
   UsersRound,
 } from 'lucide-react';
-import { AlertTriangle, LogOut, Maximize2, MonitorPlay, X, ChevronLeft, Menu, PhoneCall, HeartHandshake, House, TrendingUp, UserCheck, Sparkles, ShieldCheck, Package, Shuffle, UserX, IdCard } from 'lucide-react';
+import { AlertTriangle, LogOut, Maximize2, X, ChevronLeft, Menu, PhoneCall, HeartHandshake, House, TrendingUp, UserCheck, Sparkles, ShieldCheck, Package, Shuffle, UserX, IdCard, Wallet } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, XAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -88,12 +92,10 @@ import { SecurityPanel } from './security-panel';
 
 import { StaffStatusPanel, StatusPainter } from './staff-name';
 import { TEAM_LABELS, useMktTeam, setHrUnit, setPageDept, setTeam, useHrUnit, useTeamChoice } from './team-store';
-import { HrTeamPicker } from './hr-team-picker';
-import { BranchSwitch } from './branch-switch';
 import { useBranch } from './team-store';
 import { noteCritterPage } from './loading-critter/pick';
 import { CritterSettingPanel } from './loading-critter/setting';
-import { EmptyState, ErrorBox, FoldBlock, PageHeader, SkeletonTable, SyncPill, TeamSwitch, ThemeSwitch, Toaster, Toolbar, motionOK, timeOnly, toast, useMotionOK, setUiMoiCharts } from './ui-kit';
+import { EmptyState, ErrorBox, FoldBlock, PageHeader, SkeletonTable, SyncPill, ThemeSwitch, PageTitleCtx, Toaster, Toolbar, motionOK, timeOnly, toast, useMotionOK, setUiMoiCharts } from './ui-kit';
 import { watchSystemTheme } from './ui/theme';
 
 import {
@@ -111,11 +113,13 @@ import {
 import { installApiFetch } from './api-fetch';
 import { setScope } from './access-store';
 import { DEPT_LAYOUT, firstDeptOf, layoutFor } from '@/lib/shared/nav-structure';
+import { PAGE_LIST, type PageId } from '@/lib/shared/page-list';
 import { ROLE_LABELS, canExport, canView, canViewForecast, isOwner } from '@/lib/auth/access';
 import {
   POS,
   PRODUCTS,
   customerKey,
+  isUnconnectedNewPos,
   type Dataset,
   type Filters,
   type Order,
@@ -125,6 +129,8 @@ import {
 const ReturnsView = lazy(() => import('./returns-view').then((m) => ({ default: m.ReturnsView })));
 const GrowthView = lazy(() => import('./growth-view').then((m) => ({ default: m.GrowthView })));
 const StaffProfilePage = lazy(() => import('./staff-profile').then((m) => ({ default: m.StaffProfilePage })));
+const LuongView = lazy(() => import('./luong-view').then((m) => ({ default: m.LuongView })));
+const LuongSettingsPanel = lazy(() => import('./luong-settings-panel').then((m) => ({ default: m.LuongSettingsPanel })));
 const GiaoViecView = lazy(() => import('./giao-viec-view').then(m => ({ default: m.GiaoViecView })));
 const GiaoViecChatView = lazy(() => import('./giao-viec-chat-view').then(m => ({ default: m.GiaoViecChatView })));
 const GiaoViecHopView = lazy(() => import('./giao-viec-hop-view').then(m => ({ default: m.GiaoViecHopView })));
@@ -147,8 +153,12 @@ const PipelineView = lazy(() => import('./pipeline-view').then((m) => ({ default
 const VanDonView = lazy(() => import('./van-don-view').then((m) => ({ default: m.VanDonView })));
 const CenterView = lazy(() => import('./center-view').then((m) => ({ default: m.CenterView })));
 const CallsView = lazy(() => import('./calls-view').then((m) => ({ default: m.CallsView })));
-import { GlobalStatusFilter } from './status-filter';
-import { MetricChangesCard, MetricSettingsButton } from './metric-settings';
+import { MetricChangesCard } from './metric-settings';
+import { ThemMenu } from './them-menu';
+import { useMediaQuery } from './use-media';
+import { DangXemBar, DangXemOwner } from './dang-xem-bar';
+import { boLocCua, type BoLoc } from '@/lib/shared/bo-loc-trang';
+import { PRESETS, type PresetKey } from '@/lib/shared/periods';
 import { SettingsHub, SettingsSectionHeader, sectionOf, useSettingsPills, type SettingsSection } from './settings-hub';
 import { PageHeadMoi } from './trang-moi';
 import { savedSettingsSection, useStayOnReload } from './stay-on-reload';
@@ -176,6 +186,7 @@ const PermissionTreePanel = lazy(() => import('./permission-tree-panel').then((m
 const AiAskView = lazy(() => import('./ai-ask-view').then((m) => ({ default: m.AiAskView })));
 const DispatchView = lazy(() => import('./dispatch-view').then((m) => ({ default: m.DispatchView })));
 const AuditView = lazy(() => import('./audit-view').then((m) => ({ default: m.AuditView })));
+const ThoiQuenXemView = lazy(() => import('./thoi-quen-xem-view').then((m) => ({ default: m.ThoiQuenXemView })));
 const CatalogPanel = lazy(() => import('./catalog-panel').then((m) => ({ default: m.CatalogPanel })));
 const TargetsPanel = lazy(() => import('./targets-panel').then((m) => ({ default: m.TargetsPanel })));
 const DeptPosKpiPanel = lazy(() => import('./kpi-dept-pos-panel').then((m) => ({ default: m.DeptPosKpiPanel })));
@@ -189,6 +200,8 @@ import { AiBotGlyph } from './ai-bot';
 import { ShellMoiNav } from './shell-moi';
 import { OverviewMoiView } from './overview-moi-view';
 import { LongWaitNote } from './long-wait';
+import { usePeriod } from './period-store';
+import { useViewLog } from './view-log-client';
 
 const MentorView = lazy(() => import('./mentor-view').then((m) => ({ default: m.MentorView })));
 
@@ -199,6 +212,7 @@ type View = 'giao-viec' | 'giao-viec-chat' | 'giao-viec-hop' | 'giao-viec-zalo' 
   | 'returns'
   | 'growth'
   | 'ho-so'
+  | 'luong'
   | 'center'
   | 'overview'
   | 'overview-moi'
@@ -237,6 +251,7 @@ type View = 'giao-viec' | 'giao-viec-chat' | 'giao-viec-hop' | 'giao-viec-zalo' 
   | 'security'
   | 'raw-orders'
   | 'audit'
+  | 'thoi-quen-xem'
   | 'dispatch'
   | 'config';
 /** Trang đã lọc được theo một team web nhân sự (?hrTeam=, 10/10/2026). Trang khác hiện dòng nhắc "chưa lọc được theo team". */
@@ -400,59 +415,65 @@ type Detail = {
   months?: { month: string; orders: number; revenue: number }[];
   valueKind?: 'hot' | 'net';
 };
+// Tên trang ở lib/shared/page-list.ts (dùng chung cho đường dẫn và Ô Tìm mọi thứ); ở đây chỉ gắn biểu tượng.
+const NAV_ICONS: Record<PageId, typeof Activity> = {
+  mentor: UsersRound,
+  returns: Undo2,
+  growth: TrendingUp,
+  'ho-so': IdCard,
+  luong: Wallet,
+  'ai-ask': AiBotGlyph as unknown as typeof Activity,
+  center: LayoutDashboard,
+  overview: BarChart3,
+  shift: Activity,
+  custom: BarChart3,
+  compare: UsersRound,
+  batches: Database,
+  customers: UsersRound,
+  repurchase: Activity,
+  dormant: UsersRound,
+  monthly: CalendarDays,
+  pipeline: Truck,
+  'van-don': Truck,
+  calls: PhoneCall,
+  origin: Megaphone,
+  'cskh-overview': LayoutDashboard,
+  'sale-overview': LayoutDashboard,
+  care: UsersRound,
+  'cskh-kpi': Settings2,
+  'sale-kpi': Settings2,
+  dispatch: Shuffle,
+  'sale-teams': UsersRound,
+  'cskh-teams': UsersRound,
+  'cskh-analytics': Activity,
+  'sale-analytics': Activity,
+  'sale-quality': Activity,
+  'mkt-roas': Megaphone,
+  uncounted: UserX,
+  customer360: UsersRound,
+  products: Package,
+  people: UsersRound,
+  person: UsersRound,
+  levels: Activity,
+  org: Activity,
+  marketing: Megaphone,
+  recruit: UsersRound,
+  'raw-orders': Database,
+  'giao-viec': UsersRound,
+  'giao-viec-chat': UsersRound,
+  'giao-viec-hop': UsersRound,
+  'giao-viec-zalo': UsersRound,
+  'giao-viec-kpi': UsersRound,
+  'giao-viec-bao-cao': UsersRound,
+  config: Settings2,
+  audit: ScrollText,
+  'thoi-quen-xem': Eye,
+  security: Settings2,
+};
 const navigation: { id: View; label: string; icon: typeof Activity }[] = [
-  { id: 'mentor', label: 'Team của tôi', icon: UsersRound },
-  { id: 'returns', label: 'Lý do hoàn', icon: Undo2 },
-  { id: 'growth', label: 'Tăng trưởng nhân viên', icon: TrendingUp },
-  { id: 'ho-so', label: 'Hồ sơ nhân sự', icon: IdCard },
-  { id: 'ai-ask', label: 'Hỏi AI', icon: AiBotGlyph as unknown as typeof Activity },
-  { id: 'center', label: 'Điều hành', icon: LayoutDashboard },
+  ...PAGE_LIST.map((p) => ({ id: p.id as View, label: p.label, icon: NAV_ICONS[p.id] })),
   // Tổng quan kiểu mới: chỉ có khi bật cờ THP_UI_MOI (bản demo giao diện, plan 2026-11-26-tong-quan-kieu-moi).
   { id: 'overview-moi', label: 'Tổng quan', icon: LayoutDashboard },
-  { id: 'overview', label: 'Tổng quan POS', icon: BarChart3 },
-  { id: 'shift', label: 'Trong ngày · chốt nóng', icon: Activity },
-  { id: 'custom', label: 'Báo cáo tùy chỉnh', icon: BarChart3 },
-  { id: 'compare', label: 'So sánh nhân viên', icon: UsersRound },
-  { id: 'batches', label: 'Data được cấp', icon: Database },
-  { id: 'customers', label: 'Hồ sơ khách hàng', icon: UsersRound },
-  { id: 'repurchase', label: 'Mua lại & Upsell', icon: Activity },
-  { id: 'dormant', label: 'Khách lâu chưa mua', icon: UsersRound },
-  { id: 'monthly', label: 'Báo cáo cuối tháng', icon: CalendarDays },
-  { id: 'pipeline', label: 'Vận hành đơn', icon: Truck },
-  { id: 'van-don', label: 'Vận đơn', icon: Truck },
-  { id: 'calls', label: 'Cuộc gọi CSKH', icon: PhoneCall },
-  { id: 'origin', label: 'Tự ups & từ MKT', icon: Megaphone },
-  { id: 'cskh-overview', label: 'Tổng quan CSKH', icon: LayoutDashboard },
-  { id: 'sale-overview', label: 'Tổng quan Sale', icon: LayoutDashboard },
-  { id: 'care', label: 'Khách theo nhân viên', icon: UsersRound },
-  { id: 'cskh-kpi', label: 'KPI CSKH', icon: Settings2 },
-  { id: 'sale-kpi', label: 'KPI Sale', icon: Settings2 },
-  { id: 'dispatch', label: 'Chia số (thử nghiệm)', icon: Shuffle },
-  { id: 'sale-teams', label: 'Sale theo team', icon: UsersRound },
-  { id: 'cskh-teams', label: 'CSKH theo team', icon: UsersRound },
-  { id: 'cskh-analytics', label: 'Phân tích CSKH', icon: Activity },
-  { id: 'sale-analytics', label: 'Phân tích Sale', icon: Activity },
-  { id: 'sale-quality', label: 'Chất lượng khách Sale', icon: Activity },
-  { id: 'mkt-roas', label: 'Chi phí & ROAS', icon: Megaphone },
-  { id: 'uncounted', label: 'Doanh thu ngoài hậu tố', icon: UserX },
-  { id: 'customer360', label: 'Khách hàng 360', icon: UsersRound },
-  { id: 'products', label: 'Sản phẩm', icon: Package },
-  { id: 'people', label: 'Nhân sự', icon: UsersRound },
-  { id: 'person', label: 'Hồ sơ nhân viên', icon: UsersRound },
-  { id: 'levels', label: 'Cấp bậc & lộ trình', icon: Activity },
-  { id: 'org', label: 'Tổ chức & mục tiêu', icon: Activity },
-  { id: 'marketing', label: 'Tổng quan MKT', icon: Megaphone },
-  { id: 'recruit', label: 'Tuyển dụng', icon: UsersRound },
-  { id: 'raw-orders', label: 'Đơn nguồn Pancake POS', icon: Database },
-  { id: 'giao-viec', label: 'Giao việc', icon: UsersRound },
-  { id: 'giao-viec-chat', label: 'Chat', icon: UsersRound },
-  { id: 'giao-viec-hop', label: 'Họp', icon: UsersRound },
-  { id: 'giao-viec-zalo', label: 'Danh bạ Zalo', icon: UsersRound },
-  { id: 'giao-viec-kpi', label: 'KPI team', icon: UsersRound },
-  { id: 'giao-viec-bao-cao', label: 'Cài đặt báo cáo', icon: UsersRound },
-  { id: 'config', label: 'Cài đặt', icon: Settings2 },
-  { id: 'audit', label: 'Nhật ký hoạt động', icon: ScrollText },
-  { id: 'security', label: 'Bảo mật tài khoản', icon: Settings2 },
 ];
 // Các bộ phận và nhóm tab lấy từ khung điều hướng chung.
 type NavGroup = { title: string; ids: View[]; accent?: boolean; color: string; icon: typeof Activity; solo?: boolean; depts?: string[] };
@@ -466,14 +487,23 @@ const deptViews = (keys: string[]) => DEPT_LAYOUT.filter((d) => keys.includes(d.
 // Con người (nhân sự, cấp bậc, tổ chức & mục tiêu, tuyển dụng) đã chuyển sang web nhân sự từ 01/10/2026; mục menu dẫn sang đó.
 const CRM_URL = 'https://crm.tonghopposmegatech.io.vn';
 const CRM_VIEWS: Partial<Record<string, string>> = { people: 'performance', person: 'performance', org: 'performance', levels: 'performance', recruit: 'recruit' };
+/** Nhóm một dòng trên menu mà có nhiều trang: hàng tab trên đầu trang như bộ phận (không đổi đường dẫn). */
+const TAB_GROUPS: { title: string; ids: View[]; labels?: Partial<Record<View, string>> }[] = [
+  // Tên tab ngắn để tên trang không lặp ba lần (menu, thanh trên, tab); Ctrl K vẫn tìm theo tên cũ (PAGE_LIST không đổi).
+  { title: 'Điều hành', ids: ['center', 'overview', 'products'], labels: { center: 'Tổng thể', overview: 'Theo POS' } },
+  { title: 'Báo cáo & AI', ids: ['monthly', 'custom', 'uncounted'] },
+];
 const NAV_GROUPS: NavGroup[] = [
   { title: 'Team của tôi', ids: ['mentor'], color: 'var(--primary)', icon: UsersRound, solo: true },
-  { title: 'Điều hành', ids: ['center'], color: 'var(--primary)', icon: House, solo: true },
-  { title: 'Doanh thu', ids: ['overview', 'products'], color: 'var(--t-blue)', icon: TrendingUp },
+  // Khung mới G2 (anh Vũ ok 06/12/2026): menu ≤ 12 dòng. Tổng quan POS và Sản phẩm thành tab của Điều hành; Báo cáo & AI một dòng có tab.
+  // Địa chỉ trang không đổi (các trang này không nằm trong DEPT_LAYOUT nên đường dẫn vẫn là /tong-quan-pos, /san-pham...).
+  { title: 'Điều hành', ids: ['center', 'overview', 'products'], color: 'var(--primary)', icon: House, solo: true },
   { title: 'Bộ phận', ids: deptViews(['sale', 'cskh', 'mkt', 'van-don']), accent: true, color: 'var(--warn)', icon: UsersRound, depts: ['sale', 'cskh', 'mkt', 'van-don'] },
+  // Mục Lương riêng (anh Vũ 30/11/2026: "lương riêng 1 bảng nhé, đừng dồn vào cskh và sale"): chỉ chủ hệ thống thấy (OWNER_VIEWS).
+  { title: 'Lương', ids: ['luong'], color: 'var(--t-green)', icon: Wallet, solo: true },
   // Data được cấp tạm ẩn khỏi menu (25/09/2026: chưa cần); trang vẫn còn, mở lại bằng cách thêm 'batches' vào tab của Sale.
   { title: 'Khách hàng', ids: deptViews(['khach']), depts: ['khach'], color: 'var(--t-teal)', icon: UserCheck },
-  { title: 'Báo cáo & AI', ids: ['monthly', 'custom', 'uncounted'], color: 'var(--t-orange)', icon: Sparkles },
+  { title: 'Báo cáo & AI', ids: ['monthly', 'custom', 'uncounted'], color: 'var(--t-orange)', icon: Sparkles, solo: true },
   { title: 'Giao việc', ids: deptViews(['giao-viec']), depts: ['giao-viec'], color: 'var(--primary)', icon: UsersRound },
   { title: 'Hệ thống', ids: deptViews(['cai-dat']), depts: ['cai-dat'], color: 'var(--ink-3)', icon: ShieldCheck },
 ];
@@ -738,7 +768,7 @@ function SidebarNav({ groups, view, activeDept, onSelect, navOpen, onToggleGroup
           const n = g.items[0];
           return (
             <div key={g.title} className="nav-group mb-2">
-              <button type="button" className={`nav-item nav-solo ${view === n.id ? 'is-active' : ''}`} aria-current={view === n.id ? 'page' : undefined}
+              <button type="button" className={`nav-item nav-solo ${(n.match ? n.match.includes(view) : view === n.id) ? 'is-active' : ''}`} aria-current={(n.match ? n.match.includes(view) : view === n.id) ? 'page' : undefined}
                 onClick={() => { onSelect(n.id, n.deptKey); setOpenMobile(false); }}>{chip}<span>{n.label}</span></button>
             </div>
           );
@@ -788,9 +818,9 @@ function SidebarStatus({ good, bad, sub, onOpen }: { good: number; bad: { name: 
   const Tag = onOpen ? 'button' : 'div';
   return (
     <Tag type={onOpen ? 'button' : undefined} onClick={onOpen ? () => { onOpen(); setOpenMobile(false); } : undefined}
-      title={bad.length ? `Cần xem: ${bad.map((b) => `${b.name} (${b.reason})`).join(', ')}` : 'Cả 6 POS đồng bộ trong 15 phút qua'}
+      title={bad.length ? `Cần xem: ${bad.map((b) => `${b.name} (${b.reason})`).join(', ')}` : 'Mọi POS đã kết nối đều đồng bộ trong 15 phút qua'}
       className={`block w-full rounded-xl bg-sb-box p-3.5 text-left text-[12.5px] text-sb-ink transition-colors duration-[var(--dur)] ${onOpen ? 'hover:bg-sb-accent focus-visible:outline-2 focus-visible:outline-lime' : ''}`}>
-      <span className="flex items-center gap-2 font-medium"><span className={`inline-block size-[7px] rounded-full ${tone}`} aria-hidden="true" />{good}/6 POS đang hoạt động</span>
+      <span className="flex items-center gap-2 font-medium"><span className={`inline-block size-[7px] rounded-full ${tone}`} aria-hidden="true" />{good}/{POS.length} POS đang hoạt động</span>
       <span className="mt-0.5 block text-[11px] text-sb-ink-2">{bad.length ? `Cần xem: ${bad.map((b) => b.name).join(', ')}` : sub}</span>
     </Tag>
   );
@@ -814,15 +844,18 @@ function Surface({
   children,
   action,
   className = '',
+  id,
 }: {
   title: string;
   description?: string;
   children: React.ReactNode;
   action?: React.ReactNode;
   className?: string;
+  /** id DOM để ô Tìm mọi thứ cuộn tới (lib/shared/khoi-trang.ts). */
+  id?: string;
 }) {
   return (
-    <section className={`card min-w-0 ${className}`}>
+    <section id={id} className={`card min-w-0 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4 max-sm:px-4">
         <div className="min-w-0">
           <h2 data-ui="surface-title" className="display text-xl font-semibold tracking-[-.02em] text-ink">{title}</h2>
@@ -840,11 +873,12 @@ installApiFetch();
 
 /** uiMoi: cờ THP_UI_MOI (máy chủ đọc, app/page.tsx truyền xuống). Tắt thì giao diện y như cũ. */
 /** snapshotAt: giờ chụp số liệu của bản chỉ xem (THP_SNAPSHOT_AT, app/page.tsx); không có thì không hiện dòng giờ chụp. */
-export default function Dashboard({ user, initialView, demo = false, uiMoi = false, snapshotAt = null }: { user: SessionUser; initialView?: string; demo?: boolean; uiMoi?: boolean; snapshotAt?: string | null }) {
+export default function Dashboard({ user, initialView, initialPath, demo = false, uiMoi = false, snapshotAt = null }: { user: SessionUser; initialView?: string; initialPath?: string; demo?: boolean; uiMoi?: boolean; snapshotAt?: string | null }) {
   const [workBoss, setWorkBoss] = useState(false);
   useEffect(() => { let live = true; fetch('/api/giao-viec/me', { cache: 'no-store' }).then(r => r.json() as Promise<{ boss?: boolean }>).then(d => { if (live) setWorkBoss(d.boss === true); }).catch(() => {}); return () => { live = false; }; }, []);
   // KPI team: chủ hệ thống đặt; leader / mentor / giám đốc xem KPI team mình cầm (05/11/2026). Các tab Giao việc khác theo người được giao việc.
-  const canNavigate = useCallback((id: string) => id === 'giao-viec-kpi' ? workBoss || ['director', 'lead', 'mentor'].includes(user.role) : id.startsWith('giao-viec') ? workBoss : canView(user, id), [workBoss, user]);
+  // Trang nhân sự (people, person, org, levels, recruit) ở web nhân sự: bản demo không có web đó nên ô tìm không đưa ra (G1b bước 3, 06/12/2026).
+  const canNavigate = useCallback((id: string) => demo && id in CRM_VIEWS ? false : id === 'giao-viec-kpi' ? workBoss || ['director', 'lead', 'mentor'].includes(user.role) : id.startsWith('giao-viec') ? workBoss : canView(user, id), [workBoss, user, demo]);
   setSnapshotScope(user.userId);
   // Trang mở thẳng bằng ?view= chỉ biết ở trình duyệt: phần phụ thuộc trang hiện tại ngoài Suspense (thanh tab bộ phận) vẽ sau khi gắn để khớp HTML máy chủ.
   const [mounted, setMounted] = useState(false);
@@ -854,14 +888,22 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
   // Giao diện mới đợt 3: khung nổi (Dialog, Sheet, Popover, Select, Menu) portal ra <body>, nằm ngoài .ui-moi; gắn cờ ở <html> để globals.css phủ được. Cờ tắt thì không gắn.
   useEffect(() => { if (!uiMoi) return; const root = document.documentElement; root.classList.add('ui-moi-root'); return () => root.classList.remove('ui-moi-root'); }, [uiMoi]);
   // App iOS mở thẳng một trang qua ?view=…; trang không có quyền sẽ về Điều khiển trung tâm như thường.
+  // Mỗi trang có đường dẫn như thư mục (anh Vũ 04/12/2026), ví dụ /giao-viec/cai-dat-bao-cao: mở thẳng, F5, Quay lại đều đúng trang.
+  // Link cũ ?view=… và #… vẫn chạy (đường dẫn trống hoặc lạ thì đọc như trước).
+  const [startRoute] = useState(() => { const p = typeof window === 'undefined' ? initialPath : window.location.pathname; return p ? routeOfPath(p) : undefined; });
   const [view, setView] = useState<View>(() => {
-    const v = typeof window === 'undefined' ? initialView : new URLSearchParams(window.location.search).get('view');
+    const fromPath = startRoute && (startRoute.view.startsWith('giao-viec') || canView(user, startRoute.view)) ? startRoute.view : undefined;
+    const v = fromPath ?? (typeof window === 'undefined' ? initialView : new URLSearchParams(window.location.search).get('view'));
     if (user.role === 'mentor' && !user.teamScope) return v === 'security' ? v : 'mentor';
     if (v === 'overview-moi' && !uiMoi) return 'center';
     if (!v && uiMoi && canView(user, 'overview-moi')) return 'overview-moi';
     return v && navigation.some((n) => n.id === v) && !(v in CRM_VIEWS) ? (v as View) : 'center';
   });
   setPageDept(PAGE_DEPT.get(view) ?? null);
+  // Mở thẳng đường dẫn trang nhân sự (vd /nhan-su): chuyển sang trang đó trên web nhân sự, không rơi về Điều hành (G1b bước 3).
+  useEffect(() => {
+    if (!demo && startRoute && startRoute.view in CRM_VIEWS && canView(user, startRoute.view)) window.location.replace(`${CRM_URL}/?view=${CRM_VIEWS[startRoute.view]}`);
+  }, [demo, startRoute, user]);
   // Bấm tên ở bảng nào cũng sang trang Hồ sơ nhân sự (anh Vũ 09/11/2026); chỉ chủ hệ thống. Nhớ trang cũ cho nút Quay lại.
   const profileOn = canView(user, 'ho-so');
   useLayoutEffect(() => { setProfileEnabled(profileOn); }, [profileOn]);
@@ -873,7 +915,7 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
     lastProfileAt.current = profileTarget.at;
     if (view !== 'ho-so') { setProfileBack(view); setView('ho-so'); window.scrollTo({ top: 0 }); }
   }, [profileTarget, view]);
-  const [openDept, setOpenDept] = useState<string>();
+  const [openDept, setOpenDept] = useState<string | undefined>(() => startRoute?.dept);
   const deptOf = (v: View) => firstDeptOf(v, openDept);
   const activeDept = deptOf(view)?.key;
   useEffect(() => {
@@ -885,6 +927,35 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
     window.addEventListener('hashchange', readHash);
     return () => window.removeEventListener('hashchange', readHash);
   }, [user, uiMoi]);
+  // Đổi trang thì đổi đường dẫn trên thanh địa chỉ (lần đầu thay tại chỗ, bỏ ?view= cũ; các lần sau thêm vào lịch sử để nút Quay lại đi đúng trang).
+  const firstSync = useRef(true);
+  // Mở tới một khối (ô Tìm mọi thứ đợt 2): đường dẫn mới mang #ma-khoi để F5 và dán link vẫn tới đúng khối.
+  const pendingHash = useRef<string | null>(null);
+  useEffect(() => {
+    const r = routeOf(view, activeDept);
+    if (!r) return;
+    const url = new URL(window.location.href), had = url.searchParams.has('view');
+    url.searchParams.delete('view');
+    if (firstSync.current) {
+      firstSync.current = false;
+      if (url.pathname !== r.path || had) { url.pathname = r.path; window.history.replaceState(window.history.state, '', url); }
+      return;
+    }
+    if (url.pathname !== r.path) { url.pathname = r.path; url.hash = pendingHash.current ?? ''; window.history.pushState(null, '', url); }
+    pendingHash.current = null;
+  }, [view, activeDept]);
+  useEffect(() => {
+    const onPop = () => {
+      const r = routeOfPath(window.location.pathname);
+      if (!r || !(r.view.startsWith('giao-viec') || canView(user, r.view)) || r.view in CRM_VIEWS) return;
+      setOpenDept(r.dept); setView(r.view as View);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [user]);
+  // Ô Tìm mọi thứ: Ctrl K / ⌘K hoặc "/" ở mọi trang, hay bấm ô Tìm ở thanh trên.
+  const [findOpen, setFindOpen] = useState(false);
+  useFindEverythingKey(() => setFindOpen(true));
   // Vai trò bắt buộc 2 lớp mà chưa bật: chỉ được vào trang Bảo mật cho tới khi bật xong.
   const gated = user.mfaRequired && !user.mfaEnabled && view !== 'security';
   // Báo trang vừa mở cho nhật ký hoạt động (một dòng mỗi lần đổi trang).
@@ -897,6 +968,15 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
   const hrUnit = selectedUnit?.branchOnly ? null : selectedUnit;
   const mktLens = useMktTeam();
   const branch = useBranch();
+  // Sổ lượt xem (sổ đêm bước 2): lượt mở trang kèm bộ lọc, đổi bộ lọc, thông số bấm / nhìn. Cùng điều kiện với nhật ký hoạt động.
+  const logPeriod = usePeriod();
+  const [logPos] = usePosIds();
+  useViewLog(view, {
+    period: logPeriod.preset === 'custom' ? `${logPeriod.start}..${logPeriod.end}` : logPeriod.preset,
+    posIds: logPos,
+    team: hrUnit && hrUnit.id.length <= 80 ? `${team}:${hrUnit.id}` : team,
+    dept: activeDept ?? '',
+  }, !(gated || user.role === 'mentor' && !user.teamScope));
   // Chế độ trình chiếu: toàn màn hình, ẩn khung, phóng chữ; ← → chuyển trang báo cáo, Esc thoát.
   const [presenting, setPresenting] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -935,7 +1015,6 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
     return () => { window.removeEventListener('keydown', onKey); document.removeEventListener('fullscreenchange', onFs); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [presenting, view]);
-  const [searchDraft, setSearchDraft] = useState('');
   // Nhóm menu đang mở (nhớ theo trình duyệt) và số nhanh của nhóm CSKH.
   // Khởi tạo rỗng để HTML máy chủ và lần render đầu trên máy khách giống nhau (tránh lỗi hydration); đọc localStorage sau khi mount.
   const [navOpen, setNavOpen] = useState<Record<string, boolean>>({});
@@ -953,6 +1032,13 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
   // Nút Tất cả / Sale / CSKH chỉ ở trang chung (Tổng quan…); vào riêng Sale, CSKH, Marketing, Vận đơn thì ẩn nút và bỏ lựa chọn,
   // trang tự tính theo bộ phận của nó (anh Vũ 04/11/2026: "khi tôi ấn vào bộ phận sale riêng, thì bỏ cái đó đi").
   const deptPage = !!activeDept && DEPT_PAGE_KEYS.includes(activeDept);
+  // Hàng "Đang xem" (khung mới G2): trang khai bộ lọc nào ở lib/shared/bo-loc-trang.ts thì hàng giữ bộ lọc đó, ô chọn trong trang tự ẩn.
+  const barFilters = boLocCua(view);
+  // Màn hình TV của Điều hành chỉ có ở màn từ 1280px (center-view.tsx).
+  const tvRoom = useMediaQuery('(min-width: 1280px)');
+  const barOn = !presenting && user.role !== 'mentor' && barFilters.length > 0;
+  const barKey = barOn ? barFilters.join(',') : '';
+  const barOwns = useMemo(() => new Set<BoLoc>(barKey ? (barKey.split(',') as BoLoc[]) : []), [barKey]);
   useEffect(() => { if (deptPage && lockedTeam === 'all' && !hrUnit && team !== 'all') setTeam('all'); }, [deptPage, view]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!canView(user, view)) {
@@ -969,7 +1055,11 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
     if (user.role === 'mentor' && !user.teamScope) return;
     const tick = () => {
       void fetch(`/api/reports/cskh-badge?posIds=${encodeURIComponent(badgePosKey)}`, { cache: 'no-store' }).then((r) => r.ok ? r.json() as Promise<{ callsToday: number; over20: number }> : null).then((b) => { if (b) setCskhBadge(b); }).catch(() => undefined); };
-    tick(); const t = setInterval(tick, 120000); return () => clearInterval(t);
+    // Tab ẩn thì không hỏi (A4, 09/12/2026); hiện lại sau hơn 2 phút thì hỏi ngay một lần.
+    let last = Date.now();
+    const visibleTick = () => { if (document.visibilityState === 'visible' && Date.now() - last >= 120000) { last = Date.now(); tick(); } };
+    tick(); const t = setInterval(visibleTick, 120000); document.addEventListener('visibilitychange', visibleTick);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', visibleTick); };
   }, [user.role, user.teamScope, badgePosKey]);
   const [data, setData] = useState<Dataset>(emptyData);
   const [filters, setFilters] = useState<Filters>(() => ({
@@ -1043,12 +1133,17 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
   const backfillStop = useRef(false);
   const [stoppingBackfill, setStoppingBackfill] = useState(false);
 
+  // Vỏ web chỉ cần giờ đồng bộ: bản nhẹ (07/12/2026). Số đếm đơn nguồn chỉ trang Cài đặt hiện, nên chỉ ở đó mới lấy bản đủ;
+  // bản nhẹ gộp vào số đếm đã có, không xoá.
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const refreshRawSync = async () => {
     try {
-      const response = await fetch('/api/sync/pos', { cache: 'no-store' });
+      const full = viewRef.current === 'config';
+      const response = await fetch(full ? '/api/sync/pos' : '/api/sync/pos?lite=1', { cache: 'no-store' });
       if (!response.ok) return;
       const rows = await response.json() as RawSyncRow[];
-      setRawSync(Object.fromEntries(rows.map((r) => [r.posId, r])));
+      setRawSync((prev) => Object.fromEntries(rows.map((r) => [r.posId, { ...prev[r.posId], ...r }])));
     } catch { /* The source warehouse may not yet be available. */ }
   };
   const syncRecentAll = async (manual = false) => {
@@ -1072,7 +1167,7 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
       setLastAutoSyncAt(completedAt);
       setRawRefresh((value) => value + 1);
       if (manual) {
-        if (failed) notify(`Đã cập nhật ${updated}/6 POS; ${failed} POS chưa phản hồi và sẽ thử lại sau 5 phút.`, 'error');
+        if (failed) notify(`Đã cập nhật ${updated}/${POS.length} POS; ${failed} POS chưa phản hồi và sẽ thử lại sau 5 phút.`, 'error');
         else toast(`Đã cập nhật số liệu từ ${updated} POS`);
       }
     } finally {
@@ -1259,9 +1354,9 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
           const day = today();
           setFilters((f) => ({ ...f, start: day, end: day }));
           const issues: string[] = [];
-          if ((loaded.quality?.connectedPos ?? 0) < 6)
+          if ((loaded.quality?.connectedPos ?? 0) < POS.length)
             issues.push(
-              `mới kết nối ${loaded.quality?.connectedPos ?? 0}/6 POS`,
+              `mới kết nối ${loaded.quality?.connectedPos ?? 0}/${POS.length} POS`,
             );
           if (loaded.quality?.missingConfirmed)
             issues.push(
@@ -1308,6 +1403,7 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
     void Promise.resolve().then(() => checkConnection());
     void Promise.resolve().then(() => refreshRawSync());
   }, [user.role, user.teamScope]);
+  useEffect(() => { if (view === 'config') void refreshRawSync(); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // Đồng bộ định kỳ do bộ lập lịch trên Cloudflare đảm nhiệm (5 phút/lần); trình duyệt chỉ làm mới số liệu.
   useEffect(() => {
     if (user.role === 'mentor' && !user.teamScope) return;
@@ -1366,9 +1462,16 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
   const products = useMemo(() => productRows(data, filters), [data, filters]);
   const upsell = useMemo(() => upsellSummary(data, filters), [data, filters]);
   const title = navigation.find((n) => n.id === view)?.label ?? '';
+  // Tên trang đã hiện ở thanh trên: PageHeader trong trang trùng tên thì không vẽ lần nữa (khung mới G2, tên trang ≤ 2 lần).
+  const pageNames = useMemo(() => {
+    const r = mounted ? routeOf(view, activeDept) : undefined;
+    const last = r?.trail[r.trail.length - 1];
+    const dept = r?.dept ? r.trail[0] : undefined;
+    return mounted ? [title, ...(last ? [last, ...(dept ? [`${last} ${dept}`] : [])] : [])] : [];
+  }, [mounted, view, activeDept, title]);
   const lastSyncIso = Object.values(rawSync).map((r) => r.fetchedAt).filter(Boolean).sort().at(-1) ?? null;
   const initials = (name: string) => name.trim().split(/\s+/).slice(-2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
-  const SELF_HEADED: View[] = ['giao-viec', 'giao-viec-chat', 'giao-viec-hop', 'giao-viec-zalo', 'giao-viec-kpi', 'giao-viec-bao-cao', 'mentor', 'returns', 'growth', 'ho-so', 'tasks', 'custom', 'center', 'overview', 'overview-moi', 'customers', 'dormant', 'repurchase', 'batches', 'monthly', 'shift', 'compare', 'raw-orders', 'pipeline', 'van-don', 'calls', 'origin', 'cskh-overview', 'sale-overview', 'care', 'cskh-kpi', 'sale-kpi', 'sale-teams', 'cskh-teams', 'cskh-analytics', 'sale-analytics', 'sale-quality', 'mkt-roas', 'customer360', 'products', 'people', 'person', 'levels', 'org', 'marketing', 'recruit', 'security', 'audit', 'dispatch', 'ai-ask', 'uncounted'];
+  const SELF_HEADED: View[] = ['luong', 'giao-viec', 'giao-viec-chat', 'giao-viec-hop', 'giao-viec-zalo', 'giao-viec-kpi', 'giao-viec-bao-cao', 'mentor', 'returns', 'growth', 'ho-so', 'tasks', 'custom', 'center', 'overview', 'overview-moi', 'customers', 'dormant', 'repurchase', 'batches', 'monthly', 'shift', 'compare', 'raw-orders', 'pipeline', 'van-don', 'calls', 'origin', 'cskh-overview', 'sale-overview', 'care', 'cskh-kpi', 'sale-kpi', 'sale-teams', 'cskh-teams', 'cskh-analytics', 'sale-analytics', 'sale-quality', 'mkt-roas', 'customer360', 'products', 'people', 'person', 'levels', 'org', 'marketing', 'recruit', 'security', 'audit', 'thoi-quen-xem', 'dispatch', 'ai-ask', 'uncounted'];
   const changeFilters = (patch: Partial<Filters>) =>
     setFilters((f) => ({ ...f, ...patch }));
   const setPeriodChoice = (choice: string) => {
@@ -1465,7 +1568,9 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
     const fetched = rawSync[p.id]?.fetchedAt ?? null;
     const err = shops.find((sh) => sh.id === p.id)?.lastError ?? null;
     const stale = !fetched || Date.now() - Date.parse(fetched) > 15 * 60000;
-    return { id: p.id, name: p.name, fetched, reason: err ? 'lỗi API' : !fetched ? 'chưa đồng bộ' : stale ? `cũ ${Math.round((Date.now() - Date.parse(fetched)) / 60000)} phút` : '', bad: Boolean(err) || stale };
+    // POS thêm sau chưa ghép Shop ID (01/12/2026): "chưa kết nối", không tính là lỗi / chậm.
+    if (isUnconnectedNewPos(p.id, fetched, err)) return { id: p.id, name: p.name, fetched, reason: 'chưa kết nối', bad: false, unconnected: true };
+    return { id: p.id, name: p.name, fetched, reason: err ? 'lỗi API' : !fetched ? 'chưa đồng bộ' : stale ? `cũ ${Math.round((Date.now() - Date.parse(fetched)) / 60000)} phút` : '', bad: Boolean(err) || stale, unconnected: false };
   });
   const badPos = posHealth.filter((p) => p.bad);
   const syncState: 'ok' | 'warn' | 'bad' = badPos.length === 0 ? 'ok' : badPos.length >= 3 ? 'bad' : 'warn';
@@ -1496,7 +1601,11 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
       ? visibleDepts.filter((d) => g.depts!.includes(d.key)).map((d) => ({ d, tabs: layoutFor(d.key, (id) => canNavigate(id)).flatMap((s) => s.tabs) })).filter((x) => x.tabs.length)
         .map(({ d, tabs }) => ({ id: tabs[0][0] as View, label: d.label, icon: DEPT_ICONS[d.key], deptKey: d.key, match: tabs.map(([id]) => id as View) }))
       : g.ids.filter((id) => canNavigate(id)).map((id) => { const n = navigation.find((x) => x.id === id)!; return id === 'people' ? { ...n, match: ['people', 'person'] as View[] } : n; }),
-  })).filter((g) => g.items.length), [canNavigate, visibleDepts]);
+  })).filter((g) => g.items.length).map((g) => {
+    // Nhóm chỉ còn một mục (Khách hàng, Giao việc, Cài đặt) hiện thẳng mục đó; nhóm một dòng có tab (Điều hành, Báo cáo & AI) gom các trang vào một mục.
+    if (g.solo && g.items.length > 1) return { ...g, items: [{ ...g.items[0], label: g.title, match: g.items.flatMap((n: NavItem) => n.match ?? [n.id]) }] as NavItem[] };
+    return { ...g, items: g.items as NavItem[], solo: g.solo || (g.items.length === 1 && !g.accent) };
+  }), [canNavigate, visibleDepts]);
   const navCounts: NavCounts = {
     ...(cskhBadge && canView(user, 'calls') ? { calls: { value: cskhBadge.callsToday, title: 'Cuộc gọi CSKH hôm nay' }, care: { value: cskhBadge.over20, hot: true, title: 'Khách quá 20 ngày chưa note' } } : {}),
   };
@@ -1517,15 +1626,39 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
   const stay = isOwner(user) && !user.actingAs;
   useStayOnReload(stay, view, cfgSection);
   useEffect(() => { if (stay) { const c = savedSettingsSection('config'); if (c && view === 'config') setCfgSection(c as SettingsSection); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Ô Tìm mọi thứ đợt 2 (06/12/2026): mở trang của khối, mở mục Cài đặt nếu cần, cuộn tới khối và nháy viền 2 giây.
+  const openBlock = (blk: PageBlock, deptKey?: string) => {
+    if (blk.section) setCfgSection(blk.section);
+    if (view === blk.view) { const url = new URL(window.location.href); url.hash = blk.id; window.history.replaceState(window.history.state, '', url); }
+    else pendingHash.current = blk.id;
+    goTo(blk.view as View, deptKey);
+    focusAfterNav(blk.target ?? blk.id, blk.hint);
+  };
+  // Tab con (Hỏi AI, Vận đơn): trang đọc gợi ý tab lúc dựng, nên khi F5 / dán link phải đặt gợi ý trước khi trang con dựng lần đầu.
+  useState(() => { if (typeof window !== 'undefined') { const r = routeOfPath(window.location.pathname), blk = r && blockOf(r.view, window.location.hash); if (blk?.hint) setNavHint(blk.hint); } });
+  // Địa chỉ có #ma-khoi (F5, dán link, Quay lại): đặt sau phần giữ mục Cài đặt khi F5 để mục của khối thắng.
+  useEffect(() => {
+    const readBlock = () => {
+      const r = routeOfPath(window.location.pathname), blk = r && blockOf(r.view, window.location.hash);
+      if (!blk || !canNavigate(blk.view)) return;
+      if (blk.section) setCfgSection(blk.section);
+      focusAfterNav(blk.target ?? blk.id);
+    };
+    readBlock();
+    window.addEventListener('hashchange', readBlock);
+    return () => window.removeEventListener('hashchange', readBlock);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const pills = useSettingsPills(view === 'config' && isOwner(user));
   const updatedText = !gated && view === 'raw-orders'
     ? dateText(rawSync[rawPosId]?.fetchedAt ?? null)
     : data.mode === 'empty' ? dateTimeText(lastSyncIso)
     : data.mode === 'demo' ? 'minh họa' : dateText(data.updatedAt);
-  // [khối chung Cài đặt] Khối "Kết nối 6 POS" dùng chung cho bố cục cũ và bố cục kiểu mới (cờ THP_UI_MOI): cùng JSX, dựng MỘT lần
+
+  // [khối chung Cài đặt] Khối "Kết nối POS" dùng chung cho bố cục cũ và bố cục kiểu mới (cờ THP_UI_MOI): cùng JSX, dựng MỘT lần
   // (trong khối có nút ghi backfillStop.current) rồi hai bố cục cùng đặt biến này. Chỉ dựng khi đang mở mục Dữ liệu Pancake.
   const cfgPosConnect = view === 'config' && cfgSection === 'data' ? (<Surface
-            title="Kết nối 6 POS"
+            id="ket-noi-pos"
+            title={`Kết nối ${POS.length} POS`}
             description="Kiểm tra API trước, sau đó chọn đúng mã cửa hàng cho từng POS"
           >
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
@@ -1757,6 +1890,7 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
   // ===== Bố cục kiểu mới trang Cài đặt (cờ THP_UI_MOI; plan "giao diện mới cả trang trong" 27/11/2026). Cờ tắt thì hàm này không được gọi. =====
   // Trang đầu: đầu trang PageHeadMoi → mục lục SettingsHub như cũ. Đang mở một mục: đầu trang PageHeadMoi (tên mục, một dòng phạm vi)
   // → hàng nút tròn chọn mục (chính SettingsHub, cùng onOpen) → khối chính của mục → các phần phụ dài thu gọn bằng FoldBlock.
+  // id khối (tai-khoan, lich-dong-bo, canh-bao-telegram, sao-luu) giữ như bố cục cũ để ô Tìm mọi thứ cuộn tới được.
   const cfgOpen = (section: SettingsSection) => section === 'me' ? goTo('security') : setCfgSection(section);
   const cfgMoi = (sec: SettingsSection | null) => {
     if (sec === null) return (
@@ -1770,23 +1904,24 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
       <FoldBlock key={key} title={title} summary={summary} storageKey={`ui-moi:cai-dat:${key}`}>{child}</FoldBlock>
     );
     const main = sec === 'team' ? <TeamSheetPanel />
+      : sec === 'luong' ? <LuongSettingsPanel />
       : sec === 'kpi' ? <><DeptPosKpiPanel canEdit={isOwner(user)} /><TargetsPanel canEdit={isOwner(user)} /></>
       : sec === 'data' ? cfgPosConnect
-      : sec === 'alert' ? <AlertPanel Surface={Surface} />
-      : sec === 'sys' ? <BackupPanel Surface={Surface} />
+      : sec === 'alert' ? <div id="canh-bao-telegram"><AlertPanel Surface={Surface} /></div>
+      : sec === 'sys' ? <div id="sao-luu"><BackupPanel Surface={Surface} /></div>
       : sec === 'look' ? <CritterSettingPanel Surface={Surface} demo={demo} />
       : null;
     const folds = sec === 'team' ? [
       fold('team-status', 'Trạng thái nhân viên', <StaffStatusPanel />),
       fold('team-perm', 'Sơ đồ quyền', <PermissionTreePanel />),
       fold('team-mkt', 'Team Marketing', <MarketingTeamsPanel />),
-      fold('team-users', 'Tài khoản & phân quyền', <UsersPanel currentUser={user} Surface={Surface} />, pill?.text),
+      fold('team-users', 'Tài khoản & phân quyền', <div id="tai-khoan"><UsersPanel currentUser={user} Surface={Surface} /></div>, pill?.text),
       fold('team-hr', 'Liên kết web nhân sự', <HrSyncPanel />),
     ] : sec === 'kpi' ? [
       fold('kpi-holidays', 'Ngày lễ cố định trong năm', <HolidaysPanel canEdit={isOwner(user)} />),
       fold('kpi-metric', 'Cách tính tỷ lệ chốt, hoàn, mua thành công', <MetricChangesCard />),
     ] : sec === 'data' ? [
-      fold('data-sched', 'Đồng bộ nền', <SchedulerPanel Surface={Surface} />, pill?.text),
+      fold('data-sched', 'Đồng bộ nền', <div id="lich-dong-bo"><SchedulerPanel Surface={Surface} /></div>, pill?.text),
       fold('data-catalog', 'Danh mục dữ liệu Pancake có thể kéo về', <CatalogPanel />),
     ] : sec === 'alert' ? [
       fold('alert-watch', 'Canh gác 24/7', <WatchPanel />),
@@ -1820,7 +1955,7 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
         </SidebarContent>
         <SidebarFooter className="px-3 pb-4 pt-1">
           <div className="mb-2 flex items-center justify-between gap-2 sm:hidden"><span className="text-[11px] text-[var(--sb-ink-2)]">Giao diện</span><ThemeSwitch /></div>
-          <SidebarStatus good={6 - badPos.length} bad={badPos.map((p) => ({ name: p.name, reason: p.reason }))}
+          <SidebarStatus good={posHealth.filter((p) => !p.bad && !p.unconnected).length} bad={badPos.map((p) => ({ name: p.name, reason: p.reason }))}
             sub={data.mode === 'demo'
               ? 'Chờ kết nối nguồn dữ liệu'
               : data.mode === 'empty'
@@ -1837,33 +1972,34 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
         {/* Bản thử (giao diện mới / demo / bản chụp chỉ xem): không khoá màn hình với ai, gỡ cả trạng thái đã khoá cũ (lib/auth/idle-pause.ts, 27/11/2026); web thật như cũ. */}
         {idleLockOff({ uiMoi, demo, snapshotAt }) ? <IdleLockOff /> : <IdleLock paused={idleLockPaused({ presenting, owner: user.role === 'owner', uiMoi, demo, snapshotAt })} owner={user.role === 'owner'} onLogout={async () => { await clearSnapshots(); await fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/login'; }} />}
         {user.role !== 'owner' && <Watermark text={`${user.displayName} · ${user.email} · ${today()}`} />}
-        {/* Màn 1280–1440 (có thanh bên): tên web chỉ hiện từ 1700px, chữ "Trình chiếu" từ 2xl, để thanh trên không tràn (QA 08/10). */}
+        {/* Thanh trên gọn (khung mới G2, anh Vũ ok 06/12/2026): menu, tên trang, tìm, đồng bộ, "Thêm", tài khoản. Bộ lọc xuống hàng "Đang xem". */}
         {!presenting && <header className="topbar">
           {!uiMoi && <SidebarTrigger className="shrink-0 text-ink-2" aria-label="Mở / đóng menu" />}
-          <div className="hidden items-baseline gap-2 min-[1700px]:flex">
-            <strong className="whitespace-nowrap text-[12.5px] font-bold tracking-[.08em] text-ink">TỔNG HỢP POS</strong>
-            <span className="whitespace-nowrap text-[11px] text-ink-3">CSKH & Sale</span>
-          </div>
+          {(() => {
+            const r = mounted ? routeOf(view, activeDept) : undefined;
+            const home = r?.dept && r.trail.length > 1 ? deptHome(r.dept, canNavigate) : undefined;
+            const trail = r?.trail ?? [title];
+            return (
+              <nav aria-label="Trang đang mở" className="page-trail">
+                {trail.map((t, i) => <Fragment key={t}>{i > 0 && <ChevronRight size={15} className="shrink-0 text-ink-4" aria-hidden="true" />}{i === 0 && trail.length > 1 && home && home.view !== view
+                  ? <button type="button" className="link tap shrink-0 text-ink-3 hover:text-ink" onClick={() => goTo(home.view as View, home.dept)}>{t}</button>
+                  : <span className={i === trail.length - 1 ? 'min-w-0 truncate text-ink' : 'shrink-0 text-ink-3'} aria-current={i === trail.length - 1 ? 'page' : undefined}>{t}</span>}</Fragment>)}
+              {mounted && barFilters.includes('ky') && <span className="num ml-1 hidden shrink-0 text-[12px] font-normal text-ink-3 lg:inline">{logPeriod.preset !== 'custom' && logPeriod.preset in PRESETS ? `${PRESETS[logPeriod.preset as PresetKey]} · ` : ''}{logPeriod.start.split('-').reverse().slice(0, 2).join('/')}{logPeriod.end !== logPeriod.start ? ` – ${logPeriod.end.split('-').reverse().join('/')}` : ''}</span>}
+              </nav>
+            );
+          })()}
           {user.role !== 'mentor' && <>
-          <form className="relative mx-auto hidden w-full min-w-0 max-w-xs md:block lg:max-w-sm" onSubmit={(e) => { e.preventDefault(); setSearchQuery(searchDraft.trim()); setView('customers'); }}>
-            <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden="true" />
-            <input value={searchDraft} onChange={(e) => setSearchDraft(e.target.value)} placeholder="Tìm khách theo SĐT hoặc tên…" aria-label="Tìm khách theo số điện thoại hoặc tên"
-              className="field pl-8" />
-          </form>
-          <button type="button" className="btn icon ml-auto md:hidden" title="Tìm khách" aria-label="Tìm khách" onClick={() => setView('customers')}><Search size={15} /></button>
-          {user.team === 'all' && !deptPage && <TeamSwitch size="sm" />}
-          <BranchSwitch />
-          {(canView(user, 'sale-teams') || canView(user, 'cskh-teams') || canView(user, 'van-don')) && <HrTeamPicker section={activeDept} />}
-          {/* Trang Vận đơn không dùng bộ lọc trạng thái, và Vận đơn không có chữ "chốt" (anh Vũ 10/10/2026). */}
-          {view !== 'van-don' && <GlobalStatusFilter className="hidden md:inline-flex" />}
-          <MetricSettingsButton className="hidden lg:inline-flex" />
-          <SyncPill lastSyncAt={lastSyncIso} state={syncState} detail={syncDetail} busy={refresh.busy} className="hidden xl:inline-flex" />
-          <button type="button" onClick={startPresenting} title="Trình chiếu toàn màn hình (Esc để thoát)" aria-label="Trình chiếu toàn màn hình"
-            className="btn primary hidden md:inline-flex 2xl:px-3 max-2xl:w-8 max-2xl:px-0">
-            <MonitorPlay size={14} /><span className="hidden 2xl:inline">Trình chiếu</span>
+          <button type="button" className="field relative ml-auto hidden w-full min-w-0 max-w-xs cursor-text items-center gap-2 pl-2.5 text-left text-ink-3 md:flex lg:max-w-sm" onClick={() => setFindOpen(true)} aria-label="Tìm mọi thứ (Ctrl K)">
+            <Search size={14} className="shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">Tìm trang, nhân viên, khách, đơn…</span>
+            <kbd className="shrink-0 rounded border border-line px-1.5 text-[11px]">Ctrl K</kbd>
           </button>
+          <button type="button" className="btn icon ml-auto md:hidden" title="Tìm mọi thứ" aria-label="Tìm mọi thứ" onClick={() => setFindOpen(true)}><Search size={15} /></button>
+          <SyncPill lastSyncAt={lastSyncIso} state={syncState} detail={syncDetail} busy={refresh.busy} className="hidden lg:inline-flex" />
           </>}
-          <ThemeSwitch className="hidden sm:inline-flex" />
+          {user.role === 'mentor' && <span className="ml-auto" />}
+          <ThemMenu onPresent={user.role !== 'mentor' ? startPresenting : undefined} onTv={view === 'center' && tvRoom ? () => window.dispatchEvent(new Event('thp-tv')) : undefined} showMetrics={user.role !== 'mentor'}
+              onCopyPath={() => { const r = routeOf(view, activeDept); const blk = blockOf(view, window.location.hash); const url = window.location.origin + (r?.path ?? window.location.pathname) + (blk ? `#${blk.id}` : ''); void navigator.clipboard?.writeText(url).then(() => toast('Đã sao chép đường dẫn')).catch(() => toast(url)); }} />
           <div className="user">
             <button type="button" title="Bảo mật tài khoản" aria-label="Bảo mật tài khoản" onClick={() => setView('security')} className="grid size-[26px] max-md:size-8 pointer-coarse:size-8 place-items-center rounded-full bg-primary text-[10.5px] font-semibold tracking-[.02em] text-primary-ink transition-colors duration-[var(--dur)] hover:bg-primary-2">{initials(user.displayName)}</button>
             <div className="hidden max-w-40 whitespace-nowrap leading-[1.15] 2xl:block [&>div]:truncate" title={`${ROLE_LABELS[user.role]}${user.title ? ` · ${user.title}` : ''}`}>
@@ -1898,8 +2034,9 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
         <LongWaitNote />
         <RefreshStick busy={refresh.busy} />
         <main className={`${refreshClass} ${presenting ? 'w-full px-8 pb-20 pt-6' : 'mx-auto w-full max-w-[1360px] 2xl:max-w-[2400px] px-4 pt-4 pb-[calc(88px+env(safe-area-inset-bottom,0px))] sm:pt-6 md:px-6 md:pb-12'}`} style={presenting ? { zoom: 1.15 } : undefined}>
+          <DangXemOwner value={barOwns}><PageTitleCtx.Provider value={pageNames}>
           {snapshotAt && <p className="snapshot-line mb-3" role="note">Số liệu chụp lúc {dateTimeText(snapshotAt)} · bản chỉ xem, không cập nhật thêm</p>}
-          {team !== 'all' && !hrUnit && !['config', 'audit'].includes(view) && (
+          {team !== 'all' && !hrUnit && !['config', 'audit', 'thoi-quen-xem'].includes(view) && (
             <div className="notice warn mb-4 items-center justify-between" role="status">
               <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />
               {PAGE_DEPT.get(view) && PAGE_DEPT.get(view) !== team ? <span><strong>Trang {TEAM_LABELS[PAGE_DEPT.get(view)!]} đang chọn {TEAM_LABELS[team]}</strong>: chỉ tính người vừa thuộc {TEAM_LABELS[PAGE_DEPT.get(view)!]} vừa thuộc {TEAM_LABELS[team]}. Bấm &quot;Tất cả&quot; hoặc &quot;{TEAM_LABELS[PAGE_DEPT.get(view)!]}&quot; ở thanh trên để xem số.</span>
@@ -1909,7 +2046,7 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
           )}
           {mktLens && <output className="notice warn mb-4">Đang xem team MKT {mktLens.name}: chỉ tính đơn có Marketer thuộc team này, Sale và CSKH là người chốt các đơn đó.</output>}
           {branch && <div className="notice warn mb-4" role="status">Trang này chưa lọc đầy đủ theo chi nhánh: các khối MKT, xu hướng và Theo team vẫn có thể hiện số Tổng.</div>}
-          {hrUnit && !['config', 'audit'].includes(view) && (
+          {hrUnit && !['config', 'audit', 'thoi-quen-xem'].includes(view) && (
             <div className="notice warn mb-4 items-center justify-between" role="status">
               <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />
               {UNIT_VIEWS.includes(view)
@@ -1918,6 +2055,17 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
               <button type="button" className="link tap ml-auto shrink-0 text-xs font-semibold underline" onClick={() => setHrUnit(null)}>Bỏ chọn team</button>
             </div>
           )}
+          {(() => {
+            // Hàng tab của nhóm một dòng (Điều hành: Điều hành · Tổng quan POS · Sản phẩm; Báo cáo & AI).
+            const g = TAB_GROUPS.find((x) => x.ids.includes(view));
+            const tabs = g?.ids.filter((id) => canNavigate(id)) ?? [];
+            if (!g || tabs.length < 2 || presenting) return null;
+            return (
+              <nav className="dept-tabs mb-4" aria-label={`Các trang của ${g.title}`}>
+                {tabs.map((id) => <button key={id} type="button" className={`dept-tab ${view === id ? 'is-active' : ''}`} aria-current={view === id ? 'page' : undefined} onClick={() => goTo(id)}>{g.labels?.[id] ?? navigation.find((n) => n.id === id)?.label}</button>)}
+              </nav>
+            );
+          })()}
           {(() => {
             const d = deptOf(view);
             const sections = d ? layoutFor(d.key, (id) => canNavigate(id)) : [];
@@ -1942,6 +2090,9 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
               </nav>
             );
           })()}
+          {barOn && mounted && <DangXemBar filters={barFilters} section={activeDept}
+            deptLabel={deptPage ? DEPT_LAYOUT.find((d) => d.key === activeDept)?.label : undefined}
+            canBoPhan={user.team === 'all'} canTeam={canView(user, 'sale-teams') || canView(user, 'cskh-teams') || canView(user, 'van-don')} />}
           {/* Cài đặt kiểu mới tự có đầu trang (PageHeadMoi) nên không vẽ thêm tiêu đề chung (tránh hai chữ "Cài đặt" chồng nhau). */}
           {!SELF_HEADED.includes(view) && !(uiMoi && view === 'config') && (
             <PageHeader
@@ -1955,7 +2106,7 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
               ) : undefined}
             />
           )}
-          {!['giao-viec', 'giao-viec-chat', 'giao-viec-hop', 'giao-viec-zalo', 'giao-viec-kpi', 'giao-viec-bao-cao', 'mentor', 'growth', 'ho-so', 'custom', 'config', 'center', 'raw-orders', 'overview', 'overview-moi', 'customers', 'repurchase', 'dormant', 'batches', 'monthly', 'shift', 'compare', 'pipeline', 'van-don', 'calls', 'origin', 'cskh-overview', 'sale-overview', 'care', 'cskh-kpi', 'sale-kpi', 'sale-teams', 'cskh-teams', 'cskh-analytics', 'sale-analytics', 'sale-quality', 'mkt-roas', 'customer360', 'products', 'people', 'person', 'levels', 'org', 'marketing', 'recruit', 'security', 'audit', 'dispatch', 'ai-ask', 'uncounted'].includes(view) && (
+          {!['luong', 'giao-viec', 'giao-viec-chat', 'giao-viec-hop', 'giao-viec-zalo', 'giao-viec-kpi', 'giao-viec-bao-cao', 'mentor', 'growth', 'ho-so', 'custom', 'config', 'center', 'raw-orders', 'overview', 'overview-moi', 'customers', 'repurchase', 'dormant', 'batches', 'monthly', 'shift', 'compare', 'pipeline', 'van-don', 'calls', 'origin', 'cskh-overview', 'sale-overview', 'care', 'cskh-kpi', 'sale-kpi', 'sale-teams', 'cskh-teams', 'cskh-analytics', 'sale-analytics', 'sale-quality', 'mkt-roas', 'customer360', 'products', 'people', 'person', 'levels', 'org', 'marketing', 'recruit', 'security', 'audit', 'thoi-quen-xem', 'dispatch', 'ai-ask', 'uncounted'].includes(view) && (
             <Toolbar className="mb-5">
               <span className="px-1.5 text-[12.5px] font-semibold text-ink-2">
                 Bộ lọc
@@ -2032,6 +2183,7 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
           {!gated && view === 'custom' && <CustomReportView uiMoi={uiMoi} />}
           {!gated && view === 'compare' && <CompareView uiMoi={uiMoi} />}
           {!gated && canView(user, view) && view === 'growth' && <GrowthView key={activeDept} navDept={activeDept} uiMoi={uiMoi} />}
+          {!gated && canView(user, view) && view === 'luong' && <LuongView onOpenSettings={!user.actingAs ? () => openSettings('luong') : undefined} />}
           {!gated && canView(user, view) && view === 'ho-so' && <StaffProfilePage uiMoi={uiMoi} onBack={profileBack ? () => { setView(profileBack); setProfileBack(null); } : undefined} />}
           {!gated && view === 'batches' && <BatchesView />}
           {!gated && view === 'raw-orders' && <RawOrdersView onSyncNow={() => { void syncRecentAll(true); }} syncing={autoSyncing} uiMoi={uiMoi} />}
@@ -2048,8 +2200,8 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
           {/* Bỏ hẳn Việc của tôi (anh Vũ 31/10/2026: "xóa hẳn ngay cái việc của tôi"): khối này đọc D1 nhiều nhất kỳ 17/10. */}
           {!gated && view === 'mentor' && canView(user, 'mentor') && <MentorView />}
           {!gated && view === 'care' && <CareView uiMoi={uiMoi} />}
-          {!gated && view === 'cskh-kpi' && canView(user, 'cskh-kpi') && <CskhKpiView uiMoi={uiMoi} />}
-          {!gated && view === 'sale-kpi' && canView(user, 'sale-kpi') && <SaleKpiView uiMoi={uiMoi} />}
+          {!gated && view === 'cskh-kpi' && canView(user, 'cskh-kpi') && <CskhKpiView owner={isOwner(user)} uiMoi={uiMoi} />}
+          {!gated && view === 'sale-kpi' && canView(user, 'sale-kpi') && <SaleKpiView owner={isOwner(user)} uiMoi={uiMoi} />}
           {!gated && view === 'sale-teams' && <TeamGroupsView key="sale" team="sale" owner={isOwner(user)} uiMoi={uiMoi} />}
           {!gated && view === 'cskh-teams' && <TeamGroupsView key="cskh" team="cskh" owner={isOwner(user)} uiMoi={uiMoi} />}
           {!gated && view === 'cskh-analytics' && <CskhAnalyticsView uiMoi={uiMoi} />}
@@ -2069,6 +2221,7 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
           {!gated && canNavigate('giao-viec-kpi') && view === 'giao-viec-kpi' && <GiaoViecKpiView owner={isOwner(user)} onOpen={(v) => goTo(v)} uiMoi={uiMoi} />}
           {!gated && workBoss && view === 'giao-viec-bao-cao' && <GiaoViecBaoCaoView uiMoi={uiMoi} />}
           {!gated && view === 'audit' && isOwner(user) && <AuditView uiMoi={uiMoi} />}
+          {!gated && view === 'thoi-quen-xem' && isOwner(user) && <ThoiQuenXemView />}
           {!gated && view === 'dispatch' && isOwner(user) && <DispatchView />}
           {!gated && uiMoi && view === 'config' && isOwner(user) && cfgMoi(cfgSection)}
           {!gated && !uiMoi && view === 'config' && isOwner(user) && cfgSection === null && (
@@ -2077,16 +2230,18 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
           {!gated && !uiMoi && view === 'config' && isOwner(user) && cfgSection !== null && (
             <div className="space-y-5">
               <SettingsSectionHeader section={cfgSection} onBack={() => setCfgSection(null)} pill={pills[cfgSection]} />
-              {cfgSection === 'team' && <><TeamSheetPanel /><StaffStatusPanel /><PermissionTreePanel /><MarketingTeamsPanel /><UsersPanel currentUser={user} Surface={Surface} /><HrSyncPanel /></>}
+              {cfgSection === 'team' && <><TeamSheetPanel /><StaffStatusPanel /><PermissionTreePanel /><MarketingTeamsPanel /><div id="tai-khoan"><UsersPanel currentUser={user} Surface={Surface} /></div><HrSyncPanel /></>}
+              {cfgSection === 'luong' && <LuongSettingsPanel />}
               {cfgSection === 'kpi' && <><DeptPosKpiPanel canEdit={isOwner(user)} /><TargetsPanel canEdit={isOwner(user)} /><HolidaysPanel canEdit={isOwner(user)} /><MetricChangesCard /></>}
           {cfgSection === 'data' && cfgPosConnect}
-              {cfgSection === 'data' && <><SchedulerPanel Surface={Surface} /><CatalogPanel /></>}
-              {cfgSection === 'alert' && <><AlertPanel Surface={Surface} /><WatchPanel /></>}
-              {cfgSection === 'sys' && <BackupPanel Surface={Surface} />}
+              {cfgSection === 'data' && <><div id="lich-dong-bo"><SchedulerPanel Surface={Surface} /></div><CatalogPanel /></>}
+              {cfgSection === 'alert' && <><div id="canh-bao-telegram"><AlertPanel Surface={Surface} /></div><WatchPanel /></>}
+              {cfgSection === 'sys' && <div id="sao-luu"><BackupPanel Surface={Surface} /></div>}
               {cfgSection === 'look' && <CritterSettingPanel Surface={Surface} demo={demo} />}
             </div>
           )}
           </Suspense>
+          </PageTitleCtx.Provider></DangXemOwner>
         </main>
       </SidebarInset>
       <Dialog open={!!detail} onOpenChange={(open) => !open && setDetail(null)}>
@@ -2233,6 +2388,9 @@ export default function Dashboard({ user, initialView, demo = false, uiMoi = fal
           )}
         </DialogContent>
       </Dialog>
+      {findOpen && <FindEverything open onOpenChange={setFindOpen} can={canNavigate} scope={{ owner: isOwner(user) && !user.actingAs, teamFree: user.team === 'all' && lockedTeam === 'all' && !deptPage, posIds: user.posIds }}
+        onBlock={(blk, r) => openBlock(blk, r.dept)}
+        onRoute={(r: PageRoute) => { if (r.view === 'customers') { const q = takeNavHint('cust.q'); if (q) setSearchQuery(q); } goTo(r.view as View, r.dept); }} />}
       <Toaster />
     </SidebarProvider>
   );

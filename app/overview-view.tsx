@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { POS } from '@/lib/shared/report-model';
+import { POS, isUnconnectedNewPos } from '@/lib/shared/report-model';
 import { addDays, comparePeriod, todayVn } from '@/lib/shared/report-time';
 import { Th,
   ChartCard, Definitions, DeltaPill, Donut, ErrorBox, FoldBlock, HoverReveal, KpiCard, MiniStat, PageHeader, ProgressBar, SegmentedControl, SortTh, Sparkline,
@@ -34,14 +34,16 @@ import { Th,
 import { fetchTargets, type TargetItem } from './targets-panel';
 import { unitFor, useHrUnit, useTeam, withUnit, useMktTeam } from './team-store';
 import { scopedPos, useScope } from './access-store';
+import { useBarOwns } from './dang-xem-bar';
+import { PosVien } from './pos-vien';
 import { downloadDeck, pctText, trieu, vnMoney, vnNum, SLIDE_COLORS, type Deck } from './slide-export';
 import { useApi } from './use-api';
 import { LazyBlock } from './lazy-block';
 import { StaleChip } from './stale-chip';
-import { ReconcileLine } from './reconcile-line';
+import { ReconcileLine, type NightCheck } from './reconcile-line';
 import { PosBadge, PosTile } from './pos-badge';
 
-import { PRODUCT_SEGMENTS, ORDER_ORIGINS, segmentsFor, type ProductSegment, type OrderFilters } from '@/lib/pancake/order-segments';
+import { PRODUCT_SEGMENTS, SEGMENT_CONTENTS, ORDER_ORIGINS, segmentsFor, type ProductSegment, type OrderFilters } from '@/lib/pancake/order-segments';
 import { OrderOriginFilter, useOrderOrigin, setOrderOrigin } from './order-origin-filter';
 
 type Metrics = {
@@ -49,11 +51,12 @@ type Metrics = {
   closedOrders: number; closedGross: number; closedDiscount: number; closedNet: number; closedShippingFee: number;
   closedCustomers: number | null; closedQuantity: number; closeRate: number | null; assignedOrders: number; assignedCloseRate: number | null;
   averageOrder: number | null; deliveredAverage: number | null;
+  /** DT đã nhận: trong các đơn tính doanh thu, đơn đang ở Đã nhận / Đã thu tiền (27/11/2026). Số lưu cũ chưa có thì undefined. */
+  receivedOrders?: number; receivedNet?: number; receivedShare?: number | null;
   groups: Record<'new' | 'confirmed' | 'shipping' | 'delivered' | 'returned' | 'cancelled', { orders: number; net: number }>;
 };
 type Period = {
   period: { start: string; end: string };
-  /** Đếm lại từ đơn gốc để đối chiếu với total (xem reconcile-line.tsx). */ reconcile?: { orders: number; gross: number; discount: number; net: number } | null;
   total: Metrics;
   byPos: (Metrics & { posId: string })[];
   series: (Metrics & { bucket: string; posId: string })[];
@@ -67,6 +70,7 @@ export type OverviewReport = {
   pos: { id: string; name: string; connected: boolean; status: string; syncedAt: string | null; historyStart: string | null; backfillDone: boolean; backfillMonth: string | null; lastError: string | null }[];
   current: Period; compare: Period | null; definitions: Record<string, string>; departments: string[];
   comparePeriod: { start: string; end: string; cutoff?: string | null } | null; assignedVisible?: boolean;
+  /** Kết quả đối chiếu đêm gần nhất với đơn gốc (xem reconcile-line.tsx); null = chưa chạy. */ nightCheck?: NightCheck | null;
 };
 
 const monthStart = (d: string) => `${d.slice(0, 7)}-01`;
@@ -102,6 +106,9 @@ export function GoalCell({ value, goal, sub }: { value: number; goal: number; su
 /** Bộ chọn kỳ (kỳ có sẵn + cặp ngày) — một bộ lọc ngày duy nhất cho toàn web, dùng trong PeriodToolbar hoặc gắn vào thanh lọc riêng của trang. */
 export function PeriodFields(props: { preset: string; start: string; end: string; onPreset: (v: string) => void; onStart: (v: string) => void; onEnd: (v: string) => void }) {
   const today = todayVn();
+  // Hàng "Đang xem" giữ kỳ cho trang này (khung mới G2): không vẽ thêm bộ chọn kỳ trong trang.
+  const barKy = useBarOwns('ky');
+  if (barKy) return null;
   return (
     <>
       <span className="px-1 text-[12.5px] font-semibold text-ink-2">Kỳ</span>
@@ -130,6 +137,10 @@ export function PeriodToolbar(props: {
   onGroupBy?: (v: 'day' | 'week' | 'month') => void; onCompare?: (v: string) => void; onCstart?: (v: string) => void; onCend?: (v: string) => void;
   loading?: boolean; onReload?: () => void; onExport?: () => void; exportDisabled?: boolean; extra?: React.ReactNode;
 }) {
+  // Hàng "Đang xem" giữ kỳ và nút Tải lại: thanh này chỉ còn nhóm theo / so với / phần riêng của trang / xuất Excel, không còn gì thì ẩn.
+  const barKy = useBarOwns('ky');
+  const reload = barKy ? undefined : props.onReload;
+  if (barKy && !(props.groupBy && props.onGroupBy) && !(props.compare !== undefined && props.onCompare) && !props.extra && !props.onExport) return null;
   return (
     <Toolbar>
       <PeriodFields preset={props.preset} start={props.start} end={props.end} onPreset={props.onPreset} onStart={props.onStart} onEnd={props.onEnd} />
@@ -157,8 +168,8 @@ export function PeriodToolbar(props: {
       )}
       {props.extra}
       <div className="ml-auto flex gap-2">
-        {props.onReload && (
-          <Button variant="outline" className={props.loading ? 'ai-border' : ''} onClick={props.onReload} disabled={props.loading} aria-busy={props.loading || undefined}>
+        {reload && (
+          <Button variant="outline" className={props.loading ? 'ai-border' : ''} onClick={reload} disabled={props.loading} aria-busy={props.loading || undefined}>
             <RotateCcw size={14} aria-hidden="true" />{props.loading ? 'Đang tính…' : 'Tải lại'}
           </Button>
         )}
@@ -170,28 +181,32 @@ export function PeriodToolbar(props: {
 
 // Hàng nút bấm từng POS, xổ sẵn để chọn nhanh (anh Vũ 21/10/2026 bỏ ô thả xuống "Tất cả n POS" vì khó dùng).
 // Đầu trang kiểu mới (cờ THP_UI_MOI, PageHeadMoi đặt PosVienContext): kiểu E "Viên POS màu" anh chọn 28/11/2026 (app/pos-chon-moi.tsx);
-// cùng một cách chọn (bật / tắt từng POS, Tất cả, không bỏ được POS cuối), cùng tooltip đồng bộ và nhãn lỗi. Ngoài đầu trang kiểu mới vẽ y như cũ.
+// cùng một cách chọn (bật / tắt từng POS, Tất cả, không bỏ được POS cuối), cùng tooltip đồng bộ và nhãn lỗi. Ngoài đầu trang kiểu mới vẽ y như cũ (PosVien).
 // nums: số từng POS trang đã tải sẵn (hiện dưới tên POS ở kiểu E), không tính mới.
 export function PosChips({ posIds, onChange, info, nums }: { posIds: string[]; onChange: (v: string[]) => void; info?: OverviewReport['pos']; nums?: PosNums }) {
+  // Hàng "Đang xem" giữ POS cho trang này (khung mới G2): viên POS nằm ở đó (máy tính) hoặc nút POS (điện thoại).
+  const barPos = useBarOwns('pos');
   const scope = useScope();
   const vien = useContext(PosVienContext);
+  if (barPos) return null;
+  if (!vien) return <PosVien posIds={posIds} onChange={onChange} info={info} />;
   const visible = scopedPos(scope);
   if (visible.length <= 1) return null;
   const toggle = (id: string) => { const on = posIds.includes(id); onChange(on ? (posIds.length > 1 ? posIds.filter((x) => x !== id) : posIds) : [...posIds, id]); };
   const selectAll = () => onChange(visible.map((p) => p.id));
   const tipOf = (id: string, name: string) => {
     const i = info?.find((x) => x.id === id);
-    // Kiểu E: dòng "<tên số>: <số>, so kỳ trước <tăng giảm>" từ nums (chỉ ở đầu trang kiểu mới; ngoài đó vien = false nên tooltip y như cũ).
-    const n = vien && nums ? nums.rows.find((r) => r.posId === id) : undefined;
+    // Kiểu E: dòng "<tên số>: <số>, so kỳ trước <tăng giảm>" từ nums.
+    const n = nums ? nums.rows.find((r) => r.posId === id) : undefined;
     const d = n ? delta(n.value, n.prev) : null;
     const numLine = n && nums ? <span className="how block whitespace-normal">{`${nums.label}: ${nums.format(n.value)}${d === null ? '' : `, so kỳ trước ${deltaText(d)}`}`}</span> : null;
-    if (!i) return numLine ? <><b>{name}</b>{numLine}</> : null;
+    if (!i) return <><b>{name}</b>{numLine}</>;
     // Trạng thái kết nối / đồng bộ / lịch sử hiện trong tooltip (rê chuột, focus, chạm) thay vì title chỉ hiện khi rê chuột.
     return (
       <>
         <b>{name}</b>
         {numLine}
-        <span className="r"><span>Trạng thái</span><span>{i.lastError ? 'Lỗi đồng bộ' : i.status === 'connected' ? 'Đã kết nối' : i.status}</span></span>
+        <span className="r"><span>Trạng thái</span><span>{i.lastError ? 'Lỗi đồng bộ' : i.status === 'connected' ? 'Đã kết nối' : isUnconnectedNewPos(id, i.syncedAt) ? 'Chưa kết nối' : i.status}</span></span>
         <span className="r"><span>Đồng bộ</span><span className="num">{dt(i.syncedAt, true)}</span></span>
         <span className="r"><span>Lịch sử</span><span>{i.backfillDone ? 'Đã lấy đủ' : i.backfillMonth ? `đang lấy tháng ${i.backfillMonth.slice(5)}/${i.backfillMonth.slice(0, 4)}` : 'chưa lấy'}</span></span>
         {i.lastError && <span className="how block whitespace-normal">Lỗi: {i.lastError}</span>}
@@ -200,61 +215,33 @@ export function PosChips({ posIds, onChange, info, nums }: { posIds: string[]; o
   };
   const flagOf = (id: string, on: boolean) => {
     const i = info?.find((x) => x.id === id);
-    return i?.lastError ? <span className="rounded-full bg-bad-bg px-1.5 text-[10.5px] font-bold text-bad">lỗi</span> : i && !i.backfillDone && on ? <span className="rounded-full bg-warn-bg px-1.5 text-[10.5px] font-bold text-warn" title="Đang lấy lịch sử cũ">…</span> : null;
+    return i?.lastError ? <span className="rounded-full bg-bad-bg px-1.5 text-[10.5px] font-bold text-bad">lỗi</span> : i && !i.backfillDone && on && !isUnconnectedNewPos(id, i.syncedAt) ? <span className="rounded-full bg-warn-bg px-1.5 text-[10.5px] font-bold text-warn" title="Đang lấy lịch sử cũ">…</span> : null;
   };
   // Lựa chọn POS dùng chung mọi trang và nhớ qua lần mở sau (app/pos-store.ts).
   const filterNote = visible.some((p) => !posIds.includes(p.id)) && <span className="text-[11.5px] text-ink-3">Đang lọc {posIds.filter((id) => visible.some((p) => p.id === id)).length}/{visible.length} POS, giữ nguyên khi sang trang khác</span>;
   const all = visible.every((p) => posIds.includes(p.id));
-  if (vien) {
-    // Kiểu E "Viên POS màu": chọn đủ POS thì chỉ viên "Tất cả" sáng (is-all-on), các POS hiện bình thường; đang lọc thì POS chọn sáng màu riêng,
-    // POS bỏ chọn chìm xám. aria-pressed luôn là trạng thái thật. Số dưới tên: nums (dữ liệu trang đã tải), tooltip ghi tên số + so kỳ trước.
-    return (
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className={`pos-vien ${all ? 'is-all-on' : ''}`}>
-          <button type="button" aria-pressed={all} className="pos-v is-all" onClick={selectAll}>
-            <span className="pos-v-all" aria-hidden="true"><LayoutGrid size={15} /></span>
-            <span className="pos-v-tx"><b>Tất cả</b><span className="num">{vi.format(visible.length)} POS</span></span>
-          </button>
-          {visible.map((p) => {
-            const on = posIds.includes(p.id);
-            const n = nums?.rows.find((r) => r.posId === p.id);
-            return (
-              <Tooltip key={p.id} content={tipOf(p.id, p.name)}>
-                <button type="button" aria-pressed={on} onClick={() => toggle(p.id)} className="pos-v" style={{ '--c': posVar(p.id) } as React.CSSProperties}>
-                  <PosBadge posId={p.id} size={30} />
-                  <span className="pos-v-tx"><b>{p.name}{flagOf(p.id, on)}</b>{n && nums && <span className="num">{nums.format(n.value)}</span>}</span>
-                </button>
-              </Tooltip>
-            );
-          })}
-        </div>
-        {filterNote}
-      </div>
-    );
-  }
-  // Kiểu cũ (ngoài đầu trang kiểu mới).
+  // Kiểu E "Viên POS màu": chọn đủ POS thì chỉ viên "Tất cả" sáng (is-all-on), các POS hiện bình thường; đang lọc thì POS chọn sáng màu riêng,
+  // POS bỏ chọn chìm xám. aria-pressed luôn là trạng thái thật. Số dưới tên: nums (dữ liệu trang đã tải), tooltip ghi tên số + so kỳ trước.
   return (
-    // Một dòng duy nhất (anh Vũ 21/10/2026 "đừng chia 2 dòng"): màn hẹp thì vuốt ngang.
     <div className="flex min-w-0 flex-col gap-1">
-    <div className="posrow flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto">
-      <span className="shrink-0 text-[12.5px] font-semibold text-ink-2">POS:</span>
-      {visible.map((p) => {
-        const on = posIds.includes(p.id);
-        return (
-          <Tooltip key={p.id} content={tipOf(p.id, p.name)}>
-            <button type="button" aria-pressed={on}
-              onClick={() => toggle(p.id)}
-              className={`poschip ${on ? '' : 'is-off'}`} style={{ '--c': posVar(p.id) } as React.CSSProperties}>
-              <PosBadge posId={p.id} size={22} muted={!on} />
-              {p.name}
-              {flagOf(p.id, on)}
-              <span className="ck" aria-hidden="true"><svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5" /></svg></span>
-            </button>
-          </Tooltip>
-        );
-      })}
-      <button type="button" className="link shrink-0 text-[12.5px]" onClick={selectAll}>Tất cả</button>
-    </div>
+      <div className={`pos-vien ${all ? 'is-all-on' : ''}`}>
+        <button type="button" aria-pressed={all} className="pos-v is-all" onClick={selectAll}>
+          <span className="pos-v-all" aria-hidden="true"><LayoutGrid size={15} /></span>
+          <span className="pos-v-tx"><b>Tất cả</b><span className="num">{vi.format(visible.length)} POS</span></span>
+        </button>
+        {visible.map((p) => {
+          const on = posIds.includes(p.id);
+          const n = nums?.rows.find((r) => r.posId === p.id);
+          return (
+            <Tooltip key={p.id} content={tipOf(p.id, p.name)}>
+              <button type="button" aria-pressed={on} onClick={() => toggle(p.id)} className="pos-v" style={{ '--c': posVar(p.id) } as React.CSSProperties}>
+                <PosBadge posId={p.id} size={30} />
+                <span className="pos-v-tx"><b>{p.name}{flagOf(p.id, on)}</b>{n && nums && <span className="num">{nums.format(n.value)}</span>}</span>
+              </button>
+            </Tooltip>
+          );
+        })}
+      </div>
       {filterNote}
     </div>
   );
@@ -297,7 +284,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false, uiMoi = false }
   type EmpSort = 'closeRate' | 'closedNet' | 'closedOrders' | 'assignedOrders' | 'averageOrder' | 'closedQuantity' | 'delivered' | 'returned';
   const [empSort, setEmpSort] = useState<EmpSort | null>(null);
   const [empDesc, setEmpDesc] = useState(true);
-  const EMP_SORT_LABELS: Record<EmpSort, string> = { closedNet: 'Doanh thu', closeRate: 'Tỷ lệ chốt', closedOrders: 'Đơn chốt', assignedOrders: 'Đơn chia', averageOrder: 'AOV', closedQuantity: 'SL bán', delivered: 'Giao TC', returned: 'Hoàn / hủy' };
+  const EMP_SORT_LABELS: Record<EmpSort, string> = { closedNet: 'Doanh thu', closeRate: 'Tỷ lệ chốt', closedOrders: 'Đơn chốt', assignedOrders: 'Đơn chia', averageOrder: 'AOV', closedQuantity: 'SL bán', delivered: 'DT đã nhận', returned: 'Hoàn / hủy' };
   const empSortKey: EmpSort = empSort ?? (team === 'cskh' ? 'averageOrder' : 'closeRate');
   const toggleEmpSort = (k: EmpSort) => { if (empSortKey === k) setEmpDesc((d) => !d); else { setEmpSort(k); setEmpDesc(true); } };
   // Trạng thái cho SortTh (tiêu đề cột có aria-sort, bấm được bằng bàn phím).
@@ -385,16 +372,16 @@ export function OverviewView({ onNavigate, canRewriteAi = false, uiMoi = false }
     .filter((r) => department === 'all' || (department === '__none' ? !r.department : r.department === department))
     .filter((r) => r.assignedOrders || r.closedOrders || r.orders)
     .sort((a, b) => {
-      const v = (r: typeof a): number => empSortKey === 'closeRate' ? (closeRateOf(r, ms.rateBase) ?? -1) : empSortKey === 'averageOrder' ? (r.averageOrder ?? 0) : empSortKey === 'delivered' ? r.groups.delivered.orders : empSortKey === 'returned' ? r.groups.returned.orders + r.groups.cancelled.orders : r[empSortKey];
+      const v = (r: typeof a): number => empSortKey === 'closeRate' ? (closeRateOf(r, ms.rateBase) ?? -1) : empSortKey === 'averageOrder' ? (r.averageOrder ?? 0) : empSortKey === 'delivered' ? (r.receivedNet ?? r.groups.delivered.net) : empSortKey === 'returned' ? r.groups.returned.orders + r.groups.cancelled.orders : r[empSortKey];
       const posOrder = splitPos ? POS.findIndex((x) => x.id === a.posId) - POS.findIndex((x) => x.id === b.posId) : 0;
       return posOrder || (empDesc ? v(b) - v(a) : v(a) - v(b)) || b.closedNet - a.closedNet;
     });
   const empTotal = employees.reduce((acc, r) => ({
-    orders: acc.orders + r.orders, assignedOrders: acc.assignedOrders + r.assignedOrders, closedOrders: acc.closedOrders + r.closedOrders, closedNet: acc.closedNet + r.closedNet, closedQuantity: acc.closedQuantity + r.closedQuantity,
+    orders: acc.orders + r.orders, assignedOrders: acc.assignedOrders + r.assignedOrders, closedOrders: acc.closedOrders + r.closedOrders, closedNet: acc.closedNet + r.closedNet, closedQuantity: acc.closedQuantity + r.closedQuantity, receivedNet: acc.receivedNet + (r.receivedNet ?? r.groups.delivered.net),
     createdClosed: acc.createdClosed + closeRateTop(r, 'created'), assignedClosed: acc.assignedClosed + closeRateTop(r, 'assigned'),
     // Mẫu số tỷ lệ chốt: khi lọc nhóm đơn là đơn lên / số chia của mọi sản phẩm (xem rateOrders trong lib/metrics).
     rateOrders: acc.rateOrders + closeRateBase(r, 'created'), rateAssigned: acc.rateAssigned + closeRateBase(r, 'assigned'),
-  }), { orders: 0, assignedOrders: 0, closedOrders: 0, closedNet: 0, closedQuantity: 0, createdClosed: 0, assignedClosed: 0, rateOrders: 0, rateAssigned: 0 });
+  }), { orders: 0, assignedOrders: 0, closedOrders: 0, closedNet: 0, closedQuantity: 0, receivedNet: 0, createdClosed: 0, assignedClosed: 0, rateOrders: 0, rateAssigned: 0 });
 
   const exportExcel = async () => {
     if (!report) return;
@@ -454,20 +441,20 @@ export function OverviewView({ onNavigate, canRewriteAi = false, uiMoi = false }
 
   const exportSlides = async () => {
     if (!report || !cur) return;
-    const posLabel = posIds.length === POS.length ? 'Tất cả 6 POS' : posIds.map(posName).join(', ');
+    const posLabel = posIds.length === POS.length ? `Tất cả ${POS.length} POS` : posIds.map(posName).join(', ');
     const labels = series.map((r) => groupBy === 'month' ? r.bucket : dmy(r.bucket));
     const topPos = posRows.filter((x) => x.row);
     const deck: Deck = {
       title: 'Tổng quan POS', subtitle: `Kỳ ${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}${cmpShown ? ` · so với ${compareText(cmpShown)}` : ''}`,
       meta: [{ label: 'POS', value: posLabel }, { label: 'Đồng bộ lúc', value: dt(report.syncedAt, true) }, { label: 'Xuất lúc', value: new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) }, { label: 'Nhóm', value: team === 'all' ? 'Tất cả' : team === 'sale' ? 'Sale' : 'CSKH' }],
       slides: [
-        { title: 'Chỉ số chính', subtitle: 'Đơn chốt, doanh thu tính theo giờ chốt (như Pancake); đơn tạo và trạng thái theo ngày tạo', blocks: [
+        { title: 'Chỉ số chính', subtitle: 'Mọi số theo ngày tạo đơn: đơn chốt, doanh thu, DT đã nhận, đơn tạo và trạng thái', blocks: [
           { type: 'kpis', items: [
             { label: 'Đơn tạo mới', value: vnNum(cur.orders), delta: delta(cur.orders, prev?.orders), deltaLabel: cmpLabel, note: `${cur.customers === null ? '—' : vnNum(cur.customers)} khách`, tone: 'blue' },
             { label: 'Tỷ lệ chốt', value: pctText(closeRateOf(cur, ms.rateBase)), note: RATE_BASES[ms.rateBase].short, tone: 'green' },
             { label: 'Đơn chốt', value: vnNum(cur.closedOrders), delta: delta(cur.closedOrders, prev?.closedOrders), deltaLabel: cmpLabel, note: `SL bán thực ${vnNum(cur.closedQuantity)}`, tone: 'green' },
             { label: 'Doanh thu đơn chốt', value: vnMoney(cur.closedNet), delta: delta(cur.closedNet, prev?.closedNet), deltaLabel: cmpLabel, note: `GTTB ${cur.averageOrder ? vnMoney(cur.averageOrder) : '—'}`, tone: 'teal' },
-            { label: 'Giao thành công', value: vnMoney(cur.groups.delivered.net), delta: delta(cur.groups.delivered.net, prev?.groups.delivered.net), deltaLabel: cmpLabel, note: `${vnNum(cur.groups.delivered.orders)} đơn`, tone: 'orange' },
+            { label: 'DT đã nhận', value: vnMoney(cur.receivedNet ?? cur.groups.delivered.net), delta: delta(cur.receivedNet ?? cur.groups.delivered.net, prev ? prev.receivedNet ?? prev.groups.delivered.net : undefined), deltaLabel: cmpLabel, note: `${pctText(cur.receivedShare ?? null)} doanh thu · ${vnNum(cur.receivedOrders ?? cur.groups.delivered.orders)} đơn`, tone: 'orange' },
           ] },
           { type: 'kpis', columns: 6, items: (Object.keys(STATUS_LABELS) as (keyof Metrics['groups'])[]).map((k) => ({ label: STATUS_LABELS[k], value: `${vnNum(cur.groups[k].orders)} đơn`, delta: delta(cur.groups[k].orders, prev?.groups[k].orders), note: vnMoney(cur.groups[k].net), tone: k === 'delivered' ? 'green' : k === 'cancelled' ? 'red' : k === 'returned' ? 'purple' : k === 'shipping' ? 'orange' : k === 'confirmed' ? 'blue' : 'gray' })) },
         ] },
@@ -532,7 +519,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false, uiMoi = false }
   const segRow = () => (
       <div className="flex flex-wrap items-center gap-3"><span className="text-sm font-semibold text-ink-2">Nhóm đơn</span>
         <SegmentedControl<ProductSegment> ariaLabel="Nhóm sản phẩm / nhãn đơn" value={productSegment} onChange={setProductSegment} options={(['all', ...segmentsFor(posIds)] as ProductSegment[]).map((value) => ({ value, label: PRODUCT_SEGMENTS[value] }))} />
-        <span className="text-xs text-ink-3">Kháng sinh: Gentadox, Detox (Siêu Vô Gạo thêm Oxy + Bổ huyết, Bio Nano Shield) · SK GK · Khác là loại còn lại · POS Oxytetra chỉ có Combo Oxytetra + Bổ đậm đặc</span>
+        <span className="text-xs text-ink-3">{segmentsFor(posIds).map((k) => `${PRODUCT_SEGMENTS[k]}: ${SEGMENT_CONTENTS[k]}`).join(' · ')} · POS MGT - MYCOS SUIS chỉ có nhóm {PRODUCT_SEGMENTS.oxy}</span>
       </div>
   );
   const backfillNote = (/*{}*/) => (
@@ -547,7 +534,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false, uiMoi = false }
       <LazyBlock className="h-24"><UncountedStaff start={start} end={end} posIds={posIds} onOpen={onNavigate ? () => onNavigate('uncounted') : undefined} /></LazyBlock>
   );
   const segCard = (/*{}*/report: OverviewReport) => (
-          team === 'sale' && !!report.productSegments?.length && <ChartCard title="Chốt Sale theo nhóm đơn" subtitle="Mỗi đơn chỉ thuộc một nhóm: đơn POS Oxytetra là Combo Oxytetra + Bổ đậm đặc; các POS khác có Gentadox / Detox là kháng sinh, có SK / GK là SK GK, còn lại là Khác.">
+          team === 'sale' && !!report.productSegments?.length && <ChartCard title="Chốt Sale theo nhóm đơn" subtitle="Mỗi đơn chỉ thuộc một nhóm, xét theo thuốc chính: đơn POS MGT - MYCOS SUIS là Mycos (Combo Oxytetra + Bổ đậm đặc); POS MGT - GENTADOX chia Gentadox, Mycos, Hô hấp - Combo2 (Sát trùng, Glucan, Điện giải); POS MGT - DOXY TYLO có Doxy Tylo; còn lại là Khác.">
             <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]">{report.productSegments.map(r => <button key={r.key} data-ui="tile-pick" aria-pressed={productSegment === r.key} className={`rounded-xl border p-4 text-left transition-colors hover:bg-tint ${productSegment === r.key ? 'border-primary bg-tint' : 'border-line'}`} onClick={() => setProductSegment(r.key as ProductSegment)}>
               <div className="flex justify-between gap-3"><strong>{PRODUCT_SEGMENTS[r.key as ProductSegment]}</strong><span className="text-xs text-ink-3">Xem nhóm →</span></div>
               <div className="mt-3 flex items-baseline gap-3"><strong className="num text-3xl">{vi.format(r.closedOrders)}</strong><span className="text-ink-3">đơn chốt</span><strong className="num ml-auto text-xl text-primary">{pct(closeRateOf(r, ms.rateBase))}</strong></div>
@@ -621,7 +608,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false, uiMoi = false }
                 </SelectContent>
               </Select>
             }>
-            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[160rem]:grid-cols-8">
               {posRows.filter((r) => r.row).map(({ id, row, prev: p }) => (
                 <PosTile key={id} posId={id} name={posName(id)} revenue={row!.closedNet} orders={row!.closedOrders} aov={row!.averageOrder} rate={closeRateOf(row!, ms.rateBase)}
                   share={cur.closedNet ? row!.closedNet / cur.closedNet * 100 : null} change={p ? delta(row!.closedNet, p.closedNet) : null} spark={sparkOf(id)}
@@ -700,7 +687,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false, uiMoi = false }
                     <Th>Nhân viên{splitPos ? ' · POS' : ''}</Th>
                     {team === 'cskh' && <><SortTh k="closedOrders" label="Đơn chốt" sort={empSortState} /><SortTh k="closeRate" label="Tỷ lệ chốt" sort={empSortState} /></>}
                     {team !== 'cskh' && <><SortTh k="assignedOrders" label="Đơn chia" sort={empSortState} /><SortTh k="closedOrders" label="Đơn chốt" sort={empSortState} /><SortTh k="closeRate" label="Tỷ lệ chốt" sort={empSortState} /></>}
-                    <SortTh k="closedNet" label="Doanh thu" sort={empSortState} /><SortTh k="averageOrder" label="AOV" sort={empSortState} /><SortTh k="closedQuantity" label="SL bán" sort={empSortState} /><SortTh k="delivered" label="Giao TC" sort={empSortState} /><SortTh k="returned" label="Hoàn / Hủy" sort={empSortState} />
+                    <SortTh k="closedNet" label="Doanh thu" sort={empSortState} /><SortTh k="averageOrder" label="AOV" sort={empSortState} /><SortTh k="closedQuantity" label="SL bán" sort={empSortState} /><SortTh k="delivered" label="DT đã nhận" sort={empSortState} /><SortTh k="returned" label="Hoàn / Hủy" sort={empSortState} />
                   </tr>
                 </thead>
                 <tbody>
@@ -718,7 +705,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false, uiMoi = false }
                         <td className="n whitespace-nowrap">{money(r.closedNet)}<span className="mt-0.5 block"><DeltaPill value={delta(r.closedNet, p?.closedNet)} /></span></td>
                         <td className="n">{r.averageOrder ? money(r.averageOrder) : '—'}</td>
                         <td className="n">{vi.format(r.closedQuantity)}</td>
-                        <td className="n">{vi.format(r.groups.delivered.orders)}<span className="block text-[11px] text-ink-3">{short(r.groups.delivered.net)}</span></td>
+                        <td className="n">{short(r.receivedNet ?? r.groups.delivered.net)}<span className="block text-[11px] text-ink-3">{pct(r.receivedShare ?? null, 0)} · {vi.format(r.receivedOrders ?? r.groups.delivered.orders)} đơn</span></td>
                         <td className="n">{vi.format(r.groups.returned.orders)} / {vi.format(r.groups.cancelled.orders)}</td>
                       </tr>
                     );
@@ -733,7 +720,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false, uiMoi = false }
                     <td className="n">{empTotal.rateAssigned ? pct(empTotal.assignedClosed / empTotal.rateAssigned * 100, 1) : '—'}</td></>}
                     <td className="n">{money(empTotal.closedNet)}</td>
                     <td className="n">{empTotal.closedOrders ? money(empTotal.closedNet / empTotal.closedOrders) : '—'}</td>
-                    <td className="n">{vi.format(empTotal.closedQuantity)}</td><td /><td />
+                    <td className="n">{vi.format(empTotal.closedQuantity)}</td><td className="n">{short(empTotal.receivedNet)}<span className="block text-[11px] text-ink-3">{pct(empTotal.closedNet ? empTotal.receivedNet / empTotal.closedNet * 100 : null, 0)}</span></td><td />
                   </tr>
                 </tfoot>
               </table>
@@ -840,7 +827,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false, uiMoi = false }
               <FoldBlock icon={ClipboardList} title="Nhân viên chưa tính vào bộ phận" storageKey={k('uncounted')}>{uncounted()}</FoldBlock>
               <FoldBlock icon={CheckCircle2} title="Gợi ý" storageKey={k('advisor')}><AdvisorPanel /></FoldBlock>
               <FoldBlock icon={PackageCheck} title="Đối chiếu số · tham chiếu Pancake" storageKey={k('reconcile')} anchors={['pancake-ref']}>
-                <div className="grid min-w-0 gap-3"><ReconcileLine totals={{ ...cur, reconcile: report.current.reconcile }} /><div id="pancake-ref" className="scroll-mt-20"><LazyBlock><PancakeReference posIds={posIds} start={start} end={end} /></LazyBlock></div></div>
+                <div className="grid min-w-0 gap-3"><ReconcileLine check={report.nightCheck} /><div id="pancake-ref" className="scroll-mt-20"><LazyBlock><PancakeReference posIds={posIds} start={start} end={end} /></LazyBlock></div></div>
               </FoldBlock>
               <FoldBlock icon={ClipboardList} title="Cách tính" storageKey={k('defs')}><Definitions items={report.definitions} /></FoldBlock>
             </div>
@@ -880,7 +867,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false, uiMoi = false }
 
       {report && cur && (
         <>
-          <ReconcileLine totals={{ ...cur, reconcile: report.current.reconcile }} />
+          <ReconcileLine check={report.nightCheck} />
           {/* Ô Doanh thu công ty ở đầu trang cuộn tới đây. */}
           <div id="pancake-ref" className="scroll-mt-20"><LazyBlock><PancakeReference posIds={posIds} start={start} end={end} /></LazyBlock></div>
           {segCard(report)}

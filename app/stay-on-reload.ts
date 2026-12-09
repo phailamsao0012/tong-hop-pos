@@ -1,7 +1,7 @@
 'use client';
 
 // Chủ hệ thống bấm F5 vẫn đứng nguyên chỗ cũ (anh Vũ 04/11/2026: "chỉ riêng admin thôi, đang ở tab nào, khi f5 thì sẽ đứng nguyên
-// đúng chỗ đó, không thay đổi, để sửa xem lại cho dễ"): nhớ trang (?view= trên địa chỉ), mục Cài đặt đang mở và vị trí cuộn của tab
+// đúng chỗ đó, không thay đổi, để sửa xem lại cho dễ"): nhớ mục Cài đặt đang mở và vị trí cuộn của tab
 // trình duyệt này (sessionStorage, đóng tab là quên). Bộ lọc POS / kỳ vốn đã được nhớ ở pos-store, period-store.
 import { useEffect, useRef } from 'react';
 
@@ -23,14 +23,9 @@ export function savedSettingsSection(view: string): string | null {
 
 export function useStayOnReload(enabled: boolean, view: string, cfg: string | null) {
   const restored = useRef(false);
-  // Ghi trang lên địa chỉ để F5 mở lại đúng trang (máy chủ cũng vẽ thẳng trang đó), và nhớ mục Cài đặt.
+  // Trang hiện tại đã nằm trên đường dẫn (/sale/tong-quan…, anh Vũ 04/12/2026) nên F5 mở lại đúng trang cho mọi người; ở đây chỉ nhớ mục Cài đặt.
   useEffect(() => {
     if (!enabled) return;
-    const url = new URL(window.location.href);
-    if (url.searchParams.get('view') !== view) {
-      url.searchParams.set('view', view);
-      window.history.replaceState(window.history.state, '', url);
-    }
     const prev = read();
     write({ view, cfg, scroll: prev && prev.view === view && prev.cfg === cfg ? prev.scroll : 0 });
   }, [enabled, view, cfg]);

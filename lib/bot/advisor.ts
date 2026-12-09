@@ -2,6 +2,8 @@ import { addDays, daysBetween, todayVn, vnRangeUtc } from '@/lib/shared/report-t
 import { leadSellerFilter, teamFilter, WORKING } from '@/lib/teams/team';
 import type { TrendOptions, TrendDept, TrendPoint } from '@/lib/reports/trend-period';
 import { POS } from '@/lib/shared/report-model';
+import { rawJsonJoin } from '@/lib/pancake/raw-json';
+const RJ = rawJsonJoin('o');
 
 export const REASON_KEYWORDS: Record<string, string[]> = {
   'Không có nhu cầu': ['khong nhu cau', 'khong co nhu cau', 'chua can', 'khong can'],
@@ -96,8 +98,8 @@ export function advisorReasonQuery(posIds: string[], start: string, end: string,
     COALESCE((SELECT department_id FROM hr_pos_team WHERE pos_user_id=o.seller_id LIMIT 1),'') AS team,
     COALESCE((SELECT group_concat(n.message,' ') FROM customer_notes n WHERE n.pos_id=o.pos_id
       AND (n.customer_id=o.customer_id OR n.order_id=o.source_order_id) AND n.created_at>=? AND n.created_at<?),'')
-      || ' ' || COALESCE(CASE WHEN json_valid(o.raw_json) THEN json_extract(o.raw_json,'$.note') END,'') AS messages
-    FROM raw_pos_orders o INDEXED BY idx_raw_orders_pos_closed_status_money
+      || ' ' || COALESCE(CASE WHEN json_valid(${RJ.expr}) THEN json_extract(${RJ.expr},'$.note') END,'') AS messages
+    FROM raw_pos_orders o INDEXED BY idx_raw_orders_pos_closed_status_money ${RJ.join}
     WHERE o.pos_id IN (${posIds.map(() => '?').join(',')}) AND o.first_closed_at>=? AND o.first_closed_at<?
     AND o.status_code IN (0,17,6,4,15,5)${filter}`,
     binds: [range.startUtc, range.endUtc, ...posIds, range.startUtc, range.endUtc] };

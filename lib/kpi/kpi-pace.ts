@@ -1,5 +1,5 @@
 // KPI tháng chia theo ngày (anh Vũ 31/10/2026: "300tr → 10tr/ngày, hiện −2tr / +3tr", "cập nhật từng tiếng một").
-// KPI ngày = mục tiêu tháng ÷ số ngày làm (bỏ trống = số ngày của tháng). Tiến độ đến hôm nay = KPI ngày × số ngày đã qua (không quá số ngày làm).
+// KPI ngày = mục tiêu tháng ÷ số ngày làm (bỏ trống = số ngày của tháng). Tiến độ đến hôm nay = KPI ngày × số ngày tính cả hôm nay (paceDays, anh Vũ 07/12/2026).
 export type KpiPace = { daily: number; todayDiff: number; paceTarget: number; paceDiff: number };
 
 export function kpiPace(p: { goal: number; workingDays: number | null; daysInMonth: number; daysElapsed: number; monthNet: number; todayNet: number }): KpiPace | null {
@@ -9,6 +9,13 @@ export function kpiPace(p: { goal: number; workingDays: number | null; daysInMon
   const daily = p.goal / days;
   const paceTarget = daily * Math.max(0, Math.min(p.daysElapsed, days));
   return { daily, todayDiff: p.todayNet - daily, paceTarget, paceDiff: p.monthNet - paceTarget };
+}
+
+/** Số ngày tính tiến độ KPI của `month` (YYYY-MM) tại `today` (YYYY-MM-DD giờ VN): tháng này = ngày hôm nay, TÍNH CẢ HÔM NAY
+ *  (anh Vũ 07/12/2026 theo sếp: "mùng 7 nhân 7", thay quyết định 12/11 "tới hết hôm qua"); tháng đã qua = cả tháng; tháng sau = 0. */
+export function paceDays(month: string, today: string, daysInMonth: number) {
+  const cur = today.slice(0, 7);
+  return month === cur ? Number(today.slice(8, 10)) : month < cur ? daysInMonth : 0;
 }
 
 /** Triệu, một số lẻ: 527.692 → "0,5 tr", 3.000.000 → "3 tr". */

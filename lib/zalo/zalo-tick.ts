@@ -9,9 +9,12 @@ import { saveMorningImage, pruneMorningImages } from '@/lib/zalo/morning-store';
 import { queuePhoto, retryWaitingPhotos } from '@/lib/zalo/photo-wait';
 import { webOrigin } from '@/lib/notify/origin';
 import { logMessage, pruneMessages, type ChatKind } from '@/lib/zalo/zalo-chat';
-import { loadReportTargets } from '@/lib/zalo/team-link';
+import { loadGoiStore } from '@/lib/zalo/goi/chep';
+import { goiOf, goiTimeOptions, sendsAny, sendsAt, type Goi, type GoiStore } from '@/lib/zalo/goi/goi';
+import { buildGoiReport, goiText, type GoiReport } from '@/lib/zalo/goi/danh-muc';
+import { goiPages } from '@/lib/zalo/goi/trang';
 import { buildBossSlotReport, bossSlotText, type BossSlotReport, type BossSlotTeam } from '@/lib/zalo/slot-report';
-import { BOSS_FIVE_KEY, bossImages, type BossImage } from '@/lib/zalo/boss-report';
+import { BOSS_FIVE_KEY, BOSS_YESTERDAY_PAGES, bossImages, type BossImage } from '@/lib/zalo/boss-report';
 import { bossReportData } from '@/lib/zalo/boss-data';
 import { buildMorningReport, morningText, withHidden, type MorningData, type MorningReport } from '@/lib/zalo/morning-report';
 import { REPORT_SCHEDULE_KEY, hiddenSections, legacySlotKey, parseReportSchedule, previousTime, runsOn, timeKey, timeLabel } from '@/lib/zalo/report-schedule';
@@ -23,14 +26,23 @@ import { kpi2Rows, type Kpi2Row } from '@/lib/zalo/kpi2-report';
 import { sellerProductQty, qtyOf } from '@/lib/reports/seller-product-qty';
 import { cskhUpsell, upsellOf } from '@/lib/reports/cskh-upsell';
 import { POS } from '@/lib/shared/report-model';
-import { LOW_RATE_EVERY_MIN, LOW_RATE_KEY, currentSlot, lowRateText, pickLowRate, todayRates, type LowRateState } from '@/lib/zalo/low-rate';
+import { LOW_RATE_KEY, currentSlot, lowRateDue, lowRateText, pickLowRate, todayRates, type LowRateState } from '@/lib/zalo/low-rate';
 import { WEB_TEAMS_KEY, parseWebTeams } from '@/lib/teams/web-teams';
+import { mktTeams } from '@/lib/teams/mkt-teams-source';
+import { analyzeSources, pickSourceAlerts, sellerNames, sourceAlertText, sourceRows, weakSourceText, type SourceAlertState } from '@/lib/reports/sale-nguon';
+import { SOURCE_ALERT_KEY, mktLeaderContacts, ownerContacts } from '@/lib/zalo/alert-recipients';
 import { DEFAULT_ZALO_SETTINGS, listContacts, writeZaloSetting, formatList, formatOverdue, formatIdleAlert, formatMeetingMessage, type Contact, type Task, type Meeting, type ZaloSend } from '@/lib/zalo/zalo-work';
 
 type Snapshot = { total: number; orders: number; created?: number; createdClosed?: number; people: Record<string, { name: string; total: number; orders: number }> };
 type TickState = { day?: string; morning?: string; morningTest?: string; overdue?: string; slot12?: string; slot17?: string; slot22?: string; idle?: string; prune?: string; snap?: Record<string, Record<string, Snapshot>>;
   /** Ngày đã gửi báo cáo ca theo giờ "HH:MM" (Cài đặt báo cáo); ca 12:00/17:00/22:00 vẫn ghi thêm khoá cũ slot12… */
   slots?: Record<string, string>;
+  /** Ngày đã gửi báo cáo sếp theo giờ "HH:MM" (lịch riêng của sếp, 04/12/2026). */
+  boss?: Record<string, string>;
+  /** Ngày đã gửi ảnh Sale + MKT trọn ngày hôm qua cho sếp. */
+  bossY?: string;
+  /** Ngày đã gửi ảnh tự chọn của gói theo giờ "HH:MM" (gói báo cáo từng người, 09/12/2026). */
+  goi?: Record<string, string>;
   /** Số cùng giờ các ngày trước để báo cáo ca so sánh (giữ 15 ngày): team → ngày → giờ. */
   hist?: Record<string, Record<string, Record<string, { net: number; orders: number; created: number; createdClosed: number }>>>;
   /** Doanh số tháng tới hết hôm qua + KPI, lưu lúc 8h để báo cáo ca khỏi đọc lại D1. */
@@ -106,8 +118,9 @@ export async function zaloKpi2(leader: Contact, toDay: string, cache: Kpi2Shared
 }
 
 /** Lệnh gửi ngay báo cáo sếp (anh Vũ 14/11/2026: "gửi ngay báo cáo sếp hôm nay 14/11 (mốc 22h, 2 ảnh)"): ghi app_settings
- *  key BOSS_NOW_KEY = {"day":"2026-11-14","hour":"22"} (trên PC), lượt cron kế tiếp gửi 2 ảnh cho mọi người nhận báo cáo sếp đã nối Zalo rồi xoá key.
- *  Gửi đúng số của mốc đó (cắt tại giờ đó, như báo cáo ca); hour "08" = báo cáo sáng của ngày day (số trọn ngày hôm trước).
+ *  key BOSS_NOW_KEY = {"day":"2026-11-14","hour":"22"} (trên PC), lượt cron kế tiếp gửi cho mọi người nhận báo cáo sếp đã nối Zalo rồi xoá key.
+ *  Gửi đúng số của mốc đó (cắt tại giờ đó, như báo cáo ca). Lịch sếp 04/12/2026: hour là giờ "08" / "10" / "15" … hoặc "HH:MM"
+ *  (số hôm nay từ 0h tới mốc, kể cả "08"); hour "09:30" = ảnh Sale + MKT trọn ngày hôm trước của ngày day.
  *  Gửi thử 5 ảnh (27/11/2026): thêm "five": true và "to": "<id người nhận>" (chỉ người đó, kể cả không phải sếp) — vd {"day":"2026-11-27","hour":"12","five":true,"to":"<id>"}.
  *  Không có "five": gửi 5 ảnh khi đã bật BOSS_FIVE_KEY, chưa bật thì 2 ảnh kiểu cũ. */
 export const BOSS_NOW_KEY = 'zalo_boss_now_v1';
@@ -117,13 +130,15 @@ export async function bossFiveOn(db: D1Database) {
   return row?.value === '1';
 }
 export async function sendBossReportNow(db: D1Database, day: string, hour: string, opts: { sendPhoto?: ZaloPhotoSend; send?: ZaloSend; bossData?: typeof bossReportData; five?: boolean; to?: string } = {}) {
-  const morning = hour === '08', at = Date.parse(`${day}T${hour}:00:00+07:00`);
+  const yesterday = hour === BOSS_YESTERDAY_NOW, at = Date.parse(`${day}T${hour.includes(':') ? hour : `${hour}:00`}:00+07:00`);
   const all = (await listContacts(db)).filter((c) => c.active && c.chat_id);
-  const bosses = opts.to ? all.filter((c) => c.id === opts.to) : all.filter((c) => c.kind === 'boss');
+  // Gửi thử ("to") chỉ gửi đúng người đó; còn lại người có ảnh sếp (hoặc ảnh hôm qua) trong gói của mình (gói báo cáo từng người, 09/12/2026).
+  const store = opts.to ? null : await loadGoiStore(db, parseReportSchedule((await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(REPORT_SCHEDULE_KEY).first<{ value: string }>())?.value));
+  const bosses = opts.to ? all.filter((c) => c.id === opts.to) : all.filter((c) => sendsAny(goiOf(store, c.id)[yesterday ? 'bossYesterday' : 'boss']));
   if (!bosses.length) return [];
-  const data = await (opts.bossData ?? bossReportData)(day, hour, morning, at, db);
+  const data = await (opts.bossData ?? bossReportData)(day, hour, yesterday, at, db);
   const photo = opts.sendPhoto ?? ((chatId: string, url: string, caption: string) => sendZaloPhoto(env.ZALO_BOT_TOKEN, chatId, url, caption, db));
-  const list = bossImages(data, opts.five ?? await bossFiveOn(db));
+  const list = yesterday ? bossImages(data, true, BOSS_YESTERDAY_PAGES) : bossImages(data, opts.five ?? await bossFiveOn(db), undefined, !!opts.to);
   const out: { name: string; label: string; photo: boolean }[] = [];
   for (const c of bosses) for (const { img, text, label } of list) {
     const id = await saveMorningImage(db, img, Date.now());
@@ -134,6 +149,8 @@ export async function sendBossReportNow(db: D1Database, day: string, hour: strin
   }
   return out;
 }
+/** Lệnh gửi ngay: giờ này = ảnh Sale + MKT trọn ngày hôm qua. */
+const BOSS_YESTERDAY_NOW = '09:30';
 async function maybeBossNow(db: D1Database) {
   const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(BOSS_NOW_KEY).first<{ value: string }>();
   if (!row) return;
@@ -142,7 +159,7 @@ async function maybeBossNow(db: D1Database) {
   if (!Number(del.meta?.changes ?? 0)) return;
   try {
     const req = JSON.parse(row.value) as { day?: string; hour?: string; five?: boolean; to?: string };
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(req.day ?? '') || !/^(08|12|17|22)$/.test(req.hour ?? '')) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(req.day ?? '') || !/^([01]\d|2[0-3])(:(00|15|30|45))?$/.test(req.hour ?? '')) return;
     const out = await sendBossReportNow(db, req.day!, req.hour!, { five: req.five === true ? true : undefined, to: typeof req.to === 'string' && req.to ? req.to : undefined });
     console.log('zalo boss now', req.day, req.hour, JSON.stringify(out));
   } catch (e) { console.error('zalo boss now failed', e); }
@@ -196,11 +213,19 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   const prune = hour === '02' && state.prune !== day;
   // Gửi thử báo cáo 8h cho sếp MỘT lần sau khi lên bản có ảnh (anh Vũ 02/11/2026: "gửi thử t xem có xem được k").
   const morningTest = settings.morningBrief && state.morningTest !== MORNING_TEST;
-  // Báo ngay Sale tỷ lệ chốt dưới 42% (07/11/2026): mỗi 15 phút, từ giờ báo cáo sáng tới giờ báo cáo ca cuối.
-  const lastSlot = [...schedule.slots.times].sort().at(-1) ?? '22:00';
-  const lowRate = Number(time.slice(3)) % LOW_RATE_EVERY_MIN === 0 && time >= schedule.morning.time && time <= lastSlot;
-  if (!morning && !overdue && !slot && !idle && !row?.meeting && !prune && !morningTest && !lowRate) return;
+  // Báo ngay Sale tỷ lệ chốt dưới 40% (07/11/2026, 40% từ 06/12/2026): mỗi 15 phút, từ giờ báo cáo sáng tới giờ báo cáo ca cuối.
+  const lowRate = lowRateDue(time, settings.idleFrom, settings.idleTo);
+  // Lịch báo cáo sếp riêng (anh Vũ 04/12/2026): giờ gửi đủ ảnh (số 0h tới giờ đó) và giờ gửi Sale + MKT trọn ngày hôm qua. Mỗi giờ một lần mỗi ngày.
+  const bossTime = schedule.boss.send && !options.legacyBossSlot && schedule.boss.times.includes(time) && state.boss?.[time] !== day ? time : null;
+  const bossYesterday = schedule.boss.send && !options.legacyBossSlot && time === schedule.boss.yesterdayTime && state.bossY !== day;
+  // Ảnh tự chọn của gói (09/12/2026): chỉ ở các mốc ảnh sếp / ảnh hôm qua, dùng chung số của mốc đó.
+  const goiTime = !options.legacyBossSlot && goiTimeOptions(schedule).custom.includes(time) && state.goi?.[time] !== day ? time : null;
+  if (!morning && !overdue && !slot && !idle && !row?.meeting && !prune && !morningTest && !lowRate && !bossTime && !bossYesterday && !goiTime) return;
   const contacts = (await listContacts(db)).filter(c => c.active), leaders = contacts.filter(c => c.kind === 'leader');
+  // Gói báo cáo từng người (anh Vũ duyệt 09/12/2026, "sửa cứng"): ai nhận gì chỉ theo gói anh tick; không có trong gói = không nhận.
+  // Lần đầu (chưa có khoá) gói được chép từ đúng cách nhận cũ, ghi một lần.
+  const store: GoiStore = await loadGoiStore(db, schedule, now);
+  const goi = (c: Contact): Goi => goiOf(store, c.id);
   const sender = options.send ?? createZaloSender(db, now); let sent = 0;
   // Tin gửi leader/nhân viên cũng ghi vào tab Chat. Người chưa nối thì không ghi: nhắc họp, cảnh báo sẽ thử lại mỗi lượt.
   const send = async (c: Contact | undefined, text: string, kind: ChatKind = 'text', refNo?: number) => {
@@ -225,12 +250,21 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
     else await send(c, text);
   };
   const sendMorning = (c: Contact, report: MorningReport, prefix = '') => sendImage(c, report, prefix + morningText(report), `báo cáo ${timeLabel(schedule.morning.time)}`);
+  // Số ảnh sếp của một mốc: đọc một lần mỗi mốc, ảnh sếp và ảnh tự chọn dùng chung. Mốc ảnh hôm qua = Sale + MKT trọn ngày hôm qua.
+  const bossCache = new Map<string, ReturnType<typeof bossReportData>>();
+  const bossDataAt = (t: string) => {
+    if (!bossCache.has(t)) bossCache.set(t, (options.bossData ?? bossReportData)(day, timeKey(t), t === schedule.boss.yesterdayTime && !schedule.boss.times.includes(t), now, db));
+    return bossCache.get(t)!;
+  };
+  const sendGoi = (list: Contact[], report: GoiReport, kind: NonNullable<Goi['custom']>['kind'], label: string) => sendGoiReport(db, list, report, kind, label, now, photo, async (c, t) => { await send(c, t); });
   if (morning || slot) {
     const bossTeams = new Map<string, BossSlotTeam>();
     // Một team có thể có cả Mentor và Leader nhận: số của team chỉ tính một lần.
     const teamNumbers = new Map<string, Promise<Snapshot | null>>(), morningNumbers = new Map<string, Promise<MorningNumbers | null>>();
     const kpi2Cache: Kpi2Shared = new Map(), kpi2Of = async (c: Contact, toDay: string) => (await once(kpi2Cache, `team:${c.team_id}:${c.dept}:${toDay}`, () => (options.kpi2 ?? zaloKpi2)(c, toDay, kpi2Cache))) ?? [];
-    for (const leader of await loadReportTargets(db, leaders, contacts.filter(c => c.kind === 'boss' && c.chat_id))) {
+    // Mỗi người × mỗi team trong gói của họ. Người không nhận giờ này vẫn đi qua vòng để chụp số của team (ca sau so sánh đúng).
+    const targets = contacts.flatMap((c) => goi(c).teams.map((t): Contact => ({ ...c, team_id: t.id, team_name: t.name, dept: t.dept })));
+    for (const leader of targets) {
       try {
         if (!teamNumbers.has(leader.team_id!)) teamNumbers.set(leader.team_id!, snapshot(leader, day));
         const current = await teamNumbers.get(leader.team_id!)!; if (!current) continue;
@@ -246,9 +280,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
           const who = (t: Task) => ({ who: contacts.find((c) => c.id === t.assignee_id)?.name ?? '', title: t.title });
           return { overdue: tasks.filter((t) => t.due_date && t.due_date < day).map(who), dueToday: tasks.filter((t) => t.due_date === day).map(who), meetings: meetings.map((m) => `họp số ${m.no} ${m.title}`) };
         };
-        if (slot) {
-          const previous = prevTime ? teamSnaps[timeKey(prevTime)] : undefined;
-          const total = current.total - (previous?.total ?? 0);
+        if (slot && slotTime && sendsAt(goi(leader).slots, slotTime, day)) {
           // Ảnh ca dùng đúng kiểu ảnh 8h (anh Vũ 03/11/2026): số từ 0h tới giờ này, so cùng giờ hôm qua / tuần trước.
           const days = Array.from({ length: 13 }, (_, i) => addDays(day, i - 13)).flatMap((d) => { const h = state.hist?.[team]?.[d]?.[key]; return h ? [{ day: d, ...h }] : []; });
           const m = state.month?.[team], sameMonth = day.slice(0, 7) === addDays(day, -1).slice(0, 7);
@@ -262,7 +294,10 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
             ...await work(),
           }), hiddenSections(schedule.slots.sections));
           await sendImage(leader, report, morningText(report), `báo cáo ${timeLabel(time)}`);
-          bossTeams.set(team, { team: leader.team_name, total, cumulative: current.total });
+        }
+        if (slot) {
+          const previous = prevTime ? teamSnaps[timeKey(prevTime)] : undefined;
+          bossTeams.set(team, { team: leader.team_name, total: current.total - (previous?.total ?? 0), cumulative: current.total });
         }
         teamSnaps[key] = current;
         if (morning && settings.morningBrief && runsOn(schedule.morning.repeat, day)) {
@@ -270,34 +305,65 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
           const numbers = await morningNumbers.get(team)!;
           if (numbers) {
             (state.month ??= {})[team] = { day, monthNet: numbers.monthNet, goal: numbers.goal, workingDays: numbers.workingDays };
-            await sendMorning(leader, withHidden(buildMorningReport({ ...numbers, kpi2: await kpi2Of(leader, addDays(day, -1)), ...await work() }), hiddenSections(schedule.morning.sections)));
+            if (sendsAt(goi(leader).morning, schedule.morning.time, day)) await sendMorning(leader, withHidden(buildMorningReport({ ...numbers, kpi2: await kpi2Of(leader, addDays(day, -1)), ...await work() }), hiddenSections(schedule.morning.sections)));
           }
         }
       } catch { console.error('zalo team report failed'); }
     }
-    // Báo cáo tổng quan cho sếp (anh Vũ 14/11/2026, thay ảnh gộp doanh số các team): 2 ảnh lúc báo cáo sáng và mỗi ca.
-    // Tắt ở Cài đặt báo cáo → "Báo cáo gộp cho sếp" thì không gửi. Lỗi số không chặn các phần khác.
-    const bosses = contacts.filter((c) => c.kind === 'boss' && c.chat_id);
-    if (!options.legacyBossSlot && (slot || (morning && runsOn(schedule.morning.repeat, day))) && schedule.boss.send && bosses.length) {
-      try {
-        // Giờ báo cáo sáng (8h) gửi 2 báo cáo riêng (anh Vũ 15/11/2026): tổng kết trọn ngày hôm qua, rồi báo cáo hôm nay từ 0h tới giờ gửi.
-        const kinds = morning && !slot ? [true, false] : [false];
-        // 5 ảnh Tổng quan / Sale / CSKH / MKT / Vận đơn khi đã bật (BOSS_FIVE_KEY, anh Vũ 27/11/2026), chưa bật thì 2 ảnh kiểu cũ.
-        const five = await bossFiveOn(db);
-        for (const full of kinds) {
-          const data = await (options.bossData ?? bossReportData)(day, key.slice(0, 2), full, now, db);
-          for (const boss of bosses) for (const { img, text, label } of bossImages(data, five)) await sendImage(boss, img, text, label);
-        }
-      } catch (e) { console.error('zalo boss report failed', e); }
-    } else if (slot && bossTeams.size && schedule.boss.send && options.legacyBossSlot) {
+    // Báo cáo sếp gửi theo lịch riêng (bossTime / bossYesterday bên dưới, 04/12/2026), không theo giờ báo cáo leader.
+    if (slot && bossTeams.size && schedule.boss.send && options.legacyBossSlot) {
       const report = buildBossSlotReport(`khung ${prevTime ? timeLabel(prevTime) : '0h'}–${timeLabel(time)}`, key, day, [...bossTeams.values()], !schedule.boss.cumulative);
       for (const boss of contacts.filter(c => c.kind === 'boss')) await sendImage(boss, report, bossSlotText(report), `báo cáo ${timeLabel(time)}`);
     }
     if (morning) state.morning = day;
     if (slot && slotTime) { (state.slots ??= {})[slotTime] = day; if (legacy) state[legacy] = day; }
   }
+  // Báo cáo tổng quan cho sếp (anh Vũ 14/11/2026; lịch riêng 04/12/2026: 8h, 10h, 12h, 15h, 17h, 22h đủ ảnh, số từ 0h tới giờ gửi so cùng giờ hôm qua;
+  // 9h30 ảnh Sale + MKT trọn ngày hôm qua). 5 ảnh khi đã bật BOSS_FIVE_KEY, chưa bật thì 2 ảnh kiểu cũ. Tắt "Báo cáo cho sếp" thì không gửi.
+  // Đánh dấu đã gửi kể cả khi lỗi số, để không gửi trùng; ảnh Zalo chưa nhận thì vào hàng chờ gửi lại như cũ.
+  if (bossTime || bossYesterday) {
+    // Người nhận: ai có ảnh sếp / ảnh hôm qua ở giờ này, thứ này trong gói của mình.
+    const timesTo = bossTime ? contacts.filter((c) => c.chat_id && sendsAt(goi(c).boss, bossTime, day)) : [];
+    const yesterdayTo = bossYesterday ? contacts.filter((c) => c.chat_id && sendsAt(goi(c).bossYesterday, schedule.boss.yesterdayTime!, day)) : [];
+    if (timesTo.length || yesterdayTo.length) {
+      if (bossTime && timesTo.length) {
+        try {
+          const data = await bossDataAt(bossTime), five = await bossFiveOn(db);
+          for (const boss of timesTo) for (const { img, text, label } of bossImages(data, five)) await sendImage(boss, img, text, label);
+        } catch (e) { console.error('zalo boss report failed', e); }
+      }
+      if (bossYesterday && yesterdayTo.length) {
+        try {
+          const data = await bossDataAt(schedule.boss.yesterdayTime!);
+          for (const boss of yesterdayTo) for (const { img, text, label } of bossImages(data, true, BOSS_YESTERDAY_PAGES)) await sendImage(boss, img, text, label);
+        } catch (e) { console.error('zalo boss yesterday failed', e); }
+      }
+    }
+    if (bossTime) (state.boss ??= {})[bossTime] = day;
+    if (bossYesterday) state.bossY = day;
+  }
+  // Ảnh tự chọn (gói báo cáo từng người, 09/12/2026): số lọc từ đúng số ảnh sếp của mốc này (một lần đọc cho mọi gói), gói giống nhau vẽ một lần.
+  if (goiTime) {
+    const to = contacts.filter((c) => { const g = goi(c).custom; return !!c.chat_id && !!g && g.metrics.length > 0 && sendsAt(g, goiTime, day); });
+    if (to.length) {
+      try {
+        const data = await bossDataAt(goiTime);
+        const groups = new Map<string, { custom: NonNullable<Goi['custom']>; to: Contact[] }>();
+        for (const c of to) { const g = goi(c).custom!, k = JSON.stringify([g.scope, g.metrics, g.kind]); const x = groups.get(k) ?? { custom: g, to: [] }; x.to.push(c); groups.set(k, x); }
+        for (const { custom, to: list } of groups.values()) {
+          const report = buildGoiReport(data, custom.scope, custom.metrics);
+          if (!report) continue;
+          await sendGoi(list, report, custom.kind, `ảnh tự chọn ${timeLabel(goiTime)}`);
+        }
+      } catch (e) { console.error('zalo goi report failed', e); }
+    }
+    (state.goi ??= {})[goiTime] = day;
+  }
   if (morningTest) {
-    const bosses = contacts.filter((c) => c.kind === 'boss' && c.chat_id);
+    // Gửi thử một lần; tắt "Báo cáo sáng" thì không gửi. Chỉ người nhận tin thử (alertTrialUsers, anh Vũ 08/12/2026: "duy nhất t thôi"); chưa chọn thì không gửi ai.
+    const trialUsers = Array.isArray(settings.alertTrialUsers) ? settings.alertTrialUsers : [];
+    // Tin thử chỉ cho người nhận tin thử (chủ hệ thống anh chọn), không cần gói: tin thử không phải báo cáo hằng ngày.
+    const bosses = contacts.filter((c) => c.chat_id && !!c.user_id && trialUsers.includes(c.user_id));
     for (const leader of leaders) {
       const numbers = bosses.length ? await (options.morningData ?? zaloMorningData)(leader, day).catch(() => null) : null;
       if (!numbers) continue;
@@ -312,6 +378,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   if (overdue) {
     const tasks = (await db.prepare("SELECT * FROM zalo_tasks WHERE status NOT IN ('xong','huy') AND due_date<=? ORDER BY due_date,no LIMIT 500").bind(day).all<Task>()).results;
     for (const c of contacts) {
+      if (!goi(c).overdue) continue;
       const own = tasks.filter(t => t.assignee_id === c.id);
       if (own.length) await send(c, '⚠️ Việc tới hạn hôm nay / quá hạn\n' + formatList(own));
       const late = tasks.filter(t => t.due_date! < day && (t.assigner_id === c.id || c.kind === 'leader' && contacts.some(s => s.id === t.assignee_id && s.leader_id === c.id)));
@@ -328,7 +395,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
       const rows = (await db.prepare('SELECT seller_id, MAX(seller_assigned_at) AS last, COUNT(*) AS n FROM raw_pos_orders WHERE pos_id=? AND seller_assigned_at>=? GROUP BY seller_id').bind(shop.id, vnDayStartUtc(day)).all<{ seller_id: string; last: string; n: number }>()).results;
       for (const r of rows) if (r.n && r.last > (assignments.get(r.seller_id) ?? '')) assignments.set(r.seller_id, r.last);
     }
-    for (const leader of leaders.filter(c => c.dept === 'sale')) {
+    for (const leader of leaders.filter(c => c.dept === 'sale' && goi(c).idle)) {
       if (!leader.team_id) continue;
       const scope = await resolveHrUnit(new URLSearchParams({ hrTeam: leader.team_id }), 'sale');
       if (scope instanceof Response || scope.dropped || !scope.unit) continue;
@@ -346,31 +413,86 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   }
   if (row?.meeting) {
     const invites = (await db.prepare(`SELECT m.*,i.contact_id FROM zalo_meetings m JOIN zalo_meeting_invites i ON i.meeting_id=m.id WHERE m.cancelled_at IS NULL AND m.start_at>? AND m.start_at<=? AND i.reminded_at IS NULL AND (i.answer IS NULL OR i.answer='co') ORDER BY m.start_at LIMIT 30`).bind(new Date(now).toISOString(), new Date(now + settings.remindBeforeMeetingMin * 60000).toISOString()).all<Meeting & { contact_id: string }>()).results;
-    for (const m of invites) if (await send(contacts.find(c => c.id === m.contact_id), 'Nhắc họp\n' + formatMeetingMessage(m), 'meeting', m.no)) await db.prepare('UPDATE zalo_meeting_invites SET reminded_at=? WHERE meeting_id=? AND contact_id=? AND reminded_at IS NULL').bind(new Date(now).toISOString(), m.id, m.contact_id).run();
+    for (const m of invites) if (await (async () => {
+      const c = contacts.find(x => x.id === m.contact_id);
+      // Người bỏ tick "Nhắc họp": không gửi nhưng vẫn đánh dấu đã nhắc, để lượt sau không đọc lại mãi.
+      if (c?.chat_id && !goi(c).meeting) return true;
+      return send(c, 'Nhắc họp\n' + formatMeetingMessage(m), 'meeting', m.no);
+    })()) await db.prepare('UPDATE zalo_meeting_invites SET reminded_at=? WHERE meeting_id=? AND contact_id=? AND reminded_at IS NULL').bind(new Date(now).toISOString(), m.id, m.contact_id).run();
   }
   if (lowRate) {
     try {
-      const [saved, teamsRow] = await Promise.all([
+      const [saved, teamsRow, srcSaved] = await Promise.all([
         db.prepare('SELECT value FROM app_settings WHERE key=?').bind(LOW_RATE_KEY).first<{ value: string }>(),
         db.prepare('SELECT value FROM app_settings WHERE key=?').bind(WEB_TEAMS_KEY).first<{ value: string }>(),
+        db.prepare('SELECT value FROM app_settings WHERE key=?').bind(SOURCE_ALERT_KEY).first<{ value: string }>(),
       ]);
+      // Chạy thử (cài đặt alertTrial, mặc định bật, anh Vũ 08/12/2026): mọi tin cảnh báo chỉ gửi chủ hệ thống có tài khoản trong alertTrialUsers, đầu tin "[Thử]".
+      // Chưa chọn người nhận thử: không gửi ai (anh Vũ 9h53 "thử chỉ cho t thấy thôi nha").
+      const trial = settings.alertTrial !== false;
+      const owners = trial ? await ownerContacts(db, contacts, Array.isArray(settings.alertTrialUsers) ? settings.alertTrialUsers : []) : [];
       const saleTeams = parseWebTeams(teamsRow?.value).filter((t) => t.dept === 'sale' && t.memberIds.length);
-      const targets = (await loadReportTargets(db, leaders)).filter((c) => c.dept === 'sale' && c.chat_id);
-      const watched = saleTeams.filter((t) => targets.some((c) => c.team_id === t.id));
+      // Người nhận cảnh báo khi tắt chạy thử: ai có "Cảnh báo" trong gói, theo các team Sale trong gói của họ.
+      const targets = trial ? [] : contacts.flatMap((c) => (goi(c).alerts && c.chat_id ? goi(c).teams.filter((t) => t.dept === 'sale').map((t): Contact => ({ ...c, team_id: t.id, team_name: t.name, dept: t.dept })) : []));
+      const watched = saleTeams.filter((t) => trial ? owners.length > 0 : targets.some((c) => c.team_id === t.id));
+      const deliver = async (to: Contact[], text: string) => { for (const c of trial ? owners : to) await send(c, trial ? `[Thử] ${text}` : text); };
+      const window = currentSlot(schedule.slots.times, time);
       if (watched.length) {
         let lr = parse<LowRateState>(saved?.value, {});
         const rows = await todayRates(db, [...new Set(watched.flatMap((t) => t.memberIds))], day);
-        const window = currentSlot(schedule.slots.times, time);
         for (const t of watched) {
           const picked = pickLowRate(rows.filter((r) => t.memberIds.includes(r.sellerId)), lr, day, window, t.id);
           lr = picked.state;
           if (!picked.low.length) continue;
-          for (const c of targets.filter((x) => x.team_id === t.id)) await send(c, lowRateText(t.name, time, picked.low));
+          await deliver(targets.filter((x) => x.team_id === t.id), lowRateText(t.name, time, picked.low));
         }
         await writeZaloSetting(db, LOW_RATE_KEY, lr);
       }
-    } catch { console.error('zalo low rate failed'); }
+      // Chốt theo nguồn MKT (plan 2026-12-07-chot-theo-nguon): một câu đọc đơn gốc hôm nay cho mọi POS, chỉ khi có người nhận.
+      const { teams: mkt } = await mktTeams(db);
+      const mktTargets = trial ? [] : mktLeaderContacts(contacts.filter((c) => goi(c).alerts), mkt);
+      if (watched.length || (!trial && mktTargets.length)) {
+        const t0 = Date.now();
+        const srcRows = await sourceRows(db, POS.map((p) => p.id), day, day, null, now);
+        const names = await sellerNames(db, [...new Set(srcRows.map((r) => r.seller_id))]);
+        console.log('zalo chot nguon', `${Date.now() - t0}ms`, srcRows.length);
+        const analysis = analyzeSources(srcRows, mkt, names);
+        let st = parse<SourceAlertState>(srcSaved?.value, {});
+        for (const t of watched) {
+          const picked = pickSourceAlerts(analysis, st, day, window, new Set(t.memberIds));
+          st = picked.state;
+          if (picked.sellers.length) await deliver(targets.filter((x) => x.team_id === t.id), sourceAlertText(t.name, time, picked.sellers));
+        }
+        const weak = pickSourceAlerts(analysis, st, day, window);
+        st = weak.state;
+        for (const w of weak.weak) {
+          const to = mktTargets.filter((c) => c.mktTeam === w.team);
+          if (trial ? owners.length : to.length) await deliver(to, weakSourceText(time, [w]));
+        }
+        await writeZaloSetting(db, SOURCE_ALERT_KEY, st);
+      }
+    } catch (e) { console.error('zalo low rate failed', e); }
   }
   if (prune) { try { await pruneMessages(db, now); await pruneMorningImages(db, now); } catch { console.error('zalo chat prune failed'); } state.prune = day; }
   await writeZaloSetting(db, 'zalo_tick_v1', state);
+}
+
+/** Gửi ảnh tự chọn của một gói cho các người nhận (ảnh dài đã chia trang, mỗi trang lưu một lần dùng chung).
+ *  kind 'anh': ảnh kèm dòng tiêu đề; 'ca-hai': ảnh kèm bản chữ; 'chu': chỉ bản chữ. Zalo không nhận ảnh: sếp vào hàng chờ gửi lại, người khác nhận bản chữ. */
+export async function sendGoiReport(db: D1Database, list: Contact[], report: GoiReport, kind: 'anh' | 'chu' | 'ca-hai', label: string, now: number,
+  photo: ZaloPhotoSend, sendText: (c: Contact, text: string) => Promise<void>) {
+  const text = goiText(report);
+  if (kind === 'chu') { for (const c of list) await sendText(c, text); return; }
+  const pages = goiPages(report);
+  for (const [i, page] of pages.entries()) {
+    const id = await saveMorningImage(db, page, now);
+    const caption = (kind === 'ca-hai' && i === 0 ? text : `${report.title}${page.page ? ` · ${page.page}` : ''}\n${report.sub}`).slice(0, 2000);
+    for (const c of list) {
+      if (!c.chat_id) continue;
+      if (await photo(c.chat_id, `${webOrigin()}/api/zalo/anh/${id}`, caption)) {
+        if (c.kind !== 'boss') await logMessage(db, { contactId: c.id, dir: 'out', kind: 'text', body: `[Ảnh ${label}]\n` + caption, delivered: true, now });
+      } else if (c.kind === 'boss') await queuePhoto(db, { imageId: id, chatId: c.chat_id, caption, label, first: now }, now);
+      else if (i === 0) await sendText(c, text);
+    }
+  }
 }

@@ -88,7 +88,7 @@ export function computeBadges(people: BadgePerson[], thisMonth: string, extras: 
     }
     for (const [id, ms2] of wins) add(id, { key: 'champion', tier: 'quan-quan', label: `Quán quân tháng ×${ms2.length}`, note: `Hạng 1 phòng: ${ms2.slice(-4).map(mLabel).join(', ')}`, month: ms2.at(-1) });
     for (const [id, ms2] of tops) add(id, { key: 'top3', tier: 'top', label: `Top 3 tháng ×${ms2.length}`, note: `Hạng 2–3 phòng: ${ms2.slice(-4).map(mLabel).join(', ')}`, month: ms2.at(-1) });
-    // 4. Bền bỉ: Sale có tỷ lệ chốt từ 42% liền 3 tháng; CSKH, MKT có doanh số tăng liền 3 tháng.
+    // 4. Bền bỉ: Sale có tỷ lệ chốt từ 40% liền 3 tháng; CSKH, MKT có doanh số tăng liền 3 tháng.
     for (const p of list) {
       const done = p.months.filter((m) => m.month < thisMonth);
       let run = 0, bestRun = 0, end: string | null = null;
@@ -182,8 +182,9 @@ export async function badgeBook(db: D1Database, today: string): Promise<BadgeBoo
   const deptStat = (d: 'sale' | 'cskh') => [
     db.prepare(`SELECT seller_id AS id, day, SUM(closed_net) AS net FROM stats_daily WHERE pos_id IN (${ph}) AND seller_id IN ${teamSubquery(d)} GROUP BY 1,2 ORDER BY net DESC LIMIT 1`).bind(...posIds),
     db.prepare(`SELECT seller_id AS id, strftime('%Y-%W', day) AS week, SUM(closed_net) AS net FROM stats_daily WHERE pos_id IN (${ph}) AND seller_id IN ${teamSubquery(d)} GROUP BY 1,2 ORDER BY net DESC LIMIT 1`).bind(...posIds),
-    db.prepare(`SELECT o.seller_id AS id, MAX(${NET}) AS net, substr(MAX(o.first_closed_at),1,10) AS day FROM raw_pos_orders o INDEXED BY idx_raw_orders_pos_closed_status_money
-      WHERE o.pos_id IN (${ph}) AND o.first_closed_at>=? AND o.status_code NOT IN (0,6,7) AND o.seller_id IN ${teamSubquery(d)} GROUP BY 1 ORDER BY net DESC LIMIT 1`).bind(...posIds, yearAgo),
+    // Đơn lớn nhất: theo ngày tạo đơn như doanh thu (27/11/2026).
+    db.prepare(`SELECT o.seller_id AS id, MAX(${NET}) AS net, substr(MAX(o.created_at),1,10) AS day FROM raw_pos_orders o
+      WHERE o.pos_id IN (${ph}) AND o.created_at>=? AND o.status_code NOT IN (0,6,7) AND o.seller_id IN ${teamSubquery(d)} GROUP BY 1 ORDER BY net DESC LIMIT 1`).bind(...posIds, yearAgo),
     db.prepare(streakSql('stats_daily', 'seller_id', 'SUM(closed_orders)>0', `seller_id IN ${teamSubquery(d)} AND day>='${yearAgo}'`)).bind(...posIds),
   ];
   const results = await db.batch([
@@ -195,8 +196,9 @@ export async function badgeBook(db: D1Database, today: string): Promise<BadgeBoo
     ...deptStat('sale'), ...deptStat('cskh'),
     db.prepare(`SELECT marketer_id AS id, day, SUM(net) AS net FROM stats_daily_mkt WHERE pos_id IN (${ph}) AND marketer_id IN ${MKT_IDS} GROUP BY 1,2 ORDER BY net DESC LIMIT 1`).bind(...posIds),
     db.prepare(`SELECT marketer_id AS id, strftime('%Y-%W', day) AS week, SUM(net) AS net FROM stats_daily_mkt WHERE pos_id IN (${ph}) AND marketer_id IN ${MKT_IDS} GROUP BY 1,2 ORDER BY net DESC LIMIT 1`).bind(...posIds),
-    db.prepare(`SELECT o.marketer_id AS id, MAX(${NET}) AS net, substr(MAX(o.first_sent_at),1,10) AS day FROM raw_pos_orders o INDEXED BY idx_raw_orders_pos_sent_status_money
-      WHERE o.pos_id IN (${ph}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=? AND o.status_code NOT IN (6,7) AND o.marketer_id IN ${MKT_IDS} GROUP BY 1 ORDER BY net DESC LIMIT 1`).bind(...posIds, yearAgo),
+    // Đơn MKT lớn nhất: đơn đã chốt (như DT New), theo ngày tạo đơn (27/11/2026; trước theo ngày gửi).
+    db.prepare(`SELECT o.marketer_id AS id, MAX(${NET}) AS net, substr(MAX(o.created_at),1,10) AS day FROM raw_pos_orders o
+      WHERE o.pos_id IN (${ph}) AND o.created_at>=? AND o.first_confirmed_at IS NOT NULL AND o.status_code NOT IN (0,17,7) AND o.marketer_id IN ${MKT_IDS} GROUP BY 1 ORDER BY net DESC LIMIT 1`).bind(...posIds, yearAgo),
   ]);
   const [sales, mkt, mktBySale, ...rest] = results;
   const tenure = await staffTenure(db, today).catch(() => ({} as Awaited<ReturnType<typeof staffTenure>>));

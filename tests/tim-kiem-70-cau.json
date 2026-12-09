@@ -1,0 +1,9 @@
+[["ai nhận báo cáo","giao-viec-bao-cao"],["người nhận báo cáo zalo","giao-viec-bao-cao"],["giờ gửi ảnh sếp","giao-viec-bao-cao"],["qr zalo","giao-viec-zalo"],["nối zalo","giao-viec-zalo"],["gắn zalo","giao-viec-zalo|config"],
+["hoa hồng","luong"],["bảng lương","luong"],["bậc hoa hồng","luong"],["cơ chế lương","luong"],["thưởng doanh số","luong"],
+["chốt nóng","shift"],["số được chia","sale-overview|shift|sale-kpi"],["tỉ lệ chốt","sale-overview|shift"],["tl chốt","sale-overview|shift"],["doanh thu hôm nay","center|shift|overview"],["doanh thu","center|overview"],["dt","center|overview"],
+["kpi sale","sale-kpi"],["kpi cskh","cskh-kpi"],["nhập kpi","sale-kpi|cskh-kpi"],["kpi team","giao-viec-kpi"],["chỉ tiêu tháng","sale-kpi|cskh-kpi|giao-viec-kpi|config"],
+["vận đơn","van-don"],["đơn chuyển đi","van-don"],["đơn hoàn","returns"],["lý do hoàn","returns"],["tỉ lệ hoàn","returns|van-don"],["hủy","returns|pipeline"],["đơn kẹt","pipeline"],
+["cuộc gọi","calls"],["số gọi cskh","calls"],["ghi chú khách","calls|care"],["note","calls"],
+["chi phí quảng cáo","mkt-roas"],["roas","mkt-roas"],["cpqc","mkt-roas"],["số new","marketing"],["marketer","marketing"],["sheet chi phí","mkt-roas|config"],["dt new đã nhận","marketing"],
+["hồ sơ nhân viên","ho-so|person"],["kỷ lục","ho-so"],["thâm niên","ho-so|growth"],["so sánh nhân viên","compare"],["chia team","config"],["thêm pos","config"],["nối pos","config"],["phân quyền","config"],["tài khoản","config|security"],["đổi mật khẩu","security"],["sao lưu","config"],["đồng bộ","config"],["nhật ký","audit"],["ai xem gì","audit"],
+["khách mua lại","repurchase"],["khách lâu chưa mua","dormant"],["tìm khách","customers|customer360"],["sản phẩm bán chạy","products"],["top sản phẩm","products"],["báo cáo cuối tháng","monthly"],["tuyển dụng","recruit"],["họp","giao-viec-hop"],["giao việc","giao-viec"],["việc của tôi","giao-viec"],["hỏi ai","ai-ask"],["sáng tối","-"],["đăng xuất","-"],["đổi kỳ","-"],["tháng trước","-"]]

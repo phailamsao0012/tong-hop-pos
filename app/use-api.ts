@@ -8,11 +8,12 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { useOrderStatus, withOrderStatus, withSuccess } from './status-store';
 import { useMetricSettings } from './metric-settings';
 import { useSegLens, withSeg } from './team-store';
+import { SNAPSHOT_MAX_AGE_MS, snapshotAllowed } from './snapshot-policy';
 
 const DB_NAME = 'thp-reports';
 const STORE = 'api';
 const MAX_ENTRY_BYTES = 6_000_000;
-const MAX_AGE_MS = 7 * 24 * 3600000;
+const MAX_AGE_MS = SNAPSHOT_MAX_AGE_MS;
 const MAX_ENTRIES = 150;
 let scope = 'anon';
 let dbPromise: Promise<IDBDatabase | null> | null = null;
@@ -52,6 +53,7 @@ export type Snapshot<T> = { data: T; at: string };
 type Row = { key: string; at: number; data: unknown; scope: string };
 
 export async function readSnapshot<T>(url: string): Promise<Snapshot<T> | null> {
+  if (!snapshotAllowed(url)) return null;
   const row = await tx<Row | undefined>('readonly', (s) => s.get(keyOf(url)) as IDBRequest<Row | undefined>);
   if (!row || typeof row.at !== 'number') return null;
   if (Date.now() - row.at > MAX_AGE_MS) { void tx('readwrite', (s) => { s.delete(keyOf(url)); }); return null; }
@@ -59,6 +61,7 @@ export async function readSnapshot<T>(url: string): Promise<Snapshot<T> | null> 
 }
 let writesSinceTrim = 0;
 export async function writeSnapshot<T>(url: string, data: T) {
+  if (!snapshotAllowed(url)) return;
   try {
     // Ước lượng cỡ để không lưu kết quả quá lớn (danh sách "xem toàn bộ" hàng nghìn dòng).
     const size = JSON.stringify(data).length;
@@ -67,7 +70,7 @@ export async function writeSnapshot<T>(url: string, data: T) {
     if (++writesSinceTrim >= 20) { writesSinceTrim = 0; void trim(); }
   } catch { /* hết chỗ hoặc bị chặn: bỏ qua, web vẫn chạy bình thường */ }
 }
-/** Bỏ các bản cũ nhất khi vượt số lượng, và bản quá 7 ngày. */
+/** Bỏ các bản cũ nhất khi vượt số lượng, và bản quá 24 giờ. */
 async function trim() {
   const db = await openDb(); if (!db) return;
   try {
@@ -110,6 +113,10 @@ export function useRefreshStatus(): RefreshStatus {
   return useSyncExternalStore(subscribeRefresh, () => refreshStatus, () => SERVER_STATUS);
 }
 
+// Nút "Tải lại" ở hàng Đang xem (khung mới G2): tải lại mọi API báo cáo đang mở trên trang, như bấm Tải lại của từng khối.
+const reloaders = new Set<() => void>();
+export function reloadAllApis() { for (const r of reloaders) r(); }
+
 export type ApiState<T> = {
   data: T | null;
   /** Thời điểm lấy số đang hiện (ISO). */ at: string | null;
@@ -131,6 +138,7 @@ export function useApi<T>(rawUrl: string | null, options: { refreshMs?: number; 
   const [state, setState] = useState<ApiState<T>>({ data: null, at: null, stale: false, loading: !!url, error: null });
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((t) => t + 1), []);
+  useEffect(() => { reloaders.add(reload); return () => { reloaders.delete(reload); }; }, [reload]);
   const urlRef = useRef(url);
   useEffect(() => {
     urlRef.current = url;
@@ -180,8 +188,13 @@ export function useApi<T>(rawUrl: string | null, options: { refreshMs?: number; 
         if (controller.signal.aborted) return;
         setState((s) => ({ ...s, loading: false, error: e instanceof Error ? e.message : 'Không tải được.' }));
       });
-    const timer = refreshMs > 0 ? window.setInterval(() => { if (document.visibilityState === 'visible') setTick((t) => t + 1); }, refreshMs) : 0;
-    return () => { controller.abort(); endRefresh(key); if (timer) window.clearInterval(timer); };
+    // Tự làm mới chỉ khi tab đang hiện (A4, 09/12/2026); tab ẩn quá một nhịp thì lúc hiện lại tải một lần.
+    const startedAt = Date.now();
+    const due = () => document.visibilityState === 'visible' && Date.now() - startedAt >= refreshMs;
+    const timer = refreshMs > 0 ? window.setInterval(() => { if (due()) setTick((t) => t + 1); }, refreshMs) : 0;
+    const onShow = () => { if (due()) setTick((t) => t + 1); };
+    if (refreshMs > 0) document.addEventListener('visibilitychange', onShow);
+    return () => { controller.abort(); endRefresh(key); if (timer) window.clearInterval(timer); if (refreshMs > 0) document.removeEventListener('visibilitychange', onShow); };
   }, [url, tick, refreshMs, keep, defer]);
   return { ...state, reload };
 }

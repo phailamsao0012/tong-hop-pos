@@ -12,11 +12,17 @@ import type { PeriodCard, StaffProfilePeriod } from '@/lib/reports/staff-profile
 import { SegmentedControl, money, shortMoney, vi, barRadius } from './ui-kit';
 import { useApi } from './use-api';
 
-type Pick = 'today' | 'week' | 'month' | 'lastMonth' | 'custom';
+// Hôm qua, Tuần này, Từ đầu: thêm 04/12/2026 (anh Vũ: "tháng này, tuần, ngày, hôm qua ... dài hơn thì từ đầu đến cuối"), ra ngay nhờ bản tính sẵn.
+type Pick = 'today' | 'yesterday' | 'week' | 'thisWeek' | 'month' | 'lastMonth' | 'all' | 'custom';
 const PICKS: { value: Pick; label: string }[] = [
-  { value: 'today', label: 'Hôm nay' }, { value: 'week', label: '7 ngày' }, { value: 'month', label: 'Tháng này' },
-  { value: 'lastMonth', label: 'Tháng trước' }, { value: 'custom', label: 'Tùy chọn' },
+  { value: 'today', label: 'Hôm nay' }, { value: 'yesterday', label: 'Hôm qua' }, { value: 'week', label: '7 ngày' }, { value: 'thisWeek', label: 'Tuần này' },
+  { value: 'month', label: 'Tháng này' }, { value: 'lastMonth', label: 'Tháng trước' }, { value: 'all', label: 'Từ đầu' }, { value: 'custom', label: 'Tùy chọn' },
 ];
+/** "03:15" hoặc "03/12 03:15" (giờ VN) của lúc tính sẵn. */
+export function cacheTime(at: string, today: string) {
+  const vn = new Date(Date.parse(at) + 7 * 3600000).toISOString();
+  return vn.slice(0, 10) === today ? vn.slice(11, 16) : `${vn.slice(8, 10)}/${vn.slice(5, 7)} ${vn.slice(11, 16)}`;
+}
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const p1 = (n: number) => `${n.toFixed(1).replace('.', ',')}%`;
 const show = (c: PeriodCard, v: number | null) => v === null ? '—' : c.kind === 'money' ? money(v) : c.kind === 'pct' ? p1(v) : vi.format(Math.round(v));
@@ -96,7 +102,7 @@ export function ProfilePeriod({ id, posSel }: { id: string; posSel: string[] }) 
                 ) : <p className="mt-2 text-[12.5px] text-ink-3">Không có sản phẩm bán ra trong kỳ.</p>}
             </div>
           </div>
-          <p className="mt-2 text-[11px] text-ink-3">{data.definitions.scope}</p>
+          <p className="mt-2 text-[11px] text-ink-3">{data.definitions.scope}{data.cache ? ` Tính sẵn lúc ${cacheTime(data.cache.at, today)}; từ ${dm(data.cache.liveFrom)} tới nay tính lại lúc mở.` : ''}</p>
         </>
       )}
     </section>

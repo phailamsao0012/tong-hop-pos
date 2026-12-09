@@ -6,7 +6,7 @@ import { Database, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { POS } from '@/lib/shared/report-model';
+import { POS, POS_CHON } from '@/lib/shared/report-model';
 import { Th, ChartCard, ErrorBox, SkeletonTable, StatusChip, TableWrap, dt, toast, vi, type Tone } from './ui-kit';
 
 type Result = { key: string; label: string; group: string; path: string; have: 'yes' | 'part' | 'no'; note?: string; status: 'available' | 'empty' | 'forbidden' | 'missing' | 'error'; httpStatus: number | null; count: number | null; fields: string[]; message: string | null; ms: number };
@@ -54,9 +54,9 @@ export function CatalogPanel() {
   const available = catalog?.results.filter((r) => r.status === 'available') ?? [];
   const newAvailable = available.filter((r) => r.have !== 'yes');
   return (
-    <ChartCard icon={Database} title="Danh mục dữ liệu Pancake có thể kéo về" subtitle="Gọi thử từng endpoint bằng khóa API hiện tại (1 bản ghi mỗi cái), không ghi gì vào web"
+    <ChartCard id="danh-muc-pancake" icon={Database} title="Danh mục dữ liệu Pancake có thể kéo về" subtitle="Gọi thử từng endpoint bằng khóa API hiện tại (1 bản ghi mỗi cái), không ghi gì vào web"
       action={<div className="flex flex-wrap items-center gap-2">
-        <Select value={posId} items={Object.fromEntries(POS.map((p) => [p.id, p.name]))} onValueChange={(v) => setPosId(String(v))}><SelectTrigger className="min-w-44" aria-label="POS"><SelectValue /></SelectTrigger><SelectContent>{POS.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>
+        <Select value={posId} items={Object.fromEntries(POS_CHON.map((p) => [p.id, p.name]))} onValueChange={(v) => setPosId(String(v))}><SelectTrigger className="min-w-44" aria-label="POS"><SelectValue /></SelectTrigger><SelectContent>{POS_CHON.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>
         <Button size="sm" onClick={() => void run()} disabled={loading}><Search size={14} className={loading ? 'animate-pulse' : ''} />{loading ? 'Đang gọi Pancake…' : 'Khảo sát'}</Button>
       </div>}>
       <form data-ui="round" className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-line-2 px-3 py-2" onSubmit={(e) => { e.preventDefault(); if (phone.trim() && !looking) void runLookup(); }}>

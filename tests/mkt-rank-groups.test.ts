@@ -11,17 +11,18 @@ const row = {
 };
 const ctx = { name: 'NV901 - Người giả', scope: '01/11–21/11' };
 
-void test('bảng gộp: khung Số đã chốt = đã chốt + chưa chốt = tổng số về, kèm Đơn tạo', async () => {
-  const { closedPhonesDetail, extraLabels } = await import('../lib/shared/mkt-rank-groups');
+void test('bảng gộp: khung Số về = đã chốt + chưa chốt, kèm Đơn tạo; tiêu đề Số về, kèm Đơn tạo', async () => {
+  const { newPhonesDetail, extraLabels } = await import('../lib/shared/mkt-rank-groups');
   const { detailAddsUp } = await import('../lib/shared/num-detail');
-  const s = closedPhonesDetail(row, ctx);
+  const s = newPhonesDetail(row, ctx);
   assert.ok(detailAddsUp(s));
   assert.deepEqual(s.parts.map((p) => p.value), [61, 57, 118]);
   assert.equal(s.parts.find((p) => p.strong)?.value, row.createdNewPhones);
+  assert.equal(s.title, 'Số về');
   assert.deepEqual(extraLabels(s), ['Đơn tạo trong kỳ']);
   assert.equal(s.extra?.[0].value, 140);
   // Số cũ chưa có trường mới: coi như 0 đã chốt, không âm.
-  const old = closedPhonesDetail({ ...row, createdNewClosedPhones: undefined }, ctx);
+  const old = newPhonesDetail({ ...row, createdNewClosedPhones: undefined }, ctx);
   assert.deepEqual(old.parts.map((p) => p.value), [0, 118, 118]);
 });
 
@@ -78,4 +79,19 @@ void test('báo cáo Marketing: Số đã chốt không vượt số về, tổn
   for (const k of ['newCancelledNet', 'newReturnedNet'] as const) assert.equal(after.byMarketer.reduce((a, x) => a + x[k], 0), after.afterPackSummary[k], `${k}: cộng marketer = tổng`);
   assert.ok(r.summary.createdNewClosedPhones > 0, 'demo có số đã chốt');
   assert.ok(r.byMarketer.reduce((a, x) => a + x.createdNewClosedPhones, 0) >= r.summary.createdNewClosedPhones, 'tổng đếm duy nhất ≤ cộng từng người');
+});
+
+void test('bảng gộp: DT New đã nhận = phép chia trên DT chốt, kèm số đơn; số lưu cũ chưa có thì không khung', async () => {
+  const g = await import('../lib/shared/mkt-rank-groups');
+  const { detailAddsUp } = await import('../lib/shared/num-detail');
+  const x = { ...row, newReceivedNet: 30_900_000, newReceivedOrders: 34 };
+  const s = g.newReceivedDetail(x, ctx)!;
+  assert.ok(detailAddsUp(s));
+  assert.equal(s.parts.find((p) => p.strong)?.value, 75);
+  assert.deepEqual(g.extraLabels(s), ['Đơn New đã nhận', 'Số đơn New']);
+  assert.equal(g.newReceivedRate(x), 75);
+  assert.deepEqual(g.extraLabels(g.newReceivedDetail({ ...x, newReceivedOrders: undefined }, ctx)!), ['Số đơn New'], 'chưa có số đơn: không ghi');
+  assert.equal(g.newReceivedDetail(row, ctx), null);
+  assert.equal(g.newReceivedRate(row), null);
+  assert.equal(g.newReceivedRate({ newNet: 0, newReceivedNet: 0 }), null, 'DT chốt 0: không chia');
 });

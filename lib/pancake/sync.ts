@@ -4,22 +4,34 @@ import { observeD1 } from '@/lib/ops/d1-usage';
 import { marketerStatements } from '@/lib/teams/marketer-ids';
 import { markDataChanged, trackDataWrites } from '@/lib/ops/data-version';
 import { normalizePhone } from '@/lib/reports/customer-stats';
-import { drainPendingNotes, loadCskhWatch, noteStatements, parseCustomerCursor, saveCskhWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent } from '@/lib/pancake/customers-sync';
+import { drainPendingNotes, loadCskhWatch, noteStatements, parseCustomerCursor, saveCskhWatch, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent } from '@/lib/pancake/customers-sync';
 import { teamSubquery } from '@/lib/teams/team';
 import { enqueueNotesGaps, loadNotesPending, saveNotesPending } from '@/lib/pancake/notes-pending';
-const REWALK_EVERY_MS = 12 * 3600000;
+// 03/12/2026 (anh Vũ: "quét liên tục"): duyệt lại toàn bộ khách ngay khi xong vòng trước, không chờ 12 giờ.
+export const REWALK_EVERY_MS = 0;
+/** Giờ VN được duyệt khách cũ (anh Vũ 09/12/2026 7h45 "nạp khách cũ chạy đêm", thay "quét liên tục" 03/12): 22h30–05h30.
+ *  Ngoài khung này lượt đồng bộ bỏ hẳn bước duyệt khách cũ (đơn mới, khách mới, ghi chú CSKH vẫn chạy bình thường). */
+export const CUSTOMER_WALK_VN = { from: 22 * 60 + 30, to: 5 * 60 + 30 };
+export function customerWalkOpen(now: Date): boolean {
+  const vn = new Date(now.getTime() + 7 * 3600000);
+  const m = vn.getUTCHours() * 60 + vn.getUTCMinutes();
+  return m >= CUSTOMER_WALK_VN.from || m < CUSTOMER_WALK_VN.to;
+}
 import {
   CANCELLED_STATUSES, DELIVERED_STATUSES, RETURNED_STATUSES,
   listOrdersPage, listUsers, listVariationsPage,
   type SourceOrder, type SourcePage,
 } from '@/lib/pancake/pancake';
-import { POS } from '@/lib/shared/report-model';
+import { POS, POS_GOC } from '@/lib/shared/report-model';
 import { SENT_CODES } from '@/lib/reports/shipping-lines';
 import { COMPANY_START_MONTH, addDays, todayVn, vnDayStartUtc } from '@/lib/shared/report-time';
 import { autoMapShops } from '@/lib/pancake/shop-map';
 import { NOT_CLOSED_CODES, markDirtyOrder, monthDays, rebuildStats, type DirtyBuckets } from '@/lib/reports/stats';
 import { markDirtyCustomer, rebuildCustomerStats, type DirtyCustomers } from '@/lib/reports/customer-stats';
+import { markKhachKyDirty } from '@/lib/reports/khach-ky';
+import { markSanPhamDirty } from '@/lib/reports/san-pham-ngay';
 import { toIso } from '@/lib/teams/hr-link';
+import { rawJsonJoin, rawJsonStatement } from '@/lib/pancake/raw-json';
 
 // Lịch sử được lấy từ tháng hiện tại lùi dần về `oldestMonth` (đơn mới ưu tiên trước).
 export type BackfillCursor = { month: string; page: number; pageSize?: number; completed?: boolean; oldestMonth?: string };
@@ -65,6 +77,9 @@ export function parseCursor(raw: string | null): BackfillCursor | null {
 type Cell = string | number | null;
 type StoredRow = Record<string, Cell>;
 const ORDER_COLUMNS = ['id', 'pos_id', 'shop_id', 'source_order_id', 'phone', 'created_at', 'updated_at', 'status_code', 'seller_id', 'seller_assigned_at', 'care_id', 'current_total', 'first_confirmed_at', 'first_confirmed_by', 'status_history_json', 'other_history_json', 'item_json', 'history_limited', 'fetched_at', 'customer_name', 'customer_id', 'total_discount', 'shipping_fee', 'cod', 'money_to_collect', 'total_quantity', 'sub_status', 'creator_id', 'last_editor_id', 'marketer_id', 'care_assigned_at', 'delivered_at', 'returned_at', 'cancelled_at', 'last_status_at', 'order_source', 'warehouse_id', 'tags_json', 'note', 'is_removed', 'raw_json', 'net_total', 'first_closed_at', 'first_sent_at'];
+// JSON gốc đọc từ bảng riêng (cột cũ nếu chưa chuyển); raw_in_row = 1 khi cột cũ còn giữ JSON.
+const STORED_JSON = rawJsonJoin('o');
+const STORED_ORDER_SELECT = [...ORDER_COLUMNS.map((c) => (c === 'raw_json' ? `${STORED_JSON.expr} AS raw_json` : `o.${c}`)), '(o.raw_json IS NOT NULL) AS raw_in_row'].join(',');
 const ITEM_COLUMNS = ['id', 'order_id', 'pos_id', 'product_id', 'variation_id', 'name', 'quantity', 'returned_count', 'retail_price', 'discount', 'line_total', 'seller_id', 'is_bonus', 'is_composite', 'one_time'];
 /** Các giá trị nguồn giống hệt các bind của upsert cũ. */
 export function orderRow(posId: string, shopId: string, o: SourceOrder, now: string) {
@@ -151,11 +166,16 @@ function insertItem(db: D1Database, row: StoredRow, replace: boolean) {
 function updateRow(db: D1Database, table: string, row: StoredRow, stored: StoredRow, skip: string[] = []) {
   const cols = Object.keys(row).filter((c) => c !== 'id' && !skip.includes(c) &&
     (typeof row[c] === 'number' && stored[c] !== null ? Number(stored[c]) !== row[c] : stored[c] !== row[c]));
+  const sets = cols.map((c) => `${c}=?`), binds = cols.map((c) => row[c]);
   if (table === 'raw_pos_orders') {
-    if (!cols.some((c) => c !== 'fetched_at')) return [];
-    if (!cols.includes('fetched_at')) cols.push('fetched_at');
+    // Đợt B (09/12/2026): JSON gốc ở raw_pos_order_json; đổi JSON vẫn tính là đơn đổi (cập nhật fetched_at như trước).
+    const jsonChanged = (stored.raw_json ?? null) !== (row.raw_json ?? null);
+    if (!jsonChanged && !cols.some((c) => c !== 'fetched_at')) return [];
+    if (!cols.includes('fetched_at')) { sets.push('fetched_at=?'); binds.push(row.fetched_at); }
+    // Đơn còn JSON ở cột cũ: lần ghi JSON mới này làm rỗng cột cũ luôn.
+    if (jsonChanged && Number(stored.raw_in_row ?? 0) === 1) sets.push('raw_json=NULL');
   }
-  return cols.length ? [db.prepare(`UPDATE ${table} SET ${cols.map((c) => `${c}=?`).join(',')} WHERE id=?`).bind(...cols.map((c) => row[c]), row.id)] : [];
+  return sets.length ? [db.prepare(`UPDATE ${table} SET ${sets.join(',')} WHERE id=?`).bind(...binds, row.id)] : [];
 }
 type StoredOrder = { row: StoredRow; items: StoredRow[] };
 export function orderStatements(db: D1Database, posId: string, shopId: string, o: SourceOrder, now: string, stored?: StoredOrder, includeNotes = true, pending?: Map<string, StoredOrder>) {
@@ -163,7 +183,8 @@ export function orderStatements(db: D1Database, posId: string, shopId: string, o
   if (!row) return [];
   let statements: D1PreparedStatement[];
   if (!stored) {
-    statements = [db.prepare(LEGACY_INSERT).bind(...ORDER_COLUMNS.map((c) => row[c])),
+    statements = [db.prepare(LEGACY_INSERT).bind(...ORDER_COLUMNS.map((c) => (c === 'raw_json' ? null : row[c]))),
+      rawJsonStatement(db, String(row.id), (row.raw_json as string | null) ?? null),
       db.prepare('DELETE FROM raw_pos_order_items WHERE order_id=?').bind(row.id)];
   } else {
     for (const c of ['first_confirmed_at', 'first_confirmed_by', 'delivered_at', 'returned_at', 'cancelled_at']) row[c] = stored.row[c] ?? row[c];
@@ -171,9 +192,11 @@ export function orderStatements(db: D1Database, posId: string, shopId: string, o
       const prior = stored.row[c];
       if (prior !== null && (row[c] === null || String(prior) < String(row[c]))) row[c] = prior;
     }
-    statements = updateRow(db, 'raw_pos_orders', row, stored.row, ['pos_id', 'shop_id', 'source_order_id', 'other_history_json']);
+    statements = updateRow(db, 'raw_pos_orders', row, stored.row, ['pos_id', 'shop_id', 'source_order_id', 'other_history_json', 'raw_json']);
   }
   const orderChanged = statements.length > 0;
+  const jsonChanged = !stored || (stored.row.raw_json ?? null) !== (row.raw_json ?? null);
+  if (stored && jsonChanged) statements.push(rawJsonStatement(db, String(row.id), (row.raw_json as string | null) ?? null));
   const previous = new Map((stored?.items ?? []).map((i) => [i.id, i]));
   for (const item of itemRows(String(row.id), posId, o)) {
     const prior = previous.get(item.id);
@@ -195,6 +218,7 @@ export function orderStatements(db: D1Database, posId: string, shopId: string, o
       for (const c of ['pos_id', 'shop_id', 'source_order_id', 'other_history_json']) next[c] = stored.row[c];
       if (!orderChanged) next.fetched_at = stored.row.fetched_at;
     }
+    next.raw_in_row = stored && !jsonChanged ? stored.row.raw_in_row ?? 0 : 0;
     pending.set(String(row.id), { row: next, items: itemRows(String(row.id), posId, o) });
   }
   return statements;
@@ -223,7 +247,7 @@ export async function loadStored(db: D1Database, posId: string, orders: SourceOr
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90), ph = chunk.map(() => '?').join(',');
     const [rows, items] = await Promise.all([
-      db.prepare(`SELECT ${ORDER_COLUMNS.join(',')} FROM raw_pos_orders WHERE id IN (${ph})`).bind(...chunk).all<StoredRow>(),
+      db.prepare(`SELECT ${STORED_ORDER_SELECT} FROM raw_pos_orders o ${STORED_JSON.join} WHERE o.id IN (${ph})`).bind(...chunk).all<StoredRow>(),
       db.prepare(`SELECT ${ITEM_COLUMNS.join(',')} FROM raw_pos_order_items WHERE order_id IN (${ph})`).bind(...chunk).all<StoredRow>(),
     ]);
     for (const row of rows.results) existing.set(String(row.id), { row, items: [] });
@@ -399,8 +423,12 @@ export async function syncRecent(db: D1Database, shop: ShopRow, apiKey: string, 
       if (caughtUp) { mark = runMs; cluster = null; }
     }
   } finally {
+    // Sổ đêm Sản phẩm (lib/reports/san-pham-ngay.ts): ngày đã qua có đơn đổi đọc đơn gốc tới khi đêm dựng lại. Ghi trước rebuildStats để lỗi ở đó không làm sót ngày bẩn.
+    writes += await markSanPhamDirty(db, dirty);
     writes += await rebuildStats(db, dirty);
     writes += await rebuildCustomerStats(db, dirtyCustomers);
+    // Số khách kỳ đang chạy (lib/reports/khach-ky.ts): ghi lại SĐT có đơn đổi để lần xem sau đếm lại đúng SĐT đó.
+    writes += await markKhachKyDirty(db, dirtyCustomers);
   }
   const watermark = new Date(Math.min(mark!, Date.now())).toISOString();
   const recentCursor = caughtUp ? null : cursorJson();
@@ -480,8 +508,10 @@ export async function syncBackfill(db: D1Database, shop: ShopRow, apiKey: string
     : { month: cursor.month, page: cursor.page + used, pageSize, oldestMonth };
   if (next.month < oldestMonth) next.completed = true;
   let writes = await writeBatched(db, statements);
+  writes += await markSanPhamDirty(db, dirty);
   writes += await rebuildStats(db, dirty);
   writes += await rebuildCustomerStats(db, dirtyCustomers);
+  writes += await markKhachKyDirty(db, dirtyCustomers);
   const finalStatements = [
     // history_start chỉ lùi về trước, không tiến lên (khi duyệt lại lịch sử từ tháng hiện tại).
     db.prepare("UPDATE pos_shops SET cursor=?,status='connected',last_error=NULL,history_start=MIN(COALESCE(history_start,?),?) WHERE id=?")
@@ -632,12 +662,13 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
   try {
     for (const name of DROP_OLD_INDEXES) await db.prepare(`DROP INDEX IF EXISTS ${name}`).run();
   } catch { /* bỏ qua khi bị chặn ghi */ }
-  // POS chưa có Shop ID: thử ghép tự động theo tên cửa hàng.
+  // POS gốc chưa có Shop ID: thử ghép tự động theo tên cửa hàng. Chỉ 6 POS gốc (POS_GOC): POS thêm sau (01/12/2026: MGT,
+  // HÔ HẤP - COMBO 2) chủ hệ thống ghép tay ở Cấu hình → Kết nối, để lịch sử chỉ kéo sau 22h30 và không gọi danh sách cửa hàng mỗi lượt.
   const missing = await db.prepare(
-    "SELECT COUNT(*) AS n FROM pos_shops WHERE shop_id IS NOT NULL AND shop_id GLOB '[0-9]*'",
-  ).first<{ n: number }>();
-  if (Number(missing?.n ?? 0) < POS.length) {
-    try { await autoMapShops(db, apiKey); } catch (e) { console.error('automap failed', e); /* thử lại ở lần sau */ }
+    `SELECT COUNT(*) AS n FROM pos_shops WHERE id IN (${POS_GOC.map(() => '?').join(',')}) AND shop_id IS NOT NULL AND shop_id GLOB '[0-9]*'`,
+  ).bind(...POS_GOC).first<{ n: number }>();
+  if (Number(missing?.n ?? 0) < POS_GOC.length) {
+    try { await autoMapShops(db, apiKey, POS_GOC); } catch (e) { console.error('automap failed', e); /* thử lại ở lần sau */ }
   }
   const shops = (await db.prepare(
     'SELECT id,shop_id,enabled,cursor,last_sync_at,users_synced_at,products_synced_at,customers_synced_at,customer_cursor,recent_watermark,recent_cursor FROM pos_shops WHERE enabled=1 AND shop_id IS NOT NULL',
@@ -689,7 +720,8 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
       const r = await guard(shop, 'cron_customers', () => syncCustomersRecent(db, shop, apiKey, 3, 25, notesPending));
       if (r && r.records) console.log(`customers ${shop.id}: ${r.records} rows, ${r.writes} writes, notes changed ${r.changedNotes}, full notes fetched ${r.fullNotes} (${r.fullNoteRows} notes)`);
     }
-    // 2b') Canh khách đang giao cho CSKH: hỏi lại theo customer_ids xoay vòng, bắt ghi chú không làm đổi updated_at (không chờ vòng 12 giờ).
+    // 2b') Canh khách đang giao cho CSKH: hỏi lại theo customer_ids xoay vòng, bắt ghi chú không làm đổi updated_at (không chờ vòng duyệt toàn bộ).
+    // Vòng nóng (khách CSKH có hoạt động 2 ngày) đi trước, vài phút một vòng; rồi vòng toàn bộ khách CSKH.
     // Các POS chạy song song trong 20% thời gian còn lại; ghi chú đổi vào hàng chờ, bước 2c lấy đủ ngay trong lượt này.
     if (notesPending && budgetLeft() && !writeLimitHit && used() < budget.backfillCap) {
       const cskhSub = teamSubquery('cskh', false);
@@ -698,13 +730,15 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
         const watch = await loadCskhWatch(db);
         const watchDeadline = Date.now() + Math.floor((budgetMs - (Date.now() - started)) * 0.2);
         await Promise.all(shops.map(async (shop) => {
+          const hot = await guard(shop, 'cron_cskh_watch', () => syncCskhHotWatch(db, shop, apiKey, staff, watch, notesPending, now, watchDeadline));
           const r = await guard(shop, 'cron_cskh_watch', () => syncCskhWatch(db, shop, apiKey, staff, watch, notesPending, watchDeadline));
-          if (r?.changed) console.log(`cskh watch ${shop.id}: ${r.checked} khách, ${r.changed} có ghi chú mới`);
+          // Mỗi lượt một dòng để đối chiếu: số khách hỏi Pancake và số Pancake trả (0 trả mà có hỏi = bộ lọc sai mã).
+          if (hot?.asked || r?.asked) console.log(`cskh watch ${shop.id}: hỏi ${(hot?.asked ?? 0) + (r?.asked ?? 0)} khách, Pancake trả ${(hot?.checked ?? 0) + (r?.checked ?? 0)}, ${(hot?.changed ?? 0) + (r?.changed ?? 0)} có ghi chú mới`);
         }));
         // Khách CSKH vừa ghi chú mà không giao cho CSKH (31/10/2026): mỗi 30 phút một vòng, cùng quỹ thời gian.
         await Promise.all(shops.map(async (shop) => {
           const r = await guard(shop, 'cron_cskh_noted', () => syncCskhNotedWatch(db, shop, apiKey, staff, watch, notesPending, now, watchDeadline));
-          if (r?.changed) console.log(`cskh noted ${shop.id}: ${r.checked} khách, ${r.changed} có ghi chú mới`);
+          if (r?.asked) console.log(`cskh noted ${shop.id}: hỏi ${r.asked} khách, Pancake trả ${r.checked}, ${r.changed} có ghi chú mới`);
         }));
         writes += await saveCskhWatch(db, watch);
       }
@@ -731,11 +765,12 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
     }
     // 3) Lịch sử khách hàng: duyệt toàn bộ danh sách khách cho tới khi xong — chạy TRƯỚC lịch sử đơn, có quỹ thời gian riêng
     // (tối đa 60% lượt) và song song các POS, để không bị lịch sử đơn "ăn" hết thời gian (trước đây chỉ được ~1 trang/phút).
-    // Vòng mới bắt đầu cách lúc bắt đầu vòng trước ít nhất 12 giờ; vòng đang chạy luôn được đi tiếp.
-    // Khoảng 1/5 ghi chú mới không làm đổi updated_at của khách trên Pancake nên có thể hiện trễ tới khoảng 12 giờ;
-    // mọi số khác không đổi. Con trỏ cũ thiếu startedAt thì dùng completedAt để tránh bắt đầu lại quá sớm.
+    // Quét liên tục (03/12/2026), từ 09/12/2026 chỉ trong khung đêm CUSTOMER_WALK_VN (22h30–05h30 VN): xong vòng là bắt đầu vòng mới ở lượt sau.
+    // Khoảng 1/5 ghi chú mới không làm đổi updated_at của khách trên Pancake: khách CSKH được canh riêng ở 2b'),
+    // khách khác chờ vòng duyệt này, tối đa khoảng 1–2 giờ.
     const customerCursors = new Map(shops.map((shop) => { const c = parseCustomerCursor(shop.customer_cursor ?? null) ?? { page: 1 }; return [shop.id, c.completed && now.getTime() - Date.parse(c.startedAt ?? c.completedAt ?? '0') >= REWALK_EVERY_MS ? { page: 1, total: c.total, firstCompletedAt: c.firstCompletedAt ?? c.completedAt } : c]; }));
-    const customerPending = () => shops.filter((shop) => !customerCursors.get(shop.id)?.completed);
+    const walkOpen = customerWalkOpen(now);
+    const customerPending = () => (walkOpen ? shops.filter((shop) => !customerCursors.get(shop.id)?.completed) : []);
     const customerDeadline = Date.now() + Math.floor((budgetMs - (Date.now() - started)) * 0.6);
     while (Date.now() < customerDeadline && !writeLimitHit && used() < budget.backfillCap && customerPending().length) {
       const t0 = Date.now();

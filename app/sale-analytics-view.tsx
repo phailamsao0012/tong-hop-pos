@@ -409,14 +409,14 @@ export function SaleAnalyticsView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bậ
 export const PACKED_HELP = 'Cách tính: tổng tiền đơn Sale chốt lần đầu trong kỳ, hiện từ Đang đóng hàng trở đi, không tính đơn hủy. % DT đóng hàng = DT đóng hàng trở đi ÷ doanh thu Sale.';
 
 /** Danh sách phân trang dùng cùng điều kiện với số đã bấm. */
-export function PackedRevenue({ params, net }: { params: URLSearchParams; net: number | undefined }) {
+export function PackedRevenue({ params, net, label }: { params: URLSearchParams; net: number | undefined; /** Chữ trên nút thay cho số (thẻ đã in số thì không lặp lại). */ label?: string }) {
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
   const q = new URLSearchParams(params);
   q.set('team', 'sale'); q.set('packed', '1'); q.set('page', String(page));
   const api = useApi<{ orders: { id: string; code: string; status: number; net: number }[]; more: boolean }>(open ? '/api/reports/overview?' + q : null, { keep: false });
   return <>
-    <button type="button" className="num rounded px-1 hover:bg-surface-2 tap" title={PACKED_HELP} disabled={net === undefined} onClick={() => { setPage(0); setOpen(true); }}>{shortMoney(net ?? null)}</button>
+    <button type="button" className="num rounded px-1 hover:bg-surface-2 tap" title={PACKED_HELP} disabled={net === undefined} onClick={() => { setPage(0); setOpen(true); }}>{label ?? shortMoney(net ?? null)}</button>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[85vh] overflow-auto">
       <DialogHeader><DialogTitle>Đơn Sale · DT đóng hàng trở đi</DialogTitle><DialogDescription>{PACKED_HELP} Giữ kỳ, POS và team đã chọn.</DialogDescription></DialogHeader>
       {api.error && <ErrorBox error={api.error} onRetry={api.reload} />}

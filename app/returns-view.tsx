@@ -27,7 +27,7 @@ export function ReturnsView({ onOpen, uiMoi = false }: { onOpen: () => void; /**
   // [khối chung] Các khối dùng chung cho bố cục cũ và bố cục kiểu mới (cờ THP_UI_MOI): cùng JSX, chỉ chỗ đặt khác nhau.
   // fold: chỉ bố cục mới truyền (thu gọn thẻ); bố cục cũ không truyền nên thẻ y như trước.
   const tableCard = (/*{}*/) => (
-    data && <section className="card flex flex-col gap-4 p-4">
+    data && <section id="bang-ly-do-hoan" className="card flex flex-col gap-4 p-4">
       {data.limited && <output className="notice">Đã giới hạn 5.000 đơn hoàn mới nhất trong kỳ.</output>}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-baseline gap-3">

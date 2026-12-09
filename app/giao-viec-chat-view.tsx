@@ -60,7 +60,7 @@ export function GiaoViecChatView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật
       return { ...d, messages: fresh.length || !last ? (last ? [...t.messages, ...fresh] : d.messages) : t.messages };
     });
   }, [thread]);
-  useEffect(() => { const id = setInterval(() => { poll().catch(() => undefined); }, 20000); return () => clearInterval(id); }, [poll]);
+  useEffect(() => { const id = setInterval(() => { if (visible()) poll().catch(() => undefined); }, 20000); return () => clearInterval(id); }, [poll]);
   useEffect(() => { const el = scroller.current; if (el && stick.current) el.scrollTop = el.scrollHeight; }, [thread?.messages]);
   const loadOlder = async () => {
     if (!thread?.messages.length) return;

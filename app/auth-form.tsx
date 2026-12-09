@@ -24,7 +24,8 @@ const afterLogin = () => safeNext(nextParam());
 type Qr = { id: string; pollToken: string; url: string; img: string; until: number };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export type DemoLogin = { password: string; accounts: { email: string; name: string; title: string; note: string }[] };
+/** password null: bản xem thử trên PC, mật khẩu được cấp riêng, không in ra; bấm vai trò chỉ điền email. */
+export type DemoLogin = { password: string | null; xemThu?: boolean; accounts: { email: string; name: string; title: string; note: string }[] };
 /** Bản demo (số liệu ảo, xem lib/demo/mode.ts). */
 export const DEMO_URL = 'https://demo.tonghopposmegatech.io.vn/login';
 
@@ -130,8 +131,8 @@ export function AuthForm({ mode, demo, google, intro, notice }: { mode: 'login' 
     const j = await walkIn(post('/api/auth/login', { email, password, remember }));
     await handle(j, afterLogin());
   }); };
-  const demoLogin = (account: string) => { setEmail(account); setPassword(demo!.password); void run(async () => {
-    const j = await walkIn(post('/api/auth/login', { email: account, password: demo!.password, remember: true }));
+  const demoLogin = (account: string) => { setEmail(account); const pw = demo!.password; if (pw === null) { setPassword(''); return; } setPassword(pw); void run(async () => {
+    const j = await walkIn(post('/api/auth/login', { email: account, password: pw, remember: true }));
     if (j.step === 'done') { await welcome(afterLogin()); return; }
     throw new Error('Không vào được tài khoản demo.');
   }); };
@@ -280,7 +281,9 @@ export function AuthForm({ mode, demo, google, intro, notice }: { mode: 'login' 
         </div>
         {demo && step.step === 'form' && (
           <div className="demo-login">
-            <p className="text-[13px] leading-snug"><b className="text-white">Bản demo:</b> người và số liệu đều là ảo, công thức tính giống hệt web thật. Bấm một vai trò để vào ngay, hoặc gõ email bên dưới với mật khẩu <b className="text-white">{demo.password}</b>.</p>
+            {demo.password === null
+              ? <p className="text-[13px] leading-snug"><b className="text-white">{demo.xemThu ? 'Bản xem thử:' : 'Bản demo:'}</b> người và số liệu đều là ảo, công thức tính giống hệt web thật, không chạm số thật. Bấm một vai trò để điền email, rồi gõ mật khẩu được cấp.</p>
+              : <p className="text-[13px] leading-snug"><b className="text-white">Bản demo:</b> người và số liệu đều là ảo, công thức tính giống hệt web thật. Bấm một vai trò để vào ngay, hoặc gõ email bên dưới với mật khẩu <b className="text-white">{demo.password}</b>.</p>}
             <div className="mt-2 grid gap-1.5">
               {demo.accounts.map((a) => (
                 <button key={a.email} type="button" disabled={busy} onClick={() => demoLogin(a.email)} className="demo-account">
@@ -376,7 +379,10 @@ export function AuthForm({ mode, demo, google, intro, notice }: { mode: 'login' 
         )}
       </form>
       {mode === 'login' && !demo && <p className="den-below"><a href={DEMO_URL}>Xem bản demo (người và số liệu ảo)</a> · <a href="/privacy">Chính sách bảo mật</a></p>}
-      {demo && <p className="den-below">Bản demo · dữ liệu tách hẳn web thật</p>}
+      {/* Bản xem thử: nút Thoát là form (không đặt trong <p>, trình duyệt không cho form nằm trong p). */}
+      {demo && (demo.xemThu
+        ? <div className="den-below">Bản xem thử · số liệu ảo, tách hẳn web thật · <form action="/thoat-xem-thu" method="get" className="inline"><button type="submit" className="den-link">Thoát</button></form></div>
+        : <p className="den-below">Bản demo · dữ liệu tách hẳn web thật</p>)}
     </main>
   );
 }

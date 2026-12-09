@@ -15,6 +15,7 @@ export type RankNums = {
   newConfirmed: number; newNet: number; newAfterRefund: number; newOrders: number;
   newPacked: number; newCancelled: number; newReturned: number; shipNet: number; shipAfterRefund: number;
   /** Tiền đơn hủy / hoàn New: số lớn của ô Hủy / Hoàn (25/11/2026). */ newCancelledNet?: number; newReturnedNet?: number;
+  /** DT New đã nhận và số đơn (01/12/2026); số lưu cũ chưa có thì undefined. */ newReceivedNet?: number; newReceivedOrders?: number;
   shippedOrders: number; deliveredOrders: number; deliveryRate: number | null;
   revenuePerPhone: number | null; averageOrder: number | null;
 };
@@ -22,18 +23,19 @@ type Ctx = { name: string; scope: string };
 
 const rate = (a: number, b: number) => b > 0 ? a / b * 100 : null;
 
-/** Số đã chốt (số chính của nhóm Chốt) = SĐT chia Sale có ít nhất một đơn đã chốt. Khung: tổng số về = đã chốt + chưa chốt, kèm Đơn tạo. */
-export function closedPhonesDetail(x: RankNums, ctx: Ctx): NumDetailSpec {
+/** Số về (số chính của nhóm Chốt, anh Vũ 08/12/2026: bỏ cột Số đã chốt vì gần như trùng Đơn New) = SĐT chia Sale, đúng mẫu số TL chốt.
+ *  Khung: trong đó đã chốt + chưa chốt = Số về, kèm Đơn tạo. */
+export function newPhonesDetail(x: RankNums, ctx: Ctx): NumDetailSpec {
   const closed = x.createdNewClosedPhones ?? 0, total = x.createdNewPhones;
   return {
-    title: 'Số đã chốt', scope: `${ctx.name} · ${ctx.scope}`, op: 'sum',
+    title: 'Số về', scope: `${ctx.name} · ${ctx.scope}`, op: 'sum',
     parts: [
       { label: 'Số đã chốt (có đơn đã chốt)', value: closed, kind: 'count' },
       { label: 'Số chưa chốt (vẫn là số new)', value: Math.max(0, total - closed), kind: 'count', tone: 'warn' },
-      { label: 'Tổng số về (SĐT chia Sale)', value: total, kind: 'count', strong: true },
+      { label: 'Số về (SĐT chia Sale)', value: total, kind: 'count', strong: true },
     ],
     extra: [{ label: 'Đơn tạo trong kỳ', value: x.createdOrders, kind: 'count' }],
-    how: 'Số = SĐT khác nhau trên đơn tạo trong kỳ đang chia cho Sale. Đã chốt = có ít nhất 1 đơn đã chốt, kể cả hủy / hoàn sau đó.',
+    how: 'Số về = SĐT khác nhau trên đơn tạo trong kỳ đang chia cho Sale, là mẫu số của TL chốt. Đã chốt = có ít nhất 1 đơn đã chốt, kể cả hủy / hoàn sau đó.',
   };
 }
 
@@ -52,6 +54,27 @@ export function newNetDetail(x: RankNums, ctx: Ctx): NumDetailSpec {
       { label: 'AOV (mọi đơn theo mốc)', value: x.averageOrder, kind: 'money' },
     ],
     how: 'Mọi đơn New đã chốt trong kỳ, kể cả hủy / hoàn sau đó (đã chốt là chốt). Hoàn hủy trừ ở dòng sau hoàn hủy.',
+  };
+}
+
+/** % DT New đã nhận trên DT chốt; chưa có số (số lưu cũ) hoặc DT chốt 0 thì null. */
+export const newReceivedRate = (x: Pick<RankNums, 'newReceivedNet' | 'newNet'>) => x.newReceivedNet === undefined ? null : rate(x.newReceivedNet, x.newNet);
+
+/** DT New đã nhận (anh Vũ 01/12/2026: "doanh thu new của mkt, mà khách hàng đã trả tiền"): tiền đơn New đã chốt đang ở Đã nhận / Đã thu tiền. Khung: phép chia ra % DT chốt. */
+export function newReceivedDetail(x: RankNums, ctx: Ctx): NumDetailSpec | null {
+  if (x.newReceivedNet === undefined) return null;
+  return {
+    title: 'DT New đã nhận', scope: `${ctx.name} · ${ctx.scope}`, op: 'div',
+    parts: [
+      { label: 'DT New đã nhận', value: x.newReceivedNet, kind: 'money' },
+      { label: 'DT chốt', value: x.newNet, kind: 'money' },
+      { label: '% của DT chốt', value: newReceivedRate(x), kind: 'pct', strong: true },
+    ],
+    extra: [
+      ...(x.newReceivedOrders === undefined ? [] : [{ label: 'Đơn New đã nhận', value: x.newReceivedOrders, kind: 'count' as const }]),
+      { label: 'Số đơn New', value: x.newOrders, kind: 'count' },
+    ],
+    how: 'Trong các đơn New đã chốt (cùng mốc với DT chốt), đơn đang ở Đã nhận / Đã thu tiền. Luôn ≤ DT chốt.',
   };
 }
 

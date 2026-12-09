@@ -1,5 +1,10 @@
 import { maybeSlimFillNightly } from '@/lib/reports/mkt-slim-fill';
-import { SEGMENT_EPOCH, SEGMENT_READY_KEY, backfillSegmentMonth, segmentMonths, checkSegmentStatsNightly } from '@/lib/reports/stats';
+import { maybeProfileCacheNightly } from '@/lib/reports/staff-profile-cache';
+import { doiChieuSoDemNightly } from '@/lib/reports/so-dem-doi-chieu';
+import { advisorDemNightly } from '@/lib/reports/advisor-dem';
+import { khach360DemNightly } from '@/lib/reports/khach-360-dem';
+import { lamNongSang } from '@/lib/reports/lam-nong-sang';
+import { SEGMENT_EPOCH, SEGMENT_READY_KEY, SEGMENT_READY_VALUE, backfillSegmentMonth, segmentMonths, checkSegmentStatsNightly } from '@/lib/reports/stats';
 import { backfillMarketerIds } from '@/lib/teams/marketer-ids';
 import { backfillCallsCoverage } from '@/lib/reports/calls-coverage';
 import { addUsage, cycleSummary, observeD1, type UsageDay } from '@/lib/ops/d1-usage';
@@ -7,8 +12,13 @@ import { markDataChanged, trackDataWrites } from '@/lib/ops/data-version';
 import { DurableObject } from 'cloudflare:workers';
 import { DEFAULT_BUDGET, WRITE_LIMIT_ERROR, buildStatsMonth, runScheduledSync } from '@/lib/pancake/sync';
 import { MKT_EPOCH, MKT_READY_KEY, buildMktMonth } from '@/lib/reports/stats-mkt';
+import { STATS_EPOCH, markStatsDailyDone } from '@/lib/reports/stats';
 import { SELLER_PRODUCT_EPOCH, SELLER_PRODUCT_READY_KEY, SENT_AT_EPOCH, SENT_AT_READY_KEY, buildSellerProductMonth, countSentEstimatedMonth, fillClosedAtMonth, fillSentAtMonth } from '@/lib/reports/stats';
-import { DAY_EXPR } from '@/lib/reports/stats';
+import { VN_OFFSET_HOURS } from '@/lib/shared/report-time';
+import { DAY_EXPR, KPI_EPOCH, KPI_READY_KEY, fillEverClosedMonth } from '@/lib/reports/stats';
+import { buildCallsDailyNightly } from '@/lib/reports/calls-daily';
+import { buildSanPhamNgayNightly } from '@/lib/reports/san-pham-ngay';
+import { HOURLY_EPOCH, hourlyNightly } from '@/lib/reports/so-theo-gio';
 import { buildCustomerStatsMonth } from '@/lib/reports/customer-stats';
 import { runAlerts } from '@/lib/bot/alerts';
 import { flushRecruitNotifications, nextRecruitFlushAt } from '@/lib/teams/recruit';
@@ -29,8 +39,8 @@ export const D1_DAILY_WRITE_LIMIT = 1_200_000;
 // Tăng số này để xóa trạng thái "bị chặn ghi" đã lưu (ví dụ sau khi nâng gói).
 const BLOCK_EPOCH = 6;
 const WEBHOOK_ORIGIN = 'https://tonghopposmegatech.io.vn';
-// Tăng số này khi đổi cách tính stats_daily để dựng lại toàn bộ từ đơn đã lưu.
-const STATS_EPOCH = 7; // 7: đơn chốt tính từ Chờ xác nhận, theo first_closed_at (08/10/2026)
+// STATS_EPOCH nay ở lib/reports/stats.ts (dùng chung với mốc stats_daily_done_epoch). Đổi cùng SEGMENT_EPOCH / SELLER_PRODUCT_EPOCH:
+// cờ nhóm sản phẩm chỉ bật sau khi stats_daily dựng lại xong, nơi đọc dùng cờ đó (revenueStatsReady) để biết bảng đã theo cách mới.
 const CUSTOMER_EPOCH = 7; // 7: đơn chốt của khách tính cả Chờ xác nhận (08/10/2026)
 
 type State = {
@@ -57,8 +67,18 @@ type State = {
   /** (POS:tháng) còn phải điền giờ gửi first_sent_at (migration 0043); null = chưa liệt kê. */
   sentPending?: string[] | null;
   sentEpoch?: number;
+  /** (POS:tháng) còn phải điền cột KPI ngày ever_closed_* của stats_daily (sổ đêm 06/12/2026); null = chưa liệt kê. */
+  kpiPending?: string[] | null;
+  kpiEpoch?: number;
+  /** (POS:tháng) còn phải điền sổ theo giờ stats_hourly (sổ đêm 06/12/2026); null = chưa liệt kê. */
+  hourlyPending?: string[] | null;
+  /** Ngày VN lúc liệt kê hourlyPending: ngày trước đó đã có sổ khi điền xong, từ ngày đó dựng từng ngày. */
+  hourlyListDay?: string | null;
+  hourlyEpoch?: number;
   /** POS đã liệt kê tháng để điền giờ gửi: POS thêm vào giữa chừng phải điền nốt rồi mới bật cờ (QA 10/10/2026). */
   sentPos?: string[];
+  /** Demo: phiên bản thế giới ảo lúc liệt kê việc lần trước; đổi thì liệt kê lại hết (27/11/2026). */
+  demoWorld?: string | null;
   /** Đã đăng ký webhook Telegram cho token này (lưu vài ký tự cuối token để nhận biết token đổi). */
   webhookFor?: string | null;
 };
@@ -90,6 +110,8 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
     if (state.mktEpoch !== MKT_EPOCH) { state.mktEpoch = MKT_EPOCH; state.mktPending = null; }
     if (state.segmentEpoch !== SEGMENT_EPOCH) { state.segmentEpoch = SEGMENT_EPOCH; state.segmentPending = null; }
     if (state.sentEpoch !== SENT_AT_EPOCH) { state.sentEpoch = SENT_AT_EPOCH; state.sentPending = null; }
+    if (state.kpiEpoch !== KPI_EPOCH) { state.kpiEpoch = KPI_EPOCH; state.kpiPending = null; }
+    if (state.hourlyEpoch !== HOURLY_EPOCH) { state.hourlyEpoch = HOURLY_EPOCH; state.hourlyPending = null; state.hourlyListDay = null; }
     return state;
   }
 
@@ -204,6 +226,8 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
       s.statsPending.shift();
       await this.ctx.storage.put('state', { ...s, writesUsed: s.writesUsed + writes });
     }
+    // Hết danh sách: ghi mốc stats_daily đã dựng xong theo STATS_EPOCH (một lần) cho lệnh tính lại thẻ chạy tay.
+    if (!s.statsPending.length) writes += await markStatsDailyDone(db);
     // Số liệu khách dựng sau khi số liệu ngày xong, để hai việc nặng không chồng nhau.
     while (!s.statsPending.length && s.customerPending.length && ok()) {
       const [posId, month] = s.customerPending[0].split(':');
@@ -252,7 +276,7 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
       }
       if (!s.segmentPending.length) {
         const r = await db.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at WHERE app_settings.value IS NOT excluded.value')
-          .bind(SEGMENT_READY_KEY, String(SEGMENT_EPOCH), new Date().toISOString()).run();
+          .bind(SEGMENT_READY_KEY, SEGMENT_READY_VALUE, new Date().toISOString()).run();
         writes += Number(r.meta?.rows_written ?? 0);
       }
     }
@@ -281,6 +305,35 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
           .bind(SENT_AT_READY_KEY, String(SENT_AT_EPOCH), new Date().toISOString()).run();
       }
     }
+    // Cột KPI ngày (ever_closed_*, sổ đêm 06/12/2026): điền tháng cũ chỉ ban đêm 22h–06h VN (luật điền lịch sử), mới trước cũ sau, ngắn như trên.
+    // Đơn mới đã có cột này qua rebuildStats; hết danh sách thì ghi cờ để KPI ngày đọc bảng.
+    const vnHm = new Date(Date.now() + VN_OFFSET_HOURS * 3600000).toISOString().slice(11, 16);
+    if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00')) {
+      if (s.kpiPending == null) s.kpiPending = await listMonths();
+      while (s.kpiPending.length && light()) {
+        const [posId, month] = s.kpiPending[0].split(':');
+        writes += await fillEverClosedMonth(db, posId, month);
+        s.kpiPending.shift();
+        await this.ctx.storage.put('state', { ...s, writesUsed: s.writesUsed + writes });
+      }
+      if (!s.kpiPending.length) {
+        const r = await db.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at WHERE app_settings.value IS NOT excluded.value')
+          .bind(KPI_READY_KEY, String(KPI_EPOCH), new Date().toISOString()).run();
+        writes += Number(r.meta?.rows_written ?? 0);
+      }
+    }
+    // Sổ theo giờ (stats_hourly, sổ đêm 06/12/2026): chỉ ban đêm, ngắn như trên; lần đầu điền tháng cũ (mới trước cũ sau), sau đó mỗi đêm
+    // dựng ngày vừa qua và tiến cờ để Xu hướng, So cùng kỳ theo giờ, Giờ vàng đọc sổ (lib/reports/so-theo-gio.ts hourlyNightly).
+    if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) {
+      const job = { pending: s.hourlyPending ?? null, listDay: s.hourlyListDay ?? null };
+      const save = async () => { Object.assign(s, { hourlyPending: job.pending, hourlyListDay: job.listDay }); await this.ctx.storage.put('state', { ...s, writesUsed: s.writesUsed + writes }); };
+      writes += await hourlyNightly(db, job, light, save);
+      Object.assign(s, { hourlyPending: job.pending, hourlyListDay: job.listDay });
+    }
+    // Sổ cuộc gọi (calls_daily, sổ đêm 06/12/2026): ngày bẩn (ghi chú về trễ), hôm qua, rồi lùi dần ngày cũ; chỉ ban đêm, ngắn như trên.
+    if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) writes += await buildCallsDailyNightly(db, (w) => light() && s.writesUsed + writes + w < DEFAULT_BUDGET.backfillCap);
+    // Sổ Sản phẩm (san_pham_ngay, sổ đêm 06/12/2026): (POS, ngày) bẩn, hôm qua, rồi lùi dần ngày cũ; chỉ ban đêm, ngắn như trên.
+    if (!s.statsPending.length && (vnHm >= '22:00' || vnHm < '06:00') && light()) writes += await buildSanPhamNgayNightly(db, (w) => light() && s.writesUsed + writes + w < DEFAULT_BUDGET.backfillCap);
     return writes;
   }
 
@@ -310,8 +363,8 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
       ]);
       await telegramCall(token, 'setChatMenuButton', { menu_button: { type: 'commands' } }).catch(() => undefined);
       await telegramCall(token, 'setMyName', { name: 'MEGATECH POS' }).catch(() => undefined);
-      await telegramCall(token, 'setMyShortDescription', { short_description: 'Báo cáo bán hàng 6 POS của MEGATECH: doanh thu, đơn chốt, tỷ lệ chốt, nhân viên, khách hàng, biểu đồ.' }).catch(() => undefined);
-      await telegramCall(token, 'setMyDescription', { description: 'MEGATECH · Tổng hợp POS\n\nXem nhanh doanh thu, đơn chốt, tỷ lệ chốt nóng, xếp hạng nhân viên, khách hàng, mua lại và biểu đồ của 6 POS Pancake — ngay trong Telegram.\n\nBấm Bắt đầu để mở menu. Chỉ tài khoản được cấp quyền mới xem được số liệu.' }).catch(() => undefined);
+      await telegramCall(token, 'setMyShortDescription', { short_description: 'Báo cáo bán hàng các POS của MEGATECH: doanh thu, đơn chốt, tỷ lệ chốt, nhân viên, khách hàng, biểu đồ.' }).catch(() => undefined);
+      await telegramCall(token, 'setMyDescription', { description: 'MEGATECH · Tổng hợp POS\n\nXem nhanh doanh thu, đơn chốt, tỷ lệ chốt nóng, xếp hạng nhân viên, khách hàng, mua lại và biểu đồ của các POS Pancake — ngay trong Telegram.\n\nBấm Bắt đầu để mở menu. Chỉ tài khoản được cấp quyền mới xem được số liệu.' }).catch(() => undefined);
       s.webhookFor = marker;
     } catch (error) { console.error('setWebhook failed', error); }
   }
@@ -347,6 +400,17 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
   private async runOnce(background = false) {
     installDemo();
     const s = await this.state();
+    // Demo đổi thế giới ảo (lib/demo/mode.ts resetWorldIfChanged xoá đơn và số liệu): bỏ mọi việc đã liệt kê và khoá ghi của lần trước
+    // để lượt này kéo lại lịch sử và dựng lại số liệu, kể cả khi file trạng thái hẹn giờ (THP_DO_DB) là bản cũ.
+    if (isDemo()) {
+      const w = await this.env.DB.prepare("SELECT value FROM app_settings WHERE key='demo_world'").first<{ value: string }>().catch(() => null);
+      const world = w?.value ?? null;
+      if (world !== (s.demoWorld ?? null)) {
+        Object.assign(s, { demoWorld: world, lastRunAt: null, backfillPending: null, writesUsed: 0, writeBlockedUntil: null, statsPending: null, customerPending: null,
+          sellerProductPending: null, mktPending: null, segmentPending: null, sentPending: null, sentPos: [], hourlyPending: null, hourlyListDay: null });
+        await this.ctx.storage.put('state', s);
+      }
+    }
     // Demo chỉ đồng bộ nền mỗi 30 phút; nút đồng bộ ngay bỏ qua giới hạn này.
     if (background && isDemo() && s.lastRunAt !== null && Date.now() - s.lastRunAt < 30 * 60000)
       return { backfillPending: !!s.backfillPending, blocked: !!(s.writeBlockedUntil && s.writeBlockedUntil > Date.now()) };
@@ -385,6 +449,17 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
           // Bảng gọn Marketing (bước 2): điền / đối chiếu ban đêm khi THP_MKT_SLIM_WRITE=1. Ghi thẳng env.DB, không qua tracker:
           // bảng gọn chỉ được đọc khi đã khớp bảng gốc nên không làm đổi số báo cáo, không cần xoá cache.
           if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await maybeSlimFillNightly(this.env.DB, this.env);
+          // Hồ sơ nhân sự tính sẵn (04/12/2026): 03h15–05h00 giờ VN, sau sao lưu 02h30. Bảng nhớ không đổi số báo cáo: ghi thẳng env.DB.
+          if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await maybeProfileCacheNightly(this.env.DB, this.env);
+          // Đối chiếu sổ đêm với đơn gốc (06/12/2026): sau 04:20 VN, một lần mỗi đêm, một dòng app_settings; không đổi số báo cáo.
+          if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await doiChieuSoDemNightly(this.env.DB);
+          // Khối Dự đoán & khuyến nghị tính một lần ban đêm (04h30–06h VN, anh Vũ 07/12/2026), ban ngày chỉ đọc bản lưu. Ghi qua tracker để
+          // phiên bản dữ liệu đổi, khối đang nhớ "chưa có bản" trong cache báo cáo hiện bản mới.
+          if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await advisorDemNightly(statsDb);
+          // Khách hàng 360 tính ban đêm (Đầu não 07/12/2026, cùng cửa sổ, sau khối Dự đoán); ban ngày chỉ đọc bản lưu. Ghi qua tracker như trên.
+          if (s.writesUsed < DEFAULT_BUDGET.backfillCap) s.writesUsed += await khach360DemNightly(statsDb);
+          // Làm nóng sáng (06h05–06h30 VN, một lần/ngày): chỉ đọc, tính trước Tổng quan Hôm qua và 30 ngày cho phạm vi hay xem.
+          await lamNongSang(this.env.DB);
         } finally {
           if (tracker.changed()) {
             // Một dòng app_settings: cộng vào hạn mức ngày, không tính vào giai đoạn "stats" của bảng lượt ghi.

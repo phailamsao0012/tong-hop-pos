@@ -437,6 +437,14 @@ export function MktHeadline({ start, end, posIds, marketerId, teamId, onMarketer
         {/* % chi phí / DT New lên ô riêng cho dễ thấy (anh Vũ 07/11/2026: "phần trăm chi phí trên doanh thu đâu"). */}
         <Stat icon={Percent} label="% chi phí / DT chốt" value={c.costShare == null ? '—' : pctText(c.costShare)} d={c.costShare != null && p.costShare != null ? delta(c.costShare, p.costShare) : null} invert prevText={`trước ${p.costShare == null ? '—' : pctText(p.costShare)}`} spark={spark((m) => m.costShare ?? null, pctText)} onClick={onOpen} /></>}
       </div>
+      {/* Chú thích hàng cột nhỏ dưới thẻ (đánh giá giao diện 06/12/2026, G1b bước 6): chỉ thêm chữ, cột và màu giữ nguyên. */}
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-ink-3">
+        <span>{tl.length > 1 ? `Cột nhỏ dưới thẻ: mỗi cột là một ${data.bucket === 'day' ? 'ngày' : data.bucket === 'week' ? 'tuần' : 'tháng'}, ${tlLabels[0]} → ${tlLabels.at(-1)}` : 'Cột nhỏ dưới thẻ: cột xám là kỳ trước, cột còn lại là kỳ này'}</span>
+        <span className="inline-flex items-center gap-1"><i className="inline-block size-2 rounded-[2px] bg-good" />tốt hơn cột trước</span>
+        <span className="inline-flex items-center gap-1"><i className="inline-block size-2 rounded-[2px] bg-bad" />kém hơn cột trước</span>
+        {tl.length > 1 && <span className="inline-flex items-center gap-1"><i className="inline-block size-2 rounded-[2px] bg-ink-4" />cột đầu, chưa có cột trước</span>}
+        <span>· chi phí tăng tính là kém · rê chuột vào cột để xem số</span>
+      </p>
 
       {timeRows.length > 1 && (
         <div className="min-w-0">

@@ -113,7 +113,7 @@ export function ForecastCard({ onOpen }: { onOpen?: () => void }) {
   const api = useApi<ForecastData>('/api/ai/forecast', { refreshMs: 600000 });
   const d = api.data;
   const [beforeSeven] = useState(() => new Date(Date.now() + 7 * 3600000).getUTCHours() < 7);
-  return <section className="card min-w-0 space-y-3 p-4">
+  return <section id="du-bao-doanh-thu" className="card min-w-0 space-y-3 p-4">
     <h2 className="font-semibold">{onOpen ? <button type="button" className="link tap" onClick={onOpen}>Dự báo doanh thu · xem Hôm qua</button> : 'Dự báo doanh thu'}</h2>
     <p className="text-xs text-ink-3">Doanh thu đơn chốt · toàn công ty, mọi POS · MKT / CSKH / SALE · hôm nay và tuần thứ Hai–Chủ nhật</p>
     {api.error && <p role="alert">{api.error} <button className="link" onClick={api.reload}>Thử lại</button></p>}

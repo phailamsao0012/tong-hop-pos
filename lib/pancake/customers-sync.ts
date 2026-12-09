@@ -58,6 +58,8 @@ function customerRow(posId: string, c: SourceCustomer, now: string): StoredRow |
   const tags = (Array.isArray(c.tags) ? c.tags : []).map((t) => (typeof t === 'string' ? t : (t as { name?: string; text?: string })?.name ?? (t as { text?: string })?.text ?? '')).filter(Boolean);
   return {
     id: `${posId}:${customerId}`, pos_id: posId, customer_id: customerId,
+    // Mã Pancake dùng cho load_customer_notes và bộ lọc customer_ids (khác trường id; gọi thử 03/12/2026).
+    source_customer_id: str(c.customer_id),
     name: String(c.name ?? '').slice(0, 200), phone: phones[0] ?? null, phones_json: JSON.stringify(phones),
     assigned_user_id: str(c.assigned_user_id), level: str(c.level ?? c.level_id),
     order_count: num(c.order_count) ?? 0, succeed_order_count: num(c.succeed_order_count) ?? 0, purchased_amount: num(c.purchased_amount) ?? 0,
@@ -117,6 +119,14 @@ export async function changedCustomers(db: D1Database, posId: string, rows: Sour
   });
 }
 
+// Cột source_customer_id (drizzle/0055): máy PC không tự chạy migration nên thêm cột lúc chạy, một lần mỗi DB.
+const sourceIdReady = new WeakSet<object>();
+export async function ensureSourceCustomerId(db: D1Database) {
+  if (sourceIdReady.has(db)) return;
+  try { await db.prepare('ALTER TABLE pos_customers ADD COLUMN source_customer_id TEXT').run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+  sourceIdReady.add(db);
+}
+
 async function write(db: D1Database, statements: D1PreparedStatement[]) {
   let writes = 0;
   for (let i = 0; i < statements.length; i += 60) {
@@ -138,6 +148,7 @@ const noteSummary = (c: SourceCustomer) => {
  * Tối đa 3 trang mỗi lượt để không "ăn" hết thời gian của vòng duyệt toàn bộ; phần dư sẽ được vòng duyệt toàn bộ lấy bù.
  */
 export async function syncCustomersRecent(db: D1Database, shop: { id: string; shop_id: string | null; customers_synced_at?: string | null }, apiKey: string, maxPages = 3, fullNotesCap = 25, pending?: NotesPending) {
+  await ensureSourceCustomerId(db);
   const now = new Date();
   const since = shop.customers_synced_at ? new Date(Date.parse(shop.customers_synced_at) - OVERLAP_MS) : new Date(now.getTime() - 24 * 3600000);
   const statements: D1PreparedStatement[] = [];
@@ -179,7 +190,7 @@ export async function syncCustomersRecent(db: D1Database, shop: { id: string; sh
     const id = idOf(c)!;
     const phone = (Array.isArray(c.phone_numbers) ? c.phone_numbers : []).map((p) => normalizePhone(String(p))).find(Boolean) ?? null;
     try {
-      const notes = await loadCustomerNotes(shop.shop_id!, id, apiKey);
+      const notes = await loadCustomerNotes(shop.shop_id!, str(c.customer_id) ?? id, apiKey);
       statements.push(...noteStatements(db, shop.id, id, phone, notes, now.toISOString(), 'customer'));
       completed.push(id);
       fullNotes++; fullNoteRows += notes.length;
@@ -200,6 +211,7 @@ export async function syncCustomersRecent(db: D1Database, shop: { id: string; sh
  *  Mỗi cửa sổ chỉ vài trang nên không có trang "sâu" (offset lớn làm Pancake trả chậm/timeout).
  *  Cửa sổ tự co giãn: ít khách thì nới rộng (tối đa 30 ngày), nhiều khách thì thu hẹp (tối thiểu 1 ngày). */
 export async function syncCustomersBackfill(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, cursor: CustomerCursor, maxPages = 5, pending?: NotesPending) {
+  await ensureSourceCustomerId(db);
   const now = new Date().toISOString();
   const statements: D1PreparedStatement[] = [];
   let windowEnd = cursor.windowEnd ?? Math.floor(Date.now() / 1000) + 60;
@@ -242,32 +254,47 @@ export async function syncCustomersBackfill(db: D1Database, shop: { id: string; 
 
 export const NOTES_DRAIN_CAP = 40;
 
-/** Chỉ bỏ mã sau khi đã ghi đủ ghi chú. Lỗi một khách không chặn khách tiếp theo. */
+/** Chỉ bỏ mã sau khi đã ghi đủ ghi chú. Lỗi một khách không chặn khách tiếp theo.
+ *  Pancake nhận mã source_customer_id (trường customer_id của khách), không nhận mã id ta lưu ở cột customer_id:
+ *  trước 03/12/2026 gọi bằng id nên luôn nhận 0 ghi chú mà vẫn bỏ khách khỏi hàng chờ. */
 export async function drainPendingNotes(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, pending: NotesPending, deadline = Infinity, canWrite: (writes: number) => boolean = () => true) {
   const ids = (pending.customers[shop.id] ?? []).slice(-NOTES_DRAIN_CAP).reverse();
-  let writes = 0, fetched = 0, consecutiveErrors = 0;
-  if (!ids.length || Date.now() >= deadline || !canWrite(writes)) return { writes, fetched };
-  const rows = await db.prepare(`SELECT customer_id,phone FROM pos_customers WHERE pos_id=? AND customer_id IN (${ids.map(() => '?').join(',')})`)
-    .bind(shop.id, ...ids).all<{ customer_id: string; phone: string | null }>();
-  const phones = new Map(rows.results.map((r) => [r.customer_id, r.phone]));
+  let writes = 0, fetched = 0, consecutiveErrors = 0, empty = 0, noSource = 0;
+  if (!ids.length || Date.now() >= deadline || !canWrite(writes)) return { writes, fetched, empty, noSource };
+  await ensureSourceCustomerId(db);
+  const rows = await db.prepare(`SELECT customer_id,phone,source_customer_id,note_count FROM pos_customers WHERE pos_id=? AND customer_id IN (${ids.map(() => '?').join(',')})`)
+    .bind(shop.id, ...ids).all<{ customer_id: string; phone: string | null; source_customer_id: string | null; note_count: number | null }>();
+  const byId = new Map(rows.results.map((r) => [r.customer_id, r]));
   for (const id of ids) {
+    const row = byId.get(id);
+    // Có dòng mà chưa có mã Pancake (khách chưa được vòng duyệt gặp lại kể từ bản này): giữ trong hàng chờ.
+    // Không có dòng (hiếm): hỏi bằng chính mã trong hàng chờ như trước.
+    if (row && !row.source_customer_id) { noSource++; continue; }
     if (Date.now() >= deadline || !canWrite(writes)) break;
     let notes: SourceNote[];
     try {
-      notes = await loadCustomerNotes(shop.shop_id!, id, apiKey, deadline);
+      notes = await loadCustomerNotes(shop.shop_id!, row?.source_customer_id ?? id, apiKey, deadline);
     } catch (error) {
       console.warn(`load_customer_notes pending ${shop.id}/${id} failed`, error instanceof Error ? error.message : error);
       // Quá 3 lỗi liền: dừng POS này; mã lỗi vẫn nằm trong hàng chờ.
       if (++consecutiveErrors > 3) break;
       continue;
     }
+    consecutiveErrors = 0;
+    if (!notes.length && Number(row?.note_count ?? 0) > 0) {
+      // Danh sách khách báo có ghi chú mà Pancake trả rỗng: không coi là xong; đưa về đầu hàng chờ để thử lại sau, không chặn khách khác.
+      empty++;
+      removePendingNotes(pending, shop.id, [id]);
+      pending.customers[shop.id] = [id, ...(pending.customers[shop.id] ?? [])];
+      continue;
+    }
     // Lỗi ghi D1 phải truyền ra ngoài, không coi là lỗi Pancake rồi tiếp tục ghi.
-    writes += await write(db, noteStatements(db, shop.id, id, phones.get(id) ?? null, notes, new Date().toISOString(), 'customer'));
+    writes += await write(db, noteStatements(db, shop.id, id, row?.phone ?? null, notes, new Date().toISOString(), 'customer'));
     removePendingNotes(pending, shop.id, [id]);
     fetched++;
-    consecutiveErrors = 0;
   }
-  return { writes, fetched };
+  if (empty) console.warn(`notes pending ${shop.id}: ${empty} khách có ghi chú trong danh sách nhưng load_customer_notes trả rỗng`);
+  return { writes, fetched, empty, noSource };
 }
 
 /** Tiến độ duyệt danh sách khách của từng POS (để báo trên web khi số liệu ghi chú còn thiếu). */
@@ -281,13 +308,18 @@ export function customerBackfillProgress(rows: { id: string; customer_cursor: st
 }
 
 // Canh khách CSKH (anh Vũ 28/10/2026: "riêng mục cskh, số liệu được cập nhật nhanh nhất, chuẩn nhất"). Khoảng 1/5 ghi chú mới
-// không làm đổi updated_at của khách nên lượt "gần đây" không thấy, phải chờ vòng duyệt toàn bộ (12 giờ). Ở đây hỏi thẳng Pancake
-// theo customer_ids (100 khách/lời gọi) xoay vòng các khách đang giao cho nhân viên CSKH; ghi chú đổi thì vào hàng chờ lấy đủ ngay.
+// không làm đổi updated_at của khách nên lượt "gần đây" không thấy. Ở đây hỏi thẳng Pancake theo customer_ids (100 khách/lời gọi)
+// xoay vòng các khách đang giao cho nhân viên CSKH; ghi chú đổi thì vào hàng chờ lấy đủ ngay.
+// 03/12/2026: bộ lọc customer_ids chỉ nhận mã source_customer_id (trường customer_id của Pancake), không nhận mã id ta lưu;
+// trước đó mọi lô đều nhận 0 khách. Thêm vòng "nóng": khách CSKH có ghi chú / cập nhật trong 2 ngày, đi hết trong vài phút.
 export const CSKH_WATCH_KEY = 'cskh_watch_v1';
 export const CSKH_WATCH_BATCHES = 5;
+export const CSKH_HOT_BATCHES = 5;
+export const CSKH_HOT_DAYS = 2;
 /** Vị trí xoay vòng mỗi POS: thứ tự nhân viên (u) và rowid khách cuối đã hỏi (r); lapAt = lúc xong vòng gần nhất. */
 export type CskhWatchCursor = { u: number; r: number; lapAt?: string; lapStartedAt?: string };
 export type CskhWatchState = { cursors: Record<string, CskhWatchCursor>; saved: string };
+export type WatchResult = { writes: number; asked: number; checked: number; changed: number; batches: number; empty: number };
 
 export async function loadCskhWatch(db: D1Database): Promise<CskhWatchState> {
   const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(CSKH_WATCH_KEY).first<{ value: string }>();
@@ -305,59 +337,112 @@ export async function saveCskhWatch(db: D1Database, state: CskhWatchState) {
   return Number(r.meta?.rows_written ?? 0);
 }
 
+/** Hỏi Pancake một lô (tối đa 100) theo source_customer_id, ghi khách đổi, đưa khách có ghi chú đổi vào hàng chờ.
+ *  Trả null khi Pancake trả 0 khách cho lô có mã (bộ lọc không nhận mã): người gọi dừng lượt, không hỏi tiếp vô ích. */
+async function watchBatch(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, rows: { customer_id: string; source_customer_id: string }[], storedPage: Map<string, StoredRow>, pending: NotesPending, now: string, label: string) {
+  const ids = rows.map((x) => x.source_customer_id);
+  const result = await listCustomersPage(shop.shop_id!, apiKey, { page_size: String(PAGE_SIZE), page_number: '1', customer_ids: ids.join(',') });
+  const wanted = new Set(rows.map((x) => x.customer_id));
+  const data = result.data ?? [];
+  const got = data.filter((c) => wanted.has(str(c.id) ?? '') || ids.includes(str(c.customer_id) ?? ''));
+  if (!got.length) {
+    console.warn(`${label} ${shop.id}: hỏi ${ids.length} khách, Pancake trả ${data.length} khách đúng mã 0 (bộ lọc customer_ids không khớp)`);
+    return null;
+  }
+  const statements: D1PreparedStatement[] = [], pendingIds: string[] = [];
+  for (const c of await changedCustomers(db, shop.id, got, storedPage, true)) {
+    const id = str(c.id) ?? str(c.customer_id);
+    if (!id) continue;
+    const prev = storedPage.get(`${shop.id}:${id}`), summary = noteSummary(c);
+    if (prev ? Number(prev.note_count) !== summary.count || prev.last_note_at !== summary.last : summary.count > 0) pendingIds.push(id);
+    statements.push(...customerStatements(db, shop.id, c, now, prev, storedPage));
+  }
+  const writes = await write(db, statements);
+  enqueueNotes(pending, shop.id, pendingIds);
+  return { writes, got: got.length, changed: pendingIds.length };
+}
+
 /**
  * Hỏi lại tối đa `maxBatches` × 100 khách đang giao cho nhân viên CSKH (`staffIds`, đã sắp xếp), đi tiếp từ con trỏ.
  * Mỗi lô: một SELECT theo chỉ mục (pos_id, assigned_user_id) (~100 dòng), một lời gọi Pancake, ghi chỉ khách đổi.
+ * Khách chưa có source_customer_id (chưa được vòng duyệt gặp lại) bị bỏ qua lượt này.
  */
-export async function syncCskhWatch(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: string[], state: CskhWatchState, pending: NotesPending, deadline = Infinity, maxBatches = CSKH_WATCH_BATCHES) {
+export async function syncCskhWatch(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: string[], state: CskhWatchState, pending: NotesPending, deadline = Infinity, maxBatches = CSKH_WATCH_BATCHES): Promise<WatchResult> {
+  await ensureSourceCustomerId(db);
   const now = new Date().toISOString();
   const cur: CskhWatchCursor = state.cursors[shop.id] ? { ...state.cursors[shop.id] } : { u: 0, r: 0 };
   if (cur.u >= staffIds.length) { cur.u = 0; cur.r = 0; }
-  let writes = 0, checked = 0, changed = 0, batches = 0, skips = 0;
+  const out: WatchResult = { writes: 0, asked: 0, checked: 0, changed: 0, batches: 0, empty: 0 };
+  let skips = 0;
   const storedPage = new Map<string, StoredRow>();
   if (!cur.lapStartedAt) cur.lapStartedAt = now;
-  while (staffIds.length && batches < maxBatches && Date.now() < deadline && skips <= staffIds.length) {
-    const rows = (await db.prepare('SELECT rowid AS r, customer_id FROM pos_customers WHERE pos_id=? AND assigned_user_id=? AND rowid>? ORDER BY rowid LIMIT 100')
-      .bind(shop.id, staffIds[cur.u], cur.r).all<{ r: number; customer_id: string }>()).results;
-    if (!rows.length) {
+  while (staffIds.length && out.batches < maxBatches && Date.now() < deadline && skips <= staffIds.length) {
+    const all = (await db.prepare('SELECT rowid AS r, customer_id, source_customer_id FROM pos_customers WHERE pos_id=? AND assigned_user_id=? AND rowid>? ORDER BY rowid LIMIT 100')
+      .bind(shop.id, staffIds[cur.u], cur.r).all<{ r: number; customer_id: string; source_customer_id: string | null }>()).results;
+    if (!all.length) {
       // Hết khách của người này: sang người tiếp theo; hết danh sách là xong một vòng.
       skips++; cur.u++; cur.r = 0;
       if (cur.u >= staffIds.length) { cur.u = 0; cur.lapAt = now; cur.lapStartedAt = now; }
       continue;
     }
-    skips = 0; batches++;
-    const ids = rows.map((x) => x.customer_id);
-    const result = await listCustomersPage(shop.shop_id!, apiKey, { page_size: String(PAGE_SIZE), page_number: '1', customer_ids: ids.join(',') });
-    const wanted = new Set(ids);
-    const got = (result.data ?? []).filter((c) => wanted.has(str(c.id) ?? str(c.customer_id) ?? ''));
-    // Pancake bỏ qua customer_ids (trả cả cửa hàng): dừng, không coi khách lạ là khách CSKH.
-    if (!got.length && (result.data ?? []).length) { console.warn(`cskh watch ${shop.id}: Pancake không lọc theo customer_ids`); break; }
-    const statements: D1PreparedStatement[] = [], pendingIds: string[] = [];
-    for (const c of await changedCustomers(db, shop.id, got, storedPage, true)) {
-      const id = str(c.id) ?? str(c.customer_id);
-      if (!id) continue;
-      const prev = storedPage.get(`${shop.id}:${id}`), summary = noteSummary(c);
-      if (prev ? Number(prev.note_count) !== summary.count || prev.last_note_at !== summary.last : summary.count > 0) pendingIds.push(id);
-      statements.push(...customerStatements(db, shop.id, c, now, prev, storedPage));
+    skips = 0;
+    const rows = all.filter((x): x is { r: number; customer_id: string; source_customer_id: string } => !!x.source_customer_id);
+    if (rows.length) {
+      out.batches++; out.asked += rows.length;
+      const r = await watchBatch(db, shop, apiKey, rows, storedPage, pending, now, 'cskh watch');
+      if (!r) { out.empty++; break; }
+      out.writes += r.writes; out.checked += r.got; out.changed += r.changed;
     }
-    writes += await write(db, statements);
-    enqueueNotes(pending, shop.id, pendingIds);
-    checked += got.length; changed += pendingIds.length;
-    cur.r = rows[rows.length - 1].r;
+    cur.r = all[all.length - 1].r;
   }
   state.cursors[shop.id] = cur;
-  return { writes, checked, changed, batches };
+  return out;
 }
 
-// Khách CSKH vừa ghi chú nhưng KHÔNG giao cho nhân viên CSKH (khách của Sale, khách chưa giao ai): lượt canh ở trên không hỏi tới,
-// nên ghi chú không làm đổi updated_at phải chờ vòng duyệt 12 giờ (anh Vũ 31/10/2026: cuộc gọi "mấy người ở cuối" thiếu so với thật).
+/** Khách CSKH "nóng" (ghi chú hoặc cập nhật trong CSKH_HOT_DAYS ngày) theo rowid sau `after`. */
+export const CSKH_HOT_SQL = `SELECT rowid AS r, customer_id, source_customer_id FROM pos_customers
+  WHERE pos_id=? AND assigned_user_id IN (SELECT value FROM json_each(?)) AND (last_note_at>=? OR updated_at>=?)
+    AND source_customer_id IS NOT NULL AND rowid>? ORDER BY rowid LIMIT 100`;
+
+/** Vòng nóng: hỏi lại khách CSKH vừa có hoạt động, xoay vòng liên tục (vài nghìn khách → vài phút một vòng). */
+export async function syncCskhHotWatch(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: string[], state: CskhWatchState, pending: NotesPending, now = new Date(), deadline = Infinity, maxBatches = CSKH_HOT_BATCHES): Promise<WatchResult> {
+  const out: WatchResult = { writes: 0, asked: 0, checked: 0, changed: 0, batches: 0, empty: 0 };
+  if (!staffIds.length) return out;
+  await ensureSourceCustomerId(db);
+  const key = `hot:${shop.id}`;
+  const cur: CskhWatchCursor = state.cursors[key] ? { ...state.cursors[key] } : { u: 0, r: 0 };
+  const since = new Date(now.getTime() - CSKH_HOT_DAYS * 86400000).toISOString().slice(0, 19);
+  const staff = JSON.stringify(staffIds);
+  const storedPage = new Map<string, StoredRow>();
+  if (!cur.lapStartedAt) cur.lapStartedAt = now.toISOString();
+  while (out.batches < maxBatches && Date.now() < deadline) {
+    const rows = (await db.prepare(CSKH_HOT_SQL).bind(shop.id, staff, since, since, cur.r).all<{ r: number; customer_id: string; source_customer_id: string }>()).results;
+    if (!rows.length) {
+      if (cur.r === 0) break;
+      cur.r = 0; cur.lapAt = now.toISOString(); cur.lapStartedAt = now.toISOString();
+      continue;
+    }
+    out.batches++; out.asked += rows.length;
+    const r = await watchBatch(db, shop, apiKey, rows, storedPage, pending, now.toISOString(), 'cskh hot');
+    if (!r) { out.empty++; break; }
+    out.writes += r.writes; out.checked += r.got; out.changed += r.changed;
+    cur.r = rows[rows.length - 1].r;
+    if (rows.length < 100) { cur.r = 0; cur.lapAt = now.toISOString(); cur.lapStartedAt = now.toISOString(); break; }
+  }
+  state.cursors[key] = cur;
+  return out;
+}
+
+// Khách CSKH vừa ghi chú nhưng KHÔNG giao cho nhân viên CSKH (khách của Sale, khách chưa giao ai): lượt canh ở trên không hỏi tới
+// (anh Vũ 31/10/2026: cuộc gọi "mấy người ở cuối" thiếu so với thật).
 // Mỗi 30 phút lập danh sách khách được CSKH ghi chú trong 3 ngày gần nhất, rồi hỏi lại Pancake theo customer_ids, 100 khách một lần.
 export const NOTED_WATCH_DAYS = 3;
 export const NOTED_WATCH_EVERY_MS = 30 * 60000;
 export type NotedWatchCursor = { at: string; after: string };
 
-/** Mã khách cần hỏi lại, theo thứ tự customer_id sau `after` (con trỏ xoay vòng). */
-export const NOTED_WATCH_SQL = `SELECT DISTINCT n.customer_id FROM customer_notes n INDEXED BY idx_customer_notes_pos_created
+/** Mã khách cần hỏi lại (kèm mã Pancake source_customer_id), theo thứ tự customer_id sau `after` (con trỏ xoay vòng). */
+export const NOTED_WATCH_SQL = `SELECT DISTINCT n.customer_id, c2.source_customer_id FROM customer_notes n INDEXED BY idx_customer_notes_pos_created
+  LEFT JOIN pos_customers c2 INDEXED BY idx_pos_customers_customer ON c2.pos_id=n.pos_id AND c2.customer_id=n.customer_id
   WHERE n.pos_id=? AND n.created_at>=? AND n.customer_id IS NOT NULL AND n.customer_id>?
     AND n.author_id IN (SELECT value FROM json_each(?))
     AND NOT EXISTS (SELECT 1 FROM pos_customers c INDEXED BY idx_pos_customers_customer WHERE c.pos_id=n.pos_id AND c.customer_id=n.customer_id
@@ -371,37 +456,29 @@ export function notedWatchStart(cur: NotedWatchCursor | undefined, now: Date): N
   return { at: now.toISOString(), after: '' };
 }
 
-export async function syncCskhNotedWatch(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: string[], state: CskhWatchState, pending: NotesPending, now = new Date(), deadline = Infinity, maxBatches = CSKH_WATCH_BATCHES) {
+export async function syncCskhNotedWatch(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: string[], state: CskhWatchState, pending: NotesPending, now = new Date(), deadline = Infinity, maxBatches = CSKH_WATCH_BATCHES): Promise<WatchResult> {
   const key = `noted:${shop.id}`;
   const saved = state.cursors[key] as unknown as NotedWatchCursor | undefined;
   const cur = notedWatchStart(saved, now);
-  let writes = 0, checked = 0, changed = 0, batches = 0;
-  if (!cur || !staffIds.length) return { writes, checked, changed, batches };
+  const out: WatchResult = { writes: 0, asked: 0, checked: 0, changed: 0, batches: 0, empty: 0 };
+  if (!cur || !staffIds.length) return out;
+  await ensureSourceCustomerId(db);
   const since = new Date(now.getTime() - NOTED_WATCH_DAYS * 86400000).toISOString();
   const staff = JSON.stringify(staffIds);
   const storedPage = new Map<string, StoredRow>();
-  while (batches < maxBatches && Date.now() < deadline) {
-    const ids = (await db.prepare(NOTED_WATCH_SQL).bind(shop.id, since, cur.after, staff, staff, 100).all<{ customer_id: string }>()).results.map((r) => r.customer_id);
-    if (!ids.length) { cur.after = ''; break; }
-    batches++;
-    const result = await listCustomersPage(shop.shop_id!, apiKey, { page_size: String(PAGE_SIZE), page_number: '1', customer_ids: ids.join(',') });
-    const wanted = new Set(ids);
-    const got = (result.data ?? []).filter((c) => wanted.has(str(c.id) ?? str(c.customer_id) ?? ''));
-    if (!got.length && (result.data ?? []).length) { console.warn(`cskh noted watch ${shop.id}: Pancake không lọc theo customer_ids`); break; }
-    const statements: D1PreparedStatement[] = [], pendingIds: string[] = [];
-    for (const c of await changedCustomers(db, shop.id, got, storedPage, true)) {
-      const id = str(c.id) ?? str(c.customer_id);
-      if (!id) continue;
-      const prev = storedPage.get(`${shop.id}:${id}`), summary = noteSummary(c);
-      if (prev ? Number(prev.note_count) !== summary.count || prev.last_note_at !== summary.last : summary.count > 0) pendingIds.push(id);
-      statements.push(...customerStatements(db, shop.id, c, now.toISOString(), prev, storedPage));
+  while (out.batches < maxBatches && Date.now() < deadline) {
+    const all = (await db.prepare(NOTED_WATCH_SQL).bind(shop.id, since, cur.after, staff, staff, 100).all<{ customer_id: string; source_customer_id: string | null }>()).results;
+    if (!all.length) { cur.after = ''; break; }
+    const rows = all.filter((x): x is { customer_id: string; source_customer_id: string } => !!x.source_customer_id);
+    if (rows.length) {
+      out.batches++; out.asked += rows.length;
+      const r = await watchBatch(db, shop, apiKey, rows, storedPage, pending, now.toISOString(), 'cskh noted');
+      if (!r) { out.empty++; break; }
+      out.writes += r.writes; out.checked += r.got; out.changed += r.changed;
     }
-    writes += await write(db, statements);
-    enqueueNotes(pending, shop.id, pendingIds);
-    checked += got.length; changed += pendingIds.length;
-    cur.after = ids[ids.length - 1];
-    if (ids.length < 100) { cur.after = ''; break; }
+    cur.after = all[all.length - 1].customer_id;
+    if (all.length < 100) { cur.after = ''; break; }
   }
   state.cursors[key] = cur as unknown as CskhWatchCursor;
-  return { writes, checked, changed, batches };
+  return out;
 }

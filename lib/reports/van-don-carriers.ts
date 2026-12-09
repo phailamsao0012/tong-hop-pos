@@ -5,6 +5,7 @@
 import { env } from 'cloudflare:workers';
 import { vnRangeUtc } from '@/lib/shared/report-time';
 import { NET } from '@/lib/reports/stats';
+import { rawJsonJoin } from '@/lib/pancake/raw-json';
 
 export type CarrierKey = 'VTP' | 'SPX' | 'J&T' | 'GHN' | 'GHTK' | 'Khác';
 export type CarrierRow = { carrier: CarrierKey; orders: number; shipping: number; delivered: number; returned: number; cancelled: number; net: number; tagVtp: number; tagSpx: number };
@@ -26,7 +27,8 @@ export async function vanDonCarriers(posIds: string[], start: string, end: strin
   const range = vnRangeUtc(start, end), startUtc = range.startUtc, endUtc = untilUtc && untilUtc < range.endUtc ? untilUtc : range.endUtc;
   const ph = posIds.map(() => '?').join(',');
   const net = NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1');
-  const partner = "COALESCE(json_extract(o.raw_json,'$.partner.partner_name'), json_extract(o.raw_json,'$.partner_name'), json_extract(o.raw_json,'$.partner.name'), '')";
+  const rj = rawJsonJoin('o');
+  const partner = `COALESCE(json_extract(${rj.expr},'$.partner.partner_name'), json_extract(${rj.expr},'$.partner_name'), json_extract(${rj.expr},'$.partner.name'), '')`;
   const tag = (t: string) => `EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(o.tags_json) THEN o.tags_json ELSE '[]' END) g WHERE UPPER(TRIM(COALESCE(json_extract(g.value,'$.name'), g.value)))='${t}')`;
   const rows = await env.DB.prepare(`SELECT ${partner} AS partner, COUNT(*) AS orders,
       SUM(CASE WHEN o.status_code=2 THEN 1 ELSE 0 END) AS shipping,
@@ -36,7 +38,7 @@ export async function vanDonCarriers(posIds: string[], start: string, end: strin
       COALESCE(SUM(${net}),0) AS net,
       SUM(CASE WHEN ${tag('VTP')} THEN 1 ELSE 0 END) AS tag_vtp,
       SUM(CASE WHEN ${tag('SPX')} THEN 1 ELSE 0 END) AS tag_spx
-    FROM raw_pos_orders o WHERE o.pos_id IN (${ph}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=? AND o.first_sent_at<? AND o.status_code<>7
+    FROM raw_pos_orders o ${rj.join} WHERE o.pos_id IN (${ph}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=? AND o.first_sent_at<? AND o.status_code<>7
     GROUP BY 1`).bind(...posIds, startUtc, endUtc).all<{ partner: string; orders: number; shipping: number; delivered: number; returned: number; cancelled: number; net: number; tag_vtp: number; tag_spx: number }>();
   const by = new Map<CarrierKey, CarrierRow>();
   const zero = (carrier: CarrierKey): CarrierRow => ({ carrier, orders: 0, shipping: 0, delivered: 0, returned: 0, cancelled: 0, net: 0, tagVtp: 0, tagSpx: 0 });

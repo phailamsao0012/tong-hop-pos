@@ -67,7 +67,7 @@ export type Conn = { db: DatabaseSync; readonly: boolean; label: string; cache: 
 export function openConn(file: string, readonly: boolean, label: string): Conn {
   const db = new DatabaseSync(file, { readOnly: readonly });
   db.exec('PRAGMA busy_timeout=10000');
-  if (!readonly && file !== ':memory:') db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL');
+  if (!readonly && file !== ':memory:') db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA journal_size_limit=268435456'); // WAL co về 256 MB sau checkpoint (plan việc tồn 04/12/2026)
   // 64 MB bộ nhớ trang mỗi kết nối; mmap để các kết nối dùng chung trang trong RAM của hệ điều hành.
   db.exec('PRAGMA cache_size=-65536; PRAGMA mmap_size=4294967296; PRAGMA temp_store=MEMORY');
   return { db, readonly, label, cache: new Map() };

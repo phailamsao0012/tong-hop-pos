@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyDb } from './support/d1-sqlite';
-import { STAT_COLUMNS, STATUS_GROUPS, rebuildStats, markDirtyOrder, backfillSegmentMonth, segmentMonths, segmentStatsReady, resetSegmentReadyMemo, checkSegmentStatsNightly, SEGMENT_READY_KEY, SEGMENT_EPOCH, type DirtyBuckets } from '../lib/reports/stats';
+import { SELLER_PRODUCT_EPOCH, STAT_COLUMNS, STATUS_GROUPS, rebuildStats, markDirtyOrder, backfillSegmentMonth, segmentMonths, segmentStatsReady, resetSegmentReadyMemo, checkSegmentStatsNightly, SEGMENT_READY_KEY, SEGMENT_EPOCH, type DirtyBuckets } from '../lib/reports/stats';
 import { EMPTY_ORDER_FILTERS, segmentedStats, segmentKeyExpr, type ProductSegment, type OrderOrigin } from '../lib/pancake/order-segments';
 import { parseStatus } from '../lib/pancake/order-status';
 import { vnRangeUtc } from '../lib/shared/report-time';
@@ -36,7 +36,7 @@ async function fixture() {
 }
 function compare(raw: ReturnType<typeof emptyDb>['raw']) {
   const { startUtc, endUtc } = vnRangeUtc(START, END);
-  for (const productSegment of ['all','gentadox','skgk','khac','oxy'] as ProductSegment[])
+  for (const productSegment of ['all','gentadox','oxy','sat-trung','doxytylo','khac'] as ProductSegment[])
     for (const team of ['all','sale','cskh'] as Team[])
       for (const [orderOrigin, marketerId] of [['all',''],['self',''],['mkt',''],['mkt','demo-mkt']] as [OrderOrigin,string][])
         for (const employees of [[],['care'],['sale','care']]) {
@@ -161,7 +161,9 @@ void test('scheduler backfills event months newest first and publishes readiness
     fail = false;
     await build(state,observed);
     assert.equal(state.segmentPending!.length,0);
-    assert.ok(saved.length >= POS.length * 2);
+    // Mỗi (POS, tháng) phải dựng lưu trạng thái ít nhất một lần. Từ SEGMENT_EPOCH 4 số được chia theo ngày tạo, nên danh sách tháng
+    // chỉ lấy theo ngày tạo và ngày chốt (bỏ ngày giao sale): bộ dữ liệu này còn 1 tháng mỗi POS.
+    assert.ok(saved.length >= (await segmentMonths(db)).length);
     resetSegmentReadyMemo();
     assert.equal(await segmentStatsReady(db),true);
     compare(raw);
@@ -176,7 +178,7 @@ void test('cutoff at 13:37 VN equals raw events for one day and multiple days ac
     // Refresh precomputed days after moving events.
     await rebuildStats(db,new Map(POS.map(p => [p,new Set([START,'2026-10-01',END])])));
     for (const start of [START, END])
-      for (const productSegment of ['all','gentadox','skgk','khac','oxy'] as ProductSegment[])
+      for (const productSegment of ['all','gentadox','oxy','sat-trung','doxytylo','khac'] as ProductSegment[])
         for (const team of ['all','sale','cskh'] as Team[])
           for (const [orderOrigin,marketerId] of [['all',''],['self',''],['mkt',''],['mkt','demo-mkt']] as [OrderOrigin,string][])
             for (const employees of [[],['care'],['sale','care']]) {
@@ -198,7 +200,7 @@ void test('CSKH keeps original product order counts when duplicate item rows dif
   try {
     const options = {posIds:POS,start:START,end:END,team:'cskh' as const};
     const before = await overviewReport(options);
-    raw.prepare('INSERT INTO app_settings(key,value,updated_at) VALUES (?,?,?)').run('stats_seller_product_ready','1',START);
+    raw.prepare('INSERT INTO app_settings(key,value,updated_at) VALUES (?,?,?)').run('stats_seller_product_ready',String(SELLER_PRODUCT_EPOCH),START);
     const statements: string[] = [];
     const observed = new Proxy(db,{get(target,property) {
       if (property === 'prepare') return (sql: string) => { statements.push(sql); return target.prepare(sql); };
@@ -216,7 +218,9 @@ void test('CSKH keeps original product order counts when duplicate item rows dif
 });
 
 void test('segment expression is locked to its epoch', () => {
-  const hashes: Record<number,string> = {1:'9840301b1e415b8049277632905f2861d90d61894374a1813a29cdc6602db18a'};
+  // 2: bộ thẻ mới theo thuốc chính; 3: gộp nhánh tối (27/11/2026), cùng biểu thức thẻ, thêm doanh thu theo ngày tạo đơn và cột received_*;
+  // 4: số được chia theo ngày tạo đơn, tính lại mọi tháng (04/12/2026), cùng biểu thức thẻ.
+  const hashes: Record<number,string> = {1:'9840301b1e415b8049277632905f2861d90d61894374a1813a29cdc6602db18a',2:'69c5c9ea5f5e3d7b6fd9eeea1ff4f4c8a164d8d5095b5decca2b2eeedc75ed7e',3:'69c5c9ea5f5e3d7b6fd9eeea1ff4f4c8a164d8d5095b5decca2b2eeedc75ed7e',4:'69c5c9ea5f5e3d7b6fd9eeea1ff4f4c8a164d8d5095b5decca2b2eeedc75ed7e'};
   assert.equal(createHash('sha256').update(segmentKeyExpr('o')).digest('hex'),hashes[SEGMENT_EPOCH], '\u0111\u1ed5i quy t\u1eafc nh\u00f3m th\u00ec t\u0103ng SEGMENT_EPOCH v\u00e0 c\u1eadp nh\u1eadt b\u0103m');
 });
 

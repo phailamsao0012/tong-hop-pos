@@ -3,10 +3,11 @@
 // Bộ thành phần giao diện dùng chung v2 cho các trang báo cáo: thẻ chỉ số, thẻ biểu đồ, huy hiệu chênh lệch, sparkline,
 // vòng tròn trạng thái, phễu, bảng cohort, tooltip, đếm số, xương tải, toast, bộ chọn phân đoạn, viên đồng bộ.
 // Mọi màu lấy từ token trong globals.css (var(--…)); mọi chữ số dùng lớp .num (Be Vietnam Pro 600, tabular). Hướng dẫn: scratchpad/ui-apply/ui-kit-v2.md.
-import { Children, cloneElement, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { Children, cloneElement, createContext, useContext, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, ChevronRight, Info, Monitor, Moon, RotateCw, Sun } from 'lucide-react';
 import { colLabel } from '@/lib/shared/column-labels';
+import { posIcon } from '@/lib/shared/pos-icons';
 import { POS } from '@/lib/shared/report-model';
 import { TEAM_LABELS, setTeam, useTeamChoice, type Team } from './team-store';
 import { motionOK, scrollToEl, scrollTop, useMotionOK } from './ui/motion';
@@ -37,7 +38,8 @@ export const timeOnly = (iso: string | null | undefined) => iso
   : '—';
 export const delta = (a: number, b: number | null | undefined) => {
   if (b === null || b === undefined) return null;
-  if (!b) return a ? Infinity : 0;
+  // Cả hai kỳ đều 0: không có gì để so, trả null để ẩn thay vì hiện "0,0%" (đánh giá giao diện 06/12/2026).
+  if (!b) return a ? Infinity : null;
   return (a - b) / b * 100;
 };
 
@@ -47,7 +49,8 @@ export const setUiMoiCharts = (on: boolean) => { uiMoiCharts = on; };
 export const barRadius = (r: [number, number, number, number]): [number, number, number, number] => uiMoiCharts ? [r[0] * 2, r[1] * 2, r[2] * 2, r[3] * 2] : r;
 
 // Màu POS / trạng thái giữ mã hex (an toàn cho xuất pptx / canvas); trong DOM ưu tiên posVar() / STATUS_VARS để theo chủ đề sáng-tối.
-export const POS_COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#4a3aa7'];
+// Thứ tự theo POS; mã hex lấy từ lib/shared/pos-icons.ts (01/12/2026: 8 POS, trước đây viết tay 6 màu).
+export const POS_COLORS = POS.map((p) => posIcon(p.id)?.color ?? '#52514e');
 export const posColor = (posId: string) => POS_COLORS[POS.findIndex((p) => p.id === posId)] ?? '#52514e';
 export const posVar = (posId: string) => { const i = POS.findIndex((p) => p.id === posId); return i >= 0 ? `var(--pos-${i + 1})` : 'var(--ink-4)'; };
 export const posName = (posId: string) => POS.find((p) => p.id === posId)?.name ?? posId;
@@ -102,7 +105,7 @@ export function StatusChip({ tone = 'gray', children, className = '' }: { tone?:
 }
 
 export type KpiTooltip = ReactNode | TipRows;
-export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, deltaLabel = 'so kỳ trước', invert, note, onClick, active, tooltip, tip, countUp, rawValue, format, unit, progress, sparkline, chart, loading, className = '', id }: {
+export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, deltaLabel = 'so kỳ trước', invert, note, onClick, active, tooltip, tip, countUp, rawValue, format, unit, progress, sparkline, chart, loading, className = '', id, valueClass = '' }: {
   icon: LucideIcon; tone?: Tone; label: string; value: string; delta?: number | null; deltaLabel?: string; invert?: boolean; note?: ReactNode; onClick?: () => void; active?: boolean;
   /** Tooltip khi rê chuột / focus: ReactNode tuỳ ý hoặc { title?, period?, current?, previous?, previousLabel?, diff?, definition? }. */
   tooltip?: KpiTooltip; /** Bí danh của tooltip (theo bản thiết kế). */ tip?: KpiTooltip;
@@ -113,6 +116,7 @@ export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, de
   /** Đường xu hướng 56×24 cạnh chênh lệch; chỉ vẽ từ dữ liệu thật được truyền vào. */ sparkline?: number[];
   /** Biểu đồ nhỏ lấp chỗ trống giữa số và chênh lệch (anh Vũ 21/10/2026: "thêm biểu đồ vào chỗ trống"). */ chart?: ReactNode;
   loading?: boolean; className?: string; /** id DOM (để trang khác cuộn tới, xem nav-focus.ts). */ id?: string;
+  /** Lớp màu cho con số (vd 'text-bad' theo lib/shared/close-rate.ts). */ valueClass?: string;
 }) {
   const rows = tip ?? tooltip;
   const content = rows === undefined || rows === null || rows === false ? null : isTipRows(rows) ? <TipContent {...rows} title={rows.title ?? label} /> : rows;
@@ -125,14 +129,14 @@ export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, de
   const fmt = format ?? ((n: number) => n === rawValue ? value : vi.format(Math.round(n)));
   const w = progress ? (progress.max ? Math.min(100, Math.max(0, progress.value / progress.max * 100)) : 0) : 0;
   return (
-    <Tag id={id} type={onClick ? 'button' : undefined} onClick={onClick}
+    <Tag id={id} type={onClick ? 'button' : undefined} onClick={onClick} data-metric={id ?? label} data-metric-label={label}
       tabIndex={!onClick && content ? 0 : undefined}
       aria-pressed={onClick && active !== undefined ? active : undefined}
       className={`kpi @container ${active ? 'is-active' : ''} ${hook.open ? 'is-open' : ''} ${loading ? 'is-loading' : ''} ${onClick || content ? 'cursor-pointer' : 'cursor-default'} ${className}`}
       {...hook.props}>
       <span className={`tile ${TONES[tone]}`}><Icon size={16} /></span>
       <span className="lbl" title={label}>{label}</span>
-      <span className="val" style={{ fontSize: fit }} title={value}>
+      <span className={`val ${valueClass}`} style={{ fontSize: fit }} title={value}>
         {canCount ? <CountUp value={rawValue!} format={fmt} /> : value}
         {unit && <span className="ml-1 text-[.5em] font-semibold tracking-normal text-ink-3">{unit}</span>}
       </span>
@@ -304,13 +308,19 @@ export function FoldBlock({ icon: Icon, title, summary, storageKey, children, cl
   );
 }
 
+/** Tên trang đang hiện ở thanh trên (khung mới G2): PageHeader trùng tên thì chỉ giữ h1 cho trình đọc màn hình, không vẽ lần thứ ba. */
+export const PageTitleCtx = createContext<readonly string[]>([]);
+
 export function PageHeader({ eyebrow, title, subtitle, badge, actions, className = '' }: { eyebrow?: string; title: string; subtitle?: string; badge?: ReactNode; actions?: ReactNode; className?: string }) {
+  const shown = useContext(PageTitleCtx).includes(title);
+  if (shown && !eyebrow && !badge && !actions) return <h1 className="sr-only">{title}</h1>;
   // Gọn một dòng (anh Vũ 21/10/2026: khối tiêu đề + chữ giải thích "chiếm quá nhiều diện tích"): kỳ đứng cạnh tiêu đề, lời giải thích chỉ hiện khi rê/chạm vào tiêu đề.
   return (
     <div className={`mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${className}`}>
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-        <h1 className="ph-title display flex flex-wrap items-center gap-2 text-lg font-semibold leading-tight tracking-[-.02em] text-ink sm:text-xl" title={subtitle}>{title}{badge}</h1>
-        {eyebrow && <p className="text-[11.5px] font-semibold tabular-nums text-ink-3">{eyebrow}</p>}
+        <h1 className={shown ? 'sr-only' : 'ph-title display flex flex-wrap items-center gap-2 text-lg font-semibold leading-tight tracking-[-.02em] text-ink sm:text-xl'} title={subtitle}>{title}{!shown && badge}</h1>
+        {shown && badge}
+        {eyebrow && <p className="text-[11.5px] font-semibold tabular-nums text-ink-3" title={shown ? subtitle : undefined}>{eyebrow}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -368,7 +378,9 @@ export function Donut({ slices, centerValue, centerLabel, size = 172, thickness 
   /** Số thô để đếm lên ở tâm (giá trị cuối vẫn in bằng centerValue). */ centerRaw?: number;
   className?: string;
 }) {
-  const total = slices.reduce((a, s) => a + s.value, 0) || 1;
+  const sum = slices.reduce((a, s) => a + s.value, 0), total = sum || 1;
+  // Không có đơn nào: tỷ trọng hiện "–" thay vì "0,0%" (đánh giá giao diện 06/12/2026).
+  const empty = sum === 0;
   const hotW = thickness + 6;
   const r = (size - hotW) / 2, c = 2 * Math.PI * r;
   // Số ở tâm co theo lỗ tròn để không tràn lên vòng (vòng nhỏ ở màn TV + số 5–6 chữ số, lỗi 25/09/2026).
@@ -416,7 +428,7 @@ export function Donut({ slices, centerValue, centerLabel, size = 172, thickness 
             <i className="size-2 shrink-0 rounded-[2px]" style={{ background: s.color }} />
             <span className="min-w-0 flex-1 truncate">{s.label}</span>
             <span className="num whitespace-nowrap text-ink">{format(s.value)}</span>
-            <span className="num w-11 text-right text-[11px] text-ink-3">{pct(s.value / total * 100)}</span>
+            <span className="num w-11 text-right text-[11px] text-ink-3">{empty ? '–' : pct(s.value / total * 100)}</span>
           </li>
         ))}
       </ul>
@@ -477,11 +489,11 @@ export function heat(v: number | null): CSSProperties {
 }
 
 /** Khối "Cách tính" gập lại, thay cho đoạn giải thích dài ở cuối trang. */
-export function Definitions({ items, title = 'Cách tính và nguồn số liệu', className = '' }: { items: Record<string, string> | string[]; title?: string; className?: string }) {
+export function Definitions({ items, title = 'Cách tính và nguồn số liệu', className = '', id }: { items: Record<string, string> | string[]; title?: string; className?: string; /** id DOM để ô Tìm mọi thứ cuộn tới. */ id?: string }) {
   const list = Array.isArray(items) ? items : Object.values(items);
   if (!list.length) return null;
   return (
-    <details className={`defs ${className}`}>
+    <details id={id} className={`defs ${className}`}>
       <summary><Info size={14} className="shrink-0 text-ink-3" aria-hidden="true" />{title}<ChevronDown size={14} className="chev" aria-hidden="true" /></summary>
       <ul className="list-disc space-y-1 px-4 py-3 pl-8 leading-relaxed">{list.map((v, i) => <li key={i}>{v}</li>)}</ul>
     </details>
@@ -729,7 +741,7 @@ export function Skeleton({ className = '', style }: { className?: string; style?
   return <span className={`skel ${className}`} style={style} aria-hidden="true" />;
 }
 const SLOW_MS = 8000;
-const THINKING = ['Đang tổng hợp số liệu…', 'Đang đối chiếu 6 POS…', 'Đang tính doanh thu và tỷ lệ chốt…', 'Sắp xong…'];
+const THINKING = ['Đang tổng hợp số liệu…', `Đang đối chiếu ${POS.length} POS…`, 'Đang tính doanh thu và tỷ lệ chốt…', 'Sắp xong…'];
 /** Dòng chữ đổi dần (tổng hợp → đối chiếu → tính → sắp xong) khi đang tải; hiệu ứng chính là viền đa sắc của các ô (.ai-border). */
 export function ThinkingLine({ className = '', lines = THINKING }: { className?: string; lines?: string[] }) {
   const [i, setI] = useState(0);

@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { mentorReport } from '@/lib/teams/staff-scope';
+import { isMentorRequest, mentorReport } from '@/lib/teams/staff-scope';
 import { parseOrderFilters } from '@/lib/pancake/order-segments';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { POS } from '@/lib/shared/report-model';
@@ -13,7 +13,7 @@ import { parseTeam } from '@/lib/teams/team';
 export async function GET(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
-  if (user.role === 'mentor' && !user.teamScope) return mentorReport(env.DB, user, request);
+  if (isMentorRequest(user, request)) return mentorReport(env.DB, user, request);
   const p = new URL(request.url).searchParams;
   const start = p.get('start') ?? '', end = p.get('end') ?? '';
   if (!DATE_RE.test(start) || !DATE_RE.test(end) || start > end) return Response.json({ error: 'Khoảng ngày không hợp lệ.' }, { status: 400 });

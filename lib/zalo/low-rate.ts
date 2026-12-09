@@ -1,4 +1,4 @@
-// Báo ngay qua Zalo khi Sale có tỷ lệ chốt dưới 42% (anh Vũ 07/11/2026: "nếu sale tỉ lệ chốt của ai dưới 42% sẽ báo ngay về zalo",
+// Báo ngay qua Zalo khi Sale có tỷ lệ chốt dưới 40% (anh Vũ 07/11/2026, ngưỡng 40% từ 06/12/2026: "nếu sale tỉ lệ chốt của ai dưới 42% sẽ báo ngay về zalo",
 // "gửi cho các đầu lead và mentor"). Mặc định Claude chọn, anh "ok hợp lý": tỷ lệ của hôm nay, chỉ xét người đã có ≥ 10 số,
 // mỗi người báo tối đa 1 lần trong một khung báo cáo, xét mỗi 15 phút. Tỷ lệ = đơn lên hôm nay đã chốt ÷ đơn lên hôm nay
 // (cách tính mặc định của web, lib/reports/overview-report.ts). Đọc bảng tổng hợp stats_daily, một câu cho mọi team.
@@ -50,6 +50,11 @@ export function lowRateText(team: string, time: string, low: (SellerToday & { ra
   ].join('\n');
 }
 
+/** Có xét cảnh báo lúc này không (07/12/2026): mỗi 15 phút trong giờ làm việc của cài đặt Zalo (idleFrom–idleTo),
+ *  không theo giờ báo cáo sáng / khung cuối (trước đây cài đặt sáng 17:30, khung cuối 16:30 nên không bao giờ chạy). */
+export function lowRateDue(time: string, from: string, to: string) {
+  return Number(time.slice(3)) % LOW_RATE_EVERY_MIN === 0 && time >= from && time <= to;
+}
 /** Khung báo cáo đang chạy: giờ báo cáo kế tiếp trong lịch (vd "12:00"), sau giờ cuối thì "cuối ngày". */
 export function currentSlot(times: string[], time: string) {
   return [...times].sort().find((t) => t > time) ?? 'cuoi-ngay';

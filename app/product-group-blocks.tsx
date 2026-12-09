@@ -6,6 +6,7 @@ import { StaffName } from './staff-name';
 import type { ReactNode } from 'react';
 import { groupStaffCommon, staffCommonTotal, staffRowsWithCommon, type StaffCommon } from '@/lib/reports/staff-merge';
 import { returnTone } from '@/lib/shared/return-tone';
+import type { RateCellValue } from './return-cancel-tip';
 import {
   useEffect,
   useMemo,
@@ -55,6 +56,7 @@ import { Th,
   useSort,
   vi,
   SortTh,
+  type TipRows,
 } from './ui-kit';
 
 const GROUP_COLORS = [
@@ -235,7 +237,7 @@ export function CskhOriginBlock({
     <ChartCard
       icon={Sprout}
       title="Khách bắt nguồn từ đâu"
-      subtitle="Đếm KHÁCH (không phải đơn) của từng nhân viên CSKH trong kỳ, xếp theo sản phẩm của đơn ĐẦU TIÊN khách từng mua (cả 6 POS) — khác bảng đơn phía trên · bấm số để xem khách"
+      subtitle="Đếm KHÁCH (không phải đơn) của từng nhân viên CSKH trong kỳ, xếp theo sản phẩm của đơn ĐẦU TIÊN khách từng mua (mọi POS) — khác bảng đơn phía trên · bấm số để xem khách"
       info={r ? Object.values(r.definitions).join(' ') : undefined}
       loading={api.loading && !r}
       action={
@@ -283,7 +285,7 @@ export function CskhOriginBlock({
           <ThinkingLine
             lines={[
               'Đang tìm đơn đầu tiên của từng khách…',
-              'Đang đối chiếu 6 POS…',
+              'Đang đối chiếu các POS…',
               'Sắp xong…',
             ]}
           />
@@ -540,15 +542,25 @@ export const useTagPref = (team: string) =>
 export const useMergedTagPref = (team: string) =>
   usePref<(typeof TAG_PREFS)[number]>(`thp_tags_bang_${team}`, 'hide', TAG_PREFS);
 
-/** Ô hoàn / hủy: số % nằm trong span data-ui="rate-pill" (không kiểu gì khi cờ tắt); giao diện mới vẽ thành nhãn có chấm theo màu ô (globals.css). */
-export function RateCells({ v }: { v?: { ret: number | null; returned: number; cancel: number | null; cancelled: number } }) {
+/** Ô Hoàn, Hủy: rê chuột (điện thoại: chạm) hiện số đơn, doanh số hoàn / hủy và phép chia (app/return-cancel-tip.ts). Khung mở sang trái, vào phía trong bảng.
+ *  Số % nằm trong span data-ui="rate-pill" (không kiểu gì khi cờ tắt); giao diện mới vẽ thành nhãn có chấm theo màu ô (globals.css). */
+function RateCell({ rate, count, unit, tip }: { rate: number | null; count: number; unit: string; tip?: TipRows }) {
+  const body = <><span data-ui="rate-pill">{pct(rate)}</span><span className="block text-[11px] font-normal text-ink-3">{vi.format(count)} {unit}</span></>;
+  return (
+    <td className={`n font-semibold ${toneCls(rate)}`}>
+      {tip ? <Tooltip side="left" content={<TipContent {...tip} />}><button type="button" className="cursor-help text-right">{body}</button></Tooltip> : body}
+    </td>
+  );
+}
+export function RateCells({ v }: { v?: RateCellValue }) {
+  if (!v) return <><td className="n font-semibold">—</td><td className="n font-semibold">—</td></>;
   return <>
-    <td className={`n font-semibold ${toneCls(v?.ret ?? null)}`}>{v ? <><span data-ui="rate-pill">{pct(v.ret)}</span><span className="block text-[11px] font-normal text-ink-3">{vi.format(v.returned)} đơn hoàn</span></> : '—'}</td>
-    <td className={`n font-semibold ${toneCls(v?.cancel ?? null)}`}>{v ? <><span data-ui="rate-pill">{pct(v.cancel)}</span><span className="block text-[11px] font-normal text-ink-3">{vi.format(v.cancelled)} đơn hủy</span></> : '—'}</td>
+    <RateCell rate={v.ret} count={v.returned} unit="đơn hoàn" tip={v.tip?.ret} />
+    <RateCell rate={v.cancel} count={v.cancelled} unit="đơn hủy" tip={v.tip?.cancel} />
   </>;
 }
 /** Tỷ lệ hoàn / hủy từng người (từ báo cáo tổng quan, cùng cách tính ô Hoàn, Hủy đầu trang); khóa '' là dòng tổng. */
-export type StaffRates = Map<string, { ret: number | null; returned: number; cancel: number | null; cancelled: number }>;
+export type StaffRates = Map<string, RateCellValue>;
 const toneCls = (v: number | null) => ({ red: 'text-bad', amber: 'text-warn', green: 'text-good', none: '' })[returnTone(v)];
 
 export function SaleGroupBlock({
@@ -566,6 +578,7 @@ export function SaleGroupBlock({
   deptNet = 0,
   renderPacked,
   onCompare,
+  id,
   subtitle = 'Số chia = đơn lên trong kỳ (như ô Tất cả trên Pancake) · tỷ lệ chốt = số chia đã chốt ÷ số chia (không vượt 100%); theo nhóm = số chia đã chốt thuộc nhóm ÷ tổng số chia · một đơn có cả hai loại tính ở cả hai nhóm · bấm số để xem từng đơn',
 }: Params & {
   /** Có thì thêm cột Hoàn, Hủy tô màu (anh Vũ 21/10/2026: đỏ từ 7%, vàng từ 5%, xanh dưới 5%). */
@@ -583,6 +596,7 @@ export function SaleGroupBlock({
   /** Doanh thu chốt cả bộ phận (ô Doanh thu đầu trang), để tính tỷ trọng. */ deptNet?: number;
   /** Ô DT đóng hàng trở đi (Sale): sellerId null = dòng Tổng. */ renderPacked?: (sellerId: string | null, net: number | undefined) => ReactNode;
   /** Nút So sánh nhân viên ở đầu bảng. */ onCompare?: () => void;
+  /** id DOM để ô Tìm mọi thứ cuộn tới. */ id?: string;
 }) {
   const [oldPref, setOldPref] = useTagPref(team), [mergedPref, setMergedPref] = useMergedTagPref(team);
   const [tagPref, setTagPref] = common ? [mergedPref, setMergedPref] : [oldPref, setOldPref];
@@ -825,6 +839,7 @@ export function SaleGroupBlock({
         : `${vi.format(c.createdClosed)}/${vi.format(dim === 'tag' ? c.created : of.created)} số chia`;
   return (
     <ChartCard
+      id={id}
       icon={showTags ? Layers : Users}
       title={
         !showTags && plainTitle
@@ -1038,7 +1053,7 @@ export function SaleGroupBlock({
                   {rates && <><SortTh k="__ret" label="Hoàn" sort={sort} title="Tỷ lệ hoàn, cùng cách tính ô Hoàn đầu trang · đỏ từ 7%, vàng từ 5%, xanh dưới 5%" /><SortTh k="__cancel" label="Hủy" sort={sort} title="Đơn hủy ÷ đơn lên, cùng cách tính ô Hủy đầu trang · đỏ từ 7%, vàng từ 5%, xanh dưới 5%" /></>}
                   <SortTh k="closedNet" label="Doanh thu" sort={sort} title="Dòng nhỏ: giá trị một đơn (doanh thu ÷ đơn chốt) · phần trong doanh thu bộ phận" />
                   <SortTh k="delivered" label="Đơn đã nhận" sort={sort} title="Trong số Đơn chốt trong kỳ, đơn nay ở Đã nhận hoặc Đã thu tiền" />
-                  <SortTh k="deliveredNet" label="Tiền khách trả" sort={sort} title="Tổng giá trị các đơn đã nhận · dòng nhỏ: phần Pancake đã thu tiền từ hãng vận chuyển" />
+                  <SortTh k="deliveredNet" label="DT đã nhận" sort={sort} title="Doanh thu đã nhận: trong các đơn chốt của kỳ (theo ngày tạo đơn), tổng giá trị đơn nay ở Đã nhận / Đã thu tiền · dòng nhỏ: % trên doanh thu và phần Pancake đã thu tiền từ hãng vận chuyển" />
                   <SortTh k="__cmp" label="So cùng kỳ" sort={sort} />
                   {labels.map((l) => (
                     <SortTh key={l} k={l} label={l} sort={sort} />
@@ -1595,7 +1610,7 @@ export function SaleGroupBlock({
   );
 }
 
-/** Hai cột Đơn đã nhận / Tiền khách trả ở bảng Từng nhân viên (anh Vũ 03/11/2026). */
+/** Hai cột Đơn đã nhận / DT đã nhận ở bảng Từng nhân viên (anh Vũ 03/11/2026; 27/11/2026 đổi tên, thêm % trên doanh thu). */
 function DeliveredCells({ name, c, definition }: { name?: string; c: Sum; definition?: string }) {
   const d = c.delivered ?? 0, net = c.deliveredNet ?? 0, paid = c.paidNet ?? 0;
   const rate = c.closed ? (d / c.closed) * 100 : null;
@@ -1607,7 +1622,7 @@ function DeliveredCells({ name, c, definition }: { name?: string; c: Sum; defini
       </td>
       <td className="n">
         {shortMoney(net)}
-        <span className="block text-[11px] font-normal text-ink-3">đã thu tiền {shortMoney(paid)}</span>
+        <span className="block text-[11px] font-normal text-ink-3">{pct(c.closedNet ? (net / c.closedNet) * 100 : null, 0)} doanh thu · đã thu tiền {shortMoney(paid)}</span>
       </td>
     </>
   );
@@ -1624,7 +1639,7 @@ function DeliveredCells({ name, c, definition }: { name?: string; c: Sum; defini
       </td>
       <td className="n">
         {shortMoney(net)}
-        <span className="block text-[11px] font-normal text-ink-3">đã thu tiền {shortMoney(paid)}</span>
+        <span className="block text-[11px] font-normal text-ink-3">{pct(c.closedNet ? (net / c.closedNet) * 100 : null, 0)} doanh thu · đã thu tiền {shortMoney(paid)}</span>
       </td>
     </>
   );

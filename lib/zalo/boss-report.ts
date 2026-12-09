@@ -14,13 +14,33 @@ export type Money = { today: number; month: number; yesterday: number };
 /** Dòng team Sale / CSKH. kpi: KPI tháng của team (cộng KPI người); null = chưa đặt. */
 export type TeamRow = { name: string; net: number; orders: number; base: number; closed: number; monthNet: number; goal: number | null };
 export type PersonRow = { name: string; team: string; net: number; orders: number; base: number; closed: number };
+/** Số của một người ở một POS (gói báo cáo từng người, 09/12/2026): cộng các ô theo POS / team / người của gói. teamId '' = Ngoài team.
+ *  Cộng mọi ô của bộ phận = ô tổng bộ phận. Số lưu trước ngày này không có. */
+export type GoiCell = { id: string; name: string; teamId: string; team: string; pos: string; net: number; orders: number; month: number; prev: number; base: number; closed: number };
 export type MktTeamRow = { name: string; cost: number; newNet: number; leads: number; closed: number; leadsGoal: number | null; monthLeads: number;
-  /** Cùng khoảng giờ hôm qua (báo cáo trọn ngày: trọn ngày trước). */ prevNewNet?: number; prevLeads?: number };
+  /** Cùng khoảng giờ hôm qua (báo cáo trọn ngày: trọn ngày trước). */ prevNewNet?: number; prevLeads?: number;
+  /** DT New đã nhận (01/12/2026): đơn New ở Đã nhận / Đã thu tiền, số của trang Marketing (newReceivedNet). */ receivedNet?: number;
+  /** Số new theo POS (04/12/2026), ký hiệu POS ngắn; số lưu cũ không có. */ leadsByPos?: LeadsByPos };
+/** Số new theo POS: chỉ POS có số, nhiều trước. Mỗi POS đếm SĐT khác nhau riêng, nên cộng các POS có thể lớn hơn tổng. */
+export type LeadsByPos = { code: string; n: number }[];
+export const leadsSplit = (rows: LeadsByPos): LeadsByPos => rows.filter((r) => r.n > 0).sort((a, b) => b.n - a.n || a.code.localeCompare(b.code));
+/** "OXY 60 · SVG 30 · HH2 10" (rỗng khi không có số). */
+export const leadsSplitText = (rows: LeadsByPos | undefined) => (rows ?? []).map((r) => `${r.code} ${num(r.n)}`).join(' · ');
+/** Số new theo POS chia nhiều dòng, mỗi dòng tối đa maxChars ký tự, để ảnh Zalo ghi đủ mọi POS, không cắt "…" (Đầu não 04/12/2026). */
+export const leadsSplitLines = (rows: LeadsByPos | undefined, maxChars: number): string[] => {
+  const out: string[] = [];
+  for (const r of rows ?? []) {
+    const part = `${r.code} ${num(r.n)}`, last = out.at(-1);
+    if (last !== undefined && last.length + 3 + part.length <= maxChars) out[out.length - 1] = `${last} · ${part}`;
+    else out.push(part);
+  }
+  return out;
+};
 /** Sale theo POS (mẫu rút gọn 17/11/2026): doanh thu, đơn, tỉ lệ chốt hôm nay và cùng khoảng giờ hôm qua. Cộng các dòng = ô SALE. */
 export type SalePosRow = { name: string; net: number; prevNet: number; orders: number; base: number; closed: number; prevBase: number; prevClosed: number };
 /** CSKH theo POS: doanh thu, đơn, doanh thu cùng khoảng giờ hôm qua. Cộng các dòng = ô CSKH. */
 export type CskhPosRow = { name: string; net: number; prevNet: number; orders: number };
-export type MktPersonRow = { name: string; team: string; cost: number; newNet: number; leads: number; /** Đơn New chốt (trang Marketing). */ closed?: number };
+export type MktPersonRow = { name: string; team: string; cost: number; newNet: number; leads: number; /** Đơn New chốt (trang Marketing). */ closed?: number; /** Mã marketer (gói báo cáo, 09/12/2026). */ id?: string };
 export type PosRow = { name: string; net: number; orders: number; yesterday: number };
 export type DeptKpi = { goal: number | null; monthNet: number; todayNet: number };
 
@@ -30,14 +50,32 @@ export type BossData = {
   /** Nhãn gửi: "17h thứ Bảy 14/11" / "sáng thứ Bảy 14/11". */ title: string;
   /** Khoảng số: "số từ 0h tới 17h" / "số trọn ngày 13/11". */ range: string;
   company: { net: number; orders: number; yesterday: number };
-  sale: { kpi: DeptKpi; base: number; closed: number; prevBase: number; prevClosed: number; packed: number; returned: number; cancelled: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: SalePosRow[] };
-  cskh: { kpi: DeptKpi; orders: number; prevOrders: number; base: number; closed: number; prevBase: number; prevClosed: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: CskhPosRow[] };
-  mkt: { kpi: DeptKpi; leads: number; monthLeads: number; leadsGoal: number | null; cost: number; prevNewNet?: number; prevLeads?: number; /** Lúc chi phí QC của ngày được nhập lần cuối (ISO), null = chưa có. */ costAt?: string | null; teams: MktTeamRow[]; people: MktPersonRow[] };
+  sale: { kpi: DeptKpi; base: number; closed: number; prevBase: number; prevClosed: number; packed: number; returned: number; cancelled: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: SalePosRow[]; cells?: GoiCell[]; goals?: Record<string, number> };
+  cskh: { kpi: DeptKpi; orders: number; prevOrders: number; base: number; closed: number; prevBase: number; prevClosed: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: CskhPosRow[]; cells?: GoiCell[]; goals?: Record<string, number> };
+  mkt: { kpi: DeptKpi; leads: number; monthLeads: number; leadsGoal: number | null; cost: number; /** Số new theo POS (04/12/2026). */ leadsByPos?: LeadsByPos; prevNewNet?: number; prevLeads?: number; /** Lúc chi phí QC của ngày được nhập lần cuối (ISO), null = chưa có. */ costAt?: string | null; teams: MktTeamRow[]; people: MktPersonRow[] };
   pos: PosRow[];
   ship: { packed: number; closed: number; vtp: number; spx: number; others?: { name: string; orders: number }[];
-    /** Doanh số chuyển đi trong khoảng giờ báo cáo (ảnh Vận đơn, 27/11/2026); số lưu cũ không có. */ net?: number; /** Doanh số theo hãng. */ nets?: { name: string; net: number }[] };
+    /** Doanh số chuyển đi trong khoảng giờ báo cáo (ảnh Vận đơn, 27/11/2026); số lưu cũ không có. */ net?: number; /** Doanh số theo hãng. */ nets?: { name: string; net: number }[];
+    /** Từ ngày 1 tới mốc báo cáo, theo hãng (01/12/2026); số lưu cũ không có thì ảnh bỏ bảng. */ month?: ShipMonthRow[];
+    /** Từ ngày 1 tới mốc báo cáo, theo dự án × Sale / CSKH (06/12/2026); số lưu cũ không có thì ảnh vẽ kiểu cũ. */ byPos?: ShipByPos };
   overdueTasks: number;
 };
+
+/** Đơn xuất đi theo dự án (POS), chia theo bộ phận của người lên đơn. other = người lên đơn không thuộc Sale / CSKH. */
+export type ShipPosRow = { name: string; sale: number; cskh: number; other: number; total: number; net: number };
+/** "Khác gồm": từng nhóm ghi số đơn và tối đa 3 người nhiều đơn nhất (anh Vũ 06/12/2026: "nếu có khác phải ghi rõ ràng"). */
+export type ShipOtherGroup = { label: string; orders: number; people: { name: string; orders: number }[] };
+export type ShipByPos = { rows: ShipPosRow[]; total: ShipPosRow; other: ShipOtherGroup[] };
+/** Ảnh Vận đơn chỉ gửi trong lượt 17h (ý sếp 05/12/2026: "hằng ngày báo cáo vận đơn này gửi 1 lần là 17h thôi"). */
+export const SHIP_PAGE_UNTIL = '17h';
+/** Các trang của một lượt ảnh sếp theo giờ: lượt 17h đủ 5 trang, các mốc khác 4 trang (không có Vận đơn). */
+export const bossPagesAt = (until: string | null) => BOSS_PAGES.filter((p) => p.page !== 'vandon' || until === SHIP_PAGE_UNTIL);
+export type ShipMonthRow = { name: string; orders: number; delivered: number; returned: number; cancelled: number };
+/** Tên hãng hiện trên ảnh: VTP / SPX đọc đầy đủ, hãng khác giữ nhãn gọn. */
+export const carrierLabel = (carrier: string) => (carrier === 'VTP' ? 'Viettel Post' : carrier === 'SPX' ? 'Shopee Express' : carrier);
+/** Ghép bảng "TỪ NGÀY 1 THEO HÃNG" từ các dòng vanDonCarriers: chỉ hãng có đơn, giữ thứ tự hãng. */
+export const shipMonthRows = (rows: readonly { carrier: string; orders: number; delivered: number; returned: number; cancelled: number }[]): ShipMonthRow[] =>
+  rows.filter((r) => r.orders > 0).map((r) => ({ name: carrierLabel(r.carrier), orders: r.orders, delivered: r.delivered, returned: r.returned, cancelled: r.cancelled }));
 
 export const pct = (a: number, b: number) => (b > 0 ? (a / b) * 100 : null);
 export const rateText = (v: number | null, digits = 1) => (v == null ? '–' : `${v.toFixed(digits).replace('.', ',')}%`);
@@ -73,15 +111,11 @@ export function deptKpi(k: DeptKpi, day: string | BossData): KpiDay | null {
   return bossPace(k.goal, day, k.monthNet, k.todayNet);
 }
 
-/** Tiến độ KPI tháng cho báo cáo sếp. Báo cáo ca (12h/17h/22h, until có giờ): như web — phải đạt tới hết hôm qua, đã đạt gồm hôm nay.
- *  Báo cáo 8h (until = null, số trọn ngày hôm qua): phải đạt = KPI ngày × số ngày TÍNH TỚI HẾT HÔM QUA (sửa lỗi lệch 1 ngày, Đầu não 14/11). */
+/** Tiến độ KPI tháng cho báo cáo sếp: phải đạt = KPI ngày × số ngày tính cả ngày của số (anh Vũ 07/12/2026, như web).
+ *  Báo cáo ca: ngày của số là hôm nay; báo cáo 8h (until = null): ngày của số là hôm qua, số trọn ngày. */
 export function bossPace(goal: number | null | undefined, d: string | Pick<BossData, 'day' | 'until'>, achieved: number, achievedToday: number): KpiDay | null {
   if (!goal) return null;
-  const day = typeof d === 'string' ? d : d.day, fullDay = typeof d !== 'string' && d.until == null;
-  const k = kpiDay({ goal, today: day, achieved, achievedToday });
-  if (!k || !fullDay) return k;
-  const must = k.daily * k.dayOfMonth, diff = achieved - must;
-  return { ...k, mustByYesterday: must, diff, needToday: Math.max(0, k.daily - diff) };
+  return kpiDay({ goal, today: typeof d === 'string' ? d : d.day, achieved, achievedToday });
 }
 
 /** Tỉ lệ chốt = đơn lên trong kỳ đã chốt ÷ đơn lên trong kỳ (cách tính mặc định của web). */
@@ -163,14 +197,26 @@ export const isBossPage = (v: unknown): v is BossPage => BOSS_PAGES.some((p) => 
  *  lệnh gửi ngay có "five": true thì gửi thử 5 ảnh (Đầu não 27/11/2026: gửi thử cho anh Vũ trước, chưa bật cho sếp). */
 export const BOSS_FIVE_KEY = 'zalo_boss_5_anh_v1';
 /** Danh sách ảnh một lượt báo cáo sếp, theo thứ tự gửi: ảnh, chữ kèm, nhãn (hàng chờ gửi lại). */
-export function bossImages(data: BossData, five: boolean): { img: BossImage; text: string; label: string }[] {
+/** Ảnh trọn ngày hôm qua gửi sếp lúc 9h30 (anh Vũ 04/12/2026): chỉ Sale và MKT. */
+export const BOSS_YESTERDAY_PAGES: BossPage[] = ['sale', 'mkt'];
+/** pages: chỉ gửi các trang này (luôn kiểu từng trang, không theo khoá 5 ảnh). allPages: gửi thử, đủ 5 trang ở mọi mốc. */
+export function bossImages(data: BossData, five: boolean, pages?: BossPage[], allPages = false): { img: BossImage; text: string; label: string }[] {
+  if (pages) {
+    const list = BOSS_PAGES.filter((p) => pages.includes(p.page));
+    return list.map(({ page, label }, i) => ({
+      img: { kind: 'bossReport', part: 1, page, data },
+      text: `${i + 1}/${list.length} · ${label} · ${data.title} · ${data.range}`.slice(0, 2000),
+      label: `${label.toLowerCase()} ${data.title}`,
+    }));
+  }
   if (!five) return [
     { img: { kind: 'bossReport', part: 1, data }, text: bossText(data), label: `tổng quan ${data.title}` },
     { img: { kind: 'bossReport', part: 2, data }, text: `Chi tiết & cảnh báo · ${data.title}`, label: `chi tiết ${data.title}` },
   ];
-  return BOSS_PAGES.map(({ page, label }, i) => ({
+  const list = allPages ? BOSS_PAGES : bossPagesAt(data.until);
+  return list.map(({ page, label }, i) => ({
     img: { kind: 'bossReport', part: 1, page, data },
-    text: (i === 0 ? bossText(data) : `${i + 1}/${BOSS_PAGES.length} · ${label} · ${data.title}`).slice(0, 2000),
+    text: (i === 0 ? bossText(data) : `${i + 1}/${list.length} · ${label} · ${data.title}`).slice(0, 2000),
     label: `${label.toLowerCase()} ${data.title}`,
   }));
 }

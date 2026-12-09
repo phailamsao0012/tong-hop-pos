@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyDb } from './support/d1-sqlite';
-import { runScheduledSync } from '../lib/pancake/sync';
+import { REWALK_EVERY_MS, runScheduledSync } from '../lib/pancake/sync';
 import { customerBackfillProgress, customerStatements, parseCustomerCursor, type CustomerCursor } from '../lib/pancake/customers-sync';
 import { setPancakeTransport } from '../lib/pancake/pancake';
 import { POS } from '../lib/shared/report-model';
 
-void test('G9: rewalk waits until startedAt + 12h, keeps initial progress, and saves writes with identical data', async (t) => {
-  const start = Date.parse('2026-10-18T00:00:00Z'), hour = 3600000;
+void test('G9 + quét liên tục (03/12/2026): xong vòng là lượt sau bắt đầu vòng mới, giữ tiến độ lần đầu', async (t) => {
+  // A5 (09/12/2026): duyệt khách cũ chỉ chạy 22h30–05h30 VN, nên các lượt dưới đây chạy từ 23h VN.
+  const start = Date.parse('2026-10-17T16:00:00Z'), hour = 3600000;
   t.mock.timers.enable({ apis: ['Date'], now: start });
   const initial: CustomerCursor = { page: 1, total: 0, startedAt: new Date(start).toISOString(),
     windowEnd: start / 1000, windowDays: 1, fetched: 0 };
@@ -30,15 +31,13 @@ void test('G9: rewalk waits until startedAt + 12h, keeps initial progress, and s
     } finally { f.raw.close(); }
   };
   try {
-    const waiting = await run(completed, start + 2 * hour); // T + 1h (T = completedAt).
-    assert.deepEqual(waiting.next, completed);
-    assert.equal(waiting.result.stages.customers_backfill, 0);
-    const beforeBoundary = await run(completed, start + 12 * hour - 1);
-    assert.deepEqual(beforeBoundary.next, completed);
-    const boundary = await run(completed, start + 12 * hour);
-    assert.equal(boundary.next.startedAt, new Date(start + 12 * hour).toISOString());
-    assert.equal(boundary.next.firstCompletedAt, completed.firstCompletedAt);
-    assert.ok(boundary.result.stages.customers_backfill > 0);
+    assert.equal(REWALK_EVERY_MS, 0);
+    // Một phút sau khi xong vòng: vòng mới bắt đầu ngay (trước đây chờ 12 giờ).
+    const soon = start + hour + 60000;
+    const next = await run(completed, soon);
+    assert.equal(next.next.startedAt, new Date(soon).toISOString());
+    assert.equal(next.next.firstCompletedAt, completed.firstCompletedAt);
+    assert.ok(next.result.stages.customers_backfill > 0);
     const first = await run(initial, start + hour);
     assert.equal(first.next.completed, true);
     assert.equal(first.next.startedAt, initial.startedAt);
@@ -47,12 +46,15 @@ void test('G9: rewalk waits until startedAt + 12h, keeps initial progress, and s
     assert.equal(progress(initial).initial, true);
     assert.equal(progress(first.next).percent, 100);
     assert.equal(progress({ page: 1, firstCompletedAt: completed.firstCompletedAt }).initial, false);
-    // Giả lập điều kiện lịch cũ tại T + 1h + 1ms: vòng mới đã được phép chạy.
-    const legacyEligible = await run({ page: 1, total: completed.total, firstCompletedAt: completed.firstCompletedAt }, start + 2 * hour + 1);
-    const newWaiting = await run(completed, start + 2 * hour + 1);
-    assert.deepEqual(newWaiting.snapshot, legacyEligible.snapshot);
-    assert.ok(legacyEligible.result.stages.customers_backfill > newWaiting.result.stages.customers_backfill);
-    const writes = (r: typeof newWaiting) => Object.values(r.result.stages).reduce((sum, n) => sum + n, 0);
-    t.diagnostic(`estimated writes: total ${writes(legacyEligible)} -> ${writes(newWaiting)}; customer backfill ${legacyEligible.result.stages.customers_backfill} -> ${newWaiting.result.stages.customers_backfill}`);
+    // Vòng duyệt lại cho dữ liệu y hệt vòng mới tinh (không ghi lệch dữ liệu).
+    const fresh = await run({ page: 1, total: completed.total, firstCompletedAt: completed.firstCompletedAt }, soon);
+    assert.deepEqual(next.snapshot, fresh.snapshot);
+    // Ban ngày (10h VN): không duyệt khách cũ, con trỏ giữ nguyên để đêm chạy tiếp, không báo còn việc khách.
+    const day = await run(completed, Date.parse('2026-10-18T03:00:00Z'));
+    assert.deepEqual(day.next, completed);
+    assert.ok(!day.result.stages.customers_backfill);
+    const dayHalf = await run({ ...initial, page: 3 }, Date.parse('2026-10-18T03:00:00Z'));
+    assert.equal(dayHalf.next.page, 3);
+    assert.ok(!dayHalf.result.stages.customers_backfill);
   } finally { setPancakeTransport(async () => { throw new Error('Transport closed'); }); }
 });

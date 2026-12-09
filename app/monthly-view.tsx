@@ -23,8 +23,8 @@ import { Th,
   delta, dmy, dt, money, pct, posColor, posName, posVar, short, shortMoney, toast, useMotionOK, useSort, vi, type TipRows, barRadius,
 } from './ui-kit';
 
-// Nhãn trục X ngắn gọn cho biểu đồ cột ("Oxytetra - Megatech" → "Oxytetra"), tên đầy đủ vẫn hiện ở tooltip.
-const shortPosName = (n: string) => { const h = n.split(' - ')[0].trim(); return h.length > 13 ? `${h.slice(0, 12)}…` : h; };
+// Nhãn trục X ngắn gọn cho biểu đồ cột ("MGT - MYCOS SUIS" → "MYCOS SUIS"), tên đầy đủ vẫn hiện ở tooltip.
+const shortPosName = (n: string) => { const h = n.replace(/^MGT\s*-\s*/, '').trim(); return h.length > 13 ? `${h.slice(0, 12)}…` : h; };
 import { fetchTargets, type TargetItem } from './targets-panel';
 import { useTeam } from './team-store';
 import { downloadDeck, pctText, trieu, vnMoney, vnNum, SLIDE_COLORS, type Deck } from './slide-export';
@@ -147,7 +147,7 @@ export function MonthlyView({ onNavigate, uiMoi = false }: { /** Mở trang khá
     const goal = posIds.reduce((a, id) => a + (targets[`pos:${id}`]?.revenue ?? 0), 0);
     const deck: Deck = {
       title: `Báo cáo tháng ${month.slice(5)}/${month.slice(0, 4)}`, subtitle: `Tổng kết hiệu quả kinh doanh · ${dmy(start)} – ${dmy(end)} · so với tháng trước`,
-      meta: [{ label: 'POS', value: posIds.length === POS.length ? 'Tất cả 6 POS' : posIds.map(posName).join(', ') }, { label: 'Đồng bộ lúc', value: dt(report.syncedAt, true) }, { label: 'Doanh thu giao thành công', value: vnMoney(cur.groups.delivered.net) }, { label: 'Đơn chốt', value: vnNum(cur.closedOrders) }],
+      meta: [{ label: 'POS', value: posIds.length === POS.length ? `Tất cả ${POS.length} POS` : posIds.map(posName).join(', ') }, { label: 'Đồng bộ lúc', value: dt(report.syncedAt, true) }, { label: 'Doanh thu giao thành công', value: vnMoney(cur.groups.delivered.net) }, { label: 'Đơn chốt', value: vnNum(cur.closedOrders) }],
       slides: [
         { title: 'Chỉ số chính', subtitle: 'So với tháng trước', blocks: [
           { type: 'kpis', columns: 5, items: [

@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from 'node
 import { env } from 'cloudflare:workers';
 import { emptyDb } from './support/d1-sqlite';
 import { libPath } from './support/lib-path';
+import { legacyRevenueBasis } from './support/legacy-basis';
 import { SHOPS, dayData, toSourceOrder } from '../lib/demo/world';
 import { fakePancake } from '../lib/demo/fake-pancake';
 import { setPancakeTransport } from '../lib/pancake/pancake';
@@ -12,6 +13,7 @@ import * as currentSync from '../lib/pancake/sync';
 import * as currentCustomers from '../lib/pancake/customers-sync';
 import * as currentHr from '../lib/teams/hr-sync';
 import * as currentDispatch from '../lib/zalo/dispatch';
+import { foldJson, snapshotSelect } from './support/raw-json-snapshot';
 
 void test('K3: three demo days and 24 hours of all sync stages, HR and dispatch preserve tables and reduce estimated writes', { timeout: 1800000 }, async (t) => {
   const directory = new URL('./support/old-write-path-k3/', import.meta.url);
@@ -21,7 +23,8 @@ void test('K3: three demo days and 24 hours of all sync stages, HR and dispatch 
     for (const file of files) {
       const fixture = new URL(`./fixtures/fad5bb7/${file}.ts.txt`, import.meta.url);
       assert.ok(existsSync(fixture), `thiếu tests/fixtures/fad5bb7/${file}.ts.txt`);
-      let source = readFileSync(fixture, 'utf8');
+      // Bản cũ đổi sang doanh thu theo ngày tạo + received_* (27/11/2026) để chỉ so cách ghi, xem tests/support/legacy-basis.ts.
+      let source = legacyRevenueBasis(file, readFileSync(fixture, 'utf8'));
       source = source.replace(/from ['"]@\/lib\/([^'"]+)['"]/g, (_all, name: string) =>
         `from '${files.includes(name) ? './' + name : '../../../' + libPath(name)}'`);
       writeFileSync(new URL(`${file}.ts`, directory), source);
@@ -113,9 +116,11 @@ void test('K3: three demo days and 24 hours of all sync stages, HR and dispatch 
       // stats_daily_mkt (0050) ra đời sau bản cũ nên bản cũ không ghi; bảng này so với đơn gốc ở tests/mkt-stats.test.ts.
       const tables = ['pos_users', 'pos_products', 'pos_customers', 'customer_notes', 'raw_pos_orders', 'raw_pos_order_items', 'customer_stats', 'customer_seller_stats',
         ...fixture.raw.prepare("SELECT name FROM sqlite_master WHERE type='table' AND (name LIKE 'stats_daily%' OR name LIKE 'hr_%') AND name NOT IN ('stats_daily_mkt','stats_daily_segment') ORDER BY name").all().map((r) => String(r.name))];
-      const snapshots = Object.fromEntries(tables.map((table) => [table, fixture.raw.prepare(`SELECT * FROM ${table} ORDER BY 1`).all().map((r) => {
-        const row = { ...r }; delete row.fetched_at;
+      const snapshots = Object.fromEntries(tables.map((table) => [table, fixture.raw.prepare(snapshotSelect(table, '1')).all().map((r) => {
+        const row = foldJson({ ...r }); delete row.fetched_at;
         if (table.startsWith('stats_') || table === 'customer_stats' || table === 'customer_seller_stats') delete row.updated_at;
+        // Cột KPI ngày ever_closed_* (sổ đêm 06/12/2026) chưa có trong đường ghi cũ: đối chiếu riêng ở tests/so-dem-kpi.test.ts.
+        delete row.ever_closed_orders; delete row.ever_closed_net;
         return row;
       })]));
       fixture.raw.close();
@@ -126,7 +131,9 @@ void test('K3: three demo days and 24 hours of all sync stages, HR and dispatch 
       const differences: Record<string, { rows: number; columns: Record<string, number> }> = {};
       for (const table of Object.keys(before.snapshots)) {
         if (excluded.includes(table)) continue;
-        const oldRows = before.snapshots[table], newRows = after.snapshots[table];
+        // Cột mới source_customer_id (03/12/2026, mã nguồn Pancake để lấy ghi chú): bản ghi cũ không có cột này nên không so.
+        const strip = (rows: Record<string, unknown>[]) => table === 'pos_customers' ? rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'source_customer_id'))) : rows;
+        const oldRows = strip(before.snapshots[table]), newRows = strip(after.snapshots[table]);
         const columns: Record<string, number> = {};
         let rows = 0;
         for (let i = 0; i < Math.max(oldRows.length, newRows.length); i++) {

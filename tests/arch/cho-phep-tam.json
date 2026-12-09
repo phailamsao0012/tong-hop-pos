@@ -25,7 +25,6 @@
   "app/idle-lock.tsx",
   "app/marketing-teams-panel.tsx",
   "app/marketing-view.tsx",
-  "app/mentor-view.tsx",
   "app/metric-settings.tsx",
   "app/mkt-roas-view.tsx",
   "app/origin-view.tsx",

@@ -2,8 +2,9 @@
 
 // Màn Điều hành (giai đoạn 2b · 26/09/2026): ba khối trả lời "tháng này có đi đúng hướng không":
 // tiến độ doanh thu cộng dồn so mục tiêu + dự báo cuối tháng, ba bộ phận so cùng kỳ tháng trước, và việc cần xử lý kèm tóm tắt tự động.
-import { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowRight, Sparkles, Target, UsersRound } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { usePref } from './overview-trends';
+import { AlertTriangle, ArrowRight, ChevronRight, Sparkles, Target, UsersRound } from 'lucide-react';
 import { AiBot } from './ai-bot';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
@@ -58,8 +59,8 @@ export function MonthPace({ exec, goal, onOpen }: { exec: ReturnType<typeof useE
     return { rows, done, forecast, perDay, need: goal && left > 0 ? Math.max(0, goal - done) / left : null, left };
   }, [d, goal]);
   return (
-    <ChartCard icon={Target} title="Tiến độ tháng · doanh thu cộng dồn" loading={!d && !exec.error}
-      subtitle={d ? `Tháng ${Number(d.month.slice(5, 7))}/${d.month.slice(0, 4)} · ngày ${d.day}/${d.daysInMonth} · đơn chốt theo ngày xác nhận` : undefined}
+    <ChartCard id="tien-do-thang" icon={Target} title="Tiến độ tháng · doanh thu cộng dồn" loading={!d && !exec.error}
+      subtitle={d ? `Tháng ${Number(d.month.slice(5, 7))}/${d.month.slice(0, 4)} · ngày ${d.day}/${d.daysInMonth} · đơn chốt theo ngày tạo đơn` : undefined}
       info={d?.definitions.pace} more={onOpen ? { label: 'Báo cáo tháng', onClick: onOpen } : undefined}>
       {exec.error && !d ? <ErrorBox error={exec.error} onRetry={exec.reload} /> : !d || !calc ? <><ThinkingLine /><SkeletonTable rows={4} cols={3} /></> : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_14rem]">
@@ -87,8 +88,9 @@ export function MonthPace({ exec, goal, onOpen }: { exec: ReturnType<typeof useE
             </ComposedChart>
           </ChartContainer>
           <dl className="m-0 grid grid-cols-2 gap-3 text-[12.5px] lg:grid-cols-1">
-            <div><dt className="text-ink-3">Đã đạt</dt><dd className="m-0"><b className="num text-lg text-ink">{shortMoney(calc.done)}</b>{goal > 0 && <span className="ml-1 text-ink-2">{pct(calc.done / goal * 100, 0)} mục tiêu</span>}</dd></div>
-            {calc.left > 0 && <div><dt className="text-ink-3">Dự báo cuối tháng</dt><dd className="m-0"><b className="num text-lg text-ink">{shortMoney(calc.forecast)}</b>{goal > 0 && <span className={`ml-1 ${calc.forecast >= goal ? 'text-good' : 'text-bad'}`}>{pct(calc.forecast / goal * 100, 0)}</span>}</dd></div>}
+            <div><dt className="text-ink-3">Đã đạt</dt><dd className="m-0"><b className="num text-lg text-ink">{shortMoney(calc.done)}</b>{goal > 0 && <span className="ml-1 text-ink-2">{pct(calc.done / goal * 100, 0)} mục tiêu</span>}</dd>
+              {goal > 0 && <dd className="m-0 text-ink-3">Còn {shortMoney(Math.max(0, goal - calc.done))} tới mục tiêu tháng</dd>}</div>
+            {/* Dự báo cuối tháng chỉ ghi ở "Cần xử lý" (đợt S, 06/12/2026); ở đây còn nét đứt trên biểu đồ. */}
             <div><dt className="text-ink-3">{calc.need !== null ? `Cần mỗi ngày (${calc.left} ngày còn lại)` : 'Trung bình mỗi ngày'}</dt><dd className="m-0"><b className="num text-ink">{shortMoney(calc.need ?? calc.perDay)}</b>{calc.need !== null && <span className="ml-1 text-ink-3">đang {shortMoney(calc.perDay)}/ngày</span>}</dd></div>
             <div><dt className="text-ink-3">So cùng kỳ tháng trước</dt><dd className="m-0 flex items-center gap-1.5"><span className="num text-ink">{shortMoney(d.prevTotal.net)}</span><DeltaPill value={delta(d.total.net, d.prevTotal.net)} /></dd></div>
             {!goal && <p className="col-span-full m-0 text-[11.5px] text-ink-3">Chưa đặt mục tiêu tháng cho các POS này (Cấu hình → Mục tiêu tháng) nên chưa vẽ đường mục tiêu.</p>}
@@ -104,7 +106,7 @@ export function TeamsCompare({ exec, onOpen }: { exec: ReturnType<typeof useExec
   const d = exec.data;
   const max = d ? Math.max(1, ...d.teams.flatMap((t) => [t.current.net, t.previous.net])) : 1;
   return (
-    <ChartCard icon={UsersRound} title="Ba bộ phận · từ đầu tháng" subtitle={d ? `Thanh mờ = cùng kỳ tháng trước (${d.prevStart.slice(8)}–${d.prevEnd.slice(8)}/${d.prevStart.slice(5, 7)}${d.prevCutoff ? `, ngày cuối tới ${d.prevCutoff}` : ''})` : undefined}
+    <ChartCard id="ba-bo-phan" icon={UsersRound} title="Ba bộ phận · từ đầu tháng" subtitle={d ? `Thanh mờ = cùng kỳ tháng trước (${d.prevStart.slice(8)}–${d.prevEnd.slice(8)}/${d.prevStart.slice(5, 7)}${d.prevCutoff ? `, ngày cuối tới ${d.prevCutoff}` : ''})` : undefined}
       info={d?.definitions.teams} loading={!d && !exec.error}>
       {exec.error && !d ? <ErrorBox error={exec.error} onRetry={exec.reload} /> : !d ? <SkeletonTable rows={3} cols={2} /> : (
         <ul className="m-0 list-none space-y-4 p-0">
@@ -135,7 +137,7 @@ export function Attention({ items, summary, onNavigate, ai, onRegenerate }: { it
   const [all, setAll] = useState(false);
   const shown = all ? sorted : sorted.slice(0, 8);
   return (
-    <ChartCard icon={AlertTriangle} title={`Cần xử lý${sorted.length ? ` · ${sorted.length}` : ''}`} subtitle="Xếp theo mức độ · bấm để mở trang liên quan">
+    <ChartCard id="can-xu-ly" icon={AlertTriangle} title={`Cần xử lý${sorted.length ? ` · ${sorted.length}` : ''}`} subtitle="Xếp theo mức độ · bấm để mở trang liên quan">
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="grid gap-3 self-start">
         {ai?.status === 'done' && ai.text && (
@@ -175,5 +177,34 @@ export function Attention({ items, summary, onNavigate, ai, onRegenerate }: { it
         ) : <p className="m-0 text-[12.5px] text-ink-3">Không có việc gì cần xử lý ngay.</p>}
       </div>
     </ChartCard>
+  );
+}
+
+/**
+ * Khối phụ gập sẵn ở Điều hành (khung mới G2 bước 5, anh Vũ ok 06/12/2026): một hàng tiêu đề có số tóm tắt, bấm mở.
+ * Nội dung vẫn dựng sẵn khi gập (ẩn bằng hidden) nên số tải như cũ, mở ra thấy ngay; mở/gập nhớ theo máy (usePref).
+ * Ctrl K hoặc link #khối trỏ vào một khối bên trong thì tự mở (nav-focus.ts gửi sự kiện 'thp-gap-open').
+ */
+export function GapBlock({ id, title, summary, children }: { id: string; title: string; summary?: string; children: ReactNode }) {
+  const [state, setState] = usePref<'mo' | 'gap'>(`thp.dieu-hanh.${id}`, 'gap', ['mo', 'gap']);
+  const open = state === 'mo';
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const onOpen = () => setState('mo');
+    el.addEventListener('thp-gap-open', onOpen);
+    return () => el.removeEventListener('thp-gap-open', onOpen);
+  }, [setState]);
+  return (
+    <div ref={ref} data-gap-closed={open ? undefined : ''} className="space-y-4">
+      <button type="button" aria-expanded={open} aria-controls={`gap-${id}`} onClick={() => setState(open ? 'gap' : 'mo')}
+        className="flex w-full min-w-0 items-center gap-3 rounded-xl border border-card-line bg-surface px-4 py-3 text-left shadow-card transition-colors duration-[var(--dur)] hover:bg-surface-2">
+        <ChevronRight size={16} className={`shrink-0 text-ink-3 transition-transform duration-[var(--dur)] ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
+        <span className="display shrink-0 text-[15px] font-semibold text-ink">{title}</span>
+        {summary && <span className="num min-w-0 truncate text-[12.5px] text-ink-3">{summary}</span>}
+        <span className="ml-auto shrink-0 text-[12px] font-medium text-primary">{open ? 'Thu gọn' : 'Mở'}</span>
+      </button>
+      <div id={`gap-${id}`} hidden={!open} className="space-y-4">{children}</div>
+    </div>
   );
 }

@@ -4,6 +4,8 @@
 // Giá trị lưu bằng v8.serialize (cùng kiểu "structured clone" như Cloudflare).
 import { DatabaseSync } from 'node:sqlite';
 import { deserialize, serialize } from 'node:v8';
+import { withQueryOrigin } from '../lib/shared/query-origin';
+import { backgroundQuery } from '../lib/shared/heavy-query';
 
 type AlarmTarget = { alarm?: () => Promise<void> | void };
 const MAX_TIMEOUT = 2 ** 31 - 1;
@@ -84,7 +86,8 @@ export class DoStorage {
     this.db.prepare('DELETE FROM do_alarm WHERE ns = ? AND at = ?').run(this.ns, at);
     this.running = true;
     try {
-      await this.target?.alarm?.();
+      // Việc nền (đợt E 09/12/2026): câu đọc của lượt đồng bộ đi luồng nặng, không chiếm luồng của trang.
+      await withQueryOrigin(`alarm ${this.ns}`, () => backgroundQuery(async () => this.target?.alarm?.()));
       this.retries = 0;
     } catch (e) {
       console.error('alarm failed', e);

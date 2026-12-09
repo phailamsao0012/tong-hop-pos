@@ -1,7 +1,8 @@
 'use client';
 
 // KPI CSKH / KPI Sale: mục tiêu tháng theo ĐẦU NGƯỜI cho một bộ phận (không theo POS), kèm tiến độ tháng và KPI ngày.
-// Chỉ chủ hệ thống xem và đặt được (menu, API GET/PUT đều chặn tài khoản khác).
+// Chủ hệ thống xem và đặt. Mentor / Leader đã gán team chỉ XEM KPI team mình và từng người trong team (anh Vũ 07/12/2026 "Chỉ xem,
+// không sửa"): ô nhập, Áp cho tất cả, Sao chép, Lưu đều ẩn; API ghi KPI vẫn chặn ở máy chủ (scopeApi, canWriteTarget).
 import { ICON } from './icons';
 import { CskhFocusBar, useCskhFocus } from './cskh-focus';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -12,14 +13,14 @@ import { Input } from '@/components/ui/input';
 import { OrderOriginFilter, useOrderOrigin } from './order-origin-filter';
 import type { Team } from '@/lib/teams/team';
 import { todayVn } from '@/lib/shared/report-time';
-import { kpiPace, parseRate, signedShort } from '@/lib/kpi/kpi-pace';
+import { kpiPace, paceDays, parseRate, signedShort } from '@/lib/kpi/kpi-pace';
 import { kpiNeedPerDay, kpiNeedTotal } from '@/lib/kpi/kpi-need';
 import { closeRateOf, closeRateOfMany, METRIC_DEFS } from '@/lib/reports/metrics';
 import { BOSS_CLOSE_RED } from '@/lib/zalo/boss-report';
 import { CanXemStrip, KPI_RED, KPI_TIGHT, PageHeadMoi, WhySheet, overClose, tileGrid, type CanXemItem, type WhySpec } from './trang-moi';
 import { useMetricSettings } from './metric-settings';
 import { Th, ChartCard, ErrorBox, FoldBlock, InfoTip, KpiCard, posName, PageHeader, ProgressBar, SkeletonTable, TableWrap, Tooltip, money, pct, short, toast, vi } from './ui-kit';
-import { daysInMonth, parseMoney, type TargetItem } from './targets-panel';
+import { daysInMonth, moneyChange, parseMoney, type TargetItem } from './targets-panel';
 import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
 import { usePosIds, usePosStaffFilter } from './pos-store';
@@ -46,10 +47,10 @@ const TEAM_LABEL: Record<KpiTeam, string> = { cskh: 'CSKH', sale: 'Sale' };
 const rateTone = (actual: number | null, goal: number | null | undefined) => actual === null || !goal ? '' : actual >= goal ? 'text-good' : actual >= goal * 0.9 ? 'text-warn' : 'text-bad';
 
 /** uiMoi: cờ THP_UI_MOI (dashboard truyền xuống); bật thì bố cục kiểu mới, tắt thì y như cũ. */
-export function CskhKpiView({ uiMoi = false }: { uiMoi?: boolean } = {}) { return <TeamKpiView team="cskh" uiMoi={uiMoi} />; }
-export function SaleKpiView({ uiMoi = false }: { uiMoi?: boolean } = {}) { return <TeamKpiView team="sale" uiMoi={uiMoi} />; }
+export function CskhKpiView({ owner = true, uiMoi = false }: { owner?: boolean; uiMoi?: boolean } = {}) { return <TeamKpiView team="cskh" readOnly={!owner} uiMoi={uiMoi} />; }
+export function SaleKpiView({ owner = true, uiMoi = false }: { owner?: boolean; uiMoi?: boolean } = {}) { return <TeamKpiView team="sale" readOnly={!owner} uiMoi={uiMoi} />; }
 
-function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }) {
+function TeamKpiView({ team, readOnly, uiMoi = false }: { team: KpiTeam; readOnly: boolean; uiMoi?: boolean }) {
   // Giao diện mới: khung "Vì sao ra số này" đang mở (null = đóng).
   const [why, setWhy] = useState<WhySpec | null>(null);
   const label = TEAM_LABEL[team];
@@ -80,7 +81,7 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
       setShifts(Object.fromEntries(b.items.map((i) => [i.userId, { shiftStart: i.shiftStart, shiftEnd: i.shiftEnd }])));
     } catch { /* giữ ca hiện có */ }
   }, []);
-  useEffect(() => { void loadShifts(); }, [loadShifts]);
+  useEffect(() => { if (!readOnly) void loadShifts(); }, [loadShifts, readOnly]);
   const load = useCallback(async () => {
     setError(null); setMessage(null);
     try {
@@ -119,7 +120,7 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
   const [refreshedAt, setRefreshedAt] = useState(() => new Date());
   useEffect(() => {
     if (month !== today.slice(0, 7)) return;
-    const timer = window.setInterval(() => { reloadProgress(); setRefreshedAt(new Date()); }, 60 * 60 * 1000);
+    const timer = window.setInterval(() => { if (document.visibilityState !== 'visible') return; reloadProgress(); setRefreshedAt(new Date()); }, 60 * 60 * 1000);
     return () => window.clearInterval(timer);
   }, [month, today, reloadProgress]);
 
@@ -127,7 +128,7 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
   const focus = team === 'cskh' ? cskhFocus : null;
   // Chọn POS nào chỉ còn người của POS đó (anh Vũ 02/11/2026); số đã đạt tính trên POS đang chọn (12/11/2026), KPI là mục tiêu toàn công ty.
   const inPos = usePosStaffFilter();
-  const staff = useMemo(() => employees.filter((e) => !isSystem(e) && (e.active || items[e.id]) && (!focus || e.id === focus.id) && (!inPos || inPos(e.id))).sort((a, b) => a.name.localeCompare(b.name, 'vi')), [employees, items, focus, inPos]);
+  const staff = useMemo(() => employees.filter((e) => !isSystem(e) && (e.active || items[e.id]) && (!focus || e.id === focus.id) && (!inPos || inPos(e.id)) && (!readOnly || !!seen?.includes(e.id))).sort((a, b) => a.name.localeCompare(b.name, 'vi')), [employees, items, focus, inPos, readOnly, seen]);
   const set = (id: string, field: 'revenue' | 'closeRate' | 'workingDays', value: number | null) => {
     setItems((s) => ({ ...s, [id]: { scope: 'employee', refId: id, revenue: s[id]?.revenue ?? 0, closedOrders: s[id]?.closedOrders ?? 0, workingDays: s[id]?.workingDays ?? null, closeRate: s[id]?.closeRate ?? null, [field]: value } }));
     setDirty(true);
@@ -177,8 +178,8 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
   const totalDone = staff.reduce((a, e) => a + (done(e.id)?.closedNet ?? 0), 0);
   const withGoal = staff.filter((e) => items[e.id]?.revenue);
   const isCurrent = month === today.slice(0, 7);
-  // So tiến độ tới hết hôm qua (anh Vũ 12/11/2026), đã đạt tính tới lúc này.
-  const daysElapsed = isCurrent ? Number(today.slice(8, 10)) - 1 : `${month}-01` > today ? 0 : dim;
+  // So tiến độ: KPI ngày × số ngày tính cả hôm nay (anh Vũ 07/12/2026 thay quyết định 12/11 "tới hết hôm qua"), đã đạt tính tới lúc này.
+  const daysElapsed = paceDays(month, today, dim);
   // Cột Cần/ngày (anh Vũ 27/11/2026): phép tính ở lib/kpi/kpi-need.ts; bấm / rê vào số ra chi tiết.
   const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
   const needCell = (name: string, goal: number | null, net: number) => {
@@ -203,7 +204,7 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
       </Tooltip>
     );
   };
-  const onTrack = withGoal.filter((e) => { const g = goalOf(e.id); const d = done(e.id)?.closedNet ?? 0; const elapsed = isCurrent ? Number(today.slice(8, 10)) : dim; return d / g >= elapsed / dim; }).length;
+  const onTrack = withGoal.filter((e) => { const g = goalOf(e.id); const d = done(e.id)?.closedNet ?? 0; return d / g >= daysElapsed / dim; }).length;
   const totalDaily = staff.reduce((a, e) => a + (goalOf(e.id) / dim), 0);
   const totalTodayNet = staff.reduce((a, e) => a + todayNet(e.id), 0);
   const paceOf = (id: string) => { const t = items[id]; return t ? kpiPace({ goal: goalOf(id), workingDays: t.workingDays ?? null, daysInMonth: dim, daysElapsed, monthNet: done(id)?.closedNet ?? 0, todayNet: todayNet(id) }) : null; };
@@ -230,7 +231,7 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
   const moneyInput = (id: string, name: string) => {
     const shown = draft[id] ?? (items[id]?.revenue ? vi.format(items[id].revenue) : '');
     return <Input inputMode="numeric" className={`${NUM_INPUT} w-28`} placeholder="0" value={shown} aria-label={`KPI doanh thu ${name}`}
-      onChange={(e) => setDraft((d) => ({ ...d, [id]: e.target.value }))}
+      onChange={(e) => setDraft((d) => ({ ...d, [id]: moneyChange(e) }))}
       onBlur={(e) => { set(id, 'revenue', parseMoney(e.target.value)); setDraft((d) => { const n = { ...d }; delete n[id]; return n; }); }} />;
   };
 
@@ -239,21 +240,23 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
   const monthBar = () => (
 <div className="flex flex-wrap items-center gap-2">
           <Input id={`${team}-kpi-month`} type="month" className="w-auto" aria-label="Tháng KPI" value={month} onChange={(e) => requestMonth(e.target.value)} />
+          {!readOnly && <>
           <Tooltip content={previous?.items.length ? `Chép KPI của tháng ${mmyyyy(previous.month)} sang tháng này` : 'Tháng trước chưa có KPI'}>
             <span className="inline-flex" tabIndex={previous?.items.length ? -1 : 0}><Button variant="outline" size="sm" onClick={copyPrevious} disabled={!previous?.items.length}><Copy size={14} />Sao chép tháng trước</Button></span>
           </Tooltip>
           {dirty && <Button variant="ghost" size="sm" onClick={discard} disabled={saving}><RotateCcw size={14} />Hủy thay đổi</Button>}
           <Button size="sm" onClick={save} disabled={!dirty || saving}>{saving ? <RotateCw size={14} className="animate-spin" /> : <Save size={14} />}{saving ? 'Đang lưu…' : 'Lưu KPI'}</Button>
+          </>}
         </div>
   );
   const msgNote = (/*{}*/) => (
       message && <p className="notice info" role="status">{message}<button type="button" className="x" aria-label="Đóng" onClick={() => setMessage(null)}><X size={14} /></button></p>
   );
   const kpiCard = () => (
-      <ChartCard icon={Target} title={`KPI theo đầu người · ${monthLabel}`} subtitle={`Doanh thu đơn chốt (đơn đã xác nhận, như Pancake) của từng nhân viên ${label} · nhập số thường (3000000) hoặc 3tr, 1.5 tỷ`} loading={!loaded}
-        action={<div data-ui="pill-bar" className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-2 py-1.5">
+      <ChartCard icon={Target} title={`KPI theo đầu người · ${monthLabel}`} subtitle={readOnly ? `Doanh thu đơn chốt (đơn đã xác nhận, như Pancake) của từng người trong team bạn · KPI do chủ hệ thống đặt` : `Doanh thu đơn chốt (đơn đã xác nhận, như Pancake) của từng nhân viên ${label} · nhập số thường (3000000) hoặc 3tr, 1.5 tỷ`} loading={!loaded}
+        action={readOnly ? undefined : <div data-ui="pill-bar" className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-2 py-1.5">
           <Wand2 size={14} className="text-primary" aria-hidden="true" /><span className="text-xs font-medium text-ink-2">Áp cho tất cả:</span>
-          <Input id={`${team}-bulk-revenue`} inputMode="numeric" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Doanh thu" aria-label="KPI doanh thu áp cho tất cả" value={bulk.revenue} onChange={(e) => setBulk((b) => ({ ...b, revenue: e.target.value }))} />
+          <Input id={`${team}-bulk-revenue`} inputMode="numeric" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Doanh thu" aria-label="KPI doanh thu áp cho tất cả" value={bulk.revenue} onChange={(e) => setBulk((b) => ({ ...b, revenue: moneyChange(e) }))} />
           {isSale && <Input id={`${team}-bulk-rate`} inputMode="decimal" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Tỉ lệ chốt %" aria-label="KPI tỉ lệ chốt áp cho tất cả" value={bulk.rate} onChange={(e) => setBulk((b) => ({ ...b, rate: e.target.value }))} />}
           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={applyBulk} disabled={!bulk.revenue && !bulk.rate && !bulk.days}>Áp dụng</Button>
         </div>}>
@@ -263,10 +266,10 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
               <thead><tr>
                 <Th>Nhân viên</Th><Th className="n">KPI doanh thu</Th>{isSale && <Th className="n"><span className="inline-flex items-center gap-0.5">KPI tỉ lệ chốt<InfoTip text="Mục tiêu tỉ lệ chốt của tháng (%). Tỉ lệ thật tính theo Cách tính đang chọn (đơn lên hoặc data được chia)." /></span></Th>}
                 
-                {isSale && <Th><span className="inline-flex items-center gap-0.5">Ca (giờ)<InfoTip text="Ca làm việc: giờ bắt đầu – giờ kết thúc (0–24). Dùng ở Trong ngày · chốt nóng, chế độ Ca cá nhân." /></span></Th>}
+                {isSale && !readOnly && <Th><span className="inline-flex items-center gap-0.5">Ca (giờ)<InfoTip text="Ca làm việc: giờ bắt đầu – giờ kết thúc (0–24). Dùng ở Trong ngày · chốt nóng, chế độ Ca cá nhân." /></span></Th>}
                 <Th className="n">Đã đạt</Th><Th>% tháng</Th><Th className="n">KPI ngày</Th>
                 <Th className="n"><span className="inline-flex items-center gap-0.5">Hôm nay<InfoTip text="Doanh thu chốt hôm nay trừ KPI ngày: +3tr là vượt 3 triệu, −2tr là còn thiếu 2 triệu. Trang tự tải lại mỗi giờ." /></span></Th>
-                <Th className="n"><span className="inline-flex items-center gap-0.5">So tiến độ<InfoTip text="Đã đạt trong tháng trừ phần KPI phải có đến hôm nay (KPI ngày × số ngày đã qua trọn, tới hết hôm qua)." /></span></Th>
+                <Th className="n"><span className="inline-flex items-center gap-0.5">So tiến độ<InfoTip text="Đã đạt trong tháng trừ phần KPI phải có đến hôm nay (KPI ngày × số ngày tính cả hôm nay)." /></span></Th>
                 {!isSale && <Th className="n"><span className="inline-flex items-center gap-0.5">Cần/ngày<InfoTip text="KPI doanh thu còn thiếu chia cho số ngày còn lại của tháng, tính cả hôm nay. Đạt = đã đủ KPI. Bấm vào số để xem phép tính." /></span></Th>}
               </tr></thead>
               <tbody>
@@ -277,10 +280,10 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
                   return (
                     <tr key={e.id}>
                       <td className="font-medium">{e.name}{!e.active && <span className="ml-1.5 rounded-[4px] bg-t-gray-bg px-1 py-px text-[11px] font-semibold text-t-gray">nghỉ</span>}</td>
-                      <td className="n">{seesKpi(seen, e.id) ? moneyInput(e.id, e.name) : <span className="text-xs text-ink-4" title="Không có quyền xem KPI người này">–</span>}</td>
-                      {isSale && <td className="n">{seesKpi(seen, e.id) ? rateInput(e.id, e.name) : <span className="text-xs text-ink-4">–</span>}</td>}
+                      <td className="n">{seesKpi(seen, e.id) ? (readOnly ? <span className="num">{t?.revenue ? money(t.revenue) : '—'}</span> : moneyInput(e.id, e.name)) : <span className="text-xs text-ink-4" title="Không có quyền xem KPI người này">–</span>}</td>
+                      {isSale && <td className="n">{seesKpi(seen, e.id) ? (readOnly ? <span className="num">{t?.closeRate ? pct(t.closeRate, 1) : '—'}</span> : rateInput(e.id, e.name)) : <span className="text-xs text-ink-4">–</span>}</td>}
                       
-                      {isSale && <td><span className="inline-flex items-center gap-1"><Input type="number" min={0} max={23} className={`${NUM_INPUT} w-14`} placeholder="8" aria-label={`Giờ bắt đầu ca ${e.name}`} value={shifts[e.id]?.shiftStart ?? ''} onChange={(ev) => setShift(e.id, 'shiftStart', ev.target.value)} /><span className="text-xs text-ink-3">–</span><Input type="number" min={1} max={24} className={`${NUM_INPUT} w-14`} placeholder="17" aria-label={`Giờ kết thúc ca ${e.name}`} value={shifts[e.id]?.shiftEnd ?? ''} onChange={(ev) => setShift(e.id, 'shiftEnd', ev.target.value)} /></span></td>}
+                      {isSale && !readOnly && <td><span className="inline-flex items-center gap-1"><Input type="number" min={0} max={23} className={`${NUM_INPUT} w-14`} placeholder="8" aria-label={`Giờ bắt đầu ca ${e.name}`} value={shifts[e.id]?.shiftStart ?? ''} onChange={(ev) => setShift(e.id, 'shiftStart', ev.target.value)} /><span className="text-xs text-ink-3">–</span><Input type="number" min={1} max={24} className={`${NUM_INPUT} w-14`} placeholder="17" aria-label={`Giờ kết thúc ca ${e.name}`} value={shifts[e.id]?.shiftEnd ?? ''} onChange={(ev) => setShift(e.id, 'shiftEnd', ev.target.value)} /></span></td>}
                       <td className="n">{report ? money(net) : '—'}{d ? <span className="ml-1 text-[11px] font-normal text-ink-3">{vi.format(d.closedOrders)} đơn</span> : null}{isSale && d ? (() => { const r = closeRateOf(d, ms.rateBase); return <span className={`block text-[11px] font-semibold ${rateTone(r, t?.closeRate)}`}>chốt {r === null ? '—' : pct(r, 1)}{t?.closeRate ? <span className="font-normal text-ink-3"> / {pct(t.closeRate, 1)}</span> : null}</span>; })() : null}</td>
                       <td>{p === null ? <span className="text-xs text-ink-4">—</span> : <span className="inline-flex items-center gap-2"><ProgressBar value={Math.min(100, p)} max={100} width={80} color={progressColor(p)} /><span className="num text-xs">{pct(p, 0)}</span></span>}</td>
                       <td className="n mut text-xs">{daily ? `${short(daily)} ₫` : '—'}</td>
@@ -290,7 +293,7 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
                         </Tooltip>
                       )}</td>
                       <td className="n">{(() => { const pc = report ? paceOf(e.id) : null; return pc ? (
-                        <Tooltip content={<><b>So tiến độ · {e.name}</b><span className="r"><span>Đã đạt</span><span className="num">{money(net)}</span></span><span className="r"><span>Phải có đến hôm nay</span><span className="num">{money(pc.paceTarget)}</span></span><span className="how block">= {money(pc.daily)} × {Math.min(daysElapsed, days)} ngày</span></>}>
+                        <Tooltip content={<><b>So tiến độ · {e.name}</b><span className="r"><span>Đã đạt</span><span className="num">{money(net)}</span></span><span className="r"><span>Phải có đến hôm nay</span><span className="num">{money(pc.paceTarget)}</span></span><span className="how block">= KPI ngày {money(pc.daily)} × {Math.min(daysElapsed, days)} ngày (tính cả hôm nay)</span></>}>
                           <span className={`num cursor-help text-xs font-semibold ${diffTone(pc.paceDiff)}`}>{signedShort(pc.paceDiff)}</span>
                         </Tooltip>
                       ) : <span className="text-xs text-ink-4">—</span>; })()}</td>
@@ -301,7 +304,7 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
                 {!staff.length && <tr><td colSpan={10} className="py-6 text-center text-xs text-ink-3">Chưa có nhân viên {label} (danh sách lấy từ bộ phận trên Pancake sau khi đồng bộ).</td></tr>}
               </tbody>
               {staff.length > 0 && <tfoot><tr>
-                <td className="bg-surface-2">Tổng · <span className="num">{vi.format(staff.length)}</span> người</td><td className="n">{hiddenKpi ? '–' : money(totalGoal)}</td>{isSale && <td className="n text-xs">{teamRate === null ? '—' : <span className={`font-semibold ${rateTone(teamRate, avgGoalRate)}`}>{pct(teamRate, 1)}</span>}{avgGoalRate ? <span className="block font-normal text-ink-3">KPI TB {pct(avgGoalRate, 1)}</span> : null}</td>}{isSale && <td />}
+                <td className="bg-surface-2">Tổng · <span className="num">{vi.format(staff.length)}</span> người</td><td className="n">{hiddenKpi ? '–' : money(totalGoal)}</td>{isSale && <td className="n text-xs">{teamRate === null ? '—' : <span className={`font-semibold ${rateTone(teamRate, avgGoalRate)}`}>{pct(teamRate, 1)}</span>}{avgGoalRate ? <span className="block font-normal text-ink-3">KPI TB {pct(avgGoalRate, 1)}</span> : null}</td>}{isSale && !readOnly && <td />}
                 <td className="n">{report ? money(totalDone) : '—'}</td><td className="num text-xs">{totalGoal ? pct(totalDone / totalGoal * 100, 0) : '—'}</td><td className="n text-xs">{totalGoal ? `${short(totalDaily)} ₫` : '—'}</td><td className={`n text-xs font-semibold ${diffTone(totalTodayNet - totalDaily)}`}>{isCurrent && totalGoal ? <>{signedShort(totalTodayNet - totalDaily)} <span className="font-normal text-ink-3">{pct(totalTodayNet / totalDaily * 100, 0)}</span></> : '—'}</td>
                 <td className={`n text-xs font-semibold ${diffTone(totalPaceDiff)}`}>{report && totalGoal ? signedShort(totalPaceDiff) : '—'}</td>
                 {!isSale && <td className="n">{needTotalCell()}</td>}
@@ -309,7 +312,7 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
             </table>
           </TableWrap>
         )}
-        <p className="mt-3 text-[11.5px] leading-relaxed text-ink-3">{isCurrent && <span suppressHydrationWarning>Số tải lúc {refreshedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}, tự tải lại mỗi giờ. </span>}KPI đặt riêng cho từng người. Chọn POS thì bảng chỉ còn người có tài khoản trên POS đó; Đã đạt vẫn cộng mọi POS của người đó. Đã đạt = doanh thu đơn chốt của nhân viên trong tháng (đơn đã xác nhận, không tính hủy).{isSale ? ' Tỉ lệ chốt tính theo Cách tính đang chọn; dòng Tổng là tỉ lệ cả đội so với KPI trung bình.' : ''} Hôm nay = doanh thu chốt hôm nay ÷ KPI ngày; ngày 300% hay 0% đều bình thường, chấm theo % tháng.{isSale ? ' Ca làm việc dùng ở Trong ngày · chốt nóng (chọn "Ca cá nhân").' : ''}{isSale ? '' : ' Cần/ngày = KPI còn thiếu ÷ số ngày còn lại của tháng (tính cả hôm nay); dòng Tổng cộng phần thiếu của những người chưa đạt.'}</p>
+        <p className="mt-3 text-[11.5px] leading-relaxed text-ink-3">{isCurrent && <span suppressHydrationWarning>Số tải lúc {refreshedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}, tự tải lại mỗi giờ. </span>}KPI đặt riêng cho từng người. Chọn POS thì bảng chỉ còn người có tài khoản trên POS đó; Đã đạt vẫn cộng mọi POS của người đó. Đã đạt = doanh thu đơn chốt của nhân viên trong tháng (đơn đã xác nhận, không tính hủy).{isSale ? ' Tỉ lệ chốt tính theo Cách tính đang chọn; dòng Tổng là tỉ lệ cả đội so với KPI trung bình.' : ''} Hôm nay = doanh thu chốt hôm nay ÷ KPI ngày; ngày 300% hay 0% đều bình thường, chấm theo % tháng.{isSale && !readOnly ? ' Ca làm việc dùng ở Trong ngày · chốt nóng (chọn "Ca cá nhân").' : ''}{readOnly ? ' Trang chỉ xem: chỉ có người trong team bạn cầm; KPI do chủ hệ thống đặt.' : ''}{isSale ? '' : ' Cần/ngày = KPI còn thiếu ÷ số ngày còn lại của tháng (tính cả hôm nay); dòng Tổng cộng phần thiếu của những người chưa đạt.'}</p>
       </ChartCard>
   );
   const leaveDialog = () => (
@@ -333,7 +336,7 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
   // → "Cần xem" (Sale: tỷ lệ chốt cả đội dưới 40%) → một hàng ô số (CSKH 4, Sale thêm ô tỷ lệ chốt = 5; bấm mở "Vì sao ra số này")
   // → bảng chính KPI theo đầu người → KPI tháng theo team thu gọn.
   if (uiMoi) {
-    const scope = `${monthLabel} · bộ phận ${label} · ${posIds.length <= 3 ? posIds.map(posName).join(', ') : `${vi.format(posIds.length)} POS`} · KPI ngày = mục tiêu ÷ số ngày của tháng${share.note ? ` · tiến độ dùng ${share.note}` : ''} · chỉ chủ hệ thống`;
+    const scope = `${monthLabel} · bộ phận ${label} · ${posIds.length <= 3 ? posIds.map(posName).join(', ') : `${vi.format(posIds.length)} POS`} · KPI ngày = mục tiêu ÷ số ngày của tháng${share.note ? ` · tiến độ dùng ${share.note}` : ''} · ${readOnly ? 'team của bạn · chỉ xem' : 'chỉ chủ hệ thống'}`;
     const need: CanXemItem[] = isSale && overClose(teamRate) ? [{ key: 'team-rate', team: true, text: `Đội Sale: chốt ${pct(teamRate)}`,
       onClick: () => setWhy({ title: 'Tỷ lệ chốt cả đội Sale', value: pct(teamRate), tone: 'bad', scope, mark: `Đỏ khi dưới ${BOSS_CLOSE_RED}%`, rows: [{ label: 'KPI tỉ lệ chốt trung bình', value: pct(avgGoalRate) }], definition: `${METRIC_DEFS.rate(ms.rateBase).def} Cộng tử số / mẫu số của mọi người đang hiện, như Tổng quan Sale.` }) }] : [];
     const topDone = [...staff].sort((a, b) => (done(b.id)?.closedNet ?? 0) - (done(a.id)?.closedNet ?? 0)).slice(0, 10).map((e) => ({ label: e.name, value: `${short(done(e.id)?.closedNet ?? 0)} ₫${goalOf(e.id) ? ` · ${pct((done(e.id)?.closedNet ?? 0) / goalOf(e.id) * 100, 0)} KPI` : ''}` }));
@@ -348,25 +351,25 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
         {msgNote()}
         <CanXemStrip items={need} note={`Tỷ lệ chốt cả đội dưới ${BOSS_CLOSE_RED}%`} />
         <div className={tileGrid(isSale ? 5 : 4)}>
-          <KpiCard icon={Users} tone="green" label={`Nhân viên ${label}`} className={KPI_TIGHT} value={vi.format(staff.length)} note={`${withGoal.length} người đã có KPI`}
-            onClick={() => setWhy({ title: `Nhân viên ${label}`, value: `${vi.format(staff.length)} người`, scope, rows: [{ label: 'Đã có KPI', value: vi.format(withGoal.length) }, { label: 'Chưa có KPI', value: vi.format(staff.length - withGoal.length) }],
-              definition: `Nhân viên bộ phận ${label} trên Pancake (đang làm việc, hoặc đã nghỉ nhưng còn KPI tháng này).` })} />
+          <KpiCard icon={Users} tone="green" label={readOnly ? 'Người trong team' : `Nhân viên ${label}`} className={KPI_TIGHT} value={vi.format(staff.length)} note={`${withGoal.length} người đã có KPI`}
+            onClick={() => setWhy({ title: readOnly ? 'Người trong team' : `Nhân viên ${label}`, value: `${vi.format(staff.length)} người`, scope, rows: [{ label: 'Đã có KPI', value: vi.format(withGoal.length) }, { label: 'Chưa có KPI', value: vi.format(staff.length - withGoal.length) }],
+              definition: readOnly ? `Người trong team bạn cầm (bộ phận ${label}), đang làm việc hoặc đã nghỉ nhưng còn KPI tháng này.` : `Nhân viên bộ phận ${label} trên Pancake (đang làm việc, hoặc đã nghỉ nhưng còn KPI tháng này).` })} />
           <KpiCard icon={ICON.kpi} tone="purple" label="Tổng KPI tháng" className={KPI_TIGHT} value={hiddenKpi ? '–' : short(totalGoal)} unit={hiddenKpi ? undefined : '₫'}
             note={hiddenKpi ? `Không xem được KPI ${hiddenKpi} người nên không cộng tổng` : `${vi.format(withGoal.length)} người có KPI`}
-            onClick={() => setWhy({ title: 'Tổng KPI tháng', value: hiddenKpi ? '–' : money(totalGoal), scope, definition: `Tổng KPI doanh thu của mọi nhân viên ${label} trong tháng; trung bình tính trên người đã có KPI.` })} />
+            onClick={() => setWhy({ title: 'Tổng KPI tháng', value: hiddenKpi ? '–' : money(totalGoal), scope, definition: `Tổng KPI doanh thu của ${readOnly ? 'mọi người trong team bạn' : `mọi nhân viên ${label}`} trong tháng; trung bình tính trên người đã có KPI.` })} />
           <KpiCard icon={Wallet} tone="teal" label="Đã đạt (doanh thu chốt)" className={KPI_TIGHT} value={short(totalDone)} unit="₫" note={totalGoal ? `${pct(totalDone / totalGoal * 100, 0)} KPI · ngày ${daysElapsed}/${dim}` : 'Chưa đặt KPI'}
             progress={totalGoal ? { value: totalDone, max: totalGoal } : undefined}
             onClick={() => setWhy({ title: 'Đã đạt (doanh thu chốt)', value: money(totalDone), scope, previous: undefined, rows: [{ label: 'KPI tháng', value: totalGoal ? money(totalGoal) : '—' }, { label: 'Ngày đã qua', value: `${daysElapsed}/${dim}` }, ...topDone],
               definition: `Doanh thu đơn chốt (đơn đã xác nhận, sau giảm giá) của nhân viên ${label} từ đầu tháng tới hôm nay.` })} />
           <KpiCard icon={TrendingUp} tone={withGoal.length && onTrack / withGoal.length >= 0.5 ? 'green' : 'orange'} label="Đang đúng tiến độ" className={KPI_TIGHT} value={withGoal.length ? `${onTrack} / ${withGoal.length}` : '—'} note="Đạt ≥ phần KPI tương ứng số ngày đã qua"
             onClick={() => setWhy({ title: 'Đang đúng tiến độ', value: withGoal.length ? `${onTrack} / ${withGoal.length} người` : '—', scope,
-              definition: `Người đã đạt ít nhất ${daysElapsed}/${dim} KPI tháng (tỷ lệ số ngày đã qua). Thẻ xanh khi từ nửa đội trở lên đúng tiến độ.` })} />
+              definition: `Người đã đạt ít nhất ${daysElapsed}/${dim} KPI tháng (số ngày tính cả hôm nay). Thẻ xanh khi từ nửa đội trở lên đúng tiến độ.` })} />
           {isSale && <KpiCard icon={ICON.rate} tone="blue" label="Tỷ lệ chốt cả đội Sale" className={`${KPI_TIGHT} ${overClose(teamRate) ? KPI_RED : ''}`} value={pct(teamRate)} note={`KPI trung bình ${pct(avgGoalRate)} · đỏ dưới ${BOSS_CLOSE_RED}%`}
             onClick={() => setWhy({ title: 'Tỷ lệ chốt cả đội Sale', value: pct(teamRate), tone: overClose(teamRate) ? 'bad' : undefined, scope, mark: `Đỏ khi dưới ${BOSS_CLOSE_RED}%`, rows: [{ label: 'KPI tỉ lệ chốt trung bình', value: pct(avgGoalRate) }],
               definition: `${METRIC_DEFS.rate(ms.rateBase).def} Cộng tử số / mẫu số của mọi người đang hiện, như Tổng quan Sale.` })} />}
         </div>
         {kpiCard()}
-        <FoldBlock icon={Target} title={`KPI tháng theo team ${label}`} storageKey={`ui-moi:${team}-kpi:team`}><TeamKpiPanel team={team} /></FoldBlock>
+        <FoldBlock icon={Target} title={`KPI tháng theo team ${label}`} storageKey={`ui-moi:${team}-kpi:team`}><TeamKpiPanel team={team} readOnly={readOnly} /></FoldBlock>
         {leaveDialog()}
         <WhySheet spec={why} onClose={() => setWhy(null)} />
       </div>
@@ -378,7 +381,7 @@ function TeamKpiView({ team, uiMoi = false }: { team: KpiTeam; uiMoi?: boolean }
       {team === 'cskh' && <CskhFocusBar />}
       <PosChips posIds={posIds} onChange={setPosIds} />
       <OrderOriginFilter team={team} marketers={report?.origins} />
-      <PageHeader eyebrow={`${label} · chỉ chủ hệ thống`} title={`KPI ${label}`} subtitle={`Mục tiêu tháng theo đầu người cho bộ phận ${label} · KPI ngày = mục tiêu ÷ số ngày của tháng${share.note ? ` · tiến độ dùng ${share.note}` : ''}`}
+      <PageHeader eyebrow={readOnly ? `${label} · team của bạn · chỉ xem` : `${label} · chỉ chủ hệ thống`} title={`KPI ${label}`} subtitle={`Mục tiêu tháng theo đầu người cho bộ phận ${label} · KPI ngày = mục tiêu ÷ số ngày của tháng${share.note ? ` · tiến độ dùng ${share.note}` : ''}`}
         badge={!futureMonth ? <StaleChip stale={progress.stale} at={progress.at} loading={progress.loading} error={report ? progress.error : null} onRetry={progress.reload} /> : null}
         actions={
 monthBar()} />
@@ -386,17 +389,17 @@ monthBar()} />
       {msgNote()}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <KpiCard icon={Users} tone="green" label={`Nhân viên ${label}`} value={vi.format(staff.length)} countUp rawValue={staff.length} format={(n) => vi.format(Math.round(n))} note={`${withGoal.length} người đã có KPI`}
-          tooltip={{ period: monthLabel, current: `${vi.format(staff.length)} người`, definition: `Nhân viên bộ phận ${label} trên Pancake (đang làm việc, hoặc đã nghỉ nhưng còn KPI tháng này).` }} />
+        <KpiCard icon={Users} tone="green" label={readOnly ? 'Người trong team' : `Nhân viên ${label}`} value={vi.format(staff.length)} countUp rawValue={staff.length} format={(n) => vi.format(Math.round(n))} note={`${withGoal.length} người đã có KPI`}
+          tooltip={{ period: monthLabel, current: `${vi.format(staff.length)} người`, definition: readOnly ? `Người trong team bạn cầm (bộ phận ${label}), đang làm việc hoặc đã nghỉ nhưng còn KPI tháng này.` : `Nhân viên bộ phận ${label} trên Pancake (đang làm việc, hoặc đã nghỉ nhưng còn KPI tháng này).` }} />
         <KpiCard icon={ICON.kpi} tone="purple" label="Tổng KPI tháng" value={hiddenKpi ? '–' : short(totalGoal)} unit={hiddenKpi ? undefined : '₫'} countUp={!hiddenKpi} rawValue={totalGoal} format={short} note={hiddenKpi ? `Không xem được KPI ${hiddenKpi} người nên không cộng tổng` : `Trung bình ${withGoal.length ? `${short(totalGoal / withGoal.length)} ₫` : '—'} / người`}
-          tooltip={{ period: monthLabel, current: money(totalGoal), definition: `Tổng KPI doanh thu của mọi nhân viên ${label} trong tháng; trung bình tính trên người đã có KPI.` }} />
+          tooltip={{ period: monthLabel, current: money(totalGoal), definition: `Tổng KPI doanh thu của ${readOnly ? 'mọi người trong team bạn' : `mọi nhân viên ${label}`} trong tháng; trung bình tính trên người đã có KPI.` }} />
         <KpiCard icon={Wallet} tone="teal" label="Đã đạt (doanh thu chốt)" value={short(totalDone)} unit="₫" countUp rawValue={totalDone} format={short} note={totalGoal ? `${pct(totalDone / totalGoal * 100, 0)} KPI · ngày ${daysElapsed}/${dim}` : 'Chưa đặt KPI'} progress={totalGoal ? { value: totalDone, max: totalGoal } : undefined}
           tooltip={{ period: monthLabel, current: money(totalDone), previous: totalGoal ? money(totalGoal) : undefined, previousLabel: 'KPI tháng', definition: `Doanh thu đơn chốt (đơn đã xác nhận, sau giảm giá) của nhân viên ${label} từ đầu tháng tới hôm nay${totalGoal ? `, đạt ${pct(totalDone / totalGoal * 100, 1)} KPI` : ''}.` }} />
         <KpiCard icon={TrendingUp} tone={withGoal.length && onTrack / withGoal.length >= 0.5 ? 'green' : 'orange'} label="Đang đúng tiến độ" value={withGoal.length ? `${onTrack} / ${withGoal.length}` : '—'} note="Đạt ≥ phần KPI tương ứng số ngày đã qua"
-          tooltip={{ period: monthLabel, current: withGoal.length ? `${onTrack} / ${withGoal.length} người` : '—', definition: `Người đã đạt ít nhất ${daysElapsed}/${dim} KPI tháng (tỷ lệ số ngày đã qua). Thẻ xanh khi từ nửa đội trở lên đúng tiến độ.` }} />
+          tooltip={{ period: monthLabel, current: withGoal.length ? `${onTrack} / ${withGoal.length} người` : '—', definition: `Người đã đạt ít nhất ${daysElapsed}/${dim} KPI tháng (số ngày tính cả hôm nay). Thẻ xanh khi từ nửa đội trở lên đúng tiến độ.` }} />
       </div>
 
-      <TeamKpiPanel team={team} />
+      <TeamKpiPanel team={team} readOnly={readOnly} />
 
       {kpiCard()}
 

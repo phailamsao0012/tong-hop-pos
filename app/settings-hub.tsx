@@ -3,17 +3,19 @@
 // Trang Cài đặt gọn lại (anh Vũ 31/10/2026, học cách xếp của Shopify, Stripe, GitHub): trang đầu là mục lục có ô tìm,
 // chia "Công ty" và "Của tôi"; bấm một mục mới mở các phần chỉnh của mục đó. Các phần chỉnh giữ nguyên, chỉ xếp lại chỗ.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Bell, ChevronLeft, ChevronRight, Database, Search, Server, Sparkles, Target, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { Bell, ChevronLeft, ChevronRight, Database, Search, Server, Sparkles, Target, UserRound, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { vi } from './ui-kit';
 
-export type SettingsSection = 'team' | 'kpi' | 'data' | 'alert' | 'sys' | 'me' | 'look';
+export type SettingsSection = 'team' | 'kpi' | 'luong' | 'data' | 'alert' | 'sys' | 'me' | 'look';
 export type Pill = { text: string; tone: 'ok' | 'warn' | 'bad' };
 type Tone = 'green' | 'orange' | 'blue' | 'purple' | 'teal' | 'gray';
 
 const SECTIONS: { id: SettingsSection; group: 'Công ty' | 'Của tôi'; name: string; sub: string; icon: LucideIcon; tone: Tone; keys: string }[] = [
   { id: 'team', group: 'Công ty', name: 'Team & tài khoản', sub: 'Chia team, team MKT, tài khoản, web nhân sự', icon: Users, tone: 'green', keys: 'chia team mentor leader trưởng nhóm marketing mkt tài khoản phân quyền mật khẩu vai trò pos được xem web nhân sự hồ sơ' },
   { id: 'kpi', group: 'Công ty', name: 'Mục tiêu & chỉ số', sub: 'Mục tiêu tháng, cách tính từng con số', icon: Target, tone: 'orange', keys: 'mục tiêu tháng kpi doanh số đơn chốt chỉ số cách tính tỉ lệ hoàn hủy ngưỡng' },
+  // Mục Lương (30/11/2026): bậc hoa hồng từng cơ chế và gán cơ chế từng người. Cả trang Cài đặt chỉ chủ hệ thống vào.
+  { id: 'luong', group: 'Công ty', name: 'Cơ chế hoa hồng', sub: 'Bậc hoa hồng Sale, CSKH, gán cơ chế từng người', icon: Wallet, tone: 'green', keys: 'lương hoa hồng cơ chế bậc thưởng doanh số thử việc sale cskh gà mycos thái nguyên' },
   { id: 'data', group: 'Công ty', name: 'Dữ liệu Pancake', sub: 'Kết nối POS, đồng bộ nền, danh mục', icon: Database, tone: 'blue', keys: 'pancake api key shop id kết nối pos đồng bộ lịch sử đơn khách ghi chú cuộc gọi danh mục sản phẩm' },
   { id: 'alert', group: 'Công ty', name: 'Cảnh báo', sub: 'Telegram, đơn kẹt, canh máy', icon: Bell, tone: 'purple', keys: 'telegram cảnh báo đơn kẹt chờ xác nhận canh gác canh máy nhắn tin' },
   { id: 'sys', group: 'Công ty', name: 'Hệ thống', sub: 'Sao lưu, khôi phục', icon: Server, tone: 'teal', keys: 'sao lưu khôi phục backup bản sao google drive' },
