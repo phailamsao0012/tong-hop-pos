@@ -7,7 +7,7 @@
 // Các bước, chạy theo thứ tự; mỗi bước có giới hạn thời gian riêng, quá giờ thì dừng an toàn, chạy lại là đi tiếp:
 //   chep      (web vẫn chạy)  chép JSON cột cũ sang bảng mới theo lô rowid, INSERT OR IGNORE (bản sync vừa ghi luôn mới hơn). --phut 90
 //   doi-chieu (web vẫn chạy)  đếm đơn có JSON cột cũ mà thiếu ở bảng mới, so từng dòng cột cũ = bảng mới, băm 200 mẫu. --phut 30
-//   lam-rong  (web vẫn chạy)  cần doi-chieu đạt trong 6 giờ và --sao-luu <file> (bản chép DB trong 12 giờ). Làm rỗng cột cũ theo
+//   lam-rong  (web vẫn chạy)  cần doi-chieu đạt trong 6 giờ và --sao-luu <file> (bản chép DB trong 12 giờ, làm trước bước chep là đủ). Làm rỗng cột cũ theo
 //                             lô, chỉ dòng có bảng mới giữ đúng JSON đó. --phut 60
 //   vacuum    (WEB PHẢI DỪNG) cần cột cũ đã rỗng hết. VACUUM ở tiến trình con, quá --phut (mặc định 40) thì giết tiến trình con:
 //                             VACUUM chưa xong thì DB giữ nguyên như trước. Sau đó quick_check riêng bảng đơn (--phut-kiem 15) và đếm dòng.
@@ -36,7 +36,7 @@ const minutes = num('--phut', DEFAULT_MIN[step]);
 const deadline = Date.now() + minutes * 60000;
 const batch = num('--lo', 2000), pauseMs = num('--nghi', 30);
 const stateFile = `${file}.tach-raw-json.json`;
-type State = { chep?: number; lamRong?: number; traLai?: number; doiChieu?: { at: string; ok: boolean } };
+type State = { chep?: number; chepStartSize?: number; lamRong?: number; traLai?: number; doiChieu?: { at: string; ok: boolean } };
 const readState = (): State => { try { return JSON.parse(readFileSync(stateFile, 'utf8')) as State; } catch { return {}; } };
 const saveState = (s: State) => writeFileSync(stateFile, JSON.stringify(s, null, 1));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -44,7 +44,8 @@ const t0 = Date.now();
 const secs = () => ((Date.now() - t0) / 1000).toFixed(0);
 
 const db = new DatabaseSync(file);
-db.exec('PRAGMA busy_timeout=10000');
+// Web có lúc giữ khoá ghi hơn 10 s (lần chạy thật 09/12/2026: "database is locked" sau 74 s): chờ tới 60 s, lô vẫn khoá thì thử lại.
+db.exec('PRAGMA busy_timeout=60000');
 db.exec(RAW_JSON_TABLE_SQL);
 const one = (sql: string, ...p: (string | number)[]) => db.prepare(sql).get(...p) as Record<string, number | string | null>;
 const maxRowid = Number(one('SELECT COALESCE(MAX(rowid),0) AS m FROM raw_pos_orders').m);
@@ -70,7 +71,16 @@ async function walk(from: number, sql: string, label: string): Promise<{ done: n
     }
     const to = Math.min(at + batch, maxRowid);
     // Câu SELECT (đối chiếu) cộng cột n; câu ghi cộng số dòng đổi.
-    changed += sql.trimStart().startsWith('SELECT') ? Number((stmt.get(at, to) as { n: number }).n) : Number(stmt.run(at, to).changes);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        changed += sql.trimStart().startsWith('SELECT') ? Number((stmt.get(at, to) as { n: number }).n) : Number(stmt.run(at, to).changes);
+        break;
+      } catch (e) {
+        if (!/locked|busy/i.test(String(e)) || attempt >= 5) throw e;
+        console.log(`${label}: DB đang khoá ở rowid ${at}, thử lại lần ${attempt + 1}`);
+        await sleep(5000);
+      }
+    }
     at = to; n++;
     if (pauseMs) await sleep(pauseMs);
   }
@@ -80,6 +90,8 @@ const left = () => Number(one('SELECT COUNT(*) AS n FROM raw_pos_orders WHERE ra
 
 if (step === 'chep') {
   const st = readState();
+  // Ghi cỡ DB lúc bắt đầu chép (trước khi bảng mới làm DB phình): bước lam-rong so bản sao lưu với cỡ này.
+  if (!st.chepStartSize) saveState({ ...st, chepStartSize: statSync(file).size });
   const r = await walk(st.chep ?? 0, `INSERT OR IGNORE INTO raw_pos_order_json (id,raw_json)
     SELECT id,raw_json FROM raw_pos_orders WHERE rowid>? AND rowid<=? AND raw_json IS NOT NULL`, 'chép');
   saveState({ ...readState(), chep: r.done });
@@ -110,9 +122,10 @@ if (step === 'lam-rong') {
   const st = readState();
   if (!st.doiChieu?.ok || Date.now() - Date.parse(st.doiChieu.at) > 6 * 3600000) { console.error('Chưa có đối chiếu đạt trong 6 giờ.'); process.exit(2); }
   const backup = str('--sao-luu');
-  const size = statSync(file).size;
+  // Bản sao lưu làm TRƯỚC bước chép là đủ (sau chép DB phình thêm cỡ bảng JSON): so với cỡ DB lúc bắt đầu chép.
+  const size = st.chepStartSize ?? statSync(file).size;
   if (!backup || !existsSync(backup) || Date.now() - statSync(backup).mtimeMs > 12 * 3600000 || statSync(backup).size < size * 0.9) {
-    console.error('Cần --sao-luu <bản chép DB trong 12 giờ, cỡ ≥ 90% DB>.'); process.exit(2);
+    console.error('Cần --sao-luu <bản chép DB trong 12 giờ, cỡ ≥ 90% DB lúc bắt đầu chép>.'); process.exit(2);
   }
   const r = await walk(st.lamRong ?? 0, `UPDATE raw_pos_orders SET raw_json=NULL WHERE rowid>? AND rowid<=? AND raw_json IS NOT NULL
     AND EXISTS (SELECT 1 FROM raw_pos_order_json j WHERE j.id=raw_pos_orders.id AND j.raw_json=raw_pos_orders.raw_json)`, 'làm rỗng');

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -25,6 +25,8 @@ void test('chép theo lô, đối chiếu, làm rỗng cần sao lưu, VACUUM gi
     db.prepare('INSERT INTO raw_pos_order_json (id,raw_json) VALUES (?,?)').run('p:5', '{"id":5,"moi":1}');
     db.close();
 
+    // Sao lưu làm trước bước chép (DB sau chép phình thêm bảng JSON); làm rỗng phải chấp nhận bản này.
+    const backup = join(dir, 'sao-luu.sqlite'); copyFileSync(file, backup);
     // Lần đầu chỉ cho 0 phút: dừng ngay, chạy lại đi tiếp.
     assert.equal(run(file, '--buoc', 'chep', '--lo', '700', '--phut', '0').status, 3);
     const c = run(file, '--buoc', 'chep', '--lo', '700');
@@ -37,7 +39,10 @@ void test('chép theo lô, đối chiếu, làm rỗng cần sao lưu, VACUUM gi
     assert.equal(d.status, 0, d.stdout + d.stderr);
     assert.match(d.stdout, /ĐỐI CHIẾU ĐẠT/);
     assert.equal(run(file, '--buoc', 'lam-rong').status, 2, 'thiếu sao lưu thì từ chối');
-    const backup = join(dir, 'sao-luu.sqlite'); copyFileSync(file, backup);
+    // Bản sao quá nhỏ so với DB lúc bắt đầu chép thì từ chối.
+    const tiny = join(dir, 'nho.sqlite'); writeFileSync(tiny, 'bản sao hỏng');
+    assert.equal(run(file, '--buoc', 'lam-rong', '--sao-luu', tiny).status, 2);
+    assert.ok(JSON.parse(readFileSync(`${file}.tach-raw-json.json`, 'utf8')).chepStartSize > 0);
     const l = run(file, '--buoc', 'lam-rong', '--sao-luu', backup, '--lo', '700');
     assert.equal(l.status, 0, l.stderr);
     const v = run(file, '--buoc', 'vacuum');

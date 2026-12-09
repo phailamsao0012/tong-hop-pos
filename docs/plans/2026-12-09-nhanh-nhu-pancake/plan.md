@@ -37,14 +37,15 @@ Chạy theo thứ tự. Mỗi bước có giới hạn riêng; quá giờ thì d
 
 | Bước | Web | Giới hạn | Ước thời gian (DB 8,7 GB, SATA) | Việc |
 |---|---|---|---|---|
-| sao lưu | dừng ~1–3 phút | | chép file 8,7 GB | Dừng web, chép `thp.sqlite` (kèm -wal) sang `C:\thp\sao-luu\thp-truoc-tach-json-<ngày>.sqlite`, rồi bật lại web. |
-| `chep` | chạy | 90 phút | 15–30 phút | Chép JSON cột cũ sang bảng mới theo lô 2.000 dòng (`INSERT OR IGNORE`: bản sync vừa ghi luôn mới hơn). `--do-login` đo web, chậm thì dừng. |
+| sao lưu (làm TRƯỚC `chep`, một lần) | dừng ~1–3 phút | | chép file 8,7 GB | Dừng web, chép `thp.sqlite` (kèm -wal) sang `C:\thp\sao-luu\thp-truoc-tach-json-<ngày>.sqlite`, rồi bật lại web. Sau `chep` DB phình thêm cỡ bảng JSON (lần thật 09/12: 12,4 GB) nên không sao lưu lại. |
+| `chep` | chạy | 90 phút | 15–30 phút | Ghi cỡ DB lúc bắt đầu vào file trạng thái. Chép JSON cột cũ sang bảng mới theo lô 2.000 dòng (`INSERT OR IGNORE`: bản sync vừa ghi luôn mới hơn). `--do-login` đo web, chậm thì dừng. Web giữ khoá ghi thì chờ tới 60 s, lô vẫn khoá thì thử lại tối đa 5 lần. |
 | `doi-chieu` | chạy | 30 phút | 5–15 phút | Đếm số đơn còn JSON cột cũ mà thiếu ở bảng mới (phải 0). So từng dòng: cột cũ = bảng mới (phải 0). Băm sha256 200 mẫu. |
-| `lam-rong` | chạy | 60 phút | 15–30 phút | Cần đối chiếu đạt trong 6 giờ và `--sao-luu <file>` (trong 12 giờ, cỡ ≥ 90% DB). Chỉ làm rỗng dòng mà bảng mới giữ đúng JSON đó. |
+| `lam-rong` | chạy | 60 phút | 15–30 phút | Cần đối chiếu đạt trong 6 giờ và `--sao-luu <file>` (trong 12 giờ, cỡ ≥ 90% DB lúc bắt đầu `chep`; bản làm trước `chep` là đủ). Chỉ làm rỗng dòng mà bảng mới giữ đúng JSON đó. |
 | `vacuum` | **dừng** | 40 phút + kiểm 15 phút | 15–20 phút (lần 8/12: 800 s) | Cần cột cũ rỗng hết. VACUUM chạy ở tiến trình con; quá giờ thì giết tiến trình con, DB giữ nguyên. Sau đó `quick_check` riêng bảng đơn (không kiểm cả DB, bài học 8/12) và so số dòng trước/sau. |
 
 - Ổ đĩa: trước VACUUM, file DB to thêm khoảng 4 GB (bảng mới). VACUUM cần thêm chỗ bằng cỡ DB. Ổ C trống ~39 GB, đủ.
-- Ước web dừng: 1–3 phút lúc sao lưu, cộng 15–20 phút lúc VACUUM (tối đa 40 phút giới hạn). Nên làm sau 23h.
+- Ước web dừng: 1–3 phút lúc sao lưu (một lần, trước `chep`), cộng 15–20 phút lúc VACUUM (tối đa 40 phút giới hạn). Nên làm sau 23h.
+- Lần chạy thật 09/12/2026: DB 8,67 → 7,23 GB, đối chiếu đạt. Hai chỗ đã sửa sau lần này: `lam-rong` đòi sao lưu lần 2 (web dừng thêm 8 phút), `chep` gặp "database is locked" vì chờ khoá chỉ 10 s.
 - Quay lại:
   - Trước bước `lam-rong`: chỉ cần chạy lại bản web cũ. Cột cũ vẫn đủ JSON, bảng mới để đó vô hại.
   - Sau bước `lam-rong`, nếu cần chạy bản web trước đợt B: chạy `--buoc tra-lai` (chép JSON về cột cũ, web vẫn chạy). Hoặc dừng web và chép đè bản sao lưu.
