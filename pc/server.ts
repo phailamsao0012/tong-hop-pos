@@ -2,7 +2,7 @@
 // Chạy nguyên bản build Cloudflare (dist/server/index.js: worker.ts + vinext) trong Node, thay các thứ chỉ Cloudflare có:
 //   env.DB → pc/d1.ts (SQLite nhiều luồng đọc)   env.SYNC_SCHEDULER → pc/durable.ts   caches → pc/cache.ts
 //   'cloudflare:workers' → pc/cloudflare-workers.ts   Cron mỗi phút → đồng hồ trong tiến trình   tệp tĩnh dist/client
-// AI, HR (gọi thẳng CRM_URL), SEARCH_LIMIT không gắn: code đã tự xử lý khi thiếu.
+// AI (binding) không gắn: tóm tắt sáng / xu hướng chọn nguồn qua THP_AI_SOURCE (lib/ai/ai-provider.ts). HR (gọi thẳng CRM_URL), SEARCH_LIMIT không gắn: code đã tự xử lý khi thiếu.
 //
 // Biến môi trường:
 //   THP_DB      (bắt buộc) file SQLite bản chép D1        THP_DO_DB   file trạng thái bộ hẹn giờ (mặc định do.sqlite cạnh THP_DB)
@@ -13,6 +13,8 @@ import { withQueryOrigin } from '../lib/shared/query-origin';
 import { backgroundQuery } from '../lib/shared/heavy-query';
 import { RAW_JSON_TABLE_SQL } from '../lib/pancake/raw-json';
 import { markPcRuntime } from '../lib/shared/pc-runtime';
+import { setFreeMemReader } from '../lib/ops/lich-nang';
+import { freemem } from 'node:os';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { register } from 'node:module';
@@ -65,6 +67,8 @@ const vars = {
 };
 installCaches();
 markPcRuntime();
+// Lịch tính nặng (việc 4, 09/12/2026): việc AI / việc nặng chỉ chạy khi RAM trống đủ (lib/ops/lich-nang.ts).
+setFreeMemReader(freemem);
 const db = await openD1(resolve(DB_FILE), { readers: Number(process.env.THP_READERS ?? 6) });
 // Đợt B (09/12/2026): bảng JSON gốc đơn phải có trước khi phục vụ (đọc dùng COALESCE bảng mới → cột cũ).
 await db.prepare(RAW_JSON_TABLE_SQL).run();

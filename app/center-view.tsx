@@ -277,7 +277,16 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
   // Tóm tắt AI là số toàn công ty: chỉ hiện khi chọn đủ mọi POS (quy tắc POS mục E, anh Vũ 12/11/2026).
   const allPos = posIds.length === POS.length;
   const aiApi = useApi<{ summary: AiSummaryView }>(allPos ? '/api/ai/summary' : null, { refreshMs: 10 * 60000 });
-  const regenerateAi = async () => { toast('AI đang viết tóm tắt…'); const res = await fetch('/api/ai/summary', { method: 'POST' }); if (!res.ok) toast('Không tạo được tóm tắt', { kind: 'error' }); aiApi.reload(); };
+  // Lịch tính nặng (việc 4, 09/12/2026): giờ cao điểm thì máy trả 409, hỏi hẹn 12h hay 18h.
+  const [aiAsk, setAiAsk] = useState<{ text: string; slots: string[] } | null>(null);
+  const regenerateAi = async (slot?: string) => {
+    const res = await fetch('/api/ai/summary', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(slot ? { slot } : {}) });
+    if (res.status === 409) { const b = await res.json() as { busy: string; slots: string[] }; setAiAsk({ text: b.busy, slots: b.slots }); return; }
+    setAiAsk(null);
+    if (!res.ok) toast(slot ? 'Không hẹn được giờ' : 'Không tạo được tóm tắt', { kind: 'error' });
+    else toast(slot ? `Đã hẹn AI viết tóm tắt lúc ${slot.replace(':00', 'h')}` : 'AI đã viết xong tóm tắt');
+    aiApi.reload();
+  };
   const ex = exec.data;
   const monthGoal = ex && targetMonth === ex.month ? goal : 0;
   const attention = useMemo<AttentionItem[]>(() => {
@@ -508,6 +517,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
       {topError}
       {/* Cần xử lý ngay dưới hàng bộ lọc, trên thẻ số (đánh giá giao diện 06/12/2026, G1 bước 3). */}
       <Attention items={attention} summary={summary} onNavigate={onNavigate} ai={allPos ? aiApi.data?.summary ?? null : null} onRegenerate={canRegenerateAi && allPos ? () => void regenerateAi() : undefined}
+        aiAsk={aiAsk ? { ...aiAsk, onPick: (s) => void regenerateAi(s), onCancel: () => setAiAsk(null) } : null}
         aiNote={allPos ? undefined : `Tóm tắt AI là số toàn công ty, chỉ có khi chọn đủ ${POS.length} POS. Đang chọn ${posIds.length} POS nên không hiện.`} />
 
       {cur ? (

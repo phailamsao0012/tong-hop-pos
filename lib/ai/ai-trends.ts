@@ -2,7 +2,9 @@
 // Cùng cách với tóm tắt sáng (lib/ai-summary.ts): Workers AI, chỉ gửi số đã tổng hợp theo bộ phận / team / sản phẩm (không tên khách, không SĐT),
 // mỗi ngày một lần sau 7h30 giờ VN, lưu ở app_settings (ai_trend:YYYY-MM-DD). AI lỗi hoặc chưa gắn thì dùng nhận xét tự tính từ số.
 import { env } from 'cloudflare:workers';
-import { AI_MODEL } from '@/lib/ai/ai-summary';
+import { SUMMARY_FROM_HOUR } from '@/lib/ai/ai-summary';
+import { pickAi } from '@/lib/ai/ai-provider';
+import { clearDeferred, dueDeferred, heavyGate, runHeavy } from '@/lib/ops/lich-nang';
 import { POS } from '@/lib/shared/report-model';
 import { addDays, todayVn, VN_OFFSET_HOURS } from '@/lib/shared/report-time';
 import { deptCharts, parseNotes, ruleNotes, trendFacts, type TrendNotes } from '@/lib/reports/trends';
@@ -35,7 +37,8 @@ async function build(date: string): Promise<TrendNoteSet> {
   const f = trendFacts(report);
   const rules = ruleNotes(f);
   const changes = changesOf(f);
-  if (!env.AI) return { date, status: 'done', source: 'rule', notes: rules, changes, weekEnd: f.weekEnd, at: now, error: 'Chưa gắn Workers AI (binding AI).' };
+  const ai = pickAi();
+  if (!ai.source) return { date, status: 'done', source: 'rule', notes: rules, changes, weekEnd: f.weekEnd, at: now, error: ai.reason };
   // Gửi AI số tròn triệu cho gọn.
   const mil = (v: number) => Math.round(v / 1e5) / 10;
   const slim = (x: { ten: string; w: number[]; thayDoi: number | null; tuanGiamLienTiep: number }) => ({ ten: x.ten, trieuMoiTuan: x.w.map(mil), thayDoiPhanTram: x.thayDoi, tuanGiamLienTiep: x.tuanGiamLienTiep });
@@ -53,13 +56,9 @@ async function build(date: string): Promise<TrendNoteSet> {
     sanPham: f.products.map(slim),
   };
   try {
-    const out = await env.AI.run(AI_MODEL as Parameters<Ai['run']>[0], {
-      messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `Dữ liệu (JSON, tiền tính bằng triệu đồng):\n${JSON.stringify(data)}` }],
-      max_tokens: 700, temperature: 0.2,
-    } as never) as { response?: string | object };
-    const raw = typeof out?.response === 'object' ? JSON.stringify(out.response) : String(out?.response ?? '');
+    const raw = await ai.run({ system: SYSTEM, user: `Dữ liệu (JSON, tiền tính bằng triệu đồng):\n${JSON.stringify(data)}`, maxTokens: 700 });
     const { notes, complete } = parseNotes(raw, rules);
-    return { date, status: 'done', source: complete ? 'ai' : 'rule', notes, changes, weekEnd: f.weekEnd, model: AI_MODEL, at: now, error: complete ? undefined : 'AI trả lời thiếu, dùng nhận xét tự tính cho phần thiếu.' };
+    return { date, status: 'done', source: complete ? 'ai' : 'rule', notes, changes, weekEnd: f.weekEnd, model: ai.model, at: now, error: complete ? undefined : 'AI trả lời thiếu, dùng nhận xét tự tính cho phần thiếu.' };
   } catch (e) {
     return { date, status: 'done', source: 'rule', notes: rules, changes, weekEnd: f.weekEnd, at: now, error: e instanceof Error ? e.message : 'Lỗi gọi AI' };
   }
@@ -113,15 +112,22 @@ export async function currentTrendNotes(origin?: string): Promise<TrendNoteSet &
 export async function refreshTrendNotes(date = todayVn()) { const s = await build(date); await write(s); return s; }
 
 /** Gọi từ Cron mỗi 5 phút: sau 7h30 giờ VN mà hôm nay chưa có thì viết một lần (khóa bằng dòng 'running'). */
-export async function maybeDailyTrendNotes() {
-  const vn = new Date(Date.now() + VN_OFFSET_HOURS * 3600000);
-  if (vn.getUTCHours() * 60 + vn.getUTCMinutes() < 7 * 60 + 30) return;
+export async function maybeDailyTrendNotes(now = new Date()) {
+  // Lịch tính nặng (việc 4, 09/12/2026): từ 6h, ngoài cao điểm và đủ RAM; bấm Tạo ngay lúc cao điểm thì hẹn giờ.
+  if (!heavyGate(now).ok) return;
   const date = todayVn();
+  if (await dueDeferred(env.DB, 'trends', now)) {
+    await clearDeferred(env.DB, 'trends');
+    await runHeavy(env.DB, 'trends', now, () => refreshTrendNotes(date));
+    return;
+  }
+  const vn = new Date(now.getTime() + VN_OFFSET_HOURS * 3600000);
+  if (vn.getUTCHours() < SUMMARY_FROM_HOUR) return;
   const lock = await env.DB.prepare('INSERT OR IGNORE INTO app_settings (key,value,updated_at) VALUES (?,?,?)')
     .bind(key(date), JSON.stringify({ date, status: 'running', at: new Date().toISOString() } satisfies TrendNoteSet), new Date().toISOString()).run();
   if (!lock.meta.changes) {
     const cur = await readTrendNotes(date);
     if (!cur || cur.status !== 'running' || Date.now() - Date.parse(cur.at) < 10 * 60000) return;
   }
-  await write(await build(date));
+  await runHeavy(env.DB, 'trends', now, async () => write(await build(date)));
 }

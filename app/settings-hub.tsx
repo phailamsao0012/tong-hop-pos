@@ -18,7 +18,7 @@ const SECTIONS: { id: SettingsSection; group: 'Công ty' | 'Của tôi'; name: s
   { id: 'luong', group: 'Công ty', name: 'Cơ chế hoa hồng', sub: 'Bậc hoa hồng Sale, CSKH, gán cơ chế từng người', icon: Wallet, tone: 'green', keys: 'lương hoa hồng cơ chế bậc thưởng doanh số thử việc sale cskh gà mycos thái nguyên' },
   { id: 'data', group: 'Công ty', name: 'Dữ liệu Pancake', sub: 'Kết nối POS, đồng bộ nền, danh mục', icon: Database, tone: 'blue', keys: 'pancake api key shop id kết nối pos đồng bộ lịch sử đơn khách ghi chú cuộc gọi danh mục sản phẩm' },
   { id: 'alert', group: 'Công ty', name: 'Cảnh báo', sub: 'Telegram, đơn kẹt, canh máy', icon: Bell, tone: 'purple', keys: 'telegram cảnh báo đơn kẹt chờ xác nhận canh gác canh máy nhắn tin' },
-  { id: 'sys', group: 'Công ty', name: 'Hệ thống', sub: 'Sao lưu, khôi phục', icon: Server, tone: 'teal', keys: 'sao lưu khôi phục backup bản sao google drive' },
+  { id: 'sys', group: 'Công ty', name: 'Hệ thống', sub: 'Lịch tính nặng, AI, sao lưu', icon: Server, tone: 'teal', keys: 'sao lưu khôi phục backup bản sao google drive lịch tính nặng ai ram giờ cao điểm' },
   { id: 'me', group: 'Của tôi', name: 'Tài khoản của tôi', sub: 'Mật khẩu, Face ID, thiết bị tin cậy', icon: UserRound, tone: 'gray', keys: 'đổi mật khẩu passkey face id thiết bị tin cậy mã ứng dụng tự khóa màn hình bảo mật' },
   { id: 'look', group: 'Của tôi', name: 'Hiển thị', sub: 'Con vật chờ tải', icon: Sparkles, tone: 'gray', keys: 'con vật chờ tải người que hình chờ' },
 ];
