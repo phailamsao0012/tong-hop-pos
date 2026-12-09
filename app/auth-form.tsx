@@ -131,8 +131,9 @@ export function AuthForm({ mode, demo, google, intro, notice }: { mode: 'login' 
     const j = await walkIn(post('/api/auth/login', { email, password, remember }));
     await handle(j, afterLogin());
   }); };
-  const demoLogin = (account: string) => { setEmail(account); const pw = demo!.password; if (pw === null) { setPassword(''); return; } setPassword(pw); void run(async () => {
-    const j = await walkIn(post('/api/auth/login', { email: account, password: pw, remember: true }));
+  // Bản demo / xem thử (anh Vũ 09/12/2026): bấm vai trò là vào luôn qua /api/auth/demo (chỉ có khi DEMO_MODE=1 và kho demo), không cần mật khẩu.
+  const demoLogin = (account: string) => { setEmail(account); setPassword(''); void run(async () => {
+    const j = await walkIn(post('/api/auth/demo', { email: account }));
     if (j.step === 'done') { await welcome(afterLogin()); return; }
     throw new Error('Không vào được tài khoản demo.');
   }); };
@@ -282,7 +283,7 @@ export function AuthForm({ mode, demo, google, intro, notice }: { mode: 'login' 
         {demo && step.step === 'form' && (
           <div className="demo-login">
             {demo.password === null
-              ? <p className="text-[13px] leading-snug"><b className="text-white">{demo.xemThu ? 'Bản xem thử:' : 'Bản demo:'}</b> người và số liệu đều là ảo, công thức tính giống hệt web thật, không chạm số thật. Bấm một vai trò để điền email, rồi gõ mật khẩu được cấp.</p>
+              ? <p className="text-[13px] leading-snug"><b className="text-white">{demo.xemThu ? 'Bản xem thử:' : 'Bản demo:'}</b> người và số liệu đều là ảo, công thức tính giống hệt web thật, không chạm số thật. Bấm một vai trò để vào ngay, hoặc gõ email và mật khẩu được cấp bên dưới.</p>
               : <p className="text-[13px] leading-snug"><b className="text-white">Bản demo:</b> người và số liệu đều là ảo, công thức tính giống hệt web thật. Bấm một vai trò để vào ngay, hoặc gõ email bên dưới với mật khẩu <b className="text-white">{demo.password}</b>.</p>}
             <div className="mt-2 grid gap-1.5">
               {demo.accounts.map((a) => (
