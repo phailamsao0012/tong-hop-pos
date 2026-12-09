@@ -39,6 +39,7 @@ import { StaleChip } from './stale-chip';
 import { ReconcileLine, type NightCheck } from './reconcile-line';
 import { PosBadge, PosTile } from './pos-badge';
 
+import { SentTodayTile } from './chuyen-hom-nay-tile';
 import { PRODUCT_SEGMENTS, SEGMENT_CONTENTS, SEGMENT_RULE_TEXT, ORDER_ORIGINS, segmentsFor, type ProductSegment, type OrderFilters } from '@/lib/pancake/order-segments';
 import { OrderOriginFilter, useOrderOrigin, setOrderOrigin } from './order-origin-filter';
 
@@ -441,6 +442,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
         onPreset={applyPreset} onStart={setStart} onEnd={setEnd}
         onGroupBy={setGroupBy} onCompare={setCompare} onCstart={setCstart} onCend={setCend} loading={loading} onReload={reload} />
       <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
+      <SentTodayTile posIds={posIds} />
       <div className="flex flex-wrap items-center gap-3"><span className="text-sm font-semibold text-ink-2">Nhóm đơn</span>
         <SegmentedControl<ProductSegment> ariaLabel="Nhóm sản phẩm / nhãn đơn" value={productSegment} onChange={setProductSegment} options={(['all', ...segmentsFor(posIds)] as ProductSegment[]).map((value) => ({ value, label: PRODUCT_SEGMENTS[value] }))} />
         <span className="text-xs text-ink-3">{segmentsFor(posIds).map((k) => `${PRODUCT_SEGMENTS[k]}: ${SEGMENT_CONTENTS[k]}`).join(' · ')} · POS MGT - MYCOS SUIS chỉ có nhóm {PRODUCT_SEGMENTS.oxy}</span>

@@ -13,6 +13,7 @@ import { PeriodToolbar, PosChips } from './overview-view';
 import { usePeriod } from './period-store';
 import { usePosIds } from './pos-store';
 import { VanDonCarriersCard } from './van-don-carriers-card';
+import { SentTodayTile } from './chuyen-hom-nay-tile';
 import { unitFor, useHrUnit, withUnit, useMktTeam } from './team-store';
 import { StaleChip } from './stale-chip';
 import { useApi } from './use-api';
@@ -269,6 +270,7 @@ export function VanDonView() {
       <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset} onStart={setStart} onEnd={setEnd} loading={loading} onReload={reload}
         extra={<><span className="px-1 text-xs font-semibold text-ink-2">Xem theo</span><SegmentedControl<Level> ariaLabel="Xem theo" size="sm" value={level} onChange={setLevel} options={LEVELS} /></>} />
       <PosChips posIds={posIds} onChange={setPosIds} />
+      <SentTodayTile posIds={posIds} />
       <SegmentHintNote />
       {!mktLens && <TrendNotes depts={['vandon']} />}
       {error && !report && <ErrorBox error={error} onRetry={reload} />}
