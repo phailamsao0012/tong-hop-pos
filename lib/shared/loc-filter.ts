@@ -3,8 +3,8 @@
 // Nhiều luật thì đơn phải thoả TẤT CẢ (AND); trong một luật Bao gồm thì chỉ cần khớp một giá trị (OR), Loại trừ thì không khớp giá trị nào.
 // Trên URL: ?loc=<JSON [{f,m,v}]>. Điều kiện SQL ghi thẳng giá trị (đã thoát dấu nháy, mã trạng thái chỉ nhận số) vì lớp lọc
 // viết lại "FROM raw_pos_orders" thành bảng con (lensSql) không mang được bind.
-// Sản phẩm tạm theo thẻ đơn (gentadox, oxy, ...); khi anh xếp xong bảng tên chung (việc 13) sẽ đổi sang tên chung.
-import { PRODUCT_SEGMENTS, SEGMENT_KEYS, segmentKeyExpr, type SegmentKey } from '@/lib/pancake/order-segments';
+// Sản phẩm theo tên chung (việc 13, lib/shared/san-pham-chung.ts): đơn có món bán (không phải quà) thuộc tên chung đã chọn.
+import { SP_BY_KH, orderHasSpSql } from '@/lib/shared/san-pham-chung';
 import { STATUS_NAMES, STATUS_ORDER } from '@/lib/pancake/order-status';
 import type { CarrierKey } from '@/lib/reports/van-don-carriers';
 import { rawJsonOf } from '@/lib/pancake/raw-json';
@@ -15,8 +15,10 @@ export type LocMode = 'in' | 'out';
 export type LocRule = { f: LocField; m: LocMode; v: string[] };
 
 export const LOC_FIELD_NAMES: Record<LocField, string> = {
-  product: 'Sản phẩm', tag: 'Thẻ Pancake', marketer: 'Nguồn / marketer', staff: 'Nhân viên', status: 'Trạng thái', carrier: 'Hãng vận chuyển',
+  product: 'Sản phẩm', tag: 'Thẻ Pancake', marketer: 'Nguồn / marketer', staff: 'Nhân viên (người lên đơn hoặc người chăm)', status: 'Trạng thái', carrier: 'Hãng vận chuyển',
 };
+/** Tên ngắn cho nút tóm tắt (tên đủ ở ô chỉnh và chú thích khi rê chuột). */
+export const locFieldShort = (f: LocField) => LOC_FIELD_NAMES[f].split(' (')[0];
 export const LOC_MODE_NAMES: Record<LocMode, string> = { in: 'Bao gồm', out: 'Loại trừ' };
 /** Giá trị "đơn không có marketer" (tự up, khách cũ...). */
 export const NO_MARKETER = '__none';
@@ -42,7 +44,7 @@ export function parseLoc(raw: string | null | undefined): LocRule[] | { error: s
     const v = [...new Set(r.v.filter((x): x is string => typeof x === 'string').map((x) => x.trim()).filter((x) => x && x.length <= 120))];
     if (v.length > LOC_MAX_VALUES) return { error: `Mỗi bộ lọc chọn tối đa ${LOC_MAX_VALUES} giá trị.` };
     if (f === 'status' && v.some((x) => !/^\d{1,2}$/.test(x) || !(STATUS_ORDER as readonly number[]).includes(Number(x)))) return { error: 'Trạng thái đơn không hợp lệ.' };
-    if (f === 'product' && v.some((x) => !(SEGMENT_KEYS as readonly string[]).includes(x))) return { error: 'Nhóm sản phẩm không hợp lệ.' };
+    if (f === 'product' && v.some((x) => !SP_BY_KH[x])) return { error: 'Sản phẩm không hợp lệ.' };
     if (f === 'carrier' && v.some((x) => !(CARRIERS as readonly string[]).includes(x))) return { error: 'Hãng vận chuyển không hợp lệ.' };
     if (v.length) rules.push({ f, m: r.m, v });
   }
@@ -63,7 +65,7 @@ export function carrierKeySql(partner: string) {
 function matchSql(rule: LocRule, a: string): string {
   const v = rule.v;
   switch (rule.f) {
-    case 'product': return `(${segmentKeyExpr(a)}) IN (${list(v)})`;
+    case 'product': return orderHasSpSql(a, v);
     case 'tag': return `EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(${a}.tags_json) THEN ${a}.tags_json ELSE '[]' END) lg WHERE TRIM(COALESCE(json_extract(lg.value,'$.name'), lg.value)) IN (${list(v)}))`;
     case 'marketer': {
       const ids = v.filter((x) => x !== NO_MARKETER), none = v.includes(NO_MARKETER);
@@ -90,7 +92,7 @@ export const locKey = (rules: readonly LocRule[]) => rules.length ? JSON.stringi
 
 /** Giá trị hiện của một luật (tên nhóm, tên trạng thái...), names: mã → tên (nhân viên, marketer). */
 export function locValueName(f: LocField, value: string, names: Record<string, string> = {}): string {
-  if (f === 'product') return PRODUCT_SEGMENTS[value as SegmentKey] ?? value;
+  if (f === 'product') return SP_BY_KH[value]?.ten ?? value;
   if (f === 'status') return STATUS_NAMES[Number(value)] ?? value;
   if (f === 'marketer' && value === NO_MARKETER) return 'Không có marketer';
   return names[value] ?? value;

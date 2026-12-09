@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Filter, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { LOC_FIELDS, LOC_FIELD_NAMES, LOC_MAX_DAYS, LOC_MODE_NAMES, locValueName, type LocField, type LocMode, type LocRule } from '@/lib/shared/loc-filter';
+import { LOC_FIELDS, LOC_FIELD_NAMES, LOC_MAX_DAYS, LOC_MODE_NAMES, locFieldShort, locValueName, type LocField, type LocMode, type LocRule } from '@/lib/shared/loc-filter';
 import type { LocOptions } from '@/lib/reports/loc-options';
 import { SegmentedControl } from './ui-kit';
 import { useApi } from './use-api';
@@ -13,6 +13,13 @@ import { usePosIds } from './pos-store';
 import { locLabel, setLocField, setLocRules, useLocRules } from './loc-store';
 
 const valueName = (f: LocField, v: string) => locValueName(f, v, { [v]: locLabel(f, v) });
+
+/** Gom lựa chọn theo nhóm lớn (sản phẩm theo bảng tên chung), giữ thứ tự xuất hiện. */
+function groupOptions(opts: LocOptions[LocField]): [string, LocOptions[LocField]][] {
+  const out = new Map<string, LocOptions[LocField]>();
+  for (const o of opts) { const g = o.group ?? ''; out.set(g, [...(out.get(g) ?? []), o]); }
+  return [...out];
+}
 
 function FieldRow({ f, rule, options }: { f: LocField; rule: LocRule | undefined; options: LocOptions | null }) {
   const [mode, setMode] = useState<LocMode>(rule?.m ?? 'in');
@@ -40,7 +47,10 @@ function FieldRow({ f, rule, options }: { f: LocField; rule: LocRule | undefined
         <select className="loc-add" aria-label={`Thêm ${LOC_FIELD_NAMES[f].toLowerCase()}`} value="" disabled={!options}
           onChange={(e) => { if (e.target.value) set(mode, [...values, e.target.value]); }}>
           <option value="">{options ? (free.length ? '+ Thêm…' : 'Đã chọn hết') : 'Đang tải…'}</option>
-          {free.map((o) => <option key={o.value} value={o.value}>{o.label}{o.count ? ` · ${o.count} đơn` : ''}</option>)}
+          {groupOptions(free).map(([g, list]) => {
+            const items = list.map((o) => <option key={o.value} value={o.value}>{o.label}{o.count ? ` · ${o.count} đơn` : ''}</option>);
+            return g ? <optgroup key={g} label={g}>{items}</optgroup> : items;
+          })}
         </select>
       </div>
     </div>
@@ -61,7 +71,7 @@ function LocEditor() {
       {LOC_FIELDS.map((f) => <FieldRow key={f} f={f} rule={rules.find((r) => r.f === f)} options={api.data} />)}
       <p className="pt-1.5 text-[11.5px] leading-snug text-ink-3">
         Nhiều trường thì đơn phải thoả tất cả. Bao gồm: đơn có ít nhất một giá trị đã chọn; Loại trừ: đơn không có giá trị nào.
-        Sản phẩm tạm theo nhóm thẻ đơn, sẽ đổi sang tên chung khi xếp xong bảng sản phẩm. Thẻ và marketer lấy từ đơn 60 ngày gần nhất.
+        Sản phẩm theo tên chung (bảng sản phẩm anh duyệt 9/12): đơn có món bán thuộc tên đó, quà tặng không tính. Thẻ và marketer lấy từ đơn 60 ngày gần nhất.
         Áp cho: các ô số đơn, doanh thu, tỉ lệ chốt ở Tổng quan; danh sách Đơn nguồn; các bước Vận đơn, hãng vận chuyển, ô Hôm nay đã chuyển đi. Khối Xu hướng, Data mới, Dự đoán chưa theo bộ lọc.
         Có bộ lọc thì số tính lại từ đơn gốc (chậm hơn vài giây, kỳ tối đa {LOC_MAX_DAYS} ngày). Giữ nguyên khi sang trang khác có nút này.
       </p>
@@ -85,7 +95,7 @@ export function LocChip() {
       </Popover>
       {rules.map((r) => (
         <span key={r.f} className={`loc-pill ${r.m === 'out' ? 'is-out' : ''}`} title={`${LOC_FIELD_NAMES[r.f]} · ${LOC_MODE_NAMES[r.m]}: ${r.v.map((v) => valueName(r.f, v)).join(', ')}`}>
-          <span className="max-w-64 truncate">{LOC_FIELD_NAMES[r.f]} · {r.m === 'out' ? 'trừ' : 'gồm'} {r.v.map((v) => valueName(r.f, v)).join(', ')}</span>
+          <span className="max-w-64 truncate">{locFieldShort(r.f)} · {r.m === 'out' ? 'trừ' : 'gồm'} {r.v.map((v) => valueName(r.f, v)).join(', ')}</span>
           <button type="button" className="tap" aria-label={`Bỏ bộ lọc ${LOC_FIELD_NAMES[r.f]}`} onClick={() => setLocField(r.f, r.m, [])}><X size={12} aria-hidden="true" /></button>
         </span>
       ))}

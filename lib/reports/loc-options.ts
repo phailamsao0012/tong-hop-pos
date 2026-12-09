@@ -1,13 +1,13 @@
 // Giá trị chọn được cho bộ lọc Bao gồm / Loại trừ (lib/shared/loc-filter.ts, việc 3 plan 14 việc 09/12/2026), theo POS đang chọn.
-// Thẻ Pancake và marketer lấy từ đơn 60 ngày gần nhất (đếm số đơn để xếp, thẻ hay dùng lên trước); nhân viên từ tài khoản POS.
+// Sản phẩm: bảng tên chung (việc 13), cố định, không đọc đơn. Thẻ Pancake và marketer lấy từ đơn 60 ngày gần nhất (đếm số đơn để xếp, thẻ hay dùng lên trước); nhân viên từ tài khoản POS.
 // Chỉ chạy khi người dùng mở ô bộ lọc, nhớ 30 phút mỗi bộ POS.
-import { PRODUCT_SEGMENTS, segmentsFor } from '@/lib/pancake/order-segments';
 import { STATUS_NAMES, STATUS_ORDER } from '@/lib/pancake/order-status';
 import { CARRIERS, NO_MARKETER, type LocField } from '@/lib/shared/loc-filter';
 import { addDays, todayVn, vnDayStartUtc } from '@/lib/shared/report-time';
+import { SP_HANG_BAN } from '@/lib/shared/san-pham-chung';
 import { HIDDEN_STAFF_SQL } from '@/lib/teams/team';
 
-export type LocOption = { value: string; label: string; count?: number };
+export type LocOption = { value: string; label: string; count?: number; group?: string };
 export type LocOptions = Record<LocField, LocOption[]>;
 export const LOC_OPTION_DAYS = 60;
 
@@ -35,7 +35,7 @@ export async function locOptions(db: D1Database, posIds: string[], today = today
   ]).then((r) => r.map((x) => x.results)) as [{ name: string; n: number }[], { id: string | null; n: number }[], { user_id: string; name: string }[]] : [[], [], []];
   const names = new Map(staff.map((s) => [s.user_id, s.name]));
   const value: LocOptions = {
-    product: segmentsFor(posIds).map((k) => ({ value: k, label: PRODUCT_SEGMENTS[k] })),
+    product: SP_HANG_BAN.map((s) => ({ value: s.kh, label: s.ten, group: s.nhom })),
     tag: tags.map((t) => ({ value: t.name, label: t.name, count: Number(t.n) })),
     marketer: marketers.map((m) => m.id === null
       ? { value: NO_MARKETER, label: 'Không có marketer', count: Number(m.n) }

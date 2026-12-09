@@ -13,7 +13,7 @@ void test('đọc ?loc=: hợp lệ, bỏ luật rỗng, chặn giá trị lạ'
   assert.ok('error' in (parseLoc('{x') as object));
   assert.ok('error' in (parseLoc(JSON.stringify([{ f: 'price', m: 'in', v: ['1'] }])) as object));
   assert.ok('error' in (parseLoc(JSON.stringify([{ f: 'status', m: 'in', v: ['1 OR 1=1'] }])) as object));
-  assert.ok('error' in (parseLoc(JSON.stringify([{ f: 'product', m: 'in', v: ['abc'] }])) as object));
+  assert.ok('error' in (parseLoc(JSON.stringify([{ f: 'product', m: 'in', v: ['gentadox'] }])) as object));
   assert.ok('error' in (parseLoc(JSON.stringify([{ f: 'carrier', m: 'in', v: ['DHL'] }])) as object));
   assert.ok('error' in (parseLoc(JSON.stringify([{ f: 'tag', m: 'in', v: Array.from({ length: 61 }, (_, i) => `t${i}`) }])) as object));
   assert.equal(locTooLong('2026-08-01', '2026-11-28'), false);
@@ -42,6 +42,8 @@ function world() {
   const item = db.prepare('INSERT INTO raw_pos_order_items VALUES (?,?,?,?)');
   item.run('a', 'Gentadox 100ml', 1, 0);
   item.run('b', 'Flo-Doxy 500g', 1, 0);
+  item.run('c', 'Men tỏi ALL ZYM (100G)', 1, 1);
+  item.run('d', 'MEN CAO TỎI 200g (200G)', 2, 0);
   db.prepare('INSERT INTO raw_pos_order_json VALUES (?,?)').run('b', JSON.stringify({ partner_name: 'GHTK' }));
   const ids = (rules: LocRule[]) => (db.prepare(`SELECT id FROM raw_pos_orders WHERE 1=1${locSql(rules, 'raw_pos_orders')} ORDER BY id`).all() as { id: string }[]).map((r) => r.id);
   return ids;
@@ -57,9 +59,11 @@ void test('Bao gồm / Loại trừ từng trường trên đơn gốc', () => {
   assert.deepEqual(ids([{ f: 'marketer', m: 'out', v: ['m1', NO_MARKETER] }]), ['d']);
   assert.deepEqual(ids([{ f: 'staff', m: 'in', v: ['c1', 's3'] }]), ['b', 'd']);
   assert.deepEqual(ids([{ f: 'status', m: 'out', v: ['6'] }]), ['a', 'b', 'd']);
-  assert.deepEqual(ids([{ f: 'product', m: 'in', v: ['gentadox'] }]), ['a']);
-  assert.deepEqual(ids([{ f: 'product', m: 'in', v: ['flo-doxy'] }]), ['b']);
-  assert.deepEqual(ids([{ f: 'product', m: 'out', v: ['khac'] }]), ['a', 'b']);
+  // Sản phẩm theo tên chung (việc 13): món quà không tính, Men cao tỏi không lẫn vào Men tỏi.
+  assert.deepEqual(ids([{ f: 'product', m: 'in', v: ['GEN'] }]), ['a']);
+  assert.deepEqual(ids([{ f: 'product', m: 'in', v: ['FLO', 'MCT'] }]), ['b', 'd']);
+  assert.deepEqual(ids([{ f: 'product', m: 'in', v: ['MTA'] }]), []);
+  assert.deepEqual(ids([{ f: 'product', m: 'out', v: ['GEN'] }]), ['b', 'c', 'd']);
   assert.deepEqual(ids([{ f: 'carrier', m: 'in', v: ['VTP', 'GHTK'] }]), ['b', 'd']);
   // Nhiều trường: thoả tất cả.
   assert.deepEqual(ids([{ f: 'staff', m: 'in', v: ['s1'] }, { f: 'status', m: 'out', v: ['6'] }]), ['a']);

@@ -37,7 +37,7 @@ export const POS_SCOPE_ROUTES: Record<string, string> = {
   'overview-sale': '/api/reports/overview?start={S}&end={E}&posIds={P}&team=sale&groupBy=day&compare=previous',
   'overview-cskh': '/api/reports/overview?start={S}&end={E}&posIds={P}&team=cskh&groupBy=day&compare=previous',
   // Bộ lọc Bao gồm / Loại trừ (việc 3): đường lọc đơn gốc.
-  'overview-sale-loc': '/api/reports/overview?start={S}&end={E}&posIds={P}&team=sale&groupBy=day&compare=previous&loc=%5B%7B%22f%22%3A%22product%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22khac%22%5D%7D%2C%7B%22f%22%3A%22marketer%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22__none%22%5D%7D%5D',
+  'overview-sale-loc': '/api/reports/overview?start={S}&end={E}&posIds={P}&team=sale&groupBy=day&compare=previous&loc=%5B%7B%22f%22%3A%22product%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22GEN%22%5D%7D%2C%7B%22f%22%3A%22marketer%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22__none%22%5D%7D%5D',
   'overview-cskh-loc': '/api/reports/overview?start={S}&end={E}&posIds={P}&team=cskh&groupBy=day&compare=previous&loc=%5B%7B%22f%22%3A%22status%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%226%22%5D%7D%2C%7B%22f%22%3A%22carrier%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22GHN%22%5D%7D%5D',
   'pancake-ref': '/api/reports/pancake-ref?start={S}&end={E}&posIds={P}',
   'pipeline': '/api/reports/pipeline?posIds={P}&team=all&start={S}&end={E}&basis=confirmed',
@@ -72,7 +72,7 @@ export const POS_SCOPE_ROUTES: Record<string, string> = {
   'mkt-sheet-check': '/api/marketing/sheet-check?start={S}&end={E}&posIds={P}',
   'mkt-trend': '/api/marketing/trend?start={S}&end={E}&posIds={P}',
   'raw-orders': '/api/raw/orders?start={S}&end={E}&posIds={P}',
-  'raw-orders-loc': '/api/raw/orders?start={S}&end={E}&posIds={P}&loc=%5B%7B%22f%22%3A%22product%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22khac%22%5D%7D%2C%7B%22f%22%3A%22marketer%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22__none%22%5D%7D%5D',
+  'raw-orders-loc': '/api/raw/orders?start={S}&end={E}&posIds={P}&loc=%5B%7B%22f%22%3A%22product%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22GEN%22%5D%7D%2C%7B%22f%22%3A%22marketer%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22__none%22%5D%7D%5D',
   'hoa-hong': '/api/luong/hoa-hong?month={M}&posIds={P}',
   'pos-share': '/api/targets/pos-share?month={M}&posIds={P}',
 };

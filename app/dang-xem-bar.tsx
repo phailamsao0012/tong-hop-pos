@@ -5,7 +5,7 @@
 // Trang không dùng bộ lọc nào (lib/shared/bo-loc-trang.ts) thì nút đó mờ đi và cuối hàng ghi "Trang này không lọc theo …".
 // Hàng chỉ đổi chỗ đặt nút: vẫn ghi vào đúng các kho bộ lọc cũ (period-store, pos-store, team-store, status-store) nên câu hỏi gửi máy chủ không đổi.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, CalendarDays, Check, Building2, Layers, ListFilter, RotateCcw, Store, UsersRound } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, Building2, Filter, Layers, ListFilter, RotateCcw, Store, UsersRound } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { PRESETS, type PresetKey } from '@/lib/shared/periods';
@@ -183,7 +183,7 @@ export function DangXemBar({ filters, deptLabel, canTeam, canBoPhan, section }: 
       {has('van-phong') ? <VanPhongChip /> : dim('van-phong') && <DimChip icon={Building2} f="van-phong" value={branchName} />}
       {canTeam && (has('team') ? <HrTeamPicker section={section} /> : dim('team') && <DimChip icon={UsersRound} f="team" value={unit && !unit.branchOnly ? unit.name.split(' · ').pop() ?? unit.name : 'Mọi team'} />)}
       {has('trang-thai') ? <GlobalStatusFilter /> : dim('trang-thai') && <DimChip icon={ListFilter} f="trang-thai" value={statusShort} />}
-      {has('loc') && <LocChip />}
+      {has('loc') ? <LocChip /> : locRules.length > 0 && dim('loc') && <DimChip icon={Filter} f="loc" value={`${locRules.length} điều kiện lọc · chưa theo`} />}
       {changed && <button type="button" className="link tap text-[12.5px] font-semibold" onClick={() => { if (canBoPhan) setTeam('all'); setBranch(null); setHrUnit(null); setOrderStatus(DEFAULT_STATUS); if (has('loc')) setLocRules([]); }}>Đặt lại</button>}
       <span className="dang-xem-end">
         {dimmed.length > 0 && (() => {
