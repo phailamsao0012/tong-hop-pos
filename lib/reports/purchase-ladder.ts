@@ -119,13 +119,14 @@ export type LadderMember = { phone: string; /** Nhóm (Sale: Kháng sinh / Combo
 const member = (h: H[], group: LadderGroup): LadderMember => ({ phone: h[0].p, group, orders: h });
 
 /** Danh sách khách của một ô: step 0 = mọi khách T0; step k ≥ 1, mode "stopped" = đã tới T(k−1) nhưng chưa mua T(k); "reached" = đã tới T(k). */
-export async function ladderMembers(members: LadderMember[], opts: { group: string | null; step: number; mode: 'stopped' | 'reached' }) {
+export async function ladderMembers(members: LadderMember[], opts: { group: string | null; step: number; mode: 'stopped' | 'reached'; posIds: string[] }) {
   const k = opts.step;
   const matched = members.filter((m) => (!opts.group || m.group === opts.group)
     && (k <= 0 ? true : opts.mode === 'reached' ? m.orders.length > k : m.orders.length === k));
   // Mua gần đây trước; tối đa MAX_LIST khách mỗi lần để D1 không quá tải (lọc một Sale / kỳ ngắn hơn nếu cần đủ).
   const picked = [...matched].sort((a, b) => b.orders[b.orders.length - 1].t.localeCompare(a.orders[a.orders.length - 1].t)).slice(0, MAX_LIST);
-  const all = POS.map((x) => x.id);
+  // Tên khách và người đang cầm khách chỉ lấy ở các POS đang chọn (quy tắc POS là lớp tính đầu tiên, anh Vũ 12/11/2026).
+  const all = opts.posIds;
   const phones = picked.map((m) => m.phone);
   const [nets, names, assigned, users] = await Promise.all([
     byRowid<{ rid: number; net: number }>((q) => `SELECT rowid AS rid, ${NET} AS net FROM raw_pos_orders WHERE rowid IN (${q})`, picked.flatMap((m) => m.orders.map((o) => o.rid))),
@@ -155,7 +156,7 @@ export async function ladderMembers(members: LadderMember[], opts: { group: stri
 }
 const MAX_LIST = 5000;
 /** Trả bảng bậc thang cho giao diện: bỏ danh sách khách thô; có ?step= thì trả danh sách khách của ô đó. */
-export async function ladderResponse<T extends { members: LadderMember[] }>(res: T, p: URLSearchParams) {
+export async function ladderResponse<T extends { members: LadderMember[] }>(res: T, p: URLSearchParams, posIds: string[]) {
   const { members, ...rest } = res;
   if (!p.has('step')) return rest;
   // Nhóm của ô: một nhóm có trong danh sách khách (Sale: Kháng sinh / Combo; CSKH: tên thẻ sản phẩm), lạ thì coi như cả bảng.
@@ -163,7 +164,7 @@ export async function ladderResponse<T extends { members: LadderMember[] }>(res:
   const group = g && members.some((m) => m.group === g) ? g : null;
   const step = Math.max(0, Math.min(MAX_STEPS, Number(p.get('step')) || 0));
   const mode = p.get('mode') === 'reached' ? 'reached' : 'stopped';
-  return { group, step, mode, ...await ladderMembers(members, { group, step, mode }) };
+  return { group, step, mode, ...await ladderMembers(members, { group, step, mode, posIds }) };
 }
 const chunks = (list: string[]) => { const out: string[][] = []; for (let i = 0; i < list.length; i += 80) out.push(list.slice(i, i + 80)); return out; };
 
@@ -247,7 +248,7 @@ export function saleLadder(opts: { posIds: string[]; staffId?: string | null; gr
         AND o.seller_id IN ${teamSubquery('sale')}${opts.staffId ? ' AND o.seller_id=?' : ''}`).bind(...opts.posIds, startUtc, ...(opts.staffId ? [opts.staffId] : [])).all<{ p: string }>()).results.map((r) => r.p);
     const hist = await deliveredHistory(anchors, opts.posIds);
     const saleIds = new Set((await env.DB.prepare(teamSubquery('sale')!.slice(1, -1)).all<{ user_id: string }>()).results.map((r) => r.user_id));
-    // Khách mới Sale đưa về: T0 (đơn đã nhận đầu tiên, cả 6 POS) trong 6 tháng, ở POS đang chọn, do người bán thuộc Sale (hoặc đúng Sale đang lọc).
+    // Khách mới Sale đưa về: T0 (đơn đã nhận đầu tiên trên các POS đang chọn) trong 6 tháng, ở POS đang chọn, do người bán thuộc Sale (hoặc đúng Sale đang lọc).
     const cohort = [...hist.values()].filter((h) => h[0].t >= startUtc && opts.posIds.includes(h[0].pos) && (opts.staffId ? h[0].s === opts.staffId : saleIds.size ? saleIds.has(h[0].s ?? '') : true));
     // Chỉ cần nhóm của đơn T0 (lọc theo nhóm); không đọc thêm đơn mua tiếp.
     const groups = opts.group ? await groupsFor(cohort.map((h) => h[0])) : new Map<number, Set<LadderGroup>>();
@@ -280,7 +281,7 @@ export function saleGroupLadder(opts: { posIds: string[]; staffId?: string | nul
         AND o.seller_id IN ${teamSubquery('sale')}${opts.staffId ? ' AND o.seller_id=?' : ''}`).bind(...opts.posIds, opts.startUtc, opts.endUtc, ...(opts.staffId ? [opts.staffId] : [])).all<{ p: string }>()).results.map((r) => r.p);
     const hist = await deliveredHistory(anchors, opts.posIds);
     const saleIds = new Set((await env.DB.prepare(teamSubquery('sale')!.slice(1, -1)).all<{ user_id: string }>()).results.map((r) => r.user_id));
-    // T0 (đơn đã nhận đầu tiên, cả 6 POS) nằm trong kỳ, ở POS đang chọn, do người bán thuộc Sale (hoặc đúng Sale đang lọc).
+    // T0 (đơn đã nhận đầu tiên trên các POS đang chọn) nằm trong kỳ, ở POS đang chọn, do người bán thuộc Sale (hoặc đúng Sale đang lọc).
     const cohort = [...hist.values()].filter((h) => h[0].t >= opts.startUtc && h[0].t < opts.endUtc && opts.posIds.includes(h[0].pos)
       && (opts.staffId ? h[0].s === opts.staffId : saleIds.size ? saleIds.has(h[0].s ?? '') : true));
     const later = cohort.flatMap((h) => h.slice(1));

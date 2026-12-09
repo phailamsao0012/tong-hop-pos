@@ -14,5 +14,6 @@ export async function GET(request: Request) {
   const valid = new Set<string>(POS.map((x) => x.id));
   const requested = (p.get('posIds') ?? '').split(',').filter(Boolean);
   if (requested.some((id) => !valid.has(id))) return Response.json({ error: 'POS không hợp lệ.' }, { status: 400 });
-  return privateJson(user.role, await ladderResponse(await cskhLadder({ staffId, posIds: requested.length ? requested : [...valid] }), p), { headers: { 'Cache-Control': 'private, no-store' } });
+  const posIds = requested.length ? requested : [...valid];
+  return privateJson(user.role, await ladderResponse(await cskhLadder({ staffId, posIds }), p, posIds), { headers: { 'Cache-Control': 'private, no-store' } });
 }
