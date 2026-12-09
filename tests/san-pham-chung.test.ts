@@ -80,3 +80,12 @@ void test('bảng gọn: ký hiệu không trùng, luật nào cũng trỏ về 
   assert.equal(SP_BY_KH.BNC, undefined);
   assert.ok(!SP_HANG_BAN.some((s) => s.kh === 'QUA' || s.kh === 'PKI' || s.kh === 'XXX'));
 });
+
+void test('ký hiệu C: mã luôn 3 chữ, ảnh có thật trong public/sp, combo và thẻ đơn trỏ về mã có thật', async () => {
+  const { existsSync } = await import('node:fs');
+  const { SP_ANH, SP_COMBO, SEGMENT_KY_HIEU } = await import('../lib/shared/san-pham-chung');
+  for (const s of SP_CHUNG) assert.match(s.kh, /^[A-Z0-9]{3}$/, s.kh);
+  for (const kh of SP_ANH) assert.ok(existsSync(new URL(`../public/sp/${kh}.png`, import.meta.url)), kh);
+  for (const c of Object.values(SP_COMBO)) for (const m of c.mon) assert.ok(SP_BY_KH[m], m);
+  for (const kh of Object.values(SEGMENT_KY_HIEU)) assert.ok(SP_BY_KH[kh] || SP_COMBO[kh], kh);
+});

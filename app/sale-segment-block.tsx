@@ -14,6 +14,7 @@ import { ChartCard, DeltaPill, EmptyState, SkeletonTable, SortTh, TableWrap, del
 import { useApi } from './use-api';
 import { useState } from 'react';
 import { SegmentDetail } from './segment-detail';
+import { SegBadge } from './sp-badge';
 
 type Seg = typeof SEGMENT_KEYS[number];
 // Bộ thẻ mới 27/11/2026 (lib/pancake/order-segments.ts): thẻ theo thuốc chính từng POS, bỏ SK GK.
@@ -100,7 +101,7 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
               <thead><tr>
                 <SortTh k="name" label="Nhân viên" sort={sort} align="left" />
                 {segs.map((seg) => [
-                  <SortTh key={seg} k={seg} label={PRODUCT_SEGMENTS[seg]} sort={sort} />,
+                  <SortTh key={seg} k={seg} label={<span className="inline-flex items-center gap-1"><SegBadge seg={seg} />{PRODUCT_SEGMENTS[seg]}</span>} full={PRODUCT_SEGMENTS[seg]} sort={sort} />,
                   <SortTh key={`${seg}N`} k={`${seg}N`} label="Đơn" sort={sort} />,
                 ])}
                 <SortTh k="total" label="Tổng" sort={sort} />

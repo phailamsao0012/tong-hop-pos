@@ -11,6 +11,7 @@ import { SegmentedControl } from './ui-kit';
 import { useApi } from './use-api';
 import { usePosIds } from './pos-store';
 import { locLabel, setLocField, setLocRules, useLocRules } from './loc-store';
+import { SpBadge } from './sp-badge';
 
 const valueName = (f: LocField, v: string) => locValueName(f, v, { [v]: locLabel(f, v) });
 
@@ -40,7 +41,7 @@ function FieldRow({ f, rule, options }: { f: LocField; rule: LocRule | undefined
       <div className="flex flex-wrap items-center gap-1.5">
         {values.map((v) => (
           <span key={v} className={`loc-pill ${mode === 'out' ? 'is-out' : ''}`}>
-            <span className="max-w-52 truncate">{names[v] ?? valueName(f, v)}</span>
+            {f === 'product' && <SpBadge kh={v} />}<span className="max-w-52 truncate">{names[v] ?? valueName(f, v)}</span>
             <button type="button" className="tap" aria-label={`Bỏ ${names[v] ?? valueName(f, v)}`} onClick={() => set(mode, values.filter((x) => x !== v))}><X size={12} aria-hidden="true" /></button>
           </span>
         ))}

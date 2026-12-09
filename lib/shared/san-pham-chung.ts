@@ -102,3 +102,14 @@ export function spKhSql(nameCol: string): string {
 export function orderHasSpSql(alias: string, khs: readonly string[]): string {
   return `EXISTS (SELECT 1 FROM raw_pos_order_items sp WHERE sp.order_id=${alias}.id AND sp.is_bonus=0 AND sp.quantity>0 AND (${spKhSql('sp.name')}) IN (${khs.map(lit).join(',')}))`;
 }
+
+/** Ký hiệu C (anh Vũ ok 09/12/2026 16h19): ảnh sản phẩm 96px ở public/sp/<mã>.png. Mã chưa có ảnh thì hiện viên chữ theo màu nhóm. */
+export const SP_ANH = new Set(['BDD', 'BEN', 'CXK', 'DTX', 'DXT', 'FLO', 'GEN', 'GKC', 'GKL', 'GLU', 'GRW', 'HEP', 'KSU', 'MAZ', 'MCT', 'MGR', 'MNC', 'MRT', 'MTA', 'MVP', 'NMX', 'OXY', 'SBI', 'SVG', 'HH', 'MYC']);
+/** Combo (viên đậm): mã và các món bên trong. */
+export const SP_COMBO: Readonly<Record<string, { ten: string; mon: readonly string[] }>> = {
+  HH: { ten: 'Hô hấp (Flo-Doxy + Long đờm Brom)', mon: ['FLO', 'BRM'] },
+  CB2: { ten: 'CB2 (Bencid + Glucan)', mon: ['BEN', 'GLU'] },
+  MYC: { ten: 'Combo Oxytetra (Oxytetra + Bổ đậm đặc)', mon: ['OXY', 'BDD'] },
+};
+/** Thẻ đơn (lib/pancake/order-segments.ts) → ký hiệu hiện cạnh tên thẻ. Thẻ "Khác" không có ký hiệu. */
+export const SEGMENT_KY_HIEU: Readonly<Record<string, string>> = { gentadox: 'GEN', oxy: 'MYC', 'ho-hap': 'HH', 'sat-trung': 'CB2', 'flo-doxy': 'FLO', doxytylo: 'DXT' };

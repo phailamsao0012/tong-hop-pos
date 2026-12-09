@@ -612,6 +612,18 @@ table th { white-space: nowrap; font-weight: 600; font-size: 11.5px; letter-spac
   .loc-pill button { display: inline-grid; place-items: center; border-radius: 999px; padding: 2px; }
   .loc-pill button:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
   .loc-add { border: 1px dashed var(--line); border-radius: 999px; padding: 2px 8px; font-size: 12.5px; background: transparent; color: var(--ink-2); max-width: 100%; }
+  /* Ký hiệu C sản phẩm (app/sp-badge.tsx, anh Vũ ok 09/12/2026): ảnh + mã 3 chữ, màu theo nhóm lớn; combo là viên đậm. */
+  .sp-badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 8px; padding: 1px 7px 1px 2px; font-size: 11.5px; font-weight: 700;
+    letter-spacing: .02em; white-space: nowrap; vertical-align: middle; line-height: 18px; background: var(--sp-b, var(--t-gray-bg)); color: var(--sp-f, var(--t-gray)); }
+  .sp-badge .sp-img { width: 18px; height: 18px; border-radius: 5px; background: var(--surface) center / cover no-repeat; flex: none; }
+  .sp-c1 { --sp-b: var(--t-green-bg); --sp-f: var(--t-green); } .sp-c2 { --sp-b: var(--t-teal-bg); --sp-f: var(--t-teal); }
+  .sp-c3 { --sp-b: var(--t-purple-bg); --sp-f: var(--t-purple); } .sp-c4 { --sp-b: var(--t-orange-bg); --sp-f: var(--t-orange); }
+  .sp-c5 { --sp-b: var(--t-red-bg); --sp-f: var(--t-red); } .sp-c6 { --sp-b: var(--t-lime-bg); --sp-f: var(--t-lime); }
+  .sp-c7 { --sp-b: var(--t-orange-bg); --sp-f: var(--t-orange); } .sp-c8 { --sp-b: var(--t-gray-bg); --sp-f: var(--t-gray); }
+  .sp-c9 { --sp-b: var(--t-blue-bg); --sp-f: var(--t-blue); } .sp-c10 { --sp-b: var(--t-red-bg); --sp-f: var(--t-red); }
+  .sp-badge.sp-combo { border-radius: 999px; padding: 1px 9px 1px 2px; background: var(--primary); color: var(--primary-foreground, #fff); }
+  .sp-combo .sp-in { display: inline-flex; gap: 2px; }
+  .sp-combo .sp-img { border-radius: 999px; }
   .dang-xem-label { font-size: 12px; font-weight: 600; color: var(--ink-3); }
   .dang-xem-end { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; min-width: 0; }
   /* Bộ lọc trang này không dùng: mờ, không bấm được, rê chuột ghi "Trang này không lọc theo …". */
