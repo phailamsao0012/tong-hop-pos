@@ -8,11 +8,20 @@ export const HEAVY_TIMEOUT_MS = 60_000;
 
 // Một kho dùng chung qua globalThis: web (dist/server) và D1 của PC (dist/pc) là hai bản build riêng, mỗi bản có bản sao module này.
 const KEY = Symbol.for('thp.heavyQuery');
-const g = globalThis as { [KEY]?: AsyncLocalStorage<boolean> };
-const store = (g[KEY] ??= new AsyncLocalStorage<boolean>());
+// Giá trị: true = câu nặng, giới hạn HEAVY_TIMEOUT_MS; số = câu nặng với giới hạn riêng (việc nền, BACKGROUND_TIMEOUT_MS).
+const g = globalThis as { [KEY]?: AsyncLocalStorage<boolean | number> };
+const store = (g[KEY] ??= new AsyncLocalStorage<boolean | number>());
 /** Chạy fn với mọi câu D1 bên trong được coi là câu nặng. */
 export const heavyQuery = <T>(fn: () => T): T => store.run(true, fn);
-export const isHeavyQuery = () => store.getStore() === true;
+export const isHeavyQuery = () => { const v = store.getStore(); return v === true || typeof v === 'number'; };
+/** Giới hạn riêng của câu nặng đang chạy (việc nền); undefined = dùng HEAVY_TIMEOUT_MS. */
+export const heavyTimeoutMs = () => { const v = store.getStore(); return typeof v === 'number' ? v : undefined; };
+
+/** Giới hạn một câu của việc nền (đồng bộ, cron) trên luồng nặng: rộng hơn câu báo cáo vì lỗi giữa chừng làm lượt đồng bộ phải chạy lại. */
+export const BACKGROUND_TIMEOUT_MS = 300_000;
+/** Việc nền trên PC (bộ hẹn giờ đồng bộ, cron; đợt E 09/12/2026): mọi câu đọc đi luồng nặng r1–r2, không chiếm luồng của trang.
+ *  Câu bên trong tự gọi heavyQuery thì theo giới hạn câu báo cáo. */
+export const backgroundQuery = <T>(fn: () => T, timeoutMs = BACKGROUND_TIMEOUT_MS): T => store.run(timeoutMs, fn);
 
 /** Gộp lượt trùng: cùng khoá đang tính thì chờ chung kết quả, không chạy câu thứ hai. */
 export function singleFlight<T>() {

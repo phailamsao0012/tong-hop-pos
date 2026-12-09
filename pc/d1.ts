@@ -3,7 +3,7 @@
 // cho phép đọc song song); câu ghi, batch có ghi và exec đi qua một luồng ghi duy nhất. Kết quả, lỗi, meta giữ đúng dạng D1.
 import { Worker } from 'node:worker_threads';
 import { bindValue, handle, openConn, type Bound, type Conn, type Reply, type Request } from './d1-core';
-import { HEAVY_TIMEOUT_MS, isHeavyQuery } from '../lib/shared/heavy-query';
+import { HEAVY_TIMEOUT_MS, heavyTimeoutMs, isHeavyQuery } from '../lib/shared/heavy-query';
 import { SLOW_QUERY_MS, queryOrigin, slowQueryLine } from '../lib/shared/query-origin';
 
 export type PcD1Options = {
@@ -122,7 +122,7 @@ function logSlow(job: { req: Omit<Request, 'id'>; slow?: Slow; queued: number; s
   if (end - job.queued < SLOW_QUERY_MS) return;
   const r = job.req as { op?: { sql: string }; batch?: { sql: string }[]; exec?: string };
   const sql = r.op?.sql ?? r.batch?.[0]?.sql ?? r.exec ?? '';
-  job.slow.log(slowQueryLine({ origin: job.slow.origin, lane: label, sql, runMs: end - sent, waitMs: sent - job.queued, batch: r.batch?.length }));
+  job.slow.log(slowQueryLine({ origin: job.slow.origin, lane: label, sql, runMs: end - sent, waitMs: sent - job.queued, batch: r.batch?.length, at: end }));
 }
 
 function inlineLane(conn: Conn): Lane {
@@ -169,7 +169,7 @@ export async function openD1(file: string, opts: PcD1Options = {}): Promise<PcD1
     const heavy = isHeavyQuery();
     if (heavy) stats.heavy++;
     try {
-      return await (heavy ? least(heavyLanes()).run(req, opts.heavyTimeoutMs ?? HEAVY_TIMEOUT_MS, slow) : pick().run(req, undefined, slow));
+      return await (heavy ? least(heavyLanes()).run(req, heavyTimeoutMs() ?? opts.heavyTimeoutMs ?? HEAVY_TIMEOUT_MS, slow) : pick().run(req, undefined, slow));
     } catch (e) {
       if (!(e as { readonlyConn?: boolean }).readonlyConn) throw e;
       for (const s of sqls) learnedWrites.add(s);
