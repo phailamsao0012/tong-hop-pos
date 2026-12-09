@@ -3,7 +3,8 @@ import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { todayVn } from '@/lib/shared/report-time';
 import { bossReportData } from '@/lib/zalo/boss-data';
 import { isBossPage, type BossImage } from '@/lib/zalo/boss-report';
-import { BOSS_IMAGE_WIDTH, BossImageView, bossImageHeight } from '@/app/zalo-boss-image';
+import { BOSS_IMAGE_WIDTH, BossImageView, bossImageHeight, bossSpCodes } from '@/app/zalo-boss-image';
+import { loadSpIcons } from '@/app/zalo-sp-icons';
 import { loadZaloFonts } from '@/app/zalo-fonts';
 
 // Xem trước ảnh báo cáo tổng quan gửi sếp với số lúc này (anh Vũ 14/11/2026). Chỉ chủ hệ thống / giám đốc.
@@ -16,5 +17,5 @@ export async function GET(request: Request) {
   const part = p.get('part') === '2' ? 2 : 1, trang = p.get('trang'), page = isBossPage(trang) ? trang : undefined, morning = p.get('sang') === '1';
   const now = Date.now(), hour = new Date(now + 7 * 3600000).toISOString().slice(11, 13);
   const img: BossImage = { kind: 'bossReport', part, page, data: await bossReportData(todayVn(now), morning ? '08' : hour, morning, now) };
-  return new ImageResponse(<BossImageView img={img} />, { width: BOSS_IMAGE_WIDTH, height: bossImageHeight(img), fonts: await loadZaloFonts(), headers: { 'Cache-Control': 'private, no-store' } });
+  return new ImageResponse(<BossImageView img={img} spIcons={img.page === 'mkt' ? await loadSpIcons(new URL(request.url).origin, bossSpCodes(img.data)) : undefined} />, { width: BOSS_IMAGE_WIDTH, height: bossImageHeight(img), fonts: await loadZaloFonts(), headers: { 'Cache-Control': 'private, no-store' } });
 }

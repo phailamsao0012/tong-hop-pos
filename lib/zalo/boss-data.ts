@@ -10,7 +10,7 @@ import { env } from 'cloudflare:workers';
 import { POS } from '@/lib/shared/report-model';
 import { addDays, vnRangeUtc } from '@/lib/shared/report-time';
 import { revenueDate } from '@/lib/reports/stats';
-import { COUNTED_STAFF, teamSubquery } from '@/lib/teams/team';
+import { COUNTED_STAFF, MKT_STAFF, notSan, teamSubquery } from '@/lib/teams/team';
 import { WEB_TEAMS_KEY, parseWebTeams } from '@/lib/teams/web-teams';
 import { mktAnalytics } from '@/lib/reports/mkt-analytics';
 import { marketingOverview } from '@/lib/reports/marketing-overview';
@@ -21,6 +21,9 @@ import { KPI2_KEY, parseKpi2 } from '@/lib/kpi/kpi2';
 import { UNASSIGNED_TEAM } from '@/lib/teams/marketing-teams';
 import { loadPersonSplits, splitAmount } from '@/lib/zalo/team-pos-split';
 import { posCode } from '@/lib/shared/pos-short';
+import { spKhSql } from '@/lib/shared/san-pham-chung';
+import { mktClosedSql } from '@/lib/reports/mkt-closed';
+import { closedBySp, leadsBySp, spNewRows, type SpCostRow } from '@/lib/zalo/new-theo-sp';
 import { OUTSIDE_TEAM, carrierLabel, leadsSplit, shipMonthRows, type BossData, type CskhPosRow, type GoiCell, type MktPersonRow, type MktTeamRow, type PersonRow, type PosRow, type SalePosRow, type TeamRow } from '@/lib/zalo/boss-report';
 
 const NET = 'COALESCE(o.net_total,COALESCE(o.current_total,0)-COALESCE(o.total_discount,0))';
@@ -217,6 +220,19 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
   const webPeople = new Map(((wToday?.byMarketer ?? []) as WebM[]).map((x) => [x.marketerId, x]));
   const mktPeople: MktPersonRow[] = mToday.people.map((p) => ({ id: p.id, name: p.name, team: teamName(p.teamId), cost: p.cost, newNet: p.newNet,
     leads: Number(webPeople.get(p.id)?.createdNewPhones ?? 0), closed: Number(webPeople.get(p.id)?.newConfirmed ?? 0) }));
+  // TL chốt theo sản phẩm (việc 10, anh chọn cách a 09/12/2026; lib/zalo/new-theo-sp.ts). Hai câu đọc gọn trong khoảng giờ báo cáo:
+  // chi phí theo sản phẩm trên sheet trong ngày (ad_costs, chỉ mục theo ngày) và các cặp (đơn New, món) của đơn tạo trong khoảng đó
+  // (cùng phạm vi đơn New của trang Marketing). Không thêm chỉ mục. Lỗi thì ảnh bỏ bảng, không chặn báo cáo.
+  const bySp = await (async () => {
+    const [costs, pairs] = await db.batch([
+      db.prepare("SELECT marketer_id AS marketerId, campaign AS product, SUM(amount) AS cost FROM ad_costs WHERE day=? AND marketer_id NOT LIKE 'sheet:%' GROUP BY 1, 2").bind(day),
+      db.prepare(`SELECT DISTINCT o.id AS id, ${spKhSql('i.name')} AS kh FROM raw_pos_orders o JOIN raw_pos_order_items i ON i.order_id=o.id
+        WHERE o.pos_id IN (${ph}) AND o.created_at>=? AND o.created_at<? AND NULLIF(TRIM(o.marketer_id),'') IS NOT NULL AND o.marketer_id IN ${MKT_STAFF}${notSan('o.marketer_id')}
+          AND o.seller_id IN ${sale} AND ${mktClosedSql('o')} AND i.is_bonus=0 AND i.quantity>0`).bind(...posIds, dayR.startUtc, cut),
+    ]);
+    const people = ((wToday?.byMarketer ?? []) as WebM[]).map((x) => ({ marketerId: x.marketerId, leads: Number(x.createdNewPhones ?? 0) }));
+    return spNewRows(leadsBySp(people, costs.results as SpCostRow[]), closedBySp(pairs.results as { id: string; kh: string | null }[]));
+  })().catch(() => null);
   // KPI số cả bộ phận: dòng "dept:mkt" nếu đặt; không thì cộng KPI số các team (team chưa đặt thì cộng KPI số từng người).
   const leadsGoalAll = leadsOf('dept:mkt') || mktTeamRows.reduce((a, t) => a + (t.leadsGoal ?? 0), 0) || null;
 
@@ -243,7 +259,7 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
       byPos: c.byPos.map((r): CskhPosRow => ({ name: r.name, net: r.net, prevNet: r.prevNet, orders: r.orders })), cells: c.cells, goals: c.goals },
     mkt: { kpi: { goal: goalOfDept('mkt'), monthNet: (mMonth ?? mToday).current.newNet, todayNet: mToday.current.newNet }, leads: webLeads(wToday), monthLeads: webLeads(wMonth ?? wToday),
       leadsGoal: leadsGoalAll, cost: mToday.current.cost,
-      leadsByPos: leadsSplit(posLeads.map((x) => ({ code: x.code, n: webLeads(x.w) }))), prevNewNet: mPrev.current.newNet, prevLeads: webLeads(wPrev), costAt: (costRow.results as { at: string | null }[])[0]?.at ?? null, teams: mktTeamRows, people: mktPeople },
+      leadsByPos: leadsSplit(posLeads.map((x) => ({ code: x.code, n: webLeads(x.w) }))), prevNewNet: mPrev.current.newNet, prevLeads: webLeads(wPrev), costAt: (costRow.results as { at: string | null }[])[0]?.at ?? null, teams: mktTeamRows, people: mktPeople, ...(bySp ? { bySp } : {}) },
     pos: posRows,
     ship: { packed: ship?.total.orders ?? 0, closed: company.orders, vtp: ship?.rows.find((r) => r.carrier === 'VTP')?.orders ?? 0, spx: ship?.rows.find((r) => r.carrier === 'SPX')?.orders ?? 0,
       others: (ship?.rows ?? []).filter((r) => r.carrier !== 'VTP' && r.carrier !== 'SPX' && r.orders > 0).map((r) => ({ name: r.carrier, orders: r.orders })),

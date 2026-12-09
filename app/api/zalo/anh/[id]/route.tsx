@@ -7,7 +7,8 @@ import {
   morningImageHeight,
 } from '@/app/zalo-morning-image';
 import { BossSlotImage, SLOT_IMAGE_WIDTH, bossSlotImageHeight } from '@/app/zalo-slot-image';
-import { BOSS_IMAGE_WIDTH, BossImageView, bossImageHeight } from '@/app/zalo-boss-image';
+import { BOSS_IMAGE_WIDTH, BossImageView, bossImageHeight, bossSpCodes } from '@/app/zalo-boss-image';
+import { loadSpIcons } from '@/app/zalo-sp-icons';
 import type { MorningReport } from '@/lib/zalo/morning-report';
 import type { BossSlotReport } from '@/lib/zalo/slot-report';
 import type { BossImage } from '@/lib/zalo/boss-report';
@@ -63,7 +64,7 @@ const drawn = new Map<string, { png: ArrayBuffer; at: number }>();
 const png = (body: ArrayBuffer) => new Response(body, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=86400' } });
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const id = (await params).id, now = Date.now();
@@ -73,7 +74,7 @@ export async function GET(
   if (!report) return new Response('Ảnh đã hết hạn.', { status: 404 });
   const opts = { fonts: await loadFonts() };
   const image = 'kind' in report && report.kind === 'goi' ? new ImageResponse(<GoiImageView r={report} />, { width: GOI_IMAGE_WIDTH, height: goiHeight(report), ...opts })
-    : 'kind' in report && report.kind === 'bossReport' ? new ImageResponse(<BossImageView img={report} />, { width: BOSS_IMAGE_WIDTH, height: bossImageHeight(report), ...opts })
+    : 'kind' in report && report.kind === 'bossReport' ? new ImageResponse(<BossImageView img={report} spIcons={report.page === 'mkt' ? await loadSpIcons(new URL(request.url).origin, bossSpCodes(report.data)) : undefined} />, { width: BOSS_IMAGE_WIDTH, height: bossImageHeight(report), ...opts })
     : 'kind' in report && report.kind === 'bossSlot' ? new ImageResponse(<BossSlotImage r={report} />, { width: SLOT_IMAGE_WIDTH, height: bossSlotImageHeight(report), ...opts })
     : new ImageResponse(<MorningImage r={report as MorningReport} />, { width: MORNING_IMAGE_WIDTH, height: morningImageHeight(report as MorningReport), ...opts });
   const body = await image.arrayBuffer();

@@ -6,12 +6,13 @@ import {
   BOSS_CANCEL_RED, BOSS_CLOSE_RED, BOSS_RETURN_RED, COACH_MIN_BASE, closeRate, coach, coachMkt, leadsSplitLines, money, num, prevWordOf, rateText, rateVsPrev, rateVsText, vsPrev, vsText, warnings,
   pct, bossPagesAt, type BossData, type BossImage, type BossPage, type ShipByPos, type ShipPosRow, type TeamRow } from '@/lib/zalo/boss-report';
 import { POS_SHORT } from '@/lib/shared/pos-short';
+import { SP_CHUA_RO, spRowsFit, type SpNewRow } from '@/lib/zalo/new-theo-sp';
 
 export const BOSS_IMAGE_WIDTH = 1080;
 const C = { ink: '#14231c', muted: '#5f6f67', line: '#e3ebe6', soft: '#f2f6f3', green: '#2f6b4f', good: '#2e7d32', bad: '#c62828', badSoft: '#fdecea', barBg: '#e3e9e5', head: '#d6efe3' };
 const PAD = 44;
-const H = { subLine: 20, posNote: 44, mktNote: 40, head: 150, top: 250, secTitle: 48, cards: 150, th: 50, tr: 54, foot: 96, foot1: 150, shipNote: 30, shipOther: 84, gap: 30, warn: 64, people: 410, ship: 170 };
-const MAX_TEAMS = 12, MAX_POS = 8, MAX_MKT = 7;
+const H = { spNote: 56, subLine: 20, posNote: 44, mktNote: 40, head: 150, top: 250, secTitle: 48, cards: 150, th: 50, tr: 54, foot: 96, foot1: 150, shipNote: 30, shipOther: 84, gap: 30, warn: 64, people: 410, ship: 170 };
+const MAX_TEAMS = 12, MAX_POS = 8, MAX_MKT = 7, MAX_SP = 8;
 /** Cộng số về các team MKT lớn hơn tổng (một SĐT về từ nhiều team: mỗi team đếm, tổng đếm 1 lần) → chú thích nhỏ dưới bảng (anh Vũ 16/11/2026). */
 export const mktLeadsNote = (d: Pick<BossData, 'mkt'>) => { const sum = d.mkt.teams.reduce((a, t) => a + t.leads, 0); return sum > d.mkt.leads ? `Cộng các team ${num(sum)} số, lớn hơn tổng ${num(d.mkt.leads)} số về: một SĐT về từ nhiều team được đếm ở mỗi team, tổng chỉ đếm 1 lần.` : null; };
 
@@ -61,7 +62,8 @@ function SmallCard({ label, value, sub, red, width }: { label: string; value: st
 }
 /** Ô bảng có màu (mẫu rút gọn): chữ, màu chữ, nền đỏ nhạt khi chốt dưới ngưỡng; extra = số nhỏ cạnh số chính (vd "+12" cạnh số new);
  *  sub = các dòng chữ nhỏ dưới số (vd số new theo POS "OXY 60 · SVG 30", 04/12/2026), hàng cao theo số dòng (mktRowH). */
-type Cell = { t: string; tone?: string; red?: boolean; extra?: { t: string; tone: string }; sub?: string[] };
+type Cell = { t: string; tone?: string; red?: boolean; extra?: { t: string; tone: string }; sub?: string[];
+  /** Ký hiệu C trước tên (việc 10, 09/12/2026): mã 3 chữ, kèm ảnh sản phẩm khi có địa chỉ ảnh. */ sp?: { kh: string; src?: string } };
 /** textCols: các cột chữ (tên người, team, hãng): một dòng, dài quá thì cắt "…" chứ không tràn đè cột bên (anh Vũ 01/12/2026). Ô số giữ nguyên. */
 function RichTable({ head, rows, widths, textCols = [0], rowH = H.tr }: { head: string[]; rows: Cell[][]; widths: number[]; textCols?: number[]; rowH?: number }) {
   const cell = (i: number) => ({ width: `${widths[i]}%`, justifyContent: i === 0 ? 'flex-start' : 'flex-end', paddingLeft: 10, paddingRight: 10, alignItems: 'center', overflow: 'hidden' } as const);
@@ -73,6 +75,12 @@ function RichTable({ head, rows, widths, textCols = [0], rowH = H.tr }: { head: 
         <Box key={ri} style={{ height: rowH, borderBottom: `1px solid ${C.line}`, fontSize: 22, background: '#fff' }}>
           {r.map((c, i) => {
             const main = [
+              c.sp ? <Box key="sp" style={{ alignItems: 'center', marginRight: 10, flexShrink: 0 }}>
+                {/* Ảnh Zalo vẽ bằng satori: chỉ hiểu thẻ img, không dùng next/image được. */}
+                {/* eslint-disable-next-line next/no-img-element */}
+                {c.sp.src ? <img src={c.sp.src} alt="" width={32} height={32} style={{ borderRadius: 8, marginRight: 6 }} /> : null}
+                <span style={{ fontSize: 15, fontWeight: 700, color: C.green, background: C.soft, borderRadius: 6, padding: '2px 6px', whiteSpace: 'pre' }}>{c.sp.kh}</span>
+              </Box> : null,
               <span key="t" style={textCols.includes(i) ? clip : { whiteSpace: 'pre' }}>{c.t}</span>,
               c.extra ? <span key="x" style={{ color: c.extra.tone, fontSize: 18, fontWeight: 700, marginLeft: 8, whiteSpace: 'pre' }}>{c.extra.t}</span> : null,
             ];
@@ -236,8 +244,9 @@ function Part2({ d }: { d: BossData }) {
   );
 }
 
-export function BossImageView({ img }: { img: BossImage }) {
-  if (img.page) return <PageView page={img.page} d={img.data} />;
+/** spIcons: ảnh sản phẩm { mã: data URI } (app/zalo-sp-icons.ts); thiếu mã nào thì ô đó chỉ ghi mã chữ. */
+export function BossImageView({ img, spIcons }: { img: BossImage; spIcons?: Record<string, string> }) {
+  if (img.page) return <PageView page={img.page} d={img.data} spIcons={spIcons} />;
   return img.part === 1 ? <Part1 d={img.data} /> : <Part2 d={img.data} />;
 }
 
@@ -266,7 +275,7 @@ function pageHeight(page: BossPage, d: BossData) {
     case 'sale': return base + H.top + H.gap + tableH(Math.min(MAX_POS, d.sale.byPos?.length ?? 0)) + tableH(saleTeams(d).length) + tableH(topSale(d).length) + H.warn;
     case 'cskh': return base + H.top + H.gap + tableH(Math.min(MAX_POS, d.cskh.byPos?.length ?? 0)) + tableH(cskhTeams(d).length) + tableH(topCskh(d).length);
     case 'mkt': return base + H.top + mktTileExtra(d) + H.gap + H.secTitle + H.th + Math.max(1, Math.min(MAX_MKT, d.mkt.teams.length)) * mktRowH(d) + H.gap
-      + (mktLeadsNote(d) ? H.mktNote : 0) + tableH(topMkt(d).length) + H.warn + (posLegend(d) ? H.posNote : 0);
+      + (mktLeadsNote(d) ? H.mktNote : 0) + spTableH(d) + tableH(topMkt(d).length) + H.warn + (posLegend(d) ? H.posNote : 0);
     default: return d.ship.byPos
       ? base + H.cards + H.gap + tableH(d.ship.byPos.rows.length + 1) + (shipOtherText(d.ship.byPos) ? H.shipOther : 0) + (d.ship.month?.length ? tableH(d.ship.month.length) : 0) + H.shipNote
       : base + H.cards + H.gap + tableH(carriers(d).length) + (d.ship.month?.length ? tableH(d.ship.month.length) + H.shipNote : 0);
@@ -286,6 +295,12 @@ export const posLegend = (d: BossData) => {
   const parts = Object.values(POS_SHORT).filter((p) => used.has(p.code)).map((p) => `${p.code} ${p.name}`);
   return parts.length ? ` Số new theo POS: ${parts.join(', ')}; mỗi POS đếm riêng nên cộng các POS có thể lớn hơn tổng.` : '';
 };
+/** Bảng TL chốt theo sản phẩm (việc 10): chỉ có khi số có bySp; tối đa MAX_SP dòng (phần dư gộp "sản phẩm khác"). */
+const spRows = (d: BossData) => (d.mkt.bySp?.length ? spRowsFit(d.mkt.bySp, MAX_SP) : []);
+const spTableH = (d: BossData) => (d.mkt.bySp ? tableH(spRows(d).length) + H.spNote : 0);
+const spCell = (r: SpNewRow, icons?: Record<string, string>): Cell => ({ t: r.ten, ...(r.kh && r.kh !== SP_CHUA_RO ? { sp: { kh: r.kh, src: icons?.[r.kh] } } : {}) });
+/** Mã sản phẩm có trên ảnh MKT (để route tải trước ảnh sản phẩm). */
+export const bossSpCodes = (d: BossData) => spRows(d).map((r) => r.kh).filter((kh) => kh && kh !== SP_CHUA_RO);
 const tone = (v: number | null, fmt?: (n: number) => string): Cell => { const t = vsText(v, fmt); return { t, tone: toneOf(v, t) }; };
 const redRate = (r: number | null, base: number) => r != null && base >= COACH_MIN_BASE && r < BOSS_CLOSE_RED;
 const empty = (n: number): Cell[][] => [[{ t: 'Chưa có số' }, ...Array.from({ length: n - 1 }, () => ({ t: '' }))]];
@@ -381,7 +396,7 @@ function CskhPage({ d }: { d: BossData }) {
   );
 }
 
-function MktPage({ d }: { d: BossData }) {
+function MktPage({ d, spIcons }: { d: BossData; spIcons?: Record<string, string> }) {
   const pw = prevWordOf(d), so = `so ${pw}`;
   const nv = vsPrev(d.mkt.kpi.todayNet, d.mkt.prevNewNet), lv = vsPrev(d.mkt.leads, d.mkt.prevLeads);
   const closedAll = d.mkt.teams.reduce((a, t) => a + t.closed, 0), rate = closeRate({ base: d.mkt.leads, closed: closedAll });
@@ -409,6 +424,13 @@ function MktPage({ d }: { d: BossData }) {
         {note ? <Txt style={{ height: H.mktNote, paddingTop: 8, fontSize: 16, color: C.muted }}>{note}</Txt> : null}
         <Gap />
       </Col>
+      {d.mkt.bySp ? <Col>
+        <Title>TL CHỐT THEO SẢN PHẨM</Title>
+        <RichTable head={['Sản phẩm', 'Chi phí', 'Số new', 'Đơn chốt', 'TL chốt']} widths={[46, 14, 13, 13, 14]} textCols={[0]}
+          rows={spRows(d).length ? spRows(d).map((r) => { const rt = pct(r.closed, r.leads); return [spCell(r, spIcons), { t: r.cost ? money(r.cost) : '–' }, { t: num(r.leads) }, { t: num(r.closed) }, { t: r.kh === SP_CHUA_RO ? '–' : rateText(rt), red: r.kh !== SP_CHUA_RO && redRate(rt, r.leads) }]; }) : empty(5)} />
+        <Txt style={{ height: H.spNote, paddingTop: 8, fontSize: 16, color: C.muted }}>Số new chia theo sản phẩm marketer chạy (sheet CPQC), ước tính khi chạy nhiều sản phẩm. Đơn chốt: đơn New có món đó (đơn nhiều món tính từng món). Chưa rõ: chưa có dòng sheet hoặc tên không khớp.</Txt>
+        <Gap />
+      </Col> : null}
       <Table title={`TOP ${TOP} MARKETING`} head={['Marketer', 'Team', 'Chi phí', 'DT New', 'Số new', 'TL chốt']} widths={[40, 18, 10, 12, 9, 11]} rows={top} textCols={[0, 1]} />
       <Note bad={!!c}>{c ? `Cần kèm: ${c.name} · chốt ${rateText(c.rate, 0)} / ${num(c.leads)} số new` : 'Cần kèm: không có'}</Note>
     </Frame>
@@ -469,12 +491,12 @@ function ShipPage({ d }: { d: BossData }) {
   );
 }
 
-function PageView({ page, d }: { page: BossPage; d: BossData }) {
+function PageView({ page, d, spIcons }: { page: BossPage; d: BossData; spIcons?: Record<string, string> }) {
   switch (page) {
     case 'tong': return <Overview d={d} />;
     case 'sale': return <SalePage d={d} />;
     case 'cskh': return <CskhPage d={d} />;
-    case 'mkt': return <MktPage d={d} />;
+    case 'mkt': return <MktPage d={d} spIcons={spIcons} />;
     default: return <ShipPage d={d} />;
   }
 }
