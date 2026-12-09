@@ -7,7 +7,8 @@ import { setPancakeTransport } from '../lib/pancake/pancake';
 import { POS } from '../lib/shared/report-model';
 
 void test('G9 + quét liên tục (03/12/2026): xong vòng là lượt sau bắt đầu vòng mới, giữ tiến độ lần đầu', async (t) => {
-  const start = Date.parse('2026-10-18T00:00:00Z'), hour = 3600000;
+  // A5 (09/12/2026): duyệt khách cũ chỉ chạy 22h30–05h30 VN, nên các lượt dưới đây chạy từ 23h VN.
+  const start = Date.parse('2026-10-17T16:00:00Z'), hour = 3600000;
   t.mock.timers.enable({ apis: ['Date'], now: start });
   const initial: CustomerCursor = { page: 1, total: 0, startedAt: new Date(start).toISOString(),
     windowEnd: start / 1000, windowDays: 1, fetched: 0 };
@@ -48,5 +49,12 @@ void test('G9 + quét liên tục (03/12/2026): xong vòng là lượt sau bắt
     // Vòng duyệt lại cho dữ liệu y hệt vòng mới tinh (không ghi lệch dữ liệu).
     const fresh = await run({ page: 1, total: completed.total, firstCompletedAt: completed.firstCompletedAt }, soon);
     assert.deepEqual(next.snapshot, fresh.snapshot);
+    // Ban ngày (10h VN): không duyệt khách cũ, con trỏ giữ nguyên để đêm chạy tiếp, không báo còn việc khách.
+    const day = await run(completed, Date.parse('2026-10-18T03:00:00Z'));
+    assert.deepEqual(day.next, completed);
+    assert.ok(!day.result.stages.customers_backfill);
+    const dayHalf = await run({ ...initial, page: 3 }, Date.parse('2026-10-18T03:00:00Z'));
+    assert.equal(dayHalf.next.page, 3);
+    assert.ok(!dayHalf.result.stages.customers_backfill);
   } finally { setPancakeTransport(async () => { throw new Error('Transport closed'); }); }
 });
