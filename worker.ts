@@ -21,7 +21,8 @@ import { maybeNightlyBackup } from '@/lib/ops/backup';
 import { demoBlocked, installDemo, isDemo } from '@/lib/demo/mode';
 import { isReadOnly, readOnlyBlocked } from '@/lib/ops/read-only';
 import { checkScheduler } from '@/lib/bot/watch';
-import { WARM_BUDGET_MS, WARM_PATHS, pickWarm, warmBody, type RecentReport } from '@/lib/reports/report-warm';
+import { WARM_BUDGET_MS, WARM_PATHS, WARM_RECENT_MS, WARM_ROUTE_PATHS, pickWarm, recentKey, warmBody, type RecentReport } from '@/lib/reports/report-warm';
+import { heavyQuery } from '@/lib/shared/heavy-query';
 import { isLongPending } from '@/lib/ops/long-response';
 import { readDataVersion } from '@/lib/ops/data-version';
 
@@ -166,9 +167,10 @@ async function cachedReport(request: Request, env: Cloudflare.Env, ctx: Executio
   // Khóa gồm cả vai trò và nguồn team (Pancake / web nhân sự): một số báo cáo che bớt số theo vai trò (vd. đơn chia CSKH chỉ chủ hệ thống / giám đốc thấy).
   // URL đã được phân quyền thu hẹp (POS/nhóm của tài khoản) trước khi tới đây.
   // CACHE_GEN: đổi khi đổi dạng / phạm vi dữ liệu trả về (vd. che SĐT 11/10/2026) để bản lưu từ trước khi lên bản không còn được trả (QA L5).
-  const { key, staleKey } = cacheKeys(user.role, version, request.url, cacheScopeFor(user, pathname));
+  const scope = cacheScopeFor(user, pathname);
+  const { key, staleKey } = cacheKeys(user.role, version, request.url, scope);
   const { origin } = new URL(request.url);
-  if (WARM_PATHS.has(pathname)) rememberRecent(request.url, user.role);
+  if (WARM_PATHS.has(pathname)) rememberRecent(request, user.role, scope, pathname);
   const hit = reportCache.get(key);
   if (hit && Date.now() - hit.at < REPORT_CACHE_TTL_MS) return replay(hit, 'hit');
   const waiting = inflight.get(key);
@@ -229,10 +231,27 @@ async function cachedReport(request: Request, env: Cloudflare.Env, ctx: Executio
 // Trên PC (một tiến trình) hiệu quả trọn vẹn; trên Cloudflare chỉ giúp khi cron chạy cùng trạm với người xem.
 const RECENT_MAX = 100;
 const recentReports = new Map<string, RecentReport>();
-function rememberRecent(url: string, role: string) {
-  recentReports.delete(url);
-  if (recentReports.size >= RECENT_MAX) recentReports.delete(recentReports.keys().next().value!);
-  recentReports.set(url, { url, role, at: Date.now() });
+// Báo cáo làm nóng bằng route (WARM_ROUTE_PATHS, A2 09/12/2026): giữ cookie phiên của lượt xem gần nhất, chỉ trong bộ nhớ tiến trình,
+// xoá cùng mục khi quá WARM_RECENT_MS hoặc bị đẩy ra. Lượt có ghi nhật ký (xuất, xem toàn bộ) không làm nóng.
+const recentCookies = new Map<string, string>();
+function rememberRecent(request: Request, role: string, scope: string, pathname: string) {
+  const url = request.url;
+  const key = recentKey(role, scope, url);
+  recentReports.delete(key);
+  if (recentReports.size >= RECENT_MAX) { const old = recentReports.keys().next().value!; recentReports.delete(old); recentCookies.delete(old); }
+  recentReports.set(key, { key, url, role, scope, at: Date.now() });
+  const cookie = request.headers.get('cookie');
+  if (WARM_ROUTE_PATHS.has(pathname) && cookie && !classifyApi('GET', pathname, new URL(url).searchParams)) recentCookies.set(key, cookie);
+  else recentCookies.delete(key);
+}
+/** Tính lại một báo cáo bằng đúng route, với phiên người vừa xem, trên luồng đọc nặng của PC. Không phải 200 thì bỏ. */
+async function warmByRoute(env: Cloudflare.Env, ctx: ExecutionContext, e: RecentReport): Promise<CachedResponse | null> {
+  const cookie = recentCookies.get(e.key);
+  if (!cookie) return null;
+  const req = new Request(e.url, { method: 'GET', headers: { cookie, accept: 'application/json' } });
+  const res = await heavyQuery(() => withSegLens(new URL(e.url), () => handler.fetch(req, env, ctx)));
+  if (res.status !== 200 || isLongPending(res)) { if (res.status === 401 || res.status === 403) recentCookies.delete(e.key); return null; }
+  return capture(res);
 }
 let warmedVersion = '';
 async function warmRecentReports(env: Cloudflare.Env, ctx: ExecutionContext) {
@@ -242,14 +261,18 @@ async function warmRecentReports(env: Cloudflare.Env, ctx: ExecutionContext) {
   warmedVersion = version;
   const started = Date.now();
   let done = 0;
+  // Bỏ mục quá hạn (cùng cookie) trước khi chọn.
+  for (const [k, e] of recentReports) if (started - e.at >= WARM_RECENT_MS) { recentReports.delete(k); recentCookies.delete(k); }
   for (const e of pickWarm([...recentReports.values()], started)) {
     if (Date.now() - started > WARM_BUDGET_MS) break;
-    const { key, staleKey } = cacheKeys(e.role, version, e.url);
+    const { key, staleKey } = cacheKeys(e.role, version, e.url, e.scope);
     if (reportCache.has(key) || inflight.has(key)) continue;
     try {
       const body = await warmBody(new URL(e.url));
-      if (!body) continue;
-      const entry: CachedResponse = { at: Date.now(), status: 200, headers: [['content-type', 'application/json'], ['cache-control', 'private, no-store']], body: new TextEncoder().encode(body).buffer as ArrayBuffer };
+      const entry: CachedResponse | null = body
+        ? { at: Date.now(), status: 200, headers: [['content-type', 'application/json'], ['cache-control', 'private, no-store']], body: new TextEncoder().encode(body).buffer as ArrayBuffer }
+        : await warmByRoute(env, ctx, e);
+      if (!entry) continue;
       remember(key, staleKey, entry);
       ctx.waitUntil(Promise.all([sharedPut(new URL(e.url).origin, key, entry), sharedPut(new URL(e.url).origin, staleKey, entry, STALE_MAX_MS / 1000)]).catch((error) => console.error('warm cache put failed', error)));
       done += 1;
