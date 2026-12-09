@@ -84,6 +84,17 @@ function likeMatch(text: string, pattern: string): boolean {
   return new RegExp(`^${re}$`, 'su').test(lowerAscii(text));
 }
 
+/** Bỏ dấu, chữ thường, bỏ khoảng trắng (đ → d) để so tên gõ tay. */
+export const spLoose = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, '');
+/** Tên gõ tay (cột Sản phẩm trên sheet CPQC, Đầu não 09/12/2026): cùng luật tên chung nhưng không phân biệt hoa thường, dấu,
+ *  khoảng trắng; extra là tên gọi riêng của sheet, chỉ xét khi luật chung không khớp. */
+export function spKhOfLoose(name: string, extra: readonly (readonly [string, readonly string[]])[] = []): string | null {
+  const n = spLoose(name);
+  if (!n) return null;
+  for (const [kh, likes] of [...SP_LUAT, ...extra]) if (likes.some((l) => likeMatch(n, spLoose(l)))) return kh;
+  return null;
+}
+
 /** Ký hiệu tên chung của một tên món (null = chưa xếp nhóm). */
 export function spKhOf(name: string): string | null {
   const n = name.trim();
