@@ -5,6 +5,7 @@
 import { segLensNow, withSeg } from './team-store';
 import { longWaitEnd, longWaitStart } from './long-wait';
 import { isReportApi, reportEnd, reportStart } from './view-log-client';
+import { shareInflight } from './inflight-share';
 
 const TIMEOUT_MS = 45000;
 const RETRY_DELAY_MS = 1500;
@@ -65,6 +66,8 @@ export function installApiFetch() {
     }
   };
 
+  const reports = shareInflight((u) => send(u, { cache: 'no-store' }, null, true));
+
   const flush = async () => {
     timer = 0;
     const items = queue.filter((p) => { if (p.signal?.aborted) { p.reject(p.signal.reason ?? new DOMException('Đã hủy.', 'AbortError')); return false; } return true; });
@@ -112,9 +115,10 @@ export function installApiFetch() {
       });
     }
     // Sổ lượt xem: đếm báo cáo đang tải để biết lúc trang tải xong (view-log-client).
+    // GET báo cáo cùng URL đang chạy thì dùng chung một request (A4, 09/12/2026); request chung không gắn signal của riêng ai.
     if (method === 'GET' && isReportApi(url)) {
       reportStart();
-      try { return await send(input, init, outer, true); } finally { reportEnd(); }
+      try { return typeof input === 'string' && Object.keys(init ?? {}).every((k) => k === 'cache' || k === 'signal') ? await reports.fetch(input, outer) : await send(input, init, outer, true); } finally { reportEnd(); }
     }
     return send(input, init, outer, method === 'GET');
   };

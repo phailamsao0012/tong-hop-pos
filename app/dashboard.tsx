@@ -1038,7 +1038,11 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
     if (user.role === 'mentor' && !user.teamScope) return;
     const tick = () => {
       void fetch(`/api/reports/cskh-badge?posIds=${encodeURIComponent(badgePosKey)}`, { cache: 'no-store' }).then((r) => r.ok ? r.json() as Promise<{ callsToday: number; over20: number }> : null).then((b) => { if (b) setCskhBadge(b); }).catch(() => undefined); };
-    tick(); const t = setInterval(tick, 120000); return () => clearInterval(t);
+    // Tab ẩn thì không hỏi (A4, 09/12/2026); hiện lại sau hơn 2 phút thì hỏi ngay một lần.
+    let last = Date.now();
+    const visibleTick = () => { if (document.visibilityState === 'visible' && Date.now() - last >= 120000) { last = Date.now(); tick(); } };
+    tick(); const t = setInterval(visibleTick, 120000); document.addEventListener('visibilitychange', visibleTick);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', visibleTick); };
   }, [user.role, user.teamScope, badgePosKey]);
   const [data, setData] = useState<Dataset>(emptyData);
   const [filters, setFilters] = useState<Filters>(() => ({

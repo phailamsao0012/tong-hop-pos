@@ -188,8 +188,13 @@ export function useApi<T>(rawUrl: string | null, options: { refreshMs?: number; 
         if (controller.signal.aborted) return;
         setState((s) => ({ ...s, loading: false, error: e instanceof Error ? e.message : 'Không tải được.' }));
       });
-    const timer = refreshMs > 0 ? window.setInterval(() => { if (document.visibilityState === 'visible') setTick((t) => t + 1); }, refreshMs) : 0;
-    return () => { controller.abort(); endRefresh(key); if (timer) window.clearInterval(timer); };
+    // Tự làm mới chỉ khi tab đang hiện (A4, 09/12/2026); tab ẩn quá một nhịp thì lúc hiện lại tải một lần.
+    const startedAt = Date.now();
+    const due = () => document.visibilityState === 'visible' && Date.now() - startedAt >= refreshMs;
+    const timer = refreshMs > 0 ? window.setInterval(() => { if (due()) setTick((t) => t + 1); }, refreshMs) : 0;
+    const onShow = () => { if (due()) setTick((t) => t + 1); };
+    if (refreshMs > 0) document.addEventListener('visibilitychange', onShow);
+    return () => { controller.abort(); endRefresh(key); if (timer) window.clearInterval(timer); if (refreshMs > 0) document.removeEventListener('visibilitychange', onShow); };
   }, [url, tick, refreshMs, keep, defer]);
   return { ...state, reload };
 }

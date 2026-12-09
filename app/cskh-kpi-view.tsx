@@ -115,7 +115,7 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
   const [refreshedAt, setRefreshedAt] = useState(() => new Date());
   useEffect(() => {
     if (month !== today.slice(0, 7)) return;
-    const timer = window.setInterval(() => { reloadProgress(); setRefreshedAt(new Date()); }, 60 * 60 * 1000);
+    const timer = window.setInterval(() => { if (document.visibilityState !== 'visible') return; reloadProgress(); setRefreshedAt(new Date()); }, 60 * 60 * 1000);
     return () => window.clearInterval(timer);
   }, [month, today, reloadProgress]);
 

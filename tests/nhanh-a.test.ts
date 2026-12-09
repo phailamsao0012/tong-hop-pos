@@ -53,3 +53,25 @@ void test('A1: số lần cuối trong trình duyệt hết hạn 24 giờ, khô
     assert.equal(snapshotAllowed(no), false, no);
   assert.equal(snapshotAllowed('/api/reports/staff-profiles-x'), true, 'chỉ chặn đúng tên đường dẫn');
 });
+
+void test('A4: GET báo cáo cùng URL đang chạy dùng chung một request; huỷ một nơi không huỷ nơi khác; xong thì lượt sau gọi lại', async () => {
+  const { shareInflight } = await import('../app/inflight-share');
+  let calls = 0;
+  let release!: () => void;
+  const gate = new Promise<void>((r) => { release = r; });
+  const s = shareInflight(async (url) => { calls++; await gate; return Response.json({ url, n: calls }); });
+  const a = new AbortController();
+  const p1 = s.fetch('/api/reports/overview?x=1', null);
+  const p2 = s.fetch('/api/reports/overview?x=1', a.signal);
+  const p3 = s.fetch('/api/reports/overview?x=2', null);
+  assert.equal(calls, 2); assert.equal(s.size(), 2);
+  a.abort();
+  await assert.rejects(p2, /abort/i);
+  release();
+  const [r1, r3] = await Promise.all([p1, p3]);
+  assert.equal((await r1.json() as { url: string }).url, '/api/reports/overview?x=1');
+  assert.equal((await r3.json() as { url: string }).url, '/api/reports/overview?x=2');
+  assert.equal(s.size(), 0);
+  await (await s.fetch('/api/reports/overview?x=1', null)).json();
+  assert.equal(calls, 3);
+});
