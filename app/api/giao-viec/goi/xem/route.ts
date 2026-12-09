@@ -1,10 +1,10 @@
 import { bossRoute } from '../../me/route';
-import { previewGoi } from '@/lib/zalo/goi/may-chu';
+import { previewItem } from '@/lib/zalo/goi/may-chu';
 
-// Xem trước ảnh tự chọn của gói trên số ảnh sếp đã lưu gần nhất. Không gửi tin nào.
+// Nút "Xem" cạnh từng mục của gói báo cáo: đúng tin người đó sẽ nhận, chưa gửi ai (ảnh lưu kho 3 ngày để trang hiện). Không quét đơn gốc.
 export async function POST(request: Request) {
   return bossRoute(request, async (db) => {
-    const body = await request.json().catch(() => null) as { custom?: unknown } | null;
-    return previewGoi(db, body?.custom);
+    const body = await request.json().catch(() => null) as { kind?: unknown; teams?: unknown; custom?: unknown } | null;
+    return previewItem(db, { kind: body?.kind ?? 'custom', teams: body?.teams, custom: body?.custom });
   });
 }

@@ -7,7 +7,12 @@ import { mktTeams } from '@/lib/teams/mkt-teams-source';
 import { listContacts, writeZaloSetting, DEFAULT_ZALO_SETTINGS, type Contact } from '@/lib/zalo/zalo-work';
 import { REPORT_SCHEDULE_KEY, parseReportSchedule, type ReportSchedule } from '@/lib/zalo/report-schedule';
 import { bossReportData } from '@/lib/zalo/boss-data';
-import type { BossData, BossImage } from '@/lib/zalo/boss-report';
+import { BOSS_YESTERDAY_PAGES, bossImages, type BossData, type BossImage } from '@/lib/zalo/boss-report';
+import { buildMorningReport, morningText, type MorningReport } from '@/lib/zalo/morning-report';
+import { formatIdleAlert, formatList, formatMeetingMessage, formatOverdue, type Task } from '@/lib/zalo/zalo-work';
+import { lowRateText } from '@/lib/zalo/low-rate';
+import { bossFiveOn } from '@/lib/zalo/zalo-tick';
+import type { GoiTeam } from '@/lib/zalo/goi/goi';
 import { ownerContacts } from '@/lib/zalo/alert-recipients';
 
 import { sendZaloPhoto, createZaloSender } from '@/lib/zalo/zalo';
@@ -23,9 +28,11 @@ export async function loadSchedule(db: D1Database): Promise<ReportSchedule> {
   return parseReportSchedule((await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(REPORT_SCHEDULE_KEY).first<{ value: string }>())?.value);
 }
 
+/** Ảnh trong kho ảnh Zalo (khoá zalo_img:<mã>): khoảng khoá theo chỉ mục chính, không quét cả app_settings. */
+const IMG_KEYS = "key>='zalo_img:' AND key<'zalo_img;'";
 /** Số ảnh sếp đã lưu gần nhất (ảnh theo giờ). Demo chưa có ảnh nào thì tính số ảo của giờ hiện tại (D1 demo, không phải web thật). */
 export async function latestBossData(db: D1Database, now = Date.now()): Promise<{ data: BossData; at: string } | null> {
-  const row = await db.prepare("SELECT value,updated_at FROM app_settings WHERE key LIKE 'zalo_img:%' AND json_extract(value,'$.kind')='bossReport' ORDER BY updated_at DESC LIMIT 1")
+  const row = await db.prepare(`SELECT value,updated_at FROM app_settings WHERE ${IMG_KEYS} AND json_extract(value,'$.kind')='bossReport' AND json_extract(value,'$.data.until') IS NOT NULL ORDER BY updated_at DESC LIMIT 1`)
     .first<{ value: string; updated_at: string }>().catch(() => null);
   if (row) { try { return { data: (JSON.parse(row.value) as BossImage).data, at: row.updated_at }; } catch { /* ảnh hỏng: coi như chưa có */ } }
   if (env.DEMO_MODE !== '1') return null;
@@ -122,4 +129,56 @@ function teamList(web: { id: string; name: string; dept: string }[], mkt: { id: 
   for (const c of contacts) if (c.team_id && (c.dept === 'sale' || c.dept === 'cskh') && !out.has(c.team_id)) out.set(c.team_id, { id: c.team_id, name: c.team_name || c.team_id, dept: c.dept });
   for (const g of Object.values(store.people)) for (const t of g.teams) if (!out.has(t.id)) out.set(t.id, { ...t });
   return [...out.values()].sort((a, b) => a.dept.localeCompare(b.dept) || a.name.localeCompare(b.name, 'vi'));
+}
+
+export const XEM_KINDS = ['boss', 'bossYesterday', 'morning', 'slots', 'overdue', 'meeting', 'idle', 'alerts', 'custom'] as const;
+export type XemKind = (typeof XEM_KINDS)[number];
+export type XemResult = { pages: string[]; texts: string[]; note: string };
+const vnTime = (iso: string) => new Date(Date.parse(iso) + 7 * 3600000).toISOString().replace('T', ' ').slice(0, 16).replace(/^(\d{4})-(\d{2})-(\d{2})/, '$3/$2');
+
+/** Mẫu dữ liệu báo cáo team khi kho chưa có ảnh của team đó (số mẫu, ghi rõ là mẫu). */
+function sampleMorning(team: GoiTeam, slot: string | null, today: string): MorningReport {
+  const days = Array.from({ length: 14 }, (_, i) => ({ day: addDays(today, i - 14), net: 18_000_000 + ((i * 7) % 5) * 2_000_000, orders: 20 + (i % 4), created: 50, createdClosed: 22 }));
+  return buildMorningReport({ team: team.name, dept: team.dept === 'cskh' ? 'cskh' : 'sale', today, days, monthNet: 240_000_000, goal: 600_000_000, workingDays: 26,
+    people: [{ name: 'Nhân viên mẫu 1', net: 9_000_000, orders: 10 }, { name: 'Nhân viên mẫu 2', net: 6_000_000, orders: 7 }, { name: 'Nhân viên mẫu 3', net: 3_000_000, orders: 4 }],
+    overdue: [{ who: 'Nhân viên mẫu 2', title: 'Gọi lại khách cũ' }], dueToday: [], ...(slot ? { slotHour: slot.slice(0, 2) } : {}) });
+}
+
+/** "Xem" cạnh từng mục của gói (anh Vũ 09/12/2026: "có demo xem trước khi tích vào luôn"): đúng tin người đó sẽ nhận, chưa gửi ai.
+ *  Ảnh: lấy ảnh đã lưu gần nhất trong kho 3 ngày; chưa có thì vẽ từ số ảnh sếp đã lưu hoặc số mẫu. Không quét đơn gốc. */
+export async function previewItem(db: D1Database, input: { kind?: unknown; teams?: unknown; custom?: unknown }, now = Date.now()): Promise<XemResult> {
+  const kind = (XEM_KINDS as readonly unknown[]).includes(input.kind) ? (input.kind as XemKind) : null;
+  if (!kind) throw new Error('Mục xem không hợp lệ.');
+  if (kind === 'custom') { const r = await previewGoi(db, input.custom, now); return { pages: r.pages, texts: [], note: `Số của mốc ảnh sếp gần nhất (${vnTime(r.at)}).` }; }
+  const today = todayVn(now);
+  const save = async (imgs: Parameters<typeof saveMorningImage>[1][]) => { const ids: string[] = []; for (const i of imgs) ids.push(await saveMorningImage(db, i, now)); return ids; };
+  if (kind === 'boss' || kind === 'bossYesterday') {
+    const yRow = kind === 'bossYesterday' ? await db.prepare(`SELECT value,updated_at FROM app_settings WHERE ${IMG_KEYS} AND json_extract(value,'$.kind')='bossReport' AND json_extract(value,'$.data.until') IS NULL ORDER BY updated_at DESC LIMIT 1`).first<{ value: string; updated_at: string }>().catch(() => null) : null;
+    const saved = yRow ? { data: (JSON.parse(yRow.value) as BossImage).data, at: yRow.updated_at } : await latestBossData(db, now);
+    if (!saved) throw new Error('Chưa có số ảnh sếp nào trong 3 ngày qua. Đợi tới mốc ảnh sếp kế tiếp.');
+    const list = kind === 'bossYesterday' ? bossImages(saved.data, true, BOSS_YESTERDAY_PAGES) : bossImages(saved.data, await bossFiveOn(db));
+    const note = kind === 'bossYesterday' && !yRow ? `Chưa có ảnh hôm qua trong kho: đây là các trang ảnh hôm qua vẽ từ số ảnh sếp gần nhất (${vnTime(saved.at)}).` : `Số của ảnh sếp lưu lúc ${vnTime(saved.at)}. ${list.length} ảnh, chữ kèm mỗi ảnh ở dưới.`;
+    return { pages: await save(list.map((x) => x.img)), texts: list.map((x) => x.text), note };
+  }
+  if (kind === 'morning' || kind === 'slots') {
+    const teams = (Array.isArray(input.teams) ? input.teams : []).slice(0, 6).filter((t): t is GoiTeam => !!t && typeof t === 'object' && typeof (t as GoiTeam).id === 'string' && typeof (t as GoiTeam).name === 'string');
+    if (!teams.length) throw new Error('Chọn ít nhất một team để xem báo cáo team.');
+    const pages: string[] = [], texts: string[] = [], notes: string[] = [];
+    for (const t of teams) {
+      const row = await db.prepare(`SELECT key,value,updated_at FROM app_settings WHERE ${IMG_KEYS} AND json_extract(value,'$.kind') IS NULL AND json_extract(value,'$.team')=? AND json_extract(value,'$.headline') ${kind === 'morning' ? "='Doanh số hôm qua'" : "LIKE 'Doanh số tới%'"} ORDER BY updated_at DESC LIMIT 1`)
+        .bind(t.name).first<{ key: string; value: string; updated_at: string }>().catch(() => null);
+      if (row) { pages.push(row.key.slice('zalo_img:'.length)); texts.push(morningText(JSON.parse(row.value) as MorningReport)); notes.push(`${t.name}: ảnh đã gửi lúc ${vnTime(row.updated_at)}`); continue; }
+      const r = sampleMorning(t, kind === 'slots' ? '12:00' : null, today);
+      pages.push(...await save([r])); texts.push(morningText(r)); notes.push(`${t.name}: chưa có ảnh trong 3 ngày qua, đây là ảnh mẫu (số mẫu)`);
+    }
+    return { pages, texts, note: notes.join(' · ') };
+  }
+  const task = (no: number, title: string, due: string): Task => ({ id: String(no), no, title, detail: '', assignee_id: '', assigner_id: '', parent_id: null, urgent: 0, due_date: due, status: 'dang_lam' as Task['status'], reason: '', created_at: '', updated_at: '', done_at: null });
+  const sample: Record<Exclude<XemKind, 'boss' | 'bossYesterday' | 'morning' | 'slots' | 'custom'>, string[]> = {
+    overdue: ['⚠️ Việc tới hạn hôm nay / quá hạn\n' + formatList([task(12, 'Gọi lại khách mẫu', today)]), 'Chậm tiến độ team\n' + formatOverdue([task(9, 'Nhân viên mẫu: Gửi báo giá', addDays(today, -2))])],
+    meeting: ['Nhắc họp\n' + formatMeetingMessage({ id: 'm', no: 3, title: 'Họp team mẫu', place: 'Phòng họp', start_at: new Date(now + 3600000).toISOString(), note: '', created_by: '', cancelled_at: null })],
+    idle: [formatIdleAlert('Nhân viên mẫu SALE', 75, '09:15')],
+    alerts: [lowRateText('Team mẫu', '10:30', [{ sellerId: 'a', name: 'Nhân viên mẫu 1', base: 12, closed: 3, rate: 25 }, { sellerId: 'b', name: 'Nhân viên mẫu 2', base: 10, closed: 3, rate: 30 }])],
+  };
+  return { pages: [], texts: sample[kind], note: 'Tin chữ mẫu (tên và số mẫu), đúng dạng tin người này sẽ nhận.' };
 }

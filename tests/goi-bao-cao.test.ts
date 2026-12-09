@@ -164,8 +164,20 @@ void test('API gói: chủ hệ thống lưu được, người được giao vi
     assert.equal((await put({ id: 'khong-co', goi })).status, 400);
     const before = (raw.prepare("SELECT COUNT(*) AS n FROM zalo_messages").get() as { n: number }).n;
     const xem = await XEM(new Request(`${url}/xem`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ custom: goi.custom }) }));
-    const pv = await xem.json() as { pages: string[]; text: string };
-    assert.equal(pv.pages.length, 1); assert.match(pv.text, new RegExp(`Doanh thu sale: ${money(800)}`));
+    const pv = await xem.json() as { pages: string[]; texts: string[] };
+    assert.equal(pv.pages.length, 1);
+    const saved = JSON.parse((raw.prepare('SELECT value FROM app_settings WHERE key=?').get(`zalo_img:${pv.pages[0]}`) as { value: string }).value) as GoiReport;
+    assert.equal(tile(saved, 'DOANH THU SALE')!.value, money(800));
+    // Nút "Xem" cạnh từng mục: ảnh sếp (từ số đã lưu), báo cáo team (chưa có ảnh: ảnh mẫu), tin chữ mẫu. Mục chưa tick cũng xem được.
+    const xemKind = async (body: object) => (await XEM(new Request(`${url}/xem`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }))).json() as Promise<{ pages: string[]; texts: string[]; note: string; error?: string }>;
+    const boss = await xemKind({ kind: 'boss' });
+    assert.equal(boss.pages.length, 2, 'chưa bật 5 ảnh: 2 ảnh như đang gửi'); assert.equal(boss.texts.length, 2);
+    const morning = await xemKind({ kind: 'morning', teams: [{ id: 'ta', name: 'Team A', dept: 'sale' }] });
+    assert.equal(morning.pages.length, 1); assert.match(morning.note, /ảnh mẫu/);
+    const y = await xemKind({ kind: 'bossYesterday' });
+    assert.ok(y.pages.length >= 1); assert.match(y.note, /Chưa có ảnh hôm qua/);
+    for (const kind of ['overdue', 'meeting', 'idle', 'alerts']) { const r = await xemKind({ kind }); assert.equal(r.pages.length, 0); assert.ok(r.texts[0].length > 10, kind); }
+    assert.match((await xemKind({ kind: 'morning', teams: [] })).error ?? '', /Chọn ít nhất một team/);
     assert.equal((raw.prepare("SELECT COUNT(*) AS n FROM zalo_messages").get() as { n: number }).n, before, 'xem trước không gửi tin');
     logout();
     const dir = await loginAs(raw, 'director');
