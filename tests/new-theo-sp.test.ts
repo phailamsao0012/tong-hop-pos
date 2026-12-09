@@ -94,3 +94,37 @@ void test('báo cáo sếp: bảng theo sản phẩm cộng đủ số new các 
   assert.ok(sumClosed >= newClosed && newClosed > 0, `đơn chốt theo món (${sumClosed}) không ít hơn đơn New (${newClosed}): đơn nhiều món tính từng món`);
   raw.close();
 });
+
+void test('so tên sheet không phân biệt hoa thường, dấu, khoảng trắng; Godkill → GKL', () => {
+  assert.equal(sheetKh('GENTADOX'), 'GEN');
+  assert.equal(sheetKh('gen ta dox'), 'GEN');
+  assert.equal(sheetKh('  Gentadox  '), 'GEN');
+  assert.equal(sheetKh('sieu vo gao'), 'SVG');
+  assert.equal(sheetKh('SIÊU VỎ GẠO'), 'SVG');
+  assert.equal(sheetKh('Godkill'), 'GKL');
+  assert.equal(sheetKh('GOD KILL'), 'GKL');
+});
+
+void test('sheet hôm nay chưa về: dùng sản phẩm ngày gần nhất có chi phí, không cộng chi phí, ghi phần prior', () => {
+  const m = leadsBySp(
+    [{ marketerId: 'a', leads: 10 }, { marketerId: 'b', leads: 4 }, { marketerId: 'c', leads: 3 }],
+    [{ marketerId: 'b', product: 'Megaroot', cost: 1_000_000 }],
+    [
+      { marketerId: 'a', product: 'Siêu vỏ gạo', cost: 900_000, day: '2026-12-01' }, // cũ hơn, bỏ
+      { marketerId: 'a', product: 'Gentadox', cost: 3_000_000, day: '2026-12-05' },
+      { marketerId: 'a', product: 'Megaroot', cost: 1_000_000, day: '2026-12-05' },
+      { marketerId: 'b', product: 'Gentadox', cost: 5_000_000, day: '2026-12-05' }, // b có dòng hôm nay: bỏ
+    ],
+  );
+  assert.equal(m.get('GEN')?.leads, 7.5);
+  assert.equal(m.get('GEN')?.prior, 7.5);
+  assert.equal(m.get('GEN')?.cost, 0);
+  assert.equal(m.get('MRT')?.leads, 2.5 + 4);
+  assert.equal(m.get('MRT')?.prior, 2.5);
+  assert.equal(m.get('MRT')?.cost, 1_000_000);
+  assert.equal(m.get('SVG'), undefined);
+  assert.equal(m.get(SP_CHUA_RO)?.leads, 3);
+  const rows = spNewRows(m, new Map());
+  assert.equal(rows.find((r) => r.kh === 'GEN')?.prior, 7.5);
+  assert.equal(rows.find((r) => r.kh === SP_CHUA_RO)?.prior, undefined);
+});

@@ -297,8 +297,9 @@ export const posLegend = (d: BossData) => {
 };
 /** Bảng TL chốt theo sản phẩm (việc 10): chỉ có khi số có bySp; tối đa MAX_SP dòng (phần dư gộp "sản phẩm khác"). */
 const spRows = (d: BossData) => (d.mkt.bySp?.length ? spRowsFit(d.mkt.bySp, MAX_SP) : []);
-const spTableH = (d: BossData) => (d.mkt.bySp ? tableH(spRows(d).length) + H.spNote : 0);
-const spCell = (r: SpNewRow, icons?: Record<string, string>): Cell => ({ t: r.ten, ...(r.kh && r.kh !== SP_CHUA_RO ? { sp: { kh: r.kh, src: icons?.[r.kh] } } : {}) });
+const spPrior = (d: BossData) => !!d.mkt.bySp?.some((r) => r.prior);
+const spTableH = (d: BossData) => (d.mkt.bySp ? tableH(spRows(d).length) + H.spNote + (spPrior(d) ? H.subLine + 4 : 0) : 0);
+const spCell = (r: SpNewRow, icons?: Record<string, string>): Cell => ({ t: r.prior ? `${r.ten} *` : r.ten, ...(r.kh && r.kh !== SP_CHUA_RO ? { sp: { kh: r.kh, src: icons?.[r.kh] } } : {}) });
 /** Mã sản phẩm có trên ảnh MKT (để route tải trước ảnh sản phẩm). */
 export const bossSpCodes = (d: BossData) => spRows(d).map((r) => r.kh).filter((kh) => kh && kh !== SP_CHUA_RO);
 const tone = (v: number | null, fmt?: (n: number) => string): Cell => { const t = vsText(v, fmt); return { t, tone: toneOf(v, t) }; };
@@ -428,6 +429,7 @@ function MktPage({ d, spIcons }: { d: BossData; spIcons?: Record<string, string>
         <Title>TL CHỐT THEO SẢN PHẨM</Title>
         <RichTable head={['Sản phẩm', 'Chi phí', 'Số new', 'Đơn chốt', 'TL chốt']} widths={[46, 14, 13, 13, 14]} textCols={[0]}
           rows={spRows(d).length ? spRows(d).map((r) => { const rt = pct(r.closed, r.leads); return [spCell(r, spIcons), { t: r.cost ? money(r.cost) : '–' }, { t: num(r.leads) }, { t: num(r.closed) }, { t: r.kh === SP_CHUA_RO ? '–' : rateText(rt), red: r.kh !== SP_CHUA_RO && redRate(rt, r.leads) }]; }) : empty(5)} />
+        {spPrior(d) ? <Txt style={{ height: H.subLine + 4, paddingTop: 6, fontSize: 16, fontWeight: 600, color: C.muted }}>* sản phẩm theo ngày gần nhất có chi phí (sheet hôm nay chưa về)</Txt> : null}
         <Txt style={{ height: H.spNote, paddingTop: 8, fontSize: 16, color: C.muted }}>Số new chia theo sản phẩm marketer chạy (sheet CPQC), ước tính khi chạy nhiều sản phẩm. Đơn chốt: đơn New có món đó (đơn nhiều món tính từng món). Chưa rõ: chưa có dòng sheet hoặc tên không khớp.</Txt>
         <Gap />
       </Col> : null}
