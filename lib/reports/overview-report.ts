@@ -10,7 +10,7 @@ import { HIDDEN_STAFF_SQL, countedFilter, teamFilter, type HrUnit, type Team } f
 
 import { readDoiChieuDem } from '@/lib/reports/so-dem-doi-chieu';
 import { khachKyCounts } from '@/lib/reports/khach-ky';
-import { segmentsFor, EMPTY_ORDER_FILTERS, closedDate, closedWhere, orderFilterSql, segmentedStats, type OrderFilters } from '@/lib/pancake/order-segments';
+import { SEGMENT_RULE_TEXT, segmentsFor, EMPTY_ORDER_FILTERS, closedDate, closedWhere, orderFilterSql, segmentedStats, type OrderFilters } from '@/lib/pancake/order-segments';
 
 type Row = Record<string, number | string | null>;
 const sumColumns = STAT_COLUMNS.map((c) => `SUM(${c}) AS ${c}`).join(',');
@@ -270,7 +270,7 @@ export async function overviewReport(options: OverviewOptions) {
       received: 'Doanh thu đã nhận = trong chính các đơn tính doanh thu (cùng kỳ theo ngày tạo, cùng bộ lọc), tổng tiền các đơn đang ở Đã nhận hoặc Đã thu tiền. Luôn không vượt doanh thu; % đã nhận = DT đã nhận ÷ doanh thu.',
       revenue: 'Doanh thu = tổng tiền đơn chốt sau khi trừ giảm giá / quà tặng (chưa gồm phí vận chuyển). GTTB = doanh thu ÷ đơn chốt.',
       quantity: 'SL bán thực = tổng số lượng sản phẩm trong đơn chốt. Số khách = số SĐT khác nhau có đơn chốt.',
-      segments: 'Mỗi đơn đúng một nhóm, xét theo thuốc chính. Mycos (Combo Oxytetra + Bổ đậm đặc): mọi đơn POS MGT - MYCOS SUIS, và đơn có Oxytetra ở POS MGT - GENTADOX. Gentadox: đơn có Gentadox các cỡ (POS MGT - GENTADOX tính cả Oxy + Bổ huyết, Bio Nano Shield). Hô hấp - Combo2 (Sát trùng, Glucan, Điện giải): đơn có Bencid, Glucan hoặc Gluco ở POS MGT - GENTADOX. Doxy Tylo: đơn có Doxytylo ở POS MGT - DOXY TYLO. Khác: mọi đơn còn lại. Các nhóm cộng lại bằng tổng. Doanh thu là toàn bộ đơn thuộc nhóm.',
+      segments: SEGMENT_RULE_TEXT,
       origin: 'Chỉ áp dụng CSKH: không có Marketer = tự ups; có Marketer = từ MKT. Lọc nguồn và người MKT áp dụng đồng thời cho mọi chỉ số, bảng, biểu đồ và kỳ so sánh trong báo cáo.',
       overviewRate: 'Tỷ lệ chốt tổng quan = đơn tạo trong kỳ đã chốt ÷ đơn tạo mới trong kỳ (cả hai theo ngày tạo đơn, không vượt 100%). Không có đơn tạo mới thì tỷ lệ để trống.',
       rate: 'Tỷ lệ chốt nhân viên = đơn chốt trong kỳ ÷ đơn chia trong kỳ (đơn được giao cho nhân viên đó theo thời điểm giao người bán).',

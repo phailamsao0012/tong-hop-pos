@@ -39,7 +39,7 @@ import { StaleChip } from './stale-chip';
 import { ReconcileLine, type NightCheck } from './reconcile-line';
 import { PosBadge, PosTile } from './pos-badge';
 
-import { PRODUCT_SEGMENTS, SEGMENT_CONTENTS, ORDER_ORIGINS, segmentsFor, type ProductSegment, type OrderFilters } from '@/lib/pancake/order-segments';
+import { PRODUCT_SEGMENTS, SEGMENT_CONTENTS, SEGMENT_RULE_TEXT, ORDER_ORIGINS, segmentsFor, type ProductSegment, type OrderFilters } from '@/lib/pancake/order-segments';
 import { OrderOriginFilter, useOrderOrigin, setOrderOrigin } from './order-origin-filter';
 
 type Metrics = {
@@ -471,7 +471,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
           <ReconcileLine check={report.nightCheck} />
           {/* Ô Doanh thu công ty ở đầu trang cuộn tới đây. */}
           <div id="pancake-ref" className="scroll-mt-20"><LazyBlock><PancakeReference posIds={posIds} start={start} end={end} /></LazyBlock></div>
-          {team === 'sale' && !!report.productSegments?.length && <ChartCard title="Chốt Sale theo nhóm đơn" subtitle="Mỗi đơn chỉ thuộc một nhóm, xét theo thuốc chính: đơn POS MGT - MYCOS SUIS là Mycos (Combo Oxytetra + Bổ đậm đặc); POS MGT - GENTADOX chia Gentadox, Mycos, Hô hấp - Combo2 (Sát trùng, Glucan, Điện giải); POS MGT - DOXY TYLO có Doxy Tylo; còn lại là Khác.">
+          {team === 'sale' && !!report.productSegments?.length && <ChartCard title="Chốt Sale theo nhóm đơn" subtitle={SEGMENT_RULE_TEXT}>
             <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]">{report.productSegments.map(r => <button key={r.key} className={`rounded-xl border p-4 text-left transition-colors hover:bg-tint ${productSegment === r.key ? 'border-primary bg-tint' : 'border-line'}`} onClick={() => setProductSegment(r.key as ProductSegment)}>
               <div className="flex justify-between gap-3"><strong>{PRODUCT_SEGMENTS[r.key as ProductSegment]}</strong><span className="text-xs text-ink-3">Xem nhóm →</span></div>
               <div className="mt-3 flex items-baseline gap-3"><strong className="num text-3xl">{vi.format(r.closedOrders)}</strong><span className="text-ink-3">đơn chốt</span><strong className="num ml-auto text-xl text-primary">{pct(closeRateOf(r, ms.rateBase))}</strong></div>

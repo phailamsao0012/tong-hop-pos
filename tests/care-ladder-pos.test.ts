@@ -31,7 +31,7 @@ void test('CSKH bậc thang theo POS: bỏ khách bắt nguồn POS khác, ghi c
   assert.deepEqual(r.fromOther.map((x) => [x.posId, x.customers]), [['bio-nano', 1]]);
   assert.equal(r.total.t0, 2, 'chỉ A và C');
   const byLabel = new Map(r.groups.map((g) => [g.label, g]));
-  assert.deepEqual(r.groups.map((g) => g.key), ['gentadox', 'oxy', 'sat-trung', 'khac'], 'bộ thẻ của Siêu Vô Gạo');
+  assert.deepEqual(r.groups.map((g) => g.key), ['gentadox', 'oxy', 'sat-trung', 'flo-doxy', 'doxytylo', 'khac'], 'bộ thẻ của Siêu Vô Gạo');
   assert.equal(byLabel.get('Gentadox')!.t0, 1);
   assert.equal(byLabel.get('Khác')!.t0, 1);
   assert.equal(r.groups.reduce((a, g) => a + g.t0, 0), r.total.t0, 'cộng các thẻ = tổng');

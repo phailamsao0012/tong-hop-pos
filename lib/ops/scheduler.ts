@@ -4,7 +4,7 @@ import { doiChieuSoDemNightly } from '@/lib/reports/so-dem-doi-chieu';
 import { advisorDemNightly } from '@/lib/reports/advisor-dem';
 import { khach360DemNightly } from '@/lib/reports/khach-360-dem';
 import { lamNongSang } from '@/lib/reports/lam-nong-sang';
-import { SEGMENT_EPOCH, SEGMENT_READY_KEY, SEGMENT_READY_VALUE, backfillSegmentMonth, segmentMonths, checkSegmentStatsNightly } from '@/lib/reports/stats';
+import { SEGMENT_EPOCH, SEGMENT_REDO, SEGMENT_READY_KEY, SEGMENT_READY_VALUE, backfillSegmentMonth, segmentMonths, checkSegmentStatsNightly } from '@/lib/reports/stats';
 import { backfillMarketerIds } from '@/lib/teams/marketer-ids';
 import { backfillCallsCoverage } from '@/lib/reports/calls-coverage';
 import { addUsage, cycleSummary, observeD1, type UsageDay } from '@/lib/ops/d1-usage';
@@ -64,6 +64,9 @@ type State = {
   mktEpoch?: number;
   segmentPending?: string[] | null;
   segmentEpoch?: number;
+  /** (POS:tháng) còn phải tính lại thẻ theo SEGMENT_REDO (đổi luật thẻ vài POS, chỉ ban đêm, không tắt cờ sẵn sàng); null = chưa liệt kê. */
+  segmentRedoPending?: string[] | null;
+  segmentRedoId?: number;
   /** (POS:tháng) còn phải điền giờ gửi first_sent_at (migration 0043); null = chưa liệt kê. */
   sentPending?: string[] | null;
   sentEpoch?: number;
@@ -109,6 +112,7 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
     if (state.sellerProductEpoch !== SELLER_PRODUCT_EPOCH) { state.sellerProductEpoch = SELLER_PRODUCT_EPOCH; state.sellerProductPending = null; }
     if (state.mktEpoch !== MKT_EPOCH) { state.mktEpoch = MKT_EPOCH; state.mktPending = null; }
     if (state.segmentEpoch !== SEGMENT_EPOCH) { state.segmentEpoch = SEGMENT_EPOCH; state.segmentPending = null; }
+    if (state.segmentRedoId !== SEGMENT_REDO.id) { state.segmentRedoId = SEGMENT_REDO.id; state.segmentRedoPending = null; }
     if (state.sentEpoch !== SENT_AT_EPOCH) { state.sentEpoch = SENT_AT_EPOCH; state.sentPending = null; }
     if (state.kpiEpoch !== KPI_EPOCH) { state.kpiEpoch = KPI_EPOCH; state.kpiPending = null; }
     if (state.hourlyEpoch !== HOURLY_EPOCH) { state.hourlyEpoch = HOURLY_EPOCH; state.hourlyPending = null; state.hourlyListDay = null; }
@@ -320,6 +324,17 @@ export class SyncScheduler extends DurableObject<Cloudflare.Env> {
         const r = await db.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at WHERE app_settings.value IS NOT excluded.value')
           .bind(KPI_READY_KEY, String(KPI_EPOCH), new Date().toISOString()).run();
         writes += Number(r.meta?.rows_written ?? 0);
+      }
+    }
+    // Tính lại bảng thẻ của vài POS đổi luật (SEGMENT_REDO, 09/12/2026): chỉ ban đêm, sau khi bảng thẻ đã điền xong, mới trước cũ sau, ngắn như trên.
+    if (!s.statsPending.length && s.segmentPending != null && !s.segmentPending.length && (vnHm >= '22:00' || vnHm < '06:00')) {
+      const redoPos = new Set<string>(SEGMENT_REDO.pos);
+      if (s.segmentRedoPending == null) s.segmentRedoPending = (await segmentMonths(db)).filter((x) => redoPos.has(x.split(':')[0]));
+      while (s.segmentRedoPending.length && light()) {
+        const [posId, month] = s.segmentRedoPending[0].split(':');
+        writes += await backfillSegmentMonth(db, posId, month);
+        s.segmentRedoPending.shift();
+        await this.ctx.storage.put('state', { ...s, writesUsed: s.writesUsed + writes });
       }
     }
     // Sổ theo giờ (stats_hourly, sổ đêm 06/12/2026): chỉ ban đêm, ngắn như trên; lần đầu điền tháng cũ (mới trước cũ sau), sau đó mỗi đêm
