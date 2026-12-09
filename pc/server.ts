@@ -10,6 +10,7 @@
 //   PORT=8787   HOST=127.0.0.1   THP_READERS=6 (số luồng đọc)   THP_CRON=0 để tắt đồng hồ mỗi phút
 //   THP_XEM_THU_PORT=8790 cổng bản xem thử (pc/xem-thu.ts); 0 = tắt. Tiến trình xem thử (DEMO_MODE=1) không chuyển tiếp nữa.
 import { withQueryOrigin } from '../lib/shared/query-origin';
+import { backgroundQuery } from '../lib/shared/heavy-query';
 import { RAW_JSON_TABLE_SQL } from '../lib/pancake/raw-json';
 import { markPcRuntime } from '../lib/shared/pc-runtime';
 import { createServer } from 'node:http';
@@ -108,7 +109,7 @@ function nextCron() {
   const now = Date.now();
   const at = Math.floor(now / 60000) * 60000 + 60000;
   cronTimer = setTimeout(() => {
-    withQueryOrigin('cron', () => worker.default.scheduled({ cron: '* * * * *', scheduledTime: at, noRetry() {} }, env, ctx())).catch((e) => console.error('scheduled failed', e));
+    withQueryOrigin('cron', () => backgroundQuery(() => worker.default.scheduled({ cron: '* * * * *', scheduledTime: at, noRetry() {} }, env, ctx()))).catch((e) => console.error('scheduled failed', e));
     nextCron();
   }, at - now);
 }

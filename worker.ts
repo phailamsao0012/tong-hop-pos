@@ -23,6 +23,7 @@ import { isReadOnly, readOnlyBlocked } from '@/lib/ops/read-only';
 import { checkScheduler } from '@/lib/bot/watch';
 import { WARM_BUDGET_MS, WARM_PATHS, WARM_RECENT_MS, WARM_ROUTE_PATHS, pickWarm, recentKey, warmBody, type RecentReport } from '@/lib/reports/report-warm';
 import { heavyQuery } from '@/lib/shared/heavy-query';
+import { heavyRoute, isHeavyRoute } from '@/lib/shared/heavy-route';
 import { isLongPending } from '@/lib/ops/long-response';
 import { readDataVersion } from '@/lib/ops/data-version';
 import { onPc } from '@/lib/shared/pc-runtime';
@@ -157,6 +158,11 @@ const cacheKeys = (role: string, version: string, url: string, scope = '') => {
   const who = scope ? `${role}~${scope}` : role;
   return { key: `${CACHE_GEN}|${who}|${source}|${version}|${url}`, staleKey: `stale|${CACHE_GEN}|${who}|${source}|${url}` };
 };
+/** Route có câu nặng (lib/shared/heavy-route.ts, đợt E 09/12/2026): chạy trên luồng nặng, quá giờ trả 503, cùng người cùng URL tính một lần. */
+function heavyRun(request: Request, pathname: string, user: SessionUser | null, run: () => Promise<Response>) {
+  if (!user || !isHeavyRoute(request.method, pathname, new URL(request.url).searchParams)) return run();
+  return heavyRoute(`${user.userId}>${user.actingAs?.ownerId ?? ''}|${request.url}`, run);
+}
 async function cachedReport(request: Request, env: Cloudflare.Env, ctx: ExecutionContext, pathname: string, run: () => Promise<Response>, user: SessionUser | null = null) {
   if (request.method !== 'GET' || !cacheable(pathname) || !user) return run();
   const wrote = recentWrite(request);
@@ -306,7 +312,7 @@ async function batchReports(request: Request, env: Cloudflare.Env, ctx: Executio
     const sub = new Request(r.url.toString(), { method: 'GET', headers: h });
     const subStarted = Date.now();
     try {
-      const res = await cachedReport(sub, env, ctx, subUrl.pathname, () => withSegLens(r.url, () => handler.fetch(sub, env, ctx)), user);
+      const res = await cachedReport(sub, env, ctx, subUrl.pathname, () => heavyRun(sub, subUrl.pathname, user, () => withSegLens(r.url, () => handler.fetch(sub, env, ctx))), user);
       // Sổ lượt xem cho từng URL con (Đợt C 09/12/2026: trước đây lượt đi qua gộp báo cáo không vào sổ, vd. /api/reports/care).
       if (VIEW_LOG_API.test(subUrl.pathname)) {
         const sp = r.url.searchParams;
@@ -415,7 +421,7 @@ export default {
       if (r.url.toString() !== request.url) scoped = new Request(r.url.toString(), request);
     }
     try {
-      const upstream = await cachedReport(scoped, env, ctx, pathname, () => withSegLens(new URL(scoped.url), () => handler.fetch(scoped, env, ctx)), sessionUser);
+      const upstream = await cachedReport(scoped, env, ctx, pathname, () => heavyRun(scoped, pathname, sessionUser, () => withSegLens(new URL(scoped.url), () => handler.fetch(scoped, env, ctx))), sessionUser);
       // HSTS: trình duyệt nhớ 1 năm là chỉ dùng https với tên miền này (kể cả gõ http lần sau).
       let response = local ? upstream : withHsts(upstream);
       if (request.method !== 'GET' && request.method !== 'HEAD' && pathname.startsWith('/api/') && response.status < 400) {

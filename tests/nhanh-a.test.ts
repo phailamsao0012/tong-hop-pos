@@ -24,8 +24,8 @@ const SLOW = 'WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE
 void test('A6: câu trên 1 giây ghi log kèm đường dẫn, ms, 200 ký tự SQL; không ghi giá trị bind; câu nhanh không ghi', { timeout: 60000 }, async () => {
   assert.equal(queryOrigin(), '');
   assert.equal(withQueryOrigin('GET /api/x', () => queryOrigin()), 'GET /api/x');
-  const line = slowQueryLine({ origin: 'GET /api/a', lane: 'r1', sql: `SELECT  ${'x'.repeat(300)}\n FROM t`, runMs: 1200, waitMs: 30 });
-  assert.match(line, /^câu chậm 1230 ms \(chạy 1200, chờ 30\) GET \/api\/a r1: SELECT x+$/);
+  const line = slowQueryLine({ origin: 'GET /api/a', lane: 'r1', sql: `SELECT  ${'x'.repeat(300)}\n FROM t`, runMs: 1200, waitMs: 30, at: Date.parse('2026-12-09T07:05:09Z') });
+  assert.match(line, /^14:05:09 câu chậm 1230 ms \(chờ luồng 30 ms, chạy 1200 ms\) GET \/api\/a r1: SELECT x+$/);
   assert.equal(line.split(': ')[1].length, 200);
   for (const readers of [2, 0]) {
     const lines: string[] = [];

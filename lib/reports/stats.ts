@@ -172,15 +172,19 @@ export function markDirtyOrder(dirty: DirtyBuckets, posId: string, o: SourceOrde
 }
 
 /** Gom các ngày bẩn thành các khoảng liên tục để giảm số truy vấn. */
-function dayRanges(days: Set<string>): { start: string; end: string }[] {
+/** Số ngày tối đa của một lô đọc trong rebuildStats (đợt E 09/12/2026): PC đo một lô dựng cả tháng (buildStatsMonth) hay một dải ngày
+ *  dài liền nhau chạy tới 151 s, giữ một luồng đọc suốt thời gian đó. Cắt nhỏ thì mỗi lô ngắn, số liệu từng ngày không đổi
+ *  (mỗi ngày chỉ phụ thuộc đơn của chính ngày đó). */
+export const STATS_RANGE_DAYS = 3;
+export function dayRanges(days: Set<string>, maxDays = STATS_RANGE_DAYS): { start: string; end: string }[] {
   const sorted = [...days].sort();
-  const ranges: { start: string; end: string }[] = [];
+  const ranges: { start: string; end: string; n: number }[] = [];
   for (const day of sorted) {
     const last = ranges.at(-1);
-    if (last && addDays(last.end, 1) === day) last.end = day;
-    else ranges.push({ start: day, end: day });
+    if (last && addDays(last.end, 1) === day && last.n < maxDays) { last.end = day; last.n++; }
+    else ranges.push({ start: day, end: day, n: 1 });
   }
-  return ranges;
+  return ranges.map(({ start, end }) => ({ start, end }));
 }
 
 const everClosedRead = (db: D1Database, posId: string, startUtc: string, endUtc: string) =>
@@ -226,13 +230,13 @@ export async function fillEverClosedMonth(db: D1Database, posId: string, month: 
 }
 
 /** Tính lại số liệu cho các (POS, ngày) đã đổi. Trả về số dòng ghi. */
-export async function rebuildStats(db: D1Database, dirty: DirtyBuckets) {
+export async function rebuildStats(db: D1Database, dirty: DirtyBuckets, maxDays = STATS_RANGE_DAYS) {
   await ensureStatsSchema(db);
   await ensureMktSchema(db);
   const now = new Date().toISOString();
   let writes = 0;
   for (const [posId, days] of dirty) {
-    for (const range of dayRanges(days)) {
+    for (const range of dayRanges(days, maxDays)) {
       const startUtc = vnDayStartUtc(range.start), endUtc = vnDayStartUtc(addDays(range.end, 1));
       const [createdRows, closedRows, closedQty, assignedRows, everRows, sellerProductRows, sellerProductOld, mktRows, mktOld, ...segmentResults] = await db.batch([
         db.prepare(`SELECT ${dayExpr('created_at')} AS day, COALESCE(seller_id,'') AS seller_id, ${createdSelect}
