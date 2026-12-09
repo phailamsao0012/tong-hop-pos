@@ -248,6 +248,8 @@ export function GiaoViecGoi() {
                 {preview && (
                   <div className="space-y-2">
                     <p className="text-xs text-ink-3">Số của mốc ảnh sếp gần nhất ({new Date(preview.at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}). Chưa gửi cho ai.</p>
+                    {/* Ảnh PNG vẽ sẵn của web (không qua next/image: ảnh động theo mã, không tối ưu được). */}
+                    {/* eslint-disable-next-line next/no-img-element */}
                     {preview.pages.map((id) => <img key={id} src={`/api/zalo/anh/${id}`} alt="Ảnh xem trước" className="w-full max-w-[540px] rounded-lg border border-line" />)}
                   </div>
                 )}

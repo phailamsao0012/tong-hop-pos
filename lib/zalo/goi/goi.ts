@@ -142,7 +142,8 @@ export function parseGoiStore(raw: unknown, schedule: ReportSchedule): GoiStore 
   const people: Record<string, Goi> = {};
   const src = (v as { people?: unknown }).people;
   if (src && typeof src === 'object' && !Array.isArray(src)) for (const [id, g] of Object.entries(src)) people[id] = cleanGoi(g, schedule);
-  return { v: 1, at: String((v as { at?: unknown }).at ?? ''), people };
+  const at = (v as { at?: unknown }).at;
+  return { v: 1, at: typeof at === 'string' ? at : '', people };
 }
 
 /** Gói của một người; không có trong kho = không nhận gì (luật sửa cứng). */

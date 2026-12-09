@@ -11,7 +11,7 @@ import type { BossData, BossImage } from '@/lib/zalo/boss-report';
 import { ownerContacts } from '@/lib/zalo/alert-recipients';
 
 import { sendZaloPhoto, createZaloSender } from '@/lib/zalo/zalo';
-import { todayVn } from '@/lib/shared/report-time';
+import { addDays, todayVn } from '@/lib/shared/report-time';
 import { saveMorningImage } from '@/lib/zalo/morning-store';
 import { GOI_KEY, cleanGoi, goiTimeOptions, type Goi, type GoiCustom, type GoiStore } from '@/lib/zalo/goi/goi';
 import { loadGoiStore } from '@/lib/zalo/goi/chep';
@@ -29,8 +29,11 @@ export async function latestBossData(db: D1Database, now = Date.now()): Promise<
     .first<{ value: string; updated_at: string }>().catch(() => null);
   if (row) { try { return { data: (JSON.parse(row.value) as BossImage).data, at: row.updated_at }; } catch { /* ảnh hỏng: coi như chưa có */ } }
   if (env.DEMO_MODE !== '1') return null;
-  const local = new Date(now + 7 * 3600000).toISOString();
-  return { data: await bossReportData(todayVn(now), local.slice(11, 13), false, now, db), at: new Date(now).toISOString() };
+  // Demo: số ảo nằm ở những ngày đã tạo sẵn, lấy trọn một ngày có đơn để xem trước có số.
+  const last = await db.prepare('SELECT MAX(created_at) AS at FROM raw_pos_orders').first<{ at: string | null }>().catch(() => null);
+  // Ngày có đơn cuối thường còn dở (đơn chưa kịp chốt): lấy ngày trước đó.
+  const day = last?.at ? addDays(new Date(Date.parse(last.at.endsWith('Z') ? last.at : `${last.at}Z`) + 7 * 3600000).toISOString().slice(0, 10), -1) : todayVn(now);
+  return { data: await bossReportData(day, '23', false, Date.parse(`${day}T23:00:00+07:00`), db), at: new Date(now).toISOString() };
 }
 
 export type GoiPerson = { id: string; name: string; kind: Contact['kind']; dept: string; team: string; zalo: boolean; userId: string | null };
@@ -59,7 +62,7 @@ export async function goiOptions(db: D1Database, now = Date.now()): Promise<GoiO
   return {
     people: contacts.map((c) => ({ id: c.id, name: c.name, kind: c.kind, dept: c.dept || '', team: c.team_name || '', zalo: !!c.chat_id, userId: c.user_id ?? null })),
     store, times: goiTimeOptions(schedule),
-    teams: [...web.map((t) => ({ id: t.id, name: t.name, dept: t.dept as string })), ...mkt.map((t) => ({ id: t.id, name: t.name, dept: 'mkt' }))],
+    teams: teamList(web, mkt, contacts, store),
     pos: POS.map((p) => ({ id: p.id, name: p.name })),
     staff: [...staff.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi')),
     dataAt: latest?.at ?? null,
@@ -109,4 +112,14 @@ export async function testGoi(db: D1Database, custom: unknown, now = Date.now(),
   const text = sendText ?? createZaloSender(db, now);
   await sendGoiReport(db, to, report, c.kind, 'gửi thử ảnh tự chọn', now, send, async (x, t) => { if (x.chat_id) await text(x.chat_id, t); });
   return { to: to.map((x) => x.name) };
+}
+
+/** Team để chọn: team Sale / CSKH ở Chia team, team MKT, và team cũ gắn ở danh bạ Zalo hoặc đã có trong gói (không mất team đang nhận). */
+function teamList(web: { id: string; name: string; dept: string }[], mkt: { id: string; name: string }[], contacts: Contact[], store: GoiStore) {
+  const out = new Map<string, { id: string; name: string; dept: string }>();
+  for (const t of web) out.set(t.id, { id: t.id, name: t.name, dept: t.dept });
+  for (const t of mkt) out.set(t.id, { id: t.id, name: t.name, dept: 'mkt' });
+  for (const c of contacts) if (c.team_id && (c.dept === 'sale' || c.dept === 'cskh') && !out.has(c.team_id)) out.set(c.team_id, { id: c.team_id, name: c.team_name || c.team_id, dept: c.dept });
+  for (const g of Object.values(store.people)) for (const t of g.teams) if (!out.has(t.id)) out.set(t.id, { ...t });
+  return [...out.values()].sort((a, b) => a.dept.localeCompare(b.dept) || a.name.localeCompare(b.name, 'vi'));
 }
