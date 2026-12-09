@@ -10,6 +10,7 @@
 //   PORT=8787   HOST=127.0.0.1   THP_READERS=6 (số luồng đọc)   THP_CRON=0 để tắt đồng hồ mỗi phút
 //   THP_XEM_THU_PORT=8790 cổng bản xem thử (pc/xem-thu.ts); 0 = tắt. Tiến trình xem thử (DEMO_MODE=1) không chuyển tiếp nữa.
 import { withQueryOrigin } from '../lib/shared/query-origin';
+import { RAW_JSON_TABLE_SQL } from '../lib/pancake/raw-json';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { register } from 'node:module';
@@ -62,6 +63,8 @@ const vars = {
 };
 installCaches();
 const db = await openD1(resolve(DB_FILE), { readers: Number(process.env.THP_READERS ?? 6) });
+// Đợt B (09/12/2026): bảng JSON gốc đơn phải có trước khi phục vụ (đọc dùng COALESCE bảng mới → cột cũ).
+await db.prepare(RAW_JSON_TABLE_SQL).run();
 Object.assign(env, vars, { DB: db });
 register(new URL(import.meta.url.endsWith('.ts') ? './hooks.ts' : './hooks.js', import.meta.url));
 const worker = (await import(pathToFileURL(join(DIST, 'server', 'index.js')).href)) as WorkerModule;

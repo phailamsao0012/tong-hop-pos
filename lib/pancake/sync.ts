@@ -31,6 +31,7 @@ import { markDirtyCustomer, rebuildCustomerStats, type DirtyCustomers } from '@/
 import { markKhachKyDirty } from '@/lib/reports/khach-ky';
 import { markSanPhamDirty } from '@/lib/reports/san-pham-ngay';
 import { toIso } from '@/lib/teams/hr-link';
+import { rawJsonJoin, rawJsonStatement } from '@/lib/pancake/raw-json';
 
 // Lịch sử được lấy từ tháng hiện tại lùi dần về `oldestMonth` (đơn mới ưu tiên trước).
 export type BackfillCursor = { month: string; page: number; pageSize?: number; completed?: boolean; oldestMonth?: string };
@@ -76,6 +77,9 @@ export function parseCursor(raw: string | null): BackfillCursor | null {
 type Cell = string | number | null;
 type StoredRow = Record<string, Cell>;
 const ORDER_COLUMNS = ['id', 'pos_id', 'shop_id', 'source_order_id', 'phone', 'created_at', 'updated_at', 'status_code', 'seller_id', 'seller_assigned_at', 'care_id', 'current_total', 'first_confirmed_at', 'first_confirmed_by', 'status_history_json', 'other_history_json', 'item_json', 'history_limited', 'fetched_at', 'customer_name', 'customer_id', 'total_discount', 'shipping_fee', 'cod', 'money_to_collect', 'total_quantity', 'sub_status', 'creator_id', 'last_editor_id', 'marketer_id', 'care_assigned_at', 'delivered_at', 'returned_at', 'cancelled_at', 'last_status_at', 'order_source', 'warehouse_id', 'tags_json', 'note', 'is_removed', 'raw_json', 'net_total', 'first_closed_at', 'first_sent_at'];
+// JSON gốc đọc từ bảng riêng (cột cũ nếu chưa chuyển); raw_in_row = 1 khi cột cũ còn giữ JSON.
+const STORED_JSON = rawJsonJoin('o');
+const STORED_ORDER_SELECT = [...ORDER_COLUMNS.map((c) => (c === 'raw_json' ? `${STORED_JSON.expr} AS raw_json` : `o.${c}`)), '(o.raw_json IS NOT NULL) AS raw_in_row'].join(',');
 const ITEM_COLUMNS = ['id', 'order_id', 'pos_id', 'product_id', 'variation_id', 'name', 'quantity', 'returned_count', 'retail_price', 'discount', 'line_total', 'seller_id', 'is_bonus', 'is_composite', 'one_time'];
 /** Các giá trị nguồn giống hệt các bind của upsert cũ. */
 export function orderRow(posId: string, shopId: string, o: SourceOrder, now: string) {
@@ -162,11 +166,16 @@ function insertItem(db: D1Database, row: StoredRow, replace: boolean) {
 function updateRow(db: D1Database, table: string, row: StoredRow, stored: StoredRow, skip: string[] = []) {
   const cols = Object.keys(row).filter((c) => c !== 'id' && !skip.includes(c) &&
     (typeof row[c] === 'number' && stored[c] !== null ? Number(stored[c]) !== row[c] : stored[c] !== row[c]));
+  const sets = cols.map((c) => `${c}=?`), binds = cols.map((c) => row[c]);
   if (table === 'raw_pos_orders') {
-    if (!cols.some((c) => c !== 'fetched_at')) return [];
-    if (!cols.includes('fetched_at')) cols.push('fetched_at');
+    // Đợt B (09/12/2026): JSON gốc ở raw_pos_order_json; đổi JSON vẫn tính là đơn đổi (cập nhật fetched_at như trước).
+    const jsonChanged = (stored.raw_json ?? null) !== (row.raw_json ?? null);
+    if (!jsonChanged && !cols.some((c) => c !== 'fetched_at')) return [];
+    if (!cols.includes('fetched_at')) { sets.push('fetched_at=?'); binds.push(row.fetched_at); }
+    // Đơn còn JSON ở cột cũ: lần ghi JSON mới này làm rỗng cột cũ luôn.
+    if (jsonChanged && Number(stored.raw_in_row ?? 0) === 1) sets.push('raw_json=NULL');
   }
-  return cols.length ? [db.prepare(`UPDATE ${table} SET ${cols.map((c) => `${c}=?`).join(',')} WHERE id=?`).bind(...cols.map((c) => row[c]), row.id)] : [];
+  return sets.length ? [db.prepare(`UPDATE ${table} SET ${sets.join(',')} WHERE id=?`).bind(...binds, row.id)] : [];
 }
 type StoredOrder = { row: StoredRow; items: StoredRow[] };
 export function orderStatements(db: D1Database, posId: string, shopId: string, o: SourceOrder, now: string, stored?: StoredOrder, includeNotes = true, pending?: Map<string, StoredOrder>) {
@@ -174,7 +183,8 @@ export function orderStatements(db: D1Database, posId: string, shopId: string, o
   if (!row) return [];
   let statements: D1PreparedStatement[];
   if (!stored) {
-    statements = [db.prepare(LEGACY_INSERT).bind(...ORDER_COLUMNS.map((c) => row[c])),
+    statements = [db.prepare(LEGACY_INSERT).bind(...ORDER_COLUMNS.map((c) => (c === 'raw_json' ? null : row[c]))),
+      rawJsonStatement(db, String(row.id), (row.raw_json as string | null) ?? null),
       db.prepare('DELETE FROM raw_pos_order_items WHERE order_id=?').bind(row.id)];
   } else {
     for (const c of ['first_confirmed_at', 'first_confirmed_by', 'delivered_at', 'returned_at', 'cancelled_at']) row[c] = stored.row[c] ?? row[c];
@@ -182,9 +192,11 @@ export function orderStatements(db: D1Database, posId: string, shopId: string, o
       const prior = stored.row[c];
       if (prior !== null && (row[c] === null || String(prior) < String(row[c]))) row[c] = prior;
     }
-    statements = updateRow(db, 'raw_pos_orders', row, stored.row, ['pos_id', 'shop_id', 'source_order_id', 'other_history_json']);
+    statements = updateRow(db, 'raw_pos_orders', row, stored.row, ['pos_id', 'shop_id', 'source_order_id', 'other_history_json', 'raw_json']);
   }
   const orderChanged = statements.length > 0;
+  const jsonChanged = !stored || (stored.row.raw_json ?? null) !== (row.raw_json ?? null);
+  if (stored && jsonChanged) statements.push(rawJsonStatement(db, String(row.id), (row.raw_json as string | null) ?? null));
   const previous = new Map((stored?.items ?? []).map((i) => [i.id, i]));
   for (const item of itemRows(String(row.id), posId, o)) {
     const prior = previous.get(item.id);
@@ -206,6 +218,7 @@ export function orderStatements(db: D1Database, posId: string, shopId: string, o
       for (const c of ['pos_id', 'shop_id', 'source_order_id', 'other_history_json']) next[c] = stored.row[c];
       if (!orderChanged) next.fetched_at = stored.row.fetched_at;
     }
+    next.raw_in_row = stored && !jsonChanged ? stored.row.raw_in_row ?? 0 : 0;
     pending.set(String(row.id), { row: next, items: itemRows(String(row.id), posId, o) });
   }
   return statements;
@@ -234,7 +247,7 @@ export async function loadStored(db: D1Database, posId: string, orders: SourceOr
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90), ph = chunk.map(() => '?').join(',');
     const [rows, items] = await Promise.all([
-      db.prepare(`SELECT ${ORDER_COLUMNS.join(',')} FROM raw_pos_orders WHERE id IN (${ph})`).bind(...chunk).all<StoredRow>(),
+      db.prepare(`SELECT ${STORED_ORDER_SELECT} FROM raw_pos_orders o ${STORED_JSON.join} WHERE o.id IN (${ph})`).bind(...chunk).all<StoredRow>(),
       db.prepare(`SELECT ${ITEM_COLUMNS.join(',')} FROM raw_pos_order_items WHERE order_id IN (${ph})`).bind(...chunk).all<StoredRow>(),
     ]);
     for (const row of rows.results) existing.set(String(row.id), { row, items: [] });

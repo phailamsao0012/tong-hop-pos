@@ -7,6 +7,7 @@ import { vnRangeUtc } from '@/lib/shared/report-time';
 import { CLOSED, STATUS_GROUPS, type GroupKey } from '@/lib/reports/stats';
 import { parseTeam, teamFilter } from '@/lib/teams/team';
 import { escapeLike, orderKeys, phoneVariants } from '@/lib/shared/search-query';
+import { hasRawJsonOf } from '@/lib/pancake/raw-json';
 
 // Đơn nguồn Pancake: danh sách có bộ lọc (POS, ngày tạo, nhóm trạng thái, nhân viên, mã đơn / SĐT).
 // Truy vấn theo chỉ mục (pos_id, created_at); tìm SĐT dùng chỉ mục (pos_id, phone) khi nhập đủ số.
@@ -34,7 +35,7 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
   if (group === 'closed') where.push(CLOSED);
   else if (Object.hasOwn(EXTRA, group)) where.push(`status_code IN (${EXTRA[group].join(',')})`);
   else if (group === 'unconfirmed') where.push("first_confirmed_at IS NULL AND status_code NOT IN (0,17,6,7)");
-  else if (group === 'limited') where.push('(history_limited=1 OR raw_json IS NULL)');
+  else if (group === 'limited') where.push(`(history_limited=1 OR NOT ${hasRawJsonOf('raw_pos_orders')})`);
   else if (Object.hasOwn(STATUS_GROUPS, group)) where.push(`status_code IN (${STATUS_GROUPS[group as GroupKey].join(',')})`);
   if (sellerId) { where.push('seller_id=?'); binds.push(sellerId); }
   // Giờ (VN) trên cột cơ sở thời gian: cột theo giờ của Điều hành trong ca mở đúng các đơn trong giờ đó.
@@ -52,7 +53,7 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
   const filter = orderFilterSql(parseOrderFilters(params, team), team, 'raw_pos_orders');
   const whereSql = where.join(' AND ') + filter.sql;
   binds.push(...filter.binds);
-  const rows = await env.DB.prepare(`SELECT marketer_id,id,source_order_id,pos_id,phone,customer_name,created_at,updated_at,status_code,seller_id,seller_assigned_at,current_total,net_total,first_confirmed_at,first_confirmed_by,delivered_at,history_limited,(raw_json IS NOT NULL) AS has_raw,order_source,fetched_at
+  const rows = await env.DB.prepare(`SELECT marketer_id,id,source_order_id,pos_id,phone,customer_name,created_at,updated_at,status_code,seller_id,seller_assigned_at,current_total,net_total,first_confirmed_at,first_confirmed_by,delivered_at,history_limited,${hasRawJsonOf('raw_pos_orders')} AS has_raw,order_source,fetched_at
     FROM ${source} WHERE ${whereSql} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`).bind(...binds, size + 1, (page - 1) * size).all<RawOrder>();
   const names = await env.DB.prepare("SELECT user_id, MAX(name) AS name FROM pos_users WHERE name<>'' GROUP BY user_id").all<{ user_id: string; name: string }>();
   const nameMap = new Map(names.results.map((r) => [r.user_id, r.name]));

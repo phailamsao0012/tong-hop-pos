@@ -8,6 +8,7 @@ import * as sync from '../lib/pancake/sync';
 import * as customers from '../lib/pancake/customers-sync';
 import { setPancakeTransport, type SourceCustomer, type SourceOrder } from '../lib/pancake/pancake';
 import { listCustomers, SHOPS } from '../lib/demo/world';
+import { foldJson, snapshotSelect } from './support/raw-json-snapshot';
 
 void test('G8: repeated existing/new customers and orders use the latest pending row at real page limits', async (t) => {
   const directory = new URL('./support/old-write-path-g8/', import.meta.url);
@@ -63,8 +64,8 @@ void test('G8: repeated existing/new customers and orders use the latest pending
           const tables = ['pos_customers', 'customer_notes', 'raw_pos_orders', 'raw_pos_order_items', 'customer_stats', 'customer_seller_stats',
             // stats_daily_segment (0051) chưa có trong mã cũ: đối chiếu riêng ở tests/stats-segment.test.ts.
             ...f.raw.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'stats_daily%' AND name<>'stats_daily_segment'").all().map((r) => String(r.name))];
-          const snapshot = Object.fromEntries(tables.map((table) => [table, f.raw.prepare(`SELECT * FROM ${table} ORDER BY id`).all().map((r) => {
-            const row = { ...r }; delete row.fetched_at;
+          const snapshot = Object.fromEntries(tables.map((table) => [table, f.raw.prepare(snapshotSelect(table, 'id')).all().map((r) => {
+            const row = foldJson({ ...r }); delete row.fetched_at;
             if (table.startsWith('stats_') || table.startsWith('customer_') && table !== 'customer_notes') delete row.updated_at;
             // Cột KPI ngày ever_closed_* (sổ đêm 06/12/2026) chưa có trong mã cũ: đối chiếu riêng ở tests/so-dem-kpi.test.ts.
             delete row.ever_closed_orders; delete row.ever_closed_net;

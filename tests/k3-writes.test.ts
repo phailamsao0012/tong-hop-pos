@@ -13,6 +13,7 @@ import * as currentSync from '../lib/pancake/sync';
 import * as currentCustomers from '../lib/pancake/customers-sync';
 import * as currentHr from '../lib/teams/hr-sync';
 import * as currentDispatch from '../lib/zalo/dispatch';
+import { foldJson, snapshotSelect } from './support/raw-json-snapshot';
 
 void test('K3: three demo days and 24 hours of all sync stages, HR and dispatch preserve tables and reduce estimated writes', { timeout: 1800000 }, async (t) => {
   const directory = new URL('./support/old-write-path-k3/', import.meta.url);
@@ -115,8 +116,8 @@ void test('K3: three demo days and 24 hours of all sync stages, HR and dispatch 
       // stats_daily_mkt (0050) ra đời sau bản cũ nên bản cũ không ghi; bảng này so với đơn gốc ở tests/mkt-stats.test.ts.
       const tables = ['pos_users', 'pos_products', 'pos_customers', 'customer_notes', 'raw_pos_orders', 'raw_pos_order_items', 'customer_stats', 'customer_seller_stats',
         ...fixture.raw.prepare("SELECT name FROM sqlite_master WHERE type='table' AND (name LIKE 'stats_daily%' OR name LIKE 'hr_%') AND name NOT IN ('stats_daily_mkt','stats_daily_segment') ORDER BY name").all().map((r) => String(r.name))];
-      const snapshots = Object.fromEntries(tables.map((table) => [table, fixture.raw.prepare(`SELECT * FROM ${table} ORDER BY 1`).all().map((r) => {
-        const row = { ...r }; delete row.fetched_at;
+      const snapshots = Object.fromEntries(tables.map((table) => [table, fixture.raw.prepare(snapshotSelect(table, '1')).all().map((r) => {
+        const row = foldJson({ ...r }); delete row.fetched_at;
         if (table.startsWith('stats_') || table === 'customer_stats' || table === 'customer_seller_stats') delete row.updated_at;
         // Cột KPI ngày ever_closed_* (sổ đêm 06/12/2026) chưa có trong đường ghi cũ: đối chiếu riêng ở tests/so-dem-kpi.test.ts.
         delete row.ever_closed_orders; delete row.ever_closed_net;
