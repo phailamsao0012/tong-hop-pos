@@ -11,6 +11,7 @@
 //   THP_XEM_THU_PORT=8790 cổng bản xem thử (pc/xem-thu.ts); 0 = tắt. Tiến trình xem thử (DEMO_MODE=1) không chuyển tiếp nữa.
 import { withQueryOrigin } from '../lib/shared/query-origin';
 import { RAW_JSON_TABLE_SQL } from '../lib/pancake/raw-json';
+import { markPcRuntime } from '../lib/shared/pc-runtime';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { register } from 'node:module';
@@ -62,6 +63,7 @@ const vars = {
   ...Object.fromEntries(Object.entries(process.env).filter(([k, v]) => /^THP_(NO_MFA|READ_ONLY|SWR|LOGIN_NOTICE|MKT_SLIM_WRITE|MKT_SLIM)$/.test(k) && typeof v === 'string')) as Record<string, string>,
 };
 installCaches();
+markPcRuntime();
 const db = await openD1(resolve(DB_FILE), { readers: Number(process.env.THP_READERS ?? 6) });
 // Đợt B (09/12/2026): bảng JSON gốc đơn phải có trước khi phục vụ (đọc dùng COALESCE bảng mới → cột cũ).
 await db.prepare(RAW_JSON_TABLE_SQL).run();
