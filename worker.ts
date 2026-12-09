@@ -25,6 +25,7 @@ import { WARM_BUDGET_MS, WARM_PATHS, WARM_RECENT_MS, WARM_ROUTE_PATHS, pickWarm,
 import { heavyQuery } from '@/lib/shared/heavy-query';
 import { isLongPending } from '@/lib/ops/long-response';
 import { readDataVersion } from '@/lib/ops/data-version';
+import { onPc } from '@/lib/shared/pc-runtime';
 
 export { SyncScheduler };
 // Bản demo (Worker riêng, DEMO_MODE=1): nối Pancake POS giả (người và số ảo); ở web thật lệnh này không làm gì.
@@ -439,9 +440,11 @@ export default {
   async scheduled(controller: ScheduledController, env: Cloudflare.Env, ctx: ExecutionContext) {
     // Đẩy sổ lượt xem còn trong hàng chờ (trang không ai mở thêm thì hàng chờ không tự đẩy).
     ctx.waitUntil(flushViewLog(env.DB));
+    // Làm nóng sau đồng bộ (A2, anh Vũ duyệt 09/12/2026 "ok plan nhanh như pancake"): chạy trên PC và bản chỉ xem. Trên Cloudflare
+    // vẫn tắt (vá nóng 09/11/2026, bớt tải D1). Mỗi phút chỉ đọc mốc phiên bản dữ liệu; chỉ tính khi đồng bộ vừa đổi dữ liệu.
+    if (isReadOnly() || onPc()) ctx.waitUntil(warmRecentReports(env, ctx).catch((error) => console.error('warm reports failed', error)));
     // Bản PC chỉ xem: chỉ đồng bộ Pancake, kéo web nhân sự và làm nóng báo cáo. Nhắn tin, AI, sao lưu R2 để web chính làm (tránh trùng).
     if (isReadOnly()) {
-      ctx.waitUntil(warmRecentReports(env, ctx).catch((error) => console.error('warm reports failed', error)));
       if (new Date(controller.scheduledTime).getUTCMinutes() % 5 !== 0) return;
       await refreshTeamSource();
       ctx.waitUntil(scheduler(env).kick().catch((error) => console.error('scheduler kick failed', error)));

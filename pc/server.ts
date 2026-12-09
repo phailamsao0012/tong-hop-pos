@@ -10,6 +10,7 @@
 //   PORT=8787   HOST=127.0.0.1   THP_READERS=6 (số luồng đọc)   THP_CRON=0 để tắt đồng hồ mỗi phút
 //   THP_XEM_THU_PORT=8790 cổng bản xem thử (pc/xem-thu.ts); 0 = tắt. Tiến trình xem thử (DEMO_MODE=1) không chuyển tiếp nữa.
 import { withQueryOrigin } from '../lib/shared/query-origin';
+import { markPcRuntime } from '../lib/shared/pc-runtime';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { register } from 'node:module';
@@ -61,6 +62,7 @@ const vars = {
   ...Object.fromEntries(Object.entries(process.env).filter(([k, v]) => /^THP_(NO_MFA|READ_ONLY|SWR|LOGIN_NOTICE|MKT_SLIM_WRITE|MKT_SLIM)$/.test(k) && typeof v === 'string')) as Record<string, string>,
 };
 installCaches();
+markPcRuntime();
 const db = await openD1(resolve(DB_FILE), { readers: Number(process.env.THP_READERS ?? 6) });
 Object.assign(env, vars, { DB: db });
 register(new URL(import.meta.url.endsWith('.ts') ? './hooks.ts' : './hooks.js', import.meta.url));

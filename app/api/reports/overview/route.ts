@@ -15,9 +15,17 @@ import { DATE_RE, todayVn } from '@/lib/shared/report-time';
 import { parseMetricSettings } from '@/lib/reports/metrics';
 import { annotateRates } from '@/lib/reports/overview-rates';
 import { hideCskhAssigned, overviewBranches, overviewForecastTarget } from '@/lib/reports/overview-api';
+import { heavyQuery } from '@/lib/shared/heavy-query';
 
+// Thẻ nhóm đơn (?productSegment=…): mỗi trang Tổng quan Sale gọi một lượt mỗi thẻ, mỗi lượt quét đơn gốc ~0,7 s. Chạy trên luồng
+// đọc nặng của PC (2 luồng riêng) để loạt thẻ không chiếm hết luồng thường, các ô nhẹ (cskh-badge, sale-nguon) không phải xếp hàng
+// (Đầu não đo 09/12/2026 8h52: 16 lượt overview trong 1 phút làm ô nhẹ lên ~3,9 s). Số liệu không đổi.
+export function GET(request: Request) {
+  const seg = new URL(request.url).searchParams.get('productSegment');
+  return seg && seg !== 'all' ? heavyQuery(() => overviewGet(request)) : overviewGet(request);
+}
 
-export async function GET(request: Request) {
+async function overviewGet(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized('Đăng nhập để xem báo cáo.');
   const params = new URL(request.url).searchParams;
