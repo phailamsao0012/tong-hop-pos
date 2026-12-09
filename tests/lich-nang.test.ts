@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyDb } from './support/d1-sqlite';
-import { MIN_FREE_BYTES, deferHeavy, dueDeferred, heavyGate, heavyTable, inPeak, runHeavy, setFreeMemReader, slotAt, vnMinute } from '../lib/ops/lich-nang';
+import { MIN_FREE_BYTES, runDeferred, deferHeavy, dueDeferred, heavyGate, heavyTable, inPeak, runHeavy, setFreeMemReader, slotAt, vnMinute } from '../lib/ops/lich-nang';
 import { chooseAiSource } from '../lib/ai/ai-provider';
 
 const vn = (hm: string) => new Date(`2026-12-09T${hm}:00+07:00`);
@@ -58,4 +58,20 @@ void test('nguồn AI: chọn theo cấu hình, thiếu khoá thì tắt kèm l�
   assert.deepEqual(chooseAiSource({ THP_AI_SOURCE: 'ollama', OLLAMA_URL: 'http://127.0.0.1:11434', OLLAMA_MODEL: 'm' }), { source: 'ollama' });
   assert.match((chooseAiSource({ THP_AI_SOURCE: 'ollama' }) as { reason: string }).reason, /OLLAMA/);
   assert.match((chooseAiSource({ THP_AI_SOURCE: 'gpt' }) as { reason: string }).reason, /không hợp lệ/);
+});
+
+void test('việc đã hẹn: thiếu RAM lúc tới giờ thì giữ hẹn, chạy thật mới xoá hẹn (kể cả khi lỗi)', async () => {
+  const { db } = emptyDb();
+  let ran = 0;
+  await deferHeavy(db, 'trends', '18:00', vn('14:00'));
+  assert.equal(await runDeferred(db, 'trends', vn('17:00'), async () => { ran++; }), 'none');
+  setFreeMemReader(() => 1024 ** 3);
+  assert.equal(await runDeferred(db, 'trends', vn('18:00'), async () => { ran++; }), 'waiting');
+  assert.equal(ran, 0); assert.equal(await dueDeferred(db, 'trends', vn('18:05')), true);
+  setFreeMemReader(() => 8 * 1024 ** 3);
+  assert.equal(await runDeferred(db, 'trends', vn('18:05'), async () => { ran++; }), 'ran');
+  assert.equal(ran, 1); assert.equal(await dueDeferred(db, 'trends', vn('18:10')), false);
+  await deferHeavy(db, 'trends', '18:00', vn('14:00'));
+  await assert.rejects(runDeferred(db, 'trends', vn('18:00'), async () => { throw new Error('hỏng'); }));
+  assert.equal(await dueDeferred(db, 'trends', vn('18:10')), false);
 });

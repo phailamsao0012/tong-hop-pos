@@ -4,7 +4,7 @@
 import { env } from 'cloudflare:workers';
 import { SUMMARY_FROM_HOUR } from '@/lib/ai/ai-summary';
 import { pickAi } from '@/lib/ai/ai-provider';
-import { clearDeferred, dueDeferred, heavyGate, runHeavy } from '@/lib/ops/lich-nang';
+import { heavyGate, runDeferred, runHeavy } from '@/lib/ops/lich-nang';
 import { POS } from '@/lib/shared/report-model';
 import { addDays, todayVn, VN_OFFSET_HOURS } from '@/lib/shared/report-time';
 import { deptCharts, parseNotes, ruleNotes, trendFacts, type TrendNotes } from '@/lib/reports/trends';
@@ -116,11 +116,7 @@ export async function maybeDailyTrendNotes(now = new Date()) {
   // Lịch tính nặng (việc 4, 09/12/2026): từ 6h, ngoài cao điểm và đủ RAM; bấm Tạo ngay lúc cao điểm thì hẹn giờ.
   if (!heavyGate(now).ok) return;
   const date = todayVn();
-  if (await dueDeferred(env.DB, 'trends', now)) {
-    await clearDeferred(env.DB, 'trends');
-    await runHeavy(env.DB, 'trends', now, () => refreshTrendNotes(date));
-    return;
-  }
+  if (await runDeferred(env.DB, 'trends', now, () => refreshTrendNotes(date)) !== 'none') return;
   const vn = new Date(now.getTime() + VN_OFFSET_HOURS * 3600000);
   if (vn.getUTCHours() < SUMMARY_FROM_HOUR) return;
   const lock = await env.DB.prepare('INSERT OR IGNORE INTO app_settings (key,value,updated_at) VALUES (?,?,?)')

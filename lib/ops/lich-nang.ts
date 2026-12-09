@@ -88,6 +88,13 @@ export async function dueDeferred(db: D1Database, job: HeavyJob, now: Date) {
   if (!row) return false;
   try { return Date.parse((JSON.parse(row.value) as { at: string }).at) <= now.getTime(); } catch { return true; }
 }
+/** Chạy việc đã hẹn nếu tới giờ. Chỉ xoá hẹn khi việc chạy thật (kể cả khi lỗi); RAM tụt giữa chừng thì giữ hẹn cho lượt sau.
+ * Trả 'none' (không có hẹn tới giờ), 'waiting' (tới giờ mà chưa chạy được), 'ran'. */
+export async function runDeferred(db: D1Database, job: HeavyJob, now: Date, work: () => Promise<unknown>): Promise<'none' | 'waiting' | 'ran'> {
+  if (!await dueDeferred(db, job, now)) return 'none';
+  const out = await runHeavy(db, job, now, async () => { await clearDeferred(db, job); await work(); return true; });
+  return out ? 'ran' : 'waiting';
+}
 export async function clearDeferred(db: D1Database, job: HeavyJob) { await db.prepare('DELETE FROM app_settings WHERE key=?').bind(henKey(job)).run(); }
 
 export type HeavyRow = { job: HeavyJob; name: string; when: string; last: HeavyRun | null; hen: string | null };

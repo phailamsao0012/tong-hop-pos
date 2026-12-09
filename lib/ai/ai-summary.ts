@@ -6,7 +6,7 @@ import { overviewReport } from '@/lib/reports/overview-report';
 import { POS } from '@/lib/shared/report-model';
 import { addDays, todayVn, VN_OFFSET_HOURS } from '@/lib/shared/report-time';
 import { pickAi } from '@/lib/ai/ai-provider';
-import { clearDeferred, dueDeferred, heavyGate, logHeavy, runHeavy } from '@/lib/ops/lich-nang';
+import { heavyGate, logHeavy, runDeferred, runHeavy } from '@/lib/ops/lich-nang';
 
 /** Giờ VN bắt đầu viết tóm tắt sáng (việc 4: xong trước 7h30). */
 export const SUMMARY_FROM_HOUR = 6;
@@ -82,11 +82,7 @@ export async function maybeDailySummary(now = new Date()) {
   const ai = pickAi();
   if (!ai.source) { if (now.getUTCMinutes() < 5) await logHeavy(env.DB, 'summary', { at: now.toISOString(), freeGb: null, status: 'bo', note: ai.reason }); return; }
   const date = todayVn();
-  if (await dueDeferred(env.DB, 'summary', now)) {
-    await clearDeferred(env.DB, 'summary');
-    await runHeavy(env.DB, 'summary', now, () => refreshSummary(date));
-    return;
-  }
+  if (await runDeferred(env.DB, 'summary', now, () => refreshSummary(date)) !== 'none') return;
   const vn = new Date(now.getTime() + VN_OFFSET_HOURS * 3600000);
   if (vn.getUTCHours() < SUMMARY_FROM_HOUR) return;
   const lock = await env.DB.prepare("INSERT OR IGNORE INTO app_settings (key,value,updated_at) VALUES (?,?,?)")

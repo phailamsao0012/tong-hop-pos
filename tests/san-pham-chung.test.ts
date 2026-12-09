@@ -16,7 +16,7 @@ const CASES: [string, string | null][] = [
   ['FLO01 - Flodoxy – Giải pháp hỗ trợ đường hô hấp & tiêu hóa cho gia súc, gia cầm', 'FLO'],
   ['OXY1G - OXYTETRA 50 Hỗ Trợ Các Vấn Đề Về Đường Hô Hấp Tiêu Hóa Cho Gia Súc Gia Cầm', 'OXY'],
   ['Monocoz', 'MNC'],
-  ['LONG ĐỜM BROM', 'BROM'],
+  ['LONG ĐỜM BROM', 'BRM'],
   ['SÁT TRÙNG BENCID', 'BEN'],
   ['SÁT TRÙNG BIO-NANO CLEAN', 'BEN'],
   ['NL01 - BIO-NANO CLEAN – Chế phẩm làm sạch bề mặt chuồng trại & dụng cụ chăn nuôi 1KG', 'BEN'],
@@ -26,8 +26,8 @@ const CASES: [string, string | null][] = [
   ['Điện Giải GlUCO K C Cho Vật Nuôi, Giải Pháp Bổ Sung Vitamin Khoáng Chất Cho Gia Súc Gia Cầm', 'GKC'],
   ['THỨC ĂN BỔ SUNG VITAMIN GLUCAN IMMUNO 1KG', 'GLU'],
   ['CANXI KHOÁNG', 'CXK'],
-  ['KÍCH SỮA PRO 1KG', 'KS'],
-  ['GOLD MILK 1KG', 'KS'],
+  ['KÍCH SỮA PRO 1KG', 'KSU'],
+  ['GOLD MILK 1KG', 'KSU'],
   ['Megatech Mega Vita Plus - Bổ Sung Vitamin & Khoáng Chất Cho Vật Nuôi', 'MVP'],
   ['AD3E selen 1kg', 'AD3'],
   ['DINH DƯỠNG VỖ BÉO NUTRI - MAX (500g)', 'NMX'],
@@ -41,13 +41,13 @@ const CASES: [string, string | null][] = [
   ['Cao tỏi ALL ZYM', 'MCT'],
   ['Men Cao Tỏi All Zym cho Gà Heo Bò – Bổ Sung Lợi Khuẩn (Gói 1kg)', 'MCT'],
   ['Mega All Zyme Thuỷ Sản', 'MAZ'],
-  ['Rắc chuồng SUPER BIO-100', 'SBIO'],
+  ['Rắc chuồng SUPER BIO-100', 'SBI'],
   ['Giải độc gan Detox Powder', 'DTX'],
   ['BỔ GAN RUỘT THÚ Y - BOGARU NANO', 'HEP'],
   ['HEPA PLUS 1 Lit', 'HEP'],
-  ['Diệt Ruồi GOOD KILL', 'GK'],
-  ['Diệt ruồi XRN 800ml', 'GK'],
-  ['Vòi xịt ruồi', 'PK'],
+  ['Diệt Ruồi GOOD KILL', 'GKL'],
+  ['Diệt ruồi XRN 800ml', 'GKL'],
+  ['Vòi xịt ruồi', 'PKI'],
   ['PHÂN BÓN SUPER FERTILIZER', 'SVG'],
   ['SIÊU VÔ GẠO', 'SVG'],
   ['SVG - Siêu Vô Gạo new', 'SVG'],
@@ -55,10 +55,10 @@ const CASES: [string, string | null][] = [
   ['MEGA GREEN – Vi sinh xử lý nước ao nuôi (Gói 500g)', 'MGR'],
   ['Quà Tặng', 'QUA'],
   ['Quà tết khách VIP', 'QUA'],
-  ['đóng túi', 'PK'],
-  ['túi', 'PK'],
-  ['Hàng mẫu', 'XX'],
-  ['SIM', 'XX'],
+  ['đóng túi', 'PKI'],
+  ['túi', 'PKI'],
+  ['Hàng mẫu', 'XXX'],
+  ['SIM', 'XXX'],
   ['Sản phẩm mới chưa có trong bảng', null],
 ];
 
@@ -78,5 +78,5 @@ void test('bảng gọn: ký hiệu không trùng, luật nào cũng trỏ về 
   assert.equal(SP_LUAT.length, SP_CHUNG.length);
   assert.equal(SP_BY_KH.BNS, undefined);
   assert.equal(SP_BY_KH.BNC, undefined);
-  assert.ok(!SP_HANG_BAN.some((s) => s.kh === 'QUA' || s.kh === 'PK' || s.kh === 'XX'));
+  assert.ok(!SP_HANG_BAN.some((s) => s.kh === 'QUA' || s.kh === 'PKI' || s.kh === 'XXX'));
 });
