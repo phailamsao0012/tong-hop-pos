@@ -53,7 +53,7 @@ void test('G8: repeated existing/new customers and orders use the latest pending
             if (u.pathname.endsWith('/load_customer_notes')) return Response.json({ notes: [] });
             const page = Number(u.searchParams.get('page_number') ?? 1);
             const step = page < 3 ? 1 : 2;
-            const rows = page > 3 ? [] : Array.from({ length: 100 }, (_, i) => u.pathname.endsWith('/customers') ? c(i % 2 ? 'new' : 'existing', step) : o(i % 2 ? 'new' : 'existing', step));
+            const rows = page > 3 ? [] : Array.from({ length: 100 }, (_, i) => u.pathname.endsWith('/customers') ? c((i + page) % 2 ? 'new' : 'existing', step) : o(i % 2 ? 'new' : 'existing', step));
             return Response.json({ success: true, data: rows, total_entries: 300 });
           });
           const shop = (await s.loadShop(f.db, 'p'))!;

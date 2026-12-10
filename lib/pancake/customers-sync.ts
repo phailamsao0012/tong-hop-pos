@@ -16,7 +16,27 @@ export type CustomerCursor = {
   /** Tổng số khách Pancake báo (để hiện tiến độ). */ total?: number;
   /** Duyệt theo cửa sổ thời gian cập nhật (giây Unix): mốc cuối cửa sổ hiện tại, độ rộng cửa sổ (ngày), số khách đã duyệt trong vòng này. */
   windowEnd?: number; windowDays?: number; fetched?: number;
+  /** Trần lượt gọi mỗi giờ mỗi POS (10/12/2026): giờ VN đang đếm ('YYYY-MM-DDTHH') và số lượt đã gọi trong giờ đó. */
+  hourKey?: string; hourCalls?: number;
+  /** Dấu trang vừa đọc (mã khách đầu + cuối) để nhận ra Pancake trả lại đúng trang cũ. */
+  lastSig?: string;
+  /** Lý do dừng vòng sớm (đã đủ số khách / Pancake bỏ qua lọc thời gian). */ stopReason?: string;
 };
+/** Trần lượt gọi danh sách khách mỗi giờ mỗi POS khi nạp khách cũ (10/12/2026, sau cảnh báo truy cập bất thường của Pancake):
+ *  150 lượt × 100 khách = 15 nghìn dòng/giờ (đêm 09/12 có POS đọc 250–330 nghìn dòng/giờ). */
+export const CUSTOMER_WALK_CALLS_PER_HOUR = 150;
+/** Trang tối đa trong một cửa sổ thời gian (chặn vòng không dừng khi Pancake trả mãi trang đầy). */
+export const CUSTOMER_WALK_MAX_PAGES_PER_WINDOW = 60;
+export const customerWalkHour = (ms: number) => new Date(ms + 7 * 3600000).toISOString().slice(0, 13);
+/** Số khách trong trang có updated_at nằm ngoài cửa sổ đã hỏi (giây Unix, nới 1 giờ hai đầu). */
+export function outsideWindow(rows: readonly SourceCustomer[], start: number, end: number) {
+  let n = 0;
+  for (const c of rows) {
+    const t = Date.parse(String(c.updated_at ?? '')) / 1000;
+    if (Number.isFinite(t) && (t < start - 3600 || t > end + 3600)) n++;
+  }
+  return n;
+}
 // Mốc dừng duyệt lùi: trước ngày này không còn khách (Pancake POS của công ty dùng từ 2024).
 const WALK_STOP_SEC = Math.floor(Date.UTC(2023, 0, 1) / 1000);
 const str = (v: unknown) => v === null || v === undefined ? null : String(v as string | number | boolean);
@@ -210,46 +230,63 @@ export async function syncCustomersRecent(db: D1Database, shop: { id: string; sh
 /** Duyệt toàn bộ danh sách khách theo CỬA SỔ THỜI GIAN CẬP NHẬT, lùi dần từ hiện tại về quá khứ.
  *  Mỗi cửa sổ chỉ vài trang nên không có trang "sâu" (offset lớn làm Pancake trả chậm/timeout).
  *  Cửa sổ tự co giãn: ít khách thì nới rộng (tối đa 30 ngày), nhiều khách thì thu hẹp (tối thiểu 1 ngày). */
-export async function syncCustomersBackfill(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, cursor: CustomerCursor, maxPages = 5, pending?: NotesPending) {
+export async function syncCustomersBackfill(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, cursor: CustomerCursor, maxPages = 5, pending?: NotesPending, callsPerHour = CUSTOMER_WALK_CALLS_PER_HOUR) {
   await ensureSourceCustomerId(db);
   const now = new Date().toISOString();
   const statements: D1PreparedStatement[] = [];
   let windowEnd = cursor.windowEnd ?? Math.floor(Date.now() / 1000) + 60;
   let windowDays = cursor.windowDays ?? 1;
   let page = cursor.windowEnd ? (cursor.page || 1) : 1;
-  let fetched = cursor.fetched ?? 0, total = cursor.total, records = 0, completed = false;
-  // Tổng số khách toàn cửa hàng (để hiện tiến độ) lấy bằng một lời gọi không cửa sổ, chỉ khi chưa biết.
-  if (!total) { try { const t = await listCustomersPage(shop.shop_id!, apiKey, { page_size: '1', page_number: '1' }); if (typeof t.total_entries === 'number') total = t.total_entries; } catch { /* bỏ qua */ } }
+  let fetched = cursor.fetched ?? 0, total = cursor.total, records = 0, completed = false, capped = false;
+  let lastSig = cursor.lastSig, stopReason: string | undefined;
+  // Trần lượt gọi mỗi giờ mỗi POS: sang giờ mới thì đếm lại.
+  const hourKey = customerWalkHour(Date.now());
+  let hourCalls = cursor.hourKey === hourKey ? cursor.hourCalls ?? 0 : 0;
+  const canCall = () => { if (hourCalls >= callsPerHour) { capped = true; return false; } hourCalls++; return true; };
+  // Tổng số khách toàn cửa hàng (để hiện tiến độ và biết khi nào đã duyệt hết) lấy bằng một lời gọi không cửa sổ, chỉ khi chưa biết.
+  if (!total && canCall()) { try { const t = await listCustomersPage(shop.shop_id!, apiKey, { page_size: '1', page_number: '1' }); if (typeof t.total_entries === 'number') total = t.total_entries; } catch { /* bỏ qua */ } }
   const storedPage = new Map<string, StoredRow>();
   const queue = pending ?? await loadNotesPending(db);
-  for (let i = 0; i < maxPages; i++) {
+  for (let i = 0; i < maxPages && canCall(); i++) {
     const windowStart = windowEnd - windowDays * 86400;
     const result = await listCustomersPage(shop.shop_id!, apiKey, { page_size: String(PAGE_SIZE), page_number: String(page), start_time_updated_at: String(windowStart), end_time_updated_at: String(windowEnd) });
     const rows = result.data ?? [];
-    const pendingIds: string[] = [];
-    for (const c of await changedCustomers(db, shop.id, rows, storedPage, true)) {
-      const id = str(c.id) ?? str(c.customer_id);
-      if (!id) continue;
-      const prev = storedPage.get(`${shop.id}:${id}`), summary = noteSummary(c);
-      // So trước khi customerStatements cập nhật cả bản lưu tạm của trang.
-      if (prev ? Number(prev.note_count) !== summary.count || prev.last_note_at !== summary.last : summary.count > 0) pendingIds.push(id);
-      statements.push(...customerStatements(db, shop.id, c, now, prev, storedPage));
+    const sig = rows.length ? `${str(rows[0].id) ?? ''}|${str(rows.at(-1)!.id) ?? ''}|${rows.length}` : '';
+    // Pancake trả lại đúng trang vừa đọc (trang sau không tiến): coi như hết cửa sổ, không ghi lại.
+    const repeat = page > 1 && !!sig && sig === lastSig;
+    // Pancake bỏ qua lọc thời gian (đa số khách ngoài cửa sổ): duyệt tiếp chỉ đọc lại cả cửa hàng nhiều lần, dừng vòng.
+    if (rows.length && outsideWindow(rows, windowStart, windowEnd) * 2 > rows.length) { completed = true; stopReason = 'Pancake bỏ qua lọc thời gian'; break; }
+    if (!repeat) {
+      lastSig = sig;
+      const pendingIds: string[] = [];
+      for (const c of await changedCustomers(db, shop.id, rows, storedPage, true)) {
+        const id = str(c.id) ?? str(c.customer_id);
+        if (!id) continue;
+        const prev = storedPage.get(`${shop.id}:${id}`), summary = noteSummary(c);
+        // So trước khi customerStatements cập nhật cả bản lưu tạm của trang.
+        if (prev ? Number(prev.note_count) !== summary.count || prev.last_note_at !== summary.last : summary.count > 0) pendingIds.push(id);
+        statements.push(...customerStatements(db, shop.id, c, now, prev, storedPage));
+      }
+      enqueueNotes(queue, shop.id, pendingIds);
+      records += rows.length; fetched += rows.length;
     }
-    enqueueNotes(queue, shop.id, pendingIds);
-    records += rows.length; fetched += rows.length;
-    if (rows.length < PAGE_SIZE) {
-      // Hết cửa sổ này → lùi sang cửa sổ trước, co giãn độ rộng theo mật độ khách.
+    if (repeat || rows.length < PAGE_SIZE || page >= CUSTOMER_WALK_MAX_PAGES_PER_WINDOW) {
+      // Hết cửa sổ này → lùi sang cửa sổ trước (không chồng mốc: Pancake tính cả hai đầu), co giãn độ rộng theo mật độ khách.
       if (page === 1 && rows.length < 30) windowDays = Math.min(30, windowDays * 2);
       else if (page >= 5) windowDays = Math.max(1, Math.floor(windowDays / 2));
-      windowEnd = windowStart; page = 1;
+      windowEnd = windowStart - 1; page = 1; lastSig = undefined;
       if (windowEnd < WALK_STOP_SEC) { completed = true; break; }
     } else page++;
+    // Đã đọc đủ số khách cửa hàng: dừng vòng, không lùi tiếp về quá khứ.
+    if (total && fetched >= total) { completed = true; stopReason = 'đã đủ số khách'; break; }
   }
-  const next: CustomerCursor = { page, windowEnd, windowDays, fetched, completed, startedAt: cursor.startedAt ?? now, completedAt: completed ? now : undefined, firstCompletedAt: cursor.firstCompletedAt ?? (completed ? now : undefined), total };
+  if (stopReason) console.warn(`customers backfill ${shop.id}: dừng vòng (${stopReason}) ${fetched}/${total ?? '?'}`);
+  const next: CustomerCursor = { page, windowEnd, windowDays, fetched, completed, startedAt: cursor.startedAt ?? now, completedAt: completed ? now : undefined, firstCompletedAt: cursor.firstCompletedAt ?? (completed ? now : undefined), total,
+    hourKey, hourCalls, ...(lastSig ? { lastSig } : {}), ...(stopReason ? { stopReason } : {}) };
   statements.push(db.prepare('UPDATE pos_shops SET customer_cursor=? WHERE id=?').bind(JSON.stringify(next), shop.id));
   let writes = await write(db, statements);
   if (!pending) writes += await saveNotesPending(db, queue);
-  return { records, writes, cursor: next, completed };
+  return { records, writes, cursor: next, completed, capped };
 }
 
 export const NOTES_DRAIN_CAP = 40;
