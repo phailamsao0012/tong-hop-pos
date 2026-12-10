@@ -1,5 +1,6 @@
 import { lensOrders } from '@/lib/reports/lens-orders';
 import { segmentCombos } from '@/lib/reports/segment-combos';
+import { segmentSellerProducts } from '@/lib/reports/segment-seller-products';
 import { longOrNow } from '@/lib/ops/long-response';
 import { resolveMktLens, lensDatabase, withLocLens } from '@/lib/shared/scope-filter';
 import { LOC_MAX_DAYS, locTooLong, parseLoc } from '@/lib/shared/loc-filter';
@@ -79,6 +80,12 @@ async function overviewGet(request: Request) {
   if (params.get('combos') === '1') {
     const comboOpts = { posIds: packedOpts.posIds, start, end, team, unit, employeeIds, filters: parseOrderFilters(params, team), limit: 10 };
     return longOrNow(request, user.userId, start, end, async () => ({ status: 200, body: { combos: await segmentCombos(db, comboOpts) } }));
+  }
+  // ?sellerProducts=1: sản phẩm trong đơn chốt của thẻ theo từng người bán × POS (rê chuột ô thẻ ở bảng nhân viên, 10/12/2026).
+  // Một câu SQL mỗi thẻ, chỉ khi rê lần đầu; cùng phạm vi và quyền như số overview; kỳ trên 62 ngày tính nền.
+  if (params.get('sellerProducts') === '1') {
+    const spOpts = { posIds: packedOpts.posIds, start, end, team, unit, employeeIds, filters: parseOrderFilters(params, team) };
+    return longOrNow(request, user.userId, start, end, async () => ({ status: 200, body: { bySeller: await segmentSellerProducts(db, spOpts) } }));
   }
   const packedStaff = team === 'sale' ? await packedBySeller(db, packedOpts) : undefined;
   // ?customers=0: không đếm số khách (Xu hướng 30 ngày ở Điều hành chỉ dùng chuỗi theo ngày; 07/12/2026).
