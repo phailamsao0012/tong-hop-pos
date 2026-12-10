@@ -7,7 +7,7 @@ import { mktTeams } from '@/lib/teams/mkt-teams-source';
 import { listContacts, writeZaloSetting, DEFAULT_ZALO_SETTINGS, type Contact } from '@/lib/zalo/zalo-work';
 import { REPORT_SCHEDULE_KEY, parseReportSchedule, type ReportSchedule } from '@/lib/zalo/report-schedule';
 import { bossReportData } from '@/lib/zalo/boss-data';
-import { BOSS_YESTERDAY_PAGES, bossImages, type BossData, type BossImage } from '@/lib/zalo/boss-report';
+import { BOSS_PAGES, BOSS_YESTERDAY_PAGES, bossImages, type BossData, type BossImage } from '@/lib/zalo/boss-report';
 import { buildMorningReport, morningText, type MorningReport } from '@/lib/zalo/morning-report';
 import { formatIdleAlert, formatList, formatMeetingMessage, formatOverdue, type Task } from '@/lib/zalo/zalo-work';
 import { lowRateText } from '@/lib/zalo/low-rate';
@@ -54,6 +54,9 @@ export type GoiOptions = {
   dataAt: string | null;
 };
 
+/** Nhóm hiện trên trang Gói báo cáo: tài khoản web Chủ hệ thống hoặc Giám đốc luôn ở nhóm Sếp; còn lại theo loại liên hệ. */
+export const goiGroupKind = (kind: Contact['kind'], role: string | null | undefined): Contact['kind'] => (role === 'owner' || role === 'director' ? 'boss' : kind);
+
 export async function goiOptions(db: D1Database, now = Date.now()): Promise<GoiOptions> {
   const schedule = await loadSchedule(db);
   const store = await loadGoiStore(db, schedule, now);
@@ -66,8 +69,13 @@ export async function goiOptions(db: D1Database, now = Date.now()): Promise<GoiO
     for (const dept of ['sale', 'cskh'] as const) for (const c of latest.data[dept].cells ?? []) if (!staff.has(`${dept}:${c.id}`)) staff.set(`${dept}:${c.id}`, { id: c.id, name: c.name, dept, team: c.team });
     for (const p of latest.data.mkt.people) if (p.id) staff.set(`mkt:${p.id}`, { id: p.id, name: p.name, dept: 'mkt', team: p.team });
   }
+  // Nhóm hiển thị: liên hệ gắn tài khoản Chủ hệ thống / Giám đốc luôn ở nhóm Sếp, kể cả liên hệ tạo kiểu leader khi đồng bộ team (10/12/2026).
+  // Chỉ đổi cách xếp nhóm trên trang, không đổi zalo_contacts, gói đã tick hay người nhận.
+  const userIds = [...new Set(contacts.map((c) => c.user_id).filter((id): id is string => !!id))];
+  const roles = new Map(userIds.length ? (await db.prepare(`SELECT id, role FROM users WHERE disabled=0 AND id IN (${userIds.map(() => '?').join(',')})`).bind(...userIds)
+    .all<{ id: string; role: string }>()).results.map((u) => [u.id, u.role] as const) : []);
   return {
-    people: contacts.map((c) => ({ id: c.id, name: c.name, kind: c.kind, dept: c.dept || '', team: c.team_name || '', zalo: !!c.chat_id, userId: c.user_id ?? null })),
+    people: contacts.map((c) => ({ id: c.id, name: c.name, kind: goiGroupKind(c.kind, c.user_id ? roles.get(c.user_id) : undefined), dept: c.dept || '', team: c.team_name || '', zalo: !!c.chat_id, userId: c.user_id ?? null })),
     store, times: goiTimeOptions(schedule),
     teams: teamList(web, mkt, contacts, store),
     pos: POS.map((p) => ({ id: p.id, name: p.name })),
@@ -133,7 +141,13 @@ function teamList(web: { id: string; name: string; dept: string }[], mkt: { id: 
 
 export const XEM_KINDS = ['boss', 'bossYesterday', 'morning', 'slots', 'overdue', 'meeting', 'idle', 'alerts', 'custom'] as const;
 export type XemKind = (typeof XEM_KINDS)[number];
-export type XemResult = { pages: string[]; texts: string[]; note: string };
+/** labels: tên mục dưới từng ảnh nhỏ ở khung xem trước (cùng thứ tự pages), ví dụ "CSKH - Team A". */
+export type XemResult = { pages: string[]; labels: string[]; texts: string[]; note: string };
+const DEPT_LABEL: Record<string, string> = { sale: 'Sale', cskh: 'CSKH', mkt: 'Marketing', vandon: 'Vận đơn' };
+/** Tên mục của một trang ảnh sếp: trang 5 ảnh theo nhãn trang, kiểu 2 ảnh cũ là Tổng quan / Chi tiết. */
+export const bossPageLabel = (img: BossImage) => BOSS_PAGES.find((p) => p.page === img.page)?.label ?? (img.part === 1 ? 'Tổng quan' : 'Chi tiết');
+/** Tên mục ảnh team: "CSKH - Team A". */
+export const teamPageLabel = (t: { name: string; dept?: string }) => (t.dept && DEPT_LABEL[t.dept] ? `${DEPT_LABEL[t.dept]} - ${t.name}` : t.name);
 const vnTime = (iso: string) => new Date(Date.parse(iso) + 7 * 3600000).toISOString().replace('T', ' ').slice(0, 16).replace(/^(\d{4})-(\d{2})-(\d{2})/, '$3/$2');
 
 /** Mẫu dữ liệu báo cáo team khi kho chưa có ảnh của team đó (số mẫu, ghi rõ là mẫu). */
@@ -149,7 +163,7 @@ function sampleMorning(team: GoiTeam, slot: string | null, today: string): Morni
 export async function previewItem(db: D1Database, input: { kind?: unknown; teams?: unknown; custom?: unknown }, now = Date.now()): Promise<XemResult> {
   const kind = (XEM_KINDS as readonly unknown[]).includes(input.kind) ? (input.kind as XemKind) : null;
   if (!kind) throw new Error('Mục xem không hợp lệ.');
-  if (kind === 'custom') { const r = await previewGoi(db, input.custom, now); return { pages: r.pages, texts: [], note: `Số của mốc ảnh sếp gần nhất (${vnTime(r.at)}).` }; }
+  if (kind === 'custom') { const r = await previewGoi(db, input.custom, now); return { pages: r.pages, labels: r.pages.map((_, i) => r.pages.length > 1 ? `Ảnh tự chọn ${i + 1}/${r.pages.length}` : 'Ảnh tự chọn'), texts: [], note: `Số của mốc ảnh sếp gần nhất (${vnTime(r.at)}).` }; }
   const today = todayVn(now);
   const save = async (imgs: Parameters<typeof saveMorningImage>[1][]) => { const ids: string[] = []; for (const i of imgs) ids.push(await saveMorningImage(db, i, now)); return ids; };
   if (kind === 'boss' || kind === 'bossYesterday') {
@@ -158,20 +172,21 @@ export async function previewItem(db: D1Database, input: { kind?: unknown; teams
     if (!saved) throw new Error('Chưa có số ảnh sếp nào trong 3 ngày qua. Đợi tới mốc ảnh sếp kế tiếp.');
     const list = kind === 'bossYesterday' ? bossImages(saved.data, true, BOSS_YESTERDAY_PAGES) : bossImages(saved.data, await bossFiveOn(db));
     const note = kind === 'bossYesterday' && !yRow ? `Chưa có ảnh hôm qua trong kho: đây là các trang ảnh hôm qua vẽ từ số ảnh sếp gần nhất (${vnTime(saved.at)}).` : `Số của ảnh sếp lưu lúc ${vnTime(saved.at)}. ${list.length} ảnh, chữ kèm mỗi ảnh ở dưới.`;
-    return { pages: await save(list.map((x) => x.img)), texts: list.map((x) => x.text), note };
+    return { pages: await save(list.map((x) => x.img)), labels: list.map((x) => `${bossPageLabel(x.img)}${kind === 'bossYesterday' ? ' (hôm qua)' : ''}`), texts: list.map((x) => x.text), note };
   }
   if (kind === 'morning' || kind === 'slots') {
     const teams = (Array.isArray(input.teams) ? input.teams : []).slice(0, 6).filter((t): t is GoiTeam => !!t && typeof t === 'object' && typeof (t as GoiTeam).id === 'string' && typeof (t as GoiTeam).name === 'string');
     if (!teams.length) throw new Error('Chọn ít nhất một team để xem báo cáo team.');
-    const pages: string[] = [], texts: string[] = [], notes: string[] = [];
+    const pages: string[] = [], labels: string[] = [], texts: string[] = [], notes: string[] = [];
     for (const t of teams) {
+      labels.push(teamPageLabel(t));
       const row = await db.prepare(`SELECT key,value,updated_at FROM app_settings WHERE ${IMG_KEYS} AND json_extract(value,'$.kind') IS NULL AND json_extract(value,'$.team')=? AND json_extract(value,'$.headline') ${kind === 'morning' ? "='Doanh số hôm qua'" : "LIKE 'Doanh số tới%'"} ORDER BY updated_at DESC LIMIT 1`)
         .bind(t.name).first<{ key: string; value: string; updated_at: string }>().catch(() => null);
       if (row) { pages.push(row.key.slice('zalo_img:'.length)); texts.push(morningText(JSON.parse(row.value) as MorningReport)); notes.push(`${t.name}: ảnh đã gửi lúc ${vnTime(row.updated_at)}`); continue; }
       const r = sampleMorning(t, kind === 'slots' ? '12:00' : null, today);
       pages.push(...await save([r])); texts.push(morningText(r)); notes.push(`${t.name}: chưa có ảnh trong 3 ngày qua, đây là ảnh mẫu (số mẫu)`);
     }
-    return { pages, texts, note: notes.join(' · ') };
+    return { pages, labels, texts, note: notes.join(' · ') };
   }
   const task = (no: number, title: string, due: string): Task => ({ id: String(no), no, title, detail: '', assignee_id: '', assigner_id: '', parent_id: null, urgent: 0, due_date: due, status: 'dang_lam' as Task['status'], reason: '', created_at: '', updated_at: '', done_at: null });
   const sample: Record<Exclude<XemKind, 'boss' | 'bossYesterday' | 'morning' | 'slots' | 'custom'>, string[]> = {
@@ -180,5 +195,5 @@ export async function previewItem(db: D1Database, input: { kind?: unknown; teams
     idle: [formatIdleAlert('Nhân viên mẫu SALE', 75, '09:15')],
     alerts: [lowRateText('Team mẫu', '10:30', [{ sellerId: 'a', name: 'Nhân viên mẫu 1', base: 12, closed: 3, rate: 25 }, { sellerId: 'b', name: 'Nhân viên mẫu 2', base: 10, closed: 3, rate: 30 }])],
   };
-  return { pages: [], texts: sample[kind], note: 'Tin chữ mẫu (tên và số mẫu), đúng dạng tin người này sẽ nhận.' };
+  return { pages: [], labels: [], texts: sample[kind], note: 'Tin chữ mẫu (tên và số mẫu), đúng dạng tin người này sẽ nhận.' };
 }
