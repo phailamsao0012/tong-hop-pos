@@ -10,6 +10,7 @@ import { GOI_GROUPS, GOI_METRICS, GOI_TEMPLATES } from '@/lib/zalo/goi/danh-muc'
 import { ALL_DAYS, emptyGoi, goiSummary, type Goi, type GoiCustom, type GoiDept, type GoiKind, type GoiSched, type GoiStore } from '@/lib/zalo/goi/goi';
 import { Avatar, ChartCard, EmptyState, ErrorBox, SegmentedControl, SkeletonTable, StatusChip, toast } from './ui-kit';
 import { workApi } from './giao-viec-view';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { XemKind } from '@/lib/zalo/goi/may-chu';
 
 type Person = { id: string; name: string; kind: 'boss' | 'leader' | 'staff'; dept: string; team: string; zalo: boolean };
@@ -78,23 +79,52 @@ function Sched({ value, options, onChange, disabled, label, xem }: { value: GoiS
 }
 
 /** Khung xem trước: ảnh (đúng ảnh Zalo) và chữ kèm, chưa gửi cho ai. */
-function XemPanel({ p, onClose }: { p: { pages: string[]; texts: string[]; note: string }; onClose: () => void }) {
+/** Khung xem trước (anh Vũ 10/12/2026: ảnh to quá, không bao quát được): ảnh nhỏ ~300 px, 3–4 ảnh mỗi hàng trên màn 2K, thấy trọn ảnh;
+ *  dưới ảnh ghi tên mục; bấm ảnh thì mở to (Đóng hoặc Esc). Màn hẹp tự xuống 2 rồi 1 cột. */
+function XemPanel({ p, onClose }: { p: { pages: string[]; labels?: string[]; texts: string[]; note: string }; onClose: () => void }) {
+  const [big, setBig] = useState<number | null>(null);
+  const label = (i: number) => p.labels?.[i] || `Ảnh ${i + 1}`;
+  const src = (id: string) => `/api/zalo/anh/${id}`;
   return (
     <div className="space-y-2 rounded-lg border border-primary/40 bg-surface-2 p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="m-0 min-w-0 flex-1 text-xs text-ink-2"><b>Xem trước, chưa gửi cho ai.</b> {p.note}</p>
+        <p className="m-0 min-w-0 flex-1 text-xs text-ink-2"><b>Xem trước, chưa gửi cho ai.</b> {p.note}{p.pages.length ? ' Bấm ảnh để xem to.' : ''}</p>
         <button type="button" className="btn" onClick={onClose}>Đóng</button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {/* Ảnh PNG vẽ sẵn của web (không qua next/image: ảnh động theo mã, không tối ưu được). */}
-        {/* eslint-disable-next-line next/no-img-element */}
-        {p.pages.map((id) => <img key={id} src={`/api/zalo/anh/${id}`} alt="Ảnh xem trước" className="w-full rounded-lg border border-line" />)}
-      </div>
+      {p.pages.length > 0 && (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),300px))] gap-3">
+          {p.pages.map((id, i) => (
+            <figure key={id} className="m-0 min-w-0">
+              <button type="button" className="block w-full cursor-zoom-in rounded-lg border border-line bg-surface p-1 hover:border-primary" onClick={() => setBig(i)} aria-label={`Xem to: ${label(i)}`}>
+                {/* Ảnh PNG vẽ sẵn của web (không qua next/image: ảnh động theo mã, không tối ưu được). */}
+                {/* eslint-disable-next-line next/no-img-element */}
+                <img src={src(id)} alt={label(i)} loading="lazy" className="h-[380px] w-full object-contain object-top" />
+              </button>
+              <figcaption className="mt-1 truncate text-xs font-medium text-ink-2" title={label(i)}>{label(i)}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
       {p.texts.length > 0 && (
         <div className="grid gap-2 sm:grid-cols-2">
           {p.texts.map((t, i) => <pre key={i} className="m-0 whitespace-pre-wrap break-words rounded-lg border border-line bg-surface p-2.5 font-sans text-[13px] text-ink">{t}</pre>)}
         </div>
       )}
+      <Dialog open={big !== null} onOpenChange={(o) => { if (!o) setBig(null); }}>
+        {big !== null && p.pages[big] && (
+          <DialogContent className="flex max-h-[94dvh] w-full max-w-[min(1100px,calc(100%-2rem))] flex-col gap-2 p-3 sm:max-w-[min(1100px,calc(100%-2rem))]">
+            <div className="flex items-center justify-between gap-2 pr-10">
+              <DialogTitle className="truncate text-base">{label(big)}</DialogTitle>
+              <button type="button" className="btn" onClick={() => setBig(null)}>Đóng</button>
+            </div>
+            <DialogDescription className="sr-only">Ảnh xem trước cỡ lớn, chưa gửi cho ai.</DialogDescription>
+            <div className="min-h-0 overflow-auto rounded-lg border border-line bg-surface">
+              {/* eslint-disable-next-line next/no-img-element */}
+              <img src={src(p.pages[big])} alt={label(big)} className="mx-auto block h-auto max-w-full" />
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }
@@ -103,7 +133,7 @@ export function GiaoViecGoi() {
   const [data, setData] = useState<Data | null>(null), [error, setError] = useState('');
   const [sel, setSel] = useState(''), [goi, setGoi] = useState<Goi>(emptyGoi()), [busy, setBusy] = useState(false);
   const [find, setFind] = useState(''), [metricFind, setMetricFind] = useState(''), [staffFind, setStaffFind] = useState('');
-  const [preview, setPreview] = useState<{ kind: XemKind; pages: string[]; texts: string[]; note: string } | null>(null), [copyTo, setCopyTo] = useState<string[] | null>(null);
+  const [preview, setPreview] = useState<{ kind: XemKind; pages: string[]; labels?: string[]; texts: string[]; note: string } | null>(null), [copyTo, setCopyTo] = useState<string[] | null>(null);
   useEffect(() => {
     void workApi<Data>('/api/giao-viec/goi').then((d) => {
       setData(d);
@@ -153,7 +183,7 @@ export function GiaoViecGoi() {
     if (preview?.kind === kind) { setPreview(null); return; }
     // Báo cáo team: xem các team đã tick; chưa tick team nào thì xem team đầu danh sách để biết mẫu.
     const teams = goi.teams.length ? goi.teams : reportTeams.slice(0, 1);
-    const r = await workApi<{ pages: string[]; texts: string[]; note: string }>('/api/giao-viec/goi/xem', 'POST', { kind, teams, custom });
+    const r = await workApi<{ pages: string[]; labels?: string[]; texts: string[]; note: string }>('/api/giao-viec/goi/xem', 'POST', { kind, teams, custom });
     setPreview({ kind, ...r });
   });
   const xemBtn = (kind: XemKind) => <XemBtn on={preview?.kind === kind} busy={busy || (kind === 'custom' && !custom.metrics.length)} onClick={() => void xem(kind)} />;
