@@ -20,6 +20,8 @@ export const RECIPIENT_LABELS: Record<RecipientKind, string> = {
 
 /** Mặc định như trước 04/12/2026. director: sếp có tài khoản vai trò Giám đốc (trước đây chỉ họ nhận báo cáo sáng / ca từng team). */
 export function defaultReceives(c: Pick<Contact, 'kind'>, kind: RecipientKind, director = false) {
+  // Người nhận ngoài (10/12/2026): mặc định không nhận gì, chỉ nhận đúng gói chủ hệ thống tick.
+  if (c.kind === 'ngoai') return false;
   if (kind === 'bossTimes' || kind === 'bossYesterday') return c.kind === 'boss';
   if (kind === 'morning' || kind === 'slots') return c.kind === 'leader' || (c.kind === 'boss' && director);
   return true;

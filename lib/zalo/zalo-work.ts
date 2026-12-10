@@ -3,7 +3,9 @@ import { MEMO_HELP, memoCommand, memoOn } from '@/lib/zalo/memo';
 import { logMessage, type ChatKind } from '@/lib/zalo/zalo-chat';
 export const STATUS_LABELS = { moi: 'Mới giao', da_nhan: 'Đã nhận', dang_lam: 'Đang triển khai', xong: 'Đã hoàn thành', chua_xong: 'Chưa hoàn thành', huy: 'Đã huỷ' } as const;
 export type Status = keyof typeof STATUS_LABELS;
-export type Contact = { id: string; name: string; kind: 'boss' | 'leader' | 'staff'; user_id: string | null; team_id: string | null; team_name: string; dept: string; leader_id: string | null; pos_seller_ids: string; chat_id: string | null; active: number };
+// 'ngoai' = người nhận ngoài web (anh Vũ duyệt 10/12/2026): chỉ nhận báo cáo Zalo theo gói, không tài khoản web, không team, không nhận việc / họp.
+// Ghi chú ngắn (vd "Kế toán") lưu ở team_name. Chỉ chủ hệ thống thấy và tạo.
+export type Contact = { id: string; name: string; kind: 'boss' | 'leader' | 'staff' | 'ngoai'; user_id: string | null; team_id: string | null; team_name: string; dept: string; leader_id: string | null; pos_seller_ids: string; chat_id: string | null; active: number };
 export type Actor = Contact & { owner?: boolean };
 export type Task = { id: string; no: number; title: string; detail: string; assignee_id: string; assigner_id: string; parent_id: string | null; urgent: number; due_date: string | null; start_date?: string | null; start_time?: string | null; due_time?: string | null; status: Status; reason: string; created_at: string; updated_at: string; done_at: string | null; latest_note?: string | null };
 export type Meeting = { id: string; no: number; title: string; place: string; start_at: string; note: string; created_by: string; cancelled_at: string | null };
@@ -136,9 +138,21 @@ async function actorNow(db: D1Database, actor: Actor) { const a = await contact(
 export async function listContacts(db: D1Database) { return (await db.prepare('SELECT * FROM zalo_contacts ORDER BY name,id').all<Contact>()).results; }
 export async function contactByChat(db: D1Database, chatId: string) { return db.prepare('SELECT * FROM zalo_contacts WHERE chat_id=? AND active=1').bind(chatId).first<Contact>(); }
 export async function teamStaff(db: D1Database, leaderId: string) { return (await db.prepare("SELECT * FROM zalo_contacts WHERE leader_id=? AND kind='staff' AND active=1 ORDER BY name,id").bind(leaderId).all<Contact>()).results.map((r, i) => ({ ...r, no: i + 1 })); }
+export const isNgoai = (c: Pick<Contact, 'kind'> | null | undefined) => c?.kind === 'ngoai';
+export const NGOAI_NOTE_MAX = 40;
+export const NGOAI_REPLY = 'Bạn chỉ được nhận báo cáo.';
+/** Nhật ký cho người nhận ngoài (thêm, sửa, tạm dừng, mã nối, gắn Zalo). Ghi thẳng audit_log để chạy được cả trong webhook. */
+export async function auditNgoai(db: D1Database, input: { action: string; target: string; detail: string; userId?: string | null }, now = Date.now()) {
+  try {
+    await db.prepare('INSERT INTO audit_log (id,at,user_id,email,name,action,target,detail,status,ip,device,user_agent) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(crypto.randomUUID(), iso(now), input.userId ?? null, null, null, input.action, input.target, input.detail.slice(0, 600), null, null, null, null).run();
+  } catch (error) { console.error('audit ngoai failed', error); }
+}
 export async function saveContact(db: D1Database, input: Partial<Contact> & Pick<Contact, 'name' | 'kind'>, now = Date.now()) {
-  const name = clean(input.name); if (!name || name.length > 60 || !['boss', 'leader', 'staff'].includes(input.kind)) fail('Danh bạ không hợp lệ.');
+  const name = clean(input.name); if (!name || name.length > 60 || !['boss', 'leader', 'staff', 'ngoai'].includes(input.kind)) fail('Danh bạ không hợp lệ.');
   let team = input.team_id ?? null, dept = input.dept ?? '', teamName = input.team_name ?? '';
+  // Người nhận ngoài: bỏ mọi thứ gắn team / tài khoản, chỉ giữ tên + ghi chú ngắn.
+  if (input.kind === 'ngoai') { team = null; dept = ''; teamName = clean(input.team_name ?? '').slice(0, NGOAI_NOTE_MAX); input = { ...input, user_id: null, leader_id: null, pos_seller_ids: '[]' }; }
   if (input.kind === 'staff') { const leader = input.leader_id ? await contact(db, input.leader_id) : null; if (!leader || leader.kind !== 'leader') fail('Leader không hợp lệ.'); team = leader.team_id; dept = leader.dept; teamName = leader.team_name; }
   if (!['', 'sale', 'cskh'].includes(dept)) fail('Bộ phận không hợp lệ.');
   const sellers: unknown = JSON.parse(input.pos_seller_ids ?? '[]'); if (!Array.isArray(sellers) || sellers.some(x => typeof x !== 'string')) fail('Mã người bán không hợp lệ.');
@@ -289,11 +303,16 @@ export async function handleZaloUpdate(db: D1Database, update: unknown, send: Za
   if (logged) await logMessage(db, { contactId: logged.id, dir: 'in', kind: ['status', 'note', 'meeting'].includes(command.cmd) ? 'status' : 'text', refNo: 'no' in command ? command.no : null, body: text, now });
   if (command.cmd === 'pair') {
     const result = await redeemPairCode(db, command.code, chatId, now);
-    if (result.ok) await reply('Đã nối Zalo với hệ thống giao việc.\n' + formatHelp(result.contact.kind) + (result.contact.kind === 'boss' ? `\n\n${MEMO_HELP}\n\nKPI: set kpi · xem kpi · hoàn tác kpi\nBáo cáo sếp gửi lúc 8h (2 báo cáo), 12h, 17h, 22h.` : ''));
+    if (result.ok && result.contact.kind === 'ngoai') {
+      await auditNgoai(db, { action: 'giao-viec.ngoai.gan-zalo', target: result.contact.id, detail: `Người nhận ngoài đã gắn Zalo: ${result.contact.name}` }, now);
+      await reply('Đã nối Zalo. ' + NGOAI_REPLY);
+    } else if (result.ok) await reply('Đã nối Zalo với hệ thống giao việc.\n' + formatHelp(result.contact.kind) + (result.contact.kind === 'boss' ? `\n\n${MEMO_HELP}\n\nKPI: set kpi · xem kpi · hoàn tác kpi\nBáo cáo sếp gửi lúc 8h (2 báo cáo), 12h, 17h, 22h.` : ''));
     else if (!result.silent) await reply('Mã nối sai hoặc đã hết hạn.');
     return;
   }
   if (!actor) { await reply('Chào anh/chị. Gửi mã 6 số được cấp để nối với hệ thống giao việc.'); return; }
+  // Người nhận ngoài: mọi lệnh (việc của tôi, nhân viên, giao việc, KPI…) đều chặn, không lộ số.
+  if (actor.kind === 'ngoai') { await reply(NGOAI_REPLY); return; }
   // Sổ nhắc việc (anh Vũ 15/11/2026, lib/zalo/memo.ts): đang đặt KPI thì KPI trước; rồi sổ đang mở / lệnh của sổ; rồi các lệnh cũ.
   if (actor.kind === 'boss' && !await kpiFlowOpen(db, chatId, now)) {
     const isOther = (t: string) => ['list', 'week', 'help', 'status', 'note', 'meeting'].includes(parseCommand(t).cmd);

@@ -91,6 +91,8 @@ export async function saveGoi(db: D1Database, id: unknown, goi: unknown, now = D
   if (!contacts.some((c) => c.id === id)) throw new Error('Người này không có trong danh bạ Zalo.');
   const schedule = await loadSchedule(db);
   const clean: Goi = cleanGoi(goi, schedule, true);
+  // Người nhận ngoài không nhận việc / họp: bỏ nhắc việc quá hạn và nhắc họp.
+  if (contacts.find((c) => c.id === id)?.kind === 'ngoai') { clean.overdue = false; clean.meeting = false; }
   const store = await loadGoiStore(db, schedule, now);
   const next: GoiStore = { v: 1, at: new Date(now).toISOString(), people: { ...store.people, [id]: clean } };
   await writeZaloSetting(db, GOI_KEY, next);

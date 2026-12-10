@@ -20,7 +20,9 @@ void test('Seed Z3 chạy hai lần không nhân đôi, đúng 5 team/15 nhân v
   const contacts = await listContacts(db);
   assert.equal(contacts.filter(c => c.kind === 'leader').length, 5);
   assert.equal(contacts.filter(c => c.kind === 'staff').length, 15);
-  assert.ok(contacts.every(c => STAFF.some(s => s.name === c.name)));
+  assert.ok(contacts.filter(c => c.kind !== 'ngoai').every(c => STAFF.some(s => s.name === c.name)));
+  // Một người nhận ngoài mẫu (10/12/2026), tên ảo cố định.
+  assert.deepEqual(contacts.filter(c => c.kind === 'ngoai').map(c => [c.id, c.team_name]), [['zalo-ngoai-demo', 'Kế toán']]);
   assert.ok(contacts.every(c => c.chat_id?.startsWith('demo-')));
   assert.equal(raw.prepare('SELECT COUNT(*) n FROM zalo_tasks').get()!.n, 10);
   assert.equal(raw.prepare("SELECT COUNT(*) n FROM zalo_tasks WHERE due_date<'2026-10-27' AND status NOT IN ('xong','huy')").get()!.n, 2);
