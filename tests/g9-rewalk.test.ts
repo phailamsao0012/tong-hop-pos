@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyDb } from './support/d1-sqlite';
-import { REWALK_EVERY_MS, runScheduledSync } from '../lib/pancake/sync';
+import { runScheduledSync } from '../lib/pancake/sync';
 import { customerBackfillProgress, customerStatements, parseCustomerCursor, type CustomerCursor } from '../lib/pancake/customers-sync';
 import { setPancakeTransport } from '../lib/pancake/pancake';
 import { POS } from '../lib/shared/report-model';
 
-void test('G9 + quét liên tục (03/12/2026): xong vòng là lượt sau bắt đầu vòng mới, giữ tiến độ lần đầu', async (t) => {
+void test('G9 + mỗi đêm một vòng (10/12/2026): xong vòng thì chờ tới 22h30 đêm sau mới bắt đầu vòng mới, giữ tiến độ lần đầu', async (t) => {
   // A5 (09/12/2026): duyệt khách cũ chỉ chạy 22h30–05h30 VN, nên các lượt dưới đây chạy từ 23h VN.
   const start = Date.parse('2026-10-17T16:00:00Z'), hour = 3600000;
   t.mock.timers.enable({ apis: ['Date'], now: start });
@@ -31,9 +31,12 @@ void test('G9 + quét liên tục (03/12/2026): xong vòng là lượt sau bắt
     } finally { f.raw.close(); }
   };
   try {
-    assert.equal(REWALK_EVERY_MS, 0);
-    // Một phút sau khi xong vòng: vòng mới bắt đầu ngay (trước đây chờ 12 giờ).
-    const soon = start + hour + 60000;
+    // 10/12/2026: một phút sau khi xong vòng, cùng đêm: KHÔNG duyệt lại (trước đây quét lại ngay, POS nhỏ xong hơn 260 lần/đêm).
+    const same = await run(completed, start + hour + 60000);
+    assert.deepEqual(same.next, completed);
+    assert.ok(!same.result.stages.customers_backfill);
+    // Đêm sau (23h VN): vòng mới bắt đầu.
+    const soon = start + 24 * hour;
     const next = await run(completed, soon);
     assert.equal(next.next.startedAt, new Date(soon).toISOString());
     assert.equal(next.next.firstCompletedAt, completed.firstCompletedAt);
