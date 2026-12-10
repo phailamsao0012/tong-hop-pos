@@ -2,31 +2,50 @@ import { env } from 'cloudflare:workers';
 import { bossRoute } from '../me/route';
 import { audit } from '@/lib/ops/audit';
 import { removeContact } from '@/lib/zalo/xoa-han';
-import { bossUserOptions, listContacts, saveContact, deactivateContact, createPairCode, readZaloSetting, saveZaloSettings, saveBosses, DEFAULT_ZALO_SETTINGS, type Contact } from '@/lib/zalo/zalo-work';
+import { auditNgoai, bossUserOptions, listContacts, saveContact, deactivateContact, createPairCode, readZaloSetting, saveZaloSettings, saveBosses, DEFAULT_ZALO_SETTINGS, type Contact } from '@/lib/zalo/zalo-work';
 export async function GET(request: Request) {
   return bossRoute(request, async (db, _actor, user) => ({
-    contacts: await listContacts(db), settings: { ...DEFAULT_ZALO_SETTINGS, ...await readZaloSetting(db, 'zalo_settings_v1', {}) },
+    // Người nhận ngoài (10/12/2026): chỉ chủ hệ thống thấy.
+    contacts: (await listContacts(db)).filter((c) => user.role === 'owner' || c.kind !== 'ngoai'), settings: { ...DEFAULT_ZALO_SETTINGS, ...await readZaloSetting(db, 'zalo_settings_v1', {}) },
     owner: user.role === 'owner', demo: env.DEMO_MODE === '1', hasToken: user.role === 'owner' ? !!env.ZALO_BOT_TOKEN?.trim() : undefined,
     bosses: user.role === 'owner' ? await readZaloSetting(db, 'zalo_bosses_v1', []) : undefined,
     users: user.role === 'owner' ? await bossUserOptions(db) : undefined,
     outbox: env.DEMO_MODE === '1' ? (await readZaloSetting<unknown[]>(db, 'demo_zalo_outbox', [])).slice(-30).reverse() : [],
   }));
 }
+const OWNER_ONLY = 'Chỉ chủ hệ thống quản lý người nhận ngoài.';
 export async function POST(request: Request) {
-  return bossRoute(request, async (db) => {
+  return bossRoute(request, async (db, _actor, user) => {
     const input = await request.json() as Partial<Contact> & Pick<Contact, 'kind' | 'name'> & { action?: string; contactId: string };
-    if (input.action === 'pair') return { code: await createPairCode(db, input.contactId) };
+    if (input.action === 'pair') {
+      const target = (await listContacts(db)).find((c) => c.id === input.contactId);
+      if (target?.kind === 'ngoai' && user.role !== 'owner') throw new Error(OWNER_ONLY);
+      const code = await createPairCode(db, input.contactId);
+      if (target?.kind === 'ngoai') await auditNgoai(db, { action: 'giao-viec.ngoai.ma-noi', target: target.id, detail: `Tạo mã nối Zalo cho người nhận ngoài: ${target.name}`, userId: user.userId });
+      return { code };
+    }
     if (input.kind === 'boss') throw new Error('Thêm sếp qua danh sách Người được giao việc.');
-    return saveContact(db, { ...input, id: undefined, user_id: null, active: 1 });
+    if (input.kind === 'ngoai' && user.role !== 'owner') throw new Error(OWNER_ONLY);
+    const saved = await saveContact(db, { ...input, id: undefined, user_id: null, active: 1 });
+    if (saved.kind === 'ngoai') await auditNgoai(db, { action: 'giao-viec.ngoai.them', target: saved.id, detail: `Thêm người nhận ngoài: ${saved.name}${saved.team_name ? ` (${saved.team_name})` : ''}`, userId: user.userId });
+    return saved;
   });
 }
 export async function PATCH(request: Request) {
-  return bossRoute(request, async db => {
+  return bossRoute(request, async (db, _actor, user) => {
     const input = await request.json() as Partial<Contact> & Pick<Contact, 'kind' | 'name'> & { action?: string; contactId: string };
     const current = (await listContacts(db)).find(c => c.id === input.id);
     if (!current || current.kind === 'boss' || input.kind && input.kind !== current.kind) throw new Error('Danh bạ không hợp lệ.');
-    if (input.active === 0) return deactivateContact(db, current.id);
-    return saveContact(db, { ...current, ...input, user_id: current.user_id, kind: current.kind });
+    const ngoai = current.kind === 'ngoai';
+    if (ngoai && user.role !== 'owner') throw new Error(OWNER_ONLY);
+    if (input.active === 0) {
+      await deactivateContact(db, current.id);
+      if (ngoai) await auditNgoai(db, { action: 'giao-viec.ngoai.tam-dung', target: current.id, detail: `Tạm dừng người nhận ngoài: ${current.name}`, userId: user.userId });
+      return;
+    }
+    const saved = await saveContact(db, { ...current, ...input, user_id: current.user_id, kind: current.kind });
+    if (ngoai) await auditNgoai(db, { action: 'giao-viec.ngoai.sua', target: current.id, detail: `Sửa người nhận ngoài: ${current.name}${current.team_name ? ` (${current.team_name})` : ''} → ${saved.name}${saved.team_name ? ` (${saved.team_name})` : ''}`, userId: user.userId });
+    return saved;
   });
 }
 /** Xoá hẳn người đã Ngừng (09/12/2026, việc 6): chỉ chủ hệ thống, gõ đúng tên. */

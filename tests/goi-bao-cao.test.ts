@@ -186,3 +186,18 @@ void test('API gói: chủ hệ thống lưu được, người được giao vi
     assert.equal((await put({ id: leader.id, goi })).status, 403, 'chỉ chủ hệ thống lưu');
   } finally { logout(); }
 });
+
+void test('người nhận ngoài (10/12/2026): nhận đúng gói đã tick; người ngoài chưa tick gì không nhận', async () => {
+  const { raw, db } = emptyDb({ DEMO_MODE: '1' });
+  const ngoai = await saveContact(db, { name: 'Ngoài demo', kind: 'ngoai', team_name: 'Kế toán' });
+  const empty = await saveContact(db, { name: 'Ngoài chưa tick', kind: 'ngoai' });
+  raw.prepare('UPDATE zalo_contacts SET chat_id=id').run();
+  raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('zalo_tick_v1','{\"morningTest\":\"anh-1\"}','2026-10-27T00:00:00Z')").run();
+  const mine = { ...emptyGoi(), custom: { scope: scope(), metrics: ['sale.dt'], times: ['10:00'], days: [0, 1, 2, 3, 4, 5, 6], kind: 'anh' as const } };
+  await writeZaloSetting(db, GOI_KEY, { v: 1, at: '', people: { [ngoai.id]: mine } } satisfies GoiStore);
+  const photos: string[] = [], messages: string[] = [];
+  const { maybeZaloTick } = await import('../lib/zalo/zalo-tick');
+  for (const t of ['08:00', '10:00', '12:00', '22:00']) await maybeZaloTick(at(t), { db, send: async (chat) => { messages.push(chat); }, sendPhoto: async (chat) => { photos.push(chat); return true; }, snapshot: async () => null, bossData: async () => data() });
+  assert.deepEqual(photos, [ngoai.id], 'đúng một ảnh tự chọn lúc 10h');
+  assert.ok(![...photos, ...messages].includes(empty.id), 'người ngoài chưa tick không nhận gì');
+});

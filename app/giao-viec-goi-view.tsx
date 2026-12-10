@@ -13,7 +13,7 @@ import { workApi } from './giao-viec-view';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { XemKind } from '@/lib/zalo/goi/may-chu';
 
-type Person = { id: string; name: string; kind: 'boss' | 'leader' | 'staff'; dept: string; team: string; zalo: boolean };
+type Person = { id: string; name: string; kind: 'boss' | 'leader' | 'staff' | 'ngoai'; dept: string; team: string; zalo: boolean };
 type Data = {
   people: Person[]; store: GoiStore; owner: boolean; dataAt: string | null;
   times: { morning: string[]; slots: string[]; boss: string[]; bossYesterday: string[]; custom: string[] };
@@ -23,8 +23,9 @@ type Data = {
 const DAY_LABEL = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const DEPT_LABEL: Record<GoiDept, string> = { sale: 'Sale', cskh: 'CSKH', mkt: 'Marketing', vandon: 'Vận đơn', all: 'Nhiều bộ phận' };
-const KIND_LABEL: Record<Person['kind'], string> = { boss: 'Sếp', leader: 'Leader', staff: 'Nhân viên' };
-const GROUP_LABEL: Record<Person['kind'], string> = { boss: 'Sếp', leader: 'Leader / Mentor', staff: 'Nhân viên' };
+const KIND_LABEL: Record<Person['kind'], string> = { boss: 'Sếp', leader: 'Leader', staff: 'Nhân viên', ngoai: 'Ngoài web' };
+// Ngoài web (10/12/2026): người nhận ngoài chỉ nhận báo cáo, ngay dưới nhóm Sếp.
+const GROUP_LABEL: Record<Person['kind'], string> = { boss: 'Sếp', ngoai: 'Ngoài web', leader: 'Leader / Mentor', staff: 'Nhân viên' };
 const hourLabel = (t: string) => `${Number(t.slice(0, 2))}h${t.endsWith(':00') ? '' : t.slice(3)}`;
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 const newCustom = (): GoiCustom => ({ scope: { dept: 'sale', pos: [], teams: [], people: [] }, metrics: [], times: [], days: [...ALL_DAYS], kind: 'anh' });
@@ -145,7 +146,7 @@ export function GiaoViecGoi() {
   const saved = data && sel ? data.store.people[sel] ?? emptyGoi() : null;
   const changed = !!saved && JSON.stringify(saved) !== JSON.stringify(goi);
   const people = useMemo(() => {
-    const q = find.trim().toLowerCase(), rank = { boss: 0, leader: 1, staff: 2 };
+    const q = find.trim().toLowerCase(), rank = { boss: 0, ngoai: 1, leader: 2, staff: 3 };
     const gets = (id: string) => goiSummary(data?.store.people[id] ?? emptyGoi()) !== 'Không nhận gì';
     return [...(data?.people ?? [])].filter((p) => !q || p.name.toLowerCase().includes(q) || p.team.toLowerCase().includes(q))
       // Trong nhóm: người đang nhận báo cáo lên trước.
@@ -218,7 +219,7 @@ export function GiaoViecGoi() {
                       <span className="min-w-0 flex-1">
                         <span className="block break-words text-sm font-semibold">{p.name}</span>
                         <small className="flex flex-wrap items-center gap-1 text-ink-3">
-                          <StatusChip tone={p.kind === 'boss' ? 'green' : 'gray'}>{KIND_LABEL[p.kind]}</StatusChip>
+                          <StatusChip tone={p.kind === 'boss' ? 'green' : p.kind === 'ngoai' ? 'purple' : 'gray'}>{KIND_LABEL[p.kind]}</StatusChip>
                           {!p.zalo && <StatusChip tone="orange">Chưa nối Zalo</StatusChip>}
                         </small>
                         <small className="mt-0.5 block break-words text-xs text-ink-3">{goiSummary(g, hourLabel)}</small>
@@ -263,7 +264,9 @@ export function GiaoViecGoi() {
               </Section>
 
               <Section title="Nhắc và cảnh báo">
-                {([['overdue', 'Nhắc việc quá hạn', ''], ['meeting', 'Nhắc họp', ''], ['idle', 'Nhân viên lâu không nhận số', 'Leader Sale'], ['alerts', 'Cảnh báo chốt thấp', 'chốt thấp, chốt theo nguồn']] as const).map(([k, label, hint]) => (
+                {([['overdue', 'Nhắc việc quá hạn', ''], ['meeting', 'Nhắc họp', ''], ['idle', 'Nhân viên lâu không nhận số', 'Leader Sale'], ['alerts', 'Cảnh báo chốt thấp', 'chốt thấp, chốt theo nguồn']] as const)
+                  // Người ngoài web không nhận việc / họp: ẩn nhắc việc quá hạn và nhắc họp (máy chủ cũng bỏ khi lưu).
+                  .filter(([k]) => person.kind !== 'ngoai' || (k !== 'overdue' && k !== 'meeting')).map(([k, label, hint]) => (
                   <Row key={k} label={label} hint={hint || undefined}>
                     <Pill disabled={ro} on={goi[k]} onClick={() => set({ [k]: !goi[k] })}>{goi[k] ? 'Có nhận' : 'Không nhận'}</Pill>
                     {xemBtn(k)}
