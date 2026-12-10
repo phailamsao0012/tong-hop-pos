@@ -15,6 +15,7 @@ import { useApi } from './use-api';
 import { useState } from 'react';
 import { SegmentDetail } from './segment-detail';
 import { SegBadge } from './sp-badge';
+import { SegmentProductHover } from './segment-product-hover';
 
 type Seg = typeof SEGMENT_KEYS[number];
 // Bộ thẻ mới 27/11/2026 (lib/pancake/order-segments.ts): thẻ theo thuốc chính từng POS, bỏ SK GK.
@@ -22,6 +23,9 @@ const LABEL = PRODUCT_SEGMENTS as Record<Seg, string>;
 const COLOR: Record<Seg, string> = { gentadox: 'var(--primary)', oxy: 'var(--t-purple, #6d4bc3)', 'ho-hap': 'var(--t-pink, #c2477a)', 'sat-trung': 'var(--t-blue)', 'flo-doxy': 'var(--t-amber, #b7791f)', doxytylo: 'var(--t-teal, #0f8b8d)', khac: 'var(--t-orange)' };
 type SortKey = 'name' | Seg | `${Seg}N` | 'total';
 const url = (q: string, seg: Seg, segs: Seg[]) => segs.includes(seg) ? `/api/reports/overview?${q}&groupBy=day&compare=previous&productSegment=${seg}` : null;
+/** Sản phẩm theo người bán × POS của một thẻ (rê chuột ô, 10/12/2026): tải khi rê lần đầu. */
+const productsUrl = (q: string, seg: Seg) => `/api/reports/overview?${q}&productSegment=${seg}&sellerProducts=1`;
+const KHAC_WHY = 'Vào Khác: sản phẩm không thuộc thẻ riêng của POS bán ra (vd Gentadox bán ở POS ngoài MGT - GENTADOX).';
 
 /** Sản phẩm trong đơn nhóm Khác, gộp các POS theo tên, xếp theo tiền chốt. */
 function otherProducts(r: OverviewReport | null) {
@@ -101,7 +105,8 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
               <thead><tr>
                 <SortTh k="name" label="Nhân viên" sort={sort} align="left" />
                 {segs.map((seg) => [
-                  <SortTh key={seg} k={seg} label={<span className="inline-flex items-center gap-1"><SegBadge seg={seg} />{PRODUCT_SEGMENTS[seg]}</span>} full={PRODUCT_SEGMENTS[seg]} sort={sort} />,
+                  <SortTh key={seg} k={seg} label={<SegmentProductHover header url={productsUrl(q, seg)} sellerId={null} title={`${PRODUCT_SEGMENTS[seg]} · mọi sản phẩm trong kỳ`} note={seg === 'khac' ? KHAC_WHY : undefined}
+                    empty={!rows.some((r) => r[`${seg}N`])}><span className="inline-flex items-center gap-1"><SegBadge seg={seg} />{PRODUCT_SEGMENTS[seg]}</span></SegmentProductHover>} full={PRODUCT_SEGMENTS[seg]} sort={sort} />,
                   <SortTh key={`${seg}N`} k={`${seg}N`} label="Đơn" sort={sort} />,
                 ])}
                 <SortTh k="total" label="Tổng" sort={sort} />
@@ -111,10 +116,10 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
                   <td className="text-left font-medium"><ProfileLink id={r.id} name={r.name} /></td>
                   {segs.map((seg) => [
                     <td key={seg} className="num r text-right">
-                      {shortMoney(r[seg])}
+                      <SegmentProductHover url={productsUrl(q, seg)} sellerId={r.id} title={`${PRODUCT_SEGMENTS[seg]} · ${r.name}`} note={seg === 'khac' ? KHAC_WHY : undefined} empty={!r[seg] && !r[`${seg}N`]}>{shortMoney(r[seg])}</SegmentProductHover>
                       <span className="mt-1 ml-auto block h-1 rounded-full" style={{ width: `${Math.max(2, r[seg] / max * 100)}%`, background: COLOR[seg], opacity: r[seg] ? 1 : 0.15 }} />
                     </td>,
-                    <td key={`${seg}N`} className="num r text-right text-ink-2">{vi.format(r[`${seg}N`])}</td>,
+                    <td key={`${seg}N`} className="num r text-right text-ink-2"><SegmentProductHover url={productsUrl(q, seg)} sellerId={r.id} title={`${PRODUCT_SEGMENTS[seg]} · ${r.name}`} note={seg === 'khac' ? KHAC_WHY : undefined} empty={!r[seg] && !r[`${seg}N`]}>{vi.format(r[`${seg}N`])}</SegmentProductHover></td>,
                   ])}
                   <td className="num r text-right font-semibold">{shortMoney(total(r))}</td>
                 </tr>
