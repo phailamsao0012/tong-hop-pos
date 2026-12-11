@@ -1,0 +1,179 @@
+<title>Bộ nút kiểu C</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#f2f5f1;--card:#fff;--fg:#0e1512;--mut:#64726a;--line:#e3e9e2;--line2:#d3dcd2;--g:#186932;--gd:#11522a;--g2:#7dbe34;--gl:#e9f3e1;--gll:#f5faf1;--red:#c62828;--redl:#fdeeee;--track:#eef2ed;--sh1:0 1px 2px rgba(14,21,18,.06);--sh2:0 1px 2px rgba(14,21,18,.05),0 4px 12px rgba(14,21,18,.06);--sh3:0 2px 4px rgba(14,21,18,.06),0 10px 24px rgba(14,21,18,.09);--ring:0 0 0 3px rgba(125,190,52,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c110e;--card:#141b17;--fg:#e8efe9;--mut:#98a69e;--line:#243029;--line2:#2f3d34;--g:#2c9550;--gd:#237d42;--g2:#8fd14a;--gl:#1a2a1f;--gll:#16211a;--red:#ef6a6a;--redl:#2d1a1a;--track:#1b241f;--sh1:0 1px 2px rgba(0,0,0,.4);--sh2:0 2px 8px rgba(0,0,0,.35);--sh3:0 8px 24px rgba(0,0,0,.45);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c110e;--card:#141b17;--fg:#e8efe9;--mut:#98a69e;--line:#243029;--line2:#2f3d34;--g:#2c9550;--gd:#237d42;--g2:#8fd14a;--gl:#1a2a1f;--gll:#16211a;--red:#ef6a6a;--redl:#2d1a1a;--track:#1b241f;--sh1:0 1px 2px rgba(0,0,0,.4);--sh2:0 2px 8px rgba(0,0,0,.35);--sh3:0 8px 24px rgba(0,0,0,.45);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:'Be Vietnam Pro',system-ui,sans-serif;font-size:14px;padding-block:22px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px;text-wrap:balance}
+.lead{color:var(--mut);margin:0 0 18px;max-width:68ch}
+.ic{width:17px;height:17px;flex:none}
+/* ---- nút ---- */
+.b{font:inherit;font-weight:600;letter-spacing:-.005em;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px 0 13px;border-radius:12px;border:0;cursor:pointer;white-space:nowrap;position:relative;transition:transform .12s ease,box-shadow .18s ease,background .18s ease,color .18s}
+.b:focus-visible{outline:none;box-shadow:var(--ring)!important}
+.b:active{transform:translateY(1px) scale(.985)}
+.b.sm{height:32px;padding:0 11px 0 9px;font-size:13px;border-radius:10px;gap:6px}
+.b.sm .ic{width:15px;height:15px}
+.b.only{padding:0;width:32px}
+.p{color:#fff;background:linear-gradient(180deg,#23843f 0%,var(--g) 55%,var(--gd) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.12),0 1px 2px rgba(17,82,42,.3),0 4px 12px rgba(24,105,50,.22)}
+.p:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.12),0 2px 4px rgba(17,82,42,.3),0 8px 20px rgba(24,105,50,.3)}
+.s{background:var(--card);color:var(--fg);box-shadow:0 0 0 1px var(--line2),var(--sh1)}
+.s .ic{color:var(--g)}
+.s:hover{transform:translateY(-1px);box-shadow:0 0 0 1px var(--line2),var(--sh2)}
+.q{background:transparent;color:var(--fg)}
+.q .ic{color:var(--g)}
+.q:hover{background:var(--track)}
+.d{background:var(--card);color:var(--red);box-shadow:0 0 0 1px var(--line2),var(--sh1)}
+.d:hover{background:var(--redl);box-shadow:0 0 0 1px rgba(198,40,40,.35)}
+.dd{color:#fff;background:linear-gradient(180deg,#d43a3a,var(--red));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 12px rgba(198,40,40,.25)}
+.b:disabled{opacity:.42;cursor:not-allowed;transform:none!important;box-shadow:0 0 0 1px var(--line)}
+.p:disabled{background:var(--line2);color:var(--mut)}
+.spin{width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+.kbd{font-size:11px;font-weight:600;opacity:.7;border:1px solid rgba(255,255,255,.35);border-radius:5px;padding:0 5px;margin-left:2px}
+/* ---- chọn kỳ ---- */
+.seg{display:inline-flex;align-items:center;gap:2px;padding:4px;border-radius:14px;background:var(--card);box-shadow:0 0 0 1px var(--line2),var(--sh1);flex-wrap:wrap;position:relative}
+.seg button{font:inherit;font-weight:600;height:32px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--mut);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .18s,color .18s}
+.seg button:hover{color:var(--fg)}
+.seg button.on{background:var(--gl);color:var(--g);box-shadow:inset 0 0 0 1px rgba(125,190,52,.45)}
+.seg button.on::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--g2)}
+/* ---- POS kiểu E ---- */
+.posrow{display:flex;gap:10px;padding:14px 18px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.pos{display:flex;align-items:center;gap:9px;height:46px;padding:0 16px 0 7px;border-radius:999px;border:0;background:var(--card);box-shadow:0 0 0 1px var(--line2),var(--sh1);white-space:nowrap;cursor:pointer;font:inherit;color:var(--fg);position:relative;transition:box-shadow .18s,transform .12s,opacity .18s}
+.pos:hover{transform:translateY(-1px);box-shadow:0 0 0 1px var(--line2),var(--sh2)}
+.pos i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:11px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.pos span{text-align:left;line-height:1.15;font-weight:600;font-size:13px}
+.pos small{display:block;color:var(--mut);font-size:11px;font-weight:500}
+.pos.on{box-shadow:0 0 0 2px var(--g2),0 4px 12px rgba(125,190,52,.22);background:linear-gradient(180deg,var(--card),var(--gll))}
+.pos.on::after{content:"";position:absolute;top:-3px;left:30px;width:14px;height:14px;border-radius:50%;background:var(--g) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/9px no-repeat;box-shadow:0 0 0 2px var(--card)}
+.pos.off{opacity:.5}.pos.off i{filter:grayscale(1)}
+/* ---- tab ---- */
+.tabs{display:flex;gap:6px;padding:0 18px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{font:inherit;background:none;border:0;padding:13px 6px 11px;margin-right:12px;color:var(--mut);font-weight:600;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;display:inline-flex;gap:7px;align-items:center}
+.tab em{font-style:normal;font-size:11px;background:var(--track);color:var(--mut);border-radius:999px;padding:1px 7px}
+.tab.on{color:var(--fg);border-color:var(--g2)}
+.tab.on em{background:var(--gl);color:var(--g)}
+/* ---- màn ---- */
+.screen{background:var(--card);border-radius:18px;box-shadow:0 0 0 1px var(--line),var(--sh3);overflow:hidden}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--card),var(--gll))}
+.top .l,.top .r{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-width:0}
+.title{font-weight:700;font-size:18px;margin-right:4px}
+.body{padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.kpi{border-radius:14px;padding:14px 16px;box-shadow:0 0 0 1px var(--line),var(--sh1);position:relative;cursor:pointer;transition:box-shadow .18s,transform .12s}
+.kpi:hover{transform:translateY(-1px);box-shadow:0 0 0 1px var(--line2),var(--sh2)}
+.kpi .lb{color:var(--mut);font-size:12px}
+.kpi .n{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi .tag{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:9px;background:var(--gl);color:var(--g);display:grid;place-items:center}
+.kpi .go{font-size:12px;color:var(--g);font-weight:600;display:inline-flex;gap:4px;align-items:center;margin-top:4px}
+.tblwrap{overflow-x:auto;padding:0 18px 6px}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{color:var(--mut);font-weight:500;font-size:12px}
+tr:hover td{background:var(--gll)}
+td.act{text-align:right;white-space:nowrap}
+td.act .b{margin-left:4px}
+.low{color:var(--red);font-weight:600}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;padding:18px}
+.modal{border-radius:16px;padding:18px;box-shadow:0 0 0 1px var(--line),var(--sh3);background:var(--card)}
+.modal h4{margin:0 0 6px;font-size:16px}.modal p{margin:0 0 14px;color:var(--mut)}
+.modal .f{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.toast{display:flex;align-items:center;gap:10px;background:#0e1512;color:#eef3ee;border-radius:14px;padding:10px 10px 10px 14px;box-shadow:var(--sh3);flex-wrap:wrap}
+.toast .dot{width:22px;height:22px;border-radius:50%;background:var(--g2);display:grid;place-items:center;color:#0e1512}
+.toast .b{height:32px;background:rgba(255,255,255,.1);color:#fff;box-shadow:none}
+.toast .b:hover{background:rgba(255,255,255,.18)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin:22px 0}
+.lg{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 0 0 1px var(--line)}
+.lg .b{margin-bottom:10px}
+.lg p{margin:0;color:var(--mut);font-size:13px}
+.states{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 18px;border-top:1px dashed var(--line)}
+.cap{color:var(--mut);font-size:12px;width:100%}
+.mob{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px;margin-top:22px;align-items:start}
+.phone{border-radius:30px;background:var(--card);padding:16px;box-shadow:0 0 0 1px var(--line),var(--sh3)}
+.phone .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.bar{display:flex;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.bar .b{flex:1}
+h2{font-size:16px;margin:26px 0 10px}
+.foot{margin-top:22px;color:var(--mut)}
+</style>
+
+<div class="wrap">
+<h1>Bộ nút kiểu C · bản đẹp hơn</h1>
+<p class="lead">Nút nổi nhẹ, có icon xanh nhỏ cho dễ nhận ra. Rê chuột thì nút nhấc lên. Nút xanh đặc chỉ có 1 cái mỗi khối. Số ảo, anh bấm thử được: chọn kỳ, chọn POS, đổi tab, bấm Lưu.</p>
+
+<div class="screen">
+ <div class="top">
+  <div class="l"><span class="title">Sale</span>
+   <div class="seg" data-g><button class="on">Hôm nay</button><button>Hôm qua</button><button>7 ngày</button><button>Tháng này</button></div>
+  </div>
+  <div class="r">
+   <button class="b q">{IF}Lọc</button>
+   <button class="b s">{IX}Xuất Excel</button>
+   <button class="b p">{IP}Giao việc</button>
+  </div>
+ </div>
+ <div class="posrow">
+  <button class="pos on"><i style="background:#2e7d32">GEN</i><span>Gentadox<small>184 đơn</small></span></button>
+  <button class="pos on"><i style="background:#1565c0">OXY</i><span>Mycos<small>96 đơn</small></span></button>
+  <button class="pos off"><i style="background:#ef6c00">HH</i><span>Hô hấp<small>71 đơn</small></span></button>
+  <button class="pos off"><i style="background:#6a1b9a">BNC</i><span>Bio Nano<small>58 đơn</small></span></button>
+  <button class="pos off"><i style="background:#00838f">TS</i><span>Thuỷ sản<small>33 đơn</small></span></button>
+ </div>
+ <div class="tabs" data-g><button class="tab on">Tổng quan</button><button class="tab">Nhân viên <em>24</em></button><button class="tab">Team <em>5</em></button><button class="tab">Đơn chốt <em>280</em></button></div>
+ <div class="body">
+  <div class="kpi"><span class="tag">{IM}</span><div class="lb">Doanh số chốt Sale hôm nay</div><div class="n">182,4 tr</div><span class="go">Xem chi tiết {IA}</span></div>
+  <div class="kpi"><span class="tag">{IC}</span><div class="lb">Tỉ lệ chốt Sale</div><div class="n">46,2%</div><span class="go">Xem chi tiết {IA}</span></div>
+  <div class="kpi"><span class="tag">{IU}</span><div class="lb">Số về chia Sale</div><div class="n">312</div><span class="go">Xem chi tiết {IA}</span></div>
+ </div>
+ <div class="tblwrap"><table>
+  <tr><th>Nhân viên</th><th>Số nhận</th><th>Chốt</th><th>TL chốt</th><th>Doanh số</th><th></th></tr>
+  <tr><td>Nhân viên A SALE</td><td>42</td><td>21</td><td>50,0%</td><td>18,6 tr</td><td class="act"><button class="b q sm">{IE2}Xem</button><button class="b s sm">{IE}Sửa</button></td></tr>
+  <tr><td>Nhân viên B SALE</td><td>38</td><td>15</td><td class="low">39,5%</td><td>13,2 tr</td><td class="act"><button class="b q sm">{IE2}Xem</button><button class="b s sm">{IE}Sửa</button></td></tr>
+  <tr><td>Nhân viên C SALE</td><td>35</td><td>16</td><td>45,7%</td><td>10,9 tr</td><td class="act"><button class="b q sm">{IE2}Xem</button><button class="b s sm">{IE}Sửa</button></td></tr>
+ </table></div>
+ <div class="row2">
+  <div class="modal"><h4>Xoá hẳn người này khỏi danh bạ Zalo?</h4><p>Người này sẽ không nhận tin nào nữa. Không hoàn tác được.</p>
+   <div class="f"><button class="b q">Giữ lại</button><button class="b dd">{ID}Xoá hẳn</button></div></div>
+  <div style="display:grid;gap:12px;align-content:start">
+   <div class="toast"><span class="dot">{IOK}</span><span style="flex:1;min-width:140px">Đã lưu gói báo cáo của anh Đạt</span><button class="b sm">Hoàn tác</button></div>
+   <div class="modal"><h4 style="font-size:14px">Gói báo cáo: anh Đạt</h4><p style="margin-bottom:10px">Ảnh sếp 10h, 12h, 15h, 17h</p><div class="f" style="justify-content:flex-start"><button class="b s sm">{IE2}Xem</button><button class="b q sm">{IE}Sửa gói</button></div></div>
+  </div>
+ </div>
+ <div class="states"><span class="cap">Trạng thái: bình thường · đang lưu · khoá · rê chuột (thử trên máy tính)</span>
+  <button class="b p" id="save">{IS}Lưu</button><button class="b p"><span class="spin"></span>Đang lưu</button><button class="b p" disabled>{IS}Lưu</button><button class="b s">{IX}Phụ</button><button class="b q">{IF}Nhẹ</button><button class="b d">{ID}Xoá</button>
+ </div>
+</div>
+
+<h2>4 loại nút, dùng khi nào</h2>
+<div class="legend">
+ <div class="lg"><button class="b p">{IP}Chính</button><p>Việc chính của khối: Giao việc, Lưu, Gửi. Tối đa 1 nút mỗi khối.</p></div>
+ <div class="lg"><button class="b s">{IX}Phụ</button><p>Việc thêm: Xuất Excel, Sửa, Xem. Nền trắng nổi nhẹ, icon xanh.</p></div>
+ <div class="lg"><button class="b q">{IF}Nhẹ</button><p>Lọc, Huỷ, Giữ lại, Xem trong bảng. Không nền cho đỡ rối.</p></div>
+ <div class="lg"><button class="b d">{ID}Xoá</button><p>Chữ đỏ. Bấm luôn hỏi lại bằng hộp xác nhận nút đỏ đặc.</p></div>
+</div>
+
+<h2>Trên điện thoại</h2>
+<div class="mob">
+ <div class="phone">
+  <div class="row"><div class="seg" data-g><button class="on">Hôm nay</button><button>Hôm qua</button><button>Tháng</button></div></div>
+  <div class="row" style="flex-wrap:nowrap;overflow-x:auto">
+   <button class="pos on" style="height:42px"><i style="background:#2e7d32;width:28px;height:28px">GEN</i><span>Gentadox</span></button>
+   <button class="pos off" style="height:42px"><i style="background:#1565c0;width:28px;height:28px">OXY</i><span>Mycos</span></button>
+  </div>
+  <div class="kpi" style="margin-bottom:12px"><span class="tag">{IM}</span><div class="lb">Doanh số chốt Sale</div><div class="n">182,4 tr</div></div>
+  <div class="bar"><button class="b s">{IX}Excel</button><button class="b p">{IP}Giao việc</button></div>
+ </div>
+</div>
+<p class="foot">Anh ưng thì gõ "ok bộ nút C". Tổ làm bộ linh kiện chung, áp thử trang Điều hành và Sale, gửi ảnh trước/sau rồi mới thay dần cả web. Không đổi số, không đổi vị trí khối.</p>
+</div>
+
+<script>
+const s=p=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I={IF:s('<path d="M3 5h18l-7 8v6l-4-2v-4z"/>'),IX:s('<path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/>'),IP:s('<path d="M12 5v14M5 12h14"/>'),IE:s('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),IE2:s('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),ID:s('<path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/>'),IS:s('<path d="M5 12l5 5L20 7"/>'),IOK:s('<path d="M5 12l5 5L20 7"/>'),IA:s('<path d="M5 12h14m-5-5 5 5-5 5"/>'),IM:s('<path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/>'),IC:s('<circle cx="12" cy="12" r="8"/><path d="M12 12V4a8 8 0 0 1 8 8z"/>'),IU:s('<path d="M16 19v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>')};
+const w=document.querySelector('.wrap');w.innerHTML=w.innerHTML.replace(/\{(I[A-Z0-9]+)\}/g,(m,k)=>I[k]||'');
+w.addEventListener('click',e=>{const x=e.target.closest('.seg button,.tabs .tab');if(x){[...x.parentElement.children].forEach(y=>y.classList.toggle('on',y===x));return}
+ const p=e.target.closest('.pos');if(p){p.classList.toggle('on');p.classList.toggle('off');return}
+ const sv=e.target.closest('#save');if(sv&&!sv.dataset.busy){sv.dataset.busy=1;const h=sv.innerHTML;sv.innerHTML='<span class="spin"></span>Đang lưu';setTimeout(()=>{sv.innerHTML=I.IS+'Đã lưu';setTimeout(()=>{sv.innerHTML=h;delete sv.dataset.busy},1200)},900)}});
+</script>

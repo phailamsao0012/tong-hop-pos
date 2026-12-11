@@ -19,3 +19,7 @@ Anh 10h16: "giao diện nút ấn, hệ thống nút ấn bên mình khá rối,
 3. Sửa menu thả bộ phận ở Sale > Nhân viên thành viên bấm thẳng.
 4. Luật lint: cấm `<button>` tự đặt kiểu ngoài bộ chung (lint ≤ chuẩn hiện tại).
 Kiểm: 4 lệnh; so API báo cáo giống bản cũ; không thanh kéo ngang ở 412px.
+
+## Chốt 11/12/2026: anh Vũ chọn kiểu C
+- Mẫu chuẩn là `bo-nut-c.html` trong thư mục này (thay cho mẫu cũ). Lấy đúng màu, bóng, bo góc, cỡ 40px / 32px, trạng thái hover, focus, bấm, tắt và đang chạy.
+- Giữ nguyên cách chia 4 loại × 2 cỡ, cộng viên chọn và tab, như phần trên của plan.
