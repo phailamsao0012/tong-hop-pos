@@ -32,6 +32,8 @@ export const POS_SCOPE_ROUTES: Record<string, string> = {
   'marketing': '/api/reports/marketing?start={S}&end={E}&posIds={P}',
   'marketing-created': '/api/reports/marketing?start={S}&end={E}&posIds={P}&basis=created&stage=confirmed',
   'marketing-products': '/api/reports/marketing/products?start={S}&end={E}&posIds={P}',
+  'marketing-don-dt': '/api/reports/marketing/don?start={S}&end={E}&posIds={P}&cell=dt&row=all',
+  'marketing-don-ve': '/api/reports/marketing/don?start={S}&end={E}&posIds={P}&cell=ve&row=m:{MKT}',
   'origin': '/api/reports/origin?start={S}&end={E}&posIds={P}',
   'overview-all': '/api/reports/overview?posIds={P}&team=all&start={S}&end={E}&groupBy=day&compare=previous',
   'overview-sale': '/api/reports/overview?start={S}&end={E}&posIds={P}&team=sale&groupBy=day&compare=previous',
