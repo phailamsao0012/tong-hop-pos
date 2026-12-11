@@ -249,10 +249,11 @@ export function CompareView() {
       {report && (
         <Toolbar>
           <span className="px-1 text-[12.5px] font-semibold text-ink-2">Bộ phận</span>
-          <Select value={department} items={{ all: 'Tất cả bộ phận', ...Object.fromEntries(report.departments.map((d) => [d, d])), __none: 'Chưa có bộ phận' }} onValueChange={(v) => { setDepartment(String(v)); setSelected([]); }}>
-            <SelectTrigger className="min-w-40"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="all">Tất cả bộ phận</SelectItem>{report.departments.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}<SelectItem value="__none">Chưa có bộ phận</SelectItem></SelectContent>
-          </Select>
+          {/* Bộ phận là viên bấm thẳng, không menu thả (bộ nút C, anh Vũ 11/12/2026: POS, bộ phận, kỳ luôn là viên bấm). */}
+          <fieldset className="vien-c sm"><legend className="sr-only">Bộ phận</legend>
+            {[['all', 'Tất cả'] as const, ...report.departments.map((d) => [d, d] as const), ['__none', 'Chưa có bộ phận'] as const].map(([v, label]) =>
+              <button key={v} type="button" aria-pressed={department === v} onClick={() => { setDepartment(v); setSelected([]); }}>{label}</button>)}
+          </fieldset>
           <label className="relative flex min-w-0 flex-1 basis-52 items-center sm:max-w-72">
             <Search size={14} className="pointer-events-none absolute left-3 text-ink-4" aria-hidden="true" />
             <input type="search" className="field pl-8" placeholder="Tìm tên nhân viên" aria-label="Tìm tên nhân viên trong bảng" value={query} onChange={(e) => setQuery(e.target.value)} />
