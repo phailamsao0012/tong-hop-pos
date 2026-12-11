@@ -17,6 +17,7 @@ import { buildBossSlotReport, bossSlotText, type BossSlotReport, type BossSlotTe
 import { BOSS_FIVE_KEY, BOSS_YESTERDAY_PAGES, bossImages, type BossImage } from '@/lib/zalo/boss-report';
 import { bossReportData } from '@/lib/zalo/boss-data';
 import { buildMorningReport, morningText, withHidden, type MorningData, type MorningReport } from '@/lib/zalo/morning-report';
+import { dropHidden, hiddenReportIds } from '@/lib/zalo/khong-bao-cao';
 import { REPORT_SCHEDULE_KEY, hiddenSections, legacySlotKey, parseReportSchedule, previousTime, runsOn, timeKey, timeLabel } from '@/lib/zalo/report-schedule';
 
 const MORNING_TEST = 'anh-1';
@@ -55,7 +56,9 @@ export async function zaloTeamSnapshot(leader: Contact, day: string): Promise<Sn
   const people = Object.fromEntries(report.current.byEmployee.filter(r => r.sellerId).map(r => [r.sellerId, { name: r.name, total: r.closedNet, orders: r.closedOrders }]));
   const members = (await env.DB.prepare(`SELECT DISTINCT user_id,name FROM pos_users WHERE name<>''${teamFilter('user_id', scope.team, true, scope.unit)}${countedFilter('user_id')}`).all<{ user_id: string; name: string }>()).results;
   for (const member of members) people[member.user_id] ??= { name: member.name, total: 0, orders: 0 };
-  return { total: report.current.total.closedNet, orders: report.current.total.closedOrders, created: report.current.total.orders, createdClosed: report.current.total.createdClosedOrders, people };
+  // Người đã nghỉ (mọi tài khoản Pancake đã khoá, hoặc trong danh sách "Không báo cáo") ra khỏi danh sách theo người; tổng team giữ nguyên (11/12/2026).
+  const hidden = await hiddenReportIds(env.DB);
+  return { total: report.current.total.closedNet, orders: report.current.total.closedOrders, created: report.current.total.orders, createdClosed: report.current.total.createdClosedOrders, people: dropHidden(people, hidden) };
 }
 export type ZaloPhotoSend = (chatId: string, photoUrl: string, caption: string) => Promise<boolean>;
 type MorningNumbers = Omit<MorningData, 'overdue' | 'dueToday' | 'meetings'>;
@@ -74,7 +77,8 @@ export async function zaloMorningData(leader: Contact, today: string): Promise<M
     days.set(s.bucket, d);
   }
   const members = (await env.DB.prepare(`SELECT DISTINCT user_id,name FROM pos_users WHERE name<>''${teamFilter('user_id', scope.team, true, scope.unit)}${countedFilter('user_id')}`).all<{ user_id: string; name: string }>()).results;
-  const people = new Map(members.map((m) => [m.user_id, { name: m.name, net: 0, orders: 0 }]));
+  const hidden = await hiddenReportIds(env.DB);
+  const people = new Map(members.filter((m) => !hidden.has(String(m.user_id))).map((m) => [m.user_id, { name: m.name, net: 0, orders: 0 }]));
   for (const r of report.current.byEmployeeDay) {
     const p = r.day === y ? people.get(r.sellerId) : undefined;
     if (p) { p.net += r.closedNet; p.orders += r.closedOrders; }
@@ -439,7 +443,8 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
       const window = currentSlot(schedule.slots.times, time);
       if (watched.length) {
         let lr = parse<LowRateState>(saved?.value, {});
-        const rows = await todayRates(db, [...new Set(watched.flatMap((t) => t.memberIds))], day);
+        const gone = await hiddenReportIds(db);
+        const rows = (await todayRates(db, [...new Set(watched.flatMap((t) => t.memberIds))], day)).filter((r) => !gone.has(r.sellerId));
         for (const t of watched) {
           const picked = pickLowRate(rows.filter((r) => t.memberIds.includes(r.sellerId)), lr, day, window, t.id);
           lr = picked.state;
