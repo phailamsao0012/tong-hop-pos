@@ -27,6 +27,9 @@ import { MarketerDetailSheet } from './mkt-marketer-detail';
 import { cancelRateClass, closeRateClass, ratePct, ratePctCapped, returnRateClass } from '@/lib/shared/close-rate';
 import { ProductSplitHover, splitUrl } from './mkt-product-hover';
 import { NumDetail } from './num-detail';
+import { MktCellDialog, type CellPick, type CellValues } from './mkt-cell-dialog';
+import type { MktCell } from '@/lib/reports/mkt-cell-orders';
+import { POS } from '@/lib/shared/report-model';
 import { mktCellDetail, type MktNumbers } from '@/lib/shared/num-detail';
 import { COL_GROUPS, cancelReturnDetail, costIndex, deliveredDetail, newNetDetail, newPhonesDetail, newReceivedDetail, newReceivedRate, packedDetail, type ColGroup, type RankNums } from '@/lib/shared/mkt-rank-groups';
 import { MktSheetBar, SheetLine } from './mkt-sheet-bar';
@@ -76,6 +79,12 @@ type ViewGroup = ColGroup | 'tatca';
 const RANK_TABLE_STYLE = { width: 'auto' } as const;
 const roasText = (n: number | null | undefined) => n === null || n === undefined ? '—' : `${n.toFixed(2).replace('.', ',')}×`;
 const roasClass = (n: number | null | undefined) => n === null || n === undefined ? '' : n >= 3 ? 'text-good' : n >= 1.5 ? 'text-warn' : 'text-bad';
+
+/** Số đang hiện ở từng ô bấm được: tổng của khung danh sách phải bằng đúng số này. */
+const cellValues = (x: Nums): CellValues => ({
+  ve: x.createdNewPhones, chua: x.createdNewPhones - (x.createdNewClosedPhones ?? 0), new: x.newConfirmed, dt: x.newNet, dtNhan: x.newReceivedNet ?? 0,
+  cskh: x.cskhNet, di: x.newPacked, huy: x.newCancelledNet ?? 0, hoan: x.newReturnedNet ?? 0, nhan: x.deliveredOrders,
+});
 
 const BASES: Record<Basis, string> = { created: 'Theo ngày tạo đơn', confirmed: 'Theo ngày xác nhận' };
 const STAGES: Record<Stage, string> = {
@@ -141,6 +150,8 @@ export function MarketingView({ onManageTeams, onOpenRoas, uiMoi = false }: { on
   const [saleTeam, setSaleTeam] = useState('__all');
   // Bấm tên marketer mở khung chi tiết (anh Vũ 12/11/2026); hồ sơ là nút trong khung.
   const [detailId, setDetailId] = useState<string | null>(null);
+  // Bấm ô ở bảng xếp hạng: khung danh sách đơn / số của ô đó (anh Vũ duyệt 11/12/2026 "ok popup đơn chốt").
+  const [pick, setPick] = useState<CellPick | null>(null);
   const saleTeamList = useApi<{ teams: SaleTeamOption[] }>('/api/teams?list=1&team=sale', { keep: true });
   const sort = useSort<SortKey>('rank');
   // Chọn POS nào chỉ hiện người có tài khoản trên POS đó (anh Vũ 04/11/2026: "chỉ có tên của các thành viên trong pos đó thôi");
@@ -317,17 +328,19 @@ export function MarketingView({ onManageTeams, onOpenRoas, uiMoi = false }: { on
     toast('Đã lọc trạng thái Đã nhận / đã thu tiền. Danh sách đơn ở mục Đơn gần nhất cuối trang.');
   };
   /** split: mã marketer / null (dòng tổng) cho khung tách sản phẩm; undefined = không có (team, người ngoài POS). */
-  const cellsOf = (g: ColGroup, all: boolean, x: Nums, name: string, cost: CostRow | null | undefined, sh?: SheetRow, split?: string | null) => {
+  const cellsOf = (g: ColGroup, all: boolean, x: Nums, name: string, cost: CostRow | null | undefined, sh?: SheetRow, split?: string | null, rowKey?: string) => {
     const r = outRates(x), ctx = { name, scope: detailScope };
+    // Ô tiền theo mốc (DT chốt, DT New đã nhận, DT CSKH) chỉ mở khi đang xem một mốc xếp hạng: danh sách tính theo đúng mốc đó.
+    const open = (cell: MktCell) => (rowKey && !(otherStages && (cell === 'dt' || cell === 'dtNhan' || cell === 'cskh')) ? () => setPick({ row: rowKey, name, cell, values: cellValues(x) }) : undefined);
     if (g === 'chot') return <>
-      <td className="n font-semibold"><NumDetail spec={newPhonesDetail(x, ctx)} more={split === undefined ? undefined : () => <ProductSplitHover url={productUrl} marketerId={split} field="phones"><span className="text-[11px] font-semibold text-primary">Tách theo sản phẩm ›</span></ProductSplitHover>}>{vi.format(x.createdNewPhones)}</NumDetail></td>
-      <td className="n" title={`${vi.format(x.newConfirmed)} đơn New · trên ${vi.format(x.createdNewClosedPhones ?? 0)} số đã chốt`}>{vi.format(x.newConfirmed)}</td>
+      <td className="n font-semibold"><NumDetail spec={newPhonesDetail(x, ctx)} onOpen={open('ve')} more={split === undefined ? undefined : () => <ProductSplitHover url={productUrl} marketerId={split} field="phones"><span className="text-[11px] font-semibold text-primary">Tách theo sản phẩm ›</span></ProductSplitHover>}>{vi.format(x.createdNewPhones)}</NumDetail></td>
+      <td className="n" title={`${vi.format(x.newConfirmed)} đơn New · trên ${vi.format(x.createdNewClosedPhones ?? 0)} số đã chốt`}><NumDetail spec={null} onOpen={open('new')}>{vi.format(x.newConfirmed)}</NumDetail></td>
       <td className={`n ${closeRateClass(r.close)}`} title={`${vi.format(x.newConfirmed)} đơn New / ${vi.format(x.createdNewPhones)} SĐT chia cho Sale`}>{r.close === null ? '—' : pct(r.close)}</td>
-      <td className="n"><NumDetail spec={newNetDetail(x, ctx)}>{money(x.newNet)}</NumDetail>{sub(`sau hoàn hủy ${shortMoney(x.newAfterRefund)}`, `${vi.format(x.newOrders)} đơn · sau hoàn hủy ${money(x.newAfterRefund)}`)}</td>
+      <td className="n"><NumDetail spec={newNetDetail(x, ctx)} onOpen={open('dt')}>{money(x.newNet)}</NumDetail>{sub(`sau hoàn hủy ${shortMoney(x.newAfterRefund)}`, `${vi.format(x.newOrders)} đơn · sau hoàn hủy ${money(x.newAfterRefund)}`)}</td>
       {x.newReceivedNet === undefined ? <td className="n text-ink-3" title="Số lưu từ trước khi có cột này, tải lại để xem">—</td> : <td className="n" title={`${money(x.newReceivedNet)} ÷ ${money(x.newNet)} DT chốt = ${pct(newReceivedRate(x), 1)}`}>
-        <NumDetail spec={newReceivedDetail(x, ctx)} more={split === undefined ? undefined : () => <button type="button" className="tap self-start text-[11px] font-semibold text-primary hover:underline" onClick={() => openReceived(split)}>Xem đơn đã nhận ›</button>}>{money(x.newReceivedNet)}</NumDetail>
+        <NumDetail spec={newReceivedDetail(x, ctx)} onOpen={open('dtNhan')} more={split === undefined ? undefined : () => <button type="button" className="tap self-start text-[11px] font-semibold text-primary hover:underline" onClick={() => openReceived(split)}>Xem đơn đã nhận ›</button>}>{money(x.newReceivedNet)}</NumDetail>
         {sub(`${pct(newReceivedRate(x), 0)} DT chốt${x.newReceivedOrders === undefined ? '' : ` · ${vi.format(x.newReceivedOrders)} đơn`}`)}</td>}
-      <td className="n">{money(x.cskhNet)}{sub(`${vi.format(x.cskhConfirmed)} đơn`, `${vi.format(x.cskhConfirmed)} đơn chốt CSKH`)}{sub(`sau hoàn hủy ${shortMoney(x.cskhAfterRefund)}`, `${vi.format(x.cskhOrders)} đơn · sau hoàn hủy ${money(x.cskhAfterRefund)}`)}</td>
+      <td className="n"><NumDetail spec={null} onOpen={open('cskh')}>{money(x.cskhNet)}</NumDetail>{sub(`${vi.format(x.cskhConfirmed)} đơn`, `${vi.format(x.cskhConfirmed)} đơn chốt CSKH`)}{sub(`sau hoàn hủy ${shortMoney(x.cskhAfterRefund)}`, `${vi.format(x.cskhOrders)} đơn · sau hoàn hủy ${money(x.cskhAfterRefund)}`)}</td>
     </>;
     if (g === 'chiphi') {
       const cols = all ? GROUP_COLS - 1 : GROUP_COLS;
@@ -346,18 +359,18 @@ export function MarketingView({ onManageTeams, onOpenRoas, uiMoi = false }: { on
       </>;
     }
     return <>
-      <td className="n"><NumDetail spec={packedDetail(x, ctx)}>{vi.format(x.newPacked)}</NumDetail></td>
+      <td className="n"><NumDetail spec={packedDetail(x, ctx)} onOpen={open('di')}>{vi.format(x.newPacked)}</NumDetail></td>
       <td className="n">{money(x.shipNet)}{sub(`sau hoàn hủy ${shortMoney(x.shipAfterRefund)}`, `${vi.format(x.newPacked)} đơn đi · sau hoàn hủy ${money(x.shipAfterRefund)}`)}</td>
       <td className="n" title={`${vi.format(x.newPacked)} đơn đi / ${vi.format(x.newConfirmed)} đơn New`}>{r.go === null ? '—' : pct(r.go)}</td>
       {/* Ô hủy / hoàn: tiền ở trên, % ở dưới (anh Vũ 25/11/2026: "muốn thấy cả 2 nma k muốn thêm cột"). % vẫn tô đỏ theo ngưỡng cũ. */}
-      <td className="n"><NumDetail spec={cancelReturnDetail('cancel', x, ctx)}>{money(x.newCancelledNet ?? 0)}</NumDetail><span data-ui={r.cancel === null ? undefined : 'rate-pill'} data-tone={cancelRateClass(r.cancel) ? 'bad' : 'ok'} className={`block text-[11px] font-semibold ${cancelRateClass(r.cancel) || 'text-ink-3'}`} title={`${vi.format(x.newCancelled)} đơn hủy / ${vi.format(x.newConfirmed)} đơn New`}>{r.cancel === null ? '—' : pct(r.cancel)}</span></td>
-      <td className="n"><NumDetail spec={cancelReturnDetail('return', x, ctx)}>{money(x.newReturnedNet ?? 0)}</NumDetail><span data-ui={r.ret === null ? undefined : 'rate-pill'} data-tone={returnRateClass(r.ret) ? 'bad' : 'ok'} className={`block text-[11px] font-semibold ${returnRateClass(r.ret) || 'text-ink-3'}`} title={`${vi.format(x.newReturned)} đơn hoàn / ${vi.format(x.newConfirmed)} đơn New`}>{r.ret === null ? '—' : pct(r.ret)}</span></td>
-      <td className="n"><NumDetail spec={deliveredDetail(x, ctx)}>{vi.format(x.deliveredOrders)}</NumDetail></td>
+      <td className="n"><NumDetail spec={cancelReturnDetail('cancel', x, ctx)} onOpen={open('huy')}>{money(x.newCancelledNet ?? 0)}</NumDetail><span data-ui={r.cancel === null ? undefined : 'rate-pill'} data-tone={cancelRateClass(r.cancel) ? 'bad' : 'ok'} className={`block text-[11px] font-semibold ${cancelRateClass(r.cancel) || 'text-ink-3'}`} title={`${vi.format(x.newCancelled)} đơn hủy / ${vi.format(x.newConfirmed)} đơn New`}>{r.cancel === null ? '—' : pct(r.cancel)}</span></td>
+      <td className="n"><NumDetail spec={cancelReturnDetail('return', x, ctx)} onOpen={open('hoan')}>{money(x.newReturnedNet ?? 0)}</NumDetail><span data-ui={r.ret === null ? undefined : 'rate-pill'} data-tone={returnRateClass(r.ret) ? 'bad' : 'ok'} className={`block text-[11px] font-semibold ${returnRateClass(r.ret) || 'text-ink-3'}`} title={`${vi.format(x.newReturned)} đơn hoàn / ${vi.format(x.newConfirmed)} đơn New`}>{r.ret === null ? '—' : pct(r.ret)}</span></td>
+      <td className="n"><NumDetail spec={deliveredDetail(x, ctx)} onOpen={open('nhan')}>{vi.format(x.deliveredOrders)}</NumDetail></td>
     </>;
   };
-  const groupCells = (x: Nums, name: string, cost: CostRow | null | undefined, sh?: SheetRow, split?: string | null) => colGroup === 'tatca'
-    ? <>{cellsOf('chot', true, x, name, cost, sh, split)}{!noCost && cellsOf('chiphi', true, x, name, cost, sh, split)}{cellsOf('giao', true, x, name, cost, sh, split)}</>
-    : cellsOf(colGroup, false, x, name, cost, sh, split);
+  const groupCells = (x: Nums, name: string, cost: CostRow | null | undefined, sh?: SheetRow, split?: string | null, rowKey?: string) => colGroup === 'tatca'
+    ? <>{cellsOf('chot', true, x, name, cost, sh, split, rowKey)}{!noCost && cellsOf('chiphi', true, x, name, cost, sh, split, rowKey)}{cellsOf('giao', true, x, name, cost, sh, split, rowKey)}</>
+    : cellsOf(colGroup, false, x, name, cost, sh, split, rowKey);
   const outTotal: OutStats = { ...NEW_FIELDS, ...data?.afterPackSummary, createdNewPhones: s?.createdNewPhones ?? 0, newNet: rankingSummary.newNet ?? 0, newReceivedNet: rankingSummary.newReceivedNet, newReceivedOrders: rankingSummary.newReceivedOrders, newOrders: rankingSummary.newOrders ?? 0, newAfterRefund: rankingSummary.newAfterRefund ?? 0, cskhNet: rankingSummary.cskhNet ?? 0, cskhOrders: rankingSummary.cskhOrders ?? 0, cskhAfterRefund: rankingSummary.cskhAfterRefund ?? 0 };
 
   // Người ngoài POS này (mục F): marketer có đơn trên POS đang chọn nhưng không có tài khoản trên POS đó (bảng đã ẩn họ).
@@ -475,7 +488,7 @@ export function MarketingView({ onManageTeams, onOpenRoas, uiMoi = false }: { on
           </div>
         </ChartCard>
   );
-  const rankCard = () => (
+  const rankCard = () => (<>
         <ChartCard id="xep-hang-marketer" icon={BarChart3} title={rankingMode === 'team' ? 'Xếp hạng team Marketing' : 'Xếp hạng marketer'} subtitle={`Chỉ số theo mốc: ${STAGES[otherStages ? stage : rankStage]} · phễu theo đơn tạo trong kỳ`}
           action={<div className="flex flex-wrap items-center gap-2">
             <fieldset data-ui="pill-group" className="flex flex-wrap rounded-lg border border-line p-0.5"><legend className="sr-only">Mốc xếp hạng</legend>
@@ -501,8 +514,8 @@ export function MarketingView({ onManageTeams, onOpenRoas, uiMoi = false }: { on
           {rankingMode === 'team' ? (teamRows.length ? <>
             <p className="mb-3 text-xs text-ink-3">Bấm tên team để xem thành viên. SĐT được đếm duy nhất trong từng team; hàng tổng đếm duy nhất trên toàn bộ phạm vi lọc.</p>
             <TableWrap><table className="tbl compact" style={RANK_TABLE_STYLE}><thead><tr><Th title="Cách tính: DT chốt tại mốc giảm dần, rồi số đơn New, rồi tên. Đơn CSKH không tính vào hạng.">Hạng</Th>{!otherStages && rankStage !== 'confirmed' && <Th className="n">Đổi hạng</Th>}<SortTh k="name" label="Team Marketing" sort={sort} align="left" /><Th className="n">Marketer</Th>{groupHeads}</tr></thead>
-              <tbody>{teamRows.map((r) => <tr key={r.marketingTeamId}><td className="num text-ink-3">{r.rank}</td>{rankColumns(r)}<td><button type="button" className="font-semibold text-primary underline-offset-2 hover:underline tap" onClick={() => { setMarketingTeamId(r.marketingTeamId); setMarketerId('__all'); setRankingMode('marketer'); }}>{r.marketingTeamName}</button></td><td className="n">{vi.format(r.marketerCount)}</td>{groupCells(r, r.marketingTeamName, costTeams.get(r.marketingTeamId))}</tr>)}</tbody>
-              <tfoot><tr><td><span className="sr-only">Tổng</span></td>{!otherStages && rankStage !== 'confirmed' && <td className="n">–</td>}<td>Tổng đơn duy nhất</td><td className="n">{vi.format(rows.length)}</td>{groupCells(totalNums, 'Tổng đơn duy nhất', costApi.data?.current ? { ...costApi.data.current, id: '__total' } : null, undefined, null)}</tr></tfoot></table></TableWrap>
+              <tbody>{teamRows.map((r) => <tr key={r.marketingTeamId}><td className="num text-ink-3">{r.rank}</td>{rankColumns(r)}<td><button type="button" className="font-semibold text-primary underline-offset-2 hover:underline tap" onClick={() => { setMarketingTeamId(r.marketingTeamId); setMarketerId('__all'); setRankingMode('marketer'); }}>{r.marketingTeamName}</button></td><td className="n">{vi.format(r.marketerCount)}</td>{groupCells(r, r.marketingTeamName, costTeams.get(r.marketingTeamId), undefined, undefined, `t:${r.marketingTeamId}`)}</tr>)}</tbody>
+              <tfoot><tr><td><span className="sr-only">Tổng</span></td>{!otherStages && rankStage !== 'confirmed' && <td className="n">–</td>}<td>Tổng đơn duy nhất</td><td className="n">{vi.format(rows.length)}</td>{groupCells(totalNums, 'Tổng đơn duy nhất', costApi.data?.current ? { ...costApi.data.current, id: '__total' } : null, undefined, null, 'all')}</tr></tfoot></table></TableWrap>
           </> : <EmptyState text="Không có team hoặc đơn Marketing trong phạm vi đang chọn." />) : rows.length ? <TableWrap><table className="tbl compact" style={RANK_TABLE_STYLE}><thead><tr><Th title="Cách tính: DT chốt tại mốc giảm dần, rồi số đơn New, rồi tên. Đơn CSKH không tính vào hạng.">Hạng</Th>{!otherStages && rankStage !== 'confirmed' && <Th className="n">Đổi hạng</Th>}<SortTh k="name" label="Marketer · team" sort={sort} align="left" />{groupHeads}</tr></thead>
             <tbody>{rows.map((r) => <tr key={r.marketerId} className={marketerId === r.marketerId ? 'bg-tint-2' : ''}><td className="num text-ink-3">{r.rank}</td>{rankColumns(r)}<td className="max-w-56 whitespace-normal font-medium">
               <span className="flex items-start gap-1">
@@ -510,9 +523,12 @@ export function MarketingView({ onManageTeams, onOpenRoas, uiMoi = false }: { on
                 <button type="button" onClick={() => setMarketerId(marketerId === r.marketerId ? '__all' : r.marketerId)} aria-pressed={marketerId === r.marketerId} aria-label={marketerId === r.marketerId ? `Bỏ lọc ${r.marketerName}` : `Lọc cả trang theo ${r.marketerName}`} title={marketerId === r.marketerId ? 'Bỏ lọc' : 'Lọc cả trang theo người này'}
                   className={`grid size-6 shrink-0 place-items-center rounded-md tap hover:bg-tint-2 hover:text-primary ${marketerId === r.marketerId ? 'text-primary' : 'text-ink-3'}`}>{marketerId === r.marketerId ? <Check size={14} /> : <Filter size={13} />}</button>
                 <span className="min-w-0"><button type="button" className="text-left font-medium underline-offset-2 hover:text-primary hover:underline tap" title="Xem chi tiết marketer" onClick={() => setDetailId(r.marketerId)}>{r.marketerName}</button><span className="block text-[11px] font-normal text-ink-3">{r.marketingTeamName}</span></span>
-              </span></td>{groupCells(r, r.marketerName, costPeople.get(r.marketerId), sheet?.byMarketer.get(r.marketerId), r.marketerId)}</tr>)}{outsideRow}</tbody>
-            <tfoot><tr><td><span className="sr-only">Tổng</span></td>{!otherStages && rankStage !== 'confirmed' && <td className="n">–</td>}<td>Tổng đơn duy nhất<span className="block text-[11px] font-normal text-ink-3">{marketingTeamId === '__all' ? 'Mọi team' : marketingTeamId === '__unassigned' ? 'Chưa phân nhóm' : marketingTeams.find((t) => t.id === marketingTeamId)?.name ?? 'Team đã chọn'}</span></td>{groupCells(totalNums, 'Tổng đơn duy nhất', costApi.data?.current ? { ...costApi.data.current, id: '__total' } : null, undefined, null)}</tr></tfoot></table></TableWrap> : <EmptyState text="Không có đơn gắn Marketer trong phạm vi đang chọn." />}
+              </span></td>{groupCells(r, r.marketerName, costPeople.get(r.marketerId), sheet?.byMarketer.get(r.marketerId), r.marketerId, `m:${r.marketerId}`)}</tr>)}{outsideRow}</tbody>
+            <tfoot><tr><td><span className="sr-only">Tổng</span></td>{!otherStages && rankStage !== 'confirmed' && <td className="n">–</td>}<td>Tổng đơn duy nhất<span className="block text-[11px] font-normal text-ink-3">{marketingTeamId === '__all' ? 'Mọi team' : marketingTeamId === '__unassigned' ? 'Chưa phân nhóm' : marketingTeams.find((t) => t.id === marketingTeamId)?.name ?? 'Team đã chọn'}</span></td>{groupCells(totalNums, 'Tổng đơn duy nhất', costApi.data?.current ? { ...costApi.data.current, id: '__total' } : null, undefined, null, 'all')}</tr></tfoot></table></TableWrap> : <EmptyState text="Không có đơn gắn Marketer trong phạm vi đang chọn." />}
         </ChartCard>
+        <MktCellDialog pick={pick} query={url.split('?')[1] ?? ''} stage={otherStages ? 'confirmed' : rankStage} stageLabel={STAGES[otherStages ? 'confirmed' : rankStage]}
+          scopeLabel={`${detailScope} · ${posIds.length && posIds.length < POS.length ? POS.filter((x) => posIds.includes(x.id)).map((x) => x.name).join(', ') : 'Mọi POS'}`} onClose={() => setPick(null)} onPick={(c) => setPick((p) => p && { ...p, cell: c })} />
+        </>
   );
   const crossCard = () => (
         <MktCrossCard start={start} end={end} posIds={posIds} saleTeams={saleTeams} mktTeams={marketingTeams.filter((t) => !onPos || t.memberIds.some((id) => onPos(id)))}

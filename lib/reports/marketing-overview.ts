@@ -18,7 +18,7 @@ import { saleTeamSql } from '@/lib/teams/sale-team-filter';
 import { mktClosedSql } from '@/lib/reports/mkt-closed';
 
 /** Đã xác nhận lần đầu, kể cả sau đó hủy / hoàn (chỉ trừ mới / chờ / xoá). */
-const EVER_CONFIRMED = "(o.first_confirmed_at IS NOT NULL AND o.status_code NOT IN (0,17,7))";
+export const EVER_CONFIRMED = "(o.first_confirmed_at IS NOT NULL AND o.status_code NOT IN (0,17,7))";
 
 const BASES = ['created', 'confirmed'] as const;
 type Basis = typeof BASES[number];
@@ -71,11 +71,9 @@ export function marketingOverview(user: { role: Role }, p: URLSearchParams, posI
   value.catch(() => cache!.delete(key));
   return value;
 }
-/** src: nguồn đọc; test gọi thẳng để so hai nguồn. */
-export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchParams, posIds: string[], start: string, end: string, checkedLens: Lens, src: MktSource) {
-  const PACKED_SQL = src.packed, AFTER_PACK_CANCELLED_SQL = src.afterPackCancelled, AFTER_PACK_RETURNED_SQL = src.afterPackReturned, NEVER_SENT_CANCELLED_SQL = src.neverSentCancelled;
-  // SĐT khách đầy đủ chỉ cho chủ hệ thống, giám đốc; người khác thấy 3 số cuối (bảo vệ dữ liệu cá nhân, 10/10/2026).
-  const phoneOut = (v: string | null) => (v && user.role !== 'owner' && user.role !== 'director' ? maskPhone(v) : v);
+/** Phạm vi đơn của trang Marketing (bộ lọc, team, POS, kỳ), dùng chung cho bảng và khung danh sách đơn khi bấm ô (11/12/2026). Trả null khi team Marketing không còn. */
+export async function mktScope(p: URLSearchParams, posIds: string[], start: string, end: string, checkedLens: Lens, src: MktSource) {
+  const PACKED_SQL = src.packed;
   const basis = BASES.includes(p.get('basis') as Basis) ? p.get('basis') as Basis : 'created';
   const stage = STAGES.includes(p.get('stage') as MarketingStage) ? p.get('stage') as MarketingStage : 'all';
   const marketerId = (p.get('marketerId') ?? '').trim().slice(0, 100);
@@ -125,6 +123,16 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
   const cohortWhere = `${scopeWith(leadSellerFilter('o.seller_id', team))} AND o.created_at>=? AND o.created_at<? AND o.status_code<>7`;
   const cohortBinds = [...posIds, ...marketingTeam.binds, ...extraBinds, startUtc, endUtc];
   const cskhSellers = teamSubquery('cskh')!, saleSellers = teamSubquery('sale')!;
+  return { basis, stage, marketerId, sellerId, careId, productKey, source, marketingTeamId, team, startUtc, endUtc, ph, marketer, marketingTeams, teamByMember, marketingTeam, teamGroup, namesSql, timeCol, scoped, period, selectedWhere, selectedBinds, cohortWhere, cohortBinds, cskhSellers, saleSellers, scopeWith, extraBinds, PACKED_SQL };
+}
+/** src: nguồn đọc; test gọi thẳng để so hai nguồn. */
+export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchParams, posIds: string[], start: string, end: string, checkedLens: Lens, src: MktSource) {
+  const PACKED_SQL = src.packed, AFTER_PACK_CANCELLED_SQL = src.afterPackCancelled, AFTER_PACK_RETURNED_SQL = src.afterPackReturned, NEVER_SENT_CANCELLED_SQL = src.neverSentCancelled;
+  // SĐT khách đầy đủ chỉ cho chủ hệ thống, giám đốc; người khác thấy 3 số cuối (bảo vệ dữ liệu cá nhân, 10/10/2026).
+  const phoneOut = (v: string | null) => (v && user.role !== 'owner' && user.role !== 'director' ? maskPhone(v) : v);
+  const sc = await mktScope(p, posIds, start, end, checkedLens, src);
+  if (!sc) return null;
+  const { basis, stage, marketerId, sellerId, careId, productKey, source, marketingTeamId, team, startUtc, endUtc, ph, marketer, marketingTeams, teamByMember, marketingTeam, teamGroup, namesSql, timeCol, scoped, period, selectedWhere, selectedBinds, cohortWhere, cohortBinds, cskhSellers, saleSellers } = sc;
   const sums = `COUNT(*) AS orders,COUNT(DISTINCT NULLIF(TRIM(o.phone),'')) AS phones,COALESCE(SUM(COALESCE(o.current_total,0)),0) AS gross,COALESCE(SUM(${NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1')}),0) AS net,
     SUM(${mktClosedSql('o')}) AS confirmed,SUM(o.status_code IN (2,3,16,4,5,15)) AS shipped,SUM(o.status_code IN (3,16)) AS delivered,SUM(o.status_code IN (4,5,15)) AS returned,SUM(o.status_code=6) AS cancelled,
     COALESCE(SUM(CASE WHEN o.status_code IN (4,5,15,6) THEN ${NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1')} ELSE 0 END),0) AS refund_net,

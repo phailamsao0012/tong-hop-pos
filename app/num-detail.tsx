@@ -60,12 +60,13 @@ export function NumDetailBody({ spec, more }: { spec: NumDetailSpec; more?: Reac
 }
 
 /** Bọc một con số: rê chuột (chạm trên điện thoại) mở khung chi tiết. spec null = giữ nguyên, không có khung. */
-export function NumDetail({ spec, more, children, className = '' }: { spec: NumDetailSpec | null; more?: () => ReactNode; children: ReactNode; className?: string }) {
+/** onOpen (11/12/2026, Xếp hạng marketer): bấm vào số mở danh sách đơn; rê chuột vẫn ra khung nhỏ như cũ. */
+export function NumDetail({ spec, more, children, className = '', onOpen }: { spec: NumDetailSpec | null; more?: () => ReactNode; children: ReactNode; className?: string; onOpen?: () => void }) {
   const [opened, setOpened] = useState(false);
-  if (!spec) return <>{children}</>;
+  if (!spec) return onOpen ? <button type="button" className={`tap cursor-pointer bg-transparent p-0 text-inherit font-[inherit] decoration-primary/60 underline-offset-4 hover:underline ${className}`} onClick={onOpen}>{children}</button> : <>{children}</>;
   return (
     <Popover onOpenChange={(o) => { if (o) setOpened(true); }}>
-      <PopoverTrigger openOnHover delay={250} render={<button type="button" aria-label={`Chi tiết: ${spec.title}`} className={`tap cursor-help bg-transparent p-0 text-inherit font-[inherit] decoration-ink-3/60 decoration-dotted underline-offset-4 hover:underline ${className}`} />}>
+      <PopoverTrigger openOnHover delay={250} render={<button type="button" aria-label={`Chi tiết: ${spec.title}`} onClick={onOpen ? (e) => { (e as unknown as { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.(); onOpen(); } : undefined} className={`tap ${onOpen ? 'cursor-pointer' : 'cursor-help'} bg-transparent p-0 text-inherit font-[inherit] decoration-ink-3/60 decoration-dotted underline-offset-4 hover:underline ${className}`} />}>
         {children}
       </PopoverTrigger>
       <PopoverContent side="bottom" align="end" className="w-[22rem] max-w-[92vw] p-2.5">
