@@ -41,9 +41,9 @@ export function HrSyncPanel() {
     if (j) toast(next === 'hr' ? 'Báo cáo đã lấy team từ web nhân sự.' : 'Báo cáo quay lại lấy team từ Pancake.');
   };
 
-  return <ChartCard id="noi-web-nhan-su" icon={Network} title="Liên kết web nhân sự" subtitle="Web chính kéo hồ sơ, team, Leader, Trưởng phòng từ web nhân sự mỗi 5 phút. Vai trò đăng nhập vẫn chỉnh ở Tài khoản."
+  return <ChartCard id="noi-web-nhan-su" icon={Network} title="Liên kết web nhân sự" subtitle="Web chính kéo hồ sơ, team, Leader, Trưởng phòng từ web nhân sự mỗi đêm lúc 2h và ngay khi web nhân sự báo có thay đổi. Vai trò đăng nhập vẫn chỉnh ở Tài khoản."
     action={<div className="flex flex-wrap gap-2">
-      <button type="button" className="btn" disabled={busy} onClick={() => void call('POST').then((j) => j && toast('Đã kéo lại dữ liệu nhân sự.'))}><RotateCw size={14} /> Kéo lại</button>
+      <button type="button" className="btn" disabled={busy} onClick={() => void call('POST').then((j) => j && toast('Đã đồng bộ nhân sự.'))}><RotateCw size={14} /> Đồng bộ nhân sự ngay</button>
       {data && <button type="button" className={`btn ${data.source === 'hr' ? '' : 'primary'}`} disabled={busy || !data.state.pulledAt} onClick={() => void toggle()}>
         {data.source === 'hr' ? 'Quay lại team Pancake' : 'Dùng team từ web nhân sự'}</button>}
     </div>}>
