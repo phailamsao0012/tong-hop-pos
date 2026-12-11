@@ -1006,21 +1006,14 @@ table th { white-space: nowrap; font-weight: 600; font-size: 11.5px; letter-spac
   .ui-moi-root .kpi .bar > i { background: var(--brand); }
 
   /* Chọn kỳ: hàng nút nền #f1f3f2 bo 11px, mục đang chọn nổi trắng có bóng nhẹ */
-  .ui-moi-root .seg { border-radius: 11px; border-color: transparent; background: var(--surface-2); padding: 3px; }
-  .ui-moi-root .seg-thumb { top: 3px; left: 3px; height: calc(100% - 6px); border-radius: 9px; background: var(--surface); box-shadow: 0 1px 2px rgb(14 21 18 / .12); }
-  .ui-moi-root .seg-btn { border-radius: 9px; padding: 5px 12px; font-size: 13px; color: var(--ink-2); font-weight: 500; }
-  .ui-moi-root .seg-btn.is-active { color: var(--ink); font-weight: 600; }
+  /* Bộ nút C (11/12/2026) thay luật nút / chọn kỳ / tab của giao diện mới: xem khối "Bộ nút kiểu C" cuối file. */
 
   /* Hàng POS: đầu trang kiểu mới vẽ thành viên POS màu (khối (D) "Bộ thiết kế" cuối file); ngoài đầu trang chỉ đổi bo */
   .ui-moi-root .posrow { flex-wrap: nowrap; overflow-x: auto; }
   .ui-moi-root .poschip { border-radius: 10px; }
 
   /* Nút: bo 10px; nút chính đen; nút phụ trắng viền mảnh; ghost = chỉ chữ màu nhấn */
-  .ui-moi-root .btn { border-radius: 10px; border-color: var(--line); font-weight: 600; }
-  .ui-moi-root .btn.sm { border-radius: 8px; }
-  .ui-moi-root .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
-  .ui-moi-root .btn.primary:hover { background: color-mix(in srgb, var(--brand) 85%, #000); border-color: color-mix(in srgb, var(--brand) 85%, #000); box-shadow: none; }
-  .ui-moi-root .btn.ghost { color: var(--primary); }
+  /* Bộ nút C (11/12/2026) thay luật nút / chọn kỳ / tab của giao diện mới: xem khối "Bộ nút kiểu C" cuối file. */
 
   /* Bảng: tiêu đề 12px chữ phụ, dòng kẻ mảnh, rê chuột nền xám nhạt */
   .ui-moi-root table.tbl th { font-size: 12px; font-weight: 600; color: var(--ink-3); background: transparent; border-bottom: 1px solid var(--line); }
@@ -1054,12 +1047,7 @@ table th { white-space: nowrap; font-weight: 600; font-size: 11.5px; letter-spac
 
 /* (1) Nút <Button> (components/ui/button.tsx, data-slot="button"): bo 10px (bộ thiết kế 28/11/2026); nút chính (biến thể mặc định, bg-primary) màu đen như .btn.primary.
    Nút trong nhóm nút (button-group) giữ bo cũ để các nút liền nhau không hở. */
-:is(.ui-moi, .ui-moi-root) [data-slot="button"]:not([data-slot="button-group"] *) { border-radius: 10px; }
-:is(.ui-moi, .ui-moi-root) [data-slot="button"][class*="bg-primary "],
-:is(.ui-moi, .ui-moi-root) [data-slot="button"][class$="bg-primary"] { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: none; }
-:is(.ui-moi, .ui-moi-root) [data-slot="button"][class*="bg-primary "]:hover,
-:is(.ui-moi, .ui-moi-root) [data-slot="button"][class$="bg-primary"]:hover { background: color-mix(in srgb, var(--brand) 85%, #000); border-color: color-mix(in srgb, var(--brand) 85%, #000); }
-:is(.ui-moi, .ui-moi-root) [data-slot="button"][class*="border-line "] { border-color: var(--line); font-weight: 600; }
+/* Bộ nút C (11/12/2026) thay luật nút / chọn kỳ / tab của giao diện mới: xem khối "Bộ nút kiểu C" cuối file. */
 
 /* (2) Khung nổi portal ra <body> (chỉ dưới .ui-moi-root): bo lớn, viền nhạt, bóng mềm như thẻ; nút đóng / nút trong khung ăn luật (1). */
 .ui-moi-root :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) { border-radius: 18px; box-shadow: 0 24px 60px -20px rgb(14 21 18 / .35); --tw-ring-color: var(--line); }
@@ -1071,14 +1059,7 @@ table th { white-space: nowrap; font-weight: 600; font-size: 11.5px; letter-spac
 
 /* (3) Thanh tab bộ phận (.dept-tabs, dashboard.tsx): tab gạch chân như bộ thiết kế — không khung, một đường kẻ mảnh dưới cả hàng,
    tab đang chọn chữ đậm màu chữ chính + gạch dưới 2px đen; số đếm là viên nhỏ nền xám nhạt (đỏ nhạt nếu nóng). Hẹp thì xuống hàng. */
-.ui-moi-root .dept-tabs { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; padding: 0; gap: 0 22px; align-items: stretch; }
-.ui-moi-root .dept-name { color: var(--ink-3); font-size: 12.5px; font-weight: 600; border-right: 0; margin-right: 0; padding: 8px 0; }
-.ui-moi-root .dept-tab { border-radius: 0; padding: 8px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; background: transparent; color: var(--ink-3); font-size: 13.5px; font-weight: 500; }
-.ui-moi-root .dept-tab:hover { background: transparent; color: var(--ink); }
-.ui-moi-root .dept-tab.is-active { background: transparent; color: var(--ink); font-weight: 600; border-bottom-color: var(--brand); box-shadow: none; }
-.ui-moi-root .dept-tab .cnt { background: var(--surface-2); color: var(--ink-2); font-size: 11px; font-weight: 600; padding: 0 7px; }
-.ui-moi-root .dept-tab.is-active .cnt { background: var(--surface-2); color: var(--ink-2); }
-.ui-moi-root .dept-tab.is-active .cnt.hot { background: var(--bad-bg); color: var(--bad); }
+/* Bộ nút C (11/12/2026) thay luật nút / chọn kỳ / tab của giao diện mới: xem khối "Bộ nút kiểu C" cuối file. */
 
 /* (4) Ô nhập trên thanh lọc: Input, SelectTrigger, ô chọn thô, .field — bo 10px, viền mảnh (bộ thiết kế 28/11/2026).
    MultiFilter (dashboard.tsx) là Button + Popover nên đã ăn luật (1), (2). */
@@ -1118,10 +1099,7 @@ table th { white-space: nowrap; font-weight: 600; font-size: 11.5px; letter-spac
 .ui-moi-root [data-ui="tile-pick"] { border-radius: 12px; border-color: transparent; background: var(--surface-2); }
 .ui-moi-root [data-ui="tile-pick"][aria-pressed="true"] { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--brand); }
 .ui-moi-root [data-ui="box"] { border-radius: 12px; border-color: var(--line); }
-.ui-moi-root [data-ui="pill-group"] { border-radius: 11px; border-color: transparent; background: var(--surface-2); padding: 3px; gap: 2px; }
-.ui-moi-root [data-ui="pill-group"] > button { border-radius: 9px; padding: 5px 12px; background: transparent; color: var(--ink-2); font-weight: 500; }
-.ui-moi-root [data-ui="pill-group"] > button:hover { color: var(--ink); }
-.ui-moi-root [data-ui="pill-group"] > button:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(14 21 18 / .12); }
+/* Bộ nút C (11/12/2026) thay luật nút / chọn kỳ / tab của giao diện mới: xem khối "Bộ nút kiểu C" cuối file. */
 .ui-moi-root [data-ui="btn"] { border-radius: 10px; border-color: var(--line); font-weight: 600; }
 :is(.ui-moi, .ui-moi-root) [data-ui="mini-tbl"] th { font-size: 11px; font-weight: 600; color: var(--ink-3); }
 :is(.ui-moi, .ui-moi-root) [data-ui="mini-tbl"] :is(td, th) { padding-top: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
@@ -1138,8 +1116,7 @@ table th { white-space: nowrap; font-weight: 600; font-size: 11.5px; letter-spac
 .ui-moi-root [data-ui="search"] { border-radius: 10px; border-color: var(--line); }
 .ui-moi-root [data-ui="period-card"] { border-width: 1px; border-color: var(--line); border-radius: 14px; box-shadow: none; }
 /* Nhóm nút chọn ghép từ .btn (giao-viec-kpi, mkt-leads-kpi): bỏ viền từng nút trong nhóm viên thuốc. */
-.ui-moi-root [data-ui="pill-group"] > button { border-color: transparent; box-shadow: none; }
-.ui-moi-root [data-ui="pill-group"] { display: inline-flex; width: fit-content; }
+/* Bộ nút C (11/12/2026) thay luật nút / chọn kỳ / tab của giao diện mới: xem khối "Bộ nút kiểu C" cuối file. */
 /* round = chỉ đổi bo góc (giữ viền / màu trạng thái riêng của chỗ đó, vd form đang sửa viền xanh, team đang chọn). */
 .ui-moi-root [data-ui="round"] { border-radius: 14px; }
 /* tbl = bảng tự vẽ chưa có class .tbl: tiêu đề nhỏ xám, dòng viền nhạt, rê chuột nền xám như .ui-moi-root table.tbl. */
@@ -1344,3 +1321,110 @@ html.ui-moi-root:not(.dark) .snapshot-line { border-radius: 12px; color: #6f4300
 .ui-moi-root [data-ui="mkt-bars"] > i { flex: 0 1 12px; min-width: 2px; max-width: 12px; border-radius: 3px 3px 0 0; background: var(--brand); }
 .ui-moi-root [data-ui="mkt-bars"] > i[data-tone="truoc"] { background: var(--line-3); }
 .ui-moi-root [data-ui="mkt-bars"] > i[data-tone="chay"] { background: var(--brand-2); }
+
+/* ---------- Bộ nút kiểu C (anh Vũ chọn 11/12/2026, mẫu docs/plans/2026-12-07-bo-nut/bo-nut-c.html) ----------
+   4 loại: Chính (bn-p, xanh đặc, tối đa 1 mỗi khối) · Phụ (bn-s, nền trắng viền nổi, icon xanh) · Nhẹ (bn-q, chỉ chữ) · Xoá (bn-d chữ đỏ, bn-dd đỏ đặc trong hộp xác nhận).
+   2 cỡ: 40px thường, 32px (bn-sm) trong bảng / hàng lọc. Viên chọn (.seg, nút có aria-pressed) và tab gạch chân (.tabs-c) cùng bộ.
+   Lớp cũ .btn / .btn.primary / .btn.ghost / .btn.sm và <Button> (components/ui/button.tsx) trỏ vào bộ này để không vỡ trang. */
+:root {
+  --c-g:#186932; --c-gd:#11522a; --c-gt:#23843f; --c-g2:#7dbe34; --c-gl:#e9f3e1; --c-gll:#f5faf1; --c-red:#c62828; --c-redt:#d43a3a; --c-redl:#fdeeee;
+  --c-track:#eef2ed; --c-line:#e3e9e2; --c-line2:#d3dcd2; --c-card:#fff; --c-fg:var(--ink); --c-mut:var(--ink-3); --c-on:#fff;
+  --c-sh1:0 1px 2px rgba(14,21,18,.06); --c-sh2:0 1px 2px rgba(14,21,18,.05),0 4px 12px rgba(14,21,18,.06);
+  --c-p-sh:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.12),0 1px 2px rgba(17,82,42,.3),0 4px 12px rgba(24,105,50,.22);
+  --c-p-sh2:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.12),0 2px 4px rgba(17,82,42,.3),0 8px 20px rgba(24,105,50,.3);
+  --c-ring:0 0 0 3px rgba(125,190,52,.35);
+}
+.dark {
+  --c-g:#2c9550; --c-gd:#237d42; --c-gt:#35a85c; --c-g2:#8fd14a; --c-gl:#1a2a1f; --c-gll:#16211a; --c-red:#ef6a6a; --c-redt:#f07d7d; --c-redl:#2d1a1a;
+  --c-track:#1b241f; --c-line:#243029; --c-line2:#2f3d34; --c-card:var(--surface); --c-on:#fff;
+  --c-sh1:0 1px 2px rgba(0,0,0,.4); --c-sh2:0 2px 8px rgba(0,0,0,.35);
+  --c-p-sh:inset 0 1px 0 rgba(255,255,255,.18),0 2px 8px rgba(0,0,0,.35); --c-p-sh2:inset 0 1px 0 rgba(255,255,255,.18),0 6px 16px rgba(0,0,0,.45);
+}
+@layer components {
+  .bn, .btn { font: inherit; font-weight: 600; letter-spacing: -.005em; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px 0 13px; border-radius: 12px; border: 0;
+    background: var(--c-card); color: var(--c-fg); box-shadow: 0 0 0 1px var(--c-line2), var(--c-sh1); font-size: 13.5px; white-space: nowrap; flex: none; position: relative;
+    transition: transform .12s ease, box-shadow .18s ease, background .18s ease, color .18s ease, opacity .18s ease; }
+  :is(.bn, .btn) svg { flex: none; }
+  :is(.bn, .btn):not(.bn-p, .primary, .bn-dd) svg { color: var(--c-g); }
+  :is(.bn, .btn):hover { transform: translateY(-1px); background: var(--c-card); border-color: transparent; box-shadow: 0 0 0 1px var(--c-line2), var(--c-sh2); }
+  :is(.bn, .btn):active { transform: translateY(1px) scale(.985); background: var(--c-card); }
+  :is(.bn, .btn):focus-visible { outline: none; box-shadow: var(--c-ring) !important; }
+  :is(.bn, .btn):disabled, :is(.bn, .btn)[aria-disabled='true'] { opacity: .42; cursor: not-allowed; transform: none !important; box-shadow: 0 0 0 1px var(--c-line); }
+  /* Cỡ nhỏ: trong bảng, hàng lọc. */
+  :is(.bn-sm, .btn.sm) { height: 32px; padding: 0 11px 0 9px; font-size: 13px; border-radius: 10px; gap: 6px; }
+  :is(.bn-sm, .btn.sm) svg:not([class*='size-']) { width: 15px; height: 15px; }
+  :is(.bn-icon, .btn.icon) { width: 40px; padding: 0; }
+  :is(.bn-sm.bn-icon, .btn.sm.icon) { width: 32px; padding: 0; }
+  /* Chính. */
+  :is(.bn-p, .btn.primary) { color: var(--c-on); background: linear-gradient(180deg, var(--c-gt) 0%, var(--c-g) 55%, var(--c-gd) 100%); box-shadow: var(--c-p-sh); }
+  :is(.bn-p, .btn.primary):hover { color: var(--c-on); background: linear-gradient(180deg, var(--c-gt) 0%, var(--c-g) 55%, var(--c-gd) 100%); box-shadow: var(--c-p-sh2); }
+  :is(.bn-p, .btn.primary):disabled { background: var(--c-line2); color: var(--c-mut); box-shadow: none; }
+  /* Nhẹ: chỉ chữ, không nền. */
+  :is(.bn-q, .btn.ghost) { background: transparent; color: var(--c-fg); box-shadow: none; }
+  :is(.bn-q, .btn.ghost):hover { background: var(--c-track); color: var(--c-fg); box-shadow: none; transform: none; }
+  /* Xoá: chữ đỏ; hộp xác nhận dùng đỏ đặc. */
+  :is(.bn-d, .btn.danger, .btn.text-bad, .btn.text-red-600) { color: var(--c-red); }
+  :is(.bn-d, .btn.danger, .btn.text-bad, .btn.text-red-600) svg { color: var(--c-red) !important; }
+  :is(.bn-d, .btn.danger, .btn.text-bad, .btn.text-red-600):hover { background: var(--c-redl); box-shadow: 0 0 0 1px rgba(198,40,40,.35); transform: none; }
+  .bn-dd { color: #fff; background: linear-gradient(180deg, var(--c-redt), var(--c-red)); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 4px 12px rgba(198,40,40,.25); }
+  .bn-dd:hover { color: #fff; background: linear-gradient(180deg, var(--c-redt), var(--c-red)); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 6px 16px rgba(198,40,40,.32); }
+  .bn-link { height: auto; padding: 0; background: none; box-shadow: none; color: var(--c-g); font-weight: 600; }
+  .bn-link:hover { background: none; box-shadow: none; transform: none; text-decoration: underline; text-underline-offset: 3px; }
+  .btn.is-dim, .btn.is-dim:hover { opacity: .5; box-shadow: 0 0 0 1px var(--c-line); transform: none; }
+  .btn.is-warn { background: var(--warn-bg); box-shadow: 0 0 0 1px color-mix(in srgb, var(--warn) 55%, transparent); }
+  .bn-spin { width: 15px; height: 15px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+
+  /* Viên chọn: nút bật / tắt (aria-pressed) trong hàng chọn kỳ, mốc, cách xem. Đang chọn: nền xanh nhạt, chữ xanh, chấm xanh lá. */
+  :is(.bn, .btn)[aria-pressed] { background: transparent; color: var(--c-mut); box-shadow: 0 0 0 1px var(--c-line2); }
+  :is(.bn, .btn)[aria-pressed]:hover { color: var(--c-fg); background: var(--c-card); transform: none; }
+  :is(.bn, .btn)[aria-pressed='true'], :is(.bn, .btn)[aria-pressed='true']:hover { background: var(--c-gl); color: var(--c-g); box-shadow: inset 0 0 0 1px rgba(125,190,52,.55); }
+  :is(.bn, .btn)[aria-pressed='true']::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--c-g2); flex: none; }
+  .vien-c { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 14px; background: var(--c-card); box-shadow: 0 0 0 1px var(--c-line2), var(--c-sh1); max-width: 100%; }
+  .vien-c > button { font: inherit; font-weight: 600; height: 32px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--c-mut); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: background .18s, color .18s; }
+  .vien-c > button:hover { color: var(--c-fg); }
+  .vien-c > button[aria-pressed='true'], .vien-c > button[aria-checked='true'], .vien-c > button[aria-selected='true'] { background: var(--c-gl); color: var(--c-g); box-shadow: inset 0 0 0 1px rgba(125,190,52,.45); }
+  .vien-c > button:is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true'])::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--c-g2); }
+  .vien-c > button:focus-visible { outline: none; box-shadow: var(--c-ring); }
+  .vien-c.sm > button { height: 28px; padding: 0 10px; font-size: 12.5px; }
+
+  /* .seg (ui-kit Seg) theo viên chọn C: khung nổi, thanh trượt xanh nhạt, chữ xanh, chấm xanh lá. */
+  .seg { padding: 4px; border-radius: 14px; border: 0; background: var(--c-card); box-shadow: 0 0 0 1px var(--c-line2), var(--c-sh1); }
+  .seg-thumb { top: 4px; left: 4px; height: calc(100% - 8px); border-radius: 10px; background: var(--c-gl); box-shadow: inset 0 0 0 1px rgba(125,190,52,.45); }
+  .seg-btn { height: 32px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--c-mut); }
+  .seg-btn.is-active { color: var(--c-g); }
+  .seg-btn.is-active::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--c-g2); flex: none; }
+  .seg.sm .seg-btn { height: 28px; padding: 0 10px; font-size: 12.5px; }
+  .seg.lime .seg-thumb { background: var(--c-gl); }
+  .seg.lime .seg-btn.is-active { color: var(--c-g); }
+  .seg.is-warn { background: var(--warn-bg); box-shadow: 0 0 0 1px color-mix(in srgb, var(--warn) 55%, transparent); }
+  .seg.is-warn .seg-thumb { background: var(--warn); box-shadow: none; }
+  .seg.is-warn .seg-btn.is-active { color: #fff; }
+  .seg.is-warn .seg-btn.is-active::before { background: #fff; }
+  .seg-btn:focus-visible { outline: none; box-shadow: var(--c-ring); }
+
+  /* Tab gạch chân (chuyển mục trong một khối). */
+  .tabs-c { display: flex; gap: 6px; border-bottom: 1px solid var(--c-line); overflow-x: auto; scrollbar-width: none; }
+  .tabs-c > button { font: inherit; background: none; border: 0; padding: 11px 6px 9px; margin-right: 12px; color: var(--c-mut); font-weight: 600; white-space: nowrap; border-bottom: 3px solid transparent; display: inline-flex; gap: 7px; align-items: center; }
+  .tabs-c > button:hover { color: var(--c-fg); }
+  .tabs-c > button[aria-selected='true'] { color: var(--c-fg); border-color: var(--c-g2); }
+  .tabs-c > button em { font-style: normal; font-size: 11px; background: var(--c-track); color: var(--c-mut); border-radius: 999px; padding: 1px 7px; }
+  .tabs-c > button[aria-selected='true'] em { background: var(--c-gl); color: var(--c-g); }
+  /* Thanh trang trong bộ phận (Sale / CSKH / Marketing...) theo tab gạch chân C. */
+  .dept-tabs { gap: 6px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--c-card); box-shadow: 0 0 0 1px var(--c-line), var(--c-sh1); }
+  .dept-name { padding: 12px 12px 10px 2px; }
+  .dept-tab { padding: 12px 6px 9px; margin-right: 8px; border-radius: 0; border-bottom: 3px solid transparent; color: var(--c-mut); font-weight: 600; background: none; }
+  .dept-tab:hover { background: none; color: var(--c-fg); }
+  .dept-tab.is-active { background: none; color: var(--c-fg); border-bottom-color: var(--c-g2); }
+  .dept-tab .cnt { background: var(--c-track); color: var(--c-mut); }
+  .dept-tab.is-active .cnt { background: var(--c-gl); color: var(--c-g); }
+  .dept-tab:focus-visible { outline: none; box-shadow: var(--c-ring); border-radius: 6px; }
+  /* Hàng lọc "Đang xem": cỡ nhỏ 32px như mẫu (nút lọc, Tải lại). */
+  .dang-xem :is(.btn, .bn) { height: 32px; padding: 0 11px 0 9px; font-size: 13px; border-radius: 10px; gap: 6px; }
+}
+
+/* Nhóm nút chọn tự vẽ có móc data-ui="pill-group" (bản gộp giao diện mới): theo viên chọn C. Ngoài @layer để thắng lớp Tailwind riêng của từng nút. */
+[data-ui="pill-group"] { display: inline-flex; flex-wrap: wrap; width: fit-content; max-width: 100%; gap: 2px; padding: 4px; border: 0; border-radius: 14px; background: var(--c-card); box-shadow: 0 0 0 1px var(--c-line2), var(--c-sh1); }
+[data-ui="pill-group"] > button { height: 28px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--c-mut); font-weight: 600; box-shadow: none; display: inline-flex; align-items: center; gap: 6px; }
+[data-ui="pill-group"] > button:hover { color: var(--c-fg); background: transparent; }
+[data-ui="pill-group"] > button:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { background: var(--c-gl); color: var(--c-g); box-shadow: inset 0 0 0 1px rgba(125,190,52,.45); }
+[data-ui="pill-group"] > button:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"])::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--c-g2); }

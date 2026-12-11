@@ -324,7 +324,7 @@ function TeamKpiView({ team, readOnly, uiMoi = false }: { team: KpiTeam; readOnl
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Ở lại</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => { if (pendingMonth) setMonth(pendingMonth); setPendingMonth(null); }}>Bỏ và đổi tháng</AlertDialogAction>
+            <AlertDialogAction variant="danger" onClick={() => { if (pendingMonth) setMonth(pendingMonth); setPendingMonth(null); }}>Bỏ và đổi tháng</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

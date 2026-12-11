@@ -133,7 +133,7 @@ export function GiaoViecChatView({ uiMoi = false }: { /** Cờ THP_UI_MOI: bật
   const people = <aside className={`min-h-0 flex-col border-line min-[700px]:flex min-[700px]:border-r ${selected ? 'hidden' : 'flex'}`}>
     <div className="space-y-2 border-b border-line p-3">
       <label htmlFor="chat-search" className="relative block"><Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-3" aria-hidden /><Input id="chat-search" aria-label="Tìm người" placeholder="Tìm tên, team" className="pl-8" value={q} onChange={e => setQ(e.target.value)} /></label>
-      <fieldset data-ui="pill-group" className="flex flex-wrap gap-1.5" aria-label="Lọc người">{([['all', 'Tất cả'], ['unread', 'Chưa đọc'], ['overdue', 'Quá hạn'], ['leader', 'Leader'], ['staff', 'Nhân viên']] as const).map(([value, label]) => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)} className={`rounded-full px-2.5 py-1 text-xs font-semibold transition-colors tap ${filter === value ? 'bg-primary text-primary-ink' : 'bg-surface-2 text-ink-2 hover:bg-surface-3'}`}>{label}</button>)}</fieldset>
+      <fieldset className="vien-c sm" aria-label="Lọc người">{([['all', 'Tất cả'], ['unread', 'Chưa đọc'], ['overdue', 'Quá hạn'], ['leader', 'Leader'], ['staff', 'Nhân viên']] as const).map(([value, label]) => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)} type="button">{label}</button>)}</fieldset>
     </div>
     <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--line-3)_transparent] [scrollbar-width:thin] [scrollbar-gutter:stable]">
       {list && <div className="border-b border-line">

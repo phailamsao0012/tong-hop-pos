@@ -167,7 +167,8 @@ function MonthCharts({ months, mkt }: { months: MonthRow[]; mkt: boolean }) {
   );
 }
 
-const chip = (on: boolean) => `tap rounded-full border px-2.5 py-1 ${on ? 'border-primary bg-primary text-primary-foreground font-semibold' : 'border-line hover:bg-surface-2'}`;
+// Viên chọn POS theo bộ nút C (11/12/2026): kiểu ở .bn[aria-pressed] trong globals.css.
+const chip = (_on: boolean) => 'bn bn-sm';
 
 /** Hàng POS người này có tài khoản: bấm để chọn một hay nhiều POS, "Tất cả" để bỏ chọn (anh Vũ 07/11). */
 function PosPick({ data, onPick }: { data: StaffProfile; onPick?: (pos: string[]) => void }) {
