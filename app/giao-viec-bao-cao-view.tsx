@@ -4,7 +4,7 @@
 // Chỉnh lịch và nội dung của hai báo cáo đang chạy: báo cáo sáng và báo cáo ca (lib/zalo/zalo-tick.ts). Mở phần tổng quan trước,
 // chữ giải thích để cuối trang. Lưu ở app_settings (lib/zalo/report-schedule.ts), không gửi tin khi lưu.
 import { useEffect, useState } from 'react';
-import { CalendarClock, Plus, Save, X } from 'lucide-react';
+import { CalendarClock, Plus, Save, UserX, X } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -71,6 +71,58 @@ function Sections({ part, value, onChange }: { part: Part; value: ReportSection[
         </label>
       ))}
     </fieldset>
+  );
+}
+
+type KbcRow = { code: string; name: string; note: string };
+type KbcData = { list: KbcRow[]; suggest: { code: string; name: string; accounts: number }[] };
+/** Người đã nghỉ, không đưa vào báo cáo (anh Vũ duyệt 11/12/2026): danh sách mã nhân viên lưu riêng, bản chép nhân sự không ghi đè. Chỉ chủ hệ thống. */
+function KhongBaoCao() {
+  const [d, setD] = useState<KbcData | null>(null), [error, setError] = useState(''), [code, setCode] = useState(''), [busy, setBusy] = useState(false);
+  useEffect(() => { void workApi<KbcData>('/api/giao-viec/khong-bao-cao').then(setD).catch((e: Error) => setError(e.message)); }, []);
+  const run = async (method: 'POST' | 'DELETE', c: string) => {
+    setBusy(true);
+    try {
+      const next = await workApi<KbcData>(method === 'DELETE' ? `/api/giao-viec/khong-bao-cao?code=${encodeURIComponent(c)}` : '/api/giao-viec/khong-bao-cao', method, method === 'POST' ? { code: c } : undefined);
+      setD(next); if (method === 'POST') setCode('');
+      toast(method === 'POST' ? `Đã thêm ${c.trim().toUpperCase()}: không đưa vào báo cáo từ lượt gửi kế tiếp.` : `Đã bỏ ${c}: người này vào lại báo cáo.`);
+    } catch (e) { toast((e as Error).message, { kind: 'error' }); } finally { setBusy(false); }
+  };
+  return (
+    <ChartCard icon={UserX} title="Người đã nghỉ, không đưa vào báo cáo" subtitle="Bỏ khỏi danh sách theo người ở ảnh và tin chữ báo cáo team; doanh số team giữ nguyên">
+      {!d ? (error ? <ErrorBox error={error} /> : <SkeletonTable rows={3} />) : (
+        <div className="space-y-3">
+          <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (code.trim()) void run('POST', code); }}>
+            <label htmlFor="kbc-code" className="text-sm text-ink-2">Mã nhân viên</label>
+            <Input id="kbc-code" className="w-36" value={code} maxLength={30} placeholder="VD: NV001" onChange={(e) => setCode(e.target.value)} />
+            <button type="submit" className="btn sm tap" disabled={busy || !code.trim()}><Plus size={14} />Thêm</button>
+          </form>
+          {d.list.length === 0 ? <p className="text-[13px] text-ink-3">Chưa có ai trong danh sách.</p> : (
+            <ul className="flex flex-wrap gap-2">
+              {d.list.map((r) => (
+                <li key={r.code} className="inline-flex items-center gap-1.5 rounded-lg bg-surface-2 py-1 pr-1 pl-2.5 text-[13px]" title={r.note}>
+                  <span className="font-semibold text-ink">{r.code}</span>
+                  <span className="text-ink-2">{r.name || '—'}</span>
+                  <button type="button" className="btn sm icon tap" aria-label={`Bỏ ${r.code} khỏi danh sách`} disabled={busy} onClick={() => void run('DELETE', r.code)}><X size={14} /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {d.suggest.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[13px] text-ink-2">Gợi ý: web nhân sự còn ghi đang làm nhưng mọi tài khoản Pancake đã khoá ({d.suggest.length} người). Những người này đã tự ra khỏi báo cáo; thêm vào danh sách để giữ chắc.</p>
+              <ul className="flex flex-wrap gap-2">
+                {d.suggest.slice(0, 30).map((r) => (
+                  <li key={r.code}>
+                    <button type="button" className="btn sm tap" disabled={busy} onClick={() => void run('POST', r.code)}><Plus size={14} />{r.code} · {r.name}</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </ChartCard>
   );
 }
 
@@ -251,6 +303,7 @@ export function GiaoViecBaoCaoView({ uiMoi = false }: { /** Cờ THP_UI_MOI: b�
         'Công tắc bật / tắt và số phút nhắc họp dùng chung với "Cài đặt thông báo" ở Danh bạ Zalo: sửa một nơi, nơi kia đổi theo. Nhắc việc quá hạn gửi người nhận việc và người giao việc. Báo thiếu số giữ như cũ.',
         'Lưu cài đặt không gửi tin nào. Bản demo không gửi Zalo thật, chỉ ghi vào hộp thư demo.',
         'Ai nhận gì chỉ theo gói từng người ở thẻ "Gói báo cáo từng người" (anh Vũ 09/12/2026). Lịch bên trên là các mốc chung và công tắc tắt cả hệ thống; giờ mới thêm vào lịch không tự vào gói của ai.',
+        'Người đã nghỉ (11/12/2026): người có mọi tài khoản Pancake đã khoá tự ra khỏi danh sách theo người của báo cáo team (đếm "Người có đơn", "Cần kèm (0 đơn)", xếp hạng, cảnh báo tỉ lệ chốt). Người trong danh sách "Không báo cáo" cũng vậy. Doanh số, đơn của team giữ nguyên. Chỉ chủ hệ thống sửa danh sách; mỗi lần sửa ghi nhật ký.',
       ]} />
   );
   // [hết khối chung]
@@ -270,6 +323,7 @@ export function GiaoViecBaoCaoView({ uiMoi = false }: { /** Cờ THP_UI_MOI: b�
         </div>
         {saveRow()}
         <GiaoViecGoi />
+        {data.owner && <KhongBaoCao />}
       </section>
     );
   }
@@ -286,6 +340,8 @@ export function GiaoViecBaoCaoView({ uiMoi = false }: { /** Cờ THP_UI_MOI: b�
 
       {/* Gói báo cáo từng người (09/12/2026, thay bảng "Ai nhận báo cáo nào"): ai nhận gì chỉ theo gói anh tick. */}
       <GiaoViecGoi />
+
+      {data.owner && <KhongBaoCao />}
 
       {defsEl()}
     </section>

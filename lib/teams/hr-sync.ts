@@ -1,4 +1,4 @@
-// Kéo dữ liệu web nhân sự về bảng hr_* (bản sao chỉ đọc): 5 phút một lần theo Cron, và ngay khi web nhân sự báo có thay đổi.
+// Kéo dữ liệu web nhân sự về bảng hr_* (bản sao chỉ đọc): một lần mỗi đêm (maybeNightlyHr), và ngay khi web nhân sự báo có thay đổi.
 // Dữ liệu không đổi (so mã băm) thì không ghi gì.
 import { env } from 'cloudflare:workers';
 import { HR_SECRET_HEADER } from '@/lib/teams/hr-link';
@@ -106,4 +106,26 @@ export async function pullHr(force = false): Promise<HrSyncState> {
     await saveState(next).run().catch(() => undefined);
     return next;
   }
+}
+
+/**
+ * Lịch kéo web nhân sự (anh Vũ 11/12/2026 "ý là cái 5 phút 1 lần"): trước đây Cron kéo mỗi lượt (web chính mỗi phút, bản chỉ xem
+ * mỗi 5 phút, worker.ts). Nay chỉ kéo một lần mỗi đêm trong khung HR_NIGHT_FROM–HR_NIGHT_TO giờ VN (giờ rảnh, trước sao lưu 2h30).
+ * Giữ đường đẩy: web nhân sự báo có thay đổi (/api/hr/changed) thì vẫn kéo ngay. Cần gấp: nút "Đồng bộ nhân sự ngay" (POST /api/hr-sync).
+ */
+export const HR_NIGHT_KEY = 'hr_sync_night';
+export const HR_NIGHT_FROM = '02:00';
+export const HR_NIGHT_TO = '02:30';
+/** Ngày VN cần kéo đêm nay (null nếu ngoài khung giờ hoặc hôm nay đã kéo). */
+export function hrNightDue(nowMs: number, lastDay: string | null): string | null {
+  const vn = new Date(nowMs + 7 * 3600_000).toISOString(), day = vn.slice(0, 10), time = vn.slice(11, 16);
+  return time >= HR_NIGHT_FROM && time < HR_NIGHT_TO && lastDay !== day ? day : null;
+}
+/** Kéo web nhân sự một lần mỗi đêm (gọi ở mỗi lượt Cron). Ghi ngày trước khi kéo để lượt sau không kéo trùng. */
+export async function maybeNightlyHr(nowMs: number): Promise<HrSyncState | null> {
+  const row = await env.DB.prepare('SELECT value FROM app_settings WHERE key=?').bind(HR_NIGHT_KEY).first<{ value: string }>().catch(() => null);
+  const day = hrNightDue(nowMs, row?.value ?? null);
+  if (!day) return null;
+  await env.DB.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at').bind(HR_NIGHT_KEY, day, new Date(nowMs).toISOString()).run();
+  return pullHr();
 }

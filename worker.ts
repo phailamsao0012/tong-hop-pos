@@ -12,7 +12,7 @@ import { isCanonicalPath } from '@/lib/auth/path-guard';
 import { MFA_BLOCKED_ERROR, mfaBlocks } from '@/lib/auth/mfa-gate';
 import { AUDIT_HEADER, audit, classifyApi, scrubSearch, summarizeBody } from '@/lib/ops/audit';
 import type { SessionUser } from '@/lib/auth/auth';
-import { pullHr } from '@/lib/teams/hr-sync';
+import { maybeNightlyHr } from '@/lib/teams/hr-sync';
 import { COUNTED_STAFF_KEY, usingHrTeams } from '@/lib/teams/team';
 import { SENT_AT_READY_KEY } from '@/lib/reports/stats';
 import { refreshTeamSource } from '@/lib/teams/team-source';
@@ -460,7 +460,8 @@ export default {
       if (new Date(controller.scheduledTime).getUTCMinutes() % 5 !== 0) return;
       await refreshTeamSource();
       ctx.waitUntil(scheduler(env).kick().catch((error) => console.error('scheduler kick failed', error)));
-      if (env.HR_SHARED_SECRET) ctx.waitUntil(pullHr());
+      // Web nhân sự: một lần mỗi đêm 02:00–02:30 (11/12/2026; trước đây mỗi 5 phút). Web nhân sự đổi gì thì vẫn tự báo sang (/api/hr/changed).
+      if (env.HR_SHARED_SECRET) ctx.waitUntil(maybeNightlyHr(controller.scheduledTime));
       return;
     }
     ctx.waitUntil(import('@/lib/zalo/zalo-poll').then((m) => m.maybeZaloPoll()).catch(() => console.error('zalo poll failed')));
@@ -480,7 +481,8 @@ export default {
     ctx.waitUntil(maybeDailyTrendNotes(new Date(controller.scheduledTime)).catch((error) => console.error('ai trend notes failed', error)));
     // Sao lưu đêm nhóm bảng không lấy lại được ra R2: một lần mỗi ngày từ 02:00 giờ VN (chưa gắn kho R2 thì chỉ ghi "chưa cấu hình").
     ctx.waitUntil(maybeNightlyBackup(new Date(controller.scheduledTime)).catch((error) => console.error('backup failed', error)));
-    // Bản sao web nhân sự: kéo mỗi lượt Cron (chỉ ghi khi dữ liệu đổi).
-    if (env.HR_SHARED_SECRET || isDemo()) ctx.waitUntil(pullHr());
+    // Bản sao web nhân sự (anh Vũ 11/12/2026): trước đây kéo mỗi lượt Cron; nay một lần mỗi đêm 02:00–02:30 giờ VN.
+    // Web nhân sự đổi gì thì vẫn tự báo sang (/api/hr/changed, kéo ngay); cần gấp bấm "Đồng bộ nhân sự ngay" ở Cài đặt.
+    if (env.HR_SHARED_SECRET || isDemo()) ctx.waitUntil(maybeNightlyHr(controller.scheduledTime));
   },
 } satisfies ExportedHandler<Cloudflare.Env>;
