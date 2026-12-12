@@ -193,6 +193,19 @@ struct ChatRoom: Identifiable, Hashable {
         deliver(roomId, m)
     }
 
+    /// Chuyển tiếp tin tới nhiều phòng: gửi lại chữ + tệp (không kèm trích dẫn).
+    func forward(_ msgs: [ChatMessage], to roomIds: [String]) {
+        for r in roomIds {
+            for m in msgs where !m.recalled {
+                var a = m.attachment
+                if a?.url != nil { a?.localData = nil }
+                let keep = drafts[r]
+                send(r, text: m.text, replyTo: nil, attachment: a)
+                drafts[r] = keep
+            }
+        }
+    }
+
     /// Gửi lại tin lỗi (chấm than đỏ): đưa xuống cuối, giữ nội dung.
     func retry(_ roomId: String, _ msgId: String) {
         guard let i = index(roomId), let j = rooms[i].messages.firstIndex(where: { $0.id == msgId }) else { return }
@@ -229,6 +242,8 @@ struct ChatRoom: Identifiable, Hashable {
                     let thumb = isImg ? UIImage(data: d).map { ChatRoomView.shrink($0, side: 320) }?.jpegData(compressionQuality: 0.7) : nil
                     let up = try await self.live.upload(data: d, name: a.name, mime: isImg ? "image/jpeg" : "application/octet-stream", kind: isImg ? "anh" : "tep", thumb: thumb)
                     body["fileId"] = up.fileId
+                } else if let fid = attachment?.url {
+                    body["fileId"] = fid   // chuyển tiếp: dùng lại tệp đã có trên máy chủ
                 }
                 let saved: Wire.Message = try await self.live.call("POST", "/api/phong/\(roomId)/tin", body: body)
                 self.absorbOwn(roomId, saved)

@@ -39,7 +39,7 @@ import UserNotifications
         let env = "prod"
         #endif
         guard !ChatStore.shared.demo else { return }
-        _ = try? await ChatStore.shared.live.call("POST", "/api/thiet-bi", body: ["apnsToken": hex, "env": env], as: AnyDecodable.self)
+        _ = try? await ChatStore.shared.live.call("POST", "/api/thiet-bi", body: ["apnsToken": hex, "env": env, "bundle": Bundle.main.bundleIdentifier ?? "vn.megatech.tonghoppos"], as: AnyDecodable.self)
     }
 
     func setBadge(_ n: Int) {

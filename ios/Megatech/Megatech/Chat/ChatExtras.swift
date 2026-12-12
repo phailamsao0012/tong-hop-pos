@@ -249,3 +249,46 @@ struct ChatShareSheet: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: [url], applicationActivities: nil) }
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }
+
+
+/// Chọn phòng để chuyển tiếp (nhiều phòng, có ô tìm).
+struct ForwardSheet: View {
+    let count: Int
+    let done: ([String]) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var store = ChatStore.shared
+    @State private var query = ""
+    @State private var picked: Set<String> = []
+    private var rooms: [ChatRoom] {
+        let k = query.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "vi_VN"))
+        return store.rooms.filter { $0.kind != .bot }
+            .sorted { a, b in a.pinnedRoom != b.pinnedRoom ? a.pinnedRoom : a.lastAt > b.lastAt }
+            .filter { k.isEmpty || $0.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "vi_VN")).contains(k) }
+    }
+    var body: some View {
+        NavigationStack {
+            List(rooms) { r in
+                Button {
+                    if picked.contains(r.id) { picked.remove(r.id) } else { picked.insert(r.id) }
+                } label: {
+                    HStack(spacing: 12) {
+                        ChatAvatar(text: r.initials, size: 36)
+                        Text(r.name).foregroundStyle(Color.mtTextPrimary).lineLimit(1)
+                        Spacer()
+                        Image(systemName: picked.contains(r.id) ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 22)).foregroundStyle(picked.contains(r.id) ? Color.mtBrandPrimary : Color.mtTextSecondary)
+                    }
+                }.buttonStyle(.plain)
+            }
+            .listStyle(.plain)
+            .searchable(text: $query, prompt: "Tìm người, nhóm")
+            .navigationTitle("Chuyển tiếp \(count) tin").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Huỷ") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Gửi (\(picked.count))") { done(Array(picked)); dismiss() }.disabled(picked.isEmpty)
+                }
+            }
+        }
+    }
+}

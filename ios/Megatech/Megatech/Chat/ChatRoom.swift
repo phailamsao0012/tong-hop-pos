@@ -28,6 +28,13 @@ struct ChatRoomView: View {
     @State private var swipeDX: CGFloat = 0
     @State private var swipeArmed = false
     @State private var failedPick: ChatMessage?
+    /// Chọn nhiều tin (vòng tròn bên trái), thanh dưới: Sao chép · Chuyển tiếp.
+    @State private var selecting = false
+    @State private var selected: Set<String> = []
+    @State private var forwarding: [ChatMessage] = []
+    /// Chạm thanh ngày mở lịch để nhảy tới ngày.
+    @State private var pickDay = false
+    @State private var day = Date.now
     @FocusState private var typing: Bool
 
     private static let quick = ["👍", "❤️", "😆", "😮", "😢", "😡"]
@@ -56,14 +63,28 @@ struct ChatRoomView: View {
                             let next = i + 1 < room.messages.count ? room.messages[i + 1] : nil
                             let first = !Self.sameGroup(prev, m), last = !Self.sameGroup(m, next)
                             if prev == nil || VNDate.string(prev!.at) != VNDate.string(m.at) {
-                                Text(Fmt.chatDay(m.at)).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.mtTextSecondary)
-                                    .padding(.horizontal, 10).padding(.vertical, 3).background(Color.mtSurfaceCell, in: .capsule).padding(.vertical, 8)
+                                Button { day = m.at; pickDay = true } label: {
+                                    Text(Fmt.chatDay(m.at)).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.mtTextSecondary)
+                                        .padding(.horizontal, 10).padding(.vertical, 3).background(Color.mtSurfaceCell, in: .capsule)
+                                }.buttonStyle(.plain).padding(.vertical, 8).accessibilityHint("Chọn ngày để nhảy tới")
                             }
                             if m.id == unreadAnchor {
                                 Text("Tin chưa đọc").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.mtTextSecondary)
                                     .frame(maxWidth: .infinity, minHeight: 25).background(Color.mtSurfaceCell).padding(.vertical, 6).id("chua-doc")
                             }
-                            bubble(m, in: room, first: first, last: last, isLastMine: m.senderId == store.me.id && m.id == room.messages.last(where: { $0.senderId == store.me.id })?.id)
+                            HStack(spacing: 8) {
+                                if selecting && !m.recalled && !(m.isBot && room.kind != .bot) {
+                                    Image(systemName: selected.contains(m.id) ? "checkmark.circle.fill" : "circle").font(.system(size: 22))
+                                        .foregroundStyle(selected.contains(m.id) ? Color.mtBrandPrimary : Color.mtTextSecondary)
+                                }
+                                bubble(m, in: room, first: first, last: last, isLastMine: m.senderId == store.me.id && m.id == room.messages.last(where: { $0.senderId == store.me.id })?.id)
+                                    .allowsHitTesting(!selecting)
+                            }
+                            .contentShape(.rect)
+                            .onTapGesture {
+                                guard selecting, !m.recalled else { return }
+                                if selected.contains(m.id) { selected.remove(m.id) } else { selected.insert(m.id) }
+                            }
                                 .padding(.top, first ? 8 : 2)
                                 .background(jump == m.id ? Color.mtBrandPrimary.opacity(0.2) : .clear)
                                 .id(m.id)
@@ -143,6 +164,8 @@ struct ChatRoomView: View {
             } else if room.kind == .bot {
                 Text("Bot chỉ gửi báo cáo, không trả lời tin nhắn.").mtFont(.caption).foregroundStyle(Color.mtTextSecondary)
                     .frame(maxWidth: .infinity).padding(14).background(.bar)
+            } else if selecting {
+                selectBar(room)
             } else {
                 inputBar(room)
             }
@@ -151,12 +174,38 @@ struct ChatRoomView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
+                if selecting { Button("Xong") { withAnimation { selecting = false; selected = [] } } } else {
                 Button { withAnimation { searching.toggle(); if !searching { query = "" } } } label: { Image(systemName: "magnifyingglass") }.accessibilityLabel("Tìm trong cuộc trò chuyện")
                 Button { info = true } label: { Image(systemName: "info.circle") }.accessibilityLabel("Thông tin")
+                }
             }
         }
         .toolbar(.hidden, for: .tabBar)
         .sheet(isPresented: $info) { RoomInfoView(roomId: roomId) }
+        .sheet(isPresented: Binding(get: { !forwarding.isEmpty }, set: { if !$0 { forwarding = [] } })) {
+            ForwardSheet(count: forwarding.count) { ids in
+                store.forward(forwarding, to: ids)
+                notice = "Đã chuyển tiếp tới \(ids.count) cuộc trò chuyện."
+                selecting = false; selected = []
+            }
+        }
+        .sheet(isPresented: $pickDay) {
+            NavigationStack {
+                DatePicker("Ngày", selection: $day, in: (room.messages.first?.at ?? .now)...Date.now, displayedComponents: .date)
+                    .datePickerStyle(.graphical).environment(\.locale, Locale(identifier: "vi_VN")).padding()
+                    .navigationTitle("Nhảy tới ngày").navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Huỷ") { pickDay = false } }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Đi tới") {
+                                let k = VNDate.string(day)
+                                jump = room.messages.first { VNDate.string($0.at) >= k }?.id ?? room.messages.last?.id
+                                pickDay = false
+                            }
+                        }
+                    }
+            }.presentationDetents([.medium, .large])
+        }
         .sheet(item: $reporting) { m in ReportSheet(roomId: roomId, message: m) { notice = $0 } }
         .sheet(isPresented: Binding(get: { shareURL != nil }, set: { if !$0 { shareURL = nil } })) { if let u = shareURL { ChatShareSheet(url: u) } }
         .fileImporter(isPresented: $pickFile, allowedContentTypes: [.item]) { result in
@@ -391,8 +440,28 @@ struct ChatRoomView: View {
         Button { replyTo = m; typing = true } label: { Label("Trả lời", systemImage: "arrowshape.turn.up.left") }
         if !m.text.isEmpty { Button { UIPasteboard.general.string = m.text } label: { Label("Sao chép", systemImage: "doc.on.doc") } }
         Button { store.togglePin(roomId, m.id) } label: { Label(m.pinned ? "Bỏ ghim" : "Ghim", systemImage: m.pinned ? "pin.slash" : "pin") }
+        if m.state != .sending && m.state != .failed { Button { forwarding = [m] } label: { Label("Chuyển tiếp", systemImage: "arrowshape.turn.up.right") } }
+        Button { withAnimation { selecting = true; selected = [m.id]; typing = false } } label: { Label("Chọn", systemImage: "checkmark.circle") }
         if store.canRecall(m) { Button(role: .destructive) { store.recall(roomId, m.id) } label: { Label("Thu hồi", systemImage: "arrow.uturn.backward") } }
         if m.senderId != store.me.id { Button(role: .destructive) { reporting = m } label: { Label("Báo cáo", systemImage: "exclamationmark.bubble") } }
+    }
+
+    @ViewBuilder private func selectBar(_ room: ChatRoom) -> some View {
+        let picked = room.messages.filter { selected.contains($0.id) }
+        HStack {
+            Button {
+                UIPasteboard.general.string = picked.filter { !$0.text.isEmpty }.map { "\(store.name(in: room, $0.senderId)): \($0.text)" }.joined(separator: "\n")
+                notice = "Đã sao chép \(picked.count) tin."
+                selecting = false; selected = []
+            } label: { Label("Sao chép", systemImage: "doc.on.doc") }.disabled(picked.allSatisfy { $0.text.isEmpty })
+            Spacer()
+            Text("Đã chọn \(picked.count)").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.mtTextPrimary)
+            Spacer()
+            Button { forwarding = picked.filter { $0.state == .sent || $0.state == .seen } } label: { Label("Chuyển tiếp", systemImage: "arrowshape.turn.up.right") }
+                .disabled(picked.isEmpty)
+        }
+        .font(.system(size: 15)).tint(Color.mtBrandPrimary)
+        .padding(.horizontal, 16).padding(.vertical, 12).background(.bar)
     }
 
     // MARK: Ô nhập
