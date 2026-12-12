@@ -10,11 +10,11 @@ function nextMessage(ws: WebSocket) {
 }
 const opened = (ws: WebSocket) => new Promise<void>((resolve, reject) => { ws.addEventListener('open', () => resolve(), { once: true }); ws.addEventListener('error', () => reject(new Error('không mở được')), { once: true }); });
 
-test('khoá bắt tay theo ví dụ RFC 6455', () => {
+void test('khoá bắt tay theo ví dụ RFC 6455', () => {
   assert.equal(acceptKey('dGhlIHNhbXBsZSBub25jZQ=='), 's3pPLMBiTxaQ9kYGzzhZRbK+xOo=');
 });
 
-test('giải khung che + từ chối khung không che / quá lớn', () => {
+void test('giải khung che + từ chối khung không che / quá lớn', () => {
   const payload = Buffer.from('xin chào');
   const mask = Buffer.from([1, 2, 3, 4]);
   const masked = Buffer.from(payload.map((b, i) => b ^ mask[i & 3]));
@@ -27,7 +27,7 @@ test('giải khung che + từ chối khung không che / quá lớn', () => {
   assert.equal(decodeFrames(Buffer.concat([Buffer.from([0x81, 0xfe, 0x10, 0x00]), mask]), 1024).error?.code, 1009);
 });
 
-test('2 kết nối nhắn qua lại, vé sai bị từ chối, tin quá 64 KB bị đóng', async () => {
+void test('2 kết nối nhắn qua lại, vé sai bị từ chối, tin quá 64 KB bị đóng', async () => {
   const server = createServer((_, res) => res.end());
   const hub = attachWs<{ uid: string }>(server, {
     path: '/ws',

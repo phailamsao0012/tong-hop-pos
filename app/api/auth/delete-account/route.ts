@@ -1,4 +1,5 @@
 import { clearSessionCookie, getRealSessionUserFromRequest, getSessionUserFromRequest, loginBlocked, recordLoginFailure, verifyPassword } from '@/lib/auth/auth';
+import { tellChat } from '@/lib/chat/noi-bo';
 import { passwordHashOf } from '@/lib/auth/auth-db';
 import { exchangeAppleCode, revokeAppleToken, verifyAppleIdToken } from '@/lib/auth/apple-id';
 import { activeOwnerCount, appleLinkedTo, deleteAccount, revokeAppleTokensOf, sessionCreatedAt } from '@/lib/auth/account-delete';
@@ -47,6 +48,7 @@ export async function POST(request: Request) {
     if (fresh && await revokeAppleToken(fresh).catch(() => false)) revoked++;
   }
   await deleteAccount(real.userId);
+  await tellChat('xoa-nguoi', real.userId);
   await audit({ action: 'account.delete', userId: real.userId, email: masked, detail: `Tự xoá tài khoản trong app · xác nhận bằng ${proof}${providers.length ? ` · liên kết ${providers.join(', ')}` : ''}${revoked ? ` · đã thu hồi ${revoked} token Apple` : ''}`, request, status: 200 });
   return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json', 'Set-Cookie': clearSessionCookie() } });
 }

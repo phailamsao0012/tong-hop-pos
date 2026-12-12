@@ -1,0 +1,37 @@
+// Điểm chạy máy chủ nhắn tin trên PC (plan 2026-12-12-nhan-tin-trong-app, C10): `node dist/chat/server.js` (build: pnpm build:chat).
+// Biến môi trường (không ghi giá trị khoá vào đây):
+//   CHAT_SHARED_SECRET (bắt buộc, ≥16 ký tự, giống web tổng)   CHAT_PORT (mặc định 8795, chỉ nghe 127.0.0.1; ra ngoài qua đường hầm chat.posmegatech.com)
+//   CHAT_DB (mặc định C:\thp\chat\chat.sqlite)   CHAT_FILES_DIR (mặc định C:\thp\chat\tep)   CHAT_BACKUP_DIR (mặc định C:\thp\chat\sao-luu)
+//   CHAT_WEB_URL (web tổng cùng PC, mặc định http://127.0.0.1:8787)
+//   APNS_KEY_ID, APNS_TEAM_ID, APNS_KEY_FILE (file .p8 trong C:\thp\bi-mat): thiếu thì chat vẫn chạy, chỉ không có thông báo màn khoá.
+import { mkdirSync, readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { createChatApp } from './app';
+import { Apns } from './lib/apns';
+
+const env = process.env;
+const secret = env.CHAT_SHARED_SECRET?.trim() ?? '';
+if (secret.length < 16) {
+  console.error('Thiếu CHAT_SHARED_SECRET (≥16 ký tự).');
+  process.exit(1);
+}
+const root = process.platform === 'win32' ? 'C:\\thp\\chat' : `${env.HOME ?? '.'}/thp-chat`;
+const sep = process.platform === 'win32' ? '\\' : '/';
+const dbFile = env.CHAT_DB || `${root}${sep}chat.sqlite`;
+const filesDir = env.CHAT_FILES_DIR || `${root}${sep}tep`;
+const backupDir = env.CHAT_BACKUP_DIR || `${root}${sep}sao-luu`;
+mkdirSync(dirname(dbFile), { recursive: true });
+mkdirSync(filesDir, { recursive: true });
+
+let apns: Apns | null = null;
+if (env.APNS_KEY_ID && env.APNS_TEAM_ID && env.APNS_KEY_FILE) {
+  try { apns = new Apns({ keyPem: readFileSync(env.APNS_KEY_FILE, 'utf8'), keyId: env.APNS_KEY_ID, teamId: env.APNS_TEAM_ID }); }
+  catch (e) { console.error('Không đọc được khoá APNs, chạy không thông báo:', e instanceof Error ? e.message : e); }
+}
+
+const app = createChatApp({ dbFile, filesDir, backupDir, secret, webUrl: env.CHAT_WEB_URL, apns });
+const port = Number(env.CHAT_PORT || 8795);
+app.server.listen(port, '127.0.0.1', () => console.log(`Máy chủ nhắn tin chạy ở 127.0.0.1:${port} · thông báo màn khoá: ${apns ? 'bật' : 'tắt (chưa có khoá APNs)'}`));
+const stop = () => { void app.close().then(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); };
+process.on('SIGINT', stop);
+process.on('SIGTERM', stop);

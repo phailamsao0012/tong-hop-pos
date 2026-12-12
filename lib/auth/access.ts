@@ -125,7 +125,7 @@ export function parseAccess(row: { role: unknown; views_json?: string | null; po
 }
 
 /** API nào cần trang nào (khớp tiền tố đường dẫn). Không có trong danh sách = mọi người đăng nhập đều gọi được (đã bị thu hẹp POS/nhóm). */
-const OWNER_ONLY = ['/api/ai/ask', '/api/ai/forecast/review', '/api/ai/pack', '/api/ai/insights', '/api/ai/pair', '/api/dispatch', '/api/users', '/api/config', '/api/connection', '/api/telegram', '/api/sync/scheduler', '/api/import', '/api/audit', '/api/hr-sync', '/api/backup', '/api/reports/growth', '/api/reports/staff-profile', '/api/luong', '/api/view-habits'];
+const OWNER_ONLY = ['/api/ai/ask', '/api/ai/forecast/review', '/api/ai/pack', '/api/ai/insights', '/api/ai/pair', '/api/dispatch', '/api/users', '/api/config', '/api/connection', '/api/telegram', '/api/sync/scheduler', '/api/import', '/api/audit', '/api/hr-sync', '/api/backup', '/api/reports/growth', '/api/reports/staff-profile', '/api/luong', '/api/view-habits', '/api/chat/bao-cao', '/api/chat/tu-cam'];
 const VIEW_GATES: [string, string[]][] = [
   ['/api/reports/advisor', ['overview', 'sale-overview', 'cskh-overview', 'marketing', 'van-don']],
   ['/api/reports/trend-cards', ['overview', 'sale-overview', 'cskh-overview', 'marketing', 'van-don']],
@@ -199,7 +199,7 @@ export function scopeApi(a: Access & { userId?: string }, method: string, url: U
     // Mentor đến khi route này được đưa vào danh sách file được sửa.
     const allowed = (method === 'GET' && MENTOR_REPORTS.includes(path))
       || (path === '/api/targets' && method === 'GET')
-      || path.startsWith('/api/auth/') || path === '/api/prefs/metrics';
+      || path.startsWith('/api/auth/') || path === '/api/prefs/metrics' || (path === '/api/chat/ve' && method === 'POST');
     if (!allowed) return { blocked: 'Mentor chỉ được xem team của mình.', url };
     const out = new URL(url);
     // scopeApi chạy đồng bộ trước cache; route giải quyết danh sách thực từ HR,

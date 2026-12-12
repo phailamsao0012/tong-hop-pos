@@ -19,6 +19,10 @@ declare namespace Cloudflare {
     RECRUIT_WEBHOOK_SECRET?: string;
     /** Bí mật chung với web nhân sự (header X-HR-Secret), đặt giống nhau ở cả hai web. */
     HR_SHARED_SECRET?: string;
+    /** Khoá chung web tổng ↔ máy chủ nhắn tin (12/12/2026): ký vé chat + header x-chat-secret ở đường nội bộ. Cất C:\thp\bi-mat + Drive. */
+    CHAT_SHARED_SECRET?: string;
+    /** Địa chỉ máy chủ nhắn tin trên cùng PC, mặc định http://127.0.0.1:8795. */
+    CHAT_INTERNAL_URL?: string;
     /** Địa chỉ web nhân sự, vd. https://crm.tonghopposmegatech.io.vn. */
     CRM_URL?: string;
     /** Service Binding tới Worker megatech-crm (web nhân sự); không có thì gọi qua CRM_URL. */

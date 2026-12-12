@@ -67,7 +67,7 @@ Lỗi: `{ error: "<câu tiếng Việt>" }` + mã 400/401/403/404/409/413/429. M
 | `GET /tep/:fileId` · `GET /tep/:fileId/nho` | | tệp gốc / ảnh nhỏ (chỉ người trong phòng chứa tin có tệp; Bearer) |
 | `POST /api/bao-cao` | `{ msgId, reason }` | `{ ok }` |
 | `POST /api/chan/:uid` · `DELETE /api/chan/:uid` · `GET /api/chan` | | `{ blocked:[uid] }` |
-| `POST /api/thiet-bi` | `{ apnsToken, env:"prod"\|"sandbox" }` | `{ ok }` · `DELETE /api/thiet-bi/:apnsToken` khi đăng xuất |
+| `POST /api/thiet-bi` | `{ apnsToken, env:"prod"\|"sandbox", bundle:"vn.megatech.tonghoppos"\|"vn.megatech.tonghoppos.test" }` | `{ ok }` (bundle = Bundle ID bản app; bản thử "M Test" gửi `.test` + `sandbox`; thiếu bundle = bản chính) · `DELETE /api/thiet-bi/:apnsToken` khi đăng xuất |
 
 `Room` = `{ id, kind:"rieng"|"nhom"|"team", name, members:[{ uid, name, role:"truong"|"thanh-vien" }], lastMessage?: Message, unread, muted, pinned, pinnedMessages:[Message], readUpTo: { [uid]: msgId } }`
 `Message` = `{ id, roomId, clientId, from:{ uid, name }, at, text?, file?:{ fileId, name, size, mime, width?, height? }, replyTo?:{ id, from, text?, fileName? }, reactions:{ [emoji]: uid[] }, recalled, editedAt? }`
@@ -100,14 +100,14 @@ Máy chủ → app:
 | `loi` | `error, clientId?` | lỗi của một lệnh gửi |
 
 ## 8. Thông báo màn khoá (APNs)
-- HTTP/2 tới `api.push.apple.com` (`api.sandbox.push.apple.com` cho bản Xcode), xác thực bằng JWT ES256 từ khoá `.p8`, topic `vn.megatech.tonghoppos`.
+- HTTP/2 tới `api.push.apple.com` (`api.sandbox.push.apple.com` khi thiết bị đăng ký `env:"sandbox"`), xác thực bằng JWT ES256 từ khoá `.p8`; topic = `bundle` thiết bị đã đăng ký: `vn.megatech.tonghoppos` (bản chính) hoặc `vn.megatech.tonghoppos.test` (bản thử "M Test", Đầu não 12/12). Một khoá .p8 dùng được cho cả hai.
 - Biến: `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_KEY_FILE` (đường dẫn file .p8 trong `C:\thp\bi-mat`). Khoá anh tạo sau trên Apple Developer; chưa có thì chat vẫn chạy, chỉ không đổ thông báo.
 - Gửi khi người nhận **không có kết nối WebSocket nào đang mở** và phòng không tắt thông báo. Nội dung: tiêu đề = tên phòng (1-1: tên người gửi), thân = `Tên: tin` (ảnh: "đã gửi 1 ảnh", tệp: "đã gửi 1 tệp"), `badge` = tổng tin chưa xem, `thread-id` = roomId, dữ liệu thêm `{ roomId, msgId }`.
 - Apple trả 410 / `BadDeviceToken` → xoá token đó.
 
 ## 9. Luật Apple 1.2, nội quy, quyền riêng tư
 - **Nội quy chat** (`rulesVersion` = "2026-12-12"): app hiện lần đầu, bấm Đồng ý mới vào; đổi nội quy thì tăng version và hỏi lại. Nội dung: chat công việc, cấm nội dung xấu, công ty lưu tin trên máy chủ công ty, không ai đọc tin riêng trừ tin bị báo cáo; thời hạn lưu chờ anh chốt (mặc định giữ tới khi người dùng thu hồi hoặc tài khoản bị xoá).
-- **Báo cáo tin**: lưu bản chép tin bị báo cáo (chữ + tệp) + 5 tin trước/sau trong phòng đó. Chủ hệ thống xử lý trên web tổng: Cài đặt → **Báo cáo tin nhắn** (đợt 1 làm ở web tổng, đọc qua `GET chat/noi-bo/bao-cao` kèm khoá): Bỏ qua / Xoá tin / Khoá chat người gửi N ngày. Chỉ ở đây chủ hệ thống thấy nội dung tin của người khác, và chỉ phần bị báo cáo; mỗi lần mở ghi nhật ký web tổng.
+- **Báo cáo tin**: lưu bản chép tin bị báo cáo (chữ + tệp) + 5 tin trước/sau trong phòng đó. Chủ hệ thống xử lý trên web tổng: Cài đặt → Tài khoản → **Báo cáo tin nhắn** (đợt 1 làm ở web tổng, đọc qua `GET chat/noi-bo/bao-cao` kèm khoá): Bỏ qua / Xoá tin / Khoá chat người gửi N ngày. Chỉ ở đây chủ hệ thống thấy nội dung tin của người khác, và chỉ phần bị báo cáo; mỗi lần mở ghi nhật ký web tổng.
 - **Chặn người**: người bị chặn không nhắn 1-1 được, tin của họ trong nhóm vẫn hiện nhưng app thu gọn "Tin của người bạn đã chặn".
 - **Lọc nội dung**: danh sách từ cấm (cài ở web tổng) → tin có từ cấm bị từ chối gửi với lời báo.
 - Xoá tài khoản (web tổng S6): web gọi `chat/noi-bo/xoa-nguoi {uid}` → xoá thiết bị, chặn, thành viên phòng; tin đã gửi trong nhóm hiện "Tài khoản đã xoá".
@@ -154,3 +154,9 @@ Thứ tự: C1 → C2 → C3 → C4 (Tổ iOS nối được từ đây) → C5 
 ## 15. Việc cần anh / PC
 - Anh: tạo khoá APNs (.p8) khi tổ gửi hướng dẫn; chốt thời hạn lưu tin (mặc định ở mục 9).
 - PC (qua Đầu não): thêm ingress `chat.posmegatech.com` + CNAME; đặt `CHAT_SHARED_SECRET` (khoá mới: cất `C:\thp\bi-mat` + Drive) cho cả web tổng và chat; chạy `chay-chat.ps1` khi anh cho lên.
+
+## 16. Đã làm (nhánh `claude/nhan-tin-trong-app`)
+- Máy chủ chat: `chat/ws.ts` (C1), `chat/schema.ts` + `chat/lib/kho.ts` (C2, C6, C7, C9), `chat/lib/multipart.ts` (C5), `chat/lib/apns.ts` (C8), `chat/app.ts` (C4: REST + WS + đường nội bộ `/noi-bo/*` chỉ nhận từ 127.0.0.1 kèm khoá), `chat/server.ts` + `vite.config.chat.ts` + `scripts/pc/chay-chat.ps1` (C10). Việc PC: [pc.md](pc.md).
+- Web tổng: `lib/chat/ve.ts` (vé), `lib/chat/danh-ba.ts` (danh bạ + team + từ cấm), `lib/chat/noi-bo.ts`; route `POST /api/chat/ve`, `GET /api/chat-noi-bo/danh-ba` (khoá, ngoài cổng phiên), `/api/chat/bao-cao`, `/api/chat/tu-cam` (chủ hệ thống, có nhật ký); khoá / xoá tài khoản báo chat ngắt kết nối; Cài đặt → Tài khoản → Báo cáo tin nhắn (`app/chat-reports.tsx`).
+- Đường nội bộ thêm: `GET /noi-bo/tinh-trang` (số người, phòng, tin, ổ trống, lần kéo danh bạ gần nhất) cho trang Hệ thống sau này.
+- Test: `tests/chat-ws.test.ts`, `tests/chat-kho.test.ts`, `tests/chat-may-chu.test.ts` (máy chủ thật trên cổng ngẫu nhiên, 2 client WebSocket, tệp 50/51 MB, APNs giả HTTP/2).

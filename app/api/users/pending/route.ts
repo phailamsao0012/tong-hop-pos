@@ -1,4 +1,5 @@
 import { auditHeaders } from '@/lib/ops/audit';
+import { tellChat } from '@/lib/chat/noi-bo';
 import { forbidden, forgetUserSessions, getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { isOwner } from '@/lib/auth/access';
 import { deleteAccount } from '@/lib/auth/account-delete';
@@ -30,6 +31,7 @@ export async function POST(request: Request) {
   if (!target) return Response.json({ error: 'Không còn tài khoản này trong danh sách chờ duyệt.' }, { status: 404 });
   if (body.action === 'reject') {
     await deleteAccount(target.id);
+    await tellChat('xoa-nguoi', target.id);
     return Response.json({ ok: true }, { headers: auditHeaders(`Từ chối và xoá tài khoản chờ duyệt ${target.email}`, 'user.reject') });
   }
   if (body.action !== 'approve') return Response.json({ error: 'Chọn Duyệt hoặc Từ chối.' }, { status: 400 });

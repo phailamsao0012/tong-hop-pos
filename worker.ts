@@ -391,7 +391,8 @@ export default {
     let auditBody = '';
     // /api/hr/* do web nhân sự gọi bằng bí mật HR_SHARED_SECRET, không có phiên đăng nhập. Riêng handoff là trình duyệt mở:
     // tự kiểm tra phiên và chuyển sang trang đăng nhập khi chưa đăng nhập (không trả JSON 401 ở đây).
-    const hrInternal = pathname.startsWith('/api/hr/');
+    // /api/chat-noi-bo/* do máy chủ chat gọi bằng khoá CHAT_SHARED_SECRET (12/12/2026, plan nhắn tin), cũng không có phiên.
+    const hrInternal = pathname.startsWith('/api/hr/') || pathname.startsWith('/api/chat-noi-bo/');
     if (pathname.startsWith('/api/') && !pathname.startsWith('/api/auth/') && pathname !== '/api/telegram/webhook' && pathname !== '/api/zalo/webhook' && !pathname.startsWith('/api/zalo/anh/') && pathname !== '/api/recruit/webhook' && pathname !== '/api/marketing/sheet-webhook' && !hrInternal && !deviceRoute(request.method, pathname, request.headers.get('Authorization'))) {
       let user: SessionUser | null;
       try { user = await getSessionUserFromRequest(request); }
@@ -407,7 +408,8 @@ export default {
       if (gate) return Response.json(gate.body, { status: gate.status });
       // Tài khoản dùng thử cho người duyệt Apple (12/12/2026, plan app iOS S7): mọi API số liệu sang tiến trình số ảo, trước phân quyền,
       // gộp báo cáo và cache báo cáo (để số ảo không lẫn vào cache của web thật và ngược lại).
-      if (user.demo) return forwardToDemo(request);
+      // Riêng vé nhắn tin: tài khoản dùng thử lấy vé ở web thật (vé demo:true, máy chủ chat cho vào không gian thử riêng).
+      if (user.demo && pathname !== '/api/chat/ve') return forwardToDemo(request);
       sessionUser = user;
       // Gộp nhiều API báo cáo trong một request (trình duyệt gom các lời gọi song song lại): giảm số vòng đi–về trên mạng chậm.
       // Từng URL con vẫn qua đúng phân quyền và cache như gọi riêng.

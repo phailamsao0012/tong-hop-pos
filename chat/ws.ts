@@ -150,7 +150,7 @@ export function attachWs<T>(server: Server, opts: WsOptions<T>) {
 
   const timer = setInterval(() => {
     const now = Date.now();
-    for (const e of [...live]) {
+    for (const e of live) {
       if (now - e.lastPong > deadMs) { e.end(1001, 'Mất kết nối'); continue; }
       if (!e.socket.destroyed) e.socket.write(encodeFrame(0x9, Buffer.alloc(0)));
     }
@@ -159,6 +159,6 @@ export function attachWs<T>(server: Server, opts: WsOptions<T>) {
 
   return {
     connections: () => [...live].map((e) => e.conn),
-    close() { clearInterval(timer); for (const e of [...live]) e.end(1001, 'Máy chủ tắt'); },
+    close() { clearInterval(timer); for (const e of live) e.end(1001, 'Máy chủ tắt'); },
   };
 }

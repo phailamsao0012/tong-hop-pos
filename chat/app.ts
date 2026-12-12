@@ -1,0 +1,444 @@
+// Máy chủ nhắn tin (plan 2026-12-12-nhan-tin-trong-app, C4–C10): REST mục 6 + sự kiện WebSocket mục 7 + đường nội bộ cho web tổng.
+// Chạy riêng một tiến trình Node (chat/server.ts), DB SQLite riêng, tệp ở thư mục riêng; không chạm DB web tổng.
+import { createReadStream } from 'node:fs';
+import { copyFile, mkdir, readdir, rm, stat, statfs, writeFile } from 'node:fs/promises';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { CHAT_SECRET_HEADER, CHAT_TICKET_TTL_MS, chatSecretMatches, verifyChatTicket, type ChatTicket } from '../lib/chat/ve';
+import { Apns, apnsPayload } from './lib/apns';
+import { ChatError, Kho, RULES_VERSION, newId, type Message, type TeamInput } from './lib/kho';
+import { boundaryOf, cleanFileName, parseMultipart } from './lib/multipart';
+import { attachWs, type WsConn } from './ws';
+
+export const MAX_FILE = 50 * 1024 * 1024;
+export const MAX_IMAGE = 5 * 1024 * 1024;
+const MAX_THUMB = 512 * 1024;
+const MAX_JSON = 64 * 1024;
+const RATE = { count: 30, ms: 10_000 };
+const IMAGE_MIME = ['image/jpeg', 'image/png', 'image/heic', 'image/webp', 'image/gif'];
+
+export type ChatConfig = {
+  dbFile: string;
+  filesDir: string;
+  backupDir?: string;
+  secret: string;
+  /** Web tổng trên cùng PC, để kéo danh bạ (mặc định http://127.0.0.1:8787). */
+  webUrl?: string;
+  apns?: Apns | null;
+  clock?: () => number;
+  /** Giờ (UTC) của các việc định kỳ; test tắt hẹn giờ bằng false. */
+  timers?: boolean;
+  pingMs?: number;
+  minFreeBytes?: number;
+};
+type Conn = WsConn<ChatTicket>;
+
+const json = (res: ServerResponse, status: number, body: unknown) => {
+  const text = JSON.stringify(body);
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(text), 'Cache-Control': 'no-store' });
+  res.end(text);
+};
+function readBody(req: IncomingMessage, max: number): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const declared = Number(req.headers['content-length'] ?? 0);
+    if (declared > max) { reject(new ChatError(413, 'Tệp quá lớn.')); req.resume(); return; }
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      if (size > max) { reject(new ChatError(413, 'Tệp quá lớn.')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const buf = await readBody(req, MAX_JSON);
+  if (!buf.length) return {};
+  try { const v: unknown = JSON.parse(buf.toString('utf8')); return v && typeof v === 'object' ? v as Record<string, unknown> : {}; }
+  catch { throw new ChatError(400, 'JSON không hợp lệ.'); }
+}
+/** Trường chữ trong JSON app gửi; khác kiểu chữ coi như rỗng. */
+const txt = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
+const initials = (name: string) => name.trim().split(/\s+/).slice(-2).map((w) => w[0] ?? '').join('').toUpperCase();
+const vnDay = (ms: number) => new Date(ms + 7 * 3600_000).toISOString().slice(0, 10);
+
+export function createChatApp(cfg: ChatConfig) {
+  const clock = cfg.clock ?? Date.now;
+  const db = new DatabaseSync(cfg.dbFile);
+  const kho = new Kho(db, clock);
+  const conns = new Map<string, Set<Conn>>();
+  const revokedAt = new Map<string, number>();
+  const sendLog = new Map<string, number[]>();
+  const touched = new Map<string, string>();
+  const webUrl = (cfg.webUrl ?? 'http://127.0.0.1:8787').replace(/\/+$/, '');
+  let lastSync: { at: string; error?: string } | null = null;
+
+  // ---------- vé ----------
+  async function ticketOf(token: string | null | undefined): Promise<ChatTicket | null> {
+    const t = await verifyChatTicket(cfg.secret, token, clock());
+    if (!t) return null;
+    const rev = revokedAt.get(t.uid);
+    if (rev && rev >= t.exp - CHAT_TICKET_TTL_MS) return null;
+    const p = kho.person(t.uid);
+    if (p?.deleted) return null;
+    const sig = `${t.name}|${t.demo}`;
+    if (touched.get(t.uid) !== sig || !p) { kho.touchPerson(t.uid, t.name, t.demo); touched.set(t.uid, sig); }
+    return t;
+  }
+
+  // ---------- phát sự kiện ----------
+  const online = (uid: string) => [...(conns.get(uid) ?? [])].filter((c) => c.open);
+  function toUser(uid: string, ev: unknown, except?: Conn) { for (const c of online(uid)) if (c !== except) c.send(ev); }
+  function toRoom(roomId: string, ev: unknown, opts: { except?: Conn; skipUid?: string } = {}) {
+    for (const uid of kho.memberUids(roomId)) if (uid !== opts.skipUid) toUser(uid, ev, opts.except);
+  }
+  function roomChanged(roomId: string) { for (const uid of kho.memberUids(roomId)) if (online(uid).length) toUser(uid, { t: 'phong', room: kho.room(roomId, uid) }); }
+
+  async function pushFor(message: Message) {
+    if (!cfg.apns) return;
+    const roomId = message.roomId;
+    const r = db.prepare('SELECT kind,name FROM rooms WHERE id=?').get(roomId) as { kind: string; name: string | null } | undefined;
+    const fileKind = message.file ? (message.file.mime.startsWith('image/') ? 'anh' as const : 'tep' as const) : undefined;
+    for (const uid of kho.memberUids(roomId)) {
+      if (uid === message.from.uid || online(uid).length || kho.muted(roomId, uid) || kho.blocked(uid).includes(message.from.uid)) continue;
+      const devices = kho.devices(uid);
+      if (!devices.length) continue;
+      const payload = apnsPayload({ roomName: r?.name ?? 'Nhóm', direct: r?.kind === 'rieng', fromName: message.from.name, text: message.text, fileKind, badge: kho.unreadTotal(uid), roomId, msgId: message.id });
+      for (const d of devices) {
+        const out = await cfg.apns.send(d, payload);
+        if (out.dead) kho.dropDevice(d.token);
+      }
+    }
+  }
+
+  function limited(uid: string) {
+    const now = clock();
+    const list = (sendLog.get(uid) ?? []).filter((t) => now - t < RATE.ms);
+    if (list.length >= RATE.count) { sendLog.set(uid, list); return true; }
+    list.push(now); sendLog.set(uid, list);
+    return false;
+  }
+  /** Gửi tin (REST hoặc WS). Trả tin đã lưu; phát 'tin' cho mọi kết nối trong phòng trừ kết nối gửi (nó nhận 'da-nhan'). */
+  function send(uid: string, roomId: string, body: Record<string, unknown>, from?: Conn) {
+    if (typeof body.clientId === 'string' && limited(uid)) throw new ChatError(429, 'Gửi nhanh quá, chờ vài giây.');
+    const { message, created } = kho.postMessage(roomId, uid, body);
+    if (created) {
+      toRoom(roomId, { t: 'tin', message }, { except: from });
+      void pushFor(message).catch((e) => console.error('chat apns', e));
+    }
+    return message;
+  }
+
+  // ---------- đồng bộ danh bạ, team (C7) ----------
+  async function syncFromWeb() {
+    try {
+      const res = await fetch(`${webUrl}/api/chat-noi-bo/danh-ba`, { headers: { [CHAT_SECRET_HEADER]: cfg.secret }, signal: AbortSignal.timeout(20000) });
+      if (!res.ok) throw new Error(`web trả ${res.status}`);
+      const data = await res.json() as { people?: { uid: string; name: string; title: string | null; team: string | null }[]; teams?: TeamInput[]; badWords?: string[] };
+      applyDirectory(data);
+      lastSync = { at: new Date(clock()).toISOString() };
+    } catch (e) { lastSync = { at: new Date(clock()).toISOString(), error: String(e instanceof Error ? e.message : e) }; }
+    return lastSync;
+  }
+  function applyDirectory(data: { people?: { uid: string; name: string; title: string | null; team: string | null }[]; teams?: TeamInput[]; badWords?: string[] }) {
+    if (Array.isArray(data.people)) kho.syncPeople(data.people.filter((p) => p && typeof p.uid === 'string' && typeof p.name === 'string'));
+    if (Array.isArray(data.badWords)) kho.setBadWords(data.badWords);
+    if (Array.isArray(data.teams)) {
+      for (const ch of kho.syncTeams(data.teams)) {
+        for (const uid of ch.removed) toUser(uid, { t: 'roi-phong', roomId: ch.roomId });
+        roomChanged(ch.roomId);
+      }
+    }
+  }
+
+  // ---------- tệp (C5) ----------
+  async function freeBytes() {
+    try { const s = await statfs(cfg.filesDir); return s.bavail * s.bsize; } catch { return Number.MAX_SAFE_INTEGER; }
+  }
+  async function upload(req: IncomingMessage, uid: string) {
+    if (await freeBytes() < (cfg.minFreeBytes ?? 2 * 1024 ** 3)) throw new ChatError(507, 'Ổ lưu tệp sắp đầy, báo quản trị.');
+    const boundary = boundaryOf(req.headers['content-type']);
+    if (!boundary) throw new ChatError(400, 'Cần multipart/form-data.');
+    const body = await readBody(req, MAX_FILE + MAX_THUMB + 64 * 1024);
+    const parts = parseMultipart(body, boundary);
+    const file = parts.find((p) => p.name === 'file' && p.filename !== undefined);
+    if (!file) throw new ChatError(400, 'Thiếu tệp.');
+    const field = (n: string) => parts.find((p) => p.name === n && p.filename === undefined)?.data.toString('utf8').trim();
+    const kind = field('kind') === 'anh' ? 'anh' as const : 'tep' as const;
+    const mime = (file.contentType ?? 'application/octet-stream').slice(0, 100);
+    if (file.data.length > MAX_FILE) throw new ChatError(413, 'Tệp quá 50 MB.');
+    if (!file.data.length) throw new ChatError(400, 'Tệp rỗng.');
+    if (kind === 'anh') {
+      if (!IMAGE_MIME.includes(mime)) throw new ChatError(400, 'Ảnh phải là JPEG, PNG, HEIC, WebP hoặc GIF.');
+      if (file.data.length > MAX_IMAGE) throw new ChatError(413, 'Ảnh quá 5 MB (app nén trước khi gửi).');
+    }
+    const thumb = kind === 'anh' ? parts.find((p) => p.name === 'thumb' && p.filename !== undefined) : undefined;
+    if (thumb && thumb.data.length > MAX_THUMB) throw new ChatError(413, 'Ảnh nhỏ quá 512 KB.');
+    const id = newId('f', clock());
+    const d = new Date(clock());
+    const dir = join(cfg.filesDir, String(d.getUTCFullYear()), String(d.getUTCMonth() + 1).padStart(2, '0'));
+    await mkdir(dir, { recursive: true });
+    const path = join(dir, id);
+    await writeFile(path, file.data);
+    let thumbPath: string | null = null;
+    if (thumb?.data.length) { thumbPath = `${path}.nho`; await writeFile(thumbPath, thumb.data); }
+    const num = (n: string) => { const v = Number(field(n)); return Number.isFinite(v) && v > 0 && v < 100000 ? Math.round(v) : null; };
+    const name = cleanFileName(file.filename ?? 'tep');
+    kho.addFile({ id, owner: uid, kind, name, mime, size: file.data.length, path, thumbPath, width: num('width'), height: num('height') });
+    const width = num('width'), height = num('height');
+    return { fileId: id, name, size: file.data.length, mime, ...(width && height ? { width, height } : {}) };
+  }
+  async function download(res: ServerResponse, uid: string, fileId: string, small: boolean) {
+    const f = kho.fileFor(fileId, uid);
+    if (!f) throw new ChatError(404, 'Không tìm thấy tệp.');
+    const path = small && f.thumb_path ? f.thumb_path : f.path;
+    const size = (await stat(path)).size;
+    res.writeHead(200, {
+      'Content-Type': small && f.thumb_path ? 'image/jpeg' : f.mime, 'Content-Length': size, 'Cache-Control': 'private, max-age=31536000, immutable',
+      'Content-Disposition': `${f.mime.startsWith('image/') ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(f.name)}`, 'X-Content-Type-Options': 'nosniff',
+    });
+    createReadStream(path).pipe(res);
+  }
+
+  // ---------- REST ----------
+  async function api(req: IncomingMessage, res: ServerResponse, url: URL, t: ChatTicket) {
+    const uid = t.uid, method = req.method ?? 'GET', p = url.pathname;
+    const seg = p.split('/').filter(Boolean).map((s) => decodeURIComponent(s)); // ['api', ...]
+    if (p === '/api/toi' && method === 'GET') return json(res, 200, { uid, name: t.name, rulesAccepted: kho.rulesAccepted(uid), rulesVersion: RULES_VERSION, unreadTotal: kho.unreadTotal(uid) });
+    if (p === '/api/noi-quy' && method === 'POST') { const b = await readJson(req); kho.acceptRules(uid, txt(b.version)); return json(res, 200, { ok: true }); }
+    if (!kho.rulesAccepted(uid)) throw new ChatError(403, 'Đồng ý nội quy nhắn tin trước khi dùng.', { needRules: true, rulesVersion: RULES_VERSION });
+    if (p === '/api/danh-ba' && method === 'GET') return json(res, 200, { people: kho.directory(uid).map((x) => ({ ...x, avatarText: initials(x.name) })), updatedAt: lastSync?.at ?? null });
+    if (p === '/api/phong' && method === 'GET') return json(res, 200, kho.rooms(uid, url.searchParams.get('truoc')));
+    if (p === '/api/phong/rieng' && method === 'POST') {
+      const b = await readJson(req);
+      const id = kho.openDirect(uid, txt(b.uid));
+      return json(res, 200, kho.room(id, uid));
+    }
+    if (p === '/api/phong/nhom' && method === 'POST') {
+      const b = await readJson(req);
+      const id = kho.createGroup(uid, txt(b.name), Array.isArray(b.uids) ? b.uids.map(txt) : []);
+      roomChanged(id);
+      return json(res, 200, kho.room(id, uid));
+    }
+    if (seg[1] === 'phong' && seg[2]) {
+      const roomId = seg[2];
+      if (seg.length === 3 && method === 'PATCH') {
+        const b = await readJson(req);
+        kho.updateRoom(roomId, uid, b);
+        if (b.name !== undefined) roomChanged(roomId); else toUser(uid, { t: 'phong', room: kho.room(roomId, uid) });
+        return json(res, 200, kho.room(roomId, uid));
+      }
+      if (seg[3] === 'thanh-vien' && seg.length === 4 && method === 'POST') {
+        const b = await readJson(req);
+        kho.addMembers(roomId, uid, Array.isArray(b.uids) ? b.uids.map(txt) : []);
+        roomChanged(roomId);
+        return json(res, 200, kho.room(roomId, uid));
+      }
+      if (seg[3] === 'thanh-vien' && seg[4] && method === 'DELETE') {
+        kho.removeMember(roomId, uid, seg[4]);
+        toUser(seg[4], { t: 'roi-phong', roomId });
+        roomChanged(roomId);
+        return seg[4] === uid ? json(res, 200, { ok: true }) : json(res, 200, kho.room(roomId, uid));
+      }
+      if (seg[3] === 'truong-nhom' && method === 'POST') {
+        const b = await readJson(req);
+        kho.transferLeader(roomId, uid, txt(b.uid));
+        roomChanged(roomId);
+        return json(res, 200, kho.room(roomId, uid));
+      }
+      if (seg[3] === 'tin' && method === 'GET') return json(res, 200, kho.listMessages(roomId, uid, { before: url.searchParams.get('truoc'), after: url.searchParams.get('sau') }));
+      if (seg[3] === 'tin' && method === 'POST') return json(res, 200, send(uid, roomId, await readJson(req)));
+      if (seg[3] === 'da-xem' && method === 'POST') {
+        const b = await readJson(req);
+        const msgId = txt(b.msgId);
+        if (kho.markRead(roomId, uid, msgId)) { toRoom(roomId, { t: 'da-xem', roomId, uid, msgId }, { skipUid: uid }); toUser(uid, { t: 'phong', room: kho.room(roomId, uid) }); }
+        return json(res, 200, { ok: true });
+      }
+    }
+    if (seg[1] === 'tin' && seg[2]) {
+      const msgId = seg[2];
+      if (seg[3] === 'cam-xuc' && method === 'POST') {
+        const b = await readJson(req);
+        const m = kho.react(msgId, uid, txt(b.emoji));
+        toRoom(m.roomId, { t: 'tin-doi', message: m });
+        return json(res, 200, m);
+      }
+      if (seg[3] === 'thu-hoi' && method === 'POST') {
+        const m = kho.recall(msgId, uid);
+        toRoom(m.roomId, { t: 'tin-doi', message: m });
+        roomChanged(m.roomId);
+        return json(res, 200, m);
+      }
+      if (seg[3] === 'ghim' && (method === 'POST' || method === 'DELETE')) {
+        const roomId = kho.pin(msgId, uid, method === 'POST');
+        roomChanged(roomId);
+        return json(res, 200, kho.room(roomId, uid));
+      }
+    }
+    if (p === '/api/tim' && method === 'GET') return json(res, 200, { messages: kho.search(uid, (url.searchParams.get('q') ?? '').slice(0, 100), url.searchParams.get('phong')) });
+    if (p === '/api/tep' && method === 'POST') return json(res, 200, await upload(req, uid));
+    if (p === '/api/bao-cao' && method === 'POST') { const b = await readJson(req); kho.report(txt(b.msgId), uid, txt(b.reason)); return json(res, 200, { ok: true }); }
+    if (p === '/api/chan' && method === 'GET') return json(res, 200, { blocked: kho.blocked(uid) });
+    if (seg[1] === 'chan' && seg[2] && (method === 'POST' || method === 'DELETE')) return json(res, 200, { blocked: kho.block(uid, seg[2], method === 'POST') });
+    if (p === '/api/thiet-bi' && method === 'POST') {
+      const b = await readJson(req);
+      kho.addDevice(uid, txt(b.apnsToken), txt(b.env), typeof b.bundle === 'string' && b.bundle ? b.bundle : undefined);
+      return json(res, 200, { ok: true });
+    }
+    if (seg[1] === 'thiet-bi' && seg[2] && method === 'DELETE') { kho.removeDevice(uid, seg[2]); return json(res, 200, { ok: true }); }
+    throw new ChatError(404, 'Không có đường này.');
+  }
+
+  // ---------- nội bộ (web tổng gọi, khoá chung) ----------
+  async function internal(req: IncomingMessage, res: ServerResponse, url: URL) {
+    const method = req.method ?? 'GET', what = url.pathname.slice('/noi-bo/'.length);
+    if (what === 'thu-hoi' || what === 'xoa-nguoi') {
+      const b = await readJson(req);
+      const uid = txt(b.uid);
+      if (!uid) throw new ChatError(400, 'Thiếu uid.');
+      revokedAt.set(uid, clock());
+      for (const c of online(uid)) { c.send({ t: 'het-ve' }); c.close(4001, 'Đã thu hồi'); }
+      if (what === 'xoa-nguoi') {
+        const rooms = (db.prepare('SELECT room_id FROM room_members WHERE uid=?').all(uid) as { room_id: string }[]).map((r) => r.room_id);
+        kho.deletePerson(uid);
+        for (const r of rooms) roomChanged(r);
+      }
+      return json(res, 200, { ok: true });
+    }
+    if (what.startsWith('bao-cao') && method === 'GET') return json(res, 200, { reports: kho.reports(url.searchParams.get('tat-ca') === '1' ? 'tat-ca' : 'mo') });
+    if (what === 'bao-cao' && method === 'POST') {
+      const b = await readJson(req);
+      const out = kho.handleReport(txt(b.id), txt(b.action), txt(b.by), Number(b.days ?? 7));
+      if (out.roomId && b.action !== 'bo-qua') {
+        const m = kho.message(out.msgId);
+        if (m) toRoom(out.roomId, { t: 'tin-doi', message: m });
+      }
+      return json(res, 200, { ok: true, lockedUntil: out.lockedUntil });
+    }
+    if (what === 'dong-bo' && method === 'POST') return json(res, 200, await syncFromWeb());
+    if (what === 'tinh-trang' && method === 'GET') {
+      const n = (sql: string) => Number((db.prepare(sql).get() as { n: number }).n);
+      return json(res, 200, { online: [...conns.values()].reduce((a, s) => a + s.size, 0), people: n('SELECT COUNT(*) AS n FROM people WHERE active=1'), rooms: n('SELECT COUNT(*) AS n FROM rooms'), messages: n('SELECT COUNT(*) AS n FROM messages'), freeBytes: await freeBytes(), lastSync, apns: !!cfg.apns });
+    }
+    throw new ChatError(404, 'Không có đường này.');
+  }
+
+  const server = createServer((req, res) => {
+    const url = new URL(req.url ?? '/', 'http://chat.local');
+    const done = (e: unknown) => {
+      if (res.headersSent) { res.destroy(); return; }
+      if (e instanceof ChatError) return json(res, e.status, { error: e.message, ...e.extra });
+      console.error('chat api', e);
+      json(res, 500, { error: 'Máy chủ nhắn tin gặp lỗi, thử lại sau.' });
+    };
+    (async () => {
+      if (url.pathname === '/suc-khoe') return json(res, 200, { ok: true });
+      if (url.pathname.startsWith('/noi-bo/')) {
+        // Chỉ nhận từ máy cùng PC (web tổng), không đi qua đường hầm.
+        const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '') && !req.headers['cf-connecting-ip'];
+        if (!local || !chatSecretMatches(cfg.secret, req.headers[CHAT_SECRET_HEADER] as string | undefined)) throw new ChatError(403, 'Sai khoá nội bộ.');
+        return internal(req, res, url);
+      }
+      if (!url.pathname.startsWith('/api/') && !url.pathname.startsWith('/tep/')) throw new ChatError(404, 'Không có đường này.');
+      const auth = req.headers.authorization ?? '';
+      const t = await ticketOf(auth.startsWith('Bearer ') ? auth.slice(7).trim() : null);
+      if (!t) throw new ChatError(401, 'Vé nhắn tin hết hạn, lấy vé mới.');
+      const tep = /^\/tep\/([^/]+)(\/nho)?$/.exec(url.pathname);
+      if (tep && req.method === 'GET') return download(res, t.uid, tep[1], !!tep[2]);
+      return api(req, res, url, t);
+    })().catch(done);
+  });
+
+  // ---------- WebSocket ----------
+  const hub = attachWs<ChatTicket>(server, {
+    path: '/ws',
+    pingMs: cfg.pingMs,
+    async authorize(_req, url) {
+      const t = await ticketOf(url.searchParams.get('token'));
+      if (!t) return { status: 401, error: 'Vé nhắn tin hết hạn, lấy vé mới.' };
+      if (!kho.rulesAccepted(t.uid)) return { status: 403, error: 'Đồng ý nội quy nhắn tin trước khi dùng.' };
+      return { data: t };
+    },
+    onOpen(conn) {
+      const set = conns.get(conn.data.uid) ?? new Set<Conn>();
+      set.add(conn); conns.set(conn.data.uid, set);
+      conn.send({ t: 'xin-chao', uid: conn.data.uid, unreadTotal: kho.unreadTotal(conn.data.uid) });
+      // Vé hết hạn khi đang nối: báo app lấy vé mới rồi nối lại.
+      const left = conn.data.exp - clock();
+      setTimeout(() => { if (conn.open) { conn.send({ t: 'het-ve' }); conn.close(4001, 'Hết vé'); } }, Math.max(left, 0)).unref();
+    },
+    onClose(conn) { conns.get(conn.data.uid)?.delete(conn); },
+    onMessage(conn, text) {
+      let ev: Record<string, unknown>;
+      try { ev = JSON.parse(text) as Record<string, unknown>; } catch { conn.send({ t: 'loi', error: 'Khung không phải JSON.' }); return; }
+      const uid = conn.data.uid, roomId = txt(ev.roomId);
+      try {
+        if (ev.t === 'gui') {
+          const message = send(uid, roomId, ev, conn);
+          conn.send({ t: 'da-nhan', clientId: message.clientId, message });
+        } else if (ev.t === 'dang-soan') {
+          kho.requireMember(roomId, uid);
+          toRoom(roomId, { t: 'dang-soan', roomId, uid, name: conn.data.name }, { skipUid: uid });
+        } else if (ev.t === 'da-xem') {
+          const msgId = txt(ev.msgId);
+          if (kho.markRead(roomId, uid, msgId)) { toRoom(roomId, { t: 'da-xem', roomId, uid, msgId }, { skipUid: uid }); toUser(uid, { t: 'phong', room: kho.room(roomId, uid) }); }
+        } else conn.send({ t: 'loi', error: 'Loại sự kiện lạ.' });
+      } catch (e) {
+        conn.send({ t: 'loi', error: e instanceof ChatError ? e.message : 'Máy chủ nhắn tin gặp lỗi.', ...(typeof ev.clientId === 'string' ? { clientId: ev.clientId } : {}) });
+        if (!(e instanceof ChatError)) console.error('chat ws', e);
+      }
+    },
+  });
+
+  // ---------- việc định kỳ: kéo danh bạ 10 phút, dọn tệp mồ côi, sao lưu đêm 2h30 (C10) ----------
+  async function cleanOrphans() {
+    for (const f of kho.orphanFiles()) { await rm(f.path, { force: true }); if (f.thumb_path) await rm(f.thumb_path, { force: true }); }
+  }
+  /** Sao lưu đêm: VACUUM INTO bản DB theo ngày + chép tệp chưa có trong thư mục sao lưu; giữ 14 bản DB gần nhất. */
+  async function backup() {
+    if (!cfg.backupDir) return null;
+    const day = vnDay(clock());
+    await mkdir(cfg.backupDir, { recursive: true });
+    const target = join(cfg.backupDir, `chat-${day}.sqlite`);
+    await rm(target, { force: true });
+    db.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
+    let copied = 0;
+    const walk = async (rel: string) => {
+      for (const e of await readdir(join(cfg.filesDir, rel), { withFileTypes: true }).catch(() => [])) {
+        const r = join(rel, e.name);
+        if (e.isDirectory()) { await walk(r); continue; }
+        const dst = join(cfg.backupDir!, 'tep', r);
+        if (await stat(dst).then(() => true, () => false)) continue;
+        await mkdir(join(cfg.backupDir!, 'tep', rel), { recursive: true });
+        await copyFile(join(cfg.filesDir, r), dst);
+        copied++;
+      }
+    };
+    await walk('');
+    const olds = (await readdir(cfg.backupDir)).filter((n) => /^chat-\d{4}-\d{2}-\d{2}\.sqlite$/.test(n)).sort();
+    for (const n of olds.slice(0, Math.max(olds.length - 14, 0))) await rm(join(cfg.backupDir, n), { force: true });
+    return { file: target, copied };
+  }
+  let lastBackupDay = '';
+  const timers: NodeJS.Timeout[] = [];
+  if (cfg.timers !== false) {
+    void syncFromWeb();
+    timers.push(setInterval(() => void syncFromWeb(), 10 * 60_000));
+    timers.push(setInterval(() => {
+      const now = clock(), vn = new Date(now + 7 * 3600_000);
+      if (vn.getUTCHours() === 2 && vn.getUTCMinutes() >= 30 && lastBackupDay !== vnDay(now)) {
+        lastBackupDay = vnDay(now);
+        void cleanOrphans().then(backup).then((r) => r && console.log(`chat sao lưu ${r.file}, ${r.copied} tệp mới`)).catch((e) => console.error('chat sao lưu', e));
+      }
+    }, 60_000));
+    for (const t of timers) t.unref();
+  }
+
+  return {
+    server, kho, db, hub, syncFromWeb, applyDirectory, backup, cleanOrphans,
+    close() { for (const t of timers) clearInterval(t); hub.close(); cfg.apns?.close(); server.closeAllConnections(); return new Promise<void>((r) => server.close(() => { db.close(); r(); })); },
+  };
+}

@@ -15,12 +15,12 @@ function setup() {
 }
 const status = (fn: () => unknown) => { try { fn(); } catch (e) { if (e instanceof ChatError) return e.status; throw e; } return 0; };
 
-test('mã tin sắp theo thời gian, cùng mili giây vẫn tăng', () => {
+void test('mã tin sắp theo thời gian, cùng mili giây vẫn tăng', () => {
   const a = newId('m', 1000), b = newId('m', 1000), c = newId('m', 999);
   assert.ok(a < b && b < c);
 });
 
-test('chat 1-1 không trùng, gửi trùng clientId không nhân đôi, đã xem / chưa xem', () => {
+void test('chat 1-1 không trùng, gửi trùng clientId không nhân đôi, đã xem / chưa xem', () => {
   const { kho, tick } = setup();
   const r = kho.openDirect('u1', 'u2');
   assert.equal(kho.openDirect('u2', 'u1'), r);
@@ -50,7 +50,7 @@ test('chat 1-1 không trùng, gửi trùng clientId không nhân đôi, đã xem
   assert.equal(kho.rooms('u2').rooms[0].lastMessage?.id, m2.id);
 });
 
-test('nhóm: trưởng nhóm đổi tên, thêm bớt, chuyển trưởng nhóm; thành viên không làm được', () => {
+void test('nhóm: trưởng nhóm đổi tên, thêm bớt, chuyển trưởng nhóm; thành viên không làm được', () => {
   const { kho } = setup();
   assert.equal(status(() => kho.createGroup('u1', 'Nhỏ', ['u2'])), 400);
   const g = kho.createGroup('u1', 'Nhóm thử', ['u2', 'u3']);
@@ -71,7 +71,7 @@ test('nhóm: trưởng nhóm đổi tên, thêm bớt, chuyển trưởng nhóm;
   assert.equal(kho.room(g, 'u1').muted, false);
 });
 
-test('chặn, từ cấm, khoá chat', () => {
+void test('chặn, từ cấm, khoá chat', () => {
   const { kho } = setup();
   const r = kho.openDirect('u1', 'u2');
   kho.block('u2', 'u1', true);
@@ -87,7 +87,7 @@ test('chặn, từ cấm, khoá chat', () => {
   assert.equal(status(() => kho.postMessage(r, 'u1', { clientId: 'd', text: 'ok' })), 403);
 });
 
-test('cảm xúc, thu hồi 24 giờ, ghim tối đa 3, tìm không dấu', () => {
+void test('cảm xúc, thu hồi 24 giờ, ghim tối đa 3, tìm không dấu', () => {
   const { kho, tick } = setup();
   const g = kho.createGroup('u1', 'Nhóm', ['u2', 'u3']);
   const ids = ['Báo giá thức ăn gà', 'hẹn chiều', 'ok', 'chốt đơn'].map((text, i) => { tick(1); return kho.postMessage(g, 'u1', { clientId: `c${i}`, text }).message.id; });
@@ -111,7 +111,7 @@ test('cảm xúc, thu hồi 24 giờ, ghim tối đa 3, tìm không dấu', () =
   assert.equal(status(() => kho.recall(ids[1], 'u1')), 403);
 });
 
-test('nhóm theo team: tự tạo, đổi thành viên + trưởng nhóm, không tự rời', () => {
+void test('nhóm theo team: tự tạo, đổi thành viên + trưởng nhóm, không tự rời', () => {
   const { kho } = setup();
   let changed = kho.syncTeams([{ key: 'wt_a', name: 'Team A', uids: ['u1', 'u2'], leaderUids: ['u1'] }]);
   assert.equal(changed.length, 1);
@@ -128,7 +128,7 @@ test('nhóm theo team: tự tạo, đổi thành viên + trưởng nhóm, không
   assert.equal(status(() => kho.room(id, 'u2')), 404);
 });
 
-test('tài khoản dùng thử chỉ thấy không gian thử, không nhắn được người thật', () => {
+void test('tài khoản dùng thử chỉ thấy không gian thử, không nhắn được người thật', () => {
   const { kho } = setup();
   kho.touchPerson('d1', 'Người duyệt', true);
   assert.ok(kho.directory('d1').every((p) => p.uid.startsWith('thu:')));
@@ -142,7 +142,7 @@ test('tài khoản dùng thử chỉ thấy không gian thử, không nhắn đ�
   assert.equal(kho.rooms('d1').rooms.length, 1);
 });
 
-test('nội quy, báo cáo kèm 5 tin trước/sau, chủ hệ thống xoá tin + khoá chat; xoá tài khoản', () => {
+void test('nội quy, báo cáo kèm 5 tin trước/sau, chủ hệ thống xoá tin + khoá chat; xoá tài khoản', () => {
   const { kho, tick } = setup();
   assert.equal(kho.rulesAccepted('u1'), false);
   assert.equal(status(() => kho.acceptRules('u1', 'cu')), 409);

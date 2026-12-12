@@ -1,6 +1,7 @@
 import { primaryOwnerId } from '@/lib/auth/primary-owner';
 import { auditHeaders } from '@/lib/ops/audit';
 import { forbidden, getSessionUser, normalizeEmail, passwordProblem, hashPassword, unauthorized, forgetUserSessions } from '@/lib/auth/auth';
+import { tellChat } from '@/lib/chat/noi-bo';
 import { isOwner, parseRole } from '@/lib/auth/access';
 import { groupPosPeople, teamChoices, type PosPersonRow } from '@/lib/teams/account-from-pos';
 import { parseMarketingTeams } from '@/lib/teams/marketing-teams';
@@ -120,6 +121,8 @@ export async function PUT(request: Request) {
     statements.push(deleteSessionsStatement(id));
   await runStatements(statements);
   forgetUserSessions(id);
+  // Khoá tài khoản: máy chủ nhắn tin ngắt kết nối ngay (12/12/2026), không chờ vé 1 giờ hết hạn.
+  if (canManage && body.disabled === true) await tellChat('thu-hoi', id);
   if (owned.length) await refreshTeamSource(true);
   const changed = sets.filter((x) => x !== 'updated_at=?').map((x) => x.split('=')[0]).map((k) => ({ name: 'tên', title: 'chức danh', manager_id: 'quản lý', role: 'vai trò', views_json: 'trang', pos_ids_json: 'POS', team: 'nhóm', disabled: body.disabled ? 'khóa' : 'mở khóa', password_hash: 'mật khẩu', is_demo: body.demo ? 'bật dùng thử (số ảo)' : 'tắt dùng thử' }[k] ?? k)).concat(owned.length ? ['team phụ trách'] : []);
   return Response.json({ ok: true }, { headers: auditHeaders(`${target.email}: ${changed.join(', ')}`) });
@@ -135,5 +138,6 @@ export async function DELETE(request: Request) {
   if (target && parseRole(target.role) === 'owner' && (owner!.userId !== await primaryOwnerId() || id === await primaryOwnerId())) return Response.json({ error: 'Chỉ chủ hệ thống gốc mới xóa được tài khoản chủ hệ thống khác.' }, { status: 403 });
   await deleteUser(id);
   forgetUserSessions(id);
+  await tellChat('xoa-nguoi', id);
   return Response.json({ ok: true }, { headers: auditHeaders(`Xóa ${target?.email ?? id}`) });
 }

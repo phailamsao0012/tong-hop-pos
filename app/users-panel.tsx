@@ -16,6 +16,7 @@ import type { TeamZaloState } from '@/lib/zalo/team-link';
 import { Th, StatusChip, TableWrap, dt, scrollToEl, toast } from './ui-kit';
 import { ZaloButton, ZaloLinkGuide } from './zalo-link-guide';
 import { PendingUsers } from './pending-users';
+import { ChatReports } from './chat-reports';
 
 type User = { employeeId: string | null; id: string; email: string; name: string; role: Role; primary?: boolean; disabled: boolean; createdAt: string; lastLoginAt: string | null; title: string; managerId: string | null; views: string[]; posIds: string[]; team: Team; demo?: boolean };
 type Draft = { demo: boolean; posUserId: string; manageTeams: string[]; employeeId: string; email: string; name: string; password: string; role: Role; title: string; managerId: string; views: string[]; posIds: string[]; team: Team };
@@ -283,6 +284,7 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
         )}
       </div>
       {owner && !currentUser.actingAs && <PendingUsers employees={employees} presetViews={(role) => PRESETS[role]} busy={busy} onDone={load} />}
+      {owner && !currentUser.actingAs && <ChatReports />}
       {owner && users.length > 0 && (
         <TableWrap className="mt-5" minWidth={960}>
           <table className="tbl">

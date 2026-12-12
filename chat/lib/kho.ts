@@ -47,8 +47,8 @@ export function newId(prefix: string, nowMs = Date.now()) {
   return `${prefix}_${time}${tail}`;
 }
 
-type Row = Record<string, SQLInputValue>;
-const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
+/** Dòng SQLite của các bảng chat: chỉ có cột chữ / số. */
+type Row = Record<string, string | number | null>;
 
 /** Từ cấm: so không dấu, không phân biệt hoa thường, theo ranh giới từ. */
 export function normalizeVi(s: string) {
@@ -209,7 +209,7 @@ export class Kho {
     if (patch.name !== undefined) {
       if (room.kind !== 'nhom') throw new ChatError(400, 'Chỉ đổi tên được nhóm tự tạo.');
       this.requireLeader(roomId, uid);
-      const name = String(patch.name).trim().slice(0, 80);
+      const name = (typeof patch.name === 'string' ? patch.name : '').trim().slice(0, 80);
       if (!name) throw new ChatError(400, 'Đặt tên nhóm.');
       this.run('UPDATE rooms SET name=? WHERE id=?', name, roomId);
     }
