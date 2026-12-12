@@ -1,4 +1,4 @@
-// Ảnh báo cáo 8h gửi leader qua Zalo (mẫu anh Vũ chốt 02/11/2026). Vẽ bằng next/og (satori): mọi khối nhiều con phải display:flex.
+// Ảnh báo cáo 8h gửi leader qua Zalo (mẫu anh Vũ chốt 02/11/2026; kiểu thẻ xanh lá từ 12/12/2026, giữ nguyên mọi thông tin). Vẽ bằng next/og (satori): mọi khối nhiều con phải display:flex.
 // Nội dung giống morningSvg trong lib/zalo/morning-report.ts; số và chữ lấy từ cùng một MorningReport.
 import { millions } from '@/lib/kpi/kpi-pace';
 import {
@@ -7,21 +7,27 @@ import {
 } from '@/lib/zalo/morning-report';
 import type { ReportSection } from '@/lib/zalo/report-schedule';
 import { kpi2RowText } from '@/lib/zalo/kpi2-report';
+import { T, TheCard, TheFoot, TheHead, theK, thePad } from '@/app/zalo-the';
+import { theFootPad, theHeadH } from '@/lib/zalo/the-do';
 
+// Xuống giữ màu cam (chữ KPI2 ghi "xanh kịp tiến độ, cam chậm").
 const C = {
-  ink: '#14231c',
-  muted: '#5f6f67',
-  line: '#e3ebe6',
-  soft: '#f3f8f5',
-  green: '#17684b',
-  up: '#17804f',
+  ink: T.ink,
+  muted: T.mut,
+  line: T.border,
+  soft: T.soft,
+  green: T.a,
+  up: T.up,
   down: '#c2410c',
-  warn: '#b45309',
-  dash: '#9aaaa2',
+  warn: T.warn,
+  dash: T.faint,
 };
 const tone = (v: number | null) =>
   v === null || Math.round(v) === 0 ? C.muted : v > 0 ? C.up : C.down;
 export const MORNING_IMAGE_WIDTH = 720;
+const K = theK(MORNING_IMAGE_WIDTH);
+/** Phần thẻ thêm so với ảnh cũ: đầu thẻ (cũ 112) và ô chân + lề đáy (cũ 20). */
+export const THE_EXTRA_720 = theHeadH(K, 1) - 112 + theFootPad(K) - 20 + 10;
 /** Chỉ tiêu KPI mới (lib/zalo/kpi2-report.ts): hai cột, mỗi hàng 30px. */
 const kpi2Height = (r: MorningReport) => (r.kpi2?.length ? 50 + Math.ceil(r.kpi2.length / 2) * 30 : 0);
 
@@ -42,7 +48,7 @@ function Kpi2Block({ r }: { r: MorningReport }) {
 /** Chiều cao ảnh; mục bị bỏ ở Cài đặt báo cáo (r.hidden) thì trừ phần của mục đó (không bỏ mục nào = đúng như trước). */
 export const morningImageHeight = (r: MorningReport) => {
   const hide = (s: ReportSection) => !!r.hidden?.includes(s);
-  return 720 + Math.max(1, r.best.length) * 36 + (r.kpi ? 0 : -64) + (hide('kpi') ? 0 : kpi2Height(r))
+  return THE_EXTRA_720 + 720 + Math.max(1, r.best.length) * 36 + (r.kpi ? 0 : -64) + (hide('kpi') ? 0 : kpi2Height(r))
     - (hide('tiles') ? 104 : 0) - (hide('kpi') ? (r.kpi ? 100 : 40) : 0)
     - (hide('best') ? Math.max(1, r.best.length) * 36 : 0) - (hide('coach') ? 36 : 0) - (hide('tasks') ? 36 : 0);
 };
@@ -167,44 +173,20 @@ export function MorningImage({ r }: { r: MorningReport }) {
   const hide = (s: ReportSection) => !!r.hidden?.includes(s);
   const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100%',
-        height: '100%',
-        background: '#fff',
-        color: C.ink,
-        fontFamily: 'Be Vietnam Pro',
-      }}
-    >
+    <TheCard k={K} head={<TheHead k={K} lines={1} pill={r.dept === 'cskh' ? 'CSKH' : 'Sale'} title={r.team.slice(0, 44)} sub={r.title} />}>
       <div
         style={{
           display: 'flex',
           flexDirection: 'column',
-          background: C.green,
-          padding: '24px 32px 22px',
-        }}
-      >
-        <div style={{ fontSize: 30, fontWeight: 700, color: '#fff' }}>
-          {r.team.slice(0, 44)}
-        </div>
-        <div style={{ fontSize: 20, color: '#d6efe3', marginTop: 6 }}>
-          {r.title}
-        </div>
-      </div>
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '22px 32px 20px',
-          flex: 1,
+          padding: `22px ${thePad(K)}px 0`,
+          borderTop: `1px solid ${T.line}`,
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
+          {/* Cột chữ co lại, xuống dòng khi dài; biểu đồ giữ đủ rộng (trước 12/12/2026 câu so tuần trước dài đẩy biểu đồ tràn mép). */}
+          <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, marginRight: 12 }}>
             <div style={{ fontSize: 20, color: C.muted }}>{r.headline}</div>
-            <div style={{ fontSize: 56, fontWeight: 700, lineHeight: 1.15 }}>
+            <div style={{ fontSize: 56, fontWeight: 700, lineHeight: 1.15, color: T.a6 }}>
               {millions(r.yesterday)}
             </div>
             <div style={{ display: 'flex', marginTop: 6 }}>
@@ -227,6 +209,7 @@ export function MorningImage({ r }: { r: MorningReport }) {
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'flex-end',
+              flexShrink: 0,
             }}
           >
             {hide('chart') ? null : r.chart ? (
@@ -284,13 +267,14 @@ export function MorningImage({ r }: { r: MorningReport }) {
                 flexDirection: 'column',
                 flex: 1,
                 background: C.soft,
-                borderRadius: 14,
-                padding: '14px 18px',
+                border: `1px solid ${T.border}`,
+                borderRadius: 16,
+                padding: '13px 18px',
                 height: 104,
               }}
             >
               <div style={{ fontSize: 18, color: C.muted }}>{t.label}</div>
-              <div style={{ fontSize: 30, fontWeight: 700 }}>{t.value}</div>
+              <div style={{ fontSize: 30, fontWeight: 700, color: T.a6 }}>{t.value}</div>
               <Delta size={16} v={t.delta} label={t.deltaLabel} />
             </div>
           ))}
@@ -464,17 +448,8 @@ export function MorningImage({ r }: { r: MorningReport }) {
           </div>
         </Row>
         )}
-        <div
-          style={{
-            display: 'flex',
-            fontSize: 15,
-            color: C.muted,
-            marginTop: 'auto',
-          }}
-        >
-          {r.footer}
-        </div>
       </div>
-    </div>
+      <TheFoot k={K} fontSize={15}>{r.footer}</TheFoot>
+    </TheCard>
   );
 }

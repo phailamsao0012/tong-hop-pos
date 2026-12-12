@@ -1,15 +1,18 @@
 // Chiều cao và chia trang ảnh tự chọn (gói báo cáo Zalo từng người, 09/12/2026). Thuần: tick (lib/zalo/zalo-tick.ts) chia trang trước khi
 // lưu ảnh, trang ảnh (app/zalo-goi-image.tsx) dùng cùng số đo nên ImageResponse có chiều cao cố định đúng nội dung.
 import type { GoiBlock, GoiReport } from '@/lib/zalo/goi/danh-muc';
+import { theBottom, theFootPad, theHeadH, theK } from '@/lib/zalo/the-do';
 
 export const GOI_IMAGE_WIDTH = 1080;
 /** Ảnh dài hơn mức này thì tách thành nhiều ảnh (Zalo thu nhỏ ảnh quá dài, chữ khó đọc). */
 export const GOI_MAX_HEIGHT = 2400;
-export const GH = { head: 150, gap: 30, tiles: 214, tileGap: 16, secTitle: 48, th: 50, tr: 54, note: 60, footLine: 25, footPad: 44, footChars: 100 };
+// Kiểu thẻ xanh lá (12/12/2026): đầu thẻ 1 dòng câu dưới tiêu đề; chân là ô xám + lề đáy thẻ (lib/zalo/the-do.ts). Thẻ hẹp hơn nên mỗi dòng chân ít chữ hơn.
+const K = theK(GOI_IMAGE_WIDTH);
+export const GH = { head: theHeadH(K, 1), gap: 30, tiles: 214, tileGap: 16, secTitle: 48, th: 50, tr: 54, note: 60, footLine: 25, footPad: theFootPad(K) + 10, footChars: 92, footNone: theBottom(K) };
 
 export const blockHeight = (b: GoiBlock) =>
   b.kind === 'tiles' ? GH.tiles + GH.tileGap : b.kind === 'note' ? GH.note : GH.secTitle + GH.th + Math.max(1, b.rows.length) * GH.tr + GH.gap;
-export const footHeight = (foot: string[]) => (foot.length ? GH.footPad + foot.reduce((a, f) => a + Math.ceil(f.length / GH.footChars), 0) * GH.footLine : 20);
+export const footHeight = (foot: string[]) => (foot.length ? GH.footPad + foot.reduce((a, f) => a + Math.ceil(f.length / GH.footChars), 0) * GH.footLine : GH.footNone);
 export const goiHeight = (r: GoiReport) => GH.head + GH.gap + r.blocks.reduce((a, b) => a + blockHeight(b), 0) + footHeight(r.foot) + 10;
 
 /** Chia một ảnh dài thành các trang không quá GOI_MAX_HEIGHT (chân ảnh chỉ ở trang cuối). Bảng dài hơn một trang thì cắt hàng. */

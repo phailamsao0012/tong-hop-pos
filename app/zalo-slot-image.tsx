@@ -1,69 +1,23 @@
 // Ảnh gộp các team gửi sếp ở ca 12h / 17h / 22h (anh Vũ 03/11/2026: "đã là báo cáo phải có ảnh"). Cùng kiểu với ảnh 8h
-// (app/zalo-morning-image.tsx). Vẽ bằng next/og (satori): mọi khối nhiều con phải display:flex.
+// (app/zalo-morning-image.tsx); kiểu thẻ xanh lá từ 12/12/2026. Vẽ bằng next/og (satori): mọi khối nhiều con phải display:flex.
 import { millions } from '@/lib/kpi/kpi-pace';
 import type { BossSlotReport } from '@/lib/zalo/slot-report';
+import { T, TheCard, TheHead, theK, thePad } from '@/app/zalo-the';
+import { theBottom, theHeadH } from '@/lib/zalo/the-do';
 
-const C = {
-  ink: '#14231c',
-  muted: '#5f6f67',
-  line: '#e3ebe6',
-  soft: '#f3f8f5',
-  green: '#17684b',
-  warn: '#b45309',
-  warnSoft: '#fdf1e2',
-};
+const C = { ink: T.ink, muted: T.mut, line: T.line, soft: T.line, green: T.a };
 export const SLOT_IMAGE_WIDTH = 720;
+const K = theK(SLOT_IMAGE_WIDTH);
 const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 export const bossSlotImageHeight = (r: BossSlotReport) =>
-  200 + Math.max(1, r.teams.length) * 58;
+  // Đầu thẻ thay đầu xanh cũ (112) và lề đáy thẻ thay lề 20 cũ.
+  theHeadH(K, 1) - 112 + theBottom(K) - 20 + 200 + Math.max(1, r.teams.length) * 58;
 
-function Frame({
-  title,
-  sub,
-  children,
-}: {
-  title: string;
-  sub: string;
-  children: React.ReactNode;
-}) {
+function Frame({ title, sub, pill, children }: { title: string; sub: string; pill: string; children: React.ReactNode }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100%',
-        height: '100%',
-        background: '#fff',
-        color: C.ink,
-        fontFamily: 'Be Vietnam Pro',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          background: C.green,
-          padding: '24px 32px 22px',
-        }}
-      >
-        <div style={{ fontSize: 30, fontWeight: 700, color: '#fff' }}>
-          {title.slice(0, 44)}
-        </div>
-        <div style={{ fontSize: 20, color: '#d6efe3', marginTop: 6 }}>
-          {sub}
-        </div>
-      </div>
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '22px 32px 20px',
-          flex: 1,
-        }}
-      >
-        {children}
-      </div>
-    </div>
+    <TheCard k={K} head={<TheHead k={K} lines={1} pill={pill} title={title.slice(0, 44)} sub={sub} />}>
+      <div style={{ display: 'flex', flexDirection: 'column', padding: `22px ${thePad(K)}px 0`, borderTop: `1px solid ${T.line}` }}>{children}</div>
+    </TheCard>
   );
 }
 
@@ -72,6 +26,7 @@ export function BossSlotImage({ r }: { r: BossSlotReport }) {
   return (
     <Frame
       title="Doanh số các team"
+      pill={r.slot}
       sub={`Báo cáo ${Number(r.hour.slice(0, 2))}h${r.hour.length > 2 ? r.hour.slice(3, 5) : ''} · ${r.slot} · ${dm(r.day)}`}
     >
       <div
