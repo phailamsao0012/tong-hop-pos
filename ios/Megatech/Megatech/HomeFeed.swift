@@ -167,20 +167,25 @@ struct HomeFeed: View {
     private func teamTile(_ dept: CompanyDept, _ o: API.Overview?) -> some View {
         let t = o?.current.total
         let rate = t.flatMap { $0.rate ?? $0.closeRate }
-        let ring = rate.map { r in
-            TileRing(progress: r / 100, text: Fmt.pct0(r), color: dept == .sale && r < Kit20.saleRedBelow ? Palette.bad : dept.tint)
-        }
+        let ring = TileRing(progress: (rate ?? 0) / 100, text: Fmt.pct0(rate),
+                            color: dept == .sale && (rate ?? 100) < Kit20.saleRedBelow ? Palette.bad : dept.tint)
         return deptTile(dept, amount: t?.closedNet, prev: o?.compare?.total.closedNet,
                         sub: t.map { "\(Fmt.int($0.closedOrders)) đơn chốt" }, ring: ring)
     }
     private var mktTile: some View {
         let c = mkt?.current
+        // ROAS = doanh thu MKT ÷ chi phí QC; chi phí không chia theo POS nên đang lọc POS thì không tính (như trang Marketing).
+        let roas = c.flatMap { m in m.cost > 0 && !posLimited ? m.net / m.cost : nil }
         return deptTile(.mkt, amount: c?.net, prev: mkt?.prev.net,
-                        sub: c.map { "\(Fmt.int($0.phones)) số về · \(Fmt.int($0.closed)) đơn XN" }, ring: nil)
+                        sub: c.map { "\(Fmt.int($0.phones)) số về · \(Fmt.int($0.closed)) đơn XN" },
+                        ring: TileRing(progress: (roas ?? 0) / 8, text: roas == nil ? "—" : Fmt.roas(roas), color: CompanyDept.mkt.tint))
     }
     private var vdTile: some View {
         let t = vd?.total
-        return deptTile(.vandon, amount: t?.sentNet, prev: nil, sub: t.map { "\(Fmt.int($0.sent)) đơn chuyển đi" }, ring: nil,
+        // Vòng: phần đơn đã chuyển đi trên số đơn vào Chờ xác nhận; giữa vòng là số đơn chuyển đi.
+        let part = t.map { $0.closed > 0 ? $0.sent / $0.closed : 0 } ?? 0
+        return deptTile(.vandon, amount: t?.sentNet, prev: nil, sub: t.map { "\(Fmt.int($0.sent)) đơn chuyển đi" },
+                        ring: TileRing(progress: part, text: t.map { Fmt.int($0.sent) } ?? "—", color: CompanyDept.vandon.tint),
                         badge: "Tính riêng")
     }
     private func deptTile(_ dept: CompanyDept, amount: Double?, prev: Double?, sub: String?, ring: TileRing?, badge: String? = nil) -> some View {
@@ -274,8 +279,8 @@ struct HomeFeed: View {
         let n = ref.current.count
         let ring = ShareRing(parts: ref.current.map { (value: $0.part.total.revenue, color: PosInfo.color($0.posId)) },
                              center: "\(n) POS", caption: "\(Fmt.int(cur.orders)) đơn")
-        let main = HStack(alignment: .center, spacing: 14) {
-            ring
+        // Giao diện 2.0: số tiền to bên trái, vòng bên phải.
+        let main = HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 compactAmount(cur.revenue, onHero: true)
                 Text("\(Fmt.int(cur.orders)) đơn chốt · \(n) POS").mtFont(.caption).fontWeight(.semibold)
@@ -287,30 +292,37 @@ struct HomeFeed: View {
                     }.mtFont(.caption).foregroundStyle(.white.opacity(0.82))
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
+            ring
         }.contentShape(.rect)
         if auth.me?.canView("overview") ?? false {
             Button { nav.homePath.append(.overviewRef) } label: { main }.buttonStyle(.plain)
         } else { main }
     }
 
-    /// Ô từng POS: chấm màu + tên, doanh thu, số đơn chốt (số Tổng cộng của từng POS).
+    /// Dải kính mờ các POS (giao diện 2.0): tên, doanh thu, thanh tỷ trọng; 4 POS một hàng để băng rôn không cao quá.
     private func posTiles(_ rows: [API.RefPos]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MT.cellGap), count: 3), spacing: MT.cellGap) {
-            ForEach(rows, id: \.posId) { p in posTile(p) }
+        let top = max(1, rows.map { $0.part.total.revenue }.max() ?? 1)
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: min(4, max(1, rows.count))), spacing: 10) {
+            ForEach(rows, id: \.posId) { p in posTile(p, ratio: p.part.total.revenue / top) }
         }
+        .padding(10).bannerGlass()
     }
-    private func posTile(_ p: API.RefPos) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 4) {
-                Circle().fill(PosInfo.color(p.posId)).frame(width: 7, height: 7)
-                Text(PosBreakdown.short[p.posId] ?? p.posId).mtFont(.caption).fontWeight(.bold).lineLimit(1)
-            }
-            Text(money(p.part.total.revenue)).mtFont(.body).fontWeight(.bold).lineLimit(1).minimumScaleFactor(0.6)
-            Text("\(Fmt.int(p.part.total.orders)) chốt").mtFont(.caption).foregroundStyle(.white.opacity(0.78))
+    private func posTile(_ p: API.RefPos, ratio: Double) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(PosBreakdown.short[p.posId] ?? p.posId).font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+            Text(hideMoney ? "•••" : Fmt.short(p.part.total.revenue)).font(.system(size: 13.5, weight: .bold, design: .rounded))
+                .monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.16))
+                    Capsule().fill(PosInfo.color(p.posId)).frame(width: g.size.width * min(1, max(0.08, ratio)))
+                }
+            }.frame(height: 4)
         }
-        .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-        .bannerGlass(radius: MT.rCell)
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(PosBreakdown.short[p.posId] ?? p.posId) \(money(p.part.total.revenue)), \(Fmt.int(p.part.total.orders)) đơn chốt")
     }
 
     private func metricInfo(_ title: String, make: @escaping () -> MetricExplain) -> some View {
