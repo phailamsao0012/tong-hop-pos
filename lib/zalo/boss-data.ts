@@ -57,9 +57,11 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
   const closedCut = iso(closedCutMs), prevClosedCut = iso(closedCutMs - 86400000);
   const at = revenueDate('o.');
   const sums = () => `COALESCE(SUM(CASE WHEN ${at}>=? AND ${at}<? AND o.first_closed_at<? THEN ${NET} END),0) AS today_net, SUM(CASE WHEN ${at}>=? AND ${at}<? AND o.first_closed_at<? THEN 1 ELSE 0 END) AS today_orders,
-      COALESCE(SUM(CASE WHEN ${at}>=? AND ${at}<? AND o.first_closed_at<? THEN ${NET} END),0) AS month_net, COALESCE(SUM(CASE WHEN ${at}>=? AND ${at}<? AND o.first_closed_at<? THEN ${NET} END),0) AS prev_net`;
-  // Thứ tự đúng các dấu ? trong sums(): today_net, today_orders, month_net, prev_net (mỗi cái 3: từ, tới, chốt trước).
-  const sumBinds = [dayR.startUtc, cut, closedCut, dayR.startUtc, cut, closedCut, monthR.startUtc, cut, closedCut, prevR.startUtc, prevCut, prevClosedCut];
+      COALESCE(SUM(CASE WHEN ${at}>=? AND ${at}<? AND o.first_closed_at<? THEN ${NET} END),0) AS month_net, COALESCE(SUM(CASE WHEN ${at}>=? AND ${at}<? AND o.first_closed_at<? THEN ${NET} END),0) AS prev_net,
+      SUM(CASE WHEN ${at}>=? AND ${at}<? AND o.first_closed_at<? THEN 1 ELSE 0 END) AS prev_orders`;
+  // Thứ tự đúng các dấu ? trong sums(): today_net, today_orders, month_net, prev_net, prev_orders (mỗi cái 3: từ, tới, chốt trước).
+  // prev_orders (12/12/2026): ô CSKH "Đơn chốt so hôm qua" trước đây luôn "–" vì số đơn hôm qua bị gán 0.
+  const sumBinds = [dayR.startUtc, cut, closedCut, dayR.startUtc, cut, closedCut, monthR.startUtc, cut, closedCut, prevR.startUtc, prevCut, prevClosedCut, prevR.startUtc, prevCut, prevClosedCut];
   const [bySeller, byPos, ratesToday, ratesPrev, afterPack, teamsRow, targets, kpi2Row, hrTeam, overdue, costRow] = await db.batch([
     db.prepare(`SELECT o.seller_id AS id, CASE WHEN o.seller_id IN ${sale} THEN 'sale' WHEN o.seller_id IN ${cskh} THEN 'cskh' ELSE '' END AS dept,
         o.pos_id AS pos, (SELECT MAX(name) FROM pos_users p WHERE p.user_id=o.seller_id AND p.name<>'') AS name, ${sums()}
@@ -91,14 +93,14 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     // Chi phí QC của ngày nhập từ sheet lúc nào (sheet thường đủ khoảng 9h–9h45 sáng hôm sau).
     db.prepare('SELECT MAX(updated_at) AS at FROM ad_costs WHERE day=?').bind(day),
   ]);
-  type Sum = { today_net: number; today_orders: number; month_net: number; prev_net: number };
+  type Sum = { today_net: number; today_orders: number; month_net: number; prev_net: number; prev_orders: number };
   // Số theo người × POS (người ở nhiều team tách theo POS của team, lib/zalo/team-pos-split.ts); gộp theo người cho danh sách người.
   const sellerPos = bySeller.results as (Sum & { id: string | null; pos: string; dept: string; name: string | null })[];
   const sellerMap = new Map<string, Sum & { id: string; dept: string; name: string | null }>();
   for (const r of sellerPos) {
     if (!r.id) continue;
-    const x = sellerMap.get(String(r.id)) ?? { id: String(r.id), dept: r.dept, name: r.name, today_net: 0, today_orders: 0, month_net: 0, prev_net: 0 };
-    x.today_net += Number(r.today_net); x.today_orders += Number(r.today_orders); x.month_net += Number(r.month_net); x.prev_net += Number(r.prev_net);
+    const x = sellerMap.get(String(r.id)) ?? { id: String(r.id), dept: r.dept, name: r.name, today_net: 0, today_orders: 0, month_net: 0, prev_net: 0, prev_orders: 0 };
+    x.today_net += Number(r.today_net); x.today_orders += Number(r.today_orders); x.month_net += Number(r.month_net); x.prev_net += Number(r.prev_net); x.prev_orders += Number(r.prev_orders);
     sellerMap.set(String(r.id), x);
   }
   const sellers = [...sellerMap.values()];
@@ -150,7 +152,7 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
       const r = rate.get(x.id) ?? { base: 0, closed: 0 };
       return { name: x.name ?? x.id.slice(0, 8), team: teamNames(x.id), net: Number(x.today_net), orders: Number(x.today_orders), base: r.base, closed: r.closed };
     });
-    const total = mine.reduce((p, x) => ({ today: p.today + Number(x.today_net), month: p.month + Number(x.month_net), orders: p.orders + Number(x.today_orders), prev: p.prev + Number(x.prev_net) }), { today: 0, month: 0, orders: 0, prev: 0 });
+    const total = mine.reduce((p, x) => ({ today: p.today + Number(x.today_net), month: p.month + Number(x.month_net), orders: p.orders + Number(x.today_orders), prev: p.prev + Number(x.prev_net), prevOrders: p.prevOrders + Number(x.prev_orders) }), { today: 0, month: 0, orders: 0, prev: 0, prevOrders: 0 });
     // Theo POS (mẫu rút gọn 17/11/2026): cùng các dòng số với ô tổng nên cộng các POS đúng bằng ô tổng.
     const byPos: SalePosRow[] = POS.map((p) => {
       const row: SalePosRow = { name: p.name, net: 0, prevNet: 0, orders: 0, base: 0, closed: 0, prevBase: 0, prevClosed: 0 };
@@ -257,7 +259,7 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     company,
     sale: { kpi: { goal: goalOfDept('sale'), monthNet: s.total.month, todayNet: s.total.today }, base: s.base, closed: s.closed, prevBase: s.prevBase, prevClosed: s.prevClosed,
       packed: Number(ap?.packed ?? 0), returned: Number(ap?.returned ?? 0), cancelled: Number(ap?.cancelled ?? 0), teams: s.teams, people: s.people, prevNet: s.total.prev, byPos: s.byPos, cells: s.cells, goals: s.goals },
-    cskh: { kpi: { goal: goalOfDept('cskh'), monthNet: c.total.month, todayNet: c.total.today }, orders: c.total.orders, prevOrders: 0, base: c.base, closed: c.closed, prevBase: c.prevBase, prevClosed: c.prevClosed, teams: c.teams, people: c.people, prevNet: c.total.prev,
+    cskh: { kpi: { goal: goalOfDept('cskh'), monthNet: c.total.month, todayNet: c.total.today }, orders: c.total.orders, prevOrders: c.total.prevOrders, base: c.base, closed: c.closed, prevBase: c.prevBase, prevClosed: c.prevClosed, teams: c.teams, people: c.people, prevNet: c.total.prev,
       byPos: c.byPos.map((r): CskhPosRow => ({ name: r.name, net: r.net, prevNet: r.prevNet, orders: r.orders })), cells: c.cells, goals: c.goals },
     mkt: { kpi: { goal: goalOfDept('mkt'), monthNet: (mMonth ?? mToday).current.newNet, todayNet: mToday.current.newNet }, leads: webLeads(wToday), monthLeads: webLeads(wMonth ?? wToday),
       leadsGoal: leadsGoalAll, cost: mToday.current.cost,

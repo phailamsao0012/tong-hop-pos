@@ -69,6 +69,18 @@ void test('5 ảnh vẽ được với số demo và số rỗng; chiều cao đ
   } finally { raw.close(); }
 });
 
+void test('CSKH đơn chốt hôm qua = số đơn chốt của báo cáo cùng giờ hôm trước (trước 12/12/2026 luôn 0 nên ô ghi "–")', async () => {
+  const { raw, db } = await demoWorld(['2026-10-15', '2026-10-16'], Date.parse('2026-10-17T03:00:00Z'));
+  try {
+    await loginAs(raw, 'owner');
+    const { bossReportData } = await import('../lib/zalo/boss-data');
+    const d15 = await bossReportData('2026-10-15', '17', false, vn('2026-10-15T17:00:00'), db);
+    const d16 = await bossReportData('2026-10-16', '17', false, vn('2026-10-16T17:00:00'), db);
+    assert.ok(d15.cskh.orders > 0, 'số demo có đơn CSKH');
+    assert.equal(d16.cskh.prevOrders, d15.cskh.orders);
+  } finally { raw.close(); }
+});
+
 void test('gửi thử 5 ảnh chỉ cho một người ("to"), sếp không nhận; bật BOSS_FIVE_KEY thì lịch gửi sếp 5 ảnh', async () => {
   const { raw, db } = emptyDb({ DEMO_MODE: '1' });
   const boss = await saveContact(db, { name: 'Sếp demo', kind: 'boss' });

@@ -141,6 +141,12 @@ export function validateReportSchedule(input: unknown): ReportSchedule {
 }
 
 /** Một câu mô tả lịch cho phần tổng quan của trang: "Hằng ngày", "T2, T3, T4", "Chỉ ngày 05/11/2026". */
+/** Câu lịch báo cáo sếp trong tin nối Zalo, theo Cài đặt báo cáo (12/12/2026: trước đây ghi cứng lịch cũ "8h (2 báo cáo), 12h, 17h, 22h"). */
+export function bossScheduleText(s: ReportSchedule) {
+  if (!s.boss.send) return 'Báo cáo sếp đang tắt.';
+  return `Báo cáo sếp gửi lúc ${s.boss.times.map(timeLabel).join(', ')}${s.boss.yesterdayTime ? `; tổng kết hôm qua lúc ${timeLabel(s.boss.yesterdayTime)}` : ''}.`;
+}
+
 export function repeatLabel(repeat: Repeat) {
   if (repeat.mode === 'daily') return 'Hằng ngày';
   if (repeat.mode === 'once') return `Chỉ ngày ${repeat.date.slice(8, 10)}/${repeat.date.slice(5, 7)}/${repeat.date.slice(0, 4)}`;

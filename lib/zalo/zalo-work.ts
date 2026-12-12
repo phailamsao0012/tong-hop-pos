@@ -1,6 +1,7 @@
 // Logic giao việc độc lập với HTTP, React và môi trường Worker.
 import { MEMO_HELP, memoCommand, memoOn } from '@/lib/zalo/memo';
 import { logMessage, type ChatKind } from '@/lib/zalo/zalo-chat';
+import { REPORT_SCHEDULE_KEY, bossScheduleText, parseReportSchedule } from '@/lib/zalo/report-schedule';
 export const STATUS_LABELS = { moi: 'Mới giao', da_nhan: 'Đã nhận', dang_lam: 'Đang triển khai', xong: 'Đã hoàn thành', chua_xong: 'Chưa hoàn thành', huy: 'Đã huỷ' } as const;
 export type Status = keyof typeof STATUS_LABELS;
 // 'ngoai' = người nhận ngoài web (anh Vũ duyệt 10/12/2026): chỉ nhận báo cáo Zalo theo gói, không tài khoản web, không team, không nhận việc / họp.
@@ -306,7 +307,7 @@ export async function handleZaloUpdate(db: D1Database, update: unknown, send: Za
     if (result.ok && result.contact.kind === 'ngoai') {
       await auditNgoai(db, { action: 'giao-viec.ngoai.gan-zalo', target: result.contact.id, detail: `Người nhận ngoài đã gắn Zalo: ${result.contact.name}` }, now);
       await reply('Đã nối Zalo. ' + NGOAI_REPLY);
-    } else if (result.ok) await reply('Đã nối Zalo với hệ thống giao việc.\n' + formatHelp(result.contact.kind) + (result.contact.kind === 'boss' ? `\n\n${MEMO_HELP}\n\nKPI: set kpi · xem kpi · hoàn tác kpi\nBáo cáo sếp gửi lúc 8h (2 báo cáo), 12h, 17h, 22h.` : ''));
+    } else if (result.ok) await reply('Đã nối Zalo với hệ thống giao việc.\n' + formatHelp(result.contact.kind) + (result.contact.kind === 'boss' ? `\n\n${MEMO_HELP}\n\nKPI: set kpi · xem kpi · hoàn tác kpi\n${bossScheduleText(parseReportSchedule((await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(REPORT_SCHEDULE_KEY).first<{ value: string }>())?.value))}` : ''));
     else if (!result.silent) await reply('Mã nối sai hoặc đã hết hạn.');
     return;
   }

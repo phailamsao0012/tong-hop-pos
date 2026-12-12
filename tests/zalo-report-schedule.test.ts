@@ -8,7 +8,7 @@ import { loginAs, logout } from './support/session';
 import { maybeZaloTick } from '../lib/zalo/zalo-tick';
 import { createTask, readZaloSetting, saveContact, writeZaloSetting, DEFAULT_ZALO_SETTINGS, type Contact } from '../lib/zalo/zalo-work';
 import {
-  DEFAULT_REPORT_SCHEDULE as D, REPORT_SCHEDULE_KEY, TIME_OPTIONS, hiddenSections, legacySlotKey, parseReportSchedule, previousTime, repeatLabel,
+  DEFAULT_REPORT_SCHEDULE as D, REPORT_SCHEDULE_KEY, TIME_OPTIONS, bossScheduleText, hiddenSections, legacySlotKey, parseReportSchedule, previousTime, repeatLabel,
   runsOn, timeKey, timeLabel, validateReportSchedule, type ReportSchedule,
 } from '../lib/zalo/report-schedule';
 import { GET, PUT } from '../app/api/giao-viec/bao-cao/route';
@@ -274,4 +274,10 @@ void test('API Cài đặt báo cáo: lưu số phút nhắc họp chung với D
     assert.equal((await put({ schedule: D, morningBrief: true, slotReports: true, remindBeforeMeetingMin: 0 })).status, 400);
     assert.equal((await put({ schedule: D, morningBrief: true, slotReports: true, remindBeforeMeetingMin: 'nửa tiếng' })).status, 400);
   } finally { logout(); }
+});
+
+void test('tin nối Zalo của sếp ghi lịch báo cáo sếp theo Cài đặt báo cáo, không ghi cứng lịch cũ (12/12/2026)', () => {
+  assert.equal(bossScheduleText(D), 'Báo cáo sếp gửi lúc 8h, 10h, 12h, 15h, 17h, 22h; tổng kết hôm qua lúc 9h30.');
+  assert.equal(bossScheduleText({ ...D, boss: { ...D.boss, times: ['08:00', '17:30'], yesterdayTime: null } }), 'Báo cáo sếp gửi lúc 8h, 17h30.');
+  assert.equal(bossScheduleText({ ...D, boss: { ...D.boss, send: false } }), 'Báo cáo sếp đang tắt.');
 });
