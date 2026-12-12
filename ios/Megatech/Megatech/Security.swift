@@ -22,12 +22,15 @@ import LocalAuthentication
         UserDefaults.standard.removeObject(forKey: "thp_lock_grace")
     }
     static var biometryName: String { Biometric.name }
+    /// Bản thử "M Test" (bundle .test, chỉ cài qua wifi lên máy anh Vũ): bỏ khoá Face ID để Mac điều khiển qua Phản chiếu iPhone
+    /// so thao tác chat (Face ID không chạy qua Phản chiếu). Anh duyệt 12/12/2026 23h10 "ok bỏ khóa". Bản MEGATECH chính vẫn khoá như cũ.
+    static let testBuild = Bundle.main.bundleIdentifier?.hasSuffix(".test") == true
     /// Vào nền khi đang đăng nhập → khoá ngay, để cả ảnh chụp màn đa nhiệm cũng chỉ thấy màn khoá.
     func phaseChanged(_ p: ScenePhase, signedIn: Bool) {
         phase = p
         guard p == .background else { return }
         backgrounds += 1
-        if signedIn { locked = true }
+        if signedIn && !Self.testBuild { locked = true }
     }
     /// Mở khoá nếu từ lúc bắt đầu xác thực (`since` = backgrounds lúc đó) app chưa vào nền lần nào.
     @discardableResult func unlock(since: Int) -> Bool {

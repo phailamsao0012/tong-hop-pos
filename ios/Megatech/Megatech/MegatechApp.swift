@@ -138,6 +138,8 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
         if let t = ProcessInfo.processInfo.environment["MEGATECH_SESSION"], !t.isEmpty, SessionStore.token == nil { SessionStore.token = t }
         #endif
         state = .signedOut
+        // Bản thử M Test: còn phiên thì vào thẳng, không qua màn "Chào mừng trở lại" (xem AppLock.testBuild).
+        if AppLock.testBuild && SessionStore.hasSession { await restore() }
     }
     /// celebrate: linh vật vui ngay khi xác thực xong, trong lúc chờ phiên (thường đã tải sẵn lúc hộp Face ID đang hiện);
     /// không chờ thêm nhịp nào: phiên về là vào app ngay (kế hoạch 1.2c, linh vật không chặn việc vào app).
