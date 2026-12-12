@@ -160,30 +160,69 @@ struct DeptProgressCard: View {
         .background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
         .accessibilityElement(children: .combine)
     }
+    /// Giao diện 2.0: băng rôn xanh, 3 vòng KPI tháng nằm ngang (kiểu Apple Fitness). Vòng = số đã đạt ÷ KPI tháng.
+    private func ringColor(_ dept: CompanyDept) -> Color {
+        switch dept {
+        case .cskh: return Color(red: 0x7D / 255, green: 0xD3 / 255, blue: 0xFC / 255)
+        case .mkt: return Color(red: 0xFC / 255, green: 0xD3 / 255, blue: 0x4D / 255)
+        default: return Kit20.mint
+        }
+    }
+    private func ringCell(_ dept: CompanyDept, _ key: String, _ count: String, _ net: Double) -> some View {
+        let k = kpi(key)
+        let p = k.map { monthView && $0.goal > 0 ? net / $0.goal : 0 } ?? 0
+        return VStack(spacing: 5) {
+            MTActivityRing(progress: p, size: 72, lineWidth: 7.5, color: ringColor(dept), track: .white.opacity(0.16),
+                           center: k != nil && monthView ? Fmt.pct0(p * 100) : "—", caption: dept.title)
+                .foregroundStyle(.white)
+            Text(monthView ? money(net) : "—").font(.system(size: 13.5, weight: .bold, design: .rounded)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.6).loadingPlaceholder(thinking)
+            Text(k.map { "KPI \(money($0.goal))" } ?? (sourcesReady ? "Chưa giao KPI" : " "))
+                .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
+            ringStatus(net, k)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(dept.pageTitle) \(count), \(amounts(net, k))")
+    }
+    @ViewBuilder private func ringStatus(_ net: Double, _ k: DeptKpi?) -> some View {
+        if let k, monthView {
+            let ok = net >= k.pace
+            Text(ok ? "✓ Đúng tiến độ" : "▼ Chậm tiến độ").font(.system(size: 10.5, weight: .bold))
+                .foregroundStyle(ok ? Kit20.mint : Color(red: 0xFC / 255, green: 0xA5 / 255, blue: 0xA5 / 255)).lineLimit(1)
+        } else {
+            Text(" ").font(.system(size: 10.5))
+        }
+    }
     var body: some View {
-        VStack(alignment: .leading, spacing: MT.cellGap) {
-            Text("Tiến độ tháng · Ba bộ phận theo tháng").mtFont(.cardHeader).foregroundStyle(Palette.ink)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 6) {
+                Circle().fill(Kit20.mint).frame(width: 6, height: 6)
+                Text("TIẾN ĐỘ THÁNG · BA BỘ PHẬN").font(.system(size: 10.5, weight: .bold)).tracking(0.6).foregroundStyle(.white.opacity(0.82))
+            }
             if !monthView {
-                Text("Chọn kỳ Tháng này để so số đã đạt với KPI tháng.").mtFont(.caption).foregroundStyle(Palette.muted)
+                Text("Chọn kỳ Tháng này để so số đã đạt với KPI tháng.").mtFont(.caption).foregroundStyle(.white.opacity(0.8))
             }
             if let d = data {
-                row(.sale, "sale", "\(Fmt.int(d.sale.orders)) đơn chốt", d.sale.net)
-                row(.cskh, "cskh", "\(Fmt.int(d.cskh.orders)) đơn chốt", d.cskh.net)
-                row(.mkt, "mkt", "\(Fmt.int(mkt?.closed ?? d.mkt.orders)) đơn XN", mkt?.net ?? d.mkt.net)
+                HStack(alignment: .top, spacing: 8) {
+                    ringCell(.sale, "sale", "\(Fmt.int(d.sale.orders)) đơn chốt", d.sale.net)
+                    ringCell(.cskh, "cskh", "\(Fmt.int(d.cskh.orders)) đơn chốt", d.cskh.net)
+                    ringCell(.mkt, "mkt", "\(Fmt.int(mkt?.closed ?? d.mkt.orders)) đơn XN", mkt?.net ?? d.mkt.net)
+                }
                 if !pos.isEmpty {
                     Text("KPI của \(PosBreakdown.short[pos] ?? pos) = cộng KPI từng người của POS này."
                          + (multiPos > 0 ? " \(multiPos) người làm nhiều POS: KPI người chưa chia theo POS nên đang tính đủ." : ""))
-                        .mtFont(.caption).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                        .mtFont(.caption).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
                 }
                 if let failText {
-                    Text("Chưa tải được KPI team: \(failText)").mtFont(.caption).foregroundStyle(Palette.warn)
+                    Text("Chưa tải được KPI team: \(failText)").mtFont(.caption).foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                Skeleton(height: 44); Skeleton(height: 44); Skeleton(height: 44)
+                Skeleton(height: 120)
             }
         }
-        .padding(MT.cardPad).frame(maxWidth: .infinity, alignment: .leading).cardSurface()
+        .frame(maxWidth: .infinity, alignment: .leading).brandBanner()
         .task(id: "\(ym)|\(pos.isEmpty)") { await load() }
         .pullToReload { await load(force: true) }
     }
