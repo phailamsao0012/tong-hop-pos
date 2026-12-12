@@ -88,7 +88,7 @@ final class UnlockPrefetch: @unchecked Sendable {
             return out
         case .overview, .home:
             return HomeSources(me).paths(day: VNDate.string(.now), pos: NavMemory.pos)
-        case .orders, .depts, .more:
+        case .orders, .depts, .more, .chat, .contacts:
             return []
         }
     }

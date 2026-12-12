@@ -16,8 +16,10 @@ extension API {
         try await request("/api/auth/signup/verify", method: "POST", body: ["challengeId": challengeId, "code": code])
     }
     /// B2: token Apple + nonce gốc (Apple chỉ nhận bản băm SHA-256 của nonce). Tên chỉ có ở lần đầu người dùng cho phép.
-    static func apple(identityToken: String, nonce: String, name: String?, remember: Bool) async throws -> LoginStep {
+    static func apple(identityToken: String, nonce: String, name: String?, authorizationCode: String?, remember: Bool) async throws -> LoginStep {
         var body: [String: Any] = ["identityToken": identityToken, "nonce": nonce, "remember": remember]
+        // Mã một lần để máy chủ đổi lấy refresh token, dùng thu hồi khi xoá tài khoản (Apple bắt buộc).
+        if let authorizationCode, !authorizationCode.isEmpty { body["authorizationCode"] = authorizationCode }
         if let name, !name.isEmpty { body["name"] = name }
         return try await request("/api/auth/apple", method: "POST", body: body)
     }
@@ -129,7 +131,8 @@ struct SocialLoginButtons: View {
             }
             let name = [c.fullName?.familyName, c.fullName?.middleName, c.fullName?.givenName].compactMap { $0 }.joined(separator: " ")
             working = true; defer { working = false }
-            do { await handle(try await API.apple(identityToken: token, nonce: nonce, name: name, remember: remember)) }
+            let code = c.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
+            do { await handle(try await API.apple(identityToken: token, nonce: nonce, name: name, authorizationCode: code, remember: remember)) }
             catch let e as API.APIError where e.status == 404 || e.status == 405 { fail("Máy chủ chưa bật Đăng nhập bằng Apple.") }
             catch { fail(error.localizedDescription) }
         }

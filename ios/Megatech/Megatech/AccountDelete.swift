@@ -7,10 +7,11 @@ import AuthenticationServices
 // Chỉ đăng nhập bằng Google: máy chủ chỉ nhận khi phiên vừa đăng nhập trong 10 phút, không thì báo đăng nhập lại.
 
 extension API {
-    static func deleteAccount(password: String?, appleToken: String? = nil, nonce: String? = nil) async throws {
+    static func deleteAccount(password: String?, appleToken: String? = nil, nonce: String? = nil, authorizationCode: String? = nil) async throws {
         var body: [String: Any] = ["confirm": "XOA"]
         if let password, !password.isEmpty { body["password"] = password }
         if let appleToken { body["identityToken"] = appleToken; body["nonce"] = nonce ?? "" }
+        if let authorizationCode, !authorizationCode.isEmpty { body["authorizationCode"] = authorizationCode }
         _ = try await request("/api/auth/delete-account", method: "POST", body: body) as AnyDecodable
     }
 }
@@ -79,15 +80,15 @@ struct DeleteAccountView: View {
             guard let c = a.credential as? ASAuthorizationAppleIDCredential, let t = c.identityToken, let token = String(data: t, encoding: .utf8) else {
                 error = "Apple không trả mã xác nhận. Thử lại."; return
             }
-            await run(password: nil, appleToken: token)
+            await run(password: nil, appleToken: token, code: c.authorizationCode.flatMap { String(data: $0, encoding: .utf8) })
         }
     }
 
-    @MainActor private func run(password: String?, appleToken: String? = nil) async {
+    @MainActor private func run(password: String?, appleToken: String? = nil, code: String? = nil) async {
         busy = true; defer { busy = false }
         error = nil
         do {
-            try await API.deleteAccount(password: password, appleToken: appleToken, nonce: appleToken == nil ? nil : nonce)
+            try await API.deleteAccount(password: password, appleToken: appleToken, nonce: appleToken == nil ? nil : nonce, authorizationCode: code)
             await auth.forgetAccount()
             auth.notice = "Đã xoá tài khoản."
         } catch let e as API.APIError where e.status == 404 || e.status == 405 {
