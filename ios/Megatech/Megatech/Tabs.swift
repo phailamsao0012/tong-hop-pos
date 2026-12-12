@@ -709,6 +709,8 @@ struct MoreHome: View {
                         if WidgetProbeBridge.installed { WidgetDiagnosticsRow() }
                         Button { Task { await auth.logout() } } label: { MoreButtonLabel(title: "Đăng xuất", danger: true) }
                             .buttonStyle(MTPressStyle())
+                        NavigationLink { DeleteAccountView() } label: { MoreButtonLabel(title: "Xoá tài khoản", danger: true) }
+                            .buttonStyle(MTPressStyle())
                     }
                 }
                 PrivacyRow()
