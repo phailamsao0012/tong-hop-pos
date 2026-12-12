@@ -115,15 +115,18 @@ Máy chủ → app:
 
 ## 9a. Kiểm duyệt ảnh, link, tệp (anh 12/12/2026 22h23, máy quét chạy trên PC, 0 đồng)
 **Ảnh / video**
-- Quét lúc tải lên (`POST /api/tep`), trước khi tin tới người nhận. Máy quét là tiến trình riêng trên PC: `scripts/pc/quet-anh/` (Python + ONNX Runtime CPU, mô hình NudeNet cho khoả thân/khiêu dâm). Ảnh không ra khỏi PC. Máy chủ chat gọi `POST http://127.0.0.1:8796/quet` (thân = byte ảnh), nhận `{ scores: { khieu_dam, mau_me, bao_luc, vu_khi } }` (0–1). Đổi sang mô hình khác chỉ cần giữ hợp đồng này.
-- Ngưỡng (cài ở `CHAT_SCAN_THRESHOLDS`, mặc định): điểm ≥ 0,85 = **chắc chắn xấu**; 0,5–0,85 = **không chắc**; < 0,5 = sạch.
+- Quét lúc tải lên (`POST /api/tep`), trước khi tin tới người nhận. Máy quét là tiến trình riêng trên PC: `scripts/pc/quet-anh/` (Python + ONNX Runtime CPU, 1 luồng, tải mô hình 1 lần lúc khởi động: NudeNet 320n cho khoả thân/khiêu dâm; CLIP ViT-B/32 hỏi theo nhãn (zero-shot) cho máu me, bạo lực, vũ khí, so với nhóm nhãn "bình thường" của công ty: trại lợn/gà, ao cá, bao cám, thịt ở chợ, dao bếp, ảnh màn hình, hoá đơn). Ảnh không ra khỏi PC. Máy chủ chat gọi `POST http://127.0.0.1:8796/quet` (thân = byte ảnh), nhận `{ scores: { khieu_dam, mau_me, bao_luc, vu_khi } }` (0–1). Đổi sang mô hình khác chỉ cần giữ hợp đồng này.
+- Ngưỡng (cài ở `CHAT_SCAN_THRESHOLDS`, mặc định): điểm ≥ 0,85 = **chắc chắn xấu**; 0,4–0,85 = **không chắc**; < 0,4 = sạch (thận trọng: không chắc thì vào hàng chờ). Thiếu điểm nào cũng coi là không chắc.
 - Chắc chắn xấu → tin bị chặn: người nhận không thấy gì, người gửi thấy "Ảnh bị chặn" (`Message.moderation = "chan"`). Băm SHA-256 ảnh vào danh sách chặn: tải lại / chuyển tiếp đúng ảnh đó bị chặn ngay lúc tải lên.
 - Không chắc → người nhận thấy ô mờ "Đang chờ kiểm" (`moderation = "cho-kiem"`; `/tep` trả 423 cho người khác người gửi), vào hàng chờ chủ hệ thống ở Cài đặt → Tài khoản → Báo cáo tin nhắn → **Ảnh chờ kiểm**: Cho qua (gỡ mờ, phát `tin-doi`) / Chặn (như chắc chắn xấu).
 - Máy quét không chạy / lỗi → coi như không chắc (vào hàng chờ), không cho lọt.
 - Video: app gửi kèm ảnh khung đầu (`thumb`); quét ảnh khung đó; không có khung → chờ kiểm.
 - Bị chặn ảnh 3 lần trong một ngày (giờ VN) → tự khoá gửi ảnh/video; chủ hệ thống mở ở cùng trang. Gửi khi đang khoá → 403 "Tài khoản đang bị khoá gửi ảnh."
-- RAM/CPU ước tính: máy quét ~400–600 MB RAM, ~0,2–0,4 giây/ảnh trên 1 nhân CPU (ảnh đã nén 1600 px); ~60 người, vài trăm ảnh/ngày → dưới 2 phút CPU/ngày. Ưu tiên thấp (BelowNormal).
-- Giới hạn đợt 1: NudeNet chỉ nhận khoả thân/khiêu dâm; máu me, bạo lực, vũ khí cần mô hình thứ hai (ví dụ CLIP ONNX hỏi theo nhãn) — cắm vào cùng hợp đồng `scores`, chưa có thì các điểm đó = 0.
+- RAM/CPU ước tính: máy quét ~500–700 MB RAM (đỉnh lúc khởi động ~900 MB; PC 16 GB đang dùng ~12 GB nên vẫn còn chỗ), ~0,3–0,6 giây/ảnh trên 1 nhân CPU; ~60 người, vài trăm ảnh/ngày → vài phút CPU/ngày. Máy chủ chat chỉ gửi 1 ảnh một lúc sang máy quét. Ưu tiên thấp (BelowNormal). Chạy: `scripts/pc/chay-quet-anh.ps1` (lần đầu `-CaiDat`: cài onnxruntime, tokenizers, numpy, pillow bằng pip và tải ~600 MB mô hình bằng `tai_mo_hinh.py`).
+- Máy quét tắt → trang Báo cáo tin nhắn hiện "Máy quét ảnh đang tắt"; người gửi thấy ảnh của mình kèm nhãn "Ảnh đang chờ kiểm" (app đọc `moderation = "cho-kiem"` trên tin của chính mình).
+- Báo nhầm dễ gặp: ảnh mổ lợn/gà, thịt ở chợ, vết thương vật nuôi có thể bị xếp "không chắc" (vào hàng chờ, chủ hệ thống bấm Cho qua). Ngưỡng chỉnh ở `CHAT_SCAN_THRESHOLDS` mà không cần build lại.
+- Hợp đồng cho app iOS: tin của mình có `moderation:"cho-kiem"` → hiện ảnh kèm nhãn "Ảnh đang chờ kiểm"; `"chan"` → ô "Ảnh bị chặn". Tin người khác `"cho-kiem"` → ô mờ "Đang chờ kiểm" (không tải ảnh, `/tep` trả 423). Tải lên trả 422 "Ảnh bị chặn" (ảnh trùng băm đã chặn), 403 khi đang khoá gửi ảnh, 400 với đuôi bị cấm / zip có mật khẩu / link rút gọn. Khi chủ hệ thống quyết, WS phát `tin-doi` với tin mới.
+- Bằng chứng: tin/ảnh bị chặn hoặc bị báo cáo giữ 1 năm rồi job đêm xoá.
 
 **Link** (kiểm lúc gửi, `Message.links = [{ url, muc: "quen"|"la" }]`)
 - Danh sách quen (bấm bình thường): posmegatech.com, pancake.vn/pages.fm, drive/docs.google.com, facebook.com/fb.com/messenger.com, zalo.me/zalo.vn, shopee.vn, tiktok.com, youtube.com, apple.com; thêm bằng `CHAT_LINK_ALLOW` (cách nhau dấu phẩy).

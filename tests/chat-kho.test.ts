@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
-import { ChatError, Kho, MAX_TEXT, RULES_VERSION, hasBadWord, newId } from '../chat/lib/kho';
+import { ChatError, Kho, MAX_TEXT, RULES_VERSION, newId } from '../chat/lib/kho';
 
 function setup() {
   let now = Date.parse('2026-12-12T03:00:00Z');
@@ -71,7 +71,7 @@ void test('nhóm: trưởng nhóm đổi tên, thêm bớt, chuyển trưởng n
   assert.equal(kho.room(g, 'u1').muted, false);
 });
 
-void test('chặn, từ cấm, khoá chat', () => {
+void test('chặn, chữ không lọc, khoá chat', () => {
   const { kho } = setup();
   const r = kho.openDirect('u1', 'u2');
   kho.block('u2', 'u1', true);
@@ -79,10 +79,8 @@ void test('chặn, từ cấm, khoá chat', () => {
   assert.equal(status(() => kho.postMessage(r, 'u1', { clientId: 'a', text: 'hi' })), 403);
   assert.equal(status(() => kho.postMessage(r, 'u2', { clientId: 'b', text: 'hi' })), 403);
   kho.block('u2', 'u1', false);
-  kho.setBadWords(['tu xau']);
-  assert.ok(hasBadWord('Đây là TỪ XẤU nhé', ['tu xau']));
-  assert.ok(!hasBadWord('tuxau', ['tu xau']));
-  assert.equal(status(() => kho.postMessage(r, 'u1', { clientId: 'c', text: 'đồ từ xấu' })), 400);
+  // Chữ không lọc (anh 12/12/2026 22h23).
+  assert.equal(kho.postMessage(r, 'u1', { clientId: 'c', text: 'nói gì cũng được' }).created, true);
   kho.lockChat('u1', 1);
   assert.equal(status(() => kho.postMessage(r, 'u1', { clientId: 'd', text: 'ok' })), 403);
 });
@@ -167,4 +165,43 @@ void test('nội quy, báo cáo kèm 5 tin trước/sau, chủ hệ thống xoá
   assert.equal(kho.devices('u1').length, 0);
   assert.equal(kho.room(r, 'u2').members.length, 1);
   assert.equal(kho.listMessages(r, 'u2', {}).messages[0].from.name, 'Tài khoản đã xoá');
+});
+
+void test('kiểm duyệt ảnh: sạch qua, không chắc chờ kiểm (người khác bị 423), xấu chặn + băm, 3 lần/ngày khoá gửi ảnh', () => {
+  const { kho, tick } = setup();
+  const g = kho.createGroup('u1', 'Nhóm', ['u2', 'u3']);
+  const img = (id: string, verdict: 'ok' | 'xau' | 'nghi' | null, sha = id) => {
+    kho.addFile({ id, owner: 'u1', kind: 'anh', name: `${id}.jpg`, mime: 'image/jpeg', size: 10, path: `/x/${id}`, thumbPath: null });
+    if (verdict) kho.setScan(id, sha, verdict, { khieu_dam: 0 });
+    tick(1);
+    return kho.postMessage(g, 'u1', { clientId: `c-${id}`, fileId: id }).message;
+  };
+  assert.equal(img('f_ok', 'ok').moderation, undefined);
+  const pend = img('f_nghi', 'nghi');
+  assert.equal(pend.moderation, 'cho-kiem');
+  assert.equal(kho.fileFor('f_nghi', 'u2'), 'cho-kiem');
+  assert.equal(img('f_chua', null).moderation, 'cho-kiem'); // máy quét tắt: không cho lọt
+  const bad = img('f_xau', 'xau', 'bam-xau');
+  assert.equal(bad.moderation, 'chan');
+  assert.ok(kho.hashBlocked('bam-xau'));
+  assert.ok(!kho.listMessages(g, 'u2', {}).messages.some((m) => m.id === bad.id));
+  assert.ok(kho.listMessages(g, 'u1', {}).messages.some((m) => m.id === bad.id));
+  assert.notEqual(kho.room(g, 'u2').lastMessage?.id, bad.id);
+  assert.equal(kho.fileFor('f_xau', 'u2'), null);
+  assert.equal(status(() => kho.react(bad.id, 'u2', '👍')), 404);
+  assert.equal(kho.pendingImages().length, 2);
+  kho.decideImage(pend.id, 'cho-qua');
+  assert.equal(kho.message(pend.id, 'u2')?.moderation, undefined);
+  assert.notEqual(kho.fileFor('f_nghi', 'u2'), 'cho-kiem');
+  const second = kho.pendingImages()[0].msgId;
+  const out = kho.decideImage(second, 'chan'); // lần chặn thứ 2 trong ngày
+  assert.equal(out.locked, false);
+  assert.equal(kho.message(second, 'u2')?.file, undefined);
+  assert.equal(kho.strike('u1'), true); // lần 3 → khoá
+  assert.equal(status(() => img('f_sau', 'ok')), 403);
+  assert.deepEqual(kho.imageLockedPeople().map((p) => p.uid), ['u1']);
+  kho.unlockImages('u1');
+  assert.equal(img('f_mo', 'ok').moderation, undefined);
+  tick(366 * 86400_000);
+  assert.equal(kho.purgeEvidence().length, 2);
 });

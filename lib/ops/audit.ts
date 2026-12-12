@@ -82,6 +82,7 @@ export function classifyApi(method: string, path: string, search: URLSearchParam
     if (path === '/api/recruit/candidates' && search.get('id')) return { action: 'recruit.view', target };
     // Báo cáo tin nhắn (12/12/2026, luật Apple 1.2): nơi duy nhất chủ hệ thống thấy nội dung tin của người khác, mỗi lần mở đều ghi.
     if (path === '/api/chat/bao-cao') return { action: 'chat.report.view', target };
+    if (path === '/api/chat/kiem-duyet/anh') return { action: 'chat.image.view', target };
     return null;
   }
   const map: [string, string][] = [
@@ -89,7 +90,7 @@ export function classifyApi(method: string, path: string, search: URLSearchParam
     ['/api/targets', 'targets.update'], ['/api/config', 'config.update'], ['/api/connection', 'connection.update'],
     ['/api/telegram', 'telegram.update'], ['/api/sync/scheduler', 'sync.scheduler'], ['/api/sync', 'sync.run'],
     ['/api/import', 'import'], ['/api/backup/restore', 'backup.restore'], ['/api/backup', 'backup.run'], ['/api/presets', 'preset.update'], ['/api/dispatch', 'dispatch.update'], ['/api/sat/hr/approvals', 'hr.decide'],
-    ['/api/chat/bao-cao', 'chat.report.handle'], ['/api/chat/tu-cam', 'chat.badwords.update'],
+    ['/api/chat/bao-cao', 'chat.report.handle'], ['/api/chat/kiem-duyet', 'chat.image.decide'],
   ];
   const hit = map.find(([p]) => path === p || path.startsWith(`${p}/`));
   return { action: hit?.[1] ?? 'api', target };

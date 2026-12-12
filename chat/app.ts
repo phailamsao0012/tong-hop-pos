@@ -1,5 +1,6 @@
 // Máy chủ nhắn tin (plan 2026-12-12-nhan-tin-trong-app, C4–C10): REST mục 6 + sự kiện WebSocket mục 7 + đường nội bộ cho web tổng.
 // Chạy riêng một tiến trình Node (chat/server.ts), DB SQLite riêng, tệp ở thư mục riêng; không chạm DB web tổng.
+import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { copyFile, mkdir, readdir, rm, stat, statfs, writeFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -7,7 +8,8 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { CHAT_SECRET_HEADER, CHAT_TICKET_TTL_MS, chatSecretMatches, verifyChatTicket, type ChatTicket } from '../lib/chat/ve';
 import { Apns, apnsPayload } from './lib/apns';
-import { ChatError, Kho, RULES_VERSION, newId, type Message, type TeamInput } from './lib/kho';
+import { checkLinks, fileProblem, verdictFromScores, type ImageScanner, type Thresholds } from './lib/kiem-duyet';
+import { ChatError, Kho, RULES_VERSION, isVisual, newId, type FileRow, type Message, type TeamInput } from './lib/kho';
 import { boundaryOf, cleanFileName, parseMultipart } from './lib/multipart';
 import { attachWs, type WsConn } from './ws';
 
@@ -31,6 +33,12 @@ export type ChatConfig = {
   timers?: boolean;
   pingMs?: number;
   minFreeBytes?: number;
+  /** Máy quét ảnh trên PC (mục 9a); null = chưa chạy → mọi ảnh vào hàng chờ kiểm. */
+  scanner?: ImageScanner | null;
+  thresholds?: Thresholds;
+  /** Trang quen thêm (CHAT_LINK_ALLOW) và khoá Google Safe Browsing (SAFE_BROWSING_API_KEY, chưa có thì bỏ bước). */
+  linkAllow?: string[];
+  safeBrowsingKey?: string;
 };
 type Conn = WsConn<ChatTicket>;
 
@@ -122,14 +130,43 @@ export function createChatApp(cfg: ChatConfig) {
     return false;
   }
   /** Gửi tin (REST hoặc WS). Trả tin đã lưu; phát 'tin' cho mọi kết nối trong phòng trừ kết nối gửi (nó nhận 'da-nhan'). */
-  function send(uid: string, roomId: string, body: Record<string, unknown>, from?: Conn) {
+  async function send(uid: string, roomId: string, body: Record<string, unknown>, from?: Conn) {
     if (typeof body.clientId === 'string' && limited(uid)) throw new ChatError(429, 'Gửi nhanh quá, chờ vài giây.');
-    const { message, created } = kho.postMessage(roomId, uid, body);
+    // Link (mục 9a): rút gọn / Google báo độc → chặn; link lạ → app cảnh báo vàng. Chữ không lọc.
+    const check = typeof body.text === 'string' ? await checkLinks(body.text, { allow: cfg.linkAllow, safeBrowsingKey: cfg.safeBrowsingKey }) : { links: [] };
+    if (check.error) throw new ChatError(400, check.error);
+    const { message, created } = kho.postMessage(roomId, uid, body, check.links);
     if (created) {
-      toRoom(roomId, { t: 'tin', message }, { except: from });
-      void pushFor(message).catch((e) => console.error('chat apns', e));
+      // Ảnh bị chặn: chỉ người gửi (các máy khác của mình) thấy, không thông báo ai.
+      if (message.moderation === 'chan') toUser(uid, { t: 'tin', message }, from);
+      else {
+        toRoom(roomId, { t: 'tin', message }, { except: from });
+        void pushFor(message).catch((e) => console.error('chat apns', e));
+      }
     }
     return message;
+  }
+
+  // ---------- máy quét ảnh: 1 ảnh một lúc (giới hạn 1 luồng quét trên PC) ----------
+  let scanChain: Promise<unknown> = Promise.resolve();
+  function scanOne(data: Buffer, mime: string) {
+    const run = scanChain.then(() => cfg.scanner!.scan(data, mime), () => cfg.scanner!.scan(data, mime));
+    scanChain = run.catch(() => null);
+    return run;
+  }
+  let scannerSeen: { at: number; on: boolean } = { at: 0, on: false };
+  async function scannerOn() {
+    if (!cfg.scanner) return false;
+    if (clock() - scannerSeen.at > 30_000) scannerSeen = { at: clock(), on: await cfg.scanner.status() };
+    return scannerSeen.on;
+  }
+  /** Tin đổi (cho qua / chặn): gửi mỗi người bản tin theo góc nhìn của họ (tin bị chặn chỉ người gửi thấy nội dung). */
+  function messageChanged(msgId: string, roomId: string) {
+    for (const uid of kho.memberUids(roomId)) { const m = kho.message(msgId, uid); if (m) toUser(uid, { t: 'tin-doi', message: m }); }
+    roomChanged(roomId);
+  }
+  async function purgeEvidence() {
+    for (const f of kho.purgeEvidence()) { await rm(f.path, { force: true }); if (f.thumb_path) await rm(f.thumb_path, { force: true }); }
   }
 
   // ---------- đồng bộ danh bạ, team (C7) ----------
@@ -137,15 +174,14 @@ export function createChatApp(cfg: ChatConfig) {
     try {
       const res = await fetch(`${webUrl}/api/chat-noi-bo/danh-ba`, { headers: { [CHAT_SECRET_HEADER]: cfg.secret }, signal: AbortSignal.timeout(20000) });
       if (!res.ok) throw new Error(`web trả ${res.status}`);
-      const data = await res.json() as { people?: { uid: string; name: string; title: string | null; team: string | null }[]; teams?: TeamInput[]; badWords?: string[] };
+      const data = await res.json() as { people?: { uid: string; name: string; title: string | null; team: string | null }[]; teams?: TeamInput[] };
       applyDirectory(data);
       lastSync = { at: new Date(clock()).toISOString() };
     } catch (e) { lastSync = { at: new Date(clock()).toISOString(), error: String(e instanceof Error ? e.message : e) }; }
     return lastSync;
   }
-  function applyDirectory(data: { people?: { uid: string; name: string; title: string | null; team: string | null }[]; teams?: TeamInput[]; badWords?: string[] }) {
+  function applyDirectory(data: { people?: { uid: string; name: string; title: string | null; team: string | null }[]; teams?: TeamInput[] }) {
     if (Array.isArray(data.people)) kho.syncPeople(data.people.filter((p) => p && typeof p.uid === 'string' && typeof p.name === 'string'));
-    if (Array.isArray(data.badWords)) kho.setBadWords(data.badWords);
     if (Array.isArray(data.teams)) {
       for (const ch of kho.syncTeams(data.teams)) {
         for (const uid of ch.removed) toUser(uid, { t: 'roi-phong', roomId: ch.roomId });
@@ -175,8 +211,20 @@ export function createChatApp(cfg: ChatConfig) {
       if (!IMAGE_MIME.includes(mime)) throw new ChatError(400, 'Ảnh phải là JPEG, PNG, HEIC, WebP hoặc GIF.');
       if (file.data.length > MAX_IMAGE) throw new ChatError(413, 'Ảnh quá 5 MB (app nén trước khi gửi).');
     }
-    const thumb = kind === 'anh' ? parts.find((p) => p.name === 'thumb' && p.filename !== undefined) : undefined;
+    const name = cleanFileName(file.filename ?? 'tep');
+    const problem = fileProblem(name, file.data);
+    if (problem) throw new ChatError(400, problem);
+    const visual = isVisual(mime);
+    const thumb = visual ? parts.find((p) => p.name === 'thumb' && p.filename !== undefined) : undefined;
     if (thumb && thumb.data.length > MAX_THUMB) throw new ChatError(413, 'Ảnh nhỏ quá 512 KB.');
+    // Kiểm duyệt ảnh / video (mục 9a): ảnh từng bị chặn (theo băm) → chặn ngay, kể cả chuyển tiếp; quét trên PC trước khi gửi đi.
+    const sha256 = createHash('sha256').update(file.data).digest('hex');
+    if (visual) {
+      if (kho.imageLocked(uid)) throw new ChatError(403, 'Tài khoản đang bị khoá gửi ảnh, liên hệ quản trị.');
+      if (kho.hashBlocked(sha256)) { kho.strike(uid); throw new ChatError(422, 'Ảnh bị chặn.'); }
+    }
+    const scanTarget = !visual ? null : mime.startsWith('image/') ? file.data : thumb?.data.length ? thumb.data : null;
+    const scores = scanTarget && cfg.scanner ? await scanOne(scanTarget, mime.startsWith('image/') ? mime : 'image/jpeg') : null;
     const id = newId('f', clock());
     const d = new Date(clock());
     const dir = join(cfg.filesDir, String(d.getUTCFullYear()), String(d.getUTCMonth() + 1).padStart(2, '0'));
@@ -186,14 +234,18 @@ export function createChatApp(cfg: ChatConfig) {
     let thumbPath: string | null = null;
     if (thumb?.data.length) { thumbPath = `${path}.nho`; await writeFile(thumbPath, thumb.data); }
     const num = (n: string) => { const v = Number(field(n)); return Number.isFinite(v) && v > 0 && v < 100000 ? Math.round(v) : null; };
-    const name = cleanFileName(file.filename ?? 'tep');
     kho.addFile({ id, owner: uid, kind, name, mime, size: file.data.length, path, thumbPath, width: num('width'), height: num('height') });
+    kho.setScan(id, sha256, visual ? verdictFromScores(scores, cfg.thresholds) : 'ok', scores);
     const width = num('width'), height = num('height');
     return { fileId: id, name, size: file.data.length, mime, ...(width && height ? { width, height } : {}) };
   }
   async function download(res: ServerResponse, uid: string, fileId: string, small: boolean) {
-    const f = kho.fileFor(fileId, uid);
-    if (!f) throw new ChatError(404, 'Không tìm thấy tệp.');
+    const found = kho.fileFor(fileId, uid);
+    if (found === 'cho-kiem') throw new ChatError(423, 'Ảnh đang chờ kiểm.');
+    if (!found) throw new ChatError(404, 'Không tìm thấy tệp.');
+    return streamFile(res, found, small);
+  }
+  async function streamFile(res: ServerResponse, f: FileRow, small: boolean) {
     const path = small && f.thumb_path ? f.thumb_path : f.path;
     const size = (await stat(path)).size;
     res.writeHead(200, {
@@ -250,7 +302,7 @@ export function createChatApp(cfg: ChatConfig) {
         return json(res, 200, kho.room(roomId, uid));
       }
       if (seg[3] === 'tin' && method === 'GET') return json(res, 200, kho.listMessages(roomId, uid, { before: url.searchParams.get('truoc'), after: url.searchParams.get('sau') }));
-      if (seg[3] === 'tin' && method === 'POST') return json(res, 200, send(uid, roomId, await readJson(req)));
+      if (seg[3] === 'tin' && method === 'POST') return json(res, 200, await send(uid, roomId, await readJson(req)));
       if (seg[3] === 'da-xem' && method === 'POST') {
         const b = await readJson(req);
         const msgId = txt(b.msgId);
@@ -319,9 +371,25 @@ export function createChatApp(cfg: ChatConfig) {
       return json(res, 200, { ok: true, lockedUntil: out.lockedUntil });
     }
     if (what === 'dong-bo' && method === 'POST') return json(res, 200, await syncFromWeb());
+    // Kiểm duyệt ảnh (mục 9a): hàng chờ + người bị khoá gửi ảnh + máy quét có chạy không.
+    if (what === 'kiem-duyet' && method === 'GET') return json(res, 200, { images: kho.pendingImages(), locked: kho.imageLockedPeople(), scanner: await scannerOn() });
+    if (what === 'kiem-duyet' && method === 'POST') {
+      const b = await readJson(req);
+      const out = kho.decideImage(txt(b.msgId), txt(b.action));
+      messageChanged(txt(b.msgId), out.roomId);
+      return json(res, 200, { ok: true, locked: out.locked });
+    }
+    if (what === 'mo-khoa-anh' && method === 'POST') { const b = await readJson(req); kho.unlockImages(txt(b.uid)); return json(res, 200, { ok: true }); }
+    const anh = /^anh\/([^/]+)$/.exec(what);
+    if (anh && method === 'GET') {
+      // Chỉ ảnh đang trong diện kiểm duyệt; ảnh trong tin riêng bình thường không mở được từ đây.
+      const f = kho.moderatedFile(decodeURIComponent(anh[1]));
+      if (!f) throw new ChatError(404, 'Không có ảnh này trong hàng kiểm.');
+      return streamFile(res, f, false);
+    }
     if (what === 'tinh-trang' && method === 'GET') {
       const n = (sql: string) => Number((db.prepare(sql).get() as { n: number }).n);
-      return json(res, 200, { online: [...conns.values()].reduce((a, s) => a + s.size, 0), people: n('SELECT COUNT(*) AS n FROM people WHERE active=1'), rooms: n('SELECT COUNT(*) AS n FROM rooms'), messages: n('SELECT COUNT(*) AS n FROM messages'), freeBytes: await freeBytes(), lastSync, apns: !!cfg.apns });
+      return json(res, 200, { online: [...conns.values()].reduce((a, s) => a + s.size, 0), people: n('SELECT COUNT(*) AS n FROM people WHERE active=1'), rooms: n('SELECT COUNT(*) AS n FROM rooms'), messages: n('SELECT COUNT(*) AS n FROM messages'), freeBytes: await freeBytes(), lastSync, apns: !!cfg.apns, scanner: await scannerOn() });
     }
     throw new ChatError(404, 'Không có đường này.');
   }
@@ -377,8 +445,10 @@ export function createChatApp(cfg: ChatConfig) {
       const uid = conn.data.uid, roomId = txt(ev.roomId);
       try {
         if (ev.t === 'gui') {
-          const message = send(uid, roomId, ev, conn);
-          conn.send({ t: 'da-nhan', clientId: message.clientId, message });
+          void send(uid, roomId, ev, conn).then((message) => conn.send({ t: 'da-nhan', clientId: message.clientId, message }), (e: unknown) => {
+            conn.send({ t: 'loi', error: e instanceof ChatError ? e.message : 'Máy chủ nhắn tin gặp lỗi.', ...(typeof ev.clientId === 'string' ? { clientId: ev.clientId } : {}) });
+            if (!(e instanceof ChatError)) console.error('chat ws', e);
+          });
         } else if (ev.t === 'dang-soan') {
           kho.requireMember(roomId, uid);
           toRoom(roomId, { t: 'dang-soan', roomId, uid, name: conn.data.name }, { skipUid: uid });
@@ -431,14 +501,14 @@ export function createChatApp(cfg: ChatConfig) {
       const now = clock(), vn = new Date(now + 7 * 3600_000);
       if (vn.getUTCHours() === 2 && vn.getUTCMinutes() >= 30 && lastBackupDay !== vnDay(now)) {
         lastBackupDay = vnDay(now);
-        void cleanOrphans().then(backup).then((r) => r && console.log(`chat sao lưu ${r.file}, ${r.copied} tệp mới`)).catch((e) => console.error('chat sao lưu', e));
+        void cleanOrphans().then(purgeEvidence).then(backup).then((r) => r && console.log(`chat sao lưu ${r.file}, ${r.copied} tệp mới`)).catch((e) => console.error('chat sao lưu', e));
       }
     }, 60_000));
     for (const t of timers) t.unref();
   }
 
   return {
-    server, kho, db, hub, syncFromWeb, applyDirectory, backup, cleanOrphans,
+    server, kho, db, hub, syncFromWeb, applyDirectory, backup, cleanOrphans, purgeEvidence,
     close() { for (const t of timers) clearInterval(t); hub.close(); cfg.apns?.close(); server.closeAllConnections(); return new Promise<void>((r) => server.close(() => { db.close(); r(); })); },
   };
 }

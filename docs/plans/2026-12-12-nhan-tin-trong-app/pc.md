@@ -33,5 +33,14 @@ Kiểm:
 - `curl https://chat.posmegatech.com/suc-khoe` → `{"ok":true}`
 - Tình trạng (chỉ trên PC): `curl -H "x-chat-secret: <khoá>" http://127.0.0.1:8795/noi-bo/tinh-trang` → số người, phòng, tin, dung lượng ổ còn trống, lần kéo danh bạ gần nhất (không có lỗi).
 
+## 4a. Máy quét ảnh (0 đồng, ảnh không ra khỏi PC)
+Cần Python 3.10+ trên PC. Lần đầu (cài gói pip + tải ~600 MB mô hình vào `C:\thp\quet-anh\mo-hinh`):
+```
+powershell -ExecutionPolicy Bypass -File scripts\pc\chay-quet-anh.ps1 -CaiDat
+```
+Các lần sau bỏ `-CaiDat`. Kiểm: `curl http://127.0.0.1:8796/suc-khoe` → `{"ok": true}`; `/noi-bo/tinh-trang` của máy chủ chat có `scanner: true`.
+RAM ~500–700 MB, 1 luồng CPU, ưu tiên thấp. Máy quét tắt thì ảnh mới vào hàng chờ kiểm, không lọt; trang Báo cáo tin nhắn báo "Máy quét ảnh đang tắt".
+Khoá Safe Browsing (không bắt buộc): thêm dòng `SAFE_BROWSING_API_KEY=...` vào `C:\thp\bi-mat\chat.vars`, cất bản sao trên Drive.
+
 ## 5. Quay lại
 Dừng `chay-chat.ps1`, bỏ dòng ingress `chat.posmegatech.com`. Web tổng không cần quay bản (thiếu máy chủ chat thì 3 route chat trả 503).

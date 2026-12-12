@@ -25,12 +25,25 @@ export type Message = {
   id: string; roomId: string; clientId: string; from: { uid: string; name: string }; at: string; text?: string; file?: FileView;
   replyTo?: { id: string; from: { uid: string; name: string }; text?: string; fileName?: string };
   reactions: Record<string, string[]>; recalled: boolean; editedAt?: string;
+  /** Link trong tin (mục 9a): quen = bấm bình thường, la = app cảnh báo vàng, phải xác nhận. */
+  links?: LinkInfo[];
+  /** Ảnh đang chờ chủ hệ thống kiểm (người nhận thấy ô mờ) / bị chặn (chỉ người gửi thấy tin này). */
+  moderation?: 'cho-kiem' | 'chan';
 };
+export type LinkInfo = { url: string; muc: 'quen' | 'la' };
+export type ScanVerdict = 'ok' | 'xau' | 'nghi';
+/** Bị chặn ảnh từng này lần trong một ngày (giờ VN) thì tự khoá gửi ảnh (anh 12/12/2026). */
+export const IMAGE_STRIKES_LOCK = 3;
+export const EVIDENCE_DAYS = 365;
+const vnDay = (ms: number) => new Date(ms + 7 * 3600_000).toISOString().slice(0, 10);
 export type RoomKind = 'rieng' | 'nhom' | 'team';
 export type Room = {
   id: string; kind: RoomKind; name: string; members: { uid: string; name: string; role: 'truong' | 'thanh-vien' }[];
   lastMessage?: Message; unread: number; muted: boolean; pinned: boolean; pinnedMessages: Message[]; readUpTo: Record<string, string>;
 };
+/** Ảnh hoặc video: đi qua máy quét (mục 9a). */
+export const isVisual = (mime: string) => mime.startsWith('image/') || mime.startsWith('video/');
+export type FileRow = { id: string; owner_uid: string; name: string; mime: string; size: number; path: string; thumb_path: string | null; sha256: string | null; scan: string | null };
 export type TeamInput = { key: string; name: string; uids: string[]; leaderUids: string[] };
 
 const CROCK = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -49,15 +62,6 @@ export function newId(prefix: string, nowMs = Date.now()) {
 
 /** Dòng SQLite của các bảng chat: chỉ có cột chữ / số. */
 type Row = Record<string, string | number | null>;
-
-/** Từ cấm: so không dấu, không phân biệt hoa thường, theo ranh giới từ. */
-export function normalizeVi(s: string) {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
-}
-export function hasBadWord(text: string, words: string[]) {
-  const t = ` ${normalizeVi(text).replace(/[^a-z0-9]+/g, ' ')} `;
-  return words.some((w) => { const n = normalizeVi(w).replace(/[^a-z0-9]+/g, ' ').trim(); return !!n && t.includes(` ${n} `); });
-}
 
 export class Kho {
   constructor(public db: DatabaseSync, private clock: () => number = Date.now) { ensureChatSchema(db); }
@@ -78,7 +82,7 @@ export class Kho {
       ON CONFLICT(uid) DO UPDATE SET name=excluded.name, space=excluded.space, deleted=0, updated_at=excluded.updated_at`, uid, name.slice(0, 80) || 'Không tên', space, this.now());
     if (demo) this.ensureDemoSpace(uid);
   }
-  person(uid: string) { return this.get<{ uid: string; name: string; space: Space; deleted: number; active: number; chat_locked_until: string | null }>('SELECT * FROM people WHERE uid=?', uid); }
+  person(uid: string) { return this.get<{ uid: string; name: string; space: Space; deleted: number; active: number; chat_locked_until: string | null; image_locked: number }>('SELECT * FROM people WHERE uid=?', uid); }
   spaceOf(uid: string): Space { return this.person(uid)?.space ?? 'that'; }
   nameOf(uid: string) { const p = this.person(uid); return !p || p.deleted ? 'Tài khoản đã xoá' : p.name; }
 
@@ -144,12 +148,6 @@ export class Kho {
     this.run('UPDATE people SET chat_locked_until=? WHERE uid=?', until, uid);
     return until;
   }
-  badWords(): string[] { try { return JSON.parse(this.get<{ value: string }>("SELECT value FROM settings WHERE key='bad_words'")?.value ?? '[]'); } catch { return []; } }
-  setBadWords(words: string[]) {
-    const clean = [...new Set(words.map((w) => w.trim()).filter((w) => w && w.length <= 40))].slice(0, 500);
-    this.run("INSERT INTO settings (key,value) VALUES ('bad_words',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", JSON.stringify(clean));
-  }
-
   // ---------- phòng ----------
   private member(roomId: string, uid: string) {
     return this.get<{ role: string; muted: number; pinned: number; read_up_to: string | null }>('SELECT role,muted,pinned,read_up_to FROM room_members WHERE room_id=? AND uid=?', roomId, uid);
@@ -294,15 +292,16 @@ export class Kho {
   }
 
   // ---------- tin ----------
-  private insertMessage(roomId: string, from: string, clientId: string, text: string | null, fileId: string | null, replyTo: string | null) {
+  private insertMessage(roomId: string, from: string, clientId: string, text: string | null, fileId: string | null, replyTo: string | null, extra: { moderation?: string | null; links?: LinkInfo[] } = {}) {
     const id = newId('m', this.clock());
-    this.run('INSERT INTO messages (id,room_id,client_id,from_uid,at,text,file_id,reply_to) VALUES (?,?,?,?,?,?,?,?)', id, roomId, clientId, from, this.now(), text, fileId, replyTo);
-    if (text) this.run('INSERT INTO messages_fts (msg_id,room_id,text) VALUES (?,?,?)', id, roomId, text);
+    this.run('INSERT INTO messages (id,room_id,client_id,from_uid,at,text,file_id,reply_to,moderation,links) VALUES (?,?,?,?,?,?,?,?,?,?)', id, roomId, clientId, from, this.now(), text, fileId, replyTo,
+      extra.moderation ?? null, extra.links?.length ? JSON.stringify(extra.links) : null);
+    if (text && extra.moderation !== 'chan') this.run('INSERT INTO messages_fts (msg_id,room_id,text) VALUES (?,?,?)', id, roomId, text);
     return id;
   }
 
   /** Gửi tin. Trùng clientId của cùng người → trả tin cũ (created=false), không nhân đôi. */
-  postMessage(roomId: string, uid: string, input: { clientId?: unknown; text?: unknown; fileId?: unknown; replyTo?: unknown }): { message: Message; created: boolean } {
+  postMessage(roomId: string, uid: string, input: { clientId?: unknown; text?: unknown; fileId?: unknown; replyTo?: unknown }, links: LinkInfo[] = []): { message: Message; created: boolean } {
     const clientId = typeof input.clientId === 'string' ? input.clientId.trim().slice(0, 64) : '';
     if (!clientId) throw new ChatError(400, 'Thiếu clientId.');
     const dup = this.get<{ id: string; room_id: string }>('SELECT id,room_id FROM messages WHERE from_uid=? AND client_id=?', uid, clientId);
@@ -314,35 +313,46 @@ export class Kho {
     const fileId = typeof input.fileId === 'string' && input.fileId ? input.fileId : null;
     if (!text && !fileId) throw new ChatError(400, 'Tin trống.');
     if (text.length > MAX_TEXT) throw new ChatError(413, `Tin dài quá ${MAX_TEXT} ký tự.`);
-    if (text && hasBadWord(text, this.badWords())) throw new ChatError(400, 'Tin có từ ngữ không phù hợp, sửa lại rồi gửi.');
     if (room.kind === 'rieng') {
       const other = this.memberUids(roomId).find((u) => u !== uid);
       if (other && this.blockedBetween(uid, other)) throw new ChatError(403, 'Không gửi được tin cho người này.');
     }
+    let moderation: 'cho-kiem' | 'chan' | null = null;
     if (fileId) {
-      const f = this.get<{ owner_uid: string; used: number }>('SELECT owner_uid,used FROM files WHERE id=?', fileId);
+      const f = this.get<{ owner_uid: string; used: number; mime: string; scan: string | null }>('SELECT owner_uid,used,mime,scan FROM files WHERE id=?', fileId);
       if (!f || f.owner_uid !== uid) throw new ChatError(400, 'Tệp không hợp lệ, tải lên lại.');
+      // Ảnh / video (mục 9a): quét lúc tải lên; xấu → chặn, không chắc hoặc chưa quét được → chờ chủ hệ thống kiểm.
+      if (isVisual(f.mime)) {
+        if (me?.image_locked) throw new ChatError(403, 'Tài khoản đang bị khoá gửi ảnh, liên hệ quản trị.');
+        moderation = f.scan === 'ok' ? null : f.scan === 'xau' ? 'chan' : 'cho-kiem';
+      }
     }
     const replyTo = typeof input.replyTo === 'string' && input.replyTo ? input.replyTo : null;
     if (replyTo && !this.get('SELECT 1 AS x FROM messages WHERE id=? AND room_id=?', replyTo, roomId)) throw new ChatError(400, 'Tin trích dẫn không có trong cuộc trò chuyện này.');
     const id = this.tx(() => {
-      const id = this.insertMessage(roomId, uid, clientId, text || null, fileId, replyTo);
+      const id = this.insertMessage(roomId, uid, clientId, text || null, fileId, replyTo, { moderation, links });
       if (fileId) this.run('UPDATE files SET used=1 WHERE id=?', fileId);
-      this.run('UPDATE rooms SET last_msg_id=? WHERE id=?', id, roomId);
+      // Tin bị chặn: người khác không thấy, không đổi tin cuối của phòng.
+      if (moderation !== 'chan') this.run('UPDATE rooms SET last_msg_id=? WHERE id=?', id, roomId);
       this.run('UPDATE room_members SET read_up_to=? WHERE room_id=? AND uid=?', id, roomId, uid);
+      if (moderation === 'chan') this.blockImage(id, uid);
       return id;
     });
     return { message: this.message(id, uid)!, created: true };
   }
 
-  message(id: string, _viewer?: string): Message | null {
+  /** viewer: người xem; tin bị chặn chỉ người gửi thấy nội dung (người khác nhận bản rỗng). Không có viewer = bản đầy đủ (nội bộ). */
+  message(id: string, viewer?: string): Message | null {
     const r = this.get<Row>('SELECT m.*, f.name AS f_name, f.size AS f_size, f.mime AS f_mime, f.width AS f_w, f.height AS f_h FROM messages m LEFT JOIN files f ON f.id=m.file_id WHERE m.id=?', id);
-    return r ? this.view(r) : null;
+    return r ? this.view(r, viewer) : null;
   }
-  private view(r: Row): Message {
+  private view(r: Row, viewer?: string): Message {
     const recalled = !!r.recalled_at;
     const msg: Message = { id: String(r.id), roomId: String(r.room_id), clientId: String(r.client_id), from: { uid: String(r.from_uid), name: this.nameOf(String(r.from_uid)) }, at: String(r.at), reactions: {}, recalled };
-    if (!recalled) {
+    if (r.moderation === 'cho-kiem' || r.moderation === 'chan') msg.moderation = r.moderation;
+    const hidden = msg.moderation === 'chan' && viewer !== undefined && viewer !== msg.from.uid;
+    if (!recalled && !hidden) {
+      if (r.links) { try { msg.links = JSON.parse(String(r.links)) as LinkInfo[]; } catch { /* bỏ qua */ } }
       if (r.text) msg.text = String(r.text);
       if (r.file_id && r.f_name) msg.file = { fileId: String(r.file_id), name: String(r.f_name), size: Number(r.f_size), mime: String(r.f_mime), ...(r.f_w ? { width: Number(r.f_w), height: Number(r.f_h) } : {}) };
       for (const x of this.all<{ uid: string; emoji: string }>('SELECT uid,emoji FROM reactions WHERE msg_id=? ORDER BY at', msg.id)) (msg.reactions[x.emoji] ??= []).push(x.uid);
@@ -356,16 +366,16 @@ export class Kho {
 
   listMessages(roomId: string, uid: string, opts: { before?: string | null; after?: string | null }) {
     this.requireMember(roomId, uid);
-    const base = 'SELECT m.*, f.name AS f_name, f.size AS f_size, f.mime AS f_mime, f.width AS f_w, f.height AS f_h FROM messages m LEFT JOIN files f ON f.id=m.file_id WHERE m.room_id=? AND m.removed_by_admin=0';
+    const base = 'SELECT m.*, f.name AS f_name, f.size AS f_size, f.mime AS f_mime, f.width AS f_w, f.height AS f_h FROM messages m LEFT JOIN files f ON f.id=m.file_id WHERE m.room_id=? AND m.removed_by_admin=0 AND (m.moderation IS NOT \'chan\' OR m.from_uid=?)';
     let rows: Row[];
-    if (opts.after) rows = this.all<Row>(`${base} AND m.id>? ORDER BY m.id LIMIT ?`, roomId, opts.after, PAGE + 1);
+    if (opts.after) rows = this.all<Row>(`${base} AND m.id>? ORDER BY m.id LIMIT ?`, roomId, uid, opts.after, PAGE + 1);
     else {
-      rows = opts.before ? this.all<Row>(`${base} AND m.id<? ORDER BY m.id DESC LIMIT ?`, roomId, opts.before, PAGE + 1) : this.all<Row>(`${base} ORDER BY m.id DESC LIMIT ?`, roomId, PAGE + 1);
+      rows = opts.before ? this.all<Row>(`${base} AND m.id<? ORDER BY m.id DESC LIMIT ?`, roomId, uid, opts.before, PAGE + 1) : this.all<Row>(`${base} ORDER BY m.id DESC LIMIT ?`, roomId, uid, PAGE + 1);
     }
     const more = rows.length > PAGE;
     rows = rows.slice(0, PAGE);
     if (!opts.after) rows.reverse();
-    return { messages: rows.map((r) => this.view(r)), more };
+    return { messages: rows.map((r) => this.view(r, uid)), more };
   }
 
   /** Đánh dấu đã xem tới tin msgId (không lùi). Trả true khi có đổi. */
@@ -379,12 +389,12 @@ export class Kho {
   unread(roomId: string, uid: string) {
     const m = this.member(roomId, uid);
     if (!m) return 0;
-    return Number(this.get<{ n: number }>("SELECT COUNT(*) AS n FROM messages WHERE room_id=? AND id>? AND from_uid<>? AND recalled_at IS NULL AND removed_by_admin=0", roomId, m.read_up_to ?? '', uid)?.n ?? 0);
+    return Number(this.get<{ n: number }>("SELECT COUNT(*) AS n FROM messages WHERE room_id=? AND id>? AND from_uid<>? AND recalled_at IS NULL AND removed_by_admin=0 AND moderation IS NOT 'chan'", roomId, m.read_up_to ?? '', uid)?.n ?? 0);
   }
   /** Tổng tin chưa xem (số đỏ trên biểu tượng app). Phòng tắt thông báo không tính. */
   unreadTotal(uid: string) {
     return Number(this.get<{ n: number }>(`SELECT COUNT(*) AS n FROM room_members rm JOIN messages m ON m.room_id=rm.room_id
-      WHERE rm.uid=? AND rm.muted=0 AND m.id>COALESCE(rm.read_up_to,'') AND m.from_uid<>? AND m.recalled_at IS NULL AND m.removed_by_admin=0`, uid, uid)?.n ?? 0);
+      WHERE rm.uid=? AND rm.muted=0 AND m.id>COALESCE(rm.read_up_to,'') AND m.from_uid<>? AND m.recalled_at IS NULL AND m.removed_by_admin=0 AND m.moderation IS NOT 'chan'`, uid, uid)?.n ?? 0);
   }
 
   room(roomId: string, uid: string): Room {
@@ -409,8 +419,8 @@ export class Kho {
 
   // ---------- cảm xúc, thu hồi, ghim, tìm (C6) ----------
   private msgFor(msgId: string, uid: string) {
-    const r = this.get<{ id: string; room_id: string; from_uid: string; at: string; recalled_at: string | null; removed_by_admin: number }>('SELECT id,room_id,from_uid,at,recalled_at,removed_by_admin FROM messages WHERE id=?', msgId);
-    if (!r || r.removed_by_admin) throw new ChatError(404, 'Không tìm thấy tin.');
+    const r = this.get<{ id: string; room_id: string; from_uid: string; at: string; recalled_at: string | null; removed_by_admin: number; moderation: string | null }>('SELECT id,room_id,from_uid,at,recalled_at,removed_by_admin,moderation FROM messages WHERE id=?', msgId);
+    if (!r || r.removed_by_admin || (r.moderation === 'chan' && r.from_uid !== uid)) throw new ChatError(404, 'Không tìm thấy tin.');
     this.requireMember(r.room_id, uid);
     return r;
   }
@@ -467,13 +477,82 @@ export class Kho {
     this.run('INSERT INTO files (id,owner_uid,kind,name,mime,size,path,thumb_path,width,height,at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
       f.id, f.owner, f.kind, f.name, f.mime, f.size, f.path, f.thumbPath, f.width ?? null, f.height ?? null, this.now());
   }
-  /** Tệp được tải khi người xem là chủ tệp, hoặc ở trong phòng có tin chứa tệp (tin chưa thu hồi). */
-  fileFor(fileId: string, uid: string) {
-    const f = this.get<{ id: string; owner_uid: string; name: string; mime: string; size: number; path: string; thumb_path: string | null }>('SELECT * FROM files WHERE id=?', fileId);
+  /** Tệp được tải khi người xem là chủ tệp, hoặc ở trong phòng có tin chứa tệp (tin chưa thu hồi, không bị chặn).
+   *  Ảnh đang chờ kiểm: người khác người gửi nhận 'cho-kiem' (máy chủ trả 423, app hiện ô mờ). */
+  fileFor(fileId: string, uid: string): FileRow | 'cho-kiem' | null {
+    const f = this.get<FileRow>('SELECT * FROM files WHERE id=?', fileId);
     if (!f) return null;
     if (f.owner_uid === uid) return f;
-    const ok = this.get(`SELECT 1 AS x FROM messages m JOIN room_members rm ON rm.room_id=m.room_id AND rm.uid=? WHERE m.file_id=? AND m.recalled_at IS NULL`, uid, fileId);
-    return ok ? f : null;
+    const rows = this.all<{ moderation: string | null }>('SELECT m.moderation FROM messages m JOIN room_members rm ON rm.room_id=m.room_id AND rm.uid=? WHERE m.file_id=? AND m.recalled_at IS NULL AND m.removed_by_admin=0', uid, fileId);
+    if (rows.some((r) => !r.moderation)) return f;
+    return rows.some((r) => r.moderation === 'cho-kiem') ? 'cho-kiem' : null;
+  }
+
+  // ---------- kiểm duyệt ảnh (mục 9a) ----------
+  setScan(fileId: string, sha256: string, verdict: ScanVerdict, scores: unknown) {
+    this.run('UPDATE files SET sha256=?, scan=?, scan_scores=? WHERE id=?', sha256, verdict, JSON.stringify(scores ?? null), fileId);
+  }
+  hashBlocked(sha256: string) { return !!this.get('SELECT 1 AS x FROM blocked_hashes WHERE sha256=?', sha256); }
+  imageLocked(uid: string) { return !!this.person(uid)?.image_locked; }
+  /** Ghi một lần bị chặn ảnh (ngày giờ VN); đủ 3 lần trong ngày thì khoá gửi ảnh. Trả true khi vừa bị khoá. */
+  strike(uid: string) {
+    const day = vnDay(this.clock());
+    this.run('INSERT INTO image_strikes (uid,day,n) VALUES (?,?,1) ON CONFLICT(uid,day) DO UPDATE SET n=n+1', uid, day);
+    const n = Number(this.get<{ n: number }>('SELECT n FROM image_strikes WHERE uid=? AND day=?', uid, day)?.n ?? 0);
+    if (n >= IMAGE_STRIKES_LOCK && !this.imageLocked(uid)) { this.run('UPDATE people SET image_locked=1 WHERE uid=?', uid); return true; }
+    return false;
+  }
+  private blockHashOf(msgId: string) {
+    const sha = this.get<{ sha256: string | null }>('SELECT f.sha256 FROM messages m JOIN files f ON f.id=m.file_id WHERE m.id=?', msgId)?.sha256;
+    if (sha) this.run('INSERT OR IGNORE INTO blocked_hashes (sha256,msg_id,at) VALUES (?,?,?)', sha, msgId, this.now());
+  }
+  /** Ảnh bị chặn: băm vào danh sách chặn (tải lại / chuyển tiếp bị chặn), tính một lần cho người gửi. */
+  private blockImage(msgId: string, uid: string) { this.blockHashOf(msgId); this.strike(uid); }
+  /** Hàng chờ kiểm của chủ hệ thống: ảnh không chắc, hoặc máy quét tắt lúc gửi. */
+  pendingImages() {
+    return this.all<Row>(`SELECT m.id, m.room_id, m.from_uid, m.at, f.id AS file_id, f.name, f.mime, f.size, f.scan, f.scan_scores FROM messages m JOIN files f ON f.id=m.file_id
+      WHERE m.moderation='cho-kiem' AND m.recalled_at IS NULL AND m.removed_by_admin=0 ORDER BY m.id LIMIT 200`).map((r) => ({
+      msgId: String(r.id), roomId: String(r.room_id), from: { uid: String(r.from_uid), name: this.nameOf(String(r.from_uid)) }, at: String(r.at),
+      file: { fileId: String(r.file_id), name: String(r.name), mime: String(r.mime), size: Number(r.size) },
+      scanned: r.scan === 'nghi', scores: r.scan_scores ? JSON.parse(String(r.scan_scores)) as unknown : null,
+    }));
+  }
+  /** Ảnh của tin đang trong diện kiểm duyệt (chờ kiểm / đã chặn): chỉ những ảnh này chủ hệ thống được mở xem. */
+  moderatedFile(msgId: string) {
+    return this.get<FileRow>("SELECT f.* FROM messages m JOIN files f ON f.id=m.file_id WHERE m.id=? AND m.moderation IN ('cho-kiem','chan')", msgId) ?? null;
+  }
+  decideImage(msgId: string, action: string) {
+    const r = this.get<{ from_uid: string; room_id: string; moderation: string | null }>('SELECT from_uid,room_id,moderation FROM messages WHERE id=?', msgId);
+    if (!r || r.moderation !== 'cho-kiem') throw new ChatError(404, 'Ảnh này không còn trong hàng chờ.');
+    if (action !== 'cho-qua' && action !== 'chan') throw new ChatError(400, 'Thao tác không hợp lệ.');
+    let locked = false;
+    this.tx(() => {
+      if (action === 'cho-qua') { this.run('UPDATE messages SET moderation=NULL WHERE id=?', msgId); return; }
+      this.run("UPDATE messages SET moderation='chan' WHERE id=?", msgId);
+      this.run('DELETE FROM messages_fts WHERE msg_id=?', msgId);
+      this.run('DELETE FROM pins WHERE msg_id=?', msgId);
+      this.run('DELETE FROM reactions WHERE msg_id=?', msgId);
+      this.blockHashOf(msgId);
+      locked = this.strike(r.from_uid);
+      // Tin cuối của phòng đang là ảnh này thì lùi về tin trước đó.
+      const prev = this.get<{ id: string }>("SELECT id FROM messages WHERE room_id=? AND moderation IS NOT 'chan' ORDER BY id DESC LIMIT 1", r.room_id);
+      this.run('UPDATE rooms SET last_msg_id=? WHERE id=? AND last_msg_id=?', prev?.id ?? null, r.room_id, msgId);
+    });
+    return { roomId: r.room_id, from: r.from_uid, locked };
+  }
+  imageLockedPeople() { return this.all<{ uid: string; name: string }>('SELECT uid,name FROM people WHERE image_locked=1 ORDER BY name'); }
+  unlockImages(uid: string) {
+    this.run('UPDATE people SET image_locked=0 WHERE uid=?', uid);
+    this.run('DELETE FROM image_strikes WHERE uid=? AND day=?', uid, vnDay(this.clock()));
+  }
+  /** Bằng chứng giữ 1 năm (anh 12/12/2026): tin bị chặn + báo cáo đã xử lý quá 365 ngày thì xoá; trả đường dẫn tệp để xoá trên đĩa. */
+  purgeEvidence() {
+    const cut = new Date(this.clock() - EVIDENCE_DAYS * 86400_000).toISOString();
+    const rows = this.all<{ id: string; file_id: string | null; path: string | null; thumb_path: string | null }>("SELECT m.id, m.file_id, f.path, f.thumb_path FROM messages m LEFT JOIN files f ON f.id=m.file_id WHERE m.moderation='chan' AND m.at<?", cut);
+    this.tx(() => { for (const r of rows) { this.run('DELETE FROM messages WHERE id=?', r.id); if (r.file_id) this.run('DELETE FROM files WHERE id=?', r.file_id); } });
+    this.run("DELETE FROM reports WHERE status<>'mo' AND at<?", cut);
+    this.run('DELETE FROM image_strikes WHERE day<?', cut.slice(0, 10));
+    return rows.filter((r) => r.path).map((r) => ({ path: r.path!, thumb_path: r.thumb_path }));
   }
   /** Tệp tải lên mà không gửi sau 24 giờ: trả danh sách để máy chủ xoá trên đĩa. */
   orphanFiles() {

@@ -24,3 +24,12 @@ export async function callChat<T>(path: string, init: { method?: string; body?: 
 
 /** Khoá / xoá tài khoản bên web: chat ngắt kết nối (thu-hoi) hoặc xoá người khỏi chat (xoa-nguoi). Lỗi thì thôi (vé tự hết hạn sau 1 giờ). */
 export const tellChat = (what: 'thu-hoi' | 'xoa-nguoi', uid: string) => callChat(what, { body: { uid } }).catch(() => null);
+
+/** Lấy nguyên byte (ảnh trong hàng kiểm) từ máy chủ chat; null khi chat chưa chạy. */
+export async function fetchChatRaw(path: string): Promise<Response | null> {
+  const e = chatEnv();
+  if (!chatConfigured()) return null;
+  const base = (e.CHAT_INTERNAL_URL || 'http://127.0.0.1:8795').replace(/\/+$/, '');
+  try { return await fetch(`${base}/noi-bo/${path}`, { headers: { [CHAT_SECRET_HEADER]: e.CHAT_SHARED_SECRET!.trim() }, signal: AbortSignal.timeout(15000) }); }
+  catch { return null; }
+}

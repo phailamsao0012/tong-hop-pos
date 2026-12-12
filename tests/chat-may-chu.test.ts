@@ -75,7 +75,7 @@ void test('máy chủ chat: nội quy, WS gửi/nhận/đang soạn/đã xem, t�
   const web = createServer((req, res) => {
     if (req.url !== '/api/chat-noi-bo/danh-ba' || req.headers[CHAT_SECRET_HEADER] !== SECRET) { res.writeHead(403).end('{}'); return; }
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ people: [{ uid: 'u1', name: 'Người Một', title: 'Sale', team: 'A' }, { uid: 'u2', name: 'Người Hai', title: null, team: 'A' }, { uid: 'u3', name: 'Người Ba', title: null, team: null }], teams: [{ key: 'wt_a', name: 'Team A', uids: ['u1', 'u2'], leaderUids: ['u1'] }], badWords: ['tu cam'] }));
+    res.end(JSON.stringify({ people: [{ uid: 'u1', name: 'Người Một', title: 'Sale', team: 'A' }, { uid: 'u2', name: 'Người Hai', title: null, team: 'A' }, { uid: 'u3', name: 'Người Ba', title: null, team: null }], teams: [{ key: 'wt_a', name: 'Team A', uids: ['u1', 'u2'], leaderUids: ['u1'] }] }));
   });
   // APNs giả (HTTP/2 không TLS): ghi lại yêu cầu, trả 410 cho thiết bị chết.
   const pushes: { path: string; topic: string; body: string }[] = [];
@@ -142,8 +142,14 @@ void test('máy chủ chat: nội quy, WS gửi/nhận/đang soạn/đã xem, t�
     assert.equal(ack.clientId, 'c1');
     const got = await b.next('tin');
     assert.equal(got.message.text, 'chào');
-    a.ws.send(JSON.stringify({ t: 'gui', roomId: direct.id, clientId: 'c2', text: 'đồ từ cấm' }));
-    assert.equal((await a.next('loi')).clientId, 'c2');
+    // Link: rút gọn bị chặn; link lạ gắn mức 'la' (app cảnh báo vàng), link quen 'quen'.
+    a.ws.send(JSON.stringify({ t: 'gui', roomId: direct.id, clientId: 'c2', text: 'xem bit.ly/abc' }));
+    const err = await a.next('loi');
+    assert.equal(err.clientId, 'c2');
+    assert.match(err.error, /rút gọn/);
+    a.ws.send(JSON.stringify({ t: 'gui', roomId: direct.id, clientId: 'c2b', text: 'https://drive.google.com/x và lạ.vn/y, www.vi-du-la.com' }));
+    assert.deepEqual((await a.next('da-nhan')).message.links.map((l: { muc: string }) => l.muc), ['quen', 'la']);
+    await b.next('tin');
     b.ws.send(JSON.stringify({ t: 'da-xem', roomId: direct.id, msgId: got.message.id }));
     assert.equal((await a.next('da-xem')).msgId, got.message.id);
 

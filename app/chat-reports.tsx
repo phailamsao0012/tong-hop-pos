@@ -2,14 +2,17 @@
 
 // Cài đặt → Tài khoản → Báo cáo tin nhắn (12/12/2026, plan 2026-12-12-nhan-tin-trong-app C9; luật Apple 1.2). Chỉ chủ hệ thống.
 // Đây là chỗ duy nhất chủ hệ thống thấy nội dung tin của người khác, và chỉ phần bị báo cáo (tin đó + 5 tin trước/sau); mỗi lần mở có nhật ký.
-// Bỏ qua / Xoá tin / Xoá tin + khoá nhắn tin người gửi N ngày. Từ cấm: tin có từ này bị chặn khi gửi.
+// Bỏ qua / Xoá tin / Xoá tin + khoá nhắn tin người gửi N ngày. Chữ không lọc (anh 22h23); ảnh máy quét không chắc vào mục Ảnh chờ kiểm (mục 9a).
 import { useEffect, useState } from 'react';
-import { Ban, Check, Trash2 } from 'lucide-react';
+import { Ban, Check, ImageOff, Trash2, Unlock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StatusChip, dt, toast } from './ui-kit';
 import { apiJson } from './api-fetch';
 
 type Line = { id: string; from: { uid: string; name: string }; at: string; text: string | null; fileName: string | null };
+type Pending = { msgId: string; from: { name: string }; at: string; file: { name: string; mime: string }; scanned: boolean; scores: Record<string, number> | null };
+type Moderation = { images: Pending[]; locked: { uid: string; name: string }[]; scanner: boolean };
+const LABEL: Record<string, string> = { khieu_dam: 'khiêu dâm', mau_me: 'máu me', bao_luc: 'bạo lực', vu_khi: 'vũ khí' };
 type Report = { id: string; reporter: { name: string }; reason: string; at: string; snapshot: { target?: Line; before: Line[]; after: Line[] } };
 
 function Lines({ lines, target }: { lines: Line[]; target?: string }) {
@@ -28,14 +31,14 @@ function Lines({ lines, target }: { lines: Line[]; target?: string }) {
 export function ChatReports() {
   const [rows, setRows] = useState<Report[] | null>(null);
   const [down, setDown] = useState<string | null>(null);
-  const [words, setWords] = useState('');
+  const [mod, setMod] = useState<Moderation | null>(null);
   const [days, setDays] = useState(7);
   const [busy, setBusy] = useState(false);
   const fetchAll = () => Promise.all([
     apiJson<{ reports: Report[] }>('/api/chat/bao-cao').then((d) => ({ reports: d.reports, error: null as string | null }), (e: unknown) => ({ reports: null, error: e instanceof Error ? e.message : 'Không tải được.' })),
-    apiJson<{ words: string[] }>('/api/chat/tu-cam').catch(() => ({ words: [] as string[] })),
+    apiJson<Moderation>('/api/chat/kiem-duyet').catch(() => null),
   ]);
-  const apply = ([r, w]: Awaited<ReturnType<typeof fetchAll>>) => { setRows(r.reports); setDown(r.error); setWords(w.words.join(', ')); };
+  const apply = ([r, w]: Awaited<ReturnType<typeof fetchAll>>) => { setRows(r.reports); setDown(r.error); setMod(w); };
   useEffect(() => {
     let alive = true;
     void fetchAll().then((d) => { if (alive) apply(d); });
@@ -48,16 +51,17 @@ export function ChatReports() {
     catch (e) { toast(e instanceof Error ? e.message : 'Không gửi được.', { kind: 'error' }); }
     finally { setBusy(false); }
   };
-  const saveWords = async () => {
+  const decide = async (body: Record<string, string>, done: string) => {
+    if (body.action === 'chan' && !window.confirm('Chặn ảnh này? Người nhận không thấy nữa, người gửi bị tính 1 lần (3 lần/ngày tự khoá gửi ảnh).')) return;
     setBusy(true);
-    try { const d = await apiJson<{ words: string[] }>('/api/chat/tu-cam', 'PUT', { words: words.split(/[,\n]/) }); setWords(d.words.join(', ')); toast(`Đã lưu ${d.words.length} từ cấm.`); }
-    catch (e) { toast(e instanceof Error ? e.message : 'Không lưu được.', { kind: 'error' }); }
+    try { await apiJson('/api/chat/kiem-duyet', 'POST', body); toast(done); apply(await fetchAll()); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Không gửi được.', { kind: 'error' }); }
     finally { setBusy(false); }
   };
   return (
     <section className="mt-5 rounded-xl border border-line bg-surface-2 p-4" aria-labelledby="bao-cao-tin">
       <h3 id="bao-cao-tin" className="flex items-center gap-2 text-[13px] font-semibold text-ink">Báo cáo tin nhắn {rows && rows.length > 0 && <StatusChip tone="red">{rows.length}</StatusChip>}</h3>
-      <p className="mt-1 text-xs text-ink-3">Tin nhân viên báo cáo trong app. Chỉ thấy tin bị báo cáo và 5 tin trước, sau; mỗi lần mở đều ghi nhật ký.</p>
+      <p className="mt-1 text-xs text-ink-3">Tin nhân viên báo cáo và ảnh máy quét chưa chắc. Chỉ thấy phần bị báo cáo / ảnh chờ kiểm; mỗi lần mở đều ghi nhật ký.</p>
       {down && <p className="mt-2 text-xs text-warn">{down}</p>}
       {rows && rows.length === 0 && <p className="mt-2 text-xs text-ink-2">Không có báo cáo nào đang chờ.</p>}
       {rows && rows.length > 0 && (
@@ -80,10 +84,39 @@ export function ChatReports() {
           </ul>
         </>
       )}
-      <label className="mt-3 block text-xs text-ink-2">Từ cấm (cách nhau dấu phẩy; không phân biệt dấu, hoa thường)
-        <textarea value={words} onChange={(e) => setWords(e.target.value)} rows={2} className="mt-1 block w-full min-w-0 rounded-md border border-line bg-surface p-1.5 text-[12.5px]" />
-      </label>
-      <Button size="sm" className="mt-2" disabled={busy} onClick={() => void saveWords()}>Lưu từ cấm</Button>
+      {mod && !mod.scanner && <p className="mt-3 rounded-md border border-line bg-surface px-2 py-1.5 text-xs font-medium text-warn"><ImageOff size={12} className="mr-1 inline" />Máy quét ảnh đang tắt: mọi ảnh mới vào hàng chờ kiểm, người nhận thấy ô mờ tới khi duyệt.</p>}
+      {mod && mod.images.length > 0 && (
+        <div className="mt-3">
+          <h4 className="flex items-center gap-2 text-[12.5px] font-semibold text-ink">Ảnh chờ kiểm <StatusChip tone="orange">{mod.images.length}</StatusChip></h4>
+          <ul className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {mod.images.map((p) => (
+              <li key={p.msgId} className="min-w-0 rounded-md border border-line bg-surface p-2">
+                {/* Ảnh chỉ mở cho chủ hệ thống, qua máy chủ (có nhật ký). */}
+                {/* eslint-disable-next-line next/no-img-element */}
+                <img src={`/api/chat/kiem-duyet/anh?msg=${encodeURIComponent(p.msgId)}`} alt={`Ảnh chờ kiểm của ${p.from.name}`} loading="lazy" className="h-40 w-full rounded object-contain bg-surface-2" />
+                <div className="mt-1.5 truncate text-xs text-ink-2">{p.from.name} · {dt(p.at, true)}</div>
+                <div className="text-xs text-ink-3">{p.scanned && p.scores ? Object.entries(p.scores).filter(([, v]) => v >= 0.2).map(([k, v]) => `${LABEL[k] ?? k} ${Math.round(v * 100)}%`).join(' · ') || 'Điểm thấp' : 'Chưa quét được (máy quét tắt)'}</div>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void decide({ kind: 'anh', msgId: p.msgId, action: 'cho-qua' }, 'Đã cho qua ảnh.')}><Check size={12} />Cho qua</Button>
+                  <Button size="sm" disabled={busy} onClick={() => void decide({ kind: 'anh', msgId: p.msgId, action: 'chan' }, 'Đã chặn ảnh.')}><Ban size={12} />Chặn</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {mod && mod.locked.length > 0 && (
+        <div className="mt-3">
+          <h4 className="text-[12.5px] font-semibold text-ink">Đang bị khoá gửi ảnh (bị chặn 3 lần trong ngày)</h4>
+          <ul className="mt-1 divide-y divide-line">
+            {mod.locked.map((p) => (
+              <li key={p.uid} className="flex items-center justify-between gap-2 py-1.5 text-[12.5px] text-ink">{p.name}
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => void decide({ kind: 'mo-khoa', uid: p.uid }, `Đã mở khoá gửi ảnh cho ${p.name}.`)}><Unlock size={12} />Mở khoá</Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
