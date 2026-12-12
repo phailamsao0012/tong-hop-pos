@@ -9,6 +9,8 @@ BUNDLE=vn.megatech.tonghoppos.test
 echo "→ Tìm iPhone (cáp hoặc wifi)…"
 DEV=$(xcrun devicectl list devices 2>/dev/null | awk '/iPhone/ && /available|connected/ {print $3; exit}')
 if [ -z "$DEV" ]; then echo "✗ Không thấy iPhone. Mở khoá iPhone, cùng wifi với Mac (đã ghép đôi trong Xcode > Devices)."; exit 1; fi
+APP=/tmp/mttest/Build/Products/Debug-iphoneos/Megatech.app
+rm -rf "$APP"  # tránh cài nhầm bản cũ khi build lỗi
 echo "→ Build bản M Test (1–3 phút)…"
 xcodebuild -project Megatech.xcodeproj -scheme Megatech -configuration Debug -destination 'generic/platform=iOS' \
   -derivedDataPath /tmp/mttest -allowProvisioningUpdates \
