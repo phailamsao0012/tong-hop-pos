@@ -4,7 +4,15 @@ import SwiftUI
 /// Đơn hàng (đơn mọi POS theo từng bước), Tổng quan ở giữa và là mặc định (4 bộ phận; chạm bộ phận nào mở chi tiết bộ phận đó),
 /// Phòng ban (danh bạ các phòng), Thêm ngoài cùng bên phải (tiện ích, Cài đặt). Thông báo ở nút chuông thanh đầu, không chiếm ô.
 /// Mở app vào tab cuối cùng đang xem (kế hoạch 1.4; đổi ở Thêm › Cài đặt trên máy này › Mở app vào).
-enum AppTab: String, Hashable { case home, orders, overview, depts, more }
+enum AppTab: String, Hashable {
+    case home, orders, overview, depts, more
+    /// Nhắn tin trong app (anh 12/12/2026): thanh dưới thành Tin nhắn · Báo cáo · Danh bạ · Cá nhân. Báo cáo gồm 4 trang cũ
+    /// (Trang chủ, Đơn hàng, Tổng quan, Phòng ban) chọn bằng thanh trên; Cá nhân là tab Thêm cũ.
+    case chat, contacts
+    var isReport: Bool { self == .home || self == .orders || self == .overview || self == .depts }
+}
+/// Bốn ô của thanh dưới.
+enum MainTab: Hashable { case chat, reports, contacts, me }
 
 /// Tab đang mở, đường đi trong từng tab (mỗi tab giữ trang đang xem của riêng nó), kỳ, POS và nhóm đơn dùng chung (kế hoạch 1.4).
 /// Tất cả nhớ giữa các lần mở app (NavMemory.swift); trang một đơn, một khách thì không.
@@ -24,6 +32,26 @@ enum AppTab: String, Hashable { case home, orders, overview, depts, more }
     var overviewScroll: String?
     /// Đã mở lại đường đi đã lưu (một lần cho mỗi lần vào app).
     @ObservationIgnored var pathsRestored = false
+    /// Trang báo cáo xem gần nhất: bấm lại ô Báo cáo mở đúng trang đó.
+    var reportTab: AppTab = .overview
+    var main: MainTab {
+        get {
+            switch tab {
+            case .chat: return .chat
+            case .contacts: return .contacts
+            case .more: return .me
+            default: return .reports
+            }
+        }
+        set {
+            switch newValue {
+            case .chat: tab = .chat
+            case .contacts: tab = .contacts
+            case .me: tab = .more
+            case .reports: if !tab.isReport { tab = reportTab }
+            }
+        }
+    }
 }
 
 struct RootTabs: View {
@@ -54,14 +82,14 @@ struct RootTabs: View {
         // Đổi "Cách tính" (ở app hoặc trên web) → revision tăng → các tab báo cáo dựng lại và tải số mới.
         let rev = MetricPrefs.shared.revision
         @Bindable var nav = nav
-        TabView(selection: $nav.tab) {
-            HomeFeed().id(rev).modifier(MTRootTabView()).tabItem { Label { Text("Trang chủ") } icon: { Image(systemName: "house.fill") } }.tag(AppTab.home)
-            OrdersHome().id(rev).modifier(MTRootTabView()).tabItem { Label { Text("Đơn hàng") } icon: { Image(systemName: "shippingbox.fill") } }.tag(AppTab.orders)
-            // Tổng quan dùng cùng kiểu icon với bốn tab còn lại.
-            HomeView().id(rev).modifier(MTRootTabView()).tabItem { Label { Text("Tổng quan") } icon: { Image(systemName: "chart.bar.fill") } }.tag(AppTab.overview)
-            DeptsHome().modifier(MTRootTabView()).tabItem { Label { Text("Phòng ban") } icon: { Image(systemName: "building.2.fill") } }.tag(AppTab.depts)
-            MoreHome().modifier(MTRootTabView()).tabItem { Label { Text("Thêm") } icon: { Image(systemName: "ellipsis.circle.fill") } }.tag(AppTab.more)
+        TabView(selection: $nav.main) {
+            ChatHome().modifier(MTRootTabView()).tabItem { Label { Text("Tin nhắn") } icon: { Image(systemName: "bubble.left.and.bubble.right.fill") } }
+                .badge(ChatStore.shared.unreadTotal).tag(MainTab.chat)
+            ReportsHost(rev: rev).modifier(MTRootTabView()).tabItem { Label { Text("Báo cáo") } icon: { Image(systemName: "chart.bar.fill") } }.tag(MainTab.reports)
+            ChatContacts().modifier(MTRootTabView()).tabItem { Label { Text("Danh bạ") } icon: { Image(systemName: "person.2.fill") } }.tag(MainTab.contacts)
+            MoreHome().modifier(MTRootTabView()).tabItem { Label { Text("Cá nhân") } icon: { Image(systemName: "person.crop.circle.fill") } }.tag(MainTab.me)
         }
+        .onChange(of: nav.tab, initial: true) { _, t in if t.isReport { nav.reportTab = t } }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .modifier(MTRootTabView())
         .environment(nav)
@@ -1630,3 +1658,37 @@ struct MktNvScroll: ViewModifier {
     func tap(_ t: String) { target = t; tick += 1 }
 }
 #endif
+
+/// Ô "Báo cáo" của thanh dưới: 4 trang cũ, chọn bằng thanh trên (ẩn khi đã đi sâu vào một trang).
+struct ReportsHost: View {
+    let rev: Int
+    @Environment(AppNav.self) private var nav
+    private static let items: [(AppTab, String)] = [(.home, "Hôm nay"), (.orders, "Đơn hàng"), (.overview, "Tổng quan"), (.depts, "Phòng ban")]
+    private var deep: Bool {
+        switch nav.tab {
+        case .home: return !nav.homePath.isEmpty
+        case .orders: return !nav.ordersPath.isEmpty
+        case .overview: return !nav.overviewPath.isEmpty
+        case .depts: return !nav.deptsPath.isEmpty
+        default: return false
+        }
+    }
+    var body: some View {
+        Group {
+            switch nav.tab.isReport ? nav.tab : nav.reportTab {
+            case .home: HomeFeed().id(rev)
+            case .orders: OrdersHome().id(rev)
+            case .depts: DeptsHome()
+            default: HomeView().id(rev)
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if !deep {
+                Picker("Trang báo cáo", selection: Binding(get: { nav.tab.isReport ? nav.tab : nav.reportTab }, set: { nav.tab = $0 })) {
+                    ForEach(Self.items, id: \.0) { Text($0.1).tag($0.0) }
+                }
+                .pickerStyle(.segmented).padding(.horizontal, 12).padding(.vertical, 6).background(Color.mtSurfaceCard)
+            }
+        }
+    }
+}

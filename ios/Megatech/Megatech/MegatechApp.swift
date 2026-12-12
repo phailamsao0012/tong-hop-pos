@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct MegatechApp: App {
+    /// Thông báo đẩy (nhắn tin trong app): nhận device token, bấm thông báo mở đúng phòng.
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var auth = AuthModel()
     @State private var lock = AppLock()
     @State private var sync = SyncStatus()
@@ -77,7 +79,7 @@ struct MegatechApp: App {
                     AnyView(CoverRoot().environment(auth).environment(lock).environment(intro))
                 }
             }
-            .onChange(of: auth.state) { _, s in if s != .signedIn { approvals.reset(); satellites.reset(); lock.locked = false } }
+            .onChange(of: auth.state) { _, s in if s != .signedIn { approvals.reset(); satellites.reset(); ChatStore.shared.reset(); lock.locked = false } }
             // Chờ duyệt đăng nhập của chính mình (bước hai khi ai đó đăng nhập bằng mật khẩu): hỏi 5 giây một lần khi app đang mở.
             // Cùng vòng này cập nhật số việc chờ của web vệ tinh (tự bỏ qua nếu chưa quá 1 phút; chạy riêng để không chặn việc duyệt).
             .task(id: signedIn && phase == .active && !lock.locked && auth.me?.pending != true) {

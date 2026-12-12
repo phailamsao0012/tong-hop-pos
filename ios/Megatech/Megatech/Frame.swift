@@ -14,7 +14,9 @@ extension AppTab {
         case .orders: return "Đơn hàng"
         case .overview: return "Tổng quan"
         case .depts: return "Phòng ban"
-        case .more: return "Thêm"
+        case .more: return "Cá nhân"
+        case .chat: return "Tin nhắn"
+        case .contacts: return "Danh bạ"
         }
     }
 }
