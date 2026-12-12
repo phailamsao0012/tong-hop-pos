@@ -1263,7 +1263,8 @@ enum DebugTour {
         }
     }
     @MainActor private static func waitTeam(_ ready: () -> Bool) async -> Bool {
-        for _ in 0..<160 {
+        // 2 phút: máy ảo CI chậm, lượt c9edf22 tải số CSKH quá 40 giây dù web ảo không lỗi.
+        for _ in 0..<480 {
             if Task.isCancelled { return false }
             if ready() { return true }
             try? await Task.sleep(for: .milliseconds(250))
