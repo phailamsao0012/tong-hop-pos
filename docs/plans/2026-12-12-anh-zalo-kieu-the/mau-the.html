@@ -1,0 +1,129 @@
+<title>Ảnh báo cáo kiểu thẻ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#eef1f5;--fg:#0e1512;--mut:#64726a;--line:#e3e9e2;--pg:#fff;--g:#186932}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1312;--fg:#e8efe9;--mut:#98a69e;--line:#243029;--pg:#161c19;--g:#7dbe34;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1312;--fg:#e8efe9;--mut:#98a69e;--line:#243029;--pg:#161c19;--g:#7dbe34;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1180px;margin:0 auto;display:grid;gap:18px}
+h1{font-size:22px;margin:0;text-wrap:balance}h2{font-size:17px;margin:0 0 6px;color:var(--g)}.mut{color:var(--mut);font-size:13px}p{margin:0 0 8px}
+.note{background:var(--pg);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px;align-items:start}
+/* thẻ: chép đúng số đo từ mã nguồn ZBS Studio anh gửi, phóng 1,3 lần */
+.c{--a:#0068FF;--a6:#0056D6;--al:#EEF5FF;background:#fff;color:#0f172a;border-radius:21px;border:1px solid rgba(226,232,240,.7);box-shadow:0 1px 2px rgba(15,23,42,.06);overflow:hidden;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.c.green{--a:#186932;--a6:#11522a;--al:#e9f3e1}
+.c .top{display:flex;gap:10px;align-items:center;padding:18px 21px 10px}
+.c .lg{width:36px;height:36px;border-radius:10px;background:var(--a);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.c .nm{flex:1;min-width:0}.c .nm b{display:block;color:var(--a6);font-size:14px;font-weight:700;letter-spacing:.025em;text-transform:uppercase}.c .nm span{display:block;font-size:12.5px;color:#94a3b8;line-height:1;margin-top:3px}
+.c .pill{background:var(--al);color:var(--a6);font-weight:600;font-size:12.5px;border-radius:6px;padding:3px 8px;align-self:center}
+.c h3{margin:0;padding:0 21px;font-size:18px;line-height:1.375;font-weight:700;letter-spacing:-.025em;color:#0f172a;text-transform:uppercase}
+.c .greet{margin:8px 0 0;padding:0 21px 16px;font-size:15.5px;line-height:1.625;color:#475569}.c .greet b{color:#0f172a;font-weight:600}
+.c .rows{margin:0 21px;border-top:1px solid #f1f5f9}
+.c .r{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:15.5px;line-height:1.375}
+.c .rows .r:last-child{border-bottom:0}
+.c .r span{color:#64748b;flex:none;max-width:46%}.c .r b{text-align:right;font-weight:600;color:#0f172a}
+.c .r b.a{color:var(--a6);font-weight:700}.c .r b.up{color:#059669}.c .r b.dn{color:#e11d48}
+.c .sub{font-size:12px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.04em;margin:12px 21px 0}
+.c .b1{margin:16px 21px 0;background:var(--a);color:#fff;border-radius:16px;text-align:center;font-weight:600;font-size:16px;padding:13px 16px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.c .b1::after{content:" ›"}
+.c .b2{margin:10px 21px 21px;background:#f8fafc;border:1px solid rgba(226,232,240,.8);border-radius:16px;text-align:center;font-weight:500;font-size:15.5px;padding:10px 16px;color:#334155}
+.tag{display:inline-block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:6px}
+</style>
+<main>
+<header><h1>5 ảnh báo cáo sếp theo kiểu thẻ anh gửi</h1><p class="mut">Bản 2: chép đúng cỡ chữ, màu, bo góc, khoảng cách từ mã nguồn mẫu anh gửi.</p>
+<p class="mut">Hình mẫu, tên và số đều ảo, chưa sửa web. Bot vẫn gửi ảnh như hiện nay, chỉ đổi cách vẽ ảnh.</p></header>
+
+<div class="note"><b>Giữ đúng kiểu mẫu:</b> ô logo vuông + tên công ty + "Hệ thống báo cáo tự động", nhãn góc phải, tiêu đề chữ in hoa đậm, 1 câu "Kính gửi…", các dòng chỉ số (tên bên trái xám, số bên phải: xanh dương số chính, xanh lá tốt, đỏ xấu), 2 nút cuối thẻ.<br>
+<b>Khác duy nhất:</b> đây là ảnh nên 2 nút chỉ để nhìn, bấm không mở được (Zalo chỉ cho nút thật khi dùng OA). Nút để chữ chỉ đường: "Xem chi tiết: posmegatech.com › Sale".<br>
+Màu: bản mẫu dùng xanh dương Zalo. Cuối trang có 1 thẻ xanh lá logo Megatech để anh so.</div>
+
+<div class="wall">
+
+<div><span class="tag">1 · Tổng quan</span>
+<div class="c"><div class="top"><div class="lg">MG</div><div class="nm"><b>MEGATECH</b><span>Hệ thống báo cáo tự động</span></div><div class="pill">0h–12h</div></div>
+<h3>Báo cáo tổng quan 7 POS ngày 12/12/2026</h3>
+<p class="greet">Kính gửi <b>Anh Nghĩa</b>, hệ thống gửi kết quả kinh doanh từ <b>0h đến 12h</b> hôm nay.</p>
+<div class="rows">
+<div class="r"><span>Doanh số chốt</span><b class="a">412.600.000 đ</b></div>
+<div class="r"><span>So với KPI ngày</span><b class="up">58,2% (vượt tiến độ)</b></div>
+<div class="r"><span>Đơn chốt</span><b>742 đơn</b></div>
+<div class="r"><span>Tỉ lệ hoàn</span><b>4,1%</b></div>
+<div class="r"><span>Tỉ lệ huỷ</span><b class="dn">5,6% (cao)</b></div>
+<div class="r"><span>POS dẫn đầu</span><b>Gentadox (31%)</b></div>
+<div class="r"><span>Thời điểm chốt số</span><b>12:00 • 12/12/2026</b></div></div>
+<div class="b1">Xem chi tiết: posmegatech.com</div><div class="b2">Báo cáo tiếp theo lúc 15:00</div></div></div>
+
+<div><span class="tag">2 · Sale</span>
+<div class="c"><div class="top"><div class="lg">MG</div><div class="nm"><b>MEGATECH</b><span>Hệ thống báo cáo tự động</span></div><div class="pill">Sale</div></div>
+<h3>Báo cáo Sale ngày 12/12/2026</h3>
+<p class="greet">Kính gửi <b>Anh Nghĩa</b>, kết quả chốt đơn của <b>5 team Sale</b> từ 0h đến 12h.</p>
+<div class="rows">
+<div class="r"><span>Doanh số Sale</span><b class="a">186.500.000 đ</b></div>
+<div class="r"><span>Số được chia</span><b>903 số</b></div>
+<div class="r"><span>Đơn New chốt</span><b>342 đơn</b></div>
+<div class="r"><span>Tỉ lệ chốt</span><b class="dn">37,9% (dưới 40%)</b></div>
+<div class="r"><span>So cùng giờ hôm qua</span><b class="up">+6,0%</b></div></div>
+<div class="sub">Theo team</div>
+<div class="rows" style="border-top:0">
+<div class="r"><span>Sale HN 2</span><b class="up">47% · 51,0tr</b></div>
+<div class="r"><span>Sale HCM</span><b>46% · 38,2tr</b></div>
+<div class="r"><span>Sale HN 1</span><b class="dn">34% · 46,6tr</b></div></div>
+<div class="b1">Xem chi tiết: posmegatech.com › Sale</div><div class="b2">Người cần kèm: 3 bạn</div></div></div>
+
+<div><span class="tag">3 · Marketing</span>
+<div class="c"><div class="top"><div class="lg">MG</div><div class="nm"><b>MEGATECH</b><span>Hệ thống báo cáo tự động</span></div><div class="pill">Marketing</div></div>
+<h3>Báo cáo Marketing ngày 12/12/2026</h3>
+<p class="greet">Kính gửi <b>Anh Nghĩa</b>, số về và chi phí quảng cáo từ 0h đến 12h.</p>
+<div class="rows">
+<div class="r"><span>Số new về</span><b class="a">486 số</b></div>
+<div class="r"><span>Chi phí quảng cáo</span><b>38.200.000 đ</b></div>
+<div class="r"><span>Chi phí / số</span><b>78.600 đ</b></div>
+<div class="r"><span>Tỉ lệ chốt</span><b class="up">44,0%</b></div>
+<div class="r"><span>ROAS</span><b class="up">4,9</b></div>
+<div class="r"><span>Team dẫn đầu</span><b>MKT 2 (162 số)</b></div>
+<div class="r"><span>Team cần xem</span><b class="dn">MKT 4 (chốt 31%)</b></div></div>
+<div class="b1">Xem chi tiết: posmegatech.com › Marketing</div><div class="b2">Báo cáo tiếp theo lúc 15:00</div></div></div>
+
+<div><span class="tag">4 · CSKH</span>
+<div class="c"><div class="top"><div class="lg">MG</div><div class="nm"><b>MEGATECH</b><span>Hệ thống báo cáo tự động</span></div><div class="pill">CSKH</div></div>
+<h3>Báo cáo CSKH ngày 12/12/2026</h3>
+<p class="greet">Kính gửi <b>Anh Nghĩa</b>, kết quả chăm sóc khách cũ từ 0h đến 12h.</p>
+<div class="rows">
+<div class="r"><span>Doanh số CSKH</span><b class="a">64.100.000 đ</b></div>
+<div class="r"><span>So với KPI ngày</span><b>47,1%</b></div>
+<div class="r"><span>Đơn mua lại</span><b>119 đơn</b></div>
+<div class="r"><span>Cuộc gọi</span><b>812 cuộc</b></div>
+<div class="r"><span>Team dẫn đầu</span><b class="up">CSKH Gà HN (58%)</b></div>
+<div class="r"><span>Người chưa có đơn</span><b class="dn">4 người</b></div></div>
+<div class="b1">Xem chi tiết: posmegatech.com › CSKH</div><div class="b2">Báo cáo tiếp theo lúc 15:00</div></div></div>
+
+<div><span class="tag">5 · Vận đơn</span>
+<div class="c"><div class="top"><div class="lg">MG</div><div class="nm"><b>MEGATECH</b><span>Hệ thống báo cáo tự động</span></div><div class="pill">Vận đơn</div></div>
+<h3>Báo cáo vận đơn ngày 12/12/2026</h3>
+<p class="greet">Kính gửi <b>Anh Nghĩa</b>, tình hình đơn chuyển đi từ 0h đến 12h.</p>
+<div class="rows">
+<div class="r"><span>Đơn chuyển đi</span><b class="a">298 đơn</b></div>
+<div class="r"><span>Doanh số chuyển đi</span><b>171.400.000 đ</b></div>
+<div class="r"><span>Đơn vào Chờ xác nhận</span><b class="dn">64 đơn</b></div>
+<div class="r"><span>Đơn hôm nay</span><b>352 đơn</b></div>
+<div class="r"><span>Người lên đơn nhiều nhất</span><b>Phạm Thu Hà (41)</b></div></div>
+<div class="b1">Xem chi tiết: posmegatech.com › Vận đơn</div><div class="b2">Báo cáo tiếp theo lúc 15:00</div></div></div>
+
+<div><span class="tag">So màu · xanh lá logo Megatech</span>
+<div class="c green"><div class="top"><div class="lg">MG</div><div class="nm"><b>MEGATECH</b><span>Hệ thống báo cáo tự động</span></div><div class="pill">Sale</div></div>
+<h3>Báo cáo Sale ngày 12/12/2026</h3>
+<p class="greet">Kính gửi <b>Anh Nghĩa</b>, kết quả chốt đơn của <b>5 team Sale</b> từ 0h đến 12h.</p>
+<div class="rows">
+<div class="r"><span>Doanh số Sale</span><b class="a">186.500.000 đ</b></div>
+<div class="r"><span>Đơn New chốt</span><b>342 đơn</b></div>
+<div class="r"><span>Tỉ lệ chốt</span><b class="dn">37,9% (dưới 40%)</b></div>
+<div class="r"><span>So cùng giờ hôm qua</span><b class="up">+6,0%</b></div></div>
+<div class="b1">Xem chi tiết: posmegatech.com › Sale</div><div class="b2">Người cần kèm: 3 bạn</div></div></div>
+
+</div>
+
+<div class="note"><h2>Anh chọn</h2>
+<p>Anh chọn màu: <b>"ok ảnh kiểu thẻ, màu xanh dương"</b> hoặc <b>"ok ảnh kiểu thẻ, màu xanh lá"</b>. Em giao tổ vẽ lại 5 ảnh, dùng đúng số đang có, gửi anh ảnh thật số ảo trước khi lên. Muốn bớt hay thêm dòng nào ở ảnh nào thì anh nói em.</p></div>
+</main>
