@@ -21,6 +21,8 @@ struct ChatRoomView: View {
     @State private var atBottom = true
     @State private var newBelow = 0
     @State private var viewMaxY: CGFloat = 0
+    @State private var endY: CGFloat = 0
+    @State private var recentEmoji: [String] = UserDefaults.standard.stringArray(forKey: "thp_chat_emoji_gan_day") ?? []
     @State private var emojiPanel = false
     private static let emojis = Array("😀😁😂🤣😊😍😘😎🤔😴😅😭😡👍👎👏🙏💪🤝👌✌️❤️🧡💚💙💯🔥🎉✅❌⚠️📌📞📦💰📈📉🐔🐷🐟🌾💊🙌😢😮🥰😇🤗😬🙄😤").map(String.init)
     /// Tin chưa đọc đầu tiên lúc mở phòng: thanh "Tin chưa đọc" và mở phòng nhảy tới đây.
@@ -158,16 +160,6 @@ struct ChatRoomView: View {
             if v.hasSuffix("\n") { draft = String(v.dropLast()); sendDraft(); return }
             if !v.isEmpty { store.typing(roomId) }
         }
-        .sheet(isPresented: $emojiPanel) {
-            ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 8), spacing: 10) {
-                    ForEach(Self.emojis, id: \.self) { e in
-                        Button { draft += e } label: { Text(e).font(.system(size: 30)) }.buttonStyle(.plain)
-                    }
-                }.padding(16)
-            }
-            .presentationDetents([.fraction(0.38)]).presentationBackgroundInteraction(.enabled)
-        }
         .onDisappear {
             let d = draft.trimmingCharacters(in: .whitespacesAndNewlines)
             store.drafts[roomId] = d.isEmpty ? nil : draft
@@ -230,11 +222,7 @@ struct ChatRoomView: View {
                     }
                 }
                 Color.clear.frame(height: 1).id("cuoi")
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { y in
-                        let b = y - viewMaxY < 40
-                        if b != atBottom { atBottom = b }
-                        if b { newBelow = 0 }
-                    }
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { y in endY = y; checkBottom() }
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
         }
@@ -242,7 +230,8 @@ struct ChatRoomView: View {
 
     @ViewBuilder private func scroller(_ room: ChatRoom, _ msgs: [ChatMessage], _ proxy: ScrollViewProxy) -> some View {
         messageList(room, msgs)
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { viewMaxY = $0 }
+            .simultaneousGesture(TapGesture().onEnded { if emojiPanel { withAnimation(.easeOut(duration: 0.2)) { emojiPanel = false } } })
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { viewMaxY = $0; checkBottom() }
         .scrollDismissesKeyboard(.interactively)
         .defaultScrollAnchor(.bottom)
         .background(Color.mtBackground)
@@ -343,8 +332,9 @@ struct ChatRoomView: View {
                         bubbleBody(m, in: room, mine: mine, showName: showName, last: last)
                             .background(mine ? Color.mtSuccessBg : Color.mtSurfaceCard, in: shape(mine: mine, first: first, last: last))
                             .overlay { shape(mine: mine, first: first, last: last).stroke(jump == m.id ? Color.mtBrandPrimary : mine ? .clear : Color.mtCardBorder, lineWidth: jump == m.id ? 1.5 : 1) }
-                            .overlay(alignment: mine ? .bottomLeading : .bottomTrailing) { reactionChip(m, in: room, mine: mine, last: last) }
-                            .padding(.bottom, !m.reactions.isEmpty || (last && !m.recalled) ? 10 : 0)
+                            .overlay(alignment: .bottomTrailing) { reactionChip(m, in: room, mine: mine, last: last) }
+                            .opacity(pressed?.id == m.id ? 0 : 1)
+                            .padding(.bottom, !m.reactions.isEmpty || (last && !mine && !m.recalled) ? 10 : 0)
                             .onTapGesture(count: 2) {
                                 guard !m.recalled else { return }
                                 UISelectionFeedbackGenerator().selectionChanged()
@@ -439,14 +429,14 @@ struct ChatRoomView: View {
                         ForEach(m.reactions[e] ?? [], id: \.self) { who in Text("\(e) \(store.name(in: room, who))") }
                     }
                 }
-                .offset(x: mine ? -6 : 6, y: 10)
-            } else if last {
+                .offset(x: 6, y: 10)
+            } else if last && !mine {
                 Button { UISelectionFeedbackGenerator().selectionChanged(); store.toggleReaction(roomId, m.id, "❤️") } label: {
                     Image(systemName: "heart").font(.system(size: 11)).foregroundStyle(Color.mtTextSecondary)
                         .frame(width: 22, height: 22).background(Color.mtSurfaceCard, in: .circle).overlay(Circle().stroke(Color.mtCardBorder))
                 }
                 .buttonStyle(.plain).accessibilityLabel("Thả tim")
-                .offset(x: mine ? -6 : 6, y: 10)
+                .offset(x: 6, y: 10)
             }
         }
     }
@@ -455,8 +445,8 @@ struct ChatRoomView: View {
         switch m.state {
         case .sending: return "Đang gửi"
         case .failed: return "Chưa gửi được"
-        case .sent: return "Đã gửi"
-        case .seen: return room.kind == .direct ? "Đã xem" : "Đã xem \(m.seenBy)"
+        case .sent: return "✓ Đã gửi"
+        case .seen: return room.kind == .direct ? "✓✓ Đã xem" : "✓✓ Đã xem \(m.seenBy)"
         }
     }
 
@@ -562,7 +552,7 @@ struct ChatRoomView: View {
         let mine = m.senderId == store.me.id
         let shown = pressItems(m, mine: mine)
         ZStack {
-            Color.black.opacity(0.55).ignoresSafeArea().onTapGesture { closePress() }
+            Color.black.opacity(0.72).ignoresSafeArea().onTapGesture { closePress() }
             VStack(alignment: mine ? .trailing : .leading, spacing: 10) {
                 bubbleBody(m, in: room, mine: mine, showName: room.kind == .group && !mine)
                     .background(mine ? Color.mtSuccessBg : Color.mtSurfaceCard, in: .rect(cornerRadius: 12))
@@ -609,11 +599,16 @@ struct ChatRoomView: View {
                 .frame(height: 38).padding(.horizontal, 12).padding(.top, 6)
             }
             HStack(alignment: .bottom, spacing: 8) {
-                Button { typing = false; emojiPanel = true } label: {
-                    Image(systemName: "face.smiling").font(.system(size: 24)).foregroundStyle(Color.mtTextSecondary).frame(width: 34, height: 38)
+                Button { if emojiPanel { emojiPanel = false; typing = true } else { typing = false; emojiPanel = true } } label: {
+                    Image(systemName: emojiPanel ? "keyboard" : "face.smiling").font(.system(size: 24)).foregroundStyle(Color.mtTextSecondary).frame(width: 34, height: 38)
                 }.accessibilityLabel("Biểu tượng cảm xúc")
                 TextField("Tin nhắn", text: $draft, axis: .vertical)
                     .lineLimit(1...5).focused($typing).submitLabel(.send)
+                    // Bàn phím rời / Phản chiếu iPhone: Enter gửi, Shift+Enter xuống dòng.
+                    .onKeyPress(.return, phases: .down) { k in
+                        if k.modifiers.contains(.shift) { return .ignored }
+                        sendDraft(); return .handled
+                    }
                     .padding(.horizontal, 12).padding(.vertical, 9)
                     .background(Color.mtSurfaceCell, in: .rect(cornerRadius: 20))
                     .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.mtCardBorder))
@@ -634,8 +629,18 @@ struct ChatRoomView: View {
             }
             .animation(.easeOut(duration: 0.15), value: draft.isEmpty)
             .padding(.horizontal, 10).padding(.vertical, 8)
+            if emojiPanel { emojiBoard }
         }
         .background(.bar)
+        .onChange(of: typing) { _, f in if f { emojiPanel = false } }
+    }
+
+    /// Cách đáy dưới 40 điểm = đang ở cuối (tính lại khi cả khung lẫn đáy nội dung đổi, phòng ít tin vẫn đúng).
+    private func checkBottom() {
+        guard viewMaxY > 0 else { return }
+        let b = endY - viewMaxY < 40
+        if b != atBottom { atBottom = b }
+        if b { newBelow = 0 }
     }
 
     private func sendDraft() {
@@ -644,6 +649,44 @@ struct ChatRoomView: View {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         withAnimation(.spring(duration: 0.3)) { store.send(roomId, text: t, replyTo: replyTo?.id, attachment: nil) }
         draft = ""; replyTo = nil
+        typing = true   // giữ con trỏ trong ô nhập để gõ tiếp
+    }
+
+    /// Bảng cảm xúc nằm dưới ô nhập (chỗ bàn phím), hàng "Gần đây" trên cùng, nút xoá lùi (cách Zalo làm).
+    private var emojiBoard: some View {
+        VStack(spacing: 0) {
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    if !recentEmoji.isEmpty {
+                        Text("Gần đây").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.mtTextSecondary)
+                        emojiGrid(recentEmoji)
+                        Text("Tất cả").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.mtTextSecondary)
+                    }
+                    emojiGrid(Self.emojis)
+                }.padding(.horizontal, 12).padding(.vertical, 10)
+            }
+            HStack {
+                Spacer()
+                Button { if !draft.isEmpty { draft.removeLast() } } label: {
+                    Image(systemName: "delete.left").font(.system(size: 20)).foregroundStyle(Color.mtTextSecondary).frame(width: 52, height: 36)
+                }.accessibilityLabel("Xoá lùi")
+            }.padding(.horizontal, 8).padding(.bottom, 4)
+        }
+        .frame(height: 270)
+        .transition(.move(edge: .bottom))
+    }
+
+    private func emojiGrid(_ list: [String]) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 8), spacing: 8) {
+            ForEach(list, id: \.self) { e in
+                Button {
+                    draft += e
+                    recentEmoji = Array(([e] + recentEmoji.filter { $0 != e }).prefix(16))
+                    UserDefaults.standard.set(recentEmoji, forKey: "thp_chat_emoji_gan_day")
+                } label: { Text(e).font(.system(size: 30)) }.buttonStyle(.plain)
+            }
+        }
     }
 
     // MARK: Tìm trong phòng
