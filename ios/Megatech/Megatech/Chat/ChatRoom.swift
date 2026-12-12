@@ -58,114 +58,7 @@ struct ChatRoomView: View {
         let blocked = room.kind == .direct && room.memberIds.contains { store.blocked.contains($0) }
         let msgs = room.messages.filter { !store.hidden.contains($0.id) }
         ScrollViewReader { proxy in
-            ScrollView {
-                VStack(spacing: 0) {
-                    LazyVStack(spacing: 0) {
-                        if room.more {
-                            Button("Xem tin cũ hơn") { Task { await store.openRoom(roomId, older: true) } }
-                                .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary).padding(.vertical, 6)
-                        }
-                        ForEach(Array(msgs.enumerated()), id: \.element.id) { i, m in
-                            let prev = i > 0 ? msgs[i - 1] : nil
-                            let next = i + 1 < msgs.count ? msgs[i + 1] : nil
-                            let first = !Self.sameGroup(prev, m), last = !Self.sameGroup(m, next)
-                            if prev == nil || VNDate.string(prev!.at) != VNDate.string(m.at) {
-                                Button { day = m.at; pickDay = true } label: {
-                                    Text(Fmt.chatDay(m.at)).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.mtTextSecondary)
-                                        .padding(.horizontal, 10).padding(.vertical, 3).background(Color.mtTextSecondary.opacity(0.14), in: .capsule)
-                                }.buttonStyle(.plain).padding(.vertical, 8).accessibilityHint("Chọn ngày để nhảy tới")
-                            }
-                            if m.id == unreadAnchor {
-                                Text("Tin chưa đọc").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.mtTextSecondary)
-                                    .frame(maxWidth: .infinity, minHeight: 25).background(Color.mtSurfaceCell).padding(.vertical, 6).id("chua-doc")
-                            }
-                            HStack(spacing: 8) {
-                                if selecting && !m.recalled && !(m.isBot && room.kind != .bot) {
-                                    Image(systemName: selected.contains(m.id) ? "checkmark.circle.fill" : "circle").font(.system(size: 22))
-                                        .foregroundStyle(selected.contains(m.id) ? Color.mtBrandPrimary : Color.mtTextSecondary)
-                                }
-                                bubble(m, in: room, first: first, last: last, isLastMine: m.senderId == store.me.id && m.id == msgs.last(where: { $0.senderId == store.me.id })?.id)
-                                    .allowsHitTesting(!selecting)
-                            }
-                            .contentShape(.rect)
-                            .onTapGesture {
-                                guard selecting, !m.recalled else { return }
-                                if selected.contains(m.id) { selected.remove(m.id) } else { selected.insert(m.id) }
-                            }
-                                .padding(.top, first ? 8 : 2)
-                                .padding(.horizontal, 12).background(jump == m.id ? Color.mtBrandPrimary.opacity(0.14) : .clear).padding(.horizontal, -12)
-                                .id(m.id)
-                                .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
-                        }
-                        if !room.typing.isEmpty {
-                            HStack { Text("\(room.typing.map { store.name($0).split(separator: " ").last.map(String.init) ?? "" }.joined(separator: ", ")) đang soạn tin…").font(.system(size: 13).italic()).foregroundStyle(Color.mtTextSecondary); Spacer() }
-                                .padding(.horizontal, 4).padding(.top, 6).id("typing")
-                        }
-                    }
-                    Color.clear.frame(height: 1).id("cuoi")
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { y in
-                            let b = y - viewMaxY < 40
-                            if b != atBottom { atBottom = b }
-                            if b { newBelow = 0 }
-                        }
-                }
-                .padding(.horizontal, 12).padding(.vertical, 8)
-            }
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { viewMaxY = $0 }
-            .scrollDismissesKeyboard(.interactively)
-            .defaultScrollAnchor(.bottom)
-            .background(Color.mtBackground)
-            .overlay(alignment: .bottomTrailing) {
-                if !atBottom {
-                    Button { withAnimation(.spring(duration: 0.3)) { proxy.scrollTo("cuoi", anchor: .bottom) }; newBelow = 0 } label: {
-                        Image(systemName: "chevron.down").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.mtTextSecondary)
-                            .frame(width: 40, height: 40).background(Color.mtSurfaceCard, in: .circle)
-                            .overlay(Circle().stroke(Color.mtCardBorder)).shadow(color: .black.opacity(0.08), radius: 4, y: 2)
-                            .overlay(alignment: .top) {
-                                if newBelow > 0 {
-                                    Text("\(min(newBelow, 99))").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
-                                        .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18).background(Color.mtBrandPrimary, in: .capsule).offset(y: -9)
-                                }
-                            }
-                    }
-                    .buttonStyle(.plain).accessibilityLabel("Xuống tin mới nhất").padding(12).transition(.scale.combined(with: .opacity))
-                }
-            }
-            .animation(.easeOut(duration: 0.2), value: atBottom)
-            .onChange(of: room.messages.count) { old, new in
-                let mineLast = room.messages.last?.senderId == store.me.id
-                if atBottom || mineLast {
-                    withAnimation(.spring(duration: 0.3)) { proxy.scrollTo("cuoi", anchor: .bottom) }
-                    // Lần 2 sau khi bong bóng mới dựng xong (tránh tin vừa gửi bị ô nhập che).
-                    Task { try? await Task.sleep(for: .milliseconds(60)); withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("cuoi", anchor: .bottom) } }
-                }
-                else if new > old { newBelow += new - old }
-            }
-            .onChange(of: jump) { _, id in
-                guard let id else { return }
-                withAnimation { proxy.scrollTo(id, anchor: .center) }
-                // Nháy sáng tin được nhảy tới 0,7 giây rồi mờ dần 0,3 giây (theo Telegram iOS).
-                Task { try? await Task.sleep(for: .seconds(0.7)); if jump == id { withAnimation(.easeOut(duration: 0.3)) { jump = nil } } }
-            }
-            .onChange(of: unreadAnchor) { _, a in
-                guard a != nil else { return }
-                Task { try? await Task.sleep(for: .milliseconds(80)); proxy.scrollTo("chua-doc", anchor: .top) }
-            }
-            .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(spacing: 0) {
-                    if let p = room.messages.last(where: { $0.pinned && !$0.recalled }) {
-                        Button { jump = p.id } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "pin.fill").foregroundStyle(Color.mtBrandPrimary)
-                                Text(p.text.isEmpty ? (p.attachment?.name ?? "Tin đã ghim") : p.text).lineLimit(1).foregroundStyle(Color.mtTextPrimary)
-                                Spacer()
-                            }.font(.system(size: 13)).padding(.horizontal, 14).padding(.vertical, 8).background(Color.mtSurfaceCard)
-                        }.buttonStyle(.plain)
-                        Divider()
-                    }
-                    if searching { searchPanel(room) }
-                }
-            }
+            scroller(room, msgs, proxy)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if blocked {
@@ -286,6 +179,126 @@ struct ChatRoomView: View {
         }
     }
 
+    @ViewBuilder private func messageRow(_ i: Int, _ msgs: [ChatMessage], _ room: ChatRoom) -> some View {
+        let m = msgs[i]
+        let prev = i > 0 ? msgs[i - 1] : nil
+        let next = i + 1 < msgs.count ? msgs[i + 1] : nil
+        let first = !Self.sameGroup(prev, m), last = !Self.sameGroup(m, next)
+        if prev == nil || VNDate.string(prev!.at) != VNDate.string(m.at) {
+            Button { day = m.at; pickDay = true } label: {
+                Text(Fmt.chatDay(m.at)).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.mtTextSecondary)
+                    .padding(.horizontal, 10).padding(.vertical, 3).background(Color.mtTextSecondary.opacity(0.14), in: .capsule)
+            }.buttonStyle(.plain).padding(.vertical, 8).accessibilityHint("Chọn ngày để nhảy tới")
+        }
+        if m.id == unreadAnchor {
+            Text("Tin chưa đọc").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.mtTextSecondary)
+                .frame(maxWidth: .infinity, minHeight: 25).background(Color.mtSurfaceCell).padding(.vertical, 6).id("chua-doc")
+        }
+        HStack(spacing: 8) {
+            if selecting && !m.recalled && !(m.isBot && room.kind != .bot) {
+                Image(systemName: selected.contains(m.id) ? "checkmark.circle.fill" : "circle").font(.system(size: 22))
+                    .foregroundStyle(selected.contains(m.id) ? Color.mtBrandPrimary : Color.mtTextSecondary)
+            }
+            bubble(m, in: room, first: first, last: last, isLastMine: m.senderId == store.me.id && m.id == msgs.last(where: { $0.senderId == store.me.id })?.id)
+                .allowsHitTesting(!selecting)
+        }
+        .contentShape(.rect)
+        .onTapGesture {
+            guard selecting, !m.recalled else { return }
+            if selected.contains(m.id) { selected.remove(m.id) } else { selected.insert(m.id) }
+        }
+            .padding(.top, first ? 8 : 2)
+            .padding(.horizontal, 12).background(jump == m.id ? Color.mtBrandPrimary.opacity(0.14) : .clear).padding(.horizontal, -12)
+            .id(m.id)
+            .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
+    }
+
+    @ViewBuilder private func messageList(_ room: ChatRoom, _ msgs: [ChatMessage]) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                LazyVStack(spacing: 0) {
+                    if room.more {
+                        Button("Xem tin cũ hơn") { Task { await store.openRoom(roomId, older: true) } }
+                            .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary).padding(.vertical, 6)
+                    }
+                    ForEach(Array(msgs.enumerated()), id: \.element.id) { i, m in
+                        messageRow(i, msgs, room)
+                    }
+                    if !room.typing.isEmpty {
+                        HStack { Text("\(room.typing.map { store.name($0).split(separator: " ").last.map(String.init) ?? "" }.joined(separator: ", ")) đang soạn tin…").font(.system(size: 13).italic()).foregroundStyle(Color.mtTextSecondary); Spacer() }
+                            .padding(.horizontal, 4).padding(.top, 6).id("typing")
+                    }
+                }
+                Color.clear.frame(height: 1).id("cuoi")
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { y in
+                        let b = y - viewMaxY < 40
+                        if b != atBottom { atBottom = b }
+                        if b { newBelow = 0 }
+                    }
+            }
+            .padding(.horizontal, 12).padding(.vertical, 8)
+        }
+    }
+
+    @ViewBuilder private func scroller(_ room: ChatRoom, _ msgs: [ChatMessage], _ proxy: ScrollViewProxy) -> some View {
+        messageList(room, msgs)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { viewMaxY = $0 }
+        .scrollDismissesKeyboard(.interactively)
+        .defaultScrollAnchor(.bottom)
+        .background(Color.mtBackground)
+        .overlay(alignment: .bottomTrailing) {
+            if !atBottom {
+                Button { withAnimation(.spring(duration: 0.3)) { proxy.scrollTo("cuoi", anchor: .bottom) }; newBelow = 0 } label: {
+                    Image(systemName: "chevron.down").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.mtTextSecondary)
+                        .frame(width: 40, height: 40).background(Color.mtSurfaceCard, in: .circle)
+                        .overlay(Circle().stroke(Color.mtCardBorder)).shadow(color: .black.opacity(0.08), radius: 4, y: 2)
+                        .overlay(alignment: .top) {
+                            if newBelow > 0 {
+                                Text("\(min(newBelow, 99))").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                                    .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18).background(Color.mtBrandPrimary, in: .capsule).offset(y: -9)
+                            }
+                        }
+                }
+                .buttonStyle(.plain).accessibilityLabel("Xuống tin mới nhất").padding(12).transition(.scale.combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: atBottom)
+        .onChange(of: room.messages.count) { old, new in
+            let mineLast = room.messages.last?.senderId == store.me.id
+            if atBottom || mineLast {
+                withAnimation(.spring(duration: 0.3)) { proxy.scrollTo("cuoi", anchor: .bottom) }
+                // Lần 2 sau khi bong bóng mới dựng xong (tránh tin vừa gửi bị ô nhập che).
+                Task { try? await Task.sleep(for: .milliseconds(60)); withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("cuoi", anchor: .bottom) } }
+            }
+            else if new > old { newBelow += new - old }
+        }
+        .onChange(of: jump) { _, id in
+            guard let id else { return }
+            withAnimation { proxy.scrollTo(id, anchor: .center) }
+            // Nháy sáng tin được nhảy tới 0,7 giây rồi mờ dần 0,3 giây (theo Telegram iOS).
+            Task { try? await Task.sleep(for: .seconds(0.7)); if jump == id { withAnimation(.easeOut(duration: 0.3)) { jump = nil } } }
+        }
+        .onChange(of: unreadAnchor) { _, a in
+            guard a != nil else { return }
+            Task { try? await Task.sleep(for: .milliseconds(80)); proxy.scrollTo("chua-doc", anchor: .top) }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            VStack(spacing: 0) {
+                if let p = room.messages.last(where: { $0.pinned && !$0.recalled }) {
+                    Button { jump = p.id } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "pin.fill").foregroundStyle(Color.mtBrandPrimary)
+                            Text(p.text.isEmpty ? (p.attachment?.name ?? "Tin đã ghim") : p.text).lineLimit(1).foregroundStyle(Color.mtTextPrimary)
+                            Spacer()
+                        }.font(.system(size: 13)).padding(.horizontal, 14).padding(.vertical, 8).background(Color.mtSurfaceCard)
+                    }.buttonStyle(.plain)
+                    Divider()
+                }
+                if searching { searchPanel(room) }
+            }
+        }
+    }
+
     /// Ảnh tự nén: cạnh dài tối đa 1600 điểm ảnh (plan: tiết kiệm ổ PC).
     static func shrink(_ img: UIImage, side maxSide: CGFloat = 1600) -> UIImage {
         let s = max(img.size.width, img.size.height)
@@ -361,26 +374,29 @@ struct ChatRoomView: View {
                         .opacity(min(1, dx / th)).offset(x: 40 - min(dx, th + 40) / 2)
                 }
             }
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 18)
-                    .onChanged { g in
-                        guard !m.recalled, abs(g.translation.width) > abs(g.translation.height) * 1.4 else { return }
-                        let d = max(0, -g.translation.width)
-                        // Quá ngưỡng thì kéo nặng tay (dây chun), tối đa 120 điểm.
-                        let v = d <= th ? d : min(120, th + (d - th) * 0.3)
-                        swipeId = m.id; swipeDX = v
-                        if (d >= th) != swipeArmed {
-                            swipeArmed = d >= th
-                            if swipeArmed { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
-                        }
-                    }
-                    .onEnded { _ in
-                        if swipeArmed && swipeId == m.id { replyTo = m; typing = true }
-                        swipeArmed = false
-                        withAnimation(.spring(duration: 0.3)) { swipeDX = 0 }
-                    }
-            )
+            .simultaneousGesture(replySwipe(m, th: th))
         }
+    }
+
+    /// Vuốt trái 1 tin để trả lời: quá ngưỡng thì rung mạnh 1 lần, thả tay là mở khung trả lời.
+    private func replySwipe(_ m: ChatMessage, th: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 18)
+            .onChanged { g in
+                guard !m.recalled, abs(g.translation.width) > abs(g.translation.height) * 1.4 else { return }
+                let d = max(0, -g.translation.width)
+                // Quá ngưỡng thì kéo nặng tay (dây chun), tối đa 120 điểm.
+                let v = d <= th ? d : min(120, th + (d - th) * 0.3)
+                swipeId = m.id; swipeDX = v
+                if (d >= th) != swipeArmed {
+                    swipeArmed = d >= th
+                    if swipeArmed { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
+                }
+            }
+            .onEnded { _ in
+                if swipeArmed && swipeId == m.id { replyTo = m; typing = true }
+                swipeArmed = false
+                withAnimation(.spring(duration: 0.3)) { swipeDX = 0 }
+            }
     }
 
     @ViewBuilder private func bubbleBody(_ m: ChatMessage, in room: ChatRoom, mine: Bool, showName: Bool, last: Bool = true) -> some View {
