@@ -17,6 +17,17 @@ struct ChatRoomView: View {
     @State private var query = ""
     @State private var jump: String?
     @State private var notice: String?
+    /// Cách đáy dưới 40 điểm coi như đang ở cuối (số đo theo Telegram iOS); xa hơn thì hiện nút mũi tên xuống + số tin mới.
+    @State private var atBottom = true
+    @State private var newBelow = 0
+    @State private var viewH: CGFloat = 0
+    /// Tin chưa đọc đầu tiên lúc mở phòng: thanh "Tin chưa đọc" và mở phòng nhảy tới đây.
+    @State private var unreadAnchor: String?
+    /// Vuốt trái 1 tin để trả lời.
+    @State private var swipeId: String?
+    @State private var swipeDX: CGFloat = 0
+    @State private var swipeArmed = false
+    @State private var failedPick: ChatMessage?
     @FocusState private var typing: Bool
 
     private static let quick = ["👍", "❤️", "😆", "😮", "😢", "😡"]
@@ -34,36 +45,80 @@ struct ChatRoomView: View {
         let blocked = room.kind == .direct && room.memberIds.contains { store.blocked.contains($0) }
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 6) {
-                    if room.more {
-                        Button("Xem tin cũ hơn") { Task { await store.openRoom(roomId, older: true) } }
-                            .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary).padding(.vertical, 6)
-                    }
-                    ForEach(Array(room.messages.enumerated()), id: \.element.id) { i, m in
-                        let prev = i > 0 ? room.messages[i - 1] : nil
-                        if prev == nil || VNDate.string(prev!.at) != VNDate.string(m.at) {
-                            Text(Fmt.weekday(m.at)).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.mtTextSecondary)
-                                .padding(.horizontal, 10).padding(.vertical, 3).background(Color.mtSurfaceCell, in: .capsule).padding(.vertical, 6)
+                VStack(spacing: 0) {
+                    LazyVStack(spacing: 0) {
+                        if room.more {
+                            Button("Xem tin cũ hơn") { Task { await store.openRoom(roomId, older: true) } }
+                                .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary).padding(.vertical, 6)
                         }
-                        bubble(m, in: room, showName: room.kind == .group && m.senderId != store.me.id && prev?.senderId != m.senderId, isLastMine: m.senderId == store.me.id && m.id == room.messages.last(where: { $0.senderId == store.me.id })?.id)
-                            .id(m.id)
-                            .background(jump == m.id ? Color.mtWarningBg.opacity(0.7) : .clear, in: .rect(cornerRadius: 12))
+                        ForEach(Array(room.messages.enumerated()), id: \.element.id) { i, m in
+                            let prev = i > 0 ? room.messages[i - 1] : nil
+                            let next = i + 1 < room.messages.count ? room.messages[i + 1] : nil
+                            let first = !Self.sameGroup(prev, m), last = !Self.sameGroup(m, next)
+                            if prev == nil || VNDate.string(prev!.at) != VNDate.string(m.at) {
+                                Text(Fmt.chatDay(m.at)).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.mtTextSecondary)
+                                    .padding(.horizontal, 10).padding(.vertical, 3).background(Color.mtSurfaceCell, in: .capsule).padding(.vertical, 8)
+                            }
+                            if m.id == unreadAnchor {
+                                Text("Tin chưa đọc").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.mtTextSecondary)
+                                    .frame(maxWidth: .infinity, minHeight: 25).background(Color.mtSurfaceCell).padding(.vertical, 6).id("chua-doc")
+                            }
+                            bubble(m, in: room, first: first, last: last, isLastMine: m.senderId == store.me.id && m.id == room.messages.last(where: { $0.senderId == store.me.id })?.id)
+                                .padding(.top, first ? 8 : 2)
+                                .background(jump == m.id ? Color.mtBrandPrimary.opacity(0.2) : .clear)
+                                .id(m.id)
+                                .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
+                        }
+                        if !room.typing.isEmpty {
+                            HStack { Text("\(room.typing.map { store.name($0).split(separator: " ").last.map(String.init) ?? "" }.joined(separator: ", ")) đang soạn tin…").font(.system(size: 13).italic()).foregroundStyle(Color.mtTextSecondary); Spacer() }
+                                .padding(.horizontal, 4).padding(.top, 6).id("typing")
+                        }
                     }
-                    if !room.typing.isEmpty {
-                        HStack { Text("\(room.typing.map { store.name($0).split(separator: " ").last.map(String.init) ?? "" }.joined(separator: ", ")) đang soạn tin…").font(.system(size: 13).italic()).foregroundStyle(Color.mtTextSecondary); Spacer() }
-                            .padding(.horizontal, 4).id("typing")
-                    }
+                    Color.clear.frame(height: 1).id("cuoi")
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("phong")).minY } action: { y in
+                            let b = y - viewH < 40
+                            if b != atBottom { atBottom = b }
+                            if b { newBelow = 0 }
+                        }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
             }
+            .coordinateSpace(.named("phong"))
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewH = $0 }
             .scrollDismissesKeyboard(.interactively)
             .defaultScrollAnchor(.bottom)
             .background(Color.mtBackground)
-            .onChange(of: room.messages.count) { _, _ in withAnimation { proxy.scrollTo(room.messages.last?.id, anchor: .bottom) } }
+            .overlay(alignment: .bottomTrailing) {
+                if !atBottom {
+                    Button { withAnimation(.spring(duration: 0.3)) { proxy.scrollTo("cuoi", anchor: .bottom) }; newBelow = 0 } label: {
+                        Image(systemName: "chevron.down").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.mtTextSecondary)
+                            .frame(width: 40, height: 40).background(Color.mtSurfaceCard, in: .circle)
+                            .overlay(Circle().stroke(Color.mtCardBorder)).shadow(color: .black.opacity(0.08), radius: 4, y: 2)
+                            .overlay(alignment: .top) {
+                                if newBelow > 0 {
+                                    Text("\(min(newBelow, 99))").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                                        .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18).background(Color.mtBrandPrimary, in: .capsule).offset(y: -9)
+                                }
+                            }
+                    }
+                    .buttonStyle(.plain).accessibilityLabel("Xuống tin mới nhất").padding(12).transition(.scale.combined(with: .opacity))
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: atBottom)
+            .onChange(of: room.messages.count) { old, new in
+                let mineLast = room.messages.last?.senderId == store.me.id
+                if atBottom || mineLast { withAnimation(.spring(duration: 0.3)) { proxy.scrollTo("cuoi", anchor: .bottom) } }
+                else if new > old { newBelow += new - old }
+            }
             .onChange(of: jump) { _, id in
                 guard let id else { return }
                 withAnimation { proxy.scrollTo(id, anchor: .center) }
-                Task { try? await Task.sleep(for: .seconds(1.5)); if jump == id { jump = nil } }
+                // Nháy sáng tin được nhảy tới 0,7 giây rồi mờ dần 0,3 giây (theo Telegram iOS).
+                Task { try? await Task.sleep(for: .seconds(0.7)); if jump == id { withAnimation(.easeOut(duration: 0.3)) { jump = nil } } }
+            }
+            .onChange(of: unreadAnchor) { _, a in
+                guard a != nil else { return }
+                Task { try? await Task.sleep(for: .milliseconds(80)); proxy.scrollTo("chua-doc", anchor: .top) }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
@@ -124,10 +179,22 @@ struct ChatRoomView: View {
             }
         }
         .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK") { notice = nil } }
-        .onAppear { store.markRead(roomId); store.visibleRoomId = roomId }
+        .onAppear {
+            draft = store.drafts[roomId] ?? ""
+            if room.unread > 0, room.messages.count >= room.unread { unreadAnchor = room.messages[room.messages.count - room.unread].id }
+            store.markRead(roomId); store.visibleRoomId = roomId
+        }
         .task(id: roomId) { if !(room.loaded) { await store.openRoom(roomId) }; store.markRead(roomId) }
         .onChange(of: draft) { _, v in if !v.isEmpty { store.typing(roomId) } }
-        .onDisappear { if store.visibleRoomId == roomId { store.visibleRoomId = nil } }
+        .onDisappear {
+            let d = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+            store.drafts[roomId] = d.isEmpty ? nil : draft
+            if store.visibleRoomId == roomId { store.visibleRoomId = nil }
+        }
+        .confirmationDialog("Tin chưa gửi được", isPresented: Binding(get: { failedPick != nil }, set: { if !$0 { failedPick = nil } }), titleVisibility: .visible) {
+            Button("Gửi lại") { if let m = failedPick { store.retry(roomId, m.id) } }
+            Button("Xoá tin này", role: .destructive) { if let m = failedPick { store.discard(roomId, m.id) } }
+        }
     }
 
     /// Ảnh tự nén: cạnh dài tối đa 1600 điểm ảnh (plan: tiết kiệm ổ PC).
@@ -140,55 +207,133 @@ struct ChatRoomView: View {
     }
 
     // MARK: Bong bóng
-    @ViewBuilder private func bubble(_ m: ChatMessage, in room: ChatRoom, showName: Bool, isLastMine: Bool) -> some View {
+    /// Gộp bong bóng: cùng người gửi, cách nhau dưới 10 phút, cùng ngày (theo Telegram iOS).
+    static func sameGroup(_ a: ChatMessage?, _ b: ChatMessage?) -> Bool {
+        guard let a, let b else { return false }
+        return a.senderId == b.senderId && !a.isBot && !b.isBot && abs(b.at.timeIntervalSince(a.at)) < 600 && VNDate.string(a.at) == VNDate.string(b.at)
+    }
+
+    /// Góc 18 điểm, phía dính tin cùng cụm 6 điểm.
+    private func shape(mine: Bool, first: Bool, last: Bool) -> UnevenRoundedRectangle {
+        let big: CGFloat = 18, small: CGFloat = 6
+        return mine
+            ? UnevenRoundedRectangle(topLeadingRadius: big, bottomLeadingRadius: big, bottomTrailingRadius: last ? big : small, topTrailingRadius: first ? big : small)
+            : UnevenRoundedRectangle(topLeadingRadius: first ? big : small, bottomLeadingRadius: last ? big : small, bottomTrailingRadius: big, topTrailingRadius: big)
+    }
+
+    @ViewBuilder private func bubble(_ m: ChatMessage, in room: ChatRoom, first: Bool, last: Bool, isLastMine: Bool) -> some View {
         let mine = m.senderId == store.me.id
+        let showName = room.kind == .group && !mine && first
         if m.isBot && room.kind != .bot {
             Text(m.text).font(.system(size: 12)).foregroundStyle(Color.mtTextSecondary).frame(maxWidth: .infinity).padding(.vertical, 4)
         } else {
+            let dx = swipeId == m.id ? swipeDX : 0
+            let th: CGFloat = mine ? 60 : 45
             HStack(alignment: .bottom, spacing: 6) {
                 if mine { Spacer(minLength: 48) }
-                if !mine && room.kind == .group { ChatAvatar(text: store.person(m.senderId)?.initials ?? "?", size: 28).opacity(showName ? 1 : 0) }
+                if !mine && room.kind == .group { ChatAvatar(text: store.person(m.senderId)?.initials ?? "?", size: 28).opacity(last ? 1 : 0) }
                 VStack(alignment: mine ? .trailing : .leading, spacing: 3) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if showName { Text(m.senderName ?? store.name(in: room, m.senderId)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary) }
-                        if m.recalled {
-                            Text("Tin nhắn đã thu hồi").font(.system(size: 15).italic()).foregroundStyle(Color.mtTextSecondary)
-                        } else {
-                            if let r = m.replyTo, let q = room.messages.first(where: { $0.id == r }) {
-                                Button { jump = q.id } label: {
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        Text(store.name(q.senderId)).font(.system(size: 12, weight: .semibold))
-                                        Text(q.recalled ? "Tin nhắn đã thu hồi" : q.text.isEmpty ? (q.attachment?.kind == .image ? "[Ảnh]" : "[File]") : q.text).font(.system(size: 12)).lineLimit(2)
-                                    }
-                                    .foregroundStyle(Color.mtTextSecondary).padding(.leading, 8)
-                                    .overlay(alignment: .leading) { Rectangle().fill(Color.mtBrandPrimary).frame(width: 3) }
-                                }.buttonStyle(.plain)
-                            }
-                            if let a = m.attachment { attachment(a) }
-                            if !m.text.isEmpty { Text(m.text).font(.system(size: 16)).foregroundStyle(Color.mtTextPrimary).textSelection(.enabled) }
+                    HStack(alignment: .center, spacing: 6) {
+                        if mine && m.state == .failed {
+                            Button { failedPick = m } label: { Image(systemName: "exclamationmark.circle.fill").font(.system(size: 22)).foregroundStyle(Color.mtDangerInk) }
+                                .buttonStyle(.plain).accessibilityLabel("Tin chưa gửi được, chạm để gửi lại")
                         }
-                        Text(Fmt.hm(m.at)).font(.system(size: 11)).foregroundStyle(Color.mtTextSecondary)
+                        bubbleBody(m, in: room, mine: mine, showName: showName)
+                            .background(mine ? Color.mtSuccessBg : Color.mtSurfaceCard, in: shape(mine: mine, first: first, last: last))
+                            .overlay { if !mine { shape(mine: mine, first: first, last: last).stroke(Color.mtCardBorder) } }
+                            .contextMenu { if !m.recalled { menu(m) } }
+                            .onTapGesture(count: 2) {
+                                guard !m.recalled else { return }
+                                UISelectionFeedbackGenerator().selectionChanged()
+                                store.toggleReaction(roomId, m.id, "❤️")
+                            }
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(mine ? Color.mtSuccessBg : Color.mtSurfaceCard, in: .rect(cornerRadius: 16))
-                    .overlay { if !mine { RoundedRectangle(cornerRadius: 16).stroke(Color.mtCardBorder) } }
-                    .contextMenu { if !m.recalled { menu(m) } }
                     if !m.reactions.isEmpty {
                         HStack(spacing: 4) {
                             ForEach(m.reactions.keys.sorted(), id: \.self) { e in
                                 Button { store.toggleReaction(roomId, m.id, e) } label: {
                                     Text("\(e) \(m.reactions[e]?.count ?? 0)").font(.system(size: 12)).padding(.horizontal, 7).padding(.vertical, 2)
                                         .background(Color.mtSurfaceCard, in: .capsule).overlay(Capsule().stroke(Color.mtCardBorder))
-                                }.buttonStyle(.plain)
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu { ForEach(m.reactions[e] ?? [], id: \.self) { who in Text("\(e) \(store.name(in: room, who))") } }
                             }
                         }
                     }
-                    if mine && isLastMine && !m.recalled {
-                        Text(stateText(m, room)).font(.system(size: 11)).foregroundStyle(m.state == .failed ? Color.mtDangerInk : Color.mtTextSecondary)
+                    if mine && isLastMine && !m.recalled && m.state == .seen && room.kind == .group {
+                        Text(stateText(m, room)).font(.system(size: 11)).foregroundStyle(Color.mtTextSecondary)
                     }
                 }
                 if !mine { Spacer(minLength: 48) }
             }
+            .offset(x: -dx)
+            .background(alignment: .trailing) {
+                if dx > 4 {
+                    Image(systemName: "arrowshape.turn.up.left.fill").font(.system(size: 15)).foregroundStyle(Color.mtBrandPrimary)
+                        .frame(width: 33, height: 33).background(Color.mtSurfaceCell, in: .circle)
+                        .scaleEffect(swipeArmed ? 1.1 : max(0.4, min(1, dx / th)))
+                        .opacity(min(1, dx / th)).offset(x: 40 - min(dx, th + 40) / 2)
+                }
+            }
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 18)
+                    .onChanged { g in
+                        guard !m.recalled, abs(g.translation.width) > abs(g.translation.height) * 1.4 else { return }
+                        let d = max(0, -g.translation.width)
+                        // Quá ngưỡng thì kéo nặng tay (dây chun), tối đa 120 điểm.
+                        let v = d <= th ? d : min(120, th + (d - th) * 0.3)
+                        swipeId = m.id; swipeDX = v
+                        if (d >= th) != swipeArmed {
+                            swipeArmed = d >= th
+                            if swipeArmed { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
+                        }
+                    }
+                    .onEnded { _ in
+                        if swipeArmed && swipeId == m.id { replyTo = m; typing = true }
+                        swipeArmed = false
+                        withAnimation(.spring(duration: 0.3)) { swipeDX = 0 }
+                    }
+            )
+        }
+    }
+
+    @ViewBuilder private func bubbleBody(_ m: ChatMessage, in room: ChatRoom, mine: Bool, showName: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if showName { Text(m.senderName ?? store.name(in: room, m.senderId)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary) }
+            if m.recalled {
+                Text("Tin nhắn đã thu hồi").font(.system(size: 15).italic()).foregroundStyle(Color.mtTextSecondary)
+            } else {
+                if let r = m.replyTo, let q = room.messages.first(where: { $0.id == r }) {
+                    Button { jump = q.id } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(store.name(q.senderId)).font(.system(size: 12, weight: .semibold))
+                            Text(q.recalled ? "Tin nhắn đã thu hồi" : q.text.isEmpty ? (q.attachment?.kind == .image ? "[Ảnh]" : "[File]") : q.text).font(.system(size: 12)).lineLimit(2)
+                        }
+                        .foregroundStyle(Color.mtTextSecondary).padding(.leading, 8)
+                        .overlay(alignment: .leading) { Rectangle().fill(Color.mtBrandPrimary).frame(width: 3) }
+                    }.buttonStyle(.plain)
+                }
+                if let a = m.attachment { attachment(a) }
+                if !m.text.isEmpty { Text(m.text).font(.system(size: 16)).foregroundStyle(Color.mtTextPrimary) }
+            }
+            HStack(spacing: 3) {
+                Text(Fmt.hm(m.at)).font(.system(size: 11)).foregroundStyle(Color.mtTextSecondary)
+                if mine && !m.recalled { tick(m.state) }
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+    }
+
+    /// Đồng hồ = đang gửi, 1 dấu tích = đã gửi, 2 dấu tích = đã xem.
+    @ViewBuilder private func tick(_ st: ChatMessage.State) -> some View {
+        switch st {
+        case .sending: Image(systemName: "clock").font(.system(size: 10)).foregroundStyle(Color.mtTextSecondary)
+        case .sent: Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Color.mtTextSecondary).transition(.scale(scale: 1.3).combined(with: .opacity))
+        case .seen:
+            HStack(spacing: -5) {
+                Image(systemName: "checkmark"); Image(systemName: "checkmark")
+            }.font(.system(size: 10, weight: .bold)).foregroundStyle(Color.mtBrandPrimary).transition(.scale(scale: 1.3).combined(with: .opacity))
+        case .failed: EmptyView()
         }
     }
 
@@ -282,7 +427,8 @@ struct ChatRoomView: View {
                 Button {
                     let t = draft.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !t.isEmpty else { return }
-                    store.send(roomId, text: t, replyTo: replyTo?.id, attachment: nil)
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    withAnimation(.spring(duration: 0.3)) { store.send(roomId, text: t, replyTo: replyTo?.id, attachment: nil) }
                     draft = ""; replyTo = nil
                 } label: {
                     Image(systemName: "paperplane.fill").font(.system(size: 20)).foregroundStyle(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? Color.mtTextSecondary : Color.mtBrandPrimary)

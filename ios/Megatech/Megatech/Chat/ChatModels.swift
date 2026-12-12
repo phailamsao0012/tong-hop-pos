@@ -168,6 +168,8 @@ struct ChatRoom: Identifiable, Hashable {
         recomputeSeen(roomId)
     }
 
+    /// Tin đang soạn dở theo phòng (danh sách hiện "Bản nháp: …" màu đỏ).
+    var drafts: [String: String] = [:]
     func index(_ id: String) -> Int? { rooms.firstIndex { $0.id == id } }
 
     func markRead(_ roomId: String) {
@@ -187,7 +189,27 @@ struct ChatRoom: Identifiable, Hashable {
         var m = ChatMessage(id: "tam-" + cid, senderId: me.id, text: text, at: .now, replyTo: replyTo, attachment: attachment, state: .sending)
         m.clientId = cid
         rooms[i].messages.append(m)
-        let id = m.id
+        drafts[roomId] = nil
+        deliver(roomId, m)
+    }
+
+    /// Gửi lại tin lỗi (chấm than đỏ): đưa xuống cuối, giữ nội dung.
+    func retry(_ roomId: String, _ msgId: String) {
+        guard let i = index(roomId), let j = rooms[i].messages.firstIndex(where: { $0.id == msgId }) else { return }
+        var m = rooms[i].messages.remove(at: j)
+        m.state = .sending; m.at = .now
+        rooms[i].messages.append(m)
+        deliver(roomId, m)
+    }
+
+    /// Xoá tin chưa gửi được (chỉ trên máy này).
+    func discard(_ roomId: String, _ msgId: String) {
+        guard let i = index(roomId) else { return }
+        rooms[i].messages.removeAll { $0.id == msgId && $0.state == .failed }
+    }
+
+    private func deliver(_ roomId: String, _ m: ChatMessage) {
+        let id = m.id, cid = m.clientId ?? UUID().uuidString, text = m.text, replyTo = m.replyTo, attachment = m.attachment
         if demo {
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(450))
@@ -488,6 +510,13 @@ extension Fmt {
     }
     static func dec1(_ n: Double) -> String { let r = (n * 10).rounded() / 10; let i = Int(r); let d = Int(((r - Double(i)) * 10).rounded()); return "\(i),\(d)" }
     /// Giờ cho danh sách chat: hôm nay "16:40", hôm qua "Hôm qua", cũ hơn "05/12".
+    /// Thanh ngăn ngày trong phòng chat: "Hôm nay", "Hôm qua", "Thứ Năm, 10/12".
+    static func chatDay(_ d: Date) -> String {
+        let day = VNDate.string(d)
+        if day == VNDate.string(.now) { return "Hôm nay" }
+        if day == VNDate.string(VNDate.add(-1)) { return "Hôm qua" }
+        return weekday(d)
+    }
     static func chatTime(_ d: Date) -> String {
         let today = VNDate.string(.now), day = VNDate.string(d)
         if day == today { return hm(d) }

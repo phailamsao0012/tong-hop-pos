@@ -34,6 +34,12 @@ struct ChatHome: View {
                             Button { store.toggleMute(r.id) } label: { Label(r.muted ? "Bật tiếng" : "Tắt tiếng", systemImage: r.muted ? "bell" : "bell.slash") }.tint(.gray)
                             Button { store.togglePinRoom(r.id) } label: { Label(r.pinnedRoom ? "Bỏ ghim" : "Ghim", systemImage: r.pinnedRoom ? "pin.slash" : "pin") }.tint(Color.mtBrandPrimary)
                         }
+                        .contextMenu {
+                            Button { store.togglePinRoom(r.id) } label: { Label(r.pinnedRoom ? "Bỏ ghim" : "Ghim", systemImage: r.pinnedRoom ? "pin.slash" : "pin") }
+                            Button { store.toggleMute(r.id) } label: { Label(r.muted ? "Bật thông báo" : "Tắt thông báo", systemImage: r.muted ? "bell" : "bell.slash") }
+                            if r.unread > 0 { Button { store.markRead(r.id) } label: { Label("Đánh dấu đã đọc", systemImage: "envelope.open") } }
+                            if r.kind == .group && !r.teamRoom { Button(role: .destructive) { store.leave(r.id) } label: { Label("Rời nhóm", systemImage: "rectangle.portrait.and.arrow.right") } }
+                        }
                         .swipeActions(edge: .leading) {
                             if r.unread > 0 { Button { store.markRead(r.id) } label: { Label("Đã đọc", systemImage: "envelope.open") }.tint(.blue) }
                         }
@@ -106,8 +112,12 @@ struct ChatRow: View {
                     if room.pinnedRoom { Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(Color.mtTextSecondary) }
                     if room.muted { Image(systemName: "bell.slash.fill").font(.system(size: 10)).foregroundStyle(Color.mtTextSecondary) }
                 }
-                Text(preview).font(.system(size: 14, weight: room.unread > 0 ? .semibold : .regular))
-                    .foregroundStyle(room.unread > 0 ? Color.mtTextPrimary : Color.mtTextSecondary).lineLimit(1)
+                if room.typing.isEmpty, let d = store.drafts[room.id], !d.isEmpty {
+                    (Text("Bản nháp: ").foregroundStyle(Color.mtDangerInk) + Text(d).foregroundStyle(Color.mtTextSecondary)).font(.system(size: 14)).lineLimit(1)
+                } else {
+                    Text(preview).font(.system(size: 14, weight: room.unread > 0 ? .semibold : .regular))
+                        .foregroundStyle(!room.typing.isEmpty ? Color.mtBrandPrimary : room.unread > 0 ? Color.mtTextPrimary : Color.mtTextSecondary).lineLimit(1)
+                }
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 5) {
