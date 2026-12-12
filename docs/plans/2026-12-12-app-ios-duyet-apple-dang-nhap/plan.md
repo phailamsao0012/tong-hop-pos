@@ -65,3 +65,14 @@ Mọi route trả JSON, lỗi `{error}` tiếng Việt. App gửi cookie phiên 
 - Xoá nhầm chủ hệ thống: S6 chặn chủ hệ thống cuối cùng.
 - Apple từ chối vì app nội bộ: dùng Unlisted; nếu vẫn bị từ chối thì chuyển Apple Business Manager (Custom App).
 - Lùi phần A: bỏ commit trên nhánh; build 13 vẫn còn ở Release ios-v1.0.0-13.
+
+## 10. Hợp đồng API app đang gọi (B1–B5 đã code, chờ máy chủ)
+- `GET /api/auth/me` thêm: `status` (`"cho_duyet"` | `"hoat_dong"`), `hasPassword` (bool), `providers` (`["apple","google"]`).
+- `POST /api/auth/signup {name,email,password}` → `{step:"otp", challengeId, to, minutes}` (hoặc `{step:"done"}`).
+- `POST /api/auth/signup/verify {challengeId, code}` → `{step:"done"}` + cookie phiên (tài khoản `cho_duyet`).
+- `POST /api/auth/apple {identityToken, nonce, name?, remember}` → như `/api/auth/login` (`done` / `totp` / `otp`). Apple nhận SHA-256 của `nonce`, máy chủ băm `nonce` rồi so với claim `nonce`.
+- `GET /api/auth/google/app?remember=1|0` → … → chuyển `megatech://login?code=<1 lần, 60 giây>` hoặc `megatech://login?error=<lời báo>`.
+- `POST /api/auth/app-exchange {code}` → như `/api/auth/login`.
+- `POST /api/auth/delete-account {confirm:"XOA", password?}` hoặc `{confirm:"XOA", identityToken, nonce}` (chỉ Apple); chỉ Google: không gửi gì thêm, máy chủ nhận nếu phiên đăng nhập trong 10 phút, không thì 401 "Đăng nhập lại bằng Google rồi xoá". Xong trả `{ok:true}` và xoá cookie.
+- Route chưa có (404/405) thì app báo "Máy chủ chưa …", không làm gì.
+- App bật quyền Sign in with Apple (`ios/Megatech/Megatech.entitlements`): App ID `vn.megatech.tonghoppos` trên tài khoản Apple trả phí phải bật Sign in with Apple (Mac làm khi build TestFlight sau).

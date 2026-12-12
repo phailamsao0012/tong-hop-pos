@@ -160,6 +160,10 @@ enum API {
     struct Me: Decodable {
         let userId: String; let email: String; let displayName: String; let role: String; let title: String?
         let views: [String]?; let posIds: [String]?; let team: String?; let mfaEnabled: Bool?
+        /// Plan 2026-12-12 (S1): "cho_duyet" = tài khoản mới chưa được chủ hệ thống duyệt, không xem số nào.
+        /// hasPassword false = tài khoản chỉ đăng nhập bằng Apple / Google; providers: "apple", "google".
+        let status: String?; let hasPassword: Bool?; let providers: [String]?
+        var pending: Bool { status == "cho_duyet" }
         /// Cùng quy tắc với web (lib/access.ts): chủ hệ thống xem hết; Tuyển dụng và Nhân sự (recruit, people, person, levels, org)
         /// chỉ giám đốc; các trang chỉ chủ (config, audit, dispatch, cskh-kpi, sale-kpi) người khác không thấy.
         static let directorViews: Set<String> = ["recruit", "people", "person", "levels", "org"]
@@ -181,6 +185,7 @@ enum API {
             "cskh-analytics": ["calls", "care", "origin", "repurchase", "dormant", "cskh-overview"],
         ]
         func canView(_ v: String) -> Bool {
+            if pending { return false }
             if v == "security" || v == "metrics" { return true }
             if role == "owner" { return true }
             if Self.directorViews.contains(v) { return role == "director" }

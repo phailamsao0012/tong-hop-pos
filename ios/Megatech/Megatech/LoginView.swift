@@ -10,7 +10,7 @@ struct LoginView: View {
     @Environment(AppLock.self) private var lock
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var typeSize
-    enum Mode: Equatable { case welcome, form, code, approve }
+    enum Mode: Equatable { case welcome, form, code, approve, signup }
     @State private var mode: Mode = .form
     @State private var email = ""
     @State private var password = ""
@@ -29,6 +29,8 @@ struct LoginView: View {
     @State private var shakes = 0
     /// Số lần app vào nền lúc bấm đăng nhập: đăng nhập xong sau khi đã rời app thì vào app ở trạng thái khoá.
     @State private var loginSince: Int?
+    /// Đang ở bước mã 6 số của "Tạo tài khoản" (plan 2026-12-12 B1): Xác minh gọi /api/auth/signup/verify.
+    @State private var signingUp = false
     @FocusState private var focus: Field?
     enum Field { case email, password, code }
 
@@ -45,6 +47,7 @@ struct LoginView: View {
             case .form: form
             case .code: codeStep
             case .approve: approveStep
+            case .signup: SignupForm(busy: busy, submit: { n, e, p in await signup(name: n, email: e, password: p) }, back: { back() })
             }
             if let error, mode != .code {
                 Label(error, systemImage: "exclamationmark.triangle.fill").mtFont(.cardHeader).foregroundStyle(Color.mtDangerInk)
@@ -116,6 +119,7 @@ struct LoginView: View {
         switch mode {
         case .code: return "Xác minh 2 lớp"
         case .approve: return "Duyệt trên điện thoại"
+        case .signup: return "Tạo tài khoản"
         default: return "MEGATECH"
         }
     }
@@ -182,6 +186,11 @@ struct LoginView: View {
             .accessibilityHint("Lần sau mở bằng \(Biometric.name), không cần mật khẩu")
             primary("Đăng nhập", disabled: email.isEmpty || password.isEmpty) { await submit() }.padding(.top, 8)
             if saved { outline("Dùng \(Biometric.name)") { error = nil; mode = .welcome } }
+            SocialLoginButtons(busy: busy, remember: remember, handle: { s in loginSince = lock.backgrounds; await handle(s) }, fail: { m in error = m })
+                .padding(.top, 4)
+            Button { error = nil; focus = nil; mode = .signup } label: {
+                Text("Chưa có tài khoản? Tạo tài khoản mới").mtFont(.cardHeader).underline().foregroundStyle(Color.mtTextPrimary).frame(maxWidth: .infinity, minHeight: 44)
+            }.buttonStyle(.plain).disabled(busy)
         }
     }
 
@@ -301,7 +310,7 @@ struct LoginView: View {
     }
 
     // MARK: Hành động
-    private func back() { step = nil; code = ""; error = nil; pollStatus = "pending"; mode = .form }
+    private func back() { step = nil; code = ""; error = nil; pollStatus = "pending"; signingUp = false; mode = .form }
 
     @MainActor private func submit() async {
         // Như web: bấm đăng nhập thì bỏ chọn ô nhập, linh vật mở mắt chờ kết quả.
@@ -322,15 +331,32 @@ struct LoginView: View {
         loginSince = lock.backgrounds
         busy = true; error = nil
         defer { busy = false }
-        do { await handle(try await API.verify(challengeId: s.challengeId ?? "", code: code.filter(\.isNumber), kind: s.step == "totp" ? "totp" : "otp")) }
+        do {
+            let digits = code.filter(\.isNumber)
+            if signingUp { await handle(try await API.signupVerify(challengeId: s.challengeId ?? "", code: digits)) }
+            else { await handle(try await API.verify(challengeId: s.challengeId ?? "", code: digits, kind: s.step == "totp" ? "totp" : "otp")) }
+        }
         catch { self.error = error.localizedDescription; code = ""; focus = .code }
     }
     @MainActor private func handle(_ s: API.LoginStep) async {
         switch s.step {
-        case "done": password = ""; await auth.signedIn(since: loginSince); if auth.state != .signedIn { error = auth.notice ?? "Không mở được phiên, đăng nhập lại." }
+        case "done": password = ""; signingUp = false; await auth.signedIn(since: loginSince); if auth.state != .signedIn { error = auth.notice ?? "Không mở được phiên, đăng nhập lại." }
         case "approve": step = s; pollStatus = "pending"; remaining = s.seconds ?? 0; mode = .approve
         default: step = s; code = ""; mode = .code
         }
+    }
+    /// B1: gửi form tạo tài khoản; máy chủ gửi mã 6 số về email rồi dùng lại màn nhập mã.
+    @MainActor private func signup(name: String, email e: String, password p: String) async {
+        loginSince = lock.backgrounds
+        busy = true; error = nil
+        defer { busy = false }
+        do {
+            let s = try await API.signup(name: name, email: e, password: p)
+            SessionStore.lastEmail = e; email = e
+            if s.step == "done" { signingUp = false; await handle(s) } else { signingUp = true; step = s; code = ""; mode = .code }
+        } catch let x as API.APIError where x.status == 404 || x.status == 405 {
+            error = "Máy chủ chưa mở tạo tài khoản."
+        } catch { self.error = error.localizedDescription }
     }
     @MainActor private func emailFallback() async {
         guard let id = step?.requestId, let t = step?.pollToken else { return }

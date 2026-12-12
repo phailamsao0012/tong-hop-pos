@@ -294,6 +294,7 @@
 				CURRENT_PROJECT_VERSION = 15;
 				DEVELOPMENT_TEAM = PH4HMJLDL7;
 				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = Megatech.entitlements;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = MEGATECH;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
@@ -323,6 +324,7 @@
 				CURRENT_PROJECT_VERSION = 15;
 				DEVELOPMENT_TEAM = PH4HMJLDL7;
 				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = Megatech.entitlements;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = MEGATECH;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;

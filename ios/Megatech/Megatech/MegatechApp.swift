@@ -33,7 +33,7 @@ struct MegatechApp: App {
                     switch auth.state {
                     case .checking: BrandSplash()
                     case .signedOut: LoginView()
-                    case .signedIn: RootTabs()
+                    case .signedIn: if auth.me?.pending == true { PendingApprovalView() } else { RootTabs() }
                     }
                 }
                 .blur(radius: cover ? 22 : 0)
@@ -80,8 +80,9 @@ struct MegatechApp: App {
             .onChange(of: auth.state) { _, s in if s != .signedIn { approvals.reset(); satellites.reset(); lock.locked = false } }
             // Chờ duyệt đăng nhập của chính mình (bước hai khi ai đó đăng nhập bằng mật khẩu): hỏi 5 giây một lần khi app đang mở.
             // Cùng vòng này cập nhật số việc chờ của web vệ tinh (tự bỏ qua nếu chưa quá 1 phút; chạy riêng để không chặn việc duyệt).
-            .task(id: signedIn && phase == .active && !lock.locked) {
-                guard signedIn && phase == .active && !lock.locked else { return }
+            .task(id: signedIn && phase == .active && !lock.locked && auth.me?.pending != true) {
+                // Tài khoản Chờ duyệt (plan 2026-12-12): không hỏi duyệt đăng nhập hay web vệ tinh; PendingApprovalView tự hỏi /me.
+                guard signedIn && phase == .active && !lock.locked && auth.me?.pending != true else { return }
                 // Bản thăm dò widget: đã vào app (đã mở khoá) thì gửi probe.json sang widget. Chạy nền, lỗi bỏ qua.
                 WidgetProbeBridge.appUnlocked()
                 #if DEBUG
