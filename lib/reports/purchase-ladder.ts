@@ -168,16 +168,19 @@ export async function ladderResponse<T extends { members: LadderMember[] }>(res:
 }
 const chunks = (list: string[]) => { const out: string[][] = []; for (let i = 0; i < list.length; i += 80) out.push(list.slice(i, i + 80)); return out; };
 
-/** CSKH: bậc thang mua lại của khách đang được phân công cho một nhân viên.
- *  Theo POS đang chọn (anh Vũ 27/11/2026: "chọn pos nào thì sẽ ra đơn và khách của pos đó, còn nếu khách ở pos khác không thêm vào, nếu bắt nguồn
- *  từ pos khác cũng k tính, chỉ ghi ở note nhỏ ở dưới là có bao nhiêu khách từ nguồn nào thôi"):
- *  - chỉ tính khách có đơn đã nhận ĐẦU TIÊN (trên mọi POS) ở một POS đang chọn; khách bắt nguồn POS khác đếm riêng theo POS (fromOther);
+/** CSKH: bậc thang mua lại của khách đang được phân công cho một nhân viên, theo POS đang chọn.
+ *  Anh Vũ 12/12/2026 thay luật 27/11 ("Tính vào, theo đơn đầu ở POS này"):
+ *  - T0 = đơn đã nhận đầu tiên của khách TẠI các POS đang chọn; khách từng mua ở POS khác trước vẫn tính (trước 12/12 bị loại);
  *  - T0, T1… chỉ là đơn ở các POS đang chọn;
- *  - nhóm của khách = thẻ sản phẩm của đơn T0 theo bộ thẻ mới của POS (lib/pancake/order-segments.ts, có cả "Khác"), không còn "không tính". */
+ *  - khách từng mua ở POS khác trước chỉ ghi để biết (fromOther, theo POS của đơn đã nhận đầu tiên trên mọi POS), không loại;
+ *  - khách chưa có đơn đã nhận ở POS đang chọn: noDelivered (dòng xám cuối bảng); tổng bảng + noDelivered = data;
+ *  - nhóm của khách = thẻ sản phẩm của đơn T0 theo bộ thẻ mới của POS (lib/pancake/order-segments.ts, có cả "Khác"), không còn "không tính".
+ *  Đọc lịch sử mọi POS như trước (chỉ để biết nguồn), không đọc thêm. */
 export const CSKH_LADDER_DEFINITIONS = {
   t: 'T0 = đơn đầu tiên khách đã nhận hàng (Đã nhận / Đã thu tiền); T1 = lần mua đã nhận thứ 2, T2 = lần thứ 3… tới lần mua nhiều nhất của khách, chỉ tính đơn ở các POS đang chọn, ai bán cũng tính. % = số khách tới bậc đó ÷ số khách T0; "so bậc trước" = ÷ số khách ở bậc liền trước.',
   groups: 'Nhóm của khách = thẻ sản phẩm của đơn T0, theo bộ thẻ của POS (như thẻ ở Tổng quan). ' + SEGMENT_RULE_TEXT.replace('Mỗi đơn đúng một nhóm', 'Mỗi khách đúng một nhóm'),
-  origin: 'Chỉ tính khách có đơn đã nhận ĐẦU TIÊN (xét mọi POS) ở một POS đang chọn. Khách cùng số điện thoại mà đơn đầu ở POS khác thì không tính, chỉ ghi số khách theo POS nguồn ở dòng chú thích.',
+  // Anh Vũ 12/12/2026 thay luật 27/11: khách từng mua ở POS khác trước vẫn tính, theo đơn đầu ở POS này.
+  origin: 'T0 là đơn đã nhận đầu tiên của khách TẠI các POS đang chọn. Khách từng mua ở POS khác trước vẫn tính, theo đơn đầu ở POS này; số khách đó ghi theo POS nguồn ở dòng chú thích, chỉ để biết. Khách chưa có đơn đã nhận ở POS đang chọn ghi ở dòng xám cuối bảng; tổng bảng + dòng đó = data đang cầm.',
   cross: 'Up sang thẻ khác = khách sau đơn T0 có mua một đơn thuộc thẻ khác thẻ của T0.',
   gap: LADDER_DEFINITIONS.gap,
   own: LADDER_DEFINITIONS.own,
@@ -186,14 +189,16 @@ export function cskhLadder(opts: { staffId: string; posIds: string[] }) {
   return remember(`cskh2|${opts.staffId}|${opts.posIds.join(',')}`, 15 * 60000, async () => {
     const custs = (await env.DB.prepare(`SELECT DISTINCT TRIM(phone) AS phone FROM pos_customers WHERE pos_id IN (${opts.posIds.map(() => '?').join(',')}) AND assigned_user_id=? AND phone IS NOT NULL AND TRIM(phone)<>''`)
       .bind(...opts.posIds, opts.staffId).all<{ phone: string }>()).results.map((r) => r.phone);
-    // Lịch sử trên MỌI POS để biết đơn đầu của khách ở đâu; bậc thang chỉ giữ đơn ở POS đang chọn.
+    // Lịch sử trên MỌI POS chỉ để biết khách từng mua ở POS khác trước (ghi chú); bậc thang chỉ giữ đơn ở POS đang chọn, T0 = đơn đầu ở đây.
     const everywhere = await deliveredHistory(custs, POS.map((x) => x.id));
     const chosen = new Set(opts.posIds);
     const hist = new Map<string, H[]>();
     const fromOther = new Map<string, number>();
     for (const [phone, h] of everywhere) {
-      if (!chosen.has(h[0].pos)) { fromOther.set(h[0].pos, (fromOther.get(h[0].pos) ?? 0) + 1); continue; }
-      hist.set(phone, h.filter((o) => chosen.has(o.pos)));
+      const here = h.filter((o) => chosen.has(o.pos));
+      if (!here.length) continue;
+      hist.set(phone, here);
+      if (!chosen.has(h[0].pos)) fromOther.set(h[0].pos, (fromOther.get(h[0].pos) ?? 0) + 1);
     }
     const all = [...hist.values()].flat();
     const later = [...hist.values()].flatMap((h) => h.slice(1));
@@ -229,7 +234,7 @@ export function cskhLadder(opts: { staffId: string; posIds: string[] }) {
     }
     const posName = (id: string) => POS.find((x) => x.id === id)?.name ?? id;
     return {
-      staffId: opts.staffId, data: custs.length, noDelivered: custs.length - everywhere.size, other: 0, approx: 0,
+      staffId: opts.staffId, data: custs.length, noDelivered: custs.length - hist.size, other: 0, approx: 0,
       fromOther: [...fromOther].sort((a, b) => b[1] - a[1]).map(([posId, customers]) => ({ posId, name: posName(posId), customers })),
       groups: [...lines].map(([k, l]) => ({ key: k, label: PRODUCT_SEGMENTS[k], ...packLine(l) })), total: packLine(total), steps, definitions: CSKH_LADDER_DEFINITIONS, members,
     };

@@ -23,10 +23,11 @@ export type LadderPick = { row: string | null; label: string; step: number };
 /** Dòng không có khách nào (T0 và mọi bậc đều 0): ẩn khỏi bảng (anh Vũ 09/12/2026, plan 14 việc, việc 9). */
 export const emptyLadderLine = (l: LadderLine) => !l.t0 && l.ladder.every((c) => !c.n) && !l.cross && !l.ownCustomers && !l.laterOrders;
 
-export function LadderTable({ rows: allRows, steps, first, extra = [], total, onPick, picked }: {
+export function LadderTable({ rows: allRows, steps, first, extra = [], total, after, onPick, picked }: {
   rows: { key: string; label: ReactNode; sub?: ReactNode; line: LadderLine }[]; steps: number; first: string;
   /** Cột thêm sau các bậc: tiêu đề + cách lấy giá trị. */ extra?: { head: string; cell: (l: LadderLine) => ReactNode }[];
   total?: { label: string; line: LadderLine };
+  /** Dòng xám dưới dòng tổng, số ở cột T0 (CSKH: "Chưa có đơn đã nhận ở POS này", anh Vũ 12/12/2026). */ after?: { label: string; n: number };
   /** Bấm số T0 / Tk để xem danh sách khách của ô đó. */ onPick?: (p: LadderPick) => void; picked?: LadderPick | null;
 }) {
   const rows = allRows.filter((r) => !emptyLadderLine(r.line));
@@ -78,7 +79,15 @@ export function LadderTable({ rows: allRows, steps, first, extra = [], total, on
             <td className="n">{pickable(null, total.label, 0, total.line.t0, vi.format(total.line.t0))}</td>
             {total.line.ladder.map((c, i) => <td key={i} className="n">{pickable(null, total.label, i + 1, i ? total.line.ladder[i - 1].n : total.line.t0, vi.format(c.n))}<span className="block text-[11px] font-normal text-ink-3">{pct(c.rate, 1)}</span>{c.gap?.n ? <span className="block text-[10.5px] font-normal text-ink-3">sau {days(c.gap.median)}</span> : null}</td>)}
             {extra.map((x) => <td key={x.head} className="n">{x.cell(total.line)}</td>)}
-          </tr></tfoot>
+          </tr>
+          {after && (
+            <tr className="text-ink-3">
+              <td className="text-left font-normal">{after.label}</td>
+              <td className="n font-normal">{vi.format(after.n)}</td>
+              <td colSpan={steps + extra.length} className="text-left text-[11px] font-normal">chưa có T0 ở POS này nên không có bậc</td>
+            </tr>
+          )}
+          </tfoot>
         )}
       </table>
     </TableWrap>
