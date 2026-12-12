@@ -70,7 +70,7 @@ Lỗi: `{ error: "<câu tiếng Việt>" }` + mã 400/401/403/404/409/413/429. M
 | `POST /api/thiet-bi` | `{ apnsToken, env:"prod"\|"sandbox", bundle:"vn.megatech.tonghoppos"\|"vn.megatech.tonghoppos.test" }` | `{ ok }` (bundle = Bundle ID bản app; bản thử "M Test" gửi `.test` + `sandbox`; thiếu bundle = bản chính) · `DELETE /api/thiet-bi/:apnsToken` khi đăng xuất |
 
 `Room` = `{ id, kind:"rieng"|"nhom"|"team", name, members:[{ uid, name, role:"truong"|"thanh-vien" }], lastMessage?: Message, unread, muted, pinned, pinnedMessages:[Message], readUpTo: { [uid]: msgId } }`
-`Message` = `{ id, roomId, clientId, from:{ uid, name }, at, text?, file?:{ fileId, name, size, mime, width?, height? }, replyTo?:{ id, from, text?, fileName? }, reactions:{ [emoji]: uid[] }, recalled, editedAt? }`
+`Message` = `{ id, roomId, clientId, from:{ uid, name }, at, text?, file?:{ fileId, name, size, mime, width?, height? }, replyTo?:{ id, from, text?, fileName? }, reactions:{ [emoji]: uid[] }, recalled, editedAt?, links?:[{ url, muc:"quen"|"la" }], moderation?:"cho-kiem"|"chan" }` (mục 9a)
 - Chat 1-1 với người đã chặn mình / mình chặn: gửi trả 403 "Không gửi được tin cho người này."
 - Nhóm theo team (`kind:"team"`): máy chủ tự tạo và tự cập nhật thành viên từ team web tổng (mỗi 10 phút + khi web báo đổi); trưởng nhóm = Leader/Mentor của team; không tự rời được nhóm team (chỉ tắt thông báo).
 - Giới hạn: ảnh ≤ 5 MB **sau khi app đã nén** (app nén cạnh dài 1600 px, JPEG ~0,7, kèm ảnh nhỏ 320 px); tệp ≤ 50 MB; tin chữ ≤ 4.000 ký tự; 30 tin / 10 giây / người (quá → 429).
@@ -109,9 +109,31 @@ Máy chủ → app:
 - **Nội quy chat** (`rulesVersion` = "2026-12-12"): app hiện lần đầu, bấm Đồng ý mới vào; đổi nội quy thì tăng version và hỏi lại. Nội dung: chat công việc, cấm nội dung xấu, công ty lưu tin trên máy chủ công ty, không ai đọc tin riêng trừ tin bị báo cáo; thời hạn lưu chờ anh chốt (mặc định giữ tới khi người dùng thu hồi hoặc tài khoản bị xoá).
 - **Báo cáo tin**: lưu bản chép tin bị báo cáo (chữ + tệp) + 5 tin trước/sau trong phòng đó. Chủ hệ thống xử lý trên web tổng: Cài đặt → Tài khoản → **Báo cáo tin nhắn** (đợt 1 làm ở web tổng, đọc qua `GET chat/noi-bo/bao-cao` kèm khoá): Bỏ qua / Xoá tin / Khoá chat người gửi N ngày. Chỉ ở đây chủ hệ thống thấy nội dung tin của người khác, và chỉ phần bị báo cáo; mỗi lần mở ghi nhật ký web tổng.
 - **Chặn người**: người bị chặn không nhắn 1-1 được, tin của họ trong nhóm vẫn hiện nhưng app thu gọn "Tin của người bạn đã chặn".
-- **Lọc nội dung**: danh sách từ cấm (cài ở web tổng) → tin có từ cấm bị từ chối gửi với lời báo.
+- **Chữ không lọc** (anh 12/12 22h23: "chat thì thoải mái, sợ ảnh và link thôi"): bỏ danh sách từ cấm. Kiểm duyệt ảnh, link, tệp ở mục 9a.
 - Xoá tài khoản (web tổng S6): web gọi `chat/noi-bo/xoa-nguoi {uid}` → xoá thiết bị, chặn, thành viên phòng; tin đã gửi trong nhóm hiện "Tài khoản đã xoá".
 - Mã hoá: đường truyền https/wss; ổ lưu: bật BitLocker ổ chứa `C:\thp\chat` (việc PC, hỏi anh trước vì liên quan khởi động máy).
+
+## 9a. Kiểm duyệt ảnh, link, tệp (anh 12/12/2026 22h23, máy quét chạy trên PC, 0 đồng)
+**Ảnh / video**
+- Quét lúc tải lên (`POST /api/tep`), trước khi tin tới người nhận. Máy quét là tiến trình riêng trên PC: `scripts/pc/quet-anh/` (Python + ONNX Runtime CPU, mô hình NudeNet cho khoả thân/khiêu dâm). Ảnh không ra khỏi PC. Máy chủ chat gọi `POST http://127.0.0.1:8796/quet` (thân = byte ảnh), nhận `{ scores: { khieu_dam, mau_me, bao_luc, vu_khi } }` (0–1). Đổi sang mô hình khác chỉ cần giữ hợp đồng này.
+- Ngưỡng (cài ở `CHAT_SCAN_THRESHOLDS`, mặc định): điểm ≥ 0,85 = **chắc chắn xấu**; 0,5–0,85 = **không chắc**; < 0,5 = sạch.
+- Chắc chắn xấu → tin bị chặn: người nhận không thấy gì, người gửi thấy "Ảnh bị chặn" (`Message.moderation = "chan"`). Băm SHA-256 ảnh vào danh sách chặn: tải lại / chuyển tiếp đúng ảnh đó bị chặn ngay lúc tải lên.
+- Không chắc → người nhận thấy ô mờ "Đang chờ kiểm" (`moderation = "cho-kiem"`; `/tep` trả 423 cho người khác người gửi), vào hàng chờ chủ hệ thống ở Cài đặt → Tài khoản → Báo cáo tin nhắn → **Ảnh chờ kiểm**: Cho qua (gỡ mờ, phát `tin-doi`) / Chặn (như chắc chắn xấu).
+- Máy quét không chạy / lỗi → coi như không chắc (vào hàng chờ), không cho lọt.
+- Video: app gửi kèm ảnh khung đầu (`thumb`); quét ảnh khung đó; không có khung → chờ kiểm.
+- Bị chặn ảnh 3 lần trong một ngày (giờ VN) → tự khoá gửi ảnh/video; chủ hệ thống mở ở cùng trang. Gửi khi đang khoá → 403 "Tài khoản đang bị khoá gửi ảnh."
+- RAM/CPU ước tính: máy quét ~400–600 MB RAM, ~0,2–0,4 giây/ảnh trên 1 nhân CPU (ảnh đã nén 1600 px); ~60 người, vài trăm ảnh/ngày → dưới 2 phút CPU/ngày. Ưu tiên thấp (BelowNormal).
+- Giới hạn đợt 1: NudeNet chỉ nhận khoả thân/khiêu dâm; máu me, bạo lực, vũ khí cần mô hình thứ hai (ví dụ CLIP ONNX hỏi theo nhãn) — cắm vào cùng hợp đồng `scores`, chưa có thì các điểm đó = 0.
+
+**Link** (kiểm lúc gửi, `Message.links = [{ url, muc: "quen"|"la" }]`)
+- Danh sách quen (bấm bình thường): posmegatech.com, pancake.vn/pages.fm, drive/docs.google.com, facebook.com/fb.com/messenger.com, zalo.me/zalo.vn, shopee.vn, tiktok.com, youtube.com, apple.com; thêm bằng `CHAT_LINK_ALLOW` (cách nhau dấu phẩy).
+- Link lạ → app hiện cảnh báo vàng, phải bấm xác nhận mới mở.
+- Link rút gọn (bit.ly, tinyurl.com, t.co, goo.gl, is.gd, cutt.ly, shorturl.at, rb.gy, ow.ly, s.id, v.gd, tiny.cc, rebrand.ly...) → chặn hẳn, 400 "Không gửi được link rút gọn, dán link gốc.".
+- Link độc theo Google Safe Browsing → chặn hẳn. Khoá `SAFE_BROWSING_API_KEY` (miễn phí, biến môi trường, cất `C:\thp\bi-mat` + Drive); chưa có khoá thì bỏ qua bước này. Chỉ gửi địa chỉ link sang Google, không gửi nội dung tin.
+
+**Tệp**: chặn đuôi .apk .exe .ipa .bat .cmd .msi .scr .js .vbs (cả khi viết hoa / đuôi kép); chặn .zip có mật khẩu (đọc cờ mã hoá trong đầu tệp zip). .rar/.7z có mật khẩu đợt 1 chưa đọc được (không có thư viện) → chặn luôn .rar/.7z có mật khẩu khi nhận ra đầu tệp mã hoá, còn lại cho qua.
+
+**Bằng chứng**: tin bị chặn, ảnh chờ kiểm, tin bị báo cáo giữ 1 năm (kể cả khi người gửi thu hồi); dọn đêm sau 365 ngày.
 
 ## 10. Lưu trữ, sao lưu, ổ đĩa
 - Bảng SQLite (`chat/schema.ts`, tạo lúc chạy): `rooms`, `room_members (room_id, uid, role, muted, pinned, read_up_to, joined_at)`, `messages (id, room_id, client_id UNIQUE theo người gửi, from_uid, at, text, file_id, reply_to, recalled_at)`, `reactions (msg_id, uid, emoji)`, `pins`, `files (id, owner_uid, name, mime, size, path, thumb_path, width, height, at)`, `devices (token, uid, env, at)`, `blocks`, `reports`, `rules_accepts`, `bad_words`, chỉ mục `messages(room_id, id)`. Tìm tin: bảng FTS5 `messages_fts` (có sẵn trong SQLite của Node).

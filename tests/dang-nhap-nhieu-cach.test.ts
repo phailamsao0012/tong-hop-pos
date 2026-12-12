@@ -282,7 +282,7 @@ void test('S7 tài khoản dùng thử: API số liệu chuyển sang tiến tr�
   // Tài khoản cờ demo: /api/auth/me trả trang theo Giám đốc demo, và cổng worker chuyển hướng trước phân quyền / cache.
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../worker.ts', import.meta.url), 'utf8');
-  const at = src.indexOf('if (user.demo) return forwardToDemo(request)');
+  const at = src.indexOf("if (user.demo && pathname !== '/api/chat/ve') return forwardToDemo(request)");
   assert.ok(at > src.indexOf('const gate = sessionGate(user)') && at < src.indexOf("pathname === '/api/reports/batch'") && at < src.indexOf('cachedReport(scoped'));
 });
 
