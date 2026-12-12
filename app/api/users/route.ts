@@ -20,6 +20,7 @@ const parseList = (v: string) => { try { const a = JSON.parse(v || '[]'); return
 const publicUser = (r: UserRow) => ({
   id: r.id, email: r.email, name: r.name, role: parseRole(r.role), disabled: !!r.disabled, createdAt: r.created_at, lastLoginAt: r.last_login_at,
   title: r.title ?? '', managerId: r.manager_id, views: parseList(r.views_json), posIds: parseList(r.pos_ids_json), team: r.team === 'sale' || r.team === 'cskh' ? r.team : 'all',
+  demo: !!r.is_demo,
 });
 
 async function requireOwner() {
@@ -78,7 +79,7 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   const { error, user: owner } = await requireOwner();
   if (error) return error;
-  let body: { id?: unknown; name?: unknown; role?: unknown; disabled?: unknown; password?: unknown; title?: unknown; managerId?: unknown; views?: unknown; posIds?: unknown; team?: unknown; employeeId?: unknown; manageTeams?: unknown };
+  let body: { id?: unknown; name?: unknown; role?: unknown; disabled?: unknown; password?: unknown; title?: unknown; managerId?: unknown; views?: unknown; posIds?: unknown; team?: unknown; employeeId?: unknown; manageTeams?: unknown; demo?: unknown };
   try { body = await request.json(); } catch { return Response.json({ error: 'JSON không hợp lệ.' }, { status: 400 }); }
   const id = typeof body.id === 'string' ? body.id : '';
   const target = await userTarget(id);
@@ -103,6 +104,8 @@ export async function PUT(request: Request) {
     const pos = cleanPos(body.posIds); if (pos) { sets.push('pos_ids_json=?'); values.push(JSON.stringify(pos)); }
     const team = cleanTeam(body.team); if (team) { sets.push('team=?'); values.push(team); }
     if (typeof body.disabled === 'boolean') { sets.push('disabled=?'); values.push(body.disabled ? 1 : 0); }
+    // Tài khoản dùng thử cho người duyệt Apple (12/12/2026, plan app iOS S7): mọi API số liệu sang tiến trình số ảo. Chủ hệ thống không đặt được.
+    if (typeof body.demo === 'boolean' && !targetIsOwner && cleanRole(body.role) !== 'owner') { sets.push('is_demo=?'); values.push(body.demo ? 1 : 0); }
   }
   if (body.password !== undefined) {
     const problem = await passwordProblem(body.password);
@@ -113,12 +116,12 @@ export async function PUT(request: Request) {
   sets.push('updated_at=?'); values.push(new Date().toISOString());
   const statements = updateUserStatements(sets, values, id, link, owned);
   // Đổi quyền / khóa / đổi mật khẩu → đăng xuất mọi phiên của người đó để quyền mới có hiệu lực ngay.
-  if (canManage && (body.disabled === true || body.password !== undefined || body.views !== undefined || body.posIds !== undefined || body.team !== undefined || body.role !== undefined || body.employeeId !== undefined))
+  if (canManage && (body.disabled === true || body.demo !== undefined || body.password !== undefined || body.views !== undefined || body.posIds !== undefined || body.team !== undefined || body.role !== undefined || body.employeeId !== undefined))
     statements.push(deleteSessionsStatement(id));
   await runStatements(statements);
   forgetUserSessions(id);
   if (owned.length) await refreshTeamSource(true);
-  const changed = sets.filter((x) => x !== 'updated_at=?').map((x) => x.split('=')[0]).map((k) => ({ name: 'tên', title: 'chức danh', manager_id: 'quản lý', role: 'vai trò', views_json: 'trang', pos_ids_json: 'POS', team: 'nhóm', disabled: body.disabled ? 'khóa' : 'mở khóa', password_hash: 'mật khẩu' }[k] ?? k)).concat(owned.length ? ['team phụ trách'] : []);
+  const changed = sets.filter((x) => x !== 'updated_at=?').map((x) => x.split('=')[0]).map((k) => ({ name: 'tên', title: 'chức danh', manager_id: 'quản lý', role: 'vai trò', views_json: 'trang', pos_ids_json: 'POS', team: 'nhóm', disabled: body.disabled ? 'khóa' : 'mở khóa', password_hash: 'mật khẩu', is_demo: body.demo ? 'bật dùng thử (số ảo)' : 'tắt dùng thử' }[k] ?? k)).concat(owned.length ? ['team phụ trách'] : []);
   return Response.json({ ok: true }, { headers: auditHeaders(`${target.email}: ${changed.join(', ')}`) });
 }
 

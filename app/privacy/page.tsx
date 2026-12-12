@@ -5,11 +5,13 @@ import type { Metadata } from 'next';
 // ghi đúng dữ liệu nào, của ai, để làm gì, ai xem, gửi tới dịch vụ nào, quyền của người có dữ liệu. Liên kết từ trang đăng nhập.
 export const metadata: Metadata = { title: 'Chính sách bảo mật · MEGATECH' };
 
-// Thông tin pháp lý công ty: chờ công ty cung cấp, không tự điền. Có số thật thì thay ở đây.
+// Thông tin pháp lý công ty: chờ anh Vũ gửi, không tự điền (12/12/2026, plan app iOS S8). Còn trống thì trang không in dòng đó.
+// TODO(anh Vũ): tên pháp lý, địa chỉ trụ sở, email và số điện thoại nhận yêu cầu về dữ liệu cá nhân.
 const COMPANY = {
-  name: 'MEGATECH (tên pháp lý đang cập nhật)',
-  address: 'đang cập nhật',
-  contact: 'bộ phận Nhân sự MEGATECH (email, số điện thoại riêng đang cập nhật)',
+  name: '',
+  address: '',
+  email: '',
+  phone: '',
 };
 
 export default function PrivacyPage() {
@@ -17,17 +19,18 @@ export default function PrivacyPage() {
     <main className="den-page den-doc-page">
       <article className="den-doc">
         <h1 className="den-title">Chính sách bảo mật</h1>
-        <p className="den-sub">MEGATECH · Tổng hợp POS (tonghopposmegatech.io.vn) và app MEGATECH. Cập nhật 11/10/2026.</p>
+        <p className="den-sub">MEGATECH · Tổng hợp POS (posmegatech.com) và app MEGATECH. Cập nhật 12/12/2026.</p>
 
         <h2>Phạm vi</h2>
-        <p>Đây là hệ thống nội bộ của MEGATECH. Chỉ người có tài khoản do chủ hệ thống cấp mới vào được, không mở đăng ký cho người ngoài. Chính sách này nói rõ hệ thống xử lý dữ liệu cá nhân của ba nhóm người: <b>khách hàng</b>, <b>nhân viên dùng hệ thống</b> và <b>ứng viên tuyển dụng</b>.</p>
+        <p>Đây là hệ thống nội bộ của MEGATECH. Ai cũng tạo được tài khoản trên app MEGATECH (bằng email, Apple hoặc Google), nhưng tài khoản mới ở trạng thái <b>Chờ duyệt</b> và không xem được số liệu nào cho tới khi chủ hệ thống duyệt và cấp quyền. Chính sách này nói rõ hệ thống xử lý dữ liệu cá nhân của ba nhóm người: <b>khách hàng</b>, <b>nhân viên dùng hệ thống</b> và <b>ứng viên tuyển dụng</b>.</p>
 
         <h2>Bên chịu trách nhiệm</h2>
-        <p>Bên kiểm soát dữ liệu: {COMPANY.name}. Địa chỉ trụ sở: {COMPANY.address}. Nhận yêu cầu về dữ liệu cá nhân: {COMPANY.contact}.</p>
+        <p>Bên kiểm soát dữ liệu: {COMPANY.name || 'MEGATECH'}.{COMPANY.address && <> Địa chỉ trụ sở: {COMPANY.address}.</>} Nhận yêu cầu về dữ liệu cá nhân: bộ phận Nhân sự MEGATECH{COMPANY.email && <>, email {COMPANY.email}</>}{COMPANY.phone && <>, điện thoại {COMPANY.phone}</>}.</p>
 
         <h2>Dữ liệu nào, để làm gì</h2>
         <ul>
           <li><b>Khách hàng:</b> họ tên, số điện thoại, địa chỉ giao hàng, đơn đã mua, mặt hàng, số tiền, trạng thái giao hàng và ghi chú chăm sóc. Dữ liệu lấy từ phần mềm bán hàng Pancake POS. Dùng để giao hàng, chăm sóc sau bán, báo cáo doanh số và chia việc cho nhân viên. Căn cứ: để thực hiện việc mua bán, giao hàng với khách.</li>
+          <li><b>Người tự tạo tài khoản trên app:</b> họ tên, email, mật khẩu (đã băm) hoặc mã người dùng Apple / Google, thời điểm tạo và lịch sử đăng nhập. Dùng để đăng nhập và để chủ hệ thống duyệt, nối với hồ sơ nhân viên. Căn cứ: sự đồng ý khi bạn tạo tài khoản.</li>
           <li><b>Nhân viên dùng hệ thống:</b> họ tên, email, số điện thoại công việc, chức vụ, bộ phận, team, quyền được cấp, lịch sử đăng nhập (thời điểm, địa chỉ IP, thiết bị) và nhật ký thao tác. Dữ liệu lấy từ Pancake POS và web nhân sự của công ty. Dùng để đăng nhập, phân quyền, giữ an toàn tài khoản và tính số liệu công việc. Căn cứ: hợp đồng lao động và quy định pháp luật.</li>
           <li><b>Ứng viên:</b> các cột trong bảng tuyển dụng của công ty, thường gồm họ tên, số điện thoại, năm sinh, email, vị trí ứng tuyển, kinh nghiệm, ghi chú, CV và kết quả phỏng vấn mà bộ phận tuyển dụng ghi. Chỉ dùng cho việc tuyển dụng. Căn cứ: sự đồng ý của ứng viên khi nộp hồ sơ.</li>
         </ul>
@@ -47,7 +50,8 @@ export default function PrivacyPage() {
           <li><b>Pancake POS</b>: nguồn dữ liệu đơn hàng và khách hàng.</li>
           <li><b>Telegram</b>: bot gửi báo cáo số liệu, bảng xếp hạng (có tên nhân viên) cho người được cấp. Tra cứu khách hàng, tin tuyển dụng và tin báo đăng nhập máy mới (tên, email, địa chỉ IP, thành phố) chỉ tới chat riêng của chủ hệ thống, giám đốc, có bật chặn chuyển tiếp. File CV của ứng viên hiện được lưu trên Telegram để xem lại; công ty sẽ chuyển sang kho riêng.</li>
           <li><b>Google</b>: đăng nhập bằng Google (chỉ nhận email, tên, ảnh đại diện; không đọc Gmail hay Drive) và bảng tính Google Sheets mà công ty dùng cho chi phí quảng cáo, tuyển dụng.</li>
-          <li><b>Brevo</b>: gửi email mã đăng nhập, mã đặt lại mật khẩu.</li>
+          <li><b>Apple</b>: đăng nhập bằng Apple trên app (chỉ nhận mã người dùng Apple, email, có thể là email ẩn của Apple, và tên nếu bạn cho phép).</li>
+          <li><b>Brevo</b>: gửi email mã đăng nhập, mã tạo tài khoản, mã đặt lại mật khẩu.</li>
           <li><b>quickchart.io</b>: vẽ ảnh biểu đồ cho tin Telegram (số liệu và tên nhân viên trên bảng xếp hạng, không có dữ liệu khách).</li>
         </ul>
 
@@ -59,7 +63,15 @@ export default function PrivacyPage() {
 
         <h2>Quyền của bạn</h2>
         <p>Bạn có quyền được biết dữ liệu nào của mình đang được xử lý; xem, sửa, yêu cầu xoá dữ liệu; rút lại sự đồng ý; phản đối việc dùng dữ liệu để quảng cáo; và khiếu nại theo Luật Bảo vệ dữ liệu cá nhân. Khách hàng liên hệ nhân viên đang chăm sóc mình hoặc số điện thoại của cửa hàng. Nhân viên và ứng viên liên hệ bộ phận Nhân sự MEGATECH. Công ty xác nhận đã nhận yêu cầu trong 2 ngày làm việc và trả lời trong 10 đến 20 ngày tuỳ loại yêu cầu.</p>
-        <p>Nếu dùng đăng nhập Google, bạn có thể gỡ quyền của web này tại myaccount.google.com/permissions.</p>
+        <p>Nếu dùng đăng nhập Google, bạn có thể gỡ quyền của web này tại myaccount.google.com/permissions. Nếu dùng đăng nhập Apple, gỡ trong Cài đặt iPhone → tên của bạn → Đăng nhập bằng Apple.</p>
+
+        <h2>Xoá tài khoản</h2>
+        <p>Bạn tự xoá tài khoản ngay trong app MEGATECH: chọn <b>Xoá tài khoản</b> (ở màn Chờ duyệt hoặc phần tài khoản của bạn), gõ XOA rồi xác nhận bằng mật khẩu, bằng Apple, hoặc đăng nhập lại bằng Google. Có thể gửi yêu cầu xoá cho bộ phận Nhân sự MEGATECH như mục trên.</p>
+        <ul>
+          <li>Bị xoá ngay: tài khoản, mọi phiên đăng nhập, thiết bị đã ghi nhớ, mã xác thực hai lớp, Face ID / vân tay đã đăng ký, liên kết Apple và Google. Nếu bạn đăng nhập bằng Apple, quyền của app với tài khoản Apple của bạn cũng được thu hồi.</li>
+          <li>Còn giữ: nhật ký an ninh ghi một dòng “đã xoá tài khoản” kèm email đã che, để phát hiện lạm dụng. Số liệu công việc (đơn hàng, doanh số trên Pancake POS) và hồ sơ nhân sự là dữ liệu của công ty, xử lý theo các mục trên, không mất khi xoá tài khoản đăng nhập.</li>
+          <li>Chủ hệ thống cuối cùng không tự xoá được, để hệ thống luôn có người quản lý.</li>
+        </ul>
 
         <h2>Khi có sự cố</h2>
         <p>Nếu phát hiện dữ liệu cá nhân bị lộ, MEGATECH khoá ngay phần bị ảnh hưởng, báo cơ quan chuyên trách bảo vệ dữ liệu cá nhân (Bộ Công an) trong 72 giờ theo quy định và báo người bị ảnh hưởng khi cần.</p>

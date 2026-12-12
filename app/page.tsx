@@ -7,6 +7,7 @@ import { isReadOnly } from '@/lib/ops/read-only';
 import { CritterPreview } from './loading-critter/preview';
 import { StickPreview } from './stickman/preview';
 import { DemoRibbon } from './demo-ribbon';
+import { PendingScreen } from './pending-screen';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ v
   if (demo) await ensureDemoSeed();
   const user = await getSessionUser();
   if (!user) redirect(demo || (await hasAnyUser()) ? '/login' : '/setup');
+  // Tài khoản tự tạo trên app, chưa được duyệt (12/12/2026): chỉ màn Chờ duyệt, không dựng bảng số liệu.
+  if (user.status === 'cho_duyet') return <PendingScreen name={user.displayName} email={user.email} />;
   const sp = await searchParams;
   // Trang xem thử con vật chờ tải: chỉ bản demo và chủ hệ thống; web thật bỏ qua tham số này (QA A7).
   if (demo && sp['xem-thu'] === 'con-vat' && isOwner(user)) return <><CritterPreview /><DemoRibbon /></>;

@@ -78,8 +78,9 @@ void test('e. MFA bắt buộc chưa bật: chặn API dữ liệu ở máy ch�
   const { readFileSync } = await import('node:fs');
   const full = readFileSync(new URL('../worker.ts', import.meta.url), 'utf8');
   const src = full.slice(full.indexOf('async fetch(request'));
-  const gate = src.indexOf('if (mfaBlocks(user))');
-  assert.ok(gate > 0, 'worker.ts phải gọi mfaBlocks');
+  // 12/12/2026: chặn MFA và chặn tài khoản Chờ duyệt gộp chung trong sessionGate (lib/auth/mfa-gate.ts).
+  const gate = src.indexOf('sessionGate(user)');
+  assert.ok(gate > 0, 'worker.ts phải gọi sessionGate (mfaBlocks)');
   assert.ok(gate < src.indexOf("pathname === '/api/reports/batch'") && gate < src.indexOf('const r = scopeApi(user'), 'chặn MFA phải đứng trước gộp báo cáo và phân quyền');
   assert.ok(src.lastIndexOf("!pathname.startsWith('/api/auth/')", gate) > 0);
 });

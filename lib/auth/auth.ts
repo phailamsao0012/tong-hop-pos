@@ -1,7 +1,8 @@
 import { env } from 'cloudflare:workers';
 import { headers } from 'next/headers';
-import { parseAccess, type Access, type Role } from '@/lib/auth/access';
+import { parseAccess, pendingAccess, type Access, type Role } from '@/lib/auth/access';
 import { mfaRequiredFor } from '@/lib/auth/mfa';
+import { ensureAuthSchema } from '@/lib/auth/auth-schema';
 import { WEB_TEAMS_KEY, parseWebTeams, teamScopeFor } from '@/lib/teams/web-teams';
 
 export type { Role } from '@/lib/auth/access';
@@ -18,7 +19,13 @@ export type SessionUser = Access & {
   mfaRequired: boolean;
   /** Chủ hệ thống đang "Xem như tài khoản này" (03/11/2026): người dùng thật là chủ hệ thống này, mọi lệnh sửa bị chặn. */
   actingAs?: { ownerId: string; ownerName: string };
+  /** Trạng thái tài khoản (12/12/2026): 'cho_duyet' = tự tạo trên app, chưa được chủ hệ thống duyệt, không thấy số liệu nào. */
+  status: AccountStatus;
+  /** Tài khoản dùng thử cho người duyệt Apple: mọi API số liệu chuyển sang tiến trình số ảo (lib/auth/demo-account.ts). */
+  demo: boolean;
 };
+export type AccountStatus = 'hoat_dong' | 'cho_duyet';
+export const parseStatus = (v: unknown): AccountStatus => v === 'cho_duyet' ? 'cho_duyet' : 'hoat_dong';
 
 /** Cookie "Xem như": mã tài khoản đích, chỉ có hiệu lực khi phiên thật là chủ hệ thống. */
 export const ACT_AS_COOKIE = 'thp_as';
@@ -152,7 +159,7 @@ export async function destroySession(cookieHeader: string | null) {
   if (token) { const key = await sha256(token); await env.DB.prepare('DELETE FROM sessions WHERE id=?').bind(key).run(); forgetSessionId(key); }
 }
 
-type UserRow = { id: string; email: string; name: string; role: string; disabled: number; expires_at: string; title: string | null; views_json: string | null; pos_ids_json: string | null; team: string | null; totp_enabled_at: string | null; passkeys: number };
+type UserRow = { id: string; email: string; name: string; role: string; disabled: number; expires_at: string; title: string | null; views_json: string | null; pos_ids_json: string | null; team: string | null; totp_enabled_at: string | null; passkeys: number; status?: string | null; is_demo?: number | null };
 
 // Nhớ kết quả tra phiên 60 giây trong isolate; thao tác bảo mật xoá nhớ của người bị đổi.
 const SESSION_MEMO_MS = 60000;
@@ -201,7 +208,7 @@ async function userFromCookie(cookieHeader: string | null): Promise<SessionUser 
   const key = `${real.userId}|${targetId}`, hit = actingMemo.get(key);
   if (hit && hit.exp > Date.now()) return hit.user ?? real;
   const generation = sessionGeneration;
-  const row = await env.DB.prepare('SELECT u.id,u.email,u.name,u.role,u.disabled,u.title,u.views_json,u.pos_ids_json,u.team FROM users u WHERE u.id=?').bind(targetId).first<Omit<UserRow, 'expires_at' | 'totp_enabled_at' | 'passkeys'>>();
+  const row = await env.DB.prepare('SELECT u.id,u.email,u.name,u.role,u.disabled,u.title,u.views_json,u.pos_ids_json,u.team,u.status,u.is_demo FROM users u WHERE u.id=?').bind(targetId).first<Omit<UserRow, 'expires_at' | 'totp_enabled_at' | 'passkeys'>>();
   // Không xem như chủ hệ thống khác hay tài khoản đã khoá: dùng lại tài khoản thật.
   const acting = row && !row.disabled && row.id !== real.userId && parseAccess(row).role !== 'owner'
     ? { ...(await sessionUserFor({ ...row, totp_enabled_at: null, passkeys: 0 })), mfaRequired: false, actingAs: { ownerId: real.userId, ownerName: real.displayName } }
@@ -232,14 +239,20 @@ function touchSession(key: string) {
 }
 
 async function loadUser(key: string): Promise<SessionUser | null> {
+  // Cột status / is_demo (12/12/2026) do ensureAuthSchema thêm trên PC; một lần mỗi tiến trình.
+  await ensureAuthSchema();
   const row = await env.DB.prepare(
-    'SELECT u.id,u.email,u.name,u.role,u.disabled,u.title,u.views_json,u.pos_ids_json,u.team,s.expires_at,m.totp_enabled_at,(SELECT COUNT(*) FROM passkeys p WHERE p.user_id=u.id) AS passkeys FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN user_mfa m ON m.user_id=u.id WHERE s.id=?',
+    'SELECT u.id,u.email,u.name,u.role,u.disabled,u.title,u.views_json,u.pos_ids_json,u.team,u.status,u.is_demo,s.expires_at,m.totp_enabled_at,(SELECT COUNT(*) FROM passkeys p WHERE p.user_id=u.id) AS passkeys FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN user_mfa m ON m.user_id=u.id WHERE s.id=?',
   ).bind(key).first<UserRow>();
   if (!row || row.disabled || row.expires_at < new Date().toISOString()) return null;
   return sessionUserFor(row);
 }
 
 async function sessionUserFor(row: Omit<UserRow, 'expires_at'>): Promise<SessionUser> {
+  const status = parseStatus(row.status);
+  const base = { userId: row.id, email: row.email, displayName: row.name || row.email, title: row.title ?? '', status, demo: !!row.is_demo };
+  // Chờ duyệt: không trang nào, không POS nào (mã POS không tồn tại), không bắt bật 2 lớp. worker.ts còn chặn mọi API số liệu (pendingBlocks).
+  if (status === 'cho_duyet') return { ...base, ...pendingAccess(), mfaEnabled: !!row.totp_enabled_at || Number(row.passkeys) > 0, mfaRequired: false, demo: false };
   const access = parseAccess(row);
   // Mentor / Leader gán ở Cài đặt → Team (31/10/2026): chỉ đọc thêm cho hai vai trò này.
   if (access.role === 'mentor' || access.role === 'lead') {
@@ -247,7 +260,7 @@ async function sessionUserFor(row: Omit<UserRow, 'expires_at'>): Promise<Session
     access.teamScope = teamScopeFor(parseWebTeams(teams?.value), row.id);
   }
   const mfaEnabled = !!row.totp_enabled_at || Number(row.passkeys) > 0;
-  return { ...access, userId: row.id, email: row.email, displayName: row.name || row.email, title: row.title ?? '', mfaEnabled, mfaRequired: mfaRequiredFor(access.role) };
+  return { ...access, ...base, mfaEnabled, mfaRequired: mfaRequiredFor(access.role) };
 }
 
 /** Người dùng đang đăng nhập (đọc cookie của request hiện tại). */

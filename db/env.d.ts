@@ -59,6 +59,17 @@ declare namespace Cloudflare {
     THP_LOGIN_NOTICE?: string;
     /** OAuth client ID (loại Web) trên Google Cloud cho nút Đăng nhập bằng Google; trống thì ẩn nút. Không phải bí mật. */
     GOOGLE_CLIENT_ID?: string;
+    /** Đăng nhập Apple trên app (12/12/2026): client ID thêm ngoài bundle vn.megatech.tonghoppos, cách nhau dấu phẩy. Không phải bí mật. */
+    APPLE_CLIENT_IDS?: string;
+    /** Khoá Sign in with Apple để thu hồi token khi xoá tài khoản: Team ID, Key ID (không bí mật) và nội dung file .p8 (BÍ MẬT). */
+    APPLE_TEAM_ID?: string;
+    APPLE_KEY_ID?: string;
+    APPLE_PRIVATE_KEY?: string;
+    /** Tài khoản dùng thử cho người duyệt Apple (users.is_demo): địa chỉ tiến trình số ảo trên PC (vd http://127.0.0.1:8790),
+     *  email + mật khẩu tài khoản demo trên tiến trình đó (mật khẩu là BÍ MẬT, cùng giá trị THP_DEMO_PASSWORD của tiến trình số ảo). */
+    THP_DEMO_UPSTREAM?: string;
+    THP_DEMO_UPSTREAM_EMAIL?: string;
+    THP_DEMO_UPSTREAM_PASSWORD?: string;
     /** Kho R2 riêng tư cho sao lưu đêm (lib/backup.ts). Hiện chỉ bản demo có; web thật chưa gắn thì sao lưu ghi "chưa cấu hình". */
     BACKUP?: R2Bucket;
   }

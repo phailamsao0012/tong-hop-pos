@@ -9,7 +9,8 @@ import { cleanApiPath, cleanPos, cleanTeam, flushViewLog, logView, periodOfParam
 import { getSessionUserFromRequest } from '@/lib/auth/auth';
 import { cacheScopeFor, scopeApi } from '@/lib/auth/access';
 import { isCanonicalPath } from '@/lib/auth/path-guard';
-import { MFA_BLOCKED_ERROR, mfaBlocks } from '@/lib/auth/mfa-gate';
+import { sessionGate } from '@/lib/auth/mfa-gate';
+import { forwardToDemo } from '@/lib/auth/demo-account';
 import { AUDIT_HEADER, audit, classifyApi, scrubSearch, summarizeBody } from '@/lib/ops/audit';
 import type { SessionUser } from '@/lib/auth/auth';
 import { maybeNightlyHr } from '@/lib/teams/hr-sync';
@@ -401,7 +402,12 @@ export default {
       }
       if (!user) return Response.json({ error: 'Đăng nhập để tiếp tục.' }, { status: 401 });
       // MFA bắt buộc mà chưa bật: chặn mọi API dữ liệu (phần /api/auth/* để bật MFA không đi qua đây).
-      if (mfaBlocks(user)) return Response.json({ error: MFA_BLOCKED_ERROR, mfaRequired: true }, { status: 403 });
+      // Tài khoản Chờ duyệt (12/12/2026): không API dữ liệu nào, kể cả trang "mọi người đăng nhập đều gọi được".
+      const gate = sessionGate(user);
+      if (gate) return Response.json(gate.body, { status: gate.status });
+      // Tài khoản dùng thử cho người duyệt Apple (12/12/2026, plan app iOS S7): mọi API số liệu sang tiến trình số ảo, trước phân quyền,
+      // gộp báo cáo và cache báo cáo (để số ảo không lẫn vào cache của web thật và ngược lại).
+      if (user.demo) return forwardToDemo(request);
       sessionUser = user;
       // Gộp nhiều API báo cáo trong một request (trình duyệt gom các lời gọi song song lại): giảm số vòng đi–về trên mạng chậm.
       // Từng URL con vẫn qua đúng phân quyền và cache như gọi riêng.

@@ -1,7 +1,15 @@
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
+import { ALL_VIEWS, pagesFor } from '@/lib/auth/access';
+import { passwordHashOf } from '@/lib/auth/auth-db';
+import { hasPassword, providersOf } from '@/lib/auth/self-signup';
 
+// App iOS (12/12/2026, hợp đồng mục 10 plan app iOS): thêm pages (trang mở được; Chờ duyệt = []), status ('hoat_dong' | 'cho_duyet'),
+// hasPassword (tài khoản chỉ Apple / Google thì false: xoá tài khoản không hỏi mật khẩu) và providers (['apple','google'] đã liên kết).
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return unauthorized();
-  return Response.json(user, { headers: { 'Cache-Control': 'no-store' } });
+  const [hash, providers] = await Promise.all([passwordHashOf(user.userId), providersOf(user.userId)]);
+  // Tài khoản dùng thử: trang theo Giám đốc demo bên tiến trình số ảo (lib/auth/demo-account.ts), không theo quyền trong DB thật.
+  const pages = user.status === 'cho_duyet' ? [] : pagesFor(user.demo ? { role: 'director', views: ALL_VIEWS, posIds: null, team: 'all' } : user);
+  return Response.json({ ...user, pages, hasPassword: hasPassword(hash), providers }, { headers: { 'Cache-Control': 'no-store' } });
 }

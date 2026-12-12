@@ -3,6 +3,7 @@ import { getSessionUser, hasAnyUser } from '@/lib/auth/auth';
 import Dashboard from '../dashboard';
 import { ensureDemoSeed, isDemo } from '@/lib/demo/mode';
 import { DemoRibbon } from '../demo-ribbon';
+import { PendingScreen } from '../pending-screen';
 import { isReadOnly } from '@/lib/ops/read-only';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,8 @@ export default async function DuongDan({
   if (demo) await ensureDemoSeed();
   const user = await getSessionUser();
   if (!user) redirect(demo || (await hasAnyUser()) ? '/login' : '/setup');
+  // Tài khoản Chờ duyệt (12/12/2026): chỉ màn Chờ duyệt.
+  if (user.status === 'cho_duyet') return <PendingScreen name={user.displayName} email={user.email} />;
   const { duong } = await params;
   const dashboard = (
     <Dashboard user={user} initialPath={'/' + duong.join('/')} demo={demo} />

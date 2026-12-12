@@ -103,9 +103,14 @@ export const canView = (a: Access, view: string): boolean => a.teamScope
   : view.startsWith('giao-viec') ? a.role === 'director' || a.role === 'lead'
   : DIRECTOR_VIEWS.includes(view) ? a.role === 'director'
   : !OWNER_VIEWS.includes(view) && [view, ...(IMPLIED[view] ?? [])].some((v) => (a.views ?? []).includes(v));
+/** Mọi trang tài khoản này mở được (app đọc ở /api/auth/me). */
+export const pagesFor = (a: Access): string[] => [...new Set([...ALL_VIEWS, ...OWNER_VIEWS, ...DIRECTOR_VIEWS])].filter((v) => canView(a, v));
 /** Mã POS giả cho tài khoản mà mọi POS được cấp đều không còn: không khớp đơn nào. */
 export const NO_POS = '__none__';
 export const allowedPos = (a: Access) => a.posIds ?? POS.map((p) => p.id);
+
+/** Quyền của tài khoản Chờ duyệt (12/12/2026): nhân viên, không trang nào, không POS nào. */
+export const pendingAccess = (): Access => ({ role: 'staff', views: [], posIds: [NO_POS], team: 'all' });
 
 export function parseAccess(row: { role: unknown; views_json?: string | null; pos_ids_json?: string | null; team?: string | null }): Access {
   const role = parseRole(row.role);

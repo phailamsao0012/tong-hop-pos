@@ -15,7 +15,7 @@ import { MegatechMascot } from './megatech-mascot';
 type Step = { step: 'form'; notice?: string } | { step: 'qr' }
   | { step: 'approve'; requestId: string; pollToken: string; number: number; fallback: 'totp' | 'otp' | null; challengeId?: string } | { step: 'otp'; challengeId: string; to: string; minutes: number } | { step: 'totp'; challengeId: string }
   | { step: 'reset-email' } | { step: 'reset-code'; challengeId: string; to: string; minutes: number };
-type Reply = { error?: string; step?: string; challengeId?: string; to?: string; minutes?: number; options?: unknown; requestId?: string; pollToken?: string; number?: number; fallback?: 'totp' | 'otp' | null; next?: string };
+type Reply = { error?: string; step?: string; challengeId?: string; to?: string; minutes?: number; options?: unknown; requestId?: string; pollToken?: string; number?: number; fallback?: 'totp' | 'otp' | null; next?: string; redirect?: string };
 type Walk = 'idle' | 'walking' | 'entered';
 
 // Sau khi đăng nhập quay về trang được gửi tới (?next=, chỉ đường dẫn nội bộ), vd. /api/hr/handoff khi đi từ web nhân sự.
@@ -113,6 +113,8 @@ export function AuthForm({ mode, demo, google, intro, notice }: { mode: 'login' 
   // Kết quả bước một (mật khẩu hoặc Google): vào luôn, hoặc chuyển sang bước duyệt / nhập mã.
   const handle = async (j: Reply, to: string) => {
     if (j.step === 'done') { await welcome(to); return; }
+    // Google mở từ app (12/12/2026): chuyển về app bằng megatech://login?code=… (hoặc ?error=…).
+    if (j.step === 'app' && j.redirect) { window.location.href = j.redirect; return; }
     setWalk('idle'); setStatus(null); setBusy(false); setCode('');
     if (j.step === 'approve') setStep({ step: 'approve', requestId: j.requestId!, pollToken: j.pollToken!, number: j.number!, fallback: j.fallback ?? null, challengeId: j.challengeId });
     else if (j.step === 'otp') setStep({ step: 'otp', challengeId: j.challengeId!, to: j.to ?? '', minutes: j.minutes ?? 10 });
@@ -138,7 +140,8 @@ export function AuthForm({ mode, demo, google, intro, notice }: { mode: 'login' 
   }); };
   const submitCode = (e: React.FormEvent) => { e.preventDefault(); void run(async () => {
     if (step.step !== 'otp' && step.step !== 'totp') return;
-    await walkIn(post('/api/auth/verify', { challengeId: step.challengeId, code, kind: step.step }));
+    const j = await walkIn(post('/api/auth/verify', { challengeId: step.challengeId, code, kind: step.step }));
+    if (j.step === 'app' && j.redirect) { window.location.href = j.redirect; return; }
     await welcome(googleNext.current ?? afterLogin());
   }); };
   const requestReset = (e: React.FormEvent) => { e.preventDefault(); void run(async () => {
