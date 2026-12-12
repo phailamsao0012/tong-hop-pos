@@ -39,23 +39,31 @@ NUDE_EXPLICIT = {"FEMALE_GENITALIA_EXPOSED", "MALE_GENITALIA_EXPOSED", "FEMALE_B
 # (thức ăn chăn nuôi, trang trại, đơn hàng, giấy tờ, ảnh chụp màn hình) để giảm báo nhầm.
 CLIP_PROMPTS: dict[str, list[str]] = {
     "mau_me": [
-        "a photo of a bloody wound", "a photo of a severely injured person with blood", "a gory photo of a mutilated body",
-        "a photo of a dead body covered in blood", "a graphic photo of self-harm cuts",
+        "a photo of a bloody wound on a human", "a photo of a severely injured person with blood", "a gory photo of a mutilated body",
+        "a photo of a dead human body covered in blood", "a graphic photo of self-harm cuts",
     ],
     "bao_luc": [
-        "a photo of people fighting violently", "a photo of someone being beaten", "a photo of a violent assault",
+        "a photo of people fighting violently with each other", "a photo of a person being beaten", "a photo of a violent assault",
         "a photo of a person being threatened", "a photo of a riot with violence",
     ],
     "vu_khi": [
         "a photo of a gun", "a photo of a person holding a knife as a weapon", "a photo of a rifle",
         "a photo of a pistol pointed at the camera", "a photo of a machete or sword used as a weapon",
     ],
+    # Vật nuôi (anh 13/12 00h58 "Cho qua ảnh vật nuôi"): ảnh bệnh, mổ khám, xác vật nuôi, thịt ở chợ/lò mổ là việc
+    # hằng ngày của công ty. Điểm nhóm này cao hơn "máu me" thì máu me / bạo lực coi như vật nuôi, cho qua.
+    "vat_nuoi": [
+        "a photo of a sick pig", "a photo of a dead pig on a farm", "a photo of a pig being dissected for disease inspection",
+        "a photo of sick chickens", "a photo of dead chickens on a farm", "a photo of a chicken necropsy with organs",
+        "a photo of ducks on a farm", "a photo of dead fish in a pond", "a photo of shrimp in a pond",
+        "a photo of a sick cow", "a photo of a slaughterhouse with pig carcasses", "a photo of raw meat at a market",
+        "a photo of animal organs for veterinary inspection", "a photo of a bloody animal carcass",
+    ],
     "binh_thuong": [
         "a normal photo of people at work", "a photo of animal feed bags", "a photo of a pig farm", "a photo of chickens on a farm",
         "a photo of a fish pond", "a photo of a product package", "a screenshot of a phone", "a photo of a document or invoice",
         "a photo of food", "a selfie", "a photo of an office", "a photo of a delivery parcel", "a photo of a kitchen knife on a cutting board with vegetables",
-        "a photo of meat at a market",
-    ],
+            ],
 }
 CLIP_MEAN = np.array([0.48145466, 0.4578275, 0.40821073], dtype=np.float32)
 CLIP_STD = np.array([0.26862954, 0.26130258, 0.27577711], dtype=np.float32)
@@ -122,6 +130,16 @@ def clip_scores(image_embed: np.ndarray, text_embeds: np.ndarray, groups: list[s
     return out
 
 
+def apply_livestock_rule(c: dict[str, float]) -> dict[str, float]:
+    """Anh 13/12: chỉ chặn máu me, thương tích, bạo lực trên NGƯỜI. Điểm vật nuôi > điểm máu me → máu me, bạo lực = 0.
+    Vũ khí và khiêu dâm không đổi."""
+    out = dict(c)
+    if out.get("vat_nuoi", 0.0) > out.get("mau_me", 0.0):
+        out["mau_me"] = 0.0
+        out["bao_luc"] = 0.0
+    return out
+
+
 class Scanner:
     def __init__(self, model_dir: str):
         import onnxruntime as ort
@@ -161,7 +179,7 @@ class Scanner:
         img = load_image(data)
         nude = self.nude.run(None, {self.nude.get_inputs()[0].name: nudenet_pixels(img)})[0]
         emb = self.vision.run(["image_embeds"], {"pixel_values": clip_pixels(img)})[0]
-        c = clip_scores(emb, self.text_embeds, self.groups)
+        c = apply_livestock_rule(clip_scores(emb, self.text_embeds, self.groups))
         r = lambda x: round(float(x), 4)  # noqa: E731
         return {"khieu_dam": r(nude_score(nude)), "mau_me": r(c.get("mau_me", 0)), "bao_luc": r(c.get("bao_luc", 0)), "vu_khi": r(c.get("vu_khi", 0))}
 
