@@ -51,7 +51,7 @@ void test('5 ảnh vẽ được với số demo và số rỗng; chiều cao đ
     // Ảnh Vận đơn 17h: số cả tháng theo dự án × Sale / CSKH, có dòng Tổng cộng; tổng đơn khớp bảng theo hãng.
     const ship = bossImages(d, true)[4].img, shipHtml = renderToStaticMarkup(React.createElement(BossImageView, { img: ship }));
     assert.ok(d.ship.byPos, 'có số theo dự án');
-    assert.match(shipHtml, /THEO DỰ ÁN/); assert.match(shipHtml, /Tổng cộng/); assert.match(shipHtml, /TỔNG CẢ THÁNG/);
+    assert.match(shipHtml, /THEO DỰ ÁN/i); // từ 12/12/2026 nhãn mục in hoa bằng CSS assert.match(shipHtml, /Tổng cộng/); assert.match(shipHtml, /TỔNG CẢ THÁNG/);
     assert.equal(d.ship.byPos.total.total, (d.ship.month ?? []).reduce((a, r) => a + r.orders, 0));
     assert.equal(d.ship.byPos.total.total, d.ship.byPos.total.sale + d.ship.byPos.total.cskh + d.ship.byPos.total.other);
     assert.equal(d.ship.byPos.total.other, d.ship.byPos.other.reduce((a, g) => a + g.orders, 0), 'Khác gồm: cộng các nhóm = cột Khác');
@@ -62,7 +62,7 @@ void test('5 ảnh vẽ được với số demo và số rỗng; chiều cao đ
     // Ảnh Sale có bảng theo team và top người khi có số; nhiều dòng thì cao hơn ảnh rỗng.
     const sale = bossImages(d, true)[1].img, empty = bossImages(blank('2026-10-16', '17', false), true)[1].img;
     const html = renderToStaticMarkup(React.createElement(BossImageView, { img: sale }));
-    assert.match(html, /SALE THEO TEAM/); assert.match(html, /TOP 5 SALE/);
+    assert.match(html, /SALE THEO TEAM/i); assert.match(html, /TOP 5 SALE/i);
     assert.ok(bossImageHeight(sale) >= bossImageHeight(empty));
     // Ảnh kiểu cũ vẫn vẽ (ảnh đang chờ gửi lại sau khi đổi bản).
     for (const { img } of bossImages(d, false)) assert.ok(renderToStaticMarkup(React.createElement(BossImageView, { img })).length > 100);
