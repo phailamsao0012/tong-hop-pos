@@ -58,6 +58,7 @@ struct PersonRow: View {
 struct ChatContacts: View {
     @Environment(AuthModel.self) private var auth
     @Environment(AppNav.self) private var nav
+    @Environment(\.dismiss) private var dismiss
     @State private var store = ChatStore.shared
     @State private var query = ""
     private var teams: [(String, [ChatPerson])] {
@@ -68,13 +69,13 @@ struct ChatContacts: View {
             List {
                 if store.canSeeDepts(auth.me) {
                     Section {
-                        Button { nav.tab = .depts } label: { Label("Phòng ban và nhân sự", systemImage: "building.2.fill").foregroundStyle(Color.mtBrandPrimary) }
+                        Button { dismiss(); nav.tab = .depts } label: { Label("Phòng ban và nhân sự", systemImage: "building.2.fill").foregroundStyle(Color.mtBrandPrimary) }
                     }
                 }
                 ForEach(teams, id: \.0) { team, ppl in
                     Section(team) {
                         ForEach(ppl) { p in
-                            Button { Task { if let id = await store.directRoom(with: p) { store.openRoomId = id; nav.tab = .chat } } } label: {
+                            Button { Task { if let id = await store.directRoom(with: p) { store.openRoomId = id; nav.tab = .chat; dismiss() } } } label: {
                                 HStack { PersonRow(p: p); Spacer(); if store.blocked.contains(p.id) { Text("Đã chặn").mtFont(.caption).foregroundStyle(Color.mtDangerInk) } }
                             }.buttonStyle(.plain)
                         }

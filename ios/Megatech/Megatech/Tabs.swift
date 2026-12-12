@@ -11,8 +11,9 @@ enum AppTab: String, Hashable {
     case chat, contacts
     var isReport: Bool { self == .home || self == .orders || self == .overview || self == .depts }
 }
-/// Bốn ô của thanh dưới.
-enum MainTab: Hashable { case chat, reports, contacts, me }
+/// Năm ô của thanh dưới theo bộ giao diện 2.0 anh gửi (anh bấm "ok giao diện 2.0" 12/12/2026 23h51):
+/// Hôm nay · Tin nhắn · Tổng quan · Vận hành · Thêm. Danh bạ chuyển vào nút trên tab Tin nhắn.
+enum MainTab: Hashable { case home, chat, overview, ops, more }
 
 /// Tab đang mở, đường đi trong từng tab (mỗi tab giữ trang đang xem của riêng nó), kỳ, POS và nhóm đơn dùng chung (kế hoạch 1.4).
 /// Tất cả nhớ giữa các lần mở app (NavMemory.swift); trang một đơn, một khách thì không.
@@ -32,23 +33,27 @@ enum MainTab: Hashable { case chat, reports, contacts, me }
     var overviewScroll: String?
     /// Đã mở lại đường đi đã lưu (một lần cho mỗi lần vào app).
     @ObservationIgnored var pathsRestored = false
-    /// Trang báo cáo xem gần nhất: bấm lại ô Báo cáo mở đúng trang đó.
+    /// Trang báo cáo xem gần nhất (Debug tour cũ còn dùng).
     var reportTab: AppTab = .overview
+    /// Trang của tab Vận hành xem gần nhất (Phòng ban hoặc Đơn hàng): bấm lại ô Vận hành mở đúng trang đó.
+    var opsTab: AppTab = .depts
     var main: MainTab {
         get {
             switch tab {
-            case .chat: return .chat
-            case .contacts: return .contacts
-            case .more: return .me
-            default: return .reports
+            case .home: return .home
+            case .chat, .contacts: return .chat
+            case .orders, .depts: return .ops
+            case .more: return .more
+            default: return .overview
             }
         }
         set {
             switch newValue {
+            case .home: tab = .home
             case .chat: tab = .chat
-            case .contacts: tab = .contacts
-            case .me: tab = .more
-            case .reports: if !tab.isReport { tab = reportTab }
+            case .overview: tab = .overview
+            case .ops: if tab != .orders && tab != .depts { tab = opsTab }
+            case .more: tab = .more
             }
         }
     }
@@ -83,13 +88,17 @@ struct RootTabs: View {
         let rev = MetricPrefs.shared.revision
         @Bindable var nav = nav
         TabView(selection: $nav.main) {
+            HomeFeed().id(rev).modifier(MTRootTabView()).tabItem { Label { Text("Hôm nay") } icon: { Image(systemName: "sun.max.fill") } }.tag(MainTab.home)
             ChatHome().modifier(MTRootTabView()).tabItem { Label { Text("Tin nhắn") } icon: { Image(systemName: "bubble.left.and.bubble.right.fill") } }
                 .badge(ChatStore.shared.unreadTotal).tag(MainTab.chat)
-            ReportsHost(rev: rev).modifier(MTRootTabView()).tabItem { Label { Text("Báo cáo") } icon: { Image(systemName: "chart.bar.fill") } }.tag(MainTab.reports)
-            ChatContacts().modifier(MTRootTabView()).tabItem { Label { Text("Danh bạ") } icon: { Image(systemName: "person.2.fill") } }.tag(MainTab.contacts)
-            MoreHome().modifier(MTRootTabView()).tabItem { Label { Text("Cá nhân") } icon: { Image(systemName: "person.crop.circle.fill") } }.tag(MainTab.me)
+            HomeView().id(rev).modifier(MTRootTabView()).tabItem { Label { Text("Tổng quan") } icon: { Image(systemName: "chart.pie.fill") } }.tag(MainTab.overview)
+            OpsHost(rev: rev).modifier(MTRootTabView()).tabItem { Label { Text("Vận hành") } icon: { Image(systemName: "shippingbox.fill") } }.tag(MainTab.ops)
+            MoreHome().modifier(MTRootTabView()).tabItem { Label { Text("Thêm") } icon: { Image(systemName: "square.grid.2x2.fill") } }.tag(MainTab.more)
         }
-        .onChange(of: nav.tab, initial: true) { _, t in if t.isReport { nav.reportTab = t } }
+        .onChange(of: nav.tab, initial: true) { _, t in
+            if t.isReport { nav.reportTab = t }
+            if t == .orders || t == .depts { nav.opsTab = t }
+        }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .modifier(MTRootTabView())
         .environment(nav)
@@ -1659,32 +1668,20 @@ struct MktNvScroll: ViewModifier {
 }
 #endif
 
-/// Ô "Báo cáo" của thanh dưới: 4 trang cũ, chọn bằng thanh trên (ẩn khi đã đi sâu vào một trang).
-struct ReportsHost: View {
+/// Ô "Vận hành" (giao diện 2.0): Phòng ban | Đơn hàng chọn bằng thanh trên (ẩn khi đã đi sâu vào một trang). Vận đơn thêm ở đợt 4.
+struct OpsHost: View {
     let rev: Int
     @Environment(AppNav.self) private var nav
-    private static let items: [(AppTab, String)] = [(.home, "Hôm nay"), (.orders, "Đơn hàng"), (.overview, "Tổng quan"), (.depts, "Phòng ban")]
-    private var deep: Bool {
-        switch nav.tab {
-        case .home: return !nav.homePath.isEmpty
-        case .orders: return !nav.ordersPath.isEmpty
-        case .overview: return !nav.overviewPath.isEmpty
-        case .depts: return !nav.deptsPath.isEmpty
-        default: return false
-        }
-    }
+    private static let items: [(AppTab, String)] = [(.depts, "Phòng ban"), (.orders, "Đơn hàng")]
+    private var current: AppTab { nav.tab == .orders || nav.tab == .depts ? nav.tab : nav.opsTab }
+    private var deep: Bool { current == .orders ? !nav.ordersPath.isEmpty : !nav.deptsPath.isEmpty }
     var body: some View {
         Group {
-            switch nav.tab.isReport ? nav.tab : nav.reportTab {
-            case .home: HomeFeed().id(rev)
-            case .orders: OrdersHome().id(rev)
-            case .depts: DeptsHome()
-            default: HomeView().id(rev)
-            }
+            if current == .orders { OrdersHome().id(rev) } else { DeptsHome() }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             if !deep {
-                Picker("Trang báo cáo", selection: Binding(get: { nav.tab.isReport ? nav.tab : nav.reportTab }, set: { nav.tab = $0 })) {
+                Picker("Vận hành", selection: Binding(get: { current }, set: { nav.tab = $0 })) {
                     ForEach(Self.items, id: \.0) { Text($0.1).tag($0.0) }
                 }
                 .pickerStyle(.segmented).padding(.horizontal, 12).padding(.vertical, 6).background(Color.mtSurfaceCard)

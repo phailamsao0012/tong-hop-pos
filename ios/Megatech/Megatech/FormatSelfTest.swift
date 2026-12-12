@@ -49,7 +49,8 @@ enum FormatSelfTest {
         var failed = 0
         mutating func eq(_ name: String, _ old: String, _ new: String) {
             total += 1
-            guard old != new else { return }
+            // Bản 2.0 (12/12/2026): đơn vị tiền dùng khoảng trắng không ngắt (chữ ₫ không rớt dòng); so số, không so loại khoảng trắng.
+            guard old.replacingOccurrences(of: "\u{00A0}", with: " ") != new.replacingOccurrences(of: "\u{00A0}", with: " ") else { return }
             failed += 1
             emit("FORMAT_TEST FAIL \(name): old=\(old) new=\(new)")
         }

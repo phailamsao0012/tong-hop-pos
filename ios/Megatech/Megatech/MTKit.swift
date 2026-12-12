@@ -3,7 +3,7 @@ import Charts
 
 enum MT {
     static let gutter: CGFloat = 16, cardGap: CGFloat = 12, cardPad: CGFloat = 16, cellGap: CGFloat = 8
-    static let rCard: CGFloat = 16, rCell: CGFloat = 12, rSeg: CGFloat = 11, rSheet: CGFloat = 24
+    static let rCard: CGFloat = 22, rCell: CGFloat = 14, rSeg: CGFloat = 11, rSheet: CGFloat = 24
     static let screenTitle: Font = .title2.bold()
     enum TextStyle { case heroNumber, cardMetric, cardHeader, body, caption }
     static let heroNumber: TextStyle = .heroNumber
@@ -378,9 +378,10 @@ struct MTRootTabView: ViewModifier {
 struct MTPressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduce
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.scaleEffect(configuration.isPressed && !reduce ? 0.97 : 1)
-            .animation(reduce ? nil : .easeOut(duration: 0.15), value: configuration.isPressed)
-            .sensoryFeedback(.selection, trigger: configuration.isPressed)
+        // Giao diện 2.0: lún 0.972 + rung nhẹ khi chạm, nhả ra bật lò xo.
+        configuration.label.scaleEffect(configuration.isPressed && !reduce ? 0.972 : 1)
+            .animation(reduce ? nil : configuration.isPressed ? .easeOut(duration: 0.12) : .spring(duration: 0.35, bounce: 0.4), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in pressed }
     }
 }
 

@@ -44,12 +44,11 @@ struct HomeFeed: View {
                 // Khung Gemini 01: dải phạm vi, thẻ doanh thu hôm nay, theo bộ phận, MKT, Vận đơn, cần xử lý, lối tắt, ca đang chạy.
                 scopePill
                 hero
-                // id "hom-nay-2", "hom-nay-3": chỗ lượt chụp giao diện cuộn tới.
-                if canMkt { mktRow.id("hom-nay-2") }
-                if canVd { vdRow.id(canMkt ? "hom-nay-vd" : "hom-nay-2") }
+                // Giao diện 2.0: băng rôn xanh, lưới 2×2 bộ phận (MKT, Vận đơn thành ô trong lưới), ca đang chạy kiểu Flighty, cần xử lý.
+                // id "hom-nay-3": chỗ lượt chụp giao diện cuộn tới.
+                shiftCard
                 todo.id("hom-nay-3")
                 if let me = auth.me { HomeShortcuts(me: me, pos: nav.pos) }
-                shiftCard
             }
             .hrNotice(dept: "Tất cả")
             .appRoutes()
@@ -138,10 +137,10 @@ struct HomeFeed: View {
         return InfoText(title: "Theo bộ phận", body: parts.joined(separator: "\n\n"))
     }
 
-    /// Thẻ "Theo bộ phận": Sale, CSKH, Marketing; mỗi bộ phận badge so cùng giờ hôm qua và 2 thanh.
+    /// Lưới 2×2 "Theo bộ phận" (giao diện 2.0): mỗi bộ phận một thẻ nổi khối; Sale, CSKH có vòng tỷ lệ chốt (Sale dưới 40% đỏ).
     private var deptCard: some View {
         VStack(alignment: .leading, spacing: MT.cellGap) {
-            HStack(alignment: .top) {
+            HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Theo bộ phận").mtFont(.cardHeader).foregroundStyle(Palette.ink)
                     Text("Xem riêng, không cộng lại · So cùng giờ hôm qua").mtFont(.caption).foregroundStyle(Palette.muted)
@@ -150,18 +149,86 @@ struct HomeFeed: View {
                 InfoButton(deptInfo).modifier(HeaderSquare())
             }
             if let error { StateView(error: error, compact: true) { await reload(force: true) } }
-            if showSale { teamRow(.sale, sale) }
-            if showCskh { teamRow(.cskh, cskh) }
-            if canMkt {
-                deptRow(.mkt, net: mkt?.current.net, prev: mkt?.prev.net,
-                        note: mkt.map { "\(Fmt.int($0.current.closed)) đơn đã XN" },
-                        previousLabel: mkt?.previous.cutoff != nil ? "Hôm qua cùng giờ" : "Hôm qua")
-            }
+            deptGrid
             if !showSale && !showCskh && !canMkt {
                 Text("Tài khoản chưa được cấp xem doanh thu bộ phận.").font(.footnote).foregroundStyle(Palette.muted)
             }
+        }.id("hom-nay-2")
+    }
+    private var deptGrid: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+            if showSale { teamTile(.sale, sale) }
+            if showCskh { teamTile(.cskh, cskh) }
+            if canMkt { mktTile }
+            if canVd { vdTile }
         }
-        .padding(MT.cardPad).frame(maxWidth: .infinity, alignment: .leading).cardSurface()
+    }
+    private struct TileRing { let progress: Double; let text: String; let color: Color }
+    private func teamTile(_ dept: CompanyDept, _ o: API.Overview?) -> some View {
+        let t = o?.current.total
+        let rate = t.flatMap { $0.rate ?? $0.closeRate }
+        let ring = rate.map { r in
+            TileRing(progress: r / 100, text: Fmt.pct0(r), color: dept == .sale && r < Kit20.saleRedBelow ? Palette.bad : dept.tint)
+        }
+        return deptTile(dept, amount: t?.closedNet, prev: o?.compare?.total.closedNet,
+                        sub: t.map { "\(Fmt.int($0.closedOrders)) đơn chốt" }, ring: ring)
+    }
+    private var mktTile: some View {
+        let c = mkt?.current
+        return deptTile(.mkt, amount: c?.net, prev: mkt?.prev.net,
+                        sub: c.map { "\(Fmt.int($0.phones)) số về · \(Fmt.int($0.closed)) đơn XN" }, ring: nil)
+    }
+    private var vdTile: some View {
+        let t = vd?.total
+        return deptTile(.vandon, amount: t?.sentNet, prev: nil, sub: t.map { "\(Fmt.int($0.sent)) đơn chuyển đi" }, ring: nil,
+                        badge: "Tính riêng")
+    }
+    private func deptTile(_ dept: CompanyDept, amount: Double?, prev: Double?, sub: String?, ring: TileRing?, badge: String? = nil) -> some View {
+        opener(dept) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(dept.title).font(.system(size: 13, weight: .bold)).foregroundStyle(Palette.ink).lineLimit(1)
+                        tileBadge(amount: amount, prev: prev, badge: badge)
+                    }
+                    Spacer(minLength: 2)
+                    tileRing(dept, ring)
+                }
+                tileAmount(amount)
+                Text(sub ?? " ").font(.system(size: 11)).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .padding(14).frame(maxWidth: .infinity, alignment: .leading).cardSurface()
+        }
+    }
+    @ViewBuilder private func tileRing(_ dept: CompanyDept, _ ring: TileRing?) -> some View {
+        if let ring {
+            MTActivityRing(progress: ring.progress, size: 40, lineWidth: 4.8, color: ring.color, center: ring.text)
+                .foregroundStyle(Palette.ink)
+        } else {
+            Image(systemName: dept.icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(dept.tint)
+                .frame(width: 32, height: 32).background(dept.tint.opacity(0.12), in: .circle)
+        }
+    }
+    @ViewBuilder private func tileBadge(amount: Double?, prev: Double?, badge: String?) -> some View {
+        if let badge {
+            Text(badge).font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.muted)
+        } else if let amount, let d = Fmt.delta(amount, prev), !hideMoney {
+            let down = d.hasPrefix("-")
+            Text((down ? "↘ " : "↗ ") + d).font(.system(size: 11, weight: .bold, design: .rounded))
+                .foregroundStyle(down ? Palette.bad : Palette.good)
+        } else {
+            Text(" ").font(.system(size: 11))
+        }
+    }
+    @ViewBuilder private func tileAmount(_ amount: Double?) -> some View {
+        if let amount {
+            Text(money(amount)).font(.system(size: 20, weight: .heavy, design: .rounded)).monospacedDigit()
+                .foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.6).contentTransition(.numericText())
+        } else if error == nil {
+            Skeleton(height: 24)
+        } else {
+            Text("—").font(.system(size: 20, weight: .heavy, design: .rounded)).foregroundStyle(Palette.muted)
+        }
     }
 
     private typealias RefTotals = (revenue: Double, orders: Double, fromWeb: Int)
@@ -176,8 +243,11 @@ struct HomeFeed: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("DOANH THU HÔM NAY").mtFont(.caption).fontWeight(.bold).foregroundStyle(Palette.muted)
-                    if let cur, let ref { Text(heroSource(ref.current.count, cur.fromWeb)).mtFont(.caption).foregroundStyle(Palette.muted) }
+                    HStack(spacing: 6) {
+                        Circle().fill(Kit20.mint).frame(width: 6, height: 6)
+                        Text("DOANH THU HÔM NAY").font(.system(size: 10.5, weight: .bold)).tracking(0.6).foregroundStyle(.white.opacity(0.82))
+                    }
+                    if let cur, let ref { Text(heroSource(ref.current.count, cur.fromWeb)).mtFont(.caption).foregroundStyle(.white.opacity(0.78)) }
                 }
                 Spacer(minLength: 8)
                 if let cur, let ref {
@@ -197,7 +267,7 @@ struct HomeFeed: View {
                     .font(.footnote).foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             } else { Skeleton(height: 180) }
-        }.foregroundStyle(Palette.heroInk).heroSurface()
+        }.brandBanner()
     }
 
     @ViewBuilder private func heroMain(_ cur: RefTotals, _ prev: RefTotals?, _ ref: API.PancakeRef) -> some View {
@@ -214,7 +284,7 @@ struct HomeFeed: View {
                         Text("Hôm qua cả ngày:")
                         Spacer(minLength: 4)
                         Text(hideMoney ? "••• tr ₫" : Fmt.shortMoney(prev.revenue)).fontWeight(.semibold)
-                    }.mtFont(.caption).foregroundStyle(Palette.heroMuted)
+                    }.mtFont(.caption).foregroundStyle(.white.opacity(0.82))
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
         }.contentShape(.rect)
@@ -236,10 +306,10 @@ struct HomeFeed: View {
                 Text(PosBreakdown.short[p.posId] ?? p.posId).mtFont(.caption).fontWeight(.bold).lineLimit(1)
             }
             Text(money(p.part.total.revenue)).mtFont(.body).fontWeight(.bold).lineLimit(1).minimumScaleFactor(0.6)
-            Text("\(Fmt.int(p.part.total.orders)) chốt").mtFont(.caption).foregroundStyle(Palette.muted)
+            Text("\(Fmt.int(p.part.total.orders)) chốt").mtFont(.caption).foregroundStyle(.white.opacity(0.78))
         }
         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
+        .bannerGlass(radius: MT.rCell)
         .accessibilityElement(children: .combine)
     }
 
@@ -252,7 +322,7 @@ struct HomeFeed: View {
     private func compactAmount(_ value: Double, size: CGFloat = 40, onHero: Bool = false) -> some View {
         return Text(hideMoney ? "••• tr ₫" : Fmt.shortMoney(value)).mtFont(.heroNumber)
             .lineLimit(1).minimumScaleFactor(0.6).contentTransition(.numericText())
-            .foregroundStyle(onHero ? Palette.heroInk : Palette.ink)
+            .foregroundStyle(onHero ? Color.white : Palette.ink)
         .accessibilityElement(children: .ignore).accessibilityLabel(hideMoney ? "Đã ẩn số tiền" : Fmt.money(value))
     }
 
@@ -483,33 +553,36 @@ struct HomeFeed: View {
             .padding(MT.cardPad).frame(maxWidth: .infinity, alignment: .leading).cardSurface()
         }
     }
+    /// Ca đang chạy kiểu Flighty (giao diện 2.0): chấm trạng thái, Top 1, thanh ca có vạch mốc 40%, 3 ô số.
     private func shiftBody(_ s: API.Shift) -> some View {
-        let top = Array(s.staff.sorted { $0.closed > $1.closed }.prefix(3))
+        let rate = s.total.rate
+        let low = (rate ?? 0) < Kit20.saleRedBelow
+        let tone = rate == nil ? Palette.muted : low ? Palette.bad : Palette.good
+        let top = s.staff.max { $0.closed < $1.closed }
         return NavigationLink(value: Route.page("shift")) {
-            VStack(alignment: .leading, spacing: MT.cellGap) {
-                HStack(spacing: MT.cellGap) {
-                    shiftStat("Số đã nhận", Fmt.int(s.total.received), Fmt.delta(s.total.received, s.yesterday.received))
-                    shiftStat("Số đã chốt", Fmt.int(s.total.closed), Fmt.delta(s.total.closed, s.yesterday.closed))
-                    shiftStat("Chốt nóng", Fmt.pct(s.total.rate), nil)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    Circle().fill(tone).frame(width: 9, height: 9)
+                    Text(top.map { "Top 1: \($0.name) · \(Fmt.int($0.closed)) chốt" } ?? "Chưa có ai chốt trong ca")
+                        .font(.system(size: 12)).foregroundStyle(Palette.muted).lineLimit(1)
                 }
-                ForEach(Array(top.enumerated()), id: \.element.id) { i, p in
-                    HStack {
-                        Text("\(i + 1) · \(p.name)").lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text("\(Fmt.int(p.closed)) chốt").fontWeight(.bold)
-                    }.mtFont(.body).foregroundStyle(Palette.ink)
+                ShiftTrack(start: "\(s.hours.start)h", end: "\(s.hours.end)h", rate: (rate ?? 0) / 100, tone: tone)
+                HStack(spacing: 8) {
+                    shiftStat("Số nhận", Fmt.int(s.total.received), Palette.ink)
+                    shiftStat("Đã chốt", Fmt.int(s.total.closed), Palette.ink)
+                    shiftStat("Chốt nóng", rate == nil ? "—" : (low ? "▼ " : "✓ ") + Fmt.pct0(rate), tone)
                 }
             }.contentShape(.rect)
-        }.buttonStyle(.plain)
+        }.buttonStyle(MTPressStyle())
     }
-    private func shiftStat(_ label: String, _ value: String, _ delta: String?) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label).mtFont(.caption).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
-            Text(value).mtFont(.cardMetric).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.5)
-            if let delta { DeltaPill(delta).scaleEffect(0.85, anchor: .leading) }
+    private func shiftStat(_ label: String, _ value: String, _ color: Color) -> some View {
+        VStack(spacing: 2) {
+            Text(label).font(.system(size: 10.5)).foregroundStyle(Palette.muted).lineLimit(1)
+            Text(value).font(.system(size: 16, weight: .heavy, design: .rounded)).monospacedDigit().foregroundStyle(color)
+                .lineLimit(1).minimumScaleFactor(0.6)
         }
-        .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
+        .frame(maxWidth: .infinity).padding(.vertical, 8)
+        .background(Palette.wash, in: .rect(cornerRadius: MT.rCell, style: .continuous))
     }
     // MARK: Tải số
 

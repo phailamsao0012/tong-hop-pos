@@ -8,6 +8,8 @@ struct ChatHome: View {
     @State private var query = ""
     @State private var newGroup = false
     @State private var rules = false
+    /// Danh bạ (giao diện 2.0): nút trên thanh đầu tab Tin nhắn thay cho ô Danh bạ cũ ở thanh dưới.
+    @State private var contacts = false
 
     private var sorted: [ChatRoom] {
         store.rooms.sorted { a, b in a.pinnedRoom != b.pinnedRoom ? a.pinnedRoom : a.lastAt > b.lastAt }
@@ -74,11 +76,15 @@ struct ChatHome: View {
             .searchable(text: $query, prompt: "Tìm người, nhóm, tin nhắn")
             .navigationTitle("Tin nhắn")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { contacts = true } label: { Image(systemName: "person.2") }.accessibilityLabel("Danh bạ")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { newGroup = true } label: { Image(systemName: "square.and.pencil") }.accessibilityLabel("Tạo nhóm")
                 }
             }
             .navigationDestination(for: String.self) { ChatRoomView(roomId: $0) }
+            .sheet(isPresented: $contacts) { ChatContacts() }
             .sheet(isPresented: $newGroup) {
                 NewGroupView { id in newGroup = false; if let id { path = [id] } }
             }

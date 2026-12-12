@@ -120,13 +120,15 @@ private struct Surface: ViewModifier {
     var tint: Color = Palette.accent
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.background(Palette.mtSurfaceCard, in: .rect(cornerRadius: radius))
+        content.background(Palette.mtSurfaceCard, in: .rect(cornerRadius: radius, style: .continuous))
             .overlay {
                 if hero && scheme == .dark {
                     RoundedRectangle(cornerRadius: radius).fill(RadialGradient(colors: [Palette.heroGlow, .clear], center: .topTrailing, startRadius: 0, endRadius: 180)).allowsHitTesting(false)
                 }
             }
-            .overlay { RoundedRectangle(cornerRadius: radius).strokeBorder(Palette.mtCardBorder, lineWidth: 1).allowsHitTesting(false) }
+            .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Palette.mtCardBorder, lineWidth: 1).allowsHitTesting(false) }
+            // Thẻ nổi khối 2.0: bóng mềm (sáng) / bóng sâu (tối).
+            .shadow(color: scheme == .dark ? .black.opacity(0.45) : Color(red: 0.05, green: 0.16, blue: 0.12).opacity(0.06), radius: scheme == .dark ? 14 : 12, y: scheme == .dark ? 8 : 6)
     }
 }
 private struct CardShadow: ViewModifier {
