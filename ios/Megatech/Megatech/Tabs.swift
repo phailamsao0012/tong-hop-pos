@@ -672,7 +672,7 @@ struct SubNav: View {
 
 /// Trang chưa có bản riêng trong app: báo rõ thay vì mở web.
 struct MissingPage: View {
-    let title: String; var message = "Xem trang này trên web tonghopposmegatech.io.vn bằng máy tính."
+    let title: String; var message = "Xem trang này trên web posmegatech.com bằng máy tính."
     var body: some View {
         ContentUnavailableView("Trang này chưa có trong app", systemImage: "iphone.slash", description: Text(message))
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)

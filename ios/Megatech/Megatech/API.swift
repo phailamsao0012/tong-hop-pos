@@ -12,7 +12,7 @@ extension API {
 }
 import UniformTypeIdentifiers
 
-/// Gọi API của web tonghopposmegatech.io.vn. Phiên đăng nhập là cookie `thp_session`; app giữ token trong Keychain
+/// Gọi API của web posmegatech.com (12/12/2026: trỏ thẳng, bỏ chuyển hướng 307 từ tên miền io.vn). Phiên đăng nhập là cookie `thp_session`; app giữ token trong Keychain
 /// (SessionStore) và tự gắn vào header Cookie, kèm X-Megatech-Client / X-Megatech-Device để máy chủ ghi đúng tên máy.
 enum API {
     /// Bản DEBUG cho phép trỏ sang máy chủ thử (biến môi trường MEGATECH_BASE, ví dụ http://localhost:8787) để kiểm tra với dữ liệu thử.
@@ -20,7 +20,7 @@ enum API {
         #if DEBUG
         if let s = ProcessInfo.processInfo.environment["MEGATECH_BASE"], let u = URL(string: s) { return u }
         #endif
-        return URL(string: "https://tonghopposmegatech.io.vn")!
+        return URL(string: "https://posmegatech.com")!
     }()
     /// Hạn mỗi request: 45 giây; bản Debug khi chạy lượt tự xem (MEGATECH_TOUR) 120 giây, vì web ảo một luồng trên máy CI có lúc
     /// trả một báo cáo mất gần 90 giây. Bản phát hành không đổi.
