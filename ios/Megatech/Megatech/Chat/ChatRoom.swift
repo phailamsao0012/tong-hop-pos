@@ -34,6 +34,10 @@ struct ChatRoomView: View {
     @State private var forwarding: [ChatMessage] = []
     /// Chạm thanh ngày mở lịch để nhảy tới ngày.
     @State private var pickDay = false
+    /// Nhấn giữ 1 tin: màn mờ tối, hàng cảm xúc dưới tin, menu lưới 4 cột (cách Zalo làm).
+    @State private var pressed: ChatMessage?
+    /// "Đã xoá N tin | Khôi phục" (4 giây).
+    @State private var undoIds: [String] = []
     @State private var day = Date.now
     @FocusState private var typing: Bool
 
@@ -50,6 +54,7 @@ struct ChatRoomView: View {
 
     @ViewBuilder private func content(_ room: ChatRoom) -> some View {
         let blocked = room.kind == .direct && room.memberIds.contains { store.blocked.contains($0) }
+        let msgs = room.messages.filter { !store.hidden.contains($0.id) }
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {
@@ -58,9 +63,9 @@ struct ChatRoomView: View {
                             Button("Xem tin cũ hơn") { Task { await store.openRoom(roomId, older: true) } }
                                 .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary).padding(.vertical, 6)
                         }
-                        ForEach(Array(room.messages.enumerated()), id: \.element.id) { i, m in
-                            let prev = i > 0 ? room.messages[i - 1] : nil
-                            let next = i + 1 < room.messages.count ? room.messages[i + 1] : nil
+                        ForEach(Array(msgs.enumerated()), id: \.element.id) { i, m in
+                            let prev = i > 0 ? msgs[i - 1] : nil
+                            let next = i + 1 < msgs.count ? msgs[i + 1] : nil
                             let first = !Self.sameGroup(prev, m), last = !Self.sameGroup(m, next)
                             if prev == nil || VNDate.string(prev!.at) != VNDate.string(m.at) {
                                 Button { day = m.at; pickDay = true } label: {
@@ -77,7 +82,7 @@ struct ChatRoomView: View {
                                     Image(systemName: selected.contains(m.id) ? "checkmark.circle.fill" : "circle").font(.system(size: 22))
                                         .foregroundStyle(selected.contains(m.id) ? Color.mtBrandPrimary : Color.mtTextSecondary)
                                 }
-                                bubble(m, in: room, first: first, last: last, isLastMine: m.senderId == store.me.id && m.id == room.messages.last(where: { $0.senderId == store.me.id })?.id)
+                                bubble(m, in: room, first: first, last: last, isLastMine: m.senderId == store.me.id && m.id == msgs.last(where: { $0.senderId == store.me.id })?.id)
                                     .allowsHitTesting(!selecting)
                             }
                             .contentShape(.rect)
@@ -86,7 +91,7 @@ struct ChatRoomView: View {
                                 if selected.contains(m.id) { selected.remove(m.id) } else { selected.insert(m.id) }
                             }
                                 .padding(.top, first ? 8 : 2)
-                                .background(jump == m.id ? Color.mtBrandPrimary.opacity(0.2) : .clear)
+                                .padding(.horizontal, 12).background(jump == m.id ? Color.mtBrandPrimary.opacity(0.14) : .clear).padding(.horizontal, -12)
                                 .id(m.id)
                                 .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
                         }
@@ -182,6 +187,22 @@ struct ChatRoomView: View {
         }
         .toolbar(.hidden, for: .tabBar)
         .sheet(isPresented: $info) { RoomInfoView(roomId: roomId) }
+        .fullScreenCover(item: $pressed) { m in
+            pressMenu(m, in: room).presentationBackground(.clear)
+        }
+        .overlay(alignment: .bottom) {
+            if !undoIds.isEmpty {
+                HStack(spacing: 12) {
+                    Text("Đã xoá \(undoIds.count) tin").foregroundStyle(.white)
+                    Divider().frame(height: 16).overlay(Color.white.opacity(0.4))
+                    Button("Khôi phục") { undoIds.forEach { store.hidden.remove($0) }; undoIds = [] }.foregroundStyle(Color.green).bold()
+                }
+                .font(.system(size: 14)).padding(.horizontal, 16).padding(.vertical, 10)
+                .background(Color.black.opacity(0.8), in: .capsule).padding(.bottom, 80)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: undoIds)
         .sheet(isPresented: Binding(get: { !forwarding.isEmpty }, set: { if !$0 { forwarding = [] } })) {
             ForwardSheet(count: forwarding.count) { ids in
                 store.forward(forwarding, to: ids)
@@ -262,9 +283,9 @@ struct ChatRoomView: View {
         return a.senderId == b.senderId && !a.isBot && !b.isBot && abs(b.at.timeIntervalSince(a.at)) < 600 && VNDate.string(a.at) == VNDate.string(b.at)
     }
 
-    /// Góc 18 điểm, phía dính tin cùng cụm 6 điểm.
+    /// Bo góc đều, không đuôi (cách Zalo làm; Telegram bo 16/8 và có đuôi).
     private func shape(mine: Bool, first: Bool, last: Bool) -> UnevenRoundedRectangle {
-        let big: CGFloat = 18, small: CGFloat = 6
+        let big: CGFloat = 12, small: CGFloat = 12
         return mine
             ? UnevenRoundedRectangle(topLeadingRadius: big, bottomLeadingRadius: big, bottomTrailingRadius: last ? big : small, topTrailingRadius: first ? big : small)
             : UnevenRoundedRectangle(topLeadingRadius: first ? big : small, bottomLeadingRadius: last ? big : small, bottomTrailingRadius: big, topTrailingRadius: big)
@@ -287,30 +308,27 @@ struct ChatRoomView: View {
                             Button { failedPick = m } label: { Image(systemName: "exclamationmark.circle.fill").font(.system(size: 22)).foregroundStyle(Color.mtDangerInk) }
                                 .buttonStyle(.plain).accessibilityLabel("Tin chưa gửi được, chạm để gửi lại")
                         }
-                        bubbleBody(m, in: room, mine: mine, showName: showName)
+                        bubbleBody(m, in: room, mine: mine, showName: showName, last: last)
                             .background(mine ? Color.mtSuccessBg : Color.mtSurfaceCard, in: shape(mine: mine, first: first, last: last))
-                            .overlay { if !mine { shape(mine: mine, first: first, last: last).stroke(Color.mtCardBorder) } }
-                            .contextMenu { if !m.recalled { menu(m) } }
+                            .overlay { shape(mine: mine, first: first, last: last).stroke(jump == m.id ? Color.mtBrandPrimary : mine ? .clear : Color.mtCardBorder, lineWidth: jump == m.id ? 1.5 : 1) }
+                            .overlay(alignment: mine ? .bottomLeading : .bottomTrailing) { reactionChip(m, in: room, mine: mine, last: last) }
+                            .padding(.bottom, !m.reactions.isEmpty || (last && !m.recalled) ? 10 : 0)
                             .onTapGesture(count: 2) {
                                 guard !m.recalled else { return }
                                 UISelectionFeedbackGenerator().selectionChanged()
                                 store.toggleReaction(roomId, m.id, "❤️")
                             }
-                    }
-                    if !m.reactions.isEmpty {
-                        HStack(spacing: 4) {
-                            ForEach(m.reactions.keys.sorted(), id: \.self) { e in
-                                Button { store.toggleReaction(roomId, m.id, e) } label: {
-                                    Text("\(e) \(m.reactions[e]?.count ?? 0)").font(.system(size: 12)).padding(.horizontal, 7).padding(.vertical, 2)
-                                        .background(Color.mtSurfaceCard, in: .capsule).overlay(Capsule().stroke(Color.mtCardBorder))
-                                }
-                                .buttonStyle(.plain)
-                                .contextMenu { ForEach(m.reactions[e] ?? [], id: \.self) { who in Text("\(e) \(store.name(in: room, who))") } }
+                            .onLongPressGesture(minimumDuration: 0.3) {
+                                guard !m.recalled, !selecting else { return }
+                                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                typing = false
+                                var t = Transaction(); t.disablesAnimations = true
+                                withTransaction(t) { pressed = m }
                             }
-                        }
                     }
-                    if mine && isLastMine && !m.recalled && m.state == .seen && room.kind == .group {
+                    if mine && isLastMine && !m.recalled && m.state != .failed {
                         Text(stateText(m, room)).font(.system(size: 11)).foregroundStyle(Color.mtTextSecondary)
+                            .padding(.horizontal, 8).padding(.vertical, 2).background(Color.mtSurfaceCell, in: .capsule)
                     }
                 }
                 if !mine { Spacer(minLength: 48) }
@@ -346,7 +364,7 @@ struct ChatRoomView: View {
         }
     }
 
-    @ViewBuilder private func bubbleBody(_ m: ChatMessage, in room: ChatRoom, mine: Bool, showName: Bool) -> some View {
+    @ViewBuilder private func bubbleBody(_ m: ChatMessage, in room: ChatRoom, mine: Bool, showName: Bool, last: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if showName { Text(m.senderName ?? store.name(in: room, m.senderId)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary) }
             if m.recalled {
@@ -365,30 +383,42 @@ struct ChatRoomView: View {
                 if let a = m.attachment { attachment(a) }
                 if !m.text.isEmpty { Text(m.text).font(.system(size: 16)).foregroundStyle(Color.mtTextPrimary) }
             }
-            HStack(spacing: 3) {
-                Text(Fmt.hm(m.at)).font(.system(size: 11)).foregroundStyle(Color.mtTextSecondary)
-                if mine && !m.recalled { tick(m.state) }
-            }
+            if last { Text(Fmt.hm(m.at)).font(.system(size: 11)).foregroundStyle(Color.mtTextSecondary) }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
     }
 
-    /// Đồng hồ = đang gửi, 1 dấu tích = đã gửi, 2 dấu tích = đã xem.
-    @ViewBuilder private func tick(_ st: ChatMessage.State) -> some View {
-        switch st {
-        case .sending: Image(systemName: "clock").font(.system(size: 10)).foregroundStyle(Color.mtTextSecondary)
-        case .sent: Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Color.mtTextSecondary).transition(.scale(scale: 1.3).combined(with: .opacity))
-        case .seen:
-            HStack(spacing: -5) {
-                Image(systemName: "checkmark"); Image(systemName: "checkmark")
-            }.font(.system(size: 10, weight: .bold)).foregroundStyle(Color.mtBrandPrimary).transition(.scale(scale: 1.3).combined(with: .opacity))
-        case .failed: EmptyView()
+    /// Viên cảm xúc đè mép dưới bong bóng; chưa có cảm xúc thì tin cuối cụm có nút tim tròn để thả nhanh (cách Zalo làm).
+    @ViewBuilder private func reactionChip(_ m: ChatMessage, in room: ChatRoom, mine: Bool, last: Bool) -> some View {
+        if !m.recalled {
+            if !m.reactions.isEmpty {
+                let total = m.reactions.values.reduce(0) { $0 + $1.count }
+                HStack(spacing: 1) {
+                    ForEach(m.reactions.keys.sorted().prefix(3), id: \.self) { Text($0).font(.system(size: 12)) }
+                    if total > 1 { Text("\(total)").font(.system(size: 11)).foregroundStyle(Color.mtTextSecondary).padding(.leading, 2) }
+                }
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(Color.mtSurfaceCard, in: .capsule).overlay(Capsule().stroke(Color.mtCardBorder))
+                .contextMenu {
+                    ForEach(m.reactions.keys.sorted(), id: \.self) { e in
+                        ForEach(m.reactions[e] ?? [], id: \.self) { who in Text("\(e) \(store.name(in: room, who))") }
+                    }
+                }
+                .offset(x: mine ? -6 : 6, y: 10)
+            } else if last {
+                Button { UISelectionFeedbackGenerator().selectionChanged(); store.toggleReaction(roomId, m.id, "❤️") } label: {
+                    Image(systemName: "heart").font(.system(size: 11)).foregroundStyle(Color.mtTextSecondary)
+                        .frame(width: 22, height: 22).background(Color.mtSurfaceCard, in: .circle).overlay(Circle().stroke(Color.mtCardBorder))
+                }
+                .buttonStyle(.plain).accessibilityLabel("Thả tim")
+                .offset(x: mine ? -6 : 6, y: 10)
+            }
         }
     }
 
     private func stateText(_ m: ChatMessage, _ room: ChatRoom) -> String {
         switch m.state {
-        case .sending: return "Đang gửi…"
+        case .sending: return "Đang gửi"
         case .failed: return "Chưa gửi được"
         case .sent: return "Đã gửi"
         case .seen: return room.kind == .direct ? "Đã xem" : "Đã xem \(m.seenBy)"
@@ -457,11 +487,75 @@ struct ChatRoomView: View {
             Spacer()
             Text("Đã chọn \(picked.count)").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.mtTextPrimary)
             Spacer()
+            Button(role: .destructive) { let ids = picked.map(\.id); selecting = false; selected = []; hideForMe(ids) } label: { Image(systemName: "trash") }
+                .disabled(picked.isEmpty).accessibilityLabel("Xoá phía tôi")
             Button { forwarding = picked.filter { $0.state == .sent || $0.state == .seen } } label: { Label("Chuyển tiếp", systemImage: "arrowshape.turn.up.right") }
                 .disabled(picked.isEmpty)
         }
         .font(.system(size: 15)).tint(Color.mtBrandPrimary)
         .padding(.horizontal, 16).padding(.vertical, 12).background(.bar)
+    }
+
+    /// Ẩn tin trên máy này, hiện "Đã xoá N tin | Khôi phục" 4 giây.
+    private func hideForMe(_ ids: [String]) {
+        ids.forEach { store.hidden.insert($0) }
+        undoIds = ids
+        Task { try? await Task.sleep(for: .seconds(4)); if undoIds == ids { undoIds = [] } }
+    }
+
+    private struct PressItem: Identifiable { let id: String; let title: String; let icon: String; let tint: Color; let run: () -> Void }
+
+    private func closePress() { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { pressed = nil } }
+
+    private func pressItems(_ m: ChatMessage, mine: Bool) -> [PressItem] {
+        let close = closePress
+        var items: [PressItem] = [
+            PressItem(id: "tl", title: "Trả lời", icon: "arrowshape.turn.up.left.fill", tint: .blue) { replyTo = m; close(); typing = true },
+            PressItem(id: "ct", title: "Chuyển tiếp", icon: "arrowshape.turn.up.right.fill", tint: .blue) { close(); forwarding = [m] },
+            PressItem(id: "sc", title: "Sao chép", icon: "doc.on.doc.fill", tint: .blue) { UIPasteboard.general.string = m.text; close() },
+            PressItem(id: "gh", title: m.pinned ? "Bỏ ghim" : "Ghim", icon: m.pinned ? "pin.slash.fill" : "pin.fill", tint: .orange) { store.togglePin(roomId, m.id); close() },
+            PressItem(id: "cn", title: "Chọn nhiều", icon: "checklist", tint: .teal) { close(); withAnimation { selecting = true; selected = [m.id] } },
+        ]
+        items += (store.canRecall(m) ? [PressItem(id: "th", title: "Thu hồi", icon: "arrow.uturn.backward", tint: .red) { store.recall(roomId, m.id); close() }] : [])
+        items += [PressItem(id: "xo", title: "Xoá phía tôi", icon: "trash.fill", tint: .red) { close(); hideForMe([m.id]) }]
+        items += (mine ? [] : [PressItem(id: "bc", title: "Báo cáo", icon: "exclamationmark.bubble.fill", tint: .red) { close(); reporting = m }])
+        return items.filter { !(($0.id == "sc") && m.text.isEmpty) && !(($0.id == "ct") && (m.state == .sending || m.state == .failed)) }
+    }
+
+    /// Nhấn giữ tin: nền tối mờ, tin nổi giữa màn, hàng cảm xúc dưới tin, menu lưới 4 cột có biểu tượng màu (cách Zalo làm).
+    @ViewBuilder private func pressMenu(_ m: ChatMessage, in room: ChatRoom) -> some View {
+        let mine = m.senderId == store.me.id
+        let shown = pressItems(m, mine: mine)
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea().onTapGesture { closePress() }
+            VStack(alignment: mine ? .trailing : .leading, spacing: 10) {
+                bubbleBody(m, in: room, mine: mine, showName: room.kind == .group && !mine)
+                    .background(mine ? Color.mtSuccessBg : Color.mtSurfaceCard, in: .rect(cornerRadius: 12))
+                    .frame(maxWidth: 300, alignment: mine ? .trailing : .leading)
+                HStack(spacing: 6) {
+                    ForEach(Self.quick, id: \.self) { e in
+                        Button { UISelectionFeedbackGenerator().selectionChanged(); store.toggleReaction(roomId, m.id, e); closePress() } label: {
+                            Text(e).font(.system(size: 28)).frame(width: 40, height: 40)
+                                .background((m.reactions[e]?.contains(store.me.id) ?? false) ? Color.mtSuccessBg : .clear, in: .circle)
+                        }.buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 8).padding(.vertical, 4).background(Color.mtSurfaceCard, in: .capsule)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 4), spacing: 14) {
+                    ForEach(shown) { it in
+                        Button(action: it.run) {
+                            VStack(spacing: 6) {
+                                Image(systemName: it.icon).font(.system(size: 18)).foregroundStyle(it.tint)
+                                    .frame(width: 44, height: 44).background(it.tint.opacity(0.12), in: .circle)
+                                Text(it.title).font(.system(size: 12)).foregroundStyle(Color.mtTextPrimary).lineLimit(1).minimumScaleFactor(0.8)
+                            }.frame(maxWidth: .infinity)
+                        }.buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, 16).padding(.horizontal, 8).background(Color.mtSurfaceCard, in: .rect(cornerRadius: 16))
+            }
+            .padding(.horizontal, 16)
+        }
     }
 
     // MARK: Ô nhập

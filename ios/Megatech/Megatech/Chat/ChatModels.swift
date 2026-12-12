@@ -168,6 +168,10 @@ struct ChatRoom: Identifiable, Hashable {
         recomputeSeen(roomId)
     }
 
+    /// Tin đã "Xoá phía tôi" (chỉ ẩn trên máy này, người khác vẫn thấy). Lưu tối đa 2000 mã.
+    var hidden: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "thp_chat_hidden_v1") ?? []) {
+        didSet { UserDefaults.standard.set(Array(hidden.prefix(2000)), forKey: "thp_chat_hidden_v1") }
+    }
     /// Tin đang soạn dở theo phòng (danh sách hiện "Bản nháp: …" màu đỏ).
     var drafts: [String: String] = [:]
     func index(_ id: String) -> Int? { rooms.firstIndex { $0.id == id } }
