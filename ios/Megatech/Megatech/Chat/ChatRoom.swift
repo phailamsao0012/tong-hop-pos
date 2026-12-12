@@ -35,6 +35,10 @@ struct ChatRoomView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 6) {
+                    if room.more {
+                        Button("Xem tin cũ hơn") { Task { await store.openRoom(roomId, older: true) } }
+                            .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary).padding(.vertical, 6)
+                    }
                     ForEach(Array(room.messages.enumerated()), id: \.element.id) { i, m in
                         let prev = i > 0 ? room.messages[i - 1] : nil
                         if prev == nil || VNDate.string(prev!.at) != VNDate.string(m.at) {
@@ -99,6 +103,7 @@ struct ChatRoomView: View {
         .toolbar(.hidden, for: .tabBar)
         .sheet(isPresented: $info) { RoomInfoView(roomId: roomId) }
         .sheet(item: $reporting) { m in ReportSheet(roomId: roomId, message: m) { notice = $0 } }
+        .sheet(isPresented: Binding(get: { shareURL != nil }, set: { if !$0 { shareURL = nil } })) { if let u = shareURL { ChatShareSheet(url: u) } }
         .fileImporter(isPresented: $pickFile, allowedContentTypes: [.item]) { result in
             guard case .success(let url) = result else { return }
             let ok = url.startAccessingSecurityScopedResource(); defer { if ok { url.stopAccessingSecurityScopedResource() } }
@@ -111,7 +116,7 @@ struct ChatRoomView: View {
             guard let item else { return }
             Task {
                 if let data = try? await item.loadTransferable(type: Data.self) {
-                    let jpg = UIImage(data: data).flatMap { Self.shrink($0).jpegData(compressionQuality: 0.8) } ?? data
+                    let jpg = UIImage(data: data).flatMap { Self.shrink($0).jpegData(compressionQuality: 0.7) } ?? data
                     store.send(roomId, text: "", replyTo: replyTo?.id, attachment: ChatAttachment(kind: .image, name: "anh.jpg", bytes: jpg.count, localData: jpg))
                     replyTo = nil
                 }
@@ -120,12 +125,13 @@ struct ChatRoomView: View {
         }
         .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK") { notice = nil } }
         .onAppear { store.markRead(roomId); store.visibleRoomId = roomId }
+        .task(id: roomId) { if !(room.loaded) { await store.openRoom(roomId) }; store.markRead(roomId) }
+        .onChange(of: draft) { _, v in if !v.isEmpty { store.typing(roomId) } }
         .onDisappear { if store.visibleRoomId == roomId { store.visibleRoomId = nil } }
     }
 
     /// Ảnh tự nén: cạnh dài tối đa 1600 điểm ảnh (plan: tiết kiệm ổ PC).
-    static func shrink(_ img: UIImage) -> UIImage {
-        let maxSide: CGFloat = 1600
+    static func shrink(_ img: UIImage, side maxSide: CGFloat = 1600) -> UIImage {
         let s = max(img.size.width, img.size.height)
         guard s > maxSide else { return img }
         let k = maxSide / s
@@ -144,7 +150,7 @@ struct ChatRoomView: View {
                 if !mine && room.kind == .group { ChatAvatar(text: store.person(m.senderId)?.initials ?? "?", size: 28).opacity(showName ? 1 : 0) }
                 VStack(alignment: mine ? .trailing : .leading, spacing: 3) {
                     VStack(alignment: .leading, spacing: 4) {
-                        if showName { Text(store.name(m.senderId)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary) }
+                        if showName { Text(m.senderName ?? store.name(in: room, m.senderId)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary) }
                         if m.recalled {
                             Text("Tin nhắn đã thu hồi").font(.system(size: 15).italic()).foregroundStyle(Color.mtTextSecondary)
                         } else {
@@ -200,13 +206,28 @@ struct ChatRoomView: View {
         case .image:
             if let d = a.localData, let img = UIImage(data: d) {
                 Image(uiImage: img).resizable().scaledToFit().frame(maxWidth: 230, maxHeight: 300).clipShape(.rect(cornerRadius: 10))
-            } else if let u = a.url, let url = URL(string: u, relativeTo: API.base) {
-                AsyncImage(url: url) { $0.resizable().scaledToFit() } placeholder: { ProgressView() }
-                    .frame(maxWidth: 230, maxHeight: 300).clipShape(.rect(cornerRadius: 10))
+            } else if let fid = a.url {
+                ChatRemoteImage(fileId: fid)
             } else {
                 Image(systemName: "photo").font(.system(size: 40)).foregroundStyle(Color.mtTextSecondary)
                     .frame(width: 200, height: 130).background(Color.mtSurfaceCell, in: .rect(cornerRadius: 10))
             }
+        case .file:
+            Button { if let fid = a.url { Task { await openFile(fid, name: a.name) } } } label: { fileLabel(a) }.buttonStyle(.plain)
+        }
+    }
+
+    @State private var shareURL: URL?
+    private func openFile(_ fid: String, name: String) async {
+        guard let d = await store.live.fetchFile(fid, small: false) else { notice = "Chưa tải được tệp."; return }
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent((name as NSString).lastPathComponent.isEmpty ? "tep" : (name as NSString).lastPathComponent)
+        try? d.write(to: u)
+        shareURL = u
+    }
+
+    @ViewBuilder private func fileLabel(_ a: ChatAttachment) -> some View {
+        switch a.kind {
+        case .image: EmptyView()
         case .file:
             HStack(spacing: 10) {
                 Image(systemName: "doc.fill").font(.system(size: 26)).foregroundStyle(Color.mtBrandPrimary)

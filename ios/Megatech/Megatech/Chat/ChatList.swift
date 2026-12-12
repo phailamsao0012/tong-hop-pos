@@ -21,6 +21,9 @@ struct ChatHome: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                if let p = store.problem {
+                    Text(p).mtFont(.caption).foregroundStyle(Color.mtDangerInk).listRowBackground(Color.mtDangerBg)
+                }
                 if store.demo {
                     Text("Máy chủ chat chưa bật: đang xem bằng tin nhắn ảo.").mtFont(.caption).foregroundStyle(Color.mtWarningInk)
                         .listRowBackground(Color.mtWarningBg)
@@ -61,9 +64,10 @@ struct ChatHome: View {
             }
             .navigationDestination(for: String.self) { ChatRoomView(roomId: $0) }
             .sheet(isPresented: $newGroup) {
-                NewGroupView { id in newGroup = false; path = [id] }
+                NewGroupView { id in newGroup = false; if let id { path = [id] } }
             }
-            .sheet(isPresented: $rules) { ChatRulesSheet { rules = false; Task { await PushCenter.shared.requestAndRegister() } } }
+            .sheet(isPresented: $rules) { ChatRulesSheet { rules = false; Task { await store.acceptRules(); await PushCenter.shared.requestAndRegister() } } }
+            .refreshable { await store.refreshAll() }
         }
         .task {
             await store.load(me: auth.me)

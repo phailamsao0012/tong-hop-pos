@@ -43,6 +43,9 @@ struct ChatMessage: Identifiable, Hashable {
     var state: State = .sent
     var seenBy = 0
     var isBot = false
+    /// Mã app tự đặt khi gửi (máy chủ trả lại trong da-nhan để ghép tin đang gửi).
+    var clientId: String?
+    var senderName: String?
 }
 
 struct ChatRoom: Identifiable, Hashable {
@@ -56,6 +59,15 @@ struct ChatRoom: Identifiable, Hashable {
     var muted = false
     var pinnedRoom = false
     var typing: [String] = []
+    /// Nhóm theo team (máy chủ tự tạo, không tự rời được).
+    var teamRoom = false
+    /// Người nào đã xem tới tin nào (mã ULID, so chuỗi được).
+    var readUpTo: [String: String] = [:]
+    var pinnedMessages: [ChatMessage] = []
+    var memberNames: [String: String] = [:]
+    /// Đã tải tin của phòng từ máy chủ (danh sách phòng chỉ có tin cuối); còn tin cũ hơn không.
+    var loaded = false
+    var more = false
     var lastAt: Date { messages.last?.at ?? .distantPast }
     var initials: String {
         let w = name.split(separator: " ")
@@ -83,13 +95,77 @@ struct ChatRoom: Identifiable, Hashable {
     func person(_ id: String) -> ChatPerson? { id == me.id ? me : people.first { $0.id == id } }
     func name(_ id: String) -> String { person(id)?.name ?? "Người dùng" }
 
+    let live = ChatLive()
+    /// Lỗi gần nhất (hiện dòng nhỏ trên danh sách chat).
+    var problem: String?
+    var connected = false
+    private var typingClear: [String: Task<Void, Never>] = [:]
+
     func load(me m: API.Me?) async {
         if let m { me = ChatPerson(id: m.userId.isEmpty ? "me" : m.userId, name: m.displayName.isEmpty ? "Bạn" : m.displayName, team: m.team ?? "") }
         guard !loaded else { return }
-        // TODO(đợt 1, khi Tổ web tổng đẩy hợp đồng): gọi /api/chat/rooms; 404 thì giữ dữ liệu ảo.
-        let d = DemoChat.make(me: me)
-        people = d.people; rooms = d.rooms; demo = true; loaded = true
+        do {
+            let t: Wire.Me = try await live.call("GET", "/api/toi")
+            me = ChatPerson(id: t.uid, name: t.name, team: me.team)
+            demo = false
+            if t.rulesAccepted { ChatRules.accepted = true } else { ChatRules.accepted = false }
+            await refreshAll()
+            live.onEvent = { [weak self] e in self?.handle(e) }
+            live.connect()
+            await PushCenter.shared.uploadAgain()
+        } catch ChatLiveError.needRules {
+            demo = false; ChatRules.accepted = false
+        } catch {
+            // Web tổng chưa có vé (404) hoặc máy chủ chat chưa chạy: dùng dữ liệu ảo.
+            let d = DemoChat.make(me: me)
+            people = d.people; rooms = d.rooms; demo = true
+        }
+        loaded = true
         PushCenter.shared.setBadge(unreadTotal)
+    }
+
+    /// Đồng ý nội quy: báo máy chủ rồi tải lại.
+    func acceptRules() async {
+        ChatRules.accepted = true
+        guard !demo else { return }
+        _ = try? await live.call("POST", "/api/noi-quy", body: ["version": "1"], as: AnyDecodable.self)
+        loaded = false
+        await load(me: nil)
+    }
+
+    func refreshAll() async {
+        guard !demo else { return }
+        async let ppl: Wire.People = live.call("GET", "/api/danh-ba")
+        async let rs: Wire.Rooms = live.call("GET", "/api/phong")
+        async let bl: Wire.Blocked = live.call("GET", "/api/chan")
+        do {
+            people = try await ppl.people.map { ChatPerson(id: $0.uid, name: $0.name, team: $0.team ?? "", title: $0.title) }
+            let fresh = try await rs.rooms.map { ChatRoom(wire: $0, me: me.id) }
+            rooms = fresh.map { f in
+                guard let old = rooms.first(where: { $0.id == f.id }), old.loaded else { return f }
+                var r = f; r.messages = old.messages; r.loaded = true; r.more = old.more
+                if let last = f.messages.last, !r.messages.contains(where: { $0.id == last.id }) { r.messages.append(last) }
+                return r
+            }
+            blocked = Set((try? await bl.blocked) ?? [])
+            problem = nil
+        } catch { problem = error.localizedDescription }
+        PushCenter.shared.setBadge(unreadTotal)
+    }
+
+    /// Mở phòng: tải 50 tin mới nhất (hoặc tin cũ hơn khi bấm "Xem tin cũ hơn").
+    func openRoom(_ roomId: String, older: Bool = false) async {
+        guard !demo, let i = index(roomId) else { return }
+        let first = rooms[i].messages.first?.id
+        let path = "/api/phong/\(roomId)/tin" + (older && first != nil ? "?truoc=\(first!)" : "")
+        guard let r: Wire.Messages = try? await live.call("GET", path), let k = index(roomId) else { return }
+        let pins = Set(rooms[k].pinnedMessages.map(\.id))
+        let got = r.messages.map { ChatMessage(wire: $0, pinnedIds: pins) }.sorted { $0.id < $1.id }
+        if older { rooms[k].messages = got + rooms[k].messages.filter { m in !got.contains { $0.id == m.id } } }
+        else { rooms[k].messages = got + rooms[k].messages.filter { m in m.state == .sending && !got.contains { $0.clientId == m.clientId } } }
+        rooms[k].more = r.more ?? false
+        rooms[k].loaded = true
+        recomputeSeen(roomId)
     }
 
     func index(_ id: String) -> Int? { rooms.firstIndex { $0.id == id } }
@@ -98,21 +174,60 @@ struct ChatRoom: Identifiable, Hashable {
         guard let i = index(roomId) else { return }
         rooms[i].unread = 0
         PushCenter.shared.setBadge(unreadTotal)
+        if !demo, let last = rooms[i].messages.last(where: { $0.state != .sending }) {
+            live.send(["t": "da-xem", "roomId": roomId, "msgId": last.id])
+        }
     }
+
+    func typing(_ roomId: String) { if !demo { live.typing(roomId) } }
 
     func send(_ roomId: String, text: String, replyTo: String?, attachment: ChatAttachment?) {
         guard let i = index(roomId) else { return }
-        let m = ChatMessage(id: UUID().uuidString, senderId: me.id, text: text, at: .now, replyTo: replyTo, attachment: attachment, state: .sending)
+        let cid = UUID().uuidString
+        var m = ChatMessage(id: "tam-" + cid, senderId: me.id, text: text, at: .now, replyTo: replyTo, attachment: attachment, state: .sending)
+        m.clientId = cid
         rooms[i].messages.append(m)
         let id = m.id
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(450))
-            self.update(roomId, id) { $0.state = .sent }
-            if self.demo {
+        if demo {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(450))
+                self.update(roomId, id) { $0.state = .sent }
                 try? await Task.sleep(for: .seconds(2))
                 self.update(roomId, id) { $0.state = .seen; $0.seenBy = max(1, (self.rooms.first { $0.id == roomId }?.memberIds.count ?? 2) - 1) }
             }
+            return
         }
+        Task { @MainActor in
+            do {
+                var body: [String: Any] = ["clientId": cid]
+                if !text.isEmpty { body["text"] = text }
+                if let replyTo { body["replyTo"] = replyTo }
+                if let a = attachment, let d = a.localData {
+                    let isImg = a.kind == .image
+                    let thumb = isImg ? UIImage(data: d).map { ChatRoomView.shrink($0, side: 320) }?.jpegData(compressionQuality: 0.7) : nil
+                    let up = try await self.live.upload(data: d, name: a.name, mime: isImg ? "image/jpeg" : "application/octet-stream", kind: isImg ? "anh" : "tep", thumb: thumb)
+                    body["fileId"] = up.fileId
+                }
+                let saved: Wire.Message = try await self.live.call("POST", "/api/phong/\(roomId)/tin", body: body)
+                self.absorbOwn(roomId, saved)
+            } catch {
+                self.update(roomId, id) { $0.state = .failed }
+                self.problem = error.localizedDescription
+            }
+        }
+    }
+
+    /// Tin của mình máy chủ đã lưu: thay tin tạm (giữ ảnh trên máy để khỏi tải lại).
+    private func absorbOwn(_ roomId: String, _ w: Wire.Message) {
+        guard let i = index(roomId) else { return }
+        var m = ChatMessage(wire: w)
+        if let j = rooms[i].messages.firstIndex(where: { $0.clientId != nil && $0.clientId == w.clientId }) {
+            m.attachment?.localData = rooms[i].messages[j].attachment?.localData
+            rooms[i].messages[j] = m
+        } else if !rooms[i].messages.contains(where: { $0.id == m.id }) {
+            rooms[i].messages.append(m)
+        }
+        recomputeSeen(roomId)
     }
 
     func update(_ roomId: String, _ msgId: String, _ change: (inout ChatMessage) -> Void) {
@@ -120,56 +235,195 @@ struct ChatRoom: Identifiable, Hashable {
         change(&rooms[i].messages[j])
     }
 
-    func toggleReaction(_ roomId: String, _ msgId: String, _ emoji: String) {
-        let meId = me.id
-        update(roomId, msgId) { m in
-            var who = m.reactions[emoji] ?? []
-            if let k = who.firstIndex(of: meId) { who.remove(at: k) } else { who.append(meId) }
-            m.reactions[emoji] = who.isEmpty ? nil : who
+    /// Dùng tin máy chủ trả về (cảm xúc, thu hồi).
+    private func replace(_ w: Wire.Message) {
+        guard let rid = w.roomId ?? rooms.first(where: { $0.messages.contains { $0.id == w.id } })?.id else { return }
+        let pins = Set(rooms.first { $0.id == rid }?.pinnedMessages.map(\.id) ?? [])
+        update(rid, w.id) { m in let local = m.attachment?.localData; m = ChatMessage(wire: w, pinnedIds: pins); m.attachment?.localData = local }
+    }
+
+    private func remote<T: Decodable>(_ method: String, _ path: String, _ body: [String: Any]? = nil, as: T.Type = T.self, then: @escaping (T) -> Void) {
+        Task { @MainActor in
+            do { then(try await self.live.call(method, path, body: body, as: T.self)) }
+            catch { self.problem = error.localizedDescription }
         }
     }
 
+    func toggleReaction(_ roomId: String, _ msgId: String, _ emoji: String) {
+        let meId = me.id
+        var mine = false
+        update(roomId, msgId) { m in
+            var who = m.reactions[emoji] ?? []
+            if let k = who.firstIndex(of: meId) { who.remove(at: k) } else { who.append(meId); mine = true }
+            m.reactions[emoji] = who.isEmpty ? nil : who
+        }
+        if !demo { remote("POST", "/api/tin/\(msgId)/cam-xuc", ["emoji": mine ? emoji : ""], as: Wire.Message.self) { self.replace($0) } }
+    }
+
     /// Thu hồi: chỉ tin của mình, trong 24 giờ.
-    func canRecall(_ m: ChatMessage) -> Bool { m.senderId == me.id && !m.recalled && Date.now.timeIntervalSince(m.at) < 86400 }
-    func recall(_ roomId: String, _ msgId: String) { update(roomId, msgId) { $0.recalled = true; $0.text = ""; $0.attachment = nil; $0.reactions = [:]; $0.pinned = false } }
-    func togglePin(_ roomId: String, _ msgId: String) { update(roomId, msgId) { $0.pinned.toggle() } }
-    func toggleMute(_ roomId: String) { if let i = index(roomId) { rooms[i].muted.toggle(); PushCenter.shared.setBadge(unreadTotal) } }
-    func togglePinRoom(_ roomId: String) { if let i = index(roomId) { rooms[i].pinnedRoom.toggle() } }
+    func canRecall(_ m: ChatMessage) -> Bool { m.senderId == me.id && !m.recalled && m.state != .sending && Date.now.timeIntervalSince(m.at) < 86400 }
+    func recall(_ roomId: String, _ msgId: String) {
+        update(roomId, msgId) { $0.recalled = true; $0.text = ""; $0.attachment = nil; $0.reactions = [:]; $0.pinned = false }
+        if !demo { remote("POST", "/api/tin/\(msgId)/thu-hoi", as: Wire.Message.self) { self.replace($0) } }
+    }
+    func togglePin(_ roomId: String, _ msgId: String) {
+        var now = false
+        update(roomId, msgId) { $0.pinned.toggle(); now = $0.pinned }
+        if !demo { remote(now ? "POST" : "DELETE", "/api/tin/\(msgId)/ghim", as: Wire.Room.self) { self.absorbRoom($0) } }
+    }
+    func toggleMute(_ roomId: String) {
+        guard let i = index(roomId) else { return }
+        rooms[i].muted.toggle(); PushCenter.shared.setBadge(unreadTotal)
+        if !demo { remote("PATCH", "/api/phong/\(roomId)", ["muted": rooms[i].muted], as: Wire.Room.self) { self.absorbRoom($0) } }
+    }
+    func togglePinRoom(_ roomId: String) {
+        guard let i = index(roomId) else { return }
+        rooms[i].pinnedRoom.toggle()
+        if !demo { remote("PATCH", "/api/phong/\(roomId)", ["pinned": rooms[i].pinnedRoom], as: Wire.Room.self) { self.absorbRoom($0) } }
+    }
+
+    /// Phòng máy chủ gửi về (đổi tên, thêm bớt người, ghim): giữ tin đã tải.
+    func absorbRoom(_ w: Wire.Room) {
+        var r = ChatRoom(wire: w, me: me.id)
+        if let i = index(w.id) {
+            let old = rooms[i]
+            if old.loaded { r.messages = old.messages; r.loaded = true; r.more = old.more }
+            let pins = Set(r.pinnedMessages.map(\.id))
+            for k in r.messages.indices { r.messages[k].pinned = pins.contains(r.messages[k].id) }
+            r.typing = old.typing
+            rooms[i] = r
+        } else { rooms.append(r) }
+        recomputeSeen(w.id)
+    }
 
     /// Phòng 1-1 với một người (có sẵn thì mở lại).
-    func directRoom(with p: ChatPerson) -> String {
+    func directRoom(with p: ChatPerson) async -> String? {
         if let r = rooms.first(where: { $0.kind == .direct && Set($0.memberIds) == Set([me.id, p.id]) }) { return r.id }
-        let r = ChatRoom(id: "d-\(p.id)", kind: .direct, name: p.name, memberIds: [me.id, p.id])
-        rooms.append(r)
-        return r.id
+        if demo {
+            let r = ChatRoom(id: "d-\(p.id)", kind: .direct, name: p.name, memberIds: [me.id, p.id])
+            rooms.append(r)
+            return r.id
+        }
+        do { let w: Wire.Room = try await live.call("POST", "/api/phong/rieng", body: ["uid": p.id]); absorbRoom(w); return w.id }
+        catch { problem = error.localizedDescription; return nil }
     }
-    func createGroup(name: String, members: [String]) -> String {
-        let r = ChatRoom(id: "g-\(UUID().uuidString.prefix(8))", kind: .group, name: name, memberIds: [me.id] + members, adminIds: [me.id],
-                         messages: [ChatMessage(id: UUID().uuidString, senderId: me.id, text: "\(me.name) đã tạo nhóm", at: .now, isBot: true)])
-        rooms.append(r)
-        return r.id
+    func createGroup(name: String, members: [String]) async -> String? {
+        if demo {
+            let r = ChatRoom(id: "g-\(UUID().uuidString.prefix(8))", kind: .group, name: name, memberIds: [me.id] + members, adminIds: [me.id],
+                             messages: [ChatMessage(id: UUID().uuidString, senderId: me.id, text: "\(me.name) đã tạo nhóm", at: .now, isBot: true)])
+            rooms.append(r)
+            return r.id
+        }
+        do { let w: Wire.Room = try await live.call("POST", "/api/phong/nhom", body: ["name": name, "uids": members]); absorbRoom(w); return w.id }
+        catch { problem = error.localizedDescription; return nil }
     }
-    func leave(_ roomId: String) { rooms.removeAll { $0.id == roomId } }
-    func addMembers(_ roomId: String, _ ids: [String]) { if let i = index(roomId) { rooms[i].memberIds += ids.filter { !rooms[i].memberIds.contains($0) } } }
-    func removeMember(_ roomId: String, _ id: String) { if let i = index(roomId) { rooms[i].memberIds.removeAll { $0 == id } } }
-    func block(_ id: String) { blocked.insert(id) }
-    func unblock(_ id: String) { blocked.remove(id) }
+    func leave(_ roomId: String) {
+        rooms.removeAll { $0.id == roomId }
+        if !demo { remote("DELETE", "/api/phong/\(roomId)/thanh-vien/\(me.id)", as: AnyDecodable.self) { _ in } }
+    }
+    func addMembers(_ roomId: String, _ ids: [String]) {
+        if let i = index(roomId) { rooms[i].memberIds += ids.filter { !rooms[i].memberIds.contains($0) } }
+        if !demo { remote("POST", "/api/phong/\(roomId)/thanh-vien", ["uids": ids], as: Wire.Room.self) { self.absorbRoom($0) } }
+    }
+    func removeMember(_ roomId: String, _ id: String) {
+        if let i = index(roomId) { rooms[i].memberIds.removeAll { $0 == id } }
+        if !demo { remote("DELETE", "/api/phong/\(roomId)/thanh-vien/\(id)", as: Wire.Room.self) { self.absorbRoom($0) } }
+    }
+    func block(_ id: String) {
+        blocked.insert(id)
+        if !demo { remote("POST", "/api/chan/\(id)", as: Wire.Blocked.self) { self.blocked = Set($0.blocked) } }
+    }
+    func unblock(_ id: String) {
+        blocked.remove(id)
+        if !demo { remote("DELETE", "/api/chan/\(id)", as: Wire.Blocked.self) { self.blocked = Set($0.blocked) } }
+    }
 
     /// Báo cáo tin xấu (Apple 1.2): gửi máy chủ để chủ hệ thống xử lý trên web.
     func report(roomId: String, messageId: String?, reason: String) async -> Bool {
-        // TODO(đợt 1): POST /api/chat/report khi máy chủ có.
-        try? await Task.sleep(for: .milliseconds(300))
-        return true
+        if demo { try? await Task.sleep(for: .milliseconds(300)); return true }
+        let target = messageId ?? rooms.first { $0.id == roomId }?.messages.last { $0.senderId != me.id }?.id
+        guard let target else { return false }
+        do { _ = try await live.call("POST", "/api/bao-cao", body: ["msgId": target, "reason": reason], as: AnyDecodable.self); return true }
+        catch { return false }
     }
 
-    /// Tìm tin nhắn trong mọi phòng (chữ thường, bỏ dấu).
+    /// Tìm tin nhắn trong mọi phòng (đã tải trên máy; máy chủ: /api/tim).
     func search(_ q: String) -> [(room: ChatRoom, msg: ChatMessage)] {
         let k = q.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "vi_VN"))
         guard !k.isEmpty else { return [] }
         return rooms.flatMap { r in r.messages.filter { !$0.recalled && $0.text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "vi_VN")).contains(k) }.map { (r, $0) } }
     }
 
-    func reset() { rooms = []; people = []; loaded = false; openRoomId = nil; PushCenter.shared.setBadge(0) }
+    func name(in room: ChatRoom?, _ id: String) -> String { room?.memberNames[id] ?? name(id) }
+
+    /// "Đã xem N": số người khác đã xem tới tin cuối của mình (readUpTo so theo mã ULID).
+    func recomputeSeen(_ roomId: String) {
+        guard !demo, let i = index(roomId) else { return }
+        let others = rooms[i].readUpTo.filter { $0.key != me.id }
+        for k in rooms[i].messages.indices where rooms[i].messages[k].senderId == me.id && rooms[i].messages[k].state != .sending && rooms[i].messages[k].state != .failed {
+            let id = rooms[i].messages[k].id
+            let n = others.values.filter { $0 >= id }.count
+            rooms[i].messages[k].seenBy = n
+            rooms[i].messages[k].state = n > 0 ? .seen : .sent
+        }
+    }
+
+    // MARK: Sự kiện WebSocket (mục 7)
+    func handle(_ e: [String: Any]) {
+        guard let t = e["t"] as? String else { return }
+        func decode<T: Decodable>(_ key: String, _ type: T.Type) -> T? {
+            guard let o = e[key], let d = try? JSONSerialization.data(withJSONObject: o) else { return nil }
+            return try? JSONDecoder().decode(T.self, from: d)
+        }
+        switch t {
+        case "xin-chao":
+            connected = true
+            Task { await refreshAll(); for r in rooms where r.loaded { await openRoom(r.id) } }
+        case "mat-ket-noi":
+            connected = false
+        case "da-nhan":
+            if let m = decode("message", Wire.Message.self), let rid = m.roomId { absorbOwn(rid, m) }
+        case "tin":
+            guard let w = decode("message", Wire.Message.self), let rid = w.roomId else { return }
+            if w.from.uid == me.id { absorbOwn(rid, w); return }
+            guard let i = index(rid) else { Task { await refreshAll() }; return }
+            if !rooms[i].messages.contains(where: { $0.id == w.id }) { rooms[i].messages.append(ChatMessage(wire: w)) }
+            rooms[i].typing.removeAll { $0 == w.from.uid }
+            if visibleRoomId == rid { markRead(rid) } else { rooms[i].unread += 1 }
+            PushCenter.shared.setBadge(unreadTotal)
+        case "tin-doi":
+            if let w = decode("message", Wire.Message.self) { replace(w) }
+        case "dang-soan":
+            guard let rid = e["roomId"] as? String, let uid = e["uid"] as? String, uid != me.id, let i = index(rid) else { return }
+            if !rooms[i].typing.contains(uid) { rooms[i].typing.append(uid) }
+            let key = rid + "|" + uid
+            typingClear[key]?.cancel()
+            typingClear[key] = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(5))
+                if !Task.isCancelled, let k = self.index(rid) { self.rooms[k].typing.removeAll { $0 == uid } }
+            }
+        case "da-xem":
+            guard let rid = e["roomId"] as? String, let uid = e["uid"] as? String, let mid = e["msgId"] as? String, let i = index(rid) else { return }
+            rooms[i].readUpTo[uid] = mid
+            recomputeSeen(rid)
+        case "phong":
+            if let r = decode("room", Wire.Room.self) { absorbRoom(r) }
+        case "roi-phong":
+            if let rid = e["roomId"] as? String { rooms.removeAll { $0.id == rid } }
+        case "loi":
+            problem = e["error"] as? String
+            if let cid = e["clientId"] as? String {
+                for i in rooms.indices { if let j = rooms[i].messages.firstIndex(where: { $0.clientId == cid }) { rooms[i].messages[j].state = .failed } }
+            }
+        default: break
+        }
+    }
+
+    /// Đăng xuất: bỏ token thông báo trên máy chủ chat rồi ngắt.
+    func signOut() async {
+        if !demo, let tok = PushCenter.shared.token { _ = try? await live.call("DELETE", "/api/thiet-bi/\(tok)", as: AnyDecodable.self) }
+    }
+    func reset() { live.reset(); rooms = []; people = []; blocked = []; loaded = false; demo = true; connected = false; problem = nil; openRoomId = nil; PushCenter.shared.setBadge(0) }
 }
 
 /// Nội quy nhắn tin: hiện một lần đầu mở (luật BVDLCN 91/2025, Apple 1.2).

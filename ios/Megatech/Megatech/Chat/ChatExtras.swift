@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Tạo nhóm: đặt tên, chọn người từ danh bạ.
 struct NewGroupView: View {
-    let created: (String) -> Void
+    let created: (String?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var store = ChatStore.shared
     @State private var name = ""
@@ -25,7 +25,7 @@ struct NewGroupView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Hủy") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Tạo") { created(store.createGroup(name: name.trimmingCharacters(in: .whitespaces), members: Array(picked))) }
+                    Button("Tạo") { Task { created(await store.createGroup(name: name.trimmingCharacters(in: .whitespaces), members: Array(picked))) } }
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || picked.count < 2)
                 }
             }
@@ -74,7 +74,7 @@ struct ChatContacts: View {
                 ForEach(teams, id: \.0) { team, ppl in
                     Section(team) {
                         ForEach(ppl) { p in
-                            Button { store.openRoomId = store.directRoom(with: p); nav.tab = .chat } label: {
+                            Button { Task { if let id = await store.directRoom(with: p) { store.openRoomId = id; nav.tab = .chat } } } label: {
                                 HStack { PersonRow(p: p); Spacer(); if store.blocked.contains(p.id) { Text("Đã chặn").mtFont(.caption).foregroundStyle(Color.mtDangerInk) } }
                             }.buttonStyle(.plain)
                         }
@@ -142,7 +142,7 @@ struct RoomInfoView: View {
                             }
                         }
                         if room.kind != .bot { Button("Báo cáo cuộc trò chuyện", role: .destructive) { reporting = true } }
-                        if room.kind == .group { Button("Rời nhóm", role: .destructive) { leaving = true } }
+                        if room.kind == .group && !room.teamRoom { Button("Rời nhóm", role: .destructive) { leaving = true } }
                     }
                 }
                 .navigationTitle("Thông tin").navigationBarTitleDisplayMode(.inline)
@@ -212,4 +212,40 @@ struct ReportSheet: View {
         }
         .presentationDetents([.medium, .large])
     }
+}
+
+/// Ảnh trên máy chủ chat: tải ảnh nhỏ bằng vé (Bearer), chạm xem ảnh gốc.
+struct ChatRemoteImage: View {
+    let fileId: String
+    @State private var img: UIImage?
+    @State private var full: UIImage?
+    @State private var showFull = false
+    var body: some View {
+        Group {
+            if let img {
+                Image(uiImage: img).resizable().scaledToFit()
+            } else {
+                ProgressView().frame(width: 200, height: 130).background(Color.mtSurfaceCell)
+            }
+        }
+        .frame(maxWidth: 230, maxHeight: 300).clipShape(.rect(cornerRadius: 10))
+        .onTapGesture { showFull = true }
+        .task(id: fileId) { if img == nil, let d = await ChatStore.shared.live.fetchFile(fileId, small: true) { img = UIImage(data: d) } }
+        .fullScreenCover(isPresented: $showFull) {
+            ZStack(alignment: .topTrailing) {
+                Color.black.ignoresSafeArea()
+                if let i = full ?? img { Image(uiImage: i).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity) }
+                Button { showFull = false } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 30)).foregroundStyle(.white) }
+                    .padding(20).accessibilityLabel("Đóng")
+            }
+            .task { if full == nil, let d = await ChatStore.shared.live.fetchFile(fileId, small: false) { full = UIImage(data: d) } }
+        }
+    }
+}
+
+/// Mở tệp đã tải (Lưu vào Tệp, mở bằng app khác).
+struct ChatShareSheet: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: [url], applicationActivities: nil) }
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }

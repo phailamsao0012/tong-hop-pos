@@ -176,7 +176,7 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
     @MainActor func signedIn(since: Int? = nil) async { notice = nil; await restore(celebrate: true, since: since) }
     /// Đăng xuất / đổi tài khoản: lần mở app sau chạy lại màn logo đầy đủ (như lần đăng nhập đầu trên máy này); bỏ tab, kỳ, POS,
     /// nhóm đơn và đường đi đã nhớ (kế hoạch 1.4), người đăng nhập sau mở app từ mặc định.
-    @MainActor func logout() async { epoch += 1; IntroPrefs.seen = false; NavMemory.reset(); await API.logout(); me = nil; notice = nil; state = .signedOut }
+    @MainActor func logout() async { epoch += 1; IntroPrefs.seen = false; NavMemory.reset(); await ChatStore.shared.signOut(); await API.logout(); me = nil; notice = nil; state = .signedOut }
     /// "Đổi tài khoản": bỏ phiên và email đã nhớ trên máy này.
     @MainActor func forgetAccount() async {
         epoch += 1

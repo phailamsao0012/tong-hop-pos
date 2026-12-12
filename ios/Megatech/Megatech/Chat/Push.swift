@@ -29,14 +29,17 @@ import UserNotifications
         Task { await upload(hex) }
     }
 
+    /// Gửi lại token sau khi vào được máy chủ chat (token có thể về trước lúc chat nối xong).
+    func uploadAgain() async { if let token { await upload(token) } }
     /// Gửi token lên máy chủ chat. Máy chủ chưa có route (404) thì bỏ qua, lần mở app sau gửi lại.
     private func upload(_ hex: String) async {
         #if DEBUG
-        let env = "development"
+        let env = "sandbox"
         #else
-        let env = "production"
+        let env = "prod"
         #endif
-        _ = try? await API.request("/api/chat/devices", method: "POST", body: ["token": hex, "platform": "ios", "env": env]) as AnyDecodable
+        guard !ChatStore.shared.demo else { return }
+        _ = try? await ChatStore.shared.live.call("POST", "/api/thiet-bi", body: ["apnsToken": hex, "env": env], as: AnyDecodable.self)
     }
 
     func setBadge(_ n: Int) {
@@ -45,7 +48,7 @@ import UserNotifications
 
     /// Bấm thông báo: mở tab Tin nhắn ở đúng phòng.
     func open(_ info: [AnyHashable: Any]) {
-        guard let room = info["room"] as? String, !room.isEmpty else { return }
+        guard let room = (info["roomId"] ?? info["room"]) as? String, !room.isEmpty else { return }
         ChatStore.shared.openRoomId = room
     }
 }
@@ -62,7 +65,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     /// App đang mở: vẫn hiện thông báo, trừ khi đang ở đúng phòng đó.
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        let room = notification.request.content.userInfo["room"] as? String
+        let info = notification.request.content.userInfo
+        let room = (info["roomId"] ?? info["room"]) as? String
         let current = await MainActor.run { ChatStore.shared.visibleRoomId }
         if let room, room == current { return [] }
         return [.banner, .sound, .list]
