@@ -4,7 +4,7 @@
 //   CHAT_DB (mặc định C:\thp\chat\chat.sqlite)   CHAT_FILES_DIR (mặc định C:\thp\chat\tep)   CHAT_BACKUP_DIR (mặc định C:\thp\chat\sao-luu)
 //   CHAT_WEB_URL (web tổng cùng PC, mặc định http://127.0.0.1:8787)
 //   APNS_KEY_ID, APNS_TEAM_ID, APNS_KEY_FILE (file .p8 trong C:\thp\bi-mat): thiếu thì chat vẫn chạy, chỉ không có thông báo màn khoá.
-//   CHAT_SCANNER_URL (máy quét ảnh trên PC, mặc định http://127.0.0.1:8796; tắt thì mọi ảnh vào hàng chờ kiểm)   CHAT_SCAN_THRESHOLDS ("0.85,0.4")
+//   CHAT_SCANNER_URL (máy quét ảnh trên PC, mặc định http://127.0.0.1:8797; tắt thì mọi ảnh vào hàng chờ kiểm)   CHAT_SCAN_THRESHOLDS ("0.85,0.4")
 //   CHAT_LINK_ALLOW (trang quen thêm, cách nhau dấu phẩy)   SAFE_BROWSING_API_KEY (khoá Google Safe Browsing; chưa có thì bỏ bước kiểm link độc)
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -34,7 +34,7 @@ if (env.APNS_KEY_ID && env.APNS_TEAM_ID && env.APNS_KEY_FILE) {
 
 const app = createChatApp({
   dbFile, filesDir, backupDir, secret, webUrl: env.CHAT_WEB_URL, apns,
-  scanner: httpScanner(env.CHAT_SCANNER_URL || 'http://127.0.0.1:8796'), thresholds: parseThresholds(env.CHAT_SCAN_THRESHOLDS),
+  scanner: httpScanner(env.CHAT_SCANNER_URL || 'http://127.0.0.1:8797'), thresholds: parseThresholds(env.CHAT_SCAN_THRESHOLDS),
   linkAllow: (env.CHAT_LINK_ALLOW ?? '').split(',').map((d) => d.trim().toLowerCase()).filter(Boolean), safeBrowsingKey: env.SAFE_BROWSING_API_KEY?.trim() || undefined,
 });
 const port = Number(env.CHAT_PORT || 8795);

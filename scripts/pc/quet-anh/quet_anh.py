@@ -219,7 +219,7 @@ def make_handler(scanner):
 
 def main():
     model_dir = os.environ.get("QUET_ANH_MO_HINH", r"C:\thp\quet-anh\mo-hinh")
-    port = int(os.environ.get("QUET_ANH_PORT", "8796"))
+    port = int(os.environ.get("QUET_ANH_PORT", "8797"))
     scanner = Scanner(model_dir)
     print(f"Máy quét ảnh chạy ở 127.0.0.1:{port} ({len(scanner.groups)} câu nhãn CLIP)", flush=True)
     HTTPServer(("127.0.0.1", port), make_handler(scanner)).serve_forever()

@@ -38,7 +38,7 @@ Cần Python 3.10+ trên PC. Lần đầu (cài gói pip + tải ~600 MB mô hì
 ```
 powershell -ExecutionPolicy Bypass -File scripts\pc\chay-quet-anh.ps1 -CaiDat
 ```
-Các lần sau bỏ `-CaiDat`. Kiểm: `curl http://127.0.0.1:8796/suc-khoe` → `{"ok": true}`; `/noi-bo/tinh-trang` của máy chủ chat có `scanner: true`.
+Các lần sau bỏ `-CaiDat`. Kiểm: `curl http://127.0.0.1:8797/suc-khoe` → `{"ok": true}`; `/noi-bo/tinh-trang` của máy chủ chat có `scanner: true`.
 RAM ~500–700 MB, 1 luồng CPU, ưu tiên thấp. Máy quét tắt thì ảnh mới vào hàng chờ kiểm, không lọt; trang Báo cáo tin nhắn báo "Máy quét ảnh đang tắt".
 Khoá Safe Browsing (không bắt buộc): thêm dòng `SAFE_BROWSING_API_KEY=...` vào `C:\thp\bi-mat\chat.vars`, cất bản sao trên Drive.
 
