@@ -14,7 +14,7 @@ struct ChatHome: View {
     }
     private var filtered: [ChatRoom] {
         let k = fold(query)
-        return k.isEmpty ? sorted : sorted.filter { fold($0.name).contains(k) }
+        return k.isEmpty ? sorted.filter { !store.hiddenRooms.contains($0.id) } : sorted.filter { fold($0.name).contains(k) }
     }
     private func fold(_ s: String) -> String { s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "vi_VN")) }
 
@@ -29,7 +29,8 @@ struct ChatHome: View {
                         .listRowBackground(Color.mtWarningBg)
                 }
                 ForEach(filtered) { r in
-                    NavigationLink(value: r.id) { ChatRow(room: r) }
+                    // Không mũi tên ">" kiểu màn Cài đặt: lớp NavigationLink trong suốt dưới dòng chat.
+                    ZStack { NavigationLink(value: r.id) { EmptyView() }.opacity(0); ChatRow(room: r) }
                         .swipeActions(edge: .trailing) {
                             Button { store.toggleMute(r.id) } label: { Label(r.muted ? "Bật tiếng" : "Tắt tiếng", systemImage: r.muted ? "bell" : "bell.slash") }.tint(.gray)
                             Button { store.togglePinRoom(r.id) } label: { Label(r.pinnedRoom ? "Bỏ ghim" : "Ghim", systemImage: r.pinnedRoom ? "pin.slash" : "pin") }.tint(Color.mtBrandPrimary)
@@ -38,10 +39,13 @@ struct ChatHome: View {
                             Button { store.togglePinRoom(r.id) } label: { Label(r.pinnedRoom ? "Bỏ ghim" : "Ghim", systemImage: r.pinnedRoom ? "pin.slash" : "pin") }
                             Button { store.toggleMute(r.id) } label: { Label(r.muted ? "Bật thông báo" : "Tắt thông báo", systemImage: r.muted ? "bell" : "bell.slash") }
                             if r.unread > 0 { Button { store.markRead(r.id) } label: { Label("Đánh dấu đã đọc", systemImage: "envelope.open") } }
+                            else { Button { store.markUnread(r.id) } label: { Label("Đánh dấu chưa đọc", systemImage: "envelope.badge") } }
+                            Button { store.hideRoom(r.id) } label: { Label("Ẩn trò chuyện", systemImage: "eye.slash") }
                             if r.kind == .group && !r.teamRoom { Button(role: .destructive) { store.leave(r.id) } label: { Label("Rời nhóm", systemImage: "rectangle.portrait.and.arrow.right") } }
                         }
                         .swipeActions(edge: .leading) {
                             if r.unread > 0 { Button { store.markRead(r.id) } label: { Label("Đã đọc", systemImage: "envelope.open") }.tint(.blue) }
+                            else { Button { store.markUnread(r.id) } label: { Label("Chưa đọc", systemImage: "envelope.badge") }.tint(.blue) }
                         }
                 }
                 if !query.isEmpty {
@@ -61,6 +65,12 @@ struct ChatHome: View {
                 }
             }
             .listStyle(.plain)
+            .safeAreaInset(edge: .bottom) {
+                if !store.hiddenRooms.isEmpty && query.isEmpty {
+                    Button("Hiện \(store.hiddenRooms.count) trò chuyện đã ẩn") { store.hiddenRooms = [] }
+                        .font(.system(size: 13)).foregroundStyle(Color.mtTextSecondary).padding(8)
+                }
+            }
             .searchable(text: $query, prompt: "Tìm người, nhóm, tin nhắn")
             .navigationTitle("Tin nhắn")
             .toolbar {

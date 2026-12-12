@@ -20,7 +20,9 @@ struct ChatRoomView: View {
     /// Cách đáy dưới 40 điểm coi như đang ở cuối (số đo theo Telegram iOS); xa hơn thì hiện nút mũi tên xuống + số tin mới.
     @State private var atBottom = true
     @State private var newBelow = 0
-    @State private var viewH: CGFloat = 0
+    @State private var viewMaxY: CGFloat = 0
+    @State private var emojiPanel = false
+    private static let emojis = Array("😀😁😂🤣😊😍😘😎🤔😴😅😭😡👍👎👏🙏💪🤝👌✌️❤️🧡💚💙💯🔥🎉✅❌⚠️📌📞📦💰📈📉🐔🐷🐟🌾💊🙌😢😮🥰😇🤗😬🙄😤").map(String.init)
     /// Tin chưa đọc đầu tiên lúc mở phòng: thanh "Tin chưa đọc" và mở phòng nhảy tới đây.
     @State private var unreadAnchor: String?
     /// Vuốt trái 1 tin để trả lời.
@@ -70,7 +72,7 @@ struct ChatRoomView: View {
                             if prev == nil || VNDate.string(prev!.at) != VNDate.string(m.at) {
                                 Button { day = m.at; pickDay = true } label: {
                                     Text(Fmt.chatDay(m.at)).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.mtTextSecondary)
-                                        .padding(.horizontal, 10).padding(.vertical, 3).background(Color.mtSurfaceCell, in: .capsule)
+                                        .padding(.horizontal, 10).padding(.vertical, 3).background(Color.mtTextSecondary.opacity(0.14), in: .capsule)
                                 }.buttonStyle(.plain).padding(.vertical, 8).accessibilityHint("Chọn ngày để nhảy tới")
                             }
                             if m.id == unreadAnchor {
@@ -101,16 +103,15 @@ struct ChatRoomView: View {
                         }
                     }
                     Color.clear.frame(height: 1).id("cuoi")
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("phong")).minY } action: { y in
-                            let b = y - viewH < 40
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { y in
+                            let b = y - viewMaxY < 40
                             if b != atBottom { atBottom = b }
                             if b { newBelow = 0 }
                         }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
             }
-            .coordinateSpace(.named("phong"))
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewH = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { viewMaxY = $0 }
             .scrollDismissesKeyboard(.interactively)
             .defaultScrollAnchor(.bottom)
             .background(Color.mtBackground)
@@ -133,7 +134,11 @@ struct ChatRoomView: View {
             .animation(.easeOut(duration: 0.2), value: atBottom)
             .onChange(of: room.messages.count) { old, new in
                 let mineLast = room.messages.last?.senderId == store.me.id
-                if atBottom || mineLast { withAnimation(.spring(duration: 0.3)) { proxy.scrollTo("cuoi", anchor: .bottom) } }
+                if atBottom || mineLast {
+                    withAnimation(.spring(duration: 0.3)) { proxy.scrollTo("cuoi", anchor: .bottom) }
+                    // Lần 2 sau khi bong bóng mới dựng xong (tránh tin vừa gửi bị ô nhập che).
+                    Task { try? await Task.sleep(for: .milliseconds(60)); withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("cuoi", anchor: .bottom) } }
+                }
                 else if new > old { newBelow += new - old }
             }
             .onChange(of: jump) { _, id in
@@ -255,7 +260,21 @@ struct ChatRoomView: View {
             store.markRead(roomId); store.visibleRoomId = roomId
         }
         .task(id: roomId) { if !(room.loaded) { await store.openRoom(roomId) }; store.markRead(roomId) }
-        .onChange(of: draft) { _, v in if !v.isEmpty { store.typing(roomId) } }
+        .onChange(of: draft) { _, v in
+            // Phím Enter (xuống dòng) = gửi, như Zalo / Telegram.
+            if v.hasSuffix("\n") { draft = String(v.dropLast()); sendDraft(); return }
+            if !v.isEmpty { store.typing(roomId) }
+        }
+        .sheet(isPresented: $emojiPanel) {
+            ScrollView {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 8), spacing: 10) {
+                    ForEach(Self.emojis, id: \.self) { e in
+                        Button { draft += e } label: { Text(e).font(.system(size: 30)) }.buttonStyle(.plain)
+                    }
+                }.padding(16)
+            }
+            .presentationDetents([.fraction(0.38)]).presentationBackgroundInteraction(.enabled)
+        }
         .onDisappear {
             let d = draft.trimmingCharacters(in: .whitespacesAndNewlines)
             store.drafts[roomId] = d.isEmpty ? nil : draft
@@ -337,7 +356,7 @@ struct ChatRoomView: View {
             .background(alignment: .trailing) {
                 if dx > 4 {
                     Image(systemName: "arrowshape.turn.up.left.fill").font(.system(size: 15)).foregroundStyle(Color.mtBrandPrimary)
-                        .frame(width: 33, height: 33).background(Color.mtSurfaceCell, in: .circle)
+                        .frame(width: 33, height: 33).background(Color.mtBrandPrimary.opacity(0.15), in: .circle)
                         .scaleEffect(swipeArmed ? 1.1 : max(0.4, min(1, dx / th)))
                         .opacity(min(1, dx / th)).offset(x: 40 - min(dx, th + 40) / 2)
                 }
@@ -574,33 +593,41 @@ struct ChatRoomView: View {
                 .frame(height: 38).padding(.horizontal, 12).padding(.top, 6)
             }
             HStack(alignment: .bottom, spacing: 8) {
-                Menu {
-                    Button { pickFile = true } label: { Label("Gửi file", systemImage: "paperclip") }
-                } label: {
-                    Image(systemName: "plus.circle.fill").font(.system(size: 26)).foregroundStyle(Color.mtBrandPrimary)
-                }.accessibilityLabel("Thêm")
-                PhotosPicker(selection: $photo, matching: .images) {
-                    Image(systemName: "photo.fill").font(.system(size: 22)).foregroundStyle(Color.mtBrandPrimary)
-                }.accessibilityLabel("Gửi ảnh")
-                TextField("Nhập tin nhắn", text: $draft, axis: .vertical)
-                    .lineLimit(1...5).focused($typing)
+                Button { typing = false; emojiPanel = true } label: {
+                    Image(systemName: "face.smiling").font(.system(size: 24)).foregroundStyle(Color.mtTextSecondary).frame(width: 34, height: 38)
+                }.accessibilityLabel("Biểu tượng cảm xúc")
+                TextField("Tin nhắn", text: $draft, axis: .vertical)
+                    .lineLimit(1...5).focused($typing).submitLabel(.send)
                     .padding(.horizontal, 12).padding(.vertical, 9)
                     .background(Color.mtSurfaceCell, in: .rect(cornerRadius: 20))
                     .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.mtCardBorder))
-                Button {
-                    let t = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !t.isEmpty else { return }
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    withAnimation(.spring(duration: 0.3)) { store.send(roomId, text: t, replyTo: replyTo?.id, attachment: nil) }
-                    draft = ""; replyTo = nil
-                } label: {
-                    Image(systemName: "paperplane.fill").font(.system(size: 20)).foregroundStyle(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? Color.mtTextSecondary : Color.mtBrandPrimary)
-                        .frame(width: 36, height: 36)
-                }.accessibilityLabel("Gửi")
+                if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Menu {
+                        Button { pickFile = true } label: { Label("Gửi file", systemImage: "paperclip") }
+                    } label: {
+                        Image(systemName: "ellipsis").font(.system(size: 20, weight: .semibold)).foregroundStyle(Color.mtTextSecondary).frame(width: 34, height: 38)
+                    }.accessibilityLabel("Thêm")
+                    PhotosPicker(selection: $photo, matching: .images) {
+                        Image(systemName: "photo").font(.system(size: 22)).foregroundStyle(Color.mtBrandPrimary).frame(width: 34, height: 38)
+                    }.accessibilityLabel("Gửi ảnh")
+                } else {
+                    Button(action: sendDraft) {
+                        Image(systemName: "paperplane.fill").font(.system(size: 22)).foregroundStyle(Color.mtBrandPrimary).frame(width: 38, height: 38)
+                    }.accessibilityLabel("Gửi").transition(.scale.combined(with: .opacity))
+                }
             }
+            .animation(.easeOut(duration: 0.15), value: draft.isEmpty)
             .padding(.horizontal, 10).padding(.vertical, 8)
         }
         .background(.bar)
+    }
+
+    private func sendDraft() {
+        let t = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        withAnimation(.spring(duration: 0.3)) { store.send(roomId, text: t, replyTo: replyTo?.id, attachment: nil) }
+        draft = ""; replyTo = nil
     }
 
     // MARK: Tìm trong phòng

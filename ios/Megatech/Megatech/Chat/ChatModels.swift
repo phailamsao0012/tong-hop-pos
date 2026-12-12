@@ -172,6 +172,13 @@ struct ChatRoom: Identifiable, Hashable {
     var hidden: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "thp_chat_hidden_v1") ?? []) {
         didSet { UserDefaults.standard.set(Array(hidden.prefix(2000)), forKey: "thp_chat_hidden_v1") }
     }
+    /// Trò chuyện đã ẩn khỏi danh sách (trên máy này); tin mới đến thì tự hiện lại.
+    var hiddenRooms: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "thp_chat_hidden_rooms_v1") ?? []) {
+        didSet { UserDefaults.standard.set(Array(hiddenRooms), forKey: "thp_chat_hidden_rooms_v1") }
+    }
+    func hideRoom(_ id: String) { hiddenRooms.insert(id) }
+    /// Đánh dấu chưa đọc (chỉ trên máy này): hiện số 1.
+    func markUnread(_ id: String) { if let i = index(id), rooms[i].unread == 0 { rooms[i].unread = 1 } }
     /// Tin đang soạn dở theo phòng (danh sách hiện "Bản nháp: …" màu đỏ).
     var drafts: [String: String] = [:]
     func index(_ id: String) -> Int? { rooms.firstIndex { $0.id == id } }
@@ -430,6 +437,7 @@ struct ChatRoom: Identifiable, Hashable {
             guard let i = index(rid) else { Task { await refreshAll() }; return }
             if !rooms[i].messages.contains(where: { $0.id == w.id }) { rooms[i].messages.append(ChatMessage(wire: w)) }
             rooms[i].typing.removeAll { $0 == w.from.uid }
+            hiddenRooms.remove(rid)
             if visibleRoomId == rid { markRead(rid) } else { rooms[i].unread += 1 }
             PushCenter.shared.setBadge(unreadTotal)
         case "tin-doi":
