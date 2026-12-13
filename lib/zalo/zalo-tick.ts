@@ -33,6 +33,7 @@ import { mktTeams } from '@/lib/teams/mkt-teams-source';
 import { analyzeSources, pickSourceAlerts, sellerNames, sourceAlertText, sourceRows, weakSourceText, type SourceAlertState } from '@/lib/reports/sale-nguon';
 import { SOURCE_ALERT_KEY, mktLeaderContacts, ownerContacts } from '@/lib/zalo/alert-recipients';
 import { DEFAULT_ZALO_SETTINGS, listContacts, writeZaloSetting, formatList, formatOverdue, formatIdleAlert, formatMeetingMessage, type Contact, type Task, type Meeting, type ZaloSend } from '@/lib/zalo/zalo-work';
+import { employeeGoals, monthByPerson, withStaffKpi, type StaffMonth } from '@/lib/zalo/staff-kpi';
 
 type Snapshot = { total: number; orders: number; created?: number; createdClosed?: number; people: Record<string, { name: string; total: number; orders: number }> };
 type TickState = { day?: string; morning?: string; morningTest?: string; overdue?: string; slot12?: string; slot17?: string; slot22?: string; idle?: string; prune?: string; snap?: Record<string, Record<string, Snapshot>>;
@@ -47,7 +48,7 @@ type TickState = { day?: string; morning?: string; morningTest?: string; overdue
   /** Số cùng giờ các ngày trước để báo cáo ca so sánh (giữ 15 ngày): team → ngày → giờ. */
   hist?: Record<string, Record<string, Record<string, { net: number; orders: number; created: number; createdClosed: number }>>>;
   /** Doanh số tháng tới hết hôm qua + KPI, lưu lúc 8h để báo cáo ca khỏi đọc lại D1. */
-  month?: Record<string, { day: string; monthNet: number; goal: number | null; workingDays: number | null }> };
+  month?: Record<string, { day: string; monthNet: number; goal: number | null; workingDays: number | null; staff?: StaffMonth }> };
 export async function zaloTeamSnapshot(leader: Contact, day: string): Promise<Snapshot | null> {
   if (!leader.team_id || !['sale', 'cskh'].includes(leader.dept)) return null;
   const scope = await resolveHrUnit(new URLSearchParams({ hrTeam: leader.team_id }), leader.dept as 'sale' | 'cskh');
@@ -61,7 +62,8 @@ export async function zaloTeamSnapshot(leader: Contact, day: string): Promise<Sn
   return { total: report.current.total.closedNet, orders: report.current.total.closedOrders, created: report.current.total.orders, createdClosed: report.current.total.createdClosedOrders, people: dropHidden(people, hidden) };
 }
 export type ZaloPhotoSend = (chatId: string, photoUrl: string, caption: string) => Promise<boolean>;
-type MorningNumbers = Omit<MorningData, 'overdue' | 'dueToday' | 'meetings'>;
+type MorningNumbers = Omit<MorningData, 'overdue' | 'dueToday' | 'meetings'> & {
+  /** Số tháng + KPI từng người cho ảnh ca hôm nay (tháng của hôm nay: ngày 1 thì m trống). */ staff?: StaffMonth };
 /** Số cho báo cáo 8h: một lần đọc báo cáo tổng quan của team, từ đầu tháng (hoặc 14 ngày trước) tới hết hôm qua. */
 export async function zaloMorningData(leader: Contact, today: string): Promise<MorningNumbers | null> {
   if (!leader.team_id || !['sale', 'cskh'].includes(leader.dept)) return null;
@@ -78,16 +80,21 @@ export async function zaloMorningData(leader: Contact, today: string): Promise<M
   }
   const members = (await env.DB.prepare(`SELECT DISTINCT user_id,name FROM pos_users WHERE name<>''${teamFilter('user_id', scope.team, true, scope.unit)}${countedFilter('user_id')}`).all<{ user_id: string; name: string }>()).results;
   const hidden = await hiddenReportIds(env.DB);
-  const people = new Map(members.filter((m) => !hidden.has(String(m.user_id))).map((m) => [m.user_id, { name: m.name, net: 0, orders: 0 }]));
+  const people = new Map(members.filter((m) => !hidden.has(String(m.user_id))).map((m) => [m.user_id, { id: String(m.user_id), name: m.name, net: 0, orders: 0 }]));
   for (const r of report.current.byEmployeeDay) {
     const p = r.day === y ? people.get(r.sellerId) : undefined;
     if (p) { p.net += r.closedNet; p.orders += r.closedOrders; }
   }
-  const target = (await listTargets(y.slice(0, 7))).find((t) => t.scope === 'team' && t.refId === scope.unit!.id);
+  const targets = await listTargets(y.slice(0, 7));
+  const target = targets.find((t) => t.scope === 'team' && t.refId === scope.unit!.id);
+  // Bảng cả team (13/12/2026): ảnh 8h = tháng của hôm qua; ảnh ca hôm nay = tháng của hôm nay (ngày 1 bắt đầu từ 0).
+  const yMonth: StaffMonth = { m: monthByPerson(report.current.byEmployeeDay, monthStart, y), g: employeeGoals(targets) };
+  const staff: StaffMonth = today.slice(0, 7) === y.slice(0, 7) ? yMonth : { m: {}, g: employeeGoals(await listTargets(today.slice(0, 7))) };
   return {
+    staff,
     team: leader.team_name, dept, today, days: [...days.values()],
     monthNet: [...days.values()].filter((d) => d.day >= monthStart).reduce((a, d) => a + d.net, 0),
-    goal: target?.revenue || null, workingDays: target?.workingDays ?? null, people: [...people.values()],
+    goal: target?.revenue || null, workingDays: target?.workingDays ?? null, people: withStaffKpi([...people.values()], yMonth, false),
   };
 }
 type Kpi2Shared = Map<string, Promise<unknown>>;
@@ -294,7 +301,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
             team: leader.team_name, dept: leader.dept === 'cskh' ? 'cskh' : 'sale', today: addDays(day, 1), slotHour: key,
             days: [...days, { day, net: current.total, orders: current.orders, created: current.created ?? 0, createdClosed: current.createdClosed ?? 0 }],
             monthNet: (kpiOk ? m.monthNet : 0) + current.total, goal: kpiOk ? m.goal : null, workingDays: kpiOk ? m.workingDays : null,
-            people: Object.values(current.people).map((p) => ({ name: p.name, net: p.total, orders: p.orders })),
+            people: withStaffKpi(Object.entries(current.people).map(([id, p]) => ({ id, name: p.name, net: p.total, orders: p.orders })), m && m.day === day ? m.staff : null, true),
             kpi2: await kpi2Of(leader, day),
             ...await work(),
           }), hiddenSections(schedule.slots.sections));
@@ -309,7 +316,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
           if (!morningNumbers.has(team)) morningNumbers.set(team, (options.morningData ?? zaloMorningData)(leader, day));
           const numbers = await morningNumbers.get(team)!;
           if (numbers) {
-            (state.month ??= {})[team] = { day, monthNet: numbers.monthNet, goal: numbers.goal, workingDays: numbers.workingDays };
+            (state.month ??= {})[team] = { day, monthNet: numbers.monthNet, goal: numbers.goal, workingDays: numbers.workingDays, staff: numbers.staff };
             if (sendsAt(goi(leader).morning, schedule.morning.time, day)) await sendMorning(leader, withHidden(buildMorningReport({ ...numbers, kpi2: await kpi2Of(leader, addDays(day, -1)), ...await work() }), hiddenSections(schedule.morning.sections)));
           }
         }

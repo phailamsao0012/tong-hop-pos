@@ -156,7 +156,7 @@ const vnTime = (iso: string) => new Date(Date.parse(iso) + 7 * 3600000).toISOStr
 function sampleMorning(team: GoiTeam, slot: string | null, today: string): MorningReport {
   const days = Array.from({ length: 14 }, (_, i) => ({ day: addDays(today, i - 14), net: 18_000_000 + ((i * 7) % 5) * 2_000_000, orders: 20 + (i % 4), created: 50, createdClosed: 22 }));
   return buildMorningReport({ team: team.name, dept: team.dept === 'cskh' ? 'cskh' : 'sale', today, days, monthNet: 240_000_000, goal: 600_000_000, workingDays: 26,
-    people: [{ name: 'Nhân viên mẫu 1', net: 9_000_000, orders: 10 }, { name: 'Nhân viên mẫu 2', net: 6_000_000, orders: 7 }, { name: 'Nhân viên mẫu 3', net: 3_000_000, orders: 4 }],
+    people: [{ name: 'Nhân viên mẫu 1', net: 9_000_000, orders: 10, monthNet: 120_000_000, goal: 200_000_000 }, { name: 'Nhân viên mẫu 2', net: 6_000_000, orders: 7, monthNet: 80_000_000, goal: 200_000_000 }, { name: 'Nhân viên mẫu 3', net: 3_000_000, orders: 4, monthNet: 40_000_000, goal: null }],
     overdue: [{ who: 'Nhân viên mẫu 2', title: 'Gọi lại khách cũ' }], dueToday: [], ...(slot ? { slotHour: slot.slice(0, 2) } : {}) });
 }
 
