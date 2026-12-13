@@ -235,7 +235,7 @@ struct ChatRemoteImage: View {
         .fullScreenCover(isPresented: $showFull) {
             ZStack(alignment: .topTrailing) {
                 Color.black.ignoresSafeArea()
-                if let i = full ?? img { Image(uiImage: i).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity) }
+                if let i = full ?? img { ZoomImage(image: i).ignoresSafeArea() }
                 Button { showFull = false } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 30)).foregroundStyle(.white) }
                     .padding(20).accessibilityLabel("Đóng")
             }
@@ -289,6 +289,71 @@ struct ForwardSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Gửi (\(picked.count))") { done(Array(picked)); dismiss() }.disabled(picked.isEmpty)
                 }
+            }
+        }
+    }
+}
+
+/// Xem ảnh phóng to (ảnh báo cáo dài): vừa chiều ngang, cuộn dọc, chụm hai ngón để phóng, chạm hai lần để phóng nhanh.
+struct ZoomImage: UIViewRepresentable {
+    let image: UIImage
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeUIView(context: Context) -> UIScrollView {
+        let sv = FitScrollView()
+        sv.delegate = context.coordinator
+        sv.backgroundColor = .black
+        sv.showsHorizontalScrollIndicator = false
+        sv.contentInsetAdjustmentBehavior = .never
+        let iv = UIImageView(image: image)
+        iv.contentMode = .scaleAspectFit
+        sv.addSubview(iv)
+        context.coordinator.imageView = iv
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.doubleTap(_:)))
+        tap.numberOfTapsRequired = 2
+        sv.addGestureRecognizer(tap)
+        return sv
+    }
+    func updateUIView(_ sv: UIScrollView, context: Context) {
+        if context.coordinator.imageView?.image !== image {
+            context.coordinator.imageView?.image = image
+            context.coordinator.imageView?.frame = CGRect(origin: .zero, size: image.size)
+            (sv as? FitScrollView)?.fitted = false
+            sv.setNeedsLayout()
+        }
+    }
+    final class FitScrollView: UIScrollView {
+        var fitted = false
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard let iv = subviews.compactMap({ $0 as? UIImageView }).first, let img = iv.image, bounds.width > 0 else { return }
+            if !fitted {
+                iv.frame = CGRect(origin: .zero, size: img.size)
+                contentSize = img.size
+                let fit = bounds.width / max(1, img.size.width)
+                minimumZoomScale = fit
+                maximumZoomScale = max(fit * 4, 1)
+                zoomScale = fit
+                contentOffset = .zero
+                fitted = true
+            }
+            // Ảnh thấp hơn màn hình thì canh giữa theo chiều dọc.
+            let h = iv.frame.height
+            contentInset.top = max(0, (bounds.height - h) / 2)
+        }
+    }
+    final class Coordinator: NSObject, UIScrollViewDelegate {
+        weak var imageView: UIImageView?
+        func viewForZooming(in scrollView: UIScrollView) -> UIView? { imageView }
+        func scrollViewDidZoom(_ sv: UIScrollView) { sv.setNeedsLayout() }
+        @objc func doubleTap(_ g: UITapGestureRecognizer) {
+            guard let sv = g.view as? UIScrollView else { return }
+            if sv.zoomScale > sv.minimumZoomScale * 1.01 {
+                sv.setZoomScale(sv.minimumZoomScale, animated: true)
+            } else {
+                let p = g.location(in: imageView)
+                let s = min(sv.maximumZoomScale, sv.minimumZoomScale * 2.5)
+                let w = sv.bounds.width / s, h = sv.bounds.height / s
+                sv.zoom(to: CGRect(x: p.x - w / 2, y: p.y - h / 2, width: w, height: h), animated: true)
             }
         }
     }

@@ -12,7 +12,11 @@ struct ChatHome: View {
     @State private var contacts = false
 
     private var sorted: [ChatRoom] {
-        store.rooms.sorted { a, b in a.pinnedRoom != b.pinnedRoom ? a.pinnedRoom : a.lastAt > b.lastAt }
+        // Phòng Hệ thống (báo cáo) luôn ở đầu, rồi phòng ghim, rồi mới nhất.
+        store.rooms.sorted { a, b in
+            if (a.kind == .bot) != (b.kind == .bot) { return a.kind == .bot }
+            return a.pinnedRoom != b.pinnedRoom ? a.pinnedRoom : a.lastAt > b.lastAt
+        }
     }
     private var filtered: [ChatRoom] {
         let k = fold(query)
@@ -108,11 +112,11 @@ struct ChatAvatar: View {
     var size: CGFloat = 46
     var body: some View {
         Group {
-            if bot { Image(systemName: "chart.bar.doc.horizontal.fill").font(.system(size: size * 0.4, weight: .semibold)) }
+            if bot { Image(systemName: "chart.bar.doc.horizontal.fill").font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(.white) }
             else { Text(text).font(.system(size: size * 0.34, weight: .bold)) }
         }
         .foregroundStyle(Color.mtBrandPrimary)
-        .frame(width: size, height: size).background(Color.mtSuccessBg, in: .circle)
+        .frame(width: size, height: size).background(bot ? Color.mtBrandPrimary : Color.mtSuccessBg, in: .circle)
     }
 }
 

@@ -188,9 +188,16 @@ extension ChatMessage {
 }
 
 extension ChatRoom {
+    /// Mã người "Hệ thống" trên máy chủ chat (tổ web tổng đặt).
+    static let systemIds: Set<String> = ["he-thong", "he_thong", "system", "bot", "u_he_thong"]
     init(wire r: Wire.Room, me: String) {
         let pins = Set((r.pinnedMessages ?? []).map(\.id))
-        self.init(id: r.id, kind: r.kind == "rieng" ? .direct : .group, name: r.name, memberIds: r.members.map(\.uid),
+        // Phòng "Hệ thống" (báo cáo Zalo của anh chuyển sang app, 13/12/2026): máy chủ gửi ảnh báo cáo, nhắc việc;
+        // app coi như phòng bot: ghim đầu, biểu tượng riêng, không có ô nhập.
+        let system = ["he-thong", "he_thong", "system", "bot"].contains(r.kind)
+            || (r.kind == "rieng" && r.members.contains { ChatRoom.systemIds.contains($0.uid) || $0.name == "Hệ thống" })
+        self.init(id: r.id, kind: system ? .bot : r.kind == "rieng" ? .direct : .group, name: system ? "Hệ thống" : r.name,
+                  memberIds: r.members.map(\.uid),
                   adminIds: r.members.filter { $0.role == "truong" }.map(\.uid),
                   messages: r.lastMessage.map { [ChatMessage(wire: $0, pinnedIds: pins)] } ?? [],
                   unread: r.unread ?? 0, muted: r.muted ?? false, pinnedRoom: r.pinned ?? false)

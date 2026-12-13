@@ -67,7 +67,7 @@ struct ChatRoomView: View {
                 Text("Bạn đã chặn người này. Bỏ chặn ở thông tin cuộc trò chuyện.").mtFont(.caption).foregroundStyle(Color.mtTextSecondary)
                     .frame(maxWidth: .infinity).padding(14).background(.bar)
             } else if room.kind == .bot {
-                Text("Bot chỉ gửi báo cáo, không trả lời tin nhắn.").mtFont(.caption).foregroundStyle(Color.mtTextSecondary)
+                Text("Hệ thống chỉ gửi báo cáo và nhắc việc, không nhận tin trả lời.").mtFont(.caption).foregroundStyle(Color.mtTextSecondary)
                     .frame(maxWidth: .infinity).padding(14).background(.bar)
             } else if selecting {
                 selectBar(room)
