@@ -12,7 +12,13 @@ export type MorningDay = {
   created: number;
   createdClosed: number;
 };
-export type MorningPerson = { name: string; net: number; orders: number };
+export type MorningPerson = {
+  name: string; net: number; orders: number;
+  /** Bảng cả team (sếp 13/12/2026): doanh số từ ngày 1 tới giờ báo cáo và KPI tháng của người này (null = chưa đặt). Thiếu = ảnh kiểu cũ (Tốt nhất). */
+  monthNet?: number; goal?: number | null;
+};
+/** Một dòng bảng cả team: còn thiếu = KPI − đã đạt (null khi chưa đặt KPI). */
+export type StaffRow = { name: string; net: number; orders: number; monthNet: number; goal: number | null; missing: number | null };
 export type MorningTask = { who: string; title: string };
 export type MorningData = {
   team: string;
@@ -125,6 +131,14 @@ export function buildMorningReport(d: MorningData) {
       : null;
   const sorted = [...d.people].sort((a, b) => b.net - a.net);
   const withOrders = sorted.filter((p) => p.orders > 0);
+  // Bảng tất cả nhân sự (thay khối Tốt nhất, sếp 13/12/2026): chỉ khi số có KPI tháng từng người.
+  const staff: StaffRow[] | null = d.people.some((p) => p.monthNet !== undefined)
+    ? sorted.map((p) => { const goal = p.goal || null, monthNet = p.monthNet ?? 0; return { name: p.name, net: p.net, orders: p.orders, monthNet, goal, missing: goal ? Math.max(0, goal - monthNet) : null }; })
+    : null;
+  const sum = (f: (x: StaffRow) => number) => (staff ?? []).reduce((a, x) => a + f(x), 0);
+  const goals = (staff ?? []).filter((x) => x.goal);
+  const staffTotal: StaffRow | null = staff ? { name: 'Tổng team', net: sum((x) => x.net), orders: sum((x) => x.orders), monthNet: sum((x) => x.monthNet),
+    goal: goals.length ? goals.reduce((a, x) => a + x.goal!, 0) : null, missing: goals.length ? goals.reduce((a, x) => a + x.missing!, 0) : null } : null;
   return {
     team: d.team,
     dept: d.dept,
@@ -183,7 +197,9 @@ export function buildMorningReport(d: MorningData) {
     ]),
     kpi,
     kpi2: d.kpi2 ?? [],
-    best: withOrders.slice(0, 3),
+    best: staff ? [] : withOrders.slice(0, 3),
+    staff,
+    staffTotal,
     coach: sorted.filter((p) => p.orders === 0).map((p) => p.name),
     overdue: d.overdue,
     dueToday: d.dueToday,
@@ -246,11 +262,13 @@ export function morningText(r: MorningReport) {
         : 'KPI tháng: chưa đặt cho team',
     );
   if (shows(r, 'kpi') && r.kpi2?.length) lines.push(kpi2Text(r.kpi2));
+  if (shows(r, 'best') && r.staff?.length)
+    lines.push(...r.staff.slice(0, 20).map((p) => `• ${p.name}: ${millions(p.net)} · ${p.orders} đơn · KPI ${p.goal ? `${millions(p.monthNet)}/${millions(p.goal)}, thiếu ${millions(p.missing!)}` : 'chưa đặt'}`));
   if (shows(r, 'best') && r.best.length)
     lines.push(
       `Tốt nhất: ${r.best.map((p) => `${p.name} ${millions(p.net)}`).join(', ')}`,
     );
-  if (shows(r, 'coach') && r.coach.length)
+  if (shows(r, 'coach') && r.coach.length && !r.staff)
     lines.push(
       `Cần kèm (0 đơn): ${r.coach.slice(0, 6).join(', ')}${r.coach.length > 6 ? ` +${r.coach.length - 6}` : ''}`,
     );

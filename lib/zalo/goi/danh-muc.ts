@@ -74,10 +74,11 @@ export const GOI_TEMPLATES: { key: string; label: string; dept: GoiScope['dept']
 
 export type GoiText = { t: string; red?: boolean; tone?: 'good' | 'bad' | 'muted' };
 export type GoiTile = { label: string; value: string; lines: GoiText[]; red?: boolean };
-export type GoiBlock =
+export type GoiBlock = { dept?: 'sale' | 'cskh' | 'mkt' | 'vandon' | 'canhbao' } & (
   | { kind: 'tiles'; tiles: GoiTile[] }
   | { kind: 'table'; title: string; head: string[]; widths: number[]; rows: GoiText[][]; textCols?: number[] }
-  | { kind: 'note'; text: string; bad?: boolean; head?: boolean };
+  | { kind: 'note'; text: string; bad?: boolean; head?: boolean });
+export type GoiBlockDept = 'sale' | 'cskh' | 'mkt' | 'vandon' | 'canhbao';
 export type GoiReport = { kind: 'goi'; title: string; sub: string; blocks: GoiBlock[]; foot: string[]; page?: string };
 
 const posName = (id: string) => POS.find((p) => p.id === id)?.name ?? id;
@@ -147,16 +148,20 @@ export function buildGoiReport(d: BossData, scope: GoiScope, metrics: readonly s
   if (!on.size) return null;
   const pw = prevWordOf(d), so = `so ${pw}`;
   const blocks: GoiBlock[] = [], foot: string[] = [];
+  // Mỗi khối ghi bộ phận của nó: trang chỉ có khối Vận đơn mang tiêu đề "Báo cáo bộ phận Vận đơn" (sếp 13/12/2026, lib/zalo/goi/trang.ts).
+  let cur: GoiBlockDept | undefined;
+  const put = (b: GoiBlock) => blocks.push({ ...b, dept: cur });
   const tiles: GoiTile[] = [];
-  const flush = () => { while (tiles.length) blocks.push({ kind: 'tiles', tiles: tiles.splice(0, 3) }); };
+  const flush = () => { while (tiles.length) put({ kind: 'tiles', tiles: tiles.splice(0, 3) }); };
   const noCells = (dept: 'sale' | 'cskh') => narrowed(scope) && !d[dept].cells;
   const label = scopeLabel(scope);
 
   for (const dept of ['sale', 'cskh'] as const) {
     const has = (k: string) => on.has(`${dept}.${k}`);
     if (![...on].some((m) => m.startsWith(`${dept}.`))) continue;
+    cur = dept;
     const name = dept === 'sale' ? 'SALE' : 'CSKH';
-    if (noCells(dept)) { blocks.push({ kind: 'note', text: `${name}: số lưu của mốc này chưa có chi tiết theo người × POS, chưa lọc được phạm vi.`, bad: true }); continue; }
+    if (noCells(dept)) { put({ kind: 'note', text: `${name}: số lưu của mốc này chưa có chi tiết theo người × POS, chưa lọc được phạm vi.`, bad: true }); continue; }
     const t = deptTotal(d, dept, scope)!;
     if (has('dt') || has('so')) {
       const v = vsPrev(t.net, t.prev);
@@ -188,11 +193,11 @@ export function buildGoiReport(d: BossData, scope: GoiScope, metrics: readonly s
     });
     const head = dept === 'sale' ? ['Nhân viên', 'Team', 'Doanh thu', 'Đơn', 'Số chia', 'TL chốt'] : ['Nhân viên', 'Team', 'Doanh thu', 'Đơn', 'TB đơn'];
     const widths = dept === 'sale' ? [28, 22, 15, 10, 12, 13] : [32, 24, 16, 12, 16];
-    if (has('nguoi')) blocks.push({ kind: 'table', title: `${name} THEO NGƯỜI`, head, widths, rows: personRows(people.slice(0, MAX_ROWS), false), textCols: [0, 1] });
-    if (has('top')) blocks.push({ kind: 'table', title: `TOP ${TOP} ${name}`, head, widths, rows: personRows(people.slice(0, TOP), true), textCols: [0, 1] });
+    if (has('nguoi')) put({ kind: 'table', title: `${name} THEO NGƯỜI`, head, widths, rows: personRows(people.slice(0, MAX_ROWS), false), textCols: [0, 1] });
+    if (has('top')) put({ kind: 'table', title: `TOP ${TOP} ${name}`, head, widths, rows: personRows(people.slice(0, TOP), true), textCols: [0, 1] });
     if (dept === 'sale' && has('kem')) {
       const c = coach(people.map((p): PersonRow => ({ name: p.name, team: p.team, net: p.net, orders: p.orders, base: p.base, closed: p.closed })))[0];
-      blocks.push({ kind: 'note', text: c ? `Cần kèm: ${c.name} · chốt ${rateText(c.rate, 0)} / ${num(c.base)} số` : 'Cần kèm: không có', bad: !!c });
+      put({ kind: 'note', text: c ? `Cần kèm: ${c.name} · chốt ${rateText(c.rate, 0)} / ${num(c.base)} số` : 'Cần kèm: không có', bad: !!c });
     }
     if (has('team')) {
       const teams = cells ? groupBy(cells, (c) => c.teamId || '~', (c) => c.team) : d[dept].teams.map((t) => ({ ...zero(), key: t.name, name: t.name, team: t.name, net: t.net, orders: t.orders, base: t.base, closed: t.closed, month: t.monthNet }));
@@ -202,7 +207,7 @@ export function buildGoiReport(d: BossData, scope: GoiScope, metrics: readonly s
         return dept === 'sale' ? [{ t: t.name }, { t: money(t.net) }, { t: num(t.orders) }, { t: num(t.base) }, { t: rateText(r), red: redRate(r, t.base) }, k]
           : [{ t: t.name }, { t: money(t.net) }, { t: num(t.orders) }, { t: aov(t.net, t.orders) }, k];
       });
-      blocks.push({ kind: 'table', title: `${name} THEO TEAM`, head: dept === 'sale' ? ['Team', 'Doanh thu', 'Đơn', 'Số chia', 'TL chốt', 'KPI tháng'] : ['Team', 'Doanh thu', 'Đơn', 'TB đơn', 'KPI tháng'],
+      put({ kind: 'table', title: `${name} THEO TEAM`, head: dept === 'sale' ? ['Team', 'Doanh thu', 'Đơn', 'Số chia', 'TL chốt', 'KPI tháng'] : ['Team', 'Doanh thu', 'Đơn', 'TB đơn', 'KPI tháng'],
         widths: dept === 'sale' ? [32, 16, 10, 13, 14, 15] : [36, 18, 12, 16, 18], rows });
     }
     if (has('pos')) {
@@ -212,7 +217,7 @@ export function buildGoiReport(d: BossData, scope: GoiScope, metrics: readonly s
         return dept === 'sale' ? [{ t: p.name }, { t: money(p.net) }, vsCell(vsPrev(p.net, p.prev)), { t: num(p.orders) }, { t: rateText(r), red: redRate(r, p.base) }]
           : [{ t: p.name }, { t: money(p.net) }, vsCell(vsPrev(p.net, p.prev)), { t: num(p.orders) }, { t: aov(p.net, p.orders) }];
       });
-      blocks.push({ kind: 'table', title: `${name} THEO POS`, head: dept === 'sale' ? ['POS', 'Doanh thu', `So ${pw}`, 'Đơn', 'TL chốt'] : ['POS', 'Doanh thu', `So ${pw}`, 'Đơn', 'TB đơn'],
+      put({ kind: 'table', title: `${name} THEO POS`, head: dept === 'sale' ? ['POS', 'Doanh thu', `So ${pw}`, 'Đơn', 'TL chốt'] : ['POS', 'Doanh thu', `So ${pw}`, 'Đơn', 'TB đơn'],
         widths: [36, 17, 17, 12, 18], rows });
     }
   }
@@ -221,6 +226,7 @@ export function buildGoiReport(d: BossData, scope: GoiScope, metrics: readonly s
 
   // Marketing: số theo team MKT và marketer (mọi POS); lọc POS chỉ áp cho Số new (đếm theo từng POS).
   if ([...on].some((m) => m.startsWith('mkt.'))) {
+    flush(); cur = 'mkt';
     const names = new Set(scope.teams.map((t) => t.name)), ids = new Set(scope.people.map((p) => p.id)), pnames = new Set(scope.people.map((p) => p.name));
     const teamRows = names.size || ids.size ? d.mkt.teams.filter((t) => names.has(t.name)) : d.mkt.teams;
     const people = names.size || ids.size ? d.mkt.people.filter((p) => names.has(p.team) || (p.id ? ids.has(p.id) : pnames.has(p.name))) : d.mkt.people;
@@ -238,28 +244,29 @@ export function buildGoiReport(d: BossData, scope: GoiScope, metrics: readonly s
     if (on.has('mkt.cp')) tiles.push({ label: 'CHI PHÍ QC', value: cost ? money(cost) : '–', lines: [{ t: cost ? 'theo sheet chi phí' : 'chưa có chi phí' }] });
     if (on.has('mkt.cpdt')) tiles.push({ label: '% CHI PHÍ / DT NEW', value: cost && dt ? rateText(pct(cost, dt), 0) : '–', lines: [{ t: 'chi phí QC ÷ DT New' }] });
     flush();
-    if (on.has('mkt.team')) blocks.push({ kind: 'table', title: 'MARKETING THEO TEAM', head: ['Team MKT', 'Chi phí', 'DT New', `So ${pw}`, 'Số new', 'TL chốt'], widths: [26, 13, 14, 16, 14, 17],
+    if (on.has('mkt.team')) put({ kind: 'table', title: 'MARKETING THEO TEAM', head: ['Team MKT', 'Chi phí', 'DT New', `So ${pw}`, 'Số new', 'TL chốt'], widths: [26, 13, 14, 16, 14, 17],
       rows: teamRows.slice(0, MAX_ROWS).map((t) => { const r = closeRate({ base: t.leads, closed: t.closed }); return [{ t: t.name }, { t: t.cost ? money(t.cost) : '–' }, { t: money(t.newNet) }, vsCell(vsPrev(t.newNet, t.prevNewNet)), { t: num(t.leads) }, { t: rateText(r), red: redRate(r, t.leads) }]; }) });
-    if (on.has('mkt.top')) blocks.push({ kind: 'table', title: `TOP ${TOP} MARKETING`, head: ['Marketer', 'Team', 'Chi phí', 'DT New', 'Số new', 'TL chốt'], widths: [34, 20, 12, 12, 10, 12], textCols: [0, 1],
+    if (on.has('mkt.top')) put({ kind: 'table', title: `TOP ${TOP} MARKETING`, head: ['Marketer', 'Team', 'Chi phí', 'DT New', 'Số new', 'TL chốt'], widths: [34, 20, 12, 12, 10, 12], textCols: [0, 1],
       rows: [...people].sort((a, b) => b.newNet - a.newNet).slice(0, TOP).map((p, i) => { const r = closeRate({ base: p.leads, closed: p.closed ?? 0 }); return [{ t: `${i + 1}. ${p.name}` }, { t: p.team }, { t: p.cost ? money(p.cost) : '–' }, { t: money(p.newNet) }, { t: num(p.leads) }, { t: rateText(r, 0), red: redRate(r, p.leads) }]; }) });
-    if (on.has('mkt.kem')) { const c = coachMkt(people)[0]; blocks.push({ kind: 'note', text: c ? `Cần kèm MKT: ${c.name} · chốt ${rateText(c.rate, 0)} / ${num(c.leads)} số new` : 'Cần kèm MKT: không có', bad: !!c }); }
+    if (on.has('mkt.kem')) { const c = coachMkt(people)[0]; put({ kind: 'note', text: c ? `Cần kèm MKT: ${c.name} · chốt ${rateText(c.rate, 0)} / ${num(c.leads)} số new` : 'Cần kèm MKT: không có', bad: !!c }); }
     foot.push(`Marketing: số new = SĐT mới chia cho Sale; TL chốt = đơn New chốt ÷ số new.${scope.pos.length ? ' Số MKT (trừ Số new) tính mọi POS.' : ''} Cộng số new các team có thể lớn hơn tổng (một SĐT về từ nhiều team).`);
   }
 
   // Vận đơn: số trong khoảng giờ là mọi dự án; bảng theo dự án lọc theo POS đã chọn.
   if ([...on].some((m) => m.startsWith('vd.'))) {
+    flush(); cur = 'vandon';
     if (on.has('vd.don')) tiles.push({ label: 'ĐƠN CHUYỂN ĐI', value: num(d.ship.packed), lines: [{ t: d.range }, { t: 'mọi dự án' }] });
     if (on.has('vd.ds')) tiles.push({ label: 'DOANH SỐ CHUYỂN ĐI', value: d.ship.net != null ? money(d.ship.net) : '–', lines: [{ t: d.range }, { t: 'mọi dự án' }] });
     flush();
     if (on.has('vd.hang')) {
       const list = [{ name: 'Viettel Post', orders: d.ship.vtp }, { name: 'Shopee Express', orders: d.ship.spx }, ...(d.ship.others ?? [])].filter((c) => c.orders > 0);
       const nets = new Map((d.ship.nets ?? []).map((x) => [x.name, x.net]));
-      blocks.push({ kind: 'table', title: 'THEO HÃNG VẬN CHUYỂN', head: ['Hãng', 'Đơn chuyển đi', 'Doanh số chuyển đi'], widths: [40, 28, 32], rows: list.map((c) => [{ t: c.name }, { t: num(c.orders) }, { t: nets.has(c.name) ? money(nets.get(c.name)!) : '–' }]) });
+      put({ kind: 'table', title: 'THEO HÃNG VẬN CHUYỂN', head: ['Hãng', 'Đơn chuyển đi', 'Doanh số chuyển đi'], widths: [40, 28, 32], rows: list.map((c) => [{ t: c.name }, { t: num(c.orders) }, { t: nets.has(c.name) ? money(nets.get(c.name)!) : '–' }]) });
     }
     if (on.has('vd.duan')) {
       const names = new Set(scope.pos.map(posName));
       const rows = (d.ship.byPos?.rows ?? []).filter((r) => !names.size || names.has(r.name));
-      blocks.push({ kind: 'table', title: 'ĐƠN XUẤT ĐI THEO DỰ ÁN · TỪ NGÀY 1', head: ['Dự án', 'Sale', 'CSKH', 'Tổng đơn', 'DS chuyển đi'], widths: [34, 15, 15, 16, 20],
+      put({ kind: 'table', title: 'ĐƠN XUẤT ĐI THEO DỰ ÁN · TỪ NGÀY 1', head: ['Dự án', 'Sale', 'CSKH', 'Tổng đơn', 'DS chuyển đi'], widths: [34, 15, 15, 16, 20],
         rows: rows.map((r) => [{ t: r.name }, { t: num(r.sale) }, { t: num(r.cskh) }, { t: num(r.total) }, { t: money(r.net) }]) });
     }
     foot.push('Đơn chuyển đi, Doanh số chuyển đi: đơn giao cho hãng vận chuyển (theo ngày chuyển đi), số riêng của Vận đơn, không cộng vào doanh thu.');
@@ -267,6 +274,7 @@ export function buildGoiReport(d: BossData, scope: GoiScope, metrics: readonly s
 
   // Cảnh báo trong phạm vi.
   if (on.has('canh.tl') || on.has('canh.hoan') || on.has('canh.huy')) {
+    flush(); cur = 'canhbao';
     const w: string[] = [];
     if (on.has('canh.tl')) {
       const cells = d.sale.cells ? scopeCells(d.sale.cells, scope) : null;
@@ -282,14 +290,14 @@ export function buildGoiReport(d: BossData, scope: GoiScope, metrics: readonly s
     const ret = pct(d.sale.returned, d.sale.packed), can = pct(d.sale.cancelled, d.sale.packed);
     if (on.has('canh.hoan') && ret != null && ret >= BOSS_RETURN_RED) w.push(`Sale: hoàn ${rateText(ret)} trên đơn đi tháng này (cả bộ phận)`);
     if (on.has('canh.huy') && can != null && can >= BOSS_CANCEL_RED) w.push(`Sale: hủy ${rateText(can)} trên đơn đi tháng này (cả bộ phận)`);
-    blocks.push({ kind: 'note', text: 'CẢNH BÁO', head: true });
-    for (const t of (w.length ? w : ['Không có cảnh báo trong phạm vi']).slice(0, 8)) blocks.push({ kind: 'note', text: t, bad: !!w.length });
+    put({ kind: 'note', text: 'CẢNH BÁO', head: true });
+    for (const t of (w.length ? w : ['Không có cảnh báo trong phạm vi']).slice(0, 8)) put({ kind: 'note', text: t, bad: !!w.length });
   }
   flush();
   foot.push(`So ${pw}: cùng khoảng giờ hôm qua (ảnh trọn ngày: trọn ngày trước). Doanh thu theo ngày tạo đơn, đã chốt là chốt. Phạm vi: ${label}.`);
   return { kind: 'goi', title: `MEGATECH · ${scope.dept === 'all' ? 'Báo cáo riêng' : DEPT_TITLE[scope.dept]}`, sub: `${d.title} · ${d.range} · ${label}`, blocks, foot };
 }
-const DEPT_TITLE: Record<Exclude<GoiScope['dept'], 'all'>, string> = { sale: 'Sale', cskh: 'CSKH', mkt: 'Marketing', vandon: 'Vận đơn' };
+const DEPT_TITLE: Record<Exclude<GoiScope['dept'], 'all'>, string> = { sale: 'Sale', cskh: 'CSKH', mkt: 'Marketing', vandon: 'Báo cáo bộ phận Vận đơn' };
 
 /** Tin chữ (kiểu gửi "Chữ" / "Cả hai", và bản chữ kèm ảnh). */
 export function goiText(r: GoiReport) {
