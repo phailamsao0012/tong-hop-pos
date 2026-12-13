@@ -13,6 +13,10 @@ export const RECALL_MS = 24 * 3600_000;
 export const GROUP_MIN = 3, GROUP_MAX = 200;
 /** Bundle ID app được nhận thông báo (12/12/2026): bản chính + bản thử "M Test" ký phát triển. */
 export const APP_TOPICS = ['vn.megatech.tonghoppos', 'vn.megatech.tonghoppos.test'];
+/** Người "Hệ thống" (anh 13/12/2026 "chuyển báo cáo sang app"): gửi báo cáo vào app, không đăng nhập được, không ai nhắn lại được. */
+export const SYSTEM_UID = 'he-thong';
+export const SYSTEM_NAME = 'Hệ thống';
+export const SYSTEM_REPLY_ERROR = 'Đây là kênh báo cáo, không trả lời được.';
 
 export class ChatError extends Error {
   constructor(public status: number, message: string, public extra?: Record<string, unknown>) { super(message); }
@@ -64,7 +68,11 @@ export function newId(prefix: string, nowMs = Date.now()) {
 type Row = Record<string, string | number | null>;
 
 export class Kho {
-  constructor(public db: DatabaseSync, private clock: () => number = Date.now) { ensureChatSchema(db); }
+  constructor(public db: DatabaseSync, private clock: () => number = Date.now) { ensureChatSchema(db); this.ensureSystem(); }
+  private ensureSystem() {
+    this.run(`INSERT INTO people (uid,name,title,space,active,updated_at) VALUES (?,?,'Báo cáo tự động','that',1,?)
+      ON CONFLICT(uid) DO UPDATE SET name=excluded.name, active=1, deleted=0`, SYSTEM_UID, SYSTEM_NAME, this.now());
+  }
   private now() { return new Date(this.clock()).toISOString(); }
   private get<T>(sql: string, ...args: SQLInputValue[]) { return this.db.prepare(sql).get(...args) as T | undefined; }
   private all<T>(sql: string, ...args: SQLInputValue[]) { return this.db.prepare(sql).all(...args) as T[]; }
@@ -90,14 +98,14 @@ export class Kho {
   syncPeople(list: Person[]) {
     const now = this.now();
     this.tx(() => {
-      this.run("UPDATE people SET active=0 WHERE space='that'");
+      this.run("UPDATE people SET active=0 WHERE space='that' AND uid<>?", SYSTEM_UID);
       for (const p of list) this.run(`INSERT INTO people (uid,name,title,team,space,active,updated_at) VALUES (?,?,?,?,'that',1,?)
         ON CONFLICT(uid) DO UPDATE SET name=excluded.name,title=excluded.title,team=excluded.team,active=1,updated_at=excluded.updated_at WHERE people.space='that'`,
       p.uid, p.name.slice(0, 80), p.title, p.team, now);
     });
   }
   directory(viewer: string): Person[] {
-    return this.all<Person>('SELECT uid,name,title,team FROM people WHERE space=? AND active=1 AND deleted=0 AND uid<>? ORDER BY name', this.spaceOf(viewer), viewer);
+    return this.all<Person>('SELECT uid,name,title,team FROM people WHERE space=? AND active=1 AND deleted=0 AND uid<>? AND uid<>? ORDER BY name', this.spaceOf(viewer), viewer, SYSTEM_UID);
   }
 
   /** Không gian thử cho tài khoản dùng thử (người duyệt Apple): 4 người ảo + nhóm "Team thử", không thấy người thật. */
@@ -176,7 +184,17 @@ export class Kho {
 
   openDirect(uid: string, other: string): string {
     if (uid === other) throw new ChatError(400, 'Không tự nhắn cho mình được.');
+    if (uid === SYSTEM_UID || other === SYSTEM_UID) throw new ChatError(403, SYSTEM_REPLY_ERROR);
     this.checkPeople(uid, [other]);
+    return this.directRoom(uid, other);
+  }
+  /** Phòng 1-1 Hệ thống ↔ một người (chỉ đường nội bộ /noi-bo/gui gọi). Người chưa có / đã xoá / tài khoản thử → 404. */
+  systemRoom(uid: string): string {
+    const p = this.person(uid);
+    if (!p || p.deleted || !p.active || p.space !== 'that' || uid === SYSTEM_UID) throw new ChatError(404, 'Người nhận chưa có trong danh bạ nhắn tin.');
+    return this.directRoom(SYSTEM_UID, uid);
+  }
+  private directRoom(uid: string, other: string): string {
     const key = [uid, other].sort().join('|');
     const have = this.get<{ id: string }>('SELECT id FROM rooms WHERE direct_key=?', key);
     if (have) return have.id;
@@ -307,6 +325,7 @@ export class Kho {
     const dup = this.get<{ id: string; room_id: string }>('SELECT id,room_id FROM messages WHERE from_uid=? AND client_id=?', uid, clientId);
     if (dup) return { message: this.message(dup.id, uid)!, created: false };
     const { room } = this.requireMember(roomId, uid);
+    if (uid !== SYSTEM_UID && room.kind === 'rieng' && this.memberUids(roomId).includes(SYSTEM_UID)) throw new ChatError(403, SYSTEM_REPLY_ERROR);
     const me = this.person(uid);
     if (me?.chat_locked_until && me.chat_locked_until > this.now()) throw new ChatError(403, 'Tài khoản đang bị tạm khoá nhắn tin.');
     const text = typeof input.text === 'string' ? input.text.replace(/\r\n/g, '\n').trim() : '';

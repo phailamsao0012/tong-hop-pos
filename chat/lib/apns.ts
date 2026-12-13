@@ -19,8 +19,9 @@ export function apnsJwt(cfg: Pick<ApnsConfig, 'keyPem' | 'keyId' | 'teamId'>, no
 }
 
 /** Nội dung thông báo: tiêu đề = tên phòng (1-1: tên người gửi), thân = "Tên: tin" / "đã gửi 1 ảnh" / "đã gửi 1 tệp". */
-export function apnsPayload(input: { roomName: string; direct: boolean; fromName: string; text?: string; fileKind?: 'anh' | 'tep'; badge: number; roomId: string; msgId: string }) {
-  const what = input.text ? input.text.slice(0, 180) : input.fileKind === 'anh' ? 'đã gửi 1 ảnh' : 'đã gửi 1 tệp';
+export function apnsPayload(input: { roomName: string; direct: boolean; fromName: string; text?: string; fileKind?: 'anh' | 'tep'; badge: number; roomId: string; msgId: string; summary?: string }) {
+  // summary: dòng ngắn thay nội dung (tin Hệ thống, vd "Báo cáo 12h").
+  const what = input.summary ? input.summary.slice(0, 180) : input.text ? input.text.slice(0, 180) : input.fileKind === 'anh' ? 'đã gửi 1 ảnh' : 'đã gửi 1 tệp';
   const body = input.direct ? what : `${input.fromName}: ${what}`;
   return { aps: { alert: { title: input.direct ? input.fromName : input.roomName, body }, badge: input.badge, sound: 'default', 'thread-id': input.roomId, 'mutable-content': 1 }, roomId: input.roomId, msgId: input.msgId };
 }

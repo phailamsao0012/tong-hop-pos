@@ -2,7 +2,8 @@ import { env } from 'cloudflare:workers';
 import { bossRoute } from '../me/route';
 import { audit } from '@/lib/ops/audit';
 import { removeContact } from '@/lib/zalo/xoa-han';
-import { auditNgoai, bossUserOptions, listContacts, saveContact, deactivateContact, createPairCode, readZaloSetting, saveZaloSettings, saveBosses, DEFAULT_ZALO_SETTINGS, type Contact } from '@/lib/zalo/zalo-work';
+import { KENH_KEY, loadKenh, validateKenhMap } from '@/lib/zalo/kenh';
+import { auditNgoai, bossUserOptions, listContacts, saveContact, deactivateContact, createPairCode, readZaloSetting, saveZaloSettings, saveBosses, writeZaloSetting, DEFAULT_ZALO_SETTINGS, type Contact } from '@/lib/zalo/zalo-work';
 export async function GET(request: Request) {
   return bossRoute(request, async (db, _actor, user) => ({
     // Người nhận ngoài (10/12/2026): chỉ chủ hệ thống thấy.
@@ -10,6 +11,8 @@ export async function GET(request: Request) {
     owner: user.role === 'owner', demo: env.DEMO_MODE === '1', hasToken: user.role === 'owner' ? !!env.ZALO_BOT_TOKEN?.trim() : undefined,
     bosses: user.role === 'owner' ? await readZaloSetting(db, 'zalo_bosses_v1', []) : undefined,
     users: user.role === 'owner' ? await bossUserOptions(db) : undefined,
+    // Kênh gửi báo cáo từng người (Zalo / App / Cả hai, 13/12/2026): chỉ chủ hệ thống xem và đổi.
+    kenh: user.role === 'owner' ? await loadKenh(db) : undefined,
     outbox: env.DEMO_MODE === '1' ? (await readZaloSetting<unknown[]>(db, 'demo_zalo_outbox', [])).slice(-30).reverse() : [],
   }));
 }
@@ -59,8 +62,11 @@ export async function DELETE(request: Request) {
 }
 export async function PUT(request: Request) {
   return bossRoute(request, async (db, _actor, user) => {
-    const input = await request.json() as typeof DEFAULT_ZALO_SETTINGS & { bosses?: string[] };
-    if (input.bosses !== undefined) { if (user.role !== 'owner') throw new Error('Chỉ chủ hệ thống được cấp quyền.'); await saveBosses(db, input.bosses); }
+    const input = await request.json() as typeof DEFAULT_ZALO_SETTINGS & { bosses?: string[]; kenh?: unknown };
+    if (input.kenh !== undefined) {
+      if (user.role !== 'owner') throw new Error('Chỉ chủ hệ thống đổi kênh gửi.');
+      await writeZaloSetting(db, KENH_KEY, validateKenhMap(input.kenh, new Set((await listContacts(db)).map((c) => c.id))));
+    } else if (input.bosses !== undefined) { if (user.role !== 'owner') throw new Error('Chỉ chủ hệ thống được cấp quyền.'); await saveBosses(db, input.bosses); }
     else await saveZaloSettings(db, input);
   });
 }

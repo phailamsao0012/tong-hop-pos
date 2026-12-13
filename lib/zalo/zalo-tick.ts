@@ -4,7 +4,7 @@ import { overviewReport } from '@/lib/reports/overview-report';
 import { resolveHrUnit } from '@/lib/teams/hr-unit';
 import { countedFilter, teamFilter } from '@/lib/teams/team';
 import { todayVn, addDays, vnDayStartUtc, vnRangeUtc } from '@/lib/shared/report-time';
-import { createZaloSender, sendZaloPhoto } from '@/lib/zalo/zalo';
+import { kenhPhotoSender, kenhTextSender } from '@/lib/zalo/kenh';
 import { saveMorningImage, pruneMorningImages } from '@/lib/zalo/morning-store';
 import { queuePhoto, retryWaitingPhotos } from '@/lib/zalo/photo-wait';
 import { webOrigin } from '@/lib/notify/origin';
@@ -141,7 +141,7 @@ export async function sendBossReportNow(db: D1Database, day: string, hour: strin
   const bosses = opts.to ? all.filter((c) => c.id === opts.to) : all.filter((c) => sendsAny(goiOf(store, c.id)[yesterday ? 'bossYesterday' : 'boss']));
   if (!bosses.length) return [];
   const data = await (opts.bossData ?? bossReportData)(day, hour, yesterday, at, db);
-  const photo = opts.sendPhoto ?? ((chatId: string, url: string, caption: string) => sendZaloPhoto(env.ZALO_BOT_TOKEN, chatId, url, caption, db));
+  const photo = opts.sendPhoto ?? kenhPhotoSender({ db });
   const list = yesterday ? bossImages(data, true, BOSS_YESTERDAY_PAGES) : bossImages(data, opts.five ?? await bossFiveOn(db), undefined, !!opts.to);
   const out: { name: string; label: string; photo: boolean }[] = [];
   for (const c of bosses) for (const { img, text, label } of list) {
@@ -180,12 +180,12 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   if (!options.db) await maybeBossNow(db);
   // Ảnh báo cáo sếp đang chờ gửi lại (2 phút một lần, tối đa 60 phút). Chạy mỗi phút, trước mọi điều kiện thoát sớm.
   if (!options.db || options.photoWait) {
-    const retryPhoto = options.sendPhoto ?? ((chatId: string, url: string, caption: string) => sendZaloPhoto(env.ZALO_BOT_TOKEN, chatId, url, caption, db, now));
-    const textSender = options.send ?? createZaloSender(db, now);
+    const retryPhoto = options.sendPhoto ?? kenhPhotoSender({ db }, now);
+    const textSender = options.send ?? kenhTextSender({ db }, now);
     await retryWaitingPhotos(db, now, retryPhoto, (chatId, t) => textSender(chatId, t), (id) => `${webOrigin()}/api/zalo/anh/${id}`).catch((e) => console.error('zalo photo wait failed', e));
   }
   // Sổ nhắc việc (lib/zalo/memo.ts): đóng sổ im 15 phút, nhắc việc có hẹn, tin 8h15. Lỗi không chặn phần còn lại.
-  if (!options.db || options.memo) await memoTick(db, now, options.send ?? createZaloSender(db, now)).catch((e) => console.error('zalo memo tick failed', e));
+  if (!options.db || options.memo) await memoTick(db, now, options.send ?? kenhTextSender({ db }, now)).catch((e) => console.error('zalo memo tick failed', e));
   const local = new Date(now + 7 * 3600000).toISOString(), day = todayVn(now), time = local.slice(11, 16), hour = local.slice(11, 13);
   // One result row even when settings are absent. The indexed EXISTS also avoids a meeting read on quiet minutes.
   const row = await db.prepare(`WITH config AS (SELECT
@@ -230,7 +230,8 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   // Lần đầu (chưa có khoá) gói được chép từ đúng cách nhận cũ, ghi một lần.
   const store: GoiStore = await loadGoiStore(db, schedule, now);
   const goi = (c: Contact): Goi => goiOf(store, c.id);
-  const sender = options.send ?? createZaloSender(db, now); let sent = 0;
+  // Kênh gửi từng người (Zalo / App / Cả hai, 13/12/2026): lib/zalo/kenh.ts.
+  const sender = options.send ?? kenhTextSender({ db }, now); let sent = 0;
   // Tin gửi leader/nhân viên cũng ghi vào tab Chat. Người chưa nối thì không ghi: nhắc họp, cảnh báo sẽ thử lại mỗi lượt.
   const send = async (c: Contact | undefined, text: string, kind: ChatKind = 'text', refNo?: number) => {
     if (!c?.chat_id || sent >= 30) return false; sent++;
@@ -240,7 +241,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
     return true;
   };
   const snapshot = options.snapshot ?? zaloTeamSnapshot;
-  const photo = options.sendPhoto ?? ((chatId: string, url: string, caption: string) => sendZaloPhoto(env.ZALO_BOT_TOKEN, chatId, url, caption, db, now));
+  const photo = options.sendPhoto ?? kenhPhotoSender({ db }, now);
   // Báo cáo có ảnh kèm chữ (8h, và từ 03/11/2026 cả 12h/17h/22h); Zalo không nhận ảnh (không tải được đường dẫn) thì gửi bản chữ.
   const sendImage = async (c: Contact, report: MorningReport | BossSlotReport | BossImage, text: string, label: string) => {
     if (!c.chat_id || sent >= 30) return;

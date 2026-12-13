@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { CHAT_SECRET_HEADER, CHAT_TICKET_TTL_MS, chatSecretMatches, verifyChatTicket, type ChatTicket } from '../lib/chat/ve';
 import { Apns, apnsPayload } from './lib/apns';
 import { checkLinks, fileProblem, verdictFromScores, type ImageScanner, type Thresholds } from './lib/kiem-duyet';
-import { ChatError, Kho, RULES_VERSION, isVisual, newId, type FileRow, type Message, type TeamInput } from './lib/kho';
+import { ChatError, Kho, RULES_VERSION, SYSTEM_UID, isVisual, newId, type FileRow, type Message, type TeamInput } from './lib/kho';
 import { boundaryOf, cleanFileName, parseMultipart } from './lib/multipart';
 import { attachWs, type WsConn } from './ws';
 
@@ -72,6 +72,9 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
 const txt = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
 const initials = (name: string) => name.trim().split(/\s+/).slice(-2).map((w) => w[0] ?? '').join('').toUpperCase();
 const vnDay = (ms: number) => new Date(ms + 7 * 3600_000).toISOString().slice(0, 10);
+const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+/** Rộng × cao trong khối IHDR của PNG (để app giữ đúng tỉ lệ khung ảnh). */
+const pngSize = (png: Buffer) => (png.length >= 24 && png.toString('latin1', 12, 16) === 'IHDR' ? { w: png.readUInt32BE(16), h: png.readUInt32BE(20) } : null);
 
 export function createChatApp(cfg: ChatConfig) {
   const clock = cfg.clock ?? Date.now;
@@ -87,7 +90,7 @@ export function createChatApp(cfg: ChatConfig) {
   // ---------- vé ----------
   async function ticketOf(token: string | null | undefined): Promise<ChatTicket | null> {
     const t = await verifyChatTicket(cfg.secret, token, clock());
-    if (!t) return null;
+    if (!t || t.uid === SYSTEM_UID) return null;
     const rev = revokedAt.get(t.uid);
     if (rev && rev >= t.exp - CHAT_TICKET_TTL_MS) return null;
     const p = kho.person(t.uid);
@@ -105,7 +108,7 @@ export function createChatApp(cfg: ChatConfig) {
   }
   function roomChanged(roomId: string) { for (const uid of kho.memberUids(roomId)) if (online(uid).length) toUser(uid, { t: 'phong', room: kho.room(roomId, uid) }); }
 
-  async function pushFor(message: Message) {
+  async function pushFor(message: Message, summary?: string) {
     if (!cfg.apns) return;
     const roomId = message.roomId;
     const r = db.prepare('SELECT kind,name FROM rooms WHERE id=?').get(roomId) as { kind: string; name: string | null } | undefined;
@@ -114,7 +117,7 @@ export function createChatApp(cfg: ChatConfig) {
       if (uid === message.from.uid || online(uid).length || kho.muted(roomId, uid) || kho.blocked(uid).includes(message.from.uid)) continue;
       const devices = kho.devices(uid);
       if (!devices.length) continue;
-      const payload = apnsPayload({ roomName: r?.name ?? 'Nhóm', direct: r?.kind === 'rieng', fromName: message.from.name, text: message.text, fileKind, badge: kho.unreadTotal(uid), roomId, msgId: message.id });
+      const payload = apnsPayload({ roomName: r?.name ?? 'Nhóm', direct: r?.kind === 'rieng', fromName: message.from.name, text: message.text, fileKind, badge: kho.unreadTotal(uid), roomId, msgId: message.id, summary });
       for (const d of devices) {
         const out = await cfg.apns.send(d, payload);
         if (out.dead) kho.dropDevice(d.token);
@@ -145,6 +148,40 @@ export function createChatApp(cfg: ChatConfig) {
       }
     }
     return message;
+  }
+
+  // ---------- tin Hệ thống (báo cáo vào app, anh 13/12/2026) ----------
+  /** Web tổng gửi báo cáo cho một người: chữ và/hoặc ảnh PNG (base64). Ảnh không qua máy quét (nguồn tin cậy) nhưng vẫn giới hạn cỡ. */
+  async function systemSend(b: Record<string, unknown>) {
+    const uid = txt(b.uid).trim();
+    if (!uid) throw new ChatError(400, 'Thiếu uid.');
+    const text = txt(b.text).trim();
+    const png = typeof b.png === 'string' && b.png ? Buffer.from(b.png, 'base64') : null;
+    if (!text && !png) throw new ChatError(400, 'Tin trống.');
+    if (png && png.length > MAX_IMAGE) throw new ChatError(413, 'Ảnh quá 5 MB.');
+    if (png && !png.subarray(0, 8).equals(PNG_MAGIC)) throw new ChatError(400, 'Ảnh phải là PNG.');
+    const roomId = kho.systemRoom(uid);
+    let fileId: string | undefined;
+    if (png) {
+      fileId = newId('f', clock());
+      const d = new Date(clock());
+      const dir = join(cfg.filesDir, String(d.getUTCFullYear()), String(d.getUTCMonth() + 1).padStart(2, '0'));
+      await mkdir(dir, { recursive: true });
+      const path = join(dir, fileId);
+      await writeFile(path, png);
+      const name = cleanFileName(txt(b.fileName) || 'bao-cao.png');
+      kho.addFile({ id: fileId, owner: SYSTEM_UID, kind: 'anh', name: name.toLowerCase().endsWith('.png') ? name : `${name}.png`, mime: 'image/png', size: png.length, path, thumbPath: null, width: pngSize(png)?.w, height: pngSize(png)?.h });
+      kho.setScan(fileId, createHash('sha256').update(png).digest('hex'), 'ok', null);
+    }
+    const clientId = txt(b.clientId).trim().slice(0, 64) || newId('he', clock());
+    const { message, created } = kho.postMessage(roomId, SYSTEM_UID, { clientId, text: text || undefined, fileId });
+    if (created) {
+      toRoom(roomId, { t: 'tin', message });
+      roomChanged(roomId);
+      const summary = txt(b.tomTat).trim().slice(0, 120) || undefined;
+      void pushFor(message, summary).catch((e) => console.error('chat apns', e));
+    }
+    return { ok: true, roomId, msgId: message.id, created };
   }
 
   // ---------- máy quét ảnh: 1 ảnh một lúc (giới hạn 1 luồng quét trên PC) ----------
@@ -371,6 +408,13 @@ export function createChatApp(cfg: ChatConfig) {
       return json(res, 200, { ok: true, lockedUntil: out.lockedUntil });
     }
     if (what === 'dong-bo' && method === 'POST') return json(res, 200, await syncFromWeb());
+    if (what === 'gui' && method === 'POST') {
+      const buf = await readBody(req, Math.ceil(MAX_IMAGE * 4 / 3) + MAX_JSON);
+      let b: Record<string, unknown>;
+      try { const v: unknown = JSON.parse(buf.toString('utf8')); b = v && typeof v === 'object' ? v as Record<string, unknown> : {}; }
+      catch { throw new ChatError(400, 'JSON không hợp lệ.'); }
+      return json(res, 200, await systemSend(b));
+    }
     // Kiểm duyệt ảnh (mục 9a): hàng chờ + người bị khoá gửi ảnh + máy quét có chạy không.
     if (what === 'kiem-duyet' && method === 'GET') return json(res, 200, { images: kho.pendingImages(), locked: kho.imageLockedPeople(), scanner: await scannerOn() });
     if (what === 'kiem-duyet' && method === 'POST') {
