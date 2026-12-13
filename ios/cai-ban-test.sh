@@ -2,10 +2,27 @@
 # Cài bản thử "M Test" lên iPhone qua wifi (anh Vũ 12/12/2026: mỗi lần sửa cài thẳng, không đẩy TestFlight liên tục).
 # Bundle ID riêng vn.megatech.tonghoppos.test nên nằm song song với app MEGATECH từ TestFlight; biểu tượng có nhãn TEST.
 # Ký bằng team trả phí (hồ sơ phát triển), bản Debug (thông báo đẩy môi trường sandbox). iPhone phải mở khoá, cùng wifi với Mac.
-# Chạy: ./ios/cai-ban-test.sh
+# Chạy: ./ios/cai-ban-test.sh          (iPhone thật)
+#       ./ios/cai-ban-test.sh --sim    (máy ảo iPhone Air trên Mac, anh 13/12/2026 không dùng được iPhone; xem ở khung iOS Simulator)
 set -e
 cd "$(dirname "$0")/Megatech"
 BUNDLE=vn.megatech.tonghoppos.test
+OVR=(PRODUCT_BUNDLE_IDENTIFIER=$BUNDLE INFOPLIST_KEY_CFBundleDisplayName="M Test" ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon-Test)
+if [ "$1" = "--sim" ]; then
+  SIM=${SIM_NAME:-iPhone Air}
+  echo "→ Bật máy ảo $SIM…"
+  xcrun simctl boot "$SIM" 2>/dev/null || true
+  APP=/tmp/mttest-sim/Build/Products/Debug-iphonesimulator/Megatech.app
+  rm -rf "$APP"
+  echo "→ Build bản M Test cho máy ảo…"
+  xcodebuild -project Megatech.xcodeproj -scheme Megatech -configuration Debug -destination "platform=iOS Simulator,name=$SIM" \
+    -derivedDataPath /tmp/mttest-sim CODE_SIGNING_ALLOWED=NO "${OVR[@]}" \
+    build > /tmp/mttest-build.log 2>&1 || { grep -E "error:" /tmp/mttest-build.log | head -20; echo "✗ Build lỗi (chi tiết /tmp/mttest-build.log), không cài."; exit 1; }
+  xcrun simctl install booted "$APP"
+  xcrun simctl launch booted $BUNDLE >/dev/null && echo "✓ Đã cài và mở M Test trên máy ảo $SIM."
+  rm -rf /tmp/mttest-sim/Build/Intermediates.noindex
+  exit 0
+fi
 echo "→ Tìm iPhone (cáp hoặc wifi)…"
 DEV=$(xcrun devicectl list devices 2>/dev/null | awk '/iPhone/ && /available|connected/ {print $3; exit}')
 if [ -z "$DEV" ]; then echo "✗ Không thấy iPhone. Mở khoá iPhone, cùng wifi với Mac (đã ghép đôi trong Xcode > Devices)."; exit 1; fi
@@ -14,8 +31,7 @@ rm -rf "$APP"  # tránh cài nhầm bản cũ khi build lỗi
 echo "→ Build bản M Test (1–3 phút)…"
 xcodebuild -project Megatech.xcodeproj -scheme Megatech -configuration Debug -destination 'generic/platform=iOS' \
   -derivedDataPath /tmp/mttest -allowProvisioningUpdates \
-  PRODUCT_BUNDLE_IDENTIFIER=$BUNDLE INFOPLIST_KEY_CFBundleDisplayName="M Test" ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon-Test \
-  build > /tmp/mttest-build.log 2>&1 || { grep -E "error:" /tmp/mttest-build.log | head -20; echo "✗ Build lỗi (chi tiết /tmp/mttest-build.log), không cài."; exit 1; }
+  "${OVR[@]}" build > /tmp/mttest-build.log 2>&1 || { grep -E "error:" /tmp/mttest-build.log | head -20; echo "✗ Build lỗi (chi tiết /tmp/mttest-build.log), không cài."; exit 1; }
 grep -E "BUILD" /tmp/mttest-build.log | tail -1
 echo "→ Cài lên iPhone…"
 xcrun devicectl device install app --device "$DEV" "$APP" 2>&1 | grep -E "installationURL|ERROR" || true
