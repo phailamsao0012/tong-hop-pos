@@ -14,7 +14,7 @@ export const goiHeight = (r: GoiReport) => GH.head + GH.gap + r.blocks.reduce((a
 
 /** Chia một ảnh dài thành các trang không quá GOI_MAX_HEIGHT (chân ảnh chỉ ở trang cuối). Bảng dài hơn một trang thì cắt hàng. */
 export function goiPages(r: GoiReport): GoiReport[] {
-  if (goiHeight(r) <= GOI_MAX_HEIGHT) return [r];
+  if (goiHeight(r) <= GOI_MAX_HEIGHT) return [{ ...r, title: pageTitle(r, r.blocks) }];
   const room = GOI_MAX_HEIGHT - GH.head - GH.gap - 30;
   const pages: GoiBlock[][] = [[]];
   let used = 0;
@@ -30,5 +30,10 @@ export function goiPages(r: GoiReport): GoiReport[] {
     } else push(b);
   }
   // Chân ảnh ở trang cuối; trang cuối không đủ chỗ thì vẫn giữ (chỉ dài hơn một chút).
-  return pages.map((blocks, i) => ({ ...r, blocks, foot: i === pages.length - 1 ? r.foot : [], page: `${i + 1}/${pages.length}` }));
+  return pages.map((blocks, i) => ({ ...r, title: pageTitle(r, blocks), blocks, foot: i === pages.length - 1 ? r.foot : [], page: `${i + 1}/${pages.length}` }));
+}
+/** Trang ảnh "Báo cáo riêng" chỉ có khối Vận đơn → "Báo cáo bộ phận Vận đơn" (sếp 13/12/2026). */
+export const VANDON_TITLE = 'MEGATECH · Báo cáo bộ phận Vận đơn';
+function pageTitle(r: GoiReport, blocks: GoiBlock[]) {
+  return r.title === 'MEGATECH · Báo cáo riêng' && blocks.length && blocks.every((b) => b.dept === 'vandon') ? VANDON_TITLE : r.title;
 }
