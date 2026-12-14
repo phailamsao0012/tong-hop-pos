@@ -18,6 +18,7 @@ import UserNotifications
             _ = try? await c.requestAuthorization(options: [.alert, .sound, .badge])
         }
         let now = await c.notificationSettings()
+        pushLog("quyen thong bao: \(now.authorizationStatus.rawValue)")
         if now.authorizationStatus == .authorized || now.authorizationStatus == .provisional {
             UIApplication.shared.registerForRemoteNotifications()
         }
@@ -26,6 +27,7 @@ import UserNotifications
     func didRegister(_ deviceToken: Data) {
         let hex = deviceToken.map { b in let h = String(b, radix: 16); return h.count == 1 ? "0" + h : h }.joined()
         token = hex
+        pushLog("nhan token \(hex.prefix(8))…")
         Task { await upload(hex) }
     }
 
@@ -38,9 +40,14 @@ import UserNotifications
         #else
         let env = "prod"
         #endif
-        guard !ChatStore.shared.demo else { return }
-        print("[PUSH] gui token env=\(env) bundle=\(Bundle.main.bundleIdentifier ?? "")")
-        _ = try? await ChatStore.shared.live.call("POST", "/api/thiet-bi", body: ["apnsToken": hex, "env": env, "bundle": Bundle.main.bundleIdentifier ?? "vn.megatech.tonghoppos"], as: AnyDecodable.self)
+        guard !ChatStore.shared.demo else { pushLog("bo qua: chat dang du lieu ao (chua noi may chu)"); return }
+        pushLog("gui token env=\(env) bundle=\(Bundle.main.bundleIdentifier ?? "")")
+        do {
+            _ = try await ChatStore.shared.live.call("POST", "/api/thiet-bi", body: ["apnsToken": hex, "env": env, "bundle": Bundle.main.bundleIdentifier ?? "vn.megatech.tonghoppos"], as: AnyDecodable.self)
+            pushLog("may chu nhan token")
+        } catch {
+            pushLog("gui token loi: \(error)")
+        }
     }
 
     func setBadge(_ n: Int) {
@@ -63,7 +70,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         Task { @MainActor in PushCenter.shared.didRegister(deviceToken) }
     }
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        print("[PUSH] dang ky loi: \(error.localizedDescription)")
+        pushLog("dang ky loi: \(error.localizedDescription)")
     }
 
     /// App đang mở: vẫn hiện thông báo, trừ khi đang ở đúng phòng đó.
@@ -79,3 +86,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         await MainActor.run { PushCenter.shared.open(info) }
     }
 }
+
+/// Nhật ký thông báo: NSLog để hiện trong `log stream` của máy ảo (print chỉ ra console Xcode). Không in token đủ.
+func pushLog(_ s: String) { NSLog("[PUSH] %@", s) }
