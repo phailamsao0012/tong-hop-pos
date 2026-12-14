@@ -11,16 +11,28 @@ BUNDLE=vn.megatech.tonghoppos.test
 OVR=(PRODUCT_BUNDLE_IDENTIFIER=$BUNDLE INFOPLIST_KEY_CFBundleDisplayName="M Test" ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon-Test)
 if [ "$1" = "--sim" ]; then
   SIM=${SIM_NAME:-iPhone Air}
-  echo "→ Bật máy ảo $SIM…"
-  xcrun simctl boot "$SIM" 2>/dev/null || true
+  # Có thể có nhiều máy ảo cùng tên (vd iPhone Air iOS 26.3 và 27.2): chọn theo UDID, lấy iOS mới nhất (Mac báo 14/12/2026).
+  UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -c '
+import json,sys,re
+name=sys.argv[1]; best=None
+for rt,devs in json.load(sys.stdin)["devices"].items():
+    m=re.search(r"iOS-(\d+)-(\d+)",rt)
+    if not m: continue
+    v=(int(m.group(1)),int(m.group(2)))
+    for d in devs:
+        if d["name"]==name and (best is None or v>best[0]): best=(v,d["udid"])
+print(best[1] if best else "")' "$SIM")
+  if [ -z "$UDID" ]; then echo "✗ Không thấy máy ảo $SIM."; exit 1; fi
+  echo "→ Bật máy ảo $SIM ($UDID)…"
+  xcrun simctl boot "$UDID" 2>/dev/null || true
   APP=/tmp/mttest-sim/Build/Products/Debug-iphonesimulator/Megatech.app
   rm -rf "$APP"
   echo "→ Build bản M Test cho máy ảo…"
-  xcodebuild -project Megatech.xcodeproj -scheme Megatech -configuration Debug -destination "platform=iOS Simulator,name=$SIM" \
+  xcodebuild -project Megatech.xcodeproj -scheme Megatech -configuration Debug -destination "platform=iOS Simulator,id=$UDID" \
     -derivedDataPath /tmp/mttest-sim -allowProvisioningUpdates "${OVR[@]}" \
     build > /tmp/mttest-build.log 2>&1 || { grep -E "error:" /tmp/mttest-build.log | head -20; echo "✗ Build lỗi (chi tiết /tmp/mttest-build.log), không cài."; exit 1; }
-  xcrun simctl install booted "$APP"
-  xcrun simctl launch booted $BUNDLE >/dev/null && echo "✓ Đã cài và mở M Test trên máy ảo $SIM."
+  xcrun simctl install "$UDID" "$APP"
+  xcrun simctl launch "$UDID" $BUNDLE >/dev/null && echo "✓ Đã cài và mở M Test trên máy ảo $SIM."
   rm -rf /tmp/mttest-sim/Build/Intermediates.noindex
   exit 0
 fi
