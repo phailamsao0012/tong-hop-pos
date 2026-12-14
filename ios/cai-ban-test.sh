@@ -25,6 +25,8 @@ print(best[1] if best else "")' "$SIM")
   if [ -z "$UDID" ]; then echo "✗ Không thấy máy ảo $SIM."; exit 1; fi
   echo "→ Bật máy ảo $SIM ($UDID)…"
   xcrun simctl boot "$UDID" 2>/dev/null || true
+  # Xcode 27 đổi Simulator.app thành Device Hub (com.apple.dt.Devices); mở cửa sổ để anh thấy máy ảo.
+  open -b com.apple.dt.Devices 2>/dev/null || open -a Simulator 2>/dev/null || true
   APP=/tmp/mttest-sim/Build/Products/Debug-iphonesimulator/Megatech.app
   rm -rf "$APP"
   echo "→ Build bản M Test cho máy ảo…"
