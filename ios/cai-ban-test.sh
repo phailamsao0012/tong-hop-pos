@@ -4,6 +4,7 @@
 # Ký bằng team trả phí (hồ sơ phát triển), bản Debug (thông báo đẩy môi trường sandbox). iPhone phải mở khoá, cùng wifi với Mac.
 # Chạy: ./ios/cai-ban-test.sh          (iPhone thật)
 #       ./ios/cai-ban-test.sh --sim    (máy ảo iPhone Air trên Mac, anh 13/12/2026 không dùng được iPhone; xem ở khung iOS Simulator)
+#       Máy ảo vẫn ký (chạy cục bộ) để có quyền thông báo đẩy: Mac chip Apple nhận được thông báo APNs sandbox trên máy ảo.
 set -e
 cd "$(dirname "$0")/Megatech"
 BUNDLE=vn.megatech.tonghoppos.test
@@ -16,7 +17,7 @@ if [ "$1" = "--sim" ]; then
   rm -rf "$APP"
   echo "→ Build bản M Test cho máy ảo…"
   xcodebuild -project Megatech.xcodeproj -scheme Megatech -configuration Debug -destination "platform=iOS Simulator,name=$SIM" \
-    -derivedDataPath /tmp/mttest-sim CODE_SIGNING_ALLOWED=NO "${OVR[@]}" \
+    -derivedDataPath /tmp/mttest-sim -allowProvisioningUpdates "${OVR[@]}" \
     build > /tmp/mttest-build.log 2>&1 || { grep -E "error:" /tmp/mttest-build.log | head -20; echo "✗ Build lỗi (chi tiết /tmp/mttest-build.log), không cài."; exit 1; }
   xcrun simctl install booted "$APP"
   xcrun simctl launch booted $BUNDLE >/dev/null && echo "✓ Đã cài và mở M Test trên máy ảo $SIM."

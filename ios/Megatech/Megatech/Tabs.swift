@@ -106,6 +106,13 @@ struct RootTabs: View {
         .modifier(NavMemoryKeeper(nav: nav, savedPaths: $savedPaths))
         .task { await MetricPrefs.shared.load() }
         .task { await refreshBadges(maxAge: 0) }
+        // Thông báo đẩy (13/12/2026): nối chat và đăng ký máy ngay sau đăng nhập, không chờ anh mở tab Tin nhắn,
+        // để báo cáo từ phòng Hệ thống tới được màn khoá. Chưa đồng ý nội quy chat thì vẫn chờ tab Tin nhắn hỏi.
+        .task(id: auth.me?.userId) {
+            guard auth.me != nil else { return }
+            await ChatStore.shared.load(me: auth.me)
+            if ChatRules.accepted { await PushCenter.shared.requestAndRegister() }
+        }
         .onChange(of: phase) { _, p in if p == .active { Task { await MetricPrefs.shared.load(); await refreshBadges(maxAge: 60) } } }
         .onChange(of: satellites.hrBadge, initial: true) { _, n in alerts.hrPending = n }
         // R-POS: việc cần xử lý (đơn mới, khách quá 20 ngày, ca, đồng bộ) theo POS chung đang chọn; đổi POS thì hỏi lại ngay.

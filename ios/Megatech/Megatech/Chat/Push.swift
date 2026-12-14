@@ -39,6 +39,7 @@ import UserNotifications
         let env = "prod"
         #endif
         guard !ChatStore.shared.demo else { return }
+        print("[PUSH] gui token env=\(env) bundle=\(Bundle.main.bundleIdentifier ?? "")")
         _ = try? await ChatStore.shared.live.call("POST", "/api/thiet-bi", body: ["apnsToken": hex, "env": env, "bundle": Bundle.main.bundleIdentifier ?? "vn.megatech.tonghoppos"], as: AnyDecodable.self)
     }
 
@@ -61,7 +62,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Task { @MainActor in PushCenter.shared.didRegister(deviceToken) }
     }
-    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {}
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        print("[PUSH] dang ky loi: \(error.localizedDescription)")
+    }
 
     /// App đang mở: vẫn hiện thông báo, trừ khi đang ở đúng phòng đó.
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {

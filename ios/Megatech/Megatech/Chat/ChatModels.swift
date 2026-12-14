@@ -100,10 +100,14 @@ struct ChatRoom: Identifiable, Hashable {
     var problem: String?
     var connected = false
     private var typingClear: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var loadingNow = false
 
     func load(me m: API.Me?) async {
         if let m { me = ChatPerson(id: m.userId.isEmpty ? "me" : m.userId, name: m.displayName.isEmpty ? "Bạn" : m.displayName, team: m.team ?? "") }
-        guard !loaded else { return }
+        guard !loaded, !loadingNow else { return }
+        // Thanh dưới và tab Tin nhắn cùng gọi lúc mở app: chỉ một lần nối.
+        loadingNow = true
+        defer { loadingNow = false }
         do {
             let t: Wire.Me = try await live.call("GET", "/api/toi")
             me = ChatPerson(id: t.uid, name: t.name, team: me.team)
