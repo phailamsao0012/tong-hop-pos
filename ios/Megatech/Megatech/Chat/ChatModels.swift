@@ -101,6 +101,8 @@ struct ChatRoom: Identifiable, Hashable {
     var connected = false
     private var typingClear: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var loadingNow = false
+    /// Bản nội quy máy chủ đang dùng (GET /api/toi). Gửi đúng bản này khi đồng ý, sai bản máy chủ trả 409.
+    @ObservationIgnored private var rulesVersion = "2026-12-12"
 
     func load(me m: API.Me?) async {
         if let m { me = ChatPerson(id: m.userId.isEmpty ? "me" : m.userId, name: m.displayName.isEmpty ? "Bạn" : m.displayName, team: m.team ?? "") }
@@ -112,6 +114,7 @@ struct ChatRoom: Identifiable, Hashable {
             let t: Wire.Me = try await live.call("GET", "/api/toi")
             me = ChatPerson(id: t.uid, name: t.name, team: me.team)
             demo = false
+            if let v = t.rulesVersion, !v.isEmpty { rulesVersion = v }
             if t.rulesAccepted { ChatRules.accepted = true } else { ChatRules.accepted = false }
             await refreshAll()
             live.onEvent = { [weak self] e in self?.handle(e) }
@@ -132,7 +135,11 @@ struct ChatRoom: Identifiable, Hashable {
     func acceptRules() async {
         ChatRules.accepted = true
         guard !demo else { return }
-        _ = try? await live.call("POST", "/api/noi-quy", body: ["version": "1"], as: AnyDecodable.self)
+        do {
+            _ = try await live.call("POST", "/api/noi-quy", body: ["version": rulesVersion], as: AnyDecodable.self)
+        } catch {
+            pushLog("dong y noi quy loi: \(error)")
+        }
         loaded = false
         await load(me: nil)
     }
