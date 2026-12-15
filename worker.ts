@@ -474,6 +474,8 @@ export default {
     }
     ctx.waitUntil(import('@/lib/zalo/zalo-poll').then((m) => m.maybeZaloPoll()).catch(() => console.error('zalo poll failed')));
     ctx.waitUntil(import('@/lib/zalo/zalo-tick').then((m) => m.maybeZaloTick(controller.scheduledTime)).catch(() => console.error('zalo tick failed')));
+    // Dynamic Island trên app iPhone: số mọi POS mỗi 15 phút 7h–23h (giao diện 2.0 đợt 5).
+    ctx.waitUntil(import('@/lib/chat/dao').then((m) => m.maybeIslandTick(controller.scheduledTime)).catch(() => console.error('island tick failed')));
     ctx.waitUntil(import('@/lib/bot/stuck-alert').then((m) => m.maybeStuckAlert(controller.scheduledTime)).catch((error) => console.error('stuck alert failed', error)));
     // Vá nóng 09/11/2026: tắt làm nóng báo cáo trên web chính (cron mỗi phút) để bớt tải D1; người mở báo cáo vẫn tính đúng số mới nhất.
     if (new Date(controller.scheduledTime).getUTCMinutes() % 5 !== 0) return;
