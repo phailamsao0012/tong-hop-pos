@@ -16,9 +16,15 @@ struct MegatechLiveActivity: Widget {
             let ring = IslandColor.ring(s)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    IslandRing(progress: s.primaryProgress, color: ring, lineWidth: 5, showText: true)
-                        .frame(width: 46, height: 46)
-                        .padding(.leading, 4)
+                    // Tin khẩn: biểu tượng tin nhắn, không số doanh thu. Cảnh báo: vòng là tỷ lệ chốt Sale (đỏ).
+                    if s.mode == .chat {
+                        Image(systemName: "exclamationmark.bubble.fill").font(.system(size: 26)).foregroundStyle(IslandColor.red)
+                            .frame(width: 46, height: 46).padding(.leading, 4)
+                    } else {
+                        IslandRing(progress: s.mode == .alert ? s.secondaryProgress : s.primaryProgress, color: ring, lineWidth: 5, showText: true)
+                            .frame(width: 46, height: 46)
+                            .padding(.leading, 4)
+                    }
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -30,7 +36,7 @@ struct MegatechLiveActivity: Widget {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if !s.deltaText.isEmpty {
+                    if !s.deltaText.isEmpty && s.mode != .chat && s.mode != .alert {
                         Text(s.deltaText).font(.system(size: 11, weight: .bold, design: .rounded))
                             .padding(.horizontal, 8).padding(.vertical, 4)
                             .background(IslandColor.delta(s).opacity(0.22), in: Capsule())
@@ -47,16 +53,30 @@ struct MegatechLiveActivity: Widget {
                 }
             } compactLeading: {
                 HStack(spacing: 5) {
-                    IslandRing(progress: s.primaryProgress, color: ring, lineWidth: 2.5, showText: false).frame(width: 16, height: 16)
-                    Text(s.mode == .chat ? "@Sếp" : s.compactValue)
-                        .font(.system(size: 12, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(.white)
+                    if s.mode == .chat {
+                        Image(systemName: "exclamationmark.bubble.fill").font(.system(size: 13)).foregroundStyle(IslandColor.red)
+                    } else {
+                        IslandRing(progress: s.mode == .alert ? s.secondaryProgress : s.primaryProgress, color: ring, lineWidth: 2.5, showText: false).frame(width: 16, height: 16)
+                    }
+                    Text(s.mode == .chat ? "@Sếp" : s.mode == .alert ? "Sale \(s.saleText)" : s.compactValue)
+                        .font(.system(size: 12, weight: .bold, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(s.mode == .alert ? IslandColor.red : .white)
                 }
             } compactTrailing: {
-                Text(s.mode == .chat ? "Khẩn" : s.deltaText.isEmpty ? IslandText.pct(s.primaryProgress) : s.deltaText)
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .foregroundStyle(s.mode == .chat ? IslandColor.red : IslandColor.delta(s))
+                Group {
+                    switch s.mode {
+                    case .chat: Text("Khẩn").foregroundStyle(IslandColor.red)
+                    case .alert: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(IslandColor.red)
+                    default: Text(s.deltaText.isEmpty ? IslandText.pct(s.primaryProgress) : s.deltaText).foregroundStyle(IslandColor.delta(s))
+                    }
+                }
+                .font(.system(size: 11, weight: .bold, design: .rounded))
             } minimal: {
-                IslandRing(progress: s.primaryProgress, color: ring, lineWidth: 2.5, showText: false).frame(width: 18, height: 18)
+                if s.mode == .chat {
+                    Image(systemName: "exclamationmark.bubble.fill").font(.system(size: 12)).foregroundStyle(IslandColor.red)
+                } else {
+                    IslandRing(progress: s.mode == .alert ? s.secondaryProgress : s.primaryProgress, color: ring, lineWidth: 2.5, showText: false).frame(width: 18, height: 18)
+                }
             }
             .widgetURL(URL(string: s.mode == .chat ? "megatech://tin-nhan" : "megatech://hom-nay"))
             .keylineTint(ring)
@@ -131,7 +151,11 @@ struct IslandLockScreen: View {
         let ring = IslandColor.ring(s)
         VStack(spacing: 10) {
             HStack(spacing: 12) {
-                IslandRing(progress: s.primaryProgress, color: ring, lineWidth: 5, showText: true).frame(width: 46, height: 46)
+                if s.mode == .chat {
+                    Image(systemName: "exclamationmark.bubble.fill").font(.system(size: 28)).foregroundStyle(IslandColor.red).frame(width: 46, height: 46)
+                } else {
+                    IslandRing(progress: s.mode == .alert ? s.secondaryProgress : s.primaryProgress, color: ring, lineWidth: 5, showText: true).frame(width: 46, height: 46)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("MEGATECH · \(scope)").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.75))
                     Text(s.mode == .chat || s.mode == .alert ? (s.alertTitle ?? "Tin nhắn mới") : s.headlineValue)
@@ -139,7 +163,7 @@ struct IslandLockScreen: View {
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 4)
-                if !s.deltaText.isEmpty {
+                if !s.deltaText.isEmpty && s.mode != .chat && s.mode != .alert {
                     Text(s.deltaText).font(.system(size: 12, weight: .bold, design: .rounded))
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background(IslandColor.delta(s).opacity(0.24), in: Capsule())

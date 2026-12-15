@@ -41,6 +41,7 @@ import UserNotifications
         let env = "prod"
         #endif
         guard !ChatStore.shared.demo else { pushLog("bo qua: chat dang du lieu ao (chua noi may chu)"); return }
+        guard await IslandCenter.demoMode == nil else { pushLog("bo qua: dang chup dao so ao"); return }
         pushLog("gui token env=\(env) bundle=\(Bundle.main.bundleIdentifier ?? "")")
         do {
             _ = try await ChatStore.shared.live.call("POST", "/api/thiet-bi", body: ["apnsToken": hex, "env": env, "bundle": Bundle.main.bundleIdentifier ?? "vn.megatech.tonghoppos"], as: AnyDecodable.self)
