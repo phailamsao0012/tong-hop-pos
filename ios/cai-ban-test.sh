@@ -39,20 +39,25 @@ print(best[1] if best else "")' "$SIM")
   exit 0
 fi
 echo "→ Tìm iPhone (cáp hoặc wifi)…"
-DEV=$(xcrun devicectl list devices 2>/dev/null | awk '/iPhone/ && /available|connected/ {print $3; exit}')
-if [ -z "$DEV" ]; then echo "✗ Không thấy iPhone. Mở khoá iPhone, cùng wifi với Mac (đã ghép đôi trong Xcode > Devices)."; exit 1; fi
-# UDID phần cứng: build theo đúng máy để Xcode tự đăng ký máy mới vào tài khoản dev và hồ sơ ký (iPhone mới 15/12/2026).
-HW=$(xcrun devicectl list devices -j /tmp/mttest-dev.json >/dev/null 2>&1; /usr/bin/python3 -c '
-import json,sys
-d=json.load(open("/tmp/mttest-dev.json"))["result"]["devices"]
+# Đọc JSON thay vì cắt cột: tên máy có dấu hoặc Hostname trống làm lệch cột (Mac báo 15/12/2026).
+xcrun devicectl list devices -j /tmp/mttest-dev.json >/dev/null 2>&1 || true
+read DEV HW <<< "$(/usr/bin/python3 -c '
+import json
+try: d=json.load(open("/tmp/mttest-dev.json"))["result"]["devices"]
+except Exception: d=[]
 for x in d:
-    if x.get("identifier")==sys.argv[1]: print(x.get("hardwareProperties",{}).get("udid",""))' "$DEV" 2>/dev/null)
+    hp=x.get("hardwareProperties",{}); cp=x.get("connectionProperties",{})
+    if hp.get("platform")=="iOS" and hp.get("reality")=="physical" and cp.get("pairingState")=="paired":
+        print(x.get("identifier",""), hp.get("udid","")); break
+')"
+if [ -z "$DEV" ]; then echo "✗ Không thấy iPhone. Mở khoá iPhone, cắm cáp hoặc cùng wifi với Mac (đã ghép đôi trong Xcode > Devices)."; exit 1; fi
+# Build theo UDID phần cứng để Xcode tự đăng ký máy mới vào tài khoản dev và hồ sơ ký.
 if [ -n "$HW" ]; then DEST="platform=iOS,id=$HW"; else DEST="generic/platform=iOS"; fi
 APP=/tmp/mttest/Build/Products/Debug-iphoneos/Megatech.app
 rm -rf "$APP"  # tránh cài nhầm bản cũ khi build lỗi
 echo "→ Build bản M Test (1–3 phút)…"
 xcodebuild -project Megatech.xcodeproj -scheme Megatech -configuration Debug -destination "$DEST" \
-  -derivedDataPath /tmp/mttest -allowProvisioningUpdates \
+  -derivedDataPath /tmp/mttest -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
   "${OVR[@]}" build > /tmp/mttest-build.log 2>&1 || { grep -E "error:" /tmp/mttest-build.log | head -20; echo "✗ Build lỗi (chi tiết /tmp/mttest-build.log), không cài."; exit 1; }
 grep -E "BUILD" /tmp/mttest-build.log | tail -1
 echo "→ Cài lên iPhone…"
