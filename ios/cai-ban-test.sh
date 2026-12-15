@@ -8,7 +8,7 @@
 set -e
 cd "$(dirname "$0")/Megatech"
 BUNDLE=vn.megatech.tonghoppos.test
-OVR=(PRODUCT_BUNDLE_IDENTIFIER=$BUNDLE INFOPLIST_KEY_CFBundleDisplayName="M Test" ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon-Test)
+OVR=(MT_APP_ID=$BUNDLE INFOPLIST_KEY_CFBundleDisplayName="M Test" ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon-Test)
 if [ "$1" = "--sim" ]; then
   SIM=${SIM_NAME:-iPhone Air}
   # Có thể có nhiều máy ảo cùng tên (vd iPhone Air iOS 26.3 và 27.2): chọn theo UDID, lấy iOS mới nhất (Mac báo 14/12/2026).

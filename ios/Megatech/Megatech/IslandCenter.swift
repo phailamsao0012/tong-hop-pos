@@ -1,0 +1,75 @@
+import Foundation
+import ActivityKit
+
+/// Dynamic Island / màn khoá (giao diện 2.0 đợt 5, theo bộ Antigravity anh duyệt 12/12/2026).
+/// App bật Live Activity khi tab Hôm nay tải xong số và cập nhật mỗi lần tải lại. Máy chủ có thể cập nhật khi app đóng
+/// qua push liveactivity (token gửi lên máy chủ chat). Ẩn số tiền thì chỉ gửi "•••". Tắt ở Thêm › Cài đặt.
+@MainActor final class IslandCenter {
+    static let shared = IslandCenter()
+    static let enabledKey = "thp_island_on"
+    private var tokenTask: Task<Void, Never>?
+
+    var enabled: Bool {
+        get { UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: Self.enabledKey); if !newValue { Task { await endAll() } } }
+    }
+
+    struct Numbers {
+        var revenue: Double?
+        var nowSame: Double?      // Sale + CSKH tới giờ này
+        var prevSame: Double?     // cùng giờ hôm qua
+        var saleRate: Double?     // %
+        var cskhRate: Double?     // %
+        var roas: Double?
+        var scope: String
+    }
+
+    func update(_ n: Numbers, hideMoney: Bool) async {
+        guard enabled, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        let state = Self.state(n, hideMoney: hideMoney)
+        let content = ActivityContent(state: state, staleDate: Date.now.addingTimeInterval(30 * 60))
+        if let a = Activity<MegatechActivityAttributes>.activities.first {
+            if a.attributes.posScope == n.scope {
+                await a.update(content)
+                return
+            }
+            await a.end(nil, dismissalPolicy: .immediate)
+        }
+        do {
+            let a = try Activity.request(attributes: MegatechActivityAttributes(posScope: n.scope), content: content, pushType: .token)
+            watchToken(a)
+        } catch {
+            pushLog("island loi: \(error)")
+        }
+    }
+
+    func endAll() async {
+        for a in Activity<MegatechActivityAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+    }
+
+    /// Token riêng của Live Activity: gửi lên máy chủ chat để máy chủ đẩy số mới khi app đóng (apns-push-type liveactivity).
+    private func watchToken(_ a: Activity<MegatechActivityAttributes>) {
+        tokenTask?.cancel()
+        tokenTask = Task {
+            for await data in a.pushTokenUpdates {
+                let hex = data.map { b in let h = String(b, radix: 16); return h.count == 1 ? "0" + h : h }.joined()
+                await PushCenter.shared.uploadActivityToken(hex, scope: a.attributes.posScope)
+            }
+        }
+    }
+
+    static func state(_ n: Numbers, hideMoney: Bool) -> MegatechActivityAttributes.ContentState {
+        let sale = n.saleRate
+        var delta = ""
+        if !hideMoney, let now = n.nowSame, let d = Fmt.delta(now, n.prevSame) { delta = (d.hasPrefix("-") ? "↘ " : "↗ ") + d }
+        return .init(mode: .revenue,
+                     headlineValue: hideMoney ? "•••\u{00A0}tr\u{00A0}₫" : n.revenue.map { Fmt.shortMoney($0) } ?? "—",
+                     compactValue: hideMoney ? "•••" : n.revenue.map { Fmt.short($0) } ?? "—",
+                     deltaText: delta,
+                     primaryProgress: (sale ?? 0) / 100, primaryLabel: "chốt Sale",
+                     secondaryProgress: (sale ?? 0) / 100,
+                     isWarning: (sale ?? 100) < Kit20.saleRedBelow,
+                     saleText: Fmt.pct0(sale), cskhText: Fmt.pct0(n.cskhRate), mktText: n.roas == nil ? "—" : Fmt.roas(n.roas),
+                     alertTitle: nil, alertDetail: nil, updatedAt: .now)
+    }
+}

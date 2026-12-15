@@ -1,7 +1,8 @@
 # Build app iOS trên máy macOS của GitHub (không cần Mac): biên dịch bản Release chưa ký như ios/dong-goi-ipa.sh,
 # đóng gói Megatech-unsigned.ipa (tải ở mục Artifacts của lần chạy). Code Swift lỗi biên dịch thì job báo đỏ và in lỗi.
 # Đẩy vào main: tạo / cập nhật GitHub Release "ios-v<MARKETING_VERSION>-<CURRENT_PROJECT_VERSION>" kèm file IPA (tag luôn ở commit vừa build).
-# Widget thăm dò đã bỏ khỏi app (plan 2026-12-12, gửi Apple duyệt): job đỏ nếu app còn PlugIns. Target MegatechWidget còn trong dự án nhưng không nhúng.
+# Widget thăm dò đã bỏ (plan 2026-12-12, gửi Apple duyệt). Từ giao diện 2.0 đợt 5 (anh duyệt 12/12) app nhúng lại MegatechWidget
+# chỉ để chạy Dynamic Island / màn khoá: job đỏ nếu PlugIns có gì khác, hoặc widget còn mã thăm dò (ProbeRefreshIntent).
 name: iOS
 
 on:
@@ -111,8 +112,14 @@ jobs:
       - name: Kiểm app không còn widget thăm dò
         run: |
           APP="$BUILD_DIR/Build/Products/Release-iphoneos/Megatech.app"
-          if [ -d "$APP/PlugIns" ]; then echo "::error::App còn PlugIns (widget thăm dò phải bỏ khỏi bản gửi Apple)"; ls -la "$APP/PlugIns"; exit 1; fi
-          echo "App không có PlugIns."
+          if [ -d "$APP/PlugIns" ]; then
+            EXTRA="$(ls "$APP/PlugIns" | grep -vx 'MegatechWidget.appex' || true)"
+            if [ -n "$EXTRA" ]; then echo "::error::PlugIns có thứ lạ: $EXTRA"; exit 1; fi
+            if grep -q ProbeRefreshIntent "$APP/PlugIns/MegatechWidget.appex/MegatechWidget"; then echo "::error::Widget còn mã thăm dò"; exit 1; fi
+            echo "PlugIns chỉ có widget Dynamic Island."
+          else
+            echo "::error::Thiếu MegatechWidget.appex (Dynamic Island)"; exit 1
+          fi
 
       - name: Đóng gói IPA
         id: ipa
@@ -124,9 +131,9 @@ jobs:
           rm -rf "$OUT_DIR"; mkdir -p "$OUT_DIR/Payload"
           cp -R "$APP" "$OUT_DIR/Payload/"
           (cd "$OUT_DIR" && zip -qry Megatech-unsigned.ipa Payload && rm -rf Payload)
-          # Chốt chặn (QA): bản thường không được có widget.
+          # Chốt chặn (QA): bản thường chỉ được có widget Dynamic Island.
           LIST="$(unzip -l "$OUT_DIR/Megatech-unsigned.ipa")"
-          if grep -q 'Megatech.app/PlugIns/' <<<"$LIST"; then echo "::error::Bản thường còn PlugIns"; exit 1; fi
+          if grep 'Megatech.app/PlugIns/' <<<"$LIST" | grep -vq 'Megatech.app/PlugIns/MegatechWidget.appex/'; then echo "::error::Bản thường có PlugIns lạ"; exit 1; fi
           ls -l "$OUT_DIR"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"

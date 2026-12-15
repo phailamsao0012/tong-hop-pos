@@ -55,6 +55,7 @@ struct HomeFeed: View {
             .refreshable { await reload(force: true) }
             // POS chung (pill lọc ở Tổng quan, Đơn hàng…): đổi POS thì Hôm nay tải lại chỉ số của POS đó (R-POS).
             .task(id: nav.pos) { await load() }
+            .onChange(of: hideMoney) { _, _ in Task { await pushIsland() } }
             // Quay lại app (mở khoá Face ID) sang ngày mới hoặc số đã cũ hơn 10 phút: tải lại, không để số hôm qua dưới chữ "hôm nay".
             .onChange(of: phase) { _, p in
                 guard p == .active, let day = startedDay else { return }
@@ -655,6 +656,23 @@ struct HomeFeed: View {
         loadedDay = d
         self.error = failed.flatMap { LoadError.text($0) }
         if failed == nil { fresh.stamp(k) } else { fresh.clear() }
+        await pushIsland()
+    }
+    /// Dynamic Island / màn khoá: gửi số vừa tải (đã ẩn tiền nếu anh bật). Doanh thu = tổng Pancake như thẻ hero;
+    /// so cùng giờ hôm qua = Sale + CSKH như thẻ bộ phận.
+    @MainActor private func pushIsland() async {
+        let cur = ref.map { Self.refSum($0.current).revenue }
+        let st = sale?.current.total, ct = cskh?.current.total
+        let now = (st?.closedNet ?? 0) + (ct?.closedNet ?? 0)
+        let prevParts = [sale?.compare?.total.closedNet, cskh?.compare?.total.closedNet].compactMap { $0 }
+        let m = mkt?.current
+        let n = IslandCenter.Numbers(revenue: cur ?? (st == nil && ct == nil ? nil : now),
+                                     nowSame: st == nil && ct == nil ? nil : now,
+                                     prevSame: prevParts.isEmpty ? nil : prevParts.reduce(0, +),
+                                     saleRate: st.flatMap { $0.rate ?? $0.closeRate }, cskhRate: ct.flatMap { $0.rate ?? $0.closeRate },
+                                     roas: m.flatMap { $0.cost > 0 && !posLimited ? $0.net / $0.cost : nil },
+                                     scope: nav.pos.isEmpty ? "Mọi POS" : (PosBreakdown.short[nav.pos] ?? nav.pos))
+        await IslandCenter.shared.update(n, hideMoney: hideMoney)
     }
     /// Kéo để làm mới / Thử lại: số hôm nay, trạng thái đồng bộ và việc cần xử lý tải lại cùng lúc.
     @MainActor private func reload(force: Bool) async {

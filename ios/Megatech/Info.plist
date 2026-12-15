@@ -6,6 +6,8 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Quét mã QR để đăng nhập MEGATECH trên máy tính.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Khoá app bằng Face ID để người khác cầm máy không xem được số liệu.</string>
 	<key>UIApplicationSceneManifest</key>

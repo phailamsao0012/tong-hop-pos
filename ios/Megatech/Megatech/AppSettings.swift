@@ -6,6 +6,27 @@ import SwiftUI
 struct AppSettingsView: View {
     @AppStorage(IntroPrefs.modeKey) private var introMode: IntroMode = .first
     @AppStorage(NavMemory.openKey) private var openTab: OpenTab = .last
+    @AppStorage(IslandCenter.enabledKey) private var island = true
+
+    /// Dynamic Island / màn khoá (giao diện 2.0 đợt 5): số hôm nay hiện ở đảo và màn khoá; tắt thì gỡ ngay.
+    private var islandSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                MetricIcon("capsule.fill", size: 12, weight: .bold).foregroundStyle(Color.brand)
+                Text("Dynamic Island và màn khoá").mtFont(.body).foregroundStyle(Color.ink)
+            }.padding(.top, 4)
+            Toggle(isOn: $island) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Hiện số hôm nay").font(.system(size: 14, weight: .medium)).foregroundStyle(Color.ink)
+                    Text("Doanh thu, tỷ lệ chốt Sale / CSKH, ROAS MKT. Ẩn số tiền thì đảo cũng ẩn. Ai cầm máy cũng thấy trên màn khoá.")
+                        .mtFont(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(Color.good).padding(12)
+            .background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
+            .onChange(of: island) { _, on in if !on { Task { await IslandCenter.shared.endAll() } } }
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -55,6 +76,7 @@ struct AppSettingsView: View {
                         if i < OpenTab.allCases.count - 1 { Divider().padding(.leading, 12) }
                     }
                 }.background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
+                islandSection
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "info.circle.fill").font(.system(size: 15)).foregroundStyle(Color.good)
                     Text("Mở app và mỗi lần quay lại app vẫn luôn phải \(Biometric.name), mật mã iPhone hoặc mật khẩu MEGATECH. Lựa chọn có hiệu lực từ lần mở app sau.")
