@@ -129,6 +129,7 @@ export class Kho {
     this.tx(() => {
       this.run('UPDATE people SET deleted=1, active=0, name=? WHERE uid=?', 'Tài khoản đã xoá', uid);
       this.run('DELETE FROM devices WHERE uid=?', uid);
+      this.run('DELETE FROM live_activities WHERE uid=?', uid);
       this.run('DELETE FROM blocks WHERE uid=? OR blocked_uid=?', uid, uid);
       for (const r of this.all<{ room_id: string; role: string }>('SELECT room_id,role FROM room_members WHERE uid=?', uid)) {
         this.run('DELETE FROM room_members WHERE room_id=? AND uid=?', r.room_id, uid);
@@ -591,6 +592,23 @@ export class Kho {
   removeDevice(uid: string, token: string) { this.run('DELETE FROM devices WHERE token=? AND uid=?', token, uid); }
   dropDevice(token: string) { this.run('DELETE FROM devices WHERE token=?', token); }
   devices(uid: string) { return this.all<{ token: string; env: string; topic: string }>('SELECT token,env,topic FROM devices WHERE uid=?', uid); }
+  // ---------- Dynamic Island / màn khoá (giao diện 2.0 đợt 5) ----------
+  /** Token Live Activity: mỗi lần app bật đảo có token mới. hide = máy đang "Ẩn số tiền" thì máy chủ che tiền trước khi gửi. */
+  addActivity(uid: string, token: string, env: string, topic: string = APP_TOPICS[0], scope = '', hide = false) {
+    if (!/^[0-9a-f]{32,400}$/i.test(token)) throw new ChatError(400, 'Mã đảo không hợp lệ.');
+    if (!APP_TOPICS.includes(topic)) throw new ChatError(400, 'Bản app không hợp lệ.');
+    this.run('INSERT INTO live_activities (token,uid,env,topic,scope,hide,at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(token) DO UPDATE SET uid=excluded.uid, env=excluded.env, topic=excluded.topic, scope=excluded.scope, hide=excluded.hide, at=excluded.at',
+      token, uid, env === 'sandbox' ? 'sandbox' : 'prod', topic, scope.slice(0, 60), hide ? 1 : 0, this.now());
+  }
+  /** Đảo còn sống (iOS tự tắt Live Activity sau tối đa 12 giờ): uid rỗng = mọi người. */
+  activities(uid?: string) {
+    const cut = new Date(this.clock() - 12 * 3600_000).toISOString();
+    type Row = { token: string; uid: string; env: string; topic: string; scope: string; hide: number };
+    return uid ? this.all<Row>('SELECT token,uid,env,topic,scope,hide FROM live_activities WHERE uid=? AND at>=?', uid, cut)
+      : this.all<Row>('SELECT token,uid,env,topic,scope,hide FROM live_activities WHERE at>=?', cut);
+  }
+  dropActivity(token: string) { this.run('DELETE FROM live_activities WHERE token=?', token); }
+  pruneActivities() { this.run('DELETE FROM live_activities WHERE at<?', new Date(this.clock() - 12 * 3600_000).toISOString()); }
   muted(roomId: string, uid: string) { return !!this.member(roomId, uid)?.muted; }
 
   // ---------- báo cáo (C9) ----------

@@ -7,7 +7,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { CHAT_SECRET_HEADER, CHAT_TICKET_TTL_MS, chatSecretMatches, verifyChatTicket, type ChatTicket } from '../lib/chat/ve';
-import { Apns, apnsPayload } from './lib/apns';
+import { Apns, apnsIslandPayload, apnsPayload, maskIsland, type IslandState } from './lib/apns';
 import { checkLinks, fileProblem, verdictFromScores, type ImageScanner, type Thresholds } from './lib/kiem-duyet';
 import { ChatError, Kho, RULES_VERSION, SYSTEM_UID, isVisual, newId, type FileRow, type Message, type TeamInput } from './lib/kho';
 import { boundaryOf, cleanFileName, parseMultipart } from './lib/multipart';
@@ -123,6 +123,27 @@ export function createChatApp(cfg: ChatConfig) {
         if (out.dead) kho.dropDevice(d.token);
       }
     }
+  }
+
+  function islandState(v: unknown): IslandState {
+    const o = v && typeof v === 'object' ? v as Record<string, unknown> : null;
+    const str = (k: string, max = 60) => { const x = o?.[k]; if (typeof x !== 'string') throw new ChatError(400, `Thiếu ${k}.`); return x.slice(0, max); };
+    const num = (k: string) => { const x = Number(o?.[k] ?? 0); return Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0; };
+    const mode = str('mode');
+    if (!['revenue', 'shift', 'alert', 'chat'].includes(mode)) throw new ChatError(400, 'Chế độ đảo không hợp lệ.');
+    const opt = (k: string) => (typeof o?.[k] === 'string' ? (o[k] as string).slice(0, 120) : null);
+    return { mode: mode as IslandState['mode'], headlineValue: str('headlineValue'), compactValue: str('compactValue', 20), deltaText: str('deltaText', 20),
+      primaryProgress: num('primaryProgress'), primaryLabel: str('primaryLabel', 30), secondaryProgress: num('secondaryProgress'), isWarning: o?.isWarning === true,
+      saleText: str('saleText', 20), cskhText: str('cskhText', 20), mktText: str('mktText', 20), alertTitle: opt('alertTitle'), alertDetail: opt('alertDetail') };
+  }
+  async function islandPush(uid: string | undefined, state: IslandState, event: 'update' | 'end') {
+    if (!cfg.apns) return { sent: 0, dead: 0, apns: false };
+    let sent = 0, dead = 0;
+    for (const a of kho.activities(uid)) {
+      const out = await cfg.apns.send(a, apnsIslandPayload(a.hide ? maskIsland(state) : state, clock(), event), 'liveactivity');
+      if (out.dead) { kho.dropActivity(a.token); dead++; } else if (out.status === 200) sent++;
+    }
+    return { sent, dead, apns: true };
   }
 
   function limited(uid: string) {
@@ -378,6 +399,11 @@ export function createChatApp(cfg: ChatConfig) {
       return json(res, 200, { ok: true });
     }
     if (seg[1] === 'thiet-bi' && seg[2] && method === 'DELETE') { kho.removeDevice(uid, seg[2]); return json(res, 200, { ok: true }); }
+    if (p === '/api/live-activity' && method === 'POST') {
+      const b = await readJson(req);
+      kho.addActivity(uid, txt(b.token), txt(b.env), typeof b.bundle === 'string' && b.bundle ? b.bundle : undefined, txt(b.scope), b.hide === true);
+      return json(res, 200, { ok: true });
+    }
     throw new ChatError(404, 'Không có đường này.');
   }
 
@@ -408,6 +434,13 @@ export function createChatApp(cfg: ChatConfig) {
       return json(res, 200, { ok: true, lockedUntil: out.lockedUntil });
     }
     if (what === 'dong-bo' && method === 'POST') return json(res, 200, await syncFromWeb());
+    // Dynamic Island: web tổng gửi số đã định dạng (cùng số báo cáo); uid rỗng = mọi đảo đang bật. end=true gỡ đảo.
+    if (what === 'dao' && method === 'GET') return json(res, 200, { activities: kho.activities().map((a) => ({ uid: a.uid, scope: a.scope })) });
+    if (what === 'dao' && method === 'POST') {
+      const b = await readJson(req);
+      const state = islandState(b.state);
+      return json(res, 200, await islandPush(txt(b.uid) || undefined, state, b.end === true ? 'end' : 'update'));
+    }
     if (what === 'gui' && method === 'POST') {
       const buf = await readBody(req, Math.ceil(MAX_IMAGE * 4 / 3) + MAX_JSON);
       let b: Record<string, unknown>;
@@ -509,6 +542,7 @@ export function createChatApp(cfg: ChatConfig) {
 
   // ---------- việc định kỳ: kéo danh bạ 10 phút, dọn tệp mồ côi, sao lưu đêm 2h30 (C10) ----------
   async function cleanOrphans() {
+    kho.pruneActivities();
     for (const f of kho.orphanFiles()) { await rm(f.path, { force: true }); if (f.thumb_path) await rm(f.thumb_path, { force: true }); }
   }
   /** Sao lưu đêm: VACUUM INTO bản DB theo ngày + chép tệp chưa có trong thư mục sao lưu; giữ 14 bản DB gần nhất. */

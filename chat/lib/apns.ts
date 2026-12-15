@@ -26,6 +26,29 @@ export function apnsPayload(input: { roomName: string; direct: boolean; fromName
   return { aps: { alert: { title: input.direct ? input.fromName : input.roomName, body }, badge: input.badge, sound: 'default', 'thread-id': input.roomId, 'mutable-content': 1 }, roomId: input.roomId, msgId: input.msgId };
 }
 
+/** Ngày 1/1/2001 (mốc của Date trong Swift): ContentState.updatedAt giải mã mặc định theo số giây từ mốc này. */
+const SWIFT_EPOCH_SEC = 978_307_200;
+
+export type IslandState = {
+  mode: 'revenue' | 'shift' | 'alert' | 'chat'; headlineValue: string; compactValue: string; deltaText: string;
+  primaryProgress: number; primaryLabel: string; secondaryProgress: number; isWarning: boolean;
+  saleText: string; cskhText: string; mktText: string; alertTitle?: string | null; alertDetail?: string | null;
+};
+
+/** Che tiền khi máy đang "Ẩn số tiền" (giống app): số to thành •••, bỏ so cùng giờ. Tỷ lệ chốt, ROAS vẫn hiện. */
+export function maskIsland(s: IslandState): IslandState {
+  return { ...s, headlineValue: '•••\u00A0tr\u00A0₫', compactValue: '•••', deltaText: '' };
+}
+
+/** Thân push liveactivity (Dynamic Island / màn khoá). event 'end' gỡ đảo. Hết hạn số sau 30 phút (stale-date). */
+export function apnsIslandPayload(state: IslandState, nowMs: number, event: 'update' | 'end' = 'update') {
+  const now = Math.floor(nowMs / 1000);
+  const contentState = { ...state, alertTitle: state.alertTitle ?? undefined, alertDetail: state.alertDetail ?? undefined, updatedAt: now - SWIFT_EPOCH_SEC };
+  const aps: Record<string, unknown> = { timestamp: now, event, 'content-state': contentState, 'stale-date': now + 30 * 60 };
+  if (event === 'end') aps['dismissal-date'] = now;
+  return { aps };
+}
+
 export class Apns {
   private jwt = { value: '', at: 0 };
   private sessions = new Map<string, ClientHttp2Session>();
@@ -45,7 +68,9 @@ export class Apns {
     this.sessions.set(host, s);
     return s;
   }
-  send(device: ApnsDevice, payload: unknown): Promise<ApnsResult> {
+  /** pushType 'liveactivity': cập nhật Dynamic Island, topic = bundle + ".push-type.liveactivity" (Apple). */
+  send(device: ApnsDevice, payload: unknown, pushType: 'alert' | 'liveactivity' = 'alert'): Promise<ApnsResult> {
+    const topic = pushType === 'liveactivity' ? `${device.topic}.push-type.liveactivity` : device.topic;
     const hosts = this.cfg.hosts ?? { prod: 'https://api.push.apple.com', sandbox: 'https://api.sandbox.push.apple.com' };
     const host = device.env === 'sandbox' ? hosts.sandbox : hosts.prod;
     return new Promise((resolve) => {
@@ -53,7 +78,7 @@ export class Apns {
       try {
         req = this.session(host).request({
           [constants.HTTP2_HEADER_METHOD]: 'POST', [constants.HTTP2_HEADER_PATH]: `/3/device/${device.token}`,
-          authorization: `bearer ${this.token()}`, 'apns-topic': device.topic, 'apns-push-type': 'alert', 'apns-priority': '10', 'content-type': 'application/json',
+          authorization: `bearer ${this.token()}`, 'apns-topic': topic, 'apns-push-type': pushType, 'apns-priority': '10', 'content-type': 'application/json',
         });
       } catch { resolve({ status: 0, dead: false }); return; }
       let status = 0, text = '';

@@ -31,6 +31,9 @@ export function ensureChatSchema(db: DatabaseSync) {
   CREATE TABLE IF NOT EXISTS image_strikes (uid TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (uid, day));
   CREATE TABLE IF NOT EXISTS devices (token TEXT PRIMARY KEY NOT NULL, uid TEXT NOT NULL, env TEXT NOT NULL, topic TEXT NOT NULL DEFAULT 'vn.megatech.tonghoppos', at TEXT NOT NULL);
   CREATE INDEX IF NOT EXISTS idx_devices_uid ON devices (uid);
+  CREATE TABLE IF NOT EXISTS live_activities (token TEXT PRIMARY KEY NOT NULL, uid TEXT NOT NULL, env TEXT NOT NULL, topic TEXT NOT NULL,
+    scope TEXT NOT NULL DEFAULT '', hide INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL);
+  CREATE INDEX IF NOT EXISTS idx_live_activities_uid ON live_activities (uid);
   CREATE TABLE IF NOT EXISTS blocks (uid TEXT NOT NULL, blocked_uid TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (uid, blocked_uid));
   CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY NOT NULL, msg_id TEXT NOT NULL, room_id TEXT NOT NULL, reporter_uid TEXT NOT NULL,
     reason TEXT NOT NULL, snapshot TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'mo', at TEXT NOT NULL, handled_at TEXT, handled_by TEXT,

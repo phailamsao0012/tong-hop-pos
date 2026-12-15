@@ -78,12 +78,12 @@ void test('máy chủ chat: nội quy, WS gửi/nhận/đang soạn/đã xem, t�
     res.end(JSON.stringify({ people: [{ uid: 'u1', name: 'Người Một', title: 'Sale', team: 'A' }, { uid: 'u2', name: 'Người Hai', title: null, team: 'A' }, { uid: 'u3', name: 'Người Ba', title: null, team: null }], teams: [{ key: 'wt_a', name: 'Team A', uids: ['u1', 'u2'], leaderUids: ['u1'] }] }));
   });
   // APNs giả (HTTP/2 không TLS): ghi lại yêu cầu, trả 410 cho thiết bị chết.
-  const pushes: { path: string; topic: string; body: string }[] = [];
+  const pushes: { path: string; topic: string; type: string; body: string }[] = [];
   const h2 = createH2((req, res) => {
     let body = '';
     req.on('data', (c: Buffer) => { body += c; });
     req.on('end', () => {
-      pushes.push({ path: String(req.headers[':path']), topic: String(req.headers['apns-topic']), body });
+      pushes.push({ path: String(req.headers[':path']), topic: String(req.headers['apns-topic']), type: String(req.headers['apns-push-type']), body });
       if (String(req.headers[':path']).includes('dead')) { res.writeHead(410); res.end('{"reason":"Unregistered"}'); } else { res.writeHead(200); res.end(); }
     });
   });
@@ -179,6 +179,24 @@ void test('máy chủ chat: nội quy, WS gửi/nhận/đang soạn/đã xem, t�
     assert.ok(pushes.every((p) => !p.path.includes('u1')));
     for (let i = 0; i < 50 && app.kho.devices('u3').length > 1; i++) await new Promise((r) => setTimeout(r, 20));
     assert.equal(app.kho.devices('u3').length, 1);
+
+    // Dynamic Island: u3 bật đảo ẩn tiền; web gửi số qua /noi-bo/dao → push liveactivity đúng topic, tiền bị che.
+    const dao = 'cd'.repeat(40);
+    assert.equal((await call('u3', '/api/live-activity', { body: { token: dao, env: 'sandbox', bundle: 'vn.megatech.tonghoppos.test', scope: 'Mọi POS', hide: true } })).status, 200);
+    const list = await (await fetch(`${base}/noi-bo/dao`, { headers: { [CHAT_SECRET_HEADER]: SECRET } })).json() as { activities: { uid: string; scope: string }[] };
+    assert.deepEqual(list.activities, [{ uid: 'u3', scope: 'Mọi POS' }]);
+    const st = { mode: 'revenue', headlineValue: '126 tr ₫', compactValue: '126tr', deltaText: '↗ +18%', primaryProgress: 0.68, primaryLabel: 'chốt Sale', secondaryProgress: 0.46, isWarning: false, saleText: '46%', cskhText: '38%', mktText: '3,2×' };
+    assert.equal((await fetch(`${base}/noi-bo/dao`, { method: 'POST', body: JSON.stringify({ state: st }) })).status, 403);
+    const daoOut = await (await fetch(`${base}/noi-bo/dao`, { method: 'POST', headers: { [CHAT_SECRET_HEADER]: SECRET }, body: JSON.stringify({ state: st }) })).json() as { sent: number };
+    assert.equal(daoOut.sent, 1);
+    const live = pushes.find((x) => x.path.endsWith(dao))!;
+    assert.equal(live.topic, 'vn.megatech.tonghoppos.test.push-type.liveactivity');
+    assert.equal(live.type, 'liveactivity');
+    const cs = JSON.parse(live.body).aps['content-state'];
+    assert.equal(cs.compactValue, '•••');
+    assert.equal(cs.deltaText, '');
+    assert.equal(cs.saleText, '46%');
+    assert.equal((await fetch(`${base}/noi-bo/dao`, { method: 'POST', headers: { [CHAT_SECRET_HEADER]: SECRET }, body: JSON.stringify({ state: { ...st, mode: 'la' } }) })).status, 400);
 
     // Nội bộ: thu hồi u2 → ngắt WS, vé cũ hết dùng được; sai khoá bị 403.
     assert.equal((await fetch(`${base}/noi-bo/thu-hoi`, { method: 'POST', body: '{"uid":"u2"}' })).status, 403);
