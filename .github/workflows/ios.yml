@@ -133,7 +133,7 @@ jobs:
           (cd "$OUT_DIR" && zip -qry Megatech-unsigned.ipa Payload && rm -rf Payload)
           # Chốt chặn (QA): bản thường chỉ được có widget Dynamic Island.
           LIST="$(unzip -l "$OUT_DIR/Megatech-unsigned.ipa")"
-          if grep 'Megatech.app/PlugIns/' <<<"$LIST" | grep -vq 'Megatech.app/PlugIns/MegatechWidget.appex/'; then echo "::error::Bản thường có PlugIns lạ"; exit 1; fi
+          if grep -E 'Megatech.app/PlugIns/[^/ ]' <<<"$LIST" | grep -vq 'Megatech.app/PlugIns/MegatechWidget.appex'; then echo "::error::Bản thường có PlugIns lạ"; exit 1; fi
           ls -l "$OUT_DIR"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
