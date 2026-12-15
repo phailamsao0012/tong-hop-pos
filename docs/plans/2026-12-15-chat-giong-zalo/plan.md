@@ -1,170 +1,266 @@
-# Plan: chat trong app giống Zalo (bản 2, theo ảnh thật, 15/12/2026)
+# Plan: chat trong app theo bản mẫu Z1–Z14 (bản 3, 15/12/2026)
 
-Anh Vũ 15/12 9h24: giao diện chat phải giống app Zalo trên điện thoại về bố cục, thao tác và vị trí nút. Chỉ khác màu: dùng xanh MEGATECH (#186932 → #7dbe34). Không dùng logo, biểu tượng, nhãn dán hay tên Zalo.
+Anh Vũ gửi bản mẫu HTML lúc 16h39, kèm lời: "nhìn người ta làm này, thế mới là làm chứ". Bản 3 lấy bản mẫu đó làm THIẾT KẾ CHUẨN, thay cho bản 1 và bản 2.
+Việc của tổ là chuyển ĐÚNG bản mẫu sang SwiftUI: kích thước, màu, khoảng cách, chữ và hiệu ứng lấy thẳng từ CSS/JS của file mẫu.
 
-Bản 1 bị anh chê "không giống tí nào" lúc 12h00. Bản 2 viết lại theo ảnh thật:
-- Mac chụp Zalo trên iPhone anh qua Phản chiếu iPhone, chỉ xem. Lúc 10h00 chụp Cloud của tôi. Lúc 14h12, sau khi anh bấm đồng ý, chụp thêm danh sách, phòng 1-1, phòng nhóm, nhấn giữ, trả lời và tuỳ chọn.
-- Ảnh đã che nằm ở Artifact riêng tư A4a2MDSfjyXrpyE356T6Ed. Ảnh gốc giữ trên Mac, KHÔNG đưa lên repo.
-- Số đo: ảnh 617px ≈ 440pt, sai ±2pt.
+- File mẫu nằm trong thư mục chung của dự án: `app-ios/mau-chat-zalo/mau-z1-z14-anh-gui-1512.html`. File này không đưa vào repo vì có tên và số điện thoại ảo trông như thật.
+- Ảnh chụp từng màn của bản mẫu nằm ở Artifact so sánh (link trong tin báo).
+- Màn mẫu rộng 390px, theo điểm iOS. Code dùng đúng các số này làm pt.
 
-## Đổi màu (giữ đúng chỗ dùng màu của Zalo, chỉ thay sắc)
+## Màu (lấy từ `:root` của mẫu)
 
-| Chỗ dùng | Zalo | App mình |
+| Biến | Giá trị | Dùng ở |
 |---|---|---|
-| Thanh trên (gradient ngang) | #4798F8 → #5BB7F2 | #186932 → #7DBE34 |
-| Mục chọn (tab dưới, chữ tiêu đề khối, công tắc, nút gửi) | #4A98FA | #2E8B3E |
-| Bong bóng của mình | nền #DBEFF9, viền 1pt #6FB4E5 | nền #E4F4D8, viền 1pt #8CC56B |
-| Nền phòng | #E9EDF2 | #E9EDF2 (giữ nguyên) |
-| Chữ phụ | #8A8A8E | #8A8A8E |
-| Viên mốc ngày | #D8D9DD, chữ trắng | giữ nguyên |
-| Vạch chia | #E5E5EA | giữ nguyên |
-| Đỏ (Xoá, Rời nhóm, chấm chưa đọc) | #E34D23 | giữ nguyên |
+| brand-start → brand-end | #186932 → #7DBE34 | Thanh trên Z1, Z2, Z12; đầu thẻ đơn |
+| brand-accent | #2E8B3E | Tab đang chọn, nút gửi, công tắc, nút ghi âm, @ |
+| bubble-own-bg / border | #E4F4D8 / #8CC56B | Bong bóng của mình |
+| room-bg | #E9EDF2 | Nền phòng, nền dải ghim |
+| text-secondary | #8A8A8E | Chữ phụ |
+| divider | #E5E5EA | Vạch chia |
+| danger | #E34D23 | Xoá, Rời nhóm, chấm chưa đọc, khẩn |
+| date-pill / status-pill | #D8D9DD / #D8DDE2 | Viên ngày, viên "Đã xem" |
+| pinned-row / section-gap | #FAFAFB / #F2F2F7 | Dòng ghim, dải ngăn khối |
 
-## Từng màn, đúng số đo
+Tất cả gom vào `ChatTheme.swift` (một chỗ duy nhất), để đổi màu không phải sửa từng màn.
 
-**Z1. Danh sách hội thoại**
-- Thanh trên gradient: bên trái là kính lúp + "Tìm kiếm" 17pt trắng mờ, không khung; bên phải là "+" trắng 22pt. Không có tiêu đề lớn.
-- Không có mã QR, vì app không có kết bạn bằng QR.
-- Tab "Ưu tiên | Khác" cao 44pt, chữ 16pt. Tab đang chọn chữ đen đậm, gạch 2pt. Tab còn lại #8A8A8E, có chấm đỏ 6pt khi có tin chưa đọc.
-  - Ưu tiên: phòng ghim, phòng 1-1, nhóm đang bật thông báo.
-  - Khác: phòng Hệ thống, nhóm đã tắt thông báo.
-- Dòng cao 72pt.
-  - Ảnh tròn 52pt, lề 16; nhóm dùng ảnh ghép.
-  - Tên 17pt; chưa đọc thì in đậm; nhóm có biểu tượng 2 người trước tên.
-  - Xem trước 15pt #8A8A8E, kiểu "Bạn: …" hoặc "Tên: …".
-  - Giờ 13pt xám bên phải.
-  - Chưa đọc: chấm đỏ 8pt, hoặc ô số "5+".
-  - Nhóm tắt thông báo: chuông gạch trước giờ, ô số xám #D2D6D8.
-  - Bị @: huy hiệu @ tròn xanh nhạt.
-- Dòng ghim nền #FAFAFB, ghim xám trước giờ. Vạch chia thụt bắt đầu từ mép chữ.
-- "+": menu trắng bo 12, rộng 195pt, mỗi dòng 50pt. Gồm: Tạo nhóm · Danh bạ · Cloud của tôi (phòng ghi chú riêng).
-- Vuốt trái một dòng, mỗi nút 78pt: Thêm #A0A3A9 (Ghim, Tắt thông báo, Ẩn) · Xoá #E34D23 (chỉ ẩn khỏi danh sách) · Chưa đọc #3981F6, đổi thành xanh MEGATECH.
-- Tab dưới của app giữ 5 mục như hiện tại. Mục đang chọn tô màu xanh như Zalo.
+## Từng màn (giá trị CSS → SwiftUI)
 
-**Z2. Thanh trên trong phòng**
-- Gradient liền với thanh trạng thái, chữ trắng.
-- "<", tên 17pt đậm canh trái. Dòng phụ 13pt: lần đầu là "Bấm để xem thông tin", sau 2 giây đổi thành "N thành viên" (nhóm) hoặc "Vừa truy cập" (1-1).
-- Bấm vào tên thì mở trang tuỳ chọn.
-- Nút bên phải:
-  - Nhóm: kính lúp · ≡.
-  - 1-1: gọi thoại · kính lúp · ≡. Nút gọi mở cuộc gọi điện thoại thường, vì app không có gọi trong app.
-- Bỏ nút "i" và cách canh giữa hiện tại.
+**Z1. Danh sách** (`ChatList.swift`)
+- Thanh trên: gradient ngang, hàng cao 44, lề 14/12.
+  - Bên trái: kính lúp và ô "Tìm kiếm" 16pt, chữ gợi ý trắng 78%, không khung.
+  - Bên phải: nút "+" 34×34.
+- Menu "+": rộng 195, bo 12, bóng 0 10 30 (20%), mỗi dòng 50 cao, chữ 16. Gồm Tạo nhóm · Danh bạ · Cloud của tôi. Mở có hiệu ứng nảy 0,14s.
+- Tab "Ưu tiên | Khác": cao 44, lề 16, cách nhau 24, chữ 15,5.
+  - Tab chọn: chữ đậm 600, gạch đen 2pt.
+  - Tab kia có chấm đỏ 6pt.
+- Dòng cao 72, lề 16, cách 12. Vạch chia từ x=80.
+  - Ảnh 52. Nhóm dùng ảnh ghép: 3 chấm 28 và ô số 26.
+  - Tên 16,5; chưa đọc thì đậm 600. Nhóm có biểu tượng 2 người.
+  - Giờ 12,5.
+  - Xem trước 14,5; chưa đọc thì đậm 500, màu #222.
+  - Chưa đọc:
+    - viên đỏ cao 18, rộng tối thiểu 24, chữ 11;
+    - tắt thông báo thì viên #D2D6D8;
+    - được @ thì vòng 19 màu xanh.
+- Vuốt trái: 3 nút, mỗi nút rộng 74, chữ 12,5.
+  - Thêm #A0A3A9: Ghim / Tắt thông báo / Ẩn.
+  - Xoá #E34D23.
+  - Đã đọc / Chưa đọc: màu accent.
+- Tab dưới: giữ 5 tab hiện có của app. Mẫu ghi Tổng quan, Đơn hàng, Kho hàng… nhưng đó là tab của web khác. Chỉ lấy kiểu của mẫu:
+  - cao 66, chữ 10,5;
+  - tab chọn màu accent;
+  - huy hiệu đỏ 16 trên tab Tin nhắn.
+- Cần máy chủ chat: KHÔNG. Ẩn trò chuyện lưu trên máy.
+
+**Z2. Thanh trên trong phòng** (`ChatRoom.swift`)
+- Hàng cao 44 dưới thanh trạng thái, gradient.
+- Tên 16,5 đậm 700, đổ bóng chữ nhẹ.
+- Dòng phụ 12,5, trắng 88%:
+  - lúc vào phòng ghi "Bấm để xem thông tin";
+  - sau 2,5 giây đổi thành "N thành viên" (nhóm) hoặc "Vừa truy cập" (1-1).
+- Nút phải 34×34, cách nhau 4:
+  - phòng 1-1: gọi · tìm · ≡;
+  - phòng nhóm: tìm · ≡.
+- Bấm vào tên hoặc ≡ thì mở Z12.
+- Nút gọi mở cuộc gọi điện thoại thường.
+- Cần máy chủ: KHÔNG. "Vừa truy cập" lấy từ kết nối socket sẵn có.
 
 **Z3. Bong bóng**
-- Người khác: nền trắng, bo 14, đệm 12/8, chữ 17pt.
-  - Ảnh 32pt chỉ ở tin ĐẦU cụm.
-  - Ở nhóm, tên 13pt nằm TRONG bong bóng, mỗi người một màu riêng (băm theo mã người).
-  - Tin sau trong cùng cụm cách 4pt, không ảnh, không tên.
-- Giờ 11pt chỉ ở tin cuối cụm, nằm trong bong bóng.
-- Của mình: nền xanh lá nhạt, viền 1pt, canh phải. Dưới tin cuối của mình có viên 11pt nền #D8DDE2: "✓ Đã gửi" → "✓✓ Đã nhận" → "Đã xem".
-- Mốc ngày: viên #D8D9DD, chữ trắng 13pt, giữa màn.
-- Thả tim: nút tròn trắng 22pt ở góc dưới phải tin cuối nhận được. Bỏ nút tim đang hiện ở mọi bong bóng.
-- Tin ảnh/link/thẻ đơn: nút chuyển tiếp nhanh tròn trắng 30pt nằm cạnh tin.
-- Tin hệ thống (nhắc hẹn, thêm người): thẻ trắng bo 12, gần hết chiều ngang.
+- Nền phòng: đệm 10/10/14. Tin cách nhau 8; tin cùng cụm cách 3.
+- Ảnh đại diện 32, chỉ ở tin đầu cụm. Cột tin rộng tối đa 76%.
+- Bong bóng:
+  - bo 14, đệm 8/12, chữ 16, dòng 1,38;
+  - bóng 0 1 2 (5%).
+- Tên người gửi 12,5, đậm 600, nằm trong bong bóng, mỗi người một màu cố định.
+- Giờ 11, chỉ ở tin cuối cụm.
+- Bong bóng của mình: nền #E4F4D8, viền 1pt #8CC56B.
+- Viên trạng thái dưới tin cuối của mình: chữ 11 đậm 600, đệm 2/8, bo 10, nền #D8DDE2.
+- Viên ngày: chữ 12, đệm 4/12, bo 12, nằm giữa.
+- Nút tim 22 viền #D4D4D8, đặt góc dưới phải (−4, −10) của tin cuối nhận được. Đã thả thì hiện chip cảm xúc.
+- Nút chuyển tiếp 30 ở cạnh tin ảnh và thẻ đơn.
+- Tin đã thu hồi: chữ nghiêng 14,5, màu xám.
+- Thẻ hệ thống (nhắc hẹn): bo 12, đệm 14/16, tiêu đề 16 đậm, nút viên 34 rộng 78%.
+- Cần máy chủ:
+  - Cảm xúc, thu hồi: ĐÃ CÓ.
+  - "Đã gửi" và "Đã xem": ĐÃ CÓ (da-xem).
+  - "Đã nhận": CẦN THÊM, máy nhận báo đã tới.
 
 **Z4. Thanh nhập**
-- Hàng trắng phẳng cao 48pt, vạch trên #E5E5EA.
-- Thứ tự: mặt cười 26pt (lề 12) · "Tin nhắn" 17pt #A0A0A5 không khung · ••• 22 · micro 22 · ảnh 24. Ba nút phải cách nhau 22pt, lề phải 12.
-- Có chữ thì ba nút phải đổi thành nút gửi xanh.
-- Mặt cười, •••, micro mở bảng cao 300pt thay chỗ bàn phím. Nút đang mở tô xanh.
+- Cao 50, lề 12, cách 10, vạch trên.
+- Ô chữ 16,5, gợi ý #A0A0A5, không khung.
+- Ba nút phải cách 18: ••• · micro · ảnh.
+- Có chữ thì 3 nút ẩn, hiện nút gửi màu accent.
+- Nút đang mở bảng tô màu accent.
+- Cần máy chủ: KHÔNG.
 
 **Z5. Bảng •••**
-- Lưới 4 cột × 2 hàng, vòng tròn 50pt có gradient nhẹ, biểu tượng trắng, chữ 13pt dưới vòng cách 6pt. Hàng cách 24pt, hàng đầu cách mép trên 20pt.
-- Giữ vị trí và màu từng ô theo Zalo, đổi nội dung sang việc app làm được:
-  - Hàng 1: Vị trí → Thẻ đơn (#EB968F) · Tài liệu (#4C64CF) · Nhắc hẹn (#CE5E71) · Tin nhắn nhanh (#366CC7).
-  - Hàng 2: Danh thiếp nhân viên (#5498D6) · Báo khẩn @Sếp (#80C990 đổi thành đỏ) · 2 ô còn lại để trống.
-- Báo khẩn: tin có cờ khẩn. Máy chủ chat gửi thông báo mức time-sensitive và bật đảo động "@SẾP · TIN KHẨN". Mỗi người tối đa 3 lần mỗi giờ.
+- Ngăn kéo cao 278, mở trong 0,2s, thay chỗ bàn phím.
+- Lưới 4 cột, đệm 20/14, hàng cách 22, cột cách 8.
+- Vòng tròn 50 có gradient dọc, bóng 0 3 8 (12%). Chữ 12.
+- Thứ tự và màu theo mẫu:
+  - Thẻ đơn #F4A9A3→#EB968F
+  - Tài liệu #647CE2→#4C64CF
+  - Nhắc hẹn #DC7688→#CE5E71
+  - Tin nhắn nhanh #4D83DC→#366CC7
+  - Danh thiếp #6EAEE5→#5498D6
+  - Báo khẩn @Sếp #F06449→#E34D23
+- Cần máy chủ:
+  - Tài liệu: ĐÃ CÓ (tep).
+  - Thẻ đơn, Nhắc hẹn, Báo khẩn: CẦN THÊM (xem Z14 và phần máy chủ).
+  - Tin nhắn nhanh, Danh thiếp: KHÔNG, lưu trên máy và lấy từ danh bạ.
 
 **Z6. Bảng cảm xúc**
-- Hàng tab cao 40pt, nền #FBFBFB, mỗi ô 32pt. Ô đang chọn là viên #ECEDEF bo 8.
-- Các tab: Gần đây · Mặt cười · Cử chỉ · Đồ vật · Ký hiệu. Không có nhãn dán.
-- Tiêu đề nhóm 14pt xám, lề 14. Lưới emoji 8 cột (app không có nhãn dán nên không dùng lưới 4 cột nhãn dán lớn).
+- Hàng tab cao 40, nền #FBFBFB. Mỗi tab cao 30, bo 8, chữ 12,5. Tab chọn nền #ECEDEF.
+- Các tab: Gần đây · Mặt cười · Cử chỉ · Đồ vật · Ký hiệu.
+- Tiêu đề nhóm 13. Lưới 8 cột, ô cao 38, emoji 24.
+- Cần máy chủ: KHÔNG.
 
 **Z7. Ghi âm**
-- Bảng cao 300pt.
-  - Chữ "Bấm hoặc bấm giữ để ghi âm" 15pt, cách mép trên 50pt.
-  - Nút tròn 80pt xanh, micro trắng.
-  - Công tắc viên thuốc 310×34 nền #F2F2F2, cách đáy 40pt: "Gửi bản ghi âm" | "Gửi dạng văn bản". Ô "văn bản" làm sau; hiện nay ô đó mờ.
-- Cách ghi:
-  - Bấm giữ thì thả tay là gửi, vuốt lên là huỷ.
-  - Bấm một lần thì ghi đến khi bấm dừng, rồi nghe lại trước khi gửi.
-- Mỗi tin tối đa 2 phút, định dạng m4a, đi qua đường gửi file sẵn có. Máy chủ chat nhận thêm `audio/mp4`.
-- Bong bóng thoại: nút phát, sóng âm, số giây.
-- Xin quyền micro ở lần đầu ghi.
+- Thân bảng đệm 34/16/26, xếp dọc giãn đều.
+- Chữ 14,5 đậm 500.
+- Nút 78 màu accent, bóng xanh.
+- Khi đang ghi:
+  - nút đổi đỏ, phóng 1,08 lần;
+  - có quầng 10pt đỏ 20%.
+- Công tắc rộng 290, cao 34, bo 17, nền #F2F2F2. Ô "Gửi dạng văn bản" mờ, làm sau.
+- Bong bóng thoại:
+  - rộng tối thiểu 175;
+  - nút phát 30 màu accent;
+  - 14 thanh sóng rộng 3, cách nhau 2,5, thanh đã phát đậm hẳn;
+  - số giây 12.
+- Cần máy chủ: CẦN THÊM, chỉ cho máy chủ nhận file `audio/mp4`. File đi đường gửi tep sẵn có.
 
-**Z8. Nhấn giữ một tin**
-- Nền tối, tin được nhấc lên.
-- Hàng cảm xúc: thẻ trắng cao 44pt gồm ❤️👍😆😮😭😡 và "+".
-- Lưới thao tác 4 cột, biểu tượng màu 28pt, chữ 14pt, mỗi hàng 76pt. Giữ đúng vị trí theo Zalo, bỏ ô app không có:
-  - Hàng 1: Trả lời (tím) · Chuyển tiếp · Lưu Cloud của tôi · Thu hồi (cam, chỉ tin của mình).
-  - Hàng 2: Sao chép · Ghim (cam) · Nhắc hẹn · Chọn nhiều.
-  - Hàng 3: Tạo tin nhắn nhanh · Chi tiết · Xoá (đỏ, chỉ xoá phía mình).
-  - Bỏ ô Dịch & Đọc văn bản.
+**Z8. Nhấn giữ**
+- Nền tối 58%, mờ 2pt.
+- Tin nổi lên: rộng tối đa 82%, bo 14, đệm 10/14, chữ 15,5, bóng 0 8 24.
+- Hàng cảm xúc:
+  - thẻ trắng cao 44, bo 12, bóng;
+  - gồm ❤️👍😆😮😭😡, mỗi emoji 24, phóng 1,22 lần khi chạm;
+  - nút "+" tròn 28.
+- Lưới 4 cột: bo 14, đệm 10/6, ô cao 68, biểu tượng màu, chữ 12. Thứ tự theo mẫu:
+  - Trả lời · Chuyển tiếp · Lưu Cloud · Sao chép
+  - Ghim · Nhắc hẹn · Chọn nhiều · Tin nhanh
+  - Chi tiết · Xoá (đỏ). Thu hồi chỉ hiện với tin của mình.
+- Cần máy chủ:
+  - Ghim, Thu hồi, Cảm xúc: ĐÃ CÓ.
+  - Lưu Cloud: CẦN phòng "Cloud của tôi" (phòng riêng 1 người).
+  - Xoá phía mình: CẦN THÊM cột ẩn theo người.
+  - Chuyển tiếp: KHÔNG, app gửi lại tin.
 
-**Z9. Đang trả lời**
-- Vuốt phải một tin, hoặc bấm Trả lời, thì thanh trích dẫn hiện trên ô nhập.
-- Thanh trích dẫn: nền #F8F8F8 cao 44pt, vạch xanh 3pt bên trái, tên 14pt đậm, 1 dòng 13pt xám, nút X bên phải.
-- Ở nhóm, ô nhập tự gắn "@Tên" màu xanh.
-- Bong bóng có trích dẫn hiện khối trích bên trong bong bóng.
+**Z9. Trả lời**
+- Thanh trích dẫn cao 44, nền #F8F8F8, lề 12, cách 10.
+- Vạch accent 3×28, bo 2.
+- Tên 13,5 đậm 700, nội dung 12,5 xám một dòng.
+- Nút ✕.
+- Ở nhóm, ô nhập tự gắn "@Tên" màu accent.
+- Trong bong bóng có trích dẫn:
+  - viền trái 3pt;
+  - nền đen 4%, đệm 4/8, bo 4, chữ 13.
+- Cần máy chủ: ĐÃ CÓ (reply_to).
 
-**Z10. Dải ghim đầu phòng**
-- Thẻ trắng nổi bo 10, có bóng, cách mép 6pt, cao 62pt.
-  - Bên trái: biểu tượng bong bóng xanh 20pt.
-  - Giữa: nội dung 16pt và dòng "Tin nhắn của …" 13pt xám.
-  - Bên phải: viên "+N ∨" viền xám.
-- Bấm "+N ∨" thì mở 2 thẻ "Nhắc hẹn sắp tới" và "Danh sách ghim" trên nền tối 55%, có nút "Thu gọn ∧".
-- Máy chủ chat thêm bảng `pins` (SQLite trên PC).
+**Z10. Dải ghim**
+- Khung đệm 6/6/2 trên nền phòng.
+- Thẻ:
+  - cao 58, bo 10, bóng 0 2 8 (8%);
+  - đệm 0/10/0/12;
+  - biểu tượng bong bóng accent;
+  - dòng 1 cỡ 15 đậm 500, dòng 2 cỡ 12,5 xám.
+- Vạch 1×28, rồi viên "+N ∨" cao 26, viền #D1D5DB, chữ 12.
+- Bấm vào thì mở lớp phủ tối 55%, gồm:
+  - thẻ "Nhắc hẹn sắp tới";
+  - thẻ "Danh sách ghim" (đầu thẻ chữ 14,5 đậm, mỗi dòng đệm 10/14);
+  - nút "Thu gọn ∧" chữ trắng.
+- Cần máy chủ: Ghim ĐÃ CÓ. Nhắc hẹn CẦN THÊM.
 
-**Z11. Gõ "@" trong nhóm**
-- Bảng gợi ý tên hiện ngay trên thanh nhập. Chờ anh chụp bảng này từ iPhone (Mac gõ từ bàn phím không bật được bảng); trong lúc chờ, theo bố cục dòng thành viên ở Z12.
+**Z11. Gõ @**
+- Bảng gợi ý ngay trên thanh nhập: cao tối đa 180, bóng hướng lên.
+- Mỗi dòng cao 48, gồm ảnh và tên.
+- Chọn tên thì chèn "@Tên " màu accent.
+- Cần máy chủ: KHÔNG, lấy danh sách thành viên sẵn có. Báo người được @ thì CẦN THÊM, vì đẩy thông báo riêng cho người đó.
 
-**Z12. Trang tuỳ chọn (đẩy sang, không phải sheet)**
-- Nhóm:
-  - Ảnh ghép 70pt, tên 20pt đậm.
-  - 4 nút tròn xám 40pt, chữ 13pt: Tìm tin nhắn · Thêm thành viên · Quản lý nhóm · Tắt thông báo.
-  - Khối Ảnh, file, link: dải 5 ô 70pt.
-  - Mỗi dòng cao 56pt. Giữa các khối có dải #F2F2F7 cao 8pt.
-  - Thứ tự dòng: Thành viên · Tin ghim | Ẩn trò chuyện | Xoá lịch sử (đỏ) · Rời nhóm (đỏ).
+**Z12. Tuỳ chọn** (mở trang mới, trượt 0,26s)
+- Đầu trang:
+  - đệm 20/16/18;
+  - ảnh 70 (nhóm dùng ảnh ghép 36);
+  - tên 19 đậm 700.
+- Hàng nút nhanh: mỗi nút rộng 78, vòng 40 nền #F2F2F7, chữ 12.
+  - Nhóm: Tìm tin nhắn · Thêm thành viên · Quản lý nhóm · Tắt thông báo.
+  - 1-1: Tìm tin nhắn · Trang cá nhân · Tắt thông báo.
+  - Đang tắt thông báo thì vòng đổi nền #E4F4D8.
+- Khối cách nhau 8. Tiêu đề khối 13 đậm, màu accent.
+- Dải ảnh/file/link: mỗi ô 66, bo 6.
+- Dòng cao 54, đệm 10/16, chữ 16, vạch chia từ x=52. Rời nhóm và Xoá lịch sử màu đỏ.
+- Công tắc kiểu iOS 48×28, bật màu accent.
 - Thành viên:
-  - Tab Tất cả / Trưởng và phó.
-  - Dòng 70pt, ảnh 48pt. Trưởng nhóm có chìa khoá vàng. Vai trò 14pt xám.
-- Quản lý nhóm (chỉ trưởng hoặc phó):
-  - Tiêu đề khối 13pt màu xanh, công tắc xanh.
-  - Quyền: đổi tên, ghim, thêm người.
+  - tab Tất cả / Trưởng và phó;
+  - dòng cao 68;
+  - chìa khoá vàng #FACC15 cỡ 18 ở góc ảnh của trưởng nhóm.
+- Quản lý nhóm:
+  - công tắc Đổi tên & ảnh · Ghim tin · Thêm thành viên mới · Chế độ phê duyệt;
   - "Giải tán nhóm" màu đỏ.
-- 1-1:
-  - 3 nút: Tìm tin nhắn · Trang cá nhân (hồ sơ nhân viên) · Tắt thông báo.
-  - Dòng "Nhóm chung".
+- Cần máy chủ:
+  - Thành viên, trưởng nhóm: ĐÃ CÓ.
+  - Phó nhóm, các quyền, chế độ phê duyệt, giải tán: CẦN THÊM.
+  - Ảnh/file/link: CẦN một đường lấy file của phòng.
 
 **Z13. Tìm trong phòng**
-- Thanh trên đổi sang trắng: "<" và ô viên thuốc #F2F2F7 cao 34pt, bo 17pt, "Tìm tin nhắn". Con trỏ vào ô ngay.
-- Thanh nhập đổi thành thanh công cụ cao 48pt.
-  - Bên trái: lọc theo người, lọc theo ngày (22pt, cách nhau 24).
-  - Bên phải: ∨ ∧ (18pt, cách nhau 28).
-- Nhảy tới tin khớp ngay trong phòng, tô vàng chữ khớp. Máy chủ thêm tham số `from` và `date`.
+- Thanh trên trắng cao 44.
+- Ô tìm viên thuốc cao 34, bo 17, nền #F2F2F7, chữ 15,5. Có số "1/3" chữ 12.
+- Thanh đáy cao 50, đệm 18.
+  - Trái: lọc theo người, lọc theo ngày, cách 22.
+  - Phải: ∨ ∧.
+- Chữ khớp tô #FDE047. Kết quả đang chọn tô #FB923C, chữ trắng.
+- Cần máy chủ: tìm ĐÃ CÓ. Lọc theo người và theo ngày CẦN THÊM tham số.
 
 **Z14. Thẻ đơn**
-- Thẻ trắng bo 12 trong luồng tin. Gồm mã đơn, trạng thái, giá trị, người lên đơn.
-- Bấm thẻ thì mở trang đơn. Số lấy lúc mở thẻ, theo quyền của người xem.
+- Thẻ rộng 248, bo 12, viền #E5E7EB.
+- Đầu thẻ: gradient, chữ 12,5 đậm, viên trạng thái nền trắng 22%.
+- Thân thẻ:
+  - giá trị 17 đậm;
+  - dòng phụ 12,5: Người lên đơn · giờ.
+- Chân thẻ: "Xem chi tiết đơn →" chữ 13, màu accent.
+- Cần máy chủ: CẦN THÊM.
+  - Tin kiểu `don` chỉ lưu mã đơn.
+  - App gọi web tổng lấy số khi hiện thẻ, theo quyền người xem.
+  - Đặt tên đúng luật: "Người lên đơn", không gọi là doanh thu.
 
-## Thứ tự làm và cách kiểm
+**Báo khẩn @Sếp**
+- Bong bóng khẩn: viền 1,5 màu #E34D23, nền #FEF2F2.
+- Nhãn "BÁO KHẨN · @SẾP": chữ 10,5, nền đỏ.
+- Đảo động hiện chế độ tin khẩn; đã làm ở đợt Dynamic Island.
+- Cần máy chủ: CẦN THÊM.
+  - Cột `urgent` trên tin nhắn.
+  - Đẩy thông báo time-sensitive cho sếp, gửi kèm liveactivity.
+  - Mỗi người tối đa 3 lần mỗi giờ.
 
-| Đợt | Màn | Anh xem |
-|---|---|---|
-| 1 | Z2 thanh trên, Z3 bong bóng, Z4 thanh nhập, Z5 bảng ••• | Cài M Test lên iPhone anh + Artifact ảnh máy ảo cạnh ảnh Zalo đã che |
-| 2 | Z1 danh sách, Z12 tuỳ chọn, Z13 tìm | Như trên |
-| 3 | Z8 nhấn giữ, Z9 trả lời, Z10 dải ghim, Z11 @, Z6 cảm xúc | Như trên |
-| 4 | Z7 ghi âm, Z14 thẻ đơn, Báo khẩn | PC đổi bản máy chủ chat |
+## Phần máy chủ chat cần thêm (PC, SQLite, không đụng Cloudflare)
+1. Tin kiểu `don` (mã đơn) và cột `urgent`.
+2. Bảng `reminders` (nhắc hẹn), đến giờ thì gửi tin hệ thống.
+3. Cột ẩn theo người (xoá phía mình).
+4. Phòng "Cloud của tôi".
+5. Trạng thái "Đã nhận".
+6. Nhận file `audio/mp4`.
+7. Vai phó nhóm, quyền nhóm, chế độ phê duyệt, giải tán.
+8. Đường `/api/phong/:id/tep` (ảnh, file, link của phòng).
+9. Tìm kèm `from` và `date`.
+
+Mỗi mục đều có test. Chỉ thêm cột, không sửa dữ liệu cũ. Khi lên bản, PC đổi máy chủ chat.
+
+## Thứ tự làm
+
+| Đợt | Phần app | Phần máy chủ | Anh xem |
+|---|---|---|---|
+| 1 | ChatTheme, Z2, Z3, Z4, Z5 (Tài liệu), Z6 | Không | Cài M Test lên iPhone, gửi Artifact so ảnh app với ảnh bản mẫu |
+| 2 | Z1, Z12 (phần đã có), Z13 | Mục 8, 9 | Như trên |
+| 3 | Z8, Z9, Z10, Z11 | Mục 3, 4, 5 | Như trên |
+| 4 | Z7, Z14, Báo khẩn, Nhắc hẹn, Quản lý nhóm | Mục 1, 2, 6, 7 | PC đổi bản máy chủ chat |
 
 Mỗi đợt xong khi:
-- CI iOS xanh, gồm build và preview;
-- ảnh máy ảo ChatStore.demo đặt cạnh ảnh Zalo đã che, lệch không quá 2pt ở các số đo trên.
+- CI iOS xanh;
+- ảnh máy ảo (ChatStore.demo, tên ảo) đặt cạnh ảnh bản mẫu cùng màn, lệch không quá 2pt ở các số trên.
 
-## Chi phí, rủi ro
-- Cloudflare: không đổi gì.
-- Máy chủ chat trên PC có thêm:
-  - bảng `pins`;
-  - cột `urgent` trên `messages` (chỉ thêm cột);
-  - file ghi âm, khoảng 1 MB mỗi phút.
-- Repo công khai: không ảnh Zalo thật, không tên người thật, số trên ảnh là số ảo.
-- Chức năng Zalo app không có thì bỏ ô đó và giữ nguyên chỗ các ô còn lại: QR, Thêm bạn, Lịch, Dịch, Bảng tin, Link nhóm, gọi video.
+## Không làm
+- Không chép tên hoặc số điện thoại ảo của bản mẫu vào repo. Dữ liệu demo dùng bộ tên ảo riêng của app.
+- Không đổi 5 tab dưới của app.
+- Không gọi video.
+- Không dịch tin.
