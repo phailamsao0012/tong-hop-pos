@@ -20,7 +20,6 @@ struct MegatechApp: App {
         // MEGATECH_NAV_RESET=1: bỏ tab, kỳ, POS, nhóm đơn và đường đi đã nhớ (như sau khi đăng xuất), để máy ảo quay video
         // đổi kỳ, POS từ trạng thái mặc định (đoạn 9-ky-pos của "iOS preview").
         if ProcessInfo.processInfo.environment["MEGATECH_NAV_RESET"] == "1" { NavMemory.reset() }
-        if IslandCenter.demoMode != nil { Task { @MainActor in await IslandCenter.shared.startDemo() } }
         #endif
         // Mốc thời gian lúc mở app (chỉ bản Debug ghi log "[MOC] …", kế hoạch 1.2): code của app bắt đầu chạy.
         LaunchClock.mark("bat-dau")
@@ -70,6 +69,8 @@ struct MegatechApp: App {
             .task { auth.lock = lock; await auth.start() }
             .onChange(of: phase, initial: true) { _, p in
                 lock.phaseChanged(p, signedIn: auth.state == .signedIn)
+                // Cờ chụp đảo số ảo (bản Debug): Activity.request chỉ chạy khi app đang hiện, nên gọi lúc phase active.
+                if p == .active, IslandCenter.demoMode != nil { Task { await IslandCenter.shared.startDemo() } }
                 BiometricPrompt.shared.sceneChanged(active: p == .active, background: p == .background)
                 // Rời app: bỏ số tải trước lúc hộp Face ID đang hiện (nếu còn), quay lại phải Face ID và tải lại.
                 if p == .background { UnlockPrefetch.shared.discard() }

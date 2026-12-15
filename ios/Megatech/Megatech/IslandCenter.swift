@@ -8,6 +8,7 @@ import ActivityKit
     static let shared = IslandCenter()
     static let enabledKey = "thp_island_on"
     private var hide = false
+    private var demoStarted = false
     private var tokenTask: Task<Void, Never>?
     private var lastToken: (hex: String, scope: String, hide: Bool)?
 
@@ -37,7 +38,10 @@ import ActivityKit
     }
 
     func startDemo() async {
-        guard let m = Self.demoMode, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        guard let m = Self.demoMode else { return }
+        let on = ActivityAuthorizationInfo().areActivitiesEnabled
+        pushLog("island demo \(m) bat=\(on) dang co=\(Activity<MegatechActivityAttributes>.activities.count)")
+        if demoStarted { return }
         var s = MegatechActivityAttributes.ContentState.sample
         s.updatedAt = .now
         switch m {
@@ -52,8 +56,14 @@ import ActivityKit
         default: break
         }
         await endAll()
-        _ = try? Activity.request(attributes: MegatechActivityAttributes(posScope: "Mọi POS"),
-                                  content: ActivityContent(state: s, staleDate: nil), pushType: nil)
+        do {
+            _ = try Activity.request(attributes: MegatechActivityAttributes(posScope: "Mọi POS"),
+                                     content: ActivityContent(state: s, staleDate: nil), pushType: nil)
+            demoStarted = true
+            pushLog("island demo da bat")
+        } catch {
+            pushLog("island demo loi: \(error)")
+        }
     }
 
     func update(_ n: Numbers, hideMoney: Bool) async {
