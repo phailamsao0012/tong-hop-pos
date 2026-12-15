@@ -68,6 +68,8 @@ import ActivityKit
 
     func update(_ n: Numbers, hideMoney: Bool) async {
         guard Self.demoMode == nil else { return }
+        // Lượt chụp CI (MEGATECH_TOUR): không bật Live Activity, để màn Hôm nay chạy đúng nhịp như trước khi có đảo.
+        guard ProcessInfo.processInfo.environment["MEGATECH_TOUR"]?.isEmpty != false else { return }
         guard enabled, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let state = Self.state(n, hideMoney: hideMoney)
         // Đổi "Ẩn số tiền": báo máy chủ để số đẩy khi app đóng cũng che tiền.
