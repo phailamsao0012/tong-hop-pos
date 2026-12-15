@@ -20,6 +20,7 @@ struct MegatechApp: App {
         // MEGATECH_NAV_RESET=1: bỏ tab, kỳ, POS, nhóm đơn và đường đi đã nhớ (như sau khi đăng xuất), để máy ảo quay video
         // đổi kỳ, POS từ trạng thái mặc định (đoạn 9-ky-pos của "iOS preview").
         if ProcessInfo.processInfo.environment["MEGATECH_NAV_RESET"] == "1" { NavMemory.reset() }
+        if IslandCenter.demoMode != nil { Task { @MainActor in await IslandCenter.shared.startDemo() } }
         #endif
         // Mốc thời gian lúc mở app (chỉ bản Debug ghi log "[MOC] …", kế hoạch 1.2): code của app bắt đầu chạy.
         LaunchClock.mark("bat-dau")

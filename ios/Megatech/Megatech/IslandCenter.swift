@@ -26,7 +26,38 @@ import ActivityKit
         var scope: String
     }
 
+    /// MEGATECH_DEMO_ISLAND=revenue|shift|alert|chat (chỉ bản Debug): bật đảo bằng số ảo để chụp ảnh trước/sau,
+    /// không đọc số thật, không gửi token lên máy chủ; số thật từ tab Hôm nay không ghi đè.
+    static var demoMode: String? {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["MEGATECH_DEMO_ISLAND"]
+        #else
+        return nil
+        #endif
+    }
+
+    func startDemo() async {
+        guard let m = Self.demoMode, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        var s = MegatechActivityAttributes.ContentState.sample
+        s.updatedAt = .now
+        switch m {
+        case "shift":
+            s.mode = .shift; s.headlineValue = "42 đơn"; s.compactValue = "42"; s.deltaText = "↗ +6"
+            s.primaryProgress = 0.55; s.primaryLabel = "ca chiều"
+        case "alert":
+            s.mode = .alert; s.isWarning = true; s.saleText = "36%"; s.secondaryProgress = 0.36
+            s.alertTitle = "Chốt Sale dưới 40%"; s.alertDetail = "Team A · 36% · cần thêm 9 đơn"
+        case "chat":
+            s.mode = .chat; s.alertTitle = "Leader Team A (ảo)"; s.alertDetail = "@Sếp duyệt gấp đơn hoàn #A-1029"
+        default: break
+        }
+        await endAll()
+        _ = try? Activity.request(attributes: MegatechActivityAttributes(posScope: "Mọi POS"),
+                                  content: ActivityContent(state: s, staleDate: nil), pushType: nil)
+    }
+
     func update(_ n: Numbers, hideMoney: Bool) async {
+        guard Self.demoMode == nil else { return }
         guard enabled, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let state = Self.state(n, hideMoney: hideMoney)
         // Đổi "Ẩn số tiền": báo máy chủ để số đẩy khi app đóng cũng che tiền.
