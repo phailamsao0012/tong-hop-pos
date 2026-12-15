@@ -7,7 +7,9 @@ import ActivityKit
 @MainActor final class IslandCenter {
     static let shared = IslandCenter()
     static let enabledKey = "thp_island_on"
+    private var hide = false
     private var tokenTask: Task<Void, Never>?
+    private var lastToken: (hex: String, scope: String, hide: Bool)?
 
     var enabled: Bool {
         get { UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true }
@@ -27,6 +29,9 @@ import ActivityKit
     func update(_ n: Numbers, hideMoney: Bool) async {
         guard enabled, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let state = Self.state(n, hideMoney: hideMoney)
+        // Đổi "Ẩn số tiền": báo máy chủ để số đẩy khi app đóng cũng che tiền.
+        if let t = lastToken, t.hide != hideMoney { lastToken?.hide = hideMoney; await PushCenter.shared.uploadActivityToken(t.hex, scope: t.scope, hide: hideMoney) }
+        hide = hideMoney
         let content = ActivityContent(state: state, staleDate: Date.now.addingTimeInterval(30 * 60))
         if let a = Activity<MegatechActivityAttributes>.activities.first {
             if a.attributes.posScope == n.scope {
@@ -53,7 +58,9 @@ import ActivityKit
         tokenTask = Task {
             for await data in a.pushTokenUpdates {
                 let hex = data.map { b in let h = String(b, radix: 16); return h.count == 1 ? "0" + h : h }.joined()
-                await PushCenter.shared.uploadActivityToken(hex, scope: a.attributes.posScope)
+                let hide = await MainActor.run { self.hide }
+                await MainActor.run { self.lastToken = (hex, a.attributes.posScope, hide) }
+                await PushCenter.shared.uploadActivityToken(hex, scope: a.attributes.posScope, hide: hide)
             }
         }
     }

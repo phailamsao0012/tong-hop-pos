@@ -52,7 +52,7 @@ import UserNotifications
 
     /// Token Live Activity (Dynamic Island): route riêng để máy chủ không gửi tin thường vào token này. Máy chủ chưa có route
     /// (404) thì bỏ qua: đảo vẫn cập nhật khi app mở.
-    func uploadActivityToken(_ hex: String, scope: String) async {
+    func uploadActivityToken(_ hex: String, scope: String, hide: Bool) async {
         #if DEBUG
         let env = "sandbox"
         #else
@@ -60,7 +60,7 @@ import UserNotifications
         #endif
         guard !ChatStore.shared.demo else { return }
         do {
-            _ = try await ChatStore.shared.live.call("POST", "/api/live-activity", body: ["token": hex, "env": env, "bundle": Bundle.main.bundleIdentifier ?? "vn.megatech.tonghoppos", "scope": scope], as: AnyDecodable.self)
+            _ = try await ChatStore.shared.live.call("POST", "/api/live-activity", body: ["token": hex, "env": env, "bundle": Bundle.main.bundleIdentifier ?? "vn.megatech.tonghoppos", "scope": scope, "hide": hide] as [String: Any], as: AnyDecodable.self)
             pushLog("may chu nhan token dao \(hex.prefix(8))…")
         } catch {
             pushLog("gui token dao loi: \(error)")
