@@ -4,6 +4,7 @@ import { addDays } from '@/lib/shared/report-time';
 import { kpiPace, millions } from '@/lib/kpi/kpi-pace';
 import type { ReportSection } from '@/lib/zalo/report-schedule';
 import { kpi2Text, type Kpi2Row } from '@/lib/zalo/kpi2-report';
+import { oldLine, oldSuffix, type OldClosed } from '@/lib/zalo/don-cu';
 
 export type MorningDay = {
   day: string;
@@ -16,9 +17,11 @@ export type MorningPerson = {
   name: string; net: number; orders: number;
   /** Bảng cả team (sếp 13/12/2026): doanh số từ ngày 1 tới giờ báo cáo và KPI tháng của người này (null = chưa đặt). Thiếu = ảnh kiểu cũ (Tốt nhất). */
   monthNet?: number; goal?: number | null;
+  /** CSKH: đơn tạo trước ngày báo cáo, chốt trong khung giờ báo cáo (lib/zalo/don-cu.ts, 15/12/2026). Không cộng vào net. */
+  old?: OldClosed;
 };
 /** Một dòng bảng cả team: còn thiếu = KPI − đã đạt (null khi chưa đặt KPI). */
-export type StaffRow = { name: string; net: number; orders: number; monthNet: number; goal: number | null; missing: number | null };
+export type StaffRow = { name: string; net: number; orders: number; monthNet: number; goal: number | null; missing: number | null; old?: OldClosed };
 export type MorningTask = { who: string; title: string };
 export type MorningData = {
   team: string;
@@ -45,6 +48,8 @@ export type MorningData = {
   slotHour?: string;
   /** Chỉ tiêu KPI mới của team (lib/zalo/kpi2-report.ts), số từ đầu tháng tới giờ báo cáo; thiếu = chưa đặt. */
   kpi2?: Kpi2Row[];
+  /** CSKH: cả team, đơn cũ chốt trong khung (dòng "Chốt đơn cũ"); 0 đơn hay Sale thì không hiện. */
+  old?: OldClosed | null;
 };
 
 const WEEKDAYS = [
@@ -129,16 +134,18 @@ export function buildMorningReport(d: MorningData) {
           month: Number(y.slice(5, 7)),
         }
       : null;
+  const cskh = d.dept === 'cskh';
   const sorted = [...d.people].sort((a, b) => b.net - a.net);
   const withOrders = sorted.filter((p) => p.orders > 0);
   // Bảng tất cả nhân sự (thay khối Tốt nhất, sếp 13/12/2026): chỉ khi số có KPI tháng từng người.
   const staff: StaffRow[] | null = d.people.some((p) => p.monthNet !== undefined)
-    ? sorted.map((p) => { const goal = p.goal || null, monthNet = p.monthNet ?? 0; return { name: p.name, net: p.net, orders: p.orders, monthNet, goal, missing: goal ? Math.max(0, goal - monthNet) : null }; })
+    ? sorted.map((p) => { const goal = p.goal || null, monthNet = p.monthNet ?? 0; return { name: p.name, net: p.net, orders: p.orders, monthNet, goal, missing: goal ? Math.max(0, goal - monthNet) : null, ...(cskh && p.old?.orders ? { old: p.old } : {}) }; })
     : null;
   const sum = (f: (x: StaffRow) => number) => (staff ?? []).reduce((a, x) => a + f(x), 0);
   const goals = (staff ?? []).filter((x) => x.goal);
   const staffTotal: StaffRow | null = staff ? { name: 'Tổng team', net: sum((x) => x.net), orders: sum((x) => x.orders), monthNet: sum((x) => x.monthNet),
-    goal: goals.length ? goals.reduce((a, x) => a + x.goal!, 0) : null, missing: goals.length ? goals.reduce((a, x) => a + x.missing!, 0) : null } : null;
+    goal: goals.length ? goals.reduce((a, x) => a + x.goal!, 0) : null, missing: goals.length ? goals.reduce((a, x) => a + x.missing!, 0) : null,
+    ...(cskh && d.old?.orders ? { old: d.old } : {}) } : null;
   return {
     team: d.team,
     dept: d.dept,
@@ -197,7 +204,10 @@ export function buildMorningReport(d: MorningData) {
     ]),
     kpi,
     kpi2: d.kpi2 ?? [],
-    best: staff ? [] : withOrders.slice(0, 3),
+    best: staff ? [] : withOrders.slice(0, 3).map((p) => (cskh || !p.old ? p : { ...p, old: undefined })),
+    /** Dòng "Chốt đơn cũ" (chỉ CSKH, có đơn mới hiện). oldDay: chữ trong chú thích, báo cáo sáng là "hôm qua". */
+    old: cskh && d.old && d.old.orders > 0 ? d.old : null,
+    oldDay: slot === null ? 'hôm qua' : 'hôm nay',
     staff,
     staffTotal,
     coach: sorted.filter((p) => p.orders === 0).map((p) => p.name),
@@ -245,6 +255,8 @@ export function morningText(r: MorningReport) {
     r.title,
     `${r.headline}: ${millions(r.yesterday)} (${morningDeltaLabel(r.vsPrev)} so ${r.prevLabel} · ${morningDeltaLabel(r.vsLastWeek)} so ${r.lastWeekLabel})`,
   ];
+  const old = oldLine(r.old, millions, r.oldDay);
+  if (old) lines.push(old);
   if (shows(r, 'tiles'))
     lines.push(
       r.tiles
@@ -263,10 +275,10 @@ export function morningText(r: MorningReport) {
     );
   if (shows(r, 'kpi') && r.kpi2?.length) lines.push(kpi2Text(r.kpi2));
   if (shows(r, 'best') && r.staff?.length)
-    lines.push(...r.staff.slice(0, 20).map((p) => `• ${p.name}: ${millions(p.net)} · ${p.orders} đơn · KPI ${p.goal ? `${millions(p.monthNet)}/${millions(p.goal)}, thiếu ${millions(p.missing!)}` : 'chưa đặt'}`));
+    lines.push(...r.staff.slice(0, 20).map((p) => `• ${p.name}: ${millions(p.net)} · ${p.orders} đơn${oldSuffix(p.old, millions)} · KPI ${p.goal ? `${millions(p.monthNet)}/${millions(p.goal)}, thiếu ${millions(p.missing!)}` : 'chưa đặt'}`));
   if (shows(r, 'best') && r.best.length)
     lines.push(
-      `Tốt nhất: ${r.best.map((p) => `${p.name} ${millions(p.net)}`).join(', ')}`,
+      `Tốt nhất: ${r.best.map((p) => `${p.name} ${millions(p.net)}${oldSuffix(p.old, millions)}`).join(', ')}`,
     );
   if (shows(r, 'coach') && r.coach.length && !r.staff)
     lines.push(

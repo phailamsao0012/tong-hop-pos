@@ -1,4 +1,5 @@
 import type { MorningPerson } from '@/lib/zalo/morning-report';
+import type { OldClosed } from '@/lib/zalo/don-cu';
 
 /** Doanh số tháng + KPI tháng từng người cho bảng cả team trong ảnh leader/Mentor (anh Vũ duyệt 13/12/2026).
  *  m = doanh số từ ngày 1 tới hết hôm qua theo mã người (đã cộng mọi POS: stats_daily gộp theo seller_id),
@@ -21,8 +22,11 @@ export function employeeGoals(targets: readonly { scope: string; refId: string; 
 
 /** Gắn số tháng + KPI vào từng người. addNet: ảnh ca trong ngày (m tới hết hôm qua + số hôm nay tới giờ báo cáo);
  *  ảnh 8h thì m đã gồm hôm qua nên không cộng lại. Không có số tháng (state cũ, ngày 1 chưa chạy 8h) → ảnh kiểu cũ. */
-export function withStaffKpi(people: readonly { id: string; name: string; net: number; orders: number }[], month: StaffMonth | null | undefined, addNet: boolean): MorningPerson[] {
-  return people.map((p) => month
-    ? { name: p.name, net: p.net, orders: p.orders, monthNet: (month.m[p.id] ?? 0) + (addNet ? p.net : 0), goal: month.g[p.id] ?? null }
-    : { name: p.name, net: p.net, orders: p.orders });
+export function withStaffKpi(people: readonly { id: string; name: string; net: number; orders: number; old?: OldClosed }[], month: StaffMonth | null | undefined, addNet: boolean): MorningPerson[] {
+  return people.map((p) => {
+    const old = p.old?.orders ? { old: p.old } : {};
+    return month
+      ? { name: p.name, net: p.net, orders: p.orders, monthNet: (month.m[p.id] ?? 0) + (addNet ? p.net : 0), goal: month.g[p.id] ?? null, ...old }
+      : { name: p.name, net: p.net, orders: p.orders, ...old };
+  });
 }

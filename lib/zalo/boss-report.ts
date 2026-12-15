@@ -4,6 +4,7 @@
 // Phần này thuần (không đụng cloudflare:workers) để test được; số lấy ở lib/zalo/boss-data.ts.
 import { daysInMonthOf, kpiDay, type KpiDay } from '@/lib/kpi/kpi-day';
 import type { SpNewRow } from '@/lib/zalo/new-theo-sp';
+import { oldLine, type OldClosed } from '@/lib/zalo/don-cu';
 
 export const BOSS_CLOSE_RED = 40; // tỉ lệ chốt dưới 40% tô đỏ (mọi trang)
 export const BOSS_RETURN_RED = 7; // hoàn từ 7%
@@ -14,7 +15,8 @@ export const OUTSIDE_TEAM = 'Ngoài team';
 export type Money = { today: number; month: number; yesterday: number };
 /** Dòng team Sale / CSKH. kpi: KPI tháng của team (cộng KPI người); null = chưa đặt. */
 export type TeamRow = { name: string; net: number; orders: number; base: number; closed: number; monthNet: number; goal: number | null };
-export type PersonRow = { name: string; team: string; net: number; orders: number; base: number; closed: number };
+export type PersonRow = { name: string; team: string; net: number; orders: number; base: number; closed: number;
+  /** CSKH: đơn cũ chốt trong khung (lib/zalo/don-cu.ts, 15/12/2026); không cộng vào net. */ old?: OldClosed };
 /** Số của một người ở một POS (gói báo cáo từng người, 09/12/2026): cộng các ô theo POS / team / người của gói. teamId '' = Ngoài team.
  *  Cộng mọi ô của bộ phận = ô tổng bộ phận. Số lưu trước ngày này không có. */
 export type GoiCell = { id: string; name: string; teamId: string; team: string; pos: string; net: number; orders: number; month: number; prev: number; base: number; closed: number };
@@ -52,7 +54,8 @@ export type BossData = {
   /** Khoảng số: "số từ 0h tới 17h" / "số trọn ngày 13/11". */ range: string;
   company: { net: number; orders: number; yesterday: number };
   sale: { kpi: DeptKpi; base: number; closed: number; prevBase: number; prevClosed: number; packed: number; returned: number; cancelled: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: SalePosRow[]; cells?: GoiCell[]; goals?: Record<string, number> };
-  cskh: { kpi: DeptKpi; orders: number; prevOrders: number; base: number; closed: number; prevBase: number; prevClosed: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: CskhPosRow[]; cells?: GoiCell[]; goals?: Record<string, number> };
+  cskh: { kpi: DeptKpi; orders: number; prevOrders: number; base: number; closed: number; prevBase: number; prevClosed: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: CskhPosRow[]; cells?: GoiCell[]; goals?: Record<string, number>;
+    /** Đơn tạo trước ngày báo cáo, chốt trong khung giờ báo cáo (dòng "Chốt đơn cũ", 15/12/2026). Thiếu = 0 đơn hoặc số lưu cũ. */ old?: OldClosed };
   mkt: { kpi: DeptKpi; leads: number; monthLeads: number; leadsGoal: number | null; cost: number; /** Số new theo POS (04/12/2026). */ leadsByPos?: LeadsByPos; prevNewNet?: number; prevLeads?: number; /** Lúc chi phí QC của ngày được nhập lần cuối (ISO), null = chưa có. */ costAt?: string | null; teams: MktTeamRow[]; people: MktPersonRow[];
     /** TL chốt theo sản phẩm (việc 10, 09/12/2026): số new chia theo sản phẩm marketer chạy, đơn chốt theo món; số lưu cũ không có thì ảnh bỏ bảng. */ bySp?: SpNewRow[] };
   pos: PosRow[];
@@ -173,6 +176,8 @@ export const rateVsText = (v: number | null) => (v == null ? '–' : `${v >= 0 ?
 /** Chữ "so hôm qua" / "so 15/11" (báo cáo trọn ngày so trọn ngày trước). */
 export const prevWordOf = (d: Pick<BossData, 'day' | 'until'>) => (d.until ? 'hôm qua' : prevDay(d.day));
 
+/** Chữ trong chú thích đơn cũ: báo cáo trong ngày là "hôm nay", tổng kết trọn ngày là "hôm qua". */
+export const oldDayOf = (d: Pick<BossData, 'until'>) => (d.until ? 'hôm nay' : 'hôm qua');
 /** Tin chữ kèm ảnh (cũng là bản gửi khi Zalo không tải được ảnh). Mẫu rút gọn 17/11/2026: không còn KPI, so cùng khoảng giờ hôm qua. */
 export function bossText(d: BossData) {
   const w = `so ${prevWordOf(d)}`;
@@ -182,6 +187,7 @@ export function bossText(d: BossData) {
     d.range,
     `Sale: ${money(d.sale.kpi.todayNet)} (${vsText(vsPrev(d.sale.kpi.todayNet, d.sale.prevNet))} ${w}) · TL chốt ${rateText(saleRate)} (${rateVsText(rateVsPrev(d.sale))})`,
     `CSKH: ${money(d.cskh.kpi.todayNet)} (${vsText(vsPrev(d.cskh.kpi.todayNet, d.cskh.prevNet))} ${w})`,
+    ...[oldLine(d.cskh.old, money, oldDayOf(d))].filter((x): x is string => !!x).map((x) => `   ${x}`),
     `MKT (DT New): ${money(d.mkt.kpi.todayNet)} (${vsText(vsPrev(d.mkt.kpi.todayNet, d.mkt.prevNewNet))} ${w}) · Số new ${num(d.mkt.leads)} (${vsText(vsPrev(d.mkt.leads, d.mkt.prevLeads), num)})`,
     ...warnings(d).slice(0, 4).map((x) => `⚠️ ${x}`),
   ].join('\n').slice(0, 2000);

@@ -4,14 +4,16 @@
 import React from 'react';
 import {
   BOSS_CANCEL_RED, BOSS_CLOSE_RED, BOSS_RETURN_RED, COACH_MIN_BASE, closeRate, coach, coachMkt, leadsSplitLines, money, num, prevWordOf, rateText, rateVsPrev, rateVsText, vsPrev, vsText, warnings,
-  pct, bossPagesAt, type BossData, type BossImage, type BossPage, type ShipByPos, type ShipPosRow, type TeamRow } from '@/lib/zalo/boss-report';
+  oldDayOf, pct, bossPagesAt, type BossData, type BossImage, type BossPage, type ShipByPos, type ShipPosRow, type TeamRow } from '@/lib/zalo/boss-report';
 import { POS_SHORT } from '@/lib/shared/pos-short';
 import { SP_CHUA_RO, spRowsFit, type SpNewRow } from '@/lib/zalo/new-theo-sp';
+import { oldNote } from '@/lib/zalo/don-cu';
 
 export const BOSS_IMAGE_WIDTH = 1080;
 const C = { ink: '#14231c', muted: '#5f6f67', line: '#e3ebe6', soft: '#f2f6f3', green: '#2f6b4f', good: '#2e7d32', bad: '#c62828', badSoft: '#fdecea', barBg: '#e3e9e5', head: '#d6efe3' };
 const PAD = 44;
-const H = { spNote: 56, subLine: 20, posNote: 44, mktNote: 40, head: 150, top: 250, secTitle: 48, cards: 150, th: 50, tr: 54, foot: 96, foot1: 150, shipNote: 30, shipOther: 84, gap: 30, warn: 64, people: 410, ship: 170 };
+const H = { old: 76, spNote: 56, subLine: 20, posNote: 44, mktNote: 40, head: 150, top: 250, secTitle: 48, cards: 150, th: 50, tr: 54, foot: 96, foot1: 150, shipNote: 30, shipOther: 84, gap: 30, warn: 64, people: 410, ship: 170 };
+const OLD_TONE = '#b45309';
 const MAX_TEAMS = 12, MAX_POS = 8, MAX_MKT = 7, MAX_SP = 8;
 /** Cộng số về các team MKT lớn hơn tổng (một SĐT về từ nhiều team: mỗi team đếm, tổng đếm 1 lần) → chú thích nhỏ dưới bảng (anh Vũ 16/11/2026). */
 export const mktLeadsNote = (d: Pick<BossData, 'mkt'>) => { const sum = d.mkt.teams.reduce((a, t) => a + t.leads, 0); return sum > d.mkt.leads ? `Cộng các team ${num(sum)} số, lớn hơn tổng ${num(d.mkt.leads)} số về: một SĐT về từ nhiều team được đếm ở mỗi team, tổng chỉ đếm 1 lần.` : null; };
@@ -273,7 +275,7 @@ function pageHeight(page: BossPage, d: BossData) {
   switch (page) {
     case 'tong': return base + H.top + H.gap + H.top + H.gap + tableH(Math.min(MAX_POS, d.pos.length)) + H.secTitle + Math.max(1, warnings(d).length) * H.warn;
     case 'sale': return base + H.top + H.gap + tableH(Math.min(MAX_POS, d.sale.byPos?.length ?? 0)) + tableH(saleTeams(d).length) + tableH(topSale(d).length) + H.warn;
-    case 'cskh': return base + H.top + H.gap + tableH(Math.min(MAX_POS, d.cskh.byPos?.length ?? 0)) + tableH(cskhTeams(d).length) + tableH(topCskh(d).length);
+    case 'cskh': return base + H.top + H.gap + (d.cskh.old?.orders ? H.old : 0) + tableH(Math.min(MAX_POS, d.cskh.byPos?.length ?? 0)) + tableH(cskhTeams(d).length) + tableH(topCskh(d).length);
     case 'mkt': return base + H.top + mktTileExtra(d) + H.gap + H.secTitle + H.th + Math.max(1, Math.min(MAX_MKT, d.mkt.teams.length)) * mktRowH(d) + H.gap
       + (mktLeadsNote(d) ? H.mktNote : 0) + spTableH(d) + tableH(topMkt(d).length) + H.warn + (posLegend(d) ? H.posNote : 0);
     default: return d.ship.byPos
@@ -381,7 +383,10 @@ function CskhPage({ d }: { d: BossData }) {
   const nv = vsPrev(d.cskh.kpi.todayNet, d.cskh.prevNet), ov = vsPrev(d.cskh.orders, d.cskh.prevOrders);
   const pos: Cell[][] = (d.cskh.byPos ?? []).slice(0, MAX_POS).map((p) => [{ t: p.name }, { t: money(p.net) }, tone(vsPrev(p.net, p.prevNet)), { t: num(p.orders) }, { t: aov(p.net, p.orders) }]);
   const teams: Cell[][] = cskhTeams(d).map((t) => [{ t: t.name }, { t: money(t.net) }, { t: num(t.orders) }, { t: aov(t.net, t.orders) }, pctMonth(t)]);
-  const top: Cell[][] = topCskh(d).map((p, i) => [{ t: `${i + 1}. ${p.name}` }, { t: p.team }, { t: money(p.net) }, { t: num(p.orders) }, { t: aov(p.net, p.orders) }]);
+  // Đơn cũ (15/12/2026): có thì thêm cột "Đơn cũ" trong Top (tiền đơn tạo trước ngày báo cáo, chốt trong khung; không cộng vào Doanh thu).
+  const old = d.cskh.old?.orders ? d.cskh.old : null, topList = topCskh(d), oldCol = !!old && topList.some((p) => p.old?.orders);
+  const top: Cell[][] = topList.map((p, i) => [{ t: `${i + 1}. ${p.name}` }, { t: p.team }, { t: money(p.net) }, { t: num(p.orders) },
+    ...(oldCol ? [{ t: p.old?.orders ? `+${money(p.old.net)}` : '', tone: OLD_TONE }] : []), { t: aov(p.net, p.orders) }]);
   return (
     <Frame title="MEGATECH · CSKH" d={d} foot="Ảnh 3/5. Đơn: đơn chốt của nhân viên CSKH. TB đơn: doanh thu ÷ đơn. KPI tháng: đã đạt ÷ KPI tháng của team. CSKH không xét tỉ lệ chốt.">
       <Box style={{ height: H.top }}>
@@ -390,9 +395,16 @@ function CskhPage({ d }: { d: BossData }) {
         <BigTile label="TB ĐƠN" value={aov(d.cskh.kpi.todayNet, d.cskh.orders)} width={tileW} lines={[<Line key="a">doanh thu ÷ đơn</Line>]} />
       </Box>
       <Gap />
+      {old ? (
+        <Col style={{ height: H.old - 16, marginBottom: 16, justifyContent: 'center', padding: '0 20px', background: '#fff7ed', borderRadius: 12 }}>
+          <div style={{ display: 'flex', fontSize: 24, fontWeight: 700, color: OLD_TONE }}>{`Chốt đơn cũ: ${num(old.orders)} đơn · ${money(old.net)}`}</div>
+          <div style={{ display: 'flex', fontSize: 18, color: C.muted }}>{oldNote(oldDayOf(d))}</div>
+        </Col>
+      ) : null}
       <Table title="CSKH THEO POS" head={['POS', 'Doanh thu', `So ${pw}`, 'Đơn', 'TB đơn']} widths={[34, 18, 18, 12, 18]} rows={pos} />
       <Table title="CSKH THEO TEAM" head={['Team', 'Doanh thu', 'Đơn', 'TB đơn', 'KPI tháng']} widths={[36, 18, 12, 16, 18]} rows={teams} />
-      <Table title={`TOP ${TOP} CSKH`} head={['Nhân viên', 'Team', 'Doanh thu', 'Đơn', 'TB đơn']} widths={[34, 24, 16, 11, 15]} rows={top} textCols={[0, 1]} />
+      <Table title={`TOP ${TOP} CSKH`} head={oldCol ? ['Nhân viên', 'Team', 'Doanh thu', 'Đơn', 'Đơn cũ', 'TB đơn'] : ['Nhân viên', 'Team', 'Doanh thu', 'Đơn', 'TB đơn']}
+        widths={oldCol ? [29, 20, 15, 9, 14, 13] : [34, 24, 16, 11, 15]} rows={top} textCols={[0, 1]} />
     </Frame>
   );
 }

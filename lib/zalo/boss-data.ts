@@ -9,7 +9,8 @@
 import { env } from 'cloudflare:workers';
 import { POS } from '@/lib/shared/report-model';
 import { addDays, vnRangeUtc } from '@/lib/shared/report-time';
-import { revenueDate } from '@/lib/reports/stats';
+import { REVENUE_AT, revenueDate } from '@/lib/reports/stats';
+import { oldClosedSql, sumOld } from '@/lib/zalo/don-cu';
 import { COUNTED_STAFF, MKT_STAFF, notSan, teamSubquery } from '@/lib/teams/team';
 import { WEB_TEAMS_KEY, parseWebTeams } from '@/lib/teams/web-teams';
 import { mktAnalytics } from '@/lib/reports/mkt-analytics';
@@ -122,6 +123,11 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     return people || deptPos(dept) || null;
   };
 
+  // CSKH "Chốt đơn cũ" (anh Vũ chọn 15/12/2026): đơn tạo trước ngày báo cáo, chốt lần đầu trong khung giờ báo cáo. Chỉ để đối chiếu với
+  // màn POS theo ngày chốt; không cộng vào số nào. Báo cáo sáng: khung là trọn ngày hôm qua. Lỗi thì bỏ dòng, không chặn báo cáo.
+  const oldRows = await db.prepare(oldClosedSql(posIds.length, REVENUE_AT, ` AND o.seller_id IN ${cskh}`))
+    .bind(...posIds, dayR.startUtc, morning ? dayR.endUtc : cut, dayR.startUtc).all<{ id: string; orders: number; net: number }>().then((x) => x.results).catch(() => []);
+  const cskhOld = sumOld(oldRows);
   const deptRows = (dept: 'sale' | 'cskh') => {
     const own = teams.filter((t) => t.dept === dept), split = splits.get(dept)!;
     const firstTeam = new Map<string, string>();
@@ -150,7 +156,8 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     const teamNames = (id: string) => split.get(id)?.teams.map((t) => t.name).join(' + ') ?? own.find((t) => t.id === firstTeam.get(id))?.name ?? OUTSIDE_TEAM;
     const people: PersonRow[] = mine.map((x) => {
       const r = rate.get(x.id) ?? { base: 0, closed: 0 };
-      return { name: x.name ?? x.id.slice(0, 8), team: teamNames(x.id), net: Number(x.today_net), orders: Number(x.today_orders), base: r.base, closed: r.closed };
+      const old = dept === 'cskh' ? cskhOld.byId[x.id] : undefined;
+      return { name: x.name ?? x.id.slice(0, 8), team: teamNames(x.id), net: Number(x.today_net), orders: Number(x.today_orders), base: r.base, closed: r.closed, ...(old ? { old } : {}) };
     });
     const total = mine.reduce((p, x) => ({ today: p.today + Number(x.today_net), month: p.month + Number(x.month_net), orders: p.orders + Number(x.today_orders), prev: p.prev + Number(x.prev_net), prevOrders: p.prevOrders + Number(x.prev_orders) }), { today: 0, month: 0, orders: 0, prev: 0, prevOrders: 0 });
     // Theo POS (mẫu rút gọn 17/11/2026): cùng các dòng số với ô tổng nên cộng các POS đúng bằng ô tổng.
@@ -260,7 +267,8 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     sale: { kpi: { goal: goalOfDept('sale'), monthNet: s.total.month, todayNet: s.total.today }, base: s.base, closed: s.closed, prevBase: s.prevBase, prevClosed: s.prevClosed,
       packed: Number(ap?.packed ?? 0), returned: Number(ap?.returned ?? 0), cancelled: Number(ap?.cancelled ?? 0), teams: s.teams, people: s.people, prevNet: s.total.prev, byPos: s.byPos, cells: s.cells, goals: s.goals },
     cskh: { kpi: { goal: goalOfDept('cskh'), monthNet: c.total.month, todayNet: c.total.today }, orders: c.total.orders, prevOrders: c.total.prevOrders, base: c.base, closed: c.closed, prevBase: c.prevBase, prevClosed: c.prevClosed, teams: c.teams, people: c.people, prevNet: c.total.prev,
-      byPos: c.byPos.map((r): CskhPosRow => ({ name: r.name, net: r.net, prevNet: r.prevNet, orders: r.orders })), cells: c.cells, goals: c.goals },
+      byPos: c.byPos.map((r): CskhPosRow => ({ name: r.name, net: r.net, prevNet: r.prevNet, orders: r.orders })), cells: c.cells, goals: c.goals,
+      ...(cskhOld.total.orders ? { old: cskhOld.total } : {}) },
     mkt: { kpi: { goal: goalOfDept('mkt'), monthNet: (mMonth ?? mToday).current.newNet, todayNet: mToday.current.newNet }, leads: webLeads(wToday), monthLeads: webLeads(wMonth ?? wToday),
       leadsGoal: leadsGoalAll, cost: mToday.current.cost,
       leadsByPos: leadsSplit(posLeads.map((x) => ({ code: x.code, n: webLeads(x.w) }))), prevNewNet: mPrev.current.newNet, prevLeads: webLeads(wPrev), costAt: (costRow.results as { at: string | null }[])[0]?.at ?? null, teams: mktTeamRows, people: mktPeople, ...(bySp ? { bySp } : {}) },

@@ -7,6 +7,7 @@ import {
 } from '@/lib/zalo/morning-report';
 import type { ReportSection } from '@/lib/zalo/report-schedule';
 import { kpi2RowText } from '@/lib/zalo/kpi2-report';
+import { oldNote, oldSuffix } from '@/lib/zalo/don-cu';
 
 const C = {
   ink: '#14231c',
@@ -39,6 +40,17 @@ function Kpi2Block({ r }: { r: MorningReport }) {
     </div>
   );
 }
+/** Dòng "Chốt đơn cũ" dưới số lớn (CSKH, anh Vũ chọn 15/12/2026): số chính vẫn theo ngày tạo, dòng này chỉ để đối chiếu với POS. */
+const OLD_H = 58;
+function OldLine({ r }: { r: MorningReport }) {
+  const o = r.old!;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', marginTop: 10, height: OLD_H - 10, justifyContent: 'center', padding: '0 14px', background: '#fff7ed', borderRadius: 10 }}>
+      <div style={{ display: 'flex', fontSize: 18, fontWeight: 600, color: C.warn }}>{`Chốt đơn cũ: ${o.orders} đơn · ${millions(o.net)}`}</div>
+      <div style={{ display: 'flex', fontSize: 14, color: C.muted }}>{oldNote(r.oldDay)}</div>
+    </div>
+  );
+}
 /** Bảng cả team (sếp 13/12/2026): ≤ 12 người hàng 34px; đông hơn thì hàng 26px chữ nhỏ để ảnh không dài (Zalo thu gọn ảnh dài). */
 const STAFF_ROOMY = 12;
 const staffRowH = (n: number) => (n <= STAFF_ROOMY ? 34 : 26);
@@ -47,17 +59,23 @@ const staffHeight = (r: MorningReport) => (r.staff ? 40 + r.staff.length * staff
 function StaffTable({ r }: { r: MorningReport }) {
   const list = r.staff ?? [], total = r.staffTotal, h = staffRowH(list.length), fs = list.length <= STAFF_ROOMY ? 18 : 15;
   const slot = r.headline.replace('Doanh số ', '');
-  const cols = [{ w: '34%', a: 'flex-start' }, { w: '15%', a: 'flex-end' }, { w: '9%', a: 'flex-end' }, { w: '24%', a: 'flex-end' }, { w: '18%', a: 'flex-end' }] as const;
+  // Có đơn cũ (CSKH, 15/12/2026) thì thêm cột "Đơn cũ (tr)" ngay sau Đơn, lấy bớt chỗ của cột tên.
+  const withOld = !!r.old;
+  const cols = (withOld
+    ? [{ w: '31%', a: 'flex-start' }, { w: '13%', a: 'flex-end' }, { w: '7%', a: 'flex-end' }, { w: '13%', a: 'flex-end' }, { w: '20%', a: 'flex-end' }, { w: '16%', a: 'flex-end' }]
+    : [{ w: '34%', a: 'flex-start' }, { w: '15%', a: 'flex-end' }, { w: '9%', a: 'flex-end' }, { w: '24%', a: 'flex-end' }, { w: '18%', a: 'flex-end' }]) as readonly { w: string; a: string }[];
   // Cột KPI và Còn thiếu cùng đơn vị triệu (tr), kể cả dòng tổng trên 1 tỷ.
   const tr = (n: number) => (Math.round(n / 1e5) / 10).toLocaleString('vi-VN');
   const kpi = (x: NonNullable<MorningReport['staffTotal']>) => (x.goal ? `${tr(x.monthNet)}/${tr(x.goal)}` : '—');
   const line = (x: NonNullable<MorningReport['staffTotal']>, bold: boolean, i: number) => {
     const zero = !bold && x.orders === 0;
-    const cells = [x.name.slice(0, 26), millions(x.net), String(x.orders), kpi(x), x.missing === null ? '—' : x.missing === 0 ? 'Đạt' : tr(x.missing)];
+    const oldCell = x.old?.orders ? `+${tr(x.old.net)} tr` : '';
+    const cells = [x.name.slice(0, withOld ? (fs > 15 ? 21 : 25) : 26), millions(x.net), String(x.orders), ...(withOld ? [oldCell] : []), kpi(x), x.missing === null ? '—' : x.missing === 0 ? 'Đạt' : tr(x.missing)];
+    const miss = cells.length - 1;
     return (
       <div key={i} style={{ display: 'flex', height: bold ? 40 : h, alignItems: 'center', fontSize: bold ? 18 : fs, fontWeight: bold ? 700 : 500, background: bold ? C.soft : i % 2 ? '#fafcfb' : '#fff', borderTop: bold ? `2px solid ${C.line}` : 'none', padding: '0 8px' }}>
         {cells.map((t, k) => (
-          <div key={k} style={{ display: 'flex', width: cols[k].w, justifyContent: cols[k].a, color: k === 4 && x.missing === 0 ? C.up : k === 4 && x.missing ? C.down : zero && k <= 2 ? C.down : C.ink }}>{t}</div>
+          <div key={k} style={{ display: 'flex', width: cols[k].w, justifyContent: cols[k].a, ...(k === 0 ? { overflow: 'hidden', whiteSpace: 'nowrap' } : {}), color: k === miss && x.missing === 0 ? C.up : k === miss && x.missing ? C.down : withOld && k === 3 ? C.warn : zero && k <= 2 ? C.down : C.ink }}>{t}</div>
         ))}
       </div>
     );
@@ -65,7 +83,7 @@ function StaffTable({ r }: { r: MorningReport }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', height: 40, alignItems: 'center', fontSize: 15, color: C.muted, padding: '0 8px' }}>
-        {['Nhân sự', `DS ${slot}`, 'Đơn', 'KPI tháng (tr)', 'Còn thiếu (tr)'].map((t, k) => (
+        {['Nhân sự', `DS ${slot}`, 'Đơn', ...(withOld ? ['Đơn cũ'] : []), 'KPI tháng (tr)', 'Còn thiếu (tr)'].map((t, k) => (
           <div key={k} style={{ display: 'flex', width: cols[k].w, justifyContent: cols[k].a }}>{t}</div>
         ))}
       </div>
@@ -76,7 +94,8 @@ function StaffTable({ r }: { r: MorningReport }) {
 }
 
 /** Chiều cao ảnh; mục bị bỏ ở Cài đặt báo cáo (r.hidden) thì trừ phần của mục đó (không bỏ mục nào = đúng như trước). */
-export const morningImageHeight = (r: MorningReport) => {
+export const morningImageHeight = (r: MorningReport) => (r.old ? OLD_H : 0) + baseHeight(r);
+const baseHeight = (r: MorningReport) => {
   const hide = (s: ReportSection) => !!r.hidden?.includes(s);
   // Bảng cả team thay khối Tốt nhất, bỏ 3 ô số (đã có ở dòng Tổng) và dòng Cần kèm (người 0 đơn tô cam trong bảng).
   if (r.staff) return 720 - 126 - 36 - 36 + (r.kpi ? 0 : -64) + (hide('kpi') ? 0 : kpi2Height(r)) - (hide('kpi') ? (r.kpi ? 100 : 40) : 0)
@@ -314,6 +333,7 @@ export function MorningImage({ r }: { r: MorningReport }) {
             )}
           </div>
         </div>
+        {r.old ? <OldLine r={r} /> : null}
         <div style={{ display: 'flex', gap: 16, marginTop: r.staff ? 0 : 22 }}>
           {(hide('tiles') || r.staff ? [] : r.tiles).map((t) => (
             <div
@@ -452,7 +472,7 @@ export function MorningImage({ r }: { r: MorningReport }) {
                 <span>{`${i + 1}. ${p.name.slice(0, 28)}`}</span>
                 <span
                   style={{ color: C.green }}
-                >{`${millions(p.net)} · ${p.orders} đơn`}</span>
+                >{`${millions(p.net)} · ${p.orders} đơn${oldSuffix(p.old, millions)}`}</span>
               </div>
             ))
           ) : (
