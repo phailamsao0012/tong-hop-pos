@@ -58,6 +58,13 @@ Sheet tham khảo anh gửi trước đây chưa tìm lại được; tạm làm
 - Biểu tượng bộ phận dùng 1 màu (xanh lá logo hoặc xám đậm), không mỗi bộ phận một màu.
 - Trước khi nộp, bên làm soát lại toàn app, liệt kê trong bàn giao mọi chỗ đã gỡ viền.
 
+## S5. Tin nhắn: nút soạn phải nhắn riêng được (anh 16/12 17h18)
+
+- Hiện tại (`ios/.../Chat/ChatList.swift`): nút bút góc phải chỉ mở "Nhóm mới"; muốn nhắn riêng phải bấm biểu tượng 2 người góc trái (Danh bạ) rồi chọn người. Anh không nhận ra đường này.
+- Sửa: bấm nút bút mở màn **"Tin nhắn mới"**: ô tìm người (tên, mã NV) + danh sách danh bạ; chạm 1 người là mở chat riêng với người đó. Dòng đầu danh sách là **"Tạo nhóm mới"**.
+- Biểu tượng 2 người góc trái giữ là Danh bạ, thêm chữ "Danh bạ" khi giữ lâu (accessibility label đã có).
+- Danh sách trống thì hiện câu hướng dẫn: "Bấm nút bút để nhắn cho một người hoặc tạo nhóm."
+
 ## Cách kiểm
 - Mở Xếp hạng Marketer, Sale, CSKH, Vận đơn: mỗi dòng 1 tên, không có dòng team, có vạch giữa các hàng.
 - Chọn kỳ có chi phí trên web (vd tháng này): cột Chi phí QC khớp số web cùng kỳ, cùng POS.
