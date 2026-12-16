@@ -233,6 +233,69 @@ Tất cả gom vào `ChatTheme.swift` (một chỗ duy nhất), để đổi mà
   - Đẩy thông báo time-sensitive cho sếp, gửi kèm liveactivity.
   - Mỗi người tối đa 3 lần mỗi giờ.
 
+## Z15. Thẻ khách trong chat (anh Vũ 16/12/2026, tính năng chính)
+
+Lời anh: "ví dụ như a nghĩa lôi khách có số abc, trong phần chat zalo sẽ có đính kèm như tìm khách, theo số đt, theo tên, theo đơn hàng, theo mọi chi tiết, để cho nhân sự hoặc ai đó nhận tin nhắn, ấn vào là ra thông tin chi tiết … phần chat như zalo sinh ra để làm việc đó đó".
+
+Chat làm ra chính là để làm việc này. Vì vậy Z15 làm ở **đợt 1**, cùng Z3–Z5.
+
+### Người dùng thấy gì
+1. **Gửi.** Trong khung chat, bấm "+" (khay Z4) và chọn ô **"Khách"** (ô đầu tiên). Một sheet tìm khách hiện ra:
+   - Chỉ một ô tìm. Gõ gì cũng được: số điện thoại (đủ số hoặc vài số cuối), tên, mã đơn, mã vận đơn.
+   - Kết quả hiện ngay khi gõ, mỗi dòng có tên, số đã che giữa (098•••4321), POS, người đang cầm và đơn gần nhất.
+   - Bấm một dòng thì xem trước thẻ. Có thể gõ thêm một câu dặn, ví dụ "gọi lại khách này giúp anh". Bấm Gửi.
+2. **Thẻ trong tin nhắn.** Thẻ rộng như thẻ đơn hàng (Z7, 248pt) và gồm:
+   - tên khách, số đã che giữa, viên POS;
+   - dòng tóm tắt: số đơn, tổng đã mua, đơn gần nhất cách mấy ngày, người đang cầm;
+   - nếu có: kết quả cuộc gọi gần nhất (từ plan ghi cuộc gọi CSKH);
+   - nút "Xem chi tiết".
+3. **Người nhận bấm thẻ.** Mở màn **Chi tiết khách** ngay trong app:
+   - thông tin khách;
+   - nút Gọi;
+   - các đơn: trạng thái, tiền, ngày, bấm vào ra chi tiết đơn;
+   - ghi chú Pancake;
+   - dòng thời gian cuộc gọi (bảng `call_logs` của plan `docs/plans/2026-12-16-ghi-chu-cuoc-goi-cskh/plan.md`, khi bảng đó đã lên web; trước đó mục này ẩn);
+   - nút "Ghi cuộc gọi" cho người thuộc CSKH (khi plan ghi cuộc gọi đã lên).
+4. **Không có quyền.** Người nhận không được xem POS của khách thì chỉ thấy thẻ rút gọn: tên, số đã che, POS và dòng "Bạn không có quyền xem khách POS này". Không có tóm tắt đơn, không mở được chi tiết.
+5. **Tìm trong chat.** Tìm (Z13) có thêm bộ lọc "Thẻ khách". Gõ số hoặc tên thì ra các tin đã gửi thẻ khách đó.
+
+### Quyền và bảo mật (bắt buộc)
+- **Tìm theo quyền người gửi.** Tìm chỉ trong các POS người gửi được xem (`lib/auth/access.ts`, `allowedPos`). Ai không có POS nào thì không thấy ô "Khách".
+- **Máy chủ chat không giữ số điện thoại thật.** Tin thẻ khách lưu `kind='khach'` và một `payload` JSON gồm `ref`, `posId`, tên, số đã che giữa và tóm tắt lúc gửi. `ref` là mã `phoneRef` mà web đã có (`lib/auth/phone-privacy.ts`, AES-GCM, khoá từ AUTH_SECRET). Mã này không giải được nếu không có web tổng, nên SQLite chat có bị lộ cũng không lộ số khách.
+- **Kiểm quyền mỗi lần mở.** Bấm thẻ thì app gọi web tổng `GET /api/reports/customer-detail?ref=…`. Máy chủ giải mã `ref` và kiểm POS của **người nhận** (route này đã làm như vậy). Không đủ quyền thì trả 403, app hiện thẻ rút gọn. Tóm tắt trên thẻ là ảnh chụp lúc gửi; số mới nhất lấy khi mở.
+- **Số đầy đủ.** Màn Chi tiết khách hiện số theo `seesFullPhone` của web: hiện tại mọi vai trò thấy đủ số (anh 06/11). Trên **thẻ** trong chat thì luôn che giữa, vì tin chat có thể bị chụp hoặc chuyển tiếp.
+- **Chuyển tiếp** thẻ sang phòng khác: được, và người nhận mới vẫn bị kiểm quyền như trên.
+- **Nhật ký.** Mỗi lần mở chi tiết khách từ thẻ chat, ghi vào nhật ký thao tác hiện có (`app/api/audit`) với nguồn "chat", để biết ai đã xem khách nào.
+
+### Phần web tổng cần thêm (repo tong-hop-pos, máy PC, không đụng Cloudflare)
+1. `GET /api/app/khach-tim?q=…` (route mỏng, logic trong `lib/reports/customer-find.ts`):
+   - Tìm trong `allowedPos` của người gọi, theo số (dùng `phoneVariants` sẵn có), tên (`LIKE`), mã đơn và mã vận đơn (tra `raw_pos_orders` theo khoá chính và cột mã vận đơn **đã có chỉ mục**; không tạo chỉ mục rộng mới).
+   - Trả tối đa 20 dòng: `ref`, `posId`, tên, số đã che, người cầm, đơn gần nhất.
+   - Giới hạn 1 lần mỗi 0,3 giây mỗi người. q tối thiểu 3 ký tự (số) hoặc 2 ký tự (chữ).
+2. `GET /api/app/khach-the?ref=…`: tóm tắt cho thẻ (số đơn, tổng mua, ngày đơn gần nhất, cuộc gọi gần nhất). Có kiểm quyền.
+3. Màn Chi tiết khách dùng lại `customer-detail` và `customer-timeline` sẵn có. Không viết lại cách tính.
+4. Bản số ảo `lib/demo/` cho cả 2 route mới.
+5. Test: không có quyền POS thì 403; tìm không trả khách của POS ngoài quyền; `ref` giả thì bị từ chối; tìm theo số, tên và mã đơn đều ra.
+
+Đọc D1/SQLite: mỗi lần tìm đọc tối đa vài trăm dòng nhờ chỉ mục sẵn có (`pos_customers` theo phone, `raw_pos_orders` theo id). Không đáng kể.
+
+### Phần máy chủ chat cần thêm
+- Thêm loại tin `khach` cạnh `text/anh/tep/don`. Kiểm `payload`: chỉ nhận đúng các khoá trên và từ chối nếu có chuỗi số giống số điện thoại đầy đủ (10–11 chữ số).
+- Tìm (`/api/tim`) thêm lọc `kind=khach`, tìm trong tên và số đã che của payload.
+- Thông báo đẩy của tin thẻ khách ghi "[Khách] Tên khách". Không đưa số vào thông báo.
+
+### App iOS
+- `ChatComposer`: thêm ô "Khách" vào khay (Z4), cùng kiểu với ô Vị trí/Tài liệu của bản mẫu, biểu tượng `person.text.rectangle`.
+- `CustomerPickerSheet`: ô tìm có chờ 250ms sau khi gõ, hiện danh sách kết quả, khung trống ghi "Gõ số, tên hoặc mã đơn".
+- `CustomerCardBubble` (248pt, bo 14) có 2 trạng thái: đủ quyền và rút gọn.
+- `CustomerDetailView`: dùng chung với màn Tra cứu khách hiện có trong app, nên chỉ có một màn.
+- `ChatStore.demo` thêm 2 thẻ khách ảo (tên ảo, số ảo) để chụp ảnh.
+
+### Xong khi
+- Gửi thẻ khách trong phòng thử với tài khoản ảo. Người có quyền bấm vào ra đủ chi tiết; người không có quyền chỉ thấy thẻ rút gọn.
+- SQLite chat không có số điện thoại đầy đủ nào (có test quét).
+- Ảnh số ảo: khay có ô Khách, sheet tìm, thẻ trong tin, màn chi tiết, thẻ rút gọn.
+
 ## Phần máy chủ chat cần thêm (PC, SQLite, không đụng Cloudflare)
 1. Tin kiểu `don` (mã đơn) và cột `urgent`.
 2. Bảng `reminders` (nhắc hẹn), đến giờ thì gửi tin hệ thống.
@@ -243,6 +306,7 @@ Tất cả gom vào `ChatTheme.swift` (một chỗ duy nhất), để đổi mà
 7. Vai phó nhóm, quyền nhóm, chế độ phê duyệt, giải tán.
 8. Đường `/api/phong/:id/tep` (ảnh, file, link của phòng).
 9. Tìm kèm `from` và `date`.
+10. Tin kiểu `khach` (Z15) và lọc tìm `kind=khach`.
 
 Mỗi mục đều có test. Chỉ thêm cột, không sửa dữ liệu cũ. Khi lên bản, PC đổi máy chủ chat.
 
@@ -250,7 +314,7 @@ Mỗi mục đều có test. Chỉ thêm cột, không sửa dữ liệu cũ. Kh
 
 | Đợt | Phần app | Phần máy chủ | Anh xem |
 |---|---|---|---|
-| 1 | ChatTheme, Z2, Z3, Z4, Z5 (Tài liệu), Z6 | Không | Cài M Test lên iPhone, gửi Artifact so ảnh app với ảnh bản mẫu |
+| 1 | ChatTheme, Z2, Z3, Z4, Z5 (Tài liệu), Z6, **Z15 thẻ khách** | Mục 10 + 2 route web tổng ở Z15 | Cài M Test lên iPhone, gửi Artifact so ảnh app với ảnh bản mẫu |
 | 2 | Z1, Z12 (phần đã có), Z13 | Mục 8, 9 | Như trên |
 | 3 | Z8, Z9, Z10, Z11 | Mục 3, 4, 5 | Như trên |
 | 4 | Z7, Z14, Báo khẩn, Nhắc hẹn, Quản lý nhóm | Mục 1, 2, 6, 7 | PC đổi bản máy chủ chat |
