@@ -92,6 +92,21 @@ Sheet tham khảo anh gửi trước đây chưa tìm lại được; tạm làm
 
 ![Hình thử thẻ thông báo trong app (số ảo)](https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/claude/project-thread-lu0258/docs/plans/2026-12-16-sua-app-iphone/anh/s6-the-thong-bao.png)
 
+## S7. Bấm "cuộc gọi" phải ra danh sách cuộc gọi (sếp báo, anh 16/12 20h54)
+- Chỗ: Phòng ban → CSKH → danh sách nhân viên. Mỗi hàng có "N cuộc gọi", "N khách", "N đơn chốt", "Doanh thu".
+- Hiện tại: bấm vào hàng nào cũng chỉ mở danh sách ĐƠN của người đó. Không có chỗ nào xem cuộc gọi.
+- Sửa: mỗi con số bấm ra đúng danh sách của nó, giữ ngày và POS đang lọc.
+  - "N cuộc gọi" (và "N khách"): mở màn "Cuộc gọi của <mã NV>": mỗi dòng có giờ, tên khách, số điện thoại che giữa, nội dung ghi chú cuộc gọi, kết quả nếu có. Đầu màn ghi tổng cuộc gọi và số khách khác nhau; hai số này phải khớp số ở hàng vừa bấm.
+  - "N đơn chốt" và "Doanh thu": mở danh sách đơn như hiện nay.
+  - Bấm vào dòng cuộc gọi: mở Chi tiết khách (các đơn, các ghi chú trước đó).
+- Nguồn số: hiện là ghi chú khách trên Pancake đếm theo người ghi, đúng cách trang "Cuộc gọi CSKH" trên web đang tính (app gọi cùng API lịch sử cuộc gọi của web, không tự tính lại). Khi mục A plan chung (ghi cuộc gọi trên điện thoại) lên thì màn này hiện thêm cuộc gọi ghi từ app, có nhãn kênh Sim/Zalo.
+- Quyền như web: nhân viên xem của mình, mentor xem team, leader xem bộ phận, giám đốc theo POS, chủ hệ thống xem hết; máy chủ kiểm.
+- Sửa kèm trên cùng hai màn này:
+  - Danh sách đơn đang hiện ĐỦ số điện thoại khách: phải che giữa như web.
+  - "Doanh thu 2.700.000 đ" viết gọn "2,7 tr"; tên nhân viên không bị cắt "…" (theo S1, S5).
+  - Dòng "Danh sách đơn chưa lọc theo team" và "Lọc theo ngày xác nhận, có thể ít hơn số trên thẻ": số trên hàng và số trong danh sách phải cùng một cách tính; nếu khác thì ghi rõ khác vì sao, không để người xem tự đoán.
+- Kiểm: chọn 3 nhân viên, bấm "cuộc gọi" ra đúng N dòng; bấm "đơn chốt" ra đúng N đơn; ảnh trước/sau số ảo.
+
 ## Cách kiểm
 - Mở Xếp hạng Marketer, Sale, CSKH, Vận đơn: mỗi dòng 1 tên, không có dòng team, có vạch giữa các hàng.
 - Chọn kỳ có chi phí trên web (vd tháng này): cột Chi phí QC khớp số web cùng kỳ, cùng POS.
