@@ -1,0 +1,89 @@
+[TEAM] dept=all ap=khong trang=mo-app
+[TEAM] dept=all ap=khong trang=tong-quan
+[TEAM] ds team=6 nguoi=5,4,5,4,4,4
+[TEAM] moc=danh-sach
+[TEAM] dept=all ap=co trang=tong-quan
+[TEAM] tq don-chot=704 dt=784,5 tr ₫ tao-moi=2.132 gttb=1,1 tr ₫ giao=679
+[TEAM] dept=sale ap=co trang=nhan-vien
+[TEAM] dong=1 chia=451 chot=177 tl=40,6% dh=177/177 tldh=100,0% dt=204,1 tr ₫
+[TEAM] dong=2 chia=439 chot=152 tl=35,1% dh=152/152 tldh=100,0% dt=170,9 tr ₫
+[TEAM] dong=3 chia=288 chot=131 tl=46,2% dh=131/131 tldh=100,0% dt=146,6 tr ₫
+[TEAM] dong=4 chia=477 chot=134 tl=28,3% dh=134/134 tldh=100,0% dt=141,7 tr ₫
+[TEAM] dong=5 chia=477 chot=110 tl=23,9% dh=110/110 tldh=100,0% dt=121,2 tr ₫
+[TEAM] moc=sale
+[TEAM] moc=tong-quan
+[TEAM] moc=muc-tieu
+[TEAM] moc=van-hanh
+[TEAM] moc=mua-lai
+[TEAM] moc=khach-hang
+[TEAM] dept=cskh ap=khong trang=nhan-vien
+[TEAM] dept=cskh ap=khong trang=tong-quan
+[TEAM] moc=cskh
+[TEAM] ds team=6 nguoi=5,4,5,4,4,4
+[TEAM] ds team=6 nguoi=5,4,5,4,4,4
+[TEAM] dept=cskh ap=co trang=nhan-vien
+[TEAM] dong=1 chia=376 chot=320 tl=85,4% dh=320/320 tldh=100,0% dt=438,9 tr ₫
+[TEAM] dong=2 chia=377 chot=314 tl=84,4% dh=314/314 tldh=100,0% dt=417,3 tr ₫
+[TEAM] dong=3 chia=367 chot=304 tl=84,2% dh=304/304 tldh=100,0% dt=390,1 tr ₫
+[TEAM] dong=4 chia=375 chot=284 tl=76,0% dh=284/284 tldh=100,0% dt=387,0 tr ₫
+[TEAM] ds team=6 nguoi=5,4,5,4,4,4
+[TEAM] dept=cskh ap=co trang=tong-quan
+[TEAM] moc=cskh-team
+[TEAM] moc=cskh-calls
+[TEAM] ds team=6 nguoi=5,4,5,4,4,4
+[TEAM] dept=cskh ap=khong trang=tong-quan
+[TEAM] dept=cskh ap=khong trang=nhan-vien
+[TEAM] ds team=6 nguoi=5,4,5,4,4,4
+[TEAM] dept=all ap=co trang=van-don
+[TEAM] van-don don-di=704
+[TEAM] moc=van-don
+[TEAM] moc=trang-chu
+[TEAM] moc=don-hang
+[TEAM] moc=phong-ban-khong-cau
+[TEAM] moc=them-khong-cau
+[TEAM] moc=bao-cao-thang
+[TEAM] moc=cach-tinh-khong-cau
+[TEAM] moc=bao-mat-khong-cau
+[TEAM] moc=cau-hinh-khong-cau
+[TEAM] moc=nhat-ky-khong-cau
+[TEAM] moc=cai-dat-may-khong-cau
+[TEAM] moc=thong-bao
+[TEAM] moc=dong-bo
+[TEAM] moc=mkt
+[TEAM] moc=sale-data
+[TEAM] moc=sale-trong-ca
+[TEAM] moc=cskh-cuoc-goi
+[TEAM] moc=trang-theo-id
+[TEAM] moc=route-cuoc-goi
+[TEAM] moc=route-tong-quan
+[TEAM] moc=route-tham-chieu
+[TEAM] moc=route-pos
+[TEAM] moc=danh-sach-don
+[TEAM] dept=sale ap=co trang=nhan-vien
+[TEAM] dong=1 chia=451 chot=177 tl=40,6% dh=177/177 tldh=100,0% dt=204,1 tr ₫
+[TEAM] dong=2 chia=439 chot=152 tl=35,1% dh=152/152 tldh=100,0% dt=170,9 tr ₫
+[TEAM] dong=3 chia=288 chot=131 tl=46,2% dh=131/131 tldh=100,0% dt=146,6 tr ₫
+[TEAM] dong=4 chia=477 chot=134 tl=28,3% dh=134/134 tldh=100,0% dt=141,7 tr ₫
+[TEAM] dong=5 chia=477 chot=110 tl=23,9% dh=110/110 tldh=100,0% dt=121,2 tr ₫
+[TEAM] moc=sale-khong-cau-chung
+[TEAM] dept=cskh ap=khong trang=nhan-vien
+[TEAM] dept=cskh ap=khong trang=tong-quan
+[TEAM] moc=cskh-cau-rieng
+[TEAM] dept=all ap=co trang=van-don
+[TEAM] van-don don-di=704
+[TEAM] moc=bo
+[TEAM] dept=all ap=khong trang=van-don
+[TEAM] van-don don-di=3.515
+[TEAM] moc=trang-chu-khong-team
+[TEAM] moc=don-hang-khong-team
+[TEAM] moc=thang-khong-team
+[TEAM] dept=all ap=khong trang=van-don
+[TEAM] van-don don-di=3.515
+[TEAM] ds team=6 nguoi=5,4,5,4,4,4
+[TEAM] moc=tat-khi-con-team
+[TEAM] dept=all ap=co trang=van-don
+[TEAM] van-don don-di=704
+[TEAM] ds team=6 nguoi=5,4,5,4,4,4
+[TEAM] dept=all ap=khong trang=mo-app
+[TEAM] moc=mo-lai
+[TEAM] dept=all ap=khong trang=tong-quan

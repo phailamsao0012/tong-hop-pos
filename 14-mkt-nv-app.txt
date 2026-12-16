@@ -1,0 +1,42 @@
+[MKT] tach sort=phones pos=all dau=656.0,640.0,626.0
+[MKT] moc=mkt-mo
+[MKT] hang mode=marketer sort=net n=5 dau=363150000.0,341760000.0,308340000.0
+[MKT] tach sort=phones pos=sieu-vo-gao dau=129.0,126.0,115.0
+[MKT] hang mode=marketer sort=net n=5 dau=44400000.0,39620000.0,37500000.0
+[MKT] moc=mkt-pos
+[MKT] tach sort=net pos=sieu-vo-gao dau=44400000.0,39620000.0,37500000.0
+[MKT] moc=mkt-xep-doanh-thu
+[MKT] moc=mkt-xep-khoa
+[MKT] tach sort=net pos=all dau=363150000.0,341760000.0,308340000.0
+[MKT] hang mode=marketer sort=net n=5 dau=363150000.0,341760000.0,308340000.0
+[MKT] moc=mkt-tat-ca-pos
+[MKT] tach sort=cpl pos=all dau=101786.4238410596,109146.875,114263.57827476038
+[MKT] moc=mkt-xep-cp-so
+[MKT] hang mode=marketer sort=net n=5 dau=363150000.0,341760000.0,308340000.0
+[MKT] moc=mkt-hang
+[MKT] hang mode=marketer sort=rate n=5 dau=34.29878048780488,33.38658146964856,32.263814616755795
+[MKT] moc=mkt-hang-tl
+[MKT] hang mode=team sort=rate n=2 dau=32.98429319371728,30.79470198675497
+[MKT] moc=mkt-hang-team
+[MKT] hang mode=marketer sort=rate n=5 dau=34.29878048780488,33.38658146964856,32.263814616755795
+[MKT] moc=mkt-hang-chi-tiet
+[MKT] tach sort=cpl pos=all dau=101786.4238410596,109146.875,114263.57827476038
+[MKT] moc=mkt-hang-xem-rieng
+[NV] moc=nv-ss
+[NV] tom-tat chot=39.0 tao=196.0 chia=196.0 tl=19.897959183673468 tu=39.0 mau=196.0 base=created tong=196.0 da-chot=39.0 chua=157.0
+[NV] ly-do tong=157.0 nhom=8 dau=26.0,17.0,16.0
+[NV] ds hien=157 con=0
+[NV] moc=nv-mo
+[NV] moc=nv-tom-tat
+[NV] moc=nv-trang-thai
+[NV] moc=nv-ly-do
+[NV] loc ly-do=1 hien=26
+[NV] ds hien=26 con=0
+[NV] moc=nv-loc
+[NV] moc=nv-don
+[NV] tom-tat chot=96.0 tao=119.0 chia=39.0 tl=80.67226890756302 tu=96.0 mau=119.0 base=created tong=119.0 da-chot=96.0 chua=23.0
+[NV] ly-do tong=23.0 nhom=5 dau=4.0,3.0,2.0
+[NV] ds hien=23 con=0
+[NV] tong-quan mo=1
+[NV] moc=nv-tong-quan
+[MKT] moc=xong

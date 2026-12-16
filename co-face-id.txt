@@ -1,0 +1,7 @@
+moc-7-1: face-id-dung 28199 vao-app 28287 active-lai-sau-face-id 29472 
+moc-7-2: face-id-dung 14766 vao-app 14833 active-lai-sau-face-id 16061 
+moc-8: face-id-dung 14732 vao-app 14794 active-lai-sau-face-id 15997 
+nho-9-1: face-id-dung 17704 vao-app 17756 active-lai-sau-face-id 19142 
+nho-9-2: face-id-dung 28673 vao-app 28775 active-lai-sau-face-id 30022 
+cham-10: face-id-dung 306332 active-lai-sau-face-id 308084 vao-app 311752 
+tim-11: face-id-dung 15503 vao-app 15546 active-lai-sau-face-id 16916 

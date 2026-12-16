@@ -1,0 +1,26 @@
+Tai lai (MEGATECH_FAIL_NET=once, MEGATECH_TOUR=reload):
+[MOC] bat-dau 930
+[MOC] khung-hinh-dau 1135
+[MOC] hoi-face-id 1637
+[MOC] face-id-dung 14732
+[MOC] vao-app 14794
+[MOC] tai canh-bao bat-dau 15283 | 3 req
+[MOC] tai canh-bao xong 15416 | 3/3 req, ca luot 132 ms, cong tung req 48 ms, cung luc toi da 3, loi 3
+[MOC] active-lai-sau-face-id 15997
+[MOC] tai canh-bao bat-dau 16366 | 3 req
+[MOC] tai canh-bao xong 16559 | 3/3 req, ca luot 193 ms, cong tung req 391 ms, cung luc toi da 3, loi 0
+[MOC] tai trang-chu bat-dau 33985 | 5 req
+[MOC] so-dau-tien 34187
+[MOC] tai trang-chu xong 34238 | 5/5 req, ca luot 253 ms, cong tung req 49 ms, cung luc toi da 5, loi 3
+[MOC] tai trang-chu bat-dau 38890 | 5 req
+[MOC] tai canh-bao bat-dau 38890 | 3 req
+[MOC] tai trang-chu xong 39508 | 5/5 req, ca luot 618 ms, cong tung req 1551 ms, cung luc toi da 5, loi 0
+[MOC] tai canh-bao xong 39548 | 3/3 req, ca luot 658 ms, cong tung req 1405 ms, cung luc toi da 3, loi 0
+[MOC] tai tong-quan bat-dau 45038 | 2 req
+[MOC] tai trung-tam bat-dau 45038 | 8 req
+[MOC] tai tien-do-thang bat-dau 45039 | 2 req
+[MOC] tai tham-chieu bat-dau 46652 | 1 req
+[MOC] tai tien-do-thang xong 47005 | 2/2 req, ca luot 1966 ms, cong tung req 2139 ms, cung luc toi da 2, loi 1
+[MOC] tai tong-quan xong 47011 | 2/2 req, ca luot 1973 ms, cong tung req 2128 ms, cung luc toi da 2, loi 1
+[MOC] tai tham-chieu xong 47087 | 1/1 req, ca luot 435 ms, cong tung req 435 ms, cung luc toi da 1, loi 0
+[MOC] tai trung-tam xong 47492 | 8/8 req, ca luot 2454 ms, cong tung req 5918 ms, cung luc toi da 6, loi 5

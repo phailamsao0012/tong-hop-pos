@@ -1,0 +1,18 @@
+base.open app=157.0 api=157.0
+reasons.sum app=157.0 api=157.0
+chot app=39.0 api=39.0
+tao app=196.0 api=196.0
+chia app=196.0 api=196.0
+tl app=19.897959183673468 api=19.897959183673468
+tu app=39.0 api=39.0
+mau app=196.0 api=196.0
+tong app=196.0 api=196.0
+da-chot app=39.0 api=39.0
+chua app=157.0 api=157.0
+base_kind_match=1
+overview.closedOrders app=39.0 api=39.0
+overview.orders app=196.0 api=196.0
+overview.assignedOrders app=196.0 api=196.0
+loc app=26.0 api=26.0
+loc.n app=26.0 api=26.0
+overview.opened app=1.0 api=1.0

@@ -1,0 +1,51 @@
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=diff diem=31
+[XNK] bieu-do kind=cum diem=31
+[XNK] bieu-do kind=cum diem=30
+[XNK] bieu-do kind=cum diem=30
+[XNK] bieu-do kind=cum diem=31
+[XNK] bieu-do kind=cum diem=31
+[XNK] bieu-do kind=wave diem=31
+[XNK] cham kind=wave i=0 nay=19 so=0 chenh=+19
+[XNK] cham kind=wave i=15 nay=47 so=0 chenh=+47
+[XNK] cham kind=wave i=29 nay=74 so=0 chenh=+74
+[XNK] bieu-do kind=diff diem=31
+[XNK] bieu-do kind=cum diem=31
+[XNK] bieu-do kind=cum diem=31
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=diff diem=31
+[XNK] bieu-do kind=cum diem=31
+[XNK] bieu-do kind=cum diem=31
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=diff diem=31
+[XNK] bieu-do kind=cum diem=31
+[XNK] bieu-do kind=cum diem=31
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=wave diem=30
+[XNK] bieu-do kind=wave diem=30
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=wave diem=31
+[XNK] cham kind=wave i=0 nay=1 so=0 chenh=+1
+[XNK] cham kind=wave i=15 nay=8 so=0 chenh=+8
+[XNK] cham kind=wave i=29 nay=10 so=0 chenh=+10
+[XNK] bieu-do kind=diff diem=31
+[XNK] bieu-do kind=cum diem=31
+[XNK] bieu-do kind=cum diem=31
+[XNK] bieu-do kind=cum diem=31
+[XNK] bieu-do kind=cum diem=30
+[XNK] bieu-do kind=wave diem=30
+[XNK] bieu-do kind=wave diem=30
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=wave diem=31
+[XNK] bieu-do kind=wave diem=30
+[XNK] bieu-do kind=wave diem=16
+[XNK] bieu-do kind=wave diem=24
+[XNK] cham kind=wave i=15 nay=0 so=0 chenh=+0

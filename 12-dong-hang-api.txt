@@ -1,0 +1,13 @@
+tong packed=1019 closed=1046 packedRate=97.4187380497132
+dong=1 packed=135 closed=136
+dong=2 packed=125 closed=129
+dong=3 packed=88 closed=91
+dong=4 packed=96 closed=98
+dong=5 packed=89 closed=90
+[XNK] bang team=sale nguoi=13 tong=co tu=2026-12-01 den=2026-12-16
+[XNK] dong=1 chia=286 chot=136 tl=47,2% dh=135/136 tldh=99,3% dt=146,6 tr ₫
+[XNK] dong=2 chia=295 chot=129 tl=41,7% dh=125/129 tldh=96,9% dt=141,0 tr ₫
+[XNK] dong=3 chia=254 chot=91 tl=35,0% dh=88/91 tldh=96,7% dt=100,2 tr ₫
+[XNK] dong=4 chia=276 chot=98 tl=34,4% dh=96/98 tldh=98,0% dt=94,9 tr ₫
+[XNK] dong=5 chia=215 chot=90 tl=40,9% dh=89/90 tldh=98,9% dt=90,8 tr ₫
+[XNK] dong=tong chia=3.087 chot=1.046 tl=32,9% dh=1.019/1.046 tldh=97,4% dt=1,15 tỷ ₫

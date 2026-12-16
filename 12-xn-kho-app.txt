@@ -1,0 +1,593 @@
+[XNK] bang team=sale nguoi=13 tong=co tu=2026-11-01 den=2026-11-30
+[XNK] dong=1 chia=480 chot=198 tl=41,5% dh=198/198 tldh=100,0% dt=223,4 tr ₫
+[XNK] dong=2 chia=451 chot=177 tl=40,6% dh=177/177 tldh=100,0% dt=204,1 tr ₫
+[XNK] dong=3 chia=504 chot=163 tl=32,9% dh=163/163 tldh=100,0% dt=189,8 tr ₫
+[XNK] dong=4 chia=371 chot=165 tl=45,6% dh=165/165 tldh=100,0% dt=183,5 tr ₫
+[XNK] dong=5 chia=439 chot=152 tl=35,1% dh=152/152 tldh=100,0% dt=170,9 tr ₫
+[XNK] dong=tong chia=5.210 chot=1.755 tl=34,2% dh=1.755/1.755 tldh=100,0% dt=1,98 tỷ ₫
+[XNK] so mode=previous step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=cot
+[XNK] bang team=sale nguoi=13 tong=co tu=2026-11-01 den=2026-11-30
+[XNK] dong=1 chia=504 chot=163 tl=32,9% dh=163/163 tldh=100,0% dt=189,8 tr ₫
+[XNK] dong=2 chia=480 chot=198 tl=41,5% dh=198/198 tldh=100,0% dt=223,4 tr ₫
+[XNK] dong=3 chia=332 chot=98 tl=29,5% dh=98/98 tldh=100,0% dt=113,8 tr ₫
+[XNK] dong=4 chia=439 chot=152 tl=35,1% dh=152/152 tldh=100,0% dt=170,9 tr ₫
+[XNK] dong=5 chia=371 chot=165 tl=45,6% dh=165/165 tldh=100,0% dt=183,5 tr ₫
+[XNK] dong=tong chia=5.210 chot=1.755 tl=34,2% dh=1.755/1.755 tldh=100,0% dt=1,98 tỷ ₫
+[XNK] so mode=previous step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=163 so=0 doi=mới
+[XNK] mini dong=2 nay=198 so=0 doi=mới
+[XNK] mini dong=3 nay=98 so=0 doi=mới
+[XNK] mini dong=4 nay=152 so=0 doi=mới
+[XNK] mini dong=5 nay=165 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] moc=giai-thich
+[XNK] moc=ds
+[XNK] ds dh=1 don=163 du=co
+[XNK] so mode=previous step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=163 so=0 doi=mới
+[XNK] mini dong=2 nay=198 so=0 doi=mới
+[XNK] mini dong=3 nay=98 so=0 doi=mới
+[XNK] mini dong=4 nay=152 so=0 doi=mới
+[XNK] mini dong=5 nay=165 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] so mode=previous step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=163 so=0 doi=mới
+[XNK] mini dong=2 nay=198 so=0 doi=mới
+[XNK] mini dong=3 nay=98 so=0 doi=mới
+[XNK] mini dong=4 nay=152 so=0 doi=mới
+[XNK] mini dong=5 nay=165 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=31
+[XNK] ds dh=0 don=163 du=co
+[XNK] so mode=previous step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=163 so=0 doi=mới
+[XNK] mini dong=2 nay=198 so=0 doi=mới
+[XNK] mini dong=3 nay=98 so=0 doi=mới
+[XNK] mini dong=4 nay=152 so=0 doi=mới
+[XNK] mini dong=5 nay=165 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] so mode=previous step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=163 so=0 doi=mới
+[XNK] mini dong=2 nay=198 so=0 doi=mới
+[XNK] mini dong=3 nay=98 so=0 doi=mới
+[XNK] mini dong=4 nay=152 so=0 doi=mới
+[XNK] mini dong=5 nay=165 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=31
+[XNK] bang team=cskh nguoi=12 tong=co tu=2026-11-01 den=2026-11-30
+[XNK] dong=1 chia=369 chot=320 tl=87,0% dh=320/320 tldh=100,0% dt=440,4 tr ₫
+[XNK] dong=2 chia=376 chot=320 tl=85,4% dh=320/320 tldh=100,0% dt=438,9 tr ₫
+[XNK] dong=3 chia=377 chot=314 tl=84,4% dh=314/314 tldh=100,0% dt=417,3 tr ₫
+[XNK] dong=4 chia=389 chot=336 tl=86,9% dh=336/336 tldh=100,0% dt=412,3 tr ₫
+[XNK] dong=5 chia=367 chot=304 tl=84,2% dh=304/304 tldh=100,0% dt=390,1 tr ₫
+[XNK] dong=tong chia=4.124 chot=3.409 tl=83,4% dh=3.409/3.409 tldh=100,0% dt=4,49 tỷ ₫
+[XNK] so mode=previous step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=3.409 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=320 so=0 doi=mới
+[XNK] mini dong=2 nay=320 so=0 doi=mới
+[XNK] mini dong=3 nay=314 so=0 doi=mới
+[XNK] mini dong=4 nay=336 so=0 doi=mới
+[XNK] mini dong=5 nay=304 so=0 doi=mới
+[XNK] mini dong=tong nay=3.409 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=cskh
+[XNK] moc=chu-lon
+[XNK] bang team=sale nguoi=13 tong=co tu=2026-11-01 den=2026-11-30
+[XNK] dong=1 chia=480 chot=198 tl=41,5% dh=198/198 tldh=100,0% dt=223,4 tr ₫
+[XNK] dong=2 chia=451 chot=177 tl=40,6% dh=177/177 tldh=100,0% dt=204,1 tr ₫
+[XNK] dong=3 chia=504 chot=163 tl=32,9% dh=163/163 tldh=100,0% dt=189,8 tr ₫
+[XNK] dong=4 chia=371 chot=165 tl=45,6% dh=165/165 tldh=100,0% dt=183,5 tr ₫
+[XNK] dong=5 chia=439 chot=152 tl=35,1% dh=152/152 tldh=100,0% dt=170,9 tr ₫
+[XNK] dong=tong chia=5.210 chot=1.755 tl=34,2% dh=1.755/1.755 tldh=100,0% dt=1,98 tỷ ₫
+[XNK] so mode=previous step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=31
+[XNK] so mode=previous step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] moc=controls
+[XNK] so mode=previous step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] moc=wave
+[XNK] so mode=previous step=1 kind=diff cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=diff diem=31
+[XNK] moc=diff
+[XNK] so mode=previous step=1 kind=cum cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=cum diem=31
+[XNK] moc=cum
+[XNK] chua-khop khop-ky=co khoa=khong
+[XNK] so mode=weekday step=2 kind=cum cs=2026-08-23 ce=2026-09-21 nay=1.755 so=0 diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=cum diem=30
+[XNK] moc=weekday
+[XNK] so mode=weekday step=2 kind=cum cs=2026-08-23 ce=2026-09-21 nay=34,2% so=— diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=41,5% so=— doi=—
+[XNK] mini dong=2 nay=40,6% so=— doi=—
+[XNK] mini dong=3 nay=32,9% so=— doi=—
+[XNK] mini dong=4 nay=45,6% so=— doi=—
+[XNK] mini dong=5 nay=35,1% so=— doi=—
+[XNK] mini dong=tong nay=34,2% so=— doi=—
+[XNK] bieu-do kind=cum diem=30
+[XNK] moc=rate
+[XNK] chua-khop khop-ky=co khoa=khong
+[XNK] so mode=custom step=1 kind=cum cs=2026-10-01 ce=2026-10-31 nay=34,2% so=— diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=41,5% so=— doi=—
+[XNK] mini dong=2 nay=40,6% so=— doi=—
+[XNK] mini dong=3 nay=32,9% so=— doi=—
+[XNK] mini dong=4 nay=45,6% so=— doi=—
+[XNK] mini dong=5 nay=35,1% so=— doi=—
+[XNK] mini dong=tong nay=34,2% so=— doi=—
+[XNK] so mode=custom step=1 kind=cum cs=2026-10-01 ce=2026-10-31 nay=34,2% so=— diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=41,5% so=— doi=—
+[XNK] mini dong=2 nay=40,6% so=— doi=—
+[XNK] mini dong=3 nay=32,9% so=— doi=—
+[XNK] mini dong=4 nay=45,6% so=— doi=—
+[XNK] mini dong=5 nay=35,1% so=— doi=—
+[XNK] mini dong=tong nay=34,2% so=— doi=—
+[XNK] bieu-do kind=cum diem=31
+[XNK] moc=custom
+[XNK] bieu-do kind=cum diem=31
+[XNK] so mode=custom step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=chart-closed-wave
+[XNK] cham kind=wave i=0 nay=19 so=0 chenh=+19
+[XNK] moc=chart-tip-first
+[XNK] cham kind=wave i=15 nay=47 so=0 chenh=+47
+[XNK] moc=chart-tip-middle
+[XNK] cham kind=wave i=29 nay=74 so=0 chenh=+74
+[XNK] moc=chart-tip-last
+[XNK] so mode=custom step=1 kind=diff cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=diff diem=31
+[XNK] moc=chart-closed-diff
+[XNK] so mode=custom step=1 kind=cum cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=cum diem=31
+[XNK] moc=chart-closed-cum
+[XNK] bieu-do kind=cum diem=31
+[XNK] so mode=custom step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1,98 tỷ so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=223,4 tr so=0 doi=mới
+[XNK] mini dong=2 nay=204,1 tr so=0 doi=mới
+[XNK] mini dong=3 nay=189,8 tr so=0 doi=mới
+[XNK] mini dong=4 nay=183,5 tr so=0 doi=mới
+[XNK] mini dong=5 nay=170,9 tr so=0 doi=mới
+[XNK] mini dong=tong nay=1,98 tỷ so=0 doi=mới
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=chart-net-wave
+[XNK] so mode=custom step=1 kind=diff cs=2026-10-01 ce=2026-10-31 nay=1,98 tỷ so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=223,4 tr so=0 doi=mới
+[XNK] mini dong=2 nay=204,1 tr so=0 doi=mới
+[XNK] mini dong=3 nay=189,8 tr so=0 doi=mới
+[XNK] mini dong=4 nay=183,5 tr so=0 doi=mới
+[XNK] mini dong=5 nay=170,9 tr so=0 doi=mới
+[XNK] mini dong=tong nay=1,98 tỷ so=0 doi=mới
+[XNK] bieu-do kind=diff diem=31
+[XNK] moc=chart-net-diff
+[XNK] so mode=custom step=1 kind=cum cs=2026-10-01 ce=2026-10-31 nay=1,98 tỷ so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=223,4 tr so=0 doi=mới
+[XNK] mini dong=2 nay=204,1 tr so=0 doi=mới
+[XNK] mini dong=3 nay=189,8 tr so=0 doi=mới
+[XNK] mini dong=4 nay=183,5 tr so=0 doi=mới
+[XNK] mini dong=5 nay=170,9 tr so=0 doi=mới
+[XNK] mini dong=tong nay=1,98 tỷ so=0 doi=mới
+[XNK] bieu-do kind=cum diem=31
+[XNK] moc=chart-net-cum
+[XNK] bieu-do kind=cum diem=31
+[XNK] so mode=custom step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=34,2% so=— diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=41,5% so=— doi=—
+[XNK] mini dong=2 nay=40,6% so=— doi=—
+[XNK] mini dong=3 nay=32,9% so=— doi=—
+[XNK] mini dong=4 nay=45,6% so=— doi=—
+[XNK] mini dong=5 nay=35,1% so=— doi=—
+[XNK] mini dong=tong nay=34,2% so=— doi=—
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=chart-rate-wave
+[XNK] so mode=custom step=1 kind=diff cs=2026-10-01 ce=2026-10-31 nay=34,2% so=— diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=41,5% so=— doi=—
+[XNK] mini dong=2 nay=40,6% so=— doi=—
+[XNK] mini dong=3 nay=32,9% so=— doi=—
+[XNK] mini dong=4 nay=45,6% so=— doi=—
+[XNK] mini dong=5 nay=35,1% so=— doi=—
+[XNK] mini dong=tong nay=34,2% so=— doi=—
+[XNK] bieu-do kind=diff diem=31
+[XNK] moc=chart-rate-diff
+[XNK] so mode=custom step=1 kind=cum cs=2026-10-01 ce=2026-10-31 nay=34,2% so=— diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=41,5% so=— doi=—
+[XNK] mini dong=2 nay=40,6% so=— doi=—
+[XNK] mini dong=3 nay=32,9% so=— doi=—
+[XNK] mini dong=4 nay=45,6% so=— doi=—
+[XNK] mini dong=5 nay=35,1% so=— doi=—
+[XNK] mini dong=tong nay=34,2% so=— doi=—
+[XNK] bieu-do kind=cum diem=31
+[XNK] moc=chart-rate-cum
+[XNK] bieu-do kind=cum diem=31
+[XNK] so mode=custom step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=31
+[XNK] so mode=year step=1 kind=wave cs=2025-11-01 ce=2025-11-30 nay=1.755 so=0 diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=30
+[XNK] moc=chart-year
+[XNK] so mode=custom step=1 kind=wave cs=2026-08-01 ce=2026-08-15 nay=1.755 so=0 diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=30
+[XNK] moc=chart-unequal
+[XNK] chua-khop khop-ky=co khoa=khong
+[XNK] so mode=previous step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=rieng-before
+[XNK] rieng dong=1 nay=198 so=0
+[XNK] w5-rieng=co
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=rieng
+[XNK] cham kind=wave i=0 nay=1 so=0 chenh=+1
+[XNK] moc=rieng-tip-first
+[XNK] cham kind=wave i=15 nay=8 so=0 chenh=+8
+[XNK] moc=rieng-tip-middle
+[XNK] cham kind=wave i=29 nay=10 so=0 chenh=+10
+[XNK] moc=rieng-tip-last
+[XNK] moc=rieng-o
+[XNK] so mode=previous step=1 kind=diff cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] rieng dong=1 nay=198 so=0
+[XNK] w5-rieng=co
+[XNK] bieu-do kind=diff diem=31
+[XNK] moc=rieng-diff
+[XNK] so mode=previous step=1 kind=cum cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] rieng dong=1 nay=198 so=0
+[XNK] w5-rieng=co
+[XNK] bieu-do kind=cum diem=31
+[XNK] moc=rieng-cum
+[XNK] bieu-do kind=cum diem=31
+[XNK] moc=rieng-net
+[XNK] bieu-do kind=cum diem=31
+[XNK] moc=rieng-rate
+[XNK] chua-khop khop-ky=co khoa=khong
+[XNK] so mode=weekday step=2 kind=cum cs=2026-08-23 ce=2026-09-21 nay=34,2% so=— diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=41,5% so=— doi=—
+[XNK] mini dong=2 nay=40,6% so=— doi=—
+[XNK] mini dong=3 nay=32,9% so=— doi=—
+[XNK] mini dong=4 nay=45,6% so=— doi=—
+[XNK] mini dong=5 nay=35,1% so=— doi=—
+[XNK] mini dong=tong nay=34,2% so=— doi=—
+[XNK] rieng dong=1 nay=41,5% so=—
+[XNK] w5-rieng=co
+[XNK] bieu-do kind=cum diem=30
+[XNK] moc=rieng-mode
+[XNK] chua-khop khop-ky=co khoa=khong
+[XNK] bieu-do kind=wave diem=30
+[XNK] bieu-do kind=wave diem=30
+[XNK] so mode=previous step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] rieng dong=1 nay=198 so=0
+[XNK] w5-rieng=co
+[XNK] bieu-do kind=wave diem=31
+[XNK] ca-doi nay=1.755 so=0
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=rieng-ca-doi
+[XNK] rieng dong=1 nay=198 so=0
+[XNK] w5-rieng=co
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=rieng-toggle-in
+[XNK] ca-doi nay=1.755 so=0
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=rieng-toggle-out
+[XNK] moc=rieng-last-before
+[XNK] rieng dong=13 nay=89 so=0
+[XNK] w5-rieng=co
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=rieng-last
+[XNK] ca-doi nay=1.755 so=0
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=rieng-end
+[XNK] chua-khop khop-ky=co khoa=khong
+[XNK] so mode=custom step=1 kind=wave cs=2026-08-01 ce=2026-08-15 nay=1.755 so=0 diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=30
+[XNK] bang team=sale nguoi=13 tong=co tu=2026-12-01 den=2026-12-16
+[XNK] dong=1 chia=286 chot=136 tl=47,2% dh=135/136 tldh=99,3% dt=146,6 tr ₫
+[XNK] dong=2 chia=295 chot=129 tl=41,7% dh=125/129 tldh=96,9% dt=141,0 tr ₫
+[XNK] dong=3 chia=254 chot=91 tl=35,0% dh=88/91 tldh=96,7% dt=100,2 tr ₫
+[XNK] dong=4 chia=276 chot=98 tl=34,4% dh=96/98 tldh=98,0% dt=94,9 tr ₫
+[XNK] dong=5 chia=215 chot=90 tl=40,9% dh=89/90 tldh=98,9% dt=90,8 tr ₫
+[XNK] dong=tong chia=3.087 chot=1.046 tl=32,9% dh=1.019/1.046 tldh=97,4% dt=1,15 tỷ ₫
+[XNK] so mode=custom step=1 kind=wave cs=2026-11-01 ce=2026-11-16 nay=1.046 so=809 diem=16 cutoff=15:13 ky=2026-12-01..2026-12-16
+[XNK] mini dong=1 nay=136 so=87 doi=+56,3%
+[XNK] mini dong=2 nay=129 so=82 doi=+57,3%
+[XNK] mini dong=3 nay=91 so=66 doi=+37,9%
+[XNK] mini dong=4 nay=98 so=79 doi=+24,1%
+[XNK] mini dong=5 nay=90 so=52 doi=+73,1%
+[XNK] mini dong=tong nay=1.046 so=809 doi=+29,3%
+[XNK] so mode=custom step=1 kind=wave cs=2026-11-01 ce=2026-11-16 nay=1.046 so=809 diem=16 cutoff=15:13 ky=2026-12-01..2026-12-16
+[XNK] mini dong=1 nay=136 so=87 doi=+56,3%
+[XNK] mini dong=2 nay=129 so=82 doi=+57,3%
+[XNK] mini dong=3 nay=91 so=66 doi=+37,9%
+[XNK] mini dong=4 nay=98 so=79 doi=+24,1%
+[XNK] mini dong=5 nay=90 so=52 doi=+73,1%
+[XNK] mini dong=tong nay=1.046 so=809 doi=+29,3%
+[XNK] bieu-do kind=wave diem=16
+[XNK] moc=chart-through-today
+[XNK] moc=dh-thang-nay
+[XNK] bang team=sale nguoi=13 tong=co tu=2026-12-01 den=2026-12-16
+[XNK] dong=1 chia=213 chot=69 tl=31,0% dh=69/69 tldh=100,0% dt=87,4 tr ₫
+[XNK] dong=2 chia=196 chot=39 tl=19,9% dh=39/39 tldh=100,0% dt=47,9 tr ₫
+[XNK] dong=3 chia=286 chot=136 tl=47,2% dh=135/136 tldh=99,3% dt=146,6 tr ₫
+[XNK] dong=4 chia=215 chot=90 tl=40,9% dh=89/90 tldh=98,9% dt=90,8 tr ₫
+[XNK] dong=5 chia=219 chot=51 tl=23,3% dh=50/51 tldh=98,0% dt=51,6 tr ₫
+[XNK] dong=tong chia=3.087 chot=1.046 tl=32,9% dh=1.019/1.046 tldh=97,4% dt=1,15 tỷ ₫
+[XNK] so mode=custom step=1 kind=wave cs=2026-11-01 ce=2026-11-16 nay=1.046 so=809 diem=16 cutoff=15:13 ky=2026-12-01..2026-12-16
+[XNK] mini dong=1 nay=69 so=56 doi=+23,2%
+[XNK] mini dong=2 nay=39 so=49 doi=−20,4%
+[XNK] mini dong=3 nay=136 so=87 doi=+56,3%
+[XNK] mini dong=4 nay=90 so=52 doi=+73,1%
+[XNK] mini dong=5 nay=51 so=36 doi=+41,7%
+[XNK] mini dong=tong nay=1.046 so=809 doi=+29,3%
+[XNK] moc=dh-thang-nay-giai-thich
+[XNK] moc=dh-thang-nay-ds
+[XNK] ds dh=1 don=69 du=co
+[XNK] bang team=sale nguoi=13 tong=co tu=2026-12-16 den=2026-12-16
+[XNK] dong=1 chia=10 chot=5 tl=40,0% dh=1/5 tldh=20,0% dt=7,7 tr ₫
+[XNK] dong=2 chia=7 chot=4 tl=28,6% dh=1/4 tldh=25,0% dt=4,7 tr ₫
+[XNK] dong=3 chia=10 chot=4 tl=30,0% dh=0/4 tldh=0,0% dt=4,6 tr ₫
+[XNK] dong=4 chia=10 chot=4 tl=30,0% dh=0/4 tldh=0,0% dt=4,5 tr ₫
+[XNK] dong=5 chia=13 chot=5 tl=30,8% dh=2/5 tldh=40,0% dt=4,1 tr ₫
+[XNK] dong=tong chia=99 chot=32 tl=23,2% dh=5/32 tldh=15,6% dt=32,1 tr ₫
+[XNK] so mode=custom step=1 kind=wave cs=2026-12-15 ce=2026-12-15 nay=32 so=32 diem=16 cutoff=15:14 ky=2026-12-16..2026-12-16
+[XNK] mini dong=1 nay=5 so=1 doi=+400,0%
+[XNK] mini dong=2 nay=4 so=5 doi=−20,0%
+[XNK] mini dong=3 nay=4 so=2 doi=+100,0%
+[XNK] mini dong=4 nay=4 so=4 doi=0,0%
+[XNK] mini dong=5 nay=5 so=2 doi=+150,0%
+[XNK] mini dong=tong nay=32 so=32 doi=0,0%
+[XNK] so mode=custom step=1 kind=wave cs=2026-12-15 ce=2026-12-15 nay=32 so=32 diem=16 cutoff=15:14 ky=2026-12-16..2026-12-16
+[XNK] mini dong=1 nay=5 so=1 doi=+400,0%
+[XNK] mini dong=2 nay=4 so=5 doi=−20,0%
+[XNK] mini dong=3 nay=4 so=2 doi=+100,0%
+[XNK] mini dong=4 nay=4 so=4 doi=0,0%
+[XNK] mini dong=5 nay=5 so=2 doi=+150,0%
+[XNK] mini dong=tong nay=32 so=32 doi=0,0%
+[XNK] bieu-do kind=wave diem=24
+[XNK] moc=today
+[XNK] so mode=custom step=1 kind=wave cs=2026-12-15 ce=2026-12-15 nay=32 so=32 diem=16 cutoff=15:14 ky=2026-12-16..2026-12-16
+[XNK] mini dong=1 nay=5 so=1 doi=+400,0%
+[XNK] mini dong=2 nay=4 so=5 doi=−20,0%
+[XNK] mini dong=3 nay=4 so=2 doi=+100,0%
+[XNK] mini dong=4 nay=4 so=4 doi=0,0%
+[XNK] mini dong=5 nay=5 so=2 doi=+150,0%
+[XNK] mini dong=tong nay=32 so=32 doi=0,0%
+[XNK] so mode=custom step=1 kind=wave cs=2026-12-15 ce=2026-12-15 nay=32 so=32 diem=16 cutoff=15:14 ky=2026-12-16..2026-12-16
+[XNK] mini dong=1 nay=5 so=1 doi=+400,0%
+[XNK] mini dong=2 nay=4 so=5 doi=−20,0%
+[XNK] mini dong=3 nay=4 so=2 doi=+100,0%
+[XNK] mini dong=4 nay=4 so=4 doi=0,0%
+[XNK] mini dong=5 nay=5 so=2 doi=+150,0%
+[XNK] mini dong=tong nay=32 so=32 doi=0,0%
+[XNK] moc=chart-today
+[XNK] cham kind=wave i=15 nay=0 so=0 chenh=+0
+[XNK] moc=chart-today-tip
+[XNK] moc=today-mini
+[XNK] bang team=sale nguoi=13 tong=co tu=2026-11-01 den=2026-11-30
+[XNK] dong=1 chia=480 chot=198 tl=41,5% dh=198/198 tldh=100,0% dt=223,4 tr ₫
+[XNK] dong=2 chia=451 chot=177 tl=40,6% dh=177/177 tldh=100,0% dt=204,1 tr ₫
+[XNK] dong=3 chia=504 chot=163 tl=32,9% dh=163/163 tldh=100,0% dt=189,8 tr ₫
+[XNK] dong=4 chia=371 chot=165 tl=45,6% dh=165/165 tldh=100,0% dt=183,5 tr ₫
+[XNK] dong=5 chia=439 chot=152 tl=35,1% dh=152/152 tldh=100,0% dt=170,9 tr ₫
+[XNK] dong=tong chia=5.210 chot=1.755 tl=34,2% dh=1.755/1.755 tldh=100,0% dt=1,98 tỷ ₫
+[XNK] so mode=custom step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] so mode=custom step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=31
+[XNK] so mode=custom step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] moc=reopen-custom
+[XNK] bang team=sale nguoi=13 tong=co tu=2026-11-01 den=2026-11-30
+[XNK] dong=1 chia=480 chot=198 tl=41,5% dh=198/198 tldh=100,0% dt=223,4 tr ₫
+[XNK] dong=2 chia=451 chot=177 tl=40,6% dh=177/177 tldh=100,0% dt=204,1 tr ₫
+[XNK] dong=3 chia=504 chot=163 tl=32,9% dh=163/163 tldh=100,0% dt=189,8 tr ₫
+[XNK] dong=4 chia=371 chot=165 tl=45,6% dh=165/165 tldh=100,0% dt=183,5 tr ₫
+[XNK] dong=5 chia=439 chot=152 tl=35,1% dh=152/152 tldh=100,0% dt=170,9 tr ₫
+[XNK] dong=tong chia=5.210 chot=1.755 tl=34,2% dh=1.755/1.755 tldh=100,0% dt=1,98 tỷ ₫
+[XNK] so mode=custom step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] so mode=custom step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=31
+[XNK] so mode=custom step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] moc=timezone
+[XNK] bang team=sale nguoi=13 tong=co tu=2026-11-01 den=2026-11-30
+[XNK] dong=1 chia=480 chot=198 tl=41,5% dh=198/198 tldh=100,0% dt=223,4 tr ₫
+[XNK] dong=2 chia=451 chot=177 tl=40,6% dh=177/177 tldh=100,0% dt=204,1 tr ₫
+[XNK] dong=3 chia=504 chot=163 tl=32,9% dh=163/163 tldh=100,0% dt=189,8 tr ₫
+[XNK] dong=4 chia=371 chot=165 tl=45,6% dh=165/165 tldh=100,0% dt=183,5 tr ₫
+[XNK] dong=5 chia=439 chot=152 tl=35,1% dh=152/152 tldh=100,0% dt=170,9 tr ₫
+[XNK] dong=tong chia=5.210 chot=1.755 tl=34,2% dh=1.755/1.755 tldh=100,0% dt=1,98 tỷ ₫
+[XNK] so mode=custom step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] so mode=custom step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=31
+[XNK] so mode=weekday step=2 kind=wave cs=2026-08-23 ce=2026-09-21 nay=1.755 so=0 diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=wave diem=30
+[XNK] so mode=weekday step=2 kind=diff cs=2026-08-23 ce=2026-09-21 nay=1.755 so=0 diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=diff diem=30
+[XNK] so mode=weekday step=2 kind=diff cs=2026-08-23 ce=2026-09-21 nay=1.755 so=0 diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] moc=remember-set
+[XNK] bang team=sale nguoi=13 tong=co tu=2026-11-01 den=2026-11-30
+[XNK] dong=1 chia=480 chot=198 tl=41,5% dh=198/198 tldh=100,0% dt=223,4 tr ₫
+[XNK] dong=2 chia=451 chot=177 tl=40,6% dh=177/177 tldh=100,0% dt=204,1 tr ₫
+[XNK] dong=3 chia=504 chot=163 tl=32,9% dh=163/163 tldh=100,0% dt=189,8 tr ₫
+[XNK] dong=4 chia=371 chot=165 tl=45,6% dh=165/165 tldh=100,0% dt=183,5 tr ₫
+[XNK] dong=5 chia=439 chot=152 tl=35,1% dh=152/152 tldh=100,0% dt=170,9 tr ₫
+[XNK] dong=tong chia=5.210 chot=1.755 tl=34,2% dh=1.755/1.755 tldh=100,0% dt=1,98 tỷ ₫
+[XNK] so mode=weekday step=2 kind=diff cs=2026-08-23 ce=2026-09-21 nay=1.755 so=0 diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] bieu-do kind=diff diem=30
+[XNK] so mode=weekday step=2 kind=diff cs=2026-08-23 ce=2026-09-21 nay=1.755 so=0 diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] moc=remember-reopen

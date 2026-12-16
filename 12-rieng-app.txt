@@ -1,0 +1,81 @@
+[XNK] moc=rieng-before
+[XNK] rieng dong=1 nay=198 so=0
+[XNK] w5-rieng=co
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=rieng
+[XNK] cham kind=wave i=0 nay=1 so=0 chenh=+1
+[XNK] moc=rieng-tip-first
+[XNK] cham kind=wave i=15 nay=8 so=0 chenh=+8
+[XNK] moc=rieng-tip-middle
+[XNK] cham kind=wave i=29 nay=10 so=0 chenh=+10
+[XNK] moc=rieng-tip-last
+[XNK] moc=rieng-o
+[XNK] so mode=previous step=1 kind=diff cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] rieng dong=1 nay=198 so=0
+[XNK] w5-rieng=co
+[XNK] bieu-do kind=diff diem=31
+[XNK] moc=rieng-diff
+[XNK] so mode=previous step=1 kind=cum cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] rieng dong=1 nay=198 so=0
+[XNK] w5-rieng=co
+[XNK] bieu-do kind=cum diem=31
+[XNK] moc=rieng-cum
+[XNK] bieu-do kind=cum diem=31
+[XNK] moc=rieng-net
+[XNK] bieu-do kind=cum diem=31
+[XNK] moc=rieng-rate
+[XNK] chua-khop khop-ky=co khoa=khong
+[XNK] so mode=weekday step=2 kind=cum cs=2026-08-23 ce=2026-09-21 nay=34,2% so=— diem=30 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=41,5% so=— doi=—
+[XNK] mini dong=2 nay=40,6% so=— doi=—
+[XNK] mini dong=3 nay=32,9% so=— doi=—
+[XNK] mini dong=4 nay=45,6% so=— doi=—
+[XNK] mini dong=5 nay=35,1% so=— doi=—
+[XNK] mini dong=tong nay=34,2% so=— doi=—
+[XNK] rieng dong=1 nay=41,5% so=—
+[XNK] w5-rieng=co
+[XNK] bieu-do kind=cum diem=30
+[XNK] moc=rieng-mode
+[XNK] chua-khop khop-ky=co khoa=khong
+[XNK] bieu-do kind=wave diem=30
+[XNK] bieu-do kind=wave diem=30
+[XNK] so mode=previous step=1 kind=wave cs=2026-10-01 ce=2026-10-31 nay=1.755 so=0 diem=31 ky=2026-11-01..2026-11-30
+[XNK] mini dong=1 nay=198 so=0 doi=mới
+[XNK] mini dong=2 nay=177 so=0 doi=mới
+[XNK] mini dong=3 nay=163 so=0 doi=mới
+[XNK] mini dong=4 nay=165 so=0 doi=mới
+[XNK] mini dong=5 nay=152 so=0 doi=mới
+[XNK] mini dong=tong nay=1.755 so=0 doi=mới
+[XNK] rieng dong=1 nay=198 so=0
+[XNK] w5-rieng=co
+[XNK] bieu-do kind=wave diem=31
+[XNK] ca-doi nay=1.755 so=0
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=rieng-ca-doi
+[XNK] rieng dong=1 nay=198 so=0
+[XNK] w5-rieng=co
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=rieng-toggle-in
+[XNK] ca-doi nay=1.755 so=0
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=rieng-toggle-out
+[XNK] moc=rieng-last-before
+[XNK] rieng dong=13 nay=89 so=0
+[XNK] w5-rieng=co
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=rieng-last
+[XNK] ca-doi nay=1.755 so=0
+[XNK] bieu-do kind=wave diem=31
+[XNK] moc=rieng-end

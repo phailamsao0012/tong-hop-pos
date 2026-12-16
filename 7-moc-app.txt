@@ -1,0 +1,18 @@
+Lan 1 (nhu lan dau tren may, co man logo):
+[MOC] bat-dau 933
+[MOC] khung-hinh-dau 1185
+[MOC] hoi-face-id 7917
+[MOC] face-id-dung 28199
+[MOC] vao-app 28287
+[MOC] tai canh-bao bat-dau 28850 | 3 req
+[MOC] tai canh-bao xong 29417 | 3/3 req, ca luot 567 ms, cong tung req 1567 ms, cung luc toi da 3, loi 0
+[MOC] active-lai-sau-face-id 29472
+Lan 2 (bo man logo):
+[MOC] bat-dau 918
+[MOC] khung-hinh-dau 1160
+[MOC] hoi-face-id 1653
+[MOC] face-id-dung 14766
+[MOC] vao-app 14833
+[MOC] tai canh-bao bat-dau 15355 | 3 req
+[MOC] active-lai-sau-face-id 16061
+[MOC] tai canh-bao xong 16845 | 3/3 req, ca luot 1490 ms, cong tung req 2926 ms, cung luc toi da 3, loi 0

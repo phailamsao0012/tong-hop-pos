@@ -1,0 +1,2 @@
+[XNK] so mode=weekday step=2 kind=diff cs=2026-08-23 ce=2026-09-21 nay=1.755 so=0 diem=30 ky=2026-11-01..2026-11-30
+[XNK] so mode=weekday step=2 kind=diff cs=2026-08-23 ce=2026-09-21 nay=1.755 so=0 diem=30 ky=2026-11-01..2026-11-30

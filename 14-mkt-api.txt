@@ -1,0 +1,5 @@
+pos_count=1
+rate_count app=3.0 api=3.0
+confirmationRate_1 app=34.29878048780488 api=34.29878048780488
+confirmationRate_2 app=33.38658146964856 api=33.38658146964856
+confirmationRate_3 app=32.263814616755795 api=32.263814616755795

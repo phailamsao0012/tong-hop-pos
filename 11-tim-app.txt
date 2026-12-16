@@ -1,0 +1,12 @@
+Tim (MEGATECH_TOUR_SEARCH=1; chi loai tu khoa va thoi gian):
+[MOC] tim mau sdt-thang-truoc=co sdt-don-moi=co ma-don=co ten=co
+[MOC] tim don-hang phone bat-dau 24062
+[MOC] tim don-hang phone co-ket-qua 24154 | ca luot 92 ms
+[MOC] tim don-hang phone bat-dau 30153
+[MOC] tim don-hang phone co-ket-qua 30266 | ca luot 113 ms
+[MOC] tim don-hang code bat-dau 35364
+[MOC] tim don-hang code co-ket-qua 35508 | ca luot 144 ms
+[MOC] tim don-hang name bat-dau 39649
+[MOC] tim don-hang name co-ket-qua 39700 | ca luot 51 ms
+[MOC] tim ho-so-khach name bat-dau 42725
+[MOC] tim ho-so-khach name co-ket-qua 43372 | ca luot 646 ms
