@@ -11,7 +11,7 @@ Luật: mọi việc anh nhắn từ 16/12 được thêm vào file này thành 
 | B | Chat trong app giống Zalo (bản mẫu Z1–Z14) + Z15 thẻ khách | **BỎ** giao diện chat giống Zalo (anh 16/12 14h31 "chat zalo bỏ nhé"). Z15 thẻ khách: **GIỮ** (anh 14h31). Giao diện chat do bên ngoài làm; Z15 là yêu cầu bắt buộc cho bên đó |
 | C | App iPhone: chọn bản gốc (bản tổ hay v3 fintech) + sửa 44 lỗi v3 | Chờ anh chọn |
 | D | Chỗ nối giữa các phần | Đi cùng A và B |
-| E | Việc anh nhắn thêm: E1 app iPhone (giữ v1 ở 3 màn, QR, Cá nhân, chi tiết đơn + phân quyền) | Chờ anh xác nhận bảng quyền + ý thêm |
+| E | Việc anh nhắn thêm: E1 app iPhone (giữ v1 ở 3 màn, QR, Cá nhân, chi tiết đơn + phân quyền) | Anh ok 16/12 14h35 (cả bảng quyền và 5 ý thêm) |
 
 ## D. Chỗ nối giữa các phần
 
@@ -39,7 +39,7 @@ Nguồn: báo cáo trước/sau "Big Update V3.0 Fintech" của bên ngoài (7 m
   - Ảnh đại diện: đổi thoải mái (chụp hoặc chọn ảnh, cắt tròn), lưu ngay.
   - Số điện thoại và email: **phải xin duyệt**. Người dùng gửi yêu cầu; chủ hệ thống hoặc HR duyệt trên web; email mới phải bấm mã xác nhận gửi tới email đó. Chưa duyệt thì giữ cái cũ, hiện nhãn "Đang chờ duyệt".
   - Tên: **không sửa**, mặc định tên trong POS kèm mã nhân viên (vd "Nguyễn A · NV160").
-  - Đề xuất thêm của Đầu não (chờ anh ok từng ý):
+  - Đề xuất thêm của Đầu não (anh ok cả 5 ý, 16/12 14h35):
     1. Chỉ xem (không sửa): bộ phận, team, vai trò, Mentor và Leader của mình, POS đang làm.
     2. Bảo mật: đổi mật khẩu, đổi PIN, bật/tắt Face ID.
     3. Danh sách máy đang đăng nhập, có nút "Đăng xuất máy này".
@@ -56,7 +56,7 @@ Nguồn: báo cáo trước/sau "Big Update V3.0 Fintech" của bên ngoài (7 m
 | Giám đốc | Mọi đơn trong các POS được giao |
 | Chủ hệ thống | Tất cả |
 
-  Vẫn áp luật "POS là lớp tính đầu tiên": không ai xem đơn ngoài POS mình được giao. Máy chủ kiểm quyền mỗi lần mở đơn (không chỉ ẩn trên app). Mở đơn ghi nhật ký thao tác. Chờ anh xác nhận bảng này.
+  Vẫn áp luật "POS là lớp tính đầu tiên": không ai xem đơn ngoài POS mình được giao. Máy chủ kiểm quyền mỗi lần mở đơn (không chỉ ẩn trên app). Mở đơn ghi nhật ký thao tác. Anh ok bảng này 16/12 14h35.
 
 ---
 
