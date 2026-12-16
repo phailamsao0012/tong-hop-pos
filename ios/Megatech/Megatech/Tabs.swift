@@ -1293,16 +1293,20 @@ enum DebugTour {
                         nav.main = .ops
                         nav.ordersPath = [
                             .orders(OrderQuery(start: VNDate.monthStart(), end: VNDate.string(.now), group: "shipped", basis: "sent", title: "Đơn xuất đi")),
-                            .order("sieu-vo-gao:MT90101")
+                            .order("mgt-apex:MT90102")
                         ]
                     }),
                     ("s1-xep-hang-marketer", {
                         nav.ordersPath = []
                         nav.period = .month
                         nav.main = .overview
-                        nav.overviewPath = [.dept(.mkt, period: .month, page: "rank")]
+                        nav.overviewPath = [.dept(.mkt, period: .month)]
+                        try? await Task.sleep(for: .milliseconds(700))
+                        DebugTap.shared.tap("open-mkt-rank")
                     }),
                     ("s5-kpi-theo-nguoi-sale", {
+                        DebugTap.shared.tap("close-mkt-rank")
+                        try? await Task.sleep(for: .milliseconds(300))
                         nav.period = .month
                         nav.main = .more
                         nav.morePath = [.page("sale-kpi")]

@@ -683,6 +683,8 @@ struct MarketingView: View {
         fflush(stdout)
     }
     private func tourTap(_ stage: String) {
+        if stage == "open-mkt-rank" { detailTab = .people; return }
+        if stage == "close-mkt-rank" { detailTab = nil; return }
         guard MktNvTour.active else { return }
         switch stage {
         case "mkt-pos": pos = PosBreakdown.order.first ?? ""; return

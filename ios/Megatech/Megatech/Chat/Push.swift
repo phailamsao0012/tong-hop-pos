@@ -13,7 +13,7 @@ import UserNotifications
     /// Xin quyền thông báo (lần đầu vào tab Tin nhắn sau khi đồng ý nội quy), rồi đăng ký APNs.
     func requestAndRegister() async {
         #if DEBUG
-        if ProcessInfo.processInfo.environment["MEGATECH_SHOT"] != nil { return }
+        if ProcessInfo.processInfo.environment["MEGATECH_SHOT"] != nil || DemoMode.isActive { return }
         #endif
         let c = UNUserNotificationCenter.current()
         let s = await c.notificationSettings()

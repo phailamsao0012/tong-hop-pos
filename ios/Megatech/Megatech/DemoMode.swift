@@ -203,7 +203,7 @@ enum DemoMode {
                 return ([
                     "userId": "sale-demo",
                     "email": "sale.mau@megatech.test",
-                    "displayName": "NV901 - Lê Thị Mai",
+                    "displayName": "NV901 - Lê Thị Mẫu",
                     "role": "staff",
                     "team": "sale",
                     "title": "Nhân viên Sale · Số liệu ảo",
@@ -384,9 +384,47 @@ enum DemoMode {
                     ["label": "Oxy + Bổ huyết", "customers": 34]
                 ],
                 "staff": [
-                    ["staffId": "emp-3", "name": "NV903 - Đỗ Minh Anh CSKH", "department": "CSKH", "customers": 116],
-                    ["staffId": "emp-4", "name": "NV904 - Phạm Thị Thu Hương CSKH", "department": "CSKH", "customers": 104]
+                    ["staffId": "emp-3", "name": "NV903 - Đỗ Minh Mẫu CSKH", "department": "CSKH", "customers": 116],
+                    ["staffId": "emp-4", "name": "NV904 - Phạm Thị Mẫu CSKH", "department": "CSKH", "customers": 104]
                 ]
+            ], 200)
+
+        case "/api/reports/marketing":
+            let mkRow: (String, String, Double, Double, Double) -> [String: Any] = { id, name, net, orders, phones in
+                [
+                    "id": id,
+                    "name": name,
+                    "marketingTeamName": "Marketing Tổng Lực",
+                    "net": net,
+                    "newNet": (net * 0.72).rounded(),
+                    "cskhNet": (net * 0.28).rounded(),
+                    "orders": orders,
+                    "createdOrders": (orders * 1.9).rounded(),
+                    "createdPhones": phones,
+                    "confirmed": orders,
+                    "confirmationRate": phones > 0 ? (orders / phones * 100) : 0,
+                    "shipped": (orders * 0.92).rounded(),
+                    "delivered": (orders * 0.80).rounded(),
+                    "deliveryRate": 86.9,
+                    "returned": (orders * 0.05).rounded(),
+                    "refund": (net * 0.05).rounded(),
+                    "afterRefund": (net * 0.95).rounded(),
+                    "averageOrder": orders > 0 ? (net / orders).rounded() : 0,
+                    "revenuePerPhone": phones > 0 ? (net / phones).rounded() : 0
+                ]
+            }
+            return ([
+                "summary": mkRow("sum", "Tổng", 1_120_000_000, 2290, 4380),
+                "byMarketer": [
+                    mkRow("mkt-1", "NV014 - Lê Văn Mẫu LEADER MKT", 313_600_000, 641, 1180),
+                    mkRow("mkt-2", "NV011 - Phạm Văn Mẫu MKT", 268_800_000, 550, 1020),
+                    mkRow("mkt-3", "NV121 - Trần Thị Mẫu MKT", 201_600_000, 412, 830),
+                    mkRow("mkt-4", "NV177 - Nguyễn Văn Mẫu MKT", 184_400_000, 376, 750)
+                ],
+                "byTeam": [
+                    mkRow("team-mkt-1", "Marketing Tổng Lực", 1_120_000_000, 2290, 4380)
+                ],
+                "definitions": [:]
             ], 200)
 
         case "/api/reports/van-don-carriers":

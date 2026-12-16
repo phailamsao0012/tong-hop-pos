@@ -549,7 +549,19 @@ struct OrderDetailView: View {
                         Spacer()
                         VStack(alignment: .trailing, spacing: 4) {
                             StatusPill(name: d.statusName, code: d.statusCode)
-                            if let s = d.subStatus, !s.isEmpty { Text(s).font(.caption).foregroundStyle(.secondary) }
+                            if let s = d.subStatus, !s.isEmpty, s != "0" {
+                                Text(Int(s) != nil ? "TT phụ #\(s)" : s).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+
+                    if d.carrierName != nil || (d.trackingCode?.isEmpty == false) {
+                        HStack(spacing: 8) {
+                            CarrierBadge(rawName: d.carrierName, showFullName: true, compact: false)
+                            Spacer(minLength: 4)
+                            if let code = d.trackingCode, !code.isEmpty {
+                                TrackingCopyBadge(code: code, compact: false)
+                            }
                         }
                     }
 
