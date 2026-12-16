@@ -2,6 +2,21 @@
 
 File này chỉ gồm các việc MỚI, anh giao sau khi đã gửi plan lần 1 (`plan.md` cùng thư mục, mục S1 tới S5) cho bên làm app. Không lặp lại lần 1. Bên ngoài làm, trên cùng mã nguồn iOS. Mỗi lần nộp có trang bàn giao ảnh TRƯỚC/SAU cạnh nhau cùng màn, số ảo, build 0 lỗi; không đưa số thật, tên khách, khoá bí mật vào mã nguồn hay ảnh.
 
+## Thứ tự làm và cách sửa (đọc trước)
+Khoảng 60 lỗi nhưng chỉ có 4 gốc. Sửa theo gốc, không vá từng lỗi.
+- Gốc 1, số ảo gõ tay riêng từng màn: bỏ, Demo lấy số ảo từ web (S15).
+- Gốc 2, mỗi màn tự vẽ hàng, tự viết tiền, tự cắt tên: làm 4 linh kiện dùng chung rồi thay vào mọi màn: Hàng bảng (S1 lần 1, S9.1), Tên người (S9.5, S14), Tiền (S9.6: "3,59 tỷ", "1,45 tr", "488k"), Thẻ thông báo (S6).
+- Gốc 3, phần máy chủ chưa lên web: tách nhánh riêng (S13) để kiểm và lên trước.
+- Gốc 4, chưa thử trên iPhone thật: ghi cách thử cho các mục cần máy thật.
+
+| Đợt | Mục tiêu | Gồm |
+|---|---|---|
+| 1 | Dùng thật được | S13 tách nhánh máy chủ; S8 gợi ý khách; S7 bấm cuộc gọi; S9.8, S9.9; S11 mục 6, 7 |
+| 2 | Số đúng | S15 Demo lấy số từ web; S10 cả 4 mục (gồm lọc 1 POS); S9.2, S9.3; S11 mục 1 tới 5 |
+| 3 | Đẹp, gọn | 4 linh kiện dùng chung; S6; S9.1, S9.4 tới S9.7; S14; S12 |
+
+Mỗi đợt nộp một lần, kèm bảng tự chấm từng mục có ảnh trước/sau số ảo. Đợt nào chưa đạt hết thì trả lại.
+
 ## S6. Thông báo trong app kiểu thẻ tin Zalo (anh 16/12 20h35, theo video mẫu anh gửi 11/12)
 - Mẫu gốc: video quảng cáo mẫu tin Zalo ZBS anh gửi 11/12 (thẻ "Nhắc lịch tái khám": dòng người gửi, logo, tiêu đề in hoa, câu chào, các dòng nhãn và giá trị, nút chính, "Xem chi tiết"). Bên làm xin anh video gốc để so.
 - Mọi thông báo và báo cáo hệ thống gửi vào app (tab Tin nhắn, kênh báo cáo, màn danh sách thông báo) hiện thành THẺ theo khuôn đó, không phải chữ trơn hay ảnh dài.
