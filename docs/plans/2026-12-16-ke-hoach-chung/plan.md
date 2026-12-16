@@ -69,6 +69,20 @@ Nguồn: báo cáo trước/sau "Big Update V3.0 Fintech" của bên ngoài (7 m
 5. **Báo "Hẹn gọi lại":** tới giờ hẹn thì gửi thông báo lên điện thoại nhân viên đã hẹn (app iPhone qua máy chủ chat; web cài như app thì báo qua thông báo trình duyệt nếu máy cho phép). Thông báo không có số điện thoại khách.
 6. **Chi tiết đơn có nút "Gửi vào chat":** gửi đơn đang xem thành thẻ đơn (mục 1) vào một cuộc chat chọn sẵn.
 
+### E3. Chốt sau góp ý của bên làm (16/12 15h25) — ĐÈ lên mọi chỗ khác trong file
+
+1. **Báo "Hẹn gọi lại": CÓ gửi thông báo thật** (E2.5 thắng A.4.4). Bảng `call_logs` thêm cột `reminded_at` ngay từ B1. Web cài như app dùng **Web Push chuẩn VAPID** (iPhone cần iOS 16.4+ và đã "Thêm vào Màn hình chính"); app iPhone dùng APNs qua máy chủ chat. Khoá VAPID cất theo luật khoá bí mật (C:\thp\bi-mat + Drive). Thông báo không có số điện thoại khách.
+2. **Ghi ngược Pancake sau 90 giây** (thay 10 phút). Cửa sổ sửa/xoá của người viết cũng rút còn **90 giây** (trùng nút Hoàn tác), để thứ đã lên Pancake không bị lệch với web. Sau 90 giây muốn sửa thì ghi thêm 1 cuộc mới. Chủ hệ thống vẫn xoá được (chỉ xoá trên web, ghi nhật ký).
+3. **Chặn trùng 60 giây chỉ khi trùng cả: người + khách + kênh + kết quả.** Gọi Sim không nghe rồi gọi lại ngay bằng Zalo vẫn lưu được.
+4. **Một đường tìm khách duy nhất:** `GET /api/app/khach-tim` (logic `lib/reports/customer-find.ts`), dùng cho cả ghi cuộc gọi trên web, app và thẻ khách/thẻ đơn trong chat. Bỏ route `/api/calls/customer-lookup`.
+5. **Trang Cá nhân chia 2 pha.**
+   - Pha 1: ảnh đại diện; hồ sơ công việc + mã NV (chỉ xem); đổi mật khẩu/PIN; công tắc tắt Face ID khi mở app; gửi yêu cầu duyệt SĐT/email.
+   - Pha 2: danh sách máy đang đăng nhập + đăng xuất từ xa; cài thông báo + giờ yên lặng; lịch sử đổi thông tin.
+6. **Luồng app iPhone (C + E1 + E2 + Z15 thẻ khách/thẻ đơn) bên ngoài làm ngay** trên mã nguồn iOS hiện tại, cài thẳng lên iPhone anh, với điều kiện:
+   - phần máy chủ (route web tổng, kiểm quyền theo cấp, loại tin `khach`/`don` ở máy chủ chat) phải làm trong repo này theo phân tầng AGENTS.md, nộp nhánh riêng; Đầu não kiểm, PC mới đưa lên web thật. App không tự ẩn thay cho kiểm quyền ở máy chủ;
+   - mỗi lần nộp có trang bàn giao trước/sau (mục 6 phần A), số ảo, build 0 lỗi;
+   - không đưa số thật, tên khách, khoá vào repo hay ảnh.
+
 ---
 
 # A. Ghi cuộc gọi CSKH
@@ -215,7 +229,7 @@ Theo skill UI/UX của dự án: xanh lá chủ đạo, gọn, không thanh kéo
    - bảng "Theo nhân viên" thêm cột "Ghi trên web" cạnh số cũ trong thời gian chuyển đổi;
    - khung Lịch sử hiện cả hai loại, có nhãn nguồn.
 3. **Hồ sơ khách** (khung chi tiết khách đang có): thêm mục "Cuộc gọi" theo dòng thời gian.
-4. **"Hẹn gọi lại hôm nay"**: một danh sách nhỏ ở đầu trang CSKH của chính người đó, gồm các khách đã hẹn tới giờ gọi. Chỉ hiện, không gửi Zalo.
+4. **"Hẹn gọi lại hôm nay"**: một danh sách nhỏ ở đầu trang CSKH của chính người đó, gồm các khách đã hẹn tới giờ gọi. Không gửi Zalo. **Có thông báo đẩy khi tới giờ (xem E3.1).**
 5. Có đủ trạng thái: đang tải, trống, lỗi mạng (có nút thử lại, giữ nội dung đã gõ).
 
 #### 4.6 Ghi ngược lên Pancake (bước B6, anh ok 16/12)
@@ -223,7 +237,7 @@ Theo skill UI/UX của dự án: xanh lá chủ đạo, gọn, không thanh kéo
 - Pancake Open API có `POST /shops/{SHOP_ID}/customers/{CUSTOMER_ID}/create_note` (bản lưu `docs/pancake-openapi.json`), thân `{message, order_id?}`. Lệnh này **không có ô người ghi**: ghi chú đứng tên tài khoản giữ khoá API.
 - Vì vậy **người ghi thật lấy ở web** (tài khoản đăng nhập + giờ máy chủ), không lấy ở Pancake.
 - Nội dung gửi lên: `[Web · <mã NV>] <Kết quả> (<Sim|Zalo>): <nội dung>`. Ví dụ: `[Web · NV160] Hẹn gọi lại (Sim): khách hẹn chiều`. Không đưa số điện thoại vào nội dung.
-- Gửi qua hàng chờ, không chặn lúc lưu: lưu web xong là xong; máy PC gửi dần, lỗi thì thử lại tối đa 5 lần, quá thì `loi` và hiện trong trang quản trị. Chỉ gửi khi bản ghi có `customer_id`. Bản ghi bị xoá trong 10 phút đầu thì không gửi (đợi hết 10 phút mới gửi).
+- Gửi qua hàng chờ, không chặn lúc lưu: lưu web xong là xong; máy PC gửi dần, lỗi thì thử lại tối đa 5 lần, quá thì `loi` và hiện trong trang quản trị. Chỉ gửi khi bản ghi có `customer_id`. Gửi sau 90 giây (E3.2); bản ghi bị xoá trong 90 giây đầu thì không gửi.
 - Đếm ghi chú Pancake (`lib/reports/calls-rules.ts`): **bỏ qua ghi chú bắt đầu bằng `[Web`**, để không đếm trùng và không cộng nhầm cho chủ khoá API. Đây là thay đổi duy nhất được phép ở luật đếm cũ; phải có test.
 - Số "cuộc gọi" trên trang = nhật ký web + ghi chú Pancake gõ tay (không có `[Web`). Không có cuộc nào bị đếm 2 lần.
 - Có công tắc bật/tắt ghi ngược theo từng POS (mặc định TẮT), chủ hệ thống bật. Chạy thử 1 POS trước.
