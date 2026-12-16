@@ -57,7 +57,7 @@ Nguồn: tổ app iOS dùng thử trên máy ảo bằng số ảo, đi theo `so
 - S9.3 (S3.3) Trang riêng từng hãng hiện cùng một bộ số của một hãng khác; "Danh sách đơn" của hãng trống dù thẻ ghi có đơn. Sửa: số trang hãng và danh sách đơn lọc đúng theo hãng được chọn; số ở thẻ, ở trang và số dòng danh sách phải khớp. Trang hãng thêm thanh tiêu đề và nút quay lại.
 - S9.4 (S6.1, S6.2) Thông báo chưa đúng kiểu thẻ: cảnh báo hoàn đơn còn là bong bóng chữ thường; không tin nào có nút, cảnh báo dùng một đường link web dài. Sửa theo S6 ở trên.
 - S9.5 (S7.3) Tên còn bị cắt "…" ở Xếp hạng CSKH và Top 3 CSKH. Sửa: tên không bao giờ bị cắt; không đủ chỗ thì xuống dòng thứ hai hoặc thu cột số.
-- S9.6 (E2.4) Tiền chưa gọn hết: còn số viết đủ ở AOV, chi phí trên số, và chi tiết đơn trộn hai kiểu viết. Có chỗ làm tròn sai (1,45 tr thành 1,4 tr). Sửa: một hàm viết tiền dùng chung cho cả app, làm tròn đúng, giữ 2 số lẻ khi cần để không mất nghĩa.
+- S9.6 (E2.4) Tiền chưa gọn hết: còn số viết đủ ở AOV, chi phí trên số, và chi tiết đơn trộn hai kiểu viết. Có chỗ làm tròn sai (1,45 tr thành 1,4 tr). Sửa: một hàm viết tiền dùng chung cho cả app, làm tròn đúng, giữ 2 số lẻ khi cần để không mất nghĩa. Quy ước anh chốt 16/12 21h35: từ 1 tỷ ghi "3,59 tỷ"; từ 1 triệu ghi "1,45 tr"; dưới 1 triệu ghi "488k".
 - S9.7 Bảng Xếp hạng Marketer vẫn phải cuộn ngang. Sửa theo kiểu hàng 2 tầng của S5.
 - S9.8 (S4) Chi tiết đơn: mới mở được 2 đơn vì số ảo ít. Bổ sung số ảo đủ đơn ở mọi trạng thái (mới, đã xác nhận, đang giao, đã nhận, hoàn, hủy) để kiểm đủ 10 đơn.
 - S9.9 (S7.1) Màn Cuộc gọi CSKH và bảng Từng nhân viên CSKH báo "Không tải được" ở số ảo, nên chưa kiểm được việc bấm "N cuộc gọi". Bổ sung số ảo cho hai màn này.

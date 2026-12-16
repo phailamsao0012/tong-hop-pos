@@ -23,7 +23,7 @@ Sửa từng lỗi một thì lần nộp sau lại lệch chỗ khác. Em đề
 Bên ngoài làm 4 linh kiện, rồi thay vào mọi màn:
 - Hàng bảng: đường kẻ xanh + hàng lẻ xanh mờ, chạy suốt hàng.
 - Tên người: mã NV nhỏ + tên, không có cột số thứ tự (S14), không bao giờ cắt "…", thiếu chỗ thì xuống dòng.
-- Tiền: một hàm duy nhất. Từ 1 tỷ ghi "3,59 tỷ"; từ 1 triệu ghi "1,45 tr"; dưới 1 triệu ghi "488 k". Làm tròn đúng, không cắt bớt.
+- Tiền: một hàm duy nhất. Từ 1 tỷ ghi "3,59 tỷ"; từ 1 triệu ghi "1,45 tr"; dưới 1 triệu ghi "488k" (anh chốt). Làm tròn đúng, không cắt bớt.
 - Thẻ thông báo: theo S6.
 Sau đó cấm màn nào tự viết kiểu riêng. Lợi: 18 lỗi nhẹ kiểu "bị cắt", "chưa gọn" hết cùng lúc và không quay lại.
 
@@ -48,8 +48,8 @@ Mỗi đợt nộp một lần. Em cho cài lên iPhone anh, đi lại sổ nghi
 
 ## 4. Việc cần anh quyết
 1. Số ảo: chọn cách A (app gọi số ảo của web) hay cách B (giữ trong app). Em đề xuất A.
-2. Tiền dưới 1 triệu viết "488 k" hay "488 nghìn" hay để đủ "487.892 đ".
-3. Có cho tạo 5 tài khoản thử theo cấp để kiểm quyền xem đơn không.
+2. ĐÃ CHỐT (anh 16/12 21h35): tiền dưới 1 triệu viết "488k".
+3. ĐÃ CHỐT (anh 16/12 21h35 "có"): được tạo 5 tài khoản thử theo cấp. Làm lúc phần máy chủ đợt 1 lên web: sao lưu bảng tài khoản trước, tài khoản đánh dấu số ảo (is_demo), mật khẩu cất ở C:\thp\bi-mat, không in ra đâu.
 4. KPI tháng 12 từng người chưa chia trên web, nên cột KPI ở app bản thật sẽ trống tới khi chia.
 5. Thẻ Sale, CSKH, Marketing ở Tổng quan có tô màu theo bộ phận không (anh hỏi 17h23, em chưa có câu trả lời).
 
