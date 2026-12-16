@@ -1,5 +1,7 @@
 # Plan: Nhật ký cuộc gọi CSKH ghi ngay trên web
 
+> Đã gộp vào kế hoạch chung: `docs/plans/2026-12-16-ke-hoach-chung/plan.md` (phần A). Sửa ở file chung.
+
 Ngày viết: 16/12/2026. Người viết: Đầu não (Claude).
 Trạng thái: **CHỜ ANH VŨ DUYỆT.** Bên nhận chưa được code khi anh chưa duyệt.
 Bên thực hiện: đội bên ngoài, nhận qua bản bàn giao này.
