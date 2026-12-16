@@ -51,6 +51,21 @@ Sheet tham khảo anh gửi trước đây chưa tìm lại được; tạm làm
    - **Cách làm trong plan:** mặc định dùng **huy hiệu chữ viết tắt tô theo màu nhận diện của hãng** (anh chốt 17h17: "chữ J&T thì dùng màu đỏ của họ"): J&T đỏ, Viettel Post đỏ, Shopee Express cam, GHN cam, GHTK xanh lá, Khác xám. Chữ dùng phông của app, không vẽ lại hình logo. Hai hãng trùng tông (J&T và VTP cùng đỏ, SPX và GHN cùng cam) vẫn phân biệt được nhờ chữ viết tắt. Bên làm lấy mã màu gần với màu hãng, ghi bảng màu trong bàn giao; nền tối chỉnh độ sáng cho dễ đọc. Mã app để sẵn chỗ thay bằng logo thật: khi anh xin được file logo + lời đồng ý (email) của hãng nào thì bật logo hãng đó, lưu email làm bằng chứng.
    - Không tải logo từ mạng về dùng.
 
+## S4. Lỗi mở "Chi tiết đơn hàng" (anh 16/12 17h24)
+- Hiện tượng: bấm vào một đơn, màn hiện "Không thể đọc dữ liệu vì dữ liệu có định dạng không đúng". Máy chủ không báo lỗi, tức app đọc sai kiểu dữ liệu.
+- Nguyên nhân tìm được khi so mã nguồn (chưa chạy thử lại trên máy): web trả `subStatus` là SỐ (cột `sub_status` kiểu integer), app khai `subStatus: String?` trong `OrderDetail` (`ios/Megatech/Megatech/API.swift`). Đơn nào có trạng thái phụ là hỏng.
+- Sửa ở app: đọc `subStatus` được cả số lẫn chữ. Soát luôn `source`, `returnedReason`, `trackingLink` (lấy từ dữ liệu gốc Pancake, có thể không phải chữ): trường nào sai kiểu thì bỏ qua trường đó, không làm hỏng cả màn.
+- Không đổi API web.
+- Kiểm: mở 10 đơn ở đủ trạng thái (mới, đã xác nhận, đang giao, hoàn, huỷ), đơn nào cũng ra chi tiết.
+
+## S5. Bảng KPI theo người (anh 16/12 17h25) — CHỜ ANH OK
+- Hình thử: Artifact DaA79X7gm1doV45w6oFKfW.
+- Mỗi người một hàng 2 tầng: tầng trên là số thứ tự, mã NV, tên (1 dòng, dài thì cắt "…"), số đã đạt bên phải; tầng dưới là thanh xanh đã đạt so với KPI tháng, có vạch đứng "KPI thực tế" tới hôm nay, chữ nhỏ "% KPI tháng" và "KPI … tr".
+- Không còn kéo ngang. Chỉ đỏ chữ khi chậm hơn KPI thực tế. Chưa chia KPI thì ghi "Chưa chia KPI", thanh để trống.
+- Hàng lẻ nền xanh mờ và đường kẻ như S1. Bấm hàng ra danh sách đơn.
+- Áp dụng cho mọi bảng "theo người" có KPI (Sale, CSKH, Marketing).
+- Ghi chú dữ liệu: cột KPI đang "—" vì KPI từng người tháng 12 chưa có trên web (PC xem, chỉ đọc); cần chia KPI tháng 12 trên web.
+
 ## Cách kiểm
 - Mở Xếp hạng Marketer, Sale, CSKH, Vận đơn: mỗi dòng 1 tên, không có dòng team, có vạch giữa các hàng.
 - Chọn kỳ có chi phí trên web (vd tháng này): cột Chi phí QC khớp số web cùng kỳ, cùng POS.
