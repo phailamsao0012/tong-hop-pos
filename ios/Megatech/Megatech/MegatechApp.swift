@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct MegatechApp: App {
+    /// Thông báo đẩy (nhắn tin trong app): nhận device token, bấm thông báo mở đúng phòng.
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var auth = AuthModel()
     @State private var lock = AppLock()
     @State private var sync = SyncStatus()
@@ -33,7 +35,7 @@ struct MegatechApp: App {
                     switch auth.state {
                     case .checking: BrandSplash()
                     case .signedOut: LoginView()
-                    case .signedIn: RootTabs()
+                    case .signedIn: if auth.me?.pending == true { PendingApprovalView() } else { RootTabs() }
                     }
                 }
                 .blur(radius: cover ? 22 : 0)
@@ -67,6 +69,8 @@ struct MegatechApp: App {
             .task { auth.lock = lock; await auth.start() }
             .onChange(of: phase, initial: true) { _, p in
                 lock.phaseChanged(p, signedIn: auth.state == .signedIn)
+                // Cờ chụp đảo số ảo (bản Debug): Activity.request chỉ chạy khi app đang hiện, nên gọi lúc phase active.
+                if p == .active, IslandCenter.demoMode != nil { Task { await IslandCenter.shared.startDemo() } }
                 BiometricPrompt.shared.sceneChanged(active: p == .active, background: p == .background)
                 // Rời app: bỏ số tải trước lúc hộp Face ID đang hiện (nếu còn), quay lại phải Face ID và tải lại.
                 if p == .background { UnlockPrefetch.shared.discard() }
@@ -77,11 +81,12 @@ struct MegatechApp: App {
                     AnyView(CoverRoot().environment(auth).environment(lock).environment(intro))
                 }
             }
-            .onChange(of: auth.state) { _, s in if s != .signedIn { approvals.reset(); satellites.reset(); lock.locked = false } }
+            .onChange(of: auth.state) { _, s in if s != .signedIn { approvals.reset(); satellites.reset(); ChatStore.shared.reset(); lock.locked = false } }
             // Chờ duyệt đăng nhập của chính mình (bước hai khi ai đó đăng nhập bằng mật khẩu): hỏi 5 giây một lần khi app đang mở.
             // Cùng vòng này cập nhật số việc chờ của web vệ tinh (tự bỏ qua nếu chưa quá 1 phút; chạy riêng để không chặn việc duyệt).
-            .task(id: signedIn && phase == .active && !lock.locked) {
-                guard signedIn && phase == .active && !lock.locked else { return }
+            .task(id: signedIn && phase == .active && !lock.locked && auth.me?.pending != true) {
+                // Tài khoản Chờ duyệt (plan 2026-12-12): không hỏi duyệt đăng nhập hay web vệ tinh; PendingApprovalView tự hỏi /me.
+                guard signedIn && phase == .active && !lock.locked && auth.me?.pending != true else { return }
                 // Bản thăm dò widget: đã vào app (đã mở khoá) thì gửi probe.json sang widget. Chạy nền, lỗi bỏ qua.
                 WidgetProbeBridge.appUnlocked()
                 #if DEBUG
@@ -135,6 +140,8 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
         if let t = ProcessInfo.processInfo.environment["MEGATECH_SESSION"], !t.isEmpty, SessionStore.token == nil { SessionStore.token = t }
         #endif
         state = .signedOut
+        // Bản thử M Test: còn phiên thì vào thẳng, không qua màn "Chào mừng trở lại" (xem AppLock.testBuild).
+        if AppLock.testBuild && SessionStore.hasSession { await restore() }
     }
     /// celebrate: linh vật vui ngay khi xác thực xong, trong lúc chờ phiên (thường đã tải sẵn lúc hộp Face ID đang hiện);
     /// không chờ thêm nhịp nào: phiên về là vào app ngay (kế hoạch 1.2c, linh vật không chặn việc vào app).
@@ -173,7 +180,7 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
     @MainActor func signedIn(since: Int? = nil) async { notice = nil; await restore(celebrate: true, since: since) }
     /// Đăng xuất / đổi tài khoản: lần mở app sau chạy lại màn logo đầy đủ (như lần đăng nhập đầu trên máy này); bỏ tab, kỳ, POS,
     /// nhóm đơn và đường đi đã nhớ (kế hoạch 1.4), người đăng nhập sau mở app từ mặc định.
-    @MainActor func logout() async { epoch += 1; IntroPrefs.seen = false; NavMemory.reset(); await API.logout(); me = nil; notice = nil; state = .signedOut }
+    @MainActor func logout() async { epoch += 1; IntroPrefs.seen = false; NavMemory.reset(); await ChatStore.shared.signOut(); await API.logout(); me = nil; notice = nil; state = .signedOut }
     /// "Đổi tài khoản": bỏ phiên và email đã nhớ trên máy này.
     @MainActor func forgetAccount() async {
         epoch += 1

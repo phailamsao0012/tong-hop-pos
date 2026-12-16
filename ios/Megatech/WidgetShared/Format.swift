@@ -12,20 +12,32 @@ import Foundation
 // Nằm trong WidgetShared/: biên dịch vào cả app và widget (MegatechWidget).
 
 enum Fmt {
+    /// Tiền gọn: làm tròn trước khi chọn đơn vị, giữ định dạng cũ của các hàm khác.
+    static func compactMoney(_ n: Double) -> (value: String, unit: String) {
+        let r = n.rounded()
+        if abs(r) < 1_000_000 { return (int(r), "₫") }
+        let m = (n / 1e6 * 10).rounded() / 10
+        if abs(m) < 1000 { return (String(format: "%.1f", m).replacingOccurrences(of: ".", with: ","), "tr\u{00A0}₫") }
+        let b = (n / 1e9 * 100).rounded() / 100
+        if abs(b) < 1000 { return (String(format: "%.2f", b).replacingOccurrences(of: ".", with: ","), "tỷ\u{00A0}₫") }
+        return (int(n / 1e9), "tỷ\u{00A0}₫")
+    }
+
     static let vi: NumberFormatter = { let f = NumberFormatter(); f.numberStyle = .decimal; f.locale = Locale(identifier: "vi_VN"); f.maximumFractionDigits = 0; return f }()
     static func int(_ n: Double) -> String { vi.string(from: NSNumber(value: n.rounded())) ?? "\(Int(n))" }
-    static func money(_ n: Double) -> String { "\(int(n)) ₫" }
+    /// Khoảng trắng không ngắt trước đơn vị (gói giao diện 2.0 của anh Vũ, 12/12/2026): "12,5 tr ₫" không bị rớt "₫" xuống dòng.
+    static func money(_ n: Double) -> String { "\(int(n))\u{00A0}₫" }
     /// Tiền dạng đầy đủ có chữ đ như ảnh: 128.450.000đ
     static func vnd(_ n: Double) -> String { "\(int(n))đ" }
     /// 1,23 tỷ · 456,7 tr · 12.000
     static func short(_ n: Double) -> String {
         let a = abs(n)
-        if a >= 1e9 { return String(format: "%.2f tỷ", n / 1e9).replacingOccurrences(of: ".", with: ",") }
-        if a >= 1e6 { return String(format: "%.1f tr", n / 1e6).replacingOccurrences(of: ".", with: ",") }
+        if a >= 1e9 { return String(format: "%.2f\u{00A0}tỷ", n / 1e9).replacingOccurrences(of: ".", with: ",") }
+        if a >= 1e6 { return String(format: "%.1f\u{00A0}tr", n / 1e6).replacingOccurrences(of: ".", with: ",") }
         return int(n)
     }
     /// Tiền gọn có đơn vị: "12,5 tr ₫".
-    static func shortMoney(_ n: Double) -> String { short(n) + " ₫" }
+    static func shortMoney(_ n: Double) -> String { short(n) + "\u{00A0}₫" }
     /// Tiền gọn có đơn vị: "12,5 tr ₫", "—" khi chưa có.
     static func shortVnd(_ n: Double?) -> String { n.map { shortMoney($0) } ?? "—" }
     static func pct(_ n: Double?) -> String { guard let n else { return "—" }; return String(format: "%.1f%%", n).replacingOccurrences(of: ".", with: ",") }
