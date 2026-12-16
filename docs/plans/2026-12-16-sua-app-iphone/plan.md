@@ -72,6 +72,26 @@ Sheet tham khảo anh gửi trước đây chưa tìm lại được; tạm làm
 
 ![Hình thử bảng KPI theo người (số ảo)](https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/claude/project-thread-lu0258/docs/plans/2026-12-16-sua-app-iphone/anh/s5-bang-kpi.png)
 
+## S6. Thông báo trong app kiểu thẻ tin Zalo (anh 16/12 20h35, theo video mẫu anh gửi 11/12)
+- Mẫu gốc: video quảng cáo mẫu tin Zalo ZBS anh gửi 11/12 (thẻ "Nhắc lịch tái khám": dòng người gửi, logo, tiêu đề in hoa, câu chào, các dòng nhãn và giá trị, nút chính, "Xem chi tiết"). Bên làm xin anh video gốc để so.
+- Mọi thông báo và báo cáo hệ thống gửi vào app (tab Tin nhắn, kênh báo cáo, màn danh sách thông báo) hiện thành THẺ theo khuôn đó, không phải chữ trơn hay ảnh dài.
+- Khuôn một thẻ:
+  - dòng trên: "MEGATECH gửi <loại tin>";
+  - logo MEGATECH + tiêu đề in hoa, tối đa 2 dòng;
+  - 1 câu giải thích (số gì, phạm vi nào);
+  - tối đa 5 dòng nhãn bên trái, giá trị đậm bên phải; nhiều hơn thì bấm "Xem chi tiết";
+  - 1 nút chính nền xanh (mở đúng màn trong app, giữ bộ lọc) và 1 dòng chữ "Xem chi tiết";
+  - giờ gửi ở dưới.
+- Màu: xanh lá #186932 (nền tối #7dbe34), KHÔNG dùng xanh dương Zalo. Đỏ chỉ cho số vượt ngưỡng.
+- Thẻ phải ngắn, thấy hết không cần bấm mở (bài học 12/12: ảnh Zalo kiểu thẻ quá dài bị thu gọn).
+- Các loại thẻ đợt đầu: báo cáo theo giờ từng bộ phận (Tổng quan, Sale, Marketing, CSKH, Vận đơn); nhắc hẹn gọi lại (nút "Gọi khách", "Ghi cuộc gọi"); cảnh báo tỉ lệ chốt, hoàn, hủy; tin @Sếp khẩn.
+- Thông báo đẩy ngoài màn khoá: tiêu đề = tiêu đề thẻ, nội dung = 1–2 dòng số chính, KHÔNG có số điện thoại hay tên khách. Bấm vào mở đúng thẻ.
+- Quyền: thẻ chỉ chứa số người nhận được xem; số điện thoại che giữa như web.
+- Tên số theo luật: Vận đơn dùng "Đơn chuyển đi", "Doanh số chuyển đi".
+- Kiểm: mỗi loại thẻ 1 ảnh nền sáng + 1 ảnh nền tối, cỡ chữ lớn không vỡ; bấm nút ra đúng màn.
+
+![Hình thử thẻ thông báo trong app (số ảo)](https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/claude/project-thread-lu0258/docs/plans/2026-12-16-sua-app-iphone/anh/s6-the-thong-bao.png)
+
 ## Cách kiểm
 - Mở Xếp hạng Marketer, Sale, CSKH, Vận đơn: mỗi dòng 1 tên, không có dòng team, có vạch giữa các hàng.
 - Chọn kỳ có chi phí trên web (vd tháng này): cột Chi phí QC khớp số web cùng kỳ, cùng POS.
