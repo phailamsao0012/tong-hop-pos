@@ -83,6 +83,12 @@ Nguồn: báo cáo trước/sau "Big Update V3.0 Fintech" của bên ngoài (7 m
    - mỗi lần nộp có trang bàn giao trước/sau (mục 6 phần A), số ảo, build 0 lỗi;
    - không đưa số thật, tên khách, khoá vào repo hay ảnh.
 
+### E4. Bảng xếp hạng trong app (anh 16/12 16h48, ảnh "Xếp hạng Marketer")
+
+1. Dòng nhân viên **chỉ ghi tên** (mã NV + tên như hiện tại), **bỏ dòng phụ tên team** ("MKT Đăng"...) ở dưới. Áp cho mọi bảng xếp hạng trong app (Marketer, Sale, CSKH, Vận đơn). Muốn xem theo team thì đã có tab "Team".
+2. **Có vạch ngăn giữa các hàng** (đường kẻ mảnh, màu viền nhạt như web), để mắt tách được từng người.
+3. Cột "Chi phí QC" đang 0 đ ở mọi dòng trong ảnh: bên làm kiểm lại app có lấy đúng chi phí từ web không (web có chi phí từ sheet CPQC). Nếu là số ảo thì ghi rõ trong bàn giao.
+
 ---
 
 # A. Ghi cuộc gọi CSKH
