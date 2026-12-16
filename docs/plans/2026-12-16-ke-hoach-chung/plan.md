@@ -11,7 +11,7 @@ Luật: mọi việc anh nhắn từ 16/12 được thêm vào file này thành 
 | B | Chat trong app giống Zalo (bản mẫu Z1–Z14) + Z15 thẻ khách | **BỎ** giao diện chat giống Zalo (anh 16/12 14h31 "chat zalo bỏ nhé"). Z15 thẻ khách: **GIỮ** (anh 14h31). Giao diện chat do bên ngoài làm; Z15 là yêu cầu bắt buộc cho bên đó |
 | C | App iPhone: chọn bản gốc (bản tổ hay v3 fintech) + sửa 44 lỗi v3 | Chờ anh chọn |
 | D | Chỗ nối giữa các phần | Đi cùng A và B |
-| E | Việc anh nhắn thêm | Thêm dần |
+| E | Việc anh nhắn thêm: E1 app iPhone (giữ v1 ở 3 màn, QR, Cá nhân, chi tiết đơn + phân quyền) | Chờ anh xác nhận bảng quyền + ý thêm |
 
 ## D. Chỗ nối giữa các phần
 
@@ -29,7 +29,34 @@ Luật: mọi việc anh nhắn từ 16/12 được thêm vào file này thành 
 
 ## E. Việc anh nhắn thêm
 
-(trống)
+### E1. App iPhone theo báo cáo v3 (anh 16/12 14h33)
+
+Nguồn: báo cáo trước/sau "Big Update V3.0 Fintech" của bên ngoài (7 màn).
+
+- **Màn 1 Tổng quan, màn 2 Hôm nay, màn 4 Chi tiết đơn (đối soát):** giữ **giao diện bản v1** (anh: "đẹp hơn, chất lượng hơn"). Không lấy kiểu fintech ở 3 màn này. Các sửa lỗi ngầm của v3 (crash lưu ảnh, đơ vuốt quay lại, API chạy ngầm, PIN PBKDF2...) vẫn có thể lấy nếu không đổi giao diện; tổ iOS liệt kê từng cái trước khi lấy.
+- **Màn 7 Thêm, quét đăng nhập máy tính:** bỏ thanh công cụ quét. Thay bằng **1 biểu tượng QR** (góc trên), bấm vào là mở máy quét ngay.
+- **Trang Cá nhân, sửa thông tin của mình:**
+  - Ảnh đại diện: đổi thoải mái (chụp hoặc chọn ảnh, cắt tròn), lưu ngay.
+  - Số điện thoại và email: **phải xin duyệt**. Người dùng gửi yêu cầu; chủ hệ thống hoặc HR duyệt trên web; email mới phải bấm mã xác nhận gửi tới email đó. Chưa duyệt thì giữ cái cũ, hiện nhãn "Đang chờ duyệt".
+  - Tên: **không sửa**, mặc định tên trong POS kèm mã nhân viên (vd "Nguyễn A · NV160").
+  - Đề xuất thêm của Đầu não (chờ anh ok từng ý):
+    1. Chỉ xem (không sửa): bộ phận, team, vai trò, Mentor và Leader của mình, POS đang làm.
+    2. Bảo mật: đổi mật khẩu, đổi PIN, bật/tắt Face ID.
+    3. Danh sách máy đang đăng nhập, có nút "Đăng xuất máy này".
+    4. Cài thông báo: bật/tắt từng loại, giờ yên lặng.
+    5. Lịch sử thay đổi thông tin (ai duyệt, lúc nào).
+- **Chi tiết đơn hàng:** hiện rõ mọi thứ của đơn: sản phẩm, số lượng, giá, giảm giá, phí ship, tổng; trạng thái và mốc giờ từng bước (tạo, xác nhận, giao, hoàn/huỷ); người lên đơn, marketer, người gọi xác nhận, thời gian phản hồi; nguồn, POS, mã vận đơn; ghi chú; cuộc gọi liên quan (phần A). Số điện thoại khách che giữa, bấm Gọi mới dùng số đầy đủ.
+- **Phân quyền xem đơn theo cấp bậc** (theo vai trò web đang có ở `lib/auth/access.ts`):
+
+| Vai trò | Xem đơn của ai |
+|---|---|
+| Nhân viên | Đơn mình lên, mình chốt, hoặc khách mình đang cầm |
+| Mentor | Đơn của người trong team mình |
+| Trưởng nhóm (Leader) | Đơn của cả bộ phận mình (mọi team trong bộ phận) |
+| Giám đốc | Mọi đơn trong các POS được giao |
+| Chủ hệ thống | Tất cả |
+
+  Vẫn áp luật "POS là lớp tính đầu tiên": không ai xem đơn ngoài POS mình được giao. Máy chủ kiểm quyền mỗi lần mở đơn (không chỉ ẩn trên app). Mở đơn ghi nhật ký thao tác. Chờ anh xác nhận bảng này.
 
 ---
 
