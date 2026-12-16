@@ -65,6 +65,13 @@ Sheet tham khảo anh gửi trước đây chưa tìm lại được; tạm làm
 - Biểu tượng 2 người góc trái giữ là Danh bạ, thêm chữ "Danh bạ" khi giữ lâu (accessibility label đã có).
 - Danh sách trống thì hiện câu hướng dẫn: "Bấm nút bút để nhắn cho một người hoặc tạo nhóm."
 
+## S6. Thanh soạn tin trong phòng chat phải như bản mẫu Zalo (anh 16/12 17h20)
+
+- Bản đang cài: thanh dưới chỉ có mặt cười, ô "Tin nhắn", nút ảnh; bấm thêm chỉ ra 1 ô nổi "Gửi file". Thanh công cụ kiểu Zalo trong ảnh bàn giao **không thấy đâu** trên máy thật. Bên làm trả lời rõ: đã làm chưa, ở nhánh/bản build nào, vì sao bản cài lên iPhone không có.
+- Yêu cầu: thanh soạn tin đúng bản mẫu Z1–Z14 anh gửi 15/12 (`/mnt/project-files/app-ios/mau-chat-zalo/mau-z1-z14-anh-gui-1512.html`): nút sticker, ô nhập, nút "…" mở **khay đính kèm dạng lưới**, nút ghi âm, nút ảnh; gõ chữ thì hiện nút gửi.
+- Khay đính kèm có ít nhất: Ảnh, File, **Khách** (Z15), **Đơn** (E2.1), Vị trí, Danh thiếp. Không dùng ô nổi 1 dòng "Gửi file".
+- Bàn giao phải là **ảnh chụp từ đúng bản cài trên iPhone anh** (ghi số build), không phải ảnh dựng.
+
 ## Cách kiểm
 - Mở Xếp hạng Marketer, Sale, CSKH, Vận đơn: mỗi dòng 1 tên, không có dòng team, có vạch giữa các hàng.
 - Chọn kỳ có chi phí trên web (vd tháng này): cột Chi phí QC khớp số web cùng kỳ, cùng POS.
