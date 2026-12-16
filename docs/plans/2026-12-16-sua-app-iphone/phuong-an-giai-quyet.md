@@ -22,7 +22,7 @@ Sửa từng lỗi một thì lần nộp sau lại lệch chỗ khác. Em đề
 ### G2. Bộ linh kiện dùng chung trong app
 Bên ngoài làm 4 linh kiện, rồi thay vào mọi màn:
 - Hàng bảng: đường kẻ xanh + hàng lẻ xanh mờ, chạy suốt hàng.
-- Tên người: mã NV nhỏ + tên, không bao giờ cắt "…", thiếu chỗ thì xuống dòng.
+- Tên người: mã NV nhỏ + tên, không có cột số thứ tự (S14), không bao giờ cắt "…", thiếu chỗ thì xuống dòng.
 - Tiền: một hàm duy nhất. Từ 1 tỷ ghi "3,59 tỷ"; từ 1 triệu ghi "1,45 tr"; dưới 1 triệu ghi "488 k". Làm tròn đúng, không cắt bớt.
 - Thẻ thông báo: theo S6.
 Sau đó cấm màn nào tự viết kiểu riêng. Lợi: 18 lỗi nhẹ kiểu "bị cắt", "chưa gọn" hết cùng lúc và không quay lại.

@@ -96,6 +96,13 @@ Nguồn: tổ app iOS dùng thử trên máy ảo bằng số ảo, đi theo `so
 - Kèm bảng tự chấm theo `so-nghiem-thu.md`: từng dòng Đạt / Chưa đạt, có ảnh.
 - Các mục chỉ kiểm được trên iPhone thật (thông báo đẩy, hẹn gọi lại, tốc độ mở app bản phát hành, quyền xem đơn 5 cấp): bên làm ghi cách thử; Đầu não kiểm trên máy anh.
 
+## S14. Bảng đã có mã nhân viên thì bỏ cột số thứ tự (anh 16/12 21h33)
+- Chỗ anh chỉ: "Xếp hạng CSKH · Hôm nay" đang có cột 1, 2, 3… đứng trước mã NV, làm chật, tên bị cắt.
+- Sửa: mọi bảng và danh sách có mã nhân viên (xếp hạng Sale, CSKH, Marketer, Top 3, KPI theo người, cuộc gọi theo người…) BỎ cột số thứ tự. Mã NV là cột đầu, chỗ dư trả cho tên để tên không bị cắt.
+- Thứ hạng vẫn thấy được qua thứ tự sắp xếp; Top 3 nếu cần nhấn thì dùng huy hiệu nhỏ, không thêm cột.
+- Mục này THAY phần "số thứ tự" trong S5 của plan lần 1 (hàng KPI theo người không còn số thứ tự).
+- Kiểm: không bảng nào vừa có cột STT vừa có mã NV; tên đủ, không "…".
+
 ## Cách kiểm lần 2
 - S6: mỗi loại thẻ 1 ảnh nền sáng + 1 ảnh nền tối, so với hình thử; bấm nút ra đúng màn; thông báo đẩy không lộ số điện thoại, tên khách.
 - S7: 3 nhân viên, bấm "cuộc gọi" ra đúng N dòng, bấm "đơn chốt" ra đúng N đơn; danh sách đơn đã che giữa số điện thoại.
