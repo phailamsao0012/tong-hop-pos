@@ -113,11 +113,16 @@ export function createChatApp(cfg: ChatConfig) {
     const roomId = message.roomId;
     const r = db.prepare('SELECT kind,name FROM rooms WHERE id=?').get(roomId) as { kind: string; name: string | null } | undefined;
     const fileKind = message.file ? (message.file.mime.startsWith('image/') ? 'anh' as const : 'tep' as const) : undefined;
+    const cardSummary = !summary && message.kind === 'khach' && message.payload && 'name' in message.payload
+      ? `[Khách] ${message.payload.name}`
+      : !summary && message.kind === 'don' && message.payload && 'orderId' in message.payload
+        ? `[Đơn] #${message.payload.orderId}`
+        : summary;
     for (const uid of kho.memberUids(roomId)) {
       if (uid === message.from.uid || online(uid).length || kho.muted(roomId, uid) || kho.blocked(uid).includes(message.from.uid)) continue;
       const devices = kho.devices(uid);
       if (!devices.length) continue;
-      const payload = apnsPayload({ roomName: r?.name ?? 'Nhóm', direct: r?.kind === 'rieng', fromName: message.from.name, text: message.text, fileKind, badge: kho.unreadTotal(uid), roomId, msgId: message.id, summary });
+      const payload = apnsPayload({ roomName: r?.name ?? 'Nhóm', direct: r?.kind === 'rieng', fromName: message.from.name, text: message.text, fileKind, badge: kho.unreadTotal(uid), roomId, msgId: message.id, summary: cardSummary });
       for (const d of devices) {
         const out = await cfg.apns.send(d, payload);
         if (out.dead) kho.dropDevice(d.token);
@@ -361,6 +366,7 @@ export function createChatApp(cfg: ChatConfig) {
       }
       if (seg[3] === 'tin' && method === 'GET') return json(res, 200, kho.listMessages(roomId, uid, { before: url.searchParams.get('truoc'), after: url.searchParams.get('sau') }));
       if (seg[3] === 'tin' && method === 'POST') return json(res, 200, await send(uid, roomId, await readJson(req)));
+      if (seg[3] === 'tep' && method === 'GET') return json(res, 200, { messages: kho.roomMedia(roomId, uid) });
       if (seg[3] === 'da-xem' && method === 'POST') {
         const b = await readJson(req);
         const msgId = txt(b.msgId);
@@ -388,7 +394,7 @@ export function createChatApp(cfg: ChatConfig) {
         return json(res, 200, kho.room(roomId, uid));
       }
     }
-    if (p === '/api/tim' && method === 'GET') return json(res, 200, { messages: kho.search(uid, (url.searchParams.get('q') ?? '').slice(0, 100), url.searchParams.get('phong')) });
+    if (p === '/api/tim' && method === 'GET') return json(res, 200, { messages: kho.search(uid, (url.searchParams.get('q') ?? '').slice(0, 100), url.searchParams.get('phong'), url.searchParams.get('kind') ?? url.searchParams.get('loai')) });
     if (p === '/api/tep' && method === 'POST') return json(res, 200, await upload(req, uid));
     if (p === '/api/bao-cao' && method === 'POST') { const b = await readJson(req); kho.report(txt(b.msgId), uid, txt(b.reason)); return json(res, 200, { ok: true }); }
     if (p === '/api/chan' && method === 'GET') return json(res, 200, { blocked: kho.blocked(uid) });

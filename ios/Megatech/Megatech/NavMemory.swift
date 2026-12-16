@@ -13,14 +13,14 @@ enum OpenTab: String, CaseIterable {
     var title: String {
         switch self {
         case .last: return "Tab cuối cùng"
-        case .home: return "Trang chủ"
+        case .home: return "Hôm nay"
         case .overview: return "Tổng quan"
         }
     }
     var hint: String {
         switch self {
         case .last: return "Mở lại tab và trang đang xem lần trước, giữ kỳ, POS và nhóm đơn đã chọn. Trang một đơn hay một khách không được lưu: mở lại thì về trang danh sách."
-        case .home: return "Luôn mở vào Trang chủ (số hôm nay)."
+        case .home: return "Luôn mở vào Hôm nay (số hôm nay)."
         case .overview: return "Luôn mở vào Tổng quan, giữ kỳ, POS và nhóm đơn đã chọn."
         }
     }
@@ -29,6 +29,7 @@ enum OpenTab: String, CaseIterable {
 /// Các lựa chọn đã lưu (UserDefaults, không phải dữ liệu cá nhân). Đọc được từ mọi luồng (UnlockPrefetch đọc ở luồng nền).
 enum NavMemory {
     static let tabKey = "thp_nav_tab"
+    static let opsTabKey = "thp_nav_ops_tab"
     static let periodKey = "thp_nav_period"
     static let posKey = "thp_nav_pos"
     static let productKey = "thp_nav_product"
@@ -49,6 +50,10 @@ enum NavMemory {
         case .last: return AppTab(rawValue: store.string(forKey: tabKey) ?? "") ?? .overview
         }
     }
+    static var opsTab: AppTab {
+        let t = AppTab(rawValue: store.string(forKey: opsTabKey) ?? "")
+        return (t == .orders || t == .depts) ? t! : .depts
+    }
     /// Kỳ chung; chưa lưu thì Hôm nay.
     static var period: Period { store.string(forKey: periodKey).flatMap { Period(key: $0) } ?? .today }
     /// Kỳ chung nếu trang có mốc đó, không thì kỳ mặc định của trang.
@@ -61,7 +66,7 @@ enum NavMemory {
 
     /// Đăng xuất, đổi tài khoản: bỏ tab, kỳ, POS, nhóm đơn và đường đi đã lưu (giữ "Mở app vào").
     static func reset() {
-        for k in [tabKey, periodKey, posKey, productKey] { store.removeObject(forKey: k) }
+        for k in [tabKey, opsTabKey, periodKey, posKey, productKey, "thp_mkt_sort"] { store.removeObject(forKey: k) }
         store.set(generation + 1, forKey: genKey)
     }
 }
@@ -70,7 +75,9 @@ extension AppNav {
     /// Tab, kỳ, POS, nhóm đơn của lần mở trước (đường đi trong các tab mở lại sau, ở NavMemoryKeeper).
     static func restored() -> AppNav {
         let n = AppNav()
+        n.opsTab = NavMemory.opsTab
         n.tab = NavMemory.launchTab
+        if n.tab == .orders || n.tab == .depts { n.opsTab = n.tab }
         n.period = NavMemory.period
         n.pos = NavMemory.pos
         n.product = NavMemory.product
@@ -86,6 +93,7 @@ struct NavMemoryKeeper: ViewModifier {
     let nav: AppNav
     @Binding var savedPaths: String
     @AppStorage(NavMemory.tabKey) private var savedTab = ""
+    @AppStorage(NavMemory.opsTabKey) private var savedOpsTab = ""
     @AppStorage(NavMemory.periodKey) private var savedPeriod = ""
     @AppStorage(NavMemory.posKey) private var savedPos = ""
     @AppStorage(NavMemory.productKey) private var savedProduct = ""
@@ -94,6 +102,9 @@ struct NavMemoryKeeper: ViewModifier {
         content
             .onAppear { restorePaths() }
             .onChange(of: nav.tab) { _, t in savedTab = t.rawValue }
+            .onChange(of: nav.opsTab, initial: true) { _, t in
+                if t == .orders || t == .depts { savedOpsTab = t.rawValue }
+            }
             .onChange(of: nav.period) { _, p in savedPeriod = p.key }
             .onChange(of: nav.pos) { _, p in savedPos = p }
             .onChange(of: nav.product) { _, p in savedProduct = p }
@@ -176,7 +187,7 @@ private struct LenientRoute: Decodable {
 
 extension Route: Codable {
     private enum Kind: String, Codable {
-        case orders, web, calls, compare, overview, overviewRef, overviewPos, alerts, alertsSync, page, satellite, dept, hr
+        case orders, web, calls, compare, overview, overviewRef, overviewPos, alerts, alertsSync, page, satellite, dept, hr, profile
     }
     private enum RouteKey: String, CodingKey { case kind, id, query, period, pos, product, page }
     /// Tên danh sách đơn khi mở lại, theo nhóm trạng thái (cùng chữ với bộ lọc đơn).
@@ -188,9 +199,9 @@ extension Route: Codable {
     /// từ khóa tìm (có thể là SĐT) hoặc của một nhân viên (tiêu đề là tên nhân viên), Hồ sơ khách mở sẵn từ khóa (tên khách).
     var restorable: Bool {
         switch self {
-        case .order, .customer, .customerSearch, .hrPerson, .staffOrders: return false
+        case .order, .customer, .customerRef, .customerSearch, .hrPerson, .staffOrders, .staffDetail: return false
         case .orders(let q): return q.q.isEmpty && q.sellerId.isEmpty
-        case .web, .calls, .compare, .overview, .overviewRef, .overviewPos, .alerts, .alertsSync, .page, .satellite, .dept, .hr: return true
+        case .web, .calls, .compare, .overview, .overviewRef, .overviewPos, .alerts, .alertsSync, .page, .satellite, .dept, .hr, .profile: return true
         }
     }
 
@@ -227,6 +238,7 @@ extension Route: Codable {
                          product: try c.decodeIfPresent(String.self, forKey: .product) ?? "all",
                          page: try c.decodeIfPresent(String.self, forKey: .page) ?? "")
         case .hr: self = .hr(try c.decode(String.self, forKey: .id))
+        case .profile: self = .profile
         }
     }
 
@@ -237,7 +249,7 @@ extension Route: Codable {
         }
         var c = encoder.container(keyedBy: RouteKey.self)
         switch self {
-        case .order, .customer, .customerSearch, .hrPerson, .staffOrders: break   // đã chặn ở trên
+        case .order, .customer, .customerRef, .customerSearch, .hrPerson, .staffOrders, .staffDetail: break   // đã chặn ở trên
         case .orders(var q):
             // Không lưu tiêu đề (chữ tự do, sau này có thể mang tên người); khi mở lại lấy tên theo nhóm trạng thái.
             q.title = ""
@@ -257,6 +269,7 @@ extension Route: Codable {
             try c.encodeIfPresent(period?.key, forKey: .period)
             try c.encode(pos, forKey: .pos); try c.encode(product, forKey: .product); try c.encode(page, forKey: .page)
         case .hr(let page): try c.encode(Kind.hr, forKey: .kind); try c.encode(page, forKey: .id)
+        case .profile: try c.encode(Kind.profile, forKey: .kind)
         }
     }
 }

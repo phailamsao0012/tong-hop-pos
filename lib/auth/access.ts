@@ -199,7 +199,7 @@ export function scopeApi(a: Access & { userId?: string }, method: string, url: U
     // Mentor đến khi route này được đưa vào danh sách file được sửa.
     const allowed = (method === 'GET' && MENTOR_REPORTS.includes(path))
       || (path === '/api/targets' && method === 'GET')
-      || path.startsWith('/api/auth/') || path === '/api/prefs/metrics' || (path === '/api/chat/ve' && method === 'POST');
+      || path.startsWith('/api/auth/') || path.startsWith('/api/app/') || path === '/api/prefs/metrics' || (path === '/api/chat/ve' && method === 'POST');
     if (!allowed) return { blocked: 'Mentor chỉ được xem team của mình.', url };
     const out = new URL(url);
     // scopeApi chạy đồng bộ trước cache; route giải quyết danh sách thực từ HR,

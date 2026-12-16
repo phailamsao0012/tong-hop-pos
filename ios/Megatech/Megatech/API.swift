@@ -1,7 +1,18 @@
 import Foundation
+
+extension API {
+    /// Chỉ các số tổng hợp của người lên đơn, từ cùng phản hồi Vận đơn đang gọi.
+    struct VanDonSellerRow: Decodable, Identifiable {
+        let key: String; let label: String; let dept: String?
+        let closed: Double; let sent: Double; let sentNet: Double
+        let returned: Double; let returnedNet: Double
+        let returnRate: Double?; let returnRateNet: Double?
+        var id: String { key }
+    }
+}
 import UniformTypeIdentifiers
 
-/// Gọi API của web tonghopposmegatech.io.vn. Phiên đăng nhập là cookie `thp_session`; app giữ token trong Keychain
+/// Gọi API của web posmegatech.com (12/12/2026: trỏ thẳng, bỏ chuyển hướng 307 từ tên miền io.vn). Phiên đăng nhập là cookie `thp_session`; app giữ token trong Keychain
 /// (SessionStore) và tự gắn vào header Cookie, kèm X-Megatech-Client / X-Megatech-Device để máy chủ ghi đúng tên máy.
 enum API {
     /// Bản DEBUG cho phép trỏ sang máy chủ thử (biến môi trường MEGATECH_BASE, ví dụ http://localhost:8787) để kiểm tra với dữ liệu thử.
@@ -9,13 +20,23 @@ enum API {
         #if DEBUG
         if let s = ProcessInfo.processInfo.environment["MEGATECH_BASE"], let u = URL(string: s) { return u }
         #endif
-        return URL(string: "https://tonghopposmegatech.io.vn")!
+        return URL(string: "https://posmegatech.com")!
+    }()
+    /// Hạn mỗi request: 45 giây; bản Debug khi chạy lượt tự xem (MEGATECH_TOUR) 120 giây, vì web ảo một luồng trên máy CI có lúc
+    /// trả một báo cáo mất gần 90 giây. Bản phát hành không đổi.
+    static let requestTimeout: TimeInterval = {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["MEGATECH_TOUR"]?.isEmpty == false { return 120 }
+        #endif
+        return 45
     }()
     static let session: URLSession = {
         let c = URLSessionConfiguration.default
         c.httpCookieStorage = nil
         c.httpShouldSetCookies = false
-        c.timeoutIntervalForRequest = 45
+        c.urlCache = nil
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        c.timeoutIntervalForRequest = requestTimeout
         return URLSession(configuration: c)
     }()
     /// Như `session` nhưng không có bộ nhớ đệm phản hồi (không ghi gì xuống máy, kể cả Cache.db): phần tải trước lúc hộp Face ID
@@ -26,7 +47,7 @@ enum API {
         c.httpShouldSetCookies = false
         c.urlCache = nil
         c.requestCachePolicy = .reloadIgnoringLocalCacheData
-        c.timeoutIntervalForRequest = 45
+        c.timeoutIntervalForRequest = requestTimeout
         return URLSession(configuration: c)
     }()
 
@@ -42,11 +63,37 @@ enum API {
     /// Máy chủ báo phiên hết hạn (401) khi app đang dùng: AuthModel nghe để quay về màn đăng nhập.
     static let sessionExpired = Notification.Name("megatech.sessionExpired")
 
+    /// Mã hoá an toàn giá trị tham số trên query string (kể cả dấu +, &, =, #, ?, khoảng trắng, dấu tiếng Việt).
+    private static let queryParamAllowed: CharacterSet = {
+        var cs = CharacterSet.urlQueryAllowed
+        cs.remove(charactersIn: "&=+#?;")
+        return cs
+    }()
+    private static func encodeParam(_ s: String) -> String {
+        s.addingPercentEncoding(withAllowedCharacters: queryParamAllowed) ?? s
+    }
+    /// Các đường dẫn xác thực / đổi mật khẩu / 2FA / xoá tài khoản trả 401 khi người dùng gõ sai mật khẩu hay mã xác thực —
+    /// không được phát thông báo hết phiên làm đăng xuất nhầm.
+    private static let authCheckPrefixes = [
+        "/api/auth/login",
+        "/api/auth/verify",
+        "/api/auth/me",
+        "/api/auth/reauth",
+        "/api/auth/password",
+        "/api/auth/totp",
+        "/api/auth/delete-account",
+        "/api/auth/signup",
+        "/api/auth/apple",
+        "/api/auth/app-exchange",
+    ]
+
     static func makeRequest(_ path: String, method: String = "GET", body: [String: Any]? = nil) throws -> URLRequest {
         var path = path
         // Cách tính dùng chung với web (tài khoản chọn ở "Cách tính"): gắn vào mọi báo cáo.
         if path.hasPrefix("/api/reports/") { path += (path.contains("?") ? "&" : "?") + MetricPrefs.queryString }
-        let url = URL(string: path, relativeTo: base)!
+        guard let url = URL(string: path, relativeTo: base) else {
+            throw APIError(message: "Đường dẫn không hợp lệ.")
+        }
         var req = URLRequest(url: url)
         req.httpMethod = method
         req.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -71,7 +118,8 @@ enum API {
         guard (200..<300).contains(code) else {
             let msg = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
             if code == 401 {
-                if !path.hasPrefix("/api/auth/login") && !path.hasPrefix("/api/auth/verify") && !path.hasPrefix("/api/auth/me") && !path.hasPrefix("/api/auth/reauth") && SessionStore.hasSession && SessionStore.token == sent {
+                let isAuthCheck = authCheckPrefixes.contains { path.hasPrefix($0) }
+                if !isAuthCheck && SessionStore.hasSession && SessionStore.token == sent {
                     NotificationCenter.default.post(name: sessionExpired, object: nil)
                 }
                 throw APIError(message: msg ?? "Phiên đăng nhập đã hết, đăng nhập lại.", status: code)
@@ -85,6 +133,7 @@ enum API {
     /// Dùng chung cho request() và phần tải trước lúc hộp Face ID đang hiện (UnlockPrefetch, qua memoryOnlySession).
     static func transfer(_ req: URLRequest, sent: String?, via urlSession: URLSession = API.session) async throws -> (data: Data, status: Int) {
         #if DEBUG
+        if let demoReply = DemoMode.reply(for: req) { return demoReply }
         // Máy thử: MEGATECH_SLOW_MS làm chậm mỗi request để xem hiệu ứng đang tải.
         if let ms = ProcessInfo.processInfo.environment["MEGATECH_SLOW_MS"].flatMap(Int.init), ms > 0 { try? await Task.sleep(for: .milliseconds(ms)) }
         // Máy thử: MEGATECH_FAIL_NET giả mất mạng (xem DebugNet).
@@ -121,7 +170,7 @@ enum API {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("files", isDirectory: true).appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent(name)
-        try data.write(to: file, options: .atomic)
+        try data.write(to: file, options: [.atomic, .completeFileProtection])
         return file
     }
     /// filename trong header Content-Disposition (inline; filename="cv.pdf").
@@ -138,9 +187,13 @@ enum API {
         // Bước 'approve': duyệt trên app khác đang đăng nhập
         let requestId: String?; let pollToken: String?; let number: Int?; let seconds: Int?; let fallback: String?
     }
-    struct Me: Decodable {
+    struct Me: Codable {
         let userId: String; let email: String; let displayName: String; let role: String; let title: String?
         let views: [String]?; let posIds: [String]?; let team: String?; let mfaEnabled: Bool?
+        /// Plan 2026-12-12 (S1): "cho_duyet" = tài khoản mới chưa được chủ hệ thống duyệt, không xem số nào.
+        /// hasPassword false = tài khoản chỉ đăng nhập bằng Apple / Google; providers: "apple", "google".
+        let status: String?; let hasPassword: Bool?; let providers: [String]?
+        var pending: Bool { status == "cho_duyet" }
         /// Cùng quy tắc với web (lib/access.ts): chủ hệ thống xem hết; Tuyển dụng và Nhân sự (recruit, people, person, levels, org)
         /// chỉ giám đốc; các trang chỉ chủ (config, audit, dispatch, cskh-kpi, sale-kpi) người khác không thấy.
         static let directorViews: Set<String> = ["recruit", "people", "person", "levels", "org"]
@@ -162,6 +215,7 @@ enum API {
             "cskh-analytics": ["calls", "care", "origin", "repurchase", "dormant", "cskh-overview"],
         ]
         func canView(_ v: String) -> Bool {
+            if pending { return false }
             if v == "security" || v == "metrics" { return true }
             if role == "owner" { return true }
             if Self.directorViews.contains(v) { return role == "director" }
@@ -198,9 +252,15 @@ enum API {
     static func reauth(password: String) async -> Reauth {
         do { _ = try await request("/api/auth/reauth", method: "POST", body: ["password": password]) as AnyDecodable; return .ok }
         catch let e as APIError where e.status == 401 {
-            // 401: mật khẩu sai hoặc phiên đã hết hạn — hỏi /me để phân biệt.
-            if let m = try? await me(), !m.userId.isEmpty { return .wrong(e.message) }
-            return .expired
+            // 401: mật khẩu sai hoặc phiên đã hết hạn — hỏi /me để phân biệt; rớt mạng tạm thời không được xoá nhầm phiên.
+            do {
+                _ = try await me()
+                return .wrong(e.message)
+            } catch let meErr as APIError where meErr.status == 401 {
+                return .expired
+            } catch {
+                return .wrong(e.message)
+            }
         } catch { return .wrong(error.localizedDescription) }
     }
     static func logout() async {
@@ -208,10 +268,10 @@ enum API {
         SessionStore.clear()
         purgeLocal()
     }
-    /// Đăng xuất: xoá file tạm app đã tạo trên máy (CSV xuất Excel, CV tải về) và bộ nhớ đệm phản hồi API.
+    /// Đăng xuất: xoá toàn bộ file tạm app đã tạo trên máy (CSV xuất Excel, CV tải về, tệp đính kèm chat…) và bộ nhớ đệm phản hồi API.
     static func purgeLocal() {
         let fm = FileManager.default
-        for u in (try? fm.contentsOfDirectory(at: fm.temporaryDirectory, includingPropertiesForKeys: nil)) ?? [] where u.pathExtension == "csv" || u.lastPathComponent == "files" {
+        for u in (try? fm.contentsOfDirectory(at: fm.temporaryDirectory, includingPropertiesForKeys: nil)) ?? [] {
             try? fm.removeItem(at: u)
         }
         session.configuration.urlCache?.removeAllCachedResponses()
@@ -242,7 +302,7 @@ enum API {
     struct Decision: Decodable { let ok: Bool?; let status: String? }
     static func approvals() async throws -> [Approval] { try await request("/api/auth/approvals", as: Approvals.self).items }
     static func approval(id: String) async throws -> Approval {
-        try await request("/api/auth/approvals?id=\(id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id)", as: ApprovalItem.self).item
+        try await request("/api/auth/approvals?id=\(encodeParam(id))", as: ApprovalItem.self).item
     }
     static func decide(id: String, number: Int?, approve: Bool) async throws -> Decision {
         try await request("/api/auth/approvals", method: "POST", body: ["id": id, "number": number.map { $0 as Any } ?? NSNull(), "decision": approve ? "approve" : "deny"])
@@ -256,7 +316,7 @@ enum API {
     }
     struct Sessions: Decodable { let sessions: [LoginSession] }
     static func sessions(all: Bool = false) async throws -> [LoginSession] { try await request("/api/auth/sessions\(all ? "?scope=all" : "")", as: Sessions.self).sessions }
-    static func revokeSession(id: String) async throws { _ = try await request("/api/auth/sessions?id=\(id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id)", method: "DELETE") as AnyDecodable }
+    static func revokeSession(id: String) async throws { _ = try await request("/api/auth/sessions?id=\(encodeParam(id))", method: "DELETE") as AnyDecodable }
     static func revokeOtherSessions() async throws { _ = try await request("/api/auth/sessions?others=1", method: "DELETE") as AnyDecodable }
 
     // MARK: Báo cáo tổng quan
@@ -272,14 +332,14 @@ enum API {
         let closedCustomers: Double?
         let closeRate: Double?
         /// Tỷ lệ chốt theo cách tính đang chọn; tỷ lệ hoàn / hủy (máy chủ tính, %).
-        var rate: Double? = nil
+        var rateTop: Double? = nil; var rateDen: Double? = nil; var rate: Double? = nil
         var assignedOrders: Double? = nil
         var returnRatio: Double? = nil
         var cancelRatio: Double? = nil
         let groups: [String: Group]
     }
     struct PosRow: Decodable { let posId: String; let closedOrders: Double; let closedNet: Double; let orders: Double; var assignedOrders: Double? = nil; var rate: Double? = nil; var returnRatio: Double? = nil; var cancelRatio: Double? = nil }
-    struct EmployeeRow: Decodable, Identifiable { let sellerId: String; let name: String?; let department: String?; let orders: Double; let closedOrders: Double; let closedNet: Double; let assignedOrders: Double; let closeRate: Double?; let assignedCloseRate: Double?; let averageOrder: Double?; var rate: Double? = nil; var returnRatio: Double? = nil; var cancelRatio: Double? = nil; var id: String { sellerId } }
+    struct EmployeeRow: Decodable, Identifiable { let sellerId: String; let name: String?; let department: String?; let orders: Double; let closedOrders: Double; let closedNet: Double; let assignedOrders: Double; let closeRate: Double?; let assignedCloseRate: Double?; let averageOrder: Double?; var rateTop: Double? = nil; var rateDen: Double? = nil; var rate: Double? = nil; var returnRatio: Double? = nil; var cancelRatio: Double? = nil; var id: String { sellerId } }
     struct Reconcile: Decodable { let orders: Double; let gross: Double; let net: Double; let discount: Double }
     struct SeriesRow: Decodable { let bucket: String; let posId: String; let orders: Double; let closedOrders: Double; let closedNet: Double; var rate: Double? = nil; let groups: [String: Group] }
     struct Period: Decodable { let total: Metrics; let byPos: [PosRow]; let byEmployee: [EmployeeRow]?; let series: [SeriesRow]?; let reconcile: Reconcile? }
@@ -290,7 +350,9 @@ enum API {
     }
     /// Đường dẫn của overview(); UnlockPrefetch dùng để tải trước đúng request này.
     static func overviewPath(start: String, end: String, posIds: [String] = [], groupBy: String = "day", team: String = "all", compare: String = "previous", employeeIds: [String] = [], product: String = "all", hrTeam: String? = nil) -> String {
-        "/api/reports/overview?posIds=\(posIds.joined(separator: ","))&start=\(start)&end=\(end)&compare=\(compare)&groupBy=\(groupBy)&team=\(team)&employeeIds=\(employeeIds.joined(separator: ","))&productSegment=\(product)" + HrUnit.suffix(hrTeam)
+        let pos = posIds.map(encodeParam).joined(separator: ",")
+        let emp = employeeIds.map(encodeParam).joined(separator: ",")
+        return "/api/reports/overview?posIds=\(pos)&start=\(encodeParam(start))&end=\(encodeParam(end))&compare=\(encodeParam(compare))&groupBy=\(encodeParam(groupBy))&team=\(encodeParam(team))&employeeIds=\(emp)&productSegment=\(encodeParam(product))" + HrUnit.suffix(hrTeam)
     }
 
     // MARK: Đơn nguồn (danh sách cấu thành một con số, chi tiết một đơn)
@@ -307,21 +369,39 @@ enum API {
     }
     struct OrderItem: Decodable { let name: String?; let quantity: Double?; let price: Double?; let discount: Double?; let total: Double?; let returned: Double?; let bonus: Bool? }
     struct OrderHistory: Decodable { let fromName: String?; let toName: String?; let by: String?; let at: String? }
+    struct OrderCallLog: Decodable, Identifiable {
+        let id: String
+        let user_id: String?
+        let outcome: String
+        let kenh: String?
+        let content: String?
+        let created_at: String
+    }
     struct OrderDetail: Decodable {
         let id: String; let orderId: String; let posId: String; let posName: String; let pancakeUrl: String?
-        let phone: String?; let customer: String?; let createdAt: String?; let updatedAt: String?
-        let statusName: String; let subStatus: String?
+        let phone: String?; let maskedPhone: String?; let phoneRef: String?; let dialPhone: String?
+        let customer: String?; let createdAt: String?; let updatedAt: String?
+        let statusCode: Int?; let statusName: String; let subStatus: String?
         let sellerName: String?; let sellerAssignedAt: String?; let careName: String?; let closerName: String?; let firstConfirmedAt: String?
+        let responseMinutes: Int?; let firstSentAt: String?
         let deliveredAt: String?; let returnedAt: String?; let cancelledAt: String?
         let creatorName: String?; let marketerName: String?
         let gross: Double?; let discount: Double?; let net: Double?; let shippingFee: Double?; let cod: Double?; let quantity: Double?
         let note: String?; let source: String?; let warehouse: String?
         let address: String?; let province: String?; let receiver: String?
-        let returnedReason: String?; let trackingLink: String?
-        let items: [OrderItem]; let history: [OrderHistory]
+        let returnedReason: String?; let trackingCode: String?; let carrierName: String?; let trackingLink: String?
+        let items: [OrderItem]; let history: [OrderHistory]; let calls: [OrderCallLog]?
     }
     static func orderDetail(id: String) async throws -> OrderDetail {
-        try await request("/api/raw/orders/detail?id=\(id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id)")
+        try await appOrderDetail(id: id, dial: false)
+    }
+    /// Hồ sơ đơn hàng E1 kiểm quyền 5 cấp ở máy chủ (/api/app/don-chi-tiet); máy chủ cũ chưa lên nhánh mới (404) thì rơi về /api/raw/orders/detail.
+    static func appOrderDetail(id: String, dial: Bool = false) async throws -> OrderDetail {
+        do {
+            return try await request("/api/app/don-chi-tiet?id=\(encodeParam(id))\(dial ? "&dial=1" : "")")
+        } catch let e as APIError where e.status == 404 {
+            return try await request("/api/raw/orders/detail?id=\(encodeParam(id))")
+        }
     }
 
     // MARK: Hồ sơ khách
@@ -340,9 +420,161 @@ enum API {
         let gross: Double?; let net: Double; let note: String?; let successRank: Int?
         let items: [OrderItem]
     }
-    struct CustomerDetail: Decodable { let phone: String?; let posId: String?; let posName: String?; let stats: CustomerStats?; let profile: CustomerProfile?; let orders: [CustomerOrder] }
-    static func customer(posId: String, phone: String) async throws -> CustomerDetail {
-        try await request("/api/reports/customers/detail?posId=\(posId)&phone=\(phone)")
+    struct CustomerDetail: Decodable {
+        let phone: String?; let posId: String?; let posName: String?
+        let stats: CustomerStats?; let profile: CustomerProfile?; let orders: [CustomerOrder]
+        let callLogsAvailable: Bool?; let calls: [OrderCallLog]?
+    }
+    static func customer(posId: String, phone: String, ref: String? = nil, fromChat: Bool = false) async throws -> CustomerDetail {
+        if let ref, !ref.isEmpty {
+            return try await request("/api/reports/customers/detail?ref=\(encodeParam(ref))\(fromChat ? "&from=chat" : "")")
+        }
+        return try await request("/api/reports/customers/detail?posId=\(encodeParam(posId))&phone=\(encodeParam(phone))\(fromChat ? "&from=chat" : "")")
+    }
+
+    // MARK: Tìm Khách & Đơn Thống Nhất + Thẻ Khách (Z15) + Thẻ Đơn (E2.1) + Trang Cá Nhân Pha 1 (E3.5)
+    struct CustomerSearchHit: Decodable, Identifiable, Hashable {
+        let ref: String; let posId: String; let posName: String; let name: String; let maskedPhone: String
+        let assignedName: String?; let orderCount: Double; let totalNet: Double
+        let lastOrderId: String?; let lastOrderAt: String?
+        var id: String { ref }
+    }
+    struct OrderSearchHit: Decodable, Identifiable, Hashable {
+        let id: String; let orderId: String; let posId: String; let posName: String
+        let statusCode: Int?; let statusName: String; let net: Double
+        let primaryProduct: String?; let sellerName: String?; let createdAt: String?
+        let customerName: String?; let maskedPhone: String
+    }
+    struct UnifiedFindResult: Decodable {
+        let customers: [CustomerSearchHit]
+        let orders: [OrderSearchHit]
+    }
+    static func findCustomerAndOrder(q: String) async throws -> UnifiedFindResult {
+        try await request("/api/app/khach-tim?q=\(encodeParam(q))")
+    }
+
+    struct AppCustomerCard: Decodable {
+        let authorized: Bool
+        let ref: String?
+        let posId: String
+        let posName: String
+        let name: String?
+        let maskedPhone: String?
+        let orderCount: Double?
+        let totalNet: Double?
+        let lastOrderAt: String?
+        let lastOrderDaysAgo: Int?
+        let assignedName: String?
+        let lastCallOutcome: String?
+        let lastCallAt: String?
+        let message: String?
+    }
+    /// Lấy tóm tắt Thẻ Khách theo quyền của người xem (/api/app/khach-the?ref=...). Trả về cả trạng thái 403 (authorized = false) mà không ném lỗi.
+    static func appCustomerCard(ref: String) async throws -> AppCustomerCard {
+        let sent = SessionStore.token
+        let req = try makeRequest("/api/app/khach-the?ref=\(encodeParam(ref))")
+        let reply = try await transfer(req, sent: sent)
+        if reply.status == 403 || (200..<300).contains(reply.status) {
+            if let decoded = try? JSONDecoder().decode(AppCustomerCard.self, from: reply.data) {
+                return decoded
+            }
+            if reply.status == 403 {
+                return AppCustomerCard(
+                    authorized: false, ref: nil, posId: "", posName: "POS ngoài phạm vi",
+                    name: nil, maskedPhone: nil, orderCount: nil, totalNet: nil,
+                    lastOrderAt: nil, lastOrderDaysAgo: nil, assignedName: nil,
+                    lastCallOutcome: nil, lastCallAt: nil,
+                    message: "Bạn không có quyền xem khách POS này"
+                )
+            }
+        }
+        let msg = (try? JSONSerialization.jsonObject(with: reply.data) as? [String: Any])?["error"] as? String
+        throw APIError(message: msg ?? "Không đọc được thẻ khách.", status: reply.status)
+    }
+
+    struct AppOrderCard: Decodable {
+        let authorized: Bool
+        let id: String
+        let orderId: String
+        let posId: String
+        let posName: String
+        let statusCode: Int?
+        let statusName: String
+        let net: Double?
+        let primaryProduct: String?
+        let itemCount: Double?
+        let sellerName: String?
+        let closerName: String?
+        let createdAt: String?
+        let firstConfirmedAt: String?
+    }
+    /// Lấy tóm tắt Thẻ Đơn theo quyền 5 cấp của người xem (/api/app/don-the). Trả về cả trạng thái 403 (authorized = false, chỉ mã đơn + trạng thái).
+    static func appOrderCard(id: String?, posId: String, orderId: String) async throws -> AppOrderCard {
+        let sent = SessionStore.token
+        let path: String
+        if let id, !id.isEmpty, id.contains(":") {
+            path = "/api/app/don-the?id=\(encodeParam(id))"
+        } else {
+            path = "/api/app/don-the?posId=\(encodeParam(posId))&orderId=\(encodeParam(orderId))"
+        }
+        let req = try makeRequest(path)
+        let reply = try await transfer(req, sent: sent)
+        if reply.status == 403 || (200..<300).contains(reply.status) {
+            if let decoded = try? JSONDecoder().decode(AppOrderCard.self, from: reply.data) {
+                return decoded
+            }
+            if reply.status == 403 {
+                return AppOrderCard(
+                    authorized: false, id: id ?? "\(posId):\(orderId)", orderId: orderId,
+                    posId: posId, posName: posId,
+                    statusCode: nil, statusName: "Hạn chế quyền xem",
+                    net: nil, primaryProduct: nil, itemCount: nil, sellerName: nil, closerName: nil, createdAt: nil, firstConfirmedAt: nil
+                )
+            }
+        }
+        let msg = (try? JSONSerialization.jsonObject(with: reply.data) as? [String: Any])?["error"] as? String
+        throw APIError(message: msg ?? "Không đọc được thẻ đơn.", status: reply.status)
+    }
+
+    struct PendingContactRequest: Decodable {
+        let phone: String?
+        let email: String?
+        let requestedAt: String
+        let status: String
+    }
+    struct MyProfilePhase1: Decodable {
+        let userId: String
+        let immutableName: String
+        let displayName: String
+        let employeeCode: String?
+        let role: String
+        let roleLabel: String
+        let department: String
+        let teamName: String?
+        let mentorName: String?
+        let leaderName: String?
+        let posNames: [String]
+        let email: String
+        let phone: String?
+        let avatarDataUrl: String?
+        let pendingRequest: PendingContactRequest?
+    }
+    struct ProfileActionResult: Decodable {
+        let ok: Bool
+        let message: String?
+        let profile: MyProfilePhase1
+    }
+    static func myProfile() async throws -> MyProfilePhase1 {
+        try await request("/api/app/ca-nhan")
+    }
+    static func saveAvatar(dataUrl: String?) async throws -> ProfileActionResult {
+        try await request("/api/app/ca-nhan", method: "POST", body: ["action": "avatar", "avatarDataUrl": dataUrl as Any? ?? NSNull()])
+    }
+    static func requestContactChange(phone: String?, email: String?) async throws -> ProfileActionResult {
+        var body: [String: Any] = ["action": "request_contact_change"]
+        if let phone, !phone.trimmingCharacters(in: .whitespaces).isEmpty { body["phone"] = phone }
+        if let email, !email.trimmingCharacters(in: .whitespaces).isEmpty { body["email"] = email }
+        return try await request("/api/app/ca-nhan", method: "POST", body: body)
     }
 
     // MARK: Điều hành trong ca
@@ -363,7 +595,7 @@ enum API {
         struct Hours: Decodable { let start: Int; let end: Int }
     }
     static func shift(date: String, shift: String, posIds: [String] = [], team: String = "all") async throws -> Shift {
-        try await request("/api/reports/shift?posIds=\(posIds.joined(separator: ","))&date=\(date)&shift=\(shift)&team=\(team)")
+        try await request("/api/reports/shift?posIds=\(posIds.map(encodeParam).joined(separator: ","))&date=\(encodeParam(date))&shift=\(encodeParam(shift))&team=\(encodeParam(team))")
     }
 
     // MARK: Marketing
@@ -382,8 +614,8 @@ enum API {
         var id: String { marketerId }
     }
     struct Marketing: Decodable { let summary: MktSummary; let byMarketer: [Marketer] }
-    static func marketing(start: String, end: String) async throws -> Marketing {
-        try await request("/api/reports/marketing?posIds=&start=\(start)&end=\(end)&basis=created&stage=all")
+    static func marketing(start: String, end: String, posIds: [String] = []) async throws -> Marketing {
+        try await request("/api/reports/marketing?posIds=\(posIds.map(encodeParam).joined(separator: ","))&start=\(encodeParam(start))&end=\(encodeParam(end))&basis=created&stage=all")
     }
 
     // MARK: Vận hành đơn
@@ -392,7 +624,7 @@ enum API {
     struct PipelinePos: Decodable, Identifiable { let posId: String; let posName: String; let buckets: [String: Bucket]; var id: String { posId } }
     struct Pipeline: Decodable { let basis: String; let total: [String: Bucket]; let byEmployee: [PipelineEmployee]; let byPos: [PipelinePos] }
     static func pipeline(start: String, end: String, basis: String, posIds: [String] = [], team: String = "all", product: String = "all") async throws -> Pipeline {
-        try await request("/api/reports/pipeline?posIds=\(posIds.joined(separator: ","))&start=\(start)&end=\(end)&basis=\(basis)&team=\(team)&productSegment=\(product)")
+        try await request("/api/reports/pipeline?posIds=\(posIds.map(encodeParam).joined(separator: ","))&start=\(encodeParam(start))&end=\(encodeParam(end))&basis=\(encodeParam(basis))&team=\(encodeParam(team))&productSegment=\(encodeParam(product))")
     }
 
     // MARK: Tuyển dụng
@@ -409,13 +641,14 @@ enum API {
     struct RecruitCv: Decodable { let name: String; let mime: String; let size: Double; let viewable: Bool }
     struct CandidateDetail: Decodable { let candidate: Candidate; let events: [RecruitEvent]; let cv: RecruitCv? }
     static func recruit() async throws -> RecruitList { try await request("/api/recruit/candidates") }
-    static func candidate(id: String) async throws -> CandidateDetail { try await request("/api/recruit/candidates?id=\(id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id)") }
+    static func candidate(id: String) async throws -> CandidateDetail { try await request("/api/recruit/candidates?id=\(encodeParam(id))") }
 
     // MARK: Trung tâm: tình trạng đồng bộ, việc cần xử lý
     struct SyncPos: Decodable, Identifiable { let posId: String; let records: Double; let lastSyncAt: String?; let lastError: String?; let status: String; let errors24h: Double; var id: String { posId } }
     static func syncStatus() async throws -> [SyncPos] { try await request("/api/sync/pos") }
     struct CskhBadge: Decodable { let callsToday: Double; let over20: Double }
-    static func cskhBadge() async throws -> CskhBadge { try await request("/api/reports/cskh-badge") }
+    /// posIds: máy chủ chưa nhận tham số này (Tổ web tổng đang sửa) thì bỏ qua, trả số mọi POS như cũ.
+    static func cskhBadge(posIds: [String] = []) async throws -> CskhBadge { try await request("/api/reports/cskh-badge?posIds=\(posIds.map(encodeParam).joined(separator: ","))") }
     struct Employee: Decodable, Identifiable { let id: String; let name: String; let department: String?; let posIds: [String]?; let active: Bool? }
     static func employees() async throws -> [Employee] { try await request("/api/employees") }
 
@@ -429,8 +662,8 @@ enum API {
         let noteCount: Double; let lastNoteAt: String?; let daysSinceNote: Double?; let notes: [CareNote]
     }
     struct Care: Decodable { let total: Double; let summary: CareSummary; let staff: [CareStaff]; let rows: [CareRow] }
-    static func care(assigned: String, sort: String, minDays: Int, q: String, page: Int) async throws -> Care {
-        try await request("/api/reports/care?posIds=&assigned=\(assigned.isEmpty ? "all" : assigned)&sort=\(sort)&minDays=\(minDays)&q=\(q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")&page=\(page)&size=50")
+    static func care(assigned: String, sort: String, minDays: Int, q: String, page: Int, posIds: [String] = []) async throws -> Care {
+        try await request("/api/reports/care?posIds=\(posIds.map(encodeParam).joined(separator: ","))&assigned=\(encodeParam(assigned.isEmpty ? "all" : assigned))&sort=\(encodeParam(sort))&minDays=\(minDays)&q=\(encodeParam(q))&page=\(page)&size=50")
     }
 
     // MARK: Cuộc gọi CSKH
@@ -439,7 +672,7 @@ enum API {
     struct CallCoverage: Decodable { let customers: Double; let notes: Double; let firstNote: String?; let lastFetch: String? }
     struct CallPeriod: Decodable { let days: [String] }
     struct Calls: Decodable { let staff: [CallStaff]; let coverage: CallCoverage?; let period: CallPeriod? }
-    static func calls(start: String, end: String, team: String = "cskh") async throws -> Calls { try await request("/api/reports/calls?posIds=&start=\(start)&end=\(end)&team=\(team)") }
+    static func calls(start: String, end: String, team: String = "cskh", posIds: [String] = []) async throws -> Calls { try await request("/api/reports/calls?posIds=\(posIds.map(encodeParam).joined(separator: ","))&start=\(encodeParam(start))&end=\(encodeParam(end))&team=\(encodeParam(team))") }
 
     // MARK: Mua lại & Upsell
     struct Level: Decodable { let level: Int; let label: String; let customers: Double; let orders: Double; let net: Double }
@@ -453,7 +686,7 @@ enum API {
         let summary: Summary; let funnel: Funnel; let byEmployee: [RepEmployee]; let byTag: [RepTag]; let recent: [RepRecent]
     }
     static func repurchase(start: String, end: String, sellerId: String = "", posIds: [String] = [], team: String = "all", product: String = "all") async throws -> Repurchase {
-        try await request("/api/reports/repurchase?posIds=\(posIds.joined(separator: ","))&start=\(start)&end=\(end)&sellerId=\(sellerId)&team=\(team)&productSegment=\(product)")
+        try await request("/api/reports/repurchase?posIds=\(posIds.map(encodeParam).joined(separator: ","))&start=\(encodeParam(start))&end=\(encodeParam(end))&sellerId=\(encodeParam(sellerId))&team=\(encodeParam(team))&productSegment=\(encodeParam(product))")
     }
 
     // MARK: Hồ sơ khách hàng (danh sách theo nhóm)
@@ -463,12 +696,12 @@ enum API {
         var id: String { posId + ":" + phone }
     }
     struct CustomerPage: Decodable { let page: Int; let hasMore: Bool; let total: Double; let segments: [String: Double]?; let groups: [String: Double]?; let groupNets: [String: Double]?; let customers: [CustomerRow] }
-    static func customers(segment: String, sort: String, q: String, page: Int, size: Int = 50) async throws -> CustomerPage {
-        try await request("/api/reports/customers?posIds=&segment=\(segment)&sort=\(sort)&q=\(q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")&page=\(page)&size=\(size)")
+    static func customers(segment: String, sort: String, q: String, page: Int, size: Int = 50, posIds: [String] = []) async throws -> CustomerPage {
+        try await request("/api/reports/customers?posIds=\(posIds.map(encodeParam).joined(separator: ","))&segment=\(encodeParam(segment))&sort=\(encodeParam(sort))&q=\(encodeParam(q))&page=\(page)&size=\(size)")
     }
     /// Ô tìm Hồ sơ khách (kế hoạch 1.5): tìm trong bảng khách theo SĐT đã chuẩn hóa hoặc tên, tối đa 20 dòng, không lọc ngày.
     static func customerSearch(_ q: String, posIds: [String]) async throws -> CustomerPage {
-        try await request("/api/reports/customers?posIds=\(posIds.joined(separator: ","))&q=\(SearchText.urlValue(q))&sort=recent&page=1&size=20")
+        try await request("/api/reports/customers?posIds=\(posIds.map(encodeParam).joined(separator: ","))&q=\(SearchText.urlValue(q))&sort=recent&page=1&size=20")
     }
 
     // MARK: Data được cấp
@@ -478,20 +711,20 @@ enum API {
         var id: String { posId + month + sellerId }
     }
     struct Batches: Decodable { let batches: [Batch] }
-    static func batches(start: String, end: String, posIds: [String] = [], team: String = "all") async throws -> Batches { try await request("/api/reports/batches?posIds=\(posIds.joined(separator: ","))&start=\(start)&end=\(end)&team=\(team)") }
+    static func batches(start: String, end: String, posIds: [String] = [], team: String = "all") async throws -> Batches { try await request("/api/reports/batches?posIds=\(posIds.map(encodeParam).joined(separator: ","))&start=\(encodeParam(start))&end=\(encodeParam(end))&team=\(encodeParam(team))") }
 
     // MARK: Bảo mật
     struct Passkey: Decodable, Identifiable { let id: String; let name: String?; let created_at: String? }
     struct Device: Decodable, Identifiable { let id: String; let created_at: String?; let last_used_at: String?; let user_agent: String?; let expires_at: String?; let current: Bool }
     struct Security: Decodable { let totpEnabled: Bool; let passkeys: [Passkey]; let devices: [Device]; let mfaRequired: Bool; let mfaEnabled: Bool }
     static func security() async throws -> Security { try await request("/api/auth/security") }
-    static func removeDevice(id: String) async throws { _ = try await request("/api/auth/security?device=\(id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id)", method: "DELETE") as [String: Bool] }
+    static func removeDevice(id: String) async throws { _ = try await request("/api/auth/security?device=\(encodeParam(id))", method: "DELETE") as [String: Bool] }
 
     // MARK: Nhật ký hoạt động
     struct AuditItem: Decodable, Identifiable { let id: String; let at: String; let email: String?; let name: String?; let action: String; let target: String?; let detail: String?; let status: Int?; let ip: String?; let device: String? }
     struct Audit: Decodable { let items: [AuditItem]; let total: Double; let page: Int; let labels: [String: String]?; let groups: [AuditGroup]? }
     struct AuditGroup: Decodable, Identifiable { let id: String; let label: String; let actions: [String] }
-    static func audit(q: String, page: Int, group: String = "", from: String = "", to: String = "") async throws -> Audit { try await request("/api/audit?size=60&page=\(page)&group=\(group)&from=\(from)&to=\(to)&q=\(q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")") }
+    static func audit(q: String, page: Int, group: String = "", from: String = "", to: String = "") async throws -> Audit { try await request("/api/audit?size=60&page=\(page)&group=\(encodeParam(group))&from=\(encodeParam(from))&to=\(encodeParam(to))&q=\(encodeParam(q))") }
     struct ConfigAlert: Codable { var enabled: Bool; var threshold: Int; var minReceived: Int; var cooldownMinutes: Int; var shiftStart: String; var shiftEnd: String; var `repeat`: Bool; var chatId: String?; var employeeIds: [String] }
     struct ConfigShop: Decodable, Identifiable { let id: String; let name: String; let shopId: String?; let status: String?; let lastSyncAt: String?; let historyStart: String?; let lastError: String? }
     struct Config: Decodable { let alert: ConfigAlert; let shops: [ConfigShop] }
@@ -529,11 +762,11 @@ enum API {
     // MARK: KPI (mục tiêu tháng)
     struct Target: Decodable { let scope: String; let refId: String; let revenue: Double; let closedOrders: Double; let workingDays: Double? }
     struct Targets: Decodable { let month: String; let items: [Target] }
-    static func targets(month: String) async throws -> Targets { try await request("/api/targets?month=\(month)") }
+    static func targets(month: String) async throws -> Targets { try await request("/api/targets?month=\(encodeParam(month))") }
     static func saveTargets(month: String, only: [String], items: [[String: Any]]) async throws {
         _ = try await request("/api/targets", method: "PUT", body: ["month": month, "only": only, "items": items]) as Targets
     }
-    static func employees(team: String) async throws -> [Employee] { try await request("/api/employees?team=\(team)") }
+    static func employees(team: String) async throws -> [Employee] { try await request("/api/employees?team=\(encodeParam(team))") }
 
     // MARK: Đồng bộ (chủ hệ thống)
     struct SyncResult: Decodable { let ok: Bool; let records: Double? }
@@ -545,7 +778,7 @@ enum API {
     struct TotpSetup: Decodable { let secret: String; let uri: String }
     static func totpSetup() async throws -> TotpSetup { try await request("/api/auth/totp", method: "POST", body: ["action": "setup"]) }
     static func totp(action: String, code: String) async throws -> Ok { try await request("/api/auth/totp", method: "POST", body: ["action": action, "code": code]) }
-    static func removePasskey(id: String) async throws { _ = try await request("/api/auth/passkey?id=\(id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id)", method: "DELETE") as Ok }
+    static func removePasskey(id: String) async throws { _ = try await request("/api/auth/passkey?id=\(encodeParam(id))", method: "DELETE") as Ok }
 }
 
 /// Giải mã mọi JSON (chỉ để bỏ qua kết quả).

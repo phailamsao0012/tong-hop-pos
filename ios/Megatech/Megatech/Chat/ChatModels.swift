@@ -1,0 +1,1286 @@
+import SwiftUI
+import UIKit
+import AVFoundation
+
+// MARK: - Giao Diện & Hệ Màu Chuẩn Zalo iOS (Chuyển Đổi Sang Sắc Xanh Lục Bảo MEGATECH)
+
+enum ZaloTheme {
+    /// Thanh Header đặc tràn đỉnh đặc trưng của Zalo (đổi từ xanh dương Zalo sang xanh lục bảo MEGATECH).
+    static func headerGradient(_ scheme: ColorScheme) -> LinearGradient {
+        scheme == .dark
+            ? LinearGradient(colors: [Color(hex: 0x093B2C), Color(hex: 0x0E5741)], startPoint: .leading, endPoint: .trailing)
+            : LinearGradient(colors: [Color(hex: 0x0C5E46), Color(hex: 0x158060)], startPoint: .leading, endPoint: .trailing)
+    }
+
+    /// Bong bóng tin của mình gửi đi: xanh ngọc phấn dịu chữ tối (Light) / xanh ngọc trầm chữ sáng (Dark) — đọc tin dài cực êm mắt như Zalo.
+    static func myBubbleFill(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: 0x133B2E) : Color(hex: 0xD5F2E4)
+    }
+
+    static func myBubbleStroke(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: 0x1F5D48) : Color(hex: 0xA6DFC5)
+    }
+
+    /// Bong bóng tin người khác gửi đến: trắng tinh nổi trên nền canvas xám-ngọc.
+    static func peerBubbleFill(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: 0x18231F) : Color.white
+    }
+
+    static func peerBubbleStroke(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: 0x263731) : Color(hex: 0xD8E2DD)
+    }
+
+    /// Nền dòng hội thoại đã ghim trên danh sách tin nhắn.
+    static func pinnedRowFill(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: 0x12211C) : Color(hex: 0xF0F7F4)
+    }
+
+    /// Màu tên thành viên trong nhóm (mỗi người một màu riêng dễ phân biệt như Zalo Group).
+    private static let memberHexes: [UInt32] = [
+        0x0D9488, 0x2563EB, 0xD97706, 0xDB2777, 0x7C3AED, 0x059669, 0xDC2626, 0x0284C7
+    ]
+    static func senderColor(for id: String) -> Color {
+        let hash = abs(id.unicodeScalars.reduce(0) { ($0 &* 31) &+ Int($1.value) })
+        return Color(hex: memberHexes[hash % memberHexes.count])
+    }
+
+    /// Bảng màu nền Avatar tròn đa sắc theo tên (như danh bạ Zalo).
+    private static let avatarPairs: [(UInt32, UInt32)] = [
+        (0x0E7490, 0xECFEFF), (0x047857, 0xECFDF5), (0x1D4ED8, 0xEFF6FF),
+        (0xB45309, 0xFFFBEB), (0xBE185D, 0xFDF2F8), (0x6D28D9, 0xF5F3FF),
+        (0x0F766E, 0xF0FDFA), (0xC2410C, 0xFFF7ED)
+    ]
+    static func avatarColors(for seed: String) -> (bg: Color, fg: Color) {
+        let hash = abs(seed.unicodeScalars.reduce(0) { ($0 &* 33) &+ Int($1.value) })
+        let p = avatarPairs[hash % avatarPairs.count]
+        return (Color(hex: p.0), Color(hex: p.1))
+    }
+}
+
+// MARK: - Phân Loại Hội Thoại & Hình Nền Phòng Chat Kiểu Zalo
+
+enum ChatFolder: String, CaseIterable, Codable {
+    case priority = "Ưu tiên"
+    case other = "Khác"
+}
+
+enum ChatTag: String, CaseIterable, Codable, Identifiable {
+    case work, urgent, report, customer, follow
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .work: return "Công việc"
+        case .urgent: return "Khẩn cấp"
+        case .report: return "Báo cáo"
+        case .customer: return "Khách hàng"
+        case .follow: return "Theo dõi"
+        }
+    }
+    var color: Color {
+        switch self {
+        case .work: return Color(hex: 0x059669)
+        case .urgent: return Color(hex: 0xE11D48)
+        case .report: return Color(hex: 0x0284C7)
+        case .customer: return Color(hex: 0xD97706)
+        case .follow: return Color(hex: 0x7C3AED)
+        }
+    }
+}
+
+enum ChatWallpaper: String, CaseIterable, Codable, Identifiable {
+    case defaultMint, skyMist, warmSand, forestGlow, lavenderFog, pureSlate
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .defaultMint: return "Ngọc MEGATECH"
+        case .skyMist: return "Sương lam Zalo"
+        case .warmSand: return "Cát ấm dịu mắt"
+        case .forestGlow: return "Rừng trúc sớm"
+        case .lavenderFog: return "Mây tím nhạt"
+        case .pureSlate: return "Xám tối giản"
+        }
+    }
+    func color(_ scheme: ColorScheme) -> Color {
+        switch (self, scheme == .dark) {
+        case (.defaultMint, false): return Color(hex: 0xE2ECE7)
+        case (.defaultMint, true):  return Color(hex: 0x0B1310)
+        case (.skyMist, false):     return Color(hex: 0xE2E8F0)
+        case (.skyMist, true):      return Color(hex: 0x0C121A)
+        case (.warmSand, false):    return Color(hex: 0xECE8DF)
+        case (.warmSand, true):     return Color(hex: 0x15130E)
+        case (.forestGlow, false):  return Color(hex: 0xD7EBE0)
+        case (.forestGlow, true):   return Color(hex: 0x091913)
+        case (.lavenderFog, false): return Color(hex: 0xE7E4F0)
+        case (.lavenderFog, true):  return Color(hex: 0x120F1A)
+        case (.pureSlate, false):   return Color(hex: 0xE5E7EB)
+        case (.pureSlate, true):    return Color(hex: 0x101214)
+        }
+    }
+}
+
+// MARK: - Thẻ Tin Nhắn Tương Tác Giàu Nội Dung (Sticker · Nhắc Hẹn · Bình Chọn · Danh Thiếp · Báo Cáo POS)
+
+enum ChatRichCard: Equatable {
+    case sticker(emoji: String, label: String)
+    case reminder(title: String, whenText: String, note: String)
+    case poll(id: String, question: String, options: [String])
+    case contactCard(personId: String, name: String, role: String, team: String)
+    case posSnapshot(title: String, revenue: String, orders: String, delta: String)
+
+    static func encodeSticker(emoji: String, label: String) -> String {
+        "[STICKER] \(emoji) | \(label)"
+    }
+    static func encodeReminder(title: String, whenText: String, note: String) -> String {
+        "[NHẮC HẸN] \(title) | \(whenText) | \(note)"
+    }
+    static func encodePoll(id: String, question: String, options: [String]) -> String {
+        "[BÌNH CHỌN:\(id)] \(question) | \(options.joined(separator: " || "))"
+    }
+    static func encodeContact(person: ChatPerson) -> String {
+        "[DANH THIẾP] \(person.id) | \(person.name) | \(person.title ?? "Nhân sự") | \(person.team)"
+    }
+    static func encodePosSnapshot(title: String, revenue: String, orders: String, delta: String) -> String {
+        "[BÁO CÁO POS] \(title) | \(revenue) | \(orders) | \(delta)"
+    }
+
+    static func parse(_ raw: String) -> ChatRichCard? {
+        let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("[STICKER]") {
+            let body = String(s.dropFirst("[STICKER]".count)).trimmingCharacters(in: .whitespaces)
+            let parts = body.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard let first = parts.first, !first.isEmpty else { return nil }
+            return .sticker(emoji: first, label: parts.count > 1 ? parts[1] : "")
+        }
+        if s.hasPrefix("[NHẮC HẸN]") {
+            let body = String(s.dropFirst("[NHẮC HẸN]".count)).trimmingCharacters(in: .whitespaces)
+            let parts = body.split(separator: "|", maxSplits: 2).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard !parts.isEmpty else { return nil }
+            return .reminder(title: parts[0], whenText: parts.count > 1 ? parts[1] : "Hôm nay", note: parts.count > 2 ? parts[2] : "")
+        }
+        if s.hasPrefix("[BÌNH CHỌN:") {
+            guard let closeIdx = s.firstIndex(of: "]") else { return nil }
+            let idStart = s.index(s.startIndex, offsetBy: "[BÌNH CHỌN:".count)
+            let pollId = String(s[idStart..<closeIdx])
+            let rest = String(s[s.index(after: closeIdx)...]).trimmingCharacters(in: .whitespaces)
+            let parts = rest.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard parts.count == 2 else { return nil }
+            let opts = parts[1].components(separatedBy: "||").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            guard opts.count >= 2 else { return nil }
+            return .poll(id: pollId, question: parts[0], options: opts)
+        }
+        if s.hasPrefix("[DANH THIẾP]") {
+            let body = String(s.dropFirst("[DANH THIẾP]".count)).trimmingCharacters(in: .whitespaces)
+            let parts = body.split(separator: "|", maxSplits: 3).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard parts.count >= 2 else { return nil }
+            return .contactCard(personId: parts[0], name: parts[1], role: parts.count > 2 ? parts[2] : "Nhân sự", team: parts.count > 3 ? parts[3] : "")
+        }
+        if s.hasPrefix("[BÁO CÁO POS]") {
+            let body = String(s.dropFirst("[BÁO CÁO POS]".count)).trimmingCharacters(in: .whitespaces)
+            let parts = body.split(separator: "|", maxSplits: 3).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard parts.count >= 3 else { return nil }
+            return .posSnapshot(title: parts[0], revenue: parts[1], orders: parts[2], delta: parts.count > 3 ? parts[3] : "")
+        }
+        return nil
+    }
+
+    var previewText: String {
+        switch self {
+        case .sticker(let e, let l): return "[Nhãn dán] \(e) \(l)"
+        case .reminder(let t, _, _): return "[Nhắc hẹn] \(t)"
+        case .poll(_, let q, _): return "[Bình chọn] \(q)"
+        case .contactCard(_, let n, _, _): return "[Danh thiếp] \(n)"
+        case .posSnapshot(let t, let rev, _, _): return "[Báo cáo] \(t): \(rev)"
+        }
+    }
+}
+
+// MARK: - Bộ Ghi Âm & Phát Tin Nhắn Thoại Sóng Âm Kiểu Zalo ("Nhấn Giữ Để Nói")
+
+enum ChatVoiceMeta {
+    static func parseSeconds(from filename: String) -> Int? {
+        let lower = filename.lowercased()
+        guard let range = lower.range(of: #"(\d+)s\.(m4a|aac|wav|caf)"#, options: .regularExpression) else { return nil }
+        let digits = lower[range].prefix { $0.isNumber }
+        return Int(digits)
+    }
+
+    static func formatDuration(_ sec: Int) -> String {
+        let s = max(1, sec)
+        return String(format: "%d:%02d", s / 60, s % 60)
+    }
+}
+
+@MainActor @Observable final class ChatVoiceEngine: NSObject, AVAudioPlayerDelegate {
+    static let shared = ChatVoiceEngine()
+
+    var isRecording = false
+    var isLockedHandsFree = false
+    var elapsedSeconds = 0
+    var liveLevels: [CGFloat] = Array(repeating: 0.22, count: 24)
+
+    var playingMsgId: String?
+    var playProgress: Double = 0
+
+    private var recorder: AVAudioRecorder?
+    private var recordingURL: URL?
+    private var meterTask: Task<Void, Never>?
+
+    private var player: AVAudioPlayer?
+    private var playTimerTask: Task<Void, Never>?
+
+    func startRecording() {
+        stopPlayback()
+        isRecording = true
+        isLockedHandsFree = false
+        elapsedSeconds = 0
+        liveLevels = Array(repeating: 0.2, count: 24)
+
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("voice-\(UUID().uuidString).m4a")
+        recordingURL = url
+
+        Task { @MainActor in
+            let session = AVAudioSession.sharedInstance()
+            var granted = false
+            if #available(iOS 17.0, *) {
+                granted = await AVAudioApplication.requestRecordPermission()
+            } else {
+                granted = true
+            }
+            guard self.isRecording else { return }
+            if granted {
+                try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
+                try? session.setActive(true)
+                let settings: [String: Any] = [
+                    AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
+                    AVSampleRateKey: 16000,
+                    AVNumberOfChannelsKey: 1,
+                    AVEncoderAudioQualityKey: AVAudioQuality.medium.rawValue
+                ]
+                if let rec = try? AVAudioRecorder(url: url, settings: settings) {
+                    rec.isMeteringEnabled = true
+                    rec.record()
+                    self.recorder = rec
+                }
+            }
+            self.startMeterLoop()
+        }
+    }
+
+    private func startMeterLoop() {
+        meterTask?.cancel()
+        meterTask = Task { @MainActor in
+            var ticks = 0
+            while !Task.isCancelled && self.isRecording {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard self.isRecording else { break }
+                ticks += 1
+                if ticks % 10 == 0 { self.elapsedSeconds += 1 }
+                let level: CGFloat
+                if let rec = self.recorder, rec.isRecording {
+                    rec.updateMeters()
+                    let db = rec.averagePower(forChannel: 0) // -60 ... 0
+                    let norm = max(0.15, min(1.0, CGFloat((db + 52) / 46)))
+                    level = norm
+                } else {
+                    // Máy ảo không có mic vật lý: tạo sóng âm phản hồi tự nhiên để trải nghiệm mượt
+                    let wave = 0.35 + 0.45 * abs(sin(Double(ticks) * 0.45))
+                    level = CGFloat(min(0.95, max(0.18, wave)))
+                }
+                self.liveLevels.removeFirst()
+                self.liveLevels.append(level)
+            }
+        }
+    }
+
+    func cancelRecording() {
+        meterTask?.cancel(); meterTask = nil
+        recorder?.stop(); recorder = nil
+        if let u = recordingURL { try? FileManager.default.removeItem(at: u) }
+        recordingURL = nil
+        isRecording = false
+        isLockedHandsFree = false
+        elapsedSeconds = 0
+    }
+
+    func finishRecording() -> ChatAttachment? {
+        guard isRecording else { return nil }
+        let dur = max(1, elapsedSeconds)
+        meterTask?.cancel(); meterTask = nil
+        recorder?.stop(); recorder = nil
+        isRecording = false
+        isLockedHandsFree = false
+        elapsedSeconds = 0
+
+        let data: Data
+        if let u = recordingURL, let raw = try? Data(contentsOf: u), !raw.isEmpty {
+            data = raw
+            try? FileManager.default.removeItem(at: u)
+        } else {
+            data = Data("DEMO_VOICE_\(dur)S".utf8)
+        }
+        recordingURL = nil
+        return ChatAttachment(
+            kind: .voice,
+            name: "tin-nhan-thoai-\(dur)s.m4a",
+            bytes: max(2048, data.count),
+            localData: data,
+            url: nil,
+            durationSec: dur
+        )
+    }
+
+    func togglePlay(message: ChatMessage) async {
+        if playingMsgId == message.id {
+            stopPlayback()
+            return
+        }
+        stopPlayback()
+        guard let att = message.attachment else { return }
+        let dur = Double(max(1, att.durationSec ?? ChatVoiceMeta.parseSeconds(from: att.name) ?? 6))
+
+        var audioData = att.localData
+        if audioData == nil, let fid = att.url {
+            audioData = await ChatStore.shared.live.fetchFile(fid, small: false)
+        }
+
+        playingMsgId = message.id
+        playProgress = 0
+
+        if let d = audioData, d.count > 64, let p = try? AVAudioPlayer(data: d) {
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+            try? AVAudioSession.sharedInstance().setActive(true)
+            p.delegate = self
+            p.play()
+            player = p
+            let total = max(0.5, p.duration)
+            playTimerTask = Task { @MainActor in
+                while !Task.isCancelled, let pl = self.player, pl.isPlaying {
+                    self.playProgress = min(1.0, max(0, pl.currentTime / total))
+                    try? await Task.sleep(for: .milliseconds(60))
+                }
+            }
+        } else {
+            // Phát sóng âm mô phỏng mượt cho dữ liệu mẫu DemoChat
+            playTimerTask = Task { @MainActor in
+                let steps = max(10, Int(dur * 15))
+                for step in 1...steps {
+                    if Task.isCancelled || self.playingMsgId != message.id { return }
+                    self.playProgress = Double(step) / Double(steps)
+                    try? await Task.sleep(for: .milliseconds(66))
+                }
+                if self.playingMsgId == message.id {
+                    self.playingMsgId = nil
+                    self.playProgress = 0
+                }
+            }
+        }
+    }
+
+    func stopPlayback() {
+        playTimerTask?.cancel(); playTimerTask = nil
+        player?.stop(); player = nil
+        playingMsgId = nil
+        playProgress = 0
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        Task { @MainActor in
+            self.playingMsgId = nil
+            self.playProgress = 0
+            self.player = nil
+        }
+    }
+}
+
+// MARK: - Mô Hình Dữ Liệu Cốt Lõi Của Phân Hệ Chat
+
+enum ChatKind: String, Codable { case direct, group, bot }
+
+struct ChatPerson: Identifiable, Hashable, Codable {
+    let id: String
+    var name: String
+    var team: String
+    var title: String?
+    var initials: String {
+        let base = name.components(separatedBy: "(").first ?? name
+        let parts = base
+            .split(separator: " ")
+            .map { String($0.filter(\.isLetter)) }
+            .filter { !$0.isEmpty }
+        if parts.count >= 2 {
+            return (String(parts[parts.count - 2].prefix(1)) + String(parts.last!.prefix(1))).uppercased()
+        }
+        let fallback = String(name.filter(\.isLetter).prefix(2))
+        return (parts.first.map { String($0.prefix(2)) } ?? (fallback.isEmpty ? "NV" : fallback)).uppercased()
+    }
+}
+
+struct ChatAttachment: Hashable, Codable {
+    enum Kind: String, Codable { case image, file, voice }
+    var kind: Kind
+    var name: String
+    var bytes: Int
+    /// Ảnh / ghi âm trên máy (chỉ giữ trong bộ nhớ lúc chờ gửi). Tệp từ máy chủ đọc qua url.
+    var localData: Data?
+    var url: String?
+    var durationSec: Int? = nil
+}
+
+struct ChatCustomerCardPayload: Hashable, Codable {
+    var ref: String
+    var posId: String
+    var posName: String?
+    var name: String
+    var maskedPhone: String
+    var summary: String?
+}
+
+struct ChatOrderCardPayload: Hashable, Codable {
+    var id: String?
+    var orderId: String
+    var posId: String
+    var posName: String?
+    var statusName: String?
+}
+
+/// Thẻ Khách (Z15) và Thẻ Đơn (E2.1) gửi qua máy chủ chat với kind = "khach" | "don", không bao giờ mang SĐT đầy đủ.
+enum ChatAttachedCard: Hashable, Codable {
+    case khach(ChatCustomerCardPayload)
+    case don(ChatOrderCardPayload)
+
+    var wireKind: String {
+        switch self {
+        case .khach: return "khach"
+        case .don: return "don"
+        }
+    }
+
+    var wirePayload: [String: String] {
+        switch self {
+        case .khach(let p):
+            var out: [String: String] = [
+                "ref": p.ref,
+                "posId": p.posId,
+                "name": p.name,
+                "maskedPhone": Fmt.maskedPhone(p.maskedPhone)
+            ]
+            if let posName = p.posName, !posName.isEmpty { out["posName"] = posName }
+            if let summary = p.summary, !summary.isEmpty { out["summary"] = summary }
+            return out
+        case .don(let p):
+            var out: [String: String] = [
+                "orderId": p.orderId,
+                "posId": p.posId
+            ]
+            if let id = p.id, !id.isEmpty { out["id"] = id }
+            if let posName = p.posName, !posName.isEmpty { out["posName"] = posName }
+            if let statusName = p.statusName, !statusName.isEmpty { out["statusName"] = statusName }
+            return out
+        }
+    }
+
+    var previewText: String {
+        switch self {
+        case .khach(let p): return "[Khách] \(p.name) · \(Fmt.maskedPhone(p.maskedPhone))"
+        case .don(let p): return "[Đơn] #\(p.orderId)\(p.statusName.map { " · \($0)" } ?? "")"
+        }
+    }
+
+    var searchTokens: String {
+        switch self {
+        case .khach(let p): return "khach the khach \(p.name) \(p.maskedPhone) \(p.posName ?? p.posId) \(p.summary ?? "")"
+        case .don(let p): return "don the don #\(p.orderId) \(p.orderId) \(p.posName ?? p.posId) \(p.statusName ?? "")"
+        }
+    }
+}
+
+struct ChatMessage: Identifiable, Hashable {
+    enum State: String { case sending, sent, seen, failed }
+    let id: String
+    var senderId: String
+    var text: String
+    var at: Date
+    var replyTo: String?
+    var attachment: ChatAttachment?
+    var card: ChatAttachedCard? = nil
+    var reactions: [String: [String]] = [:]   // emoji → người thả
+    var recalled = false
+    var pinned = false
+    var state: State = .sent
+    var seenBy = 0
+    var isBot = false
+    var clientId: String?
+    var senderName: String?
+}
+
+struct ChatRoom: Identifiable, Hashable {
+    let id: String
+    var kind: ChatKind
+    var name: String
+    var memberIds: [String]
+    var adminIds: [String] = []
+    var messages: [ChatMessage] = []
+    var unread = 0
+    var muted = false
+    var pinnedRoom = false
+    var typing: [String] = []
+    var teamRoom = false
+    var readUpTo: [String: String] = [:]
+    var pinnedMessages: [ChatMessage] = []
+    var memberNames: [String: String] = [:]
+    var loaded = false
+    var more = false
+    var lastAt: Date { messages.last?.at ?? .distantPast }
+    var initials: String {
+        let w = name.split(separator: " ")
+        return w.count >= 2 ? (String(w[0].prefix(1)) + String(w[1].prefix(1))).uppercased() : String(name.prefix(2)).uppercased()
+    }
+}
+
+/// Kho chat dùng chung cho cả app: danh sách phòng, phân loại Ưu tiên/Khác, thẻ màu, hình nền, bình chọn, danh bạ, số chưa đọc.
+@MainActor @Observable final class ChatStore {
+    static let shared = ChatStore()
+    var me: ChatPerson = ChatPerson(id: "me", name: "Bạn", team: "")
+    var people: [ChatPerson] = []
+    var rooms: [ChatRoom] = []
+    var blocked: Set<String> = []
+    var demo = true
+    var loaded = false
+    var openRoomId: String?
+    var visibleRoomId: String?
+
+    var unreadTotal: Int { rooms.filter { !$0.muted }.reduce(0) { $0 + $1.unread } }
+
+    func person(_ id: String) -> ChatPerson? { id == me.id ? me : people.first { $0.id == id } }
+    func name(_ id: String) -> String { person(id)?.name ?? "Người dùng" }
+
+    let live = ChatLive()
+    var problem: String?
+    var connected = false
+    private var typingClear: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var loadingNow = false
+    @ObservationIgnored private var rulesVersion = "2026-12-12"
+
+    // MARK: Tuỳ chọn tổ chức kiểu Zalo (Ưu tiên / Khác, Thẻ phân loại màu, Hình nền từng phòng, Bình chọn)
+
+    /// Danh sách phòng được xếp vào tab "Khác" (mặc định mọi phòng ở "Ưu tiên").
+    var otherRooms: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "thp_chat_other_rooms_v1") ?? []) {
+        didSet { UserDefaults.standard.set(Array(otherRooms), forKey: "thp_chat_other_rooms_v1") }
+    }
+
+    func folder(for roomId: String) -> ChatFolder {
+        otherRooms.contains(roomId) ? .other : .priority
+    }
+
+    func setFolder(_ folder: ChatFolder, for roomId: String) {
+        if folder == .other { otherRooms.insert(roomId) } else { otherRooms.remove(roomId) }
+    }
+
+    /// Thẻ phân loại màu gắn cho từng phòng chat.
+    var roomTags: [String: String] = (UserDefaults.standard.dictionary(forKey: "thp_chat_room_tags_v1") as? [String: String]) ?? [:] {
+        didSet { UserDefaults.standard.set(roomTags, forKey: "thp_chat_room_tags_v1") }
+    }
+
+    func tag(for roomId: String) -> ChatTag? {
+        roomTags[roomId].flatMap(ChatTag.init(rawValue:))
+    }
+
+    func setTag(_ tag: ChatTag?, for roomId: String) {
+        if let tag { roomTags[roomId] = tag.rawValue } else { roomTags.removeValue(forKey: roomId) }
+    }
+
+    /// Hình nền riêng của từng phòng chat.
+    var roomWallpapers: [String: String] = (UserDefaults.standard.dictionary(forKey: "thp_chat_wallpapers_v1") as? [String: String]) ?? [:] {
+        didSet { UserDefaults.standard.set(roomWallpapers, forKey: "thp_chat_wallpapers_v1") }
+    }
+
+    func wallpaper(for roomId: String) -> ChatWallpaper {
+        roomWallpapers[roomId].flatMap(ChatWallpaper.init(rawValue:)) ?? .defaultMint
+    }
+
+    func setWallpaper(_ wp: ChatWallpaper, for roomId: String) {
+        roomWallpapers[roomId] = wp.rawValue
+    }
+
+    /// Ghi chú thời hạn tắt thông báo hiển thị kiểu Zalo ("1 giờ", "Đến 8:00", "Cho đến khi mở lại").
+    var muteLabels: [String: String] = [:]
+
+    func muteWithLabel(_ roomId: String, label: String?) {
+        guard let i = index(roomId) else { return }
+        let shouldMute = label != nil
+        if rooms[i].muted != shouldMute {
+            toggleMute(roomId)
+        }
+        muteLabels[roomId] = label
+    }
+
+    /// Lượt bình chọn cho thẻ Poll: pollId -> [optionIndex: Set<userId>].
+    var pollVotes: [String: [Int: Set<String>]] = [
+        "poll-pos": [0: ["p1", "p2", "p5"], 1: ["p3"], 2: ["p4", "p6"]]
+    ]
+
+    func toggleVote(pollId: String, optionIndex: Int) {
+        var map = pollVotes[pollId] ?? [:]
+        var voters = map[optionIndex] ?? []
+        if voters.contains(me.id) {
+            voters.remove(me.id)
+        } else {
+            voters.insert(me.id)
+        }
+        map[optionIndex] = voters
+        pollVotes[pollId] = map
+    }
+
+    /// Kiểm tra phòng có tin chưa đọc nhắc tên mình (@All hoặc @Tên) không.
+    func hasUnreadMention(in room: ChatRoom) -> Bool {
+        guard room.unread > 0 else { return false }
+        let tail = room.messages.suffix(room.unread)
+        let myShort = me.name.split(separator: " ").last.map(String.init)?.lowercased() ?? ""
+        return tail.contains { m in
+            guard m.senderId != me.id, !m.recalled else { return false }
+            let low = m.text.lowercased()
+            return low.contains("@all") || low.contains("@mọi người") || (!myShort.isEmpty && low.contains("@\(myShort)"))
+        }
+    }
+
+    /// Xoá lịch sử tin nhắn phía máy này cho một phòng.
+    func clearLocalHistory(_ roomId: String) {
+        guard let i = index(roomId) else { return }
+        for m in rooms[i].messages { hidden.insert(m.id) }
+    }
+
+    /// Đánh dấu đã đọc toàn bộ phòng chat.
+    func markAllRead() {
+        for r in rooms where r.unread > 0 {
+            markRead(r.id)
+        }
+    }
+
+    private static func isNotFound(_ error: Error) -> Bool {
+        if let e = error as? API.APIError, e.status == 404 { return true }
+        if let e = error as? ChatLiveError, e.status == 404 { return true }
+        return false
+    }
+
+    private func syncBadge() {
+        PushCenter.shared.setBadge(demo ? 0 : unreadTotal)
+    }
+
+    func load(me m: API.Me?) async {
+        if let m { me = ChatPerson(id: m.userId.isEmpty ? "me" : m.userId, name: m.displayName.isEmpty ? "Bạn" : m.displayName, team: m.team ?? "") }
+        guard !loaded, !loadingNow else { return }
+        loadingNow = true
+        defer { loadingNow = false }
+        #if DEBUG
+        if DemoMode.isActive {
+            let d = DemoChat.make(me: me)
+            people = d.people; rooms = d.rooms; demo = true; problem = nil; loaded = true
+            seedDemoTagsIfNeeded()
+            syncBadge()
+            return
+        }
+        #endif
+        do {
+            let t: Wire.Me = try await live.call("GET", "/api/toi")
+            me = ChatPerson(id: t.uid, name: t.name, team: me.team)
+            demo = false
+            problem = nil
+            if let v = t.rulesVersion, !v.isEmpty { rulesVersion = v }
+            if t.rulesAccepted { ChatRules.accepted = true } else { ChatRules.accepted = false }
+            loaded = true
+            await refreshAll()
+            live.onEvent = { [weak self] e in self?.handle(e) }
+            live.connect()
+            await PushCenter.shared.uploadAgain()
+        } catch ChatLiveError.needRules {
+            demo = false; ChatRules.accepted = false; problem = nil; loaded = true
+        } catch where Self.isNotFound(error) {
+            let d = DemoChat.make(me: me)
+            people = d.people; rooms = d.rooms; demo = true; problem = nil; loaded = true
+            seedDemoTagsIfNeeded()
+        } catch {
+            demo = false
+            loaded = false
+            problem = "Mất kết nối máy chủ chat. Kéo xuống để thử lại."
+        }
+        syncBadge()
+    }
+
+    private func seedDemoTagsIfNeeded() {
+        if roomTags.isEmpty {
+            roomTags["bot"] = ChatTag.report.rawValue
+            roomTags["g-sale1"] = ChatTag.urgent.rawValue
+            roomTags["d-p5"] = ChatTag.work.rawValue
+            roomTags["g-cskh"] = ChatTag.customer.rawValue
+        }
+    }
+
+    func acceptRules() async {
+        ChatRules.accepted = true
+        guard !demo else { return }
+        do {
+            _ = try await live.call("POST", "/api/noi-quy", body: ["version": rulesVersion], as: AnyDecodable.self)
+        } catch {
+            pushLog("dong y noi quy loi: \(error)")
+        }
+        loaded = false
+        await load(me: nil)
+    }
+
+    func refreshAll() async {
+        if demo || !loaded {
+            if !loadingNow {
+                loaded = false
+                await load(me: nil)
+            }
+            return
+        }
+        async let ppl: Wire.People = live.call("GET", "/api/danh-ba")
+        async let rs: Wire.Rooms = live.call("GET", "/api/phong")
+        async let bl: Wire.Blocked = live.call("GET", "/api/chan")
+        do {
+            people = try await ppl.people.map { ChatPerson(id: $0.uid, name: $0.name, team: $0.team ?? "", title: $0.title) }
+            let fresh = try await rs.rooms.map { ChatRoom(wire: $0, me: me.id) }
+            rooms = fresh.map { f in
+                guard let old = rooms.first(where: { $0.id == f.id }), old.loaded else { return f }
+                var r = f; r.messages = old.messages; r.loaded = true; r.more = old.more
+                if let last = f.messages.last,
+                   !r.messages.contains(where: { $0.id == last.id || (last.clientId != nil && $0.clientId == last.clientId) }) {
+                    if let idx = r.messages.firstIndex(where: { $0.state == .sending || $0.state == .failed }) {
+                        r.messages.insert(last, at: idx)
+                    } else {
+                        r.messages.append(last)
+                    }
+                }
+                return r
+            }
+            blocked = Set((try? await bl.blocked) ?? [])
+            problem = nil
+        } catch { problem = error.localizedDescription }
+        syncBadge()
+    }
+
+    func handleForeground() async {
+        if demo || !loaded {
+            if !loadingNow {
+                loaded = false
+                await load(me: nil)
+            }
+            return
+        }
+        live.checkOrReconnect()
+        await refreshAll()
+        if let rid = visibleRoomId { await openRoom(rid) }
+    }
+
+    func openRoom(_ roomId: String, older: Bool = false) async {
+        guard !demo, let i = index(roomId) else { return }
+        let first = rooms[i].messages.first(where: { $0.state != .sending && $0.state != .failed })?.id ?? rooms[i].messages.first?.id
+        let path = "/api/phong/\(roomId)/tin" + (older && first != nil ? "?truoc=\(first!)" : "")
+        guard let r: Wire.Messages = try? await live.call("GET", path), let k = index(roomId) else { return }
+        let pins = Set(rooms[k].pinnedMessages.map(\.id))
+        let got = r.messages.map { ChatMessage(wire: $0, pinnedIds: pins) }.sorted { $0.id < $1.id }
+        let matchesServer: (ChatMessage) -> Bool = { m in
+            got.contains { g in
+                g.id == m.id || (m.clientId != nil && !(m.clientId?.isEmpty ?? true) && g.clientId == m.clientId)
+            }
+        }
+        if older {
+            rooms[k].messages = got + rooms[k].messages.filter { !matchesServer($0) }
+        } else {
+            rooms[k].messages = got + rooms[k].messages.filter { m in
+                (m.state == .sending || m.state == .failed) && !matchesServer(m)
+            }
+        }
+        rooms[k].more = r.more ?? false
+        rooms[k].loaded = true
+        recomputeSeen(roomId)
+    }
+
+    var hidden: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "thp_chat_hidden_v1") ?? []) {
+        didSet { UserDefaults.standard.set(Array(hidden.prefix(2000)), forKey: "thp_chat_hidden_v1") }
+    }
+    var hiddenRooms: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "thp_chat_hidden_rooms_v1") ?? []) {
+        didSet { UserDefaults.standard.set(Array(hiddenRooms), forKey: "thp_chat_hidden_rooms_v1") }
+    }
+    func hideRoom(_ id: String) { hiddenRooms.insert(id) }
+    func markUnread(_ id: String) { if let i = index(id), rooms[i].unread == 0 { rooms[i].unread = 1 } }
+    var drafts: [String: String] = [:]
+    func index(_ id: String) -> Int? { rooms.firstIndex { $0.id == id } }
+
+    func markRead(_ roomId: String) {
+        guard let i = index(roomId) else { return }
+        rooms[i].unread = 0
+        syncBadge()
+        if !demo, let last = rooms[i].messages.last(where: { $0.state != .sending && $0.state != .failed }) {
+            live.send(["t": "da-xem", "roomId": roomId, "msgId": last.id])
+        }
+    }
+
+    func typing(_ roomId: String) { if !demo { live.typing(roomId) } }
+
+    func send(_ roomId: String, text: String, replyTo: String?, attachment: ChatAttachment?, card: ChatAttachedCard? = nil) {
+        guard let i = index(roomId) else { return }
+        let cid = UUID().uuidString
+        var m = ChatMessage(id: "tam-" + cid, senderId: me.id, text: text, at: .now, replyTo: replyTo, attachment: attachment, card: card, state: .sending)
+        m.clientId = cid
+        rooms[i].messages.append(m)
+        drafts[roomId] = nil
+        deliver(roomId, m)
+    }
+
+    func forward(_ msgs: [ChatMessage], to roomIds: [String]) {
+        for r in roomIds {
+            for m in msgs where !m.recalled {
+                var a = m.attachment
+                if a?.url != nil { a?.localData = nil }
+                let keep = drafts[r]
+                send(r, text: m.text, replyTo: nil, attachment: a, card: m.card)
+                drafts[r] = keep
+            }
+        }
+    }
+
+    func retry(_ roomId: String, _ msgId: String) {
+        guard let i = index(roomId), let j = rooms[i].messages.firstIndex(where: { $0.id == msgId }) else { return }
+        var m = rooms[i].messages.remove(at: j)
+        m.state = .sending; m.at = .now
+        rooms[i].messages.append(m)
+        deliver(roomId, m)
+    }
+
+    func discard(_ roomId: String, _ msgId: String) {
+        guard let i = index(roomId) else { return }
+        rooms[i].messages.removeAll { $0.id == msgId && $0.state == .failed }
+    }
+
+    private func deliver(_ roomId: String, _ m: ChatMessage) {
+        let id = m.id, cid = m.clientId ?? UUID().uuidString, text = m.text, replyTo = m.replyTo, attachment = m.attachment, card = m.card
+        if demo {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                self.update(roomId, id) { $0.state = .sent }
+                try? await Task.sleep(for: .milliseconds(1600))
+                self.update(roomId, id) { $0.state = .seen; $0.seenBy = max(1, (self.rooms.first { $0.id == roomId }?.memberIds.count ?? 2) - 1) }
+            }
+            return
+        }
+        Task { @MainActor in
+            do {
+                var body: [String: Any] = ["clientId": cid]
+                if !text.isEmpty { body["text"] = text }
+                if let replyTo { body["replyTo"] = replyTo }
+                if let card {
+                    body["kind"] = card.wireKind
+                    body["payload"] = card.wirePayload
+                }
+                if let a = attachment, let d = a.localData {
+                    let isImg = a.kind == .image
+                    let isVoice = a.kind == .voice
+                    let mime = isImg ? "image/jpeg" : isVoice ? "audio/mp4" : "application/octet-stream"
+                    let thumb = isImg ? UIImage(data: d).map { ChatRoomView.shrink($0, side: 320) }?.jpegData(compressionQuality: 0.7) : nil
+                    let up = try await self.live.upload(data: d, name: a.name, mime: mime, kind: isImg ? "anh" : "tep", thumb: thumb)
+                    body["fileId"] = up.fileId
+                } else if let fid = attachment?.url {
+                    body["fileId"] = fid
+                }
+                let saved: Wire.Message = try await self.live.call("POST", "/api/phong/\(roomId)/tin", body: body)
+                self.absorbOwn(roomId, saved)
+            } catch {
+                self.update(roomId, id) { $0.state = .failed }
+                self.problem = error.localizedDescription
+            }
+        }
+    }
+
+    private func absorbOwn(_ roomId: String, _ w: Wire.Message) {
+        guard let i = index(roomId) else { return }
+        var m = ChatMessage(wire: w)
+        if let cid = w.clientId, !cid.isEmpty, let j = rooms[i].messages.firstIndex(where: { $0.clientId == cid }) {
+            m.attachment?.localData = rooms[i].messages[j].attachment?.localData
+            if m.attachment?.durationSec == nil {
+                m.attachment?.durationSec = rooms[i].messages[j].attachment?.durationSec
+            }
+            rooms[i].messages[j] = m
+        } else if !rooms[i].messages.contains(where: { $0.id == m.id }) {
+            rooms[i].messages.append(m)
+        }
+        recomputeSeen(roomId)
+    }
+
+    func update(_ roomId: String, _ msgId: String, _ change: (inout ChatMessage) -> Void) {
+        guard let i = index(roomId), let j = rooms[i].messages.firstIndex(where: { $0.id == msgId }) else { return }
+        change(&rooms[i].messages[j])
+    }
+
+    private func replace(_ w: Wire.Message) {
+        guard let rid = w.roomId ?? rooms.first(where: { $0.messages.contains { $0.id == w.id } })?.id else { return }
+        let pins = Set(rooms.first { $0.id == rid }?.pinnedMessages.map(\.id) ?? [])
+        update(rid, w.id) { m in
+            let local = m.attachment?.localData
+            let dur = m.attachment?.durationSec
+            m = ChatMessage(wire: w, pinnedIds: pins)
+            m.attachment?.localData = local
+            if m.attachment?.durationSec == nil { m.attachment?.durationSec = dur }
+        }
+    }
+
+    private func remote<T: Decodable>(_ method: String, _ path: String, _ body: [String: Any]? = nil, as: T.Type = T.self, then: @escaping (T) -> Void) {
+        Task { @MainActor in
+            do { then(try await self.live.call(method, path, body: body, as: T.self)) }
+            catch { self.problem = error.localizedDescription }
+        }
+    }
+
+    func toggleReaction(_ roomId: String, _ msgId: String, _ emoji: String) {
+        let meId = me.id
+        var mine = false
+        update(roomId, msgId) { m in
+            var who = m.reactions[emoji] ?? []
+            if let k = who.firstIndex(of: meId) { who.remove(at: k) } else { who.append(meId); mine = true }
+            m.reactions[emoji] = who.isEmpty ? nil : who
+        }
+        if !demo { remote("POST", "/api/tin/\(msgId)/cam-xuc", ["emoji": mine ? emoji : ""], as: Wire.Message.self) { self.replace($0) } }
+    }
+
+    /// Xoá toàn bộ cảm xúc của mình trên 1 tin nhắn (nút ✖ trong dải cảm xúc Zalo).
+    func clearMyReactions(_ roomId: String, _ msgId: String) {
+        let meId = me.id
+        update(roomId, msgId) { m in
+            for key in Array(m.reactions.keys) {
+                var who = m.reactions[key] ?? []
+                who.removeAll { $0 == meId }
+                m.reactions[key] = who.isEmpty ? nil : who
+            }
+        }
+        if !demo { remote("POST", "/api/tin/\(msgId)/cam-xuc", ["emoji": ""], as: Wire.Message.self) { self.replace($0) } }
+    }
+
+    func canRecall(_ m: ChatMessage) -> Bool { m.senderId == me.id && !m.recalled && m.state != .sending && Date.now.timeIntervalSince(m.at) < 86400 }
+    func recall(_ roomId: String, _ msgId: String) {
+        update(roomId, msgId) { $0.recalled = true; $0.text = ""; $0.attachment = nil; $0.card = nil; $0.reactions = [:]; $0.pinned = false }
+        if !demo { remote("POST", "/api/tin/\(msgId)/thu-hoi", as: Wire.Message.self) { self.replace($0) } }
+    }
+    func togglePin(_ roomId: String, _ msgId: String) {
+        var now = false
+        update(roomId, msgId) { $0.pinned.toggle(); now = $0.pinned }
+        if !demo { remote(now ? "POST" : "DELETE", "/api/tin/\(msgId)/ghim", as: Wire.Room.self) { self.absorbRoom($0) } }
+    }
+    func toggleMute(_ roomId: String) {
+        guard let i = index(roomId) else { return }
+        rooms[i].muted.toggle()
+        if !rooms[i].muted { muteLabels.removeValue(forKey: roomId) }
+        syncBadge()
+        if !demo { remote("PATCH", "/api/phong/\(roomId)", ["muted": rooms[i].muted], as: Wire.Room.self) { self.absorbRoom($0) } }
+    }
+    func togglePinRoom(_ roomId: String) {
+        guard let i = index(roomId) else { return }
+        rooms[i].pinnedRoom.toggle()
+        if !demo { remote("PATCH", "/api/phong/\(roomId)", ["pinned": rooms[i].pinnedRoom], as: Wire.Room.self) { self.absorbRoom($0) } }
+    }
+
+    func absorbRoom(_ w: Wire.Room) {
+        var r = ChatRoom(wire: w, me: me.id)
+        if let i = index(w.id) {
+            let old = rooms[i]
+            if old.loaded { r.messages = old.messages; r.loaded = true; r.more = old.more }
+            let pins = Set(r.pinnedMessages.map(\.id))
+            for k in r.messages.indices { r.messages[k].pinned = pins.contains(r.messages[k].id) }
+            r.typing = old.typing
+            rooms[i] = r
+        } else { rooms.append(r) }
+        recomputeSeen(w.id)
+    }
+
+    func directRoom(with p: ChatPerson) async -> String? {
+        if let r = rooms.first(where: { $0.kind == .direct && Set($0.memberIds) == Set([me.id, p.id]) }) { return r.id }
+        if demo {
+            let r = ChatRoom(id: "d-\(p.id)", kind: .direct, name: p.name, memberIds: [me.id, p.id])
+            rooms.append(r)
+            return r.id
+        }
+        do { let w: Wire.Room = try await live.call("POST", "/api/phong/rieng", body: ["uid": p.id]); absorbRoom(w); return w.id }
+        catch { problem = error.localizedDescription; return nil }
+    }
+
+    func createGroup(name: String, members: [String]) async -> String? {
+        if demo {
+            let r = ChatRoom(id: "g-\(UUID().uuidString.prefix(8))", kind: .group, name: name, memberIds: [me.id] + members, adminIds: [me.id],
+                             messages: [ChatMessage(id: UUID().uuidString, senderId: me.id, text: "\(me.name) đã tạo nhóm", at: .now, isBot: true)])
+            rooms.append(r)
+            return r.id
+        }
+        do { let w: Wire.Room = try await live.call("POST", "/api/phong/nhom", body: ["name": name, "uids": members]); absorbRoom(w); return w.id }
+        catch { problem = error.localizedDescription; return nil }
+    }
+
+    func leave(_ roomId: String) {
+        rooms.removeAll { $0.id == roomId }
+        if !demo { remote("DELETE", "/api/phong/\(roomId)/thanh-vien/\(me.id)", as: AnyDecodable.self) { _ in } }
+    }
+    func addMembers(_ roomId: String, _ ids: [String]) {
+        if let i = index(roomId) { rooms[i].memberIds += ids.filter { !rooms[i].memberIds.contains($0) } }
+        if !demo { remote("POST", "/api/phong/\(roomId)/thanh-vien", ["uids": ids], as: Wire.Room.self) { self.absorbRoom($0) } }
+    }
+    func removeMember(_ roomId: String, _ id: String) {
+        if let i = index(roomId) { rooms[i].memberIds.removeAll { $0 == id } }
+        if !demo { remote("DELETE", "/api/phong/\(roomId)/thanh-vien/\(id)", as: Wire.Room.self) { self.absorbRoom($0) } }
+    }
+    func block(_ id: String) {
+        blocked.insert(id)
+        if !demo { remote("POST", "/api/chan/\(id)", as: Wire.Blocked.self) { self.blocked = Set($0.blocked) } }
+    }
+    func unblock(_ id: String) {
+        blocked.remove(id)
+        if !demo { remote("DELETE", "/api/chan/\(id)", as: Wire.Blocked.self) { self.blocked = Set($0.blocked) } }
+    }
+
+    func report(roomId: String, messageId: String?, reason: String) async -> Bool {
+        if demo { try? await Task.sleep(for: .milliseconds(300)); return true }
+        let target = messageId ?? rooms.first { $0.id == roomId }?.messages.last { $0.senderId != me.id }?.id
+        guard let target else { return false }
+        do { _ = try await live.call("POST", "/api/bao-cao", body: ["msgId": target, "reason": reason], as: AnyDecodable.self); return true }
+        catch { return false }
+    }
+
+    func search(_ q: String) -> [(room: ChatRoom, msg: ChatMessage)] {
+        let k = q.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "vi_VN"))
+        guard !k.isEmpty else { return [] }
+        return rooms.flatMap { r in
+            r.messages.filter { m in
+                guard !m.recalled, !hidden.contains(m.id) else { return false }
+                let hay = (m.text + " " + (m.card?.searchTokens ?? ""))
+                    .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "vi_VN"))
+                return hay.contains(k)
+            }
+            .map { (r, $0) }
+        }
+    }
+
+    func name(in room: ChatRoom?, _ id: String) -> String { room?.memberNames[id] ?? name(id) }
+
+    func recomputeSeen(_ roomId: String) {
+        guard !demo, let i = index(roomId) else { return }
+        let others = rooms[i].readUpTo.filter { $0.key != me.id }
+        for k in rooms[i].messages.indices where rooms[i].messages[k].senderId == me.id && rooms[i].messages[k].state != .sending && rooms[i].messages[k].state != .failed {
+            let id = rooms[i].messages[k].id
+            let n = others.values.filter { $0 >= id }.count
+            rooms[i].messages[k].seenBy = n
+            rooms[i].messages[k].state = n > 0 ? .seen : .sent
+        }
+    }
+
+    // MARK: Sự kiện WebSocket
+    func handle(_ e: [String: Any]) {
+        guard let t = e["t"] as? String else { return }
+        func decode<T: Decodable>(_ key: String, _ type: T.Type) -> T? {
+            guard let o = e[key], let d = try? JSONSerialization.data(withJSONObject: o) else { return nil }
+            return try? JSONDecoder().decode(T.self, from: d)
+        }
+        switch t {
+        case "xin-chao":
+            connected = true
+            Task { await refreshAll(); for r in rooms where r.loaded { await openRoom(r.id) } }
+        case "mat-ket-noi":
+            connected = false
+        case "da-nhan":
+            if let m = decode("message", Wire.Message.self), let rid = m.roomId { absorbOwn(rid, m) }
+        case "tin":
+            guard let w = decode("message", Wire.Message.self), let rid = w.roomId else { return }
+            if w.from.uid == me.id { absorbOwn(rid, w); return }
+            guard let i = index(rid) else { Task { await refreshAll() }; return }
+            if !rooms[i].messages.contains(where: { $0.id == w.id }) { rooms[i].messages.append(ChatMessage(wire: w)) }
+            rooms[i].typing.removeAll { $0 == w.from.uid }
+            hiddenRooms.remove(rid)
+            if visibleRoomId == rid { markRead(rid) } else { rooms[i].unread += 1 }
+            syncBadge()
+        case "tin-doi":
+            if let w = decode("message", Wire.Message.self) { replace(w) }
+        case "dang-soan":
+            guard let rid = e["roomId"] as? String, let uid = e["uid"] as? String, uid != me.id, let i = index(rid) else { return }
+            if !rooms[i].typing.contains(uid) { rooms[i].typing.append(uid) }
+            let key = rid + "|" + uid
+            typingClear[key]?.cancel()
+            typingClear[key] = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(5))
+                if !Task.isCancelled, let k = self.index(rid) { self.rooms[k].typing.removeAll { $0 == uid } }
+            }
+        case "da-xem":
+            guard let rid = e["roomId"] as? String, let uid = e["uid"] as? String, let mid = e["msgId"] as? String, let i = index(rid) else { return }
+            rooms[i].readUpTo[uid] = mid
+            recomputeSeen(rid)
+        case "phong":
+            if let r = decode("room", Wire.Room.self) { absorbRoom(r) }
+        case "roi-phong":
+            if let rid = e["roomId"] as? String { rooms.removeAll { $0.id == rid } }
+        case "loi":
+            problem = e["error"] as? String
+            if let cid = e["clientId"] as? String, !cid.isEmpty {
+                for i in rooms.indices { if let j = rooms[i].messages.firstIndex(where: { $0.clientId == cid }) { rooms[i].messages[j].state = .failed } }
+            }
+        default: break
+        }
+    }
+
+    func signOut() async {
+        ChatVoiceEngine.shared.stopPlayback()
+        if !demo, let tok = PushCenter.shared.token { _ = try? await live.call("DELETE", "/api/thiet-bi/\(tok)", as: AnyDecodable.self) }
+    }
+    func reset() {
+        ChatVoiceEngine.shared.stopPlayback()
+        live.reset(); rooms = []; people = []; blocked = []; loaded = false; demo = true; connected = false; problem = nil; openRoomId = nil; PushCenter.shared.setBadge(0)
+    }
+}
+
+enum ChatRules {
+    static let key = "thp_chat_rules_v1"
+    static var accepted: Bool {
+        get { UserDefaults.standard.bool(forKey: key) }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+}
+
+// MARK: - Bộ Dữ Liệu Trải Nghiệm Đầy Đủ Mọi Tính Năng Zalo (Tin Thoại, Ghim, Bình Chọn, Nhắc Hẹn, File, Link, @Mention)
+
+enum DemoChat {
+    static func makeSampleReceiptImage() -> Data? {
+        let size = CGSize(width: 480, height: 300)
+        let img = UIGraphicsImageRenderer(size: size).image { ctx in
+            let cg = ctx.cgContext
+            UIColor(red: 0.06, green: 0.25, blue: 0.19, alpha: 1).setFill()
+            cg.fill(CGRect(origin: .zero, size: size))
+            let card = UIBezierPath(roundedRect: CGRect(x: 20, y: 20, width: 440, height: 260), cornerRadius: 20)
+            UIColor(red: 0.09, green: 0.34, blue: 0.26, alpha: 1).setFill()
+            card.fill()
+            let title = "BÁO CÁO NHANH CA SÁNG · 6 SHOP POS" as NSString
+            title.draw(at: CGPoint(x: 40, y: 42), withAttributes: [.font: UIFont.systemFont(ofSize: 15, weight: .bold), .foregroundColor: UIColor(red: 0.65, green: 0.95, blue: 0.82, alpha: 1)])
+            let big = "148,6 tr ₫  (+18,4%)" as NSString
+            big.draw(at: CGPoint(x: 40, y: 78), withAttributes: [.font: UIFont.monospacedDigitSystemFont(ofSize: 32, weight: .heavy), .foregroundColor: UIColor.white])
+            let sub = "Siêu Vô Gạo: 48,5 tr  •  MGT APEX: 34,2 tr\nThủy sản: 28,6 tr     •  312 đơn đã xác nhận" as NSString
+            sub.draw(at: CGPoint(x: 40, y: 145), withAttributes: [.font: UIFont.systemFont(ofSize: 16, weight: .medium), .foregroundColor: UIColor(white: 0.92, alpha: 1)])
+            let foot = "posmegatech.com · Cập nhật tự động" as NSString
+            foot.draw(at: CGPoint(x: 40, y: 225), withAttributes: [.font: UIFont.systemFont(ofSize: 13, weight: .regular), .foregroundColor: UIColor(white: 0.72, alpha: 1)])
+        }
+        return img.jpegData(compressionQuality: 0.85)
+    }
+
+    static func make(me: ChatPerson) -> (people: [ChatPerson], rooms: [ChatRoom]) {
+        let ppl = [
+            ChatPerson(id: "p1", name: "NV Mẫu Thu Lan SALE", team: "Sale 1", title: "Trưởng nhóm Sale"),
+            ChatPerson(id: "p2", name: "NV Mẫu Văn Minh SALE", team: "Sale 1", title: "Chuyên viên Sale"),
+            ChatPerson(id: "p3", name: "NV Mẫu Hoàng Hùng MKT", team: "Marketing", title: "Leader MKT"),
+            ChatPerson(id: "p4", name: "NV Mẫu Thị Hoa CSKH", team: "CSKH", title: "Trưởng nhóm CSKH"),
+            ChatPerson(id: "p5", name: "NV Mẫu Quang Nghĩa GĐ", team: "Ban giám đốc", title: "Giám đốc vận hành"),
+            ChatPerson(id: "p6", name: "NV Mẫu Ngọc Anh CSKH", team: "CSKH", title: "CSKH Khách VIP"),
+            ChatPerson(id: "p7", name: "NV Mẫu Đức Long VĐ", team: "Vận đơn", title: "Điều phối Vận đơn"),
+        ]
+        let t = Date.now
+        let sampleImg = makeSampleReceiptImage()
+        func ago(_ m: Double) -> Date { t.addingTimeInterval(-m * 60) }
+        func msg(_ id: String, _ who: String, _ text: String, _ m: Double, reply: String? = nil, bot: Bool = false, pin: Bool = false, att: ChatAttachment? = nil, card: ChatAttachedCard? = nil, react: [String: [String]] = [:], state: ChatMessage.State = .sent, seen: Int = 0) -> ChatMessage {
+            ChatMessage(id: id, senderId: who, text: text, at: ago(m), replyTo: reply, attachment: att, card: card, reactions: react, pinned: pin, state: state, seenBy: seen, isBot: bot)
+        }
+
+        let demoCustomerCard = ChatAttachedCard.khach(ChatCustomerCardPayload(
+            ref: "ref_demo_svg_01",
+            posId: "sieu-vo-gao",
+            posName: "Siêu Vô Gạo",
+            name: "Khách Mẫu Đồng Tháp 01",
+            maskedPhone: "090•••1101",
+            summary: "4 đơn · 5,42 tr"
+        ))
+        let demoOrderCard = ChatAttachedCard.don(ChatOrderCardPayload(
+            id: "sieu-vo-gao:MT90101",
+            orderId: "MT90101",
+            posId: "sieu-vo-gao",
+            posName: "Siêu Vô Gạo",
+            statusName: "Đã xác nhận"
+        ))
+        let demoLockedCustomerCard = ChatAttachedCard.khach(ChatCustomerCardPayload(
+            ref: "ref_demo_locked_pos",
+            posId: "oxytetra",
+            posName: "Oxytetra",
+            name: "Khách Mẫu Ngoài POS",
+            maskedPhone: "091•••9099"
+        ))
+        let demoLockedOrderCard = ChatAttachedCard.don(ChatOrderCardPayload(
+            id: "oxytetra:MT90999",
+            orderId: "MT90999",
+            posId: "oxytetra",
+            posName: "Oxytetra",
+            statusName: "Đang giao"
+        ))
+
+        let rooms = [
+            ChatRoom(id: "bot", kind: .bot, name: "Hệ thống Báo cáo POS", memberIds: [me.id], messages: [
+                msg("b1", "bot", ChatRichCard.encodePosSnapshot(title: "Chốt ca trưa 6 POS", revenue: "148,6 tr ₫", orders: "312 đơn chốt", delta: "★ +18,4% vs hôm qua"), 140),
+                msg("b2", "bot", "⚡ Cảnh báo nhanh: Shop Oxytetra có tỷ lệ hoàn 7,6% (vượt ngưỡng 7%). Đề nghị bộ phận Vận đơn kiểm tra lại khâu gọi xác nhận: https://posmegatech.com/?view=van-don", 18, pin: true),
+            ], unread: 1, pinnedRoom: true),
+
+            ChatRoom(id: "g-sale1", kind: .group, name: "Điều hành Sale & MKT 6 POS", memberIds: [me.id, "p1", "p2", "p3", "p5"], adminIds: [me.id, "p1"], messages: [
+                msg("s0", "p5", ChatRichCard.encodeReminder(title: "Họp rà soát tỷ lệ chốt 6 POS", whenText: "16:30 Hôm nay", note: "Đủ mặt các trưởng nhóm Sale, MKT, Vận đơn"), 180, pin: true),
+                msg("s1", "p1", "Sáng nay Siêu Vô Gạo và MGT APEX số về rất đều, team em chốt đạt 52,4% rồi ạ 🔥", 55, react: ["❤️": ["p5", me.id], "👍": ["p2", "p3"]]),
+                msg("s2", me.id, "Tuyệt vời, giữ nhịp này cho ca chiều nhé! Xem link đối soát tại https://posmegatech.com", 52, reply: "s1", pin: true, state: .seen, seen: 4),
+                msg("s3", "p2", "Em gửi ảnh tổng hợp nhanh ca sáng của 6 shop ạ", 44, att: ChatAttachment(kind: .image, name: "bao-cao-ca-sang.jpg", bytes: sampleImg?.count ?? 182_000, localData: sampleImg), react: ["❤️": ["p1", "p5", me.id]]),
+                msg("s6", "p1", "Nhờ tổ CSKH chăm thêm khách đại lý này giúp em nhé ạ:", 14, card: demoCustomerCard, react: ["👍": [me.id]]),
+                msg("s7", me.id, "Anh gửi luôn thẻ đơn vừa xác nhận để Vận đơn ưu tiên xuất kho chiều nay:", 6, card: demoOrderCard, state: .seen, seen: 4),
+                msg("s8", "p7", "Đơn và khách dưới đây thuộc POS ngoài phạm vi để kiểm thử che quyền 403 từ máy chủ:", 3, card: demoLockedOrderCard),
+                msg("s9", "p7", "", 2, card: demoLockedCustomerCard),
+            ], unread: 2, pinnedRoom: true),
+
+            ChatRoom(id: "d-p5", kind: .direct, name: "NV Mẫu Quang Nghĩa GĐ", memberIds: [me.id, "p5"], messages: [
+                msg("n1", "p5", "Em vừa kiểm tra lại bảng đối soát đơn nguồn Pancake tháng 12 rồi anh nhé.", 125),
+                msg("n2", "p5", "", 122, att: ChatAttachment(kind: .voice, name: "tin-nhan-thoai-7s.m4a", bytes: 14_200, localData: Data("DEMO_VOICE_7S".utf8), durationSec: 7)),
+                msg("n3", me.id, ChatRichCard.encodeSticker(emoji: "👍", label: "Đã nhận, chuẩn rồi!"), 118, state: .seen, seen: 1),
+                msg("n4", me.id, "Cảm ơn Nghĩa, lát họp chiều anh em chốt luôn phương án giảm hoàn cho Oxytetra.", 116, state: .seen, seen: 1),
+            ]),
+
+            ChatRoom(id: "g-vandon", kind: .group, name: "Tổ Xác nhận & Vận đơn", memberIds: [me.id, "p7", "p1", "p4"], adminIds: [me.id, "p7"], messages: [
+                msg("v1", "p7", "Hiện còn 19 đơn chờ xác nhận từ 11h trưa, tổ VĐ đang chia nhau gọi dứt điểm trong 15 phút tới ạ.", 38),
+                msg("v2", "p7", "Em gắn thẻ đơn chờ xuất kho để đối chiếu mã vận đơn:", 20, card: demoOrderCard),
+            ], unread: 1),
+
+            ChatRoom(id: "g-cskh", kind: .group, name: "Đội CSKH & Tái mua VIP", memberIds: [me.id, "p4", "p6"], adminIds: [me.id, "p4"], messages: [
+                msg("c1", "p4", "Hôm nay đội CSKH đã gọi 348 cuộc, chốt tự upsell chiếm 72% doanh thu phòng ạ.", 210),
+                msg("c2", "p6", "Hồ sơ khách tái mua vụ Đông Xuân:", 195, card: demoCustomerCard),
+            ], muted: true),
+
+            ChatRoom(id: "d-p3", kind: .direct, name: "NV Mẫu Hoàng Hùng MKT", memberIds: [me.id, "p3"], messages: [
+                msg("m1", "p3", "ROAS toàn hệ thống hôm nay lên 7,11x rồi anh ơi!", 320, react: ["🔥": [me.id]]),
+            ]),
+        ]
+        return (ppl, rooms)
+    }
+}
+
+extension Fmt {
+    static func bytes(_ n: Int) -> String {
+        if n < 1024 * 1024 { return "\(max(1, Int((Double(n) / 1024).rounded()))) KB" }
+        return dec1(Double(n) / 1024 / 1024) + " MB"
+    }
+    static func dec1(_ n: Double) -> String {
+        let r = (n * 10).rounded() / 10
+        let i = Int(r)
+        let d = Int(((r - Double(i)) * 10).rounded())
+        return "\(i),\(d)"
+    }
+    static func chatDay(_ d: Date) -> String {
+        let day = VNDate.string(d)
+        if day == VNDate.string(.now) { return "Hôm nay" }
+        if day == VNDate.string(VNDate.add(-1)) { return "Hôm qua" }
+        return weekday(d)
+    }
+    /// Thời gian rút gọn chuẩn danh sách hội thoại Zalo iOS: "Vừa xong", "5 phút", "2 giờ", "Hôm qua", "12/12".
+    static func chatTime(_ d: Date) -> String {
+        let diff = Date.now.timeIntervalSince(d)
+        let today = VNDate.string(.now), day = VNDate.string(d)
+        if day == today {
+            if diff < 60 { return "Vừa xong" }
+            if diff < 3600 { return "\(max(1, Int(diff / 60))) phút" }
+            if diff < 21600 { return "\(Int(diff / 3600)) giờ" }
+            return hm(d)
+        }
+        if day == VNDate.string(VNDate.add(-1)) { return "Hôm qua" }
+        return dm(day)
+    }
+}

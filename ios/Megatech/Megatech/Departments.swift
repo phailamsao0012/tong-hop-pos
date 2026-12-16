@@ -54,6 +54,7 @@ extension API {
     }
     struct VdReason: Decodable, Identifiable { let reason: String; let n: Double; var id: String { reason } }
     struct VanDon: Decodable {
+        let sellers: [VanDonSellerRow]?
         let total: VdLine; let sellerDepts: [VdLine]; let confirmers: [VdLine]; let reasons: [VdReason]; let syncedAt: String?
         let period: DayRange?
         let sentBasis: String?
@@ -106,7 +107,7 @@ enum CompanyDept: String, CaseIterable, Identifiable, Hashable {
         switch self { case .sale: return "cart.fill"; case .cskh: return "person.2.wave.2.fill"; case .mkt: return "megaphone.fill"; case .vandon: return "truck.box.fill" }
     }
     var tint: Color {
-        switch self { case .sale: return .good; case .cskh: return .teal; case .mkt: return .blue; case .vandon: return .warn }
+        switch self { case .sale: return Palette.sale; case .cskh: return Palette.cskh; case .mkt: return Palette.mkt; case .vandon: return Palette.vandon }
     }
     /// Khoá trong "definitions" của /api/reports/sections.
     var definitionKey: String { self == .mkt ? "MKT" : title }
@@ -116,9 +117,9 @@ enum CompanyDept: String, CaseIterable, Identifiable, Hashable {
     static func vanDonDefinition(_ basis: VdBasis) -> String {
         switch basis {
         case .sent:
-            return "Vận đơn không bán hàng nên không có doanh thu. Đơn chuyển đi = đơn giao cho đơn vị vận chuyển trong kỳ, theo ngày gửi hàng lần đầu (đã gửi, đã nhận, đã thu tiền, hoàn): đơn vào Chờ xác nhận từ kỳ trước mà trong kỳ mới gửi thì tính vào kỳ này. Doanh số chuyển đi = tiền các đơn đó, sau giảm giá, không cộng phí ship, không cộng vào doanh thu. Đã nhận, hoàn (đang hoàn, hoàn một phần, đã hoàn), giá trị hoàn, tỷ lệ hoàn theo số đơn và theo giá trị tính trên các đơn chuyển đi đó; kỳ ngắn thì tỷ lệ hoàn còn thấp vì đơn mới gửi chưa kịp hoàn. Đơn vào Chờ xác nhận, đã xác nhận, không xác nhận được vẫn theo ngày vào Chờ xác nhận lần đầu."
+            return "Vận đơn tính riêng, không cộng vào tổng công ty. Đơn chuyển đi = đơn giao cho đơn vị vận chuyển trong kỳ, theo ngày gửi hàng lần đầu (đã gửi, đã nhận, đã thu tiền, hoàn): đơn vào Chờ xác nhận từ kỳ trước mà trong kỳ mới gửi thì tính vào kỳ này. Doanh số chuyển đi = tiền các đơn đó, sau giảm giá, không cộng phí ship, không cộng vào tổng công ty. Đã nhận, hoàn (đang hoàn, hoàn một phần, đã hoàn), giá trị hoàn, tỷ lệ hoàn theo số đơn và theo giá trị tính trên các đơn chuyển đi đó; kỳ ngắn thì tỷ lệ hoàn còn thấp vì đơn mới gửi chưa kịp hoàn. Đơn vào Chờ xác nhận, đã xác nhận, không xác nhận được vẫn theo ngày vào Chờ xác nhận lần đầu."
         case .closed:
-            return "Vận đơn không bán hàng nên không có doanh thu. Đơn vào Chờ xác nhận trong kỳ (Sale, CSKH đưa sang, theo ngày vào Chờ xác nhận lần đầu), xét trạng thái hiện tại. Đơn chuyển đi = đã giao cho đơn vị vận chuyển (đã gửi, đã nhận, đã thu tiền, hoàn); doanh số chuyển đi = tiền các đơn đó, sau giảm giá, không cộng phí ship, không cộng vào doanh thu. Hoàn = đang hoàn, hoàn một phần, đã hoàn; giá trị hoàn = tiền các đơn hoàn. Tỷ lệ hoàn theo số đơn và theo giá trị."
+            return "Vận đơn tính riêng, không cộng vào tổng công ty. Đơn vào Chờ xác nhận trong kỳ (Sale, CSKH đưa sang, theo ngày vào Chờ xác nhận lần đầu), xét trạng thái hiện tại. Đơn chuyển đi = đã giao cho đơn vị vận chuyển (đã gửi, đã nhận, đã thu tiền, hoàn); doanh số chuyển đi = tiền các đơn đó, sau giảm giá, không cộng phí ship, không cộng vào tổng công ty. Hoàn = đang hoàn, hoàn một phần, đã hoàn; giá trị hoàn = tiền các đơn hoàn. Tỷ lệ hoàn theo số đơn và theo giá trị."
         }
     }
     /// Xem được trang chi tiết của bộ phận (cùng điều kiện với thẻ ở tab Phòng ban).
@@ -139,10 +140,10 @@ enum CompanyDept: String, CaseIterable, Identifiable, Hashable {
 private struct BoardLinkedKey: EnvironmentKey { static let defaultValue = true }
 extension EnvironmentValues { var boardLinked: Bool { get { self[BoardLinkedKey.self] } set { self[BoardLinkedKey.self] = newValue } } }
 
-/// Màu theo tỷ lệ hoàn như web: dưới 10% tốt, 10–20% cần để ý, từ 20% xấu.
+/// Màu theo tỷ lệ hoàn thống nhất toàn app (cùng ngưỡng RefundCountBadge & MTRateBadge): <5% tốt, 5–7% cần để ý, ≥7% cao.
 func returnTone(_ rate: Double?) -> Color {
     guard let rate else { return .inkSoft }
-    return rate >= 20 ? .bad : rate >= 10 ? .warn : .good
+    return rate >= 7 ? .bad : rate >= 5 ? .warn : .good
 }
 
 extension Fmt {
@@ -167,15 +168,17 @@ struct StaggerIn: ViewModifier {
     }
 }
 
-// MARK: 4 bảng
+// MARK: 4 bảng (khôi phục giao diện V1 theo E1)
 
-/// 4 bảng bộ phận; chưa có số thì hiện khung chờ (tải lỗi thì thôi chờ, lỗi đã báo ở trên).
+/// 4 bảng bộ phận giao diện V1 (Sale, CSKH, Marketing, Vận đơn); chưa có số thì hiện khung chờ.
 struct DeptBoards: View {
     let data: API.Sections?
     /// Số Marketing (doanh thu, số về, chi phí mỗi số / đơn) cùng nguồn trang Marketing; nil thì bảng MKT dùng số của data.
     var mkt: API.RoasMetrics? = nil
     var mktRatios = true
     var mktNote: String? = nil
+    var mktTimeline: [Double] = []
+    var companySeries: [Double] = []
     /// Kỳ, POS, nhóm đơn đang xem: trang chi tiết mở đúng kỳ, đúng POS, đúng nhóm đơn.
     var period: Period = .today
     var pos = ""
@@ -199,7 +202,7 @@ struct DeptBoards: View {
                 }
             }
         } else if !failed {
-            // Chờ số lần đầu: 4 bảng đúng dáng, số thành khung xám (redacted), chưa chạm được.
+            // Chờ số lần đầu: 4 bảng đúng dáng V1, số thành khung xám (redacted), chưa chạm được.
             VStack(spacing: 12) {
                 ForEach(CompanyDept.allCases) { dept in
                     DeptBoard(dept: dept, heroLabel: "Đang tải", hero: "000.000.000", heroNote: "đang tải số liệu") {
@@ -218,9 +221,9 @@ struct DeptBoards: View {
     }
     @ViewBuilder private func board(_ dept: CompanyDept, _ d: API.Sections) -> some View {
         switch dept {
-        case .sale: SaleBoard(s: d.sale)
-        case .cskh: CskhBoard(c: d.cskh)
-        case .mkt: MktBoard(m: d.mkt, a: mkt, ratios: mktRatios, caveat: mktNote)
+        case .sale: SaleBoard(s: d.sale, definition: d.definitions?[dept.definitionKey])
+        case .cskh: CskhBoard(c: d.cskh, definition: d.definitions?[dept.definitionKey])
+        case .mkt: MktBoard(m: d.mkt, a: mkt, ratios: mktRatios, caveat: mktNote, definition: d.definitions?[dept.definitionKey])
         // Trang Vận đơn (/api/reports/van-don) chưa lọc theo nhóm đơn: bảng ghi rõ để không đọc nhầm số khi mở trang.
         case .vandon: VanDonBoard(s: d.shipping, basis: VdBasis(d.sentBasis), short: VdBasis.short(d.period, VdBasis(d.sentBasis)), caveat: Self.vanDonCaveat(d.productSegment ?? product))
         }
@@ -230,55 +233,92 @@ struct DeptBoards: View {
     }
 }
 
-/// Khung một bảng như web: vạch màu mép trên, icon trong ô màu, tên + chú thích, số chính bên phải, các ô chi tiết bên dưới.
+/// Khung một bảng (khung Gemini 02): tên bảng (và dòng phụ), số lớn bên trái, ghi chú bên phải, các ô chi tiết bên dưới.
+/// compactHero: số đặt ở góc phải dòng tên (bảng Vận đơn), không có dòng số lớn.
 struct DeptBoard<Tiles: View>: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let dept: CompanyDept
     let heroLabel: String; let hero: String; let heroNote: String
-    /// Chú thích thay cho dept.caption (vd Vận đơn tính theo ngày gửi hàng).
+    /// Dòng phụ dưới tên bảng (vd Vận đơn: tính riêng, theo ngày gửi hàng).
     var caption: String? = nil
+    var heroMoney: Double? = nil
+    var definition: String? = nil
+    /// Tên bảng; nil = tên bộ phận.
+    var title: String? = nil
+    var compactHero = false
     @ViewBuilder let tiles: Tiles
     @Environment(\.thinking) private var thinking
     @Environment(\.boardLinked) private var linked
+    private var heroText: some View {
+        Group {
+            if hideMoney, heroMoney != nil { Text("••• tr ₫") }
+            else if let heroMoney { Text(Fmt.shortVnd(heroMoney)) }
+            else { Text(hero) }
+        }
+        .monospacedDigit().foregroundStyle(Palette.ink)
+        .lineLimit(1).minimumScaleFactor(0.6).rolling(hero)
+        .loadingPlaceholder(thinking)
+    }
+    private var header: some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title ?? dept.pageTitle).mtFont(.cardHeader).foregroundStyle(Palette.ink)
+                if let caption { Text(caption).mtFont(.caption).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
+            }
+            Spacer(minLength: 6)
+            if compactHero { heroText.mtFont(.cardMetric) }
+            if let definition { InfoButton(InfoText(title: dept.title, body: definition)) }
+        }
+    }
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 10) {
-                MetricIcon(dept.icon, size: 16).foregroundStyle(dept.tint)
-                    .frame(width: 38, height: 38).background(dept.tint.opacity(0.13), in: .rect(cornerRadius: 11))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(dept.title).font(.system(size: 17, weight: .bold)).foregroundStyle(Color.ink)
-                    Text(caption ?? dept.caption).font(.system(size: 10)).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 6)
-                VStack(alignment: .trailing, spacing: 1) {
-                    Text(heroLabel.uppercased()).font(.system(size: 9, weight: .semibold)).tracking(0.6).foregroundStyle(Color.inkSoft)
-                    // Đang tải lại: số thành khung xám (redacted) tới khi số mới về.
-                    Text(hero).font(.system(size: 21, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(Color.ink)
-                        .lineLimit(1).minimumScaleFactor(0.6).rolling(hero)
-                        .loadingPlaceholder(thinking)
-                    Text(heroNote).font(.system(size: 10)).foregroundStyle(Color.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
+        VStack(alignment: .leading, spacing: 10) {
+            header
+            if !compactHero {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    heroText.mtFont(.heroNumber)
+                    Spacer(minLength: 6)
+                    Text(heroNote).mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.8)
                         .loadingPlaceholder(thinking)
                 }
                 .layoutPriority(1)
             }
             tiles
-            if linked {
-                HStack(spacing: 3) {
-                    Spacer()
-                    Text("Xem chi tiết \(dept.pageTitle)")
-                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
-                }
-                .font(.system(size: 11, weight: .semibold)).foregroundStyle(dept.tint)
-            }
         }
-        .padding(14)
+        .padding(MT.cardPad)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card)
-        .overlay(alignment: .top) { dept.tint.frame(height: 3) }
-        .clipShape(.rect(cornerRadius: 16))
-        .cardShadow()
-        .contentShape(.rect(cornerRadius: 16))
+        .cardSurface()
+        .contentShape(.rect(cornerRadius: MT.rCard))
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title ?? dept.pageTitle), \(heroLabel) \(hideMoney ? "đã ẩn" : hero), \(heroNote)")
         .accessibilityHint(linked ? "Chạm để xem chi tiết \(dept.pageTitle)" : "")
+    }
+}
+
+/// Ô gọn trong bảng bộ phận (khung 02): nhãn nhỏ, số, dòng phụ; nền ô xám nhạt.
+struct BoardCell<Extra: View>: View {
+    let label: String
+    var value: String? = nil
+    var note: String? = nil
+    @ViewBuilder var extra: Extra
+    @Environment(\.thinking) private var thinking
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label).mtFont(.caption).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.75)
+            if let value {
+                Text(value).mtFont(.body).fontWeight(.bold).foregroundStyle(Palette.ink)
+                    .lineLimit(1).minimumScaleFactor(0.6).loadingPlaceholder(thinking)
+            }
+            extra
+            if let note { Text(note).mtFont(.caption).foregroundStyle(Palette.muted).lineLimit(2).minimumScaleFactor(0.8) }
+        }
+        .padding(10).frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
+    }
+}
+extension BoardCell where Extra == EmptyView {
+    init(label: String, value: String?, note: String? = nil) {
+        self.label = label; self.value = value; self.note = note; self.extra = EmptyView()
     }
 }
 
@@ -295,43 +335,48 @@ struct DeptTile: View {
                 MetricIcon(icon, size: 9)
                 Text(label).lineLimit(1).minimumScaleFactor(0.75)
             }
-            .font(.system(size: 10, weight: .medium)).foregroundStyle(Color.inkSoft)
-            Text(value).font(.system(size: 15, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(Color.ink)
+            .font(.footnote.weight(.medium)).foregroundStyle(Color.inkSoft)
+            Text(value).mtFont(.cardMetric).monospacedDigit().foregroundStyle(Color.ink)
                 .lineLimit(1).minimumScaleFactor(0.55).rolling(value)
                 .loadingPlaceholder(thinking)
-            if let note { Text(note).font(.system(size: 9)).foregroundStyle(Color.inkSoft).lineLimit(1).minimumScaleFactor(0.75).loadingPlaceholder(thinking) }
+            if let note { Text(note).font(.caption).foregroundStyle(Color.inkSoft).lineLimit(1).minimumScaleFactor(0.75).loadingPlaceholder(thinking) }
             if let bar { Bar(value: bar / 100, tint: tint, height: 4).padding(.top, 3) }
         }
-        .padding(.horizontal, 9).padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(Color.cream, in: .rect(cornerRadius: 10))
+        .tileSurface()
     }
 }
 
 struct SaleBoard: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let s: API.Sections.Sale
+    var definition: String? = nil
     var body: some View {
-        let t = CompanyDept.sale.tint
-        DeptBoard(dept: .sale, heroLabel: "Doanh thu", hero: Fmt.vnd(s.net), heroNote: "\(Fmt.int(s.orders)) đơn chốt") {
-            HStack(alignment: .top, spacing: 8) {
-                DeptTile(icon: "checkmark.circle.fill", label: "Đơn chốt", value: Fmt.int(s.orders), note: "chờ XN + đã XN", tint: t)
-                DeptTile(icon: "target", label: "Tỷ lệ chốt", value: Fmt.pct(s.rate), note: "\(Fmt.int(s.closedNow)) ÷ \(Fmt.int(s.created)) đơn lên", bar: s.rate, tint: t)
-                DeptTile(icon: "creditcard.fill", label: "AOV", value: Fmt.shortVnd(s.orders > 0 ? s.net / s.orders : nil), note: "doanh thu ÷ đơn", tint: t)
+        // Khung 02 "Doanh thu · Sale": số lớn, 3 ô Đơn chốt · Tỷ lệ chốt · AOV. AOV = doanh thu ÷ đơn chốt, tính trên app từ số của
+        // bảng (máy chủ chưa trả AOV Sale). Badge so kỳ trước: /api/reports/sections chưa trả kỳ trước nên chưa có.
+        DeptBoard(dept: .sale, heroLabel: "Doanh thu", hero: Fmt.vnd(s.net), heroNote: "", heroMoney: s.net, definition: definition, title: "Doanh thu · Sale") {
+            HStack(alignment: .top, spacing: MT.cellGap) {
+                BoardCell(label: "Đơn chốt", value: "\(Fmt.int(s.orders)) đơn", note: "chờ XN + đã XN")
+                BoardCell(label: "Tỷ lệ chốt", note: "\(Fmt.int(s.closedNow)) ÷ \(Fmt.int(s.created))") {
+                    MTRateBadge(rate: s.rate, kind: .saleClose)
+                }
+                BoardCell(label: "AOV", value: s.orders > 0 ? (hideMoney ? "•••" : Fmt.shortVnd(s.net / s.orders)) : "—", note: "doanh thu ÷ đơn chốt")
             }
         }
     }
 }
 
 struct CskhBoard: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let c: API.Sections.Cskh
+    var definition: String? = nil
     var body: some View {
-        let t = CompanyDept.cskh.tint
-        let selfShare: Double? = c.orders > 0 ? c.own.orders / c.orders * 100 : nil
-        DeptBoard(dept: .cskh, heroLabel: "Doanh thu", hero: Fmt.vnd(c.net), heroNote: "\(Fmt.int(c.orders)) đơn chốt") {
-            HStack(alignment: .top, spacing: 8) {
-                DeptTile(icon: "creditcard.fill", label: "AOV", value: Fmt.shortVnd(c.aov), note: "doanh thu ÷ đơn", tint: t)
-                DeptTile(icon: "arrow.triangle.2.circlepath", label: "Tự upsell · \(Fmt.pct0(selfShare))", value: Fmt.int(c.own.orders), note: Fmt.shortVnd(c.own.net), bar: selfShare, tint: t)
-                DeptTile(icon: "megaphone.fill", label: "Từ MKT · \(Fmt.pct0(selfShare.map { 100 - $0 }))", value: Fmt.int(c.fromMkt.orders), note: Fmt.shortVnd(c.fromMkt.net), bar: selfShare.map { 100 - $0 }, tint: .blue)
+        // Khung 02 "CSKH": số lớn, "N đơn chốt · AOV" bên phải, dòng Tự upsell / Từ MKT.
+        let aovText = hideMoney ? "•••" : Fmt.shortVnd(c.aov)
+        DeptBoard(dept: .cskh, heroLabel: "Doanh thu", hero: Fmt.vnd(c.net), heroNote: "\(Fmt.int(c.orders)) đơn chốt · AOV \(aovText)", heroMoney: c.net, definition: definition) {
+            HStack(alignment: .top, spacing: MT.cellGap) {
+                BoardCell(label: "Tự upsell", value: "\(Fmt.int(c.own.orders)) đơn · \(hideMoney ? "•••" : Fmt.shortVnd(c.own.net))")
+                BoardCell(label: "Từ MKT", value: "\(Fmt.int(c.fromMkt.orders)) đơn · \(hideMoney ? "•••" : Fmt.shortVnd(c.fromMkt.net))")
             }
         }
     }
@@ -341,39 +386,51 @@ struct CskhBoard: View {
 /// a: số cùng nguồn trang Marketing (/api/marketing/analytics); nil khi lọc nhóm đơn (nguồn đó không lọc được) hoặc không tải được,
 /// lúc đó bảng dùng số của /api/reports/sections.
 struct MktBoard: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let m: API.Sections.Mkt
     var a: API.RoasMetrics? = nil
     /// false khi đang xem một số POS: chi phí quảng cáo là của mọi POS nên không chia cho số về / đơn, không tính ROAS.
     var ratios = true
     /// Ghi chú phạm vi (ví dụ MKT chưa lọc theo nhóm đơn).
     var caveat: String? = nil
+    var definition: String? = nil
+    private func maskVnd(_ v: Double?) -> String {
+        guard let v else { return "—" }
+        return hideMoney ? "•••" : Fmt.shortVnd(v)
+    }
     var body: some View {
-        let t = CompanyDept.mkt.tint
+        // Khung 02 "Marketing": số lớn, "N đơn đã xác nhận" bên phải, lưới 2×2, dòng số về.
         if let a {
-            DeptBoard(dept: .mkt, heroLabel: "Doanh thu", hero: Fmt.vnd(a.net), heroNote: "\(Fmt.int(a.closed)) đơn đã xác nhận" + (ratios ? " · ROAS \(Fmt.roas(a.roas))" : "")) {
-                Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+            DeptBoard(dept: .mkt, heroLabel: "Doanh thu", hero: Fmt.vnd(a.net), heroNote: "\(Fmt.int(a.closed)) đơn đã xác nhận", heroMoney: a.net, definition: definition) {
+                Grid(horizontalSpacing: MT.cellGap, verticalSpacing: MT.cellGap) {
                     GridRow {
-                        DeptTile(icon: "phone.fill", label: "Số về", value: Fmt.int(a.phones), note: "\(Fmt.int(a.orders)) đơn lên", tint: t)
-                        DeptTile(icon: "wallet.pass.fill", label: "Chi phí QC", value: a.cost > 0 ? Fmt.shortVnd(a.cost) : "—", note: a.cost > 0 ? (ratios ? "Google Sheet CPQC" : "của mọi POS") : "chưa có số liệu", tint: t)
+                        BoardCell(label: "ROAS", value: ratios ? Fmt.roas(a.roas) : "—", note: ratios ? nil : "chi phí không chia POS")
+                        BoardCell(label: "Chi phí QC", value: a.cost > 0 ? maskVnd(a.cost) : "—", note: a.cost > 0 ? (ratios ? nil : "của mọi POS") : "chưa có số liệu")
                     }
                     GridRow {
-                        DeptTile(icon: "megaphone.fill", label: "Chi phí / số", value: ratios ? Fmt.shortVnd(a.costPerLead) : "—", note: !ratios ? "chi phí không chia POS" : a.costPerLead == nil ? "chưa có chi phí" : "người có chi phí", tint: t)
-                        DeptTile(icon: "creditcard.fill", label: "Chi phí / đơn chốt", value: ratios ? Fmt.shortVnd(a.costPerClosed) : "—", note: !ratios ? "chi phí không chia POS" : a.costPerClosed == nil ? "chưa có chi phí" : "người có chi phí", tint: t)
+                        BoardCell(label: "Chi phí / số", value: ratios ? maskVnd(a.costPerLead) : "—", note: ratios ? nil : "chi phí không chia POS")
+                        BoardCell(label: "Chi phí / đơn chốt", value: ratios ? maskVnd(a.costPerClosed) : "—", note: ratios ? nil : "chi phí không chia POS")
                     }
                 }
-                if let caveat { Text(caveat).font(.system(size: 9)).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                HStack {
+                    Text("Số về MKT:").foregroundStyle(Palette.muted)
+                    Spacer(minLength: 6)
+                    Text("\(Fmt.int(a.phones)) số · \(Fmt.int(a.orders)) đơn lên").fontWeight(.semibold).foregroundStyle(Palette.ink)
+                }
+                .mtFont(.caption).padding(10).background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
+                if let caveat { Text(caveat).font(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true) }
             }
         } else {
-            DeptBoard(dept: .mkt, heroLabel: "Doanh thu", hero: Fmt.vnd(m.net), heroNote: "\(Fmt.int(m.orders)) đơn đã xác nhận") {
-                Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+            DeptBoard(dept: .mkt, heroLabel: "Doanh thu", hero: Fmt.vnd(m.net), heroNote: "\(Fmt.int(m.orders)) đơn đã xác nhận", heroMoney: m.net, definition: definition) {
+                Grid(horizontalSpacing: MT.cellGap, verticalSpacing: MT.cellGap) {
                     GridRow {
-                        DeptTile(icon: "ic_m_orders", label: "Đơn lên", value: Fmt.int(m.created), note: "đơn MKT tạo trong kỳ", tint: t)
-                        DeptTile(icon: "target", label: "Tỷ lệ chốt", value: Fmt.pct(m.rate), note: "\(Fmt.int(m.closedNow)) ÷ \(Fmt.int(m.created)) đơn lên", bar: m.rate, tint: t)
+                        BoardCell(label: "Đơn lên", value: Fmt.int(m.created), note: "đơn MKT tạo trong kỳ")
+                        BoardCell(label: "Tỷ lệ chốt", value: Fmt.pct(m.rate), note: "\(Fmt.int(m.closedNow)) ÷ \(Fmt.int(m.created)) đơn lên")
                     }
                     GridRow {
-                        DeptTile(icon: "wallet.pass.fill", label: "Chi phí QC", value: Fmt.shortVnd(m.cost), note: m.cost == nil ? "chưa có số liệu" : ratios ? "mọi nhóm đơn" : "mọi POS, mọi nhóm đơn", tint: t)
+                        BoardCell(label: "Chi phí QC", value: maskVnd(m.cost), note: m.cost == nil ? "chưa có số liệu" : ratios ? "mọi nhóm đơn" : "mọi POS, mọi nhóm đơn")
                         // Không tự chia chi phí cho đơn trong app (chi phí mọi sản phẩm, đơn đã lọc nhóm): giữ AOV của máy chủ.
-                        DeptTile(icon: "creditcard.fill", label: "AOV", value: Fmt.shortVnd(m.aov), note: "doanh thu ÷ đơn XN", tint: t)
+                        BoardCell(label: "AOV", value: maskVnd(m.aov), note: "doanh thu ÷ đơn XN")
                     }
                 }
             }
@@ -391,12 +448,14 @@ struct VanDonBoard: View {
         let total = s.total
         // Vận đơn không bán hàng, không chốt đơn (anh Vũ 10/10/2026): "đơn chuyển đi", "doanh số chuyển đi", không phải doanh thu.
         // Mọi số trên bảng (chuyển đi, hoàn) theo ngày gửi hàng khi máy chủ báo sentBasis "sent".
+        // Khung 02 "Vận đơn": tên, "Tính riêng…", doanh số chuyển đi ở góc phải, bảng có cột đầu cố định.
         DeptBoard(dept: .vandon, heroLabel: "Doanh số chuyển đi", hero: Fmt.vnd(total.net),
                   heroNote: "\(Fmt.int(total.orders)) đơn chuyển đi · hoàn \(Fmt.pct(total.rateOrders))",
-                  caption: basis == .sent ? "Đơn chuyển đi trong kỳ · theo ngày gửi hàng" : nil) {
+                  caption: "Tính riêng, không cộng vào tổng công ty" + (basis == .sent ? " · theo ngày gửi hàng" : ""),
+                  heroMoney: total.net, definition: CompanyDept.vanDonDefinition(basis), compactHero: true) {
             ShipTable(rows: shipRows)
-            if short { Text(VdBasis.shortNote).font(.system(size: 9)).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true) }
-            if let caveat { Text(caveat).font(.system(size: 9)).foregroundStyle(Color.warn).fixedSize(horizontal: false, vertical: true) }
+            if short { Text(VdBasis.shortNote).font(.footnote).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            if let caveat { Text(caveat).font(.footnote).foregroundStyle(Color.warn).fixedSize(horizontal: false, vertical: true) }
         }
     }
     private var shipRows: [(String, API.DeptShip)] {
@@ -409,61 +468,114 @@ struct VanDonBoard: View {
 
 /// Bảng đơn chuyển đi / hoàn theo bộ phận người lên đơn: số đơn kèm tiền bên dưới, % hoàn theo đơn và theo giá trị.
 struct ShipTable: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let rows: [(String, API.DeptShip)]
+    var firstHeader = "Bộ phận"
+    var firstWidth: CGFloat = 84
+    @State private var moreColumns = false
+    private struct EndKey: PreferenceKey {
+        static var defaultValue: CGFloat = 0
+        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             grid
-            Text("Số lớn: số đơn · số nhỏ: doanh số chuyển đi, giá trị hoàn").font(.system(size: 9)).foregroundStyle(Color.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
+            Text("Số lớn: số đơn · số nhỏ: doanh số chuyển đi, giá trị hoàn").font(.caption).foregroundStyle(Color.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
         }
     }
     private var grid: some View {
-        Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 7) {
-            GridRow {
-                Text("Bộ phận lên đơn").gridColumnAlignment(.leading)
-                Text("Chuyển đi")
-                Text("Hoàn")
-                Text("% hoàn đơn · giá trị")
-            }
-            .font(.system(size: 9, weight: .semibold)).foregroundStyle(Color.inkSoft)
-            Divider().gridCellUnsizedAxes(.horizontal)
-            ForEach(rows, id: \.0) { label, r in
-                let bold = label == "Tổng"
-                GridRow {
-                    Text(label).font(.system(size: 12, weight: bold ? .bold : .semibold)).foregroundStyle(Color.ink).gridColumnAlignment(.leading)
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text(Fmt.int(r.orders)).font(.system(size: 12, weight: bold ? .bold : .semibold)).monospacedDigit().foregroundStyle(Color.ink)
-                        Text(Fmt.shortVnd(r.net)).font(.system(size: 9)).foregroundStyle(Color.inkSoft)
-                    }
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text(Fmt.int(r.returned)).font(.system(size: 12, weight: bold ? .bold : .semibold)).monospacedDigit().foregroundStyle(Color.ink)
-                        Text(Fmt.shortVnd(r.returnedNet)).font(.system(size: 9)).foregroundStyle(Color.inkSoft)
-                    }
-                    HStack(spacing: 4) {
-                        Text(Fmt.pct(r.rateOrders)).foregroundStyle(returnTone(r.rateOrders))
-                        Text("·").foregroundStyle(Color.inkSoft)
-                        Text(Fmt.pct(r.rateNet)).foregroundStyle(returnTone(r.rateNet))
-                    }
-                    .font(.system(size: 11, weight: .semibold)).monospacedDigit()
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(firstHeader).font(.caption2.weight(.bold)).frame(height: 44)
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, item in
+                    let label = item.0
+                    Text(label)
+                        .font(.footnote.weight(label == "Tổng" ? .bold : .semibold))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                        .frame(height: 56, alignment: .leading)
                 }
-            }
+            }.frame(width: firstWidth, alignment: .leading).background(Palette.card)
+            GeometryReader { viewport in
+                ScrollView(.horizontal, showsIndicators: true) {
+                    Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 0) {
+                        GridRow {
+                            Text("Chuyển đi")
+                            Text("Hoàn")
+                            Text("% hoàn đơn · giá trị")
+                        }.frame(height: 44)
+                        .font(.caption2.weight(.bold)).foregroundStyle(Palette.muted)
+                        ForEach(Array(rows.enumerated()), id: \.offset) { _, item in
+                            let label = item.0
+                            let r = item.1
+                            let bold = label == "Tổng"
+                            GridRow {
+                                VStack(alignment: .trailing, spacing: 0) {
+                                    Text(Fmt.int(r.orders)).font(.footnote.weight(bold ? .bold : .semibold)).monospacedDigit().foregroundStyle(Color.ink)
+                                    Text(hideMoney ? "•••" : Fmt.shortVnd(r.net)).font(.caption2).foregroundStyle(Color.inkSoft)
+                                }
+                                VStack(alignment: .trailing, spacing: 0) {
+                                    Text(Fmt.int(r.returned)).font(.footnote.weight(bold ? .bold : .semibold)).monospacedDigit().foregroundStyle(Color.ink)
+                                    Text(hideMoney ? "•••" : Fmt.shortVnd(r.returnedNet)).font(.caption2).foregroundStyle(Color.inkSoft)
+                                }
+                                HStack(spacing: 4) {
+                                    MTRateBadge(rate: r.rateOrders, kind: .refund)
+                                    Text("·").foregroundStyle(Color.inkSoft)
+                                    MTRateBadge(rate: r.rateNet, kind: .refund)
+                                }
+                                .font(.footnote.weight(.semibold)).monospacedDigit()
+                            }.frame(height: 56)
+                        }
+                    }
+                    .padding(.trailing, 24)
+                    .background {
+                        GeometryReader { content in Color.clear.preference(key: EndKey.self, value: content.frame(in: .named("ship-table")).maxX) }
+                    }
+                }.coordinateSpace(name: "ship-table")
+                .onPreferenceChange(EndKey.self) { moreColumns = $0 > viewport.size.width + 1 }
+                .overlay(alignment: .trailing) {
+                    if moreColumns {
+                        LinearGradient(colors: [.clear, Palette.card], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 24).allowsHitTesting(false)
+                    }
+                }
+            }.frame(height: CGFloat(rows.count * 56 + 44))
         }
-        .lineLimit(1).minimumScaleFactor(0.7)
     }
 }
 
 // MARK: Trang chi tiết bộ phận
 
+/// Nút trong trang xin cuộn tới một khối có .id (ví dụ "Xếp hạng marketer / team ›" ở Marketing, khung 12A).
+@Observable final class PageScroll {
+    static let shared = PageScroll()
+    var target = ""
+    var tick = 0
+    func go(_ id: String) { target = id; tick += 1 }
+}
+
 /// Khung trang chi tiết mở từ bảng: thanh điều hướng xanh, nội dung cuộn trên nền kem (như trang gốc của tab cũ).
 /// Kéo để làm mới: mọi khối bên trong có pullToReload tải lại cùng lúc (không chạy việc kéo làm mới của trang bên dưới).
 struct DeptPage<Content: View>: View {
     let title: String
+    /// Chữ breadcrumb; nil = theo tab đang mở.
+    var parent: String? = nil
     @ViewBuilder let content: Content
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView { VStack(alignment: .leading, spacing: 14) { content }.padding(16).padding(.bottom, 24) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: MT.cardGap) {
+                    ChildHeader(title: title, parent: parent)
+                    content
+                }.padding(.horizontal, MT.gutter).padding(.top, 8).padding(.bottom, 24)
+            }
                 .refreshHost(outer: nil)
                 .background(Color.cream)
                 .navigationTitle(title).navigationBarTitleDisplayMode(.inline).brandNav()
+                .childChrome()
+                .onChange(of: PageScroll.shared.tick) { _, _ in
+                    withAnimation { proxy.scrollTo(PageScroll.shared.target, anchor: .top) }
+                }
                 #if DEBUG
                 .onChange(of: DebugTap.shared.tick) { _, _ in
                     let target = DebugTap.shared.target
@@ -488,6 +600,9 @@ struct DeptDestination: View {
         let ps = period == nil ? NavMemory.pos : pos
         let pr = period == nil ? NavMemory.product : product
         switch dept {
+        // Khung 09A1 "Từng nhân viên": bảng đầy đủ, breadcrumb "‹ Sale".
+        case .sale where page == "staff":
+            DeptPage(title: "Từng nhân viên", parent: "Sale") { CompareView(team: "sale", embedded: true, period: p, pos: ps, product: pr, mode: .table) }
         case .sale: DeptPage(title: dept.pageTitle) { SaleContent(initial: page, period: p, pos: ps, product: pr) }
         case .cskh: DeptPage(title: dept.pageTitle) { CskhContent(initial: page, period: p, pos: ps, product: pr) }
         case .mkt: DeptPage(title: dept.pageTitle) {
@@ -513,14 +628,18 @@ struct SaleContent: View {
     }
     private var pages: [WebPage] { SALE_PAGES.filter { auth.me?.canView($0.id) ?? false } }
     var body: some View {
+        let switcher = MTSegmentedControl(selection: $page, options: pages.map { ($0.id, $0.title) })
         Group {
-            SubNav(selection: $page, pages: pages)
-            if HrUnit.notice(for: page) { HrTeamNotice(applies: false, deptLabel: "Sale") }
             switch page {
-            case "shift": ShiftView()
-            case "batches": BatchesView(embedded: true)
-            case "pipeline": PipelineView(embedded: true)
-            default: CompareView(team: "sale", embedded: true, period: period, pos: pos, product: product)
+            case "shift", "batches", "pipeline":
+                switcher
+                if HrUnit.notice(for: page) { HrTeamNotice(applies: false, deptLabel: "Sale") }
+                if page == "shift" { ShiftView() }
+                else if page == "batches" { BatchesView(embedded: true) }
+                else { PipelineView(embedded: true) }
+            default:
+                // Khung 08A: pill lọc rồi segmented ngay dưới (CompareView chèn qua header).
+                CompareView(team: "sale", embedded: true, period: period, pos: pos, product: product, mode: .summary, header: AnyView(switcher))
             }
         }
         .onAppear { if !pages.contains(where: { $0.id == page }), let f = pages.first { page = f.id } }
@@ -559,11 +678,26 @@ struct CskhContent: View {
 
 // MARK: Vận đơn
 
-/// Trang Vận đơn (như web /?view=van-don, /api/reports/van-don): đơn vào Chờ xác nhận trong kỳ (Sale, CSKH đưa sang) đi tới đâu,
-/// hoàn bao nhiêu, theo bộ phận người lên đơn và theo người gọi xác nhận; lý do không xác nhận được. Vận đơn không bán hàng, không chốt đơn
-/// (anh Vũ 10/10/2026): số đơn là "đơn chuyển đi", tiền là "doanh số chuyển đi", không phải doanh thu.
-/// Máy chủ báo sentBasis "sent" (anh chọn ngày gửi hàng): chuyển đi, đã nhận, hoàn theo ngày gửi hàng, tách khỏi phần đơn vào Chờ xác nhận.
+/// Trang Vận đơn V3.0 (Progressive Disclosure chuẩn Revolut / Ngân hàng):
+/// Tầng 1 chỉ hiển thị: ScopeFilterPill + MTTimeframeBar, MTPortfolioHero Vận đơn, thẻ so sánh nhanh Sale vs CSKH (4 cấp màu),
+/// và danh mục 4 đề mục MTDrilldownRow gọn sạch mở bảng chuyên sâu / tra cứu danh sách vận đơn.
 struct VanDonView: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
+    private enum Column: String, CaseIterable, Identifiable {
+        case dept = "Bộ phận", waiting = "Vào chờ XN", sent = "Đơn chuyển đi", net = "Doanh số chuyển đi", returned = "Hoàn", returnedNet = "Giá trị hoàn", rate = "% hoàn đơn", rateNet = "% hoàn giá trị"
+        var id: String { rawValue }
+    }
+    private enum VdSection: String, Identifiable {
+        case confirmers, sellers, reasons
+        var id: String { rawValue }
+        var sheetTitle: String {
+            switch self {
+            case .confirmers: return "Người gọi xác nhận đơn"
+            case .sellers: return "Đối soát hoàn Bộ phận & NV"
+            case .reasons: return "Lý do chưa xác nhận được"
+            }
+        }
+    }
     @Environment(AppNav.self) private var nav: AppNav?
     @State private var teamError: String?
     @State private var generation = UUID()
@@ -580,6 +714,8 @@ struct VanDonView: View {
     @State private var dataScope = ""
     /// Bảng giải thích thẻ số vừa chạm.
     @State private var explain: MetricExplain?
+    /// Đề mục chuyên sâu đang mở (Progressive Disclosure sheet).
+    @State private var activeSection: VdSection?
     @Environment(AuthModel.self) private var auth: AuthModel?
     /// Tài khoản chỉ được xem một số POS: phạm vi ghi "N POS được cấp" thay cho "Tất cả POS" (như ScopeLine).
     private var granted: Int {
@@ -590,40 +726,71 @@ struct VanDonView: View {
         _period = State(initialValue: period)
         _pos = State(initialValue: pos)
     }
+
+    private var vdOrdersQuery: OrderQuery {
+        let r = period.range
+        let ids = pos.isEmpty ? [] : [pos]
+        return OrderQuery(start: r.0, end: r.1, posIds: ids, group: "closed", basis: "confirmed", title: "Danh sách Vận đơn")
+    }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                // Cách tính theo số đang hiện; chưa có số thì như thiếu trường (cách cũ, chữ cũ).
-                Text(VdBasis(data?.sentBasis) == .sent ? "Chuyển đi, đã nhận, hoàn theo ngày gửi hàng" : "Đơn vào Chờ xác nhận trong kỳ, xét trạng thái hiện tại")
-                    .font(.system(size: 11)).foregroundStyle(Color.inkSoft)
-                PeriodChips(period: $period)
-                PosChipRow(selection: $pos)
-                ScopeLine(period: period, pos: pos)
-                HStack { HrTeamChip(); Spacer() }
+            VStack(alignment: .leading, spacing: MT.cardGap) {
+                ChildHeader(title: "Vận đơn")
+                VStack(alignment: .leading, spacing: 8) {
+                    ScopeFilterPill(period: $period, pos: $pos, team: true)
+                    MTTimeframeBar(period: $period)
+                }
                 HrTeamNotice(applies: applied != nil, deptLabel: "Tất cả")
                 if let teamError { HrTeamErrorView(message: teamError) { nav?.hrUnit = nil } }
                 else if let error, data == nil { StateView(error: error) { await load() } }
+                else if let error, data != nil { StateView(error: error, compact: true) { await load() } }
                 if let d = data {
                     let basis = VdBasis(d.sentBasis)
-                    summary(d.total, basis, short: VdBasis.short(d.period, basis))
-                    funnel(d.total, basis)
-                    byDept(d, basis)
-                    confirmers(d, basis)
-                    reasons(d)
-                    if let at = d.syncedAt { Text("Số Pancake · đồng bộ \(Fmt.dateTime(at))").font(.system(size: 10)).foregroundStyle(Color.inkSoft) }
+                    let short = VdBasis.short(d.period, basis)
+
+                    vdHero(d, basis, short: short)
+                    deptReturnComparisonCard(d, basis, short: short)
+                    drilldownMenu(d)
+
+                    if let at = d.syncedAt {
+                        Text("Số Pancake · đồng bộ \(Fmt.dateTime(at))")
+                            .mtFont(.caption)
+                            .foregroundStyle(Color.inkSoft)
+                    }
                 } else if error == nil {
                     SkeletonGrid(tiles: 4)
                 }
             }
-            .padding(16).padding(.bottom, 24)
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
         }
         .background(Color.cream)
         .environment(\.thinking, loading && data != nil)
         .navigationTitle("Vận đơn").navigationBarTitleDisplayMode(.inline).brandNav()
+        .childChrome()
         .refreshable { await load() }
         .task(id: loadKey) { await load() }
-        // Chưa có danh sách đơn theo ngày gửi hàng trên web: bảng giải thích không có nút xem đơn.
-        .sheet(item: $explain) { m in ExplainSheet(m: m) { _ in } }
+        .sheet(item: $explain) { m in
+            MTFilterSheet(title: m.title, existingNavigation: true) { ExplainSheet(m: m) { _ in } }
+        }
+        .sheet(item: $activeSection) { section in
+            MTFilterSheet(title: section.sheetTitle) {
+                if let d = data {
+                    let basis = VdBasis(d.sentBasis)
+                    VStack(alignment: .leading, spacing: MT.cardGap) {
+                        switch section {
+                        case .confirmers:
+                            confirmersSheetContent(d, basis)
+                        case .sellers:
+                            byDept(d, basis)
+                            sellers(d)
+                        case .reasons:
+                            reasonsSheetContent(d, basis)
+                        }
+                    }
+                }
+            }
+        }
         #if DEBUG
         .onChange(of: DebugTap.shared.tick) { _, _ in
             // Lượt tự xem MEGATECH_TOUR=chamso "chạm" thẻ Đơn chuyển đi (máy ảo không chạm được), rồi đóng bảng giải thích.
@@ -631,46 +798,255 @@ struct VanDonView: View {
             case "van-don":
                 if let d = data {
                     let b = VdBasis(d.sentBasis)
-                    explain = Self.vdExplain(.sent, d.total, b, short: VdBasis.short(d.period, b), scope: dataScope)
+                    explain = Self.vdExplain(.sent, d.total, b, short: VdBasis.short(d.period, b), scope: dataScope, hideMoney: hideMoney)
                 }
-            case "dong": explain = nil
+            case "dong":
+                explain = nil
+                activeSection = nil
             default: break
             }
         }
         #endif
     }
 
-    /// Thẻ số đầu trang; chạm thẻ nào mở bảng giải thích số đó (kế hoạch 1.6), giữ nguyên dáng thẻ.
-    private func summary(_ t: API.VdLine, _ basis: VdBasis, short: Bool) -> some View {
-        let show = { (tile: VdTile) in explain = Self.vdExplain(tile, t, basis, short: short, scope: dataScope) }
-        return VStack(alignment: .leading, spacing: 10) {
-            Button { show(.sentNet) } label: {
-                KpiCard(icon: "banknote.fill", tint: .warn, label: "Doanh số chuyển đi", value: Fmt.vnd(t.sentNet),
-                        note: basis == .sent ? "theo ngày gửi hàng · không phải doanh thu" : "tiền các đơn chuyển đi · không phải doanh thu")
+    // MARK: Tầng 1 — Hero Tổng Quan Vận Đơn
+
+    private func vdHero(_ d: API.VanDon, _ basis: VdBasis, short: Bool) -> some View {
+        let t = d.total
+        let refundTier = MTSignalTier.refund(t.returnRate)
+        let deliveryRate: Double? = t.sent > 0 ? t.delivered / t.sent * 100 : nil
+        let stats: [MTPortfolioStat] = [
+            MTPortfolioStat(label: "Đơn đã gửi", value: Fmt.int(t.sent)),
+            MTPortfolioStat(label: "Đã giao nhận", value: Fmt.int(t.delivered), tier: MTSignalTier.deliverySuccess(deliveryRate)),
+            MTPortfolioStat(label: "Chờ xác nhận", value: Fmt.int(t.waiting)),
+        ]
+        return MTPortfolioHero(
+            kicker: "TỔNG QUAN VẬN ĐƠN · TÍNH RIÊNG",
+            subtitle: dataScope + (basis == .sent ? " · Theo ngày gửi hàng" : ""),
+            primaryValue: hideMoney ? "••• tr ₫" : Fmt.shortVnd(t.sentNet),
+            growthTier: refundTier,
+            growthText: t.returnRate.map { "Hoàn \(Fmt.pct($0))" },
+            sparkPoints: [],
+            stats: stats,
+            onInfo: {
+                explain = Self.vdExplain(.sentNet, t, basis, short: short, scope: dataScope, hideMoney: hideMoney)
             }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                Button { show(.sent) } label: {
-                    KpiCard(icon: "paperplane.fill", tint: .warn, label: "Đơn chuyển đi", value: Fmt.int(t.sent), note: basis == .sent ? "gửi đi trong kỳ" : "đã giao vận chuyển")
+        )
+    }
+
+    // MARK: Tầng 1 — Thẻ So Sánh Hoàn Sale vs CSKH (2 Thanh Gọn + Huy Hiệu 4 Cấp)
+
+    @ViewBuilder private func deptReturnComparisonCard(_ d: API.VanDon, _ basis: VdBasis, short: Bool) -> some View {
+        let rows = d.sellerDepts.filter { $0.label == "Sale" || $0.label == "CSKH" || $0.sent > 0 }
+        if !rows.isEmpty {
+            let maxSent = max(1, rows.map(\.sentNet).max() ?? 1)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Đối soát hoàn Sale & CSKH")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(Palette.ink)
+                        Text(basis == .sent ? "Đơn gửi & tỷ lệ hoàn theo ngày gửi hàng" : "Theo ngày vào Chờ xác nhận")
+                            .font(.system(size: 12, weight: .regular))
+                            .foregroundStyle(Palette.muted)
+                    }
+                    Spacer(minLength: 6)
+                    Button {
+                        explain = Self.vdExplain(.returned, d.total, basis, short: short, scope: dataScope, hideMoney: hideMoney)
+                    } label: {
+                        Image(systemName: "info.circle")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Palette.muted)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Giải thích tỷ lệ hoàn")
                 }
-                Button { show(.returned) } label: {
-                    KpiCard(icon: "arrow.uturn.backward.circle.fill", tint: returnTone(t.returnRate), label: "Hoàn · \(Fmt.pct(t.returnRate))", value: Fmt.int(t.returned), note: "giá trị \(Fmt.shortVnd(t.returnedNet)) · \(Fmt.pct(t.returnRateNet))")
+
+                VStack(spacing: 11) {
+                    ForEach(rows) { row in
+                        let tier = MTSignalTier.refund(row.returnRate) ?? .strong
+                        let deptTint: Color = row.label == "Sale" ? Palette.sale : row.label == "CSKH" ? Palette.cskh : Palette.mtRolePurpleInk
+                        let ratio = min(1.0, max(0.06, row.sentNet / maxSent))
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(alignment: .center, spacing: 6) {
+                                Circle()
+                                    .fill(deptTint)
+                                    .frame(width: 8, height: 8)
+                                Text(row.label)
+                                    .font(.system(size: 14, weight: .bold))
+                                    .foregroundStyle(Palette.ink)
+                                Text("· \(Fmt.int(row.sent)) gửi · hoàn \(Fmt.int(row.returned))")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(Palette.muted)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
+                                Spacer(minLength: 4)
+                                if let r = row.returnRate, r.isFinite {
+                                    MTSignalPill(tier: tier, text: "Hoàn \(Fmt.pct(r))", showTierName: true)
+                                } else {
+                                    Text("—")
+                                        .font(.system(size: 11.5, weight: .bold))
+                                        .foregroundStyle(Palette.muted)
+                                }
+                            }
+
+                            GeometryReader { geo in
+                                ZStack(alignment: .leading) {
+                                    Capsule()
+                                        .fill(Palette.wash)
+                                        .frame(height: 8)
+                                    Capsule()
+                                        .fill(tier.color)
+                                        .frame(width: geo.size.width * CGFloat(ratio), height: 8)
+                                }
+                            }
+                            .frame(height: 8)
+
+                            HStack {
+                                Text("Gửi đi: \(hideMoney ? "•••" : Fmt.shortVnd(row.sentNet))")
+                                    .monospacedDigit()
+                                Spacer(minLength: 6)
+                                Text("Giá trị hoàn: \(hideMoney ? "•••" : Fmt.shortVnd(row.returnedNet)) (\(Fmt.pct(row.returnRateNet)))")
+                                    .monospacedDigit()
+                            }
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(Palette.muted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                        }
+                        .padding(11)
+                        .background(Palette.wash.opacity(0.65), in: RoundedRectangle(cornerRadius: MT.rCell, style: .continuous))
+                    }
                 }
-                Button { show(.delivered) } label: {
-                    KpiCard(icon: "shippingbox.fill", tint: .good, label: "Đã nhận", value: Fmt.int(t.delivered), note: "khách đã nhận hàng")
-                }
-                Button { show(.failed) } label: {
-                    KpiCard(icon: "phone.down.fill", tint: .bad, label: "Không xác nhận được", value: Fmt.int(t.failed), note: basis == .sent ? "vào Chờ XN · tỷ lệ \(Fmt.pct(t.failRate))" : "tỷ lệ \(Fmt.pct(t.failRate))")
+
+                if short {
+                    Label(VdBasis.shortNote, systemImage: "info.circle")
+                        .font(.system(size: 12, weight: .regular))
+                        .foregroundStyle(Palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if short { Label(VdBasis.shortNote, systemImage: "info.circle").font(.system(size: 10)).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            .padding(MT.cardPad)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardSurface()
         }
-        .buttonStyle(.plain)
+    }
+
+    // MARK: Tầng 1 — Danh Mục Đi Sâu 4 Đề Mục (MTDrilldownRow)
+
+    private func drilldownMenu(_ d: API.VanDon) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("PHÂN TÍCH & TRA CỨU CHUYÊN SÂU")
+                .font(.system(size: 12, weight: .heavy))
+                .tracking(0.5)
+                .foregroundStyle(Palette.muted)
+                .padding(.top, 2)
+
+            Button { activeSection = .confirmers } label: {
+                MTDrilldownRow(
+                    icon: "headphones",
+                    tint: CompanyDept.vandon.tint,
+                    title: "Năng suất Người gọi xác nhận đơn",
+                    subtitle: "So sánh số đơn đã gọi, tốc độ xác nhận và tỷ lệ hoàn của \(d.confirmers.count) nhân sự Vận đơn",
+                    badgeText: d.total.confirmRate.map { "XN \(Fmt.pct0($0))" } ?? "\(d.confirmers.count) NV"
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button { activeSection = .sellers } label: {
+                MTDrilldownRow(
+                    icon: "person.2.badge.gearshape.fill",
+                    tint: Palette.sale,
+                    title: "Đối soát hoàn theo Bộ phận & Người lên đơn",
+                    subtitle: "Chi tiết đơn chuyển đi và tỷ lệ hoàn theo từng nhân viên Sale / CSKH",
+                    badgeText: d.total.returnRate.map { "Hoàn \(Fmt.pct($0))" },
+                    tier: MTSignalTier.refund(d.total.returnRate)
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button { activeSection = .reasons } label: {
+                MTDrilldownRow(
+                    icon: "phone.down.waves.left.and.right",
+                    tint: Palette.bad,
+                    title: "Lý do chưa xác nhận được đơn",
+                    subtitle: "Phân tích \(Fmt.int(d.total.failed)) đơn không xác nhận được (không nghe máy, hẹn gọi lại, sai số…)",
+                    badgeText: d.total.failRate.map { Fmt.pct($0) } ?? "\(Fmt.int(d.total.failed)) đơn",
+                    alertCount: Int(d.total.failed)
+                )
+            }
+            .buttonStyle(.plain)
+
+            NavigationLink(value: Route.orders(vdOrdersQuery)) {
+                MTDrilldownRow(
+                    icon: "doc.text.magnifyingglass",
+                    tint: Palette.info,
+                    title: "Tra cứu Danh sách Vận đơn & Giờ xác nhận",
+                    subtitle: "Xem từng đơn hàng, ai lên đơn, ai gọi xác nhận và thời điểm chốt",
+                    badgeText: "\(Fmt.int(d.total.closed)) đơn"
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    // MARK: Tầng 2 — Nội Dung Các Bảng Chuyên Sâu Trong Sheet
+
+    @ViewBuilder private func confirmersSheetContent(_ d: API.VanDon, _ basis: VdBasis) -> some View {
+        let team = d.confirmers.filter { $0.dept == "Vận đơn" }
+        let list = team.isEmpty ? d.confirmers : team
+        if list.isEmpty {
+            StateView(empty: "Chưa có dữ liệu người gọi xác nhận trong kỳ này.", compact: true)
+        } else {
+            let shipRows: [(String, API.DeptShip)] = list.map { r in
+                (
+                    r.label,
+                    API.DeptShip(
+                        orders: r.sent,
+                        net: r.sentNet,
+                        returned: r.returned,
+                        returnedNet: r.returnedNet,
+                        rateOrders: r.returnRate,
+                        rateNet: r.returnRateNet
+                    )
+                )
+            } + [(
+                "Tổng",
+                API.DeptShip(
+                    orders: d.total.sent,
+                    net: d.total.sentNet,
+                    returned: d.total.returned,
+                    returnedNet: d.total.returnedNet,
+                    rateOrders: d.total.returnRate,
+                    rateNet: d.total.returnRateNet
+                )
+            )]
+
+            Panel {
+                Text("Đối soát chuyển đi & hoàn theo nhân sự VĐ").mtFont(.cardHeader)
+                ShipTable(rows: shipRows, firstHeader: "Nhân sự VĐ", firstWidth: 116)
+            }
+
+            confirmers(d, basis)
+        }
+    }
+
+    @ViewBuilder private func reasonsSheetContent(_ d: API.VanDon, _ basis: VdBasis) -> some View {
+        let t = d.total
+        Panel {
+            Text("Phễu xác nhận đơn trong kỳ").mtFont(.cardHeader)
+            funnel(t, basis)
+        }
+        if d.reasons.isEmpty {
+            StateView(empty: "Chưa có thẻ lý do không xác nhận được trong kỳ này.", compact: true)
+        } else {
+            reasons(d)
+        }
     }
 
     /// Bảng giải thích một thẻ số Vận đơn: số đó đếm gì, theo mốc ngày nào (trường sentBasis máy chủ trả về), phạm vi kỳ và POS.
-    /// Chưa có nút xem đơn: web chưa lọc đơn theo ngày gửi hàng (cũng chưa lọc theo ngày vào Chờ xác nhận). Chữ cho số Vận đơn theo
-    /// bảng thuật ngữ ở mục 6 kế hoạch (Vận đơn không có chữ cấm của số tiền bộ phận bán hàng).
-    static func vdExplain(_ tile: VdTile, _ t: API.VdLine, _ basis: VdBasis, short: Bool, scope: String) -> MetricExplain {
+    static func vdExplain(_ tile: VdTile, _ t: API.VdLine, _ basis: VdBasis, short: Bool, scope: String, hideMoney: Bool = false) -> MetricExplain {
         let sentDate = basis == .sent
             ? "Mốc ngày: ngày gửi hàng lần đầu (cách tính máy chủ báo kèm số này). Đơn vào Chờ xác nhận từ kỳ trước mà trong kỳ này mới gửi thì tính vào kỳ này."
             : "Mốc ngày: ngày vào Chờ xác nhận lần đầu, xét trạng thái hiện tại lúc đồng bộ (máy chủ chưa tính theo ngày gửi hàng)."
@@ -679,7 +1055,7 @@ struct VanDonView: View {
         let title: String, value: String, what: String, date: String, list: String
         switch tile {
         case .sentNet:
-            title = "Doanh số chuyển đi"; value = Fmt.vnd(t.sentNet)
+            title = "Doanh số chuyển đi"; value = hideMoney ? "••• tr ₫" : Fmt.vnd(t.sentNet)
             what = "Tiền của \(Fmt.int(t.sent)) đơn chuyển đi (thẻ Đơn chuyển đi), sau giảm giá, không cộng phí ship. Tính riêng cho Vận đơn, không cộng vào tổng tiền công ty."
             date = sentDate; list = sentList
         case .sent:
@@ -688,7 +1064,7 @@ struct VanDonView: View {
             date = sentDate; list = sentList
         case .returned:
             title = "Hoàn"; value = Fmt.int(t.returned)
-            what = "Số đơn hoàn (đang hoàn, hoàn một phần, đã hoàn) trong \(Fmt.int(t.sent)) đơn chuyển đi. Giá trị hoàn: \(Fmt.vnd(t.returnedNet)). Tỷ lệ hoàn theo số đơn = đơn hoàn ÷ đơn chuyển đi = \(Fmt.pct(t.returnRate)); theo giá trị = giá trị hoàn ÷ doanh số chuyển đi = \(Fmt.pct(t.returnRateNet))." + (short ? " " + VdBasis.shortNote : "")
+            what = "Số đơn hoàn (đang hoàn, hoàn một phần, đã hoàn) trong \(Fmt.int(t.sent)) đơn chuyển đi. Giá trị hoàn: \(hideMoney ? "••• tr ₫" : Fmt.vnd(t.returnedNet)). Tỷ lệ hoàn theo số đơn = đơn hoàn ÷ đơn chuyển đi = \(Fmt.pct(t.returnRate)); theo giá trị = giá trị hoàn ÷ doanh số chuyển đi = \(Fmt.pct(t.returnRateNet))." + (short ? " " + VdBasis.shortNote : "")
             date = sentDate; list = sentList
         case .delivered:
             title = "Đã nhận"; value = Fmt.int(t.delivered)
@@ -706,33 +1082,26 @@ struct VanDonView: View {
     @ViewBuilder private func funnel(_ t: API.VdLine, _ basis: VdBasis) -> some View {
         switch basis {
         case .closed:
-            Panel {
-                HStack { Text("Từ Chờ xác nhận đến giao").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.ink); Spacer(); Hint(text: "Số đơn") }
-                FunnelLine(label: "Vào Chờ xác nhận", n: t.closed, of: t.closed, tint: .good)
-                FunnelLine(label: "Đã xác nhận", n: t.confirmed, of: t.closed, tint: .blue)
-                FunnelLine(label: "Đã chuyển đi", n: t.sent, of: t.closed, tint: .warn)
-                FunnelLine(label: "Đã nhận", n: t.delivered, of: t.closed, tint: .good)
-                FunnelLine(label: "Hoàn", n: t.returned, of: t.closed, tint: .bad)
-                funnelTags(t)
-            }
+            FunnelLine(label: "Đơn vào Chờ xác nhận", n: t.closed, of: t.closed, tint: Palette.info)
+            FunnelLine(label: "Đã xác nhận", n: t.confirmed, of: t.closed, tint: Palette.info)
+            FunnelLine(label: "Đơn chuyển đi", n: t.sent, of: t.closed, tint: .good)
+            FunnelLine(label: "Đã nhận", n: t.delivered, of: t.closed, tint: .good)
+            FunnelLine(label: "Không xác nhận được", n: t.failed, of: t.closed, tint: .bad)
+            funnelTags(t)
         case .sent:
-            // Hai nhóm đơn khác nhau (vào Chờ xác nhận trong kỳ / gửi đi trong kỳ): tách hai khung, không chia số này cho số kia.
-            Panel {
-                HStack { Text("Đơn vào Chờ xác nhận").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.ink); Spacer(); Hint(text: "Theo ngày vào Chờ XN") }
-                FunnelLine(label: "Vào Chờ xác nhận", n: t.closed, of: t.closed, tint: .good)
-                FunnelLine(label: "Đã xác nhận", n: t.confirmed, of: t.closed, tint: .blue)
-                funnelTags(t)
-            }
-            Panel {
-                HStack { Text("Đơn chuyển đi").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.ink); Spacer(); Hint(text: "Theo ngày gửi hàng") }
-                FunnelLine(label: "Đã chuyển đi", n: t.sent, of: t.sent, tint: .warn)
-                FunnelLine(label: "Đã nhận", n: t.delivered, of: t.sent, tint: .good)
-                FunnelLine(label: "Hoàn", n: t.returned, of: t.sent, tint: .bad)
-            }
+            Text("Theo ngày vào Chờ xác nhận").mtFont(.caption).foregroundStyle(Palette.muted)
+            FunnelLine(label: "Đơn vào Chờ xác nhận", n: t.closed, of: t.closed, tint: Palette.info)
+            FunnelLine(label: "Đã xác nhận", n: t.confirmed, of: t.closed, tint: Palette.info)
+            FunnelLine(label: "Không xác nhận được", n: t.failed, of: t.closed, tint: .bad)
+            funnelTags(t)
+            Text("Theo ngày gửi hàng").mtFont(.caption).foregroundStyle(Palette.muted)
+            FunnelLine(label: "Đơn chuyển đi", n: t.sent, of: t.sent, tint: .good)
+            FunnelLine(label: "Đã nhận", n: t.delivered, of: t.sent, tint: .good)
+            FunnelLine(label: "Hoàn", n: t.returned, of: t.sent, tint: .bad)
         }
     }
     private func funnelTags(_ t: API.VdLine) -> some View {
-        HStack(spacing: 6) {
+        MTFlowLayout(spacing: 6) {
             Tag(text: "Chờ xác nhận \(Fmt.int(t.waiting))", tone: .gray)
             Tag(text: "Không XN được \(Fmt.int(t.failed))", tone: .red)
             Tag(text: "Hủy sau XN \(Fmt.int(t.cancelledAfter))", tone: .orange)
@@ -741,83 +1110,95 @@ struct VanDonView: View {
 
     private func byDept(_ d: API.VanDon, _ basis: VdBasis) -> some View {
         Panel {
-            HStack { Text("Theo người lên đơn").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.ink); Spacer(); Hint(text: "Hoàn tính cho người lên đơn") }
-            Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 7) {
-                GridRow {
-                    Text("Bộ phận").gridColumnAlignment(.leading)
-                    Text("Vào chờ XN")
-                    Text("Chuyển đi")
-                    Text("Hoàn")
-                    Text("% hoàn")
-                }
-                .font(.system(size: 9, weight: .semibold)).foregroundStyle(Color.inkSoft)
-                Divider().gridCellUnsizedAxes(.horizontal)
-                ForEach(d.sellerDepts + [d.total]) { r in
-                    let bold = r.key == "total"
-                    GridRow {
-                        Text(r.label).font(.system(size: 12, weight: bold ? .bold : .semibold)).foregroundStyle(Color.ink).gridColumnAlignment(.leading)
-                        Text(Fmt.int(r.closed)).font(.system(size: 12, weight: bold ? .bold : .regular)).monospacedDigit()
-                        VStack(alignment: .trailing, spacing: 0) {
-                            Text(Fmt.int(r.sent)).font(.system(size: 12, weight: bold ? .bold : .semibold)).monospacedDigit()
-                            Text(Fmt.shortVnd(r.sentNet)).font(.system(size: 9)).foregroundStyle(Color.inkSoft)
-                        }
-                        VStack(alignment: .trailing, spacing: 0) {
-                            Text(Fmt.int(r.returned)).font(.system(size: 12, weight: bold ? .bold : .semibold)).monospacedDigit()
-                            Text(Fmt.shortVnd(r.returnedNet)).font(.system(size: 9)).foregroundStyle(Color.inkSoft)
-                        }
-                        Text(Fmt.pct(r.returnRate)).font(.system(size: 11, weight: .semibold)).monospacedDigit().foregroundStyle(returnTone(r.returnRate))
-                    }
-                    .foregroundStyle(Color.ink)
+            Text("Theo bộ phận người lên đơn").mtFont(.cardHeader)
+            MTStickyColumnTable(rows: d.sellerDepts, total: d.total, columns: Column.allCases.filter { $0 != .dept },
+                                title: { $0.rawValue }, sort: { _ in }, firstTitle: "Bộ phận", scope: dataScope) { row in
+                Text(row.label).mtFont(.body)
+            } cell: { row, column in
+                switch column {
+                case .dept: Text(row.dept ?? "—")
+                case .waiting: Text(Fmt.int(row.closed))
+                case .sent: Text(Fmt.int(row.sent))
+                case .net: Text(hideMoney ? "•••" : Fmt.shortMoney(row.sentNet))
+                case .returned: Text(Fmt.int(row.returned))
+                case .returnedNet: Text(hideMoney ? "•••" : Fmt.shortMoney(row.returnedNet))
+                case .rate: MTRateBadge(rate: row.returnRate, kind: .refund)
+                case .rateNet: MTRateBadge(rate: row.returnRateNet, kind: .refund)
                 }
             }
-            .lineLimit(1).minimumScaleFactor(0.7)
             if basis == .sent {
-                Text("Vào chờ XN theo ngày vào Chờ xác nhận; chuyển đi, hoàn theo ngày gửi hàng.").font(.system(size: 9)).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text("Vào chờ XN theo ngày vào Chờ xác nhận; chuyển đi, hoàn theo ngày gửi hàng.").mtFont(.caption).foregroundStyle(Palette.muted)
+            }
+        }
+    }
+
+    @ViewBuilder private func sellers(_ d: API.VanDon) -> some View {
+        if let rows = d.sellers, !rows.isEmpty {
+            let t = d.total
+            let total = API.VanDonSellerRow(key: t.key, label: t.label, dept: nil, closed: t.closed, sent: t.sent, sentNet: t.sentNet,
+                                           returned: t.returned, returnedNet: t.returnedNet, returnRate: t.returnRate, returnRateNet: t.returnRateNet)
+            Panel {
+                Text("Người lên đơn").mtFont(.cardHeader)
+                MTStickyColumnTable(rows: rows, total: total, columns: Column.allCases,
+                                    title: { $0.rawValue }, sort: { _ in }, firstTitle: "Người lên đơn", scope: dataScope) { row in
+                    Text(row.label).mtFont(.body)
+                } cell: { row, column in
+                    switch column {
+                    case .dept: Text(row.dept ?? "—")
+                    case .waiting: Text(Fmt.int(row.closed))
+                    case .sent: Text(Fmt.int(row.sent))
+                    case .net: Text(hideMoney ? "•••" : Fmt.shortMoney(row.sentNet))
+                    case .returned: Text(Fmt.int(row.returned))
+                    case .returnedNet: Text(hideMoney ? "•••" : Fmt.shortMoney(row.returnedNet))
+                    case .rate: MTRateBadge(rate: row.returnRate, kind: .refund)
+                    case .rateNet: MTRateBadge(rate: row.returnRateNet, kind: .refund)
+                    }
+                }
+                Text("Tính riêng, không cộng vào tổng công ty").mtFont(.caption).foregroundStyle(Palette.muted)
             }
         }
     }
 
     @ViewBuilder private func confirmers(_ d: API.VanDon, _ basis: VdBasis) -> some View {
-        // Người gọi khách xác nhận: ưu tiên người phòng Vận đơn; chưa gắn phòng thì hiện những người xác nhận nhiều đơn nhất.
         let team = d.confirmers.filter { $0.dept == "Vận đơn" }
-        let rows = Array((team.isEmpty ? d.confirmers : team).prefix(10))
+        let rows = team.isEmpty ? d.confirmers : team
         if !rows.isEmpty {
             Panel {
-                HStack { Text("Người gọi xác nhận").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.ink); Spacer(); Hint(text: "Tỷ lệ XN · tỷ lệ hoàn") }
+                HStack { Text("Chi tiết xác nhận cuộc gọi").mtFont(.cardHeader).foregroundStyle(Color.ink); Spacer(); Hint(text: "Tỷ lệ XN · tỷ lệ hoàn") }
                 ForEach(rows) { r in
                     HStack(spacing: 10) {
                         Avatar(name: r.label, size: 30)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(r.label).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink).lineLimit(1)
-                            Text("đã XN \(Fmt.int(r.confirmed)) · không XN \(Fmt.int(r.failed)) · chuyển đi \(Fmt.int(r.sent))").font(.system(size: 10)).foregroundStyle(Color.inkSoft).lineLimit(1).minimumScaleFactor(0.75)
+                            Text(r.label).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1)
+                            Text("đã XN \(Fmt.int(r.confirmed)) · không XN \(Fmt.int(r.failed)) · chuyển đi \(Fmt.int(r.sent))").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1).minimumScaleFactor(0.75)
                         }
                         Spacer(minLength: 6)
                         VStack(alignment: .trailing, spacing: 1) {
-                            Text("XN \(Fmt.pct(r.confirmRate))").font(.system(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(Color.ink)
-                            Text("hoàn \(Fmt.pct(r.returnRate))").font(.system(size: 10, weight: .semibold)).monospacedDigit().foregroundStyle(returnTone(r.returnRate))
+                            Text("XN \(Fmt.pct(r.confirmRate))").mtFont(.caption).monospacedDigit().foregroundStyle(Color.ink)
+                            MTRateBadge(rate: r.returnRate, kind: .refund)
                         }
                     }
                     .padding(.vertical, 2)
                 }
                 if basis == .sent {
-                    Text("Đã XN, không XN, tỷ lệ XN theo ngày vào Chờ xác nhận; chuyển đi, tỷ lệ hoàn theo ngày gửi hàng.").font(.system(size: 9)).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    Text("Đã XN, không XN, tỷ lệ XN theo ngày vào Chờ xác nhận; chuyển đi, tỷ lệ hoàn theo ngày gửi hàng.").mtFont(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
     }
 
     @ViewBuilder private func reasons(_ d: API.VanDon) -> some View {
-        let top = Array(d.reasons.prefix(8))
+        let top = d.reasons
         if !top.isEmpty {
             let maxN = max(1, top.map(\.n).max() ?? 1)
             Panel {
-                HStack { Text("Lý do không xác nhận được").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.ink); Spacer(); Hint(text: "Thẻ \"VĐ: lý do\"") }
+                HStack { Text("Lý do không xác nhận được").mtFont(.cardHeader).foregroundStyle(Color.ink); Spacer(); Hint(text: "Thẻ \"VĐ: lý do\"") }
                 ForEach(top) { r in
                     VStack(alignment: .leading, spacing: 3) {
                         HStack {
-                            Text(r.reason).font(.system(size: 12)).foregroundStyle(Color.ink).lineLimit(1)
+                            Text(r.reason).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1)
                             Spacer()
-                            Text(Fmt.int(r.n)).font(.system(size: 12, weight: .bold)).monospacedDigit().foregroundStyle(Color.ink)
+                            Text(Fmt.int(r.n)).mtFont(.body).monospacedDigit().foregroundStyle(Color.ink)
                         }
                         Bar(value: r.n / maxN, tint: .bad, height: 5)
                     }
@@ -828,7 +1209,7 @@ struct VanDonView: View {
 
     @MainActor private func load() async {
         let key = loadKey, ticket = UUID(), unit = applied
-        generation = ticket; data = nil; error = nil; teamError = nil; explain = nil
+        generation = ticket; error = nil; teamError = nil; explain = nil
         loading = true; defer { if generation == ticket { loading = false } }
         let r = period.range, ids = pos.isEmpty ? [] : [pos]
         let scope = ScopeText.text(period: period, pos: pos, granted: granted)

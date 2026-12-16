@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import LocalAuthentication
 
 // Bảo mật riêng của app: khoá bằng Face ID / Touch ID, đổi mật khẩu, mã ứng dụng (TOTP), passkey, thiết bị tin cậy.
@@ -9,6 +10,15 @@ import LocalAuthentication
 /// phải Face ID / mật mã iPhone / mật khẩu MEGATECH mới xem tiếp. Không có công tắc tắt, không có thời gian chờ.
 /// Chỉ "inactive" thoáng qua (kéo trung tâm thông báo, hộp Face ID của chính app) thì không khoá, nhưng vẫn che số liệu (PrivacyCover).
 @Observable final class AppLock {
+    static let requireOnLaunchKey = "thp_require_faceid_launch"
+    /// E2.2 (anh Vũ 16/12/2026): Công tắc "Yêu cầu Face ID khi mở app", mặc định BẬT (true).
+    /// Muốn tắt phải xác nhận Face ID / PIN 1 lần. Tắt thì mở app vào thẳng dưới 2 giây (E2.3), không khoá lại khi vào nền,
+    /// nhưng màn đa nhiệm vẫn che mờ số liệu (PrivacyCover) và các thao tác nhạy cảm (đổi SĐT/email, đăng xuất máy khác) vẫn hỏi Face ID.
+    static var requireOnLaunch: Bool {
+        get { UserDefaults.standard.object(forKey: requireOnLaunchKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: requireOnLaunchKey) }
+    }
+
     var locked = false
     /// Trạng thái app hiện tại (màn khoá ở cửa sổ riêng đọc từ đây để biết lúc tự hỏi Face ID).
     private(set) var phase: ScenePhase = .active
@@ -17,23 +27,42 @@ import LocalAuthentication
     private(set) var backgrounds = 0
 
     init() {
-        // Bỏ cài đặt cũ (bản 0.3 trở về trước cho tắt khoá và chọn 2 phút chờ): người đã tắt cũng bị khoá lại.
         UserDefaults.standard.removeObject(forKey: "thp_lock")
         UserDefaults.standard.removeObject(forKey: "thp_lock_grace")
     }
     static var biometryName: String { Biometric.name }
-    /// Vào nền khi đang đăng nhập → khoá ngay, để cả ảnh chụp màn đa nhiệm cũng chỉ thấy màn khoá.
+    /// Bản thử "M Test" (bundle .test, chỉ bản Debug): bỏ khoá Face ID để Mac điều khiển qua Phản chiếu iPhone.
+    #if DEBUG
+    static let testBuild = Bundle.main.bundleIdentifier?.hasSuffix(".test") == true
+    #else
+    static let testBuild = false
+    #endif
+    /// Vào nền khi đang đăng nhập và đang bật "Yêu cầu Face ID khi mở app" → khoá ngay.
     func phaseChanged(_ p: ScenePhase, signedIn: Bool) {
         phase = p
         guard p == .background else { return }
         backgrounds += 1
-        if signedIn { locked = true }
+        if signedIn && !Self.testBuild && Self.requireOnLaunch { locked = true }
     }
     /// Mở khoá nếu từ lúc bắt đầu xác thực (`since` = backgrounds lúc đó) app chưa vào nền lần nào.
     @discardableResult func unlock(since: Int) -> Bool {
         guard backgrounds == since else { return false }
         locked = false
         return true
+    }
+
+    /// Xác thực bắt buộc cho thao tác nhạy cảm (tắt Face ID lúc mở app, xin đổi SĐT/email, đăng xuất thiết bị khác).
+    @MainActor static func verifySensitiveAction(_ reason: String) async -> Bool {
+        if Biometric.available {
+            if await Biometric.verify(reason) { return true }
+        }
+        if Biometric.hasPasscode {
+            return await Biometric.passcode(reason)
+        }
+        #if DEBUG
+        if DemoMode.isActive { return true }
+        #endif
+        return false
     }
 }
 
@@ -77,11 +106,12 @@ import LocalAuthentication
 /// Nội dung cửa sổ che: đang khoá → màn khoá; chỉ tạm rời app (màn đa nhiệm, trung tâm điều khiển) → màn che.
 struct CoverRoot: View {
     @Environment(AppLock.self) private var lock
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         ZStack {
             if lock.locked { LockScreen().transition(.opacity) } else { PrivacyCover().transition(.opacity) }
         }
-        .animation(.easeInOut(duration: 0.25), value: lock.locked)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: lock.locked)
     }
 }
 
@@ -95,6 +125,7 @@ struct LockScreen: View {
     @State private var feel: MascotMood?
     @State private var typing = false
     @State private var shakes = 0
+    @State private var initialBg = 0
 
     var body: some View {
         LoginShell(mood: feel ?? (typing ? .cover : .idle), shake: shakes) {
@@ -105,10 +136,9 @@ struct LockScreen: View {
             }
             .frame(maxWidth: .infinity).padding(.bottom, 4)
             UnlockControls(reason: "Mở khoá MEGATECH", buttonTitle: "Mở bằng \(Biometric.name)", autoStart: lock.phase == .active, unlocked: {
-                // Linh vật vui trong lúc màn khóa mờ đi; mở ngay, không chờ thêm nhịp nào (kế hoạch 1.2c).
-                // UnlockControls đã kiểm app chưa vào nền kể từ lúc hỏi Face ID.
+                // Linh vật vui trong lúc màn khóa mờ đi; mở ngay nếu app chưa vào nền kể từ lúc màn khóa hiện ra.
+                guard lock.unlock(since: initialBg) else { return }
                 feel = .happy
-                lock.unlock(since: lock.backgrounds)
             }, expired: { lock.locked = false; auth.expired() }, onEvent: { e in
                 switch e {
                 case .typing(let on): typing = on
@@ -120,6 +150,10 @@ struct LockScreen: View {
             Button("Đăng xuất") { Task { await auth.logout(); lock.locked = false } }
                 .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: 0xffb4a8)).frame(maxWidth: .infinity)
         }
+        .onAppear { initialBg = lock.backgrounds }
+        .onChange(of: lock.phase) { _, p in
+            if p == .active { initialBg = lock.backgrounds }
+        }
     }
 }
 
@@ -127,90 +161,129 @@ struct LockScreen: View {
 
 struct SecurityView: View {
     @Environment(AuthModel.self) private var auth
+    @AppStorage(AppLock.requireOnLaunchKey) private var requireFaceIDOnLaunch = true
     @State private var d: API.Security?
     @State private var error: String?
     @State private var sheet: Sheet?
     @State private var notice: String?
-    enum Sheet: String, Identifiable { case password, totpSetup, totpDisable; var id: String { rawValue } }
+    @State private var togglingFaceID = false
+    @State private var pinVerifyForToggle = false
+    enum Sheet: String, Identifiable { case password, pin, totpSetup, totpDisable; var id: String { rawValue } }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 PageTitle(title: "Bảo mật tài khoản", subtitle: "Tài khoản an toàn – Công việc luôn thông suốt")
                 if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Color.bad) }
-                if let notice { Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Color.good).font(.system(size: 12, weight: .semibold)).padding(10).background(Color.brandSoft, in: .rect(cornerRadius: 10)) }
-                ScanLoginRow()
+                if let notice { Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Color.good).mtFont(.body).padding(10).background(Color.brandSoft, in: .rect(cornerRadius: 10)) }
                 if let d {
                     let ok = d.mfaEnabled
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: ok ? "checkmark.shield.fill" : "exclamationmark.shield.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 40, height: 40).background(ok ? Color.good : Color.warn, in: .circle)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(ok ? "Tài khoản của bạn đang được bảo vệ tốt" : d.mfaRequired ? "Vai trò của bạn bắt buộc bật xác thực 2 bước" : "Tài khoản chưa bật xác thực 2 bước").font(.system(size: 13, weight: .bold)).foregroundStyle(Color.ink)
-                            Text(ok ? "Tiếp tục duy trì các cài đặt bảo mật để giữ an toàn dữ liệu của doanh nghiệp." : "Bật mã ứng dụng bên dưới; mỗi lần đăng nhập máy mới cần thêm mã 6 số.").font(.system(size: 10)).foregroundStyle(Color.inkSoft)
+                            Text(ok ? "Tài khoản của bạn đang được bảo vệ tốt" : d.mfaRequired ? "Vai trò của bạn bắt buộc bật xác thực 2 bước" : "Tài khoản chưa bật xác thực 2 bước").mtFont(.body).foregroundStyle(Color.ink)
+                            Text(ok ? "Tiếp tục duy trì các cài đặt bảo mật để giữ an toàn dữ liệu của doanh nghiệp." : "Bật mã ứng dụng bên dưới; mỗi lần đăng nhập máy mới cần thêm mã 6 số.").mtFont(.caption).foregroundStyle(Color.inkSoft)
                         }
                     }.padding(12).background((ok ? Color.good : Color.warn).opacity(0.1), in: .rect(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke((ok ? Color.good : Color.warn).opacity(0.25)))
 
-                    Text("Bảo vệ trên máy này").font(.system(size: 13, weight: .bold)).foregroundStyle(Color.ink)
-                    // Khoá app luôn bật (09/10/2026): không còn công tắc tắt hay chọn thời gian chờ.
+                    Text("Bảo vệ trên máy này").mtFont(.body).foregroundStyle(Color.ink)
                     Panel(padding: 12) {
-                        HStack(spacing: 10) {
-                            Image(systemName: Biometric.icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.blue).frame(width: 34, height: 34).background(Color.blue.opacity(0.12), in: .rect(cornerRadius: 9))
-                            VStack(alignment: .leading, spacing: 2) { Text("Khoá app bằng \(AppLock.biometryName)").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink); Text("Mở app và mỗi lần quay lại app đều phải \(AppLock.biometryName), mật mã iPhone hoặc mật khẩu MEGATECH; màn đa nhiệm luôn che số liệu").font(.system(size: 10)).foregroundStyle(Color.inkSoft) }
-                            Spacer()
-                            Text("Luôn bật").font(.system(size: 10, weight: .bold)).foregroundStyle(Color.good).padding(.horizontal, 8).padding(.vertical, 4).background(Color.good.opacity(0.12), in: .capsule)
+                        Toggle(isOn: Binding(
+                            get: { requireFaceIDOnLaunch },
+                            set: { wantOn in
+                                if wantOn {
+                                    requireFaceIDOnLaunch = true
+                                    notice = "Đã bật yêu cầu \(AppLock.biometryName) khi mở app."
+                                } else {
+                                    guard !togglingFaceID else { return }
+                                    Task { await confirmTurnOffFaceID() }
+                                }
+                            }
+                        )) {
+                            HStack(spacing: 10) {
+                                Image(systemName: Biometric.icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.info).frame(width: 44, height: 44).background(Palette.info.opacity(0.12), in: .rect(cornerRadius: MT.rCell))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Yêu cầu \(AppLock.biometryName) khi mở app").mtFont(.body).foregroundStyle(Color.ink)
+                                    Text(requireFaceIDOnLaunch
+                                         ? "Đang bật: mở app và quay lại từ nền đều hỏi \(AppLock.biometryName). Tắt để mở app vào thẳng dưới 2 giây."
+                                         : "Đang tắt: mở app vào thẳng ngay lập tức. Đổi SĐT/email hoặc đăng xuất máy khác vẫn hỏi \(AppLock.biometryName).")
+                                        .mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                }
+                            }
                         }
+                        .tint(Color.good)
                     }
 
-                    Text("Phương thức đăng nhập").font(.system(size: 13, weight: .bold)).foregroundStyle(Color.ink)
+                    Text("Phương thức đăng nhập").mtFont(.body).foregroundStyle(Color.ink)
                     VStack(spacing: 0) {
-                        MethodRow(icon: "faceid", tint: .blue, title: "Passkey (Face ID)", sub: d.passkeys.isEmpty ? "Chưa có passkey nào" : "\(d.passkeys.count) passkey · gỡ ở mục dưới", on: !d.passkeys.isEmpty)
+                        MethodRow(icon: "faceid", tint: Palette.info, title: "Passkey (Face ID)", sub: d.passkeys.isEmpty ? "Chưa có passkey nào" : "\(d.passkeys.count) passkey · gỡ ở mục dưới", on: !d.passkeys.isEmpty)
                         Divider().padding(.leading, 56)
                         Button { sheet = d.totpEnabled ? .totpDisable : .totpSetup } label: { MethodRow(icon: "lock.fill", tint: .good, title: "Xác thực 2 bước (2FA)", sub: d.totpEnabled ? "Mã ứng dụng đang bật · chạm để tắt" : "Bảo vệ tài khoản bằng mã xác thực · chạm để bật", on: d.totpEnabled) }.buttonStyle(.plain)
-                    }.background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
+                    }.background(Color.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke(Color.mtCardBorder)).cardShadow()
                     if !d.passkeys.isEmpty {
                         Panel(padding: 12) {
-                            Text("Passkey đã đăng ký").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.ink)
-                            ForEach(d.passkeys) { k in HStack { VStack(alignment: .leading, spacing: 1) { Text(k.name ?? "Passkey").font(.system(size: 12)); Text("Tạo \(Fmt.dateTime(k.created_at))").font(.system(size: 9)).foregroundStyle(Color.inkSoft) }; Spacer(); Button(role: .destructive) { Task { try? await API.removePasskey(id: k.id); await load() } } label: { Image(systemName: "trash").font(.system(size: 12)).foregroundStyle(Color.bad) } }.padding(.vertical, 4) }
-                            Text("Tạo passkey mới trong app cần tài khoản Apple Developer (liên kết tên miền).").font(.system(size: 9)).foregroundStyle(Color.inkSoft)
+                            Text("Passkey đã đăng ký").mtFont(.body).foregroundStyle(Color.ink)
+                            ForEach(d.passkeys) { k in HStack { VStack(alignment: .leading, spacing: 1) { Text(k.name ?? "Passkey").mtFont(.body); Text("Tạo \(Fmt.dateTime(k.created_at))").mtFont(.caption).foregroundStyle(Color.inkSoft) }; Spacer(); Button(role: .destructive) { Task { try? await API.removePasskey(id: k.id); await load() } } label: { Image(systemName: "trash").mtFont(.body).foregroundStyle(Color.bad) } }.padding(.vertical, 4) }
+                            Text("Tạo passkey mới trong app cần tài khoản Apple Developer (liên kết tên miền).").mtFont(.caption).foregroundStyle(Color.inkSoft)
                         }
                     }
 
                     SessionsSection(isOwner: auth.me?.role == "owner", notice: $notice)
                     if !d.devices.isEmpty {
                         SectionHead(title: "Máy tin cậy", action: "\(d.devices.count) máy")
-                        Text("Máy đã qua bước hai: đăng nhập lại trên các máy này không hỏi mã email. Gỡ để bắt xác minh lại.").font(.system(size: 10)).foregroundStyle(Color.inkSoft).padding(.top, -6)
+                        Text("Máy đã qua bước hai: đăng nhập lại trên các máy này không hỏi mã email. Gỡ để bắt xác minh lại.").mtFont(.caption).foregroundStyle(Color.inkSoft).padding(.top, -6)
                         VStack(spacing: 0) {
                             ForEach(Array(d.devices.prefix(8).enumerated()), id: \.element.id) { i, dev in
                                 HStack(spacing: 10) {
-                                    Image(systemName: devIcon(dev.user_agent)).font(.system(size: 14)).foregroundStyle(Color.ink).frame(width: 32, height: 32).background(Color.black.opacity(0.05), in: .rect(cornerRadius: 9))
+                                    Image(systemName: devIcon(dev.user_agent)).mtFont(.body).foregroundStyle(Color.ink).frame(width: 32, height: 32).background(Color.mtSurfaceCell, in: .rect(cornerRadius: MT.rCell))
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(short(dev.user_agent) + (dev.current ? " (máy này)" : "")).font(.system(size: 12, weight: dev.current ? .bold : .semibold)).foregroundStyle(Color.ink).lineLimit(1)
-                                        Text("Dùng gần nhất \(Fmt.ago(dev.last_used_at)) · hết hạn \(Fmt.day(dev.expires_at))").font(.system(size: 9)).foregroundStyle(Color.inkSoft)
+                                        Text("Dùng gần nhất \(Fmt.ago(dev.last_used_at)) · hết hạn \(Fmt.day(dev.expires_at))").mtFont(.caption).foregroundStyle(Color.inkSoft)
                                     }
                                     Spacer()
                                     Button { Task { try? await API.removeDevice(id: dev.id); await load() } } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 16)).foregroundStyle(Color.inkSoft) }.buttonStyle(.plain)
                                 }.padding(10)
                                 if i < min(8, d.devices.count) - 1 { Divider().padding(.leading, 52) }
                             }
-                        }.background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
+                        }.background(Color.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke(Color.mtCardBorder)).cardShadow()
                     }
                     VStack(spacing: 0) {
-                        Button { sheet = .password } label: { HStack(spacing: 10) { Image(systemName: "key.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink).frame(width: 26); Text("Đổi mật khẩu").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink); Spacer(); Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(Color.inkSoft) }.padding(12).contentShape(.rect) }.buttonStyle(.plain)
-                    }.background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
-                    HStack(alignment: .top, spacing: 10) { Image(systemName: "checkmark.shield.fill").font(.system(size: 16)).foregroundStyle(Color.good); VStack(alignment: .leading, spacing: 2) { Text("Dữ liệu của bạn được mã hóa và bảo vệ theo tiêu chuẩn quốc tế.").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.ink); Text("MEGATECH – An tâm để phát triển bền vững.").font(.system(size: 10)).foregroundStyle(Color.inkSoft) } }.padding(12).background(Color.brandSoft, in: .rect(cornerRadius: 12))
+                        Button { sheet = .password } label: { HStack(spacing: 10) { Image(systemName: "key.fill").mtFont(.body).foregroundStyle(Color.ink).frame(width: 26); Text("Đổi mật khẩu").mtFont(.body).foregroundStyle(Color.ink); Spacer(); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(12).contentShape(.rect) }.buttonStyle(.plain)
+                        Divider().padding(.leading, 48)
+                        Button { sheet = .pin } label: { HStack(spacing: 10) { Image(systemName: "number.square.fill").mtFont(.body).foregroundStyle(Palette.info).frame(width: 26); Text(AppPinStore.hasPin ? "Đổi mã PIN ứng dụng (6 số)" : "Thiết lập mã PIN ứng dụng (6 số)").mtFont(.body).foregroundStyle(Color.ink); Spacer(); Tag(text: AppPinStore.hasPin ? "Đã cài" : "Chưa cài", tone: AppPinStore.hasPin ? .green : .gray); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(12).contentShape(.rect) }.buttonStyle(.plain)
+                    }.background(Color.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke(Color.mtCardBorder)).cardShadow()
+                    HStack(alignment: .top, spacing: 10) { Image(systemName: "checkmark.shield.fill").font(.system(size: 16)).foregroundStyle(Color.good); VStack(alignment: .leading, spacing: 2) { Text("Dữ liệu của bạn được mã hóa và bảo vệ theo tiêu chuẩn quốc tế.").mtFont(.caption).foregroundStyle(Color.ink); Text("MEGATECH – An tâm để phát triển bền vững.").mtFont(.caption).foregroundStyle(Color.inkSoft) } }.padding(12).background(Color.brandSoft, in: .rect(cornerRadius: 12))
                 } else if error == nil { Skeleton(height: 70); Skeleton(height: 120); Skeleton(height: 200) }
             }.padding(16)
         }
-        .navigationTitle("Bảo mật").navigationBarTitleDisplayMode(.inline).brandNav()
+        .navigationTitle("Bảo mật tài khoản").navigationBarTitleDisplayMode(.inline).brandNav()
         .sheet(item: $sheet) { s in
             switch s {
             case .password: PasswordSheet { msg in notice = msg; Task { await relogin() } }
+            case .pin: PinSetupSheet { msg in notice = msg }
             case .totpSetup: TotpSetupSheet { notice = "Đã bật mã ứng dụng. Đăng nhập lại để tiếp tục."; Task { await relogin() } }
             case .totpDisable: TotpDisableSheet { notice = "Đã tắt mã ứng dụng. Đăng nhập lại để tiếp tục."; Task { await relogin() } }
             }
         }
+        .sheet(isPresented: $pinVerifyForToggle) {
+            PinVerifySheet(title: "Xác nhận tắt \(AppLock.biometryName)") {
+                requireFaceIDOnLaunch = false
+                notice = "Đã tắt yêu cầu \(AppLock.biometryName) khi mở app."
+            }
+        }
         .refreshable { await load() }
         .task { await load() }
+    }
+    @MainActor private func confirmTurnOffFaceID() async {
+        togglingFaceID = true
+        defer { togglingFaceID = false }
+        let ok = await AppLock.verifySensitiveAction("Xác nhận tắt yêu cầu \(AppLock.biometryName) khi mở app")
+        if ok {
+            requireFaceIDOnLaunch = false
+            notice = "Đã tắt yêu cầu \(AppLock.biometryName) khi mở app."
+        } else if AppPinStore.hasPin {
+            pinVerifyForToggle = true
+        }
     }
     @MainActor private func relogin() async { try? await Task.sleep(for: .seconds(1.2)); await auth.logout() }
     private func devIcon(_ ua: String?) -> String { guard let ua else { return "desktopcomputer" }; return ua.contains("iPhone") || ua.contains("MEGATECH-iOS") ? "iphone" : ua.contains("Macintosh") ? "laptopcomputer" : ua.contains("Android") ? "smartphone" : "desktopcomputer" }
@@ -230,9 +303,9 @@ struct MethodRow: View {
     let icon: String; let tint: Color; let title: String; let sub: String; let on: Bool
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(tint).frame(width: 34, height: 34).background(tint.opacity(0.12), in: .rect(cornerRadius: 9))
-            VStack(alignment: .leading, spacing: 2) { Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink); Text(sub).font(.system(size: 10)).foregroundStyle(Color.inkSoft).lineLimit(1) }
-            Spacer(); Tag(text: on ? "Đã bật" : "Chưa bật", tone: on ? .green : .gray); Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(Color.inkSoft)
+            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(tint).frame(width: 44, height: 44).background(tint.opacity(0.12), in: .rect(cornerRadius: MT.rCell))
+            VStack(alignment: .leading, spacing: 2) { Text(title).mtFont(.body).foregroundStyle(Color.ink); Text(sub).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1) }
+            Spacer(); Tag(text: on ? "Đã bật" : "Chưa bật", tone: on ? .green : .gray); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft)
         }.padding(12).contentShape(.rect)
     }
 }
@@ -276,7 +349,18 @@ struct TotpSetupSheet: View {
                     Section {
                         Text("1. Mở ứng dụng xác thực (Google Authenticator, Microsoft Authenticator, 1Password…) và thêm tài khoản bằng nút bên dưới hoặc nhập khoá thủ công.").font(.subheadline)
                         if let u = URL(string: s.uri) { Link(destination: u) { Label("Thêm vào ứng dụng xác thực", systemImage: "plus.app.fill") } }
-                        HStack { Text(s.secret).font(.system(.footnote, design: .monospaced)).textSelection(.enabled); Spacer(); Button { UIPasteboard.general.string = s.secret } label: { Image(systemName: "doc.on.doc") } }
+                        HStack {
+                            Text(s.secret).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
+                            Spacer()
+                            Button {
+                                UIPasteboard.general.setItems(
+                                    [[UIPasteboard.typeAutomatic: s.secret]],
+                                    options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)]
+                                )
+                            } label: {
+                                Image(systemName: "doc.on.doc")
+                            }
+                        }
                     } header: { Text("Khoá bí mật") }
                     Section {
                         TextField("Mã 6 số", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode).font(.title2.monospacedDigit())
@@ -335,20 +419,20 @@ struct SessionsSection: View {
     var body: some View {
         HStack {
             Text("Thiết bị đang đăng nhập").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.ink)
-            if let rows { Text("\(rows.count)").font(.system(size: 10, weight: .bold)).foregroundStyle(Color.inkSoft).padding(.horizontal, 6).padding(.vertical, 2).background(Color.black.opacity(0.06), in: .capsule) }
+            if let rows { Text("\(rows.count)").mtFont(.caption).foregroundStyle(Color.inkSoft).padding(.horizontal, 6).padding(.vertical, 2).background(Color.mtSurfaceCell, in: .capsule) }
             Spacer()
-            if isOwner { Toggle(isOn: $all) { Text("Mọi tài khoản").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.inkSoft) }.toggleStyle(.switch).tint(.good).fixedSize() }
+            if isOwner { Toggle(isOn: $all) { Text("Mọi tài khoản").mtFont(.caption).foregroundStyle(Color.inkSoft) }.toggleStyle(.switch).tint(.good).fixedSize() }
         }
-        if let error { Label(error, systemImage: "wifi.exclamationmark").font(.system(size: 12)).foregroundStyle(Color.bad) }
+        if let error { Label(error, systemImage: "wifi.exclamationmark").mtFont(.body).foregroundStyle(Color.bad) }
         if let rows {
             if all {
                 let groups = Dictionary(grouping: rows, by: \.userId).map { ($0.key, $0.value) }.sorted { ($0.1.first?.name ?? "") < ($1.1.first?.name ?? "") }
                 ForEach(groups, id: \.0) { _, list in
                     HStack(spacing: 8) {
                         Avatar(name: list.first?.name ?? "?", size: 24)
-                        Text(list.first?.name ?? list.first?.email ?? "Người dùng").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.ink)
-                        Text(list.first?.email ?? "").font(.system(size: 10)).foregroundStyle(Color.inkSoft).lineLimit(1)
-                        Spacer(); Text("\(list.count) máy").font(.system(size: 10, weight: .semibold)).foregroundStyle(Color.inkSoft)
+                        Text(list.first?.name ?? list.first?.email ?? "Người dùng").mtFont(.body).foregroundStyle(Color.ink)
+                        Text(list.first?.email ?? "").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
+                        Spacer(); Text("\(list.count) máy").mtFont(.caption).foregroundStyle(Color.inkSoft)
                     }.padding(.top, 4)
                     card(list)
                 }
@@ -357,7 +441,7 @@ struct SessionsSection: View {
                 if rows.contains(where: { !$0.current }) {
                     Button { confirmOthers = true } label: {
                         HStack(spacing: 8) { Image(systemName: "rectangle.portrait.and.arrow.right"); Text("Đăng xuất mọi máy khác") }
-                            .font(.system(size: 13, weight: .bold)).foregroundStyle(Color.bad).frame(maxWidth: .infinity).padding(.vertical, 11)
+                            .mtFont(.body).foregroundStyle(Color.bad).frame(maxWidth: .infinity).padding(.vertical, 11)
                             .background(Color.card, in: .rect(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.bad.opacity(0.35)))
                     }.buttonStyle(.plain)
                 }
@@ -366,7 +450,13 @@ struct SessionsSection: View {
         Color.clear.frame(height: 0)
             .task(id: all) { await load() }
             .confirmationDialog("Đăng xuất mọi máy khác? Các máy đó phải đăng nhập lại.", isPresented: $confirmOthers, titleVisibility: .visible) {
-                Button("Đăng xuất mọi máy khác", role: .destructive) { Task { do { try await API.revokeOtherSessions(); notice = "Đã đăng xuất mọi máy khác." } catch { self.error = error.localizedDescription }; await load() } }
+                Button("Đăng xuất mọi máy khác", role: .destructive) {
+                    Task {
+                        guard await AppLock.verifySensitiveAction("Xác nhận đăng xuất mọi thiết bị khác") else { return }
+                        do { try await API.revokeOtherSessions(); notice = "Đã đăng xuất mọi máy khác." } catch { self.error = error.localizedDescription }
+                        await load()
+                    }
+                }
             }
             .confirmationDialog(revoking.map { "Đăng xuất \($0.device)?" } ?? "", isPresented: Binding(get: { revoking != nil }, set: { if !$0 { revoking = nil } }), titleVisibility: .visible) {
                 Button("Đăng xuất máy đó", role: .destructive) { if let r = revoking { Task { await revoke(r) } } }
@@ -377,24 +467,24 @@ struct SessionsSection: View {
             ForEach(Array(list.enumerated()), id: \.element.id) { i, s in
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: icon(s)).font(.system(size: 15, weight: .semibold)).foregroundStyle(s.current ? Color.good : Color.ink).frame(width: 36, height: 36)
-                        .background((s.current ? Color.good : Color.black).opacity(s.current ? 0.12 : 0.05), in: .rect(cornerRadius: 10))
+                        .background(s.current ? Color.mtSuccessBg : Color.mtSurfaceCell, in: .rect(cornerRadius: 10))
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
-                            Text(s.device).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink).lineLimit(1)
+                            Text(s.device).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1)
                             if s.current { Tag(text: "Máy này", tone: .green) }
                         }
                         if let m = s.methodLabel { Tag(text: m, tone: .gray) }
-                        Text([s.place, s.ip, "lần cuối " + (Ago.text(s.lastSeenAt) ?? "—")].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 10)).foregroundStyle(Color.inkSoft).lineLimit(2)
+                        Text([s.place, s.ip, "lần cuối " + (Ago.text(s.lastSeenAt) ?? "—")].compactMap { $0 }.joined(separator: " · ")).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(2)
                     }
                     Spacer(minLength: 4)
                     if !s.current {
-                        Button { revoking = s } label: { Text("Đăng xuất").font(.system(size: 11, weight: .bold)).foregroundStyle(Color.bad).padding(.horizontal, 9).padding(.vertical, 6).background(Color.bad.opacity(0.08), in: .capsule) }.buttonStyle(.plain)
+                        Button { revoking = s } label: { Text("Đăng xuất").mtFont(.caption).foregroundStyle(Color.bad).padding(.horizontal, 9).padding(.vertical, 6).background(Color.bad.opacity(0.08), in: .capsule) }.buttonStyle(.plain)
                     }
                 }.padding(12)
                 if i < list.count - 1 { Divider().padding(.leading, 58) }
             }
-            if list.isEmpty { Text("Không có phiên nào.").font(.system(size: 12)).foregroundStyle(Color.inkSoft).padding(12) }
-        }.background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
+            if list.isEmpty { Text("Không có phiên nào.").mtFont(.body).foregroundStyle(Color.inkSoft).padding(12) }
+        }.background(Color.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke(Color.mtCardBorder)).cardShadow()
     }
     private func icon(_ s: API.LoginSession) -> String {
         switch s.client {
@@ -405,10 +495,117 @@ struct SessionsSection: View {
     }
     @MainActor private func revoke(_ s: API.LoginSession) async {
         revoking = nil
+        guard await AppLock.verifySensitiveAction("Xác nhận đăng xuất thiết bị \(s.device)") else { return }
         do { try await API.revokeSession(id: s.id); notice = "Đã đăng xuất \(s.device)." } catch { self.error = error.localizedDescription }
         await load()
     }
     @MainActor private func load() async {
         do { rows = try await API.sessions(all: all && isOwner); error = nil } catch { self.error = error.localizedDescription }
+    }
+}
+
+/// Sheet cài đặt / đổi mã PIN 6 số riêng của app (lưu băm PBKDF2-HMAC-SHA256 trong Keychain).
+struct PinSetupSheet: View {
+    let done: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var current = ""
+    @State private var next = ""
+    @State private var again = ""
+    @State private var error: String?
+    private let hadPin = AppPinStore.hasPin
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if hadPin {
+                    Section("Mã PIN hiện tại") {
+                        SecureField("Nhập 6 chữ số hiện tại", text: $current)
+                            .keyboardType(.numberPad)
+                            .onChange(of: current) { _, v in current = String(v.filter(\.isNumber).prefix(6)) }
+                    }
+                }
+                Section(hadPin ? "Mã PIN mới (6 chữ số)" : "Tạo mã PIN mới (6 chữ số)") {
+                    SecureField("Mã PIN 6 số", text: $next)
+                        .keyboardType(.numberPad)
+                        .onChange(of: next) { _, v in next = String(v.filter(\.isNumber).prefix(6)) }
+                    SecureField("Nhập lại mã PIN 6 số", text: $again)
+                        .keyboardType(.numberPad)
+                        .onChange(of: again) { _, v in again = String(v.filter(\.isNumber).prefix(6)) }
+                }
+                if let error {
+                    Text(error).font(.caption).foregroundStyle(Color.bad)
+                }
+                Section {
+                    Text("Mã PIN dùng để xác nhận nhanh khi tắt yêu cầu \(AppLock.biometryName) hoặc gửi yêu cầu đổi SĐT/email. PIN được băm PBKDF2-SHA256 trong Keychain trên máy này.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle(hadPin ? "Đổi mã PIN" : "Thiết lập mã PIN")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Hủy") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Lưu") { save() }
+                        .disabled(next.count != 6 || next != again || (hadPin && current.count != 6))
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func save() {
+        if hadPin && !AppPinStore.verify(pin: current) {
+            error = "Mã PIN hiện tại chưa đúng."
+            return
+        }
+        guard AppPinStore.save(pin: next) else {
+            error = "Không lưu được mã PIN. Thử lại."
+            return
+        }
+        dismiss()
+        done(hadPin ? "Đã đổi mã PIN ứng dụng." : "Đã thiết lập mã PIN ứng dụng.")
+    }
+}
+
+struct PinVerifySheet: View {
+    let title: String
+    let verified: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var pin = ""
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Nhập mã PIN ứng dụng (6 số)") {
+                    SecureField("6 chữ số", text: $pin)
+                        .keyboardType(.numberPad)
+                        .onChange(of: pin) { _, v in
+                            pin = String(v.filter(\.isNumber).prefix(6))
+                            error = nil
+                        }
+                }
+                if let error {
+                    Text(error).font(.caption).foregroundStyle(Color.bad)
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Hủy") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Xác nhận") {
+                        if AppPinStore.verify(pin: pin) {
+                            dismiss()
+                            verified()
+                        } else {
+                            error = "Mã PIN chưa đúng."
+                        }
+                    }
+                    .disabled(pin.count != 6)
+                }
+            }
+        }
+        .presentationDetents([.height(260)])
     }
 }
