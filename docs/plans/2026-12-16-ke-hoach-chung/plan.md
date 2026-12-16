@@ -656,3 +656,15 @@ Mỗi đợt xong khi:
 - Không đổi 5 tab dưới của app.
 - Không gọi video.
 - Không dịch tin.
+
+## E5. Tắt giao việc ở bot Zalo (anh 16/12 20h43, "Ok làm luôn" 20h44)
+- Tổ web tổng làm. Mức tắt đang theo phương án em đề xuất (anh có thể đổi trên thẻ): tắt lệnh giao việc + nhắc quá hạn + nhắc họp; GIỮ báo cáo theo giờ, cảnh báo, đặt KPI qua bot, sổ nhắc việc của sếp.
+- Thêm công tắc `zalo_giao_viec_v1` trong `app_settings` (`{ "bat": false }`), có nút gạt ở Giao việc → Zalo, chỉ chủ hệ thống đổi. Chưa có khoá thì coi là TẮT.
+- Khi tắt:
+  - `lib/zalo/zalo-work.ts`: các lệnh việc (việc của tôi, việc tuần này, nhận/đang làm/xong/chưa xong việc, ghi chú việc, đi họp, giao việc, nhân viên, thêm nhân viên) trả 1 câu "Tính năng giao việc qua Zalo đã tắt." và không ghi gì; tin hướng dẫn bỏ các dòng lệnh việc.
+  - `lib/zalo/zalo-tick.ts`: không gửi nhắc việc quá hạn, tới hạn, nhắc họp cho bất kỳ ai, kể cả người đang tick mục đó.
+  - Web tạo việc mới không gửi tin Zalo cho người nhận.
+- Không xoá việc, họp, tin đã lưu. Không đổi bảng dữ liệu, không migration. Bật lại bằng công tắc.
+- Test: công tắc tắt thì từng lệnh trả câu báo tắt và không tạo việc; tick không gửi nhắc; báo cáo, KPI, sổ nhắc việc vẫn chạy như cũ. Bật lại thì như trước.
+- Bàn giao: ảnh trước/sau nút gạt và tin bot trả lời (số ảo). Đầu não kiểm, PC lên ngoài giờ báo cáo.
+
