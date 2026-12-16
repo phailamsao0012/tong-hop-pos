@@ -51,13 +51,6 @@ Sheet tham khảo anh gửi trước đây chưa tìm lại được; tạm làm
    - **Cách làm trong plan:** mặc định dùng **huy hiệu chữ viết tắt tô theo màu nhận diện của hãng** (anh chốt 17h17: "chữ J&T thì dùng màu đỏ của họ"): J&T đỏ, Viettel Post đỏ, Shopee Express cam, GHN cam, GHTK xanh lá, Khác xám. Chữ dùng phông của app, không vẽ lại hình logo. Hai hãng trùng tông (J&T và VTP cùng đỏ, SPX và GHN cùng cam) vẫn phân biệt được nhờ chữ viết tắt. Bên làm lấy mã màu gần với màu hãng, ghi bảng màu trong bàn giao; nền tối chỉnh độ sáng cho dễ đọc. Mã app để sẵn chỗ thay bằng logo thật: khi anh xin được file logo + lời đồng ý (email) của hãng nào thì bật logo hãng đó, lưu email làm bằng chứng.
    - Không tải logo từ mạng về dùng.
 
-## S4. Bỏ viền màu trên thẻ (anh 16/12 17h18, ảnh "Theo bộ phận")
-
-- Các thẻ Marketing / Sale / CSKH / Vận đơn ở Tổng quan đang có **dải viền màu trên đầu thẻ** (nâu, cam, xanh dương...). **Bỏ hết** (anh đã nhắc một lần: "bỏ bớt cái viền đỏ cho đỡ vibe code"). Thẻ chỉ còn nền trắng, bo góc, bóng rất nhẹ.
-- Áp cho **mọi thẻ trong app**: không viền màu trên đầu, không vạch màu bên trái, không viền màu quanh thẻ. Màu chỉ dùng cho trạng thái (đỏ khi dưới ngưỡng, xanh khi đạt) ở huy hiệu nhỏ hoặc con số, và 1 màu nhấn xanh lá logo.
-- Biểu tượng bộ phận dùng 1 màu (xanh lá logo hoặc xám đậm), không mỗi bộ phận một màu.
-- Trước khi nộp, bên làm soát lại toàn app, liệt kê trong bàn giao mọi chỗ đã gỡ viền.
-
 ## Cách kiểm
 - Mở Xếp hạng Marketer, Sale, CSKH, Vận đơn: mỗi dòng 1 tên, không có dòng team, có vạch giữa các hàng.
 - Chọn kỳ có chi phí trên web (vd tháng này): cột Chi phí QC khớp số web cùng kỳ, cùng POS.
