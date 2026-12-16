@@ -18,12 +18,13 @@ export function apnsJwt(cfg: Pick<ApnsConfig, 'keyPem' | 'keyId' | 'teamId'>, no
   return `${head}.${body}.${b64url(sig)}`;
 }
 
-/** Nội dung thông báo: tiêu đề = tên phòng (1-1: tên người gửi), thân = "Tên: tin" / "đã gửi 1 ảnh" / "đã gửi 1 tệp". */
-export function apnsPayload(input: { roomName: string; direct: boolean; fromName: string; text?: string; fileKind?: 'anh' | 'tep'; badge: number; roomId: string; msgId: string; summary?: string }) {
-  // summary: dòng ngắn thay nội dung (tin Hệ thống, vd "Báo cáo 12h").
+/** Nội dung thông báo: tiêu đề = tên phòng (1-1: tên người gửi; thẻ ZBS S6.3: tiêu đề thẻ), thân = 1–2 dòng số chính, KHÔNG chứa SĐT hay tên khách. */
+export function apnsPayload(input: { roomName: string; direct: boolean; fromName: string; text?: string; fileKind?: 'anh' | 'tep'; badge: number; roomId: string; msgId: string; summary?: string; titleOverride?: string }) {
+  // summary: dòng ngắn thay nội dung (tin Hệ thống / thẻ ZBS S6.3, vd "Đơn chuyển đi: 102 đơn · DS: 238,4 tr").
   const what = input.summary ? input.summary.slice(0, 180) : input.text ? input.text.slice(0, 180) : input.fileKind === 'anh' ? 'đã gửi 1 ảnh' : 'đã gửi 1 tệp';
-  const body = input.direct ? what : `${input.fromName}: ${what}`;
-  return { aps: { alert: { title: input.direct ? input.fromName : input.roomName, body }, badge: input.badge, sound: 'default', 'thread-id': input.roomId, 'mutable-content': 1 }, roomId: input.roomId, msgId: input.msgId };
+  const body = input.titleOverride ? what : input.direct ? what : `${input.fromName}: ${what}`;
+  const title = input.titleOverride ? input.titleOverride.slice(0, 100) : input.direct ? input.fromName : input.roomName;
+  return { aps: { alert: { title, body }, badge: input.badge, sound: 'default', 'thread-id': input.roomId, 'mutable-content': 1 }, roomId: input.roomId, msgId: input.msgId };
 }
 
 /** Ngày 1/1/2001 (mốc của Date trong Swift): ContentState.updatedAt giải mã mặc định theo số giây từ mốc này. */
