@@ -38,6 +38,19 @@ Tách khỏi kế hoạch chung theo lời anh 16h49 "plan mới để sửa nh�
 - Luật gọi tên: không dùng chữ "bán", "chốt", "doanh thu" cho Vận đơn.
 - Các mục đề xuất thêm trước đó (dải bước đơn, đơn đang kẹt, theo loại đơn) xếp xuống dưới 2 bảng trên, làm sau nếu anh muốn.
 
+### S3b. Vận đơn làm đàng hoàng theo từng đơn vị vận chuyển (anh 16/12 17h13)
+
+Sheet tham khảo anh gửi trước đây chưa tìm lại được; tạm làm theo báo cáo Vận đơn hiện giờ (mục trên), có sheet thì sửa sau.
+
+1. **Rõ đơn từ đơn vị vận chuyển (ĐVVC) nào.** Web đang nhận ra 6 nhóm từ đơn Pancake: Viettel Post (VTP), Shopee Express (SPX), J&T, GHN, GHTK, Khác (`lib/reports/van-don-carriers.ts`). Mỗi ĐVVC là 1 thẻ: tên + dấu nhận diện, đơn chuyển đi, doanh số chuyển đi, đang giao, đã nhận, hoàn, huỷ, tỉ lệ hoàn (từ 7% đỏ), phần trăm trên tổng đơn. Bấm thẻ ra trang riêng ĐVVC đó: số theo ngày, theo dự án, danh sách đơn.
+2. Trong danh sách đơn và Chi tiết đơn: luôn hiện ĐVVC (dấu nhận diện + tên) và mã vận đơn; bấm mã vận đơn thì chép mã.
+3. Nhóm "Khác" liệt kê tên gốc trên Pancake để soát, không gộp mù.
+4. **Logo ĐVVC** (Đầu não trả lời, không phải tư vấn luật sư):
+   - Logo là nhãn hiệu đã đăng ký của từng hãng. **Không mất phí** để dùng, nhưng **cần hãng cho phép** nếu dùng chính thức; hãng thường chỉ cấp bộ nhận diện cho đối tác có hợp đồng.
+   - Dùng logo chỉ để chỉ "đơn này đi hãng nào" trong app nội bộ thì rủi ro thấp, nhưng khi đưa app lên App Store, Apple có thể đòi giấy cho phép dùng nhãn hiệu bên thứ ba (mục 5.2 quy định duyệt app).
+   - **Cách làm trong plan:** mặc định dùng **huy hiệu chữ viết tắt trên nền màu trung tính** (VTP, SPX, J&T, GHN, GHTK), không dùng logo, không nhái màu/kiểu chữ của hãng. Mã app để sẵn chỗ thay bằng logo thật: khi anh xin được file logo + lời đồng ý (email) của hãng nào thì bật logo hãng đó, lưu email làm bằng chứng.
+   - Không tải logo từ mạng về dùng.
+
 ## Cách kiểm
 - Mở Xếp hạng Marketer, Sale, CSKH, Vận đơn: mỗi dòng 1 tên, không có dòng team, có vạch giữa các hàng.
 - Chọn kỳ có chi phí trên web (vd tháng này): cột Chi phí QC khớp số web cùng kỳ, cùng POS.
