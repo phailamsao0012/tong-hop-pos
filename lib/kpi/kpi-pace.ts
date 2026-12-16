@@ -18,6 +18,13 @@ export function paceDays(month: string, today: string, daysInMonth: number) {
   return month === cur ? Number(today.slice(8, 10)) : month < cur ? daysInMonth : 0;
 }
 
+/** KPI thực tế (sếp đề nghị, anh Vũ chọn 16/12/2026): phần KPI tháng phải có đến hôm nay = KPI tháng × số ngày đã qua (tính cả hôm nay) ÷ số ngày
+ *  của tháng. Đúng bằng paceTarget của kpiPace, nên So tiến độ = Đã đạt − KPI thực tế. Chưa đặt KPI (0 / null) thì null. */
+export function kpiActual(goal: number | null | undefined, month: string, today: string, daysInMonth: number): number | null {
+  if (!goal || !(goal > 0)) return null;
+  return goal / daysInMonth * Math.max(0, Math.min(paceDays(month, today, daysInMonth), daysInMonth));
+}
+
 /** Triệu, một số lẻ: 527.692 → "0,5 tr", 3.000.000 → "3 tr". */
 export const millions = (n: number) => n >= 1e9 ? `${(n / 1e9).toFixed(2).replace('.', ',')} tỷ` : `${(Math.round(n / 1e5) / 10).toLocaleString('vi-VN')} tr`;
 /** "+3 tr" / "−2 tr" / "0": chênh lệch ngắn gọn, dấu trừ là dấu trừ thật. */
