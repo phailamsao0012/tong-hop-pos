@@ -24,17 +24,19 @@ Tách khỏi kế hoạch chung theo lời anh 16h49 "plan mới để sửa nh�
   - Ai thấy tab: người thuộc CSKH và cấp quản lý (Mentor/Leader CSKH, Giám đốc, Chủ hệ thống). Người Sale/MKT không có quyền CSKH thì không hiện tab này (thanh dưới còn 4 tab).
 - **Tìm KHÔNG phải tab** (anh 17h00): là **1 biểu tượng kính lúp ở thanh trên cùng**, có ở mọi tab. Bấm vào mới xổ ra thanh tìm kiếm: tìm khách/đơn theo số điện thoại, tên, mã đơn, mã vận đơn; kết quả theo quyền POS và cấp bậc. Dùng chung đường tìm `/api/app/khach-tim`.
 
-## S3. Tab "Vận hành" đổi thành "Vận đơn" (anh 16/12 16h58)
+## S3. Tab "Vận hành" đổi thành "Vận đơn" (anh 16/12 16h58, 17h06)
 
-- Đổi tên tab và mọi chữ "Vận hành" thành **"Vận đơn"**. Sửa lại cấu trúc bên trong cho đúng nghĩa vận đơn. **Chờ anh nói nốt ý** ("vận đơn thì phải ..." anh gõ dở). Đề xuất của Đầu não, theo quy tắc gọi tên số của web (không gọi là bán hàng, chốt hay doanh thu):
-  1. Đầu trang: **Đơn chuyển đi** và **Doanh số chuyển đi** của kỳ, so kỳ trước.
-  2. Dải bước: Đơn vào Chờ xác nhận → Đã xác nhận → Đang giao → Giao thành công → Hoàn → Huỷ. Bấm bước nào ra danh sách đơn bước đó.
-  3. Tỉ lệ hoàn (từ 7% đỏ), tỉ lệ huỷ (từ 5% đỏ), theo POS và theo sản phẩm.
-  4. Đơn cần xử lý: chờ xác nhận quá lâu, đang giao quá hạn, hoàn chưa đối soát.
-  5. Theo hãng vận chuyển: số đơn, tỉ lệ giao thành công, thời gian giao trung bình.
-  6. Người lên đơn: số đơn chuyển đi, tỉ lệ hoàn/huỷ của từng người.
-  7. Theo loại đơn như web (Oxy, SK + GK, Gentadox, Vita Plus, Mega Green, Khác), tách Sale/CSKH, lọc theo team MKT. Lấy từ API Vận đơn của web, app không tự chia.
-- Giữ luật cũ của anh (10/10): Vận đơn không dùng chữ "bán", "chốt", "doanh thu"; số chuyển đi tính theo ngày gửi hàng (đọc `sentBasis` từ API web, app không tự tính).
+Đổi tên tab và mọi chữ "Vận hành" thành **"Vận đơn"**. Nội dung làm **đúng như ảnh báo cáo Vận đơn 17h gửi Zalo và trang Vận đơn trên web** (anh 17h06). Hình mẫu (số ảo): Artifact JqXaHcJddg6AMoYWwx41Uw. Nguồn: `app/zalo-boss-image.tsx` (ShipMonthPage, ShipPage), `app/van-don-view.tsx`; số lấy từ API web `/api/reports/van-don` và `/api/reports/chuyen-hom-nay`, app không tự tính.
+
+1. Thanh kỳ: Hôm nay · Hôm qua · 7 ngày · Tháng này.
+2. 4 ô đầu: **Đơn xuất đi (tháng)**, **DS chuyển đi (tháng)**, **Hôm nay 0h–giờ hiện tại** (đơn xuất đi), **Hoàn / Hủy (tháng)** kèm % (hoàn từ 7% đỏ, huỷ từ 5% đỏ).
+3. Bảng **THEO DỰ ÁN · từ ngày 1**: Dự án | Sale | CSKH | (Khác nếu có) | Tổng đơn | DS chuyển đi; dòng Tổng đậm. Sale/CSKH theo người lên đơn.
+4. Bảng **THEO HÃNG · từ ngày 1**: Hãng | Đơn xuất đi | Đã nhận | Hoàn | Hủy (trạng thái hiện tại).
+5. Khi xem kỳ ngày: bảng THEO HÃNG VẬN CHUYỂN: Hãng | Đơn chuyển đi | Doanh số chuyển đi | Phần đơn.
+6. Bấm vào số nào ra danh sách đơn của số đó (giữ kỳ, POS), mở Chi tiết đơn theo bảng quyền E1.
+7. Dòng chú thích cuối như ảnh: đơn xuất đi = đơn giao cho hãng lần đầu trong tháng (theo ngày chuyển đi), số riêng của Vận đơn, không cộng vào doanh thu.
+- Luật gọi tên: không dùng chữ "bán", "chốt", "doanh thu" cho Vận đơn.
+- Các mục đề xuất thêm trước đó (dải bước đơn, đơn đang kẹt, theo loại đơn) xếp xuống dưới 2 bảng trên, làm sau nếu anh muốn.
 
 ## Cách kiểm
 - Mở Xếp hạng Marketer, Sale, CSKH, Vận đơn: mỗi dòng 1 tên, không có dòng team, có vạch giữa các hàng.
