@@ -12,7 +12,8 @@ import { CskhFocusBar, useCskhFocus } from './cskh-focus';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { PosBadge } from './pos-badge';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { ChevronRight, Database, FileDown, PhoneCall, Users } from 'lucide-react';
+import { Database, FileDown, History, PhoneCall, Users } from 'lucide-react';
+import { hasMixedDept } from '@/lib/shared/mixed-dept';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -173,6 +174,8 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
     toggle: (k: string) => { if (k === callSort) setCallDesc((d) => !d); else { setCallSort(k as CallSort); setCallDesc(k !== 'name'); } },
     mark: () => '',
   };
+  // Cột Bộ phận chỉ hiện khi bảng trộn nhiều bộ phận (16/12/2026).
+  const mixedDept = hasMixedDept(rows);
   const departments = ([...new Set((report?.staff ?? []).map((s) => s.department).filter(Boolean))] as string[]).sort((a, b) => a.localeCompare(b, 'vi'));
   const totals = rows.reduce((a, s) => ({ notes: a.notes + s.notes, calls: a.calls + s.calls, reached: a.reached + s.reached, knm: a.knm + s.knm, flags: a.flags + s.flags, customers: a.customers + s.customers, orders: a.orders + s.orders, net: a.net + s.net, assigned: a.assigned + s.assigned, hours: a.hours.map((n, i) => n + (s.hours[i] ?? 0)) }),
     { notes: 0, calls: 0, reached: 0, knm: 0, flags: 0, customers: 0, orders: 0, net: 0, assigned: 0, hours: Array.from({ length: DAI_GIO_SO_O }, () => 0) });
@@ -302,7 +305,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                     <tr>
                       <Th className="w-6">#</Th>
                       <SortTh k="name" label="Nhân viên" sort={staffSort} align="left" />
-                      <Th className="hidden min-[137.5rem]:table-cell">Bộ phận</Th>
+                      {mixedDept && <Th className="hidden min-[137.5rem]:table-cell">Bộ phận</Th>}
                       <Th className="n hidden min-[137.5rem]:table-cell">Ngày có gọi</Th>
                       <SortTh k="calls" label="Cuộc gọi" sort={staffSort} />
                       <SortTh k="reached" label="Gọi được" full="Gọi được · % nghe máy" sort={staffSort} />
@@ -326,8 +329,11 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                         <tr key={s.authorId || 'none'} tabIndex={0} aria-selected={on} onClick={() => void openHistory(s)} onKeyDown={rowKeys(() => void openHistory(s))}
                           className={`cursor-pointer focus-visible:-outline-offset-2 ${on ? '[&>td]:bg-tint-2' : ''}`}>
                           <td className="num text-[11px] text-ink-4">{i + 1}</td>
-                          <td className="font-medium text-ink"><span className="flex min-w-0 items-center gap-2"><span className="block max-w-[10rem] truncate min-[137.5rem]:max-w-[14rem]" title={s.name}><StaffName id={s.authorId} name={s.name}/></span><HoverReveal className="hidden min-[137.5rem]:inline-flex"><span className="btn sm">Lịch sử<ChevronRight size={12} /></span></HoverReveal></span></td>
-                          <td className="mut hidden text-xs min-[137.5rem]:table-cell">{s.department ?? '—'}</td>
+                          <td className="min-w-[12rem] font-medium text-ink">
+                            {/* Tên hiện đủ (anh Vũ 16/12/2026 "sao tên bị cắt"): không cắt, màn hẹp thì xuống dòng; nút Lịch sử thành icon nhỏ sau tên, không che tên. */}
+                            <span className="flex items-start gap-1.5"><span className="min-w-0 leading-snug [overflow-wrap:anywhere]" title={s.name}><StaffName id={s.authorId} name={s.name}/></span><HoverReveal className="mt-px shrink-0"><span className="grid size-5 place-items-center rounded-[5px] text-ink-3" title="Lịch sử cuộc gọi"><History size={13} aria-hidden="true" /></span></HoverReveal></span>
+                          </td>
+                          {mixedDept && <td className="mut hidden text-xs min-[137.5rem]:table-cell">{s.department ?? '—'}</td>}
                           <td className="n hidden min-[137.5rem]:table-cell">{s.activeDays}</td>
                           <td className="n" title={`${vi.format(s.notes)} ghi chú`}>{vi.format(s.calls)}</td>
                           <td className="n leading-tight"><div>{vi.format(s.reached)}</div><div className="text-[11px] font-normal text-ink-3" title="% nghe máy = gọi được ÷ tổng cuộc">{pctText(tiLeNgheMay(s.reached, s.calls))}</div></td>
@@ -352,7 +358,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                     <tr>
                       {/* Ô tổng không để trống (luật a11y): gộp cột bằng colSpan, mỗi ô có chữ. Nhóm ẩn dưới 137.5rem gộp riêng để cột vẫn thẳng. */}
                       <td colSpan={2}>Tổng · {vi.format(rows.length)} người</td>
-                      <td colSpan={2} className="mut hidden text-xs min-[137.5rem]:table-cell">{vi.format(days.length)} ngày</td>
+                      <td colSpan={mixedDept ? 2 : 1} className="mut hidden text-xs min-[137.5rem]:table-cell">{vi.format(days.length)} ngày</td>
                       <td className="n">{vi.format(totals.calls)}</td>
                       <td className="n leading-tight"><div>{vi.format(totals.reached)}</div><div className="text-[11px] font-normal text-ink-3">{pctText(tiLeNgheMay(totals.reached, totals.calls))}</div></td>
                       <td className="n leading-tight"><div>{vi.format(totals.knm)}</div><div className={`text-[11px] font-normal ${totals.flags ? 'text-bad' : 'text-ink-4'}`}>{vi.format(totals.flags)} cần soi</div></td>

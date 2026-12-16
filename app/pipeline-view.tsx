@@ -1,6 +1,7 @@
 'use client';
 
 // Vận hành đơn theo nhân viên: từ đơn chốt → xuất kho → gửi hàng → đã nhận / hoàn / hủy, giống bảng kho làm tay.
+import { hasMixedDept } from '@/lib/shared/mixed-dept';
 import { usePosIds } from './pos-store';
 import { usePeriod } from './period-store';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -115,6 +116,8 @@ export function PipelineView() {
 
   const period = `${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`;
 
+  // Cột Bộ phận chỉ hiện khi bảng trộn nhiều bộ phận (anh Vũ 16/12/2026).
+  const mixedDept = hasMixedDept(rows);
   return (
     <div className="space-y-5">
       <PageHeader eyebrow={period} title="Vận hành đơn theo nhân viên" subtitle="Chốt → xuất kho → gửi hàng → đã nhận / hoàn / hủy"
@@ -224,14 +227,14 @@ export function PipelineView() {
                 <table className="tbl sticky-first">
                   <thead>
                     {/* Hàng nhóm cột không dính (tránh đè lên hàng tên cột khi cuộn); hàng tên cột dính đầu bảng. */}
-                    <tr className="[&>th]:static [&>th]:py-1"><th aria-hidden="true" /><th aria-hidden="true" />{headGroups.map((g, i) => <Th key={i} colSpan={g.span} className={`text-center ${GROUP_META[g.group].cls}`}>{GROUP_META[g.group].label}</Th>)}</tr>
-                    <tr><Th>Họ và tên</Th><Th>Bộ phận</Th>{shownCols.map((c) => <SortTh key={c.key} k={c.key} label={c.label} sort={sort} />)}</tr>
+                    <tr className="[&>th]:static [&>th]:py-1"><th aria-hidden="true" />{mixedDept && <th aria-hidden="true" />}{headGroups.map((g, i) => <Th key={i} colSpan={g.span} className={`text-center ${GROUP_META[g.group].cls}`}>{GROUP_META[g.group].label}</Th>)}</tr>
+                    <tr><Th>Họ và tên</Th>{mixedDept && <Th>Bộ phận</Th>}{shownCols.map((c) => <SortTh key={c.key} k={c.key} label={c.label} sort={sort} />)}</tr>
                   </thead>
                   <tbody>
                     {rows.map((e, i) => (
                       <tr key={e.sellerId || 'none'}>
                         <td className="font-medium"><span className="num mr-1.5 inline-block w-5 text-right text-xs text-ink-4">{i + 1}</span>{e.name}<div className="pl-[26px] text-[11px] font-normal text-ink-3">{e.posIds.map((id) => <span key={id} className="mr-1.5"><PosBadge posId={id} size={14} className="mr-0.5" />{posName(id)}</span>)}</div></td>
-                        <td className="mut text-xs">{e.department ?? '—'}</td>
+                        {mixedDept && <td className="mut text-xs">{e.department ?? '—'}</td>}
                         {shownCols.map((c) => {
                           const v = c.get(e.buckets);
                           const bad = (c.key === 'returnRate' || c.key === 'returnMoneyRate') && (v ?? 0) > 10;
@@ -243,7 +246,7 @@ export function PipelineView() {
                     ))}
                   </tbody>
                   <tfoot>
-                    <tr><td>Tổng</td><td />{shownCols.map((c) => <td key={c.key} className="n">{cell(c, totals)}</td>)}</tr>
+                    <tr><td>Tổng</td>{mixedDept && <td />}{shownCols.map((c) => <td key={c.key} className="n">{cell(c, totals)}</td>)}</tr>
                   </tfoot>
                 </table>
               </TableWrap>

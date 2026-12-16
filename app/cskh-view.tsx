@@ -362,7 +362,7 @@ function ProfilesView({ initialQ }: { initialQ: string }) {
                   {data.customers.map((c, i) => (
                     <tr key={customerKeyOf(c)} tabIndex={0} onClick={() => void open(c)} onKeyDown={rowKeys(() => void open(c))} className={rowCls()}>
                       <td className="num text-[11px] text-ink-4">{(page - 1) * 50 + i + 1}</td>
-                      <td><div className="flex items-center gap-2"><div className="min-w-0"><div className="max-w-[14rem] truncate font-medium text-ink" title={c.name}>{c.name || 'Khách chưa có tên'}</div><div className="num text-[11px] text-ink-3">{c.phone}</div></div><HoverReveal><span className="btn sm">Hồ sơ<ChevronRight size={12} /></span></HoverReveal></div></td>
+                      <td><div className="flex items-center gap-2"><div className="min-w-0"><div className="max-w-[18rem] font-medium leading-snug text-ink [overflow-wrap:anywhere]" title={c.name}>{c.name || 'Khách chưa có tên'}</div><div className="num text-[11px] text-ink-3">{c.phone}</div></div><HoverReveal><span className="btn sm">Hồ sơ<ChevronRight size={12} /></span></HoverReveal></div></td>
                       <td className="text-xs"><PosBadge posId={c.posId} size={16} className="mr-1.5" />{c.posName}</td>
                       <td className="text-xs">{c.sellerName}</td>
                       <td className="n">{vi.format(c.successOrders)}{!periodMode && <span className="text-xs text-ink-3"> / {vi.format(c.orders)}</span>}</td>
