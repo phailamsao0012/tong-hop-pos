@@ -25,6 +25,8 @@ Không kiểm được trên máy ảo: thông báo đẩy, hẹn gọi lại, q
 
 Lỗi ngoài sổ: 9 lỗi vừa, phần lớn do số ảo lệch; một lần bấm kính lúp ngay sau khi vào Demo thì app văng ra màn đăng nhập.
 
+Toàn bộ mục chưa đạt, lỗi nặng cũ, 9 lỗi vừa và 18 lỗi nhẹ đã chép thành việc phải sửa ở `plan-lan-2.md` mục S9 tới S13. Cách giải quyết đề xuất: `phuong-an-giai-quyet.md`.
+
 ## A. Yêu cầu sửa giao diện (plan sửa app)
 
 | Mã | Anh yêu cầu | Kiểm thế nào | Kết quả |

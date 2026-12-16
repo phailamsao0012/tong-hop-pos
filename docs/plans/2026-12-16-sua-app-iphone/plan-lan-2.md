@@ -49,8 +49,56 @@ File này chỉ gồm các việc MỚI, anh giao sau khi đã gửi plan lần 
 - Máy chủ: dùng một route tìm `/api/app/khach-tim` (plan chung E3), chỉ trả khách trong POS người gọi được xem, số điện thoại che giữa. Route chưa có trên web thì app phải báo lỗi rõ, không im lặng. Cần kiểm xem lỗi hiện tại là do app chưa gọi tìm hay do web chưa có route.
 - Kiểm: gõ 3 số đầu, 4 số cuối, một phần tên, một mã đơn: mỗi kiểu ra gợi ý trong 1 giây (số ảo); tắt mạng thì hiện lỗi và nút thử lại.
 
+## S9. Các mục CHƯA ĐẠT ở lần kiểm 1 (bản 20h56 16/12, mã 49793f01)
+Nguồn: tổ app iOS dùng thử trên máy ảo bằng số ảo, đi theo `so-nghiem-thu.md`. Kết quả 38 dòng: 20 Đạt, 10 Chưa đạt, 8 Không kiểm được. Các mục dưới đây phải sửa xong trong lần nộp tới.
+
+- S9.1 (S1.2, S1.3) Kẻ hàng chưa đều. Xếp hạng Marketer đang tô xanh thành từng ô bo tròn rời nhau, cả dòng Tổng. Cột Bộ phận ở bảng Vận đơn trên Tổng quan thành một khối màu riêng. Danh sách Đơn chờ xác nhận tô xanh tràn cả khung bo góc, nhìn như ô đang chọn. Sửa: mọi bảng và danh sách dùng CHUNG một kiểu hàng (đường kẻ mảnh xanh + hàng lẻ nền xanh mờ 7% chạy suốt chiều ngang hàng).
+- S9.2 (S3.2) Màn chính Vận đơn thiếu bảng theo ngày (mỗi ngày một dòng, cột theo hãng). Hiện chỉ có trong trang từng hãng.
+- S9.3 (S3.3) Trang riêng từng hãng hiện cùng một bộ số của một hãng khác; "Danh sách đơn" của hãng trống dù thẻ ghi có đơn. Sửa: số trang hãng và danh sách đơn lọc đúng theo hãng được chọn; số ở thẻ, ở trang và số dòng danh sách phải khớp. Trang hãng thêm thanh tiêu đề và nút quay lại.
+- S9.4 (S6.1, S6.2) Thông báo chưa đúng kiểu thẻ: cảnh báo hoàn đơn còn là bong bóng chữ thường; không tin nào có nút, cảnh báo dùng một đường link web dài. Sửa theo S6 ở trên.
+- S9.5 (S7.3) Tên còn bị cắt "…" ở Xếp hạng CSKH và Top 3 CSKH. Sửa: tên không bao giờ bị cắt; không đủ chỗ thì xuống dòng thứ hai hoặc thu cột số.
+- S9.6 (E2.4) Tiền chưa gọn hết: còn số viết đủ ở AOV, chi phí trên số, và chi tiết đơn trộn hai kiểu viết. Có chỗ làm tròn sai (1,45 tr thành 1,4 tr). Sửa: một hàm viết tiền dùng chung cho cả app, làm tròn đúng, giữ 2 số lẻ khi cần để không mất nghĩa.
+- S9.7 Bảng Xếp hạng Marketer vẫn phải cuộn ngang. Sửa theo kiểu hàng 2 tầng của S5.
+- S9.8 (S4) Chi tiết đơn: mới mở được 2 đơn vì số ảo ít. Bổ sung số ảo đủ đơn ở mọi trạng thái (mới, đã xác nhận, đang giao, đã nhận, hoàn, hủy) để kiểm đủ 10 đơn.
+- S9.9 (S7.1) Màn Cuộc gọi CSKH và bảng Từng nhân viên CSKH báo "Không tải được" ở số ảo, nên chưa kiểm được việc bấm "N cuộc gọi". Bổ sung số ảo cho hai màn này.
+
+## S10. Lỗi nặng cũ của bản v3 còn lại
+- S10.1 Số giữa các màn không khớp: ô tổng ở Tổng quan nhỏ hơn riêng phần Sale ngay bên dưới; số cuộc gọi ở tab CSKH và ở Bộ phận CSKH khác nhau nhiều lần. Yêu cầu: tổng luôn bằng cộng các phần; cùng một chỉ số, cùng kỳ, cùng POS thì mọi màn ra một số.
+- S10.2 Báo cáo tháng: các ô phần trăm cộng lại không đủ 100%; đỉnh biểu đồ lớn hơn tổng ghi bên cạnh; thứ hạng phần trăm hủy và hoàn ngược với số đơn. Yêu cầu: phần trăm tính từ đúng số đơn đang hiện, biểu đồ và tổng cùng một nguồn.
+- S10.3 Còn một phần: vài màn con hỏng ở số ảo (Cuộc gọi CSKH, Từng nhân viên CSKH, danh sách đơn theo hãng).
+- S10.4 Chưa kiểm lại: lọc 1 POS mà nhãn vẫn ghi "Toàn công ty", "6 POS". Bên làm tự kiểm và chụp ảnh khi nộp.
+
+## S11. Lỗi mới mức vừa (ngoài sổ)
+1. Một đơn hai số tiền: danh sách ghi một số, mở chi tiết ra số khác; hai đơn khác mã mở ra cùng các dòng sản phẩm. Chi tiết phải đi theo mã đơn, tổng khớp danh sách.
+2. Tab CSKH: tổng cuộc gọi có số mà dòng phụ ghi "0 người gọi". Biểu đồ ghi khung 8h–21h nhưng chỉ vẽ tới 15h.
+3. KPI tháng CSKH hai số khác nhau giữa tab CSKH và dòng KPI ở Tổng quan; dòng đó còn bị cắt chữ.
+4. Xếp hạng Marketer: "Tổng đơn duy nhất" trong ngày lớn gấp gần 10 lần số đơn ở thẻ Marketing cùng kỳ. Nếu khác phạm vi thì ghi rõ phạm vi.
+5. Trang Thêm và trang Cá nhân hiện hai danh tính khác nhau cho cùng một tài khoản (tên, vai trò, bộ phận).
+6. Ghi cuộc gọi: bấm "Ghi" từ một khách hẹn gọi lại mà form không điền sẵn khách đó. Kết quả cuộc gọi đang chọn sẵn một ô, dễ lưu nhầm: để trống tới khi người dùng chọn. Hàng ghi chú nhanh bị cắt ở mép phải.
+7. Bấm kính lúp lần đầu ngay sau khi vào Demo thì app văng về màn Đăng nhập (gặp 1 lần). Ở chế độ Demo không coi lỗi 401 là hết phiên; kiểm các đường API màn tìm gọi lúc mở.
+8. Tin nhắn có cả ô Tìm kiếm lẫn nút kính lúp, trùng nhau: giữ một.
+9. Xem thêm S9.3 (trang hãng) và S8 (gợi ý khách).
+
+## S12. Lỗi nhẹ (18 mục)
+- Tổng quan: lời chào bị cắt; dòng phụ ô lớn xuống 2 dòng; "Cảnh báo khẩn hôm nay · 4" mà chỉ có 3 dòng; tiêu đề "4 bộ phận…" nằm cuối trang, sau các thẻ; bấm lại tab Tổng quan khi đang ở trang con không quay về đầu; doanh thu CSKH hôm nay lệch nhẹ giữa Tổng quan và tab CSKH.
+- Marketing: còn chữ tiếng Anh và viết tắt (AOV, DT New, CPQC, CPL) phải đổi sang tiếng Việt dễ hiểu; mô tả thẻ bị cắt; lần tải đầu hiện khung xám lâu.
+- Vận đơn: tên dự án và tên hãng bị cắt; chip kỳ cuối bị cắt mép; tiêu đề xuống 2 dòng; tỉ lệ hủy dưới ngưỡng 5% vẫn tô đỏ (đỏ chỉ khi hoàn từ 7%, hủy từ 5%).
+- Đơn chờ xác nhận: khoảng trống lớn phía trên danh sách.
+- Chi tiết đơn: còn mã kỹ thuật kiểu "TT phụ #1"; tên khách và địa chỉ số ảo không khớp tỉnh.
+- Tìm kiếm: chữ tắt ảnh đại diện lấy sai phần của tên.
+- Tin nhắn: tin ghim ghi "Tin nhắn của Người dùng"; giờ tin "Hôm nay" muộn hơn giờ máy; thẻ đơn trong nhóm màu xanh dương, phải là xanh lá của app; câu dẫn nằm dưới thẻ; số đơn chờ trong tin không khớp danh sách.
+- Thêm: tên bị cắt; chữ tắt ảnh đại diện sai.
+- Bảo mật: email hiện đầy đủ trong khi số điện thoại đã che (che cả hai); bỏ chữ kỹ thuật "PBKDF2".
+- Bộ phận CSKH: chip lọc bị cắt mép phải. Tab CSKH: "Khách đang cầm (0)" trống ở số ảo, bổ sung số ảo.
+
+## S13. Bàn giao lần tới
+- Phần máy chủ (app/api, lib, chat, đặc biệt `lib/auth/access.ts` về quyền) đang nằm chung nhánh `codex/ios-e1-e2-z15` với phần iOS. Tách thành nhánh riêng chỉ có máy chủ, đủ test, để Đầu não và Tổ web tổng kiểm trước khi PC lên web. Phần iOS không được phụ thuộc vào thay đổi quyền chưa kiểm.
+- Kèm bảng tự chấm theo `so-nghiem-thu.md`: từng dòng Đạt / Chưa đạt, có ảnh.
+- Các mục chỉ kiểm được trên iPhone thật (thông báo đẩy, hẹn gọi lại, tốc độ mở app bản phát hành, quyền xem đơn 5 cấp): bên làm ghi cách thử; Đầu não kiểm trên máy anh.
+
 ## Cách kiểm lần 2
 - S6: mỗi loại thẻ 1 ảnh nền sáng + 1 ảnh nền tối, so với hình thử; bấm nút ra đúng màn; thông báo đẩy không lộ số điện thoại, tên khách.
 - S7: 3 nhân viên, bấm "cuộc gọi" ra đúng N dòng, bấm "đơn chốt" ra đúng N đơn; danh sách đơn đã che giữa số điện thoại.
 - S8: gõ số, tên, mã đơn đều ra gợi ý; đủ 4 trạng thái tìm.
+- S9 tới S12: đi lại từng mục, ảnh trước/sau; S10 kiểm bằng cách cộng tay các phần so với tổng trên 3 kỳ (hôm nay, 7 ngày, tháng).
 - Đầu não nghiệm thu theo `so-nghiem-thu.md`.
