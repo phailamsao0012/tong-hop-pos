@@ -10,7 +10,7 @@ import { getSessionUserFromRequest } from '@/lib/auth/auth';
 import { cacheScopeFor, scopeApi } from '@/lib/auth/access';
 import { isCanonicalPath } from '@/lib/auth/path-guard';
 import { sessionGate } from '@/lib/auth/mfa-gate';
-import { forwardToDemo } from '@/lib/auth/demo-account';
+import { DEMO_APP_PREFIX, demoReadOnly, forwardToDemo, handleDemoApp } from '@/lib/auth/demo-account';
 import { AUDIT_HEADER, audit, classifyApi, scrubSearch, summarizeBody } from '@/lib/ops/audit';
 import type { SessionUser } from '@/lib/auth/auth';
 import { maybeNightlyHr } from '@/lib/teams/hr-sync';
@@ -371,6 +371,9 @@ export default {
     if (pathname === '/')
       ctx.waitUntil(scheduler(env).ensure().catch((error) => console.error('scheduler ensure failed', error)));
     const started = Date.now();
+    // Nút Demo của app iPhone (16/12/2026, S15): không cần đăng nhập, không đọc phiên hay DB thật, chuyển thẳng sang tiến trình số ảo.
+    // Đứng trước mọi đọc DB (nguồn team), kiểm phiên, phân quyền, cache. Chính tiến trình số ảo thì không mở đường này (tránh tự chuyển cho mình).
+    if (pathname.startsWith(DEMO_APP_PREFIX)) return isDemo() ? Response.json({ error: 'Không có.' }, { status: 404 }) : handleDemoApp(request);
     if (isDemo() && pathname.startsWith('/api/')) {
       const blocked = demoBlocked(request.method, pathname);
       if (blocked) return Response.json({ error: blocked }, { status: 403 });
@@ -409,7 +412,11 @@ export default {
       // Tài khoản dùng thử cho người duyệt Apple (12/12/2026, plan app iOS S7): mọi API số liệu sang tiến trình số ảo, trước phân quyền,
       // gộp báo cáo và cache báo cáo (để số ảo không lẫn vào cache của web thật và ngược lại).
       // Riêng vé nhắn tin: tài khoản dùng thử lấy vé ở web thật (vé demo:true, máy chủ chat cho vào không gian thử riêng).
-      if (user.demo && pathname !== '/api/chat/ve') return forwardToDemo(request);
+      if (user.demo && pathname !== '/api/chat/ve') {
+        // Bản Demo chỉ xem (16/12/2026, S15): ghi gì cũng 403, kể cả bên số ảo.
+        const ro = demoReadOnly(request.method, pathname);
+        return ro ? Response.json({ error: ro }, { status: 403, headers: { 'cache-control': 'no-store', 'x-thp-so-ao': '1' } }) : forwardToDemo(request);
+      }
       sessionUser = user;
       // Gộp nhiều API báo cáo trong một request (trình duyệt gom các lời gọi song song lại): giảm số vòng đi–về trên mạng chậm.
       // Từng URL con vẫn qua đúng phân quyền và cache như gọi riêng.

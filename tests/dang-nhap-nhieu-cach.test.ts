@@ -263,6 +263,7 @@ void test('S7 tài khoản dùng thử: API số liệu chuyển sang tiến tr�
     const url = input as string, h = new Headers(init?.headers);
     seen.push({ url, cookie: h.get('cookie'), body: typeof init?.body === 'string' ? init.body : undefined });
     if (url.endsWith('/api/auth/login')) { logins++; return new Response('{"step":"done"}', { headers: { 'set-cookie': `thp_session=demo-${logins}; Path=/; HttpOnly` } }); }
+    if (url.endsWith('/api/demo/la-so-ao')) return Response.json({ soAo: true });
     if (h.get('cookie') === 'thp_session=demo-1' && logins === 1 && seen.filter((x) => x.url.includes('/api/reports/')).length === 2) return new Response('{}', { status: 401 });
     return new Response('{"so":"ao"}', { headers: { 'content-type': 'application/json', 'set-cookie': 'thp_session=khong-duoc-sang' } });
   }) as typeof fetch;
@@ -272,8 +273,9 @@ void test('S7 tài khoản dùng thử: API số liệu chuyển sang tiến tr�
   assert.equal(r.headers.get('set-cookie'), null);
   assert.equal(seen[0].url, 'http://127.0.0.1:8790/api/auth/login');
   assert.equal(JSON.parse(seen[0].body!).email, 'giamdoc@demo.megatech.vn');
-  assert.equal(seen[1].url, 'http://127.0.0.1:8790/api/reports/overview?pos=all');
-  assert.equal(seen[1].cookie, 'thp_session=demo-1', 'cookie thật không gửi sang tiến trình số ảo');
+  assert.equal(seen[1].url, 'http://127.0.0.1:8790/api/demo/la-so-ao', 'kiểm đầu kia là số ảo trước khi chuyển (S15)');
+  assert.equal(seen[2].url, 'http://127.0.0.1:8790/api/reports/overview?pos=all');
+  assert.equal(seen[2].cookie, 'thp_session=demo-1', 'cookie thật không gửi sang tiến trình số ảo');
   // Phiên bên số ảo hết hạn (401): đăng nhập lại một lần rồi gửi lại.
   const r2 = await forwardToDemo(req(), fake);
   assert.equal(r2.status, 200);
@@ -282,7 +284,7 @@ void test('S7 tài khoản dùng thử: API số liệu chuyển sang tiến tr�
   // Tài khoản cờ demo: /api/auth/me trả trang theo Giám đốc demo, và cổng worker chuyển hướng trước phân quyền / cache.
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../worker.ts', import.meta.url), 'utf8');
-  const at = src.indexOf("if (user.demo && pathname !== '/api/chat/ve') return forwardToDemo(request)");
+  const at = src.indexOf("if (user.demo && pathname !== '/api/chat/ve') {");
   assert.ok(at > src.indexOf('const gate = sessionGate(user)') && at < src.indexOf("pathname === '/api/reports/batch'") && at < src.indexOf('cachedReport(scoped'));
 });
 
