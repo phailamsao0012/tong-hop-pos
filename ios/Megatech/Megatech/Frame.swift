@@ -10,11 +10,12 @@ extension AppTab {
     /// Chữ breadcrumb của màn con mở trong tab này.
     var crumb: String {
         switch self {
-        case .home: return "Trang chủ"
-        case .orders: return "Đơn hàng"
+        case .home: return "Tổng quan"
+        case .cskh: return "CSKH"
+        case .orders: return "Vận đơn"
         case .overview: return "Tổng quan"
         case .depts: return "Phòng ban"
-        case .more: return "Cá nhân"
+        case .more: return "Thêm"
         case .chat: return "Tin nhắn"
         case .contacts: return "Danh bạ"
         }
@@ -164,6 +165,7 @@ struct ChildHeader: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let info { InfoButton(info).modifier(HeaderSquare()) }
+            GlobalSearchHeaderButton()
             if let refresh {
                 Button {
                     guard !refreshing else { return }

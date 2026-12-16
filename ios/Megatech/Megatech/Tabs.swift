@@ -5,27 +5,25 @@ import SwiftUI
 /// Phòng ban (danh bạ các phòng), Thêm ngoài cùng bên phải (tiện ích, Cài đặt). Thông báo ở nút chuông thanh đầu, không chiếm ô.
 /// Mở app vào tab cuối cùng đang xem (kế hoạch 1.4; đổi ở Thêm › Cài đặt trên máy này › Mở app vào).
 enum AppTab: String, Hashable {
-    case home, orders, overview, depts, more
-    /// Nhắn tin trong app (anh 12/12/2026): thanh dưới thành Tin nhắn · Báo cáo · Danh bạ · Cá nhân. Báo cáo gồm 4 trang cũ
-    /// (Trang chủ, Đơn hàng, Tổng quan, Phòng ban) chọn bằng thanh trên; Cá nhân là tab Thêm cũ.
+    case home, cskh, orders, overview, depts, more
     case chat, contacts
-    var isReport: Bool { self == .home || self == .orders || self == .overview || self == .depts }
+    var isReport: Bool { self == .home || self == .cskh || self == .orders || self == .overview || self == .depts }
 }
-/// Năm ô của thanh dưới theo bộ giao diện 2.0 anh gửi (anh bấm "ok giao diện 2.0" 12/12/2026 23h51):
-/// Hôm nay · Tin nhắn · Tổng quan · Vận hành · Thêm. Danh bạ chuyển vào nút trên tab Tin nhắn.
-enum MainTab: Hashable { case home, chat, overview, ops, more }
+/// Thanh công cụ dưới mới theo S2 & S3 (anh Vũ 16/12/2026):
+/// Tổng quan (gộp Hôm nay, mở mặc định kỳ Hôm nay) · CSKH (chỉ hiện cho người thuộc CSKH & cấp quản lý) · Tin nhắn · Vận đơn · Thêm.
+enum MainTab: Hashable { case home, overview, cskh, chat, ops, more }
 
 /// Tab đang mở, đường đi trong từng tab (mỗi tab giữ trang đang xem của riêng nó), kỳ, POS và nhóm đơn dùng chung (kế hoạch 1.4).
 /// Tất cả nhớ giữa các lần mở app (NavMemory.swift); trang một đơn, một khách thì không.
 @Observable final class AppNav {
     var tab: AppTab = .overview
-    /// Kỳ, POS ("" = tất cả), nhóm đơn (all · gentadox · skgk) chung: Tổng quan và tab Đơn hàng dùng thẳng; trang con mở ra theo
-    /// kỳ chung, đổi riêng được và ghi rõ phạm vi (ScopeLine). Trang chủ luôn là Hôm nay.
+    /// Kỳ, POS ("" = tất cả), nhóm đơn (all · gentadox · skgk) chung: Tổng quan mở mặc định kỳ Hôm nay (S2.1).
     var period: Period = .today
     var pos = ""
     var hrUnit: HrUnit?
     var product = "all"
     var homePath: [Route] = []
+    var cskhPath: [Route] = []
     var ordersPath: [Route] = []
     var overviewPath: [Route] = []
     var deptsPath: [Route] = []
@@ -36,35 +34,43 @@ enum MainTab: Hashable { case home, chat, overview, ops, more }
     @ObservationIgnored var pathsRestored = false
     /// Trang báo cáo xem gần nhất (Debug tour cũ còn dùng).
     var reportTab: AppTab = .overview
-    /// Trang của tab Vận hành xem gần nhất (Phòng ban hoặc Đơn hàng): bấm lại ô Vận hành mở đúng trang đó.
-    var opsTab: AppTab = .depts
+    /// Tab Vận đơn luôn mở thẳng vào báo cáo Vận đơn S3.
+    var opsTab: AppTab = .orders
+
+    func push(_ route: Route) {
+        switch main {
+        case .cskh: cskhPath.append(route)
+        case .ops: ordersPath.append(route)
+        case .more: morePath.append(route)
+        default: overviewPath.append(route)
+        }
+    }
+
     var main: MainTab {
         get {
             switch tab {
-            case .home: return .home
+            case .cskh: return .cskh
             case .chat, .contacts: return .chat
             case .orders, .depts: return .ops
             case .more: return .more
-            default: return .overview
+            case .home, .overview: return .overview
             }
         }
         set {
-            let reselected = newValue == main
-            switch newValue {
-            case .home:
-                tab = .home
-                if reselected { homePath.removeAll() }
-            case .chat:
-                tab = .chat
-            case .overview:
+            let normalized: MainTab = newValue == .home ? .overview : newValue
+            let reselected = normalized == main
+            switch normalized {
+            case .home, .overview:
                 tab = .overview
                 if reselected { overviewPath.removeAll() }
+            case .cskh:
+                tab = .cskh
+                if reselected { cskhPath.removeAll() }
+            case .chat:
+                tab = .chat
             case .ops:
-                if tab != .orders && tab != .depts { tab = opsTab }
-                if reselected {
-                    if tab == .orders { ordersPath.removeAll() }
-                    else { deptsPath.removeAll() }
-                }
+                tab = .orders
+                if reselected { ordersPath.removeAll() }
             case .more:
                 tab = .more
                 if reselected { morePath.removeAll() }
@@ -81,6 +87,7 @@ struct RootTabs: View {
     /// Tab, kỳ, POS, nhóm đơn của lần mở trước (kế hoạch 1.4).
     @State private var nav = AppNav.restored()
     @State private var alerts = AlertCenter()
+    @State private var searchCenter = GlobalSearchCenter.shared
     /// Đường đi trong các tab (JSON, chỉ các trang được lưu; Route.restorable).
     @SceneStorage(NavMemory.pathsKey) private var savedPaths = ""
     init() {
@@ -100,14 +107,36 @@ struct RootTabs: View {
     var body: some View {
         // Đổi "Cách tính" (ở app hoặc trên web) → revision tăng → các tab báo cáo dựng lại và tải số mới.
         let rev = MetricPrefs.shared.revision
+        let showCskhTab = auth.me?.canSeeCskhTab ?? true
         @Bindable var nav = nav
+        @Bindable var searchCenter = searchCenter
         TabView(selection: $nav.main) {
-            HomeFeed().id(rev).tabItem { Label { Text("Hôm nay") } icon: { Image(systemName: "sun.max.fill") } }.tag(MainTab.home)
-            ChatHome().tabItem { Label { Text("Tin nhắn") } icon: { Image(systemName: "bubble.left.and.bubble.right.fill") } }
-                .badge(ChatStore.shared.unreadTotal).tag(MainTab.chat)
-            HomeView().id(rev).tabItem { Label { Text("Tổng quan") } icon: { Image(systemName: "chart.pie.fill") } }.tag(MainTab.overview)
-            OpsHost(rev: rev).tabItem { Label { Text("Vận hành") } icon: { Image(systemName: "shippingbox.fill") } }.tag(MainTab.ops)
-            MoreHome().tabItem { Label { Text("Thêm") } icon: { Image(systemName: "square.grid.2x2.fill") } }.tag(MainTab.more)
+            HomeView().id(rev)
+                .tabItem { Label { Text("Tổng quan") } icon: { Image(systemName: "chart.pie.fill") } }
+                .tag(MainTab.overview)
+
+            if showCskhTab {
+                CskhHubHome().id(rev)
+                    .tabItem { Label { Text("CSKH") } icon: { Image(systemName: "headphones") } }
+                    .tag(MainTab.cskh)
+            }
+
+            ChatHome()
+                .tabItem { Label { Text("Tin nhắn") } icon: { Image(systemName: "bubble.left.and.bubble.right.fill") } }
+                .badge(ChatStore.shared.unreadTotal)
+                .tag(MainTab.chat)
+
+            OrdersHome().id(rev)
+                .tabItem { Label { Text("Vận đơn") } icon: { Image(systemName: "shippingbox.fill") } }
+                .tag(MainTab.ops)
+
+            MoreHome()
+                .tabItem { Label { Text("Thêm") } icon: { Image(systemName: "square.grid.2x2.fill") } }
+                .tag(MainTab.more)
+        }
+        .sheet(isPresented: $searchCenter.isPresented) {
+            GlobalUnifiedSearchSheet()
+                .environment(nav)
         }
         .onChange(of: nav.tab, initial: true) { _, t in
             if t.isReport { nav.reportTab = t }
@@ -120,9 +149,14 @@ struct RootTabs: View {
             guard url.scheme?.lowercased() == "megatech" else { return }
             let target = (url.host ?? url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))).lowercased()
             switch target {
-            case "hom-nay":
-                nav.main = .home
-                nav.homePath.removeAll()
+            case "hom-nay", "tong-quan":
+                nav.period = .today
+                nav.main = .overview
+                nav.overviewPath.removeAll()
+            case "cskh":
+                if auth.me?.canSeeCskhTab == true { nav.main = .cskh }
+            case "van-don":
+                nav.main = .ops
             case "tin-nhan":
                 nav.main = .chat
             default:
@@ -166,14 +200,11 @@ struct RootTabs: View {
         if me.role != "owner", let allowed = me.posIds, !allowed.isEmpty, !nav.pos.isEmpty, !allowed.contains(nav.pos) {
             nav.pos = ""
         }
-        if nav.tab == .overview && !me.canView("overview") {
-            nav.tab = .home
+        if nav.tab == .cskh && !me.canSeeCskhTab {
+            nav.tab = .overview
         }
-        if nav.opsTab == .orders && !me.canView("pipeline") {
-            nav.opsTab = .depts
-        }
-        if nav.tab == .orders && !me.canView("pipeline") {
-            nav.tab = .depts
+        if nav.tab == .home {
+            nav.tab = .overview
         }
     }
     /// Trạng thái đồng bộ, việc cần xử lý, việc chờ của web vệ tinh: hỏi cùng lúc.
@@ -585,20 +616,18 @@ private struct PriorityLink: View {
     }
 }
 
-/// Tab Đơn hàng: đơn theo từng bước (Mới, Xác nhận, Giao vận, Đã giao, Trả hàng), tìm đơn, đơn cần lưu ý, theo kỳ và POS chung;
-/// như mục Đơn hàng trên thanh dưới của Shopify, Sapo, TikTok Shop.
+/// Tab Vận đơn (S3 & S3b — đổi từ "Vận hành" thành "Vận đơn", khớp báo cáo 17h gửi Zalo & trang riêng từng ĐVVC).
 struct OrdersHome: View {
     @Environment(AuthModel.self) private var auth
     @Environment(AppNav.self) private var nav
     var body: some View {
         @Bindable var nav = nav
         NavigationStack(path: $nav.ordersPath) {
-            TabPage(title: "Đơn hàng", greeting: nav.period.kicker) {
-                if auth.me?.canView("pipeline") ?? false {
-                    // Gốc tab Đơn hàng: kỳ và POS chung với Tổng quan (đổi ở đây là đổi cả ở Tổng quan).
-                    PipelineView(embedded: true, followsShared: true)
+            TabPage(title: "Vận đơn", greeting: "XUẤT ĐI & ĐƠN VỊ VẬN CHUYỂN", actions: [.sync, .eye, .bell]) {
+                if (auth.me?.canView("van-don") ?? false) || (auth.me?.canView("pipeline") ?? false) {
+                    VanDonTabView(embedded: true, followsShared: true)
                 } else {
-                    ContentUnavailableView("Chưa được cấp quyền", systemImage: "lock.fill", description: Text("Tài khoản này chưa được xem Vận hành đơn."))
+                    ContentUnavailableView("Chưa được cấp quyền", systemImage: "lock.fill", description: Text("Tài khoản này chưa được xem Vận đơn."))
                 }
             }
             .hrNotice(dept: "Tất cả")
@@ -640,7 +669,7 @@ let MORE_GROUPS: [(String, [WebPage])] = [
     ]),
 ]
 let ALL_PAGES: [WebPage] = CSKH_PAGES + SALE_PAGES + MORE_GROUPS.flatMap(\.1)
-    + [WebPage(id: "pipeline", title: "Vận hành đơn", icon: "shippingbox.fill", path: "/?view=pipeline")]
+    + [WebPage(id: "pipeline", title: "Vận đơn", icon: "shippingbox.fill", path: "/?view=pipeline")]
 
 /// Mọi trang đều là bản riêng trong app (không mở web); trang chưa có bản riêng thì báo rõ.
 struct PageDestination: View {
@@ -832,6 +861,14 @@ struct MoreHome: View {
                 action: .route(.page("raw-orders"))
             ))
         }
+        items.insert(MenuEntry(
+            id: "depts-hub",
+            icon: "building.2.crop.circle.fill",
+            tint: Palette.mtBrandPrimary,
+            title: "Danh bạ 5 Phòng ban",
+            subtitle: "Marketing, Sale, CSKH, Vận đơn và Nhân sự",
+            action: .route(.deptsList)
+        ), at: 0)
         return items
     }
 
@@ -1004,9 +1041,7 @@ struct MoreHome: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    if idx < items.count - 1 {
-                        Divider().padding(.leading, 62)
-                    }
+                    .mtGreenRow(index: idx, showTop: false, showBottom: idx < items.count - 1)
                 }
             }
             .cardSurface()
@@ -1224,6 +1259,69 @@ struct SatelliteDestination: View {
 enum DebugTour {
     @MainActor static func run(nav: AppNav) async {
         if let shot = ProcessInfo.processInfo.environment["MEGATECH_SHOT"], !shot.isEmpty {
+            if shot == "s1-s5-sequence" {
+                let flagURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("shot_ready.txt")
+                try? FileManager.default.removeItem(at: flagURL)
+                let sPlan: [(String, @MainActor () async -> Void)] = [
+                    ("s2-tong-quan-hom-nay", {
+                        GlobalSearchCenter.shared.isPresented = false
+                        nav.pos = ""; nav.product = "all"; nav.hrUnit = nil
+                        nav.period = .today; nav.overviewPath = []; nav.main = .overview
+                    }),
+                    ("s2-cskh-tab", {
+                        GlobalSearchCenter.shared.isPresented = false
+                        nav.cskhPath = []; nav.main = .cskh
+                    }),
+                    ("s2-tim-kiem-kinh-lup", {
+                        nav.main = .overview
+                        GlobalSearchCenter.shared.open(query: "MT901")
+                    }),
+                    ("s3-van-don-thang", {
+                        GlobalSearchCenter.shared.isPresented = false
+                        nav.ordersPath = []; nav.main = .ops
+                    }),
+                    ("s3b-trang-dvvc-vtp", {
+                        GlobalSearchCenter.shared.isPresented = false
+                        nav.main = .ops
+                        nav.ordersPath = [.carrierDetail(CarrierDetailQuery(carrier: "VTP", start: VNDate.monthStart(), end: VNDate.string(.now), posIds: []))]
+                    }),
+                    ("s3b-danh-sach-don-dvvc", {
+                        nav.main = .ops
+                        nav.ordersPath = [.orders(OrderQuery(start: VNDate.monthStart(), end: VNDate.string(.now), group: "shipped", basis: "sent", title: "Đơn xuất đi trong tháng"))]
+                    }),
+                    ("s4-chi-tiet-don-substatus", {
+                        nav.main = .ops
+                        nav.ordersPath = [
+                            .orders(OrderQuery(start: VNDate.monthStart(), end: VNDate.string(.now), group: "shipped", basis: "sent", title: "Đơn xuất đi")),
+                            .order("sieu-vo-gao:MT90101")
+                        ]
+                    }),
+                    ("s1-xep-hang-marketer", {
+                        nav.ordersPath = []
+                        nav.period = .month
+                        nav.main = .overview
+                        nav.overviewPath = [.dept(.mkt, period: .month, page: "rank")]
+                    }),
+                    ("s5-kpi-theo-nguoi-sale", {
+                        nav.period = .month
+                        nav.main = .more
+                        nav.morePath = [.page("sale-kpi")]
+                    }),
+                ]
+                try? await Task.sleep(for: .milliseconds(900))
+                for (name, action) in sPlan {
+                    await action()
+                    try? await Task.sleep(for: .milliseconds(1600))
+                    try? Data(name.utf8).write(to: flagURL, options: .atomic)
+                    for _ in 0..<100 {
+                        if !FileManager.default.fileExists(atPath: flagURL.path) { break }
+                        try? await Task.sleep(for: .milliseconds(80))
+                    }
+                }
+                GlobalSearchCenter.shared.isPresented = false
+                nav.period = .today; nav.main = .overview; nav.overviewPath = []
+                return
+            }
             if shot == "sequence" {
                 let flagURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("shot_ready.txt")
                 try? FileManager.default.removeItem(at: flagURL)

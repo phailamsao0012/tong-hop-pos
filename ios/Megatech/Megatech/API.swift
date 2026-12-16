@@ -69,7 +69,7 @@ enum API {
         cs.remove(charactersIn: "&=+#?;")
         return cs
     }()
-    private static func encodeParam(_ s: String) -> String {
+    static func encodeParam(_ s: String) -> String {
         s.addingPercentEncoding(withAllowedCharacters: queryParamAllowed) ?? s
     }
     /// Các đường dẫn xác thực / đổi mật khẩu / 2FA / xoá tài khoản trả 401 khi người dùng gõ sai mật khẩu hay mã xác thực —
@@ -223,6 +223,19 @@ enum API {
             let granted = views ?? []
             return ([v] + (Self.implied[v] ?? [])).contains { granted.contains($0) }
         }
+        /// S2 (anh Vũ 16/12): Ai thấy tab CSKH ở thanh dưới — người thuộc CSKH và cấp quản lý (Mentor/Leader CSKH, Giám đốc, Chủ hệ thống).
+        /// Người Sale/MKT không có quyền CSKH thì không hiện tab này (thanh dưới còn 4 tab).
+        var canSeeCskhTab: Bool {
+            if pending { return false }
+            if role == "owner" || role == "director" { return true }
+            let lowTeam = (team ?? "").lowercased()
+            let cskhViews = ["cskh-overview", "calls", "care", "origin", "repurchase", "dormant", "cskh-analytics"]
+            if lowTeam == "sale" || lowTeam == "mkt" || lowTeam == "marketing" {
+                return cskhViews.contains { canView($0) }
+            }
+            if lowTeam == "cskh" { return true }
+            return cskhViews.contains { canView($0) }
+        }
     }
 
     static func login(email: String, password: String, remember: Bool = true) async throws -> LoginStep {
@@ -356,19 +369,142 @@ enum API {
     }
 
     // MARK: Đơn nguồn (danh sách cấu thành một con số, chi tiết một đơn)
+    /// Bộ đọc JSON chịu lỗi kiểu dữ liệu Pancake (S4): số hoặc chữ đều đọc được, kiểu lạ (mảng/object/bool) thì bỏ qua trường đó thay vì làm hỏng cả màn.
+    enum FlexDecode {
+        static func string<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> String? {
+            if let s = try? c.decodeIfPresent(String.self, forKey: key) {
+                return s
+            }
+            if let i = try? c.decodeIfPresent(Int.self, forKey: key) {
+                return String(i)
+            }
+            if let d = try? c.decodeIfPresent(Double.self, forKey: key), d.isFinite {
+                return d.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(d)) : String(d)
+            }
+            return nil
+        }
+        static func int<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Int? {
+            if let i = try? c.decodeIfPresent(Int.self, forKey: key) { return i }
+            if let d = try? c.decodeIfPresent(Double.self, forKey: key), d.isFinite { return Int(d) }
+            if let s = try? c.decodeIfPresent(String.self, forKey: key) { return Int(s.trimmingCharacters(in: .whitespaces)) }
+            return nil
+        }
+        static func double<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Double? {
+            if let d = try? c.decodeIfPresent(Double.self, forKey: key) { return d }
+            if let i = try? c.decodeIfPresent(Int.self, forKey: key) { return Double(i) }
+            if let s = try? c.decodeIfPresent(String.self, forKey: key) { return Double(s.trimmingCharacters(in: .whitespaces)) }
+            return nil
+        }
+        static func bool<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Bool? {
+            if let b = try? c.decodeIfPresent(Bool.self, forKey: key) { return b }
+            if let i = try? c.decodeIfPresent(Int.self, forKey: key) { return i != 0 }
+            if let s = try? c.decodeIfPresent(String.self, forKey: key) {
+                let low = s.lowercased()
+                if low == "true" || low == "1" { return true }
+                if low == "false" || low == "0" { return false }
+            }
+            return nil
+        }
+    }
+
+    struct RawPartnerInfo: Decodable {
+        let partnerName: String?
+        let extendCode: String?
+        private enum CodingKeys: String, CodingKey {
+            case partner_name, name, partnerName, extend_code, tracking_code, trackingCode, extendCode
+        }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            partnerName = FlexDecode.string(c, .partner_name) ?? FlexDecode.string(c, .partnerName) ?? FlexDecode.string(c, .name)
+            extendCode = FlexDecode.string(c, .extend_code) ?? FlexDecode.string(c, .extendCode) ?? FlexDecode.string(c, .tracking_code) ?? FlexDecode.string(c, .trackingCode)
+        }
+    }
+
     struct OrderRow: Decodable, Identifiable {
         let id: String; let orderId: String; let posId: String; let posName: String
         let phone: String?; let customer: String?; let createdAt: String?
         let statusCode: Int?; let statusName: String
         let marketerName: String?; let sellerName: String?; let closerName: String?
         let currentTotal: Double?; let net: Double?; let firstConfirmedAt: String?; let deliveredAt: String?
+        let carrierName: String?; let trackingCode: String?
+
+        private enum CodingKeys: String, CodingKey {
+            case id, orderId, posId, posName, phone, customer, createdAt, statusCode, statusName
+            case marketerName, sellerName, closerName, currentTotal, net, firstConfirmedAt, deliveredAt
+            case carrierName, carrier, trackingCode, partner
+        }
+
+        init(
+            id: String, orderId: String, posId: String, posName: String,
+            phone: String?, customer: String?, createdAt: String?,
+            statusCode: Int?, statusName: String,
+            marketerName: String?, sellerName: String?, closerName: String?,
+            currentTotal: Double?, net: Double?, firstConfirmedAt: String?, deliveredAt: String?,
+            carrierName: String? = nil, trackingCode: String? = nil
+        ) {
+            self.id = id; self.orderId = orderId; self.posId = posId; self.posName = posName
+            self.phone = phone; self.customer = customer; self.createdAt = createdAt
+            self.statusCode = statusCode; self.statusName = statusName
+            self.marketerName = marketerName; self.sellerName = sellerName; self.closerName = closerName
+            self.currentTotal = currentTotal; self.net = net; self.firstConfirmedAt = firstConfirmedAt; self.deliveredAt = deliveredAt
+            self.carrierName = carrierName; self.trackingCode = trackingCode
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = FlexDecode.string(c, .id) ?? ""
+            orderId = FlexDecode.string(c, .orderId) ?? id
+            posId = FlexDecode.string(c, .posId) ?? ""
+            posName = FlexDecode.string(c, .posName) ?? posId
+            phone = FlexDecode.string(c, .phone)
+            customer = FlexDecode.string(c, .customer)
+            createdAt = FlexDecode.string(c, .createdAt)
+            statusCode = FlexDecode.int(c, .statusCode)
+            statusName = FlexDecode.string(c, .statusName) ?? "—"
+            marketerName = FlexDecode.string(c, .marketerName)
+            sellerName = FlexDecode.string(c, .sellerName)
+            closerName = FlexDecode.string(c, .closerName)
+            currentTotal = FlexDecode.double(c, .currentTotal)
+            net = FlexDecode.double(c, .net)
+            firstConfirmedAt = FlexDecode.string(c, .firstConfirmedAt)
+            deliveredAt = FlexDecode.string(c, .deliveredAt)
+            let p = try? c.decodeIfPresent(RawPartnerInfo.self, forKey: .partner)
+            carrierName = FlexDecode.string(c, .carrierName) ?? FlexDecode.string(c, .carrier) ?? p?.partnerName
+            trackingCode = FlexDecode.string(c, .trackingCode) ?? p?.extendCode
+        }
     }
     struct OrderPage: Decodable { let page: Int; let hasMore: Bool; let orders: [OrderRow] }
     static func orders(_ q: OrderQuery, page: Int) async throws -> OrderPage {
         try await request("/api/raw/orders?" + q.queryString + "&page=\(page)&size=50")
     }
-    struct OrderItem: Decodable { let name: String?; let quantity: Double?; let price: Double?; let discount: Double?; let total: Double?; let returned: Double?; let bonus: Bool? }
-    struct OrderHistory: Decodable { let fromName: String?; let toName: String?; let by: String?; let at: String? }
+    struct OrderItem: Decodable {
+        let name: String?; let quantity: Double?; let price: Double?; let discount: Double?; let total: Double?; let returned: Double?; let bonus: Bool?
+        private enum CodingKeys: String, CodingKey { case name, quantity, price, discount, total, returned, bonus }
+        init(name: String?, quantity: Double?, price: Double?, discount: Double?, total: Double?, returned: Double?, bonus: Bool?) {
+            self.name = name; self.quantity = quantity; self.price = price; self.discount = discount; self.total = total; self.returned = returned; self.bonus = bonus
+        }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            name = FlexDecode.string(c, .name)
+            quantity = FlexDecode.double(c, .quantity)
+            price = FlexDecode.double(c, .price)
+            discount = FlexDecode.double(c, .discount)
+            total = FlexDecode.double(c, .total)
+            returned = FlexDecode.double(c, .returned)
+            bonus = FlexDecode.bool(c, .bonus)
+        }
+    }
+    struct OrderHistory: Decodable {
+        let fromName: String?; let toName: String?; let by: String?; let at: String?
+        private enum CodingKeys: String, CodingKey { case fromName, toName, by, at }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            fromName = FlexDecode.string(c, .fromName)
+            toName = FlexDecode.string(c, .toName)
+            by = FlexDecode.string(c, .by)
+            at = FlexDecode.string(c, .at)
+        }
+    }
     struct OrderCallLog: Decodable, Identifiable {
         let id: String
         let user_id: String?
@@ -377,6 +513,10 @@ enum API {
         let content: String?
         let created_at: String
     }
+    struct RawOrderEnvelope: Decodable {
+        let partner: RawPartnerInfo?
+    }
+
     struct OrderDetail: Decodable {
         let id: String; let orderId: String; let posId: String; let posName: String; let pancakeUrl: String?
         let phone: String?; let maskedPhone: String?; let phoneRef: String?; let dialPhone: String?
@@ -391,6 +531,75 @@ enum API {
         let address: String?; let province: String?; let receiver: String?
         let returnedReason: String?; let trackingCode: String?; let carrierName: String?; let trackingLink: String?
         let items: [OrderItem]; let history: [OrderHistory]; let calls: [OrderCallLog]?
+
+        private enum CodingKeys: String, CodingKey {
+            case id, orderId, posId, posName, pancakeUrl
+            case phone, maskedPhone, phoneRef, dialPhone
+            case customer, createdAt, updatedAt
+            case statusCode, statusName, subStatus
+            case sellerName, sellerAssignedAt, careName, closerName, firstConfirmedAt
+            case responseMinutes, firstSentAt
+            case deliveredAt, returnedAt, cancelledAt
+            case creatorName, marketerName
+            case gross, discount, net, shippingFee, cod, quantity
+            case note, source, warehouse
+            case address, province, receiver
+            case returnedReason, trackingCode, carrierName, carrier, trackingLink, partner, raw
+            case items, history, calls
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = FlexDecode.string(c, .id) ?? ""
+            orderId = FlexDecode.string(c, .orderId) ?? id
+            posId = FlexDecode.string(c, .posId) ?? ""
+            posName = FlexDecode.string(c, .posName) ?? posId
+            pancakeUrl = FlexDecode.string(c, .pancakeUrl)
+            phone = FlexDecode.string(c, .phone)
+            maskedPhone = FlexDecode.string(c, .maskedPhone)
+            phoneRef = FlexDecode.string(c, .phoneRef)
+            dialPhone = FlexDecode.string(c, .dialPhone)
+            customer = FlexDecode.string(c, .customer)
+            createdAt = FlexDecode.string(c, .createdAt)
+            updatedAt = FlexDecode.string(c, .updatedAt)
+            statusCode = FlexDecode.int(c, .statusCode)
+            statusName = FlexDecode.string(c, .statusName) ?? "—"
+            // S4: subStatus trên web là integer (sub_status), đọc được cả số lẫn chữ; kiểu lạ thì bỏ qua.
+            subStatus = FlexDecode.string(c, .subStatus)
+            sellerName = FlexDecode.string(c, .sellerName)
+            sellerAssignedAt = FlexDecode.string(c, .sellerAssignedAt)
+            careName = FlexDecode.string(c, .careName)
+            closerName = FlexDecode.string(c, .closerName)
+            firstConfirmedAt = FlexDecode.string(c, .firstConfirmedAt)
+            responseMinutes = FlexDecode.int(c, .responseMinutes)
+            firstSentAt = FlexDecode.string(c, .firstSentAt)
+            deliveredAt = FlexDecode.string(c, .deliveredAt)
+            returnedAt = FlexDecode.string(c, .returnedAt)
+            cancelledAt = FlexDecode.string(c, .cancelledAt)
+            creatorName = FlexDecode.string(c, .creatorName)
+            marketerName = FlexDecode.string(c, .marketerName)
+            gross = FlexDecode.double(c, .gross)
+            discount = FlexDecode.double(c, .discount)
+            net = FlexDecode.double(c, .net)
+            shippingFee = FlexDecode.double(c, .shippingFee)
+            cod = FlexDecode.double(c, .cod)
+            quantity = FlexDecode.double(c, .quantity)
+            note = FlexDecode.string(c, .note)
+            source = FlexDecode.string(c, .source)
+            warehouse = FlexDecode.string(c, .warehouse)
+            address = FlexDecode.string(c, .address)
+            province = FlexDecode.string(c, .province)
+            receiver = FlexDecode.string(c, .receiver)
+            returnedReason = FlexDecode.string(c, .returnedReason)
+            let partner = (try? c.decodeIfPresent(RawPartnerInfo.self, forKey: .partner))
+                ?? (try? c.decodeIfPresent(RawOrderEnvelope.self, forKey: .raw))?.partner
+            trackingCode = FlexDecode.string(c, .trackingCode) ?? partner?.extendCode
+            carrierName = FlexDecode.string(c, .carrierName) ?? FlexDecode.string(c, .carrier) ?? partner?.partnerName
+            trackingLink = FlexDecode.string(c, .trackingLink)
+            items = (try? c.decodeIfPresent([OrderItem].self, forKey: .items)) ?? []
+            history = (try? c.decodeIfPresent([OrderHistory].self, forKey: .history)) ?? []
+            calls = try? c.decodeIfPresent([OrderCallLog].self, forKey: .calls)
+        }
     }
     static func orderDetail(id: String) async throws -> OrderDetail {
         try await appOrderDetail(id: id, dial: false)
@@ -437,20 +646,105 @@ enum API {
         let ref: String; let posId: String; let posName: String; let name: String; let maskedPhone: String
         let assignedName: String?; let orderCount: Double; let totalNet: Double
         let lastOrderId: String?; let lastOrderAt: String?
+        let fallbackPhone: String?
         var id: String { ref }
+
+        init(
+            ref: String, posId: String, posName: String, name: String, maskedPhone: String,
+            assignedName: String?, orderCount: Double, totalNet: Double,
+            lastOrderId: String?, lastOrderAt: String?, fallbackPhone: String? = nil
+        ) {
+            self.ref = ref; self.posId = posId; self.posName = posName; self.name = name; self.maskedPhone = maskedPhone
+            self.assignedName = assignedName; self.orderCount = orderCount; self.totalNet = totalNet
+            self.lastOrderId = lastOrderId; self.lastOrderAt = lastOrderAt; self.fallbackPhone = fallbackPhone
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case ref, posId, posName, name, maskedPhone, assignedName, orderCount, totalNet, lastOrderId, lastOrderAt, fallbackPhone
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            ref = try c.decode(String.self, forKey: .ref)
+            posId = try c.decode(String.self, forKey: .posId)
+            posName = try c.decode(String.self, forKey: .posName)
+            name = (try? c.decode(String.self, forKey: .name)) ?? "Khách hàng"
+            maskedPhone = (try? c.decode(String.self, forKey: .maskedPhone)) ?? ""
+            assignedName = try? c.decodeIfPresent(String.self, forKey: .assignedName)
+            orderCount = FlexDecode.double(c, .orderCount) ?? 0
+            totalNet = FlexDecode.double(c, .totalNet) ?? 0
+            lastOrderId = FlexDecode.string(c, .lastOrderId)
+            lastOrderAt = FlexDecode.string(c, .lastOrderAt)
+            fallbackPhone = try? c.decodeIfPresent(String.self, forKey: .fallbackPhone)
+        }
     }
     struct OrderSearchHit: Decodable, Identifiable, Hashable {
         let id: String; let orderId: String; let posId: String; let posName: String
         let statusCode: Int?; let statusName: String; let net: Double
         let primaryProduct: String?; let sellerName: String?; let createdAt: String?
         let customerName: String?; let maskedPhone: String
+        let carrierName: String?; let trackingCode: String?
     }
     struct UnifiedFindResult: Decodable {
         let customers: [CustomerSearchHit]
         let orders: [OrderSearchHit]
     }
-    static func findCustomerAndOrder(q: String) async throws -> UnifiedFindResult {
-        try await request("/api/app/khach-tim?q=\(encodeParam(q))")
+    static func findCustomerAndOrder(q: String, posIds: [String] = []) async throws -> UnifiedFindResult {
+        do {
+            return try await request("/api/app/khach-tim?q=\(encodeParam(q))")
+        } catch let err as APIError where err.status == 404 {
+            // Dự phòng êm trên web hiện hành khi `/api/app/khach-tim` đang chờ duyệt nhánh
+            let trimmed = q.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard trimmed.count >= 2 else { return UnifiedFindResult(customers: [], orders: []) }
+            let today = VNDate.string(.now)
+            let start90 = VNDate.string(VNDate.add(-89))
+            async let custReq = try? customerSearch(trimmed, posIds: posIds)
+            let parsed = SearchText.parse(trimmed)
+            let canDateless = parsed.term.map { $0.kind == .phone || ($0.kind == .code && SearchText.codesByKey) } ?? false
+            let oq = OrderQuery(
+                start: canDateless ? "" : start90,
+                end: canDateless ? "" : today,
+                posIds: posIds,
+                q: parsed.term?.value ?? SearchText.clean(trimmed),
+                title: "Tìm kiếm"
+            )
+            async let ordReq = try? orders(oq, page: 1)
+            let (custPage, ordPage) = await (custReq, ordReq)
+            let custs: [CustomerSearchHit] = (custPage?.customers ?? []).prefix(15).map { c in
+                CustomerSearchHit(
+                    ref: "live:\(c.posId):\(c.phone)",
+                    posId: c.posId,
+                    posName: c.posName,
+                    name: c.name ?? "Khách hàng",
+                    maskedPhone: Fmt.maskedPhone(c.phone),
+                    assignedName: c.sellerName,
+                    orderCount: c.successOrders,
+                    totalNet: c.successNet,
+                    lastOrderId: nil,
+                    lastOrderAt: c.lastOrderAt,
+                    fallbackPhone: c.phone
+                )
+            }
+            let ords: [OrderSearchHit] = (ordPage?.orders ?? []).prefix(15).map { o in
+                OrderSearchHit(
+                    id: o.id,
+                    orderId: o.orderId,
+                    posId: o.posId,
+                    posName: o.posName,
+                    statusCode: o.statusCode,
+                    statusName: o.statusName,
+                    net: o.net ?? o.currentTotal ?? 0,
+                    primaryProduct: nil,
+                    sellerName: o.sellerName,
+                    createdAt: o.createdAt,
+                    customerName: o.customer,
+                    maskedPhone: Fmt.maskedPhone(o.phone),
+                    carrierName: o.carrierName,
+                    trackingCode: o.trackingCode
+                )
+            }
+            return UnifiedFindResult(customers: custs, orders: ords)
+        }
     }
 
     struct AppCustomerCard: Decodable {

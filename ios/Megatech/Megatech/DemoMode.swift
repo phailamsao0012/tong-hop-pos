@@ -138,7 +138,56 @@ enum DemoMode {
                 "primaryProduct": "Oxytetra Phòng Trị Khuẩn 250g",
                 "currentTotal": 620_000, "discount": 0, "shippingFee": 30_000, "net": 620_000,
                 "responseMinutes": 34, "source": "Landing Page", "trackingCode": "GHTK-8820041", "carrierName": "GHTK",
-                "returnedReason": "Gọi 3 cuộc khách chưa nghe máy khi bưu tá phát"
+                "returnedReason": "Gọi 3 cuộc khách chưa nghe máy khi bưu tá phát",
+                "subStatus": 2
+            ],
+            [
+                "id": "sieu-vo-gao:MT90107", "orderId": "MT90107", "posId": "sieu-vo-gao", "posName": "Siêu Vô Gạo",
+                "phone": "090•••1107", "maskedPhone": "090•••1107", "dial": "0900001107", "ref": "ref_demo_svg_07",
+                "customer": "Khách Mẫu Long An 07",
+                "createdAt": "\(today)T08:40:00+07:00", "firstConfirmedAt": "\(today)T08:52:00+07:00",
+                "firstSentAt": "\(today)T10:15:00+07:00",
+                "statusCode": 2, "statusName": "Đang giao", "subStatus": 1,
+                "marketerName": "NV Mẫu Huy MKT", "sellerName": "NV Mẫu Thảo SALE", "closerName": "NV Mẫu Nam VĐ",
+                "primaryProduct": "Siêu Vô Gạo Can 2L Chuyên Đại Lý",
+                "currentTotal": 3_200_000, "discount": 200_000, "shippingFee": 0, "net": 3_000_000,
+                "responseMinutes": 12, "source": 14, "trackingCode": "JT-84019283", "carrierName": "J&T Express"
+            ],
+            [
+                "id": "mgt-apex:MT90108", "orderId": "MT90108", "posId": "mgt-apex", "posName": "MGT APEX",
+                "phone": "090•••1108", "maskedPhone": "090•••1108", "dial": "0900001108", "ref": "ref_demo_apex_08",
+                "customer": "Khách Mẫu Kiên Giang 08",
+                "createdAt": "\(today)T09:05:00+07:00", "firstConfirmedAt": "\(today)T09:12:00+07:00",
+                "firstSentAt": "\(today)T11:00:00+07:00", "deliveredAt": "\(today)T15:10:00+07:00",
+                "statusCode": 3, "statusName": "Đã nhận", "subStatus": 3,
+                "marketerName": "NV Mẫu Kiệt MKT", "sellerName": "NV Mẫu Minh CSKH", "closerName": "NV Mẫu Linh VĐ",
+                "primaryProduct": "Bộ MGT APEX Dưỡng Bông Cao Cấp",
+                "currentTotal": 2_150_000, "discount": 50_000, "shippingFee": 0, "net": 2_100_000,
+                "responseMinutes": 7, "source": "Facebook Ads", "trackingCode": "SPXVN04819201", "carrierName": "SPX Express"
+            ],
+            [
+                "id": "thuy-san:MT90109", "orderId": "MT90109", "posId": "thuy-san", "posName": "Thủy sản Megatech",
+                "phone": "090•••1109", "maskedPhone": "090•••1109", "dial": "0900001109", "ref": "ref_demo_ts_09",
+                "customer": "Khách Mẫu Cà Mau 09",
+                "createdAt": "\(today)T07:55:00+07:00", "cancelledAt": "\(today)T08:30:00+07:00",
+                "statusCode": 6, "statusName": "Đã huỷ", "subStatus": 4,
+                "marketerName": "NV Mẫu Tùng MKT", "sellerName": "NV Mẫu Khánh SALE",
+                "primaryProduct": "Khoáng Tạt Ao Tôm Megatech 5kg",
+                "currentTotal": 980_000, "discount": 0, "shippingFee": 0, "net": 980_000,
+                "source": "Zalo OA"
+            ],
+            [
+                "id": "bio-nano:MT90110", "orderId": "MT90110", "posId": "bio-nano", "posName": "Bio Nano",
+                "phone": "090•••1110", "maskedPhone": "090•••1110", "dial": "0900001110", "ref": "ref_demo_bio_10",
+                "customer": "Khách Mẫu Vĩnh Long 10",
+                "createdAt": "\(today)T08:20:00+07:00", "firstConfirmedAt": "\(today)T08:27:00+07:00",
+                "firstSentAt": "\(today)T10:30:00+07:00", "returnedAt": "\(today)T16:00:00+07:00",
+                "statusCode": 5, "statusName": "Đã hoàn", "subStatus": 5,
+                "marketerName": "NV Mẫu Ngọc MKT", "sellerName": "NV Mẫu Ánh SALE", "closerName": "NV Mẫu Duyên VĐ",
+                "primaryProduct": "Bio Nano Phục Hồi Đất Phèn 1L",
+                "currentTotal": 1_250_000, "discount": 0, "shippingFee": 30_000, "net": 1_250_000,
+                "responseMinutes": 7, "source": "Khách cũ tái mua", "trackingCode": "VNPOST-771029", "carrierName": "VNPost Bưu điện",
+                "returnedReason": "Khách đi vắng dài ngày hẹn đợt sau"
             ],
         ]
     }
@@ -150,6 +199,20 @@ enum DemoMode {
 
         switch path {
         case "/api/auth/me":
+            if ProcessInfo.processInfo.environment["MEGATECH_ROLE"] == "sale" {
+                return ([
+                    "userId": "sale-demo",
+                    "email": "sale.mau@megatech.test",
+                    "displayName": "NV901 - Lê Thị Mai",
+                    "role": "staff",
+                    "team": "sale",
+                    "title": "Nhân viên Sale · Số liệu ảo",
+                    "views": ["overview", "pipeline", "compare", "batches", "shift", "van-don", "security", "metrics"],
+                    "posIds": ["sieu-vo-gao", "mgt-apex"],
+                    "mfaEnabled": true,
+                    "hasPassword": true
+                ], 200)
+            }
             return ([
                 "userId": "owner-demo",
                 "email": "demo@megatech.test",
@@ -269,8 +332,10 @@ enum DemoMode {
                     "lastOrderAt": o["createdAt"] as? String ?? "\(today)T11:36:00+07:00"
                 ]
             }
-            let orderHits: [[String: Any]] = filteredOrders.map { o in
-                [
+            let orderHits: [[String: Any]] = filteredOrders.map { o -> [String: Any] in
+                let carrierVal: Any = (o["carrier"] as? String) ?? NSNull()
+                let trackingVal: Any = (o["trackingCode"] as? String) ?? NSNull()
+                return [
                     "id": o["id"] as? String ?? "sieu-vo-gao:MT90101",
                     "orderId": o["orderId"] as? String ?? "MT90101",
                     "posId": o["posId"] as? String ?? "sieu-vo-gao",
@@ -282,10 +347,144 @@ enum DemoMode {
                     "sellerName": o["sellerName"] as? String ?? "NV Mẫu Thảo SALE",
                     "createdAt": o["createdAt"] as? String ?? "\(today)T11:36:00+07:00",
                     "customerName": o["customer"] as? String ?? "Khách Mẫu",
-                    "maskedPhone": o["maskedPhone"] as? String ?? "090•••1101"
+                    "maskedPhone": o["maskedPhone"] as? String ?? "090•••1101",
+                    "carrierName": carrierVal,
+                    "trackingCode": trackingVal
                 ]
             }
             return (["customers": customers, "orders": orderHits], 200)
+
+        case "/api/app/cskh-s2":
+            return ([
+                "day": today,
+                "oldClosed": ["orders": 6, "net": 6_600_000],
+                "callLogsAvailable": true,
+                "summary": [
+                    "total": 84,
+                    "answered": 66,
+                    "unanswered": 18,
+                    "sim": 54,
+                    "zalo": 30,
+                    "hourly": ["8": 6, "9": 12, "10": 15, "11": 14, "14": 13, "15": 14, "16": 10]
+                ],
+                "callbacks": [
+                    ["id": "cb-1", "posId": "sieu-vo-gao", "posName": "Siêu Vô Gạo", "customerName": "Khách Mẫu Đồng Tháp 01", "maskedPhone": "090•••1101", "callbackAt": "14:30", "note": "Khách hẹn đầu giờ chiều báo số lượng vụ Đông Xuân"],
+                    ["id": "cb-2", "posId": "mgt-apex", "posName": "MGT APEX", "customerName": "Khách Mẫu An Giang 02", "maskedPhone": "091•••2202", "callbackAt": "15:15", "note": "Tư vấn thêm combo mua lại lần 3"],
+                    ["id": "cb-3", "posId": "thuy-san", "posName": "Thủy sản Megatech", "customerName": "Khách Mẫu Bạc Liêu 03", "maskedPhone": "093•••3303", "callbackAt": "16:00", "note": "Kiểm tra kết quả sử dụng sau 10 ngày"]
+                ]
+            ], 200)
+
+        case "/api/reports/cskh-origin":
+            return ([
+                "totalCustomers": 312,
+                "groups": [
+                    ["label": "Combo SK + GK", "customers": 128],
+                    ["label": "Kháng sinh Gentadox", "customers": 94],
+                    ["label": "Bio Nano Shield", "customers": 56],
+                    ["label": "Oxy + Bổ huyết", "customers": 34]
+                ],
+                "staff": [
+                    ["staffId": "emp-3", "name": "NV903 - Đỗ Minh Anh CSKH", "department": "CSKH", "customers": 116],
+                    ["staffId": "emp-4", "name": "NV904 - Phạm Thị Thu Hương CSKH", "department": "CSKH", "customers": 104]
+                ]
+            ], 200)
+
+        case "/api/reports/van-don-carriers":
+            let rows: [[String: Any]] = [
+                ["carrier": "VTP", "orders": (642 * k).rounded(), "shipping": (84 * k).rounded(), "delivered": (498 * k).rounded(), "returned": (38 * k).rounded(), "cancelled": (22 * k).rounded(), "net": (1_490_000_000 * k).rounded(), "tagVtp": (630 * k).rounded(), "tagSpx": 0],
+                ["carrier": "SPX", "orders": (396 * k).rounded(), "shipping": (52 * k).rounded(), "delivered": (311 * k).rounded(), "returned": (24 * k).rounded(), "cancelled": (9 * k).rounded(), "net": (918_000_000 * k).rounded(), "tagVtp": 0, "tagSpx": (390 * k).rounded()],
+                ["carrier": "J&T", "orders": (234 * k).rounded(), "shipping": (30 * k).rounded(), "delivered": (179 * k).rounded(), "returned": (19 * k).rounded(), "cancelled": (6 * k).rounded(), "net": (542_000_000 * k).rounded(), "tagVtp": 0, "tagSpx": 0],
+                ["carrier": "GHN", "orders": (152 * k).rounded(), "shipping": (19 * k).rounded(), "delivered": (121 * k).rounded(), "returned": (8 * k).rounded(), "cancelled": (4 * k).rounded(), "net": (358_000_000 * k).rounded(), "tagVtp": 0, "tagSpx": 0],
+                ["carrier": "GHTK", "orders": (92 * k).rounded(), "shipping": (11 * k).rounded(), "delivered": (75 * k).rounded(), "returned": (4 * k).rounded(), "cancelled": (2 * k).rounded(), "net": (214_000_000 * k).rounded(), "tagVtp": 0, "tagSpx": 0],
+                ["carrier": "Khác", "orders": max(4, (28 * k).rounded()), "shipping": max(1, (4 * k).rounded()), "delivered": max(2, (21 * k).rounded()), "returned": max(1, (2 * k).rounded()), "cancelled": 1, "net": (68_000_000 * k).rounded(), "tagVtp": 0, "tagSpx": 0]
+            ]
+            return ([
+                "rows": rows,
+                "total": ["carrier": "Khác", "orders": (1544 * k).rounded(), "shipping": (200 * k).rounded(), "delivered": (1205 * k).rounded(), "returned": (95 * k).rounded(), "cancelled": (44 * k).rounded(), "net": (3_590_000_000 * k).rounded(), "tagVtp": (630 * k).rounded(), "tagSpx": (390 * k).rounded()]
+            ], 200)
+
+        case "/api/reports/chuyen-hom-nay":
+            return ([
+                "day": today,
+                "until": "17:00",
+                "today": 102,
+                "yesterday": 94,
+                "carriers": [
+                    ["carrier": "VTP", "today": 44, "yesterday": 40],
+                    ["carrier": "SPX", "today": 27, "yesterday": 25],
+                    ["carrier": "J&T", "today": 15, "yesterday": 14],
+                    ["carrier": "GHN", "today": 9, "yesterday": 8],
+                    ["carrier": "GHTK", "today": 5, "yesterday": 5],
+                    ["carrier": "Khác", "today": 2, "yesterday": 2]
+                ]
+            ], 200)
+
+        case "/api/app/van-don-s3":
+            let monthStart = "\(ym)-01"
+            if let carrier = q["carrier"], !carrier.isEmpty {
+                return ([
+                    "carrier": carrier,
+                    "period": ["start": q["start"] ?? monthStart, "end": q["end"] ?? today],
+                    "summary": ["carrier": carrier, "orders": 642, "shipping": 84, "delivered": 498, "returned": 38, "cancelled": 22, "net": 1_490_000_000],
+                    "byPos": [
+                        ["posId": "sieu-vo-gao", "posName": "Siêu Vô Gạo", "orders": 248, "shipping": 31, "delivered": 195, "returned": 14, "cancelled": 8, "net": 592_000_000],
+                        ["posId": "mgt-apex", "posName": "MGT APEX", "orders": 176, "shipping": 24, "delivered": 136, "returned": 10, "cancelled": 6, "net": 412_000_000],
+                        ["posId": "thuy-san", "posName": "Thủy sản Megatech", "orders": 134, "shipping": 18, "delivered": 104, "returned": 8, "cancelled": 4, "net": 304_000_000],
+                        ["posId": "bio-nano", "posName": "Bio Nano", "orders": 84, "shipping": 11, "delivered": 63, "returned": 6, "cancelled": 4, "net": 182_000_000]
+                    ],
+                    "byDay": (0..<6).map { off -> [String: Any] in
+                        let d = VNDate.string(VNDate.add(-off))
+                        let ord = Double(48 - off * 3)
+                        return ["day": d, "orders": ord, "shipping": 8, "delivered": ord - 12, "returned": 3, "cancelled": 1, "net": ord * 2_320_000]
+                    },
+                    "otherPartners": carrier == "Khác" ? [["name": "VNPost Bưu điện", "orders": 18], ["name": "EMS Quốc tế", "orders": 7], ["name": "Chưa ghi tên hãng trên Pancake", "orders": 3]] : []
+                ], 200)
+            }
+            let monthCarriers: [String: Any] = [
+                "rows": [
+                    ["carrier": "VTP", "orders": 642, "shipping": 84, "delivered": 498, "returned": 38, "cancelled": 22, "net": 1_490_000_000],
+                    ["carrier": "SPX", "orders": 396, "shipping": 52, "delivered": 311, "returned": 24, "cancelled": 9, "net": 918_000_000],
+                    ["carrier": "J&T", "orders": 234, "shipping": 30, "delivered": 179, "returned": 19, "cancelled": 6, "net": 542_000_000],
+                    ["carrier": "GHN", "orders": 152, "shipping": 19, "delivered": 121, "returned": 8, "cancelled": 4, "net": 358_000_000],
+                    ["carrier": "GHTK", "orders": 92, "shipping": 11, "delivered": 75, "returned": 4, "cancelled": 2, "net": 214_000_000],
+                    ["carrier": "Khác", "orders": 28, "shipping": 4, "delivered": 21, "returned": 2, "cancelled": 1, "net": 68_000_000]
+                ],
+                "total": ["carrier": "Khác", "orders": 1544, "shipping": 200, "delivered": 1205, "returned": 95, "cancelled": 44, "net": 3_590_000_000]
+            ]
+            return ([
+                "today": today,
+                "monthStart": monthStart,
+                "period": ["start": q["start"] ?? monthStart, "end": q["end"] ?? today],
+                "sentToday": [
+                    "day": today,
+                    "until": "17:00",
+                    "today": 102,
+                    "yesterday": 94,
+                    "carriers": [
+                        ["carrier": "VTP", "today": 44, "yesterday": 40],
+                        ["carrier": "SPX", "today": 27, "yesterday": 25],
+                        ["carrier": "J&T", "today": 15, "yesterday": 14]
+                    ]
+                ],
+                "monthByPos": [
+                    "rows": [
+                        ["name": "Siêu Vô Gạo", "sale": 412, "cskh": 188, "other": 0, "total": 600, "net": 1_420_000_000],
+                        ["name": "MGT APEX", "sale": 305, "cskh": 96, "other": 0, "total": 401, "net": 960_500_000],
+                        ["name": "Thủy sản Megatech", "sale": 221, "cskh": 140, "other": 0, "total": 361, "net": 812_000_000],
+                        ["name": "Bio Nano", "sale": 118, "cskh": 64, "other": 0, "total": 182, "net": 402_300_000]
+                    ],
+                    "total": ["name": "Tổng", "sale": 1056, "cskh": 488, "other": 0, "total": 1544, "net": 3_594_800_000],
+                    "other": []
+                ],
+                "monthCarriers": monthCarriers,
+                "periodCarriers": monthCarriers,
+                "saleMonth": ["packed": 1000, "returned": 72, "cancelled": 37],
+                "otherPartners": [
+                    ["name": "VNPost Bưu điện", "orders": 18],
+                    ["name": "EMS Quốc tế", "orders": 7],
+                    ["name": "Chưa ghi tên hãng trên Pancake", "orders": 3]
+                ]
+            ], 200)
 
         case "/api/app/khach-the":
             let ref = q["ref"] ?? ""
@@ -500,11 +699,11 @@ enum DemoMode {
             }
 
             let staffSpecs: [(String, String, String, Double, Double)] = [
-                ("emp-1", "NV Mẫu Thảo SALE", "Sale", 0.16, 54.2),
-                ("emp-2", "NV Mẫu Khánh SALE", "Sale", 0.14, 46.8),
-                ("emp-3", "NV Mẫu Minh CSKH", "CSKH", 0.12, 43.1),
-                ("emp-4", "NV Mẫu Nam SALE", "Sale", 0.10, 38.4),
-                ("emp-5", "NV Mẫu Ánh SALE", "Sale", 0.08, 31.8)
+                ("emp-1", "NV901 - Lê Thị Mẫu SALE", "Sale", 0.16, 54.2),
+                ("emp-2", "NV902 - Trần Thu Mẫu SALE", "Sale", 0.12, 46.8),
+                ("emp-3", "NV905 - Nguyễn Minh Mẫu CSKH", "CSKH", 0.115, 43.1),
+                ("emp-4", "NV903 - Đỗ Minh Mẫu SALE", "Sale", 0.118, 38.4),
+                ("emp-5", "NV904 - Phạm Thị Thu Mẫu SALE", "Sale", 0.10, 31.8)
             ]
             let byEmp: [[String: Any]] = staffSpecs.map { id, name, dept, share, r in
                 let eNet = (totalNet * share).rounded()
@@ -593,10 +792,10 @@ enum DemoMode {
                 return item
             }
             let people: [[String: Any]] = [
-                ["id": "mkt-1", "name": "NV Mẫu Huy MKT", "teamId": "tm-1", "picked": true, "prevNet": net * 0.22].merging(metrics(0.28, roasVal: 8.2)) { a, _ in a },
-                ["id": "mkt-2", "name": "NV Mẫu Ngọc MKT", "teamId": "tm-1", "picked": true, "prevNet": net * 0.19].merging(metrics(0.24, roasVal: 6.9)) { a, _ in a },
-                ["id": "mkt-3", "name": "NV Mẫu Kiệt MKT", "teamId": "tm-2", "picked": true, "prevNet": net * 0.17].merging(metrics(0.18, roasVal: 4.8)) { a, _ in a },
-                ["id": "mkt-4", "name": "NV Mẫu Tùng MKT", "teamId": "tm-2", "picked": true, "prevNet": net * 0.15].merging(metrics(0.12, roasVal: 2.7)) { a, _ in a }
+                ["id": "mkt-1", "name": "NV014 - Lê Văn Mẫu LEADER MKT", "teamId": "tm-1", "picked": true, "prevNet": net * 0.22].merging(metrics(0.28, roasVal: 8.2)) { a, _ in a },
+                ["id": "mkt-2", "name": "NV011 - Phạm Văn Mẫu MKT", "teamId": "tm-1", "picked": true, "prevNet": net * 0.19].merging(metrics(0.24, roasVal: 6.9)) { a, _ in a },
+                ["id": "mkt-3", "name": "NV121 - Trần Thị Mẫu MKT", "teamId": "tm-2", "picked": true, "prevNet": net * 0.17].merging(metrics(0.18, roasVal: 4.8)) { a, _ in a },
+                ["id": "mkt-4", "name": "NV177 - Nguyễn Văn Mẫu MKT", "teamId": "tm-2", "picked": true, "prevNet": net * 0.15].merging(metrics(0.12, roasVal: 2.7)) { a, _ in a }
             ]
             let teams: [[String: Any]] = [
                 ["id": "tm-1", "name": "Team MKT Nông nghiệp 1", "people": 6, "prevNet": net * 0.45].merging(metrics(0.56, roasVal: 7.6)) { a, _ in a },
@@ -721,8 +920,13 @@ enum DemoMode {
                     ["scope": "team", "refId": "team-sale-2", "revenue": 1_200_000_000, "closedOrders": 2400, "workingDays": 26],
                     ["scope": "team", "refId": "team-cskh-1", "revenue": 2_000_000_000, "closedOrders": 4000, "workingDays": 26],
                     ["scope": "team", "refId": "team-mkt-1", "revenue": 1_280_000_000, "closedOrders": 2500, "workingDays": 26],
-                    ["scope": "employee", "refId": "emp-1", "revenue": 650_000_000, "closedOrders": 1300, "workingDays": 26],
-                    ["scope": "employee", "refId": "emp-2", "revenue": 550_000_000, "closedOrders": 1100, "workingDays": 26],
+                    ["scope": "employee", "refId": "emp-1", "revenue": 300_000_000, "closedOrders": 600, "workingDays": 26],
+                    ["scope": "employee", "refId": "emp-2", "revenue": 300_000_000, "closedOrders": 600, "workingDays": 26],
+                    ["scope": "employee", "refId": "emp-3", "revenue": 280_000_000, "closedOrders": 560, "workingDays": 26],
+                    ["scope": "employee", "refId": "emp-4", "revenue": 400_000_000, "closedOrders": 800, "workingDays": 26],
+                    ["scope": "employee", "refId": "mkt-1", "revenue": 350_000_000, "closedOrders": 700, "workingDays": 26],
+                    ["scope": "employee", "refId": "mkt-2", "revenue": 320_000_000, "closedOrders": 640, "workingDays": 26],
+                    ["scope": "employee", "refId": "mkt-3", "revenue": 420_000_000, "closedOrders": 840, "workingDays": 26],
                     ["scope": "pos", "refId": "sieu-vo-gao", "revenue": 1_400_000_000, "closedOrders": 2800, "workingDays": 26]
                 ]
             ], 200)
@@ -761,15 +965,19 @@ enum DemoMode {
                 case "shipping":
                     if code != 2 { return false }
                 case "shipped":
-                    if ![2, 3, 4].contains(code) { return false }
+                    if ![2, 3, 4, 5].contains(code) { return false }
                 case "delivered":
                     if code != 3 { return false }
                 case "returned":
-                    if code != 4 { return false }
+                    if ![4, 5].contains(code) { return false }
                 case "cancelled":
                     if code != 6 { return false }
                 default:
                     break
+                }
+                if let locRaw = q["loc"], !locRaw.isEmpty {
+                    let rowCarrier = ShippingCarrier.from(o["carrier"] as? String).rawValue
+                    if !locRaw.contains("\"\(rowCarrier)\"") { return false }
                 }
                 if !search.isEmpty {
                     let hay = [
@@ -777,6 +985,8 @@ enum DemoMode {
                         o["customer"] as? String ?? "",
                         o["phone"] as? String ?? "",
                         o["dial"] as? String ?? "",
+                        o["trackingCode"] as? String ?? "",
+                        o["carrier"] as? String ?? "",
                         o["posName"] as? String ?? ""
                     ].joined(separator: " ").lowercased()
                     if !hay.contains(search) { return false }
@@ -810,6 +1020,7 @@ enum DemoMode {
                 "updatedAt": "\(today)T11:45:00+07:00",
                 "statusCode": m["statusCode"] as? Int ?? 1,
                 "statusName": m["statusName"] as? String ?? "Đã xác nhận",
+                "subStatus": m["subStatus"] as Any? ?? 1,
                 "sellerName": m["sellerName"] as? String ?? "NV Mẫu Thảo SALE",
                 "creatorName": m["sellerName"] as? String ?? "NV Mẫu Thảo SALE",
                 "sellerAssignedAt": "\(today)T11:36:15+07:00",

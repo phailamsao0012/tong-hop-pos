@@ -143,8 +143,16 @@ struct MarketingRank: View {
                 MTMetricHeroCard(label: "Tổng đơn duy nhất", value: Fmt.int(d.summary.n("orders")),
                                  scope: "\(period.title) · \(pos.isEmpty ? "Mọi POS" : (PosBreakdown.names[pos] ?? pos)) · Marketing")
                 if rows.isEmpty { Text(team ? MarketingRankTerms.emptyTeam : MarketingRankTerms.emptyPerson).font(.caption).foregroundStyle(Color.inkSoft) }
-                ForEach(Array(rows.prefix(showAll ? rows.count : 12).enumerated()), id: \.element.id) { i, row in
-                    Button { selected = row } label: { rankRow(row, rank: i + 1) }.buttonStyle(.plain)
+                else {
+                    VStack(spacing: 0) {
+                        ForEach(Array(rows.prefix(showAll ? rows.count : 12).enumerated()), id: \.element.id) { i, row in
+                            Button { selected = row } label: { rankRow(row, rank: i + 1) }
+                                .buttonStyle(.plain)
+                                .mtGreenRow(index: i, showTop: i == 0, showBottom: true)
+                        }
+                    }
+                    .clipShape(.rect(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.mtRowDivider, lineWidth: 0.8))
                 }
                 if rows.count > 12 { Button(showAll ? "Thu gọn" : "Xem tất cả \(Fmt.int(Double(rows.count))) dòng") { showAll.toggle() } }
                 if effectiveSort != .name && effectiveSort != .team {
@@ -198,20 +206,25 @@ struct MarketingRank: View {
         #endif
     }
     private func rankRow(_ row: API.MarketingRankRow, rank: Int) -> some View {
-        HStack(alignment: .top) {
+        HStack(alignment: .center, spacing: 8) {
             Medal(rank: rank)
-            VStack(alignment: .leading) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(row.name).mtFont(.body).lineLimit(1)
-                Text(team ? "\(Fmt.int(row.marketerCount)) marketer" : row.marketingTeamName ?? "—").font(.caption)
+                if team {
+                    Text("\(Fmt.int(row.marketerCount)) marketer").font(.caption).foregroundStyle(Palette.muted)
+                }
             }
             Spacer(minLength: 4)
-            VStack(alignment: .trailing) {
-                Text(display(effectiveSort, row)).mtFont(.body)
-                Text(secondary(row)).mtFont(.caption).foregroundStyle(Color.inkSoft)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(display(effectiveSort, row)).mtFont(.body).fontWeight(.semibold)
+                Text(secondary(row)).font(.caption).foregroundStyle(Color.inkSoft)
             }
         }
-        .foregroundStyle(Color.ink).padding(8)
-        .background(!team && row.marketerId == marketerId ? Color.brandSoft : Color.clear, in: .rect(cornerRadius: 8))
+        .foregroundStyle(Color.ink)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .contentShape(.rect)
+        .background(!team && row.marketerId == marketerId ? Color.brandSoft : Color.clear)
     }
     private func secondary(_ row: API.MarketingRankRow) -> String {
         let phones = "SĐT \(Fmt.int(row.n("createdPhones")))"

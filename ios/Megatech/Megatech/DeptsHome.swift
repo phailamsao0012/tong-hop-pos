@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Tab Vận hành › Phòng ban (V3.0): Danh bạ 5 phòng ban theo chuỗi giá trị vận hành (Marketing → Sale → CSKH → Vận đơn → Nhân sự),
-/// chuẩn Service Hub của các ứng dụng Ngân hàng / Fintech lớn. Mỗi phòng ban là một thẻ gọn, rõ chức năng, không ma trận nút nhỏ gây rối.
+/// Danh bạ 5 phòng ban theo chuỗi giá trị (Marketing → Sale → CSKH → Vận đơn → Nhân sự),
+/// chuẩn Service Hub của các ứng dụng Ngân hàng / Fintech lớn. Phòng CSKH chuyển sang tab CSKH riêng (S2.7).
 struct DeptsHome: View {
     @Environment(AuthModel.self) private var auth
     @Environment(SatelliteCenter.self) private var satellites
@@ -10,28 +10,62 @@ struct DeptsHome: View {
     var body: some View {
         @Bindable var nav = nav
         NavigationStack(path: $nav.deptsPath) {
-            TabPage(
-                title: "Phòng ban",
-                greeting: "TRUNG TÂM ĐIỀU HÀNH BỘ PHẬN",
-                subtitle: "Chọn phòng ban để theo dõi tiến độ KPI tháng, xếp hạng nhân sự 4 cấp màu và nghiệp vụ chuyên sâu.",
-                actions: []
-            ) {
-                let list = auth.me.map { DeptEntry.all(for: $0, hrBadge: satellites.hrBadge, hrDown: satellites.hrDown) } ?? []
-                if list.isEmpty {
-                    ContentUnavailableView(
-                        "Chưa được cấp quyền",
-                        systemImage: "lock.fill",
-                        description: Text("Tài khoản này chưa được cấp quyền xem phòng ban nào.")
-                    )
-                } else {
-                    ForEach(Array(list.enumerated()), id: \.element.id) { i, entry in
-                        DeptCard(entry: entry)
-                            .modifier(StaggerIn(index: i))
-                    }
-                }
+            DeptsListBody()
+                .appRoutes()
+                .refreshable { await satellites.refresh(maxAge: 0) }
+        }
+    }
+}
+
+/// Bản mở từ tab Thêm / Tổng quan (nằm trong NavigationStack sẵn có).
+struct DeptsPushedView: View {
+    @Environment(SatelliteCenter.self) private var satellites
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: MT.cardGap) {
+                ChildHeader(title: "Phòng ban")
+                DeptsCardsContent()
             }
-            .appRoutes()
-            .refreshable { await satellites.refresh(maxAge: 0) }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+        }
+        .background(Palette.bg)
+        .childChrome()
+        .refreshable { await satellites.refresh(maxAge: 0) }
+    }
+}
+
+private struct DeptsListBody: View {
+    var body: some View {
+        TabPage(
+            title: "Phòng ban",
+            greeting: "TRUNG TÂM ĐIỀU HÀNH BỘ PHẬN",
+            subtitle: "Chọn phòng ban để theo dõi tiến độ KPI tháng, xếp hạng nhân sự và nghiệp vụ chuyên sâu.",
+            actions: []
+        ) {
+            DeptsCardsContent()
+        }
+    }
+}
+
+private struct DeptsCardsContent: View {
+    @Environment(AuthModel.self) private var auth
+    @Environment(SatelliteCenter.self) private var satellites
+
+    var body: some View {
+        let list = auth.me.map { DeptEntry.all(for: $0, hrBadge: satellites.hrBadge, hrDown: satellites.hrDown) } ?? []
+        if list.isEmpty {
+            ContentUnavailableView(
+                "Chưa được cấp quyền",
+                systemImage: "lock.fill",
+                description: Text("Tài khoản này chưa được cấp quyền xem phòng ban nào.")
+            )
+        } else {
+            ForEach(Array(list.enumerated()), id: \.element.id) { i, entry in
+                DeptCard(entry: entry)
+                    .modifier(StaggerIn(index: i))
+            }
         }
     }
 }
@@ -75,13 +109,13 @@ struct DeptEntry: Identifiable {
             ))
         }
 
-        // 3. CSKH — Khai thác vòng đời & tái mua khách cũ
+        // 3. CSKH — Chuyển về tab CSKH riêng ở thanh dưới (S2.7), Phòng ban giữ đường dẫn mở thẳng sang tab CSKH
         let cskh = CSKH_PAGES.filter { me.canView($0.id) }
-        if !cskh.isEmpty {
+        if !cskh.isEmpty || me.canSeeCskhTab {
             r.append(DeptEntry(
                 id: "cskh",
                 title: "CSKH",
-                caption: "Tiến độ KPI tháng, phân tích mua lại & tự upsell, hiệu suất cuộc gọi & khách ngủ đông >20 ngày",
+                caption: "Chuyển thẳng sang tab CSKH: Ghi cuộc gọi, hẹn gọi lại, khách đang cầm, KPI & bảng mua lần đầu",
                 icon: CompanyDept.cskh.icon,
                 tint: CompanyDept.cskh.tint,
                 route: .dept(.cskh)
@@ -122,9 +156,30 @@ struct DeptEntry: Identifiable {
 /// Thanh dọc 4pt màu nhận diện bộ phận, IconSquare 42pt, tiêu đề đậm + huy hiệu trạng thái, mô tả 2 dòng rõ ràng và mũi tên điều hướng.
 struct DeptCard: View {
     let entry: DeptEntry
+    @Environment(AppNav.self) private var nav: AppNav?
+    @Environment(AuthModel.self) private var auth: AuthModel?
 
     var body: some View {
-        NavigationLink(value: entry.route) {
+        Group {
+            if entry.id == "cskh", auth?.me?.canSeeCskhTab == true, let nav {
+                Button {
+                    nav.main = .cskh
+                } label: {
+                    cardBody
+                }
+                .buttonStyle(MTPressStyle())
+            } else {
+                NavigationLink(value: entry.route) {
+                    cardBody
+                }
+                .buttonStyle(MTPressStyle())
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(entry.title). \(entry.caption)")
+    }
+
+    private var cardBody: some View {
             HStack(alignment: .center, spacing: 0) {
                 RoundedRectangle(cornerRadius: 2, style: .continuous)
                     .fill(entry.tint)
@@ -183,10 +238,6 @@ struct DeptCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .cardSurface()
             .contentShape(.rect(cornerRadius: MT.rCard))
-        }
-        .buttonStyle(MTPressStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(entry.title). \(entry.caption)")
     }
 }
 

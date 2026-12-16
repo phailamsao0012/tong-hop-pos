@@ -228,12 +228,10 @@ struct CskhOverviewView: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-
-                    if i < top3.count - 1 {
-                        Divider().padding(.leading, 44)
-                    }
+                    .mtGreenRow(index: i, showTop: i == 0, showBottom: i < top3.count - 1)
                 }
             }
+            .clipShape(.rect(cornerRadius: MT.rCard))
             .cardSurface()
         }
     }

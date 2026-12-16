@@ -579,23 +579,23 @@ struct StaffRowsTable: View {
             columns: numeric, title: { c in
                 c.title + (c == .packedRate ? "\n" + StaffTerms.packedHint : "")
             }, sort: sort, sortFirst: { sort(.employee) }, firstTitle: StaffTerms.employee,
-            columnWidth: 184, columnWidthFor: { width($0) }, rowHeight: 88, selectedColumn: scrollColumn ?? column, descending: descending
+            nameWidth: 146, columnWidth: 184, columnWidthFor: { width($0) }, rowHeight: 62, selectedColumn: scrollColumn ?? column, descending: descending
         ) { row in
-            let label = VStack(alignment: .leading, spacing: MT.cellGap) {
+            let label = VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 4) {
                     Text(row.name).mtFont(.body).fontWeight(row.staffId == nil ? .bold : .semibold)
                         .foregroundStyle(Palette.ink)
+                        .lineLimit(2)
                     if detail?(row) != nil {
                         Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.muted)
                     }
                 }
                 if let id = row.staffId, let item = tenure?.people[id] {
                     Text("T" + Fmt.int(Double(item.t))).mtFont(.caption)
-                        .foregroundStyle(Palette.good).padding(.horizontal, 6).padding(.vertical, 3)
+                        .foregroundStyle(Palette.good).padding(.horizontal, 6).padding(.vertical, 2)
                         .background(Palette.goodSoft, in: .capsule)
                         .accessibilityLabel("Thâm niên T" + Fmt.int(Double(item.t)) + ", ngày vào " + Fmt.day(item.joined))
                 }
-                if let dept = row.department { Text(dept).mtFont(.caption).foregroundStyle(Palette.muted) }
             }
             if let d = detail?(row) {
                 NavigationLink(value: Route.staffDetail(d)) {

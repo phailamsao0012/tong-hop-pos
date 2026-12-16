@@ -20,6 +20,8 @@ struct OrderQuery: Hashable, Codable {
     var team = "all"
     /// all · gentadox · skgk
     var product = "all"
+    /// Lọc theo đơn vị vận chuyển (VTP · SPX · J&T · GHN · GHTK · Khác) qua tham số ?loc= chuẩn của web (S3/S3b).
+    var carrier = ""
 
     /// Không có ngày (tìm SĐT, mã đơn trong mọi đơn, kế hoạch 1.5): không gửi khoảng ngày và mốc ngày, máy chủ không lọc ngày.
     var hasDates: Bool { !start.isEmpty || !end.isEmpty }
@@ -31,6 +33,10 @@ struct OrderQuery: Hashable, Codable {
         if let hour { parts.append("hour=\(hour)") }
         if team != "all" { parts.append("team=\(team)") }
         if product != "all" { parts.append("productSegment=\(product)") }
+        if !carrier.isEmpty {
+            let locJson = "[{\"f\":\"carrier\",\"m\":\"in\",\"v\":[\"\(carrier)\"]}]"
+            parts.append("loc=\(API.encodeParam(locJson))")
+        }
         if !q.isEmpty { parts.append("q=\(SearchText.urlValue(q))") }
         return parts.joined(separator: "&")
     }
@@ -41,11 +47,12 @@ struct OrderQuery: Hashable, Codable {
             if posIds.isEmpty { s += " · mọi POS" }
         } else {
             s = start == end ? Fmt.day(start) : "\(Fmt.day(start)) – \(Fmt.day(end))"
-            s += basis == "confirmed" ? " · theo ngày chốt" : basis == "assigned" ? " · theo ngày chia" : " · theo ngày tạo"
+            s += basis == "confirmed" ? " · theo ngày chốt" : basis == "assigned" ? " · theo ngày chia" : basis == "sent" ? " · theo ngày chuyển đi" : " · theo ngày tạo"
         }
         if let hour { s += " · \(hour):00–\(hour + 1):00" }
         if team != "all" { s += " · " + (team == "sale" ? "Sale" : "CSKH") }
         if product != "all" { s += " · " + (product == "gentadox" ? "Gentadox" : "SK + GK") }
+        if !carrier.isEmpty { s += " · ĐVVC \(carrier)" }
         if !posIds.isEmpty { s += " · " + posIds.map { PosBreakdown.names[$0] ?? $0 }.joined(separator: ", ") }
         return s
     }
@@ -97,6 +104,7 @@ struct OrderListView: View {
     @State private var showFilter = false
     private var active: OrderQuery { edited ?? query }
     @State private var rows: [API.OrderRow] = []
+    @State private var hydratedShipMeta: [String: (carrier: String?, tracking: String?)] = [:]
     @State private var page = 1
     @State private var hasMore = false
     @State private var loading = false
@@ -141,8 +149,22 @@ struct OrderListView: View {
                     .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16)).listRowBackground(Color.clear)
             }
             if rows.isEmpty && !loading && error == nil && searchNote == nil { ContentUnavailableView("Không có đơn", systemImage: "tray", description: Text("Không có đơn nào khớp bộ lọc này.")) }
-            ForEach(rows) { o in
-                NavigationLink(value: Route.order(o.id)) { OrderRowView(o: o) }
+            ForEach(Array(rows.enumerated()), id: \.element.id) { idx, o in
+                let meta = hydratedShipMeta[o.id]
+                let shownRow = (o.carrierName != nil || (meta == nil && active.carrier.isEmpty))
+                    ? o
+                    : API.OrderRow(
+                        id: o.id, orderId: o.orderId, posId: o.posId, posName: o.posName,
+                        phone: o.phone, customer: o.customer, createdAt: o.createdAt,
+                        statusCode: o.statusCode, statusName: o.statusName,
+                        marketerName: o.marketerName, sellerName: o.sellerName, closerName: o.closerName,
+                        currentTotal: o.currentTotal, net: o.net, firstConfirmedAt: o.firstConfirmedAt, deliveredAt: o.deliveredAt,
+                        carrierName: o.carrierName ?? meta?.carrier ?? (active.carrier.isEmpty ? nil : active.carrier),
+                        trackingCode: o.trackingCode ?? meta?.tracking
+                    )
+                NavigationLink(value: Route.order(o.id)) { OrderRowView(o: shownRow) }
+                    .listRowBackground(idx % 2 == 1 ? Palette.mtRowStripe : Palette.mtSurfaceCard)
+                    .listRowSeparatorTint(Palette.mtRowDivider)
             }
             if hasMore {
                 Button { Task { await load(next: true) } } label: {
@@ -193,10 +215,24 @@ struct OrderListView: View {
             rows = next ? rows + r.orders : r.orders
             page = r.page; hasMore = r.hasMore; error = nil
             trace?.end(r.orders.isEmpty ? .empty : .found)
+            Task { await hydrateMissingShipMeta(for: r.orders) }
         } catch {
             // Bị hủy (đổi bộ lọc, rời trang): không báo lỗi.
             if let text = q.q.isEmpty ? LoadError.text(error) : SearchError.text(error) { self.error = text; trace?.end(.failed) }
             else { trace?.end(.cancelled) }
+        }
+    }
+
+    /// Khi kết nối web hiện tại chưa trả sẵn `carrier`/`trackingCode` ở danh sách đơn, tự đọc nhẹ từ chi tiết đơn cho các đơn đã gửi để luôn hiện ĐVVC + mã vận đơn (S3b.2).
+    @MainActor private func hydrateMissingShipMeta(for batch: [API.OrderRow]) async {
+        let candidates = batch.filter { o in
+            o.carrierName == nil && o.trackingCode == nil && hydratedShipMeta[o.id] == nil && [2, 3, 16, 4, 15, 5].contains(o.statusCode ?? -1)
+        }.prefix(10)
+        for o in candidates {
+            guard !Task.isCancelled else { return }
+            if let d = try? await API.orderDetail(id: o.id) {
+                hydratedShipMeta[o.id] = (d.carrierName, d.trackingCode)
+            }
         }
     }
 }
@@ -250,7 +286,7 @@ struct OrderRowView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .firstTextBaseline) {
                 Text("#\(o.orderId)").font(.subheadline.weight(.semibold)).monospacedDigit()
                 StatusChip(name: o.statusName, code: o.statusCode)
@@ -259,6 +295,15 @@ struct OrderRowView: View {
                     .mtFont(.cardMetric).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             }
             Text(customerLine).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            if (o.carrierName != nil && !(o.carrierName ?? "").isEmpty) || (o.trackingCode != nil && !(o.trackingCode ?? "").isEmpty) {
+                HStack(spacing: 6) {
+                    CarrierBadge(rawName: o.carrierName, showFullName: true, compact: true)
+                    if let code = o.trackingCode, !code.isEmpty {
+                        TrackingCopyBadge(code: code, compact: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
             HStack(spacing: 6) {
                 PosLabel(id: o.posId, name: o.posName, size: 14)
                 if let s = o.sellerName { Text("·"); Text(s).lineLimit(1) }
@@ -266,8 +311,7 @@ struct OrderRowView: View {
                 Text(Fmt.time(o.firstConfirmedAt ?? o.createdAt)).monospacedDigit()
             }.font(.caption2).foregroundStyle(.tertiary)
         }
-        .padding(MT.cellGap)
-        .background(Palette.mtSurfaceCell, in: .rect(cornerRadius: MT.rCell))
+        .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
     }
 }
@@ -337,6 +381,10 @@ enum Route: Hashable {
     case hr(String)
     /// Trang Cá nhân Pha 1 (E1 / E3.5).
     case profile
+    /// Trang riêng 1 đơn vị vận chuyển (S3b.1).
+    case carrierDetail(CarrierDetailQuery)
+    /// Danh bạ 5 phòng ban.
+    case deptsList
 }
 
 extension View {
@@ -368,6 +416,8 @@ extension View {
             case .dept(let d, let period, let pos, let product, let page): DeptDestination(dept: d, period: period, pos: pos, product: product, page: page)
             case .hr(let page): HRHome(initial: page)
             case .profile: ProfileView()
+            case .carrierDetail(let q): CarrierDetailView(query: q)
+            case .deptsList: DeptsPushedView()
             }
         }
     }
@@ -620,25 +670,28 @@ struct OrderDetailView: View {
                 }
 
                 Section("Vận đơn & ghi chú") {
-                    if let carrier = d.carrierName, !carrier.isEmpty {
-                        row("Đơn vị vận chuyển", carrier)
+                    HStack {
+                        Text("Đơn vị vận chuyển").foregroundStyle(.secondary)
+                        Spacer()
+                        if let carrier = d.carrierName, !carrier.isEmpty {
+                            HStack(spacing: 6) {
+                                CarrierBadge(rawName: carrier, showFullName: false, compact: false)
+                                Text(ShippingCarrier.from(carrier) == .other ? carrier : ShippingCarrier.from(carrier).fullName)
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(Palette.ink)
+                            }
+                        } else {
+                            Text("Chưa giao ĐVVC")
+                                .foregroundStyle(.secondary)
+                        }
                     }
+                    .font(.subheadline)
+
                     if let code = d.trackingCode, !code.isEmpty {
                         HStack {
                             Text("Mã vận đơn").foregroundStyle(.secondary)
                             Spacer()
-                            Button {
-                                UIPasteboard.general.string = code
-                                copiedTracking = true
-                            } label: {
-                                HStack(spacing: 4) {
-                                    Text(code).fontWeight(.semibold).monospacedDigit()
-                                    Image(systemName: copiedTracking ? "checkmark.circle.fill" : "doc.on.doc")
-                                        .font(.caption)
-                                }
-                                .foregroundStyle(Palette.accent)
-                            }
-                            .buttonStyle(.plain)
+                            TrackingCopyBadge(code: code, compact: false)
                         }
                         .font(.subheadline)
                     } else {

@@ -3,8 +3,10 @@
 import { allowedPos, isOwner, NO_POS } from '@/lib/auth/access';
 import { openPhoneRef, phoneRef } from '@/lib/auth/phone-privacy';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
+import { rawJsonJoin, rawJsonOf } from '@/lib/pancake/raw-json';
 import { canAccessOrder, maskMiddlePhone, ownPosUserIds, type OrderRowCore, type OrderViewer } from '@/lib/reports/order-access';
 import { POS } from '@/lib/shared/report-model';
+import { addDays, todayVn, vnDayStartUtc } from '@/lib/shared/report-time';
 import { escapeLike, orderKeys, phoneVariants } from '@/lib/shared/search-query';
 import { likeVariants } from '@/lib/shared/tim-ban-ghi';
 import { staffScope } from '@/lib/teams/staff-scope';
@@ -36,6 +38,8 @@ export type OrderSearchHit = {
   createdAt: string | null;
   customerName: string | null;
   maskedPhone: string;
+  carrierName?: string | null;
+  trackingCode?: string | null;
 };
 
 export type UnifiedFindResult = {
@@ -276,6 +280,39 @@ export async function findCustomersAndOrders(
     }
   }
 
+  // 3b. Tra theo mã vận đơn (partner.extend_code trên Pancake, S2: tìm theo SĐT, tên, mã đơn, mã vận đơn)
+  // Chỉ quét đơn gửi trong 120 ngày gần nhất qua chỉ mục (pos_id, first_sent_at), không quét cả bảng raw_pos_orders.
+  const trackingToken = q.replace(/\s+/g, '').toUpperCase();
+  if (/^[A-Z0-9_-]{6,32}$/.test(trackingToken) && orderMap.size < 10) {
+    const rj = rawJsonJoin('o');
+    const sinceUtc = vnDayStartUtc(addDays(todayVn(), -120));
+    const tRows = await db
+      .prepare(
+        `SELECT o.id,o.pos_id,o.source_order_id,o.phone,o.customer_id,o.customer_name,o.created_at,o.status_code,o.seller_id,o.care_id,o.creator_id,o.first_confirmed_at,o.first_confirmed_by,o.current_total,o.total_discount,o.net_total,o.total_quantity
+         FROM raw_pos_orders o ${rj.join}
+         WHERE o.pos_id IN (${ph(posIds)}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=?
+           AND UPPER(COALESCE(json_extract(${rj.expr},'$.partner.extend_code'),'')) LIKE ? ESCAPE '\\'
+         ORDER BY o.first_sent_at DESC LIMIT 15`,
+      )
+      .bind(...posIds, sinceUtc, `${escapeLike(trackingToken)}%`)
+      .all<OrderRowCore>()
+      .catch(() => ({ results: [] as OrderRowCore[] }));
+    for (const o of tRows.results) {
+      orderMap.set(o.id, o);
+      if (o.phone && !custMap.has(`${o.pos_id}:${o.phone}`)) {
+        custMap.set(`${o.pos_id}:${o.phone}`, {
+          pos_id: o.pos_id,
+          phone: o.phone,
+          name: o.customer_name || 'Khách hàng',
+          assigned_user_id: o.care_id ?? o.seller_id,
+          order_count: 1,
+          purchased_amount: Number(o.net_total ?? o.current_total ?? 0),
+          last_order_at: o.created_at,
+        });
+      }
+    }
+  }
+
   // 4. Kiểm quyền từng dòng theo 5 cấp bậc & tạo phoneRef mã hoá (tuyệt đối không trả SĐT thật)
   const customers: CustomerSearchHit[] = [];
   for (const c of custMap.values()) {
@@ -305,10 +342,18 @@ export async function findCustomersAndOrders(
   for (const o of sortedOrders) {
     if (orders.length >= MAX_RESULTS) break;
     if (!(await canAccessOrder(db, user, o))) continue;
-    const firstItem = await db
-      .prepare('SELECT name FROM raw_pos_order_items WHERE order_id=? ORDER BY id LIMIT 1')
-      .bind(o.id)
-      .first<{ name: string }>();
+    const [firstItem, shipMeta] = await Promise.all([
+      db.prepare('SELECT name FROM raw_pos_order_items WHERE order_id=? ORDER BY id LIMIT 1').bind(o.id).first<{ name: string }>(),
+      db
+        .prepare(
+          `SELECT COALESCE(json_extract(${rawJsonOf('raw_pos_orders')},'$.partner.partner_name'), json_extract(${rawJsonOf('raw_pos_orders')},'$.partner_name')) AS carrier_name,
+                  json_extract(${rawJsonOf('raw_pos_orders')},'$.partner.extend_code') AS tracking_code
+           FROM raw_pos_orders WHERE id=? LIMIT 1`,
+        )
+        .bind(o.id)
+        .first<{ carrier_name: string | null; tracking_code: string | null }>()
+        .catch(() => null),
+    ]);
     orders.push({
       id: o.id,
       orderId: o.source_order_id,
@@ -322,6 +367,8 @@ export async function findCustomersAndOrders(
       createdAt: o.created_at,
       customerName: o.customer_name,
       maskedPhone: maskMiddlePhone(o.phone),
+      carrierName: shipMeta?.carrier_name ?? null,
+      trackingCode: shipMeta?.tracking_code ?? null,
     });
   }
 

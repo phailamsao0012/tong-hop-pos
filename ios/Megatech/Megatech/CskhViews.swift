@@ -272,11 +272,12 @@ struct CallsView: View {
                                     }
                                     IconButton(icon: "chevron.right", tint: .good)
                                 }.padding(12).contentShape(.rect)
-                            }.buttonStyle(.plain)
-                            if i < list.count - 1 { Divider().padding(.leading, 60) }
+                            }
+                            .buttonStyle(.plain)
+                            .mtGreenRow(index: i, showTop: false, showBottom: i < list.count - 1)
                         }
                         if list.isEmpty { Text("Chưa có cuộc gọi trong kỳ.").mtFont(.body).foregroundStyle(Color.inkSoft).padding(12) }
-                    }.background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
+                    }.cardSurface(radius: MT.rCard)
                 } else if let careError {
                     StateView(error: careError, compact: true) { await load() }
                 } else if let c = care {
@@ -328,8 +329,9 @@ struct CallsView: View {
 struct CustomerCallList: View {
     let rows: [API.CareRow]; let done: Bool
     var body: some View {
-        VStack(spacing: 10) {
-            ForEach(rows.prefix(30)) { r in
+        let shown = Array(rows.prefix(30))
+        VStack(spacing: 0) {
+            ForEach(Array(shown.enumerated()), id: \.element.id) { idx, r in
                 NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone ?? "")) {
                     HStack(alignment: .top, spacing: 10) {
                         Avatar(name: (r.name?.isEmpty == false) ? r.name! : "KH", size: 40, tint: done ? .brand : Palette.info)
@@ -340,10 +342,15 @@ struct CustomerCallList: View {
                             else { HStack(spacing: 4) { PosLabel(id: r.posId, name: r.posName); if let a = r.assignedName { Text("· \(a)").lineLimit(1) } }.mtFont(.caption).foregroundStyle(Color.inkSoft) }
                         }
                         if let u = cskhPhoneURL(r.phone) { IconButton(icon: "phone.fill", tint: .good, url: u) }
-                    }.padding(12).background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
-                }.buttonStyle(.plain)
+                    }
+                    .padding(12)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .mtGreenRow(index: idx, showTop: false, showBottom: idx < shown.count - 1)
             }
         }
+        .cardSurface(radius: MT.rCard)
     }
 }
 
@@ -453,8 +460,8 @@ struct CareView: View {
                 let totalMatch: Double = q.isEmpty ? (prio == "never" ? never : prio == "today" ? today : d.total) : Double(shown.count)
                 let sortLabel = sort == "note_new" ? "Ghi chú mới nhất" : sort == "note_old" ? "Lâu chưa ghi chú" : sort == "purchased" ? "Mua nhiều tiền" : sort == "last_order" ? "Đặt gần đây" : "Tên A–Z"
                 SectionHead(title: "Danh sách khách hàng (\(Fmt.int(totalMatch)))", action: sortLabel, count: nil)
-                VStack(spacing: 10) {
-                    ForEach(shown) { r in
+                VStack(spacing: 0) {
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { idx, r in
                         NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone ?? "")) {
                             HStack(alignment: .top, spacing: 10) {
                                 Avatar(name: (r.name?.isEmpty == false) ? r.name! : "KH", size: 40, tint: tint(r))
@@ -469,21 +476,25 @@ struct CareView: View {
                                     else { Text("chưa note").mtFont(.caption).foregroundStyle(Color.warn) }
                                     Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft).padding(.top, 2)
                                 }
-                            }.padding(12).background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
-                        }.buttonStyle(.plain)
+                            }
+                            .padding(12)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .mtGreenRow(index: idx, showTop: false, showBottom: idx < shown.count - 1 || hasMore)
                     }
-                    if shown.isEmpty && !hasMore { Panel { Text("Không có khách khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft) } }
+                    if shown.isEmpty && !hasMore { Text("Không có khách khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft).padding(16) }
                     if hasMore {
                         Button { Task { await load(next: true) } } label: {
                             Text(loadingMore ? "Đang tải thêm…" : "Tải thêm")
                                 .mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.accent)
                                 .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
                         }
                         .buttonStyle(.plain)
                         .disabled(loadingMore)
                     }
                 }
+                .cardSurface(radius: MT.rCard)
             } else if error == nil { Skeleton(height: 70); Skeleton(height: 80); SkeletonGrid(tiles: 4) }
         }
         .onChange(of: q) { _, v in
@@ -599,10 +610,11 @@ struct RepurchaseView: View {
                                 Text(e.name).font(.system(size: 13, weight: sellerId == e.sellerId ? .bold : .medium)).foregroundStyle(sellerId == e.sellerId ? Color.brand : Color.ink).lineLimit(1)
                                 Spacer(); Text("\(Fmt.int(e.repurchase.orders)) đơn · \(hideMoney ? "••• tr ₫" : Fmt.shortMoney(e.repurchase.net))").mtFont(.caption).foregroundStyle(Color.inkSoft).monospacedDigit()
                             }.padding(10).contentShape(.rect)
-                        }.buttonStyle(.plain)
-                        if i < list.count - 1 { Divider().padding(.leading, 40) }
+                        }
+                        .buttonStyle(.plain)
+                        .mtGreenRow(index: i, showTop: false, showBottom: i < list.count - 1)
                     }
-                }.background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
+                }.cardSurface(radius: MT.rCard)
                 HStack { Text("Khách vừa mua lại").mtFont(.cardHeader); Spacer(); Hint(text: "\(d.recent.count) đơn") }
                 VStack(spacing: 10) {
                     ForEach(Array(d.recent.prefix(15).enumerated()), id: \.offset) { _, r in
@@ -721,8 +733,8 @@ struct DormantView: View {
                     Task { await load(next: false) }
                 }
                 SectionHead(title: "Khách hàng ưu tiên liên hệ (\(days) ngày)", action: "\(Fmt.int(d.total)) khách")
-                VStack(spacing: 10) {
-                    ForEach(rows) { r in
+                VStack(spacing: 0) {
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { idx, r in
                         NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone)) {
                             HStack(spacing: 10) {
                                 Avatar(name: (r.name?.isEmpty == false) ? r.name! : "KH", size: 40, tint: Palette.info)
@@ -733,21 +745,25 @@ struct DormantView: View {
                                 }
                                 Spacer()
                                 if let u = cskhPhoneURL(r.phone) { IconButton(icon: "phone.fill", tint: .good, url: u) }
-                            }.padding(12).background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
-                        }.buttonStyle(.plain)
+                            }
+                            .padding(12)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .mtGreenRow(index: idx, showTop: false, showBottom: idx < rows.count - 1 || d.hasMore)
                     }
-                    if rows.isEmpty { Panel { Text("Không có khách khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft) } }
+                    if rows.isEmpty { Text("Không có khách khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft).padding(16) }
                     if d.hasMore {
                         Button { Task { await load(next: true) } } label: {
                             Text(loadingMore ? "Đang tải thêm…" : "Tải thêm")
                                 .mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.accent)
                                 .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
                         }
                         .buttonStyle(.plain)
                         .disabled(loadingMore)
                     }
                 }
+                .cardSurface(radius: MT.rCard)
             } else if error == nil { Skeleton(height: 80); Skeleton(height: 200) }
         }
         .onChange(of: q) { _, v in
@@ -869,25 +885,29 @@ struct KpiView: View {
                     else { Skeleton(height: 120) }
                 }
                 if mode == "team" {
-                    Text("Theo nhân viên").mtFont(.cardHeader)
-                    VStack(spacing: 0) {
-                        ForEach(Array(list.enumerated()), id: \.element.id) { i, e in
-                            let g = goals[e.id]?.revenue ?? 0, a = by[e.id]?.closedNet ?? 0
-                            Button { if isOwner { editing = e } else { pick = e.id; mode = "person" } } label: {
-                                HStack(spacing: 10) {
-                                    Avatar(name: e.name, size: 34)
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        HStack { Text(e.name).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1); Spacer(); Text(Fmt.pct0(g > 0 ? a / g * 100 : nil)).mtFont(.body).foregroundStyle(g > 0 && a / g >= 1 ? Color.good : g > 0 && a / g >= 0.7 ? Color.warn : g > 0 ? Color.bad : Color.inkSoft) }
-                                        Bar(value: g > 0 ? a / g : 0, tint: .good, height: 5)
-                                        let actText = hideMoney ? "•••" : Fmt.short(a)
-                                        let goalText = g > 0 ? (hideMoney ? "••• tr ₫" : Fmt.shortMoney(g)) : "chưa đặt ₫"
-                                        Text("\(actText) / \(goalText) · \(Fmt.int(by[e.id]?.closedOrders ?? 0)) đơn").mtFont(.caption).foregroundStyle(Color.inkSoft)
-                                    }
-                                }.padding(10).contentShape(.rect)
-                            }.buttonStyle(.plain)
-                            if i < list.count - 1 { Divider().padding(.leading, 54) }
-                        }
-                    }.background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
+                    let kpiItems = list.sorted { (by[$0.id]?.closedNet ?? 0) > (by[$1.id]?.closedNet ?? 0) }.map { e in
+                        PersonKpiItem(
+                            id: e.id,
+                            rawName: e.name,
+                            achieved: by[e.id]?.closedNet ?? 0,
+                            goal: goals[e.id]?.revenue,
+                            orderQuery: OrderQuery(
+                                start: month + "-01",
+                                end: min(VNDate.monthEnd(month), VNDate.string(.now)),
+                                posIds: posIds,
+                                group: "closed",
+                                sellerId: e.id,
+                                basis: "confirmed",
+                                title: "Đơn chốt CSKH · \(e.name)",
+                                team: "cskh"
+                            )
+                        )
+                    }
+                    PersonKpiTableCard(
+                        title: "KPI doanh số theo người",
+                        monthYM: month,
+                        items: kpiItems
+                    )
                 }
             } else if let failText { StateView(error: failText) { await load() } }
             else { SkeletonGrid(tiles: 4) }
@@ -1001,6 +1021,7 @@ struct CompareView: View {
     @State private var pos = ""
     @State private var q = ""
     @State private var data: API.Overview?
+    @State private var targets: API.Targets?
     @State private var dataKey = ""
     @State private var loading = false
     @State private var error: String?
@@ -1137,6 +1158,24 @@ struct CompareView: View {
                 .sorted { $0.closedNet > $1.closedNet }
 
             if !leaders.isEmpty {
+                let ym = String(period.range.1.prefix(7))
+                let goalMap = Dictionary(uniqueKeysWithValues: (targets?.items ?? []).filter { $0.scope == "employee" }.map { ($0.refId, $0.revenue) })
+                let kpiItems = leaders.map { e in
+                    PersonKpiItem(
+                        id: e.sellerId,
+                        rawName: e.name ?? "NV",
+                        achieved: e.closedNet,
+                        goal: goalMap[e.sellerId],
+                        orderQuery: OrderQuery.closedOrders(of: e, in: filters)
+                    )
+                }
+                PersonKpiTableCard(
+                    title: "KPI doanh số theo người",
+                    monthYM: ym,
+                    items: kpiItems
+                )
+                .environment(\.thinking, loading && data != nil)
+
                 topPodiumCard(leaders)
                     .environment(\.thinking, loading && data != nil)
             }
@@ -1240,12 +1279,10 @@ struct CompareView: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-
-                    if idx < top3.count - 1 {
-                        Divider().padding(.leading, 44)
-                    }
+                    .mtGreenRow(index: idx, showTop: idx == 0, showBottom: idx < top3.count - 1)
                 }
             }
+            .clipShape(.rect(cornerRadius: MT.rCard))
             .cardSurface()
         }
     }
@@ -1457,21 +1494,21 @@ struct CompareView: View {
                         MTStickyColumnTable(
                             rows: Array(list.prefix(60)), total: nil, columns: ScoreColumn.allCases,
                             title: { $0.title }, sort: { column in if let key = column.sortKey { sort = key } },
-                            firstTitle: "Nhân viên", columnWidth: 140, rowHeight: 96,
+                            firstTitle: "Nhân viên", nameWidth: 148, columnWidth: 140, rowHeight: 62,
                             selectedColumn: ScoreColumn.allCases.first { $0.sortKey == sort }
                         ) { employee in
                             NavigationLink(value: Route.staffDetail(.of(employee, in: filters, period: period, hrTeam: applied?.id))) {
-                                VStack(alignment: .leading, spacing: MT.cellGap) {
-                                    Text(employee.name ?? "NV").mtFont(.body)
-                                    Text(employee.department ?? "—").mtFont(.caption).foregroundStyle(Palette.muted)
-                                }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                Text(employee.name ?? "NV")
+                                    .mtFont(.body)
+                                    .lineLimit(2)
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             }.buttonStyle(.plain)
                         } cell: { employee, column in
                             NavigationLink(value: Route.staffDetail(.of(employee, in: filters, period: period, hrTeam: applied?.id))) {
                                 scoreCell(employee, column: column)
                             }.buttonStyle(.plain)
                         }
-                        .padding(MT.cellGap)
+                        .clipShape(.rect(cornerRadius: MT.rCard))
                         .cardSurface()
                     } else {
                         Skeleton(height: 240)
@@ -1534,15 +1571,19 @@ struct CompareView: View {
             }
             .mtFont(.caption).fontWeight(.bold).foregroundStyle(Palette.muted)
             .padding(.horizontal, 10).frame(minHeight: 40)
-            ForEach(list.prefix(60)) { e in
+            ForEach(Array(list.prefix(60).enumerated()), id: \.element.id) { idx, e in
                 NavigationLink(value: Route.staffDetail(.of(e, in: filters, period: period, hrTeam: applied?.id))) {
                     compactRow(e.name ?? "NV", assigned: e.assignedOrders, closed: e.closedOrders, rate: e.shownRate)
-                }.buttonStyle(.plain)
+                }
+                .buttonStyle(.plain)
+                .mtGreenRow(index: idx, showTop: idx == 0, showBottom: true)
             }
             compactRow("Tổng (\(list.count) người)", assigned: assigned, closed: closed, rate: den > 0 ? closed / den * 100 : nil, total: true)
+                .background(Palette.mtRowStripe)
         }
-        .background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
-        .overlay { RoundedRectangle(cornerRadius: MT.rCell).strokeBorder(Palette.line, lineWidth: 1) }
+        .clipShape(.rect(cornerRadius: MT.rCell))
+        .background(Palette.card, in: .rect(cornerRadius: MT.rCell))
+        .overlay { RoundedRectangle(cornerRadius: MT.rCell).strokeBorder(Palette.mtRowDivider, lineWidth: 1) }
     }
     private func headerCell(_ title: String, key: String) -> some View {
         Button { sort = key } label: {
@@ -1560,7 +1601,6 @@ struct CompareView: View {
         }
         .mtFont(.body).fontWeight(total ? .bold : .regular).foregroundStyle(Palette.ink).monospacedDigit()
         .padding(.horizontal, 10).frame(minHeight: 44)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
         .contentShape(.rect)
     }
     private enum ScoreColumn: CaseIterable, Identifiable {
@@ -1729,10 +1769,14 @@ struct CompareView: View {
         let trace = LoadTrace("nhan-vien", requests: 1)
         defer { trace.end(cancelled: Task.isCancelled || generation != ticket) }
         do {
+            let ym = String(r.1.prefix(7))
+            async let tReq: API.Targets? = try? API.targets(month: ym)
             let result = try await trace.run { try await API.overview(start: r.0, end: r.1, posIds: ids, team: tm, product: prod, hrTeam: unit?.id) }
+            let loadedTargets = await tReq
             try Task.checkCancellation()
             guard generation == ticket, loadKey == k else { return }
             data = result
+            targets = loadedTargets
             dataKey = k
             #if DEBUG
             if MktNvTour.active { MktNvTour.compare = true }
@@ -1761,13 +1805,22 @@ struct RankBlock: View {
                 NavigationLink(value: Route.staffDetail(.of(e, in: filters, period: period, hrTeam: hrTeam))) {
                     HStack(spacing: 8) {
                         Text("\(i + 1)").mtFont(.caption).foregroundStyle(tone).frame(width: 14)
-                        VStack(alignment: .leading, spacing: 1) { Text(e.name ?? "NV").mtFont(.body).foregroundStyle(Color.ink); Text("Kỳ trước \(Fmt.pct(prev[e.sellerId]?.shownRate)) · \(hideMoney ? "•••" : Fmt.shortMoney(e.closedNet)) · \(e.department ?? "")").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1) }
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(e.name ?? "NV").mtFont(.body).foregroundStyle(Color.ink).lineLimit(1)
+                            Text("Kỳ trước \(Fmt.pct(prev[e.sellerId]?.shownRate)) · \(hideMoney ? "•••" : Fmt.shortMoney(e.closedNet))").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
+                        }
                         Spacer()
                         if filters.team == "sale" { MTRateBadge(rate: e.shownRate, kind: .saleClose) }
                         else { Text(Fmt.pct(e.shownRate)).mtFont(.body).foregroundStyle(tone) }
                         Text(e.rateFrac).mtFont(.caption).foregroundStyle(Color.inkSoft).monospacedDigit()
-                    }.frame(minHeight: 44).padding(.vertical, 4).contentShape(.rect)
-                }.buttonStyle(.plain)
+                    }
+                    .frame(minHeight: 44)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .mtGreenRow(index: i, showTop: i == 0, showBottom: true)
             }
         }
     }

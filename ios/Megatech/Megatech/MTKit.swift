@@ -186,38 +186,79 @@ struct MTStickyColumnTable<Row: Identifiable, Column: Identifiable, Name: View, 
     private func width(for column: Column) -> CGFloat { (columnWidthFor?(column) ?? columnWidth) * clampedScale }
     private var totalColumnsWidth: CGFloat { columns.reduce(0) { $0 + width(for: $1) } }
     private var height: CGFloat { rowHeight * clampedScale }
-    private func rowName(_ row: Row) -> some View {
-        name(row).fixedSize(horizontal: false, vertical: true).frame(width: scaledNameWidth, height: height, alignment: .leading)
+    private func rowName(_ row: Row, index: Int) -> some View {
+        name(row)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, 10)
+            .padding(.trailing, 6)
+            .frame(width: scaledNameWidth, height: height, alignment: .leading)
+            .background(index % 2 == 1 ? Palette.mtRowStripe : Color.clear)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(Palette.mtRowDivider).frame(height: 0.8)
+            }
     }
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 if let sortFirst {
-                    Button(action: sortFirst) { Text(firstTitle).mtFont(.cardHeader).frame(width: scaledNameWidth, height: height, alignment: .leading) }.buttonStyle(MTPressStyle())
+                    Button(action: sortFirst) {
+                        Text(firstTitle).mtFont(.cardHeader)
+                            .padding(.leading, 10).padding(.trailing, 6)
+                            .frame(width: scaledNameWidth, height: max(44, height * 0.78), alignment: .leading)
+                    }
+                    .buttonStyle(MTPressStyle())
+                    .overlay(alignment: .bottom) { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
                 } else {
-                    Text(firstTitle).mtFont(.cardHeader).frame(width: scaledNameWidth, height: height, alignment: .leading)
+                    Text(firstTitle).mtFont(.cardHeader)
+                        .padding(.leading, 10).padding(.trailing, 6)
+                        .frame(width: scaledNameWidth, height: max(44, height * 0.78), alignment: .leading)
+                        .overlay(alignment: .bottom) { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
                 }
-                ForEach(rows) { row in rowName(row) }
-                if let total { rowName(total).background(Palette.mtSurfaceCell) }
+                ForEach(Array(rows.enumerated()), id: \.element.id) { idx, row in
+                    rowName(row, index: idx)
+                }
+                if let total {
+                    name(total)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.leading, 10).padding(.trailing, 6)
+                        .frame(width: scaledNameWidth, height: height, alignment: .leading)
+                        .background(Palette.mtRowStripe)
+                }
             }
             GeometryReader { viewport in
                 ScrollViewReader { reader in
                     ScrollView(.horizontal) {
                         HStack(spacing: 0) {
-                            ForEach(columns) { column in
+                            ForEach(Array(columns.enumerated()), id: \.element.id) { colIdx, column in
+                                let isLastCol = colIdx == columns.count - 1
                                 let colW = width(for: column)
                                 VStack(spacing: 0) {
                                     Button { sort(column) } label: {
                                         Text(title(column) + (selectedColumn == column.id ? (descending ? " ▼" : " ▲") : ""))
                                             .mtFont(.cardHeader).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.trailing)
+                                            .padding(.trailing, isLastCol ? 10 : 6)
+                                            .frame(width: colW, height: max(44, height * 0.78), alignment: .trailing)
+                                    }
+                                    .buttonStyle(MTPressStyle())
+                                    .overlay(alignment: .bottom) { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
+
+                                    ForEach(Array(rows.enumerated()), id: \.element.id) { rowIdx, row in
+                                        cell(row, column)
+                                            .mtFont(.body).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
+                                            .padding(.trailing, isLastCol ? 10 : 6)
                                             .frame(width: colW, height: height, alignment: .trailing)
-                                    }.buttonStyle(MTPressStyle())
-                                    ForEach(rows) { row in
-                                        cell(row, column).mtFont(.body).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65).frame(width: colW, height: height, alignment: .trailing)
+                                            .background(rowIdx % 2 == 1 ? Palette.mtRowStripe : Color.clear)
+                                            .overlay(alignment: .bottom) {
+                                                Rectangle().fill(Palette.mtRowDivider).frame(height: 0.8)
+                                            }
                                             .accessibilityElement(children: .combine).accessibilityHint(title(column) + (scope.isEmpty ? "" : ", " + scope))
                                     }
                                     if let total {
-                                        cell(total, column).mtFont(.body).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65).frame(width: colW, height: height, alignment: .trailing).background(Palette.mtSurfaceCell)
+                                        cell(total, column)
+                                            .mtFont(.body).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
+                                            .padding(.trailing, isLastCol ? 10 : 6)
+                                            .frame(width: colW, height: height, alignment: .trailing)
+                                            .background(Palette.mtRowStripe)
                                             .accessibilityElement(children: .combine).accessibilityHint("Tổng, " + title(column) + (scope.isEmpty ? "" : ", " + scope))
                                     }
                                 }.id(column.id)
@@ -242,7 +283,7 @@ struct MTStickyColumnTable<Row: Identifiable, Column: Identifiable, Name: View, 
                         }
                         .onChange(of: selectedColumn) { _, id in if let id { reader.scrollTo(id, anchor: .trailing) } }
                 }
-            }.frame(height: height * CGFloat(rows.count + (total == nil ? 1 : 2)))
+            }.frame(height: max(44, height * 0.78) + height * CGFloat(rows.count + (total == nil ? 0 : 1)))
         }.foregroundStyle(Palette.ink)
     }
 }

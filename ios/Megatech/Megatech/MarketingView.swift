@@ -124,6 +124,7 @@ struct MarketingView: View {
     }
     @State private var showAll = false
     @State private var data: API.MktAnalytics?
+    @State private var targets: API.Targets?
     /// Bộ lọc của số đang hiện: tải bộ lọc mới lỗi thì bỏ số cũ (không để số cũ nằm dưới bộ lọc mới).
     @State private var dataKey = ""
     /// POS của số đang hiện (trong lúc tải bộ lọc mới, số cũ vẫn là của POS cũ).
@@ -168,6 +169,32 @@ struct MarketingView: View {
                     pos: pos,
                     sharedMonthNet: (period == .month && marketerId == nil && teamId == nil && product == nil) ? d.current.net : nil
                 )
+
+                if !d.people.isEmpty {
+                    let ym = String(d.period.end.prefix(7))
+                    let goalMap = Dictionary(uniqueKeysWithValues: (targets?.items ?? []).filter { $0.scope == "employee" }.map { ($0.refId, $0.revenue) })
+                    let kpiItems = d.people.sorted { $0.m.net > $1.m.net }.map { p in
+                        PersonKpiItem(
+                            id: p.id,
+                            rawName: p.name,
+                            achieved: p.m.net,
+                            goal: goalMap[p.id],
+                            orderQuery: OrderQuery(
+                                start: d.period.start,
+                                end: d.period.end,
+                                posIds: pos.isEmpty ? [] : [pos],
+                                group: "closed",
+                                basis: "confirmed",
+                                title: "Đơn MKT · \(p.name)"
+                            )
+                        )
+                    }
+                    PersonKpiTableCard(
+                        title: "KPI doanh số theo người",
+                        monthYM: ym,
+                        items: kpiItems
+                    )
+                }
 
                 MktChart(points: d.timeline, bucket: d.bucket, blocked: posLimited)
                 revenueSplit(d.current, scope: periodLabel(d))
@@ -456,12 +483,12 @@ struct MarketingView: View {
             case .other: return m.otherNet.map { hideMoney ? "•••" : Fmt.shortMoney($0) } ?? "—"
             case .phones: return Fmt.int(m.phones)
             case .closed: return Fmt.int(m.closed)
-            case .roas: return Fmt.roas(blocked ? nil : m.roas)
+            case .roas: return Fmt.roas(m.roas)
             case .cpl:
-                if blocked || m.costPerLead == nil { return "—" }
+                if m.costPerLead == nil { return "—" }
                 return hideMoney ? "•••" : Fmt.shortVnd(m.costPerLead)
             case .cpc:
-                if blocked || m.costPerClosed == nil { return "—" }
+                if m.costPerClosed == nil { return "—" }
                 return hideMoney ? "•••" : Fmt.shortVnd(m.costPerClosed)
             }
         }
@@ -503,6 +530,12 @@ struct MarketingView: View {
             MTSegmentedControl(selection: $tab, options: [(.people, "Marketer"), (.teams, "Team"), (.products, "Sản phẩm"), (.time, unit)])
             let rows = rowsFor(d)
             if tab == .products { Text("Sản phẩm theo cột Sản phẩm của sheet chi phí; số về, đơn, doanh thu lấy từ đơn Pancake có nhãn hoặc tên sản phẩm khớp. Một đơn nhiều sản phẩm được tính ở mỗi sản phẩm.").mtFont(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            if d.current.cost <= 0 && period == .today {
+                Text("Sheet CPQC hôm nay chưa cập nhật chi phí · chọn Hôm qua, 7 ngày hoặc Tháng này để đối chiếu chi phí đã về từ web.")
+                    .mtFont(.caption)
+                    .foregroundStyle(Palette.mtKpiGreen)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if tab != .time && !rows.isEmpty { Text("Chạm một dòng để xem riêng, chạm lại để bỏ.").mtFont(.caption).foregroundStyle(Color.inkSoft) }
             if rows.isEmpty {
                 Panel { Text("Không có chi phí hoặc đơn Marketing trong phạm vi đang chọn.").mtFont(.body).foregroundStyle(Color.inkSoft) }
@@ -515,19 +548,22 @@ struct MarketingView: View {
                                            !(posLimited && sort.needsAllPos) { savedSort = sort.rawValue }
                                     },
                                     firstTitle: tab == .people ? "Marketer" : tab == .teams ? "Team" : tab == .products ? "Sản phẩm" : unit,
-                                    scope: periodLabel(d)) { row in
+                                    scope: periodLabel(d),
+                                    nameWidth: 148,
+                                    rowHeight: 54) { row in
                     if row.id == "__total" { Text(row.name).mtFont(.cardHeader) }
                     else if tab == .time { Text(row.name).mtFont(.body) }
                     else {
                         Button { pick(row.id) } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(row.name).mtFont(.body)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(row.name).mtFont(.body).lineLimit(2)
                                 if let sub = row.sub { Text(sub).mtFont(.caption).foregroundStyle(Palette.muted) }
                             }.foregroundStyle(row.active ? Palette.brand : Palette.ink)
                         }.buttonStyle(.plain)
                     }
                 } cell: { row, column in Text(column.text(row.m, blocked: posLimited, hideMoney: hideMoney)) }
-                .padding(MT.cellGap).cardSurface(radius: MT.rCard)
+                .clipShape(.rect(cornerRadius: MT.rCard))
+                .cardSurface(radius: MT.rCard)
                 if rows.count > 12 {
                     Button { withAnimation(.snappy) { showAll.toggle() } } label: {
                         Text(showAll ? "Thu gọn" : "Xem tất cả \(rows.count) dòng").mtFont(.body).foregroundStyle(Color.brand).frame(maxWidth: .infinity)
@@ -548,9 +584,9 @@ struct MarketingView: View {
         var r: [Row] = []
         switch tab {
         case .people:
+            // S1.1: Dòng nhân viên chỉ ghi tên (mã NV + tên), bỏ dòng phụ tên team bên dưới.
             for x in d.people where teamId == nil || marketerId != nil || x.picked {
-                let sub: String? = teamName[x.teamId] ?? (x.teamId == "__unassigned" ? "Chưa phân team" : nil)
-                r.append(Row(id: x.id, name: x.name, sub: sub, m: x.m, active: x.id == marketerId, dim: marketerId != nil && x.id != marketerId))
+                r.append(Row(id: x.id, name: x.name, sub: nil, m: x.m, active: x.id == marketerId, dim: marketerId != nil && x.id != marketerId))
             }
         case .teams:
             for x in d.teams { r.append(Row(id: x.id, name: x.name, sub: "\(Fmt.int(x.people)) marketer", m: x.m, active: x.id == teamId && marketerId == nil)) }
@@ -616,9 +652,12 @@ struct MarketingView: View {
         let trace = LoadTrace("marketing", requests: 1)
         defer { trace.end(cancelled: Task.isCancelled || k != key) }
         do {
+            let ym = String(r.1.prefix(7))
+            async let tReq: API.Targets? = try? API.targets(month: ym)
             let d = try await trace.run { try await API.mktAnalytics(start: r.0, end: r.1, posIds: ids, marketerId: mid, teamId: tid, product: prod) }
+            let loadedTargets = await tReq
             guard k == key else { return }
-            data = d; dataKey = k; dataPos = p; error = nil
+            data = d; targets = loadedTargets; dataKey = k; dataPos = p; error = nil
             #if DEBUG
             if MktNvTour.active {
                 print("[MKTQ] path=\(API.mktAnalyticsPath(start: r.0, end: r.1, posIds: ids, marketerId: mid, teamId: tid, product: prod))")

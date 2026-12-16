@@ -33,40 +33,44 @@ struct HomeView: View {
 
     var body: some View {
         @Bindable var nav = nav
-        NavigationStack(path: $nav.overviewPath) {
-            if !allowed {
-                TabPage(title: "Tổng quan", greeting: period.kicker) {
-                    ContentUnavailableView("Chưa được cấp quyền", systemImage: "lock.fill", description: Text("Tài khoản này chưa được xem Tổng quan POS. Các phần khác xem ở Hôm nay và Phòng ban."))
-                }
-                .appRoutes()
-            } else {
-                TabPage(title: segmentTitle, greeting: period.kicker) {
+        if !allowed {
+            // Tài khoản không có quyền Tổng quan toàn công ty: hiện thẳng bảng Hôm nay theo phạm vi cá nhân (S2.1 gộp Hôm nay vào Tổng quan).
+            HomeFeed()
+        } else {
+            NavigationStack(path: $nav.overviewPath) {
+                let todayGreeting = "\(HomeFeed.hello()) \(auth.me?.displayName ?? "MEGATECH") · \(Fmt.weekday().replacingOccurrences(of: ",", with: ""))"
+                TabPage(
+                    title: segmentTitle,
+                    greeting: period == .today ? todayGreeting : period.kicker,
+                    actions: [.sync, .eye, .bell]
+                ) {
                     ScrollViewReader { proxy in
                         VStack(alignment: .leading, spacing: 14) {
-                            // Một pill lọc cho cả trang (khung Gemini): bấm mở bảng chọn kỳ, POS, nhóm đơn, team.
+                            // S2.1: Tổng quan mở mặc định kỳ "Hôm nay", đổi kỳ bằng thanh thời gian nhanh ngay đầu màn.
+                            MTTimeframeBar(period: $nav.period)
                             ScopeFilterPill(period: $nav.period, pos: $nav.pos, product: $nav.product, team: true)
                             MTSegmentedControl(selection: $overviewSegment, options: [("departments", "Bốn bộ phận"), ("metrics", "Số liệu & KH"), ("pos", "Theo POS")])
                             if overviewSegment == "departments" {
                                 VStack(alignment: .leading, spacing: MT.cardGap) {
-                                    // Khung 02: banner vàng khi đang chọn team (bảng bộ phận chưa lọc theo team).
                                     if nav.hrUnit != nil { TeamNotFilteredBanner(text: "Bảng bộ phận chưa lọc theo team") }
+                                    if period == .today {
+                                        TodayOverviewMergedSection(pos: pos)
+                                    }
                                     if let error, sections == nil {
                                         StateView(error: error) { await load(force: true) }
                                     }
                                     DeptProgressCard(data: sections, mkt: mkt?.current, period: period, pos: pos)
-                                    DeptBoards(data: sections, mkt: mkt?.current, mktRatios: !posLimited, mktNote: product == "all" ? nil : "MKT chưa lọc được theo nhóm đơn: số của mọi sản phẩm.",
+                                    DeptBoards(data: sections, mkt: mkt?.current, mktRatios: true, mktNote: product == "all" ? nil : "MKT chưa lọc được theo nhóm đơn: số của mọi sản phẩm.",
                                                period: period, pos: pos, product: product, me: auth.me, failed: error != nil)
                                         .environment(\.thinking, loading && sections != nil)
                                     if let s = sections { footnote(s) }
                                 }
                             } else {
-                                // Pass 1 fix: chỉ gắn CenterBlocks khi chuyển sang Số liệu & KH / Theo POS để không bắn 8 request ngầm lúc mới mở app.
                                 CenterBlocks(period: period, team: "all", pos: pos, product: product, overviewSegment: overviewSegment)
                             }
                         }
                         .onChange(of: nav.overviewScroll, initial: true) { _, id in
                             guard let id else { return }
-                            // "dau:<phần>" (lượt chụp giao diện): chọn phần, giữ đầu trang (tiêu đề, pill lọc, segmented), không cuộn.
                             if id.hasPrefix("dau:") {
                                 overviewSegment = String(id.dropFirst(4))
                                 nav.overviewScroll = nil
@@ -74,7 +78,6 @@ struct HomeView: View {
                             }
                             overviewSegment = ["sale", "cskh", "mkt", "vandon"].contains(id) ? "departments" : "metrics"
                             Task { @MainActor in
-                                // Đợi SwiftUI cập nhật kích thước khung trước khi tìm neo.
                                 await Task.yield()
                                 try? await Task.sleep(for: .milliseconds(100))
                                 guard nav.overviewScroll == id else { return }
@@ -85,7 +88,6 @@ struct HomeView: View {
                     }
                 }
                 .appRoutes()
-                // Kéo để làm mới: TabPage chạy việc này cùng lúc với các khối bên dưới (CenterBlocks, PancakeRefCard).
                 .refreshable { await load(force: true) }
                 .task(id: key) { await load() }
             }
@@ -483,8 +485,8 @@ struct CenterBlocks: View {
             if let d = pipeline {
                 let T = d.total, closed = T["closed"]?.orders ?? 0, shipped = T["shipped"]?.orders ?? 0, dl = T["delivered"]?.orders ?? 0
                 Panel {
-                    HStack { Text("Vận hành đơn").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("pipeline")) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.plain) }
-                    if applied != nil { Text("Vận hành đơn chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
+                    HStack { Text("Vận đơn").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("pipeline")) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.plain) }
+                    if applied != nil { Text("Vận đơn chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
                     Text("Chốt → xuất đi → đã nhận · theo giờ chốt trong kỳ").font(.footnote).foregroundStyle(Color.inkSoft)
                     NavigationLink(value: q("closed", "confirmed", "Đơn chốt")) { FunnelLine(label: "Đơn chốt", n: closed, of: closed, tint: .good) }.buttonStyle(.plain)
                     NavigationLink(value: q("shipped", "confirmed", "Đã xuất đi")) { FunnelLine(label: "Đã xuất đi", n: shipped, of: closed, tint: Palette.info) }.buttonStyle(.plain)
@@ -767,11 +769,140 @@ struct EmpRows: View {
             ForEach(Array(rows.enumerated()), id: \.element.id) { i, e in
                 NavigationLink(value: Route.staffDetail(.of(e, in: filters, period: period, hrTeam: hrTeam))) {
                     RankRow(rank: i + 1, name: e.name ?? "NV", valueText: Fmt.pct(e.shownRate), fraction: min(1, (e.shownRate ?? 0) / 100), tint: tone, sub: e.rateFrac)
-                        .padding(.vertical, 8).contentShape(.rect)
-                }.buttonStyle(.plain)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .mtGreenRow(index: i, showTop: i == 0, showBottom: true)
             }
             if rows.isEmpty { Text("Chưa đủ dữ liệu (từ 10 đơn chia).").font(.footnote).foregroundStyle(Color.inkSoft) }
         }
+    }
+}
+
+/// S2.1: Khối "Hôm nay" gộp vào đầu màn Tổng quan khi kỳ đang chọn là Hôm nay:
+/// Doanh thu trong ngày + Sparkline theo giờ + Cảnh báo khẩn cần xử lý.
+struct TodayOverviewMergedSection: View {
+    let pos: String
+    @Environment(AuthModel.self) private var auth
+    @Environment(AlertCenter.self) private var alerts
+    @Environment(SyncStatus.self) private var sync
+    @AppStorage("thp_hide_money") private var hideMoney = false
+
+    @State private var ref: API.PancakeRef?
+    @State private var shift: API.Shift?
+    @State private var showFull = false
+
+    private var posIds: [String] { pos.isEmpty ? [] : [pos] }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MT.cardGap) {
+            inDayHeroCard
+            urgentAlertsCard
+        }
+        .task(id: pos) { await loadToday() }
+    }
+
+    private var inDayHeroCard: some View {
+        let curRev = (ref?.current ?? []).reduce(0.0) { $0 + $1.part.total.revenue }
+        let curOrd = (ref?.current ?? []).reduce(0.0) { $0 + $1.part.total.orders }
+        let prevRev = (ref?.previous ?? []).reduce(0.0) { $0 + $1.part.total.revenue }
+        let delta = Fmt.delta(curRev, prevRev > 0 ? prevRev : nil)
+        let hourlySource = shift?.hourly ?? alerts.shift?.hourly ?? []
+        let sparkVals = hourlySource.map(\.closed)
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center) {
+                HStack(spacing: 6) {
+                    Circle().fill(Color.white).frame(width: 6, height: 6)
+                    Text("TRONG NGÀY HÔM NAY · THEO GIỜ")
+                        .font(.system(size: 10.5, weight: .bold))
+                        .tracking(0.6)
+                        .foregroundStyle(Color.white.opacity(0.86))
+                }
+                Spacer()
+                if let delta, !hideMoney {
+                    Text("\(delta) so hôm qua")
+                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color.white)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(Color.white.opacity(0.18), in: Capsule())
+                }
+            }
+
+            HStack(alignment: .center, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(hideMoney ? "••• tr ₫" : (showFull ? Fmt.money(curRev) : Fmt.shortMoney(curRev)))
+                        .mtFont(.heroNumber)
+                        .foregroundStyle(Color.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.55)
+                        .onTapGesture {
+                            guard !hideMoney else { return }
+                            withAnimation(.snappy(duration: 0.18)) { showFull.toggle() }
+                        }
+
+                    NavigationLink(value: Route.overviewRef) {
+                        Text("\(Fmt.int(curOrd)) đơn chốt hôm nay · đối chiếu Pancake ›")
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundStyle(Color.white.opacity(0.9))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Spacer(minLength: 4)
+
+                if sparkVals.count > 1 && !hideMoney {
+                    VStack(alignment: .trailing, spacing: 3) {
+                        Spark(points: sparkVals)
+                            .frame(width: 104, height: 42)
+                        Text("Nhịp theo giờ")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(Color.white.opacity(0.76))
+                    }
+                }
+            }
+        }
+        .brandBanner()
+    }
+
+    @ViewBuilder private var urgentAlertsCard: some View {
+        let items = alerts.items(sync: sync)
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Label("Cảnh báo khẩn hôm nay · \(items.count)", systemImage: "exclamationmark.triangle.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Palette.bad)
+                    Spacer()
+                    NavigationLink(value: Route.alerts) {
+                        Text("Xem tất cả ›")
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundStyle(Palette.mtKpiGreen)
+                    }
+                    .buttonStyle(.plain)
+                }
+                ForEach(Array(items.prefix(3).enumerated()), id: \.element.id) { idx, item in
+                    AlertCompactLink(item: item)
+                        .padding(.vertical, 4)
+                        .mtGreenRow(index: idx, showTop: idx == 0, showBottom: idx < min(3, items.count) - 1)
+                }
+            }
+            .padding(14)
+            .cardSurface(radius: 18)
+        }
+    }
+
+    @MainActor private func loadToday() async {
+        let day = VNDate.string(.now)
+        async let rReq = try? API.pancakeRef(start: day, end: day, posIds: posIds)
+        async let sReq = (auth.me?.canView("shift") == true) ? (try? API.shift(date: day, shift: "all", posIds: posIds)) : nil
+        let (rRes, sRes) = await (rReq, sReq)
+        if let rRes { ref = rRes }
+        if let sRes { shift = sRes }
+        await alerts.refresh(maxAge: 30, me: auth.me)
     }
 }
 

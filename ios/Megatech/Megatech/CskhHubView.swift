@@ -1,0 +1,1224 @@
+import SwiftUI
+import Charts
+
+// MARK: - S2 (anh Vũ chốt 16/12 17h01): Tab "CSKH" Riêng Ở Thanh Dưới
+// "1 mục cskh riêng, ở đó quản lý tất tần tật mọi thứ của cskh":
+// 1. Nút to "Ghi cuộc gọi" (phần A plan chung), luôn ở đầu + hoàn tác 90 giây.
+// 2. Hẹn gọi lại hôm nay: khách tới giờ gọi, bấm là gọi hoặc ghi.
+// 3. Cuộc gọi hôm nay: tổng số, nghe/không nghe, Sim/Zalo, dải giờ; theo từng người đúng phạm vi quyền.
+// 4. Khách đang cầm: danh sách khách được giao, lâu chưa chăm lên đầu; bấm ra chi tiết khách.
+// 5. Doanh thu CSKH + KPI: KPI tháng, KPI thực tế tới hôm nay, tiến độ, dòng "Chốt đơn cũ" + bảng KPI 2 tầng S5.
+// 6. Xếp hạng CSKH (S1 không dòng phụ tên team) và bảng "Mua lần đầu gì" (/api/reports/cskh-origin).
+// 7. Toàn bộ trang riêng CSKH cũ từ Phòng ban hội tụ về đây; Phòng ban trỏ thẳng sang tab này.
+
+extension API {
+    struct CskhOldClosed: Decodable {
+        let orders: Double
+        let net: Double
+    }
+
+    struct CskhCallSummaryS2: Decodable {
+        let total: Int
+        let answered: Int
+        let unanswered: Int
+        let sim: Int
+        let zalo: Int
+        let hourly: [String: Int]
+    }
+
+    struct CskhCallbackItem: Decodable, Identifiable, Hashable {
+        let id: String
+        let posId: String
+        let posName: String
+        let customerName: String
+        let maskedPhone: String
+        let callbackAt: String
+        let note: String?
+    }
+
+    struct CskhS2Addon: Decodable {
+        let day: String
+        let oldClosed: CskhOldClosed
+        let callLogsAvailable: Bool
+        let summary: CskhCallSummaryS2?
+        let callbacks: [CskhCallbackItem]
+    }
+
+    struct CskhOriginGroup: Decodable, Identifiable, Hashable {
+        let label: String
+        let customers: Double
+        var id: String { label }
+    }
+
+    struct CskhOriginStaff: Decodable, Identifiable, Hashable {
+        let staffId: String
+        let name: String
+        let department: String?
+        let customers: Double
+        var id: String { staffId }
+    }
+
+    struct CskhOriginReport: Decodable {
+        let totalCustomers: Double
+        let groups: [CskhOriginGroup]
+        let staff: [CskhOriginStaff]
+    }
+
+    static func cskhS2Addon(day: String, posIds: [String]) async throws -> CskhS2Addon {
+        let posParam = posIds.map(encodeParam).joined(separator: ",")
+        return try await request("/api/app/cskh-s2?day=\(encodeParam(day))&posIds=\(posParam)")
+    }
+
+    static func cskhOrigin(start: String, end: String, posIds: [String]) async throws -> CskhOriginReport {
+        let posParam = posIds.map(encodeParam).joined(separator: ",")
+        return try await request("/api/reports/cskh-origin?start=\(encodeParam(start))&end=\(encodeParam(end))&posIds=\(posParam)")
+    }
+}
+
+/// Bản ghi cuộc gọi vừa lưu trên máy (tích hợp hoàn tác 90 giây theo mục A plan chung; đồng bộ lên `/api/calls` khi phần A mở trên web).
+struct LocalLoggedCall: Identifiable, Hashable {
+    let id: String
+    let customerRef: String
+    let posId: String
+    let posName: String
+    let customerName: String
+    let maskedPhone: String
+    let channel: String // "Sim" | "Zalo"
+    let outcome: String
+    let answered: Bool
+    let note: String
+    let callbackHHMM: String?
+    let createdAt: Date
+    let hourVN: Int
+}
+
+struct CskhHubHome: View {
+    @Environment(AuthModel.self) private var auth
+    @Environment(AppNav.self) private var nav
+    @AppStorage("thp_hide_money") private var hideMoney = false
+
+    @State private var period: Period = .today
+    @State private var callsToday: API.Calls?
+    @State private var careData: API.Care?
+    @State private var monthOverview: API.Overview?
+    @State private var periodOverview: API.Overview?
+    @State private var targets: API.Targets?
+    @State private var originReport: API.CskhOriginReport?
+    @State private var addon: API.CskhS2Addon?
+    @State private var loading = false
+    @State private var error: String?
+
+    /// Trạng thái hộp "Ghi cuộc gọi" (mục 1) & hoàn tác 90 giây
+    @State private var showCallLogger = false
+    @State private var prefillCustomer: API.CustomerSearchHit? = nil
+    @State private var localCalls: [LocalLoggedCall] = []
+    @State private var undoCall: LocalLoggedCall? = nil
+    @State private var undoSecondsLeft: Int = 0
+    @State private var undoTimerTask: Task<Void, Never>? = nil
+
+    private var posIds: [String] { nav.pos.isEmpty ? [] : [nav.pos] }
+    private var loadKey: String { "\(period.key)|\(nav.pos)" }
+    private var monthYM: String { String(VNDate.string(.now).prefix(7)) }
+
+    var body: some View {
+        @Bindable var nav = nav
+        NavigationStack(path: $nav.cskhPath) {
+            TabPage(
+                title: "CSKH",
+                greeting: "CHĂM SÓC KHÁCH HÀNG & MUA LẠI",
+                actions: [.eye, .bell]
+            ) {
+                // 1. Nút to "Ghi cuộc gọi" luôn ở đầu màn CSKH
+                bigRecordCallButton
+
+                if let undo = undoCall, undoSecondsLeft > 0 {
+                    undoBanner(undo)
+                }
+
+                // Thanh kỳ + POS gọn
+                HStack(spacing: 8) {
+                    ScopeFilterPill(period: $period, pos: $nav.pos)
+                }
+
+                if let error, callsToday == nil && careData == nil && monthOverview == nil {
+                    StateView(error: error) { await load() }
+                }
+
+                // 2. Hẹn gọi lại hôm nay
+                callbacksTodaySection
+
+                // 3. Cuộc gọi hôm nay (tổng số, nghe/không nghe, Sim/Zalo, dải giờ, theo từng người)
+                callsTodaySection
+
+                // 4. Khách đang cầm (lâu chưa chăm lên đầu, bấm ra chi tiết khách)
+                assignedCustomersSection
+
+                // 5. Doanh thu CSKH + KPI (KPI tháng, KPI thực tế, tiến độ, dòng "Chốt đơn cũ" + bảng KPI 2 tầng S5)
+                revenueAndKpiSection
+
+                // 6. Xếp hạng CSKH & Bảng "Mua lần đầu gì"
+                rankingAndFirstPurchaseSection
+
+                // 7. Các công cụ chuyên sâu CSKH chuyển từ Phòng ban về đây
+                deepToolsSection
+            }
+            .appRoutes()
+            .refreshable { await load() }
+            .task(id: loadKey) { await load() }
+            .sheet(isPresented: $showCallLogger) {
+                QuickCallLogSheet(prefill: prefillCustomer) { saved in
+                    handleSavedCall(saved)
+                }
+            }
+        }
+    }
+
+    // MARK: - 1. Nút To "Ghi cuộc gọi" Luôn Ở Đầu
+
+    private var bigRecordCallButton: some View {
+        Button {
+            prefillCustomer = nil
+            showCallLogger = true
+        } label: {
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle()
+                        .fill(Color.white.opacity(0.20))
+                        .frame(width: 46, height: 46)
+                    Image(systemName: "phone.badge.plus")
+                        .font(.system(size: 21, weight: .bold))
+                        .foregroundStyle(Color.white)
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Ghi cuộc gọi")
+                        .font(.system(size: 18, weight: .heavy))
+                        .foregroundStyle(Color.white)
+                    Text("Chọn khách · Sim / Zalo · kết quả & hẹn gọi lại trong 5 giây")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(Color.white.opacity(0.88))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+
+                Spacer(minLength: 4)
+
+                Image(systemName: "plus.circle.fill")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(Color.white)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background(
+                LinearGradient(
+                    colors: [Palette.mtKpiGreen, Palette.mtBrandPrimary],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+            )
+            .shadow(color: Palette.mtKpiGreen.opacity(0.28), radius: 10, y: 5)
+        }
+        .buttonStyle(MTPressStyle())
+        .accessibilityLabel("Ghi cuộc gọi chăm sóc khách hàng")
+    }
+
+    private func undoBanner(_ call: LocalLoggedCall) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(Palette.mtKpiGreen)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Đã ghi cuộc gọi · \(call.customerName)")
+                    .font(.system(size: 13.5, weight: .bold))
+                    .foregroundStyle(Palette.ink)
+                    .lineLimit(1)
+                Text("\(call.channel) · \(call.outcome)")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(1)
+            }
+            Spacer()
+            Button {
+                withAnimation(.snappy(duration: 0.2)) {
+                    localCalls.removeAll { $0.id == call.id }
+                    undoCall = nil
+                    undoTimerTask?.cancel()
+                }
+            } label: {
+                Text("Hoàn tác (\(undoSecondsLeft)s)")
+                    .font(.system(size: 12.5, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.bad)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Palette.badSoft, in: Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(12)
+        .cardSurface(radius: 16)
+    }
+
+    // MARK: - 2. Hẹn Gọi Lại Hôm Nay
+
+    private var callbacksTodaySection: some View {
+        let serverCallbacks = addon?.callbacks ?? []
+        let localCallbacks: [API.CskhCallbackItem] = localCalls.compactMap { c in
+            guard let hhmm = c.callbackHHMM else { return nil }
+            return API.CskhCallbackItem(
+                id: c.id,
+                posId: c.posId,
+                posName: c.posName,
+                customerName: c.customerName,
+                maskedPhone: c.maskedPhone,
+                callbackAt: hhmm,
+                note: c.note
+            )
+        }
+        // Khi chưa có hẹn từ call_logs mới, hiển thị thêm khách có ghi chú nhắc gọi lại từ Pancake notes nếu có
+        let noteCallbacks: [API.CskhCallbackItem] = (careData?.rows ?? []).filter { r in
+            guard let msg = r.notes.first?.message?.lowercased() else { return false }
+            return msg.contains("gọi lại") || msg.contains("hẹn")
+        }.prefix(4).map { r in
+            API.CskhCallbackItem(
+                id: "care:\(r.id)",
+                posId: r.posId,
+                posName: r.posName.isEmpty ? r.posId.uppercased() : r.posName,
+                customerName: r.name ?? "Khách hàng",
+                maskedPhone: Fmt.maskedPhone(r.phone),
+                callbackAt: r.lastNoteAt.map { Fmt.time($0) } ?? "Hôm nay",
+                note: r.notes.first?.message
+            )
+        }
+        let combined = localCallbacks + serverCallbacks + (serverCallbacks.isEmpty ? noteCallbacks : [])
+
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Label("HẸN GỌI LẠI HÔM NAY", systemImage: "bell.badge.fill")
+                    .font(.system(size: 12.5, weight: .bold))
+                    .foregroundStyle(combined.isEmpty ? Palette.muted : Palette.mtWarningInk)
+                Spacer()
+                Text("\(Fmt.int(Double(combined.count))) khách")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.muted)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 14)
+            .padding(.bottom, 10)
+            .overlay(alignment: .bottom) { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
+
+            if combined.isEmpty {
+                Text("Chưa có lịch hẹn gọi lại nào đến giờ trong hôm nay. Khi ghi cuộc gọi chọn \"Hẹn gọi lại\", khách sẽ nổi lên đây.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Palette.muted)
+                    .padding(14)
+            } else {
+                ForEach(Array(combined.prefix(6).enumerated()), id: \.element.id) { idx, item in
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 6) {
+                                Text(item.callbackAt.count > 8 ? Fmt.time(item.callbackAt) : item.callbackAt)
+                                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                    .foregroundStyle(Palette.mtWarningInk)
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 2.5)
+                                    .background(Palette.mtWarningBg, in: Capsule())
+                                Text(item.customerName)
+                                    .font(.system(size: 14.5, weight: .semibold))
+                                    .foregroundStyle(Palette.ink)
+                                    .lineLimit(1)
+                            }
+                            Text("\(item.maskedPhone) · \(item.posName)" + (item.note?.isEmpty == false ? " · \(item.note!)" : ""))
+                                .font(.system(size: 12))
+                                .foregroundStyle(Palette.muted)
+                                .lineLimit(1)
+                        }
+
+                        Spacer(minLength: 6)
+
+                        Button {
+                            prefillCustomer = API.CustomerSearchHit(
+                                ref: "",
+                                posId: item.posId,
+                                posName: item.posName,
+                                name: item.customerName,
+                                maskedPhone: item.maskedPhone,
+                                assignedName: nil,
+                                orderCount: 1,
+                                totalNet: 0,
+                                lastOrderId: nil,
+                                lastOrderAt: nil
+                            )
+                            showCallLogger = true
+                        } label: {
+                            Text("Ghi")
+                                .font(.system(size: 12.5, weight: .bold))
+                                .foregroundStyle(Color.white)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(Palette.mtKpiGreen, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .mtGreenRow(index: idx, showTop: false, showBottom: idx < min(6, combined.count) - 1)
+                }
+            }
+        }
+        .cardSurface(radius: 18)
+    }
+
+    // MARK: - 3. Cuộc Gọi Hôm Nay (Tổng, Nghe/Không nghe, Sim/Zalo, Dải Giờ, Theo Từng Người)
+
+    private var callsTodaySection: some View {
+        let staffList = (callsToday?.staff ?? [])
+            .filter { $0.name.range(of: #"api[_ ]?connection|^api\b|webhook|system"#, options: [.regularExpression, .caseInsensitive]) == nil }
+            .sorted { $0.notes > $1.notes }
+
+        let pancakeNotesCount = Int(staffList.reduce(0) { $0 + $1.notes })
+        let s2 = addon?.summary
+        let localAnswered = localCalls.filter(\.answered).count
+        let localUnanswered = localCalls.count - localAnswered
+        let localSim = localCalls.filter { $0.channel == "Sim" }.count
+        let localZalo = localCalls.filter { $0.channel == "Zalo" }.count
+
+        let totalCalls = (s2?.total ?? pancakeNotesCount) + localCalls.count
+        let hasChannelSplit = (addon?.callLogsAvailable == true) || !localCalls.isEmpty
+        let answeredText = hasChannelSplit
+            ? "\(Fmt.int(Double((s2?.answered ?? 0) + localAnswered))) / \(Fmt.int(Double((s2?.unanswered ?? 0) + localUnanswered)))"
+            : "\(Fmt.int(Double(pancakeNotesCount))) ghi chú"
+        let channelText = hasChannelSplit
+            ? "\(Fmt.int(Double((s2?.sim ?? 0) + localSim))) / \(Fmt.int(Double((s2?.zalo ?? 0) + localZalo)))"
+            : "Pancake CRM"
+
+        let hours = Array(8...21)
+        let hourlyPoints: [(String, Double)] = hours.map { h in
+            let fromServer = Double(s2?.hourly[String(h)] ?? 0)
+            let fromLocal = Double(localCalls.filter { $0.hourVN == h }.count)
+            return ("\(h)h", fromServer + fromLocal)
+        }
+        let hasHourlyBars = hourlyPoints.contains { $0.1 > 0 }
+
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("CUỘC GỌI HÔM NAY")
+                    .font(.system(size: 12.5, weight: .bold))
+                    .tracking(0.4)
+                    .foregroundStyle(Palette.muted)
+                Spacer()
+                NavigationLink(value: Route.calls(team: "cskh")) {
+                    Text("Chi tiết ›")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.mtKpiGreen)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 14)
+            .padding(.bottom, 10)
+
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                miniCallMetric(title: "Tổng cuộc gọi", value: Fmt.int(Double(totalCalls)), sub: "\(staffList.filter { $0.notes > 0 }.count) người gọi")
+                miniCallMetric(title: "Nghe / K.Nghe", value: answeredText, sub: hasChannelSplit ? "Kết quả gọi" : "Từ hồ sơ Pancake")
+                miniCallMetric(title: "Sim / Zalo", value: channelText, sub: "Kênh liên hệ")
+            }
+            .padding(.horizontal, 14)
+            .padding(.bottom, 12)
+
+            if hasHourlyBars {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Nhịp gọi theo khung giờ (8h–21h)")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(Palette.muted)
+                    BarChart(points: hourlyPoints)
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 12)
+            }
+
+            if !staffList.isEmpty {
+                HStack {
+                    Text("Nhân sự CSKH").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Khách").frame(width: 52, alignment: .trailing)
+                    Text("Cuộc gọi").frame(width: 68, alignment: .trailing)
+                    Text("Đơn chốt").frame(width: 64, alignment: .trailing)
+                }
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(Palette.muted)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .overlay(alignment: .top) { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
+
+                ForEach(Array(staffList.prefix(8).enumerated()), id: \.element.id) { idx, s in
+                    let cleanName = PersonKpiItem(id: s.id, rawName: s.name, achieved: 0, goal: nil, orderQuery: nil).parsedName
+                    NavigationLink(value: Route.orders(OrderQuery(start: VNDate.string(.now), end: VNDate.string(.now), posIds: posIds, group: "closed", sellerId: s.authorId, basis: "confirmed", title: s.name, team: "cskh"))) {
+                        HStack(spacing: 4) {
+                            HStack(spacing: 5) {
+                                if let code = cleanName.code {
+                                    Text(code).font(.system(size: 12, design: .rounded)).foregroundStyle(Palette.muted)
+                                }
+                                Text(cleanName.cleanName).fontWeight(.medium).lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
+                            Text(Fmt.int(s.customers)).frame(width: 52, alignment: .trailing)
+                            Text(Fmt.int(s.notes)).fontWeight(.bold).frame(width: 68, alignment: .trailing)
+                            Text(Fmt.int(s.orders))
+                                .foregroundStyle(s.orders > 0 ? Palette.mtKpiGreen : Palette.muted)
+                                .frame(width: 64, alignment: .trailing)
+                        }
+                        .font(.system(size: 13.5, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.ink)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 40)
+                    }
+                    .buttonStyle(.plain)
+                    .mtGreenRow(index: idx, showTop: false, showBottom: idx < min(8, staffList.count) - 1)
+                }
+            }
+        }
+        .cardSurface(radius: 18)
+    }
+
+    private func miniCallMetric(title: String, value: String, sub: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Palette.muted)
+                .lineLimit(1)
+            Text(value)
+                .font(.system(size: 15, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(Palette.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(sub)
+                .font(.system(size: 10.5))
+                .foregroundStyle(Palette.muted)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    // MARK: - 4. Khách Đang Cầm (Lâu Chưa Chăm Lên Đầu, Bấm Ra Chi Tiết Khách)
+
+    private var assignedCustomersSection: some View {
+        let rows = Array((careData?.rows ?? []).prefix(8))
+        let total = careData?.summary.total ?? Double(rows.count)
+        let over20 = careData?.summary.over20 ?? 0
+
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("KHÁCH ĐANG CẦM (\(Fmt.int(total)))")
+                        .font(.system(size: 12.5, weight: .bold))
+                        .tracking(0.4)
+                        .foregroundStyle(Palette.muted)
+                    Text(over20 > 0 ? "Ưu tiên lâu chưa chăm lên đầu · \(Fmt.int(over20)) khách quá 20 ngày" : "Xếp theo lâu chưa chăm lên đầu")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(over20 > 0 ? Palette.bad : Palette.muted)
+                }
+                Spacer()
+                NavigationLink(value: Route.page("care")) {
+                    Text("Tất cả ›")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.mtKpiGreen)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 14)
+            .padding(.bottom, 10)
+            .overlay(alignment: .bottom) { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
+
+            if rows.isEmpty {
+                if loading {
+                    Skeleton(height: 140).padding(14)
+                } else {
+                    Text("Chưa có danh sách khách được phân công trong bộ lọc này.")
+                        .font(.system(size: 13.5))
+                        .foregroundStyle(Palette.muted)
+                        .padding(14)
+                }
+            } else {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { idx, r in
+                    NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone ?? "")) {
+                        HStack(spacing: 10) {
+                            Avatar(name: r.name ?? "KH", size: 38, tint: Palette.cskh)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(r.name ?? Fmt.maskedPhone(r.phone))
+                                    .font(.system(size: 14.5, weight: .semibold))
+                                    .foregroundStyle(Palette.ink)
+                                    .lineLimit(1)
+                                HStack(spacing: 5) {
+                                    Text(Fmt.maskedPhone(r.phone))
+                                    Text("·")
+                                    PosLabel(id: r.posId, name: r.posName)
+                                    if let who = r.assignedName, !who.isEmpty {
+                                        Text("· \(who)").lineLimit(1)
+                                    }
+                                }
+                                .font(.system(size: 12))
+                                .foregroundStyle(Palette.muted)
+                            }
+                            Spacer(minLength: 6)
+                            VStack(alignment: .trailing, spacing: 2) {
+                                if let dn = r.daysSinceNote {
+                                    Text("\(Fmt.int(dn)) ngày")
+                                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                                        .monospacedDigit()
+                                        .foregroundStyle(dn > 20 ? Palette.bad : dn > 7 ? Palette.warn : Palette.mtKpiGreen)
+                                    Text("chưa chăm")
+                                        .font(.system(size: 11))
+                                        .foregroundStyle(Palette.muted)
+                                } else {
+                                    Text("Chưa note")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundStyle(Palette.bad)
+                                }
+                            }
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(Palette.muted)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .mtGreenRow(index: idx, showTop: false, showBottom: idx < rows.count - 1)
+                }
+            }
+        }
+        .cardSurface(radius: 18)
+    }
+
+    // MARK: - 5. Doanh Thu CSKH + KPI (KPI Tháng, KPI Thực Tế, Tiến Độ, Dòng "Chốt Đơn Cũ" + Bảng S5)
+
+    @ViewBuilder private var revenueAndKpiSection: some View {
+        let mTotal = monthOverview?.current.total
+        let pTotal = periodOverview?.current.total
+        let monthNet = mTotal?.closedNet ?? 0
+        let periodNet = pTotal?.closedNet ?? 0
+
+        let empGoals: [String: Double] = Dictionary(
+            uniqueKeysWithValues: (targets?.items ?? [])
+                .filter { $0.scope == "employee" && $0.revenue > 0 }
+                .map { ($0.refId, $0.revenue) }
+        )
+        let teamTarget = (targets?.items ?? []).first(where: { $0.scope == "team" && $0.refId == "cskh" && $0.revenue > 0 })?.revenue
+            ?? empGoals.values.reduce(0, +)
+
+        let todayStr = VNDate.string(.now)
+        let endStr = VNDate.monthEnd(monthYM)
+        let totalDays = max(1, Int(endStr.suffix(2)) ?? 30)
+        let elapsedDays = max(1, min(totalDays, Int(todayStr.suffix(2)) ?? 1))
+        let proRataRatio = Double(elapsedDays) / Double(totalDays)
+        let proRataGoal = teamTarget * proRataRatio
+        let pctMonth = teamTarget > 0 ? (monthNet / teamTarget * 100) : nil
+        let isBehind = teamTarget > 0 && (monthNet + 1 < proRataGoal)
+
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("DOANH THU CSKH · \(period.title.uppercased())")
+                        .font(.system(size: 12, weight: .bold))
+                        .tracking(0.4)
+                        .foregroundStyle(Palette.muted)
+                    Text(hideMoney ? "••• tr ₫" : Fmt.shortMoney(periodNet))
+                        .mtFont(.heroNumber)
+                        .foregroundStyle(Palette.ink)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text("\(Fmt.int(pTotal?.closedOrders ?? 0)) đơn chốt")
+                        .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                        .foregroundStyle(Palette.mtKpiGreen)
+                    Text("Tháng \(Fmt.monthLabel(monthYM)): \(hideMoney ? "•••" : Fmt.short(monthNet))")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Palette.muted)
+                }
+            }
+
+            if teamTarget > 0 {
+                VStack(alignment: .leading, spacing: 6) {
+                    GeometryReader { geo in
+                        let w = max(1, geo.size.width)
+                        let ratio = min(1.0, max(0, monthNet / teamTarget))
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Palette.mtKpiTrack).frame(height: 8)
+                            if ratio > 0 {
+                                Capsule().fill(Palette.mtKpiGreen).frame(width: max(8, w * ratio), height: 8)
+                            }
+                            Rectangle()
+                                .fill(Palette.ink.opacity(0.65))
+                                .frame(width: 2, height: 14)
+                                .offset(x: min(w - 2, max(0, w * proRataRatio)))
+                        }
+                    }
+                    .frame(height: 14)
+
+                    HStack {
+                        Text(isBehind ? "\(Fmt.pct0(pctMonth)) · chậm hơn KPI thực tế (\(hideMoney ? "•••" : Fmt.short(proRataGoal)))" : "Đạt \(Fmt.pct0(pctMonth)) · KPI thực tế tới nay \(hideMoney ? "•••" : Fmt.short(proRataGoal))")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(isBehind ? Palette.bad : Palette.mtKpiGreen)
+                        Spacer()
+                        Text("KPI tháng \(hideMoney ? "•••" : Fmt.short(teamTarget))")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Palette.muted)
+                    }
+                }
+            } else {
+                Text("KPI tháng \(Fmt.monthLabel(monthYM)): chưa chia chỉ tiêu trên web.")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Palette.muted)
+            }
+
+            // Dòng "Chốt đơn cũ" (lib/zalo/don-cu.ts, 15/12/2026)
+            if let old = addon?.oldClosed, old.orders > 0 {
+                HStack(spacing: 6) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Palette.cskh)
+                    Text("Chốt đơn cũ: \(Fmt.int(old.orders)) đơn · \(hideMoney ? "•••" : Fmt.short(old.net)) (đơn tạo trước hôm nay, chốt trong ngày)")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+        }
+        .padding(16)
+        .cardSurface(radius: 18)
+
+        // Bảng KPI 2 tầng theo người (S5)
+        let emps = (monthOverview?.current.byEmployee ?? [])
+            .filter { $0.closedNet > 0 || (empGoals[$0.sellerId] ?? 0) > 0 }
+            .sorted { $0.closedNet > $1.closedNet }
+
+        if !emps.isEmpty {
+            let kpiItems = emps.map { e in
+                PersonKpiItem(
+                    id: e.sellerId,
+                    rawName: e.name ?? "NV",
+                    achieved: e.closedNet,
+                    goal: empGoals[e.sellerId],
+                    orderQuery: OrderQuery(
+                        start: VNDate.monthStart(),
+                        end: VNDate.string(.now),
+                        posIds: posIds,
+                        group: "closed",
+                        sellerId: e.sellerId,
+                        basis: "confirmed",
+                        title: "Đơn chốt CSKH · \(e.name ?? "NV")",
+                        team: "cskh"
+                    )
+                )
+            }
+            PersonKpiTableCard(
+                title: "KPI doanh số CSKH theo người",
+                monthYM: monthYM,
+                items: kpiItems
+            )
+        }
+    }
+
+    // MARK: - 6. Xếp Hạng CSKH & Bảng "Mua Lần Đầu Gì"
+
+    @ViewBuilder private var rankingAndFirstPurchaseSection: some View {
+        let ranked = (periodOverview?.current.byEmployee ?? [])
+            .filter { $0.closedOrders > 0 || $0.assignedOrders > 0 }
+            .sorted { $0.closedNet > $1.closedNet }
+
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("XẾP HẠNG CSKH · \(period.title.uppercased())")
+                    .font(.system(size: 12.5, weight: .bold))
+                    .tracking(0.4)
+                    .foregroundStyle(Palette.muted)
+                Spacer()
+                NavigationLink(value: Route.compare(team: "cskh")) {
+                    Text("So sánh ›")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.mtKpiGreen)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 14)
+            .padding(.bottom, 10)
+
+            HStack(spacing: 4) {
+                Text("Nhân sự").frame(maxWidth: .infinity, alignment: .leading)
+                Text("Đơn chốt").frame(width: 64, alignment: .trailing)
+                Text("TL chốt").frame(width: 62, alignment: .trailing)
+                Text("Doanh thu").frame(width: 82, alignment: .trailing)
+            }
+            .font(.system(size: 11.5, weight: .semibold))
+            .foregroundStyle(Palette.muted)
+            .padding(.horizontal, 14)
+            .padding(.bottom, 8)
+            .overlay(alignment: .bottom) { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
+
+            if ranked.isEmpty {
+                Text("Chưa có đơn chốt CSKH trong kỳ đang chọn.")
+                    .font(.system(size: 13.5))
+                    .foregroundStyle(Palette.muted)
+                    .padding(14)
+            } else {
+                ForEach(Array(ranked.prefix(10).enumerated()), id: \.element.id) { idx, e in
+                    let parsed = PersonKpiItem(id: e.sellerId, rawName: e.name ?? "NV", achieved: 0, goal: nil, orderQuery: nil).parsedName
+                    NavigationLink(value: Route.orders(OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: "closed", sellerId: e.sellerId, basis: "confirmed", title: e.name ?? "NV", team: "cskh"))) {
+                        HStack(spacing: 4) {
+                            HStack(spacing: 5) {
+                                Text("\(idx + 1)")
+                                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(Palette.muted)
+                                    .frame(width: 18, alignment: .leading)
+                                if let code = parsed.code {
+                                    Text(code).font(.system(size: 12.5, design: .rounded)).foregroundStyle(Palette.muted)
+                                }
+                                Text(parsed.cleanName).fontWeight(.medium).lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
+                            Text(Fmt.int(e.closedOrders)).frame(width: 64, alignment: .trailing)
+                            Text(Fmt.pct(e.rate ?? e.closeRate)).frame(width: 62, alignment: .trailing)
+                            Text(hideMoney ? "•••" : Fmt.short(e.closedNet)).fontWeight(.bold).frame(width: 82, alignment: .trailing)
+                        }
+                        .font(.system(size: 13.5, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.ink)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 42)
+                    }
+                    .buttonStyle(.plain)
+                    .mtGreenRow(index: idx, showTop: false, showBottom: idx < min(10, ranked.count) - 1)
+                }
+            }
+        }
+        .cardSurface(radius: 18)
+
+        // Bảng "Mua lần đầu gì" (/api/reports/cskh-origin)
+        if let origin = originReport, !origin.groups.isEmpty {
+            let totalCust = max(1, origin.totalCustomers)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("KHÁCH CSKH MUA LẦN ĐẦU GÌ")
+                            .font(.system(size: 12.5, weight: .bold))
+                            .tracking(0.4)
+                            .foregroundStyle(Palette.muted)
+                        Text("Đơn đầu tiên trong đời của \(Fmt.int(origin.totalCustomers)) khách mua lại trong kỳ")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(Palette.muted)
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 14)
+                .padding(.top, 14)
+                .padding(.bottom, 10)
+
+                HStack(spacing: 4) {
+                    Text("Nhóm sản phẩm đơn đầu").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Số khách").frame(width: 68, alignment: .trailing)
+                    Text("Tỷ trọng").frame(width: 66, alignment: .trailing)
+                }
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(Palette.muted)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 8)
+                .overlay(alignment: .bottom) { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
+
+                ForEach(Array(origin.groups.enumerated()), id: \.element.id) { idx, g in
+                    let pct = g.customers / totalCust * 100
+                    HStack(spacing: 4) {
+                        Text(g.label).fontWeight(.medium).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(Fmt.int(g.customers)).fontWeight(.bold).frame(width: 68, alignment: .trailing)
+                        Text(Fmt.pct(pct)).foregroundStyle(Palette.mtKpiGreen).frame(width: 66, alignment: .trailing)
+                    }
+                    .font(.system(size: 13.5, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.ink)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 40)
+                    .mtGreenRow(index: idx, showTop: false, showBottom: idx < origin.groups.count - 1)
+                }
+            }
+            .cardSurface(radius: 18)
+        }
+    }
+
+    // MARK: - 7. Chuyên Mục Chuyên Sâu CSKH (Chuyển Từ Phòng Ban Về Đây)
+
+    private var deepToolsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("QUẢN LÝ CHUYÊN SÂU CSKH")
+                .font(.system(size: 12.5, weight: .bold))
+                .tracking(0.4)
+                .foregroundStyle(Palette.muted)
+                .padding(.top, 4)
+
+            NavigationLink(value: Route.page("repurchase")) {
+                MTDrilldownRow(
+                    icon: "arrow.triangle.2.circlepath.circle.fill",
+                    tint: Palette.mtSuccessInk,
+                    title: "Phễu Mua lại & Upsell 30 / 60 / 90 ngày",
+                    subtitle: "Tỷ lệ quay lại lần 2, lần 3 và nhóm sản phẩm khách mua lại nhiều"
+                )
+            }
+            .buttonStyle(.plain)
+
+            NavigationLink(value: Route.page("dormant")) {
+                MTDrilldownRow(
+                    icon: "moon.zzz.fill",
+                    tint: Palette.mtRolePurpleInk,
+                    title: "Khách ngủ đông lâu chưa mua",
+                    subtitle: "Khai thác tệp khách từng mua thành công quá 30 / 60 / 90 ngày"
+                )
+            }
+            .buttonStyle(.plain)
+
+            if auth.me?.canView("cskh-kpi") == true {
+                NavigationLink(value: Route.page("cskh-kpi")) {
+                    MTDrilldownRow(
+                        icon: "target",
+                        tint: Palette.cskh,
+                        title: "Thiết lập & Lịch sử KPI 6 tháng CSKH",
+                        subtitle: "Điều chỉnh chỉ tiêu cá nhân và theo dõi biểu đồ 6 tháng"
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func handleSavedCall(_ saved: LocalLoggedCall) {
+        withAnimation(.snappy(duration: 0.22)) {
+            localCalls.insert(saved, at: 0)
+            undoCall = saved
+            undoSecondsLeft = 90
+        }
+        undoTimerTask?.cancel()
+        undoTimerTask = Task { @MainActor in
+            while undoSecondsLeft > 0 && !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                undoSecondsLeft -= 1
+            }
+            if !Task.isCancelled {
+                withAnimation { undoCall = nil }
+            }
+        }
+    }
+
+    @MainActor private func load() async {
+        let today = VNDate.string(.now)
+        let mStart = VNDate.monthStart()
+        let pRange = period.range
+        let ids = posIds
+        loading = true
+        defer { loading = false }
+
+        async let callsReq = try? API.calls(start: today, end: today, team: "cskh", posIds: ids)
+        async let careReq = try? API.care(assigned: "", sort: "note_old", minDays: 0, q: "", page: 1, posIds: ids)
+        async let mOvReq = try? API.overview(start: mStart, end: today, posIds: ids, team: "cskh", compare: "none")
+        async let pOvReq = (pRange.0 == mStart && pRange.1 == today)
+            ? (try? API.overview(start: mStart, end: today, posIds: ids, team: "cskh", compare: "none"))
+            : (try? API.overview(start: pRange.0, end: pRange.1, posIds: ids, team: "cskh", compare: "none"))
+        async let tReq = try? API.targets(month: monthYM)
+        async let origReq = try? API.cskhOrigin(start: mStart, end: today, posIds: ids)
+        async let addonReq = try? API.cskhS2Addon(day: today, posIds: ids)
+
+        let (cRes, careRes, mOv, pOv, tRes, oRes, aRes) = await (callsReq, careReq, mOvReq, pOvReq, tReq, origReq, addonReq)
+        guard !Task.isCancelled else { return }
+        if let cRes { callsToday = cRes }
+        if let careRes { careData = careRes }
+        if let mOv { monthOverview = mOv }
+        if let pOv { periodOverview = pOv }
+        if let tRes { targets = tRes }
+        if let oRes { originReport = oRes }
+        if let aRes { addon = aRes }
+        error = (cRes == nil && careRes == nil && mOv == nil) ? "Không tải được dữ liệu CSKH. Kéo xuống để thử lại." : nil
+    }
+}
+
+// MARK: - Hộp "Ghi Cuộc Gọi" Nhanh (Mục A Plan Chung — Dùng Chung `/api/app/khach-tim`)
+
+struct QuickCallLogSheet: View {
+    let prefill: API.CustomerSearchHit?
+    let onSave: (LocalLoggedCall) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var searchText = ""
+    @State private var hits: [API.CustomerSearchHit] = []
+    @State private var searching = false
+    @State private var selectedCustomer: API.CustomerSearchHit?
+    @State private var channel = "Sim"
+    @State private var outcome = "Nghe máy · Quan tâm"
+    @State private var note = ""
+    @State private var hasCallback = false
+    @State private var callbackTime = Date.now.addingTimeInterval(3600)
+    @State private var searchTask: Task<Void, Never>?
+
+    private static let outcomes: [(label: String, answered: Bool)] = [
+        ("Nghe máy · Quan tâm", true),
+        ("Nghe máy · Đã lên đơn", true),
+        ("Hẹn gọi lại", true),
+        ("Không nghe máy", false),
+        ("Máy bận", false),
+        ("Từ chối / Chưa cần", true),
+    ]
+
+    private static let quickTemplates = [
+        "Khách dùng hợp, hẹn gần hết liệu trình gọi lại",
+        "Đã tư vấn combo mua lại, khách suy nghĩ thêm",
+        "Khách đang bận, hẹn chiều gọi lại",
+        "Gọi chăm sóc sau nhận hàng, khách hài lòng",
+    ]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    customerPickerBlock
+                    channelPickerBlock
+                    outcomePickerBlock
+                    if outcome == "Hẹn gọi lại" || hasCallback {
+                        callbackPickerBlock
+                    }
+                    noteBlock
+                }
+                .padding(16)
+            }
+            .background(Palette.bg)
+            .navigationTitle("Ghi cuộc gọi CSKH")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Huỷ") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Lưu") { save() }
+                        .fontWeight(.bold)
+                        .disabled(selectedCustomer == nil)
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button { save() } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark.circle.fill")
+                        Text(selectedCustomer == nil ? "Chọn khách hàng để lưu" : "Lưu cuộc gọi · \(selectedCustomer!.name)")
+                            .lineLimit(1)
+                    }
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Color.white)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(selectedCustomer == nil ? Palette.muted.opacity(0.45) : Palette.mtKpiGreen, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .disabled(selectedCustomer == nil)
+                .padding(16)
+                .background(Palette.mtSurfaceCard)
+            }
+        }
+        .tint(Palette.mtKpiGreen)
+        .presentationDetents([.large])
+        .presentationCornerRadius(24)
+        .onAppear {
+            if let prefill { selectedCustomer = prefill }
+        }
+    }
+
+    private var customerPickerBlock: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("1. KHÁCH HÀNG")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Palette.muted)
+
+            if let c = selectedCustomer {
+                HStack(spacing: 10) {
+                    Avatar(name: c.name, size: 40, tint: Palette.cskh)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(c.name).font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.ink)
+                        Text("\(c.maskedPhone) · \(c.posName)").font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+                    }
+                    Spacer()
+                    Button("Đổi khách") {
+                        selectedCustomer = nil
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Palette.mtKpiGreen)
+                }
+                .padding(12)
+                .cardSurface(radius: 14)
+            } else {
+                VStack(spacing: 0) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(Palette.muted)
+                        TextField("Gõ SĐT hoặc tên khách hàng…", text: $searchText)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if searching { ProgressView().controlSize(.small) }
+                    }
+                    .padding(12)
+
+                    ForEach(Array(hits.prefix(6).enumerated()), id: \.element.id) { idx, c in
+                        Button {
+                            selectedCustomer = c
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(c.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.ink)
+                                    Text("\(c.maskedPhone) · \(c.posName) · \(Fmt.int(c.orderCount)) đơn").font(.system(size: 12)).foregroundStyle(Palette.muted)
+                                }
+                                Spacer()
+                                Image(systemName: "plus.circle.fill").foregroundStyle(Palette.mtKpiGreen)
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 9)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .mtGreenRow(index: idx, showTop: true, showBottom: false)
+                    }
+                }
+                .cardSurface(radius: 14)
+                .onChange(of: searchText) { _, val in
+                    searchTask?.cancel()
+                    let trimmed = val.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard trimmed.count >= 2 else { hits = []; return }
+                    searchTask = Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(250))
+                        guard !Task.isCancelled else { return }
+                        searching = true
+                        defer { searching = false }
+                        if let res = try? await API.findCustomerAndOrder(q: trimmed) {
+                            hits = res.customers
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var channelPickerBlock: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("2. KÊNH GỌI")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Palette.muted)
+            MTSegmentedControl(selection: $channel, options: [("Sim", "Gọi Sim"), ("Zalo", "Gọi Zalo")])
+        }
+    }
+
+    private var outcomePickerBlock: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("3. KẾT QUẢ CUỘC GỌI")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Palette.muted)
+
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                ForEach(Self.outcomes, id: \.label) { item in
+                    let on = outcome == item.label
+                    Button {
+                        outcome = item.label
+                        if item.label == "Hẹn gọi lại" { hasCallback = true }
+                    } label: {
+                        Text(item.label)
+                            .font(.system(size: 13, weight: on ? .bold : .medium))
+                            .foregroundStyle(on ? Color.white : Palette.ink)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .padding(.horizontal, 8)
+                            .background(on ? Palette.mtKpiGreen : Palette.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay {
+                                if !on {
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.mtRowDivider, lineWidth: 1)
+                                }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var callbackPickerBlock: some View {
+        HStack {
+            Label("Giờ hẹn gọi lại hôm nay", systemImage: "clock.fill")
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(Palette.ink)
+            Spacer()
+            DatePicker("", selection: $callbackTime, displayedComponents: .hourAndMinute)
+                .labelsHidden()
+        }
+        .padding(12)
+        .cardSurface(radius: 14)
+    }
+
+    private var noteBlock: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("4. GHI CHÚ NHANH")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Palette.muted)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Self.quickTemplates, id: \.self) { tpl in
+                        Button {
+                            note = tpl
+                        } label: {
+                            Text(tpl)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(Palette.ink)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 7)
+                                .background(Palette.mtRowStripe, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            TextField("Nhập nội dung trao đổi với khách…", text: $note, axis: .vertical)
+                .lineLimit(2...4)
+                .padding(12)
+                .cardSurface(radius: 14)
+        }
+    }
+
+    private func save() {
+        guard let c = selectedCustomer else { return }
+        let isAns = Self.outcomes.first(where: { $0.label == outcome })?.answered ?? true
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = VNDate.tz
+        let nowHour = cal.component(.hour, from: .now)
+        let cbHHMM = (outcome == "Hẹn gọi lại" || hasCallback) ? Fmt.hm(callbackTime) : nil
+
+        let entry = LocalLoggedCall(
+            id: UUID().uuidString,
+            customerRef: c.ref,
+            posId: c.posId,
+            posName: c.posName,
+            customerName: c.name,
+            maskedPhone: c.maskedPhone,
+            channel: channel,
+            outcome: outcome,
+            answered: isAns,
+            note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+            callbackHHMM: cbHHMM,
+            createdAt: .now,
+            hourVN: nowHour
+        )
+        onSave(entry)
+        dismiss()
+    }
+}

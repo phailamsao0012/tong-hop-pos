@@ -13,14 +13,14 @@ enum OpenTab: String, CaseIterable {
     var title: String {
         switch self {
         case .last: return "Tab cuối cùng"
-        case .home: return "Hôm nay"
-        case .overview: return "Tổng quan"
+        case .home: return "Tổng quan (kỳ Hôm nay)"
+        case .overview: return "Tổng quan (giữ kỳ đang chọn)"
         }
     }
     var hint: String {
         switch self {
         case .last: return "Mở lại tab và trang đang xem lần trước, giữ kỳ, POS và nhóm đơn đã chọn. Trang một đơn hay một khách không được lưu: mở lại thì về trang danh sách."
-        case .home: return "Luôn mở vào Hôm nay (số hôm nay)."
+        case .home: return "Luôn mở vào Tổng quan với kỳ mặc định Hôm nay (số trong ngày)."
         case .overview: return "Luôn mở vào Tổng quan, giữ kỳ, POS và nhóm đơn đã chọn."
         }
     }
@@ -45,9 +45,10 @@ enum NavMemory {
     /// người chưa được xem Tổng quan POS (UnlockPrefetch.firstTabPaths theo cùng quy tắc).
     static var launchTab: AppTab {
         switch open {
-        case .home: return .home
-        case .overview: return .overview
-        case .last: return AppTab(rawValue: store.string(forKey: tabKey) ?? "") ?? .overview
+        case .home, .overview: return .overview
+        case .last:
+            let saved = AppTab(rawValue: store.string(forKey: tabKey) ?? "") ?? .overview
+            return saved == .home ? .overview : saved
         }
     }
     static var opsTab: AppTab {
@@ -74,15 +75,26 @@ enum NavMemory {
 extension AppNav {
     /// Tab, kỳ, POS, nhóm đơn của lần mở trước (đường đi trong các tab mở lại sau, ở NavMemoryKeeper).
     static func restored() -> AppNav {
+        let s2MigratedKey = "thp_s2_merged_today_v1"
+        if !UserDefaults.standard.bool(forKey: s2MigratedKey) {
+            UserDefaults.standard.set(true, forKey: s2MigratedKey)
+            UserDefaults.standard.set(AppTab.overview.rawValue, forKey: NavMemory.tabKey)
+            UserDefaults.standard.set(Period.today.key, forKey: NavMemory.periodKey)
+        }
         let n = AppNav()
-        n.opsTab = NavMemory.opsTab
+        n.opsTab = .orders
         n.tab = NavMemory.launchTab
-        if n.tab == .orders || n.tab == .depts { n.opsTab = n.tab }
-        n.period = NavMemory.period
+        if n.tab == .home { n.tab = .overview }
+        if n.openForcesToday {
+            n.period = .today
+        } else {
+            n.period = NavMemory.period
+        }
         n.pos = NavMemory.pos
         n.product = NavMemory.product
         return n
     }
+    private var openForcesToday: Bool { NavMemory.open == .home }
 }
 
 // MARK: Lưu và mở lại
@@ -187,9 +199,9 @@ private struct LenientRoute: Decodable {
 
 extension Route: Codable {
     private enum Kind: String, Codable {
-        case orders, web, calls, compare, overview, overviewRef, overviewPos, alerts, alertsSync, page, satellite, dept, hr, profile
+        case orders, web, calls, compare, overview, overviewRef, overviewPos, alerts, alertsSync, page, satellite, dept, hr, profile, carrierDetail, deptsList
     }
-    private enum RouteKey: String, CodingKey { case kind, id, query, period, pos, product, page }
+    private enum RouteKey: String, CodingKey { case kind, id, query, carrierQuery, period, pos, product, page }
     /// Tên danh sách đơn khi mở lại, theo nhóm trạng thái (cùng chữ với bộ lọc đơn).
     private static let listTitles = ["closed": "Đơn chốt", "unconfirmed": "Chờ xác nhận", "new": "Đơn mới", "confirmed": "Đã xác nhận",
                                      "justconfirmed": "Đã xác nhận", "waiting": "Chờ chuyển hàng", "shipping": "Đang giao",
@@ -201,7 +213,7 @@ extension Route: Codable {
         switch self {
         case .order, .customer, .customerRef, .customerSearch, .hrPerson, .staffOrders, .staffDetail: return false
         case .orders(let q): return q.q.isEmpty && q.sellerId.isEmpty
-        case .web, .calls, .compare, .overview, .overviewRef, .overviewPos, .alerts, .alertsSync, .page, .satellite, .dept, .hr, .profile: return true
+        case .web, .calls, .compare, .overview, .overviewRef, .overviewPos, .alerts, .alertsSync, .page, .satellite, .dept, .hr, .profile, .carrierDetail, .deptsList: return true
         }
     }
 
@@ -239,6 +251,8 @@ extension Route: Codable {
                          page: try c.decodeIfPresent(String.self, forKey: .page) ?? "")
         case .hr: self = .hr(try c.decode(String.self, forKey: .id))
         case .profile: self = .profile
+        case .carrierDetail: self = .carrierDetail(try c.decode(CarrierDetailQuery.self, forKey: .carrierQuery))
+        case .deptsList: self = .deptsList
         }
     }
 
@@ -270,6 +284,8 @@ extension Route: Codable {
             try c.encode(pos, forKey: .pos); try c.encode(product, forKey: .product); try c.encode(page, forKey: .page)
         case .hr(let page): try c.encode(Kind.hr, forKey: .kind); try c.encode(page, forKey: .id)
         case .profile: try c.encode(Kind.profile, forKey: .kind)
+        case .carrierDetail(let cq): try c.encode(Kind.carrierDetail, forKey: .kind); try c.encode(cq, forKey: .carrierQuery)
+        case .deptsList: try c.encode(Kind.deptsList, forKey: .kind)
         }
     }
 }

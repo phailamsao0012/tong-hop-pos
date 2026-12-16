@@ -147,6 +147,8 @@ struct ChatHome: View {
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.white)
             } else {
+                GlobalSearchHeaderButton(onDarkBar: true)
+
                 Button { contacts = true } label: {
                     Image(systemName: "person.crop.rectangle.stack")
                         .font(.system(size: 19, weight: .medium))

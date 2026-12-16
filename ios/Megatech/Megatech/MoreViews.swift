@@ -819,41 +819,28 @@ struct SaleKpiReadView: View {
                                 scope: "Tháng " + Fmt.monthLabel(month) + " · Mọi POS · Sale")
                         }.buttonStyle(MTPressStyle())
                         let rows = sortedActualRows(overview.current.byEmployee ?? [])
-                        Panel {
-                            Text("KPI doanh số theo người").mtFont(.cardHeader)
-                            MTStickyColumnTable(
-                                rows: rows, total: nil, columns: ActualColumn.allCases,
-                                title: { $0.rawValue },
-                                sort: { col in
-                                    if actualSort == col { actualDesc.toggle() } else { actualSort = col; actualDesc = true }
-                                },
-                                sortFirst: {
-                                    if actualSort == nil { actualDesc.toggle() } else { actualSort = nil; actualDesc = false }
-                                },
-                                scope: "Tháng " + Fmt.monthLabel(month) + " · Mọi POS · Sale",
-                                selectedColumn: actualSort?.id, descending: actualDesc,
-                                name: { row in Text(row.name ?? resolveName(row.sellerId)).mtFont(.body) },
-                                cell: { row, col in
-                                    switch col {
-                                    case .net:
-                                        HStack(spacing: 4) {
-                                            CompactMoneyText(amount: row.closedNet)
-                                            NavigationLink(value: orderRoute(row.sellerId)) {
-                                                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(Palette.muted)
-                                            }.buttonStyle(.plain)
-                                        }
-                                    case .goal:
-                                        if let g = goalRevenue(for: row.sellerId) {
-                                            CompactMoneyText(amount: g)
-                                        } else {
-                                            Text("—")
-                                        }
-                                    case .rate:
-                                        MTRateBadge(rate: row.shownRate, kind: .saleClose)
-                                    }
-                                }
+                        let kpiItems = rows.map { row in
+                            PersonKpiItem(
+                                id: row.sellerId,
+                                rawName: row.name ?? resolveName(row.sellerId),
+                                achieved: row.closedNet,
+                                goal: goalRevenue(for: row.sellerId),
+                                orderQuery: OrderQuery(
+                                    start: month + "-01",
+                                    end: VNDate.monthEnd(month),
+                                    group: "closed",
+                                    sellerId: row.sellerId,
+                                    basis: "confirmed",
+                                    title: "Đơn chốt · \(row.name ?? resolveName(row.sellerId))",
+                                    team: "sale"
+                                )
                             )
                         }
+                        PersonKpiTableCard(
+                            title: "KPI doanh số theo người",
+                            monthYM: month,
+                            items: kpiItems
+                        )
                     }
                     if let actualError { StateView(error: actualError) { await loadActual() } }
                     if missing { StateView(empty: "Chưa có trên máy chủ") }

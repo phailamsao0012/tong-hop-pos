@@ -67,9 +67,9 @@ struct PipelineView: View {
     private func n(_ b: [String: API.Bucket], _ k: String) -> Double { b[k]?.orders ?? 0 }
 
     var body: some View {
-        Embed(embedded: embedded, title: "Vận hành đơn") {
+        Embed(embedded: embedded, title: "Vận đơn") {
             if !embedded {
-                PageTitle(title: "Vận hành đơn", subtitle: "Tổng quan vận hành, biểu đồ bước đơn & đối soát xác nhận.")
+                PageTitle(title: "Vận đơn", subtitle: "Tổng quan bước đơn, giao vận & đối soát xác nhận.")
             }
 
             // Điều khiển phạm vi & khung thời gian 1 chạm chuẩn Fintech V3
@@ -124,20 +124,19 @@ struct PipelineView: View {
     private func portfolioHero(_ T: [String: API.Bucket]) -> some View {
         let shipped = n(T, "shipped")
         let delivered = n(T, "delivered")
-        let closed = n(T, "closed")
         let returned = n(T, "returned")
         let deliveryPct: Double? = shipped > 0 ? (delivered / shipped * 100) : nil
         let returnPct: Double? = shipped > 0 ? (returned / shipped * 100) : nil
 
         return MTPortfolioHero(
-            kicker: "Tổng quan vận hành đơn",
-            subtitle: basis == "confirmed" ? "Tính theo giờ chốt xác nhận" : "Tính theo ngày tạo đơn",
-            primaryValue: deliveryPct != nil ? "\(Fmt.pct(deliveryPct)) giao đạt" : "\(Fmt.int(closed)) đơn chốt",
+            kicker: "Tổng quan vận đơn",
+            subtitle: basis == "confirmed" ? "Tính theo giờ xác nhận" : "Tính theo ngày tạo đơn",
+            primaryValue: deliveryPct != nil ? "\(Fmt.pct(deliveryPct)) giao đạt" : "\(Fmt.int(shipped)) đơn chuyển đi",
             growthTier: MTSignalTier.deliverySuccess(deliveryPct) ?? .strong,
-            growthText: "\(Fmt.int(delivered))/\(Fmt.int(shipped)) đã giao",
+            growthText: "\(Fmt.int(delivered))/\(Fmt.int(shipped)) đã nhận",
             stats: [
-                MTPortfolioStat(label: "Tổng đơn chốt", value: "\(Fmt.int(closed)) đơn"),
-                MTPortfolioStat(label: "Doanh số chốt", value: hideMoney ? "••• tr ₫" : Fmt.shortVnd(T["closed"]?.net ?? 0)),
+                MTPortfolioStat(label: "Đơn chuyển đi", value: "\(Fmt.int(shipped)) đơn"),
+                MTPortfolioStat(label: "DS chuyển đi", value: hideMoney ? "••• tr ₫" : Fmt.shortVnd(T["shipped"]?.net ?? 0)),
                 MTPortfolioStat(label: "Tỷ lệ hoàn", value: Fmt.pct(returnPct), tier: MTSignalTier.refund(returnPct))
             ]
         )

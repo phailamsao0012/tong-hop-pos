@@ -592,7 +592,7 @@ struct HROverviewView: View {
                 if rows.count > 8 { Button(all.wrappedValue ? "Thu gọn" : "Xem tất cả") { withAnimation { all.wrappedValue.toggle() } }.mtFont(.body).foregroundStyle(Color.brand) }
             }
             if rows.isEmpty { Text(leaving ? "Không ai nghỉ trong kỳ." : "Chưa có người mới trong kỳ.").mtFont(.body).foregroundStyle(Color.inkSoft) }
-            ForEach(Array(shown.enumerated()), id: \.offset) { _, f in
+            ForEach(Array(shown.enumerated()), id: \.offset) { idx, f in
                 let place = [f.department, f.office].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
                 NavigationLink(value: Route.hrPerson(f.employee_id)) {
                     HStack(spacing: 10) {
@@ -605,8 +605,13 @@ struct HROverviewView: View {
                         Spacer(minLength: 4)
                         Text(Fmt.day(f.day)).mtFont(.caption).foregroundStyle(Color.inkSoft).monospacedDigit()
                         Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft)
-                    }.padding(.vertical, 4).contentShape(.rect)
-                }.buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .mtGreenRow(index: idx, showTop: idx == 0, showBottom: true)
             }
         }
     }
@@ -645,10 +650,17 @@ struct HRPeopleList: View {
                     let live = Set(d.departments.map(\.id))
                     MTMetricHeroCard(label: "Danh sách nhân sự", value: Fmt.int(Double(list.count)) + " người",
                         scope: "Theo bộ lọc chi nhánh · Trạng thái · Phòng ban đang chọn")
-                    LazyVStack(spacing: 10) {
-                        ForEach(list) { p in row(p, offices: names, live: live) }
+                    if list.isEmpty {
+                        Panel { Text("Không có ai khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft) }
+                    } else {
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(list.enumerated()), id: \.element.id) { idx, p in
+                                row(p, offices: names, live: live)
+                                    .mtGreenRow(index: idx, showTop: false, showBottom: idx < list.count - 1)
+                            }
+                        }
+                        .cardSurface(radius: MT.rCard)
                     }
-                    if list.isEmpty { Panel { Text("Không có ai khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft) } }
                 } else if store.peopleError == nil { Skeleton(height: 44); Skeleton(height: 300) }
             }.padding(16)
         }
@@ -749,7 +761,7 @@ struct HRPeopleList: View {
                     if (p.concurrent ?? 0) > 0 { Text("+\(p.concurrent ?? 0) kiêm nhiệm").mtFont(.caption).foregroundStyle(Color.mtBrandPrimary) }
                 }
                 Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft)
-            }.padding(MT.cardPad).background(Color.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke(Color.mtCardBorder)).cardShadow()
+            }.padding(MT.cardPad).contentShape(.rect)
         }.buttonStyle(.plain)
     }
 }

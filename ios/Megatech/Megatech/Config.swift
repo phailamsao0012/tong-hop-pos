@@ -284,7 +284,7 @@ struct UserEditSheet: View {
     @State private var name = ""; @State private var email = ""; @State private var password = ""; @State private var title = ""
     @State private var role = "staff"; @State private var team = "all"; @State private var views: Set<String> = []; @State private var posIds: Set<String> = []; @State private var disabled = false
     @State private var error: String?; @State private var busy = false
-    static let viewLabels: [(String, String)] = [("center", "Điều khiển trung tâm"), ("overview", "Tổng quan POS"), ("shift", "Điều hành trong ca"), ("calls", "Cuộc gọi CSKH"), ("care", "Khách theo nhân viên"), ("repurchase", "Mua lại & Upsell"), ("dormant", "Khách lâu chưa mua"), ("marketing", "Tổng quan MKT"), ("compare", "So sánh nhân viên"), ("batches", "Data được cấp"), ("pipeline", "Vận hành đơn"), ("customers", "Hồ sơ khách hàng"), ("monthly", "Báo cáo cuối tháng"), ("custom", "Báo cáo tùy chỉnh"), ("raw-orders", "Đơn nguồn Pancake POS")]
+    static let viewLabels: [(String, String)] = [("center", "Điều khiển trung tâm"), ("overview", "Tổng quan POS"), ("shift", "Điều hành trong ca"), ("calls", "Cuộc gọi CSKH"), ("care", "Khách theo nhân viên"), ("repurchase", "Mua lại & Upsell"), ("dormant", "Khách lâu chưa mua"), ("marketing", "Tổng quan MKT"), ("compare", "So sánh nhân viên"), ("batches", "Data được cấp"), ("pipeline", "Vận đơn"), ("customers", "Hồ sơ khách hàng"), ("monthly", "Báo cáo cuối tháng"), ("custom", "Báo cáo tùy chỉnh"), ("raw-orders", "Đơn nguồn Pancake POS")]
     var body: some View {
         NavigationStack {
             Form {

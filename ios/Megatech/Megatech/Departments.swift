@@ -1165,7 +1165,7 @@ struct VanDonView: View {
         if !rows.isEmpty {
             Panel {
                 HStack { Text("Chi tiết xác nhận cuộc gọi").mtFont(.cardHeader).foregroundStyle(Color.ink); Spacer(); Hint(text: "Tỷ lệ XN · tỷ lệ hoàn") }
-                ForEach(rows) { r in
+                ForEach(Array(rows.enumerated()), id: \.element.id) { idx, r in
                     HStack(spacing: 10) {
                         Avatar(name: r.label, size: 30)
                         VStack(alignment: .leading, spacing: 1) {
@@ -1178,7 +1178,9 @@ struct VanDonView: View {
                             MTRateBadge(rate: r.returnRate, kind: .refund)
                         }
                     }
-                    .padding(.vertical, 2)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .mtGreenRow(index: idx, showTop: idx == 0, showBottom: true)
                 }
                 if basis == .sent {
                     Text("Đã XN, không XN, tỷ lệ XN theo ngày vào Chờ xác nhận; chuyển đi, tỷ lệ hoàn theo ngày gửi hàng.").mtFont(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)

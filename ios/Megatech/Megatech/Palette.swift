@@ -13,6 +13,12 @@ enum Palette {
         })
     }
     static let mtBrandPrimary = dynamic(0x17684B, 0x17684B)
+    // S1 (anh Vũ chốt 16/12 16h51): ranh giới giữa các hàng trong MỌI bảng/danh sách dùng xanh logo #186932 (nền tối #7dbe34),
+    // hàng lẻ tô xanh lá mờ trong suốt (~7%), đường kẻ mảnh xanh lá nhạt, TUYỆT ĐỐI KHÔNG dùng xám.
+    static let mtRowStripe = dynamic(0x186932, 0x7DBE34, lightAlpha: 0.07, darkAlpha: 0.09)
+    static let mtRowDivider = dynamic(0x186932, 0x7DBE34, lightAlpha: 0.16, darkAlpha: 0.22)
+    static let mtKpiGreen = dynamic(0x186932, 0x7DBE34)
+    static let mtKpiTrack = dynamic(0x186932, 0x7DBE34, lightAlpha: 0.11, darkAlpha: 0.18)
     // Bản 2.0 "Tactile" (gói giao diện anh Vũ 12/12/2026): nền sáng dịu / tối ánh ngọc, thẻ nổi khối, chữ xanh rêu.
     static let mtBackground = dynamic(0xECF1EE, 0x08120F)
     static let mtSurfaceCard = dynamic(0xFFFFFF, 0x12211B)
@@ -89,6 +95,10 @@ private extension UIColor {
 
 extension Color {
     static let mtBrandPrimary = Palette.mtBrandPrimary
+    static let mtRowStripe = Palette.mtRowStripe
+    static let mtRowDivider = Palette.mtRowDivider
+    static let mtKpiGreen = Palette.mtKpiGreen
+    static let mtKpiTrack = Palette.mtKpiTrack
     static let mtBackground = Palette.mtBackground
     static let mtSurfaceCard = Palette.mtSurfaceCard
     static let mtCardBorder = Palette.mtCardBorder

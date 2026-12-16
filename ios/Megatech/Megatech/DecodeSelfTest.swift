@@ -14,6 +14,7 @@ enum DecodeSelfTest {
         appB5(&r)
         appB6(&r)
         appB7(&r)
+        orderDetailS4(&r)
         emit(r.failed == 0 ? "DECODE_TEST OK \(r.total) cases" : "DECODE_TEST FAILED \(r.failed)/\(r.total)")
         exit(r.failed == 0 ? 0 : 1)
     }
@@ -33,6 +34,57 @@ enum DecodeSelfTest {
                 // Không in JSON hay lỗi giải mã (có thể chứa giá trị); chỉ mã ca thử.
                 check(code, false)
                 return nil
+            }
+        }
+    }
+    private static func orderDetailS4(_ r: inout Run) {
+        // S4 (anh Vũ 16/12): Kiểm mở 10 đơn ở đủ trạng thái (mới, đã xác nhận, đang đóng hàng, đang giao, đã nhận, đã thu tiền, đang hoàn, hoàn 1 phần, đã hoàn, đã huỷ)
+        // với subStatus là SỐ (integer cột sub_status) hoặc chữ, và source / returnedReason / trackingLink kiểu lạ (số/object/mảng) mà không hỏng màn.
+        let tenCases: [(code: Int, statusName: String, subRaw: String, srcRaw: String, retRaw: String, trackRaw: String, carrier: String, trackCode: String)] = [
+            (0, "Mới", "1", "14", "null", "null", "", ""),
+            (1, "Đã xác nhận", "2", #"{"id":2}"#, "null", "null", "Viettel Post", "VT984210394"),
+            (8, "Đang đóng hàng", "3", "\"facebook\"", "null", "12345", "Shopee Express", "SPXVN048291042"),
+            (2, "Đang giao", "4", "9", "null", "\"https://spx.vn/track\"", "J&T Express", "841029384712"),
+            (3, "Đã nhận", "0", "1", "null", "null", "Viettel Post", "VT984210394"),
+            (16, "Đã thu tiền", "\"da_doi_soat\"", "2", "null", "null", "Giao Hàng Nhanh", "GHN82910472"),
+            (4, "Đang hoàn", "5", "3", "404", "[\"bad\"]", "Giao Hàng Tiết Kiệm", "S21984710.MN"),
+            (15, "Hoàn một phần", "6", "4", "\"Khách nhận 1 nửa\"", "null", "Viettel Post", "VT984299011"),
+            (5, "Đã hoàn", "7", "5", #"{"reason":"không nghe"}"#, "null", "VNPost Bưu điện", "EW928471029VN"),
+            (6, "Đã huỷ", "8", "false", "\"Đặt trùng đơn\"", "null", "", "")
+        ]
+        for (idx, tc) in tenCases.enumerated() {
+            let partnerJson = tc.carrier.isEmpty ? "null" : #"{"partner_name":"\#(tc.carrier)","extend_code":"\#(tc.trackCode)"}"#
+            let payload = """
+            {
+              "id": "pos-a:MT90\(idx)",
+              "orderId": "MT90\(idx)",
+              "posId": "sieu-vo-gao",
+              "posName": "Siêu Vô Gạo",
+              "customer": "Khách Mẫu \(idx)",
+              "phone": "090•••110\(idx)",
+              "statusCode": \(tc.code),
+              "statusName": "\(tc.statusName)",
+              "subStatus": \(tc.subRaw),
+              "source": \(tc.srcRaw),
+              "returnedReason": \(tc.retRaw),
+              "trackingLink": \(tc.trackRaw),
+              "currentTotal": 1500000,
+              "totalDiscount": 50000,
+              "net": 1450000,
+              "shippingFee": 0,
+              "cod": 1450000,
+              "prepaid": 0,
+              "items": [{"id": 101, "name": "Sản phẩm mẫu", "quantity": 2, "retailPrice": 750000, "discountEach": 25000, "isBonus": 0}],
+              "tags": ["VTP"],
+              "notes": ["Ghi chú mẫu"],
+              "history": [{"at": "2026-12-16T09:00:00Z", "from": 0, "to": \(tc.code), "toName": "\(tc.statusName)", "by": "NV901"}],
+              "raw": {"partner": \(partnerJson)}
+            }
+            """
+            if let d = r.decode("S4_ORDER_\(idx)", API.OrderDetail.self, payload) {
+                let carrierOk = tc.carrier.isEmpty ? d.carrierName == nil : d.carrierName == tc.carrier
+                let trackOk = tc.trackCode.isEmpty ? d.trackingCode == nil : d.trackingCode == tc.trackCode
+                r.check("S4_ORDER_FIELDS_\(idx)", d.subStatus != nil && carrierOk && trackOk && d.items.count == 1)
             }
         }
     }

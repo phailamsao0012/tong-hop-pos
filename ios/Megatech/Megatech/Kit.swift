@@ -477,6 +477,7 @@ struct TabHeader: View {
                     }
                     Text(title).font(MT.screenTitle).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 }.frame(maxWidth: .infinity, alignment: .leading)
+                GlobalSearchHeaderButton()
                 if actions.contains(.sync) { SyncButton() }
                 if actions.contains(.eye) { EyeButton() }
                 if actions.contains(.bell) { BellButton() }
