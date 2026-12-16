@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import LocalAuthentication
 
 // Bảo mật riêng của app: khoá bằng Face ID / Touch ID, đổi mật khẩu, mã ứng dụng (TOTP), passkey, thiết bị tin cậy.
@@ -22,9 +23,13 @@ import LocalAuthentication
         UserDefaults.standard.removeObject(forKey: "thp_lock_grace")
     }
     static var biometryName: String { Biometric.name }
-    /// Bản thử "M Test" (bundle .test, chỉ cài qua wifi lên máy anh Vũ): bỏ khoá Face ID để Mac điều khiển qua Phản chiếu iPhone
-    /// so thao tác chat (Face ID không chạy qua Phản chiếu). Anh duyệt 12/12/2026 23h10 "ok bỏ khóa". Bản MEGATECH chính vẫn khoá như cũ.
+    /// Bản thử "M Test" (bundle .test, chỉ bản Debug): bỏ khoá Face ID để Mac điều khiển qua Phản chiếu iPhone.
+    /// Bản phát hành (Release) LUÔN khoá Face ID, không bao giờ cho phép bỏ khoá qua đổi bundle id.
+    #if DEBUG
     static let testBuild = Bundle.main.bundleIdentifier?.hasSuffix(".test") == true
+    #else
+    static let testBuild = false
+    #endif
     /// Vào nền khi đang đăng nhập → khoá ngay, để cả ảnh chụp màn đa nhiệm cũng chỉ thấy màn khoá.
     func phaseChanged(_ p: ScenePhase, signedIn: Bool) {
         phase = p
@@ -80,11 +85,12 @@ import LocalAuthentication
 /// Nội dung cửa sổ che: đang khoá → màn khoá; chỉ tạm rời app (màn đa nhiệm, trung tâm điều khiển) → màn che.
 struct CoverRoot: View {
     @Environment(AppLock.self) private var lock
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         ZStack {
             if lock.locked { LockScreen().transition(.opacity) } else { PrivacyCover().transition(.opacity) }
         }
-        .animation(.easeInOut(duration: 0.25), value: lock.locked)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: lock.locked)
     }
 }
 
@@ -98,6 +104,7 @@ struct LockScreen: View {
     @State private var feel: MascotMood?
     @State private var typing = false
     @State private var shakes = 0
+    @State private var initialBg = 0
 
     var body: some View {
         LoginShell(mood: feel ?? (typing ? .cover : .idle), shake: shakes) {
@@ -108,10 +115,9 @@ struct LockScreen: View {
             }
             .frame(maxWidth: .infinity).padding(.bottom, 4)
             UnlockControls(reason: "Mở khoá MEGATECH", buttonTitle: "Mở bằng \(Biometric.name)", autoStart: lock.phase == .active, unlocked: {
-                // Linh vật vui trong lúc màn khóa mờ đi; mở ngay, không chờ thêm nhịp nào (kế hoạch 1.2c).
-                // UnlockControls đã kiểm app chưa vào nền kể từ lúc hỏi Face ID.
+                // Linh vật vui trong lúc màn khóa mờ đi; mở ngay nếu app chưa vào nền kể từ lúc màn khóa hiện ra.
+                guard lock.unlock(since: initialBg) else { return }
                 feel = .happy
-                lock.unlock(since: lock.backgrounds)
             }, expired: { lock.locked = false; auth.expired() }, onEvent: { e in
                 switch e {
                 case .typing(let on): typing = on
@@ -122,6 +128,10 @@ struct LockScreen: View {
             })
             Button("Đăng xuất") { Task { await auth.logout(); lock.locked = false } }
                 .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: 0xffb4a8)).frame(maxWidth: .infinity)
+        }
+        .onAppear { initialBg = lock.backgrounds }
+        .onChange(of: lock.phase) { _, p in
+            if p == .active { initialBg = lock.backgrounds }
         }
     }
 }
@@ -279,7 +289,18 @@ struct TotpSetupSheet: View {
                     Section {
                         Text("1. Mở ứng dụng xác thực (Google Authenticator, Microsoft Authenticator, 1Password…) và thêm tài khoản bằng nút bên dưới hoặc nhập khoá thủ công.").font(.subheadline)
                         if let u = URL(string: s.uri) { Link(destination: u) { Label("Thêm vào ứng dụng xác thực", systemImage: "plus.app.fill") } }
-                        HStack { Text(s.secret).font(.system(.footnote, design: .monospaced)).textSelection(.enabled); Spacer(); Button { UIPasteboard.general.string = s.secret } label: { Image(systemName: "doc.on.doc") } }
+                        HStack {
+                            Text(s.secret).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
+                            Spacer()
+                            Button {
+                                UIPasteboard.general.setItems(
+                                    [[UIPasteboard.typeAutomatic: s.secret]],
+                                    options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)]
+                                )
+                            } label: {
+                                Image(systemName: "doc.on.doc")
+                            }
+                        }
                     } header: { Text("Khoá bí mật") }
                     Section {
                         TextField("Mã 6 số", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode).font(.title2.monospacedDigit())

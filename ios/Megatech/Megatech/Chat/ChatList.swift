@@ -3,6 +3,7 @@ import SwiftUI
 /// Tab "Tin nhắn": ô tìm, danh sách phòng (ghim lên đầu, mới nhất trước), số chưa đọc, nút tạo nhóm.
 struct ChatHome: View {
     @Environment(AuthModel.self) private var auth
+    @Environment(\.scenePhase) private var scenePhase
     @State private var store = ChatStore.shared
     @State private var path: [String] = []
     @State private var query = ""
@@ -97,11 +98,30 @@ struct ChatHome: View {
         }
         .task {
             await store.load(me: auth.me)
+            openPendingRoom()
             if !ChatRules.accepted { rules = true } else { await PushCenter.shared.requestAndRegister() }
         }
-        .onChange(of: store.openRoomId, initial: true) { _, id in
-            guard let id, store.index(id) != nil else { return }
-            path = [id]; store.openRoomId = nil
+        .onChange(of: store.openRoomId, initial: true) { _, _ in
+            openPendingRoom()
+        }
+        .onChange(of: store.rooms.count) { _, _ in
+            openPendingRoom()
+        }
+        .onChange(of: scenePhase) { old, phase in
+            if phase == .active && old != .active {
+                Task {
+                    await store.handleForeground()
+                    openPendingRoom()
+                }
+            }
+        }
+    }
+
+    private func openPendingRoom() {
+        if let id = store.openRoomId, store.index(id) != nil {
+            store.hiddenRooms.remove(id)
+            path = [id]
+            store.openRoomId = nil
         }
     }
 }

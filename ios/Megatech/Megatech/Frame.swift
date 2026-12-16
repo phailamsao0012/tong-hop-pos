@@ -100,14 +100,14 @@ struct ShareRing: View {
                         .cornerRadius(3).foregroundStyle(p.color)
                 }
             }
-            VStack(spacing: 0) {
-                Text(center).font(.system(size: size * 0.17, weight: .heavy, design: .rounded)).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.5)
+            VStack(spacing: 1) {
+                Text(center).font(.system(size: max(12, size * 0.17), weight: .heavy, design: .rounded)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.6)
                 if let caption {
-                    Text(caption).font(.system(size: size * 0.12, weight: .medium)).foregroundStyle(Palette.muted)
-                        .lineLimit(1).minimumScaleFactor(0.5)
+                    Text(caption).font(.system(size: max(11, size * 0.14), weight: .medium)).foregroundStyle(Palette.muted)
+                        .lineLimit(1).minimumScaleFactor(0.65)
                 }
-            }.padding(size * 0.2)
+            }.padding(size * 0.18)
         }
         .frame(width: size, height: size).foregroundStyle(Palette.ink)
         .accessibilityHidden(true)
@@ -138,11 +138,11 @@ struct ChildHeader: View {
         HStack(alignment: .bottom, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Button { dismiss() } label: {
-                    HStack(spacing: 3) {
-                        Image(systemName: "chevron.left").font(.system(size: 11, weight: .bold))
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold))
                         Text(crumb).mtFont(.caption).fontWeight(.semibold)
                     }
-                    .foregroundStyle(Palette.accent).frame(minHeight: 28).contentShape(.rect)
+                    .foregroundStyle(Palette.accent).frame(minHeight: 40).contentShape(.rect)
                 }
                 .buttonStyle(.plain).accessibilityLabel("Quay lại \(crumb)")
                 Text(title).font(MT.screenTitle).foregroundStyle(Palette.ink).lineLimit(2).minimumScaleFactor(0.8)
@@ -172,14 +172,14 @@ extension View {
     }
 }
 
-/// Nav bar ẩn thì UIKit tắt vuốt quay lại; bật lại khi còn trang để lùi.
+/// Nav bar ẩn thì UIKit tắt vuốt quay lại; bật lại khi còn trang để lùi và không đang chạy animation push/pop dở (tránh đơ UI).
 extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
     override open func viewDidLoad() {
         super.viewDidLoad()
         interactivePopGestureRecognizer?.delegate = self
     }
     public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        viewControllers.count > 1
+        viewControllers.count > 1 && transitionCoordinator == nil
     }
 }
 

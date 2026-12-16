@@ -7,8 +7,10 @@ struct HrUnit: Hashable {
     let dept: String
     var shortName: String { name.components(separatedBy: " · ").last ?? name }
     static func applies(_ unit: HrUnit?, to dept: String) -> HrUnit? {
-        guard let unit, dept == "all" || unit.dept == dept else { return nil }
-        return unit
+        guard let unit else { return nil }
+        if dept == "all" || unit.dept == dept { return unit }
+        if (unit.dept == "mkt" || unit.dept == "marketing") && (dept == "mkt" || dept == "marketing") { return unit }
+        return nil
     }
     static func notice(for pageId: String) -> Bool {
         !["compare", "cskh-overview", "config", "audit", "security", "metrics", "app-settings"].contains(pageId)
@@ -28,7 +30,7 @@ struct HrTeamChip: View {
     @Environment(AppNav.self) private var nav: AppNav?
     @Environment(AuthModel.self) private var auth
     @State private var open = false
-    private var allowed: Bool { ["sale-teams", "cskh-teams", "van-don"].contains { auth.me?.canView($0) == true } }
+    private var allowed: Bool { ["sale-teams", "cskh-teams", "van-don", "marketing"].contains { auth.me?.canView($0) == true } }
     var body: some View {
         if allowed {
             MTFilterBarPill(title: nav?.hrUnit?.shortName ?? "Team", icon: "person.2", selected: nav?.hrUnit != nil) { open = true }
@@ -50,8 +52,27 @@ struct HrTeamSheet: View {
     @State private var error: String?
     @State private var loading = true
     private func office(_ t: API.HrTeamItem) -> String { t.office.flatMap { $0.isEmpty ? nil : $0 } ?? "Khác" }
+    private static func deptLabel(_ dept: String) -> String {
+        switch dept.lowercased() {
+        case "sale": return "Sale"
+        case "cskh": return "CSKH"
+        case "mkt", "marketing": return "MKT"
+        case "van-don", "vandon", "delivery": return "Vận đơn"
+        case "kho", "warehouse": return "Kho"
+        case "hr": return "Nhân sự"
+        default: return dept.isEmpty ? "Khác" : dept.uppercased()
+        }
+    }
+    private var depts: [String] {
+        let preferred = ["sale", "cskh", "mkt"]
+        let present = Set(teams.map(\.dept))
+        let extra = present.subtracting(preferred).sorted {
+            $0.compare($1, locale: Locale(identifier: "vi")) == .orderedAscending
+        }
+        return preferred.filter { present.contains($0) } + extra
+    }
     private var ordered: [API.HrTeamItem] {
-        ["sale", "cskh"].flatMap { dept in
+        depts.flatMap { dept in
             teams.filter { $0.dept == dept }.sorted {
                 let a = office($0), b = office($1)
                 return (a == b ? $0.name : a).compare(a == b ? $1.name : b, locale: Locale(identifier: "vi")) == .orderedAscending
@@ -65,11 +86,11 @@ struct HrTeamSheet: View {
     }
     private var groups: [Group] {
         var result: [Group] = []
-        for dept in ["sale", "cskh"] {
+        for dept in depts {
             let branches = Set(teams.filter { $0.dept == dept }.map(office)).sorted { $0.compare($1, locale: Locale(identifier: "vi")) == .orderedAscending }
             for branch in branches {
-                let department: String = dept == "sale" ? "Sale" : "CSKH"
-                let label: String = "\(department) · \(branch)"
+                let department = Self.deptLabel(dept)
+                let label = "\(department) · \(branch)"
                 result.append(Group(id: "\(dept):\(branch)", title: label,
                                     teams: ordered.filter { $0.dept == dept && office($0) == branch }))
             }

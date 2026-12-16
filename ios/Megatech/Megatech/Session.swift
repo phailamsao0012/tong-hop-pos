@@ -4,16 +4,58 @@ import Security
 import UIKit
 import Observation
 
-/// Lưu phiên đăng nhập (token cookie thp_session) trong Keychain, chỉ đọc được trên máy này sau lần mở khoá đầu tiên.
+/// Lưu phiên đăng nhập (token cookie thp_session) trong Keychain, chỉ đọc được trên máy này khi máy đang mở khoá.
 /// Không lưu mật khẩu. Bản cũ để cookie trong HTTPCookieStorage → tự chuyển sang Keychain lần đầu mở app.
 enum SessionStore {
     private static let service = "vn.megatech.pos.session"
     private static let tokenKey = "thp_session"
     private static let emailKey = "thp_last_email"
+    private static let rememberKey = "thp_remember_session"
+    private static let lock = NSLock()
+    /// Phiên chỉ giữ trong bộ nhớ khi người dùng tắt "Nhớ máy này" ở màn đăng nhập (đóng hẳn app là tự xoá).
+    private static var transientToken: String?
+
+    static var rememberSession: Bool {
+        get { UserDefaults.standard.object(forKey: rememberKey) as? Bool ?? true }
+        set {
+            lock.lock(); defer { lock.unlock() }
+            UserDefaults.standard.set(newValue, forKey: rememberKey)
+            if !newValue {
+                if let saved = Keychain.read(service: service, account: tokenKey), !saved.isEmpty {
+                    transientToken = saved
+                }
+                Keychain.delete(service: service, account: tokenKey)
+            } else if let mem = transientToken, !mem.isEmpty {
+                Keychain.write(mem, service: service, account: tokenKey)
+                transientToken = nil
+            }
+        }
+    }
+
+    private static func unlockedReadToken() -> String? {
+        if let t = transientToken, !t.isEmpty { return t }
+        return Keychain.read(service: service, account: tokenKey)
+    }
+
+    private static func unlockedWriteToken(_ newValue: String?) {
+        let remember = UserDefaults.standard.object(forKey: rememberKey) as? Bool ?? true
+        if let newValue, !newValue.isEmpty {
+            if remember {
+                transientToken = nil
+                Keychain.write(newValue, service: service, account: tokenKey)
+            } else {
+                transientToken = newValue
+                Keychain.delete(service: service, account: tokenKey)
+            }
+        } else {
+            transientToken = nil
+            Keychain.delete(service: service, account: tokenKey)
+        }
+    }
 
     static var token: String? {
-        get { Keychain.read(service: service, account: tokenKey) }
-        set { if let newValue, !newValue.isEmpty { Keychain.write(newValue, service: service, account: tokenKey) } else { Keychain.delete(service: service, account: tokenKey) } }
+        get { lock.lock(); defer { lock.unlock() }; return unlockedReadToken() }
+        set { lock.lock(); defer { lock.unlock() }; unlockedWriteToken(newValue) }
     }
     static var hasSession: Bool { token != nil }
     /// Email lần đăng nhập gần nhất (để chào "Chào mừng trở lại"). Không phải bí mật, để trong UserDefaults.
@@ -22,11 +64,21 @@ enum SessionStore {
         set { UserDefaults.standard.set(newValue, forKey: emailKey) }
     }
 
-    /// Chuyển phiên cũ từ HTTPCookieStorage sang Keychain rồi xoá cookie đó khỏi kho cookie.
+    /// Chuyển phiên cũ từ HTTPCookieStorage sang Keychain rồi xoá cookie đó khỏi kho cookie; nâng mức bảo vệ Keychain.
     static func migrate() {
+        lock.lock(); defer { lock.unlock() }
+        let remember = UserDefaults.standard.object(forKey: rememberKey) as? Bool ?? true
+        if !remember {
+            unlockedWriteToken(nil)
+            UserDefaults.standard.removeObject(forKey: rememberKey)
+        } else if let existing = Keychain.read(service: service, account: tokenKey), !existing.isEmpty {
+            Keychain.write(existing, service: service, account: tokenKey)
+        }
         let jar = HTTPCookieStorage.shared
         for c in jar.cookies ?? [] where c.name == tokenKey {
-            if token == nil, !c.value.isEmpty, (c.expiresDate ?? .distantFuture) > .now { token = c.value }
+            if unlockedReadToken() == nil, !c.value.isEmpty, (c.expiresDate ?? .distantFuture) > .now {
+                unlockedWriteToken(c.value)
+            }
             jar.deleteCookie(c)
         }
     }
@@ -36,6 +88,7 @@ enum SessionStore {
     /// của phản hồi cũ, để phản hồi chậm không xoá phiên mới.
     static func absorb(_ resp: URLResponse?, sent: String?) {
         guard let http = resp as? HTTPURLResponse, let url = http.url, let raw = http.value(forHTTPHeaderField: "Set-Cookie"), !raw.isEmpty else { return }
+        lock.lock(); defer { lock.unlock() }
         let parts = raw.replacingOccurrences(of: #",(?=\s*[A-Za-z0-9_\-]+=)"#, with: "\u{1}", options: .regularExpression).split(separator: "\u{1}")
         for part in parts {
             let attrs = part.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }
@@ -49,7 +102,10 @@ enum SessionStore {
                 else if kv[0].lowercased() == "expires", expires == nil { expires = Fmt.httpDate(kv[1]) }
             }
             let dead = value.isEmpty || (expires.map { $0 <= .now } ?? false)
-            if name == tokenKey { if token == sent { token = dead ? nil : value }; continue }
+            if name == tokenKey {
+                if unlockedReadToken() == sent { unlockedWriteToken(dead ? nil : value) }
+                continue
+            }
             let host = url.host ?? ""
             HTTPCookieStorage.shared.cookies?.filter { $0.name == name }.forEach { HTTPCookieStorage.shared.deleteCookie($0) }
             if !dead, let c = HTTPCookie(properties: [.name: name, .value: value, .domain: host, .path: "/", .expires: expires ?? Date().addingTimeInterval(86400 * 180)]) { HTTPCookieStorage.shared.setCookie(c) }
@@ -57,16 +113,20 @@ enum SessionStore {
     }
     /// Header Cookie gửi kèm mỗi request (kể cả trên http://localhost khi thử, nơi cookie Secure không được URLSession tự gửi).
     static func cookieHeader(for url: URL) -> String? {
+        lock.lock(); defer { lock.unlock() }
         let host = url.host ?? ""
         var parts = (HTTPCookieStorage.shared.cookies ?? []).filter { c in
             c.name != tokenKey && (c.expiresDate ?? .distantFuture) > .now && (host == c.domain || host.hasSuffix(c.domain.hasPrefix(".") ? c.domain : "." + c.domain))
         }.map { "\($0.name)=\($0.value)" }
-        if let t = token { parts.append("\(tokenKey)=\(t)") }
+        if let t = unlockedReadToken() { parts.append("\(tokenKey)=\(t)") }
         return parts.isEmpty ? nil : parts.joined(separator: "; ")
     }
     static func clear() {
-        token = nil
-        HTTPCookieStorage.shared.cookies?.filter { $0.name == tokenKey }.forEach { HTTPCookieStorage.shared.deleteCookie($0) }
+        lock.lock(); defer { lock.unlock() }
+        unlockedWriteToken(nil)
+        UserDefaults.standard.removeObject(forKey: rememberKey)
+        let jar = HTTPCookieStorage.shared
+        for c in jar.cookies ?? [] { jar.deleteCookie(c) }
     }
     /// "vu***@gmail.com": 2 ký tự đầu + *** + @tên miền.
     static func mask(_ email: String) -> String {
@@ -86,8 +146,13 @@ enum Keychain {
     static func write(_ value: String, service: String, account: String) {
         let data = Data(value.utf8)
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account]
-        let attrs: [String: Any] = [kSecValueData as String: data, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
-        if SecItemUpdate(q as CFDictionary, attrs as CFDictionary) == errSecItemNotFound {
+        let attrs: [String: Any] = [kSecValueData as String: data, kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
+        let status = SecItemUpdate(q as CFDictionary, attrs as CFDictionary)
+        if status == errSecSuccess { return }
+        if status == errSecItemNotFound {
+            SecItemAdd(q.merging(attrs) { $1 } as CFDictionary, nil)
+        } else if status != errSecInteractionNotAllowed {
+            SecItemDelete(q as CFDictionary)
             SecItemAdd(q.merging(attrs) { $1 } as CFDictionary, nil)
         }
     }

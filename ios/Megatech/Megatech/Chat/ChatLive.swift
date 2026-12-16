@@ -132,14 +132,31 @@ enum Wire {
                 do {
                     let t = try await self.ensureTicket()
                     var c = URLComponents(string: t.wsUrl)
-                    c?.queryItems = [URLQueryItem(name: "token", value: t.token)]
+                    var items = (c?.queryItems ?? []).filter { $0.name != "token" }
+                    items.append(URLQueryItem(name: "token", value: t.token))
+                    c?.queryItems = items
                     guard let url = c?.url else { return }
-                    let task = API.session.webSocketTask(with: url)
+                    var req = URLRequest(url: url)
+                    req.setValue("Bearer \(t.token)", forHTTPHeaderField: "Authorization")
+                    let task = API.session.webSocketTask(with: req)
                     self.ws = task
                     task.resume()
-                    attempt = 0
+                    let pingTask = Task {
+                        while !Task.isCancelled {
+                            try? await Task.sleep(for: .seconds(25))
+                            if Task.isCancelled { break }
+                            task.sendPing { err in
+                                if err != nil { task.cancel(with: .goingAway, reason: nil) }
+                            }
+                        }
+                    }
+                    defer {
+                        pingTask.cancel()
+                        task.cancel(with: .goingAway, reason: nil)
+                    }
                     while !Task.isCancelled {
                         let msg = try await task.receive()
+                        attempt = 0
                         var text: String?
                         switch msg {
                         case .string(let s): text = s
@@ -155,8 +172,25 @@ enum Wire {
                 self.ws = nil
                 if Task.isCancelled { return }
                 self.onEvent?(["t": "mat-ket-noi"])
-                try? await Task.sleep(nanoseconds: waits[min(attempt, waits.count - 1)] * 1_000_000_000)
+                let delay = waits[min(attempt, waits.count - 1)]
                 attempt += 1
+                try? await Task.sleep(nanoseconds: delay * 1_000_000_000)
+            }
+        }
+    }
+    /// Kiểm tra kết nối khi quay lại tiền cảnh; đứt hoặc đang chờ ngủ backoff thì nối lại ngay.
+    func checkOrReconnect() {
+        guard let ws, wsTask != nil else {
+            disconnect()
+            connect()
+            return
+        }
+        ws.sendPing { [weak self] err in
+            if err != nil {
+                Task { @MainActor in
+                    self?.disconnect()
+                    self?.connect()
+                }
             }
         }
     }

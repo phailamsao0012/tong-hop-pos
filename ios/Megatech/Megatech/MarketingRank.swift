@@ -73,12 +73,13 @@ enum MarketingRankSort: String, CaseIterable {
     func value(_ row: API.MarketingRankRow) -> Double? {
         self == .returned ? row.n("returnedOrders") + row.n("cancelledOrders") : row.values[field]
     }
-    func display(_ row: API.MarketingRankRow, full: Bool = false) -> String {
+    func display(_ row: API.MarketingRankRow, full: Bool = false, hideMoney: Bool = false) -> String {
         if self == .returned { return "\(Fmt.int(row.n("returnedOrders"))) / \(Fmt.int(row.n("cancelledOrders")))" }
         if self == .name { return row.name }
         if self == .team { return row.marketingTeamName ?? "—" }
         if self == .rate || self == .delivery { return Fmt.pct(value(row)) }
         guard let v = value(row) else { return "—" }
+        if money && hideMoney { return full ? "••••••" : "•••" }
         return money ? (full ? Fmt.money(v) : Fmt.short(v)) : Fmt.int(v)
     }
 }
@@ -150,9 +151,15 @@ struct MarketingRank: View {
                     Text("Tổng đơn duy nhất: \(display(effectiveSort, d.summary))").font(.caption).foregroundStyle(Color.inkSoft)
                 }
                 DisclosureGroup(MarketingRankTerms.definitions) {
-                    ForEach(d.definitions.keys.sorted(), id: \.self) { key in
-                        Text("\(key): \(d.definitions[key] ?? "")").font(.caption).frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(Self.orderedDefinitions(d.definitions), id: \.key) { item in
+                            (Text(item.label + ": ").fontWeight(.semibold).foregroundStyle(Palette.ink)
+                             + Text(item.text).foregroundStyle(Palette.muted))
+                                .mtFont(.caption)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
+                    .padding(.top, 6)
                 }
             } else if error == nil { Skeleton(height: 160) }
         }
@@ -210,8 +217,53 @@ struct MarketingRank: View {
         let phones = "SĐT \(Fmt.int(row.n("createdPhones")))"
         return (effectiveSort == .net ? phones : "Doanh thu \(display(.net, row))") + " · " + (effectiveSort == .rate ? phones : "Tỷ lệ XN \(Fmt.pct(row.values["confirmationRate"]))")
     }
+    private static let definitionOrder: [(key: String, label: String)] = [
+        ("orders", "Đơn duy nhất (đã XN)"),
+        ("phones", "SĐT đã xác nhận"),
+        ("createdOrders", "Đơn tạo"),
+        ("createdPhones", "SĐT tạo"),
+        ("confirmedOrders", "Đơn xác nhận"),
+        ("confirmationRate", "Tỷ lệ xác nhận"),
+        ("net", "Doanh thu MKT"),
+        ("newOrders", "Đơn New"),
+        ("newNet", "Doanh thu New"),
+        ("newAfterRefund", "DT New sau hoàn hủy"),
+        ("cskhOrders", "Đơn CSKH"),
+        ("cskhNet", "Doanh thu CSKH"),
+        ("cskhAfterRefund", "DT CSKH sau hoàn hủy"),
+        ("refundNet", "Giá trị hoàn hủy"),
+        ("netAfterRefund", "DT sau hoàn hủy"),
+        ("averageOrder", "Giá trị TB đơn"),
+        ("revenuePerPhone", "Doanh thu / SĐT"),
+        ("shippedOrders", "Đơn đã gửi"),
+        ("deliveredOrders", "Đơn giao thành công"),
+        ("deliveryRate", "Tỷ lệ giao thành công"),
+        ("returnedOrders", "Đơn hoàn"),
+        ("cancelledOrders", "Đơn hủy"),
+        ("otherOrders", "Đơn khác"),
+        ("otherNet", "Doanh thu khác"),
+        ("marketerCount", "Số marketer"),
+        ("basis", "Mốc ngày"),
+        ("stage", "Bước tính"),
+    ]
+    private static func orderedDefinitions(_ dict: [String: String]) -> [(key: String, label: String, text: String)] {
+        var seen = Set<String>()
+        var out: [(key: String, label: String, text: String)] = []
+        for item in definitionOrder {
+            if let text = dict[item.key], !text.isEmpty {
+                out.append((item.key, item.label, text))
+                seen.insert(item.key)
+            }
+        }
+        for key in dict.keys.sorted() where !seen.contains(key) {
+            if let text = dict[key], !text.isEmpty {
+                out.append((key, key, text))
+            }
+        }
+        return out
+    }
     private func display(_ sort: MarketingRankSort, _ row: API.MarketingRankRow, full: Bool = false) -> String {
-        sort.display(row, full: full)
+        sort.display(row, full: full, hideMoney: hideMoney)
     }
     private func detail(_ row: API.MarketingRankRow) -> some View {
         NavigationStack {
@@ -219,7 +271,7 @@ struct MarketingRank: View {
                 VStack(spacing: 12) {
                     MTMetricHeroCard(label: row.name, value: Fmt.shortMoney(row.n("net")),
                                      scope: "\(period.title) · \(pos.isEmpty ? "Mọi POS" : (PosBreakdown.names[pos] ?? pos)) · Marketing", isPrivacyMasked: hideMoney)
-                    if !hideMoney && row.n("net") > 0 && row.n("newNet") + row.n("cskhNet") == row.n("net") {
+                    if !hideMoney && row.n("net") > 0 && abs(row.n("newNet") + row.n("cskhNet") - row.n("net")) <= max(1, row.n("net") * 0.01) {
                         Text("Tỷ trọng doanh thu").mtFont(.cardHeader)
                         MTDonutChart(parts: [(label: "DT New", value: row.n("newNet"), valueText: Fmt.shortMoney(row.n("newNet")), color: Palette.good),
                                          (label: "DT CSKH", value: row.n("cskhNet"), valueText: Fmt.shortMoney(row.n("cskhNet")), color: Palette.cskh)],
@@ -229,12 +281,12 @@ struct MarketingRank: View {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
                                 Text(MarketingRankTerms.detailLabels[i]); Spacer()
-                                Text(s == .refund && row.n("refundNet") > 0 ? "−" + Fmt.money(row.n("refundNet")) : display(s, row, full: true))
+                                Text(s == .refund && row.n("refundNet") > 0 ? (hideMoney ? "−••••••" : "−" + Fmt.money(row.n("refundNet"))) : display(s, row, full: true))
                                     .foregroundStyle(s == .refund ? Color.bad : Color.ink)
                             }
                             if s == .newNet || s == .cskhNet {
                                 let prefix = s == .newNet ? "new" : "cskh"
-                                let afterRefund = Fmt.money(row.n(prefix + "AfterRefund"))
+                                let afterRefund = hideMoney ? "••••••" : Fmt.money(row.n(prefix + "AfterRefund"))
                                 Text("\(Fmt.int(row.n(prefix + "Orders"))) đơn · sau hoàn hủy \(afterRefund)").font(.caption).foregroundStyle(Color.inkSoft)
                             }
                         }

@@ -22,13 +22,27 @@ struct DeleteAccountView: View {
     @State private var password = ""
     @State private var typed = ""
     @State private var error: String?
+    @State private var notice: String?
     @State private var busy = false
     @State private var asking = false
+    @State private var askingApple = false
+    @State private var pendingApple: (token: String, code: String?)?
     @State private var nonce = ""
+    @State private var google = GoogleAppLogin()
 
-    private var usesPassword: Bool { auth.me?.hasPassword != false }
+    private var usesPassword: Bool {
+        if let hp = auth.me?.hasPassword { return hp }
+        if let providers = auth.me?.providers, !providers.isEmpty {
+            return providers.contains("password") || providers.contains("email")
+        }
+        return true
+    }
     private var appleOnly: Bool { !usesPassword && (auth.me?.providers ?? []).contains("apple") }
-    private var confirmed: Bool { typed.trimmingCharacters(in: .whitespaces).uppercased() == "XOA" && !busy }
+    private var googleOnly: Bool { !usesPassword && !appleOnly }
+    private var confirmed: Bool {
+        typed.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "vi_VN"))
+            .trimmingCharacters(in: .whitespacesAndNewlines) == "xoa" && !busy
+    }
     private var ready: Bool { confirmed && (!usesPassword || !password.isEmpty) }
 
     var body: some View {
@@ -39,10 +53,17 @@ struct DeleteAccountView: View {
                 Text("Đơn hàng, doanh số và hồ sơ nhân sự là dữ liệu của công ty, không bị xoá theo tài khoản; nhật ký chỉ giữ dòng \"đã xoá tài khoản\" theo quy định.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
-            Section("Xác nhận") {
+            Section {
                 if usesPassword { SecureField("Mật khẩu hiện tại", text: $password).textContentType(.password) }
-                TextField("Gõ XOA để xác nhận", text: $typed).textInputAutocapitalization(.characters).autocorrectionDisabled()
+                TextField("Gõ chữ XOA để xác nhận", text: $typed)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+            } header: {
+                Text("Xác nhận")
+            } footer: {
+                Text("Gõ chữ XOA để xác nhận xoá vĩnh viễn tài khoản (chấp nhận cả XOÁ / XÓA khi bật bộ gõ tiếng Việt).")
             }
+            if let notice { Text(notice).font(.caption).foregroundStyle(Color.good) }
             if let error { Text(error).font(.caption).foregroundStyle(Color.bad) }
             Section {
                 if appleOnly {
@@ -54,22 +75,48 @@ struct DeleteAccountView: View {
                         Task { await withApple(result) }
                     }
                     .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
-                    .frame(height: 44).disabled(!confirmed)
+                    .frame(height: 44).disabled(!confirmed || busy)
                 } else {
+                    if googleOnly {
+                        Button {
+                            Task { await reauthGoogle() }
+                        } label: {
+                            Label("Đăng nhập lại Google để xác nhận xoá", systemImage: "person.badge.key.fill")
+                                .frame(maxWidth: .infinity, alignment: .center)
+                        }
+                        .disabled(busy)
+                    }
                     Button(role: .destructive) { asking = true } label: {
                         Text(busy ? "Đang xoá…" : "Xoá tài khoản vĩnh viễn").frame(maxWidth: .infinity)
                     }.disabled(!ready)
                 }
             } footer: {
-                if appleOnly { Text("Tài khoản đăng nhập bằng Apple: xác nhận bằng Apple một lần nữa để xoá.") }
-                else if !usesPassword { Text("Tài khoản đăng nhập bằng Google: nếu máy chủ báo cần đăng nhập lại, hãy đăng xuất, đăng nhập Google rồi xoá ngay.") }
+                if appleOnly {
+                    Text("Tài khoản đăng nhập bằng Apple: xác nhận bằng Apple rồi chọn \"Xoá vĩnh viễn\" ở bước cuối để hoàn tất.")
+                } else if googleOnly {
+                    Text("Tài khoản đăng nhập bằng Google: máy chủ yêu cầu phiên Google mới trong vòng 10 phút. Nếu phiên đã cũ, bấm \"Đăng nhập lại Google để xác nhận xoá\" ngay tại đây.")
+                }
             }
         }
-        .navigationTitle("Xoá tài khoản").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Xoá tài khoản").navigationBarTitleDisplayMode(.inline).brandNav()
+        .task {
+            if auth.me == nil || auth.me?.hasPassword == nil {
+                if let fresh = try? await API.me(), !fresh.userId.isEmpty { auth.me = fresh }
+            }
+        }
         .confirmationDialog("Xoá hẳn tài khoản này?", isPresented: $asking, titleVisibility: .visible) {
             Button("Xoá vĩnh viễn", role: .destructive) { Task { await run(password: usesPassword ? password : nil) } }
             Button("Hủy", role: .cancel) {}
-        } message: { Text("Không khôi phục được.") }
+        } message: { Text("Hành động này không thể khôi phục.") }
+        .confirmationDialog("Xoá hẳn tài khoản này?", isPresented: $askingApple, titleVisibility: .visible) {
+            Button("Xoá vĩnh viễn", role: .destructive) {
+                if let p = pendingApple {
+                    pendingApple = nil
+                    Task { await run(password: nil, appleToken: p.token, code: p.code) }
+                }
+            }
+            Button("Hủy", role: .cancel) { pendingApple = nil }
+        } message: { Text("Đã xác thực Apple. Tài khoản đăng nhập MEGATECH của bạn sẽ bị xoá vĩnh viễn và không thể khôi phục.") }
     }
 
     @MainActor private func withApple(_ result: Result<ASAuthorization, Error>) async {
@@ -80,13 +127,35 @@ struct DeleteAccountView: View {
             guard let c = a.credential as? ASAuthorizationAppleIDCredential, let t = c.identityToken, let token = String(data: t, encoding: .utf8) else {
                 error = "Apple không trả mã xác nhận. Thử lại."; return
             }
-            await run(password: nil, appleToken: token, code: c.authorizationCode.flatMap { String(data: $0, encoding: .utf8) })
+            error = nil
+            pendingApple = (token: token, code: c.authorizationCode.flatMap { String(data: $0, encoding: .utf8) })
+            askingApple = true
+        }
+    }
+
+    @MainActor private func reauthGoogle() async {
+        busy = true; defer { busy = false }
+        error = nil; notice = nil
+        switch await google.start(remember: SessionStore.rememberSession) {
+        case .cancelled:
+            return
+        case .failed(let m):
+            error = m
+        case .code(let code):
+            do {
+                _ = try await API.appExchange(code: code)
+                if let fresh = try? await API.me(), !fresh.userId.isEmpty { auth.me = fresh }
+                notice = "Đã xác thực lại Google. Bạn có thể bấm \"Xoá tài khoản vĩnh viễn\" bên dưới."
+                if confirmed { asking = true }
+            } catch {
+                self.error = error.localizedDescription
+            }
         }
     }
 
     @MainActor private func run(password: String?, appleToken: String? = nil, code: String? = nil) async {
         busy = true; defer { busy = false }
-        error = nil
+        error = nil; notice = nil
         do {
             try await API.deleteAccount(password: password, appleToken: appleToken, nonce: appleToken == nil ? nil : nonce, authorizationCode: code)
             await auth.forgetAccount()

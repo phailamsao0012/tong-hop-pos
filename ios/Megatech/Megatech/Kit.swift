@@ -122,19 +122,25 @@ private struct Surface: ViewModifier {
     func body(content: Content) -> some View {
         content.background(Palette.mtSurfaceCard, in: .rect(cornerRadius: radius, style: .continuous))
             .overlay {
-                if hero && scheme == .dark {
-                    RoundedRectangle(cornerRadius: radius).fill(RadialGradient(colors: [Palette.heroGlow, .clear], center: .topTrailing, startRadius: 0, endRadius: 180)).allowsHitTesting(false)
+                if hero {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(RadialGradient(colors: [Palette.heroGlow.opacity(scheme == .dark ? 1 : 0.75), .clear], center: .topTrailing, startRadius: 0, endRadius: 200))
+                        .allowsHitTesting(false)
                 }
             }
-            .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Palette.mtCardBorder, lineWidth: 1).allowsHitTesting(false) }
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(hero ? Palette.accent.opacity(scheme == .dark ? 0.28 : 0.22) : Palette.mtCardBorder, lineWidth: hero ? 1.25 : 1)
+                    .allowsHitTesting(false)
+            }
             // Thẻ nổi khối 2.0: bóng mềm (sáng) / bóng sâu (tối).
-            .shadow(color: scheme == .dark ? .black.opacity(0.45) : Color(red: 0.05, green: 0.16, blue: 0.12).opacity(0.06), radius: scheme == .dark ? 14 : 12, y: scheme == .dark ? 8 : 6)
+            .shadow(color: scheme == .dark ? .black.opacity(0.45) : Color(red: 0.05, green: 0.16, blue: 0.12).opacity(0.07), radius: scheme == .dark ? 14 : 12, y: scheme == .dark ? 8 : 6)
     }
 }
 private struct CardShadow: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.shadow(color: Palette.mtTextPrimary.opacity(scheme == .dark ? 0.13 : 0.07), radius: 12, y: 10)
+        content.shadow(color: scheme == .dark ? .black.opacity(0.42) : Color(red: 0.05, green: 0.16, blue: 0.12).opacity(0.07), radius: 12, y: 6)
     }
 }
 
@@ -155,7 +161,7 @@ struct DeltaPill: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: down ? "arrow.down.right" : "arrow.up.right").font(.footnote.weight(.bold))
-            Text(text).font(.footnote.weight(.bold))
+            Text(text).font(.footnote.weight(.bold)).monospacedDigit()
         }
         .foregroundStyle((good ?? !down) ? Palette.good : Palette.bad)
         .padding(.vertical, 5).padding(.horizontal, 9)
@@ -172,8 +178,9 @@ struct IconSquare: View {
     var filled = false
     init(_ icon: String, tint: Color, size: CGFloat = 32, filled: Bool = false) { self.icon = icon; self.tint = tint; self.size = size; self.filled = filled }
     var body: some View {
+        let fillTint = filled && tint == Color.brand ? Palette.mtBrandPrimary : tint
         MetricIcon(icon, size: size * 0.48).foregroundStyle(filled ? .white : tint)
-            .frame(width: size, height: size).background(filled ? tint : Palette.wash, in: .rect(cornerRadius: size * 0.28))
+            .frame(width: size, height: size).background(filled ? fillTint : Palette.wash, in: .rect(cornerRadius: size * 0.28))
             .accessibilityHidden(true)
     }
 }
@@ -236,7 +243,7 @@ struct PairBars: View {
     }
     private func row(_ label: String, _ text: String, _ value: Double, _ color: Color) -> some View {
         VStack(spacing: 6) {
-            HStack { Text(label).font(.footnote.weight(.semibold)); Spacer(); Text(text).font(.footnote.weight(.bold)) }
+            HStack { Text(label).font(.footnote.weight(.semibold)); Spacer(); Text(text).font(.footnote.weight(.bold)).monospacedDigit() }
             GeometryReader { g in
                 Capsule().fill(tint.opacity(0.15)).overlay(alignment: .leading) {
                     Capsule().fill(color).frame(width: g.size.width * min(1, max(0, value / (max(prev, cur) > 0 ? max(prev, cur) : 1))))
@@ -320,7 +327,7 @@ struct SegRing: View {
             }
             VStack(spacing: 7) {
                 ForEach(Array(parts.enumerated()), id: \.offset) { _, p in
-                    HStack { Circle().fill(p.color).frame(width: 7, height: 7); Text(p.label).font(.footnote); Spacer(); Text(p.valueText).font(.footnote.weight(.bold)) }.accessibilityElement(children: .combine)
+                    HStack { Circle().fill(p.color).frame(width: 7, height: 7); Text(p.label).font(.footnote); Spacer(); Text(p.valueText).font(.footnote.weight(.bold)).monospacedDigit() }.accessibilityElement(children: .combine)
                 }
             }
         }.foregroundStyle(Palette.ink).accessibilityLabel(center)
@@ -386,7 +393,7 @@ struct RankRow<Trailing: View>: View {
             Avatar(name: name, size: 36, tint: tint)
                 .overlay { Circle().stroke(highlight ? tint : .clear, lineWidth: 2).shadow(color: highlight ? tint.opacity(0.5) : .clear, radius: 6) }
             VStack(alignment: .leading, spacing: 6) {
-                HStack { Text(rank.map { "\($0) · \(name)" } ?? name).font(.subheadline.weight(.semibold)); Spacer(); Text(valueText).font(.subheadline.weight(.bold)); trailing }
+                HStack { Text(rank.map { "\($0) · \(name)" } ?? name).font(.subheadline.weight(.semibold)).monospacedDigit(); Spacer(); Text(valueText).font(.subheadline.weight(.bold)).monospacedDigit(); trailing }
                 if let sub { Text(sub).font(.caption).foregroundStyle(Palette.muted) }
                 Bar(value: fraction, tint: tint).overlay {
                     GeometryReader { g in
@@ -431,10 +438,9 @@ struct TabHeader: View {
         }
     }
 }
-/// Ô đồng bộ ở đầu trang: mở Thông báo (tab Trang chủ) và cuộn tới Đồng bộ Pancake.
+/// Ô đồng bộ ở đầu trang: mở Thông báo ngay trong tab đang xem và cuộn tới Đồng bộ Pancake.
 struct SyncButton: View {
     @Environment(SyncStatus.self) private var sync
-    @Environment(AppNav.self) private var nav: AppNav?
     private var icon: some View {
         Image(systemName: "arrow.triangle.2.circlepath").modifier(HeaderSquare())
             .overlay(alignment: .topTrailing) {
@@ -444,39 +450,26 @@ struct SyncButton: View {
             }
     }
     var body: some View {
-        Group {
-            if let nav {
-                Button { nav.tab = .home; nav.homePath = [.alertsSync] } label: { icon }
-            } else {
-                NavigationLink(value: Route.alertsSync) { icon }
-            }
-        }
-        .buttonStyle(.plain).accessibilityLabel("\(sync.title), \(sync.subtitle)")
-        .accessibilityHint("Mở Thông báo, phần Đồng bộ Pancake từng POS")
-        .task { await sync.refresh(maxAge: Freshness.window) }
+        NavigationLink(value: Route.alertsSync) { icon }
+            .buttonStyle(.plain).accessibilityLabel("\(sync.title), \(sync.subtitle)")
+            .accessibilityHint("Mở Thông báo, phần Đồng bộ Pancake từng POS")
+            .task { await sync.refresh(maxAge: Freshness.window) }
     }
 }
-/// Chuông: Thông báo thuộc tab Trang chủ (tab đó sáng khi mở Thông báo).
+/// Chuông: mở Thông báo ngay trong tab đang xem, không nhảy tab và không xoá lịch sử điều hướng.
 struct BellButton: View {
     @Environment(SyncStatus.self) private var sync
     @Environment(AlertCenter.self) private var alerts: AlertCenter?
-    @Environment(AppNav.self) private var nav: AppNav?
     private func icon(_ n: Int) -> some View {
         Image(systemName: "bell").modifier(HeaderSquare())
             .overlay(alignment: .topTrailing) {
-                if n > 0 { Text("\(n)").font(.caption2.weight(.bold)).foregroundStyle(.white).padding(.horizontal, 5).padding(.vertical, 2).background(Palette.badge, in: .capsule).offset(x: 4, y: -4) }
+                if n > 0 { Text("\(n)").font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(.white).padding(.horizontal, 5).padding(.vertical, 2).background(Palette.badge, in: .capsule).offset(x: 4, y: -4) }
             }
     }
     var body: some View {
         let n = alerts?.count(sync: sync) ?? sync.alertCount
-        Group {
-            if let nav {
-                Button { nav.tab = .home; nav.homePath = [.alerts] } label: { icon(n) }
-            } else {
-                NavigationLink(value: Route.alerts) { icon(n) }
-            }
-        }
-        .buttonStyle(.plain).accessibilityLabel("Thông báo").accessibilityValue("\(n) việc cần xử lý")
+        NavigationLink(value: Route.alerts) { icon(n) }
+            .buttonStyle(.plain).accessibilityLabel("Thông báo").accessibilityValue("\(n) việc cần xử lý")
     }
 }
 /// Trạng thái đồng bộ dùng cho thanh đầu và trang chủ.
@@ -516,16 +509,35 @@ struct BellButton: View {
     }
 }
 
-/// Tiêu đề trang + phụ đề + nhãn bên phải (ví dụ ngày, "Dữ liệu minh họa").
+private struct EmbeddedPageKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var isEmbeddedPage: Bool {
+        get { self[EmbeddedPageKey.self] }
+        set { self[EmbeddedPageKey.self] = newValue }
+    }
+}
+
+/// Tiêu đề trang + phụ đề + nhãn bên phải (khi nhúng trong tab con không có nav bar thì hiện cả icon + title).
 struct PageTitle: View {
     let title: String; var subtitle: String? = nil; var icon: String? = nil
     var trailing: AnyView? = nil
+    @Environment(\.isEmbeddedPage) private var embedded
     var body: some View {
-        if subtitle != nil || trailing != nil {
-            HStack(alignment: .top) {
-                if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
-                Spacer(minLength: 8)
-                if let trailing { trailing }
+        VStack(alignment: .leading, spacing: 4) {
+            if embedded && !title.isEmpty {
+                HStack(spacing: 8) {
+                    if let icon { MetricIcon(icon, size: 16).foregroundStyle(Palette.accent) }
+                    Text(title).mtFont(.cardHeader).foregroundStyle(Palette.ink)
+                    Spacer(minLength: 8)
+                    if subtitle == nil, let trailing { trailing }
+                }
+            }
+            if subtitle != nil || (trailing != nil && !(embedded && subtitle == nil)) {
+                HStack(alignment: .top) {
+                    if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
+                    Spacer(minLength: 8)
+                    if let trailing { trailing }
+                }
             }
         }
     }
@@ -564,7 +576,7 @@ struct SectionHead: View {
         HStack {
             Text(title).mtFont(.cardHeader).foregroundStyle(Color.ink)
             if let info { InfoButton(info) }
-            if let count { Text("\(count)").font(.caption2.weight(.bold)).foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(Palette.badge, in: .capsule) }
+            if let count { Text("\(count)").font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(Palette.badge, in: .capsule) }
             Spacer()
             if let action {
                 if let route { NavigationLink(value: route) { HStack(spacing: 2) { Text(action); Image(systemName: "chevron.right").font(.caption2.weight(.bold)) }.font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent) } }
@@ -645,7 +657,7 @@ struct Tag: View {
     }
 }
 
-/// Chip lọc: chọn = xanh đậm nền trắng chữ; không chọn = trắng viền.
+/// Chip lọc: chọn = xanh thương hiệu chữ trắng; không chọn = nền ô viền mảnh, vùng chạm >= 40pt.
 struct FilterChip: View {
     let label: String; let on: Bool; var badge: Int? = nil; var chevron = false; let tap: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
@@ -653,11 +665,14 @@ struct FilterChip: View {
         Button(action: tap) {
             HStack(spacing: 5) {
                 Text(label).font(.subheadline.weight(.semibold))
-                if let badge, badge > 0 { Text("\(badge)").font(.caption2.weight(.bold)).foregroundStyle(.white).padding(4).background(Palette.badge, in: .circle) }
+                if let badge, badge > 0 { Text("\(badge)").font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(.white).padding(.horizontal, 5).padding(.vertical, 2).background(Palette.badge, in: .capsule) }
                 if chevron { Image(systemName: "chevron.down").font(.caption2.weight(.bold)) }
             }
-            .foregroundStyle(on ? Palette.card : Palette.muted).padding(.horizontal, 12).padding(.vertical, 7)
-            .background(on ? Palette.ink : Palette.wash, in: .capsule)
+            .foregroundStyle(on ? Color.white : Palette.ink).padding(.horizontal, 13).padding(.vertical, 9)
+            .frame(minHeight: 40)
+            .background(on ? Palette.mtBrandPrimary : Palette.wash, in: .capsule)
+            .overlay { Capsule().strokeBorder(on ? .clear : Palette.line, lineWidth: 1) }
+            .contentShape(.rect)
             .animation(reduce ? nil : .snappy(duration: 0.25), value: on)
         }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
@@ -738,7 +753,7 @@ struct LineChart: View {
                 if i == points.count - 1 {
                     PointMark(x: .value("Mốc", i), y: .value("Số", points[i].1)).symbolSize(50).foregroundStyle(tint)
                         .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                            Text(value(points[i].1)).font(.caption.weight(.bold)).foregroundStyle(Palette.ink)
+                            Text(value(points[i].1)).font(.caption.weight(.bold)).monospacedDigit().foregroundStyle(Palette.ink)
                         }
                 }
             }
@@ -752,7 +767,7 @@ struct LineChart: View {
                 RuleMark(x: .value("Mốc", chon)).foregroundStyle(Palette.muted).lineStyle(StrokeStyle(lineWidth: 1))
                 PointMark(x: .value("Mốc", chon), y: .value("Số", points[chon].1)).foregroundStyle(tint).symbolSize(50)
                     .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                        Text("\(points[chon].0) · \(value(points[chon].1))").font(.caption.weight(.bold)).foregroundStyle(Palette.ink).padding(8).background(Palette.card, in: .rect(cornerRadius: 10))
+                        Text("\(points[chon].0) · \(value(points[chon].1))").font(.caption.weight(.bold)).monospacedDigit().foregroundStyle(Palette.ink).padding(8).background(Palette.card, in: .rect(cornerRadius: 10))
                     }
             }
         }
@@ -805,7 +820,7 @@ private struct PressButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.scaleEffect(configuration.isPressed && !reduce ? 0.97 : 1)
             .animation(reduce ? nil : .easeOut(duration: 0.15), value: configuration.isPressed)
-            .sensoryFeedback(.selection, trigger: configuration.isPressed)
+            .sensoryFeedback(.selection, trigger: configuration.isPressed) { _, pressed in pressed }
     }
 }
 
@@ -978,14 +993,6 @@ struct StateView: View {
             }.buttonStyle(PressButtonStyle()).disabled(retrying)
         }
     }
-    @ViewBuilder private var icon: some View {
-        switch kind {
-        case .loading: ProgressView().tint(onDark ? Palette.heroInk : Palette.accent)
-        case .empty: Image(systemName: "tray").font(.system(size: 24)).foregroundStyle(onDark ? Palette.heroMuted : Palette.muted)
-        case .failed: Image(systemName: "wifi.slash").font(.system(size: 24)).foregroundStyle(Palette.warn)
-        }
-    }
-    private var textColor: Color { onDark ? Palette.heroInk : Palette.ink }
     private func start(_ retry: @escaping () async -> Void) {
         retrying = true
         Task { await retry(); retrying = false }

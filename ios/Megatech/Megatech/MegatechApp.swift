@@ -12,6 +12,7 @@ struct MegatechApp: App {
     @State private var intro = IntroState()
     @State private var coverWindow = CoverWindow()
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     init() {
         #if DEBUG
         // Kiểm thử chuỗi Format.swift (CI ios-preview.yml): chạy trước giao diện và trước mạng, in kết quả rồi thoát app.
@@ -43,12 +44,17 @@ struct MegatechApp: App {
                 .accessibilityHidden(cover)
                 // Sheet duyệt luôn nằm trong cây giao diện (kể cả khi Face ID làm app tạm "inactive") để không mất số đã chọn.
                 if signedIn, let item = approvals.current {
-                    ApprovalSheet(item: item).id(item.id).transition(.move(edge: .bottom).combined(with: .opacity)).zIndex(2)
+                    ApprovalSheet(item: item).id(item.id)
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                        .zIndex(2)
                         .opacity(lock.locked ? 0 : 1).accessibilityHidden(lock.locked)
                 }
                 // Màn mở đầu logo khi mở app từ đầu, phủ lên màn đăng nhập rồi phóng to để lộ nó ra.
                 if intro.stage != .done { LogoIntroView().zIndex(10) }
                 #if DEBUG
+                if DemoMode.isActive, intro.stage != .done {
+                    Color.clear.onAppear { intro.stage = .done }
+                }
                 // MEGATECH_WIDGETS=1: khung xem widget phủ toàn màn (không đăng nhập, không mạng), để máy ảo quay video.
                 if WidgetGalleryView.enabled { WidgetGalleryView().zIndex(20) }
                 // MEGATECH_CLOCK=1: đồng hồ mili giây ở góc trên (từ lúc mở app) kèm các mốc, để video cho thấy thời gian mở app.
@@ -56,8 +62,8 @@ struct MegatechApp: App {
                 #endif
             }
             .onAppear { LaunchClock.mark("khung-hinh-dau") }
-            .animation(.easeInOut(duration: 0.25), value: cover)
-            .animation(.spring(duration: 0.35), value: approvals.current?.id)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: cover)
+            .animation(reduceMotion ? nil : .spring(duration: 0.35), value: approvals.current?.id)
             // Màn đăng nhập / khoá nền xanh đậm: thanh trạng thái chữ sáng.
             .preferredColorScheme(!signedIn || lock.locked ? .dark : nil)
             .environment(auth)
@@ -93,7 +99,7 @@ struct MegatechApp: App {
                 approvals.debugOpenFromEnvironment()
                 #endif
                 while !Task.isCancelled {
-                    Task { await satellites.refresh() }
+                    async let _ = satellites.refresh()
                     await approvals.check()
                     try? await Task.sleep(for: .seconds(5))
                 }
@@ -137,6 +143,10 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
         #endif
         SessionStore.migrate()
         #if DEBUG
+        if DemoMode.isActive {
+            await DemoMode.enter(auth: self, appLock: lock)
+            return
+        }
         if let t = ProcessInfo.processInfo.environment["MEGATECH_SESSION"], !t.isEmpty, SessionStore.token == nil { SessionStore.token = t }
         #endif
         state = .signedOut
@@ -156,7 +166,9 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
         do {
             let m = try await API.me()
             guard current else { return }
-            me = m; SessionStore.lastEmail = m.email; notice = nil
+            me = m
+            if SessionStore.rememberSession { SessionStore.lastEmail = m.email }
+            notice = nil
             // Xong khi app đang ở nền, hoặc app đã vào nền trong lúc chờ: vào app ở trạng thái khoá, quay lại phải xác thực.
             if let lock, UIApplication.shared.applicationState == .background || since != lock.backgrounds { lock.locked = true }
             // Đã vào app trên máy này: các lần mở sau bỏ màn logo đầy đủ (nếu Cài đặt trên máy này chọn "Chỉ lần đầu").
@@ -174,18 +186,32 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
         epoch += 1
         let had = SessionStore.hasSession || state == .signedIn
         SessionStore.clear(); API.purgeLocal(); me = nil
+        Task { await IslandCenter.shared.endAll() }
         if had { notice = "Phiên đã hết hạn, nhập mật khẩu một lần." }
         state = .signedOut
     }
     @MainActor func signedIn(since: Int? = nil) async { notice = nil; await restore(celebrate: true, since: since) }
     /// Đăng xuất / đổi tài khoản: lần mở app sau chạy lại màn logo đầy đủ (như lần đăng nhập đầu trên máy này); bỏ tab, kỳ, POS,
     /// nhóm đơn và đường đi đã nhớ (kế hoạch 1.4), người đăng nhập sau mở app từ mặc định.
-    @MainActor func logout() async { epoch += 1; IntroPrefs.seen = false; NavMemory.reset(); await ChatStore.shared.signOut(); await API.logout(); me = nil; notice = nil; state = .signedOut }
+    @MainActor func logout() async {
+        #if DEBUG
+        DemoMode.exit()
+        #endif
+        epoch += 1
+        IntroPrefs.seen = false
+        NavMemory.reset()
+        await IslandCenter.shared.endAll()
+        await ChatStore.shared.signOut()
+        await API.logout()
+        me = nil; notice = nil; state = .signedOut
+    }
     /// "Đổi tài khoản": bỏ phiên và email đã nhớ trên máy này.
     @MainActor func forgetAccount() async {
         epoch += 1
         IntroPrefs.seen = false
         NavMemory.reset()
+        await IslandCenter.shared.endAll()
+        await ChatStore.shared.signOut()
         if SessionStore.hasSession { await API.logout() } else { API.purgeLocal() }
         SessionStore.lastEmail = nil; notice = nil; state = .signedOut
     }

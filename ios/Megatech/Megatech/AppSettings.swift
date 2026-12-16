@@ -6,7 +6,7 @@ import SwiftUI
 struct AppSettingsView: View {
     @AppStorage(IntroPrefs.modeKey) private var introMode: IntroMode = .first
     @AppStorage(NavMemory.openKey) private var openTab: OpenTab = .last
-    @AppStorage(IslandCenter.enabledKey) private var island = true
+    @AppStorage(IslandCenter.enabledKey) private var island = false
 
     /// Dynamic Island / màn khoá (giao diện 2.0 đợt 5): số hôm nay hiện ở đảo và màn khoá; tắt thì gỡ ngay.
     private var islandSection: some View {

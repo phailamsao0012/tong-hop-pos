@@ -195,35 +195,57 @@ struct DeptProgressCard: View {
         }
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
-                Circle().fill(Kit20.mint).frame(width: 6, height: 6)
-                Text("TIẾN ĐỘ THÁNG · BA BỘ PHẬN").font(.system(size: 10.5, weight: .bold)).tracking(0.6).foregroundStyle(.white.opacity(0.82))
-            }
-            if !monthView {
-                Text("Chọn kỳ Tháng này để so số đã đạt với KPI tháng.").mtFont(.caption).foregroundStyle(.white.opacity(0.8))
-            }
-            if let d = data {
-                HStack(alignment: .top, spacing: 8) {
-                    ringCell(.sale, "sale", "\(Fmt.int(d.sale.orders)) đơn chốt", d.sale.net)
-                    ringCell(.cskh, "cskh", "\(Fmt.int(d.cskh.orders)) đơn chốt", d.cskh.net)
-                    ringCell(.mkt, "mkt", "\(Fmt.int(mkt?.closed ?? d.mkt.orders)) đơn XN", mkt?.net ?? d.mkt.net)
+        Group {
+            if monthView {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 6) {
+                        Circle().fill(Kit20.mint).frame(width: 6, height: 6)
+                        Text("TIẾN ĐỘ THÁNG · BA BỘ PHẬN").font(.system(size: 10.5, weight: .bold)).tracking(0.6).foregroundStyle(.white.opacity(0.82))
+                    }
+                    if let d = data {
+                        HStack(alignment: .top, spacing: 8) {
+                            ringCell(.sale, "sale", "\(Fmt.int(d.sale.orders)) đơn chốt", d.sale.net)
+                            ringCell(.cskh, "cskh", "\(Fmt.int(d.cskh.orders)) đơn chốt", d.cskh.net)
+                            ringCell(.mkt, "mkt", "\(Fmt.int(mkt?.closed ?? d.mkt.orders)) đơn XN", mkt?.net ?? d.mkt.net)
+                        }
+                        if !pos.isEmpty {
+                            Text("KPI của \(PosBreakdown.short[pos] ?? pos) = cộng KPI từng người của POS này."
+                                 + (multiPos > 0 ? " \(multiPos) người làm nhiều POS: KPI người chưa chia theo POS nên đang tính đủ." : ""))
+                                .mtFont(.caption).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let failText {
+                            Text("Chưa tải được KPI team: \(failText)").mtFont(.caption).foregroundStyle(.white)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    } else {
+                        Skeleton(height: 120)
+                    }
                 }
-                if !pos.isEmpty {
-                    Text("KPI của \(PosBreakdown.short[pos] ?? pos) = cộng KPI từng người của POS này."
-                         + (multiPos > 0 ? " \(multiPos) người làm nhiều POS: KPI người chưa chia theo POS nên đang tính đủ." : ""))
-                        .mtFont(.caption).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
-                }
-                if let failText {
-                    Text("Chưa tải được KPI team: \(failText)").mtFont(.caption).foregroundStyle(.white)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                .frame(maxWidth: .infinity, alignment: .leading).brandBanner()
             } else {
-                Skeleton(height: 120)
+                let goalsSummary: String = {
+                    let parts = [("Sale", kpi("sale")?.goal), ("CSKH", kpi("cskh")?.goal), ("MKT", kpi("mkt")?.goal)]
+                        .compactMap { name, g in g.map { "\(name) \(money($0))" } }
+                    return parts.isEmpty
+                        ? "Tiến độ tháng · Chọn kỳ Tháng này để so với KPI tháng"
+                        : "KPI tháng (\(parts.joined(separator: " · "))) · Chọn Tháng này để so tiến độ"
+                }()
+                HStack(spacing: 8) {
+                    Image(systemName: "target")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Palette.accent)
+                    Text(goalsSummary)
+                        .mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.ink)
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 9)
+                .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
+                .background(Palette.card, in: .rect(cornerRadius: 10))
+                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.line, lineWidth: 1) }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading).brandBanner()
-        .task(id: "\(ym)|\(pos.isEmpty)") { await load() }
+        .task(id: "\(ym)|\(pos)") { await load() }
         .pullToReload { await load(force: true) }
     }
     /// KPI tháng này (mọi scope) và danh sách team (dùng chung HrTeamCache). Đang chọn POS: thêm danh sách nhân viên (một lần).

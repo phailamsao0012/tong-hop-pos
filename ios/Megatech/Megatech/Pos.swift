@@ -84,6 +84,7 @@ struct PosChip: View {
                 if on { Image(systemName: "checkmark").font(.system(size: 8, weight: .heavy)).foregroundStyle(.white).frame(width: 16, height: 16).background(c, in: .circle) }
             }
             .padding(.leading, 5).padding(.trailing, on ? 6 : 11).padding(.vertical, 4)
+            .frame(minHeight: 38)
             .background(on ? c.opacity(0.08) : Color.mtSurfaceCell, in: .capsule)
             .overlay(Capsule().strokeBorder(on ? c.opacity(0.55) : Color.mtCardBorder, lineWidth: on ? 1.5 : 1))
             .animation(.snappy(duration: 0.25), value: on)
@@ -98,13 +99,20 @@ struct PosChipRow: View {
     @Binding var selection: String
     var label: String? = "POS"; var allLabel = "Tất cả"
     @Environment(SyncStatus.self) private var sync
+    @Environment(AuthModel.self) private var auth: AuthModel?
+    private var allowedOrder: [String] {
+        guard let me = auth?.me, me.role != "owner", let ids = me.posIds, !ids.isEmpty else {
+            return PosBreakdown.order
+        }
+        return PosBreakdown.order.filter { ids.contains($0) }
+    }
     var body: some View {
         Menu {
             Button { selection = "" } label: {
                 if selection.isEmpty { Label(allLabel, systemImage: "checkmark") } else { Text(allLabel) }
             }
             Divider()
-            ForEach(PosBreakdown.order, id: \.self) { id in
+            ForEach(allowedOrder, id: \.self) { id in
                 let name = (PosBreakdown.names[id] ?? id) + (sync.pos.first { $0.posId == id }?.lastError != nil ? " · lỗi đồng bộ" : "")
                 Button { selection = id } label: {
                     if selection == id { Label(name, systemImage: "checkmark") } else { Text(name) }
@@ -115,7 +123,7 @@ struct PosChipRow: View {
                  on: !selection.isEmpty, leading: AnyView(Group {
                 if selection.isEmpty {
                     HStack(spacing: -2) {
-                        ForEach(PosBreakdown.order, id: \.self) { id in Circle().fill(PosInfo.color(id)).frame(width: 7, height: 7) }
+                        ForEach(allowedOrder, id: \.self) { id in Circle().fill(PosInfo.color(id)).frame(width: 7, height: 7) }
                     }
                 } else { PosBadge(id: selection, size: 18) }
             }))
@@ -140,6 +148,7 @@ struct PosMiniChip: View {
                 if let state { Circle().fill(state == "error" ? Color.bad : Color.warn).frame(width: 5, height: 5) }
             }
             .padding(.leading, tight ? 2 : 3).padding(.trailing, tight ? 5 : 7).padding(.vertical, 5)
+            .frame(minHeight: 36)
             .background(on ? c.opacity(0.1) : Color.mtSurfaceCell, in: .capsule)
             .overlay(Capsule().strokeBorder(on ? c.opacity(0.6) : Color.mtCardBorder, lineWidth: on ? 1.5 : 1))
             .animation(.snappy(duration: 0.25), value: on)
@@ -172,7 +181,7 @@ struct PosTile: View {
                     if let status { Text(status.1).font(.caption.weight(.semibold)).foregroundStyle(status.0).lineLimit(1) }
                 }
                 Spacer(minLength: 0)
-                if let row, let d = Fmt.delta(row.closedNet, prev?.closedNet) {
+                if !hideMoney, let row, let d = Fmt.delta(row.closedNet, prev?.closedNet) {
                     DeltaPill(d)
                 }
             }
@@ -181,10 +190,10 @@ struct PosTile: View {
                     if hideMoney { Text("••• tr ₫").mtFont(.heroNumber) }
                     else { OverviewMoney(money: row.closedNet, size: 30) }
                 }.loadingPlaceholder(thinking)
-                if spark.count > 1 { PosSpark(points: spark, tint: c).frame(height: 48) }
+                if !hideMoney, spark.count > 1 { PosSpark(points: spark, tint: c).frame(height: 48) }
                 HStack(spacing: 4) {
                     mini("Đơn chốt", Fmt.int(row.closedOrders))
-                    mini("GTTB", row.closedOrders > 0 ? Fmt.short(row.closedNet / row.closedOrders) : "—")
+                    mini("GTTB", row.closedOrders > 0 ? (hideMoney ? "•••" : Fmt.short(row.closedNet / row.closedOrders)) : "—")
                     mini("Tỷ lệ chốt", Fmt.pct0(row.shownRate))
                 }
                 .loadingPlaceholder(thinking)

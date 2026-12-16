@@ -102,7 +102,10 @@ extension MktSort {
 struct MarketingView: View {
     @AppStorage("thp_hide_money") private var hideMoney = false
     @Environment(AuthModel.self) private var auth
-    enum Tab: Hashable { case people, teams, products, time }
+    enum Tab: String, Hashable, Identifiable {
+        case people, teams, products, time
+        var id: String { rawValue }
+    }
     @State private var period: Period
     /// POS đang xem ("" = mọi POS), mang theo từ Tổng quan.
     @State private var pos: String
@@ -113,6 +116,7 @@ struct MarketingView: View {
     /// nil = mọi sản phẩm; "" = chi phí chưa ghi sản phẩm.
     @State private var product: String?
     @State private var tab: Tab = .people
+    @State private var detailTab: Tab?
     @AppStorage("thp_mkt_sort") private var savedSort = MktSort.phones.rawValue
     private var effectiveSort: MktSort {
         let sort = MktSort(rawValue: savedSort) ?? .phones
@@ -132,6 +136,7 @@ struct MarketingView: View {
     @State private var rankRefresh = 0
     #if DEBUG
     @State private var tourSortMenu = false
+    private var isMktNvTour: Bool { ProcessInfo.processInfo.environment["MEGATECH_TOUR"] == "mktnv" }
     #endif
 
     private var key: String { [period.key, pos, marketerId ?? "-", teamId ?? "-", product.map { "p:" + $0 } ?? "-"].joined(separator: "|") }
@@ -150,39 +155,54 @@ struct MarketingView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MT.cardGap) {
             ScopeFilterPill(period: $period, pos: $pos)
+            MTTimeframeBar(period: $period)
+
             if let d = data {
                 if let error { StateView(error: error, compact: true) { await load() } }
                 filterLine(d)
                 hero(d).environment(\.thinking, loading)
+
+                MTDeptKpiBanner(
+                    deptKey: "mkt",
+                    deptTitle: "Marketing",
+                    pos: pos,
+                    sharedMonthNet: (period == .month && marketerId == nil && teamId == nil && product == nil) ? d.current.net : nil
+                )
+
                 MktChart(points: d.timeline, bucket: d.bucket, blocked: posLimited)
-                breakdown(d)
-                if auth.me?.canView("marketing") == true {
-                    Button { PageScroll.shared.go("mkt-hang") } label: {
-                        HStack(spacing: 4) { Text("Xếp hạng marketer / team"); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
-                            .mtFont(.body).fontWeight(.bold).foregroundStyle(Color.white)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(Palette.mtBrandPrimary, in: .rect(cornerRadius: MT.rCell))
-                    }.buttonStyle(MTPressStyle())
-                    MarketingRank(period: period, pos: pos, teamId: teamId, marketerId: marketerId,
-                                  productFiltered: product != nil, refresh: rankRefresh) { id, isTeam in
-                        if isTeam { marketerId = nil; teamId = id }
-                        else { teamId = nil; marketerId = id }
+                revenueSplit(d.current, scope: periodLabel(d))
+                drilldownMenu(d)
+
+                #if DEBUG
+                if isMktNvTour {
+                    breakdown(d)
+                    if auth.me?.canView("marketing") == true {
+                        MarketingRank(period: period, pos: pos, teamId: teamId, marketerId: marketerId,
+                                      productFiltered: product != nil, refresh: rankRefresh) { id, isTeam in
+                            if isTeam { marketerId = nil; teamId = id }
+                            else { teamId = nil; marketerId = id }
+                        }
                     }
                 }
+                #endif
+
                 Text(source(d)).mtFont(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)
             } else if let error {
                 StateView(error: error) { await load() }
             } else {
-                SkeletonGrid(tiles: 4); Skeleton(height: 200)
+                Skeleton(height: 190); Skeleton(height: 90); Skeleton(height: 200)
             }
         }
-            .task(id: key) { await load() }
-            // Kéo để làm mới trang chứa (trang MKT).
-            .pullToReload { rankRefresh += 1; await load() }
-            .sheet(item: $explain) { m in MTFilterSheet(title: m.title, existingNavigation: true) { ExplainSheet(m: m) { _ in } } }
-            #if DEBUG
-            .onChange(of: DebugTap.shared.tick) { _, _ in tourTap(DebugTap.shared.target) }
-            #endif
+        .task(id: key) { await load() }
+        // Kéo để làm mới trang chứa (trang MKT).
+        .pullToReload { rankRefresh += 1; await load() }
+        .sheet(item: $explain) { m in MTFilterSheet(title: m.title, existingNavigation: true) { ExplainSheet(m: m) { _ in } } }
+        .sheet(item: $detailTab) { initialTab in
+            detailSheet(initialTab: initialTab)
+        }
+        #if DEBUG
+        .onChange(of: DebugTap.shared.tick) { _, _ in tourTap(DebugTap.shared.target) }
+        #endif
     }
 
     // MARK: Đang xem
@@ -211,86 +231,201 @@ struct MarketingView: View {
 
     // MARK: Số chính
 
-    /// Anh Vũ 10/10/2026: doanh thu tách riêng Sale, CSKH, MKT; MKT còn đo bằng số đưa về. Số chính: doanh thu MKT, chi phí quảng cáo,
-    /// số về, đơn chốt, chi phí mỗi số, chi phí mỗi đơn chốt (ROAS ghi kèm doanh thu).
+    private func fullMoney(_ v: Double) -> String { hideMoney ? "••••••" : Fmt.money(v) }
+    private func shortVndMasked(_ v: Double?) -> String {
+        guard let v else { return "—" }
+        return hideMoney ? "•••" : Fmt.shortVnd(v)
+    }
+
+    /// Portfolio Hero chuẩn V3.0 cho Phòng Marketing: Doanh thu MKT, huy hiệu ROAS 4 cấp màu, sparkline và 3 chỉ số cốt lõi.
     private func hero(_ d: API.MktAnalytics) -> some View {
         let c = d.current, p = d.prev
-        // Khung 12A: hero Doanh thu MKT (badge so kỳ trước, đường theo kỳ), thẻ "Hiệu quả quảng cáo" 3×2, rồi thành phần doanh thu.
-        return VStack(alignment: .leading, spacing: MT.cardGap) {
-            Button {
-                explain = MetricExplain(title: "Doanh thu MKT", value: Fmt.money(c.net),
-                        definition: "Tiền các đơn có Marketer đã xác nhận trên Pancake trong kỳ (theo ngày xác nhận lần đầu), sau giảm giá và quà tặng, không cộng phí ship. Không tính đơn mới, chờ xác nhận, huỷ, xoá. \(scopeText).\nĐơn MKT do Sale hoặc CSKH gọi chốt nên cũng có trong doanh thu bộ phận đó; doanh thu Sale, CSKH, MKT xem riêng, không cộng lại.\n" + (posLimited ? "Không tính ROAS khi chỉ xem một số POS: chi phí quảng cáo là của mọi POS." : "ROAS = doanh thu ÷ chi phí quảng cáo, chỉ tính marketer có chi phí\(c.partial ? " (kỳ này \(Fmt.money(c.coveredNet ?? 0)) trên \(Fmt.money(c.net)))" : ""): kỳ này \(Fmt.roas(c.roas)), kỳ trước \(Fmt.roas(p.roas)).") ,
-                        period: periodLabel(d), previous: ("Kỳ trước", Fmt.money(p.net)))
-            } label: {
-                MTDeptHero(label: "Doanh thu MKT", value: Fmt.shortVnd(c.net), delta: Fmt.delta(c.net, p.net),
-                           sub: "\(Fmt.int(c.closed)) đơn chốt" + (posLimited ? "" : " · ROAS \(Fmt.roas(c.roas))"),
-                           points: d.timeline.map { (Fmt.bucketLabel($0.key, d.bucket), $0.m.net) }, masked: hideMoney)
-            }.buttonStyle(.plain)
-            VStack(alignment: .leading, spacing: MT.cellGap) {
-                Text("Hiệu quả quảng cáo").mtFont(.cardHeader).foregroundStyle(Palette.ink)
-                Grid(horizontalSpacing: MT.cellGap, verticalSpacing: MT.cellGap) {
-                    GridRow {
-                        adCell("Chi phí quảng cáo", hideMoney ? "•••" : Fmt.shortVnd(c.cost), note: posLimited ? "mọi POS" : nil) {
-                            explain = MetricExplain(title: "Chi phí quảng cáo", value: Fmt.money(c.cost),
-                        definition: "Tổng chi phí quảng cáo của marketer trong kỳ, lấy từ Google Sheet CPQC Daily (cột Chi phí QC Tổng, sheet tự gửi lên web mỗi giờ) và chi phí nhập tay ở trang Chi phí & ROAS trên web. Chi phí tính cho mọi POS. Ngày hôm nay thường chưa có cho tới khi marketer ghi vào sheet.",
-                        period: periodLabel(d), previous: ("Kỳ trước", Fmt.money(p.cost)))
-                        }
-                        adCell("Số về", "\(Fmt.int(c.phones)) số", note: "\(Fmt.int(c.orders)) đơn lên") {
-                            explain = MetricExplain(title: "Số về", value: "\(Fmt.int(c.phones)) số", definition: "Số điện thoại khác nhau trên các đơn có Marketer được tạo trong kỳ (số MKT đưa về cho Sale, CSKH gọi). Kỳ này có \(Fmt.int(c.orders)) đơn có Marketer được tạo. Không tính đơn đã xoá. \(scopeText).", period: periodLabel(d), previous: ("Kỳ trước", "\(Fmt.int(p.phones)) số"))
-                        }
-                    }
-                    GridRow {
-                        adCell("Đơn chốt (đã XN)", "\(Fmt.int(c.closed)) đơn") {
-                            explain = MetricExplain(title: "Đơn chốt", value: Fmt.int(c.closed), definition: "Số đơn có Marketer đã xác nhận trên Pancake trong kỳ (theo ngày xác nhận lần đầu): số MKT đưa về đã thành đơn. Không tính đơn mới, chờ xác nhận, huỷ, xoá. \(scopeText).", period: periodLabel(d), previous: ("Kỳ trước", Fmt.int(p.closed)))
-                        }
-                        adCell("ROAS", posLimited ? "—" : Fmt.roas(c.roas), note: posLimited ? "chi phí không chia POS" : nil) {
-                            explain = MetricExplain(title: "Doanh thu MKT", value: Fmt.money(c.net),
-                        definition: "Tiền các đơn có Marketer đã xác nhận trên Pancake trong kỳ (theo ngày xác nhận lần đầu), sau giảm giá và quà tặng, không cộng phí ship. Không tính đơn mới, chờ xác nhận, huỷ, xoá. \(scopeText).\nĐơn MKT do Sale hoặc CSKH gọi chốt nên cũng có trong doanh thu bộ phận đó; doanh thu Sale, CSKH, MKT xem riêng, không cộng lại.\n" + (posLimited ? "Không tính ROAS khi chỉ xem một số POS: chi phí quảng cáo là của mọi POS." : "ROAS = doanh thu ÷ chi phí quảng cáo, chỉ tính marketer có chi phí\(c.partial ? " (kỳ này \(Fmt.money(c.coveredNet ?? 0)) trên \(Fmt.money(c.net)))" : ""): kỳ này \(Fmt.roas(c.roas)), kỳ trước \(Fmt.roas(p.roas)).") ,
-                        period: periodLabel(d), previous: ("Kỳ trước", Fmt.money(p.net)))
-                        }
-                    }
-                    GridRow {
-                        adCell("Chi phí mỗi số", hideMoney ? "•••" : Fmt.shortVnd(posLimited ? nil : c.costPerLead)) {
-                            explain = MetricExplain(title: "Chi phí mỗi số", value: Fmt.shortVnd(posLimited ? nil : c.costPerLead),
-                    definition: (posLimited ? "Đang xem \(posScope): chi phí quảng cáo là của mọi POS (sheet không chia theo POS) nên không chia cho số về được, xem ở mọi POS.\n" : "") + "Chi phí quảng cáo ÷ số về. Chỉ tính marketer có chi phí trong kỳ, để người chưa ghi chi phí không làm số này thấp giả" + (c.coveredPhones.map { ": kỳ này \(Fmt.int($0)) trên \(Fmt.int(c.phones)) số" } ?? "") + ". Càng thấp càng tốt.",
-                    period: periodLabel(d), previous: posLimited ? nil : (label: "Kỳ trước", value: Fmt.shortVnd(p.costPerLead)))
-                        }
-                        adCell("Chi phí mỗi đơn chốt", hideMoney ? "•••" : Fmt.shortVnd(posLimited ? nil : c.costPerClosed)) {
-                            explain = MetricExplain(title: "Chi phí mỗi đơn chốt", value: Fmt.shortVnd(posLimited ? nil : c.costPerClosed),
-                    definition: (posLimited ? "Đang xem \(posScope): chi phí quảng cáo là của mọi POS (sheet không chia theo POS) nên không chia cho đơn được, xem ở mọi POS.\n" : "") + "Chi phí quảng cáo ÷ đơn chốt (đơn có Marketer đã xác nhận trong kỳ). Chỉ tính marketer có chi phí trong kỳ" + (c.coveredClosed.map { ": kỳ này \(Fmt.int($0)) trên \(Fmt.int(c.closed)) đơn" } ?? "") + ". Càng thấp càng tốt.",
-                    period: periodLabel(d), previous: posLimited ? nil : (label: "Kỳ trước", value: Fmt.shortVnd(p.costPerClosed)))
-                        }
-                    }
-                }
+        let roasTier = !posLimited ? MTSignalTier.roas(c.roas) : nil
+        let roasBadge = !posLimited ? c.roas.map { "ROAS \(Fmt.roas($0))" } : nil
+        let cplText = !posLimited ? (c.costPerLead.map { hideMoney ? "•••" : Fmt.shortVnd($0) } ?? "—") : "—"
+        let costText = c.cost > 0 ? (hideMoney ? "•••" : Fmt.shortVnd(c.cost)) : "—"
+
+        return MTPortfolioHero(
+            kicker: "TỔNG QUAN MARKETING",
+            subtitle: "\(Fmt.int(c.closed)) đơn đã xác nhận · \(pos.isEmpty ? "Mọi POS" : posName)",
+            primaryValue: hideMoney ? "••• tr ₫" : Fmt.shortVnd(c.net),
+            growthTier: roasTier,
+            growthText: roasBadge,
+            sparkPoints: d.timeline.map(\.m.net),
+            stats: [
+                MTPortfolioStat(label: "Chi phí QC", value: costText),
+                MTPortfolioStat(label: "Số lead về", value: "\(Fmt.int(c.phones)) số"),
+                MTPortfolioStat(label: "Giá / số (CPL)", value: cplText)
+            ],
+            onInfo: {
+                explain = MetricExplain(
+                    title: "Doanh thu MKT",
+                    value: fullMoney(c.net),
+                    definition: "Tiền các đơn có Marketer đã xác nhận trên Pancake trong kỳ (theo ngày xác nhận lần đầu), sau giảm giá và quà tặng, không cộng phí ship. Không tính đơn mới, chờ xác nhận, huỷ, xoá. \(scopeText).\nĐơn MKT do Sale hoặc CSKH gọi chốt nên cũng có trong doanh thu bộ phận đó; doanh thu Sale, CSKH, MKT xem riêng, không cộng lại.\n" + (posLimited ? "Không tính ROAS khi chỉ xem một số POS: chi phí quảng cáo là của mọi POS." : "ROAS = doanh thu ÷ chi phí quảng cáo, chỉ tính marketer có chi phí\(c.partial ? " (kỳ này \(fullMoney(c.coveredNet ?? 0)) trên \(fullMoney(c.net)))" : ""): kỳ này \(Fmt.roas(c.roas)), kỳ trước \(Fmt.roas(p.roas))."),
+                    period: periodLabel(d),
+                    previous: ("Kỳ trước", fullMoney(p.net))
+                )
             }
-            .padding(MT.cardPad).frame(maxWidth: .infinity, alignment: .leading).cardSurface()
-            revenueSplit(c, scope: periodLabel(d))
-        }
-    }
-    private func adCell(_ label: String, _ value: String, note: String? = nil, tap: @escaping () -> Void) -> some View {
-        Button(action: tap) { BoardCell(label: label, value: value, note: note) }.buttonStyle(.plain)
+        )
     }
 
-    // MARK: Tách theo
+    // MARK: Tỷ trọng doanh thu & Progressive Disclosure
 
     @ViewBuilder private func revenueSplit(_ m: API.RoasMetrics, scope: String) -> some View {
-        if m.newNet != nil || m.cskhNet != nil || m.otherNet != nil {
-            Panel {
-                Text("Thành phần doanh thu MKT").mtFont(.cardHeader)
-                Text(scope).mtFont(.caption).foregroundStyle(Palette.muted)
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: MT.cellGap) {
-                    MTStatCell(label: "DT New", value: m.newNet.map { Fmt.shortMoney($0) } ?? "—")
-                    MTStatCell(label: "DT CSKH", value: m.cskhNet.map { Fmt.shortMoney($0) } ?? "—")
-                    if let other = m.otherNet, other != 0 { MTStatCell(label: "Khác", value: Fmt.shortMoney(other)) }
-                }
-                if !hideMoney, let new = m.newNet, let care = m.cskhNet, let other = m.otherNet {
-                    MTDonutChart(parts: [(label: "New", value: new, valueText: Fmt.shortMoney(new), color: Palette.good),
-                                         (label: "CSKH", value: care, valueText: Fmt.shortMoney(care), color: Palette.cskh)]
-                                 + (other == 0 ? [] : [(label: "Khác", value: other, valueText: Fmt.shortMoney(other), color: Palette.mtRolePurpleInk)]),
-                                 total: m.net, totalText: Fmt.shortMoney(m.net), scope: scope)
-                }
+        let cpcText = !posLimited ? shortVndMasked(m.costPerClosed) : "—"
+        Panel {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Cơ cấu doanh thu & Chuyển đổi").mtFont(.cardHeader)
+                Spacer(minLength: 6)
+                Text("CP/đơn chốt: \(cpcText)")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.mtTextSecondary)
+            }
+            Text(scope).mtFont(.caption).foregroundStyle(Palette.muted)
+
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: MT.cellGap), GridItem(.flexible(), spacing: MT.cellGap)], spacing: MT.cellGap) {
+                BoardCell(
+                    label: "Sale mới (DT New)",
+                    value: m.newNet.map { hideMoney ? "••• tr ₫" : Fmt.shortMoney($0) } ?? "—",
+                    note: (!hideMoney && m.net > 0 && m.newNet != nil) ? "\(Fmt.pct0((m.newNet ?? 0) / m.net * 100)) tổng DT MKT" : nil
+                )
+                BoardCell(
+                    label: "CSKH (Khách cũ)",
+                    value: m.cskhNet.map { hideMoney ? "••• tr ₫" : Fmt.shortMoney($0) } ?? "—",
+                    note: (!hideMoney && m.net > 0 && m.cskhNet != nil) ? "\(Fmt.pct0((m.cskhNet ?? 0) / m.net * 100)) tổng DT MKT" : nil
+                )
+            }
+
+            if !hideMoney, let new = m.newNet, let care = m.cskhNet, m.net > 0 {
+                let other = m.otherNet ?? 0
+                SplitBar(parts: [
+                    (label: "Sale mới", value: new, valueText: Fmt.shortMoney(new), color: Palette.good),
+                    (label: "CSKH", value: care, valueText: Fmt.shortMoney(care), color: Palette.cskh)
+                ] + (other > 0 ? [(label: "Khác", value: other, valueText: Fmt.shortMoney(other), color: Palette.mtRolePurpleInk)] : []))
             }
         }
+    }
+
+    private func drilldownMenu(_ d: API.MktAnalytics) -> some View {
+        let timeWord = d.bucket == "week" ? "Tuần" : d.bucket == "month" ? "Tháng" : "Ngày"
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Phân tích & Bảng xếp hạng chuyên sâu")
+                .mtFont(.cardHeader)
+                .foregroundStyle(Palette.ink)
+                .padding(.top, 2)
+
+            Button {
+                tab = .people
+                detailTab = .people
+            } label: {
+                MTDrilldownRow(
+                    icon: "person.2.crop.square.stack.fill",
+                    tint: Color(hex: 0xD97706),
+                    title: "Xếp hạng & Hiệu suất từng Marketer",
+                    subtitle: "So sánh CPQC, ROAS, số lead về, đơn chốt và chạm để lọc riêng từng nhân sự",
+                    badgeText: "\(d.people.count) nhân sự"
+                )
+            }
+            .buttonStyle(MTPressStyle())
+
+            Button {
+                tab = .teams
+                detailTab = .teams
+            } label: {
+                MTDrilldownRow(
+                    icon: "rectangle.3.group.fill",
+                    tint: Palette.mtBrandPrimary,
+                    title: "Phân tích theo Team Marketing",
+                    subtitle: "Đối chiếu tổng chi phí quảng cáo, doanh thu và hiệu suất giữa các team",
+                    badgeText: "\(d.teams.count) team"
+                )
+            }
+            .buttonStyle(MTPressStyle())
+
+            Button {
+                tab = .products
+                detailTab = .products
+            } label: {
+                MTDrilldownRow(
+                    icon: "shippingbox.fill",
+                    tint: Palette.cskh,
+                    title: "Hiệu quả CPQC & ROAS theo Sản phẩm",
+                    subtitle: "Đối chiếu chi phí từ Sheet với doanh thu đơn Pancake khớp theo dòng sản phẩm",
+                    badgeText: "\(d.products.count) nhóm"
+                )
+            }
+            .buttonStyle(MTPressStyle())
+
+            Button {
+                tab = .time
+                detailTab = .time
+            } label: {
+                MTDrilldownRow(
+                    icon: "calendar.day.timeline.left",
+                    tint: Palette.mtRolePurpleInk,
+                    title: "Bảng đối chiếu chi tiết theo \(timeWord)",
+                    subtitle: "Tra cứu biến động chi phí QC, số về, CPL và ROAS qua từng mốc thời gian",
+                    badgeText: "\(d.timeline.count) mốc"
+                )
+            }
+            .buttonStyle(MTPressStyle())
+        }
+    }
+
+    private func sheetTitle(for t: Tab, bucket: String) -> String {
+        switch t {
+        case .people: return "Xếp hạng Marketer"
+        case .teams: return "Phân tích Team MKT"
+        case .products: return "Hiệu quả theo Sản phẩm"
+        case .time:
+            let unit = bucket == "week" ? "Tuần" : bucket == "month" ? "Tháng" : "Ngày"
+            return "Đối chiếu theo \(unit)"
+        }
+    }
+
+    @ViewBuilder private func detailSheet(initialTab: Tab) -> some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: MT.cardGap) {
+                    if let d = data {
+                        filterLine(d)
+                        breakdown(d)
+                        if (tab == .people || tab == .teams) && auth.me?.canView("marketing") == true {
+                            MarketingRank(
+                                period: period,
+                                pos: pos,
+                                teamId: teamId,
+                                marketerId: marketerId,
+                                productFiltered: product != nil,
+                                refresh: rankRefresh
+                            ) { id, isTeam in
+                                if isTeam { marketerId = nil; teamId = id }
+                                else { teamId = nil; marketerId = id }
+                            }
+                        }
+                    } else {
+                        Skeleton(height: 240)
+                    }
+                }
+                .padding(MT.gutter)
+            }
+            .background(Palette.bg)
+            .navigationTitle(sheetTitle(for: tab, bucket: data?.bucket ?? "day"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Đóng") { detailTab = nil }
+                        .fontWeight(.semibold)
+                }
+            }
+            .onAppear { tab = initialTab }
+        }
+        .tint(Palette.accent)
+        .presentationDetents([.large])
+        .presentationCornerRadius(MT.rSheet)
+        .presentationBackground(Palette.bg)
+        .presentationDragIndicator(.visible)
     }
 
     private struct Row: Identifiable {
@@ -312,18 +447,22 @@ struct MarketingView: View {
             default: return nil
             }
         }
-        func text(_ m: API.RoasMetrics, blocked: Bool) -> String {
+        func text(_ m: API.RoasMetrics, blocked: Bool, hideMoney: Bool = false) -> String {
             switch self {
-            case .cost: return Fmt.shortMoney(m.cost)
-            case .net: return Fmt.shortMoney(m.net)
-            case .new: return m.newNet.map { Fmt.shortMoney($0) } ?? "—"
-            case .care: return m.cskhNet.map { Fmt.shortMoney($0) } ?? "—"
-            case .other: return m.otherNet.map { Fmt.shortMoney($0) } ?? "—"
+            case .cost: return hideMoney ? "•••" : Fmt.shortMoney(m.cost)
+            case .net: return hideMoney ? "•••" : Fmt.shortMoney(m.net)
+            case .new: return m.newNet.map { hideMoney ? "•••" : Fmt.shortMoney($0) } ?? "—"
+            case .care: return m.cskhNet.map { hideMoney ? "•••" : Fmt.shortMoney($0) } ?? "—"
+            case .other: return m.otherNet.map { hideMoney ? "•••" : Fmt.shortMoney($0) } ?? "—"
             case .phones: return Fmt.int(m.phones)
             case .closed: return Fmt.int(m.closed)
             case .roas: return Fmt.roas(blocked ? nil : m.roas)
-            case .cpl: return Fmt.shortVnd(blocked ? nil : m.costPerLead)
-            case .cpc: return Fmt.shortVnd(blocked ? nil : m.costPerClosed)
+            case .cpl:
+                if blocked || m.costPerLead == nil { return "—" }
+                return hideMoney ? "•••" : Fmt.shortVnd(m.costPerLead)
+            case .cpc:
+                if blocked || m.costPerClosed == nil { return "—" }
+                return hideMoney ? "•••" : Fmt.shortVnd(m.costPerClosed)
             }
         }
     }
@@ -387,7 +526,7 @@ struct MarketingView: View {
                             }.foregroundStyle(row.active ? Palette.brand : Palette.ink)
                         }.buttonStyle(.plain)
                     }
-                } cell: { row, column in Text(column.text(row.m, blocked: posLimited)) }
+                } cell: { row, column in Text(column.text(row.m, blocked: posLimited, hideMoney: hideMoney)) }
                 .padding(MT.cellGap).cardSurface(radius: MT.rCard)
                 if rows.count > 12 {
                     Button { withAnimation(.snappy) { showAll.toggle() } } label: {
@@ -674,8 +813,9 @@ private struct MktRowView: View {
 
 // MARK: Biểu đồ
 
-/// Số về (cột xanh ngọc) và đơn chốt (đường xanh) theo ngày / tuần / tháng; chạm hoặc kéo để xem chi phí, chi phí mỗi số từng ngày.
+/// Số về (cột xanh dương CSKH) và đơn chốt (đường xanh lá, tỷ lệ trục phải) theo ngày / tuần / tháng; chạm hoặc kéo để xem chi phí từng ngày.
 private struct MktChart: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let points: [API.RoasPoint]; let bucket: String
     /// Chỉ xem một số POS: chi phí là của mọi POS nên không chia cho số về.
     var blocked = false
@@ -697,22 +837,30 @@ private struct MktChart: View {
     var body: some View {
         let list = rows
         if list.count > 1 {
+            let maxPhones = max(1, list.map(\.phones).max() ?? 1)
+            let maxClosed = list.map(\.closed).max() ?? 0
+            let closedScale: Double = (maxClosed > 0 && maxPhones > maxClosed * 1.8) ? (maxPhones * 0.78 / maxClosed) : 1.0
+            let totalPhones = list.reduce(0) { $0 + $1.phones }
+            let totalClosed = list.reduce(0) { $0 + $1.closed }
             Panel {
                 HStack {
                     Text("Số về và đơn chốt theo \(word)").mtFont(.cardHeader).foregroundStyle(Color.ink)
                     Spacer()
-                    Text("số / đơn").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                    Text(closedScale > 1.01 ? "trái: số · phải: đơn" : "số / đơn").mtFont(.caption).foregroundStyle(Color.inkSoft)
                 }
                 HStack(spacing: 12) {
-                    legend(Palette.teal, "Số về"); legend(.good, "Đơn chốt")
+                    legend(Palette.cskh, "Số về (\(Fmt.int(totalPhones)))")
+                    legend(.good, "Đơn chốt (\(Fmt.int(totalClosed)))")
                     Spacer()
                 }
                 if let s = selected {
                     let m = s.p.m
-                    Text("\(Fmt.bucketLabel(s.id, bucket)): \(Fmt.int(m.phones)) số · \(Fmt.int(m.closed)) đơn chốt · chi phí \(Fmt.short(m.cost))" + (blocked ? " (mọi POS)" : " · CP/số \(m.costPerLead.map { Fmt.short($0) } ?? "—")"))
+                    let costText = hideMoney ? "•••" : Fmt.short(m.cost)
+                    let cplText = hideMoney ? "•••" : (m.costPerLead.map { Fmt.short($0) } ?? "—")
+                    Text("\(Fmt.bucketLabel(s.id, bucket)): \(Fmt.int(m.phones)) số · \(Fmt.int(m.closed)) đơn chốt · chi phí \(costText)" + (blocked ? " (mọi POS)" : " · CP/số \(cplText)"))
                         .mtFont(.caption).foregroundStyle(Color.ink).monospacedDigit().lineLimit(2)
                 } else {
-                    Text("Chạm hoặc kéo trên biểu đồ để xem chi phí từng \(word).").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                    Text("Chạm hoặc kéo trên biểu đồ để xem chi tiết từng \(word).").mtFont(.caption).foregroundStyle(Color.inkSoft)
                 }
                 Chart {
                     ForEach(list) { r in
@@ -720,11 +868,12 @@ private struct MktChart: View {
                             .foregroundStyle(Palette.cskh.opacity(0.75)).cornerRadius(3)
                     }
                     ForEach(list) { r in
-                        LineMark(x: .value("Ngày", r.date, unit: unit), y: .value("Đơn chốt", r.closed))
-                            .foregroundStyle(Color.good).lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round))
+                        let scaledClosed = r.closed * closedScale
+                        LineMark(x: .value("Ngày", r.date, unit: unit), y: .value("Đơn chốt", scaledClosed))
+                            .foregroundStyle(Color.good).lineStyle(StrokeStyle(lineWidth: 2.4, lineCap: .round))
                             .interpolationMethod(.monotone)
-                        PointMark(x: .value("Ngày", r.date, unit: unit), y: .value("Đơn chốt", r.closed))
-                            .foregroundStyle(Color.good).symbolSize(14)
+                        PointMark(x: .value("Ngày", r.date, unit: unit), y: .value("Đơn chốt", scaledClosed))
+                            .foregroundStyle(Color.good).symbolSize(selected?.id == r.id ? 42 : 18)
                     }
                     if let s = selected {
                         RuleMark(x: .value("Ngày", s.date, unit: unit)).foregroundStyle(Color.ink.opacity(0.25)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
@@ -737,11 +886,22 @@ private struct MktChart: View {
                         AxisValueLabel { if let date = value.as(Date.self) { Text(Fmt.bucketLabel(VNDate.string(date), bucket)) } }
                     }
                 }
-                .chartYAxis { AxisMarks(position: .leading) { value in
-                    AxisGridLine().foregroundStyle(Palette.line)
-                    AxisValueLabel { if let amount = value.as(Double.self) { Text(Fmt.int(amount)) } }
-                } }
-                .frame(height: 190)
+                .chartYAxis {
+                    AxisMarks(position: .leading) { value in
+                        AxisGridLine().foregroundStyle(Palette.line)
+                        AxisValueLabel { if let amount = value.as(Double.self) { Text(Fmt.int(amount)) } }
+                    }
+                    if closedScale > 1.01 {
+                        AxisMarks(position: .trailing) { value in
+                            AxisValueLabel {
+                                if let amount = value.as(Double.self) {
+                                    Text(Fmt.int(amount / closedScale)).foregroundStyle(Color.good)
+                                }
+                            }
+                        }
+                    }
+                }
+                .frame(height: 195)
             }
         }
     }

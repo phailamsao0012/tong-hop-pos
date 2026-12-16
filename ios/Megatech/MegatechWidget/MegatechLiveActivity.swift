@@ -10,7 +10,7 @@ struct MegatechLiveActivity: Widget {
             IslandLockScreen(s: context.state, scope: context.attributes.posScope)
                 .activityBackgroundTint(IslandColor.lockBackground)
                 .activitySystemActionForegroundColor(.white)
-                .widgetURL(URL(string: "megatech://hom-nay"))
+                .widgetURL(URL(string: context.state.mode == .chat ? "megatech://tin-nhan" : "megatech://hom-nay"))
         } dynamicIsland: { context in
             let s = context.state
             let ring = IslandColor.ring(s)
@@ -21,9 +21,19 @@ struct MegatechLiveActivity: Widget {
                         Image(systemName: "exclamationmark.bubble.fill").font(.system(size: 26)).foregroundStyle(IslandColor.red)
                             .frame(width: 46, height: 46).padding(.leading, 4)
                     } else {
-                        IslandRing(progress: s.mode == .alert ? s.secondaryProgress : s.primaryProgress, color: ring, lineWidth: 5, showText: true)
-                            .frame(width: 46, height: 46)
-                            .padding(.leading, 4)
+                        VStack(spacing: 2) {
+                            let ringSize: CGFloat = s.primaryLabel.isEmpty ? 46 : 40
+                            IslandRing(progress: s.mode == .alert ? s.secondaryProgress : s.primaryProgress, color: ring, lineWidth: 4.5, showText: true)
+                                .frame(width: ringSize, height: ringSize)
+                            if !s.primaryLabel.isEmpty {
+                                Text(s.primaryLabel)
+                                    .font(.system(size: 8.5, weight: .semibold))
+                                    .foregroundStyle(.white.opacity(0.72))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
+                            }
+                        }
+                        .padding(.leading, 4)
                     }
                 }
                 DynamicIslandExpandedRegion(.center) {
@@ -92,7 +102,9 @@ enum IslandColor {
     static let mkt = Color(red: 0.99, green: 0.83, blue: 0.30)
     static let lockBackground = Color(red: 0.06, green: 0.24, blue: 0.17).opacity(0.92)
     static func ring(_ s: MegatechActivityAttributes.ContentState) -> Color { s.isWarning || s.mode == .alert ? red : green }
-    static func delta(_ s: MegatechActivityAttributes.ContentState) -> Color { s.deltaText.contains("↘") || s.deltaText.contains("-") ? red : mint }
+    static func delta(_ s: MegatechActivityAttributes.ContentState) -> Color {
+        s.deltaText.contains("↘") || s.deltaText.contains("-") || s.deltaText.contains("−") ? red : mint
+    }
 }
 
 enum IslandText {
@@ -154,13 +166,25 @@ struct IslandLockScreen: View {
                 if s.mode == .chat {
                     Image(systemName: "exclamationmark.bubble.fill").font(.system(size: 28)).foregroundStyle(IslandColor.red).frame(width: 46, height: 46)
                 } else {
-                    IslandRing(progress: s.mode == .alert ? s.secondaryProgress : s.primaryProgress, color: ring, lineWidth: 5, showText: true).frame(width: 46, height: 46)
+                    VStack(spacing: 3) {
+                        IslandRing(progress: s.mode == .alert ? s.secondaryProgress : s.primaryProgress, color: ring, lineWidth: 5, showText: true)
+                            .frame(width: 46, height: 46)
+                            .privacySensitive()
+                        if !s.primaryLabel.isEmpty {
+                            Text(s.primaryLabel)
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundStyle(.white.opacity(0.72))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                        }
+                    }
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("MEGATECH · \(scope)").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.75))
                     Text(s.mode == .chat || s.mode == .alert ? (s.alertTitle ?? "Tin nhắn mới") : s.headlineValue)
                         .font(.system(size: 24, weight: .heavy, design: .rounded)).monospacedDigit().foregroundStyle(.white)
                         .lineLimit(1).minimumScaleFactor(0.7)
+                        .privacySensitive()
                 }
                 Spacer(minLength: 4)
                 if !s.deltaText.isEmpty && s.mode != .chat && s.mode != .alert {
@@ -168,13 +192,16 @@ struct IslandLockScreen: View {
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background(IslandColor.delta(s).opacity(0.24), in: Capsule())
                         .foregroundStyle(IslandColor.delta(s))
+                        .privacySensitive()
                 }
             }
             if s.mode == .chat || s.mode == .alert {
                 Text(s.alertDetail ?? "").font(.system(size: 13)).foregroundStyle(.white.opacity(0.85))
                     .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                    .privacySensitive()
             } else {
                 IslandPills(s: s)
+                    .privacySensitive()
             }
             HStack {
                 Text(IslandText.kicker(s)).font(.system(size: 9.5, weight: .bold)).foregroundStyle(ring)

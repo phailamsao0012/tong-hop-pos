@@ -104,6 +104,16 @@ struct ChatRoom: Identifiable, Hashable {
     /// Bản nội quy máy chủ đang dùng (GET /api/toi). Gửi đúng bản này khi đồng ý, sai bản máy chủ trả 409.
     @ObservationIgnored private var rulesVersion = "2026-12-12"
 
+    private static func isNotFound(_ error: Error) -> Bool {
+        if let e = error as? API.APIError, e.status == 404 { return true }
+        if let e = error as? ChatLiveError, e.status == 404 { return true }
+        return false
+    }
+
+    private func syncBadge() {
+        PushCenter.shared.setBadge(demo ? 0 : unreadTotal)
+    }
+
     func load(me m: API.Me?) async {
         if let m { me = ChatPerson(id: m.userId.isEmpty ? "me" : m.userId, name: m.displayName.isEmpty ? "Bạn" : m.displayName, team: m.team ?? "") }
         guard !loaded, !loadingNow else { return }
@@ -114,21 +124,27 @@ struct ChatRoom: Identifiable, Hashable {
             let t: Wire.Me = try await live.call("GET", "/api/toi")
             me = ChatPerson(id: t.uid, name: t.name, team: me.team)
             demo = false
+            problem = nil
             if let v = t.rulesVersion, !v.isEmpty { rulesVersion = v }
             if t.rulesAccepted { ChatRules.accepted = true } else { ChatRules.accepted = false }
+            loaded = true
             await refreshAll()
             live.onEvent = { [weak self] e in self?.handle(e) }
             live.connect()
             await PushCenter.shared.uploadAgain()
         } catch ChatLiveError.needRules {
-            demo = false; ChatRules.accepted = false
-        } catch {
-            // Web tổng chưa có vé (404) hoặc máy chủ chat chưa chạy: dùng dữ liệu ảo.
+            demo = false; ChatRules.accepted = false; problem = nil; loaded = true
+        } catch where Self.isNotFound(error) {
+            // Web tổng chưa có vé (404) hoặc máy chủ chat chưa triển khai: dùng dữ liệu ảo.
             let d = DemoChat.make(me: me)
-            people = d.people; rooms = d.rooms; demo = true
+            people = d.people; rooms = d.rooms; demo = true; problem = nil; loaded = true
+        } catch {
+            // Lỗi mạng tạm thời (URLError, 5xx…): không kẹt ở DemoChat, kéo xuống sẽ thử nối lại.
+            demo = false
+            loaded = false
+            problem = "Mất kết nối máy chủ chat. Kéo xuống để thử lại."
         }
-        loaded = true
-        PushCenter.shared.setBadge(unreadTotal)
+        syncBadge()
     }
 
     /// Đồng ý nội quy: báo máy chủ rồi tải lại.
@@ -145,7 +161,13 @@ struct ChatRoom: Identifiable, Hashable {
     }
 
     func refreshAll() async {
-        guard !demo else { return }
+        if demo || !loaded {
+            if !loadingNow {
+                loaded = false
+                await load(me: nil)
+            }
+            return
+        }
         async let ppl: Wire.People = live.call("GET", "/api/danh-ba")
         async let rs: Wire.Rooms = live.call("GET", "/api/phong")
         async let bl: Wire.Blocked = live.call("GET", "/api/chan")
@@ -155,25 +177,56 @@ struct ChatRoom: Identifiable, Hashable {
             rooms = fresh.map { f in
                 guard let old = rooms.first(where: { $0.id == f.id }), old.loaded else { return f }
                 var r = f; r.messages = old.messages; r.loaded = true; r.more = old.more
-                if let last = f.messages.last, !r.messages.contains(where: { $0.id == last.id }) { r.messages.append(last) }
+                if let last = f.messages.last,
+                   !r.messages.contains(where: { $0.id == last.id || (last.clientId != nil && $0.clientId == last.clientId) }) {
+                    if let idx = r.messages.firstIndex(where: { $0.state == .sending || $0.state == .failed }) {
+                        r.messages.insert(last, at: idx)
+                    } else {
+                        r.messages.append(last)
+                    }
+                }
                 return r
             }
             blocked = Set((try? await bl.blocked) ?? [])
             problem = nil
         } catch { problem = error.localizedDescription }
-        PushCenter.shared.setBadge(unreadTotal)
+        syncBadge()
+    }
+
+    /// Khi app quay lại tiền cảnh: kiểm tra WebSocket và đồng bộ lại phòng.
+    func handleForeground() async {
+        if demo || !loaded {
+            if !loadingNow {
+                loaded = false
+                await load(me: nil)
+            }
+            return
+        }
+        live.checkOrReconnect()
+        await refreshAll()
+        if let rid = visibleRoomId { await openRoom(rid) }
     }
 
     /// Mở phòng: tải 50 tin mới nhất (hoặc tin cũ hơn khi bấm "Xem tin cũ hơn").
     func openRoom(_ roomId: String, older: Bool = false) async {
         guard !demo, let i = index(roomId) else { return }
-        let first = rooms[i].messages.first?.id
+        let first = rooms[i].messages.first(where: { $0.state != .sending && $0.state != .failed })?.id ?? rooms[i].messages.first?.id
         let path = "/api/phong/\(roomId)/tin" + (older && first != nil ? "?truoc=\(first!)" : "")
         guard let r: Wire.Messages = try? await live.call("GET", path), let k = index(roomId) else { return }
         let pins = Set(rooms[k].pinnedMessages.map(\.id))
         let got = r.messages.map { ChatMessage(wire: $0, pinnedIds: pins) }.sorted { $0.id < $1.id }
-        if older { rooms[k].messages = got + rooms[k].messages.filter { m in !got.contains { $0.id == m.id } } }
-        else { rooms[k].messages = got + rooms[k].messages.filter { m in m.state == .sending && !got.contains { $0.clientId == m.clientId } } }
+        let matchesServer: (ChatMessage) -> Bool = { m in
+            got.contains { g in
+                g.id == m.id || (m.clientId != nil && !(m.clientId?.isEmpty ?? true) && g.clientId == m.clientId)
+            }
+        }
+        if older {
+            rooms[k].messages = got + rooms[k].messages.filter { !matchesServer($0) }
+        } else {
+            rooms[k].messages = got + rooms[k].messages.filter { m in
+                (m.state == .sending || m.state == .failed) && !matchesServer(m)
+            }
+        }
         rooms[k].more = r.more ?? false
         rooms[k].loaded = true
         recomputeSeen(roomId)
@@ -197,8 +250,8 @@ struct ChatRoom: Identifiable, Hashable {
     func markRead(_ roomId: String) {
         guard let i = index(roomId) else { return }
         rooms[i].unread = 0
-        PushCenter.shared.setBadge(unreadTotal)
-        if !demo, let last = rooms[i].messages.last(where: { $0.state != .sending }) {
+        syncBadge()
+        if !demo, let last = rooms[i].messages.last(where: { $0.state != .sending && $0.state != .failed }) {
             live.send(["t": "da-xem", "roomId": roomId, "msgId": last.id])
         }
     }
@@ -280,7 +333,7 @@ struct ChatRoom: Identifiable, Hashable {
     private func absorbOwn(_ roomId: String, _ w: Wire.Message) {
         guard let i = index(roomId) else { return }
         var m = ChatMessage(wire: w)
-        if let j = rooms[i].messages.firstIndex(where: { $0.clientId != nil && $0.clientId == w.clientId }) {
+        if let cid = w.clientId, !cid.isEmpty, let j = rooms[i].messages.firstIndex(where: { $0.clientId == cid }) {
             m.attachment?.localData = rooms[i].messages[j].attachment?.localData
             rooms[i].messages[j] = m
         } else if !rooms[i].messages.contains(where: { $0.id == m.id }) {
@@ -332,7 +385,7 @@ struct ChatRoom: Identifiable, Hashable {
     }
     func toggleMute(_ roomId: String) {
         guard let i = index(roomId) else { return }
-        rooms[i].muted.toggle(); PushCenter.shared.setBadge(unreadTotal)
+        rooms[i].muted.toggle(); syncBadge()
         if !demo { remote("PATCH", "/api/phong/\(roomId)", ["muted": rooms[i].muted], as: Wire.Room.self) { self.absorbRoom($0) } }
     }
     func togglePinRoom(_ roomId: String) {
@@ -450,7 +503,7 @@ struct ChatRoom: Identifiable, Hashable {
             rooms[i].typing.removeAll { $0 == w.from.uid }
             hiddenRooms.remove(rid)
             if visibleRoomId == rid { markRead(rid) } else { rooms[i].unread += 1 }
-            PushCenter.shared.setBadge(unreadTotal)
+            syncBadge()
         case "tin-doi":
             if let w = decode("message", Wire.Message.self) { replace(w) }
         case "dang-soan":
@@ -472,7 +525,7 @@ struct ChatRoom: Identifiable, Hashable {
             if let rid = e["roomId"] as? String { rooms.removeAll { $0.id == rid } }
         case "loi":
             problem = e["error"] as? String
-            if let cid = e["clientId"] as? String {
+            if let cid = e["clientId"] as? String, !cid.isEmpty {
                 for i in rooms.indices { if let j = rooms[i].messages.firstIndex(where: { $0.clientId == cid }) { rooms[i].messages[j].state = .failed } }
             }
         default: break

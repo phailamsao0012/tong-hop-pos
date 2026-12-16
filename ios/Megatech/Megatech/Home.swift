@@ -1,20 +1,24 @@
 import SwiftUI
 
-// Tab Tổng quan ở giữa thanh dưới, mở app vào đây (anh Vũ 10/10/2026): 4 bộ phận Sale, CSKH, MKT, Vận đơn như 4 bảng đầu trang
-// Tổng quan POS trên web, không còn ô từng POS ("không cần thông tin như theo các pos hiện tại"). Chạm bảng nào mở chi tiết
-// bộ phận đó. Bên dưới giữ các khối số liệu chung; việc khẩn cấp và đồng bộ từng POS ở trang Thông báo (chuông).
+// Tab Tổng quan V3.0 (Fintech Executive Portfolio — chuẩn Binance / Revolut / SSI iBoard):
+// Một luồng cuộn duy nhất không chia tab phụ:
+// 1. MTPortfolioHero — Tổng doanh thu thực Toàn Công Ty + tăng trưởng 4 cấp + sparkline + 3 chỉ số cốt lõi + link Đối soát chi tiết POS.
+// 2. 4 Bộ phận theo đúng luồng phễu kinh doanh: Marketing → Sale → CSKH → Vận đơn (MTSectorCard có viền màu 4 cấp + sparkline).
+// 3. Bảng Thị Phần Các Shop POS (Market Watchlist kiểu chứng khoán / coin, chạm mở đối soát POS đó).
 struct HomeView: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     @Environment(AppNav.self) private var nav
     @Environment(AuthModel.self) private var auth
-    @SceneStorage("thp_overview_seg") private var overviewSegment = "departments"
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Kỳ, POS, nhóm đơn chung (AppNav, kế hoạch 1.4): nhớ giữa các lần mở app; bảng nào chạm vào cũng mở trang con đúng bộ lọc này.
     private var period: Period { nav.period }
     private var pos: String { nav.pos }
     private var product: String { nav.product }
+    @State private var overview: API.Overview?
     @State private var sections: API.Sections?
     /// Số Marketing cho bảng MKT (/api/marketing/analytics, như trang Marketing; chưa lọc được theo nhóm đơn).
     @State private var mkt: API.MktAnalytics?
+    @State private var heroInfo: InfoText?
     @State private var error: String?
     @State private var loading = false
     /// Lần tải mới nhất: lần cũ (đã huỷ hoặc kéo làm mới bộ lọc cũ) xong sau không tắt cờ đang tải của lần mới.
@@ -26,10 +30,37 @@ struct HomeView: View {
     /// Mở lại tab mà số chưa quá 60 giây thì không tải lại (kéo để làm mới thì luôn tải).
     @State private var fresh = Freshness()
     private var key: String { "\(period.key)|\(pos)|\(product)" }
-    /// 4 bảng đọc /api/reports/sections, web chỉ mở cho người xem được Tổng quan POS.
+    /// Tab Tổng quan đọc /api/reports/overview và /api/reports/sections, mở cho người xem được Tổng quan POS.
     private var allowed: Bool { auth.me?.canView("overview") ?? false }
+    /// Tài khoản chỉ được xem một số POS: ghi "N POS được cấp" trong phụ đề phạm vi.
+    private var granted: Int {
+        guard let me = auth.me, me.role != "owner" else { return 0 }
+        return me.posIds?.count ?? 0
+    }
     /// Đang xem một số POS (chọn POS hoặc tài khoản giới hạn POS): chi phí quảng cáo là của mọi POS nên không chia được.
     private var posLimited: Bool { !pos.isEmpty || !dataPos.isEmpty || (auth.me?.role != "owner" && !(auth.me?.posIds ?? []).isEmpty) }
+
+    /// Chuỗi điểm doanh thu đơn chốt toàn công ty theo từng ngày/bucket tăng dần (vẽ MTSparkline).
+    private var companySeries: [Double] {
+        guard let series = overview?.current.series, !series.isEmpty else { return [] }
+        var byBucket: [String: Double] = [:]
+        for row in series {
+            byBucket[row.bucket, default: 0] += row.closedNet
+        }
+        return byBucket.keys.sorted().compactMap { byBucket[$0] }
+    }
+
+    /// Chuỗi điểm doanh thu đơn chốt theo ngày của riêng một shop POS trong bảng thị phần.
+    private func posSeries(for posId: String) -> [Double] {
+        guard let series = overview?.current.series, !series.isEmpty else { return [] }
+        let allBuckets = Set(series.map(\.bucket)).sorted()
+        guard !allBuckets.isEmpty else { return [] }
+        var byBucket: [String: Double] = [:]
+        for row in series where row.posId == posId {
+            byBucket[row.bucket, default: 0] += row.closedNet
+        }
+        return allBuckets.map { byBucket[$0] ?? 0 }
+    }
 
     var body: some View {
         @Bindable var nav = nav
@@ -40,45 +71,65 @@ struct HomeView: View {
                 }
                 .appRoutes()
             } else {
-                TabPage(title: segmentTitle, greeting: period.kicker) {
+                TabPage(title: "Tổng quan", greeting: period.kicker) {
                     ScrollViewReader { proxy in
                         VStack(alignment: .leading, spacing: 14) {
-                            // Một pill lọc cho cả trang (khung Gemini): bấm mở bảng chọn kỳ, POS, nhóm đơn, team.
-                            ScopeFilterPill(period: $nav.period, pos: $nav.pos, product: $nav.product, team: true)
-                            MTSegmentedControl(selection: $overviewSegment, options: [("departments", "Bốn bộ phận"), ("metrics", "Số liệu & KH"), ("pos", "Theo POS")])
-                            VStack(alignment: .leading, spacing: MT.cardGap) {
-                            // Khung 02: banner vàng khi đang chọn team (bảng bộ phận chưa lọc theo team).
-                            if nav.hrUnit != nil { TeamNotFilteredBanner(text: "Bảng bộ phận chưa lọc theo team") }
-                            if let error, sections == nil {
+                            VStack(alignment: .leading, spacing: 8) {
+                                ScopeFilterPill(period: $nav.period, pos: $nav.pos, product: $nav.product, team: true)
+                                MTTimeframeBar(period: $nav.period)
+                            }
+
+                            if nav.hrUnit != nil {
+                                TeamNotFilteredBanner(text: "Bảng bộ phận chưa lọc theo team")
+                            }
+
+                            if let error, sections == nil && overview == nil {
                                 StateView(error: error) { await load(force: true) }
+                            } else if let error {
+                                StateView(error: error, compact: true) { await load(force: true) }
                             }
-                            DeptProgressCard(data: sections, mkt: mkt?.current, period: period, pos: pos)
-                            DeptBoards(data: sections, mkt: mkt?.current, mktRatios: !posLimited, mktNote: product == "all" ? nil : "MKT chưa lọc được theo nhóm đơn: số của mọi sản phẩm.",
-                                       period: period, pos: pos, product: product, me: auth.me, failed: error != nil)
-                                .environment(\.thinking, loading && sections != nil)
-                            if let s = sections { footnote(s) }
-                            }
-                            .frame(height: overviewSegment == "departments" ? nil : 0, alignment: .top)
-                            .clipped().opacity(overviewSegment == "departments" ? 1 : 0)
-                            .allowsHitTesting(overviewSegment == "departments")
-                            .accessibilityHidden(overviewSegment != "departments")
-                            CenterBlocks(period: period, team: "all", pos: pos, product: product, overviewSegment: overviewSegment)
-                                .frame(height: overviewSegment == "departments" ? 0 : nil, alignment: .top)
-                                .clipped().opacity(overviewSegment == "departments" ? 0 : 1)
-                                .allowsHitTesting(overviewSegment != "departments")
-                                .accessibilityHidden(overviewSegment == "departments")
+
+                            portfolioHeroBlock
+                                .environment(\.thinking, loading && overview == nil)
+
+                            funnelSectionHeader
+
+                            DeptBoards(
+                                data: sections,
+                                mkt: mkt?.current,
+                                mktRatios: !posLimited,
+                                mktNote: product == "all" ? nil : "MKT chưa lọc được theo nhóm đơn: số của mọi sản phẩm.",
+                                mktTimeline: (mkt?.timeline ?? []).map(\.m.net),
+                                companySeries: companySeries,
+                                period: period,
+                                pos: pos,
+                                product: product,
+                                me: auth.me,
+                                failed: error != nil && sections == nil
+                            )
+                            .environment(\.thinking, loading && sections != nil)
+
+                            posWatchlistCard
+                                .id("pos")
                         }
                         .onChange(of: nav.overviewScroll, initial: true) { _, id in
                             guard let id else { return }
-                            // "dau:<phần>" (lượt chụp giao diện): chọn phần, giữ đầu trang (tiêu đề, pill lọc, segmented), không cuộn.
                             if id.hasPrefix("dau:") {
-                                overviewSegment = String(id.dropFirst(4))
-                                nav.overviewScroll = nil
+                                let sub = String(id.dropFirst(4))
+                                if sub == "pos" {
+                                    Task { @MainActor in
+                                        await Task.yield()
+                                        try? await Task.sleep(for: .milliseconds(100))
+                                        guard nav.overviewScroll == id else { return }
+                                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.7)) { proxy.scrollTo("pos", anchor: .top) }
+                                        nav.overviewScroll = nil
+                                    }
+                                } else {
+                                    nav.overviewScroll = nil
+                                }
                                 return
                             }
-                            overviewSegment = ["sale", "cskh", "mkt", "vandon"].contains(id) ? "departments" : "metrics"
                             Task { @MainActor in
-                                // Đợi SwiftUI cập nhật kích thước khung trước khi tìm neo.
                                 await Task.yield()
                                 try? await Task.sleep(for: .milliseconds(100))
                                 guard nav.overviewScroll == id else { return }
@@ -89,72 +140,289 @@ struct HomeView: View {
                     }
                 }
                 .appRoutes()
-                // Kéo để làm mới: TabPage chạy việc này cùng lúc với các khối bên dưới (CenterBlocks, PancakeRefCard).
                 .refreshable { await load(force: true) }
                 .task(id: key) { await load() }
+                .sheet(item: $heroInfo) { info in InfoSheet(info: info) }
             }
         }
     }
 
-    /// Tiêu đề lớn theo phần đang xem (khung 02, 03, 04).
-    private var segmentTitle: String {
-        switch overviewSegment {
-        case "metrics": return "Số liệu theo kỳ"
-        case "pos": return "Tổng quan POS"
-        default: return "Tổng quan"
+    // MARK: - Block 1: MTPortfolioHero Toàn Công Ty + Link Đối Soát Chi Tiết POS
+
+    private var portfolioHeroBlock: some View {
+        let total = overview?.current.total
+        let prevTotal = overview?.compare?.total
+        let gInfo = hideMoney ? nil : MTSignalTier.growthInfo(current: total?.closedNet, previous: prevTotal?.closedNet)
+        let stats: [MTPortfolioStat] = [
+            MTPortfolioStat(
+                label: "Đơn chốt",
+                value: total.map { "\(Fmt.int($0.closedOrders)) đơn" } ?? "—"
+            ),
+            MTPortfolioStat(
+                label: "Giá trị TB",
+                value: hideMoney ? "•••" : (total?.averageOrder.map { Fmt.shortVnd($0) } ?? "—")
+            ),
+            MTPortfolioStat(
+                label: "Tỷ lệ hoàn",
+                value: Fmt.pct(total?.returnRatio),
+                tier: MTSignalTier.refund(total?.returnRatio)
+            ),
+        ]
+
+        return VStack(alignment: .leading, spacing: 8) {
+            MTPortfolioHero(
+                kicker: "Tổng doanh thu thực · Toàn công ty",
+                subtitle: ScopeText.text(period: period, pos: pos, product: product, granted: granted),
+                primaryValue: hideMoney ? "••• tr ₫" : (total.map { Fmt.shortVnd($0.closedNet) } ?? "—"),
+                growthTier: gInfo?.tier,
+                growthText: gInfo?.text,
+                sparkPoints: companySeries,
+                stats: stats,
+                onInfo: {
+                    heroInfo = InfoText(
+                        title: "Tổng doanh thu thực · Toàn công ty",
+                        body: "Tiền (sau giảm giá và quà tặng, không cộng phí ship) của các đơn chốt trong kỳ: đơn vào Chờ xác nhận lần đầu trong kỳ, xếp theo giờ vào Chờ xác nhận. Đơn đang huỷ không tính; đơn hoàn vẫn tính (tỷ lệ hoàn hiển thị riêng bên dưới theo chuẩn 4 cấp tín hiệu).\n\nPhạm vi: \(ScopeText.text(period: period, pos: pos, product: product, granted: granted))."
+                    )
+                }
+            )
+
+            NavigationLink(value: Route.overview) {
+                HStack(spacing: 8) {
+                    Image(systemName: "building.columns.fill")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Palette.mtBrandPrimary)
+                    Text("Đối soát Pancake & trạng thái đơn")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(Palette.mtTextSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 6)
+                    Text("Đối soát chi tiết POS")
+                        .font(.system(size: 12.5, weight: .bold))
+                        .foregroundStyle(Palette.accent)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(Palette.accent)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .cardSurface()
+                .contentShape(.rect(cornerRadius: MT.rCard))
+            }
+            .buttonStyle(.plain)
         }
     }
-    /// Giờ đồng bộ Pancake và cách tính từng bộ phận (như nút "i" trên web).
-    private func syncFootnote(_ sections: API.Sections) -> String {
-        let synced: String = sections.syncedAt.map { " · số Pancake đồng bộ \(Fmt.time($0))" } ?? ""
-        return "Chạm vào bộ phận để xem chi tiết\(synced)"
-    }
-    private func footnote(_ s: API.Sections) -> some View {
-        let definitions = CompanyDept.allCases.compactMap { dept -> String? in
-            let text = dept == .vandon ? CompanyDept.vanDonDefinition(VdBasis(s.sentBasis)) : s.definitions?[dept.definitionKey]
-            return text.map { "\(dept.title)\n\($0)" }
-        }.joined(separator: "\n\n")
-        return GroupTitle(title: "4 bộ phận", subtitle: syncFootnote(s), info: InfoText(title: "Cách tính 4 bộ phận", body: definitions))
+
+    // MARK: - Block 2: Tiêu đề 4 Bộ Phận Theo Luồng Kinh Doanh
+
+    private var funnelSectionHeader: some View {
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("4 BỘ PHẬN THEO LUỒNG KINH DOANH")
+                    .font(.system(size: 12, weight: .heavy))
+                    .tracking(0.5)
+                    .foregroundStyle(Palette.muted)
+                Text(syncFootnote(sections))
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+            }
+            Spacer(minLength: 6)
+            if let s = sections {
+                footnote(s)
+            }
+        }
+        .padding(.top, 2)
     }
 
-    /// Lần tải đầu (kỳ, POS, nhóm đơn nhớ từ lần mở trước, NavMemory) được tải trước lúc hộp Face ID đang hiện: đổi cách tải thì
-    /// sửa cả UnlockPrefetch.firstTabPaths.
-    /// force: kéo để làm mới / Thử lại. Không force (mở lại tab) mà số của đúng bộ lọc này chưa quá 60 giây thì không tải.
+    private func syncFootnote(_ sections: API.Sections?) -> String {
+        let synced: String = (sections?.syncedAt ?? overview?.syncedAt).map { " · đồng bộ \(Fmt.time($0))" } ?? ""
+        return "Marketing → Sale → CSKH → Vận đơn\(synced)"
+    }
+
+    private func footnote(_ s: API.Sections) -> some View {
+        let funnel: [CompanyDept] = [.mkt, .sale, .cskh, .vandon]
+        let definitions = funnel.compactMap { dept -> String? in
+            let text = dept == .vandon ? CompanyDept.vanDonDefinition(VdBasis(s.sentBasis)) : s.definitions?[dept.definitionKey]
+            return text.map { "\(dept.pageTitle)\n\($0)" }
+        }.joined(separator: "\n\n")
+        return InfoButton(InfoText(title: "Cách tính 4 bộ phận", body: definitions))
+    }
+
+    // MARK: - Block 3: Bảng Thị Phần Các Shop POS (Market Watchlist)
+
+    @ViewBuilder private var posWatchlistCard: some View {
+        if let rawPos = overview?.current.byPos, !rawPos.isEmpty {
+            let sortedPos = rawPos.sorted { $0.closedNet > $1.closedNet }
+            let totalPosNet = max(1, sortedPos.reduce(0) { $0 + $1.closedNet })
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("BẢNG THỊ PHẦN CÁC SHOP POS")
+                            .font(.system(size: 12, weight: .heavy))
+                            .tracking(0.5)
+                            .foregroundStyle(Palette.muted)
+                        Text("\(sortedPos.count) shop · Chạm để đối soát từng POS")
+                            .font(.system(size: 12, weight: .regular))
+                            .foregroundStyle(Palette.muted)
+                    }
+                    Spacer(minLength: 6)
+                    NavigationLink(value: Route.overview) {
+                        HStack(spacing: 3) {
+                            Text("Tất cả")
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .bold))
+                        }
+                        .font(.system(size: 12.5, weight: .bold))
+                        .foregroundStyle(Palette.accent)
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                VStack(spacing: 0) {
+                    ForEach(Array(sortedPos.enumerated()), id: \.element.posId) { idx, row in
+                        let closeRate = row.rate ?? row.shownRate
+                        let tier = MTSignalTier.saleClose(closeRate) ?? .strong
+                        let pts = posSeries(for: row.posId)
+
+                        NavigationLink(value: Route.overviewPos(row.posId)) {
+                            HStack(alignment: .center, spacing: 10) {
+                                PosBadge(id: row.posId, size: 32)
+
+                                VStack(alignment: .leading, spacing: 2.5) {
+                                    Text(PosBreakdown.short[row.posId] ?? row.posId)
+                                        .font(.system(size: 14.5, weight: .bold))
+                                        .foregroundStyle(Palette.ink)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                    Text("Tỷ trọng \(Fmt.pct0(row.closedNet / totalPosNet * 100)) · \(Fmt.int(row.closedOrders)) đơn")
+                                        .font(.system(size: 11.5, weight: .medium))
+                                        .foregroundStyle(Palette.muted)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.75)
+                                }
+
+                                Spacer(minLength: 4)
+
+                                MTSparkline(points: pts, color: tier.color, showArea: false, lineWidth: 1.9, showEndDot: true)
+                                    .frame(width: 56, height: 22)
+
+                                VStack(alignment: .trailing, spacing: 4) {
+                                    Text(hideMoney ? "•••" : Fmt.shortVnd(row.closedNet))
+                                        .font(.system(size: 14.5, weight: .bold, design: .rounded))
+                                        .monospacedDigit()
+                                        .foregroundStyle(Palette.ink)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.7)
+                                    MTSignalPill(tier: tier, text: "Chốt \(Fmt.pct0(closeRate))", showTierName: false)
+                                }
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 11.5)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+
+                        if idx < sortedPos.count - 1 {
+                            Divider().padding(.leading, 56)
+                        }
+                    }
+                }
+                .cardSurface()
+                .environment(\.thinking, loading && overview != nil)
+            }
+            .padding(.top, 2)
+        }
+    }
+
+    // MARK: - Tải song song 3 nguồn (Overview + Sections + Marketing Analytics)
+
     @MainActor private func load(force: Bool = false) async {
         let k = key
-        if !force, sections != nil, dataKey == k, let age = fresh.age(k) { LoadTrace.skip("tong-quan", age: age); return }
+        if !force, sections != nil, overview != nil, dataKey == k, let age = fresh.age(k) {
+            LoadTrace.skip("tong-quan", age: age)
+            return
+        }
         gen += 1; let g = gen
         loading = true; defer { if g == gen { loading = false } }
         let r = period.range, p = pos, prod = product, posIds = pos.isEmpty ? [] : [pos]
+        let newFilter = dataKey != k
         let wantMkt = auth.me?.canView("mkt-roas") ?? false
-        let trace = LoadTrace("tong-quan", requests: wantMkt ? 2 : 1)
-        // Hai nguồn tải cùng lúc: bảng Sale, CSKH, Vận đơn hiện ngay, không chờ số Marketing.
-        async let mReq = attempt(wantMkt, trace) { try await API.mktAnalytics(start: r.0, end: r.1, posIds: posIds, marketerId: nil, teamId: nil, product: nil) }
-        var ok = false
-        do {
-            let s = try await trace.run { try await API.sections(start: r.0, end: r.1, posIds: posIds, product: prod) }
-            // Kéo làm mới không bị huỷ khi đổi kỳ / POS: số của bộ lọc cũ không được ghi đè bộ lọc mới.
-            if !Task.isCancelled, k == key {
-                if dataKey != k { mkt = nil }   // không để số MKT của bộ lọc khác nằm dưới bộ lọc mới
-                sections = s; dataKey = k; dataPos = p; error = nil; ok = true
+        let trace = LoadTrace("tong-quan", requests: wantMkt ? 3 : 2)
+
+        async let oReq = attempt(true, trace) {
+            try await API.overview(start: r.0, end: r.1, posIds: posIds, groupBy: "day", team: "all", compare: "previous", product: prod)
+        }
+        async let sReq = attempt(true, trace) {
+            try await API.sections(start: r.0, end: r.1, posIds: posIds, product: prod)
+        }
+        async let mReq = attempt(wantMkt, trace) {
+            try await API.mktAnalytics(start: r.0, end: r.1, posIds: posIds, marketerId: nil, teamId: nil, product: nil)
+        }
+
+        let (oRes, sRes) = await (oReq, sReq)
+        if !Task.isCancelled, g == gen, k == key {
+            if newFilter { mkt = nil }
+            var anyOk = false
+            var firstError: Error? = nil
+
+            switch oRes {
+            case .success(let o)?:
+                overview = o
+                anyOk = true
+            case .failure(let e)?:
+                firstError = firstError ?? e
+                if newFilter { overview = nil }
+            case nil:
+                break
+            }
+
+            switch sRes {
+            case .success(let s)?:
+                sections = s
+                anyOk = true
+            case .failure(let e)?:
+                firstError = firstError ?? e
+                if newFilter { sections = nil }
+            case nil:
+                break
+            }
+
+            if anyOk {
+                dataKey = k
+                dataPos = p
                 LaunchClock.mark("so-dau-tien")
+            } else if newFilter {
+                dataPos = ""
             }
-        } catch {
-            if !Task.isCancelled, k == key {
-                if let text = LoadError.text(error) { self.error = text }
-                if dataKey != k { sections = nil; mkt = nil; dataPos = "" }
+
+            if let firstError {
+                if let text = LoadError.text(firstError) { self.error = text }
                 fresh.clear()
+            } else {
+                self.error = nil
             }
         }
-        let m = await mReq
-        trace.end(cancelled: Task.isCancelled || k != key)
-        guard ok, !Task.isCancelled, k == key else { return }
-        switch m {
-        case .success(let v)?: mkt = v
-        case .failure?: break   // lỗi khi làm mới cùng bộ lọc: giữ số MKT đang hiện; bộ lọc mới thì bảng MKT dùng số của bảng chung
-        case nil: mkt = nil
+
+        let mRes = await mReq
+        trace.end(cancelled: Task.isCancelled || g != gen || k != key)
+        guard !Task.isCancelled, g == gen, k == key else { return }
+
+        switch mRes {
+        case .success(let v)?:
+            mkt = v
+        case .failure?:
+            if newFilter { mkt = nil }
+        case nil:
+            mkt = nil
         }
-        fresh.stamp(k)
+
+        if self.error == nil, overview != nil, sections != nil {
+            fresh.stamp(k)
+        }
     }
 }
 
@@ -186,6 +454,7 @@ struct Spark: View {
 // MARK: Tổng quan POS (ảnh 2)
 
 struct OverviewView: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     @Environment(AuthModel.self) private var auth
     @State private var preset: Period
     var initialPos: String? = nil
@@ -203,6 +472,7 @@ struct OverviewView: View {
     }
     @State private var data: API.Overview?
     @State private var hourly: [API.Shift.Hour] = []
+    @State private var hourlyFailed = false
     @State private var error: String?
     @State private var explain: MetricExplain?
     @State private var pushed: OrderQuery?
@@ -236,21 +506,32 @@ struct OverviewView: View {
                 ChildHeader(title: "Theo POS")
                 ScopeFilterPill(period: $preset, pos: Binding(get: { pos ?? "" }, set: { pos = $0.isEmpty ? nil : $0 }))
                 if let error, data == nil { StateView(error: error) { await load() } }
+                else if let error, data != nil { StateView(error: error, compact: true) { await load() } }
                 if refFirst { PancakeRefCard(start: range.0, end: range.1, posIds: posIds) }
                 if let t = data?.current.total {
                     let p = data?.compare?.total
                     let rec = reconcile(t, data?.current.reconcile)
+                    let maxPosNet = max(1, data?.current.byPos.map(\.closedNet).max() ?? 1)
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Doanh thu theo POS").font(.headline).foregroundStyle(Palette.heroInk)
                         OverviewMoney(money: t.closedNet, onHero: true).loadingPlaceholder(loading)
-                        if let delta = Fmt.delta(t.closedNet, p?.closedNet) { DeltaPill(delta, onHero: true) }
-                        HStack(alignment: .bottom, spacing: 10) {
+                        if !hideMoney, let delta = Fmt.delta(t.closedNet, p?.closedNet) { DeltaPill(delta, onHero: true) }
+                        HStack(alignment: .bottom, spacing: 8) {
                             ForEach(data?.current.byPos ?? [], id: \.posId) { row in
                                 Button { pos = row.posId } label: {
-                                    VStack(spacing: 8) {
-                                        Text(Fmt.shortMoney(row.closedNet)).font(.caption.weight(.bold))
-                                        ColumnBar(height: 100 * row.closedNet / max(1, data?.current.byPos.map(\.closedNet).max() ?? 1), tint: PosInfo.color(row.posId))
-                                        Text(PosBreakdown.short[row.posId] ?? row.posId).font(.caption).foregroundStyle(Palette.heroMuted)
+                                    VStack(spacing: 6) {
+                                        Text(hideMoney ? "•••" : Fmt.shortMoney(row.closedNet))
+                                            .font(.caption.weight(.bold))
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.65)
+                                            .frame(height: 16)
+                                        ColumnBar(height: 100 * row.closedNet / maxPosNet, tint: PosInfo.color(row.posId))
+                                        Text(PosBreakdown.short[row.posId] ?? row.posId)
+                                            .font(.caption)
+                                            .foregroundStyle(Palette.heroMuted)
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.65)
+                                            .frame(height: 16)
                                     }.frame(maxWidth: .infinity)
                                 }.buttonStyle(.plain)
                             }
@@ -259,8 +540,8 @@ struct OverviewView: View {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                         Button { explain = MetricExplain(title: "Tổng đơn hàng", value: Fmt.int(t.orders), definition: "Số đơn được tạo trong kỳ (theo ngày tạo), không tính đơn đã xóa.", period: periodLabel, previous: p.map { ("Kỳ trước", Fmt.int($0.orders)) }, count: canList ? Int(t.orders) : nil, query: canList ? q("", "created", "Đơn tạo") : nil) } label: {
                             KpiCard(icon: "ic_m_orders", tint: .good, label: "Tổng đơn hàng", value: Fmt.int(t.orders), delta: Fmt.delta(t.orders, p?.orders)) }
-                        Button { explain = MetricExplain(title: "Doanh thu đơn chốt", value: Fmt.money(t.closedNet), definition: "Tiền (sau giảm giá và quà, không cộng phí ship) của các đơn chốt trong kỳ: đơn vào Chờ xác nhận lần đầu trong kỳ, xếp theo giờ vào Chờ xác nhận. Đơn đang huỷ không tính, đơn hoàn vẫn tính. Chỉ tính người bán có hậu tố SALE, CSKH, MKT (đơn chưa gắn người bán vẫn tính). Cùng số với ô \"Doanh thu đơn chốt\" ở Tổng quan POS trên web.", period: periodLabel, previous: p.map { ("Kỳ trước", Fmt.money($0.closedNet)) }, reconcile: rec) } label: {
-                            KpiCard(icon: "ic_m_revenue", tint: Palette.teal, label: "Doanh thu đơn chốt", value: Fmt.vnd(t.closedNet), delta: Fmt.delta(t.closedNet, p?.closedNet), money: t.closedNet) }
+                        Button { explain = MetricExplain(title: "Doanh thu đơn chốt", value: hideMoney ? "••••••" : Fmt.money(t.closedNet), definition: "Tiền (sau giảm giá và quà, không cộng phí ship) của các đơn chốt trong kỳ: đơn vào Chờ xác nhận lần đầu trong kỳ, xếp theo giờ vào Chờ xác nhận. Đơn đang huỷ không tính, đơn hoàn vẫn tính. Chỉ tính người bán có hậu tố SALE, CSKH, MKT (đơn chưa gắn người bán vẫn tính). Cùng số với ô \"Doanh thu đơn chốt\" ở Tổng quan POS trên web.", period: periodLabel, previous: p.map { ("Kỳ trước", hideMoney ? "••••••" : Fmt.money($0.closedNet)) }, reconcile: rec) } label: {
+                            KpiCard(icon: "ic_m_revenue", tint: Palette.teal, label: "Doanh thu đơn chốt", value: hideMoney ? "••• tr ₫" : Fmt.vnd(t.closedNet), delta: hideMoney ? nil : Fmt.delta(t.closedNet, p?.closedNet), money: t.closedNet) }
                         Button { explain = MetricExplain(title: "Tỷ lệ chốt", value: Fmt.pct(t.shownRate), definition: "\(MetricPrefs.shared.rateHint).\n\(t.rateFrac).\nĐổi ở Thêm → Cách tính.", period: periodLabel, previous: p.map { ("Kỳ trước", Fmt.pct($0.shownRate)) }) } label: {
                             KpiCard(icon: "ic_m_rate", tint: Palette.mtRolePurpleInk, label: "Tỷ lệ chốt", value: Fmt.pct(t.shownRate), delta: (t.shownRate != nil && p?.shownRate != nil) ? Fmt.points(t.shownRate! - p!.shownRate!) : nil, deltaGood: (t.shownRate ?? 0) >= (p?.shownRate ?? 0), note: t.rateFrac) }
                         Button { explain = MetricExplain(title: "Khách mua hàng", value: Fmt.int(t.customers ?? 0), definition: "Số SĐT khác nhau có đơn tạo trong kỳ. Trong đó \(Fmt.int(t.closedCustomers ?? 0)) SĐT có đơn chốt.", period: periodLabel, previous: p.map { ("Kỳ trước", Fmt.int($0.customers ?? 0)) }, count: canList ? Int(t.orders) : nil, query: canList ? q("", "created", "Đơn tạo") : nil) } label: {
@@ -271,14 +552,22 @@ struct OverviewView: View {
                     if !refFirst { PancakeRefCard(start: range.0, end: range.1, posIds: posIds) }
                     Panel {
                         HStack { Text("Xu hướng doanh thu").font(.title3.weight(.bold)); Spacer(); Hint(text: range.0 == range.1 ? "Theo giờ" : "Theo ngày") }
-                        if range.0 == range.1 {
-                            if hourly.isEmpty { Text("Chưa có đơn chốt trong ngày.").font(.caption).foregroundStyle(Color.inkSoft) }
-                            else { LineChart(points: hourlyPoints) }
+                        if hideMoney {
+                            Text("Đã ẩn biểu đồ doanh thu.").font(.caption).foregroundStyle(Color.inkSoft)
+                        } else if range.0 == range.1 {
+                            if hourlyFailed {
+                                StateView(error: "Chưa tải được doanh thu theo giờ.", compact: true) { await load() }
+                            } else if hourly.isEmpty {
+                                Text("Chưa có đơn chốt trong ngày.").font(.caption).foregroundStyle(Color.inkSoft)
+                            } else {
+                                LineChart(points: hourlyPoints)
+                            }
                         } else if let s = data?.current.series { LineChart(points: byDay(s)) }
                     }
                     Panel {
                         HStack { Text("Trạng thái đơn hàng").font(.title3.weight(.bold)); Spacer(); Hint(text: "Đơn tạo trong kỳ") }
-                        if StatusStrip.items.reduce(0.0, { $0 + (t.groups[$1.0]?.orders ?? 0) }) == t.orders {
+                        let statusSum = StatusStrip.items.reduce(0.0) { $0 + (t.groups[$1.0]?.orders ?? 0) }
+                        if abs(statusSum - t.orders) <= 1 {
                             SplitBar(parts: StatusStrip.items.map { ($0.1, t.groups[$0.0]?.orders ?? 0, Fmt.int(t.groups[$0.0]?.orders ?? 0), $0.2) })
                         }
                         VStack(spacing: 8) {
@@ -309,7 +598,10 @@ struct OverviewView: View {
     private func reconcile(_ t: API.Metrics, _ r: API.Reconcile?) -> (ok: Bool, text: String)? {
         guard let r else { return nil }
         let ok = Int(t.closedOrders - r.orders) == 0 && abs(t.closedNet - r.net) < 1000
-        return ok ? (true, "Khớp với đơn gốc: \(Fmt.int(r.orders)) đơn · \(Fmt.money(r.net)).") : (false, "Lệch: bảng số liệu \(Fmt.int(t.closedOrders)) / \(Fmt.money(t.closedNet)); đơn gốc \(Fmt.int(r.orders)) / \(Fmt.money(r.net)). Kéo để làm mới.")
+        let fmtMoney = { (v: Double) in hideMoney ? "••••••" : Fmt.money(v) }
+        return ok
+            ? (true, "Khớp với đơn gốc: \(Fmt.int(r.orders)) đơn · \(fmtMoney(r.net)).")
+            : (false, "Lệch: bảng số liệu \(Fmt.int(t.closedOrders)) / \(fmtMoney(t.closedNet)); đơn gốc \(Fmt.int(r.orders)) / \(fmtMoney(r.net)). Kéo để làm mới.")
     }
     @MainActor private func load() async {
         loading = true; defer { loading = false }
@@ -323,7 +615,19 @@ struct OverviewView: View {
         } catch {
             if let text = LoadError.text(error) { self.error = text }
         }
-        if let h = await hReq { hourly = (try? h.get())?.hourly ?? [] }
+        if let h = await hReq {
+            switch h {
+            case .success(let s):
+                hourly = s.hourly
+                hourlyFailed = false
+            case .failure:
+                hourly = []
+                hourlyFailed = true
+            }
+        } else {
+            hourly = []
+            hourlyFailed = false
+        }
         trace.end(cancelled: Task.isCancelled)
     }
 }
@@ -333,6 +637,7 @@ struct OverviewView: View {
 
 struct CenterBlocks: View {
     @Environment(SyncStatus.self) private var sync
+    @Environment(AuthModel.self) private var auth: AuthModel?
     @Environment(AppNav.self) private var nav: AppNav?
     private var applied: HrUnit? { HrUnit.applies(nav?.hrUnit, to: team) }
     @State private var teamError: String?
@@ -400,6 +705,7 @@ struct CenterBlocks: View {
         return .good
     }
     private func purchasedSummary(net: Double?, count: Double) -> String {
+        if hideMoney { return "Đã mua ••• tr ₫" }
         let average: String
         if let net, count > 0 { average = " · TB \(Fmt.shortMoney(net / count))/khách" }
         else { average = "" }
@@ -422,14 +728,14 @@ struct CenterBlocks: View {
                 if let series = report.current.series, !series.isEmpty {
                     Panel {
                         Text("Trong kỳ").mtFont(.cardHeader)
-                        MTTrendChart(points: chartPoints(series), height: 150, value: { Fmt.shortVnd($0) }, scope: ScopeText.text(period: period, pos: nil) + filterSuffix)
+                        MTTrendChart(points: chartPoints(series), height: 150, value: { hideMoney ? "•••" : Fmt.shortVnd($0) }, scope: ScopeText.text(period: period, pos: nil) + filterSuffix)
                     }
                 }
                 if applied != nil { Text("Số theo team đang chọn.").font(.caption).foregroundStyle(Palette.muted) }
             } else if let failText {
                 StateView(error: failText) { await load(force: true) }
             } else { StateView(loading: "Đang tải số theo POS…") }
-        }
+        } else {
         VStack(alignment: .leading, spacing: MT.cardGap) {
         HrTeamNotice(applies: applied != nil, deptLabel: departmentLabel)
         // Neo "center" cho lượt tự xem (cuộn tới đầu phần Số liệu & KH).
@@ -473,8 +779,9 @@ struct CenterBlocks: View {
         if let t = report?.current.total {
             Panel {
                 HStack { Text("Trạng thái đơn").font(.title3.weight(.bold)); Spacer(); Hint(text: "Đơn tạo trong kỳ · lúc đồng bộ") }
+                let statusSum = StatusStrip.items.reduce(0.0) { $0 + (t.groups[$1.0]?.orders ?? 0) }
                 HStack(spacing: 14) {
-                    if StatusStrip.items.reduce(0.0, { $0 + (t.groups[$1.0]?.orders ?? 0) }) == t.orders {
+                    if abs(statusSum - t.orders) <= 1 {
                         OverviewStatusRing(parts: StatusStrip.items.map { ($0.1, t.groups[$0.0]?.orders ?? 0, $0.2) }, center: Fmt.int(t.orders))
                     } else {
                         Text(Fmt.int(t.orders)).font(.system(.title, design: .rounded, weight: .heavy)).monospacedDigit()
@@ -538,7 +845,7 @@ struct CenterBlocks: View {
             if applied != nil { Text("Mua lại & data chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                 MiniCell(label: "Tỷ lệ mua lại (trọn đời)", value: repurchaseRate)
-                MiniCell(label: "Doanh thu mua lại", value: repurchase.map { Fmt.shortMoney($0.summary.repurchase.net) } ?? "—")
+                MiniCell(label: "Doanh thu mua lại", value: repurchase.map { hideMoney ? "••• tr ₫" : Fmt.shortMoney($0.summary.repurchase.net) } ?? "—")
                 MiniCell(label: "Đơn mua lại", value: repurchase.map { Fmt.int($0.summary.repurchase.orders) } ?? "—")
                 MiniCell(label: "Khách mua lại", value: repurchase.map { Fmt.int($0.summary.repurchase.customers) } ?? "—")
                 MiniCell(label: "Data được cấp", value: batches == nil ? "—" : Fmt.int(batchTotals.0))
@@ -560,7 +867,7 @@ struct CenterBlocks: View {
                     NavigationLink(value: Route.page("customers")) { MiniCell(label: "Thân thiết", value: Fmt.int(seg["loyal"] ?? 0)) }
                     NavigationLink(value: Route.page("dormant")) { MiniCell(label: "Nguy cơ rời bỏ", value: Fmt.int(seg["risk"] ?? 0)) }
                     NavigationLink(value: Route.page("dormant")) { MiniCell(label: "Lâu chưa mua (>90)", value: Fmt.int(seg["dormant"] ?? 0)) }
-                    NavigationLink(value: Route.page("customers")) { MiniCell(label: "Tổng chi tiêu", value: Fmt.shortMoney(seg["ltvTotal"] ?? 0)) }
+                    NavigationLink(value: Route.page("customers")) { MiniCell(label: "Tổng chi tiêu", value: hideMoney ? "••• tr ₫" : Fmt.shortMoney(seg["ltvTotal"] ?? 0)) }
                 }.buttonStyle(.plain)
             }
             Panel {
@@ -583,15 +890,11 @@ struct CenterBlocks: View {
             }
         }
         }
-        .frame(height: overviewSegment == "pos" ? 0 : nil, alignment: .top)
-        .clipped().opacity(overviewSegment == "pos" ? 0 : 1)
-        .allowsHitTesting(overviewSegment != "pos")
-        .accessibilityHidden(overviewSegment == "pos")
         }
-        Color.clear.frame(height: 0)
-            .task(id: key) { await load() }
-            // Kéo để làm mới trang chứa khối này: 8 nguồn tải lại cùng lúc với số của trang.
-            .pullToReload { await load(force: true) }
+        }
+        .task(id: key) { await load() }
+        // Kéo để làm mới trang chứa khối này: 8 nguồn tải lại cùng lúc với số của trang.
+        .pullToReload { await load(force: true) }
     }
     private var shiftName: String { ["morning": "ca sáng", "afternoon": "ca chiều", "evening": "ca tối", "day": "cả ngày"][shift?.shift ?? ""] ?? "ca hiện tại" }
     private func money(_ v: Double) -> String { hideMoney ? "••• tr ₫" : Fmt.shortVnd(v) }
@@ -611,7 +914,7 @@ struct CenterBlocks: View {
                     Text(money(t.closedNet)).mtFont(.heroNumber).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.6)
                         .loadingPlaceholder(loading)
                     if let series = report?.current.series, !series.isEmpty {
-                        MTTrendChart(points: chartPoints(series), height: 140, value: { Fmt.shortVnd($0) }, scope: ScopeText.text(period: period, pos: nil) + filterSuffix)
+                        MTTrendChart(points: chartPoints(series), height: 140, value: { hideMoney ? "•••" : Fmt.shortVnd($0) }, scope: ScopeText.text(period: period, pos: nil) + filterSuffix)
                     }
                 }.contentShape(.rect)
             }.buttonStyle(.plain)
@@ -638,20 +941,39 @@ struct CenterBlocks: View {
     }
 
     /// Khung 03: thẻ "Mục tiêu tháng": Đã đạt / Mục tiêu, thanh, mốc cần đạt tới hôm nay. Mục tiêu là KPI tháng theo POS (Cấu hình).
-    private func goalCard(_ t: API.Metrics) -> some View {
+    @ViewBuilder private func goalCard(_ t: API.Metrics) -> some View {
         let goal = (targets?.items ?? []).filter { $0.scope == "pos" && (pos.isEmpty || $0.refId == pos) }.reduce(0.0) { $0 + $1.revenue }
+        let isMonth = period == .month
         let ym = String(r.1.prefix(7))
         let day = Double(Int(r.1.suffix(2)) ?? 1), dim = Double(Int(VNDate.monthEnd(ym).suffix(2)) ?? 30)
-        let pct = goal > 0 ? t.closedNet / goal * 100 : nil
-        return NavigationLink(value: Route.page("cskh-kpi")) {
-            VStack(alignment: .leading, spacing: MT.cellGap) {
-                HStack {
-                    Text("Mục tiêu tháng · POS").mtFont(.cardHeader).foregroundStyle(Palette.ink)
-                    Spacer(minLength: 6)
-                    HStack(spacing: 2) { Text("Xem KPI"); Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)) }
+        let pct = isMonth && goal > 0 ? t.closedNet / goal * 100 : nil
+        let targetInfo: (route: Route, label: String)? = {
+            guard let me = auth?.me else { return nil }
+            if goal == 0, me.canView("config") { return (.page("config"), "Đặt mục tiêu") }
+            if me.canView("sale-kpi") { return (.page("sale-kpi"), "Xem KPI") }
+            if me.canView("config") { return (.page("config"), "Cấu hình") }
+            return nil
+        }()
+        let card = VStack(alignment: .leading, spacing: MT.cellGap) {
+            HStack {
+                Text("Mục tiêu tháng · POS").mtFont(.cardHeader).foregroundStyle(Palette.ink)
+                Spacer(minLength: 6)
+                if let targetInfo {
+                    HStack(spacing: 2) { Text(targetInfo.label); Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)) }
                         .mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.accent)
                 }
-                VStack(alignment: .leading, spacing: 6) {
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                if !isMonth {
+                    if goal > 0 {
+                        Text("Chọn kỳ Tháng này để so tiến độ mục tiêu tháng (\(money(goal)))")
+                            .mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text("Chưa đặt mục tiêu tháng (Cấu hình → Mục tiêu tháng)")
+                            .mtFont(.caption).foregroundStyle(Palette.muted)
+                    }
+                } else {
                     HStack {
                         Text("Đã đạt / Mục tiêu").mtFont(.caption).foregroundStyle(Palette.muted)
                         Spacer(minLength: 6)
@@ -665,10 +987,16 @@ struct CenterBlocks: View {
                         Text("Chưa đặt mục tiêu (Cấu hình → Mục tiêu tháng)").mtFont(.caption).foregroundStyle(Palette.muted)
                     }
                 }
-                .padding(10).background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
             }
-            .padding(MT.cardPad).frame(maxWidth: .infinity, alignment: .leading).cardSurface()
-        }.buttonStyle(.plain)
+            .padding(10).frame(maxWidth: .infinity, alignment: .leading).background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
+        }
+        .padding(MT.cardPad).frame(maxWidth: .infinity, alignment: .leading).cardSurface()
+
+        if let targetInfo {
+            NavigationLink(value: targetInfo.route) { card }.buttonStyle(.plain)
+        } else {
+            card
+        }
     }
 
     /// Khung 04: hero "DOANH THU THEO POS": badge so kỳ trước, số lớn, mỗi POS một hàng "POS · chốt / đơn … tiền".
@@ -716,11 +1044,11 @@ struct CenterBlocks: View {
         loading = true; defer { if g == gen { loading = false } }
         let r = self.r, ids = posIds, tm = team, prod = product, unit = applied
         let today = VNDate.string(.now), trendStart = VNDate.string(VNDate.add(-29)), month = String(r.1.prefix(7))
-        let wantCustomers = customers == nil
-        let trace = LoadTrace("trung-tam", requests: wantCustomers ? 8 : 7)
         let newFilter = dataKey != k
+        let wantCustomers = customers == nil || newFilter || force
+        let trace = LoadTrace("trung-tam", requests: wantCustomers ? 8 : 7)
         teamError = nil
-        if newFilter { report = nil; trend = nil }
+        if newFilter { report = nil; trend = nil; customers = nil }
         var errors: [Error] = []
         func take<T>(_ res: Result<T, Error>?, _ set: (T?) -> Void) {
             switch res {

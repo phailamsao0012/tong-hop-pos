@@ -12,6 +12,7 @@ struct LoginShell<Content: View>: View {
     let content: Content
     var themed: Bool
     @Environment(IntroState.self) private var intro
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(mood: MascotMood, gaze: CGPoint = .zero, shake: Int = 0, themed: Bool = false, @ViewBuilder content: () -> Content) {
         self.mood = mood; self.gaze = gaze; self.shake = shake; self.content = content()
@@ -26,19 +27,22 @@ struct LoginShell<Content: View>: View {
             else if shown { LoginBackdrop() } else { Color(hex: 0x071a14).ignoresSafeArea() }
             if shown {
                 GeometryReader { g in
+                    let topSpace = min(156, max(88, g.size.height * 0.19))
+                    let mascotWidth = (topSpace * (230.0 / 176.0)).rounded()
+                    let innerTop = (topSpace * (62.0 / 176.0)).rounded()
                     ScrollView {
-                        // Linh vật đứng trên mép thẻ và rung cùng thẻ khi sai (như .den-card.is-shake của web).
+                        // Linh vật đứng trên mép thẻ và rung cùng thẻ khi sai (như .den-card.is-shake của web); co giãn theo chiều cao màn hình.
                         ZStack(alignment: .top) {
                             VStack(spacing: 14) { content }
                                 .frame(maxWidth: .infinity)
-                                .padding(.top, 62).padding(.horizontal, 18).padding(.bottom, 20)
+                                .padding(.top, innerTop).padding(.horizontal, 18).padding(.bottom, 20)
                                 .background(card)
                                 .frame(maxWidth: 420)
-                                .padding(.top, 176)
-                            PoppingMascot(mood: mood, gaze: gaze)
+                                .padding(.top, topSpace)
+                            PoppingMascot(mood: mood, gaze: gaze, width: mascotWidth)
                         }
                         .modifier(CardShake(phase: CGFloat(shake)))
-                        .animation(.linear(duration: 0.45), value: shake)
+                        .animation(reduceMotion ? nil : .linear(duration: 0.45), value: shake)
                         .padding(.horizontal, 16).padding(.vertical, 12)
                         .frame(maxWidth: .infinity, minHeight: g.size.height)
                     }
@@ -48,7 +52,7 @@ struct LoginShell<Content: View>: View {
                 .transition(.modifier(active: RiseIn(on: false), identity: RiseIn(on: true)))
             }
         }
-        .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 1), value: shown)
+        .animation(reduceMotion ? nil : .timingCurve(0.16, 1, 0.3, 1, duration: 1), value: shown)
         .preferredColorScheme(themed ? nil : .dark)
     }
 
@@ -71,17 +75,21 @@ struct LoginShell<Content: View>: View {
 private struct PoppingMascot: View {
     let mood: MascotMood
     let gaze: CGPoint
+    var width: CGFloat = 230
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var popped = false
     var body: some View {
         MegatechMascot(mood: mood, gaze: gaze)
-            .frame(width: 230)
+            .frame(width: width)
             .shadow(color: Color(hex: 0x020e09).opacity(0.55), radius: 13, y: 18)
             .scaleEffect(popped || still ? 1 : 0.9, anchor: .bottom)
             .offset(y: popped || still ? 0 : 46)
             .opacity(popped || still ? 1 : 0)
             .allowsHitTesting(false)
-            .onAppear { withAnimation(.timingCurve(0.2, 0.9, 0.25, 1.25, duration: 0.8)) { popped = true } }
+            .onAppear {
+                if still { popped = true }
+                else { withAnimation(.timingCurve(0.2, 0.9, 0.25, 1.25, duration: 0.8)) { popped = true } }
+            }
     }
 }
 
@@ -120,6 +128,7 @@ struct CardShake: GeometryEffect {
 /// thay phiên giáng trọn từ trên xuống, chập chờn rồi tắt dần, chạy liên tục (LoginBolts). Giảm chuyển động: nền tĩnh, không chớp.
 struct LoginBackdrop: View {
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.scenePhase) private var scenePhase
     @State private var born = Date.now
 
     private static let boltMain = SVGPath.path("M38 0L30 46L41 58L22 112L34 122L14 186L27 196L8 300")
@@ -130,8 +139,9 @@ struct LoginBackdrop: View {
     ]
 
     var body: some View {
-        // Chỉ tia chớp vẽ lại mỗi khung hình; nền, sao, vạch dọc vẽ một lần rồi đổi độ mờ.
-        TimelineView(.animation(minimumInterval: FrameCap.interval, paused: still)) { tl in
+        // Chỉ tia chớp vẽ lại mỗi khung hình; tạm dừng khi giảm chuyển động hoặc app không active.
+        let paused = still || scenePhase != .active
+        TimelineView(.animation(minimumInterval: FrameCap.interval, paused: paused)) { tl in
             let t = still ? -1 : tl.date.timeIntervalSince(born)
             ZStack {
                 BackdropSky()

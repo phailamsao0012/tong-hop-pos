@@ -11,7 +11,7 @@ struct LoginView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var typeSize
     enum Mode: Equatable { case welcome, form, code, approve, signup }
-    @State private var mode: Mode = .form
+    @State private var mode: Mode = SessionStore.hasSession ? .welcome : .form
     @State private var email = ""
     @State private var password = ""
     @State private var remember = true
@@ -19,11 +19,12 @@ struct LoginView: View {
     @State private var step: API.LoginStep?
     @State private var busy = false
     @State private var error: String?
-    @State private var lastEmail: String?
-    @State private var saved = false
+    @State private var lastEmail: String? = SessionStore.lastEmail
+    @State private var saved: Bool = SessionStore.hasSession
     @State private var pollStatus = "pending"
     @State private var remaining = 0
     @State private var showPassword = false
+    @State private var showForgotPassword = false
     @State private var feel: MascotMood?
     @State private var unlockTyping = false
     @State private var shakes = 0
@@ -34,13 +35,13 @@ struct LoginView: View {
     @FocusState private var focus: Field?
     enum Field { case email, password, code }
 
-    private static let lime = Color.mtBrandPrimary, limeInk = Palette.onFill, mint = Color.mtTextSecondary
+    private static let lime = Brand.lime, limeInk = Brand.limeInk, mint = Brand.mint, danger = Color(hex: 0xffb4a8)
     private var responsiveLayout: AnyLayout {
         typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
     }
 
     var body: some View {
-        LoginShell(mood: mood, gaze: gaze, shake: shakes, themed: mode != .welcome) {
+        LoginShell(mood: mood, gaze: gaze, shake: shakes, themed: false) {
             header.padding(.bottom, 4)
             switch mode {
             case .welcome: welcome
@@ -50,21 +51,44 @@ struct LoginView: View {
             case .signup: SignupForm(busy: busy, submit: { n, e, p in await signup(name: n, email: e, password: p) }, back: { back() })
             }
             if let error, mode != .code {
-                Label(error, systemImage: "exclamationmark.triangle.fill").mtFont(.cardHeader).foregroundStyle(Color.mtDangerInk)
+                Label(error, systemImage: "exclamationmark.triangle.fill").mtFont(.cardHeader).foregroundStyle(Self.danger)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if mode == .welcome || mode == .form {
+            if mode == .welcome || mode == .form || mode == .signup {
+                #if DEBUG
+                Button {
+                    Task { await DemoMode.enter(auth: auth, intro: intro, appLock: lock) }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "sparkles")
+                        Text("Xem thử giao diện V3 (Dữ liệu mẫu)")
+                    }
+                    .font(.system(size: 13.5, weight: .bold))
+                    .foregroundStyle(Color(hex: 0x22D3EE))
+                    .padding(.vertical, 11)
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(Color(hex: 0x22D3EE).opacity(0.14), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .overlay { RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color(hex: 0x22D3EE).opacity(0.45), lineWidth: 1) }
+                }
+                .buttonStyle(.plain)
+                #endif
                 Link("Chính sách bảo mật", destination: API.privacyURL).mtFont(.caption).underline().foregroundStyle(Self.mint).frame(maxWidth: .infinity)
             }
         }
         .onAppear {
-            lastEmail = SessionStore.lastEmail; saved = SessionStore.hasSession
-            if email.isEmpty { email = lastEmail ?? "" }
+            lastEmail = SessionStore.lastEmail
+            saved = SessionStore.hasSession
             if let n = auth.notice { error = n }
             mode = saved ? .welcome : .form
         }
         // Linh vật buồn + thẻ rung chỉ khi người dùng vừa làm sai, không phải khi mở màn có sẵn lời nhắn (phiên hết hạn).
         .onChange(of: error) { _, e in if let e, e != auth.notice { upset() } }
+        .alert("Quên mật khẩu?", isPresented: $showForgotPassword) {
+            Button("Đã hiểu", role: .cancel) {}
+        } message: {
+            Text("Liên hệ Chủ hệ thống hoặc Quản trị viên MEGATECH để được cấp lại mật khẩu mới. Nếu bạn đang đăng nhập trên một thiết bị khác, vào Thêm › Bảo mật tài khoản › Đổi mật khẩu.")
+        }
     }
 
     // MARK: Linh vật
@@ -94,16 +118,16 @@ struct LoginView: View {
     // MARK: Phần đầu: tiêu đề + email đã che
     @ViewBuilder private var header: some View {
         VStack(spacing: 6) {
-            Text(title).font(.title.bold()).foregroundStyle(Color.mtTextPrimary)
+            LoginTitle(text: title, size: 30)
             if mode == .welcome || mode == .form {
-                Text(lastEmail?.isEmpty == false ? "Chào mừng trở lại. Cả nông trại Megatech đang chờ bạn." : "Đăng nhập để vào nông trại Megatech.")
+                Text(lastEmail?.isEmpty == false ? "Chào mừng trở lại · Hệ thống điều hành MEGATECH" : "Hệ thống điều hành MEGATECH")
                     .mtFont(.body).foregroundStyle(Self.mint)
                 if let e = lastEmail, !e.isEmpty {
                     responsiveLayout {
                         Text(SessionStore.mask(e)).foregroundStyle(Self.mint)
                         Text("·").foregroundStyle(Self.mint)
-                        Button("đổi tài khoản") { Task { await auth.forgetAccount(); lastEmail = nil; saved = false; email = ""; password = ""; error = nil; mode = .form } }
-                            .underline().foregroundStyle(Color.mtTextPrimary).frame(minHeight: 44)
+                        Button("Dùng tài khoản khác") { Task { await auth.forgetAccount(); lastEmail = nil; saved = false; email = ""; password = ""; error = nil; mode = .form } }
+                            .underline().foregroundStyle(.white).frame(minHeight: 44)
                     }.mtFont(.body)
                 }
             } else if mode == .code, let s = step {
@@ -138,7 +162,7 @@ struct LoginView: View {
                 case .failed: upset()
                 }
             })
-            outline("Dùng email và mật khẩu") { error = nil; mode = .form }
+            outline("Dùng email và mật khẩu") { email = ""; password = ""; error = nil; mode = .form }
         }
     }
     /// Phiên lưu không còn dùng được → form mật khẩu kèm lời nhắn.
@@ -154,19 +178,24 @@ struct LoginView: View {
         VStack(alignment: .leading, spacing: 12) {
             label("Email")
             field {
-                TextField("", text: $email, prompt: Text("Email công ty").foregroundStyle(Color.mtTextSecondary))
+                TextField("", text: $email, prompt: Text("Email công ty").foregroundStyle(.white.opacity(0.45)))
                     .textContentType(.username).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($focus, equals: .email).submitLabel(.next).onSubmit { focus = .password }
             }
-            label("Mật khẩu")
+            HStack {
+                label("Mật khẩu")
+                Spacer()
+                Button("Quên mật khẩu?") { focus = nil; showForgotPassword = true }
+                    .mtFont(.caption).underline().foregroundStyle(Self.mint)
+            }
             field {
                 HStack(spacing: 8) {
                     Group {
                         if showPassword {
-                            TextField("", text: $password, prompt: Text("Nhập mật khẩu").foregroundStyle(Color.mtTextSecondary))
+                            TextField("", text: $password, prompt: Text("Nhập mật khẩu").foregroundStyle(.white.opacity(0.45)))
                                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                         } else {
-                            SecureField("", text: $password, prompt: Text("Nhập mật khẩu").foregroundStyle(Color.mtTextSecondary))
+                            SecureField("", text: $password, prompt: Text("Nhập mật khẩu").foregroundStyle(.white.opacity(0.45)))
                         }
                     }
                     .textContentType(.password).focused($focus, equals: .password).submitLabel(.go).onSubmit { Task { await submit() } }
@@ -181,15 +210,19 @@ struct LoginView: View {
                 }
             }
             Toggle(isOn: $remember) {
-                Text("Nhớ máy này").mtFont(.cardHeader).foregroundStyle(Color.mtTextPrimary)
+                Text("Nhớ máy này").mtFont(.cardHeader).foregroundStyle(.white)
             }.tint(Self.lime).padding(.top, 2)
             .accessibilityHint("Lần sau mở bằng \(Biometric.name), không cần mật khẩu")
-            primary("Đăng nhập", disabled: email.isEmpty || password.isEmpty) { await submit() }.padding(.top, 8)
+            if !remember {
+                Text("Chỉ giữ phiên trong lần mở app này; đóng hẳn app sẽ cần đăng nhập lại.")
+                    .mtFont(.caption).foregroundStyle(Self.mint)
+            }
+            primary("Đăng nhập", disabled: email.trimmingCharacters(in: .whitespaces).isEmpty || password.isEmpty) { await submit() }.padding(.top, 8)
             if saved { outline("Dùng \(Biometric.name)") { error = nil; mode = .welcome } }
             SocialLoginButtons(busy: busy, remember: remember, handle: { s in loginSince = lock.backgrounds; await handle(s) }, fail: { m in error = m })
                 .padding(.top, 4)
             Button { error = nil; focus = nil; mode = .signup } label: {
-                Text("Chưa có tài khoản? Tạo tài khoản mới").mtFont(.cardHeader).underline().foregroundStyle(Color.mtTextPrimary).frame(maxWidth: .infinity, minHeight: 44)
+                Text("Chưa có tài khoản? Tạo tài khoản mới").mtFont(.cardHeader).underline().foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44)
             }.buttonStyle(.plain).disabled(busy)
         }
     }
@@ -204,13 +237,13 @@ struct LoginView: View {
                     .font(.system(size: 20, weight: .semibold)).foregroundStyle(Self.limeInk)
                     .frame(width: 44, height: 44).background(Self.lime, in: .rect(cornerRadius: 13))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(isTotp ? "Ứng dụng xác thực" : "Mã gửi qua email").mtFont(.cardHeader).foregroundStyle(Color.mtTextPrimary)
+                    Text(isTotp ? "Ứng dụng xác thực" : "Mã gửi qua email").mtFont(.cardHeader).foregroundStyle(.white)
                     Text(isTotp ? "Google Authenticator, 1Password… · mã đổi mỗi 30 giây" : "Kiểm tra hộp thư, cả mục Quảng cáo / Spam").mtFont(.caption).foregroundStyle(Self.mint)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(14).background(Color.mtSurfaceCell, in: .rect(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.mtCardBorder))
+            .padding(14).background(.white.opacity(0.08), in: .rect(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.18)))
 
             ZStack {
                 // Ô nhập thật (trong suốt) nằm dưới 6 ô hiển thị: giữ được tự điền mã từ tin nhắn / email và bàn phím số.
@@ -227,10 +260,10 @@ struct LoginView: View {
                     ForEach(0..<6, id: \.self) { i in
                         let active = focus == .code && i == min(digits.count, 5)
                         Text(i < digits.count ? String(digits[i]) : "")
-                            .font(.title.bold()).monospacedDigit().foregroundStyle(Color.mtTextPrimary).lineLimit(1).minimumScaleFactor(0.5)
+                            .font(.title.bold()).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)
                             .frame(maxWidth: .infinity).frame(minHeight: 60)
-                            .background(Color.mtSurfaceCell, in: .rect(cornerRadius: 14))
-                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(active ? Self.lime : Color.mtCardBorder, lineWidth: active ? 2 : 1))
+                            .background(.white.opacity(0.08), in: .rect(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(active ? Self.lime : .white.opacity(0.18), lineWidth: active ? 2 : 1))
                             .thinkingGlow(busy, radius: 14)
                             .animation(.snappy(duration: 0.18), value: digits.count)
                     }
@@ -240,17 +273,22 @@ struct LoginView: View {
             }
 
             if let error {
-                Label(error, systemImage: "exclamationmark.triangle.fill").mtFont(.cardHeader).foregroundStyle(Color.mtDangerInk)
+                Label(error, systemImage: "exclamationmark.triangle.fill").mtFont(.cardHeader).foregroundStyle(Self.danger)
                     .frame(maxWidth: .infinity, alignment: .leading).transition(.opacity)
             }
             responsiveLayout {
-                Button {
-                    if let p = UIPasteboard.general.string?.filter(\.isNumber), p.count >= 6 { code = String(p.prefix(6)) } else { error = "Bộ nhớ tạm không có mã 6 số." }
-                } label: {
-                    Label("Dán mã", systemImage: "doc.on.clipboard").mtFont(.cardHeader).foregroundStyle(Color.mtTextPrimary)
-                        .frame(maxWidth: .infinity).padding(.vertical, 13)
-                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.mtCardBorder, lineWidth: 1.2))
-                }.buttonStyle(.plain).disabled(busy)
+                PasteButton(payloadType: String.self) { strings in
+                    let pasted = strings.joined().filter(\.isNumber)
+                    if pasted.count >= 6 {
+                        code = String(pasted.prefix(6))
+                    } else {
+                        error = "Bộ nhớ tạm không có mã 6 số."
+                    }
+                }
+                .labelStyle(.titleAndIcon)
+                .buttonBorderShape(.roundedRectangle(radius: 14))
+                .tint(Color(hex: 0x245c48))
+                .disabled(busy)
                 primary(busy ? "Đang kiểm tra…" : "Xác minh", disabled: digits.count < 6) { await verify() }
             }
             Button { back() } label: {
@@ -268,8 +306,9 @@ struct LoginView: View {
                     Text("\(n)").mtFont(.heroNumber).monospacedDigit().foregroundStyle(Self.limeInk).lineLimit(1).minimumScaleFactor(0.6)
                         .frame(width: 128, height: 128).background(Self.lime, in: .rect(cornerRadius: 30))
                         .thinkingGlow(pollStatus == "pending", radius: 30).padding(.vertical, 6)
-                    HStack(spacing: 8) {
-                        Text(pollStatus == "denied" ? "Yêu cầu bị từ chối" : remaining > 0 ? "Đang chờ duyệt · còn \(remaining / 60):\(String(format: "%02d", remaining % 60))" : "Đang chờ duyệt…").mtFont(.body).foregroundStyle(Self.mint).monospacedDigit()
+                    if pollStatus == "pending" {
+                        Text(remaining > 0 ? "Đang chờ duyệt · còn \(remaining / 60):\(String(format: "%02d", remaining % 60))" : "Đang chờ duyệt…")
+                            .mtFont(.body).foregroundStyle(Self.mint).monospacedDigit()
                     }
                 }.frame(maxWidth: .infinity).padding(.vertical, 8)
             }
@@ -287,25 +326,26 @@ struct LoginView: View {
 
     // MARK: Thành phần
     private func label(_ text: String) -> some View {
-        Text(text).mtFont(.cardHeader).foregroundStyle(Color.mtTextPrimary).padding(.bottom, -6)
+        Text(text).mtFont(.cardHeader).foregroundStyle(.white).padding(.bottom, -6)
     }
     private func field<C: View>(@ViewBuilder _ c: () -> C) -> some View {
-        c().font(.body).foregroundStyle(Color.mtTextPrimary).tint(Self.lime)
+        c().font(.body).foregroundStyle(.white).tint(Self.lime)
             .padding(.horizontal, 16).padding(.vertical, 13)
-            .background(Color.mtSurfaceCell, in: .rect(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.mtCardBorder))
+            .background(.white.opacity(0.08), in: .rect(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.18)))
     }
     private func primary(_ title: String, disabled: Bool, _ action: @escaping () async -> Void) -> some View {
         Button { Task { await action() } } label: {
             Text(busy ? "Đang xử lý…" : title)
-                .font(.headline).foregroundStyle(Self.limeInk).frame(maxWidth: .infinity).padding(.vertical, 15)
+                .font(.system(size: 16, weight: .bold)).foregroundStyle(Self.limeInk).frame(maxWidth: .infinity).padding(.vertical, 15)
                 .background(Self.lime.opacity(disabled ? 0.45 : 1), in: .rect(cornerRadius: 14)).thinkingGlow(busy, radius: 14)
         }.buttonStyle(.plain).disabled(busy || disabled)
     }
     private func outline(_ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).mtFont(.cardHeader).foregroundStyle(Color.mtTextPrimary).frame(maxWidth: .infinity).padding(.vertical, 14)
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.mtCardBorder, lineWidth: 1.2))
+            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 14)
+                .background(.white.opacity(0.05), in: .rect(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.28), lineWidth: 1.2))
         }.buttonStyle(.plain).disabled(busy)
     }
 
@@ -320,8 +360,9 @@ struct LoginView: View {
         defer { busy = false }
         do {
             let e = email.trimmingCharacters(in: .whitespaces)
+            SessionStore.rememberSession = remember
             let s = try await API.login(email: e, password: password, remember: remember)
-            SessionStore.lastEmail = e
+            SessionStore.lastEmail = remember ? e : nil
             await handle(s)
         } catch { self.error = error.localizedDescription }
     }
@@ -351,6 +392,7 @@ struct LoginView: View {
         busy = true; error = nil
         defer { busy = false }
         do {
+            SessionStore.rememberSession = true
             let s = try await API.signup(name: name, email: e, password: p)
             SessionStore.lastEmail = e; email = e
             if s.step == "done" { signingUp = false; await handle(s) } else { signingUp = true; step = s; code = ""; mode = .code }
@@ -365,22 +407,40 @@ struct LoginView: View {
         do { let s = try await API.loginByEmail(id: id, pollToken: t); step = s; code = ""; mode = .code }
         catch { self.error = error.localizedDescription }
     }
-    /// Hỏi máy chủ mỗi 2 giây xem app kia đã duyệt chưa.
+    /// Hỏi máy chủ mỗi 2 giây xem app kia đã duyệt chưa; hết hạn thì dừng ngay và báo rõ.
     @MainActor private func poll() async {
         guard mode == .approve, let id = step?.requestId, let t = step?.pollToken else { return }
-        let deadline = Date.now.addingTimeInterval(Double(step?.seconds ?? 180))
+        let deadline = Date.now.addingTimeInterval(Double(max(1, step?.seconds ?? 180)))
         while !Task.isCancelled && mode == .approve {
-            remaining = max(0, Int(deadline.timeIntervalSinceNow))
+            remaining = max(0, Int(ceil(deadline.timeIntervalSinceNow)))
+            if Date.now >= deadline {
+                remaining = 0
+                pollStatus = "expired"
+                error = "Hết thời gian chờ duyệt. Hãy đăng nhập lại hoặc chọn cách xác minh khác."
+                return
+            }
             if let r = try? await API.pollLogin(id: id, pollToken: t) {
                 pollStatus = r.status
                 switch r.status {
-                case "done": await auth.signedIn(since: loginSince); if auth.state != .signedIn { back(); error = auth.notice ?? "Không mở được phiên, đăng nhập lại." }; return
-                case "denied": error = "Yêu cầu bị từ chối."; return
-                case "expired", "invalid", "consumed": back(); error = "Yêu cầu đã hết hạn, đăng nhập lại."; return
+                case "done":
+                    await auth.signedIn(since: loginSince)
+                    if auth.state != .signedIn { back(); error = auth.notice ?? "Không mở được phiên, đăng nhập lại." }
+                    return
+                case "denied":
+                    error = "Yêu cầu đăng nhập đã bị từ chối."
+                    return
+                case "expired", "invalid", "consumed":
+                    back()
+                    error = "Yêu cầu đã hết hạn, đăng nhập lại."
+                    return
                 default: break
                 }
             }
-            for _ in 0..<2 where !Task.isCancelled { try? await Task.sleep(for: .seconds(1)); remaining = max(0, Int(deadline.timeIntervalSinceNow)) }
+            for _ in 0..<2 where !Task.isCancelled && mode == .approve {
+                try? await Task.sleep(for: .seconds(1))
+                remaining = max(0, Int(ceil(deadline.timeIntervalSinceNow)))
+                if Date.now >= deadline { break }
+            }
         }
     }
 }

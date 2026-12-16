@@ -14,7 +14,6 @@ enum Reicon {
     static let map: [String: String] = [
         "arrow.triangle.2.circlepath": "ri_repeat_circle",
         "banknote.fill": "ri_money",
-        "bell.badge.fill": "ri_bell",
         "bell.fill": "ri_bell",
         "building.2.fill": "ri_buildings",
         "calendar": "ri_calendar",
@@ -23,7 +22,6 @@ enum Reicon {
         "chart.line.uptrend.xyaxis": "ri_trend_up",
         "checkmark.seal.fill": "ri_verify",
         "checkmark.circle.fill": "ri_tick_circle",
-        "clock.badge.exclamationmark": "ri_timer",
         "clock.fill": "ri_clock",
         "creditcard.fill": "ri_card",
         "cylinder.split.1x2.fill": "ri_database",
@@ -58,7 +56,6 @@ enum Reicon {
         "person.2.wave.2.fill": "ri_headset",
         "person.3.fill": "ri_people",
         "person.badge.plus": "ri_user_add",
-        "person.crop.circle.badge.exclamationmark": "ri_profile_circle",
         "person.crop.rectangle.stack.fill": "ri_personalcard",
         "person.text.rectangle.fill": "ri_user_square",
         "phone.fill": "ri_call",

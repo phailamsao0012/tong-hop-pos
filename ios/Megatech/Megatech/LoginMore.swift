@@ -92,9 +92,9 @@ struct SocialLoginButtons: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack(spacing: 10) {
-                Rectangle().fill(Color.mtCardBorder).frame(height: 1)
-                Text("hoặc").mtFont(.caption).foregroundStyle(Color.mtTextSecondary)
-                Rectangle().fill(Color.mtCardBorder).frame(height: 1)
+                Rectangle().fill(.white.opacity(0.18)).frame(height: 1)
+                Text("hoặc").mtFont(.caption).foregroundStyle(Brand.mint)
+                Rectangle().fill(.white.opacity(0.18)).frame(height: 1)
             }
             SignInWithAppleButton(.signIn) { req in
                 nonce = AppleNonce.make()
@@ -109,11 +109,12 @@ struct SocialLoginButtons: View {
 
             Button { Task { await googleLogin() } } label: {
                 HStack(spacing: 10) {
-                    Text("G").font(.system(size: 18, weight: .bold)).foregroundStyle(Color.mtTextPrimary)
-                    Text("Đăng nhập bằng Google").mtFont(.cardHeader).foregroundStyle(Color.mtTextPrimary)
+                    Text("G").font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
+                    Text("Đăng nhập bằng Google").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                 }
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.mtCardBorder, lineWidth: 1.2))
+                .background(.white.opacity(0.05), in: .rect(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.28), lineWidth: 1.2))
                 .contentShape(.rect)
             }
             .buttonStyle(.plain).disabled(busy || working)
@@ -132,6 +133,7 @@ struct SocialLoginButtons: View {
             let name = [c.fullName?.familyName, c.fullName?.middleName, c.fullName?.givenName].compactMap { $0 }.joined(separator: " ")
             working = true; defer { working = false }
             let code = c.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
+            SessionStore.rememberSession = remember
             do { await handle(try await API.apple(identityToken: token, nonce: nonce, name: name, authorizationCode: code, remember: remember)) }
             catch let e as API.APIError where e.status == 404 || e.status == 405 { fail("Máy chủ chưa bật Đăng nhập bằng Apple.") }
             catch { fail(error.localizedDescription) }
@@ -144,6 +146,7 @@ struct SocialLoginButtons: View {
         case .cancelled: return
         case .failed(let m): fail(m)
         case .code(let code):
+            SessionStore.rememberSession = remember
             do { await handle(try await API.appExchange(code: code)) }
             catch let e as API.APIError where e.status == 404 || e.status == 405 { fail("Máy chủ chưa bật Đăng nhập bằng Google cho app.") }
             catch { fail(error.localizedDescription) }
@@ -160,45 +163,95 @@ struct SignupForm: View {
     @State private var email = ""
     @State private var password = ""
     @State private var again = ""
+    @State private var showPassword = false
 
+    private var trimmedEmail: String { email.trimmingCharacters(in: .whitespaces) }
+    private var validEmail: Bool {
+        let parts = trimmedEmail.split(separator: "@", omittingEmptySubsequences: false)
+        return parts.count == 2 && !parts[0].isEmpty && parts[1].contains(".")
+    }
     private var ready: Bool {
-        !name.trimmingCharacters(in: .whitespaces).isEmpty && email.contains("@") && password.count >= 10 && password == again && !busy
+        !name.trimmingCharacters(in: .whitespaces).isEmpty && validEmail && password.count >= 10 && password == again && !busy
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Tài khoản mới phải được chủ hệ thống duyệt mới xem được số liệu.")
-                .mtFont(.caption).foregroundStyle(Color.mtTextSecondary)
-            box { TextField("", text: $name, prompt: Text("Họ và tên").foregroundStyle(Color.mtTextSecondary)).textContentType(.name) }
+                .mtFont(.caption).foregroundStyle(Brand.mint)
+            box { TextField("", text: $name, prompt: Text("Họ và tên").foregroundStyle(.white.opacity(0.45))).textContentType(.name) }
             box {
-                TextField("", text: $email, prompt: Text("Email").foregroundStyle(Color.mtTextSecondary))
+                TextField("", text: $email, prompt: Text("Email").foregroundStyle(.white.opacity(0.45)))
                     .textContentType(.username).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
             }
-            box { SecureField("", text: $password, prompt: Text("Mật khẩu (từ 10 ký tự)").foregroundStyle(Color.mtTextSecondary)).textContentType(.newPassword) }
-            box { SecureField("", text: $again, prompt: Text("Nhập lại mật khẩu").foregroundStyle(Color.mtTextSecondary)).textContentType(.newPassword) }
-            if !again.isEmpty && password != again { Text("Hai mật khẩu chưa khớp.").mtFont(.caption).foregroundStyle(Color.mtDangerInk) }
-            Button { Task { await submit(name.trimmingCharacters(in: .whitespaces), email.trimmingCharacters(in: .whitespaces), password) } } label: {
-                Text(busy ? "Đang gửi…" : "Tạo tài khoản").font(.headline).foregroundStyle(Palette.onFill)
+            if !trimmedEmail.isEmpty && !validEmail {
+                Text(trimmedEmail.contains("@") ? "Email chưa hợp lệ (ví dụ: ten@congty.vn)." : "Email cần có ký tự @ (ví dụ: ten@congty.vn).")
+                    .mtFont(.caption).foregroundStyle(Color(hex: 0xffb4a8))
+            }
+            HStack(spacing: 8) {
+                Group {
+                    if showPassword {
+                        TextField("", text: $password, prompt: Text("Mật khẩu (từ 10 ký tự)").foregroundStyle(.white.opacity(0.45)))
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    } else {
+                        SecureField("", text: $password, prompt: Text("Mật khẩu (từ 10 ký tự)").foregroundStyle(.white.opacity(0.45)))
+                    }
+                }
+                .textContentType(.newPassword)
+                .font(.body).foregroundStyle(.white).tint(Brand.lime)
+                Button { showPassword.toggle() } label: {
+                    Image(systemName: showPassword ? "eye.slash" : "eye")
+                        .mtFont(.cardHeader).foregroundStyle(Brand.mint).frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")
+            }
+            .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 3)
+            .background(.white.opacity(0.08), in: .rect(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.18)))
+            if !password.isEmpty && password.count < 10 {
+                Text("Mật khẩu cần ít nhất 10 ký tự (hiện có \(password.count)/10).")
+                    .mtFont(.caption).foregroundStyle(Color(hex: 0xffb4a8))
+            }
+            box {
+                Group {
+                    if showPassword {
+                        TextField("", text: $again, prompt: Text("Nhập lại mật khẩu").foregroundStyle(.white.opacity(0.45)))
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    } else {
+                        SecureField("", text: $again, prompt: Text("Nhập lại mật khẩu").foregroundStyle(.white.opacity(0.45)))
+                    }
+                }
+                .textContentType(.newPassword)
+            }
+            if !again.isEmpty && password != again {
+                Text("Hai mật khẩu chưa khớp.").mtFont(.caption).foregroundStyle(Color(hex: 0xffb4a8))
+            }
+            Button { Task { await submit(name.trimmingCharacters(in: .whitespaces), trimmedEmail, password) } } label: {
+                Text(busy ? "Đang gửi…" : "Tạo tài khoản")
+                    .font(.system(size: 16, weight: .bold)).foregroundStyle(Brand.limeInk)
                     .frame(maxWidth: .infinity).padding(.vertical, 15)
-                    .background(Color.mtBrandPrimary.opacity(ready ? 1 : 0.45), in: .rect(cornerRadius: 14))
+                    .background(Brand.lime.opacity(ready ? 1 : 0.45), in: .rect(cornerRadius: 14))
             }.buttonStyle(.plain).disabled(!ready).padding(.top, 6)
             Button(action: back) {
-                Text("Đã có tài khoản? Đăng nhập").mtFont(.cardHeader).foregroundStyle(Color.mtTextSecondary).frame(maxWidth: .infinity, minHeight: 44)
+                Text("Đã có tài khoản? Đăng nhập").mtFont(.cardHeader).underline().foregroundStyle(Brand.mint).frame(maxWidth: .infinity, minHeight: 44)
             }.buttonStyle(.plain)
         }
     }
     private func box<C: View>(@ViewBuilder _ c: () -> C) -> some View {
-        c().font(.body).foregroundStyle(Color.mtTextPrimary).tint(Color.mtBrandPrimary)
+        c().font(.body).foregroundStyle(.white).tint(Brand.lime)
             .padding(.horizontal, 16).padding(.vertical, 13)
-            .background(Color.mtSurfaceCell, in: .rect(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.mtCardBorder))
+            .background(.white.opacity(0.08), in: .rect(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.18)))
     }
 }
 
-/// B4: màn Chờ duyệt. Không tab, không số. Hỏi lại /api/auth/me mỗi 15 giây; được duyệt thì vào app ngay.
+/// B4: màn Chờ duyệt. Không tab, không số. Hỏi lại /api/auth/me mỗi 15 giây hoặc bấm "Kiểm tra ngay"; được duyệt thì vào app ngay.
 struct PendingApprovalView: View {
     @Environment(AuthModel.self) private var auth
     @Environment(\.scenePhase) private var phase
+    @State private var checking = false
+    @State private var error: String?
+    @State private var statusNote: String?
 
     var body: some View {
         NavigationStack {
@@ -212,7 +265,27 @@ struct PendingApprovalView: View {
                     if let m = auth.me {
                         Text(SessionStore.mask(m.email)).mtFont(.caption).foregroundStyle(Color.mtTextSecondary)
                     }
+                    if let error {
+                        Label(error, systemImage: "wifi.exclamationmark")
+                            .mtFont(.caption).foregroundStyle(Color.bad).multilineTextAlignment(.center)
+                    } else if let statusNote {
+                        Text(statusNote).mtFont(.caption).foregroundStyle(Color.mtTextSecondary).multilineTextAlignment(.center)
+                    }
                     VStack(spacing: 10) {
+                        Button {
+                            Task { await checkNow(manual: true) }
+                        } label: {
+                            HStack(spacing: 8) {
+                                if checking { ProgressView().tint(Palette.onFill) }
+                                Text(checking ? "Đang kiểm tra…" : "Kiểm tra ngay")
+                            }
+                            .mtFont(.body).fontWeight(.bold).foregroundStyle(Palette.onFill)
+                            .frame(maxWidth: .infinity, minHeight: 46)
+                            .background(Color.mtBrandPrimary.opacity(checking ? 0.65 : 1), in: .rect(cornerRadius: MT.rCell))
+                        }
+                        .buttonStyle(MTPressStyle())
+                        .disabled(checking)
+
                         Button { Task { await auth.logout() } } label: { MoreButtonLabel(title: "Đăng xuất") }.buttonStyle(MTPressStyle())
                         NavigationLink { DeleteAccountView() } label: { MoreButtonLabel(title: "Xoá tài khoản", danger: true) }.buttonStyle(MTPressStyle())
                     }.padding(.top, 8)
@@ -220,14 +293,35 @@ struct PendingApprovalView: View {
                 }
                 .padding(.horizontal, 24).frame(maxWidth: 480).frame(maxWidth: .infinity)
             }
+            .refreshable { await checkNow(manual: true) }
             .background(Color.mtBackground.ignoresSafeArea())
         }
         .task(id: phase == .active) {
             guard phase == .active else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(15))
-                if let m = try? await API.me(), !m.userId.isEmpty { auth.me = m }
+                await checkNow(manual: false)
             }
+        }
+    }
+
+    @MainActor private func checkNow(manual: Bool) async {
+        guard !checking else { return }
+        if manual { checking = true; error = nil; statusNote = nil }
+        defer { if manual { checking = false } }
+        do {
+            let m = try await API.me()
+            if !m.userId.isEmpty {
+                auth.me = m
+                error = nil
+                if manual && m.pending {
+                    statusNote = "Tài khoản vẫn đang chờ chủ hệ thống duyệt."
+                }
+            }
+        } catch let e as API.APIError where e.status == 401 {
+            auth.expired()
+        } catch {
+            if manual { self.error = error.localizedDescription }
         }
     }
 }

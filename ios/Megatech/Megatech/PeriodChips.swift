@@ -14,9 +14,12 @@ struct QuickChip: View {
     var body: some View {
         Button(action: tap) {
             Text(label).font(.subheadline.weight(.semibold)).lineLimit(1)
-                .foregroundStyle(on ? Palette.card : Palette.muted)
-                .padding(.horizontal, compact ? 6 : 12).padding(.vertical, 7)
-                .background(on ? Palette.ink : Palette.wash, in: .capsule)
+                .foregroundStyle(on ? Color.white : Palette.ink)
+                .padding(.horizontal, compact ? 8 : 13).padding(.vertical, 9)
+                .frame(minHeight: 40)
+                .background(on ? Palette.mtBrandPrimary : Palette.wash, in: .capsule)
+                .overlay { Capsule().strokeBorder(on ? .clear : Palette.line, lineWidth: 1) }
+                .contentShape(.rect)
         }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
 }

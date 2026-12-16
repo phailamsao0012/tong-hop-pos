@@ -13,7 +13,7 @@ import ActivityKit
     private var lastToken: (hex: String, scope: String, hide: Bool)?
 
     var enabled: Bool {
-        get { UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true }
+        get { UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? false }
         set { UserDefaults.standard.set(newValue, forKey: Self.enabledKey); if !newValue { Task { await endAll() } } }
     }
 
@@ -76,13 +76,20 @@ import ActivityKit
         if let t = lastToken, t.hide != hideMoney { lastToken?.hide = hideMoney; await PushCenter.shared.uploadActivityToken(t.hex, scope: t.scope, hide: hideMoney) }
         hide = hideMoney
         let content = ActivityContent(state: state, staleDate: Date.now.addingTimeInterval(30 * 60))
-        if let a = Activity<MegatechActivityAttributes>.activities.first {
-            if a.attributes.posScope == n.scope {
-                await a.update(content)
-                return
+        let activities = Activity<MegatechActivityAttributes>.activities
+        if let a = activities.first(where: { $0.attributes.posScope == n.scope }) {
+            for extra in activities where extra.id != a.id {
+                await extra.end(nil, dismissalPolicy: .immediate)
             }
-            await a.end(nil, dismissalPolicy: .immediate)
+            if tokenTask == nil { watchToken(a) }
+            await a.update(content)
+            return
         }
+        for old in activities {
+            await old.end(nil, dismissalPolicy: .immediate)
+        }
+        tokenTask?.cancel()
+        tokenTask = nil
         do {
             let a = try Activity.request(attributes: MegatechActivityAttributes(posScope: n.scope), content: content, pushType: .token)
             watchToken(a)
@@ -92,6 +99,9 @@ import ActivityKit
     }
 
     func endAll() async {
+        tokenTask?.cancel()
+        tokenTask = nil
+        lastToken = nil
         for a in Activity<MegatechActivityAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
     }
 
@@ -111,7 +121,7 @@ import ActivityKit
     static func state(_ n: Numbers, hideMoney: Bool) -> MegatechActivityAttributes.ContentState {
         let sale = n.saleRate
         var delta = ""
-        if !hideMoney, let now = n.nowSame, let d = Fmt.delta(now, n.prevSame) { delta = (d.hasPrefix("-") ? "↘ " : "↗ ") + d }
+        if !hideMoney, let now = n.nowSame, let d = Fmt.delta(now, n.prevSame) { delta = (d.hasPrefix("-") || d.hasPrefix("−") ? "↘ " : "↗ ") + d }
         return .init(mode: .revenue,
                      headlineValue: hideMoney ? "•••\u{00A0}tr\u{00A0}₫" : n.revenue.map { Fmt.shortMoney($0) } ?? "—",
                      compactValue: hideMoney ? "•••" : n.revenue.map { Fmt.short($0) } ?? "—",

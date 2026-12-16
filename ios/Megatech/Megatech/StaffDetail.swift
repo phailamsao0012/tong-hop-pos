@@ -95,12 +95,25 @@ struct StaffDetailView: View {
                 if let data { content(data) }
                 else if loading { StateView(loading: StaffDetailTerms.loading) }
                 if let error { StateView(error: error, retry: { await load() }) }
-                if missing { NavigationLink(StaffDetailTerms.fallback, value: Route.orders(query.closedOrders)) }
-                if auth.me?.role == "owner" { profileContent }
+                if missing {
+                    Panel {
+                        Text(StaffDetailTerms.missing).mtFont(.body).foregroundStyle(Palette.muted)
+                        NavigationLink(value: Route.orders(query.closedOrders)) {
+                            HStack(spacing: 4) {
+                                Text(StaffDetailTerms.fallback)
+                                Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                            }
+                            .mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.accent)
+                        }
+                    }
+                }
+                if auth.me?.role == "owner", !missing { profileContent }
             }.padding(.horizontal, MT.gutter).padding(.top, 8).padding(.bottom, 24)
         }
         .background(Color.cream).navigationTitle(opened.name).brandNav()
         .childChrome()
+        .onChange(of: period) { _, _ in reason = nil; status = nil }
+        .onChange(of: pos) { _, _ in reason = nil; status = nil }
         .task(id: query) { await load() }.refreshable { await load() }
         .task(id: query) { if auth.me?.role == "owner" { await loadProfile() } }
         #if DEBUG
@@ -157,8 +170,6 @@ struct StaffDetailView: View {
                     }
                 }
             }
-        } else if profileMissing {
-            StateView(empty: "Chưa có trên máy chủ")
         } else if let profileError {
             StateView(error: profileError) { await loadProfile() }
         } else if profileLoading { StateView(loading: "Đang tải hành trình làm việc…") }
@@ -201,7 +212,8 @@ struct StaffDetailView: View {
     /// "Trạng thái đơn chia (Chưa chốt)" (khung 10): thanh màu các trạng thái chưa chốt, ô từng trạng thái (Mới, Hủy chạm để lọc).
     private func statusCard(_ d: API.StaffDetailReport) -> some View {
         let open = d.statuses.filter { !$0.closed }
-        let openTotal = max(1, open.reduce(0) { $0 + $1.n })
+        let nonZero = open.filter { $0.n > 0 }
+        let nonZeroTotal = nonZero.reduce(0) { $0 + $1.n }
         return VStack(alignment: .leading, spacing: MT.cellGap) {
             HStack(alignment: .firstTextBaseline) {
                 Text((d.base.kind == "assigned" ? StaffDetailTerms.assignedStatus : StaffDetailTerms.createdStatus) + " (Chưa chốt)")
@@ -210,8 +222,16 @@ struct StaffDetailView: View {
                 Text("Chưa chốt · \(Fmt.int(d.base.open)) đơn").mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.accent)
             }
             GeometryReader { g in
-                HStack(spacing: 2) {
-                    ForEach(open, id: \.key) { s in statusColor(s.key).frame(width: max(0, g.size.width * s.n / openTotal - 2)) }
+                if nonZero.isEmpty || nonZeroTotal <= 0 {
+                    Palette.line.frame(width: g.size.width)
+                } else {
+                    let gaps = CGFloat(max(0, nonZero.count - 1)) * 2
+                    let avail = max(0, g.size.width - gaps)
+                    HStack(spacing: 2) {
+                        ForEach(nonZero, id: \.key) { s in
+                            statusColor(s.key).frame(width: max(2, avail * CGFloat(s.n / nonZeroTotal)))
+                        }
+                    }
                 }
             }
             .frame(height: 8).clipShape(.capsule)
@@ -324,7 +344,7 @@ struct StaffDetailView: View {
                     Text(StaffDetailTerms.revenue).mtFont(.caption).foregroundStyle(Palette.muted)
                     Text(s.map { hideMoney ? "••• tr ₫" : Fmt.shortVnd($0.closedNet) } ?? "—").mtFont(.heroNumber).foregroundStyle(Palette.ink)
                         .lineLimit(1).minimumScaleFactor(0.6)
-                    Text(StaffDetailTerms.aov + (s?.averageOrder.map(Fmt.short) ?? "—") + " · " + StaffDetailTerms.phones(s?.assignedPhones))
+                    Text(StaffDetailTerms.aov + (s?.averageOrder.map { hideMoney ? "•••" : Fmt.short($0) } ?? "—") + " · " + StaffDetailTerms.phones(s?.assignedPhones))
                         .mtFont(.caption).foregroundStyle(Palette.muted).multilineTextAlignment(.trailing)
                 }
             }
@@ -352,7 +372,11 @@ struct StaffDetailView: View {
     @MainActor private func load() async {
         // Đổi kỳ / POS ở pill: lượt mới luôn chạy; lượt cũ về sau (bộ lọc khác) không ghi đè.
         let asked = query
-        if data != nil, loadedFor != asked { data = nil }
+        if loadedFor != nil, loadedFor != asked {
+            data = nil
+            reason = nil
+            status = nil
+        }
         loading = true; error = nil; missing = false
         let trace = LoadTrace("nhan-vien-chi-tiet", requests: 1)
         defer { if query == asked { loading = false }; trace.end(cancelled: Task.isCancelled) }
@@ -375,7 +399,7 @@ struct StaffDetailView: View {
             guard !Task.isCancelled, query == asked else { return }
             missing = (error as? API.APIError)?.status == 404
             data = nil
-            self.error = missing ? StaffDetailTerms.missing : error.localizedDescription
+            self.error = missing ? nil : LoadError.text(error)
             #if DEBUG
             if MktNvTour.active { MktNvTour.failed = true; print("[NV] moc=loi-tai") }
             #endif

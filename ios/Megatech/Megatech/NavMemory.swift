@@ -29,6 +29,7 @@ enum OpenTab: String, CaseIterable {
 /// Các lựa chọn đã lưu (UserDefaults, không phải dữ liệu cá nhân). Đọc được từ mọi luồng (UnlockPrefetch đọc ở luồng nền).
 enum NavMemory {
     static let tabKey = "thp_nav_tab"
+    static let opsTabKey = "thp_nav_ops_tab"
     static let periodKey = "thp_nav_period"
     static let posKey = "thp_nav_pos"
     static let productKey = "thp_nav_product"
@@ -49,6 +50,10 @@ enum NavMemory {
         case .last: return AppTab(rawValue: store.string(forKey: tabKey) ?? "") ?? .overview
         }
     }
+    static var opsTab: AppTab {
+        let t = AppTab(rawValue: store.string(forKey: opsTabKey) ?? "")
+        return (t == .orders || t == .depts) ? t! : .depts
+    }
     /// Kỳ chung; chưa lưu thì Hôm nay.
     static var period: Period { store.string(forKey: periodKey).flatMap { Period(key: $0) } ?? .today }
     /// Kỳ chung nếu trang có mốc đó, không thì kỳ mặc định của trang.
@@ -61,7 +66,7 @@ enum NavMemory {
 
     /// Đăng xuất, đổi tài khoản: bỏ tab, kỳ, POS, nhóm đơn và đường đi đã lưu (giữ "Mở app vào").
     static func reset() {
-        for k in [tabKey, periodKey, posKey, productKey, "thp_mkt_sort"] { store.removeObject(forKey: k) }
+        for k in [tabKey, opsTabKey, periodKey, posKey, productKey, "thp_mkt_sort"] { store.removeObject(forKey: k) }
         store.set(generation + 1, forKey: genKey)
     }
 }
@@ -70,7 +75,9 @@ extension AppNav {
     /// Tab, kỳ, POS, nhóm đơn của lần mở trước (đường đi trong các tab mở lại sau, ở NavMemoryKeeper).
     static func restored() -> AppNav {
         let n = AppNav()
+        n.opsTab = NavMemory.opsTab
         n.tab = NavMemory.launchTab
+        if n.tab == .orders || n.tab == .depts { n.opsTab = n.tab }
         n.period = NavMemory.period
         n.pos = NavMemory.pos
         n.product = NavMemory.product
@@ -86,6 +93,7 @@ struct NavMemoryKeeper: ViewModifier {
     let nav: AppNav
     @Binding var savedPaths: String
     @AppStorage(NavMemory.tabKey) private var savedTab = ""
+    @AppStorage(NavMemory.opsTabKey) private var savedOpsTab = ""
     @AppStorage(NavMemory.periodKey) private var savedPeriod = ""
     @AppStorage(NavMemory.posKey) private var savedPos = ""
     @AppStorage(NavMemory.productKey) private var savedProduct = ""
@@ -94,6 +102,9 @@ struct NavMemoryKeeper: ViewModifier {
         content
             .onAppear { restorePaths() }
             .onChange(of: nav.tab) { _, t in savedTab = t.rawValue }
+            .onChange(of: nav.opsTab, initial: true) { _, t in
+                if t == .orders || t == .depts { savedOpsTab = t.rawValue }
+            }
             .onChange(of: nav.period) { _, p in savedPeriod = p.key }
             .onChange(of: nav.pos) { _, p in savedPos = p }
             .onChange(of: nav.product) { _, p in savedProduct = p }

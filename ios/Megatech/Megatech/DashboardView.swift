@@ -6,9 +6,12 @@ struct Chip: View {
     let label: String; let on: Bool; let tap: () -> Void
     var body: some View {
         Button(action: tap) {
-            Text(label).font(.caption.weight(.semibold)).padding(.horizontal, 12).padding(.vertical, 7)
-                .background(on ? Color.brand : Color(.secondarySystemGroupedBackground), in: .capsule)
-                .foregroundStyle(on ? .white : .primary)
+            Text(label).font(.caption.weight(.semibold))
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .frame(minHeight: 38)
+                .background(on ? Color.brand : Palette.wash, in: .capsule)
+                .overlay { Capsule().strokeBorder(on ? Color.clear : Palette.line, lineWidth: 1) }
+                .foregroundStyle(on ? .white : Palette.ink)
                 .animation(.snappy(duration: 0.25), value: on)
         }.buttonStyle(.plain)
     }
@@ -44,16 +47,18 @@ struct StatusStrip: View {
                     Button { open(k, title) } label: {
                         HStack(spacing: 6) {
                             Circle().fill(c).frame(width: 8, height: 8)
-                            Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            Text(title).font(.caption).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.75)
                             Spacer(minLength: 0)
-                            Text(Fmt.int(groups[k]?.orders ?? 0)).font(.caption.weight(.semibold)).monospacedDigit()
+                            Text(Fmt.int(groups[k]?.orders ?? 0)).font(.caption.weight(.semibold)).foregroundStyle(Palette.ink).monospacedDigit()
                         }
+                        .frame(minHeight: 32)
                     }.buttonStyle(.plain)
                 }
             }
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+        .background(Palette.card, in: .rect(cornerRadius: 16))
+        .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Palette.line, lineWidth: 1) }
     }
 }
 
@@ -80,7 +85,8 @@ struct KpiTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+        .background(Palette.card, in: .rect(cornerRadius: 16))
+        .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Palette.line, lineWidth: 1) }
         .contentShape(.rect)
     }
 }

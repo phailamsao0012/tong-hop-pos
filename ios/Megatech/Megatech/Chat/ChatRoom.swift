@@ -20,6 +20,8 @@ struct ChatRoomView: View {
     /// Cách đáy dưới 40 điểm coi như đang ở cuối (số đo theo Telegram iOS); xa hơn thì hiện nút mũi tên xuống + số tin mới.
     @State private var atBottom = true
     @State private var newBelow = 0
+    @State private var lastMsgId: String?
+    @State private var knownLastCount = 0
     @State private var viewMaxY: CGFloat = 0
     @State private var endY: CGFloat = 0
     @State private var recentEmoji: [String] = UserDefaults.standard.stringArray(forKey: "thp_chat_emoji_gan_day") ?? []
@@ -43,7 +45,35 @@ struct ChatRoomView: View {
     /// "Đã xoá N tin | Khôi phục" (4 giây).
     @State private var undoIds: [String] = []
     @State private var day = Date.now
+    @State private var previewImage: UIImage?
     @FocusState private var typing: Bool
+
+    private static let linkDetector = try? NSDataDetector(
+        types: NSTextCheckingResult.CheckingType.link.rawValue | NSTextCheckingResult.CheckingType.phoneNumber.rawValue
+    )
+    private static func linkedText(_ text: String) -> AttributedString {
+        var attr = AttributedString(text)
+        guard let detector = linkDetector, !text.isEmpty else { return attr }
+        let nsRange = NSRange(text.startIndex..<text.endIndex, in: text)
+        for match in detector.matches(in: text, options: [], range: nsRange) {
+            guard let strRange = Range(match.range, in: text),
+                  let lo = AttributedString.Index(strRange.lowerBound, within: attr),
+                  let hi = AttributedString.Index(strRange.upperBound, within: attr),
+                  lo < hi else { continue }
+            var target: URL?
+            if match.resultType == .link {
+                target = match.url
+            } else if match.resultType == .phoneNumber, let phone = match.phoneNumber {
+                let digits = phone.filter { $0.isNumber || $0 == "+" }
+                if !digits.isEmpty { target = URL(string: "tel:\(digits)") }
+            }
+            if let target {
+                attr[lo..<hi].link = target
+                attr[lo..<hi].underlineStyle = .single
+            }
+        }
+        return attr
+    }
 
     private static let quick = ["👍", "❤️", "😆", "😮", "😢", "😡"]
     private var room: ChatRoom? { store.rooms.first { $0.id == roomId } }
@@ -129,6 +159,11 @@ struct ChatRoomView: View {
         }
         .sheet(item: $reporting) { m in ReportSheet(roomId: roomId, message: m) { notice = $0 } }
         .sheet(isPresented: Binding(get: { shareURL != nil }, set: { if !$0 { shareURL = nil } })) { if let u = shareURL { ChatShareSheet(url: u) } }
+        .fullScreenCover(isPresented: Binding(get: { previewImage != nil }, set: { if !$0 { previewImage = nil } })) {
+            if let img = previewImage {
+                ChatImageViewer(image: img, rawData: nil) { previewImage = nil }
+            }
+        }
         .fileImporter(isPresented: $pickFile, allowedContentTypes: [.item]) { result in
             guard case .success(let url) = result else { return }
             let ok = url.startAccessingSecurityScopedResource(); defer { if ok { url.stopAccessingSecurityScopedResource() } }
@@ -156,8 +191,6 @@ struct ChatRoomView: View {
         }
         .task(id: roomId) { if !(room.loaded) { await store.openRoom(roomId) }; store.markRead(roomId) }
         .onChange(of: draft) { _, v in
-            // Phím Enter (xuống dòng) = gửi, như Zalo / Telegram.
-            if v.hasSuffix("\n") { draft = String(v.dropLast()); sendDraft(); return }
             if !v.isEmpty { store.typing(roomId) }
         }
         .onDisappear {
@@ -252,14 +285,24 @@ struct ChatRoomView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: atBottom)
-        .onChange(of: room.messages.count) { old, new in
+        .onChange(of: room.messages.last?.id, initial: true) { oldId, newId in
+            let count = room.messages.count
+            defer { lastMsgId = newId; knownLastCount = count }
+            guard let newId, let oldId, newId != oldId else { return }
             let mineLast = room.messages.last?.senderId == store.me.id
             if atBottom || mineLast {
+                newBelow = 0
                 withAnimation(.spring(duration: 0.3)) { proxy.scrollTo("cuoi", anchor: .bottom) }
                 // Lần 2 sau khi bong bóng mới dựng xong (tránh tin vừa gửi bị ô nhập che).
                 Task { try? await Task.sleep(for: .milliseconds(60)); withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("cuoi", anchor: .bottom) } }
+            } else if count >= knownLastCount {
+                if let prevIdx = room.messages.firstIndex(where: { $0.id == oldId }) {
+                    let added = count - 1 - prevIdx
+                    if added > 0 { newBelow += added }
+                } else {
+                    newBelow += 1
+                }
             }
-            else if new > old { newBelow += new - old }
         }
         .onChange(of: jump) { _, id in
             guard let id else { return }
@@ -304,9 +347,9 @@ struct ChatRoomView: View {
         return a.senderId == b.senderId && !a.isBot && !b.isBot && abs(b.at.timeIntervalSince(a.at)) < 600 && VNDate.string(a.at) == VNDate.string(b.at)
     }
 
-    /// Bo góc đều, không đuôi (cách Zalo làm; Telegram bo 16/8 và có đuôi).
+    /// Bo góc cụm tin nhắn liên tiếp (16/5 điểm).
     private func shape(mine: Bool, first: Bool, last: Bool) -> UnevenRoundedRectangle {
-        let big: CGFloat = 12, small: CGFloat = 12
+        let big: CGFloat = 16, small: CGFloat = 5
         return mine
             ? UnevenRoundedRectangle(topLeadingRadius: big, bottomLeadingRadius: big, bottomTrailingRadius: last ? big : small, topTrailingRadius: first ? big : small)
             : UnevenRoundedRectangle(topLeadingRadius: first ? big : small, bottomLeadingRadius: last ? big : small, bottomTrailingRadius: big, topTrailingRadius: big)
@@ -326,8 +369,11 @@ struct ChatRoomView: View {
                 VStack(alignment: mine ? .trailing : .leading, spacing: 3) {
                     HStack(alignment: .center, spacing: 6) {
                         if mine && m.state == .failed {
-                            Button { failedPick = m } label: { Image(systemName: "exclamationmark.circle.fill").font(.system(size: 22)).foregroundStyle(Color.mtDangerInk) }
-                                .buttonStyle(.plain).accessibilityLabel("Tin chưa gửi được, chạm để gửi lại")
+                            Button { failedPick = m } label: {
+                                Image(systemName: "exclamationmark.circle.fill").font(.system(size: 22)).foregroundStyle(Color.mtDangerInk)
+                                    .frame(width: 44, height: 44).contentShape(.rect)
+                            }
+                            .buttonStyle(.plain).accessibilityLabel("Tin chưa gửi được, chạm để gửi lại")
                         }
                         bubbleBody(m, in: room, mine: mine, showName: showName, last: last)
                             .background(mine ? Color.mtSuccessBg : Color.mtSurfaceCard, in: shape(mine: mine, first: first, last: last))
@@ -335,11 +381,6 @@ struct ChatRoomView: View {
                             .overlay(alignment: .bottomTrailing) { reactionChip(m, in: room, mine: mine, last: last) }
                             .opacity(pressed?.id == m.id ? 0 : 1)
                             .padding(.bottom, !m.reactions.isEmpty || (last && !mine && !m.recalled) ? 10 : 0)
-                            .onTapGesture(count: 2) {
-                                guard !m.recalled else { return }
-                                UISelectionFeedbackGenerator().selectionChanged()
-                                store.toggleReaction(roomId, m.id, "❤️")
-                            }
                             .onLongPressGesture(minimumDuration: 0.3) {
                                 guard !m.recalled, !selecting else { return }
                                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -406,7 +447,12 @@ struct ChatRoomView: View {
                     }.buttonStyle(.plain)
                 }
                 if let a = m.attachment { attachment(a) }
-                if !m.text.isEmpty { Text(m.text).font(.system(size: 16)).foregroundStyle(Color.mtTextPrimary) }
+                if !m.text.isEmpty {
+                    Text(Self.linkedText(m.text))
+                        .font(.system(size: 16))
+                        .foregroundStyle(Color.mtTextPrimary)
+                        .tint(mine ? Palette.mtBrandPrimary : Palette.accent)
+                }
             }
             if last { Text(Fmt.hm(m.at)).font(.system(size: 11)).foregroundStyle(Color.mtTextSecondary) }
         }
@@ -433,10 +479,11 @@ struct ChatRoomView: View {
             } else if last && !mine {
                 Button { UISelectionFeedbackGenerator().selectionChanged(); store.toggleReaction(roomId, m.id, "❤️") } label: {
                     Image(systemName: "heart").font(.system(size: 11)).foregroundStyle(Color.mtTextSecondary)
-                        .frame(width: 22, height: 22).background(Color.mtSurfaceCard, in: .circle).overlay(Circle().stroke(Color.mtCardBorder))
+                        .frame(width: 24, height: 24).background(Color.mtSurfaceCard, in: .circle).overlay(Circle().stroke(Color.mtCardBorder))
+                        .padding(10).contentShape(.rect)
                 }
                 .buttonStyle(.plain).accessibilityLabel("Thả tim")
-                .offset(x: 6, y: 10)
+                .offset(x: 16, y: 20)
             }
         }
     }
@@ -455,6 +502,7 @@ struct ChatRoomView: View {
         case .image:
             if let d = a.localData, let img = UIImage(data: d) {
                 Image(uiImage: img).resizable().scaledToFit().frame(maxWidth: 230, maxHeight: 300).clipShape(.rect(cornerRadius: 10))
+                    .onTapGesture { previewImage = img }
             } else if let fid = a.url {
                 ChatRemoteImage(fileId: fid)
             } else {
@@ -462,16 +510,33 @@ struct ChatRoomView: View {
                     .frame(width: 200, height: 130).background(Color.mtSurfaceCell, in: .rect(cornerRadius: 10))
             }
         case .file:
-            Button { if let fid = a.url { Task { await openFile(fid, name: a.name) } } } label: { fileLabel(a) }.buttonStyle(.plain)
+            Button { Task { await openFile(a) } } label: { fileLabel(a) }.buttonStyle(.plain)
         }
     }
 
     @State private var shareURL: URL?
-    private func openFile(_ fid: String, name: String) async {
-        guard let d = await store.live.fetchFile(fid, small: false) else { notice = "Chưa tải được tệp."; return }
-        let u = FileManager.default.temporaryDirectory.appendingPathComponent((name as NSString).lastPathComponent.isEmpty ? "tep" : (name as NSString).lastPathComponent)
-        try? d.write(to: u)
-        shareURL = u
+    private func openFile(_ a: ChatAttachment) async {
+        let data: Data?
+        if let local = a.localData {
+            data = local
+        } else if let fid = a.url {
+            data = await store.live.fetchFile(fid, small: false)
+        } else {
+            data = nil
+        }
+        guard let d = data else { notice = "Chưa tải được tệp."; return }
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("files", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let cleanName = (a.name as NSString).lastPathComponent
+        let u = dir.appendingPathComponent(cleanName.isEmpty ? "tep" : cleanName)
+        do {
+            try d.write(to: u, options: [.atomic, .completeFileProtection])
+            shareURL = u
+        } catch {
+            notice = "Không lưu được tệp tạm."
+        }
     }
 
     @ViewBuilder private func fileLabel(_ a: ChatAttachment) -> some View {
@@ -554,9 +619,16 @@ struct ChatRoomView: View {
         ZStack {
             Color.black.opacity(0.72).ignoresSafeArea().onTapGesture { closePress() }
             VStack(alignment: mine ? .trailing : .leading, spacing: 10) {
-                bubbleBody(m, in: room, mine: mine, showName: room.kind == .group && !mine)
-                    .background(mine ? Color.mtSuccessBg : Color.mtSurfaceCard, in: .rect(cornerRadius: 12))
-                    .frame(maxWidth: 300, alignment: mine ? .trailing : .leading)
+                ViewThatFits(in: .vertical) {
+                    bubbleBody(m, in: room, mine: mine, showName: room.kind == .group && !mine)
+                    ScrollView {
+                        bubbleBody(m, in: room, mine: mine, showName: room.kind == .group && !mine)
+                    }
+                }
+                .frame(maxHeight: 260)
+                .background(mine ? Color.mtSuccessBg : Color.mtSurfaceCard, in: .rect(cornerRadius: 12))
+                .clipShape(.rect(cornerRadius: 12))
+                .frame(maxWidth: 300, alignment: mine ? .trailing : .leading)
                 HStack(spacing: 6) {
                     ForEach(Self.quick, id: \.self) { e in
                         Button { UISelectionFeedbackGenerator().selectionChanged(); store.toggleReaction(roomId, m.id, e); closePress() } label: {
@@ -588,22 +660,26 @@ struct ChatRoomView: View {
         VStack(spacing: 0) {
             if let r = replyTo {
                 HStack(spacing: 8) {
-                    Rectangle().fill(Color.mtBrandPrimary).frame(width: 3)
+                    Rectangle().fill(Color.mtBrandPrimary).frame(width: 3, height: 30)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Trả lời \(store.name(r.senderId))").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary)
                         Text(r.text.isEmpty ? (r.attachment?.kind == .image ? "[Ảnh]" : "[File]") : r.text).font(.system(size: 12)).foregroundStyle(Color.mtTextSecondary).lineLimit(1)
                     }
                     Spacer()
-                    Button { replyTo = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Color.mtTextSecondary) }.accessibilityLabel("Bỏ trả lời")
+                    Button { replyTo = nil } label: {
+                        Image(systemName: "xmark.circle.fill").font(.system(size: 18)).foregroundStyle(Color.mtTextSecondary)
+                            .frame(width: 44, height: 44).contentShape(.rect)
+                    }.accessibilityLabel("Bỏ trả lời")
                 }
-                .frame(height: 38).padding(.horizontal, 12).padding(.top, 6)
+                .frame(minHeight: 44).padding(.leading, 12).padding(.trailing, 4).padding(.top, 4)
             }
-            HStack(alignment: .bottom, spacing: 8) {
+            HStack(alignment: .bottom, spacing: 4) {
                 Button { if emojiPanel { emojiPanel = false; typing = true } else { typing = false; emojiPanel = true } } label: {
-                    Image(systemName: emojiPanel ? "keyboard" : "face.smiling").font(.system(size: 24)).foregroundStyle(Color.mtTextSecondary).frame(width: 34, height: 38)
+                    Image(systemName: emojiPanel ? "keyboard" : "face.smiling").font(.system(size: 24)).foregroundStyle(Color.mtTextSecondary)
+                        .frame(width: 42, height: 44).contentShape(.rect)
                 }.accessibilityLabel("Biểu tượng cảm xúc")
                 TextField("Tin nhắn", text: $draft, axis: .vertical)
-                    .lineLimit(1...5).focused($typing).submitLabel(.send)
+                    .lineLimit(1...5).focused($typing)
                     // Bàn phím rời / Phản chiếu iPhone: Enter gửi, Shift+Enter xuống dòng.
                     .onKeyPress(.return, phases: .down) { k in
                         if k.modifiers.contains(.shift) { return .ignored }
@@ -616,19 +692,22 @@ struct ChatRoomView: View {
                     Menu {
                         Button { pickFile = true } label: { Label("Gửi file", systemImage: "paperclip") }
                     } label: {
-                        Image(systemName: "ellipsis").font(.system(size: 20, weight: .semibold)).foregroundStyle(Color.mtTextSecondary).frame(width: 34, height: 38)
+                        Image(systemName: "ellipsis").font(.system(size: 20, weight: .semibold)).foregroundStyle(Color.mtTextSecondary)
+                            .frame(width: 42, height: 44).contentShape(.rect)
                     }.accessibilityLabel("Thêm")
                     PhotosPicker(selection: $photo, matching: .images) {
-                        Image(systemName: "photo").font(.system(size: 22)).foregroundStyle(Color.mtBrandPrimary).frame(width: 34, height: 38)
+                        Image(systemName: "photo").font(.system(size: 22)).foregroundStyle(Color.mtBrandPrimary)
+                            .frame(width: 42, height: 44).contentShape(.rect)
                     }.accessibilityLabel("Gửi ảnh")
                 } else {
                     Button(action: sendDraft) {
-                        Image(systemName: "paperplane.fill").font(.system(size: 22)).foregroundStyle(Color.mtBrandPrimary).frame(width: 38, height: 38)
+                        Image(systemName: "paperplane.fill").font(.system(size: 22)).foregroundStyle(Color.mtBrandPrimary)
+                            .frame(width: 44, height: 44).contentShape(.rect)
                     }.accessibilityLabel("Gửi").transition(.scale.combined(with: .opacity))
                 }
             }
             .animation(.easeOut(duration: 0.15), value: draft.isEmpty)
-            .padding(.horizontal, 10).padding(.vertical, 8)
+            .padding(.horizontal, 6).padding(.vertical, 6)
             if emojiPanel { emojiBoard }
         }
         .background(.bar)

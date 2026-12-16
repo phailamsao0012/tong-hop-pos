@@ -201,26 +201,206 @@ struct OrderListView: View {
     }
 }
 
+private func sanitizedPhoneURL(scheme: String, _ raw: String) -> URL? {
+    let cleaned = raw.filter { $0.isASCII && ($0.isNumber || $0 == "+") }
+    guard cleaned.count >= 6 else { return nil }
+    return URL(string: "\(scheme):\(cleaned)")
+}
+
+private enum OrderAuditTime {
+    private static let isoFrac: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+    private static let isoPlain: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+
+    static func parse(_ raw: String?) -> Date? {
+        guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
+        if let d = isoFrac.date(from: raw) { return d }
+        if let d = isoPlain.date(from: raw) { return d }
+        return Fmt.parseISO(raw)
+    }
+
+    static func time(_ raw: String?) -> String {
+        let base = Fmt.time(raw)
+        if !base.isEmpty { return base }
+        guard let d = parse(raw) else { return "" }
+        return "\(Fmt.hm(d)) \(Fmt.dm(VNDate.string(d)))"
+    }
+
+    static func dateTime(_ raw: String?) -> String {
+        let base = Fmt.dateTime(raw)
+        if base != "—" { return base }
+        guard let d = parse(raw) else { return "—" }
+        return "\(Fmt.hm(d)) \(Fmt.day(VNDate.string(d)))"
+    }
+
+    static func confirmLag(createdAt: String?, confirmedAt: String?) -> String? {
+        guard let c1 = parse(createdAt), let c2 = parse(confirmedAt) else { return nil }
+        let diff = c2.timeIntervalSince(c1)
+        guard diff > 0, diff < 86400 * 3 else { return nil }
+        let mins = max(1, Int(diff / 60))
+        return mins < 60 ? "\(mins)p" : "\(mins / 60)h\(mins % 60)p"
+    }
+}
+
 struct OrderRowView: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let o: API.OrderRow
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("#\(o.orderId)").font(.subheadline.weight(.semibold)).monospacedDigit()
-                StatusChip(name: o.statusName, code: o.statusCode)
-                Spacer()
-                Text(Fmt.shortMoney(o.net ?? o.currentTotal ?? 0)).mtFont(.cardMetric).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-            }
-            Text([o.customer, o.phone].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            HStack(spacing: 6) {
-                PosLabel(id: o.posId, name: o.posName, size: 14)
-                if let s = o.sellerName { Text("·"); Text(s).lineLimit(1) }
-                Spacer()
-                Text(Fmt.time(o.firstConfirmedAt ?? o.createdAt)).monospacedDigit()
-            }.font(.caption2).foregroundStyle(.tertiary)
+
+    private var rowTier: MTSignalTier {
+        switch o.statusCode ?? -1 {
+        case 4, 5, 15, 6, 7: return .weak
+        case 0, 17: return .fair
+        case 3, 16: return .strong
+        default: return .elite
         }
-        .padding(MT.cellGap)
-        .background(Palette.mtSurfaceCell, in: .rect(cornerRadius: MT.rCell))
+    }
+
+    private var customerLine: String {
+        let joined = [o.customer, o.phone]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+        return joined.isEmpty ? "Khách lẻ" : joined
+    }
+
+    private var sellerAuditLine: String {
+        let seller = o.sellerName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let base = (seller?.isEmpty == false) ? seller! : "Chưa gắn NV"
+        if let mk = o.marketerName?.trimmingCharacters(in: .whitespacesAndNewlines), !mk.isEmpty {
+            return "\(base) · MKT: \(mk)"
+        }
+        return base
+    }
+
+    private var hasConfirmedAt: Bool {
+        guard let t = o.firstConfirmedAt?.trimmingCharacters(in: .whitespacesAndNewlines) else { return false }
+        return !t.isEmpty
+    }
+
+    private var cleanCloser: String? {
+        guard let c = o.closerName?.trimmingCharacters(in: .whitespacesAndNewlines), !c.isEmpty else { return nil }
+        return c
+    }
+
+    private var isConfirmed: Bool {
+        hasConfirmedAt || cleanCloser != nil
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .fill(rowTier.color)
+                .frame(width: 3.5)
+                .padding(.vertical, 2)
+
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(alignment: .center, spacing: 6) {
+                    Text("#\(o.orderId)")
+                        .font(.system(size: 14.5, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.ink)
+                    PosLabel(id: o.posId, name: o.posName, size: 15)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Palette.mtTextSecondary)
+                    Spacer(minLength: 4)
+                    StatusChip(name: o.statusName, code: o.statusCode)
+                }
+
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(customerLine)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Palette.ink)
+                        .lineLimit(1)
+                    Spacer(minLength: 6)
+                    Text(hideMoney ? "••• tr ₫" : Fmt.shortMoney(o.net ?? o.currentTotal ?? 0))
+                        .font(.system(size: 15, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+
+                VStack(alignment: .leading, spacing: 5) {
+                    let createdTime = OrderAuditTime.time(o.createdAt)
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(Palette.muted)
+                            .frame(width: 12)
+                        Text(sellerAuditLine)
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(Palette.mtTextSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                        Spacer(minLength: 6)
+                        if !createdTime.isEmpty {
+                            Text("Tạo \(createdTime)")
+                                .font(.system(size: 11, weight: .medium))
+                                .monospacedDigit()
+                                .foregroundStyle(Palette.muted)
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
+                    }
+
+                    if isConfirmed {
+                        let confirmTime = OrderAuditTime.time(hasConfirmedAt ? o.firstConfirmedAt : o.createdAt)
+                        let lag = OrderAuditTime.confirmLag(createdAt: o.createdAt, confirmedAt: o.firstConfirmedAt)
+                        let checkColor = rowTier == .elite ? MTSignalTier.elite.color : MTSignalTier.strong.color
+                        HStack(alignment: .firstTextBaseline, spacing: 5) {
+                            Image(systemName: "checkmark.seal.fill")
+                                .font(.system(size: 10.5, weight: .bold))
+                                .foregroundStyle(checkColor)
+                                .frame(width: 12)
+                            Text("Xác nhận: \(cleanCloser ?? "Đã xác nhận")")
+                                .font(.system(size: 11.5, weight: .bold))
+                                .foregroundStyle(Palette.ink)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                            Spacer(minLength: 6)
+                            if !confirmTime.isEmpty {
+                                Text(lag.map { "lúc \(confirmTime) (\($0))" } ?? "lúc \(confirmTime)")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(checkColor)
+                                    .fixedSize(horizontal: true, vertical: false)
+                            } else if let lag {
+                                Text("(\(lag))")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(checkColor)
+                            }
+                        }
+                    } else {
+                        HStack(alignment: .center, spacing: 5) {
+                            Image(systemName: "clock.badge.exclamationmark")
+                                .font(.system(size: 10.5, weight: .bold))
+                                .foregroundStyle(MTSignalTier.fair.color)
+                                .frame(width: 12)
+                            Text("Chờ gọi xác nhận")
+                                .font(.system(size: 11.5, weight: .bold))
+                                .foregroundStyle(MTSignalTier.fair.color)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                }
+                .padding(8)
+                .background(Palette.wash, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.mtSurfaceCard, in: RoundedRectangle(cornerRadius: MT.rCell, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: MT.rCell, style: .continuous)
+                .strokeBorder(Palette.mtCardBorder, lineWidth: 1)
+        }
         .accessibilityElement(children: .combine)
     }
 }
@@ -327,6 +507,58 @@ struct OrderDetailView: View {
     @State private var d: API.OrderDetail?
     @State private var error: String?
 
+    private func money(_ v: Double) -> String { hideMoney ? "••••••" : Fmt.money(v) }
+
+    @ViewBuilder private func confirmationAuditSection(_ d: API.OrderDetail) -> some View {
+        let closer = d.closerName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasCloser = (closer?.isEmpty == false)
+        let confAt = d.firstConfirmedAt?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasConfAt = (confAt?.isEmpty == false)
+        let isConfirmed = hasCloser || hasConfAt
+        let lag = OrderAuditTime.confirmLag(createdAt: d.createdAt, confirmedAt: d.firstConfirmedAt)
+        let seller = [d.sellerName, d.creatorName]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? "Chưa gắn NV"
+
+        Section("Đối soát xác nhận đơn") {
+            if isConfirmed {
+                HStack(spacing: 10) {
+                    IconSquare("checkmark.seal.fill", tint: MTSignalTier.strong.color, size: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Người gọi xác nhận")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(hasCloser ? closer! : "Đã xác nhận")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(Palette.ink)
+                    }
+                    Spacer(minLength: 6)
+                    MTSignalPill(tier: .strong, text: lag.map { "Sau \($0)" } ?? "Đã XN", showTierName: false)
+                }
+                row("Thời điểm xác nhận", OrderAuditTime.dateTime(d.firstConfirmedAt ?? d.createdAt), bold: true)
+            } else {
+                HStack(spacing: 10) {
+                    IconSquare("clock.badge.exclamationmark", tint: MTSignalTier.fair.color, size: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Trạng thái xác nhận")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text("Đang chờ gọi xác nhận")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(MTSignalTier.fair.color)
+                    }
+                    Spacer(minLength: 6)
+                    MTSignalPill(tier: .fair, text: "Chờ XN", showTierName: false)
+                }
+            }
+            row("Người lên đơn", seller)
+            row("Thời điểm tạo đơn", OrderAuditTime.dateTime(d.createdAt))
+            if let mk = d.marketerName?.trimmingCharacters(in: .whitespacesAndNewlines), !mk.isEmpty {
+                row("Marketing", mk)
+            }
+        }
+    }
+
     var body: some View {
         List {
             if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Color.bad) }
@@ -350,26 +582,27 @@ struct OrderDetailView: View {
                                 Text("\(phone) · xem hồ sơ khách").font(.caption).foregroundStyle(.secondary)
                             }
                         }
-                        if let u = URL(string: "tel:\(phone)") { Link(destination: u) { Label("Gọi \(phone)", systemImage: "phone.fill") } }
+                        if let u = sanitizedPhoneURL(scheme: "tel", phone) { Link(destination: u) { Label("Gọi \(phone)", systemImage: "phone.fill") } }
                     }
                 }
+                confirmationAuditSection(d)
                 Section("Tiền") {
                     MTMetricHeroCard(label: "Doanh thu", value: d.net.map(Fmt.shortMoney) ?? "—", scope: d.posName, isPrivacyMasked: hideMoney)
-                    row("Doanh số", Fmt.money(d.gross ?? 0))
-                    row("Giảm giá / quà", "−" + Fmt.money(d.discount ?? 0))
-                    row("Doanh thu", Fmt.money(d.net ?? 0), bold: true)
-                    if let f = d.shippingFee, f > 0 { row("Phí ship", Fmt.money(f)) }
-                    if let c = d.cod, c > 0 { row("COD", Fmt.money(c)) }
+                    row("Doanh số", money(d.gross ?? 0))
+                    row("Giảm giá / quà", hideMoney ? "−••••••" : "−" + Fmt.money(d.discount ?? 0))
+                    row("Doanh thu", money(d.net ?? 0), bold: true)
+                    if let f = d.shippingFee, f > 0 { row("Phí ship", money(f)) }
+                    if let c = d.cod, c > 0 { row("COD", money(c)) }
                 }
                 if !d.items.isEmpty { Section("Sản phẩm · \(d.items.count)") {
                     ForEach(Array(d.items.enumerated()), id: \.offset) { _, i in
                         HStack(alignment: .firstTextBaseline) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(i.name ?? "—").font(.subheadline)
-                                Text("\(Fmt.int(i.quantity ?? 0)) × \(Fmt.money(i.price ?? 0))\(i.bonus == true ? " · quà" : "")").font(.caption).foregroundStyle(.secondary)
+                                Text("\(Fmt.int(i.quantity ?? 0)) × \(money(i.price ?? 0))\(i.bonus == true ? " · quà" : "")").font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Text(Fmt.money(i.total ?? 0)).font(.subheadline).monospacedDigit()
+                            Text(money(i.total ?? 0)).font(.subheadline).monospacedDigit()
                         }
                     }
                 } }
@@ -382,19 +615,19 @@ struct OrderDetailView: View {
                     if let s = d.source { row("Nguồn", s) }
                 }
                 Section("Mốc thời gian") {
-                    row("Tạo", Fmt.dateTime(d.createdAt))
-                    if let a = d.sellerAssignedAt { row("Chia người bán", Fmt.dateTime(a)) }
-                    if let a = d.firstConfirmedAt { row("Chốt (xác nhận)", Fmt.dateTime(a)) }
-                    if let a = d.deliveredAt { row("Giao thành công", Fmt.dateTime(a)) }
-                    if let a = d.returnedAt { row("Hoàn", Fmt.dateTime(a)) }
-                    if let a = d.cancelledAt { row("Hủy", Fmt.dateTime(a)) }
+                    row("Tạo", OrderAuditTime.dateTime(d.createdAt))
+                    if let a = d.sellerAssignedAt { row("Chia người bán", OrderAuditTime.dateTime(a)) }
+                    if let a = d.firstConfirmedAt { row("Chốt (xác nhận)", OrderAuditTime.dateTime(a)) }
+                    if let a = d.deliveredAt { row("Giao thành công", OrderAuditTime.dateTime(a)) }
+                    if let a = d.returnedAt { row("Hoàn", OrderAuditTime.dateTime(a)) }
+                    if let a = d.cancelledAt { row("Hủy", OrderAuditTime.dateTime(a)) }
                 }
                 if !d.history.isEmpty {
                     Section("Lịch sử trạng thái") {
                         ForEach(Array(d.history.enumerated()), id: \.offset) { _, h in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(h.fromName ?? "—") → \(h.toName ?? "—")").font(.subheadline)
-                                Text("\(h.by ?? "Hệ thống") · \(Fmt.dateTime(h.at))").font(.caption).foregroundStyle(.secondary)
+                                Text("\(h.by ?? "Hệ thống") · \(OrderAuditTime.dateTime(h.at))").font(.caption).foregroundStyle(.secondary)
                             }
                         }
                     }
@@ -443,18 +676,31 @@ struct CustomerDetailView: View {
                     Panel {
                         HStack(alignment: .top, spacing: 12) {
                             Avatar(name: name, size: 56)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(name).font(.system(size: 16, weight: .bold)).foregroundStyle(Color.ink)
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(name).mtFont(.cardHeader).foregroundStyle(Color.ink)
                                 Tag(text: (d.stats?.successOrders ?? 0) >= 3 ? "Khách hàng thân thiết" : (d.stats?.successOrders ?? 0) > 0 ? "Đã mua hàng" : "Chưa mua", tone: (d.stats?.successOrders ?? 0) > 0 ? .green : .gray)
-                                HStack(spacing: 4) { Image(systemName: "phone").font(.system(size: 9)); Text(phone) }.font(.system(size: 11)).foregroundStyle(Color.inkSoft)
-                                if let p = d.profile, let a = p.address { HStack(spacing: 4) { Image(systemName: "mappin").font(.system(size: 9)); Text([a, p.province].compactMap { $0 }.joined(separator: ", ")).lineLimit(1) }.font(.system(size: 11)).foregroundStyle(Color.inkSoft) }
-                                HStack(spacing: 4) { Image(systemName: "calendar").font(.system(size: 9)); Text("Khách từ \(Fmt.day(d.stats?.firstOrderAt ?? d.profile?.customerSince)) ·"); PosLabel(id: d.posId ?? posId, name: d.posName, short: false) }.font(.system(size: 11)).foregroundStyle(Color.inkSoft)
+                                HStack(spacing: 5) {
+                                    Image(systemName: "phone").font(.caption)
+                                    Text(phone)
+                                }
+                                .mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                if let p = d.profile, let a = p.address {
+                                    HStack(alignment: .top, spacing: 5) {
+                                        Image(systemName: "mappin").font(.caption)
+                                        Text([a, p.province].compactMap { $0 }.joined(separator: ", ")).lineLimit(2)
+                                    }
+                                    .mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                }
+                                MTFlowLayout(spacing: 5) {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "calendar").font(.caption)
+                                        Text("Khách từ \(Fmt.day(d.stats?.firstOrderAt ?? d.profile?.customerSince))")
+                                    }
+                                    PosLabel(id: d.posId ?? posId, name: d.posName, short: false)
+                                }
+                                .mtFont(.caption).foregroundStyle(Color.inkSoft)
                             }
-                            Spacer()
-                            VStack(alignment: .leading, spacing: 6) {
-                                VStack(alignment: .leading, spacing: 0) { Text("Tổng chi tiêu").font(.system(size: 9)).foregroundStyle(Color.inkSoft); Text(Fmt.vnd(d.stats?.successNet ?? 0)).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.good) }
-                                VStack(alignment: .leading, spacing: 0) { Text("Số đã mua").font(.system(size: 9)).foregroundStyle(Color.inkSoft); Text(Fmt.int(d.stats?.successOrders ?? 0)).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.ink) }
-                            }.padding(10).background(Color.brandSoft, in: .rect(cornerRadius: 10))
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                     Segmented(selection: $tab, options: [("overview", "Tổng quan"), ("history", "Lịch sử mua"), ("care", "CSKH"), ("notes", "Ghi chú")])
@@ -463,35 +709,87 @@ struct CustomerDetailView: View {
                         Panel { OrderTimeline(orders: d.orders) }
                     case "care":
                         Panel {
-                            Text("Nhân viên chăm sóc").font(.system(size: 13, weight: .bold))
-                            if let s = d.stats?.sellerName { HStack(spacing: 10) { Avatar(name: s, size: 40); VStack(alignment: .leading, spacing: 1) { Text(s).font(.system(size: 13, weight: .semibold)); Text("Người phụ trách hiện tại").font(.system(size: 10)).foregroundStyle(Color.inkSoft) }; Spacer() } } else { Text("Chưa gán người phụ trách.").font(.system(size: 12)).foregroundStyle(Color.inkSoft) }
-                            if let p = d.profile, !p.marketers.isEmpty { Text("Marketing: \(p.marketers.joined(separator: ", "))").font(.system(size: 11)).foregroundStyle(Color.inkSoft) }
-                            if let p = d.profile, !p.sources.isEmpty { Text("Nguồn: \(p.sources.joined(separator: ", "))").font(.system(size: 11)).foregroundStyle(Color.inkSoft) }
-                            if let p = d.profile, !p.tags.isEmpty { HStack { ForEach(p.tags.prefix(5), id: \.self) { Tag(text: $0, tone: .blue) } } }
+                            Text("Nhân viên chăm sóc").mtFont(.cardHeader)
+                            if let s = d.stats?.sellerName {
+                                HStack(spacing: 10) {
+                                    Avatar(name: s, size: 40)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(s).mtFont(.body).fontWeight(.semibold)
+                                        Text("Người phụ trách hiện tại").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                    }
+                                    Spacer()
+                                }
+                            } else {
+                                Text("Chưa gán người phụ trách.").mtFont(.body).foregroundStyle(Color.inkSoft)
+                            }
+                            if let p = d.profile, !p.marketers.isEmpty { Text("Marketing: \(p.marketers.joined(separator: ", "))").mtFont(.caption).foregroundStyle(Color.inkSoft) }
+                            if let p = d.profile, !p.sources.isEmpty { Text("Nguồn: \(p.sources.joined(separator: ", "))").mtFont(.caption).foregroundStyle(Color.inkSoft) }
+                            if let p = d.profile, !p.tags.isEmpty { MTFlowLayout(spacing: 6) { ForEach(p.tags.prefix(5), id: \.self) { Tag(text: $0, tone: .blue) } } }
                         }
                     case "notes":
                         Panel {
-                            Text("Ghi chú").font(.system(size: 13, weight: .bold))
+                            Text("Ghi chú").mtFont(.cardHeader)
                             let notes = (d.profile?.notes ?? []) + d.orders.compactMap { o in o.note.flatMap { $0.isEmpty ? nil : "Đơn #\(o.sourceOrderId): \($0)" } }
-                            if notes.isEmpty { Text("Chưa có ghi chú.").font(.system(size: 12)).foregroundStyle(Color.inkSoft) }
-                            ForEach(Array(notes.enumerated()), id: \.offset) { _, n in HStack(alignment: .top, spacing: 8) { Image(systemName: "quote.opening").font(.system(size: 10)).foregroundStyle(Color.good); Text(n).font(.system(size: 12)).foregroundStyle(Color.ink) }.padding(.vertical, 3) }
+                            if notes.isEmpty { Text("Chưa có ghi chú.").mtFont(.body).foregroundStyle(Color.inkSoft) }
+                            ForEach(Array(notes.enumerated()), id: \.offset) { _, n in
+                                HStack(alignment: .top, spacing: 8) {
+                                    Image(systemName: "quote.opening").font(.caption).foregroundStyle(Color.good)
+                                    Text(n).mtFont(.body).foregroundStyle(Color.ink)
+                                }
+                                .padding(.vertical, 3)
+                            }
                         }
                     default:
                         if let s = d.stats {
                             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                                 KpiCard(icon: "ic_m_orders", tint: .good, label: "Đơn tạo / chốt", value: "\(Fmt.int(s.orders)) / \(Fmt.int(s.closedOrders))")
                                 KpiCard(icon: "checkmark.seal.fill", tint: .good, label: "Mua thành công", value: Fmt.int(s.successOrders))
-                                KpiCard(icon: "ic_m_aov", tint: Palette.teal, label: "Giá trị TB đơn", value: Fmt.shortMoney(s.averageOrder ?? 0))
+                                KpiCard(icon: "ic_m_aov", tint: Palette.teal, label: "Giá trị TB đơn", value: hideMoney ? "••• tr ₫" : Fmt.shortMoney(s.averageOrder ?? 0))
                                 KpiCard(icon: "ic_m_returned", tint: Palette.mtWarningInk, label: "Hoàn / hủy", value: "\(Fmt.int(s.returnedOrders)) / \(Fmt.int(s.cancelledOrders))")
                             }
                         }
                         Panel { SectionHead(title: "Lịch sử mua hàng", action: "Xem tất cả").onTapGesture { tab = "history" }; OrderTimeline(orders: Array(d.orders.prefix(4))) }
-                        if let s = d.stats?.sellerName { Panel { Text("Nhân viên chăm sóc").font(.system(size: 13, weight: .bold)); HStack(spacing: 10) { Avatar(name: s, size: 40); VStack(alignment: .leading, spacing: 1) { Text(s).font(.system(size: 13, weight: .semibold)); Text("Chuyên viên phụ trách").font(.system(size: 10)).foregroundStyle(Color.inkSoft) }; Spacer(); if let u = URL(string: "tel:\(phone)") { IconButton(icon: "phone.fill", tint: .good, url: u) } } } }
-                        if let n = (d.profile?.notes.first ?? d.orders.first { !($0.note ?? "").isEmpty }?.note) { Panel { HStack { Text("Ghi chú gần nhất").font(.system(size: 13, weight: .bold)); Spacer() }; HStack(alignment: .top, spacing: 8) { Image(systemName: "quote.opening").font(.system(size: 10)).foregroundStyle(Color.good); Text(n).font(.system(size: 12)) } } }
+                        if let s = d.stats?.sellerName {
+                            Panel {
+                                Text("Nhân viên chăm sóc").mtFont(.cardHeader)
+                                HStack(spacing: 10) {
+                                    Avatar(name: s, size: 40)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(s).mtFont(.body).fontWeight(.semibold)
+                                        Text("Chuyên viên phụ trách").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                    }
+                                    Spacer()
+                                    if let u = sanitizedPhoneURL(scheme: "tel", phone) { IconButton(icon: "phone.fill", tint: .good, url: u) }
+                                }
+                            }
+                        }
+                        if let n = (d.profile?.notes.first ?? d.orders.first { !($0.note ?? "").isEmpty }?.note) {
+                            Panel {
+                                HStack { Text("Ghi chú gần nhất").mtFont(.cardHeader); Spacer() }
+                                HStack(alignment: .top, spacing: 8) {
+                                    Image(systemName: "quote.opening").font(.caption).foregroundStyle(Color.good)
+                                    Text(n).mtFont(.body)
+                                }
+                            }
+                        }
                     }
                     HStack(spacing: 10) {
-                        if let u = URL(string: "tel:\(phone)") { Link(destination: u) { HStack { Image(systemName: "phone.fill"); Text("Gọi điện") }.font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 12).background(Color.brandDeep, in: .rect(cornerRadius: 10)) } }
-                        if let u = URL(string: "sms:\(phone)") { Link(destination: u) { HStack { Image(systemName: "message.fill"); Text("Nhắn tin") }.font(.system(size: 13, weight: .bold)).foregroundStyle(Color.brandDeep).frame(maxWidth: .infinity).padding(.vertical, 12).background(Color.brandSoft, in: .rect(cornerRadius: 10)) } }
+                        if let u = sanitizedPhoneURL(scheme: "tel", phone) {
+                            Link(destination: u) {
+                                HStack(spacing: 6) { Image(systemName: "phone.fill"); Text("Gọi điện") }
+                                    .mtFont(.body).fontWeight(.bold).foregroundStyle(.white)
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                                    .background(Palette.mtBrandPrimary, in: .rect(cornerRadius: 10))
+                            }
+                        }
+                        if let u = sanitizedPhoneURL(scheme: "sms", phone) {
+                            Link(destination: u) {
+                                HStack(spacing: 6) { Image(systemName: "message.fill"); Text("Nhắn tin") }
+                                    .mtFont(.body).fontWeight(.bold).foregroundStyle(Palette.accent)
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                                    .background(Color.brandSoft, in: .rect(cornerRadius: 10))
+                            }
+                        }
                     }
                 } else if error == nil { Skeleton(height: 120); SkeletonGrid(tiles: 4) }
             }.padding(16)
@@ -504,18 +802,36 @@ struct CustomerDetailView: View {
 
 /// Dòng thời gian đơn hàng như ảnh: chấm xanh, ngày giờ, mã đơn, tiền, trạng thái.
 struct OrderTimeline: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let orders: [API.CustomerOrder]
     var body: some View {
         VStack(spacing: 0) {
-            if orders.isEmpty { Text("Chưa có đơn.").font(.system(size: 12)).foregroundStyle(Color.inkSoft) }
+            if orders.isEmpty { Text("Chưa có đơn.").mtFont(.body).foregroundStyle(Color.inkSoft) }
             ForEach(Array(orders.enumerated()), id: \.element.id) { i, o in
                 NavigationLink(value: Route.order(o.id)) {
                     HStack(alignment: .top, spacing: 10) {
-                        VStack(spacing: 0) { Circle().fill(Color.good).frame(width: 9, height: 9).padding(.top, 5); if i < orders.count - 1 { Rectangle().fill(Color.good.opacity(0.25)).frame(width: 2).frame(maxHeight: .infinity) } }
-                        VStack(alignment: .leading, spacing: 2) { Text(Fmt.day(o.createdAt)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink); Text(Fmt.time(o.createdAt)).font(.system(size: 9)).foregroundStyle(Color.inkSoft) }.frame(width: 76, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 2) { Text("Đơn #\(o.sourceOrderId)").font(.system(size: 12)).foregroundStyle(Color.ink); if let r = o.successRank { Text(r == 1 ? "Lần đầu" : "Mua lại \(r - 1)").font(.system(size: 9, weight: .semibold)).foregroundStyle(Color.good) } else if !o.items.isEmpty { Text(o.items.compactMap(\.name).joined(separator: ", ")).font(.system(size: 9)).foregroundStyle(Color.inkSoft).lineLimit(1) } }
+                        VStack(spacing: 0) {
+                            Circle().fill(Color.good).frame(width: 9, height: 9).padding(.top, 5)
+                            if i < orders.count - 1 { Rectangle().fill(Color.good.opacity(0.25)).frame(width: 2).frame(maxHeight: .infinity) }
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Fmt.day(o.createdAt)).mtFont(.caption).fontWeight(.semibold).foregroundStyle(Color.ink)
+                            Text(Fmt.time(o.createdAt)).mtFont(.caption).foregroundStyle(Color.inkSoft)
+                        }
+                        .frame(minWidth: 78, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Đơn #\(o.sourceOrderId)").mtFont(.body).fontWeight(.medium).foregroundStyle(Color.ink)
+                            if let r = o.successRank {
+                                Text(r == 1 ? "Lần đầu" : "Mua lại \(r - 1)").mtFont(.caption).fontWeight(.semibold).foregroundStyle(Color.good)
+                            } else if !o.items.isEmpty {
+                                Text(o.items.compactMap(\.name).joined(separator: ", ")).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
+                            }
+                        }
                         Spacer()
-                        VStack(alignment: .trailing, spacing: 3) { Text(Fmt.vnd(o.net)).font(.system(size: 12, weight: .bold)).foregroundStyle(Color.ink); Tag(text: o.statusName, tint: StatusChip.tint(code: o.statusCode)) }
+                        VStack(alignment: .trailing, spacing: 3) {
+                            Text(hideMoney ? "••• tr ₫" : Fmt.vnd(o.net)).mtFont(.body).fontWeight(.bold).foregroundStyle(Color.ink)
+                            Tag(text: o.statusName, tint: StatusChip.tint(code: o.statusCode))
+                        }
                     }.padding(.vertical, 6).contentShape(.rect)
                 }.buttonStyle(.plain)
             }
@@ -527,6 +843,7 @@ struct OrderTimeline: View {
 /// (/api/reports/customers, cần quyền xem khách), không quét bảng đơn như bản 0.9 (kế hoạch 1.5). SĐT chỉ gửi khi đủ 9–11 số, tên
 /// từ 3 chữ cái; chờ ngừng gõ khoảng 0,55 giây mới gửi, gõ tiếp thì hủy lượt cũ; "không thấy" chỉ hiện sau khi đã tìm xong thật.
 struct CustomerSearchView: View {
+    @Environment(AuthModel.self) private var auth: AuthModel?
     @State private var q: String
     @State private var pos = ""
     @State private var found = SearchState<API.CustomerRow>()
@@ -534,13 +851,30 @@ struct CustomerSearchView: View {
     @State private var started = false
     /// initial: từ khóa mở sẵn (tìm ngay khi mở trang).
     init(initial: String = "") { _q = State(initialValue: initial) }
+    private var allowedPosOrder: [String] {
+        guard let me = auth?.me, me.role != "owner", let ids = me.posIds, !ids.isEmpty else {
+            return PosBreakdown.order
+        }
+        return PosBreakdown.order.filter { ids.contains($0) }
+    }
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 PageTitle(title: "Hồ sơ khách hàng", subtitle: "Tìm theo số điện thoại hoặc tên", icon: "person.text.rectangle.fill")
                 HStack(spacing: 8) {
                     SearchField(prompt: "Tìm theo số điện thoại hoặc tên khách hàng", text: $q) { scheduleSearch(delay: .zero) }
-                    Menu { Button("Tất cả POS") { pos = "" }; ForEach(PosBreakdown.order, id: \.self) { id in Button(PosBreakdown.names[id] ?? id) { pos = id } } } label: { Image(systemName: "line.3.horizontal.decrease").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.ink).frame(width: 40, height: 40).background(Color.card, in: .rect(cornerRadius: 10)).overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.mtCardBorder)) }
+                    Menu {
+                        Button("Tất cả POS") { pos = "" }
+                        ForEach(allowedPosOrder, id: \.self) { id in
+                            Button(PosBreakdown.names[id] ?? id) { pos = id }
+                        }
+                    } label: {
+                        Image(systemName: "line.3.horizontal.decrease")
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+                            .frame(width: 40, height: 40)
+                            .background(Color.card, in: .rect(cornerRadius: 10))
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.mtCardBorder))
+                    }
                 }
                 if !pos.isEmpty { Tag(text: "Chỉ tìm trong \(PosBreakdown.names[pos] ?? pos)", tone: .blue) }
                 results
@@ -562,7 +896,7 @@ struct CustomerSearchView: View {
             EmptyView()
         case .incomplete:
             Label("Gõ SĐT đủ 9–11 số hoặc tên khách từ 3 chữ cái.", systemImage: "info.circle")
-                .font(.system(size: 11, weight: .medium)).foregroundStyle(Color.inkSoft)
+                .mtFont(.caption).fontWeight(.medium).foregroundStyle(Color.inkSoft)
         case .term(let t):
             if found.loading { ThinkingLoader(captions: ["Đang tìm khách…", "Đang đối chiếu 6 POS…", "Sắp xong…"]) }
             else if let e = found.error { StateView(error: e, compact: true) { await retry() } }
@@ -572,15 +906,23 @@ struct CustomerSearchView: View {
                         Text(t.kind == .name && SearchText.isPlain(t.value)
                              ? "Không thấy khách khớp. Máy chủ chưa tìm được tên không dấu, thử gõ có dấu (ví dụ Hòa)."
                              : "Không thấy khách khớp.")
-                            .font(.system(size: 12)).foregroundStyle(Color.inkSoft)
+                            .mtFont(.body).foregroundStyle(Color.inkSoft)
                     }
                 } else {
-                    Text(countLine).font(.system(size: 11, weight: .medium)).foregroundStyle(Color.inkSoft)
+                    Text(countLine).mtFont(.caption).fontWeight(.medium).foregroundStyle(Color.inkSoft)
                     VStack(spacing: 10) {
                         ForEach(found.rows) { r in
                             NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone)) {
-                                HStack(spacing: 10) { Avatar(name: r.name ?? "K", size: 40); VStack(alignment: .leading, spacing: 2) { Text(r.name ?? "Khách").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink); Text("\(r.phone) · \(r.posName)").font(.system(size: 10)).foregroundStyle(Color.inkSoft) }; Spacer(); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Color.inkSoft) }
-                                    .padding(12).background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
+                                HStack(spacing: 10) {
+                                    Avatar(name: (r.name?.isEmpty == false) ? r.name! : "KH", size: 40)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(r.name ?? "Khách").mtFont(.body).fontWeight(.semibold).foregroundStyle(Color.ink)
+                                        Text("\(r.phone) · \(r.posName)").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.inkSoft)
+                                }
+                                .padding(12).background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
                             }.buttonStyle(.plain)
                         }
                     }
@@ -668,6 +1010,7 @@ struct ExplainSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } } }
         }
+        .environment(\.timeZone, VNDate.tz)
         .presentationDetents([.medium, .large])
     }
 }
@@ -707,6 +1050,7 @@ struct OrderFilterSheet: View {
                 start = VNDate.date(query.start) ?? .now; end = VNDate.date(query.end) ?? .now
             }
         }
+        .environment(\.timeZone, VNDate.tz)
         .presentationDetents([.medium, .large])
     }
 }

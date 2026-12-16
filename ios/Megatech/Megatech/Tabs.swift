@@ -48,12 +48,24 @@ enum MainTab: Hashable { case home, chat, overview, ops, more }
             }
         }
         set {
+            let reselected = newValue == main
             switch newValue {
-            case .home: tab = .home
-            case .chat: tab = .chat
-            case .overview: tab = .overview
-            case .ops: if tab != .orders && tab != .depts { tab = opsTab }
-            case .more: tab = .more
+            case .home:
+                tab = .home
+                if reselected { homePath.removeAll() }
+            case .chat:
+                tab = .chat
+            case .overview:
+                tab = .overview
+                if reselected { overviewPath.removeAll() }
+            case .ops:
+                if tab != .orders && tab != .depts { tab = opsTab }
+                if reselected {
+                    if tab == .orders { ordersPath.removeAll() }
+                    else { deptsPath.removeAll() }
+                }
+            case .more:
+                tab = .more
             }
         }
     }
@@ -88,18 +100,34 @@ struct RootTabs: View {
         let rev = MetricPrefs.shared.revision
         @Bindable var nav = nav
         TabView(selection: $nav.main) {
-            HomeFeed().id(rev).modifier(MTRootTabView()).tabItem { Label { Text("Hôm nay") } icon: { Image(systemName: "sun.max.fill") } }.tag(MainTab.home)
-            ChatHome().modifier(MTRootTabView()).tabItem { Label { Text("Tin nhắn") } icon: { Image(systemName: "bubble.left.and.bubble.right.fill") } }
+            HomeFeed().id(rev).tabItem { Label { Text("Hôm nay") } icon: { Image(systemName: "sun.max.fill") } }.tag(MainTab.home)
+            ChatHome().tabItem { Label { Text("Tin nhắn") } icon: { Image(systemName: "bubble.left.and.bubble.right.fill") } }
                 .badge(ChatStore.shared.unreadTotal).tag(MainTab.chat)
-            HomeView().id(rev).modifier(MTRootTabView()).tabItem { Label { Text("Tổng quan") } icon: { Image(systemName: "chart.pie.fill") } }.tag(MainTab.overview)
-            OpsHost(rev: rev).modifier(MTRootTabView()).tabItem { Label { Text("Vận hành") } icon: { Image(systemName: "shippingbox.fill") } }.tag(MainTab.ops)
-            MoreHome().modifier(MTRootTabView()).tabItem { Label { Text("Thêm") } icon: { Image(systemName: "square.grid.2x2.fill") } }.tag(MainTab.more)
+            HomeView().id(rev).tabItem { Label { Text("Tổng quan") } icon: { Image(systemName: "chart.pie.fill") } }.tag(MainTab.overview)
+            OpsHost(rev: rev).tabItem { Label { Text("Vận hành") } icon: { Image(systemName: "shippingbox.fill") } }.tag(MainTab.ops)
+            MoreHome().tabItem { Label { Text("Thêm") } icon: { Image(systemName: "square.grid.2x2.fill") } }.tag(MainTab.more)
         }
         .onChange(of: nav.tab, initial: true) { _, t in
             if t.isReport { nav.reportTab = t }
             if t == .orders || t == .depts { nav.opsTab = t }
         }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .onChange(of: ChatStore.shared.openRoomId, initial: true) { _, id in
+            if id != nil { nav.main = .chat }
+        }
+        .onOpenURL { url in
+            guard url.scheme?.lowercased() == "megatech" else { return }
+            let target = (url.host ?? url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))).lowercased()
+            switch target {
+            case "hom-nay":
+                nav.main = .home
+                nav.homePath.removeAll()
+            case "tin-nhan":
+                nav.main = .chat
+            default:
+                break
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
         .modifier(MTRootTabView())
         .environment(nav)
         .environment(alerts)
@@ -121,12 +149,28 @@ struct RootTabs: View {
             alerts.pos = p
             if alerts.loaded { let me = auth.me; Task { await alerts.refresh(maxAge: 0, me: me) } }
         }
-        // Chưa được xem Tổng quan POS: mở app vào Trang chủ thay vì trang báo chưa cấp quyền.
+        // Chưa được xem Tổng quan POS / Vận hành đơn hoặc POS không nằm trong danh sách được cấp: điều hướng về nơi hợp lệ.
         // Cùng quy tắc với UnlockPrefetch.firstTabPaths (tải trước số của tab mở app lúc hộp Face ID đang hiện): đổi ở đây thì sửa cả ở đó.
-        .onAppear { if nav.tab == .overview && !(auth.me?.canView("overview") ?? false) { nav.tab = .home } }
+        .onAppear { validateAccess() }
+        .onChange(of: auth.me?.userId) { _, _ in validateAccess() }
         #if DEBUG
         .task { await DebugTour.run(nav: nav) }
         #endif
+    }
+    @MainActor private func validateAccess() {
+        guard let me = auth.me else { return }
+        if me.role != "owner", let allowed = me.posIds, !allowed.isEmpty, !nav.pos.isEmpty, !allowed.contains(nav.pos) {
+            nav.pos = ""
+        }
+        if nav.tab == .overview && !me.canView("overview") {
+            nav.tab = .home
+        }
+        if nav.opsTab == .orders && !me.canView("pipeline") {
+            nav.opsTab = .depts
+        }
+        if nav.tab == .orders && !me.canView("pipeline") {
+            nav.tab = .depts
+        }
     }
     /// Trạng thái đồng bộ, việc cần xử lý, việc chờ của web vệ tinh: hỏi cùng lúc.
     @MainActor private func refreshBadges(maxAge: TimeInterval) async {
@@ -282,6 +326,7 @@ struct AlertsPage: View {
     @Environment(SyncStatus.self) private var sync
     @Environment(AlertCenter.self) private var alerts
     @Environment(AuthModel.self) private var auth
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Mở từ ô trạng thái đồng bộ ở thanh đầu (Route.alertsSync): cuộn tới khối "Đồng bộ Pancake".
     var focusSync = false
     @State private var scrolled = false
@@ -453,7 +498,7 @@ struct AlertsPage: View {
         try? await Task.sleep(for: .milliseconds(450))
         guard !Task.isCancelled else { return }
         scrolled = true
-        withAnimation(.easeInOut(duration: 0.5)) { proxy.scrollTo(Self.syncAnchor, anchor: .top) }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.5)) { proxy.scrollTo(Self.syncAnchor, anchor: .top) }
     }
     /// Kéo để làm mới: trạng thái đồng bộ và việc cần xử lý hỏi lại cùng lúc.
     @MainActor private func refreshBoth() async {
@@ -617,6 +662,7 @@ struct PageDestination: View {
             case "monthly": MonthlyView()
             case "custom": CustomReportView()
             case "cskh-kpi": KpiView()
+            case "sale-kpi": SaleKpiReadView()
             case "audit": AuditView()
             case "security": SecurityView()
             case "metrics": MetricSettingsView()
@@ -637,11 +683,12 @@ struct PageDestination: View {
 struct SubNav: View {
     @Binding var selection: String; let pages: [WebPage]; var badges: [String: Int] = [:]
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         if pages.count <= 3 {
             HStack(spacing: 3) {
                 ForEach(pages) { p in
-                    Button { withAnimation(.snappy(duration: 0.25)) { selection = p.id } } label: {
+                    Button { withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { selection = p.id } } label: {
                         HStack(spacing: 4) {
                             Text(p.title).font(.subheadline.weight(.bold))
                             if let n = badges[p.id], n > 0 {
@@ -667,7 +714,7 @@ struct SubNav: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(pages) { p in
-                            Button { withAnimation(.snappy(duration: 0.25)) { selection = p.id } } label: {
+                            Button { withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { selection = p.id } } label: {
                                 HStack(spacing: 4) {
                                     Pill(title: p.title, on: selection == p.id, chevron: false)
                                     if let n = badges[p.id], n > 0 {
@@ -680,7 +727,7 @@ struct SubNav: View {
                     }
                 }
                 .onAppear { proxy.scrollTo(selection, anchor: .center) }
-                .onChange(of: selection) { _, s in withAnimation(.snappy(duration: 0.25)) { proxy.scrollTo(s, anchor: .center) } }
+                .onChange(of: selection) { _, s in withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { proxy.scrollTo(s, anchor: .center) } }
             }
         }
     }
@@ -695,11 +742,25 @@ struct MissingPage: View {
     }
 }
 
-// MARK: Thêm
+// MARK: Thêm (V3.0 — Chuẩn Revolut / iOS Grouped Settings, 0% trùng lặp với các tab khác)
 
 struct MoreHome: View {
     @Environment(AuthModel.self) private var auth
     @Environment(SatelliteCenter.self) private var satellites
+
+    private struct MenuEntry: Identifiable {
+        enum Action {
+            case route(Route)
+            case saleKpi
+        }
+        let id: String
+        let icon: String
+        let tint: Color
+        let title: String
+        let subtitle: String
+        let action: Action
+    }
+
     private func roleTitle(_ role: String) -> String {
         switch role {
         case "owner": return "Chủ hệ thống"
@@ -708,57 +769,153 @@ struct MoreHome: View {
         default: return "Nhân viên"
         }
     }
+
     private var versionLabel: String {
         let version: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
         return "Phiên bản \(version) · MEGATECH POS Operations"
     }
+
+    private func reportEntries(for me: API.Me) -> [MenuEntry] {
+        var items: [MenuEntry] = []
+        if me.canView("monthly") {
+            items.append(MenuEntry(
+                id: "monthly",
+                icon: "calendar.badge.clock",
+                tint: Palette.mtSuccessInk,
+                title: "Báo cáo chốt cuối tháng",
+                subtitle: "Tổng hợp doanh thu, đơn chốt và tỷ lệ hoàn theo từng tháng",
+                action: .route(.page("monthly"))
+            ))
+        }
+        if me.canView("custom") {
+            items.append(MenuEntry(
+                id: "custom",
+                icon: "slider.horizontal.3",
+                tint: Color(hex: 0x0284C7),
+                title: "Báo cáo tuỳ chỉnh",
+                subtitle: "Phân tích và đối chiếu số liệu theo khoảng ngày bất kỳ",
+                action: .route(.page("custom"))
+            ))
+        }
+        if me.canView("sale-kpi") {
+            items.append(MenuEntry(
+                id: "sale-kpi",
+                icon: "target",
+                tint: Color(hex: 0xD97706),
+                title: "Chỉ tiêu KPI Sale & Chia Team",
+                subtitle: "Đối chiếu chỉ tiêu doanh số tháng trên web với thực đạt từng người",
+                action: .saleKpi
+            ))
+        }
+        if me.canView("customers") {
+            items.append(MenuEntry(
+                id: "customers",
+                icon: "person.text.rectangle.fill",
+                tint: Palette.info,
+                title: "Tra cứu Hồ sơ khách hàng",
+                subtitle: "Tìm theo SĐT hoặc tên, xem lịch sử đơn và tổng chi tiêu trọn đời",
+                action: .route(.page("customers"))
+            ))
+        }
+        if me.canView("raw-orders") {
+            items.append(MenuEntry(
+                id: "raw-orders",
+                icon: "cylinder.split.1x2.fill",
+                tint: Palette.mtRolePurpleInk,
+                title: "Đối soát Đơn nguồn Pancake",
+                subtitle: "Kiểm tra danh sách đơn gốc đồng bộ trực tiếp từ 6 shop POS",
+                action: .route(.page("raw-orders"))
+            ))
+        }
+        return items
+    }
+
+    private func systemEntries(for me: API.Me) -> [MenuEntry] {
+        var items: [MenuEntry] = []
+        if me.canView("config") {
+            items.append(MenuEntry(
+                id: "config",
+                icon: "gearshape.2.fill",
+                tint: Palette.mtSuccessInk,
+                title: "Cấu hình 6 POS & Cảnh báo Telegram",
+                subtitle: "Quản lý kết nối shop Pancake, lịch đồng bộ, phân quyền & bot",
+                action: .route(.page("config"))
+            ))
+        }
+        if me.canView("metrics") {
+            items.append(MenuEntry(
+                id: "metrics",
+                icon: "ic_m_rate",
+                tint: Color(hex: 0xD97706),
+                title: "Quy tắc cách tính số liệu",
+                subtitle: "Thiết lập công thức tỷ lệ chốt, mốc tính hoàn và đơn thành công",
+                action: .route(.page("metrics"))
+            ))
+        }
+        if me.canView("security") {
+            items.append(MenuEntry(
+                id: "security",
+                icon: "lock.shield.fill",
+                tint: Palette.info,
+                title: "Bảo mật & Xác thực 2 lớp",
+                subtitle: "Đổi mật khẩu, mã 2FA, passkey và quản lý thiết bị đăng nhập",
+                action: .route(.page("security"))
+            ))
+        }
+        if me.canView("audit") {
+            items.append(MenuEntry(
+                id: "audit",
+                icon: "list.bullet.clipboard.fill",
+                tint: Palette.mtRolePurpleInk,
+                title: "Nhật ký hoạt động hệ thống",
+                subtitle: "Tra cứu lịch sử đăng nhập, thao tác và xuất file của nhân sự",
+                action: .route(.page("audit"))
+            ))
+        }
+        items.append(MenuEntry(
+            id: "app-settings",
+            icon: "iphone",
+            tint: Palette.mtBrandPrimary,
+            title: "Cài đặt hiển thị trên máy này",
+            subtitle: "Ẩn số tiền, khoá Face ID / PIN, giao diện Sáng / Tối",
+            action: .route(.page("app-settings"))
+        ))
+        return items
+    }
+
     #if DEBUG
     @State private var tourPage: WebPage?
     #endif
+
     var body: some View {
         NavigationStack {
-            TabPage(title: "Thêm", actions: []) {
+            TabPage(
+                title: "Thêm",
+                greeting: "BÁO CÁO CHUYÊN SÂU & HỆ THỐNG",
+                actions: []
+            ) {
                 if let me = auth.me {
-                    // Khung 15A: thẻ người dùng có nút xanh "Quét đăng nhập máy tính", rồi ba thẻ nút: Báo cáo & KPI,
-                    // Vận hành & Nhân sự, Tài khoản & hệ thống (Đăng xuất cuối thẻ). Nút nào không có quyền thì ẩn.
-                    VStack(spacing: MT.cellGap) {
-                        Avatar(name: me.displayName, size: 48)
-                        VStack(spacing: 2) {
-                            Text(me.displayName).mtFont(.cardHeader).foregroundStyle(Color.mtTextPrimary)
-                            Text(me.title?.isEmpty == false ? me.title! : roleTitle(me.role)).mtFont(.caption).foregroundStyle(Color.mtTextSecondary)
-                        }.multilineTextAlignment(.center)
-                        ScanLoginButton()
+                    profileHero(me)
+
+                    let reports = reportEntries(for: me)
+                    if !reports.isEmpty {
+                        groupedSection(title: "Kho Báo cáo & Tra cứu chuyên sâu", items: reports)
                     }
-                    .padding(MT.cardPad).frame(maxWidth: .infinity).heroSurface()
-                    MoreCard(title: "Báo cáo & KPI \(roleTitle(me.role))") {
-                        let reports = Self.pick(["monthly", "custom", "customers", "raw-orders"], me)
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: MT.cellGap), GridItem(.flexible(), spacing: MT.cellGap)], spacing: MT.cellGap) {
-                            ForEach(reports) { x in MoreButton(title: x.title, route: x.route) }
-                        }
-                        if me.canView("sale-kpi") {
-                            NavigationLink { SaleKpiReadView() } label: { MoreButtonLabel(title: "KPI Sale (Doanh số + Tỷ lệ) & Chia KPI Team", accent: true) }
-                                .buttonStyle(MTPressStyle())
-                        }
-                    }
-                    MoreCard(title: "Vận hành & Nhân sự") {
-                        if me.canView("pipeline") { MoreButton(title: "Vận hành đơn", route: .page("pipeline")) }
-                        if me.canView("shift") { MoreButton(title: "Điều hành trong ca", route: .page("shift")) }
-                        if me.canView("overview") { MoreButton(title: "Tổng quan theo từng POS", route: .overview) }
-                        if me.canView("people") { MoreButton(title: "Nhân sự · Web vệ tinh", route: .hr("")) }
-                    }
+
+                    groupedSection(title: "Hệ thống, Cách tính & Bảo mật", items: systemEntries(for: me))
+
                     SatelliteSection(me: me)
-                    MoreCard(title: "Tài khoản & hệ thống") {
-                        ForEach(Self.pick(["security", "metrics", "config", "audit"], me)) { x in MoreButton(title: x.title, route: x.route) }
-                        MoreButton(title: "Cài đặt trên máy này", route: .page("app-settings"))
-                        if WidgetProbeBridge.installed { WidgetDiagnosticsRow() }
-                        Button { Task { await auth.logout() } } label: { MoreButtonLabel(title: "Đăng xuất", danger: true) }
-                            .buttonStyle(MTPressStyle())
-                        NavigationLink { DeleteAccountView() } label: { MoreButtonLabel(title: "Xoá tài khoản", danger: true) }
-                            .buttonStyle(MTPressStyle())
-                    }
+
+                    accountSection
                 }
+
                 PrivacyRow()
-                Text(versionLabel).font(.system(size: 10)).foregroundStyle(Color.inkSoft).frame(maxWidth: .infinity)
+
+                Text(versionLabel)
+                    .mtFont(.caption)
+                    .foregroundStyle(Color.inkSoft)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 4)
             }
             .appRoutes()
             #if DEBUG
@@ -772,41 +929,163 @@ struct MoreHome: View {
                 }
             }
             #endif
-            // Kéo để làm mới: hỏi lại trạng thái web vệ tinh ngay.
             .refreshable { await satellites.refresh(maxAge: 0) }
-            // Mở tab Thêm (hoặc quay lại từ trang con): hỏi lại trạng thái web vệ tinh nếu đã quá 10 giây.
             .task { await satellites.refresh(maxAge: 10) }
         }
     }
-    /// Nút trang theo id (giữ thứ tự), chỉ những trang người này được xem.
-    static func pick(_ ids: [String], _ me: API.Me) -> [MoreRow] {
-        let pages = MORE_GROUPS.flatMap(\.1)
-        return ids.compactMap { id in pages.first { $0.id == id } }.filter { me.canView($0.id) }
-            .map { MoreRow(id: $0.id, title: $0.title, icon: $0.icon, route: .web($0)) }
+
+    private func profileHero(_ me: API.Me) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 14) {
+                Avatar(name: me.displayName, size: 52)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Text(me.displayName)
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(Color.mtTextPrimary)
+                            .lineLimit(1)
+                        #if DEBUG
+                        if DemoMode.isActive {
+                            MTSignalPill(tier: .elite, text: "Chế độ Demo V3", showTierName: false)
+                        }
+                        #endif
+                    }
+                    Text(me.title?.isEmpty == false ? me.title! : roleTitle(me.role))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Color.mtTextSecondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            ScanLoginButton()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .heroSurface()
     }
-    /// Dòng của một nhóm theo quyền; Tiện ích có thêm Tổng quan theo từng POS (số từng POS riêng lẻ, trước ở trang chủ);
-    /// Cài đặt có thêm "Cài đặt trên máy này" (lựa chọn chỉ lưu trên iPhone này, ai cũng mở được).
-    static func rows(_ title: String, _ pages: [WebPage], _ me: API.Me) -> [MoreRow] {
-        var r = pages.filter { me.canView($0.id) }.map { MoreRow(id: $0.id, title: $0.title, icon: $0.icon, route: .web($0)) }
-        if title == "Tiện ích" && me.canView("overview") { r.insert(MoreRow(id: "pos", title: "Tổng quan theo từng POS", icon: "building.2.fill", route: .overview), at: 0) }
-        if title == "Cài đặt" { r.append(MoreRow(id: "app-settings", title: "Cài đặt trên máy này", icon: "iphone", route: .page("app-settings"))) }
-        return r
+
+    private func groupedSection(title: String, items: [MenuEntry]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.system(size: 13.5, weight: .bold))
+                .foregroundStyle(Palette.muted)
+                .padding(.horizontal, 4)
+                .padding(.top, 2)
+
+            VStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { idx, item in
+                    Group {
+                        switch item.action {
+                        case .route(let route):
+                            NavigationLink(value: route) {
+                                MoreSettingsRowLabel(icon: item.icon, tint: item.tint, title: item.title, subtitle: item.subtitle)
+                            }
+                            .buttonStyle(.plain)
+                        case .saleKpi:
+                            NavigationLink {
+                                SaleKpiReadView()
+                            } label: {
+                                MoreSettingsRowLabel(icon: item.icon, tint: item.tint, title: item.title, subtitle: item.subtitle)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    if idx < items.count - 1 {
+                        Divider().padding(.leading, 62)
+                    }
+                }
+            }
+            .cardSurface()
+        }
+    }
+
+    private var accountSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Phiên đăng nhập & Tài khoản")
+                .font(.system(size: 13.5, weight: .bold))
+                .foregroundStyle(Palette.muted)
+                .padding(.horizontal, 4)
+                .padding(.top, 2)
+
+            VStack(spacing: 0) {
+                if WidgetProbeBridge.installed {
+                    WidgetDiagnosticsRow()
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                    Divider().padding(.leading, 62)
+                }
+
+                Button {
+                    Task { await auth.logout() }
+                } label: {
+                    MoreSettingsRowLabel(
+                        icon: "rectangle.portrait.and.arrow.right",
+                        tint: Palette.bad,
+                        title: "Đăng xuất",
+                        subtitle: "Kết thúc phiên làm việc hiện tại trên thiết bị này",
+                        danger: true
+                    )
+                }
+                .buttonStyle(.plain)
+
+                Divider().padding(.leading, 62)
+
+                NavigationLink {
+                    DeleteAccountView()
+                } label: {
+                    MoreSettingsRowLabel(
+                        icon: "person.crop.circle.badge.minus",
+                        tint: Palette.bad,
+                        title: "Xoá tài khoản",
+                        subtitle: "Yêu cầu đóng và xoá vĩnh viễn tài khoản khỏi hệ thống",
+                        danger: true
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+            .cardSurface()
+        }
     }
 }
 
-/// Thẻ một nhóm nút ở tab Thêm (khung 15A).
-struct MoreCard<Content: View>: View {
+/// Một dòng mục cài đặt / báo cáo chuẩn Revolut / iOS Settings: IconSquare 36pt, tiêu đề đậm, phụ đề giải thích rõ chức năng, chevron.
+private struct MoreSettingsRowLabel: View {
+    let icon: String
+    let tint: Color
     let title: String
-    @ViewBuilder var content: Content
+    let subtitle: String
+    var danger = false
+
     var body: some View {
-        VStack(alignment: .leading, spacing: MT.cellGap) {
-            Text(title).mtFont(.cardHeader).foregroundStyle(Color.mtTextPrimary)
-            content
+        HStack(alignment: .center, spacing: 12) {
+            IconSquare(icon, tint: tint, size: 36)
+
+            VStack(alignment: .leading, spacing: 2.5) {
+                Text(title)
+                    .font(.system(size: 14.5, weight: .bold))
+                    .foregroundStyle(danger ? Palette.bad : Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(subtitle)
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 6)
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(Palette.muted)
         }
-        .padding(MT.cardPad).frame(maxWidth: .infinity, alignment: .leading).cardSurface()
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 }
-/// Nút dạng viên trong thẻ ở tab Thêm: chữ giữa, mũi tên nhỏ.
+
+/// Nút dạng viên tương thích cho màn đăng nhập / khôi phục phụ (LoginMore).
 struct MoreButtonLabel: View {
     let title: String
     var accent = false
@@ -824,58 +1103,32 @@ struct MoreButtonLabel: View {
         .contentShape(.rect)
     }
 }
-struct MoreButton: View {
-    let title: String; let route: Route
-    var body: some View { NavigationLink(value: route) { MoreButtonLabel(title: title) }.buttonStyle(MTPressStyle()) }
-}
-
-struct MoreRow: Identifiable { let id: String; let title: String; let icon: String; let route: Route }
 
 /// Dòng "Chính sách bảo mật" ở tab Thêm: mở trang /privacy của web bằng Safari.
 struct PrivacyRow: View {
     var body: some View {
         Link(destination: API.privacyURL) {
-            HStack(spacing: 12) {
-                MetricIcon("lock.shield.fill", size: 14).foregroundStyle(Color.brand).frame(width: 34, height: 34).background(Color.brandSoft, in: .rect(cornerRadius: 9))
-                Text("Chính sách bảo mật").font(.system(size: 14, weight: .medium)).foregroundStyle(Color.ink)
-                Spacer(); Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Color.inkSoft)
-            }.padding(12).contentShape(.rect)
+            HStack(alignment: .center, spacing: 12) {
+                IconSquare("hand.raised.shield.fill", tint: Palette.mtBrandPrimary, size: 36)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Chính sách bảo mật & Quyền riêng tư")
+                        .font(.system(size: 14.5, weight: .bold))
+                        .foregroundStyle(Palette.ink)
+                    Text("Xem cam kết bảo vệ dữ liệu trên posmegatech.com")
+                        .font(.system(size: 12, weight: .regular))
+                        .foregroundStyle(Palette.muted)
+                }
+                Spacer(minLength: 6)
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Palette.muted)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
-        .padding(.top, 4)
-    }
-}
-
-/// Một nhóm dòng ở tab Thêm (Tiện ích, Cài đặt).
-struct MoreGroup: View {
-    let title: String; let rows: [MoreRow]
-    private func tint(_ id: String) -> Color {
-        switch id {
-        case "monthly", "custom-report": return .mtSuccessInk
-        case "security", "audit": return .mtRolePurpleInk
-        case "config", "metrics": return .mtWarningInk
-        default: return .mtBrandPrimary
-        }
-    }
-    var body: some View {
-        if !rows.isEmpty {
-            Text(title).mtFont(.body).foregroundStyle(Color.inkSoft).padding(.top, 4)
-            VStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { i, x in
-                    NavigationLink(value: x.route) {
-                        HStack(spacing: 12) {
-                            MetricIcon(x.icon, size: 18).foregroundStyle(tint(x.id)).frame(width: 44, height: 44).background(tint(x.id).opacity(0.12), in: .rect(cornerRadius: MT.rCell))
-                            Text(x.title).mtFont(.body).foregroundStyle(Color.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft)
-                        }.padding(12).contentShape(.rect)
-                            .accessibilityElement(children: .combine)
-                    }.buttonStyle(MTPressStyle())
-                    if i < rows.count - 1 { Divider().padding(.leading, 58) }
-                }
-            }.background(Color.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke(Color.mtCardBorder)).cardShadow()
-        }
+        .cardSurface()
     }
 }
 
@@ -919,7 +1172,7 @@ struct SatelliteSection: View {
                 }
             }
             Spacer()
-            if known, let b = m.badge, b > 0 { Text("\(b)").mtFont(.caption).foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(Color.bad, in: .capsule) }
+            if known, let b = m.badge, b > 0 { Text("\(b)").mtFont(.caption).fontWeight(.bold).foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(Palette.badge, in: .capsule) }
             if known { Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) }
         }
         .padding(12).contentShape(.rect).opacity(known ? 1 : 0.55)
@@ -1045,7 +1298,7 @@ enum DebugTour {
         t = Date()
         nav.deptsPath = [.dept(.sale, period: .month, page: "compare")]
         guard await ready({ MktNvTour.compare }) else { return }
-        guard await loaded(["nhan-vien", "bang-nhan-vien", "so-cung-ky"], since: t) else { return }
+        guard await loaded(["nhan-vien"], since: t) else { return }
         await pause("sale", seconds: 2)
         MktNvTour.compare = false
         t = Date()
@@ -1063,25 +1316,25 @@ enum DebugTour {
         await play([(0.3, { nav.deptsPath = [] }), (1.5, {})])
         t = Date()
         nav.deptsPath = [.dept(.cskh, period: .month)]
-        guard await loaded(["tong-quan-cskh", "kpi-cskh"], since: t) else { return }
+        guard await loaded(["tong-quan-cskh"], since: t) else { return }
         await pause("cskh", seconds: 2)
         MktNvTour.marketing = false
         t = Date()
         nav.deptsPath = [.dept(.mkt, period: .month)]
         guard await ready({ MktNvTour.marketing }) else { return }
-        guard await loaded(["marketing", "marketing-xep-hang"], since: t) else { return }
+        guard await loaded(["marketing"], since: t) else { return }
         await pause("mkt", seconds: 2)
         // R-POS: chọn một POS (POS đầu danh sách) ở CSKH và MKT; dòng [UIPOS] ghi tổng để so với Mọi POS.
         let onePos = PosBreakdown.order.first ?? ""
         t = Date()
         nav.deptsPath = [.dept(.cskh, period: .month, pos: onePos)]
-        guard await loaded(["tong-quan-cskh", "kpi-cskh"], since: t) else { return }
+        guard await loaded(["tong-quan-cskh"], since: t) else { return }
         await pause("cskh-mot-pos", seconds: 2)
         MktNvTour.marketing = false
         t = Date()
         nav.deptsPath = [.dept(.mkt, period: .month, pos: onePos)]
         guard await ready({ MktNvTour.marketing }) else { return }
-        guard await loaded(["marketing", "marketing-xep-hang"], since: t) else { return }
+        guard await loaded(["marketing"], since: t) else { return }
         await pause("mkt-mot-pos", seconds: 2)
         t = Date()
         nav.deptsPath = [.dept(.vandon, period: .month)]
@@ -1689,10 +1942,11 @@ struct OpsHost: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             if !deep {
-                Picker("Vận hành", selection: Binding(get: { current }, set: { nav.tab = $0 })) {
-                    ForEach(Self.items, id: \.0) { Text($0.1).tag($0.0) }
-                }
-                .pickerStyle(.segmented).padding(.horizontal, 12).padding(.vertical, 6).background(Color.mtSurfaceCard)
+                MTSegmentedControl(selection: Binding(get: { current }, set: { nav.tab = $0 }), options: Self.items)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(Palette.mtSurfaceCard)
+                    .overlay(alignment: .bottom) { Rectangle().fill(Palette.mtCardBorder).frame(height: 1) }
             }
         }
     }

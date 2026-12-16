@@ -204,6 +204,7 @@ struct MetricSettingsView: View {
 // MARK: Khối "Số tham chiếu Pancake"
 
 struct PancakeRefCard: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let start: String; let end: String; var posIds: [String] = []
     @State private var data: API.PancakeRef?
     @State private var channel = "total"
@@ -213,11 +214,11 @@ struct PancakeRefCard: View {
     @State private var fresh = Freshness()
     private var key: String { "\(start)|\(end)|\(posIds.joined(separator: ","))" }
 
-    private struct Sum { var orders = 0.0, sales = 0.0, revenue = 0.0, profit: Double? = 0, quantity = 0.0 }
+    private struct Sum { var orders = 0.0, sales = 0.0, revenue = 0.0, profit: Double? = nil, quantity = 0.0 }
     private struct Agg { var total = Sum(), online = Sum(), counter = Sum(), returnedQty = 0.0 }
     private static func add(_ s: inout Sum, _ b: API.RefBlock) {
         s.orders += b.orders; s.sales += b.sales; s.revenue += b.revenue; s.quantity += b.quantity
-        if let p = b.profit, let q = s.profit { s.profit = q + p } else { s.profit = nil }
+        if let p = b.profit { s.profit = (s.profit ?? 0) + p }
     }
     private static func agg(_ rows: [API.RefPos]) -> Agg {
         var a = Agg()
@@ -242,13 +243,13 @@ struct PancakeRefCard: View {
                 Text("% so với \(Fmt.dm(d.prevStart))–\(Fmt.dm(d.prevEnd)) · cách tính của Pancake").font(.footnote).foregroundStyle(Color.inkSoft).padding(.top, -6)
                 Segmented(selection: $channel, options: [("total", "Tổng cộng"), ("online", "Online"), ("counter", "Bán tại quầy")])
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                    RefCell(icon: "ic_m_revenue", label: "Doanh số", value: Fmt.short(c.sales), now: c.sales, prev: p.sales)
-                    RefCell(icon: "ic_m_revenue", label: "Doanh thu", value: Fmt.short(c.revenue), now: c.revenue, prev: p.revenue)
-                    RefCell(icon: "banknote", label: "Lợi nhuận", value: c.profit.map { Fmt.short($0) } ?? "—", now: c.profit, prev: p.profit)
+                    RefCell(icon: "ic_m_revenue", label: "Doanh số", value: hideMoney ? "•••" : Fmt.short(c.sales), now: hideMoney ? nil : c.sales, prev: hideMoney ? nil : p.sales)
+                    RefCell(icon: "ic_m_revenue", label: "Doanh thu", value: hideMoney ? "•••" : Fmt.short(c.revenue), now: hideMoney ? nil : c.revenue, prev: hideMoney ? nil : p.revenue)
+                    RefCell(icon: "banknote", label: "Lợi nhuận", value: c.profit.map { hideMoney ? "•••" : Fmt.short($0) } ?? "—", now: hideMoney ? nil : c.profit, prev: hideMoney ? nil : p.profit)
                 }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                     RefCell(icon: "ic_m_closed", label: "Đơn chốt", value: Fmt.int(c.orders), now: c.orders, prev: p.orders)
-                    RefCell(icon: "ic_m_aov", label: "GTTB", value: c.orders > 0 ? Fmt.short(c.revenue / c.orders) : "—", now: c.orders > 0 ? c.revenue / c.orders : 0, prev: p.orders > 0 ? p.revenue / p.orders : 0)
+                    RefCell(icon: "ic_m_aov", label: "GTTB", value: c.orders > 0 ? (hideMoney ? "•••" : Fmt.short(c.revenue / c.orders)) : "—", now: hideMoney ? nil : (c.orders > 0 ? c.revenue / c.orders : 0), prev: hideMoney ? nil : (p.orders > 0 ? p.revenue / p.orders : 0))
                     RefCell(icon: "ic_m_products", label: "SL sản phẩm", value: Fmt.int(c.quantity), now: c.quantity, prev: p.quantity)
                     RefCell(icon: "ic_m_products", label: "SP trung bình", value: c.orders > 0 ? Fmt.dec2(c.quantity / c.orders) : "—", now: c.orders > 0 ? c.quantity / c.orders : 0, prev: p.orders > 0 ? p.quantity / p.orders : 0)
                 }
@@ -261,8 +262,8 @@ struct PancakeRefCard: View {
                     Spacer()
                 }
                 let on = cur.online.revenue, ct = cur.counter.revenue, sum = on + ct
-                SplitBar(parts: [("Online", on, "\(Fmt.pct0(sum > 0 ? on / sum * 100 : nil)) · \(Fmt.short(on))", Palette.accent),
-                                 ("Tại quầy", ct, "\(Fmt.pct0(sum > 0 ? ct / sum * 100 : nil)) · \(Fmt.short(ct))", Palette.orange)])
+                SplitBar(parts: [("Online", on, "\(Fmt.pct0(sum > 0 ? on / sum * 100 : nil)) · \(hideMoney ? "•••" : Fmt.short(on))", Palette.accent),
+                                 ("Tại quầy", ct, "\(Fmt.pct0(sum > 0 ? ct / sum * 100 : nil)) · \(hideMoney ? "•••" : Fmt.short(ct))", Palette.orange)])
                 let errs = d.current.compactMap { $0.error }.filter { !$0.isEmpty }
                 if !errs.isEmpty { Text("Một số POS chưa lấy được từ Pancake, đang dùng số web tự tính.").font(.caption).foregroundStyle(Color.warn) }
             } else if let error, !loading { StateView(error: "Chưa tải được số tham chiếu · \(error)", compact: true) { await load(force: true) } }
@@ -303,8 +304,8 @@ private struct RefCell: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) { if let icon { MetricIcon(icon, size: 13).foregroundStyle(Palette.accent) }; Text(label).font(.footnote).foregroundStyle(Palette.muted) }
-            Text(value).font(.system(size: 26, weight: .heavy, design: .rounded)).foregroundStyle(Palette.ink).monospacedDigit().minimumScaleFactor(0.5).lineLimit(1).rolling(value)
+            HStack(spacing: 4) { if let icon { MetricIcon(icon, size: 13).foregroundStyle(Palette.accent) }; Text(label).font(.footnote).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8) }
+            Text(value).mtFont(.cardMetric).foregroundStyle(Palette.ink).monospacedDigit().minimumScaleFactor(0.65).lineLimit(1).rolling(value)
             if let d = Self.change(now, prev) { RefDelta(pct: d, upIsGood: upIsGood) } else { Text(" ").font(.caption) }
         }
         .frame(maxWidth: .infinity, alignment: .leading).tileSurface()

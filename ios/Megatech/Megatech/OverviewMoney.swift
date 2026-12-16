@@ -1,20 +1,28 @@
 import SwiftUI
 import Charts
 
-/// Số tiền trong các khối Tổng quan; VoiceOver đọc giá trị đầy đủ.
+/// Số tiền trong các khối Tổng quan; VoiceOver đọc giá trị đầy đủ (hoặc báo đã ẩn khi bật ẩn tiền).
 struct OverviewMoney: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let money: Double
     var size: CGFloat = 56
     var onHero = false
     var body: some View {
         let pair = Fmt.compactMoney(money)
         HStack(alignment: .firstTextBaseline, spacing: 3) {
-            Text(pair.value).font(.system(size: size, weight: .heavy, design: .rounded))
-                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).rolling(pair.value)
-            Text(pair.unit).font(.system(size: size == 56 ? 22 : 17, weight: .bold, design: .rounded))
-                .foregroundStyle(onHero ? Palette.heroMuted : Palette.muted)
+            if hideMoney {
+                Text("•••").font(.system(size: size, weight: .heavy, design: .rounded))
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+                Text("tr ₫").font(.system(size: size == 56 ? 22 : 17, weight: .bold, design: .rounded))
+                    .foregroundStyle(onHero ? Palette.heroMuted : Palette.muted)
+            } else {
+                Text(pair.value).font(.system(size: size, weight: .heavy, design: .rounded))
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).rolling(pair.value)
+                Text(pair.unit).font(.system(size: size == 56 ? 22 : 17, weight: .bold, design: .rounded))
+                    .foregroundStyle(onHero ? Palette.heroMuted : Palette.muted)
+            }
         }.foregroundStyle(onHero ? Palette.heroInk : Palette.ink)
-            .accessibilityElement(children: .ignore).accessibilityLabel(Fmt.money(money))
+            .accessibilityElement(children: .ignore).accessibilityLabel(hideMoney ? "Đã ẩn số tiền" : Fmt.money(money))
     }
 }
 

@@ -12,13 +12,37 @@ struct RecruitView: View {
     @State private var position = ""
     @State private var q = ""
     @State private var sort = "new"
+    @State private var limit = 80
     static let statusOrder = ["new", "review", "booked", "interviewed", "passed", "trial", "failed", "rejected"]
     static func tone(_ s: String) -> Tone { switch s { case "new": return .blue; case "review", "booked": return .orange; case "interviewed": return .purple; case "passed", "trial": return .green; case "failed", "rejected": return .red; default: return .gray } }
     private var positions: [String] { Array(Set((data?.candidates ?? []).compactMap { $0.position?.isEmpty == false ? $0.position : nil })).sorted() }
     private var rows: [API.Candidate] {
-        let t = q.trimmingCharacters(in: .whitespaces).lowercased()
-        let r = (data?.candidates ?? []).filter { c in (status.isEmpty || c.status == status) && (position.isEmpty || c.position == position) && (t.isEmpty || c.name.lowercased().contains(t) || (c.phone ?? "").contains(t) || (c.position ?? "").lowercased().contains(t) || (c.handler ?? "").lowercased().contains(t)) }
-        return sort == "new" ? r.sorted { $0.updatedAt > $1.updatedAt } : r.sorted { $0.name < $1.name }
+        let t = SearchText.fold(q.trimmingCharacters(in: .whitespaces))
+        let digits = q.filter(\.isNumber)
+        let activeStatuses: Set<String> = status.isEmpty ? [] : Set(status.split(separator: ",").map(String.init))
+        let r = (data?.candidates ?? []).filter { c in
+            (activeStatuses.isEmpty || activeStatuses.contains(c.status)) &&
+            (position.isEmpty || c.position == position) &&
+            (t.isEmpty ||
+             SearchText.fold(c.name).contains(t) ||
+             (c.phone ?? "").lowercased().contains(t) ||
+             (!digits.isEmpty && (c.phone ?? "").filter(\.isNumber).contains(digits)) ||
+             SearchText.fold(c.position ?? "").contains(t) ||
+             SearchText.fold(c.handler ?? "").contains(t))
+        }
+        return sort == "new"
+            ? r.sorted { $0.updatedAt > $1.updatedAt }
+            : r.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+    private func statusTitle(_ labels: [String: String]) -> String {
+        switch status {
+        case "": return "Tất cả"
+        case "new,review": return "Đang xét duyệt"
+        case "booked,interviewed": return "Phỏng vấn"
+        case "passed,trial": return "Đã tuyển"
+        default:
+            return status.split(separator: ",").map { labels[String($0)] ?? String($0) }.joined(separator: " + ")
+        }
     }
     private func count(_ keys: [String]) -> Int { (data?.candidates ?? []).filter { keys.contains($0.status) }.count }
     var body: some View {
@@ -28,11 +52,19 @@ struct RecruitView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 PageTitle(title: "Tuyển dụng", subtitle: "Đúng người, đúng việc. Kiến tạo đội ngũ mạnh.", trailing: AnyView(
-                    Menu { ForEach(data?.sources ?? []) { s in Link(destination: URL(string: "https://docs.google.com/spreadsheets/d/\(s.fileId)")!) { Label(s.fileName, systemImage: "tablecells") } } } label: { Image(systemName: "plus").mtFont(.cardHeader).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.brandDeep, in: .circle) }))
+                    Menu {
+                        ForEach(data?.sources ?? []) { s in
+                            if let url = URL(string: "https://docs.google.com/spreadsheets/d/\(s.fileId)") {
+                                Link(destination: url) { Label(s.fileName, systemImage: "tablecells") }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "plus").mtFont(.cardHeader).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.brandDeep, in: .circle)
+                    }))
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         FilterChip(label: "Tổng quan", on: tab == "overview") { tab = "overview" }
-                        FilterChip(label: "Ứng viên", on: tab == "list") { tab = "list" }
+                        FilterChip(label: "Ứng viên", on: tab == "list") { status = ""; tab = "list" }
                         FilterChip(label: "Vị trí tuyển", on: tab == "positions") { tab = "positions" }
                         FilterChip(label: "Lịch phỏng vấn", on: tab == "interviews") { tab = "interviews"; status = "booked" }
                     }
@@ -46,9 +78,9 @@ struct RecruitView: View {
                         MTStatCell(label: "Tỷ lệ tuyển", value: "—", note: "Chưa có tỷ lệ từ máy chủ")
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                             Button { status = ""; tab = "list" } label: { StatCard(icon: "person.text.rectangle.fill", tint: .good, label: "Tổng ứng viên", value: Fmt.int(Double(d.candidates.count)), sub: "Từ \(d.sources?.count ?? 4) file Google Sheets") }
-                            Button { status = "review"; tab = "list" } label: { StatCard(icon: "hourglass", tint: .warn, label: "Đang xét duyệt", value: Fmt.int(Double(count(["new", "review"]))), sub: "Mới nhận + đang xem") }
-                            Button { status = "booked"; tab = "list" } label: { StatCard(icon: "person.wave.2.fill", tint: Palette.info, label: "Phỏng vấn", value: Fmt.int(Double(count(["booked", "interviewed"]))), sub: "Đã book + đã đến PV") }
-                            Button { status = "trial"; tab = "list" } label: { StatCard(icon: "checkmark.circle.fill", tint: .good, label: "Đã tuyển", value: Fmt.int(Double(count(["passed", "trial"]))), sub: "Pass PV + thử việc") }
+                            Button { status = "new,review"; tab = "list" } label: { StatCard(icon: "hourglass", tint: .warn, label: "Đang xét duyệt", value: Fmt.int(Double(count(["new", "review"]))), sub: "Mới nhận + đang xem") }
+                            Button { status = "booked,interviewed"; tab = "list" } label: { StatCard(icon: "person.wave.2.fill", tint: Palette.info, label: "Phỏng vấn", value: Fmt.int(Double(count(["booked", "interviewed"]))), sub: "Đã book + đã đến PV") }
+                            Button { status = "passed,trial"; tab = "list" } label: { StatCard(icon: "checkmark.circle.fill", tint: .good, label: "Đã tuyển", value: Fmt.int(Double(count(["passed", "trial"]))), sub: "Pass PV + thử việc") }
                         }.buttonStyle(.plain)
                     }
                     if tab == "positions" {
@@ -56,22 +88,51 @@ struct RecruitView: View {
                     } else {
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 4) { Text("Vị trí tuyển dụng").mtFont(.caption).foregroundStyle(Color.inkSoft); Menu { Button("Tất cả vị trí") { position = "" }; ForEach(positions, id: \.self) { p in Button(p) { position = p } } } label: { SelectBox(text: position.isEmpty ? "Tất cả vị trí" : position) } }
-                            VStack(alignment: .leading, spacing: 4) { Text("Trạng thái").mtFont(.caption).foregroundStyle(Color.inkSoft); Menu { Button("Tất cả") { status = "" }; ForEach(Self.statusOrder, id: \.self) { s in Button(d.statusLabels[s] ?? s) { status = s } } } label: { SelectBox(text: status.isEmpty ? "Tất cả" : (d.statusLabels[status] ?? status)) } }
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Trạng thái").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                Menu {
+                                    Button("Tất cả") { status = "" }
+                                    Divider()
+                                    Button("Đang xét duyệt") { status = "new,review" }
+                                    Button("Phỏng vấn") { status = "booked,interviewed" }
+                                    Button("Đã tuyển") { status = "passed,trial" }
+                                    Divider()
+                                    ForEach(Self.statusOrder, id: \.self) { s in Button(d.statusLabels[s] ?? s) { status = s } }
+                                } label: { SelectBox(text: statusTitle(d.statusLabels)) }
+                            }
                         }
                         HStack(spacing: 8) {
-                            HStack(spacing: 6) { Image(systemName: "magnifyingglass").mtFont(.caption).foregroundStyle(Color.inkSoft); TextField("Tìm theo tên, SĐT, vị trí, người phụ trách", text: $q).mtFont(.body) }.padding(.horizontal, 10).padding(.vertical, 9).background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
-                            Button { sort = sort == "new" ? "name" : "new" } label: { HStack(spacing: 4) { Image(systemName: "arrow.up.arrow.down").mtFont(.caption); Text(sort == "new" ? "Mới nhất" : "Tên A–Z").mtFont(.caption) }.foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 9).background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder)) }.buttonStyle(.plain)
+                            HStack(spacing: 6) {
+                                Image(systemName: "magnifyingglass").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                TextField("Tìm theo tên, SĐT, vị trí, người phụ trách", text: $q)
+                                    .mtFont(.body).textInputAutocapitalization(.never).autocorrectionDisabled()
+                                    .padding(.vertical, 9)
+                                if !q.isEmpty {
+                                    Button { q = "" } label: {
+                                        Image(systemName: "xmark.circle.fill").foregroundStyle(Color.inkSoft)
+                                            .frame(width: 44, height: 44).contentShape(.rect)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("Xóa chữ đã gõ")
+                                }
+                            }
+                            .padding(.leading, 10).padding(.trailing, q.isEmpty ? 10 : 2)
+                            .frame(minHeight: 44)
+                            .background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
+                            Button { sort = sort == "new" ? "name" : "new" } label: { HStack(spacing: 4) { Image(systemName: "arrow.up.arrow.down").mtFont(.caption); Text(sort == "new" ? "Mới nhất" : "Tên A–Z").mtFont(.caption) }.foregroundStyle(Color.ink).padding(.horizontal, 10).frame(minHeight: 44).background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder)) }.buttonStyle(.plain)
                         }
                         SectionHead(title: "Danh sách ứng viên", action: "\(rows.count) người")
                         VStack(spacing: 10) {
-                            ForEach(rows.prefix(80)) { c in
+                            ForEach(rows.prefix(limit)) { c in
+                                let posText = (c.position ?? "").isEmpty ? "Chưa ghi vị trí" : (c.position ?? "")
+                                let dateText = (c.receivedOn ?? "").isEmpty ? Fmt.day(c.firstSeenAt) : (c.receivedOn ?? "")
                                 NavigationLink { CandidateView(id: c.id, labels: d.statusLabels).brandNav() } label: {
                                     HStack(spacing: 10) {
                                         Avatar(name: c.name, size: 42, tint: Self.tone(c.status).color)
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(c.name).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1)
-                                            Text(c.position?.isEmpty == false ? c.position! : "Chưa ghi vị trí").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
-                                            Text("Ứng tuyển: \(c.receivedOn?.isEmpty == false ? c.receivedOn! : Fmt.day(c.firstSeenAt))").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                            Text(posText).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
+                                            Text("Ứng tuyển: \(dateText)").mtFont(.caption).foregroundStyle(Color.inkSoft)
                                         }
                                         Spacer()
                                         VStack(alignment: .trailing, spacing: 4) {
@@ -83,6 +144,15 @@ struct RecruitView: View {
                                     }.padding(MT.cardPad).background(Color.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke(Color.mtCardBorder)).cardShadow()
                                 }.buttonStyle(.plain)
                             }
+                            if rows.count > limit {
+                                Button { limit += 80 } label: {
+                                    Text("Xem thêm (\(Fmt.int(Double(rows.count - limit))) ứng viên)")
+                                        .mtFont(.body).fontWeight(.semibold).foregroundStyle(Color.brand)
+                                        .frame(maxWidth: .infinity, minHeight: 44)
+                                        .background(Color.card, in: .rect(cornerRadius: MT.rCell))
+                                        .overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
+                                }.buttonStyle(.plain)
+                            }
                             if rows.isEmpty { Panel { Text("Không có ứng viên khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft) } }
                         }
                         if let s = d.sources?.first, let u = URL(string: "https://docs.google.com/spreadsheets/d/\(s.fileId)") {
@@ -92,6 +162,7 @@ struct RecruitView: View {
                 } else if error == nil { SkeletonGrid(tiles: 4); Skeleton(height: 200) }
             }.padding(16)
         }
+        .onChange(of: "\(status)|\(position)|\(q)|\(tab)") { _, _ in limit = 80 }
         .refreshable { await load() }
         .task { await load() }
     }

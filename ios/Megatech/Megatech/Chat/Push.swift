@@ -31,17 +31,35 @@ import UserNotifications
         Task { await upload(hex) }
     }
 
+    /// Phân biệt APNs sandbox / prod từ embedded.mobileprovision (bản Release ký bằng profile dev vẫn dùng sandbox token);
+    /// không đọc được profile (TestFlight / App Store) thì fallback theo cấu hình biên dịch.
+    private static let apnsEnv: String = {
+        #if targetEnvironment(simulator)
+        return "sandbox"
+        #else
+        if let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+           let data = try? Data(contentsOf: url),
+           let text = String(data: data, encoding: .isoLatin1),
+           let r = text.range(of: "<key>aps-environment</key>") {
+            let tail = text[r.upperBound...].prefix(120)
+            if tail.contains("<string>development</string>") { return "sandbox" }
+            if tail.contains("<string>production</string>") { return "prod" }
+        }
+        #if DEBUG
+        return "sandbox"
+        #else
+        return "prod"
+        #endif
+        #endif
+    }()
+
     /// Gửi lại token sau khi vào được máy chủ chat (token có thể về trước lúc chat nối xong).
     func uploadAgain() async { if let token { await upload(token) } }
     /// Gửi token lên máy chủ chat. Máy chủ chưa có route (404) thì bỏ qua, lần mở app sau gửi lại.
     private func upload(_ hex: String) async {
-        #if DEBUG
-        let env = "sandbox"
-        #else
-        let env = "prod"
-        #endif
+        let env = Self.apnsEnv
         guard !ChatStore.shared.demo else { pushLog("bo qua: chat dang du lieu ao (chua noi may chu)"); return }
-        guard await IslandCenter.demoMode == nil else { pushLog("bo qua: dang chup dao so ao"); return }
+        guard IslandCenter.demoMode == nil else { pushLog("bo qua: dang chup dao so ao"); return }
         pushLog("gui token env=\(env) bundle=\(Bundle.main.bundleIdentifier ?? "")")
         do {
             _ = try await ChatStore.shared.live.call("POST", "/api/thiet-bi", body: ["apnsToken": hex, "env": env, "bundle": Bundle.main.bundleIdentifier ?? "vn.megatech.tonghoppos"], as: AnyDecodable.self)
@@ -54,11 +72,7 @@ import UserNotifications
     /// Token Live Activity (Dynamic Island): route riêng để máy chủ không gửi tin thường vào token này. Máy chủ chưa có route
     /// (404) thì bỏ qua: đảo vẫn cập nhật khi app mở.
     func uploadActivityToken(_ hex: String, scope: String, hide: Bool) async {
-        #if DEBUG
-        let env = "sandbox"
-        #else
-        let env = "prod"
-        #endif
+        let env = Self.apnsEnv
         guard !ChatStore.shared.demo else { return }
         do {
             _ = try await ChatStore.shared.live.call("POST", "/api/live-activity", body: ["token": hex, "env": env, "bundle": Bundle.main.bundleIdentifier ?? "vn.megatech.tonghoppos", "scope": scope, "hide": hide] as [String: Any], as: AnyDecodable.self)

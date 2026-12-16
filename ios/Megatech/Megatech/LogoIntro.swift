@@ -57,6 +57,7 @@ enum IntroPrefs {
 struct LogoIntroView: View {
     @Environment(IntroState.self) private var intro
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var clock = IntroClock()
 
     /// Dòng thời gian (giây), giống hệt T trong app/logo-intro.tsx.
@@ -68,34 +69,59 @@ struct LogoIntroView: View {
     private static let word = Array("MEGATECH")
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: FrameCap.interval)) { tl in
-            let t = clock.tick(tl.date, running: phase == .active)
+        timelineCanvas
+            .ignoresSafeArea()
+            .accessibilityIgnoresInvertColors()
+            .contentShape(Rectangle())
+            .onTapGesture { intro.stage = .done }
+            .onChange(of: reduceMotion) { _, on in if on { intro.stage = .done } }
+            .allowsHitTesting(intro.stage == .play)
+            .task { await run() }
+            .accessibilityElement()
+            .accessibilityLabel("MEGATECH")
+            .accessibilityHint("Chạm để bỏ qua")
+            .accessibilityAddTraits(.isButton)
+    }
+
+    private var timelineCanvas: some View {
+        TimelineView(.animation(minimumInterval: FrameCap.interval, paused: reduceMotion || phase != .active)) { tl in
+            let t = clock.tick(tl.date, running: phase == .active && !reduceMotion)
             GeometryReader { g in
-                let L = Layout(size: g.size)
-                ZStack(alignment: .topLeading) {
-                    // Nền, quầng sáng, lưới vẽ một lần rồi chỉ đổi độ mờ; mỗi khung hình chỉ vẽ lại logo.
-                    let fade = Motion.easeInOut(Motion.span(t, T.fade))
-                    IntroSky().opacity(1 - fade)
-                    IntroGrid().opacity(Motion.easeOut(Motion.span(t, T.grid)) * (1 - Motion.span(t, T.guidesOut) * 0.75) * (1 - Motion.span(t, T.fade)))
-                    Canvas { ctx, size in Self.drawScene(&ctx, size: size, t: t, layout: L) }
-                    if t >= T.word.0 && t < T.wordOut.1 {
-                        lockup(t, L).frame(width: g.size.width).offset(y: L.lockupTop)
-                    }
-                    Text("Chạm để bỏ qua").font(.system(size: 11.5)).foregroundStyle(Brand.mint.opacity(0.45))
-                        .opacity(1 - fade)
-                        .frame(width: g.size.width).offset(y: g.size.height - max(22, g.safeAreaInsets.bottom) - 16)
-                }
+                sceneFrame(t: t, size: g.size, bottomInset: g.safeAreaInsets.bottom)
             }
         }
-        .ignoresSafeArea()
-        .contentShape(Rectangle())
-        .onTapGesture { clock.skip(to: T.wordOut.0) }
-        .allowsHitTesting(intro.stage == .play)
-        .task { await run() }
-        .accessibilityElement()
-        .accessibilityLabel("MEGATECH")
-        .accessibilityHint("Chạm để bỏ qua")
-        .accessibilityAddTraits(.isButton)
+    }
+
+    private func sceneFrame(t: Double, size: CGSize, bottomInset: CGFloat) -> some View {
+        let L = Layout(size: size)
+        let fade: Double = Motion.easeInOut(Motion.span(t, T.fade))
+        let gridIn: Double = Motion.easeOut(Motion.span(t, T.grid))
+        let guidesFactor: Double = 1.0 - Motion.span(t, T.guidesOut) * 0.75
+        let fadeFactor: Double = 1.0 - Motion.span(t, T.fade)
+        let gridOpacity: Double = gridIn * guidesFactor * fadeFactor
+        let pillY: CGFloat = size.height - max(28, bottomInset) - 26
+        return ZStack(alignment: .topLeading) {
+            IntroSky().opacity(1.0 - fade)
+            IntroGrid().opacity(gridOpacity)
+            Canvas { ctx, canvasSize in Self.drawScene(&ctx, size: canvasSize, t: t, layout: L) }
+            if t >= T.word.0 && t < T.wordOut.1 {
+                lockup(t, L).frame(width: size.width).offset(y: L.lockupTop)
+            }
+            skipPill(fade: fade)
+                .frame(minHeight: 44)
+                .frame(width: size.width)
+                .offset(y: pillY)
+        }
+    }
+
+    private func skipPill(fade: Double) -> some View {
+        Text("Chạm để bỏ qua")
+            .font(.system(size: 12.5, weight: .semibold))
+            .foregroundStyle(Brand.mint.opacity(0.85))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(Color.white.opacity(0.08), in: Capsule())
+            .opacity(1.0 - fade)
     }
 
     @MainActor private func run() async {

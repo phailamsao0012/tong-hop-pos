@@ -7,7 +7,10 @@ struct ConfigView: View {
     @State private var config: API.Config?
     @State private var tg: API.Telegram?
     @State private var busy: Set<String> = []
+    @State private var syncingAll = false
     @State private var toast: String?
+    @State private var toastIsError = false
+    @State private var loadError: String?
     @State private var sheet: Sheet?
     private var isOwner: Bool { auth.me?.role == "owner" }
     enum Sheet: String, Identifiable { case alert, users, teams, telegram, shifts; var id: String { rawValue } }
@@ -15,23 +18,81 @@ struct ConfigView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 PageTitle(title: "Cấu hình & kết nối", subtitle: "Kết nối ổn định. Làm chủ hệ thống.", trailing: AnyView(Tag(text: isOwner ? "Chỉ dành cho Admin" : "Chỉ xem", tone: .green, dot: true)))
-                if let toast { Text(toast).mtFont(.caption).foregroundStyle(Color.good).padding(10).background(Color.brandSoft, in: .rect(cornerRadius: MT.rCell)) }
+                if let loadError {
+                    Label(loadError, systemImage: "wifi.exclamationmark")
+                        .mtFont(.caption).foregroundStyle(Color.bad)
+                        .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.bad.opacity(0.08), in: .rect(cornerRadius: MT.rCell))
+                }
+                if let toast {
+                    Text(toast).mtFont(.caption)
+                        .foregroundStyle(toastIsError ? Color.bad : Color.good)
+                        .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(toastIsError ? Color.bad.opacity(0.08) : Color.brandSoft, in: .rect(cornerRadius: MT.rCell))
+                }
                 SectionHead(title: "Kết nối hệ thống POS", action: "\(sync.pos.count) shop")
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 2), spacing: 10) {
                     ForEach(PosBreakdown.order, id: \.self) { id in
                         let p = sync.pos.first { $0.posId == id }
                         let shop = config?.shops.first { $0.id == id }
                         let err = p?.lastError != nil, slow = p.map { sync.age($0) > 15 } ?? true
-                        Button { if isOwner { sheet = nil; shopEdit = shop ?? API.ConfigShop(id: id, name: PosBreakdown.names[id] ?? id, shopId: "", status: nil, lastSyncAt: nil, historyStart: nil, lastError: nil) } } label: {
-                            VStack(alignment: .leading, spacing: 5) {
-                                PosBadge(id: id, size: 28)
-                                Text(PosBreakdown.short[id] ?? id).mtFont(.caption).foregroundStyle(Color.ink).lineLimit(1)
-                                HStack(spacing: 4) { Circle().fill(err ? Color.bad : slow ? Color.warn : Color.good).frame(width: 6, height: 6); Text(err ? "Gián đoạn" : slow ? "Chậm" : "Hoạt động").mtFont(.caption).foregroundStyle(err ? Color.bad : slow ? Color.warn : Color.good) }
-                                Text(p.map { "Đồng bộ: \(sync.age($0) < 60 ? "\(sync.age($0)) phút" : sync.age($0) < 1440 ? "\(sync.age($0) / 60) giờ" : "\(sync.age($0) / 1440) ngày") trước" } ?? "Chưa có").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
-                                Text("Shop ID \(shop?.shopId?.isEmpty == false ? shop!.shopId! : "—")").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
-                                if isOwner { Button { Task { await syncNow(id) } } label: { if busy.contains(id) { Text("Đang đồng bộ…").mtFont(.caption).foregroundStyle(Color.inkSoft).padding(.horizontal, 5).padding(.vertical, 2).overlay(ThinkingBorder(radius: 5, line: 1.5, glow: false)) } else { Text("Đồng bộ ngay").mtFont(.caption).foregroundStyle(Color.brand) } }.buttonStyle(.plain).disabled(busy.contains(id)) }
-                            }.frame(maxWidth: .infinity, alignment: .leading).padding(10).background(err ? Color.bad.opacity(0.06) : Color.card, in: .rect(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(err ? Color.bad.opacity(0.3) : Color.clear)).cardShadow()
-                        }.buttonStyle(.plain)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Button {
+                                if isOwner {
+                                    sheet = nil
+                                    shopEdit = shop ?? API.ConfigShop(id: id, name: PosBreakdown.names[id] ?? id, shopId: "", status: nil, lastSyncAt: nil, historyStart: nil, lastError: nil)
+                                }
+                            } label: {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    HStack(spacing: 8) {
+                                        PosBadge(id: id, size: 28)
+                                        Text(PosBreakdown.short[id] ?? id).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1)
+                                        Spacer(minLength: 0)
+                                        if isOwner {
+                                            Image(systemName: "slider.horizontal.3").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                        }
+                                    }
+                                    HStack(spacing: 5) {
+                                        Circle().fill(err ? Color.bad : slow ? Color.warn : Color.good).frame(width: 6, height: 6)
+                                        Text(err ? "Gián đoạn" : slow ? "Chậm" : "Hoạt động").mtFont(.caption).foregroundStyle(err ? Color.bad : slow ? Color.warn : Color.good)
+                                    }
+                                    Text(p.map { "Đồng bộ: \(sync.age($0) < 60 ? "\(sync.age($0)) phút" : sync.age($0) < 1440 ? "\(sync.age($0) / 60) giờ" : "\(sync.age($0) / 1440) ngày") trước" } ?? "Chưa có")
+                                        .mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
+                                    Text("Shop ID: \(shop?.shopId?.isEmpty == false ? shop!.shopId! : "—")")
+                                        .mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(12)
+                                .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(!isOwner)
+
+                            if isOwner {
+                                Divider()
+                                Button {
+                                    Task { await syncNow(id) }
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 11, weight: .semibold))
+                                        Text(busy.contains(id) ? "Đang đồng bộ…" : "Đồng bộ ngay").mtFont(.caption)
+                                    }
+                                    .foregroundStyle(busy.contains(id) ? Color.inkSoft : Color.brand)
+                                    .frame(maxWidth: .infinity, minHeight: 36)
+                                    .contentShape(.rect)
+                                    .overlay {
+                                        if busy.contains(id) {
+                                            ThinkingBorder(radius: 8, line: 1.5, glow: false).padding(4)
+                                        }
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(busy.contains(id) || syncingAll)
+                            }
+                        }
+                        .background(err ? Color.bad.opacity(0.06) : Color.card, in: .rect(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(err ? Color.bad.opacity(0.3) : Color.mtCardBorder))
+                        .cardShadow()
                     }
                 }
                 if let e = sync.pos.first(where: { $0.lastError != nil })?.lastError { Text("Lỗi gần nhất: \(e)").mtFont(.caption).foregroundStyle(Color.bad) }
@@ -40,7 +101,26 @@ struct ConfigView: View {
                         Image(systemName: "clock.fill").mtFont(.body).foregroundStyle(Color.good).frame(width: 44, height: 44).background(Color.brandSoft, in: .rect(cornerRadius: MT.rCell))
                         VStack(alignment: .leading, spacing: 2) { Text("Lịch đồng bộ dữ liệu").mtFont(.body).foregroundStyle(Color.ink); Text("Tự động mỗi 5 phút (Cloudflare) · khách hàng và ghi chú vài phút một lần").mtFont(.caption).foregroundStyle(Color.inkSoft); Text("Lần đồng bộ gần nhất: \(sync.pos.compactMap(\.lastSyncAt).max().map { Fmt.dateTime($0) } ?? "—")").mtFont(.caption).foregroundStyle(Color.inkSoft) }
                         Spacer()
-                        if isOwner { Button { Task { for id in PosBreakdown.order { await syncNow(id) } } } label: { Text("Đồng bộ tất cả").mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.mtCardBorder)) }.buttonStyle(.plain) }
+                        if isOwner {
+                            let isSyncing = syncingAll || !busy.isEmpty
+                            Button {
+                                Task {
+                                    syncingAll = true
+                                    defer { syncingAll = false }
+                                    for id in PosBreakdown.order where !busy.contains(id) {
+                                        await syncNow(id)
+                                    }
+                                }
+                            } label: {
+                                Text(syncingAll ? "Đang đồng bộ…" : "Đồng bộ tất cả")
+                                    .mtFont(.caption)
+                                    .foregroundStyle(isSyncing ? Color.inkSoft : Color.ink)
+                                    .padding(.horizontal, 10).padding(.vertical, 7)
+                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.mtCardBorder))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(isSyncing)
+                        }
                     }
                 }
                 HStack(alignment: .top, spacing: 10) {
@@ -78,20 +158,37 @@ struct ConfigView: View {
         .task { await load() }
         .sheet(item: $sheet) { s in
             switch s {
-            case .alert: AlertRuleSheet(alert: config?.alert) { toast = "Đã lưu cảnh báo."; Task { await load() } }
+            case .alert: AlertRuleSheet(alert: config?.alert) { toastIsError = false; toast = "Đã lưu cảnh báo."; Task { await load() } }
             case .users: UsersSheet()
             case .teams: TeamsSheet()
             case .telegram: TelegramSheet(tg: tg)
             case .shifts: ShiftsSheet()
             }
         }
-        .sheet(item: $shopEdit) { shop in ShopIdSheet(shop: shop) { toast = "Đã lưu Shop ID cho \(shop.name)."; Task { await load() } } }
+        .sheet(item: $shopEdit) { shop in ShopIdSheet(shop: shop) { toastIsError = false; toast = "Đã lưu Shop ID cho \(shop.name)."; Task { await load() } } }
     }
     @State private var shopEdit: API.ConfigShop?
-    @MainActor private func load() async { await sync.refresh(); config = try? await API.config(); tg = try? await API.telegram() }
+    @MainActor private func load() async {
+        async let syncTask: Void = sync.refresh()
+        async let cfgTask = API.config()
+        async let tgTask = API.telegram()
+        await syncTask
+        var errs: [String] = []
+        do { config = try await cfgTask } catch { errs.append(error.localizedDescription) }
+        do { tg = try await tgTask } catch { if errs.isEmpty { errs.append(error.localizedDescription) } }
+        loadError = errs.first
+    }
     @MainActor private func syncNow(_ posId: String) async {
         busy.insert(posId); defer { busy.remove(posId) }
-        do { let r = try await API.syncNow(posId: posId); toast = "\(PosBreakdown.names[posId] ?? posId): đã đồng bộ \(Fmt.int(r.records ?? 0)) đơn mới."; await sync.refresh() } catch { toast = error.localizedDescription }
+        do {
+            let r = try await API.syncNow(posId: posId)
+            toastIsError = false
+            toast = "\(PosBreakdown.names[posId] ?? posId): đã đồng bộ \(Fmt.int(r.records ?? 0)) đơn mới."
+            await sync.refresh()
+        } catch {
+            toastIsError = true
+            toast = error.localizedDescription
+        }
     }
 }
 
@@ -142,7 +239,10 @@ struct AlertRuleSheet: View {
             }
             .navigationTitle("Cảnh báo tỷ lệ chốt").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Hủy") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button(busy ? "Đang lưu…" : "Lưu") { Task { busy = true; defer { busy = false }; do { try await API.saveAlert(a); done(); dismiss() } catch { self.error = error.localizedDescription } } }.disabled(busy) } }
-            .task { if let alert { a = alert }; staff = (try? await API.employees()) ?? [] }
+            .task {
+                if let alert { a = alert }
+                do { staff = try await API.employees() } catch { self.error = error.localizedDescription }
+            }
         }
     }
 }
@@ -262,33 +362,91 @@ struct TelegramSheet: View {
     let tg: API.Telegram?
     @Environment(\.dismiss) private var dismiss
     @Environment(AuthModel.self) private var auth
-    @State private var chatId = ""; @State private var msg: String?; @State private var busy = false
+    @State private var currentTg: API.Telegram?
+    @State private var chatId = ""
+    @State private var msg: String?
+    @State private var isError = false
+    @State private var busy = false
+
+    private var data: API.Telegram? { currentTg ?? tg }
+
     var body: some View {
         NavigationStack {
             List {
-                Section("Bot") {
-                    LabeledContent("Token", value: tg?.hasToken == true ? "Đã cấu hình (Cloudflare)" : "Chưa có")
-                    LabeledContent("Bot", value: tg?.bot?.username.map { "@\($0)" } ?? tg?.botError ?? "—")
-                    if let c = tg?.pairingCode, !c.isEmpty { LabeledContent("Mã ghép nối", value: c); Text("Người mới nhắn mã này cho bot để xin quyền nhận thông báo; chủ hệ thống duyệt trên web hoặc bằng lệnh /tuyendung bat.").font(.caption).foregroundStyle(.secondary) }
-                }
-                Section("Chat được phép · \(tg?.allowed.count ?? 0)") {
-                    ForEach(tg?.allowed ?? []) { c in
-                        HStack { VStack(alignment: .leading, spacing: 1) { Text(c.name?.isEmpty == false ? c.name! : c.chat_id).font(.subheadline); Text("\(c.chat_id) · \(c.role == "admin" ? "quản trị" : "thành viên")").font(.caption).foregroundStyle(.secondary) }; Spacer()
-                            if auth.me?.role == "owner" { Button(role: .destructive) { Task { try? await API.telegramAction(["action": "disallow", "chatId": c.chat_id]); msg = "Đã gỡ \(c.chat_id)." } } label: { Image(systemName: "minus.circle").foregroundStyle(Color.bad) }.buttonStyle(.plain) } }
+                if let msg {
+                    Section {
+                        Text(msg)
+                            .font(.caption)
+                            .foregroundStyle(isError ? Color.bad : Color.good)
                     }
-                    if (tg?.allowed ?? []).isEmpty { Text("Chưa có chat nào.").font(.caption).foregroundStyle(.secondary) }
                 }
-                if let recent = tg?.chats, !recent.isEmpty {
-                    Section("Chat gần đây với bot") { ForEach(recent) { c in HStack { Text(c.name ?? c.id).font(.subheadline); Spacer(); if auth.me?.role == "owner" { Button("Cho phép") { Task { try? await API.telegramAction(["action": "allow", "chatId": c.id, "name": c.name ?? ""]); msg = "Đã cho phép \(c.name ?? c.id)." } }.font(.caption) } } } }
+                Section("Bot") {
+                    LabeledContent("Token", value: data?.hasToken == true ? "Đã cấu hình (Cloudflare)" : "Chưa có")
+                    LabeledContent("Bot", value: data?.bot?.username.map { "@\($0)" } ?? data?.botError ?? "—")
+                    if let c = data?.pairingCode, !c.isEmpty { LabeledContent("Mã ghép nối", value: c); Text("Người mới nhắn mã này cho bot để xin quyền nhận thông báo; chủ hệ thống duyệt trên web hoặc bằng lệnh /tuyendung bat.").font(.caption).foregroundStyle(.secondary) }
+                }
+                Section("Chat được phép · \(data?.allowed.count ?? 0)") {
+                    ForEach(data?.allowed ?? []) { c in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(c.name?.isEmpty == false ? c.name! : c.chat_id).font(.subheadline)
+                                Text("\(c.chat_id) · \(c.role == "admin" ? "quản trị" : "thành viên")").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if auth.me?.role == "owner" {
+                                Button(role: .destructive) {
+                                    Task { await runAction(["action": "disallow", "chatId": c.chat_id], success: "Đã gỡ \(c.chat_id).") }
+                                } label: {
+                                    Image(systemName: "minus.circle").foregroundStyle(Color.bad)
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(busy)
+                            }
+                        }
+                    }
+                    if (data?.allowed ?? []).isEmpty { Text("Chưa có chat nào.").font(.caption).foregroundStyle(.secondary) }
+                }
+                if let recent = data?.chats, !recent.isEmpty {
+                    Section("Chat gần đây với bot") {
+                        ForEach(recent) { c in
+                            HStack {
+                                Text(c.name ?? c.id).font(.subheadline)
+                                Spacer()
+                                if auth.me?.role == "owner" {
+                                    Button("Cho phép") {
+                                        Task { await runAction(["action": "allow", "chatId": c.id, "name": c.name ?? ""], success: "Đã cho phép \(c.name ?? c.id).") }
+                                    }
+                                    .font(.caption)
+                                    .disabled(busy)
+                                }
+                            }
+                        }
+                    }
                 }
                 Section("Gửi tin thử") {
                     TextField("Chat ID (dãy số)", text: $chatId).keyboardType(.numbersAndPunctuation)
-                    Button(busy ? "Đang gửi…" : "Gửi tin nhắn kiểm tra") { Task { busy = true; defer { busy = false }; do { try await API.telegramAction(["action": "test", "chatId": chatId]); msg = "Đã gửi tin thử tới \(chatId)." } catch { msg = error.localizedDescription } } }.disabled(busy || chatId.isEmpty)
-                    if let msg { Text(msg).font(.caption).foregroundStyle(Color.good) }
+                    Button(busy ? "Đang gửi…" : "Gửi tin nhắn kiểm tra") {
+                        Task { await runAction(["action": "test", "chatId": chatId], success: "Đã gửi tin thử tới \(chatId).", refreshAfter: false) }
+                    }
+                    .disabled(busy || chatId.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
             .navigationTitle("Telegram").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } } }
+            .onAppear { if currentTg == nil { currentTg = tg } }
+        }
+    }
+
+    @MainActor private func runAction(_ body: [String: Any], success: String, refreshAfter: Bool = true) async {
+        busy = true; defer { busy = false }
+        do {
+            try await API.telegramAction(body)
+            isError = false
+            msg = success
+            if refreshAfter, let fresh = try? await API.telegram() { currentTg = fresh }
+        } catch {
+            isError = true
+            msg = error.localizedDescription
         }
     }
 }
@@ -298,6 +456,7 @@ struct ShiftsSheet: View {
     @Environment(AuthModel.self) private var auth
     @State private var staff: [API.Employee] = []
     @State private var items: [String: (Int, Int)] = [:]
+    @State private var loaded = false
     @State private var error: String?; @State private var busy = false
     var body: some View {
         NavigationStack {
@@ -314,11 +473,40 @@ struct ShiftsSheet: View {
                 }
             }
             .navigationTitle("Ca làm cá nhân").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } }; if auth.me?.role == "owner" { ToolbarItem(placement: .confirmationAction) { Button(busy ? "Đang lưu…" : "Lưu") { Task { await save() } }.disabled(busy) } } }
-            .task { staff = (try? await API.employees()) ?? []; if let s = try? await API.staffSettings() { for it in s.items { if let a = it.shiftStart, let b = it.shiftEnd { items[it.userId] = (a, b) } } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } }
+                if auth.me?.role == "owner" {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(busy ? "Đang lưu…" : "Lưu") { Task { await save() } }
+                            .disabled(busy || !loaded || staff.isEmpty)
+                    }
+                }
+            }
+            .task {
+                do {
+                    async let empTask = API.employees()
+                    async let setTask = API.staffSettings()
+                    let (emp, s) = try await (empTask, setTask)
+                    staff = emp
+                    var map: [String: (Int, Int)] = [:]
+                    for it in s.items {
+                        if let a = it.shiftStart, let b = it.shiftEnd { map[it.userId] = (a, b) }
+                    }
+                    items = map
+                    loaded = true
+                    error = nil
+                } catch {
+                    loaded = false
+                    self.error = error.localizedDescription
+                }
+            }
         }
     }
     @MainActor private func save() async {
+        guard loaded, !staff.isEmpty else {
+            error = "Chưa tải được danh sách nhân viên, không thể lưu."
+            return
+        }
         busy = true; defer { busy = false }
         do { try await API.saveStaffSettings(staff.map { e in var d: [String: Any] = ["userId": e.id]; if let v = items[e.id] { d["shiftStart"] = v.0; d["shiftEnd"] = v.1 } else { d["shiftStart"] = NSNull(); d["shiftEnd"] = NSNull() }; return d }); dismiss() } catch { self.error = error.localizedDescription }
     }

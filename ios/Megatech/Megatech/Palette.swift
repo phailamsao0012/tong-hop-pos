@@ -4,13 +4,19 @@ import UIKit
 /// Màu Gemini, tự đổi theo giao diện máy.
 enum Palette {
     static func dynamic(_ light: UInt32, _ dark: UInt32, lightAlpha: CGFloat = 1, darkAlpha: CGFloat = 1) -> Color {
-        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(rgb: dark, alpha: darkAlpha) : UIColor(rgb: light, alpha: lightAlpha) })
+        Color(uiColor: UIColor { traits in
+            let isDark = traits.userInterfaceStyle == .dark
+            let high = traits.accessibilityContrast == .high
+            let baseAlpha = isDark ? darkAlpha : lightAlpha
+            let alpha = baseAlpha < 1 && high ? min(1, baseAlpha * 1.85) : baseAlpha
+            return UIColor(rgb: isDark ? dark : light, alpha: alpha)
+        })
     }
     static let mtBrandPrimary = dynamic(0x17684B, 0x17684B)
     // Bản 2.0 "Tactile" (gói giao diện anh Vũ 12/12/2026): nền sáng dịu / tối ánh ngọc, thẻ nổi khối, chữ xanh rêu.
     static let mtBackground = dynamic(0xECF1EE, 0x08120F)
     static let mtSurfaceCard = dynamic(0xFFFFFF, 0x12211B)
-    static let mtCardBorder = dynamic(0x0C2A1E, 0x6EE7B7, lightAlpha: 0.07, darkAlpha: 0.11)
+    static let mtCardBorder = dynamic(0x0C2A1E, 0x6EE7B7, lightAlpha: 0.14, darkAlpha: 0.18)
     static let mtSurfaceCell = dynamic(0xF4F7F5, 0x18291F)
     static let mtTextPrimary = dynamic(0x0C2219, 0xF2FAF6)
     static let mtTextSecondary = dynamic(0x4E685D, 0x93B3A5)
@@ -46,7 +52,7 @@ enum Palette {
     static let mkt = mtWarningInk
     static let vandon = mtRolePurpleInk
     static let hr = dynamic(0x7044A0, 0xD1B5FF)
-    static let badge = dynamic(0xD8424F, 0xF06B75)
+    static let badge = dynamic(0xC92A37, 0xDC2626)
     static let goodSoft = mtSuccessBg
     static let badSoft = mtDangerBg
     static let warn = mtWarningInk
@@ -67,9 +73,9 @@ enum Palette {
     static let stDel = dynamic(0x18763F, 0x6FD59A), stDelBg = goodSoft
     static let stRet = orange, stRetBg = orangeSoft
     static let stCan = dynamic(0xB83227, 0xF39389), stCanBg = badSoft
-    static let gold = Color(hex: 0xF2C14E), goldInk = Color(hex: 0x5A3E00)
-    static let silver = Color(hex: 0xC9CED4), silverInk = Color(hex: 0x3B4148)
-    static let bronze = Color(hex: 0xD9935F), bronzeInk = Color(hex: 0x4A2408)
+    static let gold = dynamic(0xF2C14E, 0xEAB308), goldInk = dynamic(0x5A3E00, 0x1F1500)
+    static let silver = dynamic(0xC9CED4, 0x94A3B8), silverInk = dynamic(0x272D33, 0x0F172A)
+    static let bronze = dynamic(0xD9935F, 0xD97736), bronzeInk = dynamic(0x4A2408, 0x1E0D02)
     static let cell = wash, fill = wash, ink2 = muted, ink3 = muted, ink4 = line
     static let accentSoft = wash, accentFill = brand, onFill = Color.white
     static let segSel = card, grid = wash, bar2 = line

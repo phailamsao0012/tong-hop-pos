@@ -55,7 +55,7 @@ struct StaffDisplayRow: Identifiable {
     init(_ s: API.StaffSum) {
         id = "total"; name = StaffTerms.total; department = nil; staffId = nil; values = s
     }
-    static func sorted(_ rows: [API.StaffRow], column: StaffColumn, descending: Bool, comparison: ((String) -> Double?)? = nil) -> [StaffDisplayRow] {
+    static func sorted(_ rows: [API.StaffRow], column: StaffColumn, descending: Bool, comparison: ((String) -> Double?)? = nil, comparisonCurrent: ((String) -> Double?)? = nil) -> [StaffDisplayRow] {
         rows.sorted { a, b in
             if column == .employee {
                 let order = a.name.localizedStandardCompare(b.name)
@@ -66,7 +66,14 @@ struct StaffDisplayRow: Identifiable {
                 // Thiếu tỷ lệ luôn cuối bảng, kể cả chiều tăng; số 0 là một giá trị có thật.
                 if x == nil && y != nil { return false }
                 if x != nil && y == nil { return true }
-                if let x, let y, x != y { return descending ? x > y : x < y }
+                if let x, let y {
+                    if x != y { return descending ? x > y : x < y }
+                    if column == .compare {
+                        let ca = comparisonCurrent?(a.sellerId) ?? a.closedNet
+                        let cb = comparisonCurrent?(b.sellerId) ?? b.closedNet
+                        if ca != cb { return x.isInfinite ? (ca > cb) : (descending ? ca > cb : ca < cb) }
+                    }
+                }
             }
             return a.sellerId < b.sellerId
         }.map(StaffDisplayRow.init)
@@ -78,7 +85,7 @@ struct StaffWhy: Identifiable {
     let rows: [(String, String)]
     let definition: String
     var id: String { title }
-    init(column: StaffColumn, row: StaffDisplayRow, definitions: API.StaffDefinitions) {
+    init(column: StaffColumn, row: StaffDisplayRow, definitions: API.StaffDefinitions, hideMoney: Bool = UserDefaults.standard.bool(forKey: "thp_hide_money")) {
         title = column == .packedRate ? StaffTerms.packedExplanation(row.name) : "\(row.name) · \(column.title)"
         let s = row.values
         var items: [(String, String)] = []
@@ -107,16 +114,16 @@ struct StaffWhy: Identifiable {
             count(StaffTerms.cancelledBeforePack, s.cancelledBeforePack)
             definition = definitions.packed ?? ""
         case .closedNet:
-            items.append((StaffTerms.closedRevenue, Fmt.money(s.closedNet)))
+            items.append((StaffTerms.closedRevenue, hideMoney ? "•••" : Fmt.money(s.closedNet)))
             count(StaffTerms.closedCount, s.closed)
-            items.append((StaffTerms.averageValue, Fmt.shortVnd(s.aov)))
+            items.append((StaffTerms.averageValue, hideMoney ? "•••" : Fmt.shortVnd(s.aov)))
             definition = definitions.closed
         case .delivered:
             count("Đơn đã nhận", s.delivered)
             definition = "Trong số đơn chốt theo bộ lọc của bảng, đơn hiện ở Đã nhận hoặc Đã thu tiền."
         case .deliveredNet:
-            items.append(("Tiền khách trả", Fmt.shortVnd(s.deliveredNet)))
-            items.append(("Đã đối soát", Fmt.shortVnd(s.paidNet)))
+            items.append(("Tiền khách trả", hideMoney ? "•••" : Fmt.shortVnd(s.deliveredNet)))
+            items.append(("Đã đối soát", hideMoney ? "•••" : Fmt.shortVnd(s.paidNet)))
             definition = "Giá trị đơn đã nhận; Đã thu tiền chỉ là phần Pancake đã đối soát với hãng vận chuyển. Cùng kỳ, POS và team của bảng."
         }
         rows = items
@@ -173,9 +180,20 @@ struct StaffTableBlock: View {
         return "\(department)\(StaffTerms.subtitleSuffix)"
     }
     private var focusName: String? { data?.staff.first { $0.sellerId == compare.focusId }?.name }
+    /// Chỉ hiện số so cùng kỳ khi khoá và kỳ đã khớp với bảng hiện tại (tránh hiện lệch số kỳ cũ khi vừa đổi kỳ).
+    private var alignedComparison: API.StaffCompare? {
+        guard let c = comparison, loadedCompareKey == compareKey else { return nil }
+        let expected = period.range
+        if let data {
+            guard data.period.start == c.period.start && data.period.end == c.period.end else { return nil }
+        } else {
+            guard expected.0 == c.period.start && expected.1 == c.period.end else { return nil }
+        }
+        return c
+    }
     private var rows: [StaffDisplayRow] {
         guard let data else { return [] }
-        let sorted = StaffDisplayRow.sorted(data.staff, column: column, descending: descending, comparison: comparisonValue)
+        let sorted = StaffDisplayRow.sorted(data.staff, column: column, descending: descending, comparison: comparisonValue, comparisonCurrent: comparisonCurrentValue)
         var shown = expanded ? sorted : Array(sorted.prefix(10))
         if let total = data.staffTotal { shown.append(StaffDisplayRow(total)) }
         return shown
@@ -187,7 +205,7 @@ struct StaffTableBlock: View {
                 Text(subtitle)
                     .font(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)
                 if product != "all" { Text(StaffTerms.productUnfiltered).font(.caption).foregroundStyle(Color.warn) }
-                CompareControls(state: compare, data: comparison,
+                CompareControls(state: compare, data: alignedComparison,
                                 focusName: focusName,
                                 clearFocus: clearFocus, teamError: compareTeamError, clearTeam: { nav?.hrUnit = nil }, error: compareError, retry: { await loadCompare(force: true) })
                     .id("so-cung-ky")
@@ -196,8 +214,8 @@ struct StaffTableBlock: View {
                 if let data {
                     if data.staff.isEmpty { StateView(empty: "Không có nhân viên trong kỳ này.") }
                     else {
-                        StaffRowsTable(rows: rows, column: column, descending: descending, sort: sort, explain: explain, query: query, comparison: comparison, metric: compare.metric, kind: compare.kind,
-                                       focusId: compare.focusId, selectFocus: { selectFocus($0, proxy: proxy) }, sale: team == "sale")
+                        StaffRowsTable(rows: rows, column: column, descending: descending, sort: sort, explain: explain, query: query, comparison: alignedComparison, metric: compare.metric, kind: compare.kind,
+                                       focusId: compare.focusId, selectFocus: { selectFocus($0, proxy: proxy) }, sale: team == "sale", detail: detailQuery)
                             .id("hang-nhan-vien")
                         if !expanded && data.staff.count > 10 {
                             Button(StaffTerms.showAll(data.staff.count)) { expanded = true }
@@ -277,11 +295,15 @@ struct StaffTableBlock: View {
     }
     private var compareKey: String { "\(key)|\(compare.requestKey)" }
     private func mini(_ row: StaffDisplayRow) -> CompareMini? {
-        if let id = row.staffId { return CompareMini(comparison?.staff.first { $0.sellerId == id }) }
-        return comparison?.rowsTotal.map(CompareMini.init)
+        if let id = row.staffId { return CompareMini(alignedComparison?.staff.first { $0.sellerId == id }) }
+        return alignedComparison?.rowsTotal.map(CompareMini.init)
+    }
+    private func comparisonCurrentValue(_ id: String) -> Double? {
+        let staff = alignedComparison?.staff.first { $0.sellerId == id }
+        return CompareMini.value(staff?.current, compare.metric)
     }
     private func comparisonValue(_ id: String) -> Double? {
-        let staff = comparison?.staff.first { $0.sellerId == id }
+        let staff = alignedComparison?.staff.first { $0.sellerId == id }
         let a = CompareMini.value(staff?.current, compare.metric), b = CompareMini.value(staff?.previous, compare.metric)
         guard let a, let b else { return nil }
         if compare.metric == .closeRate { return a - b }
@@ -394,6 +416,11 @@ struct StaffTableBlock: View {
         return StaffOrderQuery(team: team, by: by, start: data.period.start, end: data.period.end,
                                posIds: pos.isEmpty ? [] : [pos], staffId: staffId, packed: packed, hrTeam: hrTeam?.id,
                                title: title)
+    }
+    private func detailQuery(_ row: StaffDisplayRow) -> StaffDetailQuery? {
+        guard let staffId = row.staffId else { return nil }
+        return StaffDetailQuery(period: period, pos: pos, team: team, product: product, hrTeam: hrTeam?.id,
+                                sellerId: staffId, name: row.name, department: row.department ?? "")
     }
     @MainActor private func load(force: Bool = false) async {
         let k = key
@@ -538,7 +565,9 @@ struct StaffRowsTable: View {
     let focusId: String?
     let selectFocus: (StaffDisplayRow) -> Void
     var sale = true
+    var detail: ((StaffDisplayRow) -> StaffDetailQuery?)? = nil
     private let numeric = StaffColumn.allCases.filter { $0 != .employee }
+    @AppStorage("thp_hide_money") private var hideMoney = false
     @State private var scrollColumn: StaffColumn?
     @State private var tenure: API.StaffTenureReport?
     @State private var tenureError: String?
@@ -550,10 +579,16 @@ struct StaffRowsTable: View {
             columns: numeric, title: { c in
                 c.title + (c == .packedRate ? "\n" + StaffTerms.packedHint : "")
             }, sort: sort, sortFirst: { sort(.employee) }, firstTitle: StaffTerms.employee,
-            columnWidth: 184, rowHeight: 88, selectedColumn: scrollColumn ?? column, descending: descending
+            columnWidth: 184, columnWidthFor: { width($0) }, rowHeight: 88, selectedColumn: scrollColumn ?? column, descending: descending
         ) { row in
-            VStack(alignment: .leading, spacing: MT.cellGap) {
-                Text(row.name).mtFont(.body).fontWeight(row.staffId == nil ? .bold : .semibold)
+            let label = VStack(alignment: .leading, spacing: MT.cellGap) {
+                HStack(spacing: 4) {
+                    Text(row.name).mtFont(.body).fontWeight(row.staffId == nil ? .bold : .semibold)
+                        .foregroundStyle(Palette.ink)
+                    if detail?(row) != nil {
+                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.muted)
+                    }
+                }
                 if let id = row.staffId, let item = tenure?.people[id] {
                     Text("T" + Fmt.int(Double(item.t))).mtFont(.caption)
                         .foregroundStyle(Palette.good).padding(.horizontal, 6).padding(.vertical, 3)
@@ -561,6 +596,13 @@ struct StaffRowsTable: View {
                         .accessibilityLabel("Thâm niên T" + Fmt.int(Double(item.t)) + ", ngày vào " + Fmt.day(item.joined))
                 }
                 if let dept = row.department { Text(dept).mtFont(.caption).foregroundStyle(Palette.muted) }
+            }
+            if let d = detail?(row) {
+                NavigationLink(value: Route.staffDetail(d)) {
+                    label.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+                }
+            } else {
+                label
             }
         } cell: { row, c in
             cell(c, row).frame(maxWidth: .infinity, minHeight: 44)
@@ -577,8 +619,7 @@ struct StaffRowsTable: View {
                 #endif
         .onChange(of: column) { _, _ in scrollColumn = nil }
         .monospacedDigit().buttonStyle(.plain)
-        if tenureMissing { StateView(empty: "Chưa có trên máy chủ") }
-        else if let tenureError { StateView(error: tenureError) { await loadTenure() } }
+        if !tenureMissing, let tenureError { StateView(error: tenureError) { await loadTenure() } }
         }.task { await loadTenure() }
     }
     @MainActor private func loadTenure() async {
@@ -589,7 +630,8 @@ struct StaffRowsTable: View {
             tenure = result
         } catch {
             guard !Task.isCancelled else { return }
-            tenureMissing = (error as? API.APIError)?.status == 404
+            let status = (error as? API.APIError)?.status
+            tenureMissing = status == 404 || status == 403
             if !tenureMissing { tenureError = LoadError.text(error) }
         }
     }
@@ -645,22 +687,41 @@ struct StaffRowsTable: View {
                 }
             }
         case .packedRate:
-            VStack(spacing: 3) {
-                Button { explain(c, row) } label: { Text(Fmt.pct(s.packedRate)).fontWeight(.semibold) }
+            VStack(spacing: 6) {
+                Button { explain(c, row) } label: {
+                    Text(Fmt.pct(s.packedRate)).fontWeight(.semibold)
+                        .frame(maxWidth: .infinity, minHeight: 32).contentShape(.rect)
+                }
                 if s.packed == nil {
                     Text("—").font(.caption2)
                 } else if let q = query(row, true) {
-                    NavigationLink(value: Route.staffOrders(q)) { warehouseCount(s) }
-                } else { Button { explain(c, row) } label: { warehouseCount(s) } }
+                    NavigationLink(value: Route.staffOrders(q)) {
+                        warehouseCount(s).frame(maxWidth: .infinity, minHeight: 32).contentShape(.rect)
+                    }
+                } else {
+                    Button { explain(c, row) } label: {
+                        warehouseCount(s).frame(maxWidth: .infinity, minHeight: 32).contentShape(.rect)
+                    }
+                }
             }.foregroundStyle(Color.brand)
                 .accessibilityLabel(StaffTerms.packedAccessibility(row.name, s.packed))
         case .closed:
-            HStack(spacing: 4) {
+            HStack(spacing: 10) {
                 if let q = query(row, false) {
-                    NavigationLink(value: Route.staffOrders(q)) { Text(Fmt.int(s.closed)).fontWeight(.semibold) }
-                } else { Button { explain(c, row) } label: { Text(Fmt.int(s.closed)) } }
-                Button { explain(c, row) } label: { Image(systemName: "info.circle").padding(.vertical, 12) }
-                    .accessibilityLabel("Giải thích \(StaffTerms.closed)")
+                    NavigationLink(value: Route.staffOrders(q)) {
+                        Text(Fmt.int(s.closed)).fontWeight(.semibold)
+                            .padding(.vertical, 10).padding(.horizontal, 4).contentShape(.rect)
+                    }
+                } else {
+                    Button { explain(c, row) } label: {
+                        Text(Fmt.int(s.closed)).padding(.vertical, 10).padding(.horizontal, 4).contentShape(.rect)
+                    }
+                }
+                Button { explain(c, row) } label: {
+                    Image(systemName: "info.circle")
+                        .frame(width: 36, height: 44).contentShape(.rect)
+                }
+                .accessibilityLabel("Giải thích \(StaffTerms.closed)")
             }.foregroundStyle(Color.brand)
         case .closeRate:
             Button { explain(c, row) } label: {
@@ -672,13 +733,13 @@ struct StaffRowsTable: View {
             }
         case .delivered, .deliveredNet:
             Button { explain(c, row) } label: {
-                Text(c == .delivered ? s.delivered.map(Fmt.int) ?? "—" : Fmt.shortVnd(s.deliveredNet))
+                Text(c == .delivered ? (s.delivered.map(Fmt.int) ?? "—") : (hideMoney ? "•••" : Fmt.shortVnd(s.deliveredNet)))
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
         default:
             Button { explain(c, row) } label: {
-                Text(c == .closedNet ? Fmt.shortMoney(s.closedNet) : Fmt.int(s.created))
+                Text(c == .closedNet ? (hideMoney ? "•••" : Fmt.shortMoney(s.closedNet)) : Fmt.int(s.created))
                     .lineLimit(2).frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(.rect)
             }
         }
@@ -714,6 +775,7 @@ struct WhySheet: View {
 struct StaffOrdersView: View {
     @Environment(AppNav.self) private var nav: AppNav?
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("thp_hide_money") private var hideMoney = false
     @State private var teamError: String?
     let query: StaffOrderQuery
     @State private var data: API.StaffTable?
@@ -739,7 +801,7 @@ struct StaffOrdersView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("#\(o.orderCode) · \(o.posName)").font(.subheadline.weight(.semibold)).lineLimit(1)
                         Text("Giờ chốt: " + Fmt.dateTime(o.closedAt)).font(.caption)
-                        Text(Fmt.shortVnd(o.net)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                        Text(hideMoney ? "•••" : Fmt.shortVnd(o.net)).font(.subheadline.weight(.semibold)).monospacedDigit()
                         Text(o.products.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }.padding(.vertical, 4)
                 }

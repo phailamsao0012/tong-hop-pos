@@ -84,6 +84,12 @@ struct ChatContacts: View {
             }
             .searchable(text: $query, prompt: "Tìm người")
             .navigationTitle("Danh bạ")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Đóng") { dismiss() }
+                }
+            }
         }
         .task { await store.load(me: auth.me) }
     }
@@ -220,6 +226,7 @@ struct ChatRemoteImage: View {
     let fileId: String
     @State private var img: UIImage?
     @State private var full: UIImage?
+    @State private var fullData: Data?
     @State private var showFull = false
     var body: some View {
         Group {
@@ -233,14 +240,74 @@ struct ChatRemoteImage: View {
         .onTapGesture { showFull = true }
         .task(id: fileId) { if img == nil, let d = await ChatStore.shared.live.fetchFile(fileId, small: true) { img = UIImage(data: d) } }
         .fullScreenCover(isPresented: $showFull) {
-            ZStack(alignment: .topTrailing) {
-                Color.black.ignoresSafeArea()
-                if let i = full ?? img { ZoomImage(image: i).ignoresSafeArea() }
-                Button { showFull = false } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 30)).foregroundStyle(.white) }
-                    .padding(20).accessibilityLabel("Đóng")
-            }
-            .task { if full == nil, let d = await ChatStore.shared.live.fetchFile(fileId, small: false) { full = UIImage(data: d) } }
+            ChatImageViewer(image: full ?? img, rawData: fullData) { showFull = false }
+                .task {
+                    if full == nil, let d = await ChatStore.shared.live.fetchFile(fileId, small: false) {
+                        fullData = d
+                        full = UIImage(data: d)
+                    }
+                }
         }
+    }
+}
+
+/// Khung xem ảnh toàn màn hình có nút Lưu / Chia sẻ và nút Đóng.
+struct ChatImageViewer: View {
+    let image: UIImage?
+    let rawData: Data?
+    let close: () -> Void
+    @State private var shareURL: URL?
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Color.black.ignoresSafeArea()
+            if let image {
+                ZoomImage(image: image).ignoresSafeArea()
+            } else {
+                ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            HStack {
+                if let image {
+                    Button { prepareShare(image) } label: {
+                        Label("Lưu / Chia sẻ", systemImage: "square.and.arrow.up")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 44)
+                            .background(.black.opacity(0.6), in: .capsule)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Chia sẻ hoặc lưu ảnh")
+                }
+                Spacer()
+                Button(action: close) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 30))
+                        .foregroundStyle(.white, .black.opacity(0.6))
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Đóng")
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+        }
+        .sheet(isPresented: Binding(get: { shareURL != nil }, set: { if !$0 { shareURL = nil } })) {
+            if let u = shareURL { ChatShareSheet(url: u) }
+        }
+    }
+
+    private func prepareShare(_ img: UIImage) {
+        let isPNG = rawData.map { $0.starts(with: [0x89, 0x50, 0x4E, 0x47]) } ?? false
+        guard let d = rawData ?? img.jpegData(compressionQuality: 0.95) else { return }
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("files", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let u = dir.appendingPathComponent(isPNG ? "anh-bao-cao.png" : "anh-bao-cao.jpg")
+        try? d.write(to: u, options: [.atomic, .completeFileProtection])
+        shareURL = u
     }
 }
 

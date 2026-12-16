@@ -38,17 +38,19 @@ struct MTActivityRing: View {
             label
         }
         .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([caption, center].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ": "))
+        .accessibilityHidden(center.isEmpty && caption == nil)
     }
 
     private var label: some View {
         VStack(spacing: 1) {
             if !center.isEmpty {
-                Text(center).font(.system(size: size * 0.24, weight: .bold, design: .rounded)).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.5)
+                Text(center).font(.system(size: max(11, size * 0.24), weight: .bold, design: .rounded)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.6)
             }
             if let caption {
-                Text(caption).font(.system(size: max(8, size * 0.13), weight: .medium)).opacity(0.78).lineLimit(1)
+                Text(caption).font(.system(size: max(11, size * 0.15), weight: .medium)).opacity(0.82).lineLimit(1).minimumScaleFactor(0.75)
             }
         }.padding(lineWidth + 2)
     }
@@ -72,6 +74,7 @@ struct BrandBanner: ViewModifier {
             LinearGradient(colors: [Kit20.brandLight, Kit20.brand, Kit20.brandDeep], startPoint: .topLeading, endPoint: .bottomTrailing)
             RadialGradient(colors: [Kit20.mint.opacity(0.28), .clear], center: .topLeading, startRadius: 8, endRadius: 180)
         }
+        .accessibilityIgnoresInvertColors()
     }
 }
 
@@ -100,9 +103,9 @@ struct ShiftTrack: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(start).font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(Palette.mtTextSecondary)
+            Text(start).font(.system(size: 11.5, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(Palette.mtTextSecondary)
             GeometryReader { geo in bar(geo.size.width) }.frame(height: 16)
-            Text(end).font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(Palette.mtTextSecondary)
+            Text(end).font(.system(size: 11.5, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(Palette.mtTextSecondary)
         }
         .accessibilityHidden(true)
     }

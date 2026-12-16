@@ -17,16 +17,16 @@ enum MT {
 private struct MTFont: ViewModifier {
     let style: MT.TextStyle
     @ScaledMetric(relativeTo: .largeTitle) private var hero: CGFloat = 30
-    @ScaledMetric(relativeTo: .headline) private var metric: CGFloat = 17
+    @ScaledMetric(relativeTo: .headline) private var metric: CGFloat = 17.5
     @ScaledMetric(relativeTo: .subheadline) private var header: CGFloat = 15
-    @ScaledMetric(relativeTo: .footnote) private var bodySize: CGFloat = 12
-    @ScaledMetric(relativeTo: .caption) private var caption: CGFloat = 11
+    @ScaledMetric(relativeTo: .footnote) private var bodySize: CGFloat = 13.5
+    @ScaledMetric(relativeTo: .caption) private var caption: CGFloat = 11.5
     private var font: Font {
         switch style {
         case .heroNumber: return .system(size: hero, weight: .heavy, design: .rounded).monospacedDigit()
         case .cardMetric: return .system(size: metric, weight: .bold, design: .rounded).monospacedDigit()
         case .cardHeader: return .system(size: header, weight: .bold)
-        case .body: return .system(size: bodySize, weight: .medium).monospacedDigit()
+        case .body: return .system(size: bodySize, weight: .medium)
         case .caption: return .system(size: caption, weight: .medium)
         }
     }
@@ -112,7 +112,7 @@ struct MTTrendChart: View {
     var scope: String = ""
     var body: some View {
         LineChart(points: points, tint: tint, height: height, value: value, previous: previous)
-            .accessibilityLabel(scope + ", " + points.map { "\($0.0): \(value($0.1))" }.joined(separator: ", "))
+            .accessibilityLabel((scope.isEmpty ? "" : scope + ", ") + points.map { "\($0.0): \(value($0.1))" }.joined(separator: ", "))
     }
 }
 
@@ -147,8 +147,9 @@ struct MTDonutChart: View {
     let totalText: String
     var scope: String = ""
     private var valid: Bool {
-        total.isFinite && total > 0 && !parts.isEmpty && parts.allSatisfy { $0.value.isFinite && $0.value >= 0 }
-            && parts.reduce(0) { $0 + $1.value } == total
+        let sum = parts.reduce(0) { $0 + $1.value }
+        return total.isFinite && total > 0 && !parts.isEmpty && parts.allSatisfy { $0.value.isFinite && $0.value >= 0 }
+            && abs(sum - total) <= max(1, total * 0.01)
     }
     var body: some View {
         if valid {
@@ -170,8 +171,9 @@ struct MTStickyColumnTable<Row: Identifiable, Column: Identifiable, Name: View, 
     var sortFirst: (() -> Void)? = nil
     var firstTitle = "Tên"
     var scope = ""
-    var nameWidth: CGFloat = 120
+    var nameWidth: CGFloat = 124
     var columnWidth: CGFloat = 112
+    var columnWidthFor: ((Column) -> CGFloat)? = nil
     var rowHeight: CGFloat = 64
     var selectedColumn: Column.ID? = nil
     var descending = true
@@ -179,18 +181,21 @@ struct MTStickyColumnTable<Row: Identifiable, Column: Identifiable, Name: View, 
     @ViewBuilder let cell: (Row, Column) -> Cell
     @State private var offset: CGFloat = 0
     @ScaledMetric(relativeTo: .footnote) private var scale: CGFloat = 1
-    private var scaledColumnWidth: CGFloat { columnWidth * scale }
-    private var height: CGFloat { rowHeight * scale }
+    private var clampedScale: CGFloat { max(1, min(1.35, scale)) }
+    private var scaledNameWidth: CGFloat { min(176, nameWidth * clampedScale) }
+    private func width(for column: Column) -> CGFloat { (columnWidthFor?(column) ?? columnWidth) * clampedScale }
+    private var totalColumnsWidth: CGFloat { columns.reduce(0) { $0 + width(for: $1) } }
+    private var height: CGFloat { rowHeight * clampedScale }
     private func rowName(_ row: Row) -> some View {
-        name(row).fixedSize(horizontal: false, vertical: true).frame(width: nameWidth, height: height, alignment: .leading)
+        name(row).fixedSize(horizontal: false, vertical: true).frame(width: scaledNameWidth, height: height, alignment: .leading)
     }
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 if let sortFirst {
-                    Button(action: sortFirst) { Text(firstTitle).mtFont(.cardHeader).frame(width: nameWidth, height: height, alignment: .leading) }.buttonStyle(MTPressStyle())
+                    Button(action: sortFirst) { Text(firstTitle).mtFont(.cardHeader).frame(width: scaledNameWidth, height: height, alignment: .leading) }.buttonStyle(MTPressStyle())
                 } else {
-                    Text(firstTitle).mtFont(.cardHeader).frame(width: nameWidth, height: height, alignment: .leading)
+                    Text(firstTitle).mtFont(.cardHeader).frame(width: scaledNameWidth, height: height, alignment: .leading)
                 }
                 ForEach(rows) { row in rowName(row) }
                 if let total { rowName(total).background(Palette.mtSurfaceCell) }
@@ -200,17 +205,19 @@ struct MTStickyColumnTable<Row: Identifiable, Column: Identifiable, Name: View, 
                     ScrollView(.horizontal) {
                         HStack(spacing: 0) {
                             ForEach(columns) { column in
+                                let colW = width(for: column)
                                 VStack(spacing: 0) {
                                     Button { sort(column) } label: {
                                         Text(title(column) + (selectedColumn == column.id ? (descending ? " ▼" : " ▲") : ""))
-                                            .mtFont(.cardHeader).frame(width: scaledColumnWidth, height: height)
+                                            .mtFont(.cardHeader).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.trailing)
+                                            .frame(width: colW, height: height, alignment: .trailing)
                                     }.buttonStyle(MTPressStyle())
                                     ForEach(rows) { row in
-                                        cell(row, column).mtFont(.body).lineLimit(1).minimumScaleFactor(0.6).frame(width: scaledColumnWidth, height: height, alignment: .trailing)
+                                        cell(row, column).mtFont(.body).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65).frame(width: colW, height: height, alignment: .trailing)
                                             .accessibilityElement(children: .combine).accessibilityHint(title(column) + (scope.isEmpty ? "" : ", " + scope))
                                     }
                                     if let total {
-                                        cell(total, column).mtFont(.body).lineLimit(1).minimumScaleFactor(0.6).frame(width: scaledColumnWidth, height: height, alignment: .trailing).background(Palette.mtSurfaceCell)
+                                        cell(total, column).mtFont(.body).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65).frame(width: colW, height: height, alignment: .trailing).background(Palette.mtSurfaceCell)
                                             .accessibilityElement(children: .combine).accessibilityHint("Tổng, " + title(column) + (scope.isEmpty ? "" : ", " + scope))
                                     }
                                 }.id(column.id)
@@ -223,13 +230,13 @@ struct MTStickyColumnTable<Row: Identifiable, Column: Identifiable, Name: View, 
                     }.coordinateSpace(name: "mt-table")
                         .onPreferenceChange(MTTableOffset.self) { offset = $0 }
                         .overlay(alignment: .trailing) {
-                            if CGFloat(columns.count) * scaledColumnWidth + offset > viewport.size.width + 1 {
+                            if totalColumnsWidth + offset > viewport.size.width + 1 {
                                 LinearGradient(colors: [.clear, Palette.mtSurfaceCard], startPoint: .leading, endPoint: .trailing)
                                     .frame(width: 24).allowsHitTesting(false).accessibilityHidden(true)
                             }
                         }
                         .overlay(alignment: .topTrailing) {
-                            if CGFloat(columns.count) * scaledColumnWidth + offset > viewport.size.width + 1 {
+                            if totalColumnsWidth + offset > viewport.size.width + 1 {
                                 Text("⇄").foregroundStyle(Palette.muted).accessibilityLabel("Cuộn ngang để xem thêm cột").allowsHitTesting(false)
                             }
                         }
@@ -248,21 +255,26 @@ struct MTRateBadge: View {
     enum Kind { case saleClose, refund }
     let rate: Double?
     let kind: Kind
-    private var level: Int {
-        guard let rate, rate.isFinite else { return -1 }
-        // Luật anh Vũ: tỷ lệ chốt Sale dưới 40% đỏ ▼ (mọi trang); hoàn ≥7% đỏ ▲, 5–7% vàng !, dưới 5% xanh ✓.
-        return kind == .saleClose ? (rate < 40 ? 2 : 0) : (rate >= 7 ? 2 : rate >= 5 ? 1 : 0)
+    var showTierName = false
+    @Environment(\.colorScheme) private var scheme
+
+    private var tier: MTSignalTier? {
+        kind == .saleClose ? MTSignalTier.saleClose(rate) : MTSignalTier.refund(rate)
     }
-    private var ink: Color { level == 2 ? Palette.bad : level == 1 ? Palette.warn : level == 0 ? Palette.good : Palette.muted }
-    private var fill: Color { level == 2 ? Palette.badSoft : level == 1 ? Palette.warnSoft : level == 0 ? Palette.goodSoft : Palette.wash }
-    private var text: String {
-        guard level >= 0 else { return "—" }
-        return (level == 0 ? "✓ " : level == 1 ? "! " : kind == .saleClose ? "▼ " : "▲ ") + Fmt.pct(rate)
-    }
+
     var body: some View {
-        Text(text).mtFont(.caption).foregroundStyle(ink).padding(.horizontal, 8).padding(.vertical, 5)
-            .background(fill, in: .capsule)
-            .accessibilityLabel((kind == .saleClose ? "Tỷ lệ chốt Sale: " : "Tỷ lệ hoàn/hủy: ") + text)
+        if let tier, let rate, rate.isFinite {
+            MTSignalPill(tier: tier, text: Fmt.pct(rate), showTierName: showTierName)
+                .accessibilityLabel((kind == .saleClose ? "Tỷ lệ chốt Sale: " : "Tỷ lệ hoàn/hủy: ") + "\(Fmt.pct(rate)), \(tier.title)")
+        } else {
+            Text("—")
+                .mtFont(.caption)
+                .fontWeight(.bold)
+                .foregroundStyle(Palette.muted)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Palette.wash, in: .capsule)
+        }
     }
 }
 

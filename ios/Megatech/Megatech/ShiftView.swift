@@ -5,9 +5,12 @@ struct ShiftView: View {
     static let shifts: [(String, String)] = [("auto", "Ca hiện tại"), ("morning", "Ca sáng"), ("afternoon", "Ca chiều"), ("evening", "Ca tối"), ("day", "Cả ngày"), ("personal", "Ca cá nhân")]
     @State private var shift = "auto"
     @State private var date = Date.now
+    @State private var draftDate = Date.now
+    @State private var pickingDate = false
     @State private var data: API.Shift?
     @State private var error: String?
     @State private var showAll = false
+    @AppStorage("thp_hide_money") private var hideMoney = false
     @Environment(AppNav.self) private var nav: AppNav?
     /// R-POS: POS chung đang chọn; chọn POS nào chỉ tính POS đó.
     private var posIds: [String] { let p = nav?.pos ?? ""; return p.isEmpty ? [] : [p] }
@@ -16,20 +19,52 @@ struct ShiftView: View {
         OrderQuery(start: day, end: day, posIds: posIds, group: closed ? "closed" : "", sellerId: s.employeeId, basis: closed ? "confirmed" : "assigned", title: s.name)
     }
     private var progress: (Double, String) {
-        guard let d = data, d.isToday else { return (1, "Đã kết thúc") }
+        guard let d = data else { return (0, "Đang tải…") }
+        guard d.isToday else {
+            return day > VNDate.string(.now) ? (0, "Chưa bắt đầu") : (1, "Đã kết thúc")
+        }
         var cal = Calendar(identifier: .gregorian); cal.timeZone = VNDate.tz
         let h = Double(cal.component(.hour, from: .now)) + Double(cal.component(.minute, from: .now)) / 60
         let s = Double(d.hours.start), e = Double(d.hours.end)
-        if h < s { return (0, "Bắt đầu lúc \(d.hours.start):00") }
-        if h >= e { return (1, "Đã kết thúc") }
-        let left = e - h
-        return ((h - s) / (e - s), "Còn khoảng \(Int(left)) giờ \(Int((left - Double(Int(left))) * 60)) phút")
+        let startLabel = String(format: "%02d:00", d.hours.start)
+        let span: Double
+        let elapsed: Double
+        if e > s {
+            if h < s { return (0, "Bắt đầu lúc \(startLabel)") }
+            if h >= e { return (1, "Đã kết thúc") }
+            span = e - s
+            elapsed = h - s
+        } else if e < s {
+            // Ca qua đêm (ví dụ 22:00 - 06:00).
+            span = (24 - s) + e
+            if h >= s {
+                elapsed = h - s
+            } else if h < e {
+                elapsed = (24 - s) + h
+            } else {
+                return (h - e) < (s - h) ? (1, "Đã kết thúc") : (0, "Bắt đầu lúc \(startLabel)")
+            }
+        } else {
+            span = 24
+            elapsed = h >= s ? (h - s) : (24 - s + h)
+        }
+        let left = max(0, span - elapsed)
+        let mins = Int((left * 60).rounded())
+        return (min(1, max(0, elapsed / max(0.01, span))), "Còn khoảng \(mins / 60) giờ \(mins % 60) phút")
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MT.cardGap) {
             PageTitle(title: "Điều hành trong ca", subtitle: "Bám sát hoạt động, tối ưu hiệu suất", trailing: AnyView(
-                Menu { ForEach(Self.shifts, id: \.0) { k, l in Button(l) { shift = k } }; Divider(); Button("Hôm nay") { date = .now }; Button("Hôm qua") { date = VNDate.add(-1) } } label: { DatePill(text: (Self.shifts.first { $0.0 == shift }?.1 ?? shift) + " · " + Fmt.day(day)) }))
+                Menu {
+                    ForEach(Self.shifts, id: \.0) { k, l in Button(l) { shift = k } }
+                    Divider()
+                    Button("Hôm nay") { date = .now }
+                    Button("Hôm qua") { date = VNDate.add(-1) }
+                    Button("Chọn ngày…") { draftDate = date; pickingDate = true }
+                } label: {
+                    DatePill(text: (Self.shifts.first { $0.0 == shift }?.1 ?? shift) + " · " + Fmt.day(day))
+                }))
             if let error, data == nil { StateView(error: error) { await load() } }
             if let d = data {
                 // Tiến độ ca
@@ -45,14 +80,14 @@ struct ShiftView: View {
                 }
                 // 4 số của ca
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, group: "", basis: "assigned", title: "Số đã nhận"))) { KpiCard(icon: "phone.arrow.down.left.fill", tint: Palette.info, label: "Số đã nhận", value: Fmt.int(d.total.received), delta: Fmt.delta(d.total.received, d.yesterday.received)) }
-                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, group: "closed", basis: "confirmed", title: "Số đã chốt"))) { KpiCard(icon: "ic_m_closed", tint: .good, label: "Số đã chốt", value: Fmt.int(d.total.closed), delta: Fmt.delta(d.total.closed, d.yesterday.closed)) }
+                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, posIds: posIds, group: "", basis: "assigned", title: "Số đã nhận"))) { KpiCard(icon: "phone.arrow.down.left.fill", tint: Palette.info, label: "Số đã nhận", value: Fmt.int(d.total.received), delta: Fmt.delta(d.total.received, d.yesterday.received)) }
+                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, posIds: posIds, group: "closed", basis: "confirmed", title: "Số đã chốt"))) { KpiCard(icon: "ic_m_closed", tint: .good, label: "Số đã chốt", value: Fmt.int(d.total.closed), delta: Fmt.delta(d.total.closed, d.yesterday.closed)) }
                     VStack(alignment: .leading, spacing: MT.cellGap) {
                         Text("Tỷ lệ chốt nóng").mtFont(.caption).foregroundStyle(Palette.muted)
                         MTRateBadge(rate: d.total.rate, kind: .saleClose)
                         Text("hôm qua \(Fmt.pct(d.yesterday.rate))").mtFont(.caption).foregroundStyle(Palette.muted)
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(MT.cardPad).tileSurface()
-                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, group: "closed", basis: "confirmed", title: "Đơn chốt"))) { KpiCard(icon: "ic_m_revenue", tint: Palette.teal, label: "Giá trị đơn chốt", value: Fmt.shortMoney(d.staff.reduce(0) { $0 + $1.hotValue }), note: "so cùng ca hôm qua") }
+                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, posIds: posIds, group: "closed", basis: "confirmed", title: "Đơn chốt"))) { KpiCard(icon: "ic_m_revenue", tint: Palette.teal, label: "Giá trị đơn chốt", value: hideMoney ? "•••" : Fmt.shortMoney(d.staff.reduce(0) { $0 + $1.hotValue }), note: "so cùng ca hôm qua") }
                 }.buttonStyle(.plain)
                 // Hiệu suất nhân viên
                 SectionHead(title: "Hiệu suất nhân viên", action: showAll ? "Thu gọn" : "Xem tất cả")
@@ -98,7 +133,7 @@ struct ShiftView: View {
                     let maxV = max(1, d.hourly.map(\.received).max() ?? 1)
                     HStack(alignment: .bottom, spacing: 6) {
                         ForEach(d.hourly, id: \.hour) { h in
-                            NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, group: "", basis: "assigned", hour: Int(h.hour.prefix(2)), title: "Số nhận \(h.hour)"))) {
+                            NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, posIds: posIds, group: "", basis: "assigned", hour: Int(h.hour.prefix(2)), title: "Số nhận \(h.hour)"))) {
                                 VStack(spacing: 3) {
                                     ZStack(alignment: .bottom) {
                                         GrowBar(height: max(3, 80 * h.received / maxV), color: Color.good.opacity(0.3))
@@ -117,14 +152,36 @@ struct ShiftView: View {
                         NavigationLink(value: Route.order(f.id)) {
                             HStack(spacing: 10) {
                                 Circle().fill(Color.good).frame(width: 7, height: 7)
-                                VStack(alignment: .leading, spacing: 1) { Text("Đơn #\(f.orderId) · \(Fmt.money(f.net))").mtFont(.body).foregroundStyle(Color.ink).monospacedDigit(); Text("\(f.closer) · \(f.posName)\(f.customer.map { " · \($0)" } ?? "")").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1) }
-                                Spacer(); Text(String(f.at.dropFirst(11).prefix(5))).mtFont(.caption).monospacedDigit().foregroundStyle(Color.inkSoft)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("Đơn #\(f.orderId) · \(hideMoney ? "•••" : Fmt.money(f.net))").mtFont(.body).foregroundStyle(Color.ink).monospacedDigit()
+                                    Text("\(f.closer) · \(f.posName)\(f.customer.map { " · \($0)" } ?? "")").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
+                                }
+                                Spacer()
+                                Text(Fmt.parseISO(f.at).map(Fmt.hm) ?? String(f.at.dropFirst(11).prefix(5)))
+                                    .mtFont(.caption).monospacedDigit().foregroundStyle(Color.inkSoft)
                             }.padding(.vertical, 4).contentShape(.rect)
                         }.buttonStyle(.plain)
                     }
                 }
                 if let s = d.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(s))").font(.caption).foregroundStyle(Color.inkSoft) }
             } else if error == nil { Skeleton(height: 100); SkeletonGrid(tiles: 4) }
+        }
+        .sheet(isPresented: $pickingDate) {
+            NavigationStack {
+                DatePicker("Ngày xem ca", selection: $draftDate, in: ...Date.now, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .environment(\.locale, Locale(identifier: "vi_VN"))
+                    .environment(\.timeZone, VNDate.tz)
+                    .padding()
+                    .navigationTitle("Chọn ngày")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Hủy") { pickingDate = false } }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Xem") { date = draftDate; pickingDate = false }
+                        }
+                    }
+            }.presentationDetents([.medium, .large])
         }
         .task(id: "\(day)|\(shift)|\(posIds.joined())") { await load() }
         // Kéo để làm mới trang chứa (trang Sale, trang Điều hành trong ca).
