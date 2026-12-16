@@ -48,7 +48,7 @@ Sheet tham khảo anh gửi trước đây chưa tìm lại được; tạm làm
 4. **Logo ĐVVC** (Đầu não trả lời, không phải tư vấn luật sư):
    - Logo là nhãn hiệu đã đăng ký của từng hãng. **Không mất phí** để dùng, nhưng **cần hãng cho phép** nếu dùng chính thức; hãng thường chỉ cấp bộ nhận diện cho đối tác có hợp đồng.
    - Dùng logo chỉ để chỉ "đơn này đi hãng nào" trong app nội bộ thì rủi ro thấp, nhưng khi đưa app lên App Store, Apple có thể đòi giấy cho phép dùng nhãn hiệu bên thứ ba (mục 5.2 quy định duyệt app).
-   - **Cách làm trong plan:** mặc định dùng **huy hiệu chữ viết tắt trên nền màu trung tính** (VTP, SPX, J&T, GHN, GHTK), không dùng logo, không nhái màu/kiểu chữ của hãng. Mã app để sẵn chỗ thay bằng logo thật: khi anh xin được file logo + lời đồng ý (email) của hãng nào thì bật logo hãng đó, lưu email làm bằng chứng.
+   - **Cách làm trong plan:** mặc định dùng **huy hiệu chữ viết tắt tô theo màu nhận diện của hãng** (anh chốt 17h17: "chữ J&T thì dùng màu đỏ của họ"): J&T đỏ, Viettel Post đỏ, Shopee Express cam, GHN cam, GHTK xanh lá, Khác xám. Chữ dùng phông của app, không vẽ lại hình logo. Hai hãng trùng tông (J&T và VTP cùng đỏ, SPX và GHN cùng cam) vẫn phân biệt được nhờ chữ viết tắt. Bên làm lấy mã màu gần với màu hãng, ghi bảng màu trong bàn giao; nền tối chỉnh độ sáng cho dễ đọc. Mã app để sẵn chỗ thay bằng logo thật: khi anh xin được file logo + lời đồng ý (email) của hãng nào thì bật logo hãng đó, lưu email làm bằng chứng.
    - Không tải logo từ mạng về dùng.
 
 ## Cách kiểm
