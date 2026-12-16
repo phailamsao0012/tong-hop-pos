@@ -8,7 +8,7 @@ Luật: mọi việc anh nhắn từ 16/12 được thêm vào file này thành 
 | Phần | Việc | Trạng thái |
 |---|---|---|
 | A | Ghi cuộc gọi CSKH trên điện thoại (app/web), ghi ngược Pancake, app Android đợt 2 | Anh ok 16/12 14h09; giao bên ngoài |
-| B | Chat trong app giống Zalo (bản mẫu Z1–Z14) + Z15 thẻ khách | **BỎ** giao diện chat giống Zalo (anh 16/12 14h31 "chat zalo bỏ nhé"). Z15 thẻ khách: chờ anh chọn giữ (gắn vào chat v3) hay bỏ |
+| B | Chat trong app giống Zalo (bản mẫu Z1–Z14) + Z15 thẻ khách | **BỎ** giao diện chat giống Zalo (anh 16/12 14h31 "chat zalo bỏ nhé"). Z15 thẻ khách: **GIỮ** (anh 14h31). Giao diện chat do bên ngoài làm; Z15 là yêu cầu bắt buộc cho bên đó |
 | C | App iPhone: chọn bản gốc (bản tổ hay v3 fintech) + sửa 44 lỗi v3 | Chờ anh chọn |
 | D | Chỗ nối giữa các phần | Đi cùng A và B |
 | E | Việc anh nhắn thêm | Thêm dần |
