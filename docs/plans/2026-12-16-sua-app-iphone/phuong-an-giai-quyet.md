@@ -47,7 +47,7 @@ Sau đó cấm màn nào tự viết kiểu riêng. Lợi: 18 lỗi nhẹ kiểu
 Mỗi đợt nộp một lần. Em cho cài lên iPhone anh, đi lại sổ nghiệm thu, báo anh Đạt hay Chưa đạt kèm ảnh. Đợt nào chưa Đạt hết thì trả lại, không nhận dồn sang đợt sau.
 
 ## 4. Việc cần anh quyết
-1. Số ảo: chọn cách A (app gọi số ảo của web) hay cách B (giữ trong app). Em đề xuất A.
+1. ĐÃ CHỐT (anh 16/12 21h41 "a đi"): cách A, app ở chế độ Demo lấy số ảo từ web. Chi tiết ở `plan-lan-2.md` mục S15.
 2. ĐÃ CHỐT (anh 16/12 21h35): tiền dưới 1 triệu viết "488k".
 3. ĐÃ CHỐT (anh 16/12 21h35 "có"): được tạo 5 tài khoản thử theo cấp. Làm lúc phần máy chủ đợt 1 lên web: sao lưu bảng tài khoản trước, tài khoản đánh dấu số ảo (is_demo), mật khẩu cất ở C:\thp\bi-mat, không in ra đâu.
 4. KPI tháng 12 từng người chưa chia trên web, nên cột KPI ở app bản thật sẽ trống tới khi chia.

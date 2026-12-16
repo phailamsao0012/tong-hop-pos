@@ -103,6 +103,20 @@ Nguồn: tổ app iOS dùng thử trên máy ảo bằng số ảo, đi theo `so
 - Mục này THAY phần "số thứ tự" trong S5 của plan lần 1 (hàng KPI theo người không còn số thứ tự).
 - Kiểm: không bảng nào vừa có cột STT vừa có mã NV; tên đủ, không "…".
 
+## S15. Chế độ Demo của app lấy số ảo từ web (anh chốt cách A, 16/12 21h41)
+- Lý do: số ảo trong app đang gõ tay riêng từng màn nên lệch nhau (S9.3, S10.1, S10.2, S10.3, S11 mục 1 tới 5). Web đã có một bộ số ảo đầy đủ (`lib/demo/`, trang /xem-thu): mọi con số tính từ cùng một danh sách đơn và người ảo nên tự khớp.
+- Phần web (Tổ web tổng làm, nhánh riêng, Đầu não kiểm, PC lên):
+  - Mở một đường để app gọi các API sẵn có ở chế độ số ảo, dùng đúng cơ chế /xem-thu đang chạy; chỉ đọc; không bao giờ trả số thật, tên thật, số điện thoại thật; không ghi gì vào dữ liệu thật.
+  - Tài khoản Demo của app (và 5 tài khoản thử theo cấp, đánh dấu `is_demo`) chỉ nhận số ảo, kể cả khi gọi nhầm đường thật.
+  - Bổ sung số ảo cho những đường app cần mà web chưa có bản giả: Vận đơn theo hãng và theo ngày, cuộc gọi theo nhân viên, khách đang cầm, hẹn gọi lại, tìm khách, kênh báo cáo trong chat.
+  - Test tự động: tổng bằng cộng các phần; phần trăm cộng đủ 100; số ở thẻ bằng số dòng danh sách; chi tiết đơn khớp danh sách; cùng chỉ số cùng kỳ cùng POS thì mọi API ra một số.
+- Phần app (bên ngoài làm):
+  - Bỏ toàn bộ số gõ cứng trong `DemoMode.swift`. Bấm Demo thì app gọi web ở chế độ số ảo, dùng đúng các model và màn như bản thật.
+  - Demo không được đụng phiên đăng nhập thật; mất mạng thì báo rõ "Demo cần có mạng" kèm nút thử lại; lỗi 401 ở Demo không đẩy ra màn đăng nhập.
+  - Giữ một bộ số ảo tối thiểu trong app chỉ để Apple duyệt khi không có mạng nếu cần; bộ này cũng phải sinh từ cùng nguồn, không gõ tay.
+- Thứ tự: web lên trước (kèm đợt 1 phần máy chủ), app sửa sau.
+- Kiểm: bấm Demo, cộng tay tổng và các phần ở Tổng quan, từng bộ phận, CSKH, Vận đơn, báo cáo tháng trên 3 kỳ; mở 10 đơn so danh sách với chi tiết; so vài số với trang /xem-thu của web cùng kỳ.
+
 ## Cách kiểm lần 2
 - S6: mỗi loại thẻ 1 ảnh nền sáng + 1 ảnh nền tối, so với hình thử; bấm nút ra đúng màn; thông báo đẩy không lộ số điện thoại, tên khách.
 - S7: 3 nhân viên, bấm "cuộc gọi" ra đúng N dòng, bấm "đơn chốt" ra đúng N đơn; danh sách đơn đã che giữa số điện thoại.
