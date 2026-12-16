@@ -11,7 +11,7 @@ Luật: mọi việc anh nhắn từ 16/12 được thêm vào file này thành 
 | B | Chat trong app giống Zalo (bản mẫu Z1–Z14) + Z15 thẻ khách | **BỎ** giao diện chat giống Zalo (anh 16/12 14h31 "chat zalo bỏ nhé"). Z15 thẻ khách: **GIỮ** (anh 14h31). Giao diện chat do bên ngoài làm; Z15 là yêu cầu bắt buộc cho bên đó |
 | C | App iPhone: chọn bản gốc (bản tổ hay v3 fintech) + sửa 44 lỗi v3 | Chờ anh chọn |
 | D | Chỗ nối giữa các phần | Đi cùng A và B |
-| E | Việc anh nhắn thêm: E1 app iPhone (giữ v1 ở 3 màn, QR, Cá nhân, chi tiết đơn + phân quyền) | Anh ok 16/12 14h35 (cả bảng quyền và 5 ý thêm) |
+| E | Việc anh nhắn thêm: E1 app iPhone (giữ v1 ở 3 màn, QR, Cá nhân, chi tiết đơn + phân quyền) | E1 anh ok 14h35; E2 (thẻ đơn trong chat, tắt Face ID, 4 ý) anh giao 14h53 |
 
 ## D. Chỗ nối giữa các phần
 
@@ -59,6 +59,15 @@ Nguồn: báo cáo trước/sau "Big Update V3.0 Fintech" của bên ngoài (7 m
 | Chủ hệ thống | Tất cả |
 
   Vẫn áp luật "POS là lớp tính đầu tiên": không ai xem đơn ngoài POS mình được giao. Máy chủ kiểm quyền mỗi lần mở đơn (không chỉ ẩn trên app). Mở đơn ghi nhật ký thao tác. Anh ok bảng này 16/12 14h35.
+
+### E2. Thêm (anh 16/12 14h53)
+
+1. **Chat: gắn đơn hàng.** Trong chat bấm "+" có thêm ô "Đơn" cạnh ô "Khách". Một ô tìm duy nhất: số điện thoại khách (đủ hoặc vài số cuối), tên khách, mã đơn, mã vận đơn, sản phẩm... Chọn đơn rồi gửi thành **thẻ đơn**: mã đơn, POS, trạng thái, tổng tiền, sản phẩm chính, người lên đơn, giờ tạo. Người nhận bấm thẻ là mở Chi tiết đơn (E1). Quyền xem theo bảng quyền E1, kiểm ở máy chủ mỗi lần mở; không có quyền thì chỉ thấy thẻ rút gọn (mã đơn + trạng thái). Bên làm chat (bên ngoài) làm cùng Z15.
+2. **Tắt yêu cầu Face ID khi mở app.** Cá nhân › Bảo mật có công tắc "Yêu cầu Face ID khi mở app", mặc định BẬT. Muốn tắt phải xác nhận Face ID/PIN 1 lần. Tắt thì mở app vào thẳng (phiên đăng nhập vẫn hết hạn như cũ). Các thao tác nhạy cảm (đổi SĐT/email, đăng xuất máy khác) vẫn hỏi Face ID.
+3. **Mở app nhanh:** hết màn đen 5–7 giây; mở app tới màn đầu dưới 2 giây (đo trên iPhone anh, ghi số trong bàn giao).
+4. **Tiền gọn:** bảng KPI và mọi bảng tiền dùng dạng gọn như web ("15,0 tr", "1,25 tỷ"); bấm vào số mới hiện đủ.
+5. **Báo "Hẹn gọi lại":** tới giờ hẹn thì gửi thông báo lên điện thoại nhân viên đã hẹn (app iPhone qua máy chủ chat; web cài như app thì báo qua thông báo trình duyệt nếu máy cho phép). Thông báo không có số điện thoại khách.
+6. **Chi tiết đơn có nút "Gửi vào chat":** gửi đơn đang xem thành thẻ đơn (mục 1) vào một cuộc chat chọn sẵn.
 
 ---
 
