@@ -31,6 +31,8 @@ Luật: mọi việc anh nhắn từ 16/12 được thêm vào file này thành 
 
 ### E1. App iPhone theo báo cáo v3 (anh 16/12 14h33)
 
+**Người làm: BÊN NGOÀI** (anh chọn 16/12 14h36). Làm trên mã nguồn v3 anh đã gửi. Tổ iOS chỉ cài thử lên iPhone anh và kiểm. Bên ngoài sửa luôn các lỗi nặng trong báo cáo 44 lỗi (phần C). Mỗi lần nộp phải có trang bàn giao như mục 6 phần A: ảnh TRƯỚC/SAU cạnh nhau cùng màn, danh sách file sửa, kết quả build (0 lỗi), số ảo, cách anh tự kiểm.
+
 Nguồn: báo cáo trước/sau "Big Update V3.0 Fintech" của bên ngoài (7 màn).
 
 - **Màn 1 Tổng quan, màn 2 Hôm nay, màn 4 Chi tiết đơn (đối soát):** giữ **giao diện bản v1** (anh: "đẹp hơn, chất lượng hơn"). Không lấy kiểu fintech ở 3 màn này. Các sửa lỗi ngầm của v3 (crash lưu ảnh, đơ vuốt quay lại, API chạy ngầm, PIN PBKDF2...) vẫn có thể lấy nếu không đổi giao diện; tổ iOS liệt kê từng cái trước khi lấy.
