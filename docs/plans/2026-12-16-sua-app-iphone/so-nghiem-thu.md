@@ -50,6 +50,7 @@ Lỗi ngoài sổ: 9 lỗi vừa, phần lớn do số ảo lệch; một lần 
 | S7.1 | CSKH: bấm "N cuộc gọi" ra danh sách cuộc gọi, không ra đơn (sếp báo) | 3 nhân viên, số dòng khớp N | Chưa kiểm |
 | S7.2 | Danh sách đơn che giữa số điện thoại | Mở danh sách đơn | Chưa kiểm |
 | S7.3 | Doanh thu viết gọn (2,7 tr), tên không bị cắt | Nhìn danh sách CSKH | Chưa kiểm |
+| S8 | Ghi cuộc gọi: gõ số là hiện gợi ý tên khách hoặc đơn hàng để chọn nhanh; không được trống im lặng | Gõ 3 số đầu, 4 số cuối, tên, mã đơn | Chưa đạt 16/12 21h30 (anh thử trên iPhone: gõ không ra gì) |
 
 ## B. Yêu cầu trong plan chung (phần app)
 

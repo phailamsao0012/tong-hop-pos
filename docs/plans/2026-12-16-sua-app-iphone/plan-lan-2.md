@@ -37,7 +37,20 @@ File này chỉ gồm các việc MỚI, anh giao sau khi đã gửi plan lần 
   - Dòng "Danh sách đơn chưa lọc theo team" và "Lọc theo ngày xác nhận, có thể ít hơn số trên thẻ": số trên hàng và số trong danh sách phải cùng một cách tính; nếu khác thì ghi rõ khác vì sao, không để người xem tự đoán.
 - Kiểm: chọn 3 nhân viên, bấm "cuộc gọi" ra đúng N dòng; bấm "đơn chốt" ra đúng N đơn; ảnh trước/sau số ảo.
 
+## S8. Ghi cuộc gọi CSKH: gõ số phải ra gợi ý khách và đơn (anh 16/12 21h30)
+- Chỗ: màn "Ghi cuộc gọi CSKH", ô "1. Khách hàng".
+- Hiện tại: gõ 3 số đầu, không hiện gì; nút dưới chỉ ghi "Chọn khách hàng để lưu", người dùng không biết đang tìm, không có kết quả hay lỗi.
+- Sửa:
+  - Gõ từ 3 ký tự là tự tìm (chờ khoảng 0,3 giây sau phím cuối), không cần bấm Enter. Gõ được: số điện thoại (đủ số, vài số đầu hoặc vài số cuối), tên khách, mã đơn, mã vận đơn.
+  - Danh sách gợi ý hiện ngay dưới ô, tối đa 8 dòng, đè lên phần dưới của màn. Mỗi dòng: tên khách, số điện thoại che giữa, đơn gần nhất (mã, ngày, tiền viết gọn), POS. Tìm theo mã đơn thì dòng ghi rõ mã đơn khớp.
+  - Bấm một dòng là chọn khách: ô đổi thành thẻ khách đã chọn có nút "x" để chọn lại; nút dưới đổi thành "Lưu cuộc gọi".
+  - Đủ 4 trạng thái: đang tìm (vòng quay nhỏ trong ô), có kết quả, "Không thấy khách nào khớp" kèm gợi ý gõ thêm số, lỗi mạng kèm nút "Thử lại". Không bao giờ để trống im lặng.
+  - Khi ô đang trống: hiện "Khách vừa gọi gần đây" và "Hẹn gọi lại hôm nay" để chọn nhanh.
+- Máy chủ: dùng một route tìm `/api/app/khach-tim` (plan chung E3), chỉ trả khách trong POS người gọi được xem, số điện thoại che giữa. Route chưa có trên web thì app phải báo lỗi rõ, không im lặng. Cần kiểm xem lỗi hiện tại là do app chưa gọi tìm hay do web chưa có route.
+- Kiểm: gõ 3 số đầu, 4 số cuối, một phần tên, một mã đơn: mỗi kiểu ra gợi ý trong 1 giây (số ảo); tắt mạng thì hiện lỗi và nút thử lại.
+
 ## Cách kiểm lần 2
 - S6: mỗi loại thẻ 1 ảnh nền sáng + 1 ảnh nền tối, so với hình thử; bấm nút ra đúng màn; thông báo đẩy không lộ số điện thoại, tên khách.
 - S7: 3 nhân viên, bấm "cuộc gọi" ra đúng N dòng, bấm "đơn chốt" ra đúng N đơn; danh sách đơn đã che giữa số điện thoại.
+- S8: gõ số, tên, mã đơn đều ra gợi ý; đủ 4 trạng thái tìm.
 - Đầu não nghiệm thu theo `so-nghiem-thu.md`.
