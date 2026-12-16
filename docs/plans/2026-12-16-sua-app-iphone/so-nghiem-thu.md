@@ -2,7 +2,7 @@
 
 Anh 16/12 20h54: "những cái gì t bảo sửa m dồn lại 1 file riêng của m, xem app sau khi sửa đã đạt yêu cầu sửa của t chưa".
 
-Cách dùng: mỗi lần bên làm app nộp bản, tổ iOS cài M Test lên iPhone anh, Đầu não đi từng dòng dưới đây, ghi Đạt / Chưa đạt / Chưa kiểm kèm ngày và bản, rồi báo anh bằng một trang có ảnh trước/sau. Anh nhắn thêm yêu cầu sửa nào thì thêm một dòng vào đây ngay. Chi tiết từng mục nằm ở `plan.md` cùng thư mục và ở plan chung `../2026-12-16-ke-hoach-chung/plan.md`.
+Cách dùng: mỗi lần bên làm app nộp bản, tổ iOS cài M Test lên iPhone anh, Đầu não đi từng dòng dưới đây, ghi Đạt / Chưa đạt / Chưa kiểm kèm ngày và bản, rồi báo anh bằng một trang có ảnh trước/sau. Anh nhắn thêm yêu cầu sửa nào thì thêm một dòng vào đây ngay. Chi tiết: S1–S5 ở `plan.md` (lần 1, anh đã gửi bên làm 16/12), S6–S7 ở `plan-lan-2.md` (lần 2), cùng thư mục và ở plan chung `../2026-12-16-ke-hoach-chung/plan.md`.
 
 Trạng thái lúc lập (16/12): tất cả CHƯA KIỂM, bên ngoài chưa nộp bản sửa.
 
