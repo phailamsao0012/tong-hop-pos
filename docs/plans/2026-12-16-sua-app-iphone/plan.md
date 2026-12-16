@@ -13,9 +13,15 @@ Tách khỏi kế hoạch chung theo lời anh 16h49 "plan mới để sửa nh�
 ## S2. Thanh công cụ dưới (anh 16/12 16h58)
 
 - Tab **"Hôm nay" gộp vào "Tổng quan"**: Tổng quan mở ra mặc định kỳ "Hôm nay" (số trong ngày, sparkline theo giờ, 4 bộ phận trong ngày, cảnh báo khẩn), đổi kỳ bằng thanh thời gian như cũ.
-- Chỗ trống thay bằng tab mới. **Chờ anh chọn** (Đầu não đề xuất "Cần làm"):
-  - **Cần làm**: việc của chính người đang đăng nhập, có số đỏ trên tab. Nhân viên: khách hẹn gọi lại tới giờ, đơn của mình chờ xác nhận, đơn hoàn cần gọi. Mentor/Leader: thêm người trong team chưa ghi cuộc gọi, TL chốt đỏ. Chủ hệ thống: thêm yêu cầu chờ duyệt (đổi SĐT/email, tài khoản mới), cảnh báo hoàn/huỷ đỏ.
-  - **Chat**: đưa chat lên thanh dưới, có số tin chưa đọc.
+- Chỗ trống thay bằng **tab "CSKH"** (anh chốt 17h01: "1 mục cskh riêng, ở đó quản lý tất tần tật mọi thứ của cskh"). Đã bỏ các ý "Cần làm", "Chat" (đã có tab Tin nhắn), "Xếp hạng". Trong tab CSKH (đề xuất của Đầu não, chờ anh xem):
+  1. Nút to **"Ghi cuộc gọi"** (phần A plan chung), luôn ở đầu.
+  2. **Hẹn gọi lại hôm nay**: khách tới giờ gọi, bấm là gọi hoặc ghi.
+  3. **Cuộc gọi hôm nay**: tổng số, nghe/không nghe, Sim/Zalo, dải giờ; theo từng người (Mentor thấy team, Leader thấy bộ phận, anh thấy tất cả).
+  4. **Khách đang cầm**: danh sách khách của mình, lâu chưa chăm lên đầu; bấm ra chi tiết khách.
+  5. **Doanh thu CSKH + KPI**: KPI tháng, KPI thực tế, tiến độ; dòng "Chốt đơn cũ".
+  6. **Xếp hạng CSKH** và bảng "mua lần đầu gì".
+  7. Trang riêng bộ phận CSKH cũ trong tab Phòng ban chuyển về đây, Phòng ban chỉ còn đường dẫn sang.
+  - Ai thấy tab: người thuộc CSKH và cấp quản lý (Mentor/Leader CSKH, Giám đốc, Chủ hệ thống). Người Sale/MKT không có quyền CSKH thì không hiện tab này (thanh dưới còn 4 tab).
 - **Tìm KHÔNG phải tab** (anh 17h00): là **1 biểu tượng kính lúp ở thanh trên cùng**, có ở mọi tab. Bấm vào mới xổ ra thanh tìm kiếm: tìm khách/đơn theo số điện thoại, tên, mã đơn, mã vận đơn; kết quả theo quyền POS và cấp bậc. Dùng chung đường tìm `/api/app/khach-tim`.
 
 ## S3. Tab "Vận hành" đổi thành "Vận đơn" (anh 16/12 16h58)
