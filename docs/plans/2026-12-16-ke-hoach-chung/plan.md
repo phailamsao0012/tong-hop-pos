@@ -658,6 +658,7 @@ Mỗi đợt xong khi:
 - Không dịch tin.
 
 ## E5. Tắt giao việc ở bot Zalo (anh 16/12 20h43, "Ok làm luôn" 20h44)
+- TẠM DỪNG: anh nhắn "Dừng" và "K được gỡ" 16/12 20h46 trong thread Tổ web tổng. Chờ anh nói rõ mới làm tiếp. Tuyệt đối KHÔNG gỡ code, menu hay dữ liệu giao việc; chỉ thêm công tắc.
 - Tổ web tổng làm. Mức tắt đang theo phương án em đề xuất (anh có thể đổi trên thẻ): tắt lệnh giao việc + nhắc quá hạn + nhắc họp; GIỮ báo cáo theo giờ, cảnh báo, đặt KPI qua bot, sổ nhắc việc của sếp.
 - Thêm công tắc `zalo_giao_viec_v1` trong `app_settings` (`{ "bat": false }`), có nút gạt ở Giao việc → Zalo, chỉ chủ hệ thống đổi. Chưa có khoá thì coi là TẮT.
 - Khi tắt:
