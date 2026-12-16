@@ -12,22 +12,27 @@ enum ZaloTheme {
             : LinearGradient(colors: [Color(hex: 0x0C5E46), Color(hex: 0x158060)], startPoint: .leading, endPoint: .trailing)
     }
 
-    /// Bong bóng tin của mình gửi đi: xanh ngọc phấn dịu chữ tối (Light) / xanh ngọc trầm chữ sáng (Dark) — đọc tin dài cực êm mắt như Zalo.
+    /// Bong bóng tin của mình gửi đi: xanh ngọc phấn sáng dịu chữ tối (Light) / xanh ngọc trầm chữ sáng (Dark) — tương đương xanh phấn #D5F1FF của Zalo.
     static func myBubbleFill(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: 0x133B2E) : Color(hex: 0xD5F2E4)
+        scheme == .dark ? Color(hex: 0x13382C) : Color(hex: 0xD7F4E6)
     }
 
     static func myBubbleStroke(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: 0x1F5D48) : Color(hex: 0xA6DFC5)
+        scheme == .dark ? Color(hex: 0x1E5240) : Color(hex: 0xB2DEC8)
     }
 
-    /// Bong bóng tin người khác gửi đến: trắng tinh nổi trên nền canvas xám-ngọc.
+    /// Bong bóng tin người khác gửi đến: trắng tinh viền mảnh trên nền canvas xám-lam dịu như Zalo.
     static func peerBubbleFill(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: 0x18231F) : Color.white
+        scheme == .dark ? Color(hex: 0x1A2226) : Color.white
     }
 
     static func peerBubbleStroke(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: 0x263731) : Color(hex: 0xD8E2DD)
+        scheme == .dark ? Color(hex: 0x2A363B) : Color(hex: 0xD5DCE4)
+    }
+
+    /// Nền viên thời gian cụm tin & nhãn Đã gửi / Đã xem màu xám-lam chuẩn Zalo.
+    static func statusPillFill(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white.opacity(0.20) : Color(hex: 0x99A4B3).opacity(0.88)
     }
 
     /// Nền dòng hội thoại đã ghim trên danh sách tin nhắn.
@@ -102,8 +107,8 @@ enum ChatWallpaper: String, CaseIterable, Codable, Identifiable {
     }
     func color(_ scheme: ColorScheme) -> Color {
         switch (self, scheme == .dark) {
-        case (.defaultMint, false): return Color(hex: 0xE2ECE7)
-        case (.defaultMint, true):  return Color(hex: 0x0B1310)
+        case (.defaultMint, false): return Color(hex: 0xE4E8EE)
+        case (.defaultMint, true):  return Color(hex: 0x0D1216)
         case (.skyMist, false):     return Color(hex: 0xE2E8F0)
         case (.skyMist, true):      return Color(hex: 0x0C121A)
         case (.warmSand, false):    return Color(hex: 0xECE8DF)
@@ -424,6 +429,8 @@ struct ChatAttachment: Hashable, Codable {
     var localData: Data?
     var url: String?
     var durationSec: Int? = nil
+    var width: Int? = nil
+    var height: Int? = nil
 }
 
 struct ChatCustomerCardPayload: Hashable, Codable {
@@ -1164,6 +1171,50 @@ enum DemoChat {
         return img.jpegData(compressionQuality: 0.85)
     }
 
+    static func makeSampleVerticalDiagramImage() -> Data? {
+        let size = CGSize(width: 360, height: 520)
+        let img = UIGraphicsImageRenderer(size: size).image { ctx in
+            let cg = ctx.cgContext
+            UIColor(red: 0.93, green: 0.95, blue: 0.94, alpha: 1).setFill()
+            cg.fill(CGRect(origin: .zero, size: size))
+            let cabinet = UIBezierPath(roundedRect: CGRect(x: 24, y: 22, width: 312, height: 476), cornerRadius: 16)
+            UIColor(red: 0.98, green: 0.98, blue: 0.97, alpha: 1).setFill()
+            cabinet.fill()
+            UIColor(red: 0.78, green: 0.82, blue: 0.80, alpha: 1).setStroke()
+            cabinet.lineWidth = 3
+            cabinet.stroke()
+
+            let tag = "SƠ ĐỒ MẪU KHO POS · TỦ KỆ A1" as NSString
+            tag.draw(at: CGPoint(x: 52, y: 44), withAttributes: [
+                .font: UIFont.systemFont(ofSize: 15, weight: .bold),
+                .foregroundColor: UIColor(red: 0.06, green: 0.35, blue: 0.26, alpha: 1)
+            ])
+
+            for row in 0..<3 {
+                let y = CGFloat(98 + row * 124)
+                let rail = UIBezierPath(roundedRect: CGRect(x: 46, y: y, width: 268, height: 88), cornerRadius: 10)
+                UIColor(red: 0.90, green: 0.93, blue: 0.92, alpha: 1).setFill()
+                rail.fill()
+                for col in 0..<6 {
+                    let bx = CGFloat(58 + col * 42)
+                    let mod = UIBezierPath(roundedRect: CGRect(x: bx, y: y + 18, width: 32, height: 52), cornerRadius: 5)
+                    UIColor(red: 0.16, green: 0.22, blue: 0.25, alpha: 1).setFill()
+                    mod.fill()
+                    let bar = UIBezierPath(rect: CGRect(x: bx + 4, y: y + 34, width: 24, height: 8))
+                    (col % 2 == 0 ? UIColor(red: 0.08, green: 0.56, blue: 0.40, alpha: 1) : UIColor(red: 0.88, green: 0.32, blue: 0.24, alpha: 1)).setFill()
+                    bar.fill()
+                }
+            }
+
+            let foot = "Ảnh mô phỏng kỹ thuật (dữ liệu ảo)" as NSString
+            foot.draw(at: CGPoint(x: 68, y: 462), withAttributes: [
+                .font: UIFont.systemFont(ofSize: 13, weight: .medium),
+                .foregroundColor: UIColor(red: 0.42, green: 0.48, blue: 0.52, alpha: 1)
+            ])
+        }
+        return img.jpegData(compressionQuality: 0.86)
+    }
+
     static func make(me: ChatPerson) -> (people: [ChatPerson], rooms: [ChatRoom]) {
         let ppl = [
             ChatPerson(id: "p1", name: "NV Mẫu Thu Lan SALE", team: "Sale 1", title: "Trưởng nhóm Sale"),
@@ -1176,6 +1227,7 @@ enum DemoChat {
         ]
         let t = Date.now
         let sampleImg = makeSampleReceiptImage()
+        let verticalImg = makeSampleVerticalDiagramImage()
         func ago(_ m: Double) -> Date { t.addingTimeInterval(-m * 60) }
         func msg(_ id: String, _ who: String, _ text: String, _ m: Double, reply: String? = nil, bot: Bool = false, pin: Bool = false, att: ChatAttachment? = nil, card: ChatAttachedCard? = nil, react: [String: [String]] = [:], state: ChatMessage.State = .sent, seen: Int = 0) -> ChatMessage {
             ChatMessage(id: id, senderId: who, text: text, at: ago(m), replyTo: reply, attachment: att, card: card, reactions: react, pinned: pin, state: state, seenBy: seen, isBot: bot)
@@ -1229,10 +1281,10 @@ enum DemoChat {
             ], unread: 2, pinnedRoom: true),
 
             ChatRoom(id: "d-p5", kind: .direct, name: "NV Mẫu Quang Nghĩa GĐ", memberIds: [me.id, "p5"], messages: [
-                msg("n1", "p5", "Em vừa kiểm tra lại bảng đối soát đơn nguồn Pancake tháng 12 rồi anh nhé.", 125),
-                msg("n2", "p5", "", 122, att: ChatAttachment(kind: .voice, name: "tin-nhan-thoai-7s.m4a", bytes: 14_200, localData: Data("DEMO_VOICE_7S".utf8), durationSec: 7)),
-                msg("n3", me.id, ChatRichCard.encodeSticker(emoji: "👍", label: "Đã nhận, chuẩn rồi!"), 118, state: .seen, seen: 1),
-                msg("n4", me.id, "Cảm ơn Nghĩa, lát họp chiều anh em chốt luôn phương án giảm hoàn cho Oxytetra.", 116, state: .seen, seen: 1),
+                msg("n1", "p5", "Em vừa kiểm tra lại bảng đối soát đơn nguồn Pancake tháng 12 rồi anh nhé.", 135),
+                msg("n2", me.id, "", 54, pin: true, att: ChatAttachment(kind: .image, name: "so-do-mau-kho-pos.jpg", bytes: verticalImg?.count ?? 124_000, localData: verticalImg, width: 360, height: 520), state: .seen, seen: 1),
+                msg("n3", me.id, "Sơ đồ mẫu nè anh", 53, state: .seen, seen: 1),
+                msg("n4", me.id, "Hello anh", 1, state: .sent, seen: 0),
             ]),
 
             ChatRoom(id: "g-vandon", kind: .group, name: "Tổ Xác nhận & Vận đơn", memberIds: [me.id, "p7", "p1", "p4"], adminIds: [me.id, "p7"], messages: [

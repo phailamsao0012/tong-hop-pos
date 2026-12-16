@@ -235,7 +235,9 @@ extension ChatMessage {
                 bytes: f.size,
                 localData: nil,
                 url: f.fileId,
-                durationSec: isVoice ? (ChatVoiceMeta.parseSeconds(from: f.name) ?? 6) : nil
+                durationSec: isVoice ? (ChatVoiceMeta.parseSeconds(from: f.name) ?? 6) : nil,
+                width: f.width,
+                height: f.height
             )
         }
         var parsedCard: ChatAttachedCard? = nil

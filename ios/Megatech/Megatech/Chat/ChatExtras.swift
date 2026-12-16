@@ -1161,21 +1161,73 @@ struct ReportSheet: View {
 
 struct ChatRemoteImage: View {
     let fileId: String
+    var hintWidth: Int? = nil
+    var hintHeight: Int? = nil
+    var maxSideWidth: CGFloat = 246
+    var maxSideHeight: CGFloat = 310
     @State private var img: UIImage?
     @State private var full: UIImage?
     @State private var fullData: Data?
     @State private var showFull = false
 
+    private func computeSize(iw: CGFloat, ih: CGFloat) -> CGSize {
+        let ratio = max(1, iw) / max(1, ih)
+        var w = min(maxSideWidth, maxSideHeight * ratio)
+        var h = w / ratio
+        if h > maxSideHeight {
+            h = maxSideHeight
+            w = h * ratio
+        }
+        w = max(136, min(maxSideWidth, round(w)))
+        h = max(110, min(maxSideHeight, round(h)))
+        return CGSize(width: w, height: h)
+    }
+
+    private func fittedSize(for image: UIImage) -> CGSize {
+        computeSize(iw: image.size.width, ih: image.size.height)
+    }
+
+    private var placeholderSize: CGSize {
+        if let hw = hintWidth, let hh = hintHeight, hw > 0, hh > 0 {
+            return computeSize(iw: CGFloat(hw), ih: CGFloat(hh))
+        }
+        return CGSize(width: 190, height: 220)
+    }
+
     var body: some View {
         Group {
             if let img {
-                Image(uiImage: img).resizable().scaledToFit()
+                let sz = fittedSize(for: img)
+                ZStack(alignment: .topLeading) {
+                    Image(uiImage: img)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: sz.width, height: sz.height)
+                        .clipped()
+                    Text("HD")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                        .padding(7)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.6)
+                }
             } else {
-                ProgressView().frame(width: 200, height: 130).background(Color.mtSurfaceCell)
+                let psz = placeholderSize
+                ProgressView()
+                    .frame(width: psz.width, height: psz.height)
+                    .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.6)
+                    }
             }
         }
-        .frame(maxWidth: 236, maxHeight: 300)
-        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         .onTapGesture { showFull = true }
         .task(id: fileId) {
             if img == nil, let d = await ChatStore.shared.live.fetchFile(fileId, small: true) {

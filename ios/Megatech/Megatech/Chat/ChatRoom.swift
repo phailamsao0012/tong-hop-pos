@@ -103,6 +103,7 @@ struct ChatRoomView: View {
     @State private var showQuickCall = false
     @State private var cardPickerMode: ZaloUnifiedCardPickerSheet.TabMode? = nil
     @State private var openedCardTarget: OpenedCardTarget? = nil
+    @State private var tappedTimeId: String? = nil
 
     @State private var undoIds: [String] = []
     @State private var previewImage: UIImage?
@@ -361,12 +362,20 @@ struct ChatRoomView: View {
             guard let item else { return }
             Task {
                 if let data = try? await item.loadTransferable(type: Data.self) {
-                    let jpg = UIImage(data: data).flatMap { Self.shrink($0).jpegData(compressionQuality: 0.72) } ?? data
+                    let shrunk = UIImage(data: data).map { Self.shrink($0) }
+                    let jpg = shrunk?.jpegData(compressionQuality: 0.72) ?? data
                     store.send(
                         roomId,
                         text: "",
                         replyTo: replyTo?.id,
-                        attachment: ChatAttachment(kind: .image, name: "anh-\(Int(Date.now.timeIntervalSince1970)).jpg", bytes: jpg.count, localData: jpg)
+                        attachment: ChatAttachment(
+                            kind: .image,
+                            name: "anh-\(Int(Date.now.timeIntervalSince1970)).jpg",
+                            bytes: jpg.count,
+                            localData: jpg,
+                            width: shrunk.map { Int($0.size.width) },
+                            height: shrunk.map { Int($0.size.height) }
+                        )
                     )
                     replyTo = nil
                     drawer = .none
@@ -523,8 +532,8 @@ struct ChatRoomView: View {
                     typing = false
                     info = true
                 } label: {
-                    Image(systemName: "line.3.horizontal")
-                        .font(.system(size: 19, weight: .semibold))
+                    Image(systemName: "list.bullet")
+                        .font(.system(size: 19, weight: .medium))
                         .foregroundStyle(.white)
                         .frame(width: 36, height: 38)
                         .contentShape(.rect)
@@ -571,6 +580,7 @@ struct ChatRoomView: View {
 
     @ViewBuilder private func zaloPinnedBanner(_ room: ChatRoom) -> some View {
         let pins = room.messages.filter { $0.pinned && !$0.recalled }
+        let wpColor = store.wallpaper(for: roomId).color(scheme)
         if let latest = pins.last {
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
@@ -579,64 +589,71 @@ struct ChatRoomView: View {
                         withAnimation(.easeOut(duration: 0.18)) { pinsExpanded = false }
                     } label: {
                         HStack(spacing: 10) {
-                            RoundedRectangle(cornerRadius: 2)
-                                .fill(Palette.mtBrandPrimary)
-                                .frame(width: 3, height: 30)
-
-                            Image(systemName: "text.bubble.fill")
-                                .font(.system(size: 15))
+                            Image(systemName: "ellipsis.bubble")
+                                .font(.system(size: 19, weight: .regular))
                                 .foregroundStyle(Palette.mtBrandPrimary)
+                                .frame(width: 24)
 
-                            VStack(alignment: .leading, spacing: 1.5) {
-                                Text(pins.count > 1 ? "Tin nhắn đã ghim (\(pins.count))" : "Tin nhắn đã ghim")
-                                    .font(.system(size: 11.5, weight: .bold))
-                                    .foregroundStyle(Palette.mtBrandPrimary)
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text(pinPreviewText(latest))
-                                    .font(.system(size: 13))
+                                    .font(.system(size: 13.5, weight: .medium))
                                     .foregroundStyle(Color.mtTextPrimary)
+                                    .lineLimit(1)
+                                Text("Tin nhắn của \(store.name(in: room, latest.senderId))")
+                                    .font(.system(size: 11.5))
+                                    .foregroundStyle(Color.mtTextSecondary)
                                     .lineLimit(1)
                             }
                             Spacer(minLength: 4)
+
+                            if latest.attachment?.kind == .image {
+                                Image(systemName: "photo.fill")
+                                    .font(.system(size: 13.5))
+                                    .foregroundStyle(Color(hex: 0x8E99A7))
+                                    .frame(width: 31, height: 31)
+                                    .background(scheme == .dark ? Color.mtSurfaceCell : Color(hex: 0xEBEEF2), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            }
                         }
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
 
-                    if pins.count > 1 {
-                        Button {
-                            withAnimation(.spring(duration: 0.25)) { pinsExpanded.toggle() }
-                        } label: {
-                            HStack(spacing: 3) {
-                                Text(pinsExpanded ? "Thu gọn" : "+\(pins.count - 1)")
-                                    .font(.system(size: 11.5, weight: .semibold))
-                                Image(systemName: pinsExpanded ? "chevron.up" : "chevron.down")
-                                    .font(.system(size: 10.5, weight: .bold))
-                            }
-                            .foregroundStyle(Palette.mtBrandPrimary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 5)
-                            .background(Palette.mtBrandPrimary.opacity(0.12), in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                    } else {
-                        Button {
-                            store.togglePin(roomId, latest.id)
-                        } label: {
-                            Image(systemName: "pin.slash")
-                                .font(.system(size: 13))
-                                .foregroundStyle(Color.mtTextSecondary)
-                                .frame(width: 30, height: 30)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Bỏ ghim")
-                    }
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(Color.mtSurfaceCard)
+                    Rectangle()
+                        .fill(Color.mtCardBorder)
+                        .frame(width: 0.8, height: 26)
 
-                if pinsExpanded && pins.count > 1 {
-                    Divider()
+                    Button {
+                        if pins.count > 1 {
+                            withAnimation(.spring(duration: 0.25)) { pinsExpanded.toggle() }
+                        } else {
+                            withAnimation(.spring(duration: 0.25)) { pinsExpanded.toggle() }
+                        }
+                    } label: {
+                        Image(systemName: pinsExpanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Color.mtTextSecondary)
+                            .frame(width: 24, height: 24)
+                            .overlay { Circle().strokeBorder(Color.mtTextSecondary.opacity(0.45), lineWidth: 1) }
+                            .frame(width: 32, height: 32)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Mở danh sách tin đã ghim")
+                }
+                .padding(.leading, 12)
+                .padding(.trailing, 8)
+                .padding(.vertical, 8)
+                .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(Color.black.opacity(scheme == .dark ? 0.22 : 0.06), lineWidth: 0.6)
+                }
+                .shadow(color: .black.opacity(scheme == .dark ? 0.22 : 0.06), radius: 4, y: 1.5)
+                .padding(.horizontal, 6)
+                .padding(.top, 5)
+                .padding(.bottom, 3)
+
+                if pinsExpanded {
                     VStack(spacing: 0) {
                         ForEach(pins.reversed()) { p in
                             HStack(spacing: 10) {
@@ -660,6 +677,7 @@ struct ChatRoomView: View {
 
                                 Button {
                                     store.togglePin(roomId, p.id)
+                                    if pins.count <= 1 { pinsExpanded = false }
                                 } label: {
                                     Text("Bỏ ghim")
                                         .font(.system(size: 11.5, weight: .semibold))
@@ -675,11 +693,12 @@ struct ChatRoomView: View {
                             Divider().padding(.leading, 14)
                         }
                     }
-                    .background(Color.mtSurfaceCard)
+                    .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .padding(.horizontal, 6)
+                    .padding(.bottom, 4)
                 }
-
-                Divider()
             }
+            .background(wpColor)
         }
     }
 
@@ -696,7 +715,7 @@ struct ChatRoomView: View {
         if !m.text.isEmpty { return m.text }
         if let a = m.attachment {
             switch a.kind {
-            case .image: return "[Hình ảnh] \(a.name)"
+            case .image: return "[Hình ảnh]"
             case .voice: return "[Tin nhắn thoại]"
             case .file: return "[Tài liệu] \(a.name)"
             }
@@ -839,18 +858,19 @@ struct ChatRoomView: View {
         let last = !Self.sameGroup(m, next)
         let isLastMine = m.senderId == store.me.id && m.id == msgs.last(where: { $0.senderId == store.me.id })?.id
 
-        // Viên thời gian phân cách ngày kiểu Zalo: "09:42 Hôm nay"
-        if prev == nil || VNDate.string(prev!.at) != VNDate.string(m.at) {
+        // Viên thời gian phân cách cụm giờ kiểu Zalo: "16:43 Hôm nay" / "14:00 14/12/2026" (khi sang ngày mới hoặc cách tin trước ≥ 8 phút)
+        if prev == nil || VNDate.string(prev!.at) != VNDate.string(m.at) || abs(m.at.timeIntervalSince(prev!.at)) >= 480 {
             Button {
                 day = m.at
                 pickDay = true
             } label: {
-                Text("\(Fmt.hm(m.at)) \(Fmt.chatDay(m.at))")
-                    .font(.system(size: 11.5, weight: .semibold))
+                let dayLabel = VNDate.string(m.at) == VNDate.string(.now) ? "Hôm nay" : Fmt.day(VNDate.string(m.at))
+                Text("\(Fmt.hm(m.at)) \(dayLabel)")
+                    .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 11)
                     .padding(.vertical, 3.5)
-                    .background(Color.black.opacity(scheme == .dark ? 0.42 : 0.24), in: Capsule())
+                    .background(ZaloTheme.statusPillFill(scheme), in: Capsule())
             }
             .buttonStyle(.plain)
             .padding(.vertical, 10)
@@ -907,18 +927,22 @@ struct ChatRoomView: View {
 
     // MARK: - 4. Bong Bóng Tin Nhắn Chuẩn Zalo (Avatar Đầu Cụm, Màu Phấn Ngọc Dịu Mắt, Sticker Không Khung, Cảm Xúc & Vuốt Trả Lời)
 
+    static func isPurePhoto(_ m: ChatMessage) -> Bool {
+        guard !m.recalled, m.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, m.replyTo == nil, m.card == nil, let a = m.attachment else { return false }
+        return a.kind == .image
+    }
+
     static func sameGroup(_ a: ChatMessage?, _ b: ChatMessage?) -> Bool {
         guard let a, let b else { return false }
         if a.card != nil || b.card != nil { return false }
+        if isPurePhoto(a) || isPurePhoto(b) { return false }
         if ChatRichCard.parse(a.text) != nil || ChatRichCard.parse(b.text) != nil { return false }
-        return a.senderId == b.senderId && !a.isBot && !b.isBot && abs(b.at.timeIntervalSince(a.at)) < 600 && VNDate.string(a.at) == VNDate.string(b.at)
+        return a.senderId == b.senderId && !a.isBot && !b.isBot && abs(b.at.timeIntervalSince(a.at)) < 300 && VNDate.string(a.at) == VNDate.string(b.at)
     }
 
-    private func shape(mine: Bool, first: Bool, last: Bool) -> UnevenRoundedRectangle {
-        let big: CGFloat = 16, small: CGFloat = 5
-        return mine
-            ? UnevenRoundedRectangle(topLeadingRadius: big, bottomLeadingRadius: big, bottomTrailingRadius: last ? big : small, topTrailingRadius: first ? big : small)
-            : UnevenRoundedRectangle(topLeadingRadius: first ? big : small, bottomLeadingRadius: last ? big : small, bottomTrailingRadius: big, topTrailingRadius: big)
+    private func shape(mine: Bool, first: Bool, last: Bool) -> RoundedRectangle {
+        _ = (mine, first, last)
+        return RoundedRectangle(cornerRadius: 12, style: .continuous)
     }
 
     @ViewBuilder private func bubble(_ m: ChatMessage, in room: ChatRoom, first: Bool, last: Bool, isLastMine: Bool) -> some View {
@@ -940,10 +964,11 @@ struct ChatRoomView: View {
                 if case .sticker = ChatRichCard.parse(m.text), !m.recalled { return true }
                 return false
             }()
+            let isFramelessPhoto = Self.isPurePhoto(m)
 
-            // Avatar người gửi trong Group đặt ở ĐẦU cụm tin nhắn giống hệt Zalo iOS (không đặt đáy như Telegram)
+            // Avatar người gửi trong Group đặt ở ĐẦU cụm tin nhắn giống hệt Zalo iOS
             HStack(alignment: .top, spacing: 8) {
-                if mine { Spacer(minLength: 46) }
+                if mine { Spacer(minLength: 72) }
 
                 if !mine && room.kind == .group {
                     let initials = store.person(m.senderId)?.initials ?? String(store.name(in: room, m.senderId).prefix(2)).uppercased()
@@ -954,14 +979,14 @@ struct ChatRoomView: View {
                     }
                 }
 
-                VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
-                    HStack(alignment: .center, spacing: 6) {
+                VStack(alignment: mine ? .trailing : .leading, spacing: 3) {
+                    HStack(alignment: .center, spacing: 10) {
                         if mine && m.state == .failed {
                             Button { failedPick = m } label: {
                                 Image(systemName: "exclamationmark.circle.fill")
                                     .font(.system(size: 21))
                                     .foregroundStyle(Color(hex: 0xEF4444))
-                                    .frame(width: 38, height: 38)
+                                    .frame(width: 34, height: 34)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Tin chưa gửi được, chạm để gửi lại")
@@ -969,6 +994,8 @@ struct ChatRoomView: View {
 
                         if isSticker, case .sticker(let emoji, let label) = ChatRichCard.parse(m.text) {
                             framelessStickerView(m, emoji: emoji, label: label, room: room, mine: mine, showName: showName)
+                        } else if isFramelessPhoto, let att = m.attachment {
+                            framelessPhotoView(m, attachment: att, room: room, mine: mine, showName: showName)
                         } else {
                             let bubbleShape = shape(mine: mine, first: first, last: last)
                             let fill = mine ? ZaloTheme.myBubbleFill(scheme) : ZaloTheme.peerBubbleFill(scheme)
@@ -978,17 +1005,22 @@ struct ChatRoomView: View {
 
                             bubbleBody(m, in: room, mine: mine, showName: showName, last: last)
                                 .background(fill, in: bubbleShape)
-                                .overlay { bubbleShape.stroke(stroke, lineWidth: jump == m.id ? 2 : 0.9) }
-                                .shadow(color: .black.opacity(scheme == .dark ? 0.14 : 0.04), radius: 2, y: 1)
+                                .overlay { bubbleShape.stroke(stroke, lineWidth: jump == m.id ? 2 : 0.75) }
                                 .overlay(alignment: .bottomTrailing) {
                                     reactionChip(m, in: room, mine: mine, last: last)
                                 }
                                 .opacity(pressed?.id == m.id ? 0.05 : 1)
-                                .padding(.bottom, !m.reactions.isEmpty || (last && !mine && !m.recalled) ? 11 : 0)
+                                .padding(.bottom, !m.reactions.isEmpty || (last && !mine && !m.recalled) ? 10 : 0)
                                 .onTapGesture(count: 2) {
                                     guard !m.recalled, !selecting else { return }
                                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                     store.toggleReaction(roomId, m.id, "❤️")
+                                }
+                                .onTapGesture {
+                                    guard !selecting else { return }
+                                    withAnimation(.easeOut(duration: 0.16)) {
+                                        tappedTimeId = (tappedTimeId == m.id) ? nil : m.id
+                                    }
                                 }
                                 .onLongPressGesture(minimumDuration: 0.28) {
                                     openPressMenu(m)
@@ -996,13 +1028,23 @@ struct ChatRoomView: View {
                         }
                     }
 
-                    // Nhãn trạng thái Đã gửi / Đã nhận / Đã xem + chấm avatar thành viên dưới tin cuối của mình
+                    if tappedTimeId == m.id {
+                        Text(Fmt.hm(m.at))
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(ZaloTheme.statusPillFill(scheme), in: Capsule())
+                            .transition(.opacity)
+                    }
+
+                    // Nhãn trạng thái Đã gửi / Đã nhận / Đã xem dưới tin cuối của mình kiểu Zalo
                     if mine && isLastMine && !m.recalled && m.state != .failed {
                         seenReceiptRow(m, room: room)
                     }
                 }
 
-                if !mine { Spacer(minLength: 46) }
+                if !mine { Spacer(minLength: 64) }
             }
             .offset(x: offset)
             .background(alignment: offset >= 0 ? .leading : .trailing) {
@@ -1018,6 +1060,102 @@ struct ChatRoomView: View {
                 }
             }
             .simultaneousGesture(replySwipe(m))
+        }
+    }
+
+    /// Ảnh gửi riêng (không kèm chữ): không bọc khung bong bóng xanh/trắng, bo góc 12pt trực tiếp, có 2 nút tròn nổi (Chuyển tiếp + Thêm) bên cạnh và tim tròn góc dưới phải giống hệt Zalo iOS.
+    @ViewBuilder private func framelessPhotoView(_ m: ChatMessage, attachment a: ChatAttachment, room: ChatRoom, mine: Bool, showName: Bool) -> some View {
+        let actionColumn = VStack(spacing: 10) {
+            Button {
+                forwarding = [m]
+            } label: {
+                Image(systemName: "arrowshape.turn.up.right.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color.mtTextPrimary.opacity(0.85))
+                    .frame(width: 30, height: 30)
+                    .background(Color.mtSurfaceCard, in: Circle())
+                    .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Chuyển tiếp ảnh")
+
+            Button {
+                openPressMenu(m)
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Color.mtTextPrimary.opacity(0.85))
+                    .frame(width: 30, height: 30)
+                    .background(Color.mtSurfaceCard, in: Circle())
+                    .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Tuỳ chọn ảnh")
+        }
+
+        VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
+            if showName {
+                Text(m.senderName ?? store.name(in: room, m.senderId))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(ZaloTheme.senderColor(for: m.senderId))
+                    .padding(.horizontal, 4)
+            }
+
+            HStack(alignment: .center, spacing: 10) {
+                if mine { actionColumn }
+
+                attachmentView(a, message: m, mine: mine)
+                    .overlay(alignment: .bottomTrailing) {
+                        photoReactionBadge(m)
+                    }
+                    .padding(.bottom, 10)
+                    .onLongPressGesture(minimumDuration: 0.28) { openPressMenu(m) }
+
+                if !mine { actionColumn }
+            }
+        }
+    }
+
+    @ViewBuilder private func photoReactionBadge(_ m: ChatMessage) -> some View {
+        if !m.reactions.isEmpty {
+            let total = m.reactions.values.reduce(0) { $0 + $1.count }
+            Button {
+                reactionDetailMsg = m
+            } label: {
+                HStack(spacing: 2) {
+                    ForEach(m.reactions.keys.sorted().prefix(3), id: \.self) { e in
+                        Text(e).font(.system(size: 12))
+                    }
+                    if total > 1 {
+                        Text("\(total)")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Color.mtTextSecondary)
+                    }
+                }
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3.5)
+                .background(Color.mtSurfaceCard, in: Capsule())
+                .overlay(Capsule().stroke(Color.mtCardBorder, lineWidth: 0.8))
+                .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+            }
+            .buttonStyle(.plain)
+            .offset(x: 4, y: 9)
+        } else {
+            Button {
+                UISelectionFeedbackGenerator().selectionChanged()
+                store.toggleReaction(roomId, m.id, "❤️")
+            } label: {
+                Image(systemName: "heart")
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundStyle(Color.mtTextSecondary)
+                    .frame(width: 27, height: 27)
+                    .background(Color.mtSurfaceCard, in: Circle())
+                    .overlay(Circle().stroke(Color.mtCardBorder, lineWidth: 0.7))
+                    .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Thả tim ảnh")
+            .offset(x: 4, y: 9)
         }
     }
 
@@ -1065,12 +1203,18 @@ struct ChatRoomView: View {
 
     @ViewBuilder private func seenReceiptRow(_ m: ChatMessage, room: ChatRoom) -> some View {
         HStack(spacing: 4) {
-            Text(stateText(m, room))
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 2.5)
-                .background(Color.black.opacity(scheme == .dark ? 0.42 : 0.25), in: Capsule())
+            HStack(spacing: 3) {
+                if m.state == .sent || m.state == .seen {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 8.5, weight: .bold))
+                }
+                Text(stateText(m, room))
+                    .font(.system(size: 10.5, weight: .medium))
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2.5)
+            .background(ZaloTheme.statusPillFill(scheme), in: Capsule())
 
             if m.state == .seen && room.kind == .group {
                 let peers = room.memberIds.filter { $0 != store.me.id }.prefix(max(1, min(3, m.seenBy)))
@@ -1188,31 +1332,25 @@ struct ChatRoomView: View {
                 } else if let rich = ChatRichCard.parse(m.text) {
                     richCardView(rich, room: room)
                 } else if !m.text.isEmpty {
-                    Text(Self.linkedText(m.text))
-                        .font(.system(size: 16))
-                        .foregroundStyle(Color.mtTextPrimary)
-                        .tint(Palette.mtBrandPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            if last || m.pinned {
-                HStack(spacing: 5) {
-                    if m.pinned && !m.recalled {
-                        Image(systemName: "pin.fill")
-                            .font(.system(size: 9.5))
-                            .foregroundStyle(Palette.mtBrandPrimary)
+                    if m.attachment?.kind == .image {
+                        Text(Self.linkedText(m.text))
+                            .font(.system(size: 15.5))
+                            .foregroundStyle(Color.mtTextPrimary)
+                            .tint(Palette.mtBrandPrimary)
+                            .frame(maxWidth: 246, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text(Self.linkedText(m.text))
+                            .font(.system(size: 16))
+                            .foregroundStyle(Color.mtTextPrimary)
+                            .tint(Palette.mtBrandPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Text(Fmt.hm(m.at))
-                        .font(.system(size: 11))
-                        .foregroundStyle(Color.mtTextSecondary.opacity(0.88))
                 }
-                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(minWidth: 68)
+        .padding(.horizontal, 13)
+        .padding(.vertical, 9.5)
     }
 
     private func quotedSnippet(_ q: ChatMessage) -> String {
@@ -1283,9 +1421,22 @@ struct ChatRoomView: View {
         switch m.state {
         case .sending: return "Đang gửi..."
         case .failed: return "Chưa gửi được"
-        case .sent: return "✓ Đã nhận"
-        case .seen: return room.kind == .direct ? "✓✓ Đã xem" : "✓✓ Đã xem (\(max(1, m.seenBy)))"
+        case .sent: return room.kind == .direct ? "Đã gửi" : "Đã nhận"
+        case .seen: return room.kind == .direct ? "Đã xem" : "Đã xem (\(max(1, m.seenBy)))"
         }
+    }
+
+    private func fittedPhotoSize(for image: UIImage, maxW: CGFloat = 246, maxH: CGFloat = 310) -> CGSize {
+        let iw = max(1, image.size.width)
+        let ih = max(1, image.size.height)
+        let ratio = iw / ih
+        var w = min(maxW, maxH * ratio)
+        var h = w / ratio
+        if h > maxH {
+            h = maxH
+            w = h * ratio
+        }
+        return CGSize(width: max(136, min(maxW, round(w))), height: max(110, min(maxH, round(h))))
     }
 
     // MARK: - 7. Đính Kèm Ảnh, Thẻ Tài Liệu Theo Đuôi File & Bong Bóng Sóng Âm Tin Nhắn Thoại Zalo
@@ -1294,20 +1445,35 @@ struct ChatRoomView: View {
         switch a.kind {
         case .image:
             if let d = a.localData, let img = UIImage(data: d) {
-                Image(uiImage: img)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: 236, maxHeight: 300)
-                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    .onTapGesture { previewImage = img }
+                let sz = fittedPhotoSize(for: img)
+                ZStack(alignment: .topLeading) {
+                    Image(uiImage: img)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: sz.width, height: sz.height)
+                        .clipped()
+                    Text("HD")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                        .padding(7)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.6)
+                }
+                .onTapGesture { previewImage = img }
             } else if let fid = a.url {
-                ChatRemoteImage(fileId: fid)
+                ChatRemoteImage(fileId: fid, hintWidth: a.width, hintHeight: a.height)
             } else {
                 Image(systemName: "photo")
                     .font(.system(size: 36))
                     .foregroundStyle(Color.mtTextSecondary)
                     .frame(width: 200, height: 130)
-                    .background(Color.mtSurfaceCell, in: RoundedRectangle(cornerRadius: 10))
+                    .background(Color.mtSurfaceCell, in: RoundedRectangle(cornerRadius: 12))
             }
 
         case .file:
@@ -1946,22 +2112,22 @@ struct ChatRoomView: View {
                 .padding(.top, 5)
             }
 
-            // Hàng ô nhập chuẩn Zalo: [Sticker] [Tin nhắn...] [Mic] [Ảnh] [+] hoặc [Gửi]
-            HStack(alignment: .bottom, spacing: 4) {
+            // Hàng ô nhập phẳng không viền hộp chuẩn Zalo 1:1: [😊] Tin nhắn... [•••] [🎤] [🖼️] hoặc [Gửi]
+            HStack(alignment: .bottom, spacing: 2) {
                 Button {
                     toggleDrawer(.stickerEmoji)
                 } label: {
                     Image(systemName: drawer == .stickerEmoji ? "keyboard" : "face.smiling")
-                        .font(.system(size: 23))
-                        .foregroundStyle(drawer == .stickerEmoji ? Palette.mtBrandPrimary : Color.mtTextSecondary)
-                        .frame(width: 38, height: 42)
+                        .font(.system(size: 24, weight: .regular))
+                        .foregroundStyle(drawer == .stickerEmoji ? Palette.mtBrandPrimary : Color(hex: 0x646D78))
+                        .frame(width: 40, height: 44)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Nhãn dán và biểu tượng cảm xúc")
 
-                TextField(room.kind == .group ? "Tin nhắn, @nhắc tên..." : "Tin nhắn", text: $draft, axis: .vertical)
-                    .font(.system(size: 16))
+                TextField("Tin nhắn", text: $draft, axis: .vertical)
+                    .font(.system(size: 16.5))
                     .lineLimit(1...5)
                     .focused($typing)
                     .onKeyPress(.return, phases: .down) { k in
@@ -1969,52 +2135,51 @@ struct ChatRoomView: View {
                         sendDraft()
                         return .handled
                     }
-                    .padding(.horizontal, 13)
-                    .padding(.vertical, 9)
-                    .background(Color.mtSurfaceCell, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.mtCardBorder, lineWidth: 0.9))
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 11)
 
                 if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button {
+                        toggleDrawer(.tools)
+                    } label: {
+                        Image(systemName: drawer == .tools ? "xmark.circle.fill" : "ellipsis")
+                            .font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(drawer == .tools ? Palette.mtBrandPrimary : Color(hex: 0x646D78))
+                            .frame(width: 38, height: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Mở khay tiện ích đính kèm")
+
                     Button {
                         toggleDrawer(.voice)
                     } label: {
                         Image(systemName: drawer == .voice || voice.isRecording ? "mic.fill" : "mic")
-                            .font(.system(size: 20))
-                            .foregroundStyle(drawer == .voice || voice.isRecording ? Palette.mtBrandPrimary : Color.mtTextSecondary)
-                            .frame(width: 36, height: 42)
+                            .font(.system(size: 20, weight: .regular))
+                            .foregroundStyle(drawer == .voice || voice.isRecording ? Palette.mtBrandPrimary : Color(hex: 0x646D78))
+                            .frame(width: 38, height: 44)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Ghi âm tin nhắn thoại")
 
                     PhotosPicker(selection: $photo, matching: .images) {
-                        Image(systemName: "photo")
-                            .font(.system(size: 20))
-                            .foregroundStyle(Color.mtTextSecondary)
-                            .frame(width: 36, height: 42)
+                        Image(systemName: "photo.fill")
+                            .font(.system(size: 21, weight: .regular))
+                            .foregroundStyle(Color(hex: 0xF97316))
+                            .frame(width: 38, height: 44)
                             .contentShape(.rect)
                     }
                     .accessibilityLabel("Chọn ảnh gửi nhanh")
-
-                    Button {
-                        toggleDrawer(.tools)
-                    } label: {
-                        Image(systemName: drawer == .tools ? "xmark.circle.fill" : "plus.circle")
-                            .font(.system(size: 22))
-                            .foregroundStyle(drawer == .tools ? Palette.mtBrandPrimary : Color.mtTextSecondary)
-                            .frame(width: 36, height: 42)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Mở khay tiện ích đính kèm")
                 } else {
                     Button(action: sendDraft) {
                         Image(systemName: "paperplane.fill")
                             .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(.white)
-                            .frame(width: 38, height: 38)
+                            .frame(width: 36, height: 36)
                             .background(Palette.mtBrandPrimary, in: Circle())
-                            .padding(.bottom, 2)
+                            .padding(.bottom, 4)
+                            .padding(.trailing, 4)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Gửi tin nhắn")
@@ -2022,8 +2187,8 @@ struct ChatRoomView: View {
                 }
             }
             .animation(.easeOut(duration: 0.15), value: draft.isEmpty)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
 
             switch drawer {
             case .none: EmptyView()

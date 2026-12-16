@@ -1297,6 +1297,11 @@ enum DebugTour {
                     ("chat-04-tuy-chon-zalo", {
                         DebugTap.shared.tap("chat-info")
                     }),
+                    ("chat-05-khung-bo-1-1", {
+                        DebugTap.shared.tap("chat-close-sheets")
+                        try? await Task.sleep(for: .milliseconds(350))
+                        ChatStore.shared.openRoomId = "d-p5"
+                    }),
                 ]
                 try? await Task.sleep(for: .milliseconds(900))
                 for (name, action) in chatPlan {
