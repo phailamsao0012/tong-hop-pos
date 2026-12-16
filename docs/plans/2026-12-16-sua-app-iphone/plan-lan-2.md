@@ -46,6 +46,7 @@ File này chỉ gồm các việc MỚI, anh giao sau khi đã gửi plan lần 
   - Bấm một dòng là chọn khách: ô đổi thành thẻ khách đã chọn có nút "x" để chọn lại; nút dưới đổi thành "Lưu cuộc gọi".
   - Đủ 4 trạng thái: đang tìm (vòng quay nhỏ trong ô), có kết quả, "Không thấy khách nào khớp" kèm gợi ý gõ thêm số, lỗi mạng kèm nút "Thử lại". Không bao giờ để trống im lặng.
   - Khi ô đang trống: hiện "Khách vừa gọi gần đây" và "Hẹn gọi lại hôm nay" để chọn nhanh.
+- Kiểm lại trên bản 20h56, số ảo (16/12 21h41): gõ 3 số ra khách, gõ 4 số cuối ra khách; gõ mã đơn KHÔNG ra; chạm ô khách lần đầu không lên bàn phím; tìm bị lỗi thì danh sách trống mà không báo gì. Web thật chưa có đường `/api/app/khach-tim`, nhiều khả năng vì vậy trên máy anh gõ không ra gì.
 - Máy chủ: dùng một route tìm `/api/app/khach-tim` (plan chung E3), chỉ trả khách trong POS người gọi được xem, số điện thoại che giữa. Route chưa có trên web thì app phải báo lỗi rõ, không im lặng. Cần kiểm xem lỗi hiện tại là do app chưa gọi tìm hay do web chưa có route.
 - Kiểm: gõ 3 số đầu, 4 số cuối, một phần tên, một mã đơn: mỗi kiểu ra gợi ý trong 1 giây (số ảo); tắt mạng thì hiện lỗi và nút thử lại.
 
@@ -66,7 +67,12 @@ Nguồn: tổ app iOS dùng thử trên máy ảo bằng số ảo, đi theo `so
 - S10.1 Số giữa các màn không khớp: ô tổng ở Tổng quan nhỏ hơn riêng phần Sale ngay bên dưới; số cuộc gọi ở tab CSKH và ở Bộ phận CSKH khác nhau nhiều lần. Yêu cầu: tổng luôn bằng cộng các phần; cùng một chỉ số, cùng kỳ, cùng POS thì mọi màn ra một số.
 - S10.2 Báo cáo tháng: các ô phần trăm cộng lại không đủ 100%; đỉnh biểu đồ lớn hơn tổng ghi bên cạnh; thứ hạng phần trăm hủy và hoàn ngược với số đơn. Yêu cầu: phần trăm tính từ đúng số đơn đang hiện, biểu đồ và tổng cùng một nguồn.
 - S10.3 Còn một phần: vài màn con hỏng ở số ảo (Cuộc gọi CSKH, Từng nhân viên CSKH, danh sách đơn theo hãng).
-- S10.4 Chưa kiểm lại: lọc 1 POS mà nhãn vẫn ghi "Toàn công ty", "6 POS". Bên làm tự kiểm và chụp ảnh khi nộp.
+- S10.4 Lọc 1 POS (kiểm lại 16/12 21h41): CÒN LỖI. Nhãn "Toàn công ty", "6 POS" đã hết, nhưng số chưa lọc theo POS:
+  - Marketing và Vận đơn ghi tên POS đang chọn mà số vẫn là cả công ty.
+  - Tab CSKH: hẹn gọi lại còn hiện khách của POS khác; tổng cuộc gọi không đổi khi đổi POS.
+  - Đổi POS ở Tổng quan thì ô lớn đổi, phần Sale vẫn giữ số POS trước. Đổi POS ở trang Sale thì Tổng quan không đổi theo.
+  - Báo cáo tháng chỉ có "Mọi POS", không có chỗ chọn POS.
+  - Yêu cầu (luật của anh: POS là lớp tính đầu tiên): chọn POS ở đâu thì MỌI màn, MỌI con số theo POS đó, một lựa chọn dùng chung toàn app; báo cáo tháng thêm chọn POS.
 
 ## S11. Lỗi mới mức vừa (ngoài sổ)
 1. Một đơn hai số tiền: danh sách ghi một số, mở chi tiết ra số khác; hai đơn khác mã mở ra cùng các dòng sản phẩm. Chi tiết phải đi theo mã đơn, tổng khớp danh sách.
@@ -99,6 +105,7 @@ Nguồn: tổ app iOS dùng thử trên máy ảo bằng số ảo, đi theo `so
 ## S14. Bảng đã có mã nhân viên thì bỏ cột số thứ tự (anh 16/12 21h33)
 - Chỗ anh chỉ: "Xếp hạng CSKH · Hôm nay" đang có cột 1, 2, 3… đứng trước mã NV, làm chật, tên bị cắt.
 - Sửa: mọi bảng và danh sách có mã nhân viên (xếp hạng Sale, CSKH, Marketer, Top 3, KPI theo người, cuộc gọi theo người…) BỎ cột số thứ tự. Mã NV là cột đầu, chỗ dư trả cho tên để tên không bị cắt.
+- Kiểm lại bản 20h56: còn cột số thứ tự ở 6 bảng: 4 bảng KPI theo người (tab CSKH, bộ phận Sale, Marketing, KPI Sale; chung file `PersonKpiCard.swift`), Xếp hạng CSKH, Top 3 CSKH.
 - Thứ hạng vẫn thấy được qua thứ tự sắp xếp; Top 3 nếu cần nhấn thì dùng huy hiệu nhỏ, không thêm cột.
 - Mục này THAY phần "số thứ tự" trong S5 của plan lần 1 (hàng KPI theo người không còn số thứ tự).
 - Kiểm: không bảng nào vừa có cột STT vừa có mã NV; tên đủ, không "…".

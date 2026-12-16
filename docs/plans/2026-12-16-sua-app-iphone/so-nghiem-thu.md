@@ -23,6 +23,8 @@ Chưa đạt:
 
 Không kiểm được trên máy ảo: thông báo đẩy, hẹn gọi lại, quyền xem đơn 5 cấp, tốc độ mở app (cần iPhone thật hoặc tài khoản thật).
 
+Kiểm bổ sung 21h41 (sổ thành 40 dòng: 20 Đạt, 12 Chưa đạt, 8 Không kiểm được): lỗi cũ lọc 1 POS CÒN (nhãn đã đúng nhưng nhiều màn chưa lọc số theo POS, xem plan lần 2 S10.4); S8 chưa đạt (mã đơn không ra, lỗi tìm im lặng, web thật chưa có đường tìm khách); S14 chưa đạt (6 bảng còn cột số thứ tự).
+
 Lỗi ngoài sổ: 9 lỗi vừa, phần lớn do số ảo lệch; một lần bấm kính lúp ngay sau khi vào Demo thì app văng ra màn đăng nhập.
 
 Toàn bộ mục chưa đạt, lỗi nặng cũ, 9 lỗi vừa và 18 lỗi nhẹ đã chép thành việc phải sửa ở `plan-lan-2.md` mục S9 tới S13. Cách giải quyết đề xuất: `phuong-an-giai-quyet.md`.
