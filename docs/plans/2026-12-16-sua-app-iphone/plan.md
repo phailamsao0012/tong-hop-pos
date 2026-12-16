@@ -16,7 +16,7 @@ Tách khỏi kế hoạch chung theo lời anh 16h49 "plan mới để sửa nh�
 - Chỗ trống thay bằng tab mới. **Chờ anh chọn** (Đầu não đề xuất "Cần làm"):
   - **Cần làm**: việc của chính người đang đăng nhập, có số đỏ trên tab. Nhân viên: khách hẹn gọi lại tới giờ, đơn của mình chờ xác nhận, đơn hoàn cần gọi. Mentor/Leader: thêm người trong team chưa ghi cuộc gọi, TL chốt đỏ. Chủ hệ thống: thêm yêu cầu chờ duyệt (đổi SĐT/email, tài khoản mới), cảnh báo hoàn/huỷ đỏ.
   - **Chat**: đưa chat lên thanh dưới, có số tin chưa đọc.
-  - **Tìm**: một ô tìm khách/đơn theo số điện thoại, tên, mã đơn, mã vận đơn.
+- **Tìm KHÔNG phải tab** (anh 17h00): là **1 biểu tượng kính lúp ở thanh trên cùng**, có ở mọi tab. Bấm vào mới xổ ra thanh tìm kiếm: tìm khách/đơn theo số điện thoại, tên, mã đơn, mã vận đơn; kết quả theo quyền POS và cấp bậc. Dùng chung đường tìm `/api/app/khach-tim`.
 
 ## S3. Tab "Vận hành" đổi thành "Vận đơn" (anh 16/12 16h58)
 
