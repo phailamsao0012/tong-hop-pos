@@ -10,6 +10,8 @@ Tách khỏi kế hoạch chung theo lời anh 16h49 "plan mới để sửa nh�
 
 4. **Áp cho MỌI mục trong app** (anh 16h50 "không chỉ mình mục đó, các mục khác cũng sửa theo vậy"): mọi bảng và danh sách có nhiều dòng (xếp hạng, danh sách đơn, khách, nhân sự, KPI, cuộc gọi...) đều có ngăn giữa các hàng theo **kiểu anh chốt 16h51: đường kẻ mảnh xanh lá nhạt + hàng lẻ tô xanh lá mờ trong suốt (~7%), KHÔNG dùng xám** (mẫu: Artifact 8CVhHW7sYQbVvkwontapZB, kiểu cuối; màu theo xanh logo #186932, nền tối dùng #7dbe34), và bỏ dòng phụ lặp lại thông tin đã có ở cột hoặc tab khác (như tên team dưới tên người).
 
+![Hình thử ranh giới giữa các hàng (số ảo)](https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/claude/project-thread-lu0258/docs/plans/2026-12-16-sua-app-iphone/anh/s1-ranh-gioi-hang.png)
+
 ## S2. Thanh công cụ dưới (anh 16/12 16h58)
 
 - Tab **"Hôm nay" gộp vào "Tổng quan"**: Tổng quan mở ra mặc định kỳ "Hôm nay" (số trong ngày, sparkline theo giờ, 4 bộ phận trong ngày, cảnh báo khẩn), đổi kỳ bằng thanh thời gian như cũ.
@@ -38,6 +40,8 @@ Tách khỏi kế hoạch chung theo lời anh 16h49 "plan mới để sửa nh�
 - Luật gọi tên: không dùng chữ "bán", "chốt", "doanh thu" cho Vận đơn.
 - Các mục đề xuất thêm trước đó (dải bước đơn, đơn đang kẹt, theo loại đơn) xếp xuống dưới 2 bảng trên, làm sau nếu anh muốn.
 
+![Hình thử tab Vận đơn (số ảo)](https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/claude/project-thread-lu0258/docs/plans/2026-12-16-sua-app-iphone/anh/s3-tab-van-don.png)
+
 ### S3b. Vận đơn làm đàng hoàng theo từng đơn vị vận chuyển (anh 16/12 17h13)
 
 Sheet tham khảo anh gửi trước đây chưa tìm lại được; tạm làm theo báo cáo Vận đơn hiện giờ (mục trên), có sheet thì sửa sau.
@@ -65,6 +69,8 @@ Sheet tham khảo anh gửi trước đây chưa tìm lại được; tạm làm
 - Hàng lẻ nền xanh mờ và đường kẻ như S1. Bấm hàng ra danh sách đơn.
 - Áp dụng cho mọi bảng "theo người" có KPI (Sale, CSKH, Marketing).
 - Ghi chú dữ liệu: cột KPI đang "—" vì KPI từng người tháng 12 chưa có trên web (PC xem, chỉ đọc); cần chia KPI tháng 12 trên web.
+
+![Hình thử bảng KPI theo người (số ảo)](https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/claude/project-thread-lu0258/docs/plans/2026-12-16-sua-app-iphone/anh/s5-bang-kpi.png)
 
 ## Cách kiểm
 - Mở Xếp hạng Marketer, Sale, CSKH, Vận đơn: mỗi dòng 1 tên, không có dòng team, có vạch giữa các hàng.
