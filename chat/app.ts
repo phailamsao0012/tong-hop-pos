@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { CHAT_SECRET_HEADER, CHAT_TICKET_TTL_MS, chatSecretMatches, verifyChatTicket, type ChatTicket } from '../lib/chat/ve';
 import { Apns, apnsIslandPayload, apnsPayload, maskIsland, type IslandState } from './lib/apns';
 import { checkLinks, fileProblem, verdictFromScores, type ImageScanner, type Thresholds } from './lib/kiem-duyet';
-import { ChatError, Kho, RULES_VERSION, SYSTEM_UID, isVisual, newId, type FileRow, type Message, type TeamInput } from './lib/kho';
+import { ChatError, Kho, RULES_VERSION, SYSTEM_UID, isVisual, newId, type FileRow, type Message, type TeamInput, type ZbsCardPayload } from './lib/kho';
 import { boundaryOf, cleanFileName, parseMultipart } from './lib/multipart';
 import { attachWs, type WsConn } from './ws';
 
@@ -108,16 +108,44 @@ export function createChatApp(cfg: ChatConfig) {
   }
   function roomChanged(roomId: string) { for (const uid of kho.memberUids(roomId)) if (online(uid).length) toUser(uid, { t: 'phong', room: kho.room(roomId, uid) }); }
 
+  /** S6.3: Tóm tắt thẻ ZBS ra màn khoá: tiêu đề = tiêu đề thẻ, thân = 1–2 dòng số chính, TUYỆT ĐỐI bỏ dòng Khách / SĐT. */
+  function zbsLockScreenInfo(p: ZbsCardPayload): { title: string; body: string } {
+    if (p.pushSummary) return { title: p.title, body: p.pushSummary };
+    const safeRows = p.rows.filter((r) => {
+      if (r.sensitive) return false;
+      const k = r.label.toLowerCase();
+      if (k.includes('khách') || k.includes('điện thoại') || k.includes('sđt') || k.includes('liên hệ') || k.includes('ghi chú')) return false;
+      if (/[•*]{2,}/.test(r.value)) return false;
+      return true;
+    });
+    const body = safeRows.length
+      ? safeRows.slice(0, 2).map((r) => `${r.label}: ${r.value}`).join(' · ')
+      : 'Chạm để mở chi tiết thông báo trong ứng dụng.';
+    return { title: p.title, body };
+  }
+
   async function pushFor(message: Message, summary?: string) {
     if (!cfg.apns) return;
     const roomId = message.roomId;
     const r = db.prepare('SELECT kind,name FROM rooms WHERE id=?').get(roomId) as { kind: string; name: string | null } | undefined;
     const fileKind = message.file ? (message.file.mime.startsWith('image/') ? 'anh' as const : 'tep' as const) : undefined;
+    let titleOverride: string | undefined;
+    let cardSummary = summary;
+    if (message.kind === 'zbs' && message.payload && 'rows' in message.payload) {
+      const z = zbsLockScreenInfo(message.payload);
+      titleOverride = z.title;
+      cardSummary = summary ?? z.body;
+    } else if (!summary && message.kind === 'khach') {
+      // S6.3: Thông báo đẩy ngoài màn khoá KHÔNG được lộ tên khách hay SĐT khách.
+      cardSummary = 'Đã gửi 1 thẻ khách hàng';
+    } else if (!summary && message.kind === 'don' && message.payload && 'orderId' in message.payload) {
+      cardSummary = `[Đơn] #${message.payload.orderId}`;
+    }
     for (const uid of kho.memberUids(roomId)) {
       if (uid === message.from.uid || online(uid).length || kho.muted(roomId, uid) || kho.blocked(uid).includes(message.from.uid)) continue;
       const devices = kho.devices(uid);
       if (!devices.length) continue;
-      const payload = apnsPayload({ roomName: r?.name ?? 'Nhóm', direct: r?.kind === 'rieng', fromName: message.from.name, text: message.text, fileKind, badge: kho.unreadTotal(uid), roomId, msgId: message.id, summary });
+      const payload = apnsPayload({ roomName: r?.name ?? 'Nhóm', direct: r?.kind === 'rieng', fromName: message.from.name, text: message.text, fileKind, badge: kho.unreadTotal(uid), roomId, msgId: message.id, summary: cardSummary, titleOverride });
       for (const d of devices) {
         const out = await cfg.apns.send(d, payload);
         if (out.dead) kho.dropDevice(d.token);
@@ -178,7 +206,8 @@ export function createChatApp(cfg: ChatConfig) {
     if (!uid) throw new ChatError(400, 'Thiếu uid.');
     const text = txt(b.text).trim();
     const png = typeof b.png === 'string' && b.png ? Buffer.from(b.png, 'base64') : null;
-    if (!text && !png) throw new ChatError(400, 'Tin trống.');
+    const hasZbs = b.zbs !== undefined && b.zbs !== null;
+    if (!text && !png && !hasZbs) throw new ChatError(400, 'Tin trống.');
     if (png && png.length > MAX_IMAGE) throw new ChatError(413, 'Ảnh quá 5 MB.');
     if (png && !png.subarray(0, 8).equals(PNG_MAGIC)) throw new ChatError(400, 'Ảnh phải là PNG.');
     const roomId = kho.systemRoom(uid);
@@ -195,7 +224,12 @@ export function createChatApp(cfg: ChatConfig) {
       kho.setScan(fileId, createHash('sha256').update(png).digest('hex'), 'ok', null);
     }
     const clientId = txt(b.clientId).trim().slice(0, 64) || newId('he', clock());
-    const { message, created } = kho.postMessage(roomId, SYSTEM_UID, { clientId, text: text || undefined, fileId });
+    const { message, created } = kho.postMessage(roomId, SYSTEM_UID, {
+      clientId,
+      text: text || undefined,
+      fileId,
+      ...(hasZbs ? { kind: 'zbs', payload: b.zbs } : {}),
+    });
     if (created) {
       toRoom(roomId, { t: 'tin', message });
       roomChanged(roomId);
@@ -361,6 +395,7 @@ export function createChatApp(cfg: ChatConfig) {
       }
       if (seg[3] === 'tin' && method === 'GET') return json(res, 200, kho.listMessages(roomId, uid, { before: url.searchParams.get('truoc'), after: url.searchParams.get('sau') }));
       if (seg[3] === 'tin' && method === 'POST') return json(res, 200, await send(uid, roomId, await readJson(req)));
+      if (seg[3] === 'tep' && method === 'GET') return json(res, 200, { messages: kho.roomMedia(roomId, uid) });
       if (seg[3] === 'da-xem' && method === 'POST') {
         const b = await readJson(req);
         const msgId = txt(b.msgId);
@@ -388,7 +423,7 @@ export function createChatApp(cfg: ChatConfig) {
         return json(res, 200, kho.room(roomId, uid));
       }
     }
-    if (p === '/api/tim' && method === 'GET') return json(res, 200, { messages: kho.search(uid, (url.searchParams.get('q') ?? '').slice(0, 100), url.searchParams.get('phong')) });
+    if (p === '/api/tim' && method === 'GET') return json(res, 200, { messages: kho.search(uid, (url.searchParams.get('q') ?? '').slice(0, 100), url.searchParams.get('phong'), url.searchParams.get('kind') ?? url.searchParams.get('loai')) });
     if (p === '/api/tep' && method === 'POST') return json(res, 200, await upload(req, uid));
     if (p === '/api/bao-cao' && method === 'POST') { const b = await readJson(req); kho.report(txt(b.msgId), uid, txt(b.reason)); return json(res, 200, { ok: true }); }
     if (p === '/api/chan' && method === 'GET') return json(res, 200, { blocked: kho.blocked(uid) });

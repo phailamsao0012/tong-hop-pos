@@ -25,8 +25,25 @@ export class ChatError extends Error {
 export type Space = 'that' | 'thu';
 export type Person = { uid: string; name: string; title: string | null; team: string | null };
 export type FileView = { fileId: string; name: string; size: number; mime: string; width?: number; height?: number };
+export type MessageKind = 'text' | 'khach' | 'don' | 'zbs';
+export type CustomerCardPayload = { ref: string; posId: string; posName?: string; name: string; maskedPhone: string; summary?: string };
+export type OrderCardPayload = { id?: string; orderId: string; posId: string; posName?: string; statusName?: string };
+export type ZbsCardRow = { label: string; value: string; alert?: boolean; sensitive?: boolean };
+export type ZbsCardPayload = {
+  senderTag: string;
+  title: string;
+  intro: string;
+  rows: ZbsCardRow[];
+  primaryTitle: string;
+  primaryAction: string;
+  secondaryTitle?: string;
+  secondaryAction?: string;
+  pushSummary?: string;
+};
+export type CardPayload = CustomerCardPayload | OrderCardPayload | ZbsCardPayload;
 export type Message = {
   id: string; roomId: string; clientId: string; from: { uid: string; name: string }; at: string; text?: string; file?: FileView;
+  kind?: MessageKind; payload?: CardPayload;
   replyTo?: { id: string; from: { uid: string; name: string }; text?: string; fileName?: string };
   reactions: Record<string, string[]>; recalled: boolean; editedAt?: string;
   /** Link trong tin (mục 9a): quen = bấm bình thường, la = app cảnh báo vàng, phải xác nhận. */
@@ -34,6 +51,108 @@ export type Message = {
   /** Ảnh đang chờ chủ hệ thống kiểm (người nhận thấy ô mờ) / bị chặn (chỉ người gửi thấy tin này). */
   moderation?: 'cho-kiem' | 'chan';
 };
+
+const RAW_PHONE_RE = /(?<![\d+])(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)/;
+const KHACH_KEYS = new Set(['ref', 'posId', 'posName', 'name', 'maskedPhone', 'summary']);
+const DON_KEYS = new Set(['id', 'orderId', 'posId', 'posName', 'statusName']);
+const ZBS_KEYS = new Set(['senderTag', 'title', 'intro', 'rows', 'primaryTitle', 'primaryAction', 'secondaryTitle', 'secondaryAction', 'pushSummary']);
+
+export function validateCardPayload(kind: unknown, raw: unknown): { kind: MessageKind; payload: CardPayload | null; searchLine: string } {
+  if (kind === undefined || kind === null || kind === '' || kind === 'text') {
+    if (raw !== undefined && raw !== null) throw new ChatError(400, 'Tin chữ thường không nhận payload thẻ.');
+    return { kind: 'text', payload: null, searchLine: '' };
+  }
+  if (kind !== 'khach' && kind !== 'don' && kind !== 'zbs') throw new ChatError(400, 'Loại tin nhắn không hợp lệ.');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ChatError(400, 'Thiếu dữ liệu thẻ đính kèm.');
+  const obj = raw as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+
+  if (kind === 'zbs') {
+    for (const k of Object.keys(obj)) {
+      if (!ZBS_KEYS.has(k)) throw new ChatError(400, `Trường không được phép trong thẻ zbs: ${k}.`);
+    }
+    const senderTag = str(obj.senderTag).slice(0, 80);
+    const title = str(obj.title).slice(0, 120);
+    const intro = str(obj.intro).slice(0, 240);
+    const primaryTitle = str(obj.primaryTitle).slice(0, 60);
+    const primaryAction = str(obj.primaryAction).slice(0, 240);
+    const secondaryTitle = typeof obj.secondaryTitle === 'string' ? obj.secondaryTitle.trim().slice(0, 60) : undefined;
+    const secondaryAction = typeof obj.secondaryAction === 'string' ? obj.secondaryAction.trim().slice(0, 240) : undefined;
+    const pushSummary = typeof obj.pushSummary === 'string' ? obj.pushSummary.trim().slice(0, 160) : undefined;
+    if (!senderTag || !title || !primaryTitle || !primaryAction) throw new ChatError(400, 'Thẻ thông báo ZBS thiếu trường bắt buộc.');
+    if ([senderTag, title, intro, primaryTitle, secondaryTitle ?? '', pushSummary ?? ''].some((s) => RAW_PHONE_RE.test(s))) {
+      throw new ChatError(400, 'Thẻ thông báo ZBS không được chứa số điện thoại đầy đủ.');
+    }
+    if (!Array.isArray(obj.rows) || obj.rows.length === 0 || obj.rows.length > 5) {
+      throw new ChatError(400, 'Thẻ thông báo ZBS chỉ cho phép tối đa 5 dòng nhãn và số (S6.2).');
+    }
+    const rows: ZbsCardRow[] = obj.rows.map((item) => {
+      if (!item || typeof item !== 'object') throw new ChatError(400, 'Dòng thẻ ZBS không hợp lệ.');
+      const r = item as Record<string, unknown>;
+      const label = str(r.label).slice(0, 60);
+      const value = str(r.value).slice(0, 100);
+      if (!label || !value) throw new ChatError(400, 'Dòng thẻ ZBS thiếu nhãn hoặc giá trị.');
+      if (RAW_PHONE_RE.test(label) || RAW_PHONE_RE.test(value)) {
+        throw new ChatError(400, 'Số điện thoại trên thẻ ZBS bắt buộc phải che giữa.');
+      }
+      return {
+        label,
+        value,
+        ...(r.alert === true ? { alert: true } : {}),
+        ...(r.sensitive === true ? { sensitive: true } : {}),
+      };
+    });
+    const payload: ZbsCardPayload = {
+      senderTag,
+      title,
+      intro,
+      rows,
+      primaryTitle,
+      primaryAction,
+      ...(secondaryTitle ? { secondaryTitle } : {}),
+      ...(secondaryAction ? { secondaryAction } : {}),
+      ...(pushSummary ? { pushSummary } : {}),
+    };
+    return { kind: 'zbs', payload, searchLine: `zbs ${title} ${intro} ${rows.map((r) => `${r.label} ${r.value}`).join(' ')}` };
+  }
+
+  const allowed = kind === 'khach' ? KHACH_KEYS : DON_KEYS;
+  for (const k of Object.keys(obj)) {
+    if (!allowed.has(k)) throw new ChatError(400, `Trường không được phép trong thẻ ${kind}: ${k}.`);
+    const v = obj[k];
+    if (v !== undefined && v !== null && typeof v !== 'string') throw new ChatError(400, `Trường ${k} phải là chuỗi.`);
+    if (typeof v === 'string') {
+      if (k === 'ref') {
+        if (/^\+?[\d\s().-]{9,15}$/.test(v.trim())) throw new ChatError(400, 'Không được đưa số điện thoại thật vào mã tham chiếu.');
+      } else if (RAW_PHONE_RE.test(v)) {
+        throw new ChatError(400, 'Máy chủ chat không lưu số điện thoại đầy đủ trong thẻ.');
+      }
+    }
+  }
+  if (kind === 'khach') {
+    const ref = str(obj.ref).slice(0, 400);
+    const posId = str(obj.posId).slice(0, 40);
+    const name = str(obj.name).slice(0, 120);
+    const maskedPhone = str(obj.maskedPhone).slice(0, 32);
+    const posName = typeof obj.posName === 'string' ? obj.posName.trim().slice(0, 80) : undefined;
+    const summary = typeof obj.summary === 'string' ? obj.summary.trim().slice(0, 240) : undefined;
+    if (!ref || !posId || !name || !maskedPhone) throw new ChatError(400, 'Thẻ khách thiếu thông tin bắt buộc.');
+    if (/\d{7,}/.test(maskedPhone.replace(/\D/g, '')) && !/[•*xX]/.test(maskedPhone)) {
+      throw new ChatError(400, 'Số điện thoại trên thẻ khách bắt buộc phải che giữa.');
+    }
+    const payload: CustomerCardPayload = { ref, posId, name, maskedPhone, ...(posName ? { posName } : {}), ...(summary ? { summary } : {}) };
+    return { kind: 'khach', payload, searchLine: `khach ${name} ${maskedPhone} ${posName ?? posId}` };
+  }
+  const orderId = str(obj.orderId).replace(/^#/, '').slice(0, 60);
+  const posId = str(obj.posId).slice(0, 40);
+  const id = typeof obj.id === 'string' ? obj.id.trim().slice(0, 100) : undefined;
+  const posName = typeof obj.posName === 'string' ? obj.posName.trim().slice(0, 80) : undefined;
+  const statusName = typeof obj.statusName === 'string' ? obj.statusName.trim().slice(0, 60) : undefined;
+  if (!orderId || !posId) throw new ChatError(400, 'Thẻ đơn thiếu mã đơn hoặc POS.');
+  if (RAW_PHONE_RE.test(orderId)) throw new ChatError(400, 'Mã đơn không hợp lệ.');
+  const payload: OrderCardPayload = { orderId, posId, ...(id ? { id } : {}), ...(posName ? { posName } : {}), ...(statusName ? { statusName } : {}) };
+  return { kind: 'don', payload, searchLine: `don ${orderId} ${posName ?? posId} ${statusName ?? ''}` };
+}
 export type LinkInfo = { url: string; muc: 'quen' | 'la' };
 export type ScanVerdict = 'ok' | 'xau' | 'nghi';
 /** Bị chặn ảnh từng này lần trong một ngày (giờ VN) thì tự khoá gửi ảnh (anh 12/12/2026). */
@@ -311,16 +430,35 @@ export class Kho {
   }
 
   // ---------- tin ----------
-  private insertMessage(roomId: string, from: string, clientId: string, text: string | null, fileId: string | null, replyTo: string | null, extra: { moderation?: string | null; links?: LinkInfo[] } = {}) {
+  private insertMessage(
+    roomId: string,
+    from: string,
+    clientId: string,
+    text: string | null,
+    fileId: string | null,
+    replyTo: string | null,
+    extra: { moderation?: string | null; links?: LinkInfo[]; kind?: MessageKind; payload?: CardPayload | null; searchLine?: string } = {},
+  ) {
     const id = newId('m', this.clock());
-    this.run('INSERT INTO messages (id,room_id,client_id,from_uid,at,text,file_id,reply_to,moderation,links) VALUES (?,?,?,?,?,?,?,?,?,?)', id, roomId, clientId, from, this.now(), text, fileId, replyTo,
-      extra.moderation ?? null, extra.links?.length ? JSON.stringify(extra.links) : null);
-    if (text && extra.moderation !== 'chan') this.run('INSERT INTO messages_fts (msg_id,room_id,text) VALUES (?,?,?)', id, roomId, text);
+    const kind: MessageKind = extra.kind ?? 'text';
+    const payloadJson = extra.payload ? JSON.stringify(extra.payload) : null;
+    this.run(
+      'INSERT INTO messages (id,room_id,client_id,from_uid,at,text,file_id,reply_to,moderation,links,kind,payload) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+      id, roomId, clientId, from, this.now(), text, fileId, replyTo,
+      extra.moderation ?? null, extra.links?.length ? JSON.stringify(extra.links) : null, kind, payloadJson,
+    );
+    const ftsText = [text ?? '', extra.searchLine ?? ''].filter(Boolean).join(' ').trim();
+    if (ftsText && extra.moderation !== 'chan') this.run('INSERT INTO messages_fts (msg_id,room_id,text) VALUES (?,?,?)', id, roomId, ftsText);
     return id;
   }
 
   /** Gửi tin. Trùng clientId của cùng người → trả tin cũ (created=false), không nhân đôi. */
-  postMessage(roomId: string, uid: string, input: { clientId?: unknown; text?: unknown; fileId?: unknown; replyTo?: unknown }, links: LinkInfo[] = []): { message: Message; created: boolean } {
+  postMessage(
+    roomId: string,
+    uid: string,
+    input: { clientId?: unknown; text?: unknown; fileId?: unknown; replyTo?: unknown; kind?: unknown; payload?: unknown },
+    links: LinkInfo[] = [],
+  ): { message: Message; created: boolean } {
     const clientId = typeof input.clientId === 'string' ? input.clientId.trim().slice(0, 64) : '';
     if (!clientId) throw new ChatError(400, 'Thiếu clientId.');
     const dup = this.get<{ id: string; room_id: string }>('SELECT id,room_id FROM messages WHERE from_uid=? AND client_id=?', uid, clientId);
@@ -331,7 +469,11 @@ export class Kho {
     if (me?.chat_locked_until && me.chat_locked_until > this.now()) throw new ChatError(403, 'Tài khoản đang bị tạm khoá nhắn tin.');
     const text = typeof input.text === 'string' ? input.text.replace(/\r\n/g, '\n').trim() : '';
     const fileId = typeof input.fileId === 'string' && input.fileId ? input.fileId : null;
-    if (!text && !fileId) throw new ChatError(400, 'Tin trống.');
+    const cardCheck = validateCardPayload(input.kind, input.payload);
+    if (cardCheck.kind !== 'text' && RAW_PHONE_RE.test(text)) {
+      throw new ChatError(400, 'Lời nhắn kèm thẻ không được chứa số điện thoại đầy đủ.');
+    }
+    if (!text && !fileId && cardCheck.kind === 'text') throw new ChatError(400, 'Tin trống.');
     if (text.length > MAX_TEXT) throw new ChatError(413, `Tin dài quá ${MAX_TEXT} ký tự.`);
     if (room.kind === 'rieng') {
       const other = this.memberUids(roomId).find((u) => u !== uid);
@@ -350,7 +492,13 @@ export class Kho {
     const replyTo = typeof input.replyTo === 'string' && input.replyTo ? input.replyTo : null;
     if (replyTo && !this.get('SELECT 1 AS x FROM messages WHERE id=? AND room_id=?', replyTo, roomId)) throw new ChatError(400, 'Tin trích dẫn không có trong cuộc trò chuyện này.');
     const id = this.tx(() => {
-      const id = this.insertMessage(roomId, uid, clientId, text || null, fileId, replyTo, { moderation, links });
+      const id = this.insertMessage(roomId, uid, clientId, text || null, fileId, replyTo, {
+        moderation,
+        links,
+        kind: cardCheck.kind,
+        payload: cardCheck.payload,
+        searchLine: cardCheck.searchLine,
+      });
       if (fileId) this.run('UPDATE files SET used=1 WHERE id=?', fileId);
       // Tin bị chặn: người khác không thấy, không đổi tin cuối của phòng.
       if (moderation !== 'chan') this.run('UPDATE rooms SET last_msg_id=? WHERE id=?', id, roomId);
@@ -374,6 +522,12 @@ export class Kho {
     if (!recalled && !hidden) {
       if (r.links) { try { msg.links = JSON.parse(String(r.links)) as LinkInfo[]; } catch { /* bỏ qua */ } }
       if (r.text) msg.text = String(r.text);
+      if ((r.kind === 'khach' || r.kind === 'don' || r.kind === 'zbs') && r.payload) {
+        try {
+          msg.kind = r.kind;
+          msg.payload = JSON.parse(String(r.payload)) as CardPayload;
+        } catch { /* bỏ qua */ }
+      }
       if (r.file_id && r.f_name) msg.file = { fileId: String(r.file_id), name: String(r.f_name), size: Number(r.f_size), mime: String(r.f_mime), ...(r.f_w ? { width: Number(r.f_w), height: Number(r.f_h) } : {}) };
       for (const x of this.all<{ uid: string; emoji: string }>('SELECT uid,emoji FROM reactions WHERE msg_id=? ORDER BY at', msg.id)) (msg.reactions[x.emoji] ??= []).push(x.uid);
     }
@@ -465,7 +619,7 @@ export class Kho {
   /** Thu hồi (người gửi) hoặc xoá theo báo cáo (chủ hệ thống): bỏ chữ khỏi chỉ mục tìm, bỏ cảm xúc, bỏ ghim. */
   private wipe(msgId: string, admin: boolean) {
     this.tx(() => {
-      this.run(`UPDATE messages SET recalled_at=?, text=NULL ${admin ? ', removed_by_admin=1' : ''} WHERE id=?`, this.now(), msgId);
+      this.run(`UPDATE messages SET recalled_at=?, text=NULL, kind='text', payload=NULL ${admin ? ', removed_by_admin=1' : ''} WHERE id=?`, this.now(), msgId);
       this.run('DELETE FROM messages_fts WHERE msg_id=?', msgId);
       this.run('DELETE FROM reactions WHERE msg_id=?', msgId);
       this.run('DELETE FROM pins WHERE msg_id=?', msgId);
@@ -483,13 +637,46 @@ export class Kho {
     } else this.run('DELETE FROM pins WHERE room_id=? AND msg_id=?', r.room_id, msgId);
     return r.room_id;
   }
-  search(uid: string, q: string, roomId?: string | null) {
+  search(uid: string, q: string, roomId?: string | null, kindFilter?: string | null) {
+    const validKind = kindFilter === 'khach' || kindFilter === 'don' ? kindFilter : null;
     const words = q.trim().split(/\s+/).filter(Boolean).slice(0, 8);
-    if (!words.length) return [];
+    if (!words.length) {
+      if (!validKind) return [];
+      const rows = this.all<{ id: string }>(
+        `SELECT m.id FROM messages m JOIN room_members rm ON rm.room_id=m.room_id AND rm.uid=?
+         WHERE m.kind=? AND m.recalled_at IS NULL AND m.removed_by_admin=0 ${roomId ? 'AND m.room_id=?' : ''}
+         ORDER BY m.id DESC LIMIT ?`,
+        ...(roomId ? [uid, validKind, roomId, PAGE] : [uid, validKind, PAGE]),
+      );
+      return rows.map((r) => this.message(r.id, uid)).filter((m): m is Message => !!m && !m.recalled);
+    }
     const match = words.map((w, i) => `"${w.replace(/"/g, '""')}"${i === words.length - 1 ? '*' : ''}`).join(' ');
-    const rows = this.all<{ msg_id: string }>(`SELECT f.msg_id FROM messages_fts f JOIN room_members rm ON rm.room_id=f.room_id AND rm.uid=?
-      WHERE messages_fts MATCH ? ${roomId ? 'AND f.room_id=?' : ''} ORDER BY f.msg_id DESC LIMIT ?`, ...(roomId ? [uid, match, roomId, PAGE] : [uid, match, PAGE]));
-    return rows.map((r) => this.message(r.msg_id)).filter((m): m is Message => !!m && !m.recalled);
+    const args: SQLInputValue[] = [uid];
+    if (validKind) args.push(validKind);
+    args.push(match);
+    if (roomId) args.push(roomId);
+    args.push(PAGE);
+    const rows = this.all<{ msg_id: string }>(
+      `SELECT f.msg_id FROM messages_fts f JOIN room_members rm ON rm.room_id=f.room_id AND rm.uid=?
+       ${validKind ? 'JOIN messages m ON m.id=f.msg_id AND m.kind=?' : ''}
+       WHERE messages_fts MATCH ? ${roomId ? 'AND f.room_id=?' : ''} ORDER BY f.msg_id DESC LIMIT ?`,
+      ...args,
+    );
+    return rows.map((r) => this.message(r.msg_id, uid)).filter((m): m is Message => !!m && !m.recalled);
+  }
+
+  /** Kho Ảnh, File, Link của một phòng (/api/phong/:id/tep). */
+  roomMedia(roomId: string, uid: string) {
+    this.requireMember(roomId, uid);
+    const rows = this.all<Row>(
+      `SELECT m.id,m.from_uid,m.at,m.text,m.links,m.file_id,f.name AS f_name,f.size AS f_size,f.mime AS f_mime,f.width AS f_w,f.height AS f_h
+       FROM messages m LEFT JOIN files f ON f.id=m.file_id
+       WHERE m.room_id=? AND m.recalled_at IS NULL AND m.removed_by_admin=0 AND (m.moderation IS NOT 'chan' OR m.from_uid=?)
+         AND (m.file_id IS NOT NULL OR m.links IS NOT NULL)
+       ORDER BY m.id DESC LIMIT 200`,
+      roomId, uid,
+    );
+    return rows.map((r) => this.view(r, uid));
   }
 
   // ---------- tệp (C5) ----------

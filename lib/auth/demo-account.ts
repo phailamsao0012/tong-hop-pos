@@ -38,10 +38,20 @@ export const DEMO_APP_PREFIXES = [
   '/api/teams',
   '/api/marketing-teams',
   '/api/marketing/analytics',
+  '/api/marketing/trend',
+  '/api/marketing/cross',
   '/api/targets', // KPI tháng
   '/api/kpi2',
   '/api/sync/pos', // GET: danh sách POS + lần đồng bộ
   '/api/app/modules',
+  '/api/app/khach-tim',
+  '/api/app/khach-the',
+  '/api/app/don-the',
+  '/api/app/don-chi-tiet',
+  '/api/app/van-don-s3',
+  '/api/app/cskh-s2',
+  '/api/app/cuoc-goi-nv',
+  '/api/app/ca-nhan',
   '/api/sat/hr/overview', // nhân sự (bản giả bên số ảo)
   '/api/sat/hr/org',
   '/api/sat/hr/people',

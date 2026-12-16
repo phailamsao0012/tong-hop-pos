@@ -15,7 +15,8 @@ export function ensureChatSchema(db: DatabaseSync) {
   CREATE INDEX IF NOT EXISTS idx_room_members_uid ON room_members (uid);
   CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY NOT NULL, room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
     client_id TEXT NOT NULL, from_uid TEXT NOT NULL, at TEXT NOT NULL, text TEXT, file_id TEXT, reply_to TEXT,
-    recalled_at TEXT, removed_by_admin INTEGER NOT NULL DEFAULT 0, moderation TEXT, links TEXT, UNIQUE (from_uid, client_id));
+    recalled_at TEXT, removed_by_admin INTEGER NOT NULL DEFAULT 0, moderation TEXT, links TEXT,
+    kind TEXT NOT NULL DEFAULT 'text', payload TEXT, UNIQUE (from_uid, client_id));
   CREATE INDEX IF NOT EXISTS idx_messages_moderation ON messages (moderation) WHERE moderation IS NOT NULL;
   CREATE INDEX IF NOT EXISTS idx_messages_room ON messages (room_id, id);
   CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(msg_id UNINDEXED, room_id UNINDEXED, text, tokenize='unicode61 remove_diacritics 2');
@@ -40,4 +41,8 @@ export function ensureChatSchema(db: DatabaseSync) {
     UNIQUE (msg_id, reporter_uid));
   CREATE TABLE IF NOT EXISTS rules_accepts (uid TEXT NOT NULL, version TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (uid, version));
   CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);`);
+  const msgCols = new Set((db.prepare('PRAGMA table_info(messages)').all() as { name: string }[]).map((c) => c.name));
+  if (!msgCols.has('kind')) db.exec("ALTER TABLE messages ADD COLUMN kind TEXT NOT NULL DEFAULT 'text'");
+  if (!msgCols.has('payload')) db.exec('ALTER TABLE messages ADD COLUMN payload TEXT');
+  db.exec("CREATE INDEX IF NOT EXISTS idx_messages_kind ON messages (kind) WHERE kind <> 'text'");
 }
