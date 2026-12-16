@@ -40,7 +40,8 @@ Anh và sếp sẽ thấy:
 - Cloudflare: không deploy, không đụng `wrangler*.json*`, `.github/workflows/*`. Web chạy trên máy PC của công ty.
 - Các nhánh `main` và `claude/project-thread-3ujeoc`: không đẩy, không mở PR vào.
 - Ảnh Zalo báo cáo (`lib/zalo/*`): không đổi trong plan này.
-- Không ghi ngược lên Pancake ở bản đầu (xem câu hỏi Q2).
+- Ghi ngược lên Pancake chỉ làm ở bước B6, đúng cách ở mục 4.6. Không sửa hay xoá ghi chú cũ trên Pancake.
+- Nhật ký cuộc gọi **không tính KPI** (anh 16/12). Không đưa vào lương, KPI, ảnh Zalo.
 
 ## 3. Hiện trạng (đọc ở commit `ff911508`)
 
@@ -85,6 +86,12 @@ INDEX (pos_id, phone)
 
 Ước tải: 40 người, khoảng 60 cuộc mỗi người mỗi ngày, ra khoảng 2.400 dòng/ngày, 72.000 dòng/tháng. Nhỏ hơn bảng `customer_notes` hiện có, không đáng kể.
 
+Thêm vào `call_logs` (anh 16/12):
+- `kenh` TEXT NOT NULL CHECK IN ('sim','zalo'): gọi bằng sim hay Zalo.
+- `nguon` TEXT NOT NULL DEFAULT 'tay' CHECK IN ('tay','android'): ghi tay hay app Android tự lấy (đợt 2).
+- `thoi_luong_giay` INTEGER NULL: chỉ có khi `nguon='android'`.
+- `pancake_note_status` TEXT NULL ('cho','da_ghi','loi'), `pancake_note_tries` INTEGER DEFAULT 0, `pancake_note_at` INTEGER NULL: trạng thái ghi ngược (B6).
+
 ### 4.2 `lib/` (logic, không import React)
 
 - `lib/calls/call-log.ts`:
@@ -123,17 +130,28 @@ Theo skill UI/UX của dự án: xanh lá chủ đạo, gọn, không thanh kéo
 
 1. **Nút "Ghi cuộc gọi"**: nút nổi góc dưới phải ở mọi trang CSKH. Trên máy tính thì nằm ở đầu trang Cuộc gọi. Bấm vào mở khung (sheet trên điện thoại, hộp thoại trên máy tính) gồm:
    - ô tìm khách: gõ số hoặc 4 số cuối, hiện gợi ý (tên, POS, người cầm);
+   - chọn kênh gọi: **Sim** · **Zalo** (mặc định lần chọn trước; anh 16/12: nhân viên gọi cả Zalo);
    - 6 nút kết quả to, bấm 1 lần: Nghe máy · Không nghe máy · Thuê bao · Sai số · Hẹn gọi lại · Từ chối;
    - ô nội dung, 1–3 dòng, có 6 câu mẫu bấm chèn nhanh (anh duyệt câu mẫu);
    - khi chọn "Hẹn gọi lại" thì hiện chọn giờ: 30 phút · 2 giờ · Mai sáng · Chọn giờ;
    - nút Lưu. Lưu xong hiện thông báo nhỏ "Đã ghi 10:42" kèm nút Hoàn tác (10 giây). Khung giữ mở để ghi cuộc tiếp.
 2. **Trang Cuộc gọi CSKH** (`app/calls-view.tsx`):
-   - thêm công tắc nguồn số "Nhật ký web | Ghi chú Pancake", mặc định Nhật ký web sau khi anh duyệt (xem Q3);
+   - thêm công tắc nguồn số "Nhật ký web | Ghi chú Pancake", mặc định Nhật ký web (dùng để xem nhân viên gọi thế nào trong ngày, không tính KPI);
    - bảng "Theo nhân viên" thêm cột "Ghi trên web" cạnh số cũ trong thời gian chuyển đổi;
    - khung Lịch sử hiện cả hai loại, có nhãn nguồn.
 3. **Hồ sơ khách** (khung chi tiết khách đang có): thêm mục "Cuộc gọi" theo dòng thời gian.
 4. **"Hẹn gọi lại hôm nay"**: một danh sách nhỏ ở đầu trang CSKH của chính người đó, gồm các khách đã hẹn tới giờ gọi. Chỉ hiện, không gửi Zalo.
 5. Có đủ trạng thái: đang tải, trống, lỗi mạng (có nút thử lại, giữ nội dung đã gõ).
+
+### 4.6 Ghi ngược lên Pancake (bước B6, anh ok 16/12)
+
+- Pancake Open API có `POST /shops/{SHOP_ID}/customers/{CUSTOMER_ID}/create_note` (bản lưu `docs/pancake-openapi.json`), thân `{message, order_id?}`. Lệnh này **không có ô người ghi**: ghi chú đứng tên tài khoản giữ khoá API.
+- Vì vậy **người ghi thật lấy ở web** (tài khoản đăng nhập + giờ máy chủ), không lấy ở Pancake.
+- Nội dung gửi lên: `[Web · <mã NV>] <Kết quả> (<Sim|Zalo>): <nội dung>`. Ví dụ: `[Web · NV160] Hẹn gọi lại (Sim): khách hẹn chiều`. Không đưa số điện thoại vào nội dung.
+- Gửi qua hàng chờ, không chặn lúc lưu: lưu web xong là xong; máy PC gửi dần, lỗi thì thử lại tối đa 5 lần, quá thì `loi` và hiện trong trang quản trị. Chỉ gửi khi bản ghi có `customer_id`. Bản ghi bị xoá trong 10 phút đầu thì không gửi (đợi hết 10 phút mới gửi).
+- Đếm ghi chú Pancake (`lib/reports/calls-rules.ts`): **bỏ qua ghi chú bắt đầu bằng `[Web`**, để không đếm trùng và không cộng nhầm cho chủ khoá API. Đây là thay đổi duy nhất được phép ở luật đếm cũ; phải có test.
+- Số "cuộc gọi" trên trang = nhật ký web + ghi chú Pancake gõ tay (không có `[Web`). Không có cuộc nào bị đếm 2 lần.
+- Có công tắc bật/tắt ghi ngược theo từng POS (mặc định TẮT), chủ hệ thống bật. Chạy thử 1 POS trước.
 
 ### 4.5 Test (`tests/*.test.ts`, node:test)
 
@@ -154,6 +172,8 @@ Theo skill UI/UX của dự án: xanh lá chủ đạo, gọn, không thanh kéo
 | B3 | `codex/call-log-ui` | Nút và khung "Ghi cuộc gọi" (điện thoại + máy tính), hẹn gọi lại | Ảnh trước/sau ở 390px và 1440px |
 | B4 | `codex/call-log-bao-cao` | Trang Cuộc gọi: công tắc nguồn, cột "Ghi trên web", Lịch sử 2 nguồn; hồ sơ khách | Số Pancake cũ không đổi (test) |
 | B5 | `codex/call-log-goi-y` | Câu mẫu, danh sách hẹn gọi lại hôm nay | Ảnh trước/sau |
+| B6 | `codex/call-log-pancake` | Ghi ngược lên Pancake theo 4.6: hàng chờ, thử lại, công tắc theo POS, bỏ `[Web` khi đếm | Test: không đếm trùng, nội dung đúng mẫu, lỗi thì thử lại; chạy thử bằng Pancake giả trong demo |
+| B7 (đợt 2) | `codex/call-log-android` | App Android tự đọc nhật ký cuộc gọi sim, chỉ số là khách POS, gửi lên web với `nguon='android'` | Kế hoạch riêng, làm sau khi đợt 1 chạy ổn |
 
 Mỗi bước đều chạy đủ 4 lệnh: `pnpm typecheck`, `pnpm test`, `pnpm lint` (không thêm lỗi lint mới), `pnpm build`. Bước sau làm trên nền bước trước.
 
@@ -180,17 +200,17 @@ Luật ảnh và dữ liệu:
 
 Đầu não (Claude) kiểm mỗi bàn giao một lần. Đạt thì gửi anh xem. Anh ok thì máy PC mới đưa lên web thật, ngoài giờ gửi báo cáo (8h, 10h, 12h, 15h, 17h, 22h).
 
-## 7. Câu hỏi chờ anh trả lời (đề xuất sẵn)
+## 7. Anh đã trả lời (16/12/2026, 14h09)
 
-- **Q1. Nhân viên CSKH đã có tài khoản web hết chưa?** Muốn ghi trên web thì mỗi người cần 1 tài khoản. Đề xuất: Đầu não lập danh sách ai chưa có, anh hoặc HR cấp. Tài khoản CSKH chỉ thấy trang CSKH theo quyền đang có.
-- **Q2. Có cần ghi ngược nội dung lên Pancake không?** Đề xuất: **chưa**. Bản đầu chỉ lưu trên web. Ghi ngược phải dùng API ghi của Pancake, chưa thử, dễ lỗi giới hạn gọi. Làm ở đợt sau nếu anh muốn.
-- **Q3. Khi nào tính KPI cuộc gọi theo nhật ký web thay ghi chú Pancake?** Đề xuất: chạy song song 2 tuần, có cả 2 cột. Sau đó anh chọn ngày đổi.
-- **Q4. Bắt buộc ghi trên web hay vẫn cho ghi trên Pancake?** Đề xuất: bắt buộc ghi trên web từ ngày anh chọn. Ghi chú Pancake vẫn đọc như cũ để so.
-- **Q5. Có cho sửa giờ cuộc gọi không?** Đề xuất: **không**. Giờ là lúc bấm Lưu. Ghi muộn thì vẫn ghi, nhưng hiện nhãn "ghi sau" nếu chọn "gọi lúc" sớm hơn quá 15 phút (tuỳ chọn, chỉ để soi).
-
-- **Q6. Đợt 2: app Android tự ghi cuộc gọi?** Nhân viên gọi bằng sim riêng. Nếu máy là Android, một app nhỏ (cài file APK, quyền đọc nhật ký cuộc gọi) có thể tự lấy giờ gọi và thời lượng của **những số là khách trên POS**, rồi gửi lên web. Số khác bỏ qua, không gửi. Đó là số cuộc gọi thật, có thời lượng.
-  - iPhone không cho app đọc nhật ký cuộc gọi, nên người dùng iPhone vẫn ghi tay.
-  - Đề xuất: làm đợt 1 (ghi tay) trước, đợt 2 làm sau khi anh hỏi nhân viên dùng Android hay iPhone và đồng ý cho cài app.
+- **Q1. Tài khoản web:** nhân viên CSKH **sẽ có** tài khoản. Đầu não lập danh sách ai chưa có để cấp trước ngày lên.
+- **Q2. Ghi ngược lên Pancake:** **có**, theo mục 4.6 (bước B6), đứng tên `[Web · <mã NV>]`.
+- **Q3. KPI:** **không tính KPI.** Nhật ký chỉ để xem mọi người gọi thế nào trong ngày.
+- **Q4. Bắt buộc:** **bắt buộc ghi trên app hoặc web** (trang `/ghi-cuoc-goi` cài lên điện thoại như app, hoặc trên máy tính) từ ngày lên.
+- **Q5. Sửa giờ cuộc gọi:** **không.** Giờ là lúc bấm Lưu.
+- **Q6. App Android tự ghi:** **ok nếu làm được** (đợt 2, bước B7).
+  - Nhật ký cuộc gọi của Android **chỉ có cuộc gọi sim**. Cuộc gọi Zalo nằm trong app Zalo, Android không cho app khác đọc, nên **cuộc Zalo vẫn ghi tay** (chọn kênh Zalo).
+  - iPhone không cho đọc nhật ký cuộc gọi, người dùng iPhone ghi tay cả hai kênh.
+  - App chỉ gửi cuộc gọi tới số là khách trên POS; số khác bỏ, không gửi.
 
 ## 8. Rủi ro
 
