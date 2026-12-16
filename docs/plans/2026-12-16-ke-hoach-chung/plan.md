@@ -8,7 +8,7 @@ Luật: mọi việc anh nhắn từ 16/12 được thêm vào file này thành 
 | Phần | Việc | Trạng thái |
 |---|---|---|
 | A | Ghi cuộc gọi CSKH trên điện thoại (app/web), ghi ngược Pancake, app Android đợt 2 | Anh ok 16/12 14h09; giao bên ngoài |
-| B | Chat trong app giống Zalo (bản mẫu Z1–Z14) + Z15 thẻ khách | Chờ anh "ok plan chung" |
+| B | Chat trong app giống Zalo (bản mẫu Z1–Z14) + Z15 thẻ khách | **BỎ** giao diện chat giống Zalo (anh 16/12 14h31 "chat zalo bỏ nhé"). Z15 thẻ khách: chờ anh chọn giữ (gắn vào chat v3) hay bỏ |
 | C | App iPhone: chọn bản gốc (bản tổ hay v3 fintech) + sửa 44 lỗi v3 | Chờ anh chọn |
 | D | Chỗ nối giữa các phần | Đi cùng A và B |
 | E | Việc anh nhắn thêm | Thêm dần |
@@ -267,6 +267,8 @@ Liên hệ trong dự án: mọi câu hỏi gửi qua anh Vũ. Bên nhận khôn
 ---
 
 # B. Chat trong app giống Zalo (bản 3) + Z15
+
+> **ĐÃ BỎ 16/12 14h31** (anh: "chat zalo bỏ nhé, m làm xấu quá"). Không làm phần giao diện dưới đây. Riêng Z15 chờ anh quyết; nếu giữ thì gắn vào chat của bản v3, không đổi giao diện chat v3.
 
 Nguồn: nhánh `claude/project-thread-avd7td` commit ccfc42c8, `docs/plans/2026-12-15-chat-giong-zalo/plan.md` (Tổ app iOS).
 
