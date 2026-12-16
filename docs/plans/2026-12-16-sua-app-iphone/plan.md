@@ -58,7 +58,7 @@ Sheet tham khảo anh gửi trước đây chưa tìm lại được; tạm làm
 - Không đổi API web.
 - Kiểm: mở 10 đơn ở đủ trạng thái (mới, đã xác nhận, đang giao, hoàn, huỷ), đơn nào cũng ra chi tiết.
 
-## S5. Bảng KPI theo người (anh 16/12 17h25) — CHỜ ANH OK
+## S5. Bảng KPI theo người (anh ok 16/12 17h27)
 - Hình thử: Artifact DaA79X7gm1doV45w6oFKfW.
 - Mỗi người một hàng 2 tầng: tầng trên là số thứ tự, mã NV, tên (1 dòng, dài thì cắt "…"), số đã đạt bên phải; tầng dưới là thanh xanh đã đạt so với KPI tháng, có vạch đứng "KPI thực tế" tới hôm nay, chữ nhỏ "% KPI tháng" và "KPI … tr".
 - Không còn kéo ngang. Chỉ đỏ chữ khi chậm hơn KPI thực tế. Chưa chia KPI thì ghi "Chưa chia KPI", thanh để trống.
