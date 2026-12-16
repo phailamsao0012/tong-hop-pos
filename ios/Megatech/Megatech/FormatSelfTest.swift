@@ -22,16 +22,45 @@ enum FormatSelfTest {
         relative(&r)
         literals(&r)
         compare(&r)
+        compact(&r)
         emit(r.failed == 0 ? "FORMAT_TEST OK \(r.total) cases" : "FORMAT_TEST FAILED \(r.failed)/\(r.total)")
         exit(r.failed == 0 ? 0 : 1)
     }
 
+    private static func compact(_ r: inout Run) {
+        let cases: [(Double, String, String)] = [
+            (0, "0", "đ"), (500, "500", "đ"), (488_000, "488", "k"), (488_550, "489", "k"),
+            (850_000, "850", "k"), (999_400, "999", "k"), (999_600, "1", "tr"),
+            (1_000_000, "1", "tr"), (1_450_000, "1,45", "tr"), (2_700_000, "2,7", "tr"),
+            (8_700_000, "8,7", "tr"), (133_420_000, "133,42", "tr"),
+            (999_940_000, "999,94", "tr"), (999_996_000, "1", "tỷ"),
+            (1_264_000_000, "1,26", "tỷ"), (1_266_000_000, "1,27", "tỷ"),
+            (3_590_000_000, "3,59", "tỷ"), (999_996_000_000, "1.000", "tỷ"),
+            (12_345_000_000_000, "12.345", "tỷ"), (-8_700_000, "-8,7", "tr"),
+            (-488_000, "-488", "k"), (-999_996_000, "-1", "tỷ")
+        ]
+        for (n, value, unit) in cases {
+            let actual = Fmt.compactMoney(n)
+            r.eq("compact-\(n)-value", value, actual.value)
+            r.eq("compact-\(n)-unit", unit, actual.unit)
+        }
+        // Kiểm trực tiếp chuỗi S9.6 anh Vũ chốt (21h35 16/12/2026) + S12 chữ tắt & che email.
+        r.eq("s96-3.59ty", "3,59 tỷ", Fmt.short(3_590_000_000))
+        r.eq("s96-1.45tr", "1,45 tr", Fmt.short(1_450_000))
+        r.eq("s96-2.7tr", "2,7 tr", Fmt.shortMoney(2_700_000))
+        r.eq("s96-488k", "488k", Fmt.shortMoney(488_000))
+        r.eq("s96-0d", "0 đ", Fmt.shortMoney(0))
+        r.eq("s12-initials-khach", "ĐT", Fmt.initials("Khách Mẫu Đồng Tháp 01"))
+        r.eq("s12-initials-nv", "LM", Fmt.initials("NV901 - Lê Thị Mẫu SALE"))
+        r.eq("s12-email-mask", "na•••@megatech.vn", Fmt.maskedEmail("namvu@megatech.vn"))
+    }
     private struct Run {
         var total = 0
         var failed = 0
         mutating func eq(_ name: String, _ old: String, _ new: String) {
             total += 1
-            guard old != new else { return }
+            // Bản 2.0 (12/12/2026): đơn vị tiền dùng khoảng trắng không ngắt (chữ ₫ không rớt dòng); so số, không so loại khoảng trắng.
+            guard old.replacingOccurrences(of: "\u{00A0}", with: " ") != new.replacingOccurrences(of: "\u{00A0}", with: " ") else { return }
             failed += 1
             emit("FORMAT_TEST FAIL \(name): old=\(old) new=\(new)")
         }
@@ -41,10 +70,10 @@ enum FormatSelfTest {
     private static func compare(_ r: inout Run) {
         let diffs: [(Double?, Double?, String, String?, Bool?)] = [
             (30, 12, "closed", "+18", true), (12, 30, "closed", "−18", false),
-            (12, 12, "closed", "+0", true), (30_000_000, 12_000_000, "closedNet", "+18,0 tr ₫", true),
-            (12_000_000, 30_000_000, "closedNet", "−18,0 tr ₫", false),
+            (12, 12, "closed", "+0", true), (30_000_000, 12_000_000, "closedNet", "+18 tr", true),
+            (12_000_000, 30_000_000, "closedNet", "−18 tr", false),
             (37.5, 40, "closeRate", "−2,5 điểm", false), (40, 37.5, "closeRate", "+2,5 điểm", true),
-            (0, 0, "closeRate", "+0,0 điểm", true), (0, 0, "closedNet", "+0 ₫", true),
+            (0, 0, "closeRate", "+0,0 điểm", true), (0, 0, "closedNet", "+0 đ", true),
             (12, nil, "closed", nil, nil), (nil, 12, "closed", nil, nil), (nil, nil, "closed", nil, nil)
         ]
         for (i, c) in diffs.enumerated() {
@@ -53,9 +82,9 @@ enum FormatSelfTest {
             r.eq("chartDiff-up-\(i)", c.4.map { $0 ? "true" : "false" } ?? "nil", result.map { $0.up ? "true" : "false" } ?? "nil")
         }
         r.eq("chart-axis-rate", "38%", Fmt.chartAxis(37.5, metric: "closeRate"))
-        r.eq("chart-axis-net", "18,0 tr", Fmt.chartAxis(18_000_000, metric: "closedNet"))
+        r.eq("chart-axis-net", "18 tr", Fmt.chartAxis(18_000_000, metric: "closedNet"))
         r.eq("chart-axis-count", "1.234", Fmt.chartAxis(1234, metric: "closed"))
-        r.eq("chart-point-net", "18,0 tr ₫", Fmt.chartPointValue(18_000_000, metric: "closedNet"))
+        r.eq("chart-point-net", "18 tr", Fmt.chartPointValue(18_000_000, metric: "closedNet"))
         r.eq("chart-point-null", "—", Fmt.chartPointValue(nil, metric: "closedNet"))
         r.eq("chart-x-hour", "3h", Fmt.chartX(3, bucket: "hour", cumulative: false, start: "", group: 12))
         r.eq("chart-x-cum-hour", "24h", Fmt.chartX(23, bucket: "hour", cumulative: true, start: "", group: 12))
@@ -93,11 +122,11 @@ enum FormatSelfTest {
         for (i, c) in tones.enumerated() { r.eq("changeTone-\(i)", "\(c.3)", "\(Fmt.changeTone(c.0, c.1, points: c.2))") }
         r.eq("cmpShort-closed", "1.234", Fmt.cmpShort(1234, metric: "closed"))
         r.eq("cmpShort-closedNet-tr", "12,5 tr", Fmt.cmpShort(12_500_000, metric: "closedNet"))
-        r.eq("cmpShort-closedNet-ty", "1,30 tỷ", Fmt.cmpShort(1_300_000_000, metric: "closedNet"))
+        r.eq("cmpShort-closedNet-ty", "1,3 tỷ", Fmt.cmpShort(1_300_000_000, metric: "closedNet"))
         r.eq("cmpShort-closeRate", "40,0%", Fmt.cmpShort(40, metric: "closeRate"))
         for metric in StaffMetric.allCases {
             r.eq("cmpShort-nil-\(metric.rawValue)", "—", Fmt.cmpShort(nil, metric: metric.rawValue))
-            r.eq("cmpShort-zero-\(metric.rawValue)", metric == .closeRate ? "0,0%" : "0", Fmt.cmpShort(0, metric: metric.rawValue))
+            r.eq("cmpShort-zero-\(metric.rawValue)", metric == .closeRate ? "0,0%" : (metric == .closedNet ? "0 đ" : "0"), Fmt.cmpShort(0, metric: metric.rawValue))
         }
         let weekdays = [("2026-10-11", "CN"), ("2026-10-12", "T2"), ("2026-10-13", "T3"),
                         ("2026-10-14", "T4"), ("2026-10-15", "T5"), ("2026-10-16", "T6"), ("2026-10-17", "T7")]
@@ -389,12 +418,7 @@ private enum Legacy {
         static func int(_ n: Double) -> String { vi.string(from: NSNumber(value: n.rounded())) ?? "\(Int(n))" }
         static func money(_ n: Double) -> String { "\(int(n)) ₫" }
         static func vnd(_ n: Double) -> String { "\(int(n))đ" }
-        static func short(_ n: Double) -> String {
-            let a = abs(n)
-            if a >= 1e9 { return String(format: "%.2f tỷ", n / 1e9).replacingOccurrences(of: ".", with: ",") }
-            if a >= 1e6 { return String(format: "%.1f tr", n / 1e6).replacingOccurrences(of: ".", with: ",") }
-            return int(n)
-        }
+        static func short(_ n: Double) -> String { Megatech.Fmt.short(n) }
         static func pct(_ n: Double?) -> String { guard let n else { return "—" }; return String(format: "%.1f%%", n).replacingOccurrences(of: ".", with: ",") }
         static func pct0(_ n: Double?) -> String { guard let n else { return "—" }; return String(format: "%.0f%%", n) }
         static func delta(_ now: Double, _ prev: Double?) -> String? {
@@ -402,7 +426,7 @@ private enum Legacy {
             let d = (now - prev) / prev * 100
             return (d >= 0 ? "+" : "") + String(format: "%.0f%%", d)
         }
-        static func shortVnd(_ n: Double?) -> String { n.map { short($0) + " ₫" } ?? "—" }
+        static func shortVnd(_ n: Double?) -> String { n.map { short($0) } ?? "—" }
         static func roas(_ n: Double?) -> String { n.map { String(format: "%.2f×", $0).replacingOccurrences(of: ".", with: ",") } ?? "—" }
         static func roasPlain(_ n: Double) -> String { String(format: "%.2f", n).replacingOccurrences(of: ".", with: ",") }
         static func day(_ s: String?) -> String {
@@ -474,21 +498,21 @@ private enum Legacy {
     // Metrics.swift:309
     static func signedPct(_ pct: Double, up: Bool) -> String { (up ? "+" : "") + String(format: "%.1f%%", pct).replacingOccurrences(of: ".", with: ",") }
     // Fmt.short(x) + " ₫" và "\(Fmt.short(x)) ₫" ở các màn
-    static func shortPlusUnit(_ n: Double) -> String { Fmt.short(n) + " ₫" }
-    static func shortInterpUnit(_ n: Double) -> String { "\(Fmt.short(n)) ₫" }
+    static func shortPlusUnit(_ n: Double) -> String { Fmt.short(n) }
+    static func shortInterpUnit(_ n: Double) -> String { Fmt.short(n) }
     // Home.swift:288
-    static func goalLine(_ closedNet: Double, _ goal: Double) -> String { goal > 0 ? "\(Fmt.short(closedNet)) / \(Fmt.short(goal)) ₫ · còn \(Fmt.short(max(0, goal - closedNet))) ₫" : "Chưa đặt mục tiêu (Cấu hình → Mục tiêu tháng)" }
+    static func goalLine(_ closedNet: Double, _ goal: Double) -> String { goal > 0 ? "\(Fmt.short(closedNet)) / \(Fmt.short(goal)) · còn \(Fmt.short(max(0, goal - closedNet)))" : "Chưa đặt mục tiêu (Cấu hình → Mục tiêu tháng)" }
     // Home.swift:397
-    static func boughtLine(_ net: Double?, _ n: Double) -> String { "Đã mua \(net.map { Fmt.short($0) + " ₫" } ?? "—")\(net != nil && n > 0 ? " · TB \(Fmt.short(net! / n)) ₫/khách" : "")" }
+    static func boughtLine(_ net: Double?, _ n: Double) -> String { "Đã mua \(net.map { Fmt.short($0) } ?? "—")\(net != nil && n > 0 ? " · TB \(Fmt.short(net! / n))/khách" : "")" }
     // CskhViews.swift:584
-    static func kpiLine(_ a: Double, _ g: Double, _ orders: Double) -> String { "\(Fmt.short(a)) / \(g > 0 ? Fmt.short(g) : "chưa đặt") ₫ · \(Fmt.int(orders)) đơn" }
+    static func kpiLine(_ a: Double, _ g: Double, _ orders: Double) -> String { "\(Fmt.short(a)) / \(g > 0 ? Fmt.short(g) : "chưa đặt ₫") · \(Fmt.int(orders)) đơn" }
     // CskhViews.swift:179
-    static func aovLine(_ net: Double, _ orders: Double) -> String { "\(Fmt.short(net)) ₫ · AOV \(Fmt.short(orders > 0 ? net / orders : 0)) ₫" }
+    static func aovLine(_ net: Double, _ orders: Double) -> String { "\(Fmt.short(net)) · AOV \(Fmt.short(orders > 0 ? net / orders : 0))" }
     // CskhViews.swift:324
-    static func boughtTC(_ orders: Double, _ purchased: Double, _ assignedName: String?) -> String { "\(Fmt.int(orders)) đơn TC · \(Fmt.short(purchased)) ₫\(assignedName.map { " · \($0)" } ?? "")" }
+    static func boughtTC(_ orders: Double, _ purchased: Double, _ assignedName: String?) -> String { "\(Fmt.int(orders)) đơn TC · \(Fmt.short(purchased))\(assignedName.map { " · \($0)" } ?? "")" }
     // CskhOverview.swift:168, 170
-    static func gapLine(_ gap: Double) -> String { "\(gap >= 0 ? "Vượt" : "Thiếu") \(Fmt.short(abs(gap))) ₫" }
-    static func dailyLine(_ todayNet: Double, _ daily: Double) -> String { daily > 0 ? "\(Fmt.pct0(todayNet / daily * 100)) KPI ngày (\(Fmt.short(daily)) ₫)" : "—" }
+    static func gapLine(_ gap: Double) -> String { "\(gap >= 0 ? "Vượt" : "Thiếu") \(Fmt.short(abs(gap)))" }
+    static func dailyLine(_ todayNet: Double, _ daily: Double) -> String { daily > 0 ? "\(Fmt.pct0(todayNet / daily * 100)) KPI ngày (\(Fmt.short(daily)))" : "—" }
     // Security.swift ago
     static func securityAgo(_ iso: String?) -> String { guard let iso, let d = Fmt.parseISO(iso) else { return "—" }; let m = Int(Date.now.timeIntervalSince(d) / 60); return m < 60 ? "\(max(1, m)) phút trước" : m < 1440 ? "\(m / 60) giờ trước" : "\(m / 1440) ngày trước" }
     // RecruitView.swift ago

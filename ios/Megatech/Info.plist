@@ -2,8 +2,29 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>Quét mã QR để đăng nhập MEGATECH trên máy tính.</string>
+	<string>Quét mã QR để đăng nhập trên máy tính và chụp ảnh tài liệu công việc trong MEGATECH.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Lưu hình ảnh báo cáo và tài liệu công việc về thư viện ảnh của bạn.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Ghi âm và gửi tin nhắn thoại trao đổi công việc nhanh trong phòng chat MEGATECH.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>vn.megatech.tonghoppos</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>megatech</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Khoá app bằng Face ID để người khác cầm máy không xem được số liệu.</string>
 	<key>UIApplicationSceneManifest</key>
@@ -16,6 +37,8 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
+	<key>UIDesignRequiresCompatibility</key>
+	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
