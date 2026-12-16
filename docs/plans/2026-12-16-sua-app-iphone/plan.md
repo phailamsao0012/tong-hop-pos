@@ -27,6 +27,7 @@ Tách khỏi kế hoạch chung theo lời anh 16h49 "plan mới để sửa nh�
   4. Đơn cần xử lý: chờ xác nhận quá lâu, đang giao quá hạn, hoàn chưa đối soát.
   5. Theo hãng vận chuyển: số đơn, tỉ lệ giao thành công, thời gian giao trung bình.
   6. Người lên đơn: số đơn chuyển đi, tỉ lệ hoàn/huỷ của từng người.
+- Giữ luật cũ của anh (10/10): Vận đơn không dùng chữ "bán", "chốt", "doanh thu"; số chuyển đi tính theo ngày gửi hàng (đọc `sentBasis` từ API web, app không tự tính).
 
 ## Cách kiểm
 - Mở Xếp hạng Marketer, Sale, CSKH, Vận đơn: mỗi dòng 1 tên, không có dòng team, có vạch giữa các hàng.
