@@ -4,7 +4,26 @@ Anh 16/12 20h54: "những cái gì t bảo sửa m dồn lại 1 file riêng c�
 
 Cách dùng: mỗi lần bên làm app nộp bản, tổ iOS cài M Test lên iPhone anh, Đầu não đi từng dòng dưới đây, ghi Đạt / Chưa đạt / Chưa kiểm kèm ngày và bản, rồi báo anh bằng một trang có ảnh trước/sau. Anh nhắn thêm yêu cầu sửa nào thì thêm một dòng vào đây ngay. Chi tiết: S1–S5 ở `plan.md` (lần 1, anh đã gửi bên làm 16/12), S6–S7 ở `plan-lan-2.md` (lần 2), cùng thư mục và ở plan chung `../2026-12-16-ke-hoach-chung/plan.md`.
 
-Trạng thái lúc lập (16/12): tất cả CHƯA KIỂM, bên ngoài chưa nộp bản sửa.
+Trạng thái: đã kiểm lần 1 tối 16/12 (xem ngay dưới).
+
+## Lần kiểm 1: 16/12 21h29, bản bên ngoài nộp 20h56 (49793f01, nhánh codex/ios-e1-e2-z15)
+Tổ app iOS chạy trên máy ảo, số ảo. Báo cáo có ảnh: Artifact WnBFrfAxbGEzkFJ66jxL9h. Kết quả: 20 Đạt, 10 Chưa đạt, 8 Không kiểm được. Bảng từng dòng xem trong báo cáo; các bảng A, B, C bên dưới sẽ ghi lại khi kiểm lần 2.
+
+Chưa đạt:
+- S1.2, S1.3: kẻ hàng xanh chưa đều (Xếp hạng Marketer tô từng ô rời; Đơn chờ xác nhận tô tràn cả khung).
+- S3.2: màn chính Vận đơn thiếu bảng theo ngày.
+- S3.3: trang riêng của hai hãng hiện cùng một bộ số của hãng khác; danh sách đơn theo hãng trống.
+- S6.1, S6.2: thẻ thông báo chưa đúng kiểu; cảnh báo hoàn đơn còn là chữ thường; không có nút, chỉ có link dài. (Bên làm chưa nhận plan lần 2 lúc nộp.)
+- S7.3: tên còn bị cắt ở Xếp hạng và Top 3 CSKH.
+- E2.4: tiền chưa gọn hết; có chỗ làm tròn sai (1,45 tr thành 1,4 tr).
+- C: còn 2 lỗi nặng cũ: số giữa các màn không khớp; báo cáo tháng cộng % không đủ và biểu đồ lệch tổng.
+- Điều kiện bàn giao: phần máy chủ (có cả lib/auth/access.ts) nằm chung nhánh với iOS, chưa tách để Đầu não kiểm riêng.
+
+Đã đạt đáng chú ý: thanh dưới Tổng quan / CSKH / Tin nhắn / Vận đơn / Thêm; đơn chưa chốt không lẫn đơn đã xử lý; số điện thoại đã che; nút Demo không làm mất phiên.
+
+Không kiểm được trên máy ảo: thông báo đẩy, hẹn gọi lại, quyền xem đơn 5 cấp, tốc độ mở app (cần iPhone thật hoặc tài khoản thật).
+
+Lỗi ngoài sổ: 9 lỗi vừa, phần lớn do số ảo lệch; một lần bấm kính lúp ngay sau khi vào Demo thì app văng ra màn đăng nhập.
 
 ## A. Yêu cầu sửa giao diện (plan sửa app)
 
