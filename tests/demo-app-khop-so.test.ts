@@ -26,6 +26,8 @@ void test('S15 số ảo khớp: Tổng quan (tổng = cộng POS = cộng ngày
   t.after(() => { Date.now = realNow; });
   const { raw } = await demoWorld(DAYS, NOW);
   await loginAs(raw, 'director');
+  // Phiên hết hạn theo giờ thật (Date.now giả là 16/12): đặt hạn xa để test không hỏng khi chạy sau ngày đó.
+  raw.prepare("UPDATE sessions SET expires_at='2099-01-01T00:00:00.000Z'").run();
   const S = DAYS[0], E = DAYS[6];
 
   type Tot = { orders: number; net: number; closedOrders: number; closedNet: number };
