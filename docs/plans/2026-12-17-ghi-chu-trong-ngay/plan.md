@@ -23,7 +23,13 @@ Bước mới `syncNotesByStaff` (lib/pancake/customers-sync.ts), chạy trong c
 
 Giữ nguyên các bước cũ (watch, vòng duyệt đêm). Bước mới chỉ thêm, không thay.
 
-**Ước lượt gọi:** khoảng 39 người CSKH, mỗi người 1–2 trang, tức khoảng 60 lượt mỗi 15 phút, tương đương ~240 lượt/giờ chia cho các POS. POS nhiều người nhất ước ~80 lượt/giờ, dưới trần 150. Ghi D1/SQLite: chỉ ghi chú mới (vài trăm dòng/giờ).
+**Ước lượt gọi (sửa 17/12 16h10 theo số PC đo):** POS Siêu Vô Gạo có 44.102 khách đang giao cho CSKH, tức ~45 lượt gọi (1.000 khách/lượt) cho 1 vòng. Quét đủ mọi người 15 phút/lần = ~180 lượt/giờ cho riêng POS này, **vượt trần 150 lượt/giờ** đang đặt (hiện đã dùng ~120 lượt/giờ cho việc khác). Các POS khác ít khách hơn nhiều.
+
+Vì vậy:
+- Chỉ chạy trong giờ làm **7h30–18h00**. Ngoài giờ để vòng đêm như cũ.
+- Riêng bước này có trần riêng **200 lượt/giờ/POS** (không cộng vào trần 150 cũ). Gặp 429 từ Pancake thì tự giãn: 15 → 30 phút trong 1 giờ rồi thử lại, ghi log.
+- Người có ghi chú mới trong 60 phút gần nhất được quét trước.
+- Dòng đọc mỗi giờ (Siêu Vô Gạo): ~176.000 dòng khách/giờ trong giờ làm. Mức này chưa từng chạy; Pancake chưa từng trả 429 cho web (PC soát 17/12). Nếu anh muốn nhẹ hơn: 30 phút/lần = ~90 lượt/giờ, ghi chú trễ tối đa 30 phút.
 
 ## 3. Kiểm (tiêu chí xong)
 
