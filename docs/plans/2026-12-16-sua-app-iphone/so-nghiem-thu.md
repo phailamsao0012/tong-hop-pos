@@ -110,4 +110,6 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 
 - Phần máy chủ, Đầu não đọc diff + chạy 5 file test (30/30 đạt): M2, M3, M4, M6, M8/S16.1, M9/S17 đã sửa đúng hướng. S16.2, S16.3 nằm sau công tắc `goi_cap_quyen_v1`, mặc định tắt. M1 bên ngoài tự ghi "Chưa làm".
 - Còn mở: M1 (lưu cuộc gọi lên web); M5 phải đo trên dữ liệu thật ở PC; phần chuyển khách khi bật công tắc có ghi vào bảng khách, phải bàn lại trước khi anh cho bật.
-- Đang kiểm tiếp: Tổ web tổng chạy typecheck / test / lint / build đầy đủ và soát code; tổ iOS dựng bản app, kiểm lại P1–P10 và S16.
+- Tổ web tổng: typecheck, build đạt; lint bằng nền; test 1344/1345 (bài hỏng chập chờn có sẵn). Soát code: 3 việc phải sửa trước khi lên, 3 chỗ đổi hành vi web phải trả về như cũ, 4 việc ở phần sau công tắc. Chi tiết giữ ngoài repo (file việc sửa lần 4).
+- Tổ iOS (`27932c4a`, máy ảo): 13 Đạt, 4 Chưa đạt (P1 chưa lên web, P6 bàn phím chữ, P9 không đổi kỳ, S15 chờ web lên `/api/demo-app`). S16.1 đạt; công tắc tắt thì không màn nào có nút cấp quyền / chuyển khách. Lỗi mới: tổng cuộc gọi lệch 3 và 4, nhãn Lần đầu / Mua lại sai thứ tự, bản phát hành hiện phòng chat mẫu khi chat trả 404.
+- Kết luận lần 3: CHƯA lên web. Việc sửa gom thành lần 4.
