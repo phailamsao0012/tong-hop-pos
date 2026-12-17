@@ -710,5 +710,5 @@ Trên cùng có 2 nút: **Người trong POS** (mặc định) và **Người ng
 3. Chọn người đã có trong danh bạ: mở sửa, không thêm dòng mới.
 4. Chọn người mới, vai trò Nhân viên: team, leader, mã POS tự điền; lưu xong có mã nối Zalo.
 5. Người ngoài web: chỉ chủ hệ thống thấy; lưu xong chỉ nhận báo cáo.
-6. Tài khoản không phải chủ hệ thống gọi thẳng đường gợi ý: bị chặn.
+6. Tài khoản không được vào trang Giao việc Zalo gọi thẳng đường gợi ý: bị chặn.
 7. Ảnh trước và sau ở cùng màn, dữ liệu ảo.
