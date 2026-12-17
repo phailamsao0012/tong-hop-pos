@@ -15,17 +15,17 @@ Lời anh: "chỉ người nào cầm data đó mới gọi được, người k
 - Người khác xem được đơn nhưng **không bấm Gọi được**: nút mờ, dưới nút ghi "Khách do <mã NV> đang cầm". Số điện thoại luôn che giữa.
 - Máy chủ là nơi quyết định. App chỉ ẩn nút là chưa đủ: gọi thẳng đường lấy số mà không có quyền thì trả 403.
 
-### S16.2 Cấp quyền gọi (CHỈ LÊN PLAN, CHƯA LÀM, ẨN)
+### S16.2 Cấp quyền gọi (LÀM NHƯNG ẨN, TẮT SẴN)
 
-> Anh Vũ 17/12 8h00: "lên plan thôi, chưa triển khai phần này, phần này ẩn... nào t bảo mở thì m hãy mở". Bên làm app KHÔNG làm mục này, không hiện nút nào của mục này, cho tới khi anh Vũ bảo mở.
+> Anh Vũ 17/12 8h01: "cứ cho plan làm, nhưng tính năng đấy ẩn đi và chưa hoạt động, nào t ok mới cho hoạt động". Bên làm app LÀM ĐỦ mục này nhưng đặt sau công tắc `goi_cap_quyen_v1` ở máy chủ, mặc định TẮT. Khi tắt: app không hiện nút nào của mục này, đường máy chủ của mục này trả 404. Chỉ anh Vũ bảo bật mới bật.
 
 - Người cầm khách, hoặc cấp trên của người đó, bấm "Cho người khác gọi" trên chi tiết khách hoặc chi tiết đơn, chọn người nhận và thời hạn (hôm nay, 7 ngày, tới khi thu lại).
 - Người được cấp: nút Gọi sáng lên với đúng khách đó, thấy số đầy đủ trong thời hạn. Hết hạn tự mất.
 - Có nút "Thu lại quyền". Có danh sách "Tôi đã cho ai gọi" và "Tôi được cho gọi khách nào".
 
-### S16.3 Chuyển số (CHỈ LÊN PLAN, CHƯA LÀM, ẨN)
+### S16.3 Chuyển số (LÀM NHƯNG ẨN, TẮT SẴN)
 
-> Anh Vũ 17/12 8h00: "lên plan thôi, chưa triển khai phần này, phần này ẩn... nào t bảo mở thì m hãy mở". Bên làm app KHÔNG làm mục này, không hiện nút nào của mục này, cho tới khi anh Vũ bảo mở.
+> Anh Vũ 17/12 8h01: "cứ cho plan làm, nhưng tính năng đấy ẩn đi và chưa hoạt động, nào t ok mới cho hoạt động". Bên làm app LÀM ĐỦ mục này nhưng đặt sau công tắc `goi_cap_quyen_v1` ở máy chủ, mặc định TẮT. Khi tắt: app không hiện nút nào của mục này, đường máy chủ của mục này trả 404. Chỉ anh Vũ bảo bật mới bật.
 
 - Người cầm khách hoặc cấp trên bấm "Chuyển khách cho người khác". Người nhận thành người cầm, người cũ mất quyền gọi.
 - Phải gõ lý do. Người nhận có thông báo trong app.
@@ -37,8 +37,9 @@ Mỗi lần gọi, cấp quyền, thu lại, chuyển số đều ghi: ai, lúc 
 ### Cách kiểm
 
 1. Tài khoản A cầm khách, B cùng team không cầm. B mở đơn: nút Gọi mờ, số che. Gọi thẳng đường lấy số bằng tài khoản B: 403.
-2. Không có nút "Cho người khác gọi" ở đâu cả (S16.2 đang ẩn).
-3. Leader của A mở đơn: gọi được. Không có nút "Chuyển khách" ở đâu cả (S16.3 đang ẩn).
+2. Công tắc tắt (mặc định): không có nút "Cho người khác gọi", "Chuyển khách" ở đâu cả; gọi thẳng đường máy chủ của 2 mục này trả 404.
+2b. Bật công tắc trên bản thử số ảo: A cấp quyền cho B "hôm nay" thì B gọi được, sang ngày sau B lại mờ; A chuyển khách cho B thì B gọi được, A mờ. Tắt lại: mọi nút biến mất.
+3. Leader của A mở đơn: gọi được.
 4. Nhật ký có đủ các dòng tương ứng.
 5. Ảnh trước và sau cho từng bước.
 
