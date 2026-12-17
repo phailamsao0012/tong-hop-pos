@@ -13,8 +13,8 @@ struct Bar: View {
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color(.systemFill))
-                Capsule().fill(tint).frame(width: max(height, g.size.width * (shown ? min(1, max(0, value)) : 0)))
+                Capsule().fill(tint.opacity(0.15))
+                Capsule().fill(tint).frame(width: max(0, g.size.width * (shown || reduce ? min(1, max(0, value)) : 0)))
             }
         }
         .frame(height: height)
@@ -39,7 +39,7 @@ struct Reveal: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduce
     func body(content: Content) -> some View {
         content.opacity(on || reduce ? 1 : 0).offset(y: on || reduce ? 0 : 10)
-            .onAppear { withAnimation(.easeOut(duration: 0.35)) { on = true } }
+            .onAppear { withAnimation(reduce ? nil : .easeOut(duration: 0.35)) { on = true } }
     }
 }
 extension View { func reveal() -> some View { modifier(Reveal()) } }
@@ -48,33 +48,34 @@ extension View { func reveal() -> some View { modifier(Reveal()) } }
 
 enum Thinking {
     /// Bảng màu vòng: vàng chanh → xanh lá → xanh dương → tím → hồng → vàng chanh.
-    static let palette: [Color] = [Color(hex: 0xd9f36d), Color(hex: 0x1baf7a), Color(hex: 0x2a78d6), Color(hex: 0x7f6fd2), Color(hex: 0xe87ba4), Color(hex: 0xd9f36d)]
+    static let palette: [Color] = [Palette.mtSuccessInk, Palette.mtBrandPrimary, Palette.info, Palette.mtRolePurpleInk, Palette.mtDangerInk, Palette.mtSuccessInk]
     static func conic(_ angle: Angle = .zero) -> AngularGradient { AngularGradient(colors: palette, center: .center, angle: angle) }
     static let captions = ["Đang tổng hợp số liệu…", "Đang đối chiếu 6 POS…", "Đang tính doanh thu và tỷ lệ chốt…", "Sắp xong…"]
 }
 
-/// Bản DEBUG: biến môi trường MEGATECH_FPS (ví dụ 20) giới hạn số khung hình mỗi giây của các hiệu ứng chạy liên tục, để máy ảo
-/// chậm trên GitHub còn sức chạy lệnh giả lập Face ID khi quay video xem trước. Bản phát hành luôn chạy theo màn hình (nil).
+/// Giới hạn tốc độ khung hình cho hiệu ứng trang trí chạy liên tục: mặc định 30 FPS ở bản phát hành để mát máy, tiết kiệm pin trên
+/// màn ProMotion 120Hz; bản DEBUG vẫn nhận biến môi trường MEGATECH_FPS (ví dụ 20) khi chạy trên CI.
 enum FrameCap {
     static let interval: Double? = {
         #if DEBUG
         if let s = ProcessInfo.processInfo.environment["MEGATECH_FPS"], let f = Double(s), f > 0 { return 1 / f }
         #endif
-        return nil
+        return 1.0 / 30.0
     }()
 }
 
 /// Viền dải màu chạy quanh chính khung đang tải (ô số duyệt, thẻ KPI tải lại, khung xương, nút đang xác thực):
-/// nét 2,25pt xoay 2,2 giây/vòng + quầng sáng mờ cùng dải màu bên ngoài. Giảm chuyển động → viền dải màu đứng yên.
+/// nét 2,25pt xoay 2,2 giây/vòng + quầng sáng nhẹ cùng dải màu (không dùng offscreen Gaussian blur để không đốt GPU).
 struct ThinkingBorder: View {
     var radius: CGFloat = 12; var line: CGFloat = 2.25; var glow = true
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.scenePhase) private var phase
     var body: some View {
-        TimelineView(.animation(minimumInterval: FrameCap.interval, paused: reduce)) { t in
+        TimelineView(.animation(minimumInterval: FrameCap.interval, paused: reduce || phase != .active)) { t in
             let turn = reduce ? 0 : t.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.2) / 2.2
             let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
             ZStack {
-                if glow { shape.stroke(Thinking.conic(.degrees(turn * 360)), lineWidth: line * 2.5).blur(radius: 8).opacity(0.45) }
+                if glow { shape.stroke(Thinking.conic(.degrees(turn * 360)), lineWidth: line * 2.4).opacity(0.24) }
                 shape.strokeBorder(Thinking.conic(.degrees(turn * 360)), lineWidth: line)
             }
         }
@@ -92,11 +93,11 @@ struct ThinkingLoader: View {
     @State private var i = 0
     @Environment(\.accessibilityReduceMotion) private var reduce
     var body: some View {
-        Text(captions[i % captions.count]).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.inkSoft)
+        Text(captions[i % captions.count]).font(.footnote.weight(.semibold)).foregroundStyle(Color.inkSoft)
             .id(i).transition(.opacity)
             .frame(maxWidth: .infinity, minHeight: height)
-            .background(Color.card, in: .rect(cornerRadius: 14))
-            .overlay { if ring { ThinkingBorder(radius: 14) } }
+            .cardSurface()
+            .overlay { if ring { ThinkingBorder(radius: MT.rCard) } }
             .padding(.vertical, 4)
             .accessibilityLabel("Đang tải")
             .task {
@@ -111,35 +112,31 @@ struct ThinkingLoader: View {
 /// Bật viền dải màu chạy quanh khung khi đang tải (thẻ vẫn hiện số cũ); tắt thì mờ dần.
 struct ThinkingGlow: ViewModifier {
     let on: Bool; var radius: CGFloat = 12
+    @Environment(\.accessibilityReduceMotion) private var reduce
     func body(content: Content) -> some View {
         content.overlay { if on { ThinkingBorder(radius: radius).transition(.opacity) } }
-            .animation(.easeInOut(duration: 0.3), value: on)
+            .animation(reduce ? nil : .easeInOut(duration: 0.3), value: on)
     }
 }
 /// Khung xương khi chờ dữ liệu: nền trung tính, vệt sáng dải màu (18%) quét ngang 1,4 giây một lượt.
 struct Skeleton: View {
     var height: CGFloat = 96
-    @State private var phase: CGFloat = -1
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.scenePhase) private var phase
     var body: some View {
-        RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(0.05))
-            .overlay {
-                if reduce {
-                    LinearGradient(colors: Thinking.palette.map { $0.opacity(0.10) }, startPoint: .leading, endPoint: .trailing)
-                } else {
+        TimelineView(.animation(minimumInterval: FrameCap.interval, paused: reduce || phase != .active)) { t in
+            let phase = reduce ? 0 : t.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.4) / 1.4 * 1.8 - 0.8
+            RoundedRectangle(cornerRadius: MT.rCell).fill(Palette.mtSurfaceCell)
+                .overlay {
                     GeometryReader { g in
-                        LinearGradient(colors: [.clear] + Thinking.palette.dropLast().map { $0.opacity(0.18) } + [.clear], startPoint: .leading, endPoint: .trailing)
+                        LinearGradient(colors: [.clear, Palette.mtTextSecondary.opacity(reduce ? 0 : 0.12), .clear], startPoint: .leading, endPoint: .trailing)
                             .frame(width: g.size.width * 0.8).offset(x: phase * g.size.width)
                     }
                 }
-            }
-            .clipShape(.rect(cornerRadius: 16))
-            .overlay(ThinkingBorder(radius: 16, glow: false))
-            .frame(height: height)
-            .onAppear { if !reduce { phase = -0.8; withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) { phase = 1.0 } } }
+                .clipShape(.rect(cornerRadius: MT.rCell))
+        }.frame(height: height).accessibilityLabel("Đang tải")
     }
 }
-
 /// Chờ số lần đầu: dòng chữ đang tải + các thẻ số khung xám (redacted, đúng dáng thẻ KPI sắp hiện), không có quầng sáng chạy.
 struct SkeletonGrid: View {
     var tiles = 4
@@ -148,7 +145,7 @@ struct SkeletonGrid: View {
             ThinkingLoader(height: 44, ring: false)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                 ForEach(0..<tiles, id: \.self) { _ in
-                    KpiCard(icon: "chart.bar.fill", tint: .gray, label: "Đang tải số liệu", value: "000.000.000", note: "so với kỳ trước")
+                    KpiCard(icon: "chart.bar.fill", tint: Palette.gray, label: "Đang tải số liệu", value: "0900000001", note: "so với kỳ trước")
                         .redacted(reason: .placeholder)
                 }
             }
@@ -166,6 +163,14 @@ extension View { func thinkingGlow(_ on: Bool, radius: CGFloat = 12) -> some Vie
 /// Đang tải lại (vẫn giữ chỗ của số cũ): chữ / số thành khung xám (redacted) thay cho viền dải màu chạy có quầng mờ quanh thẻ.
 extension View {
     func loadingPlaceholder(_ on: Bool) -> some View {
-        redacted(reason: on ? .placeholder : []).animation(.easeInOut(duration: 0.25), value: on)
+        modifier(LoadingPlaceholder(on: on))
+    }
+}
+
+private struct LoadingPlaceholder: ViewModifier {
+    let on: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    func body(content: Content) -> some View {
+        content.redacted(reason: on ? .placeholder : []).animation(reduce ? nil : .easeInOut(duration: 0.25), value: on)
     }
 }

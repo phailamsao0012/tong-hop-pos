@@ -7,7 +7,7 @@ import SwiftUI
 // - SĐT: 9–11 chữ số sau khi bỏ dấu cách, dấu chấm, gạch ngang, "+"; 84… / +84… đổi thành 0…, 9 số thì thêm 0 ở đầu.
 // - Mã đơn: 4–8 chữ số không bắt đầu bằng 0 (mã đơn Pancake là số, không có 0 ở đầu; "0912…" là SĐT đang gõ dở), hoặc "#" rồi
 //   chữ số (bỏ dấu #). Máy chủ chưa tra mã theo khóa chính (codesByKey) thì mã đơn chỉ tìm trong kỳ đang xem, có lọc ngày.
-// - Tên: còn lại, có từ 3 chữ cái.
+// - Tên: còn lại, có từ 2 chữ cái.
 // Từ khóa không được lưu trên máy và không ghi vào log: log thời gian của bản Debug ("[MOC] tim …") chỉ ghi loại từ khóa và mili giây.
 
 /// Loại từ khóa (tên dùng trong log của bản Debug).
@@ -53,15 +53,15 @@ enum SearchText {
         if text.isEmpty { return .empty }
         if let p = phone(text) { return .term(SearchTerm(kind: .phone, value: p)) }
         if codes, let c = code(text) { return .term(SearchTerm(kind: .code, value: c)) }
-        if text.filter({ $0.isLetter }).count >= 3 { return .term(SearchTerm(kind: .name, value: String(text.prefix(40)))) }
+        if text.filter({ $0.isLetter }).count >= 2 { return .term(SearchTerm(kind: .name, value: String(text.prefix(40)))) }
         return .incomplete
     }
-    /// SĐT chuẩn hóa (0…), hoặc nil nếu không phải SĐT 9–11 số. Nhận cả "+84 09…" (12 số, bỏ 84).
+    /// SĐT chuẩn hóa (0…), hoặc nil nếu không phải SĐT 9–11 số. Nhận cả "+84 09…" (12 số, bỏ 84) và ngoặc đơn "(024)…".
     static func phone(_ text: String) -> String? {
         var d = ""
         for c in text {
             if isDigit(c) { d.append(c) }
-            else if c == "." || c == "-" || c == "+" || c.isWhitespace { continue }
+            else if c == "." || c == "-" || c == "+" || c == "(" || c == ")" || c.isWhitespace { continue }
             else { return nil }
         }
         if d.count == 12 && d.hasPrefix("840") { d.removeFirst(2); return d }
@@ -160,22 +160,25 @@ struct SearchField: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(Color.inkSoft)
             TextField(prompt, text: $text)
-                .font(.system(size: 13))
+                .mtFont(.body)
                 .submitLabel(.search)
                 .autocorrectionDisabled(true)
                 .textInputAutocapitalization(.never)
                 .onSubmit { submit() }
+                .padding(.vertical, 10)
             if !text.isEmpty {
                 Button { text = "" } label: {
-                    Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(Color.inkSoft)
+                    Image(systemName: "xmark.circle.fill").font(.body).foregroundStyle(Palette.muted).frame(width: 44, height: 44).contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Xóa chữ đã gõ")
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, 10)
-        .background(Color.card, in: .rect(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.black.opacity(0.08)))
+        .padding(.leading, 12)
+        .padding(.trailing, text.isEmpty ? 12 : 2)
+        .frame(minHeight: 44)
+        .background(Palette.mtSurfaceCell, in: .rect(cornerRadius: MT.rCell))
+        .overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Palette.mtCardBorder))
     }
 }
 

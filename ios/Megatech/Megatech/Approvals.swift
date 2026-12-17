@@ -49,6 +49,7 @@ import VisionKit
 struct ApprovalSheet: View {
     let item: API.Approval
     @Environment(ApprovalCenter.self) private var center
+    @Environment(AppLock.self) private var lock
     @State private var pick: Int?
     @State private var busy = false
     @State private var result: (ok: Bool, text: String)?
@@ -57,13 +58,24 @@ struct ApprovalSheet: View {
     @State private var password = ""
     var body: some View {
         ZStack(alignment: .bottom) {
-            Color.black.opacity(0.28).ignoresSafeArea().onTapGesture { if result == nil && !busy { center.close() } }
+            Color.black.opacity(0.38).ignoresSafeArea()
             VStack(spacing: 14) {
-                Capsule().fill(Color.black.opacity(0.15)).frame(width: 38, height: 5).padding(.top, 2)
+                Capsule().fill(Palette.line).frame(width: 38, height: 5).padding(.top, 2)
                 HStack {
                     Text(item.kind == "qr" ? "Đăng nhập trên máy tính?" : "Có người đang đăng nhập?").font(.system(size: 18, weight: .bold)).foregroundStyle(Color.ink)
                     Spacer()
-                    Button { center.close() } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.inkSoft).frame(width: 30, height: 30).background(Color.black.opacity(0.05), in: .circle) }.buttonStyle(.plain).disabled(busy)
+                    Button { center.close() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(Color.inkSoft)
+                            .frame(width: 32, height: 32)
+                            .background(Palette.wash, in: .circle)
+                            .frame(width: 44, height: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(busy)
+                    .accessibilityLabel("Đóng")
                 }
                 HStack(spacing: 12) {
                     Image(systemName: deviceIcon).font(.system(size: 22, weight: .semibold)).foregroundStyle(Color.brand).frame(width: 48, height: 48).background(Color.brandSoft, in: .rect(cornerRadius: 12))
@@ -72,7 +84,10 @@ struct ApprovalSheet: View {
                         Text([item.place, item.ip.map { "IP \($0)" }, Ago.text(item.createdAt)].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 11)).foregroundStyle(Color.inkSoft).lineLimit(2)
                     }
                     Spacer(minLength: 0)
-                }.padding(12).background(Color.black.opacity(0.03), in: .rect(cornerRadius: 14))
+                }
+                .padding(12)
+                .background(Palette.wash, in: .rect(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line))
                 if let result {
                     VStack(spacing: 8) {
                         Image(systemName: result.ok ? "checkmark.circle.fill" : "hand.raised.fill").font(.system(size: 40)).foregroundStyle(result.ok ? Color.good : Color.bad)
@@ -87,7 +102,7 @@ struct ApprovalSheet: View {
                                 Text("\(n)").font(.system(size: 30, weight: .heavy, design: .rounded)).monospacedDigit()
                                     .foregroundStyle(pick == n ? .white : Color.ink).frame(width: 72, height: 72)
                                     .background(pick == n ? Color.brand : Color.card, in: .rect(cornerRadius: 16))
-                                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(pick == n ? Color.brand : Color.black.opacity(0.14)))
+                                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(pick == n ? Color.brand : Palette.line, lineWidth: pick == n ? 2 : 1))
                             }.buttonStyle(.plain).disabled(busy)
                         }
                     }
@@ -104,12 +119,31 @@ struct ApprovalSheet: View {
                     }
                     if fallback {
                         HStack(spacing: 8) {
-                            SecureField("Mật khẩu MEGATECH", text: $password).textContentType(.password).font(.system(size: 14))
-                                .padding(.horizontal, 12).padding(.vertical, 11).background(Color.black.opacity(0.04), in: .rect(cornerRadius: 12))
-                            Button { Task { await approveWithPassword() } } label: { Text("Xác nhận").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).padding(.horizontal, 14).padding(.vertical, 11).background(Color.brand.opacity(pick == nil || password.isEmpty ? 0.4 : 1), in: .rect(cornerRadius: 12)) }
-                                .buttonStyle(.plain).disabled(pick == nil || password.isEmpty || busy)
+                            SecureField("Mật khẩu MEGATECH", text: $password)
+                                .textContentType(.password)
+                                .font(.system(size: 14))
+                                .foregroundStyle(Color.ink)
+                                .padding(.horizontal, 12).padding(.vertical, 11)
+                                .background(Palette.wash, in: .rect(cornerRadius: 12))
+                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.line))
+                            Button { Task { await approveWithPassword() } } label: {
+                                Text("Xác nhận").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                                    .padding(.horizontal, 14).padding(.vertical, 11)
+                                    .background(Color.brand.opacity(pick == nil || password.isEmpty ? 0.4 : 1), in: .rect(cornerRadius: 12))
+                            }
+                            .buttonStyle(.plain).disabled(pick == nil || password.isEmpty || busy)
                         }
-                        if Biometric.hasPasscode { Button("Dùng mật mã iPhone") { Task { if await Biometric.passcode("Cho máy tính đăng nhập MEGATECH") { await send() } } }.font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.brand).disabled(pick == nil || busy) }
+                        if Biometric.hasPasscode {
+                            Button("Dùng mật mã iPhone") {
+                                Task {
+                                    let since = lock.backgrounds
+                                    if await Biometric.passcode("Cho máy tính đăng nhập MEGATECH"), lock.backgrounds == since {
+                                        await send()
+                                    }
+                                }
+                            }
+                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.brand).disabled(pick == nil || busy)
+                        }
                     }
                     if let m = center.message { Text(m).font(.system(size: 12)).foregroundStyle(Color.bad).multilineTextAlignment(.center) }
                 }
@@ -118,7 +152,7 @@ struct ApprovalSheet: View {
             .background(Color.card, in: UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26))
             .shadow(color: .black.opacity(0.18), radius: 24, y: -4)
         }
-        .ignoresSafeArea(edges: .bottom)
+        .ignoresSafeArea(.container, edges: .bottom)
     }
     private var deviceIcon: String {
         let d = (item.device ?? "").lowercased()
@@ -127,18 +161,25 @@ struct ApprovalSheet: View {
     @MainActor private func approve() async {
         guard pick != nil else { return }
         center.message = nil
+        let since = lock.backgrounds
         switch await Biometric.check("Cho máy tính đăng nhập MEGATECH") {
-        case .ok: await send()
+        case .ok:
+            guard lock.backgrounds == since else { return }
+            await send()
         case .cancelled: fallback = true
         case .failed(let m), .unavailable(let m): fallback = true; center.message = m + " Có thể xác nhận bằng mật khẩu MEGATECH."
         }
     }
     @MainActor private func approveWithPassword() async {
         busy = true
+        let since = lock.backgrounds
         let r = await API.reauth(password: password)
         busy = false
         switch r {
-        case .ok: password = ""; await send()
+        case .ok:
+            password = ""
+            guard lock.backgrounds == since else { return }
+            await send()
         case .wrong(let m): center.message = m
         case .expired: center.close()
         }
@@ -201,15 +242,31 @@ struct ScanLoginRow: View {
     var body: some View {
         Button { scanning = true } label: {
             HStack(spacing: 12) {
-                Image(systemName: "qrcode.viewfinder").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.lime).frame(width: 40, height: 40).background(Color.brandDeep, in: .rect(cornerRadius: 10))
+                Image(systemName: "qrcode.viewfinder").font(.title3).foregroundStyle(Color.mtSuccessInk).frame(width: 44, height: 44).background(Color.mtSuccessBg, in: .rect(cornerRadius: MT.rCell))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Quét đăng nhập máy tính").font(.system(size: 14, weight: .bold)).foregroundStyle(Color.ink)
-                    Text("Quét mã QR trên màn đăng nhập web, xác nhận bằng \(Biometric.name)").font(.system(size: 11)).foregroundStyle(Color.inkSoft).lineLimit(2)
+                    Text("Quét đăng nhập máy tính").mtFont(.body).foregroundStyle(Color.ink)
+                    Text("Quét mã QR trên màn đăng nhập web, xác nhận bằng \(Biometric.name)").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(2)
                 }
-                Spacer(); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Color.inkSoft)
-            }.padding(12).background(Color.card, in: .rect(cornerRadius: 14)).cardShadow().contentShape(.rect)
+                Spacer(); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft)
+            }.padding(12).background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow().contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MTPressStyle())
+        .fullScreenCover(isPresented: $scanning) { QRScanScreen() }
+    }
+}
+
+/// Nút xanh "Quét đăng nhập máy tính" ở thẻ người dùng tab Thêm (khung 15A).
+struct ScanLoginButton: View {
+    @State private var scanning = false
+    var body: some View {
+        Button { scanning = true } label: {
+            Label("Quét đăng nhập máy tính", systemImage: "qrcode.viewfinder")
+                .mtFont(.body).fontWeight(.bold).foregroundStyle(Color.white)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Palette.mtBrandPrimary, in: .rect(cornerRadius: MT.rCell))
+        }
+        .buttonStyle(MTPressStyle())
+        .accessibilityHint("Quét mã QR trên màn đăng nhập web, xác nhận bằng \(Biometric.name)")
         .fullScreenCover(isPresented: $scanning) { QRScanScreen() }
     }
 }
@@ -221,13 +278,33 @@ struct QRScanScreen: View {
     @State private var busy = false
     @State private var manual = ""
     @State private var denied = false
+    @State private var restricted = false
     private var dataScanner: Bool { DataScannerViewController.isSupported && DataScannerViewController.isAvailable }
     private var hasCamera: Bool { AVCaptureDevice.default(for: .video) != nil }
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             if denied {
-                Text("App chưa được dùng camera. Vào Cài đặt → MEGATECH → bật Camera.").font(.system(size: 14)).foregroundStyle(.white).multilineTextAlignment(.center).padding(32)
+                VStack(spacing: 14) {
+                    Image(systemName: "camera.badge.ellipsis").font(.system(size: 36)).foregroundStyle(.white.opacity(0.7))
+                    Text(restricted
+                         ? "Quyền dùng camera đang bị giới hạn trên thiết bị này (Thời gian sử dụng / Quản lý thiết bị)."
+                         : "App chưa được dùng camera. Vào Cài đặt → MEGATECH → bật Camera.")
+                        .font(.system(size: 14)).foregroundStyle(.white).multilineTextAlignment(.center)
+                    if !restricted, let url = URL(string: UIApplication.openSettingsURLString) {
+                        Button {
+                            UIApplication.shared.open(url)
+                        } label: {
+                            Label("Mở Cài đặt", systemImage: "gearshape.fill")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundStyle(Color.brandDeep)
+                                .padding(.horizontal, 18).padding(.vertical, 11)
+                                .background(Color.lime, in: .rect(cornerRadius: 12))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(32)
             } else if dataScanner {
                 DataScannerView { handle($0) }.ignoresSafeArea()
             } else if hasCamera {
@@ -242,7 +319,8 @@ struct QRScanScreen: View {
             RoundedRectangle(cornerRadius: 24).stroke(Color.lime, lineWidth: 3).frame(width: 240, height: 240).allowsHitTesting(false).opacity(denied ? 0 : 1)
             VStack {
                 HStack {
-                    Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 40, height: 40).background(.white.opacity(0.18), in: .circle) }
+                    Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.18), in: .circle) }
+                        .accessibilityLabel("Đóng")
                     Spacer()
                 }.padding(16)
                 Text("Quét đăng nhập máy tính").font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
@@ -263,8 +341,20 @@ struct QRScanScreen: View {
             }
         }
         .task {
-            if hasCamera, AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined { denied = !(await AVCaptureDevice.requestAccess(for: .video)) }
-            else if hasCamera { denied = AVCaptureDevice.authorizationStatus(for: .video) == .denied }
+            guard hasCamera else { return }
+            switch AVCaptureDevice.authorizationStatus(for: .video) {
+            case .notDetermined:
+                denied = !(await AVCaptureDevice.requestAccess(for: .video))
+            case .denied:
+                denied = true
+            case .restricted:
+                denied = true
+                restricted = true
+            case .authorized:
+                denied = false
+            @unknown default:
+                denied = false
+            }
         }
     }
     private func handle(_ text: String) {
