@@ -10,7 +10,40 @@ Giữ nguyên các mục đã đạt. Chỉ sửa đúng danh sách dưới. M�
 - Chưa đạt: **B3b**.
 
 ## Kết quả lần 5: app
-_(đang kiểm trên iPhone, sẽ bổ sung)_
+- Build Debug, Release máy ảo, Release thiết bị: 0 lỗi, 0 cảnh báo. Tự kiểm 750 + 1132 ca đạt. Build 17 đúng.
+- 17 Đạt, 3 Chưa đạt, 2 Không kiểm.
+- Đạt: A1 (nút Báo cáo POS lấy số thật, khớp Tổng quan), A2 (404 thì lùi về đường cũ), A3, Q8 #5–#15, D1, D2.
+- Chưa đạt: **E** (ảnh bàn giao). C1 (Q1) và C2 (S15) chưa làm là đúng chỉ đạo, chờ duyệt.
+
+## A. App: phải sửa trong lần 6
+
+**A4. Chat Demo: gửi tin thì app tự thoát sau 2 giây.**
+- `ChatModels.swift` dòng 919: lúc cập nhật "Đã xem", app đọc `rooms` trong khi đang sửa chính `rooms` (lỗi tranh chấp truy cập của Swift). Có từ lần 4.
+- Mọi tin gửi trong Demo (M Test, số ảo) đều qua đoạn này. Bản Release chat thật không qua, nhưng anh thử M Test là gặp.
+- Sửa: chép giá trị ra biến tạm rồi mới ghi lại `rooms`, không đọc và ghi cùng lúc. Thêm ca tự kiểm gửi tin trong Demo.
+
+**E. Ảnh bàn giao phải chụp đúng bản Release, đủ màn.**
+- Lần 5: ảnh chat ghi "Release · Build 16/17" nhưng phòng chat mẫu chỉ có ở bản Debug (`DemoChat` nằm trong `#if DEBUG`), nên ảnh là bản Debug.
+- Số trong ảnh khác bản nộp (ảnh ghi thẻ khách 1,42 tr, phòng 3 thành viên; bản nộp là 710k, 5 thành viên).
+- Nhiều ảnh bị cắt mất thanh trạng thái hoặc phần dưới màn hình.
+- Sửa: chụp lại từ đúng commit nộp; ảnh chat ghi rõ "Debug" nếu là Demo; chụp đủ màn.
+
+**Lỗi lần 4 còn chưa sửa (sửa luôn):**
+1. Cuộc vừa ghi cho khách không hiện trong Nhật ký cuộc gọi ở hồ sơ khách (ví dụ Trà Vinh 12 ghi Sim, Nghe máy mà hồ sơ không có; thay vào đó có dòng "Hẹn gọi lại · Zalo").
+2. "5 người gọi" ở CSKH tính cả tài khoản chủ NV100. Bỏ tài khoản chủ.
+3. Nút cạnh ô tìm ở Ghi cuộc gọi ghi lặp "Abc ABC · Gõ chữ". Chỉ để một nhãn.
+
+**Lỗi nhẹ mới (sửa luôn):**
+4. Thẻ Báo cáo POS ghi "+2440% so với kỳ trước": khi kỳ trước quá nhỏ thì không hiện %, hoặc sửa số ảo kỳ trước cho hợp lý.
+5. Tin mẫu "Hôm nay đội CSKH đã gọi 348 cuộc" trong khi tab CSKH ghi 12. Số trong tin mẫu phải lấy cùng bộ số ảo.
+6. Tin đăng lúc 14:27 mà thẻ khách ghi đơn gần nhất "Hôm nay 16:40" (đơn sau giờ đăng tin). Số ảo phải dời cả giờ tin, hoặc đơn mẫu phải trước giờ tin.
+7. CSKH · Khách đang cầm: Vĩnh Long 10 ghi "11 ngày chưa chăm" dù có cuộc "Nghe máy · Chốt đơn" hôm nay. Tính "ngày chưa chăm" từ cuộc gọi gần nhất.
+8. CSKH · Tháng này: ô "Nghe / K.Nghe" hiện "37 cuộc", không tách nghe và không nghe. Hiện 2 số.
+9. SĐT che lúc dùng "●●●" (kết quả tìm), lúc dùng "•••". Dùng một kiểu "•••". Ở danh sách cuộc gọi NV906, SĐT bị xuống dòng thành "098•••551 0": không cho xuống dòng giữa số.
+10. Bàn giao ghi Trà Vinh 12 có đơn gần nhất #MT90112, bản chạy là #MT90131. Ghi đúng theo bản nộp.
+11. File chạy Release còn chuỗi khách mẫu (lấy từ bộ tự kiểm), dù không hiện ra màn hình. Đưa bộ tự kiểm vào `#if DEBUG` để file Release không còn chuỗi mẫu.
+
+**Cài lên iPhone anh:** chưa cài build 17 (Mac không thấy iPhone). Không chặn việc sửa.
 
 ## B. Máy chủ: sửa trước khi bật công tắc chuyển khách (goi_cap_quyen_v1)
 Công tắc vẫn tắt (`call-access.ts` dòng 117), nên lỗi chưa chạy. Vẫn phải sửa trong lần 6.

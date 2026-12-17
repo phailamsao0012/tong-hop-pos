@@ -119,3 +119,11 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 - App codex/ios-app-lan-4 d57c9d46: 13 Đạt, 3 Chưa đạt, Q8 chưa làm. Q2–Q7 đạt. Chưa đạt: Q1/P1 (cuộc gọi chỉ lưu trên máy), S15 (/api/demo-app chưa lên web).
 - Chặn trước TestFlight: app cần /api/app/khach-chi-tiet (chỉ có ở nhánh máy chủ lần 4); nút "Báo cáo POS" trong chat gửi thẻ số viết sẵn vào phòng thật.
 - Danh sách sửa lần 5: viec-sua-lan-5.md.
+
+## Lần kiểm 5 (17/12/2026, app codex/ios-app-lan-5 @ 9d7a3c35 build 17, máy chủ codex/server-ios-lan-5 @ 5315a26c)
+- App: Debug, Release máy ảo, Release thiết bị 0 lỗi 0 cảnh báo; DECODE_TEST 750 ca, FORMAT_TEST 1132 ca đạt; CFBundleVersion 17.
+- App đạt: A1, A2 (đọc code), A3, Q8 #5–#15, D1, D2. Chưa đạt: E (ảnh ghi Release nhưng là Debug, số khác bản nộp, ảnh bị cắt). C1 (Q1), C2 (S15) chờ duyệt, đúng chỉ đạo.
+- App lỗi mới mức vừa: chat Demo gửi tin thì app tự thoát sau ~2 giây (ChatModels.swift:919), có từ lần 4. 11 lỗi nhẹ.
+- Máy chủ: typecheck, lint (bằng nền), build/build:pc/build:chat đạt; test 1353/1354 (ca hỏng là test số ảo của web tổng, đã sửa ở claude/demo-cho-app 2c65ad21). Đạt B1, B2, B3a, D1, D2, Q8 #8/#9/#13. Chưa đạt B3b (thu hồi quyền có thể lấy nhầm khách khi HMAC không khớp).
+- Chưa cài build 17 lên iPhone anh (Mac không thấy iPhone).
+- Việc sửa: viec-sua-lan-6.md.
