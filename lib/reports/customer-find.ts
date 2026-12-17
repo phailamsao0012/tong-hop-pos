@@ -4,7 +4,7 @@ import { allowedPos, isOwner, NO_POS } from '@/lib/auth/access';
 import { openPhoneRef, phoneRef, redactPhones, seesFullPhone } from '@/lib/auth/phone-privacy';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { rawJsonJoin, rawJsonOf } from '@/lib/pancake/raw-json';
-import { formatCustomerAuditInfo, resolveCustomerDialAccess, resolveEffectiveHolderPosUserId } from '@/lib/reports/call-access';
+import { formatCustomerAuditInfo, isCallDelegationEnabled, resolveCustomerDialAccess, resolveEffectiveHolderPosUserId } from '@/lib/reports/call-access';
 import { customerDetail } from '@/lib/reports/customer-report';
 import { customerAuditTarget } from '@/lib/reports/customer-timeline';
 import { canAccessOrder, maskMiddlePhone, ownPosUserIds, type OrderRowCore, type OrderViewer } from '@/lib/reports/order-access';
@@ -26,6 +26,7 @@ export type CustomerSearchHit = {
   totalNet: number;
   lastOrderId: string | null;
   lastOrderAt: string | null;
+  lastOrderNet?: number | null;
 };
 
 export type OrderSearchHit = {
@@ -123,14 +124,19 @@ export async function canAccessCustomer(
   posId: string,
   phone: string,
   assignedUserId?: string | null,
+  opts?: { flagOn?: boolean; scopedIds?: string[]; customerId?: string | null },
 ): Promise<boolean> {
   const validPos = allowedPos(user).filter((id) => id !== NO_POS);
   if (!validPos.includes(posId)) return false;
   if (isOwner(user) || user.role === 'director') return true;
 
+  // B3 (17/12/2026): Nhận sẵn `flagOn` từ ngoài vòng lặp để không đọc lại công tắc trên từng dòng tìm khách.
+  const flagOn = opts?.flagOn ?? (await isCallDelegationEnabled(db));
   const effectiveAssigned = await resolveEffectiveHolderPosUserId(db, posId, {
+    customerId: opts?.customerId,
     phone,
     defaultAssignedUserId: assignedUserId,
+    flagOn,
   });
 
   if (user.role === 'lead') {
@@ -154,9 +160,10 @@ export async function canAccessCustomer(
     return !!okOrder;
   }
 
-  const scopedIds = user.role === 'mentor'
-    ? [...new Set([...(await staffScope(db, user)), ...(await ownPosUserIds(db, user))])]
-    : await ownPosUserIds(db, user);
+  const scopedIds = opts?.scopedIds
+    ?? (user.role === 'mentor'
+      ? [...new Set([...(await staffScope(db, user)), ...(await ownPosUserIds(db, user))])]
+      : await ownPosUserIds(db, user));
   if (!scopedIds.length) return false;
   if (effectiveAssigned && scopedIds.includes(effectiveAssigned)) return true;
 
@@ -169,6 +176,7 @@ export async function canAccessCustomer(
       customerId: custRow.customer_id,
       phone,
       defaultAssignedUserId: custRow.assigned_user_id,
+      flagOn,
     });
     if (holder && scopedIds.includes(holder)) return true;
   }
@@ -416,15 +424,42 @@ export async function findCustomersAndOrders(
   const who = (uid: string | null | undefined) => (uid ? nameMap.get(uid) ?? `NV ${uid.slice(0, 8)}` : null);
 
   // 4. Kiểm quyền từng dòng theo 5 cấp bậc & tạo phoneRef mã hoá (tuyệt đối không trả SĐT thật)
+  // B3 (17/12/2026): Đọc công tắc `goi_cap_quyen_v1` và phạm vi nhân viên đúng 1 lần trước vòng lặp tìm khách.
+  const needsCustomerTierCheck = custMap.size > 0 && !isOwner(user) && user.role !== 'director';
+  const flagOnForLoop = needsCustomerTierCheck ? await isCallDelegationEnabled(db) : false;
+  const scopedIdsForLoop =
+    needsCustomerTierCheck && user.role !== 'lead'
+      ? user.role === 'mentor'
+        ? [...new Set([...(await staffScope(db, user)), ...(await ownPosUserIds(db, user))])]
+        : await ownPosUserIds(db, user)
+      : undefined;
+
   const customers: CustomerSearchHit[] = [];
   for (const c of custMap.values()) {
     if (customers.length >= MAX_RESULTS) break;
-    if (!(await canAccessCustomer(db, user, c.pos_id, c.phone, c.assigned_user_id))) continue;
-    const latestOrder = [...orderMap.values()].find((o) => o.pos_id === c.pos_id && o.phone === c.phone)
-      ?? (await db
-        .prepare('SELECT source_order_id,created_at FROM raw_pos_orders INDEXED BY idx_raw_orders_phone WHERE pos_id=? AND phone=? ORDER BY created_at DESC LIMIT 1')
+    if (!(await canAccessCustomer(db, user, c.pos_id, c.phone, c.assigned_user_id, { flagOn: flagOnForLoop, scopedIds: scopedIdsForLoop }))) continue;
+    const [latestOrder, orderAgg] = await Promise.all([
+      db
+        .prepare(
+          `SELECT source_order_id,created_at,COALESCE(net_total,current_total-COALESCE(total_discount,0),0) AS latest_net
+           FROM raw_pos_orders INDEXED BY idx_raw_orders_phone
+           WHERE pos_id=? AND phone=? AND COALESCE(status_code,0)<>7
+           ORDER BY created_at DESC LIMIT 1`,
+        )
         .bind(c.pos_id, c.phone)
-        .first<{ source_order_id: string; created_at: string | null }>());
+        .first<{ source_order_id: string; created_at: string | null; latest_net: number | null }>(),
+      db
+        .prepare(
+          `SELECT COUNT(*) AS created_n,
+                  COALESCE(SUM(CASE WHEN status_code IN (3,16) THEN COALESCE(net_total,current_total-COALESCE(total_discount,0),0) ELSE 0 END),0) AS delivered_net
+           FROM raw_pos_orders INDEXED BY idx_raw_orders_phone
+           WHERE pos_id=? AND phone=? AND COALESCE(status_code,0)<>7`,
+        )
+        .bind(c.pos_id, c.phone)
+        .first<{ created_n: number; delivered_net: number }>(),
+    ]);
+    const inMemoryLatest = [...orderMap.values()].find((o) => o.pos_id === c.pos_id && o.phone === c.phone);
+    const hasRawOrders = Number(orderAgg?.created_n ?? 0) > 0;
     customers.push({
       ref: await phoneRef(c.pos_id, c.phone),
       posId: c.pos_id,
@@ -432,10 +467,16 @@ export async function findCustomersAndOrders(
       name: c.name || 'Khách hàng',
       maskedPhone: maskMiddlePhone(c.phone),
       assignedName: who(c.assigned_user_id),
-      orderCount: Number(c.order_count ?? 0),
-      totalNet: Number(c.purchased_amount ?? 0),
-      lastOrderId: ('source_order_id' in (latestOrder ?? {}) ? latestOrder?.source_order_id : null) ?? null,
-      lastOrderAt: c.last_order_at ?? latestOrder?.created_at ?? null,
+      orderCount: hasRawOrders ? Number(orderAgg?.created_n ?? 0) : Number(c.order_count ?? 0),
+      totalNet: hasRawOrders ? Number(orderAgg?.delivered_net ?? 0) : Number(c.purchased_amount ?? 0),
+      lastOrderId: latestOrder?.source_order_id ?? inMemoryLatest?.source_order_id ?? null,
+      lastOrderAt: latestOrder?.created_at ?? c.last_order_at ?? inMemoryLatest?.created_at ?? null,
+      lastOrderNet:
+        latestOrder?.latest_net != null
+          ? Number(latestOrder.latest_net)
+          : inMemoryLatest
+            ? Number(inMemoryLatest.net_total ?? Number(inMemoryLatest.current_total ?? 0) - Number(inMemoryLatest.total_discount ?? 0))
+            : null,
     });
   }
 
@@ -544,15 +585,20 @@ export async function loadAppCustomerCard(
     .bind(posId, opened.phone)
     .first<{ customer_id: string | null; name: string; assigned_user_id: string | null; order_count: number; purchased_amount: number; last_order_at: string | null }>();
 
+  const flagOn = await isCallDelegationEnabled(db);
   const effectiveHolderId = await resolveEffectiveHolderPosUserId(db, posId, {
     customerId: cust?.customer_id,
     phone: opened.phone,
     defaultAssignedUserId: cust?.assigned_user_id,
+    flagOn,
   });
 
   const auditInfo = formatCustomerAuditInfo(posId, cust?.customer_id, opened.phone);
 
-  const allowed = await canAccessCustomer(db, user, posId, opened.phone, effectiveHolderId);
+  const allowed = await canAccessCustomer(db, user, posId, opened.phone, effectiveHolderId, {
+    flagOn,
+    customerId: cust?.customer_id,
+  });
   if (!allowed) {
     return {
       status: 403,
@@ -585,12 +631,27 @@ export async function loadAppCustomerCard(
     assignedName = u?.name ?? null;
   }
 
-  const latestOrder = await db
-    .prepare('SELECT created_at FROM raw_pos_orders INDEXED BY idx_raw_orders_phone WHERE pos_id=? AND phone=? ORDER BY created_at DESC LIMIT 1')
-    .bind(posId, opened.phone)
-    .first<{ created_at: string | null }>();
+  const [latestOrder, orderAgg] = await Promise.all([
+    db
+      .prepare(
+        `SELECT created_at FROM raw_pos_orders INDEXED BY idx_raw_orders_phone
+         WHERE pos_id=? AND phone=? AND COALESCE(status_code,0)<>7
+         ORDER BY created_at DESC LIMIT 1`,
+      )
+      .bind(posId, opened.phone)
+      .first<{ created_at: string | null }>(),
+    db
+      .prepare(
+        `SELECT COUNT(*) AS created_n,
+                COALESCE(SUM(CASE WHEN status_code IN (3,16) THEN COALESCE(net_total,current_total-COALESCE(total_discount,0),0) ELSE 0 END),0) AS delivered_net
+         FROM raw_pos_orders INDEXED BY idx_raw_orders_phone
+         WHERE pos_id=? AND phone=? AND COALESCE(status_code,0)<>7`,
+      )
+      .bind(posId, opened.phone)
+      .first<{ created_n: number; delivered_net: number }>(),
+  ]);
 
-  const lastOrderAt = cust?.last_order_at ?? latestOrder?.created_at ?? null;
+  const lastOrderAt = latestOrder?.created_at ?? cust?.last_order_at ?? null;
   let lastOrderDaysAgo: number | null = null;
   if (lastOrderAt) {
     const ts = Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/i.test(lastOrderAt) ? lastOrderAt : `${lastOrderAt}Z`);
@@ -626,8 +687,8 @@ export async function loadAppCustomerCard(
       posName,
       name: cust?.name || stats?.name || 'Khách hàng',
       maskedPhone: maskMiddlePhone(opened.phone),
-      orderCount: Number(cust?.order_count ?? stats?.orders ?? 0),
-      totalNet: Number(cust?.purchased_amount ?? stats?.success_net ?? 0),
+      orderCount: Number(orderAgg?.created_n ?? 0) > 0 ? Number(orderAgg?.created_n ?? 0) : Number(stats?.orders ?? cust?.order_count ?? 0),
+      totalNet: Number(orderAgg?.created_n ?? 0) > 0 ? Number(orderAgg?.delivered_net ?? 0) : Number(stats?.success_net ?? cust?.purchased_amount ?? 0),
       lastOrderAt,
       lastOrderDaysAgo,
       assignedName,
