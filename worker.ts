@@ -392,7 +392,8 @@ export default {
     // /api/hr/* do web nhân sự gọi bằng bí mật HR_SHARED_SECRET, không có phiên đăng nhập. Riêng handoff là trình duyệt mở:
     // tự kiểm tra phiên và chuyển sang trang đăng nhập khi chưa đăng nhập (không trả JSON 401 ở đây).
     // /api/chat-noi-bo/* do máy chủ chat gọi bằng khoá CHAT_SHARED_SECRET (12/12/2026, plan nhắn tin), cũng không có phiên.
-    const hrInternal = pathname.startsWith('/api/hr/') || pathname.startsWith('/api/chat-noi-bo/');
+    // /api/dao-tao/* do web đào tạo gọi bằng chữ ký HMAC DAO_TAO_KEY (17/12/2026, plan đào tạo), không qua cổng phiên.
+    const hrInternal = pathname.startsWith('/api/hr/') || pathname.startsWith('/api/chat-noi-bo/') || pathname.startsWith('/api/dao-tao/');
     if (pathname.startsWith('/api/') && !pathname.startsWith('/api/auth/') && pathname !== '/api/telegram/webhook' && pathname !== '/api/zalo/webhook' && !pathname.startsWith('/api/zalo/anh/') && pathname !== '/api/recruit/webhook' && pathname !== '/api/marketing/sheet-webhook' && !hrInternal && !deviceRoute(request.method, pathname, request.headers.get('Authorization'))) {
       let user: SessionUser | null;
       try { user = await getSessionUserFromRequest(request); }
