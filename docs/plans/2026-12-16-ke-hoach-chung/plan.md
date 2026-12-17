@@ -669,3 +669,46 @@ Mỗi đợt xong khi:
 - Test: công tắc tắt thì từng lệnh trả câu báo tắt và không tạo việc; tick không gửi nhắc; báo cáo, KPI, sổ nhắc việc vẫn chạy như cũ. Bật lại thì như trước.
 - Bàn giao: ảnh trước/sau nút gạt và tin bot trả lời (số ảo). Đầu não kiểm, PC lên ngoài giờ báo cáo.
 
+
+## E6. Thêm người vào Danh bạ Zalo: chia 2 phần, gõ chữ ra gợi ý (anh 17/12 11h22)
+
+Lời anh: "phần thêm người ấy, sẽ có 2 phần, 1 phần là người trong pos còn làm việc, 1 phần là người ngoài web cho dễ, phần người trong pos thì ấn từng chữ cái sẽ hiện đề xuất".
+
+Chỗ sửa: Giao việc › Zalo › nút **+ Thêm người** (khung "Danh bạ Zalo"). Tổ web tổng làm. Không gỡ gì của bot giao việc (E5 vẫn tạm dừng).
+
+![Hình thử: Thêm người chia 2 phần](https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/claude/project-thread-lu0258/docs/plans/2026-12-16-ke-hoach-chung/anh/e6-them-nguoi-2-phan.png)
+
+### Hiện tại
+
+Ba nút vai trò Leader / Nhân viên / Chỉ nhận báo cáo, rồi gõ tay tên. Nhân viên phải tự chọn leader và tự tick mã người bán POS.
+
+### Sau khi sửa
+
+Trên cùng có 2 nút: **Người trong POS** (mặc định) và **Người ngoài web**.
+
+**E6.1 Người trong POS**
+- Một ô tìm. Gõ từ 1 chữ là hiện gợi ý ngay bên dưới, tối đa 8 người, chữ khớp được tô vàng. Tìm theo tên (có dấu hoặc không dấu) và mã nhân viên.
+- Chỉ gợi ý người **đang làm việc** (bỏ người đã nghỉ). Mỗi dòng: tên, mã NV, POS, team, nhãn bộ phận. Người đã có trong danh bạ thì hiện mờ, nhãn "Đã có", bấm vào là mở sửa người đó thay vì thêm trùng.
+- Chọn người xong thì tự điền: tên (theo POS, không sửa), team, mã người bán POS (tick sẵn mọi POS của người đó), leader của team nếu có. Vẫn chọn vai trò Leader / Nhân viên, vẫn sửa được leader và bỏ tick mã POS.
+- Người có tài khoản web thì tự gắn với tài khoản đó.
+- Lưu xong hiện luôn mã nối Zalo như hiện nay.
+
+**E6.2 Người ngoài web**
+- Giống mục "Chỉ nhận báo cáo" hiện có: gõ tay tên + ghi chú ngắn. Chỉ nhận báo cáo, không nhận việc, không họp.
+- Chỉ chủ hệ thống thấy nút này (như hiện nay).
+
+### Máy chủ
+
+- Thêm đường gợi ý chỉ đọc (vd `GET /api/giao-viec/zalo/goi-y?q=`), chỉ cho người đang được vào trang Giao việc Zalo. Lấy từ hồ sơ nhân sự đang làm + danh sách người bán POS, trả tối đa 8 dòng. Gõ nhanh thì chỉ gửi lần gõ cuối (chờ ~200 ms).
+- Không thêm bảng, không migration. Chỉ đọc bảng nhỏ (nhân sự, người bán POS), không đụng bảng đơn. Chi phí đọc không đáng kể.
+- Lưu vẫn qua đường `/api/giao-viec/zalo` sẵn có, chỉ thêm mã nhân viên nếu cột sẵn có cho phép; không đổi cách bot gửi tin.
+
+### Cách kiểm
+
+1. Gõ "n": hiện gợi ý ngay, không có người đã nghỉ.
+2. Gõ mã NV: ra đúng người.
+3. Chọn người đã có trong danh bạ: mở sửa, không thêm dòng mới.
+4. Chọn người mới, vai trò Nhân viên: team, leader, mã POS tự điền; lưu xong có mã nối Zalo.
+5. Người ngoài web: chỉ chủ hệ thống thấy; lưu xong chỉ nhận báo cáo.
+6. Tài khoản không phải chủ hệ thống gọi thẳng đường gợi ý: bị chặn.
+7. Ảnh trước và sau ở cùng màn, dữ liệu ảo.
