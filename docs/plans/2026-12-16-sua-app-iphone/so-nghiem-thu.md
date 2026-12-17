@@ -90,7 +90,7 @@ Toàn bộ mục chưa đạt, lỗi nặng cũ, 9 lỗi vừa và 18 lỗi nh�
 - Chat giống Zalo do tổ làm: anh bỏ; chat do bên ngoài làm.
 
 ## E. Còn chờ anh trả lời
-- Thẻ Sale, CSKH, Marketing ở Tổng quan có tô màu theo bộ phận không (anh hỏi 17h23).
+- ĐÃ CHỐT 17/12 7h54: 4 thẻ bộ phận ở Tổng quan theo kiểu "2A các ô có màu" (anh chốt trực tiếp với bên làm app). Kiểm theo ảnh 2A bên đó nộp.
 
 ## Lần kiểm 2 (17/12/2026)
 
