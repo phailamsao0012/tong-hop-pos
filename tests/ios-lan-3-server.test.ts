@@ -12,6 +12,7 @@ import { GET as getCuocGoiNv } from '../app/api/app/cuoc-goi-nv/route';
 import { GET as getDonChiTiet } from '../app/api/app/don-chi-tiet/route';
 import { GET as getDonThe } from '../app/api/app/don-the/route';
 import { GET as getGoiQuyen, POST as postGoiQuyen } from '../app/api/app/goi-quyen/route';
+import { GET as getKhachChiTiet } from '../app/api/app/khach-chi-tiet/route';
 import { GET as getKhachGoi } from '../app/api/app/khach-goi/route';
 import { GET as getKhachThe } from '../app/api/app/khach-the/route';
 import { GET as getKhachTim } from '../app/api/app/khach-tim/route';
@@ -78,7 +79,7 @@ void test('M2 & M3: van-don-s3 / cskh-s2 kiểm quyền xem trang như web; Ment
   }
 });
 
-void test('M4: /api/reports/customers/detail giữ nguyên hành vi web, chỉ áp kiểm 5 cấp khi gọi từ app/chat', async () => {
+void test('M4 + N5: /api/reports/customers/detail giữ nguyên 100% hành vi web; kiểm 5 cấp tách riêng sang /api/app/khach-chi-tiet', async () => {
   const { raw } = emptyDb({ AUTH_SECRET });
   try {
     const today = todayVn();
@@ -94,30 +95,22 @@ void test('M4: /api/reports/customers/detail giữ nguyên hành vi web, chỉ �
 
     const ref = await phoneRef(POS_A, '0900004444');
 
-    // Web gọi bình thường (không có from=chat|app, không header ios) -> 200 giữ nguyên 100% hành vi web cũ (seesFullPhone trên web = true từ 06/11/2026)
+    // Web gọi /api/reports/customers/detail -> 200 giữ nguyên 100% hành vi web nền 1576dcb9, không tự ghi trùng customer.view trong route
     const webRes = await getCustomersDetail(new Request(`http://local/api/reports/customers/detail?ref=${encodeURIComponent(ref)}`));
     assert.equal(webRes.status, 200);
 
-    // App iPhone hoặc Chat gọi cùng tài khoản B -> bị chặn 403 theo 5 cấp
-    const chatRes = await getCustomersDetail(new Request(`http://local/api/reports/customers/detail?ref=${encodeURIComponent(ref)}&from=chat`));
+    // App iPhone hoặc Chat gọi đường riêng /api/app/khach-chi-tiet với tài khoản B -> bị chặn 403 theo 5 cấp
+    const chatRes = await getKhachChiTiet(new Request(`http://local/api/app/khach-chi-tiet?ref=${encodeURIComponent(ref)}&from=chat`));
     assert.equal(chatRes.status, 403);
 
-    const appRes = await getCustomersDetail(
-      new Request(`http://local/api/reports/customers/detail?ref=${encodeURIComponent(ref)}`, {
-        headers: { 'X-Megatech-Client': 'ios' },
-      }),
-    );
+    const appRes = await getKhachChiTiet(new Request(`http://local/api/app/khach-chi-tiet?ref=${encodeURIComponent(ref)}`));
     assert.equal(appRes.status, 403);
 
-    // Người cầm khách A gọi từ App -> 200 nhưng SĐT trên mặt trang vẫn che giữa (chỉ bấm Gọi qua khach-goi mới lấy số đầy đủ)
+    // Người cầm khách A gọi /api/app/khach-chi-tiet -> 200 nhưng SĐT trên mặt trang vẫn che giữa (chỉ bấm Gọi qua khach-goi mới lấy số đầy đủ)
     const uidA = await loginAs(raw, 'staff', { views: ['customers'], posIds: [POS_A] });
     raw.prepare('INSERT INTO pos_users (id,pos_id,user_id,email,name,fetched_at) VALUES (?,?,?,?,?,?)')
       .run(`${POS_A}:pos_holder_a`, POS_A, 'pos_holder_a', `${uidA}@test`, 'NV901 - Lê Mẫu SALE', today);
-    const holderAppRes = await getCustomersDetail(
-      new Request(`http://local/api/reports/customers/detail?ref=${encodeURIComponent(ref)}`, {
-        headers: { 'X-Megatech-Client': 'ios' },
-      }),
-    );
+    const holderAppRes = await getKhachChiTiet(new Request(`http://local/api/app/khach-chi-tiet?ref=${encodeURIComponent(ref)}`));
     assert.equal(holderAppRes.status, 200);
     const holderText = await holderAppRes.text();
     assert.equal(holderText.includes('0900004444'), false, 'App mở hồ sơ khách phải luôn che SĐT trên mặt trang');

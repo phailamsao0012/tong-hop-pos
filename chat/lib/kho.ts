@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { ensureChatSchema } from '../schema';
+import { zbsActionLinkProblem } from './kiem-duyet';
 
 export const RULES_VERSION = '2026-12-12';
 export const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '😡'] as const;
@@ -57,7 +58,11 @@ const KHACH_KEYS = new Set(['ref', 'posId', 'posName', 'name', 'maskedPhone', 's
 const DON_KEYS = new Set(['id', 'orderId', 'posId', 'posName', 'statusName']);
 const ZBS_KEYS = new Set(['senderTag', 'title', 'intro', 'rows', 'primaryTitle', 'primaryAction', 'secondaryTitle', 'secondaryAction', 'pushSummary']);
 
-export function validateCardPayload(kind: unknown, raw: unknown): { kind: MessageKind; payload: CardPayload | null; searchLine: string } {
+export function validateCardPayload(
+  kind: unknown,
+  raw: unknown,
+  opts: { linkAllow?: string[] } = {},
+): { kind: MessageKind; payload: CardPayload | null; searchLine: string } {
   if (kind === undefined || kind === null || kind === '' || kind === 'text') {
     if (raw !== undefined && raw !== null) throw new ChatError(400, 'Tin chữ thường không nhận payload thẻ.');
     return { kind: 'text', payload: null, searchLine: '' };
@@ -82,6 +87,12 @@ export function validateCardPayload(kind: unknown, raw: unknown): { kind: Messag
     if (!senderTag || !title || !primaryTitle || !primaryAction) throw new ChatError(400, 'Thẻ thông báo ZBS thiếu trường bắt buộc.');
     if ([senderTag, title, intro, primaryTitle, secondaryTitle ?? '', pushSummary ?? ''].some((s) => RAW_PHONE_RE.test(s))) {
       throw new ChatError(400, 'Thẻ thông báo ZBS không được chứa số điện thoại đầy đủ.');
+    }
+    const primaryProblem = zbsActionLinkProblem(primaryAction, opts.linkAllow);
+    if (primaryProblem) throw new ChatError(400, primaryProblem);
+    if (secondaryAction !== undefined && secondaryAction !== '') {
+      const secondaryProblem = zbsActionLinkProblem(secondaryAction, opts.linkAllow);
+      if (secondaryProblem) throw new ChatError(400, secondaryProblem);
     }
     if (!Array.isArray(obj.rows) || obj.rows.length === 0 || obj.rows.length > 5) {
       throw new ChatError(400, 'Thẻ thông báo ZBS chỉ cho phép tối đa 5 dòng nhãn và số (S6.2).');
@@ -458,7 +469,12 @@ export class Kho {
     uid: string,
     input: { clientId?: unknown; text?: unknown; fileId?: unknown; replyTo?: unknown; kind?: unknown; payload?: unknown },
     links: LinkInfo[] = [],
+    linkAllow: string[] = [],
   ): { message: Message; created: boolean } {
+    const rawKind = typeof input.kind === 'string' ? input.kind.trim().toLowerCase() : input.kind;
+    if (uid !== SYSTEM_UID && rawKind === 'zbs') {
+      throw new ChatError(403, 'Chỉ hệ thống mới được gửi thẻ thông báo ZBS.');
+    }
     const clientId = typeof input.clientId === 'string' ? input.clientId.trim().slice(0, 64) : '';
     if (!clientId) throw new ChatError(400, 'Thiếu clientId.');
     const dup = this.get<{ id: string; room_id: string }>('SELECT id,room_id FROM messages WHERE from_uid=? AND client_id=?', uid, clientId);
@@ -469,7 +485,7 @@ export class Kho {
     if (me?.chat_locked_until && me.chat_locked_until > this.now()) throw new ChatError(403, 'Tài khoản đang bị tạm khoá nhắn tin.');
     const text = typeof input.text === 'string' ? input.text.replace(/\r\n/g, '\n').trim() : '';
     const fileId = typeof input.fileId === 'string' && input.fileId ? input.fileId : null;
-    const cardCheck = validateCardPayload(input.kind, input.payload);
+    const cardCheck = validateCardPayload(rawKind, input.payload, { linkAllow });
     if (cardCheck.kind !== 'text' && RAW_PHONE_RE.test(text)) {
       throw new ChatError(400, 'Lời nhắn kèm thẻ không được chứa số điện thoại đầy đủ.');
     }

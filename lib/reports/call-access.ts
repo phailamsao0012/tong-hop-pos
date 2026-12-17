@@ -1,6 +1,10 @@
-// S16 + M8 (17/12/2026): Quyền bấm Gọi theo người đang cầm khách, cấp quyền gọi tạm thời (S16.2) và chuyển khách (S16.3)
+// S16 + M8 + N7..N10 (17/12/2026): Quyền bấm Gọi theo người đang cầm khách, cấp quyền gọi tạm thời (S16.2) và chuyển khách (S16.3)
 // đặt sau công tắc máy chủ `goi_cap_quyen_v1` (mặc định TẮT -> ẩn nút trên app, API trả 404).
-// Mọi câu SQL nằm ở tầng lib/ (tuân thủ tests/arch/tang.test.ts: 0 SQL trong app/api/**/route.ts).
+// - N7: Tuyệt đối KHÔNG UPDATE `pos_customers` (tránh đồng bộ Pancake ghi đè). Đọc/ghi ở bảng riêng `customer_holder_overrides`
+//       (migration đề xuất trong bàn giao lần 4 để chờ duyệt; trước khi chạy migration thì giữ tạm theo mã khách ở `app_settings`).
+// - N8: Tuyệt đối KHÔNG tự INSERT dòng khách `local-...` vào `pos_customers`.
+// - N9: Khoá & giá trị lưu trong `app_settings` chỉ dùng `customer_id` (hoặc băm SHA-256 nếu chuỗi giống SĐT), 0 SĐT đầy đủ.
+// - N10: Gửi tin hệ thống vào chat khi chuyển khách chỉ chạy khi công tắc `goi_cap_quyen_v1` đang BẬT.
 import { allowedPos, isOwner, NO_POS, parseAccess } from '@/lib/auth/access';
 import { openPhoneRef, phoneRef } from '@/lib/auth/phone-privacy';
 import { callChat } from '@/lib/chat/noi-bo';
@@ -11,12 +15,33 @@ import { teamSubquery } from '@/lib/teams/team';
 
 export const CALL_DELEGATION_FLAG_KEY = 'goi_cap_quyen_v1';
 
+/**
+ * N7 (17/12/2026): Đề xuất DDL bảng riêng lưu người cầm khách sau khi chuyển trên app/web,
+ * tách hoàn toàn khỏi `pos_customers` để đồng bộ Pancake không bao giờ ghi đè mất.
+ * KHÔNG tự chạy migration này lúc runtime; chỉ chạy sau khi anh Vũ duyệt file bàn giao lần 4.
+ */
+export const CUSTOMER_HOLDER_OVERRIDES_DDL = `
+CREATE TABLE IF NOT EXISTS customer_holder_overrides (
+  pos_id TEXT NOT NULL,
+  customer_id TEXT NOT NULL,
+  holder_pos_user_id TEXT NOT NULL,
+  holder_user_id TEXT NOT NULL,
+  previous_pos_user_id TEXT,
+  transferred_by_user_id TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (pos_id, customer_id)
+);
+CREATE INDEX IF NOT EXISTS idx_customer_holder_overrides_holder
+  ON customer_holder_overrides(holder_pos_user_id);
+`.trim();
+
 export type CallGrantDuration = 'today' | '7d' | 'until_revoked';
 
 export type StoredCallGrant = {
   id: string;
   posId: string;
-  customerId: string | null;
+  customerId: string;
   customerName: string;
   maskedPhone: string;
   grantedByUserId: string;
@@ -28,6 +53,17 @@ export type StoredCallGrant = {
   expiresAt: string | null;
   revokedAt: string | null;
   revokedByUserId: string | null;
+};
+
+type StoredHolderOverride = {
+  posId: string;
+  customerId: string;
+  holderPosUserId: string;
+  holderUserId: string;
+  previousPosUserId: string | null;
+  transferredByUserId: string;
+  reason: string;
+  updatedAt: string;
 };
 
 export type AppInAppNotification = {
@@ -61,8 +97,8 @@ export type CustomerDialAccess = {
   reason: string | null;
 };
 
+const RAW_PHONE_RE = /(?<![\d+])(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)/;
 const posNameOf = (id: string) => POS.find((p) => p.id === id)?.name ?? id;
-
 const vnDayOf = (d: Date) => new Date(d.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
 
 /** Đọc công tắc `goi_cap_quyen_v1` từ bảng `app_settings`. Mặc định (chưa có dòng hoặc khác '1'/'true') = TẮT. */
@@ -76,6 +112,30 @@ export async function isCallDelegationEnabled(db: D1Database): Promise<boolean> 
   return v === '1' || v === 'true';
 }
 
+async function hasHolderOverridesTable(db: D1Database): Promise<boolean> {
+  const row = await db
+    .prepare("SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name='customer_holder_overrides' LIMIT 1")
+    .first()
+    .catch(() => null);
+  return !!row;
+}
+
+/**
+ * N9 (17/12/2026): Chuẩn hoá mã khách dùng làm khoá trong `app_settings`.
+ * Nếu `customer_id` vô tình mang định dạng giống SĐT thì băm một chiều SHA-256 để SĐT thật không bao giờ lọt vào bảng cài đặt hay bản sao lưu.
+ */
+export async function safeCustomerGrantKeyId(posId: string, customerId: string): Promise<string> {
+  const cid = customerId.trim();
+  if (!cid) throw new Error('missing_customer_id');
+  if (!RAW_PHONE_RE.test(cid) && !/^\d{8,15}$/.test(cid.replace(/\D/g, ''))) {
+    return cid;
+  }
+  const bytes = new TextEncoder().encode(`megatech-cid:${posId}:${cid}`);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  return `cid_${hex.slice(0, 24)}`;
+}
+
 /** Chuẩn hoá mã khách + SĐT che giữa cho nhật ký S17 (tra ngược được đúng khách mà tuyệt đối không ghi SĐT đầy đủ). */
 export function formatCustomerAuditInfo(
   posId: string,
@@ -83,9 +143,10 @@ export function formatCustomerAuditInfo(
   phone: string | null | undefined,
 ): { target: string; detailToken: string; maskedPhone: string } {
   const masked = maskMiddlePhone(phone);
-  const cid = (customerId ?? '').trim();
-  const target = cid ? `customer:${posId}:${cid}` : `customer:${posId}:${masked || 'unknown'}`;
-  const detailToken = `khach=${posId}:${cid || 'chua-dong-bo'} sdt=${masked || '—'}`;
+  const rawCid = (customerId ?? '').trim();
+  const safeCid = rawCid && !RAW_PHONE_RE.test(rawCid) ? rawCid : '';
+  const target = safeCid ? `customer:${posId}:${safeCid}` : `customer:${posId}:${masked || 'unknown'}`;
+  const detailToken = `khach=${posId}:${safeCid || 'chua-dong-bo'} sdt=${masked || '—'}`;
   return { target, detailToken, maskedPhone: masked };
 }
 
@@ -133,7 +194,7 @@ async function resolveHolderIdentity(
   return { code, name: name ?? code };
 }
 
-async function lookupCustomerRow(
+async function lookupRawCustomerRow(
   db: D1Database,
   posId: string,
   customerId?: string | null,
@@ -160,13 +221,108 @@ async function lookupCustomerRow(
   return null;
 }
 
-const grantSettingKey = (posId: string, phone: string) => `call_grant:${posId}:${phone.trim()}`;
+const grantSettingKey = (posId: string, safeCustomerId: string) => `call_grant:${posId}:${safeCustomerId}`;
+const holderOverrideSettingKey = (posId: string, safeCustomerId: string) => `holder_override:${posId}:${safeCustomerId}`;
 const notifSettingKey = (userId: string) => `app_notif:${userId}`;
 
-async function readGrantsForCustomer(db: D1Database, posId: string, phone: string): Promise<StoredCallGrant[]> {
+async function readHolderOverride(
+  db: D1Database,
+  posId: string,
+  customerId: string | null | undefined,
+): Promise<string | null> {
+  const cid = (customerId ?? '').trim();
+  if (!cid) return null;
+  if (await hasHolderOverridesTable(db)) {
+    const row = await db
+      .prepare('SELECT holder_pos_user_id FROM customer_holder_overrides WHERE pos_id=? AND customer_id=? LIMIT 1')
+      .bind(posId, cid)
+      .first<{ holder_pos_user_id: string | null }>()
+      .catch(() => null);
+    if (row?.holder_pos_user_id?.trim()) return row.holder_pos_user_id.trim();
+  }
+  const safeId = await safeCustomerGrantKeyId(posId, cid);
+  const fallback = await db
+    .prepare('SELECT value FROM app_settings WHERE key=? LIMIT 1')
+    .bind(holderOverrideSettingKey(posId, safeId))
+    .first<{ value: string }>()
+    .catch(() => null);
+  if (!fallback?.value) return null;
+  try {
+    const parsed = JSON.parse(fallback.value) as StoredHolderOverride;
+    return parsed?.holderPosUserId?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeHolderOverride(db: D1Database, entry: StoredHolderOverride): Promise<'table' | 'settings'> {
+  if (await hasHolderOverridesTable(db)) {
+    await db
+      .prepare(
+        `INSERT INTO customer_holder_overrides
+           (pos_id, customer_id, holder_pos_user_id, holder_user_id, previous_pos_user_id, transferred_by_user_id, reason, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(pos_id, customer_id) DO UPDATE SET
+           holder_pos_user_id=excluded.holder_pos_user_id,
+           holder_user_id=excluded.holder_user_id,
+           previous_pos_user_id=excluded.previous_pos_user_id,
+           transferred_by_user_id=excluded.transferred_by_user_id,
+           reason=excluded.reason,
+           updated_at=excluded.updated_at`,
+      )
+      .bind(
+        entry.posId,
+        entry.customerId,
+        entry.holderPosUserId,
+        entry.holderUserId,
+        entry.previousPosUserId,
+        entry.transferredByUserId,
+        entry.reason,
+        entry.updatedAt,
+      )
+      .run();
+    return 'table';
+  }
+  const safeId = await safeCustomerGrantKeyId(entry.posId, entry.customerId);
+  const safeEntry: StoredHolderOverride = { ...entry, customerId: safeId };
+  await db
+    .prepare(
+      `INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at`,
+    )
+    .bind(holderOverrideSettingKey(entry.posId, safeId), JSON.stringify(safeEntry), entry.updatedAt)
+    .run();
+  return 'settings';
+}
+
+/**
+ * N7: Tra người đang cầm khách hiệu lực (ưu tiên bảng `customer_holder_overrides` khi công tắc `goi_cap_quyen_v1` đang BẬT,
+ * hoàn toàn không ghi đè vào `pos_customers`).
+ */
+export async function resolveEffectiveHolderPosUserId(
+  db: D1Database,
+  posId: string,
+  opts: { customerId?: string | null; phone?: string | null; defaultAssignedUserId?: string | null; flagOn?: boolean },
+): Promise<string | null> {
+  const flagOn = opts.flagOn ?? (await isCallDelegationEnabled(db));
+  if (!flagOn) return opts.defaultAssignedUserId?.trim() || null;
+  let cid = (opts.customerId ?? '').trim();
+  let baseHolder = opts.defaultAssignedUserId?.trim() || null;
+  if (!cid && opts.phone) {
+    const cust = await lookupRawCustomerRow(db, posId, null, opts.phone);
+    cid = cust?.customer_id?.trim() ?? '';
+    if (!baseHolder) baseHolder = cust?.assigned_user_id?.trim() || null;
+  }
+  if (!cid) return baseHolder;
+  const override = await readHolderOverride(db, posId, cid);
+  return override ?? baseHolder;
+}
+
+async function readGrantsByCustomerId(db: D1Database, posId: string, customerId: string): Promise<StoredCallGrant[]> {
+  const safeId = await safeCustomerGrantKeyId(posId, customerId);
   const row = await db
     .prepare('SELECT value FROM app_settings WHERE key=? LIMIT 1')
-    .bind(grantSettingKey(posId, phone))
+    .bind(grantSettingKey(posId, safeId))
     .first<{ value: string }>()
     .catch(() => null);
   if (!row?.value) return [];
@@ -178,13 +334,20 @@ async function readGrantsForCustomer(db: D1Database, posId: string, phone: strin
   }
 }
 
-async function writeGrantsForCustomer(db: D1Database, posId: string, phone: string, grants: StoredCallGrant[], nowIso: string) {
+async function writeGrantsByCustomerId(
+  db: D1Database,
+  posId: string,
+  customerId: string,
+  grants: StoredCallGrant[],
+  nowIso: string,
+) {
+  const safeId = await safeCustomerGrantKeyId(posId, customerId);
   await db
     .prepare(
       `INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
        ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at`,
     )
-    .bind(grantSettingKey(posId, phone), JSON.stringify(grants), nowIso)
+    .bind(grantSettingKey(posId, safeId), JSON.stringify(grants), nowIso)
     .run();
 }
 
@@ -196,7 +359,7 @@ export function isGrantActive(g: StoredCallGrant, nowIso: string): boolean {
 
 /**
  * S16.1 + S16.2: Quyết định quyền bấm Gọi ở máy chủ.
- * - Người đang cầm khách (`pos_customers.assigned_user_id` thuộc `ownPosUserIds`) -> được gọi.
+ * - Người đang cầm khách (`customer_holder_overrides` hoặc `pos_customers.assigned_user_id` thuộc `ownPosUserIds`) -> được gọi.
  * - Cấp trên của người cầm khách (`owner`, `director` trong POS, `lead` cùng bộ phận, `mentor` cùng team) -> được gọi.
  * - Người được cấp quyền qua S16.2 (CHỈ khi công tắc `goi_cap_quyen_v1` đang BẬT và còn hạn) -> được gọi.
  * - Mọi trường hợp khác -> `canDial: false`, trả `holderCode` để app hiện "Khách do <mã NV> đang cầm", gọi `?dial=1` trả 403.
@@ -215,8 +378,8 @@ export async function resolveCustomerDialAccess(
   const now = opts.now ?? new Date();
   const nowIso = now.toISOString();
   const validPos = allowedPos(user).filter((id) => id !== NO_POS);
-  const flagOn = await isCallDelegationEnabled(db);
 
+  // N6: Kiểm POS trước tiên; bị chặn POS thì dừng ngay, không chạy thêm câu truy vấn khách hay công tắc.
   if (!validPos.includes(opts.posId)) {
     const info = formatCustomerAuditInfo(opts.posId, opts.customerId, opts.phone);
     return {
@@ -225,7 +388,7 @@ export async function resolveCustomerDialAccess(
       isSuperior: false,
       isHolderOrSuperior: false,
       grantedUntil: null,
-      goiCapQuyenEnabled: flagOn,
+      goiCapQuyenEnabled: false,
       canManageCallGrant: false,
       holderPosUserId: null,
       holderCode: null,
@@ -240,10 +403,17 @@ export async function resolveCustomerDialAccess(
     };
   }
 
-  const cust = await lookupCustomerRow(db, opts.posId, opts.customerId, opts.phone);
+  const flagOn = await isCallDelegationEnabled(db);
+  const cust = await lookupRawCustomerRow(db, opts.posId, opts.customerId, opts.phone);
   const resolvedPhone = (cust?.phone ?? opts.phone ?? '').trim() || null;
-  const resolvedCustomerId = cust?.customer_id ?? opts.customerId ?? null;
-  const holderPosUserId = cust ? (cust.assigned_user_id?.trim() || null) : (opts.fallbackHolderPosUserId?.trim() || null);
+  const resolvedCustomerId = cust?.customer_id?.trim() || opts.customerId?.trim() || null;
+  const baseHolderPosUserId = cust ? (cust.assigned_user_id?.trim() || null) : (opts.fallbackHolderPosUserId?.trim() || null);
+  const holderPosUserId = await resolveEffectiveHolderPosUserId(db, opts.posId, {
+    customerId: resolvedCustomerId,
+    phone: resolvedPhone,
+    defaultAssignedUserId: baseHolderPosUserId,
+    flagOn,
+  });
   const holder = await resolveHolderIdentity(db, holderPosUserId);
   const info = formatCustomerAuditInfo(opts.posId, resolvedCustomerId, resolvedPhone);
 
@@ -290,8 +460,8 @@ export async function resolveCustomerDialAccess(
   let grantedUntil: string | null = null;
   let canDial = isHolder || isSuperior;
 
-  if (!canDial && flagOn && resolvedPhone) {
-    const grants = await readGrantsForCustomer(db, opts.posId, resolvedPhone);
+  if (!canDial && flagOn && resolvedCustomerId) {
+    const grants = await readGrantsByCustomerId(db, opts.posId, resolvedCustomerId);
     const active = grants.find((g) => g.recipientUserId === user.userId && isGrantActive(g, nowIso));
     if (active) {
       canDial = true;
@@ -307,7 +477,7 @@ export async function resolveCustomerDialAccess(
     isHolderOrSuperior,
     grantedUntil,
     goiCapQuyenEnabled: flagOn,
-    canManageCallGrant: flagOn && isHolderOrSuperior && !!resolvedPhone,
+    canManageCallGrant: flagOn && isHolderOrSuperior && !!resolvedPhone && !!resolvedCustomerId,
     holderPosUserId,
     holderCode: holder.code,
     holderName: holder.name,
@@ -418,8 +588,8 @@ export async function listCallDelegationState(
   for (const r of rows.results) {
     const parts = r.key.split(':');
     const posId = parts[1] ?? '';
-    const phone = parts.slice(2).join(':');
-    if (!posId || !phone) continue;
+    const keyCustomerId = parts.slice(2).join(':');
+    if (!posId || !keyCustomerId) continue;
     if (posIdFilter && posId !== posIdFilter) continue;
     let list: StoredCallGrant[] = [];
     try {
@@ -428,11 +598,15 @@ export async function listCallDelegationState(
     } catch {
       continue;
     }
+    let cachedRef: string | null = null;
     for (const g of list) {
       if (!isGrantActive(g, nowIso)) continue;
       if (g.grantedByUserId !== user.userId && g.recipientUserId !== user.userId) continue;
-      const ref = await phoneRef(posId, phone).catch(() => '');
-      const enriched = { ...g, posName: posNameOf(posId), customerRef: ref };
+      if (cachedRef === null) {
+        const cust = await lookupRawCustomerRow(db, posId, g.customerId || keyCustomerId, null);
+        cachedRef = cust?.phone ? await phoneRef(posId, cust.phone).catch(() => '') : '';
+      }
+      const enriched = { ...g, posName: posNameOf(posId), customerRef: cachedRef };
       if (g.grantedByUserId === user.userId) grantedByMe.push(enriched);
       if (g.recipientUserId === user.userId) grantedToMe.push(enriched);
     }
@@ -490,7 +664,7 @@ async function resolveCustomerRefOrOrder(
     const opened = await openPhoneRef(ref);
     const posId = opened?.posId?.split(',')[0] ?? '';
     if (!opened || !posId || !opened.phone || !POS.some((p) => p.id === posId)) return null;
-    const cust = await lookupCustomerRow(db, posId, null, opened.phone);
+    const cust = await lookupRawCustomerRow(db, posId, null, opened.phone);
     return {
       posId,
       phone: opened.phone,
@@ -507,18 +681,19 @@ async function resolveCustomerRefOrOrder(
       .first<{ pos_id: string; phone: string | null; customer_id: string | null; customer_name: string | null; care_id: string | null; seller_id: string | null }>()
       .catch(() => null);
     if (!o || !o.phone) return null;
+    const cust = await lookupRawCustomerRow(db, o.pos_id, o.customer_id, o.phone);
     return {
       posId: o.pos_id,
       phone: o.phone,
-      customerId: o.customer_id,
-      customerName: o.customer_name,
-      fallbackHolder: o.care_id ?? o.seller_id,
+      customerId: cust?.customer_id ?? o.customer_id,
+      customerName: cust?.name ?? o.customer_name,
+      fallbackHolder: cust?.assigned_user_id ?? o.care_id ?? o.seller_id,
     };
   }
   return null;
 }
 
-/** S16.2: Cấp quyền gọi tạm thời cho một tài khoản khác (chỉ người cầm khách hoặc cấp trên mới cấp được). */
+/** S16.2 + N9: Cấp quyền gọi tạm thời theo `customer_id` (tuyệt đối không lưu SĐT đầy đủ trong khoá hay JSON `app_settings`). */
 export async function grantCustomerCallPermission(
   db: D1Database,
   actor: OrderViewer & { displayName: string },
@@ -533,14 +708,23 @@ export async function grantCustomerCallPermission(
   | { ok: false; status: 400 | 403 | 404; error: string; auditTarget?: string; auditDetail?: string }
   | { ok: true; grant: StoredCallGrant; auditTarget: string; auditDetail: string }
 > {
+  if (!(await isCallDelegationEnabled(db))) {
+    return { ok: false, status: 404, error: 'Tính năng chưa mở.' };
+  }
   const now = input.now ?? new Date();
   const nowIso = now.toISOString();
   const target = await resolveCustomerRefOrOrder(db, input);
   if (!target) return { ok: false, status: 400, error: 'Không xác định được khách hàng cần cấp quyền.' };
 
+  const cust = await lookupRawCustomerRow(db, target.posId, target.customerId, target.phone);
+  const customerId = cust?.customer_id?.trim() || '';
+  if (!cust || !customerId) {
+    return { ok: false, status: 404, error: 'Khách hàng chưa đồng bộ mã khách trên POS, chưa thể cấp quyền gọi.' };
+  }
+
   const access = await resolveCustomerDialAccess(db, actor, {
     posId: target.posId,
-    customerId: target.customerId,
+    customerId,
     phone: target.phone,
     fallbackHolderPosUserId: target.fallbackHolder,
     now,
@@ -572,9 +756,9 @@ export async function grantCustomerCallPermission(
     return { ok: false, status: 400, error: 'Người nhận không thuộc phạm vi POS của khách này.' };
   }
 
+  const safeStoredCustomerId = await safeCustomerGrantKeyId(target.posId, customerId);
   const expiresAt = computeGrantExpiry(input.duration, now);
-  const existing = await readGrantsForCustomer(db, target.posId, target.phone);
-  // Thu hồi quyền cũ còn mở của cùng người nhận trước khi ghi quyền mới để không chồng dòng.
+  const existing = await readGrantsByCustomerId(db, target.posId, customerId);
   for (const g of existing) {
     if (g.recipientUserId === recRow.id && !g.revokedAt) {
       g.revokedAt = nowIso;
@@ -585,7 +769,7 @@ export async function grantCustomerCallPermission(
   const grant: StoredCallGrant = {
     id: crypto.randomUUID(),
     posId: target.posId,
-    customerId: access.customerId,
+    customerId: safeStoredCustomerId,
     customerName: access.customerName || target.customerName || 'Khách hàng',
     maskedPhone: access.maskedPhone,
     grantedByUserId: actor.userId,
@@ -600,7 +784,7 @@ export async function grantCustomerCallPermission(
   };
 
   const next = [grant, ...existing].slice(0, 50);
-  await writeGrantsForCustomer(db, target.posId, target.phone, next, nowIso);
+  await writeGrantsByCustomerId(db, target.posId, customerId, next, nowIso);
 
   const ref = await phoneRef(target.posId, target.phone).catch(() => '');
   const durLabel = input.duration === 'today' ? 'hôm nay' : input.duration === '7d' ? '7 ngày' : 'tới khi thu lại';
@@ -632,6 +816,9 @@ export async function revokeCustomerCallPermission(
   | { ok: false; status: 400 | 403 | 404; error: string }
   | { ok: true; grant: StoredCallGrant; auditTarget: string; auditDetail: string }
 > {
+  if (!(await isCallDelegationEnabled(db))) {
+    return { ok: false, status: 404, error: 'Tính năng chưa mở.' };
+  }
   const grantId = input.grantId.trim();
   if (!grantId) return { ok: false, status: 400, error: 'Thiếu mã quyền gọi.' };
   const now = input.now ?? new Date();
@@ -645,8 +832,8 @@ export async function revokeCustomerCallPermission(
   for (const r of rows.results) {
     const parts = r.key.split(':');
     const posId = parts[1] ?? '';
-    const phone = parts.slice(2).join(':');
-    if (!posId || !phone) continue;
+    const keyCustomerId = parts.slice(2).join(':');
+    if (!posId || !keyCustomerId) continue;
     let list: StoredCallGrant[] = [];
     try {
       const parsed = JSON.parse(r.value);
@@ -657,13 +844,25 @@ export async function revokeCustomerCallPermission(
     const found = list.find((g) => g.id === grantId);
     if (!found) continue;
 
-    const access = await resolveCustomerDialAccess(db, actor, { posId, customerId: found.customerId, phone, now });
+    const cust = await lookupRawCustomerRow(db, posId, found.customerId || keyCustomerId, null);
+    const access = await resolveCustomerDialAccess(db, actor, {
+      posId,
+      customerId: cust?.customer_id ?? found.customerId,
+      phone: cust?.phone ?? null,
+      now,
+    });
     if (found.grantedByUserId !== actor.userId && !access.isHolderOrSuperior) {
       return { ok: false, status: 403, error: 'Bạn không có quyền thu hồi quyền gọi này.' };
     }
     found.revokedAt = nowIso;
     found.revokedByUserId = actor.userId;
-    await writeGrantsForCustomer(db, posId, phone, list, nowIso);
+    await db
+      .prepare(
+        `INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at`,
+      )
+      .bind(r.key, JSON.stringify(list), nowIso)
+      .run();
     return {
       ok: true,
       grant: found,
@@ -675,7 +874,14 @@ export async function revokeCustomerCallPermission(
   return { ok: false, status: 404, error: 'Không tìm thấy quyền gọi cần thu hồi.' };
 }
 
-/** S16.3: Chuyển người cầm khách cho tài khoản khác (bắt buộc nhập lý do, người cũ mất quyền gọi ngay, người nhận có thông báo). */
+export type ChatSystemNotifier = (uid: string, text: string, tomTat: string) => Promise<unknown>;
+
+/**
+ * S16.3 + N7 + N8 + N9 + N10: Chuyển người cầm khách cho tài khoản khác.
+ * - N7: Không bao giờ UPDATE `pos_customers`; lưu ở bảng riêng `customer_holder_overrides` (hoặc khoá `holder_override` theo mã khách trước khi chạy migration).
+ * - N8: Không có hồ sơ khách thật trong `pos_customers` thì trả 404, tuyệt đối không tự INSERT dòng `local-...`.
+ * - N10: Chỉ gửi tin hệ thống vào chat cho người nhận khi công tắc `goi_cap_quyen_v1` đang BẬT.
+ */
 export async function transferCustomerHolder(
   db: D1Database,
   actor: OrderViewer & { displayName: string },
@@ -685,6 +891,7 @@ export async function transferCustomerHolder(
     recipientUserId: string;
     reason: string;
     now?: Date;
+    notifyChat?: ChatSystemNotifier;
   },
 ): Promise<
   | { ok: false; status: 400 | 403 | 404; error: string; auditTarget?: string; auditDetail?: string }
@@ -693,10 +900,14 @@ export async function transferCustomerHolder(
       posId: string;
       newHolderCode: string;
       newHolderName: string;
+      storage: 'table' | 'settings';
       auditTarget: string;
       auditDetail: string;
     }
 > {
+  if (!(await isCallDelegationEnabled(db))) {
+    return { ok: false, status: 404, error: 'Tính năng chưa mở.' };
+  }
   const now = input.now ?? new Date();
   const nowIso = now.toISOString();
   const reason = input.reason.trim().slice(0, 240);
@@ -707,11 +918,22 @@ export async function transferCustomerHolder(
   const target = await resolveCustomerRefOrOrder(db, input);
   if (!target) return { ok: false, status: 400, error: 'Không xác định được khách hàng cần chuyển.' };
 
+  // N8: Bắt buộc khách phải có sẵn trong `pos_customers` kèm `customer_id`; tuyệt đối không tự chèn `local-...`.
+  const cust = await lookupRawCustomerRow(db, target.posId, target.customerId, target.phone);
+  const customerId = cust?.customer_id?.trim() || '';
+  if (!cust || !customerId) {
+    return {
+      ok: false,
+      status: 404,
+      error: 'Khách hàng chưa đồng bộ hồ sơ trên POS nên chưa thể chuyển người cầm.',
+    };
+  }
+
   const access = await resolveCustomerDialAccess(db, actor, {
     posId: target.posId,
-    customerId: target.customerId,
-    phone: target.phone,
-    fallbackHolderPosUserId: target.fallbackHolder,
+    customerId,
+    phone: cust.phone ?? target.phone,
+    fallbackHolderPosUserId: cust.assigned_user_id,
     now,
   });
 
@@ -748,25 +970,20 @@ export async function transferCustomerHolder(
     return { ok: false, status: 400, error: 'Người nhận đang là người cầm khách này.' };
   }
 
-  const cust = await lookupCustomerRow(db, target.posId, target.customerId, target.phone);
-  if (cust) {
-    await db
-      .prepare('UPDATE pos_customers SET assigned_user_id=?, updated_at=? WHERE id=?')
-      .bind(newPosUserId, nowIso, cust.id)
-      .run();
-  } else {
-    const cid = target.customerId || `local-${crypto.randomUUID().slice(0, 8)}`;
-    await db
-      .prepare(
-        `INSERT INTO pos_customers (id,pos_id,customer_id,name,phone,phones_json,assigned_user_id,order_count,succeed_order_count,purchased_amount,tags_json,note_count,updated_at,fetched_at)
-         VALUES (?,?,?,?,?,'[]',?,1,0,0,'[]',0,?,?)`,
-      )
-      .bind(`${target.posId}:${cid}`, target.posId, cid, target.customerName || 'Khách hàng', target.phone, newPosUserId, nowIso, nowIso)
-      .run();
-  }
+  // N7: Ghi sang bảng riêng `customer_holder_overrides` (hoặc khoá cài đặt theo customerId), KHÔNG chạm `pos_customers`.
+  const storage = await writeHolderOverride(db, {
+    posId: target.posId,
+    customerId,
+    holderPosUserId: newPosUserId,
+    holderUserId: recRow.id,
+    previousPosUserId: access.holderPosUserId,
+    transferredByUserId: actor.userId,
+    reason,
+    updatedAt: nowIso,
+  });
 
   // Thu hồi các quyền gọi tạm cũ do người cầm cũ đã cấp trên khách này.
-  const oldGrants = await readGrantsForCustomer(db, target.posId, target.phone);
+  const oldGrants = await readGrantsByCustomerId(db, target.posId, customerId);
   if (oldGrants.some((g) => !g.revokedAt)) {
     for (const g of oldGrants) {
       if (!g.revokedAt) {
@@ -774,11 +991,12 @@ export async function transferCustomerHolder(
         g.revokedByUserId = actor.userId;
       }
     }
-    await writeGrantsForCustomer(db, target.posId, target.phone, oldGrants, nowIso);
+    await writeGrantsByCustomerId(db, target.posId, customerId, oldGrants, nowIso);
   }
 
   const newHolder = await resolveHolderIdentity(db, newPosUserId);
-  const ref = await phoneRef(target.posId, target.phone).catch(() => '');
+  const resolvedPhone = cust.phone ?? target.phone;
+  const ref = resolvedPhone ? await phoneRef(target.posId, resolvedPhone).catch(() => '') : '';
   const posName = posNameOf(target.posId);
   const notifBody = `${actor.displayName} vừa chuyển khách ${access.maskedPhone} (${posName}) cho bạn cầm. Lý do: ${reason}`;
 
@@ -793,21 +1011,24 @@ export async function transferCustomerHolder(
     read: false,
   });
 
-  // Gửi thêm tin Hệ thống vào phòng thông báo trong app nếu máy chủ chat đang chạy.
-  void callChat('gui', {
-    body: {
-      uid: recRow.id,
-      text: notifBody,
-      tomTat: 'Bạn vừa được chuyển 1 khách hàng mới',
-    },
-  }).catch(() => null);
+  // N10: Chỉ gửi tin Hệ thống vào phòng thông báo trong app khi công tắc `goi_cap_quyen_v1` đang BẬT.
+  if (await isCallDelegationEnabled(db)) {
+    const notify: ChatSystemNotifier =
+      input.notifyChat
+      ?? ((uid, text, tomTat) =>
+        callChat('gui', {
+          body: { uid, text, tomTat },
+        }));
+    await notify(recRow.id, notifBody, 'Bạn vừa được chuyển 1 khách hàng mới').catch(() => null);
+  }
 
-  const info = formatCustomerAuditInfo(target.posId, cust?.customer_id ?? target.customerId, target.phone);
+  const info = formatCustomerAuditInfo(target.posId, customerId, resolvedPhone);
   return {
     ok: true,
     posId: target.posId,
     newHolderCode: newHolder.code ?? recRow.name,
     newHolderName: newHolder.name ?? recRow.name,
+    storage,
     auditTarget: info.target,
     auditDetail: `${info.detailToken} tu=${access.holderCode ?? 'chua_gan'} sang=${recRow.id}:${newHolder.code ?? recRow.name} ly_do=${reason}`,
   };
