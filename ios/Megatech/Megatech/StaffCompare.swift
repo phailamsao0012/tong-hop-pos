@@ -15,7 +15,7 @@ struct CompareState: DynamicProperty {
         nonmutating set { modeRaw = newValue.rawValue }
     }
     var step: Int {
-        get { mode.steps.contains(Int(stepRaw) ?? 1) ? Int(stepRaw)! : 1 }
+        get { let v = Int(stepRaw) ?? 1; return mode.steps.contains(v) ? v : 1 }
         nonmutating set { stepRaw = Fmt.int(Double(newValue)) }
     }
     var kind: CmpKind {
@@ -131,10 +131,12 @@ struct CompareCell: View {
     let max: Double
     let bucket: String
     let cutoff: String?
+    @AppStorage("thp_hide_money") private var hideMoney = false
+    private var maskedMoney: Bool { hideMoney && metric == .closedNet }
     private var a: Double? { CompareMini.value(mini.current, metric) }
     private var b: Double? { CompareMini.value(mini.previous, metric) }
-    private var currentText: String { Fmt.cmpShort(a, metric: metric.rawValue) }
-    private var previousText: String { Fmt.cmpShort(b, metric: metric.rawValue) }
+    private var currentText: String { maskedMoney ? "•••" : Fmt.cmpShort(a, metric: metric.rawValue) }
+    private var previousText: String { maskedMoney ? "•••" : Fmt.cmpShort(b, metric: metric.rawValue) }
     private var changeText: String { mini.change(metric) }
     private var previousLabel: String { "trước \(previousText)" }
     private var accessibilityText: String {
@@ -227,8 +229,9 @@ struct CompareControls: View {
     let clearTeam: () -> Void
     let error: String?
     let retry: () async -> Void
+    @AppStorage("thp_hide_money") private var hideMoney = false
     private var days: Int { data.map { API.DayRange(start: $0.period.start, end: $0.period.end).days ?? 1 } ?? 1 }
-    private var today: Date { VNDate.date(VNDate.string(.now))! }
+    private var today: Date { VNDate.date(VNDate.string(.now)) ?? .now }
     private var invalidDates: Bool {
         let request: CompareRequest? = CompareRequest(mode: mode, step: step, start: start.map(VNDate.string), end: end.map(VNDate.string), today: VNDate.string(.now))
         return request == nil
@@ -250,14 +253,49 @@ struct CompareControls: View {
                     .accessibilityLabel(StaffTerms.step)
                 }
             }.font(.caption)
-            if mode == .custom, let from = start, let to = end {
-                DatePicker(StaffTerms.startDate, selection: Binding(get: { start ?? from }, set: { start = $0 }), in: ...Swift.min(to, today), displayedComponents: .date)
-                DatePicker(StaffTerms.endDate, selection: Binding(get: { end ?? to }, set: { end = $0 }), in: Swift.min(from, today)...today, displayedComponents: .date)
-                if invalidDates { Text("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc và không sau hôm nay.").font(.caption).foregroundStyle(Color.warn) }
+            if mode == .custom {
+                let fallback = VNDate.add(-1, to: today)
+                let from = Swift.min(start ?? fallback, today)
+                let to = Swift.min(Swift.max(end ?? from, from), today)
+                DatePicker(StaffTerms.startDate, selection: Binding(
+                    get: { Swift.min(start ?? from, to) },
+                    set: { next in
+                        start = next
+                        if end == nil { end = Swift.max(next, to) }
+                    }
+                ), in: ...to, displayedComponents: .date)
+                DatePicker(StaffTerms.endDate, selection: Binding(
+                    get: { Swift.min(Swift.max(end ?? to, from), today) },
+                    set: { next in
+                        end = next
+                        if start == nil { start = Swift.min(next, from) }
+                    }
+                ), in: from...today, displayedComponents: .date)
+                if (start != nil || end != nil) && invalidDates {
+                    Text("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc và không sau hôm nay.").font(.caption).foregroundStyle(Color.warn)
+                }
             }
-            Segmented(selection: Binding(get: { kind }, set: { kind = $0 }), options: CmpKind.allCases.map { ($0, $0.label) })
+            Segmented(
+                selection: Binding(
+                    get: { kind },
+                    set: { next in
+                        kind = next
+                        if next == .cum && metric == .closeRate { metric = .closedNet }
+                    }
+                ),
+                options: CmpKind.allCases.map { ($0, $0.label) }
+            )
             Text(StaffTerms.perEmployee).font(.caption).foregroundStyle(Color.inkSoft)
-            Segmented(selection: Binding(get: { metric }, set: { metric = $0 }), options: StaffMetric.allCases.map { ($0, $0.label) })
+            Segmented(
+                selection: Binding(
+                    get: { metric },
+                    set: { next in
+                        metric = next
+                        if next == .closeRate && kind == .cum { kind = .wave }
+                    }
+                ),
+                options: StaffMetric.allCases.map { ($0, $0.label) }
+            )
             if focus != nil {
                 VStack(alignment: .leading, spacing: 6) {
                     Button(action: clearFocus) {
@@ -309,15 +347,16 @@ struct CompareControls: View {
         let currentLabel: String = "\(StaffTerms.current) · \(curText)\(suffix)"
         let previousTitle: String = cmpLabel(mode: CmpMode(rawValue: data.mode) ?? .previous, n: data.step, days: days)
         let previousLabel: String = "\(previousTitle) · \(Fmt.cmpSpan(data.compare.start, data.compare.end))\(suffix)"
-        let currentValue: String = metric == .closedNet ? Fmt.shortVnd(a) : Fmt.cmpShort(a, metric: metric.rawValue)
-        let previousValue: String = metric == .closedNet ? Fmt.shortVnd(b) : Fmt.cmpShort(b, metric: metric.rawValue)
+        let maskedMoney = hideMoney && metric == .closedNet
+        let currentValue: String = maskedMoney ? "•••" : (metric == .closedNet ? Fmt.shortVnd(a) : Fmt.cmpShort(a, metric: metric.rawValue))
+        let previousValue: String = maskedMoney ? "•••" : (metric == .closedNet ? Fmt.shortVnd(b) : Fmt.cmpShort(b, metric: metric.rawValue))
         let change: String = metric == .closeRate ? Fmt.changePoints(a, b) : Fmt.changePct(a, b)
         let changeLabel: String = "\(change) \(StaffTerms.versus)"
         return VStack(alignment: .leading, spacing: 4) {
             Text(currentLabel).font(.caption).foregroundStyle(Color.inkSoft)
-            Text(currentValue).font(.title3.bold()).monospacedDigit()
+            Text(currentValue).mtFont(.heroNumber).lineLimit(1).minimumScaleFactor(0.6)
             Text(previousLabel).font(.caption).foregroundStyle(Color.inkSoft)
-            Text(previousValue).font(.title3.bold()).monospacedDigit()
+            Text(previousValue).mtFont(.cardMetric).lineLimit(1).minimumScaleFactor(0.6)
             Text(changeLabel)
                 .font(.caption.weight(.semibold)).foregroundStyle(compareColor(a, b, metric: metric))
             if let chart = summary.chart {
@@ -346,10 +385,16 @@ struct CompareChartData {
     let metric: StaffMetric
     let points: [Point]
     init(chart: API.CmpChart, kind: CmpKind, metric: StaffMetric) {
-        self.metric = kind == .cum && metric != .closed ? .closedNet : metric
+        self.metric = metric
         func value(_ point: API.ChartPoint?) -> Double? {
             guard let point else { return nil }
-            if kind == .cum { return metric == .closed ? point.cumClosed : point.cumClosedNet }
+            if kind == .cum {
+                switch metric {
+                case .closed: return point.cumClosed
+                case .closedNet: return point.cumClosedNet
+                case .closeRate: return point.closeRate
+                }
+            }
             switch metric {
             case .closed: return point.closed
             case .closedNet: return point.closedNet
@@ -385,8 +430,11 @@ struct CompareChart: View {
     let group: Int
     let period: API.StaffPeriod
     let compare: API.CmpPeriod
+    @AppStorage("thp_hide_money") private var hideMoney = false
     @State private var selection: Double?
-    private var data: CompareChartData { CompareChartData(chart: chart, kind: kind, metric: metric) }
+    private var effectiveKind: CmpKind { (kind == .cum && metric == .closeRate) ? .wave : kind }
+    private var data: CompareChartData { CompareChartData(chart: chart, kind: effectiveKind, metric: metric) }
+    private var maskedMoney: Bool { hideMoney && data.metric == .closedNet }
     private var ticks: [Int] {
         let n = max(0, chart.len)
         guard n > 0 else { return [] }
@@ -394,7 +442,8 @@ struct CompareChart: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(kind.title).font(.caption).foregroundStyle(Color.inkSoft)
+            Text(kind == .cum && metric == .closeRate ? "\(effectiveKind.title) (tỷ lệ chốt không cộng dồn lũy kế)" : kind.title)
+                .font(.caption).foregroundStyle(Color.inkSoft)
             plot
                 .frame(height: 160)
                 .chartXScale(domain: -0.5...Double(max(1, chart.len)) - 0.5)
@@ -405,7 +454,7 @@ struct CompareChart: View {
                         AxisGridLine()
                         AxisValueLabel {
                             if let i = value.as(Int.self) {
-                                Text(Fmt.chartX(i, bucket: bucket, cumulative: kind == .cum, start: period.start, group: group))
+                                Text(Fmt.chartX(i, bucket: bucket, cumulative: effectiveKind == .cum, start: period.start, group: group))
                             }
                         }
                     }
@@ -414,12 +463,18 @@ struct CompareChart: View {
                     AxisMarks(position: .leading) { value in
                         AxisGridLine()
                         AxisValueLabel {
-                            if let y = value.as(Double.self) { Text(Fmt.chartAxis(y, metric: data.metric.rawValue)) }
+                            if let y = value.as(Double.self) {
+                                Text(maskedMoney ? "•••" : Fmt.chartAxis(y, metric: data.metric.rawValue))
+                            }
                         }
                     }
                 }
                 .overlay(alignment: .topTrailing) {
-                    if let point = data.selected(selection) { tooltip(point).allowsHitTesting(false) }
+                    if let point = data.selected(selection) {
+                        tooltip(point)
+                            .contentShape(.rect)
+                            .onTapGesture { selection = nil }
+                    }
                 }
             HStack(spacing: 14) {
                 legend(StaffTerms.current, color: .brand, dashed: false)
@@ -471,16 +526,16 @@ struct CompareChart: View {
         }
     }
     private func time(_ point: CompareChartData.Point, previous: Bool) -> String {
-        Fmt.chartTime(point.id, bucket: bucket, cumulative: kind == .cum,
+        Fmt.chartTime(point.id, bucket: bucket, cumulative: effectiveKind == .cum,
                       start: previous ? compare.start : period.start, end: previous ? compare.end : period.end, group: group)
     }
     private func tooltip(_ point: CompareChartData.Point) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            tipLine(StaffTerms.currentPoint(time(point, previous: false)), value: Fmt.chartPointValue(point.current, metric: data.metric.rawValue), color: .brand)
-            tipLine(StaffTerms.previousPoint(time(point, previous: true)), value: Fmt.chartPointValue(point.previous, metric: data.metric.rawValue), color: .inkSoft)
+            tipLine(StaffTerms.currentPoint(time(point, previous: false)), value: maskedMoney ? "•••" : Fmt.chartPointValue(point.current, metric: data.metric.rawValue), color: .brand)
+            tipLine(StaffTerms.previousPoint(time(point, previous: true)), value: maskedMoney ? "•••" : Fmt.chartPointValue(point.previous, metric: data.metric.rawValue), color: .inkSoft)
             if let diff = Fmt.chartDiff(point.current, point.previous, metric: data.metric.rawValue) {
                 Divider()
-                tipLine(StaffTerms.difference, value: diff.text, color: diff.up ? .good : .bad)
+                tipLine(StaffTerms.difference, value: maskedMoney ? "•••" : diff.text, color: diff.up ? .good : .bad)
             }
         }
         .font(.caption2).monospacedDigit().padding(8)
@@ -518,5 +573,40 @@ struct CompareChart: View {
 
 #if DEBUG
 // Chỉ dùng để lượt quay chờ đúng dữ liệu trước khi đặt mốc chụp, không lưu số hay tên.
-@MainActor enum CompareTourStatus { static var ready = false }
+@MainActor enum CompareTourStatus {
+    static var ready = false
+    static var bang = "chua", so = "chua"
+    static var khopKy = "chua", khoa = "chua"
+    static var lanDung = 0
+    static var bangTicket: UUID?, soTicket: UUID?
+    static var refresh: (() -> Void)?
+    static func table(_ state: String, ticket: UUID) {
+        if bangTicket == ticket { bang = state }
+    }
+    static func comparison(_ state: String, ticket: UUID) {
+        if soTicket == ticket { so = state }
+    }
+    static func failure(_ error: Error) -> String {
+        if error is CancellationError { return "huy" }
+        if let e = error as? URLError {
+            if e.code == .cancelled { return "huy" }
+            return e.code == .timedOut ? "loi-het-gio" : "loi-mang"
+        }
+        if let e = error as? API.APIError { return "loi-http-\(e.status)" }
+        if error is DecodingError { return "loi-giai-ma" }
+        return "loi-khac"
+    }
+    static var retryReason: String? {
+        [bang, so].first { state in
+            if state == "loi-mang" || state == "loi-het-gio" || state == "loi-http-429" { return true }
+            guard let code = Int(state.replacingOccurrences(of: "loi-http-", with: "")) else { return false }
+            return (500...599).contains(code)
+        }
+    }
+    static func report(nav: AppNav) {
+        refresh?()
+        print("[XNK] cho-so bang=\(bang) so=\(so) khop-ky=\(khopKy) khoa=\(khoa) lan-dung=\(lanDung) tab=\(nav.tab.rawValue) trang=\(nav.overviewPath.count)")
+        fflush(stdout)
+    }
+}
 #endif

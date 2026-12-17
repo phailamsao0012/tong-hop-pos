@@ -1,138 +1,249 @@
 import SwiftUI
 
-/// Tab Phòng ban (anh Vũ 10/10/2026): danh bạ các phòng ban, như mục dịch vụ của app ngân hàng: mỗi phòng một thẻ,
-/// chạm thẻ vào trang của phòng, chạm ô nhỏ vào thẳng trang con. Số theo kỳ của 4 bộ phận nằm ở Tổng quan; đây là nơi làm việc.
+/// Danh bạ 5 phòng ban theo chuỗi giá trị (Marketing → Sale → CSKH → Vận đơn → Nhân sự),
+/// chuẩn Service Hub của các ứng dụng Ngân hàng / Fintech lớn. Phòng CSKH chuyển sang tab CSKH riêng (S2.7).
 struct DeptsHome: View {
     @Environment(AuthModel.self) private var auth
     @Environment(SatelliteCenter.self) private var satellites
     @Environment(AppNav.self) private var nav
+
     var body: some View {
         @Bindable var nav = nav
         NavigationStack(path: $nav.deptsPath) {
-            TabPage(tagline: "Mỗi phòng ban một nơi làm việc") {
-                let list = auth.me.map { DeptEntry.all(for: $0, hrBadge: satellites.hrBadge) } ?? []
-                PageTitle(title: "Phòng ban", subtitle: list.isEmpty ? nil : "\(list.count) phòng ban · chạm để vào phòng")
-                if list.isEmpty {
-                    ContentUnavailableView("Chưa được cấp quyền", systemImage: "lock.fill", description: Text("Tài khoản này chưa được xem phòng ban nào."))
-                }
-                ForEach(Array(list.enumerated()), id: \.element.id) { i, e in DeptCard(entry: e).modifier(StaggerIn(index: i)) }
-            }
-            .appRoutes()
-            // Kéo để làm mới: hỏi lại số việc chờ của các phòng (web vệ tinh, vd Nhân sự).
-            .refreshable { await satellites.refresh(maxAge: 0) }
+            DeptsListBody()
+                .appRoutes()
+                .refreshable { await satellites.refresh(maxAge: 0) }
         }
     }
 }
 
-/// Một phòng ban trong tab Phòng ban: trang chính và các trang con (theo quyền).
-struct DeptEntry: Identifiable {
-    struct Sub: Identifiable { let id: String; let title: String; let icon: String; let route: Route; var badge = 0 }
-    let id: String; let title: String; let caption: String; let icon: String; let tint: Color; let route: Route
-    var subs: [Sub] = []
-    /// Dòng mô tả bên trong khi phòng chỉ có một trang.
-    var inside: String? = nil
-    var badge = 0
+/// Bản mở từ tab Thêm / Tổng quan (nằm trong NavigationStack sẵn có).
+struct DeptsPushedView: View {
+    @Environment(SatelliteCenter.self) private var satellites
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: MT.cardGap) {
+                ChildHeader(title: "Phòng ban")
+                DeptsCardsContent()
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+        }
+        .background(Palette.bg)
+        .childChrome()
+        .refreshable { await satellites.refresh(maxAge: 0) }
+    }
+}
 
-    static func all(for me: API.Me, hrBadge: Int) -> [DeptEntry] {
+private struct DeptsListBody: View {
+    var body: some View {
+        TabPage(
+            title: "Phòng ban",
+            greeting: "TRUNG TÂM ĐIỀU HÀNH BỘ PHẬN",
+            subtitle: "Chọn phòng ban để theo dõi tiến độ KPI tháng, xếp hạng nhân sự và nghiệp vụ chuyên sâu.",
+            actions: []
+        ) {
+            DeptsCardsContent()
+        }
+    }
+}
+
+private struct DeptsCardsContent: View {
+    @Environment(AuthModel.self) private var auth
+    @Environment(SatelliteCenter.self) private var satellites
+
+    var body: some View {
+        let list = auth.me.map { DeptEntry.all(for: $0, hrBadge: satellites.hrBadge, hrDown: satellites.hrDown) } ?? []
+        if list.isEmpty {
+            ContentUnavailableView(
+                "Chưa được cấp quyền",
+                systemImage: "lock.fill",
+                description: Text("Tài khoản này chưa được cấp quyền xem phòng ban nào.")
+            )
+        } else {
+            ForEach(Array(list.enumerated()), id: \.element.id) { i, entry in
+                DeptCard(entry: entry)
+                    .modifier(StaggerIn(index: i))
+            }
+        }
+    }
+}
+
+/// Một phòng ban trong tab Phòng ban (thứ tự chuỗi giá trị: Marketing → Sale → CSKH → Vận đơn → Nhân sự).
+struct DeptEntry: Identifiable {
+    let id: String
+    let title: String
+    let caption: String
+    let icon: String
+    let tint: Color
+    let route: Route
+    var badge = 0
+    var down = false
+
+    static func all(for me: API.Me, hrBadge: Int, hrDown: Bool = false) -> [DeptEntry] {
         var r: [DeptEntry] = []
+
+        // 1. Marketing — Tạo nguồn số & CPQC / ROAS
+        if me.canView("mkt-roas") {
+            r.append(DeptEntry(
+                id: "mkt",
+                title: "Marketing",
+                caption: "Chi phí quảng cáo, tỷ suất ROAS, số điện thoại về, tiến độ KPI tháng & xếp hạng Marketer",
+                icon: CompanyDept.mkt.icon,
+                tint: CompanyDept.mkt.tint,
+                route: .dept(.mkt)
+            ))
+        }
+
+        // 2. Sale — Chuyển đổi số mới thành đơn chốt
         let sale = SALE_PAGES.filter { me.canView($0.id) }
         if !sale.isEmpty {
-            r.append(DeptEntry(id: "sale", title: "Sale", caption: "Chốt đơn từ số MKT đưa về, chia data, theo dõi ca",
-                               icon: CompanyDept.sale.icon, tint: CompanyDept.sale.tint, route: .dept(.sale),
-                               subs: sale.map { Sub(id: $0.id, title: $0.title, icon: $0.icon, route: .dept(.sale, page: $0.id)) }))
+            r.append(DeptEntry(
+                id: "sale",
+                title: "Sale",
+                caption: "Tiến độ KPI tháng, xếp hạng tỷ lệ chốt 4 cấp màu, độ phủ data được chia & nhịp chốt trong ca",
+                icon: CompanyDept.sale.icon,
+                tint: CompanyDept.sale.tint,
+                route: .dept(.sale)
+            ))
         }
+
+        // 3. CSKH — Chuyển về tab CSKH riêng ở thanh dưới (S2.7), Phòng ban giữ đường dẫn mở thẳng sang tab CSKH
         let cskh = CSKH_PAGES.filter { me.canView($0.id) }
-        if !cskh.isEmpty {
-            r.append(DeptEntry(id: "cskh", title: "CSKH", caption: "Chăm khách cũ, upsell, gọi lại khách lâu chưa mua",
-                               icon: CompanyDept.cskh.icon, tint: CompanyDept.cskh.tint, route: .dept(.cskh),
-                               subs: cskh.map { Sub(id: $0.id, title: $0.title, icon: $0.icon, route: .dept(.cskh, page: $0.id)) }))
+        if !cskh.isEmpty || me.canSeeCskhTab {
+            r.append(DeptEntry(
+                id: "cskh",
+                title: "CSKH",
+                caption: "Chuyển thẳng sang tab CSKH: Ghi cuộc gọi, hẹn gọi lại, khách đang cầm, KPI & bảng mua lần đầu",
+                icon: CompanyDept.cskh.icon,
+                tint: CompanyDept.cskh.tint,
+                route: .dept(.cskh)
+            ))
         }
-        if me.canView("mkt-roas") {
-            r.append(DeptEntry(id: "mkt", title: "Marketing", caption: "Quảng cáo kéo số về cho Sale và CSKH",
-                               icon: CompanyDept.mkt.icon, tint: CompanyDept.mkt.tint, route: .dept(.mkt),
-                               inside: "Chi phí quảng cáo, số về, đơn chốt, chi phí mỗi số và mỗi đơn theo từng marketer, team, sản phẩm"))
-        }
+
+        // 4. Vận đơn — Xác nhận, gửi hàng & kiểm soát hoàn
         if me.canView("van-don") {
-            r.append(DeptEntry(id: "vandon", title: "Vận đơn", caption: "Gọi xác nhận đơn, gửi hàng, theo dõi hoàn",
-                               icon: CompanyDept.vandon.icon, tint: CompanyDept.vandon.tint, route: .dept(.vandon),
-                               inside: "Đơn chuyển đi, doanh số chuyển đi, đã nhận, hoàn theo người lên đơn; người gọi xác nhận; lý do không xác nhận được"))
+            r.append(DeptEntry(
+                id: "vandon",
+                title: "Vận đơn",
+                caption: "Tỷ lệ hoàn 4 cấp màu, năng suất người gọi xác nhận đơn, lý do chưa xác nhận được & đối soát hoàn",
+                icon: CompanyDept.vandon.icon,
+                tint: CompanyDept.vandon.tint,
+                route: .dept(.vandon)
+            ))
         }
+
+        // 5. Nhân sự — Đội ngũ, cơ cấu tổ chức & phê duyệt
         if me.canView("people") {
-            var subs = [
-                Sub(id: "overview", title: "Tổng quan", icon: "chart.bar.fill", route: .hr("overview")),
-                Sub(id: "list", title: "Danh sách", icon: "person.3.fill", route: .hr("list")),
-                Sub(id: "org", title: "Sơ đồ", icon: "point.3.connected.trianglepath.dotted", route: .hr("org")),
-                Sub(id: "approvals", title: "Duyệt", icon: "checkmark.seal.fill", route: .hr("approvals"), badge: hrBadge),
-            ]
-            if me.canView("recruit") { subs.append(Sub(id: "recruit", title: "Tuyển dụng", icon: "person.badge.plus", route: .hr("recruit"))) }
-            r.append(DeptEntry(id: "hr", title: "Nhân sự", caption: "Quân số, hồ sơ, sơ đồ tổ chức, duyệt thay đổi",
-                               icon: "person.crop.rectangle.stack.fill", tint: .purple, route: .hr(""), subs: subs, badge: hrBadge))
+            r.append(DeptEntry(
+                id: "hr",
+                title: "Nhân sự",
+                caption: "Tổng quan quân số, danh bạ hồ sơ, sơ đồ tổ chức, phễu tuyển dụng & duyệt thay đổi",
+                icon: "person.crop.rectangle.stack.fill",
+                tint: Palette.mtRolePurpleInk,
+                route: .hr(""),
+                badge: hrBadge,
+                down: hrDown
+            ))
         }
+
         return r
     }
 }
 
+/// Thẻ phòng ban chuẩn Banking / Fintech Hub (V3.0):
+/// Thanh dọc 4pt màu nhận diện bộ phận, IconSquare 42pt, tiêu đề đậm + huy hiệu trạng thái, mô tả 2 dòng rõ ràng và mũi tên điều hướng.
 struct DeptCard: View {
     let entry: DeptEntry
+    @Environment(AppNav.self) private var nav: AppNav?
+    @Environment(AuthModel.self) private var auth: AuthModel?
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            NavigationLink(value: entry.route) {
-                HStack(spacing: 12) {
-                    MetricIcon(entry.icon, size: 19).foregroundStyle(.white)
-                        .frame(width: 46, height: 46)
-                        .background(LinearGradient(colors: [entry.tint.opacity(0.85), entry.tint], startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 14))
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text(entry.title).font(.system(size: 17, weight: .bold)).foregroundStyle(Color.ink)
-                            if entry.badge > 0 {
-                                Text("\(entry.badge) chờ duyệt").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
-                                    .padding(.horizontal, 6).padding(.vertical, 2).background(Color.bad, in: .capsule)
-                            }
-                        }
-                        Text(entry.caption).font(.system(size: 11)).foregroundStyle(Color.inkSoft).lineLimit(2)
-                    }
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(entry.tint)
-                        .frame(width: 28, height: 28).background(entry.tint.opacity(0.12), in: .circle)
-                }.contentShape(.rect)
-            }.buttonStyle(.plain)
-            if !entry.subs.isEmpty {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                    ForEach(entry.subs) { s in
-                        NavigationLink(value: s.route) {
-                            HStack(spacing: 6) {
-                                MetricIcon(s.icon, size: 11).foregroundStyle(entry.tint).frame(width: 18)
-                                Text(s.title).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.85)
-                                Spacer(minLength: 0)
-                                if s.badge > 0 {
-                                    Text("\(s.badge)").font(.system(size: 9, weight: .bold)).foregroundStyle(.white).padding(.horizontal, 5).padding(.vertical, 1).background(Color.bad, in: .capsule)
-                                }
-                            }
-                            .padding(.horizontal, 10).padding(.vertical, 9)
-                            .background(entry.tint.opacity(0.07), in: .rect(cornerRadius: 10)).contentShape(.rect)
-                        }.buttonStyle(.plain)
-                    }
+        Group {
+            if entry.id == "cskh", auth?.me?.canSeeCskhTab == true, let nav {
+                Button {
+                    nav.main = .cskh
+                } label: {
+                    cardBody
                 }
-            } else if let inside = entry.inside {
+                .buttonStyle(MTPressStyle())
+            } else {
                 NavigationLink(value: entry.route) {
-                    HStack(alignment: .top, spacing: 6) {
-                        Image(systemName: "square.text.square.fill").font(.system(size: 11)).foregroundStyle(entry.tint)
-                        Text(inside).font(.system(size: 11)).foregroundStyle(Color.inkSoft).multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(10).background(entry.tint.opacity(0.07), in: .rect(cornerRadius: 10)).contentShape(.rect)
-                }.buttonStyle(.plain)
+                    cardBody
+                }
+                .buttonStyle(MTPressStyle())
             }
         }
-        .padding(14)
-        .background(Color.card, in: .rect(cornerRadius: 18))
-        .overlay(alignment: .top) { UnevenRoundedRectangle(topLeadingRadius: 18, topTrailingRadius: 18).fill(entry.tint).frame(height: 3) }
-        .clipShape(.rect(cornerRadius: 18))
-        .cardShadow()
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(entry.title). \(entry.caption)")
+    }
+
+    private var cardBody: some View {
+            HStack(alignment: .center, spacing: 0) {
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(entry.tint)
+                    .frame(width: 4)
+                    .padding(.vertical, 12)
+                    .padding(.leading, 2)
+
+                HStack(alignment: .center, spacing: 13) {
+                    IconSquare(entry.icon, tint: entry.tint, size: 42)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .center, spacing: 8) {
+                            Text(entry.title)
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(Palette.ink)
+                                .lineLimit(1)
+
+                            if entry.down {
+                                HStack(spacing: 3.5) {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                        .font(.system(size: 9.5, weight: .bold))
+                                    Text("Mất kết nối")
+                                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                                }
+                                .foregroundStyle(Palette.mtWarningInk)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Palette.warnSoft, in: Capsule())
+                            } else if entry.badge > 0 {
+                                Text("\(entry.badge) chờ duyệt")
+                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Palette.bad)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(Palette.badSoft, in: Capsule())
+                            }
+
+                            Spacer(minLength: 0)
+                        }
+
+                        Text(entry.caption)
+                            .font(.system(size: 12.5, weight: .regular))
+                            .foregroundStyle(Palette.muted)
+                            .lineLimit(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(Palette.muted)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 14)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardSurface()
+            .contentShape(.rect(cornerRadius: MT.rCard))
     }
 }
 
 extension SatelliteCenter {
     /// Việc chờ của phần Nhân sự (yêu cầu thay đổi chờ duyệt); 0 khi mất kết nối web nhân sự.
     var hrBadge: Int { modules.first { $0.id == "hr" && !$0.down }.map { max(0, $0.badge ?? 0) } ?? 0 }
+    /// Trạng thái mất kết nối của web vệ tinh Nhân sự.
+    var hrDown: Bool { modules.first { $0.id == "hr" }?.down == true }
 }

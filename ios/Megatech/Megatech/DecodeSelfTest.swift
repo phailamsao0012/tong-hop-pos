@@ -9,6 +9,15 @@ enum DecodeSelfTest {
         compare(&r)
         teams(&r)
         paths(&r)
+        marketingRank(&r)
+        staffDetail(&r)
+        appB5(&r)
+        appB6(&r)
+        appB7(&r)
+        orderDetailS4(&r)
+        demoWorldLan2(&r)
+        demoWorldLan3(&r)
+        demoWorldLan4(&r)
         emit(r.failed == 0 ? "DECODE_TEST OK \(r.total) cases" : "DECODE_TEST FAILED \(r.failed)/\(r.total)")
         exit(r.failed == 0 ? 0 : 1)
     }
@@ -29,6 +38,221 @@ enum DecodeSelfTest {
                 check(code, false)
                 return nil
             }
+        }
+    }
+    private static func orderDetailS4(_ r: inout Run) {
+        // S4 (anh Vũ 16/12): Kiểm mở 10 đơn ở đủ trạng thái (mới, đã xác nhận, đang đóng hàng, đang giao, đã nhận, đã thu tiền, đang hoàn, hoàn 1 phần, đã hoàn, đã huỷ)
+        // với subStatus là SỐ (integer cột sub_status) hoặc chữ, và source / returnedReason / trackingLink kiểu lạ (số/object/mảng) mà không hỏng màn.
+        let tenCases: [(code: Int, statusName: String, subRaw: String, srcRaw: String, retRaw: String, trackRaw: String, carrier: String, trackCode: String)] = [
+            (0, "Mới", "1", "14", "null", "null", "", ""),
+            (1, "Đã xác nhận", "2", #"{"id":2}"#, "null", "null", "Viettel Post", "VT984210394"),
+            (8, "Đang đóng hàng", "3", "\"facebook\"", "null", "12345", "Shopee Express", "SPXVN048291042"),
+            (2, "Đang giao", "4", "9", "null", "\"https://spx.vn/track\"", "J&T Express", "841029384712"),
+            (3, "Đã nhận", "0", "1", "null", "null", "Viettel Post", "VT984210394"),
+            (16, "Đã thu tiền", "\"da_doi_soat\"", "2", "null", "null", "Giao Hàng Nhanh", "GHN82910472"),
+            (4, "Đang hoàn", "5", "3", "404", "[\"bad\"]", "Giao Hàng Tiết Kiệm", "S21984710.MN"),
+            (15, "Hoàn một phần", "6", "4", "\"Khách nhận 1 nửa\"", "null", "Viettel Post", "VT984299011"),
+            (5, "Đã hoàn", "7", "5", #"{"reason":"không nghe"}"#, "null", "VNPost Bưu điện", "EW928471029VN"),
+            (6, "Đã huỷ", "8", "false", "\"Đặt trùng đơn\"", "null", "", "")
+        ]
+        for (idx, tc) in tenCases.enumerated() {
+            let partnerJson = tc.carrier.isEmpty ? "null" : #"{"partner_name":"\#(tc.carrier)","extend_code":"\#(tc.trackCode)"}"#
+            let payload = """
+            {
+              "id": "pos-a:MT90\(idx)",
+              "orderId": "MT90\(idx)",
+              "posId": "sieu-vo-gao",
+              "posName": "Siêu Vô Gạo",
+              "customer": "Khách Mẫu \(idx)",
+              "phone": "090•••110\(idx)",
+              "statusCode": \(tc.code),
+              "statusName": "\(tc.statusName)",
+              "subStatus": \(tc.subRaw),
+              "source": \(tc.srcRaw),
+              "returnedReason": \(tc.retRaw),
+              "trackingLink": \(tc.trackRaw),
+              "currentTotal": 1500000,
+              "totalDiscount": 50000,
+              "net": 1450000,
+              "shippingFee": 0,
+              "cod": 1450000,
+              "prepaid": 0,
+              "items": [{"id": 101, "name": "Sản phẩm mẫu", "quantity": 2, "retailPrice": 750000, "discountEach": 25000, "isBonus": 0}],
+              "tags": ["VTP"],
+              "notes": ["Ghi chú mẫu"],
+              "history": [{"at": "2026-12-16T09:00:00Z", "from": 0, "to": \(tc.code), "toName": "\(tc.statusName)", "by": "NV901"}],
+              "raw": {"partner": \(partnerJson)}
+            }
+            """
+            if let d = r.decode("S4_ORDER_\(idx)", API.OrderDetail.self, payload) {
+                let carrierOk = tc.carrier.isEmpty ? d.carrierName == nil : d.carrierName == tc.carrier
+                let trackOk = tc.trackCode.isEmpty ? d.trackingCode == nil : d.trackingCode == tc.trackCode
+                r.check("S4_ORDER_FIELDS_\(idx)", d.subStatus != nil && carrierOk && trackOk && d.items.count == 1)
+            }
+        }
+    }
+    private static func appB7(_ r: inout Run) {
+        let month = #"{"month":"2026-11","net":30,"closedOrders":12,"rate":null,"rank":1,"of":12}"#
+        let base = #""tenure":null,"posCreated":null,"firstOrderDay":null,"months":[],"badges":[],"definitions":{}"#
+        if let report = r.decode("B7_HR_BEST", API.HRProfileAchievements.self,
+            "{" + base + ",\"best\":{\"month\":" + month + ",\"rateMonth\":null},\"topMonths\":[" + month + "]}") {
+            r.check("B7_HR_BEST_VALUES", report.best?.month?.net == 30 && report.topMonths?.first?.rank == 1 && report.profile.months.isEmpty)
+        }
+        for extra in ["", #", "best":null,"topMonths":null"#] {
+            if let report = r.decode("B7_HR_OPTIONAL", API.HRProfileAchievements.self, "{" + base + extra + "}") {
+                r.check("B7_HR_OPTIONAL_VALUES", report.best == nil && report.topMonths == nil)
+            }
+        }
+        let full = #"{"month":"2026-11","items":{"employee:staff-a":{"assigned":30,"closed":12,"orders":12,"upsellRate":30,"products":{"line-a":12}}}}"#
+        if let d = r.decode("B7_KPI_FULL", API.Kpi2Report.self, full) {
+            let g = d.items["employee:staff-a"]
+            r.check("B7_KPI_VALUES", d.month == "2026-11" && g?.assigned == 30 && g?.closed == 12 && g?.orders == 12 && g?.upsellRate == 30 && g?.products?["line-a"] == 12)
+        }
+        for fields in ["{}", #"{"assigned":null,"closed":null,"orders":null,"upsellRate":null,"products":null}"#] {
+            if let g = r.decode("B7_KPI_OPTIONAL", API.Kpi2Goal.self, fields) {
+                r.check("B7_KPI_NIL", g.assigned == nil && g.closed == nil && g.orders == nil && g.upsellRate == nil && g.products == nil)
+            }
+        }
+        if let d = r.decode("B7_KPI_EMPTY", API.Kpi2Report.self, #"{"month":"2026-11","items":{}}"#) {
+            r.check("B7_KPI_EMPTY_ITEMS", d.items.isEmpty)
+        }
+    }
+    private static func appB6(_ r: inout Run) {
+        let metrics = #"""
+        "cost":12,"net":30,"closed":12,"orders":12,"phones":30
+        """#
+        for extra in ["", ",\"newNet\":12,\"cskhNet\":12,\"otherNet\":6", ",\"newNet\":null,\"cskhNet\":null,\"otherNet\":null"] {
+            if let m = r.decode("B6_MKT_SPLIT", API.RoasMetrics.self, "{\(metrics)\(extra)}") {
+                let present = extra.contains(":12")
+                r.check("B6_MKT_SPLIT_VALUES", present ? m.newNet == 12 && m.cskhNet == 12 && m.otherNet == 6 : m.newNet == nil && m.cskhNet == nil && m.otherNet == nil)
+            }
+        }
+        let line = #"""
+        {"key":"total","label":"Tổng","closed":30,"closedNet":30,"confirmed":12,"waiting":12,"failed":6,"cancelledAfter":0,"sent":12,"sentNet":30,"delivered":12,"returned":0,"returnedNet":0}
+        """#
+        let seller = #"""
+        {"key":"staff-a","label":"NV A","dept":"Sale","closed":30,"sent":12,"sentNet":30,"returned":0,"returnedNet":0,"returnRate":null,"returnRateNet":null}
+        """#
+        for extra in ["", ",\"sellers\":null", ",\"sellers\":[]", ",\"sellers\":[\(seller)]"] {
+            if let d = r.decode("B6_VD_SELLERS", API.VanDon.self, "{\"total\":\(line),\"sellerDepts\":[],\"confirmers\":[],\"reasons\":[]\(extra)}") {
+                if extra.contains("staff-a") {
+                    r.check("B6_VD_SELLER_VALUES", d.sellers?.first?.key == "staff-a" && d.sellers?.first?.label == "NV A" && d.sellers?.first?.dept == "Sale" && d.sellers?.first?.closed == 30 && d.sellers?.first?.sent == 12 && d.sellers?.first?.sentNet == 30 && d.sellers?.first?.returned == 0 && d.sellers?.first?.returnedNet == 0 && d.sellers?.first?.returnRate == nil && d.sellers?.first?.returnRateNet == nil)
+                } else { r.check("B6_VD_SELLERS_OPTIONAL", d.sellers?.isEmpty ?? true) }
+            }
+        }
+        if let d = r.decode("B6_VD_RATES", API.VanDonSellerRow.self, #"{"key":"staff-a","label":"NV A","closed":30,"sent":12,"sentNet":30,"returned":12,"returnedNet":12,"returnRate":30,"returnRateNet":12}"#) {
+            r.check("B6_VD_RATES_VALUES", d.returnRate == 30 && d.returnRateNet == 12 && d.dept == nil)
+        }
+    }
+    private static func appB5(_ r: inout Run) {
+        if let d = r.decode("B5_TENURE", API.StaffTenureReport.self, #"{"today":"2026-11-10","people":{"staff-a":{"joined":"2026-10-10","source":"tay","t":1}}}"#) {
+            r.check("B5_TENURE_ID", d.people["staff-a"]?.t == 1 && d.people["staff-b"] == nil)
+        }
+        _ = r.decode("B5_TENURE_EMPTY", API.StaffTenureReport.self, #"{"today":"2026-11-10","people":{}}"#)
+        let month = #"{"month":"2026-10","net":30,"closedOrders":12,"rate":null,"rank":null,"of":1}"#
+        let badge = #"{"key":"badge-a","tier":"dong","label":"Mốc A","note":"Số giả"}"#
+        let tenure = #"{"joined":"2026-10-10","source":"tay","t":1}"#
+        if let d = r.decode("B5_PROFILE", API.StaffProfileReport.self, "{\"tenure\":\(tenure),\"posCreated\":\"2026-10-10\",\"firstOrderDay\":\"2026-10-12\",\"months\":[\(month)],\"badges\":[\(badge)],\"definitions\":{}}") {
+            r.check("B5_PROFILE_FIELDS", d.tenure?.source == "tay" && d.posCreated == "2026-10-10" && d.firstOrderDay == "2026-10-12" && d.months.first?.net == 30 && d.months.first?.rank == nil && d.badges.first?.label == "Mốc A" && d.badges.first?.tier == "dong")
+        }
+        if let d = r.decode("B5_PROFILE_EMPTY", API.StaffProfileReport.self, #"{"months":[],"badges":[],"definitions":{}}"#) {
+            r.check("B5_PROFILE_NIL", d.tenure == nil && d.posCreated == nil && d.firstOrderDay == nil)
+        }
+        let value = #"{"closed":12,"closedNet":30}"#
+        if let d = r.decode("B5_GROUPS", API.ProductGroupsReport.self, "{\"groups\":[{\"label\":\"Nhóm A\",\"closed\":12,\"closedNet\":30}],\"staff\":[{\"sellerId\":\"staff-a\",\"name\":\"NV A\",\"byGroup\":{\"Nhóm A\":\(value)}}],\"definitions\":{}}") {
+            r.check("B5_GROUP_CELL", d.groups.first?.label == "Nhóm A" && d.staff.first?.groups["Nhóm A"]?.closedNet == 30)
+        }
+        _ = r.decode("B5_GROUPS_EMPTY", API.ProductGroupsReport.self, #"{"groups":[],"staff":[],"definitions":{}}"#)
+        let base = #"""
+        "created":30,"createdClosed":12,"closed":12,"closedNet":30,"waiting":0
+        """#
+        for extra in ["", ",\"delivered\":12,\"deliveredNet\":30,\"paidNet\":12"] {
+            if let d = r.decode("B5_DELIVERY_ROW", API.StaffRow.self, "{\"sellerId\":\"staff-a\",\"name\":\"NV A\",\(base)\(extra)}") {
+                r.check("B5_DELIVERY_ROW_VALUES", extra.isEmpty ? d.delivered == nil && d.deliveredNet == nil && d.paidNet == nil : d.delivered == 12 && d.deliveredNet == 30 && d.paidNet == 12)
+            }
+            if let d = r.decode("B5_DELIVERY_TOTAL", API.StaffSum.self, "{\"people\":1,\(base)\(extra)}") {
+                r.check("B5_DELIVERY_TOTAL_VALUES", extra.isEmpty ? d.delivered == nil && d.deliveredNet == nil && d.paidNet == nil : d.delivered == 12 && d.deliveredNet == 30 && d.paidNet == 12)
+            }
+        }
+    }
+    private static func marketingRank(_ r: inout Run) {
+        let fields = API.MarketingRankRow.fields.map { "\"\($0)\":12" }.joined(separator: ",")
+        let person = "\"marketerId\":\"m-a\",\"marketerName\":\"NV A\",\"marketingTeamName\":\"Team A\""
+        let team = "\"marketingTeamId\":\"team-a\",\"marketingTeamName\":\"Team A\",\"marketerCount\":2"
+        let full = "{\(fields)}"
+        let json = "{\"summary\":\(full),\"byMarketer\":[{\(person),\(fields)}],\"byTeam\":[{\(team),\(fields)}],\"definitions\":{\"scope\":\"Số giả\"}}"
+        if let d = r.decode("MKTR_FULL", API.MarketingRankReport.self, json) {
+            r.check("MKTR_FIELDS", API.MarketingRankRow.fields.allSatisfy { d.summary.values[$0] == 12 && d.byMarketer.first?.values[$0] == 12 && d.byTeam.first?.values[$0] == 12 })
+            r.check("MKTR_IDS", d.byMarketer.first?.id == "m-a" && d.byTeam.first?.id == "team-a" && d.byTeam.first?.marketerCount == 2)
+            r.check("MKTR_RETURNED", MarketingRankSort.returned.value(d.summary) == 24)
+        }
+        let sparse = "{\"summary\":{},\"byMarketer\":[{\(person)}],\"byTeam\":[{\(team)}],\"definitions\":{}}"
+        if let d = r.decode("MKTR_MISSING", API.MarketingRankReport.self, sparse) {
+            r.check("MKTR_DEFAULTS", API.MarketingRankRow.fields.filter { !["confirmationRate", "deliveryRate", "averageOrder", "revenuePerPhone"].contains($0) }.allSatisfy { d.summary.values[$0] == 0 })
+            r.check("MKTR_RATES", d.summary.values["confirmationRate"] == nil && d.summary.values["deliveryRate"] == nil)
+        }
+        let ignored = String(sparse.dropLast()) + ",\"recentOrders\":{\"unexpected\":[true]},\"marketerOptions\":false}"
+        _ = r.decode("MKTR_IGNORE_ORDERS", API.MarketingRankReport.self, ignored)
+        if let row = r.decode("MKTR_NULL", API.MarketingRankRow.self, #"{"net":null,"confirmationRate":null,"deliveryRate":null,"averageOrder":null,"revenuePerPhone":null,"marketerCount":null}"#) {
+            r.check("MKTR_NULL_DEFAULTS", row.n("net") == 0 && row.marketerCount == 0 && row.values["confirmationRate"] == nil && row.values["deliveryRate"] == nil)
+            r.check("MKTR_NULL_MONEY", row.values["averageOrder"] == nil && row.values["revenuePerPhone"] == nil && MarketingRankSort.aov.display(row) == "—" && MarketingRankSort.perPhone.display(row) == "—")
+        }
+        let path = API.marketingRankPath(start: "2026-10-01", end: "2026-10-12", pos: "pos-a", team: "__unassigned")
+        r.check("MKTR_PATH", path.contains("posIds=pos-a&basis=confirmed&stage=confirmed&marketingTeamId=__unassigned") && !path.contains("marketerId="))
+        r.check("MKTR_ALL", API.marketingRankPath(start: "a", end: "b", pos: "", team: nil).hasSuffix("marketingTeamId=__all"))
+    }
+    private static func staffDetail(_ r: inout Run) {
+        let employee = #"{"sellerId":"staff-a","name":"NV A","orders":20,"closedOrders":13,"closedNet":30,"assignedOrders":30,"rate":60}"#
+        let metric = #"{"orders":20,"closedOrders":13,"closedNet":30,"closedDiscount":0,"groups":{}}"#
+        for newer in [false, true] {
+            let extra = newer ? #", "rateTop":12,"rateDen":20"# : ""
+            if let e = r.decode("NV_EMP", API.EmployeeRow.self, String(employee.dropLast()) + extra + "}") {
+                r.check("NV_EMP_RATE", e.rateTop == (newer ? 12 : nil) && e.rateDen == (newer ? 20 : nil))
+                r.check("NV_EMP_FRAC", e.rateFrac == MetricPrefs.shared.fraction(closed: newer ? 12 : 13, orders: 20, assignedOrders: newer ? 20 : 30))
+            }
+            if let m = r.decode("NV_METRICS", API.Metrics.self, String(metric.dropLast()) + extra + "}") {
+                r.check("NV_METRICS_RATE", m.rateTop == (newer ? 12 : nil) && m.rateDen == (newer ? 20 : nil))
+            }
+        }
+        let prefs = MetricPrefs.shared
+        let legacy = prefs.fraction(closed: 13, orders: 20, assignedOrders: 30)
+        r.check("NV_PARTIAL_TOP", prefs.fraction(top: 12, den: nil, closed: 13, orders: 20, assignedOrders: 30) == legacy)
+        r.check("NV_PARTIAL_DEN", prefs.fraction(top: nil, den: 20, closed: 13, orders: 20, assignedOrders: 30) == legacy)
+        r.check("NV_ZERO", prefs.fraction(top: 0, den: 0, closed: 13, orders: 20, assignedOrders: 30) == prefs.fraction(closed: 0, orders: 0, assignedOrders: 0))
+        let summary = #"{"orders":20,"closedOrders":13,"closedNet":30,"averageOrder":12,"assignedOrders":30,"assignedHidden":false,"rate":60,"rateTop":12,"rateDen":20,"createdPhones":12,"assignedPhones":12}"#
+        let order = #"{"id":"order-a","orderId":"12","posId":"pos-a","posName":"POS A","phone":"…","at":"2026-10-01T01:00:00Z","statusCode":0,"statusName":"Mới","group":"new","reason":"Chưa ghi lý do","reasonKind":"none","tags":[],"note":null,"marketerName":null,"net":30}"#
+        for sparse in [false, true] {
+            let note = sparse ? "" : #", "customerNote":{"text":"Số giả","by":"NV A","at":"2026-10-01T01:00:00Z"}"#
+            let tags = sparse ? "" : #", "otherTags":[{"tag":"Team A","n":1}]"#
+            let json = """
+            {"person":{"sellerId":"staff-a","name":"NV A","department":"SALE"},"rateBase":"created","assignedVisible":true,
+            "summary":\(sparse ? "null" : summary),"previousSummary":\(summary),"base":{"kind":"created","total":20,"closed":12,"open":8},
+            "statuses":[{"key":"new","label":"Mới","n":8,"closed":false}],
+            "reasons":[{"reason":"Chưa ghi lý do","kind":"none","n":8,"byStatus":{"new":8,"cancelled":0}}],"reasonsPartial":false,
+            "orders":[\(String(order.dropLast()) + note + "}")],"hasMore":true,"definitions":{"closed":"Số giả"}\(tags)}
+            """
+            if let d = r.decode("NV_DETAIL", API.StaffDetailReport.self, json) {
+                r.check("NV_DETAIL_SUMMARY", (d.summary == nil) == sparse && d.previousSummary?.rateTop == 12)
+                r.check("NV_DETAIL_OPTIONAL", (d.orders.first?.customerNote == nil) == sparse && (d.otherTags == nil) == sparse)
+                r.check("NV_DETAIL_BASE", d.base.open == 8 && d.reasons.first?.n == 8 && d.orders.first?.group == "new")
+            }
+        }
+        let nullText = String(order.dropLast()) + #", "customerNote":{"text":null,"by":null,"at":"2026-10-01T01:00:00Z"}}"#
+        if let o = r.decode("NV_NOTE_TEXT_NULL", API.StaffDetailReport.Order.self, nullText) {
+            r.check("NV_NOTE_TEXT_HIDDEN", o.customerNote.flatMap { StaffDetailTerms.customerNote($0) } == nil)
+        }
+        let nullGroup = order.replacingOccurrences(of: #""group":"new""#, with: #""group":null"#)
+        if let o = r.decode("NV_GROUP_NULL", API.StaffDetailReport.Order.self, nullGroup) {
+            r.check("NV_GROUP_OPTIONAL", o.group == nil && o.statusName == "Mới")
+        }
+        let nullNote = String(order.dropLast()) + #", "customerNote":null}"#
+        if let o = r.decode("NV_NOTE_NULL", API.StaffDetailReport.Order.self, nullNote) {
+            r.check("NV_NOTE_OPTIONAL", o.customerNote == nil)
+        }
+        if let e = r.decode("NV_QUERY_EMP", API.EmployeeRow.self, employee) {
+            let q = StaffDetailQuery.of(e, in: .init(period: .today, pos: "pos-a", team: "sale", product: "gentadox"), period: .today, hrTeam: "team-a")
+            r.check("NV_QUERY", q.path.contains("sellerId=staff-a") && q.path.contains("hrTeam=team-a") && q.path.contains("productSegment=gentadox"))
+            r.check("NV_NO_RESTORE", !Route.staffDetail(q).restorable && (try? JSONEncoder().encode(Route.staffDetail(q))) == nil)
         }
     }
     private static func emit(_ value: String) {
@@ -172,6 +396,17 @@ enum DecodeSelfTest {
         if let list = r.decode("TEAMS_EMPTY", API.HrTeamList.self, #"{"teams":[]}"#) {
             r.check("TEAMS_EMPTY_COUNT", list.teams.isEmpty)
         }
+        // memberRefs (R3 Tiến độ tháng, cộng KPI người theo POS): có thì đọc, thiếu thì nil; team MKT có thể có id rỗng.
+        if let list = r.decode("TEAMS_MEMBERS", API.HrTeamList.self, #"""
+        {"teams":[{"id":"mkt_a","name":"MKT A","office":null,"dept":"mkt","people":2,"mentor":null,"members":["NV A","NV B"],"memberRefs":[{"id":"u1","name":"NV A"},{"id":"","name":"NV B"}],"group":null},
+        {"id":"team-c","name":"Team C","office":null,"dept":"sale","people":1,"mentor":null}]}
+        """#) {
+            r.check("TEAMS_MEMBERS_COUNT", list.teams.count == 2)
+            if list.teams.count == 2 {
+                r.check("TEAMS_MEMBERS_REFS", list.teams[0].dept == "mkt" && list.teams[0].memberRefs?.map(\.id) == ["u1", ""] && list.teams[0].memberRefs?.last?.name == "NV B")
+                r.check("TEAMS_MEMBERS_MISSING", list.teams[1].memberRefs == nil)
+            }
+        }
     }
 
     private static func paths(_ r: inout Run) {
@@ -204,6 +439,308 @@ enum DecodeSelfTest {
         let encoded = StaffOrderQuery(team: "sale", by: "seller", start: "2026-10-01", end: "2026-10-12", posIds: ["pos&a", "pos+b"], staffId: "staff=a&b#c", packed: true, hrTeam: "team a&b", title: "Đơn chốt")
         r.check("PATH_ENCODE", API.staffOrdersPath(encoded) == "/api/reports/product-groups?start=2026-10-01&end=2026-10-12&posIds=pos%26a,pos%2Bb&team=sale&dim=tag&basis=both&by=seller&hrTeam=team%20a%26b&staffId=staff%3Da%26b%23c&packed=1")
         r.check("PATH_CUSTOM_NO_DATES", API.staffComparePath(start: "2026-10-01", end: "2026-10-12", posIds: [], team: "sale", by: "seller", mode: "custom", step: 30) == "/api/reports/staff-compare?start=2026-10-01&end=2026-10-12&posIds=&team=sale&by=seller&mode=custom&cstart=&cend=")
+    }
+
+    private static func demoGet<T: Decodable>(_ r: inout Run, _ code: String, _ path: String, as type: T.Type) -> T? {
+        guard let url = URL(string: path, relativeTo: URL(string: "https://posmegatech.com")!) else {
+            r.check(code, false)
+            return nil
+        }
+        let reply = DemoMode.offlineSeedReply(for: URLRequest(url: url))
+        guard reply.status == 200 else {
+            r.check(code, false)
+            return nil
+        }
+        do {
+            let decoded = try JSONDecoder().decode(type, from: reply.data)
+            r.check(code, true)
+            return decoded
+        } catch {
+            r.check(code, false)
+            return nil
+        }
+    }
+
+    private static func demoWorldLan2(_ r: inout Run) {
+        // 1. S11.5: Đồng nhất danh tính tài khoản Demo
+        if let me = demoGet(&r, "L2_ME", "/api/auth/me", as: API.Me.self),
+           let prof = demoGet(&r, "L2_PROFILE", "/api/app/ca-nhan", as: API.MyProfilePhase1.self) {
+            r.check("L2_IDENTITY_MATCH", me.displayName == prof.displayName && me.role == prof.role && me.email == prof.email)
+        }
+
+        let today = VNDate.string(.now)
+        let weekStart = VNDate.string(VNDate.add(-6))
+        let monthStart = String(today.prefix(7)) + "-01"
+
+        // 2. S10.1, S10.2, S10.4: Đối chiếu khớp số Tổng == Σ phần, % == 100%, lọc 1 POS trên 3 kỳ
+        let scopes: [(String, String, String, String)] = [
+            ("TODAY_ALL", today, today, ""),
+            ("WEEK_ALL", weekStart, today, ""),
+            ("MONTH_ALL", monthStart, today, ""),
+            ("MONTH_1POS", monthStart, today, "sieu-vo-gao")
+        ]
+        for (tag, s, e, pos) in scopes {
+            if let ov = demoGet(&r, "L2_OV_\(tag)", "/api/reports/overview?start=\(s)&end=\(e)&posIds=\(pos)&team=all", as: API.Overview.self),
+               let sec = demoGet(&r, "L2_SEC_\(tag)", "/api/reports/sections?start=\(s)&end=\(e)&posIds=\(pos)", as: API.Sections.self) {
+                let t = ov.current.total
+                let secSum = sec.sale.net + sec.cskh.net
+                let posSum = ov.current.byPos.reduce(0.0) { $0 + $1.closedNet }
+                let serSum = (ov.current.series ?? []).reduce(0.0) { $0 + $1.closedNet }
+                let grpSum = ["new", "confirmed", "shipping", "delivered", "returned", "cancelled"].reduce(0.0) { $0 + (t.groups[$1]?.orders ?? 0) }
+                r.check("L2_NET_MATCH_\(tag)", abs(t.closedNet - secSum) < 1 && abs(t.closedNet - posSum) < 1 && abs(t.closedNet - serSum) < 1)
+                r.check("L2_GRP_100_\(tag)", abs(grpSum - t.orders) < 0.01)
+                if !pos.isEmpty {
+                    r.check("L2_1POS_ONLY_\(tag)", ov.current.byPos.count == 1 && ov.current.byPos.first?.posId == pos)
+                }
+            }
+        }
+
+        // 3. S9.2, S9.3: Bảng Ngày × Hãng + khớp 100% thẻ ĐVVC == chi tiết == danh sách đơn
+        if let vd = demoGet(&r, "L2_VD_S3", "/api/app/van-don-s3?start=\(monthStart)&end=\(today)&posIds=", as: API.VanDonS3Bundle.self) {
+            r.check("L2_VD_MATRIX", (vd.periodByDay?.rows.isEmpty == false) && (vd.monthByDay?.rows.isEmpty == false))
+            let distinctCounts = Set(vd.periodCarriers.rows.map { Int($0.orders) })
+            r.check("L2_VD_DISTINCT", distinctCounts.count >= 4)
+            for row in vd.periodCarriers.rows where row.orders > 0 {
+                let cEnc = API.encodeParam(row.carrier)
+                let locEnc = API.encodeParam("[{\"f\":\"carrier\",\"m\":\"in\",\"v\":[\"\(row.carrier)\"]}]")
+                if let cd = demoGet(&r, "L2_CD_\(row.carrier)", "/api/app/van-don-s3?start=\(monthStart)&end=\(today)&posIds=&carrier=\(cEnc)", as: API.CarrierDetailResponse.self),
+                   let op = demoGet(&r, "L2_CO_\(row.carrier)", "/api/raw/orders?posIds=&start=\(monthStart)&end=\(today)&basis=sent&group=shipped&loc=\(locEnc)", as: API.OrderPage.self) {
+                    r.check("L2_CARRIER_MATCH_\(row.carrier)", Int(cd.summary.orders) == Int(row.orders) && op.orders.count == Int(row.orders))
+                }
+            }
+        }
+
+        // 4. S9.8, S11.1, S12: Mở 16 đơn ở đủ trạng thái -> tiền danh sách == tiền chi tiết, tỉnh khớp địa chỉ, không có subStatus số trần
+        if let page = demoGet(&r, "L2_RAW_ORDERS", "/api/raw/orders?posIds=&start=\(monthStart)&end=\(today)", as: API.OrderPage.self) {
+            r.check("L2_ORDERS_COUNT", page.orders.count >= 15)
+            for ord in page.orders.prefix(16) {
+                let idEnc = API.encodeParam(ord.id)
+                if let det = demoGet(&r, "L2_DET_\(ord.orderId)", "/api/app/don-chi-tiet?id=\(idEnc)", as: API.OrderDetail.self) {
+                    let netMatch = abs((det.net ?? 0) - (ord.net ?? 0)) < 1
+                    let provOk = (det.province != nil) && (det.address?.contains(det.province ?? "") == true)
+                    let subOk = det.subStatus != "1"
+                    r.check("L2_DET_OK_\(ord.orderId)", netMatch && provOk && subOk && !det.items.isEmpty)
+                }
+            }
+        }
+
+        // 5. S7, S8, S9.9, S11.2, S12: CSKH Calls == Cuộc gọi NV, Biểu đồ 8h–21h, Khách đang cầm, Bảng nhân viên CSKH & Sale, Tìm kiếm S8
+        let yesterday = VNDate.string(VNDate.add(-1))
+        if let calls = demoGet(&r, "L2_CALLS", "/api/reports/calls?start=\(monthStart)&end=\(today)&team=cskh&posIds=", as: API.Calls.self),
+           let s2Yesterday = demoGet(&r, "L2_CSKH_S2", "/api/app/cskh-s2?day=\(yesterday)&posIds=", as: API.CskhS2Addon.self),
+           let care = demoGet(&r, "L2_CARE", "/api/reports/care?posIds=&assigned=all&sort=note_old&minDays=0&q=&page=1&size=50", as: API.Care.self),
+           let stSale = demoGet(&r, "L2_STAFF_SALE", "/api/reports/product-groups?start=\(monthStart)&end=\(today)&posIds=&team=sale&dim=tag&basis=both&by=seller", as: API.StaffTable.self),
+           let stCskh = demoGet(&r, "L2_STAFF_CSKH", "/api/reports/product-groups?start=\(monthStart)&end=\(today)&posIds=&team=cskh&dim=tag&basis=both&by=care", as: API.StaffTable.self),
+           let findRes = demoGet(&r, "L2_FIND_S8", "/api/app/khach-tim?q=090", as: API.UnifiedFindResult.self) {
+            let eveningSum = (17...21).reduce(0) { $0 + (s2Yesterday.summary?.hourly["\($1)"] ?? 0) }
+            r.check("L2_HOURS_8_21", eveningSum > 0)
+            r.check("L2_CARE_NONEMPTY", !care.rows.isEmpty)
+            r.check("L2_STAFF_TABLES", !stSale.staff.isEmpty && !stCskh.staff.isEmpty)
+            r.check("L2_FIND_NONEMPTY", !findRes.customers.isEmpty && !findRes.orders.isEmpty)
+            for st in calls.staff.prefix(3) {
+                let aEnc = API.encodeParam(st.authorId)
+                if let hist = demoGet(&r, "L2_S7_\(st.authorId)", "/api/app/cuoc-goi-nv?authorId=\(aEnc)&start=\(monthStart)&end=\(today)&posIds=", as: API.StaffCallsS7Response.self) {
+                    r.check("L2_S7_MATCH_\(st.authorId)", hist.summary.totalCalls == Int(st.notes) && hist.items.count == Int(st.notes) && hist.summary.uniqueCustomers == Int(st.customers))
+                }
+            }
+        }
+    }
+
+    private static func demoPost(_ path: String, body: [String: Any]) -> (data: Data, status: Int) {
+        let url = URL(string: path, relativeTo: URL(string: "https://posmegatech.com")!)!
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        return DemoMode.offlineSeedReply(for: req)
+    }
+
+    private static func demoStatus(_ path: String) -> Int {
+        let url = URL(string: path, relativeTo: URL(string: "https://posmegatech.com")!)!
+        return DemoMode.offlineSeedReply(for: URLRequest(url: url)).status
+    }
+
+    private static func demoWorldLan3(_ r: inout Run) {
+        let today = VNDate.string(.now)
+        let monthStart = String(today.prefix(7)) + "-01"
+
+        // 0. P1: Lưu bền bản ghi cuộc gọi xuống ổ máy (tắt app mở lại không mất).
+        let prevDrafts = CallDraftStore.load()
+        let testDraft = LocalLoggedCall(
+            id: "test-p1-draft",
+            customerRef: "ref_demo_svg_01",
+            posId: "sieu-vo-gao",
+            posName: "Siêu Vô Gạo",
+            customerName: "Khách Mẫu Đồng Tháp 01",
+            maskedPhone: "090•••1101",
+            channel: "Sim",
+            outcome: "Nghe máy",
+            answered: true,
+            note: "Kiểm thử lưu bền P1",
+            callbackHHMM: nil,
+            createdAt: Date(timeIntervalSince1970: 1_765_000_000),
+            hourVN: 10
+        )
+        CallDraftStore.save([testDraft])
+        let reloadedDrafts = CallDraftStore.load()
+        r.check("L3_P1_PERSIST_DISK", reloadedDrafts.first?.id == "test-p1-draft" && reloadedDrafts.first?.maskedPhone == "090•••1101")
+        CallDraftStore.save(prevDrafts)
+
+        // 1. M6: OrderQuery phải đính kèm withCarrier=1 để nhận ĐVVC/mã vận đơn sau khi web tối ưu đọc JSON gốc.
+        let oq = OrderQuery(start: today, end: today, posIds: ["sieu-vo-gao"], group: "shipped", basis: "sent", title: "Test")
+        r.check("L3_M6_WITH_CARRIER", oq.queryString.contains("withCarrier=1"))
+
+        // 2. P2 (1 & 2): Thẻ ZBS cảnh báo hoàn Oxytetra khớp 100% với tab Vận đơn (5 đơn xuất, 2 đơn hoàn = 40,0%, không còn 12 đơn hay 66,7%).
+        let snap = DemoMode.zbsAlertSnapshot()
+        if let vdOxy = demoGet(&r, "L3_VD_OXY", "/api/app/van-don-s3?start=\(monthStart)&end=\(today)&posIds=oxytetra", as: API.VanDonS3Bundle.self),
+           let ordOxy = demoGet(&r, "L3_ORD_OXY", "/api/raw/orders?posIds=oxytetra&start=\(monthStart)&end=\(today)&group=shipped", as: API.OrderPage.self),
+           let uncOxy = demoGet(&r, "L3_UNC_OXY", "/api/raw/orders?posIds=oxytetra&start=\(monthStart)&end=\(today)&group=unconfirmed", as: API.OrderPage.self) {
+            let shipped = Int(vdOxy.monthCarriers.total.orders)
+            let returned = Int(vdOxy.monthCarriers.total.returned)
+            let pct = shipped > 0 ? (Double(returned) / Double(shipped) * 100.0) : 0.0
+            r.check("L3_P2_OXY_COUNT", snap.oxyMonthShippedCount == shipped && ordOxy.orders.count == shipped && shipped == 5)
+            r.check("L3_P2_OXY_UNC", snap.oxyMonthUnconfirmedCount == uncOxy.orders.count)
+            r.check("L3_P2_OXY_RETURN_PCT", returned == 2 && abs(pct - 40.0) < 0.01 && snap.oxyMonthReturnRateText == Fmt.pct(pct))
+        }
+
+        // 3. P2 (3 & 4): Số ĐT cộng tính tuyệt đối (không còn 11 với 13) & ROAS một số duy nhất giữa Sections, Marketing Analytics, và Chat ZBS.
+        for (tag, s, e) in [("TODAY", today, today), ("MONTH", monthStart, today)] {
+            if let sec = demoGet(&r, "L3_SEC_\(tag)", "/api/reports/sections?start=\(s)&end=\(e)&posIds=", as: API.Sections.self),
+               let ana = demoGet(&r, "L3_MKT_ANA_\(tag)", "/api/marketing/analytics?start=\(s)&end=\(e)&posIds=", as: API.MktAnalytics.self),
+               let rep = demoGet(&r, "L3_MKT_REP_\(tag)", "/api/reports/marketing?start=\(s)&end=\(e)&posIds=&basis=created&stage=all", as: API.Marketing.self) {
+                let sumPeoplePhones = ana.people.reduce(0.0) { $0 + $1.m.phones }
+                let sumRepPhones = rep.byMarketer.reduce(0.0) { $0 + $1.phones }
+                let sumPeopleCost = ana.people.reduce(0.0) { $0 + $1.m.cost }
+                let sumTeamsCost = ana.teams.reduce(0.0) { $0 + $1.m.cost }
+                let sumTimelineCost = ana.timeline.reduce(0.0) { $0 + $1.m.cost }
+                let secCost = sec.mkt.cost ?? 0
+                let secRoas = secCost > 0 ? (sec.mkt.net / secCost) : 0
+                let anaRoas = ana.current.roas ?? 0
+                r.check("L3_P2_PHONES_\(tag)", abs(sumPeoplePhones - ana.current.phones) < 0.01 && abs(sumRepPhones - rep.summary.phones) < 0.01 && abs(ana.current.phones - rep.summary.phones) < 0.01)
+                r.check("L3_P2_COST_\(tag)", abs(secCost - ana.current.cost) < 1 && abs(sumPeopleCost - ana.current.cost) < 1 && abs(sumTeamsCost - ana.current.cost) < 1 && (ana.timeline.isEmpty || abs(sumTimelineCost - ana.current.cost) < 1))
+                r.check("L3_P2_ROAS_\(tag)", abs(secRoas - anaRoas) < 0.0001)
+                if tag == "TODAY" {
+                    r.check("L3_P2_CHAT_ROAS", snap.todayRoasText == Fmt.roas(anaRoas))
+                }
+            }
+        }
+
+        // 4. S16.1 + S16.2 + S16.3: Quyền nút Gọi theo người cầm khách, công tắc tắt sẵn trả 404, bật lên cấp quyền / thu hồi / chuyển khách.
+        DemoMode.resetCallDelegationForTesting()
+        defer { DemoMode.resetCallDelegationForTesting() }
+
+        // Tìm đơn đầu tiên `sieu-vo-gao:MT90101` do NV905 (`cskh-1`) cầm khách
+        let idEnc = API.encodeParam("sieu-vo-gao:MT90101")
+        // Mặc định công tắc TẮT: /api/app/goi-quyen trả 404
+        r.check("L3_S16_FLAG_OFF_404", demoStatus("/api/app/goi-quyen") == 404 && demoPost("/api/app/goi-quyen", body: ["action": "grant"]).status == 404)
+
+        // Người cầm khách (holder = cskh-1 / NV905) mở đơn -> canDial == true, lấy dialPhone thành công
+        DemoMode.currentDemoActor = "holder"
+        if let detHolder = demoGet(&r, "L3_S16_HOLDER_VIEW", "/api/app/don-chi-tiet?id=\(idEnc)", as: API.OrderDetail.self),
+           let dialHolder = demoGet(&r, "L3_S16_HOLDER_DIAL", "/api/app/don-chi-tiet?id=\(idEnc)&dial=1", as: API.OrderDetail.self),
+           let ref = detHolder.phoneRef {
+            r.check("L3_S16_HOLDER_OK", detHolder.canDial == true && detHolder.goiCapQuyenEnabled == false && (dialHolder.dialPhone?.isEmpty == false))
+
+            // Đồng nghiệp B (colleague = cskh-2 / NV906) không cầm khách -> canDial == false, holderCode == NV905, gọi thẳng trả 403
+            DemoMode.currentDemoActor = "colleague"
+            if let detCol = demoGet(&r, "L3_S16_COL_VIEW", "/api/app/don-chi-tiet?id=\(idEnc)", as: API.OrderDetail.self) {
+                r.check("L3_S16_COL_DIMMED", detCol.canDial == false && detCol.holderCode == "NV905")
+            }
+            r.check("L3_S16_COL_DIAL_403", demoStatus("/api/app/don-chi-tiet?id=\(idEnc)&dial=1") == 403)
+            r.check("L3_S16_COL_CUST_403", demoStatus("/api/app/khach-goi?ref=\(API.encodeParam(ref))") == 403)
+
+            // Leader của A mở đơn -> canDial == true, gọi thẳng được
+            DemoMode.currentDemoActor = "leader"
+            if let detLead = demoGet(&r, "L3_S16_LEAD_VIEW", "/api/app/don-chi-tiet?id=\(idEnc)", as: API.OrderDetail.self) {
+                r.check("L3_S16_LEAD_OK", detLead.canDial == true && demoStatus("/api/app/don-chi-tiet?id=\(idEnc)&dial=1") == 200)
+            }
+
+            // Bật công tắc `goi_cap_quyen_v1`: A cấp quyền cho B "today" -> B gọi được -> A thu lại -> B lại 403 -> A chuyển khách cho B -> B cầm, A mất quyền
+            DemoMode.isGoiCapQuyenEnabled = true
+            DemoMode.currentDemoActor = "holder"
+            let grantRes = demoPost("/api/app/goi-quyen", body: ["action": "grant", "customerRef": ref, "recipientUserId": "cskh-2", "duration": "today"])
+            r.check("L3_S16_GRANT_200", grantRes.status == 200)
+
+            DemoMode.currentDemoActor = "colleague"
+            if let detGranted = demoGet(&r, "L3_S16_COL_GRANTED", "/api/app/don-chi-tiet?id=\(idEnc)", as: API.OrderDetail.self) {
+                r.check("L3_S16_COL_CAN_DIAL_NOW", detGranted.canDial == true && detGranted.goiCapQuyenEnabled == true && demoStatus("/api/app/don-chi-tiet?id=\(idEnc)&dial=1") == 200)
+            }
+
+            DemoMode.currentDemoActor = "holder"
+            if let state = demoGet(&r, "L3_S16_STATE", "/api/app/goi-quyen", as: API.CallDelegationState.self),
+               let gId = state.grantedByMe.first?.id {
+                r.check("L3_S16_REVOKE_200", demoPost("/api/app/goi-quyen", body: ["action": "revoke", "grantId": gId]).status == 200)
+            }
+            DemoMode.currentDemoActor = "colleague"
+            r.check("L3_S16_REVOKED_403", demoStatus("/api/app/don-chi-tiet?id=\(idEnc)&dial=1") == 403)
+
+            // Chuyển khách thiếu lý do -> 400; có lý do -> 200, B thành người cầm, A mất quyền gọi
+            DemoMode.currentDemoActor = "holder"
+            r.check("L3_S16_TRANSFER_NO_REASON_400", demoPost("/api/app/goi-quyen", body: ["action": "transfer", "customerRef": ref, "recipientUserId": "cskh-2", "reason": "   "]).status == 400)
+            r.check("L3_S16_TRANSFER_OK", demoPost("/api/app/goi-quyen", body: ["action": "transfer", "customerRef": ref, "recipientUserId": "cskh-2", "reason": "Bàn giao ca chiều"]).status == 200)
+
+            if let detOldHolder = demoGet(&r, "L3_S16_OLD_HOLDER", "/api/app/don-chi-tiet?id=\(idEnc)", as: API.OrderDetail.self) {
+                r.check("L3_S16_OLD_HOLDER_LOST", detOldHolder.canDial == false && detOldHolder.holderCode == "NV906" && demoStatus("/api/app/don-chi-tiet?id=\(idEnc)&dial=1") == 403)
+            }
+            DemoMode.currentDemoActor = "colleague"
+            if let detNewHolder = demoGet(&r, "L3_S16_NEW_HOLDER", "/api/app/don-chi-tiet?id=\(idEnc)", as: API.OrderDetail.self) {
+                r.check("L3_S16_NEW_HOLDER_GAINED", detNewHolder.canDial == true && demoStatus("/api/app/don-chi-tiet?id=\(idEnc)&dial=1") == 200)
+            }
+        }
+    }
+
+    private static func demoWorldLan4(_ r: inout Run) {
+        let today = VNDate.string(.now)
+        let monthStart = String(today.prefix(7)) + "-01"
+        let now = Date.now
+        let iso = ISO8601DateFormatter()
+
+        // 1. N5: Đường riêng `/api/app/khach-chi-tiet` trả đủ hồ sơ đã che giữa SĐT + quyền gọi S16; khách ngoài POS trả 403.
+        r.check("L4_N5_LOCKED_403", demoStatus("/api/app/khach-chi-tiet?ref=ref_demo_locked_pos") == 403)
+        if let cd = demoGet(&r, "L4_N5_KHACH_CHI_TIET", "/api/app/khach-chi-tiet?ref=ref_demo_03", as: API.CustomerDetail.self) {
+            r.check("L4_N5_MASKED_PHONE", (cd.maskedPhone?.contains("•") == true) && (cd.phone?.contains("•") == true))
+
+            // 2. Q6: Lịch sử mua của khách — danh sách xếp mới nhất lên đầu, còn `successRank == 1` ("Lần đầu") phải nằm ở đơn giao thành công CŨ NHẤT!
+            let dates = cd.orders.compactMap(\.createdAt)
+            let isDesc = zip(dates, dates.dropFirst()).allSatisfy { $0 >= $1 }
+            let ranked = cd.orders.filter { $0.successRank != nil }
+            r.check("L4_Q6_DESC_TIMELINE", isDesc && ranked.count >= 3)
+            if let newestRanked = ranked.first, let oldestRanked = ranked.last {
+                r.check("L4_Q6_RANK_ORDER", oldestRanked.successRank == 1 && newestRanked.successRank == ranked.count)
+            }
+        }
+
+        // 3. Q4: Danh sách cuộc gọi & dải giờ hôm nay TUYỆT ĐỐI không có cuộc gọi hay đơn hàng nào ở giờ tương lai (> Date.now)!
+        if let calls = demoGet(&r, "L4_Q4_CALLS", "/api/reports/calls?start=\(monthStart)&end=\(today)&team=cskh&posIds=", as: API.Calls.self) {
+            for st in calls.staff {
+                let aEnc = API.encodeParam(st.authorId)
+                if let hist = demoGet(&r, "L4_Q4_HIST_\(st.authorId)", "/api/app/cuoc-goi-nv?authorId=\(aEnc)&start=\(monthStart)&end=\(today)&posIds=", as: API.StaffCallsS7Response.self) {
+                    let hasFuture = hist.items.contains { item in
+                        guard let dt = iso.date(from: item.createdAt) else { return true }
+                        return dt > now
+                    }
+                    r.check("L4_Q4_NO_FUTURE_\(st.authorId)", !hasFuture)
+                }
+            }
+        }
+        if let s2Today = demoGet(&r, "L4_Q4_S2_TODAY", "/api/app/cskh-s2?day=\(today)&posIds=", as: API.CskhS2Addon.self) {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = VNDate.tz
+            let curH = cal.component(.hour, from: now)
+            let futureHourlySum = ((curH + 1)...23).reduce(0) { $0 + (s2Today.summary?.hourly["\($1)"] ?? 0) }
+            r.check("L4_Q4_NO_FUTURE_HOURLY_BARS", futureHourlySum == 0)
+        }
+
+        // 4. Q3: Bấm nút trên thẻ thông báo ZBS `app://van-don?period=today&pos=sieu-vo-gao` phải đổi CẢ `nav.pos` LẪN `nav.opsPeriod` (và hoàn tác về đúng kỳ cũ).
+        MainActor.assumeIsolated {
+            let nav = AppNav()
+            nav.pos = ""
+            nav.period = .month
+            nav.opsPeriod = .month
+            ZbsActionRouter.handle("app://van-don?period=today&pos=sieu-vo-gao", nav: nav)
+            r.check("L4_Q3_OPS_PERIOD_CHANGED", nav.main == .ops && nav.pos == "sieu-vo-gao" && nav.opsPeriod == .today && nav.period == .today && nav.filterNotice != nil)
+            nav.revertFilterNotice()
+            r.check("L4_Q3_OPS_PERIOD_REVERTED", nav.pos == "" && nav.opsPeriod == .month && nav.period == .month && nav.filterNotice == nil)
+        }
     }
 }
 #endif

@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Vận hành đơn (ảnh 4.3): 5 bậc có mũi tên, tỷ lệ giao thành công, đơn cần lưu ý, tìm và lọc đơn.
+/// Trung tâm Vận hành đơn V3 (Fintech 2-Layer Hub):
+/// Lớp 1 chỉ hiện Tổng quan Portfolio Hero, Biểu đồ nhanh 5 bước, Ô tìm nhanh và 4 Đề mục đi sâu — tuyệt đối không xổ danh sách đơn thô lên mặt tab chính.
 struct PipelineView: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     var embedded = false
-    /// Gốc tab Đơn hàng: kỳ và POS là kỳ, POS chung (AppNav, như Tổng quan, nhớ giữa các lần mở app; kế hoạch 1.4). Trang con
-    /// (trang Sale, Thêm): kỳ, POS riêng, mở ra theo kỳ, POS chung.
+    /// Gốc tab Đơn hàng: kỳ và POS là kỳ, POS chung (AppNav, như Tổng quan, nhớ giữa các lần mở app).
     var followsShared = false
     @Environment(AppNav.self) private var nav: AppNav?
     @State private var ownPeriod: Period = NavMemory.period
@@ -13,108 +14,104 @@ struct PipelineView: View {
         guard followsShared, let nav else { return $ownPeriod }
         return Binding(get: { nav.period }, set: { nav.period = $0 })
     }
-    /// POS đang chọn ("" = tất cả POS): lọc số các bước, danh sách đơn và tìm tên khách.
+    /// POS đang chọn ("" = tất cả POS): lọc số các bước, đề mục đi sâu và tìm tên khách.
     @State private var ownPos: String = NavMemory.pos
-    private var pos: String { followsShared ? (nav?.pos ?? ownPos) : ownPos }
+    private var pos: String { nav?.pos ?? ownPos }
     private var posIds: [String] { pos.isEmpty ? [] : [pos] }
     private func setPos(_ p: String) {
-        if followsShared, let nav { nav.pos = p } else { ownPos = p }
+        ownPos = p
+        nav?.pos = p
     }
     @State private var basis = "confirmed"
     @State private var data: API.Pipeline?
+    @State private var loading = false
     @State private var error: String?
-    @State private var status = ""
-    /// Chữ trong ô tìm đơn (đầu trang). Kết quả tìm hiện ngay dưới ô, riêng với danh sách đơn mới nhất ở cuối trang (kế hoạch 1.5).
+
+    /// Ô tìm nhanh: chỉ tìm và hiện kết quả khi người dùng thực sự gõ từ khoá.
     @State private var typed = ""
     @State private var found = SearchState<API.OrderRow>()
     @State private var runner = SearchRunner()
     @Environment(AuthModel.self) private var auth: AuthModel?
-    @State private var recent: [API.OrderRow] = []
-    /// Danh sách đơn mới nhất: đang tải, lỗi lần tải gần nhất (không nhầm với "không có đơn khớp bộ lọc").
-    @State private var recentLoading = false
-    @State private var recentError: String?
+
     /// Gốc tab Đơn hàng: mở lại tab mà số chưa quá 60 giây thì không tải lại (kéo để làm mới thì luôn tải).
     @State private var fresh = Freshness()
-    @State private var freshRecent = Freshness()
     private var mainKey: String { "\(period.key)|\(basis)|\(pos)" }
-    private var recentKey: String { "\(period.key)|\(basis)|\(pos)|\(status)" }
-    static let stages: [(key: String, group: String, label: String, icon: String, color: Color)] = [
-        ("unconfirmed", "unconfirmed", "Mới", "ic_m_orders", .good), ("processing", "processing", "Xác nhận", "ic_m_closed", .warn), ("shipping", "shipping", "Giao vận", "ic_m_shipping", .blue), ("delivered", "delivered", "Đã giao", "checkmark.circle.fill", .good), ("returned", "returned", "Trả hàng", "ic_m_returned", .bad),
-    ]
-    private func q(_ group: String, _ title: String) -> OrderQuery { OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: group, basis: basis == "confirmed" ? "confirmed" : "created", title: title) }
+    private var hasSearchQuery: Bool { !typed.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    private struct StageBar: Identifiable {
+        let key: String
+        let group: String
+        let label: String
+        let color: Color
+        var id: String { key }
+    }
+
+    private var chartStages: [StageBar] {
+        var items: [StageBar] = []
+        if basis == "created" {
+            items.append(StageBar(key: "unconfirmed", group: "unconfirmed", label: "Chờ XN", color: MTSignalTier.fair.color))
+        }
+        items += [
+            StageBar(key: "processing", group: "processing", label: "Đã XN", color: MTSignalTier.elite.color),
+            StageBar(key: "shipping", group: "shipping", label: "Giao vận", color: Palette.info),
+            StageBar(key: "delivered", group: "delivered", label: "Đã giao", color: MTSignalTier.strong.color),
+            StageBar(key: "returned", group: "returned", label: "Hoàn hàng", color: MTSignalTier.weak.color),
+        ]
+        return items
+    }
+
+    private func q(_ group: String, _ title: String, basis overrideBasis: String? = nil) -> OrderQuery {
+        let effectiveBasis = overrideBasis ?? (basis == "confirmed" ? "confirmed" : "created")
+        return OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: group, basis: effectiveBasis, title: title)
+    }
+
     private func n(_ b: [String: API.Bucket], _ k: String) -> Double { b[k]?.orders ?? 0 }
 
     var body: some View {
-        Embed(embedded: embedded, title: "Vận hành đơn") {
-            PageTitle(title: "Vận hành đơn", subtitle: "Theo dõi từng bước, giao đúng hẹn.")
-            // Ô tìm ở đầu trang (kế hoạch 1.5): SĐT tìm trong mọi đơn, mọi POS; mã đơn mọi POS (mọi ngày khi máy chủ tra mã theo khóa
-            // chính, SearchText.codesByKey; chưa thì trong kỳ đang xem); tên khách trong kỳ và POS đang xem.
-            HStack(spacing: 8) {
-                SearchField(prompt: "Tìm SĐT, mã đơn hoặc tên khách", text: $typed) { scheduleSearch(typed, delay: .zero) }
-                NavigationLink(value: Route.orders(q(status, "Đơn hàng"))) { Image(systemName: "line.3.horizontal.decrease").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.ink).frame(width: 40, height: 40).background(Color.card, in: .rect(cornerRadius: 10)).overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.black.opacity(0.08))) }.buttonStyle(.plain)
+        Embed(embedded: embedded, title: "Vận đơn") {
+            if !embedded {
+                PageTitle(title: "Vận đơn", subtitle: "Tổng quan bước đơn, giao vận & đối soát xác nhận.")
             }
-            searchResults
-            PeriodChips(period: periodBinding)
-            Segmented(selection: $basis, options: [("confirmed", "Theo giờ chốt"), ("created", "Theo ngày tạo")])
-            // Số các bước, danh sách đơn và tìm tên khách theo kỳ và POS đang chọn (POS chọn ở dải lọc trên danh sách đơn).
-            ScopeLine(period: period, pos: pos)
-            if let error, data == nil { StateView(error: error) { await reloadAll() } }
+
+            // Điều khiển phạm vi & khung thời gian 1 chạm chuẩn Fintech V3
+            ScopeFilterPill(period: periodBinding, pos: Binding(get: { pos }, set: { setPos($0) }))
+            MTTimeframeBar(period: periodBinding)
+
+            if let error, data == nil {
+                StateView(error: error) { await reloadAll() }
+            } else if let error, data != nil {
+                StateView(error: error, compact: true) { await reloadAll() }
+            }
+
             if let d = data {
-                let T = d.total
-                let unconfirmed = basis == "created" ? n(T, "unconfirmed") : 0
-                HStack(spacing: 4) {
-                    ForEach(Array(Self.stages.enumerated()), id: \.element.key) { i, st in
-                        NavigationLink(value: Route.orders(q(st.group, st.label))) {
-                            VStack(spacing: 4) {
-                                MetricIcon(st.icon, size: 13).foregroundStyle(st.color).frame(width: 28, height: 28).background(st.color.opacity(0.14), in: .rect(cornerRadius: 8))
-                                Text(st.label).font(.system(size: 9, weight: .semibold)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.7)
-                                Text(Fmt.int(st.key == "unconfirmed" ? unconfirmed : n(T, st.key))).font(.system(size: 15, weight: .bold, design: .rounded)).foregroundStyle(Color.ink).rolling(Fmt.int(n(T, st.key)))
-                            }.frame(maxWidth: .infinity).padding(.vertical, 10).background(st.color.opacity(0.08), in: .rect(cornerRadius: 10))
-                        }.buttonStyle(.plain)
-                        if i < Self.stages.count - 1 { Image(systemName: "arrow.right").font(.system(size: 8, weight: .bold)).foregroundStyle(Color.inkSoft) }
-                    }
-                }
-                let shipped = n(T, "shipped")
-                HStack(spacing: 10) {
-                    NavigationLink(value: Route.orders(q("delivered", "Đã giao"))) { KpiCard(icon: "checkmark.seal.fill", tint: .good, label: "Tỷ lệ giao thành công", value: Fmt.pct(shipped > 0 ? n(T, "delivered") / shipped * 100 : nil), note: "\(Fmt.int(n(T, "delivered"))) / \(Fmt.int(shipped)) đã xuất") }
-                    NavigationLink(value: Route.orders(q("closed", "Đơn chốt"))) { KpiCard(icon: "ic_m_closed", tint: .good, label: "Tổng đơn chốt", value: Fmt.int(n(T, "closed")), note: Fmt.shortMoney(T["closed"]?.net ?? 0)) }
-                }.buttonStyle(.plain)
-                Panel(padding: 12) {
-                    HStack { Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color.bad); Text("Đơn cần lưu ý").font(.system(size: 14, weight: .bold)).foregroundStyle(Color.bad); Spacer(); NavigationLink(value: Route.orders(q("processing", "Chưa xuất kho"))) { HStack(spacing: 2) { Text("Xem tất cả"); Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)) }.font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.brand) }.buttonStyle(.plain) }
-                    AttentionRow(icon: "clock.badge.exclamationmark.fill", tone: .red, title: "Chờ chuyển hàng (đã đóng, chưa giao)", n: n(T, "waiting"), route: .orders(q("waiting", "Chờ chuyển hàng")))
-                    AttentionRow(icon: "hourglass", tone: .orange, title: "Đã xác nhận, chưa đóng hàng", n: n(T, "confirmed"), route: .orders(q("justconfirmed", "Đã xác nhận")))
-                    AttentionRow(icon: "ic_m_returned", tone: .orange, title: "Hoàn / trả hàng", n: n(T, "returned"), route: .orders(q("returned", "Hoàn")))
-                    AttentionRow(icon: "ic_m_cancelled", tone: .red, title: "Hủy sau khi chốt", n: n(T, "cancelled"), route: .orders(q("cancelled", "Hủy sau chốt")))
-                }.overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.bad.opacity(0.2)))
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        Menu { Button("Tất cả POS") { setPos("") }; ForEach(PosBreakdown.order, id: \.self) { id in Button(PosBreakdown.names[id] ?? id) { setPos(id) } } } label: { FilterChip(label: pos.isEmpty ? "Tất cả POS" : (PosBreakdown.short[pos] ?? pos), on: true, chevron: true) {} }
-                        FilterChip(label: "Mới", on: status == "unconfirmed") { status = status == "unconfirmed" ? "" : "unconfirmed" }
-                        FilterChip(label: "Xác nhận", on: status == "processing") { status = status == "processing" ? "" : "processing" }
-                        FilterChip(label: "Giao vận", on: status == "shipping") { status = status == "shipping" ? "" : "shipping" }
-                        FilterChip(label: "Đã giao", on: status == "delivered") { status = status == "delivered" ? "" : "delivered" }
-                    }
-                }
-                SectionHead(title: "Danh sách đơn hàng", action: "Mới nhất", route: .orders(q(status, "Đơn hàng")))
-                VStack(spacing: 10) {
-                    ForEach(recent.prefix(8)) { o in orderLink(o) }
-                    if recent.isEmpty {
-                        if let recentError { StateView(error: recentError, compact: true) { await loadRecent(force: true) } }
-                        else if recentLoading { StateView(loading: "Đang tải danh sách đơn…", compact: true) }
-                        else { Panel { Text("Không có đơn khớp bộ lọc.").font(.system(size: 12)).foregroundStyle(Color.inkSoft) } }
-                    }
-                }
-            } else if error == nil { Skeleton(height: 90); SkeletonGrid(tiles: 2) }
+                portfolioHero(d.total)
+                    .environment(\.thinking, loading && data != nil)
+                stepsChartCard(d.total)
+                    .environment(\.thinking, loading && data != nil)
+                quickSearchCard
+                drilldownSection(d.total)
+                    .environment(\.thinking, loading && data != nil)
+            } else if error == nil {
+                Skeleton(height: 176)
+                Skeleton(height: 156)
+                quickSearchCard
+                Skeleton(height: 220)
+            }
         }
         .task(id: mainKey) { await load() }
-        .task(id: recentKey) { await loadRecent() }
-        // Kéo để làm mới (tab Đơn hàng, trang Sale, trang riêng): số các bước và danh sách đơn tải lại cùng lúc.
         .pullToReload { await reloadAll() }
-        // Ô tìm: chờ ngừng gõ rồi mới gửi. Tìm theo kỳ đang xem (tên khách; mã đơn khi máy chủ chưa tra mã theo khóa chính): đổi
-        // kỳ, mốc ngày hoặc POS thì tìm lại.
-        .onChange(of: typed) { _, v in scheduleSearch(v, delay: SearchRunner.pause) }
+        .onChange(of: typed) { _, v in
+            if v.trimmingCharacters(in: .whitespaces).isEmpty {
+                runner.cancel()
+                found.reset(.empty)
+            } else {
+                scheduleSearch(v, delay: SearchRunner.pause)
+            }
+        }
         .onChange(of: mainKey) { _, _ in
-            guard let t = found.term, t.kind == .name || (t.kind == .code && !SearchText.codesByKey) else { return }
+            guard hasSearchQuery,
+                  let t = found.term,
+                  t.kind == .name || (t.kind == .code && !SearchText.codesByKey) else { return }
             scheduleSearch(typed, delay: .zero, force: true)
         }
         #if DEBUG
@@ -123,45 +120,277 @@ struct PipelineView: View {
         #endif
     }
 
-    /// Một dòng đơn (danh sách mới nhất và kết quả tìm), chạm mở hồ sơ đơn.
-    private func orderLink(_ o: API.OrderRow) -> some View {
-        NavigationLink(value: Route.order(o.id)) {
-            Panel(padding: 12) {
-                HStack { Text("#\(o.orderId)").font(.system(size: 13, weight: .bold)).foregroundStyle(Color.ink); Spacer(); Tag(text: o.statusName, tone: tone(o.statusCode)) }
-                HStack(spacing: 4) { PosLabel(id: o.posId, name: o.posName).font(.system(size: 10)).foregroundStyle(Color.inkSoft); Text("· \(o.customer ?? "") · \(o.phone ?? "")").font(.system(size: 10)).foregroundStyle(Color.inkSoft).lineLimit(1); Spacer(); Text(Fmt.time(o.firstConfirmedAt ?? o.createdAt)).font(.system(size: 10)).foregroundStyle(Color.inkSoft) }
-                HStack { Text(o.sellerName ?? "—").font(.system(size: 10)).foregroundStyle(Color.inkSoft); Spacer(); Text(Fmt.vnd(o.net ?? 0)).font(.system(size: 12, weight: .bold)).foregroundStyle(Color.ink) }
-            }
-        }.buttonStyle(.plain)
+    // MARK: - Block 1: MTPortfolioHero (Tổng quan Vận hành đơn)
+
+    private func portfolioHero(_ T: [String: API.Bucket]) -> some View {
+        let shipped = n(T, "shipped")
+        let delivered = n(T, "delivered")
+        let returned = n(T, "returned")
+        let deliveryPct: Double? = shipped > 0 ? (delivered / shipped * 100) : nil
+        let returnPct: Double? = shipped > 0 ? (returned / shipped * 100) : nil
+
+        return MTPortfolioHero(
+            kicker: "Tổng quan vận đơn",
+            subtitle: basis == "confirmed" ? "Tính theo giờ xác nhận" : "Tính theo ngày tạo đơn",
+            primaryValue: deliveryPct != nil ? "\(Fmt.pct(deliveryPct)) giao đạt" : "\(Fmt.int(shipped)) đơn chuyển đi",
+            growthTier: MTSignalTier.deliverySuccess(deliveryPct) ?? .strong,
+            growthText: "\(Fmt.int(delivered))/\(Fmt.int(shipped)) đã nhận",
+            stats: [
+                MTPortfolioStat(label: "Đơn chuyển đi", value: "\(Fmt.int(shipped)) đơn"),
+                MTPortfolioStat(label: "DS chuyển đi", value: hideMoney ? "••• tr ₫" : Fmt.shortVnd(T["shipped"]?.net ?? 0)),
+                MTPortfolioStat(label: "Tỷ lệ hoàn", value: Fmt.pct(returnPct), tier: MTSignalTier.refund(returnPct))
+            ]
+        )
     }
 
-    // MARK: Ô tìm đơn (kế hoạch 1.5)
+    // MARK: - Block 2: Biểu đồ nhanh 5 Bước Đơn
 
-    /// Kết quả tìm ngay dưới ô: phạm vi tìm, tối đa 8 đơn và "Xem tất cả"; lỗi thật kèm Thử lại (không báo "không có đơn" khi lỗi).
+    private func stepsChartCard(_ T: [String: API.Bucket]) -> some View {
+        let stages = chartStages
+        let values: [Double] = stages.map { n(T, $0.key) }
+        let maxV = max(1, values.max() ?? 1)
+        let totalInChart = values.reduce(0, +)
+
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("BIỂU ĐỒ ĐƠN THEO BƯỚC")
+                        .font(.system(size: 11.5, weight: .bold))
+                        .tracking(0.5)
+                        .foregroundStyle(Palette.muted)
+                    Text("\(Fmt.int(totalInChart)) đơn trong phễu · chạm cột để xem chi tiết")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Palette.mtTextSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                Spacer(minLength: 6)
+                Menu {
+                    Button { basis = "confirmed" } label: {
+                        if basis == "confirmed" { Label("Theo giờ chốt", systemImage: "checkmark") }
+                        else { Text("Theo giờ chốt") }
+                    }
+                    Button { basis = "created" } label: {
+                        if basis == "created" { Label("Theo ngày tạo", systemImage: "checkmark") }
+                        else { Text("Theo ngày tạo") }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "clock.arrow.circlepath")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text(basis == "confirmed" ? "Theo giờ chốt" : "Theo ngày tạo")
+                            .font(.system(size: 12, weight: .bold))
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 9, weight: .bold))
+                    }
+                    .foregroundStyle(Palette.accent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Palette.wash, in: Capsule())
+                    .overlay { Capsule().strokeBorder(Palette.mtCardBorder, lineWidth: 1) }
+                }
+                .accessibilityLabel("Mốc ngày: \(basis == "confirmed" ? "theo giờ chốt" : "theo ngày tạo")")
+            }
+
+            HStack(alignment: .bottom, spacing: 10) {
+                ForEach(Array(stages.enumerated()), id: \.element.id) { i, st in
+                    let val = values[i]
+                    let barHeight = max(6, 76 * CGFloat(val / maxV))
+                    NavigationLink(value: Route.orders(q(st.group, st.label))) {
+                        VStack(spacing: 6) {
+                            Text(Fmt.int(val))
+                                .font(.system(size: 13, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(Palette.ink)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+
+                            ZStack(alignment: .bottom) {
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(st.color.opacity(0.10))
+                                    .frame(height: 76)
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [st.color, st.color.opacity(0.76)],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        )
+                                    )
+                                    .frame(height: barHeight)
+                            }
+                            .frame(maxWidth: .infinity)
+
+                            Text(st.label)
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(Palette.muted)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .contentShape(.rect)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("\(st.label): \(Fmt.int(val)) đơn")
+                    }
+                    .buttonStyle(MTPressStyle())
+                }
+            }
+            .padding(.top, 2)
+        }
+        .padding(MT.cardPad)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface()
+    }
+
+    // MARK: - Block 3: Ô Tìm nhanh Mã đơn / SĐT / Tên khách
+
+    private var quickSearchCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SearchField(prompt: "Tìm nhanh mã đơn, SĐT hoặc tên khách…", text: $typed) {
+                if hasSearchQuery {
+                    scheduleSearch(typed, delay: .zero)
+                }
+            }
+            if hasSearchQuery {
+                searchResults
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface()
+    }
+
+    // MARK: - Block 4: Các Đề Mục Đi Sâu Xem Chi Tiết
+
+    private func drilldownSection(_ T: [String: API.Bucket]) -> some View {
+        let unconfirmed = n(T, "unconfirmed")
+        let closed = n(T, "closed")
+        let shipping = n(T, "shipping")
+        let shipped = n(T, "shipped")
+        let returned = n(T, "returned")
+        let returnPct: Double? = shipped > 0 ? (returned / shipped * 100) : nil
+        let activeBasis = basis == "confirmed" ? "confirmed" : "created"
+
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("ĐỀ MỤC TRA CỨU CHI TIẾT")
+                .font(.system(size: 12, weight: .bold))
+                .tracking(0.5)
+                .foregroundStyle(Palette.muted)
+                .padding(.horizontal, 2)
+                .padding(.top, 2)
+
+            NavigationLink(value: Route.orders(q("unconfirmed", "Đơn mới chờ xác nhận", basis: "created"))) {
+                MTDrilldownRow(
+                    icon: "clock.badge.exclamationmark",
+                    title: "Đơn mới chờ xác nhận ngay",
+                    subtitle: "Kiểm tra đơn đang chờ gọi xác nhận, người lên đơn và thời điểm tạo",
+                    badgeText: "\(Fmt.int(unconfirmed)) đơn",
+                    tier: unconfirmed > 0 ? .fair : .strong
+                )
+            }
+            .buttonStyle(MTPressStyle())
+
+            NavigationLink(value: Route.orders(q("closed", "Đơn đã chốt & Người xác nhận", basis: "confirmed"))) {
+                MTDrilldownRow(
+                    icon: "checkmark.seal.fill",
+                    title: "Đơn đã chốt & Người xác nhận",
+                    subtitle: "Xem từng đơn đã chốt, ai lên đơn, ai gọi xác nhận và xác nhận lúc mấy giờ",
+                    badgeText: "\(Fmt.int(closed)) đơn",
+                    tier: .elite
+                )
+            }
+            .buttonStyle(MTPressStyle())
+
+            NavigationLink(value: Route.orders(q("shipping", "Đơn đang giao vận", basis: activeBasis))) {
+                MTDrilldownRow(
+                    icon: "truck.box.fill",
+                    title: "Đơn đang giao vận & Đã giao",
+                    subtitle: "Theo dõi tiến độ giao hàng và các đơn đang trên đường phát tới khách",
+                    badgeText: "\(Fmt.int(shipping)) đang giao",
+                    tier: .strong
+                )
+            }
+            .buttonStyle(MTPressStyle())
+
+            NavigationLink(value: Route.orders(q("returned", "Đơn hoàn / huỷ cần đối soát", basis: activeBasis))) {
+                MTDrilldownRow(
+                    icon: "arrow.uturn.backward.circle.fill",
+                    title: "Đơn hoàn / huỷ cần đối soát",
+                    subtitle: "Đối soát đơn hoàn, giá trị hoàn theo shop, người bán và người xác nhận",
+                    badgeText: "\(Fmt.int(returned)) hoàn",
+                    tier: MTSignalTier.refund(returnPct) ?? .weak
+                )
+            }
+            .buttonStyle(MTPressStyle())
+        }
+    }
+
+    // MARK: - Kết quả Tìm nhanh (chỉ hiện khi người dùng đang gõ từ khoá)
+
     @ViewBuilder private var searchResults: some View {
         switch found.input {
         case .empty:
             EmptyView()
         case .incomplete:
             Label("Gõ SĐT đủ 9–11 số, mã đơn (4–8 số hoặc #mã) hoặc tên khách từ 3 chữ cái.", systemImage: "info.circle")
-                .font(.system(size: 11, weight: .medium)).foregroundStyle(Color.inkSoft)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(Palette.muted)
         case .term(let t):
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Image(systemName: "scope").font(.system(size: 10, weight: .semibold))
                     Text(searchScope(t)).font(.system(size: 11, weight: .medium)).fixedSize(horizontal: false, vertical: true)
                 }
-                .foregroundStyle(Color.inkSoft)
-                if found.loading { StateView(loading: "Đang tìm đơn…", compact: true) }
-                else if let e = found.error { StateView(error: e, compact: true) { await retrySearch() } }
-                else if found.done {
+                .foregroundStyle(Palette.muted)
+
+                if found.loading {
+                    StateView(loading: "Đang tìm đơn…", compact: true)
+                } else if let e = found.error {
+                    StateView(error: e, compact: true) { await retrySearch() }
+                } else if found.done {
                     if found.rows.isEmpty {
-                        Panel { Text(searchEmpty(t)).font(.system(size: 12)).foregroundStyle(Color.inkSoft) }
+                        Text(searchEmpty(t))
+                            .font(.system(size: 12.5, weight: .medium))
+                            .foregroundStyle(Palette.muted)
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Palette.wash, in: RoundedRectangle(cornerRadius: MT.rCell, style: .continuous))
                     } else {
-                        let more = found.rows.count > 8 || found.hasMore
-                        SectionHead(title: "Kết quả tìm · \(found.hasMore ? "hơn " : "")\(found.rows.count) đơn", action: more ? "Xem tất cả" : nil, route: more ? .orders(searchQuery(t)) : nil)
-                        ForEach(found.rows.prefix(8)) { o in orderLink(o) }
+                        HStack {
+                            Text("Kết quả tìm · \(found.hasMore ? "hơn " : "")\(found.rows.count) đơn")
+                                .font(.system(size: 12.5, weight: .bold))
+                                .foregroundStyle(Palette.ink)
+                            Spacer()
+                            NavigationLink(value: Route.orders(searchQuery(t))) {
+                                Text("Xem tất cả kết quả ›")
+                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .foregroundStyle(Palette.accent)
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        ForEach(found.rows.prefix(8)) { o in
+                            NavigationLink(value: Route.order(o.id)) {
+                                OrderRowView(o: o)
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        if found.rows.count > 8 || found.hasMore {
+                            NavigationLink(value: Route.orders(searchQuery(t))) {
+                                HStack(spacing: 4) {
+                                    Text("Xem tất cả kết quả ›")
+                                        .font(.system(size: 13, weight: .bold))
+                                }
+                                .foregroundStyle(Palette.accent)
+                                .frame(maxWidth: .infinity, minHeight: 38)
+                                .background(Palette.wash, in: RoundedRectangle(cornerRadius: MT.rCell, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
+
                 if t.kind == .name, auth?.me?.canView("customers") == true {
                     NavigationLink(value: Route.customerSearch(t.value)) {
                         HStack(spacing: 6) {
@@ -169,18 +398,21 @@ struct PipelineView: View {
                             Text("Tìm trong Hồ sơ khách").font(.system(size: 12, weight: .semibold))
                             Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
                         }
-                        .foregroundStyle(Color.brand).padding(.vertical, 4).contentShape(.rect)
+                        .foregroundStyle(Palette.accent)
+                        .padding(.vertical, 4)
+                        .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                 }
             }
         }
     }
-    /// Phạm vi tìm theo loại từ khóa.
+
     private func searchScope(_ t: SearchTerm) -> String {
         let basisText = basis == "confirmed" ? "theo giờ chốt" : "theo ngày tạo"
         switch t.kind {
-        case .phone: return "Tìm trong mọi đơn, mọi POS"
+        case .phone:
+            return "Tìm trong mọi đơn, mọi POS"
         case .code:
             return SearchText.codesByKey
                 ? "Tìm theo mã đơn · mọi ngày, mọi POS"
@@ -190,22 +422,24 @@ struct PipelineView: View {
             return "Tìm tên khách trong kỳ đang xem · \(period.title), \(basisText) · \(posText)"
         }
     }
+
     private func searchEmpty(_ t: SearchTerm) -> String {
         switch t.kind {
-        case .phone: return "Không có đơn nào có SĐT này."
-        case .code: return SearchText.codesByKey ? "Không có đơn nào có mã này." : "Không có đơn nào có mã này trong kỳ đang xem."
+        case .phone:
+            return "Không có đơn nào có SĐT này."
+        case .code:
+            return SearchText.codesByKey ? "Không có đơn nào có mã này." : "Không có đơn nào có mã này trong kỳ đang xem."
         case .name:
             return SearchText.isPlain(t.value)
                 ? "Không có đơn khớp tên này trong kỳ đang xem. Máy chủ chưa tìm được tên không dấu, thử gõ có dấu."
                 : "Không có đơn khớp tên này trong kỳ đang xem."
         }
     }
-    /// Bộ lọc gửi máy chủ (cũng là danh sách "Xem tất cả"). SĐT: không lọc ngày, không mốc ngày, mọi POS được xem (đi qua chỉ mục
-    /// (POS, SĐT)). Mã đơn: như SĐT khi web tra mã theo khóa chính (SearchText.codesByKey); chưa thì kỳ và mốc ngày đang xem, mọi
-    /// POS (không lọc ngày là máy chủ đọc cả bảng đơn). Tên khách: kỳ, mốc ngày và POS đang xem, mọi trạng thái.
+
     private func searchQuery(_ t: SearchTerm) -> OrderQuery {
         switch t.kind {
-        case .phone: return OrderQuery(q: t.value, title: "Tìm theo SĐT")
+        case .phone:
+            return OrderQuery(q: t.value, title: "Tìm theo SĐT")
         case .code:
             if SearchText.codesByKey { return OrderQuery(q: t.value, title: "Tìm theo mã đơn") }
             var x = q("", "Tìm theo mã đơn")
@@ -218,16 +452,19 @@ struct PipelineView: View {
             return x
         }
     }
-    /// Chữ trong ô đổi: đủ dạng thì chờ ngừng gõ rồi tìm (delay 0: bấm "Tìm"); chưa đủ thì hủy lượt đang chờ, chỉ hiện gợi ý.
-    /// force: tìm lại dù từ khóa không đổi (Thử lại, đổi kỳ khi đang tìm tên).
+
     private func scheduleSearch(_ text: String, delay: Duration, force: Bool = false) {
         let input = SearchText.parse(text)
         guard let t = input.term else { runner.cancel(); found.reset(input); return }
         if !force && found.covers(t) { runner.cancelPending(); return }
         runner.run(after: delay) { await runSearch(t) }
     }
-    @MainActor private func retrySearch() async { scheduleSearch(typed, delay: .zero, force: true) }
-    /// Có lượt mới thì lượt này bị hủy (SearchRunner) và không ghi đè kết quả mới.
+
+    @MainActor private func retrySearch() async {
+        guard hasSearchQuery else { return }
+        scheduleSearch(typed, delay: .zero, force: true)
+    }
+
     @MainActor private func runSearch(_ t: SearchTerm) async {
         found.begin(t)
         let query = searchQuery(t)
@@ -243,12 +480,17 @@ struct PipelineView: View {
             trace.end(.failed)
         }
     }
-    private func tone(_ c: Int?) -> Tone { switch c ?? -1 { case 3, 16: return .green; case 2: return .blue; case 4, 5, 15: return .orange; case 6, 7: return .red; case 0, 17: return .gray; default: return .orange } }
-    // Là gốc của tab Đơn hàng: rời tab giữa lúc tải thì lượt tải bị huỷ, không báo lỗi "đã hủy" và không xoá danh sách đang có.
-    // force: kéo để làm mới / Thử lại / tìm đơn. Không force (mở lại tab) mà số chưa quá 60 giây thì không tải.
+
     @MainActor private func load(force: Bool = false) async {
         let k = mainKey
-        if !force, data != nil, let age = fresh.age(k) { LoadTrace.skip("don-hang", age: age); return }
+        if !force, data != nil, let age = fresh.age(k) {
+            LoadTrace.skip("don-hang", age: age)
+            #if DEBUG
+            LoadTrace.skip("don-hang-danh-sach", age: age)
+            #endif
+            return
+        }
+        loading = true; defer { loading = false }
         let r = period.range, b = basis, ids = posIds
         let trace = LoadTrace("don-hang", requests: 1)
         defer { trace.end(cancelled: Task.isCancelled) }
@@ -256,29 +498,19 @@ struct PipelineView: View {
             data = try await trace.run { try await API.pipeline(start: r.0, end: r.1, basis: b, posIds: ids) }
             error = nil
             if k == mainKey { fresh.stamp(k) }
+            #if DEBUG
+            LoadTrace.skip("don-hang-danh-sach", age: 0)
+            #endif
         } catch {
             if !Task.isCancelled, let text = LoadError.text(error) { self.error = text; fresh.clear() }
         }
     }
-    @MainActor private func loadRecent(force: Bool = false) async {
-        let k = recentKey
-        if !force, recentError == nil, let age = freshRecent.age(k) { LoadTrace.skip("don-hang-danh-sach", age: age); return }
-        let query = q(status, "Đơn")
-        let trace = LoadTrace("don-hang-danh-sach", requests: 1)
-        defer { trace.end(cancelled: Task.isCancelled) }
-        recentLoading = true; defer { recentLoading = false }
-        do {
-            let r = try await trace.run { try await API.orders(query, page: 1) }
-            recent = r.orders; recentError = nil
-            if k == recentKey { freshRecent.stamp(k) }
-        } catch {
-            guard !Task.isCancelled, let text = LoadError.text(error) else { return }
-            recent = []; recentError = text; freshRecent.clear()
-        }
-    }
-    /// Số các bước và danh sách đơn tải lại cùng lúc.
+
     @MainActor private func reloadAll() async {
-        await runTogether([{ await load(force: true) }, { await loadRecent(force: true) }])
+        await load(force: true)
+        if hasSearchQuery {
+            await retrySearch()
+        }
     }
 }
 

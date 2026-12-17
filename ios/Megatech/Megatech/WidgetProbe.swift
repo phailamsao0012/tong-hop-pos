@@ -11,11 +11,21 @@ enum WidgetProbeBridge {
     /// Gói app có widget không. Bản phát hành thường (Megatech-unsigned.ipa) đã bỏ PlugIns, nên không hiện dòng
     /// Chẩn đoán widget và không chạy gì của bản thăm dò; chỉ bản thử Megatech-widget-thu.ipa mới có.
     static let installed: Bool = {
+        #if DEBUG
         guard let plugins = Bundle.main.builtInPlugInsURL else { return false }
         return FileManager.default.fileExists(atPath: plugins.appendingPathComponent("MegatechWidget.appex", isDirectory: true).path)
+        #else
+        return false
+        #endif
     }()
-    /// Tiền tố team dò một lần mỗi lần chạy app (dò bằng cách ghi rồi xoá một mục keychain thử).
-    private static let teamPrefixOnce: String? = ProbeKeychain.teamPrefix().prefix
+    /// Tiền tố team dò một lần mỗi lần chạy app (chỉ bản Debug, dò bằng cách ghi rồi xoá một mục keychain thử).
+    private static let teamPrefixOnce: String? = {
+        #if DEBUG
+        return ProbeKeychain.teamPrefix().prefix
+        #else
+        return nil
+        #endif
+    }()
 
     /// Đã vào được app (sau Face ID, app đang mở): ghi probe.json, để lại mục đánh dấu trong keychain (nhóm App Group và
     /// nhóm TEAMID, không bí mật) cho widget thử đọc, rồi báo widget vẽ lại. Chạy nền, lỗi bỏ qua. Không có widget thì thôi.
@@ -31,9 +41,11 @@ enum WidgetProbeBridge {
     /// Đăng xuất / đổi tài khoản / phiên hết hạn: xoá thư mục widget-probe trong App Group và các mục thử trong keychain.
     /// Chạy cả khi gói không có widget, để dọn phần bản thử để lại nếu anh cài bản thường đè lên bản thử.
     static func purge() {
+        #if DEBUG
         let found = ProbeGroup.discover()
         if let container = found.container { ProbeStore.purge(container) }
         ProbeKeychain.removeProbeItems(group: found.group, prefix: teamPrefixOnce)
+        #endif
         Task { @MainActor in WidgetCenter.shared.reloadAllTimelines() }
     }
 }
@@ -263,21 +275,21 @@ struct WidgetDiagnosticsView: View {
                         ForEach(r.rows) { row in
                             HStack(alignment: .firstTextBaseline, spacing: 10) {
                                 mark(row.ok)
-                                Text(row.label).font(.system(size: 13, weight: .medium)).foregroundStyle(Color.ink)
+                                Text(row.label).mtFont(.body).foregroundStyle(Color.ink)
                                 Spacer(minLength: 8)
-                                Text(row.value).font(.system(size: 12)).foregroundStyle(Color.inkSoft).multilineTextAlignment(.trailing).textSelection(.enabled)
+                                Text(row.value).mtFont(.body).foregroundStyle(Color.inkSoft).multilineTextAlignment(.trailing).textSelection(.enabled)
                             }
                             .padding(.horizontal, 12).padding(.vertical, 10)
                             if row.id < r.rows.count - 1 { Divider().padding(.leading, 36) }
                         }
                     }
-                    .background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
+                    .background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Kết luận").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.inkSoft)
+                        Text("Kết luận").mtFont(.body).foregroundStyle(Color.inkSoft)
                         Text(r.conclusion).font(.system(size: 15, weight: .bold)).foregroundStyle(r.verdict == .pathA ? Color.good : Color.warn)
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
+                    .background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
                     PrimaryButton(title: copied ? "Đã sao chép" : "Sao chép kết quả", icon: copied ? "checkmark" : "doc.on.doc") {
                         UIPasteboard.general.string = r.text
                         copied = true
@@ -285,7 +297,7 @@ struct WidgetDiagnosticsView: View {
                 } else {
                     ProgressView().frame(maxWidth: .infinity).padding(40)
                 }
-                Text("Không có số liệu hay thông tin cá nhân trong màn này").font(.system(size: 11)).foregroundStyle(Color.inkSoft)
+                Text("Không có số liệu hay thông tin cá nhân trong màn này").mtFont(.caption).foregroundStyle(Color.inkSoft)
             }
             .padding(16)
         }
