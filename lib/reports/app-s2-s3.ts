@@ -399,22 +399,32 @@ export async function loadScopedStaffCallsS7(
       const channel = /\bzalo\b/i.test(it.message) ? 'Zalo' : isAppNote ? 'Sim' : 'Pancake';
       return {
         id: it.id,
+        source: it.source,
         posId: it.posId,
         posName: it.posName,
         day: it.day,
         createdAt: it.createdAt,
+        authorId: raw.authorId,
         author: it.author,
+        authorName: it.author,
         customerName: it.customer || 'Khách hàng',
         maskedPhone: maskMiddlePhone(it.phone),
         customerId: it.customerId,
         customerRef: ref,
+        phoneRef: ref,
         message: it.message,
         channel,
+        gopVao: it.gopVao ?? null,
         ordersCount: it.orders.length,
         ordersNet: it.orders.reduce((s, o) => s + o.net, 0),
       };
     }),
   );
+
+  // D1 (17/12/2026): Đếm tổng cuộc gọi theo đúng luật gộp cuộc `cuoc` của `calls-report.ts` để khớp 100% với bảng CSKH cùng người, cùng kỳ.
+  const mergedCallsTotal = raw.days.reduce((s, d) => s + (d.cuoc ?? d.calls), 0);
+  const totalCalls = mergedCallsTotal > 0 || maskedItems.length === 0 ? mergedCallsTotal : maskedItems.length;
+  const uniqueCustomers = uniqueCustomerSet.size;
 
   return {
     status: 200,
@@ -422,8 +432,13 @@ export async function loadScopedStaffCallsS7(
       authorId: raw.authorId,
       authorName: raw.author,
       period: raw.period,
-      totalCalls: maskedItems.length,
-      uniqueCustomers: uniqueCustomerSet.size,
+      summary: {
+        totalCalls,
+        uniqueCustomers,
+      },
+      totalCalls,
+      uniqueCustomers,
+      totalNotes: maskedItems.length,
       days: raw.days,
       items: maskedItems,
     },

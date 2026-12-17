@@ -6,8 +6,9 @@
 // - N9: Khoá & giá trị lưu trong `app_settings` chỉ dùng `customer_id` (hoặc băm SHA-256 nếu chuỗi giống SĐT), 0 SĐT đầy đủ.
 // - N10: Gửi tin hệ thống vào chat khi chuyển khách chỉ chạy khi công tắc `goi_cap_quyen_v1` đang BẬT.
 import { allowedPos, isOwner, NO_POS, parseAccess } from '@/lib/auth/access';
-import { openPhoneRef, phoneRef } from '@/lib/auth/phone-privacy';
+import { hmacCustomerKey, openPhoneRef, phoneRef } from '@/lib/auth/phone-privacy';
 import { callChat } from '@/lib/chat/noi-bo';
+import { maskPhonesIn } from '@/lib/ops/audit';
 import { maskMiddlePhone, ownPosUserIds, type OrderViewer } from '@/lib/reports/order-access';
 import { POS } from '@/lib/shared/report-model';
 import { staffScope } from '@/lib/teams/staff-scope';
@@ -42,6 +43,9 @@ export type StoredCallGrant = {
   id: string;
   posId: string;
   customerId: string;
+  /** B3 (17/12/2026): Tham chiếu mã hoá AES-GCM (AUTH_SECRET) để tra ngược khách khi customerId bị băm HMAC mà không lưu SĐT thô. */
+  customerRef?: string;
+  customerIdRef?: string;
   customerName: string;
   maskedPhone: string;
   grantedByUserId: string;
@@ -101,6 +105,15 @@ const RAW_PHONE_RE = /(?<![\d+])(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)/;
 const posNameOf = (id: string) => POS.find((p) => p.id === id)?.name ?? id;
 const vnDayOf = (d: Date) => new Date(d.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
 
+/** B1 (17/12/2026): Phát hiện SĐT thô (kể cả gõ có dấu cách, dấu chấm, dấu ngoặc) trong ô chữ tự do như lý do chuyển khách. */
+export function containsRawPhoneInText(text: string): boolean {
+  const s = (text ?? '').trim();
+  if (!s) return false;
+  if (RAW_PHONE_RE.test(s)) return true;
+  const compact = s.replace(/[\s.()-]+/g, '');
+  return /(?:^|\D)(?:\+?84|0)\d{8,10}(?!\d)/.test(compact);
+}
+
 /** Đọc công tắc `goi_cap_quyen_v1` từ bảng `app_settings`. Mặc định (chưa có dòng hoặc khác '1'/'true') = TẮT. */
 export async function isCallDelegationEnabled(db: D1Database): Promise<boolean> {
   const row = await db
@@ -121,8 +134,9 @@ async function hasHolderOverridesTable(db: D1Database): Promise<boolean> {
 }
 
 /**
- * N9 (17/12/2026): Chuẩn hoá mã khách dùng làm khoá trong `app_settings`.
- * Nếu `customer_id` vô tình mang định dạng giống SĐT thì băm một chiều SHA-256 để SĐT thật không bao giờ lọt vào bảng cài đặt hay bản sao lưu.
+ * N9 + B2 (17/12/2026): Chuẩn hoá mã khách dùng làm khoá trong `app_settings`.
+ * Nếu `customer_id` mang định dạng giống SĐT thì băm bằng HMAC-SHA256 với khoá bí mật dẫn xuất từ `AUTH_SECRET`
+ * (dùng chung cơ chế khoá với `phoneRef`, không thêm khoá mới, không thể dò ngược hết dải số VN khi không có `AUTH_SECRET`).
  */
 export async function safeCustomerGrantKeyId(posId: string, customerId: string): Promise<string> {
   const cid = customerId.trim();
@@ -130,10 +144,7 @@ export async function safeCustomerGrantKeyId(posId: string, customerId: string):
   if (!RAW_PHONE_RE.test(cid) && !/^\d{8,15}$/.test(cid.replace(/\D/g, ''))) {
     return cid;
   }
-  const bytes = new TextEncoder().encode(`megatech-cid:${posId}:${cid}`);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-  return `cid_${hex.slice(0, 24)}`;
+  return hmacCustomerKey(posId, cid);
 }
 
 /** Chuẩn hoá mã khách + SĐT che giữa cho nhật ký S17 (tra ngược được đúng khách mà tuyệt đối không ghi SĐT đầy đủ). */
@@ -218,6 +229,55 @@ async function lookupRawCustomerRow(
       .catch(() => null);
     if (byPhone) return byPhone;
   }
+  return null;
+}
+
+/**
+ * B3 (17/12/2026): Tra ngược dòng khách trong `pos_customers` từ bản ghi quyền gọi đã băm mã khách (`cid_<hmac>`).
+ * Ưu tiên giải mã `customerIdRef` / `customerRef` (AES-GCM với AUTH_SECRET, 0 SĐT thô trong DB),
+ * và có nhánh dự phòng đối chiếu theo đầu/đuôi SĐT che + kiểm khớp HMAC cho bản ghi cũ chưa lưu `customerRef`.
+ */
+async function resolveCustomerForStoredGrant(
+  db: D1Database,
+  posId: string,
+  grant: StoredCallGrant,
+  keyCustomerId: string,
+) {
+  const direct = await lookupRawCustomerRow(db, posId, grant.customerId || keyCustomerId, null);
+  if (direct) return direct;
+
+  if (grant.customerIdRef) {
+    const openedCid = await openPhoneRef(grant.customerIdRef);
+    if (openedCid?.phone) {
+      const byCid = await lookupRawCustomerRow(db, posId, openedCid.phone, openedCid.phone);
+      if (byCid) return byCid;
+    }
+  }
+
+  if (grant.customerRef) {
+    const openedPhone = await openPhoneRef(grant.customerRef);
+    if (openedPhone?.phone) {
+      const byPhone = await lookupRawCustomerRow(db, posId, null, openedPhone.phone);
+      if (byPhone) return byPhone;
+    }
+  }
+
+  const m = /^(\d{2,4})[•*xX]+(\d{2,4})$/.exec((grant.maskedPhone ?? '').trim());
+  if (m) {
+    const candidates = await db
+      .prepare('SELECT id,customer_id,name,phone,assigned_user_id FROM pos_customers WHERE pos_id=? AND phone LIKE ? LIMIT 50')
+      .bind(posId, `${m[1]}%${m[2]}`)
+      .all<{ id: string; customer_id: string; name: string; phone: string | null; assigned_user_id: string | null }>()
+      .catch(() => ({ results: [] }));
+    for (const cand of candidates.results) {
+      if (cand.customer_id) {
+        const candSafe = await safeCustomerGrantKeyId(posId, cand.customer_id);
+        if (candSafe === keyCustomerId || candSafe === grant.customerId) return cand;
+      }
+    }
+    if (candidates.results.length === 1) return candidates.results[0];
+  }
+
   return null;
 }
 
@@ -603,8 +663,8 @@ export async function listCallDelegationState(
       if (!isGrantActive(g, nowIso)) continue;
       if (g.grantedByUserId !== user.userId && g.recipientUserId !== user.userId) continue;
       if (cachedRef === null) {
-        const cust = await lookupRawCustomerRow(db, posId, g.customerId || keyCustomerId, null);
-        cachedRef = cust?.phone ? await phoneRef(posId, cust.phone).catch(() => '') : '';
+        const cust = await resolveCustomerForStoredGrant(db, posId, g, keyCustomerId);
+        cachedRef = g.customerRef || (cust?.phone ? await phoneRef(posId, cust.phone).catch(() => '') : '');
       }
       const enriched = { ...g, posName: posNameOf(posId), customerRef: cachedRef };
       if (g.grantedByUserId === user.userId) grantedByMe.push(enriched);
@@ -757,6 +817,10 @@ export async function grantCustomerCallPermission(
   }
 
   const safeStoredCustomerId = await safeCustomerGrantKeyId(target.posId, customerId);
+  const ref = target.phone ? await phoneRef(target.posId, target.phone).catch(() => '') : '';
+  const customerIdRef = safeStoredCustomerId !== customerId
+    ? await phoneRef(target.posId, customerId).catch(() => '')
+    : '';
   const expiresAt = computeGrantExpiry(input.duration, now);
   const existing = await readGrantsByCustomerId(db, target.posId, customerId);
   for (const g of existing) {
@@ -770,6 +834,8 @@ export async function grantCustomerCallPermission(
     id: crypto.randomUUID(),
     posId: target.posId,
     customerId: safeStoredCustomerId,
+    ...(ref ? { customerRef: ref } : {}),
+    ...(customerIdRef ? { customerIdRef } : {}),
     customerName: access.customerName || target.customerName || 'Khách hàng',
     maskedPhone: access.maskedPhone,
     grantedByUserId: actor.userId,
@@ -786,7 +852,6 @@ export async function grantCustomerCallPermission(
   const next = [grant, ...existing].slice(0, 50);
   await writeGrantsByCustomerId(db, target.posId, customerId, next, nowIso);
 
-  const ref = await phoneRef(target.posId, target.phone).catch(() => '');
   const durLabel = input.duration === 'today' ? 'hôm nay' : input.duration === '7d' ? '7 ngày' : 'tới khi thu lại';
   await appendInAppNotification(db, recRow.id, {
     id: crypto.randomUUID(),
@@ -844,11 +909,12 @@ export async function revokeCustomerCallPermission(
     const found = list.find((g) => g.id === grantId);
     if (!found) continue;
 
-    const cust = await lookupRawCustomerRow(db, posId, found.customerId || keyCustomerId, null);
+    const cust = await resolveCustomerForStoredGrant(db, posId, found, keyCustomerId);
     const access = await resolveCustomerDialAccess(db, actor, {
       posId,
       customerId: cust?.customer_id ?? found.customerId,
       phone: cust?.phone ?? null,
+      fallbackHolderPosUserId: cust?.assigned_user_id ?? null,
       now,
     });
     if (found.grantedByUserId !== actor.userId && !access.isHolderOrSuperior) {
@@ -910,10 +976,15 @@ export async function transferCustomerHolder(
   }
   const now = input.now ?? new Date();
   const nowIso = now.toISOString();
-  const reason = input.reason.trim().slice(0, 240);
-  if (reason.length < 2) {
+  const rawReason = input.reason.trim().slice(0, 240);
+  if (rawReason.length < 2) {
     return { ok: false, status: 400, error: 'Phải nhập lý do chuyển khách.' };
   }
+  // B1 (17/12/2026): Chặn nhập SĐT khách vào ô lý do (tránh lọt số đầy đủ vào app_settings/override, audit_log, chat, thông báo).
+  if (containsRawPhoneInText(rawReason)) {
+    return { ok: false, status: 400, error: 'Lý do chuyển khách không được chứa số điện thoại.' };
+  }
+  const reason = maskPhonesIn(rawReason);
 
   const target = await resolveCustomerRefOrOrder(db, input);
   if (!target) return { ok: false, status: 400, error: 'Không xác định được khách hàng cần chuyển.' };

@@ -57,6 +57,19 @@ export async function phonePseudonym(phone: string) {
   return `•••${digits.slice(-3)} #${String(n % 1_000_000).padStart(6, '0')}`;
 }
 
+/** B2 (17/12/2026): Băm mã khách có khoá bí mật (HMAC-SHA256 dẫn xuất từ AUTH_SECRET, cùng cơ chế khoá với phoneRef, không thêm khoá mới). */
+export async function hmacCustomerKey(posId: string, customerId: string): Promise<string> {
+  const mac = new Uint8Array(
+    await crypto.subtle.sign(
+      'HMAC',
+      (await secretKey('customer-grant-id', 'hmac')) as CryptoKey,
+      enc.encode(`${posId}:${customerId.trim()}`),
+    ),
+  );
+  const hex = Array.from(mac, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `cid_${hex.slice(0, 24)}`;
+}
+
 type Json = unknown;
 /** Che mọi SĐT trong một cấu trúc JSON: trường SĐT → 3 số cuối (kèm `phoneRef` khi cùng object có posId), chữ tự do → che SĐT lẫn trong chữ. */
 export async function redactPhones<T>(value: T): Promise<T> {
