@@ -113,3 +113,9 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 - Tổ web tổng: typecheck, build đạt; lint bằng nền; test 1344/1345 (bài hỏng chập chờn có sẵn). Soát code: 3 việc phải sửa trước khi lên, 3 chỗ đổi hành vi web phải trả về như cũ, 4 việc ở phần sau công tắc. Chi tiết giữ ngoài repo (file việc sửa lần 4).
 - Tổ iOS (`27932c4a`, máy ảo): 13 Đạt, 4 Chưa đạt (P1 chưa lên web, P6 bàn phím chữ, P9 không đổi kỳ, S15 chờ web lên `/api/demo-app`). S16.1 đạt; công tắc tắt thì không màn nào có nút cấp quyền / chuyển khách. Lỗi mới: tổng cuộc gọi lệch 3 và 4, nhãn Lần đầu / Mua lại sai thứ tự, bản phát hành hiện phòng chat mẫu khi chat trả 404.
 - Kết luận lần 3: CHƯA lên web. Việc sửa gom thành lần 4.
+
+## Lần kiểm 4 (17/12/2026 12h28–12h57)
+- Máy chủ codex/server-ios-lan-4 646a5935: N1–N10 ĐẠT (N9 đạt một phần), test 1349/1349, lint bằng nền, build đạt, không đụng drizzle/wrangler/workflows. M1 chỉ có thiết kế. Còn 2 lỗi nhỏ, chỉ chạy khi bật công tắc goi_cap_quyen_v1 (lý do chuyển khách chưa chặn SĐT; băm mã khách không có khoá).
+- App codex/ios-app-lan-4 d57c9d46: 13 Đạt, 3 Chưa đạt, Q8 chưa làm. Q2–Q7 đạt. Chưa đạt: Q1/P1 (cuộc gọi chỉ lưu trên máy), S15 (/api/demo-app chưa lên web).
+- Chặn trước TestFlight: app cần /api/app/khach-chi-tiet (chỉ có ở nhánh máy chủ lần 4); nút "Báo cáo POS" trong chat gửi thẻ số viết sẵn vào phòng thật.
+- Danh sách sửa lần 5: viec-sua-lan-5.md.
