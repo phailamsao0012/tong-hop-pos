@@ -1,8 +1,9 @@
 import { env } from 'cloudflare:workers';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
+import { audit } from '@/lib/ops/audit';
 import { loadAppOrderCard, resolveOrderPk } from '@/lib/reports/order-access';
 
-// Tóm tắt Thẻ Đơn trong Chat (E2.1 / Z14): kiểm quyền theo bảng 5 cấp bậc E1 ở máy chủ; không có quyền chỉ trả thẻ rút gọn (mã đơn + trạng thái).
+// Tóm tắt Thẻ Đơn trong Chat (E2.1 / Z14 + S17): kiểm quyền 5 cấp bậc ở máy chủ và ghi nhật ký cả lượt xem được lẫn bị chặn.
 export async function GET(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
@@ -11,5 +12,20 @@ export async function GET(request: Request) {
   if (!pk) return Response.json({ error: 'Thiếu mã đơn hoặc POS.' }, { status: 400 });
   const card = await loadAppOrderCard(env.DB, user, pk);
   if (!card) return Response.json({ error: 'Không tìm thấy đơn hàng.' }, { status: 404 });
-  return Response.json(card, { status: card.authorized ? 200 : 403, headers: { 'Cache-Control': 'private, no-store' } });
+
+  const { auditDetailToken, ...publicCard } = card;
+  await audit({
+    action: card.authorized ? 'order.card.view' : 'order.denied',
+    target: `order:${card.posId}:${card.orderId}`,
+    detail: card.authorized
+      ? `from=chat${auditDetailToken ? ` ${auditDetailToken}` : ''}`
+      : `from=chat${auditDetailToken ? ` ${auditDetailToken}` : ''} ly_do=chat_card_restricted`,
+    userId: user.userId,
+    email: user.email,
+    name: user.displayName,
+    request,
+    status: card.authorized ? 200 : 403,
+  });
+
+  return Response.json(publicCard, { status: card.authorized ? 200 : 403, headers: { 'Cache-Control': 'private, no-store' } });
 }

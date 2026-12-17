@@ -48,6 +48,8 @@ export const DEMO_APP_PREFIXES = [
   '/api/app/khach-the',
   '/api/app/don-the',
   '/api/app/don-chi-tiet',
+  '/api/app/khach-goi',
+  '/api/app/goi-quyen',
   '/api/app/van-don-s3',
   '/api/app/cskh-s2',
   '/api/app/cuoc-goi-nv',

@@ -96,12 +96,19 @@ export function classifyApi(method: string, path: string, search: URLSearchParam
   return { action: hit?.[1] ?? 'api', target };
 }
 
+export async function auditStrict(e: AuditInput): Promise<void> {
+  const r = e.request ?? null;
+  const ua = r?.headers.get('user-agent')?.slice(0, 300) ?? null;
+  const res = await env.DB.prepare('INSERT INTO audit_log (id,at,user_id,email,name,action,target,detail,status,ip,device,user_agent) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(crypto.randomUUID(), new Date().toISOString(), e.userId ?? null, e.email ?? null, e.name ?? null, e.action, e.target ?? null, e.detail?.slice(0, 600) ?? null, e.status ?? null, clientIp(r), deviceLabel(ua), ua).run();
+  if (res && 'success' in res && (res as { success?: boolean }).success === false) {
+    throw new Error('audit_log insert returned success=false');
+  }
+}
+
 export async function audit(e: AuditInput) {
   try {
-    const r = e.request ?? null;
-    const ua = r?.headers.get('user-agent')?.slice(0, 300) ?? null;
-    await env.DB.prepare('INSERT INTO audit_log (id,at,user_id,email,name,action,target,detail,status,ip,device,user_agent) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(crypto.randomUUID(), new Date().toISOString(), e.userId ?? null, e.email ?? null, e.name ?? null, e.action, e.target ?? null, e.detail?.slice(0, 600) ?? null, e.status ?? null, clientIp(r), deviceLabel(ua), ua).run();
+    await auditStrict(e);
   } catch (error) { console.error('audit failed', error); }
 }
 

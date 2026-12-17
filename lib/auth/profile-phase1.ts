@@ -5,6 +5,7 @@
 // - Số điện thoại và Email: phải gửi yêu cầu xin duyệt, giữ giá trị cũ kèm nhãn "Đang chờ duyệt" cho tới khi chủ hệ thống / HR duyệt.
 import { allowedPos, NO_POS, ROLE_LABELS, type Role } from '@/lib/auth/access';
 import { normalizeEmail, type SessionUser } from '@/lib/auth/auth';
+import { readInAppNotifications, type AppInAppNotification } from '@/lib/reports/call-access';
 import { POS } from '@/lib/shared/report-model';
 import { todayVn } from '@/lib/shared/report-time';
 
@@ -31,6 +32,7 @@ export type MyProfilePhase1 = {
   phone: string | null;
   avatarDataUrl: string | null;
   pendingRequest: PendingContactRequest | null;
+  notifications?: AppInAppNotification[];
 };
 
 const MAX_AVATAR_LEN = 180_000;
@@ -119,6 +121,7 @@ export async function loadMyProfilePhase1(db: D1Database, user: SessionUser, tod
     phone: emp?.phone ?? null,
     avatarDataUrl,
     pendingRequest,
+    notifications: await readInAppNotifications(db, user.userId),
   };
 }
 
