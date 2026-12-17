@@ -1,4 +1,4 @@
-# Đánh giá tài liệu đào tạo Thú y và đề xuất web đào tạo 4 ngày
+# Đánh giá tài liệu đào tạo Thú y và đề xuất web đào tạo 5 ngày
 
 Ngày 17/12/2026. Người lập: Claude (tổ kỹ thuật web Megatech), theo yêu cầu của anh Vũ.
 Nguồn: Google Sheet "MEGATECH TỔNG - THÚ Y", đọc đủ 11 tab, chỉ đọc, không sửa gì.
@@ -8,13 +8,13 @@ Giá bán và combo không đưa vào file này.
 
 ## 1. Kết luận nhanh
 
-1. Tài liệu đủ để dạy **Ngày 1 (sản phẩm)** và **Ngày 2 (kịch bản)**. Ngày 3 (chương trình bán hàng) có nội dung nhưng còn rời rạc. **Ngày 4 (bài test) chưa có câu hỏi nào.**
+1. Tài liệu đủ để dạy **Ngày 1 (sản phẩm)** và **Ngày 2 (kịch bản)**. Ngày 3 (chương trình bán hàng) có nội dung nhưng còn rời rạc. **Bài test chưa có câu hỏi nào.** Anh thêm **Ngày 4: hướng dẫn dùng Pancake** (17/12), nên khoá học thành 5 ngày, bài test là Ngày 5. Sheet chưa có phần Pancake.
 2. Trước khi đưa cho nhân viên mới học, cần sửa **3 nhóm lỗi nặng**:
    - liều dùng trong kịch bản và phác đồ cao hơn nhãn sản phẩm;
    - số ngày ngưng thuốc trong phác đồ ngắn hơn nhãn;
    - một số câu tư vấn vượt vai trò nhân viên bán hàng (bảo khách tự tiêm kháng sinh, tăng liều, chích tai).
    Nếu đưa nguyên lên web đào tạo, nhân viên sẽ học thuộc và nói đúng những câu sai này với khách.
-3. Làm web đào tạo riêng (không vào web tổng) là **làm được, chi phí gần 0** vì chạy trên máy PC sẵn có. Cần sếp chốt 6 câu ở mục 6 để lên plan.
+3. Làm web đào tạo riêng (không vào web tổng) là **làm được, chi phí 0 đồng** vì chạy trên Cloudflare gói miễn phí (anh chốt 17/12), không đụng máy PC. Cần sếp chốt 6 câu ở mục 6 để lên plan.
 
 ---
 
@@ -25,7 +25,8 @@ Giá bán và combo không đưa vào file này.
 | Ngày 1: Sản phẩm | Tên, quy cách, công dụng, liều, ngưng thuốc | SẢN PHẨM (20 dòng) | Khá. Thông tin nhãn đầy đủ, nhưng thiếu ảnh và một nửa thiếu link tài nguyên |
 | Ngày 2: Kịch bản | Thoại bán hàng, thoại CSKH | SALE MYCOS, KỊCH BẢN (34 dòng), CSKH MYCOS | Khá. Có khung 5 bước rõ ràng. Cần sửa liều và câu thoại rủi ro |
 | Ngày 3: Chương trình bán hàng | Combo, quà tặng, cách chào | GIÁ CSKH LỢN, GIÁ CSKH GÀ | Trung bình. Có bảng combo nhưng chưa có "khi nào dùng combo nào" |
-| Ngày 4: Bài test | Câu hỏi, đáp án, điểm đậu | (không có) | **Chưa có** |
+| Ngày 4: Dùng Pancake | Đăng nhập, giao diện, tìm khách, ghi chú, tạo đơn, trạng thái đơn, việc riêng Sale/CSKH | (không có) | **Chưa có**, cần tab mới PANCAKE + ảnh/video |
+| Ngày 5: Bài test | Câu hỏi, đáp án, điểm đậu | (không có) | **Chưa có** |
 | Tham khảo thêm | Bệnh, lịch chăm, vaccine, phác đồ | BỆNH THƯỜNG GẶP (57 dòng), LỊCH CHĂM GÀ, VACINE CHO LỢN, PHÁC ĐỒ GÀ | Có ích, nhưng là nơi có nhiều lỗi nhất (mục 3) |
 | Không thuộc thú y | Sản phẩm lúa | KỊCH BẢN VÔ GẠO | Nên tách ra file khác |
 
@@ -82,9 +83,9 @@ Tab KỊCH BẢN có:
 
 ---
 
-## 4. Còn thiếu để đủ 4 ngày
+## 4. Còn thiếu để đủ 5 ngày
 
-1. **Bài test Ngày 4**: chưa có câu nào. Đề xuất 30 câu trắc nghiệm, trộn thứ tự mỗi lần thi:
+1. **Bài test Ngày 5**: chưa có câu nào. Đề xuất 30 câu trắc nghiệm, trộn thứ tự mỗi lần thi:
    - 12 câu sản phẩm (liều, ngưng thuốc, công dụng, quy cách);
    - 10 câu kịch bản (chọn câu trả lời đúng khi khách nói X);
    - 8 câu chương trình bán hàng (combo nào hợp khách nào).
@@ -99,7 +100,7 @@ Tab KỊCH BẢN có:
 
 **Địa chỉ:** `daotao.posmegatech.com` (tên miền con, tách hẳn khỏi web tổng, không đụng số liệu bán hàng).
 
-**Chạy ở đâu:** trên máy PC đang chạy web tổng. Không thuê thêm máy chủ, chi phí gần 0.
+**Chạy ở đâu:** Cloudflare gói miễn phí (anh chốt 17/12, cho khoẻ PC). Không thuê máy chủ, chi phí 0 đồng; mức dùng ước tính thấp hơn mức miễn phí hơn 50 lần.
 
 **Lấy nội dung:** đọc thẳng Google Sheet này mỗi đêm (hoặc khi bấm "Cập nhật"). Người phụ trách sửa sheet là web đổi theo, không cần nhờ kỹ thuật.
 
@@ -107,18 +108,20 @@ Tab KỊCH BẢN có:
 
 | Màn | Nội dung |
 |---|---|
-| Trang chủ học viên | 4 ô Ngày 1–4, ô nào học xong có dấu ✓, ngày sau chỉ mở khi xong ngày trước |
+| Trang chủ học viên | 5 ô Ngày 1–5, ô nào học xong có dấu ✓, ngày sau chỉ mở khi xong ngày trước |
 | Ngày 1 | Thẻ sản phẩm: ảnh, quy cách, công dụng, liều, ngưng thuốc. Cuối ngày 5 câu hỏi nhanh |
 | Ngày 2 | Kịch bản theo bước (mở đầu → khai thác → nỗi đau → giới thiệu → chốt), có ô "khách nói gì thì trả lời gì" |
 | Ngày 3 | Chương trình bán hàng theo tình huống |
-| Ngày 4 | Bài test 30 câu, chấm tự động, hiện điểm và câu sai kèm giải thích |
+| Ngày 4 | Hướng dẫn Pancake từng bước có ảnh/video, phần chung + phần riêng Sale/CSKH |
+| Ngày 5 | Bài test 30 câu, chấm tự động, hiện điểm và câu sai kèm giải thích |
 | Trang quản lý | Ai đang học tới đâu, điểm thi, ai trượt; tải danh sách |
 
 **Chia 2 bộ phận (đã chốt 17/12):** **Sale** và **CSKH** học 2 lộ trình riêng.
 - Ngày 1 (sản phẩm): chung cho cả 2 bộ phận.
 - Ngày 2 (kịch bản): Sale học tab SALE MYCOS (gọi khách mới, chốt đơn). CSKH học tab KỊCH BẢN + CSKH MYCOS (hướng dẫn sau mua, chăm sóc, bán thêm).
 - Ngày 3 (chương trình bán hàng): Sale học combo chào khách mới. CSKH học bảng GIÁ CSKH LỢN / GÀ.
-- Ngày 4 (bài test): 2 đề riêng, mỗi đề 30 câu, phần sản phẩm dùng chung ngân hàng câu hỏi.
+- Ngày 4 (Pancake): phần chung (đăng nhập, giao diện, tìm khách, ghi chú, tạo đơn, trạng thái đơn) + phần riêng (Sale: nhận khách mới, chốt đơn; CSKH: tìm khách cần chăm sóc, gọi, đơn mua lại).
+- Ngày 5 (bài test): 2 đề riêng, mỗi đề 30 câu, phần sản phẩm dùng chung ngân hàng câu hỏi.
 
 **Vào web (đã chốt 17/12):** học viên nhập **Họ tên + Mã nhân viên + Chức vụ**. Web đào tạo hỏi web tổng xem 3 thông tin này có khớp **hồ sơ nhân sự** không:
 - Khớp và người đó đang làm việc → vào được, tự xếp vào lộ trình Sale hoặc CSKH theo bộ phận trong hồ sơ.
@@ -130,7 +133,7 @@ Tab KỊCH BẢN có:
 
 **Bảo mật:** chỉ người khớp hồ sơ mới vào được; nội dung không cho tải xuống hàng loạt; mỗi lần vào và mỗi bài thi đều ghi nhật ký.
 
-**Thời gian làm (ước):** khoảng 3–4 ngày làm việc sau khi sếp chốt mục 6 và tài liệu đã sửa mục 3.
+**Thời gian làm (ước):** khoảng 4–5 ngày làm việc (bên ngoài làm, chi tiết kỹ thuật ở plan.md cùng thư mục) sau khi sếp chốt mục 6 và tài liệu đã sửa mục 3.
 
 ---
 

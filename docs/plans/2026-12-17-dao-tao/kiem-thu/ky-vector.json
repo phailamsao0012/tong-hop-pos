@@ -1,0 +1,27 @@
+{
+  "khoa": "khoa-thu-chi-dung-de-kiem-thu-0000000000",
+  "congThuc": "hex(HMAC-SHA256(khoa, ts + \"\\n\" + phuongThuc + \"\\n\" + duongDan + \"\\n\" + than)) — than là chuỗi UTF-8 đúng như gửi, GET thì rỗng",
+  "vector": [
+    {
+      "ts": "1766000000",
+      "phuongThuc": "POST",
+      "duongDan": "/api/dao-tao/xac-minh",
+      "than": "{\"hoTen\":\"Nguyễn Văn An\",\"maNv\":\"TNV001\",\"chucVu\":\"Nhân viên Sale\"}",
+      "chuKy": "29f2c2f70808723d5049fc6b5f3eaefe6d88d751fe6566376f3d2374ebd29745"
+    },
+    {
+      "ts": "1766000000",
+      "phuongThuc": "GET",
+      "duongDan": "/api/dao-tao/chuc-vu",
+      "than": "",
+      "chuKy": "5e7e2363081455380cf570b56d7aa4c287b5de3e8efc10380d24bb38d598af93"
+    },
+    {
+      "ts": "1766000061",
+      "phuongThuc": "POST",
+      "duongDan": "/api/dao-tao/xac-minh",
+      "than": "{}",
+      "chuKy": "253d5b44fa9798375810f7a4483d3bf36b2bce699b82033a6fca9efa8e043fec"
+    }
+  ]
+}

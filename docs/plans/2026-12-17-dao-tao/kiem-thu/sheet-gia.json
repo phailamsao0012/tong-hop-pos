@@ -1,0 +1,1136 @@
+{
+ "file": {
+  "id": "sheet-gia-kiem-thu",
+  "ten": "SHEET GIẢ KIỂM THỬ"
+ },
+ "guiLuc": "2026-12-17T15:00:00+07:00",
+ "tabs": [
+  {
+   "ten": "SẢN PHẨM ",
+   "gid": 1727344161,
+   "hang": [
+    [
+     "STT",
+     "TÊN SẢN PHẨM",
+     "QUY CÁCH",
+     "HÌNH ẢNH",
+     "THÔNG TIN SẢN PHẨM",
+     "LINK TÀI NGUYÊN",
+     "GHI CHÚ"
+    ],
+    [
+     "1",
+     "THỬ ALPHA",
+     "Hộp 100g",
+     "",
+     "THỬ ALPHA\nCông dụng: dùng để kiểm thử số 1.\nLiều: 1g/10kg thể trọng.\nNgưng thuốc: 7 ngày.",
+     "https://example.com/tai-nguyen-1",
+     ""
+    ],
+    [
+     "2",
+     "THỬ BETA",
+     "Hộp 200g",
+     "",
+     "THỬ BETA\nCông dụng: dùng để kiểm thử số 2.\nLiều: 2g/10kg thể trọng.\nNgưng thuốc: 14 ngày.",
+     "",
+     ""
+    ],
+    [
+     "3",
+     "THỬ GAMMA",
+     "Hộp 300g",
+     "",
+     "THỬ GAMMA\nCông dụng: dùng để kiểm thử số 3.\nLiều: 3g/10kg thể trọng.\nNgưng thuốc: 21 ngày.",
+     "https://example.com/tai-nguyen-3",
+     ""
+    ],
+    [
+     "4",
+     "THỬ DELTA",
+     "Hộp 400g",
+     "",
+     "THỬ DELTA\nCông dụng: dùng để kiểm thử số 4.\nLiều: 4g/10kg thể trọng.\nNgưng thuốc: 28 ngày.",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "ten": "SALE MYCOS",
+   "gid": 1514127411,
+   "hang": [
+    [
+     "KỊCH BẢN THỬ SALE"
+    ],
+    [
+     "1. MỞ ĐẦU\nChào anh/chị, em gọi từ bên kiểm thử."
+    ],
+    [
+     "2. KHAI THÁC\nHỏi triệu chứng thử."
+    ],
+    [
+     "3. NỖI ĐAU\nNêu hậu quả thử."
+    ],
+    [
+     "4. GIỚI THIỆU\nGiới thiệu THỬ ALPHA."
+    ],
+    [
+     "5. CHỐT\nChốt đơn thử."
+    ]
+   ]
+  },
+  {
+   "ten": "KỊCH BẢN",
+   "gid": 1248775350,
+   "hang": [
+    [
+     "",
+     "NỘI DUNG",
+     "THOẠI"
+    ],
+    [
+     "HƯỚNG DẪN SAU MUA",
+     "Chào khách",
+     "Dạ em chào anh/chị (thử)."
+    ],
+    [
+     "",
+     "Hướng dẫn dùng",
+     "Dùng THỬ BETA theo liều trên nhãn."
+    ],
+    [
+     "THEO DÕI 3-5 NGÀY",
+     "Hỏi hiệu quả",
+     "Vật nuôi đã ăn khoẻ chưa ạ (thử)?"
+    ],
+    [
+     "CHĂM SÓC ĐỊNH KỲ",
+     "Nhắc dùng tiếp",
+     "Câu thoại thử CSKH."
+    ]
+   ]
+  },
+  {
+   "ten": "CSKH MYCOS",
+   "gid": 1017384748,
+   "hang": [
+    [
+     "KỊCH BẢN THỬ CSKH MYCOS"
+    ],
+    [
+     "1. HỎI THĂM\nCâu thử."
+    ],
+    [
+     "2. NHẮC LIỀU\nCâu thử."
+    ]
+   ]
+  },
+  {
+   "ten": "GIÁ CSKH LỢN",
+   "gid": 1706471123,
+   "hang": [
+    [
+     "COMBO",
+     "GIÁ",
+     "QUÀ"
+    ],
+    [
+     "Combo thử Lợn 1",
+     "Giá thử A",
+     "Quà thử 1"
+    ],
+    [
+     "Combo thử Lợn 2",
+     "Giá thử B",
+     "Quà thử 2"
+    ]
+   ]
+  },
+  {
+   "ten": "GIÁ CSKH GÀ",
+   "gid": 1362491486,
+   "hang": [
+    [
+     "COMBO",
+     "GIÁ",
+     "QUÀ"
+    ],
+    [
+     "Combo thử Gà 1",
+     "Giá thử C",
+     "Quà thử 3"
+    ]
+   ]
+  },
+  {
+   "ten": " BỆNH THƯỜNG GẶP SAU KHI CHĂM SÓC",
+   "gid": 1375552233,
+   "hang": [
+    [
+     "F",
+     "TÌNH TRẠNG BỆNH",
+     "ĐIỀU TRỊ"
+    ],
+    [
+     "1",
+     "BỆNH THỬ KHÔNG ĐƯỢC HIỆN",
+     "NỘI DUNG CẤM HIỆN 7Q2X"
+    ]
+   ]
+  },
+  {
+   "ten": "VACINE CHO LỢN",
+   "gid": 1709928574,
+   "hang": [
+    [
+     "LỊCH THỬ"
+    ],
+    [
+     "1-2 NGÀY TUỔI",
+     "Việc thử 1"
+    ]
+   ]
+  },
+  {
+   "ten": "LỊCH CHĂM GÀ",
+   "gid": 297953729,
+   "hang": [
+    [
+     "NGÀY",
+     "PHÒNG BỆNH",
+     "THUỐC"
+    ],
+    [
+     "1",
+     "Phòng thử",
+     "THỬ GAMMA"
+    ]
+   ]
+  },
+  {
+   "ten": "PHÁC ĐỒ GÀ",
+   "gid": 1432612457,
+   "hang": [
+    [
+     "PHÁC ĐỒ THỬ"
+    ],
+    [
+     "PHÁC ĐỒ CẤM HIỆN 8W3Z"
+    ]
+   ]
+  },
+  {
+   "ten": "CHƯƠNG TRÌNH SALE",
+   "gid": 11,
+   "hang": [
+    [
+     "COMBO",
+     "GIÁ",
+     "QUÀ"
+    ],
+    [
+     "Combo thử khách mới",
+     "Giá thử D",
+     "Quà thử 4"
+    ]
+   ]
+  },
+  {
+   "ten": "PANCAKE",
+   "gid": 12,
+   "hang": [
+    [
+     "BÀI",
+     "BỘ PHẬN",
+     "TÊN BÀI",
+     "BƯỚC",
+     "LÀM GÌ",
+     "ẢNH",
+     "VIDEO",
+     "LƯU Ý"
+    ],
+    [
+     "PK-01",
+     "Chung",
+     "Đăng nhập (thử)",
+     "1",
+     "Bước 1 của PK-01 (thử)",
+     "https://example.com/anh-PK-01.png",
+     "https://example.com/video-PK-01",
+     ""
+    ],
+    [
+     "PK-01",
+     "Chung",
+     "Đăng nhập (thử)",
+     "2",
+     "Bước 2 của PK-01 (thử)",
+     "",
+     "",
+     ""
+    ],
+    [
+     "PK-01",
+     "Chung",
+     "Đăng nhập (thử)",
+     "3",
+     "Bước 3 của PK-01 (thử)",
+     "",
+     "",
+     "Lưu ý thử"
+    ],
+    [
+     "PK-06",
+     "Chung",
+     "Tạo đơn (thử)",
+     "1",
+     "Bước 1 của PK-06 (thử)",
+     "https://example.com/anh-PK-06.png",
+     "https://example.com/video-PK-06",
+     ""
+    ],
+    [
+     "PK-06",
+     "Chung",
+     "Tạo đơn (thử)",
+     "2",
+     "Bước 2 của PK-06 (thử)",
+     "",
+     "",
+     ""
+    ],
+    [
+     "PK-06",
+     "Chung",
+     "Tạo đơn (thử)",
+     "3",
+     "Bước 3 của PK-06 (thử)",
+     "",
+     "",
+     "Lưu ý thử"
+    ],
+    [
+     "PK-S1",
+     "Sale",
+     "Nhận khách mới (thử)",
+     "1",
+     "Bước 1 của PK-S1 (thử)",
+     "https://example.com/anh-PK-S1.png",
+     "https://example.com/video-PK-S1",
+     ""
+    ],
+    [
+     "PK-S1",
+     "Sale",
+     "Nhận khách mới (thử)",
+     "2",
+     "Bước 2 của PK-S1 (thử)",
+     "",
+     "",
+     ""
+    ],
+    [
+     "PK-S1",
+     "Sale",
+     "Nhận khách mới (thử)",
+     "3",
+     "Bước 3 của PK-S1 (thử)",
+     "",
+     "",
+     "Lưu ý thử"
+    ],
+    [
+     "PK-C1",
+     "CSKH",
+     "Tìm khách cần chăm sóc (thử)",
+     "1",
+     "Bước 1 của PK-C1 (thử)",
+     "https://example.com/anh-PK-C1.png",
+     "https://example.com/video-PK-C1",
+     ""
+    ],
+    [
+     "PK-C1",
+     "CSKH",
+     "Tìm khách cần chăm sóc (thử)",
+     "2",
+     "Bước 2 của PK-C1 (thử)",
+     "",
+     "",
+     ""
+    ],
+    [
+     "PK-C1",
+     "CSKH",
+     "Tìm khách cần chăm sóc (thử)",
+     "3",
+     "Bước 3 của PK-C1 (thử)",
+     "",
+     "",
+     "Lưu ý thử"
+    ]
+   ]
+  },
+  {
+   "ten": "BÀI TEST",
+   "gid": 13,
+   "hang": [
+    [
+     "MÃ",
+     "BỘ PHẬN",
+     "CHỦ ĐỀ",
+     "CÂU HỎI",
+     "A",
+     "B",
+     "C",
+     "D",
+     "ĐÁP ÁN",
+     "GIẢI THÍCH",
+     "BẬT"
+    ],
+    [
+     "SP-001",
+     "Chung",
+     "Sản phẩm",
+     "[Chung/Sản phẩm] Câu thử số 1?",
+     "Đáp án A của câu 1",
+     "Đáp án B của câu 1",
+     "Đáp án C của câu 1",
+     "Đáp án D của câu 1",
+     "B",
+     "GIAI-THICH-SP-001-1",
+     "x"
+    ],
+    [
+     "SP-002",
+     "Chung",
+     "Sản phẩm",
+     "[Chung/Sản phẩm] Câu thử số 2?",
+     "Đáp án A của câu 2",
+     "Đáp án B của câu 2",
+     "Đáp án C của câu 2",
+     "Đáp án D của câu 2",
+     "C",
+     "GIAI-THICH-SP-002-2",
+     "x"
+    ],
+    [
+     "SP-003",
+     "Chung",
+     "Sản phẩm",
+     "[Chung/Sản phẩm] Câu thử số 3?",
+     "Đáp án A của câu 3",
+     "Đáp án B của câu 3",
+     "Đáp án C của câu 3",
+     "Đáp án D của câu 3",
+     "D",
+     "GIAI-THICH-SP-003-3",
+     "x"
+    ],
+    [
+     "SP-004",
+     "Chung",
+     "Sản phẩm",
+     "[Chung/Sản phẩm] Câu thử số 4?",
+     "Đáp án A của câu 4",
+     "Đáp án B của câu 4",
+     "Đáp án C của câu 4",
+     "Đáp án D của câu 4",
+     "A",
+     "GIAI-THICH-SP-004-4",
+     "x"
+    ],
+    [
+     "SP-005",
+     "Chung",
+     "Sản phẩm",
+     "[Chung/Sản phẩm] Câu thử số 5?",
+     "Đáp án A của câu 5",
+     "Đáp án B của câu 5",
+     "Đáp án C của câu 5",
+     "Đáp án D của câu 5",
+     "B",
+     "GIAI-THICH-SP-005-5",
+     "x"
+    ],
+    [
+     "SP-006",
+     "Chung",
+     "Sản phẩm",
+     "[Chung/Sản phẩm] Câu thử số 6?",
+     "Đáp án A của câu 6",
+     "Đáp án B của câu 6",
+     "Đáp án C của câu 6",
+     "Đáp án D của câu 6",
+     "C",
+     "GIAI-THICH-SP-006-6",
+     "x"
+    ],
+    [
+     "SP-007",
+     "Chung",
+     "Sản phẩm",
+     "[Chung/Sản phẩm] Câu thử số 7?",
+     "Đáp án A của câu 7",
+     "Đáp án B của câu 7",
+     "Đáp án C của câu 7",
+     "Đáp án D của câu 7",
+     "D",
+     "GIAI-THICH-SP-007-7",
+     "x"
+    ],
+    [
+     "SP-008",
+     "Chung",
+     "Sản phẩm",
+     "[Chung/Sản phẩm] Câu thử số 8?",
+     "Đáp án A của câu 8",
+     "Đáp án B của câu 8",
+     "Đáp án C của câu 8",
+     "Đáp án D của câu 8",
+     "A",
+     "GIAI-THICH-SP-008-8",
+     "x"
+    ],
+    [
+     "SP-009",
+     "Chung",
+     "Sản phẩm",
+     "[Chung/Sản phẩm] Câu thử số 9?",
+     "Đáp án A của câu 9",
+     "Đáp án B của câu 9",
+     "Đáp án C của câu 9",
+     "Đáp án D của câu 9",
+     "B",
+     "GIAI-THICH-SP-009-9",
+     "x"
+    ],
+    [
+     "SP-010",
+     "Chung",
+     "Sản phẩm",
+     "[Chung/Sản phẩm] Câu thử số 10?",
+     "Đáp án A của câu 10",
+     "Đáp án B của câu 10",
+     "Đáp án C của câu 10",
+     "Đáp án D của câu 10",
+     "C",
+     "GIAI-THICH-SP-010-10",
+     "x"
+    ],
+    [
+     "SP-011",
+     "Chung",
+     "Sản phẩm",
+     "[Chung/Sản phẩm] Câu thử số 11?",
+     "Đáp án A của câu 11",
+     "Đáp án B của câu 11",
+     "Đáp án C của câu 11",
+     "Đáp án D của câu 11",
+     "D",
+     "GIAI-THICH-SP-011-11",
+     "x"
+    ],
+    [
+     "SP-012",
+     "Chung",
+     "Sản phẩm",
+     "[Chung/Sản phẩm] Câu thử số 12?",
+     "Đáp án A của câu 12",
+     "Đáp án B của câu 12",
+     "Đáp án C của câu 12",
+     "Đáp án D của câu 12",
+     "A",
+     "GIAI-THICH-SP-012-12",
+     "x"
+    ],
+    [
+     "SP-013",
+     "Chung",
+     "Sản phẩm",
+     "[Chung/Sản phẩm] Câu thử số 13?",
+     "Đáp án A của câu 13",
+     "Đáp án B của câu 13",
+     "Đáp án C của câu 13",
+     "Đáp án D của câu 13",
+     "B",
+     "GIAI-THICH-SP-013-13",
+     "x"
+    ],
+    [
+     "SP-014",
+     "Chung",
+     "Sản phẩm",
+     "[Chung/Sản phẩm] Câu thử số 14?",
+     "Đáp án A của câu 14",
+     "Đáp án B của câu 14",
+     "Đáp án C của câu 14",
+     "Đáp án D của câu 14",
+     "C",
+     "GIAI-THICH-SP-014-14",
+     "x"
+    ],
+    [
+     "KBC-001",
+     "Chung",
+     "Kịch bản",
+     "[Chung/Kịch bản] Câu thử số 15?",
+     "Đáp án A của câu 15",
+     "Đáp án B của câu 15",
+     "Đáp án C của câu 15",
+     "Đáp án D của câu 15",
+     "D",
+     "GIAI-THICH-KBC-001-15",
+     "x"
+    ],
+    [
+     "KBC-002",
+     "Chung",
+     "Kịch bản",
+     "[Chung/Kịch bản] Câu thử số 16?",
+     "Đáp án A của câu 16",
+     "Đáp án B của câu 16",
+     "Đáp án C của câu 16",
+     "Đáp án D của câu 16",
+     "A",
+     "GIAI-THICH-KBC-002-16",
+     "x"
+    ],
+    [
+     "KBS-001",
+     "Sale",
+     "Kịch bản",
+     "[Sale/Kịch bản] Câu thử số 17?",
+     "Đáp án A của câu 17",
+     "Đáp án B của câu 17",
+     "Đáp án C của câu 17",
+     "Đáp án D của câu 17",
+     "B",
+     "GIAI-THICH-KBS-001-17",
+     "x"
+    ],
+    [
+     "KBS-002",
+     "Sale",
+     "Kịch bản",
+     "[Sale/Kịch bản] Câu thử số 18?",
+     "Đáp án A của câu 18",
+     "Đáp án B của câu 18",
+     "Đáp án C của câu 18",
+     "Đáp án D của câu 18",
+     "C",
+     "GIAI-THICH-KBS-002-18",
+     "x"
+    ],
+    [
+     "KBS-003",
+     "Sale",
+     "Kịch bản",
+     "[Sale/Kịch bản] Câu thử số 19?",
+     "Đáp án A của câu 19",
+     "Đáp án B của câu 19",
+     "Đáp án C của câu 19",
+     "Đáp án D của câu 19",
+     "D",
+     "GIAI-THICH-KBS-003-19",
+     "x"
+    ],
+    [
+     "KBS-004",
+     "Sale",
+     "Kịch bản",
+     "[Sale/Kịch bản] Câu thử số 20?",
+     "Đáp án A của câu 20",
+     "Đáp án B của câu 20",
+     "Đáp án C của câu 20",
+     "Đáp án D của câu 20",
+     "A",
+     "GIAI-THICH-KBS-004-20",
+     "x"
+    ],
+    [
+     "KBS-005",
+     "Sale",
+     "Kịch bản",
+     "[Sale/Kịch bản] Câu thử số 21?",
+     "Đáp án A của câu 21",
+     "Đáp án B của câu 21",
+     "Đáp án C của câu 21",
+     "Đáp án D của câu 21",
+     "B",
+     "GIAI-THICH-KBS-005-21",
+     "x"
+    ],
+    [
+     "KBS-006",
+     "Sale",
+     "Kịch bản",
+     "[Sale/Kịch bản] Câu thử số 22?",
+     "Đáp án A của câu 22",
+     "Đáp án B của câu 22",
+     "Đáp án C của câu 22",
+     "Đáp án D của câu 22",
+     "C",
+     "GIAI-THICH-KBS-006-22",
+     "x"
+    ],
+    [
+     "KBK-001",
+     "CSKH",
+     "Kịch bản",
+     "[CSKH/Kịch bản] Câu thử số 23?",
+     "Đáp án A của câu 23",
+     "Đáp án B của câu 23",
+     "Đáp án C của câu 23",
+     "Đáp án D của câu 23",
+     "D",
+     "GIAI-THICH-KBK-001-23",
+     "x"
+    ],
+    [
+     "KBK-002",
+     "CSKH",
+     "Kịch bản",
+     "[CSKH/Kịch bản] Câu thử số 24?",
+     "Đáp án A của câu 24",
+     "Đáp án B của câu 24",
+     "Đáp án C của câu 24",
+     "Đáp án D của câu 24",
+     "A",
+     "GIAI-THICH-KBK-002-24",
+     "x"
+    ],
+    [
+     "KBK-003",
+     "CSKH",
+     "Kịch bản",
+     "[CSKH/Kịch bản] Câu thử số 25?",
+     "Đáp án A của câu 25",
+     "Đáp án B của câu 25",
+     "Đáp án C của câu 25",
+     "Đáp án D của câu 25",
+     "B",
+     "GIAI-THICH-KBK-003-25",
+     "x"
+    ],
+    [
+     "KBK-004",
+     "CSKH",
+     "Kịch bản",
+     "[CSKH/Kịch bản] Câu thử số 26?",
+     "Đáp án A của câu 26",
+     "Đáp án B của câu 26",
+     "Đáp án C của câu 26",
+     "Đáp án D của câu 26",
+     "C",
+     "GIAI-THICH-KBK-004-26",
+     "x"
+    ],
+    [
+     "KBK-005",
+     "CSKH",
+     "Kịch bản",
+     "[CSKH/Kịch bản] Câu thử số 27?",
+     "Đáp án A của câu 27",
+     "Đáp án B của câu 27",
+     "Đáp án C của câu 27",
+     "Đáp án D của câu 27",
+     "D",
+     "GIAI-THICH-KBK-005-27",
+     "x"
+    ],
+    [
+     "KBK-006",
+     "CSKH",
+     "Kịch bản",
+     "[CSKH/Kịch bản] Câu thử số 28?",
+     "Đáp án A của câu 28",
+     "Đáp án B của câu 28",
+     "Đáp án C của câu 28",
+     "Đáp án D của câu 28",
+     "A",
+     "GIAI-THICH-KBK-006-28",
+     "x"
+    ],
+    [
+     "CTS-001",
+     "Sale",
+     "Chương trình",
+     "[Sale/Chương trình] Câu thử số 29?",
+     "Đáp án A của câu 29",
+     "Đáp án B của câu 29",
+     "Đáp án C của câu 29",
+     "Đáp án D của câu 29",
+     "B",
+     "GIAI-THICH-CTS-001-29",
+     "x"
+    ],
+    [
+     "CTS-002",
+     "Sale",
+     "Chương trình",
+     "[Sale/Chương trình] Câu thử số 30?",
+     "Đáp án A của câu 30",
+     "Đáp án B của câu 30",
+     "Đáp án C của câu 30",
+     "Đáp án D của câu 30",
+     "C",
+     "GIAI-THICH-CTS-002-30",
+     "x"
+    ],
+    [
+     "CTS-003",
+     "Sale",
+     "Chương trình",
+     "[Sale/Chương trình] Câu thử số 31?",
+     "Đáp án A của câu 31",
+     "Đáp án B của câu 31",
+     "Đáp án C của câu 31",
+     "Đáp án D của câu 31",
+     "D",
+     "GIAI-THICH-CTS-003-31",
+     "x"
+    ],
+    [
+     "CTS-004",
+     "Sale",
+     "Chương trình",
+     "[Sale/Chương trình] Câu thử số 32?",
+     "Đáp án A của câu 32",
+     "Đáp án B của câu 32",
+     "Đáp án C của câu 32",
+     "Đáp án D của câu 32",
+     "A",
+     "GIAI-THICH-CTS-004-32",
+     "x"
+    ],
+    [
+     "CTS-005",
+     "Sale",
+     "Chương trình",
+     "[Sale/Chương trình] Câu thử số 33?",
+     "Đáp án A của câu 33",
+     "Đáp án B của câu 33",
+     "Đáp án C của câu 33",
+     "Đáp án D của câu 33",
+     "B",
+     "GIAI-THICH-CTS-005-33",
+     "x"
+    ],
+    [
+     "CTK-001",
+     "CSKH",
+     "Chương trình",
+     "[CSKH/Chương trình] Câu thử số 34?",
+     "Đáp án A của câu 34",
+     "Đáp án B của câu 34",
+     "Đáp án C của câu 34",
+     "Đáp án D của câu 34",
+     "C",
+     "GIAI-THICH-CTK-001-34",
+     "x"
+    ],
+    [
+     "CTK-002",
+     "CSKH",
+     "Chương trình",
+     "[CSKH/Chương trình] Câu thử số 35?",
+     "Đáp án A của câu 35",
+     "Đáp án B của câu 35",
+     "Đáp án C của câu 35",
+     "Đáp án D của câu 35",
+     "D",
+     "GIAI-THICH-CTK-002-35",
+     "x"
+    ],
+    [
+     "CTK-003",
+     "CSKH",
+     "Chương trình",
+     "[CSKH/Chương trình] Câu thử số 36?",
+     "Đáp án A của câu 36",
+     "Đáp án B của câu 36",
+     "Đáp án C của câu 36",
+     "Đáp án D của câu 36",
+     "A",
+     "GIAI-THICH-CTK-003-36",
+     "x"
+    ],
+    [
+     "CTK-004",
+     "CSKH",
+     "Chương trình",
+     "[CSKH/Chương trình] Câu thử số 37?",
+     "Đáp án A của câu 37",
+     "Đáp án B của câu 37",
+     "Đáp án C của câu 37",
+     "Đáp án D của câu 37",
+     "B",
+     "GIAI-THICH-CTK-004-37",
+     "x"
+    ],
+    [
+     "CTK-005",
+     "CSKH",
+     "Chương trình",
+     "[CSKH/Chương trình] Câu thử số 38?",
+     "Đáp án A của câu 38",
+     "Đáp án B của câu 38",
+     "Đáp án C của câu 38",
+     "Đáp án D của câu 38",
+     "C",
+     "GIAI-THICH-CTK-005-38",
+     "x"
+    ],
+    [
+     "PKC-001",
+     "Chung",
+     "Pancake",
+     "[Chung/Pancake] Câu thử số 39?",
+     "Đáp án A của câu 39",
+     "Đáp án B của câu 39",
+     "Đáp án C của câu 39",
+     "Đáp án D của câu 39",
+     "D",
+     "GIAI-THICH-PKC-001-39",
+     "x"
+    ],
+    [
+     "PKC-002",
+     "Chung",
+     "Pancake",
+     "[Chung/Pancake] Câu thử số 40?",
+     "Đáp án A của câu 40",
+     "Đáp án B của câu 40",
+     "Đáp án C của câu 40",
+     "Đáp án D của câu 40",
+     "A",
+     "GIAI-THICH-PKC-002-40",
+     "x"
+    ],
+    [
+     "PKC-003",
+     "Chung",
+     "Pancake",
+     "[Chung/Pancake] Câu thử số 41?",
+     "Đáp án A của câu 41",
+     "Đáp án B của câu 41",
+     "Đáp án C của câu 41",
+     "Đáp án D của câu 41",
+     "B",
+     "GIAI-THICH-PKC-003-41",
+     "x"
+    ],
+    [
+     "PKC-004",
+     "Chung",
+     "Pancake",
+     "[Chung/Pancake] Câu thử số 42?",
+     "Đáp án A của câu 42",
+     "Đáp án B của câu 42",
+     "Đáp án C của câu 42",
+     "Đáp án D của câu 42",
+     "C",
+     "GIAI-THICH-PKC-004-42",
+     "x"
+    ],
+    [
+     "PKC-005",
+     "Chung",
+     "Pancake",
+     "[Chung/Pancake] Câu thử số 43?",
+     "Đáp án A của câu 43",
+     "Đáp án B của câu 43",
+     "Đáp án C của câu 43",
+     "Đáp án D của câu 43",
+     "D",
+     "GIAI-THICH-PKC-005-43",
+     "x"
+    ],
+    [
+     "PKC-006",
+     "Chung",
+     "Pancake",
+     "[Chung/Pancake] Câu thử số 44?",
+     "Đáp án A của câu 44",
+     "Đáp án B của câu 44",
+     "Đáp án C của câu 44",
+     "Đáp án D của câu 44",
+     "A",
+     "GIAI-THICH-PKC-006-44",
+     "x"
+    ],
+    [
+     "PKS-001",
+     "Sale",
+     "Pancake",
+     "[Sale/Pancake] Câu thử số 45?",
+     "Đáp án A của câu 45",
+     "Đáp án B của câu 45",
+     "Đáp án C của câu 45",
+     "Đáp án D của câu 45",
+     "B",
+     "GIAI-THICH-PKS-001-45",
+     "x"
+    ],
+    [
+     "PKS-002",
+     "Sale",
+     "Pancake",
+     "[Sale/Pancake] Câu thử số 46?",
+     "Đáp án A của câu 46",
+     "Đáp án B của câu 46",
+     "Đáp án C của câu 46",
+     "Đáp án D của câu 46",
+     "C",
+     "GIAI-THICH-PKS-002-46",
+     "x"
+    ],
+    [
+     "PKS-003",
+     "Sale",
+     "Pancake",
+     "[Sale/Pancake] Câu thử số 47?",
+     "Đáp án A của câu 47",
+     "Đáp án B của câu 47",
+     "Đáp án C của câu 47",
+     "Đáp án D của câu 47",
+     "D",
+     "GIAI-THICH-PKS-003-47",
+     "x"
+    ],
+    [
+     "PKS-004",
+     "Sale",
+     "Pancake",
+     "[Sale/Pancake] Câu thử số 48?",
+     "Đáp án A của câu 48",
+     "Đáp án B của câu 48",
+     "Đáp án C của câu 48",
+     "Đáp án D của câu 48",
+     "A",
+     "GIAI-THICH-PKS-004-48",
+     "x"
+    ],
+    [
+     "PKK-001",
+     "CSKH",
+     "Pancake",
+     "[CSKH/Pancake] Câu thử số 49?",
+     "Đáp án A của câu 49",
+     "Đáp án B của câu 49",
+     "Đáp án C của câu 49",
+     "Đáp án D của câu 49",
+     "B",
+     "GIAI-THICH-PKK-001-49",
+     "x"
+    ],
+    [
+     "PKK-002",
+     "CSKH",
+     "Pancake",
+     "[CSKH/Pancake] Câu thử số 50?",
+     "Đáp án A của câu 50",
+     "Đáp án B của câu 50",
+     "Đáp án C của câu 50",
+     "Đáp án D của câu 50",
+     "C",
+     "GIAI-THICH-PKK-002-50",
+     "x"
+    ],
+    [
+     "PKK-003",
+     "CSKH",
+     "Pancake",
+     "[CSKH/Pancake] Câu thử số 51?",
+     "Đáp án A của câu 51",
+     "Đáp án B của câu 51",
+     "Đáp án C của câu 51",
+     "Đáp án D của câu 51",
+     "D",
+     "GIAI-THICH-PKK-003-51",
+     "x"
+    ],
+    [
+     "PKK-004",
+     "CSKH",
+     "Pancake",
+     "[CSKH/Pancake] Câu thử số 52?",
+     "Đáp án A của câu 52",
+     "Đáp án B của câu 52",
+     "Đáp án C của câu 52",
+     "Đáp án D của câu 52",
+     "A",
+     "GIAI-THICH-PKK-004-52",
+     "x"
+    ],
+    [
+     "OFF-001",
+     "Chung",
+     "Sản phẩm",
+     "CÂU TẮT KHÔNG ĐƯỢC RA ĐỀ 1",
+     "a",
+     "b",
+     "",
+     "",
+     "A",
+     "x",
+     ""
+    ],
+    [
+     "OFF-002",
+     "Sale",
+     "Pancake",
+     "CÂU TẮT KHÔNG ĐƯỢC RA ĐỀ 2",
+     "a",
+     "b",
+     "",
+     "",
+     "B",
+     "x",
+     ""
+    ],
+    [
+     "LOI-001",
+     "Chung",
+     "Sản phẩm",
+     "CÂU LỖI THIẾU ĐÁP ÁN",
+     "a",
+     "b",
+     "c",
+     "d",
+     "",
+     "x",
+     "x"
+    ],
+    [
+     "LOI-002",
+     "Chung",
+     "Sản phẩm",
+     "CÂU LỖI ĐÁP ÁN TRỎ Ô TRỐNG",
+     "a",
+     "b",
+     "",
+     "",
+     "D",
+     "x",
+     "x"
+    ],
+    [
+     "SP-001",
+     "Chung",
+     "Sản phẩm",
+     "CÂU LỖI TRÙNG MÃ",
+     "a",
+     "b",
+     "c",
+     "d",
+     "A",
+     "x",
+     "x"
+    ]
+   ]
+  }
+ ]
+}

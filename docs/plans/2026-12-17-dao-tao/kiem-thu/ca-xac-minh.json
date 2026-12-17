@@ -1,0 +1,31 @@
+{
+  "ghiChu": "Dữ liệu từ hr-gia.sql. Mọi ca 'khop:false' phải trả đúng thân {\"khop\":false}. Hôm nay = ngày chạy (từ 2026-12-17 trở đi).",
+  "ca": [
+    {"ma":"X01","vao":{"hoTen":"Nguyễn Văn An","maNv":"TNV001","chucVu":"Nhân viên Sale"},"ra":{"khop":true,"maNv":"TNV001","hoTen":"Nguyễn Văn An","boPhan":"sale","trangThai":"chinh_thuc"}},
+    {"ma":"X02","vao":{"hoTen":"Nguyễn Văn An","maNv":"  tnv001 ","chucVu":"Nhân viên Sale"},"ra":{"khop":true,"maNv":"TNV001","boPhan":"sale"}},
+    {"ma":"X03","vao":{"hoTen":"nguyen van an","maNv":"TNV001","chucVu":"nhan vien sale"},"ra":{"khop":true,"boPhan":"sale"}},
+    {"ma":"X04","vao":{"hoTen":"NGUYỄN   VĂN  AN","maNv":"TNV001","chucVu":"Nhân Viên SALE"},"ra":{"khop":true,"boPhan":"sale"}},
+    {"ma":"X05","vao":{"hoTen":"Nguyễn An","maNv":"TNV001","chucVu":"Nhân viên Sale"},"ra":{"khop":false},"lyDo":"sai_ten"},
+    {"ma":"X06","vao":{"hoTen":"Nguyễn Văn An","maNv":"TNV001","chucVu":"Nhân viên CSKH"},"ra":{"khop":false},"lyDo":"sai_chuc_vu"},
+    {"ma":"X07","vao":{"hoTen":"Nguyễn Văn An","maNv":"TNV001","chucVu":"Nhân viên"},"ra":{"khop":true,"boPhan":"sale"},"ghiChu":"Nhân viên = tên cấp"},
+    {"ma":"X08","vao":{"hoTen":"Trần Thị Bình","maNv":"TNV002","chucVu":"Nhân viên CSKH"},"ra":{"khop":true,"boPhan":"cskh","trangThai":"thu_viec"}},
+    {"ma":"X09","vao":{"hoTen":"Lê Văn Cường","maNv":"TNV003","chucVu":"Nhân viên Sale"},"ra":{"khop":false},"lyDo":"da_nghi"},
+    {"ma":"X10","vao":{"hoTen":"Phạm Thị Dung","maNv":"TNV004","chucVu":"Kế toán viên"},"ra":{"khop":false},"lyDo":"khong_thuoc_sale_cskh"},
+    {"ma":"X11","vao":{"hoTen":"Hoàng Văn Em","maNv":"TNV005","chucVu":"Leader"},"ra":{"khop":true,"boPhan":"sale"},"ghiChu":"chức vụ = tên cấp Leader"},
+    {"ma":"X12","vao":{"hoTen":"Hoàng Văn Em","maNv":"TNV005","chucVu":"Nhân viên Sale"},"ra":{"khop":true,"boPhan":"sale"}},
+    {"ma":"X13","vao":{"hoTen":"Đỗ Thị Giang","maNv":"TNV006","chucVu":"Nhân viên Sale"},"ra":{"khop":false},"lyDo":"da_nghi","ghiChu":"status chính thức nhưng left_on đã qua"},
+    {"ma":"X14","vao":{"hoTen":"Vũ Văn Hải","maNv":"TNV007","chucVu":"Nhân viên"},"ra":{"khop":true,"boPhan":"cskh"},"ghiChu":"đơn vị là Phòng CSKH trực tiếp"},
+    {"ma":"X15","vao":{"hoTen":"Bùi Thị Lan","maNv":"TNV008","chucVu":"Mentor"},"ra":{"khop":true,"boPhan":"cskh"},"ghiChu":"vai trò Sale cũ đã hết hạn"},
+    {"ma":"X16","vao":{"hoTen":"Bùi Thị Lan","maNv":"TNV008","chucVu":"Nhân viên Sale"},"ra":{"khop":false},"lyDo":"sai_chuc_vu","ghiChu":"chức danh cũ đã hết hạn không được tính"},
+    {"ma":"X17","vao":{"hoTen":"Ngô Văn Minh","maNv":"TNV009","chucVu":"Nhân viên MKT"},"ra":{"khop":false},"lyDo":"khong_thuoc_sale_cskh"},
+    {"ma":"X18","vao":{"hoTen":"Đặng Thị Ngọc","maNv":"TNV010","chucVu":"Nhân viên CSKH"},"ra":{"khop":true,"boPhan":"cskh"},"ghiChu":"không có đơn vị, xét theo chức danh"},
+    {"ma":"X19","vao":{"hoTen":"Lý Văn Phúc","maNv":"TNV011","chucVu":"Nhân viên Sale"},"ra":{"khop":true,"boPhan":"sale"},"ghiChu":"ngày nghỉ ở tương lai: vẫn đang làm"},
+    {"ma":"X20","vao":{"hoTen":"Người Không Có","maNv":"TNV999","chucVu":"Nhân viên Sale"},"ra":{"khop":false},"lyDo":"khong_co_ma"},
+    {"ma":"X21","vao":{"hoTen":"Nguyễn Văn An","maNv":"TNV00","chucVu":"Nhân viên Sale"},"ra":{"khop":false},"lyDo":"khong_co_ma","ghiChu":"không khớp một phần mã"},
+    {"ma":"X22","vao":{"hoTen":"","maNv":"TNV001","chucVu":"Nhân viên Sale"},"http":400},
+    {"ma":"X23","vao":{"hoTen":"Nguyễn Văn An","maNv":"TNV001"},"http":400},
+    {"ma":"X24","vao":{"hoTen":"Nguyễn Văn An","maNv":"TNV001","chucVu":"Chức danh không ai dùng"},"ra":{"khop":false},"lyDo":"sai_chuc_vu"}
+  ],
+  "chucVuMongDoi": ["Kế toán viên","Leader","Mentor","Nhân viên","Nhân viên CSKH","Nhân viên MKT","Nhân viên Sale"],
+  "chucVuKhongDuocCo": ["Chức danh không ai dùng"]
+}
