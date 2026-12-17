@@ -672,6 +672,8 @@ Mỗi đợt xong khi:
 
 ## E6. Thêm người vào Danh bạ Zalo: chia 2 phần, gõ chữ ra gợi ý (anh 17/12 11h22)
 
+**Trạng thái 17/12:** ĐÃ LÀM, kiểm đạt (nhánh claude/them-nguoi-zalo 7a5a353c). Kết quả + ảnh trước/sau: e6-ket-qua.md cùng thư mục.
+
 Lời anh: "phần thêm người ấy, sẽ có 2 phần, 1 phần là người trong pos còn làm việc, 1 phần là người ngoài web cho dễ, phần người trong pos thì ấn từng chữ cái sẽ hiện đề xuất".
 
 Chỗ sửa: Giao việc › Zalo › nút **+ Thêm người** (khung "Danh bạ Zalo"). Tổ web tổng làm. Không gỡ gì của bot giao việc (E5 vẫn tạm dừng).
