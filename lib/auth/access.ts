@@ -182,6 +182,28 @@ const VIEW_GATES: [string, string[]][] = [
   ['/api/teams', ['sale-teams', 'cskh-teams', 'van-don', ...KPI_VIEWS]],
   // Phần Nhân sự trong app (qua web nhân sự): chỉ chủ hệ thống và giám đốc.
   ['/api/sat/hr', ['people']],
+  // M2 (17/12/2026): các đường báo cáo riêng của app iPhone phải qua đúng quyền xem trang như web.
+  ['/api/app/van-don-s3', ['van-don']],
+  ['/api/app/cskh-s2', ['calls', 'cskh-overview', 'care']],
+];
+
+/** Đường /api/app/* đã tự kiểm phạm vi team (staffScope + ownPosUserIds) hoặc bản thân cho Mentor cũ (M3, 17/12/2026).
+ *  Tuyệt đối KHÔNG mở /api/app/van-don-s3 hay /api/app/cskh-s2 cho Mentor cũ chưa gán teamScope. */
+export const MENTOR_APP_GET = [
+  '/api/app/modules',
+  '/api/app/ca-nhan',
+  '/api/app/khach-tim',
+  '/api/app/khach-the',
+  '/api/app/don-the',
+  '/api/app/don-chi-tiet',
+  '/api/app/khach-goi',
+  '/api/app/cuoc-goi-nv',
+  '/api/app/goi-quyen',
+];
+export const MENTOR_APP_POST = [
+  '/api/app/ca-nhan',
+  '/api/app/goi-quyen',
+  '/api/app/nhat-ky-xuat',
 ];
 
 /** Kiểm tra và thu hẹp một yêu cầu API theo quyền: trả về lý do chặn, hoặc URL đã sửa tham số posIds/team. */
@@ -197,9 +219,10 @@ export function scopeApi(a: Access & { userId?: string }, method: string, url: U
   if (a.role === 'mentor' && !a.teamScope) {
     // tasks hiện gộp khách trọn đời qua email, chưa nhận staffScope; đóng cho
     // Mentor đến khi route này được đưa vào danh sách file được sửa.
-    const allowed = (method === 'GET' && MENTOR_REPORTS.includes(path))
+    const allowed = (method === 'GET' && (MENTOR_REPORTS.includes(path) || MENTOR_APP_GET.includes(path)))
+      || (method === 'POST' && MENTOR_APP_POST.includes(path))
       || (path === '/api/targets' && method === 'GET')
-      || path.startsWith('/api/auth/') || path.startsWith('/api/app/') || path === '/api/prefs/metrics' || (path === '/api/chat/ve' && method === 'POST');
+      || path.startsWith('/api/auth/') || path === '/api/prefs/metrics' || (path === '/api/chat/ve' && method === 'POST');
     if (!allowed) return { blocked: 'Mentor chỉ được xem team của mình.', url };
     const out = new URL(url);
     // scopeApi chạy đồng bộ trước cache; route giải quyết danh sách thực từ HR,

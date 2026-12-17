@@ -4,6 +4,7 @@ import { allowedPos, isOwner, NO_POS } from '@/lib/auth/access';
 import { openPhoneRef, phoneRef } from '@/lib/auth/phone-privacy';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { rawJsonJoin, rawJsonOf } from '@/lib/pancake/raw-json';
+import { formatCustomerAuditInfo } from '@/lib/reports/call-access';
 import { canAccessOrder, maskMiddlePhone, ownPosUserIds, type OrderRowCore, type OrderViewer } from '@/lib/reports/order-access';
 import { POS } from '@/lib/shared/report-model';
 import { addDays, todayVn, vnDayStartUtc } from '@/lib/shared/report-time';
@@ -49,17 +50,53 @@ export type UnifiedFindResult = {
 
 const MAX_RESULTS = 20;
 const MIN_INTERVAL_MS = 300;
-const lastSearchByUser = new Map<string, number>();
+export const MAX_SEARCHES_PER_MINUTE = 30;
+const RATE_WINDOW_MS = 60_000;
+/** Trần thời gian (ms) cho bước tìm mã vận đơn trong JSON gốc (M5, 17/12/2026). */
+export const TRACKING_SCAN_BUDGET_MS = 1200;
+
+type UserSearchWindow = { lastAt: number; windowStart: number; count: number };
+const searchRateByUser = new Map<string, UserSearchWindow>();
+
+export type CustomerFindRateDecision =
+  | { ok: true; count: number }
+  | { ok: false; reason: 'burst' | 'minute_cap'; count: number };
+
+function pruneExpiredSearchWindows(now: number) {
+  if (searchRateByUser.size < 256) return;
+  for (const [uid, w] of searchRateByUser) {
+    if (now - w.windowStart >= RATE_WINDOW_MS && now - w.lastAt >= RATE_WINDOW_MS) {
+      searchRateByUser.delete(uid);
+    }
+  }
+}
+
+/** M7 (17/12/2026): Chặn cả bấm dồn < 300 ms lẫn quét dần toàn bộ khách (trần mỗi phút mỗi người + tự dọn bộ nhớ). */
+export function checkCustomerFindRateDetail(userId: string, now = Date.now()): CustomerFindRateDecision {
+  pruneExpiredSearchWindows(now);
+  let w = searchRateByUser.get(userId);
+  if (!w || now - w.windowStart >= RATE_WINDOW_MS) {
+    w = { lastAt: 0, windowStart: now, count: 0 };
+    searchRateByUser.set(userId, w);
+  }
+  if (w.count >= MAX_SEARCHES_PER_MINUTE) {
+    w.count += 1;
+    return { ok: false, reason: 'minute_cap', count: w.count };
+  }
+  if (w.lastAt > 0 && now - w.lastAt < MIN_INTERVAL_MS) {
+    return { ok: false, reason: 'burst', count: w.count };
+  }
+  w.lastAt = now;
+  w.count += 1;
+  return { ok: true, count: w.count };
+}
 
 export function checkCustomerFindRate(userId: string, now = Date.now()): boolean {
-  const prev = lastSearchByUser.get(userId) ?? 0;
-  if (now - prev < MIN_INTERVAL_MS) return false;
-  lastSearchByUser.set(userId, now);
-  return true;
+  return checkCustomerFindRateDetail(userId, now).ok;
 }
 
 export function resetCustomerFindRateForTest() {
-  lastSearchByUser.clear();
+  searchRateByUser.clear();
 }
 
 const ph = (list: readonly string[]) => list.map(() => '?').join(',');
@@ -130,7 +167,10 @@ export async function findCustomersAndOrders(
   db: D1Database,
   user: OrderViewer,
   rawQuery: string,
+  opts: { trackingBudgetMs?: number } = {},
 ): Promise<UnifiedFindResult> {
+  const startedAt = Date.now();
+  const budgetMs = opts.trackingBudgetMs ?? TRACKING_SCAN_BUDGET_MS;
   const q = rawQuery.trim().slice(0, 60);
   const posIds = allowedPos(user).filter((id) => id !== NO_POS);
   if (!posIds.length || !q) return { customers: [], orders: [] };
@@ -139,10 +179,6 @@ export async function findCustomersAndOrders(
   const digits = q.replace(/\D/g, '');
   if (onlyDigits && digits.length < 3) return { customers: [], orders: [] };
   if (!onlyDigits && q.length < 2) return { customers: [], orders: [] };
-
-  const namesRes = await db.prepare("SELECT user_id, MAX(name) AS name FROM pos_users WHERE name<>'' GROUP BY user_id").all<{ user_id: string; name: string }>();
-  const nameMap = new Map(namesRes.results.map((r) => [r.user_id, r.name]));
-  const who = (uid: string | null | undefined) => (uid ? nameMap.get(uid) ?? `NV ${uid.slice(0, 8)}` : null);
 
   type CandCust = {
     pos_id: string;
@@ -160,7 +196,7 @@ export async function findCustomersAndOrders(
   const phones = phoneVariants(q);
   const oKeys = orderKeys(q, posIds);
 
-  // 1. Tra theo SĐT đầy đủ hoặc vài số cuối
+  // 1. Tra theo SĐT đầy đủ, đầu số (dùng B-tree idx_pos_customers_phone), hoặc 3–6 số đuôi
   if (phones.length) {
     const [cRows, oRows] = await db.batch([
       db
@@ -189,14 +225,28 @@ export async function findCustomersAndOrders(
         });
       }
     }
-  } else if (/^\d{3,8}$/.test(digits) && onlyDigits) {
-    const cRows = await db
-      .prepare(
-        `SELECT pos_id,phone,name,assigned_user_id,order_count,purchased_amount,last_order_at FROM pos_customers WHERE pos_id IN (${ph(posIds)}) AND phone LIKE ? ESCAPE '\\' LIMIT 30`,
-      )
-      .bind(...posIds, `%${escapeLike(digits)}`)
-      .all<CandCust>();
-    for (const c of cRows.results) if (c.phone) custMap.set(`${c.pos_id}:${c.phone}`, c);
+  } else if (/^\d{3,9}$/.test(digits) && onlyDigits) {
+    const isVnMobilePrefix = digits.length >= 5 && /^(?:0[235789]|84[235789])/.test(digits);
+    if (isVnMobilePrefix) {
+      const localPrefix = digits.startsWith('84') ? `0${digits.slice(2)}` : digits;
+      const upperBound = `${localPrefix.slice(0, -1)}${String.fromCharCode(localPrefix.charCodeAt(localPrefix.length - 1) + 1)}`;
+      const cRows = await db
+        .prepare(
+          `SELECT pos_id,phone,name,assigned_user_id,order_count,purchased_amount,last_order_at FROM pos_customers INDEXED BY idx_pos_customers_phone WHERE pos_id IN (${ph(posIds)}) AND phone>=? AND phone<? LIMIT 30`,
+        )
+        .bind(...posIds, localPrefix, upperBound)
+        .all<CandCust>();
+      for (const c of cRows.results) if (c.phone) custMap.set(`${c.pos_id}:${c.phone}`, c);
+    }
+    if (custMap.size === 0 && digits.length <= 6) {
+      const cRows = await db
+        .prepare(
+          `SELECT pos_id,phone,name,assigned_user_id,order_count,purchased_amount,last_order_at FROM pos_customers WHERE pos_id IN (${ph(posIds)}) AND phone LIKE ? ESCAPE '\\' LIMIT 30`,
+        )
+        .bind(...posIds, `%${escapeLike(digits)}`)
+        .all<CandCust>();
+      for (const c of cRows.results) if (c.phone) custMap.set(`${c.pos_id}:${c.phone}`, c);
+    }
   }
 
   // 2. Tra theo mã đơn chính xác (khoá chính "<posId>:<code>")
@@ -280,38 +330,66 @@ export async function findCustomersAndOrders(
     }
   }
 
-  // 3b. Tra theo mã vận đơn (partner.extend_code trên Pancake, S2: tìm theo SĐT, tên, mã đơn, mã vận đơn)
-  // Chỉ quét đơn gửi trong 120 ngày gần nhất qua chỉ mục (pos_id, first_sent_at), không quét cả bảng raw_pos_orders.
-  const trackingToken = q.replace(/\s+/g, '').toUpperCase();
-  if (/^[A-Z0-9_-]{6,32}$/.test(trackingToken) && orderMap.size < 10) {
+  // 3b. Tra theo mã vận đơn (partner.extend_code trên Pancake, M5 17/12/2026):
+  // CHỈ bật khi chuỗi là 1 token không khoảng trắng, CÓ CHỮ CÁI ASCII (`/[A-Z]/`), và các bước 1–3 KHÔNG ra kết quả nào.
+  // Quét theo cửa sổ 30 ngày trước rồi mới mở tới 120 ngày, kèm trần thời gian `budgetMs` để không bao giờ giữ D1 lâu.
+  const trackingToken = q.toUpperCase();
+  const isTrackingCandidate =
+    !onlyDigits
+    && !/\s/.test(q)
+    && /[A-Z]/.test(trackingToken)
+    && /^[A-Z0-9_-]{6,32}$/.test(trackingToken)
+    && custMap.size === 0
+    && orderMap.size === 0;
+
+  if (isTrackingCandidate && Date.now() - startedAt < budgetMs) {
     const rj = rawJsonJoin('o');
-    const sinceUtc = vnDayStartUtc(addDays(todayVn(), -120));
-    const tRows = await db
-      .prepare(
-        `SELECT o.id,o.pos_id,o.source_order_id,o.phone,o.customer_id,o.customer_name,o.created_at,o.status_code,o.seller_id,o.care_id,o.creator_id,o.first_confirmed_at,o.first_confirmed_by,o.current_total,o.total_discount,o.net_total,o.total_quantity
-         FROM raw_pos_orders o ${rj.join}
-         WHERE o.pos_id IN (${ph(posIds)}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=?
-           AND UPPER(COALESCE(json_extract(${rj.expr},'$.partner.extend_code'),'')) LIKE ? ESCAPE '\\'
-         ORDER BY o.first_sent_at DESC LIMIT 15`,
-      )
-      .bind(...posIds, sinceUtc, `${escapeLike(trackingToken)}%`)
-      .all<OrderRowCore>()
-      .catch(() => ({ results: [] as OrderRowCore[] }));
-    for (const o of tRows.results) {
-      orderMap.set(o.id, o);
-      if (o.phone && !custMap.has(`${o.pos_id}:${o.phone}`)) {
-        custMap.set(`${o.pos_id}:${o.phone}`, {
-          pos_id: o.pos_id,
-          phone: o.phone,
-          name: o.customer_name || 'Khách hàng',
-          assigned_user_id: o.care_id ?? o.seller_id,
-          order_count: 1,
-          purchased_amount: Number(o.net_total ?? o.current_total ?? 0),
-          last_order_at: o.created_at,
-        });
+    const today = todayVn();
+    const windows: [string, string | null][] = [
+      [vnDayStartUtc(addDays(today, -30)), null],
+      [vnDayStartUtc(addDays(today, -120)), vnDayStartUtc(addDays(today, -30))],
+    ];
+    for (const [fromUtc, toUtc] of windows) {
+      if (orderMap.size > 0 || Date.now() - startedAt >= budgetMs) break;
+      const upperClause = toUtc ? ' AND o.first_sent_at<?' : '';
+      const binds = toUtc
+        ? [...posIds, fromUtc, toUtc, `${escapeLike(trackingToken)}%`]
+        : [...posIds, fromUtc, `${escapeLike(trackingToken)}%`];
+      const tRows = await db
+        .prepare(
+          `SELECT o.id,o.pos_id,o.source_order_id,o.phone,o.customer_id,o.customer_name,o.created_at,o.status_code,o.seller_id,o.care_id,o.creator_id,o.first_confirmed_at,o.first_confirmed_by,o.current_total,o.total_discount,o.net_total,o.total_quantity
+           FROM raw_pos_orders o ${rj.join}
+           WHERE o.pos_id IN (${ph(posIds)}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=?${upperClause}
+             AND UPPER(COALESCE(json_extract(${rj.expr},'$.partner.extend_code'),'')) LIKE ? ESCAPE '\\'
+           ORDER BY o.first_sent_at DESC LIMIT 15`,
+        )
+        .bind(...binds)
+        .all<OrderRowCore>()
+        .catch(() => ({ results: [] as OrderRowCore[] }));
+      for (const o of tRows.results) {
+        orderMap.set(o.id, o);
+        if (o.phone && !custMap.has(`${o.pos_id}:${o.phone}`)) {
+          custMap.set(`${o.pos_id}:${o.phone}`, {
+            pos_id: o.pos_id,
+            phone: o.phone,
+            name: o.customer_name || 'Khách hàng',
+            assigned_user_id: o.care_id ?? o.seller_id,
+            order_count: 1,
+            purchased_amount: Number(o.net_total ?? o.current_total ?? 0),
+            last_order_at: o.created_at,
+          });
+        }
       }
     }
   }
+
+  if (custMap.size === 0 && orderMap.size === 0) {
+    return { customers: [], orders: [] };
+  }
+
+  const namesRes = await db.prepare("SELECT user_id, MAX(name) AS name FROM pos_users WHERE name<>'' GROUP BY user_id").all<{ user_id: string; name: string }>();
+  const nameMap = new Map(namesRes.results.map((r) => [r.user_id, r.name]));
+  const who = (uid: string | null | undefined) => (uid ? nameMap.get(uid) ?? `NV ${uid.slice(0, 8)}` : null);
 
   // 4. Kiểm quyền từng dòng theo 5 cấp bậc & tạo phoneRef mã hoá (tuyệt đối không trả SĐT thật)
   const customers: CustomerSearchHit[] = [];
@@ -404,7 +482,12 @@ export async function loadAppCustomerCard(
   user: OrderViewer,
   ref: string,
   nowMs = Date.now(),
-): Promise<{ status: 200 | 400 | 403 | 404; body: AppCustomerCard | { error: string } }> {
+): Promise<{
+  status: 200 | 400 | 403 | 404;
+  body: AppCustomerCard | { error: string };
+  auditTarget?: string;
+  auditDetailToken?: string;
+}> {
   const opened = await openPhoneRef(ref);
   if (!opened || !opened.posId || !opened.phone) {
     return { status: 400, body: { error: 'Mã tham chiếu khách không hợp lệ.' } };
@@ -416,14 +499,18 @@ export async function loadAppCustomerCard(
   const posName = posNameOf(posId);
 
   const cust = await db
-    .prepare('SELECT name,assigned_user_id,order_count,purchased_amount,last_order_at FROM pos_customers WHERE pos_id=? AND phone=? LIMIT 1')
+    .prepare('SELECT customer_id,name,assigned_user_id,order_count,purchased_amount,last_order_at FROM pos_customers WHERE pos_id=? AND phone=? LIMIT 1')
     .bind(posId, opened.phone)
-    .first<{ name: string; assigned_user_id: string | null; order_count: number; purchased_amount: number; last_order_at: string | null }>();
+    .first<{ customer_id: string | null; name: string; assigned_user_id: string | null; order_count: number; purchased_amount: number; last_order_at: string | null }>();
+
+  const auditInfo = formatCustomerAuditInfo(posId, cust?.customer_id, opened.phone);
 
   const allowed = await canAccessCustomer(db, user, posId, opened.phone, cust?.assigned_user_id);
   if (!allowed) {
     return {
       status: 403,
+      auditTarget: auditInfo.target,
+      auditDetailToken: auditInfo.detailToken,
       body: {
         authorized: false,
         posId,
@@ -439,7 +526,7 @@ export async function loadAppCustomerCard(
     .first<{ name: string; orders: number; success_net: number }>();
 
   if (!cust && !stats) {
-    return { status: 404, body: { error: 'Không tìm thấy khách hàng.' } };
+    return { status: 404, auditTarget: auditInfo.target, auditDetailToken: auditInfo.detailToken, body: { error: 'Không tìm thấy khách hàng.' } };
   }
 
   let assignedName: string | null = null;
@@ -483,6 +570,8 @@ export async function loadAppCustomerCard(
 
   return {
     status: 200,
+    auditTarget: auditInfo.target,
+    auditDetailToken: auditInfo.detailToken,
     body: {
       authorized: true,
       ref,

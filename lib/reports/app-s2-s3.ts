@@ -217,7 +217,18 @@ export async function buildCskhS2Addon(db: D1Database, user: SessionUser, posIds
     .bind(...posIds, startUtc, endUtc, startUtc)
     .all<{ id: string | null; orders: number; net: number }>()
     .catch(() => ({ results: [] as { id: string | null; orders: number; net: number }[] }));
-  const oldClosed = sumOld(oldRows.results).total;
+
+  let scopedPosUserIds: Set<string> | null = null;
+  if (!isOwner(user) && user.role !== 'director' && user.role !== 'lead') {
+    const ids = user.role === 'mentor'
+      ? [...(await staffScope(db, user)), ...(await ownPosUserIds(db, user))]
+      : await ownPosUserIds(db, user);
+    scopedPosUserIds = new Set(ids);
+  }
+  const filteredOldRows = scopedPosUserIds
+    ? oldRows.results.filter((r) => !!r.id && scopedPosUserIds.has(r.id))
+    : oldRows.results;
+  const oldClosed = sumOld(filteredOldRows).total;
 
   const hasCallLogs = await db
     .prepare("SELECT 1 AS ok FROM sqlite_master WHERE type='table' AND name='call_logs' LIMIT 1")
@@ -234,12 +245,7 @@ export async function buildCskhS2Addon(db: D1Database, user: SessionUser, posIds
     };
   }
 
-  let scopedUserIds: string[] | null = null;
-  if (!isOwner(user) && user.role !== 'director' && user.role !== 'lead') {
-    scopedUserIds = user.role === 'mentor'
-      ? [...new Set([user.userId, ...(await staffScope(db, user)), ...(await ownPosUserIds(db, user))])]
-      : [user.userId, ...(await ownPosUserIds(db, user))];
-  }
+  const scopedUserIds = scopedPosUserIds ? [...new Set([user.userId, ...scopedPosUserIds])] : null;
 
   const phPos = posIds.map(() => '?').join(',');
   const userClause = scopedUserIds && scopedUserIds.length

@@ -59,11 +59,17 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
   // Bộ lọc Bao gồm / Loại trừ (việc 3): route đã trả 400 khi sai cú pháp.
   const whereSql = where.join(' AND ') + filter.sql + (Array.isArray(loc) ? locSql(loc, 'raw_pos_orders') : '');
   binds.push(...filter.binds);
+  // M6 (17/12/2026): Chỉ đọc JSON gốc lấy hãng vận chuyển + mã vận đơn khi gọi theo ngày gửi (`basis=sent`) hoặc có cờ `withCarrier=1`.
+  // Web mở danh sách đơn mặc định không cần 2 cột này nên bỏ qua `raw_pos_order_json` (~10 KB/đơn).
+  const wantCarrier = basisParam === 'sent' || params.get('withCarrier') === '1';
   const rjExpr = rawJsonOf('raw_pos_orders');
+  const carrierSelect = wantCarrier
+    ? `COALESCE(json_extract(${rjExpr},'$.partner.partner_name'), json_extract(${rjExpr},'$.partner_name'), json_extract(${rjExpr},'$.partner.name')) AS carrier_name,
+      json_extract(${rjExpr},'$.partner.extend_code') AS tracking_code`
+    : 'NULL AS carrier_name, NULL AS tracking_code';
   const orderCol = basisParam === 'sent' ? 'first_sent_at' : 'created_at';
   const rows = await env.DB.prepare(`SELECT marketer_id,id,source_order_id,pos_id,phone,customer_name,created_at,updated_at,status_code,seller_id,seller_assigned_at,current_total,net_total,first_confirmed_at,first_confirmed_by,delivered_at,history_limited,${hasRawJsonOf('raw_pos_orders')} AS has_raw,order_source,fetched_at,
-      COALESCE(json_extract(${rjExpr},'$.partner.partner_name'), json_extract(${rjExpr},'$.partner_name'), json_extract(${rjExpr},'$.partner.name')) AS carrier_name,
-      json_extract(${rjExpr},'$.partner.extend_code') AS tracking_code
+      ${carrierSelect}
     FROM ${source} WHERE ${whereSql} ORDER BY ${orderCol} DESC, id DESC LIMIT ? OFFSET ?`).bind(...binds, size + 1, (page - 1) * size).all<RawOrder>();
   const names = await env.DB.prepare("SELECT user_id, MAX(name) AS name FROM pos_users WHERE name<>'' GROUP BY user_id").all<{ user_id: string; name: string }>();
   const nameMap = new Map(names.results.map((r) => [r.user_id, r.name]));

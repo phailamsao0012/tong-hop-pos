@@ -39,6 +39,8 @@ export type ChatConfig = {
   /** Trang quen thêm (CHAT_LINK_ALLOW) và khoá Google Safe Browsing (SAFE_BROWSING_API_KEY, chưa có thì bỏ bước). */
   linkAllow?: string[];
   safeBrowsingKey?: string;
+  /** Hàm fetch tuỳ chọn để kiểm thử đường báo nhật ký thẻ sang web tổng mà không cần mở cổng thật. */
+  webFetcher?: typeof fetch;
 };
 type Conn = WsConn<ChatTicket>;
 
@@ -85,6 +87,7 @@ export function createChatApp(cfg: ChatConfig) {
   const sendLog = new Map<string, number[]>();
   const touched = new Map<string, string>();
   const webUrl = (cfg.webUrl ?? 'http://127.0.0.1:8787').replace(/\/+$/, '');
+  const webFetch = cfg.webFetcher ?? fetch;
   let lastSync: { at: string; error?: string } | null = null;
 
   // ---------- vé ----------
@@ -181,6 +184,22 @@ export function createChatApp(cfg: ChatConfig) {
     list.push(now); sendLog.set(uid, list);
     return false;
   }
+  async function reportCardSentAudit(message: Message) {
+    if ((message.kind !== 'khach' && message.kind !== 'don') || !message.payload) return;
+    await webFetch(`${webUrl}/api/chat-noi-bo/nhat-ky`, {
+      method: 'POST',
+      headers: { [CHAT_SECRET_HEADER]: cfg.secret, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        uid: message.from.uid,
+        name: message.from.name,
+        roomId: message.roomId,
+        kind: message.kind,
+        payload: message.payload,
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+  }
+
   /** Gửi tin (REST hoặc WS). Trả tin đã lưu; phát 'tin' cho mọi kết nối trong phòng trừ kết nối gửi (nó nhận 'da-nhan'). */
   async function send(uid: string, roomId: string, body: Record<string, unknown>, from?: Conn) {
     if (typeof body.clientId === 'string' && limited(uid)) throw new ChatError(429, 'Gửi nhanh quá, chờ vài giây.');
@@ -194,6 +213,9 @@ export function createChatApp(cfg: ChatConfig) {
       else {
         toRoom(roomId, { t: 'tin', message }, { except: from });
         void pushFor(message).catch((e) => console.error('chat apns', e));
+        if (message.kind === 'khach' || message.kind === 'don') {
+          void reportCardSentAudit(message).catch(() => null);
+        }
       }
     }
     return message;

@@ -4,6 +4,7 @@ import { allowedPos, isOwner, NO_POS, type Access } from '@/lib/auth/access';
 import { phoneRef } from '@/lib/auth/phone-privacy';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { rawJsonOf } from '@/lib/pancake/raw-json';
+import { formatCustomerAuditInfo, resolveCustomerDialAccess } from '@/lib/reports/call-access';
 import { POS } from '@/lib/shared/report-model';
 import { todayVn } from '@/lib/shared/report-time';
 import { staffScope } from '@/lib/teams/staff-scope';
@@ -212,6 +213,7 @@ export type AppOrderCard =
       closerName: string | null;
       createdAt: string | null;
       firstConfirmedAt: string | null;
+      auditDetailToken?: string;
     }
   | {
       authorized: false;
@@ -221,6 +223,7 @@ export type AppOrderCard =
       posName: string;
       statusCode: number | null;
       statusName: string;
+      auditDetailToken?: string;
     };
 
 /** Tóm tắt Thẻ Đơn trong Chat (E2.1): không có quyền thì chỉ trả thẻ rút gọn (mã đơn + trạng thái), không lộ tiền/sản phẩm/người bán. */
@@ -235,6 +238,7 @@ export async function loadAppOrderCard(db: D1Database, user: OrderViewer, pk: st
 
   const posName = POS.find((p) => p.id === order.pos_id)?.name ?? order.pos_id;
   const statusName = ORDER_STATUS[Number(order.status_code)] ?? String(order.status_code ?? '—');
+  const custAudit = formatCustomerAuditInfo(order.pos_id, order.customer_id, order.phone);
 
   const allowed = await canAccessOrder(db, user, order);
   if (!allowed) {
@@ -246,6 +250,7 @@ export async function loadAppOrderCard(db: D1Database, user: OrderViewer, pk: st
       posName,
       statusCode: order.status_code,
       statusName,
+      auditDetailToken: custAudit.detailToken,
     };
   }
 
@@ -275,6 +280,7 @@ export async function loadAppOrderCard(db: D1Database, user: OrderViewer, pk: st
     closerName: who(order.first_confirmed_by),
     createdAt: order.created_at,
     firstConfirmedAt: order.first_confirmed_at,
+    auditDetailToken: custAudit.detailToken,
   };
 }
 
@@ -302,12 +308,12 @@ async function relatedCallsIfAvailable(db: D1Database, posId: string, phone: str
   return rows.results;
 }
 
-/** Chi tiết đơn hàng đầy đủ theo E1: kiểm quyền 5 cấp ở máy chủ, SĐT khách luôn che giữa, chỉ trả dialPhone khi bấm Gọi (?dial=1). */
+/** Chi tiết đơn hàng đầy đủ theo E1 + S16.1: kiểm quyền 5 cấp ở máy chủ, SĐT khách luôn che giữa, chỉ trả dialPhone khi người cầm khách (hoặc cấp trên / người được cấp quyền) bấm Gọi (?dial=1). */
 export async function loadAppOrderDetail(
   db: D1Database,
   user: OrderViewer,
   pk: string,
-  opts: { dial?: boolean } = {},
+  opts: { dial?: boolean; now?: Date } = {},
 ) {
   const order = await db
     .prepare(`SELECT o.*, ${rawJsonOf('o')} AS raw_json_full FROM raw_pos_orders o WHERE o.id=?`)
@@ -317,6 +323,27 @@ export async function loadAppOrderDetail(
 
   const allowed = await canAccessOrder(db, user, order);
   if (!allowed) return { kind: 'forbidden' as const, posId: order.pos_id, orderId: order.source_order_id };
+
+  const dialAccess = await resolveCustomerDialAccess(db, user, {
+    posId: order.pos_id,
+    customerId: order.customer_id,
+    phone: order.phone,
+    fallbackHolderPosUserId: order.care_id ?? order.seller_id,
+    now: opts.now,
+  });
+
+  if (opts.dial) {
+    if (!dialAccess.canDial || !dialAccess.phone) {
+      return {
+        kind: 'dial_forbidden' as const,
+        posId: order.pos_id,
+        orderId: order.source_order_id,
+        holderCode: dialAccess.holderCode,
+        holderName: dialAccess.holderName,
+        auditDetail: `${dialAccess.auditDetailToken} ly_do=${dialAccess.reason ?? 'not_holder'}`,
+      };
+    }
+  }
 
   const [itemsRes, namesRes, shopsRes] = await db.batch([
     db.prepare('SELECT name,quantity,retail_price,discount,line_total,returned_count,is_bonus FROM raw_pos_order_items WHERE order_id=? ORDER BY id').bind(pk),
@@ -341,6 +368,7 @@ export async function loadAppOrderDetail(
   return {
     kind: 'ok' as const,
     target: `order:${order.pos_id}:${order.source_order_id}`,
+    customerAuditDetail: dialAccess.auditDetailToken,
     data: {
       id: order.id,
       orderId: order.source_order_id,
@@ -348,10 +376,17 @@ export async function loadAppOrderDetail(
       posName: POS.find((p) => p.id === order.pos_id)?.name ?? order.pos_id,
       shopId,
       customer: order.customer_name,
+      customerId: dialAccess.customerId,
       maskedPhone: maskMiddlePhone(order.phone),
       phone: maskMiddlePhone(order.phone),
       phoneRef: ref,
-      ...(opts.dial && order.phone ? { dialPhone: order.phone } : {}),
+      canDial: dialAccess.canDial && !!dialAccess.phone,
+      holderCode: dialAccess.holderCode,
+      holderName: dialAccess.holderName,
+      goiCapQuyenEnabled: dialAccess.goiCapQuyenEnabled,
+      canManageCallGrant: dialAccess.canManageCallGrant,
+      grantedUntil: dialAccess.grantedUntil,
+      ...(opts.dial && dialAccess.canDial && dialAccess.phone ? { dialPhone: dialAccess.phone } : {}),
       createdAt: order.created_at,
       updatedAt: order.updated_at,
       statusCode: order.status_code,

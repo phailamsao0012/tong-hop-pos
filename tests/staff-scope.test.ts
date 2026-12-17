@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readdirSync } from 'node:fs';
 import { emptyDb } from './support/d1-sqlite';
 import { loginAs, logout } from './support/session';
-import { MENTOR_REPORTS, canView, parseAccess, parseRole, scopeApi } from '../lib/auth/access';
+import { MENTOR_APP_GET, MENTOR_APP_POST, MENTOR_REPORTS, canView, parseAccess, parseRole, scopeApi } from '../lib/auth/access';
 import { mentorOrdersQuery, mentorReport, staffOrderFilter, staffScope, type MentorReport } from '../lib/teams/staff-scope';
 import { scopeFromParams, scopeSql } from '../lib/shared/scope-filter';
 import { POS } from '../lib/shared/report-model';
@@ -46,11 +46,11 @@ void test('C1: Mentor mặc định chặn mọi API ngoài danh sách trắng, 
   for (const file of all) {
     const path = '/api/' + file.replaceAll('\\', '/').replace(/\/route\.ts$/, '');
     for (const method of ['GET', 'POST', 'PUT', 'DELETE']) {
-      const white = path.startsWith('/api/auth/') || path === '/api/prefs/metrics' || (path === '/api/targets' && method === 'GET') || (path === '/api/chat/ve' && method === 'POST') || (method === 'GET' && MENTOR_REPORTS.includes(path));
+      const white = path.startsWith('/api/auth/') || path === '/api/prefs/metrics' || (path === '/api/targets' && method === 'GET') || (path === '/api/chat/ve' && method === 'POST') || (method === 'GET' && (MENTOR_REPORTS.includes(path) || MENTOR_APP_GET.includes(path))) || (method === 'POST' && MENTOR_APP_POST.includes(path));
       assert.equal(!scopeApi(user, method, new URL(`http://local${path}`)).blocked, white, `${method} ${path}`);
     }
   }
-  for (const path of ['/api/unknown', '/api/tasks?scope=all', '/api/reports/customers/export', '/api/reports/customers-evil', '/api/hr/people', '/api/reports/batch']) assert.ok(scopeApi(user, 'GET', new URL(`http://local${path}`)).blocked);
+  for (const path of ['/api/unknown', '/api/tasks?scope=all', '/api/reports/customers/export', '/api/reports/customers-evil', '/api/hr/people', '/api/reports/batch', '/api/app/van-don-s3', '/api/app/cskh-s2']) assert.ok(scopeApi(user, 'GET', new URL(`http://local${path}`)).blocked);
   for (const view of ['people', 'person', 'marketing', 'config', 'custom', 'raw-orders', 'overview', 'tasks']) assert.equal(canView({ ...user, views: [view] }, view), false);
   assert.equal(canView(user, 'mentor'), true);
   assert.equal(canView(user, 'security'), true);
