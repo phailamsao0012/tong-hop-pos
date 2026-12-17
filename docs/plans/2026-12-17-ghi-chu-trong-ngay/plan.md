@@ -1,4 +1,6 @@
-# Plan: ghi chú (cuộc gọi) CSKH trong ngày về web đủ trong 15 phút
+# Plan: ghi chú (cuộc gọi) CSKH trong ngày về web đủ trong 30 phút
+
+> Anh chốt 17/12: chu kỳ **30 phút** (`NOTES_BY_STAFF_EVERY_MIN=30`), trần riêng 100 lượt/giờ/POS, gặp 429 giãn 30→60 phút.
 
 Ngày 17/12/2026. Lập: Claude (Đầu não). Làm: Tổ web tổng. Duyệt: anh Vũ.
 
