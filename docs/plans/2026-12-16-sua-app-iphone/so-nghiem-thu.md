@@ -91,3 +91,12 @@ Toàn bộ mục chưa đạt, lỗi nặng cũ, 9 lỗi vừa và 18 lỗi nh�
 
 ## E. Còn chờ anh trả lời
 - Thẻ Sale, CSKH, Marketing ở Tổng quan có tô màu theo bộ phận không (anh hỏi 17h23).
+
+## Lần kiểm 2 (17/12/2026)
+
+Bản nộp: máy chủ `codex/server-ios-lan-2` (`fb5f7a35`), app `codex/ios-app-lan-2` (`a300e17a`), cùng nền `1576dcb9`.
+
+- Phần máy chủ (Đầu não đọc code + chạy test của nhánh, 6/6 đạt): CHƯA ĐẠT, 7 điểm phải sửa (M1–M7), bản chi tiết giữ ngoài repo.
+- Mục A (ghi cuộc gọi lưu lên web): bên ngoài ghi Đạt, thực tế nhánh máy chủ chưa có phần lưu, app chỉ giữ trong máy. Chưa đạt.
+- S4 (`subStatus`): app đã đọc được số. Đạt theo code, chờ kiểm trên máy.
+- Phần app: tổ iOS đang đi từng dòng, kết quả ghi tiếp ở đây.
