@@ -34,6 +34,35 @@ Lời anh: "chỉ người nào cầm data đó mới gọi được, người k
 
 Mỗi lần gọi, cấp quyền, thu lại, chuyển số đều ghi: ai, lúc nào, khách nào (số che), cho ai, lý do. Chủ hệ thống xem được trên web.
 
+## S17. Ghi nhật ký mọi hoạt động chạm tới số khách, đơn hàng (anh Vũ 17/12/2026 8h02)
+
+Lời anh: "tất cả mọi hoạt động liên quan tới số của khách hàng, đơn hàng, ... đều phải ghi nhật kí".
+
+Áp cho cả app và các đường máy chủ app gọi. Máy chủ ghi (bảng nhật ký sẵn có của web), app không tự ghi.
+
+| Hoạt động | Phải ghi |
+|---|---|
+| Mở chi tiết đơn, mở thẻ đơn trong chat | ai, lúc nào, đơn nào, mở từ đâu (app / chat) |
+| Bị chặn khi mở đơn hoặc khách | ai, đơn / khách nào, lý do chặn |
+| Mở hồ sơ khách, mở thẻ khách | ai, khách nào (số che) |
+| Bấm Gọi (lấy số đầy đủ) | ai, khách nào, từ đơn nào |
+| Tìm khách, tìm đơn | ai, lúc nào, số kết quả. KHÔNG ghi nguyên chuỗi đã gõ nếu là số điện thoại, chỉ ghi dạng che |
+| Xem lịch sử cuộc gọi của một nhân viên | ai xem, xem của ai, khoảng ngày |
+| Ghi cuộc gọi, sửa, hoàn tác | ai, khách nào, kết quả |
+| Gửi thẻ khách / thẻ đơn vào chat | ai gửi, phòng nào, khách / đơn nào |
+| Xuất, chép, chia sẻ danh sách có khách hoặc đơn | ai, loại danh sách, số dòng |
+| Cấp quyền gọi, thu lại, chuyển số (S16.2, S16.3) | như S16.4 |
+
+Quy định chung:
+
+- Trong nhật ký, số điện thoại luôn ở dạng che giữa hoặc mã tham chiếu. Không bao giờ ghi số đầy đủ.
+- Ghi nhật ký hỏng thì hoạt động lấy số đầy đủ (bấm Gọi) phải bị từ chối, không được cho qua im lặng.
+- Chủ hệ thống xem và lọc được trên web theo người, theo khách, theo đơn, theo ngày.
+
+**Hiện trạng bản lần 2:** đã ghi mở đơn, bị chặn, bấm Gọi, mở hồ sơ khách. CHƯA ghi: tìm khách / đơn, mở thẻ đơn và thẻ khách, xem lịch sử cuộc gọi, Vận đơn theo hãng (có danh sách đơn).
+
+**Cách kiểm:** làm lần lượt từng dòng trong bảng bằng một tài khoản thử, rồi mở nhật ký trên web: mỗi thao tác phải có đúng một dòng, không dòng nào chứa số điện thoại đầy đủ.
+
 ### Cách kiểm
 
 1. Tài khoản A cầm khách, B cùng team không cầm. B mở đơn: nút Gọi mờ, số che. Gọi thẳng đường lấy số bằng tài khoản B: 403.
