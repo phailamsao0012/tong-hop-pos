@@ -55,7 +55,7 @@ Lời anh: "tất cả mọi hoạt động liên quan tới số của khách h
 
 Quy định chung:
 
-- Trong nhật ký, số điện thoại luôn ở dạng che giữa hoặc mã tham chiếu. Không bao giờ ghi số đầy đủ.
+- Trong nhật ký ghi MÃ KHÁCH và MÃ ĐƠN đầy đủ (tra ngược ra đúng khách, đúng đơn khi cần kiểm), còn số điện thoại chỉ ở dạng che giữa. Số đầy đủ chỉ nằm một chỗ là bảng khách (anh Vũ ok 17/12 8h05).
 - Ghi nhật ký hỏng thì hoạt động lấy số đầy đủ (bấm Gọi) phải bị từ chối, không được cho qua im lặng.
 - Chủ hệ thống xem và lọc được trên web theo người, theo khách, theo đơn, theo ngày.
 
