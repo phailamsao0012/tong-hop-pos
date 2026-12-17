@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { CHAT_SECRET_HEADER, CHAT_TICKET_TTL_MS, chatSecretMatches, verifyChatTicket, type ChatTicket } from '../lib/chat/ve';
 import { Apns, apnsIslandPayload, apnsPayload, maskIsland, type IslandState } from './lib/apns';
-import { checkLinks, fileProblem, verdictFromScores, type ImageScanner, type Thresholds } from './lib/kiem-duyet';
+import { checkLinks, checkZbsPayloadLinks, fileProblem, verdictFromScores, type ImageScanner, type Thresholds } from './lib/kiem-duyet';
 import { ChatError, Kho, RULES_VERSION, SYSTEM_UID, isVisual, newId, type FileRow, type Message, type TeamInput, type ZbsCardPayload } from './lib/kho';
 import { boundaryOf, cleanFileName, parseMultipart } from './lib/multipart';
 import { attachWs, type WsConn } from './ws';
@@ -41,6 +41,8 @@ export type ChatConfig = {
   safeBrowsingKey?: string;
   /** Hàm fetch tuỳ chọn để kiểm thử đường báo nhật ký thẻ sang web tổng mà không cần mở cổng thật. */
   webFetcher?: typeof fetch;
+  /** Hàm fetch tuỳ chọn cho Google Safe Browsing trong test. */
+  linkFetcher?: typeof fetch;
 };
 type Conn = WsConn<ChatTicket>;
 
@@ -202,11 +204,17 @@ export function createChatApp(cfg: ChatConfig) {
 
   /** Gửi tin (REST hoặc WS). Trả tin đã lưu; phát 'tin' cho mọi kết nối trong phòng trừ kết nối gửi (nó nhận 'da-nhan'). */
   async function send(uid: string, roomId: string, body: Record<string, unknown>, from?: Conn) {
+    const rawKind = typeof body.kind === 'string' ? body.kind.trim().toLowerCase() : body.kind;
+    if (rawKind === 'zbs') {
+      throw new ChatError(403, 'Chỉ hệ thống mới được gửi thẻ thông báo ZBS.');
+    }
     if (typeof body.clientId === 'string' && limited(uid)) throw new ChatError(429, 'Gửi nhanh quá, chờ vài giây.');
     // Link (mục 9a): rút gọn / Google báo độc → chặn; link lạ → app cảnh báo vàng. Chữ không lọc.
-    const check = typeof body.text === 'string' ? await checkLinks(body.text, { allow: cfg.linkAllow, safeBrowsingKey: cfg.safeBrowsingKey }) : { links: [] };
+    const check = typeof body.text === 'string'
+      ? await checkLinks(body.text, { allow: cfg.linkAllow, safeBrowsingKey: cfg.safeBrowsingKey, fetcher: cfg.linkFetcher })
+      : { links: [] };
     if (check.error) throw new ChatError(400, check.error);
-    const { message, created } = kho.postMessage(roomId, uid, body, check.links);
+    const { message, created } = kho.postMessage(roomId, uid, body, check.links, cfg.linkAllow);
     if (created) {
       // Ảnh bị chặn: chỉ người gửi (các máy khác của mình) thấy, không thông báo ai.
       if (message.moderation === 'chan') toUser(uid, { t: 'tin', message }, from);
@@ -232,6 +240,18 @@ export function createChatApp(cfg: ChatConfig) {
     if (!text && !png && !hasZbs) throw new ChatError(400, 'Tin trống.');
     if (png && png.length > MAX_IMAGE) throw new ChatError(413, 'Ảnh quá 5 MB.');
     if (png && !png.subarray(0, 8).equals(PNG_MAGIC)) throw new ChatError(400, 'Ảnh phải là PNG.');
+    const textLinks = text
+      ? await checkLinks(text, { allow: cfg.linkAllow, safeBrowsingKey: cfg.safeBrowsingKey, fetcher: cfg.linkFetcher })
+      : { links: [] };
+    if (textLinks.error) throw new ChatError(400, textLinks.error);
+    if (hasZbs) {
+      const zbsCheck = await checkZbsPayloadLinks(b.zbs, {
+        allow: cfg.linkAllow,
+        safeBrowsingKey: cfg.safeBrowsingKey,
+        fetcher: cfg.linkFetcher,
+      });
+      if (zbsCheck.error) throw new ChatError(400, zbsCheck.error);
+    }
     const roomId = kho.systemRoom(uid);
     let fileId: string | undefined;
     if (png) {
@@ -246,12 +266,18 @@ export function createChatApp(cfg: ChatConfig) {
       kho.setScan(fileId, createHash('sha256').update(png).digest('hex'), 'ok', null);
     }
     const clientId = txt(b.clientId).trim().slice(0, 64) || newId('he', clock());
-    const { message, created } = kho.postMessage(roomId, SYSTEM_UID, {
-      clientId,
-      text: text || undefined,
-      fileId,
-      ...(hasZbs ? { kind: 'zbs', payload: b.zbs } : {}),
-    });
+    const { message, created } = kho.postMessage(
+      roomId,
+      SYSTEM_UID,
+      {
+        clientId,
+        text: text || undefined,
+        fileId,
+        ...(hasZbs ? { kind: 'zbs', payload: b.zbs } : {}),
+      },
+      textLinks.links,
+      cfg.linkAllow,
+    );
     if (created) {
       toRoom(roomId, { t: 'tin', message });
       roomChanged(roomId);

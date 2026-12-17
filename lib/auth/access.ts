@@ -194,6 +194,7 @@ export const MENTOR_APP_GET = [
   '/api/app/ca-nhan',
   '/api/app/khach-tim',
   '/api/app/khach-the',
+  '/api/app/khach-chi-tiet',
   '/api/app/don-the',
   '/api/app/don-chi-tiet',
   '/api/app/khach-goi',

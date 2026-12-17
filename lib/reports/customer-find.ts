@@ -1,10 +1,12 @@
 // Một đường tìm khách & đơn hàng duy nhất (E3.4 + Z15 + E2.1): dùng chung cho ghi cuộc gọi CSKH, app iPhone và Thẻ Khách / Thẻ Đơn trong Chat.
 // Không tạo chỉ mục rộng mới trên raw_pos_orders; luôn lọc theo allowedPos + phân quyền 5 cấp bậc; SĐT trả ra luôn che giữa (098•••4321).
 import { allowedPos, isOwner, NO_POS } from '@/lib/auth/access';
-import { openPhoneRef, phoneRef } from '@/lib/auth/phone-privacy';
+import { openPhoneRef, phoneRef, redactPhones, seesFullPhone } from '@/lib/auth/phone-privacy';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { rawJsonJoin, rawJsonOf } from '@/lib/pancake/raw-json';
-import { formatCustomerAuditInfo } from '@/lib/reports/call-access';
+import { formatCustomerAuditInfo, resolveCustomerDialAccess, resolveEffectiveHolderPosUserId } from '@/lib/reports/call-access';
+import { customerDetail } from '@/lib/reports/customer-report';
+import { customerAuditTarget } from '@/lib/reports/customer-timeline';
 import { canAccessOrder, maskMiddlePhone, ownPosUserIds, type OrderRowCore, type OrderViewer } from '@/lib/reports/order-access';
 import { POS } from '@/lib/shared/report-model';
 import { addDays, todayVn, vnDayStartUtc } from '@/lib/shared/report-time';
@@ -102,6 +104,18 @@ export function resetCustomerFindRateForTest() {
 const ph = (list: readonly string[]) => list.map(() => '?').join(',');
 const posNameOf = (id: string) => POS.find((p) => p.id === id)?.name ?? id;
 
+/**
+ * N2 (17/12/2026): Chỉ nhận diện là mã vận đơn khi chuỗi là 1 token không khoảng trắng dài 6–32 ký tự,
+ * chỉ gồm `[A-Z0-9_-]`, và BẮT BUỘC có CẢ chữ cái ASCII `[A-Z]` LẪN chữ số `[0-9]`.
+ * Chuỗi toàn chữ (ví dụ tên không dấu viết liền `nguyenvanthao`) hoặc toàn số (`0901234567`) đều trả `false`.
+ */
+export function isTrackingCodeCandidateQuery(rawQuery: string): boolean {
+  const q = rawQuery.trim();
+  if (!q || /\s/.test(q)) return false;
+  const upper = q.toUpperCase();
+  return /^[A-Z0-9_-]{6,32}$/.test(upper) && /[A-Z]/.test(upper) && /[0-9]/.test(upper);
+}
+
 /** Kiểm tra người dùng có quyền xem khách (posId, phone, assignedUserId) theo 5 cấp bậc không. */
 export async function canAccessCustomer(
   db: D1Database,
@@ -114,13 +128,18 @@ export async function canAccessCustomer(
   if (!validPos.includes(posId)) return false;
   if (isOwner(user) || user.role === 'director') return true;
 
+  const effectiveAssigned = await resolveEffectiveHolderPosUserId(db, posId, {
+    phone,
+    defaultAssignedUserId: assignedUserId,
+  });
+
   if (user.role === 'lead') {
     const dept = user.teamScope ? user.teamScope.dept : user.team;
     if (dept === 'all') return true;
     const sub = teamSubquery(dept, false);
     if (!sub) return true;
-    if (assignedUserId) {
-      const okAssigned = await db.prepare(`SELECT 1 AS ok WHERE ? IN ${sub}`).bind(assignedUserId).first();
+    if (effectiveAssigned) {
+      const okAssigned = await db.prepare(`SELECT 1 AS ok WHERE ? IN ${sub}`).bind(effectiveAssigned).first();
       if (okAssigned) return true;
     }
     const okSeller = await db
@@ -139,13 +158,20 @@ export async function canAccessCustomer(
     ? [...new Set([...(await staffScope(db, user)), ...(await ownPosUserIds(db, user))])]
     : await ownPosUserIds(db, user);
   if (!scopedIds.length) return false;
-  if (assignedUserId && scopedIds.includes(assignedUserId)) return true;
+  if (effectiveAssigned && scopedIds.includes(effectiveAssigned)) return true;
 
-  const byCust = await db
-    .prepare(`SELECT 1 AS ok FROM pos_customers WHERE pos_id=? AND phone=? AND assigned_user_id IN (${ph(scopedIds)}) LIMIT 1`)
-    .bind(posId, phone, ...scopedIds)
-    .first();
-  if (byCust) return true;
+  const custRow = await db
+    .prepare('SELECT customer_id,assigned_user_id FROM pos_customers WHERE pos_id=? AND phone=? LIMIT 1')
+    .bind(posId, phone)
+    .first<{ customer_id: string | null; assigned_user_id: string | null }>();
+  if (custRow) {
+    const holder = await resolveEffectiveHolderPosUserId(db, posId, {
+      customerId: custRow.customer_id,
+      phone,
+      defaultAssignedUserId: custRow.assigned_user_id,
+    });
+    if (holder && scopedIds.includes(holder)) return true;
+  }
 
   const byOrder = await db
     .prepare(
@@ -330,15 +356,13 @@ export async function findCustomersAndOrders(
     }
   }
 
-  // 3b. Tra theo mã vận đơn (partner.extend_code trên Pancake, M5 17/12/2026):
-  // CHỈ bật khi chuỗi là 1 token không khoảng trắng, CÓ CHỮ CÁI ASCII (`/[A-Z]/`), và các bước 1–3 KHÔNG ra kết quả nào.
-  // Quét theo cửa sổ 30 ngày trước rồi mới mở tới 120 ngày, kèm trần thời gian `budgetMs` để không bao giờ giữ D1 lâu.
+  // 3b. Tra theo mã vận đơn (partner.extend_code trên Pancake, M5 + N2 17/12/2026):
+  // CHỈ bật khi chuỗi có CẢ chữ cái ASCII `[A-Z]` LẪN chữ số `[0-9]` (`isTrackingCodeCandidateQuery`),
+  // và các bước 1–3 KHÔNG ra kết quả nào. Gõ tên không dấu viết liền ("nguyenvanthao") hoặc SĐT ("090888") không bao giờ chạy câu này.
   const trackingToken = q.toUpperCase();
   const isTrackingCandidate =
     !onlyDigits
-    && !/\s/.test(q)
-    && /[A-Z]/.test(trackingToken)
-    && /^[A-Z0-9_-]{6,32}$/.test(trackingToken)
+    && isTrackingCodeCandidateQuery(q)
     && custMap.size === 0
     && orderMap.size === 0;
 
@@ -498,14 +522,37 @@ export async function loadAppCustomerCard(
   }
   const posName = posNameOf(posId);
 
+  // N6: Kiểm POS trước tiên; ngoài phạm vi POS thì dừng ngay trước khi đọc bảng khách.
+  const validPos = allowedPos(user).filter((id) => id !== NO_POS);
+  if (!validPos.includes(posId)) {
+    const auditInfo = formatCustomerAuditInfo(posId, null, opened.phone);
+    return {
+      status: 403,
+      auditTarget: auditInfo.target,
+      auditDetailToken: `${auditInfo.detailToken} ly_do=outside_pos`,
+      body: {
+        authorized: false,
+        posId,
+        posName,
+        message: 'Bạn không có quyền xem khách POS này',
+      },
+    };
+  }
+
   const cust = await db
     .prepare('SELECT customer_id,name,assigned_user_id,order_count,purchased_amount,last_order_at FROM pos_customers WHERE pos_id=? AND phone=? LIMIT 1')
     .bind(posId, opened.phone)
     .first<{ customer_id: string | null; name: string; assigned_user_id: string | null; order_count: number; purchased_amount: number; last_order_at: string | null }>();
 
+  const effectiveHolderId = await resolveEffectiveHolderPosUserId(db, posId, {
+    customerId: cust?.customer_id,
+    phone: opened.phone,
+    defaultAssignedUserId: cust?.assigned_user_id,
+  });
+
   const auditInfo = formatCustomerAuditInfo(posId, cust?.customer_id, opened.phone);
 
-  const allowed = await canAccessCustomer(db, user, posId, opened.phone, cust?.assigned_user_id);
+  const allowed = await canAccessCustomer(db, user, posId, opened.phone, effectiveHolderId);
   if (!allowed) {
     return {
       status: 403,
@@ -530,10 +577,10 @@ export async function loadAppCustomerCard(
   }
 
   let assignedName: string | null = null;
-  if (cust?.assigned_user_id) {
+  if (effectiveHolderId) {
     const u = await db
       .prepare("SELECT MAX(name) AS name FROM pos_users WHERE user_id=? AND name<>''")
-      .bind(cust.assigned_user_id)
+      .bind(effectiveHolderId)
       .first<{ name: string | null }>();
     assignedName = u?.name ?? null;
   }
@@ -603,4 +650,109 @@ export async function loadCustomerCallLogsIfAvailable(db: D1Database, posId: str
     .all<{ id: string; user_id: string; outcome: string; kenh?: string; content: string | null; created_at: string }>()
     .catch(() => ({ results: [] }));
   return { available: true, items: rows.results };
+}
+
+/**
+ * N3 + N4 + N5 + N6 (17/12/2026): Đường riêng `/api/app/khach-chi-tiet` dành cho app iPhone và Thẻ Khách trong Chat.
+ * - Tách hẳn khỏi `/api/reports/customers/detail` và `/api/reports/customer-detail` của web (0 tham số rẽ nhánh trên route web).
+ * - N6: Kiểm `allowedPos(user)` ĐẦU TIÊN — nếu ngoài phạm vi POS thì dừng ngay (0 câu SQL kiểm quyền gọi hay tải hồ sơ).
+ * - Kiểm 5 cấp bậc (`canAccessCustomer`), che toàn bộ SĐT trên mặt trang, trả cờ quyền Gọi S16, và chỉ ghi đúng 1 dòng nhật ký.
+ */
+export async function loadAppCustomerDetail(
+  db: D1Database,
+  user: OrderViewer & { displayName?: string },
+  params: { ref?: string | null; posId?: string | null; phone?: string | null; sourceLabel?: 'app' | 'chat' },
+): Promise<
+  | { status: 400; body: { error: string } }
+  | {
+      status: 403;
+      body: { error: string };
+      auditAction: 'customer.denied';
+      auditTarget: string;
+      auditDetail: string;
+    }
+  | {
+      status: 200;
+      body: Record<string, unknown>;
+      auditAction: 'customer.view';
+      auditTarget: string;
+      auditDetail: string;
+    }
+> {
+  const sourceLabel = params.sourceLabel === 'chat' ? 'chat' : 'app';
+  let posId = (params.posId ?? '').trim();
+  let phone = seesFullPhone(user.role) ? (params.phone ?? '').trim() : '';
+  const ref = (params.ref ?? '').trim();
+  if (ref) {
+    const opened = await openPhoneRef(ref);
+    if (!opened) return { status: 400, body: { error: 'Mã khách không hợp lệ.' } };
+    posId = opened.posId.split(',')[0] ?? '';
+    phone = opened.phone;
+  }
+  if (!POS.some((x) => x.id === posId) || !phone) {
+    return { status: 400, body: { error: 'Thiếu POS hoặc SĐT.' } };
+  }
+
+  // N6: Kiểm POS trước tiên; ngoài phạm vi POS thì dừng ngay, KHÔNG gọi resolveCustomerDialAccess hay canAccessCustomer.
+  const validPos = allowedPos(user).filter((id) => id !== NO_POS);
+  if (!validPos.includes(posId)) {
+    const info = formatCustomerAuditInfo(posId, null, phone);
+    return {
+      status: 403,
+      auditAction: 'customer.denied',
+      auditTarget: info.target,
+      auditDetail: `from=${sourceLabel} ${info.detailToken} ly_do=outside_pos`,
+      body: { error: 'POS này không thuộc phạm vi của bạn.' },
+    };
+  }
+
+  // Kiểm quyền 5 cấp bậc trước khi đọc hồ sơ chi tiết hoặc quyền gọi.
+  if (!(await canAccessCustomer(db, user, posId, phone))) {
+    const cust = await db
+      .prepare('SELECT customer_id FROM pos_customers WHERE pos_id=? AND phone=? LIMIT 1')
+      .bind(posId, phone)
+      .first<{ customer_id: string | null }>()
+      .catch(() => null);
+    const info = formatCustomerAuditInfo(posId, cust?.customer_id, phone);
+    return {
+      status: 403,
+      auditAction: 'customer.denied',
+      auditTarget: info.target,
+      auditDetail: `from=${sourceLabel} ${info.detailToken} ly_do=outside_tier_scope`,
+      body: { error: 'Bạn không có quyền xem khách POS này.' },
+    };
+  }
+
+  const [dialAccess, detail, callLogs, target] = await Promise.all([
+    resolveCustomerDialAccess(db, user, { posId, phone }),
+    customerDetail(posId, phone),
+    loadCustomerCallLogsIfAvailable(db, posId, phone),
+    customerAuditTarget(phone, [posId]),
+  ]);
+
+  const redacted = await redactPhones({
+    ...detail,
+    callLogsAvailable: callLogs.available,
+    calls: callLogs.items,
+  });
+
+  return {
+    status: 200,
+    auditAction: 'customer.view',
+    auditTarget: target,
+    auditDetail: `from=${sourceLabel} ${dialAccess.auditDetailToken}`,
+    body: {
+      ...redacted,
+      phone: dialAccess.maskedPhone,
+      maskedPhone: dialAccess.maskedPhone,
+      phoneRef: dialAccess.phone ? await phoneRef(posId, dialAccess.phone) : null,
+      customerId: dialAccess.customerId,
+      canDial: dialAccess.canDial && !!dialAccess.phone,
+      holderCode: dialAccess.holderCode,
+      holderName: dialAccess.holderName,
+      goiCapQuyenEnabled: dialAccess.goiCapQuyenEnabled,
+      canManageCallGrant: dialAccess.canManageCallGrant,
+      grantedUntil: dialAccess.grantedUntil,
+    },
+  };
 }
