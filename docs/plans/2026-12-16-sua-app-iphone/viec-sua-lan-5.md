@@ -48,8 +48,24 @@ Phụ thuộc M1. Bản thiết kế M1 (`docs/ban-giao-lan-4/thiet-ke-m1-call-l
 **C2. S15: `/api/demo-app` chưa có trên web thật.**
 Phần máy chủ ở nhánh `claude/demo-cho-app` đang chờ lên web, không phải lỗi của bên làm app. Giữ nguyên, không sửa.
 
-**C3. Q8: 11 lỗi nhẹ chưa làm.**
-Làm trong lần 5 theo danh sách Q8 ở viec-sua-lan-4.md.
+**C3. Q8: 11 lỗi nhẹ chưa làm.** Lần 4 chưa có danh sách chi tiết, đây là danh sách đủ (số thứ tự theo báo cáo kiểm lần 3, dùng số ảo).
+Sửa gộp 1 lần trong bản lần 5, cùng A, B, D, E.
+
+| # | Màn | Chỗ chưa ổn | Cần sửa thành |
+|---|---|---|---|
+| 5 | Số ảo · giờ | Cuộc gọi 18:37, 20:33, 21:44 và tin chat 09:53, 10:01 ghi "hôm nay" trong khi đồng hồ máy mới 09:41. | Đã đạt ở Q4 lần 4: chỉ kiểm lại, không hỏng lại. |
+| 6 | Hồ sơ khách | Nhật ký gọi gắn thẻ "Nghe máy" nhưng ghi chú lại là "Máy bận". | Thẻ kết quả và ghi chú phải khớp nhau. Số ảo sửa cho đúng, và kết quả lấy từ cùng một trường. |
+| 7 | Hồ sơ khách | Địa chỉ lặp tỉnh, ví dụ "…, Đồng Tháp, Đồng Tháp". Lỗi này có từ lần 2. | Bỏ phần trùng: tỉnh hoặc huyện đã có ở cuối thì không nối thêm. |
+| 8 | Tìm kiếm | Khách Mẫu Đồng Tháp 01: kết quả tìm ghi "2 đơn", hồ sơ ghi Đơn tạo 3. | Hai chỗ dùng cùng một cách đếm. Ghi rõ là "đơn tạo" hay "đơn thành công". |
+| 9 | Chat | Thẻ khách ghi "1 ngày trước" trong khi đơn gần nhất là 08:10 hôm nay. | Tính từ thời điểm đơn gần nhất thật: "Hôm nay 08:10". |
+| 10 | Chat | Thẻ đơn #MT90101 ghi "Đã nhận" mà lời dẫn nói "thẻ đơn chờ xuất kho". Dòng xem trước ở danh sách chat lại ghi "Đã xác nhận". Lỗi này có từ lần 2. | Một trạng thái duy nhất, lấy từ đơn. Lời dẫn và dòng xem trước dùng đúng trạng thái đó. |
+| 11 | Chat | Ảnh "Báo cáo nhanh ca sáng 148,6 tr · 312 đơn đã xác nhận" là ảnh vẽ sẵn, không khớp số Tổng quan. | Làm cùng A1: số lấy từ máy chủ, hoặc bỏ ảnh mẫu. |
+| 12 | Ghi cuộc gọi | Ghi xong, khách vẫn nằm ở "Hẹn gọi lại 14:30". Thẻ ghi "Cuộc gọi hôm nay" trong khi đang lọc Tháng này. | Ghi xong thì khách rời khỏi danh sách hẹn (hoặc đánh dấu đã gọi). Tên thẻ đi theo kỳ đang lọc. |
+| 13 | Ghi cuộc gọi | Khách Mẫu Trà Vinh 12: đơn gần nhất 1,31 tr ở kết quả tìm, 1,94 tr ở "Khách vừa gọi". | Hai chỗ lấy cùng một đơn gần nhất. |
+| 14 | Xếp hạng Marketer | Khối "Xếp hạng marketer" thứ hai còn lặp bên dưới (có từ lần 2). Dòng cuối ghi "Tổng đơn duy nhất: 9,17 tr": nhãn nói đơn nhưng số là tiền. | Bỏ khối lặp. Nhãn khớp số: "Tổng doanh số: 9,17 tr" hoặc hiện số đơn. |
+| 15 | CSKH · Cuộc gọi NV | Chạm vào số cuộc gọi lần đầu không mở, phải chạm lần hai mới mở. | Chạm một lần là mở. |
+
+Mỗi dòng cần ảnh TRƯỚC/SAU từ bản Release.
 
 ## D. App: lỗi mức vừa mới thấy
 
