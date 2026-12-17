@@ -15,7 +15,9 @@ Lời anh: "chỉ người nào cầm data đó mới gọi được, người k
 - Người khác xem được đơn nhưng **không bấm Gọi được**: nút mờ, dưới nút ghi "Khách do <mã NV> đang cầm". Số điện thoại luôn che giữa.
 - Máy chủ là nơi quyết định. App chỉ ẩn nút là chưa đủ: gọi thẳng đường lấy số mà không có quyền thì trả 403.
 
-### S16.2 Cấp quyền gọi
+### S16.2 Cấp quyền gọi (CHỈ LÊN PLAN, CHƯA LÀM, ẨN)
+
+> Anh Vũ 17/12 8h00: "lên plan thôi, chưa triển khai phần này, phần này ẩn... nào t bảo mở thì m hãy mở". Bên làm app KHÔNG làm mục này, không hiện nút nào của mục này, cho tới khi anh Vũ bảo mở.
 
 - Người cầm khách, hoặc cấp trên của người đó, bấm "Cho người khác gọi" trên chi tiết khách hoặc chi tiết đơn, chọn người nhận và thời hạn (hôm nay, 7 ngày, tới khi thu lại).
 - Người được cấp: nút Gọi sáng lên với đúng khách đó, thấy số đầy đủ trong thời hạn. Hết hạn tự mất.
@@ -35,7 +37,7 @@ Mỗi lần gọi, cấp quyền, thu lại, chuyển số đều ghi: ai, lúc 
 ### Cách kiểm
 
 1. Tài khoản A cầm khách, B cùng team không cầm. B mở đơn: nút Gọi mờ, số che. Gọi thẳng đường lấy số bằng tài khoản B: 403.
-2. A cấp quyền cho B "hôm nay": B gọi được. Sang ngày sau: B lại mờ.
+2. Không có nút "Cho người khác gọi" ở đâu cả (S16.2 đang ẩn).
 3. Leader của A mở đơn: gọi được. Không có nút "Chuyển khách" ở đâu cả (S16.3 đang ẩn).
 4. Nhật ký có đủ các dòng tương ứng.
 5. Ảnh trước và sau cho từng bước.
