@@ -99,7 +99,7 @@ Bản nộp: máy chủ `codex/server-ios-lan-2` (`fb5f7a35`), app `codex/ios-ap
 - Phần máy chủ (Đầu não đọc code + chạy test của nhánh, 6/6 đạt): CHƯA ĐẠT, 7 điểm phải sửa (M1–M7), bản chi tiết giữ ngoài repo.
 - Mục A (ghi cuộc gọi lưu lên web): bên ngoài ghi Đạt, thực tế nhánh máy chủ chưa có phần lưu, app chỉ giữ trong máy. Chưa đạt.
 - S4 (`subStatus`): app đã đọc được số. Đạt theo code, chờ kiểm trên máy.
-- Phần app: tổ iOS đang đi từng dòng, kết quả ghi tiếp ở đây.
+- Phần app (tổ iOS, máy ảo, số ảo, `a300e17a`): 41 dòng, 30 Đạt, 5 Chưa đạt, 6 không kiểm được. Build 0 lỗi 0 cảnh báo. Đạt lại: S8, S14, lọc 1 POS (trừ nhãn chi phí quảng cáo). Chưa đạt: A ghi cuộc gọi (mất khi mở lại app), S15 (số Demo chưa lấy từ web, 4 chỗ lệch số), S7.3 (tên còn cắt), C (lệch số), C3 (còn email mẫu). Ngoài sổ 7 lỗi: thiếu nút quay lại ở danh sách cuộc gọi, mất mạng hiện số 0, chỉ tìm trong POS đang lọc, chạm lần đầu không lên bàn phím, nút thẻ đổi bộ lọc cả app, chip % còn cắt.
 
 - S16 (anh 17/12 7h56, plan-lan-3.md): nút Gọi chỉ người cầm khách bấm được; người khác phải được cấp quyền gọi hoặc được chuyển số mới gọi / thấy số đầy đủ. Bản lần 2 đang cho ai xem được đơn cũng gọi: Chưa đạt.
 - S17 (anh 17/12 8h02, plan-lan-3.md): mọi hoạt động chạm tới số khách, đơn hàng đều ghi nhật ký (mở đơn, mở khách, gọi, tìm, xem cuộc gọi, gửi thẻ, xuất danh sách). Bản lần 2 mới ghi một phần: Chưa đạt.
