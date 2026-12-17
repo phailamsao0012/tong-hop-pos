@@ -114,17 +114,35 @@ Tab KỊCH BẢN có:
 | Ngày 4 | Bài test 30 câu, chấm tự động, hiện điểm và câu sai kèm giải thích |
 | Trang quản lý | Ai đang học tới đâu, điểm thi, ai trượt; tải danh sách |
 
-**Bảo mật:** chỉ người được cấp mới vào được; nội dung không cho tải xuống hàng loạt.
+**Chia 2 bộ phận (đã chốt 17/12):** **Sale** và **CSKH** học 2 lộ trình riêng.
+- Ngày 1 (sản phẩm): chung cho cả 2 bộ phận.
+- Ngày 2 (kịch bản): Sale học tab SALE MYCOS (gọi khách mới, chốt đơn). CSKH học tab KỊCH BẢN + CSKH MYCOS (hướng dẫn sau mua, chăm sóc, bán thêm).
+- Ngày 3 (chương trình bán hàng): Sale học combo chào khách mới. CSKH học bảng GIÁ CSKH LỢN / GÀ.
+- Ngày 4 (bài test): 2 đề riêng, mỗi đề 30 câu, phần sản phẩm dùng chung ngân hàng câu hỏi.
+
+**Vào web (đã chốt 17/12):** học viên nhập **Họ tên + Mã nhân viên + Chức vụ**. Web đào tạo hỏi web tổng xem 3 thông tin này có khớp **hồ sơ nhân sự** không:
+- Khớp và người đó đang làm việc → vào được, tự xếp vào lộ trình Sale hoặc CSKH theo bộ phận trong hồ sơ.
+- Không khớp → báo "Thông tin chưa khớp hồ sơ nhân sự, liên hệ HR", không cho vào.
+- Người đã nghỉ việc → không vào được.
+- Web tổng chỉ trả lời "khớp / không khớp + bộ phận", không gửi hồ sơ, số điện thoại hay lương sang web đào tạo.
+- Nhân viên mới phải được HR tạo hồ sơ trên web trước thì mới học được.
+- Họ tên so khớp không phân biệt hoa thường, có dấu hay không dấu, thừa dấu cách.
+
+**Bảo mật:** chỉ người khớp hồ sơ mới vào được; nội dung không cho tải xuống hàng loạt; mỗi lần vào và mỗi bài thi đều ghi nhật ký.
 
 **Thời gian làm (ước):** khoảng 3–4 ngày làm việc sau khi sếp chốt mục 6 và tài liệu đã sửa mục 3.
 
 ---
 
-## 6. Câu hỏi cần sếp chốt
+## 6. Đã chốt và còn chờ sếp
 
-1. **Ai học?** Chỉ nhân viên mới, hay cả nhân viên cũ học lại? Chỉ Sale/CSKH Thú y, hay cả bộ phận khác?
-2. **Đăng nhập thế nào?** (a) dùng tài khoản web tổng sẵn có; (b) link riêng + mã mỗi người; (c) số điện thoại + mã gửi qua Zalo.
-3. **Thi trượt thì sao?** Điểm đậu bao nhiêu (đề xuất 80%)? Được thi lại mấy lần, cách nhau bao lâu?
-4. **Ai duyệt chuyên môn?** Người nào sửa và ký duyệt liều, ngưng thuốc, câu tư vấn ở mục 3 trước khi đưa lên?
-5. **Có tính vào lương/thử việc không?** Kết quả thi có báo về quản lý hay chỉ để học viên tự xem?
-6. **Tab KỊCH BẢN VÔ GẠO** (sản phẩm lúa) có đưa vào đào tạo này không, hay là khoá riêng?
+**Đã chốt (17/12):**
+- Chia 2 bộ phận Sale và CSKH, mỗi bộ phận một lộ trình.
+- Vào web bằng Họ tên + Mã NV + Chức vụ, phải khớp hồ sơ nhân sự trên web tổng.
+
+**Còn chờ sếp:**
+1. **Ai học?** Chỉ nhân viên mới, hay cả nhân viên cũ học lại?
+2. **Thi trượt thì sao?** Điểm đậu bao nhiêu (đề xuất 80%)? Được thi lại mấy lần, cách nhau bao lâu?
+3. **Ai duyệt chuyên môn?** Người nào sửa và ký duyệt liều, ngưng thuốc, câu tư vấn ở mục 3 trước khi đưa lên?
+4. **Kết quả thi báo cho ai?** Chỉ học viên xem, hay báo leader / quản lý / HR? Có tính vào thử việc không?
+5. **Tab KỊCH BẢN VÔ GẠO** (sản phẩm lúa) có đưa vào đào tạo này không, hay là khoá riêng?
