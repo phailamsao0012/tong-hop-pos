@@ -11,10 +11,10 @@ import {
   type MucBaiHoc,
 } from './noi-dung';
 import {
+  coQuyenQuanLy,
   dinhDangGioVn,
   docCauHinh,
   gioHienTaiMs,
-  laQuanLy,
   type ChuDeCauHoi,
   type Env,
   type HocVien,
@@ -151,8 +151,13 @@ export async function tinhTrangThai5Ngay(
           ? 100
           : 0;
 
-    const khoa =
-      n === 1 ? false : ch.moKhoaTheoNgay ? !ds[n - 2].xong : false;
+    const khoa = hocVien.laAdmin
+      ? false
+      : n === 1
+        ? false
+        : ch.moKhoaTheoNgay
+          ? !ds[n - 2].xong
+          : false;
 
     ds.push({
       ngay: n,
@@ -165,7 +170,7 @@ export async function tinhTrangThai5Ngay(
     });
   }
 
-  const khoaNgay5 = ch.moKhoaTheoNgay ? !ds[3].xong : false;
+  const khoaNgay5 = hocVien.laAdmin ? false : ch.moKhoaTheoNgay ? !ds[3].xong : false;
   ds.push({
     ngay: 5,
     xong: daDatThi,
@@ -560,7 +565,9 @@ export async function thongTinTruocThi(
   for (const b of res.results) {
     if (!b.nop_luc) {
       if (nowMs <= Date.parse(b.het_han) + GIA_HAN_NOP_MUON_MS) {
-        dangLamId = b.id;
+        if (!hocVien.laAdmin || b.bo_phan === hocVien.boPhan) {
+          dangLamId = dangLamId ?? b.id;
+        }
       } else {
         await chamVaLuuBaiThi(env, b, b.het_han, layIp(req), true);
         const daCham = await env.DB.prepare('SELECT * FROM bai_thi WHERE id = ?')
@@ -576,10 +583,14 @@ export async function thongTinTruocThi(
   daNop.sort((a, b) => (b.nop_luc ?? '').localeCompare(a.nop_luc ?? ''));
   const daDat = daNop.some((x) => Number(x.dat) === 1);
   const soLanDaThi = daNop.length;
-  const soLanConLai = daDat ? 0 : Math.max(0, ch.soLanThi - soLanDaThi);
+  const soLanConLai = hocVien.laAdmin
+    ? ch.soLanThi
+    : daDat
+      ? 0
+      : Math.max(0, ch.soLanThi - soLanDaThi);
 
   let thiLaiLuc: string | null = null;
-  if (!daDat && soLanConLai > 0 && daNop.length > 0 && daNop[0].nop_luc) {
+  if (!hocVien.laAdmin && !daDat && soLanConLai > 0 && daNop.length > 0 && daNop[0].nop_luc) {
     const moc = Date.parse(daNop[0].nop_luc) + ch.choThiLaiGio * 3_600_000;
     if (nowMs < moc) thiLaiLuc = new Date(moc).toISOString();
   }
@@ -618,11 +629,11 @@ export async function batDauHoacTiepTucThi(
     return { status: 403, body: { error: 'Học xong Ngày 1–4 trước khi bắt đầu thi.' } };
   }
 
-  // Kiểm bài đang làm (một người chỉ có 1 bài đang làm).
+  // Kiểm bài đang làm (một người chỉ có 1 bài đang làm theo bộ phận hiện tại).
   const dangLam = await env.DB.prepare(
-    'SELECT * FROM bai_thi WHERE ma_nv = ? AND nop_luc IS NULL ORDER BY bat_dau DESC LIMIT 1',
+    'SELECT * FROM bai_thi WHERE ma_nv = ? AND bo_phan = ? AND nop_luc IS NULL ORDER BY bat_dau DESC LIMIT 1',
   )
-    .bind(hocVien.maNv)
+    .bind(hocVien.maNv, hocVien.boPhan)
     .first<BaiThiRow>();
 
   if (dangLam) {
@@ -647,35 +658,37 @@ export async function batDauHoacTiepTucThi(
     await chamVaLuuBaiThi(env, dangLam, dangLam.het_han, ip, true);
   }
 
-  const daNopRes = await env.DB.prepare(
-    'SELECT * FROM bai_thi WHERE ma_nv = ? AND nop_luc IS NOT NULL ORDER BY nop_luc DESC',
-  )
-    .bind(hocVien.maNv)
-    .all<BaiThiRow>();
-  const daNop = daNopRes.results;
+  if (!hocVien.laAdmin) {
+    const daNopRes = await env.DB.prepare(
+      'SELECT * FROM bai_thi WHERE ma_nv = ? AND nop_luc IS NOT NULL ORDER BY nop_luc DESC',
+    )
+      .bind(hocVien.maNv)
+      .all<BaiThiRow>();
+    const daNop = daNopRes.results;
 
-  if (daNop.some((x) => Number(x.dat) === 1)) {
-    return { status: 409, body: { error: 'Bạn đã đạt bài thi cuối khoá, không cần thi lại.' } };
-  }
+    if (daNop.some((x) => Number(x.dat) === 1)) {
+      return { status: 409, body: { error: 'Bạn đã đạt bài thi cuối khoá, không cần thi lại.' } };
+    }
 
-  if (daNop.length >= ch.soLanThi) {
-    return {
-      status: 409,
-      body: { error: `Bạn đã dùng hết ${ch.soLanThi} lần thi. Vui lòng liên hệ quản lý để được hỗ trợ.` },
-    };
-  }
-
-  if (daNop.length > 0 && daNop[0].nop_luc) {
-    const thiLaiMs = Date.parse(daNop[0].nop_luc) + ch.choThiLaiGio * 3_600_000;
-    if (nowMs < thiLaiMs) {
-      const thiLaiLuc = new Date(thiLaiMs).toISOString();
+    if (daNop.length >= ch.soLanThi) {
       return {
         status: 409,
-        body: {
-          error: `Cần chờ đủ ${ch.choThiLaiGio} giờ giữa hai lần thi. Bạn được thi lại lúc ${dinhDangGioVn(thiLaiLuc)}.`,
-          thiLaiLuc,
-        },
+        body: { error: `Bạn đã dùng hết ${ch.soLanThi} lần thi. Vui lòng liên hệ quản lý để được hỗ trợ.` },
       };
+    }
+
+    if (daNop.length > 0 && daNop[0].nop_luc) {
+      const thiLaiMs = Date.parse(daNop[0].nop_luc) + ch.choThiLaiGio * 3_600_000;
+      if (nowMs < thiLaiMs) {
+        const thiLaiLuc = new Date(thiLaiMs).toISOString();
+        return {
+          status: 409,
+          body: {
+            error: `Cần chờ đủ ${ch.choThiLaiGio} giờ giữa hai lần thi. Bạn được thi lại lúc ${dinhDangGioVn(thiLaiLuc)}.`,
+            thiLaiLuc,
+          },
+        };
+      }
     }
   }
 
@@ -923,7 +936,7 @@ export async function xemKetQuaBaiThi(
   if (!bai) {
     return { status: 404, body: { error: 'Không tìm thấy bài thi.' } };
   }
-  if (bai.ma_nv !== hocVien.maNv && !laQuanLy(env, hocVien.maNv)) {
+  if (bai.ma_nv !== hocVien.maNv && !coQuyenQuanLy(env, hocVien)) {
     return { status: 403, body: { error: 'Bạn không có quyền xem kết quả bài thi này.' } };
   }
   if (!bai.nop_luc) {

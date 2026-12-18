@@ -1,12 +1,15 @@
 // Kiểu dữ liệu, cấu hình biến môi trường và đồng hồ thử cho web đào tạo Thú y 5 ngày.
 export type BoPhan = 'sale' | 'cskh';
 
+export const MA_NV_ADMIN = 'ADMIN';
+
 export interface Env {
   DB: D1Database;
   WEB_TONG_URL?: string;
   DAO_TAO_KEY?: string;
   SHEET_KEY?: string;
   SESSION_SECRET?: string;
+  ADMIN_MAT_KHAU?: string;
   SO_CAU_THI?: string;
   TI_LE_CAU?: string;
   DIEM_DAT?: string;
@@ -36,7 +39,11 @@ export type MaViecNhatKy =
   | 'tu_choi_sheet'
   | 'quan_ly_xem'
   | 'quan_ly_tai_csv'
-  | 'quan_ly_doi_ban';
+  | 'quan_ly_doi_ban'
+  | 'quan_tri_dang_nhap'
+  | 'quan_tri_sai_mat_khau'
+  | 'quan_tri_doi_vai'
+  | 'quan_tri_xoa_thu';
 
 export type ChuDeCauHoi = 'Sản phẩm' | 'Kịch bản' | 'Chương trình' | 'Pancake';
 
@@ -64,6 +71,7 @@ export interface HocVien {
   lanDau: string;
   lanCuoi: string;
   xacMinhLuc: string;
+  laAdmin?: boolean;
 }
 
 /** Bỏ dấu tiếng Việt, chữ thường, gộp khoảng trắng. */
@@ -147,6 +155,10 @@ export function docCauHinh(env: Env): CauHinhDaoTao {
 
 export function laQuanLy(env: Env, maNv: string): boolean {
   return docCauHinh(env).quanLyMaNv.has(maNv.replace(/\s+/g, '').toUpperCase());
+}
+
+export function coQuyenQuanLy(env: Env, hocVien: HocVien): boolean {
+  return Boolean(hocVien.laAdmin) || laQuanLy(env, hocVien.maNv);
 }
 
 /** Đồng hồ của web đào tạo: chỉ nhận X-Gio-Thu khi CHE_DO_THU=1 (ca B31). */

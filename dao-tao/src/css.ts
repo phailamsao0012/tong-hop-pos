@@ -130,6 +130,62 @@ img {
   overflow-wrap: anywhere;
 }
 
+/* Thanh chế độ xem thử Admin (V2.2) */
+.thanh-vai-admin {
+  background: var(--xanh-nen);
+  border-bottom: 1px solid var(--xanh-vien);
+  width: 100%;
+}
+.thanh-vai-trong {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cum-vai {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.nhan-vai {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--xanh-dam);
+}
+.nhom-nut-vai {
+  display: inline-flex;
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--xanh-vien);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.nut-chon-vai {
+  border: none;
+  background: transparent;
+  color: var(--chu);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  min-height: 32px;
+}
+.nut-chon-vai:hover:not(:disabled) {
+  background: var(--xam-nen);
+}
+.nut-chon-vai.vai-kich-hoat {
+  background: var(--xanh);
+  color: #fff;
+}
+
 /* Khung nội dung */
 .khung-chinh {
   max-width: 1120px;

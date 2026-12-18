@@ -36,6 +36,13 @@ export function soAnToan(a: string | undefined | null, b: string | undefined | n
   return s1.length === s2.length && timingSafeEqual(h1, h2);
 }
 
+/** Băm SHA-256 hai bên rồi so sánh hằng thời gian (không so chuỗi hay độ dài trực tiếp). */
+export function soMatKhauHangThoiGian(nhap: string, biMat: string): boolean {
+  const h1 = createHash('sha256').update(nhap, 'utf8').digest();
+  const h2 = createHash('sha256').update(biMat, 'utf8').digest();
+  return timingSafeEqual(h1, h2);
+}
+
 export interface KetQuaWebTong {
   ok: boolean;
   status: number;

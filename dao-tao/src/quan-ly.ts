@@ -1,5 +1,5 @@
 // Dữ liệu trang Quản lý (/quan-ly và /api/quan-ly/*): bảng học viên, câu hỏi lỗi, nhật ký, xuất CSV (mục 5.5, 5.7, 5.8).
-import { docCauHinh, type BoPhan, type Env } from './types';
+import { MA_NV_ADMIN, docCauHinh, type BoPhan, type Env } from './types';
 import {
   docMucTheoNgay,
   docNganHangCauHoi,
@@ -37,17 +37,17 @@ export async function layBangHocVienQuanLy(env: Env): Promise<DongHocVienQuanLy[
 
   const [hvRes, tdRes, onRes, btRes] = await env.DB.batch([
     env.DB.prepare(
-      'SELECT ma_nv, ho_ten, chuc_vu, bo_phan, lan_cuoi FROM hoc_vien ORDER BY lan_cuoi DESC',
-    ),
+      'SELECT ma_nv, ho_ten, chuc_vu, bo_phan, lan_cuoi FROM hoc_vien WHERE ma_nv != ? ORDER BY lan_cuoi DESC',
+    ).bind(MA_NV_ADMIN),
     env.DB.prepare(
-      'SELECT ma_nv, ngay, COUNT(*) AS so_xem FROM tien_do GROUP BY ma_nv, ngay',
-    ),
+      'SELECT ma_nv, ngay, COUNT(*) AS so_xem FROM tien_do WHERE ma_nv != ? GROUP BY ma_nv, ngay',
+    ).bind(MA_NV_ADMIN),
     env.DB.prepare(
-      'SELECT ma_nv, ngay, MAX(dung) AS max_dung, MAX(tong) AS max_tong FROM on_nhanh WHERE da_nop = 1 GROUP BY ma_nv, ngay',
-    ),
+      'SELECT ma_nv, ngay, MAX(dung) AS max_dung, MAX(tong) AS max_tong FROM on_nhanh WHERE da_nop = 1 AND ma_nv != ? GROUP BY ma_nv, ngay',
+    ).bind(MA_NV_ADMIN),
     env.DB.prepare(
-      'SELECT id, ma_nv, so_dung, tong, dat, nop_luc FROM bai_thi WHERE nop_luc IS NOT NULL ORDER BY nop_luc DESC',
-    ),
+      'SELECT id, ma_nv, so_dung, tong, dat, nop_luc FROM bai_thi WHERE nop_luc IS NOT NULL AND ma_nv != ? ORDER BY nop_luc DESC',
+    ).bind(MA_NV_ADMIN),
   ]);
 
   const xemMap = new Map<string, number>();

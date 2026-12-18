@@ -19,7 +19,9 @@ const CAU_TAO_BANG = [
     het_luc TEXT NOT NULL,
     con_han INTEGER NOT NULL DEFAULT 1,
     ip TEXT,
-    trinh_duyet TEXT
+    trinh_duyet TEXT,
+    la_admin INTEGER NOT NULL DEFAULT 0,
+    vai_bo_phan TEXT NOT NULL DEFAULT 'sale'
   )`,
   'CREATE INDEX IF NOT EXISTS idx_phien_ma_nv ON phien (ma_nv, con_han)',
   `CREATE TABLE IF NOT EXISTS tien_do (
@@ -95,6 +97,7 @@ const CAU_TAO_BANG = [
   )`,
   'CREATE INDEX IF NOT EXISTS idx_nhat_ky_luc ON nhat_ky (luc DESC, id DESC)',
   'CREATE INDEX IF NOT EXISTS idx_nhat_ky_ma_nv ON nhat_ky (ma_nv, luc DESC, id DESC)',
+  'CREATE INDEX IF NOT EXISTS idx_nhat_ky_viec_ip_luc ON nhat_ky (viec, ip, luc DESC)',
 ];
 
 const dbDaSanSang = new WeakSet<D1Database>();
@@ -102,6 +105,18 @@ const dbDaSanSang = new WeakSet<D1Database>();
 export async function damBaoBang(db: D1Database, batBuoc = false): Promise<void> {
   if (!batBuoc && dbDaSanSang.has(db)) return;
   await db.batch(CAU_TAO_BANG.map((sql) => db.prepare(sql)));
+  const cotPhien = await db.prepare('PRAGMA table_info(phien)').all<{ name: string }>();
+  const tenCot = new Set(cotPhien.results.map((c) => c.name));
+  const boSung: D1PreparedStatement[] = [];
+  if (!tenCot.has('la_admin')) {
+    boSung.push(db.prepare('ALTER TABLE phien ADD COLUMN la_admin INTEGER NOT NULL DEFAULT 0'));
+  }
+  if (!tenCot.has('vai_bo_phan')) {
+    boSung.push(db.prepare("ALTER TABLE phien ADD COLUMN vai_bo_phan TEXT NOT NULL DEFAULT 'sale'"));
+  }
+  if (boSung.length > 0) {
+    await db.batch(boSung);
+  }
   dbDaSanSang.add(db);
 }
 

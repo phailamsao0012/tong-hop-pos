@@ -22,10 +22,14 @@ import {
   nhanNoiDungSheet,
 } from './noi-dung';
 import {
+  daBatAdmin,
   layChucVuChoForm,
   layHocVienTuPhien,
   xuLyDangNhap,
+  xuLyDangNhapQuanTri,
   xuLyDangXuat,
+  xuLyDoiVaiQuanTri,
+  xuLyXoaDuLieuThuQuanTri,
 } from './phien';
 import {
   layBangHocVienQuanLy,
@@ -45,13 +49,14 @@ import {
   trangNgay5,
   trangOnTapNgay,
   trangQuanLy,
+  trangQuanTri,
   trangThongBaoLoi,
 } from './trang';
 import {
+  coQuyenQuanLy,
   docCauHinh,
   gioHienTaiIso,
   gioHienTaiMs,
-  laQuanLy,
   type Env,
 } from './types';
 
@@ -149,6 +154,71 @@ app.post('/dang-nhap', async (c) => {
   );
 });
 
+// ======================== CHẾ ĐỘ QUẢN TRỊ (ADMIN V2) ========================
+
+app.get('/quan-tri', async (c) => {
+  const phien = await layHocVienTuPhien(c.env, c.req.raw, false);
+  if (phien?.hocVien.laAdmin) return c.redirect('/', 302);
+  const bat = daBatAdmin(c.env);
+  return c.html(trangQuanTri(bat), bat ? 200 : 503);
+});
+
+app.post('/quan-tri', async (c) => {
+  const form = await c.req.parseBody();
+  const matKhau = typeof form.matKhau === 'string' ? form.matKhau : '';
+  const kq = await xuLyDangNhapQuanTri(c.env, c.req.raw, { matKhau });
+  if (kq.status === 200 && kq.setCookie) {
+    c.header('Set-Cookie', kq.setCookie);
+    return c.redirect('/', 302);
+  }
+  const tbLoi = typeof kq.body.error === 'string' ? kq.body.error : 'Mật khẩu không đúng.';
+  return c.html(
+    trangQuanTri(daBatAdmin(c.env), tbLoi),
+    kq.status as 400 | 401 | 429 | 503,
+  );
+});
+
+app.post('/api/quan-tri/dang-nhap', async (c) => {
+  if (!daBatAdmin(c.env)) {
+    return c.json({ error: 'Chưa bật chế độ admin.' }, 503);
+  }
+  let vao: unknown;
+  try {
+    vao = await c.req.json();
+  } catch {
+    return c.json({ error: 'Dữ liệu đăng nhập không hợp lệ.' }, 400);
+  }
+  const kq = await xuLyDangNhapQuanTri(c.env, c.req.raw, vao);
+  if (kq.setCookie) c.header('Set-Cookie', kq.setCookie);
+  return c.json(kq.body, kq.status as 200 | 401 | 429 | 503);
+});
+
+app.post('/api/quan-tri/vai', async (c) => {
+  const phien = await layHocVienTuPhien(c.env, c.req.raw, false);
+  if (!phien) return c.json({ error: 'Vui lòng đăng nhập để tiếp tục.' }, 401);
+  if (!phien.hocVien.laAdmin) {
+    return c.json({ error: 'Chỉ quản trị viên mới có quyền đổi vai xem thử.' }, 403);
+  }
+  let vao: unknown;
+  try {
+    vao = await c.req.json();
+  } catch {
+    return c.json({ error: 'JSON không hợp lệ.' }, 400);
+  }
+  const kq = await xuLyDoiVaiQuanTri(c.env, c.req.raw, phien.idPhien, vao);
+  return c.json(kq.body, kq.status as 200 | 400);
+});
+
+app.post('/api/quan-tri/xoa-thu', async (c) => {
+  const phien = await layHocVienTuPhien(c.env, c.req.raw, false);
+  if (!phien) return c.json({ error: 'Vui lòng đăng nhập để tiếp tục.' }, 401);
+  if (!phien.hocVien.laAdmin) {
+    return c.json({ error: 'Chỉ quản trị viên mới có quyền xoá dữ liệu thử.' }, 403);
+  }
+  const kq = await xuLyXoaDuLieuThuQuanTri(c.env, c.req.raw);
+  return c.json(kq.body, 200);
+});
+
 // ======================== API HỌC VIÊN ========================
 
 app.get('/api/toi', async (c) => {
@@ -159,6 +229,7 @@ app.get('/api/toi', async (c) => {
     maNv: phien.hocVien.maNv,
     hoTen: phien.hocVien.hoTen,
     boPhan: phien.hocVien.boPhan,
+    ...(phien.hocVien.laAdmin ? { laAdmin: true } : {}),
     ngay: ds.map((x) => ({
       ngay: x.ngay,
       xong: x.xong,
@@ -263,7 +334,7 @@ app.get('/api/thi/:id/ket-qua', async (c) => {
 app.get('/api/quan-ly/hoc-vien', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, false);
   if (!phien) return c.json({ error: 'Vui lòng đăng nhập để tiếp tục.' }, 401);
-  if (!laQuanLy(c.env, phien.hocVien.maNv)) {
+  if (!coQuyenQuanLy(c.env, phien.hocVien)) {
     return c.json({ error: 'Bạn không có quyền truy cập mục Quản lý.' }, 403);
   }
   const ds = await layBangHocVienQuanLy(c.env);
@@ -290,7 +361,7 @@ app.get('/api/quan-ly/hoc-vien', async (c) => {
 app.get('/api/quan-ly/hoc-vien.csv', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, false);
   if (!phien) return c.json({ error: 'Vui lòng đăng nhập để tiếp tục.' }, 401);
-  if (!laQuanLy(c.env, phien.hocVien.maNv)) {
+  if (!coQuyenQuanLy(c.env, phien.hocVien)) {
     return c.json({ error: 'Bạn không có quyền truy cập mục Quản lý.' }, 403);
   }
   const ds = await layBangHocVienQuanLy(c.env);
@@ -314,7 +385,7 @@ app.get('/api/quan-ly/hoc-vien.csv', async (c) => {
 app.get('/api/quan-ly/cau-loi', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, false);
   if (!phien) return c.json({ error: 'Vui lòng đăng nhập để tiếp tục.' }, 401);
-  if (!laQuanLy(c.env, phien.hocVien.maNv)) {
+  if (!coQuyenQuanLy(c.env, phien.hocVien)) {
     return c.json({ error: 'Bạn không có quyền truy cập mục Quản lý.' }, 403);
   }
   const { cauLoi } = await layCauLoiVaCanhBao(c.env);
@@ -324,7 +395,7 @@ app.get('/api/quan-ly/cau-loi', async (c) => {
 app.get('/api/quan-ly/nhat-ky', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, false);
   if (!phien) return c.json({ error: 'Vui lòng đăng nhập để tiếp tục.' }, 401);
-  if (!laQuanLy(c.env, phien.hocVien.maNv)) {
+  if (!coQuyenQuanLy(c.env, phien.hocVien)) {
     return c.json({ error: 'Bạn không có quyền truy cập mục Quản lý.' }, 403);
   }
   const maNv = c.req.query('maNv');
@@ -335,7 +406,7 @@ app.get('/api/quan-ly/nhat-ky', async (c) => {
 app.post('/api/quan-ly/noi-dung/doi-ban', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, false);
   if (!phien) return c.json({ error: 'Vui lòng đăng nhập để tiếp tục.' }, 401);
-  if (!laQuanLy(c.env, phien.hocVien.maNv)) {
+  if (!coQuyenQuanLy(c.env, phien.hocVien)) {
     return c.json({ error: 'Bạn không có quyền truy cập mục Quản lý.' }, 403);
   }
   let vao: { ban?: unknown };
@@ -376,7 +447,7 @@ app.get('/', async (c) => {
   return c.html(
     trangChu(
       phien.hocVien,
-      laQuanLy(c.env, phien.hocVien.maNv),
+      coQuyenQuanLy(c.env, phien.hocVien),
       dsNgay,
       thamKhao,
       Boolean(ban),
@@ -388,7 +459,7 @@ app.get('/ngay/5', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, true);
   if (!phien) return c.redirect('/dang-nhap', 302);
   const tt = await thongTinTruocThi(c.env, c.req.raw, phien.hocVien);
-  const ql = laQuanLy(c.env, phien.hocVien.maNv);
+  const ql = coQuyenQuanLy(c.env, phien.hocVien);
   if (tt.khoa) {
     return c.html(
       trangThongBaoLoi(
@@ -407,7 +478,7 @@ app.get('/ngay/:n', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, true);
   if (!phien) return c.redirect('/dang-nhap', 302);
   const ngay = Number.parseInt(c.req.param('n'), 10);
-  const ql = laQuanLy(c.env, phien.hocVien.maNv);
+  const ql = coQuyenQuanLy(c.env, phien.hocVien);
   const kq = await layNoiDungNgay(c.env, phien.hocVien, ngay);
   if (kq.status === 403) {
     return c.html(trangThongBaoLoi(`Ngày ${ngay} đang khoá`, kq.body.error, phien.hocVien, ql), 403);
@@ -431,7 +502,7 @@ app.get('/ngay/:n/on-tap', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, true);
   if (!phien) return c.redirect('/dang-nhap', 302);
   const ngay = Number.parseInt(c.req.param('n'), 10);
-  const ql = laQuanLy(c.env, phien.hocVien.maNv);
+  const ql = coQuyenQuanLy(c.env, phien.hocVien);
   if (!Number.isInteger(ngay) || ngay < 1 || ngay > 4) {
     return c.html(trangThongBaoLoi('Không tìm thấy ngày ôn tập', 'Chỉ ôn nhanh cho Ngày 1–4.', phien.hocVien, ql), 404);
   }
@@ -450,7 +521,7 @@ app.get('/thi/:id', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, true);
   if (!phien) return c.redirect('/dang-nhap', 302);
   const id = c.req.param('id');
-  const ql = laQuanLy(c.env, phien.hocVien.maNv);
+  const ql = coQuyenQuanLy(c.env, phien.hocVien);
   const bai = await docBaiThiDangLam(c.env, c.req.raw, phien.hocVien, id);
   if (bai.trangThai === 'da_nop') {
     return c.redirect(`/thi/${id}/ket-qua`, 302);
@@ -468,7 +539,7 @@ app.get('/thi/:id/ket-qua', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, true);
   if (!phien) return c.redirect('/dang-nhap', 302);
   const id = c.req.param('id');
-  const ql = laQuanLy(c.env, phien.hocVien.maNv);
+  const ql = coQuyenQuanLy(c.env, phien.hocVien);
   const kq = await xemKetQuaBaiThi(c.env, phien.hocVien, id);
   if (kq.status !== 200 || !kq.meta) {
     const tbLoi = typeof kq.body.error === 'string' ? kq.body.error : 'Bài thi không tồn tại.';
@@ -488,7 +559,7 @@ app.get('/thi/:id/ket-qua', async (c) => {
 app.get('/quan-ly', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, true);
   if (!phien) return c.redirect('/dang-nhap', 302);
-  if (!laQuanLy(c.env, phien.hocVien.maNv)) {
+  if (!coQuyenQuanLy(c.env, phien.hocVien)) {
     return c.html(
       trangThongBaoLoi(
         'Không có quyền truy cập',

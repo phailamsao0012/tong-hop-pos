@@ -53,10 +53,12 @@ function khungTrang(tuyChon: {
   tieuDe: string;
   hocVien?: HocVien | null;
   coQuyenQuanLy?: boolean;
+  laTrangQuanLy?: boolean;
   noiDungHtml: string;
   scriptHtml?: string;
 }): string {
   const hv = tuyChon.hocVien;
+  const laAdmin = Boolean(hv?.laAdmin);
   const thanhDau = hv
     ? `<header class="dau-trang">
         <div class="dau-trang-trong">
@@ -65,9 +67,17 @@ function khungTrang(tuyChon: {
             <span class="ten-web">Đào tạo Thú y<small>Megatech · Khoá 5 ngày</small></span>
           </a>
           <div class="cum-tai-khoan">
-            <span class="nhan-nguoi-dung">${esc(hv.hoTen)} · ${esc(hv.maNv)} (${tenBoPhan(hv.boPhan)})</span>
-            ${tuyChon.coQuyenQuanLy ? '<a class="nut nut-phu nut-nho" href="/quan-ly">Quản lý</a>' : ''}
-            <button type="button" class="nut nut-phu nut-nho" id="nut-dang-xuat">Đăng xuất</button>
+            <span class="nhan-nguoi-dung">${
+              laAdmin
+                ? `Quản trị viên (${tenBoPhan(hv.boPhan)})`
+                : `${esc(hv.hoTen)} · ${esc(hv.maNv)} (${tenBoPhan(hv.boPhan)})`
+            }</span>
+            ${tuyChon.coQuyenQuanLy && !tuyChon.laTrangQuanLy ? '<a class="nut nut-phu nut-nho" href="/quan-ly">Quản lý</a>' : ''}
+            ${
+              laAdmin
+                ? ''
+                : '<button type="button" class="nut nut-phu nut-nho" id="nut-dang-xuat">Đăng xuất</button>'
+            }
           </div>
         </div>
       </header>`
@@ -80,15 +90,58 @@ function khungTrang(tuyChon: {
         </div>
       </header>`;
 
+  const thanhVaiAdmin =
+    hv && laAdmin && !tuyChon.laTrangQuanLy
+      ? `<div class="thanh-vai-admin" role="region" aria-label="Chế độ xem thử của quản trị viên">
+          <div class="thanh-vai-trong">
+            <div class="cum-vai">
+              <span class="nhan-vai">Đang xem thử với vai:</span>
+              <div class="nhom-nut-vai" role="group" aria-label="Chọn bộ phận xem thử">
+                <button type="button" class="nut-chon-vai${hv.boPhan === 'sale' ? ' vai-kich-hoat' : ''}" data-doi-vai="sale" aria-pressed="${hv.boPhan === 'sale' ? 'true' : 'false'}">Sale</button>
+                <button type="button" class="nut-chon-vai${hv.boPhan === 'cskh' ? ' vai-kich-hoat' : ''}" data-doi-vai="cskh" aria-pressed="${hv.boPhan === 'cskh' ? 'true' : 'false'}">CSKH</button>
+              </div>
+            </div>
+            <button type="button" class="nut nut-phu nut-nho" data-thoat-admin="1">Thoát admin</button>
+          </div>
+        </div>`
+      : '';
+
   const jsDangXuat = hv
     ? `<script>
       (function(){
         const b = document.getElementById('nut-dang-xuat');
-        if (!b) return;
-        b.addEventListener('click', async function(){
-          b.disabled = true;
-          try { await fetch('/api/dang-xuat', { method: 'POST' }); } catch (_e) {}
-          window.location.href = '/dang-nhap';
+        if (b) {
+          b.addEventListener('click', async function(){
+            b.disabled = true;
+            try { await fetch('/api/dang-xuat', { method: 'POST' }); } catch (_e) {}
+            window.location.href = '/dang-nhap';
+          });
+        }
+        document.querySelectorAll('[data-thoat-admin]').forEach(function(nut){
+          nut.addEventListener('click', async function(){
+            nut.disabled = true;
+            try { await fetch('/api/dang-xuat', { method: 'POST' }); } catch (_e) {}
+            window.location.href = '/quan-tri';
+          });
+        });
+        document.querySelectorAll('[data-doi-vai]').forEach(function(nut){
+          nut.addEventListener('click', async function(){
+            const bp = nut.getAttribute('data-doi-vai');
+            if (!bp || nut.classList.contains('vai-kich-hoat')) return;
+            document.querySelectorAll('[data-doi-vai]').forEach(function(x){ x.disabled = true; });
+            try {
+              const r = await fetch('/api/quan-tri/vai', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ boPhan: bp })
+              });
+              if (r.ok) {
+                window.location.href = window.location.pathname;
+                return;
+              }
+            } catch (_e) {}
+            document.querySelectorAll('[data-doi-vai]').forEach(function(x){ x.disabled = false; });
+          });
         });
       })();
     </script>`
@@ -104,6 +157,7 @@ function khungTrang(tuyChon: {
 </head>
 <body>
   ${thanhDau}
+  ${thanhVaiAdmin}
   ${tuyChon.noiDungHtml}
   ${jsDangXuat}
   ${tuyChon.scriptHtml ?? ''}
@@ -173,6 +227,9 @@ export function trangDangNhap(
         </div>
         <button type="submit" class="nut nut-chinh nut-day" id="nut-vao-hoc">Xác minh &amp; Vào học</button>
       </form>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--vien);text-align:center;font-size:13px">
+        <a href="/quan-tri" style="color:var(--chu-phu)">Quản trị</a>
+      </div>
     </section>
   </main>`;
 
@@ -222,6 +279,81 @@ export function trangDangNhap(
   </script>`;
 
   return khungTrang({ tieuDe: 'Đăng nhập', noiDungHtml, scriptHtml });
+}
+
+/** V2.1: Trang đăng nhập chế độ Admin (/quan-tri). */
+export function trangQuanTri(daBat: boolean, loiSan?: string | null): string {
+  const tbLoi = !daBat ? 'Chưa bật chế độ admin.' : (loiSan ?? '');
+  const noiDungHtml = `<main class="khung-hep">
+    <section class="the">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+        <span class="logo-o" style="width:44px;height:44px;font-size:21px">M</span>
+        <div>
+          <h1 style="margin:0;font-size:21px">Đăng nhập Quản trị</h1>
+          <p style="margin:2px 0 0;font-size:14px;color:var(--chu-phu)">Chế độ quản lý &amp; xem thử lộ trình đào tạo</p>
+        </div>
+      </div>
+      <div id="hop-loi-qt" class="thong-bao tb-loi" ${tbLoi ? '' : 'hidden'}>${esc(tbLoi)}</div>
+      <form id="form-quan-tri" method="post" action="/quan-tri" novalidate>
+        <div class="nhom-o">
+          <label for="o-mat-khau-admin">Mật khẩu admin</label>
+          <input class="o-nhap" id="o-mat-khau-admin" name="matKhau" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu admin"${daBat ? '' : ' disabled'} />
+        </div>
+        <button type="submit" class="nut nut-chinh nut-day" id="nut-vao-qt"${daBat ? '' : ' disabled'}>Vào</button>
+      </form>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--vien);text-align:center;font-size:13px">
+        <a href="/dang-nhap" style="color:var(--chu-phu)">← Quay lại đăng nhập học viên</a>
+      </div>
+    </section>
+  </main>`;
+
+  const scriptHtml = daBat
+    ? `<script>
+      (function(){
+        const form = document.getElementById('form-quan-tri');
+        const hopLoi = document.getElementById('hop-loi-qt');
+        const nut = document.getElementById('nut-vao-qt');
+        const oMk = document.getElementById('o-mat-khau-admin');
+        if (!form || !hopLoi || !nut || !oMk) return;
+        function hienLoi(chu) {
+          hopLoi.textContent = chu;
+          hopLoi.hidden = false;
+        }
+        form.addEventListener('submit', async function(ev){
+          ev.preventDefault();
+          hopLoi.hidden = true;
+          const matKhau = oMk.value;
+          if (!matKhau) {
+            hienLoi('Mật khẩu không đúng.');
+            return;
+          }
+          nut.disabled = true;
+          const nhanGoc = nut.textContent;
+          nut.textContent = 'Đang xác thực...';
+          try {
+            const r = await fetch('/api/quan-tri/dang-nhap', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ matKhau: matKhau })
+            });
+            const j = await r.json().catch(function(){ return {}; });
+            if (r.ok && j.ok) {
+              window.location.href = '/';
+              return;
+            }
+            hienLoi(j.error || 'Mật khẩu không đúng.');
+          } catch (_e) {
+            hienLoi('Lỗi kết nối mạng. Vui lòng thử lại.');
+          } finally {
+            nut.disabled = false;
+            nut.textContent = nhanGoc;
+          }
+        });
+      })();
+    </script>`
+    : '';
+
+  return khungTrang({ tieuDe: 'Quản trị', noiDungHtml, scriptHtml });
 }
 
 /** Màn 3: Trang chủ học viên (/). */
@@ -1118,17 +1250,22 @@ export function trangNgay5(
     lichSu: { id: string; nopLuc: string; soDung: number; tong: number; dat: boolean }[];
   },
 ): string {
-  const coTheThi = Boolean(
-    thongTin.dangLamId || (!thongTin.daDat && thongTin.soLanConLai > 0 && !thongTin.thiLaiLuc),
-  );
+  const laAdmin = Boolean(hocVien.laAdmin);
+  const coTheThi = laAdmin
+    ? true
+    : Boolean(
+        thongTin.dangLamId || (!thongTin.daDat && thongTin.soLanConLai > 0 && !thongTin.thiLaiLuc),
+      );
 
-  const thongBaoTrangThai = thongTin.daDat
-    ? '<div class="thong-bao tb-xong">Bạn đã <strong>ĐẠT</strong> bài kiểm tra cuối khoá. Không cần thi lại.</div>'
-    : thongTin.thiLaiLuc
-      ? `<div class="thong-bao tb-xam">Bạn vừa hoàn thành lượt thi trước. Giờ được phép thi lại: <strong>${esc(dinhDangGioVn(thongTin.thiLaiLuc))}</strong>.</div>`
-      : thongTin.soLanConLai <= 0
-        ? `<div class="thong-bao tb-loi">Bạn đã dùng hết ${cauHinh.soLanThi} lần thi tối đa. Vui lòng liên hệ quản lý để được hướng dẫn.</div>`
-        : '';
+  const thongBaoTrangThai = laAdmin
+    ? `<div class="thong-bao tb-xong">Chế độ Admin: Bạn được thi thử không giới hạn số lần và không phải chờ ${cauHinh.choThiLaiGio} giờ (vai đang thử: <strong>${tenBoPhan(hocVien.boPhan)}</strong>).</div>`
+    : thongTin.daDat
+      ? '<div class="thong-bao tb-xong">Bạn đã <strong>ĐẠT</strong> bài kiểm tra cuối khoá. Không cần thi lại.</div>'
+      : thongTin.thiLaiLuc
+        ? `<div class="thong-bao tb-xam">Bạn vừa hoàn thành lượt thi trước. Giờ được phép thi lại: <strong>${esc(dinhDangGioVn(thongTin.thiLaiLuc))}</strong>.</div>`
+        : thongTin.soLanConLai <= 0
+          ? `<div class="thong-bao tb-loi">Bạn đã dùng hết ${cauHinh.soLanThi} lần thi tối đa. Vui lòng liên hệ quản lý để được hướng dẫn.</div>`
+          : '';
 
   const lichSuHtml =
     thongTin.lichSu.length === 0
@@ -1176,7 +1313,7 @@ export function trangNgay5(
         </div>
         <div style="padding:12px;background:#f7faf8;border-radius:10px;border:1px solid var(--vien)">
           <div style="font-size:13px;color:var(--chu-phu)">Lượt thi còn lại</div>
-          <strong style="font-size:19px">${thongTin.soLanConLai}/${cauHinh.soLanThi} lần</strong>
+          <strong style="font-size:19px">${laAdmin ? 'Không giới hạn' : `${thongTin.soLanConLai}/${cauHinh.soLanThi} lần`}</strong>
         </div>
       </div>
       <ul style="margin:0 0 16px;padding-left:20px;color:var(--chu-phu);font-size:15px">
@@ -1687,8 +1824,16 @@ export function trangQuanLy(
   const noiDungHtml = `<main class="khung-chinh">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
       <h1 style="margin:0;font-size:22px">Quản lý đào tạo</h1>
-      <a class="nut nut-phu nut-nho" href="/">← Về giao diện học viên</a>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <a class="nut nut-phu nut-nho" href="/">← Về giao diện học viên</a>
+        ${
+          hocVien.laAdmin
+            ? '<button type="button" class="nut nut-phu nut-nho" id="nut-xoa-thu-admin" style="color:var(--do);border-color:var(--do-vien)">Xoá dữ liệu thử của tôi</button><button type="button" class="nut nut-phu nut-nho" data-thoat-admin="1">Thoát admin</button>'
+            : ''
+        }
+      </div>
     </div>
+    <div id="tb-quan-tri-ql" class="thong-bao tb-xong" hidden></div>
     <nav class="thanh-tab" aria-label="Các mục quản lý">
       <a class="nut-tab${duLieu.tab === 'hoc-vien' ? ' kich-hoat' : ''}" href="/quan-ly?tab=hoc-vien">Học viên (${duLieu.dsHocVien.length})</a>
       <a class="nut-tab${duLieu.tab === 'noi-dung' ? ' kich-hoat' : ''}" href="/quan-ly?tab=noi-dung">Nội dung (${duLieu.dsBan.length})</a>
@@ -1698,10 +1843,9 @@ export function trangQuanLy(
     ${noiDungTab}
   </main>`;
 
-  const scriptHtml =
+  const scriptDoiBan =
     duLieu.tab === 'noi-dung'
-      ? `<script>
-        (function(){
+      ? `
           const tb = document.getElementById('tb-doi-ban');
           document.querySelectorAll('[data-doi-ban]').forEach(function(btn){
             btn.addEventListener('click', async function(){
@@ -1726,15 +1870,48 @@ export function trangQuanLy(
                 btn.textContent = 'Dùng bản trước này';
               }
             });
-          });
-        })();
-      </script>`
+          });`
+      : '';
+
+  const scriptXoaThu = hocVien.laAdmin
+    ? `
+          const nutXoa = document.getElementById('nut-xoa-thu-admin');
+          const hopTb = document.getElementById('tb-quan-tri-ql');
+          if (nutXoa && hopTb) {
+            nutXoa.addEventListener('click', async function(){
+              nutXoa.disabled = true;
+              const goc = nutXoa.textContent;
+              nutXoa.textContent = 'Đang xoá...';
+              hopTb.hidden = true;
+              try {
+                const r = await fetch('/api/quan-tri/xoa-thu', { method: 'POST' });
+                const j = await r.json().catch(function(){ return {}; });
+                if (!r.ok) throw new Error(j.error || 'Chưa xoá được dữ liệu thử.');
+                hopTb.className = 'thong-bao tb-xong';
+                hopTb.textContent = 'Đã xoá toàn bộ tiến độ, ôn nhanh và bài thi thử của Admin. Dữ liệu học viên giữ nguyên.';
+                hopTb.hidden = false;
+              } catch (e) {
+                hopTb.className = 'thong-bao tb-loi';
+                hopTb.textContent = e && e.message ? e.message : 'Lỗi kết nối.';
+                hopTb.hidden = false;
+              } finally {
+                nutXoa.disabled = false;
+                nutXoa.textContent = goc;
+              }
+            });
+          }`
+    : '';
+
+  const scriptHtml =
+    scriptDoiBan || scriptXoaThu
+      ? `<script>(function(){${scriptDoiBan}${scriptXoaThu}})();</script>`
       : '';
 
   return khungTrang({
     tieuDe: 'Quản lý đào tạo',
     hocVien,
     coQuyenQuanLy: true,
+    laTrangQuanLy: true,
     noiDungHtml,
     scriptHtml,
   });
