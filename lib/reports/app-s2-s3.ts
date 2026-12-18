@@ -421,9 +421,8 @@ export async function loadScopedStaffCallsS7(
     }),
   );
 
-  // D1 (17/12/2026): Đếm tổng cuộc gọi theo đúng luật gộp cuộc `cuoc` của `calls-report.ts` để khớp 100% với bảng CSKH cùng người, cùng kỳ.
-  const mergedCallsTotal = raw.days.reduce((s, d) => s + (d.cuoc ?? d.calls), 0);
-  const totalCalls = mergedCallsTotal > 0 || maskedItems.length === 0 ? mergedCallsTotal : maskedItems.length;
+  // D1 + B4 (18/12/2026): Đếm tổng cuộc gọi theo đúng luật gộp cuộc `cuoc` của `calls-report.ts` (khi cuoc === 0 vẫn giữ 0, không lùi về số ghi chú) để khớp 100% với tab CSKH.
+  const totalCalls = raw.days.reduce((s, d) => s + (d.cuoc ?? d.calls), 0);
   const uniqueCustomers = uniqueCustomerSet.size;
 
   return {

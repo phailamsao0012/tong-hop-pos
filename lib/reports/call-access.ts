@@ -43,8 +43,7 @@ export type StoredCallGrant = {
   id: string;
   posId: string;
   customerId: string;
-  /** B3 (17/12/2026): Tham chiếu mã hoá AES-GCM (AUTH_SECRET) để tra ngược khách khi customerId bị băm HMAC mà không lưu SĐT thô. */
-  customerRef?: string;
+  /** B3b + B4 (18/12/2026): Bản mã AES-256-GCM (khoá con "phone-ref" từ AUTH_SECRET) CHỈ lưu khi customerId giống SĐT bị băm HMAC (cid_<hmac>), không trả trường này ra app. */
   customerIdRef?: string;
   customerName: string;
   maskedPhone: string;
@@ -58,6 +57,13 @@ export type StoredCallGrant = {
   revokedAt: string | null;
   revokedByUserId: string | null;
 };
+
+export type PublicCallGrant = Omit<StoredCallGrant, 'customerIdRef'>;
+
+function toPublicCallGrant(g: StoredCallGrant & { customerRef?: string }): PublicCallGrant {
+  const { customerIdRef: _cidRef, customerRef: _legacyRef, ...rest } = g;
+  return rest;
+}
 
 type StoredHolderOverride = {
   posId: string;
@@ -233,36 +239,40 @@ async function lookupRawCustomerRow(
 }
 
 /**
- * B3 (17/12/2026): Tra ngược dòng khách trong `pos_customers` từ bản ghi quyền gọi đã băm mã khách (`cid_<hmac>`).
- * Ưu tiên giải mã `customerIdRef` / `customerRef` (AES-GCM với AUTH_SECRET, 0 SĐT thô trong DB),
- * và có nhánh dự phòng đối chiếu theo đầu/đuôi SĐT che + kiểm khớp HMAC cho bản ghi cũ chưa lưu `customerRef`.
+ * B3b (18/12/2026): Tra ngược dòng khách trong `pos_customers` từ bản ghi quyền gọi đã băm mã khách (`cid_<hmac>`).
+ * - Ưu tiên giải mã `customerIdRef` (AES-256-GCM từ khoá con "phone-ref" của AUTH_SECRET, 0 SĐT thô trong DB), kèm kiểm khớp HMAC.
+ * - Nhánh dự phòng theo đầu/đuôi SĐT che CHỈ nhận khách khi mã HMAC (`safeCustomerGrantKeyId`) khớp tuyệt đối;
+ *   tuyệt đối không trả khách khi HMAC không khớp (kể cả khi chỉ có 1 hoặc nhiều khách trùng đầu/đuôi số).
  */
-async function resolveCustomerForStoredGrant(
+export async function resolveCustomerForStoredGrant(
   db: D1Database,
   posId: string,
   grant: StoredCallGrant,
   keyCustomerId: string,
 ) {
-  const direct = await lookupRawCustomerRow(db, posId, grant.customerId || keyCustomerId, null);
-  if (direct) return direct;
+  const isHashedKey = keyCustomerId.startsWith('cid_') || grant.customerId.startsWith('cid_');
+  if (!isHashedKey) {
+    const direct = await lookupRawCustomerRow(db, posId, grant.customerId || keyCustomerId, null);
+    if (direct) return direct;
+  }
+
+  const matchesGrantHmac = async (candidateCustomerId: string | null | undefined) => {
+    const cid = (candidateCustomerId ?? '').trim();
+    if (!cid) return false;
+    if (!isHashedKey) return cid === keyCustomerId || cid === grant.customerId;
+    const candSafe = await safeCustomerGrantKeyId(posId, cid);
+    return candSafe === keyCustomerId || candSafe === grant.customerId;
+  };
 
   if (grant.customerIdRef) {
     const openedCid = await openPhoneRef(grant.customerIdRef);
-    if (openedCid?.phone) {
+    if (openedCid?.phone && (!openedCid.posId || openedCid.posId.split(',').includes(posId))) {
       const byCid = await lookupRawCustomerRow(db, posId, openedCid.phone, openedCid.phone);
-      if (byCid) return byCid;
+      if (byCid && (await matchesGrantHmac(byCid.customer_id))) return byCid;
     }
   }
 
-  if (grant.customerRef) {
-    const openedPhone = await openPhoneRef(grant.customerRef);
-    if (openedPhone?.phone) {
-      const byPhone = await lookupRawCustomerRow(db, posId, null, openedPhone.phone);
-      if (byPhone) return byPhone;
-    }
-  }
-
-  const m = /^(\d{2,4})[•*xX]+(\d{2,4})$/.exec((grant.maskedPhone ?? '').trim());
+  const m = /^(\d{2,4})[•*xX●]+(\d{2,4})$/.exec((grant.maskedPhone ?? '').trim());
   if (m) {
     const candidates = await db
       .prepare('SELECT id,customer_id,name,phone,assigned_user_id FROM pos_customers WHERE pos_id=? AND phone LIKE ? LIMIT 50')
@@ -270,12 +280,8 @@ async function resolveCustomerForStoredGrant(
       .all<{ id: string; customer_id: string; name: string; phone: string | null; assigned_user_id: string | null }>()
       .catch(() => ({ results: [] }));
     for (const cand of candidates.results) {
-      if (cand.customer_id) {
-        const candSafe = await safeCustomerGrantKeyId(posId, cand.customer_id);
-        if (candSafe === keyCustomerId || candSafe === grant.customerId) return cand;
-      }
+      if (await matchesGrantHmac(cand.customer_id)) return cand;
     }
-    if (candidates.results.length === 1) return candidates.results[0];
   }
 
   return null;
@@ -642,8 +648,8 @@ export async function listCallDelegationState(
     .all<{ key: string; value: string }>()
     .catch(() => ({ results: [] as { key: string; value: string }[] }));
 
-  const grantedByMe: (StoredCallGrant & { posName: string; customerRef: string })[] = [];
-  const grantedToMe: (StoredCallGrant & { posName: string; customerRef: string })[] = [];
+  const grantedByMe: (PublicCallGrant & { posName: string; customerRef: string })[] = [];
+  const grantedToMe: (PublicCallGrant & { posName: string; customerRef: string })[] = [];
 
   for (const r of rows.results) {
     const parts = r.key.split(':');
@@ -664,9 +670,9 @@ export async function listCallDelegationState(
       if (g.grantedByUserId !== user.userId && g.recipientUserId !== user.userId) continue;
       if (cachedRef === null) {
         const cust = await resolveCustomerForStoredGrant(db, posId, g, keyCustomerId);
-        cachedRef = g.customerRef || (cust?.phone ? await phoneRef(posId, cust.phone).catch(() => '') : '');
+        cachedRef = cust?.phone ? await phoneRef(posId, cust.phone).catch(() => '') : '';
       }
-      const enriched = { ...g, posName: posNameOf(posId), customerRef: cachedRef };
+      const enriched = { ...toPublicCallGrant(g), posName: posNameOf(posId), customerRef: cachedRef };
       if (g.grantedByUserId === user.userId) grantedByMe.push(enriched);
       if (g.recipientUserId === user.userId) grantedToMe.push(enriched);
     }
@@ -766,7 +772,7 @@ export async function grantCustomerCallPermission(
   },
 ): Promise<
   | { ok: false; status: 400 | 403 | 404; error: string; auditTarget?: string; auditDetail?: string }
-  | { ok: true; grant: StoredCallGrant; auditTarget: string; auditDetail: string }
+  | { ok: true; grant: PublicCallGrant; auditTarget: string; auditDetail: string }
 > {
   if (!(await isCallDelegationEnabled(db))) {
     return { ok: false, status: 404, error: 'Tính năng chưa mở.' };
@@ -834,7 +840,6 @@ export async function grantCustomerCallPermission(
     id: crypto.randomUUID(),
     posId: target.posId,
     customerId: safeStoredCustomerId,
-    ...(ref ? { customerRef: ref } : {}),
     ...(customerIdRef ? { customerIdRef } : {}),
     customerName: access.customerName || target.customerName || 'Khách hàng',
     maskedPhone: access.maskedPhone,
@@ -866,7 +871,7 @@ export async function grantCustomerCallPermission(
 
   return {
     ok: true,
-    grant,
+    grant: toPublicCallGrant(grant),
     auditTarget: access.auditTarget,
     auditDetail: `${access.auditDetailToken} cho=${recRow.id}:${recRow.name || recRow.email} han=${input.duration} het_han=${expiresAt ?? 'thu_lai'}`,
   };
@@ -879,7 +884,7 @@ export async function revokeCustomerCallPermission(
   input: { grantId: string; now?: Date },
 ): Promise<
   | { ok: false; status: 400 | 403 | 404; error: string }
-  | { ok: true; grant: StoredCallGrant; auditTarget: string; auditDetail: string }
+  | { ok: true; grant: PublicCallGrant; auditTarget: string; auditDetail: string }
 > {
   if (!(await isCallDelegationEnabled(db))) {
     return { ok: false, status: 404, error: 'Tính năng chưa mở.' };
@@ -931,7 +936,7 @@ export async function revokeCustomerCallPermission(
       .run();
     return {
       ok: true,
-      grant: found,
+      grant: toPublicCallGrant(found),
       auditTarget: access.auditTarget,
       auditDetail: `${access.auditDetailToken} thu_lai_tu=${found.recipientUserId}:${found.recipientName}`,
     };
