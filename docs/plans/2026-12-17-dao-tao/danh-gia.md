@@ -143,9 +143,9 @@ Tab KỊCH BẢN có:
 - Chia 2 bộ phận Sale và CSKH, mỗi bộ phận một lộ trình.
 - Vào web bằng Họ tên + Mã NV + Chức vụ, phải khớp hồ sơ nhân sự trên web tổng.
 
-**Còn chờ sếp:**
-1. **Ai học?** Chỉ nhân viên mới, hay cả nhân viên cũ học lại?
-2. **Thi trượt thì sao?** Điểm đậu bao nhiêu (đề xuất 80%)? Được thi lại mấy lần, cách nhau bao lâu?
-3. **Ai duyệt chuyên môn?** Người nào sửa và ký duyệt liều, ngưng thuốc, câu tư vấn ở mục 3 trước khi đưa lên?
-4. **Kết quả thi báo cho ai?** Chỉ học viên xem, hay báo leader / quản lý / HR? Có tính vào thử việc không?
-5. **Tab KỊCH BẢN VÔ GẠO** (sản phẩm lúa) có đưa vào đào tạo này không, hay là khoá riêng?
+**Anh Vũ chốt 18/12:**
+1. **Ai học:** nhân viên mới.
+2. **Điểm đậu:** 80% (24/30 câu), thi tối đa 3 lần, mỗi lần cách 24 giờ. Đây là mức web đang đặt sẵn (`DIEM_DAT=80`, `SO_LAN_THI=3`, `CHO_THI_LAI_GIO=24`).
+3. **Ai duyệt chuyên môn:** sếp.
+4. **Kết quả thi báo cho:** sếp.
+5. **Tab KỊCH BẢN VÔ GẠO:** chưa chốt (đang hỏi lại).
