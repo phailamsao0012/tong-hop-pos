@@ -1,6 +1,6 @@
 # Bàn giao: Web đào tạo Thú y 5 ngày (`daotao.posmegatech.com`)
 
-Ngày bàn giao lần 1: 17/12/2026 (`638adf4d`, `05e0d762`) · Cập nhật sửa lần 2: 18/12/2026 (commit mã nguồn `6976317a`) · Nhánh: `codex/dao-tao` (tách từ gốc `ff911508`).  
+Ngày bàn giao lần 1: 17/12/2026 (`638adf4d`, `05e0d762`) · Sửa lần 2: 18/12/2026 (`6976317a`, `40ffd2e5`) · Sửa lần 3: 18/12/2026 (commit mã nguồn `0c5a0bf5`) · Nhánh: `codex/dao-tao` (tách từ gốc `ff911508`).  
 Toàn bộ ảnh chụp và dữ liệu kiểm thử trong tài liệu này đều là **dữ liệu giả** (`TNV001`–`TNV011`, `THỬ ALPHA`–`THỬ DELTA`).
 
 ---
@@ -63,6 +63,19 @@ cp dao-tao/.dev.vars.example dao-tao/.dev.vars
 pnpm --dir dao-tao db:migrate:local
 pnpm --dir dao-tao dev --port 5296
 ```
+
+### Biến môi trường & Bí mật (`wrangler secret put` / `.dev.vars`)
+
+Các khoá bí mật (**Secrets**, đặt bằng `wrangler secret put <TÊN> --config wrangler.jsonc` trên bản thật hoặc khai trong `dao-tao/.dev.vars` khi chạy cục bộ — xem mẫu `dao-tao/.dev.vars.example`):
+
+| Tên Secret | Bắt buộc | Vai trò |
+|---|---|---|
+| `DAO_TAO_KEY` | Có | Khoá dùng chung để ký `HMAC-SHA256` gọi 2 API đối chiếu nhân sự sang web tổng. |
+| `SHEET_KEY` | Có | Khoá xác thực header `X-Sheet-Key` khi Apps Script đẩy nội dung Google Sheet lên `POST /api/sheet`. |
+| `SESSION_SECRET` | Có | Khoá ký chống giả mạo cookie phiên `dt_phien`. |
+| `ADMIN_MAT_KHAU` | Tuỳ chọn (≥ 12 ký tự) | Mật khẩu đăng nhập chế độ Admin riêng tại `/quan-tri` (V2). Không có mật khẩu mặc định; chưa đặt hoặc ngắn `< 12` ký tự thì chế độ Admin tự tắt (`503 "Chưa bật chế độ admin."`). Đổi mật khẩu bằng `wrangler secret put ADMIN_MAT_KHAU --config wrangler.jsonc`. |
+
+Các biến cấu hình thường (`vars` trong `dao-tao/wrangler.jsonc`, không thêm biến mới ở lần 3): `WEB_TONG_URL`, `SO_CAU_THI`, `TI_LE_CAU`, `DIEM_DAT`, `PHUT_THI`, `SO_LAN_THI`, `CHO_THI_LAI_GIO`, `MO_KHOA_THEO_NGAY`, `QUAN_LY_MA_NV`, `HIEN_TAB_BENH`, `HIEN_PHAC_DO`.
 
 ### Lưu ý vận hành (Web tổng trên PC)
 - Bộ đếm chống dò mã nhân viên (`sai quá 5 lần / 15 phút → 429` tại `lib/dao-tao/xac-minh.ts`) và bộ nhớ chống gửi lại chữ ký `HMAC` trong 2 phút (`lib/dao-tao/ky.ts`) được lưu trong RAM của tiến trình Node web tổng trên PC (không ghi xuống SQLite để tránh tốn ghi CSDL khi bị dò).
@@ -148,3 +161,66 @@ pnpm --dir dao-tao dev --port 5296
   - `kiem-thu/chay.mjs --anh` (kèm tab giả `'KỊCH BẢN VÔ GẠO '` có dấu cách cuối và 3 bước chứa mã ẩn `9V4G`): **60/60 ca gốc ĐẠT (`0` chưa đạt)** + **2/2 ca V1 mới ĐẠT** (cả Sale & CSKH thấy `9V4G` ở `/api/ngay/2`, Ngày 1/3/4 không thấy; bỏ tab Vô gạo khỏi Sheet vẫn học xong Ngày 2 bình thường) + **3/3 ca kiểm tay ĐẠT** (`B31`, `B3`, `A10-503`).
   - `pnpm --dir dao-tao test`: **7/7 PASS** (thêm 2 ca `V1a`, `V1b` trong `dao-tao/tests/dao-tao.test.ts`).
   - `pnpm --dir dao-tao typecheck`, `pnpm --dir dao-tao build` (`54.43 KiB gzip`), `pnpm typecheck` ở gốc và `oxlint dao-tao` (`0` cảnh báo, `0` lỗi): **ĐẠT**.
+
+---
+
+## 5. Cập nhật Việc sửa lần 3 (18/12/2026 — V2: Chế độ Admin đăng nhập riêng, không cần mã NV)
+
+- **Bản nền**: `40ffd2e5` · **Commit mã nguồn & kiểm thử V2**: `0c5a0bf5` (`0c5a0bf5de7bea58d17116a92209b1014cde2a66`).
+- **Phạm vi**: Chỉ sửa trong thư mục `dao-tao/` (thêm `dao-tao/migrations/0002_admin.sql`, không sửa `0001_init.sql`, giữ nguyên 100% phần web tổng).
+- **Lệnh nâng cấp trên bản đang chạy thật**:
+  ```bash
+  cd dao-tao
+  npx wrangler d1 migrations apply dao-tao --remote --config wrangler.jsonc
+  npx wrangler secret put ADMIN_MAT_KHAU --config wrangler.jsonc   # nhập mật khẩu >= 12 ký tự
+  npx wrangler deploy --config wrangler.jsonc
+  ```
+- **Chi tiết hạng mục V2 đã làm**:
+  - **V2.1 Đăng nhập Admin**: Trang mới `/quan-tri` (1 ô **Mật khẩu admin** + nút **Vào**) và dòng liên kết nhỏ `"Quản trị"` ở cuối `/dang-nhap`. API `POST /api/quan-tri/dang-nhap` băm `SHA-256` hai bên rồi so hằng thời gian với `ADMIN_MAT_KHAU`; đúng trả `200 {ok:true}` + cookie `dt_phien` (`HttpOnly; Secure; SameSite=Lax`, hạn 12 giờ) gắn cờ `la_admin=1`; sai trả `401 {"error":"Mật khẩu không đúng."}`; sai 5 lần trong 15 phút theo IP `CF-Connecting-IP` (lưu trong bảng `nhat_ky` D1, không lưu RAM) trả `429 {"error":"Nhập sai nhiều lần, thử lại sau 15 phút."}`; chưa đặt `ADMIN_MAT_KHAU` hoặc `< 12` ký tự trả `503 {"error":"Chưa bật chế độ admin."}`. Tuyệt đối không gọi web tổng khi đăng nhập Admin hay khi tải lại trang sau 12 giờ; cho phép nhiều phiên Admin đồng thời; không ghi Admin vào bảng `hoc_vien`.
+  - **V2.2–V2.5 Quyền Admin, bảo vệ số liệu & nhật ký**:
+    - Vào toàn bộ `/quan-ly` và `/api/quan-ly/*` kể cả khi `QUAN_LY_MA_NV` trống (người có mã trong `QUAN_LY_MA_NV` vẫn vào như cũ).
+    - Thanh `"Đang xem thử với vai: Sale | CSKH"` + nút `"Thoát admin"` ở đầu mọi trang học (`POST /api/quan-tri/vai` lưu lựa chọn `vai_bo_phan` trên phiên; `/api/toi` trả `laAdmin:true` và `boPhan` theo vai đang chọn, mặc định `sale`).
+    - Mở khoá toàn bộ Ngày 1–5 (`khoa:false`), thi thử Ngày 5 không giới hạn số lần và không chờ 24 giờ (luật trong 1 bài thi giữ nguyên: 30 câu, 30 phút, không lộ đáp án trước khi nộp kể cả với Admin, chặn chọn muộn).
+    - Tiến độ, ôn nhanh, bài thi của Admin tách biệt hoàn toàn, không xuất hiện ở `/api/quan-ly/hoc-vien`, file CSV hay bất kỳ thống kê học viên nào.
+    - Nút `"Xoá dữ liệu thử của tôi"` trên `/quan-ly` (chỉ Admin thấy) gọi `POST /api/quan-tri/xoa-thu` xoá sạch tiến độ + ôn nhanh + bài thi của Admin, giữ nguyên dữ liệu học viên.
+    - Ghi đủ 4 mã `viec` nhật ký (`quan_tri_dang_nhap`, `quan_tri_sai_mat_khau`, `quan_tri_doi_vai`, `quan_tri_xoa_thu`), tuyệt đối không ghi mật khẩu (đúng lẫn sai) vào `nhat_ky` hay `console`.
+
+### Kết quả tự kiểm 13 ca `V2a`–`V2m` (`dao-tao/tests/dao-tao.test.ts` — 20/20 PASS, `chay.mjs --anh` — 64/64 ĐẠT, 0 trượt)
+
+| Ca | Nội dung kiểm | Kết quả |
+|---|---|---|
+| `V2a` | Chưa đặt `ADMIN_MAT_KHAU` (hoặc `< 12` ký tự): `POST /api/quan-tri/dang-nhap` trả `503`, không tạo phiên; `/quan-tri` hiện `"Chưa bật chế độ admin."` | **ĐẠT** |
+| `V2b` | Mật khẩu sai trả `401`; sai 6 lần liên tiếp theo IP thì lần 6 trả `429`; mật khẩu đúng trong lúc đang khoá vẫn `429` | **ĐẠT** |
+| `V2c` | Mật khẩu đúng: `200` + cookie đủ `HttpOnly`, `Secure`, `SameSite=Lax`; `/api/toi` có `laAdmin:true`; **0 lượt gọi sang web tổng** | **ĐẠT** |
+| `V2d` | Admin gọi `/api/ngay/1`…`/api/ngay/4` và `POST /api/thi` ngay sau khi đăng nhập đều `200` (không `403`) | **ĐẠT** |
+| `V2e` | Đổi vai sang `CSKH` thì `/api/ngay/2` có nội dung CSKH và không có nội dung riêng Sale; đổi lại `Sale` thì ngược lại | **ĐẠT** |
+| `V2f` | Admin thi và nộp 4 lần liên tiếp (kể cả sau khi đã Đạt) không bị `409` | **ĐẠT** |
+| `V2g` | Sau khi Admin học và thi: `/api/quan-ly/hoc-vien` và file CSV không có dòng nào của Admin; số học viên không đổi | **ĐẠT** |
+| `V2h` | Admin vào được mọi `/api/quan-ly/*` và `/quan-ly` khi `QUAN_LY_MA_NV` để trống; học viên thường vẫn `403` | **ĐẠT** |
+| `V2i` | Học viên thường gọi `/api/quan-tri/vai`, `/api/quan-tri/xoa-thu` trả `403`; chưa đăng nhập trả `401` | **ĐẠT** |
+| `V2j` | `POST /api/quan-tri/xoa-thu` xoá hết dữ liệu thử của Admin (`tien_do`, `on_nhanh`, `bai_thi`, `cau_bai_thi`), dữ liệu học viên thường giữ nguyên | **ĐẠT** |
+| `V2k` | Sau toàn bộ thao tác đúng/sai mật khẩu, không dòng `nhat_ky` hay `console` nào chứa chuỗi mật khẩu thử (đúng lẫn sai) | **ĐẠT** |
+| `V2m` | Admin bấm Thoát: `POST /api/dang-xuat` trả `200`, sau đó `/api/toi` và `/api/quan-ly/hoc-vien` trả `401` với cookie cũ | **ĐẠT** |
+| `V2l` | Các ca cũ về học viên không đổi: mở khoá theo ngày, 3 lần thi, chờ 24 giờ, 1 người 1 phiên | **ĐẠT** |
+
+### Ảnh chụp bổ sung Chế độ Admin (Dữ liệu giả · Máy tính 1440px & Điện thoại 390px)
+
+#### Màn 13 — Trang đăng nhập Quản trị (`/quan-tri`)
+| Máy tính (1440px) | Điện thoại (390px) |
+|---|---|
+| ![Quản trị máy tính](./anh-ban-giao/13-quan-tri-may-tinh.png) | ![Quản trị điện thoại](./anh-ban-giao/13-quan-tri-dien-thoai.png) |
+
+#### Màn 14 — Trang chủ khi đăng nhập Admin (thanh đổi vai `Sale | CSKH` & mở khoá Ngày 1–5)
+| Máy tính (1440px) | Điện thoại (390px) |
+|---|---|
+| ![Admin trang chủ máy tính](./anh-ban-giao/14-admin-trang-chu-may-tinh.png) | ![Admin trang chủ điện thoại](./anh-ban-giao/14-admin-trang-chu-dien-thoai.png) |
+
+#### Màn 15 — Ngày 2 khi Admin chọn xem thử vai CSKH (`/ngay/2`)
+| Máy tính (1440px) | Điện thoại (390px) |
+|---|---|
+| ![Admin Ngày 2 CSKH máy tính](./anh-ban-giao/15-admin-ngay-2-cskh-may-tinh.png) | ![Admin Ngày 2 CSKH điện thoại](./anh-ban-giao/15-admin-ngay-2-cskh-dien-thoai.png) |
+
+#### Màn 16 — Trang Quản lý khi là Admin (có nút `"Xoá dữ liệu thử của tôi"` & `"Thoát admin"`)
+| Máy tính (1440px) | Điện thoại (390px) |
+|---|---|
+| ![Admin Quản lý máy tính](./anh-ban-giao/16-admin-quan-ly-may-tinh.png) | ![Admin Quản lý điện thoại](./anh-ban-giao/16-admin-quan-ly-dien-thoai.png) |
