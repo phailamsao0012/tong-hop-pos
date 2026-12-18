@@ -49,11 +49,13 @@ test.push(['OFF-002', 'Sale', 'Pancake', 'CÂU TẮT KHÔNG ĐƯỢC RA ĐỀ 2'
 test.push(['LOI-001', 'Chung', 'Sản phẩm', 'CÂU LỖI THIẾU ĐÁP ÁN', 'a', 'b', 'c', 'd', '', 'x', 'x']);
 test.push(['LOI-002', 'Chung', 'Sản phẩm', 'CÂU LỖI ĐÁP ÁN TRỎ Ô TRỐNG', 'a', 'b', '', '', 'D', 'x', 'x']);
 test.push(['SP-001', 'Chung', 'Sản phẩm', 'CÂU LỖI TRÙNG MÃ', 'a', 'b', 'c', 'd', 'A', 'x', 'x']);
+// Việc sửa lần 2 (V1): tab giả Vô gạo, tên có dấu cách cuối, mã ẩn 9V4G.
+const voGao = [['KỊCH BẢN THỬ VÔ GẠO'], ['1. MỞ ĐẦU\nChào anh/chị trồng lúa, mã thử 9V4G.'], ['2. KHAI THÁC\nHỏi giai đoạn lúa thử.'], ['3. CHỐT\nChốt đơn lúa thử.']];
 const tabs = [
   ['SẢN PHẨM ', 1727344161, sp], ['SALE MYCOS', 1514127411, saleMycos], ['KỊCH BẢN', 1248775350, kichBan], ['CSKH MYCOS', 1017384748, cskhMycos],
   ['GIÁ CSKH LỢN', 1706471123, giaLon], ['GIÁ CSKH GÀ', 1362491486, giaGa], [' BỆNH THƯỜNG GẶP SAU KHI CHĂM SÓC', 1375552233, benh],
   ['VACINE CHO LỢN', 1709928574, vaccine], ['LỊCH CHĂM GÀ', 297953729, lichGa], ['PHÁC ĐỒ GÀ', 1432612457, phacDo],
-  ['CHƯƠNG TRÌNH SALE', 11, ctSale], ['PANCAKE', 12, pancake], ['BÀI TEST', 13, test],
+  ['CHƯƠNG TRÌNH SALE', 11, ctSale], ['PANCAKE', 12, pancake], ['BÀI TEST', 13, test], ['KỊCH BẢN VÔ GẠO ', 798038742, voGao],
 ].map(([ten, gid, hang]) => ({ ten, gid, hang: H(hang) }));
 const out = { file: { id: 'sheet-gia-kiem-thu', ten: 'SHEET GIẢ KIỂM THỬ' }, guiLuc: '2026-12-17T15:00:00+07:00', tabs };
 writeFileSync(new URL('./sheet-gia.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');

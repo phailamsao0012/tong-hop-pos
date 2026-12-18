@@ -178,6 +178,22 @@ async function phanB() {
     const s = (await an.goi('GET', '/api/ngay/2')).text, c = (await binh.goi('GET', '/api/ngay/2')).text;
     ghi('B9', s.includes('KỊCH BẢN THỬ SALE') && !s.includes('Câu thoại thử CSKH') && c.includes('Câu thoại thử CSKH') && !c.includes('KỊCH BẢN THỬ SALE'), '');
   });
+  await thu('V1', async () => {
+    // Việc sửa lần 2: tab KỊCH BẢN VÔ GẠO hiện ở Ngày 2 cho cả Sale và CSKH, không lọt sang ngày khác.
+    const s = (await an.goi('GET', '/api/ngay/2')).text, c = (await binh.goi('GET', '/api/ngay/2')).text;
+    const n1 = (await an.goi('GET', '/api/ngay/1')).text + (await binh.goi('GET', '/api/ngay/1')).text;
+    const co = (t) => t.includes('9V4G') && t.includes('Kịch bản Vô gạo (lúa)');
+    ghi('V1a', co(s) && co(c) && !n1.includes('9V4G'), `sale ${co(s)}, cskh ${co(c)}, ngày 1 lọt ${n1.includes('9V4G')}`);
+    const js = JSON.parse(s), jc = JSON.parse(c);
+    const cuoi = (j) => { const m = j.muc ?? []; const i = m.findIndex((x) => JSON.stringify(x).includes('9V4G')); return i > 0 && m.slice(i).every((x) => JSON.stringify(x).includes('Vô gạo')); };
+    ghi('V1b', cuoi(js) && cuoi(jc), 'mục Vô gạo đứng sau kịch bản bộ phận, ở cuối Ngày 2');
+    // Mục Vô gạo tính vào "xem hết mục": ôn nhanh đúng 5/5 mà chưa xem mục Vô gạo thì chưa xong Ngày 2, Ngày 3 còn khoá.
+    for (const m of (js.muc ?? []).filter((x) => !JSON.stringify(x).includes('Vô gạo'))) await an.goi('POST', '/api/ngay/2/xem', { muc: m.id });
+    const o = await an.goi('POST', '/api/ngay/2/on-tap');
+    const nop = o.status === 200 ? await an.goi('POST', `/api/on-tap/${o.json.id}/nop`, { traLoi: traLoi(o.json.cau, 5) }) : null;
+    const n3 = await an.goi('GET', '/api/ngay/3');
+    ghi('V1c', (o.status >= 400 || nop?.json?.xongNgay === false) && n3.status === 403, `ôn nhanh ${o.status}, xongNgay=${nop?.json?.xongNgay}, ngày 3 ${n3.status}`);
+  });
   await thu('B10b', async () => {
     for (const u of [an, binh]) for (const n of [2, 3]) await xongNgay(u, n);
     const s = (await an.goi('GET', '/api/ngay/4')).text, c = (await binh.goi('GET', '/api/ngay/4')).text;
@@ -275,6 +291,7 @@ async function phanB() {
   });
   await thu('B10', async () => {
     const all = bat.join('\n');
+    ghi('V1d', !(await an.goi('GET', '/api/ngay/3')).text.includes('9V4G') && !(await an.goi('GET', '/api/ngay/4')).text.includes('9V4G'), 'Ngày 3, 4 không có nội dung Vô gạo');
     ghi('B10', !all.includes('7Q2X') && !all.includes('8W3Z'), 'tab Bệnh/Phác đồ không lộ ra bất kỳ thân trả về nào');
   });
   await thu('B9b-Hai', async () => { const r = await hai.dangNhap(); const t = await hai.goi('GET', '/api/toi'); ghi('B9b', r.status === 200 && t.json?.boPhan === 'cskh', 'người Phòng CSKH trực tiếp vào lộ trình CSKH'); });

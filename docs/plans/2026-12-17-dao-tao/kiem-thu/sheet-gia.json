@@ -1131,6 +1131,24 @@
      "x"
     ]
    ]
+  },
+  {
+   "ten": "KỊCH BẢN VÔ GẠO ",
+   "gid": 798038742,
+   "hang": [
+    [
+     "KỊCH BẢN THỬ VÔ GẠO"
+    ],
+    [
+     "1. MỞ ĐẦU\nChào anh/chị trồng lúa, mã thử 9V4G."
+    ],
+    [
+     "2. KHAI THÁC\nHỏi giai đoạn lúa thử."
+    ],
+    [
+     "3. CHỐT\nChốt đơn lúa thử."
+    ]
+   ]
   }
  ]
 }
