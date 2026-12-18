@@ -65,6 +65,7 @@ async function phanA() {
   });
   await thu('A11', async () => {
     const cu = await goiWT('POST', '/api/dao-tao/xac-minh', ca.ca[0].vao, { ts: Math.floor(Date.now() / 1000) - 61 });
+    await new Promise((r) => setTimeout(r, 1100)); // tránh trùng giây với X01 (cùng thân, cùng chữ ký = gửi lại)
     const t = String(Math.floor(Date.now() / 1000)); const b = JSON.stringify(ca.ca[0].vao); const s = ky(t, 'POST', '/api/dao-tao/xac-minh', b);
     const l1 = await goiWT('POST', '/api/dao-tao/xac-minh', ca.ca[0].vao, { ts: t, sig: s });
     const l2 = await goiWT('POST', '/api/dao-tao/xac-minh', ca.ca[0].vao, { ts: t, sig: s });
