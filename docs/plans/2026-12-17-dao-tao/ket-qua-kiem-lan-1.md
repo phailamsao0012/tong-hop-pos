@@ -30,3 +30,8 @@ Cách kiểm: dựng web tổng thử + web đào tạo thử (`wrangler dev`, `
 
 ## Ghi chú bộ kiểm thử
 Ca A11 của bộ kiểm thử bản đầu gửi cùng thân và cùng giây với ca X01, nên máy chủ coi là gửi lại (đúng). Đây là lỗi của bộ kiểm thử, đã sửa: chờ 1,1 giây trước khi gửi.
+
+## Bổ sung 18/12 11h40: bản `05e0d762`
+- Bên làm đã sửa 2 góp ý nhỏ: test riêng web đào tạo tăng từ 2 lên 5 (mở khoá theo ngày, chấm thi và quá giờ, khoá thi lại 24 giờ và trần 3 lượt), và ghi cơ chế chống dò / chống gửi lại vào `dao-tao/BAN-GIAO.md`.
+- Bản này chỉ đổi 2 tệp đó, không đổi mã chạy, nên kết quả 60/60 ở trên vẫn đúng. Em chạy lại: test riêng 5/5 đạt, typecheck đạt.
+- Kết luận cuối: **ĐẠT, không còn việc cho bên làm.** Còn lại là việc của mình trước khi lên thật (mục trên).
