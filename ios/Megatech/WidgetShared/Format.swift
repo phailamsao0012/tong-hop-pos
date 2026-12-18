@@ -12,28 +12,168 @@ import Foundation
 // Nằm trong WidgetShared/: biên dịch vào cả app và widget (MegatechWidget).
 
 enum Fmt {
+    /// Định dạng tối đa 2 chữ số thập phân từ số nguyên đã nhân 100 (vd 359 -> "3,59", 270 -> "2,7", 300 -> "3").
+    private static func trimHundredths(_ scaled100: Int) -> String {
+        let whole = scaled100 / 100
+        let frac = abs(scaled100 % 100)
+        if frac == 0 { return int(Double(whole)) }
+        if frac % 10 == 0 { return "\(int(Double(whole))),\(frac / 10)" }
+        let fStr = frac < 10 ? "0\(frac)" : "\(frac)"
+        return "\(int(Double(whole))),\(fStr)"
+    }
+
+    /// S9.6 & S7.3 (anh Vũ chốt 16/12 21h35): Một hàm viết tiền gọn duy nhất toàn app, làm tròn đúng, giữ tới 2 số lẻ khi cần:
+    /// - Từ 1 tỷ: "3,59 tỷ" (tách value="3,59", unit="tỷ")
+    /// - Từ 1 triệu: "1,45 tr" (1.450.000 -> "1,45 tr", 2.700.000 -> "2,7 tr")
+    /// - Dưới 1 triệu (từ 1.000): "488k" (tách value="488", unit="k")
+    /// - Dưới 1.000: "0 đ" / "500 đ" (tách value="0", unit="đ")
+    static func compactMoney(_ n: Double) -> (value: String, unit: String) {
+        if !n.isFinite { return ("0", "đ") }
+        let sign = n < 0 ? "-" : ""
+        let a = abs(n)
+        let roundedDong = a.rounded()
+        if roundedDong < 1_000 {
+            let d = Int(roundedDong)
+            return (d == 0 ? "0" : "\(sign)\(d)", "đ")
+        }
+        if roundedDong < 1_000_000 {
+            let k = Int((a / 1_000).rounded())
+            if k >= 1_000 { return ("\(sign)1", "tr") }
+            return ("\(sign)\(int(Double(k)))", "k")
+        }
+        if roundedDong < 1_000_000_000 {
+            let m100 = Int((a / 10_000).rounded())
+            if m100 >= 100_000 { return ("\(sign)1", "tỷ") }
+            return ("\(sign)\(trimHundredths(m100))", "tr")
+        }
+        let b100 = Int((a / 10_000_000).rounded())
+        if b100 >= 100_000 {
+            return ("\(sign)\(int((a / 1e9).rounded()))", "tỷ")
+        }
+        return ("\(sign)\(trimHundredths(b100))", "tỷ")
+    }
+
     static let vi: NumberFormatter = { let f = NumberFormatter(); f.numberStyle = .decimal; f.locale = Locale(identifier: "vi_VN"); f.maximumFractionDigits = 0; return f }()
     static func int(_ n: Double) -> String { vi.string(from: NSNumber(value: n.rounded())) ?? "\(Int(n))" }
-    static func money(_ n: Double) -> String { "\(int(n)) ₫" }
-    /// Tiền dạng đầy đủ có chữ đ như ảnh: 128.450.000đ
+    /// Tiền đầy đủ từng đồng khi người dùng chạm mở chi tiết: "1.450.000 ₫".
+    static func money(_ n: Double) -> String { "\(int(n))\u{00A0}₫" }
+    /// Tiền dạng đầy đủ có chữ đ: "128.450.000đ"
     static func vnd(_ n: Double) -> String { "\(int(n))đ" }
-    /// 1,23 tỷ · 456,7 tr · 12.000
+    /// Chuẩn tiền gọn duy nhất toàn app (S9.6): "3,59 tỷ" · "1,45 tr" · "488k" · "0 đ".
     static func short(_ n: Double) -> String {
-        let a = abs(n)
-        if a >= 1e9 { return String(format: "%.2f tỷ", n / 1e9).replacingOccurrences(of: ".", with: ",") }
-        if a >= 1e6 { return String(format: "%.1f tr", n / 1e6).replacingOccurrences(of: ".", with: ",") }
-        return int(n)
+        let p = compactMoney(n)
+        if p.unit == "k" { return "\(p.value)k" }
+        return "\(p.value)\u{00A0}\(p.unit)"
     }
-    /// Tiền gọn có đơn vị: "12,5 tr ₫".
-    static func shortMoney(_ n: Double) -> String { short(n) + " ₫" }
-    /// Tiền gọn có đơn vị: "12,5 tr ₫", "—" khi chưa có.
-    static func shortVnd(_ n: Double?) -> String { n.map { shortMoney($0) } ?? "—" }
+    /// Đồng nhất với short() theo quy ước S9.6 ("3,59 tỷ", "1,45 tr", "488k", "0 đ").
+    static func shortMoney(_ n: Double) -> String { short(n) }
+    /// Tiền gọn hoặc "—" khi nil.
+    static func shortVnd(_ n: Double?) -> String { n.map { short($0) } ?? "—" }
+
+    /// Che giữa email trên màn Bảo mật tương đồng với SĐT (S12 & C3): "nv.mau@megatech.test" → "nv•••@megatech.test".
+    static func maskedEmail(_ raw: String?) -> String {
+        guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return "—" }
+        let parts = raw.split(separator: "@", maxSplits: 1).map(String.init)
+        guard parts.count == 2 else { return raw }
+        let local = parts[0], domain = parts[1]
+        if local.count <= 2 {
+            return "\(local.prefix(1))•••@\(domain)"
+        }
+        return "\(local.prefix(2))•••@\(domain)"
+    }
+
+    /// Tách mã NV ("NV901") và họ tên sạch (bỏ tiền tố NVxxx và hậu tố bộ phận lặp lại như SALE/CSKH/MKT/VĐ).
+    static func cleanPerson(_ raw: String) -> (code: String?, name: String) {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return (nil, "") }
+        var code: String? = nil
+        var rest = trimmed
+        if let dashRange = rest.range(of: #"^(NV\d+)\s*[-·:]\s*"#, options: [.regularExpression, .caseInsensitive]) {
+            let prefix = String(rest[dashRange])
+            if let m = prefix.range(of: #"NV\d+"#, options: [.regularExpression, .caseInsensitive]) {
+                code = String(prefix[m]).uppercased()
+            }
+            rest = String(rest[dashRange.upperBound...]).trimmingCharacters(in: .whitespaces)
+        } else if let trailRange = rest.range(of: #"\s*[-·]\s*(NV\d+)$"#, options: [.regularExpression, .caseInsensitive]) {
+            let suffix = String(rest[trailRange])
+            if let m = suffix.range(of: #"NV\d+"#, options: [.regularExpression, .caseInsensitive]) {
+                code = String(suffix[m]).uppercased()
+            }
+            rest = String(rest[..<trailRange.lowerBound]).trimmingCharacters(in: .whitespaces)
+        }
+        rest = rest.replacingOccurrences(
+            of: #"\s+(LEADER\s+)?(SALE|CSKH|MKT|VĐ|VẬN\s+ĐƠN|GĐ)(\s+_n)?$"#,
+            with: "",
+            options: [.regularExpression, .caseInsensitive]
+        ).trimmingCharacters(in: .whitespaces)
+        return (code, rest.isEmpty ? trimmed : rest)
+    }
+
+    /// Chữ tắt ảnh đại diện chuẩn tiếng Việt (S12): bỏ mã NV, số thứ tự đuôi ("01"), dấu ngăn và hậu tố phòng ban trước khi lấy 2 chữ cái đầu.
+    static func initials(_ raw: String) -> String {
+        #if DEBUG
+        let prefixPattern = #"^\s*(Khách(\s+Mẫu)?|NV\s+Mẫu|Tài\s+khoản)\s+"#
+        #else
+        let prefixPattern = #"^\s*(Khách(\s+hàng)?|Tài\s+khoản)\s+"#
+        #endif
+        let cleaned = cleanPerson(raw).name
+            .replacingOccurrences(of: #"[·\-–—()\[\]/]+"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: prefixPattern, with: "", options: [.regularExpression, .caseInsensitive])
+        let skipWords: Set<String> = ["NV", "SALE", "CSKH", "MKT", "LEADER", "TEAM", "GĐ"]
+        let allWords = cleaned
+            .split(whereSeparator: \.isWhitespace)
+            .map(String.init)
+            .filter { w in
+                guard let first = w.unicodeScalars.first else { return false }
+                if CharacterSet.decimalDigits.contains(first) { return false }
+                return w.unicodeScalars.contains { CharacterSet.letters.contains($0) }
+            }
+        var meaningful = allWords.filter { !skipWords.contains($0.uppercased()) }
+        if meaningful.count >= 2, meaningful.first?.uppercased() == "MẪU" {
+            meaningful.removeFirst()
+        }
+        let target = meaningful.isEmpty ? allWords : meaningful
+        guard !target.isEmpty else {
+            return String(raw.trimmingCharacters(in: .whitespaces).prefix(1)).uppercased()
+        }
+        if target.count == 1 {
+            return String(target[0].prefix(2)).uppercased()
+        }
+        let a = target.first?.first.map { String($0) } ?? ""
+        let b = target.last?.first.map { String($0) } ?? ""
+        return (a + b).uppercased()
+    }
+    /// Che giữa số điện thoại khách (E1 + Z15 + Lần 6 #9): chuẩn hoá về một kiểu duy nhất "098•••4321" (không dùng "●●●" hay "***").
+    static func maskedPhone(_ raw: String?) -> String {
+        guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return "" }
+        let normalizedDots = raw
+            .replacingOccurrences(of: "●", with: "•")
+            .replacingOccurrences(of: #"[\*•]{2,}"#, with: "•••", options: .regularExpression)
+        if normalizedDots.contains("•") { return normalizedDots }
+        let digits = normalizedDots.filter { $0.isASCII && $0.isNumber }
+        guard !digits.isEmpty else { return normalizedDots }
+        let local: String
+        if digits.hasPrefix("84") && digits.count >= 11 {
+            local = "0" + String(digits.dropFirst(2))
+        } else {
+            local = digits
+        }
+        if local.count < 7 { return "•••" + String(local.suffix(3)) }
+        return String(local.prefix(3)) + "•••" + String(local.suffix(4))
+    }
     static func pct(_ n: Double?) -> String { guard let n else { return "—" }; return String(format: "%.1f%%", n).replacingOccurrences(of: ".", with: ",") }
     static func pct0(_ n: Double?) -> String { guard let n else { return "—" }; return String(format: "%.0f%%", n) }
     /// Chênh lệch % so kỳ trước: "+12%" / "-8%"
     static func delta(_ now: Double, _ prev: Double?) -> String? {
         guard let prev, prev > 0 else { return nil }
         let d = (now - prev) / prev * 100
+        return (d >= 0 ? "+" : "") + String(format: "%.0f%%", d)
+    }
+    /// Lần 6 #4: Chỉ hiện % so kỳ trước khi kỳ trước có quy mô hợp lý (không nhảy vọt > 200% do kỳ trước thiếu dữ liệu).
+    static func reasonableDelta(_ now: Double, _ prev: Double?, maxAbsPct: Double = 200) -> String? {
+        guard let prev, prev > 0 else { return nil }
+        let d = (now - prev) / prev * 100
+        guard d.isFinite, abs(d) <= maxAbsPct else { return nil }
         return (d >= 0 ? "+" : "") + String(format: "%.0f%%", d)
     }
     /// Chênh tỷ lệ theo điểm %: "+1,2 điểm" / "-0,4 điểm" (d = kỳ này − kỳ trước).
@@ -150,6 +290,15 @@ enum Fmt {
         return DateFmt.hmDMY.string(from: d)
     }
     static func parseISO(_ iso: String) -> Date? { parse(iso) }
+    /// Chuỗi ISO-8601 UTC (`yyyy-MM-dd'T'HH:mm:ss'Z'`) xuất từ `Date`.
+    static func isoString(_ d: Date) -> String { DateFmt.iso.string(from: d) }
+    /// Đọc ISO linh hoạt (cả chuỗi có sẵn `Z`, `+07:00` lẫn chuỗi giờ UTC không hậu tố).
+    static func parseISOFlex(_ iso: String) -> Date? {
+        let hasZone = iso.hasSuffix("Z") || iso.hasSuffix("z")
+            || iso.range(of: #"[+-]\d{2}:?\d{2}$"#, options: .regularExpression) != nil
+        let z = hasZone ? iso : iso + "Z"
+        return DateFmt.isoFrac.date(from: z) ?? DateFmt.iso.date(from: z) ?? DateFmt.utcSpace.date(from: iso)
+    }
     /// ISO có / không phần lẻ giây (thiếu Z thì coi là giờ UTC), rồi "yyyy-MM-dd HH:mm:ss" giờ UTC.
     private static func parse(_ iso: String) -> Date? {
         let z = iso.hasSuffix("Z") ? iso : iso + "Z"
@@ -203,6 +352,59 @@ enum Fmt {
     }
     /// "01/09–30/09/2026"; một ngày thì "24/09/2026".
     static func dayRange(_ a: String, _ b: String) -> String { a == b ? day(a) : "\(day(a).prefix(5))–\(day(b))" }
+
+    /// Q8 #7 (17/12/2026): Gộp địa chỉ kèm huyện/tỉnh nhưng tự bỏ phần trùng ở cuối (tránh "…, Đồng Tháp, Đồng Tháp").
+    static func dedupAddress(_ address: String?, district: String? = nil, province: String? = nil) -> String? {
+        func normPlace(_ s: String) -> String {
+            s.trimmingCharacters(in: .whitespacesAndNewlines)
+                .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "vi_VN"))
+                .replacingOccurrences(
+                    of: #"^(tinh|thanh\s+pho|tp\.?|huyen|quan|thi\s+xa|tx\.?)\s+"#,
+                    with: "",
+                    options: .regularExpression
+                )
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        var parts: [String] = []
+        if let address {
+            for seg in address.split(separator: ",").map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) }) where !seg.isEmpty {
+                let n = normPlace(seg)
+                if let last = parts.last, normPlace(last) == n { continue }
+                parts.append(seg)
+            }
+        }
+        for extra in [district, province] {
+            guard let extra = extra?.trimmingCharacters(in: .whitespacesAndNewlines), !extra.isEmpty else { continue }
+            let n = normPlace(extra)
+            guard !n.isEmpty else { continue }
+            let alreadyAtTail = parts.suffix(2).contains { normPlace($0) == n || normPlace($0).hasSuffix(n) }
+            if !alreadyAtTail {
+                parts.append(extra)
+            }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
+
+    /// Q8 #9 (17/12/2026): Nhãn thời điểm đơn gần nhất tính theo lịch giờ VN thật ("Hôm nay 08:10", "Hôm qua 15:20", "12/12 09:30").
+    static func recentOrderStamp(_ iso: String?, now: Date = .now) -> String? {
+        guard let raw = iso?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
+        if let d = parseISOFlex(raw) {
+            let dYMD = VNDate.string(d)
+            let todayYMD = VNDate.string(now)
+            let yesterdayYMD = VNDate.string(VNDate.add(-1, to: now))
+            let clock = hm(d)
+            if dYMD == todayYMD { return "Hôm nay \(clock)" }
+            if dYMD == yesterdayYMD { return "Hôm qua \(clock)" }
+            return "\(dm(dYMD)) \(clock)"
+        }
+        if raw.count == 10, VNDate.date(raw) != nil {
+            let todayYMD = VNDate.string(now)
+            if raw == todayYMD { return "Hôm nay" }
+            if raw == VNDate.string(VNDate.add(-1, to: now)) { return "Hôm qua" }
+            return day(raw)
+        }
+        return nil
+    }
 }
 
 enum Ago {

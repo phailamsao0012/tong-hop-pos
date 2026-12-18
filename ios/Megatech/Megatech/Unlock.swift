@@ -59,40 +59,92 @@ struct UnlockControls: View {
     @State private var fallback = false
     @State private var askPassword = false
     @State private var password = ""
+    @State private var showPassword = false
     @FocusState private var focused: Bool
 
     var body: some View {
         VStack(spacing: 14) {
-            Button { Task { await faceID() } } label: {
-                VStack(spacing: 12) {
-                    Image(systemName: Biometric.icon).font(.system(size: 50, weight: .light)).foregroundStyle(Brand.lime)
-                        .frame(width: 104, height: 104).background(.white.opacity(0.06), in: .rect(cornerRadius: 28))
-                        .overlay(RoundedRectangle(cornerRadius: 28).stroke(.white.opacity(busy ? 0 : 0.14)))
-                        .thinkingGlow(busy, radius: 28)
-                    Text(busy ? "Đang xác thực…" : "Chạm để mở bằng \(Biometric.name)").font(.system(size: 12)).foregroundStyle(Brand.mint)
-                }.frame(maxWidth: .infinity).padding(.vertical, 10)
-            }.buttonStyle(.plain).disabled(busy)
-            if let error { Label(error, systemImage: "exclamationmark.triangle.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: 0xffb4a8)).multilineTextAlignment(.center) }
-            Spacer(minLength: 24)
+            if !askPassword {
+                Image(systemName: Biometric.icon)
+                    .font(.system(size: 46, weight: .light))
+                    .foregroundStyle(Brand.lime)
+                    .frame(width: 92, height: 92)
+                    .background(.white.opacity(0.06), in: .rect(cornerRadius: 26))
+                    .overlay(RoundedRectangle(cornerRadius: 26).stroke(.white.opacity(busy ? 0 : 0.14)))
+                    .thinkingGlow(busy, radius: 26)
+                    .padding(.vertical, 6)
+                    .accessibilityHidden(true)
+            }
+            if let error {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color(hex: 0xffb4a8))
+                    .multilineTextAlignment(.center)
+            }
             if askPassword {
-                SecureField("", text: $password, prompt: Text("Mật khẩu MEGATECH").foregroundStyle(.white.opacity(0.45)))
-                    .textContentType(.password).focused($focused).submitLabel(.go).onSubmit { Task { await checkPassword() } }
-                    .font(.system(size: 16)).foregroundStyle(.white).tint(Brand.lime)
-                    .padding(.horizontal, 16).padding(.vertical, 15)
-                    .background(.white.opacity(0.08), in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.14)))
+                HStack(spacing: 8) {
+                    Group {
+                        if showPassword {
+                            TextField("", text: $password, prompt: Text("Mật khẩu MEGATECH").foregroundStyle(.white.opacity(0.45)))
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        } else {
+                            SecureField("", text: $password, prompt: Text("Mật khẩu MEGATECH").foregroundStyle(.white.opacity(0.45)))
+                        }
+                    }
+                    .textContentType(.password)
+                    .focused($focused)
+                    .submitLabel(.go)
+                    .onSubmit { Task { await checkPassword() } }
+                    .font(.system(size: 16))
+                    .foregroundStyle(.white)
+                    .tint(Brand.lime)
+
+                    Button {
+                        let wasFocused = focused
+                        showPassword.toggle()
+                        if wasFocused { Task { @MainActor in focused = true } }
+                    } label: {
+                        Image(systemName: showPassword ? "eye.slash" : "eye")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Brand.mint)
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")
+                }
+                .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 4)
+                .background(.white.opacity(0.08), in: .rect(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.18)))
+
                 limeButton(busy ? "Đang kiểm tra…" : "Xác nhận mật khẩu", icon: "key.fill", disabled: password.isEmpty) { await checkPassword() }
+                if Biometric.available {
+                    outline("Dùng \(Biometric.name)") {
+                        askPassword = false
+                        password = ""
+                        showPassword = false
+                        error = nil
+                        focused = false
+                        Task { await faceID() }
+                    }
+                }
             } else {
+                Spacer(minLength: 10)
                 limeButton(busy ? "Đang xác thực…" : buttonTitle, icon: Biometric.icon, disabled: false) { await faceID() }
             }
             if fallback {
                 if !askPassword { outline("Nhập mật khẩu MEGATECH") { askPassword = true; error = nil; focused = true } }
                 if Biometric.hasPasscode {
-                    Button("Dùng mật mã iPhone") { Task { await passcode() } }.font(.system(size: 13, weight: .semibold)).foregroundStyle(Brand.mint).disabled(busy).padding(.top, 2)
+                    outline("Dùng mật mã iPhone") { Task { await passcode() } }
                 }
             }
         }
         .onAppear {
-            if !Biometric.available { fallback = true; askPassword = false; error = "Máy không dùng được \(Biometric.name). Nhập mật khẩu MEGATECH để mở." }
+            if !Biometric.available {
+                fallback = true
+                askPassword = true
+                error = "Máy không dùng được \(Biometric.name). Nhập mật khẩu MEGATECH để mở."
+            }
         }
         // Chỉ tự hỏi một lần cho mỗi lần hiện màn: huỷ hộp Face ID thì không bật lại liên tục, chạm nút để thử lại.
         // Chạy trong Task riêng: hộp Face ID làm app tạm "inactive" nên autoStart đổi ngay; nếu gắn với .task(id:) thì
@@ -116,7 +168,8 @@ struct UnlockControls: View {
     private func outline(_ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 14)
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.35), lineWidth: 1.2))
+                .background(.white.opacity(0.05), in: .rect(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.28), lineWidth: 1.2))
         }.buttonStyle(.plain).disabled(busy)
     }
     @MainActor private func faceID() async {
@@ -126,14 +179,18 @@ struct UnlockControls: View {
         let since = lock.backgrounds
         if warmUp && Biometric.available { UnlockPrefetch.shared.begin() }
         let r = await Biometric.check(reason)
-        let ok = r == .ok && lock.backgrounds == since
+        let ok = r == .ok && lock.backgrounds == since && UIApplication.shared.applicationState != .background
         // Số tải trước chỉ được dùng khi Face ID đúng và chưa rời app; còn lại bỏ ngay, không giữ lại trong bộ nhớ.
         if warmUp { if ok { UnlockPrefetch.shared.release() } else { UnlockPrefetch.shared.discard() } }
         switch r {
         case .ok: if ok { await unlocked() }
         case .cancelled: fallback = true
         case .failed(let m): fallback = true; error = m; onEvent?(.failed)
-        case .unavailable(let m): fallback = true; error = m + " Nhập mật khẩu MEGATECH để mở."
+        case .unavailable(let m):
+            fallback = true
+            askPassword = true
+            error = m + " Nhập mật khẩu MEGATECH để mở."
+            focused = true
         }
         busy = false
     }
@@ -142,7 +199,7 @@ struct UnlockControls: View {
         let since = lock.backgrounds
         let ok = await Biometric.passcode(reason)
         // Giữ "đang xác thực" tới khi mở xong, để không tự hỏi thêm Face ID chồng lên.
-        if ok && lock.backgrounds == since { await unlocked() }
+        if ok && lock.backgrounds == since && UIApplication.shared.applicationState != .background { await unlocked() }
         busy = false
     }
     @MainActor private func checkPassword() async {
@@ -151,9 +208,12 @@ struct UnlockControls: View {
         let since = lock.backgrounds
         let r = await API.reauth(password: password)
         switch r {
-        case .ok: password = ""; if lock.backgrounds == since { await unlocked() }
+        case .ok:
+            password = ""
+            showPassword = false
+            if lock.backgrounds == since && UIApplication.shared.applicationState != .background { await unlocked() }
         case .wrong(let m): error = m; onEvent?(.failed)
-        case .expired: password = ""; expired()
+        case .expired: password = ""; showPassword = false; expired()
         }
         busy = false
     }
