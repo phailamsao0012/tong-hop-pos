@@ -64,6 +64,10 @@ pnpm --dir dao-tao db:migrate:local
 pnpm --dir dao-tao dev --port 5296
 ```
 
+### Lưu ý vận hành (Web tổng trên PC)
+- Bộ đếm chống dò mã nhân viên (`sai quá 5 lần / 15 phút → 429` tại `lib/dao-tao/xac-minh.ts`) và bộ nhớ chống gửi lại chữ ký `HMAC` trong 2 phút (`lib/dao-tao/ky.ts`) được lưu trong RAM của tiến trình Node web tổng trên PC (không ghi xuống SQLite để tránh tốn ghi CSDL khi bị dò).
+- Vì web tổng chạy 1 tiến trình đơn trên PC nên bộ nhớ này có hiệu lực xuyên suốt các lượt gọi; khi khởi động lại tiến trình web tổng, bộ đếm tạm khoá 15 phút và danh sách chữ ký 2 phút sẽ được làm mới (chữ ký cũ quá 60 giây vẫn tự động bị từ chối bởi điều kiện lệch giờ `±60s`).
+
 ---
 
 ## 3. Ảnh chụp 12 màn giao diện (Dữ liệu giả · Máy tính 1440px & Điện thoại 390px)

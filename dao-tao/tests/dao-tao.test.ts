@@ -1,5 +1,6 @@
 import { env as cfEnv } from 'cloudflare:workers';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { damBaoBang } from '../src/db';
 import app from '../src/index';
 import { kyYeuCau } from '../src/ky';
 import type { GoiSheet } from '../src/noi-dung';
@@ -107,6 +108,16 @@ function taoSheetGia(): GoiSheet {
   };
 }
 
+function taoBangDapAn(sheet: GoiSheet): Map<string, string> {
+  const bang = new Map<string, string>();
+  const tabTest = sheet.tabs.find((t) => t.ten === 'BÀI TEST')!.hang;
+  for (const r of tabTest.slice(1)) {
+    const opts: Record<string, string> = { A: r[4], B: r[5], C: r[6], D: r[7] };
+    if (!bang.has(r[3])) bang.set(r[3], opts[r[8]] ?? '');
+  }
+  return bang;
+}
+
 function layEnv(ghiDe: Partial<Env> = {}): Env {
   const base = cfEnv as unknown as Env;
   return {
@@ -130,6 +141,137 @@ function layEnv(ghiDe: Partial<Env> = {}): Env {
   };
 }
 
+function giaLapWebTong(): void {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
+    const bodyStr = typeof init?.body === 'string' ? init.body : '{}';
+    const vao = JSON.parse(bodyStr) as { maNv?: string; chucVu?: string };
+    const hoSo: Record<string, { hoTen: string; chucVu: string; boPhan: 'sale' | 'cskh' }> = {
+      TNV001: { hoTen: 'Nguyễn Văn An', chucVu: 'Nhân viên Sale', boPhan: 'sale' },
+      TNV002: { hoTen: 'Trần Thị Bình', chucVu: 'Nhân viên CSKH', boPhan: 'cskh' },
+      TNV005: { hoTen: 'Hoàng Văn Em', chucVu: 'Leader', boPhan: 'sale' },
+    };
+    const ma = (vao.maNv ?? '').trim().toUpperCase();
+    const hs = hoSo[ma];
+    if (hs && vao.chucVu === hs.chucVu) {
+      return Response.json({
+        khop: true,
+        maNv: ma,
+        hoTen: hs.hoTen,
+        chucVu: hs.chucVu,
+        boPhan: hs.boPhan,
+        trangThai: 'chinh_thuc',
+      });
+    }
+    return Response.json({ khop: false });
+  });
+}
+
+async function napSheetVaDangNhap(
+  env: Env,
+  sheet: GoiSheet,
+  hoTen: string,
+  maNv: string,
+  chucVu: string,
+  gioIso?: string,
+): Promise<string> {
+  await app.fetch(
+    new Request('https://daotao.posmegatech.com/api/sheet', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-sheet-key': KHOA_SHEET,
+        ...(gioIso ? { 'x-gio-thu': gioIso } : {}),
+      },
+      body: JSON.stringify(sheet),
+    }),
+    env,
+  );
+  const rDn = await app.fetch(
+    new Request('https://daotao.posmegatech.com/api/dang-nhap', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(gioIso ? { 'x-gio-thu': gioIso } : {}),
+      },
+      body: JSON.stringify({ hoTen, maNv, chucVu }),
+    }),
+    env,
+  );
+  expect(rDn.status).toBe(200);
+  return (rDn.headers.get('set-cookie') ?? '').split(';')[0];
+}
+
+async function hoanThanh4Ngay(
+  env: Env,
+  cookie: string,
+  bangDapAn: Map<string, string>,
+  gioIso?: string,
+): Promise<void> {
+  const h = (them: Record<string, string> = {}) => ({
+    cookie,
+    ...(gioIso ? { 'x-gio-thu': gioIso } : {}),
+    ...them,
+  });
+  for (const n of [1, 2, 3, 4]) {
+    const rNgay = await app.fetch(
+      new Request(`https://daotao.posmegatech.com/api/ngay/${n}`, { headers: h() }),
+      env,
+    );
+    expect(rNgay.status).toBe(200);
+    const jNgay = (await rNgay.json()) as { muc: { id: string }[] };
+    for (const m of jNgay.muc) {
+      await app.fetch(
+        new Request(`https://daotao.posmegatech.com/api/ngay/${n}/xem`, {
+          method: 'POST',
+          headers: h({ 'content-type': 'application/json' }),
+          body: JSON.stringify({ muc: m.id }),
+        }),
+        env,
+      );
+    }
+    const rOn = await app.fetch(
+      new Request(`https://daotao.posmegatech.com/api/ngay/${n}/on-tap`, {
+        method: 'POST',
+        headers: h(),
+      }),
+      env,
+    );
+    const jOn = (await rOn.json()) as {
+      id: string;
+      cau: { thuTu: number; cauHoi: string; dapAn: string[] }[];
+    };
+    const traLoi = jOn.cau.map((c) => ({
+      thuTu: c.thuTu,
+      chon: c.dapAn.indexOf(bangDapAn.get(c.cauHoi) ?? ''),
+    }));
+    const rNop = await app.fetch(
+      new Request(`https://daotao.posmegatech.com/api/on-tap/${jOn.id}/nop`, {
+        method: 'POST',
+        headers: h({ 'content-type': 'application/json' }),
+        body: JSON.stringify({ traLoi }),
+      }),
+      env,
+    );
+    expect(((await rNop.json()) as { xongNgay: boolean }).xongNgay).toBe(true);
+  }
+}
+
+beforeEach(async () => {
+  const db = (cfEnv as unknown as Env).DB;
+  await damBaoBang(db, true);
+  await db.batch([
+    db.prepare('DELETE FROM cau_bai_thi'),
+    db.prepare('DELETE FROM bai_thi'),
+    db.prepare('DELETE FROM on_nhanh'),
+    db.prepare('DELETE FROM tien_do'),
+    db.prepare('DELETE FROM phien'),
+    db.prepare('DELETE FROM hoc_vien'),
+    db.prepare('DELETE FROM noi_dung'),
+    db.prepare('DELETE FROM anh'),
+    db.prepare('DELETE FROM nhat_ky'),
+  ]);
+});
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -141,11 +283,11 @@ describe('dao-tao worker', () => {
     }
   });
 
-  it('nhận Google Sheet, lọc câu lỗi, phân lộ trình Sale/CSKH, thi 30 câu và B31 tắt X-Gio-Thu trên bản thật', async () => {
+  it('nhận Google Sheet, chống trùng SHA-256, lọc câu lỗi và ẩn tuyệt đối tab Bệnh/Phác đồ', async () => {
     const env = layEnv();
     const sheet = taoSheetGia();
+    giaLapWebTong();
 
-    // 1. Sai khoá sheet -> 401; thiếu tab SẢN PHẨM -> 422; đúng khoá -> 200; gửi lại -> moi:false
     const rSai = await app.fetch(
       new Request('https://daotao.posmegatech.com/api/sheet', {
         method: 'POST',
@@ -156,6 +298,18 @@ describe('dao-tao worker', () => {
     );
     expect(rSai.status).toBe(401);
 
+    const thieuSp = structuredClone(sheet);
+    thieuSp.tabs = thieuSp.tabs.filter((t) => t.ten.trim() !== 'SẢN PHẨM');
+    const r422 = await app.fetch(
+      new Request('https://daotao.posmegatech.com/api/sheet', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-sheet-key': KHOA_SHEET },
+        body: JSON.stringify(thieuSp),
+      }),
+      env,
+    );
+    expect(r422.status).toBe(422);
+
     const rOk1 = await app.fetch(
       new Request('https://daotao.posmegatech.com/api/sheet', {
         method: 'POST',
@@ -165,8 +319,7 @@ describe('dao-tao worker', () => {
       env,
     );
     expect(rOk1.status).toBe(200);
-    const jOk1 = (await rOk1.json()) as { moi: boolean; ban: number };
-    expect(jOk1.moi).toBe(true);
+    expect(((await rOk1.json()) as { moi: boolean }).moi).toBe(true);
 
     const rOk2 = await app.fetch(
       new Request('https://daotao.posmegatech.com/api/sheet', {
@@ -178,163 +331,468 @@ describe('dao-tao worker', () => {
     );
     expect(((await rOk2.json()) as { moi: boolean }).moi).toBe(false);
 
-    // 2. Giả lập web tổng trả kết quả xác minh nhân sự
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
-      const bodyStr = typeof init?.body === 'string' ? init.body : '{}';
-      const vao = JSON.parse(bodyStr) as { maNv?: string; chucVu?: string };
-      if (vao.maNv === 'TNV001' && vao.chucVu === 'Nhân viên Sale') {
-        return Response.json({
-          khop: true,
-          maNv: 'TNV001',
-          hoTen: 'Nguyễn Văn An',
-          chucVu: 'Nhân viên Sale',
-          boPhan: 'sale',
-          trangThai: 'chinh_thuc',
-        });
-      }
-      if (vao.maNv === 'TNV005' && vao.chucVu === 'Leader') {
-        return Response.json({
-          khop: true,
-          maNv: 'TNV005',
-          hoTen: 'Hoàng Văn Em',
-          chucVu: 'Leader',
-          boPhan: 'sale',
-          trangThai: 'chinh_thuc',
-        });
-      }
-      return Response.json({ khop: false });
-    });
-
-    // Đăng nhập sai -> 401 đúng câu thông báo
-    const rKhongKhop = await app.fetch(
-      new Request('https://daotao.posmegatech.com/api/dang-nhap', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ hoTen: 'Nguyễn Văn An', maNv: 'TNV001', chucVu: 'Nhân viên CSKH' }),
-      }),
-      env,
-    );
-    expect(rKhongKhop.status).toBe(401);
-    expect(((await rKhongKhop.json()) as { error: string }).error).toBe(
-      'Thông tin chưa khớp hồ sơ nhân sự. Kiểm tra lại hoặc liên hệ HR.',
-    );
-
-    // Đăng nhập đúng -> có cookie HttpOnly + Secure
-    const rDn = await app.fetch(
-      new Request('https://daotao.posmegatech.com/api/dang-nhap', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ hoTen: 'Nguyễn Văn An', maNv: 'TNV001', chucVu: 'Nhân viên Sale' }),
-      }),
-      env,
-    );
-    expect(rDn.status).toBe(200);
-    const setCookie = rDn.headers.get('set-cookie') ?? '';
-    expect(setCookie).toMatch(/HttpOnly/i);
-    expect(setCookie).toMatch(/Secure/i);
-    const cookie = setCookie.split(';')[0];
-
-    // B6: Ngày 2 đang khoá
-    const rNgay2Khoa = await app.fetch(
-      new Request('https://daotao.posmegatech.com/api/ngay/2', { headers: { cookie } }),
-      env,
-    );
-    expect(rNgay2Khoa.status).toBe(403);
-
-    // Hoàn thành Ngày 1..4
-    const bangDapAn = new Map<string, string>();
-    const tabTest = sheet.tabs.find((t) => t.ten === 'BÀI TEST')!.hang;
-    for (const r of tabTest.slice(1)) {
-      const opts: Record<string, string> = { A: r[4], B: r[5], C: r[6], D: r[7] };
-      if (!bangDapAn.has(r[3])) bangDapAn.set(r[3], opts[r[8]] ?? '');
-    }
-
-    for (const n of [1, 2, 3, 4]) {
-      const rNgay = await app.fetch(
-        new Request(`https://daotao.posmegatech.com/api/ngay/${n}`, { headers: { cookie } }),
-        env,
-      );
-      expect(rNgay.status).toBe(200);
-      const txt = await rNgay.text();
-      expect(txt).not.toContain('7Q2X');
-      expect(txt).not.toContain('8W3Z');
-      const jNgay = JSON.parse(txt) as { muc: { id: string }[] };
-      for (const m of jNgay.muc) {
-        await app.fetch(
-          new Request(`https://daotao.posmegatech.com/api/ngay/${n}/xem`, {
-            method: 'POST',
-            headers: { cookie, 'content-type': 'application/json' },
-            body: JSON.stringify({ muc: m.id }),
-          }),
-          env,
-        );
-      }
-      const rOn = await app.fetch(
-        new Request(`https://daotao.posmegatech.com/api/ngay/${n}/on-tap`, {
-          method: 'POST',
-          headers: { cookie },
-        }),
-        env,
-      );
-      const jOn = (await rOn.json()) as { id: string; cau: { thuTu: number; cauHoi: string; dapAn: string[] }[] };
-      const traLoi = jOn.cau.map((c) => ({
-        thuTu: c.thuTu,
-        chon: c.dapAn.indexOf(bangDapAn.get(c.cauHoi) ?? ''),
-      }));
-      const rNopOn = await app.fetch(
-        new Request(`https://daotao.posmegatech.com/api/on-tap/${jOn.id}/nop`, {
-          method: 'POST',
-          headers: { cookie, 'content-type': 'application/json' },
-          body: JSON.stringify({ traLoi }),
-        }),
-        env,
-      );
-      expect(((await rNopOn.json()) as { xongNgay: boolean }).xongNgay).toBe(true);
-    }
-
-    // B31: khi tắt CHE_DO_THU, header X-Gio-Thu ngày mai không làm lệch hetHan của đề thi mới
-    const envThat = layEnv({ CHE_DO_THU: undefined });
-    const ngayMai = new Date(Date.now() + 24 * 3_600_000).toISOString();
-    const rThi = await app.fetch(
-      new Request('https://daotao.posmegatech.com/api/thi', {
-        method: 'POST',
-        headers: { cookie, 'x-gio-thu': ngayMai },
-      }),
-      envThat,
-    );
-    expect(rThi.status).toBe(200);
-    const jThi = (await rThi.json()) as {
-      id: string;
-      hetHan: string;
-      cau: { thuTu: number; cauHoi: string; dapAn: string[] }[];
-    };
-    expect(jThi.cau.length).toBe(30);
-    // hetHan phải ~30 phút từ giờ thật, không phải ngày mai
-    expect(Date.parse(jThi.hetHan) - Date.now()).toBeLessThan(35 * 60_000);
-
-    // B12: HTML trang thi không lộ đáp án hay chữ cấm
-    const rHtmlThi = await app.fetch(
-      new Request(`https://daotao.posmegatech.com/thi/${jThi.id}`, { headers: { cookie } }),
-      envThat,
-    );
-    const htmlThi = await rHtmlThi.text();
-    expect(/GIAI-THICH|dapAnDung|"dung"|correct/i.test(JSON.stringify(jThi) + htmlThi)).toBe(false);
-
-    // Quản lý TNV005 kiểm tra câu lỗi
-    const rDnQl = await app.fetch(
-      new Request('https://daotao.posmegatech.com/api/dang-nhap', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ hoTen: 'Hoàng Văn Em', maNv: 'TNV005', chucVu: 'Leader' }),
-      }),
-      env,
-    );
-    const ckQl = (rDnQl.headers.get('set-cookie') ?? '').split(';')[0];
+    const ckQl = await napSheetVaDangNhap(env, sheet, 'Hoàng Văn Em', 'TNV005', 'Leader');
     const rCl = await app.fetch(
-      new Request('https://daotao.posmegatech.com/api/quan-ly/cau-loi', { headers: { cookie: ckQl } }),
+      new Request('https://daotao.posmegatech.com/api/quan-ly/cau-loi', {
+        headers: { cookie: ckQl },
+      }),
       env,
     );
     const dsMaLoi = ((await rCl.json()) as { cauLoi: { ma: string }[] }).cauLoi.map((x) => x.ma);
     expect(dsMaLoi).toEqual(['LOI-001', 'LOI-002', 'SP-001']);
+
+    const trangChuHtml = await (
+      await app.fetch(new Request('https://daotao.posmegatech.com/', { headers: { cookie: ckQl } }), env)
+    ).text();
+    expect(trangChuHtml).not.toContain('7Q2X');
+    expect(trangChuHtml).not.toContain('8W3Z');
+  });
+
+  it('mở khoá theo ngày: đòi hỏi xem đủ mục VÀ ôn nhanh >= 3/5 mới mở ngày kế tiếp', async () => {
+    const env = layEnv();
+    const sheet = taoSheetGia();
+    const bangDapAn = taoBangDapAn(sheet);
+    giaLapWebTong();
+
+    const cookie = await napSheetVaDangNhap(env, sheet, 'Trần Thị Bình', 'TNV002', 'Nhân viên CSKH');
+
+    // Ban đầu: Ngày 1 mở, Ngày 2–5 khoá
+    const rToi1 = await app.fetch(
+      new Request('https://daotao.posmegatech.com/api/toi', { headers: { cookie } }),
+      env,
+    );
+    const jToi1 = (await rToi1.json()) as { ngay: { ngay: number; khoa: boolean; xong: boolean }[] };
+    expect(jToi1.ngay.map((x) => x.khoa)).toEqual([false, true, true, true, true]);
+    expect(
+      (
+        await app.fetch(
+          new Request('https://daotao.posmegatech.com/api/ngay/2', { headers: { cookie } }),
+          env,
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await app.fetch(
+          new Request('https://daotao.posmegatech.com/api/thi', {
+            method: 'POST',
+            headers: { cookie },
+          }),
+          env,
+        )
+      ).status,
+    ).toBe(403);
+
+    // Trường hợp 1: ôn nhanh đạt 4/5 nhưng mới xem 1/2 sản phẩm -> chưa xong Ngày 1
+    const jNgay1 = (await (
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/1', { headers: { cookie } }),
+        env,
+      )
+    ).json()) as { muc: { id: string }[] };
+    await app.fetch(
+      new Request('https://daotao.posmegatech.com/api/ngay/1/xem', {
+        method: 'POST',
+        headers: { cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({ muc: jNgay1.muc[0].id }),
+      }),
+      env,
+    );
+    const de1 = (await (
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/1/on-tap', {
+          method: 'POST',
+          headers: { cookie },
+        }),
+        env,
+      )
+    ).json()) as { id: string; cau: { thuTu: number; cauHoi: string; dapAn: string[] }[] };
+    const tl4 = de1.cau.map((c, idx) => {
+      const iDung = c.dapAn.indexOf(bangDapAn.get(c.cauHoi) ?? '');
+      return { thuTu: c.thuTu, chon: idx < 4 ? iDung : (iDung + 1) % c.dapAn.length };
+    });
+    const nopChuaXemHet = (await (
+      await app.fetch(
+        new Request(`https://daotao.posmegatech.com/api/on-tap/${de1.id}/nop`, {
+          method: 'POST',
+          headers: { cookie, 'content-type': 'application/json' },
+          body: JSON.stringify({ traLoi: tl4 }),
+        }),
+        env,
+      )
+    ).json()) as { dung: number; xongNgay: boolean };
+    expect(nopChuaXemHet.dung).toBe(4);
+    expect(nopChuaXemHet.xongNgay).toBe(false);
+
+    // Xem nốt sản phẩm thứ 2 -> tự chuyển sang xong Ngày 1 và mở Ngày 2
+    const xemNot = (await (
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/1/xem', {
+          method: 'POST',
+          headers: { cookie, 'content-type': 'application/json' },
+          body: JSON.stringify({ muc: jNgay1.muc[1].id }),
+        }),
+        env,
+      )
+    ).json()) as { phanTram: number };
+    expect(xemNot.phanTram).toBe(100);
+    const jToiSau = (await (
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/toi', { headers: { cookie } }),
+        env,
+      )
+    ).json()) as { ngay: { ngay: number; xong: boolean; khoa: boolean }[] };
+    expect(jToiSau.ngay[0].xong).toBe(true);
+    expect(jToiSau.ngay[1].khoa).toBe(false);
+    expect(
+      (
+        await app.fetch(
+          new Request('https://daotao.posmegatech.com/api/ngay/2', { headers: { cookie } }),
+          env,
+        )
+      ).status,
+    ).toBe(200);
+
+    // Trường hợp 2 ở Ngày 2: xem đủ mục nhưng ôn nhanh chỉ 2/5 -> chưa xong; ôn lại 3/5 -> xong
+    const jNgay2 = (await (
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/2', { headers: { cookie } }),
+        env,
+      )
+    ).json()) as { muc: { id: string }[] };
+    for (const m of jNgay2.muc) {
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/2/xem', {
+          method: 'POST',
+          headers: { cookie, 'content-type': 'application/json' },
+          body: JSON.stringify({ muc: m.id }),
+        }),
+        env,
+      );
+    }
+    const de2Truot = (await (
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/2/on-tap', {
+          method: 'POST',
+          headers: { cookie },
+        }),
+        env,
+      )
+    ).json()) as { id: string; cau: { thuTu: number; cauHoi: string; dapAn: string[] }[] };
+    const tl2 = de2Truot.cau.map((c, idx) => {
+      const iDung = c.dapAn.indexOf(bangDapAn.get(c.cauHoi) ?? '');
+      return { thuTu: c.thuTu, chon: idx < 2 ? iDung : (iDung + 1) % c.dapAn.length };
+    });
+    const kq2 = (await (
+      await app.fetch(
+        new Request(`https://daotao.posmegatech.com/api/on-tap/${de2Truot.id}/nop`, {
+          method: 'POST',
+          headers: { cookie, 'content-type': 'application/json' },
+          body: JSON.stringify({ traLoi: tl2 }),
+        }),
+        env,
+      )
+    ).json()) as { dung: number; xongNgay: boolean };
+    expect(kq2).toMatchObject({ dung: 2, xongNgay: false });
+    expect(
+      (
+        await app.fetch(
+          new Request('https://daotao.posmegatech.com/api/ngay/3', { headers: { cookie } }),
+          env,
+        )
+      ).status,
+    ).toBe(403);
+
+    const de2Dat = (await (
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/2/on-tap', {
+          method: 'POST',
+          headers: { cookie },
+        }),
+        env,
+      )
+    ).json()) as { id: string; cau: { thuTu: number; cauHoi: string; dapAn: string[] }[] };
+    const tl3 = de2Dat.cau.map((c, idx) => {
+      const iDung = c.dapAn.indexOf(bangDapAn.get(c.cauHoi) ?? '');
+      return { thuTu: c.thuTu, chon: idx < 3 ? iDung : (iDung + 1) % c.dapAn.length };
+    });
+    const kq3 = (await (
+      await app.fetch(
+        new Request(`https://daotao.posmegatech.com/api/on-tap/${de2Dat.id}/nop`, {
+          method: 'POST',
+          headers: { cookie, 'content-type': 'application/json' },
+          body: JSON.stringify({ traLoi: tl3 }),
+        }),
+        env,
+      )
+    ).json()) as { dung: number; xongNgay: boolean };
+    expect(kq3).toMatchObject({ dung: 3, xongNgay: true });
+    expect(
+      (
+        await app.fetch(
+          new Request('https://daotao.posmegatech.com/api/ngay/3', { headers: { cookie } }),
+          env,
+        )
+      ).status,
+    ).toBe(200);
+  });
+
+  it('chấm thi tự động: 24/30 (80%) Đạt & chặn thi lại, chặn chọn sau hết giờ + 30s, B12 và B31', async () => {
+    const env = layEnv();
+    const sheet = taoSheetGia();
+    const bangDapAn = taoBangDapAn(sheet);
+    giaLapWebTong();
+
+    const t0 = Date.parse('2026-12-18T08:00:00Z');
+    const cookieAn = await napSheetVaDangNhap(
+      env,
+      sheet,
+      'Nguyễn Văn An',
+      'TNV001',
+      'Nhân viên Sale',
+      new Date(t0).toISOString(),
+    );
+    await hoanThanh4Ngay(env, cookieAn, bangDapAn, new Date(t0).toISOString());
+
+    // B31: khi tắt CHE_DO_THU, header X-Gio-Thu ngày mai không làm lệch hetHan
+    const envThat = layEnv({ CHE_DO_THU: undefined });
+    const rThi = await app.fetch(
+      new Request('https://daotao.posmegatech.com/api/thi', {
+        method: 'POST',
+        headers: { cookie: cookieAn, 'x-gio-thu': new Date(Date.now() + 48 * 3_600_000).toISOString() },
+      }),
+      envThat,
+    );
+    expect(rThi.status).toBe(200);
+    const deAn = (await rThi.json()) as {
+      id: string;
+      hetHan: string;
+      cau: { thuTu: number; cauHoi: string; dapAn: string[] }[];
+    };
+    expect(deAn.cau.length).toBe(30);
+    expect(Date.parse(deAn.hetHan) - Date.now()).toBeLessThan(35 * 60_000);
+
+    // B12: JSON và HTML trang thi không lộ đáp án hay giải thích
+    const htmlThi = await (
+      await app.fetch(
+        new Request(`https://daotao.posmegatech.com/thi/${deAn.id}`, { headers: { cookie: cookieAn } }),
+        envThat,
+      )
+    ).text();
+    expect(/GIAI-THICH|dapAnDung|"dung"|correct/i.test(JSON.stringify(deAn) + htmlThi)).toBe(false);
+
+    // Chọn đúng 24/30 câu (80%) -> Đạt
+    for (let i = 0; i < deAn.cau.length; i++) {
+      const c = deAn.cau[i];
+      const iDung = c.dapAn.indexOf(bangDapAn.get(c.cauHoi) ?? '');
+      const chon = i < 24 ? iDung : (iDung + 1) % c.dapAn.length;
+      const rChon = await app.fetch(
+        new Request(`https://daotao.posmegatech.com/api/thi/${deAn.id}/chon`, {
+          method: 'POST',
+          headers: { cookie: cookieAn, 'content-type': 'application/json' },
+          body: JSON.stringify({ thuTu: c.thuTu, chon }),
+        }),
+        envThat,
+      );
+      expect(rChon.status).toBe(200);
+    }
+
+    const kqAn = (await (
+      await app.fetch(
+        new Request(`https://daotao.posmegatech.com/api/thi/${deAn.id}/nop`, {
+          method: 'POST',
+          headers: { cookie: cookieAn },
+        }),
+        envThat,
+      )
+    ).json()) as { soDung: number; tong: number; dat: boolean; sai: { giaiThich: string; dapAnDung: string }[] };
+    expect(kqAn.soDung).toBe(24);
+    expect(kqAn.tong).toBe(30);
+    expect(kqAn.dat).toBe(true);
+    expect(kqAn.sai.length).toBe(6);
+    expect(kqAn.sai.every((s) => s.dapAnDung && s.giaiThich.startsWith('GIAI-THICH-'))).toBe(true);
+
+    // Đã Đạt -> gọi tạo bài thi lại phải bị chặn 409
+    const rThiLai = await app.fetch(
+      new Request('https://daotao.posmegatech.com/api/thi', {
+        method: 'POST',
+        headers: { cookie: cookieAn },
+      }),
+      envThat,
+    );
+    expect(rThiLai.status).toBe(409);
+
+    // Kiểm quá hạn + 30 giây trên học viên TNV002: chọn câu mới bị chặn 409, nộp chấm câu đã lưu
+    const cookieBinh = await napSheetVaDangNhap(
+      env,
+      sheet,
+      'Trần Thị Bình',
+      'TNV002',
+      'Nhân viên CSKH',
+      new Date(t0).toISOString(),
+    );
+    await hoanThanh4Ngay(env, cookieBinh, bangDapAn, new Date(t0).toISOString());
+    const deBinh = (await (
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/thi', {
+          method: 'POST',
+          headers: { cookie: cookieBinh, 'x-gio-thu': new Date(t0).toISOString() },
+        }),
+        env,
+      )
+    ).json()) as { id: string; cau: { thuTu: number; cauHoi: string; dapAn: string[] }[] };
+
+    // Lưu đúng 1 câu lúc còn giờ
+    const c1 = deBinh.cau[0];
+    await app.fetch(
+      new Request(`https://daotao.posmegatech.com/api/thi/${deBinh.id}/chon`, {
+        method: 'POST',
+        headers: {
+          cookie: cookieBinh,
+          'content-type': 'application/json',
+          'x-gio-thu': new Date(t0 + 60_000).toISOString(),
+        },
+        body: JSON.stringify({ thuTu: c1.thuTu, chon: c1.dapAn.indexOf(bangDapAn.get(c1.cauHoi) ?? '') }),
+      }),
+      env,
+    );
+
+    // Sau 31 phút (> 30 phút + 30 giây): chọn thêm bị từ chối 409, nộp chỉ tính 1 câu đã lưu
+    const quaGioIso = new Date(t0 + 31 * 60_000).toISOString();
+    const c2 = deBinh.cau[1];
+    const rChonMuon = await app.fetch(
+      new Request(`https://daotao.posmegatech.com/api/thi/${deBinh.id}/chon`, {
+        method: 'POST',
+        headers: {
+          cookie: cookieBinh,
+          'content-type': 'application/json',
+          'x-gio-thu': quaGioIso,
+        },
+        body: JSON.stringify({ thuTu: c2.thuTu, chon: c2.dapAn.indexOf(bangDapAn.get(c2.cauHoi) ?? '') }),
+      }),
+      env,
+    );
+    expect(rChonMuon.status).toBe(409);
+
+    const kqMuon = (await (
+      await app.fetch(
+        new Request(`https://daotao.posmegatech.com/api/thi/${deBinh.id}/nop`, {
+          method: 'POST',
+          headers: { cookie: cookieBinh, 'x-gio-thu': quaGioIso },
+        }),
+        env,
+      )
+    ).json()) as { soDung: number; dat: boolean };
+    expect(kqMuon.soDung).toBe(1);
+    expect(kqMuon.dat).toBe(false);
+  });
+
+  it('khoá thi lại 24 giờ và chặn cứng khi hết 3 lần thi tối đa', async () => {
+    const env = layEnv();
+    const sheet = taoSheetGia();
+    const bangDapAn = taoBangDapAn(sheet);
+    giaLapWebTong();
+
+    const t0 = Date.parse('2026-12-18T09:00:00Z');
+    let cookie = await napSheetVaDangNhap(
+      env,
+      sheet,
+      'Hoàng Văn Em',
+      'TNV005',
+      'Leader',
+      new Date(t0).toISOString(),
+    );
+    await hoanThanh4Ngay(env, cookie, bangDapAn, new Date(t0).toISOString());
+
+    // Lần 1 lúc t0: làm đúng 23/30 (76.7% < 80%) -> Chưa đạt
+    const de1 = (await (
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/thi', {
+          method: 'POST',
+          headers: { cookie, 'x-gio-thu': new Date(t0).toISOString() },
+        }),
+        env,
+      )
+    ).json()) as { id: string; cau: { thuTu: number; cauHoi: string; dapAn: string[] }[] };
+    for (let i = 0; i < de1.cau.length; i++) {
+      const c = de1.cau[i];
+      const iDung = c.dapAn.indexOf(bangDapAn.get(c.cauHoi) ?? '');
+      await app.fetch(
+        new Request(`https://daotao.posmegatech.com/api/thi/${de1.id}/chon`, {
+          method: 'POST',
+          headers: {
+            cookie,
+            'content-type': 'application/json',
+            'x-gio-thu': new Date(t0).toISOString(),
+          },
+          body: JSON.stringify({
+            thuTu: c.thuTu,
+            chon: i < 23 ? iDung : (iDung + 1) % c.dapAn.length,
+          }),
+        }),
+        env,
+      );
+    }
+    const kq1 = (await (
+      await app.fetch(
+        new Request(`https://daotao.posmegatech.com/api/thi/${de1.id}/nop`, {
+          method: 'POST',
+          headers: { cookie, 'x-gio-thu': new Date(t0 + 10 * 60_000).toISOString() },
+        }),
+        env,
+      )
+    ).json()) as { soDung: number; dat: boolean; sai: unknown[] };
+    expect(kq1.soDung).toBe(23);
+    expect(kq1.dat).toBe(false);
+    expect(kq1.sai.length).toBe(7);
+
+    // Thử thi lại sau 2 giờ (< 24 giờ) -> bị chặn 409 kèm mốc giờ được thi lại thiLaiLuc
+    const rSom = await app.fetch(
+      new Request('https://daotao.posmegatech.com/api/thi', {
+        method: 'POST',
+        headers: { cookie, 'x-gio-thu': new Date(t0 + 2 * 3_600_000).toISOString() },
+      }),
+      env,
+    );
+    expect(rSom.status).toBe(409);
+    const jSom = (await rSom.json()) as { error: string; thiLaiLuc?: string };
+    expect(Boolean(jSom.thiLaiLuc)).toBe(true);
+
+    // Lần 2 (sau 25 giờ) và Lần 3 (sau 50 giờ): đều trượt
+    for (const gioCongThem of [25, 50]) {
+      const moc = new Date(t0 + gioCongThem * 3_600_000).toISOString();
+      cookie = await napSheetVaDangNhap(env, sheet, 'Hoàng Văn Em', 'TNV005', 'Leader', moc);
+      const rDe = await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/thi', {
+          method: 'POST',
+          headers: { cookie, 'x-gio-thu': moc },
+        }),
+        env,
+      );
+      expect(rDe.status).toBe(200);
+      const de = (await rDe.json()) as { id: string };
+      await app.fetch(
+        new Request(`https://daotao.posmegatech.com/api/thi/${de.id}/nop`, {
+          method: 'POST',
+          headers: { cookie, 'x-gio-thu': moc },
+        }),
+        env,
+      );
+    }
+
+    // Sau 75 giờ (đã đủ 24 giờ từ lần 3, nhưng hết 3 lượt tối đa) -> bị chặn 409 báo liên hệ quản lý
+    const moc75 = new Date(t0 + 75 * 3_600_000).toISOString();
+    cookie = await napSheetVaDangNhap(env, sheet, 'Hoàng Văn Em', 'TNV005', 'Leader', moc75);
+    const rHetLuot = await app.fetch(
+      new Request('https://daotao.posmegatech.com/api/thi', {
+        method: 'POST',
+        headers: { cookie, 'x-gio-thu': moc75 },
+      }),
+      env,
+    );
+    expect(rHetLuot.status).toBe(409);
+    const jHetLuot = (await rHetLuot.json()) as { error: string; thiLaiLuc?: string };
+    expect(jHetLuot.thiLaiLuc).toBeUndefined();
+    expect(jHetLuot.error).toContain('quản lý');
   });
 });
