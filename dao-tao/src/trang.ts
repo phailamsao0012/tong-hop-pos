@@ -545,19 +545,32 @@ export function trangNgay2(
   muc: (MucBaiHoc & { daXem: boolean })[],
   trangThai: TrangThaiNgay,
 ): string {
+  let nhomTruoc = '';
+  const danhSachSidebarHtml = muc
+    .map((m, idx) => {
+      const tenNhom = m.nhom?.trim() || '';
+      const nhanNhomHtml =
+        tenNhom && tenNhom !== nhomTruoc
+          ? `<div style="font-size:12px;font-weight:800;color:var(--xanh);text-transform:uppercase;letter-spacing:0.04em;margin:${idx === 0 ? '0' : '10px'} 0 2px;padding:0 4px">${esc(tenNhom)}</div>`
+          : '';
+      if (tenNhom) nhomTruoc = tenNhom;
+      const nhanGon =
+        tenNhom && m.tieuDe.startsWith(`${tenNhom} · `)
+          ? m.tieuDe.slice(`${tenNhom} · `.length)
+          : m.tieuDe;
+      return `${nhanNhomHtml}<button type="button" class="nut-chon-buoc${idx === 0 ? ' dang-chon' : ''}" data-buoc-idx="${idx}">
+        <span>${esc(nhanGon)}</span>
+        <span class="huy-hieu ${m.daXem ? 'hh-xong' : 'hh-xam'}" data-nhan-buoc="${esc(m.id)}">${m.daXem ? '✓' : idx + 1}</span>
+      </button>`;
+    })
+    .join('');
+
   const noiDungBuocHtml =
     muc.length === 0
       ? '<section class="the" style="margin-top:14px"><p style="margin:0;color:var(--chu-phu)">Nội dung đang được cập nhật.</p></section>'
       : `<div class="bo-cuc-buoc">
           <aside class="the danh-sach-buoc" aria-label="Danh sách bước kịch bản">
-            ${muc
-              .map(
-                (m, idx) => `<button type="button" class="nut-chon-buoc${idx === 0 ? ' dang-chon' : ''}" data-buoc-idx="${idx}">
-                  <span>${esc(m.tieuDe)}</span>
-                  <span class="huy-hieu ${m.daXem ? 'hh-xong' : 'hh-xam'}" data-nhan-buoc="${esc(m.id)}">${m.daXem ? '✓' : idx + 1}</span>
-                </button>`,
-              )
-              .join('')}
+            ${danhSachSidebarHtml}
           </aside>
           <section class="the" id="khung-noi-dung-buoc"></section>
         </div>`;
@@ -642,9 +655,13 @@ export function trangNgay2(
                 }).join('') + '</div>';
             }
             const nhanTiep = idx + 1 < DS.length ? 'Bước tiếp →' : 'Hoàn thành &amp; Ôn nhanh Ngày 2 →';
+            const tieuDeHien =
+              b.nhom && String(b.tieuDe || '').indexOf(b.nhom + ' · ') === 0
+                ? String(b.tieuDe).slice((b.nhom + ' · ').length)
+                : b.tieuDe;
             khung.innerHTML =
               '<div style="font-size:13px;font-weight:700;color:var(--xanh);text-transform:uppercase">' + escHtml(b.nhom || ('Bước ' + (idx + 1) + '/' + DS.length)) + '</div>' +
-              '<h2 style="margin:4px 0 0;font-size:20px">' + escHtml(b.tieuDe) + '</h2>' +
+              '<h2 style="margin:4px 0 0;font-size:20px">' + escHtml(tieuDeHien) + '</h2>' +
               than +
               '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid var(--vien)">' +
                 '<button type="button" class="nut nut-phu" id="nut-buoc-truoc"' + (idx === 0 ? ' disabled' : '') + '>← Bước trước</button>' +

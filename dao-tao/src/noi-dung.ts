@@ -424,9 +424,14 @@ function docKichBanTheoO(tab: TabSheet, tienToId: string, tenMacDinh: string): M
   return kq;
 }
 
-function docBangKichBanCskh(tab: TabSheet): MucBaiHoc[] {
+function docBangKichBanTheoGiaiDoan(
+  tab: TabSheet,
+  tienToId = 'kb-cskh',
+  tenNhom = 'Kịch bản CSKH theo giai đoạn',
+  tienToTieuDe = '',
+): MucBaiHoc[] {
   const nhomTheoGiaiDoan: { giaiDoan: string; dong: DongKichBanCskh[] }[] = [];
-  let giaiDoanHienTai = 'Kịch bản chăm sóc';
+  let giaiDoanHienTai = tenNhom;
 
   for (const r of tab.hang) {
     const c0 = o(r, 0);
@@ -436,6 +441,7 @@ function docBangKichBanCskh(tab: TabSheet): MucBaiHoc[] {
     // Bỏ ô link Google Sheet thừa ở đầu tab (danh-gia.md mục 3.5) và dòng tiêu đề cột.
     if (/^https?:\/\/docs\.google\.com\/spreadsheets/i.test(c0 + c1 + c2)) continue;
     if (foldVi(c1) === 'noi dung' && foldVi(c2) === 'thoai') continue;
+    if (foldVi(c0) === 'giai doan' && (foldVi(c1) === 'noi dung' || foldVi(c2) === 'thoai')) continue;
 
     if (c0) giaiDoanHienTai = c0;
     let nhom = nhomTheoGiaiDoan.find((n) => n.giaiDoan === giaiDoanHienTai);
@@ -448,26 +454,62 @@ function docBangKichBanCskh(tab: TabSheet): MucBaiHoc[] {
     }
   }
 
-  return nhomTheoGiaiDoan.map((n, idx) => ({
-    id: `kb-cskh-${idx + 1}`,
-    tieuDe: n.giaiDoan,
-    nhom: 'Kịch bản CSKH theo giai đoạn',
-    noiDung: n.dong.map((d) => `${d.noiDung ? d.noiDung + ': ' : ''}${d.thoai}`).join('\n'),
-    dongKichBan: n.dong,
+  return nhomTheoGiaiDoan
+    .filter((n) => n.dong.length > 0)
+    .map((n, idx) => ({
+      id: `${tienToId}-${idx + 1}`,
+      tieuDe: tienToTieuDe ? `${tienToTieuDe} · ${n.giaiDoan}` : n.giaiDoan,
+      nhom: tenNhom,
+      noiDung: `${tenNhom}\n${n.dong.map((d) => `${d.noiDung ? d.noiDung + ': ' : ''}${d.thoai}`).join('\n')}`,
+      dongKichBan: n.dong,
+    }));
+}
+
+function laBangNhieuCotKichBan(tab: TabSheet): boolean {
+  let soHangNhieuCot = 0;
+  for (const r of tab.hang) {
+    const c0 = o(r, 0);
+    const c1 = o(r, 1);
+    const c2 = o(r, 2);
+    if (!c0 && !c1 && !c2) continue;
+    if (foldVi(c1) === 'noi dung' && foldVi(c2) === 'thoai') return true;
+    if (foldVi(c0) === 'giai doan' && (foldVi(c1) === 'noi dung' || foldVi(c2) === 'thoai')) return true;
+    if (c1 && c2) soHangNhieuCot++;
+  }
+  return soHangNhieuCot >= 2;
+}
+
+const TEN_MUC_VO_GAO = 'Kịch bản Vô gạo (lúa)';
+
+function docMucVoGao(tab: TabSheet): MucBaiHoc[] {
+  if (laBangNhieuCotKichBan(tab)) {
+    return docBangKichBanTheoGiaiDoan(tab, 'kb-vo-gao', TEN_MUC_VO_GAO, TEN_MUC_VO_GAO);
+  }
+  const ds = docKichBanTheoO(tab, 'kb-vo-gao', TEN_MUC_VO_GAO);
+  return ds.map((m) => ({
+    ...m,
+    nhom: TEN_MUC_VO_GAO,
+    tieuDe: `${TEN_MUC_VO_GAO} · ${m.tieuDe}`,
+    noiDung: m.noiDung.startsWith(TEN_MUC_VO_GAO) ? m.noiDung : `${TEN_MUC_VO_GAO}\n${m.noiDung}`,
   }));
 }
 
-/** Ngày 2: Kịch bản riêng theo bộ phận (Sale: SALE MYCOS; CSKH: KỊCH BẢN + CSKH MYCOS). */
+/** Ngày 2: Kịch bản riêng theo bộ phận + mục chung "Kịch bản Vô gạo (lúa)" đặt ở cuối (việc sửa lần 2). */
 export function docMucNgay2(goi: GoiSheet, boPhan: BoPhan): MucBaiHoc[] {
+  const kq: MucBaiHoc[] = [];
   if (boPhan === 'sale') {
     const tabSale = timTab(goi.tabs, 'SALE MYCOS');
-    return tabSale ? docKichBanTheoO(tabSale, 'kb-sale', 'Kịch bản Sale') : [];
+    if (tabSale) kq.push(...docKichBanTheoO(tabSale, 'kb-sale', 'Kịch bản Sale'));
+  } else {
+    const tabKb = timTab(goi.tabs, 'KỊCH BẢN');
+    if (tabKb) kq.push(...docBangKichBanTheoGiaiDoan(tabKb));
+    const tabMycos = timTab(goi.tabs, 'CSKH MYCOS');
+    if (tabMycos) kq.push(...docKichBanTheoO(tabMycos, 'kb-cskh-mycos', 'Kịch bản CSKH Mycos'));
   }
-  const kq: MucBaiHoc[] = [];
-  const tabKb = timTab(goi.tabs, 'KỊCH BẢN');
-  if (tabKb) kq.push(...docBangKichBanCskh(tabKb));
-  const tabMycos = timTab(goi.tabs, 'CSKH MYCOS');
-  if (tabMycos) kq.push(...docKichBanTheoO(tabMycos, 'kb-cskh-mycos', 'Kịch bản CSKH Mycos'));
+  const tabVoGao = timTab(goi.tabs, 'KỊCH BẢN VÔ GẠO');
+  if (tabVoGao) {
+    kq.push(...docMucVoGao(tabVoGao));
+  }
   return kq;
 }
 

@@ -795,4 +795,221 @@ describe('dao-tao worker', () => {
     expect(jHetLuot.thiLaiLuc).toBeUndefined();
     expect(jHetLuot.error).toContain('quản lý');
   });
+
+  it('V1a: tab "KỊCH BẢN VÔ GẠO " hiện ở cuối Ngày 2 cho cả Sale & CSKH (mã 9V4G), không lộ sang Ngày 1/3/4 và tính vào mở khoá', async () => {
+    const env = layEnv();
+    const sheet = taoSheetGia();
+    sheet.tabs.push({
+      ten: 'KỊCH BẢN VÔ GẠO ',
+      gid: 798038742,
+      hang: [
+        ['KỊCH BẢN THỬ VÔ GẠO'],
+        ['1. MỞ ĐẦU VÔ GẠO\nChào khách trồng lúa, mã kiểm thử 9V4G.'],
+        ['2. KHAI THÁC ĐÒNG TRỔ\nHỏi diện tích và giai đoạn lúa trổ.'],
+        ['3. CHỐT VÔ GẠO\nHướng dẫn liều phun giúp chắc hạt.'],
+      ],
+    });
+    const bangDapAn = taoBangDapAn(sheet);
+    giaLapWebTong();
+
+    const ckSale = await napSheetVaDangNhap(env, sheet, 'Nguyễn Văn An', 'TNV001', 'Nhân viên Sale');
+    const ckCskh = await napSheetVaDangNhap(env, sheet, 'Trần Thị Bình', 'TNV002', 'Nhân viên CSKH');
+
+    // Hoàn thành Ngày 1 cho cả Sale và CSKH để mở Ngày 2
+    for (const ck of [ckSale, ckCskh]) {
+      const r1 = await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/1', { headers: { cookie: ck } }),
+        env,
+      );
+      const t1 = await r1.text();
+      expect(t1).not.toContain('9V4G');
+      for (const m of (JSON.parse(t1) as { muc: { id: string }[] }).muc) {
+        await app.fetch(
+          new Request('https://daotao.posmegatech.com/api/ngay/1/xem', {
+            method: 'POST',
+            headers: { cookie: ck, 'content-type': 'application/json' },
+            body: JSON.stringify({ muc: m.id }),
+          }),
+          env,
+        );
+      }
+      const de1 = (await (
+        await app.fetch(
+          new Request('https://daotao.posmegatech.com/api/ngay/1/on-tap', {
+            method: 'POST',
+            headers: { cookie: ck },
+          }),
+          env,
+        )
+      ).json()) as { id: string; cau: { thuTu: number; cauHoi: string; dapAn: string[] }[] };
+      await app.fetch(
+        new Request(`https://daotao.posmegatech.com/api/on-tap/${de1.id}/nop`, {
+          method: 'POST',
+          headers: { cookie: ck, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            traLoi: de1.cau.map((c) => ({
+              thuTu: c.thuTu,
+              chon: c.dapAn.indexOf(bangDapAn.get(c.cauHoi) ?? ''),
+            })),
+          }),
+        }),
+        env,
+      );
+    }
+
+    // Kiểm Ngày 2 của cả Sale và CSKH: đều có 9V4G + "Kịch bản Vô gạo (lúa)" đặt SAU kịch bản bộ phận
+    for (const [ck, chuBoPhan] of [
+      [ckSale, 'KỊCH BẢN THỬ SALE'],
+      [ckCskh, 'Câu thoại thử CSKH'],
+    ] as const) {
+      const r2 = await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/2', { headers: { cookie: ck } }),
+        env,
+      );
+      expect(r2.status).toBe(200);
+      const t2 = await r2.text();
+      expect(t2).toContain(chuBoPhan);
+      expect(t2).toContain('9V4G');
+      expect(t2).toContain('Kịch bản Vô gạo (lúa)');
+      const j2 = JSON.parse(t2) as { muc: { id: string; tieuDe: string }[] };
+      const viTriBoPhan = j2.muc.findIndex((m) => !m.id.startsWith('kb-vo-gao-'));
+      const viTriVoGaoDau = j2.muc.findIndex((m) => m.id.startsWith('kb-vo-gao-'));
+      expect(viTriBoPhan).toBe(0);
+      expect(viTriVoGaoDau).toBeGreaterThan(0);
+      expect(j2.muc.filter((m) => m.id.startsWith('kb-vo-gao-')).length).toBe(3);
+    }
+
+    // Chỉ xem kịch bản Sale mà CHƯA xem 3 bước Vô gạo -> dù ôn nhanh 5/5 vẫn chưa mở Ngày 3
+    const j2Sale = (await (
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/2', { headers: { cookie: ckSale } }),
+        env,
+      )
+    ).json()) as { muc: { id: string }[] };
+    for (const m of j2Sale.muc.filter((x) => !x.id.startsWith('kb-vo-gao-'))) {
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/2/xem', {
+          method: 'POST',
+          headers: { cookie: ckSale, 'content-type': 'application/json' },
+          body: JSON.stringify({ muc: m.id }),
+        }),
+        env,
+      );
+    }
+    const de2Sale = (await (
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/2/on-tap', {
+          method: 'POST',
+          headers: { cookie: ckSale },
+        }),
+        env,
+      )
+    ).json()) as { id: string; cau: { thuTu: number; cauHoi: string; dapAn: string[] }[] };
+    const nopChuaXemVoGao = (await (
+      await app.fetch(
+        new Request(`https://daotao.posmegatech.com/api/on-tap/${de2Sale.id}/nop`, {
+          method: 'POST',
+          headers: { cookie: ckSale, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            traLoi: de2Sale.cau.map((c) => ({
+              thuTu: c.thuTu,
+              chon: c.dapAn.indexOf(bangDapAn.get(c.cauHoi) ?? ''),
+            })),
+          }),
+        }),
+        env,
+      )
+    ).json()) as { xongNgay: boolean };
+    expect(nopChuaXemVoGao.xongNgay).toBe(false);
+
+    // Xem nốt 3 bước Vô gạo -> hoàn thành Ngày 2, mở Ngày 3; kiểm Ngày 3 & Ngày 4 không có 9V4G
+    for (const m of j2Sale.muc.filter((x) => x.id.startsWith('kb-vo-gao-'))) {
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/2/xem', {
+          method: 'POST',
+          headers: { cookie: ckSale, 'content-type': 'application/json' },
+          body: JSON.stringify({ muc: m.id }),
+        }),
+        env,
+      );
+    }
+    const r3 = await app.fetch(
+      new Request('https://daotao.posmegatech.com/api/ngay/3', { headers: { cookie: ckSale } }),
+      env,
+    );
+    expect(r3.status).toBe(200);
+    const t3 = await r3.text();
+    expect(t3).not.toContain('9V4G');
+    for (const m of (JSON.parse(t3) as { muc: { id: string }[] }).muc) {
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/3/xem', {
+          method: 'POST',
+          headers: { cookie: ckSale, 'content-type': 'application/json' },
+          body: JSON.stringify({ muc: m.id }),
+        }),
+        env,
+      );
+    }
+    const de3 = (await (
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/ngay/3/on-tap', {
+          method: 'POST',
+          headers: { cookie: ckSale },
+        }),
+        env,
+      )
+    ).json()) as { id: string; cau: { thuTu: number; cauHoi: string; dapAn: string[] }[] };
+    await app.fetch(
+      new Request(`https://daotao.posmegatech.com/api/on-tap/${de3.id}/nop`, {
+        method: 'POST',
+        headers: { cookie: ckSale, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          traLoi: de3.cau.map((c) => ({
+            thuTu: c.thuTu,
+            chon: c.dapAn.indexOf(bangDapAn.get(c.cauHoi) ?? ''),
+          })),
+        }),
+      }),
+      env,
+    );
+    const r4 = await app.fetch(
+      new Request('https://daotao.posmegatech.com/api/ngay/4', { headers: { cookie: ckSale } }),
+      env,
+    );
+    expect(r4.status).toBe(200);
+    expect(await r4.text()).not.toContain('9V4G');
+  });
+
+  it('V1b: sheet không có tab KỊCH BẢN VÔ GẠO (hoặc tab trống) thì Ngày 2 vẫn hiện đủ và hoàn thành như cũ', async () => {
+    const env = layEnv();
+    const sheetKhongCo = taoSheetGia();
+    const bangDapAn = taoBangDapAn(sheetKhongCo);
+    giaLapWebTong();
+
+    const ckSale = await napSheetVaDangNhap(
+      env,
+      sheetKhongCo,
+      'Nguyễn Văn An',
+      'TNV001',
+      'Nhân viên Sale',
+    );
+    await hoanThanh4Ngay(env, ckSale, bangDapAn);
+
+    const r2 = await app.fetch(
+      new Request('https://daotao.posmegatech.com/api/ngay/2', { headers: { cookie: ckSale } }),
+      env,
+    );
+    expect(r2.status).toBe(200);
+    const t2 = await r2.text();
+    expect(t2).toContain('KỊCH BẢN THỬ SALE');
+    expect(t2).not.toContain('Kịch bản Vô gạo (lúa)');
+
+    const jToi = (await (
+      await app.fetch(
+        new Request('https://daotao.posmegatech.com/api/toi', { headers: { cookie: ckSale } }),
+        env,
+      )
+    ).json()) as { ngay: { ngay: number; xong: boolean }[] };
+    expect(jToi.ngay.find((x) => x.ngay === 2)?.xong).toBe(true);
+  });
 });
