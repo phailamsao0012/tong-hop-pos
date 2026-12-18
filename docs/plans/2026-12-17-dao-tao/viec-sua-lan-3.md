@@ -34,6 +34,8 @@ Chủ hệ thống (anh Vũ) cần vào web để thử và quản lý, nhưng h
 5. **Không làm bẩn số liệu**: tiến độ, ôn nhanh, bài thi của admin không xuất hiện ở `/api/quan-ly/hoc-vien`, CSV, và không tính vào bất kỳ con số nào của học viên thật.
 6. **Nút "Xoá dữ liệu thử của tôi"** ở trang Quản lý, chỉ admin thấy: xoá tiến độ + ôn nhanh + bài thi của chính admin (API `POST /api/quan-tri/xoa-thu`). Không đụng dữ liệu học viên.
 
+7. **Nút "Thoát admin"** ở thanh đổi vai và trang Quản lý: gọi `POST /api/dang-xuat` như học viên, huỷ phiên admin ngay.
+
 ### V2.3 Admin KHÔNG được
 
 - Không sửa, không xoá tiến độ hay bài thi của học viên.
@@ -66,6 +68,7 @@ Thêm test vào `dao-tao/tests/dao-tao.test.ts` (tên ca như dưới) và chạ
 | V2i | Học viên thường gọi `/api/quan-tri/vai`, `/api/quan-tri/xoa-thu` trả 403; chưa đăng nhập trả 401 |
 | V2j | `POST /api/quan-tri/xoa-thu` xoá hết dữ liệu thử của admin, dữ liệu 1 học viên thường có sẵn giữ nguyên |
 | V2k | Sau cả bộ test, không dòng `nhat_ky` nào chứa chuỗi mật khẩu thử (đúng lẫn sai) |
+| V2m | Admin bấm Thoát: `POST /api/dang-xuat` trả 200, sau đó `/api/toi` và `/api/quan-ly/hoc-vien` trả 401 với cookie cũ |
 | V2l | Các ca cũ về học viên không đổi: mở khoá theo ngày, 3 lần thi, chờ 24 giờ, 1 người 1 phiên |
 
 Ảnh nộp thêm (dữ liệu giả, máy tính 1440px + điện thoại 390px): trang `/quan-tri`, trang chủ khi là admin (có thanh đổi vai), Ngày 2 vai CSKH, trang Quản lý có nút "Xoá dữ liệu thử của tôi".
