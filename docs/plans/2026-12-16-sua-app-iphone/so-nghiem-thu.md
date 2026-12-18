@@ -135,3 +135,12 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 - Máy chủ ĐẠT: test 1356/1356, lint bằng nền, 3 build đạt; B3b, B4 đạt; công tắc goi_cap_quyen_v1 vẫn tắt.
 - Chưa xác minh được build 18 trên iPhone anh (Mac không thấy iPhone).
 - Việc sửa: viec-sua-lan-7.md.
+
+### Lần kiểm 7 (18/12/2026, app `codex/ios-app-lan-7` 1233a22d, Build 19; máy chủ giữ bản lần 6)
+
+- Kết quả app: 29 Đạt, 2 Chưa đạt (C1, C2 đang chờ anh duyệt, không phải lỗi bên làm), 1 Không kiểm (phần máy chủ đi kèm).
+- A5 (theo chế độ Tối của máy): Đạt. E (ảnh nguyên màn, nhãn Debug/Release đúng): Đạt. B1–B8: Đạt.
+- Các mục đạt ở lần 6 vẫn giữ (A1–A4, Q8, D1, D2, #1–#11).
+- Build Debug và Release 0 lỗi, 0 cảnh báo.
+- 4 lỗi nhẹ chỉ ở số ảo: 2 giờ hẹn đã qua giờ máy; một khách có hẹn mới nhưng không nằm trong danh sách Hẹn gọi lại; tin CSKH đếm cả cuộc của tài khoản chủ; tổng MKT ảo lệch giữa 2 màn.
+- Chưa cài được Build 19 lên iPhone của anh (Mac không thấy máy).
