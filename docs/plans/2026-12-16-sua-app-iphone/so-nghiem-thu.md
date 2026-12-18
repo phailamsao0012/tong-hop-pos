@@ -127,3 +127,11 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 - Máy chủ: typecheck, lint (bằng nền), build/build:pc/build:chat đạt; test 1353/1354 (ca hỏng là test số ảo của web tổng, đã sửa ở claude/demo-cho-app 2c65ad21). Đạt B1, B2, B3a, D1, D2, Q8 #8/#9/#13. Chưa đạt B3b (thu hồi quyền có thể lấy nhầm khách khi HMAC không khớp).
 - Chưa cài build 17 lên iPhone anh (Mac không thấy iPhone).
 - Việc sửa: viec-sua-lan-6.md.
+
+## Lần kiểm 6 (18/12/2026, app codex/ios-app-lan-6 @ 0e6ca0a8 build 18, máy chủ codex/server-ios-lan-6 @ 324038c8)
+- App: Debug, Release máy ảo, Release thiết bị 0 lỗi 0 cảnh báo; DECODE_TEST 772 ca, FORMAT_TEST 1132 ca đạt; CFBundleVersion 18; file chạy Release không còn chuỗi mẫu.
+- App đạt: A4 (chat Demo không tự thoát), #1, #2, #3, #4–#11; giữ đạt lần 5 (A1, A2, A3, Q8 #5–#15, D1, D2). Chưa đạt: E (9 ảnh ghi Release là bản Debug, ảnh ghép bị cắt). C1 (Q1), C2 (S15) chờ duyệt.
+- App lỗi mới mức vừa: không theo chế độ Tối của iPhone (MegatechApp.swift dòng 77). 7 lỗi nhẹ.
+- Máy chủ ĐẠT: test 1356/1356, lint bằng nền, 3 build đạt; B3b, B4 đạt; công tắc goi_cap_quyen_v1 vẫn tắt.
+- Chưa xác minh được build 18 trên iPhone anh (Mac không thấy iPhone).
+- Việc sửa: viec-sua-lan-7.md.

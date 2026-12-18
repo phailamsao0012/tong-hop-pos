@@ -1,4 +1,4 @@
-# Việc sửa lần 7: app iPhone (kiểm bản lần 6 ngày 18/12/2026)
+# Việc sửa lần 7: chỉ app iPhone (kiểm bản lần 6 ngày 18/12/2026)
 
 Bản kiểm: app `codex/ios-app-lan-6` (0e6ca0a8, build 18), máy chủ `codex/server-ios-lan-6` (324038c8), cùng nền 1576dcb9.
 Giữ nguyên mọi mục đã đạt. Chỉ sửa đúng danh sách dưới.
@@ -7,7 +7,7 @@ Giữ nguyên mọi mục đã đạt. Chỉ sửa đúng danh sách dưới.
 - **App**: Debug, Release máy ảo, Release thiết bị 0 lỗi 0 cảnh báo; tự kiểm 772 + 1132 ca đạt; file chạy Release không còn chuỗi mẫu. **19 Đạt, 3 Chưa đạt, 1 Không kiểm.**
   - Đạt: A4 (chat Demo không còn tự thoát), #1, #2, #3, #4–#11. Mọi mục đạt lần 5 vẫn giữ (A1, A2, A3, Q8 #5–#15, D1, D2).
   - Chưa đạt: **E** (ảnh). C1 (Q1) và C2 (S15) chưa làm là đúng chỉ đạo, chờ duyệt.
-- **Máy chủ**: _(đang kiểm, sẽ bổ sung)_
+- **Máy chủ**: ĐẠT, không phải sửa gì. typecheck đạt, test 1356/1356, lint bằng nền (1163), build / build:pc / build:chat đạt; không đụng drizzle, migrations, wrangler, .github, ios. B3b đạt (chỉ trả khách khi HMAC khớp, có test 2 khách trùng đầu/đuôi số). B4 đạt (bỏ nhánh ghi chú khi cuoc=0, bỏ lưu customerRef, không trả customerIdRef ra app). Công tắc goi_cap_quyen_v1 vẫn tắt. Lần 7 không cần nộp lại máy chủ.
 
 ## A. Phải sửa
 
