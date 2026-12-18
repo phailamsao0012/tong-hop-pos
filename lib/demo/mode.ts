@@ -19,6 +19,7 @@ import { MARKETING_TEAMS_KEY } from '@/lib/teams/marketing-teams';
 import { LUONG_CO_CHE_KEY } from '@/lib/luong/cai-dat';
 import { LUONG_AO, TEAM_CSKH_AO } from '@/lib/demo/luong-ao';
 import { WEB_TEAMS_KEY } from '@/lib/teams/web-teams';
+import { demoHrApp } from '@/lib/demo/hr-app';
 
 export const isDemo = () => env.DEMO_MODE === '1';
 
@@ -65,6 +66,9 @@ export function installDemo() {
 /** Web nhân sự giả: chỉ có ảnh chụp /api/v1/snapshot (team, Leader, Trưởng phòng, chi nhánh). */
 export function demoHrFetch(path: string): Response {
   if (path.split('?')[0] === '/api/v1/snapshot') return Response.json(hrSnapshot());
+  // Phần Nhân sự của app iPhone (16/12/2026, S15): Tổng quan, Danh sách, Sơ đồ, Hồ sơ từ cùng ảnh nhân sự ảo.
+  const app = demoHrApp(hrSnapshot(), path, vnDayOfMs(Date.now()));
+  if (app) return app;
   return Response.json({ error: 'Bản demo không nối web nhân sự.' }, { status: 503 });
 }
 

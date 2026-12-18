@@ -7,7 +7,7 @@ import { vnRangeUtc } from '@/lib/shared/report-time';
 import { CLOSED, STATUS_GROUPS, type GroupKey } from '@/lib/reports/stats';
 import { parseTeam, teamFilter } from '@/lib/teams/team';
 import { escapeLike, orderKeys, phoneVariants } from '@/lib/shared/search-query';
-import { hasRawJsonOf } from '@/lib/pancake/raw-json';
+import { hasRawJsonOf, rawJsonOf } from '@/lib/pancake/raw-json';
 import { locSql, parseLoc } from '@/lib/shared/loc-filter';
 
 // Đơn nguồn Pancake: danh sách có bộ lọc (POS, ngày tạo, nhóm trạng thái, nhân viên, mã đơn / SĐT).
@@ -16,6 +16,7 @@ type RawOrder = {
   id: string; source_order_id: string; pos_id: string; phone: string | null; customer_name: string | null; created_at: string | null; updated_at: string | null;
   marketer_id: string | null; status_code: number | null; seller_id: string | null; seller_assigned_at: string | null; current_total: number | null; net_total: number | null;
   first_confirmed_at: string | null; first_confirmed_by: string | null; delivered_at: string | null; history_limited: number; has_raw: number; order_source: string | null; fetched_at: string;
+  carrier_name: string | null; tracking_code: string | null;
 };
 
 /** Một trang đơn nguồn theo bộ lọc đã kiểm (POS, trang, cỡ, khoảng ngày, nhóm trạng thái, người bán, tìm mã / SĐT / tên). */
@@ -28,7 +29,9 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
   const binds: (string | number)[] = [...posIds];
   // Cơ sở thời gian của khoảng ngày: tạo đơn (mặc định), chốt (xác nhận lần đầu) hoặc giao người bán — để app/ web mở đúng
   // danh sách đơn cấu thành một con số (Đơn chốt xếp theo giờ chốt, số nhận theo giờ chia).
-  const basis = params.get('basis') === 'confirmed' ? 'first_confirmed_at' : params.get('basis') === 'assigned' ? 'seller_assigned_at' : 'created_at';
+  const basisParam = params.get('basis');
+  const basis = basisParam === 'confirmed' ? 'first_confirmed_at' : basisParam === 'assigned' ? 'seller_assigned_at' : basisParam === 'sent' ? 'first_sent_at' : 'created_at';
+  if (basisParam === 'sent') where.push('first_sent_at IS NOT NULL AND status_code<>7');
   if (start) { where.push(`${basis}>=?`); binds.push(vnRangeUtc(start, start).startUtc); }
   if (end) { where.push(`${basis}<?`); binds.push(vnRangeUtc(end, end).endUtc); }
   // Nhóm mở rộng trùng các bậc của trang Vận hành đơn (ngoài STATUS_GROUPS).
@@ -56,8 +59,18 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
   // Bộ lọc Bao gồm / Loại trừ (việc 3): route đã trả 400 khi sai cú pháp.
   const whereSql = where.join(' AND ') + filter.sql + (Array.isArray(loc) ? locSql(loc, 'raw_pos_orders') : '');
   binds.push(...filter.binds);
-  const rows = await env.DB.prepare(`SELECT marketer_id,id,source_order_id,pos_id,phone,customer_name,created_at,updated_at,status_code,seller_id,seller_assigned_at,current_total,net_total,first_confirmed_at,first_confirmed_by,delivered_at,history_limited,${hasRawJsonOf('raw_pos_orders')} AS has_raw,order_source,fetched_at
-    FROM ${source} WHERE ${whereSql} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`).bind(...binds, size + 1, (page - 1) * size).all<RawOrder>();
+  // M6 (17/12/2026): Chỉ đọc JSON gốc lấy hãng vận chuyển + mã vận đơn khi gọi theo ngày gửi (`basis=sent`) hoặc có cờ `withCarrier=1`.
+  // Web mở danh sách đơn mặc định không cần 2 cột này nên bỏ qua `raw_pos_order_json` (~10 KB/đơn).
+  const wantCarrier = basisParam === 'sent' || params.get('withCarrier') === '1';
+  const rjExpr = rawJsonOf('raw_pos_orders');
+  const carrierSelect = wantCarrier
+    ? `COALESCE(json_extract(${rjExpr},'$.partner.partner_name'), json_extract(${rjExpr},'$.partner_name'), json_extract(${rjExpr},'$.partner.name')) AS carrier_name,
+      json_extract(${rjExpr},'$.partner.extend_code') AS tracking_code`
+    : 'NULL AS carrier_name, NULL AS tracking_code';
+  const orderCol = basisParam === 'sent' ? 'first_sent_at' : 'created_at';
+  const rows = await env.DB.prepare(`SELECT marketer_id,id,source_order_id,pos_id,phone,customer_name,created_at,updated_at,status_code,seller_id,seller_assigned_at,current_total,net_total,first_confirmed_at,first_confirmed_by,delivered_at,history_limited,${hasRawJsonOf('raw_pos_orders')} AS has_raw,order_source,fetched_at,
+      ${carrierSelect}
+    FROM ${source} WHERE ${whereSql} ORDER BY ${orderCol} DESC, id DESC LIMIT ? OFFSET ?`).bind(...binds, size + 1, (page - 1) * size).all<RawOrder>();
   const names = await env.DB.prepare("SELECT user_id, MAX(name) AS name FROM pos_users WHERE name<>'' GROUP BY user_id").all<{ user_id: string; name: string }>();
   const nameMap = new Map(names.results.map((r) => [r.user_id, r.name]));
   const baseWhere = where.join(' AND ');
@@ -74,6 +87,7 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
       sellerId: o.seller_id, sellerName: who(o.seller_id), sellerAssignedAt: o.seller_assigned_at,
       currentTotal: o.current_total, net: o.net_total ?? o.current_total, firstConfirmedAt: o.first_confirmed_at, closerName: who(o.first_confirmed_by), deliveredAt: o.delivered_at,
       historyLimited: !!o.history_limited, hasRaw: !!o.has_raw, source: o.order_source,
+      carrier: o.carrier_name, trackingCode: o.tracking_code,
     })),
     note: 'Trạng thái và tổng tiền là giá trị hiện tại của đơn nguồn tại lúc đồng bộ.',
   };

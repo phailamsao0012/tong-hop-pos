@@ -56,6 +56,91 @@ export async function checkLinks(text: string, opts: { allow?: string[]; safeBro
   return { links: kinds.map((k) => ({ url: k.url, muc: k.kind === 'quen' ? 'quen' : 'la' })) };
 }
 
+const RAW_PHONE_IN_ACTION_RE = /(?<![\d+])(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)/;
+
+/**
+ * N1 (17/12/2026): Kiểm link đồng bộ cho 2 nút hành động trên thẻ Hệ thống ZBS (`primaryAction`, `secondaryAction`).
+ * Chỉ chấp nhận:
+ * 1. Điều hướng nội bộ app (`app://<man-hinh>...` hoặc `megatech://<man-hinh>...`), không dấu chấm ở host, không nhúng link ngoài/rút gọn.
+ * 2. Đường dẫn `https://` thuộc danh sách tên miền quen (`LINK_ALLOW` + `extraAllow`), tuyệt đối chặn link rút gọn, tên miền lạ, `http://`, `javascript:`, chuỗi tự do hoặc chứa SĐT thật.
+ * Trả `null` nếu hợp lệ, hoặc câu thông báo lỗi tiếng Việt nếu bị chặn.
+ */
+export function zbsActionLinkProblem(rawAction: string, extraAllow: string[] = []): string | null {
+  const act = rawAction.trim();
+  if (!act || act.length > 240) return 'Đường dẫn nút trên thẻ ZBS không hợp lệ.';
+  for (let i = 0; i < act.length; i++) {
+    const code = act.charCodeAt(i);
+    if (code <= 0x20 || code === 0x7f || /\s/.test(act[i]!)) {
+      return 'Đường dẫn nút trên thẻ ZBS không được chứa khoảng trắng hoặc ký tự điều khiển.';
+    }
+  }
+  if (RAW_PHONE_IN_ACTION_RE.test(act)) return 'Đường dẫn nút trên thẻ ZBS không được chứa số điện thoại đầy đủ.';
+
+  let parsed: URL;
+  try {
+    parsed = new URL(act);
+  } catch {
+    return 'Nút trên thẻ ZBS phải là điều hướng nội bộ app:// hoặc liên kết https:// hợp lệ.';
+  }
+
+  if (parsed.username || parsed.password) {
+    return 'Đường dẫn nút trên thẻ ZBS không hợp lệ.';
+  }
+
+  if (parsed.protocol === 'app:' || parsed.protocol === 'megatech:') {
+    const screen = parsed.hostname.toLowerCase();
+    if (!/^[a-z0-9-]{2,40}$/.test(screen) || parsed.port) {
+      return 'Màn hình điều hướng nội bộ trên thẻ ZBS không hợp lệ.';
+    }
+    const embedded = extractLinks(`${parsed.pathname} ${decodeURIComponent(parsed.search)}`);
+    if (embedded.length > 0) {
+      return 'Điều hướng nội bộ trên thẻ ZBS không được nhúng liên kết ngoài.';
+    }
+    return null;
+  }
+
+  if (parsed.protocol === 'https:') {
+    const kind = classifyLink(parsed.toString(), extraAllow);
+    if (kind === 'rut-gon') return 'Không gửi được link rút gọn trên nút thẻ ZBS.';
+    if (kind === 'la') return 'Nút trên thẻ ZBS không được trỏ tới tên miền lạ ngoài danh sách cho phép.';
+    const queryLinks = extractLinks(decodeURIComponent(parsed.search));
+    for (const ql of queryLinks) {
+      const qKind = classifyLink(ql, extraAllow);
+      if (qKind === 'rut-gon') return 'Không gửi được link rút gọn trên nút thẻ ZBS.';
+      if (qKind === 'la') return 'Nút trên thẻ ZBS không được nhúng liên kết tới tên miền lạ.';
+    }
+    return null;
+  }
+
+  return 'Nút trên thẻ ZBS chỉ chấp nhận giao thức nội bộ app:// hoặc https:// đã duyệt.';
+}
+
+/** N1: Kiểm bất đồng bộ (gồm cả Google Safe Browsing cho liên kết https://) khi gửi thẻ ZBS qua đường nội bộ hệ thống. */
+export async function checkZbsPayloadLinks(
+  rawZbs: unknown,
+  opts: { allow?: string[]; safeBrowsingKey?: string; fetcher?: typeof fetch } = {},
+): Promise<{ error?: string }> {
+  if (!rawZbs || typeof rawZbs !== 'object' || Array.isArray(rawZbs)) {
+    return { error: 'Thiếu dữ liệu thẻ thông báo ZBS.' };
+  }
+  const obj = rawZbs as Record<string, unknown>;
+  const httpsUrls: string[] = [];
+  for (const field of ['primaryAction', 'secondaryAction'] as const) {
+    const val = obj[field];
+    if (val === undefined || val === null || (field === 'secondaryAction' && val === '')) continue;
+    if (typeof val !== 'string') return { error: `Trường ${field} trên thẻ ZBS phải là chuỗi.` };
+    const problem = zbsActionLinkProblem(val, opts.allow);
+    if (problem) return { error: problem };
+    const trimmed = val.trim();
+    if (/^https:\/\//i.test(trimmed)) httpsUrls.push(new URL(trimmed).toString());
+  }
+  if (httpsUrls.length > 0) {
+    const bad = await unsafeLinks(httpsUrls, opts.safeBrowsingKey, opts.fetcher);
+    if (bad.size > 0) return { error: 'Link trên nút thẻ ZBS bị Google báo nguy hiểm, không gửi được.' };
+  }
+  return {};
+}
+
 // ---------- tệp ----------
 export const BLOCKED_EXT = ['apk', 'exe', 'ipa', 'bat', 'cmd', 'msi', 'scr', 'js', 'vbs', 'jse', 'vbe', 'wsf', 'ps1', 'com', 'pif', 'jar', 'dmg', 'pkg', 'xapk', 'apks'];
 /** Lý do chặn tệp, hoặc null. Đuôi tính cả đuôi kép (bao-cao.pdf.exe) và viết hoa; .zip có mật khẩu đọc cờ mã hoá trong đầu tệp. */
