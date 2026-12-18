@@ -149,7 +149,7 @@ Cùng xác thực A2. Ra:
 | VACINE CHO LỢN | 1709928574 | Tham khảo | Chung | Bảng mốc ngày tuổi → việc |
 | LỊCH CHĂM GÀ | 297953729 | Tham khảo | Chung | Bảng |
 | PHÁC ĐỒ GÀ | 1432612457 | Tham khảo | Chung | **Chưa hiện**, cùng lý do, công tắc `HIEN_PHAC_DO=0` |
-| KỊCH BẢN VÔ GẠO | 798038742 | — | — | Không dùng (chờ sếp) |
+| KỊCH BẢN VÔ GẠO | 798038742 | 2 | Chung | Anh chốt 18/12 "cứ thêm đi đã": hiện ở Ngày 2 cho cả Sale và CSKH, mục riêng "Kịch bản Vô gạo (lúa)", cách hiện như SALE MYCOS |
 | **PANCAKE** (tab mới) | (mới) | 4 | Theo cột | Hướng dẫn dùng Pancake từng bước, xem 4.5 |
 | **BÀI TEST** (tab mới) | (mới) | 5 | Theo cột | Ngân hàng câu hỏi, xem 4.3 |
 | **CHƯƠNG TRÌNH SALE** (tab mới, nếu có) | (mới) | 3 | Sale | Như GIÁ CSKH. Chưa có tab thì Ngày 3 của Sale hiện "Đang soạn" |

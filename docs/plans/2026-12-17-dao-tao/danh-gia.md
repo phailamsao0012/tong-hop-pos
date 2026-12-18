@@ -148,4 +148,4 @@ Tab KỊCH BẢN có:
 2. **Điểm đậu:** 80% (24/30 câu), thi tối đa 3 lần, mỗi lần cách 24 giờ. Đây là mức web đang đặt sẵn (`DIEM_DAT=80`, `SO_LAN_THI=3`, `CHO_THI_LAI_GIO=24`).
 3. **Ai duyệt chuyên môn:** sếp.
 4. **Kết quả thi báo cho:** sếp.
-5. **Tab KỊCH BẢN VÔ GẠO:** chưa chốt (đang hỏi lại).
+5. **Tab KỊCH BẢN VÔ GẠO:** thêm vào, Ngày 2, cho cả Sale và CSKH (anh 18/12 "cứ thêm đi đã").
