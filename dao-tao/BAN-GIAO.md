@@ -1,6 +1,6 @@
 # Bàn giao: Web đào tạo Thú y 5 ngày (`daotao.posmegatech.com`)
 
-Ngày bàn giao: 17/12/2026 · Nhánh: `codex/dao-tao` (tách từ gốc `ff911508`).  
+Ngày bàn giao lần 1: 17/12/2026 (`638adf4d`, `05e0d762`) · Cập nhật sửa lần 2: 18/12/2026 (commit mã nguồn `6976317a`) · Nhánh: `codex/dao-tao` (tách từ gốc `ff911508`).  
 Toàn bộ ảnh chụp và dữ liệu kiểm thử trong tài liệu này đều là **dữ liệu giả** (`TNV001`–`TNV011`, `THỬ ALPHA`–`THỬ DELTA`).
 
 ---
@@ -131,3 +131,20 @@ pnpm --dir dao-tao dev --port 5296
 | Máy tính (1440px) | Điện thoại (390px) |
 |---|---|
 | ![Quản lý máy tính](./anh-ban-giao/12-quan-ly-may-tinh.png) | ![Quản lý điện thoại](./anh-ban-giao/12-quan-ly-dien-thoai.png) |
+
+---
+
+## 4. Cập nhật Việc sửa lần 2 (18/12/2026 — V1: Thêm tab `KỊCH BẢN VÔ GẠO` vào Ngày 2)
+
+- **Bản nền**: `05e0d762` · **Commit mã nguồn & kiểm thử V1**: `6976317a` (`6976317a7b845d8242924692f80c14f343246db4`).
+- **Phạm vi**: Chỉ sửa trong `dao-tao/` (`dao-tao/src/noi-dung.ts`, `dao-tao/src/trang.ts`, `dao-tao/tests/dao-tao.test.ts`, ảnh bàn giao Màn 6 & Màn 7); giữ nguyên 100% phần web tổng (`lib/dao-tao`, `app/api/dao-tao`, `worker.ts`).
+- **Chi tiết thay đổi**:
+  - Đọc tab `KỊCH BẢN VÔ GẠO` theo tên sau `trim` + `foldVi` qua `timTab` trong `dao-tao/src/noi-dung.ts`.
+  - Đưa vào **Ngày 2** cho **cả Sale và CSKH**, đặt **sau** kịch bản riêng của từng bộ phận với tiêu đề mục/nhóm **"Kịch bản Vô gạo (lúa)"** (cột bước bên trái tại `dao-tao/src/trang.ts` tự tách tiêu đề nhóm rõ ràng).
+  - Hỗ trợ cả 2 định dạng: mỗi ô là 1 bước (dòng đầu ô làm tiêu đề bước, giống `SALE MYCOS`) và bảng nhiều cột `Giai đoạn / Nội dung / Thoại` (giống `KỊCH BẢN`).
+  - Tính vào điều kiện **"xem hết mục"** để hoàn thành Ngày 2 khi tab có dữ liệu; khi Sheet chưa có tab này hoặc tab trống thì không hiện mục, không báo lỗi, Ngày 2 vẫn học và hoàn thành bình thường.
+  - Giữ nguyên chủ đề câu hỏi `Kịch bản` trong tab `BÀI TEST` và giữ nguyên `TI_LE_CAU`.
+- **Kết quả kiểm thử lại**:
+  - `kiem-thu/chay.mjs --anh` (kèm tab giả `'KỊCH BẢN VÔ GẠO '` có dấu cách cuối và 3 bước chứa mã ẩn `9V4G`): **60/60 ca gốc ĐẠT (`0` chưa đạt)** + **2/2 ca V1 mới ĐẠT** (cả Sale & CSKH thấy `9V4G` ở `/api/ngay/2`, Ngày 1/3/4 không thấy; bỏ tab Vô gạo khỏi Sheet vẫn học xong Ngày 2 bình thường) + **3/3 ca kiểm tay ĐẠT** (`B31`, `B3`, `A10-503`).
+  - `pnpm --dir dao-tao test`: **7/7 PASS** (thêm 2 ca `V1a`, `V1b` trong `dao-tao/tests/dao-tao.test.ts`).
+  - `pnpm --dir dao-tao typecheck`, `pnpm --dir dao-tao build` (`54.43 KiB gzip`), `pnpm typecheck` ở gốc và `oxlint dao-tao` (`0` cảnh báo, `0` lỗi): **ĐẠT**.
