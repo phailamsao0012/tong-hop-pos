@@ -12,7 +12,7 @@ Cách kiểm: dựng web tổng thử + web đào tạo thử (`wrangler dev`, `
   - B31: `X-Gio-Thu` chỉ được nhận khi `CHE_DO_THU=1` (`dao-tao/src/types.ts` dòng 152–155); bản thật bỏ qua.
   - B30: không có SĐT, email, khoá, giá tiền, tên người thật trong mã; ảnh và dữ liệu chỉ dùng TNV/THỬ.
 - B29: 8 trang ở màn 360px không tràn ngang.
-- Web tổng: typecheck đạt, build và build:pc đạt. Web đào tạo: typecheck đạt, test riêng 2/2 đạt.
+- Web tổng: typecheck đạt, test 1326/1326, lint 1163 (bằng nền, không có lỗi mới ở tệp đào tạo), build và build:pc đạt. Web đào tạo: typecheck đạt, test riêng 2/2 đạt.
 
 ## Phần chạm web tổng
 - 2 route `app/api/dao-tao/xac-minh`, `chuc-vu`; `lib/dao-tao/xac-minh.ts`, `lib/dao-tao/ky.ts`; 1 test.
