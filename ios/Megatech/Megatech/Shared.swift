@@ -20,17 +20,23 @@ struct OrderQuery: Hashable, Codable {
     var team = "all"
     /// all · gentadox · skgk
     var product = "all"
+    /// Lọc theo đơn vị vận chuyển (VTP · SPX · J&T · GHN · GHTK · Khác) qua tham số ?loc= chuẩn của web (S3/S3b).
+    var carrier = ""
 
     /// Không có ngày (tìm SĐT, mã đơn trong mọi đơn, kế hoạch 1.5): không gửi khoảng ngày và mốc ngày, máy chủ không lọc ngày.
     var hasDates: Bool { !start.isEmpty || !end.isEmpty }
     var queryString: String {
-        var parts = ["posIds=\(posIds.joined(separator: ","))"]
+        var parts = ["posIds=\(posIds.joined(separator: ","))", "withCarrier=1"]
         if hasDates || hour != nil { parts += ["start=\(start)", "end=\(end)", "basis=\(basis)"] }
         if !group.isEmpty { parts.append("group=\(group)") }
         if !sellerId.isEmpty { parts.append("sellerId=\(sellerId)") }
         if let hour { parts.append("hour=\(hour)") }
         if team != "all" { parts.append("team=\(team)") }
         if product != "all" { parts.append("productSegment=\(product)") }
+        if !carrier.isEmpty {
+            let locJson = "[{\"f\":\"carrier\",\"m\":\"in\",\"v\":[\"\(carrier)\"]}]"
+            parts.append("loc=\(API.encodeParam(locJson))")
+        }
         if !q.isEmpty { parts.append("q=\(SearchText.urlValue(q))") }
         return parts.joined(separator: "&")
     }
@@ -41,11 +47,12 @@ struct OrderQuery: Hashable, Codable {
             if posIds.isEmpty { s += " · mọi POS" }
         } else {
             s = start == end ? Fmt.day(start) : "\(Fmt.day(start)) – \(Fmt.day(end))"
-            s += basis == "confirmed" ? " · theo ngày chốt" : basis == "assigned" ? " · theo ngày chia" : " · theo ngày tạo"
+            s += basis == "confirmed" ? " · theo ngày chốt" : basis == "assigned" ? " · theo ngày chia" : basis == "sent" ? " · theo ngày chuyển đi" : " · theo ngày tạo"
         }
         if let hour { s += " · \(hour):00–\(hour + 1):00" }
         if team != "all" { s += " · " + (team == "sale" ? "Sale" : "CSKH") }
         if product != "all" { s += " · " + (product == "gentadox" ? "Gentadox" : "SK + GK") }
+        if !carrier.isEmpty { s += " · ĐVVC \(carrier)" }
         if !posIds.isEmpty { s += " · " + posIds.map { PosBreakdown.names[$0] ?? $0 }.joined(separator: ", ") }
         return s
     }
@@ -97,6 +104,7 @@ struct OrderListView: View {
     @State private var showFilter = false
     private var active: OrderQuery { edited ?? query }
     @State private var rows: [API.OrderRow] = []
+    @State private var hydratedShipMeta: [String: (carrier: String?, tracking: String?)] = [:]
     @State private var page = 1
     @State private var hasMore = false
     @State private var loading = false
@@ -118,50 +126,106 @@ struct OrderListView: View {
     }
 
     var body: some View {
-        List {
-            Section {
-                if nav?.hrUnit != nil {
-                    Text("Danh sách đơn chưa lọc theo team.").font(.caption).foregroundStyle(.secondary)
-                        .listRowBackground(Color.clear)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if nav?.hrUnit != nil {
+                        Text("Danh sách đơn chưa lọc theo team.")
+                            .font(.caption)
+                            .foregroundStyle(Palette.muted)
+                    }
+                    Text(active.contextLine)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Palette.muted)
+                    if confirmedNote {
+                        Label("Số trên thẻ đếm theo ngày vào Chờ xác nhận; danh sách dưới lọc theo ngày xác nhận đơn.", systemImage: "info.circle")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Palette.warn)
+                    }
+                    if let searchNote {
+                        Label(searchNote, systemImage: "info.circle")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Palette.warn)
+                    }
                 }
-                Text(active.contextLine).font(.caption).foregroundStyle(.secondary).listRowBackground(Color.clear)
-                if confirmedNote {
-                    Label("Lọc theo ngày xác nhận, có thể ít hơn số trên thẻ", systemImage: "info.circle")
-                        .font(.caption.weight(.semibold)).foregroundStyle(Color.warn)
-                        .listRowBackground(Color.clear)
-                }
-                if let searchNote {
-                    Label(searchNote, systemImage: "info.circle")
-                        .font(.caption.weight(.semibold)).foregroundStyle(Color.warn)
-                        .listRowBackground(Color.clear)
+                .padding(.horizontal, 4)
+
+                if let error, rows.isEmpty {
+                    StateView(error: error) { await load(next: false) }
+                } else if rows.isEmpty && !loading && searchNote == nil {
+                    ContentUnavailableView("Không có đơn", systemImage: "tray", description: Text("Không có đơn nào khớp bộ lọc này."))
+                        .padding(.vertical, 24)
+                } else if !rows.isEmpty {
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(rows.enumerated()), id: \.element.id) { idx, o in
+                            let meta = hydratedShipMeta[o.id]
+                            let shownRow = (o.carrierName != nil || (meta == nil && active.carrier.isEmpty))
+                                ? o
+                                : API.OrderRow(
+                                    id: o.id, orderId: o.orderId, posId: o.posId, posName: o.posName,
+                                    phone: o.phone, customer: o.customer, createdAt: o.createdAt,
+                                    statusCode: o.statusCode, statusName: o.statusName,
+                                    marketerName: o.marketerName, sellerName: o.sellerName, closerName: o.closerName,
+                                    currentTotal: o.currentTotal, net: o.net, firstConfirmedAt: o.firstConfirmedAt, deliveredAt: o.deliveredAt,
+                                    carrierName: o.carrierName ?? meta?.carrier ?? (active.carrier.isEmpty ? nil : active.carrier),
+                                    trackingCode: o.trackingCode ?? meta?.tracking
+                                )
+                            NavigationLink(value: Route.order(o.id)) {
+                                HStack(spacing: 8) {
+                                    OrderRowView(o: shownRow)
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundStyle(Palette.muted)
+                                }
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .mtGreenRow(index: idx, showTop: false, showBottom: idx < rows.count - 1 || hasMore)
+                        }
+
+                        if hasMore {
+                            Button { Task { await load(next: true) } } label: {
+                                HStack {
+                                    Spacer()
+                                    if loading {
+                                        Text("Đang tải thêm…")
+                                            .padding(.horizontal, 14)
+                                            .padding(.vertical, 6)
+                                            .overlay(ThinkingBorder(radius: 10, line: 2, glow: false))
+                                    } else {
+                                        Text("Tải thêm")
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(Palette.mtKpiGreen)
+                                    }
+                                    Spacer()
+                                }
+                                .frame(minHeight: 44)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: MT.rCard, style: .continuous))
+                    .cardSurface(radius: MT.rCard)
                 }
             }
-            if let error, rows.isEmpty {
-                StateView(error: error) { await load(next: false) }
-                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16)).listRowBackground(Color.clear)
-            }
-            if rows.isEmpty && !loading && error == nil && searchNote == nil { ContentUnavailableView("Không có đơn", systemImage: "tray", description: Text("Không có đơn nào khớp bộ lọc này.")) }
-            ForEach(rows) { o in
-                NavigationLink(value: Route.order(o.id)) { OrderRowView(o: o) }
-            }
-            if hasMore {
-                Button { Task { await load(next: true) } } label: {
-                    HStack { Spacer(); if loading { Text("Đang tải thêm…").padding(.horizontal, 14).padding(.vertical, 6).overlay(ThinkingBorder(radius: 10, line: 2, glow: false)) } else { Text("Tải thêm") }; Spacer() }
-                }
-            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
         }
         .overlay { if loading && rows.isEmpty { ThinkingLoader() } }
         .navigationTitle(active.title)
+        .background(Palette.mtBackground)
         .navigationBarTitleDisplayMode(.inline).brandNav()
         .toolbar { if filterable { ToolbarItem(placement: .primaryAction) { Button { showFilter = true } label: { Label("Lọc", systemImage: "line.3.horizontal.decrease.circle") } } } }
-        .sheet(isPresented: $showFilter) { OrderFilterSheet(query: active) { edited = $0 } }
+        .sheet(isPresented: $showFilter) { MTFilterSheet(title: "Lọc đơn", existingNavigation: true) { OrderFilterSheet(query: active) { edited = $0 } } }
         .searchable(text: $search, prompt: "Mã đơn, SĐT, tên khách")
         .onSubmit(of: .search) { Task { await load(next: false) } }
         .onChange(of: search) { _, v in if v.isEmpty { Task { await load(next: false) } } }
         .refreshable { await load(next: false) }
         .task(id: active) { await load(next: false) }
         #if DEBUG
-        // Lượt tự xem MEGATECH_TOUR=chamso ghi bộ lọc của danh sách vừa mở (không có tên, SĐT, mã người).
         .onAppear { DebugTour.listOpened(query, note: confirmedNote) }
         #endif
     }
@@ -191,25 +255,95 @@ struct OrderListView: View {
             rows = next ? rows + r.orders : r.orders
             page = r.page; hasMore = r.hasMore; error = nil
             trace?.end(r.orders.isEmpty ? .empty : .found)
+            Task { await hydrateMissingShipMeta(for: r.orders) }
         } catch {
             // Bị hủy (đổi bộ lọc, rời trang): không báo lỗi.
             if let text = q.q.isEmpty ? LoadError.text(error) : SearchError.text(error) { self.error = text; trace?.end(.failed) }
             else { trace?.end(.cancelled) }
         }
     }
+
+    /// Khi kết nối web hiện tại chưa trả sẵn `carrier`/`trackingCode` ở danh sách đơn, tự đọc nhẹ từ chi tiết đơn cho các đơn đã gửi để luôn hiện ĐVVC + mã vận đơn (S3b.2).
+    @MainActor private func hydrateMissingShipMeta(for batch: [API.OrderRow]) async {
+        let candidates = batch.filter { o in
+            o.carrierName == nil && o.trackingCode == nil && hydratedShipMeta[o.id] == nil && [2, 3, 16, 4, 15, 5].contains(o.statusCode ?? -1)
+        }.prefix(10)
+        for o in candidates {
+            guard !Task.isCancelled else { return }
+            if let d = try? await API.orderDetail(id: o.id) {
+                hydratedShipMeta[o.id] = (d.carrierName, d.trackingCode)
+            }
+        }
+    }
+}
+
+private func sanitizedPhoneURL(scheme: String, _ raw: String) -> URL? {
+    let cleaned = raw.filter { $0.isASCII && ($0.isNumber || $0 == "+") }
+    guard cleaned.count >= 6 else { return nil }
+    return URL(string: "\(scheme):\(cleaned)")
+}
+
+private enum OrderAuditTime {
+    static func parse(_ raw: String?) -> Date? {
+        guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
+        return Fmt.parseISO(raw)
+    }
+
+    static func time(_ raw: String?) -> String {
+        let base = Fmt.time(raw)
+        if !base.isEmpty { return base }
+        guard let d = parse(raw) else { return "" }
+        return "\(Fmt.hm(d)) \(Fmt.dm(VNDate.string(d)))"
+    }
+
+    static func dateTime(_ raw: String?) -> String {
+        let base = Fmt.dateTime(raw)
+        if base != "—" { return base }
+        guard let d = parse(raw) else { return "—" }
+        return "\(Fmt.hm(d)) \(Fmt.day(VNDate.string(d)))"
+    }
+
+    static func confirmLag(createdAt: String?, confirmedAt: String?) -> String? {
+        guard let c1 = parse(createdAt), let c2 = parse(confirmedAt) else { return nil }
+        let diff = c2.timeIntervalSince(c1)
+        guard diff > 0, diff < 86400 * 3 else { return nil }
+        let mins = max(1, Int(diff / 60))
+        return mins < 60 ? "\(mins)p" : "\(mins / 60)h\(mins % 60)p"
+    }
 }
 
 struct OrderRowView: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let o: API.OrderRow
+
+    private var customerLine: String {
+        let masked = o.phone.map { Fmt.maskedPhone($0) }
+        let joined = [o.customer, masked]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+        return joined.isEmpty ? "Khách lẻ" : joined
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .firstTextBaseline) {
                 Text("#\(o.orderId)").font(.subheadline.weight(.semibold)).monospacedDigit()
                 StatusChip(name: o.statusName, code: o.statusCode)
                 Spacer()
-                Text(Fmt.money(o.net ?? o.currentTotal ?? 0)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                Text(hideMoney ? "••• tr ₫" : Fmt.shortMoney(o.net ?? o.currentTotal ?? 0))
+                    .mtFont(.cardMetric).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             }
-            Text([o.customer, o.phone].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(customerLine).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            if (o.carrierName != nil && !(o.carrierName ?? "").isEmpty) || (o.trackingCode != nil && !(o.trackingCode ?? "").isEmpty) {
+                HStack(spacing: 6) {
+                    CarrierBadge(rawName: o.carrierName, showFullName: true, compact: true)
+                    if let code = o.trackingCode, !code.isEmpty {
+                        TrackingCopyBadge(code: code, compact: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
             HStack(spacing: 6) {
                 PosLabel(id: o.posId, name: o.posName, size: 14)
                 if let s = o.sellerName { Text("·"); Text(s).lineLimit(1) }
@@ -217,36 +351,58 @@ struct OrderRowView: View {
                 Text(Fmt.time(o.firstConfirmedAt ?? o.createdAt)).monospacedDigit()
             }.font(.caption2).foregroundStyle(.tertiary)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 }
 
 struct StatusChip: View {
     let name: String; let code: Int?
-    var tint: Color {
+    static func tint(code: Int?) -> Color {
         switch code ?? -1 {
-        case 3, 16: return .good
-        case 4, 5, 15: return .orange
-        case 6, 7: return .bad
-        case 0, 17: return .gray
-        default: return .brand
+        case 3, 16: return Palette.stDel
+        case 2: return Palette.stShip
+        case 4, 5, 15: return Palette.stRet
+        case 6, 7: return Palette.stCan
+        case 0, 17: return Palette.stNew
+        default: return Palette.stConf
         }
     }
-    var body: some View {
-        Text(name).font(.caption2.weight(.semibold)).foregroundStyle(tint)
-            .padding(.horizontal, 6).padding(.vertical, 2).background(tint.opacity(0.12), in: .capsule)
+    static func bg(code: Int?) -> Color {
+        switch code ?? -1 {
+        case 3, 16: return Palette.stDelBg
+        case 2: return Palette.stShipBg
+        case 4, 5, 15: return Palette.stRetBg
+        case 6, 7: return Palette.stCanBg
+        case 0, 17: return Palette.stNewBg
+        default: return Palette.stConfBg
+        }
     }
+    var body: some View { StatusPill(name: name, code: code) }
 }
 
+struct StatusPill: View {
+    let name: String
+    let code: Int?
+    var body: some View {
+        Text(name).font(.caption.weight(.bold)).foregroundStyle(StatusChip.tint(code: code))
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(StatusChip.tint(code: code).opacity(0.16), in: .capsule)
+    }
+}
 /// Đích điều hướng dùng chung: một đơn, một khách, một danh sách đơn. Lưu được để mở lại (Codable, NavMemory.swift), trừ trang
 /// một đơn, một khách, một nhân sự (Route.restorable).
 enum Route: Hashable {
     case order(String)
     case customer(posId: String, phone: String)
+    case customerRef(ref: String, posId: String, maskedPhone: String, fromChat: Bool, initialTab: String = "overview")
     /// Hồ sơ khách mở sẵn một từ khóa tìm (tên khách, từ "Tìm trong Hồ sơ khách" ở ô tìm tab Đơn hàng). Không lưu để mở lại.
     case customerSearch(String)
     case orders(OrderQuery)
     case staffOrders(StaffOrderQuery)
+    case staffDetail(StaffDetailQuery)
+    /// S7: Danh sách cuộc gọi của 1 nhân viên CSKH ("Cuộc gọi của <mã NV>").
+    case staffCalls(StaffCallHistoryQuery)
     case web(WebPage)
     case calls(team: String)
     case compare(team: String)
@@ -261,11 +417,16 @@ enum Route: Hashable {
     /// Web vệ tinh (id theo /api/app/modules, ví dụ "hr") và hồ sơ một nhân sự trong phần Nhân sự.
     case satellite(String)
     case hrPerson(String)
-    /// Chi tiết một bộ phận. Mở từ bảng ở Tổng quan thì kỳ và POS đang xem đi theo (bấm số nào ra đúng số đó);
-    /// period nil (mở từ Phòng ban, lối tắt) = trang tự chọn kỳ mặc định. page: trang con mở sẵn, rỗng = trang đầu.
+    /// Chi tiết một bộ phận.
     case dept(CompanyDept, period: Period? = nil, pos: String = "", product: String = "all", page: String = "")
     /// Phòng Nhân sự mở sẵn một trang con (overview, list, org, approvals, recruit).
     case hr(String)
+    /// Trang Cá nhân Pha 1 (E1 / E3.5).
+    case profile
+    /// Trang riêng 1 đơn vị vận chuyển (S3b.1).
+    case carrierDetail(CarrierDetailQuery)
+    /// Danh bạ 5 phòng ban.
+    case deptsList
 }
 
 extension View {
@@ -275,213 +436,884 @@ extension View {
             switch r {
             case .order(let id): OrderDetailView(id: id)
             case .customer(let posId, let phone): CustomerDetailView(posId: posId, phone: phone)
+            case .customerRef(let ref, let posId, let maskedPhone, let fromChat, let initialTab):
+                CustomerDetailView(posId: posId, phone: maskedPhone, ref: ref, fromChat: fromChat, initialTab: initialTab)
             case .customerSearch(let term): CustomerSearchView(initial: term)
             case .orders(let q): OrderListView(query: q)
             case .staffOrders(let q): StaffOrdersView(query: q)
+            case .staffDetail(let q): StaffDetailView(query: q)
+            case .staffCalls(let q): StaffCallHistoryView(query: q)
             case .web(let p): PageDestination(p: p)
             case .overview: OverviewView().hrNotice(dept: "Tất cả")
             case .overviewRef: OverviewView(refFirst: true).hrNotice(dept: "Tất cả")
             case .overviewPos(let id): OverviewView(initialPos: id).hrNotice(dept: "Tất cả")
             case .alerts: AlertsPage().hrNotice(dept: "Tất cả")
             case .alertsSync: AlertsPage(focusSync: true).hrNotice(dept: "Tất cả")
-            case .page(let id): PageDestination(p: ALL_PAGES.first { $0.id == id } ?? WebPage(id: id, title: id, icon: "square", path: "/?view=\(id)"))
+            case .page(let id):
+                if id == "profile" { ProfileView() }
+                else { PageDestination(p: ALL_PAGES.first { $0.id == id } ?? WebPage(id: id, title: id, icon: "square", path: "/?view=\(id)")) }
             case .calls(let t): CallsView(team: t).hrNotice(dept: t == "sale" ? "Sale" : t == "cskh" ? "CSKH" : "Tất cả")
             case .compare(let t): CompareView(team: t)
             case .satellite(let id): SatelliteDestination(id: id)
             case .hrPerson(let id): PersonView(id: id)
             case .dept(let d, let period, let pos, let product, let page): DeptDestination(dept: d, period: period, pos: pos, product: product, page: page)
             case .hr(let page): HRHome(initial: page)
+            case .profile: ProfileView()
+            case .carrierDetail(let q): CarrierDetailView(query: q)
+            case .deptsList: DeptsPushedView()
             }
         }
     }
 }
 
-// MARK: Hồ sơ đơn
+// MARK: Hồ sơ đơn (E1 + C3 + E2.6)
+
+/// Q8 #6 (17/12/2026): Một nguồn nhãn kết quả cuộc gọi duy nhất toàn app; nếu nội dung ghi chú là máy bận / không nghe thì không bao giờ gắn nhầm "Nghe máy".
+func resolvedCallOutcomeBadge(outcome: String?, content: String? = nil) -> (text: String, tone: Tone) {
+    let raw = (outcome ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    let noteLow = (content ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    if raw == "may_ban" || ((raw.isEmpty || raw == "nghe") && (noteLow.hasPrefix("máy bận") || noteLow.contains("máy bận,"))) {
+        return ("Máy bận", .orange)
+    }
+    if (raw.isEmpty || raw == "nghe") && (noteLow == "knm" || noteLow.hasPrefix("không nghe máy")) {
+        return ("Không nghe", .orange)
+    }
+    switch raw {
+    case "nghe": return ("Nghe máy", .green)
+    case "chot_don": return ("Nghe máy · Chốt đơn", .green)
+    case "khong_nghe":
+        return noteLow.hasPrefix("máy bận") ? ("Máy bận", .orange) : ("Không nghe", .orange)
+    case "thue_bao": return ("Thuê bao", .red)
+    case "sai_so": return ("Sai số", .red)
+    case "hen_goi_lai": return ("Hẹn gọi lại", .blue)
+    case "tu_choi": return ("Từ chối", .red)
+    default: return (raw.isEmpty ? "Ghi chú" : (outcome ?? raw), .gray)
+    }
+}
 
 struct OrderDetailView: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let id: String
     @State private var d: API.OrderDetail?
     @State private var error: String?
+    @State private var forbidden = false
+    @State private var dialing = false
+    @State private var dialError: String?
+    @State private var showSendToChat = false
+    @State private var copiedTracking = false
+
+    private func money(_ v: Double) -> String { hideMoney ? "•••" : Fmt.shortVnd(v) }
+
+    private static func friendlySubStatus(_ raw: String?) -> String? {
+        guard let s = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty, s != "0" else { return nil }
+        switch s {
+        case "1": return "Đã gọi khách"
+        case "2": return "Hẹn gọi lại xác nhận"
+        case "3": return "Đã đóng gói"
+        case "4": return "Chờ hãng lấy hàng"
+        case "5": return "Đang phát lại"
+        default:
+            if Int(s) != nil { return nil }
+            if s.lowercased().hasPrefix("tt phụ") { return nil }
+            return s
+        }
+    }
+
+    private func responseLagText(_ d: API.OrderDetail) -> String? {
+        if let mins = d.responseMinutes, mins >= 0 {
+            return mins < 60 ? "\(mins) phút" : "\(mins / 60) giờ \(mins % 60) phút"
+        }
+        return OrderAuditTime.confirmLag(createdAt: d.createdAt, confirmedAt: d.firstConfirmedAt)
+    }
+
+    @ViewBuilder private func confirmationAuditSection(_ d: API.OrderDetail) -> some View {
+        let closer = d.closerName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasCloser = (closer?.isEmpty == false)
+        let confAt = d.firstConfirmedAt?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasConfAt = (confAt?.isEmpty == false)
+        let isConfirmed = hasCloser || hasConfAt
+        let lag = responseLagText(d)
+        let creator = [d.creatorName, d.sellerName]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? "Chưa gắn NV"
+
+        Section("Phản hồi & phụ trách đơn") {
+            if isConfirmed {
+                HStack(spacing: 10) {
+                    IconSquare("checkmark.seal.fill", tint: MTSignalTier.strong.color, size: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Người gọi xác nhận")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(hasCloser ? closer! : "Đã xác nhận")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(Palette.ink)
+                    }
+                    Spacer(minLength: 6)
+                    MTSignalPill(tier: .strong, text: lag.map { "Phản hồi \($0)" } ?? "Đã XN", showTierName: false)
+                }
+                row("Thời gian phản hồi", lag ?? "—", bold: true)
+            } else {
+                HStack(spacing: 10) {
+                    IconSquare("clock.badge.exclamationmark", tint: MTSignalTier.fair.color, size: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Trạng thái xác nhận")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text("Đang chờ gọi xác nhận")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(MTSignalTier.fair.color)
+                    }
+                    Spacer(minLength: 6)
+                    MTSignalPill(tier: .fair, text: "Chờ XN", showTierName: false)
+                }
+            }
+            row("Người lên đơn", creator)
+            if let s = d.sellerName?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty, s != creator {
+                row("Người bán", s)
+            }
+            if let mk = d.marketerName?.trimmingCharacters(in: .whitespacesAndNewlines), !mk.isEmpty {
+                row("Marketer", mk)
+            }
+            if let care = d.careName?.trimmingCharacters(in: .whitespacesAndNewlines), !care.isEmpty {
+                row("CSKH phụ trách", care)
+            }
+            row("POS", d.posName)
+            if let src = d.source?.trimmingCharacters(in: .whitespacesAndNewlines), !src.isEmpty {
+                row("Nguồn đơn", src)
+            }
+        }
+    }
 
     var body: some View {
         List {
-            if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Color.bad) }
+            if forbidden {
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "lock.shield.fill")
+                                .font(.system(size: 24, weight: .bold))
+                                .foregroundStyle(Color.warn)
+                            Text("Không có quyền xem đơn hàng này")
+                                .font(.headline)
+                                .foregroundStyle(Palette.ink)
+                        }
+                        Text(error ?? "Máy chủ đã chặn truy cập theo bảng phân quyền 5 cấp (POS · bộ phận · team · người phụ trách).")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 8)
+                }
+            } else if let error {
+                Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Color.bad)
+            }
             if let d {
+                let shownPhone = d.maskedPhone ?? Fmt.maskedPhone(d.phone)
                 Section {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("#\(d.orderId)").font(.title3.weight(.bold)).monospacedDigit()
+                            Text("#\(d.orderId)").font(MT.screenTitle).monospacedDigit()
                             PosLabel(id: d.posId, name: d.posName, size: 18, short: false).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 4) {
-                            Text(d.statusName).font(.subheadline.weight(.semibold)).foregroundStyle(Color.brand)
-                            if let s = d.subStatus, !s.isEmpty { Text(s).font(.caption).foregroundStyle(.secondary) }
-                        }
-                    }
-                    if let phone = d.phone {
-                        NavigationLink(value: Route.customer(posId: d.posId, phone: phone)) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(d.customer ?? "Khách").font(.subheadline.weight(.semibold))
-                                Text("\(phone) · xem hồ sơ khách").font(.caption).foregroundStyle(.secondary)
+                            StatusPill(name: d.statusName, code: d.statusCode)
+                            if let subLabel = Self.friendlySubStatus(d.subStatus) {
+                                Text(subLabel).font(.caption).foregroundStyle(.secondary)
                             }
                         }
-                        if let u = URL(string: "tel:\(phone)") { Link(destination: u) { Label("Gọi \(phone)", systemImage: "phone.fill") } }
+                    }
+
+                    if d.carrierName != nil || (d.trackingCode?.isEmpty == false) {
+                        HStack(spacing: 8) {
+                            CarrierBadge(rawName: d.carrierName, showFullName: true, compact: false)
+                            Spacer(minLength: 4)
+                            if let code = d.trackingCode, !code.isEmpty {
+                                TrackingCopyBadge(code: code, compact: false)
+                            }
+                        }
+                    }
+
+                    if let ref = d.phoneRef, !ref.isEmpty {
+                        NavigationLink(value: Route.customerRef(ref: ref, posId: d.posId, maskedPhone: shownPhone, fromChat: false)) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(d.customer ?? "Khách hàng").font(.subheadline.weight(.semibold))
+                                Text("\(shownPhone) · xem hồ sơ khách").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    } else if let rawPhone = d.phone, !rawPhone.isEmpty {
+                        NavigationLink(value: Route.customer(posId: d.posId, phone: rawPhone)) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(d.customer ?? "Khách hàng").font(.subheadline.weight(.semibold))
+                                Text("\(shownPhone) · xem hồ sơ khách").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(d.customer ?? "Khách lẻ").font(.subheadline.weight(.semibold))
+                            if !shownPhone.isEmpty { Text(shownPhone).font(.caption).foregroundStyle(.secondary) }
+                        }
+                    }
+
+                    let canDial = d.canDial ?? true
+                    let holderLabel = d.holderCode ?? d.holderName ?? "NV khác"
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 10) {
+                            if !shownPhone.isEmpty {
+                                Button {
+                                    guard canDial else { return }
+                                    Task { await dialCustomer(d) }
+                                } label: {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: canDial ? "phone.fill" : "phone.down.fill")
+                                        Text(dialing ? "Đang gọi…" : "Gọi \(shownPhone)")
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.8)
+                                    }
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(canDial ? Color.white : Palette.muted)
+                                    .frame(maxWidth: .infinity, minHeight: 40)
+                                    .background(
+                                        canDial ? Palette.good : Palette.mtRowStripe,
+                                        in: .rect(cornerRadius: 10)
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 10)
+                                            .strokeBorder(canDial ? Color.clear : Palette.line, lineWidth: 1)
+                                    )
+                                    .opacity(canDial ? 1.0 : 0.62)
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(dialing || !canDial)
+                            }
+                            Button {
+                                showSendToChat = true
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "paperplane.fill")
+                                    Text("Gửi vào chat")
+                                        .lineLimit(1)
+                                }
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(Palette.accent)
+                                .frame(maxWidth: .infinity, minHeight: 40)
+                                .background(Color.brandSoft, in: .rect(cornerRadius: 10))
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        if !shownPhone.isEmpty && !canDial {
+                            Label("Khách do \(holderLabel) đang cầm", systemImage: "lock.fill")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Palette.muted)
+                        } else if canDial, d.grantedUntil != nil {
+                            Label("Đang được cấp quyền gọi tạm thời", systemImage: "checkmark.shield.fill")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(Palette.good)
+                        }
+
+                        if d.goiCapQuyenEnabled == true {
+                            CallDelegationActionBar(
+                                posId: d.posId,
+                                customerRef: d.phoneRef,
+                                orderPk: d.id,
+                                customerName: d.customer ?? "Khách hàng",
+                                maskedPhone: shownPhone,
+                                canManage: d.canManageCallGrant == true,
+                                onChanged: { await loadDetail() }
+                            )
+                        }
+                    }
+                    .padding(.vertical, 2)
+
+                    if let dialError {
+                        Text(dialError).font(.caption).foregroundStyle(Color.bad)
                     }
                 }
-                Section("Tiền") {
-                    row("Doanh số", Fmt.money(d.gross ?? 0))
-                    row("Giảm giá / quà", "−" + Fmt.money(d.discount ?? 0))
-                    row("Doanh thu", Fmt.money(d.net ?? 0), bold: true)
-                    if let f = d.shippingFee, f > 0 { row("Phí ship", Fmt.money(f)) }
-                    if let c = d.cod, c > 0 { row("COD", Fmt.money(c)) }
-                }
-                if !d.items.isEmpty { Section("Sản phẩm · \(d.items.count)") {
-                    ForEach(Array(d.items.enumerated()), id: \.offset) { _, i in
-                        HStack(alignment: .firstTextBaseline) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(i.name ?? "—").font(.subheadline)
-                                Text("\(Fmt.int(i.quantity ?? 0)) × \(Fmt.money(i.price ?? 0))\(i.bonus == true ? " · quà" : "")").font(.caption).foregroundStyle(.secondary)
+
+                if !d.items.isEmpty {
+                    Section("Sản phẩm · \(d.items.count) món") {
+                        ForEach(Array(d.items.enumerated()), id: \.offset) { _, i in
+                            HStack(alignment: .firstTextBaseline) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(i.name ?? "—").font(.subheadline.weight(.medium))
+                                    HStack(spacing: 4) {
+                                        Text("SL \(Fmt.int(i.quantity ?? 0)) × \(money(i.price ?? 0))")
+                                        if let disc = i.discount, disc > 0 {
+                                            Text("· giảm \(money(disc))").foregroundStyle(Color.warn)
+                                        }
+                                        if i.bonus == true {
+                                            Text("· quà tặng").foregroundStyle(Palette.good)
+                                        }
+                                    }
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(money(i.total ?? 0)).font(.subheadline.weight(.semibold)).monospacedDigit()
                             }
+                        }
+                    }
+                }
+
+                Section("Chi tiết tiền đơn hàng") {
+                    HStack {
+                        Text("Tổng thanh toán (sau giảm)")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        CompactMoneyText(amount: d.net ?? 0, withCurrency: true)
+                            .font(.headline.weight(.heavy))
+                            .foregroundStyle(Palette.ink)
+                    }
+                    row("Tiền hàng (trước giảm)", money(d.gross ?? 0))
+                    row("Giảm giá / chiết khấu", hideMoney ? "−•••" : ((d.discount ?? 0) > 0 ? "−" + Fmt.shortVnd(d.discount ?? 0) : "0 đ"))
+                    row("Phí vận chuyển (ship)", money(d.shippingFee ?? 0))
+                    row("Tổng thực thu (Doanh thu)", money(d.net ?? 0), bold: true)
+                    if let c = d.cod, c > 0 { row("Tiền thu hộ (COD)", money(c)) }
+                }
+
+                confirmationAuditSection(d)
+
+                Section("Mốc thời gian từng bước") {
+                    row("1. Tạo đơn", OrderAuditTime.dateTime(d.createdAt))
+                    if let a = d.sellerAssignedAt { row("   Chia người bán", OrderAuditTime.dateTime(a)) }
+                    row("2. Xác nhận đơn", d.firstConfirmedAt != nil ? OrderAuditTime.dateTime(d.firstConfirmedAt) : "Chưa xác nhận", bold: d.firstConfirmedAt != nil)
+                    if let sent = d.firstSentAt { row("3. Giao ĐVVC", OrderAuditTime.dateTime(sent)) }
+                    row("4. Giao thành công", d.deliveredAt != nil ? OrderAuditTime.dateTime(d.deliveredAt) : "—")
+                    if let a = d.returnedAt { row("Hoàn hàng", OrderAuditTime.dateTime(a), bold: true) }
+                    if let a = d.cancelledAt { row("Huỷ đơn", OrderAuditTime.dateTime(a), bold: true) }
+                }
+
+                Section("Vận đơn & ghi chú") {
+                    HStack {
+                        Text("Đơn vị vận chuyển").foregroundStyle(.secondary)
+                        Spacer()
+                        if let carrier = d.carrierName, !carrier.isEmpty {
+                            HStack(spacing: 6) {
+                                CarrierBadge(rawName: carrier, showFullName: false, compact: false)
+                                Text(ShippingCarrier.from(carrier) == .other ? carrier : ShippingCarrier.from(carrier).fullName)
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(Palette.ink)
+                            }
+                        } else {
+                            Text("Chưa giao ĐVVC")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .font(.subheadline)
+
+                    if let code = d.trackingCode, !code.isEmpty {
+                        HStack {
+                            Text("Mã vận đơn").foregroundStyle(.secondary)
                             Spacer()
-                            Text(Fmt.money(i.total ?? 0)).font(.subheadline).monospacedDigit()
+                            TrackingCopyBadge(code: code, compact: false)
+                        }
+                        .font(.subheadline)
+                    } else {
+                        row("Mã vận đơn", "Chưa cấp mã vận đơn")
+                    }
+                    if let link = d.trackingLink.flatMap(URL.init) {
+                        Link(destination: link) { Label("Tra cứu hành trình vận đơn", systemImage: "shippingbox.and.arrow.backward") }
+                    }
+                    if let w = d.warehouse, !w.isEmpty { row("Kho xuất", w) }
+                    if let a = d.address, !a.isEmpty { row("Địa chỉ nhận", [d.receiver, a, d.province].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")) }
+                    if let r = d.returnedReason, !r.isEmpty { row("Lý do hoàn", r, bold: true) }
+                    if let n = d.note, !n.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Ghi chú đơn").font(.caption).foregroundStyle(.secondary)
+                            Text(n).font(.subheadline).foregroundStyle(Palette.ink)
+                        }
+                    } else {
+                        row("Ghi chú đơn", "Không có ghi chú")
+                    }
+                }
+
+                Section("Cuộc gọi liên quan (CSKH)") {
+                    let calls = LocalCallLedger.mergedCustomerCallLogs(
+                        serverCalls: d.calls,
+                        customerRef: d.phoneRef,
+                        posId: d.posId,
+                        maskedPhone: d.maskedPhone ?? d.phone
+                    )
+                    if calls.isEmpty {
+                        Text("Chưa có nhật ký cuộc gọi CSKH gắn với đơn này.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(calls) { c in
+                            let badge = resolvedCallOutcomeBadge(outcome: c.outcome, content: c.content)
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(spacing: 6) {
+                                    Tag(text: badge.text, tone: badge.tone)
+                                    Tag(text: (c.kenh == "zalo") ? "Zalo" : "Sim", tone: .gray)
+                                    Spacer()
+                                    Text(OrderAuditTime.dateTime(c.created_at))
+                                        .font(.caption)
+                                        .monospacedDigit()
+                                        .foregroundStyle(.secondary)
+                                }
+                                if let content = c.content, !content.isEmpty {
+                                    Text(content).font(.subheadline).foregroundStyle(Palette.ink)
+                                }
+                            }
+                            .padding(.vertical, 2)
                         }
                     }
-                } }
-                Section("Người phụ trách") {
-                    if let m = d.marketerName { row("Marketing", m) }
-                    if let s = d.sellerName { row("Người bán", s) }
-                    if let c = d.closerName { row("Người chốt", c) }
-                    if let c = d.careName { row("CSKH", c) }
-                    if let c = d.creatorName { row("Người tạo", c) }
-                    if let s = d.source { row("Nguồn", s) }
                 }
-                Section("Mốc thời gian") {
-                    row("Tạo", Fmt.dateTime(d.createdAt))
-                    if let a = d.sellerAssignedAt { row("Chia người bán", Fmt.dateTime(a)) }
-                    if let a = d.firstConfirmedAt { row("Chốt (xác nhận)", Fmt.dateTime(a)) }
-                    if let a = d.deliveredAt { row("Giao thành công", Fmt.dateTime(a)) }
-                    if let a = d.returnedAt { row("Hoàn", Fmt.dateTime(a)) }
-                    if let a = d.cancelledAt { row("Hủy", Fmt.dateTime(a)) }
-                }
+
                 if !d.history.isEmpty {
-                    Section("Lịch sử trạng thái") {
+                    Section("Lịch sử chuyển trạng thái") {
                         ForEach(Array(d.history.enumerated()), id: \.offset) { _, h in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(h.fromName ?? "—") → \(h.toName ?? "—")").font(.subheadline)
-                                Text("\(h.by ?? "Hệ thống") · \(Fmt.dateTime(h.at))").font(.caption).foregroundStyle(.secondary)
+                                Text("\(h.by ?? "Hệ thống") · \(OrderAuditTime.dateTime(h.at))").font(.caption).foregroundStyle(.secondary)
                             }
                         }
                     }
                 }
-                if d.address != nil || d.note != nil || d.returnedReason != nil {
-                    Section("Giao hàng & ghi chú") {
-                        if let a = d.address { row("Địa chỉ", [d.receiver, a].compactMap { $0 }.joined(separator: " · ")) }
-                        if let w = d.warehouse { row("Kho", w) }
-                        if let r = d.returnedReason { row("Lý do hoàn", r) }
-                        if let n = d.note, !n.isEmpty { Text(n).font(.subheadline) }
-                    }
-                }
                 if let u = d.pancakeUrl.flatMap(URL.init) { Section { Link(destination: u) { Label("Mở trên Pancake POS", systemImage: "arrow.up.right.square") } } }
-            } else if error == nil { ThinkingLoader().listRowBackground(Color.clear) }
+            } else if error == nil && !forbidden { ThinkingLoader().listRowBackground(Color.clear) }
         }
-        .navigationTitle("Đơn hàng")
+        .navigationTitle("Chi tiết đơn hàng")
+        .scrollContentBackground(.hidden)
+        .background(Palette.mtBackground)
+        .listRowBackground(Palette.mtSurfaceCard)
         .navigationBarTitleDisplayMode(.inline).brandNav()
-        .task { do { d = try await API.orderDetail(id: id) } catch { self.error = error.localizedDescription } }
+        .toolbar {
+            if d != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showSendToChat = true
+                    } label: {
+                        Image(systemName: "paperplane.fill")
+                    }
+                    .accessibilityLabel("Gửi đơn vào chat")
+                }
+            }
+        }
+        .sheet(isPresented: $showSendToChat) {
+            if let d {
+                SendOrderToChatSheet(orderDetail: d)
+            }
+        }
+        .task { await loadDetail() }
     }
+
+    @MainActor private func loadDetail() async {
+        do {
+            d = try await API.orderDetail(id: id)
+            error = nil
+            forbidden = false
+        } catch let e as API.APIError where e.status == 403 {
+            forbidden = true
+            error = e.message
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    @MainActor private func dialCustomer(_ detail: API.OrderDetail) async {
+        dialing = true
+        dialError = nil
+        defer { dialing = false }
+        do {
+            let full = try await API.appOrderDetail(id: id, dial: true)
+            let target = full.dialPhone ?? detail.dialPhone ?? detail.phone ?? ""
+            guard !target.contains("•"), let url = sanitizedPhoneURL(scheme: "tel", target) else {
+                dialError = "Không lấy được số điện thoại đầy đủ để quay số."
+                return
+            }
+            await UIApplication.shared.open(url)
+        } catch {
+            dialError = error.localizedDescription
+        }
+    }
+
     private func row(_ k: String, _ v: String, bold: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline) { Text(k).foregroundStyle(.secondary); Spacer(); Text(v).multilineTextAlignment(.trailing).fontWeight(bold ? .semibold : .regular).monospacedDigit() }.font(.subheadline)
     }
 }
 
-// MARK: Hồ sơ khách (ảnh 5.1)
+// MARK: Hồ sơ khách (ảnh 5.1 + kết nối Phần A call_logs & Z15)
 
 struct CustomerDetailView: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
+    @Environment(AppNav.self) private var nav: AppNav?
     let posId: String; let phone: String
+    var ref: String? = nil
+    var fromChat: Bool = false
+    var initialTab: String = "overview"
     @State private var d: API.CustomerDetail?
     @State private var error: String?
+    @State private var forbidden = false
+    @State private var serverOutdated = false
+    @State private var dialing = false
+    @State private var dialError: String?
     @State private var tab = "overview"
+    @State private var localCallTick = 0
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Color.bad) }
+                if serverOutdated {
+                    Panel {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 10) {
+                                Image(systemName: "arrow.triangle.2.circlepath.icloud.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(Palette.accent)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Máy chủ chưa cập nhật").mtFont(.cardHeader).foregroundStyle(Color.ink)
+                                    Text("Đường mở hồ sơ khách trên ứng dụng chưa được cập nhật trên máy chủ web hiện tại. Vui lòng thử lại sau khi máy chủ cập nhật.")
+                                        .mtFont(.caption)
+                                        .foregroundStyle(Color.inkSoft)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            Button {
+                                Task { await reloadCustomer() }
+                            } label: {
+                                Label("Thử lại", systemImage: "arrow.clockwise")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 8)
+                                    .background(Palette.mtKpiGreen, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } else if forbidden {
+                    Panel {
+                        HStack(spacing: 10) {
+                            Image(systemName: "lock.shield.fill").font(.title3).foregroundStyle(Color.warn)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Không có quyền xem hồ sơ khách này").mtFont(.cardHeader).foregroundStyle(Color.ink)
+                                Text(error ?? "Bạn không có quyền xem khách ngoài phạm vi POS hoặc team được giao.").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                            }
+                        }
+                    }
+                } else if let error {
+                    StateView(error: error) { await reloadCustomer() }
+                }
                 if let d {
-                    let name = d.stats?.name ?? d.orders.first.map { _ in "Khách" } ?? "Khách"
+                    let name = d.stats?.name ?? d.orders.first.map { _ in "Khách hàng" } ?? "Khách hàng"
+                    let shownPhone = Fmt.maskedPhone(d.maskedPhone ?? d.phone ?? phone)
+                    let canDial = d.canDial ?? true
+                    let holderLabel = d.holderCode ?? d.holderName ?? "NV khác"
+                    let deliveredOrders = d.orders.filter { [3, 16].contains($0.statusCode ?? -1) }
+                    let deliveredCount: Double = !d.orders.isEmpty ? Double(deliveredOrders.count) : (d.stats?.successOrders ?? 0)
+                    let deliveredNet: Double = !d.orders.isEmpty
+                        ? deliveredOrders.reduce(0.0) { $0 + $1.net }
+                        : ((d.stats?.successOrders ?? 0) > 0 ? (d.stats?.successNet ?? 0) : 0)
+                    let deliveredAvg: Double = deliveredCount > 0 ? (deliveredNet / deliveredCount) : 0
+                    if d.stats != nil || !d.orders.isEmpty {
+                        MTMetricHeroCard(label: name + " · Tổng chi tiêu", value: Fmt.shortMoney(deliveredNet),
+                                         scope: "\(d.posName ?? PosBreakdown.names[posId] ?? posId) · Toàn bộ lịch sử · \(Fmt.int(deliveredCount)) lần mua", isPrivacyMasked: hideMoney)
+                    }
                     Panel {
                         HStack(alignment: .top, spacing: 12) {
                             Avatar(name: name, size: 56)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(name).font(.system(size: 16, weight: .bold)).foregroundStyle(Color.ink)
-                                Tag(text: (d.stats?.successOrders ?? 0) >= 3 ? "Khách hàng thân thiết" : (d.stats?.successOrders ?? 0) > 0 ? "Đã mua hàng" : "Chưa mua", tone: (d.stats?.successOrders ?? 0) > 0 ? .green : .gray)
-                                HStack(spacing: 4) { Image(systemName: "phone").font(.system(size: 9)); Text(phone) }.font(.system(size: 11)).foregroundStyle(Color.inkSoft)
-                                if let p = d.profile, let a = p.address { HStack(spacing: 4) { Image(systemName: "mappin").font(.system(size: 9)); Text([a, p.province].compactMap { $0 }.joined(separator: ", ")).lineLimit(1) }.font(.system(size: 11)).foregroundStyle(Color.inkSoft) }
-                                HStack(spacing: 4) { Image(systemName: "calendar").font(.system(size: 9)); Text("Khách từ \(Fmt.day(d.stats?.firstOrderAt ?? d.profile?.customerSince)) ·"); PosLabel(id: d.posId ?? posId, name: d.posName, short: false) }.font(.system(size: 11)).foregroundStyle(Color.inkSoft)
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(name).mtFont(.cardHeader).foregroundStyle(Color.ink)
+                                Tag(text: deliveredCount >= 3 ? "Khách hàng thân thiết" : deliveredCount > 0 ? "Đã mua hàng" : "Chưa mua", tone: deliveredCount > 0 ? .green : .gray)
+                                HStack(spacing: 5) {
+                                    Image(systemName: "phone").font(.caption)
+                                    Text(shownPhone)
+                                }
+                                .mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                if let p = d.profile, let fullAddr = Fmt.dedupAddress(p.address, province: p.province) {
+                                    HStack(alignment: .top, spacing: 5) {
+                                        Image(systemName: "mappin").font(.caption)
+                                        Text(fullAddr).lineLimit(2)
+                                    }
+                                    .mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                }
+                                MTFlowLayout(spacing: 5) {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "calendar").font(.caption)
+                                        Text("Khách từ \(Fmt.day(d.stats?.firstOrderAt ?? d.profile?.customerSince))")
+                                    }
+                                    PosLabel(id: d.posId ?? posId, name: d.posName, short: false)
+                                }
+                                .mtFont(.caption).foregroundStyle(Color.inkSoft)
                             }
-                            Spacer()
-                            VStack(alignment: .leading, spacing: 6) {
-                                VStack(alignment: .leading, spacing: 0) { Text("Tổng chi tiêu").font(.system(size: 9)).foregroundStyle(Color.inkSoft); Text(Fmt.vnd(d.stats?.successNet ?? 0)).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.good) }
-                                VStack(alignment: .leading, spacing: 0) { Text("Số đã mua").font(.system(size: 9)).foregroundStyle(Color.inkSoft); Text(Fmt.int(d.stats?.successOrders ?? 0)).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.ink) }
-                            }.padding(10).background(Color.brandSoft, in: .rect(cornerRadius: 10))
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
+                    let _ = localCallTick
+                    let mergedCalls = LocalCallLedger.mergedCustomerCallLogs(
+                        serverCalls: d.calls,
+                        customerRef: d.phoneRef ?? d.customerId ?? ref,
+                        posId: d.posId ?? posId,
+                        maskedPhone: shownPhone
+                    )
+                    let extraLocalNotes = LocalCallLedger.localCallNotes(
+                        customerRef: d.phoneRef ?? d.customerId ?? ref,
+                        posId: d.posId ?? posId,
+                        maskedPhone: shownPhone
+                    )
                     Segmented(selection: $tab, options: [("overview", "Tổng quan"), ("history", "Lịch sử mua"), ("care", "CSKH"), ("notes", "Ghi chú")])
                     switch tab {
                     case "history":
                         Panel { OrderTimeline(orders: d.orders) }
                     case "care":
                         Panel {
-                            Text("Nhân viên chăm sóc").font(.system(size: 13, weight: .bold))
-                            if let s = d.stats?.sellerName { HStack(spacing: 10) { Avatar(name: s, size: 40); VStack(alignment: .leading, spacing: 1) { Text(s).font(.system(size: 13, weight: .semibold)); Text("Người phụ trách hiện tại").font(.system(size: 10)).foregroundStyle(Color.inkSoft) }; Spacer() } } else { Text("Chưa gán người phụ trách.").font(.system(size: 12)).foregroundStyle(Color.inkSoft) }
-                            if let p = d.profile, !p.marketers.isEmpty { Text("Marketing: \(p.marketers.joined(separator: ", "))").font(.system(size: 11)).foregroundStyle(Color.inkSoft) }
-                            if let p = d.profile, !p.sources.isEmpty { Text("Nguồn: \(p.sources.joined(separator: ", "))").font(.system(size: 11)).foregroundStyle(Color.inkSoft) }
-                            if let p = d.profile, !p.tags.isEmpty { HStack { ForEach(p.tags.prefix(5), id: \.self) { Tag(text: $0, tone: .blue) } } }
+                            Text("Nhân viên chăm sóc").mtFont(.cardHeader)
+                            if let s = d.stats?.sellerName {
+                                HStack(spacing: 10) {
+                                    Avatar(name: s, size: 40)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(s).mtFont(.body).fontWeight(.semibold)
+                                        Text("Người phụ trách hiện tại").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                    }
+                                    Spacer()
+                                }
+                            } else {
+                                Text("Chưa gán người phụ trách.").mtFont(.body).foregroundStyle(Color.inkSoft)
+                            }
+                            if let p = d.profile, !p.marketers.isEmpty { Text("Marketing: \(p.marketers.joined(separator: ", "))").mtFont(.caption).foregroundStyle(Color.inkSoft) }
+                            if let p = d.profile, !p.sources.isEmpty { Text("Nguồn: \(p.sources.joined(separator: ", "))").mtFont(.caption).foregroundStyle(Color.inkSoft) }
+                            if let p = d.profile, !p.tags.isEmpty { MTFlowLayout(spacing: 6) { ForEach(p.tags.prefix(5), id: \.self) { Tag(text: $0, tone: .blue) } } }
                         }
+                        customerCallsPanel(d, calls: mergedCalls)
                     case "notes":
                         Panel {
-                            Text("Ghi chú").font(.system(size: 13, weight: .bold))
-                            let notes = (d.profile?.notes ?? []) + d.orders.compactMap { o in o.note.flatMap { $0.isEmpty ? nil : "Đơn #\(o.sourceOrderId): \($0)" } }
-                            if notes.isEmpty { Text("Chưa có ghi chú.").font(.system(size: 12)).foregroundStyle(Color.inkSoft) }
-                            ForEach(Array(notes.enumerated()), id: \.offset) { _, n in HStack(alignment: .top, spacing: 8) { Image(systemName: "quote.opening").font(.system(size: 10)).foregroundStyle(Color.good); Text(n).font(.system(size: 12)).foregroundStyle(Color.ink) }.padding(.vertical, 3) }
+                            Text("Ghi chú").mtFont(.cardHeader)
+                            let notes = extraLocalNotes + (d.profile?.notes ?? []) + d.orders.compactMap { o in o.note.flatMap { $0.isEmpty ? nil : "Đơn #\(o.sourceOrderId): \($0)" } }
+                            if notes.isEmpty { Text("Chưa có ghi chú.").mtFont(.body).foregroundStyle(Color.inkSoft) }
+                            ForEach(Array(notes.enumerated()), id: \.offset) { _, n in
+                                HStack(alignment: .top, spacing: 8) {
+                                    Image(systemName: "quote.opening").font(.caption).foregroundStyle(Color.good)
+                                    Text(n).mtFont(.body).foregroundStyle(Color.ink)
+                                }
+                                .padding(.vertical, 3)
+                            }
                         }
                     default:
                         if let s = d.stats {
                             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                                 KpiCard(icon: "ic_m_orders", tint: .good, label: "Đơn tạo / chốt", value: "\(Fmt.int(s.orders)) / \(Fmt.int(s.closedOrders))")
-                                KpiCard(icon: "checkmark.seal.fill", tint: .good, label: "Mua thành công", value: Fmt.int(s.successOrders))
-                                KpiCard(icon: "ic_m_aov", tint: .teal, label: "Giá trị TB đơn", value: Fmt.shortMoney(s.averageOrder ?? 0))
-                                KpiCard(icon: "ic_m_returned", tint: .orange, label: "Hoàn / hủy", value: "\(Fmt.int(s.returnedOrders)) / \(Fmt.int(s.cancelledOrders))")
+                                KpiCard(icon: "checkmark.seal.fill", tint: .good, label: "Mua thành công", value: Fmt.int(deliveredCount))
+                                KpiCard(icon: "ic_m_aov", tint: Palette.teal, label: "Giá trị TB đơn", value: hideMoney ? "••• tr ₫" : Fmt.shortMoney(deliveredAvg), money: deliveredAvg)
+                                KpiCard(icon: "ic_m_returned", tint: Palette.mtWarningInk, label: "Hoàn / hủy", value: "\(Fmt.int(s.returnedOrders)) / \(Fmt.int(s.cancelledOrders))")
                             }
                         }
+                        if !mergedCalls.isEmpty || d.callLogsAvailable == true {
+                            customerCallsPanel(d, calls: mergedCalls)
+                        }
                         Panel { SectionHead(title: "Lịch sử mua hàng", action: "Xem tất cả").onTapGesture { tab = "history" }; OrderTimeline(orders: Array(d.orders.prefix(4))) }
-                        if let s = d.stats?.sellerName { Panel { Text("Nhân viên chăm sóc").font(.system(size: 13, weight: .bold)); HStack(spacing: 10) { Avatar(name: s, size: 40); VStack(alignment: .leading, spacing: 1) { Text(s).font(.system(size: 13, weight: .semibold)); Text("Chuyên viên phụ trách").font(.system(size: 10)).foregroundStyle(Color.inkSoft) }; Spacer(); if let u = URL(string: "tel:\(phone)") { IconButton(icon: "phone.fill", tint: .good, url: u) } } } }
-                        if let n = (d.profile?.notes.first ?? d.orders.first { !($0.note ?? "").isEmpty }?.note) { Panel { HStack { Text("Ghi chú gần nhất").font(.system(size: 13, weight: .bold)); Spacer() }; HStack(alignment: .top, spacing: 8) { Image(systemName: "quote.opening").font(.system(size: 10)).foregroundStyle(Color.good); Text(n).font(.system(size: 12)) } } }
+                        if let s = d.stats?.sellerName {
+                            Panel {
+                                Text("Nhân viên chăm sóc").mtFont(.cardHeader)
+                                HStack(spacing: 10) {
+                                    Avatar(name: s, size: 40)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(s).mtFont(.body).fontWeight(.semibold)
+                                        Text("Chuyên viên phụ trách").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                    }
+                                    Spacer()
+                                }
+                            }
+                        }
+                        if let n = (extraLocalNotes.first ?? d.profile?.notes.first ?? d.orders.first { !($0.note ?? "").isEmpty }?.note) {
+                            Panel {
+                                HStack { Text("Ghi chú gần nhất").mtFont(.cardHeader); Spacer() }
+                                HStack(alignment: .top, spacing: 8) {
+                                    Image(systemName: "quote.opening").font(.caption).foregroundStyle(Color.good)
+                                    Text(n).mtFont(.body)
+                                }
+                            }
+                        }
                     }
-                    HStack(spacing: 10) {
-                        if let u = URL(string: "tel:\(phone)") { Link(destination: u) { HStack { Image(systemName: "phone.fill"); Text("Gọi điện") }.font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 12).background(Color.brandDeep, in: .rect(cornerRadius: 10)) } }
-                        if let u = URL(string: "sms:\(phone)") { Link(destination: u) { HStack { Image(systemName: "message.fill"); Text("Nhắn tin") }.font(.system(size: 13, weight: .bold)).foregroundStyle(Color.brandDeep).frame(maxWidth: .infinity).padding(.vertical, 12).background(Color.brandSoft, in: .rect(cornerRadius: 10)) } }
+                    if !shownPhone.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Button {
+                                guard canDial else { return }
+                                Task { await dialCustomer(d) }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: canDial ? "phone.fill" : "phone.down.fill")
+                                    Text(dialing ? "Đang gọi…" : "Gọi \(shownPhone)")
+                                }
+                                .mtFont(.body).fontWeight(.bold)
+                                .foregroundStyle(canDial ? Color.white : Palette.muted)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(
+                                    canDial ? Palette.mtBrandPrimary : Palette.mtRowStripe,
+                                    in: .rect(cornerRadius: 10)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .strokeBorder(canDial ? Color.clear : Palette.line, lineWidth: 1)
+                                )
+                                .opacity(canDial ? 1.0 : 0.62)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(dialing || !canDial)
+
+                            if !canDial {
+                                Label("Khách do \(holderLabel) đang cầm", systemImage: "lock.fill")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Palette.muted)
+                            } else if d.grantedUntil != nil {
+                                Label("Đang được cấp quyền gọi tạm thời", systemImage: "checkmark.shield.fill")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(Palette.good)
+                            }
+
+                            if let dialError {
+                                Text(dialError).font(.caption).foregroundStyle(Color.bad)
+                            }
+
+                            if d.goiCapQuyenEnabled == true {
+                                CallDelegationActionBar(
+                                    posId: d.posId ?? posId,
+                                    customerRef: d.phoneRef ?? ref,
+                                    orderPk: d.orders.first?.id,
+                                    customerName: name,
+                                    maskedPhone: shownPhone,
+                                    canManage: d.canManageCallGrant == true,
+                                    onChanged: { await reloadCustomer() }
+                                )
+                            }
+                        }
                     }
-                } else if error == nil { Skeleton(height: 120); SkeletonGrid(tiles: 4) }
-            }.padding(16)
+                } else if error == nil && !forbidden && !serverOutdated { Skeleton(height: 120); SkeletonGrid(tiles: 4) }
+            }.padding(16).padding(.bottom, 84)
         }
         .navigationTitle("Hồ sơ khách hàng").navigationBarTitleDisplayMode(.inline).brandNav()
-        .task { do { d = try await API.customer(posId: posId, phone: phone) } catch { self.error = error.localizedDescription } }
+        .background(Palette.mtBackground)
+        .onAppear {
+            if initialTab != "overview" { tab = initialTab }
+            localCallTick += 1
+        }
+        .onChange(of: nav?.localCallReloadTrigger) { _, _ in
+            localCallTick += 1
+        }
+        .task { await reloadCustomer() }
+        #if DEBUG
+        .onChange(of: DebugTap.shared.tick) { _, _ in
+            if DebugTap.shared.target == "cust-history-tab" {
+                tab = "history"
+            }
+        }
+        #endif
+    }
+
+    @MainActor private func reloadCustomer() async {
+        do {
+            d = try await API.customer(posId: posId, phone: phone, ref: ref, fromChat: fromChat)
+            error = nil
+            forbidden = false
+            serverOutdated = false
+        } catch is API.ServerEndpointOutdatedError {
+            serverOutdated = true
+            forbidden = false
+            error = nil
+        } catch let e as API.APIError where e.status == 403 {
+            forbidden = true
+            serverOutdated = false
+            error = e.message
+        } catch {
+            serverOutdated = false
+            self.error = error.localizedDescription
+        }
+    }
+
+    @MainActor private func dialCustomer(_ detail: API.CustomerDetail) async {
+        dialing = true
+        dialError = nil
+        defer { dialing = false }
+        do {
+            var target = ""
+            if let effectiveRef = detail.phoneRef ?? ref, !effectiveRef.isEmpty {
+                let res = try await API.dialCustomerByRef(ref: effectiveRef, fromChat: fromChat)
+                target = res.dialPhone ?? ""
+            } else if let firstOrder = detail.orders.first {
+                let res = try await API.appOrderDetail(id: firstOrder.id, dial: true)
+                target = res.dialPhone ?? ""
+            }
+            guard !target.isEmpty, !target.contains("•"), let url = sanitizedPhoneURL(scheme: "tel", target) else {
+                dialError = "Không lấy được số điện thoại đầy đủ để quay số."
+                return
+            }
+            await UIApplication.shared.open(url)
+        } catch {
+            dialError = error.localizedDescription
+        }
+    }
+
+    @ViewBuilder private func customerCallsPanel(_ d: API.CustomerDetail, calls: [API.OrderCallLog]) -> some View {
+        Panel {
+            HStack {
+                Text("Nhật ký cuộc gọi CSKH").mtFont(.cardHeader)
+                Spacer()
+                Hint(text: "\(calls.count) cuộc")
+            }
+            if calls.isEmpty {
+                Text(d.callLogsAvailable == true ? "Chưa có cuộc gọi nào được ghi nhận." : "Sẵn sàng hiện nhật ký khi bảng call_logs Phần A lên web.")
+                    .mtFont(.caption).foregroundStyle(Color.inkSoft)
+            } else {
+                ForEach(calls) { c in
+                    let badge = resolvedCallOutcomeBadge(outcome: c.outcome, content: c.content)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Tag(text: badge.text, tone: badge.tone)
+                            Tag(text: c.kenh == "zalo" ? "Zalo" : "Sim", tone: .gray)
+                            Spacer()
+                            Text(OrderAuditTime.dateTime(c.created_at)).mtFont(.caption).foregroundStyle(Color.inkSoft)
+                        }
+                        if let content = c.content, !content.isEmpty {
+                            Text(content).mtFont(.body).foregroundStyle(Color.ink)
+                        }
+                    }
+                    .padding(.vertical, 3)
+                }
+            }
+        }
     }
 }
 
 /// Dòng thời gian đơn hàng như ảnh: chấm xanh, ngày giờ, mã đơn, tiền, trạng thái.
 struct OrderTimeline: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let orders: [API.CustomerOrder]
+    private var sortedOrders: [API.CustomerOrder] {
+        // Q6 (17/12/2026): Luôn xếp đơn mới nhất ở trên cùng và đơn cũ nhất ở dưới cùng;
+        // `successRank == 1` ("Lần đầu") gắn ở đơn thành công cũ nhất, còn đơn mới hơn gắn "Mua lại 1", "Mua lại 2"…
+        orders.sorted { ($0.createdAt ?? "") > ($1.createdAt ?? "") }
+    }
     var body: some View {
+        let list = sortedOrders
         VStack(spacing: 0) {
-            if orders.isEmpty { Text("Chưa có đơn.").font(.system(size: 12)).foregroundStyle(Color.inkSoft) }
-            ForEach(Array(orders.enumerated()), id: \.element.id) { i, o in
+            if list.isEmpty { Text("Chưa có đơn.").mtFont(.body).foregroundStyle(Color.inkSoft) }
+            ForEach(Array(list.enumerated()), id: \.element.id) { i, o in
                 NavigationLink(value: Route.order(o.id)) {
                     HStack(alignment: .top, spacing: 10) {
-                        VStack(spacing: 0) { Circle().fill(Color.good).frame(width: 9, height: 9).padding(.top, 5); if i < orders.count - 1 { Rectangle().fill(Color.good.opacity(0.25)).frame(width: 2).frame(maxHeight: .infinity) } }
-                        VStack(alignment: .leading, spacing: 2) { Text(Fmt.day(o.createdAt)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink); Text(Fmt.time(o.createdAt)).font(.system(size: 9)).foregroundStyle(Color.inkSoft) }.frame(width: 76, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 2) { Text("Đơn #\(o.sourceOrderId)").font(.system(size: 12)).foregroundStyle(Color.ink); if let r = o.successRank { Text(r == 1 ? "Lần đầu" : "Mua lại \(r - 1)").font(.system(size: 9, weight: .semibold)).foregroundStyle(Color.good) } else if !o.items.isEmpty { Text(o.items.compactMap(\.name).joined(separator: ", ")).font(.system(size: 9)).foregroundStyle(Color.inkSoft).lineLimit(1) } }
+                        VStack(spacing: 0) {
+                            Circle().fill(Color.good).frame(width: 9, height: 9).padding(.top, 5)
+                            if i < list.count - 1 { Rectangle().fill(Color.good.opacity(0.25)).frame(width: 2).frame(maxHeight: .infinity) }
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Fmt.day(o.createdAt)).mtFont(.caption).fontWeight(.semibold).foregroundStyle(Color.ink)
+                            Text(Fmt.time(o.createdAt)).mtFont(.caption).foregroundStyle(Color.inkSoft)
+                        }
+                        .frame(minWidth: 78, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Đơn #\(o.sourceOrderId)").mtFont(.body).fontWeight(.medium).foregroundStyle(Color.ink)
+                            if let r = o.successRank {
+                                Text(r == 1 ? "Lần đầu" : "Mua lại \(r - 1)").mtFont(.caption).fontWeight(.semibold).foregroundStyle(Color.good)
+                            } else if !o.items.isEmpty {
+                                Text(o.items.compactMap(\.name).joined(separator: ", ")).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
+                            }
+                        }
                         Spacer()
-                        VStack(alignment: .trailing, spacing: 3) { Text(Fmt.vnd(o.net)).font(.system(size: 12, weight: .bold)).foregroundStyle(Color.ink); Tag(text: o.statusName, tone: [3, 16].contains(o.statusCode) ? .green : [6, 7].contains(o.statusCode) ? .red : [4, 5, 15].contains(o.statusCode) ? .orange : .blue) }
+                        VStack(alignment: .trailing, spacing: 3) {
+                            CompactMoneyText(amount: o.net, withCurrency: true).mtFont(.body).fontWeight(.bold).foregroundStyle(Color.ink)
+                            Tag(text: o.statusName, tint: StatusChip.tint(code: o.statusCode))
+                        }
                     }.padding(.vertical, 6).contentShape(.rect)
                 }.buttonStyle(.plain)
             }
@@ -493,20 +1325,41 @@ struct OrderTimeline: View {
 /// (/api/reports/customers, cần quyền xem khách), không quét bảng đơn như bản 0.9 (kế hoạch 1.5). SĐT chỉ gửi khi đủ 9–11 số, tên
 /// từ 3 chữ cái; chờ ngừng gõ khoảng 0,55 giây mới gửi, gõ tiếp thì hủy lượt cũ; "không thấy" chỉ hiện sau khi đã tìm xong thật.
 struct CustomerSearchView: View {
+    @Environment(AuthModel.self) private var auth: AuthModel?
+    @Environment(AppNav.self) private var nav: AppNav?
     @State private var q: String
-    @State private var pos = ""
+    @State private var ownPos = NavMemory.pos
+    private var pos: String { nav?.pos ?? ownPos }
+    private func setPos(_ v: String) { ownPos = v; nav?.pos = v }
     @State private var found = SearchState<API.CustomerRow>()
     @State private var runner = SearchRunner()
     @State private var started = false
     /// initial: từ khóa mở sẵn (tìm ngay khi mở trang).
     init(initial: String = "") { _q = State(initialValue: initial) }
+    private var allowedPosOrder: [String] {
+        guard let me = auth?.me, me.role != "owner", let ids = me.posIds, !ids.isEmpty else {
+            return PosBreakdown.order
+        }
+        return PosBreakdown.order.filter { ids.contains($0) }
+    }
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 PageTitle(title: "Hồ sơ khách hàng", subtitle: "Tìm theo số điện thoại hoặc tên", icon: "person.text.rectangle.fill")
                 HStack(spacing: 8) {
                     SearchField(prompt: "Tìm theo số điện thoại hoặc tên khách hàng", text: $q) { scheduleSearch(delay: .zero) }
-                    Menu { Button("Tất cả POS") { pos = "" }; ForEach(PosBreakdown.order, id: \.self) { id in Button(PosBreakdown.names[id] ?? id) { pos = id } } } label: { Image(systemName: "line.3.horizontal.decrease").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.ink).frame(width: 40, height: 40).background(Color.card, in: .rect(cornerRadius: 10)).overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.black.opacity(0.08))) }
+                    Menu {
+                        Button("Tất cả POS") { setPos("") }
+                        ForEach(allowedPosOrder, id: \.self) { id in
+                            Button(PosBreakdown.names[id] ?? id) { setPos(id) }
+                        }
+                    } label: {
+                        Image(systemName: "line.3.horizontal.decrease")
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+                            .frame(width: 40, height: 40)
+                            .background(Color.card, in: .rect(cornerRadius: 10))
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.mtCardBorder))
+                    }
                 }
                 if !pos.isEmpty { Tag(text: "Chỉ tìm trong \(PosBreakdown.names[pos] ?? pos)", tone: .blue) }
                 results
@@ -528,7 +1381,7 @@ struct CustomerSearchView: View {
             EmptyView()
         case .incomplete:
             Label("Gõ SĐT đủ 9–11 số hoặc tên khách từ 3 chữ cái.", systemImage: "info.circle")
-                .font(.system(size: 11, weight: .medium)).foregroundStyle(Color.inkSoft)
+                .mtFont(.caption).fontWeight(.medium).foregroundStyle(Color.inkSoft)
         case .term(let t):
             if found.loading { ThinkingLoader(captions: ["Đang tìm khách…", "Đang đối chiếu 6 POS…", "Sắp xong…"]) }
             else if let e = found.error { StateView(error: e, compact: true) { await retry() } }
@@ -538,15 +1391,23 @@ struct CustomerSearchView: View {
                         Text(t.kind == .name && SearchText.isPlain(t.value)
                              ? "Không thấy khách khớp. Máy chủ chưa tìm được tên không dấu, thử gõ có dấu (ví dụ Hòa)."
                              : "Không thấy khách khớp.")
-                            .font(.system(size: 12)).foregroundStyle(Color.inkSoft)
+                            .mtFont(.body).foregroundStyle(Color.inkSoft)
                     }
                 } else {
-                    Text(countLine).font(.system(size: 11, weight: .medium)).foregroundStyle(Color.inkSoft)
+                    Text(countLine).mtFont(.caption).fontWeight(.medium).foregroundStyle(Color.inkSoft)
                     VStack(spacing: 10) {
                         ForEach(found.rows) { r in
                             NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone)) {
-                                HStack(spacing: 10) { Avatar(name: r.name ?? "K", size: 40); VStack(alignment: .leading, spacing: 2) { Text(r.name ?? "Khách").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink); Text("\(r.phone) · \(r.posName)").font(.system(size: 10)).foregroundStyle(Color.inkSoft) }; Spacer(); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Color.inkSoft) }
-                                    .padding(12).background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
+                                HStack(spacing: 10) {
+                                    Avatar(name: (r.name?.isEmpty == false) ? r.name! : "KH", size: 40)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(r.name ?? "Khách").mtFont(.body).fontWeight(.semibold).foregroundStyle(Color.ink)
+                                        Text("\(Fmt.maskedPhone(r.phone)) · \(r.posName)").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.inkSoft)
+                                }
+                                .padding(12).background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
                             }.buttonStyle(.plain)
                         }
                     }
@@ -619,7 +1480,7 @@ struct ExplainSheet: View {
                 Section("Cách tính") { Text(m.definition).font(.subheadline) }
                 if let r = m.reconcile {
                     Section("Đối chiếu") {
-                        Label(r.text, systemImage: r.ok ? "checkmark.seal.fill" : "exclamationmark.triangle.fill").foregroundStyle(r.ok ? Color.good : .orange).font(.subheadline)
+                        Label(r.text, systemImage: r.ok ? "checkmark.seal.fill" : "exclamationmark.triangle.fill").foregroundStyle(r.ok ? Color.good : Palette.mtWarningInk).font(.subheadline)
                     }
                 }
                 if let q = m.query {
@@ -634,6 +1495,7 @@ struct ExplainSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } } }
         }
+        .environment(\.timeZone, VNDate.tz)
         .presentationDetents([.medium, .large])
     }
 }
@@ -673,6 +1535,399 @@ struct OrderFilterSheet: View {
                 start = VNDate.date(query.start) ?? .now; end = VNDate.date(query.end) ?? .now
             }
         }
+        .environment(\.timeZone, VNDate.tz)
         .presentationDetents([.medium, .large])
+    }
+}
+
+// MARK: S16.2 & S16.3 — Cấp quyền gọi & Chuyển khách (chỉ hiển thị khi máy chủ bật `goi_cap_quyen_v1`)
+
+enum CallDelegationSheetMode: String, Identifiable {
+    case grant
+    case transfer
+    case lists
+    var id: String { rawValue }
+}
+
+struct CallDelegationActionBar: View {
+    let posId: String
+    let customerRef: String?
+    let orderPk: String?
+    let customerName: String
+    let maskedPhone: String
+    let canManage: Bool
+    let onChanged: () async -> Void
+    @State private var activeSheet: CallDelegationSheetMode?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if canManage {
+                HStack(spacing: 8) {
+                    Button {
+                        activeSheet = .grant
+                    } label: {
+                        Label("Cho người khác gọi", systemImage: "person.badge.key.fill")
+                            .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.82)
+                            .foregroundStyle(Palette.accent)
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .background(Color.brandSoft, in: .rect(cornerRadius: 8))
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        activeSheet = .transfer
+                    } label: {
+                        Label("Chuyển khách", systemImage: "arrow.triangle.swap")
+                            .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.82)
+                            .foregroundStyle(Palette.mtWarningInk)
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .background(Palette.warn.opacity(0.14), in: .rect(cornerRadius: 8))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            Button {
+                activeSheet = .lists
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "list.bullet.clipboard")
+                    Text("Tôi đã cho ai gọi · Tôi được cho gọi khách nào")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.bold))
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.inkSoft)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Palette.mtRowStripe, in: .rect(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+        }
+        .sheet(item: $activeSheet) { mode in
+            CallDelegationSheet(
+                initialMode: mode,
+                posId: posId,
+                customerRef: customerRef,
+                orderPk: orderPk,
+                customerName: customerName,
+                maskedPhone: maskedPhone,
+                canManage: canManage,
+                onChanged: onChanged
+            )
+        }
+    }
+}
+
+struct CallDelegationSheet: View {
+    let initialMode: CallDelegationSheetMode
+    let posId: String
+    let customerRef: String?
+    let orderPk: String?
+    let customerName: String
+    let maskedPhone: String
+    let canManage: Bool
+    let onChanged: () async -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var mode: CallDelegationSheetMode
+    @State private var state: API.CallDelegationState?
+    @State private var loading = false
+    @State private var submitting = false
+    @State private var errorText: String?
+    @State private var statusBanner: String?
+    @State private var selectedRecipientId = ""
+    @State private var duration = "today"
+    @State private var transferReason = ""
+
+    init(
+        initialMode: CallDelegationSheetMode,
+        posId: String,
+        customerRef: String?,
+        orderPk: String?,
+        customerName: String,
+        maskedPhone: String,
+        canManage: Bool,
+        onChanged: @escaping () async -> Void
+    ) {
+        self.initialMode = initialMode
+        self.posId = posId
+        self.customerRef = customerRef
+        self.orderPk = orderPk
+        self.customerName = customerName
+        self.maskedPhone = maskedPhone
+        self.canManage = canManage
+        self.onChanged = onChanged
+        _mode = State(initialValue: initialMode)
+    }
+
+    private static let durationOptions: [(String, String)] = [
+        ("today", "Hôm nay"),
+        ("7d", "7 ngày"),
+        ("until_revoked", "Tới khi thu lại"),
+    ]
+
+    private func durationLabel(_ raw: String) -> String {
+        switch raw {
+        case "today": return "Hôm nay"
+        case "7d": return "7 ngày"
+        case "until_revoked": return "Tới khi thu lại"
+        default: return raw
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if canManage {
+                    Section {
+                        Picker("Chức năng", selection: $mode) {
+                            Text("Cho gọi").tag(CallDelegationSheetMode.grant)
+                            Text("Chuyển khách").tag(CallDelegationSheetMode.transfer)
+                            Text("Danh sách").tag(CallDelegationSheetMode.lists)
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                }
+
+                if let statusBanner {
+                    Section {
+                        Label(statusBanner, systemImage: "checkmark.circle.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Palette.good)
+                    }
+                }
+
+                if let errorText {
+                    Section {
+                        Label(errorText, systemImage: "exclamationmark.triangle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.bad)
+                    }
+                }
+
+                switch mode {
+                case .grant:
+                    Section("Khách cấp quyền gọi") {
+                        HStack {
+                            Text(customerName).fontWeight(.semibold)
+                            Spacer()
+                            Text(maskedPhone).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                    }
+                    Section("Người nhận & thời hạn") {
+                        let staff = state?.eligibleStaff ?? []
+                        if staff.isEmpty && !loading {
+                            Text("Chưa có nhân sự cùng phạm vi POS để chọn.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Picker("Người nhận", selection: $selectedRecipientId) {
+                                Text("Chọn nhân sự…").tag("")
+                                ForEach(staff) { person in
+                                    let badge = person.code.map { " (\($0))" } ?? ""
+                                    Text("\(person.name)\(badge)").tag(person.userId)
+                                }
+                            }
+                        }
+                        Picker("Thời hạn", selection: $duration) {
+                            ForEach(Self.durationOptions, id: \.0) { item in
+                                Text(item.1).tag(item.0)
+                            }
+                        }
+                        Button {
+                            Task { await submitGrant() }
+                        } label: {
+                            HStack {
+                                Spacer()
+                                Text(submitting ? "Đang cấp quyền…" : "Cho người khác gọi")
+                                    .fontWeight(.bold)
+                                Spacer()
+                            }
+                        }
+                        .disabled(submitting || selectedRecipientId.isEmpty)
+                    }
+
+                case .transfer:
+                    Section("Chuyển khách cho người khác") {
+                        HStack {
+                            Text(customerName).fontWeight(.semibold)
+                            Spacer()
+                            Text(maskedPhone).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                        let posHolders = (state?.eligibleStaff ?? []).filter(\.hasPosAccount)
+                        if posHolders.isEmpty && !loading {
+                            Text("Chưa có nhân sự đã gắn tài khoản POS để nhận chuyển khách.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Picker("Người nhận mới", selection: $selectedRecipientId) {
+                                Text("Chọn nhân sự nhận khách…").tag("")
+                                ForEach(posHolders) { person in
+                                    let badge = person.code.map { " (\($0))" } ?? ""
+                                    Text("\(person.name)\(badge)").tag(person.userId)
+                                }
+                            }
+                        }
+                        TextField("Lý do chuyển khách (bắt buộc)…", text: $transferReason, axis: .vertical)
+                            .lineLimit(2...4)
+                        Text("Sau khi chuyển, người nhận thành người cầm khách và bạn mất quyền gọi trực tiếp khách này.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Button(role: .destructive) {
+                            Task { await submitTransfer() }
+                        } label: {
+                            HStack {
+                                Spacer()
+                                Text(submitting ? "Đang chuyển khách…" : "Chuyển khách cho người khác")
+                                    .fontWeight(.bold)
+                                Spacer()
+                            }
+                        }
+                        .disabled(submitting || selectedRecipientId.isEmpty || transferReason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+
+                case .lists:
+                    Section("Tôi đã cho ai gọi") {
+                        let given = state?.grantedByMe ?? []
+                        if given.isEmpty {
+                            Text("Chưa cấp quyền gọi khách nào đang còn hạn.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            ForEach(given) { item in
+                                VStack(alignment: .leading, spacing: 6) {
+                                    HStack {
+                                        Text("\(item.customerName) · \(item.maskedPhone)")
+                                            .font(.subheadline.weight(.semibold))
+                                        Spacer()
+                                        Tag(text: durationLabel(item.duration), tone: .blue)
+                                    }
+                                    Text("Cho \(item.recipientName) · \(item.expiresAt.map { "Hết hạn \(OrderAuditTime.dateTime($0))" } ?? "Tới khi thu lại")")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                    Button(role: .destructive) {
+                                        Task { await submitRevoke(item.id) }
+                                    } label: {
+                                        Label("Thu lại quyền", systemImage: "xmark.shield.fill")
+                                            .font(.caption.weight(.bold))
+                                    }
+                                    .disabled(submitting)
+                                }
+                                .padding(.vertical, 3)
+                            }
+                        }
+                    }
+
+                    Section("Tôi được cho gọi khách nào") {
+                        let received = state?.grantedToMe ?? []
+                        if received.isEmpty {
+                            Text("Hiện chưa có khách nào được cấp quyền gọi cho bạn.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            ForEach(received) { item in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text("\(item.customerName) · \(item.maskedPhone)")
+                                            .font(.subheadline.weight(.semibold))
+                                        Spacer()
+                                        Tag(text: durationLabel(item.duration), tone: .green)
+                                    }
+                                    Text("Do \(item.grantedByName) cấp · \(item.expiresAt.map { "Hết hạn \(OrderAuditTime.dateTime($0))" } ?? "Tới khi thu lại")")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .padding(.vertical, 3)
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle(mode == .grant ? "Cho người khác gọi" : mode == .transfer ? "Chuyển khách" : "Quyền gọi khách")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Đóng") { dismiss() }
+                }
+            }
+            .task { await loadState() }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    @MainActor private func loadState() async {
+        loading = true
+        defer { loading = false }
+        do {
+            let s = try await API.callDelegationState(posId: posId)
+            state = s
+            if selectedRecipientId.isEmpty, let first = s.eligibleStaff.first {
+                selectedRecipientId = first.userId
+            }
+            errorText = nil
+        } catch {
+            errorText = error.localizedDescription
+        }
+    }
+
+    @MainActor private func submitGrant() async {
+        submitting = true
+        errorText = nil
+        statusBanner = nil
+        defer { submitting = false }
+        do {
+            _ = try await API.grantCallPermission(
+                customerRef: customerRef,
+                orderPk: orderPk,
+                recipientUserId: selectedRecipientId,
+                duration: duration
+            )
+            statusBanner = "Đã cấp quyền gọi thành công."
+            await loadState()
+            await onChanged()
+            mode = .lists
+        } catch {
+            errorText = error.localizedDescription
+        }
+    }
+
+    @MainActor private func submitRevoke(_ grantId: String) async {
+        submitting = true
+        errorText = nil
+        statusBanner = nil
+        defer { submitting = false }
+        do {
+            _ = try await API.revokeCallPermission(grantId: grantId)
+            statusBanner = "Đã thu lại quyền gọi."
+            await loadState()
+            await onChanged()
+        } catch {
+            errorText = error.localizedDescription
+        }
+    }
+
+    @MainActor private func submitTransfer() async {
+        submitting = true
+        errorText = nil
+        statusBanner = nil
+        defer { submitting = false }
+        do {
+            let res = try await API.transferCustomer(
+                customerRef: customerRef,
+                orderPk: orderPk,
+                recipientUserId: selectedRecipientId,
+                reason: transferReason
+            )
+            let who = res.newHolderCode ?? res.newHolderName ?? "nhân sự mới"
+            statusBanner = "Đã chuyển khách sang \(who)."
+            await onChanged()
+            dismiss()
+        } catch {
+            errorText = error.localizedDescription
+        }
     }
 }

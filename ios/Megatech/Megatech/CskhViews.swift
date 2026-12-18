@@ -1,4 +1,5 @@
 import SwiftUI
+import Charts
 
 /// Kỳ báo cáo dùng chung: các mốc nhanh như web + khoảng tuỳ chọn.
 enum Period: Hashable, Identifiable {
@@ -33,11 +34,15 @@ enum Period: Hashable, Identifiable {
         case .custom(let a, let b): return (min(a, b), max(a, b))
         }
     }
-    /// Kỳ liền trước cùng độ dài (để so sánh).
+    /// Kỳ liền trước cùng độ dài (để so sánh); riêng Tháng trước thì so với trọn tháng liền kề trước đó.
     var previous: (String, String) {
         let r = range
+        if self == .last {
+            let prevYm = VNDate.shiftMonth(String(r.0.prefix(7)), -1)
+            return (prevYm + "-01", VNDate.monthEnd(prevYm))
+        }
         guard let a = VNDate.date(r.0), let b = VNDate.date(r.1) else { return r }
-        let len = Int(b.timeIntervalSince(a) / 86400) + 1
+        let len = Int((b.timeIntervalSince(a) / 86400).rounded()) + 1
         return (VNDate.string(VNDate.add(-len, to: a)), VNDate.string(VNDate.add(-len, to: b)))
     }
     var label: String { let r = range; return r.0 == r.1 ? Fmt.day(r.0) : "\(Fmt.day(r.0)) – \(Fmt.day(r.1))" }
@@ -55,7 +60,7 @@ struct PeriodMenu: View {
             Divider()
             Button { custom = true } label: { Label("Khoảng tuỳ chọn…", systemImage: "calendar.badge.plus") }
         } label: { DatePill(text: prefix + period.title) }
-        .sheet(isPresented: $custom) { CustomRangeSheet(initial: period.range) { period = .custom($0, $1) } }
+        .sheet(isPresented: $custom) { MTFilterSheet(title: "Khoảng tuỳ chọn", existingNavigation: true) { CustomRangeSheet(initial: period.range) { period = .custom($0, $1) } } }
     }
 }
 
@@ -64,24 +69,35 @@ struct CustomRangeSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var start = Date.now
     @State private var end = Date.now
+    @State private var pickingStart = false
+    @State private var pickingEnd = false
     var body: some View {
         NavigationStack {
             Form {
                 Section("Khoảng thời gian") {
-                    DatePicker("Từ ngày", selection: $start, in: ...Date.now, displayedComponents: .date)
-                    DatePicker("Đến ngày", selection: $end, in: ...Date.now, displayedComponents: .date)
+                    Button { pickingStart.toggle() } label: {
+                        ListRow(icon: nil, tint: Palette.brand, title: "Từ ngày", subtitle: nil) { Text(Fmt.day(VNDate.string(start))) }
+                    }
+                    if pickingStart { DatePicker("Từ ngày", selection: $start, in: ...Date.now, displayedComponents: .date).datePickerStyle(.graphical) }
+                    Button { pickingEnd.toggle() } label: {
+                        ListRow(icon: nil, tint: Palette.brand, title: "Đến ngày", subtitle: nil) { Text(Fmt.day(VNDate.string(end))) }
+                    }
+                    if pickingEnd { DatePicker("Đến ngày", selection: $end, in: ...Date.now, displayedComponents: .date).datePickerStyle(.graphical) }
                 }
                 Section {
                     HStack { ForEach([("Tuần này", 0), ("Tuần trước", 1)], id: \.0) { l, w in Button(l) { let (a, b) = VNDate.week(offset: -w); start = VNDate.date(a) ?? .now; end = VNDate.date(b) ?? .now } } }.buttonStyle(.bordered).font(.caption)
                 }
             }
-            .navigationTitle("Khoảng tuỳ chọn").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Hủy") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Áp dụng") { apply(VNDate.string(min(start, end)), VNDate.string(max(start, end))); dismiss() } }
+            .safeAreaInset(edge: .bottom) {
+                PrimaryButton(title: "Áp dụng", icon: "checkmark") {
+                    apply(VNDate.string(min(start, end)), VNDate.string(max(start, end))); dismiss()
+                }.padding(16).background(Palette.card)
             }
+            .navigationTitle("Khoảng tuỳ chọn").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } } }
             .onAppear { start = VNDate.date(initial.0) ?? .now; end = VNDate.date(initial.1) ?? .now }
-        }.presentationDetents([.medium])
+        }.tint(Palette.brand).environment(\.locale, Locale(identifier: "vi_VN")).environment(\.timeZone, VNDate.tz)
+        .presentationDetents([.medium]).presentationCornerRadius(28).presentationBackground(Palette.card).presentationDragIndicator(.visible)
     }
 }
 extension VNDate {
@@ -115,49 +131,106 @@ extension VNDate {
 struct Embed<Content: View>: View {
     let embedded: Bool; let title: String; @ViewBuilder let content: Content
     var body: some View {
-        if embedded { VStack(alignment: .leading, spacing: 14) { content } }
-        else { ScrollView { VStack(alignment: .leading, spacing: 14) { content }.padding(16) }.navigationTitle(title).navigationBarTitleDisplayMode(.inline).brandNav() }
+        Group {
+            if embedded {
+                VStack(alignment: .leading, spacing: MT.cardGap) { content }
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: MT.cardGap) { content }.padding(MT.gutter)
+                }
+                .background(Palette.bg)
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .brandNav()
+            }
+        }
+        .environment(\.isEmbeddedPage, embedded)
     }
+}
+
+private func cskhPhoneURL(scheme: String = "tel", _ raw: String?) -> URL? {
+    guard let raw else { return nil }
+    let cleaned = raw.filter { $0.isASCII && ($0.isNumber || $0 == "+") }
+    guard cleaned.count >= 6 else { return nil }
+    return URL(string: "\(scheme):\(cleaned)")
+}
+
+private func isSystemStaffAccount(_ name: String?) -> Bool {
+    guard let name, !name.isEmpty else { return false }
+    return name.range(of: #"api[_ ]?connection|^api\b|webhook|system"#, options: [.regularExpression, .caseInsensitive]) != nil
 }
 
 // MARK: Cuộc gọi CSKH (ảnh 2.1)
 
 struct CallsView: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     var team = "cskh"; var embedded = false
-    /// Mở theo kỳ chung (AppNav, kế hoạch 1.4), đổi riêng ở trang này được.
-    @State private var period: Period = NavMemory.period
+    @Environment(AuthModel.self) private var auth
+    @Environment(AppNav.self) private var nav: AppNav?
+    @State private var ownPos = NavMemory.pos
+    private var posBinding: Binding<String> {
+        Binding(get: { nav?.pos ?? ownPos }, set: { if let nav { nav.pos = $0 } else { ownPos = $0 } })
+    }
+    /// R-POS: POS chung đang chọn (pill lọc); chọn POS nào chỉ tính POS đó.
+    private var posIds: [String] { let p = posBinding.wrappedValue; return p.isEmpty ? [] : [p] }
+    /// D1 (17/12/2026): Đồng bộ trực tiếp với kỳ chung `AppNav.period` để mở từ Tab CSKH luôn cùng kỳ, cùng nguồn, cùng cách đếm.
+    @State private var ownPeriod: Period = NavMemory.period
+    private var periodBinding: Binding<Period> {
+        Binding(get: { nav?.period ?? ownPeriod }, set: { ownPeriod = $0; nav?.period = $0 })
+    }
+    private var period: Period { periodBinding.wrappedValue }
     @State private var data: API.Calls?
     @State private var prev: API.Calls?
     @State private var care: API.Care?
+    @State private var careError: String?
+    @State private var careLoading = false
     @State private var filter = "all"
     @State private var staffPick = ""
     @State private var dept = ""
     @State private var countBy = "customers"
     @State private var error: String?
     private var isCskh: Bool { team == "cskh" }
-    private var staffRows: [API.CallStaff] { (data?.staff ?? []).filter { (dept.isEmpty || $0.department == dept) && (staffPick.isEmpty || $0.authorId == staffPick) } }
+    private var mergedAllStaff: [API.CallStaff] {
+        let base = (data?.staff ?? []).filter {
+            !isSystemStaffAccount($0.name)
+                && (!isCskh || !LocalCallLedger.isOwnerAccount(authorId: $0.authorId, name: $0.name, me: auth.me))
+        }
+        guard isCskh else { return base }
+        let local = LocalCallLedger.calls(in: period.range.0, end: period.range.1, posIds: posIds)
+        return LocalCallLedger.mergedStaff(serverStaff: base, localCalls: local, me: auth.me)
+    }
+    private var staffRows: [API.CallStaff] {
+        mergedAllStaff.filter { (dept.isEmpty || $0.department == dept) && (staffPick.isEmpty || $0.authorId == staffPick) }
+    }
     var body: some View {
         Embed(embedded: embedded, title: isCskh ? "Cuộc gọi CSKH" : "Cuộc gọi & đơn chốt Sale") {
             PageTitle(title: isCskh ? "Cuộc gọi CSKH" : "Cuộc gọi Sale", subtitle: "Kết nối nhiều hơn. Khách hàng hài lòng hơn.", icon: "phone.fill")
-            PeriodChips(period: $period)
-            ScopeLine(period: period, pos: nil)
+            ScopeFilterPill(period: periodBinding, pos: posBinding)
             if let error, data == nil { StateView(error: error) { await load() } }
             if let d = data {
                 let rows = staffRows
-                let notes = rows.reduce(0) { $0 + $1.notes }, pn = prev?.staff.filter { dept.isEmpty || $0.department == dept }.reduce(0) { $0 + $1.notes }
+                let notes = rows.reduce(0) { $0 + $1.callCount }, pn = prev?.staff.filter { !isSystemStaffAccount($0.name) && (dept.isEmpty || $0.department == dept) }.reduce(0) { $0 + $1.callCount }
                 let cust = rows.reduce(0) { $0 + $1.customers }, assigned = rows.reduce(0) { $0 + $1.assigned }
                 let orders = rows.reduce(0) { $0 + $1.orders }, net = rows.reduce(0) { $0 + $1.net }
-                let days = max(1, Double(d.period?.days.count ?? 1)), people = max(1, Double(rows.filter { $0.notes > 0 }.count))
+                let days = max(1, Double(d.period?.days.count ?? 1))
+                let activePeople = isCskh
+                    ? LocalCallLedger.activeCallerCount(in: rows, me: auth.me)
+                    : rows.filter { $0.callCount > 0 }.count
+                let nonOwnerStaffCount = isCskh
+                    ? rows.filter { $0.authorId != LocalCallLedger.localDeviceAuthorId && !LocalCallLedger.isOwnerAccount(authorId: $0.authorId, name: $0.name, me: auth.me) }.count
+                    : rows.count
+                let totalPeople = max(1, Double(nonOwnerStaffCount))
                 let depts = Array(Set(d.staff.compactMap(\.department))).sorted()
+                let drillTeam = isCskh ? "cskh" : (team == "sale" ? "sale" : "all")
                 HStack(spacing: 10) {
                     Panel(padding: 12) {
                         HStack(spacing: 10) {
-                            Image(systemName: "phone.fill").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.good).frame(width: 32, height: 32).background(Color.brandSoft, in: .rect(cornerRadius: 9))
+                            Image(systemName: "phone.fill").mtFont(.cardHeader).foregroundStyle(Color.good).frame(width: 32, height: 32).background(Color.brandSoft, in: .rect(cornerRadius: 9))
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Tổng cuộc gọi \(period == .today ? "hôm nay" : period.rawValue.lowercased())").font(.system(size: 10)).foregroundStyle(Color.inkSoft).lineLimit(1)
-                                Text(Fmt.int(notes)).font(.system(size: 24, weight: .bold, design: .rounded)).foregroundStyle(Color.ink).rolling(Fmt.int(notes))
-                                if let dl = Fmt.delta(notes, pn) { HStack(spacing: 3) { Image(systemName: dl.hasPrefix("-") ? "arrowtriangle.down.fill" : "arrowtriangle.up.fill").font(.system(size: 7)); Text(dl).font(.system(size: 10, weight: .bold)) }.foregroundStyle(dl.hasPrefix("-") ? Color.bad : Color.good) }
-                                Text(period == .today ? "So với hôm qua" : "So với kỳ trước").font(.system(size: 9)).foregroundStyle(Color.inkSoft)
+                                Text("Tổng ghi chú \(period == .today ? "hôm nay" : period.rawValue.lowercased())").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
+                                Text(Fmt.int(notes)).mtFont(.heroNumber).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(Color.ink).rolling(Fmt.int(notes))
+                                if let dl = Fmt.delta(notes, pn) { HStack(spacing: 3) { Image(systemName: dl.hasPrefix("-") ? "arrowtriangle.down.fill" : "arrowtriangle.up.fill").font(.system(size: 7)); Text(dl).mtFont(.caption) }.foregroundStyle(dl.hasPrefix("-") ? Color.bad : Color.good) }
+                                Text(period == .today ? "So với hôm qua" : "So với kỳ trước").mtFont(.caption).foregroundStyle(Color.inkSoft)
                             }
                         }
                     }
@@ -165,77 +238,163 @@ struct CallsView: View {
                         HStack(spacing: 10) {
                             Ring(value: assigned > 0 ? cust / assigned : 0, size: 56, line: 6)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Hoàn thành liên hệ").font(.system(size: 10)).foregroundStyle(Color.inkSoft)
-                                Text("\(Fmt.int(cust))/\(Fmt.int(assigned)) khách").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink)
-                                Text("đang cầm").font(.system(size: 9)).foregroundStyle(Color.inkSoft)
+                                Text("Khách được ghi chú").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                Text("\(Fmt.int(cust))/\(Fmt.int(assigned)) khách").mtFont(.body).foregroundStyle(Color.ink)
+                                Text("đang cầm").mtFont(.caption).foregroundStyle(Color.inkSoft)
                             }
                         }
                     }
                 }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    KpiCard(icon: "ic_m_calls", tint: .good, label: "Cuộc gọi (ghi chú)", value: Fmt.int(notes), note: "\(rows.filter { $0.notes > 0 }.count) nhân viên · \(Int(days)) ngày")
-                    KpiCard(icon: "ic_m_customers", tint: .good, label: "Số khách đã gọi", value: Fmt.int(cust), note: "TB \(Fmt.int(cust / people / days)) khách/người/ngày")
-                    KpiCard(icon: "ic_m_calls", tint: .blue, label: "Cuộc gọi / người / ngày", value: Fmt.int(notes / people / days), note: "Trung bình toàn nhóm")
-                    NavigationLink(value: Route.orders(OrderQuery(start: period.range.0, end: period.range.1, group: "closed", basis: "confirmed", title: "Đơn chốt \(isCskh ? "CSKH" : "Sale")"))) { KpiCard(icon: "ic_m_closed", tint: .bad, label: "Đơn chốt (theo người bán)", value: Fmt.int(orders), note: "\(Fmt.shortMoney(net)) · AOV \(Fmt.shortMoney(orders > 0 ? net / orders : 0))") }.buttonStyle(.plain)
-                    if let cv = d.coverage { KpiCard(icon: "cylinder.split.1x2.fill", tint: .gray, label: "Dữ liệu ghi chú đã gom", value: Fmt.int(cv.notes), note: "\(Fmt.int(cv.customers)) khách · cập nhật \(cv.lastFetch.map { Fmt.dateTime($0) } ?? "—")") }
+                    KpiCard(icon: "ic_m_calls", tint: .good, label: "Cuộc gọi (ghi chú)", value: Fmt.int(notes), note: "\(activePeople) nhân viên có gọi · \(Int(days)) ngày")
+                    KpiCard(icon: "ic_m_customers", tint: .good, label: "Số khách đã gọi", value: Fmt.int(cust), note: "TB \(Fmt.int(cust / totalPeople / days)) khách/người/ngày")
+                    KpiCard(icon: "ic_m_calls", tint: Palette.info, label: "Cuộc gọi / người / ngày", value: Fmt.int(notes / totalPeople / days), note: "Trung bình toàn nhóm (\(activePeople)/\(rows.count) người)")
+                    NavigationLink(value: Route.orders(OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: "closed", basis: "confirmed", title: "Đơn chốt \(isCskh ? "CSKH" : "Sale")", team: drillTeam))) {
+                        let netNote = hideMoney ? "••• tr ₫ · AOV •••" : "\(Fmt.shortMoney(net)) · AOV \(Fmt.shortMoney(orders > 0 ? net / orders : 0))"
+                        KpiCard(icon: "ic_m_closed", tint: .bad, label: "Đơn chốt (theo người bán)", value: Fmt.int(orders), note: netNote)
+                    }.buttonStyle(.plain)
+                    if let cv = d.coverage { KpiCard(icon: "cylinder.split.1x2.fill", tint: Palette.gray, label: "Dữ liệu ghi chú đã gom", value: Fmt.int(cv.notes), note: "\(Fmt.int(cv.customers)) khách · cập nhật \(cv.lastFetch.map { Fmt.dateTime($0) } ?? "—")") }
                 }
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        FilterChip(label: "Tất cả", on: filter == "all") { filter = "all" }
+                // S12: Dàn chip lọc bằng MTFlowLayout tự xuống dòng, không bao giờ cắt ở mép phải.
+                MTFlowLayout(spacing: 8) {
+                    FilterChip(label: "Tất cả", on: filter == "all") { filter = "all" }
+                    if isCskh {
                         FilterChip(label: "Chưa liên hệ", on: filter == "todo", badge: Int(care?.summary.neverNoted ?? 0)) { filter = "todo" }
                         FilterChip(label: "Đã liên hệ", on: filter == "done") { filter = "done" }
-                        Menu { Button("Tất cả nhân viên") { staffPick = "" }; ForEach(d.staff) { s in Button(s.name) { staffPick = s.authorId } } } label: { FilterChip(label: staffPick.isEmpty ? "Nhân viên" : (d.staff.first { $0.authorId == staffPick }?.name ?? "Nhân viên"), on: !staffPick.isEmpty, chevron: true) {} }
-                        if depts.count > 1 { Menu { Button("Mọi bộ phận") { dept = "" }; ForEach(depts, id: \.self) { x in Button(x) { dept = x } } } label: { FilterChip(label: dept.isEmpty ? "Mọi bộ phận" : dept, on: !dept.isEmpty, chevron: true) {} } }
-                        Menu { Button("Đếm: khách đã gọi") { countBy = "customers" }; Button("Đếm: cuộc gọi") { countBy = "notes" } } label: { FilterChip(label: countBy == "customers" ? "Đếm: khách đã gọi" : "Đếm: cuộc gọi", on: false, chevron: true) {} }
                     }
+                    Menu { Button("Tất cả nhân viên") { staffPick = "" }; ForEach(d.staff.filter { !isSystemStaffAccount($0.name) }) { s in Button(s.name) { staffPick = s.authorId } } } label: { FilterChip(label: staffPick.isEmpty ? "Nhân viên" : (d.staff.first { $0.authorId == staffPick }?.name ?? "Nhân viên"), on: !staffPick.isEmpty, chevron: true) {} }
+                    if depts.count > 1 { Menu { Button("Mọi bộ phận") { dept = "" }; ForEach(depts, id: \.self) { x in Button(x) { dept = x } } } label: { FilterChip(label: dept.isEmpty ? "Mọi bộ phận" : dept, on: !dept.isEmpty, chevron: true) {} } }
+                    Menu { Button("Đếm: khách đã gọi") { countBy = "customers" }; Button("Đếm: cuộc gọi") { countBy = "notes" } } label: { FilterChip(label: countBy == "customers" ? "Đếm: khách đã gọi" : "Đếm: cuộc gọi", on: false, chevron: true) {} }
                 }
                 if let days = d.period?.days, days.count > 0 {
                     Panel {
-                        HStack { Text("Theo ngày").font(.system(size: 15, weight: .bold)); Spacer(); Hint(text: countBy == "customers" ? "Số khách đã gọi" : "Số cuộc gọi") }
-                        let pts: [(String, Double)] = days.map { day in (String(Fmt.day(day).prefix(5)), rows.reduce(0.0) { $0 + (countBy == "customers" ? ($1.byDay?[day]?.customers ?? 0) : ($1.byDay?[day]?.notes ?? 0)) }) }
+                        HStack { Text("Theo ngày").mtFont(.cardHeader); Spacer(); Hint(text: countBy == "customers" ? "Số khách đã gọi" : "Số cuộc gọi") }
+                        let pts: [(String, Double)] = days.map { day in (String(Fmt.day(day).prefix(5)), rows.reduce(0.0) { $0 + (countBy == "customers" ? ($1.byDay?[day]?.customers ?? 0) : ($1.byDay?[day]?.callCount ?? 0)) }) }
                         BarChart(points: pts)
                     }
                 }
-                if filter == "all" {
-                    HStack { Text("Theo nhân viên · \(rows.count) người").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.ink); Spacer(); ExportButton(view: "calls", filename: "cuoc-goi-\(isCskh ? "cskh" : "sale")-\(period.range.0)-\(period.range.1)", headers: ["Nhân viên", "Bộ phận", "Cuộc gọi", "Khách đã gọi", "Đơn chốt", "Doanh thu", "Data đang cầm", "Ngày hoạt động"]) { rows.map { [$0.name, $0.department ?? "", Fmt.int($0.notes), Fmt.int($0.customers), Fmt.int($0.orders), Fmt.int($0.net), Fmt.int($0.assigned), Fmt.int($0.activeDays)] } } }
+                if filter == "all" || !isCskh {
+                    HStack { Text("Theo nhân viên · \(rows.count) người").mtFont(.cardHeader).foregroundStyle(Color.ink); Spacer(); ExportButton(view: "calls", filename: "cuoc-goi-\(isCskh ? "cskh" : "sale")-\(period.range.0)-\(period.range.1)", headers: ["Nhân viên", "Bộ phận", "Cuộc gọi", "Khách đã gọi", "Đơn chốt", "Doanh thu", "Data đang cầm", "Ngày hoạt động"]) { rows.map { [$0.name, $0.department ?? "", Fmt.int($0.callCount), Fmt.int($0.customers), Fmt.int($0.orders), Fmt.int($0.net), Fmt.int($0.assigned), Fmt.int($0.activeDays)] } } }
                     VStack(spacing: 0) {
-                        let list = rows.sorted { countBy == "customers" ? $0.customers > $1.customers : $0.notes > $1.notes }
+                        let list = rows.sorted { countBy == "customers" ? $0.customers > $1.customers : $0.callCount > $1.callCount }
                         ForEach(Array(list.enumerated()), id: \.element.id) { i, s in
-                            NavigationLink(value: Route.orders(OrderQuery(start: period.range.0, end: period.range.1, group: "closed", sellerId: s.authorId, basis: "confirmed", title: s.name))) {
-                                HStack(spacing: 10) {
-                                    Avatar(name: s.name, size: 38)
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        HStack { Text(s.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink).lineLimit(1); Spacer(); Text("\(Fmt.int(s.notes)) cuộc gọi").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.ink) }
-                                        HStack(spacing: 6) { Image(systemName: "phone").font(.system(size: 9)); Text("\(Fmt.int(s.customers)) khách · cầm \(Fmt.int(s.assigned)) data").font(.system(size: 10)) ; Tag(text: s.orders > 0 ? "\(Fmt.int(s.orders)) đơn chốt" : "Chưa chốt", tone: s.orders > 0 ? .green : .red) }.foregroundStyle(Color.inkSoft)
-                                        Text("Doanh thu \(Fmt.money(s.net)) · hoạt động \(Fmt.int(s.activeDays)) ngày").font(.system(size: 10)).foregroundStyle(Color.inkSoft).lineLimit(1)
+                            let callRoute = Route.staffCalls(StaffCallHistoryQuery(
+                                authorId: s.authorId,
+                                authorName: s.name,
+                                start: period.range.0,
+                                end: period.range.1,
+                                posIds: posIds,
+                                expectedCalls: Int(s.callCount),
+                                expectedCustomers: Int(s.customers)
+                            ))
+                            let orderRoute = Route.orders(OrderQuery(
+                                start: period.range.0,
+                                end: period.range.1,
+                                posIds: posIds,
+                                group: "closed",
+                                sellerId: s.authorId,
+                                basis: "confirmed",
+                                title: s.name,
+                                team: drillTeam
+                            ))
+                            // S7 + S7.3 + S14 + Q8 #15: Chạm 1 lần là mở ngay (Button trực tiếp qua AppNav.push kèm contentShape đầy khung).
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(alignment: .top, spacing: 10) {
+                                    Avatar(name: s.name, size: 38, tint: Palette.cskh)
+                                    MTPersonNameCell(
+                                        rawName: s.name,
+                                        subtitle: "Đang cầm \(Fmt.int(s.assigned)) data · hoạt động \(Fmt.int(s.activeDays)) ngày",
+                                        fontSize: 14.5
+                                    )
+                                }
+
+                                HStack(spacing: 8) {
+                                    Button {
+                                        nav?.push(callRoute)
+                                    } label: {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: "phone.fill")
+                                                .font(.system(size: 11.5, weight: .bold))
+                                            Text("\(Fmt.int(s.callCount)) cuộc gọi · \(Fmt.int(s.customers)) khách")
+                                                .font(.system(size: 12.5, weight: .bold, design: .rounded))
+                                                .monospacedDigit()
+                                            Spacer(minLength: 2)
+                                            Image(systemName: "chevron.right")
+                                                .font(.system(size: 10, weight: .bold))
+                                        }
+                                        .foregroundStyle(Palette.mtKpiGreen)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 8)
+                                        .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                                        .background(Palette.mtBrandPrimary.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .overlay {
+                                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                                .strokeBorder(Palette.mtRowDivider, lineWidth: 1)
+                                        }
+                                        .contentShape(Rectangle())
                                     }
-                                    IconButton(icon: "chevron.right", tint: .good)
-                                }.padding(12).contentShape(.rect)
-                            }.buttonStyle(.plain)
-                            if i < list.count - 1 { Divider().padding(.leading, 60) }
+                                    .buttonStyle(.plain)
+
+                                    Button {
+                                        nav?.push(orderRoute)
+                                    } label: {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: "bag.fill")
+                                                .font(.system(size: 11.5, weight: .bold))
+                                            Text("\(Fmt.int(s.orders)) đơn · \(hideMoney ? "•••" : Fmt.shortVnd(s.net))")
+                                                .font(.system(size: 12.5, weight: .bold, design: .rounded))
+                                                .monospacedDigit()
+                                            Spacer(minLength: 2)
+                                            Image(systemName: "chevron.right")
+                                                .font(.system(size: 10, weight: .bold))
+                                        }
+                                        .foregroundStyle(s.orders > 0 ? Color(hex: 0x0369A1) : Palette.muted)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 8)
+                                        .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                                        .background(Color(hex: 0x0284C7).opacity(s.orders > 0 ? 0.10 : 0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .overlay {
+                                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                                .strokeBorder(s.orders > 0 ? Color(hex: 0x0284C7).opacity(0.25) : Palette.mtRowDivider, lineWidth: 1)
+                                        }
+                                        .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(12)
+                            .mtGreenRow(index: i, showTop: false, showBottom: i < list.count - 1)
                         }
-                        if list.isEmpty { Text("Chưa có cuộc gọi trong kỳ.").font(.system(size: 12)).foregroundStyle(Color.inkSoft).padding(12) }
-                    }.background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
+                        if list.isEmpty { Text("Chưa có cuộc gọi trong kỳ.").mtFont(.body).foregroundStyle(Color.inkSoft).padding(12) }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: MT.rCard, style: .continuous))
+                    .cardSurface(radius: MT.rCard)
+                } else if let careError {
+                    StateView(error: careError, compact: true) { await load() }
                 } else if let c = care {
                     SectionHead(title: filter == "todo" ? "Khách chưa liên hệ" : "Khách vừa liên hệ", action: "\(Fmt.int(c.total)) khách")
                     CustomerCallList(rows: c.rows, done: filter == "done")
+                } else if careLoading {
+                    StateView(loading: "Đang tải danh sách khách…", compact: true)
                 }
-                Text("Cuộc gọi = một ghi chú nhân viên viết trên hồ sơ khách ở Pancake. Đơn chốt tính theo người bán trên đơn, ngày xác nhận lần đầu.").font(.system(size: 10)).foregroundStyle(Color.inkSoft)
+                Text("Cuộc gọi = một ghi chú nhân viên viết trên hồ sơ khách ở Pancake. Đơn chốt tính theo người bán trên đơn, ngày xác nhận lần đầu.").mtFont(.caption).foregroundStyle(Color.inkSoft)
             } else if error == nil { SkeletonGrid(tiles: 2); Skeleton(height: 200) }
         }
-        .task(id: "\(period.key)|\(filter)|\(staffPick)") { await load() }
+        .task(id: "\(period.key)|\(filter)|\(staffPick)|\(posIds.joined())") { await load() }
         .pullToReload { await load() }
     }
     /// Kỳ này, kỳ trước và danh sách khách (khi lọc) tải cùng lúc.
     @MainActor private func load() async {
-        let cur = period.range, pre = period.previous, tm = team, pickId = staffPick
+        let cur = period.range, pre = period.previous, tm = team, pickId = staffPick, ids = posIds
         let wantCare = filter != "all" && isCskh, order = filter == "todo" ? "note_old" : "note_new"
+        if wantCare { careLoading = true }
+        defer { if wantCare { careLoading = false } }
         let trace = LoadTrace("cuoc-goi", requests: wantCare ? 3 : 2)
-        async let pReq = attempt(true, trace) { try await API.calls(start: pre.0, end: pre.1, team: tm) }
-        async let cReq = attempt(wantCare, trace) { try await API.care(assigned: pickId, sort: order, minDays: 0, q: "", page: 1) }
+        async let pReq = attempt(true, trace) { try await API.calls(start: pre.0, end: pre.1, team: tm, posIds: ids) }
+        async let cReq = attempt(wantCare, trace) { try await API.care(assigned: pickId, sort: order, minDays: 0, q: "", page: 1, posIds: ids) }
         var ok = false
         do {
-            data = try await trace.run { try await API.calls(start: cur.0, end: cur.1, team: tm) }
+            data = try await trace.run { try await API.calls(start: cur.0, end: cur.1, team: tm, posIds: ids) }
             error = nil; ok = true
         } catch {
             if let text = LoadError.text(error) { self.error = text }
@@ -245,7 +404,15 @@ struct CallsView: View {
         trace.end(cancelled: Task.isCancelled)
         guard ok else { return }
         prev = try? pRes?.get()
-        if wantCare { care = try? cRes?.get() }
+        if wantCare {
+            switch cRes {
+            case .success(let v)?: care = v; careError = nil
+            case .failure(let e)?: care = nil; careError = LoadError.text(e) ?? "Không tải được danh sách khách"
+            case nil: break
+            }
+        } else {
+            careError = nil
+        }
     }
 }
 
@@ -253,116 +420,235 @@ struct CallsView: View {
 struct CustomerCallList: View {
     let rows: [API.CareRow]; let done: Bool
     var body: some View {
-        VStack(spacing: 10) {
-            ForEach(rows.prefix(30)) { r in
+        let shown = Array(rows.prefix(30))
+        VStack(spacing: 0) {
+            ForEach(Array(shown.enumerated()), id: \.element.id) { idx, r in
                 NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone ?? "")) {
                     HStack(alignment: .top, spacing: 10) {
-                        Avatar(name: r.name ?? "K", size: 40, tint: done ? .brand : .blue)
+                        Avatar(name: (r.name?.isEmpty == false) ? r.name! : "KH", size: 40, tint: done ? .brand : Palette.info)
                         VStack(alignment: .leading, spacing: 4) {
-                            HStack { Text(r.name ?? r.phone ?? "Khách").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink).lineLimit(1); Spacer(); Text(r.lastNoteAt.map { Fmt.time($0) } ?? "").font(.system(size: 10)).foregroundStyle(Color.inkSoft) }
-                            HStack(spacing: 8) { HStack(spacing: 4) { Image(systemName: "phone").font(.system(size: 9)); Text(r.phone ?? "") }.font(.system(size: 10)).foregroundStyle(Color.inkSoft); Tag(text: r.lastNoteAt == nil ? "Chưa liên hệ" : "Đã liên hệ", tone: r.lastNoteAt == nil ? .red : .green) }
-                            if let n = r.notes.first?.message, !n.isEmpty { Text(n).font(.system(size: 11)).foregroundStyle(Color.inkSoft).lineLimit(2) }
-                            else { HStack(spacing: 4) { PosLabel(id: r.posId, name: r.posName); if let a = r.assignedName { Text("· \(a)").lineLimit(1) } }.font(.system(size: 10)).foregroundStyle(Color.inkSoft) }
+                            HStack { Text(r.name ?? (r.phone.map { Fmt.maskedPhone($0) }) ?? "Khách").mtFont(.body).foregroundStyle(Color.ink).lineLimit(1); Spacer(); Text(r.lastNoteAt.map { Fmt.time($0) } ?? "").mtFont(.caption).foregroundStyle(Color.inkSoft) }
+                            HStack(spacing: 8) { HStack(spacing: 4) { Image(systemName: "phone").mtFont(.caption); Text(Fmt.maskedPhone(r.phone)) }.mtFont(.caption).foregroundStyle(Color.inkSoft); Tag(text: r.lastNoteAt == nil ? "Chưa liên hệ" : "Đã liên hệ", tone: r.lastNoteAt == nil ? .red : .green) }
+                            if let n = r.notes.first?.message, !n.isEmpty { Text(n).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(2) }
+                            else { HStack(spacing: 4) { PosLabel(id: r.posId, name: r.posName); if let a = r.assignedName { Text("· \(a)").lineLimit(1) } }.mtFont(.caption).foregroundStyle(Color.inkSoft) }
                         }
-                        if let p = r.phone, let u = URL(string: "tel:\(p)") { IconButton(icon: "phone.fill", tint: .good, url: u) }
-                    }.padding(12).background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
-                }.buttonStyle(.plain)
+                        if let u = cskhPhoneURL(r.phone) { IconButton(icon: "phone.fill", tint: .good, url: u) }
+                    }
+                    .padding(12)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .mtGreenRow(index: idx, showTop: false, showBottom: idx < shown.count - 1)
             }
         }
+        .cardSurface(radius: MT.rCard)
     }
 }
 
 // MARK: Khách theo nhân viên (ảnh 2.2)
 
 struct CareView: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     var embedded = false
+    @Environment(AppNav.self) private var nav: AppNav?
+    @State private var ownPos = NavMemory.pos
+    private var posBinding: Binding<String> {
+        Binding(get: { nav?.pos ?? ownPos }, set: { if let nav { nav.pos = $0 } else { ownPos = $0 } })
+    }
+    /// R-POS: POS chung đang chọn (pill lọc); chọn POS nào chỉ tính POS đó.
+    private var posIds: [String] { let p = posBinding.wrappedValue; return p.isEmpty ? [] : [p] }
     @State private var data: API.Care?
+    @State private var rawRows: [API.CareRow] = []
+    @State private var page = 1
+    @State private var hasMore = false
+    @State private var loadingMore = false
     @State private var error: String?
     @State private var assigned = ""
     @State private var sort = "note_old"
     @State private var minDays = 0
     @State private var q = ""
     @State private var prio = ""
+    @State private var searchRunner = SearchRunner()
+
+    private var displayedRows: [API.CareRow] {
+        switch prio {
+        case "never": return rawRows.filter { $0.lastNoteAt == nil }
+        case "today": return rawRows.filter { ($0.daysSinceNote ?? 99) < 1 }
+        default: return rawRows
+        }
+    }
+
     var body: some View {
         Embed(embedded: embedded, title: "Khách theo nhân viên") {
             PageTitle(title: "Khách theo nhân viên", subtitle: "Phân công rõ ràng. Chăm sóc tốt hơn.", icon: "person.2.fill")
-            if let error, data == nil { StateView(error: error) { await load() } }
+            HStack {
+                PosChipRow(selection: posBinding, allLabel: "Mọi POS")
+                Spacer()
+            }
+            if let error, data == nil { StateView(error: error) { await load(next: false) } }
             if let d = data {
-                let cur = d.staff.first { $0.id == assigned }
+                let cleanStaff = d.staff.filter { !isSystemStaffAccount($0.name) }
+                let cur = cleanStaff.first { $0.id == assigned }
                 Menu {
                     Button("Tất cả nhân viên CSKH") { assigned = "" }
-                    ForEach(d.staff) { s in Button("\(s.name) · \(Fmt.int(s.assigned))") { assigned = s.id } }
+                    ForEach(cleanStaff) { s in Button("\(s.name) · \(Fmt.int(s.assigned))") { assigned = s.id } }
                 } label: {
                     Panel(padding: 12) {
                         HStack(spacing: 10) {
                             Avatar(name: cur?.name ?? "Tất cả", size: 40)
-                            VStack(alignment: .leading, spacing: 2) { Text(cur?.name ?? "Tất cả nhân viên CSKH").font(.system(size: 14, weight: .bold)).foregroundStyle(Color.ink); Text(cur?.department ?? "Đội CSKH · \(d.staff.count) người").font(.system(size: 11)).foregroundStyle(Color.inkSoft) }
-                            Spacer(); Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.inkSoft)
+                            VStack(alignment: .leading, spacing: 2) { Text(cur?.name ?? "Tất cả nhân viên CSKH").mtFont(.cardHeader).foregroundStyle(Color.ink); Text(cur?.department ?? "Đội CSKH · \(cleanStaff.count) người").mtFont(.caption).foregroundStyle(Color.inkSoft) }
+                            Spacer(); Image(systemName: "chevron.down").mtFont(.body).foregroundStyle(Color.inkSoft)
                         }
                     }
                 }.buttonStyle(.plain)
                 let total = cur.map { $0.assigned } ?? d.summary.total
                 Panel(padding: 12) {
                     HStack(spacing: 10) {
-                        Image(systemName: "person.2.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.good).frame(width: 36, height: 36).background(Color.brandSoft, in: .rect(cornerRadius: 10))
+                        Image(systemName: "person.2.fill").mtFont(.cardHeader).foregroundStyle(Color.good).frame(width: 36, height: 36).background(Color.brandSoft, in: .rect(cornerRadius: 10))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Khách được phân công").font(.system(size: 11)).foregroundStyle(Color.inkSoft)
-                            HStack(alignment: .firstTextBaseline, spacing: 6) { Text(Fmt.int(total)).font(.system(size: 24, weight: .bold, design: .rounded)).foregroundStyle(Color.ink).rolling(Fmt.int(total)); Text("đã mua \(Fmt.int(cur == nil ? d.summary.buyers : 0)) · \(Fmt.shortMoney(d.summary.closedNet))").font(.system(size: 10)).foregroundStyle(Color.inkSoft) }
+                            Text("Khách được phân công").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text(Fmt.int(total)).mtFont(.heroNumber).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(Color.ink).rolling(Fmt.int(total))
+                                if let cur {
+                                    Text("chưa ghi chú \(Fmt.int(cur.neverNoted)) · quá 20 ngày \(Fmt.int(cur.over20))")
+                                        .mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
+                                } else {
+                                    Text("đã mua \(Fmt.int(d.summary.buyers)) · \(hideMoney ? "••• tr ₫" : Fmt.shortMoney(d.summary.closedNet))")
+                                        .mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
+                                }
+                            }
                         }
                         Spacer()
-                        NavigationLink(value: Route.calls(team: "cskh")) { HStack(spacing: 3) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)) }.font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.black.opacity(0.12))) }.buttonStyle(.plain)
+                        NavigationLink(value: Route.calls(team: "cskh")) { HStack(spacing: 3) { Text("Xem chi tiết"); Image(systemName: "chevron.right").mtFont(.caption) }.mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.line)) }.buttonStyle(.plain)
                     }
                 }
-                Text("Phân loại theo mức độ ưu tiên").font(.system(size: 13, weight: .bold)).foregroundStyle(Color.ink)
-                let over20 = cur?.over20 ?? d.summary.over20, over7 = cur?.over7 ?? d.staff.reduce(0) { $0 + $1.over7 }, never = cur?.neverNoted ?? d.summary.neverNoted, today = cur?.notedToday ?? d.staff.reduce(0) { $0 + $1.notedToday }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                Text("Phân loại theo mức độ ưu tiên").mtFont(.body).foregroundStyle(Color.ink)
+                let over20 = cur?.over20 ?? d.summary.over20, over7 = cur?.over7 ?? cleanStaff.reduce(0) { $0 + $1.over7 }, never = cur?.neverNoted ?? d.summary.neverNoted, today = cur?.notedToday ?? cleanStaff.reduce(0) { $0 + $1.notedToday }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: MT.cellGap) {
                     PrioTile(label: "Cần chăm sóc", n: over20, tint: .bad, on: prio == "20") { prio = prio == "20" ? "" : "20"; minDays = prio.isEmpty ? 0 : 20; sort = "note_old" }
                     PrioTile(label: "Có nguy cơ rời", n: over7, tint: .warn, on: prio == "7") { prio = prio == "7" ? "" : "7"; minDays = prio.isEmpty ? 0 : 7; sort = "note_old" }
-                    PrioTile(label: "Chưa ghi chú", n: never, tint: .blue, on: prio == "never") { prio = prio == "never" ? "" : "never"; minDays = 0; sort = prio.isEmpty ? "note_old" : "note_old" }
+                    PrioTile(label: "Chưa ghi chú", n: never, tint: Palette.info, on: prio == "never") { prio = prio == "never" ? "" : "never"; minDays = 0; sort = "note_old" }
                     PrioTile(label: "Vừa chăm sóc", n: today, tint: .good, on: prio == "today") { prio = prio == "today" ? "" : "today"; minDays = 0; sort = prio.isEmpty ? "note_old" : "note_new" }
                 }
                 HStack(spacing: 8) {
-                    HStack(spacing: 8) { Image(systemName: "magnifyingglass").foregroundStyle(Color.inkSoft); TextField("Tìm khách hàng (tên, SĐT)", text: $q).font(.system(size: 13)).onSubmit { Task { await load() } } }
-                        .padding(.horizontal, 12).padding(.vertical, 10).background(Color.card, in: .rect(cornerRadius: 10)).overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.black.opacity(0.08)))
-                    Menu { Button("Lâu chưa ghi chú") { sort = "note_old" }; Button("Ghi chú mới nhất") { sort = "note_new" }; Button("Mua nhiều tiền") { sort = "purchased" }; Button("Đặt gần đây") { sort = "last_order" }; Button("Tên A–Z") { sort = "name" } } label: { Image(systemName: "line.3.horizontal.decrease").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.ink).frame(width: 40, height: 40).background(Color.card, in: .rect(cornerRadius: 10)).overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.black.opacity(0.08))) }
+                    SearchField(prompt: "Tìm khách hàng (tên, SĐT)", text: $q) {
+                        searchRunner.cancelPending()
+                        Task { await load(next: false) }
+                    }
+                    Menu {
+                        Button("Lâu chưa ghi chú") { sort = "note_old" }
+                        Button("Ghi chú mới nhất") { sort = "note_new" }
+                        Button("Mua nhiều tiền") { sort = "purchased" }
+                        Button("Đặt gần đây") { sort = "last_order" }
+                        Button("Tên A–Z") { sort = "name" }
+                    } label: {
+                        Image(systemName: "line.3.horizontal.decrease").mtFont(.cardHeader).foregroundStyle(Color.ink)
+                            .frame(width: 40, height: 40).background(Color.card, in: .rect(cornerRadius: 10))
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.line))
+                    }
                 }
-                SectionHead(title: "Danh sách khách hàng", action: sort == "note_new" ? "Ghi chú mới nhất" : sort == "note_old" ? "Lâu chưa ghi chú" : sort == "purchased" ? "Mua nhiều tiền" : "Sắp xếp", count: nil)
-                VStack(spacing: 10) {
-                    ForEach(d.rows) { r in
+                let shown = displayedRows
+                let totalMatch: Double = q.isEmpty ? (prio == "never" ? never : prio == "today" ? today : d.total) : Double(shown.count)
+                let sortLabel = sort == "note_new" ? "Ghi chú mới nhất" : sort == "note_old" ? "Lâu chưa ghi chú" : sort == "purchased" ? "Mua nhiều tiền" : sort == "last_order" ? "Đặt gần đây" : "Tên A–Z"
+                SectionHead(title: "Danh sách khách hàng (\(Fmt.int(totalMatch)))", action: sortLabel, count: nil)
+                VStack(spacing: 0) {
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { idx, r in
                         NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone ?? "")) {
                             HStack(alignment: .top, spacing: 10) {
-                                Avatar(name: r.name ?? "K", size: 40, tint: tint(r))
+                                Avatar(name: (r.name?.isEmpty == false) ? r.name! : "KH", size: 40, tint: tint(r))
                                 VStack(alignment: .leading, spacing: 4) {
-                                    HStack(spacing: 6) { Text(r.name ?? r.phone ?? "Khách").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink).lineLimit(1); Tag(text: label(r), tone: tone(r)); Spacer() }
-                                    HStack(spacing: 4) { Image(systemName: "phone").font(.system(size: 9)); Text("\(r.phone ?? "") ·"); PosLabel(id: r.posId, name: r.posName) }.font(.system(size: 10)).foregroundStyle(Color.inkSoft).lineLimit(1)
-                                    if let n = r.notes.first?.message, !n.isEmpty { Text(n).font(.system(size: 11)).foregroundStyle(Color.inkSoft).lineLimit(2) }
-                                    else { Text("\(Fmt.int(r.succeedOrders)) đơn TC · \(Fmt.shortMoney(r.purchased))\(r.assignedName.map { " · \($0)" } ?? "")").font(.system(size: 10)).foregroundStyle(Color.inkSoft).lineLimit(1) }
+                                    HStack(alignment: .top, spacing: 6) {
+                                        Text(r.name ?? (r.phone.map { Fmt.maskedPhone($0) }) ?? "Khách")
+                                            .mtFont(.body).foregroundStyle(Color.ink)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        Tag(text: label(r), tone: tone(r))
+                                        Spacer(minLength: 0)
+                                    }
+                                    HStack(alignment: .top, spacing: 4) {
+                                        Image(systemName: "phone").mtFont(.caption).padding(.top, 2)
+                                        Text("\(Fmt.maskedPhone(r.phone)) ·")
+                                        PosLabel(id: r.posId, name: r.posName, short: false, allowWrap: true)
+                                    }
+                                    .mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                    if let who = r.assignedName, !who.isEmpty {
+                                        let p = Fmt.cleanPerson(who)
+                                        let whoText = p.code.map { "\($0) · \(p.name)" } ?? p.name
+                                        HStack(alignment: .top, spacing: 4) {
+                                            Image(systemName: "person.crop.circle").mtFont(.caption).padding(.top, 1)
+                                            Text(whoText).fixedSize(horizontal: false, vertical: true)
+                                        }
+                                        .mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                    }
+                                    if let n = r.notes.first?.message, !n.isEmpty {
+                                        Text(n).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(2)
+                                    } else {
+                                        Text("\(Fmt.int(r.succeedOrders)) đơn TC · \(hideMoney ? "••• tr ₫" : Fmt.shortMoney(r.purchased))")
+                                            .mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                    }
                                 }
                                 VStack(alignment: .trailing, spacing: 2) {
-                                    if let dn = r.daysSinceNote { Text("\(Fmt.int(dn)) ngày").font(.system(size: 12, weight: .bold)).foregroundStyle(dn > 20 ? Color.bad : dn > 7 ? Color.warn : Color.good); Text("chưa liên hệ").font(.system(size: 9)).foregroundStyle(Color.inkSoft) }
-                                    else { Text("chưa note").font(.system(size: 11, weight: .bold)).foregroundStyle(Color.warn) }
-                                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(Color.inkSoft).padding(.top, 2)
+                                    if let dn = r.daysSinceNote {
+                                        if dn < 1 {
+                                            Text("Đã chăm hôm nay").mtFont(.caption).fontWeight(.bold).foregroundStyle(Color.good)
+                                        } else {
+                                            Text("\(Fmt.int(dn)) ngày").mtFont(.body).foregroundStyle(dn > 20 ? Color.bad : dn > 7 ? Color.warn : Color.good)
+                                            Text("chưa liên hệ").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                        }
+                                    }
+                                    else { Text("chưa note").mtFont(.caption).foregroundStyle(Color.warn) }
+                                    Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft).padding(.top, 2)
                                 }
-                            }.padding(12).background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
-                        }.buttonStyle(.plain)
+                            }
+                            .padding(12)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .mtGreenRow(index: idx, showTop: false, showBottom: idx < shown.count - 1 || hasMore)
                     }
-                    if d.rows.isEmpty { Panel { Text("Không có khách khớp bộ lọc.").font(.system(size: 12)).foregroundStyle(Color.inkSoft) } }
+                    if shown.isEmpty && !hasMore { Text("Không có khách khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft).padding(16) }
+                    if hasMore {
+                        Button { Task { await load(next: true) } } label: {
+                            Text(loadingMore ? "Đang tải thêm…" : "Tải thêm")
+                                .mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.accent)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(loadingMore)
+                    }
                 }
+                .cardSurface(radius: MT.rCard)
             } else if error == nil { Skeleton(height: 70); Skeleton(height: 80); SkeletonGrid(tiles: 4) }
         }
-        .task(id: "\(assigned)|\(sort)|\(minDays)|\(prio)") { await load() }
-        .pullToReload { await load() }
+        .onChange(of: q) { _, v in
+            searchRunner.run(after: v.isEmpty ? .zero : SearchRunner.pause) { await load(next: false) }
+        }
+        .task(id: "\(assigned)|\(sort)|\(minDays)|\(posIds.joined())") { await load(next: false) }
+        .pullToReload { await load(next: false) }
     }
     private func label(_ r: API.CareRow) -> String { guard let d = r.daysSinceNote else { return "Cần chăm sóc" }; return d > 20 ? "Cần chăm sóc" : d > 7 ? "Có nguy cơ rời" : r.succeedOrders > 0 ? "Ổn định" : "Tiềm năng" }
     private func tone(_ r: API.CareRow) -> Tone { guard let d = r.daysSinceNote else { return .red }; return d > 20 ? .red : d > 7 ? .orange : r.succeedOrders > 0 ? .green : .blue }
     private func tint(_ r: API.CareRow) -> Color { tone(r).color }
-    @MainActor private func load() async {
+    @MainActor private func load(next: Bool) async {
+        if next { loadingMore = true }
+        defer { if next { loadingMore = false } }
+        let targetPage = next ? page + 1 : 1
+        let cleanQ = SearchText.clean(q)
         do {
-            var d = try await API.care(assigned: assigned, sort: sort, minDays: minDays, q: q, page: 1)
-            if prio == "never" { d = API.Care(total: Double(d.rows.filter { $0.lastNoteAt == nil }.count), summary: d.summary, staff: d.staff, rows: d.rows.filter { $0.lastNoteAt == nil }) }
-            if prio == "today" { d = API.Care(total: Double(d.rows.filter { ($0.daysSinceNote ?? 99) < 1 }.count), summary: d.summary, staff: d.staff, rows: d.rows.filter { ($0.daysSinceNote ?? 99) < 1 }) }
-            data = d; error = nil
-        } catch { if let text = LoadError.text(error) { self.error = text } }
+            let d = try await API.care(assigned: assigned, sort: sort, minDays: minDays, q: cleanQ, page: targetPage, posIds: posIds)
+            guard !Task.isCancelled else { return }
+            if next {
+                let existing = Set(rawRows.map(\.id))
+                rawRows += d.rows.filter { !existing.contains($0.id) }
+            } else {
+                rawRows = d.rows
+            }
+            data = d
+            page = targetPage
+            hasMore = !d.rows.isEmpty && rawRows.count < Int(d.total)
+            error = nil
+        } catch {
+            if let text = LoadError.text(error) { self.error = text }
+        }
     }
 }
 
@@ -370,7 +656,7 @@ struct PrioTile: View {
     let label: String; let n: Double; let tint: Color; let on: Bool; let tap: () -> Void
     var body: some View {
         Button(action: tap) {
-            VStack(spacing: 3) { Text(label).font(.system(size: 9, weight: .semibold)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.7); Text(Fmt.int(n)).font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(tint).rolling(Fmt.int(n)) }
+            VStack(spacing: 3) { Text(label).mtFont(.caption).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.7); Text(Fmt.int(n)).font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(tint).rolling(Fmt.int(n)) }
                 .frame(maxWidth: .infinity).padding(.vertical, 10).background(tint.opacity(on ? 0.25 : 0.11), in: .rect(cornerRadius: 10))
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? tint : .clear, lineWidth: 1.5))
         }.buttonStyle(.plain)
@@ -380,7 +666,15 @@ struct PrioTile: View {
 // MARK: Mua lại & Upsell (ảnh 2.3)
 
 struct RepurchaseView: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     var embedded = false
+    @Environment(AppNav.self) private var nav: AppNav?
+    @State private var ownPos = NavMemory.pos
+    private var posBinding: Binding<String> {
+        Binding(get: { nav?.pos ?? ownPos }, set: { if let nav { nav.pos = $0 } else { ownPos = $0 } })
+    }
+    /// R-POS: POS chung đang chọn (pill lọc); chọn POS nào chỉ tính POS đó.
+    private var posIds: [String] { let p = posBinding.wrappedValue; return p.isEmpty ? [] : [p] }
     @State private var period: Period = .d30
     @State private var data: API.Repurchase?
     @State private var prev: API.Repurchase?
@@ -389,83 +683,93 @@ struct RepurchaseView: View {
     var body: some View {
         Embed(embedded: embedded, title: "Mua lại & Upsell") {
             PageTitle(title: "Mua lại & Upsell", subtitle: "Khai thác giá trị thật. Đồng hành lâu dài.", icon: "chart.bar.fill")
-            Segmented(selection: $period, options: [(.d30, "30 ngày"), (.d60, "60 ngày"), (.d90, "90 ngày")])
+            HStack {
+                PosChipRow(selection: posBinding, allLabel: "Mọi POS")
+                Spacer()
+            }
+            MTSegmentedControl(selection: $period, options: [(.d30, "30 ngày"), (.d60, "60 ngày"), (.d90, "90 ngày")])
             if let error, data == nil { StateView(error: error) { await load() } }
             if let d = data {
                 HStack(spacing: 10) {
                     KpiCard(icon: "ic_m_upsell", tint: .good, label: "Khách mua lại", value: Fmt.int(d.summary.repurchase.customers), delta: Fmt.delta(d.summary.repurchase.customers, prev?.summary.repurchase.customers), note: "So với kỳ trước")
-                    KpiCard(icon: "ic_m_revenue", tint: .teal, label: "Doanh thu từ khách cũ", value: Fmt.vnd(d.summary.repurchase.net), delta: Fmt.delta(d.summary.repurchase.net, prev?.summary.repurchase.net))
+                    KpiCard(icon: "ic_m_revenue", tint: Palette.teal, label: "Doanh thu từ khách cũ", value: hideMoney ? "••• tr ₫" : Fmt.vnd(d.summary.repurchase.net), delta: hideMoney ? nil : Fmt.delta(d.summary.repurchase.net, prev?.summary.repurchase.net), money: d.summary.repurchase.net)
                 }
                 Panel {
-                    HStack { Text("Phễu cơ hội mua lại").font(.system(size: 15, weight: .bold)); Spacer(); Hint(text: "Trọn đời") }
+                    HStack { Text("Phễu cơ hội mua lại").mtFont(.cardHeader); Spacer(); Hint(text: "Trọn đời") }
                     let f = d.funnel
                     FunnelLine(label: "Tổng khách đã mua", n: f.once, of: f.once, tint: .good)
                     FunnelLine(label: "Mua từ 2 lần", n: f.twice, of: f.once, tint: .good)
                     FunnelLine(label: "Mua từ 3 lần", n: f.thrice, of: f.once, tint: .good)
-                    FunnelLine(label: "Mua lại trong kỳ", n: d.summary.repurchase.customers, of: f.once, tint: .brand)
+                    Divider().padding(.vertical, 4)
+                    HStack {
+                        Text("Hoạt động trong kỳ (\(period.title))").mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.muted)
+                        Spacer()
+                    }
+                    FunnelLine(label: "Mua lại trong kỳ", n: d.summary.repurchase.customers, of: max(1, f.once), tint: .brand)
                 }
                 if !d.byTag.isEmpty {
-                    HStack { Text("Sản phẩm mua lại nhiều").font(.system(size: 15, weight: .bold)); Spacer(); Hint(text: "Theo thẻ trên đơn") }
+                    HStack { Text("Sản phẩm mua lại nhiều").mtFont(.cardHeader); Spacer(); Hint(text: "Theo thẻ trên đơn") }
                     HStack(spacing: 10) {
                         ForEach(d.byTag.sorted { $0.resaleOrders > $1.resaleOrders }.prefix(2), id: \.tag) { t in
                             Panel(padding: 12) {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Image(systemName: "leaf.fill").font(.system(size: 14)).foregroundStyle(Color.good).frame(width: 30, height: 30).background(Color.brandSoft, in: .rect(cornerRadius: 8))
-                                    Text(t.tag).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.ink).lineLimit(1)
-                                    Text("\(Fmt.int(t.resaleOrders)) đơn mua lại / \(Fmt.int(t.orders))").font(.system(size: 10)).foregroundStyle(Color.inkSoft)
+                                    Image(systemName: "leaf.fill").mtFont(.cardHeader).foregroundStyle(Color.good).frame(width: 30, height: 30).background(Color.brandSoft, in: .rect(cornerRadius: 8))
+                                    Text(t.tag).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1)
+                                    Text("\(Fmt.int(t.resaleOrders)) đơn mua lại / \(Fmt.int(t.orders))").mtFont(.caption).foregroundStyle(Color.inkSoft)
                                     Tag(text: "Tỷ lệ mua lại \(Fmt.pct(t.resaleRate))", tone: .green)
                                 }
                             }
                         }
                     }
                 }
-                HStack { Text("Theo nhân viên").font(.system(size: 15, weight: .bold)); Spacer(); if !sellerId.isEmpty { Button("Bỏ lọc") { sellerId = "" }.font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.brand) } }
+                HStack { Text("Theo nhân viên").mtFont(.cardHeader); Spacer(); if !sellerId.isEmpty { Button("Bỏ lọc") { sellerId = "" }.mtFont(.caption).foregroundStyle(Color.brand) } }
                 VStack(spacing: 0) {
-                    let list = Array(d.byEmployee.prefix(8))
+                    let list = Array(d.byEmployee.filter { !isSystemStaffAccount($0.name) }.prefix(8))
                     ForEach(Array(list.enumerated()), id: \.element.id) { i, e in
                         Button { sellerId = sellerId == e.sellerId ? "" : e.sellerId } label: {
                             HStack(spacing: 10) {
-                                Medal(rank: i + 1); Avatar(name: e.name, size: 32)
-                                Text(e.name).font(.system(size: 13, weight: sellerId == e.sellerId ? .bold : .medium)).foregroundStyle(sellerId == e.sellerId ? Color.brand : Color.ink).lineLimit(1)
-                                Spacer(); Text("\(Fmt.int(e.repurchase.orders)) đơn · \(Fmt.shortMoney(e.repurchase.net))").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.inkSoft).monospacedDigit()
+                                Avatar(name: e.name, size: 32)
+                                MTPersonNameCell(rawName: e.name, rankBadge: i < 3 ? i + 1 : nil, fontSize: 13.5)
+                                Text("\(Fmt.int(e.repurchase.orders)) đơn · \(hideMoney ? "•••" : Fmt.shortMoney(e.repurchase.net))").mtFont(.caption).foregroundStyle(Color.inkSoft).monospacedDigit()
                             }.padding(10).contentShape(.rect)
-                        }.buttonStyle(.plain)
-                        if i < list.count - 1 { Divider().padding(.leading, 40) }
+                        }
+                        .buttonStyle(.plain)
+                        .mtGreenRow(index: i, showTop: false, showBottom: i < list.count - 1)
                     }
-                }.background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
-                HStack { Text("Khách vừa mua lại").font(.system(size: 15, weight: .bold)); Spacer(); Hint(text: "\(d.recent.count) đơn") }
+                }.cardSurface(radius: MT.rCard)
+                HStack { Text("Khách vừa mua lại").mtFont(.cardHeader); Spacer(); Hint(text: "\(d.recent.count) đơn") }
                 VStack(spacing: 10) {
                     ForEach(Array(d.recent.prefix(15).enumerated()), id: \.offset) { _, r in
                         Panel(padding: 12) {
                             HStack(spacing: 10) {
-                                Avatar(name: r.phone, size: 38, tint: .blue)
+                                Avatar(name: "KH", size: 38, tint: Palette.info)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    HStack { Text(r.phone).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink); Spacer(); Text(Fmt.vnd(r.net)).font(.system(size: 12, weight: .bold)).foregroundStyle(Color.good) }
-                                    HStack(spacing: 4) { PosLabel(id: r.posId, name: r.posName); Text("· \(r.sellerName)").lineLimit(1) }.font(.system(size: 10)).foregroundStyle(Color.inkSoft)
-                                    Text("Upsell lần \(r.level) · đơn thứ \(Int(r.prior) + 1) · \(Fmt.day(r.createdAt))\(r.tags.isEmpty ? "" : " · " + r.tags.prefix(2).joined(separator: ", "))").font(.system(size: 10)).foregroundStyle(Color.inkSoft).lineLimit(1)
+                                    HStack { Text(Fmt.maskedPhone(r.phone)).mtFont(.body).foregroundStyle(Color.ink); Spacer(); CompactMoneyText(amount: r.net, withCurrency: true).mtFont(.body).foregroundStyle(Color.good) }
+                                    HStack(spacing: 4) { PosLabel(id: r.posId, name: r.posName); Text("· \(r.sellerName)").lineLimit(1) }.mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                    Text("Upsell lần \(r.level) · đơn thứ \(Int(r.prior) + 1) · \(Fmt.day(r.createdAt))\(r.tags.isEmpty ? "" : " · " + r.tags.prefix(2).joined(separator: ", "))").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
                                 }
                             }
                             HStack(spacing: 8) {
-                                if let u = URL(string: "tel:\(r.phone)") { Link(destination: u) { ActionPill(icon: "phone.fill", text: "Gọi ngay", tint: .good) } }
-                                if let u = URL(string: "sms:\(r.phone)") { Link(destination: u) { ActionPill(icon: "message.fill", text: "Nhắn tin", tint: .brand) } }
-                                NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone)) { ActionPill(icon: "person.text.rectangle", text: "Hồ sơ", tint: .purple) }.buttonStyle(.plain)
+                                if let u = cskhPhoneURL(scheme: "tel", r.phone) { Link(destination: u) { ActionPill(icon: "phone.fill", text: "Gọi ngay", tint: .good) } }
+                                if let u = cskhPhoneURL(scheme: "sms", r.phone) { Link(destination: u) { ActionPill(icon: "message.fill", text: "Nhắn tin", tint: Palette.accent) } }
+                                NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone)) { ActionPill(icon: "person.text.rectangle", text: "Hồ sơ", tint: Palette.mtRolePurpleInk) }.buttonStyle(.plain)
                             }.padding(.top, 8)
                         }
                     }
                 }
             } else if error == nil { SkeletonGrid(tiles: 2); Skeleton(height: 150) }
         }
-        .task(id: "\(period.key)|\(sellerId)") { await load() }
+        .task(id: "\(period.key)|\(sellerId)|\(posIds.joined())") { await load() }
         .pullToReload { await load() }
     }
     /// Kỳ này và kỳ trước tải cùng lúc.
     @MainActor private func load() async {
-        let cur = period.range, pre = period.previous, sid = sellerId
+        let cur = period.range, pre = period.previous, sid = sellerId, ids = posIds
         let trace = LoadTrace("mua-lai", requests: 2)
-        async let pReq = attempt(true, trace) { try await API.repurchase(start: pre.0, end: pre.1, sellerId: sid) }
+        async let pReq = attempt(true, trace) { try await API.repurchase(start: pre.0, end: pre.1, sellerId: sid, posIds: ids) }
         var ok = false
         do {
-            data = try await trace.run { try await API.repurchase(start: cur.0, end: cur.1, sellerId: sid) }
+            data = try await trace.run { try await API.repurchase(start: cur.0, end: cur.1, sellerId: sid, posIds: ids) }
             error = nil; ok = true
         } catch {
             if let text = LoadError.text(error) { self.error = text }
@@ -479,7 +783,7 @@ struct RepurchaseView: View {
 struct ActionPill: View {
     let icon: String; let text: String; let tint: Color
     var body: some View {
-        HStack(spacing: 5) { Image(systemName: icon).font(.system(size: 10, weight: .semibold)); Text(text).font(.system(size: 11, weight: .semibold)) }
+        HStack(spacing: 5) { Image(systemName: icon).mtFont(.caption); Text(text).mtFont(.caption) }
             .foregroundStyle(tint).frame(maxWidth: .infinity).padding(.vertical, 8).overlay(RoundedRectangle(cornerRadius: 9).stroke(tint.opacity(0.5)))
     }
 }
@@ -488,56 +792,122 @@ struct ActionPill: View {
 
 struct DormantView: View {
     var embedded = false
+    @Environment(AppNav.self) private var nav: AppNav?
+    @State private var ownPos = NavMemory.pos
+    private var posBinding: Binding<String> {
+        Binding(get: { nav?.pos ?? ownPos }, set: { if let nav { nav.pos = $0 } else { ownPos = $0 } })
+    }
+    /// R-POS: POS chung đang chọn (pill lọc); chọn POS nào chỉ tính POS đó.
+    private var posIds: [String] { let p = posBinding.wrappedValue; return p.isEmpty ? [] : [p] }
     @State private var days = 30
+    @State private var sort = "dormant"
     @State private var q = ""
     @State private var data: API.CustomerPage?
     @State private var rows: [API.CustomerRow] = []
+    @State private var loadingMore = false
     @State private var error: String?
+    @State private var searchRunner = SearchRunner()
     private var segment: String { days == 30 ? "potential" : days == 60 ? "risk" : "dormant" }
     var body: some View {
         Embed(embedded: embedded, title: "Khách lâu chưa mua") {
-            PageTitle(title: "Khách lâu chưa mua", subtitle: "Gọi lại đúng lúc, giữ khách ở lại.", icon: "moon.zzz.fill", trailing: AnyView(Menu { Button("Lâu chưa mua nhất") { }; Button("Mua nhiều tiền") { } } label: { Image(systemName: "line.3.horizontal.decrease").font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.ink) }))
-            Segmented(selection: $days, options: [(30, "30 ngày"), (60, "60 ngày"), (90, "90 ngày")])
+            PageTitle(
+                title: "Khách lâu chưa mua",
+                subtitle: "Gọi lại đúng lúc, giữ khách ở lại.",
+                icon: "moon.zzz.fill",
+                trailing: AnyView(
+                    Menu {
+                        Button { sort = "dormant" } label: {
+                            if sort == "dormant" { Label("Lâu chưa mua nhất", systemImage: "checkmark") } else { Text("Lâu chưa mua nhất") }
+                        }
+                        Button { sort = "spend" } label: {
+                            if sort == "spend" { Label("Mua nhiều tiền", systemImage: "checkmark") } else { Text("Mua nhiều tiền") }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "arrow.up.arrow.down")
+                            Text(sort == "spend" ? "Chi tiêu" : "Lâu nhất")
+                        }
+                        .mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.ink)
+                        .padding(.horizontal, 10).padding(.vertical, 7)
+                        .background(Palette.card, in: .capsule)
+                        .overlay { Capsule().strokeBorder(Palette.line, lineWidth: 1) }
+                    }
+                )
+            )
+            HStack {
+                PosChipRow(selection: posBinding, allLabel: "Mọi POS")
+                Spacer()
+            }
+            MTSegmentedControl(selection: $days, options: [(30, "30 ngày"), (60, "60 ngày"), (90, "90 ngày")])
             if let error, rows.isEmpty { StateView(error: error) { await load(next: false) } }
             if let d = data {
                 HStack(spacing: 12) {
                     Image(systemName: "bell.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.bad, in: .circle)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(days == 30 ? "Mua 1 lần, 31–90 ngày chưa quay lại" : days == 60 ? "Từng mua ≥2 lần, quá 60 ngày chưa mua" : "Ngủ đông: quá 90 ngày chưa mua").font(.system(size: 10)).foregroundStyle(Color.inkSoft)
-                        HStack(alignment: .firstTextBaseline, spacing: 4) { Text(Fmt.int(d.total)).font(.system(size: 22, weight: .bold, design: .rounded)).foregroundStyle(Color.ink).rolling(Fmt.int(d.total)); Text("khách hàng").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink) }
-                        Text("cần liên hệ lại").font(.system(size: 11)).foregroundStyle(Color.inkSoft)
+                        Text(days == 30 ? "Mua 1 lần, 31–90 ngày chưa quay lại" : days == 60 ? "Từng mua ≥2 lần, quá 60 ngày chưa mua" : "Ngủ đông: quá 90 ngày chưa mua").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                        HStack(alignment: .firstTextBaseline, spacing: 4) { Text(Fmt.int(d.total)).mtFont(.heroNumber).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(Color.ink).rolling(Fmt.int(d.total)); Text("khách hàng").mtFont(.body).foregroundStyle(Color.ink) }
+                        Text("cần liên hệ lại").mtFont(.caption).foregroundStyle(Color.inkSoft)
                     }
-                    Spacer(); Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.bad)
-                }.padding(12).background(Color.bad.opacity(0.08), in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.bad.opacity(0.2)))
-                HStack(spacing: 8) { Image(systemName: "magnifyingglass").foregroundStyle(Color.inkSoft); TextField("Tìm theo tên hoặc SĐT", text: $q).font(.system(size: 13)).onSubmit { Task { await load(next: false) } } }
-                    .padding(.horizontal, 12).padding(.vertical, 10).background(Color.card, in: .rect(cornerRadius: 10)).overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.black.opacity(0.08)))
+                    Spacer()
+                }.padding(12).background(Color.bad.opacity(0.08), in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.bad.opacity(0.2)))
+                SearchField(prompt: "Tìm theo tên hoặc SĐT", text: $q) {
+                    searchRunner.cancelPending()
+                    Task { await load(next: false) }
+                }
                 SectionHead(title: "Khách hàng ưu tiên liên hệ (\(days) ngày)", action: "\(Fmt.int(d.total)) khách")
-                VStack(spacing: 10) {
-                    ForEach(rows) { r in
+                VStack(spacing: 0) {
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { idx, r in
                         NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone)) {
                             HStack(spacing: 10) {
-                                Avatar(name: r.name ?? r.phone, size: 40, tint: .blue)
+                                Avatar(name: (r.name?.isEmpty == false) ? r.name! : "KH", size: 40, tint: Palette.info)
                                 VStack(alignment: .leading, spacing: 3) {
-                                    HStack(spacing: 6) { Text(r.name ?? r.phone).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink).lineLimit(1); Tag(text: r.successNet >= 2_000_000 ? "Ưu tiên cao" : r.successNet >= 700_000 ? "Ưu tiên trung bình" : "Ưu tiên thấp", tone: r.successNet >= 2_000_000 ? .red : r.successNet >= 700_000 ? .orange : .green) }
-                                    Text("\(Fmt.int(r.daysSinceSuccess ?? 0)) ngày chưa mua").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.bad)
-                                    HStack(spacing: 4) { Text("\(r.phone) ·"); PosLabel(id: r.posId, name: r.posName); if let s = r.sellerName { Text("· \(s)").lineLimit(1) } }.font(.system(size: 10)).foregroundStyle(Color.inkSoft)
+                                    HStack(spacing: 6) { Text(r.name ?? Fmt.maskedPhone(r.phone)).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1); Tag(text: r.successNet >= 2_000_000 ? "Ưu tiên cao" : r.successNet >= 700_000 ? "Ưu tiên trung bình" : "Ưu tiên thấp", tone: r.successNet >= 2_000_000 ? .red : r.successNet >= 700_000 ? .orange : .green) }
+                                    Text("\(Fmt.int(r.daysSinceSuccess ?? 0)) ngày chưa mua").mtFont(.caption).foregroundStyle(Color.bad)
+                                    HStack(spacing: 4) { Text("\(Fmt.maskedPhone(r.phone)) ·"); PosLabel(id: r.posId, name: r.posName); if let s = r.sellerName { Text("· \(s)").lineLimit(1) } }.mtFont(.caption).foregroundStyle(Color.inkSoft)
                                 }
                                 Spacer()
-                                if let u = URL(string: "tel:\(r.phone)") { IconButton(icon: "phone.fill", tint: .good, url: u) }
-                            }.padding(12).background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
-                        }.buttonStyle(.plain)
+                                if let u = cskhPhoneURL(r.phone) { IconButton(icon: "phone.fill", tint: .good, url: u) }
+                            }
+                            .padding(12)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .mtGreenRow(index: idx, showTop: false, showBottom: idx < rows.count - 1 || d.hasMore)
                     }
-                    if d.hasMore { Button { Task { await load(next: true) } } label: { Text("Xem thêm").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.brand).frame(maxWidth: .infinity).padding(10) } }
+                    if rows.isEmpty { Text("Không có khách khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft).padding(16) }
+                    if d.hasMore {
+                        Button { Task { await load(next: true) } } label: {
+                            Text(loadingMore ? "Đang tải thêm…" : "Tải thêm")
+                                .mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.accent)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(loadingMore)
+                    }
                 }
+                .cardSurface(radius: MT.rCard)
             } else if error == nil { Skeleton(height: 80); Skeleton(height: 200) }
         }
-        .task(id: days) { await load(next: false) }
+        .onChange(of: q) { _, v in
+            searchRunner.run(after: v.isEmpty ? .zero : SearchRunner.pause) { await load(next: false) }
+        }
+        .task(id: "\(days)|\(sort)|\(posIds.joined())") { await load(next: false) }
         .pullToReload { await load(next: false) }
     }
     @MainActor private func load(next: Bool) async {
+        if next { loadingMore = true }
+        defer { if next { loadingMore = false } }
+        let targetPage = next ? (data?.page ?? 1) + 1 : 1
         do {
-            let p = try await API.customers(segment: segment, sort: "dormant", q: q, page: next ? (data?.page ?? 0) + 1 : 1)
-            rows = next ? rows + p.customers : p.customers; data = p; error = nil
+            let p = try await API.customers(segment: segment, sort: sort, q: SearchText.clean(q), page: targetPage, posIds: posIds)
+            guard !Task.isCancelled else { return }
+            if next {
+                let existing = Set(rows.map(\.id))
+                rows += p.customers.filter { !existing.contains($0.id) }
+            } else {
+                rows = p.customers
+            }
+            data = p; error = nil
         } catch { if let text = LoadError.text(error) { self.error = text } }
     }
 }
@@ -545,8 +915,16 @@ struct DormantView: View {
 // MARK: KPI CSKH (ảnh 3.2)
 
 struct KpiView: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     var embedded = false
     @Environment(AuthModel.self) private var auth
+    @Environment(AppNav.self) private var nav: AppNav?
+    @State private var ownPos = NavMemory.pos
+    private var posBinding: Binding<String> {
+        Binding(get: { nav?.pos ?? ownPos }, set: { if let nav { nav.pos = $0 } else { ownPos = $0 } })
+    }
+    /// R-POS: POS chung đang chọn (pill lọc); chọn POS nào chỉ tính POS đó.
+    private var posIds: [String] { let p = posBinding.wrappedValue; return p.isEmpty ? [] : [p] }
     @State private var mode = "person"
     @State private var month = String(VNDate.string(.now).prefix(7))
     @State private var targets: API.Targets?
@@ -557,94 +935,131 @@ struct KpiView: View {
     @State private var history: [(String, Double)] = []
     /// Đã hỏi số 6 tháng (có hay không), để không chờ mãi khi không có số.
     @State private var historyLoaded = false
-    /// Chưa có mục tiêu tháng vì tải lỗi: câu lỗi dễ hiểu (LoadError).
+    /// Chưa có mục tiêu hoặc doanh thu thực tế tháng vì tải lỗi: câu lỗi dễ hiểu (LoadError).
     @State private var failText: String?
     @State private var editing: API.Employee?
     private var isOwner: Bool { auth.me?.role == "owner" }
     var body: some View {
         Embed(embedded: embedded, title: "KPI CSKH") {
             PageTitle(title: "KPI CSKH", subtitle: "Mục tiêu rõ, tiến độ rõ.", icon: "target", trailing: AnyView(Menu { Button("Tháng này") { month = String(VNDate.string(.now).prefix(7)) }; Button("Tháng trước") { month = VNDate.shiftMonth(String(VNDate.string(.now).prefix(7)), -1) } } label: { DatePill(text: "Tháng \(Int(month.suffix(2)) ?? 0)/\(month.prefix(4))") }))
-            Segmented(selection: $mode, options: [("person", "Cá nhân"), ("team", "Đội nhóm")])
-            let list = staff.filter { $0.active != false }
+            HStack {
+                PosChipRow(selection: posBinding, allLabel: "Mọi POS")
+                Spacer()
+            }
+            MTSegmentedControl(selection: $mode, options: [("person", "Cá nhân"), ("team", "Đội nhóm")])
+            // R-POS: chỉ người thuộc POS đang chọn (người làm 2 POS hiện ở cả hai), loại tài khoản hệ thống.
+            let list = staff.filter { !isSystemStaffAccount($0.name) && $0.active != false && CskhKpiProgress.inPos($0, posBinding.wrappedValue) }
             let cur = list.first { $0.id == pick }
-            if mode == "person" {
+            if mode == "person", !list.isEmpty {
                 Menu { ForEach(list) { e in Button(e.name) { pick = e.id } } } label: {
                     Panel(padding: 12) {
                         HStack(spacing: 10) {
                             Avatar(name: cur?.name ?? "?", size: 40)
-                            VStack(alignment: .leading, spacing: 2) { Text(cur?.name ?? "Chọn nhân viên").font(.system(size: 14, weight: .bold)).foregroundStyle(Color.ink); Text(cur?.department ?? "Nhân viên CSKH").font(.system(size: 11)).foregroundStyle(Color.inkSoft) }
-                            Spacer(); Text("Đổi nhân viên").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.black.opacity(0.12)))
+                            VStack(alignment: .leading, spacing: 2) { Text(cur?.name ?? "Chọn nhân viên").mtFont(.cardHeader).foregroundStyle(Color.ink); Text(cur?.department ?? "Nhân viên CSKH").mtFont(.caption).foregroundStyle(Color.inkSoft) }
+                            Spacer(); Text("Đổi nhân viên").mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.line))
                         }
                     }
                 }.buttonStyle(.plain)
             }
-            if let t = targets {
+            if let t = targets, let actual, !staff.isEmpty {
+                if let failText { StateView(error: failText, compact: true) { await load() } }
                 let goals = Dictionary(uniqueKeysWithValues: t.items.filter { $0.scope == "employee" }.map { ($0.refId, $0) })
                 let ids = mode == "person" ? [pick] : list.map(\.id)
                 let goalRev = ids.reduce(0.0) { $0 + (goals[$1]?.revenue ?? 0) }, goalOrders = ids.reduce(0.0) { $0 + (goals[$1]?.closedOrders ?? 0) }
-                let by = Dictionary(uniqueKeysWithValues: (actual?.current.byEmployee ?? []).map { ($0.sellerId, $0) })
+                let by = Dictionary(uniqueKeysWithValues: (actual.current.byEmployee ?? []).map { ($0.sellerId, $0) })
                 let actRev = ids.reduce(0.0) { $0 + (by[$1]?.closedNet ?? 0) }, actOrders = ids.reduce(0.0) { $0 + (by[$1]?.closedOrders ?? 0) }
                 let cs = mode == "person" ? care?.staff.first { $0.id == pick } : nil
                 let assigned = cs?.assigned ?? care?.summary.total ?? 0, noted = assigned - (cs?.neverNoted ?? care?.summary.neverNoted ?? 0)
+                Panel {
+                    MTMetricHeroCard(label: "Tiến độ KPI doanh số tháng", value: "\(Fmt.shortMoney(actRev)) / \(goalRev > 0 ? Fmt.shortMoney(goalRev) : "—")",
+                                     scope: "\(Fmt.monthLabel(month)) · CSKH · \(mode == "person" ? (cur?.name ?? "Chưa chọn nhân viên") : "Cả đội")", isPrivacyMasked: hideMoney)
+                    Text(Fmt.pct0(goalRev > 0 ? actRev / goalRev * 100 : nil)).mtFont(.cardMetric)
+                    if goalRev > 0 { Bar(value: actRev / goalRev, tint: Palette.cskh, height: 8) }
+                }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     KpiRing(label: "Khách cần chăm sóc", value: Fmt.int(assigned), sub: "đang được phân công", ring: nil, icon: "person.2.fill")
                     KpiRing(label: "Đã chăm sóc", value: Fmt.int(noted), sub: Fmt.pct0(assigned > 0 ? noted / assigned * 100 : nil) + " đã ghi chú", ring: assigned > 0 ? noted / assigned : 0, icon: nil)
                     KpiRing(label: "Đơn chốt", value: Fmt.int(actOrders), sub: goalOrders > 0 ? Fmt.pct0(actOrders / goalOrders * 100) + " đạt mục tiêu" : "chưa đặt mục tiêu", ring: goalOrders > 0 ? actOrders / goalOrders : 0, icon: nil)
-                    KpiRing(label: "Doanh thu từ KH CSKH", value: Fmt.short(actRev), sub: goalRev > 0 ? Fmt.pct0(actRev / goalRev * 100) + " đạt mục tiêu" : "chưa đặt mục tiêu", ring: goalRev > 0 ? actRev / goalRev : 0, icon: nil)
+                    KpiRing(label: "Doanh thu từ KH CSKH", value: hideMoney ? "••• tr ₫" : Fmt.shortMoney(actRev), sub: goalRev > 0 ? Fmt.pct0(actRev / goalRev * 100) + " đạt mục tiêu" : "chưa đặt mục tiêu", ring: goalRev > 0 ? actRev / goalRev : 0, icon: nil)
                 }
                 Panel {
-                    HStack { Text("Mục tiêu tháng").font(.system(size: 14, weight: .bold)); Hint(text: mode == "person" ? "Cá nhân" : "Cả đội"); Spacer(); if isOwner && mode == "person", let cur { Button { editing = cur } label: { HStack(spacing: 4) { Image(systemName: "pencil"); Text("Sửa") }.font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 6).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.black.opacity(0.12))) } } }
+                    HStack { Text("Mục tiêu tháng").mtFont(.cardHeader); Hint(text: mode == "person" ? "Cá nhân" : "Cả đội"); Spacer(); if isOwner && mode == "person", let cur { Button { editing = cur } label: { HStack(spacing: 4) { Image(systemName: "pencil"); Text("Sửa") }.mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 6).overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.line)) } } }
                     GoalRow(label: "Số khách cần chăm sóc", value: Fmt.int(assigned))
                     GoalRow(label: "Số đơn chốt", value: goalOrders > 0 ? Fmt.int(goalOrders) : "—")
-                    GoalRow(label: "Doanh thu (triệu đồng)", value: goalRev > 0 ? Fmt.int(goalRev / 1e6) : "—")
+                    GoalRow(label: "Doanh thu (triệu đồng)", value: goalRev > 0 ? (hideMoney ? "•••" : Fmt.int(goalRev / 1e6)) : "—")
                 }
                 Panel {
-                    HStack { Text("Hiệu suất 6 tháng gần đây").font(.system(size: 14, weight: .bold)); Spacer(); Hint(text: "Doanh thu đơn chốt") }
-                    if !history.isEmpty { LineChart(points: history, tint: .good, height: 120) }
-                    else if historyLoaded { Text("Chưa có số 6 tháng gần đây.").font(.system(size: 12)).foregroundStyle(Color.inkSoft) }
+                    HStack { Text("Hiệu suất 6 tháng gần đây").mtFont(.cardHeader); Spacer(); Hint(text: "Doanh thu đơn chốt") }
+                    if hideMoney {
+                        Text("Đã ẩn biểu đồ doanh thu.").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                    } else if !history.isEmpty {
+                        Chart(Array(history.enumerated()), id: \.offset) { _, point in
+                            BarMark(x: .value("Tháng", point.0), y: .value("Doanh thu", point.1))
+                                .foregroundStyle(Palette.cskh).cornerRadius(4)
+                        }
+                        .chartYAxis { AxisMarks(position: .leading) { value in
+                            AxisGridLine().foregroundStyle(Palette.line)
+                            AxisValueLabel { if let amount = value.as(Double.self) { Text(Fmt.shortMoney(amount)) } }
+                        } }
+                        .frame(height: 150)
+                    }
+                    else if historyLoaded { Text("Chưa có số 6 tháng gần đây.").mtFont(.body).foregroundStyle(Color.inkSoft) }
                     else { Skeleton(height: 120) }
                 }
                 if mode == "team" {
-                    Text("Theo nhân viên").font(.system(size: 14, weight: .bold))
-                    VStack(spacing: 0) {
-                        ForEach(Array(list.enumerated()), id: \.element.id) { i, e in
-                            let g = goals[e.id]?.revenue ?? 0, a = by[e.id]?.closedNet ?? 0
-                            Button { if isOwner { editing = e } else { pick = e.id; mode = "person" } } label: {
-                                HStack(spacing: 10) {
-                                    Avatar(name: e.name, size: 34)
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        HStack { Text(e.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink).lineLimit(1); Spacer(); Text(Fmt.pct0(g > 0 ? a / g * 100 : nil)).font(.system(size: 13, weight: .bold)).foregroundStyle(g > 0 && a / g >= 1 ? Color.good : g > 0 && a / g >= 0.7 ? Color.warn : g > 0 ? Color.bad : Color.inkSoft) }
-                                        Bar(value: g > 0 ? a / g : 0, tint: .good, height: 5)
-                                        Text("\(Fmt.short(a)) / \(g > 0 ? Fmt.shortMoney(g) : "chưa đặt ₫") · \(Fmt.int(by[e.id]?.closedOrders ?? 0)) đơn").font(.system(size: 10)).foregroundStyle(Color.inkSoft)
-                                    }
-                                }.padding(10).contentShape(.rect)
-                            }.buttonStyle(.plain)
-                            if i < list.count - 1 { Divider().padding(.leading, 54) }
-                        }
-                    }.background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
+                    let kpiItems = list.sorted { (by[$0.id]?.closedNet ?? 0) > (by[$1.id]?.closedNet ?? 0) }.map { e in
+                        PersonKpiItem(
+                            id: e.id,
+                            rawName: e.name,
+                            achieved: by[e.id]?.closedNet ?? 0,
+                            goal: goals[e.id]?.revenue,
+                            orderQuery: OrderQuery(
+                                start: month + "-01",
+                                end: min(VNDate.monthEnd(month), VNDate.string(.now)),
+                                posIds: posIds,
+                                group: "closed",
+                                sellerId: e.id,
+                                basis: "confirmed",
+                                title: "Đơn chốt CSKH · \(e.name)",
+                                team: "cskh"
+                            )
+                        )
+                    }
+                    PersonKpiTableCard(
+                        title: "KPI doanh số theo người",
+                        monthYM: month,
+                        items: kpiItems
+                    )
                 }
             } else if let failText { StateView(error: failText) { await load() } }
             else { SkeletonGrid(tiles: 4) }
         }
         .sheet(item: $editing) { e in TargetEditor(employee: e, current: targets?.items.first { $0.scope == "employee" && $0.refId == e.id }, month: month) { Task { await load() } } }
-        .task(id: "\(month)|\(pick)|\(mode)") { await load() }
+        .task(id: "\(month)|\(pick)|\(mode)|\(posIds.joined())") { await load() }
         .pullToReload { await load() }
     }
     /// Danh sách nhân viên (một lần) rồi mục tiêu, số tháng, khách, số 6 tháng tải cùng lúc.
     @MainActor private func load() async {
-        if staff.isEmpty { staff = (try? await API.employees(team: "cskh")) ?? []; if pick.isEmpty { pick = staff.first { $0.active != false }?.id ?? "" } }
-        let m = month, person = mode == "person", pk = pick
+        var errors: [Error] = []
+        if staff.isEmpty {
+            do { staff = try await API.employees(team: "cskh") }
+            catch { errors.append(error) }
+        }
+        let posId = posBinding.wrappedValue
+        // Người đang chọn không thuộc POS vừa chọn: chuyển sang người đầu tiên của POS đó.
+        let inPos = staff.filter { !isSystemStaffAccount($0.name) && $0.active != false && CskhKpiProgress.inPos($0, posId) }
+        if pick.isEmpty || !inPos.contains(where: { $0.id == pick }) { pick = inPos.first?.id ?? "" }
+        let m = month, person = mode == "person", pk = pick, pids = posIds
         let end = min(VNDate.monthEnd(m), VNDate.string(.now)), start = VNDate.shiftMonth(m, -5) + "-01"
         let ids = (person ? [pk] : []).filter { !$0.isEmpty }
         let trace = LoadTrace("kpi", requests: 4)
         async let tReq = attempt(true, trace) { try await API.targets(month: m) }
-        async let aReq = attempt(true, trace) { try await API.overview(start: m + "-01", end: end, team: "cskh", compare: "none") }
-        async let cReq = attempt(true, trace) { try await API.care(assigned: person ? pk : "", sort: "note_old", minDays: 0, q: "", page: 1) }
-        async let hReq = attempt(true, trace) { try await API.overview(start: start, end: end, groupBy: "month", team: "cskh", compare: "none", employeeIds: ids) }
+        async let aReq = attempt(true, trace) { try await API.overview(start: m + "-01", end: end, posIds: pids, team: "cskh", compare: "none") }
+        async let cReq = attempt(true, trace) { try await API.care(assigned: person ? pk : "", sort: "note_old", minDays: 0, q: "", page: 1, posIds: pids) }
+        async let hReq = attempt(true, trace) { try await API.overview(start: start, end: end, posIds: pids, groupBy: "month", team: "cskh", compare: "none", employeeIds: ids) }
         let (tRes, aRes, cRes, hRes) = await (tReq, aReq, cReq, hReq)
         trace.end(cancelled: Task.isCancelled)
         guard !Task.isCancelled else { return }
-        var errors: [Error] = []
         func value<T>(_ r: Result<T, Error>?) -> T? {
             switch r {
             case .success(let v)?: return v
@@ -652,15 +1067,27 @@ struct KpiView: View {
             case nil: return nil
             }
         }
-        targets = value(tRes)
-        actual = value(aRes)
-        care = value(cRes)
+        if let t = value(tRes) { targets = t } else if targets == nil { targets = nil }
+        if let a = value(aRes) { actual = a } else { actual = nil }
+        if let c = value(cRes) { care = c }
         if let h = value(hRes) {
-            var sums: [String: Double] = [:]; for r in h.current.series ?? [] { sums[r.bucket, default: 0] += r.closedNet }
-            history = sums.keys.sorted().map { ("Th\(Int($0.suffix(2)) ?? 0)", sums[$0]!) }
+            var sums: [String: Double] = [:]
+            for r in h.current.series ?? [] {
+                let ymKey = String(r.bucket.prefix(7))
+                sums[ymKey, default: 0] += r.closedNet
+            }
+            let months6 = (-5...0).map { VNDate.shiftMonth(m, $0) }
+            history = months6.map { ymKey in
+                ("Th\(Int(ymKey.suffix(2)) ?? 0)", sums[ymKey] ?? 0)
+            }
         }
         historyLoaded = true
-        failText = targets == nil ? (errors.compactMap { LoadError.text($0) }.first ?? "Không tải được") : nil
+        let firstErr = errors.compactMap { LoadError.text($0) }.first
+        if targets == nil || actual == nil || staff.isEmpty {
+            failText = firstErr ?? "Không tải được số liệu KPI"
+        } else {
+            failText = firstErr
+        }
     }
 }
 
@@ -670,9 +1097,9 @@ struct KpiRing: View {
         Panel(padding: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(label).font(.system(size: 10)).foregroundStyle(Color.inkSoft).lineLimit(1)
-                    Text(value).font(.system(size: 20, weight: .bold, design: .rounded)).foregroundStyle(Color.ink).rolling(value)
-                    Text(sub).font(.system(size: 9)).foregroundStyle(Color.good).lineLimit(1)
+                    Text(label).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
+                    Text(value).mtFont(.heroNumber).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(Color.ink).rolling(value)
+                    Text(sub).mtFont(.caption).foregroundStyle(Color.good).lineLimit(1)
                 }
                 Spacer()
                 if let ring { Ring(value: ring, size: 44, line: 5, tint: ring >= 1 ? .good : ring >= 0.7 ? .good : .warn, label: "") }
@@ -684,229 +1111,902 @@ struct KpiRing: View {
 struct GoalRow: View {
     let label: String; let value: String
     var body: some View {
-        HStack { Text(label).font(.system(size: 12)).foregroundStyle(Color.ink); Spacer(); Text(value).font(.system(size: 12, weight: .bold)).monospacedDigit().padding(.horizontal, 12).padding(.vertical, 6).frame(minWidth: 80).background(Color.card, in: .rect(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.black.opacity(0.12))) }
+        HStack { Text(label).mtFont(.body).foregroundStyle(Color.ink); Spacer(); Text(value).mtFont(.body).monospacedDigit().padding(.horizontal, 12).padding(.vertical, 6).frame(minWidth: 80).background(Color.card, in: .rect(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.line)) }
     }
 }
 
-// MARK: So sánh nhân viên (như web)
+// MARK: Trang Phòng Sale & So sánh nhân viên (V3.0 — Progressive Disclosure + Tiến độ KPI 4 cấp màu)
 
 struct CompareView: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
+    /// full / summary: Trang đích chuẩn V3 của Phòng Sale (hoặc CSKH); table: bảng gọn "Từng nhân viên".
+    enum Mode { case full, summary, table }
+    private enum DrillSheet: String, Identifiable {
+        case ranking, productGroups
+        var id: String { rawValue }
+    }
+
     var team = "all"; var embedded = false
+    var mode: Mode = .full
+    /// Nội dung chèn ngay dưới thanh chọn khung thời gian (trang Sale: segmented Nhân viên / Data / Trong ca).
+    var header: AnyView? = nil
     @Environment(AuthModel.self) private var auth
     @Environment(AppNav.self) private var nav: AppNav?
     @State private var teamError: String?
     @State private var generation = UUID()
     private var applied: HrUnit? { HrUnit.applies(nav?.hrUnit, to: effTeam) }
+    private var pos: String { nav?.pos ?? ownPos }
+    private var posBinding: Binding<String> {
+        Binding(get: { nav?.pos ?? ownPos }, set: { ownPos = $0; nav?.pos = $0 })
+    }
+    private var period: Period { nav?.period ?? ownPeriod }
+    private var periodBinding: Binding<Period> {
+        Binding(get: { nav?.period ?? ownPeriod }, set: { ownPeriod = $0; nav?.period = $0 })
+    }
     private var loadKey: String { "\(period.key)|\(effTeam)|\(pos)|\(product)|\(applied?.id ?? "")" }
     @State private var teamPick = "sale"
-    @State private var period: Period
+    @State private var ownPeriod: Period
     @State private var sort = "closedNet"
     @State private var dept = ""
-    @State private var pos = ""
+    @State private var ownPos = ""
     @State private var q = ""
     @State private var data: API.Overview?
+    @State private var targets: API.Targets?
+    @State private var dataKey = ""
+    @State private var loading = false
     @State private var error: String?
+    @State private var drillSheet: DrillSheet?
+
+    #if DEBUG
+    private var isTableTour: Bool {
+        ["team", "xnkho"].contains(ProcessInfo.processInfo.environment["MEGATECH_TOUR"] ?? "")
+    }
+    #endif
+
     /// Nhóm đơn của bảng Sale vừa bấm ở Tổng quan ("all" = mọi nhóm).
     private let product: String
     /// period, pos, product: kỳ, POS, nhóm đơn mở sẵn (khi mở từ bảng Sale ở Tổng quan); period nil = kỳ chung (AppNav, kế hoạch 1.4).
-    init(team: String = "all", embedded: Bool = false, period: Period? = nil, pos: String = "", product: String = "all") {
+    init(team: String = "all", embedded: Bool = false, period: Period? = nil, pos: String = "", product: String = "all", mode: Mode = .full, header: AnyView? = nil) {
         self.team = team; self.embedded = embedded
-        _period = State(initialValue: period ?? NavMemory.period)
-        _pos = State(initialValue: pos)
+        _ownPeriod = State(initialValue: period ?? NavMemory.period)
+        _ownPos = State(initialValue: pos)
         self.product = product
+        self.mode = mode; self.header = header
     }
+
     /// Tài khoản chỉ xem một bộ phận: máy chủ ép team về bộ phận đó (lib/access.ts), nên hỏi và ghi nhãn theo bộ phận đó.
     private var myTeam: String { auth.me?.team ?? "all" }
     private var effTeam: String { myTeam != "all" ? myTeam : team == "all" ? teamPick : team }
     /// Kỳ, POS, bộ phận, nhóm đơn của trang (cùng bộ lọc với số đang hiện): chạm một số hay một người mở danh sách đơn đúng bộ lọc này.
     private var filters: OrderFilters { OrderFilters(period: period, pos: pos, team: effTeam, product: product) }
-    private var all: [API.EmployeeRow] { (data?.current.byEmployee ?? []).filter { !$0.sellerId.isEmpty && (dept.isEmpty || $0.department == dept) && (q.isEmpty || ($0.name ?? "").lowercased().contains(q.lowercased())) } }
+    private var baseStaff: [API.EmployeeRow] {
+        (data?.current.byEmployee ?? []).filter {
+            !$0.sellerId.isEmpty
+            && !isSystemStaffAccount($0.name)
+            && !isSystemStaffAccount($0.sellerId)
+        }
+    }
+    private var all: [API.EmployeeRow] {
+        baseStaff.filter {
+            (dept.isEmpty || $0.department == dept)
+            && (q.isEmpty || ($0.name ?? "").lowercased().contains(q.lowercased()))
+        }
+    }
     private var prevBy: [String: API.EmployeeRow] { Dictionary(uniqueKeysWithValues: (data?.compare?.byEmployee ?? []).map { ($0.sellerId, $0) }) }
     private var rows: [API.EmployeeRow] { sort == "closedOrders" ? all.sorted { $0.closedOrders > $1.closedOrders } : sort == "rate" ? all.sorted { ($0.shownRate ?? -1) > ($1.shownRate ?? -1) } : all.sorted { $0.closedNet > $1.closedNet } }
-    private var depts: [String] { Array(Set((data?.current.byEmployee ?? []).compactMap(\.department))).sorted() }
+    private func rankedStaff(high: Bool) -> [API.EmployeeRow] {
+        let qualified = baseStaff.filter { $0.assignedOrders >= 10 }
+        return qualified.sorted {
+            high ? ($0.shownRate ?? -1) > ($1.shownRate ?? -1) : ($0.shownRate ?? 999) < ($1.shownRate ?? 999)
+        }
+    }
+    private var depts: [String] { Array(Set(baseStaff.compactMap(\.department))).sorted() }
     private func median(_ xs: [Double]) -> Double? { let s = xs.sorted(); guard !s.isEmpty else { return nil }; return s.count % 2 == 1 ? s[s.count / 2] : (s[s.count / 2 - 1] + s[s.count / 2]) / 2 }
+    private var deptLabel: String { effTeam == "sale" ? "Sale" : effTeam == "cskh" ? "CSKH" : "Tất cả" }
+
+    private func dailySparkPoints(_ series: [API.SeriesRow]?) -> [Double] {
+        guard let series, !series.isEmpty else { return [] }
+        var byDay: [String: Double] = [:]
+        for r in series {
+            byDay[r.bucket, default: 0] += r.closedNet
+        }
+        return byDay.keys.sorted().compactMap { byDay[$0] }
+    }
+
     var body: some View {
-        Embed(embedded: embedded, title: "So sánh nhân viên") {
-            PageTitle(title: "So sánh nhân viên", subtitle: "Tỷ lệ chốt = \(MetricPrefs.shared.rateShort) · so với kỳ liền trước")
-            PeriodChips(period: $period)
-            if team == "all" && myTeam == "all" { Segmented(selection: $teamPick, options: [("sale", "Sale"), ("cskh", "CSKH"), ("all", "Tất cả")]) }
-            PosChipRow(selection: $pos, label: nil, allLabel: "Tất cả POS")
-            ScopeLine(period: period, pos: pos, product: product)
-            HStack { HrTeamChip(); Spacer() }
-            HrTeamNotice(applies: applied != nil, deptLabel: effTeam == "sale" ? "Sale" : effTeam == "cskh" ? "CSKH" : "Tất cả")
-            if effTeam == "sale", auth.me?.canView("sale-overview") == true {
-                StaffTableBlock(team: "sale", by: "seller", period: period, pos: pos, product: product, hrTeam: applied)
+        Embed(embedded: embedded, title: effTeam == "sale" ? "Phòng Sale" : "So sánh nhân viên") {
+            if mode == .full && !embedded {
+                PageTitle(
+                    title: effTeam == "sale" ? "Phòng Sale" : effTeam == "cskh" ? "Hiệu suất CSKH" : "So sánh nhân viên",
+                    subtitle: "Tỷ lệ chốt = \(MetricPrefs.shared.rateShort) · chấm màu 4 cấp chuẩn Fintech"
+                )
             }
-            HStack(spacing: 8) {
-                Menu { Button("Tất cả bộ phận") { dept = "" }; ForEach(depts, id: \.self) { d in Button(d) { dept = d } } } label: { SelectBox(text: dept.isEmpty ? "Tất cả bộ phận" : dept, icon: "person.2") }
-                HStack(spacing: 6) { Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(Color.inkSoft); TextField("Tìm tên nhân viên", text: $q).font(.system(size: 12)) }.padding(.horizontal, 10).padding(.vertical, 9).background(Color.card, in: .rect(cornerRadius: 9)).overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.black.opacity(0.1)))
+            ScopeFilterPill(period: periodBinding, pos: posBinding, team: true, fixedProduct: product)
+            MTTimeframeBar(period: periodBinding)
+            if let header { header }
+            if mode == .full, team == "all" && myTeam == "all" {
+                Segmented(selection: $teamPick, options: [("sale", "Sale"), ("cskh", "CSKH"), ("all", "Tất cả")])
             }
-            if let teamError { HrTeamErrorView(message: teamError) { nav?.hrUnit = nil } }
-            else if let error, data == nil { StateView(error: error) { await load() } }
-            if data != nil {
-                let list = rows
-                let assigned = list.reduce(0) { $0 + $1.assignedOrders }, closed = list.reduce(0) { $0 + $1.closedOrders }, den = list.reduce(0) { $0 + $1.rateDen }
-                let pAssigned = list.reduce(0.0) { $0 + (prevBy[$1.sellerId]?.assignedOrders ?? 0) }, pClosed = list.reduce(0.0) { $0 + (prevBy[$1.sellerId]?.closedOrders ?? 0) }
-                let qualified = list.filter { $0.assignedOrders >= 10 }
-                let med = median(qualified.compactMap(\.shownRate))
-                let pMed = median(qualified.compactMap { prevBy[$0.sellerId]?.shownRate })
-                let best = qualified.max { ($0.shownRate ?? -1) < ($1.shownRate ?? -1) }
-                // Doanh thu chốt của một bộ phận trong kỳ (cùng số với dòng Sale / CSKH ở Trang chủ và bảng ở Tổng quan; không theo ô tìm,
-                // bộ phận con). "Tất cả" không hiện: số đó gồm cả người bán MKT và đơn chưa gán, không phải doanh thu một bộ phận (anh Vũ 10/10).
-                if let t = data?.current.total, effTeam != "all" {
-                    KpiCard(icon: "ic_m_revenue", tint: .teal, label: "Doanh thu chốt · bộ phận " + (effTeam == "cskh" ? "CSKH" : "Sale"),
-                            value: Fmt.vnd(t.closedNet), delta: Fmt.delta(t.closedNet, data?.compare?.total.closedNet),
-                            note: "\(Fmt.int(t.closedOrders)) đơn chốt" + (product == "all" ? "" : " · nhóm \(Fmt.productGroup(product))"))
-                }
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    KpiCard(icon: "ic_m_staff", tint: .good, label: "Tổng nhân sự", value: Fmt.int(Double(list.count)), note: "Có đơn chia hoặc đơn chốt trong kỳ")
-                    KpiCard(icon: "ic_m_orders", tint: .blue, label: "Tổng đơn chia", value: Fmt.int(assigned), delta: Fmt.delta(assigned, pAssigned), note: "Trung bình \(Fmt.int(assigned / Double(max(1, list.count)))) đơn/người")
-                    NavigationLink(value: Route.orders(OrderQuery.from(filters, group: "closed", basis: "confirmed", title: "Đơn chốt"))) { KpiCard(icon: "ic_m_closed", tint: .good, label: "Tổng đơn chốt", value: Fmt.int(closed), delta: Fmt.delta(closed, pClosed), note: "Tỷ lệ chốt chung \(Fmt.pct(den > 0 ? closed / den * 100 : nil))") }.buttonStyle(.plain)
-                    KpiCard(icon: "ic_m_rate", tint: .purple, label: "Trung vị tỷ lệ chốt", value: Fmt.pct(med), delta: (med != nil && pMed != nil) ? Fmt.points(med! - pMed!) : nil, deltaGood: (med ?? 0) >= (pMed ?? 0), note: "Mục tiêu tham chiếu \(Fmt.pct0(MetricPrefs.shared.goodRate))")
-                }
-                if let b = best {
-                    NavigationLink(value: Route.orders(OrderQuery.closedOrders(of: b, in: filters))) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "trophy.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.good).frame(width: 34, height: 34).background(Color.brandSoft, in: .rect(cornerRadius: 9))
-                            VStack(alignment: .leading, spacing: 2) { Text("NHÂN VIÊN NỔI BẬT").font(.system(size: 9, weight: .bold)).tracking(0.6).foregroundStyle(Color.inkSoft); Text(Fmt.pct(b.shownRate)).font(.system(size: 19, weight: .bold, design: .rounded)).foregroundStyle(Color.ink); Text("\(b.name ?? "") · \(b.rateFrac)").font(.system(size: 11)).foregroundStyle(Color.inkSoft) }
-                            Spacer(); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Color.inkSoft)
-                        }.padding(12).background(Color.card, in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.good.opacity(0.35))).cardShadow()
-                    }.buttonStyle(.plain)
-                }
-                // Hiệu suất đội ngũ
-                Panel {
-                    HStack { Text("Hiệu suất đội ngũ").font(.system(size: 15, weight: .bold)); Spacer(); Hint(text: "Vạch xám: trung vị · vạch xanh: mục tiêu \(Fmt.pct0(MetricPrefs.shared.goodRate))") }
-                    Text("Tỷ lệ chốt (%) của 15 nhân viên cao nhất").font(.system(size: 10)).foregroundStyle(Color.inkSoft)
-                    ForEach(Array(all.sorted { ($0.shownRate ?? -1) > ($1.shownRate ?? -1) }.prefix(15).enumerated()), id: \.element.id) { _, e in
-                        NavigationLink(value: Route.orders(OrderQuery.closedOrders(of: e, in: filters))) {
-                            HStack(spacing: 8) {
-                                Text(e.name ?? "NV").font(.system(size: 11)).foregroundStyle(Color.ink).lineLimit(1).frame(width: 118, alignment: .trailing)
-                                ZStack(alignment: .leading) {
-                                    GeometryReader { g in
-                                        Capsule().fill(Color.black.opacity(0.05))
-                                        Capsule().fill(Fmt.rateTone(e.shownRate)).frame(width: g.size.width * CGFloat(min(1, (e.shownRate ?? 0) / 100)))
-                                        if let m = med { Rectangle().fill(Color.inkSoft).frame(width: 1.5).offset(x: g.size.width * CGFloat(min(1, m / 100))) }
-                                        Rectangle().fill(Color.good.opacity(0.6)).frame(width: 1.5).offset(x: g.size.width * CGFloat(MetricPrefs.shared.goodRate / 100))
-                                    }
-                                }.frame(height: 10)
-                                Text(Fmt.pct(e.shownRate)).font(.system(size: 11, weight: .bold)).monospacedDigit().frame(width: 48, alignment: .trailing)
-                            }.padding(.vertical, 2).contentShape(.rect)
-                        }.buttonStyle(.plain)
-                    }
-                    HStack { Text("0%"); Spacer(); Text("25%"); Spacer(); Text("50%"); Spacer(); Text("75%"); Spacer(); Text("100%") }.font(.system(size: 8)).foregroundStyle(Color.inkSoft).padding(.leading, 126).padding(.trailing, 56)
-                }
-                // Scatter
-                Panel {
-                    HStack { Text("Đơn chia vs. tỷ lệ chốt").font(.system(size: 15, weight: .bold)); Spacer(); Hint(text: "Mỗi chấm một người · cỡ theo doanh thu") }
-                    Scatter(points: all.map { (x: $0.assignedOrders, y: $0.shownRate ?? 0, w: $0.closedNet, name: $0.name ?? "") })
-                    HStack { Text("Chốt tốt, cần thêm data").font(.system(size: 9)); Spacer(); Text("Hiệu suất cao").font(.system(size: 9)) }.foregroundStyle(Color.inkSoft)
-                    HStack { Text("Cần hỗ trợ, ưu tiên coaching").font(.system(size: 9)); Spacer(); Text("Cân bằng data").font(.system(size: 9)) }.foregroundStyle(Color.inkSoft)
-                }
-                // Nổi bật / cần hỗ trợ / cân bằng data
-                let top = qualified.sorted { ($0.shownRate ?? -1) > ($1.shownRate ?? -1) }.prefix(3)
-                let low = qualified.sorted { ($0.shownRate ?? 999) < ($1.shownRate ?? 999) }.prefix(3)
-                let medAssigned = median(all.map(\.assignedOrders)) ?? 0
-                let balance = qualified.filter { ($0.shownRate ?? 0) >= (med ?? 0) && $0.assignedOrders <= medAssigned }.sorted { ($0.shownRate ?? 0) > ($1.shownRate ?? 0) }.prefix(3)
-                RankBlock(title: "Nhân viên nổi bật", sub: "Tỷ lệ cao nhất, ≥ 10 đơn chia", icon: "crown.fill", tone: .good, rows: Array(top), prev: prevBy, filters: filters)
-                RankBlock(title: "Cần hỗ trợ", sub: "Tỷ lệ thấp nhất, ≥ 10 đơn chia", icon: "person.2.fill", tone: .bad, rows: Array(low), prev: prevBy, filters: filters)
-                RankBlock(title: "Cân bằng data", sub: "Chốt tốt nhưng ít data, nên cấp thêm số", icon: "arrow.left.arrow.right", tone: .warn, rows: Array(balance), prev: prevBy, filters: filters)
-                // Bảng chi tiết
-                HStack { Text("So sánh chi tiết nhân viên (\(list.count) người)").font(.system(size: 15, weight: .bold)); Spacer(); ExportButton(view: "compare", filename: "so-sanh-nhan-vien-\(period.range.0)-\(period.range.1)", headers: ["Nhân viên", "Bộ phận", "Đơn chia", "Đơn chốt", "Tỷ lệ chốt", "Doanh thu", "AOV", "Tỷ lệ kỳ trước", "Doanh thu kỳ trước"]) { list.map { [$0.name ?? "", $0.department ?? "", Fmt.int($0.assignedOrders), Fmt.int($0.closedOrders), Fmt.pct($0.shownRate), Fmt.int($0.closedNet), Fmt.int($0.averageOrder ?? 0), Fmt.pct(prevBy[$0.sellerId]?.shownRate), Fmt.int(prevBy[$0.sellerId]?.closedNet ?? 0)] } }; Menu { Button("Theo doanh thu") { sort = "closedNet" }; Button("Theo đơn chốt") { sort = "closedOrders" }; Button("Theo tỷ lệ chốt") { sort = "rate" } } label: { HStack(spacing: 3) { Text(sort == "closedNet" ? "Doanh thu" : sort == "closedOrders" ? "Đơn chốt" : "Tỷ lệ chốt"); Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)) }.font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.ink) } }
-                VStack(spacing: 0) {
-                    ForEach(Array(list.prefix(60).enumerated()), id: \.element.id) { i, e in
-                        let p = prevBy[e.sellerId]
-                        NavigationLink(value: Route.orders(OrderQuery.closedOrders(of: e, in: filters))) {
-                            HStack(spacing: 10) {
-                                Medal(rank: i + 1)
-                                Avatar(name: e.name ?? "?", size: 34)
-                                VStack(alignment: .leading, spacing: 1) { Text(e.name ?? "NV \(e.sellerId.prefix(8))").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink).lineLimit(1); Text("\(e.department ?? "—") · kỳ trước \(Fmt.pct(p?.shownRate)) · \(Fmt.shortMoney(p?.closedNet ?? 0))").font(.system(size: 9)).foregroundStyle(Color.inkSoft).lineLimit(1) }
-                                Spacer()
-                                VStack(alignment: .trailing, spacing: 1) { Text(Fmt.pct(e.shownRate)).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.ink); Text(e.rateFrac).font(.system(size: 9)).foregroundStyle(Color.inkSoft) }.frame(width: 62)
-                                VStack(alignment: .trailing, spacing: 1) { Text(Fmt.short(e.closedNet)).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.ink); Text("AOV \(Fmt.short(e.averageOrder ?? 0))").font(.system(size: 9)).foregroundStyle(Color.inkSoft) }.frame(width: 72)
-                            }.padding(10).contentShape(.rect)
-                        }.buttonStyle(.plain)
-                        if i < min(60, list.count) - 1 { Divider().padding(.leading, 40) }
-                    }
-                }.background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
-                Text("Cách tính: đơn chia = đơn có người bán được gán trong kỳ; đơn chốt theo ngày xác nhận lần đầu; tỷ lệ chốt = \(MetricPrefs.shared.rateShort) (đổi ở Thêm → Cách tính). Nổi bật và cần hỗ trợ chỉ xét người có từ 10 đơn chia.").font(.system(size: 9)).foregroundStyle(Color.inkSoft)
-            } else if error == nil { SkeletonGrid(tiles: 4); Skeleton(height: 220) }
+
+            if mode == .table {
+                tableModeContent
+            } else {
+                landingContent
+            }
+        }
+        .sheet(item: $drillSheet) { sheet in
+            switch sheet {
+            case .ranking:
+                rankingDrillSheet
+            case .productGroups:
+                productGroupsDrillSheet
+            }
         }
         .task(id: loadKey) { await load() }
         .pageReload(embedded: embedded) { await load() }
+        #if DEBUG
+        .onChange(of: DebugTap.shared.tick) { _, _ in
+            guard MktNvTour.active, DebugTap.shared.target == "nv-mo" else { return }
+            // Trang Sale nằm dưới trang "Từng nhân viên": chỉ trang trên cùng mở hồ sơ.
+            if mode != .table, case .dept(_, _, _, _, let pg)? = nav?.deptsPath.last, pg == "staff" { return }
+            let low = rankedStaff(high: false).first
+            let top = rankedStaff(high: true).first
+            guard let e = low ?? top else { MktNvTour.failed = true; return }
+            nav?.deptsPath.append(.staffDetail(.of(e, in: filters, period: period, hrTeam: applied?.id)))
+        }
+        #endif
+    }
+
+    // MARK: Trang Đích Bộ Phận Chuẩn V3 (Hero + KPI Tháng + Top 3 Podium + Drilldown Rows)
+
+    @ViewBuilder private var landingContent: some View {
+        HrTeamNotice(applies: applied != nil, deptLabel: deptLabel)
+        if let teamError {
+            HrTeamErrorView(message: teamError) { nav?.hrUnit = nil }
+        } else if let error, data == nil {
+            StateView(error: error) { await load() }
+        } else if let error, data != nil {
+            StateView(error: error, compact: true) { await load() }
+        }
+
+        if let d = data {
+            let t = d.current.total
+            portfolioHero(d)
+                .environment(\.thinking, loading && data != nil)
+
+            if effTeam == "sale" {
+                MTDeptKpiBanner(
+                    deptKey: "sale",
+                    deptTitle: "Phòng Sale",
+                    pos: pos,
+                    sharedMonthNet: (period == .month && product == "all" && applied == nil) ? t.closedNet : nil
+                )
+            }
+
+            let leaders = baseStaff
+                .filter { $0.closedNet > 0 || $0.closedOrders > 0 }
+                .sorted { $0.closedNet > $1.closedNet }
+
+            if !leaders.isEmpty {
+                let ym = String(period.range.1.prefix(7))
+                let goalMap = Dictionary(uniqueKeysWithValues: (targets?.items ?? []).filter { $0.scope == "employee" }.map { ($0.refId, $0.revenue) })
+                let kpiItems = leaders.map { e in
+                    PersonKpiItem(
+                        id: e.sellerId,
+                        rawName: e.name ?? "NV",
+                        achieved: e.closedNet,
+                        goal: goalMap[e.sellerId],
+                        orderQuery: OrderQuery.closedOrders(of: e, in: filters)
+                    )
+                }
+                PersonKpiTableCard(
+                    title: "KPI doanh số theo người",
+                    monthYM: ym,
+                    items: kpiItems
+                )
+                .environment(\.thinking, loading && data != nil)
+
+                topPodiumCard(leaders)
+                    .environment(\.thinking, loading && data != nil)
+            }
+
+            drilldownSection(totalOrders: t.closedOrders, staffCount: baseStaff.count)
+
+            #if DEBUG
+            if isTableTour, effTeam == "sale", auth.me?.canView("sale-overview") == true {
+                StaffTableBlock(team: "sale", by: "seller", period: period, pos: pos, product: product, hrTeam: applied)
+            }
+            #endif
+        } else if error == nil {
+            Skeleton(height: 190)
+            Skeleton(height: 86)
+            Skeleton(height: 200)
+        }
+    }
+
+    private func portfolioHero(_ d: API.Overview) -> some View {
+        let t = d.current.total
+        let closeTier = effTeam == "cskh" ? MTSignalTier.cskhClose(t.shownRate) : MTSignalTier.saleClose(t.shownRate)
+        let kickerText = effTeam == "cskh" ? "TỔNG QUAN CSKH" : effTeam == "sale" ? "TỔNG QUAN PHÒNG SALE" : "TỔNG QUAN ĐỘI NGŨ"
+        let scopeText = "\(period.title) · \(pos.isEmpty ? "Mọi POS" : (PosBreakdown.names[pos] ?? pos))"
+            + (product == "all" ? "" : " · nhóm \(Fmt.productGroup(product))")
+
+        return MTPortfolioHero(
+            kicker: kickerText,
+            subtitle: scopeText,
+            primaryValue: hideMoney ? "••• tr ₫" : Fmt.shortVnd(t.closedNet),
+            growthTier: closeTier,
+            growthText: t.shownRate.map { "Chốt \(Fmt.pct($0))" },
+            sparkPoints: dailySparkPoints(d.current.series),
+            stats: [
+                MTPortfolioStat(label: "Đơn chốt", value: "\(Fmt.int(t.closedOrders)) đơn"),
+                MTPortfolioStat(label: "Giá trị TB", value: hideMoney ? "•••" : (t.averageOrder.map(Fmt.shortVnd) ?? "—")),
+                MTPortfolioStat(label: "Tỷ lệ hoàn", value: Fmt.pct(t.returnRatio), tier: MTSignalTier.refund(t.returnRatio))
+            ]
+        )
+    }
+
+    private func topPodiumCard(_ leaders: [API.EmployeeRow]) -> some View {
+        let top3 = Array(leaders.prefix(3))
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Top 3 Nhân sự Dẫn đầu")
+                    .mtFont(.cardHeader)
+                    .foregroundStyle(Palette.ink)
+                Spacer(minLength: 8)
+                Button {
+                    drillSheet = .ranking
+                } label: {
+                    HStack(spacing: 3) {
+                        Text("Xem cả đội (\(baseStaff.count))")
+                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                    }
+                    .font(.system(size: 12.5, weight: .bold))
+                    .foregroundStyle(Palette.accent)
+                }
+                .buttonStyle(.plain)
+            }
+
+            VStack(spacing: 0) {
+                ForEach(Array(top3.enumerated()), id: \.element.id) { idx, e in
+                    // S14 + S9.5: Bỏ cột STT Medal(1, 2, 3), Mã NV đứng đầu và tên không cắt "…".
+                    NavigationLink(value: Route.staffDetail(.of(e, in: filters, period: period, hrTeam: applied?.id))) {
+                        HStack(alignment: .center, spacing: 10) {
+                            MTPersonNameCell(
+                                rawName: e.name ?? "Nhân viên",
+                                rankBadge: idx + 1,
+                                subtitle: "\(Fmt.int(e.closedOrders))/\(Fmt.int(e.assignedOrders)) đơn chốt / chia",
+                                fontSize: 14
+                            )
+
+                            Text(hideMoney ? "•••" : Fmt.shortVnd(e.closedNet))
+                                .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(Palette.ink)
+                                .lineLimit(1)
+
+                            if effTeam == "cskh" {
+                                if let tier = MTSignalTier.cskhClose(e.shownRate), let r = e.shownRate, r.isFinite {
+                                    MTSignalPill(tier: tier, text: Fmt.pct(r), showTierName: false)
+                                }
+                            } else {
+                                MTRateBadge(rate: e.shownRate, kind: .saleClose)
+                            }
+
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(Palette.muted)
+                        }
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 11)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .mtGreenRow(index: idx, showTop: idx == 0, showBottom: idx < top3.count - 1)
+                }
+            }
+            .clipShape(.rect(cornerRadius: MT.rCard))
+            .cardSurface()
+        }
+    }
+
+    private func drilldownSection(totalOrders: Double, staffCount: Int) -> some View {
+        let me = auth.me
+        let closedTitle = "Đơn chốt \(effTeam == "cskh" ? "CSKH" : "Sale")"
+
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Nghiệp vụ & Phân tích chuyên sâu")
+                .mtFont(.cardHeader)
+                .foregroundStyle(Palette.ink)
+                .padding(.top, 2)
+
+            Button {
+                drillSheet = .ranking
+            } label: {
+                MTDrilldownRow(
+                    icon: "person.3.sequence.fill",
+                    tint: Palette.mtBrandPrimary,
+                    title: "Bảng xếp hạng & So sánh toàn bộ nhân viên",
+                    subtitle: "Xem bảng 10 chỉ số đóng hàng, biểu đồ phân tán & xếp hạng tỷ lệ chốt 4 cấp màu",
+                    badgeText: staffCount > 0 ? "\(staffCount) nhân sự" : nil
+                )
+            }
+            .buttonStyle(MTPressStyle())
+
+            if effTeam == "sale" && me?.canView("batches") != false {
+                NavigationLink(value: Route.page("batches")) {
+                    MTDrilldownRow(
+                        icon: "tray.full.fill",
+                        tint: Palette.cskh,
+                        title: "Độ phủ Data được chia trong kỳ",
+                        subtitle: "Kiểm tra lượng số được chia, tỷ lệ mua và doanh thu trên từng tệp data"
+                    )
+                }
+                .buttonStyle(MTPressStyle())
+            }
+
+            if effTeam == "sale" && me?.canView("shift") != false {
+                NavigationLink(value: Route.page("shift")) {
+                    MTDrilldownRow(
+                        icon: "bolt.horizontal.circle.fill",
+                        tint: Color(hex: 0xD97706),
+                        title: "Điều hành nhịp chốt trong ca",
+                        subtitle: "Theo dõi tốc độ nhận số và chốt đơn trực tiếp theo từng khung giờ ca"
+                    )
+                }
+                .buttonStyle(MTPressStyle())
+            }
+
+            if effTeam == "sale" {
+                Button {
+                    drillSheet = .productGroups
+                } label: {
+                    MTDrilldownRow(
+                        icon: "shippingbox.fill",
+                        tint: Palette.mtSuccessInk,
+                        title: "Hiệu quả theo Nhóm sản phẩm",
+                        subtitle: "So sánh doanh thu và tỷ lệ chốt giữa các dòng sản phẩm chủ lực"
+                    )
+                }
+                .buttonStyle(MTPressStyle())
+            }
+
+            NavigationLink(value: Route.orders(OrderQuery.from(filters, group: "closed", basis: "confirmed", title: closedTitle))) {
+                MTDrilldownRow(
+                    icon: "doc.text.magnifyingglass",
+                    tint: Palette.info,
+                    title: "Đơn chốt & Lịch sử người xác nhận",
+                    subtitle: "Xem chi tiết từng đơn chốt, ai lên đơn, ai gọi xác nhận và thời điểm chốt",
+                    badgeText: "\(Fmt.int(totalOrders)) đơn"
+                )
+            }
+            .buttonStyle(MTPressStyle())
+        }
+    }
+
+    // MARK: Trang con "Từng nhân viên" (mode == .table) & Sheets Chuyên sâu
+
+    @ViewBuilder private var tableModeContent: some View {
+        HrTeamNotice(applies: applied != nil, deptLabel: deptLabel)
+        staffFilterControls
+        if let teamError {
+            HrTeamErrorView(message: teamError) { nav?.hrUnit = nil }
+        } else if let error, data == nil {
+            StateView(error: error) { await load() }
+        } else if let error, data != nil {
+            StateView(error: error, compact: true) { await load() }
+        }
+
+        if let d = data {
+            if effTeam != "all" {
+                portfolioHero(d)
+            }
+            compactTable(rows)
+            Text("Cách tính: đơn chia = đơn có người bán được gán trong kỳ; đơn chốt theo ngày xác nhận lần đầu; tỷ lệ chốt = \(MetricPrefs.shared.rateShort).")
+                .mtFont(.caption)
+                .foregroundStyle(Color.inkSoft)
+        } else if error == nil {
+            Skeleton(height: 180)
+            Skeleton(height: 240)
+        }
+    }
+
+    private var staffFilterControls: some View {
+        HStack(spacing: 8) {
+            if depts.count > 1 {
+                Menu {
+                    Button("Tất cả bộ phận") { dept = "" }
+                    ForEach(depts, id: \.self) { d in Button(d) { dept = d } }
+                } label: {
+                    SelectBox(text: dept.isEmpty ? "Tất cả bộ phận" : dept, icon: "person.2")
+                }
+            }
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                TextField("Tìm tên nhân viên", text: $q).mtFont(.body)
+                if !q.isEmpty {
+                    Button { q = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(Color.inkSoft)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            .background(Color.card, in: .rect(cornerRadius: 9))
+            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.mtCardBorder))
+        }
+    }
+
+    private var rankingDrillSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: MT.cardGap) {
+                    staffFilterControls
+
+                    if data != nil {
+                        let list = rows
+                        let qualified = list.filter { $0.assignedOrders >= 10 }
+                        let med = median(qualified.compactMap(\.shownRate))
+
+                        if effTeam == "sale", auth.me?.canView("sale-overview") == true {
+                            StaffTableBlock(team: "sale", by: "seller", period: period, pos: pos, product: product, hrTeam: applied)
+                        } else if effTeam == "cskh", auth.me?.canView("cskh-overview") == true {
+                            StaffTableBlock(team: "cskh", by: "care", period: period, pos: pos, product: product, hrTeam: applied)
+                        }
+
+                        if list.count >= 2 {
+                            Panel {
+                                HStack {
+                                    Text("Phân tán Đơn chia vs. Tỷ lệ chốt").mtFont(.cardHeader)
+                                    Spacer()
+                                    Hint(text: "Cỡ chấm theo doanh thu")
+                                }
+                                Scatter(points: list.map { (x: $0.assignedOrders, y: $0.shownRate ?? 0, w: $0.closedNet, name: $0.name ?? "") })
+                                HStack { Text("Chốt tốt, cần thêm data").mtFont(.caption); Spacer(); Text("Hiệu suất cao").mtFont(.caption) }.foregroundStyle(Color.inkSoft)
+                                HStack { Text("Cần hỗ trợ, ưu tiên coaching").mtFont(.caption); Spacer(); Text("Cân bằng data").mtFont(.caption) }.foregroundStyle(Color.inkSoft)
+                            }
+                        }
+
+                        let top = Array(rankedStaff(high: true).prefix(3))
+                        let low = Array(rankedStaff(high: false).prefix(3))
+                        let medAssigned = median(list.map(\.assignedOrders)) ?? 0
+                        let balance = Array(qualified.filter { ($0.shownRate ?? 0) >= (med ?? 0) && $0.assignedOrders <= medAssigned }.sorted { ($0.shownRate ?? 0) > ($1.shownRate ?? 0) }.prefix(3))
+
+                        if !top.isEmpty {
+                            RankBlock(title: "Nhân viên nổi bật", sub: "Tỷ lệ cao nhất, ≥ 10 đơn chia", icon: "crown.fill", tone: .good, rows: top, prev: prevBy, filters: filters, period: period, hrTeam: applied?.id)
+                        }
+                        if !low.isEmpty {
+                            RankBlock(title: "Cần hỗ trợ coaching", sub: "Tỷ lệ thấp nhất, ≥ 10 đơn chia", icon: "person.2.fill", tone: .bad, rows: low, prev: prevBy, filters: filters, period: period, hrTeam: applied?.id)
+                        }
+                        if !balance.isEmpty {
+                            RankBlock(title: "Cân bằng data", sub: "Chốt tốt nhưng ít data, nên cấp thêm số", icon: "arrow.left.arrow.right", tone: .warn, rows: balance, prev: prevBy, filters: filters, period: period, hrTeam: applied?.id)
+                        }
+
+                        HStack {
+                            Text("Bảng so sánh chi tiết (\(list.count) người)").mtFont(.cardHeader)
+                            Spacer()
+                            ExportButton(
+                                view: "compare",
+                                filename: "so-sanh-nhan-vien-\(period.range.0)-\(period.range.1)",
+                                headers: ["Nhân viên", "Bộ phận", "Đơn chia", "Đơn chốt", "Tỷ lệ chốt", "Doanh thu", "AOV", "Tỷ lệ kỳ trước", "Doanh thu kỳ trước"]
+                            ) {
+                                list.map { [
+                                    $0.name ?? "", $0.department ?? "",
+                                    Fmt.int($0.assignedOrders), Fmt.int($0.closedOrders),
+                                    Fmt.pct($0.shownRate), Fmt.int($0.closedNet),
+                                    Fmt.int($0.averageOrder ?? 0),
+                                    Fmt.pct(prevBy[$0.sellerId]?.shownRate),
+                                    Fmt.int(prevBy[$0.sellerId]?.closedNet ?? 0)
+                                ] }
+                            }
+                            Menu {
+                                Button("Theo doanh thu") { sort = "closedNet" }
+                                Button("Theo đơn chốt") { sort = "closedOrders" }
+                                Button("Theo tỷ lệ chốt") { sort = "rate" }
+                            } label: {
+                                HStack(spacing: 3) {
+                                    Text(sort == "closedNet" ? "Doanh thu" : sort == "closedOrders" ? "Đơn chốt" : "Tỷ lệ chốt")
+                                    Image(systemName: "chevron.down").mtFont(.caption)
+                                }
+                                .mtFont(.caption)
+                                .foregroundStyle(Color.ink)
+                            }
+                        }
+
+                        MTStickyColumnTable(
+                            rows: Array(list.prefix(60)), total: nil, columns: ScoreColumn.allCases,
+                            title: { $0.title }, sort: { column in if let key = column.sortKey { sort = key } },
+                            firstTitle: "Nhân viên", nameWidth: 148, columnWidth: 140, rowHeight: 62,
+                            selectedColumn: ScoreColumn.allCases.first { $0.sortKey == sort }
+                        ) { employee in
+                            NavigationLink(value: Route.staffDetail(.of(employee, in: filters, period: period, hrTeam: applied?.id))) {
+                                Text(employee.name ?? "NV")
+                                    .mtFont(.body)
+                                    .lineLimit(2)
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            }.buttonStyle(.plain)
+                        } cell: { employee, column in
+                            NavigationLink(value: Route.staffDetail(.of(employee, in: filters, period: period, hrTeam: applied?.id))) {
+                                scoreCell(employee, column: column)
+                            }.buttonStyle(.plain)
+                        }
+                        .clipShape(.rect(cornerRadius: MT.rCard))
+                        .cardSurface()
+                    } else {
+                        Skeleton(height: 240)
+                    }
+                }
+                .padding(MT.gutter)
+            }
+            .background(Palette.bg)
+            .navigationTitle("Xếp hạng & So sánh Nhân sự")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Đóng") { drillSheet = nil }
+                        .fontWeight(.semibold)
+                }
+            }
+            .appRoutes()
+        }
+        .tint(Palette.accent)
+        .presentationDetents([.large])
+        .presentationCornerRadius(MT.rSheet)
+        .presentationBackground(Palette.bg)
+        .presentationDragIndicator(.visible)
+    }
+
+    private var productGroupsDrillSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: MT.cardGap) {
+                    ProductGroupsBlock(period: period, pos: pos, product: product, hrTeam: applied?.id)
+                }
+                .padding(MT.gutter)
+            }
+            .background(Palette.bg)
+            .navigationTitle("Hiệu quả theo Nhóm sản phẩm")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Đóng") { drillSheet = nil }
+                        .fontWeight(.semibold)
+                }
+            }
+        }
+        .tint(Palette.accent)
+        .presentationDetents([.medium, .large])
+        .presentationCornerRadius(MT.rSheet)
+        .presentationBackground(Palette.bg)
+        .presentationDragIndicator(.visible)
+    }
+
+    /// Khung 09A1: Nhân viên | Số chia | Đơn chốt | Tỷ lệ chốt, dòng Tổng cuối; chạm tiêu đề cột để xếp, chạm một dòng mở trang nhân viên.
+    @ViewBuilder private func compactTable(_ list: [API.EmployeeRow]) -> some View {
+        let assigned = list.reduce(0) { $0 + $1.assignedOrders }, closed = list.reduce(0) { $0 + $1.closedOrders }, den = list.reduce(0) { $0 + $1.legacyRateDen }
+        VStack(spacing: 0) {
+            HStack(spacing: MT.cellGap) {
+                headerCell("Nhân viên", key: "closedNet").frame(maxWidth: .infinity, alignment: .leading)
+                Text("Số chia").frame(width: 56, alignment: .trailing)
+                headerCell("Đơn chốt", key: "closedOrders").frame(width: 64, alignment: .trailing)
+                headerCell("Tỷ lệ chốt", key: "rate").frame(width: 84, alignment: .trailing)
+            }
+            .mtFont(.caption).fontWeight(.bold).foregroundStyle(Palette.muted)
+            .padding(.horizontal, 10).frame(minHeight: 40)
+            ForEach(Array(list.prefix(60).enumerated()), id: \.element.id) { idx, e in
+                NavigationLink(value: Route.staffDetail(.of(e, in: filters, period: period, hrTeam: applied?.id))) {
+                    compactRow(e.name ?? "NV", assigned: e.assignedOrders, closed: e.closedOrders, rate: e.shownRate)
+                }
+                .buttonStyle(.plain)
+                .mtGreenRow(index: idx, showTop: idx == 0, showBottom: true)
+            }
+            compactRow("Tổng (\(list.count) người)", assigned: assigned, closed: closed, rate: den > 0 ? closed / den * 100 : nil, total: true)
+                .background(Palette.mtRowStripe)
+        }
+        .clipShape(.rect(cornerRadius: MT.rCell))
+        .background(Palette.card, in: .rect(cornerRadius: MT.rCell))
+        .overlay { RoundedRectangle(cornerRadius: MT.rCell).strokeBorder(Palette.mtRowDivider, lineWidth: 1) }
+    }
+    private func headerCell(_ title: String, key: String) -> some View {
+        Button { sort = key } label: {
+            HStack(spacing: 2) { Text(title); if sort == key { Image(systemName: "arrow.down").font(.system(size: 9, weight: .bold)) } }
+        }.buttonStyle(.plain)
+    }
+    private func compactRow(_ name: String, assigned: Double, closed: Double, rate: Double?, total: Bool = false) -> some View {
+        HStack(spacing: MT.cellGap) {
+            Text(name).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
+            Text(Fmt.int(assigned)).frame(width: 56, alignment: .trailing)
+            Text(Fmt.int(closed)).frame(width: 64, alignment: .trailing)
+            Group {
+                if effTeam == "sale" { MTRateBadge(rate: rate, kind: .saleClose) } else { Text(Fmt.pct(rate)) }
+            }.frame(width: 84, alignment: .trailing)
+        }
+        .mtFont(.body).fontWeight(total ? .bold : .regular).foregroundStyle(Palette.ink).monospacedDigit()
+        .padding(.horizontal, 10).frame(minHeight: 44)
+        .contentShape(.rect)
+    }
+    private enum ScoreColumn: CaseIterable, Identifiable {
+        case revenue, rate, assigned, closed, average, previous
+        var id: Self { self }
+        var title: String {
+            switch self {
+            case .revenue: return "Doanh thu"
+            case .rate: return "Tỷ lệ chốt"
+            case .assigned: return "Đơn chia"
+            case .closed: return "Đơn chốt"
+            case .average: return "Giá trị TB đơn"
+            case .previous: return "Kỳ trước"
+            }
+        }
+        var sortKey: String? {
+            switch self {
+            case .revenue: return "closedNet"
+            case .rate: return "rate"
+            case .closed: return "closedOrders"
+            default: return nil
+            }
+        }
+    }
+    @ViewBuilder private func scoreCell(_ employee: API.EmployeeRow, column: ScoreColumn) -> some View {
+        switch column {
+        case .revenue: Text(hideMoney ? "•••" : Fmt.shortMoney(employee.closedNet))
+        case .rate:
+            VStack(alignment: .trailing, spacing: MT.cellGap) {
+                if effTeam == "sale" { MTRateBadge(rate: employee.shownRate, kind: .saleClose) }
+                else { Text(Fmt.pct(employee.shownRate)) }
+                Text(employee.rateFrac).mtFont(.caption).foregroundStyle(Palette.muted)
+            }
+        case .assigned: Text(Fmt.int(employee.assignedOrders))
+        case .closed: Text(Fmt.int(employee.closedOrders))
+        case .average: Text(hideMoney ? "•••" : Fmt.shortVnd(employee.averageOrder))
+        case .previous:
+            VStack(alignment: .trailing, spacing: MT.cellGap) {
+                Text(Fmt.pct(prevBy[employee.sellerId]?.shownRate))
+                Text(hideMoney ? "•••" : Fmt.shortVnd(prevBy[employee.sellerId]?.closedNet))
+            }
+        }
+    }
+    private struct ProductGroupsBlock: View {
+        @AppStorage("thp_hide_money") private var hideMoney = false
+        let period: Period
+        let pos: String
+        let product: String
+        let hrTeam: String?
+        @State private var report: API.ProductGroupsReport?
+        @State private var dataKey = ""
+        @State private var loading = false
+        @State private var error: String?
+        @State private var missing = false
+        @State private var explanation: InfoText?
+        @State private var expandedGroups: Set<String> = []
+        private var key: String { period.key + "|" + pos + "|" + (hrTeam ?? "") }
+        var body: some View {
+            VStack(alignment: .leading, spacing: MT.cardGap) {
+                if let report {
+                    if let error { StateView(error: error, compact: true) { await loadGroups() } }
+                    // Khung 08A: mỗi nhóm sản phẩm một bảng Nhân viên | Đơn chốt | Doanh thu, thu gọn Top 5 kèm Xem tất cả, có dòng Tổng.
+                    ForEach(report.groups) { group in
+                        let matched = report.staff.filter { !isSystemStaffAccount($0.name) && $0.groups[group.label] != nil }
+                        let isExpanded = expandedGroups.contains(group.label)
+                        let shown = isExpanded ? matched : Array(matched.prefix(5))
+                        Panel {
+                            HStack(alignment: .top) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(group.label).mtFont(.cardHeader)
+                                    Text(Fmt.int(group.closed) + " đơn chốt").mtFont(.caption).foregroundStyle(Palette.muted)
+                                }
+                                Spacer()
+                                Button {
+                                    explain(group.label, closed: group.closed, net: group.closedNet, report: report)
+                                } label: {
+                                    Text(hideMoney ? "••• tr ₫" : Fmt.shortVnd(group.closedNet)).mtFont(.cardMetric).lineLimit(1).minimumScaleFactor(0.6).frame(minHeight: 44)
+                                }.buttonStyle(.plain)
+                            }
+                            VStack(spacing: 0) {
+                                tableRow("Nhân viên", "Đơn chốt", "Doanh thu", header: true)
+                                ForEach(shown) { person in
+                                    if let value = person.groups[group.label] {
+                                        Button { explain(person.name + " · " + group.label, closed: value.closed, net: value.closedNet, report: report) } label: {
+                                            tableRow(person.name, Fmt.int(value.closed), hideMoney ? "•••" : Fmt.shortVnd(value.closedNet))
+                                        }.buttonStyle(.plain)
+                                    }
+                                }
+                                if matched.count > 5 {
+                                    Button {
+                                        if isExpanded { expandedGroups.remove(group.label) }
+                                        else { expandedGroups.insert(group.label) }
+                                    } label: {
+                                        Text(isExpanded ? "Thu gọn" : "Xem tất cả \(matched.count) nhân viên")
+                                            .mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.accent)
+                                            .frame(maxWidth: .infinity, minHeight: 36)
+                                            .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
+                                            .contentShape(.rect)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                                tableRow("Tổng", Fmt.int(group.closed), hideMoney ? "•••" : Fmt.shortVnd(group.closedNet), total: true)
+                            }
+                            .background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
+                            .overlay { RoundedRectangle(cornerRadius: MT.rCell).strokeBorder(Palette.line, lineWidth: 1) }
+                        }
+                        .environment(\.thinking, loading)
+                    }
+                    if let definition = report.definitions["groups"] {
+                        Text(definition).mtFont(.caption).foregroundStyle(Palette.muted)
+                    }
+                    if product != "all" { Text(StaffTerms.productUnfiltered).mtFont(.caption).foregroundStyle(Palette.warn) }
+                } else if missing { StateView(empty: "Chưa có trên máy chủ") }
+                else if let error { StateView(error: error) { await loadGroups() } }
+                else { StateView(loading: "Đang tải nhóm sản phẩm…") }
+            }
+            .task(id: key) { await loadGroups() }
+            .pullToReload { await loadGroups() }
+            .sheet(item: $explanation) { InfoSheet(info: $0) }
+        }
+        /// Một dòng bảng nhóm sản phẩm: tên (cột cố định trái), đơn chốt, doanh thu.
+        private func tableRow(_ name: String, _ closed: String, _ net: String, header: Bool = false, total: Bool = false) -> some View {
+            HStack(spacing: MT.cellGap) {
+                Text(name).frame(maxWidth: .infinity, alignment: .leading).lineLimit(1).minimumScaleFactor(0.8)
+                Text(closed).frame(width: 64, alignment: .trailing)
+                Text(net).frame(width: 92, alignment: .trailing).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .mtFont(header ? .caption : .body).fontWeight(header || total ? .bold : .regular)
+            .foregroundStyle(header ? Palette.muted : Palette.ink).monospacedDigit()
+            .padding(.horizontal, 10).frame(minHeight: header ? 36 : 40)
+            .overlay(alignment: .top) { if !header { Rectangle().fill(Palette.line).frame(height: 1) } }
+            .contentShape(.rect)
+            .accessibilityElement(children: .combine)
+        }
+        private func explain(_ title: String, closed: Double, net: Double, report: API.ProductGroupsReport) {
+            let scope = Fmt.day(period.range.0) + " – " + Fmt.day(period.range.1) + " · " + (pos.isEmpty ? "Mọi POS" : PosBreakdown.short[pos] ?? pos) + " · " + (hrTeam == nil ? "Mọi team" : "Team đang chọn")
+            let netText = hideMoney ? "••• tr ₫" : Fmt.shortMoney(net)
+            explanation = InfoText(title: title, body: scope + "\n" + Fmt.int(closed) + " đơn chốt · " + netText + "\n\n" + (report.definitions["closed"] ?? "") + "\n\n" + (report.definitions["groups"] ?? ""))
+        }
+        @MainActor private func loadGroups() async {
+            let k = key
+            loading = true; defer { loading = false }
+            error = nil; missing = false
+            do {
+                let result = try await API.saleProductGroups(start: period.range.0, end: period.range.1, pos: pos, hrTeam: hrTeam)
+                try Task.checkCancellation()
+                guard k == key else { return }
+                report = result
+                dataKey = k
+            } catch {
+                guard !Task.isCancelled, k == key else { return }
+                missing = (error as? API.APIError)?.status == 404
+                if missing { report = nil }
+                else {
+                    self.error = LoadError.text(error)
+                    if dataKey != k { report = nil }
+                }
+            }
+        }
     }
     @MainActor private func load() async {
         let k = loadKey, ticket = UUID(), unit = applied
-        generation = ticket; data = nil; error = nil; teamError = nil
+        generation = ticket; error = nil; teamError = nil
+        loading = true; defer { if generation == ticket { loading = false } }
         let r = period.range, ids = pos.isEmpty ? [] : [pos], tm = effTeam, prod = product
         let trace = LoadTrace("nhan-vien", requests: 1)
         defer { trace.end(cancelled: Task.isCancelled || generation != ticket) }
         do {
+            let ym = String(r.1.prefix(7))
+            async let tReq: API.Targets? = try? API.targets(month: ym)
             let result = try await trace.run { try await API.overview(start: r.0, end: r.1, posIds: ids, team: tm, product: prod, hrTeam: unit?.id) }
+            let loadedTargets = await tReq
             try Task.checkCancellation()
             guard generation == ticket, loadKey == k else { return }
             data = result
+            targets = loadedTargets
+            dataKey = k
+            #if DEBUG
+            if MktNvTour.active { MktNvTour.compare = true }
+            #endif
         } catch {
             guard generation == ticket, loadKey == k, !Task.isCancelled else { return }
             teamError = HrUnit.serverMessage(error, applied: unit)
             self.error = LoadError.text(error)
+            if dataKey != k { data = nil }
         }
     }
 }
 
 struct RankBlock: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let title: String; let sub: String; let icon: String; let tone: Color; let rows: [API.EmployeeRow]; let prev: [String: API.EmployeeRow]
-    /// Bộ lọc của trang So sánh nhân viên (kỳ, POS, bộ phận, nhóm đơn): chạm một người mở đơn chốt của người đó với đúng bộ lọc này.
+    /// Bộ lọc của trang So sánh nhân viên (kỳ, POS, bộ phận, nhóm đơn): chạm một người mở trang chi tiết của người đó với đúng bộ lọc này.
     let filters: OrderFilters
+    let period: Period; let hrTeam: String?
     var body: some View {
         Panel {
-            HStack(spacing: 6) { Image(systemName: icon).foregroundStyle(tone); Text(title).font(.system(size: 14, weight: .bold)).foregroundStyle(Color.ink); Spacer() }
-            Text(sub).font(.system(size: 10)).foregroundStyle(Color.inkSoft)
-            if rows.isEmpty { Text("Chưa đủ dữ liệu.").font(.system(size: 11)).foregroundStyle(Color.inkSoft) }
+            HStack(spacing: 6) { Image(systemName: icon).foregroundStyle(tone); Text(title).mtFont(.cardHeader).foregroundStyle(Color.ink); Spacer() }
+            Text(sub).mtFont(.caption).foregroundStyle(Color.inkSoft)
+            if rows.isEmpty { Text("Chưa đủ dữ liệu.").mtFont(.caption).foregroundStyle(Color.inkSoft) }
             ForEach(Array(rows.enumerated()), id: \.element.id) { i, e in
-                NavigationLink(value: Route.orders(OrderQuery.closedOrders(of: e, in: filters))) {
+                NavigationLink(value: Route.staffDetail(.of(e, in: filters, period: period, hrTeam: hrTeam))) {
                     HStack(spacing: 8) {
-                        Text("\(i + 1)").font(.system(size: 10, weight: .bold)).foregroundStyle(tone).frame(width: 14)
-                        VStack(alignment: .leading, spacing: 1) { Text(e.name ?? "NV").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink); Text("Kỳ trước \(Fmt.pct(prev[e.sellerId]?.shownRate)) · \(Fmt.shortMoney(e.closedNet)) · \(e.department ?? "")").font(.system(size: 9)).foregroundStyle(Color.inkSoft).lineLimit(1) }
-                        Spacer()
-                        Text(Fmt.pct(e.shownRate)).font(.system(size: 13, weight: .bold)).foregroundStyle(tone); Text(e.rateFrac).font(.system(size: 10)).foregroundStyle(Color.inkSoft).monospacedDigit()
-                    }.padding(.vertical, 4).contentShape(.rect)
-                }.buttonStyle(.plain)
+                        MTPersonNameCell(
+                            rawName: e.name ?? "NV",
+                            subtitle: "Kỳ trước \(Fmt.pct(prev[e.sellerId]?.shownRate)) · \(hideMoney ? "•••" : Fmt.shortMoney(e.closedNet))",
+                            fontSize: 14
+                        )
+                        if filters.team == "sale" { MTRateBadge(rate: e.shownRate, kind: .saleClose) }
+                        else { Text(Fmt.pct(e.shownRate)).mtFont(.body).foregroundStyle(tone) }
+                        Text(e.rateFrac).mtFont(.caption).foregroundStyle(Color.inkSoft).monospacedDigit()
+                    }
+                    .frame(minHeight: 44)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .mtGreenRow(index: i, showTop: i == 0, showBottom: true)
             }
         }
     }
 }
 
-/// Đồ thị điểm: x = đơn chia, y = tỷ lệ chốt, cỡ chấm theo doanh thu.
+/// Đồ thị điểm: x = đơn chia, y = tỷ lệ chốt, cỡ chấm theo doanh thu; có đường trung vị chia 4 góc phần tư.
 struct Scatter: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     let points: [(x: Double, y: Double, w: Double, name: String)]
+    private func median(_ xs: [Double]) -> Double? {
+        let s = xs.sorted()
+        guard !s.isEmpty else { return nil }
+        return s.count % 2 == 1 ? s[s.count / 2] : (s[s.count / 2 - 1] + s[s.count / 2]) / 2
+    }
     var body: some View {
-        let maxX = max(1, points.map(\.x).max() ?? 1), maxW = max(1, points.map(\.w).max() ?? 1)
-        GeometryReader { g in
-            let w = g.size.width - 34, h = g.size.height - 18
-            ZStack(alignment: .topLeading) {
-                ForEach([0.0, 0.25, 0.5, 0.75, 1.0], id: \.self) { f in
-                    Path { p in p.move(to: CGPoint(x: 34, y: h * (1 - f))); p.addLine(to: CGPoint(x: 34 + w, y: h * (1 - f))) }.stroke(Color.black.opacity(0.06))
-                    Text(Fmt.pct0(f * 100)).font(.system(size: 8)).foregroundStyle(Color.inkSoft).position(x: 16, y: h * (1 - f))
-                }
-                Path { p in p.move(to: CGPoint(x: 34 + w / 2, y: 0)); p.addLine(to: CGPoint(x: 34 + w / 2, y: h)) }.stroke(Color.black.opacity(0.06))
-                ForEach(Array(points.enumerated()), id: \.offset) { _, pt in
-                    let r = 4 + 10 * CGFloat(pt.w / maxW)
-                    Circle().fill(Color.good.opacity(0.75)).frame(width: r * 2, height: r * 2).position(x: 34 + w * CGFloat(pt.x / maxX), y: h * CGFloat(1 - min(1, pt.y / 100)))
-                }
-                Text("Đơn chia →").font(.system(size: 8)).foregroundStyle(Color.inkSoft).position(x: 34 + w - 30, y: h + 10)
-                Text("0").font(.system(size: 8)).foregroundStyle(Color.inkSoft).position(x: 36, y: h + 10)
-                Text(Fmt.int(maxX)).font(.system(size: 8)).foregroundStyle(Color.inkSoft).position(x: 34 + w - 80, y: h + 10)
+        let medX = median(points.map(\.x))
+        let medY = median(points.map(\.y))
+        Chart {
+            if let medX {
+                RuleMark(x: .value("Trung vị đơn chia", medX))
+                    .foregroundStyle(Palette.muted.opacity(0.45))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
             }
-        }.frame(height: 180)
+            if let medY {
+                RuleMark(y: .value("Trung vị tỷ lệ chốt", medY))
+                    .foregroundStyle(Palette.muted.opacity(0.45))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+            }
+            ForEach(Array(points.enumerated()), id: \.offset) { _, point in
+                PointMark(x: .value("Đơn chia", point.x), y: .value("Tỷ lệ chốt", point.y))
+                    .symbolSize(by: .value("Doanh thu", max(1, point.w)))
+                    .foregroundStyle(Palette.good)
+                    .accessibilityLabel(point.name)
+                    .accessibilityValue(Fmt.int(point.x) + " đơn chia, " + Fmt.pct(point.y) + (hideMoney ? "" : ", " + Fmt.shortMoney(point.w)))
+            }
+        }
+        .chartXAxis { AxisMarks { axis in AxisGridLine(); AxisValueLabel { if let value = axis.as(Double.self) { Text(Fmt.int(value)) } } } }
+        .chartYAxis { AxisMarks { axis in AxisGridLine(); AxisValueLabel { if let value = axis.as(Double.self) { Text(Fmt.pct0(value)) } } } }
+        .chartYAxisLabel("Tỷ lệ chốt")
+        .chartXAxisLabel("Đơn chia")
+        .frame(height: 180)
     }
 }
 
 // MARK: Data được cấp (ảnh 4.2)
 
 struct BatchesView: View {
+    @AppStorage("thp_hide_money") private var hideMoney = false
     var embedded = false
+    var team = "sale"
     /// Kỳ chung nếu là Tháng này hoặc Tháng trước (kế hoạch 1.4), không thì 90 ngày như trước.
     @State private var period: Period = NavMemory.period(in: [.month, .last, .d90], else: .d90)
+    @Environment(AuthModel.self) private var auth: AuthModel?
+    @Environment(AppNav.self) private var nav: AppNav?
+    @State private var ownPos = NavMemory.pos
+    private var posBinding: Binding<String> {
+        Binding(get: { nav?.pos ?? ownPos }, set: { if let nav { nav.pos = $0 } else { ownPos = $0 } })
+    }
+    /// R-POS: POS chung đang chọn (pill lọc); chọn POS nào chỉ tính POS đó.
+    private var posIds: [String] { let p = posBinding.wrappedValue; return p.isEmpty ? [] : [p] }
+    private var effTeam: String {
+        if let myTeam = auth?.me?.team, myTeam != "all" { return myTeam }
+        return embedded ? team : "all"
+    }
     @State private var filter = "all"
     @State private var data: API.Batches?
     @State private var error: String?
@@ -914,54 +2014,86 @@ struct BatchesView: View {
     var body: some View {
         Embed(embedded: embedded, title: "Data được cấp") {
             PageTitle(title: "Data được cấp", subtitle: "Mỗi đợt số được giao, kết quả rõ ràng.")
-            PeriodChips(period: $period, options: [.month, .last, .d90])
-            ScopeLine(period: period, pos: nil)
+            MTFlowLayout(spacing: 8) {
+                ScopeFilterPill(period: $period, periodOptions: [.month, .last, .d90])
+                PosChipRow(selection: posBinding, allLabel: "Mọi POS")
+            }
             if let error, data == nil { StateView(error: error) { await load() } }
             if let d = data {
-                let all = d.batches, recv = all.reduce(0) { $0 + $1.received }, buy = all.reduce(0) { $0 + $1.buyers }
-                HStack(spacing: 10) {
-                    StatCard(icon: "iphone", tint: .good, label: "Tổng số điện thoại đã nhận", value: Fmt.int(recv), sub: "\(all.count) đợt")
-                    StatCard(icon: "target", tint: .good, label: "Tỷ lệ mua (toàn bộ)", value: Fmt.pct(recv > 0 ? buy / recv * 100 : nil), sub: "\(Fmt.int(buy)) SĐT đã mua")
-                }
+                let all = d.batches.filter { !isSystemStaffAccount($0.sellerName) }
+                let recv = all.reduce(0) { $0 + $1.received }, buy = all.reduce(0) { $0 + $1.buyers }
+                MTMetricHeroCard(label: "Tổng số điện thoại đã nhận", value: Fmt.int(recv), scope: "\(all.count) đợt")
+                MTStatCell(label: "Tỷ lệ mua (toàn bộ)", value: Fmt.pct(recv > 0 ? buy / recv * 100 : nil), note: "\(Fmt.int(buy)) SĐT đã mua")
                 let months = Array(Set(all.map(\.month))).sorted(by: >)
                 let list = months.filter { filter == "all" || (filter == "active" ? $0 == thisMonth : $0 != thisMonth) }
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                MTFlowLayout(spacing: MT.cellGap) {
                         FilterChip(label: "Tất cả (\(months.count))", on: filter == "all") { filter = "all" }
                         FilterChip(label: "Đang triển khai (\(months.filter { $0 == thisMonth }.count))", on: filter == "active") { filter = "active" }
                         FilterChip(label: "Đã hoàn thành (\(months.filter { $0 != thisMonth }.count))", on: filter == "done") { filter = "done" }
-                    }
                 }
                 SectionHead(title: "Danh sách đợt", action: "Mới nhất")
                 VStack(spacing: 10) {
                     ForEach(list, id: \.self) { m in
                         let rows = all.filter { $0.month == m }
                         let r = rows.reduce(0) { $0 + $1.received }, b = rows.reduce(0) { $0 + $1.buyers }, net = rows.reduce(0) { $0 + $1.net }
-                        NavigationLink(value: Route.orders(OrderQuery(start: m + "-01", end: VNDate.monthEnd(m), basis: "assigned", title: "Data tháng \(m.suffix(2))/\(m.prefix(4))"))) {
-                            Panel(padding: 12) {
-                                HStack { Text("#BT\(m.replacingOccurrences(of: "-", with: ""))").font(.system(size: 13, weight: .bold)).foregroundStyle(Color.ink); Spacer(); Tag(text: m == thisMonth ? "Đang triển khai" : "Đã hoàn thành", tone: m == thisMonth ? .green : .blue) }
-                                HStack(spacing: 14) {
-                                    HStack(spacing: 5) { Image(systemName: "iphone").font(.system(size: 10)); VStack(alignment: .leading, spacing: 0) { Text(Fmt.int(r)).font(.system(size: 12, weight: .bold)); Text("điện thoại").font(.system(size: 9)) } }
-                                    HStack(spacing: 5) { Image(systemName: "person.2").font(.system(size: 10)); VStack(alignment: .leading, spacing: 0) { Text("\(rows.count) nhân viên").font(.system(size: 12, weight: .bold)); Text("được giao").font(.system(size: 9)) } }
-                                    HStack(spacing: 5) { Image(systemName: "calendar").font(.system(size: 10)); VStack(alignment: .leading, spacing: 0) { Text("\(m.suffix(2))/\(m.prefix(4))").font(.system(size: 12, weight: .bold)); Text("tháng giao").font(.system(size: 9)) } }
-                                }.foregroundStyle(Color.inkSoft).padding(.top, 6)
-                                HStack {
-                                    HStack(spacing: -6) { ForEach(rows.prefix(3)) { x in Avatar(name: x.sellerName, size: 24).overlay(Circle().stroke(Color.card, lineWidth: 2)) }; if rows.count > 3 { Text("+\(rows.count - 3)").font(.system(size: 9, weight: .bold)).foregroundStyle(Color.inkSoft).frame(width: 24, height: 24).background(Color.black.opacity(0.06), in: .circle).overlay(Circle().stroke(Color.card, lineWidth: 2)) } }
-                                    Spacer()
-                                    Text("mua \(Fmt.pct(r > 0 ? b / r * 100 : nil)) · \(Fmt.shortMoney(net))").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.good)
-                                }.padding(.top, 8)
+                        let monthStart = m + "-01", monthEnd = VNDate.monthEnd(m)
+                        let batchQuery = OrderQuery(start: monthStart, end: monthEnd, posIds: posIds, basis: "assigned", title: "Data tháng \(m.suffix(2))/\(m.prefix(4))", team: effTeam)
+                        Panel(padding: 12) {
+                            NavigationLink(value: Route.orders(batchQuery)) {
+                                VStack(alignment: .leading, spacing: 0) {
+                                    HStack {
+                                        Text("#BT\(m.replacingOccurrences(of: "-", with: ""))").mtFont(.body).fontWeight(.semibold).foregroundStyle(Color.ink)
+                                        Spacer()
+                                        Tag(text: m == thisMonth ? "Đang triển khai" : "Đã hoàn thành", tone: m == thisMonth ? .green : .blue)
+                                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.muted)
+                                    }
+                                    HStack(spacing: MT.cardGap) {
+                                        HStack(spacing: 5) { Image(systemName: "iphone").mtFont(.caption); VStack(alignment: .leading, spacing: 0) { Text(Fmt.int(r)).mtFont(.body); Text("điện thoại").mtFont(.caption) } }
+                                        HStack(spacing: 5) { Image(systemName: "person.2").mtFont(.caption); VStack(alignment: .leading, spacing: 0) { Text("\(rows.count) nhân viên").mtFont(.body); Text("được giao").mtFont(.caption) } }
+                                        HStack(spacing: 5) { Image(systemName: "calendar").mtFont(.caption); VStack(alignment: .leading, spacing: 0) { Text("\(m.suffix(2))/\(m.prefix(4))").mtFont(.body); Text("tháng giao").mtFont(.caption) } }
+                                    }.foregroundStyle(Color.inkSoft).padding(.top, 6)
+                                    HStack {
+                                        HStack(spacing: -6) { ForEach(rows.prefix(3)) { x in Avatar(name: x.sellerName, size: 24).overlay(Circle().stroke(Color.card, lineWidth: 2)) }; if rows.count > 3 { Text("+\(rows.count - 3)").mtFont(.caption).foregroundStyle(Color.inkSoft).frame(width: 24, height: 24).background(Palette.mtCardBorder, in: .circle).overlay(Circle().stroke(Color.card, lineWidth: 2)) } }
+                                        Spacer()
+                                        Text("mua \(Fmt.pct(r > 0 ? b / r * 100 : nil)) · \(hideMoney ? "••• tr ₫" : Fmt.shortMoney(net))").mtFont(.caption).foregroundStyle(Color.good)
+                                    }.padding(.top, 8)
+                                }
+                                .contentShape(.rect)
+                            }.buttonStyle(.plain)
+
+                            ForEach(rows) { row in
+                                let rowPosIds = PosInfo.id(forName: row.posName).map { [$0] } ?? posIds
+                                let rowQuery = OrderQuery(start: monthStart, end: monthEnd, posIds: rowPosIds, sellerId: row.sellerId, basis: "assigned", title: row.sellerName, team: effTeam)
+                                NavigationLink(value: Route.orders(rowQuery)) {
+                                    HStack(alignment: .center, spacing: MT.cellGap) {
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(row.sellerName).mtFont(.body).fontWeight(.medium).foregroundStyle(Palette.ink)
+                                            Text(row.posName).mtFont(.caption).foregroundStyle(Palette.muted)
+                                            Text(Fmt.int(row.received) + " số · " + Fmt.int(row.buyers) + " đã mua").mtFont(.caption).foregroundStyle(Palette.muted)
+                                        }
+                                        Spacer()
+                                        VStack(alignment: .trailing, spacing: 3) {
+                                            Text(Fmt.pct(row.buyRate)).mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.ink)
+                                            Text(hideMoney ? "••• tr ₫" : Fmt.shortMoney(row.net)).mtFont(.caption).foregroundStyle(Palette.muted)
+                                        }
+                                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(Palette.muted)
+                                    }
+                                    .frame(minHeight: 44).padding(MT.cellGap).tileSurface()
+                                    .contentShape(.rect)
+                                    .accessibilityElement(children: .combine)
+                                }.buttonStyle(.plain)
                             }
-                        }.buttonStyle(.plain)
+                        }
                     }
-                    if list.isEmpty { Panel { Text("Không có đợt nào trong kỳ.").font(.system(size: 12)).foregroundStyle(Color.inkSoft) } }
+                    if list.isEmpty { Panel { Text("Không có đợt nào trong kỳ.").mtFont(.body).foregroundStyle(Color.inkSoft) } }
                 }
             } else if error == nil { SkeletonGrid(tiles: 2); Skeleton(height: 120) }
         }
-        .task(id: period.key) { await load() }
+        .task(id: "\(period.key)|\(effTeam)|\(posIds.joined())") { await load() }
         .pullToReload { await load() }
     }
     @MainActor private func load() async {
-        do { data = try await API.batches(start: period.range.0, end: period.range.1); error = nil }
+        do { data = try await API.batches(start: period.range.0, end: period.range.1, posIds: posIds, team: effTeam); error = nil }
         catch { if let text = LoadError.text(error) { self.error = text } }
     }
 }

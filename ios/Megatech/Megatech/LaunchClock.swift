@@ -6,9 +6,16 @@ import SwiftUI
 /// Mỗi tên chỉ ghi lần đầu trong một lần mở app. Chỉ ghi tên mốc và số mili giây: không ghi số liệu, tên, email hay token.
 /// Bản Release: mark() không làm gì.
 enum LaunchClock {
+    /// Mili giây từ lúc hệ thống khởi tạo tiến trình tới lúc vào màn đầu tiên (E2.3: mục tiêu < 2000 ms).
+    /// Chỉ giữ con số mili giây, không có bất kỳ dữ liệu cá nhân nào.
+    private(set) static var firstFrameMs: Int?
+    private(set) static var enteredAppMs: Int?
+
     static func mark(_ name: String) {
-        #if DEBUG
         let ms = elapsedMs()
+        if name == "khung-hinh-dau", firstFrameMs == nil { firstFrameMs = ms }
+        if name == "vao-app", enteredAppMs == nil { enteredAppMs = ms }
+        #if DEBUG
         guard Book.shared.first(name) else { return }
         print("[MOC] \(name) \(ms)")
         fflush(stdout)
@@ -16,7 +23,6 @@ enum LaunchClock {
         #endif
     }
 
-    #if DEBUG
     /// Mili giây từ lúc tiến trình bắt đầu (giờ khởi động tiến trình do hệ thống ghi, gồm cả phần trước khi code của app chạy).
     static func elapsedMs(_ now: Date = Date()) -> Int {
         Int(((now.timeIntervalSince1970 - processStart) * 1000).rounded())
@@ -30,6 +36,8 @@ enum LaunchClock {
         guard t.tv_sec > 0 else { return Date().timeIntervalSince1970 }
         return TimeInterval(t.tv_sec) + TimeInterval(t.tv_usec) / 1_000_000
     }()
+
+    #if DEBUG
     /// Tên mốc đã ghi (gọi được từ mọi luồng).
     private final class Book: @unchecked Sendable {
         static let shared = Book()
