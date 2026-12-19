@@ -36,10 +36,12 @@ Ai làm gì:
 
 Học viên là nhân viên Sale và CSKH mới, **không phải bác sĩ thú y**. Vì vậy:
 
-1. **Liều và số ngày ngưng thuốc chỉ lấy theo nhãn** trong tab SẢN PHẨM. Không dạy "gấp đôi", "gấp 3 liều", "pha đặc lên".
+1. **Nội dung lấy đúng theo sheet trước.** Sheet do bác sĩ thú y và kỹ sư của công ty nghiên cứu sản phẩm soạn, nên là nguồn gốc của mọi bài: liều, số ngày dùng, số ngày ngưng thuốc, phác đồ, cách tư vấn, lịch chăm, lịch vaccine. Có trong sheet thì chép đúng sheet, không tự đổi. Phần nghiên cứu thêm (tên quốc tế, tác nhân, đường lây, triệu chứng chi tiết, bệnh dễ nhầm) chỉ để bổ sung chỗ sheet chưa có.
+   - Chỗ nào **trong sheet tự lệch nhau** (ví dụ phác đồ ghi khác nhãn của chính sản phẩm đó ở tab SẢN PHẨM, như số ngày ngưng thuốc): bài ghi cả hai con số, đánh dấu "chờ sếp chốt", và chưa đưa câu đó vào câu hỏi chấm điểm cho tới khi sếp chốt một con số. Danh sách các chỗ lệch ở mục 9.
+   - Chỗ sheet chưa có số liệu: ghi "chưa có trong tài liệu công ty", không tự bịa liều.
 2. **Nhân viên nhận biết và tư vấn, không chẩn đoán thay bác sĩ.** Mỗi bài bệnh có mục "Khi nào phải chuyển bác sĩ thú y của công ty".
 3. **Bệnh do virus và bệnh phải khai báo** (dịch tả lợn châu Phi, lở mồm long móng, tai xanh, cúm gia cầm, Newcastle): dạy nhận biết, dạy nói thật với khách là thuốc không chữa được, hướng dẫn báo thú y địa phương, và sản phẩm của mình chỉ đóng vai sát trùng, nâng đề kháng.
-4. **Không dạy khách tự làm thủ thuật** (cắt tĩnh mạch tai, tự phối thuốc tiêm). Các dòng như vậy trong tab BỆNH THƯỜNG GẶP không đưa vào bài, em đã ghi trong file đánh giá 17/12.
+4. **Phác đồ tiêm và thủ thuật trong tab BỆNH THƯỜNG GẶP** (thuốc tiêm mua ngoài, cắt tĩnh mạch tai, liều gấp 3): đây là nội dung của bác sĩ công ty nên em vẫn đưa vào bài đúng như sheet, nhưng xếp riêng trong mục "Phác đồ của bác sĩ công ty" và chờ sếp xác nhận từng dòng là nhân viên Sale, CSKH được phép tự tư vấn cho khách, hay phải chuyển bác sĩ nói. Dòng nào sếp chưa xác nhận thì hiện kèm nhãn "chuyển bác sĩ thú y tư vấn".
 
 ---
 
