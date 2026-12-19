@@ -75,3 +75,9 @@
   - Chuẩn hoá 2 ảnh gốc không EXIF (`anh-goc/sp15-canxi-khoang/tui-1kg-mat-{truoc,sau}.jpg`), bóc đủ cả 2 mặt nhãn phẳng `truoc.png` và `sau.png` (`1479×2048 px`). Giữ nguyên trung thực 100% vùng bị đèn chiếu loá trắng trên cột số bảng Chỉ tiêu chất lượng ở `sau.png` (không vẽ đè, không gõ lại số) và ghi rõ vào danh sách chụp lại trong `nhan-phang/sp15-canxi-khoang/ghi-chu.md`.
   - Dựng & nén `mo-hinh/sp15-canxi-khoang.glb` (`0,990 MB <= 2 MB`, `14.624` tam giác, kích thước ước lượng `200×277×58 mm`, sai số `0,01%`).
   - Kết xuất 3 ảnh studio `2000×2000 px` nền trắng `#FFFFFF` (`sp15-canxi-khoang-{truoc,sau,nghieng}.png`), bật sản phẩm trên `xem-thu/index.html`, đạt `check_glbs.cjs`, `check_assets.py` và `verify_xem_thu_360.mjs`.
+
+### Việc B.6 — `sp17-allzyme` (Men cao tỏi ALLZYME / ALL ZYM NEW · Túi màng ghép 1KG) (HOÀN THÀNH)
+- **Đã xong:**
+  - Chuẩn hoá ảnh gốc không EXIF (`anh-goc/sp17-allzyme/tui-1kg-mat-truoc.jpg` từ `men tỏi.JPG`, loại bỏ hoàn toàn ảnh AI `all ezyme.png`), bóc nhãn phẳng `truoc.png` (`1525×2048 px`); mặt sau thiếu ảnh thật để trơn màu nền thật `#F4F5F4` (`sau.png`), ghi rõ trong `nhan-phang/sp17-allzyme/ghi-chu.md`.
+  - Dựng & nén `mo-hinh/sp17-allzyme.glb` (`0,520 MB <= 2 MB`, `14.624` tam giác, kích thước ước lượng `204×274×58 mm`, sai số `0,00%`).
+  - Kết xuất 3 ảnh studio `2000×2000 px` nền trắng `#FFFFFF` (`sp17-allzyme-{truoc,sau,nghieng}.png`), bật sản phẩm trên `xem-thu/index.html`, đạt `check_glbs.cjs`, `check_assets.py` và `verify_xem_thu_360.mjs`.

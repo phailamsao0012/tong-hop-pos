@@ -18,6 +18,7 @@ const EXPECTED_MM = {
   'sp12-bo-dam-dac.glb': [200, 278, 58],
   'sp14-gluco-k-c.glb': [204, 274, 58],
   'sp15-canxi-khoang.glb': [200, 277, 58],
+  'sp17-allzyme.glb': [204, 274, 58],
 };
 
 function multiplyMat4(a, b) {
