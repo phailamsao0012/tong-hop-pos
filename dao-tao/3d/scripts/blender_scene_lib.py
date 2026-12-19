@@ -561,3 +561,18 @@ def create_flodoxy_sachet():
         coat_weight=0.0, coat_roughness=0.40, normal_strength=0.38,
         ior=1.38, specular_ior_level=0.04, sheen_weight=0.0)
     return build_foil_sachet('sp03_flodoxy_goi', 118.0, 147.0, 16.0, mat_f, mat_b, nu=46, nv=60)
+
+def create_detox_power_pouch():
+    mat_f = create_pbr_material('Detox_Truoc',
+        os.path.join(NHAN_DIR, 'sp08-detox-power/truoc.png'),
+        os.path.join(PBR_DIR, 'detox_front_orm.png'),
+        os.path.join(PBR_DIR, 'detox_front_normal.png'),
+        coat_weight=0.04, coat_roughness=0.32, normal_strength=0.50,
+        ior=1.42, specular_ior_level=0.10, sheen_weight=0.0)
+    mat_b = create_pbr_material('Detox_Sau',
+        os.path.join(NHAN_DIR, 'sp08-detox-power/sau.png'),
+        os.path.join(PBR_DIR, 'detox_back_orm.png'),
+        os.path.join(PBR_DIR, 'detox_back_normal.png'),
+        coat_weight=0.04, coat_roughness=0.32, normal_strength=0.50,
+        ior=1.42, specular_ior_level=0.10, sheen_weight=0.0)
+    return build_standing_pouch_1kg('sp08_detox_power_tui', 204.0, 276.0, 58.0, mat_f, mat_b, nu=52, nv=68)

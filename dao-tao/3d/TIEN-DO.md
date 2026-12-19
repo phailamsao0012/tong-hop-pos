@@ -51,3 +51,9 @@
   - Chuẩn hoá ảnh gốc không EXIF (`anh-goc/sp03-flodoxy/`), bóc nhãn phẳng `truoc.png`, `trai.png` (hộp 500g) và `goi-truoc.png` (gói 100g); các mặt thiếu ảnh thật (`phai.png`, `sau.png`, `tren.png`, `duoi.png`, `goi-sau.png`) để trơn đúng màu nền `#F6F8F5` / `#F4F6F5`, ghi đầy đủ vào `nhan-phang/sp03-flodoxy/ghi-chu.md`.
   - Dựng & nén `mo-hinh/sp03-flodoxy.glb` (`1,218 MB <= 2 MB`, `11.652` tam giác, kích thước ước lượng Hộp `122×166×114 mm` + Gói `118×147×16 mm`).
   - Kết xuất 3 ảnh studio `2000×2000 px` nền trắng `#FFFFFF` (`sp03-flodoxy-{truoc,sau,nghieng}.png`), bật sản phẩm trên `xem-thu/index.html`, đạt `check_glbs.cjs`, `check_assets.py` và `verify_xem_thu_360.mjs`.
+
+### Việc B.2 — `sp08-detox-power` (DETOX POWER · Túi màng ghép 1Kg) (HOÀN THÀNH)
+- **Đã xong:**
+  - Chuẩn hoá ảnh gốc không EXIF (`anh-goc/sp08-detox-power/tui-1kg-mat-truoc.jpg`), bóc nhãn phẳng `truoc.png` (`1514×2048 px`); mặt sau thiếu ảnh thật để trơn màu nền thật `#F5F7F4` (`sau.png`), ghi rõ trong `nhan-phang/sp08-detox-power/ghi-chu.md`.
+  - Dựng & nén `mo-hinh/sp08-detox-power.glb` (`0,522 MB <= 2 MB`, `14.624` tam giác, kích thước ước lượng `204×276×58 mm`, sai số `0,00%`).
+  - Kết xuất 3 ảnh studio `2000×2000 px` nền trắng `#FFFFFF` (`sp08-detox-power-{truoc,sau,nghieng}.png`), bật sản phẩm trên `xem-thu/index.html`, đạt `check_glbs.cjs`, `check_assets.py` và `verify_xem_thu_360.mjs`.
