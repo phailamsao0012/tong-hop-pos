@@ -1,5 +1,7 @@
 # Ruột khoá đào tạo Thú y Megatech: nội dung bài học và slide tương tác
 
+> **Anh Vũ đã chốt plan này 19/12/2026 11h25.** Không làm phần lúa (Vô gạo) trong ruột khoá học.
+
 Ngày 19/12/2026. Người lập: Claude (Đầu não), theo yêu cầu anh Vũ sáng 19/12.
 Trạng thái: **BẢN PLAN + 2 BÀI MẪU, chờ anh duyệt.** Anh duyệt xong em viết đủ các bài còn lại theo đúng khuôn này rồi giao Antigravity làm slide.
 

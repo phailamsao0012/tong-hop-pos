@@ -2,7 +2,7 @@
 
 Ngày viết: 19/12/2026. Người làm: Antigravity (Gemini) trên máy Mac. Người kiểm: Claude (Đầu não). Người duyệt: anh Vũ.
 
-Trạng thái: **chờ anh Vũ duyệt**. Chưa ai làm gì cho tới khi anh nói "chốt plan 3D".
+Trạng thái: **anh Vũ đã chốt 19/12/2026 11h25**, kèm yêu cầu: làm chuẩn bề mặt (texture) và ánh sáng, xem Bước 2A.
 
 ## 1. Mục tiêu
 
@@ -111,6 +111,36 @@ Cho từng mặt của từng sản phẩm:
 4. Xuất `mo-hinh/<mã>.glb`, nén xong **không quá 2 MB**.
 5. Kết xuất `anh-studio/<mã>-truoc.png`, `<mã>-sau.png`, `<mã>-nghieng.png`: nền trắng, 2.000 × 2.000 px, bóng đổ mềm.
 
+### Bước 2A. Chuẩn bề mặt và ánh sáng (anh Vũ yêu cầu 19/12)
+
+Model phải trông như hàng thật đặt trong studio, không như khối nhựa dán ảnh.
+
+**Bề mặt (vật liệu PBR, dùng Principled BSDF của Blender):**
+
+| Chất liệu | Độ nhám (roughness) | Ghi chú |
+|---|---|---|
+| Hộp giấy cán mờ | 0,55 đến 0,7 | Thêm bản đồ gồ ghề (normal) rất nhẹ cho thớ giấy, cạnh gấp hơi sáng hơn |
+| Hộp giấy cán bóng | 0,25 đến 0,35 | Có lớp phủ bóng (clearcoat) nhẹ |
+| Chai, can nhựa HDPE | 0,35 đến 0,5 | Thân nhựa hơi trong mờ nếu hàng thật như vậy, đường gân khuôn nếu có |
+| Nhãn dán trên chai | 0,3 đến 0,45 | Nhãn là lớp riêng nổi rất mỏng trên thân, thấy mép nhãn |
+| Túi màng ghép | 0,2 đến 0,4 | Nếp nhăn nhẹ bằng normal, mép hàn có vân ép |
+| Phần ép kim, nhũ | metallic 1, roughness 0,2 đến 0,3 | Chỉ vùng thật sự là nhũ, tách bằng mặt nạ |
+| Nắp nhựa | 0,4 | Có khía nắp, đúng màu thật |
+
+1. Ảnh màu nhãn (base color) phải **phẳng sáng**: đã khử bóng đổ và vệt loá của ảnh chụp, vì ánh sáng do model tự tính. Để nguyên bóng trong ảnh thì xoay model sẽ thấy bóng giả đứng yên.
+2. Màu lưu sRGB. Bản đồ nhám, kim loại, gồ ghề lưu dạng không màu (non-color), gộp kênh ORM để nhẹ file.
+3. Dùng bản đồ thu nhỏ dần (mipmap) và lọc dị hướng để chữ không răng cưa khi nghiêng.
+4. Cạnh hộp bo 0,5 đến 1 mm, không sắc như dao. Hộp thật có khe nắp và tai gài thì thể hiện bằng normal, không cần dựng hình.
+5. Màu thương hiệu so với ảnh nghiêng 3/4 chụp thật, lệch nhìn thấy được là chưa đạt.
+
+**Ánh sáng:**
+
+1. Trên trang xem: dùng model-viewer với môi trường trung tính (`environment-image="neutral"`), `tone-mapping="neutral"` để màu nhãn không bị ngả, `exposure` chỉnh sao cho nền trắng của nhãn ra trắng chứ không xám, không cháy.
+2. Bóng đổ mềm dưới chân (`shadow-intensity` khoảng 0,8 đến 1, `shadow-softness` khoảng 0,8).
+3. Không có vệt loá che chữ ở góc Mặt trước và Mặt sau.
+4. Ảnh studio kết xuất bằng Cycles: 3 đèn mềm (đèn chính 45 độ, đèn phụ đối diện yếu hơn, đèn viền phía sau), nền trắng liền, quản lý màu ở chế độ Standard (không dùng Filmic hay AgX vì làm bạc màu nhãn).
+5. Ảnh studio và model trên web phải cùng tông màu.
+
 ### Bước 3. Trang xem thử
 
 Làm 1 trang HTML tĩnh `xem-thu/index.html` dùng model-viewer:
@@ -149,6 +179,8 @@ Phần điểm chạm hiện "Thành phần", "Liều dùng" và phần gắn v�
 | K7 | Trang xem thử | Mở được ở 360 px, xoay và phóng mượt, nút Mặt trước, Mặt sau đúng |
 | K8 | Ảnh studio | Nền trắng sạch, đúng màu thật, đủ 3 góc |
 | K9 | Phạm vi | Không có file nào ngoài `dao-tao/3d/` bị đổi |
+| K11 | Bề mặt | Đúng chất liệu thật theo bảng ở Bước 2A, không có bóng đổ hay vệt loá dính trong ảnh nhãn |
+| K12 | Ánh sáng | Nền trắng ra trắng, màu thương hiệu đúng với ảnh thật, bóng đổ mềm, chữ không bị loá ở 2 góc đọc nhãn |
 | K10 | Chỗ mờ | Mọi chỗ không đọc được đều có trong danh sách chụp lại, không bị vẽ đè |
 
 ## 10. Việc cần anh Vũ
