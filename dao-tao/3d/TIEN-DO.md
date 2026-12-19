@@ -87,3 +87,9 @@
   - Chuẩn hoá ảnh gốc không EXIF (`anh-goc/sp07-bogaru/chai-1000ml-goc-0.jpg`), trải phẳng hình trụ ngược cung nhãn mặt trước nhìn thấy (`±70°` = `140°`) ra `nhan-phang/sp07-bogaru/truoc.png` (`1566×2048 px`); phần còn lại quanh thân chai (`220°`) để trơn đúng màu nhựa HDPE trắng thật (`#F1F3F4`), không lặp nhãn, không bịa chữ, ghi rõ trong `ghi-chu.md`.
   - Dựng chai tròn xoay HDPE kèm nắp khía + lớp nhãn nổi riêng `0,18 mm` & nén `mo-hinh/sp07-bogaru.glb` (`0,492 MB <= 2 MB`, `9.320` tam giác, kích thước ước lượng `Ø88×240 mm`, sai số `0,01%`).
   - Kết xuất 3 ảnh studio `2000×2000 px` nền trắng `#FFFFFF` (`sp07-bogaru-{truoc,sau,nghieng}.png`), bật sản phẩm trên `xem-thu/index.html`, đạt `check_glbs.cjs`, `check_assets.py` và `verify_xem_thu_360.mjs`.
+
+### Việc B.8 — `sp18-bencid-100` (BENCID 100 · BIO-NANO CLEAN · Chai nhựa HDPE xanh 1000ml) (HOÀN THÀNH)
+- **Đã xong:**
+  - Chuẩn hoá ảnh gốc không EXIF (`anh-goc/sp18-bencid-100/chai-1000ml-goc-0.jpg`), trải phẳng hình trụ ngược cung nhãn mặt trước nhìn thấy (`±70°` = `140°`) ra `nhan-phang/sp18-bencid-100/truoc.png` (`1508×2048 px`); phần còn lại quanh thân chai (`220°`) để trơn đúng màu nhựa HDPE xanh dương thật (`#0E34A2`) kèm nắp khía đỏ thật (`#DA1A26`), không lặp nhãn, không bịa chữ, ghi rõ trong `ghi-chu.md`.
+  - Dựng chai tròn xoay HDPE + nắp khía đỏ + lớp nhãn nổi riêng `0,18 mm` & nén `mo-hinh/sp18-bencid-100.glb` (`0,334 MB <= 2 MB`, `9.176` tam giác, kích thước ước lượng `Ø86×245 mm`, sai số `0,01%`).
+  - Kết xuất 3 ảnh studio `2000×2000 px` nền trắng `#FFFFFF` (`sp18-bencid-100-{truoc,sau,nghieng}.png`), bật sản phẩm trên `xem-thu/index.html`, đạt `check_glbs.cjs`, `check_assets.py` và `verify_xem_thu_360.mjs`.

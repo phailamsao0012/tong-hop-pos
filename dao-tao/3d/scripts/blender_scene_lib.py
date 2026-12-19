@@ -900,3 +900,56 @@ def create_bogaru_bottle():
         mat_cap=mat_cap,
         mat_label=mat_lbl,
     )
+
+
+def create_bencid_100_bottle():
+    # BENCID 100 (BIO-NANO CLEAN) 1000ml royal-blue HDPE bottle with red ribbed cap: Diam 86 mm x Height 245 mm
+    mat_body = create_pbr_material('Bencid_Body',
+        os.path.join(PBR_DIR, 'bencid_body_base.png'),
+        os.path.join(PBR_DIR, 'bencid_body_orm.png'),
+        os.path.join(PBR_DIR, 'bencid_body_normal.png'),
+        coat_weight=0.06, coat_roughness=0.34, normal_strength=0.35,
+        ior=1.46, specular_ior_level=0.32, sheen_weight=0.0)
+    mat_cap = create_pbr_material('Bencid_Cap',
+        os.path.join(PBR_DIR, 'bencid_cap_base.png'),
+        os.path.join(PBR_DIR, 'bencid_cap_orm.png'),
+        os.path.join(PBR_DIR, 'bencid_cap_normal.png'),
+        coat_weight=0.05, coat_roughness=0.38, normal_strength=0.30,
+        ior=1.46, specular_ior_level=0.30, sheen_weight=0.0)
+    mat_lbl = create_pbr_material('Bencid_Label',
+        os.path.join(NHAN_DIR, 'sp18-bencid-100/truoc.png'),
+        os.path.join(PBR_DIR, 'bencid_lbl_orm.png'),
+        os.path.join(PBR_DIR, 'bencid_lbl_normal.png'),
+        coat_weight=0.02, coat_roughness=0.36, normal_strength=0.35,
+        ior=1.42, specular_ior_level=0.08, sheen_weight=0.0)
+
+    profile = [
+        (0.000, 0.850),
+        (0.014, 0.945),
+        (0.038, 0.985),
+        (0.070, 0.998),  # bottom molded base ring
+        (0.110, 0.984),  # main cylinder body
+        (0.735, 0.986),
+        (0.773, 1.000),  # upper shoulder ring
+        (0.805, 0.982),
+        (0.840, 0.910),  # shoulder curve
+        (0.870, 0.760),
+        (0.888, 0.555),  # neck base
+        (0.905, 0.540),
+        (0.960, 0.540),
+    ]
+    return build_hdpe_bottle_with_partial_label(
+        'sp18_bencid_100_chai',
+        diam_mm=86.0,
+        height_mm=245.0,
+        body_profile_norm=profile,
+        cap_z0_mm=217.5,
+        cap_z1_mm=245.0,
+        cap_diam_mm=50.0,
+        lbl_z0_mm=36.4,
+        lbl_z1_mm=176.8,
+        lbl_half_angle_deg=70.0,
+        mat_body=mat_body,
+        mat_cap=mat_cap,
+        mat_label=mat_lbl,
+    )
