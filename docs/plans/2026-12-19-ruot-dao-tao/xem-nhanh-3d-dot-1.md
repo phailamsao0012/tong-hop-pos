@@ -2,7 +2,7 @@
 
 Trang này gom mọi thứ vào một chỗ để anh kéo xuống là xem hết. Bấm vào ảnh để xem cỡ lớn 2.000 px.
 
-Nguồn: nhánh `codex/3d-san-pham`, commit `98194786`. Ảnh dựng bằng Blender từ ảnh chụp thật, không dùng AI vẽ chữ. Mặt nào trắng trơn là mặt chưa có ảnh chụp thật.
+Nguồn: nhánh `codex/3d-san-pham`, đợt 1 commit `98194786`, đợt 2 commit `b82a0999`. Tổng 12 trên 20 sản phẩm đã có 3D. Ảnh dựng bằng Blender từ ảnh chụp thật, không dùng AI vẽ chữ. Mặt nào trắng trơn là mặt chưa có ảnh chụp thật.
 
 ## 1. Ba mẫu đã làm
 
@@ -36,7 +36,67 @@ Nguồn: nhánh `codex/3d-san-pham`, commit `98194786`. Ảnh dựng bằng Blen
 |---|---|---|
 | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp12-bo-dam-dac-truoc.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp12-bo-dam-dac-nghieng.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp12-bo-dam-dac-sau.png" width="260"> |
 
-**Lỗi đang cho sửa ở OXYTETRA 50 hộp:** mặt trước lấy từ lô in "nhiễm khuẩn huyết, tiêu chảy cấp tính, 5 gói x 100g", còn nắp và hông trái lấy từ lô in "nhiễm trùng huyết, tiêu chảy, rù toi, KLT 500g". Hai lô khác chữ nên hộp đang là hộp ghép. Đã bảo sửa về cùng một lô (lô KLT 500g). Khi chụp bổ sung, anh chụp các mặt của **cùng một cái hộp**.
+**OXYTETRA 50 đã sửa 19/12 17h53:** hộp về cùng một lô in (KLT 500g), gói hết bợt màu. Khi chụp bổ sung, anh chụp các mặt của **cùng một cái hộp**.
+
+## 1B. Chín sản phẩm đợt 2 (nộp 19/12 18h53, commit `b82a0999`)
+
+Đã kiểm: 9 file 3D đều dưới 2 MB (0,25 đến 1,28 MB), 27 ảnh 2.000 px nền trắng, chỉ đổi trong thư mục 3D. Mặt sau trắng trơn là do chưa có ảnh chụp thật. Chai chỉ có nhãn phía trước vì mới có một ảnh chính diện.
+
+### FLO-DOXY, hộp và gói
+
+| Mặt trước | Nghiêng | Mặt sau |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp03-flodoxy-truoc.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp03-flodoxy-nghieng.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp03-flodoxy-sau.png" width="260"> |
+
+### DETOX POWDER, túi 1 kg
+
+| Mặt trước | Nghiêng | Mặt sau |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp08-detox-power-truoc.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp08-detox-power-nghieng.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp08-detox-power-sau.png" width="260"> |
+
+### NUTRIMAX, túi 500 g
+
+| Mặt trước | Nghiêng | Mặt sau |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp10-nutrimax-truoc.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp10-nutrimax-nghieng.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp10-nutrimax-sau.png" width="260"> |
+
+### GLUCO K C, túi 1 kg
+
+| Mặt trước | Nghiêng | Mặt sau |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp14-gluco-k-c-truoc.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp14-gluco-k-c-nghieng.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp14-gluco-k-c-sau.png" width="260"> |
+
+### CANXI KHOÁNG, túi 1 kg
+
+| Mặt trước | Nghiêng | Mặt sau |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp15-canxi-khoang-truoc.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp15-canxi-khoang-nghieng.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp15-canxi-khoang-sau.png" width="260"> |
+
+### ALL ZYM NEW (men tỏi), túi 1 kg
+
+| Mặt trước | Nghiêng | Mặt sau |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp17-allzyme-truoc.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp17-allzyme-nghieng.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp17-allzyme-sau.png" width="260"> |
+
+### BOGARU NANO, chai 1 lít
+
+| Mặt trước | Nghiêng | Mặt sau |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp07-bogaru-truoc.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp07-bogaru-nghieng.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp07-bogaru-sau.png" width="260"> |
+
+### BENCID 100, chai 1 lít
+
+| Mặt trước | Nghiêng | Mặt sau |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp18-bencid-100-truoc.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp18-bencid-100-nghieng.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp18-bencid-100-sau.png" width="260"> |
+
+### GOOD KILL, chai 800 ml
+
+| Mặt trước | Nghiêng | Mặt sau |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp20-good-kill-truoc.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp20-good-kill-nghieng.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp20-good-kill-sau.png" width="260"> |
+
+**Điểm cần anh biết ở đợt 2:** GOOD KILL nhãn bị cụt chữ "KILL" ở mép phải vì ảnh gốc có tay cầm che, cần ảnh chụp lại. CANXI KHOÁNG mặt sau có vùng loá đèn trên bảng chỉ tiêu, giữ nguyên chứ không vẽ lại số. Mặt trước hộp OXYTETRA đang ám tím, đã bảo sửa.
 
 ## 2. Ảnh còn thiếu
 
