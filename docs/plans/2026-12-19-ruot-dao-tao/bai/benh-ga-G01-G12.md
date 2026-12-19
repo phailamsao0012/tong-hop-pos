@@ -18,7 +18,7 @@ Tab PHÁC ĐỒ GÀ chỉ có 6 dòng bệnh: Newcastle (gà rù), cầu trùng,
 
 | Sản phẩm | Liều cho gà | Số ngày | Ngưng thuốc trước giết mổ (gia cầm) |
 |---|---|---|---|
-| GENTADOX | 1 g/5 kg thể trọng, hoặc 1 g/1 lít nước | nhãn không ghi | 7 ngày |
+| GENTADOX | 1 g/5 kg thể trọng, hoặc 1 g/1 lít nước | 3–5 ngày (in trên hộp thật; tab SẢN PHẨM chưa ghi) | 7 ngày |
 | GENTADOX MAX | 1 g/8–10 kg thể trọng, hoặc 1 g/1–2 lít nước | 3–5 ngày | 7 ngày; **không dùng cho gà đẻ trứng thương phẩm** |
 | FLODOXY | 1 g/8–10 kg thể trọng, hoặc 1 g/1,5–2 lít nước | 3–5 ngày | 5 ngày |
 | DOXY TYLO | 1 kg/2.000–3.000 lít nước uống | 3–5 ngày | 7 ngày |

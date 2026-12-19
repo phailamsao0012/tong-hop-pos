@@ -46,7 +46,7 @@ Viết theo khuôn bài sản phẩm ở mục 5 của `plan.md`. Bài mẫu OXY
 
 **Dùng trong bài bệnh:** L02, L03, L04, L05, L06, L07 (lợn); G01, G02, G03 (gà).
 
-**Chờ sếp chốt:** nhãn không ghi số ngày dùng; quy cách ghi "Hộp 500 gram: 5 gói*5" và "Khối lượng tịnh 50g" không khớp nhau; tab Bệnh dòng 6 ghi "ngưng 3 ngày… trộn 5 ngày" trong khi nhãn ngưng thuốc 14 ngày; phác đồ gà dùng liều cao hơn nhãn (đã nêu ở `danh-gia.md`).
+**Chờ sếp chốt:** tab SẢN PHẨM không ghi số ngày dùng, nhưng hộp thật (ảnh chụp 19/12) in "Dùng liên tục 3-5 ngày" và "KLT: 500g (5 gói x 100g)", cần bổ sung vào sheet; quy cách ghi "Hộp 500 gram: 5 gói*5" và "Khối lượng tịnh 50g" không khớp nhau; tab Bệnh dòng 6 ghi "ngưng 3 ngày… trộn 5 ngày" trong khi nhãn ngưng thuốc 14 ngày; phác đồ gà dùng liều cao hơn nhãn (đã nêu ở `danh-gia.md`).
 
 **Không được nói:** "dùng cho mọi bệnh", "không cần ngưng thuốc", "gấp đôi liều cho nhanh khỏi".
 
@@ -552,7 +552,7 @@ Bài học đầy đủ và câu hỏi sẽ viết khi sếp chốt sản phẩm
 
 Ngoài 9 điểm ở `plan.md` mục 9:
 
-1. GENTADOX: không ghi số ngày dùng; quy cách và khối lượng tịnh không khớp.
+1. GENTADOX: sheet không ghi số ngày dùng (hộp thật in 3–5 ngày); quy cách và khối lượng tịnh không khớp.
 2. GENTADOX và GENTADOX MAX: thời gian ngưng thuốc cho lợn 14 ngày và 8 ngày, trái chiều với hàm lượng gentamicin.
 3. FLODOXY: ngưng thuốc 5 ngày; chưa ghi có dùng cho gia cầm đẻ trứng không.
 4. DOXY TYLO: thiếu chống chỉ định, thiếu liều theo kg thể trọng cho lợn, gia cầm.

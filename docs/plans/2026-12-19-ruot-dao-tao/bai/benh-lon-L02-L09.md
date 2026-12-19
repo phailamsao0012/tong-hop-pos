@@ -14,7 +14,7 @@ Viết theo khuôn ở mục 5 của `plan.md`. Bài mẫu L01 nằm trong `plan
 
 | Sản phẩm | Liều cho lợn | Số ngày | Ngưng thuốc trước giết mổ (lợn) |
 |---|---|---|---|
-| GENTADOX | 1 g/10 kg thể trọng, hoặc 1 g/2 lít nước | nhãn không ghi | 14 ngày |
+| GENTADOX | 1 g/10 kg thể trọng, hoặc 1 g/2 lít nước | 3–5 ngày (in trên hộp thật; tab SẢN PHẨM chưa ghi) | 14 ngày |
 | GENTADOX MAX | 1 g/8–10 kg thể trọng, hoặc 1 g/1–2 lít nước, 1 g/1–2 kg thức ăn | 3–5 ngày | 8 ngày |
 | FLODOXY | 1 g/10–15 kg thể trọng, hoặc 1 g/1–1,5 lít nước, 1 g/1 kg thức ăn | 3–5 ngày | 5 ngày |
 | DOXY TYLO | 1 kg/2.000–3.000 lít nước uống | 3–5 ngày | 14 ngày |
