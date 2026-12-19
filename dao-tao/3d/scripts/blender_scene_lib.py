@@ -41,6 +41,8 @@ def create_pbr_material(
     coat_roughness: float = 0.26,
     normal_strength: float = 0.65,
     ior: float = 1.48,
+    specular_ior_level: float = 0.5,
+    sheen_weight: float = 0.0,
 ):
     mat = bpy.data.materials.new(name=name)
     nt = mat.node_tree
@@ -52,8 +54,12 @@ def create_pbr_material(
     bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
     bsdf.location = (180, 0)
     bsdf.inputs['IOR'].default_value = ior
+    if 'Specular IOR Level' in bsdf.inputs:
+        bsdf.inputs['Specular IOR Level'].default_value = specular_ior_level
     bsdf.inputs['Coat Weight'].default_value = coat_weight
     bsdf.inputs['Coat Roughness'].default_value = coat_roughness
+    if 'Sheen Weight' in bsdf.inputs:
+        bsdf.inputs['Sheen Weight'].default_value = sheen_weight
     nt.links.new(bsdf.outputs['BSDF'], out_node.inputs['Surface'])
 
     # Base Color (sRGB)
@@ -488,16 +494,20 @@ def create_oxytetra_box():
     return build_beveled_carton_box('sp05_oxytetra_50_hop', 118.0, 168.0, 113.0, 0.8, mats)
 
 def create_oxytetra_sachet():
+    # Printed ink zone: Metallic=0, Roughness=0.41 (0.35..0.45), Specular IOR Level=0.04 (<=0.4), Coat=0, Sheen=0;
+    # Outer heat-seal rim only: Metallic=0.22 (<=0.3) via oxy_goi_orm.png
     mat_f = create_pbr_material('Oxy_Goi_Truoc',
         os.path.join(NHAN_DIR, 'sp05-oxytetra-50/goi-truoc.png'),
         os.path.join(PBR_DIR, 'oxy_goi_orm.png'),
         os.path.join(PBR_DIR, 'oxy_goi_normal.png'),
-        coat_weight=0.18, coat_roughness=0.22, normal_strength=0.70)
+        coat_weight=0.0, coat_roughness=0.40, normal_strength=0.38,
+        ior=1.38, specular_ior_level=0.04, sheen_weight=0.0)
     mat_b = create_pbr_material('Oxy_Goi_Sau',
         os.path.join(NHAN_DIR, 'sp05-oxytetra-50/goi-sau.png'),
         os.path.join(PBR_DIR, 'oxy_goi_orm.png'),
         os.path.join(PBR_DIR, 'oxy_goi_normal.png'),
-        coat_weight=0.18, coat_roughness=0.22, normal_strength=0.70)
+        coat_weight=0.0, coat_roughness=0.40, normal_strength=0.38,
+        ior=1.38, specular_ior_level=0.04, sheen_weight=0.0)
     return build_foil_sachet('sp05_oxytetra_50_goi', 114.0, 150.0, 16.0, mat_f, mat_b, nu=46, nv=60)
 
 def create_bo_dam_dac_pouch():

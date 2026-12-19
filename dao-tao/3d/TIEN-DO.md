@@ -37,3 +37,11 @@
   - Ghi rõ lô in sử dụng trong `nhan-phang/sp05-oxytetra-50/ghi-chu.md`.
   - Xuất & nén lại `mo-hinh/sp05-oxytetra-50-hop.glb` (`0,816 MB`, `188` tam giác) và `mo-hinh/sp05-oxytetra-50.glb` (`1,492 MB`, `11.652` tam giác) — đạt `check_glbs.cjs`.
   - Kết xuất & ghép nền trắng `#FFFFFF` lại 6 ảnh studio `2000×2000 px` (`sp05-oxytetra-50-hop-{truoc,sau,nghieng}.png` và `sp05-oxytetra-50-{truoc,sau,nghieng}.png`) — đạt `check_assets.py` (`bg_min=(255,255,255)`, `clip255=0,00%`).
+
+### Việc Thêm — Sửa bợt màu gói `sp05-oxytetra-50-goi` bằng vật liệu PBR & góc đèn (HOÀN THÀNH)
+- **Đã xong:**
+  - Giữ nguyên 100% ảnh nhãn phẳng `nhan-phang/sp05-oxytetra-50/goi-truoc.png` và `goi-sau.png` (không sửa ảnh nhãn, không vẽ lại, không gõ lại chữ).
+  - Vật liệu PBR gói `100g` (`oxy_goi_orm.png` & `create_oxytetra_sachet`): vùng mực in `Metallic = 0,000`, `Roughness = 0,400–0,416` (`0,35–0,45`), `Specular IOR Level = 0,04` (`<= 0,4`), tắt hoàn toàn `Coat Weight = 0` và `Sheen Weight = 0`; chỉ viền hàn ngoài khung nhãn có ánh nhôm nhẹ `Metallic = 0,220` (`<= 0,3`).
+  - Ánh sáng studio gói & bộ hộp + gói (`anti_glare_pouch=True`): mở góc đèn chính `+68°`, đèn phụ `-70°`, giảm hệ số phản xạ gương của đèn và môi trường để loại bỏ vệt phản xạ trắng phủ lên mặt in.
+  - Kiểm định bằng script in số độ bão hoà `HSV S` (điểm `S > 40`): nhãn phẳng `goi-truoc.png` đạt `120,13`; ảnh render mới `sp05-oxytetra-50-goi-truoc.png` đạt **`115,80`** (`>= 110`, lệch chỉ **`3,60% <= 10%`** so với nhãn phẳng, tăng mạnh từ `91,76`); màu xanh dải tiêu đề gói `RGB=(74, 103, 173)` khớp nhãn phẳng `(75, 102, 171)` và gần với hộp OXYTETRA `(69, 83, 176)`.
+  - Xuất & nén lại `sp05-oxytetra-50-goi.glb` (`0,676 MB`, `11.464` tam giác) và `sp05-oxytetra-50.glb` (`1,491 MB`, `11.652` tam giác); kết xuất lại 3 ảnh gói và 3 ảnh bộ hộp + gói nền trắng `#FFFFFF` đạt 100% `check_glbs.cjs` và `check_assets.py`.

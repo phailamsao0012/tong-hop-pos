@@ -98,42 +98,28 @@ def build_box_maps(prefix: str, base_png_path: str, w: int, h: int,
     Image.fromarray(nrm).save(nrm_p)
     print(f'Generated {prefix} ORM + Normal ({w}x{h})')
 
-# Build Gentadox PBR maps
-build_box_maps('genta_truoc', os.path.join(nhan_phang, 'sp01-gentadox/truoc.png'), 740, 1024,
-               holo_rect=(0.422, 0.000, 0.532, 0.088), lid_seam_top=True)
-build_box_maps('genta_phai', os.path.join(nhan_phang, 'sp01-gentadox/phai.png'), 703, 1024,
-               gold_circle=(0.852, 0.070, 0.062), lid_seam_top=True)
-build_box_maps('genta_trai', os.path.join(nhan_phang, 'sp01-gentadox/trai.png'), 703, 1024,
-               gold_circle=(0.856, 0.072, 0.062), lid_seam_top=True)
-build_box_maps('genta_tren', os.path.join(nhan_phang, 'sp01-gentadox/tren.png'), 1024, 973,
-               holo_rect=(0.415, 0.865, 0.530, 1.000), lid_seam_top=False, lid_seam_bot=True)
-build_box_maps('genta_plain', os.path.join(nhan_phang, 'sp01-gentadox/sau.png'), 512, 512,
-               lid_seam_top=True, lid_seam_bot=True)
-
-# Build Oxytetra 50 Box PBR maps (unified KLT 500g batch)
-build_box_maps('oxy_truoc', os.path.join(nhan_phang, 'sp05-oxytetra-50/truoc.png'), 719, 1024,
-               holo_rect=(0.495, 0.000, 0.610, 0.072), lid_seam_top=True)
-build_box_maps('oxy_tren', os.path.join(nhan_phang, 'sp05-oxytetra-50/tren.png'), 1024, 980,
-               holo_rect=(0.520, 0.850, 0.665, 1.000), lid_seam_top=False, lid_seam_bot=True)
-build_box_maps('oxy_trai', os.path.join(nhan_phang, 'sp05-oxytetra-50/trai.png'), 689, 1024,
-               gold_circle=(0.915, 0.066, 0.070), lid_seam_top=True)
-build_box_maps('oxy_plain', os.path.join(nhan_phang, 'sp05-oxytetra-50/sau.png'), 512, 512,
-               lid_seam_top=True, lid_seam_bot=True)
-
-
 # ==============================================================================
 # 2. Foil Sachet 100g & Laminated Pouch 1KG PBR Maps (Heat-seal crimp + soft flex)
 # ==============================================================================
 def build_flexible_bag_maps(prefix: str, w: int, h: int,
-                            seal_x: float, seal_top: float, seal_bot: float,
+                            seal_x: float = 0.04, seal_top: float = 0.04, seal_bot: float = 0.04,
                             crimp_mode: str = 'waffle', base_rough: float = 0.27,
-                            gold_shield_png: str = None):
+                            gold_shield_png: str = None,
+                            seal_bounds=None,
+                            ink_metal: float = 0.0,
+                            rim_metal: float = 0.02,
+                            rim_rough_add: float = 0.11):
     fiber = make_paper_fiber(h, w, seed=abs(hash(prefix)) % 10000)
     yy, xx = np.meshgrid(np.linspace(0, 1, h, dtype=np.float32), np.linspace(0, 1, w, dtype=np.float32), indexing='ij')
 
-    # Smooth mask for heat-sealed rim
-    in_seal_x = np.maximum(np.clip((seal_x - xx) / 0.006, 0, 1), np.clip((xx - (1.0 - seal_x)) / 0.006, 0, 1))
-    in_seal_y = np.maximum(np.clip((seal_top - yy) / 0.006, 0, 1), np.clip((yy - (1.0 - seal_bot)) / 0.006, 0, 1))
+    if seal_bounds is not None:
+        s_left, s_right, s_top, s_bot = seal_bounds
+    else:
+        s_left, s_right, s_top, s_bot = seal_x, seal_x, seal_top, seal_bot
+
+    # Smooth mask strictly outside printed ink frame for heat-sealed rim
+    in_seal_x = np.maximum(np.clip((s_left - xx) / 0.005, 0, 1), np.clip((xx - (1.0 - s_right)) / 0.005, 0, 1))
+    in_seal_y = np.maximum(np.clip((s_top - yy) / 0.005, 0, 1), np.clip((yy - (1.0 - s_bot)) / 0.005, 0, 1))
     seal_mask = np.maximum(in_seal_x, in_seal_y)
 
     # Heat-seal embossing texture (Bước 2A: "mép hàn có vân ép")
@@ -148,30 +134,32 @@ def build_flexible_bag_maps(prefix: str, w: int, h: int,
         vert_rib = np.sin(px * (2.0 * np.pi / 8.0))
         crimp = np.where(in_seal_y >= in_seal_x, horiz_rib, vert_rib) * 0.45
 
-    # Soft natural film-flex ripples ONLY near the seal-to-belly transition (Bước 2A: "Nếp nhăn nhẹ bằng normal",
-    # kept calm over the center so text never gets harsh glare)
+    # Soft natural film-flex ripples ONLY near the seal-to-belly transition
+    s_side_avg = 0.5 * (s_left + s_right)
     dx_edge = np.minimum(xx, 1.0 - xx)
-    dy_edge = np.minimum(yy, 1.0 - yy)
-    edge_band = np.exp(- ((dx_edge - seal_x - 0.045) / 0.045) ** 2) * (1.0 - seal_mask)
+    edge_band = np.exp(- ((dx_edge - s_side_avg - 0.045) / 0.045) ** 2) * (1.0 - seal_mask)
     flex_wave = (
         0.55 * np.sin(yy * 17.0 + 0.6) * np.cos(xx * 9.0) +
         0.45 * np.sin(yy * 29.0 - 1.1)
     ) * edge_band
 
     # Seam step groove right at inner weld boundary
-    weld_line = np.exp(- ((dx_edge - seal_x) / 0.0035) ** 2) * (1.0 - in_seal_y) + \
-                np.exp(- ((yy - seal_top) / 0.0035) ** 2) * (1.0 - in_seal_x) + \
-                np.exp(- ((yy - (1.0 - seal_bot)) / 0.0035) ** 2) * (1.0 - in_seal_x)
+    weld_line = (
+        np.exp(- ((xx - s_left) / 0.0035) ** 2) * (1.0 - in_seal_y)
+        + np.exp(- ((xx - (1.0 - s_right)) / 0.0035) ** 2) * (1.0 - in_seal_y)
+        + np.exp(- ((yy - s_top) / 0.0035) ** 2) * (1.0 - in_seal_x)
+        + np.exp(- ((yy - (1.0 - s_bot)) / 0.0035) ** 2) * (1.0 - in_seal_x)
+    )
     weld_line = np.clip(weld_line, 0.0, 1.0)
 
-    hmap = fiber * 0.03 + seal_mask * crimp * 0.42 + flex_wave * 0.16 - weld_line * 0.35
+    hmap = fiber * 0.03 + seal_mask * crimp * 0.42 + flex_wave * 0.14 - weld_line * 0.35
     ao = 1.0 - seal_mask * (0.05 + 0.05 * np.maximum(0.0, -crimp)) - weld_line * 0.10
-    rough = base_rough + (fiber - 0.5) * 0.02 + seal_mask * 0.11
-    metal = np.full((h, w), 0.02, dtype=np.float32)
+    rough = base_rough + (fiber - 0.5) * 0.02 + seal_mask * rim_rough_add
+    # Strict Metallic=0 in printed ink zone when ink_metal==0; light aluminum sheen (<=0.3) ONLY on outer seal rim
+    metal = np.where(seal_mask > 0.01, seal_mask * rim_metal, ink_metal).astype(np.float32)
 
     if gold_shield_png is not None:
         base = np.array(Image.open(gold_shield_png).convert('RGB').resize((w, h), Image.Resampling.BOX)).astype(np.float32)
-        # Gold shield & KLT yellow-gold foil accents on Bo Dam Dac front
         in_gold_zone = (yy > 0.28) & (yy < 0.96) & (xx < 0.85)
         is_gold = in_gold_zone & (base[:, :, 0] > 175.0) & (base[:, :, 1] > 135.0) & (base[:, :, 2] < 85.0)
         gf = cv2.GaussianBlur(is_gold.astype(np.float32), (5, 5), 1.0)
@@ -183,16 +171,43 @@ def build_flexible_bag_maps(prefix: str, w: int, h: int,
         np.clip(rough * 255.0, 0, 255),
         np.clip(metal * 255.0, 0, 255),
     ], axis=-1).astype(np.uint8)
-    nrm = height_to_normal(hmap, strength=1.55)
+    nrm = height_to_normal(hmap, strength=1.50)
 
     Image.fromarray(orm).save(os.path.join(pbr_dir, f'{prefix}_orm.png'))
     Image.fromarray(nrm).save(os.path.join(pbr_dir, f'{prefix}_normal.png'))
     print(f'Generated {prefix} ORM + Normal ({w}x{h})')
 
-build_flexible_bag_maps('oxy_goi', 896, 1180, seal_x=0.062, seal_top=0.060, seal_bot=0.060,
-                        crimp_mode='waffle', base_rough=0.26)
-build_flexible_bag_maps('bdd_front', 864, 1200, seal_x=0.026, seal_top=0.042, seal_bot=0.035,
-                        crimp_mode='ribs', base_rough=0.28,
-                        gold_shield_png=os.path.join(nhan_phang, 'sp12-bo-dam-dac/truoc.png'))
-build_flexible_bag_maps('bdd_back', 864, 1200, seal_x=0.026, seal_top=0.042, seal_bot=0.035,
-                        crimp_mode='ribs', base_rough=0.28)
+
+if __name__ == '__main__':
+    # Build Gentadox PBR maps
+    build_box_maps('genta_truoc', os.path.join(nhan_phang, 'sp01-gentadox/truoc.png'), 740, 1024,
+                   holo_rect=(0.422, 0.000, 0.532, 0.088), lid_seam_top=True)
+    build_box_maps('genta_phai', os.path.join(nhan_phang, 'sp01-gentadox/phai.png'), 703, 1024,
+                   gold_circle=(0.852, 0.070, 0.062), lid_seam_top=True)
+    build_box_maps('genta_trai', os.path.join(nhan_phang, 'sp01-gentadox/trai.png'), 703, 1024,
+                   gold_circle=(0.856, 0.072, 0.062), lid_seam_top=True)
+    build_box_maps('genta_tren', os.path.join(nhan_phang, 'sp01-gentadox/tren.png'), 1024, 973,
+                   holo_rect=(0.415, 0.865, 0.530, 1.000), lid_seam_top=False, lid_seam_bot=True)
+    build_box_maps('genta_plain', os.path.join(nhan_phang, 'sp01-gentadox/sau.png'), 512, 512,
+                   lid_seam_top=True, lid_seam_bot=True)
+
+    # Build Oxytetra 50 Box PBR maps (unified KLT 500g batch)
+    build_box_maps('oxy_truoc', os.path.join(nhan_phang, 'sp05-oxytetra-50/truoc.png'), 719, 1024,
+                   holo_rect=(0.495, 0.000, 0.610, 0.072), lid_seam_top=True)
+    build_box_maps('oxy_tren', os.path.join(nhan_phang, 'sp05-oxytetra-50/tren.png'), 1024, 980,
+                   holo_rect=(0.520, 0.850, 0.665, 1.000), lid_seam_top=False, lid_seam_bot=True)
+    build_box_maps('oxy_trai', os.path.join(nhan_phang, 'sp05-oxytetra-50/trai.png'), 689, 1024,
+                   gold_circle=(0.915, 0.066, 0.070), lid_seam_top=True)
+    build_box_maps('oxy_plain', os.path.join(nhan_phang, 'sp05-oxytetra-50/sau.png'), 512, 512,
+                   lid_seam_top=True, lid_seam_bot=True)
+
+    # Oxytetra 50 100g sachet: ink Metallic=0, Roughness ~0.41 (in 0.35..0.45), outer rim Metallic=0.22 (<=0.3)
+    build_flexible_bag_maps('oxy_goi', 896, 1180,
+                            seal_bounds=(0.048, 0.033, 0.055, 0.053),
+                            crimp_mode='waffle', base_rough=0.41,
+                            ink_metal=0.0, rim_metal=0.22, rim_rough_add=0.03)
+    build_flexible_bag_maps('bdd_front', 864, 1200, seal_x=0.026, seal_top=0.042, seal_bot=0.035,
+                            crimp_mode='ribs', base_rough=0.28,
+                            gold_shield_png=os.path.join(nhan_phang, 'sp12-bo-dam-dac/truoc.png'))
+    build_flexible_bag_maps('bdd_back', 864, 1200, seal_x=0.026, seal_top=0.042, seal_bot=0.035,
+                            crimp_mode='ribs', base_rough=0.28)

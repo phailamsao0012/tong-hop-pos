@@ -56,16 +56,24 @@ def configure_cycles_studio():
     scene.view_settings.exposure = 0.0
     scene.view_settings.gamma = 1.0
 
-    # Neutral studio environment fill
+    # Neutral studio environment fill (full 0.34 diffuse fill; low 0.04 glossy ray bounce so curved pouches never get milky white sky veil)
     world = bpy.data.worlds.new('StudioWorld')
     scene.world = world
     nt = world.node_tree
     nt.nodes.clear()
-    bg = nt.nodes.new('ShaderNodeBackground')
-    bg.inputs['Color'].default_value = (1.0, 1.0, 1.0, 1.0)
-    bg.inputs['Strength'].default_value = 0.34
+    lp = nt.nodes.new('ShaderNodeLightPath')
+    bg_diff = nt.nodes.new('ShaderNodeBackground')
+    bg_diff.inputs['Color'].default_value = (1.0, 1.0, 1.0, 1.0)
+    bg_diff.inputs['Strength'].default_value = 0.34
+    bg_gloss = nt.nodes.new('ShaderNodeBackground')
+    bg_gloss.inputs['Color'].default_value = (1.0, 1.0, 1.0, 1.0)
+    bg_gloss.inputs['Strength'].default_value = 0.0
+    mix_s = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(lp.outputs['Is Glossy Ray'], mix_s.inputs['Fac'])
+    nt.links.new(bg_diff.outputs['Background'], mix_s.inputs[1])
+    nt.links.new(bg_gloss.outputs['Background'], mix_s.inputs[2])
     out = nt.nodes.new('ShaderNodeOutputWorld')
-    nt.links.new(bg.outputs['Background'], out.inputs['Surface'])
+    nt.links.new(mix_s.outputs['Shader'], out.inputs['Surface'])
 
     # Shadow Catcher Ground Disc at Z = 0 (sized cleanly to shadow footprint so empty background traces in 0 bounces!)
     bpy.ops.mesh.primitive_circle_add(vertices=64, radius=0.38, fill_type='NGON', location=(0.0, 0.0, -0.0001))
@@ -85,7 +93,14 @@ def look_at(obj, target_vec: Vector):
     rot_quat = direction.to_track_quat('-Z', 'Y')
     obj.rotation_euler = rot_quat.to_euler()
 
-def setup_three_point_lights_and_camera(target_center: Vector, radius: float, cam_az_deg: float, cam_el_deg: float, fov_mm: float = 85.0):
+def setup_three_point_lights_and_camera(
+    target_center: Vector,
+    radius: float,
+    cam_az_deg: float,
+    cam_el_deg: float,
+    fov_mm: float = 85.0,
+    anti_glare_pouch: bool = False,
+):
     """
     Place camera at (cam_az_deg, cam_el_deg) where az=0 is Front (-Y), az=-35 is Front-Left, az=180 is Back (+Y).
     Place 3 soft area lights RELATIVE to the camera azimuth (Bước 2A:
@@ -133,12 +148,21 @@ def setup_three_point_lights_and_camera(target_center: Vector, radius: float, ca
         look_at(lobj, target_center)
         return lobj
 
-    # 1. Key Light (45-52 deg off camera, soft large rectangle -> soft ground shadow, zero front glare)
-    add_area_light('KeyLight', rel_az=+52.0, el=38.0, dist=light_dist, energy=3.1, size_x=0.60, size_y=0.75)
-    # 2. Fill Light (opposite -54 deg, weaker)
-    add_area_light('FillLight', rel_az=-54.0, el=26.0, dist=light_dist * 1.05, energy=1.55, size_x=0.70, size_y=0.80)
-    # 3. Rim Light (behind at +158 deg, highlights beveled edges & pouch shoulders)
-    add_area_light('RimLight', rel_az=+158.0, el=46.0, dist=light_dist * 0.95, energy=2.3, size_x=0.55, size_y=0.55)
+    if anti_glare_pouch:
+        # Wider key/fill azimuth (+/-68..70 deg) & balanced diffuse energy so white paper stays crisp ~245 while curved pouch belly gets ZERO white specular veil
+        k = add_area_light('KeyLight', rel_az=+68.0, el=40.0, dist=light_dist, energy=3.95, size_x=0.42, size_y=0.54)
+        f = add_area_light('FillLight', rel_az=-70.0, el=28.0, dist=light_dist * 1.05, energy=1.98, size_x=0.46, size_y=0.56)
+        r = add_area_light('RimLight', rel_az=+158.0, el=46.0, dist=light_dist * 0.95, energy=2.25, size_x=0.52, size_y=0.52)
+        for lobj in (k, f):
+            if hasattr(lobj.data, 'specular_factor'):
+                lobj.data.specular_factor = 0.25
+    else:
+        # 1. Key Light (45-52 deg off camera, soft large rectangle -> soft ground shadow, zero front glare)
+        add_area_light('KeyLight', rel_az=+52.0, el=38.0, dist=light_dist, energy=3.1, size_x=0.60, size_y=0.75)
+        # 2. Fill Light (opposite -54 deg, weaker)
+        add_area_light('FillLight', rel_az=-54.0, el=26.0, dist=light_dist * 1.05, energy=1.55, size_x=0.70, size_y=0.80)
+        # 3. Rim Light (behind at +158 deg, highlights beveled edges & pouch shoulders)
+        add_area_light('RimLight', rel_az=+158.0, el=46.0, dist=light_dist * 0.95, energy=2.3, size_x=0.55, size_y=0.55)
 
 def compute_scene_bounds():
     mins = Vector((1e9, 1e9, 1e9))
@@ -154,7 +178,13 @@ def compute_scene_bounds():
     span = max(maxs.x - mins.x, maxs.y - mins.y, maxs.z - mins.z)
     return center, maxs - mins, span
 
-def render_three_angles(prefix: str, nghieng_az: float = -34.0, nghieng_el: float = 21.0, dist_mult: float = 3.35):
+def render_three_angles(
+    prefix: str,
+    nghieng_az: float = -34.0,
+    nghieng_el: float = 21.0,
+    dist_mult: float = 3.35,
+    anti_glare_pouch: bool = False,
+):
     center, dims, span = compute_scene_bounds()
     # Aim slightly below geometric center so product + ground shadow sit harmoniously centered in 2000x2000 frame
     aim = Vector((center.x, center.y, center.z * 0.95))
@@ -165,7 +195,7 @@ def render_three_angles(prefix: str, nghieng_az: float = -34.0, nghieng_el: floa
         ('nghieng', nghieng_az, nghieng_el, span * (dist_mult * 1.07)),
     ]
     for suffix, az, el, dist in angles:
-        setup_three_point_lights_and_camera(aim, dist, az, el, fov_mm=85.0)
+        setup_three_point_lights_and_camera(aim, dist, az, el, fov_mm=85.0, anti_glare_pouch=anti_glare_pouch)
         out_p = os.path.join(RAW_RENDER_DIR, f'{prefix}-{suffix}.png')
         bpy.context.scene.render.filepath = out_p
         bpy.ops.render.render(write_still=True)
