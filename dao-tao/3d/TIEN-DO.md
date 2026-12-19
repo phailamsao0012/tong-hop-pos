@@ -1,4 +1,4 @@
-# Tiến độ thực hiện 3D Sản phẩm Thú y (Đợt 1 — 3 mẫu)
+# Tiến độ thực hiện 3D Sản phẩm Thú y (Đợt 1 & Đợt 2)
 
 ## Bước A — Thu gom kết quả phiên trước vào `dao-tao/3d/` (HOÀN THÀNH — commit `c7ff4bd2`)
 
@@ -25,3 +25,15 @@
   - Cập nhật đầy đủ `dao-tao/3d/BAN-GIAO.md`: tổng kết các việc đã làm ở Đợt 1, bảng 20 sản phẩm, bảng thống kê các mặt thiếu ảnh chụp thật đang để trơn, bảng thống kê kích thước ước lượng & cơ sở đo tỉ lệ, danh sách ảnh cần chụp bổ sung / chụp lại, công cụ miễn phí & phiên bản, và bảng tự chấm chi tiết `K1–K12`.
   - Xác nhận toàn bộ tệp thay đổi chỉ nằm trong `dao-tao/3d/` (`K9`).
 - **Bước tiếp theo:** Đã hoàn tất 100% Đợt 1 (3 mẫu) — dừng chờ anh Vũ & Claude nghiệm thu trước khi triển khai 17 sản phẩm Đợt 2.
+
+
+---
+
+## Đợt 2 — Sửa lỗi Đợt 1 & Triển khai 9 sản phẩm có ảnh chụp thật
+
+### Việc A — Thống nhất hộp `sp05-oxytetra-50` cùng một lô in `KLT: 500g` (HOÀN THÀNH)
+- **Đã xong:**
+  - Bóc lại `nhan-phang/sp05-oxytetra-50/truoc.png` (`1438×2048 px`) từ `anh-goc/sp05-oxytetra-50/hop-mat-truoc-lo-500g.jpg` (lô `"Nhiễm trùng huyết, tiêu chảy, rù toi · KLT: 500g"`), khớp 100% cùng lô in và vị trí tem QR với `tren.png` và `trai.png` (`hop-nghieng-34-oxytera.jpg`).
+  - Ghi rõ lô in sử dụng trong `nhan-phang/sp05-oxytetra-50/ghi-chu.md`.
+  - Xuất & nén lại `mo-hinh/sp05-oxytetra-50-hop.glb` (`0,816 MB`, `188` tam giác) và `mo-hinh/sp05-oxytetra-50.glb` (`1,492 MB`, `11.652` tam giác) — đạt `check_glbs.cjs`.
+  - Kết xuất & ghép nền trắng `#FFFFFF` lại 6 ảnh studio `2000×2000 px` (`sp05-oxytetra-50-hop-{truoc,sau,nghieng}.png` và `sp05-oxytetra-50-{truoc,sau,nghieng}.png`) — đạt `check_assets.py` (`bg_min=(255,255,255)`, `clip255=0,00%`).

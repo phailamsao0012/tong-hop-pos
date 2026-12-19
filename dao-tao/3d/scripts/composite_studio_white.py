@@ -6,9 +6,10 @@ from PIL import Image
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 NEW_RAW_DIR = os.environ.get(
     'RAW_RENDERS_DIR',
-    '/Users/namdepchai/.gemini/antigravity/brain/1dd79034-ee47-4e5d-8947-b68eebbccb15/scratch/raw_renders',
+    '/Users/namdepchai/.gemini/antigravity/brain/e778e39c-919d-47f2-b545-f9422821b35c/scratch/raw_renders',
 )
 PREV_RAW_DIR = '/Users/namdepchai/.gemini/antigravity/brain/7bb6d3bc-8c1c-4e67-9fce-0cc613200160/scratch/raw_renders'
+ONLY_FILES = [x.strip() for x in os.environ.get('ONLY_FILES', '').split(',') if x.strip()]
 OUT_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, '..', 'anh-studio'))
 os.makedirs(OUT_DIR, exist_ok=True)
 
@@ -27,10 +28,13 @@ def linear_to_srgb(l):
 LINEAR_EXPOSURE = 1.46
 
 all_names = set()
-if os.path.isdir(PREV_RAW_DIR):
-    all_names.update(f for f in os.listdir(PREV_RAW_DIR) if f.endswith('.png'))
-if os.path.isdir(NEW_RAW_DIR):
-    all_names.update(f for f in os.listdir(NEW_RAW_DIR) if f.endswith('.png'))
+if ONLY_FILES:
+    all_names.update(ONLY_FILES)
+else:
+    if os.path.isdir(PREV_RAW_DIR):
+        all_names.update(f for f in os.listdir(PREV_RAW_DIR) if f.endswith('.png'))
+    if os.path.isdir(NEW_RAW_DIR):
+        all_names.update(f for f in os.listdir(NEW_RAW_DIR) if f.endswith('.png'))
 
 yy, xx = np.mgrid[0:2000, 0:2000].astype(np.float32)
 

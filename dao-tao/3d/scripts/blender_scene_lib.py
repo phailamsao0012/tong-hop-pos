@@ -6,7 +6,7 @@ from mathutils import Vector
 
 REPO_3D = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 NHAN_DIR = os.path.join(REPO_3D, 'nhan-phang')
-PBR_DIR = os.environ.get('PBR_DIR', '/Users/namdepchai/.gemini/antigravity/brain/1dd79034-ee47-4e5d-8947-b68eebbccb15/scratch/pbr_maps')
+PBR_DIR = os.environ.get('PBR_DIR', '/Users/namdepchai/.gemini/antigravity/brain/e778e39c-919d-47f2-b545-f9422821b35c/scratch/pbr_maps')
 
 def clear_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)

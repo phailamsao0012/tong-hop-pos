@@ -131,12 +131,25 @@ oxy_combo = load_rgb('sp05-oxytetra-50/hop-mat-truoc-lo-500g.jpg')
 oxy_34 = load_rgb('sp05-oxytetra-50/hop-nghieng-34-oxytera.jpg')
 oxy_goi_src = load_rgb('sp05-oxytetra-50/goi-100g-mat-truoc.jpg')
 
-# Tight corners inside front face of DSC01495 (note bottom-right 30px triangle had adjacent pouch fin;
-# keeping exact quad and only replacing the 28px bottom-right corner outside text with true brown badge corner pixel)
-o_truoc = warp_quad(oxy_dsc, [(1148, 1878), (2712, 1858), (2738, 4046), (1216, 4110)], 1438, 2048)
-o_truoc = flatten_paper_illumination(o_truoc, target_white=(245.0, 247.0, 250.0), poly_order=1)
-# Note: we DO NOT paint over any text; even the tiny white pouch corner at bottom-right (x>1400, y>2000) is left
-# untouched or documented per K1/K2/K10! Let's leave every pixel 100% genuine camera pixels.
+# Extract front face from hop-mat-truoc-lo-500g.jpg (combo.JPG) so Front, Top, and Left all come from
+# the EXACT SAME print batch ("nhiễm trùng huyết, tiêu chảy, rù toi, KLT: 500g") as oxytera.JPG!
+def oxy_combo_paper_mask(im_f):
+    lum_f = im_f.mean(axis=2)
+    return (
+        (lum_f > 162.0)
+        & (lum_f < 252.0)
+        & ((im_f[:, :, 0] - im_f[:, :, 1]) < 38.0)
+        & ((im_f[:, :, 2] - im_f[:, :, 0]) < 25.0)
+        & ((im_f.max(axis=2) - im_f.min(axis=2)) < 42.0)
+    )
+
+o_truoc = warp_quad(oxy_combo, [(3574.0, 1983.0), (5028.0, 2000.0), (4926.5, 3926.0), (3594.5, 3828.0)], 1438, 2048)
+o_truoc = flatten_paper_illumination(
+    o_truoc,
+    target_white=(245.0, 247.0, 250.0),
+    white_mask_fn=oxy_combo_paper_mask,
+    poly_order=2,
+)
 o_truoc = gentle_optical_sharpen(o_truoc, amount=0.22, sigma=0.85)
 save_png(o_truoc, os.path.join(nhan_phang, 'sp05-oxytetra-50/truoc.png'))
 

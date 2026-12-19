@@ -8,12 +8,15 @@
 
 ## 2. Nguồn bóc từng mặt & Độ phân giải
 
-### 2.1 Hộp giấy 500g
+### 2.1 Hộp giấy 500g — Thống nhất 100% cùng một lô in `KLT: 500g`
+- **Lô in sử dụng trên model 3D**: Lô **`"Nhiễm trùng huyết, tiêu chảy, rù toi · KLT: 500g"`** (cùng lô giữa `hop-mat-truoc-lo-500g.jpg` từ `combo.JPG` và `hop-nghieng-34-oxytera.jpg` từ `oxytera.JPG`).
+- **Không ghép lẫn lô**: Đã loại bỏ việc ghép chéo mặt trước của lô `"Nhiễm khuẩn huyết, tiêu chảy cấp tính · Khối lượng tịnh: 5 gói x 100g"` (`hop-mat-truoc-dsc01495.jpg`); tệp `hop-mat-truoc-dsc01495.jpg` chỉ giữ làm mốc đối chiếu cân bằng trắng và tỉ lệ chiều cao với túi `1KG`.
+
 | Tệp nhãn phẳng | Kích thước (`px`) | Nguồn ảnh chụp thật | Tình trạng chữ & bề mặt |
 |---|---|---|---|
-| `truoc.png` | `1438 × 2048` | `anh-goc/sp05-oxytetra-50/hop-mat-truoc-dsc01495.jpg` | Đọc rõ 100%, nền trắng studio trung tính, màu xanh dương thương hiệu chuẩn. *(Ghi chú: hộp thật có 2 lô in ở ô nâu góc dưới phải — lô trong `DSC01495.JPG` in `Khối lượng tịnh 5 gói x 100g`, lô trong `combo.JPG`/`oxytera.JPG` in `KLT: 500g`)*. |
-| `tren.png` | `2048 × 1961` | `anh-goc/sp05-oxytetra-50/hop-nghieng-34-oxytera.jpg` | Đọc rõ tiêu đề `OXYTETRA 50`, dòng công dụng và nửa trên tem chống hàng giả QR. Đã hiệu chuẩn cân bằng trắng tuyến tính theo mặt trước của `DSC01495.JPG` để khử hoàn toàn sắc ám hồng từ phông chụp. |
-| `trai.png` | `1378 × 2048` | `anh-goc/sp05-oxytetra-50/hop-nghieng-34-oxytera.jpg` | Đọc rõ các tiêu đề `THÀNH PHẦN`, `500mg`, `CÔNG DỤNG`, `LIỀU LƯỢNG VÀ CÁCH SỬ DỤNG`, `Hotline: 0968 68 1302`. Đã khử ám hồng theo `DSC01495.JPG`. **Lưu ý K10**: Nửa bên trái (phía xa ống kính trong ảnh gốc `oxytera.JPG`) của các dòng chữ nhỏ phần thành phần & liều dùng hơi mờ nhẹ do góc chụp xiên và độ sâu trường ảnh mỏng — **giữ nguyên trung thực ảnh thật, không dùng AI vẽ lại hay gõ đè chữ**. |
+| `truoc.png` | `1438 × 2048` | `anh-goc/sp05-oxytetra-50/hop-mat-truoc-lo-500g.jpg` | **Cùng lô `KLT: 500g`** (`"Nhiễm trùng huyết, tiêu chảy, rù toi · KLT: 500g"`), khớp liền mạch vị trí tem chống hàng giả QR và nội dung với `tren.png` & `trai.png`. Đã cân phẳng trường sáng và khử sạch sắc ám hồng từ phông chụp, không sửa/vẽ đè chữ. |
+| `tren.png` | `2048 × 1961` | `anh-goc/sp05-oxytetra-50/hop-nghieng-34-oxytera.jpg` | **Cùng lô `KLT: 500g`**. Đọc rõ tiêu đề `OXYTETRA 50`, dòng công dụng và nửa trên tem chống hàng giả QR. Đã hiệu chuẩn cân bằng trắng tuyến tính khử hoàn toàn sắc ám hồng từ phông chụp. |
+| `trai.png` | `1378 × 2048` | `anh-goc/sp05-oxytetra-50/hop-nghieng-34-oxytera.jpg` | **Cùng lô `KLT: 500g`**. Đọc rõ các tiêu đề `THÀNH PHẦN`, `500mg`, `CÔNG DỤNG`, `LIỀU LƯỢNG VÀ CÁCH SỬ DỤNG`, `Hotline: 0968 68 1302`. Đã khử ám hồng. **Lưu ý K10**: Nửa bên trái (phía xa ống kính trong ảnh gốc `oxytera.JPG`) của các dòng chữ nhỏ phần thành phần & liều dùng hơi mờ nhẹ do góc chụp xiên và độ sâu trường ảnh mỏng — **giữ nguyên trung thực ảnh thật, không dùng AI vẽ lại hay gõ đè chữ**. |
 | `phai.png` | `1378 × 2048` | *Chưa có ảnh chụp thật* | **Để mặt trơn màu nền giấy thật (`#F5F7FA`)**, không lấy từ mockup AI `09-oxytetra-hop.png`. |
 | `sau.png` | `1438 × 2048` | *Chưa có ảnh chụp thật* | **Để mặt trơn màu nền giấy thật (`#F5F7FA`)**, không bịa chữ. |
 | `duoi.png` | `2048 × 1961` | *Chưa có ảnh chụp thật* | **Để mặt trơn màu nền giấy thật (`#F5F7FA`)**, không bịa chữ. |

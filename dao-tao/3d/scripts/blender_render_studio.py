@@ -16,7 +16,7 @@ from blender_scene_lib import (
     _IMG_CACHE,
 )
 
-RAW_RENDER_DIR = os.environ.get('RAW_RENDER_DIR', '/Users/namdepchai/.gemini/antigravity/brain/1dd79034-ee47-4e5d-8947-b68eebbccb15/scratch/raw_renders')
+RAW_RENDER_DIR = os.environ.get('RAW_RENDER_DIR', '/Users/namdepchai/.gemini/antigravity/brain/e778e39c-919d-47f2-b545-f9422821b35c/scratch/raw_renders')
 os.makedirs(RAW_RENDER_DIR, exist_ok=True)
 
 def configure_cycles_studio():

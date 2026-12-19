@@ -16,7 +16,7 @@ from blender_scene_lib import (
 )
 
 MO_HINH_DIR = os.path.join(REPO_3D, 'mo-hinh')
-RAW_GLB_DIR = os.environ.get('RAW_GLB_DIR', '/Users/namdepchai/.gemini/antigravity/brain/1dd79034-ee47-4e5d-8947-b68eebbccb15/scratch/raw_glbs')
+RAW_GLB_DIR = os.environ.get('RAW_GLB_DIR', '/Users/namdepchai/.gemini/antigravity/brain/e778e39c-919d-47f2-b545-f9422821b35c/scratch/raw_glbs')
 os.makedirs(MO_HINH_DIR, exist_ok=True)
 os.makedirs(RAW_GLB_DIR, exist_ok=True)
 

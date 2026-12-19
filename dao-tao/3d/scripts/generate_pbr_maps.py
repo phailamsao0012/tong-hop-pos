@@ -5,7 +5,7 @@ from PIL import Image
 
 repo_3d = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 nhan_phang = os.path.join(repo_3d, 'nhan-phang')
-pbr_dir = os.environ.get('PBR_DIR', '/Users/namdepchai/.gemini/antigravity/brain/1dd79034-ee47-4e5d-8947-b68eebbccb15/scratch/pbr_maps')
+pbr_dir = os.environ.get('PBR_DIR', '/Users/namdepchai/.gemini/antigravity/brain/e778e39c-919d-47f2-b545-f9422821b35c/scratch/pbr_maps')
 os.makedirs(pbr_dir, exist_ok=True)
 
 def height_to_normal(height_map: np.ndarray, strength: float = 1.0) -> np.ndarray:
@@ -110,9 +110,9 @@ build_box_maps('genta_tren', os.path.join(nhan_phang, 'sp01-gentadox/tren.png'),
 build_box_maps('genta_plain', os.path.join(nhan_phang, 'sp01-gentadox/sau.png'), 512, 512,
                lid_seam_top=True, lid_seam_bot=True)
 
-# Build Oxytetra 50 Box PBR maps
+# Build Oxytetra 50 Box PBR maps (unified KLT 500g batch)
 build_box_maps('oxy_truoc', os.path.join(nhan_phang, 'sp05-oxytetra-50/truoc.png'), 719, 1024,
-               holo_rect=(0.425, 0.000, 0.560, 0.105), lid_seam_top=True)
+               holo_rect=(0.495, 0.000, 0.610, 0.072), lid_seam_top=True)
 build_box_maps('oxy_tren', os.path.join(nhan_phang, 'sp05-oxytetra-50/tren.png'), 1024, 980,
                holo_rect=(0.520, 0.850, 0.665, 1.000), lid_seam_top=False, lid_seam_bot=True)
 build_box_maps('oxy_trai', os.path.join(nhan_phang, 'sp05-oxytetra-50/trai.png'), 689, 1024,

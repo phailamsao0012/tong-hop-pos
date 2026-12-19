@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 const fs = require('fs');
 const path = require('path');
 
@@ -8,7 +10,7 @@ const { dedup, prune, draco, textureCompress } = require(path.join(TOOLS_MODULES
 const draco3d = require(path.join(TOOLS_MODULES, 'draco3dgltf'));
 const sharp = require(path.join(TOOLS_MODULES, 'sharp'));
 
-const RAW_DIR = process.env.RAW_GLB_DIR || '/Users/namdepchai/.gemini/antigravity/brain/1dd79034-ee47-4e5d-8947-b68eebbccb15/scratch/raw_glbs';
+const RAW_DIR = process.env.RAW_GLB_DIR || '/Users/namdepchai/.gemini/antigravity/brain/e778e39c-919d-47f2-b545-f9422821b35c/scratch/raw_glbs';
 const OUT_DIR = '/Users/namdepchai/Downloads/tong-hop-pos-dao-tao/dao-tao/3d/mo-hinh';
 
 async function main() {
@@ -19,13 +21,16 @@ async function main() {
       'draco3d.encoder': await draco3d.createEncoderModule(),
     });
 
-  const files = [
+  const defaultFiles = [
     'sp01-gentadox.glb',
     'sp05-oxytetra-50.glb',
     'sp05-oxytetra-50-hop.glb',
     'sp05-oxytetra-50-goi.glb',
     'sp12-bo-dam-dac.glb',
   ];
+  const files = process.env.ONLY_GLBS
+    ? process.env.ONLY_GLBS.split(',').map((s) => s.trim()).filter(Boolean)
+    : defaultFiles;
 
   for (const f of files) {
     const inPath = path.join(RAW_DIR, f);
