@@ -21,6 +21,7 @@ const EXPECTED_MM = {
   'sp15-canxi-khoang.glb': [200, 277, 58],
   'sp17-allzyme.glb': [204, 274, 58],
   'sp18-bencid-100.glb': [86, 245, 86],
+  'sp20-good-kill.glb': [80, 224, 80],
 };
 
 function multiplyMat4(a, b) {

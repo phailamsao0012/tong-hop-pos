@@ -93,3 +93,9 @@
   - Chuẩn hoá ảnh gốc không EXIF (`anh-goc/sp18-bencid-100/chai-1000ml-goc-0.jpg`), trải phẳng hình trụ ngược cung nhãn mặt trước nhìn thấy (`±70°` = `140°`) ra `nhan-phang/sp18-bencid-100/truoc.png` (`1508×2048 px`); phần còn lại quanh thân chai (`220°`) để trơn đúng màu nhựa HDPE xanh dương thật (`#0E34A2`) kèm nắp khía đỏ thật (`#DA1A26`), không lặp nhãn, không bịa chữ, ghi rõ trong `ghi-chu.md`.
   - Dựng chai tròn xoay HDPE + nắp khía đỏ + lớp nhãn nổi riêng `0,18 mm` & nén `mo-hinh/sp18-bencid-100.glb` (`0,334 MB <= 2 MB`, `9.176` tam giác, kích thước ước lượng `Ø86×245 mm`, sai số `0,01%`).
   - Kết xuất 3 ảnh studio `2000×2000 px` nền trắng `#FFFFFF` (`sp18-bencid-100-{truoc,sau,nghieng}.png`), bật sản phẩm trên `xem-thu/index.html`, đạt `check_glbs.cjs`, `check_assets.py` và `verify_xem_thu_360.mjs`.
+
+### Việc B.9 — `sp20-good-kill` (GOOD KILL · Diệt ruồi vi sinh · Chai nhựa xanh 800ml) (HOÀN THÀNH)
+- **Đã xong:**
+  - Chuẩn hoá 2 ảnh gốc thật không EXIF (`anh-goc/sp20-good-kill/`, loại bỏ hoàn toàn ảnh AI `Goodkill.jpg` `1024×1536`), trải phẳng hình trụ ngược cung nhãn mặt trước sạch không dính tay (`±58°` = `116°`) ra `nhan-phang/sp20-good-kill/truoc.png` (`1255×2048 px`); phần còn lại quanh thân chai (`244°`) để trơn đúng màu nhựa xanh tím than thật (`#1E2666`) kèm nắp khía trắng (`#F0F1EC`), không lặp nhãn, không bịa chữ, ghi rõ trong `ghi-chu.md`.
+  - Dựng chai tròn xoay cổ thon + nắp khía trắng + lớp nhãn nổi riêng `0,18 mm` & nén `mo-hinh/sp20-good-kill.glb` (`0,245 MB <= 2 MB`, `8.352` tam giác, kích thước ước lượng `Ø80×224 mm`, sai số `0,22%`).
+  - Kết xuất 3 ảnh studio `2000×2000 px` nền trắng `#FFFFFF` (`sp20-good-kill-{truoc,sau,nghieng}.png`), bật sản phẩm trên `xem-thu/index.html` (đủ `12/20` sản phẩm có 3D, giữ nguyên `8/20` sản phẩm chưa có ảnh thật), đạt `check_glbs.cjs`, `check_assets.py` và `verify_xem_thu_360.mjs`.

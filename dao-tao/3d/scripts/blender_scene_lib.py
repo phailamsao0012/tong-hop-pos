@@ -953,3 +953,54 @@ def create_bencid_100_bottle():
         mat_cap=mat_cap,
         mat_label=mat_lbl,
     )
+
+
+def create_good_kill_bottle():
+    # GOOD KILL 800ml slim-neck navy plastic bottle with white ribbed cap: Diam 80 mm x Height 224 mm
+    mat_body = create_pbr_material('GoodKill_Body',
+        os.path.join(PBR_DIR, 'goodkill_body_base.png'),
+        os.path.join(PBR_DIR, 'goodkill_body_orm.png'),
+        os.path.join(PBR_DIR, 'goodkill_body_normal.png'),
+        coat_weight=0.06, coat_roughness=0.32, normal_strength=0.35,
+        ior=1.46, specular_ior_level=0.32, sheen_weight=0.0)
+    mat_cap = create_pbr_material('GoodKill_Cap',
+        os.path.join(PBR_DIR, 'goodkill_cap_base.png'),
+        os.path.join(PBR_DIR, 'goodkill_cap_orm.png'),
+        os.path.join(PBR_DIR, 'goodkill_cap_normal.png'),
+        coat_weight=0.04, coat_roughness=0.38, normal_strength=0.30,
+        ior=1.46, specular_ior_level=0.30, sheen_weight=0.0)
+    mat_lbl = create_pbr_material('GoodKill_Label',
+        os.path.join(NHAN_DIR, 'sp20-good-kill/truoc.png'),
+        os.path.join(PBR_DIR, 'goodkill_lbl_orm.png'),
+        os.path.join(PBR_DIR, 'goodkill_lbl_normal.png'),
+        coat_weight=0.02, coat_roughness=0.36, normal_strength=0.35,
+        ior=1.42, specular_ior_level=0.08, sheen_weight=0.0)
+
+    profile = [
+        (0.000, 0.860),
+        (0.015, 0.960),
+        (0.035, 1.000),  # cylinder base
+        (0.625, 1.000),  # top of cylindrical label zone
+        (0.665, 0.950),
+        (0.710, 0.800),  # smooth conical shoulder
+        (0.755, 0.560),
+        (0.785, 0.380),  # slender neck base
+        (0.925, 0.365),  # slender neck top under white cap
+        (0.960, 0.355),
+    ]
+    return build_hdpe_bottle_with_partial_label(
+        'sp20_good_kill_chai',
+        diam_mm=80.0,
+        height_mm=224.0,
+        body_profile_norm=profile,
+        cap_z0_mm=207.2,
+        cap_z1_mm=224.0,
+        cap_diam_mm=29.5,
+        lbl_z0_mm=7.4,
+        lbl_z1_mm=139.6,
+        lbl_half_angle_deg=58.0,
+        mat_body=mat_body,
+        mat_cap=mat_cap,
+        mat_label=mat_lbl,
+        n_ribs_cap=40,
+    )
