@@ -10,6 +10,7 @@ os.makedirs(pbr_dir, exist_ok=True)
 
 def height_to_normal(height_map: np.ndarray, strength: float = 1.0) -> np.ndarray:
     """Convert float32 height map [0..1] into tangent-space OpenGL normal map uint8 RGB."""
+    height_map = np.asarray(height_map, dtype=np.float32)
     dx = cv2.Sobel(height_map, cv2.CV_32F, 1, 0, ksize=3) * (strength / 8.0)
     dy = cv2.Sobel(height_map, cv2.CV_32F, 0, 1, ksize=3) * (strength / 8.0)
     nx = -dx

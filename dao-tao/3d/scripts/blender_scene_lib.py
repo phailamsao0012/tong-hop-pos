@@ -522,3 +522,42 @@ def create_bo_dam_dac_pouch():
         os.path.join(PBR_DIR, 'bdd_back_normal.png'),
         coat_weight=0.14, coat_roughness=0.24, normal_strength=0.65)
     return build_standing_pouch_1kg('sp12_bo_dam_dac_tui', 200.0, 278.0, 58.0, mat_f, mat_b, nu=52, nv=68)
+
+def create_flodoxy_box():
+    mats = {
+        'truoc': create_pbr_material('Flo_Hop_Truoc',
+            os.path.join(NHAN_DIR, 'sp03-flodoxy/truoc.png'),
+            os.path.join(PBR_DIR, 'flo_truoc_orm.png'),
+            os.path.join(PBR_DIR, 'flo_truoc_normal.png'),
+            coat_weight=0.14, coat_roughness=0.26, normal_strength=0.45),
+        'trai': create_pbr_material('Flo_Hop_Trai',
+            os.path.join(NHAN_DIR, 'sp03-flodoxy/trai.png'),
+            os.path.join(PBR_DIR, 'flo_trai_orm.png'),
+            os.path.join(PBR_DIR, 'flo_trai_normal.png'),
+            coat_weight=0.14, coat_roughness=0.26, normal_strength=0.45),
+    }
+    plain_mat = create_pbr_material('Flo_Hop_Plain',
+        os.path.join(NHAN_DIR, 'sp03-flodoxy/sau.png'),
+        os.path.join(PBR_DIR, 'flo_plain_orm.png'),
+        os.path.join(PBR_DIR, 'flo_plain_normal.png'),
+        coat_weight=0.12, coat_roughness=0.28, normal_strength=0.40)
+    mats['phai'] = plain_mat
+    mats['sau'] = plain_mat
+    mats['tren'] = plain_mat
+    mats['duoi'] = plain_mat
+    return build_beveled_carton_box('sp03_flodoxy_hop', 122.0, 166.0, 114.0, 0.8, mats)
+
+def create_flodoxy_sachet():
+    mat_f = create_pbr_material('Flo_Goi_Truoc',
+        os.path.join(NHAN_DIR, 'sp03-flodoxy/goi-truoc.png'),
+        os.path.join(PBR_DIR, 'flo_goi_orm.png'),
+        os.path.join(PBR_DIR, 'flo_goi_normal.png'),
+        coat_weight=0.0, coat_roughness=0.40, normal_strength=0.38,
+        ior=1.38, specular_ior_level=0.04, sheen_weight=0.0)
+    mat_b = create_pbr_material('Flo_Goi_Sau',
+        os.path.join(NHAN_DIR, 'sp03-flodoxy/goi-sau.png'),
+        os.path.join(PBR_DIR, 'flo_goi_orm.png'),
+        os.path.join(PBR_DIR, 'flo_goi_normal.png'),
+        coat_weight=0.0, coat_roughness=0.40, normal_strength=0.38,
+        ior=1.38, specular_ior_level=0.04, sheen_weight=0.0)
+    return build_foil_sachet('sp03_flodoxy_goi', 118.0, 147.0, 16.0, mat_f, mat_b, nu=46, nv=60)

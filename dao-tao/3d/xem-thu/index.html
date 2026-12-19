@@ -511,7 +511,7 @@
       <div>
         <div class="brand-badge">MEGATECH · Đào tạo Thú y</div>
         <h1 class="site-title">Phòng xem thử Model 3D Sản phẩm</h1>
-        <p class="site-subtitle">Đợt 1: 3 mẫu chuẩn bề mặt PBR &amp; ánh sáng trung tính (xoay 360°, chụm phóng to đọc chữ nhỏ)</p>
+        <p class="site-subtitle">Đợt 1 &amp; Đợt 2: Chuẩn bề mặt PBR &amp; ánh sáng trung tính (xoay 360°, chụm phóng to đọc chữ nhỏ)</p>
       </div>
     </div>
   </header>
@@ -614,9 +614,13 @@
       {
         code: 'sp03-flodoxy',
         name: 'FLODOXY',
-        form: 'Hộp giấy 500g + Gói nhôm 100g',
-        ready: false,
-        waitReason: 'Thuộc Đợt 2. Đã có ảnh thật góc 3/4 hộp và mặt trước gói 100g; cần chụp bổ sung thẳng góc Mặt hông phải (Thành phần/Liều dùng), Mặt sau, Nắp, Đáy và mặt sau gói.'
+        form: 'Hộp giấy 500g + Gói màng nhôm 100g',
+        ready: true,
+        thumb: '../anh-studio/sp03-flodoxy-nghieng.png',
+        glb: '../mo-hinh/sp03-flodoxy.glb',
+        poster: '../anh-studio/sp03-flodoxy-truoc.png',
+        dims: 'Kích thước ước lượng: Hộp 122 × 166 × 114 mm + Gói 118 × 147 × 16 mm · 11.652 tam giác · 1,22 MB (.glb)',
+        note: 'Bóc từ ảnh chụp thật: Mặt trước & Hông trái hộp 500g (CHỐNG CHỈ ĐỊNH, SĐK NNX-19, KLT 500g — cạnh xa hơi mềm nét giữ nguyên không vẽ đè) và Mặt trước gói 100g. Các mặt thiếu ảnh thật (Hông phải, Mặt sau, Nắp, Đáy hộp & Mặt sau gói) để trơn đúng màu nền thật (#F6F8F5 / #F4F6F5).'
       },
       {
         code: 'sp04-doxy-tylo',
@@ -880,8 +884,8 @@
              </div>`;
 
         const chipHtml = p.ready
-          ? `<span class="status-chip ready">Đợt 1 · 3D</span>`
-          : `<span class="status-chip wait">Đợt 2</span>`;
+          ? `<span class="status-chip ready">Có 3D</span>`
+          : `<span class="status-chip wait">Chờ ảnh</span>`;
 
         card.innerHTML = `
           <div class="card-thumb">
@@ -907,6 +911,13 @@
         renderGrid();
       });
     });
+
+    const readyTotal = PRODUCTS.filter(p => p.ready).length;
+    const waitTotal = PRODUCTS.length - readyTotal;
+    const btnReady = document.querySelector('[data-filter="ready"]');
+    const btnWait = document.querySelector('[data-filter="wait"]');
+    if (btnReady) btnReady.textContent = `Có 3D (${readyTotal})`;
+    if (btnWait) btnWait.textContent = `Chờ ảnh (${waitTotal})`;
 
     selectProduct(PRODUCTS[0], false);
   </script>

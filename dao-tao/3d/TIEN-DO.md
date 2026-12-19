@@ -45,3 +45,9 @@
   - Ánh sáng studio gói & bộ hộp + gói (`anti_glare_pouch=True`): mở góc đèn chính `+68°`, đèn phụ `-70°`, giảm hệ số phản xạ gương của đèn và môi trường để loại bỏ vệt phản xạ trắng phủ lên mặt in.
   - Kiểm định bằng script in số độ bão hoà `HSV S` (điểm `S > 40`): nhãn phẳng `goi-truoc.png` đạt `120,13`; ảnh render mới `sp05-oxytetra-50-goi-truoc.png` đạt **`115,80`** (`>= 110`, lệch chỉ **`3,60% <= 10%`** so với nhãn phẳng, tăng mạnh từ `91,76`); màu xanh dải tiêu đề gói `RGB=(74, 103, 173)` khớp nhãn phẳng `(75, 102, 171)` và gần với hộp OXYTETRA `(69, 83, 176)`.
   - Xuất & nén lại `sp05-oxytetra-50-goi.glb` (`0,676 MB`, `11.464` tam giác) và `sp05-oxytetra-50.glb` (`1,491 MB`, `11.652` tam giác); kết xuất lại 3 ảnh gói và 3 ảnh bộ hộp + gói nền trắng `#FFFFFF` đạt 100% `check_glbs.cjs` và `check_assets.py`.
+
+### Việc B.1 — `sp03-flodoxy` (FLODOXY · Hộp giấy 500g + Gói màng nhôm 100g) (HOÀN THÀNH)
+- **Đã xong:**
+  - Chuẩn hoá ảnh gốc không EXIF (`anh-goc/sp03-flodoxy/`), bóc nhãn phẳng `truoc.png`, `trai.png` (hộp 500g) và `goi-truoc.png` (gói 100g); các mặt thiếu ảnh thật (`phai.png`, `sau.png`, `tren.png`, `duoi.png`, `goi-sau.png`) để trơn đúng màu nền `#F6F8F5` / `#F4F6F5`, ghi đầy đủ vào `nhan-phang/sp03-flodoxy/ghi-chu.md`.
+  - Dựng & nén `mo-hinh/sp03-flodoxy.glb` (`1,218 MB <= 2 MB`, `11.652` tam giác, kích thước ước lượng Hộp `122×166×114 mm` + Gói `118×147×16 mm`).
+  - Kết xuất 3 ảnh studio `2000×2000 px` nền trắng `#FFFFFF` (`sp03-flodoxy-{truoc,sau,nghieng}.png`), bật sản phẩm trên `xem-thu/index.html`, đạt `check_glbs.cjs`, `check_assets.py` và `verify_xem_thu_360.mjs`.

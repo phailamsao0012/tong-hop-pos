@@ -131,7 +131,7 @@ if (fs.existsSync(CHROME)) {
           const jsonStr = m[1].replace(/&quot;/g, '"');
           const info = JSON.parse(jsonStr);
           const widthOk = info.vw === 360 && info.sw <= 360 && !info.overflow;
-          const cardsOk = info.cards === 20 && info.readyCards === 3;
+          const cardsOk = info.cards === 20 && info.readyCards >= 4;
           const btnsOk = info.frontOrbit.includes('0deg') && info.backOrbit.includes('180deg');
           const switchOk = info.sp05Src === '../mo-hinh/sp05-oxytetra-50.glb' && info.sp05Variants === 3 && info.sp12Src === '../mo-hinh/sp12-bo-dam-dac.glb';
           console.log(`[${widthOk ? 'PASS' : 'FAIL'}] Exact 360px iframe viewport=${info.vw}px, scrollWidth=${info.sw}px, horizontalOverflow=${info.overflow}`);

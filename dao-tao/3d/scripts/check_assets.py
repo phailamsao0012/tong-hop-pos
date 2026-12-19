@@ -9,23 +9,13 @@ STUDIO_DIR = os.path.join(REPO_3D, 'anh-studio')
 NHAN_DIR = os.path.join(REPO_3D, 'nhan-phang')
 GOC_DIR = os.path.join(REPO_3D, 'anh-goc')
 
-EXPECTED_STUDIO = [
-    'sp01-gentadox-truoc.png',
-    'sp01-gentadox-sau.png',
-    'sp01-gentadox-nghieng.png',
-    'sp05-oxytetra-50-truoc.png',
-    'sp05-oxytetra-50-sau.png',
-    'sp05-oxytetra-50-nghieng.png',
-    'sp05-oxytetra-50-hop-truoc.png',
-    'sp05-oxytetra-50-hop-sau.png',
-    'sp05-oxytetra-50-hop-nghieng.png',
-    'sp05-oxytetra-50-goi-truoc.png',
-    'sp05-oxytetra-50-goi-sau.png',
-    'sp05-oxytetra-50-goi-nghieng.png',
-    'sp12-bo-dam-dac-truoc.png',
-    'sp12-bo-dam-dac-sau.png',
-    'sp12-bo-dam-dac-nghieng.png',
-]
+MO_HINH_DIR = os.path.join(REPO_3D, 'mo-hinh')
+EXPECTED_STUDIO = []
+for _glb in sorted(os.listdir(MO_HINH_DIR)):
+    if _glb.endswith('.glb'):
+        _base = _glb[:-4]
+        for _suf in ('truoc', 'sau', 'nghieng'):
+            EXPECTED_STUDIO.append(f'{_base}-{_suf}.png')
 
 def check_exif_clean():
     print('=== 1. KIEM EXIF ANH GOC ===')
