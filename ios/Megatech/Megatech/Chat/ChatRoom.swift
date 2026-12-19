@@ -594,12 +594,15 @@ struct ChatRoomView: View {
             Text("Tài khoản OA nội bộ · Tự động 24/7")
                 .font(.system(size: 12))
                 .foregroundStyle(.white.opacity(0.84))
-        } else {
+        } else if let presence = store.peerPresence(in: room) {
             HStack(spacing: 5) {
-                Circle().fill(Color(hex: 0x34D399)).frame(width: 6.5, height: 6.5)
-                Text("Vừa mới truy cập")
+                if presence.isOnline {
+                    Circle().fill(Color(hex: 0x34D399)).frame(width: 6.5, height: 6.5)
+                }
+                Text(presence.text)
                     .font(.system(size: 12))
                     .foregroundStyle(.white.opacity(0.86))
+                    .lineLimit(1)
             }
         }
     }

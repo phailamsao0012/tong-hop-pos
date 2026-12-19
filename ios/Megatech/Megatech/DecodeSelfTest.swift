@@ -21,6 +21,7 @@ enum DecodeSelfTest {
         demoWorldLan5(&r)
         demoWorldLan6(&r)
         demoWorldLan7(&r)
+        demoWorldLan8(&r)
         emit(r.failed == 0 ? "DECODE_TEST OK \(r.total) cases" : "DECODE_TEST FAILED \(r.failed)/\(r.total)")
         exit(r.failed == 0 ? 0 : 1)
     }
@@ -1068,8 +1069,203 @@ enum DecodeSelfTest {
         if let s2 = demoGet(&r, "L7_B7_S2", "/api/app/cskh-s2?day=\(today)&posIds=", as: API.CskhS2Addon.self) {
             let times = s2.callbacks.map(\.callbackAt)
             let distinct = Set(times)
-            let isAsc = zip(times, times.dropFirst()).allSatisfy { $0 < $1 }
+            let resolved = times.compactMap { DemoMode.resolveCallbackDate($0, today: today) }
+            let isAsc = resolved.count == times.count && zip(resolved, resolved.dropFirst()).allSatisfy { $0 < $1 }
             r.check("L7_B7_STAGGERED_4_CALLBACK_TIMES", times.count == 4 && distinct.count == 4 && isAsc)
+        }
+    }
+
+    private static func demoWorldLan8(_ r: inout Run) {
+        let today = VNDate.string(DemoMode.sessionAnchorDate())
+        let monthStart = String(today.prefix(7)) + "-01"
+        let start7 = VNDate.string(VNDate.add(-6, to: DemoMode.sessionAnchorDate()))
+        let start90 = VNDate.string(VNDate.add(-89, to: DemoMode.sessionAnchorDate()))
+
+        // 0. Build >= 20 cho Lần 8.
+        let buildNum = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0") ?? 0
+        r.check("L8_BUILD_20_PLUS", buildNum >= 20)
+
+        // 1. G1: Hàm dùng chung `API.isEndpointUnavailable` + kiểm tra Content-Type JSON + thông điệp `LoadError.text` rõ nguyên nhân.
+        r.check("L8_G1_JSON_MIME_STD", API.isJSONContentType("application/json; charset=utf-8"))
+        r.check("L8_G1_JSON_MIME_VENDOR", API.isJSONContentType("application/vnd.megatech.customer-detail+json"))
+        r.check("L8_G1_HTML_MIME_REJECTED", !API.isJSONContentType("text/html; charset=utf-8") && !API.isJSONContentType(nil))
+
+        r.check("L8_G1_UNAVAIL_404", API.isEndpointUnavailable(API.APIError(message: "", status: 404, reason: .notFound)))
+        r.check("L8_G1_UNAVAIL_307", API.isEndpointUnavailable(API.APIError(message: "", status: 307, reason: .redirected(status: 307, location: "/login"))))
+        r.check("L8_G1_UNAVAIL_PATH_MISMATCH", API.isEndpointUnavailable(API.APIError(message: "", status: 200, reason: .pathMismatch(requested: "/api/app/van-don-s3", final: "/login"))))
+        r.check("L8_G1_UNAVAIL_HTML_200", API.isEndpointUnavailable(API.APIError(message: "", status: 200, reason: .nonJSONContentType("text/html"))))
+        r.check("L8_G1_UNAVAIL_BAD_JSON_FALLBACK", API.isEndpointUnavailable(API.APIError(message: "", status: 200, reason: .invalidJSON(hasFallback: true))))
+        r.check("L8_G1_NOT_UNAVAIL_BAD_JSON_NO_FALLBACK", !API.isEndpointUnavailable(API.APIError(message: "", status: 200, reason: .invalidJSON(hasFallback: false))))
+        r.check("L8_G1_NOT_UNAVAIL_401", !API.isEndpointUnavailable(API.APIError(message: "", status: 401, reason: .unauthorized)))
+        r.check("L8_G1_NOT_UNAVAIL_403", !API.isEndpointUnavailable(API.APIError(message: "", status: 403, reason: .forbidden)))
+        r.check("L8_G1_NOT_UNAVAIL_503", !API.isEndpointUnavailable(API.APIError(message: "", status: 503, reason: .serverError)))
+        r.check("L8_G1_405_OPT_IN", !API.isEndpointUnavailable(API.APIError(message: "", status: 405, reason: .methodNotAllowed)) && API.isEndpointUnavailable(API.APIError(message: "", status: 405, reason: .methodNotAllowed), allowMethodNotAllowed: true))
+
+        let prevDemoForLoadErr = DemoMode.isActive
+        DemoMode.isActive = false
+        let errSlow = LoadError.text(URLError(.timedOut)) ?? ""
+        let errForbidden = LoadError.text(API.APIError(message: "", status: 403, reason: .forbidden)) ?? ""
+        let errExpired = LoadError.text(API.APIError(message: "", status: 401, reason: .unauthorized)) ?? ""
+        let errUnsupported = LoadError.text(API.APIError(message: "", status: 307, reason: .redirected(status: 307, location: "/login"))) ?? ""
+        DemoMode.isActive = prevDemoForLoadErr
+        r.check(
+            "L8_G1_LOAD_ERROR_REASONS",
+            errSlow.contains("chậm")
+                && errForbidden.contains("chưa được xem")
+                && errExpired.contains("Phiên đã hết")
+                && errUnsupported.contains("chưa hỗ trợ")
+        )
+
+        // 2. G2: Giải mã Wire.Room / Wire.Person thiếu và có `online` / `lastSeenAt`, không hiện trạng thái giả.
+        if let wireRoomMissing = r.decode(
+            "L8_G2_WIRE_ROOM_NO_PRESENCE",
+            Wire.Room.self,
+            #"{"id":"r1","kind":"rieng","name":"Đồng nghiệp A","members":[{"uid":"me","name":"Tôi"},{"uid":"u2","name":"Đồng nghiệp A"}]}"#
+        ) {
+            let room = ChatRoom(wire: wireRoomMissing, me: "me")
+            r.check("L8_G2_ROOM_MISSING_PRESENCE_NIL", room.peerOnline == nil && room.peerLastSeenAt == nil && room.memberOnline.isEmpty && room.memberLastSeenAt.isEmpty)
+        }
+        if let wireRoomPresent = r.decode(
+            "L8_G2_WIRE_ROOM_WITH_PRESENCE",
+            Wire.Room.self,
+            #"{"id":"r2","kind":"rieng","name":"Đồng nghiệp B","members":[{"uid":"me","name":"Tôi"},{"uid":"u3","name":"Đồng nghiệp B","online":false,"lastSeenAt":"2026-12-18T08:00:00Z"}]}"#
+        ) {
+            let room = ChatRoom(wire: wireRoomPresent, me: "me")
+            let refNow = Fmt.parseISOFlex("2026-12-18T08:25:00Z")!
+            let pres = Fmt.chatPresence(online: room.memberOnline["u3"], lastSeenAt: room.memberLastSeenAt["u3"], now: refNow)
+            r.check("L8_G2_ROOM_REAL_PRESENCE_25M", pres?.isOnline == false && pres?.text == "Truy cập 25 phút trước")
+        }
+
+        // 3. G3.1: Giờ hẹn gọi lại trong Demo luôn ở tương lai so với giờ máy hiện tại (cả giờ thực lẫn 7 mốc đồng hồ giả lập suốt 24h).
+        let realNow = Date.now
+        if let s2 = demoGet(&r, "L8_G3_1_S2", "/api/app/cskh-s2?day=\(today)&posIds=", as: API.CskhS2Addon.self) {
+            let cbDates = s2.callbacks.compactMap { DemoMode.resolveCallbackDate($0.callbackAt, today: today) }
+            r.check(
+                "L8_G3_1_LIVE_CALLBACKS_IN_FUTURE",
+                cbDates.count == s2.callbacks.count && !cbDates.isEmpty && cbDates.allSatisfy { $0 > realNow }
+            )
+        }
+        for hhmm in ["00:10", "08:30", "14:30", "19:15", "20:10", "22:25", "23:52"] {
+            if let simNow = Fmt.parseISOFlex("2026-12-18T\(hhmm):00+07:00") {
+                let slots = DemoMode.futureCallbackSlots(today: "2026-12-18", now: simNow)
+                let dates = slots.compactMap { DemoMode.resolveCallbackDate($0, today: "2026-12-18") }
+                let allFuture = dates.count == 4 && Set(slots).count == 4 && dates.allSatisfy { $0 > simNow }
+                let ascending = zip(dates, dates.dropFirst()).allSatisfy { $0 < $1 }
+                r.check("L8_G3_1_SIM_CLOCK_\(hhmm)", allFuture && ascending)
+            }
+        }
+
+        // 4. G3.2: Không khách Demo nào có hẹn mới (`hen_goi_lai` ở cuộc mới nhất trong hồ sơ) mà vắng mặt trong danh sách Hẹn gọi lại.
+        if let s2 = demoGet(&r, "L8_G3_2_S2", "/api/app/cskh-s2?day=\(today)&posIds=", as: API.CskhS2Addon.self) {
+            let listRefs = Set(s2.callbacks.compactMap(\.customerRef))
+            var profileCallbackRefs = Set<String>()
+            for i in 1...16 {
+                let ref = String(format: "ref_demo_%02d", i)
+                if let det = demoGet(&r, "L8_G3_2_CUST_\(i)", "/api/app/khach-chi-tiet?ref=\(ref)", as: API.CustomerDetail.self) {
+                    if det.calls?.first?.outcome == "hen_goi_lai" {
+                        profileCallbackRefs.insert(ref)
+                    }
+                }
+            }
+            r.check("L8_G3_2_CALLBACK_SET_EXACT_MATCH", !listRefs.isEmpty && profileCallbackRefs == listRefs)
+        }
+
+        // 5. G3.3: Tin báo cáo đội CSKH không cộng cuộc gọi của tài khoản chủ (`owner-demo` / `NV100`).
+        let prevDemoActive = DemoMode.isActive
+        DemoMode.isActive = true
+        let savedDrafts = CallDraftStore.load()
+        CallDraftStore.save([])
+        let baseSnap = DemoMode.zbsAlertSnapshot()
+        let ownerCall = LocalLoggedCall(
+            id: "l8-owner-call",
+            customerRef: "ref_demo_01",
+            posId: "sieu-vo-gao",
+            posName: "Siêu Vô Gạo",
+            customerName: "Khách Mẫu Đồng Tháp 01",
+            maskedPhone: "090•••1101",
+            channel: "Sim",
+            outcome: "Nghe máy",
+            answered: true,
+            note: "Chủ hệ thống kiểm tra thử",
+            callbackHHMM: nil,
+            createdAt: .now,
+            hourVN: 10,
+            authorId: "owner-demo",
+            authorName: "NV100 - Chủ Hệ Thống Mẫu"
+        )
+        CallDraftStore.save([ownerCall])
+        let afterOwnerSnap = DemoMode.zbsAlertSnapshot()
+        let staffCall = LocalLoggedCall(
+            id: "l8-staff-call",
+            customerRef: "ref_demo_03",
+            posId: "thuy-san",
+            posName: "Thủy sản Megatech",
+            customerName: "Khách Mẫu An Giang 03",
+            maskedPhone: "091•••2203",
+            channel: "Zalo",
+            outcome: "Nghe máy",
+            answered: true,
+            note: "Nhân viên CSKH chăm khách",
+            callbackHHMM: nil,
+            createdAt: .now,
+            hourVN: 10,
+            authorId: "cskh-1",
+            authorName: "NV905 - Đặng Văn Bình"
+        )
+        CallDraftStore.save([staffCall, ownerCall])
+        let afterStaffSnap = DemoMode.zbsAlertSnapshot()
+        CallDraftStore.save(savedDrafts)
+        DemoMode.isActive = prevDemoActive
+        r.check(
+            "L8_G3_3_OWNER_CALL_EXCLUDED_STAFF_INCLUDED",
+            baseSnap.todayCskhCallCount == 12
+                && afterOwnerSnap.todayCskhCallCount == 12
+                && afterStaffSnap.todayCskhCallCount == 13
+        )
+
+        // 6. G3.4: Tổng MKT Demo khớp 100% giữa Tổng quan (`sections.mkt`), trang Marketing (`marketing/analytics`), Xếp hạng MKT (`reports/marketing`) và danh sách đơn theo Marketer ở mọi kỳ & POS.
+        let mktPeriods: [(String, String, String)] = [
+            ("TODAY", today, today),
+            ("7D", start7, today),
+            ("MONTH", monthStart, today),
+            ("90D", start90, today),
+        ]
+        for (tag, s, e) in mktPeriods {
+            for posScope in ["", "sieu-vo-gao"] {
+                let pTag = posScope.isEmpty ? "ALL" : "SVG"
+                if let sec = demoGet(&r, "L8_G3_4_SEC_\(tag)_\(pTag)", "/api/reports/sections?start=\(s)&end=\(e)&posIds=\(posScope)", as: API.Sections.self),
+                   let ana = demoGet(&r, "L8_G3_4_ANA_\(tag)_\(pTag)", "/api/marketing/analytics?start=\(s)&end=\(e)&posIds=\(posScope)&bucket=auto", as: API.MktAnalytics.self),
+                   let rnk = demoGet(&r, "L8_G3_4_RNK_\(tag)_\(pTag)", "/api/reports/marketing?start=\(s)&end=\(e)&posIds=\(posScope)&basis=confirmed&stage=confirmed&marketingTeamId=__all", as: API.MarketingRankReport.self) {
+                    let peopleSum = ana.people.reduce(0.0) { $0 + $1.m.net }
+                    let teamSum = ana.teams.reduce(0.0) { $0 + $1.m.net }
+                    let prodSum = ana.products.reduce(0.0) { $0 + $1.m.net }
+                    let timeSum = ana.timeline.reduce(0.0) { $0 + $1.m.net }
+                    let rnkMarketerSum = rnk.byMarketer.reduce(0.0) { $0 + $1.n("net") }
+                    let rnkTeamSum = rnk.byTeam.reduce(0.0) { $0 + $1.n("net") }
+                    r.check(
+                        "L8_G3_4_MKT_UNIFIED_\(tag)_\(pTag)",
+                        abs(sec.mkt.net - ana.current.net) < 0.5
+                            && abs(ana.current.net - rnk.summary.n("net")) < 0.5
+                            && abs(ana.current.net - peopleSum) < 0.5
+                            && abs(ana.current.net - teamSum) < 0.5
+                            && abs(ana.current.net - prodSum) < 0.5
+                            && abs(ana.current.net - timeSum) < 0.5
+                            && abs(rnk.summary.n("net") - rnkMarketerSum) < 0.5
+                            && abs(rnk.summary.n("net") - rnkTeamSum) < 0.5
+                    )
+                }
+            }
+        }
+        if let m1Ana = demoGet(&r, "L8_G3_4_M1_ANA", "/api/marketing/analytics?start=\(monthStart)&end=\(today)&posIds=&bucket=auto&marketerId=mkt-1", as: API.MktAnalytics.self),
+           let m1Orders = demoGet(&r, "L8_G3_4_M1_ORD", "/api/raw/orders?posIds=&withCarrier=1&start=\(monthStart)&end=\(today)&basis=confirmed&group=closed&marketerId=mkt-1&mkt=1&page=1&size=50", as: API.OrderPage.self) {
+            let m1RowNet = m1Ana.people.first(where: { $0.id == "mkt-1" })?.m.net ?? -1
+            let m1OrdSum = m1Orders.orders.reduce(0.0) { $0 + ($1.net ?? 0) }
+            r.check(
+                "L8_G3_4_MARKETER_FILTER_AND_ORDERS",
+                abs(m1Ana.current.net - m1RowNet) < 0.5
+                    && Int(m1Ana.current.closed) == m1Orders.orders.count
+                    && abs(m1Ana.current.net - m1OrdSum) < 0.5
+            )
         }
     }
 }

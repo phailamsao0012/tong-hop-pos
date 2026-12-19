@@ -82,7 +82,7 @@ struct PersonRow: View {
     let p: ChatPerson
     var body: some View {
         HStack(spacing: 12) {
-            ChatAvatar(text: p.initials, seed: p.id, size: 40, showOnline: true)
+            ChatAvatar(text: p.initials, seed: p.id, size: 40, showOnline: ChatStore.shared.isPersonOnline(p.id))
             VStack(alignment: .leading, spacing: 2) {
                 Text(p.name)
                     .font(.system(size: 15.5, weight: .semibold))

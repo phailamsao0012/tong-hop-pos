@@ -22,6 +22,9 @@ struct OrderQuery: Hashable, Codable {
     var product = "all"
     /// Lọc theo đơn vị vận chuyển (VTP · SPX · J&T · GHN · GHTK · Khác) qua tham số ?loc= chuẩn của web (S3/S3b).
     var carrier = ""
+    /// Lọc đơn có gắn Marketer cụ thể (hoặc mọi đơn từ MKT) khi mở từ bảng KPI Marketing.
+    var marketerId = ""
+    var mktOnly = false
 
     /// Không có ngày (tìm SĐT, mã đơn trong mọi đơn, kế hoạch 1.5): không gửi khoảng ngày và mốc ngày, máy chủ không lọc ngày.
     var hasDates: Bool { !start.isEmpty || !end.isEmpty }
@@ -30,6 +33,8 @@ struct OrderQuery: Hashable, Codable {
         if hasDates || hour != nil { parts += ["start=\(start)", "end=\(end)", "basis=\(basis)"] }
         if !group.isEmpty { parts.append("group=\(group)") }
         if !sellerId.isEmpty { parts.append("sellerId=\(sellerId)") }
+        if !marketerId.isEmpty { parts.append("marketerId=\(marketerId)") }
+        if mktOnly { parts.append("mkt=1") }
         if let hour { parts.append("hour=\(hour)") }
         if team != "all" { parts.append("team=\(team)") }
         if product != "all" { parts.append("productSegment=\(product)") }
@@ -909,7 +914,7 @@ struct OrderDetailView: View {
             forbidden = true
             error = e.message
         } catch {
-            self.error = error.localizedDescription
+            self.error = LoadError.text(error) ?? error.localizedDescription
         }
     }
 
@@ -1218,7 +1223,7 @@ struct CustomerDetailView: View {
             error = e.message
         } catch {
             serverOutdated = false
-            self.error = error.localizedDescription
+            self.error = LoadError.text(error) ?? error.localizedDescription
         }
     }
 
@@ -1229,8 +1234,17 @@ struct CustomerDetailView: View {
         do {
             var target = ""
             if let effectiveRef = detail.phoneRef ?? ref, !effectiveRef.isEmpty {
-                let res = try await API.dialCustomerByRef(ref: effectiveRef, fromChat: fromChat)
-                target = res.dialPhone ?? ""
+                do {
+                    let res = try await API.dialCustomerByRef(ref: effectiveRef, fromChat: fromChat)
+                    target = res.dialPhone ?? ""
+                } catch where API.isEndpointUnavailable(error) {
+                    if let raw = detail.phone, !raw.isEmpty, !raw.contains("•"), !raw.contains("*") {
+                        target = raw
+                    } else if let firstOrder = detail.orders.first {
+                        let res = try await API.appOrderDetail(id: firstOrder.id, dial: true)
+                        target = res.dialPhone ?? res.phone ?? ""
+                    }
+                }
             } else if let firstOrder = detail.orders.first {
                 let res = try await API.appOrderDetail(id: firstOrder.id, dial: true)
                 target = res.dialPhone ?? ""

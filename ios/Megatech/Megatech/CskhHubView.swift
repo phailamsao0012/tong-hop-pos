@@ -88,7 +88,7 @@ extension API {
 
     static func cskhS2Addon(day: String, posIds: [String]) async throws -> CskhS2Addon {
         let posParam = posIds.map(encodeParam).joined(separator: ",")
-        return try await request("/api/app/cskh-s2?day=\(encodeParam(day))&posIds=\(posParam)")
+        return try await request("/api/app/cskh-s2?day=\(encodeParam(day))&posIds=\(posParam)", hasFallback: true)
     }
 
     static func cskhOrigin(start: String, end: String, posIds: [String]) async throws -> CskhOriginReport {
@@ -262,6 +262,9 @@ struct CskhHubHome: View {
                 } else if nav.callLogTrigger < 0 {
                     callLoggerContext = nil
                 }
+            }
+            .onAppear {
+                localCalls = CallDraftStore.load()
             }
             .onChange(of: nav.localCallReloadTrigger) { _, _ in
                 localCalls = CallDraftStore.load()
@@ -504,10 +507,11 @@ struct CskhHubHome: View {
 
     private var callbacksTodaySection: some View {
         let combined = combinedCallbacksToday
+        let hasFutureDay = combined.contains { $0.callbackAt.count > 8 }
 
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Label("HẸN GỌI LẠI HÔM NAY", systemImage: "bell.badge.fill")
+                Label(hasFutureDay ? "HẸN GỌI LẠI SẮP TỚI" : "HẸN GỌI LẠI HÔM NAY", systemImage: "bell.badge.fill")
                     .font(.system(size: 12.5, weight: .bold))
                     .foregroundStyle(combined.isEmpty ? Palette.muted : Palette.mtWarningInk)
                 Spacer()
@@ -527,26 +531,37 @@ struct CskhHubHome: View {
                     .foregroundStyle(Palette.muted)
                     .padding(14)
             } else {
-                ForEach(Array(combined.prefix(6).enumerated()), id: \.element.id) { idx, item in
-                    HStack(spacing: 10) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 6) {
-                                Text(item.callbackAt.count > 8 ? Fmt.time(item.callbackAt) : item.callbackAt)
-                                    .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(Palette.mtWarningInk)
-                                    .padding(.horizontal, 7)
-                                    .padding(.vertical, 2.5)
-                                    .background(Palette.mtWarningBg, in: Capsule())
-                                Text(item.customerName)
-                                    .font(.system(size: 14.5, weight: .semibold))
-                                    .foregroundStyle(Palette.ink)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            Text("\(item.maskedPhone) · \(item.posName)" + (item.note?.isEmpty == false ? " · \(item.note!)" : ""))
-                                .font(.system(size: 12))
-                                .foregroundStyle(Palette.muted)
-                                .lineLimit(2)
+                ForEach(Array(combined.enumerated()), id: \.element.id) { idx, item in
+                    let cbRoute: Route = {
+                        if let ref = item.customerRef, !ref.isEmpty {
+                            return .customerRef(ref: ref, posId: item.posId, maskedPhone: item.maskedPhone, fromChat: false)
                         }
+                        return .customer(posId: item.posId, phone: item.maskedPhone)
+                    }()
+                    HStack(spacing: 10) {
+                        NavigationLink(value: cbRoute) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                HStack(spacing: 6) {
+                                    Text(item.callbackAt.count > 8 ? Fmt.time(item.callbackAt) : item.callbackAt)
+                                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                        .foregroundStyle(Palette.mtWarningInk)
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 2.5)
+                                        .background(Palette.mtWarningBg, in: Capsule())
+                                    Text(item.customerName)
+                                        .font(.system(size: 14.5, weight: .semibold))
+                                        .foregroundStyle(Palette.ink)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                Text("\(item.maskedPhone) · \(item.posName)" + (item.note?.isEmpty == false ? " · \(item.note!)" : ""))
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Palette.muted)
+                                    .lineLimit(2)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
 
                         Spacer(minLength: 6)
 
@@ -575,7 +590,7 @@ struct CskhHubHome: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .mtGreenRow(index: idx, showTop: false, showBottom: idx < min(6, combined.count) - 1)
+                    .mtGreenRow(index: idx, showTop: false, showBottom: idx < combined.count - 1)
                 }
             }
         }
@@ -942,7 +957,13 @@ struct CskhHubHome: View {
                 ForEach(Array(rows.enumerated()), id: \.element.row.id) { idx, entry in
                     let r = entry.row
                     let effectiveDays = entry.days
-                    NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone ?? "")) {
+                    let careRoute: Route = {
+                        if let ref = r.phoneRef, !ref.isEmpty {
+                            return .customerRef(ref: ref, posId: r.posId, maskedPhone: Fmt.maskedPhone(r.phone), fromChat: false)
+                        }
+                        return .customer(posId: r.posId, phone: r.phone ?? "")
+                    }()
+                    NavigationLink(value: careRoute) {
                         HStack(alignment: .top, spacing: 10) {
                             Avatar(name: r.name ?? "KH", size: 38, tint: Palette.cskh)
                             VStack(alignment: .leading, spacing: 3.5) {

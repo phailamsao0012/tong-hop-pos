@@ -173,8 +173,8 @@ extension API {
     static func vanDonS3(start: String, end: String, posIds: [String], permittedPosIds: [String]) async throws -> VanDonS3Bundle {
         let posParam = posIds.map(encodeParam).joined(separator: ",")
         do {
-            return try await request("/api/app/van-don-s3?start=\(encodeParam(start))&end=\(encodeParam(end))&posIds=\(posParam)")
-        } catch let err as APIError where err.status == 404 {
+            return try await request("/api/app/van-don-s3?start=\(encodeParam(start))&end=\(encodeParam(end))&posIds=\(posParam)", hasFallback: true)
+        } catch where isEndpointUnavailable(error) {
             return try await vanDonS3LiveFallback(start: start, end: end, posIds: posIds, permittedPosIds: permittedPosIds)
         }
     }
@@ -314,8 +314,8 @@ extension API {
     static func carrierDetail(query q: CarrierDetailQuery, permittedPosIds: [String]) async throws -> CarrierDetailResponse {
         let posParam = q.posIds.map(encodeParam).joined(separator: ",")
         do {
-            return try await request("/api/app/van-don-s3?start=\(encodeParam(q.start))&end=\(encodeParam(q.end))&posIds=\(posParam)&carrier=\(encodeParam(q.carrier))")
-        } catch let err as APIError where err.status == 404 {
+            return try await request("/api/app/van-don-s3?start=\(encodeParam(q.start))&end=\(encodeParam(q.end))&posIds=\(posParam)&carrier=\(encodeParam(q.carrier))", hasFallback: true)
+        } catch where isEndpointUnavailable(error) {
             let all = try await vanDonCarriers(start: q.start, end: q.end, posIds: q.posIds)
             let sum = all.rows.first(where: { $0.carrier == q.carrier })
                 ?? CarrierStatRow(carrier: q.carrier, orders: 0, shipping: 0, delivered: 0, returned: 0, cancelled: 0, net: 0, tagVtp: nil, tagSpx: nil)

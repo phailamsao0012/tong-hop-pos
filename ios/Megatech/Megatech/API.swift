@@ -31,6 +31,21 @@ enum API {
         #endif
         return 45
     }()
+    /// G1.2 (Lần 8 — 18/12/2026): Không cho `URLSession` tự đi theo chuyển hướng 3xx (ví dụ máy chủ đẩy đường mới chưa mở hoặc phiên hết hạn về `/login`),
+    /// để `API.request` phân biệt rõ đường chưa có trên máy chủ với hết phiên đăng nhập.
+    private final class NoRedirectSessionDelegate: NSObject, URLSessionTaskDelegate, Sendable {
+        func urlSession(
+            _ session: URLSession,
+            task: URLSessionTask,
+            willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest,
+            completionHandler: @escaping (URLRequest?) -> Void
+        ) {
+            completionHandler(nil)
+        }
+    }
+    private static let noRedirectDelegate = NoRedirectSessionDelegate()
+
     static let session: URLSession = {
         let c = URLSessionConfiguration.default
         c.httpCookieStorage = nil
@@ -38,7 +53,7 @@ enum API {
         c.urlCache = nil
         c.requestCachePolicy = .reloadIgnoringLocalCacheData
         c.timeoutIntervalForRequest = requestTimeout
-        return URLSession(configuration: c)
+        return URLSession(configuration: c, delegate: noRedirectDelegate, delegateQueue: nil)
     }()
     /// Như `session` nhưng không có bộ nhớ đệm phản hồi (không ghi gì xuống máy, kể cả Cache.db): phần tải trước lúc hộp Face ID
     /// đang hiện (UnlockPrefetch) dùng, để số tải trước khi mở khóa chỉ nằm trong bộ nhớ, kể cả với đường dẫn máy chủ chưa gửi no-store.
@@ -49,10 +64,10 @@ enum API {
         c.urlCache = nil
         c.requestCachePolicy = .reloadIgnoringLocalCacheData
         c.timeoutIntervalForRequest = requestTimeout
-        return URLSession(configuration: c)
+        return URLSession(configuration: c, delegate: noRedirectDelegate, delegateQueue: nil)
     }()
 
-    /// Phiên bản app (MARKETING_VERSION + số build) gửi trong User-Agent, ví dụ "MEGATECH-iOS/0.2 (2)".
+    /// Phiên bản app (MARKETING_VERSION + số build) gửi trong User-Agent, ví dụ "MEGATECH-iOS/0.2 (20)".
     static let userAgent: String = {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "0"
@@ -60,9 +75,106 @@ enum API {
         return "MEGATECH-iOS/\(version) (\(build))"
     }()
 
-    struct APIError: LocalizedError { let message: String; var status = 0; var errorDescription: String? { message } }
-    /// Máy chủ báo phiên hết hạn (401) khi app đang dùng: AuthModel nghe để quay về màn đăng nhập.
+    /// Phản hồi thô từ `transfer(...)`, giữ đủ mã HTTP, `Content-Type`, `Location` và đường dẫn cuối cùng để kiểm tra G1.
+    struct TransferReply: Sendable {
+        let data: Data
+        let status: Int
+        let contentType: String?
+        let location: String?
+        let requestedPath: String
+        let finalPath: String
+
+        var isRedirect: Bool { (300..<400).contains(status) }
+        var isPathChanged: Bool {
+            !requestedPath.isEmpty && !finalPath.isEmpty && requestedPath != finalPath
+        }
+        var isLoginRedirect: Bool {
+            let loc = (location ?? "").lowercased()
+            let fin = finalPath.lowercased()
+            if fin == "/login" || fin.hasPrefix("/login/") || fin == "/dang-nhap" { return true }
+            guard isRedirect, !loc.isEmpty else { return false }
+            if let u = URL(string: loc) {
+                let p = u.path.lowercased()
+                if p == "/login" || p.hasPrefix("/login/") || p == "/dang-nhap" { return true }
+            }
+            return loc == "/login" || loc.hasPrefix("/login?") || loc.hasPrefix("/login/") || loc.contains("/login?")
+        }
+    }
+
+    enum FailureReason: Equatable, Sendable {
+        case httpStatus(Int)
+        case unauthorized
+        case forbidden
+        case notFound
+        case methodNotAllowed
+        case rateLimited
+        case serverError
+        case redirected(status: Int, location: String?)
+        case pathMismatch(requested: String, final: String)
+        case nonJSONContentType(String?)
+        case invalidJSON(hasFallback: Bool)
+    }
+
+    struct APIError: LocalizedError, Sendable {
+        let message: String
+        var status = 0
+        var reason: FailureReason? = nil
+        var errorDescription: String? { message }
+    }
+    /// Máy chủ báo phiên hết hạn (401 hoặc đường cũ bị đẩy về `/login`) khi app đang dùng: AuthModel nghe để quay về màn đăng nhập.
     static let sessionExpired = Notification.Name("megatech.sessionExpired")
+
+    /// Kiểm tra `Content-Type` có phải JSON không (`application/json` hoặc `application/*+json`, ví dụ `application/vnd.megatech.customer-detail+json`).
+    static func isJSONContentType(_ raw: String?) -> Bool {
+        guard let raw else { return false }
+        let mediaType = raw
+            .split(separator: ";", maxSplits: 1)
+            .first?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased() ?? ""
+        if mediaType == "application/json" || mediaType == "text/json" { return true }
+        if mediaType.hasPrefix("application/"), mediaType.hasSuffix("+json") { return true }
+        return false
+    }
+
+    /// G1.1 (Lần 8 — 18/12/2026): Hàm dùng chung DUY NHẤT quyết định "đường mới trên máy chủ chưa có / chưa mở".
+    /// Dùng ở mọi chỗ trước đây kiểm `where err.status == 404`. Coi là "chưa có" khi gặp bất kỳ điều nào:
+    /// - mã 404 (hoặc 405 cho các đường thao tác chưa mở khi `allowMethodNotAllowed == true`);
+    /// - mã 3xx chuyển hướng, hoặc URL cuối cùng khác đường đã gọi (ví dụ bị đẩy về `/login`);
+    /// - `Content-Type` trả về không phải JSON (ví dụ trang HTML mã 200);
+    /// - giải mã JSON hỏng (`DecodingError`) trên một đường mới có khai đường dự phòng (`hasFallback: true`).
+    static func isEndpointUnavailable(_ error: Error, allowMethodNotAllowed: Bool = false) -> Bool {
+        if error is ServerEndpointOutdatedError { return true }
+        if let chatErr = error as? ChatLiveError {
+            switch chatErr {
+            case .endpointUnavailable:
+                return true
+            case .http(let status, _):
+                if status == 404 || (300..<400).contains(status) { return true }
+                if allowMethodNotAllowed && status == 405 { return true }
+                return false
+            case .needRules, .noTicket:
+                return false
+            }
+        }
+        guard let apiErr = error as? APIError else { return false }
+        if apiErr.status == 404 { return true }
+        if allowMethodNotAllowed && apiErr.status == 405 { return true }
+        if (300..<400).contains(apiErr.status) { return true }
+        if let reason = apiErr.reason {
+            switch reason {
+            case .notFound, .redirected, .pathMismatch, .nonJSONContentType:
+                return true
+            case .methodNotAllowed:
+                return allowMethodNotAllowed
+            case .invalidJSON(let hasFallback):
+                return hasFallback
+            case .unauthorized, .forbidden, .rateLimited, .serverError, .httpStatus:
+                return false
+            }
+        }
+        return false
+    }
 
     /// Mã hoá an toàn giá trị tham số trên query string (kể cả dấu +, &, =, #, ?, khoảng trắng, dấu tiếng Việt).
     private static let queryParamAllowed: CharacterSet = {
@@ -109,46 +221,152 @@ enum API {
         return req
     }
 
-    static func request<T: Decodable>(_ path: String, method: String = "GET", body: [String: Any]? = nil, as: T.Type = T.self) async throws -> T {
+    /// Các đường mới / tùy chọn có thể chưa mở trên máy chủ hiện hành dù phiên `thp_session` vẫn hợp lệ:
+    /// gặp 3xx về `/login` hay HTML mã 200 ở đây thì coi là đường chưa có (lùi về đường cũ hoặc ẩn khối phụ), KHÔNG đăng xuất nhầm.
+    private static let optionalFeaturePrefixes = [
+        "/api/app/",
+        "/api/chat/",
+        "/api/sat/",
+        "/api/kpi2",
+        "/api/staff-tenure",
+        "/api/reports/staff-profile",
+        "/api/reports/staff-detail",
+    ]
+    private static func isOptionalFeaturePath(_ path: String) -> Bool {
+        let clean = path.split(separator: "?", maxSplits: 1).first.map(String.init) ?? path
+        return optionalFeaturePrefixes.contains { clean == $0 || clean.hasPrefix($0) }
+    }
+
+    static func notifySessionExpiredIfCurrent(sent: String?, inDemo: Bool, isAuthCheck: Bool) {
+        if !inDemo && !isAuthCheck && SessionStore.hasSession && SessionStore.token == sent {
+            NotificationCenter.default.post(name: sessionExpired, object: nil)
+        }
+    }
+
+    /// G1.3: Khi một đường cũ trả HTML không phải JSON (hoặc toàn bộ đường dự phòng rỗng sau khi đường mới bị đẩy về `/login`),
+    /// hỏi nhanh `/api/auth/me` (không theo redirect) để biết chắc phiên đã hết hay máy chủ chỉ trả trang lỗi.
+    private static func confirmSessionExpired(sent: String?, inDemo: Bool, isAuthCheck: Bool) async -> Bool {
+        guard !inDemo && !isAuthCheck && SessionStore.hasSession && SessionStore.token == sent else { return false }
+        guard let probeReq = try? makeRequest("/api/auth/me") else { return false }
+        guard let probe = try? await transfer(probeReq, sent: sent, via: memoryOnlySession) else { return false }
+        if probe.status == 401 || probe.isLoginRedirect {
+            notifySessionExpiredIfCurrent(sent: sent, inDemo: inDemo, isAuthCheck: false)
+            return true
+        }
+        return false
+    }
+
+    static func request<T: Decodable>(
+        _ path: String,
+        method: String = "GET",
+        body: [String: Any]? = nil,
+        as: T.Type = T.self,
+        hasFallback: Bool = false
+    ) async throws -> T {
         let sent = SessionStore.token
         let req = try makeRequest(path, method: method, body: body)
         // GET đã tải trước lúc hộp Face ID đang hiện (UnlockPrefetch, chỉ lấy được sau khi Face ID đúng): dùng luôn kết quả đó.
-        let reply: (data: Data, status: Int)
+        let reply: TransferReply
         if let warm = UnlockPrefetch.shared.take(req) { reply = try await warm.value } else { reply = try await transfer(req, sent: sent) }
         let data = reply.data, code = reply.status
+        #if DEBUG
+        let inDemo = DemoMode.isActive
+        #else
+        let inDemo = false
+        #endif
+        let isAuthCheck = authCheckPrefixes.contains { path.hasPrefix($0) }
+        let isOptionalOrFallback = hasFallback || isOptionalFeaturePath(path)
+
+        // G1.1 + G1.2 + G1.3: Xử lý chuyển hướng 3xx hoặc URL cuối cùng lệch khỏi đường đã gọi.
+        if reply.isRedirect || reply.isPathChanged {
+            if !isOptionalOrFallback && reply.isLoginRedirect {
+                notifySessionExpiredIfCurrent(sent: sent, inDemo: inDemo, isAuthCheck: isAuthCheck)
+                throw APIError(message: "Phiên đã hết, đăng nhập lại", status: 401, reason: .unauthorized)
+            }
+            let reason: FailureReason = reply.isRedirect
+                ? .redirected(status: code, location: reply.location)
+                : .pathMismatch(requested: reply.requestedPath, final: reply.finalPath)
+            throw APIError(message: "Máy chủ chưa hỗ trợ tính năng này", status: code, reason: reason)
+        }
+
         guard (200..<300).contains(code) else {
             let msg = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
-            if code == 401 {
-                #if DEBUG
-                let inDemo = DemoMode.isActive
-                #else
-                let inDemo = false
-                #endif
-                let isAuthCheck = authCheckPrefixes.contains { path.hasPrefix($0) }
-                if !inDemo && !isAuthCheck && SessionStore.hasSession && SessionStore.token == sent {
-                    NotificationCenter.default.post(name: sessionExpired, object: nil)
-                }
-                throw APIError(message: msg ?? "Phiên đăng nhập đã hết, đăng nhập lại.", status: code)
+            switch code {
+            case 401:
+                notifySessionExpiredIfCurrent(sent: sent, inDemo: inDemo, isAuthCheck: isAuthCheck)
+                throw APIError(message: msg ?? "Phiên đã hết, đăng nhập lại", status: code, reason: .unauthorized)
+            case 403:
+                throw APIError(message: msg ?? "Tài khoản chưa được xem phần này", status: code, reason: .forbidden)
+            case 404:
+                throw APIError(message: msg ?? "Máy chủ chưa hỗ trợ tính năng này", status: code, reason: .notFound)
+            case 405:
+                throw APIError(message: msg ?? "Máy chủ chưa hỗ trợ thao tác này", status: code, reason: .methodNotAllowed)
+            case 429:
+                throw APIError(message: msg ?? "Thao tác quá nhanh, thử lại sau ít giây", status: code, reason: .rateLimited)
+            case 408, 500...599:
+                throw APIError(message: msg ?? "Máy chủ chậm, thử lại sau ít giây", status: code, reason: .serverError)
+            default:
+                throw APIError(message: msg ?? "Máy chủ trả lỗi \(code).", status: code, reason: .httpStatus(code))
             }
-            throw APIError(message: msg ?? "Máy chủ trả lỗi \(code).", status: code)
         }
-        return try JSONDecoder().decode(T.self, from: data)
+
+        // G1.1 + G1.3: Mã 2xx nhưng Content-Type không phải JSON (ví dụ máy chủ trả trang HTML mã 200).
+        let isEmptyNoContent = (code == 204 && data.isEmpty)
+        if !isEmptyNoContent && !isJSONContentType(reply.contentType) {
+            if !isOptionalOrFallback, await confirmSessionExpired(sent: sent, inDemo: inDemo, isAuthCheck: isAuthCheck) {
+                throw APIError(message: "Phiên đã hết, đăng nhập lại", status: 401, reason: .unauthorized)
+            }
+            throw APIError(
+                message: "Máy chủ chưa hỗ trợ tính năng này",
+                status: code,
+                reason: .nonJSONContentType(reply.contentType)
+            )
+        }
+
+        do {
+            return try JSONDecoder().decode(T.self, from: data)
+        } catch is DecodingError {
+            throw APIError(
+                message: hasFallback ? "Máy chủ chưa hỗ trợ tính năng này" : "Dữ liệu máy chủ trả về chưa đúng định dạng",
+                status: code,
+                reason: .invalidJSON(hasFallback: hasFallback)
+            )
+        }
     }
 
-    /// Gửi một request lên máy chủ, nhận Set-Cookie (SessionStore.absorb), trả dữ liệu và mã trạng thái.
+    /// Gửi một request lên máy chủ, nhận Set-Cookie (SessionStore.absorb), trả dữ liệu + metadata HTTP (mã, Content-Type, Location, đường dẫn cuối).
     /// Dùng chung cho request() và phần tải trước lúc hộp Face ID đang hiện (UnlockPrefetch, qua memoryOnlySession).
-    static func transfer(_ req: URLRequest, sent: String?, via urlSession: URLSession = API.session) async throws -> (data: Data, status: Int) {
+    static func transfer(_ req: URLRequest, sent: String?, via urlSession: URLSession = API.session) async throws -> TransferReply {
+        let requestedPath = req.url?.path ?? ""
         #if DEBUG
         // Máy thử: MEGATECH_SLOW_MS làm chậm mỗi request để xem hiệu ứng đang tải.
         if let ms = ProcessInfo.processInfo.environment["MEGATECH_SLOW_MS"].flatMap(Int.init), ms > 0 { try? await Task.sleep(for: .milliseconds(ms)) }
         // S15: Chế độ Demo gọi luồng `/api/demo-app/` trên bộ nhớ RAM (không đụng phiên thật trong Keychain), mất mạng báo "Demo cần có mạng".
-        if DemoMode.isActive { return try await DemoMode.fetch(req) }
+        if DemoMode.isActive {
+            let demoReply = try await DemoMode.fetch(req)
+            return TransferReply(
+                data: demoReply.data,
+                status: demoReply.status,
+                contentType: "application/json; charset=utf-8",
+                location: nil,
+                requestedPath: requestedPath,
+                finalPath: requestedPath
+            )
+        }
         // Máy thử: MEGATECH_FAIL_NET giả mất mạng (xem DebugNet).
         if DebugNet.shouldFail(req) { throw URLError(.notConnectedToInternet) }
         #endif
         let (data, resp) = try await urlSession.data(for: req)
         SessionStore.absorb(resp, sent: sent)
-        return (data, (resp as? HTTPURLResponse)?.statusCode ?? 0)
+        let http = resp as? HTTPURLResponse
+        return TransferReply(
+            data: data,
+            status: http?.statusCode ?? 0,
+            contentType: http?.value(forHTTPHeaderField: "Content-Type"),
+            location: http?.value(forHTTPHeaderField: "Location"),
+            requestedPath: requestedPath,
+            finalPath: http?.url?.path ?? requestedPath
+        )
     }
 
     /// Tải một file (CV ứng viên…) bằng phiên đăng nhập của app về thư mục tạm để xem bằng Quick Look.
@@ -162,16 +380,40 @@ enum API {
         SessionStore.absorb(resp, sent: sent)
         let http = resp as? HTTPURLResponse
         let code = http?.statusCode ?? 0
+        #if DEBUG
+        let inDemo = DemoMode.isActive
+        #else
+        let inDemo = false
+        #endif
+        if (300..<400).contains(code) {
+            let loc = http?.value(forHTTPHeaderField: "Location") ?? ""
+            if loc.lowercased().contains("/login") {
+                notifySessionExpiredIfCurrent(sent: sent, inDemo: inDemo, isAuthCheck: false)
+                throw APIError(message: "Phiên đã hết, đăng nhập lại", status: 401, reason: .unauthorized)
+            }
+            if let nextURL = URL(string: loc, relativeTo: req.url) {
+                var followReq = URLRequest(url: nextURL)
+                followReq.timeoutInterval = 90
+                let (fData, fResp) = try await URLSession.shared.data(for: followReq)
+                let fHttp = fResp as? HTTPURLResponse
+                let fCode = fHttp?.statusCode ?? 0
+                guard (200..<300).contains(fCode) else {
+                    throw APIError(message: "Máy chủ trả lỗi \(fCode).", status: fCode, reason: .httpStatus(fCode))
+                }
+                return try writeDownloadedTempFile(data: fData, http: fHttp, filename: filename)
+            }
+        }
         guard (200..<300).contains(code) else {
             let msg = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
-            #if DEBUG
-            let inDemo = DemoMode.isActive
-            #else
-            let inDemo = false
-            #endif
-            if !inDemo && code == 401 && SessionStore.hasSession && SessionStore.token == sent { NotificationCenter.default.post(name: sessionExpired, object: nil) }
-            throw APIError(message: msg ?? "Máy chủ trả lỗi \(code).", status: code)
+            if code == 401 {
+                notifySessionExpiredIfCurrent(sent: sent, inDemo: inDemo, isAuthCheck: false)
+                throw APIError(message: msg ?? "Phiên đã hết, đăng nhập lại", status: 401, reason: .unauthorized)
+            }
+            throw APIError(message: msg ?? "Máy chủ trả lỗi \(code).", status: code, reason: .httpStatus(code))
         }
+        return try writeDownloadedTempFile(data: data, http: http, filename: filename)
+    }
+    private static func writeDownloadedTempFile(data: Data, http: HTTPURLResponse?, filename: String?) throws -> URL {
         let fromHeader = http?.value(forHTTPHeaderField: "Content-Disposition").flatMap { dispositionName($0) }
         var name = [filename, fromHeader].compactMap { $0?.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty } ?? "file"
         name = name.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: ":", with: "_")
@@ -639,11 +881,11 @@ enum API {
     static func orderDetail(id: String) async throws -> OrderDetail {
         try await appOrderDetail(id: id, dial: false)
     }
-    /// Hồ sơ đơn hàng E1 kiểm quyền 5 cấp ở máy chủ (/api/app/don-chi-tiet); máy chủ cũ chưa lên nhánh mới (404) thì rơi về /api/raw/orders/detail.
+    /// Hồ sơ đơn hàng E1 kiểm quyền 5 cấp ở máy chủ (/api/app/don-chi-tiet); máy chủ cũ chưa lên nhánh mới (G1: 404, 3xx, HTML, lỗi JSON) thì rơi về /api/raw/orders/detail.
     static func appOrderDetail(id: String, dial: Bool = false) async throws -> OrderDetail {
         do {
-            return try await request("/api/app/don-chi-tiet?id=\(encodeParam(id))\(dial ? "&dial=1" : "")")
-        } catch let e as APIError where e.status == 404 {
+            return try await request("/api/app/don-chi-tiet?id=\(encodeParam(id))\(dial ? "&dial=1" : "")", hasFallback: true)
+        } catch where isEndpointUnavailable(error) {
             return try await request("/api/raw/orders/detail?id=\(encodeParam(id))")
         }
     }
@@ -683,6 +925,7 @@ enum API {
     }
 
     static func customer(posId: String, phone: String, ref: String? = nil, fromChat: Bool = false) async throws -> CustomerDetail {
+        let sent = SessionStore.token
         let primaryPath: String
         if let ref, !ref.isEmpty {
             primaryPath = "/api/app/khach-chi-tiet?ref=\(encodeParam(ref))\(fromChat ? "&from=chat" : "")"
@@ -690,23 +933,45 @@ enum API {
             primaryPath = "/api/app/khach-chi-tiet?posId=\(encodeParam(posId))&phone=\(encodeParam(phone))\(fromChat ? "&from=chat" : "")"
         }
         do {
-            return try await request(primaryPath)
-        } catch let err as APIError where err.status == 404 {
-            let cleanPhone = phone.trimmingCharacters(in: .whitespacesAndNewlines)
+            return try await request(primaryPath, hasFallback: true)
+        } catch where isEndpointUnavailable(error) {
+            var effectivePosId = posId.trimmingCharacters(in: .whitespacesAndNewlines)
+            var cleanPhone = phone.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let ref, ref.hasPrefix("live:") {
+                let parts = ref.dropFirst(5).split(separator: ":", maxSplits: 1).map(String.init)
+                if parts.count == 2 {
+                    if effectivePosId.isEmpty { effectivePosId = parts[0] }
+                    let candidatePhone = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
+                    if cleanPhone.isEmpty || cleanPhone.contains("•") || cleanPhone.contains("*") {
+                        cleanPhone = candidatePhone
+                    }
+                }
+            }
             let isMasked = cleanPhone.contains("•") || cleanPhone.contains("*")
             var fallbackPaths: [String] = []
-            if !posId.isEmpty && !cleanPhone.isEmpty && !isMasked {
-                fallbackPaths.append("/api/reports/customers/detail?posId=\(encodeParam(posId))&phone=\(encodeParam(cleanPhone))")
+            if !effectivePosId.isEmpty && !cleanPhone.isEmpty && !isMasked {
+                fallbackPaths.append("/api/reports/customers/detail?posId=\(encodeParam(effectivePosId))&phone=\(encodeParam(cleanPhone))")
             }
             if let ref, !ref.isEmpty, !ref.hasPrefix("live:"), !ref.hasPrefix("care:"), !ref.hasPrefix("order:") {
+                fallbackPaths.append("/api/reports/customers/detail?ref=\(encodeParam(ref))")
                 fallbackPaths.append("/api/reports/customer-detail?ref=\(encodeParam(ref))")
             }
             for legacyPath in fallbackPaths {
                 do {
                     return try await request(legacyPath)
-                } catch let legacyErr as APIError where legacyErr.status == 404 || legacyErr.status == 403 || legacyErr.status == 400 {
+                } catch let legacyErr as APIError where legacyErr.status == 401 {
+                    throw legacyErr
+                } catch let legacyErr as APIError where isEndpointUnavailable(legacyErr) || legacyErr.status == 403 || legacyErr.status == 400 {
                     continue
                 }
+            }
+            #if DEBUG
+            let inDemo = DemoMode.isActive
+            #else
+            let inDemo = false
+            #endif
+            if await confirmSessionExpired(sent: sent, inDemo: inDemo, isAuthCheck: false) {
+                throw APIError(message: "Phiên đã hết, đăng nhập lại", status: 401, reason: .unauthorized)
             }
             throw ServerEndpointOutdatedError(endpoint: "/api/app/khach-chi-tiet")
         }
@@ -768,8 +1033,8 @@ enum API {
             path += "&posIds=\(posIds.map(encodeParam).joined(separator: ","))"
         }
         do {
-            return try await request(path)
-        } catch let err as APIError where err.status == 404 {
+            return try await request(path, hasFallback: true)
+        } catch where isEndpointUnavailable(error) {
             // S8: Dự phòng trên web thật khi `/api/app/khach-tim` chưa triển khai: gộp hồ sơ khách, danh sách chăm sóc CSKH (khớp 3–4 số SĐT/tên) và đơn hàng;
             // tuyệt đối không nuốt lỗi im lặng nếu cả 3 nguồn đều lỗi mạng/máy chủ.
             let trimmed = q.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -809,8 +1074,9 @@ enum API {
                 for c in custPage.customers.prefix(10) {
                     let key = "\(c.posId)|\(c.phone)"
                     guard seenCustomerKeys.insert(key).inserted else { continue }
+                    let cRef = (c.phoneRef?.isEmpty == false) ? c.phoneRef! : "live:\(c.posId):\(c.phone)"
                     custs.append(CustomerSearchHit(
-                        ref: "live:\(c.posId):\(c.phone)",
+                        ref: cRef,
                         posId: c.posId,
                         posName: c.posName,
                         name: c.name ?? "Khách hàng",
@@ -829,8 +1095,9 @@ enum API {
                     let rawPhone = r.phone ?? ""
                     let key = "\(r.posId)|\(rawPhone.isEmpty ? r.id : rawPhone)"
                     guard seenCustomerKeys.insert(key).inserted else { continue }
+                    let rRef = (r.phoneRef?.isEmpty == false) ? r.phoneRef! : (rawPhone.isEmpty ? r.id : "live:\(r.posId):\(rawPhone)")
                     custs.append(CustomerSearchHit(
-                        ref: rawPhone.isEmpty ? r.id : "live:\(r.posId):\(rawPhone)",
+                        ref: rRef,
                         posId: r.posId,
                         posName: r.posName,
                         name: r.name ?? "Khách hàng",
@@ -888,26 +1155,48 @@ enum API {
         let message: String?
     }
     /// Lấy tóm tắt Thẻ Khách theo quyền của người xem (/api/app/khach-the?ref=...). Trả về cả trạng thái 403 (authorized = false) mà không ném lỗi.
+    /// G1: Máy chủ cũ chưa có `/api/app/khach-the` thì lùi về `API.customer(...)`.
     static func appCustomerCard(ref: String) async throws -> AppCustomerCard {
-        let sent = SessionStore.token
-        let req = try makeRequest("/api/app/khach-the?ref=\(encodeParam(ref))")
-        let reply = try await transfer(req, sent: sent)
-        if reply.status == 403 || (200..<300).contains(reply.status) {
-            if let decoded = try? JSONDecoder().decode(AppCustomerCard.self, from: reply.data) {
-                return decoded
-            }
-            if reply.status == 403 {
+        do {
+            return try await request("/api/app/khach-the?ref=\(encodeParam(ref))", hasFallback: true)
+        } catch let e as APIError where e.status == 403 {
+            return AppCustomerCard(
+                authorized: false, ref: nil, posId: "", posName: "POS ngoài phạm vi",
+                name: nil, maskedPhone: nil, orderCount: nil, totalNet: nil,
+                lastOrderAt: nil, lastOrderDaysAgo: nil, assignedName: nil,
+                lastCallOutcome: nil, lastCallAt: nil,
+                message: e.message.isEmpty ? "Bạn không có quyền xem khách POS này" : e.message
+            )
+        } catch where isEndpointUnavailable(error) {
+            do {
+                let d = try await customer(posId: "", phone: "", ref: ref, fromChat: true)
+                let pId = d.posId ?? ""
+                return AppCustomerCard(
+                    authorized: true,
+                    ref: d.phoneRef ?? ref,
+                    posId: pId,
+                    posName: d.posName ?? pId,
+                    name: d.stats?.name,
+                    maskedPhone: d.maskedPhone ?? Fmt.maskedPhone(d.phone),
+                    orderCount: d.stats?.orders,
+                    totalNet: d.stats?.successNet,
+                    lastOrderAt: d.stats?.lastOrderAt,
+                    lastOrderDaysAgo: nil,
+                    assignedName: d.stats?.sellerName,
+                    lastCallOutcome: d.calls?.first?.outcome,
+                    lastCallAt: d.calls?.first?.created_at,
+                    message: nil
+                )
+            } catch let e as APIError where e.status == 403 {
                 return AppCustomerCard(
                     authorized: false, ref: nil, posId: "", posName: "POS ngoài phạm vi",
                     name: nil, maskedPhone: nil, orderCount: nil, totalNet: nil,
                     lastOrderAt: nil, lastOrderDaysAgo: nil, assignedName: nil,
                     lastCallOutcome: nil, lastCallAt: nil,
-                    message: "Bạn không có quyền xem khách POS này"
+                    message: e.message.isEmpty ? "Bạn không có quyền xem khách POS này" : e.message
                 )
             }
         }
-        let msg = (try? JSONSerialization.jsonObject(with: reply.data) as? [String: Any])?["error"] as? String
-        throw APIError(message: msg ?? "Không đọc được thẻ khách.", status: reply.status)
     }
 
     struct AppOrderCard: Decodable {
@@ -927,31 +1216,52 @@ enum API {
         let firstConfirmedAt: String?
     }
     /// Lấy tóm tắt Thẻ Đơn theo quyền 5 cấp của người xem (/api/app/don-the). Trả về cả trạng thái 403 (authorized = false, chỉ mã đơn + trạng thái).
+    /// G1: Máy chủ cũ chưa có `/api/app/don-the` thì lùi về `API.orderDetail(...)` (`/api/raw/orders/detail`).
     static func appOrderCard(id: String?, posId: String, orderId: String) async throws -> AppOrderCard {
-        let sent = SessionStore.token
         let path: String
         if let id, !id.isEmpty, id.contains(":") {
             path = "/api/app/don-the?id=\(encodeParam(id))"
         } else {
             path = "/api/app/don-the?posId=\(encodeParam(posId))&orderId=\(encodeParam(orderId))"
         }
-        let req = try makeRequest(path)
-        let reply = try await transfer(req, sent: sent)
-        if reply.status == 403 || (200..<300).contains(reply.status) {
-            if let decoded = try? JSONDecoder().decode(AppOrderCard.self, from: reply.data) {
-                return decoded
-            }
-            if reply.status == 403 {
+        let fallbackPk = (id?.contains(":") == true) ? id! : "\(posId):\(orderId)"
+        do {
+            return try await request(path, hasFallback: true)
+        } catch let e as APIError where e.status == 403 {
+            return AppOrderCard(
+                authorized: false, id: fallbackPk, orderId: orderId,
+                posId: posId, posName: posId,
+                statusCode: nil, statusName: "Hạn chế quyền xem",
+                net: nil, primaryProduct: nil, itemCount: nil, sellerName: nil, closerName: nil, createdAt: nil, firstConfirmedAt: nil
+            )
+        } catch where isEndpointUnavailable(error) {
+            do {
+                let d = try await orderDetail(id: fallbackPk)
                 return AppOrderCard(
-                    authorized: false, id: id ?? "\(posId):\(orderId)", orderId: orderId,
+                    authorized: true,
+                    id: d.id,
+                    orderId: d.orderId,
+                    posId: d.posId,
+                    posName: d.posName,
+                    statusCode: d.statusCode,
+                    statusName: d.statusName,
+                    net: d.net,
+                    primaryProduct: d.items.first?.name,
+                    itemCount: d.quantity ?? Double(d.items.count),
+                    sellerName: d.sellerName,
+                    closerName: d.closerName,
+                    createdAt: d.createdAt,
+                    firstConfirmedAt: d.firstConfirmedAt
+                )
+            } catch let e as APIError where e.status == 403 {
+                return AppOrderCard(
+                    authorized: false, id: fallbackPk, orderId: orderId,
                     posId: posId, posName: posId,
                     statusCode: nil, statusName: "Hạn chế quyền xem",
                     net: nil, primaryProduct: nil, itemCount: nil, sellerName: nil, closerName: nil, createdAt: nil, firstConfirmedAt: nil
                 )
             }
         }
-        let msg = (try? JSONSerialization.jsonObject(with: reply.data) as? [String: Any])?["error"] as? String
-        throw APIError(message: msg ?? "Không đọc được thẻ đơn.", status: reply.status)
     }
 
     struct PendingContactRequest: Decodable {
@@ -1070,7 +1380,56 @@ enum API {
         let profile: MyProfilePhase1
     }
     static func myProfile() async throws -> MyProfilePhase1 {
-        try await request("/api/app/ca-nhan")
+        do {
+            return try await request("/api/app/ca-nhan", hasFallback: true)
+        } catch where isEndpointUnavailable(error) {
+            let sent = SessionStore.token
+            do {
+                let m = try await me()
+                let roleNames: [String: String] = [
+                    "owner": "Chủ hệ thống",
+                    "director": "Giám đốc",
+                    "leader": "Trưởng nhóm",
+                    "mentor": "Mentor",
+                    "staff": "Nhân viên",
+                    "viewer": "Nhân viên",
+                ]
+                let posNameMap: [String: String] = [
+                    "sieu-vo-gao": "Siêu Vô Gạo",
+                    "mgt-apex": "MGT APEX",
+                    "thuy-san": "Thủy sản Megatech",
+                    "bio-nano": "Bio Nano",
+                    "megaroot": "MegaRoot",
+                    "oxytetra": "Oxytetra",
+                ]
+                return MyProfilePhase1(
+                    userId: m.userId,
+                    immutableName: m.displayName,
+                    displayName: m.displayName,
+                    employeeCode: nil,
+                    role: m.role,
+                    roleLabel: m.title ?? roleNames[m.role] ?? m.role,
+                    department: m.team ?? "Hệ thống",
+                    teamName: m.team,
+                    mentorName: nil,
+                    leaderName: nil,
+                    posNames: (m.posIds ?? []).map { posNameMap[$0] ?? $0 },
+                    email: m.email,
+                    phone: nil,
+                    avatarDataUrl: SessionStore.cachedAvatarDataUrl,
+                    pendingRequest: nil,
+                    notifications: nil
+                )
+            } catch let meErr as APIError where meErr.status == 401 {
+                #if DEBUG
+                let inDemo = DemoMode.isActive
+                #else
+                let inDemo = false
+                #endif
+                notifySessionExpiredIfCurrent(sent: sent, inDemo: inDemo, isAuthCheck: false)
+                throw meErr
+            }
+        }
     }
     static func saveAvatar(dataUrl: String?) async throws -> ProfileActionResult {
         try await request("/api/app/ca-nhan", method: "POST", body: ["action": "avatar", "avatarDataUrl": dataUrl as Any? ?? NSNull()])
@@ -1162,7 +1521,7 @@ enum API {
     struct CareStaff: Decodable, Identifiable { let id: String; let name: String; let department: String?; let assigned: Double; let neverNoted: Double; let over7: Double; let over20: Double; let notedToday: Double }
     struct CareNote: Decodable { let id: String?; let author: String?; let message: String?; let createdAt: String? }
     struct CareRow: Decodable, Identifiable {
-        let id: String; let posId: String; let posName: String; let name: String?; let phone: String?; let assignedName: String?
+        let id: String; let posId: String; let posName: String; let name: String?; let phone: String?; var phoneRef: String? = nil; let assignedName: String?
         let orderCount: Double; let succeedOrders: Double; let purchased: Double; let lastOrderAt: String?
         let lastOrderId: String?; let lastOrderNet: Double?
         let noteCount: Double; let lastNoteAt: String?; let daysSinceNote: Double?; let notes: [CareNote]
@@ -1268,7 +1627,7 @@ enum API {
 
     // MARK: Hồ sơ khách hàng (danh sách theo nhóm)
     struct CustomerRow: Decodable, Identifiable {
-        let posId: String; let posName: String; let phone: String; let name: String?; let sellerName: String?
+        let posId: String; let posName: String; let phone: String; var phoneRef: String? = nil; let name: String?; let sellerName: String?
         let lastOrderAt: String?; let successOrders: Double; let successNet: Double; let lastSuccessAt: String?; let daysSinceSuccess: Double?
         var id: String { posId + ":" + phone }
     }

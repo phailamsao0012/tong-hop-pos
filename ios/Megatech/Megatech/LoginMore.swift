@@ -135,7 +135,7 @@ struct SocialLoginButtons: View {
             let code = c.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
             SessionStore.rememberSession = remember
             do { await handle(try await API.apple(identityToken: token, nonce: nonce, name: name, authorizationCode: code, remember: remember)) }
-            catch let e as API.APIError where e.status == 404 || e.status == 405 { fail("Máy chủ chưa bật Đăng nhập bằng Apple.") }
+            catch where API.isEndpointUnavailable(error, allowMethodNotAllowed: true) { fail("Máy chủ chưa bật Đăng nhập bằng Apple.") }
             catch { fail(error.localizedDescription) }
         }
     }
@@ -148,7 +148,7 @@ struct SocialLoginButtons: View {
         case .code(let code):
             SessionStore.rememberSession = remember
             do { await handle(try await API.appExchange(code: code)) }
-            catch let e as API.APIError where e.status == 404 || e.status == 405 { fail("Máy chủ chưa bật Đăng nhập bằng Google cho app.") }
+            catch where API.isEndpointUnavailable(error, allowMethodNotAllowed: true) { fail("Máy chủ chưa bật Đăng nhập bằng Google cho app.") }
             catch { fail(error.localizedDescription) }
         }
     }

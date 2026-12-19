@@ -57,8 +57,13 @@ struct MegatechApp: App {
                         .zIndex(2)
                         .opacity(lock.locked ? 0 : 1).accessibilityHidden(lock.locked)
                 }
-                // Màn mở đầu logo khi mở app từ đầu (bỏ qua ngay khi đã vào thẳng app E2.3).
-                if intro.stage != .done && auth.state != .signedIn { LogoIntroView().zIndex(10) }
+                // Màn mở đầu logo khi mở app từ đầu (bỏ qua ngay khi đã vào thẳng app E2.3 hoặc có phiên kiểm thử Simulator).
+                #if DEBUG || targetEnvironment(simulator)
+                let skipIntroForEnvSession = ProcessInfo.processInfo.environment["MEGATECH_SESSION"]?.isEmpty == false
+                #else
+                let skipIntroForEnvSession = false
+                #endif
+                if intro.stage != .done && auth.state != .signedIn && !skipIntroForEnvSession { LogoIntroView().zIndex(10) }
                 #if DEBUG
                 if DemoMode.isActive, intro.stage != .done {
                     Color.clear.onAppear { intro.stage = .done }
@@ -159,9 +164,16 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
         }
         #endif
         #if DEBUG || targetEnvironment(simulator)
-        if let t = ProcessInfo.processInfo.environment["MEGATECH_SESSION"], !t.isEmpty, SessionStore.token == nil { SessionStore.token = t }
+        let envSession = ProcessInfo.processInfo.environment["MEGATECH_SESSION"] ?? ""
+        let hasEnvSession = !envSession.isEmpty
+        if hasEnvSession, SessionStore.token != envSession {
+            SessionStore.cachedMe = nil
+            SessionStore.token = envSession
+        }
+        #else
+        let hasEnvSession = false
         #endif
-        if SessionStore.hasSession && (!AppLock.requireOnLaunch || AppLock.testBuild) {
+        if SessionStore.hasSession && (!AppLock.requireOnLaunch || AppLock.testBuild || hasEnvSession) {
             if let cached = SessionStore.cachedMe {
                 me = cached
                 notice = nil
@@ -218,7 +230,10 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
             }
             notice = nil
             #if DEBUG
-            if DemoMode.isActive { lock?.locked = false }
+            if DemoMode.isActive || ProcessInfo.processInfo.environment["MEGATECH_SESSION"]?.isEmpty == false { lock?.locked = false }
+            else if let lock, AppLock.requireOnLaunch, UIApplication.shared.applicationState == .background || since != lock.backgrounds { lock.locked = true }
+            #elseif targetEnvironment(simulator)
+            if ProcessInfo.processInfo.environment["MEGATECH_SESSION"]?.isEmpty == false { lock?.locked = false }
             else if let lock, AppLock.requireOnLaunch, UIApplication.shared.applicationState == .background || since != lock.backgrounds { lock.locked = true }
             #else
             if let lock, AppLock.requireOnLaunch, UIApplication.shared.applicationState == .background || since != lock.backgrounds { lock.locked = true }

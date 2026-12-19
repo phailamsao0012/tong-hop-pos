@@ -405,6 +405,47 @@ enum Fmt {
         }
         return nil
     }
+
+    /// G2 (Lần 8 — 18/12/2026): Trạng thái truy cập thật của người đối diện trong phòng Chat 1-1.
+    /// - `online == true` hoặc `lastSeenAt` trong vòng 5 phút: chấm xanh + `"Đang hoạt động"`.
+    /// - `lastSeenAt` hợp lệ cách quá 5 phút: không chấm xanh, `"Truy cập X phút trước"` / `"Truy cập X giờ trước"` / `"Truy cập hôm qua"` / `"Truy cập dd/MM"`.
+    /// - Thiếu cả hai (hoặc chỉ có `online == false` nhưng không có `lastSeenAt`): trả `nil` để ẩn hẳn dòng phụ.
+    static func chatPresence(online: Bool?, lastSeenAt: String?, now: Date = .now) -> (isOnline: Bool, text: String)? {
+        if online == true {
+            return (true, "Đang hoạt động")
+        }
+        guard let raw = lastSeenAt?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty,
+              let seenDate = parseISOFlex(raw) else {
+            return nil
+        }
+        let elapsed = max(0, now.timeIntervalSince(seenDate))
+        if elapsed <= 300 {
+            return (true, "Đang hoạt động")
+        }
+        if elapsed < 3600 {
+            let mins = max(1, Int(elapsed / 60))
+            return (false, "Truy cập \(mins) phút trước")
+        }
+        let seenYMD = VNDate.string(seenDate)
+        let todayYMD = VNDate.string(now)
+        let yesterdayYMD = VNDate.string(VNDate.add(-1, to: now))
+        if elapsed < 86400 && (seenYMD == todayYMD || elapsed < 12 * 3600) {
+            let hours = max(1, Int(elapsed / 3600))
+            return (false, "Truy cập \(hours) giờ trước")
+        }
+        if seenYMD == yesterdayYMD {
+            return (false, "Truy cập hôm qua")
+        }
+        if elapsed < 86400 {
+            let hours = max(1, Int(elapsed / 3600))
+            return (false, "Truy cập \(hours) giờ trước")
+        }
+        if seenYMD.prefix(4) == todayYMD.prefix(4) {
+            return (false, "Truy cập \(dm(seenYMD))")
+        }
+        return (false, "Truy cập \(day(seenYMD))")
+    }
 }
 
 enum Ago {

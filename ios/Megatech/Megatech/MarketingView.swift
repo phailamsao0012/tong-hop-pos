@@ -138,6 +138,7 @@ struct MarketingView: View {
     }
     @State private var showAll = false
     @State private var data: API.MktAnalytics?
+    @State private var monthPeopleData: API.MktAnalytics?
     @State private var targets: API.Targets?
     /// Bộ lọc của số đang hiện: tải bộ lọc mới lỗi thì bỏ số cũ (không để số cũ nằm dưới bộ lọc mới).
     @State private var dataKey = ""
@@ -177,35 +178,43 @@ struct MarketingView: View {
                 filterLine(d)
                 hero(d).environment(\.thinking, loading)
 
+                let todayYMD = VNDate.string(.now)
+                let kpiYM = String(todayYMD.prefix(7))
+                let kpiStart = kpiYM + "-01"
+                let kpiEnd = todayYMD
+                let isUnfilteredCurrentMonth = (d.period.start == kpiStart && d.period.end == kpiEnd && marketerId == nil && teamId == nil && product == nil)
+                let monthSource = isUnfilteredCurrentMonth ? d : (monthPeopleData ?? d)
+
                 MTDeptKpiBanner(
                     deptKey: "mkt",
                     deptTitle: "Marketing",
                     pos: pos,
-                    sharedMonthNet: (period == .month && marketerId == nil && teamId == nil && product == nil) ? d.current.net : nil
+                    sharedMonthNet: isUnfilteredCurrentMonth ? d.current.net : monthPeopleData?.current.net
                 )
 
-                if !d.people.isEmpty {
-                    let ym = String(d.period.end.prefix(7))
+                if !monthSource.people.isEmpty {
                     let goalMap = Dictionary(uniqueKeysWithValues: (targets?.items ?? []).filter { $0.scope == "employee" }.map { ($0.refId, $0.revenue) })
-                    let kpiItems = d.people.sorted { $0.m.net > $1.m.net }.map { p in
+                    let kpiItems = monthSource.people.sorted { $0.m.net > $1.m.net }.map { p in
                         PersonKpiItem(
                             id: p.id,
                             rawName: p.name,
                             achieved: p.m.net,
                             goal: goalMap[p.id],
                             orderQuery: OrderQuery(
-                                start: d.period.start,
-                                end: d.period.end,
+                                start: monthSource.period.start,
+                                end: monthSource.period.end,
                                 posIds: pos.isEmpty ? [] : [pos],
                                 group: "closed",
                                 basis: "confirmed",
-                                title: "Đơn MKT · \(p.name)"
+                                title: "Đơn MKT · \(p.name)",
+                                marketerId: p.id,
+                                mktOnly: true
                             )
                         )
                     }
                     PersonKpiTableCard(
                         title: "KPI doanh số theo người",
-                        monthYM: ym,
+                        monthYM: kpiYM,
                         items: kpiItems
                     )
                 }
@@ -472,19 +481,19 @@ struct MarketingView: View {
         }
         func text(_ m: API.RoasMetrics, blocked: Bool, hideMoney: Bool = false) -> String {
             switch self {
-            case .cost: return hideMoney ? "•••" : Fmt.shortMoney(m.cost)
+            case .cost: return blocked ? "—" : (hideMoney ? "•••" : Fmt.shortMoney(m.cost))
             case .net: return hideMoney ? "•••" : Fmt.shortMoney(m.net)
             case .new: return m.newNet.map { hideMoney ? "•••" : Fmt.shortMoney($0) } ?? "—"
             case .care: return m.cskhNet.map { hideMoney ? "•••" : Fmt.shortMoney($0) } ?? "—"
             case .other: return m.otherNet.map { hideMoney ? "•••" : Fmt.shortMoney($0) } ?? "—"
             case .phones: return Fmt.int(m.phones)
             case .closed: return Fmt.int(m.closed)
-            case .roas: return Fmt.roas(m.roas)
+            case .roas: return blocked ? "—" : Fmt.roas(m.roas)
             case .cpl:
-                if m.costPerLead == nil { return "—" }
+                if blocked || m.costPerLead == nil { return "—" }
                 return hideMoney ? "•••" : Fmt.shortVnd(m.costPerLead)
             case .cpc:
-                if m.costPerClosed == nil { return "—" }
+                if blocked || m.costPerClosed == nil { return "—" }
                 return hideMoney ? "•••" : Fmt.shortVnd(m.costPerClosed)
             }
         }
@@ -741,12 +750,22 @@ struct MarketingView: View {
         let trace = LoadTrace("marketing", requests: 1)
         defer { trace.end(cancelled: Task.isCancelled || k != key) }
         do {
-            let ym = String(r.1.prefix(7))
-            async let tReq: API.Targets? = try? API.targets(month: ym)
+            let todayYMD = VNDate.string(.now)
+            let kpiYM = String(todayYMD.prefix(7))
+            let mStart = kpiYM + "-01"
+            let mEnd = todayYMD
+            let needMonthPeople = (r.0 != mStart || r.1 != mEnd || mid != nil || tid != nil || prod != nil)
+            async let tReq: API.Targets? = try? API.targets(month: kpiYM)
+            async let mPeopleReq: API.MktAnalytics? = needMonthPeople
+                ? (try? API.mktAnalytics(start: mStart, end: mEnd, posIds: ids, marketerId: nil, teamId: nil, product: nil))
+                : nil
             let d = try await trace.run { try await API.mktAnalytics(start: r.0, end: r.1, posIds: ids, marketerId: mid, teamId: tid, product: prod) }
             let loadedTargets = await tReq
+            let loadedMonthPeople = await mPeopleReq
             guard k == key else { return }
-            data = d; targets = loadedTargets; dataKey = k; dataPos = p; error = nil
+            data = d
+            monthPeopleData = needMonthPeople ? loadedMonthPeople : d
+            targets = loadedTargets; dataKey = k; dataPos = p; error = nil
             #if DEBUG
             if MktNvTour.active {
                 print("[MKTQ] path=\(API.mktAnalyticsPath(start: r.0, end: r.1, posIds: ids, marketerId: mid, teamId: tid, product: prod))")

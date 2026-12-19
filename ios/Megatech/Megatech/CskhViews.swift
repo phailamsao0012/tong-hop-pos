@@ -1875,7 +1875,7 @@ struct CompareView: View {
                 dataKey = k
             } catch {
                 guard !Task.isCancelled, k == key else { return }
-                missing = (error as? API.APIError)?.status == 404
+                missing = API.isEndpointUnavailable(error)
                 if missing { report = nil }
                 else {
                     self.error = LoadError.text(error)

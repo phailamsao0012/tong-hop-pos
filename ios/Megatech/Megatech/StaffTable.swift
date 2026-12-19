@@ -631,7 +631,7 @@ struct StaffRowsTable: View {
         } catch {
             guard !Task.isCancelled else { return }
             let status = (error as? API.APIError)?.status
-            tenureMissing = status == 404 || status == 403
+            tenureMissing = API.isEndpointUnavailable(error) || status == 403
             if !tenureMissing { tenureError = LoadError.text(error) }
         }
     }

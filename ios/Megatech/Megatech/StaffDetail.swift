@@ -199,7 +199,7 @@ struct StaffDetailView: View {
             profile = result
         } catch {
             guard !Task.isCancelled else { return }
-            profileMissing = (error as? API.APIError)?.status == 404
+            profileMissing = API.isEndpointUnavailable(error)
             if !profileMissing { profileError = LoadError.text(error) }
         }
     }
@@ -389,7 +389,7 @@ struct StaffDetailView: View {
         let trace = LoadTrace("nhan-vien-chi-tiet", requests: 1)
         defer { if query == asked { loading = false }; trace.end(cancelled: Task.isCancelled) }
         do {
-            let result: API.StaffDetailReport = try await trace.run { try await API.request(asked.path) }
+            let result: API.StaffDetailReport = try await trace.run { try await API.request(asked.path, hasFallback: true) }
             guard !Task.isCancelled, query == asked else { return }
             data = result; loadedFor = asked
             #if DEBUG
@@ -405,7 +405,7 @@ struct StaffDetailView: View {
             #endif
         } catch {
             guard !Task.isCancelled, query == asked else { return }
-            missing = (error as? API.APIError)?.status == 404
+            missing = API.isEndpointUnavailable(error)
             data = nil
             self.error = missing ? nil : LoadError.text(error)
             #if DEBUG

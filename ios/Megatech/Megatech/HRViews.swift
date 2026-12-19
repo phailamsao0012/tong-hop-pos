@@ -867,7 +867,7 @@ struct PersonView: View {
             profile = result.profile; achievements = result
         } catch {
             guard !Task.isCancelled else { return }
-            profileMissing = (error as? API.APIError)?.status == 404
+            profileMissing = API.isEndpointUnavailable(error)
             if !profileMissing { profileError = LoadError.text(error) }
         }
     }

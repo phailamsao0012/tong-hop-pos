@@ -997,27 +997,57 @@ enum LoadError {
     static func text(_ error: Error) -> String? {
         if error is CancellationError { return nil }
         let inDemo = isDemoActive
+        if error is API.ServerEndpointOutdatedError || API.isEndpointUnavailable(error, allowMethodNotAllowed: true) {
+            return "Máy chủ chưa hỗ trợ tính năng này"
+        }
         if let u = error as? URLError {
             switch u.code {
             case .cancelled: return nil
             case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff, .callIsActive,
                  .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
                 return inDemo ? "Demo cần có mạng" : "Mất mạng, kiểm tra kết nối"
-            case .timedOut: return "Máy chủ chậm, thử lại sau ít giây"
-            default: return "Không tải được"
+            case .timedOut:
+                return "Máy chủ chậm, thử lại sau ít giây"
+            case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateNotYetValid:
+                return "Kết nối bảo mật tới máy chủ gặp sự cố"
+            default:
+                return "Kết nối máy chủ bị gián đoạn, thử lại sau ít giây"
             }
         }
         if let a = error as? API.APIError {
+            if let reason = a.reason {
+                switch reason {
+                case .unauthorized:
+                    return inDemo ? "Chưa tải được dữ liệu mẫu" : "Phiên đã hết, đăng nhập lại"
+                case .forbidden:
+                    return "Tài khoản chưa được xem phần này"
+                case .notFound, .methodNotAllowed, .redirected, .pathMismatch, .nonJSONContentType:
+                    return "Máy chủ chưa hỗ trợ tính năng này"
+                case .invalidJSON:
+                    return "Dữ liệu máy chủ trả về chưa đúng định dạng"
+                case .rateLimited:
+                    return "Thao tác quá nhanh, thử lại sau ít giây"
+                case .serverError:
+                    return "Máy chủ chậm, thử lại sau ít giây"
+                case .httpStatus:
+                    break
+                }
+            }
             if a.status == 0, !a.message.isEmpty { return a.message }
             switch a.status {
             case 401: return inDemo ? "Chưa tải được dữ liệu mẫu" : "Phiên đã hết, đăng nhập lại"
             case 403: return "Tài khoản chưa được xem phần này"
+            case 404, 405, 300...399: return "Máy chủ chưa hỗ trợ tính năng này"
+            case 408, 500...599: return "Máy chủ chậm, thử lại sau ít giây"
             case 429: return "Thao tác quá nhanh, thử lại sau ít giây"
-            case 500...599: return "Máy chủ chậm, thử lại sau ít giây"
-            default: return "Không tải được"
+            default:
+                return a.message.isEmpty ? "Máy chủ trả lỗi (\(a.status)), thử lại sau" : a.message
             }
         }
-        return "Không tải được"
+        if error is DecodingError {
+            return "Dữ liệu máy chủ trả về chưa đúng định dạng"
+        }
+        return "Máy chủ chưa phản hồi, thử lại sau ít giây"
     }
 }
 

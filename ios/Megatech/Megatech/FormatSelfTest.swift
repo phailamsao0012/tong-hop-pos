@@ -60,6 +60,21 @@ enum FormatSelfTest {
         r.eq("l5-q8-9-stamp-today-tz", "Hôm nay 08:10", Fmt.recentOrderStamp("2026-12-17T08:10:00+07:00", now: refNow) ?? "nil")
         r.eq("l5-q8-9-stamp-today-utc", "Hôm nay 08:10", Fmt.recentOrderStamp("2026-12-17T01:10:00Z", now: refNow) ?? "nil")
         r.eq("l5-q8-9-stamp-yest", "Hôm qua 15:20", Fmt.recentOrderStamp("2026-12-16T15:20:00+07:00", now: refNow) ?? "nil")
+        // Lần 8 (G2): Trạng thái truy cập Chat 1-1 thật — thiếu dữ liệu thì ẩn (nil), không bao giờ hiện "Vừa mới truy cập" giả.
+        r.eq("l8-g2-presence-nil", "nil", Fmt.chatPresence(online: nil, lastSeenAt: nil, now: refNow)?.text ?? "nil")
+        r.eq("l8-g2-presence-false-no-ts", "nil", Fmt.chatPresence(online: false, lastSeenAt: nil, now: refNow)?.text ?? "nil")
+        let on1 = Fmt.chatPresence(online: true, lastSeenAt: nil, now: refNow)
+        r.eq("l8-g2-presence-online", "true|Đang hoạt động", on1.map { "\($0.isOnline)|\($0.text)" } ?? "nil")
+        let on2 = Fmt.chatPresence(online: nil, lastSeenAt: "2026-12-17T14:27:00+07:00", now: refNow)
+        r.eq("l8-g2-presence-within-5m", "true|Đang hoạt động", on2.map { "\($0.isOnline)|\($0.text)" } ?? "nil")
+        let off18m = Fmt.chatPresence(online: false, lastSeenAt: "2026-12-17T14:12:00+07:00", now: refNow)
+        r.eq("l8-g2-presence-18m", "false|Truy cập 18 phút trước", off18m.map { "\($0.isOnline)|\($0.text)" } ?? "nil")
+        let off3h = Fmt.chatPresence(online: false, lastSeenAt: "2026-12-17T11:30:00+07:00", now: refNow)
+        r.eq("l8-g2-presence-3h", "false|Truy cập 3 giờ trước", off3h.map { "\($0.isOnline)|\($0.text)" } ?? "nil")
+        let offYest = Fmt.chatPresence(online: nil, lastSeenAt: "2026-12-16T09:00:00+07:00", now: refNow)
+        r.eq("l8-g2-presence-yest", "false|Truy cập hôm qua", offYest.map { "\($0.isOnline)|\($0.text)" } ?? "nil")
+        let offDate = Fmt.chatPresence(online: nil, lastSeenAt: "2026-12-10T09:00:00+07:00", now: refNow)
+        r.eq("l8-g2-presence-date", "false|Truy cập 10/12", offDate.map { "\($0.isOnline)|\($0.text)" } ?? "nil")
     }
     private struct Run {
         var total = 0

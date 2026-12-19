@@ -144,7 +144,9 @@ enum DemoMode {
                     let (data, resp) = try await API.memoryOnlySession.data(for: demoReq)
                     if let http = resp as? HTTPURLResponse {
                         let isDemoHeader = http.value(forHTTPHeaderField: "x-thp-so-ao") == "1"
-                        if isDemoHeader {
+                        if isDemoHeader,
+                           (200..<300).contains(http.statusCode),
+                           API.isJSONContentType(http.value(forHTTPHeaderField: "Content-Type")) {
                             return (data, http.statusCode)
                         }
                     }
@@ -740,8 +742,10 @@ enum DemoMode {
             ("may_ban", false, "Máy bận, đã nhắn Zalo gửi bảng hướng dẫn kỹ thuật"),
             ("hen_goi_lai", true, "Tư vấn kết hợp thêm vi lượng dưỡng bông, hẹn gọi lại")
         ]
-        // Lần 7 B7: Rải giờ hẹn gọi lại hôm nay cho 4 khách ở 4 khung giờ khác nhau, tự nhiên sau giờ hiện tại (không để cả 4 cùng 14:30).
-        let cbStaggerOffsets = [0, 45, 105, 165]
+        // Lần 7 B7 + Lần 8 G3.1 & G3.2:
+        // - G3.1: 4 giờ hẹn gọi lại trong Demo luôn nằm ở TƯƠNG LAI so với đồng hồ thực của máy (`Date.now`), rải 4 khung giờ khác nhau tăng dần.
+        // - G3.2: Chỉ các cuộc gọi hôm nay nằm trong danh sách Hẹn gọi lại mới mang trạng thái chờ `hen_goi_lai`; các cuộc từ hôm qua trở về trước đã hoàn tất chăm lại (`nghe`) để không có khách nào hiện thẻ "Hẹn gọi lại" mới trong hồ sơ mà vắng mặt khỏi danh sách Hẹn gọi lại.
+        let futureSlots = futureCallbackSlots(today: today, now: .now)
         var cbTodaySlot = 0
         var calls: [CallSpec] = []
         for idx in 0..<36 {
@@ -768,7 +772,10 @@ enum DemoMode {
             let staffName = staffCatalog.first { $0.id == staffId }!.name
             let cust = customers[idx % 16]
             let channel = (idx % 3 == 2) ? "zalo" : "sim"
-            let tpl = callTemplates[idx % callTemplates.count]
+            let rawTpl = callTemplates[idx % callTemplates.count]
+            let tpl: (outcome: String, answered: Bool, note: String) = (dayStr != today && rawTpl.outcome == "hen_goi_lai")
+                ? ("nghe", true, "Đã gọi lại theo lịch hẹn, hướng dẫn liều pha bổ sung vụ mới")
+                : rawTpl
             let outcome = tpl.outcome
             let answered = tpl.answered
             let createdAt = String(format: "%@T%02d:%02d:00+07:00", dayStr, hour, minute)
@@ -776,11 +783,7 @@ enum DemoMode {
                 guard dayStr == today && outcome == "hen_goi_lai" else { return nil }
                 let slotIdx = cbTodaySlot
                 cbTodaySlot += 1
-                let baseMin = Swift.min(19 * 60, Swift.max(13 * 60 + 45, ((curTotalMin + 29) / 15) * 15))
-                let rawMin = baseMin + cbStaggerOffsets[slotIdx % cbStaggerOffsets.count]
-                let maxSlotMin = 21 * 60 + 45 - ((3 - (slotIdx % 4)) * 15)
-                let clampedMin = Swift.min(maxSlotMin, rawMin)
-                return String(format: "%02d:%02d", clampedMin / 60, clampedMin % 60)
+                return futureSlots[slotIdx % futureSlots.count]
             }()
             calls.append(CallSpec(
                 id: "call-demo-\(idx + 1)",
@@ -905,9 +908,44 @@ enum DemoMode {
         return (VNDate.string(prevStart), VNDate.string(prevEnd))
     }
 
+    /// G3.1 (Lần 8 — 18/12/2026): Sinh 4 khung giờ hẹn gọi lại khác nhau, xếp tăng dần và LUÔN ở tương lai so với đồng hồ máy `now`.
+    /// - Trước ~22:50: trả 4 mốc `"HH:mm"` còn lại trong ngày hôm nay (cách `now` ít nhất 15 phút).
+    /// - Khuya muộn sau ~22:50 (không đủ 4 mốc trước 23:59): chuyển các mốc vượt nửa đêm sang sáng hôm sau dạng ISO-8601 (`yyyy-MM-ddTHH:mm:00+07:00`) để `Fmt.time` hiển thị kèm ngày.
+    static func futureCallbackSlots(today: String, now: Date) -> [String] {
+        let parts = Fmt.hm(now).split(separator: ":").compactMap { Int($0) }
+        let nowMin = (parts.count == 2) ? (parts[0] * 60 + parts[1]) : (14 * 60)
+        let firstMin = ((nowMin + 19) / 5) * 5
+        if firstMin + 135 <= 23 * 60 + 50 {
+            return [0, 45, 90, 135].map { off in
+                let m = firstMin + off
+                return String(format: "%02d:%02d", m / 60, m % 60)
+            }
+        }
+        if firstMin + 45 <= 23 * 60 + 55 {
+            let step = Swift.max(15, ((23 * 60 + 55 - firstMin) / 3 / 5) * 5)
+            return (0..<4).map { idx in
+                let m = Swift.min(23 * 60 + 55 - (3 - idx) * 5, firstMin + idx * step)
+                return String(format: "%02d:%02d", m / 60, m % 60)
+            }
+        }
+        let tomorrow = VNDate.string(VNDate.add(1, to: VNDate.date(today) ?? now))
+        return [8 * 60 + 30, 9 * 60 + 15, 10 * 60, 10 * 60 + 45].map { m in
+            String(format: "%@T%02d:%02d:00+07:00", tomorrow, m / 60, m % 60)
+        }
+    }
+
+    /// Đổi chuỗi `callbackAt` (`"HH:mm"` trong ngày `today` hoặc ISO-8601 đầy đủ) sang `Date` thật để so sánh & sắp xếp.
+    static func resolveCallbackDate(_ callbackAt: String, today: String) -> Date? {
+        let trimmed = callbackAt.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.count == 5, trimmed.contains(":") {
+            return Fmt.parseISOFlex("\(today)T\(trimmed):00+07:00")
+        }
+        return Fmt.parseISOFlex(trimmed)
+    }
+
     private static func daysBetween(start: String, end: String) -> [String] {
         guard let sDate = VNDate.date(start), let eDate = VNDate.date(end), sDate <= eDate else { return [end] }
-        let count = min(45, max(1, Int((eDate.timeIntervalSince(sDate) / 86400).rounded()) + 1))
+        let count = min(400, max(1, Int((eDate.timeIntervalSince(sDate) / 86400).rounded()) + 1))
         return (0..<count).map { VNDate.string(VNDate.add($0, to: sDate)) }
     }
 
@@ -1570,6 +1608,8 @@ enum DemoMode {
         case "/api/raw/orders":
             let groupFilter = (q["group"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let sellerFilter = (q["sellerId"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let marketerFilter = (q["marketerId"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let mktOnly = (q["mkt"] == "1")
             let teamFilter = (q["team"] ?? "all").trimmingCharacters(in: .whitespacesAndNewlines)
             let search = fold((q["q"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
             let reqStart = q["start"]
@@ -1578,6 +1618,8 @@ enum DemoMode {
             let base = filterOrders(w.orders, posIds: posIds, start: reqStart, end: reqEnd, team: teamFilter)
             let filtered = base.filter { o in
                 if !sellerFilter.isEmpty && o.sellerId != sellerFilter { return false }
+                if !marketerFilter.isEmpty && (o.marketerId ?? "") != marketerFilter { return false }
+                if mktOnly && !o.isFromMkt { return false }
                 switch groupFilter {
                 case "", "all":
                     break
@@ -1806,21 +1848,61 @@ enum DemoMode {
             for h in 8...21 {
                 hourly["\(h)"] = dayCalls.filter { $0.hour == h }.count
             }
-            let callbacks: [[String: Any]] = dayCalls
-                .compactMap { c -> (hhmm: String, row: [String: Any])? in
-                    guard let hhmm = c.callbackHHMM else { return nil }
-                    return (hhmm, [
-                        "id": "cb-\(c.id)",
-                        "customerRef": c.customerRef,
-                        "posId": c.posId,
-                        "posName": c.posName,
-                        "customerName": c.customerName,
-                        "maskedPhone": c.maskedPhone,
-                        "callbackAt": hhmm,
-                        "note": c.message
-                    ])
+            // G3.2: Hợp nhất cả lịch hẹn vừa ghi cục bộ trong ngày (`CallDraftStore`) để mọi khách có hẹn gọi lại mới trong hồ sơ luôn xuất hiện trong `/api/app/cskh-s2`.
+            let localDayCalls = LocalCallLedger.calls(in: day, end: day, posIds: posIds)
+                .sorted { $0.createdAt > $1.createdAt }
+            var latestLocalByRef: [String: LocalLoggedCall] = [:]
+            for lc in localDayCalls {
+                let cRef = LocalCallLedger.canonicalRef(lc.customerRef)
+                let key = cRef.isEmpty ? "\(lc.posId)|\(Fmt.maskedPhone(lc.maskedPhone))" : cRef
+                if latestLocalByRef[key] == nil {
+                    latestLocalByRef[key] = lc
                 }
-                .sorted { $0.hhmm < $1.hhmm }
+            }
+            var callbackEntries: [(sortDate: Date, hhmm: String, key: String, row: [String: Any])] = []
+            var seenCallbackKeys = Set<String>()
+            for (_, lc) in latestLocalByRef {
+                let cRef = LocalCallLedger.canonicalRef(lc.customerRef)
+                let key = cRef.isEmpty ? "\(lc.posId)|\(Fmt.maskedPhone(lc.maskedPhone))" : cRef
+                guard let hhmm = lc.callbackHHMM, !hhmm.isEmpty else { continue }
+                seenCallbackKeys.insert(key)
+                let d = resolveCallbackDate(hhmm, today: day) ?? .distantFuture
+                callbackEntries.append((d, hhmm, key, [
+                    "id": lc.id,
+                    "customerRef": cRef.isEmpty ? lc.customerRef : cRef,
+                    "posId": lc.posId,
+                    "posName": lc.posName,
+                    "customerName": lc.customerName,
+                    "maskedPhone": lc.maskedPhone,
+                    "callbackAt": hhmm,
+                    "note": lc.note
+                ]))
+            }
+            for c in dayCalls {
+                guard let hhmm = c.callbackHHMM else { continue }
+                let key = LocalCallLedger.canonicalRef(c.customerRef)
+                // Nếu khách này đã được ghi cuộc gọi mới hơn trong ngày mà không hẹn lại thì bỏ khỏi danh sách chờ hẹn; nếu hẹn giờ mới thì đã lấy bản mới ở trên.
+                if latestLocalByRef[key] != nil || latestLocalByRef["\(c.posId)|\(Fmt.maskedPhone(c.maskedPhone))"] != nil {
+                    continue
+                }
+                guard seenCallbackKeys.insert(key).inserted else { continue }
+                let d = resolveCallbackDate(hhmm, today: day) ?? .distantFuture
+                callbackEntries.append((d, hhmm, key, [
+                    "id": "cb-\(c.id)",
+                    "customerRef": c.customerRef,
+                    "posId": c.posId,
+                    "posName": c.posName,
+                    "customerName": c.customerName,
+                    "maskedPhone": c.maskedPhone,
+                    "callbackAt": hhmm,
+                    "note": c.message
+                ]))
+            }
+            let callbacks: [[String: Any]] = callbackEntries
+                .sorted { a, b in
+                    if a.sortDate != b.sortDate { return a.sortDate < b.sortDate }
+                    return a.hhmm < b.hhmm
+                }
                 .map(\.row)
             let summaryDict: [String: Any] = [
                 "total": Double(dayCalls.count),
@@ -2394,16 +2476,51 @@ enum DemoMode {
                 "topMonths": [mRow]
             ], 200)
 
-        // 8. Marketing Analytics & Reports (S11.4, S9.7, S10.4, P2: lọc theo posIds, Số ĐT & Chi phí cộng tính 100%, ROAS đồng nhất mọi trang)
+        // 8. Marketing Analytics & Reports (S11.4, S9.7, S10.4, P2, G3.4: lọc chuẩn posIds / marketerId / teamId / product, đồng nhất Tổng MKT trên mọi màn)
         case "/api/marketing/analytics":
             let prev = previousRange(start: start, end: end)
-            let curMkt = filterOrders(w.orders, posIds: posIds, start: start, end: end).filter(\.isFromMkt)
-            let prevMkt = filterOrders(w.orders, posIds: posIds, start: prev.0, end: prev.1).filter(\.isFromMkt)
+            let allCurMkt = filterOrders(w.orders, posIds: posIds, start: start, end: end).filter(\.isFromMkt)
+            let allPrevMkt = filterOrders(w.orders, posIds: posIds, start: prev.0, end: prev.1).filter(\.isFromMkt)
             let mktStaff = w.staffList.filter { $0.teamKey == "mkt" }
             let days = daysBetween(start: start, end: end)
             let prevDays = daysBetween(start: prev.0, end: prev.1)
+            let reqMarketerId = (q["marketerId"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let reqTeamId = (q["teamId"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let hasProductFilter = q.keys.contains("product")
+            let reqProduct = (q["product"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
-            func mktMetrics(orders arr: [OrderSpec], cost: Double) -> [String: Any] {
+            let productDefs: [(String, [String])] = [
+                ("Siêu Vô Gạo & Megaroot", ["sieu-vo-gao", "megaroot", "mgt-apex"]),
+                ("Gentadox Thủy sản", ["thuy-san"]),
+                ("Oxytetra & Bio Nano", ["oxytetra", "bio-nano"])
+            ]
+            let matchedProductPosIds: Set<String>? = {
+                guard hasProductFilter else { return nil }
+                if let def = productDefs.first(where: { $0.0 == reqProduct }) {
+                    return Set(def.1.filter { posIds.isEmpty || posIds.contains($0) })
+                }
+                return []
+            }()
+
+            let scopedStaff: [StaffSpec] = mktStaff.filter { s in
+                if !reqMarketerId.isEmpty { return s.id == reqMarketerId }
+                if !reqTeamId.isEmpty { return s.hrTeamId == reqTeamId }
+                return true
+            }
+            let scopedStaffIds = Set(scopedStaff.map(\.id))
+            func matchesMktScope(_ o: OrderSpec) -> Bool {
+                if (!reqMarketerId.isEmpty || !reqTeamId.isEmpty), !scopedStaffIds.contains(o.marketerId ?? "") {
+                    return false
+                }
+                if let pSet = matchedProductPosIds, !pSet.contains(o.posId) {
+                    return false
+                }
+                return true
+            }
+            let curMkt = allCurMkt.filter(matchesMktScope)
+            let prevMkt = allPrevMkt.filter(matchesMktScope)
+
+            func mktMetrics(orders arr: [OrderSpec], cost: Double, marketersCount: Int) -> [String: Any] {
                 let closed = arr.filter(\.isConfirmed)
                 let net = closed.reduce(0.0) { $0 + $1.net }
                 let newNet = closed.filter { $0.team == "sale" }.reduce(0.0) { $0 + $1.net }
@@ -2420,7 +2537,7 @@ enum DemoMode {
                     "coveredNet": net,
                     "coveredClosed": clCount,
                     "coveredPhones": phones,
-                    "marketers": mktStaff.count,
+                    "marketers": marketersCount,
                     "roas": c > 0 ? (net / c) : 0,
                     "costPerClosed": clCount > 0 ? (c / clCount).rounded() : 0,
                     "costPerLead": phones > 0 ? (c / phones).rounded() : 0,
@@ -2431,14 +2548,19 @@ enum DemoMode {
             }
 
             let people: [[String: Any]] = mktStaff.map { s in
-                let myOrders = curMkt.filter { $0.marketerId == s.id }
-                let myPrev = prevMkt.filter { $0.marketerId == s.id && $0.isConfirmed }
-                let myCost = marketerPeriodCost(staff: s, dayCount: days.count, activePosCount: activePosList.count, totalPosCount: w.posList.count)
-                var m = mktMetrics(orders: myOrders, cost: myCost)
+                let myOrders = allCurMkt.filter { o in
+                    o.marketerId == s.id && (matchedProductPosIds.map { $0.contains(o.posId) } ?? true)
+                }
+                let myPrev = allPrevMkt.filter { o in
+                    o.marketerId == s.id && o.isConfirmed && (matchedProductPosIds.map { $0.contains(o.posId) } ?? true)
+                }
+                let prodPosCount = matchedProductPosIds?.count ?? activePosList.count
+                let myCost = marketerPeriodCost(staff: s, dayCount: days.count, activePosCount: prodPosCount, totalPosCount: w.posList.count)
+                var m = mktMetrics(orders: myOrders, cost: myCost, marketersCount: 1)
                 m["id"] = s.id
                 m["name"] = s.name
                 m["teamId"] = s.hrTeamId
-                m["picked"] = true
+                m["picked"] = scopedStaffIds.contains(s.id)
                 m["prevNet"] = myPrev.reduce(0.0) { $0 + $1.net }
                 return m
             }
@@ -2446,23 +2568,29 @@ enum DemoMode {
             let teams: [[String: Any]] = teamDefs.map { tId, tName in
                 let members = mktStaff.filter { $0.hrTeamId == tId }
                 let memberIds = Set(members.map(\.id))
-                let tOrders = curMkt.filter { memberIds.contains($0.marketerId ?? "") }
-                let tPrev = prevMkt.filter { memberIds.contains($0.marketerId ?? "") && $0.isConfirmed }
-                let tCost = members.reduce(0.0) {
-                    $0 + marketerPeriodCost(staff: $1, dayCount: days.count, activePosCount: activePosList.count, totalPosCount: w.posList.count)
+                let tOrders = allCurMkt.filter { o in
+                    memberIds.contains(o.marketerId ?? "") && (matchedProductPosIds.map { $0.contains(o.posId) } ?? true)
                 }
-                var m = mktMetrics(orders: tOrders, cost: tCost)
+                let tPrev = allPrevMkt.filter { o in
+                    memberIds.contains(o.marketerId ?? "") && o.isConfirmed && (matchedProductPosIds.map { $0.contains(o.posId) } ?? true)
+                }
+                let prodPosCount = matchedProductPosIds?.count ?? activePosList.count
+                let tCost = members.reduce(0.0) {
+                    $0 + marketerPeriodCost(staff: $1, dayCount: days.count, activePosCount: prodPosCount, totalPosCount: w.posList.count)
+                }
+                var m = mktMetrics(orders: tOrders, cost: tCost, marketersCount: members.count)
                 m["id"] = tId
                 m["name"] = tName
                 m["people"] = members.count
                 m["prevNet"] = tPrev.reduce(0.0) { $0 + $1.net }
                 return m
             }
-            let totalCost = mktStaff.reduce(0.0) {
-                $0 + marketerPeriodCost(staff: $1, dayCount: days.count, activePosCount: activePosList.count, totalPosCount: w.posList.count)
+            let effectivePosCount = matchedProductPosIds?.count ?? activePosList.count
+            let totalCost = scopedStaff.reduce(0.0) {
+                $0 + marketerPeriodCost(staff: $1, dayCount: days.count, activePosCount: effectivePosCount, totalPosCount: w.posList.count)
             }
-            let prevTotalCost = mktStaff.reduce(0.0) {
-                $0 + marketerPeriodCost(staff: $1, dayCount: prevDays.count, activePosCount: activePosList.count, totalPosCount: w.posList.count)
+            let prevTotalCost = scopedStaff.reduce(0.0) {
+                $0 + marketerPeriodCost(staff: $1, dayCount: prevDays.count, activePosCount: effectivePosCount, totalPosCount: w.posList.count)
             }
             let activeDays = days.filter { d in curMkt.contains { $0.day == d } }
             var timeline: [[String: Any]] = []
@@ -2473,16 +2601,14 @@ enum DemoMode {
                     let sub = curMkt.filter { $0.day == d }
                     let dayCost = (idx == activeDays.count - 1) ? max(0.0, totalCost - usedCost) : perDayBase
                     usedCost += dayCost
-                    var m = mktMetrics(orders: sub, cost: dayCost)
+                    var m = mktMetrics(orders: sub, cost: dayCost, marketersCount: scopedStaff.count)
                     m["key"] = d
                     timeline.append(m)
                 }
             }
-            let productDefs: [(String, [String])] = [
-                ("Siêu Vô Gạo & Megaroot", ["sieu-vo-gao", "megaroot", "mgt-apex"]),
-                ("Gentadox Thủy sản", ["thuy-san"]),
-                ("Oxytetra & Bio Nano", ["oxytetra", "bio-nano"])
-            ]
+            let allStaffBaseCost = scopedStaff.reduce(0.0) {
+                $0 + marketerPeriodCost(staff: $1, dayCount: days.count, activePosCount: activePosList.count, totalPosCount: w.posList.count)
+            }
             var products: [[String: Any]] = []
             let activeDefs = productDefs.compactMap { pName, pIds -> (String, [String])? in
                 let matched = pIds.filter { posIds.isEmpty || posIds.contains($0) }
@@ -2490,12 +2616,12 @@ enum DemoMode {
             }
             var usedProdCost = 0.0
             for (idx, entry) in activeDefs.enumerated() {
-                let sub = curMkt.filter { entry.1.contains($0.posId) }
+                let sub = allCurMkt.filter { entry.1.contains($0.posId) && scopedStaffIds.contains($0.marketerId ?? "") }
                 let pCost = (idx == activeDefs.count - 1)
-                    ? max(0.0, totalCost - usedProdCost)
-                    : (totalCost * (Double(entry.1.count) / Double(max(1, activePosList.count)))).rounded()
+                    ? max(0.0, allStaffBaseCost - usedProdCost)
+                    : (allStaffBaseCost * (Double(entry.1.count) / Double(max(1, activePosList.count)))).rounded()
                 usedProdCost += pCost
-                var m = mktMetrics(orders: sub, cost: pCost)
+                var m = mktMetrics(orders: sub, cost: pCost, marketersCount: scopedStaff.count)
                 m["product"] = entry.0
                 m["matched"] = entry.1
                 m["linked"] = true
@@ -2507,8 +2633,8 @@ enum DemoMode {
                 "previous": ["start": prev.0, "end": prev.1],
                 "bucket": "day",
                 "filters": [:],
-                "current": mktMetrics(orders: curMkt, cost: totalCost),
-                "prev": mktMetrics(orders: prevMkt, cost: prevTotalCost),
+                "current": mktMetrics(orders: curMkt, cost: totalCost, marketersCount: scopedStaff.count),
+                "prev": mktMetrics(orders: prevMkt, cost: prevTotalCost, marketersCount: scopedStaff.count),
                 "timeline": timeline,
                 "people": people,
                 "teams": teams,
@@ -2516,9 +2642,17 @@ enum DemoMode {
             ], 200)
 
         case "/api/reports/marketing":
-            let curMkt = filterOrders(w.orders, posIds: posIds, start: start, end: end).filter(\.isFromMkt)
+            let allCurMkt = filterOrders(w.orders, posIds: posIds, start: start, end: end).filter(\.isFromMkt)
             let mktStaff = w.staffList.filter { $0.teamKey == "mkt" }
-            func mkRow(id: String, name: String, teamName: String, arr: [OrderSpec]) -> [String: Any] {
+            let reqTeam = (q["marketingTeamId"] ?? "__all").trimmingCharacters(in: .whitespacesAndNewlines)
+            let scopedStaff = (!reqTeam.isEmpty && reqTeam != "__all")
+                ? mktStaff.filter { $0.hrTeamId == reqTeam }
+                : mktStaff
+            let scopedIds = Set(scopedStaff.map(\.id))
+            let curMkt = (!reqTeam.isEmpty && reqTeam != "__all")
+                ? allCurMkt.filter { scopedIds.contains($0.marketerId ?? "") }
+                : allCurMkt
+            func mkRow(id: String, name: String, teamId: String?, teamName: String, marketerCount: Int, arr: [OrderSpec]) -> [String: Any] {
                 let closed = arr.filter(\.isConfirmed)
                 let shipped = closed.filter(\.isShipped)
                 let del = closed.filter(\.isDelivered)
@@ -2526,15 +2660,26 @@ enum DemoMode {
                 let can = arr.filter(\.isCancelled)
                 let net = closed.reduce(0.0) { $0 + $1.net }
                 let retNet = ret.reduce(0.0) { $0 + $1.net }
+                let newClosed = closed.filter { $0.team == "sale" }
+                let cskhClosed = closed.filter { $0.team == "cskh" }
+                let newNet = newClosed.reduce(0.0) { $0 + $1.net }
+                let cskhNet = cskhClosed.reduce(0.0) { $0 + $1.net }
+                let newRetNet = newClosed.filter(\.isReturned).reduce(0.0) { $0 + $1.net }
+                let cskhRetNet = cskhClosed.filter(\.isReturned).reduce(0.0) { $0 + $1.net }
                 let phones = Double(arr.count)
                 let clCount = Double(closed.count)
-                return [
+                var row: [String: Any] = [
                     "id": id, "marketerId": id,
                     "name": name, "marketerName": name,
                     "marketingTeamName": teamName,
+                    "marketerCount": Double(marketerCount),
                     "net": net,
-                    "newNet": closed.filter { $0.team == "sale" }.reduce(0.0) { $0 + $1.net },
-                    "cskhNet": closed.filter { $0.team == "cskh" }.reduce(0.0) { $0 + $1.net },
+                    "newOrders": Double(newClosed.count),
+                    "newNet": newNet,
+                    "newAfterRefund": newNet - newRetNet,
+                    "cskhOrders": Double(cskhClosed.count),
+                    "cskhNet": cskhNet,
+                    "cskhAfterRefund": cskhNet - cskhRetNet,
                     "orders": clCount,
                     "phones": phones,
                     "createdOrders": Double(arr.count),
@@ -2543,6 +2688,7 @@ enum DemoMode {
                     "confirmedOrders": clCount,
                     "confirmationRate": phones > 0 ? (clCount / phones * 100) : 0,
                     "shipped": Double(shipped.count),
+                    "shippedOrders": Double(shipped.count),
                     "delivered": Double(del.count),
                     "deliveredOrders": Double(del.count),
                     "deliveryRate": shipped.isEmpty ? 0 : (Double(del.count) / Double(shipped.count) * 100),
@@ -2556,14 +2702,18 @@ enum DemoMode {
                     "averageOrder": clCount > 0 ? (net / clCount).rounded() : 0,
                     "revenuePerPhone": phones > 0 ? (net / phones).rounded() : 0
                 ]
+                if let teamId { row["marketingTeamId"] = teamId }
+                return row
             }
-            let byMarketer = mktStaff.map { s in mkRow(id: s.id, name: s.name, teamName: s.hrTeamName, arr: curMkt.filter { $0.marketerId == s.id }) }
+            let byMarketer = scopedStaff.map { s in
+                mkRow(id: s.id, name: s.name, teamId: s.hrTeamId, teamName: s.hrTeamName, marketerCount: 1, arr: curMkt.filter { $0.marketerId == s.id })
+            }
             return ([
-                "summary": mkRow(id: "sum", name: "Tổng", teamName: "Toàn khối Marketing", arr: curMkt),
+                "summary": mkRow(id: "sum", name: "Tổng", teamId: nil, teamName: "Toàn khối Marketing", marketerCount: scopedStaff.count, arr: curMkt),
                 "byMarketer": byMarketer,
                 "byTeam": [
-                    mkRow(id: "tm-1", name: "Team MKT Nông nghiệp 1", teamName: "Team MKT Nông nghiệp 1", arr: curMkt.filter { ["mkt-1", "mkt-2"].contains($0.marketerId ?? "") }),
-                    mkRow(id: "tm-2", name: "Team MKT Thủy sản 2", teamName: "Team MKT Thủy sản 2", arr: curMkt.filter { ["mkt-3", "mkt-4"].contains($0.marketerId ?? "") })
+                    mkRow(id: "tm-1", name: "Team MKT Nông nghiệp 1", teamId: "tm-1", teamName: "Team MKT Nông nghiệp 1", marketerCount: 2, arr: allCurMkt.filter { ["mkt-1", "mkt-2"].contains($0.marketerId ?? "") }),
+                    mkRow(id: "tm-2", name: "Team MKT Thủy sản 2", teamId: "tm-2", teamName: "Team MKT Thủy sản 2", marketerCount: 2, arr: allCurMkt.filter { ["mkt-3", "mkt-4"].contains($0.marketerId ?? "") })
                 ],
                 "definitions": [:]
             ], 200)
@@ -3236,8 +3386,17 @@ enum DemoMode {
         }
         let todayRoas = todayMktCost > 0 ? Fmt.roas(todayMktNet / todayMktCost) : "—"
         let todayUnconfirmed = todayOrders.filter { !$0.isConfirmed && !$0.isCancelled }.count
+        // G3.3 (Lần 8 — 18/12/2026): Tin nhắn báo cáo đội CSKH chỉ đếm cuộc gọi của nhân viên CSKH, tuyệt đối KHÔNG cộng cuộc gọi do tài khoản chủ (`owner-demo` / `NV100`) tự ghi.
+        let cskhStaffIds = Set(w.staffList.filter { $0.teamKey == "cskh" }.map(\.id))
+        let cskhStaffCodes = Set(w.staffList.filter { $0.teamKey == "cskh" }.map { $0.code.uppercased() })
+        let localCskhStaffCalls = LocalCallLedger.calls(in: w.today, end: w.today, posIds: []).filter { c in
+            if LocalCallLedger.isOwnerAccount(authorId: c.authorId, name: c.authorName, me: nil) { return false }
+            if let aid = c.authorId, cskhStaffIds.contains(aid) { return true }
+            if let code = Fmt.cleanPerson(c.authorName ?? "").code?.uppercased(), cskhStaffCodes.contains(code) { return true }
+            return false
+        }
         let todayCskhCalls = filterCalls(w.calls, posIds: [], start: w.today, end: w.today).count
-            + LocalCallLedger.calls(in: w.today, end: w.today, posIds: []).count
+            + localCskhStaffCalls.count
         let todayCskhClosed = todayOrders.filter { $0.team == "cskh" && $0.isConfirmed }
         let todayCskhClosedNet = todayCskhClosed.reduce(0.0) { $0 + $1.net }
         let cust01Metrics = customerMetrics(for: "ref_demo_01", in: w)

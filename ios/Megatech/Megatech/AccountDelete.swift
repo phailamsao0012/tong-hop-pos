@@ -160,8 +160,8 @@ struct DeleteAccountView: View {
             try await API.deleteAccount(password: password, appleToken: appleToken, nonce: appleToken == nil ? nil : nonce, authorizationCode: code)
             await auth.forgetAccount()
             auth.notice = "Đã xoá tài khoản."
-        } catch let e as API.APIError where e.status == 404 || e.status == 405 {
-            error = "Máy chủ chưa có chức năng xoá tài khoản. Chưa có gì bị xoá."
+        } catch let err where API.isEndpointUnavailable(err, allowMethodNotAllowed: true) {
+            self.error = "Máy chủ chưa có chức năng xoá tài khoản. Chưa có gì bị xoá."
         } catch {
             self.error = error.localizedDescription
         }

@@ -6,24 +6,31 @@ import UIKit
 // Web tổng chưa có /api/chat/ve (404) hoặc máy chủ chat không trả lời thì ChatStore giữ dữ liệu ảo.
 
 enum ChatLiveError: LocalizedError {
-    case http(Int, String), needRules, noTicket
+    case http(Int, String), needRules, noTicket, endpointUnavailable(String)
     var errorDescription: String? {
         switch self {
         case .http(_, let m): return m
         case .needRules: return "Cần đồng ý nội quy nhắn tin."
         case .noTicket: return "Chưa vào được máy chủ chat."
+        case .endpointUnavailable(let m): return m
         }
     }
-    var status: Int { if case .http(let s, _) = self { return s }; return 0 }
+    var status: Int {
+        switch self {
+        case .http(let s, _): return s
+        case .endpointUnavailable: return 404
+        case .needRules, .noTicket: return 0
+        }
+    }
 }
 
-/// Dữ liệu máy chủ chat (mục 6).
+/// Dữ liệu máy chủ chat (mục 6 + G2 trạng thái truy cập thật `online` / `lastSeenAt`).
 enum Wire {
     struct Ticket: Decodable { let token: String; let expiresAt: String; let chatUrl: String; let wsUrl: String }
     struct Me: Decodable { let uid: String; let name: String; let rulesAccepted: Bool; let rulesVersion: String?; let unreadTotal: Int? }
-    struct Person: Decodable { let uid: String; let name: String; let title: String?; let team: String?; let avatarText: String? }
+    struct Person: Decodable { let uid: String; let name: String; let title: String?; let team: String?; let avatarText: String?; let online: Bool?; let lastSeenAt: String? }
     struct People: Decodable { let people: [Person] }
-    struct Member: Decodable { let uid: String; let name: String; let role: String? }
+    struct Member: Decodable { let uid: String; let name: String; let role: String?; let online: Bool?; let lastSeenAt: String? }
     struct From: Decodable { let uid: String; let name: String? }
     struct File: Decodable { let fileId: String; let name: String; let size: Int; let mime: String; let width: Int?; let height: Int? }
     struct Reply: Decodable { let id: String }
@@ -57,6 +64,8 @@ enum Wire {
         let id: String; let kind: String; let name: String; let members: [Member]
         let lastMessage: Message?; let unread: Int?; let muted: Bool?; let pinned: Bool?
         let pinnedMessages: [Message]?; let readUpTo: [String: String]?
+        let online: Bool?; let lastSeenAt: String?
+        let peerOnline: Bool?; let peerLastSeenAt: String?
     }
     struct Rooms: Decodable { let rooms: [Room]; let more: Bool? }
     struct Messages: Decodable { let messages: [Message]; let more: Bool? }
@@ -73,33 +82,50 @@ enum Wire {
     var onEvent: (@MainActor ([String: Any]) -> Void)?
     var chatBase: URL? { ticket.flatMap { URL(string: $0.chatUrl) } }
 
-    /// Lấy vé (còn dưới 10 phút thì lấy mới).
+    /// Lấy vé (còn dưới 10 phút thì lấy mới). G1: Đường `/api/chat/ve` chưa có (404, 3xx, HTML, JSON lỗi) thì báo `.endpointUnavailable`.
     func ensureTicket(force: Bool = false) async throws -> Wire.Ticket {
         if !force, let t = ticket, ticketExp.timeIntervalSinceNow > 600 { return t }
-        let t: Wire.Ticket = try await API.request("/api/chat/ve", method: "POST", body: [:])
-        ticket = t
-        ticketExp = Fmt.parseISO(t.expiresAt) ?? Date.now.addingTimeInterval(3600)
-        return t
+        do {
+            let t: Wire.Ticket = try await API.request("/api/chat/ve", method: "POST", body: [:], hasFallback: true)
+            ticket = t
+            ticketExp = Fmt.parseISO(t.expiresAt) ?? Date.now.addingTimeInterval(3600)
+            return t
+        } catch where API.isEndpointUnavailable(error, allowMethodNotAllowed: true) {
+            throw ChatLiveError.endpointUnavailable("Tin nhắn nội bộ chưa được mở trên máy chủ này.")
+        }
     }
 
     /// REST tới máy chủ chat, Bearer vé; 401 thì lấy vé mới một lần.
     func call<T: Decodable>(_ method: String, _ path: String, body: [String: Any]? = nil, as: T.Type = T.self, retry: Bool = true) async throws -> T {
         let t = try await ensureTicket()
         guard let url = URL(string: path, relativeTo: URL(string: t.chatUrl)) else { throw ChatLiveError.noTicket }
+        let requestedPath = url.path
         var req = URLRequest(url: url)
         req.httpMethod = method
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("Bearer \(t.token)", forHTTPHeaderField: "Authorization")
         if let body {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
         }
         let (data, resp) = try await API.session.data(for: req)
-        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        let http = resp as? HTTPURLResponse
+        let code = http?.statusCode ?? 0
+        let finalPath = http?.url?.path ?? requestedPath
+        if (300..<400).contains(code) || (!requestedPath.isEmpty && !finalPath.isEmpty && requestedPath != finalPath) {
+            throw ChatLiveError.endpointUnavailable("Máy chủ chat chưa mở đường dẫn này.")
+        }
         if code == 401 && retry { _ = try await ensureTicket(force: true); return try await call(method, path, body: body, as: T.self, retry: false) }
+        if code == 404 {
+            throw ChatLiveError.endpointUnavailable("Máy chủ chat chưa mở đường dẫn này.")
+        }
         guard (200..<300).contains(code) else {
             let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
             if obj?["needRules"] as? Bool == true { throw ChatLiveError.needRules }
             throw ChatLiveError.http(code, obj?["error"] as? String ?? "Máy chủ chat trả lỗi \(code).")
+        }
+        guard (code == 204 && data.isEmpty) || API.isJSONContentType(http?.value(forHTTPHeaderField: "Content-Type")) else {
+            throw ChatLiveError.endpointUnavailable("Máy chủ chat trả dữ liệu không phải JSON.")
         }
         return try JSONDecoder().decode(T.self, from: data)
     }
@@ -297,6 +323,12 @@ extension ChatRoom {
         readUpTo = r.readUpTo ?? [:]
         pinnedMessages = (r.pinnedMessages ?? []).map { ChatMessage(wire: $0, pinnedIds: pins) }
         memberNames = Dictionary(r.members.map { ($0.uid, $0.name) }, uniquingKeysWith: { a, _ in a })
+        peerOnline = r.peerOnline ?? r.online
+        peerLastSeenAt = r.peerLastSeenAt ?? r.lastSeenAt
+        for m in r.members {
+            if let on = m.online { memberOnline[m.uid] = on }
+            if let ls = m.lastSeenAt, !ls.isEmpty { memberLastSeenAt[m.uid] = ls }
+        }
         _ = me
     }
 }

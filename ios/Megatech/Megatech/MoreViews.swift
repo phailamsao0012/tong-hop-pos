@@ -1024,7 +1024,7 @@ struct SaleKpiReadView: View {
         }
         catch {
             guard !Task.isCancelled, selected == month else { return }
-            missing = (error as? API.APIError)?.status == 404
+            missing = API.isEndpointUnavailable(error)
             if !missing { self.error = LoadError.text(error) }
         }
     }

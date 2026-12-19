@@ -9,7 +9,7 @@ import Foundation
 /// Gọi được từ mọi luồng.
 final class UnlockPrefetch: @unchecked Sendable {
     static let shared = UnlockPrefetch()
-    typealias Reply = (data: Data, status: Int)
+    typealias Reply = API.TransferReply
     private struct Entry { let task: Task<Reply, Error>; let at: Date }
 
     /// Sau Face ID đúng, kết quả chưa dùng tới trong chừng này giây thì bỏ (lần tải sau đi thẳng máy chủ).
@@ -37,7 +37,9 @@ final class UnlockPrefetch: @unchecked Sendable {
         let gen: Int = locked { generation }
         guard let me = fetch("/api/auth/me", generation: gen) else { return }
         let plan = Task.detached(priority: .userInitiated) {
-            guard let reply = try? await me.value, !Task.isCancelled, (200..<300).contains(reply.status),
+            guard let reply = try? await me.value, !Task.isCancelled,
+                  !reply.isRedirect, (200..<300).contains(reply.status),
+                  API.isJSONContentType(reply.contentType),
                   let m = try? JSONDecoder().decode(API.Me.self, from: reply.data) else { return }
             for p in UnlockPrefetch.firstTabPaths(m) { UnlockPrefetch.shared.fetch(p, generation: gen) }
         }

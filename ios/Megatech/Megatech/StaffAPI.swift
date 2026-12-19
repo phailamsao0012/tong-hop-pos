@@ -16,7 +16,7 @@ extension API {
         }
     }
     static func hrProfileAchievements(id: String) async throws -> HRProfileAchievements {
-        try await request("/api/reports/staff-profile?id=\(queryValue(id))&pos=")
+        try await request("/api/reports/staff-profile?id=\(queryValue(id))&pos=", hasFallback: true)
     }
     struct Kpi2Goal: Decodable {
         let assigned: Double?
@@ -30,7 +30,7 @@ extension API {
         let items: [String: Kpi2Goal]
     }
     static func kpi2(month: String) async throws -> Kpi2Report {
-        try await request("/api/kpi2?month=\(queryValue(month))")
+        try await request("/api/kpi2?month=\(queryValue(month))", hasFallback: true)
     }
     struct ProfileTenure: Decodable {
         let joined: String
@@ -67,10 +67,10 @@ extension API {
         let definitions: [String: String]
     }
     static func staffTenure() async throws -> StaffTenureReport {
-        try await request("/api/staff-tenure")
+        try await request("/api/staff-tenure", hasFallback: true)
     }
     static func staffProfile(id: String, pos: String) async throws -> StaffProfileReport {
-        try await request("/api/reports/staff-profile?id=\(queryValue(id))&pos=\(queryValue(pos))")
+        try await request("/api/reports/staff-profile?id=\(queryValue(id))&pos=\(queryValue(pos))", hasFallback: true)
     }
     struct ProductGroupCell: Decodable, Identifiable {
         let label: String
@@ -96,7 +96,7 @@ extension API {
         let definitions: [String: String]
     }
     static func saleProductGroups(start: String, end: String, pos: String, hrTeam: String?) async throws -> ProductGroupsReport {
-        try await request("/api/reports/product-groups?start=\(queryValue(start))&end=\(queryValue(end))&posIds=\(queryValue(pos))&team=sale&dim=main&basis=both&by=seller" + HrUnit.suffix(hrTeam))
+        try await request("/api/reports/product-groups?start=\(queryValue(start))&end=\(queryValue(end))&posIds=\(queryValue(pos))&team=sale&dim=main&basis=both&by=seller" + HrUnit.suffix(hrTeam), hasFallback: true)
     }
 }
 
@@ -300,22 +300,31 @@ extension API {
         let sent = SessionStore.token
         var req = try makeRequest("/api/teams?list=1")
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        let (data, code) = try await transfer(req, sent: sent, via: API.memoryOnlySession)
+        let reply = try await transfer(req, sent: sent, via: API.memoryOnlySession)
+        let data = reply.data, code = reply.status
+        #if DEBUG
+        let inDemo = DemoMode.isActive
+        #else
+        let inDemo = false
+        #endif
+        if reply.isRedirect || reply.isPathChanged {
+            if reply.isLoginRedirect {
+                notifySessionExpiredIfCurrent(sent: sent, inDemo: inDemo, isAuthCheck: false)
+                throw APIError(message: "Phiên đã hết, đăng nhập lại", status: 401, reason: .unauthorized)
+            }
+            throw APIError(message: "Máy chủ chưa hỗ trợ tính năng này", status: code, reason: .redirected(status: code, location: reply.location))
+        }
         guard (200..<300).contains(code) else {
             let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
             // Giữ xử lý phiên hết hạn như API.request dù lời gọi này bỏ qua bộ nhớ đệm; chế độ Demo (S11.7) tuyệt đối không phát sessionExpired.
             if code == 401 {
-                #if DEBUG
-                let inDemo = DemoMode.isActive
-                #else
-                let inDemo = false
-                #endif
-                if !inDemo && SessionStore.hasSession && SessionStore.token == sent {
-                    NotificationCenter.default.post(name: sessionExpired, object: nil)
-                }
-                throw APIError(message: message ?? "Phiên đăng nhập đã hết, đăng nhập lại.", status: code)
+                notifySessionExpiredIfCurrent(sent: sent, inDemo: inDemo, isAuthCheck: false)
+                throw APIError(message: message ?? "Phiên đã hết, đăng nhập lại", status: code, reason: .unauthorized)
             }
-            throw APIError(message: message ?? "Máy chủ trả lỗi \(code).", status: code)
+            throw APIError(message: message ?? "Máy chủ trả lỗi \(code).", status: code, reason: code == 404 ? .notFound : .httpStatus(code))
+        }
+        guard isJSONContentType(reply.contentType) else {
+            throw APIError(message: "Máy chủ chưa hỗ trợ tính năng này", status: code, reason: .nonJSONContentType(reply.contentType))
         }
         return try JSONDecoder().decode(HrTeamList.self, from: data).teams
     }

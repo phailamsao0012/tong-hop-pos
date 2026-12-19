@@ -396,8 +396,8 @@ struct LoginView: View {
             let s = try await API.signup(name: name, email: e, password: p)
             SessionStore.lastEmail = e; email = e
             if s.step == "done" { signingUp = false; await handle(s) } else { signingUp = true; step = s; code = ""; mode = .code }
-        } catch let x as API.APIError where x.status == 404 || x.status == 405 {
-            error = "Máy chủ chưa mở tạo tài khoản."
+        } catch let err where API.isEndpointUnavailable(err, allowMethodNotAllowed: true) {
+            self.error = "Máy chủ chưa mở tạo tài khoản."
         } catch { self.error = error.localizedDescription }
     }
     @MainActor private func emailFallback() async {

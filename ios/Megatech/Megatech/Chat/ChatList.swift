@@ -89,6 +89,11 @@ struct ChatHome: View {
                 ZaloRoomMoreSheet(room: room)
             }
         }
+        .onAppear {
+            #if DEBUG
+            store.refreshDemoSnapshotMessagesIfNeeded()
+            #endif
+        }
         .task {
             await store.load(me: auth.me)
             openPendingRoom()
@@ -684,8 +689,7 @@ struct ZaloRoomAvatarView: View {
             .frame(width: size, height: size)
         } else {
             let peerId = room.memberIds.first { $0 != store.me.id } ?? room.id
-            let blocked = store.blocked.contains(peerId)
-            ChatAvatar(text: room.initials, seed: peerId, bot: false, size: size, showOnline: !blocked)
+            ChatAvatar(text: room.initials, seed: peerId, bot: false, size: size, showOnline: store.isPersonOnline(peerId, in: room))
         }
     }
 

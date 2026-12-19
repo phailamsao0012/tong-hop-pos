@@ -130,8 +130,8 @@ extension API {
         let posParam = posIds.map(encodeParam).joined(separator: ",")
         let path = "/api/app/cuoc-goi-nv?authorId=\(encodeParam(authorId))&start=\(encodeParam(start))&end=\(encodeParam(end))&posIds=\(posParam)"
         do {
-            return try await request(path)
-        } catch let err as APIError where err.status == 404 {
+            return try await request(path, hasFallback: true)
+        } catch where isEndpointUnavailable(error) {
             let legacyPath = "/api/reports/calls/history?authorId=\(encodeParam(authorId))&start=\(encodeParam(start))&end=\(encodeParam(end))&posIds=\(posParam)&limit=200"
             let legacy: LegacyCallsHistoryResponse = try await request(legacyPath)
             let rawRows = legacy.rows ?? legacy.items ?? []

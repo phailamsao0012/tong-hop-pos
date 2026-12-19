@@ -17,7 +17,7 @@ extension API {
         var down: Bool { status == "down" }
     }
     struct SatModules: Decodable { let modules: [SatModule] }
-    static func satModules() async throws -> [SatModule] { try await request("/api/app/modules", as: SatModules.self).modules }
+    static func satModules() async throws -> [SatModule] { try await request("/api/app/modules", as: SatModules.self, hasFallback: true).modules }
 
     // MARK: Nhân sự (web nhân sự qua web tổng)
     enum HR {
@@ -186,7 +186,9 @@ fileprivate extension KeyedDecodingContainer {
     @MainActor func refresh(maxAge: TimeInterval = 60) async {
         if let t = lastAt, Date.now.timeIntervalSince(t) < maxAge { return }
         lastAt = .now
-        do { modules = try await API.satModules(); failed = false } catch { if !Task.isCancelled { failed = true } }
+        do { modules = try await API.satModules(); failed = false }
+        catch where API.isEndpointUnavailable(error) { modules = []; failed = false }
+        catch { if !Task.isCancelled { failed = true } }
         loaded = true
     }
     @MainActor func reset() { modules = []; loaded = false; failed = false; lastAt = nil }

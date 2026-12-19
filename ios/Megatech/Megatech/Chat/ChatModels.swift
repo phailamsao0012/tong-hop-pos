@@ -406,6 +406,8 @@ struct ChatPerson: Identifiable, Hashable, Codable {
     var name: String
     var team: String
     var title: String?
+    var online: Bool? = nil
+    var lastSeenAt: String? = nil
     var initials: String {
         let base = name.components(separatedBy: "(").first ?? name
         let parts = base
@@ -541,6 +543,10 @@ struct ChatRoom: Identifiable, Hashable {
     var readUpTo: [String: String] = [:]
     var pinnedMessages: [ChatMessage] = []
     var memberNames: [String: String] = [:]
+    var peerOnline: Bool? = nil
+    var peerLastSeenAt: String? = nil
+    var memberOnline: [String: Bool] = [:]
+    var memberLastSeenAt: [String: String] = [:]
     var loaded = false
     var more = false
     var lastAt: Date { messages.last?.at ?? .distantPast }
@@ -569,6 +575,29 @@ struct ChatRoom: Identifiable, Hashable {
         if id == "bot" || id == "he-thong" { return "MEGATECH Hệ thống" }
         if id == me.id || id == "me" { return Fmt.cleanPerson(me.name).name }
         return person(id).map { Fmt.cleanPerson($0.name).name } ?? "Đồng nghiệp"
+    }
+
+    /// G2 (Lần 8 — 18/12/2026): Trạng thái truy cập thật của một đồng nghiệp (ưu tiên dữ liệu phòng, sau đó danh bạ).
+    /// Khi máy chủ chưa gửi `online` / `lastSeenAt` (hoặc người đó đang bị chặn) thì trả `nil` — tuyệt đối không hiện chữ hay chấm xanh giả.
+    func personPresence(_ uid: String, in room: ChatRoom? = nil, now: Date = .now) -> (isOnline: Bool, text: String)? {
+        guard !uid.isEmpty, !blocked.contains(uid), !ChatRoom.systemIds.contains(uid) else { return nil }
+        let p = person(uid)
+        let isDirectPeer = (room?.kind == .direct && uid != me.id)
+        let online = room?.memberOnline[uid] ?? (isDirectPeer ? room?.peerOnline : nil) ?? p?.online
+        let lastSeen = room?.memberLastSeenAt[uid] ?? (isDirectPeer ? room?.peerLastSeenAt : nil) ?? p?.lastSeenAt
+        return Fmt.chatPresence(online: online, lastSeenAt: lastSeen, now: now)
+    }
+
+    func peerPresence(in room: ChatRoom, now: Date = .now) -> (isOnline: Bool, text: String)? {
+        guard room.kind == .direct else { return nil }
+        if let peerId = room.memberIds.first(where: { $0 != me.id }) {
+            return personPresence(peerId, in: room, now: now)
+        }
+        return Fmt.chatPresence(online: room.peerOnline, lastSeenAt: room.peerLastSeenAt, now: now)
+    }
+
+    func isPersonOnline(_ uid: String, in room: ChatRoom? = nil) -> Bool {
+        personPresence(uid, in: room)?.isOnline == true
     }
 
     let live = ChatLive()
@@ -699,9 +728,7 @@ struct ChatRoom: Identifiable, Hashable {
     }
 
     private static func isNotFound(_ error: Error) -> Bool {
-        if let e = error as? API.APIError, e.status == 404 { return true }
-        if let e = error as? ChatLiveError, e.status == 404 { return true }
-        return false
+        API.isEndpointUnavailable(error, allowMethodNotAllowed: true)
     }
 
     private func syncBadge() {
@@ -710,6 +737,20 @@ struct ChatRoom: Identifiable, Hashable {
 
     #if DEBUG
     var simulate404ForTesting = false
+
+    func refreshDemoSnapshotMessagesIfNeeded() {
+        guard demo, DemoMode.isActive, loaded else { return }
+        let snap = DemoMode.zbsAlertSnapshot()
+        if let rIdx = index("g-cskh"), let mIdx = rooms[rIdx].messages.firstIndex(where: { $0.id == "c1" }) {
+            rooms[rIdx].messages[mIdx].text = "Hôm nay đội CSKH đã gọi \(snap.todayCskhCallCount) cuộc, chốt \(snap.todayCskhClosedCount) đơn chăm sóc khách cũ (\(snap.todayCskhClosedNetText)) ạ."
+        }
+        if let rIdx = index("g-vandon"), let mIdx = rooms[rIdx].messages.firstIndex(where: { $0.id == "v1" }) {
+            rooms[rIdx].messages[mIdx].text = "Hiện còn \(snap.todayUnconfirmedCount) đơn chờ xác nhận trong ngày, tổ VĐ đang chia nhau gọi dứt điểm trong 15 phút tới ạ."
+        }
+        if let rIdx = index("d-p3"), let mIdx = rooms[rIdx].messages.firstIndex(where: { $0.id == "m1" }) {
+            rooms[rIdx].messages[mIdx].text = "ROAS toàn hệ thống hôm nay lên \(snap.todayRoasText) rồi anh ơi!"
+        }
+    }
     #endif
 
     func load(me m: API.Me?) async {
@@ -794,7 +835,9 @@ struct ChatRoom: Identifiable, Hashable {
         async let rs: Wire.Rooms = live.call("GET", "/api/phong")
         async let bl: Wire.Blocked = live.call("GET", "/api/chan")
         do {
-            people = try await ppl.people.map { ChatPerson(id: $0.uid, name: $0.name, team: $0.team ?? "", title: $0.title) }
+            people = try await ppl.people.map {
+                ChatPerson(id: $0.uid, name: $0.name, team: $0.team ?? "", title: $0.title, online: $0.online, lastSeenAt: $0.lastSeenAt)
+            }
             let fresh = try await rs.rooms.map { ChatRoom(wire: $0, me: me.id) }
             rooms = fresh.map { f in
                 guard let old = rooms.first(where: { $0.id == f.id }), old.loaded else { return f }
@@ -1186,6 +1229,22 @@ struct ChatRoom: Identifiable, Hashable {
             if let r = decode("room", Wire.Room.self) { absorbRoom(r) }
         case "roi-phong":
             if let rid = e["roomId"] as? String { rooms.removeAll { $0.id == rid } }
+        case "trang-thai", "presence":
+            guard let uid = e["uid"] as? String, !uid.isEmpty else { return }
+            let on = e["online"] as? Bool
+            let ls = e["lastSeenAt"] as? String
+            if let pIdx = people.firstIndex(where: { $0.id == uid }) {
+                if let on { people[pIdx].online = on }
+                if let ls { people[pIdx].lastSeenAt = ls }
+            }
+            for rIdx in rooms.indices where rooms[rIdx].memberIds.contains(uid) {
+                if let on { rooms[rIdx].memberOnline[uid] = on }
+                if let ls { rooms[rIdx].memberLastSeenAt[uid] = ls }
+                if rooms[rIdx].kind == .direct, uid != me.id {
+                    if let on { rooms[rIdx].peerOnline = on }
+                    if let ls { rooms[rIdx].peerLastSeenAt = ls }
+                }
+            }
         case "loi":
             problem = e["error"] as? String
             if let cid = e["clientId"] as? String, !cid.isEmpty {
