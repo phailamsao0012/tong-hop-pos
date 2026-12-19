@@ -360,3 +360,55 @@ Máy tính: nhập số con và cân nặng trung bình, ra khoảng gam mỗi n
 4. Ảnh triệu chứng: đồng ý dùng hình vẽ sơ đồ trước, ảnh ca thật xin sếp sau.
 
 Anh ok thì thứ tự làm tiếp: (a) em viết đủ bài nhóm lợn và nhóm kháng sinh trước vì là dự án Mycos đang bán; (b) sếp duyệt chuyên môn; (c) giao Antigravity dựng linh kiện chung và 2 bài mẫu để anh xem hình thức; (d) dựng các bài còn lại.
+
+---
+
+## 11. Ảnh ca thật: đợt 1 (ảnh giấy phép mở)
+
+Tìm ngày 19/12 trên kho Wikimedia Commons. Các ảnh dưới đây có giấy phép mở (Public domain, CC0, CC BY, CC BY-SA), được dùng trong bài nếu **ghi tên nguồn và giấy phép dưới ảnh**; ảnh CC BY-SA thì slide chứa ảnh cũng phải ghi cùng giấy phép cho ảnh đó.
+
+Lưu ý: đợt này em lọc theo tên và giấy phép, **chưa mở xem từng ảnh**. Trước khi đưa vào slide phải mở xem ảnh có đúng dấu hiệu cần dạy không, và sếp duyệt.
+
+| Bài | Ảnh (bấm để mở) | Giấy phép | Dự kiến thể hiện |
+|---|---|---|---|
+| L10 Tai xanh | [Pig with Porcine reproductive and respiratory syndrome (PRRS](https://commons.wikimedia.org/wiki/File:Pig_with_Porcine_reproductive_and_respiratory_syndrome_%28PRRS%29.jpg) | Public domain | Lợn bệnh tai xanh |
+| L10 Tai xanh | [Cerdo con PRRS.jpg](https://commons.wikimedia.org/wiki/File:Cerdo_con_PRRS.jpg) | CC BY-SA 4.0 | Lợn bệnh tai xanh |
+| L12 Dịch tả lợn châu Phi | [African swine fever ears.jpg](https://commons.wikimedia.org/wiki/File:African_swine_fever_ears.jpg) | Public domain | Tai tím đỏ |
+| L12 Dịch tả lợn châu Phi | [African swine fever necropsy.jpg](https://commons.wikimedia.org/wiki/File:African_swine_fever_necropsy.jpg) | Public domain | Bệnh tích khi mổ khám |
+| L12 Dịch tả lợn châu Phi | [African swine fever piadc.png](https://commons.wikimedia.org/wiki/File:African_swine_fever_piadc.png) | Public domain | Lợn bệnh (trung tâm Plum Island, Mỹ) |
+| L12 Dịch tả lợn châu Phi | [African swine fever-USDA-zh-hant.png](https://commons.wikimedia.org/wiki/File:African_swine_fever-USDA-zh-hant.png) | Public domain | Tờ thông tin tiếng Trung phồn thể |
+| L13 Dịch tả lợn cổ điển | [Classical swine fever kidneys.jpg](https://commons.wikimedia.org/wiki/File:Classical_swine_fever_kidneys.jpg) | Public domain | Thận xuất huyết điểm |
+| L13 Dịch tả lợn cổ điển | [CSF Smiadovo.jpg](https://commons.wikimedia.org/wiki/File:CSF_Smiadovo.jpg) | CC0 | Ca bệnh ở Bulgaria |
+| L13 Dịch tả lợn cổ điển | [CSF Smiadovo 2.JPG](https://commons.wikimedia.org/wiki/File:CSF_Smiadovo_2.JPG) | CC0 | Ca bệnh ở Bulgaria |
+| L14 Lở mồm long móng | [Foot and mouth disease in swine.jpg](https://commons.wikimedia.org/wiki/File:Foot_and_mouth_disease_in_swine.jpg) | Public domain | Tổn thương ở lợn |
+| L14 Lở mồm long móng | [Diseases of Swine 25-1.png](https://commons.wikimedia.org/wiki/File:Diseases_of_Swine_25-1.png) | Public domain | Hình sách: mụn nước ở mõm, móng (25-1 đến 25-5) |
+| L16 Nái sau đẻ | [Lactation Sow.JPG](https://commons.wikimedia.org/wiki/File:Lactation_Sow.JPG) | Public domain | Nái nuôi con (ảnh bối cảnh) |
+| L16 Nái sau đẻ | [Piglets Nursing in a Farrowing Crate.jpg](https://commons.wikimedia.org/wiki/File:Piglets_Nursing_in_a_Farrowing_Crate.jpg) | CC BY 2.0 | Lợn con bú trong chuồng đẻ |
+| G01 CRD | [Avian Mycoplasmosis imported from iNaturalist photo 26977013](https://commons.wikimedia.org/wiki/File:Avian_Mycoplasmosis_imported_from_iNaturalist_photo_269770133_on_25_October_2023.jpg) | CC BY 4.0 | Chim sưng mắt do Mycoplasma |
+| G01 CRD | [Mycoplasma gallisepticum.jpg](https://commons.wikimedia.org/wiki/File:Mycoplasma_gallisepticum.jpg) | CC BY 3.0 | Hình vi khuẩn |
+| G03 E. coli | [Coligranulomatosis chicken.jpg](https://commons.wikimedia.org/wiki/File:Coligranulomatosis_chicken.jpg) | CC BY-SA 3.0 | Bệnh tích u hạt |
+| G03 E. coli | [Colibacilôze polet pindant d' l' aiye.JPG](https://commons.wikimedia.org/wiki/File:Colibacil%C3%B4ze_polet_pindant_d%27_l%27_aiye.JPG) | CC BY-SA 3.0 | Gà bệnh, sã cánh |
+| G06 Tụ huyết trùng gà | [Colera poyes parintreces cresse gorlete poye.jpg](https://commons.wikimedia.org/wiki/File:Colera_poyes_parintreces_cresse_gorlete_poye.jpg) | CC BY-SA 4.0 | Mào, tích sưng (bộ 8 ảnh cùng tác giả) |
+| G07 Bạch lỵ | [Pullorum2.JPG](https://commons.wikimedia.org/wiki/File:Pullorum2.JPG) | Public domain | Gà con bệnh |
+| G07 Bạch lỵ | [Pulloroz.jpg](https://commons.wikimedia.org/wiki/File:Pulloroz.jpg) | CC BY-SA 4.0 | Gà con bệnh (bộ 3 ảnh) |
+| G08 Cầu trùng | [Eimeria life cycle usda.jpg](https://commons.wikimedia.org/wiki/File:Eimeria_life_cycle_usda.jpg) | Public domain | Vòng đời Eimeria |
+| G08 Cầu trùng | [Cocsidiôze boigne boyea1.jpg](https://commons.wikimedia.org/wiki/File:Cocsidi%C3%B4ze_boigne_boyea1.jpg) | CC BY-SA 3.0 | Ruột xuất huyết |
+| G08 Cầu trùng | [Coccidiôze sblarixhaedje houfès plomes.jpg](https://commons.wikimedia.org/wiki/File:Coccidi%C3%B4ze_sblarixhaedje_houf%C3%A8s_plomes.jpg) | CC BY-SA 3.0 | Gà xù lông, nhợt |
+| G09 Ký sinh trùng đường máu | [Leucocytozoon sabrazesi gametocytes from blood of domestic c](https://commons.wikimedia.org/wiki/File:Leucocytozoon_sabrazesi_gametocytes_from_blood_of_domestic_chicken.tif) | CC0 | Tiêu bản máu gà |
+| G10 Đầu đen | [Histomoniasis.jpg](https://commons.wikimedia.org/wiki/File:Histomoniasis.jpg) | Public domain | Gan hoại tử hình hoa cúc |
+| G11 Gumboro | [Gumboro1.jpg](https://commons.wikimedia.org/wiki/File:Gumboro1.jpg) | Public domain | Gà bệnh |
+| G11 Gumboro | [Disease-3stage-bursa.jpg](https://commons.wikimedia.org/wiki/File:Disease-3stage-bursa.jpg) | Public domain | Túi Fabricius 3 giai đoạn |
+| G11 Gumboro | [Polet 35dj houzêye djaenåsse boûsse Fabricius.JPG](https://commons.wikimedia.org/wiki/File:Polet_35dj_houz%C3%AAye_djaen%C3%A5sse_bo%C3%BBsse_Fabricius.JPG) | CC BY-SA 3.0 | Túi Fabricius sưng |
+| G12 Newcastle | [Bird suffering Newcastle Disease.jpg](https://commons.wikimedia.org/wiki/File:Bird_suffering_Newcastle_Disease.jpg) | CC BY-SA 3.0 | Gà vẹo cổ |
+| G12 Newcastle | [Newcastle disease in poultry.jpeg](https://commons.wikimedia.org/wiki/File:Newcastle_disease_in_poultry.jpeg) | CC BY-SA 4.0 | Gà bệnh |
+| G12 Newcastle | [CSIRO ScienceImage 323 Chicken Conjunctiva Infected with New](https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_323_Chicken_Conjunctiva_Infected_with_Newcastle_Virus.jpg) | CC BY 3.0 | Viêm kết mạc |
+
+### Bài chưa có ảnh giấy phép mở
+
+L01 Mycos, L02 tiêu chảy E. coli, L03 sưng phù đầu, L04 phó thương hàn, L05 suyễn, L06 viêm phổi dính sườn, L07 tụ huyết trùng, L08 liên cầu, L09 viêm khớp, L11 Circo, L15 bệnh da, G04 ORT, G05 Coryza.
+
+Đợt 2 em tìm cho các bài này ở: bài báo khoa học truy cập mở (giấy phép CC BY, có nhiều ảnh ca bệnh từ Trung Quốc, Indonesia, Thái Lan, Philippines), tài liệu của FAO và WOAH, trang trường thú y các nước.
+
+### Ảnh có bản quyền (báo, trang chuyên ngành, mạng xã hội các nước)
+
+Phần lớn ảnh ca bệnh đẹp trên mạng Trung Quốc, Indonesia, Việt Nam là ảnh có chủ. Với loại này em chỉ ghi **link, nước, nguồn** để tham khảo và làm mẫu cho hình vẽ, không chép ảnh vào web đào tạo khi chưa xin phép chủ ảnh.
