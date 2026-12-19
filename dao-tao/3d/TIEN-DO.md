@@ -63,3 +63,9 @@
   - Chuẩn hoá ảnh gốc không EXIF (`anh-goc/sp10-nutrimax/tui-zip-500g-mat-truoc.jpg`), bóc nhãn phẳng `truoc.png` (`1378×2048 px`); mặt sau thiếu ảnh thật để trơn màu nền thật `#F5F6F6` (`sau.png`), ghi rõ trong `nhan-phang/sp10-nutrimax/ghi-chu.md`.
   - Dựng & nén `mo-hinh/sp10-nutrimax.glb` (`0,321 MB <= 2 MB`, `13.664` tam giác, kích thước ước lượng `162×241×52 mm`, sai số `0,00%`).
   - Kết xuất 3 ảnh studio `2000×2000 px` nền trắng `#FFFFFF` (`sp10-nutrimax-{truoc,sau,nghieng}.png`), bật sản phẩm trên `xem-thu/index.html`, đạt `check_glbs.cjs`, `check_assets.py` và `verify_xem_thu_360.mjs`.
+
+### Việc B.4 — `sp14-gluco-k-c` (GLUCO K C · Túi màng ghép 1.000g) (HOÀN THÀNH)
+- **Đã xong:**
+  - Chuẩn hoá ảnh gốc không EXIF (`anh-goc/sp14-gluco-k-c/tui-1kg-mat-truoc.jpg`), bóc nhãn phẳng `truoc.png` (`1525×2048 px`); mặt sau thiếu ảnh thật để trơn màu nền thật `#F5F6F3` (`sau.png`), ghi rõ trong `nhan-phang/sp14-gluco-k-c/ghi-chu.md`.
+  - Dựng & nén `mo-hinh/sp14-gluco-k-c.glb` (`0,463 MB <= 2 MB`, `14.624` tam giác, kích thước ước lượng `204×274×58 mm`, sai số `0,00%`).
+  - Kết xuất 3 ảnh studio `2000×2000 px` nền trắng `#FFFFFF` (`sp14-gluco-k-c-{truoc,sau,nghieng}.png`), bật sản phẩm trên `xem-thu/index.html`, đạt `check_glbs.cjs`, `check_assets.py` và `verify_xem_thu_360.mjs`.

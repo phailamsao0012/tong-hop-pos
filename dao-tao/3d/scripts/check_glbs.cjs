@@ -16,6 +16,7 @@ const EXPECTED_MM = {
   'sp08-detox-power.glb': [204, 276, 58],
   'sp10-nutrimax.glb': [162, 241, 52],
   'sp12-bo-dam-dac.glb': [200, 278, 58],
+  'sp14-gluco-k-c.glb': [204, 274, 58],
 };
 
 function multiplyMat4(a, b) {
