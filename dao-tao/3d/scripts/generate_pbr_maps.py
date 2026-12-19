@@ -179,6 +179,62 @@ def build_flexible_bag_maps(prefix: str, w: int, h: int,
     print(f'Generated {prefix} ORM + Normal ({w}x{h})')
 
 
+# ==============================================================================
+# 3. HDPE Bottle Plastic, Ribbed Cap & Partial-Arc Bottle Label PBR Maps
+# ==============================================================================
+def build_hdpe_bottle_maps(prefix: str, body_rgb, cap_rgb, label_w: int = 768, label_h: int = 1024):
+    # 1. Solid sRGB color textures (64x64) + ORM + micro-grain/mold-seam Normal for HDPE body & cap
+    for part, rgb_val, rough_val, seam in [
+        ('body', body_rgb, 0.42, True),
+        ('cap', cap_rgb, 0.40, False),
+    ]:
+        h_s, w_s = (256, 512) if seam else (128, 128)
+        col = np.empty((h_s, w_s, 3), dtype=np.uint8)
+        col[:, :] = rgb_val
+        Image.fromarray(col).save(os.path.join(pbr_dir, f'{prefix}_{part}_base.png'))
+
+        fib = make_paper_fiber(h_s, w_s, seed=abs(hash(prefix + part)) % 10000)
+        hmap = fib * 0.05
+        ao = np.ones((h_s, w_s), dtype=np.float32)
+        rough = np.full((h_s, w_s), rough_val, dtype=np.float32) + (fib - 0.5) * 0.02
+        if seam:
+            # Subtle vertical HDPE blow-mold parting line at u=0.25 and u=0.75 (sides +/-X)
+            xx = np.linspace(0, 1, w_s, dtype=np.float32)[None, :]
+            mold = np.exp(-((xx - 0.25) / 0.003) ** 2) + np.exp(-((xx - 0.75) / 0.003) ** 2)
+            hmap += mold * 0.28
+            rough -= mold * 0.03
+        orm = np.stack([
+            np.clip(ao * 255.0, 0, 255),
+            np.clip(rough * 255.0, 0, 255),
+            np.zeros((h_s, w_s), dtype=np.float32),
+        ], axis=-1).astype(np.uint8)
+        nrm = height_to_normal(hmap, strength=1.1)
+        Image.fromarray(orm).save(os.path.join(pbr_dir, f'{prefix}_{part}_orm.png'))
+        Image.fromarray(nrm).save(os.path.join(pbr_dir, f'{prefix}_{part}_normal.png'))
+
+    # 2. Bottle Label ORM + Normal (Bước 2A: Roughness 0.30..0.45 -> 0.38, Metallic = 0)
+    fib_l = make_paper_fiber(label_h, label_w, seed=abs(hash(prefix + '_lbl')) % 10000)
+    yy, xx = np.meshgrid(
+        np.linspace(0, 1, label_h, dtype=np.float32),
+        np.linspace(0, 1, label_w, dtype=np.float32),
+        indexing='ij',
+    )
+    edge_d = np.minimum(np.minimum(xx, 1.0 - xx), np.minimum(yy, 1.0 - yy))
+    bevel_step = np.clip(edge_d / 0.008, 0.0, 1.0)
+    hmap_l = fib_l * 0.04 + bevel_step * 0.22
+    ao_l = np.full((label_h, label_w), 1.0, dtype=np.float32)
+    rough_l = np.full((label_h, label_w), 0.38, dtype=np.float32) + (fib_l - 0.5) * 0.02
+    orm_l = np.stack([
+        np.clip(ao_l * 255.0, 0, 255),
+        np.clip(rough_l * 255.0, 0, 255),
+        np.zeros((label_h, label_w), dtype=np.float32),
+    ], axis=-1).astype(np.uint8)
+    nrm_l = height_to_normal(hmap_l, strength=1.2)
+    Image.fromarray(orm_l).save(os.path.join(pbr_dir, f'{prefix}_lbl_orm.png'))
+    Image.fromarray(nrm_l).save(os.path.join(pbr_dir, f'{prefix}_lbl_normal.png'))
+    print(f'Generated {prefix} HDPE bottle + cap + label PBR maps')
+
+
 if __name__ == '__main__':
     # Build Gentadox PBR maps
     build_box_maps('genta_truoc', os.path.join(nhan_phang, 'sp01-gentadox/truoc.png'), 740, 1024,

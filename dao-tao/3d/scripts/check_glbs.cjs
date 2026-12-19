@@ -13,6 +13,7 @@ const EXPECTED_MM = {
   'sp01-gentadox.glb': [120, 166, 114],
   'sp05-oxytetra-50-hop.glb': [118, 168, 113],
   'sp05-oxytetra-50-goi.glb': [114, 150, 16],
+  'sp07-bogaru.glb': [88, 240, 88],
   'sp08-detox-power.glb': [204, 276, 58],
   'sp10-nutrimax.glb': [162, 241, 52],
   'sp12-bo-dam-dac.glb': [200, 278, 58],

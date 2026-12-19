@@ -636,3 +636,267 @@ def create_allzyme_pouch():
         coat_weight=0.04, coat_roughness=0.34, normal_strength=0.48,
         ior=1.42, specular_ior_level=0.08, sheen_weight=0.0)
     return build_standing_pouch_1kg('sp17_allzyme_tui', 204.0, 274.0, 58.0, mat_f, mat_b, nu=52, nv=68)
+
+
+def build_hdpe_bottle_with_partial_label(
+    obj_name: str,
+    diam_mm: float,
+    height_mm: float,
+    body_profile_norm: list,
+    cap_z0_mm: float,
+    cap_z1_mm: float,
+    cap_diam_mm: float,
+    lbl_z0_mm: float,
+    lbl_z1_mm: float,
+    lbl_half_angle_deg: float,
+    mat_body,
+    mat_cap,
+    mat_label,
+    n_seg_body: int = 72,
+    n_ribs_cap: int = 54,
+):
+    """
+    Build a realistic round HDPE bottle centered on (0,0), resting on Z=0, facing -Y (glTF +Z):
+      1. Full 360-deg revolved HDPE bottle body (plain bottle color on all non-labeled sides/back!)
+      2. Knurled/ribbed screw cap + tamper ring (Roughness ~0.40, true cap color)
+      3. Separate thin 0.18 mm raised partial-arc label sleeve ONLY over [-lbl_half_angle_deg, +lbl_half_angle_deg]
+         facing Front (-Y), with visible 0.18 mm edge step (Bước 2A + 1-angle bottle rule: zero repeating/hallucination!).
+    """
+    R_max = 0.5 * diam_mm * 0.001
+    H_tot = height_mm * 0.001
+
+    mesh = bpy.data.meshes.new(obj_name + '_mesh')
+    obj = bpy.data.objects.new(obj_name, mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.data.materials.append(mat_body)   # 0
+    obj.data.materials.append(mat_cap)    # 1
+    obj.data.materials.append(mat_label)  # 2
+
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new('UVMap')
+
+    # --- Part A: Revolved HDPE Bottle Body (material 0) ---
+    rings = []
+    for z_n, r_n in body_profile_norm:
+        z = z_n * H_tot
+        r = r_n * R_max
+        ring = []
+        for i in range(n_seg_body):
+            # phi=0 -> Front (-Y): x = r*sin(phi), y = -r*cos(phi)
+            phi = 2.0 * math.pi * i / float(n_seg_body)
+            ring.append(bm.verts.new((r * math.sin(phi), -r * math.cos(phi), z)))
+        rings.append((z_n, ring))
+
+    # Bottom center fan (slight concave punt at Z = 0.0015)
+    v_bot_c = bm.verts.new((0.0, 0.0, 0.0012))
+    first_ring = rings[0][1]
+    for i in range(n_seg_body):
+        inext = (i + 1) % n_seg_body
+        f = bm.faces.new([v_bot_c, first_ring[inext], first_ring[i]])
+        f.material_index = 0
+        f.smooth = True
+        for lp in f.loops:
+            lp[uv_layer].uv = (0.5, 0.02)
+
+    for k in range(len(rings) - 1):
+        v0_uv, r0 = rings[k]
+        v1_uv, r1 = rings[k + 1]
+        for i in range(n_seg_body):
+            inext = (i + 1) % n_seg_body
+            u0 = i / float(n_seg_body)
+            u1 = (i + 1) / float(n_seg_body)
+            f = bm.faces.new([r0[i], r0[inext], r1[inext], r1[i]])
+            f.material_index = 0
+            f.smooth = True
+            for lp, uv in zip(f.loops, [(u0, v0_uv), (u1, v0_uv), (u1, v1_uv), (u0, v1_uv)]):
+                lp[uv_layer].uv = uv
+
+    # Close top of neck under cap
+    v_top_neck = bm.verts.new((0.0, 0.0, rings[-1][0] * H_tot))
+    last_ring = rings[-1][1]
+    for i in range(n_seg_body):
+        inext = (i + 1) % n_seg_body
+        f = bm.faces.new([last_ring[i], last_ring[inext], v_top_neck])
+        f.material_index = 0
+        f.smooth = True
+        for lp in f.loops:
+            lp[uv_layer].uv = (0.5, 0.98)
+
+    # --- Part B: Ribbed Screw Cap + Tamper Band (material 1) ---
+    n_cap = n_ribs_cap * 2
+    rc = 0.5 * cap_diam_mm * 0.001
+    zc0 = cap_z0_mm * 0.001
+    zc1 = cap_z1_mm * 0.001
+    ch = zc1 - zc0
+    # Cap vertical levels: tamper ring bottom, tamper gap, main ribbed skirt, top bevel, flat top
+    cap_levels = [
+        (zc0, rc * 1.015, False),
+        (zc0 + 0.13 * ch, rc * 1.015, False),
+        (zc0 + 0.15 * ch, rc * 0.965, False),
+        (zc0 + 0.19 * ch, rc * 1.000, True),
+        (zc0 + 0.91 * ch, rc * 0.992, True),
+        (zc0 + 0.97 * ch, rc * 0.950, False),
+        (zc1, rc * 0.890, False),
+    ]
+    cap_rings = []
+    for idx_l, (zc, r_base, ribbed) in enumerate(cap_levels):
+        cring = []
+        for i in range(n_cap):
+            phi = 2.0 * math.pi * i / float(n_cap)
+            rib_dr = (0.00042 if (i % 2 == 0) else -0.00025) if ribbed else 0.0
+            rr = r_base + rib_dr
+            cring.append(bm.verts.new((rr * math.sin(phi), -rr * math.cos(phi), zc)))
+        cap_rings.append((idx_l / float(len(cap_levels) - 1), cring, ribbed))
+
+    v_cap_bot = bm.verts.new((0.0, 0.0, zc0))
+    for i in range(n_cap):
+        inext = (i + 1) % n_cap
+        f = bm.faces.new([v_cap_bot, cap_rings[0][1][inext], cap_rings[0][1][i]])
+        f.material_index = 1
+        f.smooth = False
+        for lp in f.loops:
+            lp[uv_layer].uv = (0.5, 0.1)
+
+    for k in range(len(cap_rings) - 1):
+        v0_uv, r0, rib0 = cap_rings[k]
+        v1_uv, r1, rib1 = cap_rings[k + 1]
+        use_smooth = not (rib0 and rib1)
+        for i in range(n_cap):
+            inext = (i + 1) % n_cap
+            f = bm.faces.new([r0[i], r0[inext], r1[inext], r1[i]])
+            f.material_index = 1
+            f.smooth = use_smooth
+            for lp, uv in zip(f.loops, [(0.2, v0_uv), (0.8, v0_uv), (0.8, v1_uv), (0.2, v1_uv)]):
+                lp[uv_layer].uv = uv
+
+    v_cap_top = bm.verts.new((0.0, 0.0, zc1))
+    top_cring = cap_rings[-1][1]
+    for i in range(n_cap):
+        inext = (i + 1) % n_cap
+        f = bm.faces.new([top_cring[i], top_cring[inext], v_cap_top])
+        f.material_index = 1
+        f.smooth = True
+        for lp in f.loops:
+            lp[uv_layer].uv = (0.5, 0.9)
+
+    # --- Part C: Thin Raised Partial-Arc Front Label Sleeve (0.18 mm step, ONLY visible front arc!) ---
+    nu_l = 48
+    nv_l = 56
+    zl0 = lbl_z0_mm * 0.001
+    zl1 = lbl_z1_mm * 0.001
+    th_max = math.radians(lbl_half_angle_deg)
+
+    # Interpolate cylinder body radius at label height + 0.18 mm label thickness
+    zs_prof = [p[0] * H_tot for p in body_profile_norm]
+    rs_prof = [p[1] * R_max for p in body_profile_norm]
+
+    def body_r_at_z(z_val):
+        for idx in range(len(zs_prof) - 1):
+            if zs_prof[idx] <= z_val <= zs_prof[idx + 1]:
+                t = (z_val - zs_prof[idx]) / max(1e-6, zs_prof[idx + 1] - zs_prof[idx])
+                return rs_prof[idx] * (1.0 - t) + rs_prof[idx + 1] * t
+        return R_max
+
+    lbl_outer = [[None] * (nu_l + 1) for _ in range(nv_l + 1)]
+    lbl_inner = [[None] * (nu_l + 1) for _ in range(nv_l + 1)]
+    for j in range(nv_l + 1):
+        v = j / float(nv_l)
+        z = zl0 + v * (zl1 - zl0)
+        rb = body_r_at_z(z)
+        ro = rb + 0.00018  # 0.18 mm raised label thickness
+        ri = rb + 0.00001
+        for i in range(nu_l + 1):
+            u = i / float(nu_l)
+            # u=0 -> Left (-X, theta=-th_max), u=1 -> Right (+X, theta=+th_max), center u=0.5 -> Front (-Y)
+            th = -th_max + 2.0 * th_max * u
+            lbl_outer[j][i] = bm.verts.new((ro * math.sin(th), -ro * math.cos(th), z))
+            if i == 0 or i == nu_l or j == 0 or j == nv_l:
+                lbl_inner[j][i] = bm.verts.new((ri * math.sin(th), -ri * math.cos(th), z))
+
+    for j in range(nv_l):
+        v0, v1 = j / float(nv_l), (j + 1) / float(nv_l)
+        for i in range(nu_l):
+            u0, u1 = i / float(nu_l), (i + 1) / float(nu_l)
+            # Outward normal is -Y / radial outward: viewed from outside, (i,j)->(i+1,j)->(i+1,j+1)->(i,j+1) is CCW!
+            f = bm.faces.new([lbl_outer[j][i], lbl_outer[j][i + 1], lbl_outer[j + 1][i + 1], lbl_outer[j + 1][i]])
+            f.material_index = 2
+            f.smooth = True
+            for lp, uv in zip(f.loops, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]):
+                lp[uv_layer].uv = uv
+
+    # Stitch visible 0.18 mm paper label edge around all 4 sides of the partial-arc label!
+    def add_lbl_edge(va, vb, vc, vd, uv_pt):
+        f = bm.faces.new([va, vb, vc, vd])
+        f.material_index = 2
+        f.smooth = False
+        for lp in f.loops:
+            lp[uv_layer].uv = uv_pt
+
+    for i in range(nu_l):
+        um = (i + 0.5) / float(nu_l)
+        add_lbl_edge(lbl_inner[0][i], lbl_inner[0][i + 1], lbl_outer[0][i + 1], lbl_outer[0][i], (um, 0.005))
+        add_lbl_edge(lbl_outer[nv_l][i], lbl_outer[nv_l][i + 1], lbl_inner[nv_l][i + 1], lbl_inner[nv_l][i], (um, 0.995))
+    for j in range(nv_l):
+        vm = (j + 0.5) / float(nv_l)
+        add_lbl_edge(lbl_inner[j][0], lbl_outer[j][0], lbl_outer[j + 1][0], lbl_inner[j + 1][0], (0.005, vm))
+        add_lbl_edge(lbl_outer[j][nu_l], lbl_inner[j][nu_l], lbl_inner[j + 1][nu_l], lbl_outer[j + 1][nu_l], (0.995, vm))
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    return obj
+
+
+def create_bogaru_bottle():
+    # BOGARU 1000ml white HDPE round bottle: Diam 88 mm x Height 240 mm (estimated from 6160x6160 profile)
+    mat_body = create_pbr_material('Bogaru_Body',
+        os.path.join(PBR_DIR, 'bogaru_body_base.png'),
+        os.path.join(PBR_DIR, 'bogaru_body_orm.png'),
+        os.path.join(PBR_DIR, 'bogaru_body_normal.png'),
+        coat_weight=0.05, coat_roughness=0.35, normal_strength=0.35,
+        ior=1.46, specular_ior_level=0.32, sheen_weight=0.0)
+    mat_cap = create_pbr_material('Bogaru_Cap',
+        os.path.join(PBR_DIR, 'bogaru_cap_base.png'),
+        os.path.join(PBR_DIR, 'bogaru_cap_orm.png'),
+        os.path.join(PBR_DIR, 'bogaru_cap_normal.png'),
+        coat_weight=0.04, coat_roughness=0.38, normal_strength=0.30,
+        ior=1.46, specular_ior_level=0.30, sheen_weight=0.0)
+    mat_lbl = create_pbr_material('Bogaru_Label',
+        os.path.join(NHAN_DIR, 'sp07-bogaru/truoc.png'),
+        os.path.join(PBR_DIR, 'bogaru_lbl_orm.png'),
+        os.path.join(PBR_DIR, 'bogaru_lbl_normal.png'),
+        coat_weight=0.02, coat_roughness=0.36, normal_strength=0.35,
+        ior=1.42, specular_ior_level=0.08, sheen_weight=0.0)
+
+    # Exact normalized (z/H, r/R_max) profile measured from Bogaru Nano.jpg (H=240mm, D_max=88mm)
+    profile = [
+        (0.000, 0.880),
+        (0.012, 0.960),
+        (0.032, 0.992),
+        (0.060, 1.000),  # bottom molded base ring
+        (0.105, 0.998),
+        (0.125, 0.985),  # main cylinder body
+        (0.735, 0.983),
+        (0.770, 0.998),  # shoulder bead ring
+        (0.798, 0.975),
+        (0.830, 0.890),  # rounded shoulder taper
+        (0.858, 0.720),
+        (0.878, 0.560),  # neck base
+        (0.895, 0.530),
+        (0.960, 0.530),  # neck thread cylinder inside cap
+    ]
+    return build_hdpe_bottle_with_partial_label(
+        'sp07_bogaru_chai',
+        diam_mm=88.0,
+        height_mm=240.0,
+        body_profile_norm=profile,
+        cap_z0_mm=212.5,
+        cap_z1_mm=240.0,
+        cap_diam_mm=50.5,
+        lbl_z0_mm=31.2,
+        lbl_z1_mm=169.7,
+        lbl_half_angle_deg=70.0,
+        mat_body=mat_body,
+        mat_cap=mat_cap,
+        mat_label=mat_lbl,
+    )

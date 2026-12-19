@@ -81,3 +81,9 @@
   - Chuẩn hoá ảnh gốc không EXIF (`anh-goc/sp17-allzyme/tui-1kg-mat-truoc.jpg` từ `men tỏi.JPG`, loại bỏ hoàn toàn ảnh AI `all ezyme.png`), bóc nhãn phẳng `truoc.png` (`1525×2048 px`); mặt sau thiếu ảnh thật để trơn màu nền thật `#F4F5F4` (`sau.png`), ghi rõ trong `nhan-phang/sp17-allzyme/ghi-chu.md`.
   - Dựng & nén `mo-hinh/sp17-allzyme.glb` (`0,520 MB <= 2 MB`, `14.624` tam giác, kích thước ước lượng `204×274×58 mm`, sai số `0,00%`).
   - Kết xuất 3 ảnh studio `2000×2000 px` nền trắng `#FFFFFF` (`sp17-allzyme-{truoc,sau,nghieng}.png`), bật sản phẩm trên `xem-thu/index.html`, đạt `check_glbs.cjs`, `check_assets.py` và `verify_xem_thu_360.mjs`.
+
+### Việc B.7 — `sp07-bogaru` (BOGARU NANO · Chai nhựa HDPE tròn 1000ml) (HOÀN THÀNH)
+- **Đã xong:**
+  - Chuẩn hoá ảnh gốc không EXIF (`anh-goc/sp07-bogaru/chai-1000ml-goc-0.jpg`), trải phẳng hình trụ ngược cung nhãn mặt trước nhìn thấy (`±70°` = `140°`) ra `nhan-phang/sp07-bogaru/truoc.png` (`1566×2048 px`); phần còn lại quanh thân chai (`220°`) để trơn đúng màu nhựa HDPE trắng thật (`#F1F3F4`), không lặp nhãn, không bịa chữ, ghi rõ trong `ghi-chu.md`.
+  - Dựng chai tròn xoay HDPE kèm nắp khía + lớp nhãn nổi riêng `0,18 mm` & nén `mo-hinh/sp07-bogaru.glb` (`0,492 MB <= 2 MB`, `9.320` tam giác, kích thước ước lượng `Ø88×240 mm`, sai số `0,01%`).
+  - Kết xuất 3 ảnh studio `2000×2000 px` nền trắng `#FFFFFF` (`sp07-bogaru-{truoc,sau,nghieng}.png`), bật sản phẩm trên `xem-thu/index.html`, đạt `check_glbs.cjs`, `check_assets.py` và `verify_xem_thu_360.mjs`.
