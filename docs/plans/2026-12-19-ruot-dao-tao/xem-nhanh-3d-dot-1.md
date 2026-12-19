@@ -36,6 +36,8 @@ Nguồn: nhánh `codex/3d-san-pham`, commit `98194786`. Ảnh dựng bằng Blen
 |---|---|---|
 | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp12-bo-dam-dac-truoc.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp12-bo-dam-dac-nghieng.png" width="260"> | <img src="https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/codex/3d-san-pham/dao-tao/3d/anh-studio/sp12-bo-dam-dac-sau.png" width="260"> |
 
+**Lỗi đang cho sửa ở OXYTETRA 50 hộp:** mặt trước lấy từ lô in "nhiễm khuẩn huyết, tiêu chảy cấp tính, 5 gói x 100g", còn nắp và hông trái lấy từ lô in "nhiễm trùng huyết, tiêu chảy, rù toi, KLT 500g". Hai lô khác chữ nên hộp đang là hộp ghép. Đã bảo sửa về cùng một lô (lô KLT 500g). Khi chụp bổ sung, anh chụp các mặt của **cùng một cái hộp**.
+
 ## 2. Ảnh còn thiếu
 
 Cách chụp cho mọi sản phẩm: đặt trên nền trắng, máy vuông góc với mặt cần chụp, đủ sáng, không để đèn loá lên chữ, mỗi mặt một ảnh. Thêm **một ảnh đặt cạnh thước** để lấy kích thước thật.
