@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Xem thử Model 3D Sản phẩm Thú y Megatech — Đợt 1</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <style>
+    :root {
+      --green-dark: #186932;
+      --green-dark-hover: #125126;
+      --green-light: #7dbe34;
+      --green-tint: #eef7ea;
+      --bg-page: #f5f8f5;
+      --bg-card: #ffffff;
+      --text-main: #18261c;
+      --text-muted: #556659;
+      --border-color: #d9e5d9;
+      --amber-bg: #fff8e6;
+      --amber-border: #f0d58c;
+      --amber-text: #7c5800;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* Header */
+    .site-header {
+      background: linear-gradient(135deg, var(--green-dark) 0%, #1f7f3d 65%, var(--green-light) 100%);
+      color: #ffffff;
+      padding: 16px 14px 18px;
+      box-shadow: 0 2px 12px rgba(24, 105, 50, 0.16);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .site-title {
+      margin: 0;
+      font-size: clamp(18px, 4.5vw, 24px);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .site-subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 14px 12px 36px;
+    }
+
+    /* 3D Viewer Stage */
+    .viewer-shell {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 6px 24px rgba(24, 105, 50, 0.07);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .viewer-topbar {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fafcfa;
+    }
+
+    .active-prod-heading {
+      min-width: 0;
+    }
+
+    .active-prod-code {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--green-dark);
+      background: var(--green-tint);
+      border: 1px solid rgba(125, 190, 52, 0.45);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-right: 6px;
+    }
+
+    .active-prod-title {
+      margin: 4px 0 0;
+      font-size: clamp(16px, 4.2vw, 20px);
+      font-weight: 800;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    /* Sub-variant pills (for OXYTETRA 50: Bộ Hộp + Gói / Riêng Hộp / Riêng Gói) */
+    .variant-bar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 14px;
+      background: var(--green-tint);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .variant-bar.visible {
+      display: flex;
+    }
+
+    .variant-btn {
+      appearance: none;
+      border: 1px solid var(--green-dark);
+      background: #ffffff;
+      color: var(--green-dark);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .variant-btn.active {
+      background: var(--green-dark);
+      color: #ffffff;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(320px, 62vw, 520px);
+      background: #ffffff;
+    }
+
+    model-viewer {
+      width: 100%;
+      height: 100%;
+      background-color: #ffffff;
+      --poster-color: #ffffff;
+      --progress-bar-color: #186932;
+      --progress-bar-height: 3px;
+    }
+
+    .pending-stage {
+      display: none;
+      width: 100%;
+      height: 100%;
+      padding: 24px 16px;
+      background: #ffffff;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .pending-stage.visible {
+      display: flex;
+    }
+
+    .pending-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--green-tint);
+      color: var(--green-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      border: 2px solid var(--green-light);
+    }
+
+    .pending-title {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--green-dark);
+    }
+
+    .pending-desc {
+      margin: 0;
+      max-width: 520px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    /* Camera Controls Bar */
+    .controls-bar {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border-color);
+      background: #fafcfa;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cam-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .cam-btn {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex: 1 1 auto;
+      text-align: center;
+      min-width: 92px;
+    }
+
+    .cam-btn:hover {
+      border-color: var(--green-dark);
+      color: var(--green-dark);
+    }
+
+    .cam-btn.primary {
+      background: var(--green-dark);
+      border-color: var(--green-dark);
+      color: #ffffff;
+    }
+
+    .cam-btn.primary:hover {
+      background: var(--green-dark-hover);
+    }
+
+    .cam-btn.accent {
+      background: var(--green-tint);
+      border-color: var(--green-light);
+      color: var(--green-dark);
+    }
+
+    .meta-bar {
+      padding: 10px 14px 12px;
+      border-top: 1px solid var(--border-color);
+      background: #ffffff;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .meta-note-warn {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-text);
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+    }
+
+    .gesture-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Section Header & Filter Pills */
+    .grid-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 6px 0 12px;
+    }
+
+    .grid-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--green-dark);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-pill {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background: var(--green-dark);
+      border-color: var(--green-dark);
+      color: #ffffff;
+    }
+
+    /* 20-Product Responsive Grid (360px safe, zero horizontal overflow) */
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .cam-btn {
+        flex: 0 1 auto;
+      }
+    }
+
+    @media (min-width: 960px) {
+      .product-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+      }
+    }
+
+    .prod-card {
+      appearance: none;
+      text-align: left;
+      width: 100%;
+      min-width: 0;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .prod-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--green-light);
+      box-shadow: 0 6px 16px rgba(24, 105, 50, 0.10);
+    }
+
+    .prod-card.selected {
+      border-color: var(--green-dark);
+      box-shadow: 0 0 0 2px rgba(125, 190, 52, 0.45);
+    }
+
+    .prod-card.pending-card {
+      opacity: 0.88;
+    }
+
+    .card-thumb {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border-bottom: 1px solid #eef2ee;
+      overflow: hidden;
+    }
+
+    .card-thumb img {
+      width: 90%;
+      height: 90%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .placeholder-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .placeholder-code {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--green-dark);
+      background: var(--green-tint);
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+    }
+
+    .placeholder-sub {
+      font-size: 11px;
+      color: #718275;
+    }
+
+    .status-chip {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 999px;
+      line-height: 1.1;
+    }
+
+    .status-chip.ready {
+      background: var(--green-dark);
+      color: #ffffff;
+    }
+
+    .status-chip.wait {
+      background: #e9efe9;
+      color: #4d5e51;
+    }
+
+    .card-body {
+      padding: 9px 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .card-code {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .card-form {
+      font-size: 11.5px;
+      color: var(--green-dark);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div>
+        <div class="brand-badge">MEGATECH · Đào tạo Thú y</div>
+        <h1 class="site-title">Phòng xem thử Model 3D Sản phẩm</h1>
+        <p class="site-subtitle">Đợt 1: 3 mẫu chuẩn bề mặt PBR &amp; ánh sáng trung tính (xoay 360°, chụm phóng to đọc chữ nhỏ)</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Interactive 3D Stage -->
+    <section class="viewer-shell" id="viewer-section" aria-label="Khung xem 3D sản phẩm">
+      <div class="viewer-topbar">
+        <div class="active-prod-heading">
+          <div>
+            <span class="active-prod-code" id="active-code">sp01-gentadox</span>
+            <span class="gesture-hint" id="active-form">Hộp giấy 500g (5 gói × 100g)</span>
+          </div>
+          <h2 class="active-prod-title" id="active-name">GENTADOX</h2>
+        </div>
+      </div>
+
+      <div class="variant-bar" id="variant-bar" role="tablist" aria-label="Chọn thành phần bao bì"></div>
+
+      <div class="stage-wrap">
+        <model-viewer
+          id="mv"
+          src="../mo-hinh/sp01-gentadox.glb"
+          poster="../anh-studio/sp01-gentadox-truoc.png"
+          alt="Model 3D sản phẩm thú y Megatech"
+          camera-controls
+          touch-action="pan-y"
+          environment-image="neutral"
+          tone-mapping="neutral"
+          exposure="1.18"
+          shadow-intensity="0.88"
+          shadow-softness="0.82"
+          camera-orbit="0deg 85deg 105%"
+          min-camera-orbit="auto auto 32%"
+          max-camera-orbit="auto auto 220%"
+          min-field-of-view="10deg"
+          max-field-of-view="45deg"
+          interpolation-decay="110"
+          interaction-prompt="none"
+        ></model-viewer>
+
+        <div class="pending-stage" id="pending-stage">
+          <div class="pending-icon">3D</div>
+          <h3 class="pending-title" id="pending-title">Đợt 2 — Chờ duyệt mẫu Đợt 1</h3>
+          <p class="pending-desc" id="pending-desc"></p>
+        </div>
+      </div>
+
+      <div class="controls-bar" id="controls-bar">
+        <div class="cam-btn-group">
+          <button type="button" class="cam-btn primary" id="btn-front">Mặt trước</button>
+          <button type="button" class="cam-btn primary" id="btn-back">Mặt sau</button>
+          <button type="button" class="cam-btn accent" id="btn-34">Nghiêng 3/4</button>
+          <button type="button" class="cam-btn" id="btn-left">Hông trái</button>
+          <button type="button" class="cam-btn" id="btn-right">Hông phải</button>
+          <button type="button" class="cam-btn" id="btn-top">Nắp trên</button>
+        </div>
+      </div>
+
+      <div class="meta-bar">
+        <div id="active-dims"></div>
+        <div class="meta-note-warn" id="active-note"></div>
+        <div class="gesture-hint">Hướng dẫn: Dùng 1 ngón tay kéo để xoay 360°, chụm 2 ngón (hoặc cuộn chuột) để phóng to đọc rõ dòng thành phần &amp; liều dùng.</div>
+      </div>
+    </section>
+
+    <!-- 20-Product Grid -->
+    <div class="grid-header">
+      <h2 class="grid-title">Danh mục 20 sản phẩm đào tạo</h2>
+      <div class="filter-group" role="tablist" aria-label="Bộ lọc đợt sản phẩm">
+        <button type="button" class="filter-pill active" data-filter="all">Tất cả (20)</button>
+        <button type="button" class="filter-pill" data-filter="ready">Đợt 1 · Có 3D (3)</button>
+        <button type="button" class="filter-pill" data-filter="wait">Đợt 2 · Chờ làm (17)</button>
+      </div>
+    </div>
+
+    <section class="product-grid" id="product-grid" aria-label="Lưới 20 sản phẩm"></section>
+  </main>
+
+  <script>
+    const PRODUCTS = [
+      {
+        code: 'sp01-gentadox',
+        name: 'GENTADOX',
+        form: 'Hộp giấy 500g (5 gói × 100g)',
+        ready: true,
+        thumb: '../anh-studio/sp01-gentadox-nghieng.png',
+        glb: '../mo-hinh/sp01-gentadox.glb',
+        poster: '../anh-studio/sp01-gentadox-truoc.png',
+        dims: 'Kích thước ước lượng: 120 × 166 × 114 mm (Rộng × Cao × Sâu) · 188 tam giác · 0,88 MB (.glb)',
+        note: 'Nhãn thật 100% trên Mặt trước, Hông trái (Thành phần/Liều dùng), Hông phải (Chống chỉ định/SĐK NNX-06) và Nắp trên. Mặt sau & Mặt đáy chưa có ảnh chụp thật nên để trơn đúng màu nền giấy thật (#F6F8F5).'
+      },
+      {
+        code: 'sp02-gentadox-max',
+        name: 'GENTADOX MAX',
+        form: 'Chưa có ảnh thật',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Hiện chưa có ảnh chụp bao bì thật trong kho ảnh gốc; cần chụp mới đủ các mặt và ảnh đặt cạnh thước đo (mm).'
+      },
+      {
+        code: 'sp03-flodoxy',
+        name: 'FLODOXY',
+        form: 'Hộp giấy 500g + Gói nhôm 100g',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Đã có ảnh thật góc 3/4 hộp và mặt trước gói 100g; cần chụp bổ sung thẳng góc Mặt hông phải (Thành phần/Liều dùng), Mặt sau, Nắp, Đáy và mặt sau gói.'
+      },
+      {
+        code: 'sp04-doxy-tylo',
+        name: 'DOXY TYLO',
+        form: 'Hộp giấy + Gói nhôm',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Hiện mới có ảnh mockup AI (chữ nhỏ bị biến dạng), cần cấp ảnh chụp thật gốc đủ các mặt kèm thước đo.'
+      },
+      {
+        code: 'sp05-oxytetra-50',
+        name: 'OXYTETRA 50',
+        form: 'Hộp giấy 500g & Gói màng nhôm 100g',
+        ready: true,
+        thumb: '../anh-studio/sp05-oxytetra-50-nghieng.png',
+        glb: '../mo-hinh/sp05-oxytetra-50.glb',
+        poster: '../anh-studio/sp05-oxytetra-50-truoc.png',
+        dims: 'Kích thước ước lượng: Hộp 118 × 168 × 113 mm + Gói 114 × 150 × 16 mm · 11.652 tam giác · 1,62 MB (.glb)',
+        note: 'Bóc từ ảnh chụp thật: Mặt trước hộp, Nắp trên hộp, Hông trái hộp (đã khử ám hồng; chữ nhỏ phía xa giữ trung thực không vẽ đè, cần chụp lại thẳng góc) và Mặt trước gói 100g. Các mặt thiếu ảnh thật (Hông phải/Mặt sau/Đáy hộp, Mặt sau gói) để trơn màu nền thật.',
+        variants: [
+          {
+            label: 'Bộ Hộp + Gói',
+            glb: '../mo-hinh/sp05-oxytetra-50.glb',
+            poster: '../anh-studio/sp05-oxytetra-50-truoc.png',
+            dims: 'Kích thước ước lượng: Hộp 118 × 168 × 113 mm + Gói 114 × 150 × 16 mm · 11.652 tam giác · 1,62 MB (.glb)'
+          },
+          {
+            label: 'Riêng Hộp 500g',
+            glb: '../mo-hinh/sp05-oxytetra-50-hop.glb',
+            poster: '../anh-studio/sp05-oxytetra-50-hop-truoc.png',
+            dims: 'Kích thước ước lượng: Hộp 118 × 168 × 113 mm · 188 tam giác · 0,94 MB (.glb)'
+          },
+          {
+            label: 'Riêng Gói 100g',
+            glb: '../mo-hinh/sp05-oxytetra-50-goi.glb',
+            poster: '../anh-studio/sp05-oxytetra-50-goi-truoc.png',
+            dims: 'Kích thước ước lượng: Gói 114 × 150 × 16 mm · 11.464 tam giác · 0,68 MB (.glb)'
+          }
+        ]
+      },
+      {
+        code: 'sp06-monocox',
+        name: 'MONOCOX',
+        form: 'Hộp giấy 500g + Gói nhôm 100g',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Hiện mới có bản mockup AI (chữ nhỏ bị nhiễu), cần cấp ảnh chụp thật gốc đủ 6 mặt hộp, 2 mặt gói và thước đo.'
+      },
+      {
+        code: 'sp07-bogaru',
+        name: 'BOGARU',
+        form: 'Chai nhựa HDPE 1000ml',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Hiện mới có 1 ảnh thật hướng 0° mặt trước; cần chụp thêm 3 hướng xoay 90°, 180°, 270° quanh thân trụ để ghép nhãn quấn vòng kèm nắp, đáy và thước đo.'
+      },
+      {
+        code: 'sp08-detox-power',
+        name: 'DETOX POWER',
+        form: 'Túi màng ghép 1Kg',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Đã có ảnh chụp thật Mặt trước sắc nét (detox.JPG); cần chụp bổ sung Mặt sau túi thật và thước đo.'
+      },
+      {
+        code: 'sp09-ganmax-pro',
+        name: 'GANMAX PRO',
+        form: 'Chưa chốt mẫu bao bì',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Sản phẩm đang chờ chốt mẫu bao bì thực tế để chụp ảnh gốc.'
+      },
+      {
+        code: 'sp10-nutrimax',
+        name: 'NUTRIMAX',
+        form: 'Túi đáy đứng khóa zip 500g',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Đã có ảnh thật Mặt trước bản túi zip 500g; cần chốt quy cách 500g/1Kg và chụp bổ sung Mặt sau thật kèm thước đo.'
+      },
+      {
+        code: 'sp11-bio-nano-growth',
+        name: 'Bio-Nano Growth (Amino S)',
+        form: 'Chai nhựa tròn nắp trắng',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Ảnh hiện có chỉ 320×320 px không đọc được chữ; cần chụp mới đủ 4 góc xoay quanh chai, cận chữ nhỏ và thước đo.'
+      },
+      {
+        code: 'sp12-bo-dam-dac',
+        name: 'BỔ ĐẬM ĐẶC',
+        form: 'Túi màng ghép 1KG',
+        ready: true,
+        thumb: '../anh-studio/sp12-bo-dam-dac-nghieng.png',
+        glb: '../mo-hinh/sp12-bo-dam-dac.glb',
+        poster: '../anh-studio/sp12-bo-dam-dac-truoc.png',
+        dims: 'Kích thước ước lượng: 200 × 278 × 58 mm (Rộng × Cao × Độ phồng thân túi) · 14.624 tam giác · 0,60 MB (.glb)',
+        note: 'Đủ 100% ảnh chụp thật cả 2/2 mặt (Mặt trước & Mặt sau bản túi in tràn mới), đọc rõ toàn bộ bảng chỉ tiêu chất lượng, liều dùng, TCCS 04:2024/KEY, số lô và địa chỉ. Chỉ còn thiếu ảnh đặt thước đo (mm) để đối chiếu kích thước tuyệt đối.'
+      },
+      {
+        code: 'sp13-glucan-immuno',
+        name: 'GLUCAN IMMUNO',
+        form: 'Túi màng ghép 1Kg',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Tệp hiện có (glucan.png) là bản ghép AI làm nhòe chữ nhỏ mặt sau; cần chụp mới ảnh thật Mặt trước, Mặt sau và thước đo.'
+      },
+      {
+        code: 'sp14-gluco-k-c',
+        name: 'GLUCO K C',
+        form: 'Túi màng ghép 1.000g',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Đã có ảnh thật DSLR Mặt trước rất nét; cần chụp thêm Mặt sau túi để xác nhận in hay trơn kèm thước đo.'
+      },
+      {
+        code: 'sp15-canxi-khoang',
+        name: 'CANXI KHOÁNG',
+        form: 'Túi màng ghép 1Kg',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Đã có ảnh thật 2 mặt nhưng bị đèn chiếu loá trắng vào cột số chỉ tiêu (180-300 mg/kg); cần chụp lại ánh sáng đều không loá kèm thước đo.'
+      },
+      {
+        code: 'sp16-an-thai-bo-nai',
+        name: 'AN THAI BỔ NÁI',
+        form: 'Chưa về sản phẩm',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Chờ sản phẩm thực tế về kho để chụp đủ các mặt và thước đo.'
+      },
+      {
+        code: 'sp17-allzyme',
+        name: 'Men cao tỏi ALLZYME',
+        form: 'Túi màng ghép 1KG',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Cần chốt mẫu nhãn sử dụng (ALL ZYM NEW hay ALL ZYM CAO TỎI) và chụp thật thẳng góc cả Mặt trước & Mặt sau kèm thước đo.'
+      },
+      {
+        code: 'sp18-bencid-100',
+        name: 'BENCID 100',
+        form: 'Chai nhựa HDPE xanh 1000ml',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Mới có 1 ảnh thật chính diện 0°; cần chụp thêm 3 góc xoay 90°, 180°, 270° để trải nhãn quấn vòng kèm nắp đỏ, đáy và thước đo.'
+      },
+      {
+        code: 'sp19-super-bio-100',
+        name: 'SUPER BIO-100',
+        form: 'Chưa có ảnh thật',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Hiện chưa có ảnh chụp thật của SUPER BIO-100 trong kho ảnh; cần chụp mới đủ các mặt và thước đo.'
+      },
+      {
+        code: 'sp20-good-kill',
+        name: 'GOOD KILL',
+        form: 'Chai nhựa 800ml / 430ml',
+        ready: false,
+        waitReason: 'Thuộc Đợt 2. Cần chốt quy cách chai (800ml nắp vặn hay 430ml đầu xịt) và chụp mới trên nền sạch đủ 4 hướng xoay quanh thân chai kèm thước đo.'
+      }
+    ];
+
+    const mv = document.getElementById('mv');
+    const pendingStage = document.getElementById('pending-stage');
+    const pendingTitle = document.getElementById('pending-title');
+    const pendingDesc = document.getElementById('pending-desc');
+    const controlsBar = document.getElementById('controls-bar');
+    const variantBar = document.getElementById('variant-bar');
+    const activeCode = document.getElementById('active-code');
+    const activeForm = document.getElementById('active-form');
+    const activeName = document.getElementById('active-name');
+    const activeDims = document.getElementById('active-dims');
+    const activeNote = document.getElementById('active-note');
+    const gridEl = document.getElementById('product-grid');
+
+    let selectedCode = 'sp01-gentadox';
+    let currentFilter = 'all';
+
+    function setOrbit(orbitStr, fovStr = '26deg') {
+      mv.setAttribute('camera-target', 'auto auto auto');
+      mv.setAttribute('camera-orbit', orbitStr);
+      mv.setAttribute('field-of-view', fovStr);
+      mv.cameraTarget = 'auto auto auto';
+      mv.cameraOrbit = orbitStr;
+      mv.fieldOfView = fovStr;
+    }
+
+    document.getElementById('btn-front').addEventListener('click', () => setOrbit('0deg 86deg 105%', '26deg'));
+    document.getElementById('btn-back').addEventListener('click', () => setOrbit('180deg 86deg 105%', '26deg'));
+    document.getElementById('btn-34').addEventListener('click', () => setOrbit('-34deg 70deg 112%', '27deg'));
+    document.getElementById('btn-left').addEventListener('click', () => setOrbit('-90deg 86deg 105%', '26deg'));
+    document.getElementById('btn-right').addEventListener('click', () => setOrbit('90deg 86deg 105%', '26deg'));
+    document.getElementById('btn-top').addEventListener('click', () => setOrbit('0deg 8deg 115%', '28deg'));
+
+    function loadVariant(variant) {
+      mv.setAttribute('poster', variant.poster);
+      mv.setAttribute('src', variant.glb);
+      mv.poster = variant.poster;
+      mv.src = variant.glb;
+      activeDims.textContent = variant.dims;
+      setOrbit('0deg 86deg 105%', '26deg');
+    }
+
+    function selectProduct(prod, scrollIntoView = false) {
+      selectedCode = prod.code;
+      activeCode.textContent = prod.code;
+      activeForm.textContent = prod.form;
+      activeName.textContent = prod.name;
+
+      // Render variant tabs if any
+      variantBar.innerHTML = '';
+      if (prod.ready && prod.variants && prod.variants.length > 0) {
+        variantBar.classList.add('visible');
+        prod.variants.forEach((v, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'variant-btn' + (idx === 0 ? ' active' : '');
+          btn.textContent = v.label;
+          btn.addEventListener('click', () => {
+            variantBar.querySelectorAll('.variant-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            loadVariant(v);
+          });
+          variantBar.appendChild(btn);
+        });
+      } else {
+        variantBar.classList.remove('visible');
+      }
+
+      if (prod.ready) {
+        pendingStage.classList.remove('visible');
+        mv.style.display = 'block';
+        controlsBar.style.display = 'flex';
+        mv.setAttribute('poster', prod.poster);
+        mv.setAttribute('src', prod.glb);
+        mv.poster = prod.poster;
+        mv.src = prod.glb;
+        activeDims.textContent = prod.dims;
+        activeNote.textContent = prod.note;
+        setOrbit('0deg 86deg 105%', '26deg');
+      } else {
+        mv.style.display = 'none';
+        controlsBar.style.display = 'none';
+        pendingStage.classList.add('visible');
+        pendingTitle.textContent = prod.name + ' — Chờ thực hiện ở Đợt 2';
+        pendingDesc.textContent = prod.waitReason;
+        activeDims.textContent = 'Trạng thái: Đợt 2 (chỉ thực hiện sau khi nghiệm thu 3 mẫu Đợt 1 và bổ sung đủ ảnh chụp thật).';
+        activeNote.textContent = prod.waitReason;
+      }
+
+      renderGrid();
+      if (scrollIntoView) {
+        document.getElementById('viewer-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function renderGrid() {
+      gridEl.innerHTML = '';
+      PRODUCTS.forEach((p) => {
+        if (currentFilter === 'ready' && !p.ready) return;
+        if (currentFilter === 'wait' && p.ready) return;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'prod-card' + (p.code === selectedCode ? ' selected' : '') + (!p.ready ? ' pending-card' : '');
+        card.setAttribute('aria-label', p.name);
+
+        const thumbHtml = p.ready
+          ? `<img src="${p.thumb}" alt="${p.name}" loading="lazy" />`
+          : `<div class="placeholder-box">
+               <span class="placeholder-code">${p.code.split('-')[0].toUpperCase()}</span>
+               <span class="placeholder-sub">Đợt 2 · Chờ ảnh/duyệt</span>
+             </div>`;
+
+        const chipHtml = p.ready
+          ? `<span class="status-chip ready">Đợt 1 · 3D</span>`
+          : `<span class="status-chip wait">Đợt 2</span>`;
+
+        card.innerHTML = `
+          <div class="card-thumb">
+            ${chipHtml}
+            ${thumbHtml}
+          </div>
+          <div class="card-body">
+            <div class="card-code">${p.code}</div>
+            <div class="card-name">${p.name}</div>
+            <div class="card-form">${p.form}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => selectProduct(p, true));
+        gridEl.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll('.filter-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+        pill.classList.add('active');
+        currentFilter = pill.dataset.filter;
+        renderGrid();
+      });
+    });
+
+    selectProduct(PRODUCTS[0], false);
+  </script>
+</body>
+</html>
