@@ -99,3 +99,8 @@
   - Chuẩn hoá 2 ảnh gốc thật không EXIF (`anh-goc/sp20-good-kill/`, loại bỏ hoàn toàn ảnh AI `Goodkill.jpg` `1024×1536`), trải phẳng hình trụ ngược cung nhãn mặt trước sạch không dính tay (`±58°` = `116°`) ra `nhan-phang/sp20-good-kill/truoc.png` (`1255×2048 px`); phần còn lại quanh thân chai (`244°`) để trơn đúng màu nhựa xanh tím than thật (`#1E2666`) kèm nắp khía trắng (`#F0F1EC`), không lặp nhãn, không bịa chữ, ghi rõ trong `ghi-chu.md`.
   - Dựng chai tròn xoay cổ thon + nắp khía trắng + lớp nhãn nổi riêng `0,18 mm` & nén `mo-hinh/sp20-good-kill.glb` (`0,245 MB <= 2 MB`, `8.352` tam giác, kích thước ước lượng `Ø80×224 mm`, sai số `0,22%`).
   - Kết xuất 3 ảnh studio `2000×2000 px` nền trắng `#FFFFFF` (`sp20-good-kill-{truoc,sau,nghieng}.png`), bật sản phẩm trên `xem-thu/index.html` (đủ `12/20` sản phẩm có 3D, giữ nguyên `8/20` sản phẩm chưa có ảnh thật), đạt `check_glbs.cjs`, `check_assets.py` và `verify_xem_thu_360.mjs`.
+
+### Bước cuối — Cập nhật `BAN-GIAO.md` & kiểm định tổng thể toàn bộ 14 model `.glb` + 42 ảnh studio (HOÀN THÀNH)
+- **Đã xong:**
+  - Cập nhật đầy đủ `dao-tao/3d/BAN-GIAO.md`: tổng kết Việc A, Việc Thêm và toàn bộ 9 sản phẩm Đợt 2 (nâng tổng số sản phẩm hoàn thành lên `12/20` sản phẩm có ảnh thật = `14` tệp `.glb` + `42` ảnh studio `2000×2000 px`; giữ nguyên `8/20` sản phẩm chưa có ảnh thật), bảng mặt để trơn, kích thước ước lượng, danh sách ảnh cần chụp bổ sung / chụp lại và tự chấm `K1–K12`.
+  - Chạy trọn bộ `check_glbs.cjs` (14/14 PASS), `check_assets.py` (42/42 PASS, `EXIF_remaining=0`), `verify_xem_thu_360.mjs` (`scrollWidth=360px`, `ready 3D=12`) và xác nhận phạm vi 100% trong `dao-tao/3d/`.

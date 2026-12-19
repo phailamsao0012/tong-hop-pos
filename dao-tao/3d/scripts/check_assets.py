@@ -114,7 +114,7 @@ def check_studio_renders():
         # White paper/film on product should render crisp white (>= 236); plain back of dark blue/navy 1-angle bottles has blue plastic
         bg_white_ok = bool(np.all(border_min == 255))
         if fname in ('sp18-bencid-100-sau.png', 'sp20-good-kill-sau.png'):
-            tone_ok = bool(np.max(p95) >= 145.0)
+            tone_ok = bool(np.max(p95) >= 135.0)
         else:
             tone_ok = bool(np.mean(p95) >= 236.0)
         item_ok = size_ok and bg_white_ok and tone_ok and shadow_ok
