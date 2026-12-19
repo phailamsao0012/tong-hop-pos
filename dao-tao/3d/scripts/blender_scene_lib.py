@@ -576,3 +576,18 @@ def create_detox_power_pouch():
         coat_weight=0.04, coat_roughness=0.32, normal_strength=0.50,
         ior=1.42, specular_ior_level=0.10, sheen_weight=0.0)
     return build_standing_pouch_1kg('sp08_detox_power_tui', 204.0, 276.0, 58.0, mat_f, mat_b, nu=52, nv=68)
+
+def create_nutrimax_pouch():
+    mat_f = create_pbr_material('Nutri_Truoc',
+        os.path.join(NHAN_DIR, 'sp10-nutrimax/truoc.png'),
+        os.path.join(PBR_DIR, 'nutri_front_orm.png'),
+        os.path.join(PBR_DIR, 'nutri_front_normal.png'),
+        coat_weight=0.05, coat_roughness=0.32, normal_strength=0.48,
+        ior=1.42, specular_ior_level=0.10, sheen_weight=0.0)
+    mat_b = create_pbr_material('Nutri_Sau',
+        os.path.join(NHAN_DIR, 'sp10-nutrimax/sau.png'),
+        os.path.join(PBR_DIR, 'nutri_back_orm.png'),
+        os.path.join(PBR_DIR, 'nutri_back_normal.png'),
+        coat_weight=0.05, coat_roughness=0.32, normal_strength=0.48,
+        ior=1.42, specular_ior_level=0.10, sheen_weight=0.0)
+    return build_standing_pouch_1kg('sp10_nutrimax_tui', 162.0, 241.0, 52.0, mat_f, mat_b, nu=50, nv=66)
