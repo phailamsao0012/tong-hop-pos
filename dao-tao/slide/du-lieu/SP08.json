@@ -28,105 +28,213 @@
   "slide": [
     {
       "kieu": "xem-san-pham",
-      "tieu_de": "Ảnh sản phẩm",
-      "dong": []
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Thẻ nhãn",
-      "cot": [
-        "Mục",
-        "Nội dung"
-      ],
-      "dong": [
-        [
-          "Quy cách",
-          "Túi bột 1 kg"
-        ],
-        [
-          "Chỉ tiêu",
-          "Methionine (min) 5.000 mg; Sorbitol (min) 35.000 mg; Vitamin C 85–350 mg; Choline 550–2.500 mg"
-        ],
-        [
-          "Công dụng",
-          "Hỗ trợ giải độc gan, thận; bảo vệ gan thận trước độc tố nấm mốc, kháng sinh; kích thích chuyển hoá, cải thiện sinh trưởng"
-        ],
-        [
-          "Liều",
-          "Hoà nước 1 g/1–2 lít; trộn thức ăn 1 kg/1,5 tấn. Định kỳ 2–3 lần/tuần, hoặc hằng ngày khi phải điều trị kháng sinh dài ngày"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Thẻ nhãn",
-      "cot": [
-        "Mục",
-        "Nội dung"
-      ],
-      "dong": [
-        [
-          "Lưu ý",
-          "Không chứa kháng sinh, hormon; không cần ngưng trước giết mổ"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "So với BOGARU",
-      "dong": [
-        "cùng hướng giải độc gan thận; DETOX là bột, có thêm choline và vitamin C; BOGARU là nước, sorbitol đậm hơn. Chọn theo cách khách cho ăn uống (trộn cám hay pha nước)."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Dùng trong bài",
-      "dong": [
-        "K01; sau kháng sinh."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Chờ sếp chốt",
-      "dong": [
-        "tên trong sheet là DETOX POWER, trên bao bì là DETOX POWDER; nhãn ghi \"(min)\" nhưng lại cho khoảng min–max ở vitamin C, choline; đơn vị tính (trong 1 kg) chưa ghi."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "tieu_de": "Ảnh và quy cách",
+      "khoi": [
         {
-          "ma": "L01",
-          "ten": "Mycos",
-          "vai": "H"
+          "kieu": "xem-san-pham",
+          "tieu_de": "Ảnh sản phẩm",
+          "dong": [],
+          "goc": 1
         },
         {
-          "ma": "K01",
-          "ten": "Độc tố nấm mốc và gan thận sau khi dùng kháng sinh dài ngày",
-          "vai": null
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Quy cách",
+              "Túi bột 1 kg"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Thành phần",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Chỉ tiêu",
+              "Methionine (min) 5.000 mg; Sorbitol (min) 35.000 mg; Vitamin C 85–350 mg; Choline 550–2.500 mg"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            1
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "So với BOGARU",
+          "dong": [
+            "cùng hướng giải độc gan thận; DETOX là bột, có thêm choline và vitamin C; BOGARU là nước, sorbitol đậm hơn. Chọn theo cách khách cho ăn uống (trộn cám hay pha nước)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ]
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Dùng cho",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Công dụng",
+              "Hỗ trợ giải độc gan, thận; bảo vệ gan thận trước độc tố nấm mốc, kháng sinh; kích thích chuyển hoá, cải thiện sinh trưởng"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "bang-lieu",
+      "tieu_de": "Liều theo nhãn",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Liều",
+              "Hoà nước 1 g/1–2 lít; trộn thức ăn 1 kg/1,5 tấn. Định kỳ 2–3 lần/tuần, hoặc hằng ngày khi phải điều trị kháng sinh dài ngày"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "An toàn và lưu ý",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Lưu ý",
+              "Không chứa kháng sinh, hormon; không cần ngưng trước giết mổ"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "hang": [
+            0
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Chờ sếp chốt",
+          "dong": [
+            "tên trong sheet là DETOX POWER, trên bao bì là DETOX POWDER; nhãn ghi \"(min)\" nhưng lại cho khoảng min–max ở vitamin C, choline; đơn vị tính (trong 1 kg) chưa ghi."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Liên kết bài học",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dùng trong bài",
+          "dong": [
+            "K01; sau kháng sinh."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "L01",
+              "ten": "Mycos",
+              "vai": "H"
+            },
+            {
+              "ma": "K01",
+              "ten": "Độc tố nấm mốc và gan thận sau khi dùng kháng sinh dài ngày",
+              "vai": null
+            }
+          ],
+          "goc": 7
         }
       ]
     },
     {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 8
+        }
+      ]
     }
   ],
   "cau_hoi": [
@@ -141,7 +249,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Liều trộn thức ăn?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "1 kg cho 1,5 tấn.",
       "giai_thich": "1 kg cho 1,5 tấn."
@@ -149,7 +257,7 @@
     {
       "kieu": "dung-sai",
       "de": "Cần ngưng trước giết mổ.",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an": [
         1
@@ -159,7 +267,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Khi đang điều trị kháng sinh dài ngày thì dùng thế nào?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "Hằng ngày.",
       "giai_thich": "Hằng ngày."
@@ -181,5 +289,6 @@
       ],
       "giai_thich": "DETOX ↔ bột trộn cám; BOGARU ↔ dung dịch pha nước."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
