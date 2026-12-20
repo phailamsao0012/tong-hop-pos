@@ -146,3 +146,8 @@
 
 - Đã chỉnh trình bày các bài SP01 SP02 SP03 SP04 SP06 SP07 SP08 SP09 SP10.
 - PASS 9 bài, 128 lượt slide 1280/1440 px, 0 ghi chú hiện, 0 tràn/đè chữ, 0 lỗi console/mạng ngoài
+
+## Sửa lần 3 · Lô 8
+
+- Đã chỉnh trình bày các bài SP11 SP12 SP13 SP14 SP15 SP16 SP17 SP18 SP19 SP20.
+- PASS 10 bài, 150 lượt slide 1280/1440 px, 0 ghi chú hiện, 0 tràn/đè chữ, 0 lỗi console/mạng ngoài
