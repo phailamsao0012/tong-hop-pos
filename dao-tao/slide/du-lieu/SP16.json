@@ -1,0 +1,133 @@
+{
+  "ma": "SP16",
+  "ten": "AN THAI BỔ NÁI",
+  "loai": "san-pham",
+  "nhom_mau": "san-pham",
+  "phut": 6,
+  "nguon_bai": "san-pham.md",
+  "slide": [
+    {
+      "kieu": "anh-san-pham-thieu",
+      "tieu_de": "Ảnh sản phẩm"
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tình trạng",
+      "dong": [
+        "sheet ghi \"chưa về sản phẩm\". Học để biết, chưa chào bán cho tới khi có hàng."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn (theo sheet)",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Chỉ tiêu mỗi kg",
+          "Vitamin A 250.000 UI; D3 80.000 UI; E 550 mg; B1 650 mg; B2 250 mg; B9 350 mg; Lysine 950 mg; Protein thô 11.000 mg; Biotin 95 mg; Canxi 0,12–0,95%; Sắt 0,02–0,3%; Crom 0,01–0,5%; Bacillus tổng số 10^6 CFU"
+        ],
+        [
+          "Công dụng",
+          "Tăng đề kháng, ngừa stress; ngừa nứt móng, run chân, yếu chân, bại liệt sau sinh; hỗ trợ bào thai khoẻ, đều; tăng tiết sữa, chất lượng sữa; giảm hao mòn nái, nhanh động dục lại, tăng tỷ lệ đậu thai"
+        ],
+        [
+          "Liều",
+          "Trộn thức ăn 3–5 g/nái/ngày, dùng thường xuyên từ chờ phối và suốt quá trình sinh sản, nuôi con"
+        ],
+        [
+          "Lưu ý",
+          "Không kháng sinh, hormon; màu sản phẩm không ảnh hưởng chất lượng"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hoạt chất đáng nhớ [Kiến thức chung]",
+      "dong": [
+        "Biotin giúp móng chắc (ngừa nứt móng); axit folic (B9) liên quan số con sống; crom hỗ trợ chuyển hoá đường ở nái."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dùng trong bài",
+      "dong": [
+        "L10, L16."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "L16",
+          "ten": "Viêm vú, viêm tử cung, mất sữa sau đẻ (MMA)",
+          "vai": "H"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Liều?",
+      "slide_lien_quan": 3,
+      "cho_duyet": false,
+      "dap_an_chu": "3–5 g/nái/ngày.",
+      "giai_thich": "3–5 g/nái/ngày."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Bắt đầu dùng từ giai đoạn nào?",
+      "slide_lien_quan": 3,
+      "cho_duyet": false,
+      "dap_an_chu": "Chờ phối.",
+      "giai_thich": "Chờ phối."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Chất giúp móng chắc?",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an_chu": "Biotin.",
+      "giai_thich": "Biotin."
+    },
+    {
+      "kieu": "tinh-lieu",
+      "de": "10 nái, 30 ngày.",
+      "slide_lien_quan": 3,
+      "cho_duyet": false,
+      "dap_an_chu": "900–1.500 g.",
+      "giai_thich": "900–1.500 g."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Hiện đã có hàng để bán.",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai, sheet ghi chưa về; hỏi lại trước khi chào."
+    }
+  ]
+}
