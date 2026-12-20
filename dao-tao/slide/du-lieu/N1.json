@@ -157,13 +157,13 @@
       "dong": [
         [
           "Lợn",
-          "Khoảng 38,5–39,5 °C; từ 40 °C là sốt",
-          ""
+          "Khoảng 38,5–39,5 °C",
+          "Từ 40 °C là sốt"
         ],
         [
           "Gà",
           "Khoảng 40,6–41,7 °C",
-          ""
+          "Trên 42 °C là sốt"
         ]
       ]
     },
@@ -275,6 +275,49 @@
       "dap_an": [
         0
       ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Gà khoẻ thì diều căng vào buổi chiều.",
+      "dap_an": [
+        0
+      ],
+      "giai_thich": "gà khoẻ mổ liên tục, diều căng buổi chiều; diều lép là có vấn đề.",
+      "slide_lien_quan": 2,
+      "cho_duyet": true
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Dấu hiệu gà có vấn đề về thở?",
+      "lua_chon": [
+        "Há mỏ.",
+        "Khẹc.",
+        "Rướn cổ ngáp.",
+        "Mỏ khép, không tiếng."
+      ],
+      "dap_an": [
+        0,
+        1,
+        2
+      ],
+      "nhieu": true,
+      "slide_lien_quan": 5,
+      "cho_duyet": true
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách nhắn \"nhà em có con bỏ ăn\". Câu hỏi nào cần hỏi ngay?",
+      "lua_chon": [
+        "\"Chị mua thuốc gì chưa?\"",
+        "\"Bao nhiêu con bị trên tổng đàn hả chị?\"",
+        "\"Chị lấy mấy gói?\""
+      ],
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "một con bất thường và cả đàn bất thường là hai chuyện khác nhau.",
+      "slide_lien_quan": 11,
       "cho_duyet": true
     }
   ]
