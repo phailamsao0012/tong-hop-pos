@@ -7,278 +7,437 @@
   "nguon_bai": "benh-lon-L02-L09.md",
   "slide": [
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên thường gọi",
-      "dong": [
-        "E. coli sưng phù đầu, phù đầu, \"heo sưng mắt\", bệnh phù."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "kieu": "tinh-huong",
+      "tieu_de": "Tình huống",
+      "tin_khach": "\"heo mắt sưng\"",
+      "trich_tu": 5,
+      "nguon": [
+        "[dòng 33]",
+        "[dòng 13]",
+        "[dòng 34]"
+      ]
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên quốc tế",
-      "dong": [
-        "Oedema disease (Edema disease), Bowel oedema."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Tác nhân",
-      "dong": [
-        "E. coli sinh độc tố Shiga (Stx2e, thường mang F18); độc tố vào máu làm tổn thương mạch máu gây phù và triệu chứng thần kinh. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Lứa tuổi hay gặp",
-      "dong": [
-        "1–2 tuần sau cai sữa, khoảng 8–20 kg; thường con to, ăn khoẻ nhất bị trước. [Kiến thức chung]. [Sheet Bệnh, dòng 13]: heo tầm 15 kg tiêu chảy, dùng kháng sinh đỡ rồi bị lại, mặt sưng, xù lông, ăn uống bình thường thì khả năng E. coli sưng phù đầu."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Dấu hiệu khách hay mô tả",
-      "con": "lon",
-      "vung": [
+      "kieu": "ten-goi",
+      "tieu_de": "Tên gọi và tác nhân",
+      "khoi": [
         {
-          "ma": "mat",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"heo mắt sưng\" [dòng 33]; \"mặt sưng nổi u, lưng xù lông\" [dòng 13]; \"heo con đi ngoài, sưng mắt, phù nề\" [dòng 34]; con đẹp nhất đàn tự nhiên lăn ra chết."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên thường gọi",
+          "dong": [
+            "E. coli sưng phù đầu, phù đầu, \"heo sưng mắt\", bệnh phù."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
         },
         {
-          "ma": "da",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"heo mắt sưng\" [dòng 33]; \"mặt sưng nổi u, lưng xù lông\" [dòng 13]; \"heo con đi ngoài, sưng mắt, phù nề\" [dòng 34]; con đẹp nhất đàn tự nhiên lăn ra chết."
-        }
-      ],
-      "the": [
-        {
-          "ten": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"heo mắt sưng\" [dòng 33]; \"mặt sưng nổi u, lưng xù lông\" [dòng 13]; \"heo con đi ngoài, sưng mắt, phù nề\" [dòng 34]; con đẹp nhất đàn tự nhiên lăn ra chết."
-        }
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
-      "con": "lon",
-      "vung": [
-        {
-          "ma": "tai",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Mí mắt sưng húp, mặt, trán, gốc tai phù."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "Oedema disease (Edema disease), Bowel oedema."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
         },
         {
-          "ma": "mat",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Mí mắt sưng húp, mặt, trán, gốc tai phù."
-        },
-        {
-          "ma": "chan",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Đi loạng choạng, xiêu vẹo, run, liệt, nằm nghiêng bơi chèo."
-        },
-        {
-          "ma": "tieu-hoa",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Thường không sốt; có con tiêu chảy trước đó vài ngày, có con không."
+          "kieu": "noi-dung",
+          "tieu_de": "Tác nhân",
+          "dong": [
+            "E. coli sinh độc tố Shiga (Stx2e, thường mang F18); độc tố vào máu làm tổn thương mạch máu gây phù và triệu chứng thần kinh."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
         }
       ],
-      "the": [
-        {
-          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Mí mắt sưng húp, mặt, trán, gốc tai phù. Tiếng kêu khàn, đổi giọng (phù thanh quản). Đi loạng choạng, xiêu vẹo, run, liệt, nằm nghiêng bơi chèo. Thường không sốt; có con tiêu chảy trước đó vài ngày, có con không."
-        }
+      "nguon": [
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false
+      "cho_duyet": true
     },
     {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
-      "con": "lon",
-      "vung": [],
-      "the": [
+      "kieu": "cac-phan",
+      "tieu_de": "Lứa tuổi và đường lây",
+      "khoi": [
         {
-          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Chết đột ngột trong 1–2 ngày, đôi khi chưa kịp thấy triệu chứng."
+          "kieu": "noi-dung",
+          "tieu_de": "Lứa tuổi hay gặp",
+          "dong": [
+            "1–2 tuần sau cai sữa, khoảng 8–20 kg; thường con to, ăn khoẻ nhất bị trước..: heo tầm 15 kg tiêu chảy, dùng kháng sinh đỡ rồi bị lại, mặt sưng, xù lông, ăn uống bình thường thì khả năng E. coli sưng phù đầu."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]",
+            "[Sheet Bệnh, dòng 13]"
+          ]
         }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false
+      "nguon": [
+        "[Kiến thức chung]",
+        "[Sheet Bệnh, dòng 13]"
+      ],
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Bệnh tích [Kiến thức chung]",
-      "dong": [
-        "phù keo nhầy dưới da mí mắt, trán; phù thành dạ dày (vùng bờ cong lớn), màng treo ruột kết; hạch ruột sưng; dạ dày thường đầy thức ăn."
+      "kieu": "khach-noi",
+      "tieu_de": "Khách nói, nghĩa là",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Dấu hiệu khách hay mô tả",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "mat",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"heo mắt sưng\"; \"mặt sưng nổi u, lưng xù lông\"; \"heo con đi ngoài, sưng mắt, phù nề\"; con đẹp nhất đàn tự nhiên lăn ra chết."
+            },
+            {
+              "ma": "da",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"heo mắt sưng\"; \"mặt sưng nổi u, lưng xù lông\"; \"heo con đi ngoài, sưng mắt, phù nề\"; con đẹp nhất đàn tự nhiên lăn ra chết."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"heo mắt sưng\"; \"mặt sưng nổi u, lưng xù lông\"; \"heo con đi ngoài, sưng mắt, phù nề\"; con đẹp nhất đàn tự nhiên lăn ra chết."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "goc": 5,
+          "nguon": [
+            "[dòng 33]",
+            "[dòng 13]",
+            "[dòng 34]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[dòng 33]",
+        "[dòng 13]",
+        "[dòng 34]"
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Triệu chứng theo thể",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "tai",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Mí mắt sưng húp, mặt, trán, gốc tai phù."
+            },
+            {
+              "ma": "mat",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Mí mắt sưng húp, mặt, trán, gốc tai phù."
+            },
+            {
+              "ma": "chan",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Đi loạng choạng, xiêu vẹo, run, liệt, nằm nghiêng bơi chèo."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Thường không sốt; có con tiêu chảy trước đó vài ngày, có con không."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Mí mắt sưng húp, mặt, trán, gốc tai phù. Tiếng kêu khàn, đổi giọng (phù thanh quản). Đi loạng choạng, xiêu vẹo, run, liệt, nằm nghiêng bơi chèo. Thường không sốt; có con tiêu chảy trước đó vài ngày, có con không."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "goc": 6,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        },
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "lon",
+          "vung": [],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Chết đột ngột trong 1–2 ngày, đôi khi chưa kịp thấy triệu chứng."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "goc": 7,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bệnh tích và tư liệu",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Bệnh tích",
+          "dong": [
+            "phù keo nhầy dưới da mí mắt, trán; phù thành dạ dày (vùng bờ cong lớn), màng treo ruột kết; hạch ruột sưng; dạ dày thường đầy thức ăn."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 8,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "bang-noi-dung",
+      "kieu": "so-sanh",
       "tieu_de": "Dễ nhầm với",
-      "cot": [
-        "Bệnh",
-        "Điểm khác"
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Dễ nhầm với",
+          "cot": [
+            "Bệnh",
+            "Điểm khác"
+          ],
+          "dong": [
+            [
+              "Liên cầu khuẩn (L08)",
+              "Sốt cao, co giật, viêm khớp; mí mắt không phù rõ"
+            ],
+            [
+              "Ngộ độc muối, thiếu nước",
+              "Cả ô bị, liên quan nguồn nước"
+            ],
+            [
+              "Giả dại",
+              "Nhiều lứa tuổi, heo con chết nhiều, nái sảy thai"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 9
+        }
       ],
-      "dong": [
-        [
-          "Liên cầu khuẩn (L08)",
-          "Sốt cao, co giật, viêm khớp; mí mắt không phù rõ"
-        ],
-        [
-          "Ngộ độc muối, thiếu nước",
-          "Cả ô bị, liên quan nguồn nước"
-        ],
-        [
-          "Giả dại",
-          "Nhiều lứa tuổi, heo con chết nhiều, nái sảy thai"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay [Sheet Bệnh, dòng 33, 34]",
-      "dong": [
-        "Bắt buộc cắt cám, thay bằng rau lang.",
-        "Trưa cho uống vitamin hoặc giải độc gan (Growth); tối cho uống kháng sinh của công ty.",
-        "Kháng sinh bên mình trộn cho ăn 3 hôm khi bệnh kết hợp sang phổi [dòng 34]."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "[Dòng 13] Tiêm Enro 10%, kèm trộn toàn đàn men cao tỏi + GENTADOX.",
-        "[Dòng 33] Sáng tiêm Penstrep + Dexa, 3 ngày liên tục.",
-        "[Dòng 34] E. coli kết hợp phù nề sang phổi: cắt ăn, tiêm kháng sinh phổ rộng đường hô hấp + hạ sốt."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "FLODOXY",
-          "T",
-          "nhãn ghi \"sưng phù đầu, phó thương hàn, tiêu chảy, viêm phổi… trên gia súc\""
-        ],
-        [
-          "GENTADOX",
-          "T",
-          "nhiễm trùng tiêu hoá; dòng 13 tab Bệnh dùng trộn toàn đàn"
-        ],
-        [
-          "GENTADOX MAX",
-          "T",
-          "nhiễm khuẩn tiêu hoá do E. coli"
-        ],
-        [
-          "Men cao tỏi ALLZYME",
-          "H",
-          "ổn định đường ruột toàn đàn"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "Bio-Nano Growth, BOGARU",
-          "H",
-          "hỗ trợ đào thải độc tố, hồi phục"
-        ],
-        [
-          "BENCID 100",
-          "M",
-          "sát trùng chuồng"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "có triệu chứng thần kinh (loạng choạng, co giật, liệt); chết đột ngột từ 2 con; khó thở; khách hỏi thuốc tiêm."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Hướng xử lý",
+      "khoi": [
         {
-          "ma": "SP03",
-          "ten": "FLODOXY (HN)",
-          "vai": "T"
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Bắt buộc cắt cám, thay bằng rau lang.",
+            "Trưa cho uống vitamin hoặc giải độc gan (Growth); tối cho uống kháng sinh của công ty.",
+            "Kháng sinh bên mình trộn cho ăn 3 hôm khi bệnh kết hợp sang phổi."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 10,
+          "nguon": [
+            "[Sheet Bệnh, dòng 33, 34]",
+            "[dòng 34]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 33, 34]",
+        "[dòng 34]"
+      ]
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Phác đồ của bác sĩ công ty",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "Tiêm Enro 10%, kèm trộn toàn đàn men cao tỏi + GENTADOX.",
+            "Sáng tiêm Penstrep + Dexa, 3 ngày liên tục.",
+            "E. coli kết hợp phù nề sang phổi: cắt ăn, tiêm kháng sinh phổ rộng đường hô hấp + hạ sốt."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 11,
+          "nguon": [
+            "[Dòng 13]",
+            "[Dòng 33]",
+            "[Dòng 34]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Dòng 13]",
+        "[Dòng 33]",
+        "[Dòng 34]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Sản phẩm liên quan",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "FLODOXY",
+              "T",
+              "nhãn ghi \"sưng phù đầu, phó thương hàn, tiêu chảy, viêm phổi… trên gia súc\""
+            ],
+            [
+              "GENTADOX",
+              "T",
+              "nhiễm trùng tiêu hoá; dòng 13 tab Bệnh dùng trộn toàn đàn"
+            ],
+            [
+              "GENTADOX MAX",
+              "T",
+              "nhiễm khuẩn tiêu hoá do E. coli"
+            ],
+            [
+              "Men cao tỏi ALLZYME",
+              "H",
+              "ổn định đường ruột toàn đàn"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 12
         },
         {
-          "ma": "SP06",
-          "ten": "MONOCOX",
-          "vai": "T"
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "Bio-Nano Growth, BOGARU",
+              "H",
+              "hỗ trợ đào thải độc tố, hồi phục"
+            ],
+            [
+              "BENCID 100",
+              "M",
+              "sát trùng chuồng"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 13
         },
         {
-          "ma": "SP17",
-          "ten": "Men cao tỏi ALLZYME (ALL ZYM)",
-          "vai": "H"
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP03",
+              "ten": "FLODOXY (HN)",
+              "vai": "T"
+            },
+            {
+              "ma": "SP06",
+              "ten": "MONOCOX",
+              "vai": "T"
+            },
+            {
+              "ma": "SP17",
+              "ten": "Men cao tỏi ALLZYME (ALL ZYM)",
+              "vai": "H"
+            }
+          ],
+          "goc": 15
         }
       ]
     },
     {
+      "kieu": "den-do",
+      "tieu_de": "Khi nào chuyển bác sĩ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "có triệu chứng thần kinh (loạng choạng, co giật, liệt); chết đột ngột từ 2 con; khó thở; khách hỏi thuốc tiêm."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": true,
+          "goc": 14
+        }
+      ],
+      "cho_duyet": true,
+      "anh_trieu_chung": true
+    },
+    {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 16
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "Việc bắt buộc đầu tiên về cho ăn khi nghi sưng phù đầu?",
-      "slide_lien_quan": 10,
+      "slide_lien_quan": 8,
       "cho_duyet": false,
       "lua_chon": [
         "Tăng cám đạm cao.",
@@ -293,7 +452,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Con nào trong ô hay bị trước?",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 3,
       "cho_duyet": true,
       "dap_an_chu": "Con to, ăn khoẻ nhất.",
       "giai_thich": "Con to, ăn khoẻ nhất."
@@ -301,7 +460,7 @@
     {
       "kieu": "dung-sai",
       "de": "Sưng phù đầu luôn sốt cao trên 41 °C.",
-      "slide_lien_quan": 12,
+      "slide_lien_quan": 10,
       "cho_duyet": false,
       "dap_an": [
         1
@@ -311,7 +470,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Mí mắt sưng húp ở heo 15 kg sau cai sữa gợi ý bệnh nào?",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 3,
       "cho_duyet": false,
       "dap_an_chu": "Sưng phù đầu.",
       "giai_thich": "Sưng phù đầu."
@@ -319,7 +478,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Triệu chứng của sưng phù đầu?",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an_chu": "Mí mắt sưng, kêu khàn, đi loạng choạng, chết đột ngột",
       "giai_thich": "Mí mắt sưng, kêu khàn, đi loạng choạng, chết đột ngột; không phải: da nổi dấu hình vuông."
@@ -327,7 +486,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"heo 15 kg tiêu chảy, dùng kháng sinh đỡ rồi bị lại, mặt sưng, xù lông\". Trả lời phù hợp?",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 3,
       "cho_duyet": true,
       "dap_an_chu": "Khả năng E. coli sưng phù đầu; cắt cám cho ăn rau lang, trộn toàn đàn men cao tỏi + GENTADOX; phần thuốc tiêm chuyển bác sĩ.",
       "giai_thich": "Khả năng E. coli sưng phù đầu; cắt cám cho ăn rau lang, trộn toàn đàn men cao tỏi + GENTADOX; phần thuốc tiêm chuyển bác sĩ."
@@ -335,10 +494,11 @@
     {
       "kieu": "tinh-lieu",
       "de": "Ô 30 con × 15 kg dùng FLODOXY 1 g/10–15 kg. Khoảng liều mỗi ngày?",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 3,
       "cho_duyet": false,
       "dap_an_chu": "30–45 g.",
       "giai_thich": "30–45 g."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
