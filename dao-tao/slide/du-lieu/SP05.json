@@ -7,70 +7,241 @@
   "media": {
     "mo_hinh": "../3d/mo-hinh/sp05-oxytetra-50.glb",
     "anh": [
-      {"ten": "Mặt trước", "tep": "../3d/anh-studio/sp05-oxytetra-50-truoc.png", "orbit": "0deg 86deg auto"},
-      {"ten": "Mặt sau", "tep": "../3d/anh-studio/sp05-oxytetra-50-sau.png", "orbit": "180deg 86deg auto"},
-      {"ten": "Góc nghiêng", "tep": "../3d/anh-studio/sp05-oxytetra-50-nghieng.png", "orbit": "-35deg 70deg auto"}
+      {
+        "ten": "Mặt trước",
+        "tep": "../3d/anh-studio/sp05-oxytetra-50-truoc.png",
+        "orbit": "0deg 86deg auto"
+      },
+      {
+        "ten": "Mặt sau",
+        "tep": "../3d/anh-studio/sp05-oxytetra-50-sau.png",
+        "orbit": "180deg 86deg auto"
+      },
+      {
+        "ten": "Góc nghiêng",
+        "tep": "../3d/anh-studio/sp05-oxytetra-50-nghieng.png",
+        "orbit": "-35deg 70deg auto"
+      }
     ]
   },
   "tinh_lieu": {
     "moc_kg": 100,
     "goi_g": 100,
-    "ngay": [3, 5],
+    "ngay": [
+      3,
+      5
+    ],
     "nhom": [
-      {"ten": "Bê, lợn", "gam": [4, 12]},
-      {"ten": "Gia cầm", "gam": [4, 10]}
+      {
+        "ten": "Bê, lợn",
+        "gam": [
+          4,
+          12
+        ]
+      },
+      {
+        "ten": "Gia cầm",
+        "gam": [
+          4,
+          10
+        ]
+      }
     ]
   },
   "slide": [
     {
-      "kieu": "xem-san-pham", "tieu_de": "Quy cách",
-      "dong": ["Hộp 500 g gồm 5 gói 100 g. Thuốc bột uống. Thuốc kê đơn, chỉ dùng trong thú y."]
+      "kieu": "xem-san-pham",
+      "tieu_de": "Quy cách",
+      "dong": [
+        "Hộp 500 g gồm 5 gói 100 g. Thuốc bột uống. Thuốc kê đơn, chỉ dùng trong thú y."
+      ]
     },
     {
-      "kieu": "noi-dung", "tieu_de": "Thành phần",
-      "dong": ["Mỗi gam có 500 mg Oxytetracycline HCl. Oxytetracycline thuộc nhóm tetracycline, kìm khuẩn bằng cách chặn vi khuẩn tổng hợp protein. Phổ rộng, có tác dụng trên Mycoplasma. \"50\" nghĩa là hàm lượng 50%."]
+      "kieu": "noi-dung",
+      "tieu_de": "Thành phần",
+      "dong": [
+        "Mỗi gam có 500 mg Oxytetracycline HCl. Oxytetracycline thuộc nhóm tetracycline, kìm khuẩn bằng cách chặn vi khuẩn tổng hợp protein. Phổ rộng, có tác dụng trên Mycoplasma. \"50\" nghĩa là hàm lượng 50%."
+      ]
     },
     {
-      "kieu": "huong-xu-ly", "tieu_de": "Dùng cho",
-      "dong": ["Theo nhãn: nhiễm trùng hô hấp, tiêu hoá, tiết niệu, dây rốn trên bê, lợn, gia cầm do vi khuẩn nhạy cảm.", "Trong dự án Mycos: thuốc chính cho bài L01.", "Không dùng cho bệnh virus (L10 đến L14), không phải thuốc bổ, không dùng phòng bệnh kéo dài."],
-      "san_pham": [{"ma": "L01", "ten": "Mycos (L01)"}]
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Dùng cho",
+      "dong": [
+        "Theo nhãn: nhiễm trùng hô hấp, tiêu hoá, tiết niệu, dây rốn trên bê, lợn, gia cầm do vi khuẩn nhạy cảm.",
+        "Trong dự án Mycos: thuốc chính cho bài L01.",
+        "Không dùng cho bệnh virus (L10 đến L14), không phải thuốc bổ, không dùng phòng bệnh kéo dài."
+      ],
+      "san_pham": [
+        {
+          "ma": "L01",
+          "ten": "Mycos (L01)"
+        }
+      ]
     },
     {
-      "kieu": "bang-lieu", "tieu_de": "Liều theo nhãn",
+      "kieu": "bang-lieu",
+      "tieu_de": "Liều theo nhãn",
       "phan": [
-        {"ten": "Liều trong bài mẫu", "cot": ["Đối tượng", "Liều hoạt chất theo nhãn", "Đổi ra thuốc bột"],
+        {
+          "ten": "Liều trong bài mẫu",
+          "cot": [
+            "Đối tượng",
+            "Liều hoạt chất theo nhãn",
+            "Đổi ra thuốc bột"
+          ],
           "dong": [
-            ["Bê, lợn", "20 đến 60 mg/kg thể trọng/ngày, chia 2 lần", "4 đến 12 g cho 100 kg/ngày"],
-            ["Gia cầm", "20 đến 50 mg/kg thể trọng/ngày", "4 đến 10 g cho 100 kg/ngày"]
+            [
+              "Bê, lợn",
+              "20 đến 60 mg/kg thể trọng/ngày, chia 2 lần",
+              "4 đến 12 g cho 100 kg/ngày"
+            ],
+            [
+              "Gia cầm",
+              "20 đến 50 mg/kg thể trọng/ngày",
+              "4 đến 10 g cho 100 kg/ngày"
+            ]
           ]
         },
-        {"ten": "Tóm tắt nhãn trong bài sản phẩm", "dong": ["Oxytetracycline HCl 500 mg/g; bê, lợn 20–60 mg/kg/ngày (4–12 g sản phẩm/100 kg), gia cầm 20–50 mg/kg/ngày, 3–5 ngày, chia 2 lần; ngưng thuốc thịt 21 ngày."]}
+        {
+          "ten": "Tóm tắt nhãn trong bài sản phẩm",
+          "dong": [
+            "Oxytetracycline HCl 500 mg/g; bê, lợn 20–60 mg/kg/ngày (4–12 g sản phẩm/100 kg), gia cầm 20–50 mg/kg/ngày, 3–5 ngày, chia 2 lần; ngưng thuốc thịt 21 ngày."
+          ]
+        }
       ]
     },
     {
-      "kieu": "tinh-lieu", "tieu_de": "Máy tính liều theo nhãn",
-      "dong": ["Máy tính: nhập số con và cân nặng trung bình, ra khoảng gam mỗi ngày, số gói 100 g cho cả liệu trình 3 và 5 ngày."]
+      "kieu": "tinh-lieu",
+      "tieu_de": "Máy tính liều theo nhãn",
+      "dong": [
+        "Máy tính: nhập số con và cân nặng trung bình, ra khoảng gam mỗi ngày, số gói 100 g cho cả liệu trình 3 và 5 ngày."
+      ]
     },
     {
-      "kieu": "noi-dung", "tieu_de": "An toàn",
-      "dong": ["Dùng 3 đến 5 ngày. Ngưng 21 ngày trước khi giết thịt.", "Không pha chung với khoáng nhiều canxi, sắt trong cùng một lần uống vì tetracycline bị giữ lại, hấp thu kém; vì vậy cho uống BỔ ĐẬM ĐẶC và CANXI KHOÁNG lệch bữa với thuốc."]
+      "kieu": "noi-dung",
+      "tieu_de": "An toàn",
+      "dong": [
+        "Dùng 3 đến 5 ngày. Ngưng 21 ngày trước khi giết thịt.",
+        "Không pha chung với khoáng nhiều canxi, sắt trong cùng một lần uống vì tetracycline bị giữ lại, hấp thu kém; vì vậy cho uống BỔ ĐẬM ĐẶC và CANXI KHOÁNG lệch bữa với thuốc."
+      ]
     },
     {
-      "kieu": "noi-dung", "tieu_de": "Thời gian điều trị", "cho_duyet": true,
-      "dong": ["nhãn ghi điều trị 3–5 ngày, còn kịch bản Sale Mycos hướng dẫn trộn 7–10 ngày, nghỉ 1 tuần, trộn thêm 7–10 ngày."]
+      "kieu": "noi-dung",
+      "tieu_de": "Thời gian điều trị",
+      "cho_duyet": true,
+      "dong": [
+        "nhãn ghi điều trị 3–5 ngày, còn kịch bản Sale Mycos hướng dẫn trộn 7–10 ngày, nghỉ 1 tuần, trộn thêm 7–10 ngày."
+      ]
     },
     {
-      "kieu": "noi-dung", "tieu_de": "Bán kèm",
-      "dong": ["BỔ ĐẬM ĐẶC (tạo máu), BOGARU hoặc DETOX POWER (sau kháng sinh), BENCID 100 (cắt đường lây)."]
+      "kieu": "noi-dung",
+      "tieu_de": "Bán kèm",
+      "dong": [
+        "BỔ ĐẬM ĐẶC (tạo máu), BOGARU hoặc DETOX POWER (sau kháng sinh), BENCID 100 (cắt đường lây)."
+      ]
     },
     {
-      "kieu": "cac-phan", "tieu_de": "Khách hay hỏi",
+      "kieu": "cac-phan",
+      "tieu_de": "Khách hay hỏi",
       "phan": [
-        {"ten": "Nái chửa dùng được không?", "dong": ["Chuyển bác sĩ."]},
-        {"ten": "Trộn cám hay pha nước?", "dong": ["Cả hai, pha nước thì dùng trong ngày."]},
-        {"ten": "Lợn bỏ ăn thì sao?", "dong": ["Con bỏ ăn không tự uống đủ thuốc, chuyển bác sĩ."]}
+        {
+          "ten": "Nái chửa dùng được không?",
+          "dong": [
+            "Chuyển bác sĩ."
+          ]
+        },
+        {
+          "ten": "Trộn cám hay pha nước?",
+          "dong": [
+            "Cả hai, pha nước thì dùng trong ngày."
+          ]
+        },
+        {
+          "ten": "Lợn bỏ ăn thì sao?",
+          "dong": [
+            "Con bỏ ăn không tự uống đủ thuốc, chuyển bác sĩ."
+          ]
+        }
       ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
     }
   ],
-  "cau_hoi": []
+  "cau_hoi": [
+    {
+      "kieu": "tinh-lieu",
+      "de": "Khách có 20 lợn, mỗi con khoảng 50 kg. Theo nhãn OXYTETRA 50, lượng thuốc mỗi ngày nằm trong khoảng nào?",
+      "slide_lien_quan": 5,
+      "giai_thich": "1.000 kg × 4 đến 12 g cho 100 kg = 40 đến 120 g.",
+      "truong": [
+        "Từ (g/ngày)",
+        "Đến (g/ngày)"
+      ],
+      "dap_an": [
+        40,
+        120
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Chọn số ngày ngưng thuốc.",
+      "slide_lien_quan": 6,
+      "giai_thich": "Ngưng 21 ngày trước khi giết thịt.",
+      "lua_chon": [
+        "7 ngày",
+        "5 ngày",
+        "21 ngày"
+      ],
+      "dap_an": [
+        2
+      ]
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Chọn sản phẩm bán kèm đúng lý do.",
+      "slide_lien_quan": 8,
+      "giai_thich": "BỔ ĐẬM ĐẶC (tạo máu), BOGARU hoặc DETOX POWER (sau kháng sinh), BENCID 100 (cắt đường lây).",
+      "cap": [
+        [
+          "BỔ ĐẬM ĐẶC",
+          "tạo máu"
+        ],
+        [
+          "BOGARU hoặc DETOX POWER",
+          "sau kháng sinh"
+        ],
+        [
+          "BENCID 100",
+          "cắt đường lây"
+        ]
+      ]
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Không dùng cho bệnh virus (L10 đến L14).",
+      "slide_lien_quan": 3,
+      "giai_thich": "Không dùng cho bệnh virus (L10 đến L14), không phải thuốc bổ, không dùng phòng bệnh kéo dài.",
+      "dap_an": [
+        0
+      ]
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Xếp thứ tự việc làm trong ngày.",
+      "slide_lien_quan": 6,
+      "giai_thich": "thuốc sáng, bổ máu trưa",
+      "cap": [
+        [
+          "Việc trước",
+          "thuốc sáng"
+        ],
+        [
+          "Việc sau",
+          "bổ máu trưa"
+        ]
+      ]
+    }
+  ]
 }

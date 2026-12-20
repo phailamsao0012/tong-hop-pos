@@ -17,3 +17,9 @@
 - Dùng ba ảnh studio và GLB có sẵn. Model-viewer 4.0.0 và bộ giải mã Draco chép cục bộ. Nút Xoay 3D mới tải mô hình.
 - SP05 có 9 slide nội dung. Máy tính dùng lượng bột trên 100 kg tại plan 6.2, tính gam/ngày và làm tròn lên số gói nguyên cho mỗi đầu khoảng trong 3 và 5 ngày. Slide thời lượng lệch giữ nguyên nội dung và hiện nhãn vàng.
 - Tiếp theo thêm câu hỏi và lưu kết quả.
+
+## Bước 4 · Câu hỏi và qua bài
+
+- Bộ khung có sáu kiểu câu hỏi. Ghép cặp hỗ trợ kéo thả và chọn bằng bàn phím hoặc cảm ứng. Phản hồi từng câu có giải thích, đường quay lại slide và giữ câu hiện tại khi quay lại phần kiểm tra.
+- Ngân hàng gồm N1 5 câu, L01 7 câu và SP05 5 câu. L01 đổi tập câu khi thử lại. N1 và SP05 đổi thứ tự vì nguồn chỉ có 5 câu hoặc 5 yêu cầu ra câu hỏi. Mục thời lượng đang chờ chốt không chấm điểm.
+- Kết quả qua bài lưu trên trình duyệt từ 4/5. Tiếp theo nối bản đồ và trang xem thử.

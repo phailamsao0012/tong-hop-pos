@@ -190,7 +190,96 @@
         "Một con bất thường và cả đàn bất thường là hai chuyện khác nhau. Luôn hỏi bao nhiêu con bị trên tổng đàn."
       ],
       "cho_duyet": true
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
     }
   ],
-  "cau_hoi": []
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Lợn từ bao nhiêu độ thì coi là sốt?",
+      "slide_lien_quan": 8,
+      "giai_thich": "Từ 40 °C.",
+      "lua_chon": [
+        "38,5 °C",
+        "39,5 °C",
+        "40 °C"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Gà khoẻ uống nước khoảng bao nhiêu so với cám ăn?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Gấp đôi.",
+      "lua_chon": [
+        "Gấp đôi.",
+        "Đều."
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Phân vàng lưu huỳnh, phân máu tươi, phân trắng bết đít gà con gợi ý bài nào?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Đầu đen (G10), cầu trùng (G08), bạch lỵ (G07).",
+      "cap": [
+        [
+          "Phân vàng lưu huỳnh",
+          "Đầu đen (G10)"
+        ],
+        [
+          "Phân máu tươi",
+          "Cầu trùng (G08)"
+        ],
+        [
+          "Phân trắng bết đít gà con",
+          "Bạch lỵ (G07)"
+        ]
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Dấu hiệu khó thở ở lợn?",
+      "slide_lien_quan": 5,
+      "giai_thich": "Thở thể bụng, ngồi như chó, ho.",
+      "lua_chon": [
+        "Thở thể bụng",
+        "Êm",
+        "Ngồi như chó",
+        "Không thấy bụng giật",
+        "Ho"
+      ],
+      "dap_an": [
+        0,
+        2,
+        4
+      ],
+      "nhieu": true,
+      "cho_duyet": true
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách nói \"lợn nhà em cứ làm sao ấy\". Câu hỏi tiếp theo tốt nhất?",
+      "slide_lien_quan": 9,
+      "giai_thich": "Hỏi lần lượt ăn, uống, phân, thở, da lông, và bao nhiêu con bị.",
+      "lua_chon": [
+        "Hỏi lần lượt ăn, uống, phân, thở, da lông, và bao nhiêu con bị.",
+        "Nó bị bệnh gì?"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": true
+    }
+  ]
 }

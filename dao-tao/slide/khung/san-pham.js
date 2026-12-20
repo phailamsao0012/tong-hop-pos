@@ -23,7 +23,7 @@ function anhSanPham(slide, bai) {
   const media = bai.media;
   const image = node('img', { alt: '', width: '2000', height: '2000' });
   const thumb = node('div', { class: 'segmented', role: 'group', 'aria-label': 'Góc xem' });
-  const button3d = node('button', { class: 'button primary', onclick: hien3D }, 'Xoay 3D');
+  const button3d = node('button', { class: 'button primary' }, 'Xoay 3D');
   let viTri = 0;
   let model;
   const views = media.anh.map((goc, i) => node('button', {

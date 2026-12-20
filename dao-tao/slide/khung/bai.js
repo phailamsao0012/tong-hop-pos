@@ -4,6 +4,8 @@ import { slideBenh } from './benh.js';
 
 import { slideSanPham } from './san-pham.js';
 
+import { taoKiemTra } from './cau-hoi.js';
+
 const main = document.querySelector('#ung-dung');
 const ma = new URLSearchParams(location.search).get('bai') || 'N1';
 const loaiHoTro = new Set(['N1', 'L01', 'SP05']);
@@ -16,6 +18,7 @@ const hienSlide = {
 };
 
 function batDau(bai) {
+  const kiemTra = taoKiemTra(bai, den);
   let viTri = Math.max(0, Math.min(bai.slide.length - 1, Number(kho.doc(ma).slide) || 0));
   const phanLoai = node('p', { class: 'category' }, loaiBai[bai.loai], ' · ', bai.phut, ' phút');
   const ten = node('h1', {}, bai.ten);
@@ -36,7 +39,7 @@ function batDau(bai) {
     viTri = muc;
     const slide = bai.slide[viTri];
     tieuDe.textContent = slide.tieu_de;
-    const render = hienSlide[slide.kieu];
+    const render = slide.kieu === 'kiem-tra' ? kiemTra : hienSlide[slide.kieu];
     noiDung.replaceChildren(...[slide.cho_duyet && nhanDuyet(), render?.(slide, bai, den)]
       .flat().filter(Boolean));
     thanh.value = viTri + 1;

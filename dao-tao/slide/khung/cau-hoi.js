@@ -1,0 +1,161 @@
+import { hinhCon } from './benh.js';
+import { kho, nhanDuyet, node } from './ui.js';
+
+function tron(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export function rutCau(nganHang, truoc = []) {
+  const draw = tron(nganHang).slice(0, 5);
+  if (draw.length < 2 || truoc.length !== draw.length) return draw;
+  const cungTap = draw.every(q => truoc.includes(q));
+  const cauKhac = nganHang.find(q => !truoc.includes(q));
+  if (cungTap && cauKhac) return [...draw.slice(0, -1), cauKhac];
+  if (draw.every((q, i) => q === truoc[i])) draw.push(draw.shift());
+  return draw;
+}
+
+const bangNhau = (a, b) => a.length === b.length && a.every(value => b.includes(value));
+
+function chonDapAn(cau) {
+  const choices = cau.kieu === 'dung-sai' ? ['Đúng', 'Sai'] : cau.lua_chon;
+  const inputs = choices.map((text, index) => node('input', {
+    name: 'dap-an', type: cau.nhieu ? 'checkbox' : 'radio', value: index,
+  }));
+  const view = node('fieldset', { class: 'quiz-options' },
+    node('legend', {}, cau.nhieu ? 'Chọn các ý đúng' : 'Chọn một đáp án'),
+    inputs.map((input, i) => node('label', { class: 'quiz-choice' }, input, choices[i])));
+  return {
+    view,
+    answer: () => {
+      const values = inputs.filter(input => input.checked).map(input => Number(input.value));
+      return values.length ? bangNhau(values, cau.dap_an) : null;
+    },
+  };
+}
+
+function ghepCap(cau) {
+  const labels = tron([...new Set(cau.cap.map(pair => pair[1]))]);
+  const rows = cau.cap.map(([from]) => node('select', { 'aria-label': 'Ghép với ' + from },
+    node('option', { value: '' }, 'Chọn để ghép'), labels.map(label => node('option', { value: label }, label))));
+  const tokens = labels.map(label => node('span', {
+    class: 'match-token', draggable: 'true',
+    ondragstart(event) { event.dataTransfer.setData('text/plain', label); },
+  }, label));
+  const table = node('div', { class: 'match-rows' }, cau.cap.map(([from], index) => node('label', {
+    class: 'match-row', ondragover(event) { event.preventDefault(); },
+    ondrop(event) {
+      event.preventDefault();
+      const value = event.dataTransfer.getData('text/plain');
+      if (labels.includes(value)) rows[index].value = value;
+    },
+  }, from, rows[index])));
+  return {
+    view: node('div', { class: 'stack', 'data-giu-phim': '' },
+      node('p', {}, 'Kéo thả hoặc chọn mục tương ứng.'), node('div', { class: 'segmented' }, tokens), table),
+    answer: () => rows.some(row => !row.value) ? null : rows.every((row, index) => row.value === cau.cap[index][1]),
+  };
+}
+
+function bamHinh(cau) {
+  const selected = new Set();
+  return {
+    view: hinhCon(cau.con, (ma, label, chosen) => {
+      if (chosen) selected.add(ma);
+      else selected.delete(ma);
+    }, true),
+    answer: () => selected.size ? bangNhau([...selected], cau.dap_an) : null,
+  };
+}
+
+function nhapSo(cau) {
+  const fields = cau.truong.map(() => node('input', { type: 'number', step: 'any', min: '0', required: '', inputmode: 'decimal' }));
+  return {
+    view: node('div', { class: 'quiz-numbers' }, fields.map((field, index) => node('label', {}, cau.truong[index], field))),
+    answer: () => fields.some(field => !Number.isFinite(field.valueAsNumber))
+      ? null : fields.every((field, index) => field.valueAsNumber === cau.dap_an[index]),
+  };
+}
+
+const kieuCau = {
+  'ghep-cap': ghepCap,
+  'bam-hinh': bamHinh,
+  'tinh-huong': chonDapAn,
+  'tinh-lieu': nhapSo,
+  'tim-loi': chonDapAn,
+  'dung-sai': chonDapAn,
+};
+
+export function taoKiemTra(bai, denSlide) {
+  let attempt;
+  let index;
+  let correct;
+  let grade;
+  const container = node('section', { class: 'quiz', 'aria-label': 'Câu hỏi tương tác' });
+
+  function thuLai() {
+    attempt = rutCau(bai.cau_hoi, attempt);
+    index = 0;
+    correct = 0;
+    grade = null;
+    render();
+  }
+
+  function render() {
+    if (!attempt) {
+      container.replaceChildren(node('p', {}, 'Trả lời đúng ít nhất 4 trên 5 câu để qua bài.'),
+        node('button', { type: 'button', class: 'button primary', onclick: thuLai }, 'Bắt đầu'));
+      return container;
+    }
+
+    if (index === attempt.length) {
+      const passed = correct >= 4;
+      if (passed) kho.ghi(bai.ma, { qua_bai: true });
+      container.replaceChildren(
+        node('h3', { class: passed ? 'feedback-good' : 'feedback-bad', tabindex: '-1', 'data-quiz-focus': '' },
+          passed ? 'Đã qua bài' : 'Chưa qua bài'),
+        node('p', { 'data-ket-qua': correct }, correct + ' / ' + attempt.length + ' câu đúng'),
+        node('div', { class: 'segmented' },
+          node('button', { class: 'button secondary', onclick() { thuLai(); focusPrompt(); } }, 'Làm lại'),
+          node('a', { class: 'button primary', href: './index.html' }, 'Về khoá học')));
+      return container;
+    }
+
+    const question = attempt[index];
+    const head = node('h3', { tabindex: '-1', 'data-quiz-focus': '' }, question.de);
+    const input = kieuCau[question.kieu](question);
+    const errors = node('p', { 'aria-live': 'polite', class: 'feedback-bad' });
+    const form = node('form', { class: 'stack', onsubmit(event) {
+      event.preventDefault();
+      grade = input.answer();
+      if (grade === null) {
+        errors.textContent = 'Chọn hoặc nhập câu trả lời.';
+        return;
+      }
+      correct += Number(grade);
+      render();
+      focusPrompt();
+    } }, input.view, errors, node('button', { class: 'button primary' }, 'Kiểm tra'));
+    const footer = grade === null ? form : node('div', { class: 'stack quiz-feedback' },
+      node('p', { class: grade ? 'feedback-good' : 'feedback-bad', role: 'status' }, grade ? 'Đúng' : 'Chưa đúng'),
+      node('p', {}, question.giai_thich),
+      node('div', { class: 'segmented' },
+        node('button', { class: 'button secondary', onclick: () => denSlide(question.slide_lien_quan - 1) }, 'Xem lại slide này'),
+        node('button', { class: 'button primary', onclick() { index++; grade = null; render(); focusPrompt(); } },
+          index === attempt.length - 1 ? 'Xem kết quả' : 'Câu tiếp')));
+    container.replaceChildren(node('p', { class: 'count' }, 'Câu ' + (index + 1) + ' / ' + attempt.length),
+      question.cho_duyet && nhanDuyet() || node('span', { hidden: '' }), head, footer);
+    return container;
+  }
+
+  function focusPrompt() {
+    container.querySelector('[data-quiz-focus]')?.focus();
+  }
+
+  return render;
+}

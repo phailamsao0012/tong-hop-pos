@@ -308,7 +308,112 @@
         "Thuốc: nhóm tetracycline theo nhãn, ngưng 21 ngày.",
         "Phải làm cả kim tiêm và côn trùng."
       ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
     }
   ],
-  "cau_hoi": []
+  "cau_hoi": [
+    {
+      "kieu": "ghep-cap",
+      "de": "Kéo \"khách nói\" sang \"nghĩa là\".",
+      "slide_lien_quan": 6,
+      "giai_thich": "Thiếu máu, hồng cầu vỡ nhiều, tuần hoàn ngoại vi kém, thể mạn và thể mạn tính.",
+      "cap": [
+        [
+          "\"Heo trắng bệch\", \"da như giấy\"",
+          "Thiếu máu"
+        ],
+        [
+          "\"Vàng da, vàng mắt\", \"nước đái vàng sẫm\"",
+          "Hồng cầu vỡ nhiều"
+        ],
+        [
+          "\"Tím tai\", \"khô rìa tai\"",
+          "Tuần hoàn ngoại vi kém, thể mạn"
+        ],
+        [
+          "\"Ăn mà không lớn\", \"lứa này chậm hơn lứa trước\"",
+          "Thể mạn tính"
+        ]
+      ]
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Bấm 3 vị trí trên con lợn nơi thấy dấu hiệu Mycos mạn tính.",
+      "slide_lien_quan": 5,
+      "giai_thich": "Rìa tai, da, niêm mạc mắt.",
+      "con": "lon",
+      "dap_an": [
+        "tai",
+        "da",
+        "mat"
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách có 20 lợn, mỗi con khoảng 50 kg. Theo nhãn OXYTETRA 50, lượng thuốc mỗi ngày nằm trong khoảng nào?",
+      "slide_lien_quan": 10,
+      "giai_thich": "1.000 kg × 4 đến 12 g cho 100 kg = 40 đến 120 g.",
+      "lua_chon": [
+        "4 đến 12 g.",
+        "40 đến 120 g.",
+        "400 đến 1.200 g."
+      ],
+      "dap_an": [
+        1
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách báo 3 ngày chết 6 con, da xuất huyết, sốt cao cả chuồng. Em làm gì?",
+      "slide_lien_quan": 13,
+      "giai_thich": "Chuyển bác sĩ thú y ngay và khuyên báo thú y địa phương.",
+      "lua_chon": [
+        "Tư vấn OXYTETRA liều cao.",
+        "Chuyển bác sĩ thú y ngay và khuyên báo thú y địa phương.",
+        "Bán thêm bổ máu."
+      ],
+      "dap_an": [
+        1
+      ]
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "\"Dùng xong OXYTETRA 50 thì 7 ngày sau bán thịt được.\"",
+      "slide_lien_quan": 10,
+      "giai_thich": "nhãn ghi 21 ngày.",
+      "dap_an": [
+        1
+      ]
+    },
+    {
+      "kieu": "tim-loi",
+      "de": "Tìm lỗi trong câu thoại. \"Thuốc bên em trị dứt điểm Mycos, sạch mầm bệnh hoàn toàn chị ạ.\"",
+      "slide_lien_quan": 11,
+      "giai_thich": "không xoá được con mang trùng.",
+      "lua_chon": [
+        "\"Thuốc bên em\"",
+        "\"trị dứt điểm Mycos, sạch mầm bệnh hoàn toàn\""
+      ],
+      "dap_an": [
+        1
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vì sao amoxicillin không dùng cho Mycos?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Vì Mycoplasma không có thành tế bào.",
+      "lua_chon": [
+        "Vì đắt.",
+        "Vì Mycoplasma không có thành tế bào.",
+        "Vì lợn không hấp thu."
+      ],
+      "dap_an": [
+        1
+      ]
+    }
+  ]
 }
