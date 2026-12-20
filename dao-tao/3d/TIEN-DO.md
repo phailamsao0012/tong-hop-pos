@@ -104,3 +104,23 @@
 - **Đã xong:**
   - Cập nhật đầy đủ `dao-tao/3d/BAN-GIAO.md`: tổng kết Việc A, Việc Thêm và toàn bộ 9 sản phẩm Đợt 2 (nâng tổng số sản phẩm hoàn thành lên `12/20` sản phẩm có ảnh thật = `14` tệp `.glb` + `42` ảnh studio `2000×2000 px`; giữ nguyên `8/20` sản phẩm chưa có ảnh thật), bảng mặt để trơn, kích thước ước lượng, danh sách ảnh cần chụp bổ sung / chụp lại và tự chấm `K1–K12`.
   - Chạy trọn bộ `check_glbs.cjs` (14/14 PASS), `check_assets.py` (42/42 PASS, `EXIF_remaining=0`), `verify_xem_thu_360.mjs` (`scrollWidth=360px`, `ready 3D=12`) và xác nhận phạm vi 100% trong `dao-tao/3d/`.
+
+## 20/12/2026 — Sửa màu mặt trước hộp OXYTETRA 50
+
+- Đã xác nhận nhánh `codex/3d-san-pham` ở `b82a0999`. Git theo dõi 0 tệp trong `scripts/__pycache__/` và `dao-tao/3d/.gitignore` đã có `__pycache__/` từ `a2c443f4`.
+- Đã cân bằng trắng và độ sáng trên toàn mặt trước lô `KLT: 500g` từ `hop-mat-truoc-lo-500g.jpg`, dùng lại phép nắn và tọa độ cắt cũ. Chạy lại riêng mặt này bằng `step2_extract_flat_labels.py --oxytetra-front-only`.
+
+| Phép đo trên nhãn phẳng | Trước | Sau | Ngưỡng |
+|---|---:|---:|---:|
+| RGB trung vị vùng giấy trắng trên và dưới | (247, 250, 253) / (211, 177, 180) | (245, 246, 248) / (246, 245, 244) | Chênh kênh < 6 |
+| Chênh kênh RGB lớn nhất ở mỗi vùng | 6 / 34 | 3 / 2 | < 6 |
+| Hue dải xanh tiêu đề | 235,75° | 223,93° | Đối chiếu nắp và gói |
+| Lệch hue so với nắp (221,42°) / gói (223,64°) | 14,34° / 12,12° | 2,51° / 0,29° | < 8° cho mỗi ảnh |
+| Độ sáng Y′ trung bình nửa trên / dưới dải tiêu đề | 73,24 / 81,11 | 89,12 / 91,15 | Chênh < 10% |
+| Chênh sáng so với trung bình hai nửa | 10,20% | 2,25% | < 10% |
+
+- Vùng đo theo tỷ lệ ảnh. Giấy trắng trên: x 3,5–17%, y 43,5–49,5%. Giấy trắng dưới: x 1,2–5,5%, y 56,5–69,5%. Dải xanh: x 4–96%, y 25,5–39,5% cho mặt hộp, y 10–85% cho nắp và y 28–39,5% cho gói. Lấy hue HSV trung vị trên các pixel mực xanh sáng tương đương (H 190–280°, S ≥ 0,38, V 145–235 trên thang 255). Đo độ sáng Y′ BT.601 ở hai nửa của dải mặt hộp, tách tại y 32,5%, dùng cùng tập pixel xanh trước và sau (V 55–235).
+
+- Đã xuất và nén lại 2 GLB bằng Blender 5.3.1 và `compress_glbs.js`. Hộp riêng từ 0,816 lên 0,874 MiB (188 tam giác). Bộ hộp + gói từ 1,491 lên 1,550 MiB (11.652 tam giác). Đối chiếu texture trong hai GLB cho thấy chỉ ảnh màu mặt trước hộp đổi. `check_glbs.cjs` đạt 14/14.
+- Đã kết xuất 6 ảnh bằng Cycles Metal ở chế độ nền, giữ thiết lập giảm loá của bộ hộp + gói. Ghép nền bằng `composite_studio_white.py`. Cả 6 ảnh RGB đúng 2.000 × 2.000 px, viền RGB (255, 255, 255). Log Blender và các phép đo lưu trong thư mục làm việc của phiên.
+- Đã chạy `check_assets.py` đạt 42/42 ảnh studio, 25 ảnh gốc có `EXIF_remaining=0`. `verify_xem_thu_360.mjs` đạt ở 360 px, `scrollWidth=360`, 12 mẫu 3D, đủ 3 lựa chọn OXYTETRA và hai nút xoay đúng. Đã kiểm toàn bộ thay đổi thuộc `dao-tao/3d/`.

@@ -29,7 +29,7 @@ Phạm vi (`K9`): 100% tệp thêm/sửa nằm trọn trong `dao-tao/3d/`; tuy�
 | `sp02-gentadox-max` | **GENTADOX MAX** | Chưa xác định *(chưa có ảnh thật)* | Chưa đo *(chưa có ảnh thật)* | — | — | **Chưa làm** — Chờ cấp ảnh chụp thật + thước đo |
 | `sp03-flodoxy` | **FLODOXY** | Hộp giấy `500g` + Gói màng nhôm `100g` | **Hộp: `122 × 166 × 114 mm` *(ước lượng)***<br>**Gói: `118 × 147 × 16 mm` *(ước lượng)*** | `11.652` | **`1,22 MB`** (`1.247,4 KB`) | **Hoàn thành (Đợt 2)** *(Hộp 2/6 mặt thật + 4 trơn; Gói 1/2 mặt thật + 1 trơn)* |
 | `sp04-doxy-tylo` | **DOXY TYLO** | Hộp giấy + Gói nhôm *(mới có mockup AI)* | Chưa đo *(chưa có ảnh thật)* | — | — | **Chưa làm** — Chỉ có mockup AI, chờ ảnh chụp thật |
-| `sp05-oxytetra-50` | **OXYTETRA 50** | **Hộp giấy `500g` (lô `KLT: 500g`) + Gói nhôm `100g`** | **Hộp: `118 × 168 × 113 mm` *(ước lượng)***<br>**Gói: `114 × 150 × 16 mm` *(ước lượng)*** | Bộ: `11.652`<br>*(Hộp: `188` · Gói: `11.464`)* | Bộ: **`1,49 MB`** (`1.527,1 KB`)<br>*(Hộp: **`0,82 MB`** · Gói: **`0,68 MB`**)* | **Hoàn thành (Đã sửa Việc A cùng lô `KLT: 500g` & Việc Thêm `HSV S=115,8`)** |
+| `sp05-oxytetra-50` | **OXYTETRA 50** | **Hộp giấy `500g` (lô `KLT: 500g`) + Gói nhôm `100g`** | **Hộp: `118 × 168 × 113 mm` *(ước lượng)***<br>**Gói: `114 × 150 × 16 mm` *(ước lượng)*** | Bộ: `11.652`<br>*(Hộp: `188` · Gói: `11.464`)* | Bộ: **`1,550 MiB`**<br>*(Hộp: **`0,874 MiB`** · Gói: **`0,676 MiB`**)* | **Hoàn thành** *(hộp cùng lô `KLT: 500g`, đã cân lại màu mặt trước, gói `HSV S=115,8`)* |
 | `sp06-monocox` | **MONOCOX** | Hộp giấy + Gói nhôm *(mới có mockup AI)* | Chưa đo *(chưa có ảnh thật)* | — | — | **Chưa làm** — Chỉ có mockup AI, chờ ảnh chụp thật |
 | `sp07-bogaru` | **BOGARU** | Chai nhựa HDPE tròn trắng `1000ml`, nắp khía trắng | **`Ø88 × 240 mm` (`88 × 240 × 88 mm`) *(ước lượng)*** | `9.320` | **`0,49 MB`** (`504,3 KB`) | **Hoàn thành (Đợt 2)** *(Dán cung trước `140°`; `220°` thân để trơn `#F1F3F4`)* |
 | `sp08-detox-power` | **DETOX POWER** | Túi màng ghép `1Kg` | **`204 × 276 × 58 mm` *(ước lượng)*** | `14.624` | **`0,52 MB`** (`534,2 KB`) | **Hoàn thành (Đợt 2)** *(Mặt trước thật; Mặt sau để trơn `#F5F7F4`)* |
@@ -101,7 +101,7 @@ Phạm vi (`K9`): 100% tệp thêm/sửa nằm trọn trong `dao-tao/3d/`; tuy�
 | **K1** | Chữ trên nhãn phẳng so với ảnh gốc | **ĐẠT** | 100% nhãn phẳng của cả 12 sản phẩm được cắt, nắn phối cảnh / trải trụ quang học trực tiếp từ ảnh chụp thật trong `dao-tao/3d/anh-goc/`; hộp `sp05-oxytetra-50` đã thống nhất 100% cùng một lô in `KLT: 500g`. |
 | **K2** | Dấu vết AI vẽ lại | **ĐẠT** | Không dùng bất kỳ công cụ AI sinh ảnh / vẽ chữ nào; loại bỏ hoàn toàn `mockup-san-pham/` và 4 ảnh AI trong `Ảnh sp/` (`gentadox gói.png`, `glucan.png`, `Goodkill.jpg`, `all ezyme.png`). |
 | **K3** | Tỉ lệ model (lệch kích thước thật `<= 2%`) | **ĐẠT *(tỉ lệ khung ảnh & bbox lệch `0,00% – 0,22% <= 2%`; ghi rõ kích thước mm ước lượng)*** | `check_glbs.cjs` kiểm toàn bộ 14/14 tệp `.glb`: sai số kích thước bounding box `0,00% – 0,22%` (`<= 2%`), mọi kích thước `mm` đều ghi rõ là ước lượng và chờ ảnh thước đo xác nhận tuyệt đối. |
-| **K4** | Dung lượng (`.glb <= 2 MB`, `< 20.000` tam giác) | **ĐẠT** | `check_glbs.cjs` đạt **14/14** tệp `.glb`: dung lượng **`0,245 – 1,491 MB`** (tất cả `<= 2 MB`), số tam giác **`188 – 14.624`** (`< 20.000`), mọi texture `<= 2048 px`. |
+| **K4** | Dung lượng (`.glb <= 2 MB`, `< 20.000` tam giác) | **ĐẠT** | `check_glbs.cjs` đạt **14/14** tệp `.glb`: dung lượng **`0,245 – 1,550 MiB`** (tất cả `<= 2 MB`), số tam giác **`188 – 14.624`** (`< 20.000`), mọi texture `<= 2048 px`. |
 | **K5** | Đọc được khi phóng to trên điện thoại | **ĐẠT** | Nhãn gốc cạnh dài `2048 px` nén WebP `q=88` kèm bộ lọc mipmap `LINEAR_MIPMAP_LINEAR`, cho phép chụm phóng cận cảnh đọc rõ chữ trên hộp, gói, túi và cung trước của chai. |
 | **K6** | Nhãn chai tròn (không lệch chữ, không hở, không lặp) | **ĐẠT** | Cả 3 chai tròn mới có 1 góc (`sp07`, `sp18`, `sp20`) đều trải hình trụ ngược chuẩn tỉ lệ cung và chỉ dán lớp nhãn nổi `0,18 mm` đúng phần nhìn thấy ở mặt trước, phần còn lại quanh chai để trơn đúng màu nhựa chai, không lặp nhãn, không bịa chữ. |
 | **K7** | Trang xem thử (`360 px`, xoay/phóng mượt, nút Mặt trước/sau) | **ĐẠT** | `verify_xem_thu_360.mjs` kiểm trên Chrome headless `360 px`: `viewport=360px`, `scrollWidth=360px`, `horizontalOverflow=false`, đủ 20 thẻ (`12` mẫu 3D sẵn sàng + `8` mẫu chờ ảnh), toàn bộ đường dẫn `.glb` và `.png` hợp lệ 100%. |
@@ -110,3 +110,15 @@ Phạm vi (`K9`): 100% tệp thêm/sửa nằm trọn trong `dao-tao/3d/`; tuy�
 | **K10** | Chỗ mờ / loá (đưa vào danh sách chụp lại, không vẽ đè) | **ĐẠT** | Vùng loá đèn cột số chỉ tiêu Mặt sau `sp15-canxi-khoang`, rìa xiên hộp `sp05`/`sp03` và rìa cong 3 chai tròn đều giữ nguyên trung thực 100% không vẽ đè và liệt kê đầy đủ tại Mục 3. |
 | **K11** | Bề mặt PBR chuẩn Bước 2A | **ĐẠT** | Đúng độ nhám hộp giấy, túi/gói màng ghép, nhựa HDPE có đường gân khuôn, nắp có khía thật và lớp nhãn nổi `0,18 mm`; gói `sp05-oxytetra-50-goi` đạt `HSV S(S>40) = 115,80` (`>= 110`, lệch `3,60%` so với nhãn phẳng). |
 | **K12** | Ánh sáng chuẩn studio & web | **ĐẠT** | Quản lý màu Cycles `Standard`, đèn lệch góc chống vệt phản xạ trắng lên mặt in, vùng trắng nhãn sáng sạch không cháy (`clip255 = 0,00%`), đồng bộ `<model-viewer>` `environment-image="neutral"` & `tone-mapping="neutral"`. |
+
+## 6. Nghiệm thu sửa màu OXYTETRA 50 (20/12/2026)
+
+| Tiêu chí đề bài | Kết quả sau sửa |
+|---|---|
+| Giấy trắng chênh kênh RGB dưới 6 | Đạt. Hai vùng đo chênh 3 và 2 mức. |
+| Mực xanh sáng lệch hue dưới 8° so với mỗi mẫu | Đạt. Lệch 2,51° so với nắp và 0,29° so với gói. |
+| Hai nửa dải tiêu đề chênh độ sáng dưới 10% | Đạt. Chênh 2,25%. |
+| Hai tệp GLB và sáu ảnh studio | Đạt. GLB 0,874 MiB và 1,550 MiB, tổng 14/14 GLB qua kiểm. 6 ảnh 2.000 × 2.000 px nền trắng, tổng 42/42 ảnh studio qua kiểm. Trang xem thử qua kiểm ở 360 px. |
+| Cache Python và phạm vi Git | Đạt. Cache đã được gỡ khỏi Git và được bỏ qua từ `a2c443f4`. Mọi thay đổi nằm trong `dao-tao/3d/`. |
+
+Số đo trước và sau cùng vùng lấy mẫu nằm trong `TIEN-DO.md`. Ảnh cần chụp bổ sung và kích thước còn ước lượng được liệt kê ở mục 3.

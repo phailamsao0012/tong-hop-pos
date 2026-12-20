@@ -80,6 +80,59 @@ def warp_coons_patch(img_rgb: np.ndarray, top_pts, right_pts, bottom_pts, left_p
     return cv2.remap(img_rgb, map_x, map_y, interpolation=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE)
 
 
+def extract_oxytetra_front(photo: np.ndarray) -> np.ndarray:
+    # Front photographed from the same KLT 500g print batch as the top and left faces.
+    def paper_mask(rgb):
+        lum = rgb.mean(axis=2)
+        return (
+            (lum > 162.0)
+            & (lum < 252.0)
+            & ((rgb[:, :, 0] - rgb[:, :, 1]) < 38.0)
+            & ((rgb[:, :, 2] - rgb[:, :, 0]) < 25.0)
+            & (np.ptp(rgb, axis=2) < 42.0)
+        )
+
+    front = warp_quad(photo, [(3574.0, 1983.0), (5028.0, 2000.0), (4926.5, 3926.0), (3594.5, 3828.0)], 1438, 2048)
+    front = flatten_paper_illumination(front, target_white=(245.0, 247.0, 250.0), white_mask_fn=paper_mask, poly_order=2)
+    return gentle_optical_sharpen(front, amount=0.22, sigma=0.85)
+
+
+def balance_oxytetra_front(front: np.ndarray) -> np.ndarray:
+    # Interpolate the photographed white reference down the face to remove the
+    # vertical light falloff. Apply the same tonal correction across each row.
+    rows = np.linspace(0, 1, front.shape[0], dtype=np.float32)
+    reference_rows = [0, .23, .36, .46, .51, .55, .59, .62, .65, .71, .83, 1]
+    paper_rgb = np.array([
+        (245, 248, 252), (246, 247, 249), (244, 246, 248), (247, 250, 252),
+        (250, 253, 255), (247, 242, 251), (227, 205, 215), (211, 182, 189),
+        (205, 172, 178), (203, 169, 176), (198, 164, 175), (188, 155, 170),
+    ])
+    paper = np.column_stack([np.interp(rows, reference_rows, channel) for channel in paper_rgb.T])[:, None, :]
+    rgb = front.astype(np.float32)
+    target_white = 246.0
+    # Keep a monotonic highlight shoulder above paper white to retain bright detail.
+    balanced = np.where(
+        rgb <= paper,
+        rgb * target_white / paper,
+        target_white + (rgb - paper) * (255.0 - target_white) / np.maximum(255.0 - paper, 1.0),
+    )
+
+    # Restore green in the blue-to-green balance, with a stronger correction
+    # near the base. Neutral colors are unchanged by this channel mix.
+    green_mix = np.interp(rows, [0, .13, .22, .42, .58, .75, 1], [.02, .04, .21, .21, .22, .34, .34])
+    balanced[:, :, 1] += green_mix[:, None] * (balanced[:, :, 2] - balanced[:, :, 1])
+    midtone_offset = np.interp(rows, [0, .19, .26, .29, .37, .43, 1], [0, 0, 6, 6, -5, 0, 0])
+    midtone_weight = balanced * (255.0 - balanced) / (127.5 ** 2)
+    balanced += midtone_offset[:, None, None] * midtone_weight
+    return np.clip(np.rint(balanced), 0, 255).astype(np.uint8)
+
+
+if sys.argv[1:] == ['--oxytetra-front-only']:
+    front = extract_oxytetra_front(load_rgb('sp05-oxytetra-50/hop-mat-truoc-lo-500g.jpg'))
+    save_png(balance_oxytetra_front(front), os.path.join(nhan_phang, 'sp05-oxytetra-50/truoc.png'))
+    sys.exit(0)
+
+
 # ==============================================================================
 # 1. sp01-gentadox — GENTADOX (Hop giay 500g)
 # ==============================================================================
@@ -131,27 +184,9 @@ oxy_combo = load_rgb('sp05-oxytetra-50/hop-mat-truoc-lo-500g.jpg')
 oxy_34 = load_rgb('sp05-oxytetra-50/hop-nghieng-34-oxytera.jpg')
 oxy_goi_src = load_rgb('sp05-oxytetra-50/goi-100g-mat-truoc.jpg')
 
-# Extract front face from hop-mat-truoc-lo-500g.jpg (combo.JPG) so Front, Top, and Left all come from
-# the EXACT SAME print batch ("nhiễm trùng huyết, tiêu chảy, rù toi, KLT: 500g") as oxytera.JPG!
-def oxy_combo_paper_mask(im_f):
-    lum_f = im_f.mean(axis=2)
-    return (
-        (lum_f > 162.0)
-        & (lum_f < 252.0)
-        & ((im_f[:, :, 0] - im_f[:, :, 1]) < 38.0)
-        & ((im_f[:, :, 2] - im_f[:, :, 0]) < 25.0)
-        & ((im_f.max(axis=2) - im_f.min(axis=2)) < 42.0)
-    )
-
-o_truoc = warp_quad(oxy_combo, [(3574.0, 1983.0), (5028.0, 2000.0), (4926.5, 3926.0), (3594.5, 3828.0)], 1438, 2048)
-o_truoc = flatten_paper_illumination(
-    o_truoc,
-    target_white=(245.0, 247.0, 250.0),
-    white_mask_fn=oxy_combo_paper_mask,
-    poly_order=2,
-)
-o_truoc = gentle_optical_sharpen(o_truoc, amount=0.22, sigma=0.85)
-save_png(o_truoc, os.path.join(nhan_phang, 'sp05-oxytetra-50/truoc.png'))
+# Retain the old front calibration as the reference for the existing lid extraction.
+o_truoc = extract_oxytetra_front(oxy_combo)
+save_png(balance_oxytetra_front(o_truoc), os.path.join(nhan_phang, 'sp05-oxytetra-50/truoc.png'))
 
 # Top lid from oxy_34: tighten left & top edges so zero white side edge or pink backdrop enters!
 o_tren_raw = warp_quad(oxy_34, [(1812, 756), (3296, 378), (4324, 1022), (2576, 1444)], 2048, 1961)
