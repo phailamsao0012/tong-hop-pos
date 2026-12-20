@@ -7,183 +7,291 @@
   "nguon_bai": "nen-N1-N4-va-K01-K04.md",
   "slide": [
     {
-      "kieu": "noi-dung",
+      "kieu": "cac-phan",
       "tieu_de": "Dấu hiệu khách hay mô tả",
-      "dong": [
-        "\"heo còi cọc, hen đẹc, ăn ít, dần chết\" [Sheet Bệnh, dòng 28]; \"heo teo lườn mà vẫn ăn khoẻ\" [dòng 45]; \"lợn cắn đuôi, cắn tai nhau\"; \"gà đẻ ít\" [dòng 39]."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dấu hiệu khách hay mô tả",
+          "dong": [
+            "\"heo còi cọc, hen đẹc, ăn ít, dần chết\"; \"heo teo lườn mà vẫn ăn khoẻ\"; \"lợn cắn đuôi, cắn tai nhau\"; \"gà đẻ ít\"."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 1,
+          "nguon": [
+            "[Sheet Bệnh, dòng 28]",
+            "[dòng 45]",
+            "[dòng 39]"
+          ]
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
+      "nguon": [
+        "[Sheet Bệnh, dòng 28]",
+        "[dòng 45]",
+        "[dòng 39]"
+      ],
       "anh_trieu_chung": true
     },
     {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Tìm nguyên nhân theo 5 nhóm [Kiến thức chung]",
-      "cot": [
-        "Nhóm",
-        "Hỏi gì",
-        "Gợi ý"
+      "kieu": "cac-phan",
+      "tieu_de": "Tìm nguyên nhân theo 5 nhóm",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Tìm nguyên nhân theo 5 nhóm",
+          "cot": [
+            "Nhóm",
+            "Hỏi gì",
+            "Gợi ý"
+          ],
+          "dong": [
+            [
+              "Bệnh nền",
+              "Có ho, tiêu chảy kéo dài, da nhợt vàng không?",
+              "Suyễn (L05), circo (L11), Mycos (L01), cầu trùng (G08)"
+            ],
+            [
+              "Ký sinh trùng",
+              "Đã tẩy giun chưa?",
+              "Tab Bệnh dòng 45 dạy hỏi \"tẩy giun chưa\""
+            ],
+            [
+              "Thức ăn",
+              "Loại cám, có đổi cám đột ngột, cám có mốc không (K01)?",
+              "Thiếu đạm, thiếu khoáng, độc tố"
+            ],
+            [
+              "Nước",
+              "Đủ núm uống, nước có sạch không?",
+              "Thiếu nước là ăn ít ngay"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Tìm nguyên nhân theo 5 nhóm",
+          "cot": [
+            "Nhóm",
+            "Hỏi gì",
+            "Gợi ý"
+          ],
+          "dong": [
+            [
+              "Chuồng",
+              "Mật độ, nóng, khí amoniac, ánh sáng?",
+              "Lợn cắn nhau thường do chật, nóng, thiếu khoáng, thiếu muối, buồn chán"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
       ],
-      "dong": [
-        [
-          "Bệnh nền",
-          "Có ho, tiêu chảy kéo dài, da nhợt vàng không?",
-          "Suyễn (L05), circo (L11), Mycos (L01), cầu trùng (G08)"
-        ],
-        [
-          "Ký sinh trùng",
-          "Đã tẩy giun chưa?",
-          "Tab Bệnh dòng 45 dạy hỏi \"tẩy giun chưa\""
-        ],
-        [
-          "Thức ăn",
-          "Loại cám, có đổi cám đột ngột, cám có mốc không (K01)?",
-          "Thiếu đạm, thiếu khoáng, độc tố"
-        ],
-        [
-          "Nước",
-          "Đủ núm uống, nước có sạch không?",
-          "Thiếu nước là ăn ít ngay"
-        ]
+      "nguon": [
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "cho_duyet": true
     },
     {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Tìm nguyên nhân theo 5 nhóm [Kiến thức chung]",
-      "cot": [
-        "Nhóm",
-        "Hỏi gì",
-        "Gợi ý"
+      "kieu": "cac-phan",
+      "tieu_de": "Lợn cắn nhau",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Lợn cắn nhau",
+          "dong": [
+            "tách con bị cắn và con hay cắn; giảm mật độ; thêm chỗ ăn uống; treo xích, khúc gỗ cho lợn gặm; soát lại khoáng, muối trong khẩu phần; xử lý vết thương để tránh viêm khớp, liên cầu (L08, L09)."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
       ],
-      "dong": [
-        [
-          "Chuồng",
-          "Mật độ, nóng, khí amoniac, ánh sáng?",
-          "Lợn cắn nhau thường do chật, nóng, thiếu khoáng, thiếu muối, buồn chán"
-        ]
+      "nguon": [
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Lợn cắn nhau [Kiến thức chung]",
-      "dong": [
-        "tách con bị cắn và con hay cắn; giảm mật độ; thêm chỗ ăn uống; treo xích, khúc gỗ cho lợn gặm; soát lại khoáng, muối trong khẩu phần; xử lý vết thương để tránh viêm khớp, liên cầu (L08, L09)."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
+      "kieu": "cac-phan",
       "tieu_de": "Hướng dẫn trong sheet (có thuốc tiêm, chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "[Dòng 28] Heo còi cọc: tiêm B Complex + Canxi B12 1 cc/10 kg thể trọng, 5 ngày liên tục; trộn cho ăn Growth và men tỏi hằng ngày.",
-        "[Dòng 45] Heo teo lườn ăn khoẻ: hỏi tẩy giun chưa; tiêm B complex + Canxi B12 mỗi ngày 1 mũi, 3 ngày; \"bắt buộc dùng Growth bên mình mới hiệu quả\".",
-        "[Dòng 39] Gà đẻ ít do stress, đổi môi trường, thiếu dinh dưỡng: dùng men cao tỏi, khi đổi thời tiết dùng thêm Nanoshield."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng dẫn trong sheet (có thuốc tiêm, chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "Heo còi cọc: tiêm B Complex + Canxi B12 1 cc/10 kg thể trọng, 5 ngày liên tục; trộn cho ăn Growth và men tỏi hằng ngày.",
+            "Heo teo lườn ăn khoẻ: hỏi tẩy giun chưa; tiêm B complex + Canxi B12 mỗi ngày 1 mũi, 3 ngày; \"bắt buộc dùng Growth bên mình mới hiệu quả\".",
+            "Gà đẻ ít do stress, đổi môi trường, thiếu dinh dưỡng: dùng men cao tỏi, khi đổi thời tiết dùng thêm Nanoshield."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 5,
+          "nguon": [
+            "[Dòng 28]",
+            "[Dòng 45]",
+            "[Dòng 39]"
+          ]
+        }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[Dòng 28]",
+        "[Dòng 45]",
+        "[Dòng 39]"
+      ],
+      "cho_duyet": true
     },
     {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan [Sheet SP]",
-      "cot": [
-        "Sản phẩm",
-        "Dùng khi",
-        "Liều theo nhãn"
+      "kieu": "cac-phan",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Dùng khi",
+            "Liều theo nhãn"
+          ],
+          "dong": [
+            [
+              "Bio-Nano Growth",
+              "Còi, kém hấp thu, hồi phục sau bệnh; gà đẻ",
+              "1 ml/15–20 kg thể trọng"
+            ],
+            [
+              "BỔ ĐẬM ĐẶC",
+              "Heo nhợt, thiếu máu, sau Mycos, tai xanh; nái",
+              "Heo con 2–3 g/kg thức ăn 7–10 ngày; heo thịt 2 g/kg thức ăn 5–7 ngày; nái 5–8 g/con/ngày 7–12 ngày"
+            ],
+            [
+              "NUTRIMAX",
+              "Vỗ béo giai đoạn cuối",
+              "Heo 1 g/kg thức ăn; gà 80–100 g/1.000 gà, 3 tuần trước xuất bán"
+            ],
+            [
+              "CANXI KHOÁNG",
+              "Yếu chân, nái quanh đẻ, gà đẻ vỏ mỏng",
+              "Gia súc 100 g/100–250 kg thức ăn; gia cầm 100 g/50–100 kg thức ăn"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6,
+          "nguon": [
+            "[Sheet SP]"
+          ]
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Dùng khi",
+            "Liều theo nhãn"
+          ],
+          "dong": [
+            [
+              "Men cao tỏi ALLZYME",
+              "Ổn định đường ruột",
+              "Heo thịt, nái 100 g/50 kg thức ăn; heo con 100 g/20 kg; gà 100 g/40 kg"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 7,
+          "nguon": [
+            "[Sheet SP]"
+          ]
+        }
       ],
-      "dong": [
-        [
-          "Bio-Nano Growth",
-          "Còi, kém hấp thu, hồi phục sau bệnh; gà đẻ",
-          "1 ml/15–20 kg thể trọng"
-        ],
-        [
-          "BỔ ĐẬM ĐẶC",
-          "Heo nhợt, thiếu máu, sau Mycos, tai xanh; nái",
-          "Heo con 2–3 g/kg thức ăn 7–10 ngày; heo thịt 2 g/kg thức ăn 5–7 ngày; nái 5–8 g/con/ngày 7–12 ngày"
-        ],
-        [
-          "NUTRIMAX",
-          "Vỗ béo giai đoạn cuối",
-          "Heo 1 g/kg thức ăn; gà 80–100 g/1.000 gà, 3 tuần trước xuất bán"
-        ],
-        [
-          "CANXI KHOÁNG",
-          "Yếu chân, nái quanh đẻ, gà đẻ vỏ mỏng",
-          "Gia súc 100 g/100–250 kg thức ăn; gia cầm 100 g/50–100 kg thức ăn"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[Sheet SP]"
+      ]
     },
     {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan [Sheet SP]",
-      "cot": [
-        "Sản phẩm",
-        "Dùng khi",
-        "Liều theo nhãn"
-      ],
-      "dong": [
-        [
-          "Men cao tỏi ALLZYME",
-          "Ổn định đường ruột",
-          "Heo thịt, nái 100 g/50 kg thức ăn; heo con 100 g/20 kg; gà 100 g/40 kg"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
+      "kieu": "den-do",
       "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "còi kèm ho, tiêu chảy, da vàng nhợt; nhiều con còi cùng lúc sau cai sữa (nghi circo); khách hỏi thuốc tiêm."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "còi kèm ho, tiêu chảy, da vàng nhợt; nhiều con còi cùng lúc sau cai sữa (nghi circo); khách hỏi thuốc tiêm."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": true,
+          "goc": 8
+        }
       ],
       "cho_duyet": true,
-      "chuyen_bac_si": true,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "huong-xu-ly",
       "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "khoi": [
         {
-          "ma": "SP12",
-          "ten": "BỔ ĐẬM ĐẶC",
-          "vai": null
-        },
-        {
-          "ma": "SP15",
-          "ten": "CANXI KHOÁNG",
-          "vai": null
-        },
-        {
-          "ma": "SP10",
-          "ten": "NUTRIMAX (NUTRI MAX)",
-          "vai": null
-        },
-        {
-          "ma": "SP11",
-          "ten": "Bio-Nano Growth (Amino S)",
-          "vai": null
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP12",
+              "ten": "BỔ ĐẬM ĐẶC",
+              "vai": null
+            },
+            {
+              "ma": "SP15",
+              "ten": "CANXI KHOÁNG",
+              "vai": null
+            },
+            {
+              "ma": "SP10",
+              "ten": "NUTRIMAX (NUTRI MAX)",
+              "vai": null
+            },
+            {
+              "ma": "SP11",
+              "ten": "Bio-Nano Growth (Amino S)",
+              "vai": null
+            }
+          ],
+          "goc": 9
         }
       ]
     },
     {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 10
+        }
+      ]
     }
   ],
   "cau_hoi": [
@@ -198,7 +306,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Nguyên nhân lợn cắn nhau?",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 2,
       "cho_duyet": true,
       "dap_an_chu": "Chật, nóng, thiếu khoáng, thiếu muối, buồn chán.",
       "giai_thich": "Chật, nóng, thiếu khoáng, thiếu muối, buồn chán."
@@ -206,7 +314,7 @@
     {
       "kieu": "tinh-lieu",
       "de": "Ô heo thịt ăn 40 kg cám/ngày, BỔ ĐẬM ĐẶC theo nhãn.",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an_chu": "80 g/ngày.",
       "giai_thich": "80 g/ngày."
@@ -214,7 +322,7 @@
     {
       "kieu": "tinh-lieu",
       "de": "20 heo × 50 kg, Bio-Nano Growth theo nhãn.",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an_chu": "50–67 ml/ngày.",
       "giai_thich": "50–67 ml/ngày."
@@ -222,10 +330,11 @@
     {
       "kieu": "tinh-huong",
       "de": "Sản phẩm nào dành cho vỗ béo 3–4 tuần trước xuất bán?",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an_chu": "NUTRIMAX.",
       "giai_thich": "NUTRIMAX."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
