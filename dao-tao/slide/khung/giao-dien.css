@@ -129,3 +129,41 @@ input, select { width: 100%; min-width: 0; padding: .55rem .65rem; min-height: 2
 @media (max-width: 30rem) {
   .match-row { grid-template-columns: 1fr; }
 }
+.masthead-label { color: #e9f4e6; }
+.course { padding-block: clamp(1.5rem, 4vw, 3.25rem); }
+.course-intro { min-height: 12.5rem; padding: clamp(1.2rem, 5vw, 3.2rem); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.3rem; border-radius: 1.5rem; background: linear-gradient(125deg, #173f2d, #1d6340); color: white; }
+.course-intro h1 { margin-block-end: .55rem; font-size: clamp(2.15rem, 7vw, 4.6rem); }
+.course-intro p { color: #eff8ed; }
+.course-progress { padding: .85rem 1.1rem; min-width: 10rem; border: 1px solid #75a583; border-radius: .9rem; background: #143c2b; }
+.course-progress strong { font-size: 1.5rem; }
+.course-progress p { display: inline; }
+.course-progress progress { display: block; width: 100%; margin-block-start: .55rem; }
+.course-progress progress::-webkit-progress-value { background: var(--lime); }
+.course-progress progress::-moz-progress-bar { background: var(--lime); }
+.course-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-block: 1rem; }
+.course-card { display: flex; flex-direction: column; background: white; border: 1px solid var(--line); border-radius: 1.15rem; overflow: hidden; box-shadow: 0 .35rem 1.2rem #223c250b; }
+.course-art { display: grid; place-items: center; height: 11rem; background: #edf4e8; }
+.course-card[data-bai="L01"] .course-art { background: #faeef1; }
+.course-card[data-bai="SP05"] .course-art { background: #fff; }
+.course-art > img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
+.course-art figure { width: 92%; height: 100%; display: flex; justify-content: center; align-items: center; position: relative; padding-bottom: 1.55rem; }
+.course-art figure img { min-width: 0; width: min(48%, 12rem); height: auto; }
+.course-card[data-bai="L01"] figure img { width: min(85%, 16rem); }
+.course-art figcaption { position: absolute; bottom: .45rem; }
+.course-card-body { flex: 1; display: grid; justify-items: start; align-content: start; gap: .55rem; padding: 1rem 1.15rem 1.2rem; }
+.course-card-body h2 { font-size: 1.55rem; }
+.course-card-body h2 a { color: var(--ink); text-decoration: none; }
+.course-card-body h2 a:hover { text-decoration: underline; }
+.card-meta { font-weight: 650; color: var(--muted); }
+.card-action { font-weight: 700; min-height: 2.75rem; display: inline-flex; align-items: center; }
+.relationship { padding: clamp(1.15rem, 4vw, 2rem); background: white; border: 1px solid var(--line); border-radius: 1.15rem; }
+.relationship h2 { font-size: 1.6rem; margin-bottom: .9rem; }
+.map-row { display: flex; align-items: center; gap: .9rem 1.5rem; flex-wrap: wrap; }
+.map-buttons { align-items: center; }
+.map-arrow { color: var(--muted); font-size: 1.3rem; }
+.map-detail { min-width: 0; }
+@media (max-width: 46rem) {
+  .course-cards { grid-template-columns: 1fr; }
+  .course-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+  .course-art { height: 100%; min-height: 8.25rem; }
+}

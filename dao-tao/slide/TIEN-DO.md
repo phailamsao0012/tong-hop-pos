@@ -23,3 +23,9 @@
 - Bộ khung có sáu kiểu câu hỏi. Ghép cặp hỗ trợ kéo thả và chọn bằng bàn phím hoặc cảm ứng. Phản hồi từng câu có giải thích, đường quay lại slide và giữ câu hiện tại khi quay lại phần kiểm tra.
 - Ngân hàng gồm N1 5 câu, L01 7 câu và SP05 5 câu. L01 đổi tập câu khi thử lại. N1 và SP05 đổi thứ tự vì nguồn chỉ có 5 câu hoặc 5 yêu cầu ra câu hỏi. Mục thời lượng đang chờ chốt không chấm điểm.
 - Kết quả qua bài lưu trên trình duyệt từ 4/5. Tiếp theo nối bản đồ và trang xem thử.
+
+## Bước 5 · Bản đồ và trang xem thử
+
+- Thêm trang vào 3 bài, đọc tên và thời lượng từ JSON. Trang hiện số bài đã qua và nút học tiếp từ bộ nhớ trình duyệt.
+- Bản đồ chọn Mycos để mở OXYTETRA 50 và chọn OXYTETRA 50 để mở Mycos. Liên kết cùng chiều xuất hiện trong nội dung hai bài.
+- Tiếp theo kiểm trình duyệt ở 360 px và máy tính, đối chiếu chữ với nguồn, lập bàn giao.
