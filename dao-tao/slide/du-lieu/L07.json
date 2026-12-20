@@ -7,230 +7,343 @@
   "nguon_bai": "benh-lon-L02-L09.md",
   "slide": [
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên thường gọi",
-      "dong": [
-        "tụ huyết trùng, toi lợn, tụ trùng."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên quốc tế",
-      "dong": [
-        "Pneumonic pasteurellosis; Swine pasteurellosis."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Tác nhân",
-      "dong": [
-        "vi khuẩn Pasteurella multocida; thường là kẻ kế phát sau suyễn, tai xanh, stress. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Lứa tuổi hay gặp",
-      "dong": [
-        "heo choai, heo thịt 3–6 tháng; hay gặp lúc giao mùa, nóng ẩm, mưa nhiều. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
-      "con": "lon",
-      "vung": [
+      "kieu": "ten-goi",
+      "tieu_de": "Tên gọi và tác nhân",
+      "khoi": [
         {
-          "ma": "tai",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Thể cấp: sốt 41–42 °C, bỏ ăn, thở nhanh và khó, ho; hầu, cổ sưng phù, thở khò khè; da bụng, ngực, tai có mảng đỏ tím; có thể chết trong 1–3 ngày."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên thường gọi",
+          "dong": [
+            "tụ huyết trùng, toi lợn, tụ trùng."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
         },
         {
-          "ma": "da",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Thể cấp: sốt 41–42 °C, bỏ ăn, thở nhanh và khó, ho; hầu, cổ sưng phù, thở khò khè; da bụng, ngực, tai có mảng đỏ tím; có thể chết trong 1–3 ngày."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "Pneumonic pasteurellosis; Swine pasteurellosis."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
         },
         {
-          "ma": "ho-hap",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Thể cấp: sốt 41–42 °C, bỏ ăn, thở nhanh và khó, ho; hầu, cổ sưng phù, thở khò khè; da bụng, ngực, tai có mảng đỏ tím; có thể chết trong 1–3 ngày."
-        },
-        {
-          "ma": "ho-hap",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Thể mạn: ho kéo dài, gầy, đôi khi sưng khớp."
-        },
-        {
-          "ma": "chan",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Thể mạn: ho kéo dài, gầy, đôi khi sưng khớp."
+          "kieu": "noi-dung",
+          "tieu_de": "Tác nhân",
+          "dong": [
+            "vi khuẩn Pasteurella multocida; thường là kẻ kế phát sau suyễn, tai xanh, stress."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
         }
       ],
-      "the": [
-        {
-          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Thể cấp: sốt 41–42 °C, bỏ ăn, thở nhanh và khó, ho; hầu, cổ sưng phù, thở khò khè; da bụng, ngực, tai có mảng đỏ tím; có thể chết trong 1–3 ngày. Thể mạn: ho kéo dài, gầy, đôi khi sưng khớp."
-        }
+      "nguon": [
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Bệnh tích [Kiến thức chung]",
-      "dong": [
-        "phổi viêm gan hoá, xen vùng đỏ và xám; màng phổi, màng tim có tơ huyết; phù keo vùng hầu; hạch sưng tụ máu."
+      "kieu": "cac-phan",
+      "tieu_de": "Lứa tuổi và đường lây",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Lứa tuổi hay gặp",
+          "dong": [
+            "heo choai, heo thịt 3–6 tháng; hay gặp lúc giao mùa, nóng ẩm, mưa nhiều."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Triệu chứng theo thể",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "tai",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Thể cấp: sốt 41–42 °C, bỏ ăn, thở nhanh và khó, ho; hầu, cổ sưng phù, thở khò khè; da bụng, ngực, tai có mảng đỏ tím; có thể chết trong 1–3 ngày."
+            },
+            {
+              "ma": "da",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Thể cấp: sốt 41–42 °C, bỏ ăn, thở nhanh và khó, ho; hầu, cổ sưng phù, thở khò khè; da bụng, ngực, tai có mảng đỏ tím; có thể chết trong 1–3 ngày."
+            },
+            {
+              "ma": "ho-hap",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Thể cấp: sốt 41–42 °C, bỏ ăn, thở nhanh và khó, ho; hầu, cổ sưng phù, thở khò khè; da bụng, ngực, tai có mảng đỏ tím; có thể chết trong 1–3 ngày."
+            },
+            {
+              "ma": "ho-hap",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Thể mạn: ho kéo dài, gầy, đôi khi sưng khớp."
+            },
+            {
+              "ma": "chan",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Thể mạn: ho kéo dài, gầy, đôi khi sưng khớp."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Thể cấp: sốt 41–42 °C, bỏ ăn, thở nhanh và khó, ho; hầu, cổ sưng phù, thở khò khè; da bụng, ngực, tai có mảng đỏ tím; có thể chết trong 1–3 ngày. Thể mạn: ho kéo dài, gầy, đôi khi sưng khớp."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "goc": 5,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bệnh tích và tư liệu",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Bệnh tích",
+          "dong": [
+            "phổi viêm gan hoá, xen vùng đỏ và xám; màng phổi, màng tim có tơ huyết; phù keo vùng hầu; hạch sưng tụ máu."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 6,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "so-sanh",
       "tieu_de": "Dễ nhầm với",
-      "dong": [
-        "APP (L06); đóng dấu lợn (L15, dấu đỏ hình vuông, hình thoi trên da); dịch tả lợn (L13); dịch tả Châu Phi (L12)."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dễ nhầm với",
+          "dong": [
+            "APP (L06); đóng dấu lợn (L15, dấu đỏ hình vuông, hình thoi trên da); dịch tả lợn (L13); dịch tả Châu Phi (L12)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 7
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "tách con bệnh, giữ chuồng khô thoáng, sát trùng; kháng sinh trộn theo nhãn cho đàn; điện giải, vitamin C chống stress; nhắc lịch vắc xin tụ huyết trùng (xem tab VACINE CHO LỢN). [Kiến thức chung + nhãn]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "dùng chung các dòng hô hấp 43, 48 ở bài L05; tab Bệnh chưa có dòng riêng cho tụ huyết trùng lợn, chờ sếp bổ sung."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "FLODOXY",
-          "T",
-          "nhãn có \"tụ huyết trùng\", viêm phổi, nhiễm trùng huyết"
-        ],
-        [
-          "GENTADOX MAX",
-          "T",
-          "nhãn ghi Pasteurella"
-        ],
-        [
-          "GENTADOX, OXYTETRA 50, DOXY TYLO",
-          "T",
-          "nhiễm trùng hô hấp"
-        ],
-        [
-          "GLUCO K C",
-          "H",
-          "giải nhiệt, giảm stress"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "BENCID 100",
-          "M",
-          "nhãn ghi tụ huyết trùng trong danh sách mầm bệnh"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "sưng hầu khó thở; sốt cao tím da; chết nhanh."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Hướng xử lý",
+      "khoi": [
         {
-          "ma": "SP04",
-          "ten": "DOXY TYLO",
-          "vai": "T"
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "tách con bệnh, giữ chuồng khô thoáng, sát trùng; kháng sinh trộn theo nhãn cho đàn; điện giải, vitamin C chống stress; nhắc lịch vắc xin tụ huyết trùng (xem tab VACINE CHO LỢN)."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 8,
+          "nguon": [
+            "[Kiến thức chung + nhãn]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung + nhãn]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Phác đồ của bác sĩ công ty",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "dùng chung các dòng hô hấp 43, 48 ở bài L05; tab Bệnh chưa có dòng riêng cho tụ huyết trùng lợn, chờ sếp bổ sung."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 9
+        }
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Sản phẩm liên quan",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "FLODOXY",
+              "T",
+              "nhãn có \"tụ huyết trùng\", viêm phổi, nhiễm trùng huyết"
+            ],
+            [
+              "GENTADOX MAX",
+              "T",
+              "nhãn ghi Pasteurella"
+            ],
+            [
+              "GENTADOX, OXYTETRA 50, DOXY TYLO",
+              "T",
+              "nhiễm trùng hô hấp"
+            ],
+            [
+              "GLUCO K C",
+              "H",
+              "giải nhiệt, giảm stress"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 10
         },
         {
-          "ma": "SP03",
-          "ten": "FLODOXY (HN)",
-          "vai": "T"
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "BENCID 100",
+              "M",
+              "nhãn ghi tụ huyết trùng trong danh sách mầm bệnh"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 11
         },
         {
-          "ma": "SP01",
-          "ten": "GENTADOX",
-          "vai": "T"
-        },
-        {
-          "ma": "SP02",
-          "ten": "GENTADOX MAX",
-          "vai": "T"
-        },
-        {
-          "ma": "SP13",
-          "ten": "GLUCAN IMMUNO",
-          "vai": "H"
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP04",
+              "ten": "DOXY TYLO",
+              "vai": "T"
+            },
+            {
+              "ma": "SP03",
+              "ten": "FLODOXY (HN)",
+              "vai": "T"
+            },
+            {
+              "ma": "SP01",
+              "ten": "GENTADOX",
+              "vai": "T"
+            },
+            {
+              "ma": "SP02",
+              "ten": "GENTADOX MAX",
+              "vai": "T"
+            },
+            {
+              "ma": "SP13",
+              "ten": "GLUCAN IMMUNO",
+              "vai": "H"
+            }
+          ],
+          "goc": 13
         }
       ]
     },
     {
+      "kieu": "den-do",
+      "tieu_de": "Khi nào chuyển bác sĩ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "sưng hầu khó thở; sốt cao tím da; chết nhanh."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 12
+        }
+      ],
+      "anh_trieu_chung": true
+    },
+    {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 14
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "Dấu hiệu đặc trưng thể cấp?",
-      "slide_lien_quan": 5,
+      "slide_lien_quan": 3,
       "cho_duyet": false,
       "dap_an_chu": "Sưng phù vùng hầu, cổ, thở khò khè.",
       "giai_thich": "Sưng phù vùng hầu, cổ, thở khò khè."
@@ -238,7 +351,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Tác nhân? *",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "Pasteurella multocida.",
       "giai_thich": "Pasteurella multocida."
@@ -246,7 +359,7 @@
     {
       "kieu": "dung-sai",
       "de": "Tụ huyết trùng thường kế phát sau suyễn, tai xanh hoặc stress.",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an": [
         0
@@ -256,7 +369,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Sản phẩm có ghi tụ huyết trùng hoặc Pasteurella trên nhãn?",
-      "slide_lien_quan": 10,
+      "slide_lien_quan": 8,
       "cho_duyet": false,
       "dap_an_chu": "FLODOXY, GENTADOX MAX, BENCID 100 (sát trùng).",
       "giai_thich": "FLODOXY, GENTADOX MAX, BENCID 100 (sát trùng)."
@@ -285,7 +398,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Mùa hay gặp?",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 2,
       "cho_duyet": true,
       "dap_an_chu": "Giao mùa, nóng ẩm, mưa nhiều.",
       "giai_thich": "Giao mùa, nóng ẩm, mưa nhiều."
@@ -293,10 +406,11 @@
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"heo 50 kg sốt cao, cổ sưng, thở khò khè\". Việc đúng?",
-      "slide_lien_quan": 5,
+      "slide_lien_quan": 3,
       "cho_duyet": false,
       "dap_an_chu": "Chuyển bác sĩ thú y ngay; nhắc tách đàn, sát trùng.",
       "giai_thich": "Chuyển bác sĩ thú y ngay; nhắc tách đàn, sát trùng."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
