@@ -99,3 +99,8 @@
 
 - Đã cập nhật SP01 SP02 SP03 SP04 SP06 SP07 SP08 SP09 SP10.
 - PASS 9 bài, 166 lượt slide 1280/1440 px, 8 bài đủ 5 câu kiểm 3/5 và 4/5, 15 ca liều, 0 lỗi console/mạng ngoài
+
+## Đợt 2 · Lô 8
+
+- Đã cập nhật SP11 SP12 SP13 SP14 SP15 SP16 SP17 SP18 SP19 SP20.
+- PASS 10 bài, 180 lượt slide 1280/1440 px, 9 bài đủ 5 câu kiểm 3/5 và 4/5, 6 ca liều, 0 lỗi console/mạng ngoài
