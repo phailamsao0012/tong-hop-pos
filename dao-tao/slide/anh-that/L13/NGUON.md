@@ -1,0 +1,3 @@
+- `L13-7.jpg` · Commons không ghi tên tác giả · Public domain (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Classical_swine_fever_kidneys.jpg)
+- `L13-8.jpg` · Izvora · CC0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:CSF_Smiadovo.jpg) · [Giấy phép](http://creativecommons.org/publicdomain/zero/1.0/deed.en)
+- `L13-9.jpg` · Izvora · CC0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:CSF_Smiadovo_2.JPG) · [Giấy phép](http://creativecommons.org/publicdomain/zero/1.0/deed.en)

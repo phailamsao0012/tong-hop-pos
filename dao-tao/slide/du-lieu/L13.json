@@ -1,0 +1,283 @@
+{
+  "ma": "L13",
+  "ten": "Dịch tả lợn cổ điển",
+  "loai": "benh",
+  "nhom_mau": "mau",
+  "phut": 10,
+  "nguon_bai": "benh-lon-L10-L16.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên thường gọi",
+      "dong": [
+        "dịch tả lợn, tả lợn, tả heo."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên quốc tế",
+      "dong": [
+        "Classical Swine Fever (CSF); Hog cholera."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tác nhân",
+      "dong": [
+        "virus CSFV (giống Pestivirus, họ Flaviviridae). [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Lứa tuổi hay gặp",
+      "dong": [
+        "mọi lứa tuổi; nặng ở heo chưa tiêm phòng hoặc tiêm sai lịch. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
+      "con": "lon",
+      "vung": [
+        {
+          "ma": "mat",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Mắt viêm, dử dính mí."
+        },
+        {
+          "ma": "tieu-hoa",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Táo bón trước, tiêu chảy sau, phân vàng xám, thối."
+        },
+        {
+          "ma": "tai",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Da tai, bụng, bẹn có xuất huyết lấm tấm như muỗi đốt, rồi thành mảng tím."
+        },
+        {
+          "ma": "da",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Da tai, bụng, bẹn có xuất huyết lấm tấm như muỗi đốt, rồi thành mảng tím."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Sốt cao 41–42 °C kéo dài, bỏ ăn, nằm chồng đống, run. Mắt viêm, dử dính mí. Táo bón trước, tiêu chảy sau, phân vàng xám, thối. Da tai, bụng, bẹn có xuất huyết lấm tấm như muỗi đốt, rồi thành mảng tím."
+        }
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
+      "con": "lon",
+      "vung": [
+        {
+          "ma": "chan",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Đi siêu vẹo, liệt chân sau, co giật."
+        },
+        {
+          "ma": "sinh-san",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Nái sảy thai, thai khô; heo con sinh ra run bẩm sinh."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Đi siêu vẹo, liệt chân sau, co giật. Nái sảy thai, thai khô; heo con sinh ra run bẩm sinh."
+        }
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Bệnh tích [Kiến thức chung]",
+      "dong": [
+        "thận xuất huyết lấm tấm như trứng gà tây; lách nhồi huyết hình răng cưa ở rìa; hạch đỏ sẫm vân đá hoa; loét hình cúc áo ở van hồi manh tràng; xuất huyết bàng quang, thanh quản."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "L13-7.jpg",
+          "dau_hieu": "Thận xuất huyết điểm",
+          "nguon": "Commons không ghi tên tác giả · https://commons.wikimedia.org/wiki/File:Classical_swine_fever_kidneys.jpg",
+          "giay_phep": "Public domain",
+          "duyet": false,
+          "benh_tich": true
+        }
+      ]
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dễ nhầm với",
+      "dong": [
+        "dịch tả lợn Châu Phi (L12, lách to đen hơn nhiều); phó thương hàn (L04); tai xanh (L10); đóng dấu (L15)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "L13-8.jpg",
+          "dau_hieu": "Ca bệnh ở Bulgaria",
+          "nguon": "Izvora · https://commons.wikimedia.org/wiki/File:CSF_Smiadovo.jpg",
+          "giay_phep": "CC0",
+          "duyet": false,
+          "benh_tich": false
+        },
+        {
+          "tep": "L13-9.jpg",
+          "dau_hieu": "Ca bệnh ở Bulgaria",
+          "nguon": "Izvora · https://commons.wikimedia.org/wiki/File:CSF_Smiadovo_2.JPG",
+          "giay_phep": "CC0",
+          "duyet": false,
+          "benh_tich": false
+        }
+      ]
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hướng xử lý tư vấn được ngay",
+      "dong": [
+        "[Sheet Bệnh, dòng 18] tăng cường sát trùng chuồng trại, cách ly heo lạ, tăng đề kháng để ngừa lây lan; nên tiêm vắc xin từ ban đầu (lịch ở tab VACINE CHO LỢN). Nghi bệnh thì báo thú y địa phương."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "dong": [
+        "như bài L12 (BENCID 100 vai trò M; GLUCAN IMMUNO, GLUCO K C vai trò H). Không sản phẩm nào vai trò T."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+      "dong": [
+        "luôn chuyển khi sốt cao kéo dài kèm xuất huyết da, chết nhiều."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "SP18",
+          "ten": "BENCID 100 (BIO-NANO CLEAN)",
+          "vai": "M"
+        },
+        {
+          "ma": "SP13",
+          "ten": "GLUCAN IMMUNO",
+          "vai": "H"
+        },
+        {
+          "ma": "SP14",
+          "ten": "GLUCO K C",
+          "vai": "H"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Tên quốc tế?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "Classical Swine Fever (CSF), còn gọi Hog cholera.",
+      "giai_thich": "Classical Swine Fever (CSF), còn gọi Hog cholera."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Thứ tự rối loạn tiêu hoá điển hình?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Táo bón trước, tiêu chảy sau.",
+      "giai_thich": "Táo bón trước, tiêu chảy sau."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Biện pháp phòng chính theo tài liệu công ty?",
+      "slide_lien_quan": 10,
+      "cho_duyet": false,
+      "dap_an_chu": "Tiêm vắc xin từ ban đầu.",
+      "giai_thich": "Tiêm vắc xin từ ban đầu."
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép cặp",
+      "slide_lien_quan": 1,
+      "cho_duyet": false,
+      "cap": [
+        [
+          "Lách nhồi huyết răng cưa + loét cúc áo",
+          "dịch tả cổ điển"
+        ],
+        [
+          "lách rất to đen mủn",
+          "dịch tả Châu Phi."
+        ]
+      ],
+      "giai_thich": "Lách nhồi huyết răng cưa + loét cúc áo ↔ dịch tả cổ điển; lách rất to đen mủn ↔ dịch tả Châu Phi."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Nhìn bằng mắt là phân biệt chắc chắn được dịch tả cổ điển với dịch tả Châu Phi.",
+      "slide_lien_quan": 8,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai, phải xét nghiệm."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Dấu hiệu ngoài da và mắt?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Xuất huyết lấm tấm như muỗi đốt, dử dính mí.",
+      "giai_thich": "Xuất huyết lấm tấm như muỗi đốt, dử dính mí."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách hỏi mua kháng sinh trị dịch tả. Trả lời đúng?",
+      "slide_lien_quan": 1,
+      "cho_duyet": false,
+      "dap_an_chu": "Kháng sinh không chữa virus; tư vấn sát trùng, cách ly, vắc xin cho đàn chưa bệnh, báo thú y.",
+      "giai_thich": "Kháng sinh không chữa virus; tư vấn sát trùng, cách ly, vắc xin cho đàn chưa bệnh, báo thú y."
+    }
+  ]
+}
