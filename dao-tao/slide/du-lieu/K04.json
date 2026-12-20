@@ -1,0 +1,249 @@
+{
+  "ma": "K04",
+  "ten": "An toàn sinh học: sát trùng, ruồi, đệm lót, mùi chuồng",
+  "loai": "khong",
+  "nhom_mau": "khong",
+  "phut": 10,
+  "nguon_bai": "nen-N1-N4-va-K01-K04.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên quốc tế",
+      "dong": [
+        "Biosecurity."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Ý chính",
+      "dong": [
+        "thuốc chỉ xử lý con đang bệnh. An toàn sinh học chặn mầm bệnh trước khi vào chuồng và giảm lượng mầm bệnh trong chuồng. Với bệnh virus, đây cùng với vắc xin là cách duy nhất."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Ba vòng bảo vệ [Kiến thức chung]",
+      "dong": [
+        "Ngoài vào: hạn chế người lạ, xe, thương lái; hố sát trùng ở cổng; cách ly con mới nhập; không dùng chung dụng cụ.",
+        "Trong trại: đi từ khu con nhỏ, khoẻ đến khu con lớn, ốm; cùng vào cùng ra; để trống chuồng sau mỗi lứa.",
+        "Trong chuồng: dọn phân, giữ nền khô, diệt ruồi chuột, nước sạch."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Quy trình sát trùng đúng [Kiến thức chung]",
+      "dong": [
+        "dọn sạch chất hữu cơ, rửa bằng nước và xà phòng, để khô, rồi mới phun sát trùng, để khô lại. Phun lên phân và bụi thì thuốc mất tác dụng."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Trong sheet",
+      "dong": [
+        "[Sheet Bệnh, dòng 5] Mua sát trùng về phun, 2 ngày phun 1 lần, vào 9–10 giờ.",
+        "[Phác đồ gà] BIO NANO CLEAN 20 ml pha 10 lít nước; phun định kỳ 1 tuần 2–3 lần; xới trấu, rắc vôi rồi phủ trấu mới hoặc thêm men rắc chuồng khi nền ẩm.",
+        "[Lịch gà] Phun sát khuẩn trong trại từ 21 ngày tuổi, phun được lên gà."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Bảng pha BENCID 100 (BIO-NANO CLEAN) cho 10 lít nước [Sheet SP]",
+      "cot": [
+        "Mục đích",
+        "Lượng thuốc",
+        "Cách dùng"
+      ],
+      "dong": [
+        [
+          "Chuồng trại, không có dịch",
+          "20–25 ml",
+          "5–7 ngày 1 lần"
+        ],
+        [
+          "Chuồng trại, có dịch",
+          "33–40 ml",
+          "Ngày 1–2 lần, 3–5 ngày hoặc tới khi hết dịch"
+        ],
+        [
+          "Xe vận chuyển, lò ấp",
+          "20 ml",
+          "Phun đều"
+        ],
+        [
+          "Khử trùng trứng",
+          "10 ml",
+          ""
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Bảng pha BENCID 100 (BIO-NANO CLEAN) cho 10 lít nước [Sheet SP]",
+      "cot": [
+        "Mục đích",
+        "Lượng thuốc",
+        "Cách dùng"
+      ],
+      "dong": [
+        [
+          "Khử trùng nước",
+          "5 ml",
+          ""
+        ],
+        [
+          "Xác chết, phân, hố sát trùng",
+          "70 ml",
+          "Phun ướt đều"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Ruồi, mùi, đệm lót [Sheet SP]",
+      "cot": [
+        "Sản phẩm",
+        "Việc",
+        "Liều theo nhãn",
+        "Lưu ý"
+      ],
+      "dong": [
+        [
+          "GOOD KILL",
+          "Diệt ruồi",
+          "Dùng trực tiếp, 8,8 ml (8 lần nhấn) cho 1 m²",
+          "Không dùng nơi nuôi tằm, ong; không xịt vào nguồn nước có cá, nước ăn"
+        ],
+        [
+          "SUPER BIO-100",
+          "Xử lý chất thải, giảm mùi, đệm lót",
+          "Rắc 1 kg/250 m² chuồng, 1 tháng 1–2 lần",
+          "Không cho ăn uống; không trộn hoá chất; không rắc cùng lúc với phun sát trùng"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Vì sao mùi và ruồi là chuyện bệnh [Kiến thức chung]",
+      "dong": [
+        "khí amoniac làm tổn thương niêm mạc đường thở, mở đường cho suyễn lợn (L05) và CRD gà (G01). Ruồi mang mầm bệnh từ phân, xác chết sang máng ăn."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Điều không được nói",
+      "dong": [
+        "nhãn BENCID 100 ghi \"diệt được tất cả các loài virus\"; nhân viên không cam kết phun sát trùng là chặn được dịch (đã nằm trong danh sách chờ sếp sửa, plan.md mục 9)."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Chờ sếp chốt",
+      "dong": [
+        "số lần phun khi không có dịch (sheet ghi 2 ngày 1 lần và 1 tuần 2–3 lần, nhãn ghi 5–7 ngày 1 lần); khoảng cách giữa phun sát trùng và rắc SUPER BIO-100."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "SP18",
+          "ten": "BENCID 100 (BIO-NANO CLEAN)",
+          "vai": null
+        },
+        {
+          "ma": "SP19",
+          "ten": "SUPER BIO-100",
+          "vai": null
+        },
+        {
+          "ma": "SP20",
+          "ten": "GOOD KILL",
+          "vai": null
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Thứ tự sát trùng đúng?",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an_chu": "Dọn sạch, rửa, để khô, phun sát trùng, để khô.",
+      "giai_thich": "Dọn sạch, rửa, để khô, phun sát trùng, để khô."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Bình 20 lít, không có dịch, BENCID 100 theo nhãn.",
+      "slide_lien_quan": 6,
+      "cho_duyet": false,
+      "dap_an_chu": "40–50 ml.",
+      "giai_thich": "40–50 ml."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Bình 20 lít, đang có dịch.",
+      "slide_lien_quan": 6,
+      "cho_duyet": false,
+      "dap_an_chu": "66–80 ml.",
+      "giai_thich": "66–80 ml."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Rắc SUPER BIO-100 cùng lúc với phun sát trùng cho tiện.",
+      "slide_lien_quan": 8,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai, thuốc sát trùng diệt luôn vi sinh có lợi."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Chuồng 500 m², SUPER BIO-100 mỗi lần rắc?",
+      "slide_lien_quan": 8,
+      "cho_duyet": false,
+      "dap_an_chu": "2 kg.",
+      "giai_thich": "2 kg."
+    }
+  ]
+}
