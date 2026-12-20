@@ -1,0 +1,185 @@
+{
+  "ma": "SP15",
+  "ten": "CANXI KHOÁNG",
+  "loai": "san-pham",
+  "nhom_mau": "san-pham",
+  "phut": 6,
+  "nguon_bai": "san-pham.md",
+  "media": {
+    "mo_hinh": "../3d/mo-hinh/sp15-canxi-khoang.glb",
+    "anh": [
+      {
+        "ten": "Mặt trước",
+        "tep": "../3d/anh-studio/sp15-canxi-khoang-truoc.png",
+        "orbit": "0deg 86deg auto"
+      },
+      {
+        "ten": "Mặt sau",
+        "tep": "../3d/anh-studio/sp15-canxi-khoang-sau.png",
+        "orbit": "180deg 86deg auto"
+      },
+      {
+        "ten": "Góc nghiêng",
+        "tep": "../3d/anh-studio/sp15-canxi-khoang-nghieng.png",
+        "orbit": "-35deg 70deg auto"
+      }
+    ]
+  },
+  "slide": [
+    {
+      "kieu": "xem-san-pham",
+      "tieu_de": "Ảnh sản phẩm",
+      "dong": []
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Quy cách",
+          "Gói 1 kg, bột"
+        ],
+        [
+          "Chỉ tiêu",
+          "Vitamin A 14.000 UI/kg; D3 14.000 UI/kg; E 2.000 mg/kg; C 10 mg/kg; B1 50 mg/kg; P 180–300 mg/kg; Ca 500–2.000 mg/kg. Nguyên liệu có dicalcium phosphate, kẽm gluconate, MgSO4, CuSO4, FeSO4"
+        ],
+        [
+          "Công dụng",
+          "Chống yếu chân, bại liệt; kích thích tiết sữa, lên giống; tăng sản lượng trứng, vỏ trứng dày; tăng sản lượng sữa ở bò, lợn nái; trơn lông, hồng da"
+        ],
+        [
+          "Liều",
+          "Pha nước 1 g/2 lít. Gia súc: 100 g/100–250 kg thức ăn. Gia cầm: 100 g/50–100 kg thức ăn"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Khác",
+          "TCCS 11:2025/HN; không kháng sinh, hormon"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khi nào tư vấn",
+      "dong": [
+        "nái trước và sau đẻ; heo choai lớn nhanh yếu chân; gà đẻ vỏ trứng mỏng, trứng non; gà con yếu chân."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dùng trong bài",
+      "dong": [
+        "L09 (phân biệt yếu chân do thiếu khoáng với viêm khớp), L15, L16; K03."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Chờ sếp chốt [Kiến thức chung]",
+      "dong": [
+        "hàm lượng Ca 500–2.000 mg/kg và P 180–300 mg/kg là rất thấp so với nhu cầu (cám heo cần khoảng 6–9 g Ca mỗi kg); cần sếp xác nhận con số trên nhãn và cách nói với khách cho đúng mức."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "L16",
+          "ten": "Viêm vú, viêm tử cung, mất sữa sau đẻ (MMA)",
+          "vai": "H"
+        },
+        {
+          "ma": "K03",
+          "ten": "Còi cọc, chậm lớn, lợn cắn nhau: dinh dưỡng và chuồng trại",
+          "vai": null
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Liều trộn cho gia cầm?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "100 g/50–100 kg thức ăn.",
+      "giai_thich": "100 g/50–100 kg thức ăn."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Đối tượng nên tư vấn?",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an_chu": "Nái quanh đẻ, gà đẻ vỏ trứng mỏng, heo yếu chân.",
+      "giai_thich": "Nái quanh đẻ, gà đẻ vỏ trứng mỏng, heo yếu chân."
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép cặp",
+      "slide_lien_quan": 1,
+      "cho_duyet": false,
+      "cap": [
+        [
+          "Yếu chân, không sốt, khớp không nóng",
+          "nghĩ thiếu khoáng"
+        ],
+        [
+          "khớp sưng nóng đau, sốt",
+          "viêm khớp, chuyển bác sĩ."
+        ]
+      ],
+      "giai_thich": "Yếu chân, không sốt, khớp không nóng ↔ nghĩ thiếu khoáng; khớp sưng nóng đau, sốt ↔ viêm khớp, chuyển bác sĩ."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Cần ngưng trước giết mổ.",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai."
+    },
+    {
+      "kieu": "tinh-lieu",
+      "de": "Gà ăn 200 kg cám/ngày.",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "200–400 g.",
+      "giai_thich": "200–400 g."
+    }
+  ]
+}
