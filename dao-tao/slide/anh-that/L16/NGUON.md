@@ -1,0 +1,2 @@
+- `L16-12.jpg` · w:zh:User:Dingar · Public domain (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Lactation_Sow.JPG)
+- `L16-13.jpg` · Alisha Vargas from Reno, NV, US · CC BY 2.0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Piglets_Nursing_in_a_Farrowing_Crate.jpg) · [Giấy phép](https://creativecommons.org/licenses/by/2.0)
