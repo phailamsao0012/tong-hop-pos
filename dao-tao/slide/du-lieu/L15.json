@@ -1,0 +1,306 @@
+{
+  "ma": "L15",
+  "ten": "Bệnh ngoài da: đóng dấu, ghẻ, đậu, viêm da",
+  "loai": "benh",
+  "nhom_mau": "mau",
+  "phut": 10,
+  "nguon_bai": "benh-lon-L10-L16.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Bệnh ngoài da: đóng dấu, ghẻ, đậu, viêm da",
+      "dong": [
+        "Bài này gom các tình huống \"nổi ban, nổi mẩn, nổi hạt\" mà khách hỏi nhiều, để nhân viên phân loại đúng trước khi tư vấn."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Bảng phân loại nhanh",
+      "cot": [
+        "Khách tả",
+        "Nghĩ tới",
+        "Tên quốc tế, tác nhân",
+        "Điểm nhận biết [Kiến thức chung]"
+      ],
+      "dong": [
+        [
+          "Dấu đỏ hình vuông, hình thoi nổi gờ, sốt cao",
+          "Đóng dấu lợn",
+          "Swine erysipelas, vi khuẩn Erysipelothrix rhusiopathiae",
+          "Heo 3–12 tháng, sốt 41–42 °C, ấn vào dấu thì nhạt màu; thể mạn sưng khớp, viêm van tim"
+        ],
+        [
+          "Ngứa, cọ gãi, da dày đóng vảy ở tai, cổ, nách",
+          "Ghẻ",
+          "Sarcoptic mange, cái ghẻ Sarcoptes scabiei var. suis",
+          "Không sốt, lây cả đàn, vảy nâu trong vành tai"
+        ],
+        [
+          "Nổi hạt, cục đỏ rồi thành mụn, đóng vảy tròn",
+          "Đậu lợn",
+          "Swinepox, virus Swinepox",
+          "Heo con, liên quan rận, muỗi; tự khỏi sau 2–3 tuần"
+        ],
+        [
+          "Da nhờn, đen, hôi ở heo con",
+          "Viêm da tiết dịch",
+          "Exudative epidermitis (Greasy pig), Staphylococcus hyicus",
+          "Heo theo mẹ, không ngứa, mất nước"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Bảng phân loại nhanh",
+      "cot": [
+        "Khách tả",
+        "Nghĩ tới",
+        "Tên quốc tế, tác nhân",
+        "Điểm nhận biết [Kiến thức chung]"
+      ],
+      "dong": [
+        [
+          "Mẩn đỏ sau phun thuốc muỗi hoặc mùa muỗi",
+          "Muỗi đốt, dị ứng",
+          "Insect bite, contact dermatitis",
+          "Vẫn ăn khoẻ, không sốt"
+        ],
+        [
+          "Ban đỏ tím + ủ rũ, sốt",
+          "Bệnh virus (L10–L13), circo (L11)",
+          "",
+          "Chuyển bác sĩ"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Dấu hiệu khách hay mô tả và câu trả lời trong tài liệu công ty",
+      "con": "lon",
+      "vung": [
+        {
+          "ma": "da",
+          "the": "Dấu hiệu khách hay mô tả và câu trả lời trong tài liệu công ty",
+          "mo_ta": "[Dòng 42] Viêm da mẩn đỏ do muỗi hoặc vừa phun thuốc muỗi: bôi thuốc đỏ lên da."
+        },
+        {
+          "ma": "da",
+          "the": "Dấu hiệu khách hay mô tả và câu trả lời trong tài liệu công ty",
+          "mo_ta": "[Dòng 55] Lợn bị đậu, nổi hạt mẩn đỏ: bôi thuốc mỡ 3 ngày liên tục; sau đó bổ sung kẽm, vitamin A cho da láng mịn."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Dấu hiệu khách hay mô tả và câu trả lời trong tài liệu công ty",
+          "mo_ta": "[Dòng 3] Nái chửa 1 tháng nổi ban đen ở mông, ăn uống bình thường: nóng sốt phát ban, ghẻ; bổ sung điện giải, vitamin C. [Dòng 31] Heo bỏ ăn + nổi mẩn đỏ: hỏi mới đây có phun thuốc muỗi không; nếu có phun thì không tiêm. [Dòng 42] Viêm da mẩn đỏ do muỗi hoặc vừa phun thuốc muỗi: bôi thuốc đỏ lên da. [Dòng 55] Lợn bị đậu, nổi hạt mẩn đỏ: bôi thuốc mỡ 3 ngày liên tục; sau đó bổ sung kẽm, vitamin A cho da láng mịn."
+        }
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Dấu hiệu khách hay mô tả và câu trả lời trong tài liệu công ty",
+      "con": "lon",
+      "vung": [],
+      "the": [
+        {
+          "ten": "Dấu hiệu khách hay mô tả và câu trả lời trong tài liệu công ty",
+          "mo_ta": "[Dòng 45] Heo teo lườn mà ăn khoẻ: hỏi đã tẩy giun chưa."
+        }
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+      "dong": [
+        "[Dòng 32] Nổi hạt cục đỏ do ký sinh trùng: tiêm Ivermectin liều như trên bao bì, 2 mũi cách nhau 7 ngày.",
+        "[Dòng 42] Tiêm 1 mũi Ivermectin 1 ml/20 kg thể trọng.",
+        "[Dòng 15] Bỏ ăn, nổi ban, đau khớp, táo ở heo 50–60 kg (gợi ý đóng dấu): hạ sốt + Penstrep hoặc Ceftiofur 3–5 hôm, kết hợp thuốc công ty trộn toàn đàn."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+      "dong": [
+        "Hai dòng 32 và 42 lệch nhau về số mũi Ivermectin: chờ sếp chốt."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "dong": [
+        "Sheet chưa có sản phẩm trị ghẻ, diệt muỗi."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "GLUCO K C",
+          "H",
+          "dòng 3: điện giải, vitamin C"
+        ],
+        [
+          "CANXI KHOÁNG",
+          "H",
+          "có kẽm, vitamin A (thành phần nguyên liệu trên nhãn), hợp với dòng 55"
+        ],
+        [
+          "NUTRIMAX",
+          "H",
+          "có kẽm, vitamin A, \"da lông bóng đẹp\""
+        ],
+        [
+          "GENTADOX, GENTADOX MAX…",
+          "T chỉ khi bác sĩ xác định nhiễm khuẩn (đóng dấu)",
+          "nhãn không ghi riêng đóng dấu, chờ sếp xác nhận"
+        ]
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "GOOD KILL",
+          "M",
+          "diệt ruồi"
+        ],
+        [
+          "BENCID 100",
+          "M",
+          "sát trùng chuồng"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+      "dong": [
+        "ban đỏ kèm sốt, bỏ ăn, ủ rũ; dấu hình vuông, hình thoi; heo con da nhờn đen; khách hỏi thuốc tiêm."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Heo nổi mẩn đỏ, bỏ ăn: câu phải hỏi trước theo tài liệu?",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an_chu": "Mới đây có phun thuốc muỗi không.",
+      "giai_thich": "Mới đây có phun thuốc muỗi không."
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép cặp",
+      "slide_lien_quan": 1,
+      "cho_duyet": false,
+      "cap": [
+        [
+          "Dấu hình vuông, thoi + sốt cao",
+          "đóng dấu"
+        ],
+        [
+          "ngứa, vảy trong tai",
+          "ghẻ"
+        ],
+        [
+          "hạt đỏ thành mụn đóng vảy ở heo con",
+          "đậu"
+        ],
+        [
+          "da nhờn đen hôi ở heo theo mẹ",
+          "viêm da tiết dịch."
+        ]
+      ],
+      "giai_thich": "Dấu hình vuông, thoi + sốt cao ↔ đóng dấu; ngứa, vảy trong tai ↔ ghẻ; hạt đỏ thành mụn đóng vảy ở heo con ↔ đậu; da nhờn đen hôi ở heo theo mẹ ↔ viêm da tiết dịch."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Tên quốc tế của đóng dấu lợn?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "Swine erysipelas.",
+      "giai_thich": "Swine erysipelas."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Sau khi lợn đậu lành, tài liệu khuyên bổ sung gì?",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an_chu": "Kẽm, vitamin A.",
+      "giai_thich": "Kẽm, vitamin A."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Mọi trường hợp nổi ban đỏ đều tư vấn kháng sinh trộn.",
+      "slide_lien_quan": 6,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai, phải phân loại; có sốt, ủ rũ thì chuyển bác sĩ."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Sản phẩm công ty có kẽm và vitamin A?",
+      "slide_lien_quan": 9,
+      "cho_duyet": false,
+      "dap_an_chu": "CANXI KHOÁNG, NUTRIMAX.",
+      "giai_thich": "CANXI KHOÁNG, NUTRIMAX."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Nái chửa 1 tháng nổi ban đen ở mông, ăn bình thường. Tư vấn theo tài liệu?",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an_chu": "Bổ sung điện giải, vitamin C; theo dõi, có sốt hoặc bỏ ăn thì chuyển bác sĩ.",
+      "giai_thich": "Bổ sung điện giải, vitamin C; theo dõi, có sốt hoặc bỏ ăn thì chuyển bác sĩ."
+    }
+  ]
+}
