@@ -7,190 +7,308 @@
   "nguon_bai": "nen-N1-N4-va-K01-K04.md",
   "slide": [
     {
-      "kieu": "noi-dung",
+      "kieu": "cac-phan",
       "tieu_de": "Tên quốc tế",
-      "dong": [
-        "Mycotoxicosis (ngộ độc độc tố nấm mốc)."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "Mycotoxicosis (ngộ độc độc tố nấm mốc)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ]
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "cac-phan",
       "tieu_de": "Vì sao quan trọng",
-      "dong": [
-        "trời nồm ẩm, cám và ngô dễ mốc. Độc tố không mất khi phơi hay nấu, và cám nhìn không mốc vẫn có thể có độc tố. [Kiến thức chung]"
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Vì sao quan trọng",
+          "dong": [
+            "trời nồm ẩm, cám và ngô dễ mốc. Độc tố không mất khi phơi hay nấu, và cám nhìn không mốc vẫn có thể có độc tố."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
     },
     {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Các độc tố hay gặp [Kiến thức chung]",
-      "cot": [
-        "Độc tố",
-        "Hại chính",
-        "Dấu hiệu gợi ý"
+      "kieu": "cac-phan",
+      "tieu_de": "Các độc tố hay gặp",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Các độc tố hay gặp",
+          "cot": [
+            "Độc tố",
+            "Hại chính",
+            "Dấu hiệu gợi ý"
+          ],
+          "dong": [
+            [
+              "Aflatoxin",
+              "Gan",
+              "Chậm lớn, vàng da, gan sưng nhạt màu; gà giảm đẻ, đề kháng kém"
+            ],
+            [
+              "Zearalenone",
+              "Sinh sản (giống hormone cái)",
+              "Lợn cái tơ âm hộ sưng đỏ, sa trực tràng, nái chậm lên giống, chửa giả"
+            ],
+            [
+              "DON (vomitoxin)",
+              "Đường ruột",
+              "Lợn bỏ ăn, nôn"
+            ],
+            [
+              "Fumonisin",
+              "Phổi, gan",
+              "Lợn khó thở do phù phổi"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Các độc tố hay gặp",
+          "cot": [
+            "Độc tố",
+            "Hại chính",
+            "Dấu hiệu gợi ý"
+          ],
+          "dong": [
+            [
+              "Ochratoxin",
+              "Thận",
+              "Uống nhiều, tiểu nhiều; phân gà ướt"
+            ],
+            [
+              "T-2",
+              "Niêm mạc",
+              "Gà loét miệng, mổ cám rồi nhả"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
       ],
-      "dong": [
-        [
-          "Aflatoxin",
-          "Gan",
-          "Chậm lớn, vàng da, gan sưng nhạt màu; gà giảm đẻ, đề kháng kém"
-        ],
-        [
-          "Zearalenone",
-          "Sinh sản (giống hormone cái)",
-          "Lợn cái tơ âm hộ sưng đỏ, sa trực tràng, nái chậm lên giống, chửa giả"
-        ],
-        [
-          "DON (vomitoxin)",
-          "Đường ruột",
-          "Lợn bỏ ăn, nôn"
-        ],
-        [
-          "Fumonisin",
-          "Phổi, gan",
-          "Lợn khó thở do phù phổi"
-        ]
+      "nguon": [
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "cho_duyet": true
     },
     {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Các độc tố hay gặp [Kiến thức chung]",
-      "cot": [
-        "Độc tố",
-        "Hại chính",
-        "Dấu hiệu gợi ý"
-      ],
-      "dong": [
-        [
-          "Ochratoxin",
-          "Thận",
-          "Uống nhiều, tiểu nhiều; phân gà ướt"
-        ],
-        [
-          "T-2",
-          "Niêm mạc",
-          "Gà loét miệng, mổ cám rồi nhả"
-        ]
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
+      "kieu": "cac-phan",
       "tieu_de": "Dấu hiệu chung để nghi",
-      "dong": [
-        "cả đàn cùng ăn một lô cám đều kém ăn, chậm lớn, hay ốm vặt, làm vắc xin kém hiệu quả, dùng kháng sinh không cải thiện."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dấu hiệu chung để nghi",
+          "dong": [
+            "cả đàn cùng ăn một lô cám đều kém ăn, chậm lớn, hay ốm vặt, làm vắc xin kém hiệu quả, dùng kháng sinh không cải thiện."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 5
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "cac-phan",
       "tieu_de": "Gan thận sau kháng sinh",
-      "dong": [
-        "[Lịch gà] Sau khi sử dụng kháng sinh cho gà uống luôn giải độc gan thận; dùng kháng sinh liều cao thì cần giải độc gan thận gấp; sau khi làm vắc xin cho uống BOGARU.",
-        "[Sheet SP, DETOX POWER] Dùng hằng ngày khi phải điều trị kháng sinh dài ngày."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Gan thận sau kháng sinh",
+          "dong": [
+            "Sau khi sử dụng kháng sinh cho gà uống luôn giải độc gan thận; dùng kháng sinh liều cao thì cần giải độc gan thận gấp; sau khi làm vắc xin cho uống BOGARU.",
+            "Dùng hằng ngày khi phải điều trị kháng sinh dài ngày."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6,
+          "nguon": [
+            "[Lịch gà]",
+            "[Sheet SP, DETOX POWER]"
+          ]
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[Lịch gà]",
+        "[Sheet SP, DETOX POWER]"
+      ]
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "cac-phan",
       "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "Ngừng lô cám nghi mốc, kiểm tra silo, bao cám, máng ăn bết. [Kiến thức chung]",
-        "Bảo quản cám nơi khô, kê cao, dùng hết trong thời hạn. [Kiến thức chung]",
-        "Hỗ trợ gan thận theo nhãn."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Ngừng lô cám nghi mốc, kiểm tra silo, bao cám, máng ăn bết.",
+            "Bảo quản cám nơi khô, kê cao, dùng hết trong thời hạn.",
+            "Hỗ trợ gan thận theo nhãn."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 7,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan [Sheet SP]",
-      "dong": [
-        "Lưu ý: các sản phẩm này hỗ trợ gan thận, không phải chất hấp phụ độc tố và không \"khử\" được cám mốc. Không tư vấn \"cứ cho ăn cám mốc rồi uống giải độc\". [Kiến thức chung, chờ sếp duyệt]"
+      "kieu": "cac-phan",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "dong": [
+            "Lưu ý: các sản phẩm này hỗ trợ gan thận, không phải chất hấp phụ độc tố và không \"khử\" được cám mốc. Không tư vấn \"cứ cho ăn cám mốc rồi uống giải độc\"."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 8,
+          "nguon": [
+            "[Sheet SP]",
+            "[Kiến thức chung, chờ sếp duyệt]"
+          ]
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Dạng",
+            "Liều theo nhãn"
+          ],
+          "dong": [
+            [
+              "BOGARU",
+              "Nước",
+              "Gà 1 ml/10 kg thể trọng (1 ml/1–2 lít nước); lợn 1 ml/20 kg (1 ml/2–4 lít nước); đang bệnh gấp đôi"
+            ],
+            [
+              "DETOX POWER",
+              "Bột",
+              "1 g/1–2 lít nước, hoặc 1 kg/1,5 tấn thức ăn; định kỳ 2–3 lần/tuần"
+            ],
+            [
+              "GANMAX PRO",
+              "chưa mở bán",
+              "xem san-pham.md"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 9,
+          "nguon": [
+            "[Sheet SP]"
+          ]
+        }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[Sheet SP]",
+        "[Kiến thức chung, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
     },
     {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan [Sheet SP]",
-      "cot": [
-        "Sản phẩm",
-        "Dạng",
-        "Liều theo nhãn"
-      ],
-      "dong": [
-        [
-          "BOGARU",
-          "Nước",
-          "Gà 1 ml/10 kg thể trọng (1 ml/1–2 lít nước); lợn 1 ml/20 kg (1 ml/2–4 lít nước); đang bệnh gấp đôi"
-        ],
-        [
-          "DETOX POWER",
-          "Bột",
-          "1 g/1–2 lít nước, hoặc 1 kg/1,5 tấn thức ăn; định kỳ 2–3 lần/tuần"
-        ],
-        [
-          "GANMAX PRO",
-          "chưa mở bán",
-          "xem san-pham.md"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
+      "kieu": "den-do",
       "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "nái sảy thai, âm hộ sưng hàng loạt; lợn nôn, bỏ ăn cả ô; gà chết kèm gan vàng."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "nái sảy thai, âm hộ sưng hàng loạt; lợn nôn, bỏ ăn cả ô; gà chết kèm gan vàng."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 10
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "huong-xu-ly",
       "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "khoi": [
         {
-          "ma": "SP07",
-          "ten": "BOGARU (BOGARU NANO)",
-          "vai": null
-        },
-        {
-          "ma": "SP08",
-          "ten": "DETOX POWER (bao bì in DETOX POWDER)",
-          "vai": null
-        },
-        {
-          "ma": "SP09",
-          "ten": "GANMAX PRO",
-          "vai": null
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP07",
+              "ten": "BOGARU (BOGARU NANO)",
+              "vai": null
+            },
+            {
+              "ma": "SP08",
+              "ten": "DETOX POWER (bao bì in DETOX POWDER)",
+              "vai": null
+            },
+            {
+              "ma": "SP09",
+              "ten": "GANMAX PRO",
+              "vai": null
+            }
+          ],
+          "goc": 11
         }
       ]
     },
     {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 12
+        }
+      ]
     }
   ],
   "cau_hoi": [
@@ -215,7 +333,7 @@
     {
       "kieu": "tinh-lieu",
       "de": "20 heo × 50 kg, BOGARU liều thường.",
-      "slide_lien_quan": 9,
+      "slide_lien_quan": 7,
       "cho_duyet": false,
       "dap_an_chu": "50 ml/ngày.",
       "giai_thich": "50 ml/ngày."
@@ -223,7 +341,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Theo lịch chăm gà của sheet, sau đợt kháng sinh cho gà uống gì?",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an_chu": "Giải độc gan thận (BOGARU).",
       "giai_thich": "Giải độc gan thận (BOGARU)."
@@ -231,10 +349,11 @@
     {
       "kieu": "tinh-huong",
       "de": "Khác nhau chính giữa BOGARU và DETOX POWER?",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an_chu": "BOGARU dạng nước, DETOX POWER dạng bột có thêm choline, vitamin C.",
       "giai_thich": "BOGARU dạng nước, DETOX POWER dạng bột có thêm choline, vitamin C."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
