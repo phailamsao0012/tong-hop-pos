@@ -100,6 +100,11 @@
     "phut": 10
   },
   {
+    "ma": "G01",
+    "ten": "Hen khẹc, CRD",
+    "phut": 10
+  },
+  {
     "ma": "SP05",
     "ten": "OXYTETRA 50",
     "phut": 6

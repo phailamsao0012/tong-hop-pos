@@ -1,0 +1,2 @@
+- `G01-14.jpg` · (c) Kaden Slone, some rights reserved (CC BY) · CC BY 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Avian_Mycoplasmosis_imported_from_iNaturalist_photo_269770133_on_25_October_2023.jpg) · [Giấy phép](https://creativecommons.org/licenses/by/4.0)
+- `G01-15.jpg` · M.H.B. Catroxo and A.M.C.R.P.F. Martins · CC BY 3.0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Mycoplasma_gallisepticum.jpg) · [Giấy phép](https://creativecommons.org/licenses/by/3.0)

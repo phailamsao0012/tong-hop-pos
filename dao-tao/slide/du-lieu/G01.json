@@ -1,0 +1,312 @@
+{
+  "ma": "G01",
+  "ten": "Hen khẹc, CRD",
+  "loai": "ga",
+  "nhom_mau": "ho-hap",
+  "phut": 10,
+  "nguon_bai": "benh-ga-G01-G12.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên thường gọi",
+      "dong": [
+        "hen gà, hen khẹc, khẹc, CRD."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên quốc tế",
+      "dong": [
+        "Chronic Respiratory Disease (CRD); Avian mycoplasmosis."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tác nhân",
+      "dong": [
+        "Mycoplasma gallisepticum (MG), vi khuẩn không có vách tế bào; lây qua trứng từ gà mẹ và qua không khí, bụi. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Lứa tuổi hay gặp",
+      "dong": [
+        "mọi lứa, hay nổ ở 3–8 tuần tuổi và gà đẻ; phát khi giao mùa, chuồng bí, bụi, khí amoniac cao, sau làm vắc xin. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Dấu hiệu khách hay mô tả",
+      "con": "ga",
+      "vung": [
+        {
+          "ma": "mat",
+          "the": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\" [Sheet Bệnh, dòng 41]; \"đêm nghe gà khẹc, vảy mỏ\"; \"gà chảy nước mắt, sổ mũi\"."
+        },
+        {
+          "ma": "da",
+          "the": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\" [Sheet Bệnh, dòng 41]; \"đêm nghe gà khẹc, vảy mỏ\"; \"gà chảy nước mắt, sổ mũi\"."
+        },
+        {
+          "ma": "ho-hap",
+          "the": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\" [Sheet Bệnh, dòng 41]; \"đêm nghe gà khẹc, vảy mỏ\"; \"gà chảy nước mắt, sổ mũi\"."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\" [Sheet Bệnh, dòng 41]; \"đêm nghe gà khẹc, vảy mỏ\"; \"gà chảy nước mắt, sổ mũi\"."
+        }
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng chi tiết",
+      "con": "ga",
+      "vung": [
+        {
+          "ma": "mat",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "[Phác đồ gà, dòng ho hen khẹc] Ủ rũ, bỏ ăn, sổ mũi; khó thở, thở khò khè; niêm mạc mắt sung huyết, sưng mắt, mắt nhắm."
+        },
+        {
+          "ma": "ho-hap",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "[Phác đồ gà, dòng ho hen khẹc] Ủ rũ, bỏ ăn, sổ mũi; khó thở, thở khò khè; niêm mạc mắt sung huyết, sưng mắt, mắt nhắm."
+        },
+        {
+          "ma": "ho-hap",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "Tiếng khẹc rõ nhất về đêm khi chuồng yên; gà vảy mỏ, hắt hơi. [Kiến thức chung]"
+        }
+      ],
+      "the": [
+        {
+          "ten": "Triệu chứng chi tiết",
+          "mo_ta": "[Phác đồ gà, dòng ho hen khẹc] Ủ rũ, bỏ ăn, sổ mũi; khó thở, thở khò khè; niêm mạc mắt sung huyết, sưng mắt, mắt nhắm. Tiếng khẹc rõ nhất về đêm khi chuồng yên; gà vảy mỏ, hắt hơi. [Kiến thức chung] Bệnh kéo dài, lây chậm, chết ít nhưng gà chậm lớn, kém đều, gà đẻ giảm trứng. [Kiến thức chung]"
+        }
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Bệnh tích [Kiến thức chung]",
+      "dong": [
+        "khí quản nhiều dịch nhầy; túi khí đục, có bọt hoặc bã đậu nhỏ; xoang mũi viêm."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dễ nhầm với",
+      "dong": [
+        "CRD ghép E. coli (G02); ORT (G04); Coryza (G05, sưng mặt, mùi hôi); Newcastle, IB, ILT (virus, lây nhanh hơn nhiều); khí amoniac cao."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "G01-14.jpg",
+          "dau_hieu": "Chim sưng mắt do Mycoplasma",
+          "nguon": "(c) Kaden Slone, some rights reserved (CC BY) · https://commons.wikimedia.org/wiki/File:Avian_Mycoplasmosis_imported_from_iNaturalist_photo_269770133_on_25_October_2023.jpg",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": false
+        },
+        {
+          "tep": "G01-15.jpg",
+          "dau_hieu": "Hình vi khuẩn",
+          "nguon": "M.H.B. Catroxo and A.M.C.R.P.F. Martins · https://commons.wikimedia.org/wiki/File:Mycoplasma_gallisepticum.jpg",
+          "giay_phep": "CC BY 3.0",
+          "duyet": false,
+          "benh_tich": false
+        }
+      ]
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hướng xử lý tư vấn được ngay",
+      "dong": [
+        "[Phác đồ gà] Kiểm tra độ ẩm chuồng: xới trấu, rắc vôi rồi phủ trấu mới hoặc thêm men rắc chuồng; sát trùng môi trường.",
+        "Giãn mật độ, thông thoáng nhưng tránh gió lùa. [Kiến thức chung]",
+        "[Lịch gà] Lịch phòng hen ở 40 ngày tuổi, dùng 3 ngày liên tiếp."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+      "dong": [
+        "Phác đồ B ở Phần chung 2."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "DOXY TYLO",
+          "T",
+          "nhãn: nhiễm trùng hô hấp gia cầm; tylosin mạnh với Mycoplasma"
+        ],
+        [
+          "FLODOXY",
+          "T",
+          "nhãn: hen CRD; phác đồ B dùng sản phẩm này"
+        ],
+        [
+          "GENTADOX, GENTADOX MAX",
+          "T",
+          "nhãn: hen khẹc; danh sách vi khuẩn có Mycoplasma"
+        ],
+        [
+          "BOGARU",
+          "H",
+          "giải độc gan thận sau kháng sinh [Lịch gà]"
+        ]
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "Men cao tỏi ALLZYME, NUTRIMAX",
+          "H",
+          "ổn định đường ruột, hồi phục"
+        ],
+        [
+          "BENCID 100",
+          "M",
+          "sát trùng chuồng"
+        ]
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+      "dong": [
+        "dùng đúng liều 3 ngày không giảm; chết tăng nhanh; gà đẻ trứng thương phẩm (GENTADOX MAX nhãn cấm, FLODOXY nhãn chưa ghi rõ); khách hỏi liều cao hơn nhãn."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "SP04",
+          "ten": "DOXY TYLO",
+          "vai": "T"
+        },
+        {
+          "ma": "SP03",
+          "ten": "FLODOXY (HN)",
+          "vai": "T"
+        },
+        {
+          "ma": "SP01",
+          "ten": "GENTADOX",
+          "vai": "T"
+        },
+        {
+          "ma": "SP02",
+          "ten": "GENTADOX MAX",
+          "vai": "T"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "CRD viết đầy đủ là gì?",
+      "slide_lien_quan": 1,
+      "cho_duyet": false,
+      "dap_an_chu": "Chronic Respiratory Disease.",
+      "giai_thich": "Chronic Respiratory Disease."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Tác nhân gây CRD? Mycoplasma gallisepticum.",
+      "slide_lien_quan": 3,
+      "cho_duyet": false,
+      "on_tap": true
+    },
+    {
+      "kieu": "tinh-lieu",
+      "de": "Đàn uống 300 lít nước/ngày, DOXY TYLO theo nhãn.",
+      "slide_lien_quan": 11,
+      "cho_duyet": false,
+      "dap_an_chu": "100–150 g/ngày.",
+      "giai_thich": "100–150 g/ngày."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "GENTADOX MAX dùng được cho gà đang đẻ trứng bán.",
+      "slide_lien_quan": 13,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai, nhãn cấm."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách nói gà khẹc về đêm, chuồng ẩm, mùi khai. Việc đầu tiên nên tư vấn?",
+      "slide_lien_quan": 6,
+      "cho_duyet": false,
+      "dap_an_chu": "Xử lý độn chuồng và thông thoáng, sát trùng, rồi mới nói tới thuốc.",
+      "giai_thich": "Xử lý độn chuồng và thông thoáng, sát trùng, rồi mới nói tới thuốc."
+    }
+  ]
+}
