@@ -1,0 +1,267 @@
+{
+  "ma": "SP01",
+  "ten": "GENTADOX",
+  "loai": "san-pham",
+  "nhom_mau": "san-pham",
+  "phut": 6,
+  "nguon_bai": "san-pham.md",
+  "media": {
+    "mo_hinh": "../3d/mo-hinh/sp01-gentadox.glb",
+    "anh": [
+      {
+        "ten": "Mặt trước",
+        "tep": "../3d/anh-studio/sp01-gentadox-truoc.png",
+        "orbit": "0deg 86deg auto"
+      },
+      {
+        "ten": "Mặt sau",
+        "tep": "../3d/anh-studio/sp01-gentadox-sau.png",
+        "orbit": "180deg 86deg auto"
+      },
+      {
+        "ten": "Góc nghiêng",
+        "tep": "../3d/anh-studio/sp01-gentadox-nghieng.png",
+        "orbit": "-35deg 70deg auto"
+      }
+    ]
+  },
+  "slide": [
+    {
+      "kieu": "xem-san-pham",
+      "tieu_de": "Ảnh sản phẩm",
+      "dong": []
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Loại",
+          "Thuốc bột uống, thuốc kê đơn"
+        ],
+        [
+          "Quy cách",
+          "Hộp 500 g (gói nhỏ bên trong); bịch 1 kg gồm 10 gói 100 g"
+        ],
+        [
+          "Thành phần mỗi g",
+          "Gentamicin sulphate 20 mg, Doxycycline hyclate 50 mg"
+        ],
+        [
+          "Công dụng",
+          "Trị nhiễm trùng đường hô hấp, tiêu hoá, nhiễm trùng huyết trên ngựa, bê, dê, cừu, lợn, gia cầm. Điều trị chảy nước mắt, viêm kết mạc, hen khẹc, hen ngáp, tiêu chảy phân xanh, phân trắng"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Liều",
+          "Lợn, bò, ngựa, dê: 1 g/10 kg thể trọng hoặc 1 g/2 lít nước. Gà, vịt, ngan, ngỗng: 1 g/5 kg thể trọng hoặc 1 g/1 lít nước"
+        ],
+        [
+          "Chống chỉ định",
+          "Vật nuôi nhạy cảm với thành phần thuốc; động vật rối loạn chức năng gan, thận"
+        ],
+        [
+          "Ngưng thuốc",
+          "Thịt 14 ngày (bê, cừu, dê, ngựa, lợn); 7 ngày (gia cầm)"
+        ],
+        [
+          "Bảo quản, hạn dùng",
+          "Khô ráo, thoáng mát, dưới 30 °C, tránh ánh sáng; 2 năm"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hoạt chất làm gì [Kiến thức chung]",
+      "dong": [
+        "Gentamicin thuộc nhóm aminoglycosid, diệt khuẩn Gram âm đường ruột (E. coli, Salmonella); uống vào hấp thu rất kém qua ruột nên tác dụng chủ yếu tại ruột. Doxycycline thuộc nhóm tetracyclin, kìm khuẩn phổ rộng, hấp thu tốt, vào phổi tốt, có tác dụng với Mycoplasma. Ghép hai chất: một lo đường ruột, một lo hô hấp và toàn thân."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Đổi liều ra gam",
+      "cot": [
+        "Đàn",
+        "Tổng trọng lượng",
+        "GENTADOX mỗi ngày"
+      ],
+      "dong": [
+        [
+          "10 heo × 20 kg",
+          "200 kg",
+          "20 g"
+        ],
+        [
+          "20 heo × 50 kg",
+          "1.000 kg",
+          "100 g (1 gói 100 g)"
+        ],
+        [
+          "500 gà × 1 kg",
+          "500 kg",
+          "100 g"
+        ],
+        [
+          "1.000 gà × 2 kg",
+          "2.000 kg",
+          "400 g"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dùng trong bài bệnh",
+      "dong": [
+        "L02, L03, L04, L05, L06, L07 (lợn); G01, G02, G03 (gà)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Chờ sếp chốt",
+      "dong": [
+        "tab SẢN PHẨM không ghi số ngày dùng, nhưng hộp thật (ảnh chụp 19/12) in \"Dùng liên tục 3-5 ngày\" và \"KLT: 500g (5 gói x 100g)\", cần bổ sung vào sheet; quy cách ghi \"Hộp 500 gram: 5 gói*5\" và \"Khối lượng tịnh 50g\" không khớp nhau; tab Bệnh dòng 6 ghi \"ngưng 3 ngày… trộn 5 ngày\" trong khi nhãn ngưng thuốc 14 ngày; phác đồ gà dùng liều cao hơn nhãn (đã nêu ở danh-gia.md)."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Không được nói",
+      "dong": [
+        "\"dùng cho mọi bệnh\", \"không cần ngưng thuốc\", \"gấp đôi liều cho nhanh khỏi\"."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "L02",
+          "ten": "Tiêu chảy do E. coli ở heo con",
+          "vai": "T"
+        },
+        {
+          "ma": "L05",
+          "ten": "Suyễn lợn",
+          "vai": "T"
+        },
+        {
+          "ma": "L06",
+          "ten": "Viêm phổi màng phổi (APP)",
+          "vai": "T"
+        },
+        {
+          "ma": "L07",
+          "ten": "Tụ huyết trùng",
+          "vai": "T"
+        },
+        {
+          "ma": "G01",
+          "ten": "Hen khẹc, CRD",
+          "vai": "T"
+        },
+        {
+          "ma": "G02",
+          "ten": "Hen ghép, CCRD",
+          "vai": "T"
+        },
+        {
+          "ma": "G04",
+          "ten": "ORT, hen ngáp, bã đậu phổi",
+          "vai": "T"
+        },
+        {
+          "ma": "G03",
+          "ten": "E. coli kéo màng",
+          "vai": "T"
+        },
+        {
+          "ma": "G07",
+          "ten": "Bạch lỵ, thương hàn gà",
+          "vai": "T"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Hai hoạt chất của GENTADOX?",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an_chu": "Gentamicin và Doxycycline.",
+      "giai_thich": "Gentamicin và Doxycycline."
+    },
+    {
+      "kieu": "tinh-lieu",
+      "de": "30 heo × 40 kg. Mỗi ngày?",
+      "slide_lien_quan": 3,
+      "cho_duyet": false,
+      "dap_an_chu": "120 g.",
+      "giai_thich": "120 g."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Ngưng thuốc trước giết mổ với lợn theo nhãn?",
+      "slide_lien_quan": 3,
+      "cho_duyet": false,
+      "dap_an_chu": "14 ngày.",
+      "giai_thich": "14 ngày."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách còn 10 ngày nữa xuất chuồng heo, muốn dùng GENTADOX. Nói gì?",
+      "slide_lien_quan": 3,
+      "cho_duyet": false,
+      "dap_an_chu": "Nhãn ghi ngưng 14 ngày, không kịp; chuyển bác sĩ tư vấn phương án khác.",
+      "giai_thich": "Nhãn ghi ngưng 14 ngày, không kịp; chuyển bác sĩ tư vấn phương án khác."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Dùng được cho vật nuôi đang suy gan, thận.",
+      "slide_lien_quan": 3,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai."
+    }
+  ]
+}
