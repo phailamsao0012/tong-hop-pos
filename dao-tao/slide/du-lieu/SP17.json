@@ -1,0 +1,189 @@
+{
+  "ma": "SP17",
+  "ten": "Men cao tỏi ALLZYME (ALL ZYM)",
+  "loai": "san-pham",
+  "nhom_mau": "san-pham",
+  "phut": 6,
+  "nguon_bai": "san-pham.md",
+  "media": {
+    "mo_hinh": "../3d/mo-hinh/sp17-allzyme.glb",
+    "anh": [
+      {
+        "ten": "Mặt trước",
+        "tep": "../3d/anh-studio/sp17-allzyme-truoc.png",
+        "orbit": "0deg 86deg auto"
+      },
+      {
+        "ten": "Mặt sau",
+        "tep": "../3d/anh-studio/sp17-allzyme-sau.png",
+        "orbit": "180deg 86deg auto"
+      },
+      {
+        "ten": "Góc nghiêng",
+        "tep": "../3d/anh-studio/sp17-allzyme-nghieng.png",
+        "orbit": "-35deg 70deg auto"
+      }
+    ]
+  },
+  "slide": [
+    {
+      "kieu": "xem-san-pham",
+      "tieu_de": "Ảnh sản phẩm",
+      "dong": []
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Quy cách",
+          "Gói 1 kg (5 gói 200 g), bột"
+        ],
+        [
+          "Thành phần",
+          "Lactobacillus spp 10^9 CFU/kg; Bacillus spp 10^9 CFU/kg; Saccharomyces spp 10^9 CFU/kg; chất mang glucose. Chủng: Lactobacillus acidophilus, Bacillus subtilis, Saccharomyces cerevisiae"
+        ],
+        [
+          "Công dụng",
+          "Bổ sung vi sinh vật có lợi, ngừa tiêu chảy cho heo, gia cầm; kích thích tiêu hoá, hấp thu triệt để; hạn chế mùi hôi phân, cải thiện môi trường trại"
+        ],
+        [
+          "Liều",
+          "Pha nước 1 g/2 lít. Heo con 100 g/20 kg thức ăn. Heo nái, heo thịt 100 g/50 kg thức ăn. Gà, vịt, ngan, cút 100 g/40 kg thức ăn. Dùng liên tục suốt thời gian nuôi"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Trong tab Bệnh gọi là \"men tỏi\", \"cao men tỏi\", \"men cao tỏi\"",
+      "dong": [
+        "dòng 13, 22 (trưa trộn), 28, 38 (tối cho ăn), 39, 40 (gà), 56."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Lưu ý khi tư vấn [Kiến thức chung, chờ sếp duyệt]",
+      "dong": [
+        "men là vi khuẩn sống, kháng sinh có thể diệt một phần; nên cho cách bữa với kháng sinh (tab Bệnh cũng xếp men và kháng sinh vào hai bữa khác nhau: trưa men, tối kháng sinh). Không pha nước nóng."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Đổi liều",
+      "dong": [
+        "heo thịt ăn 100 kg cám/ngày = 200 g; gà ăn 80 kg cám/ngày = 200 g."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dùng trong bài",
+      "dong": [
+        "L02, L03, L04, L05, L09, L11; G08; K03."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Chờ sếp chốt",
+      "dong": [
+        "nhãn ghi thành phần là 3 nhóm vi sinh và glucose, không ghi tỏi, trong khi tên gọi là \"men cao tỏi\"; có 2 mẫu nhãn (ALL ZYM NEW và ALL ZYM CAO TỎI)."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "L02",
+          "ten": "Tiêu chảy do E. coli ở heo con",
+          "vai": "H"
+        },
+        {
+          "ma": "L03",
+          "ten": "Bệnh sưng phù đầu",
+          "vai": "H"
+        },
+        {
+          "ma": "G03",
+          "ten": "E. coli kéo màng",
+          "vai": "H"
+        },
+        {
+          "ma": "G07",
+          "ten": "Bạch lỵ, thương hàn gà",
+          "vai": "H"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Ba nhóm vi sinh trong sản phẩm?",
+      "slide_lien_quan": 7,
+      "cho_duyet": false,
+      "dap_an_chu": "Lactobacillus, Bacillus, Saccharomyces.",
+      "giai_thich": "Lactobacillus, Bacillus, Saccharomyces."
+    },
+    {
+      "kieu": "tinh-lieu",
+      "de": "Heo con ăn 10 kg cám/ngày.",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "50 g.",
+      "giai_thich": "50 g."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Dùng bao lâu?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "Liên tục suốt thời gian nuôi.",
+      "giai_thich": "Liên tục suốt thời gian nuôi."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Men tiêu hoá thay được kháng sinh khi heo tiêu chảy nặng.",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Theo lịch trong tài liệu bệnh, men và kháng sinh cho thế nào?",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an_chu": "Hai bữa khác nhau.",
+      "giai_thich": "Hai bữa khác nhau."
+    }
+  ]
+}
