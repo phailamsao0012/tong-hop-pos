@@ -39,10 +39,10 @@ export function chonPhan(items, label, render) {
     class: 'button secondary', type: 'button', 'aria-pressed': String(index === 0),
     onclick() {
       buttons.forEach((button, pos) => button.setAttribute('aria-pressed', String(pos === index)));
-      out.replaceChildren(render(item));
+      out.replaceChildren(render(item, index));
     },
   }, item.ten));
-  out.append(render(items[0]));
+  out.append(render(items[0], 0));
   return node('div', { class: 'switcher' }, node('div', { class: 'segmented', role: 'group', 'aria-label': label }, buttons), out);
 }
 
@@ -64,7 +64,8 @@ export const slideBenh = {
     ['Thường gọi', slide.thuong_goi.join(', ')],
     ['Tên quốc tế', slide.quoc_te], ['Viết tắt', slide.viet_tat], ['Tác nhân', slide.tac_nhan],
   ].map(([name, value]) => node('div', {}, node('dt', {}, name), node('dd', {}, value)))),
-  'cac-phan': slide => chonPhan(slide.phan, slide.tieu_de, item => node('div', { class: 'stack' }, item.dong.map(ghiDoan))),
+  'cac-phan': slide => chonPhan(slide.phan, slide.tieu_de, item => node('div', { class: 'stack' },
+    item.cau_hoi && node('h3', {}, item.cau_hoi), item.dong.map(ghiDoan))),
   'duong-lay': slide => [
     node('figure', { class: 'transmission' }, node('img', { src: './hinh/lay-qua-mau.svg', alt: 'Sơ đồ đường lây qua máu' }),
       node('span', { class: 'transmission-dot', 'aria-hidden': 'true' }), node('figcaption', {}, 'Hình minh hoạ')),
@@ -72,13 +73,19 @@ export const slideBenh = {
   ],
   'dau-hieu-theo-vung': slide => {
     const out = node('div', { class: 'region-detail', 'aria-live': 'polite' }, 'Bấm một vùng trên hình.');
-    return [hinhCon(slide.con, (ma, label) => {
+    const figure = hinhCon(slide.con, (ma, label) => {
       const rows = slide.vung.filter(vung => vung.ma === ma);
       out.replaceChildren(node('h3', {}, label), rows.length ? rows.map(vung =>
         node('p', {}, node('strong', {}, vung.the + ' · '), vung.mo_ta)) : node('p', {}, 'Chưa có dữ liệu cho vùng này.'));
-    }), out, chonPhan(slide.the, 'Dấu hiệu theo thể', item => node('p', {}, item.mo_ta))];
+    });
+    return chonPhan([{ ten: 'Theo vùng' }, { ten: 'Theo thể' }], slide.tieu_de, (_, index) => index === 0
+      ? node('div', { class: 'stack' }, figure, out)
+      : chonPhan(slide.the, 'Dấu hiệu theo thể', item => node('p', {}, item.mo_ta)));
   },
-  'khach-noi': slide => bang(['Khách nói', 'Nghĩa là'], slide.dong.map(row => [row.noi, row.nghia])),
+  'khach-noi': slide => chonPhan([
+    { ten: 'Dấu hiệu thường gặp', dong: slide.dong.slice(0, 4) },
+    { ten: 'Trên nái', dong: slide.dong.slice(4) },
+  ], slide.tieu_de, item => bang(['Khách nói', 'Nghĩa là'], item.dong.map(row => [row.noi, row.nghia]))),
   'so-sanh': slide => chonPhan(slide.benh, 'Bệnh dễ nhầm', item => node('div', { class: 'stack' },
     bang(['Giống', 'Khác'], [[item.giong, item.khac]]),
     item.voi?.map(({ ma, ten }) => nguonLienKet(ma, ten)))),

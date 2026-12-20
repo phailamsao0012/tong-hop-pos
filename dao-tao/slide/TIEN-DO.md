@@ -29,3 +29,9 @@
 - Thêm trang vào 3 bài, đọc tên và thời lượng từ JSON. Trang hiện số bài đã qua và nút học tiếp từ bộ nhớ trình duyệt.
 - Bản đồ chọn Mycos để mở OXYTETRA 50 và chọn OXYTETRA 50 để mở Mycos. Liên kết cùng chiều xuất hiện trong nội dung hai bài.
 - Tiếp theo kiểm trình duyệt ở 360 px và máy tính, đối chiếu chữ với nguồn, lập bàn giao.
+
+## Bước 6 · Kiểm và bàn giao
+
+- `doi-chieu.py` đối chiếu 125 mẩu chữ trên 38 slide với nguồn `de483104`, kiểm 12 slide có nhãn chờ duyệt và công thức theo bảng liều.
+- Playwright đạt 76 lượt slide ở 360 và 1.280 px, không cuộn ngang, thân slide tối đa 57 từ, 5/5 ca liều và 6/6 kiểu câu hỏi. Kiểm 3/5 chưa qua, 4/5 qua, làm lại và quay về slide. Mô hình tải khi bấm, 315 request cục bộ, 0 request mạng ngoài, 0 lỗi console.
+- Thư mục slide 1,8 MiB. Đã tự chấm S1–S14, ghi khuôn JSON, điểm thiếu nguồn và câu hỏi chuyên môn trong `BAN-GIAO.md`.

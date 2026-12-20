@@ -273,28 +273,32 @@
       "tieu_de": "Câu hay bị hỏi",
       "phan": [
         {
-          "ten": "Dùng bao lâu thì thấy?",
+          "ten": "Thời gian",
           "dong": [
             "Thường 3 đến 5 ngày lợn ăn lại, da hồng lên cần 2 đến 3 tuần vì cơ thể phải tạo lại hồng cầu."
-          ]
+          ],
+          "cau_hoi": "Dùng bao lâu thì thấy?"
         },
         {
-          "ten": "Có lây sang người không?",
+          "ten": "Lây sang người",
           "dong": [
             "Không có bằng chứng M. suis gây bệnh trên người chăn nuôi thông thường; vẫn nên đeo găng khi tiếp xúc máu."
-          ]
+          ],
+          "cau_hoi": "Có lây sang người không?"
         },
         {
-          "ten": "Có vaccine không?",
+          "ten": "Vaccine",
           "dong": [
             "Chưa có vaccine thương mại."
-          ]
+          ],
+          "cau_hoi": "Có vaccine không?"
         },
         {
-          "ten": "Sao trại bên dùng dài ngày hơn?",
+          "ten": "Dùng dài ngày",
           "dong": [
             "Công ty tư vấn theo nhãn. Ca cần dùng khác nhãn là việc của bác sĩ thú y kê đơn."
-          ]
+          ],
+          "cau_hoi": "Sao trại bên dùng dài ngày hơn?"
         }
       ]
     },

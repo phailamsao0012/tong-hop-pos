@@ -198,17 +198,13 @@
   ],
   "cau_hoi": [
     {
-      "kieu": "tinh-huong",
-      "de": "Lợn từ bao nhiêu độ thì coi là sốt?",
+      "kieu": "dung-sai",
+      "de": "Khoảng 38,5–39,5 °C; từ 40 °C là sốt",
+      "ngu_canh": "Lợn",
       "slide_lien_quan": 8,
       "giai_thich": "Từ 40 °C.",
-      "lua_chon": [
-        "38,5 °C",
-        "39,5 °C",
-        "40 °C"
-      ],
       "dap_an": [
-        2
+        0
       ],
       "cho_duyet": true
     },

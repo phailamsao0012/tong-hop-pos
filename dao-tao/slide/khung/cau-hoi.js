@@ -10,13 +10,12 @@ function tron(list) {
   return copy;
 }
 
-export function rutCau(nganHang, truoc = []) {
-  const draw = tron(nganHang).slice(0, 5);
-  if (draw.length < 2 || truoc.length !== draw.length) return draw;
-  const cungTap = draw.every(q => truoc.includes(q));
-  const cauKhac = nganHang.find(q => !truoc.includes(q));
-  if (cungTap && cauKhac) return [...draw.slice(0, -1), cauKhac];
-  if (draw.every((q, i) => q === truoc[i])) draw.push(draw.shift());
+export function rutCau(nganHang, truoc = [], daGap = new Set()) {
+  const unused = nganHang.filter(q => !daGap.has(q));
+  const preferred = unused.length ? unused : nganHang.filter(q => !truoc.includes(q));
+  const fill = nganHang.filter(q => !preferred.includes(q));
+  const draw = tron([...tron(preferred), ...tron(fill)].slice(0, 5));
+  if (draw.length > 1 && draw.every((q, i) => q === truoc[i])) draw.push(draw.shift());
   return draw;
 }
 
@@ -96,10 +95,12 @@ export function taoKiemTra(bai, denSlide) {
   let index;
   let correct;
   let grade;
+  const daGap = new Set();
   const container = node('section', { class: 'quiz', 'aria-label': 'Câu hỏi tương tác' });
 
   function thuLai() {
-    attempt = rutCau(bai.cau_hoi, attempt);
+    attempt = rutCau(bai.cau_hoi, attempt, daGap);
+    attempt.forEach(question => daGap.add(question));
     index = 0;
     correct = 0;
     grade = null;
@@ -109,7 +110,7 @@ export function taoKiemTra(bai, denSlide) {
   function render() {
     if (!attempt) {
       container.replaceChildren(node('p', {}, 'Trả lời đúng ít nhất 4 trên 5 câu để qua bài.'),
-        node('button', { type: 'button', class: 'button primary', onclick: thuLai }, 'Bắt đầu'));
+        node('button', { type: 'button', class: 'button primary', onclick() { thuLai(); focusPrompt(); } }, 'Bắt đầu'));
       return container;
     }
 
@@ -148,8 +149,9 @@ export function taoKiemTra(bai, denSlide) {
         node('button', { class: 'button secondary', onclick: () => denSlide(question.slide_lien_quan - 1) }, 'Xem lại slide này'),
         node('button', { class: 'button primary', onclick() { index++; grade = null; render(); focusPrompt(); } },
           index === attempt.length - 1 ? 'Xem kết quả' : 'Câu tiếp')));
-    container.replaceChildren(node('p', { class: 'count' }, 'Câu ' + (index + 1) + ' / ' + attempt.length),
-      question.cho_duyet && nhanDuyet() || node('span', { hidden: '' }), head, footer);
+    const status = node('p', { class: 'count' }, 'Câu ' + (index + 1) + ' / ' + attempt.length);
+    container.replaceChildren(status, ...(question.cho_duyet ? [nhanDuyet()] : []),
+      ...(question.ngu_canh ? [node('p', {}, question.ngu_canh)] : []), head, footer);
     return container;
   }
 
