@@ -97,3 +97,17 @@ figcaption { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) {
   .transmission-dot { display: none; }
 }
+.product-media { display: grid; width: min(100%, 32rem); grid-template-columns: 1fr; gap: .65rem; justify-items: start; }
+.product-stage { width: 100%; height: clamp(13rem, 48vw, 21rem); background: white; border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; }
+.product-stage img, .product-stage model-viewer { display: block; width: 100%; height: 100%; object-fit: contain; }
+.product-stage model-viewer { background: white; }
+.product-media > [role="status"]:empty, .dose-result:empty { display: none; }
+.dose-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: .75rem; width: 100%; }
+.dose-form label { display: grid; gap: .3rem; font-weight: 650; }
+.dose-form .button { justify-self: start; }
+input, select { width: 100%; min-width: 0; padding: .55rem .65rem; min-height: 2.75rem; border: 1px solid #9caf9f; border-radius: .55rem; background: #fff; color: var(--ink); }
+.dose-result { width: 100%; padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: .75rem; background: #eef5eb; }
+.dose-result strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 39rem) {
+  .dose-form { grid-template-columns: 1fr; }
+}

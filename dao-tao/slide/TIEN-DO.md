@@ -11,3 +11,9 @@
 - Thêm SVG lợn, gà và đường lây, linh kiện vùng cơ thể, tình huống mở, bảng khách nói, bảng so sánh, liên kết bài và thẻ đèn đỏ.
 - L01 có 15 slide nội dung theo plan mục 6.1. Mục chưa có bài mẫu vẫn giữ đường dẫn và hiện thông báo khi mở. Vùng chân chưa có dữ liệu dấu hiệu cụ thể trong bài.
 - Tiếp theo thêm thư viện 3D cục bộ, linh kiện sản phẩm và SP05.
+
+## Bước 3 · Linh kiện sản phẩm và SP05
+
+- Dùng ba ảnh studio và GLB có sẵn. Model-viewer 4.0.0 và bộ giải mã Draco chép cục bộ. Nút Xoay 3D mới tải mô hình.
+- SP05 có 9 slide nội dung. Máy tính dùng lượng bột trên 100 kg tại plan 6.2, tính gam/ngày và làm tròn lên số gói nguyên cho mỗi đầu khoảng trong 3 và 5 ngày. Slide thời lượng lệch giữ nguyên nội dung và hiện nhãn vàng.
+- Tiếp theo thêm câu hỏi và lưu kết quả.

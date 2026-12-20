@@ -2,12 +2,15 @@ import { node, kho, loaiBai, nhanDuyet, ghiDoan, bang } from './ui.js';
 
 import { slideBenh } from './benh.js';
 
+import { slideSanPham } from './san-pham.js';
+
 const main = document.querySelector('#ung-dung');
 const ma = new URLSearchParams(location.search).get('bai') || 'N1';
 const loaiHoTro = new Set(['N1', 'L01', 'SP05']);
 
 const hienSlide = {
   ...slideBenh,
+  ...slideSanPham,
   'noi-dung': slide => slide.dong.map(ghiDoan),
   'bang-quan-sat': slide => bang(slide.cot, slide.dong),
 };
