@@ -16,15 +16,17 @@ Trạng thái: CHỜ ANH DUYỆT. Chưa giao.
 
 Tiêu chí: S15 không còn slide triệu chứng nào chỉ có hình vẽ; S16 ảnh nào cũng đủ 3 dòng chú thích; S17 không ảnh AI, không ảnh thiếu giấy phép.
 
-## B. Ưu tiên màn máy tính
+## B. Bản máy tính trước (anh chốt 20/12 20h29)
 
-1. Thiết kế lại theo **màn máy tính trước** (1.280 đến 1.920 px), điện thoại vẫn phải chạy được, không tràn ngang ở 360 px.
+Anh chốt: làm phiên bản cho web đào tạo **trên máy tính trước, điện thoại để sau**. Đợt này không tối ưu và không kiểm màn điện thoại; chỉ cần đừng viết gì khiến sau này khó làm bản điện thoại.
+
+1. Thiết kế cho màn máy tính 1.280 đến 1.920 px.
 2. Màn rộng dùng bố cục 2 cột: bên trái là ảnh, sơ đồ, model 3D; bên phải là chữ và tương tác. Không để một cột hẹp giữa màn hình trống.
 3. Cột mục lục bài bên trái (ẩn được), hiện slide nào đã xem; thanh tiến độ trên cùng.
 4. Bảng hiện đủ cột trên màn rộng, không xuống dòng vụn. Chữ thân bài tối thiểu 18 px ở màn rộng.
 5. Điều khiển bằng chuột và phím: mũi tên, phím số chọn đáp án, Enter xác nhận, Esc đóng ảnh phóng to.
 
-Tiêu chí: S18 ở 1.440 px mỗi slide dùng ít nhất 70% bề ngang nội dung; S19 Playwright chụp đủ 38 slide ở 1.440 px và 360 px, không tràn, không đè chữ.
+Tiêu chí: S18 ở 1.440 px mỗi slide dùng ít nhất 70% bề ngang nội dung; S19 Playwright chụp đủ 38 slide ở 1.280 và 1.440 px, không tràn, không đè chữ. Tiêu chí 360 px của đợt 1 (S3) tạm gác.
 
 ## C. Đẹp và sống động hơn
 
@@ -43,8 +45,8 @@ Tiêu chí: S18 ở 1.440 px mỗi slide dùng ít nhất 70% bề ngang nội d
 
 ## E. Gắn vào web đào tạo
 
-Chờ anh trả lời: bài học chạy **ngay trong web đào tạo** (đăng nhập, lưu điểm qua bài vào hồ sơ học viên) hay vẫn là bộ slide riêng rồi gắn sau. Phần này sẽ viết thành mục riêng khi anh chốt.
+Làm sau khi bản máy tính đạt: bài học chạy trong web đào tạo (đăng nhập, lưu điểm qua bài vào hồ sơ học viên). Sẽ có file việc riêng, không thuộc đợt sửa này. Đợt này giữ khung để sau gắn vào dễ: không phụ thuộc mạng ngoài, điểm qua bài đi qua một hàm lưu duy nhất.
 
 ## Nộp
 
-Cập nhật `BAN-GIAO.md`, tự chấm S1–S19, kèm ảnh chụp 1.440 px và 360 px của cả 3 bài, rồi dừng chờ kiểm.
+Cập nhật `BAN-GIAO.md`, tự chấm S1–S19, kèm ảnh chụp 1.440 px của cả 3 bài, rồi dừng chờ kiểm.
