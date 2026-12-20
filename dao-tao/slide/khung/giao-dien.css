@@ -188,3 +188,43 @@ input, select { width: 100%; min-width: 0; padding: .55rem .65rem; min-height: 2
 .case-photo-dialog > .button { margin-block-end: .8rem; }
 .case-photo-dialog img { width: 100%; max-height: 66vh; object-fit: contain; background: var(--paper); }
 .region-detail { display: grid; gap: .65rem; }
+
+.lesson-bar { display: grid; align-items: end; gap: .8rem; margin-block-end: 1.2rem; }
+.lesson-bar .lesson-heading, .lesson-tools .progress-line { margin-block-end: 0; }
+.lesson-tools, .lesson-stage, .lesson-toc, .slide-media, .slide-copy { min-width: 0; }
+.lesson-tools { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: .9rem; }
+.lesson-workspace, .slide-columns { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
+.lesson-workspace { gap: 1rem; align-items: start; }
+.slide-columns { gap: clamp(1rem, 2vw, 2.15rem); align-items: start; }
+.slide-copy { display: grid; justify-items: start; gap: .85rem; }
+.slide-copy > :is(.stack, .switcher, .data-table, .course-card, .quiz) { width: 100%; }
+.lesson-toc { padding: .85rem; background: var(--card); border: 1px solid var(--line); border-radius: .9rem; }
+.lesson-toc[hidden] { display: none; }
+.lesson-toc h2 { padding: .3rem .35rem .7rem; font-size: 1.1rem; letter-spacing: 0; }
+.lesson-toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
+.toc-step { display: grid; grid-template-columns: 2ch minmax(0, 1fr) 1ch; gap: .55rem; align-items: baseline; width: 100%; padding: .42rem .36rem; color: var(--ink); border: 1px solid transparent; border-radius: .45rem; background: transparent; text-align: start; font-size: 1rem; line-height: 1.38; }
+.toc-step:hover { background: var(--paper); }
+.toc-step[aria-current="step"] { border-color: var(--line); background: var(--paper); color: var(--accent); font-weight: 700; }
+.toc-index { color: var(--muted); font-variant-numeric: tabular-nums; }
+.toc-mark { color: var(--accent); }
+.slide-media > .case-photo-gallery:has(> .case-photo-empty) .case-photo-empty { min-height: 15rem; }
+.slide-media .product-media, .slide-media .animal-figure, .slide-media .transmission { width: 100%; }
+.slide-body > .switcher { width: 100%; }
+
+@media (min-width: 70rem) {
+  .masthead-inner, .lesson { max-width: 118rem; padding-inline: clamp(1.5rem, 2.6vw, 3.1rem); }
+  .lesson { padding-block: 1.6rem 2.5rem; font-size: 1.125rem; }
+  .lesson .copy { max-width: none; font-size: 1em; }
+  .lesson-bar { grid-template-columns: minmax(0, 1fr) minmax(20rem, .45fr); gap: 1.3rem; }
+  .lesson-bar .lesson-heading h1 { font-size: clamp(2.15rem, 3.1vw, 3.25rem); }
+  .lesson-tools { padding-block-end: .15rem; font-size: 1rem; }
+  .lesson-workspace { grid-template-columns: clamp(13rem, 17vw, 17rem) minmax(0, 1fr); }
+  .lesson-workspace.toc-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .lesson-toc { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
+  .lesson .slide-card { min-height: 24rem; padding: clamp(1.4rem, 2.8vw, 3rem); }
+  .lesson .slide-card h2 { font-size: clamp(1.9rem, 2.4vw, 2.65rem); }
+  .slide-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .lesson-stage .data-table { table-layout: auto; }
+  .lesson-stage .data-table th, .lesson-stage .data-table td { overflow-wrap: break-word; }
+  .slide-media .product-stage { height: clamp(14rem, 26vw, 26rem); }
+}

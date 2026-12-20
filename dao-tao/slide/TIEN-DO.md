@@ -40,3 +40,8 @@
 
 - Thêm linh kiện ảnh lười tải, ba dòng chú thích, nhãn chờ duyệt và hộp phóng to. Ảnh bệnh tích mổ khám che mờ trước khi bấm “Xem ảnh”. Mã vùng và thể điều khiển ảnh đi cùng mô tả Mycos.
 - Hồ sơ ảnh và giới hạn tệp có hướng dẫn và script kiểm. Hiện Đầu não chưa cấp ảnh. Các khung triệu chứng hiển thị “Chưa có ảnh ca thật”.
+
+## Sửa lần 2 · B. Khung máy tính
+
+- Thêm mục lục có thể ẩn và đánh dấu slide đã xem, thanh tiến độ trên đầu bài, bố cục ảnh/sơ đồ/mô hình bên trái và chữ/tương tác bên phải. Khung chữ chính dùng cỡ 18 px trên màn rộng.
+- Hỗ trợ mũi tên chuyển slide, phím số chọn đáp án, Enter xác nhận và Esc đóng ảnh. Điểm qua bài tiếp tục lưu qua luồng hiện có.

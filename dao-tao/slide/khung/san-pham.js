@@ -1,4 +1,4 @@
-import { bang, ghiDoan, node } from './ui.js';
+import { bang, ghiDoan, node, haiCot } from './ui.js';
 import { chonPhan } from './benh.js';
 
 const so = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 });
@@ -82,7 +82,7 @@ function anhSanPham(slide, bai) {
   }
 
   hienAnh();
-  return [node('div', { class: 'product-media' }, stage, thumb, button3d, status), ...slide.dong.map(ghiDoan)];
+  return haiCot(node('div', { class: 'product-media' }, stage, thumb, button3d, status), slide.dong.map(ghiDoan));
 }
 
 function nhapLieu(slide, bai) {

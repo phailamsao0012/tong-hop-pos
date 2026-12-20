@@ -1,5 +1,5 @@
 import { anhCaThat } from './anh-ca-that.js';
-import { node, kho, loaiBai, nhanDuyet, ghiDoan, bang } from './ui.js';
+import { node, kho, loaiBai, nhanDuyet, ghiDoan, bang, haiCot } from './ui.js';
 
 import { slideBenh } from './benh.js';
 
@@ -23,7 +23,9 @@ const hienSlide = {
 
 function batDau(bai) {
   const kiemTra = taoKiemTra(bai, den);
-  let viTri = Math.max(0, Math.min(bai.slide.length - 1, Number(kho.doc(ma).slide) || 0));
+  const saved = kho.doc(ma);
+  const daXem = new Set(Array.isArray(saved.da_xem) ? saved.da_xem : []);
+  let viTri = Math.max(0, Math.min(bai.slide.length - 1, Math.trunc(Number(saved.slide) || 0)));
   const phanLoai = node('p', { class: 'category' }, loaiBai[bai.loai], ' · ', bai.phut, ' phút');
   const ten = node('h1', {}, bai.ten);
   const thanh = node('progress', { max: bai.slide.length, 'aria-label': 'Tiến độ bài học' });
@@ -34,8 +36,28 @@ function batDau(bai) {
   const lui = node('button', { class: 'button secondary', onclick: () => den(viTri - 1) }, '← Trước');
   const toi = node('button', { class: 'button primary', onclick: () => den(viTri + 1) }, 'Tiếp →');
   const thanhNut = node('nav', { class: 'lesson-controls', 'aria-label': 'Điều hướng slide' }, lui, toi);
-  main.append(node('div', { class: 'lesson-heading' }, phanLoai, ten),
-    node('div', { class: 'progress-line' }, thanh, soTrang), the, thanhNut);
+  const tocButtons = bai.slide.map((slide, index) => node('button', {
+    type: 'button', class: 'toc-step', onclick: () => den(index),
+  }, node('span', { class: 'toc-index', 'aria-hidden': 'true' }, String(index + 1).padStart(2, '0')),
+  node('span', {}, slide.tieu_de), node('span', { class: 'toc-mark', 'aria-hidden': 'true' })));
+  const mucLuc = node('nav', { id: 'muc-luc', class: 'lesson-toc', 'aria-label': 'Mục lục bài' },
+    node('h2', {}, 'Mục lục bài'), node('ol', {}, tocButtons.map(button => node('li', {}, button))));
+  const workspace = node('div', { class: 'lesson-workspace' }, mucLuc,
+    node('div', { class: 'lesson-stage' }, the, thanhNut));
+  const toggleToc = node('button', {
+    type: 'button', class: 'button secondary toc-toggle', 'aria-controls': 'muc-luc', 'aria-expanded': 'true',
+    onclick() {
+      const show = mucLuc.hidden;
+      mucLuc.hidden = !show;
+      workspace.classList.toggle('toc-collapsed', !show);
+      toggleToc.setAttribute('aria-expanded', String(show));
+      toggleToc.textContent = show ? 'Ẩn mục lục' : 'Hiện mục lục';
+    },
+  }, 'Ẩn mục lục');
+  main.append(node('div', { class: 'lesson-bar' },
+    node('div', { class: 'lesson-heading' }, phanLoai, ten),
+    node('div', { class: 'lesson-tools' }, toggleToc, node('div', { class: 'progress-line' }, thanh, soTrang))),
+  workspace);
   main.dataset.nhom = bai.nhom_mau;
 
   function den(muc, focus = true) {
@@ -44,14 +66,26 @@ function batDau(bai) {
     const slide = bai.slide[viTri];
     tieuDe.textContent = slide.tieu_de;
     const render = slide.kieu === 'kiem-tra' ? kiemTra : hienSlide[slide.kieu];
-    const media = clinicalViews.has(slide.kieu) && anhCaThat(bai.ma, slide.anh);
-    noiDung.replaceChildren(...[slide.cho_duyet && nhanDuyet(), render?.(slide, bai, den), media]
-      .flat().filter(Boolean));
+    const output = render?.(slide, bai, den);
+    const text = [slide.cho_duyet && nhanDuyet(), output];
+    noiDung.replaceChildren(...(clinicalViews.has(slide.kieu)
+      ? [haiCot(anhCaThat(bai.ma, slide.anh), text)]
+      : text.flat().filter(Boolean)));
+    daXem.add(viTri);
+    tocButtons.forEach((button, index) => {
+      const viewed = daXem.has(index);
+      const current = index === viTri;
+      button.dataset.viewed = String(viewed);
+      button.setAttribute('aria-current', current ? 'step' : 'false');
+      button.setAttribute('aria-label', (index + 1) + '. ' + bai.slide[index].tieu_de +
+        (viewed ? ', đã xem' : ', chưa xem'));
+      button.lastElementChild.textContent = viewed ? '✓' : '';
+    });
     thanh.value = viTri + 1;
     soTrang.textContent = (viTri + 1) + ' / ' + bai.slide.length;
     lui.disabled = viTri === 0;
     toi.disabled = viTri === bai.slide.length - 1;
-    kho.ghi(ma, { slide: viTri });
+    kho.ghi(ma, { slide: viTri, da_xem: [...daXem] });
     if (focus) {
       tieuDe.focus({ preventScroll: true });
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -59,10 +93,12 @@ function batDau(bai) {
   }
 
   document.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-      event.target.closest('input, select, textarea, button, a, model-viewer, [contenteditable], [data-giu-phim]')) return;
-    if (event.key === 'ArrowLeft') den(viTri - 1);
-    if (event.key === 'ArrowRight') den(viTri + 1);
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      document.querySelector('dialog[open]') ||
+      event.target.closest?.('input, select, textarea, model-viewer, [contenteditable], [data-giu-phim]')) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    den(viTri + (event.key === 'ArrowLeft' ? -1 : 1));
   });
   let diemDau;
   the.addEventListener('touchstart', event => {

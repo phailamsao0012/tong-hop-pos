@@ -96,7 +96,24 @@ export function taoKiemTra(bai, denSlide) {
   let correct;
   let grade;
   const daGap = new Set();
-  const container = node('section', { class: 'quiz', 'aria-label': 'Câu hỏi tương tác' });
+  const container = node('section', {
+    class: 'quiz', 'aria-label': 'Câu hỏi tương tác',
+    onkeydown(event) {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || !attempt || grade !== null) return;
+      const form = container.querySelector('form');
+      if (!form || event.target.closest('select, textarea, input[type="number"]')) return;
+      if (/^[1-9]$/.test(event.key)) {
+        const input = form.querySelectorAll('.quiz-choice input')[Number(event.key) - 1];
+        if (!input) return;
+        event.preventDefault();
+        input.click();
+        input.focus();
+      } else if (event.key === 'Enter' && !event.target.closest('button, a')) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    },
+  });
 
   function thuLai() {
     attempt = rutCau(bai.cau_hoi, attempt, daGap);

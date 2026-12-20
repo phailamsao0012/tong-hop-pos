@@ -38,3 +38,9 @@ export function nguonLienKet(ma, ten) {
   const link = baiUrl(ma);
   return node('a', { class: 'inline-link', href: link }, ten);
 }
+
+export function haiCot(media, content) {
+  return node('div', { class: 'slide-columns' },
+    node('div', { class: 'slide-media' }, media),
+    node('div', { class: 'slide-copy' }, content));
+}

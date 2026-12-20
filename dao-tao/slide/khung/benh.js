@@ -1,5 +1,5 @@
 import { anhCaThat } from './anh-ca-that.js';
-import { bang, ghiDoan, nguonLienKet, nhanDuyet, node } from './ui.js';
+import { bang, ghiDoan, nguonLienKet, nhanDuyet, node, haiCot } from './ui.js';
 
 const regions = {
   lon: [
@@ -67,26 +67,26 @@ export const slideBenh = {
   ].map(([name, value]) => node('div', {}, node('dt', {}, name), node('dd', {}, value)))),
   'cac-phan': slide => chonPhan(slide.phan, slide.tieu_de, item => node('div', { class: 'stack' },
     item.cau_hoi && node('h3', {}, item.cau_hoi), item.dong.map(ghiDoan))),
-  'duong-lay': slide => [
+  'duong-lay': slide => haiCot(
     node('figure', { class: 'transmission' }, node('img', { src: './hinh/lay-qua-mau.svg', alt: 'Sơ đồ đường lây qua máu' }),
       node('span', { class: 'transmission-dot', 'aria-hidden': 'true' }), node('figcaption', {}, 'Hình minh hoạ')),
-    chonPhan(slide.phan, slide.tieu_de, item => node('div', { class: 'stack' }, item.dong.map(ghiDoan))),
-  ],
+    chonPhan(slide.phan, slide.tieu_de, item => node('div', { class: 'stack' }, item.dong.map(ghiDoan)))),
+
   'dau-hieu-theo-vung': (slide, bai) => {
     const photos = slide.anh ?? [];
-    const out = node('div', { class: 'region-detail' },
-      node('p', {}, 'Bấm một vùng trên hình.'), anhCaThat(bai.ma));
+    const photoArea = node('div', {}, anhCaThat(bai.ma));
+    const out = node('div', { class: 'region-detail' }, node('p', {}, 'Bấm một vùng trên hình.'));
     const figure = hinhCon(slide.con, (ma, label) => {
       const rows = slide.vung.filter(vung => vung.ma === ma);
       out.replaceChildren(node('h3', {}, label),
         ...(rows.length ? rows.map(vung => node('p', {}, node('strong', {}, vung.the + ' · '), vung.mo_ta))
-          : [node('p', {}, 'Chưa có dữ liệu cho vùng này.')]),
-        anhCaThat(bai.ma, photos.filter(anh => anh.vung === ma)));
+          : [node('p', {}, 'Chưa có dữ liệu cho vùng này.')]));
+      photoArea.replaceChildren(anhCaThat(bai.ma, photos.filter(anh => anh.vung === ma)));
     });
     return chonPhan([{ ten: 'Theo vùng' }, { ten: 'Theo thể' }], slide.tieu_de, (_, index) => index === 0
-      ? node('div', { class: 'stack' }, figure, out)
-      : chonPhan(slide.the, 'Dấu hiệu theo thể', item => node('div', { class: 'stack' },
-        node('p', {}, item.mo_ta), anhCaThat(bai.ma, photos.filter(anh => anh.the === item.ten)))));
+      ? haiCot(node('div', { class: 'stack' }, figure, photoArea), out)
+      : chonPhan(slide.the, 'Dấu hiệu theo thể', item => haiCot(
+        anhCaThat(bai.ma, photos.filter(anh => anh.the === item.ten)), node('p', {}, item.mo_ta))));
   },
   'khach-noi': slide => chonPhan([
     { ten: 'Dấu hiệu thường gặp', dong: slide.dong.slice(0, 4) },
