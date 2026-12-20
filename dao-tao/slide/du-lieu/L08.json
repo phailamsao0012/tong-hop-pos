@@ -1,0 +1,306 @@
+{
+  "ma": "L08",
+  "ten": "Liên cầu khuẩn",
+  "loai": "benh",
+  "nhom_mau": "mau",
+  "phut": 10,
+  "nguon_bai": "benh-lon-L02-L09.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên thường gọi",
+      "dong": [
+        "liên cầu lợn, liên cầu khuẩn, viêm màng não."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên quốc tế",
+      "dong": [
+        "Streptococcosis; Streptococcus suis infection; Streptococcal meningitis."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tác nhân",
+      "dong": [
+        "vi khuẩn Streptococcus suis (hay gặp typ 2). Lây sang người. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Lứa tuổi hay gặp",
+      "dong": [
+        "heo con theo mẹ đến sau cai sữa, khoảng 3–12 tuần tuổi; cũng gặp ở heo thịt. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Dấu hiệu khách hay mô tả",
+      "con": "lon",
+      "vung": [
+        {
+          "ma": "chan",
+          "the": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"heo co giật, bơi chèo\" [Sheet Bệnh, dòng 54]; \"đi nghiêng đầu\" [dòng 37]; sưng khớp, què; chết đột ngột con đẹp."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"heo co giật, bơi chèo\" [Sheet Bệnh, dòng 54]; \"đi nghiêng đầu\" [dòng 37]; sưng khớp, què; chết đột ngột con đẹp."
+        }
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng chi tiết",
+      "con": "lon",
+      "vung": [
+        {
+          "ma": "mat",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "Thần kinh: run, đi xiêu vẹo, nghiêng đầu, nằm nghiêng bơi chèo, co giật, mắt trợn [dòng 37, 54]."
+        },
+        {
+          "ma": "chan",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "Viêm khớp: khớp sưng, nóng, đau, què."
+        },
+        {
+          "ma": "tai",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "Thể nhiễm trùng huyết: tai, bụng tím, khó thở, chết nhanh."
+        },
+        {
+          "ma": "ho-hap",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "Thể nhiễm trùng huyết: tai, bụng tím, khó thở, chết nhanh."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Triệu chứng chi tiết",
+          "mo_ta": "Sốt cao 41–42 °C, bỏ ăn, lờ đờ. [Kiến thức chung] Thần kinh: run, đi xiêu vẹo, nghiêng đầu, nằm nghiêng bơi chèo, co giật, mắt trợn [dòng 37, 54]. Viêm khớp: khớp sưng, nóng, đau, què. Thể nhiễm trùng huyết: tai, bụng tím, khó thở, chết nhanh."
+        }
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Bệnh tích [Kiến thức chung]",
+      "dong": [
+        "màng não sung huyết, đục; dịch khớp nhiều, đục; viêm màng tim, màng phổi có tơ huyết; hạch sưng."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dễ nhầm với",
+      "dong": [
+        "sưng phù đầu (L03, không sốt, mí mắt phù); bệnh Glässer (viêm đa màng, đa khớp); giả dại; ngộ độc muối."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "An toàn cho người (phải nhắc khách)",
+      "dong": [
+        "[Kiến thức chung] Streptococcus suis lây sang người qua vết xước da và ăn thịt, tiết canh lợn bệnh. Không mổ thịt, không ăn lợn bệnh, lợn chết; đeo găng khi chăm heo bệnh; người sốt cao, đau đầu, ù tai sau tiếp xúc phải đi bệnh viện ngay."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hướng xử lý tư vấn được ngay [Sheet Bệnh, dòng 54]",
+      "dong": [
+        "sáng nào cũng phun sát trùng; làm mát cho heo; trưa cho uống GLUCO K C hoặc vitamin C; bắt buộc giảm hoặc cắt ăn."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn, có thủ thuật)",
+      "dong": [
+        "[Dòng 37] Cắt tĩnh mạch tai cho ra máu; dội nước lạnh; đợi 2–3 phút tiêm hạ sốt; đợi 10–20 phút rồi mới tiêm kháng sinh Cefquinome + Dexa; 8 tiếng sau tiêm nhắc lại, làm 3 ngày liền; bắt buộc cắt ăn.",
+        "[Dòng 54] Tắm nước cho mát, cắt tĩnh mạch tai hoặc đuôi để giảm áp; tiêm Analgin C + Dexa hoặc Ketovet hạ sốt 1 cc/10 kg; khoảng 1 giờ sau heo ổn mới tiêm Cefquinome 1 cc/15 kg.",
+        "[Dòng 26] Sốt nặng: tiêm hạ sốt, 30 phút sau mới tiêm kháng sinh để tránh sốc phản vệ."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn, có thủ thuật)",
+      "dong": [
+        "Hai dòng 37 và 54 lệch nhau về khoảng chờ (10–20 phút so với khoảng 1 giờ) và có thủ thuật cắt tĩnh mạch: chờ sếp chốt, không đưa vào câu hỏi tính điểm."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "dong": [
+        "Nhãn các thuốc bột của công ty không ghi liên cầu khuẩn, nên bài này không xếp sản phẩm nào vai trò T. Heo co giật không tự ăn uống được, thuốc trộn không thay được thuốc tiêm."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "GLUCO K C",
+          "H",
+          "dòng 54: trưa cho uống"
+        ],
+        [
+          "Bio-Nano Growth, BOGARU",
+          "H",
+          "hồi phục, đào thải sau điều trị kháng sinh"
+        ],
+        [
+          "BENCID 100",
+          "M",
+          "dòng 54: sáng nào cũng phun sát trùng"
+        ]
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+      "dong": [
+        "luôn luôn, ngay khi nghe co giật, bơi chèo, nghiêng đầu, sưng khớp kèm sốt."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "SP07",
+          "ten": "BOGARU (BOGARU NANO)",
+          "vai": "H"
+        },
+        {
+          "ma": "SP13",
+          "ten": "GLUCAN IMMUNO",
+          "vai": "H"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Dấu hiệu thần kinh điển hình của liên cầu?",
+      "slide_lien_quan": 13,
+      "cho_duyet": false,
+      "dap_an_chu": "Nằm nghiêng bơi chèo, co giật, nghiêng đầu.",
+      "giai_thich": "Nằm nghiêng bơi chèo, co giật, nghiêng đầu."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Liên cầu lợn có thể lây sang người.",
+      "slide_lien_quan": 9,
+      "cho_duyet": false,
+      "dap_an": [
+        0
+      ],
+      "giai_thich": "Đúng. Không mổ, không ăn lợn bệnh, lợn chết."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Việc về cho ăn theo tài liệu công ty?",
+      "slide_lien_quan": 11,
+      "cho_duyet": false,
+      "dap_an_chu": "Bắt buộc giảm hoặc cắt ăn.",
+      "giai_thich": "Bắt buộc giảm hoặc cắt ăn."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Nghe khách tả \"heo co giật bơi chèo, sốt cao\", nhân viên làm gì trước?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Chuyển bác sĩ thú y ngay.",
+      "giai_thich": "Chuyển bác sĩ thú y ngay."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Việc nhân viên tự hướng dẫn được?",
+      "slide_lien_quan": 10,
+      "cho_duyet": true,
+      "dap_an_chu": "Phun sát trùng mỗi sáng, làm mát, cho uống GLUCO K C, giảm ăn",
+      "giai_thich": "Phun sát trùng mỗi sáng, làm mát, cho uống GLUCO K C, giảm ăn; không tự hướng dẫn: cắt tĩnh mạch tai."
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép cặp",
+      "slide_lien_quan": 1,
+      "cho_duyet": false,
+      "cap": [
+        [
+          "Sốt cao + co giật",
+          "liên cầu"
+        ],
+        [
+          "không sốt + mí mắt phù",
+          "sưng phù đầu."
+        ]
+      ],
+      "giai_thich": "Sốt cao + co giật ↔ liên cầu; không sốt + mí mắt phù ↔ sưng phù đầu."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vì sao không xếp thuốc bột nào vai trò T trong bài này?",
+      "slide_lien_quan": 13,
+      "cho_duyet": false,
+      "dap_an_chu": "Nhãn không ghi liên cầu và heo co giật không tự ăn uống được.",
+      "giai_thich": "Nhãn không ghi liên cầu và heo co giật không tự ăn uống được."
+    }
+  ]
+}
