@@ -1,0 +1,2 @@
+- `G07-19.jpg` · Wcbpolish · Public domain (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Pullorum2.JPG)
+- `G07-20.jpg` · Erkinov SHokhbos · CC BY-SA 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Pulloroz.jpg) · [Giấy phép](https://creativecommons.org/licenses/by-sa/4.0)

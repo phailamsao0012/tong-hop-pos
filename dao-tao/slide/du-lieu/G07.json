@@ -1,0 +1,303 @@
+{
+  "ma": "G07",
+  "ten": "Bạch lỵ, thương hàn gà",
+  "loai": "ga",
+  "nhom_mau": "ho-hap",
+  "phut": 10,
+  "nguon_bai": "benh-ga-G01-G12.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên thường gọi",
+      "dong": [
+        "bạch lỵ (gà con ỉa cứt trắng), thương hàn gà."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên quốc tế",
+      "dong": [
+        "Pullorum disease; Fowl typhoid."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tác nhân",
+      "dong": [
+        "Salmonella Pullorum (bạch lỵ) và Salmonella Gallinarum (thương hàn); truyền dọc qua trứng từ đàn bố mẹ. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Lứa tuổi hay gặp",
+      "dong": [
+        "bạch lỵ ở gà con dưới 3 tuần; thương hàn ở gà choai, gà lớn. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Dấu hiệu khách hay mô tả",
+      "con": "ga",
+      "vung": [
+        {
+          "ma": "tieu-hoa",
+          "the": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"gà con mới về ỉa phân trắng, bết đít, chết dần\"."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"gà con mới về ỉa phân trắng, bết đít, chết dần\"."
+        }
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
+      "con": "ga",
+      "vung": [
+        {
+          "ma": "ho-hap",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Gà con: tụm đống dưới đèn, kêu chiêm chiếp, sã cánh, phân trắng như vôi bết quanh hậu môn, khó thở; chết cao ở tuần 1–2."
+        },
+        {
+          "ma": "tieu-hoa",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Gà con: tụm đống dưới đèn, kêu chiêm chiếp, sã cánh, phân trắng như vôi bết quanh hậu môn, khó thở; chết cao ở tuần 1–2."
+        },
+        {
+          "ma": "da",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Gà lớn: ủ rũ, mào nhợt, phân vàng xanh; gà đẻ giảm trứng, trứng méo."
+        },
+        {
+          "ma": "tieu-hoa",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Gà lớn: ủ rũ, mào nhợt, phân vàng xanh; gà đẻ giảm trứng, trứng méo."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Gà con: tụm đống dưới đèn, kêu chiêm chiếp, sã cánh, phân trắng như vôi bết quanh hậu môn, khó thở; chết cao ở tuần 1–2. Gà lớn: ủ rũ, mào nhợt, phân vàng xanh; gà đẻ giảm trứng, trứng méo."
+        }
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Bệnh tích [Kiến thức chung]",
+      "dong": [
+        "gà con lòng đỏ không tiêu, nốt hoại tử trắng xám ở gan, phổi, tim; gà lớn gan sưng màu đồng xanh, buồng trứng méo mó, có cuống."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dễ nhầm với",
+      "dong": [
+        "E. coli (G03); úm lạnh; cầu trùng (G08); Gumboro (G11)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "G07-19.jpg",
+          "dau_hieu": "Gà con bệnh",
+          "nguon": "Wcbpolish · https://commons.wikimedia.org/wiki/File:Pullorum2.JPG",
+          "giay_phep": "Public domain",
+          "duyet": false,
+          "benh_tich": false
+        },
+        {
+          "tep": "G07-20.jpg",
+          "dau_hieu": "Gà con bệnh (bộ 3 ảnh)",
+          "nguon": "Erkinov SHokhbos · https://commons.wikimedia.org/wiki/File:Pulloroz.jpg",
+          "giay_phep": "CC BY-SA 4.0",
+          "duyet": false,
+          "benh_tich": false
+        }
+      ]
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hướng xử lý tư vấn được ngay",
+      "dong": [
+        "Kiểm tra nhiệt độ úm theo bảng [Lịch gà]: 1–7 ngày tuổi 30–34 °C, tránh gió lùa.",
+        "[Lịch gà] Ngày đầu cho GLUCO K C 1 g/1 lít nước, 2 tiếng sau mới cho ăn.",
+        "Hỏi nguồn giống; gà con bệnh từ lò ấp thì cần báo nơi bán giống. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+      "dong": [
+        "sheet chưa viết riêng; quy trình úm có kháng sinh ngày 2 → 6 [Lịch gà]; tiêu hoá chung xem Phác đồ A."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "FLODOXY",
+          "T",
+          "nhãn: \"hen khẹc ghép bạch lỵ\", phân xanh phân trắng"
+        ],
+        [
+          "GENTADOX, GENTADOX MAX",
+          "T",
+          "nhãn: phân xanh, phân trắng; Salmonella"
+        ],
+        [
+          "MONOCOX",
+          "T",
+          "nhãn: Salmonella"
+        ],
+        [
+          "Men cao tỏi ALLZYME, GLUCO K C",
+          "H",
+          "đường ruột, điện giải"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "BENCID 100",
+          "M",
+          "nhãn nêu thương hàn, bạch lỵ; có liều khử trùng trứng, lò ấp"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+      "dong": [
+        "gà con chết nhiều trong 2 tuần đầu; đàn gà giống, gà đẻ (bệnh truyền qua trứng)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "SP01",
+          "ten": "GENTADOX",
+          "vai": "T"
+        },
+        {
+          "ma": "SP03",
+          "ten": "FLODOXY (HN)",
+          "vai": "T"
+        },
+        {
+          "ma": "SP06",
+          "ten": "MONOCOX",
+          "vai": "T"
+        },
+        {
+          "ma": "SP17",
+          "ten": "Men cao tỏi ALLZYME (ALL ZYM)",
+          "vai": "H"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Bạch lỵ lây chủ yếu theo đường nào?",
+      "slide_lien_quan": 11,
+      "cho_duyet": false,
+      "dap_an_chu": "Truyền dọc qua trứng từ đàn bố mẹ.",
+      "giai_thich": "Truyền dọc qua trứng từ đàn bố mẹ."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Dấu hiệu gà con bạch lỵ?",
+      "slide_lien_quan": 1,
+      "cho_duyet": false,
+      "dap_an_chu": "Phân trắng như vôi bết hậu môn, tụm đống.",
+      "giai_thich": "Phân trắng như vôi bết hậu môn, tụm đống."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Nhiệt độ úm tuần đầu theo sheet?",
+      "slide_lien_quan": 9,
+      "cho_duyet": false,
+      "dap_an_chu": "30–34 °C.",
+      "giai_thich": "30–34 °C."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Máng 50 lít nước cho gà mới về, GLUCO K C theo sheet.",
+      "slide_lien_quan": 9,
+      "cho_duyet": false,
+      "dap_an_chu": "50 g.",
+      "giai_thich": "50 g."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Gà con tụm đống dưới đèn chắc chắn do bạch lỵ.",
+      "slide_lien_quan": 6,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai, có thể do úm lạnh, phải hỏi nhiệt độ trước."
+    }
+  ]
+}
