@@ -7,235 +7,410 @@
   "nguon_bai": "benh-lon-L02-L09.md",
   "slide": [
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên thường gọi",
-      "dong": [
-        "viêm khớp, sưng khớp, heo què, đau chân."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên quốc tế",
-      "dong": [
-        "Infectious arthritis; Polyarthritis; Mycoplasmal arthritis; bệnh Glässer (Glässer's disease) khi do Glaesserella parasuis."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Tác nhân",
-      "dong": [
-        "nhiều loại vi khuẩn: Streptococcus suis, Glaesserella (Haemophilus) parasuis, Mycoplasma hyorhinis, Mycoplasma hyosynoviae, Erysipelothrix rhusiopathiae (đóng dấu thể mạn), tụ cầu qua vết thương, rốn. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Lứa tuổi hay gặp",
-      "dong": [
-        "heo con theo mẹ (nhiễm qua rốn, bấm nanh, cắt đuôi, xây xát đầu gối); heo sau cai sữa; heo thịt 40–70 kg (thể do Mycoplasma, đóng dấu mạn). [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Dấu hiệu khách hay mô tả",
-      "con": "lon",
-      "vung": [
-        {
-          "ma": "ho-hap",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"heo sưng khớp chân và tiêu chảy\" [dòng 14]; \"heo 50–60 kg bỏ ăn, nổi ban, đau khớp chân, táo\" [dòng 15]; \"khó thở, thở giật bụng, viêm khớp\" [dòng 48]."
-        },
-        {
-          "ma": "tieu-hoa",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"heo sưng khớp chân và tiêu chảy\" [dòng 14]; \"heo 50–60 kg bỏ ăn, nổi ban, đau khớp chân, táo\" [dòng 15]; \"khó thở, thở giật bụng, viêm khớp\" [dòng 48]."
-        },
-        {
-          "ma": "chan",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"heo sưng khớp chân và tiêu chảy\" [dòng 14]; \"heo 50–60 kg bỏ ăn, nổi ban, đau khớp chân, táo\" [dòng 15]; \"khó thở, thở giật bụng, viêm khớp\" [dòng 48]."
-        }
-      ],
-      "the": [
-        {
-          "ten": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"heo sưng khớp chân và tiêu chảy\" [dòng 14]; \"heo 50–60 kg bỏ ăn, nổi ban, đau khớp chân, táo\" [dòng 15]; \"khó thở, thở giật bụng, viêm khớp\" [dòng 48]."
-        }
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
-      "con": "lon",
-      "vung": [
-        {
-          "ma": "chan",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Khớp gối, khớp khuỷu, cổ chân sưng, nóng, đau; heo què, đi cà nhắc, ngại đứng dậy, nằm nhiều."
-        },
-        {
-          "ma": "chan",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Kéo dài: khớp cứng, teo cơ, còi cọc."
-        },
-        {
-          "ma": "da",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Kèm khó thở, bụng trướng gợi ý viêm đa màng (Glässer); kèm dấu đỏ trên da gợi ý đóng dấu."
-        },
-        {
-          "ma": "ho-hap",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Kèm khó thở, bụng trướng gợi ý viêm đa màng (Glässer); kèm dấu đỏ trên da gợi ý đóng dấu."
-        }
-      ],
-      "the": [
-        {
-          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Khớp gối, khớp khuỷu, cổ chân sưng, nóng, đau; heo què, đi cà nhắc, ngại đứng dậy, nằm nhiều. Có thể sốt, giảm ăn. Kéo dài: khớp cứng, teo cơ, còi cọc. Kèm khó thở, bụng trướng gợi ý viêm đa màng (Glässer); kèm dấu đỏ trên da gợi ý đóng dấu."
-        }
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Bệnh tích [Kiến thức chung]",
-      "dong": [
-        "dịch khớp nhiều, đục hoặc có tơ huyết; bao khớp dày; Glässer có tơ huyết phủ màng tim, phổi, bụng."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Dễ nhầm với",
-      "dong": [
-        "chấn thương, nứt móng, sàn trơn (không sốt, một chân, không lây); thiếu canxi, phốt pho (yếu chân cả đàn, nái sau đẻ); lở mồm long móng (L14, mụn nước, loét kẽ móng)."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "Trưa cho uống kháng sinh của công ty, tối cho ăn men tỏi [Sheet Bệnh, dòng 38].",
-        "Kết hợp thuốc của công ty trộn toàn đàn [dòng 15].",
-        "[Dòng 14] \"pha thuốc của mình đặc chút\": trái liều nhãn, chờ sếp chốt."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "Giữ nền khô, có lót, tách con què để không bị giẫm. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "[Dòng 38] Sáng tiêm Penstrep + Dexa 1 cc/10 kg thể trọng, 3 ngày liên tục.",
-        "[Dòng 15] Hạ sốt + Penstrep hoặc Ceftiofur, tiêm 3–5 hôm.",
-        "[Dòng 48] Ngày 1 Tulathromycin; ngày 2–4 Ceftiofur + Chymotrypsin."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "GENTADOX, GENTADOX MAX, DOXY TYLO",
-          "T (trộn toàn đàn theo dòng 15, 38)",
-          "nhãn ghi nhiễm trùng do vi khuẩn nhạy cảm, có Mycoplasma, Haemophilus ở GENTADOX MAX; nhãn không ghi riêng viêm khớp, chờ sếp xác nhận"
-        ],
-        [
-          "CANXI KHOÁNG",
-          "H",
-          "nhãn: chống yếu chân, bại liệt (dùng khi nghi thiếu khoáng, không phải nhiễm khuẩn)"
-        ],
-        [
-          "ALLZYME",
-          "H",
-          "dòng 38: tối cho ăn men tỏi"
-        ],
-        [
-          "BENCID 100",
-          "M",
-          "sát trùng chuồng đẻ, dụng cụ bấm nanh, cắt đuôi"
-        ]
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "nhiều con cùng sưng khớp kèm sốt; kèm co giật (nghĩ liên cầu); kèm khó thở; heo con theo mẹ sưng nhiều khớp."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
-        {
-          "ma": "SP07",
-          "ten": "BOGARU (BOGARU NANO)",
-          "vai": "H"
-        },
-        {
-          "ma": "SP13",
-          "ten": "GLUCAN IMMUNO",
-          "vai": "H"
-        }
+      "kieu": "tinh-huong",
+      "tieu_de": "Tình huống",
+      "tin_khach": "\"heo sưng khớp chân và tiêu chảy\"",
+      "trich_tu": 5,
+      "nguon": [
+        "[dòng 14]",
+        "[dòng 15]",
+        "[dòng 48]"
       ]
     },
     {
+      "kieu": "ten-goi",
+      "tieu_de": "Tên gọi và tác nhân",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tên thường gọi",
+          "dong": [
+            "viêm khớp, sưng khớp, heo què, đau chân."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "Infectious arthritis; Polyarthritis; Mycoplasmal arthritis; bệnh Glässer (Glässer's disease) khi do Glaesserella parasuis."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tác nhân",
+          "dong": [
+            "nhiều loại vi khuẩn: Streptococcus suis, Glaesserella (Haemophilus) parasuis, Mycoplasma hyorhinis, Mycoplasma hyosynoviae, Erysipelothrix rhusiopathiae (đóng dấu thể mạn), tụ cầu qua vết thương, rốn."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Lứa tuổi và đường lây",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Lứa tuổi hay gặp",
+          "dong": [
+            "heo con theo mẹ (nhiễm qua rốn, bấm nanh, cắt đuôi, xây xát đầu gối); heo sau cai sữa; heo thịt 40–70 kg (thể do Mycoplasma, đóng dấu mạn)."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "khach-noi",
+      "tieu_de": "Khách nói, nghĩa là",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Dấu hiệu khách hay mô tả",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "ho-hap",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"heo sưng khớp chân và tiêu chảy\"; \"heo 50–60 kg bỏ ăn, nổi ban, đau khớp chân, táo\"; \"khó thở, thở giật bụng, viêm khớp\"."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"heo sưng khớp chân và tiêu chảy\"; \"heo 50–60 kg bỏ ăn, nổi ban, đau khớp chân, táo\"; \"khó thở, thở giật bụng, viêm khớp\"."
+            },
+            {
+              "ma": "chan",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"heo sưng khớp chân và tiêu chảy\"; \"heo 50–60 kg bỏ ăn, nổi ban, đau khớp chân, táo\"; \"khó thở, thở giật bụng, viêm khớp\"."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"heo sưng khớp chân và tiêu chảy\"; \"heo 50–60 kg bỏ ăn, nổi ban, đau khớp chân, táo\"; \"khó thở, thở giật bụng, viêm khớp\"."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "goc": 5,
+          "nguon": [
+            "[dòng 14]",
+            "[dòng 15]",
+            "[dòng 48]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[dòng 14]",
+        "[dòng 15]",
+        "[dòng 48]"
+      ]
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng theo thể",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "chan",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Khớp gối, khớp khuỷu, cổ chân sưng, nóng, đau; heo què, đi cà nhắc, ngại đứng dậy, nằm nhiều."
+            },
+            {
+              "ma": "chan",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Kéo dài: khớp cứng, teo cơ, còi cọc."
+            },
+            {
+              "ma": "da",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Kèm khó thở, bụng trướng gợi ý viêm đa màng (Glässer); kèm dấu đỏ trên da gợi ý đóng dấu."
+            },
+            {
+              "ma": "ho-hap",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Kèm khó thở, bụng trướng gợi ý viêm đa màng (Glässer); kèm dấu đỏ trên da gợi ý đóng dấu."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Khớp gối, khớp khuỷu, cổ chân sưng, nóng, đau; heo què, đi cà nhắc, ngại đứng dậy, nằm nhiều. Có thể sốt, giảm ăn. Kéo dài: khớp cứng, teo cơ, còi cọc. Kèm khó thở, bụng trướng gợi ý viêm đa màng (Glässer); kèm dấu đỏ trên da gợi ý đóng dấu."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "goc": 6,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "vung": [
+        {
+          "ma": "chan",
+          "mo_ta": "Khớp gối, khớp khuỷu, cổ chân sưng, nóng, đau;"
+        },
+        {
+          "ma": "ho-hap",
+          "mo_ta": "Kèm khó thở, bụng trướng gợi ý viêm đa màng (Glässer);"
+        },
+        {
+          "ma": "da",
+          "mo_ta": "kèm dấu đỏ trên da gợi ý đóng dấu."
+        }
+      ],
+      "con": "lon",
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bệnh tích và tư liệu",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Bệnh tích",
+          "dong": [
+            "dịch khớp nhiều, đục hoặc có tơ huyết; bao khớp dày; Glässer có tơ huyết phủ màng tim, phổi, bụng."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 7,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "so-sanh",
+      "tieu_de": "Dễ nhầm với",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dễ nhầm với",
+          "dong": [
+            "chấn thương, nứt móng, sàn trơn (không sốt, một chân, không lây); thiếu canxi, phốt pho (yếu chân cả đàn, nái sau đẻ); lở mồm long móng (L14, mụn nước, loét kẽ móng)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 8
+        }
+      ],
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Hướng xử lý",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Trưa cho uống kháng sinh của công ty, tối cho ăn men tỏi.",
+            "Kết hợp thuốc của công ty trộn toàn đàn.",
+            "\"pha thuốc của mình đặc chút\": trái liều nhãn, chờ sếp chốt."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 9,
+          "nguon": [
+            "[Sheet Bệnh, dòng 38]",
+            "[dòng 15]",
+            "[Dòng 14]"
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Giữ nền khô, có lót, tách con què để không bị giẫm."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 10,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 38]",
+        "[dòng 15]",
+        "[Dòng 14]",
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Phác đồ của bác sĩ công ty",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "Sáng tiêm Penstrep + Dexa 1 cc/10 kg thể trọng, 3 ngày liên tục.",
+            "Hạ sốt + Penstrep hoặc Ceftiofur, tiêm 3–5 hôm.",
+            "Ngày 1 Tulathromycin; ngày 2–4 Ceftiofur + Chymotrypsin."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 11,
+          "nguon": [
+            "[Dòng 38]",
+            "[Dòng 15]",
+            "[Dòng 48]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Dòng 38]",
+        "[Dòng 15]",
+        "[Dòng 48]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Sản phẩm liên quan",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "GENTADOX, GENTADOX MAX, DOXY TYLO",
+              "T (trộn toàn đàn theo dòng 15, 38)",
+              "nhãn ghi nhiễm trùng do vi khuẩn nhạy cảm, có Mycoplasma, Haemophilus ở GENTADOX MAX; nhãn không ghi riêng viêm khớp, chờ sếp xác nhận"
+            ],
+            [
+              "CANXI KHOÁNG",
+              "H",
+              "nhãn: chống yếu chân, bại liệt (dùng khi nghi thiếu khoáng, không phải nhiễm khuẩn)"
+            ],
+            [
+              "ALLZYME",
+              "H",
+              "dòng 38: tối cho ăn men tỏi"
+            ],
+            [
+              "BENCID 100",
+              "M",
+              "sát trùng chuồng đẻ, dụng cụ bấm nanh, cắt đuôi"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 12
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP07",
+              "ten": "BOGARU (BOGARU NANO)",
+              "vai": "H"
+            },
+            {
+              "ma": "SP13",
+              "ten": "GLUCAN IMMUNO",
+              "vai": "H"
+            }
+          ],
+          "goc": 14
+        }
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "den-do",
+      "tieu_de": "Khi nào chuyển bác sĩ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "nhiều con cùng sưng khớp kèm sốt; kèm co giật (nghĩ liên cầu); kèm khó thở; heo con theo mẹ sưng nhiều khớp."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 13
+        }
+      ],
+      "anh_trieu_chung": true
+    },
+    {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 15
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "Biểu hiện của khớp viêm?",
-      "slide_lien_quan": 1,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "dap_an_chu": "Sưng, nóng, đau, què.",
       "giai_thich": "Sưng, nóng, đau, què."
@@ -243,7 +418,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Heo yếu chân cả đàn, nái sau đẻ, không sốt, khớp không nóng nghĩ tới gì trước?",
-      "slide_lien_quan": 8,
+      "slide_lien_quan": 7,
       "cho_duyet": false,
       "dap_an_chu": "Thiếu khoáng, tư vấn CANXI KHOÁNG và hỏi bác sĩ.",
       "giai_thich": "Thiếu khoáng, tư vấn CANXI KHOÁNG và hỏi bác sĩ."
@@ -251,7 +426,7 @@
     {
       "kieu": "ghep-cap",
       "de": "Ghép cặp",
-      "slide_lien_quan": 1,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "cap": [
         [
@@ -272,7 +447,7 @@
     {
       "kieu": "dung-sai",
       "de": "Heo con theo mẹ có thể viêm khớp do nhiễm khuẩn qua rốn, bấm nanh, cắt đuôi.",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 3,
       "cho_duyet": false,
       "dap_an": [
         0
@@ -282,7 +457,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Lịch trong ngày của bác sĩ công ty cho viêm khớp (phần nhân viên hướng dẫn được)?",
-      "slide_lien_quan": 9,
+      "slide_lien_quan": 8,
       "cho_duyet": false,
       "dap_an_chu": "Trưa uống kháng sinh công ty, tối ăn men tỏi.",
       "giai_thich": "Trưa uống kháng sinh công ty, tối ăn men tỏi."
@@ -290,7 +465,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"heo 55 kg bỏ ăn, nổi ban, đau khớp, táo\". Việc đúng?",
-      "slide_lien_quan": 5,
+      "slide_lien_quan": 4,
       "cho_duyet": true,
       "dap_an_chu": "Chuyển bác sĩ tư vấn thuốc tiêm; hướng dẫn trộn thuốc công ty toàn đàn theo liều nhãn.",
       "giai_thich": "Chuyển bác sĩ tư vấn thuốc tiêm; hướng dẫn trộn thuốc công ty toàn đàn theo liều nhãn."
@@ -298,10 +473,11 @@
     {
       "kieu": "tinh-huong",
       "de": "Việc phòng bệnh ở chuồng đẻ?",
-      "slide_lien_quan": 12,
+      "slide_lien_quan": 10,
       "cho_duyet": false,
       "dap_an_chu": "Sát trùng dụng cụ bấm nanh, cắt đuôi, sát trùng rốn, nền khô có lót.",
       "giai_thich": "Sát trùng dụng cụ bấm nanh, cắt đuôi, sát trùng rốn, nền khô có lót."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
