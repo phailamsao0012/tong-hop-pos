@@ -1,0 +1,3 @@
+- `G11-26.jpg` · Trabelsiismail at Arabic Wikipedia · Public domain (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Gumboro1.jpg)
+- `G11-27.jpg` · LaiaOltra · Public domain (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Disease-3stage-bursa.jpg)
+- `G11-28.jpg` · Lucyin · CC BY-SA 3.0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Polet_35dj_houz%C3%AAye_djaen%C3%A5sse_bo%C3%BBsse_Fabricius.JPG) · [Giấy phép](https://creativecommons.org/licenses/by-sa/3.0)
