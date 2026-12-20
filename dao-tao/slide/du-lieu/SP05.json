@@ -122,8 +122,9 @@
       "tieu_de": "An toàn",
       "dong": [
         "Dùng 3 đến 5 ngày. Ngưng 21 ngày trước khi giết thịt.",
-        "Không pha chung với khoáng nhiều canxi, sắt trong cùng một lần uống vì tetracycline bị giữ lại, hấp thu kém; vì vậy cho uống BỔ ĐẬM ĐẶC và CANXI KHOÁNG lệch bữa với thuốc."
-      ]
+        "Không pha chung với khoáng nhiều canxi, sắt trong cùng một lần uống vì tetracycline bị giữ lại, hấp thu kém; vì vậy cho uống BỔ ĐẬM ĐẶC và CANXI KHOÁNG lệch bữa với thuốc. Ví dụ: thuốc cho uống buổi sáng, BỔ ĐẬM ĐẶC và CANXI KHOÁNG cho uống buổi trưa."
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "noi-dung",
@@ -241,7 +242,46 @@
           "Việc sau",
           "bổ máu trưa"
         ]
-      ]
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Pha OXYTETRA 50 chung với CANXI KHOÁNG trong một lần uống cho tiện.",
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "khoáng nhiều canxi, sắt giữ tetracycline lại, hấp thu kém; cho uống lệch bữa.",
+      "slide_lien_quan": 6,
+      "cho_duyet": true
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách hỏi \"nái đang chửa dùng được không em?\"",
+      "lua_chon": [
+        "Dùng bình thường.",
+        "Giảm nửa liều.",
+        "Chuyển bác sĩ thú y của công ty."
+      ],
+      "dap_an": [
+        2
+      ],
+      "slide_lien_quan": 9,
+      "cho_duyet": true
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Thuốc đã pha nước thì dùng trong bao lâu?",
+      "lua_chon": [
+        "Trong ngày.",
+        "Trong 3 ngày.",
+        "Đến khi hết."
+      ],
+      "dap_an": [
+        0
+      ],
+      "slide_lien_quan": 9,
+      "cho_duyet": true
     }
   ]
 }
