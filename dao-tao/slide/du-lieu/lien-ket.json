@@ -229,6 +229,12 @@
   },
   {
     "benh": "L10",
+    "ma": "SP18",
+    "vai": "M",
+    "nhan": "BENCID 100"
+  },
+  {
+    "benh": "L10",
     "ma": "SP13",
     "vai": "H",
     "nhan": "GLUCAN IMMUNO"
@@ -241,6 +247,12 @@
   },
   {
     "benh": "L11",
+    "ma": "SP18",
+    "vai": "M",
+    "nhan": "BENCID 100"
+  },
+  {
+    "benh": "L11",
     "ma": "SP13",
     "vai": "H",
     "nhan": "GLUCAN IMMUNO"
@@ -253,6 +265,12 @@
   },
   {
     "benh": "L12",
+    "ma": "SP18",
+    "vai": "M",
+    "nhan": "BENCID 100"
+  },
+  {
+    "benh": "L12",
     "ma": "SP13",
     "vai": "H",
     "nhan": "GLUCAN IMMUNO"
@@ -265,6 +283,12 @@
   },
   {
     "benh": "L13",
+    "ma": "SP18",
+    "vai": "M",
+    "nhan": "BENCID 100"
+  },
+  {
+    "benh": "L13",
     "ma": "SP13",
     "vai": "H",
     "nhan": "GLUCAN IMMUNO"
@@ -274,6 +298,12 @@
     "ma": "SP14",
     "vai": "H",
     "nhan": "GLUCO K C"
+  },
+  {
+    "benh": "L14",
+    "ma": "SP18",
+    "vai": "M",
+    "nhan": "BENCID 100"
   },
   {
     "benh": "L14",
@@ -451,6 +481,12 @@
   },
   {
     "benh": "G08",
+    "ma": "SP14",
+    "vai": "H",
+    "nhan": "GLUCO K C"
+  },
+  {
+    "benh": "G11",
     "ma": "SP14",
     "vai": "H",
     "nhan": "GLUCO K C"

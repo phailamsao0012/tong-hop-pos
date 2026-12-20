@@ -234,7 +234,7 @@ def read_plan_links():
             else:
                 role=re.search(r'\(([THM])(?:[,)]|\s)',part)
                 if not role: continue
-                names=part[:role.start()].split(':')[-1].strip()
+                names=re.split(r':|\.\s+', part[:role.start()])[-1].strip()
                 used.extend(dict(ma=aliases[n],vai=role[1],nhan=n) for n in re.split(r', | hoặc ',names) if n in aliases)
         rows.extend(dict(benh=code,**link) for code in codes for link in used)
     return rows
