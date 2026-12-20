@@ -7,113 +7,190 @@
   "nguon_bai": "benh-lon-L10-L16.md",
   "slide": [
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên thường gọi",
-      "dong": [
-        "tắc sữa, mất sữa, sốt sữa, viêm vú viêm tử cung."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "kieu": "tinh-huong",
+      "tieu_de": "Tình huống",
+      "tin_khach": "\"heo mẹ vừa đẻ xong tự nhiên bỏ ăn, không tiết được sữa, đã tiêm thuốc tắc sữa\"",
+      "trich_tu": 5,
+      "nguon": [
+        "[Sheet Bệnh, dòng 7]"
+      ]
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên quốc tế",
-      "dong": [
-        "MMA (Mastitis–Metritis–Agalactia); Postpartum Dysgalactia Syndrome (PDS, PPDS)."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Tác nhân",
-      "dong": [
-        "hội chứng nhiều nguyên nhân: vi khuẩn (E. coli, Klebsiella, liên cầu, tụ cầu) xâm nhập qua vú, tử cung, đường tiểu; nội độc tố ức chế tiết sữa; yếu tố thuận lợi là nái béo, táo bón, đẻ lâu, can thiệp tay, chuồng đẻ bẩn, nóng, uống ít nước. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Thời điểm",
-      "dong": [
-        "12–72 giờ sau đẻ. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Dấu hiệu khách hay mô tả",
-      "con": "lon",
-      "vung": [],
-      "the": [
+      "kieu": "ten-goi",
+      "tieu_de": "Tên gọi và tác nhân",
+      "khoi": [
         {
-          "ten": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"heo mẹ vừa đẻ xong tự nhiên bỏ ăn, không tiết được sữa, đã tiêm thuốc tắc sữa\" [Sheet Bệnh, dòng 7]."
-        }
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
-      "con": "lon",
-      "vung": [
-        {
-          "ma": "sinh-san",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Bầu vú sưng, cứng, nóng, đỏ, đau; sữa ít hoặc mất hẳn."
-        }
-      ],
-      "the": [
-        {
-          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Nái sốt trên 39,5–40 °C, bỏ ăn, nằm sấp không cho con bú. Bầu vú sưng, cứng, nóng, đỏ, đau; sữa ít hoặc mất hẳn. Âm hộ chảy dịch đục, hôi, kéo dài quá 3 ngày sau đẻ. Táo bón."
-        }
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
-      "con": "lon",
-      "vung": [
-        {
-          "ma": "tieu-hoa",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Đàn con là dấu hiệu sớm nhất: kêu la, bụng lép, tranh vú, tiêu chảy, gầy nhanh, bị mẹ đè."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên thường gọi",
+          "dong": [
+            "tắc sữa, mất sữa, sốt sữa, viêm vú viêm tử cung."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
         },
         {
-          "ma": "sinh-san",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Đàn con là dấu hiệu sớm nhất: kêu la, bụng lép, tranh vú, tiêu chảy, gầy nhanh, bị mẹ đè."
-        }
-      ],
-      "the": [
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "MMA (Mastitis–Metritis–Agalactia); Postpartum Dysgalactia Syndrome (PDS, PPDS)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        },
         {
-          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Đàn con là dấu hiệu sớm nhất: kêu la, bụng lép, tranh vú, tiêu chảy, gầy nhanh, bị mẹ đè."
+          "kieu": "noi-dung",
+          "tieu_de": "Tác nhân",
+          "dong": [
+            "hội chứng nhiều nguyên nhân: vi khuẩn (E. coli, Klebsiella, liên cầu, tụ cầu) xâm nhập qua vú, tử cung, đường tiểu; nội độc tố ức chế tiết sữa; yếu tố thuận lợi là nái béo, táo bón, đẻ lâu, can thiệp tay, chuồng đẻ bẩn, nóng, uống ít nước."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
         }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Dễ nhầm với",
-      "dong": [
-        "sốt sữa do thiếu canxi (nái run, liệt, không sốt); tai xanh (L10); sót nhau, sót con."
+      "kieu": "cac-phan",
+      "tieu_de": "Lứa tuổi và đường lây",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Thời điểm",
+          "dong": [
+            "12–72 giờ sau đẻ."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true,
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "khach-noi",
+      "tieu_de": "Khách nói, nghĩa là",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Dấu hiệu khách hay mô tả",
+          "con": "lon",
+          "vung": [],
+          "the": [
+            {
+              "ten": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"heo mẹ vừa đẻ xong tự nhiên bỏ ăn, không tiết được sữa, đã tiêm thuốc tắc sữa\"."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "goc": 5,
+          "nguon": [
+            "[Sheet Bệnh, dòng 7]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 7]"
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Triệu chứng theo thể",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "sinh-san",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Bầu vú sưng, cứng, nóng, đỏ, đau; sữa ít hoặc mất hẳn."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Nái sốt trên 39,5–40 °C, bỏ ăn, nằm sấp không cho con bú. Bầu vú sưng, cứng, nóng, đỏ, đau; sữa ít hoặc mất hẳn. Âm hộ chảy dịch đục, hôi, kéo dài quá 3 ngày sau đẻ. Táo bón."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "goc": 6,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        },
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "tieu-hoa",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Đàn con là dấu hiệu sớm nhất: kêu la, bụng lép, tranh vú, tiêu chảy, gầy nhanh, bị mẹ đè."
+            },
+            {
+              "ma": "sinh-san",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Đàn con là dấu hiệu sớm nhất: kêu la, bụng lép, tranh vú, tiêu chảy, gầy nhanh, bị mẹ đè."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Đàn con là dấu hiệu sớm nhất: kêu la, bụng lép, tranh vú, tiêu chảy, gầy nhanh, bị mẹ đè."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "goc": 7,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "so-sanh",
+      "tieu_de": "Dễ nhầm với",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dễ nhầm với",
+          "dong": [
+            "sốt sữa do thiếu canxi (nái run, liệt, không sốt); tai xanh (L10); sót nhau, sót con."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 8
+        }
+      ],
       "anh": [
         {
           "tep": "L16-12.jpg",
@@ -131,145 +208,213 @@
           "duyet": false,
           "benh_tich": false
         }
-      ]
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "[Dòng 7] Dùng được thuốc của công ty; bác sĩ tư vấn thêm thuốc tiêm (xem dưới).",
-        "[Dòng 2, 51] Kháng sinh dùng cho nái chửa được với liều nhẹ, nhưng 20 ngày gần đẻ không nên dùng. \"Liều nhẹ\" là bao nhiêu: chờ sếp ghi rõ.",
-        "Cứu đàn con trước: cho bú nhờ nái khác hoặc sữa thay thế, giữ ấm. [Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "Cho nái uống đủ nước, ăn thêm chất xơ chống táo; vệ sinh chuồng đẻ, sát trùng. [Kiến thức chung]"
+      "anh_goc": [
+        8,
+        8
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "[Dòng 7] tiêm kháng sinh + Gluco K C 3 ngày liên tục, cộng tiêm canxi. [Dòng 21] heo mẹ bệnh khi đang mang thai: tiêm Glu KC."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "CANXI KHOÁNG",
-          "H",
-          "nhãn: chống yếu chân bại liệt, kích thích tiết sữa, tăng sản lượng sữa lợn nái"
-        ],
-        [
-          "AN THAI BỔ NÁI",
-          "H",
-          "nhãn: tăng tiết sữa, ngừa bại liệt sau sinh, giảm hao mòn nái (sheet ghi chưa về hàng)"
-        ],
-        [
-          "BỔ ĐẬM ĐẶC",
-          "H",
-          "nhãn: nái phục hồi nhanh sau sinh; nái 5–8 g/con/ngày, 7–12 ngày"
-        ],
-        [
-          "Bio-Nano Growth",
-          "H",
-          "nhãn: heo nái tăng chất lượng sữa"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "GLUCO K C",
-          "H",
-          "điện giải, vitamin C cho nái sốt, bỏ ăn"
-        ],
-        [
-          "Kháng sinh bột (GENTADOX, OXYTETRA 50…)",
-          "T theo chỉ định bác sĩ",
-          "OXYTETRA 50 ghi nhiễm trùng tiết niệu; nái bỏ ăn thì thuốc trộn không vào đủ"
-        ],
-        [
-          "BENCID 100",
-          "M",
-          "sát trùng chuồng đẻ trước khi nái vào"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "nái sốt, bỏ ăn sau đẻ; vú cứng nóng; dịch âm hộ hôi; đàn con đói. Đây là ca cần thuốc tiêm nên luôn chuyển."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Hướng xử lý",
+      "khoi": [
         {
-          "ma": "SP16",
-          "ten": "AN THAI BỔ NÁI",
-          "vai": "H"
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Dùng được thuốc của công ty; bác sĩ tư vấn thêm thuốc tiêm (xem dưới).",
+            "Kháng sinh dùng cho nái chửa được với liều nhẹ, nhưng 20 ngày gần đẻ không nên dùng. \"Liều nhẹ\" là bao nhiêu: chờ sếp ghi rõ.",
+            "Cứu đàn con trước: cho bú nhờ nái khác hoặc sữa thay thế, giữ ấm."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 9,
+          "nguon": [
+            "[Dòng 7]",
+            "[Dòng 2, 51]",
+            "[Kiến thức chung]"
+          ]
         },
         {
-          "ma": "SP15",
-          "ten": "CANXI KHOÁNG",
-          "vai": "H"
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Cho nái uống đủ nước, ăn thêm chất xơ chống táo; vệ sinh chuồng đẻ, sát trùng."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 10,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Dòng 7]",
+        "[Dòng 2, 51]",
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Phác đồ của bác sĩ công ty",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "tiêm kháng sinh + Gluco K C 3 ngày liên tục, cộng tiêm canxi. heo mẹ bệnh khi đang mang thai: tiêm Glu KC."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 11,
+          "nguon": [
+            "[Dòng 7]",
+            "[Dòng 21]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Dòng 7]",
+        "[Dòng 21]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Sản phẩm liên quan",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "CANXI KHOÁNG",
+              "H",
+              "nhãn: chống yếu chân bại liệt, kích thích tiết sữa, tăng sản lượng sữa lợn nái"
+            ],
+            [
+              "AN THAI BỔ NÁI",
+              "H",
+              "nhãn: tăng tiết sữa, ngừa bại liệt sau sinh, giảm hao mòn nái (sheet ghi chưa về hàng)"
+            ],
+            [
+              "BỔ ĐẬM ĐẶC",
+              "H",
+              "nhãn: nái phục hồi nhanh sau sinh; nái 5–8 g/con/ngày, 7–12 ngày"
+            ],
+            [
+              "Bio-Nano Growth",
+              "H",
+              "nhãn: heo nái tăng chất lượng sữa"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 12
         },
         {
-          "ma": "SP14",
-          "ten": "GLUCO K C",
-          "vai": "H"
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "GLUCO K C",
+              "H",
+              "điện giải, vitamin C cho nái sốt, bỏ ăn"
+            ],
+            [
+              "Kháng sinh bột (GENTADOX, OXYTETRA 50…)",
+              "T theo chỉ định bác sĩ",
+              "OXYTETRA 50 ghi nhiễm trùng tiết niệu; nái bỏ ăn thì thuốc trộn không vào đủ"
+            ],
+            [
+              "BENCID 100",
+              "M",
+              "sát trùng chuồng đẻ trước khi nái vào"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 13
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP16",
+              "ten": "AN THAI BỔ NÁI",
+              "vai": "H"
+            },
+            {
+              "ma": "SP15",
+              "ten": "CANXI KHOÁNG",
+              "vai": "H"
+            },
+            {
+              "ma": "SP14",
+              "ten": "GLUCO K C",
+              "vai": "H"
+            }
+          ],
+          "goc": 15
         }
       ]
     },
     {
+      "kieu": "den-do",
+      "tieu_de": "Khi nào chuyển bác sĩ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "nái sốt, bỏ ăn sau đẻ; vú cứng nóng; dịch âm hộ hôi; đàn con đói. Đây là ca cần thuốc tiêm nên luôn chuyển."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": true,
+          "goc": 14
+        }
+      ],
+      "cho_duyet": true,
+      "anh_trieu_chung": true
+    },
+    {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 16
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "MMA là viết tắt của?",
-      "slide_lien_quan": 9,
+      "slide_lien_quan": 7,
       "cho_duyet": false,
       "dap_an_chu": "Mastitis, Metritis, Agalactia (viêm vú, viêm tử cung, mất sữa).",
       "giai_thich": "Mastitis, Metritis, Agalactia (viêm vú, viêm tử cung, mất sữa)."
@@ -277,7 +422,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Dấu hiệu sớm nhất thường thấy ở đâu?",
-      "slide_lien_quan": 7,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an_chu": "Ở đàn con: kêu đói, bụng lép, tranh vú.",
       "giai_thich": "Ở đàn con: kêu đói, bụng lép, tranh vú."
@@ -285,7 +430,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Theo tài liệu công ty, giai đoạn nào của nái chửa không nên dùng kháng sinh?",
-      "slide_lien_quan": 9,
+      "slide_lien_quan": 7,
       "cho_duyet": true,
       "dap_an_chu": "20 ngày gần đẻ.",
       "giai_thich": "20 ngày gần đẻ."
@@ -293,7 +438,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Sản phẩm có công dụng liên quan tiết sữa, phục hồi nái trên nhãn?",
-      "slide_lien_quan": 12,
+      "slide_lien_quan": 9,
       "cho_duyet": false,
       "dap_an_chu": "CANXI KHOÁNG, AN THAI BỔ NÁI, BỔ ĐẬM ĐẶC, Bio-Nano Growth.",
       "giai_thich": "CANXI KHOÁNG, AN THAI BỔ NÁI, BỔ ĐẬM ĐẶC, Bio-Nano Growth."
@@ -301,7 +446,7 @@
     {
       "kieu": "ghep-cap",
       "de": "Ghép cặp",
-      "slide_lien_quan": 1,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "cap": [
         [
@@ -318,7 +463,7 @@
     {
       "kieu": "tinh-lieu",
       "de": "4 nái dùng BỔ ĐẬM ĐẶC 5–8 g/con/ngày trong 10 ngày. Tổng cần?",
-      "slide_lien_quan": 12,
+      "slide_lien_quan": 9,
       "cho_duyet": false,
       "dap_an_chu": "200–320 g.",
       "giai_thich": "200–320 g."
@@ -326,10 +471,11 @@
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"nái vừa đẻ bỏ ăn, không có sữa\". Hai việc nói ngay?",
-      "slide_lien_quan": 5,
+      "slide_lien_quan": 4,
       "cho_duyet": true,
       "dap_an_chu": "Cứu đàn con (bú nhờ, sữa thay thế, giữ ấm) và chuyển bác sĩ thú y tư vấn thuốc tiêm.",
       "giai_thich": "Cứu đàn con (bú nhờ, sữa thay thế, giữ ấm) và chuyển bác sĩ thú y tư vấn thuốc tiêm."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
