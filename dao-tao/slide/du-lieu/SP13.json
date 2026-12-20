@@ -1,0 +1,195 @@
+{
+  "ma": "SP13",
+  "ten": "GLUCAN IMMUNO",
+  "loai": "san-pham",
+  "nhom_mau": "san-pham",
+  "phut": 6,
+  "nguon_bai": "san-pham.md",
+  "slide": [
+    {
+      "kieu": "anh-san-pham-thieu",
+      "tieu_de": "Ảnh sản phẩm"
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Quy cách",
+          "Gói 1 kg, bột"
+        ],
+        [
+          "Chỉ tiêu trong 1 kg",
+          "Beta-glucan tổng số 10.000 mg; Vitamin B1 2.000 mg; B6 2.000 mg; B9 500 mg; Bacillus spp 1×10^8 CFU; Methionine 2.000 mg"
+        ],
+        [
+          "Công dụng",
+          "Tăng sức đề kháng, miễn dịch tự nhiên, nhất là giai đoạn stress, sau tiêm vắc xin, môi trường bất lợi; thúc đẩy trao đổi chất, hồi sức; hỗ trợ chức năng gan; ngừa thiếu máu"
+        ],
+        [
+          "Liều",
+          "Dùng 5–7 ngày. Gia cầm: 1 g/3–4 lít nước (1 g/15–20 kg thể trọng, hoặc 1 g/1–2 kg thức ăn). Gia súc: 1 g/2–3 lít nước (1 g/20–30 kg thể trọng, hoặc 1 g/1–2 kg thức ăn)"
+        ]
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Khác",
+          "TCCS 74:2026/HN; không kháng sinh, hormon"
+        ]
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hoạt chất làm gì [Kiến thức chung]",
+      "dong": [
+        "Beta-glucan 1,3-1,6 từ thành tế bào nấm men kích hoạt đại thực bào, giúp miễn dịch bẩm sinh sẵn sàng hơn và đáp ứng vắc xin tốt hơn. Mannan oligosaccharide (MOS) bám vi khuẩn có hại trong ruột."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Thời điểm tư vấn",
+      "dong": [
+        "quanh ngày tiêm vắc xin, lúc giao mùa, sau chuyển chuồng, khi vùng lân cận có dịch (L10–L14, G11, G12)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Chờ sếp chốt",
+      "dong": [
+        "hai cách tính liều cho gia cầm lệch nhau lớn (theo thể trọng và theo kg thức ăn)."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "L05",
+          "ten": "Suyễn lợn",
+          "vai": "H"
+        },
+        {
+          "ma": "L06",
+          "ten": "Viêm phổi màng phổi (APP)",
+          "vai": "H"
+        },
+        {
+          "ma": "L07",
+          "ten": "Tụ huyết trùng",
+          "vai": "H"
+        },
+        {
+          "ma": "L08",
+          "ten": "Liên cầu khuẩn",
+          "vai": "H"
+        },
+        {
+          "ma": "L09",
+          "ten": "Viêm khớp",
+          "vai": "H"
+        },
+        {
+          "ma": "L10",
+          "ten": "Tai xanh (PRRS)",
+          "vai": "H"
+        },
+        {
+          "ma": "L11",
+          "ten": "Bệnh do circo virus",
+          "vai": "H"
+        },
+        {
+          "ma": "L12",
+          "ten": "Dịch tả lợn Châu Phi",
+          "vai": "H"
+        },
+        {
+          "ma": "L13",
+          "ten": "Dịch tả lợn cổ điển",
+          "vai": "H"
+        },
+        {
+          "ma": "L14",
+          "ten": "Lở mồm long móng",
+          "vai": "H"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Hoạt chất chính?",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an_chu": "Beta-glucan.",
+      "giai_thich": "Beta-glucan."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Thời điểm nên tư vấn?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Sau tiêm vắc xin, giao mùa, chuyển chuồng, vùng có dịch.",
+      "giai_thich": "Sau tiêm vắc xin, giao mùa, chuyển chuồng, vùng có dịch."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Dùng mỗi đợt bao lâu?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "5–7 ngày.",
+      "giai_thich": "5–7 ngày."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "GLUCAN IMMUNO chữa được bệnh do virus.",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai, chỉ hỗ trợ đề kháng."
+    },
+    {
+      "kieu": "tinh-lieu",
+      "de": "20 heo × 50 kg (1 g/20–30 kg).",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "33–50 g/ngày.",
+      "giai_thich": "33–50 g/ngày."
+    }
+  ]
+}
