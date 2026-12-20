@@ -51,7 +51,8 @@ def read(ma):
             for part in actual:
                 assert {k: v for k, v in part.items() if k not in ('hang','dong')} == {
                     k: v for k, v in expected.items() if k not in ('anh','dong')}, (ma, index)
-                for row, text in zip(part['hang'], part['dong'], strict=True):
+                assert len(part['hang']) == len(part['dong']), (ma,index)
+                for row, text in zip(part['hang'], part['dong']):
                     assert row not in rows, (ma,index,row)
                     rows[row] = text
             assert sorted(rows) == list(range(len(expected['dong']))), (ma,index)
