@@ -28,122 +28,238 @@
   "slide": [
     {
       "kieu": "xem-san-pham",
-      "tieu_de": "Ảnh sản phẩm",
-      "dong": []
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Thẻ nhãn",
-      "cot": [
-        "Mục",
-        "Nội dung"
-      ],
-      "dong": [
-        [
-          "Quy cách",
-          "Gói 1 kg (5 gói 200 g), bột; \"Bổ huyết, chống còi, hồi sức nhanh\""
-        ],
-        [
-          "Chỉ tiêu",
-          "Vitamin B12 8.500 mcg; Axit folic (B9) 3.500 mg; Sắt dextran 85–350 mg; Kẽm 550–2.500 mg; L-Lysine 5.500 mg; L-Arginine 6.500 mg"
-        ],
-        [
-          "Công dụng",
-          "Heo con, heo thịt: kích thích tái tạo hồng cầu, da hồng lông mượt, chống còi, tăng thèm ăn. Nái chửa, nái nuôi con: thai khoẻ đồng đều, nái phục hồi nhanh sau sinh, bền nái. Hỗ trợ phục hồi sau điều trị tai xanh, Myco suis, hội chứng còi cọc"
-        ],
-        [
-          "Liều",
-          "Heo con 2–3 g/kg thức ăn, 7–10 ngày. Heo thịt 2 g/kg thức ăn, 5–7 ngày. Nái 5–8 g/con/ngày, 7–12 ngày"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Thẻ nhãn",
-      "cot": [
-        "Mục",
-        "Nội dung"
-      ],
-      "dong": [
-        [
-          "Lưu ý",
-          "Không kháng sinh, hormon; không cần ngưng trước giết mổ"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Vì sao đi cặp với OXYTETRA 50 trong bộ Mycos (L01) [Kiến thức chung]",
-      "dong": [
-        "Mycoplasma suis bám và phá hồng cầu gây thiếu máu, vàng da. Kháng sinh xử lý mầm bệnh, còn B12, B9, sắt là nguyên liệu để cơ thể tạo lại hồng cầu. Hai sản phẩm làm hai việc khác nhau, không thay nhau được."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Đổi liều",
-      "dong": [
-        "ô heo thịt ăn 40 kg cám/ngày = 80 g/ngày; 5 nái = 25–40 g/ngày."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Dùng trong bài",
-      "dong": [
-        "L01, L10, L11, L16; K03."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Chờ sếp chốt",
-      "dong": [
-        "nhãn chỉ ghi liều cho heo dù tiêu đề ghi gia súc, gia cầm."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "tieu_de": "Ảnh và quy cách",
+      "khoi": [
         {
-          "ma": "L01",
-          "ten": "Mycos",
-          "vai": "H"
+          "kieu": "xem-san-pham",
+          "tieu_de": "Ảnh sản phẩm",
+          "dong": [],
+          "goc": 1
         },
         {
-          "ma": "K03",
-          "ten": "Còi cọc, chậm lớn, lợn cắn nhau: dinh dưỡng và chuồng trại",
-          "vai": null
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Quy cách",
+              "Gói 1 kg (5 gói 200 g), bột; \"Bổ huyết, chống còi, hồi sức nhanh\""
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            0
+          ]
         }
       ]
     },
     {
+      "kieu": "cac-phan",
+      "tieu_de": "Thành phần",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Chỉ tiêu",
+              "Vitamin B12 8.500 mcg; Axit folic (B9) 3.500 mg; Sắt dextran 85–350 mg; Kẽm 550–2.500 mg; L-Lysine 5.500 mg; L-Arginine 6.500 mg"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Dùng cho",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Công dụng",
+              "Heo con, heo thịt: kích thích tái tạo hồng cầu, da hồng lông mượt, chống còi, tăng thèm ăn. Nái chửa, nái nuôi con: thai khoẻ đồng đều, nái phục hồi nhanh sau sinh, bền nái. Hỗ trợ phục hồi sau điều trị tai xanh, Myco suis, hội chứng còi cọc"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "bang-lieu",
+      "tieu_de": "Liều theo nhãn",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Liều",
+              "Heo con 2–3 g/kg thức ăn, 7–10 ngày. Heo thịt 2 g/kg thức ăn, 5–7 ngày. Nái 5–8 g/con/ngày, 7–12 ngày"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            3
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Đổi liều",
+          "dong": [
+            "ô heo thịt ăn 40 kg cám/ngày = 80 g/ngày; 5 nái = 25–40 g/ngày."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "An toàn và lưu ý",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Lưu ý",
+              "Không kháng sinh, hormon; không cần ngưng trước giết mổ"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "hang": [
+            0
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Chờ sếp chốt",
+          "dong": [
+            "nhãn chỉ ghi liều cho heo dù tiêu đề ghi gia súc, gia cầm."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 7
+        }
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Liên kết bài học",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Vì sao đi cặp với OXYTETRA 50 trong bộ Mycos (L01)",
+          "dong": [
+            "Mycoplasma suis bám và phá hồng cầu gây thiếu máu, vàng da. Kháng sinh xử lý mầm bệnh, còn B12, B9, sắt là nguyên liệu để cơ thể tạo lại hồng cầu. Hai sản phẩm làm hai việc khác nhau, không thay nhau được."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dùng trong bài",
+          "dong": [
+            "L01, L10, L11, L16; K03."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "L01",
+              "ten": "Mycos",
+              "vai": "H"
+            },
+            {
+              "ma": "K03",
+              "ten": "Còi cọc, chậm lớn, lợn cắn nhau: dinh dưỡng và chuồng trại",
+              "vai": null
+            }
+          ],
+          "goc": 8
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 9
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "Nhóm chất \"bổ huyết\" trong sản phẩm?",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 6,
       "cho_duyet": false,
       "dap_an_chu": "Vitamin B12, axit folic, sắt.",
       "giai_thich": "Vitamin B12, axit folic, sắt."
@@ -151,7 +267,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Vì sao dùng kèm kháng sinh khi heo bị Mycos?",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 6,
       "cho_duyet": false,
       "dap_an_chu": "Giúp tạo lại hồng cầu đã bị phá.",
       "giai_thich": "Giúp tạo lại hồng cầu đã bị phá."
@@ -159,7 +275,7 @@
     {
       "kieu": "tinh-lieu",
       "de": "6 nái, 10 ngày, 5–8 g/con/ngày.",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "300–480 g.",
       "giai_thich": "300–480 g."
@@ -167,7 +283,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Heo thịt dùng mấy ngày?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "5–7 ngày.",
       "giai_thich": "5–7 ngày."
@@ -175,12 +291,13 @@
     {
       "kieu": "dung-sai",
       "de": "BỔ ĐẬM ĐẶC thay được kháng sinh trong điều trị Mycos.",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 6,
       "cho_duyet": false,
       "dap_an": [
         1
       ],
       "giai_thich": "Sai."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
