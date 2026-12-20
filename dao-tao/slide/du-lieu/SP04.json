@@ -1,0 +1,235 @@
+{
+  "ma": "SP04",
+  "ten": "DOXY TYLO",
+  "loai": "san-pham",
+  "nhom_mau": "san-pham",
+  "phut": 6,
+  "nguon_bai": "san-pham.md",
+  "tinh_lieu_nhan": {
+    "nhan": "Bê và cừu: 2 lần/ngày, 2,5 g/100 kg thể trọng, 3–5 ngày. Gia cầm và lợn: 1 kg/2.000–3.000 lít nước uống, 3–5 ngày",
+    "nhom": [
+      {
+        "ten": "Bê và cừu",
+        "kg_min": 100,
+        "kg_max": 100,
+        "luong": 2.5,
+        "don_vi": "g"
+      }
+    ]
+  },
+  "slide": [
+    {
+      "kieu": "anh-san-pham-thieu",
+      "tieu_de": "Ảnh sản phẩm"
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Quy cách",
+          "Hộp 500 g (5 gói 100 g); hộp 100 g (10 gói 10 g)"
+        ],
+        [
+          "Thành phần mỗi g",
+          "Doxycycline hyclate 200 mg, Tylosin tartrate 200 mg"
+        ],
+        [
+          "Công dụng",
+          "Trị nhiễm trùng đường hô hấp ở bê, cừu, lợn, gia cầm"
+        ],
+        [
+          "Liều",
+          "Bê và cừu: 2 lần/ngày, 2,5 g/100 kg thể trọng, 3–5 ngày. Gia cầm và lợn: 1 kg/2.000–3.000 lít nước uống, 3–5 ngày"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "tinh-lieu-nhan",
+      "tieu_de": "Máy tính theo tỷ lệ nhãn"
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Ngưng thuốc",
+          "Thịt: bê, lợn, cừu 14 ngày; gia cầm 7 ngày"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hoạt chất làm gì [Kiến thức chung]",
+      "dong": [
+        "Tylosin thuộc nhóm macrolid, mạnh với Mycoplasma và vi khuẩn Gram dương. Ghép với doxycycline tạo cặp kinh điển cho bệnh hô hấp do Mycoplasma: suyễn lợn, CRD gà. Đây là sản phẩm đậm đặc nhất của công ty (400 mg hoạt chất mỗi g), nên liều tính theo nước rất nhỏ."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Đổi liều ra gam (1 kg/2.000–3.000 lít, tức 0,33–0,5 g mỗi lít nước)",
+      "dong": [
+        "Ước lượng nước uống [Kiến thức chung, chờ sếp duyệt]: gà uống khoảng gấp đôi lượng cám ăn; heo thịt khoảng 10% thể trọng mỗi ngày."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Đổi liều ra gam (1 kg/2.000–3.000 lít, tức 0,33–0,5 g mỗi lít nước)",
+      "cot": [
+        "Lượng nước đàn uống mỗi ngày",
+        "DOXY TYLO"
+      ],
+      "dong": [
+        [
+          "20 lít",
+          "7–10 g (1 gói 10 g)"
+        ],
+        [
+          "100 lít",
+          "33–50 g"
+        ],
+        [
+          "200 lít",
+          "67–100 g"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dùng trong bài bệnh",
+      "dong": [
+        "L05, L06, L07, L09; G01, G02."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Chờ sếp chốt",
+      "dong": [
+        "nhãn không ghi chống chỉ định, không ghi liều theo kg thể trọng cho lợn, gia cầm."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "L05",
+          "ten": "Suyễn lợn",
+          "vai": "T"
+        },
+        {
+          "ma": "L06",
+          "ten": "Viêm phổi màng phổi (APP)",
+          "vai": "T"
+        },
+        {
+          "ma": "L07",
+          "ten": "Tụ huyết trùng",
+          "vai": "T"
+        },
+        {
+          "ma": "G01",
+          "ten": "Hen khẹc, CRD",
+          "vai": "T"
+        },
+        {
+          "ma": "G02",
+          "ten": "Hen ghép, CCRD",
+          "vai": "T"
+        },
+        {
+          "ma": "G04",
+          "ten": "ORT, hen ngáp, bã đậu phổi",
+          "vai": "T"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "DOXY TYLO mạnh nhất với nhóm bệnh nào?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Hô hấp, đặc biệt do Mycoplasma.",
+      "giai_thich": "Hô hấp, đặc biệt do Mycoplasma."
+    },
+    {
+      "kieu": "tinh-lieu",
+      "de": "Đàn uống 150 lít nước/ngày. Cần?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "50–75 g.",
+      "giai_thich": "50–75 g."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Ngưng thuốc với gia cầm?",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an_chu": "7 ngày.",
+      "giai_thich": "7 ngày."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Pha 1 gói 100 g vào 20 lít nước là đúng liều nhãn.",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai, gấp khoảng 10 lần."
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép cặp",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "cap": [
+        [
+          "Tylosin",
+          "macrolid, Mycoplasma"
+        ],
+        [
+          "Doxycycline",
+          "tetracyclin, phổ rộng."
+        ]
+      ],
+      "giai_thich": "Tylosin ↔ macrolid, Mycoplasma; Doxycycline ↔ tetracyclin, phổ rộng."
+    }
+  ]
+}
