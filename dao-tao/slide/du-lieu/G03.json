@@ -7,99 +7,179 @@
   "nguon_bai": "benh-ga-G01-G12.md",
   "slide": [
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên thường gọi",
-      "dong": [
-        "E. coli gà, E. coli kéo màng, nhiễm trùng huyết do E. coli."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "kieu": "tinh-huong",
+      "tieu_de": "Tình huống",
+      "tin_khach": "\"gà đi ỉa\"",
+      "trich_tu": 5,
+      "nguon": [
+        "[Sheet Bệnh, dòng 40]"
+      ]
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên quốc tế",
-      "dong": [
-        "Avian colibacillosis; Colisepticemia."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Tác nhân",
-      "dong": [
-        "Escherichia coli gây bệnh trên gia cầm (APEC). Thường là bệnh kế phát sau stress, sau bệnh hô hấp, nước bẩn. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Lứa tuổi hay gặp",
-      "dong": [
-        "gà con tuần đầu (viêm rốn, viêm túi lòng đỏ), gà thịt 3–6 tuần, gà đẻ (viêm vòi trứng). [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Dấu hiệu khách hay mô tả",
-      "con": "ga",
-      "vung": [
+      "kieu": "ten-goi",
+      "tieu_de": "Tên gọi và tác nhân",
+      "khoi": [
         {
-          "ma": "tieu-hoa",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"gà đi ỉa\" [Sheet Bệnh, dòng 40]; \"phân xanh phân trắng, gà ủ rũ chết lai rai\"."
-        }
-      ],
-      "the": [
-        {
-          "ten": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"gà đi ỉa\" [Sheet Bệnh, dòng 40]; \"phân xanh phân trắng, gà ủ rũ chết lai rai\"."
-        }
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
-      "con": "ga",
-      "vung": [
-        {
-          "ma": "da",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Ủ rũ, xù lông, sã cánh, giảm ăn, sốt."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên thường gọi",
+          "dong": [
+            "E. coli gà, E. coli kéo màng, nhiễm trùng huyết do E. coli."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
         },
         {
-          "ma": "tieu-hoa",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Tiêu chảy phân xanh, phân trắng, dính hậu môn."
-        }
-      ],
-      "the": [
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "Avian colibacillosis; Colisepticemia."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        },
         {
-          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Ủ rũ, xù lông, sã cánh, giảm ăn, sốt. Tiêu chảy phân xanh, phân trắng, dính hậu môn. Gà con: bụng to, rốn ướt, chết trong tuần đầu. Gà đẻ: giảm trứng, chết lẻ tẻ do viêm vòi trứng, viêm phúc mạc."
+          "kieu": "noi-dung",
+          "tieu_de": "Tác nhân",
+          "dong": [
+            "Escherichia coli gây bệnh trên gia cầm (APEC). Thường là bệnh kế phát sau stress, sau bệnh hô hấp, nước bẩn."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
         }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Bệnh tích [Kiến thức chung]",
-      "dong": [
-        "màng fibrin trắng vàng bao tim, phủ gan, túi khí (vì vậy gọi \"kéo màng\"); lách sưng; gà con lòng đỏ không tiêu, mùi hôi."
+      "kieu": "cac-phan",
+      "tieu_de": "Lứa tuổi và đường lây",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Lứa tuổi hay gặp",
+          "dong": [
+            "gà con tuần đầu (viêm rốn, viêm túi lòng đỏ), gà thịt 3–6 tuần, gà đẻ (viêm vòi trứng)."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "khach-noi",
+      "tieu_de": "Khách nói, nghĩa là",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Dấu hiệu khách hay mô tả",
+          "con": "ga",
+          "vung": [
+            {
+              "ma": "tieu-hoa",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"gà đi ỉa\"; \"phân xanh phân trắng, gà ủ rũ chết lai rai\"."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"gà đi ỉa\"; \"phân xanh phân trắng, gà ủ rũ chết lai rai\"."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "goc": 5,
+          "nguon": [
+            "[Sheet Bệnh, dòng 40]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 40]"
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Triệu chứng theo thể",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "ga",
+          "vung": [
+            {
+              "ma": "da",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Ủ rũ, xù lông, sã cánh, giảm ăn, sốt."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Tiêu chảy phân xanh, phân trắng, dính hậu môn."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Ủ rũ, xù lông, sã cánh, giảm ăn, sốt. Tiêu chảy phân xanh, phân trắng, dính hậu môn. Gà con: bụng to, rốn ướt, chết trong tuần đầu. Gà đẻ: giảm trứng, chết lẻ tẻ do viêm vòi trứng, viêm phúc mạc."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "goc": 6,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bệnh tích và tư liệu",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Bệnh tích",
+          "dong": [
+            "màng fibrin trắng vàng bao tim, phủ gan, túi khí (vì vậy gọi \"kéo màng\"); lách sưng; gà con lòng đỏ không tiêu, mùi hôi."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 7,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true,
       "anh": [
         {
           "tep": "G03-16.jpg",
@@ -109,17 +189,28 @@
           "duyet": false,
           "benh_tich": true
         }
-      ]
+      ],
+      "anh_goc": [
+        7
+      ],
+      "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "so-sanh",
       "tieu_de": "Dễ nhầm với",
-      "dong": [
-        "bạch lỵ, thương hàn (G07); hen ghép (G02); tụ huyết trùng (G06); cầu trùng (G08)."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dễ nhầm với",
+          "dong": [
+            "bạch lỵ, thương hàn (G07); hen ghép (G02); tụ huyết trùng (G06); cầu trùng (G08)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 8
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true,
       "anh": [
         {
           "tep": "G03-17.jpg",
@@ -129,140 +220,200 @@
           "duyet": false,
           "benh_tich": false
         }
-      ]
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "[Sheet Bệnh, dòng 40] Gà đi ỉa: tư vấn C sủi + men cao tỏi.",
-        "[Lịch gà] Phòng cầu trùng + E. coli ở 22 ngày tuổi, 2–3 ngày liên tiếp.",
-        "Vệ sinh máng uống, nguồn nước; giảm ẩm độn chuồng; giãn đàn [Phác đồ gà, phác đồ A]."
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "Phác đồ A."
+      "anh_goc": [
+        8
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "GENTADOX, GENTADOX MAX",
-          "T",
-          "nhãn: tiêu chảy phân xanh, phân trắng; E. coli"
-        ],
-        [
-          "FLODOXY",
-          "T",
-          "nhãn: E. coli kéo màng, nhiễm trùng huyết"
-        ],
-        [
-          "MONOCOX",
-          "T",
-          "nhãn: E. coli, Salmonella"
-        ],
-        [
-          "Men cao tỏi ALLZYME",
-          "H",
-          "[Sheet Bệnh, dòng 40]; nhãn: ngừa tiêu chảy"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "GLUCO K C",
-          "H",
-          "điện giải, vitamin C khi tiêu chảy"
-        ],
-        [
-          "BOGARU",
-          "H",
-          "giải độc sau kháng sinh"
-        ],
-        [
-          "BENCID 100",
-          "M",
-          "sát trùng chuồng; nhãn có liều khử trùng nước 5 ml/10 lít"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "gà con chết nhiều trong tuần đầu; gà đẻ trứng thương phẩm; dùng thuốc 3 ngày không đỡ."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Hướng xử lý",
+      "khoi": [
         {
-          "ma": "SP01",
-          "ten": "GENTADOX",
-          "vai": "T"
-        },
-        {
-          "ma": "SP03",
-          "ten": "FLODOXY (HN)",
-          "vai": "T"
-        },
-        {
-          "ma": "SP06",
-          "ten": "MONOCOX",
-          "vai": "T"
-        },
-        {
-          "ma": "SP17",
-          "ten": "Men cao tỏi ALLZYME (ALL ZYM)",
-          "vai": "H"
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Gà đi ỉa: tư vấn C sủi + men cao tỏi.",
+            "Phòng cầu trùng + E. coli ở 22 ngày tuổi, 2–3 ngày liên tiếp.",
+            "Vệ sinh máng uống, nguồn nước; giảm ẩm độn chuồng; giãn đàn."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 9,
+          "nguon": [
+            "[Sheet Bệnh, dòng 40]",
+            "[Lịch gà]",
+            "[Phác đồ gà, phác đồ A]"
+          ]
         }
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 40]",
+        "[Lịch gà]",
+        "[Phác đồ gà, phác đồ A]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Phác đồ của bác sĩ công ty",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "Phác đồ A."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 10
+        }
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Sản phẩm liên quan",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "GENTADOX, GENTADOX MAX",
+              "T",
+              "nhãn: tiêu chảy phân xanh, phân trắng; E. coli"
+            ],
+            [
+              "FLODOXY",
+              "T",
+              "nhãn: E. coli kéo màng, nhiễm trùng huyết"
+            ],
+            [
+              "MONOCOX",
+              "T",
+              "nhãn: E. coli, Salmonella"
+            ],
+            [
+              "Men cao tỏi ALLZYME",
+              "H",
+              "; nhãn: ngừa tiêu chảy"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 11,
+          "nguon": [
+            "[Sheet Bệnh, dòng 40]"
+          ]
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "GLUCO K C",
+              "H",
+              "điện giải, vitamin C khi tiêu chảy"
+            ],
+            [
+              "BOGARU",
+              "H",
+              "giải độc sau kháng sinh"
+            ],
+            [
+              "BENCID 100",
+              "M",
+              "sát trùng chuồng; nhãn có liều khử trùng nước 5 ml/10 lít"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 12
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP01",
+              "ten": "GENTADOX",
+              "vai": "T"
+            },
+            {
+              "ma": "SP03",
+              "ten": "FLODOXY (HN)",
+              "vai": "T"
+            },
+            {
+              "ma": "SP06",
+              "ten": "MONOCOX",
+              "vai": "T"
+            },
+            {
+              "ma": "SP17",
+              "ten": "Men cao tỏi ALLZYME (ALL ZYM)",
+              "vai": "H"
+            }
+          ],
+          "goc": 14
+        }
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 40]"
       ]
     },
     {
+      "kieu": "den-do",
+      "tieu_de": "Khi nào chuyển bác sĩ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "gà con chết nhiều trong tuần đầu; gà đẻ trứng thương phẩm; dùng thuốc 3 ngày không đỡ."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 13
+        }
+      ],
+      "anh_trieu_chung": true
+    },
+    {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 15
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "Vì sao gọi là \"kéo màng\"?",
-      "slide_lien_quan": 7,
+      "slide_lien_quan": 6,
       "cho_duyet": false,
       "dap_an_chu": "Vì có màng fibrin trắng vàng phủ tim, gan, túi khí.",
       "giai_thich": "Vì có màng fibrin trắng vàng phủ tim, gan, túi khí."
@@ -270,7 +421,7 @@
     {
       "kieu": "tinh-lieu",
       "de": "1.000 gà × 1,5 kg, GENTADOX theo nhãn (1 g/5 kg).",
-      "slide_lien_quan": 11,
+      "slide_lien_quan": 10,
       "cho_duyet": false,
       "dap_an_chu": "300 g/ngày.",
       "giai_thich": "300 g/ngày."
@@ -278,7 +429,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Theo tab Bệnh dòng 40, gà đi ỉa tư vấn gì trước?",
-      "slide_lien_quan": 9,
+      "slide_lien_quan": 8,
       "cho_duyet": true,
       "dap_an_chu": "C sủi + men cao tỏi.",
       "giai_thich": "C sủi + men cao tỏi."
@@ -286,7 +437,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Ngưng thuốc GENTADOX với gia cầm theo nhãn?",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "dap_an_chu": "7 ngày.",
       "giai_thich": "7 ngày."
@@ -294,12 +445,13 @@
     {
       "kieu": "dung-sai",
       "de": "E. coli thường là bệnh kế phát, nên phải hỏi thêm chuồng trại, nước uống, bệnh hô hấp trước đó.",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "dap_an": [
         0
       ],
       "giai_thich": "Đúng."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
