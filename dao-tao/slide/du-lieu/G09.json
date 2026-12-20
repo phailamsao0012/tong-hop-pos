@@ -1,0 +1,244 @@
+{
+  "ma": "G09",
+  "ten": "Ký sinh trùng đường máu",
+  "loai": "ga",
+  "nhom_mau": "ho-hap",
+  "phut": 10,
+  "nguon_bai": "benh-ga-G01-G12.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên thường gọi",
+      "dong": [
+        "ký sinh trùng đường máu, bệnh mào nhợt phân xanh, sốt rét gà."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên quốc tế",
+      "dong": [
+        "Leucocytozoonosis."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tác nhân",
+      "dong": [
+        "ký sinh trùng đơn bào Leucocytozoon spp., do dĩn, muỗi, ruồi đen truyền. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Lứa tuổi hay gặp",
+      "dong": [
+        "gà từ 4–5 tuần tuổi, gà thả vườn, mùa mưa nhiều côn trùng. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Dấu hiệu khách hay mô tả",
+      "con": "ga",
+      "vung": [
+        {
+          "ma": "ho-hap",
+          "the": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "[Sheet Bệnh, dòng 10] \"gà bị khô chân, ho, teo lườn, cho uống thuốc bên mình 5 ngày nhưng chưa khỏi\"."
+        },
+        {
+          "ma": "chan",
+          "the": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "[Sheet Bệnh, dòng 10] \"gà bị khô chân, ho, teo lườn, cho uống thuốc bên mình 5 ngày nhưng chưa khỏi\"."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "[Sheet Bệnh, dòng 10] \"gà bị khô chân, ho, teo lườn, cho uống thuốc bên mình 5 ngày nhưng chưa khỏi\"."
+        }
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
+      "con": "ga",
+      "vung": [
+        {
+          "ma": "da",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Mào, tích nhợt nhạt (thiếu máu), gà sốt, ủ rũ."
+        },
+        {
+          "ma": "tieu-hoa",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Phân xanh lá cây loãng, có khi lẫn trắng."
+        },
+        {
+          "ma": "ho-hap",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Gầy, teo lườn, khô chân, đi lảo đảo; có con ho ra máu, chết đột ngột."
+        },
+        {
+          "ma": "chan",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Gầy, teo lườn, khô chân, đi lảo đảo; có con ho ra máu, chết đột ngột."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Mào, tích nhợt nhạt (thiếu máu), gà sốt, ủ rũ. Phân xanh lá cây loãng, có khi lẫn trắng. Gầy, teo lườn, khô chân, đi lảo đảo; có con ho ra máu, chết đột ngột. Gà đẻ giảm trứng."
+        }
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Bệnh tích [Kiến thức chung]",
+      "dong": [
+        "xuất huyết điểm ở cơ ngực, cơ đùi, dưới da; gan lách sưng; máu loãng, khó đông."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dễ nhầm với",
+      "dong": [
+        "đầu đen (G10, sheet nhắc chung một câu); Newcastle (phân xanh); cầu trùng (mào nhợt); thiếu dinh dưỡng."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "G09-24.jpg",
+          "dau_hieu": "Tiêu bản máu gà",
+          "nguon": "Wenting Zhao, Baowei Cai, Yanwei Qi, Shengfa Liu, Lingxian Hong, Mingke Lu, Xin Chen, Chunhui Qiu, Wengfeng Peng, Jian Li, Xin-zhuan Su · https://commons.wikimedia.org/wiki/File:Leucocytozoon_sabrazesi_gametocytes_from_blood_of_domestic_chicken.tif",
+          "giay_phep": "CC0",
+          "duyet": false,
+          "benh_tich": false
+        }
+      ]
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hướng xử lý tư vấn được ngay",
+      "dong": [
+        "[Sheet Bệnh, dòng 10] Khả năng cao bị ký sinh trùng đường máu, đầu đen; phải dùng thuốc có thành phần Sunfamono mới trị được.",
+        "[Lịch gà] Phòng ký sinh trùng + đầu đen ở 35 ngày tuổi bằng Sunfamono, 2–3 ngày liên tiếp, 1 tháng 1 lần.",
+        "Diệt côn trùng quanh chuồng, phát quang bụi rậm, khơi thông nước đọng. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "(chưa có)",
+          "T",
+          "sheet yêu cầu sulfamonomethoxine; công ty chưa có sản phẩm đúng hoạt chất này. MONOCOX là sulfadimethoxine + trimethoprim, nhãn không ghi ký sinh trùng đường máu, chờ sếp chốt có được tư vấn thay hay không"
+        ],
+        [
+          "GOOD KILL",
+          "M",
+          "diệt côn trùng quanh chuồng (dùng theo nhãn)"
+        ],
+        [
+          "BOGARU",
+          "H",
+          "giải độc gan thận sau sulfamid"
+        ],
+        [
+          "GLUCO K C, NUTRIMAX",
+          "H",
+          "hồi phục, vitamin K3"
+        ]
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+      "dong": [
+        "luôn chuyển, vì công ty chưa có sản phẩm đúng hoạt chất và bệnh dễ nhầm."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Bệnh lây qua đâu?",
+      "slide_lien_quan": 1,
+      "cho_duyet": false,
+      "dap_an_chu": "Côn trùng hút máu (dĩn, muỗi, ruồi đen).",
+      "giai_thich": "Côn trùng hút máu (dĩn, muỗi, ruồi đen)."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Dấu hiệu gợi ý?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Mào nhợt, phân xanh lá, teo lườn, khô chân.",
+      "giai_thich": "Mào nhợt, phân xanh lá, teo lườn, khô chân."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Theo tab Bệnh dòng 10, phải dùng thuốc có thành phần gì?",
+      "slide_lien_quan": 9,
+      "cho_duyet": false,
+      "dap_an_chu": "Sunfamono (sulfamonomethoxine).",
+      "giai_thich": "Sunfamono (sulfamonomethoxine)."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Công ty đã có sản phẩm đúng hoạt chất sulfamonomethoxine.",
+      "slide_lien_quan": 10,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách dùng kháng sinh 5 ngày, gà vẫn khô chân teo lườn. Việc đúng?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Không bán thêm kháng sinh cùng loại; nói khả năng ký sinh trùng đường máu hoặc đầu đen, chuyển bác sĩ thú y.",
+      "giai_thich": "Không bán thêm kháng sinh cùng loại; nói khả năng ký sinh trùng đường máu hoặc đầu đen, chuyển bác sĩ thú y."
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+- `G09-24.jpg` · Wenting Zhao, Baowei Cai, Yanwei Qi, Shengfa Liu, Lingxian Hong, Mingke Lu, Xin Chen, Chunhui Qiu, Wengfeng Peng, Jian Li, Xin-zhuan Su · CC0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Leucocytozoon_sabrazesi_gametocytes_from_blood_of_domestic_chicken.tif) · [Giấy phép](http://creativecommons.org/publicdomain/zero/1.0/deed.en)
