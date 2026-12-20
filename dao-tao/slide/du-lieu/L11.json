@@ -1,0 +1,343 @@
+{
+  "ma": "L11",
+  "ten": "Bệnh do circo virus",
+  "loai": "benh",
+  "nhom_mau": "mau",
+  "phut": 10,
+  "nguon_bai": "benh-lon-L10-L16.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên thường gọi",
+      "dong": [
+        "circo, \"sai cô\", còi cọc sau cai sữa, viêm da viêm thận."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên quốc tế",
+      "dong": [
+        "Porcine circovirus diseases (PCVD/PCVAD); PMWS (Postweaning Multisystemic Wasting Syndrome); PDNS (Porcine Dermatitis and Nephropathy Syndrome)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tác nhân",
+      "dong": [
+        "Porcine circovirus typ 2 (PCV2). [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Lứa tuổi hay gặp",
+      "dong": [
+        "thể còi cọc ở heo 6–16 tuần tuổi; thể viêm da viêm thận ở heo choai, heo thịt. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Dấu hiệu khách hay mô tả",
+      "con": "lon",
+      "vung": [],
+      "the": [
+        {
+          "ten": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"heo nổi ban đỏ toàn thân\" [dòng 6]; \"heo nổi, phát ban đỏ\" [dòng 30]; \"heo còi cọc, hẹp đẹt, ăn ít, dần chết\" [dòng 28]; \"heo nhà bị sai cô\" [dòng 12]."
+        }
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
+      "con": "lon",
+      "vung": [
+        {
+          "ma": "da",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Thể còi cọc (PMWS): gầy sút nhanh, lông xù, da nhợt hoặc vàng, hạch bẹn sưng to sờ thấy, thở khó, đôi khi tiêu chảy; trong ô có vài con tụt hẳn so với đàn."
+        },
+        {
+          "ma": "ho-hap",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Thể còi cọc (PMWS): gầy sút nhanh, lông xù, da nhợt hoặc vàng, hạch bẹn sưng to sờ thấy, thở khó, đôi khi tiêu chảy; trong ô có vài con tụt hẳn so với đàn."
+        },
+        {
+          "ma": "tieu-hoa",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Thể còi cọc (PMWS): gầy sút nhanh, lông xù, da nhợt hoặc vàng, hạch bẹn sưng to sờ thấy, thở khó, đôi khi tiêu chảy; trong ô có vài con tụt hẳn so với đàn."
+        },
+        {
+          "ma": "tai",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Thể viêm da viêm thận (PDNS): mảng đỏ tím tròn hoặc loang lổ ở mông, đùi sau, bụng, tai; về sau đóng vảy đen; heo ủ rũ, phù chân; có thể chết nhanh."
+        },
+        {
+          "ma": "da",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Thể viêm da viêm thận (PDNS): mảng đỏ tím tròn hoặc loang lổ ở mông, đùi sau, bụng, tai; về sau đóng vảy đen; heo ủ rũ, phù chân; có thể chết nhanh."
+        },
+        {
+          "ma": "chan",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Thể viêm da viêm thận (PDNS): mảng đỏ tím tròn hoặc loang lổ ở mông, đùi sau, bụng, tai; về sau đóng vảy đen; heo ủ rũ, phù chân; có thể chết nhanh."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Thể còi cọc (PMWS): gầy sút nhanh, lông xù, da nhợt hoặc vàng, hạch bẹn sưng to sờ thấy, thở khó, đôi khi tiêu chảy; trong ô có vài con tụt hẳn so với đàn. Thể viêm da viêm thận (PDNS): mảng đỏ tím tròn hoặc loang lổ ở mông, đùi sau, bụng, tai; về sau đóng vảy đen; heo ủ rũ, phù chân; có thể chết nhanh. Sốt nhẹ hoặc không sốt."
+        }
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Bệnh tích [Kiến thức chung]",
+      "dong": [
+        "hạch lympho sưng to toàn thân; phổi không xẹp; thận sưng nhạt màu có chấm đỏ (PDNS)."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Dễ nhầm với",
+      "cot": [
+        "Bệnh",
+        "Điểm khác"
+      ],
+      "dong": [
+        [
+          "Đóng dấu lợn (L15)",
+          "Dấu đỏ hình vuông, hình thoi nổi gờ, sốt cao, đáp ứng kháng sinh nhanh"
+        ],
+        [
+          "Dịch tả lợn, dịch tả Châu Phi",
+          "Sốt cao, chết nhiều, xuất huyết điểm khắp thân"
+        ],
+        [
+          "Ghẻ, muỗi đốt, dị ứng thuốc phun",
+          "Ngứa, cọ gãi, không ủ rũ; hỏi vừa phun thuốc muỗi không [dòng 31, 42]"
+        ],
+        [
+          "Mycos (L01)",
+          "Thiếu máu, vàng da, sốt từng cơn"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hướng xử lý tư vấn được ngay [Sheet Bệnh, dòng 11, 12]",
+      "dong": [
+        "không có phác đồ nào trị khỏi, phải tiêm vắc xin từ nhỏ; sát trùng thường xuyên, nâng đề kháng; tách con còi."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+      "dong": [
+        "[Dòng 30] Tiêm Amox (kháng sinh phổ rộng) + hạ sốt 3 ngày.",
+        "[Dòng 6] Hạ sốt + Gentamox tiêm 3 ngày liên tục; \"Gentadox của mình ngưng 3 ngày, tiêm xong 3 ngày trộn toàn đàn ăn Gentadox 5 ngày\".",
+        "[Dòng 28] Heo còi cọc: tiêm B Complex + Canxi B12 1 cc/10 kg thể trọng, 5 ngày liên tục; trộn Growth và men tỏi hằng ngày."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+      "dong": [
+        "Sheet tự lệch, chờ sếp chốt: dòng 12 ghi không có phác đồ trị khỏi, dòng 30 ghi phác đồ tiêm (hiểu là chống kế phát); cần sếp ghi rõ mục đích."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "GLUCAN IMMUNO",
+          "H",
+          "tăng miễn dịch, sau tiêm vắc xin"
+        ],
+        [
+          "Bio-Nano Growth",
+          "H",
+          "dòng 28: trộn Growth hằng ngày cho heo còi"
+        ],
+        [
+          "Men cao tỏi ALLZYME",
+          "H",
+          "dòng 28"
+        ],
+        [
+          "BỔ ĐẬM ĐẶC",
+          "H",
+          "nhãn: chống còi cọc, hỗ trợ sau \"hội chứng còi cọc\""
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "GENTADOX",
+          "chỉ chống kế phát",
+          "dòng 6, theo bác sĩ"
+        ],
+        [
+          "BENCID 100",
+          "M",
+          "sát trùng"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+      "dong": [
+        "ban đỏ tím kèm ủ rũ, bỏ ăn; nhiều con còi tụt đàn; có heo chết."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "SP18",
+          "ten": "BENCID 100 (BIO-NANO CLEAN)",
+          "vai": "M"
+        },
+        {
+          "ma": "SP13",
+          "ten": "GLUCAN IMMUNO",
+          "vai": "H"
+        },
+        {
+          "ma": "SP14",
+          "ten": "GLUCO K C",
+          "vai": "H"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "\"Sai cô\" là cách gọi của bệnh do tác nhân nào?",
+      "slide_lien_quan": 1,
+      "cho_duyet": false,
+      "dap_an_chu": "Porcine circovirus typ 2 (PCV2).",
+      "giai_thich": "Porcine circovirus typ 2 (PCV2)."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Theo tài liệu công ty, cách phòng circo?",
+      "slide_lien_quan": 13,
+      "cho_duyet": false,
+      "dap_an_chu": "Tiêm vắc xin từ nhỏ.",
+      "giai_thich": "Tiêm vắc xin từ nhỏ."
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép cặp",
+      "slide_lien_quan": 1,
+      "cho_duyet": false,
+      "cap": [
+        [
+          "PMWS",
+          "còi cọc, hạch sưng"
+        ],
+        [
+          "PDNS",
+          "mảng đỏ tím ở mông, đùi sau."
+        ]
+      ],
+      "giai_thich": "PMWS ↔ còi cọc, hạch sưng; PDNS ↔ mảng đỏ tím ở mông, đùi sau."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách: \"heo nổi mẩn đỏ, bỏ ăn\". Câu hỏi phải hỏi trước theo tài liệu?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Mới đây có phun thuốc muỗi không.",
+      "giai_thich": "Mới đây có phun thuốc muỗi không."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Có phác đồ trị khỏi hẳn circo.",
+      "slide_lien_quan": 9,
+      "cho_duyet": true,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Sản phẩm hỗ trợ heo còi cọc?",
+      "slide_lien_quan": 12,
+      "cho_duyet": false,
+      "dap_an_chu": "Bio-Nano Growth, ALLZYME, BỔ ĐẬM ĐẶC.",
+      "giai_thich": "Bio-Nano Growth, ALLZYME, BỔ ĐẬM ĐẶC."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Dấu đỏ hình vuông, hình thoi nổi gờ là bệnh nào, khác circo ra sao?",
+      "slide_lien_quan": 8,
+      "cho_duyet": false,
+      "dap_an_chu": "Đóng dấu lợn; circo là mảng tròn, loang lổ ở mông, đùi sau.",
+      "giai_thich": "Đóng dấu lợn; circo là mảng tròn, loang lổ ở mông, đùi sau."
+    }
+  ]
+}
