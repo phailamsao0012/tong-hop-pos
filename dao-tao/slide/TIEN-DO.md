@@ -64,3 +64,8 @@
 - Chép nội dung D1–D4 được cung cấp cho N1, L01, SP05. D4 có thêm câu cho N1 và SP05, L01 có 7 câu vì nguồn không cấp câu thứ tám.
 - Gắn Hình 1 được cấp cho mục Trên nái, nén dưới 300 KB và giữ nhãn chờ duyệt.
 - Tách ôn tập khỏi điểm qua bài. Câu có đáp án chữ dùng chính đáp án nguồn để đối chiếu.
+
+## Đợt 2 · Lô 1
+
+- Đã cập nhật N2 N3 N4.
+- PASS 3 bài, 50 lượt slide 1280/1440 px, 2 bài đủ 5 câu kiểm 3/5 và 4/5, 0 ca liều, 0 lỗi console/mạng ngoài
