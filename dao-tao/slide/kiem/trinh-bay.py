@@ -178,7 +178,7 @@ def disease(blocks, ma):
         ):
             index = next(i for i, s in enumerate(panel) if s['tieu_de'] == title)
             group = panel[index]['khoi']
-            kind = panel[index]['kieu']
+            kind = 'cac-phan' if title == 'Triệu chứng theo thể' else panel[index]['kieu']
             panel[index:index+1] = [add_group(kind, first, group[:1]), add_group(kind, second, group[1:])]
     return panel
 
