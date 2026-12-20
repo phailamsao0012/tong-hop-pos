@@ -7,250 +7,391 @@
   "nguon_bai": "benh-lon-L02-L09.md",
   "slide": [
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên thường gọi",
-      "dong": [
-        "viêm phổi dính sườn, viêm phổi màng phổi, APP."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "kieu": "tinh-huong",
+      "tieu_de": "Tình huống",
+      "tin_khach": "\"heo bị viêm phổi dính sườn\"",
+      "trich_tu": 5,
+      "nguon": [
+        "[Sheet Bệnh, dòng 4]"
+      ]
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên quốc tế",
-      "dong": [
-        "Porcine pleuropneumonia."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Tác nhân",
-      "dong": [
-        "vi khuẩn Actinobacillus pleuropneumoniae, sinh độc tố Apx phá huỷ mô phổi. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Lứa tuổi hay gặp",
-      "dong": [
-        "heo thịt 2–6 tháng; nổ ra sau vận chuyển, ghép đàn, đổi thời tiết. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Dấu hiệu khách hay mô tả",
-      "con": "lon",
-      "vung": [
+      "kieu": "ten-goi",
+      "tieu_de": "Tên gọi và tác nhân",
+      "khoi": [
         {
-          "ma": "ho-hap",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"heo bị viêm phổi dính sườn\" [Sheet Bệnh, dòng 4]; heo đang khoẻ tự nhiên chết, mũi có bọt hồng."
-        }
-      ],
-      "the": [
-        {
-          "ten": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"heo bị viêm phổi dính sườn\" [Sheet Bệnh, dòng 4]; heo đang khoẻ tự nhiên chết, mũi có bọt hồng."
-        }
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
-      "con": "lon",
-      "vung": [
-        {
-          "ma": "ho-hap",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Thể quá cấp: chết đột ngột, mũi miệng trào bọt lẫn máu."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên thường gọi",
+          "dong": [
+            "viêm phổi dính sườn, viêm phổi màng phổi, APP."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
         },
         {
-          "ma": "tai",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Thể cấp: sốt 40,5–42 °C, bỏ ăn, thở rất khó, há miệng thở, ngồi kiểu chó; da tai, mõm, bụng tím; ho ít nhưng sâu."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "Porcine pleuropneumonia."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
         },
         {
-          "ma": "da",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Thể cấp: sốt 40,5–42 °C, bỏ ăn, thở rất khó, há miệng thở, ngồi kiểu chó; da tai, mõm, bụng tím; ho ít nhưng sâu."
-        },
-        {
-          "ma": "ho-hap",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Thể cấp: sốt 40,5–42 °C, bỏ ăn, thở rất khó, há miệng thở, ngồi kiểu chó; da tai, mõm, bụng tím; ho ít nhưng sâu."
-        },
-        {
-          "ma": "ho-hap",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Thể mạn: ho dai dẳng, chậm lớn; khi mổ thấy phổi dính vào thành ngực (lý do có tên \"dính sườn\")."
+          "kieu": "noi-dung",
+          "tieu_de": "Tác nhân",
+          "dong": [
+            "vi khuẩn Actinobacillus pleuropneumoniae, sinh độc tố Apx phá huỷ mô phổi."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
         }
       ],
-      "the": [
-        {
-          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Thể quá cấp: chết đột ngột, mũi miệng trào bọt lẫn máu. Thể cấp: sốt 40,5–42 °C, bỏ ăn, thở rất khó, há miệng thở, ngồi kiểu chó; da tai, mõm, bụng tím; ho ít nhưng sâu. Thể mạn: ho dai dẳng, chậm lớn; khi mổ thấy phổi dính vào thành ngực (lý do có tên \"dính sườn\")."
-        }
+      "nguon": [
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Bệnh tích [Kiến thức chung]",
-      "dong": [
-        "phổi có ổ viêm hoại tử đỏ sẫm, chắc, thường ở thuỳ hoành; màng phổi phủ tơ huyết, dính sườn; khí quản đầy bọt máu."
+      "kieu": "cac-phan",
+      "tieu_de": "Lứa tuổi và đường lây",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Lứa tuổi hay gặp",
+          "dong": [
+            "heo thịt 2–6 tháng; nổ ra sau vận chuyển, ghép đàn, đổi thời tiết."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "khach-noi",
+      "tieu_de": "Khách nói, nghĩa là",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Dấu hiệu khách hay mô tả",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "ho-hap",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"heo bị viêm phổi dính sườn\"; heo đang khoẻ tự nhiên chết, mũi có bọt hồng."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"heo bị viêm phổi dính sườn\"; heo đang khoẻ tự nhiên chết, mũi có bọt hồng."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "goc": 5,
+          "nguon": [
+            "[Sheet Bệnh, dòng 4]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 4]"
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Triệu chứng theo thể",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "ho-hap",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Thể quá cấp: chết đột ngột, mũi miệng trào bọt lẫn máu."
+            },
+            {
+              "ma": "tai",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Thể cấp: sốt 40,5–42 °C, bỏ ăn, thở rất khó, há miệng thở, ngồi kiểu chó; da tai, mõm, bụng tím; ho ít nhưng sâu."
+            },
+            {
+              "ma": "da",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Thể cấp: sốt 40,5–42 °C, bỏ ăn, thở rất khó, há miệng thở, ngồi kiểu chó; da tai, mõm, bụng tím; ho ít nhưng sâu."
+            },
+            {
+              "ma": "ho-hap",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Thể cấp: sốt 40,5–42 °C, bỏ ăn, thở rất khó, há miệng thở, ngồi kiểu chó; da tai, mõm, bụng tím; ho ít nhưng sâu."
+            },
+            {
+              "ma": "ho-hap",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Thể mạn: ho dai dẳng, chậm lớn; khi mổ thấy phổi dính vào thành ngực (lý do có tên \"dính sườn\")."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Thể quá cấp: chết đột ngột, mũi miệng trào bọt lẫn máu. Thể cấp: sốt 40,5–42 °C, bỏ ăn, thở rất khó, há miệng thở, ngồi kiểu chó; da tai, mõm, bụng tím; ho ít nhưng sâu. Thể mạn: ho dai dẳng, chậm lớn; khi mổ thấy phổi dính vào thành ngực (lý do có tên \"dính sườn\")."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "goc": 6,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bệnh tích và tư liệu",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Bệnh tích",
+          "dong": [
+            "phổi có ổ viêm hoại tử đỏ sẫm, chắc, thường ở thuỳ hoành; màng phổi phủ tơ huyết, dính sườn; khí quản đầy bọt máu."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 7,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "so-sanh",
       "tieu_de": "Dễ nhầm với",
-      "dong": [
-        "suyễn (L05, mạn tính, ít chết); tụ huyết trùng (L07, phù hầu); tai xanh (L10); dịch tả Châu Phi (L12, nhiều lứa, xuất huyết khắp nơi)."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dễ nhầm với",
+          "dong": [
+            "suyễn (L05, mạn tính, ít chết); tụ huyết trùng (L07, phù hầu); tai xanh (L10); dịch tả Châu Phi (L12, nhiều lứa, xuất huyết khắp nơi)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 8
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "đây là bệnh cấp, heo bệnh nặng thường bỏ ăn uống nên thuốc trộn không vào đủ; việc của nhân viên là nhận ra và chuyển bác sĩ ngay, đồng thời hướng dẫn tách con bệnh, thông thoáng chuồng, sát trùng, trộn kháng sinh theo nhãn cho các con còn ăn trong đàn. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "dùng chung các dòng hô hấp 43, 44, 48 ở bài L05. [Dòng 4] ghi \"dùng được, liều gấp 3 lần\": trái liều nhãn, chờ sếp chốt, không đưa vào câu hỏi."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "FLODOXY",
-          "T",
-          "viêm phổi, nhiễm trùng huyết trên gia súc"
-        ],
-        [
-          "GENTADOX MAX",
-          "T",
-          "nhãn ghi Haemophilus, Pasteurella, hô hấp"
-        ],
-        [
-          "DOXY TYLO, GENTADOX, OXYTETRA 50",
-          "T",
-          "nhiễm trùng hô hấp"
-        ],
-        [
-          "GLUCO K C, Bio-Nano Growth",
-          "H",
-          "giảm stress, hồi phục"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "BENCID 100",
-          "M",
-          "sát trùng khi có dịch"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "luôn chuyển khi có chết đột ngột, bọt máu ở mũi, há miệng thở, sốt cao."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Hướng xử lý",
+      "khoi": [
         {
-          "ma": "SP04",
-          "ten": "DOXY TYLO",
-          "vai": "T"
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "đây là bệnh cấp, heo bệnh nặng thường bỏ ăn uống nên thuốc trộn không vào đủ; việc của nhân viên là nhận ra và chuyển bác sĩ ngay, đồng thời hướng dẫn tách con bệnh, thông thoáng chuồng, sát trùng, trộn kháng sinh theo nhãn cho các con còn ăn trong đàn."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 9,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Phác đồ của bác sĩ công ty",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "dùng chung các dòng hô hấp 43, 44, 48 ở bài L05. ghi \"dùng được, liều gấp 3 lần\": trái liều nhãn, chờ sếp chốt, không đưa vào câu hỏi."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 10,
+          "nguon": [
+            "[Dòng 4]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Dòng 4]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Sản phẩm liên quan",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "FLODOXY",
+              "T",
+              "viêm phổi, nhiễm trùng huyết trên gia súc"
+            ],
+            [
+              "GENTADOX MAX",
+              "T",
+              "nhãn ghi Haemophilus, Pasteurella, hô hấp"
+            ],
+            [
+              "DOXY TYLO, GENTADOX, OXYTETRA 50",
+              "T",
+              "nhiễm trùng hô hấp"
+            ],
+            [
+              "GLUCO K C, Bio-Nano Growth",
+              "H",
+              "giảm stress, hồi phục"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 11
         },
         {
-          "ma": "SP03",
-          "ten": "FLODOXY (HN)",
-          "vai": "T"
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "BENCID 100",
+              "M",
+              "sát trùng khi có dịch"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 12
         },
         {
-          "ma": "SP01",
-          "ten": "GENTADOX",
-          "vai": "T"
-        },
-        {
-          "ma": "SP02",
-          "ten": "GENTADOX MAX",
-          "vai": "T"
-        },
-        {
-          "ma": "SP13",
-          "ten": "GLUCAN IMMUNO",
-          "vai": "H"
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP04",
+              "ten": "DOXY TYLO",
+              "vai": "T"
+            },
+            {
+              "ma": "SP03",
+              "ten": "FLODOXY (HN)",
+              "vai": "T"
+            },
+            {
+              "ma": "SP01",
+              "ten": "GENTADOX",
+              "vai": "T"
+            },
+            {
+              "ma": "SP02",
+              "ten": "GENTADOX MAX",
+              "vai": "T"
+            },
+            {
+              "ma": "SP13",
+              "ten": "GLUCAN IMMUNO",
+              "vai": "H"
+            }
+          ],
+          "goc": 14
         }
       ]
     },
     {
+      "kieu": "den-do",
+      "tieu_de": "Khi nào chuyển bác sĩ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "luôn chuyển khi có chết đột ngột, bọt máu ở mũi, há miệng thở, sốt cao."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 13
+        }
+      ],
+      "anh_trieu_chung": true
+    },
+    {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 15
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "Vì sao gọi là \"viêm phổi dính sườn\"?",
-      "slide_lien_quan": 1,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "dap_an_chu": "Màng phổi viêm tơ huyết làm phổi dính vào thành ngực.",
       "giai_thich": "Màng phổi viêm tơ huyết làm phổi dính vào thành ngực."
@@ -258,7 +399,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Dấu hiệu gợi ý APP thể quá cấp?",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an_chu": "Chết đột ngột, bọt lẫn máu ở mũi miệng.",
       "giai_thich": "Chết đột ngột, bọt lẫn máu ở mũi miệng."
@@ -266,7 +407,7 @@
     {
       "kieu": "dung-sai",
       "de": "Heo bỏ ăn uống hoàn toàn vẫn chữa đủ bằng thuốc trộn cám.",
-      "slide_lien_quan": 9,
+      "slide_lien_quan": 8,
       "cho_duyet": false,
       "dap_an": [
         1
@@ -276,7 +417,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Tên tác nhân? *",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "dap_an_chu": "Actinobacillus pleuropneumoniae.",
       "giai_thich": "Actinobacillus pleuropneumoniae."
@@ -284,7 +425,7 @@
     {
       "kieu": "ghep-cap",
       "de": "Ghép cặp",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 3,
       "cho_duyet": false,
       "cap": [
         [
@@ -305,7 +446,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Khách hỏi \"viêm phổi dính sườn dùng thuốc nhà mình được không\". Trả lời an toàn?",
-      "slide_lien_quan": 5,
+      "slide_lien_quan": 4,
       "cho_duyet": false,
       "dap_an_chu": "Dùng được theo liều nhãn cho đàn còn ăn; con bệnh nặng cần bác sĩ thú y tư vấn thêm.",
       "giai_thich": "Dùng được theo liều nhãn cho đàn còn ăn; con bệnh nặng cần bác sĩ thú y tư vấn thêm."
@@ -313,10 +454,11 @@
     {
       "kieu": "tinh-huong",
       "de": "Yếu tố làm bệnh nổ ra?",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 3,
       "cho_duyet": false,
       "dap_an_chu": "Vận chuyển, ghép đàn, đổi thời tiết, chuồng bí.",
       "giai_thich": "Vận chuyển, ghép đàn, đổi thời tiết, chuồng bí."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
