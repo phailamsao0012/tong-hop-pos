@@ -7,136 +7,240 @@
   "nguon_bai": "nen-N1-N4-va-K01-K04.md",
   "slide": [
     {
-      "kieu": "noi-dung",
+      "kieu": "cac-phan",
       "tieu_de": "Tên quốc tế",
-      "dong": [
-        "Heat stress."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Vì sao con vật chịu nóng kém [Kiến thức chung]",
-      "dong": [
-        "lợn gần như không có tuyến mồ hôi, gà không có tuyến mồ hôi và phủ kín lông. Cả hai chỉ thoát nhiệt bằng thở gấp, nên mất nước và điện giải rất nhanh."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Dấu hiệu [Kiến thức chung]",
-      "cot": [
-        "",
-        "Lợn",
-        "Gà"
-      ],
-      "dong": [
-        [
-          "Sớm",
-          "Thở nhanh, nằm dạng chân chỗ ướt, giảm ăn",
-          "Há mỏ thở, dang cánh, uống nhiều, giảm ăn"
-        ],
-        [
-          "Nặng",
-          "Thở dốc, sùi bọt mép, da đỏ, run, lịm",
-          "Nằm bệt, mào tím, chết về chiều và đầu đêm, con to chết trước"
-        ],
-        [
-          "Hậu quả",
-          "Nái sảy thai, chậm lên giống, mất sữa",
-          "Giảm đẻ, vỏ trứng mỏng, phân loãng ướt nền"
-        ]
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Mất nước do tiêu chảy",
-      "dong": [
-        "mắt trũng, da khô nhăn, véo da lâu trở lại, lờ đờ. Heo con tiêu chảy chết chủ yếu vì mất nước, không phải vì vi khuẩn. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "Nước mát, sạch, đủ núm và máng; kiểm tra bồn nước phơi nắng. [Kiến thức chung]",
-        "Thông thoáng, quạt, phun mái, giãn mật độ; cho ăn lúc mát (sáng sớm, chiều tối). [Kiến thức chung]",
-        "Không bắt, tiêm, chuyển đàn giữa trưa. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "Pha điện giải theo nhãn.",
-        "[Lịch gà] Gà con mới về trại: GLUCO K C 1 g/1 lít nước, 2 tiếng sau mới cho ăn. Trước khi làm vắc xin cho uống hạ sốt hoặc điện giải."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan [Sheet SP]",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Liều theo nhãn"
-      ],
-      "dong": [
-        [
-          "GLUCO K C",
-          "H",
-          "1 g/1 lít nước (1 g/3–5 kg thể trọng). Nhãn: giải nhiệt, giảm chết nóng, sốc nhiệt, giảm stress khi đổi thời tiết"
-        ],
-        [
-          "GLUCAN IMMUNO",
-          "H",
-          "Gia cầm 1 g/3–4 lít nước; gia súc 1 g/2–3 lít nước; 5–7 ngày quanh lúc stress"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "chết hàng loạt lúc nóng (phải loại trừ bệnh truyền nhiễm); nái chửa thở dốc; heo con tiêu chảy mất nước nặng."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "khoi": [
         {
-          "ma": "SP14",
-          "ten": "GLUCO K C",
-          "vai": null
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "Heat stress."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Vì sao con vật chịu nóng kém",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Vì sao con vật chịu nóng kém",
+          "dong": [
+            "lợn gần như không có tuyến mồ hôi, gà không có tuyến mồ hôi và phủ kín lông. Cả hai chỉ thoát nhiệt bằng thở gấp, nên mất nước và điện giải rất nhanh."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Dấu hiệu",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Dấu hiệu",
+          "cot": [
+            "",
+            "Lợn",
+            "Gà"
+          ],
+          "dong": [
+            [
+              "Sớm",
+              "Thở nhanh, nằm dạng chân chỗ ướt, giảm ăn",
+              "Há mỏ thở, dang cánh, uống nhiều, giảm ăn"
+            ],
+            [
+              "Nặng",
+              "Thở dốc, sùi bọt mép, da đỏ, run, lịm",
+              "Nằm bệt, mào tím, chết về chiều và đầu đêm, con to chết trước"
+            ],
+            [
+              "Hậu quả",
+              "Nái sảy thai, chậm lên giống, mất sữa",
+              "Giảm đẻ, vỏ trứng mỏng, phân loãng ướt nền"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Mất nước do tiêu chảy",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Mất nước do tiêu chảy",
+          "dong": [
+            "mắt trũng, da khô nhăn, véo da lâu trở lại, lờ đờ. Heo con tiêu chảy chết chủ yếu vì mất nước, không phải vì vi khuẩn."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Hướng xử lý tư vấn được ngay",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Nước mát, sạch, đủ núm và máng; kiểm tra bồn nước phơi nắng.",
+            "Thông thoáng, quạt, phun mái, giãn mật độ; cho ăn lúc mát (sáng sớm, chiều tối).",
+            "Không bắt, tiêm, chuyển đàn giữa trưa."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Pha điện giải theo nhãn.",
+            "Gà con mới về trại: GLUCO K C 1 g/1 lít nước, 2 tiếng sau mới cho ăn. Trước khi làm vắc xin cho uống hạ sốt hoặc điện giải."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6,
+          "nguon": [
+            "[Lịch gà]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]",
+        "[Lịch gà]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Liều theo nhãn"
+          ],
+          "dong": [
+            [
+              "GLUCO K C",
+              "H",
+              "1 g/1 lít nước (1 g/3–5 kg thể trọng). Nhãn: giải nhiệt, giảm chết nóng, sốc nhiệt, giảm stress khi đổi thời tiết"
+            ],
+            [
+              "GLUCAN IMMUNO",
+              "H",
+              "Gia cầm 1 g/3–4 lít nước; gia súc 1 g/2–3 lít nước; 5–7 ngày quanh lúc stress"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 7,
+          "nguon": [
+            "[Sheet SP]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Sheet SP]"
+      ]
+    },
+    {
+      "kieu": "den-do",
+      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "chết hàng loạt lúc nóng (phải loại trừ bệnh truyền nhiễm); nái chửa thở dốc; heo con tiêu chảy mất nước nặng."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 8
+        }
+      ],
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP14",
+              "ten": "GLUCO K C",
+              "vai": null
+            }
+          ],
+          "goc": 9
         }
       ]
     },
     {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 10
+        }
+      ]
     }
   ],
   "cau_hoi": [
@@ -151,7 +255,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Bồn 200 lít, GLUCO K C theo nhãn.",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an_chu": "200 g.",
       "giai_thich": "200 g."
@@ -159,7 +263,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Việc nên làm khi nắng gắt?",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an_chu": "Nước mát, thông thoáng, cho ăn lúc mát, pha điện giải.",
       "giai_thich": "Nước mát, thông thoáng, cho ăn lúc mát, pha điện giải."
@@ -177,10 +281,11 @@
     {
       "kieu": "tinh-huong",
       "de": "Theo sheet, gà con mới về trại cho gì trước?",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an_chu": "GLUCO K C 1 g/1 lít nước, 2 tiếng sau mới cho ăn.",
       "giai_thich": "GLUCO K C 1 g/1 lít nước, 2 tiếng sau mới cho ăn."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
