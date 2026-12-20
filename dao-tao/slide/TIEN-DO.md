@@ -131,3 +131,8 @@
 
 - Đã chỉnh trình bày các bài G01 G02 G03 G04 G05 G06.
 - PASS 6 bài, 144 lượt slide 1280/1440 px, 0 ghi chú hiện, 0 tràn/đè chữ, 0 lỗi console/mạng ngoài
+
+## Sửa lần 3 · Lô 5
+
+- Đã chỉnh trình bày các bài G07 G08 G09 G10 G11 G12.
+- PASS 6 bài, 138 lượt slide 1280/1440 px, 0 ghi chú hiện, 0 tràn/đè chữ, 0 lỗi console/mạng ngoài
