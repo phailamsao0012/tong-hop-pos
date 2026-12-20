@@ -37,6 +37,10 @@ Mỗi thẻ bài có hình đại diện: bài sản phẩm dùng ảnh studio, 
 
 Đầu não sẽ cấp file câu hỏi bổ sung riêng cho các bài chưa đủ 7 câu. Đợt này Codex chỉ cần: bài chưa đủ 5 câu chấm điểm thì hiện rõ "Bài này chưa có bài kiểm tra" thay cho nút Bắt đầu.
 
+## V6. Ảnh ca thật không hiện (lỗi chặn)
+
+31/32 ảnh ca thật đang **không hiện trên màn hình**: ảnh nằm ở slide kiểu `noi-dung` (Triệu chứng, Bệnh tích) nhưng `khung/bai.js` chỉ gọi `anhCaThat` cho vài kiểu slide (`clinicalViews`). Sửa: slide nào có mảng `anh` thì luôn dựng hai cột có ảnh, không phụ thuộc kiểu. Bộ kiểm Playwright phải thêm phép thử: mọi phần tử `anh[]` trong JSON đều có thẻ ảnh hiện thật trên slide tương ứng (ảnh mổ khám tính cả lớp che mờ).
+
 ## Tiêu chí
 
 - U1. Diff chỉ trong `dao-tao/slide/`; `doi-chieu.py` vẫn qua cho 56 bài (chữ và số không đổi).
@@ -45,6 +49,7 @@ Mỗi thẻ bài có hình đại diện: bài sản phẩm dùng ảnh studio, 
 - U4. Mọi slide vùng có ít nhất 3 vùng, mỗi vùng dưới 30 chữ.
 - U5. Trang khoá học: 56 thẻ đều có hình, tìm và lọc chạy được.
 - U6. Playwright 1.280 và 1.440 px không tràn, không đè chữ; 0 request ngoài; 0 lỗi console.
-- U7. `BAN-GIAO.md` cập nhật bảng 56 bài (số slide trước và sau, số slide từng kiểu), tự chấm U1 đến U7, kèm ảnh chụp 1.440 px của 6 bài: L05, L12, G08, SP01, N3, K02.
+- U8. 32/32 ảnh ca thật hiện trên slide, có phép thử tự động.
+- U7. `BAN-GIAO.md` cập nhật bảng 56 bài (số slide trước và sau, số slide từng kiểu), tự chấm U1 đến U8, kèm ảnh chụp 1.440 px của 6 bài: L05, L12, G08, SP01, N3, K02.
 
 Làm theo 8 lô như đợt 2, mỗi bài một commit, hết lô thì kiểm, push, ghi `TIEN-DO.md`.
