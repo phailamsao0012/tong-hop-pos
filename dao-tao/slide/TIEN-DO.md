@@ -141,3 +141,8 @@
 
 - Đã chỉnh trình bày các bài K01 K02 K03 K04.
 - PASS 4 bài, 78 lượt slide 1280/1440 px, 0 ghi chú hiện, 0 tràn/đè chữ, 0 lỗi console/mạng ngoài
+
+## Sửa lần 3 · Lô 7
+
+- Đã chỉnh trình bày các bài SP01 SP02 SP03 SP04 SP06 SP07 SP08 SP09 SP10.
+- PASS 9 bài, 128 lượt slide 1280/1440 px, 0 ghi chú hiện, 0 tràn/đè chữ, 0 lỗi console/mạng ngoài
