@@ -111,3 +111,8 @@
 - Đối chiếu 56 bài, 682 slide, 313 câu nguồn và 32 tệp ảnh/tư liệu. Phân loại thêm câu có đáp án chỉ xuất hiện trong đoạn chờ duyệt sang chế độ ôn tập.
 - Playwright đạt 1.364 lượt slide, kiểm 3/5 và 4/5 trên 38 bài đủ câu chấm, 24/24 ca máy tính liều, 0 lỗi console, 0 request ngoài.
 - Bàn giao có bảng 56 bài và tự chấm T1–T12.
+
+## Sửa lần 3 · Lô 1
+
+- Đã chỉnh trình bày các bài N2 N3 N4.
+- PASS 3 bài, 40 lượt slide 1280/1440 px, 0 ghi chú hiện, 0 tràn/đè chữ, 0 lỗi console/mạng ngoài
