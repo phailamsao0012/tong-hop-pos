@@ -79,3 +79,8 @@
 
 - Đã cập nhật L10 L11 L12 L13 L14 L15 L16.
 - PASS 7 bài, 200 lượt slide 1280/1440 px, 7 bài đủ 5 câu kiểm 3/5 và 4/5, 0 ca liều, 0 lỗi console/mạng ngoài
+
+## Đợt 2 · Lô 4
+
+- Đã cập nhật G01 G02 G03 G04 G05 G06.
+- PASS 6 bài, 178 lượt slide 1280/1440 px, 3 bài đủ 5 câu kiểm 3/5 và 4/5, 0 ca liều, 0 lỗi console/mạng ngoài
