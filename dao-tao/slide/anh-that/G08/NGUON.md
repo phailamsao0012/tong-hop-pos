@@ -1,0 +1,3 @@
+- `G08-21.jpg` · USDA · Public domain (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Eimeria_life_cycle_usda.jpg)
+- `G08-22.jpg` · Lucyin · CC BY-SA 3.0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Cocsidi%C3%B4ze_boigne_boyea1.jpg) · [Giấy phép](https://creativecommons.org/licenses/by-sa/3.0)
+- `G08-23.jpg` · Lucyin · CC BY-SA 3.0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Coccidi%C3%B4ze_sblarixhaedje_houf%C3%A8s_plomes.jpg) · [Giấy phép](https://creativecommons.org/licenses/by-sa/3.0)
