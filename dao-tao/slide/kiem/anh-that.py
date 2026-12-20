@@ -1,0 +1,37 @@
+"""Check the clinical photos supplied with the lesson data."""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PHOTO_ROOT = ROOT / 'anh-that'
+FORMATS = {'.jpg': 'JPEG', '.jpeg': 'JPEG', '.png': 'PNG', '.webp': 'WEBP'}
+
+
+def check():
+    photos = set()
+    for lesson in (ROOT / 'du-lieu').glob('*.json'):
+        data = json.loads(lesson.read_text())
+        for slide in data['slide']:
+            for photo in slide.get('anh', []):
+                for key in ('tep', 'dau_hieu', 'nguon', 'giay_phep'):
+                    assert isinstance(photo.get(key), str) and photo[key].strip(), (lesson.name, key)
+                assert type(photo.get('duyet')) is bool, lesson.name
+                name = photo['tep']
+                assert Path(name).name == name and not any(c in name for c in '\\?#'), name
+                file = PHOTO_ROOT / data['ma'] / name
+                assert file.suffix.lower() in FORMATS, file
+                assert file.is_file() and (file.parent / 'NGUON.md').is_file(), file
+                assert file.stat().st_size < 300_000, file
+                from PIL import Image
+                with Image.open(file) as image:
+                    assert image.format == FORMATS[file.suffix.lower()] and max(image.size) <= 1600, file
+                    image.verify()
+                photos.add(file)
+
+    bundled = {file for file in PHOTO_ROOT.rglob('*') if file.is_file() and file.suffix.lower() in FORMATS}
+    assert photos == bundled, bundled - photos
+    print(f'PASS {len(photos)} ảnh ca thật, đủ chú thích, nguồn, giấy phép và giới hạn kích thước')
+
+
+if __name__ == '__main__':
+    check()

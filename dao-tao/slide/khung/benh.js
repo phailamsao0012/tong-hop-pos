@@ -1,3 +1,4 @@
+import { anhCaThat } from './anh-ca-that.js';
 import { bang, ghiDoan, nguonLienKet, nhanDuyet, node } from './ui.js';
 
 const regions = {
@@ -71,16 +72,21 @@ export const slideBenh = {
       node('span', { class: 'transmission-dot', 'aria-hidden': 'true' }), node('figcaption', {}, 'Hình minh hoạ')),
     chonPhan(slide.phan, slide.tieu_de, item => node('div', { class: 'stack' }, item.dong.map(ghiDoan))),
   ],
-  'dau-hieu-theo-vung': slide => {
-    const out = node('div', { class: 'region-detail', 'aria-live': 'polite' }, 'Bấm một vùng trên hình.');
+  'dau-hieu-theo-vung': (slide, bai) => {
+    const photos = slide.anh ?? [];
+    const out = node('div', { class: 'region-detail' },
+      node('p', {}, 'Bấm một vùng trên hình.'), anhCaThat(bai.ma));
     const figure = hinhCon(slide.con, (ma, label) => {
       const rows = slide.vung.filter(vung => vung.ma === ma);
-      out.replaceChildren(node('h3', {}, label), rows.length ? rows.map(vung =>
-        node('p', {}, node('strong', {}, vung.the + ' · '), vung.mo_ta)) : node('p', {}, 'Chưa có dữ liệu cho vùng này.'));
+      out.replaceChildren(node('h3', {}, label),
+        ...(rows.length ? rows.map(vung => node('p', {}, node('strong', {}, vung.the + ' · '), vung.mo_ta))
+          : [node('p', {}, 'Chưa có dữ liệu cho vùng này.')]),
+        anhCaThat(bai.ma, photos.filter(anh => anh.vung === ma)));
     });
     return chonPhan([{ ten: 'Theo vùng' }, { ten: 'Theo thể' }], slide.tieu_de, (_, index) => index === 0
       ? node('div', { class: 'stack' }, figure, out)
-      : chonPhan(slide.the, 'Dấu hiệu theo thể', item => node('p', {}, item.mo_ta)));
+      : chonPhan(slide.the, 'Dấu hiệu theo thể', item => node('div', { class: 'stack' },
+        node('p', {}, item.mo_ta), anhCaThat(bai.ma, photos.filter(anh => anh.the === item.ten)))));
   },
   'khach-noi': slide => chonPhan([
     { ten: 'Dấu hiệu thường gặp', dong: slide.dong.slice(0, 4) },

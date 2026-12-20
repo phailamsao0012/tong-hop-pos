@@ -35,3 +35,8 @@
 - `doi-chieu.py` đối chiếu 125 mẩu chữ trên 38 slide với nguồn `de483104`, kiểm 12 slide có nhãn chờ duyệt và công thức theo bảng liều.
 - Playwright đạt 76 lượt slide ở 360 và 1.280 px, không cuộn ngang, thân slide tối đa 57 từ, 5/5 ca liều và 6/6 kiểu câu hỏi. Kiểm 3/5 chưa qua, 4/5 qua, làm lại và quay về slide. Mô hình tải khi bấm, 315 request cục bộ, 0 request mạng ngoài, 0 lỗi console.
 - Thư mục slide 1,8 MiB. Đã tự chấm S1–S14, ghi khuôn JSON, điểm thiếu nguồn và câu hỏi chuyên môn trong `BAN-GIAO.md`.
+
+## Sửa lần 2 · A. Ảnh ca thật
+
+- Thêm linh kiện ảnh lười tải, ba dòng chú thích, nhãn chờ duyệt và hộp phóng to. Ảnh bệnh tích mổ khám che mờ trước khi bấm “Xem ảnh”. Mã vùng và thể điều khiển ảnh đi cùng mô tả Mycos.
+- Hồ sơ ảnh và giới hạn tệp có hướng dẫn và script kiểm. Hiện Đầu não chưa cấp ảnh. Các khung triệu chứng hiển thị “Chưa có ảnh ca thật”.

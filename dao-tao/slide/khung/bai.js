@@ -1,3 +1,4 @@
+import { anhCaThat } from './anh-ca-that.js';
 import { node, kho, loaiBai, nhanDuyet, ghiDoan, bang } from './ui.js';
 
 import { slideBenh } from './benh.js';
@@ -9,6 +10,9 @@ import { taoKiemTra } from './cau-hoi.js';
 const main = document.querySelector('#ung-dung');
 const ma = new URLSearchParams(location.search).get('bai') || 'N1';
 const loaiHoTro = new Set(['N1', 'L01', 'SP05']);
+
+// These lesson views discuss clinical signs without an anatomical selector.
+const clinicalViews = new Set(['bang-quan-sat', 'tinh-huong', 'khach-noi', 'so-sanh', 'den-do', 'tom-tat']);
 
 const hienSlide = {
   ...slideBenh,
@@ -40,7 +44,8 @@ function batDau(bai) {
     const slide = bai.slide[viTri];
     tieuDe.textContent = slide.tieu_de;
     const render = slide.kieu === 'kiem-tra' ? kiemTra : hienSlide[slide.kieu];
-    noiDung.replaceChildren(...[slide.cho_duyet && nhanDuyet(), render?.(slide, bai, den)]
+    const media = clinicalViews.has(slide.kieu) && anhCaThat(bai.ma, slide.anh);
+    noiDung.replaceChildren(...[slide.cho_duyet && nhanDuyet(), render?.(slide, bai, den), media]
       .flat().filter(Boolean));
     thanh.value = viTri + 1;
     soTrang.textContent = (viTri + 1) + ' / ' + bai.slide.length;
