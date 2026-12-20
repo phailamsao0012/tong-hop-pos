@@ -7,119 +7,194 @@
   "nguon_bai": "benh-ga-G01-G12.md",
   "slide": [
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên thường gọi",
-      "dong": [
-        "cầu trùng, ỉa phân sáp, ỉa máu tươi."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "kieu": "tinh-huong",
+      "tieu_de": "Tình huống",
+      "tin_khach": "\"phân sáp, phân lẫn máu\"",
+      "trich_tu": 5
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên quốc tế",
-      "dong": [
-        "Coccidiosis."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Tác nhân",
-      "dong": [
-        "ký sinh trùng đơn bào Eimeria spp. (E. tenella ở manh tràng; E. necatrix, E. acervulina, E. maxima ở ruột non). Noãn nang sống lâu trong độn chuồng ẩm. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Lứa tuổi hay gặp",
-      "dong": [
-        "2–8 tuần tuổi, nhiều nhất 3–6 tuần; nuôi nền, độn chuồng ẩm. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Dấu hiệu khách hay mô tả",
-      "con": "ga",
-      "vung": [
+      "kieu": "ten-goi",
+      "tieu_de": "Tên gọi và tác nhân",
+      "khoi": [
         {
-          "ma": "da",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"phân sáp, phân lẫn máu\"; \"gà xù lông, mào nhợt, đứng ủ một chỗ\"."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên thường gọi",
+          "dong": [
+            "cầu trùng, ỉa phân sáp, ỉa máu tươi."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
         },
         {
-          "ma": "tieu-hoa",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"phân sáp, phân lẫn máu\"; \"gà xù lông, mào nhợt, đứng ủ một chỗ\"."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "Coccidiosis."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tác nhân",
+          "dong": [
+            "ký sinh trùng đơn bào Eimeria spp. (E. tenella ở manh tràng; E. necatrix, E. acervulina, E. maxima ở ruột non). Noãn nang sống lâu trong độn chuồng ẩm."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
         }
       ],
-      "the": [
-        {
-          "ten": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"phân sáp, phân lẫn máu\"; \"gà xù lông, mào nhợt, đứng ủ một chỗ\"."
-        }
+      "nguon": [
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false
+      "cho_duyet": true
     },
     {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết",
-      "con": "ga",
-      "vung": [
+      "kieu": "cac-phan",
+      "tieu_de": "Lứa tuổi và đường lây",
+      "khoi": [
         {
-          "ma": "tieu-hoa",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "[Phác đồ gà, dòng cầu trùng] Phân xanh loãng có hạt trắng như hạt gạo."
-        },
-        {
-          "ma": "tieu-hoa",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "[Phác đồ gà, dòng cầu trùng ruột] Phân đi kèm có máu."
-        },
-        {
-          "ma": "tieu-hoa",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "Cầu trùng manh tràng: phân máu tươi, chết nhanh; cầu trùng ruột non: phân sáp nâu, phân lẫn nhầy cam, gà gầy, kém đều. [Kiến thức chung]"
-        },
-        {
-          "ma": "da",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "Mào, chân nhợt do mất máu; uống nhiều, ăn ít. [Kiến thức chung]"
-        },
-        {
-          "ma": "chan",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "Mào, chân nhợt do mất máu; uống nhiều, ăn ít. [Kiến thức chung]"
+          "kieu": "noi-dung",
+          "tieu_de": "Lứa tuổi hay gặp",
+          "dong": [
+            "2–8 tuần tuổi, nhiều nhất 3–6 tuần; nuôi nền, độn chuồng ẩm."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
         }
       ],
-      "the": [
-        {
-          "ten": "Triệu chứng chi tiết",
-          "mo_ta": "[Phác đồ gà, dòng cầu trùng] Phân xanh loãng có hạt trắng như hạt gạo. [Phác đồ gà, dòng cầu trùng ruột] Phân đi kèm có máu. Cầu trùng manh tràng: phân máu tươi, chết nhanh; cầu trùng ruột non: phân sáp nâu, phân lẫn nhầy cam, gà gầy, kém đều. [Kiến thức chung] Mào, chân nhợt do mất máu; uống nhiều, ăn ít. [Kiến thức chung]"
-        }
+      "nguon": [
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Bệnh tích [Kiến thức chung]",
-      "dong": [
-        "manh tràng sưng to, chứa máu đông; ruột non phồng, thành dày, có chấm trắng đỏ nhìn từ ngoài."
+      "kieu": "khach-noi",
+      "tieu_de": "Khách nói, nghĩa là",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Dấu hiệu khách hay mô tả",
+          "con": "ga",
+          "vung": [
+            {
+              "ma": "da",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"phân sáp, phân lẫn máu\"; \"gà xù lông, mào nhợt, đứng ủ một chỗ\"."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"phân sáp, phân lẫn máu\"; \"gà xù lông, mào nhợt, đứng ủ một chỗ\"."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"phân sáp, phân lẫn máu\"; \"gà xù lông, mào nhợt, đứng ủ một chỗ\"."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "goc": 5
+        }
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Triệu chứng theo thể",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "ga",
+          "vung": [
+            {
+              "ma": "tieu-hoa",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Phân xanh loãng có hạt trắng như hạt gạo."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Phân đi kèm có máu."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Cầu trùng manh tràng: phân máu tươi, chết nhanh; cầu trùng ruột non: phân sáp nâu, phân lẫn nhầy cam, gà gầy, kém đều."
+            },
+            {
+              "ma": "da",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Mào, chân nhợt do mất máu; uống nhiều, ăn ít."
+            },
+            {
+              "ma": "chan",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Mào, chân nhợt do mất máu; uống nhiều, ăn ít."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Phân xanh loãng có hạt trắng như hạt gạo. Phân đi kèm có máu. Cầu trùng manh tràng: phân máu tươi, chết nhanh; cầu trùng ruột non: phân sáp nâu, phân lẫn nhầy cam, gà gầy, kém đều. Mào, chân nhợt do mất máu; uống nhiều, ăn ít."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "goc": 6,
+          "nguon": [
+            "[Phác đồ gà, dòng cầu trùng]",
+            "[Phác đồ gà, dòng cầu trùng ruột]",
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Phác đồ gà, dòng cầu trùng]",
+        "[Phác đồ gà, dòng cầu trùng ruột]",
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bệnh tích và tư liệu",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Bệnh tích",
+          "dong": [
+            "manh tràng sưng to, chứa máu đông; ruột non phồng, thành dày, có chấm trắng đỏ nhìn từ ngoài."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 7,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true,
       "anh": [
         {
           "tep": "G08-22.jpg",
@@ -129,17 +204,28 @@
           "duyet": false,
           "benh_tich": true
         }
-      ]
+      ],
+      "anh_goc": [
+        7
+      ],
+      "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "so-sanh",
       "tieu_de": "Dễ nhầm với",
-      "dong": [
-        "viêm ruột hoại tử (thường đi kèm); E. coli, bạch lỵ (G03, G07); Gumboro (G11, cũng có xuất huyết); đầu đen (G10)."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dễ nhầm với",
+          "dong": [
+            "viêm ruột hoại tử (thường đi kèm); E. coli, bạch lỵ (G03, G07); Gumboro (G11, cũng có xuất huyết); đầu đen (G10)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 8
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true,
       "anh": [
         {
           "tep": "G08-21.jpg",
@@ -158,127 +244,189 @@
           "duyet": false,
           "benh_tich": false
         }
-      ]
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "[Phác đồ gà] Kiểm tra độ ẩm; giãn đàn, tăng thông thoáng; phun định kỳ; cách ly con bệnh.",
-        "[Lịch gà] Vắc xin cầu trùng 3 ngày tuổi; phòng cầu trùng + E. coli ở 22 ngày tuổi.",
-        "Thay, đảo độn chuồng chỗ ướt quanh máng uống. [Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "Phác đồ A (sheet đặt cạnh dòng cầu trùng, thuốc chính là GENTADOX). Chờ sếp làm rõ: GENTADOX là kháng sinh, không phải thuốc cầu trùng; sản phẩm có nhãn ghi cầu trùng là MONOCOX; lịch phòng lại ghi Ampro 20 (thuốc ngoài)."
+      "anh_goc": [
+        8,
+        8
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "MONOCOX",
-          "T",
-          "nhãn: cầu trùng; 2,5 g/10 kg, 3–5 ngày"
-        ],
-        [
-          "GLUCO K C",
-          "H",
-          "nhãn: hỗ trợ khi nhiễm cầu trùng; có vitamin K3 giúp đông máu"
-        ],
-        [
-          "GENTADOX",
-          "theo phác đồ A",
-          "chống vi khuẩn đường ruột kế phát, chờ sếp làm rõ"
-        ],
-        [
-          "BOGARU, men cao tỏi ALLZYME",
-          "H",
-          "giải độc sau sulfamid, phục hồi đường ruột"
-        ]
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "BENCID 100",
-          "M",
-          "sát trùng (thuốc sát trùng thông thường diệt noãn nang cầu trùng kém, chủ yếu phải giữ chuồng khô) [Kiến thức chung]"
-        ]
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "phân máu tươi và chết nhanh; đã dùng thuốc cầu trùng 3 ngày chưa cầm; gà đẻ."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Hướng xử lý",
+      "khoi": [
         {
-          "ma": "SP06",
-          "ten": "MONOCOX",
-          "vai": "T"
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Kiểm tra độ ẩm; giãn đàn, tăng thông thoáng; phun định kỳ; cách ly con bệnh.",
+            "Vắc xin cầu trùng 3 ngày tuổi; phòng cầu trùng + E. coli ở 22 ngày tuổi.",
+            "Thay, đảo độn chuồng chỗ ướt quanh máng uống."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 9,
+          "nguon": [
+            "[Phác đồ gà]",
+            "[Lịch gà]",
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Phác đồ gà]",
+        "[Lịch gà]",
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Phác đồ của bác sĩ công ty",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "Phác đồ A (sheet đặt cạnh dòng cầu trùng, thuốc chính là GENTADOX). Chờ sếp làm rõ: GENTADOX là kháng sinh, không phải thuốc cầu trùng; sản phẩm có nhãn ghi cầu trùng là MONOCOX; lịch phòng lại ghi Ampro 20 (thuốc ngoài)."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 10
+        }
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Sản phẩm liên quan",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "MONOCOX",
+              "T",
+              "nhãn: cầu trùng; 2,5 g/10 kg, 3–5 ngày"
+            ],
+            [
+              "GLUCO K C",
+              "H",
+              "nhãn: hỗ trợ khi nhiễm cầu trùng; có vitamin K3 giúp đông máu"
+            ],
+            [
+              "GENTADOX",
+              "theo phác đồ A",
+              "chống vi khuẩn đường ruột kế phát, chờ sếp làm rõ"
+            ],
+            [
+              "BOGARU, men cao tỏi ALLZYME",
+              "H",
+              "giải độc sau sulfamid, phục hồi đường ruột"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 11
         },
         {
-          "ma": "SP14",
-          "ten": "GLUCO K C",
-          "vai": "H"
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "BENCID 100",
+              "M",
+              "sát trùng (thuốc sát trùng thông thường diệt noãn nang cầu trùng kém, chủ yếu phải giữ chuồng khô)"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 12,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP06",
+              "ten": "MONOCOX",
+              "vai": "T"
+            },
+            {
+              "ma": "SP14",
+              "ten": "GLUCO K C",
+              "vai": "H"
+            }
+          ],
+          "goc": 14
         }
-      ]
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "den-do",
+      "tieu_de": "Khi nào chuyển bác sĩ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "phân máu tươi và chết nhanh; đã dùng thuốc cầu trùng 3 ngày chưa cầm; gà đẻ."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 13
+        }
+      ],
+      "anh_trieu_chung": true
     },
     {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 15
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "Tác nhân gây cầu trùng? Eimeria, một loại ký sinh trùng đơn bào.",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "on_tap": true
     },
     {
       "kieu": "tinh-huong",
       "de": "Theo sheet, cầu trùng ruột có dấu hiệu gì?",
-      "slide_lien_quan": 11,
+      "slide_lien_quan": 10,
       "cho_duyet": true,
       "dap_an_chu": "Phân đi kèm có máu.",
       "giai_thich": "Phân đi kèm có máu."
@@ -286,7 +434,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Sản phẩm công ty có nhãn ghi cầu trùng?",
-      "slide_lien_quan": 10,
+      "slide_lien_quan": 9,
       "cho_duyet": false,
       "dap_an_chu": "MONOCOX.",
       "giai_thich": "MONOCOX."
@@ -294,7 +442,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Vì sao GLUCO K C hay đi kèm khi gà cầu trùng?",
-      "slide_lien_quan": 11,
+      "slide_lien_quan": 10,
       "cho_duyet": false,
       "dap_an_chu": "Có vitamin K3 giúp đông máu và bù điện giải.",
       "giai_thich": "Có vitamin K3 giúp đông máu và bù điện giải."
@@ -302,10 +450,11 @@
     {
       "kieu": "tinh-lieu",
       "de": "2.000 gà × 1,5 kg, MONOCOX theo nhãn.",
-      "slide_lien_quan": 11,
+      "slide_lien_quan": 10,
       "cho_duyet": false,
       "dap_an_chu": "750 g/ngày.",
       "giai_thich": "750 g/ngày."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
