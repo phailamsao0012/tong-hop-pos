@@ -78,12 +78,12 @@ figure { margin: 0; }
 figcaption { color: var(--muted); }
 .animal-figure { width: min(100%, 39rem); }
 .animal-map { position: relative; background: #f6f8f2; border: 1px solid var(--line); border-radius: 1rem; }
-.animal-map img { width: 100%; display: block; }
+.animal-map img { width: 100%; height: auto; display: block; }
 .animal-pin { position: absolute; top: var(--pin-y); left: var(--pin-x); transform: translate(-50%, -50%); white-space: nowrap; padding: .35rem .5rem; min-height: 2.3rem; background: white; color: #492d3b; border: 1px solid #8d5262; border-radius: 1rem; }
 .region-detail { min-height: 2rem; }
 .region-detail h3 { margin-block-end: .4rem; }
 .transmission { width: min(100%, 37rem); position: relative; }
-.transmission img { width: 100%; display: block; }
+.transmission img { width: 100%; height: auto; display: block; }
 .transmission-dot { position: absolute; top: calc((100% - 1.55rem) / 2); left: 31%; width: .6rem; height: .6rem; margin-top: -.3rem; border-radius: 50%; background: #873d56; animation: move-dot 3s linear infinite; }
 @keyframes move-dot { from { left: 31%; } to { left: 68%; } }
 .related-line { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
@@ -143,13 +143,8 @@ input, select { width: 100%; min-width: 0; padding: .55rem .65rem; min-height: 2
 .course-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-block: 1rem; }
 .course-card { display: flex; flex-direction: column; background: white; border: 1px solid var(--line); border-radius: 1.15rem; overflow: hidden; box-shadow: 0 .35rem 1.2rem #223c250b; }
 .course-art { display: grid; place-items: center; height: 11rem; background: #edf4e8; }
-.course-card[data-bai="L01"] .course-art { background: #faeef1; }
 .course-card[data-bai="SP05"] .course-art { background: #fff; }
 .course-art > img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
-.course-art figure { width: 92%; height: 100%; display: flex; justify-content: center; align-items: center; position: relative; padding-bottom: 1.55rem; }
-.course-art figure img { min-width: 0; width: min(48%, 12rem); height: auto; }
-.course-card[data-bai="L01"] figure img { width: min(85%, 16rem); }
-.course-art figcaption { position: absolute; bottom: .45rem; }
 .course-card-body { flex: 1; display: grid; justify-items: start; align-content: start; gap: .55rem; padding: 1rem 1.15rem 1.2rem; }
 .course-card-body h2 { font-size: 1.55rem; }
 .course-card-body h2 a { color: var(--ink); text-decoration: none; }
@@ -166,9 +161,10 @@ input, select { width: 100%; min-width: 0; padding: .55rem .65rem; min-height: 2
   .course-cards { grid-template-columns: 1fr; }
   .course-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
   .course-art { height: 100%; min-height: 8.25rem; }
+  .course-card:not(:has(.course-art)) { grid-template-columns: minmax(0, 1fr); }
 }
 .course-art { position: relative; overflow: hidden; }
-.course-art > img, .course-art > figure { position: absolute; inset: 0; margin-inline: auto; }
+.course-art > img { position: absolute; inset: 0; margin-inline: auto; }
 
 .case-photo-gallery { display: grid; width: 100%; gap: 1rem; }
 .case-photo-empty { display: grid; place-items: center; min-height: 6rem; width: 100%; padding: 1rem; border: 1px dashed var(--line); border-radius: .75rem; color: var(--muted); text-align: center; }

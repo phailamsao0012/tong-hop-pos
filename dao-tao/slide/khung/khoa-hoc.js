@@ -9,19 +9,11 @@ function card(bai) {
   const status = kho.doc(bai.ma);
   const completed = status.qua_bai === true;
   const action = completed ? 'Xem lại bài' : status.slide > 0 ? 'Học tiếp' : 'Mở bài';
-  let art;
-  if (bai.media) {
-    art = node('img', { src: bai.media.anh[0].tep, alt: bai.ten + ' · ảnh studio mặt trước' });
-  } else {
-    const animals = bai.ma === 'N1' ? ['lon', 'ga'] : ['lon'];
-    const ten = bai.ma === 'N1' ? 'lợn và gà' : 'lợn';
-    art = node('figure', {}, animals.map(con => node('img', {
-      src: './hinh/' + con + '.svg', alt: 'Sơ đồ con ' + (con === 'ga' ? 'gà' : 'lợn'),
-    })), node('figcaption', {}, 'Hình minh hoạ'));
-    art.setAttribute('aria-label', 'Hình minh hoạ ' + ten);
-  }
+  const art = bai.media && node('img', {
+    src: bai.media.anh[0].tep, width: '2000', height: '2000', alt: bai.ten + ' · ảnh studio mặt trước',
+  });
   return node('article', { class: 'course-card', 'data-bai': bai.ma },
-    node('div', { class: 'course-art' }, art),
+    art && node('div', { class: 'course-art' }, art),
     node('div', { class: 'course-card-body' },
       node('div', { class: 'card-meta' }, loaiBai[bai.loai], ' · ', bai.phut, ' phút'),
       node('h2', {}, node('a', { href: baiUrl(bai.ma) }, bai.ten)),

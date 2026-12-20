@@ -51,3 +51,10 @@
 - Thay chữ đặt trên hình bằng 7 chấm số và bảng vùng tương ứng. Cả chấm và tên vùng cùng chọn được, kể cả khi làm câu bấm hình.
 - Bài mở đầu dùng tiêu đề lớn và ảnh studio SP05. N1 và L01 có khung chờ ảnh thật. Mỗi nhóm dùng một màu nhấn.
 - Chuyển slide nhẹ và hiện nội dung theo thứ tự đọc, tôn trọng giảm chuyển động. Phản hồi giữ đáp án tại chỗ, hiện màu và ký hiệu. Kết quả có điểm và từng câu sai dẫn về slide liên quan.
+
+## Sửa lần 2 · D. Chờ nguồn và nộp bản kiểm
+
+- Chưa có chữ bổ sung cho 4 mục D và chưa có ảnh ca thật. Git xác nhận 3 file JSON không đổi so với `036fe3fa`. Danh sách chờ đã ghi vào `BAN-GIAO.md`.
+- Playwright chụp đủ 38 slide ở 1.280 px và 38 slide ở 1.440 px, không tràn, không đè chữ hoặc chồng chấm vùng. Tỷ lệ chiều ngang thấp nhất 80,9% tại 1.440 px. Kiểm thêm trang mở đầu cả 3 bài ở 1.920 px.
+- Đạt 5/5 ca liều, 6/6 kiểu câu hỏi, kiểm phím mũi tên, số, Enter và Esc, hộp ảnh thật và chế độ giảm chuyển động. 340 request cục bộ, 0 request mạng ngoài và 0 lỗi console.
+- Lưu 38 PNG 1.440 px ở `kiem/anh-chup/`. Thư mục slide 5,7 MiB. Đã tự chấm S1–S19 trong `BAN-GIAO.md`.

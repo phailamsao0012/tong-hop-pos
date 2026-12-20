@@ -86,3 +86,45 @@ Mọi câu hỏi có `kieu`, `de`, `giai_thich`, `slide_lien_quan` (đánh số 
 3. Plan 6.2 đặt “chia 2 lần” trong hàng bê, lợn. Tóm tắt SP05 trong file bài đặt cụm này sau các nhóm loài. Cần chốt cụm đó có áp dụng cho gia cầm hay không. Slide liều giữ nguyên hai cách ghi ở hai mục nguồn, máy tính chỉ hiện tổng mỗi ngày.
 4. Câu bấm hình L01 có niêm mạc mắt trong đáp án thể mạn, còn bảng dấu hiệu chỉ mô tả niêm mạc mắt ở thể cấp. Giữ đáp án nguồn và đoạn mô tả gốc. Cần thêm mô tả thể mạn ở mắt và dấu hiệu riêng ở chân nếu có.
 5. Các liên kết so sánh sang L10, L11 và L12 có trang báo bài chưa có trong đợt 1. Ba bài này nằm ngoài phạm vi đợt mẫu.
+
+## Sửa lần 2 · Bản máy tính và ảnh ca thật
+
+Thực hiện theo đề bài `viec-slide-sua-lan-2.md` ở `1c5f48b4`, trên nền `036fe3fa`. Ba file JSON nội dung, liều và câu hỏi giữ nguyên từng byte. Mục E tích hợp web đào tạo chờ đề bài riêng. Kết quả qua bài vẫn đi qua một đường lưu `kho.ghi(ma, { qua_bai: true })`.
+
+Ảnh ca thật dùng mảng `slide[].anh` với `tep`, `dau_hieu`, `nguon`, `giay_phep` và `duyet`. Trường `vung` nối ảnh với chấm số, `the` nối ảnh với tab thể bệnh và `benh_tich: true` bật lớp che mờ. Tên tệp trỏ vào `anh-that/<mã bài>/`. Quy cách và file `NGUON.md` được mô tả trong [hướng dẫn nhập ảnh](anh-that/README.md). Khi có tệp, dùng `python3 dao-tao/slide/kiem/anh-that.py` để kiểm giới hạn 1.600 px và dưới 300 KB.
+
+### Chờ Đầu não cấp
+
+| Mục | Trạng thái |
+|---|---|
+| Ảnh thật cho triệu chứng và mở đầu | Chưa có tệp nào. N1 và L01 hiện “Chưa có ảnh ca thật”. SP05 dùng ảnh studio có sẵn. |
+| D1 · N1, bảng Thân nhiệt | Giữ nguyên cột “Có vấn đề” đang trống, chờ chữ cho lợn và gà. |
+| D2 · SP05, lịch thuốc và bổ máu | Giữ nguyên câu ghép có “thuốc sáng, bổ máu trưa” và slide có “lệch bữa”, chờ một cách ghi đã duyệt. |
+| D3 · L01, mắt ở thể mạn | Giữ nguyên đáp án “mắt” ở câu bấm hình, bảng mô tả mắt vẫn chỉ có dữ liệu thể cấp. |
+| D4 · N1 và SP05, ngân hàng câu | Giữ 5 câu/bài và đổi thứ tự khi làm lại. Mỗi bài còn thiếu ít nhất 2 câu từ nguồn. |
+
+### Tự chấm S1–S19 sau sửa lần 2
+
+| Mã | Kết quả | Bằng chứng |
+|---|---|---|
+| S1 | Đạt | Diff so với `036fe3fa` chỉ ở `dao-tao/slide/`. |
+| S2 | Đạt | Chrome mở được từ trang thử vào cả 3 bài. |
+| S3 | Tạm gác | Đợt này theo tiêu chí máy tính, hoãn kiểm 360 px. |
+| S4 | Đạt | 125 mẩu chữ vẫn khớp bản nguồn, không đổi JSON. |
+| S5 | Đạt | 12 slide chờ duyệt giữ nguyên nhãn. Linh kiện gắn nhãn vàng cho ảnh có `duyet: false`. |
+| S6 | Đạt | 5/5 ca tính liều theo nhãn. |
+| S7 | Đạt | 6/6 kiểu hỏi chạy được. Đã kiểm chọn bằng phím số và chấm bằng Enter. |
+| S8 | Đạt cơ chế, chờ câu nguồn | 3/5 chưa qua, 4/5 qua. Màn kết quả có điểm và nút đi tới slide của từng câu sai. L01 đổi tập, N1 và SP05 đổi thứ tự. |
+| S9 | Đạt | Bản đồ và hai liên kết L01 ↔ SP05 mở đúng bài. |
+| S10 | Đạt | 340 request cục bộ, 0 request mạng ngoài và 0 lỗi console, kể cả khi tải GLB và giải mã Draco. |
+| S11 | Đạt | Mục lục ẩn/hiện, lưu slide đã xem. Phím mũi tên, số, Enter và Esc qua kiểm. Tôn trọng chế độ giảm chuyển động. |
+| S12 | Đạt | Không ảnh AI. SVG hiển thị ở sơ đồ đường lây và vị trí vùng cơ thể. |
+| S13 | Đạt | Thư mục slide 5,7 MiB, gồm 3,9 MiB ảnh chụp 1.440 px. |
+| S14 | Đạt | Cập nhật khuôn ảnh, hướng dẫn kiểm và danh sách nội dung thiếu. |
+| S15 | Chờ ảnh ca thật | Các phần dạy triệu chứng có khung ảnh hoặc thông báo chưa có ảnh. Sơ đồ vị trí không thay ảnh triệu chứng. |
+| S16 | Đạt linh kiện, chờ ảnh thật | Kiểm thử bằng ảnh kỹ thuật 1 px trong bộ nhớ cho đủ ba dòng. Thiếu giấy phép thì không tải ảnh. |
+| S17 | Đạt hiện trạng | 0 ảnh ca thật được đưa vào vì chưa nhận nguồn. Script từ chối tệp ngoài danh sách và kiểm hồ sơ, kích thước. |
+| S18 | Đạt | Kiểm tỷ lệ chiều ngang của thẻ slide/hàng học và thân slide/thẻ tại 1.440 px, thấp nhất 80,9%. |
+| S19 | Đạt | Playwright chụp đủ 38 slide ở mỗi cỡ 1.280 và 1.440 px, kiểm tràn, chồng chữ và chồng chấm số. Kiểm thêm mở đầu cả 3 bài ở 1.920 px. |
+
+Bộ 38 ảnh chụp 1.440 px nằm ở [kiem/anh-chup](kiem/anh-chup/), tách theo mã bài. Khi chạy script Playwright, đặt `SLIDE_CHUP_1280` và `SLIDE_CHUP_1440` thành đường dẫn thư mục ghi ảnh nếu cần tái tạo bộ ảnh.

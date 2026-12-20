@@ -43,7 +43,7 @@ export function hinhCon(con, khiBam, nhieu = false) {
   });
   return {
     hinh: node('figure', { class: 'animal-figure', 'data-giu-phim': '' },
-      node('div', { class: 'animal-map' }, node('img', { src: './hinh/' + con + '.svg', alt: 'Sơ đồ các vùng cơ thể con ' + ten }), pins),
+      node('div', { class: 'animal-map' }, node('img', { src: './hinh/' + con + '.svg', width: '640', height: '360', alt: 'Sơ đồ các vùng cơ thể con ' + ten }), pins),
       node('figcaption', {}, 'Hình minh hoạ vị trí')),
     danhSach: node('div', { class: 'animal-keys', role: 'group', 'aria-label': 'Vùng cơ thể' }, keys),
   };
@@ -83,7 +83,7 @@ export const slideBenh = {
   'cac-phan': slide => chonPhan(slide.phan, slide.tieu_de, item => node('div', { class: 'stack' },
     item.cau_hoi && node('h3', {}, item.cau_hoi), item.dong.map(ghiDoan))),
   'duong-lay': slide => haiCot(
-    node('figure', { class: 'transmission' }, node('img', { src: './hinh/lay-qua-mau.svg', alt: 'Sơ đồ đường lây qua máu' }),
+    node('figure', { class: 'transmission' }, node('img', { src: './hinh/lay-qua-mau.svg', width: '590', height: '120', alt: 'Sơ đồ đường lây qua máu' }),
       node('span', { class: 'transmission-dot', 'aria-hidden': 'true' }), node('figcaption', {}, 'Hình minh hoạ')),
     chonPhan(slide.phan, slide.tieu_de, item => node('div', { class: 'stack' }, item.dong.map(ghiDoan)))),
 
