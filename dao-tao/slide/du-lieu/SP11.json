@@ -1,0 +1,159 @@
+{
+  "ma": "SP11",
+  "ten": "Bio-Nano Growth (Amino S)",
+  "loai": "san-pham",
+  "nhom_mau": "san-pham",
+  "phut": 6,
+  "nguon_bai": "san-pham.md",
+  "tinh_lieu_nhan": {
+    "nhan": "Pha nước hoặc trộn thức ăn: 1 ml/15–20 kg thể trọng",
+    "nhom": [
+      {
+        "ten": "",
+        "kg_min": 15,
+        "kg_max": 20,
+        "luong": 1,
+        "don_vi": "ml"
+      }
+    ]
+  },
+  "slide": [
+    {
+      "kieu": "anh-san-pham-thieu",
+      "tieu_de": "Ảnh sản phẩm"
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Quy cách",
+          "Chai 500 ml, dung dịch"
+        ],
+        [
+          "Thành phần trong 1 lít",
+          "Vitamin A 9.200.000 IU; D3 26.000.000 IU; E 1.600 IU; Cystine 2.700 mg; Acid citric 21.000 mg; Methionine 1.000 mg; Lysine 2.900 mg"
+        ],
+        [
+          "Công dụng",
+          "Tăng đề kháng, kích thích tiêu hoá, bồi bổ; tăng hấp thu, tăng trọng; đỏ tích, kích mào, nở ức, lên mông vai; heo nái tăng chất lượng sữa; hỗ trợ đào thải độc tố, tăng chức năng lọc của thận; mau hồi phục khi bệnh; gia cầm đẻ: kéo dài thời gian đẻ, trứng chất lượng, cứng vỏ"
+        ],
+        [
+          "Liều",
+          "Pha nước hoặc trộn thức ăn: 1 ml/15–20 kg thể trọng"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "tinh-lieu-nhan",
+      "tieu_de": "Máy tính theo tỷ lệ nhãn"
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Trong tab Bệnh, sản phẩm này được gọi là \"Growth\", \"Bionano\"",
+      "dong": [
+        "dòng 22 (tối cho uống), 24 (ổn định sau tiêu chảy), 28 và 45 (heo còi, teo lườn: \"bắt buộc dùng Growth\"), 33 (giải độc gan), 47 (giải độc gan thận sau kháng sinh, ăn ngon, hấp thu tốt)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Đổi liều",
+      "dong": [
+        "20 heo × 50 kg = 50–67 ml/ngày; 1.000 gà × 2 kg = 100–133 ml/ngày."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dùng trong bài",
+      "dong": [
+        "hầu hết bài L, G ở vai trò H; K03."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Chờ sếp chốt",
+      "dong": [
+        "vitamin D3 26.000.000 IU/lít cao bất thường so với vitamin A (đã nêu ở plan.md mục 9); nhãn chưa ghi số ngày dùng, hạn dùng để \"x\"; tab Bệnh dòng 24 nói \"trong Growth mình có enzyme\" nhưng nhãn không ghi enzyme; tên gọi không thống nhất (Amino S, Bio-Nano Growth, Growth, Bionano)."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "K03",
+          "ten": "Còi cọc, chậm lớn, lợn cắn nhau: dinh dưỡng và chuồng trại",
+          "vai": null
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Liều theo nhãn?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "1 ml/15–20 kg thể trọng.",
+      "giai_thich": "1 ml/15–20 kg thể trọng."
+    },
+    {
+      "kieu": "tinh-lieu",
+      "de": "10 nái × 200 kg.",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "100–133 ml/ngày.",
+      "giai_thich": "100–133 ml/ngày."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Trong tài liệu bệnh, \"Growth\" là sản phẩm nào?",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an_chu": "Bio-Nano Growth.",
+      "giai_thich": "Bio-Nano Growth."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Tình huống tab Bệnh có dùng Growth?",
+      "slide_lien_quan": 7,
+      "cho_duyet": false,
+      "dap_an_chu": "Heo còi teo lườn, sau tiêu chảy, sau dùng kháng sinh.",
+      "giai_thich": "Heo còi teo lườn, sau tiêu chảy, sau dùng kháng sinh."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Bio-Nano Growth là kháng sinh.",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai."
+    }
+  ]
+}
