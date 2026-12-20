@@ -47,185 +47,303 @@
   "slide": [
     {
       "kieu": "xem-san-pham",
-      "tieu_de": "Ảnh sản phẩm",
-      "dong": []
+      "tieu_de": "Ảnh và quy cách",
+      "khoi": [
+        {
+          "kieu": "xem-san-pham",
+          "tieu_de": "Ảnh sản phẩm",
+          "dong": [],
+          "goc": 1
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Quy cách",
+              "Hộp 500 g, 5 gói 100 g; thuốc bột uống"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            0
+          ]
+        }
+      ]
     },
     {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Thẻ nhãn",
-      "cot": [
-        "Mục",
-        "Nội dung"
+      "kieu": "cac-phan",
+      "tieu_de": "Thành phần",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Thành phần mỗi g",
+              "Doxycycline 100 mg, Florfenicol 50 mg"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            1
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Hoạt chất làm gì",
+          "dong": [
+            "Florfenicol thuộc nhóm phenicol, phổ rộng, vào phổi tốt, mạnh với vi khuẩn hô hấp (Pasteurella, Actinobacillus) và Salmonella, E. coli. Doxycycline bổ sung tác dụng với Mycoplasma. Đây là sản phẩm thiên về hô hấp ghép tiêu hoá."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
       ],
-      "dong": [
-        [
-          "Quy cách",
-          "Hộp 500 g, 5 gói 100 g; thuốc bột uống"
-        ],
-        [
-          "Thành phần mỗi g",
-          "Doxycycline 100 mg, Florfenicol 50 mg"
-        ],
-        [
-          "Công dụng",
-          "Đặc trị hen CRD ghép E. coli, hen khẹc ghép bạch lỵ, ghép nhiễm trùng huyết, ORT, Coryza sưng phù đầu, CRD ghép tụ huyết trùng, phân xanh, phân trắng, E. coli kéo màng, nhiễm trùng huyết, viêm ruột tiêu chảy ở gia súc, gia cầm. Sưng phù đầu, phó thương hàn, tiêu chảy, viêm phổi, kế phát bệnh truyền nhiễm khác trên gia súc"
-        ],
-        [
-          "Liều",
-          "Gà, vịt, cút: 1 g/8–10 kg thể trọng hoặc 1 g/1,5–2 lít nước (1 g/0,75–1 kg thức ăn). Heo, bê, nghé, cừu, dê: 1 g/10–15 kg thể trọng hoặc 1 g/1–1,5 lít nước (1 g/1 kg thức ăn). Một đợt 3–5 ngày"
-        ]
+      "nguon": [
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "cho_duyet": true
     },
     {
-      "kieu": "tinh-lieu-nhan",
-      "tieu_de": "Máy tính theo tỷ lệ nhãn"
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Dùng cho",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Công dụng",
+              "Đặc trị hen CRD ghép E. coli, hen khẹc ghép bạch lỵ, ghép nhiễm trùng huyết, ORT, Coryza sưng phù đầu, CRD ghép tụ huyết trùng, phân xanh, phân trắng, E. coli kéo màng, nhiễm trùng huyết, viêm ruột tiêu chảy ở gia súc, gia cầm. Sưng phù đầu, phó thương hàn, tiêu chảy, viêm phổi, kế phát bệnh truyền nhiễm khác trên gia súc"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            2
+          ]
+        }
+      ]
     },
     {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Thẻ nhãn",
-      "cot": [
-        "Mục",
-        "Nội dung"
-      ],
-      "dong": [
-        [
-          "Chống chỉ định",
-          "Như GENTADOX"
-        ],
-        [
-          "Ngưng thuốc",
-          "Thịt 5 ngày; sữa 3 ngày"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "kieu": "bang-lieu",
+      "tieu_de": "Liều theo nhãn",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Liều",
+              "Gà, vịt, cút: 1 g/8–10 kg thể trọng hoặc 1 g/1,5–2 lít nước (1 g/0,75–1 kg thức ăn). Heo, bê, nghé, cừu, dê: 1 g/10–15 kg thể trọng hoặc 1 g/1–1,5 lít nước (1 g/1 kg thức ăn). Một đợt 3–5 ngày"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            3
+          ]
+        },
+        {
+          "kieu": "tinh-lieu-nhan",
+          "tieu_de": "Máy tính theo tỷ lệ nhãn",
+          "goc": 3
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Đổi liều ra gam",
+          "dong": [
+            "20 heo × 50 kg (1 g/10–15 kg) = 67–100 g/ngày; 1.000 gà × 2 kg (1 g/8–10 kg) = 200–250 g/ngày."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
+      ]
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Hoạt chất làm gì [Kiến thức chung]",
-      "dong": [
-        "Florfenicol thuộc nhóm phenicol, phổ rộng, vào phổi tốt, mạnh với vi khuẩn hô hấp (Pasteurella, Actinobacillus) và Salmonella, E. coli. Doxycycline bổ sung tác dụng với Mycoplasma. Đây là sản phẩm thiên về hô hấp ghép tiêu hoá."
+      "kieu": "cac-phan",
+      "tieu_de": "An toàn và lưu ý",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Chống chỉ định",
+              "Như GENTADOX"
+            ],
+            [
+              "Ngưng thuốc",
+              "Thịt 5 ngày; sữa 3 ngày"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "hang": [
+            0,
+            1
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Chờ sếp chốt",
+          "dong": [
+            "ngưng thuốc 5 ngày thấp hơn hẳn các sản phẩm doxycycline khác của công ty (7–14 ngày); florfenicol thường không dùng cho gia cầm đẻ trứng thương phẩm, nhãn chưa ghi; tab Bệnh dòng 56 dùng FLODOXY trong phác đồ suyễn."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 8
+        }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Đổi liều ra gam",
-      "dong": [
-        "20 heo × 50 kg (1 g/10–15 kg) = 67–100 g/ngày; 1.000 gà × 2 kg (1 g/8–10 kg) = 200–250 g/ngày."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Dùng trong bài bệnh",
-      "dong": [
-        "L03, L04, L05, L06, L07; G01, G02, G03, G04, G05, G06, G07."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Chờ sếp chốt",
-      "dong": [
-        "ngưng thuốc 5 ngày thấp hơn hẳn các sản phẩm doxycycline khác của công ty (7–14 ngày); florfenicol thường không dùng cho gia cầm đẻ trứng thương phẩm, nhãn chưa ghi; tab Bệnh dòng 56 dùng FLODOXY trong phác đồ suyễn."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Liên kết bài học",
+      "khoi": [
         {
-          "ma": "L02",
-          "ten": "Tiêu chảy do E. coli ở heo con",
-          "vai": "T"
+          "kieu": "noi-dung",
+          "tieu_de": "Dùng trong bài bệnh",
+          "dong": [
+            "L03, L04, L05, L06, L07; G01, G02, G03, G04, G05, G06, G07."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 7
         },
         {
-          "ma": "L03",
-          "ten": "Bệnh sưng phù đầu",
-          "vai": "T"
-        },
-        {
-          "ma": "L04",
-          "ten": "Phó thương hàn",
-          "vai": "T"
-        },
-        {
-          "ma": "L05",
-          "ten": "Suyễn lợn",
-          "vai": "T"
-        },
-        {
-          "ma": "L06",
-          "ten": "Viêm phổi màng phổi (APP)",
-          "vai": "T"
-        },
-        {
-          "ma": "L07",
-          "ten": "Tụ huyết trùng",
-          "vai": "T"
-        },
-        {
-          "ma": "G01",
-          "ten": "Hen khẹc, CRD",
-          "vai": "T"
-        },
-        {
-          "ma": "G02",
-          "ten": "Hen ghép, CCRD",
-          "vai": "T"
-        },
-        {
-          "ma": "G04",
-          "ten": "ORT, hen ngáp, bã đậu phổi",
-          "vai": "T"
-        },
-        {
-          "ma": "G03",
-          "ten": "E. coli kéo màng",
-          "vai": "T"
-        },
-        {
-          "ma": "G07",
-          "ten": "Bạch lỵ, thương hàn gà",
-          "vai": "T"
-        },
-        {
-          "ma": "G05",
-          "ten": "Coryza, sưng phù đầu",
-          "vai": "T"
-        },
-        {
-          "ma": "G06",
-          "ten": "Tụ huyết trùng, toi gà",
-          "vai": "T"
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "L02",
+              "ten": "Tiêu chảy do E. coli ở heo con",
+              "vai": "T"
+            },
+            {
+              "ma": "L03",
+              "ten": "Bệnh sưng phù đầu",
+              "vai": "T"
+            },
+            {
+              "ma": "L04",
+              "ten": "Phó thương hàn",
+              "vai": "T"
+            },
+            {
+              "ma": "L05",
+              "ten": "Suyễn lợn",
+              "vai": "T"
+            },
+            {
+              "ma": "L06",
+              "ten": "Viêm phổi màng phổi (APP)",
+              "vai": "T"
+            },
+            {
+              "ma": "L07",
+              "ten": "Tụ huyết trùng",
+              "vai": "T"
+            },
+            {
+              "ma": "G01",
+              "ten": "Hen khẹc, CRD",
+              "vai": "T"
+            },
+            {
+              "ma": "G02",
+              "ten": "Hen ghép, CCRD",
+              "vai": "T"
+            },
+            {
+              "ma": "G04",
+              "ten": "ORT, hen ngáp, bã đậu phổi",
+              "vai": "T"
+            },
+            {
+              "ma": "G03",
+              "ten": "E. coli kéo màng",
+              "vai": "T"
+            },
+            {
+              "ma": "G07",
+              "ten": "Bạch lỵ, thương hàn gà",
+              "vai": "T"
+            },
+            {
+              "ma": "G05",
+              "ten": "Coryza, sưng phù đầu",
+              "vai": "T"
+            },
+            {
+              "ma": "G06",
+              "ten": "Tụ huyết trùng, toi gà",
+              "vai": "T"
+            }
+          ],
+          "goc": 9
         }
       ]
     },
     {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 10
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "Hai hoạt chất?",
-      "slide_lien_quan": 5,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "dap_an_chu": "Doxycycline và Florfenicol.",
       "giai_thich": "Doxycycline và Florfenicol."
@@ -233,7 +351,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Bệnh có tên trên nhãn?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "CRD ghép E. coli, ORT, Coryza, sưng phù đầu, phó thương hàn.",
       "giai_thich": "CRD ghép E. coli, ORT, Coryza, sưng phù đầu, phó thương hàn."
@@ -241,7 +359,7 @@
     {
       "kieu": "tinh-lieu",
       "de": "40 heo × 30 kg. Mỗi ngày?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "80–120 g.",
       "giai_thich": "80–120 g."
@@ -249,7 +367,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Một đợt dùng bao lâu?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "3–5 ngày.",
       "giai_thich": "3–5 ngày."
@@ -257,10 +375,11 @@
     {
       "kieu": "tinh-huong",
       "de": "Khách nuôi gà đẻ trứng bán hỏi dùng FLODOXY. Việc đúng?",
-      "slide_lien_quan": 8,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an_chu": "Chuyển bác sĩ thú y, vì nhãn chưa ghi rõ cho gà đẻ.",
       "giai_thich": "Chuyển bác sĩ thú y, vì nhãn chưa ghi rõ cho gà đẻ."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
