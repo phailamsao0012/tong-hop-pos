@@ -125,9 +125,34 @@ function nhapLieu(slide, bai) {
   return [ghiDoan(slide.dong[0]), form, result];
 }
 
+export function tinhTheoTyLeNhan(group, count, kg) {
+  if (!group || !Number.isSafeInteger(count) || count < 1 || !Number.isFinite(kg) || kg <= 0) return null;
+  const values = [group.kg_max, group.kg_min].map(weight => count * kg * group.luong / weight);
+  return values.every(Number.isFinite) ? values : null;
+}
+
+function nhapTheoNhan(slide, bai) {
+  const config = bai.tinh_lieu_nhan;
+  const group = node('select', {}, config.nhom.map((entry, i) => node('option', { value: i }, entry.ten || 'Theo nhãn')));
+  const count = node('input', { type: 'number', min: '1', step: '1', required: '' });
+  const kg = node('input', { type: 'number', min: '0', step: 'any', required: '' });
+  const result = node('p', { class: 'dose-result', role: 'status' });
+  const form = node('form', { class: 'dose-form', onsubmit(event) {
+    event.preventDefault();
+    const entry = config.nhom[Number(group.value)];
+    const amounts = tinhTheoTyLeNhan(entry, count.valueAsNumber, kg.valueAsNumber);
+    result.textContent = amounts ? khoang(...amounts) + ' ' + entry.don_vi : 'Nhập số con và cân nặng hợp lệ.';
+    if (amounts) result.dataset.luong = amounts.join(',');
+    else delete result.dataset.luong;
+  } }, node('label', {}, 'Đối tượng', group), node('label', {}, 'Số con', count),
+  node('label', {}, 'Cân nặng trung bình (kg)', kg), node('button', { class: 'button primary' }, 'Tính liều'));
+  return [ghiDoan(config.nhan), form, result];
+}
+
 export const slideSanPham = {
   'xem-san-pham': anhSanPham,
   'bang-lieu': slide => chonPhan(slide.phan, 'Nguồn liều', item => item.cot
     ? bang(item.cot, item.dong) : node('p', {}, item.dong[0])),
   'tinh-lieu': nhapLieu,
+  'tinh-lieu-nhan': nhapTheoNhan,
 };

@@ -238,3 +238,20 @@ def read_plan_links():
                 used.extend(dict(ma=aliases[n],vai=role[1],nhan=n) for n in re.split(r', | hoặc ',names) if n in aliases)
         rows.extend(dict(benh=code,**link) for code in codes for link in used)
     return rows
+
+# Only weight-based ratios that are explicit in the label and not reported as conflicting.
+LABEL_DOSES = {
+    'SP02': [('Bê, dê, cừu',20,20,1,'g'), ('Lợn, gia cầm',8,10,1,'g')],
+    'SP03': [('Gà, vịt, cút',8,10,1,'g'), ('Heo, bê, nghé, cừu, dê',10,15,1,'g')],
+    'SP04': [('Bê và cừu',100,100,2.5,'g')],
+    'SP06': [('Gia cầm, thỏ',10,10,2.5,'g'), ('Lợn, trâu, bò, dê, cừu',10,10,5,'g')],
+    'SP07': [('Gà, vịt, ngan, cút, bồ câu',10,10,1,'ml'), ('Trâu, bò, lợn, dê',20,20,1,'ml')],
+    'SP11': [('',15,20,1,'ml')],
+    'SP14': [('',3,5,1,'g')],
+}
+
+def label_doses(ma, text):
+    if ma not in LABEL_DOSES: return None
+    line=next(row for row in text.splitlines() if row.startswith('| Liều |'))
+    return dict(nhan=table_row(line)[1], nhom=[dict(ten=ten,kg_min=min_kg,kg_max=max_kg,luong=quantity,don_vi=unit)
+            for ten,min_kg,max_kg,quantity,unit in LABEL_DOSES[ma]])
