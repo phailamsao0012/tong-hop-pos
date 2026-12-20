@@ -157,7 +157,8 @@
           "nguon": "ErikBeyersdorf · https://commons.wikimedia.org/wiki/File:Bird_suffering_Newcastle_Disease.jpg",
           "giay_phep": "CC BY-SA 3.0",
           "duyet": false,
-          "benh_tich": false
+          "benh_tich": false,
+          "tu_lieu": true
         },
         {
           "tep": "G12-30.jpg",
@@ -173,7 +174,8 @@
           "nguon": "Dr. Peter Hooper, CSIRO · https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_323_Chicken_Conjunctiva_Infected_with_Newcastle_Virus.jpg",
           "giay_phep": "CC BY 3.0",
           "duyet": false,
-          "benh_tich": false
+          "benh_tich": false,
+          "tu_lieu": true
         }
       ]
     },
@@ -269,7 +271,7 @@
       "kieu": "dung-sai",
       "de": "Cúm gia cầm H5N1 lây sang người.",
       "slide_lien_quan": 3,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an": [
         0
       ],

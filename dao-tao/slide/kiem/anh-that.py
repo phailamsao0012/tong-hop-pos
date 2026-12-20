@@ -2,6 +2,7 @@
 import json
 import re
 from pathlib import Path
+from nguon import allowlist
 
 ROOT = Path(__file__).resolve().parents[1]
 PHOTO_ROOT = ROOT / 'anh-that'
@@ -10,6 +11,8 @@ FORMATS = {'.jpg': 'JPEG', '.jpeg': 'JPEG', '.png': 'PNG', '.webp': 'WEBP'}
 
 def check():
     photos = set()
+    licensed = allowlist() | {('https://pmc.ncbi.nlm.nih.gov/articles/PMC11736365/', 'CC BY 4.0')}
+    assert len(licensed) == 32, len(licensed)
     for lesson in (ROOT / 'du-lieu').glob('*.json'):
         if not re.fullmatch(r'(?:[NLKG]|SP)\d{1,2}', lesson.stem):
             continue
@@ -18,7 +21,14 @@ def check():
             for photo in slide.get('anh', []):
                 for key in ('tep', 'dau_hieu', 'nguon', 'giay_phep'):
                     assert isinstance(photo.get(key), str) and photo[key].strip(), (lesson.name, key)
-                assert type(photo.get('duyet')) is bool, lesson.name
+                assert photo.get('duyet') is False, lesson.name
+                url = photo['nguon'].rsplit(' · ', 1)[-1]
+                license_name = photo['giay_phep']
+                if license_name.startswith('CC0'):
+                    license_name = 'CC0'
+                if license_name == 'PDM':
+                    license_name = 'Public domain'
+                assert (url, license_name) in licensed, (url, license_name)
                 name = photo['tep']
                 assert Path(name).name == name and not any(c in name for c in '\\?#'), name
                 file = PHOTO_ROOT / data['ma'] / name

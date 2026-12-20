@@ -136,11 +136,12 @@
       "anh": [
         {
           "tep": "G11-26.jpg",
-          "dau_hieu": "Gà bệnh",
+          "dau_hieu": "Gumboro1.jpg",
           "nguon": "Trabelsiismail at Arabic Wikipedia · https://commons.wikimedia.org/wiki/File:Gumboro1.jpg",
           "giay_phep": "Public domain",
           "duyet": false,
-          "benh_tich": false
+          "benh_tich": true,
+          "tu_lieu": true
         }
       ]
     },

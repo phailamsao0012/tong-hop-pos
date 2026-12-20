@@ -147,7 +147,8 @@
           "nguon": "USDA · https://commons.wikimedia.org/wiki/File:Eimeria_life_cycle_usda.jpg",
           "giay_phep": "Public domain",
           "duyet": false,
-          "benh_tich": false
+          "benh_tich": false,
+          "tu_lieu": true
         },
         {
           "tep": "G08-23.jpg",
@@ -278,7 +279,7 @@
       "kieu": "tinh-huong",
       "de": "Theo sheet, cầu trùng ruột có dấu hiệu gì?",
       "slide_lien_quan": 11,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Phân đi kèm có máu.",
       "giai_thich": "Phân đi kèm có máu."
     },

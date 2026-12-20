@@ -117,7 +117,7 @@
           "nguon": "Commons không ghi tên tác giả · https://commons.wikimedia.org/wiki/File:Foot_and_mouth_disease_in_swine.jpg",
           "giay_phep": "Public domain",
           "duyet": false,
-          "benh_tich": false
+          "benh_tich": true
         },
         {
           "tep": "L14-11.jpg",
@@ -233,7 +233,7 @@
       "kieu": "tinh-huong",
       "de": "Theo tài liệu công ty, bôi gì lên vết loét?",
       "slide_lien_quan": 8,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Xanh methylen hoặc thuốc đỏ.",
       "giai_thich": "Xanh methylen hoặc thuốc đỏ."
     },

@@ -128,3 +128,99 @@ Thực hiện theo đề bài `viec-slide-sua-lan-2.md` ở `1c5f48b4`, trên n�
 | S19 | Đạt | Playwright chụp đủ 38 slide ở mỗi cỡ 1.280 và 1.440 px, kiểm tràn, chồng chữ và chồng chấm số. Kiểm thêm mở đầu cả 3 bài ở 1.920 px. |
 
 Bộ 38 ảnh chụp 1.440 px nằm ở [kiem/anh-chup](kiem/anh-chup/), tách theo mã bài. Khi chạy script Playwright, đặt `SLIDE_CHUP_1280` và `SLIDE_CHUP_1440` thành đường dẫn thư mục ghi ảnh nếu cần tái tạo bộ ảnh.
+
+## Đợt 2 · 56 bài trên khung máy tính
+
+Nguồn chữ và bảng liên kết được ghim tại `4bf72c1f`. Cả 8 lô đã có ghi kiểm và commit riêng từng bài trong `TIEN-DO.md`. Trang khoá học dùng danh mục 5 tầng và bản đồ hai chiều có lọc bệnh lợn, bệnh gà và nhóm sản phẩm. Nhóm K giữ liên kết có trong bảng, cột vai trò để trống khi nguồn không ghi T/H/M.
+
+- Việc 0 đã cập nhật N1, L01, SP05 và Hình 1 của L01. D4 chỉ cấp câu bổ sung cho N1 và SP05 nên L01 có 7 câu.
+- Câu có đáp án chữ được đối chiếu bằng chính đáp án nguồn. Khi nguồn chỉ cho yêu cầu mà không có đáp án để chấm, câu vẫn xuất hiện ở chế độ ôn tập. Câu chờ duyệt cũng chỉ vào chế độ ôn tập. Chỉ ghi qua bài khi đủ 5 câu được chấm và đúng ít nhất 4 câu.
+- Máy tính mới hiển thị lượng theo đúng tỷ lệ trên nhãn, theo khối lượng đàn. SP01 và SP13 chưa bật máy tính khi nguồn còn nêu chênh lệch liên quan liều hoặc phác đồ. SP04 chỉ có tỷ lệ theo thể trọng cho bê và cừu. Các công thức pha theo nước, thức ăn, số con hoặc diện tích giữ dạng chữ hoặc bảng theo nguồn.
+- 32 tệp tư liệu gồm 31 tệp Commons trong mục 11 và Hình 1 bài L01. Các tệp bệnh tích hoặc mẫu mổ khám che mờ. Ảnh hiển vi, sơ đồ, tờ thông tin và ảnh thao tác thử nghiệm được ghi là tư liệu tham khảo. Một số chú thích dự kiến trong plan khác với trang tệp, nên chú thích sử dụng tên hoặc mô tả xác nhận trên Commons. Không suy ra dấu hiệu mới từ các tệp này. Nếu Commons không ghi tác giả, hồ sơ giữ đường dẫn trang và ghi rõ thiếu tên tác giả. Tất cả ảnh có `duyet: false`.
+- `kiem/doi-chieu.py` đối chiếu 56 bài với văn bản nguồn và bảng liên kết. `kiem/anh-that.py` kiểm chú thích, giấy phép, danh sách cho phép, kích thước và dung lượng. `kiem/trinh-duyet-dot-2.cjs` nhận mã bài ở dòng lệnh nếu kiểm theo lô, bỏ mã để chạy cả bộ.
+- Các mục chuyên môn chưa có trong nguồn vẫn để trống. Khung ảnh bệnh ở bài chưa có tư liệu vẫn báo “Chưa có ảnh ca thật”. Khung sản phẩm chưa có ảnh hiện “Chưa có ảnh sản phẩm”.
+
+### Bảng bàn giao từng bài
+
+| Bài | Slide | Câu nguồn | Câu tính điểm | Ảnh ca/tư liệu | Chỗ thiếu hoặc chờ |
+|---|---:|---:|---:|---:|---|
+| N1 | 12 | 8 | 0 | 0 | Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt |
+| N2 | 7 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt |
+| N3 | 10 | 5 | 4 | 0 | Chưa đủ 7 câu nguồn, Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt |
+| N4 | 8 | 5 | 4 | 0 | Chưa đủ 7 câu nguồn, Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt |
+| L01 | 16 | 7 | 6 | 1 | — |
+| L02 | 20 | 7 | 7 | 0 | Có nội dung chờ duyệt, Chưa có ảnh ca thật |
+| L03 | 16 | 7 | 5 | 0 | Có nội dung chờ duyệt, Chưa có ảnh ca thật |
+| L04 | 15 | 7 | 7 | 0 | Có nội dung chờ duyệt, Chưa có ảnh ca thật |
+| L05 | 19 | 7 | 5 | 0 | Có nội dung chờ duyệt, Chưa có ảnh ca thật |
+| L06 | 15 | 7 | 7 | 0 | Có nội dung chờ duyệt, Chưa có ảnh ca thật |
+| L07 | 14 | 7 | 6 | 0 | Có nội dung chờ duyệt, Chưa có ảnh ca thật |
+| L08 | 17 | 7 | 6 | 0 | Có nội dung chờ duyệt, Chưa có ảnh ca thật |
+| L09 | 15 | 7 | 6 | 0 | Có nội dung chờ duyệt, Chưa có ảnh ca thật |
+| L10 | 14 | 7 | 6 | 2 | Có nội dung chờ duyệt |
+| L11 | 16 | 7 | 4 | 0 | Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt, Chưa có ảnh ca thật |
+| L12 | 16 | 7 | 6 | 4 | Có nội dung chờ duyệt |
+| L13 | 13 | 7 | 6 | 3 | Có nội dung chờ duyệt |
+| L14 | 13 | 7 | 6 | 2 | Có nội dung chờ duyệt |
+| L15 | 12 | 7 | 7 | 0 | Có nội dung chờ duyệt, Chưa có ảnh ca thật |
+| L16 | 16 | 7 | 5 | 2 | Có nội dung chờ duyệt |
+| G01 | 15 | 5 | 4 | 2 | Chưa đủ 7 câu nguồn, Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt |
+| G02 | 15 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt, Chưa có ảnh ca thật |
+| G03 | 15 | 5 | 4 | 2 | Chưa đủ 7 câu nguồn, Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt |
+| G04 | 15 | 5 | 4 | 0 | Chưa đủ 7 câu nguồn, Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt, Chưa có ảnh ca thật |
+| G05 | 15 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt, Chưa có ảnh ca thật |
+| G06 | 14 | 5 | 2 | 1 | Chưa đủ 7 câu nguồn, Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt |
+| G07 | 15 | 5 | 4 | 2 | Chưa đủ 7 câu nguồn, Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt |
+| G08 | 15 | 5 | 3 | 3 | Chưa đủ 7 câu nguồn, Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt |
+| G09 | 12 | 5 | 5 | 1 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt |
+| G10 | 12 | 5 | 4 | 1 | Chưa đủ 7 câu nguồn, Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt |
+| G11 | 14 | 5 | 5 | 3 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt |
+| G12 | 13 | 5 | 4 | 3 | Chưa đủ 7 câu nguồn, Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt |
+| K01 | 12 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt |
+| K02 | 10 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt |
+| K03 | 10 | 5 | 3 | 0 | Chưa đủ 7 câu nguồn, Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt |
+| K04 | 13 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt |
+| SP01 | 10 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt, Chờ chốt trước khi bật máy tính |
+| SP02 | 10 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt, Chưa có ảnh sản phẩm |
+| SP03 | 10 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt |
+| SP04 | 11 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt, Chưa có ảnh sản phẩm |
+| SP05 | 10 | 8 | 4 | 0 | Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt |
+| SP06 | 10 | 5 | 4 | 0 | Chưa đủ 7 câu nguồn, Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt, Chưa có ảnh sản phẩm |
+| SP07 | 10 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt |
+| SP08 | 8 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt |
+| SP09 | 5 | 0 | 0 | 0 | Chưa có câu hỏi nguồn, Chưa đủ 5 câu tính điểm, Chưa có ảnh sản phẩm, Nguồn mới có thông tin tạm |
+| SP10 | 9 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn |
+| SP11 | 9 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt, Chưa có ảnh sản phẩm |
+| SP12 | 9 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt |
+| SP13 | 8 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt, Chưa có ảnh sản phẩm, Chờ chốt trước khi bật máy tính |
+| SP14 | 11 | 5 | 4 | 0 | Chưa đủ 7 câu nguồn, Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt |
+| SP15 | 8 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt |
+| SP16 | 7 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt, Chưa có ảnh sản phẩm |
+| SP17 | 9 | 5 | 4 | 0 | Chưa đủ 7 câu nguồn, Chưa đủ 5 câu tính điểm, Có nội dung chờ duyệt |
+| SP18 | 12 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt |
+| SP19 | 8 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt, Chưa có ảnh sản phẩm |
+| SP20 | 9 | 5 | 5 | 0 | Chưa đủ 7 câu nguồn, Có nội dung chờ duyệt |
+| **Tổng** | 682 | 313 | 266 | 32 | |
+
+Bài có dưới 7 câu nguồn (38 bài) · N2, N3, N4, G01, G02, G03, G04, G05, G06, G07, G08, G09, G10, G11, G12, K01, K02, K03, K04, SP01, SP02, SP03, SP04, SP06, SP07, SP08, SP09, SP10, SP11, SP12, SP13, SP14, SP15, SP16, SP17, SP18, SP19, SP20.
+
+Bài chưa đủ 5 câu đủ điều kiện tính điểm (18 bài) · N1, N3, N4, L11, G01, G03, G04, G06, G07, G08, G10, G12, K03, SP05, SP06, SP09, SP14, SP17.
+
+### Tự chấm T1–T12
+
+| Mã | Kết quả | Số đo hoặc điểm còn thiếu |
+|---|---|---|
+| T1 | Đạt | Diff từ `31ddb292` chỉ trong `dao-tao/slide/`. |
+| T2 | Đạt | 56 bài đăng ký và mở được, 0 lỗi console. |
+| T3 | Đạt | Đối chiếu 56 bài, 682 slide với nguồn `4bf72c1f`. Nội dung bổ sung và ảnh mẫu đối chiếu theo Việc 0. |
+| T4 | Đạt | Không có nội dung giá bán, combo hoặc quà tặng trong dữ liệu bài. |
+| T5 | Đạt | Các đoạn chờ chốt, chờ duyệt, số liệu lệch và phác đồ cần chuyển bác sĩ có nhãn vàng. Câu hỏi thuộc phần đang chờ chỉ dùng để ôn. |
+| T6 | Đạt | 1.364 lượt slide ở 1.280 và 1.440 px, kiểm tràn, chồng chữ và chồng chấm vùng. |
+| T7 | Đạt với 38 bài đủ điều kiện | Playwright xác nhận 3/5 chưa qua và 4/5 qua. 18 bài còn thiếu số câu được phép tính điểm, xem danh sách ở trên. |
+| T8 | Đạt | 8 máy tính (gồm SP05), 3 ca mỗi máy, tổng 24 ca đạt. |
+| T9 | Đạt | Bản đồ hiển thị hai chiều theo bảng mục 4, có lọc theo lợn, gà và nhóm sản phẩm. |
+| T10 | Đạt | 32 tệp có đủ mô tả, nguồn và giấy phép, qua kiểm kích thước và danh sách cho phép. Chưa duyệt chuyên môn ảnh. |
+| T11 | Đạt | 0 request ra mạng ngoài. |
+| T12 | Đạt | Bảng 56 bài ghi số slide, số câu, số ảnh và phần thiếu. |
+
+Để kiểm toàn bộ đợt 2, dùng `trinh-duyet-dot-2.cjs`. Bộ ảnh màn hình ở `kiem/anh-chup/` được giữ từ lần sửa bản máy tính của ba bài mẫu.

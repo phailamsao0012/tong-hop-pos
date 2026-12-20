@@ -3,7 +3,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from nguon import ROOT, source, read_sources, lesson_sections, body_slides, questions, normalize, read_plan_links
+from nguon import ROOT, REV, source, read_sources, lesson_sections, body_slides, questions, normalize, read_plan_links, label_doses
 
 D = ROOT / 'du-lieu'
 BASE_FIELDS = ['kieu','tieu_de','dong','cot','the','vung','con','cho_duyet','chuyen_bac_si','anh_trieu_chung']
@@ -38,6 +38,7 @@ def main():
             if quiz: after+=rows
             else: before.append((title,rows))
         expected=body_slides(before,ma,name)
+        assert lesson.get('tinh_lieu_nhan')==label_doses(ma,text),ma
         actual=[sl for sl in lesson['slide'] if sl['kieu'] not in
                 ('kiem-tra','anh-san-pham-thieu','anh-lien-quan','xem-san-pham','tinh-lieu-nhan') and 'lien_ket' not in sl]
         assert len(actual)==len(expected),ma
@@ -51,8 +52,26 @@ def main():
     assert sup.split('**Ví dụ:',1)[1].split('**',1)[0].strip() in sp['slide'][5]['dong'][-1]
     assert l01['cau_hoi'][1]['dap_an']==['tai','da'] and l01['cau_hoi'][1]['cho_duyet']
     assert len(n1['cau_hoi'])==8 and len(sp['cau_hoi'])==8
+    plan=source('plan.md')
+    plan_l01=plan.split('### 6.1 ',1)[1].split('### 6.2 ',1)[0]
+    plan_sp=plan.split('### 6.2 ',1)[1].split('## 7. ',1)[0]
+    ref_n=source('bai/nen-N1-N4-va-K01-K04.md').split('## N1. ',1)[1].split('## N2. ',1)[0]
+    ref_sp=source('bai/san-pham.md').split('## SP05. ',1)[1].split('## SP06. ',1)[0]
+    for b,ref in [(n1,ref_n),(l01,plan_l01),(sp,plan_sp+ref_sp)]:
+        ref=normalize(ref+sup)
+        for slide in b['slide']:
+            for key in ('dong','tin_khach','dau_hieu'):
+                parts=slide.get(key, [])
+                if isinstance(parts,str): parts=[parts]
+                for value in parts:
+                    if isinstance(value,dict): fields=list(value.values())
+                    elif isinstance(value,list): fields=value[1:]
+                    else: fields=[value]
+                    for phrase in fields:
+                        assert normalize(phrase) in ref,(b['ma'],slide['tieu_de'],phrase)
+
     assert all(q['cho_duyet'] and normalize(q['de']) in normalize(sup) for b in (n1,sp) for q in b['cau_hoi'][5:])
-    print(f'PASS đối chiếu {len(cases)} bài, {nslides} slide với nguồn {source.__module__}')
+    print(f'PASS đối chiếu {len(cases)} bài, {nslides} slide với nguồn {REV[:8]}')
 
 if __name__=='__main__':
     main()

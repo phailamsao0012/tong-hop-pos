@@ -33,7 +33,7 @@ async function main() {
     await page.goto(new URL('index.html', base).href);
     await page.locator('.course-card').first().waitFor();
     assert.equal(await page.locator('.course-card').count(), catalog.length);
-    const actualGraph = await page.locator('#ban-do').evaluate((map, args) => {
+    const actualGraph = await page.locator('#ban-do').evaluate((map) => {
       const choose=map.querySelector('[aria-label="Bài trong bản đồ"]');
       const result={};
       for (const option of choose.options) {
@@ -67,6 +67,18 @@ async function main() {
           function check(index) {
             if (document.documentElement.scrollWidth > document.documentElement.clientWidth) failures.push([index,'tràn trang']);
             if ([...stage.querySelectorAll('table,.slide-columns,.animal-keys,.dose-form')].some(el=>el.scrollWidth > el.clientWidth+2)) failures.push([index,'tràn khung']);
+            const text=[];
+            const walk=document.createTreeWalker(stage,NodeFilter.SHOW_TEXT);
+            while(walk.nextNode()) {
+              const item=walk.currentNode;
+              if(!item.textContent.trim() || item.parentElement.closest('[hidden]')) continue;
+              const range=document.createRange();
+              range.selectNodeContents(item);
+              for(const box of range.getClientRects()) if(box.width>0 && box.height>0) text.push(box);
+            }
+            if (text.some((a,i)=>text.slice(i+1).some(b=>
+              Math.min(a.right,b.right)-Math.max(a.left,b.left)>3 &&
+              Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>Math.min(a.height,b.height)*.4))) failures.push([index,'chữ đè nhau']);
             const boxes=[...stage.querySelectorAll('.animal-pin')].map(el=>el.getBoundingClientRect());
             if (boxes.some((a,i)=>boxes.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1))) failures.push([index,'chấm đè nhau']);
           }
@@ -82,7 +94,6 @@ async function main() {
         checked+=result.count;
       }
       const scoring = await page.evaluate(bai => {
-        const step = document.querySelector('.toc-step:last-child');
         const btns = document.querySelectorAll('.toc-step');
         btns[btns.length-1].click();
         const quiz=document.querySelector('.quiz');
@@ -97,7 +108,6 @@ async function main() {
       assert.ok(!scoring.uncertain,ma);
       if (scoring.amount>=5) {
         const checks = await page.evaluate(bai=>{
-          const tabs=document.querySelectorAll('.toc-step');
           const quiz=document.querySelector('.quiz');
           const click=t=>[...quiz.querySelectorAll('button')].find(b=>b.textContent===t)?.click();
           const scores=[];
@@ -125,14 +135,22 @@ async function main() {
       }
 
       if (lesson.tinh_lieu_nhan || lesson.tinh_lieu) {
-        const results=await page.evaluate(async b=>{
-          const {tinhTheoTyLeNhan,tinhLieu}=await import('./khung/san-pham.js');
+        const results=await page.evaluate(b=>{
+          const index=b.slide.findIndex(s=>['tinh-lieu','tinh-lieu-nhan'].includes(s.kieu));
+          document.querySelectorAll('.toc-step')[index].click();
+          const form=document.querySelector('.dose-form');
+          const [count,weight]=form.querySelectorAll('input[type=number]');
           return [10,25,60].map(kg=>{
+            count.value=2;
+            weight.value=kg;
+            form.requestSubmit();
             if (b.tinh_lieu_nhan) {
               const group=b.tinh_lieu_nhan.nhom[0];
-              return [tinhTheoTyLeNhan(group,2,kg),[2*kg*group.luong/group.kg_max,2*kg*group.luong/group.kg_min]];
+              return [document.querySelector('[data-luong]').dataset.luong.split(',').map(Number),
+                [2*kg*group.luong/group.kg_max,2*kg*group.luong/group.kg_min]];
             }
-            return [tinhLieu(b.tinh_lieu,0,2,kg).moiNgay,b.tinh_lieu.nhom[0].gam.map(g=>2*kg*g/b.tinh_lieu.moc_kg)];
+            return [document.querySelector('[data-moi-ngay]').dataset.moiNgay.split(',').map(Number),
+              b.tinh_lieu.nhom[0].gam.map(g=>2*kg*g/b.tinh_lieu.moc_kg)];
           });
         },lesson);
         for(const [got,expect] of results) { assert.deepEqual(got,expect,ma); doseCases++; }

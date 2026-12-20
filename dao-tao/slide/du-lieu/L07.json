@@ -286,7 +286,7 @@
       "kieu": "tinh-huong",
       "de": "Mùa hay gặp?",
       "slide_lien_quan": 4,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Giao mùa, nóng ẩm, mưa nhiều.",
       "giai_thich": "Giao mùa, nóng ẩm, mưa nhiều."
     },

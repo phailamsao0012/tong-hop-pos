@@ -331,7 +331,7 @@
       "kieu": "tinh-huong",
       "de": "Thời điểm ho rõ nhất?",
       "slide_lien_quan": 6,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Sáng sớm, chiều tối, khi bị đuổi chạy.",
       "giai_thich": "Sáng sớm, chiều tối, khi bị đuổi chạy."
     },

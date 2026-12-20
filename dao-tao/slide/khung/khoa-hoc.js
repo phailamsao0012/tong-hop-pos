@@ -29,9 +29,9 @@ function khoiBai(list, prefix, title) {
 
 function productGroup(ma) {
   const code = Number(ma.slice(2));
-  if (code <= 6) return 'Kháng sinh và thuốc điều trị';
-  if (code <= 9) return 'Giải độc và bổ gan';
-  if (code <= 16) return 'Dinh dưỡng và đề kháng';
+  if (code <= 6) return 'Kháng sinh, kháng khuẩn (thuốc kê đơn)';
+  if (code <= 9) return 'Giải độc, bổ gan thận';
+  if (code <= 16) return 'Dinh dưỡng, đề kháng';
   if (code === 17) return 'Men tiêu hoá';
   return 'Môi trường chuồng trại';
 }

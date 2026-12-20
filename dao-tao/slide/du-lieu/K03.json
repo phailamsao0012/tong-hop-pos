@@ -191,7 +191,7 @@
       "kieu": "tinh-huong",
       "de": "Theo tab Bệnh, heo teo lườn ăn khoẻ thì phải hỏi gì trước?",
       "slide_lien_quan": 1,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Đã tẩy giun chưa.",
       "giai_thich": "Đã tẩy giun chưa."
     },
@@ -199,7 +199,7 @@
       "kieu": "tinh-huong",
       "de": "Nguyên nhân lợn cắn nhau?",
       "slide_lien_quan": 3,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Chật, nóng, thiếu khoáng, thiếu muối, buồn chán.",
       "giai_thich": "Chật, nóng, thiếu khoáng, thiếu muối, buồn chán."
     },

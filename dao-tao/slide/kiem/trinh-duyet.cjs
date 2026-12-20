@@ -403,4 +403,8 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+if (process.env.SLIDE_KIEM_DOT_1 === '1') {
+  main().catch(error => { console.error(error); process.exitCode = 1; });
+} else {
+  require('./trinh-duyet-dot-2.cjs');
+}

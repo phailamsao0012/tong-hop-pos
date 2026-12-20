@@ -132,6 +132,8 @@ def body_slides(sections, ma, ten):
 
 def questions(block, slides):
     result=[]
+    slide_text = [(slide.get('cho_duyet'), normalize(' '.join(str(slide.get(key, ''))
+                   for key in ('tieu_de', 'dong', 'the', 'vung')))) for slide in slides]
     for raw in re.split(r'(?m)^(?=\d+\. )', '\n'.join(block)):
         match = re.match(r'^\d+\.\s+\*([^*]+)\*\s+([\s\S]+)', raw.strip())
         if not match:
@@ -192,6 +194,16 @@ def questions(block, slides):
                 slides[i]['tieu_de']+' '+' '.join(str(slides[i].get(k,'')) for k in ('dong','the','vung'))).split())))+1
             if slides[q['slide_lien_quan']-1].get('chuyen_bac_si') and VET.search(text):
                 q['cho_duyet']=True
+        # A literal answer supported only by a review-marked passage is practice only.
+        claims = [q.get('dap_an_chu','')]
+        if q['kieu'] == 'dung-sai' and q.get('dap_an') == [0]:
+            claims.append(q['de'])
+        for claim in (normalize(item) for item in claims):
+            if len(claim.split()) < 4:
+                continue
+            matches = [pending for pending, text in slide_text if claim in text]
+            if matches and all(matches):
+                q['cho_duyet'] = True
         result.append(q)
     return result
 

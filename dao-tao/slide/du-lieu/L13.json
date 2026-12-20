@@ -142,7 +142,7 @@
           "nguon": "Izvora · https://commons.wikimedia.org/wiki/File:CSF_Smiadovo.jpg",
           "giay_phep": "CC0",
           "duyet": false,
-          "benh_tich": false
+          "benh_tich": true
         },
         {
           "tep": "L13-9.jpg",
@@ -150,7 +150,7 @@
           "nguon": "Izvora · https://commons.wikimedia.org/wiki/File:CSF_Smiadovo_2.JPG",
           "giay_phep": "CC0",
           "duyet": false,
-          "benh_tich": false
+          "benh_tich": true
         }
       ]
     },
@@ -224,7 +224,7 @@
       "kieu": "tinh-huong",
       "de": "Thứ tự rối loạn tiêu hoá điển hình?",
       "slide_lien_quan": 5,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Táo bón trước, tiêu chảy sau.",
       "giai_thich": "Táo bón trước, tiêu chảy sau."
     },

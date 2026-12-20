@@ -164,7 +164,7 @@
       "kieu": "tinh-huong",
       "de": "MONOCOX thuộc nhóm nào?",
       "slide_lien_quan": 4,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Sulfamid phối hợp trimethoprim.",
       "giai_thich": "Sulfamid phối hợp trimethoprim."
     },

@@ -123,11 +123,12 @@
       "anh": [
         {
           "tep": "G07-19.jpg",
-          "dau_hieu": "Gà con bệnh",
+          "dau_hieu": "Pullorum testing training at Michigan State University",
           "nguon": "Wcbpolish · https://commons.wikimedia.org/wiki/File:Pullorum2.JPG",
           "giay_phep": "Public domain",
           "duyet": false,
-          "benh_tich": false
+          "benh_tich": false,
+          "tu_lieu": true
         },
         {
           "tep": "G07-20.jpg",
@@ -261,7 +262,7 @@
       "kieu": "tinh-huong",
       "de": "Bạch lỵ lây chủ yếu theo đường nào?",
       "slide_lien_quan": 11,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Truyền dọc qua trứng từ đàn bố mẹ.",
       "giai_thich": "Truyền dọc qua trứng từ đàn bố mẹ."
     },

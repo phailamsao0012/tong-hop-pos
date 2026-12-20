@@ -181,7 +181,7 @@
       "kieu": "tinh-huong",
       "de": "Theo lịch trong tài liệu bệnh, men và kháng sinh cho thế nào?",
       "slide_lien_quan": 4,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Hai bữa khác nhau.",
       "giai_thich": "Hai bữa khác nhau."
     }

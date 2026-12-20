@@ -294,7 +294,7 @@
       "kieu": "tinh-huong",
       "de": "Con nào trong ô hay bị trước?",
       "slide_lien_quan": 4,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Con to, ăn khoẻ nhất.",
       "giai_thich": "Con to, ăn khoẻ nhất."
     },

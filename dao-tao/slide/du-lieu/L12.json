@@ -170,11 +170,12 @@
         },
         {
           "tep": "L12-5.jpg",
-          "dau_hieu": "Lợn bệnh (trung tâm Plum Island, Mỹ)",
+          "dau_hieu": "A photograph of an African Swine Fever virus.",
           "nguon": "Ben Clark, Plum Island Animal Disease Center, Department of Homeland Security · https://commons.wikimedia.org/wiki/File:African_swine_fever_piadc.png",
           "giay_phep": "Public domain",
           "duyet": false,
-          "benh_tich": false
+          "benh_tich": false,
+          "tu_lieu": true
         },
         {
           "tep": "L12-6.jpg",
@@ -182,7 +183,8 @@
           "nguon": "Animal and Plant Health Inspection Service U.S. Department of Agriculture · https://commons.wikimedia.org/wiki/File:African_swine_fever-USDA-zh-hant.png",
           "giay_phep": "Public domain",
           "duyet": false,
-          "benh_tich": false
+          "benh_tich": false,
+          "tu_lieu": true
         }
       ]
     },
@@ -318,7 +320,7 @@
       "kieu": "tinh-huong",
       "de": "Bệnh tích điển hình nhất?",
       "slide_lien_quan": 8,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Lách sưng rất to, đen, mủn.",
       "giai_thich": "Lách sưng rất to, đen, mủn."
     },

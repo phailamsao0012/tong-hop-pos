@@ -146,11 +146,11 @@
         },
         {
           "tep": "L10-2.jpg",
-          "dau_hieu": "Lợn bệnh tai xanh",
+          "dau_hieu": "Porcine reproductive and respiratory syndrome virus (PRRSV)",
           "nguon": "Yaraazz · https://commons.wikimedia.org/wiki/File:Cerdo_con_PRRS.jpg",
           "giay_phep": "CC BY-SA 4.0",
           "duyet": false,
-          "benh_tich": false
+          "benh_tich": true
         }
       ]
     },
@@ -297,7 +297,7 @@
       "kieu": "tinh-huong",
       "de": "Theo tài liệu công ty, tiêm phòng tai xanh cho heo con từ khi nào?",
       "slide_lien_quan": 9,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Từ 6 tuần tuổi trở lên.",
       "giai_thich": "Từ 6 tuần tuổi trở lên."
     },

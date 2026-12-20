@@ -104,3 +104,10 @@
 
 - Đã cập nhật SP11 SP12 SP13 SP14 SP15 SP16 SP17 SP18 SP19 SP20.
 - PASS 10 bài, 180 lượt slide 1280/1440 px, 9 bài đủ 5 câu kiểm 3/5 và 4/5, 6 ca liều, 0 lỗi console/mạng ngoài
+
+## Đợt 2 · Tổng kiểm
+
+- Đã kiểm và đẩy hết 8 lô, 53 bài có commit nội dung riêng. Việc 0 hoàn tất trên ba bài mẫu.
+- Đối chiếu 56 bài, 682 slide, 313 câu nguồn và 32 tệp ảnh/tư liệu. Phân loại thêm câu có đáp án chỉ xuất hiện trong đoạn chờ duyệt sang chế độ ôn tập.
+- Playwright đạt 1.364 lượt slide, kiểm 3/5 và 4/5 trên 38 bài đủ câu chấm, 24/24 ca máy tính liều, 0 lỗi console, 0 request ngoài.
+- Bàn giao có bảng 56 bài và tự chấm T1–T12.

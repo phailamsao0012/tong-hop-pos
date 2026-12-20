@@ -46,13 +46,14 @@ export function anhCaThat(maBai, danhSach = []) {
 
 function chuThich(anh) {
   return node('figcaption', { class: 'case-photo-caption' },
+    anh.tu_lieu && node('p', { class: 'card-meta' }, 'Tư liệu tham khảo'),
     node('dl', {}, fields.map(([key, label]) =>
       node('div', {}, node('dt', {}, label), node('dd', {}, anh[key])))),
     !anh.duyet && nhanDuyet());
 }
 
 function moAnh(anh, src, trigger) {
-  const dialog = node('dialog', { class: 'case-photo-dialog', 'aria-label': 'Ảnh ca thật' });
+  const dialog = node('dialog', { class: 'case-photo-dialog', 'aria-label': anh.tu_lieu ? 'Tư liệu tham khảo' : 'Ảnh ca thật' });
   dialog.append(
     node('button', { type: 'button', class: 'button secondary', autofocus: '', onclick: () => dialog.close() }, 'Đóng ảnh'),
     node('figure', { class: 'case-photo' }, node('img', { src, alt: anh.dau_hieu }), chuThich(anh)),

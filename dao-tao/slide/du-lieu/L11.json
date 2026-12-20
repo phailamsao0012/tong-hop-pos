@@ -276,7 +276,7 @@
       "kieu": "tinh-huong",
       "de": "\"Sai cô\" là cách gọi của bệnh do tác nhân nào?",
       "slide_lien_quan": 1,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Porcine circovirus typ 2 (PCV2).",
       "giai_thich": "Porcine circovirus typ 2 (PCV2)."
     },
@@ -284,7 +284,7 @@
       "kieu": "tinh-huong",
       "de": "Theo tài liệu công ty, cách phòng circo?",
       "slide_lien_quan": 13,
-      "cho_duyet": false,
+      "cho_duyet": true,
       "dap_an_chu": "Tiêm vắc xin từ nhỏ.",
       "giai_thich": "Tiêm vắc xin từ nhỏ."
     },
