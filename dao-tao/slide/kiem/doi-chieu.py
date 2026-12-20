@@ -46,7 +46,7 @@ def read(ma):
     for index, original in enumerate(old['slide'], 1):
         expected = presentation.old_block(original, index - 1)
         actual = found[index]
-        if len(actual) > 1 and all('hang' in part for part in actual):
+        if all('hang' in part for part in actual):
             rows = {}
             for part in actual:
                 assert {k: v for k, v in part.items() if k not in ('hang','dong')} == {
