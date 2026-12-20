@@ -13,19 +13,20 @@ const regions = {
   ],
 };
 
-export function hinhCon(con, khiBam, nhieu = false) {
+export function hinhCon(con, khiBam, nhieu = false, allowed = null) {
   const ten = con === 'ga' ? 'gà' : 'lợn';
   const selected = new Set();
   const pins = [];
   const keys = [];
-  regions[con].forEach(([ma, label, x, y], index) => {
+  const points = allowed ? regions[con].filter(([ma]) => allowed.has(ma)) : regions[con];
+  points.forEach(([ma, label, x, y], index) => {
     const so = String(index + 1);
     const change = () => {
       const pressed = !nhieu || !selected.has(ma);
       if (!nhieu) selected.clear();
       if (pressed) selected.add(ma);
       else selected.delete(ma);
-      regions[con].forEach(([region], i) => {
+      points.forEach(([region], i) => {
         const value = String(selected.has(region));
         pins[i].setAttribute('aria-pressed', value);
         keys[i].setAttribute('aria-pressed', value);
@@ -67,13 +68,13 @@ const lienKet = sp => sp.ma === 'SP05' || sp.ma === 'L01'
 
 export const slideBenh = {
   'tinh-huong': slide => {
-    const options = slide.lua_chon.map(text => node('button', {
+    const options = (slide.lua_chon ?? []).map(text => node('button', {
       class: 'button secondary', 'aria-pressed': 'false', onclick(event) {
         options.forEach(option => option.setAttribute('aria-pressed', String(option === event.currentTarget)));
       },
     }, text));
     return [node('blockquote', { class: 'case-note' }, slide.tin_khach),
-      node('p', {}, slide.cau_hoi_mo), node('div', { class: 'segmented' }, options)];
+      slide.cau_hoi_mo && node('p', {}, slide.cau_hoi_mo), options.length && node('div', { class: 'segmented' }, options) || null];
   },
   'ten-goi': slide => node('dl', { class: 'info-list' }, [
     ['Thường gọi', slide.thuong_goi.join(', ')],
@@ -88,12 +89,13 @@ export const slideBenh = {
 
   'dau-hieu-theo-vung': slide => {
     const out = node('div', { class: 'region-detail' }, node('p', {}, 'Bấm một vùng trên hình.'));
+    const allowed = new Set(slide.vung.map(item => item.ma));
     const { hinh, danhSach } = hinhCon(slide.con, (ma, label) => {
       const rows = slide.vung.filter(vung => vung.ma === ma);
       out.replaceChildren(node('h3', {}, label),
         ...(rows.length ? rows.map(vung => node('p', {}, node('strong', {}, vung.the + ' · '), vung.mo_ta))
           : [node('p', {}, 'Chưa có dữ liệu cho vùng này.')]));
-    });
+    }, false, allowed);
     return chonPhan([{ ten: 'Theo vùng' }, { ten: 'Theo thể' }], slide.tieu_de, (_, index) => index === 0
       ? haiCot(hinh, node('div', { class: 'stack' }, danhSach, out))
       : chonPhan(slide.the, 'Dấu hiệu theo thể', item => node('p', {}, item.mo_ta)));

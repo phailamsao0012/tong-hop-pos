@@ -116,7 +116,7 @@ export function taoKiemTra(bai, denSlide) {
   let sai;
   const daGap = new Set();
   const scored = bai.cau_hoi.filter(q => !q.cho_duyet && !q.on_tap);
-  const practice = bai.cau_hoi.filter(q => q.cho_duyet || q.on_tap);
+  const practice = scored.length < 5 ? bai.cau_hoi : bai.cau_hoi.filter(q => q.cho_duyet || q.on_tap);
   let onTap = false;
   const container = node('section', {
     class: 'quiz', 'aria-label': 'Câu hỏi tương tác',
@@ -153,9 +153,9 @@ export function taoKiemTra(bai, denSlide) {
     if (!attempt) {
       container.replaceChildren(
         node('p', {}, scored.length >= 5 ? 'Trả lời đúng ít nhất 4 trên 5 câu để qua bài.'
-          : scored.length > 0 ? 'Chưa đủ 5 câu tính điểm để xác nhận qua bài.' : 'Chưa có câu tính điểm.'),
+          : 'Bài này chưa có bài kiểm tra'),
         node('div', { class: 'segmented' },
-          scored.length > 0 && node('button', { type: 'button', class: 'button primary',
+          scored.length >= 5 && node('button', { type: 'button', class: 'button primary',
             onclick() { thuLai(false); focusPrompt(); } }, 'Bắt đầu'),
           practice.length > 0 && node('button', { type: 'button', class: 'button secondary',
             onclick() { thuLai(true); focusPrompt(); } }, 'Ôn tập không tính điểm')));

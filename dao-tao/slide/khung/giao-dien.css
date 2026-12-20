@@ -276,3 +276,9 @@ input, select { width: 100%; min-width: 0; padding: .55rem .65rem; min-height: 2
 .map-links { display: grid; gap: .4rem; padding: 0; margin: 0; list-style: none; }
 .map-links li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .6rem; background: var(--paper); padding: .65rem .8rem; border-radius: .55rem; }
 textarea { width: 100%; font: inherit; border: 1px solid var(--line); border-radius: .65rem; padding: .6rem; color: var(--ink); resize: vertical; }
+
+.lesson .slide-copy .slide-columns, .lesson .slide-media .slide-columns { grid-template-columns: minmax(0, 1fr); }
+.lesson .slide-copy > .switcher { min-width: 0; }
+.lesson .slide-copy > .case-note { width: 100%; }
+.names-grid { grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); width: 100%; }
+.names-grid > div { border-inline-start: 3px solid var(--accent); background: var(--paper); padding: .75rem .95rem; }

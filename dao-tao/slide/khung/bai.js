@@ -2,6 +2,7 @@ import { anhCaThat } from './anh-ca-that.js';
 import { node, kho, loaiBai, nhanDuyet, ghiDoan, bang, haiCot } from './ui.js';
 
 import { slideBenh } from './benh.js';
+import { renderNhom } from './trinh-bay.js';
 
 import { slideSanPham } from './san-pham.js';
 
@@ -72,7 +73,8 @@ function batDau(bai) {
     const render = slide.kieu === 'kiem-tra' ? kiemTra : hienSlide[slide.kieu];
     const lienKet = slide.lien_ket?.map(({ ma, ten, vai }) =>
       node('p', {}, node('a', { href: './bai.html?bai=' + encodeURIComponent(ma) }, ten), vai ? ' · ' + vai : ''));
-    const output = [render?.(slide, bai, den), slide.chuyen_bac_si &&
+    const body = slide.khoi && slide.kieu !== 'kiem-tra' ? renderNhom(slide, bai) : render?.(slide, bai, den);
+    const output = [body, slide.chuyen_bac_si &&
       node('p', { class: 'red-card' }, 'Chuyển bác sĩ thú y của công ty'), lienKet].flat(Infinity);
     const text = [slide.cho_duyet && nhanDuyet(), output];
     const moDau = viTri === 0;

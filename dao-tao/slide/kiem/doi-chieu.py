@@ -3,13 +3,90 @@ import json
 import re
 import sys
 from pathlib import Path
+from collections import defaultdict
+from copy import deepcopy
+from importlib.util import module_from_spec, spec_from_file_location
 from nguon import ROOT, REV, source, read_sources, lesson_sections, body_slides, questions, normalize, read_plan_links, label_doses
 
 D = ROOT / 'du-lieu'
+spec = spec_from_file_location('trinh_bay', Path(__file__).with_name('trinh-bay.py'))
+presentation = module_from_spec(spec)
+spec.loader.exec_module(presentation)
 BASE_FIELDS = ['kieu','tieu_de','dong','cot','the','vung','con','cho_duyet','chuyen_bac_si','anh_trieu_chung']
 
-def read(ma):
+def raw(ma):
     return json.loads((D/(ma+'.json')).read_text())
+
+
+def read(ma):
+    current = raw(ma)
+    if current.get('trinh_bay') != 3:
+        return current
+    old = presentation.baseline(ma)
+    assert {k: v for k, v in current.items() if k not in ('slide', 'cau_hoi', 'trinh_bay')} == {
+        k: v for k, v in old.items() if k not in ('slide', 'cau_hoi')}, ma
+    found = defaultdict(list)
+    assets = defaultdict(list)
+    references = {}
+    question_notes = []
+    for i, slide in enumerate(current['slide'], 1):
+        if slide.get('trich_tu'):
+            original = presentation.old_block(old['slide'][slide['trich_tu'] - 1], slide['trich_tu'] - 1)
+            assert slide['tin_khach'] == presentation.body_text(original)[0], ma
+            continue
+        for block in slide.get('khoi', [slide]):
+            index = block['goc']
+            references.setdefault(index, i)
+            found[index].append(deepcopy(block))
+        if 'anh_goc' in slide:
+            assert len(slide['anh']) == len(slide['anh_goc']), ma
+            for key, asset in zip(slide['anh_goc'], slide['anh']):
+                assets[key].append(asset)
+    assert sorted(found) == list(range(1, len(old['slide']) + 1)), ma
+    for index, original in enumerate(old['slide'], 1):
+        expected = presentation.old_block(original, index - 1)
+        actual = found[index]
+        if len(actual) > 1 and all('hang' in part for part in actual):
+            rows = {}
+            for part in actual:
+                assert {k: v for k, v in part.items() if k not in ('hang','dong')} == {
+                    k: v for k, v in expected.items() if k not in ('anh','dong')}, (ma, index)
+                for row, text in zip(part['hang'], part['dong'], strict=True):
+                    assert row not in rows, (ma,index,row)
+                    rows[row] = text
+            assert sorted(rows) == list(range(len(expected['dong']))), (ma,index)
+            reconstructed = dict(actual[0], dong=[rows[j] for j in range(len(rows))])
+            reconstructed.pop('hang')
+        elif len(actual) > 1 and all('doan' in part for part in actual):
+            split = sorted((part for part in actual if part['doan']!='con-lai'), key=lambda part: part['doan'])
+            tail = [part for part in actual if part['doan']=='con-lai']
+            for part in actual:
+                assert {k: v for k, v in part.items() if k not in ('doan','dong','cho_duyet')} == {
+                    k: v for k, v in expected.items() if k not in ('dong','cho_duyet','anh')}, (ma,index)
+                assert part['cho_duyet'] is True, (ma,index)
+            reconstructed = dict(expected,
+                dong=[' '.join(part['dong'][0] for part in split)] + [row for part in tail for row in part['dong']])
+        else:
+            assert len(actual) == 1, (ma,index)
+            reconstructed = actual[0]
+        if assets[index]:
+            assert 'anh' not in reconstructed, (ma,index)
+            reconstructed['anh'] = assets[index]
+        if reconstructed['kieu']=='kiem-tra' and 'khoi' not in current['slide'][references[index]-1]:
+            reconstructed.pop('nguon',None)
+        assert reconstructed == expected, (ma,index,expected.get('tieu_de'))
+    assert len(old['cau_hoi']) == len(current['cau_hoi']), ma
+    for question, item in zip(old['cau_hoi'], current['cau_hoi']):
+        notes = []
+        expected = presentation.clean(question, notes)
+        question_notes.extend(notes)
+        expected['slide_lien_quan'] = references[question['slide_lien_quan']]
+        if presentation.reviewed(notes):
+            expected['cho_duyet'] = True
+        assert item == expected, (ma,item['de'])
+    quiz=next(slide for slide in current['slide'] if slide['kieu']=='kiem-tra')
+    assert set(question_notes).issubset(quiz.get('nguon', [])), ma
+    return old
 
 def equivalent(left,right):
     return all(left.get(k)==right.get(k) for k in BASE_FIELDS)
@@ -26,7 +103,7 @@ def main():
         lesson=read(ma)
         assert lesson['ma']==ma
         assert not re.search(r'giá bán|combo|quà tặng', json.dumps(lesson,ensure_ascii=False),re.I),ma
-        nslides+=len(lesson['slide'])
+        nslides+=len(raw(ma)['slide'])
         assert all(1<=q['slide_lien_quan']<=len(lesson['slide']) for q in lesson['cau_hoi'])
         if ma in ('N1','L01','SP05'):
             continue
