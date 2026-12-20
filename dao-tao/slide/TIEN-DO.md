@@ -69,3 +69,8 @@
 
 - Đã cập nhật N2 N3 N4.
 - PASS 3 bài, 50 lượt slide 1280/1440 px, 2 bài đủ 5 câu kiểm 3/5 và 4/5, 0 ca liều, 0 lỗi console/mạng ngoài
+
+## Đợt 2 · Lô 2
+
+- Đã cập nhật L02 L03 L04 L05 L06 L07 L08 L09.
+- PASS 8 bài, 262 lượt slide 1280/1440 px, 8 bài đủ 5 câu kiểm 3/5 và 4/5, 0 ca liều, 0 lỗi console/mạng ngoài
