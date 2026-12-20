@@ -1,0 +1,351 @@
+{
+  "ma": "L04",
+  "ten": "Phó thương hàn",
+  "loai": "benh",
+  "nhom_mau": "mau",
+  "phut": 10,
+  "nguon_bai": "benh-lon-L02-L09.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên thường gọi",
+      "dong": [
+        "thương hàn heo, phó thương hàn."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên quốc tế",
+      "dong": [
+        "Salmonellosis; Swine paratyphoid."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tác nhân",
+      "dong": [
+        "Salmonella enterica typ Choleraesuis (thể nhiễm trùng huyết) và Typhimurium (thể ruột). [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Lứa tuổi hay gặp",
+      "dong": [
+        "sau cai sữa tới khoảng 4 tháng tuổi; bùng lên sau stress, chuồng bẩn, ghép đàn, kế phát sau bệnh virus. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Dấu hiệu khách hay mô tả",
+      "con": "lon",
+      "vung": [
+        {
+          "ma": "tai",
+          "the": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"tiêu chảy thương hàn\" [Sheet Bệnh, dòng 1]; heo sốt, bỏ ăn, tai tím, phân vàng thối kéo dài."
+        },
+        {
+          "ma": "tieu-hoa",
+          "the": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"tiêu chảy thương hàn\" [Sheet Bệnh, dòng 1]; heo sốt, bỏ ăn, tai tím, phân vàng thối kéo dài."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"tiêu chảy thương hàn\" [Sheet Bệnh, dòng 1]; heo sốt, bỏ ăn, tai tím, phân vàng thối kéo dài."
+        }
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
+      "con": "lon",
+      "vung": [
+        {
+          "ma": "tai",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Thể cấp (nhiễm trùng huyết): sốt 40,5–41,5 °C, bỏ ăn, nằm rúc; tai, mõm, bụng, bốn chân tím xanh; thở khó, ho; có thể chết sau 2–4 ngày."
+        },
+        {
+          "ma": "ho-hap",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Thể cấp (nhiễm trùng huyết): sốt 40,5–41,5 °C, bỏ ăn, nằm rúc; tai, mõm, bụng, bốn chân tím xanh; thở khó, ho; có thể chết sau 2–4 ngày."
+        },
+        {
+          "ma": "chan",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Thể cấp (nhiễm trùng huyết): sốt 40,5–41,5 °C, bỏ ăn, nằm rúc; tai, mõm, bụng, bốn chân tím xanh; thở khó, ho; có thể chết sau 2–4 ngày."
+        },
+        {
+          "ma": "tieu-hoa",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Thể ruột: tiêu chảy phân vàng lỏng, thối khắm, có nhầy, màng giả, đôi khi lẫn máu; bệnh kéo dài, lúc đỡ lúc nặng."
+        },
+        {
+          "ma": "da",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Thể mạn: gầy còm, bụng to, lông xù, da bẩn, chậm lớn."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Thể cấp (nhiễm trùng huyết): sốt 40,5–41,5 °C, bỏ ăn, nằm rúc; tai, mõm, bụng, bốn chân tím xanh; thở khó, ho; có thể chết sau 2–4 ngày. Thể ruột: tiêu chảy phân vàng lỏng, thối khắm, có nhầy, màng giả, đôi khi lẫn máu; bệnh kéo dài, lúc đỡ lúc nặng. Thể mạn: gầy còm, bụng to, lông xù, da bẩn, chậm lớn."
+        }
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Bệnh tích [Kiến thức chung]",
+      "dong": [
+        "lách sưng to, dai; gan có điểm hoại tử trắng nhỏ; hạch màng treo ruột sưng; ruột già có loét hình cúc áo, phủ màng giả."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Dễ nhầm với",
+      "cot": [
+        "Bệnh",
+        "Điểm khác"
+      ],
+      "dong": [
+        [
+          "Dịch tả lợn cổ điển (L13)",
+          "Mọi lứa tuổi, xuất huyết đinh ghim, kháng sinh không đáp ứng"
+        ],
+        [
+          "Dịch tả lợn Châu Phi (L12)",
+          "Chết nhanh và nhiều, lách rất to đen"
+        ],
+        [
+          "E. coli (L02)",
+          "Không sốt, không tím tai"
+        ],
+        [
+          "Hồng lỵ",
+          "Phân lẫn máu tươi và nhầy, heo choai"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hướng xử lý tư vấn được ngay",
+      "dong": [
+        "tách con bệnh; dọn phân, sát trùng hằng ngày; bù điện giải; kháng sinh trộn toàn đàn theo nhãn đủ 3–5 ngày; thêm men tiêu hoá. [Kiến thức chung + nhãn]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+      "dong": [
+        "[Dòng 1] thuốc tiêm Enrofloxacin + Sultrim."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "FLODOXY",
+          "T",
+          "nhãn ghi \"phó thương hàn\""
+        ],
+        [
+          "MONOCOX",
+          "T",
+          "nhãn ghi Salmonella"
+        ],
+        [
+          "GENTADOX MAX",
+          "T",
+          "nhãn ghi Salmonella"
+        ],
+        [
+          "GENTADOX, OXYTETRA 50",
+          "T",
+          "nhiễm trùng tiêu hoá"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "ALLZYME, GLUCO K C",
+          "H",
+          "đường ruột, điện giải"
+        ],
+        [
+          "BENCID 100",
+          "M",
+          "nhãn ghi phó thương hàn trong danh sách mầm bệnh"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+      "dong": [
+        "tím tai kèm sốt cao (phải loại trừ dịch tả, dịch tả Châu Phi); chết nhiều; phân có máu; nái chửa bị bệnh."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "SP03",
+          "ten": "FLODOXY (HN)",
+          "vai": "T"
+        },
+        {
+          "ma": "SP06",
+          "ten": "MONOCOX",
+          "vai": "T"
+        },
+        {
+          "ma": "SP02",
+          "ten": "GENTADOX MAX",
+          "vai": "T"
+        },
+        {
+          "ma": "SP14",
+          "ten": "GLUCO K C",
+          "vai": "H"
+        },
+        {
+          "ma": "SP18",
+          "ten": "BENCID 100 (BIO-NANO CLEAN)",
+          "vai": "M"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Dấu hiệu phân biệt phó thương hàn với tiêu chảy E. coli?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Sốt và tím tai, bụng.",
+      "giai_thich": "Sốt và tím tai, bụng."
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép cặp",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "cap": [
+        [
+          "Thể cấp",
+          "sốt cao, tím tai"
+        ],
+        [
+          "thể ruột",
+          "phân vàng thối có màng giả"
+        ],
+        [
+          "thể mạn",
+          "còi cọc, bụng to."
+        ]
+      ],
+      "giai_thich": "Thể cấp ↔ sốt cao, tím tai; thể ruột ↔ phân vàng thối có màng giả; thể mạn ↔ còi cọc, bụng to."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Heo sốt cao tím tai thì chắc chắn là phó thương hàn.",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai. Phải loại trừ dịch tả lợn và dịch tả lợn Châu Phi, chuyển bác sĩ."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Sản phẩm có ghi Salmonella hoặc phó thương hàn trên nhãn?",
+      "slide_lien_quan": 11,
+      "cho_duyet": false,
+      "dap_an_chu": "FLODOXY, MONOCOX, GENTADOX MAX.",
+      "giai_thich": "FLODOXY, MONOCOX, GENTADOX MAX."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Tên quốc tế của bệnh?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "Salmonellosis.",
+      "giai_thich": "Salmonellosis."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách: \"heo 30 kg sốt, tai tím, phân vàng thối, đã chết 3 con trong 2 ngày\". Việc đúng?",
+      "slide_lien_quan": 6,
+      "cho_duyet": false,
+      "dap_an_chu": "Chuyển bác sĩ thú y ngay, nhắc tách đàn và sát trùng.",
+      "giai_thich": "Chuyển bác sĩ thú y ngay, nhắc tách đàn và sát trùng."
+    },
+    {
+      "kieu": "tinh-lieu",
+      "de": "10 con × 30 kg, MONOCOX 5 g/10 kg. Mỗi ngày?",
+      "slide_lien_quan": 9,
+      "cho_duyet": false,
+      "dap_an_chu": "150 g.",
+      "giai_thich": "150 g."
+    }
+  ]
+}
