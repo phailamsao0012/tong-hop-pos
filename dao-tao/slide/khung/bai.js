@@ -21,7 +21,6 @@ const hienSlide = {
   'bang-quan-sat': slide => bang(slide.cot, slide.dong),
   'bang-noi-dung': slide => bang(slide.cot, slide.dong),
   'anh-san-pham-thieu': () => node('p', { class: 'case-photo-empty' }, 'Chưa có ảnh sản phẩm'),
-  'anh-lien-quan': (slide, bai) => anhCaThat(bai.ma, slide.anh),
 };
 
 function batDau(bai) {
@@ -79,7 +78,7 @@ function batDau(bai) {
     const moDau = viTri === 0;
     main.dataset.moDau = String(moDau);
     the.classList.toggle('slide-cover', moDau);
-    noiDung.replaceChildren(...(clinicalViews.has(slide.kieu) || (moDau && bai.ma === 'N1')
+    noiDung.replaceChildren(...(slide.anh?.length || clinicalViews.has(slide.kieu) || (moDau && bai.ma === 'N1')
       ? [haiCot(anhCaThat(bai.ma, slide.anh), text)]
       : text.flat().filter(Boolean)));
     if (focus) animateSlide(huong);

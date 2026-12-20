@@ -19,7 +19,7 @@ export function anhCaThat(maBai, danhSach = []) {
   for (const anh of danhSach.filter(hopLe)) {
     const src = new URL('./anh-that/' + encodeURIComponent(maBai) + '/' + encodeURIComponent(anh.tep), document.baseURI);
     const figure = node('figure', { class: 'case-photo' });
-    const image = node('img', { src, loading: 'lazy', decoding: 'async', alt: anh.dau_hieu });
+    const image = node('img', { src, 'data-anh-tep': anh.tep, loading: 'lazy', decoding: 'async', alt: anh.dau_hieu });
     const button = node('button', {
       class: 'case-photo-open', type: 'button',
       'aria-label': (anh.benh_tich ? 'Xem ảnh · ' : 'Phóng to · ') + anh.dau_hieu,
