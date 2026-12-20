@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Hình minh hoạ con lợn nhìn từ bên</title>
+  <path d="M43 299h554M91 278h454" stroke="#d4e4d8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M543 145c8-28 46-35 48-12 2 13-18 15-18 1 0-10 14-18 28-15" stroke="#784858" stroke-width="5" stroke-linecap="round"/>
+  <path d="M208 210l-9 74h42l30-73m145 6 21 67h40l-9-76" fill="#cb8589" stroke="#784858" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M141 132c60-72 204-71 322-54 62 8 86 47 83 91-2 38-24 63-60 70l-6 45h-45l-14-45c-59 15-131 10-186-3l-16 48h-42l-6-64c-29-4-51-19-65-35l-35 4c-17 0-23-13-28-28l-8-25 64-9z" fill="#efb9b7" stroke="#784858" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M144 147c-10-25-16-62-3-70 16-8 56 18 55 42-1 18-21 34-52 28z" fill="#df929b" stroke="#784858" stroke-width="4"/>
+  <path d="M71 171l-6-13m13 2-5-10m40 26c10 2 16 1 24-3m93 27c36 14 126 21 193 5m39-10c21-9 32-28 31-47M294 244l-5 9m29-7-3 9m30-9-1 6m32-7-1 6" stroke="#a75f6d" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="121" cy="151" r="4" fill="#422c37"/>
+</svg>

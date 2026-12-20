@@ -66,3 +66,34 @@ progress::-moz-progress-bar { border-radius: 1rem; background: var(--green); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
 }
+.case-note { margin: 0; padding: 1rem 1.2rem; background: #f8edf1; border-inline-start: .28rem solid var(--accent); border-radius: 0 .65rem .65rem 0; font-size: 1.1rem; }
+.segmented { display: flex; flex-wrap: wrap; gap: .5rem; }
+.segmented [aria-pressed="true"], .animal-pin[aria-pressed="true"] { background: #203d30; color: white; border-color: #203d30; }
+.switcher, .stack { width: 100%; display: grid; gap: .75rem; }
+.switch-panel { padding: .85rem; background: #f5f8f3; border: 1px solid var(--line); border-radius: .65rem; }
+.info-list { display: grid; gap: .75rem; margin: 0; }
+.info-list dt { font-weight: 700; color: var(--accent); }
+.info-list dd { margin: 0; }
+figure { margin: 0; }
+figcaption { color: var(--muted); }
+.animal-figure { width: min(100%, 39rem); }
+.animal-map { position: relative; background: #f6f8f2; border: 1px solid var(--line); border-radius: 1rem; }
+.animal-map img { width: 100%; display: block; }
+.animal-pin { position: absolute; top: var(--pin-y); left: var(--pin-x); transform: translate(-50%, -50%); white-space: nowrap; padding: .35rem .5rem; min-height: 2.3rem; background: white; color: #492d3b; border: 1px solid #8d5262; border-radius: 1rem; }
+.region-detail { min-height: 2rem; }
+.region-detail h3 { margin-block-end: .4rem; }
+.transmission { width: min(100%, 37rem); position: relative; }
+.transmission img { width: 100%; display: block; }
+.transmission-dot { position: absolute; top: calc((100% - 1.55rem) / 2); left: 31%; width: .6rem; height: .6rem; margin-top: -.3rem; border-radius: 50%; background: #873d56; animation: move-dot 3s linear infinite; }
+@keyframes move-dot { from { left: 31%; } to { left: 68%; } }
+.related-line { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
+.red-card, .summary-list { width: 100%; margin: 0; padding: 1rem 1rem 1rem 2.1rem; border-radius: .65rem; }
+.red-card { background: #fff0ef; color: #761b2b; border-inline-start: .28rem solid var(--danger); }
+.summary-list { background: #f1f6ec; }
+@media (max-width: 39rem) {
+  .animal-pin { padding: .2rem .3rem; min-height: 2rem; }
+  .animal-map { min-height: 11.5rem; display: grid; align-items: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .transmission-dot { display: none; }
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Hình minh hoạ con gà nhìn từ bên</title>
+  <path d="M43 300h554" stroke="#d4e4d8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M290 239l-7 47m-24 4 24-4 18 2m61-49 14 48m-20 5 20-5 20 1" stroke="#a65f22" stroke-width="6" stroke-linecap="round"/>
+  <path d="M209 136c1-50-26-83-59-77-24 4-40 28-34 45l-42 18 51 12c7 22 3 44 15 68 18 45 77 68 170 64 94-4 138-36 165-74 44-6 77-36 94-79-30 15-57 20-91 17 28-13 47-33 55-53-63 13-106 63-154 67-50-17-111-14-170-8z" fill="#f5d4a0" stroke="#815522" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M119 91c-16-20-5-44 7-32 10-34 27-20 30-5 16-21 25-14 26 9 26-1 23 12 6 21m-61 51c-16 21 18 28 24 9" fill="#da7974" stroke="#815522" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M255 180c47-24 102-13 158 5-44 36-104 45-143 17m-8 7c24 25 89 27 127 8" stroke="#ad7137" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="145" cy="101" r="5" fill="#493023"/>
+</svg>

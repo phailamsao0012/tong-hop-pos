@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 590 120" role="img" aria-labelledby="title">
+  <title id="title">Hình minh hoạ đường lây qua máu</title>
+  <rect x="1" y="1" width="588" height="118" rx="24" fill="#fbf0f3" stroke="#eacdd7"/>
+  <g fill="#d47a93" stroke="#873d56" stroke-width="3">
+    <ellipse cx="104" cy="60" rx="42" ry="30" transform="rotate(-17 104 60)"/>
+    <ellipse cx="104" cy="60" rx="22" ry="13" fill="#f3b6c6" transform="rotate(-17 104 60)"/>
+    <ellipse cx="485" cy="60" rx="42" ry="30" transform="rotate(17 485 60)"/>
+    <ellipse cx="485" cy="60" rx="22" ry="13" fill="#f3b6c6" transform="rotate(17 485 60)"/>
+  </g>
+  <path d="M171 60h248m-15-13 15 13-15 13" fill="none" stroke="#873d56" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

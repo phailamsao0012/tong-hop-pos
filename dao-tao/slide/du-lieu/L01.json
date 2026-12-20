@@ -1,0 +1,314 @@
+{
+  "ma": "L01",
+  "loai": "benh",
+  "ten": "Mycos",
+  "phut": 10,
+  "nhom_mau": "mau",
+  "slide": [
+    {
+      "kieu": "tinh-huong",
+      "tieu_de": "Tình huống",
+      "tin_khach": "Đàn heo thịt 40 đến 50 cân nhà chị da nhợt nhạt, mấy con vàng vàng, ăn kém, lớn chậm hẳn so với lứa trước, tai có con tím rìa. Không tiêu chảy, không ho.",
+      "cau_hoi_mo": "Em nghĩ tới hệ nào của cơ thể?",
+      "lua_chon": [
+        "Tiêu hoá",
+        "Hô hấp",
+        "Máu",
+        "Da"
+      ]
+    },
+    {
+      "kieu": "ten-goi",
+      "tieu_de": "Tên gọi",
+      "thuong_goi": [
+        "Mycos",
+        "vàng da thiếu máu",
+        "ký sinh trùng đường máu ở lợn"
+      ],
+      "quoc_te": "Porcine eperythrozoonosis, còn gọi Infectious anaemia of pigs",
+      "viet_tat": "IAP",
+      "tac_nhan": "Mycoplasma suis"
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Tác nhân",
+      "phan": [
+        {
+          "ten": "Hồng cầu",
+          "dong": [
+            "Mycoplasma suis là vi khuẩn rất nhỏ, không có thành tế bào, bám lên bề mặt hồng cầu của lợn.",
+            "Hồng cầu bị bám sẽ biến dạng, bị lách và hệ miễn dịch phá huỷ. Kết quả là thiếu máu, và sắc tố từ hồng cầu vỡ làm da và niêm mạc vàng."
+          ]
+        },
+        {
+          "ten": "Kháng sinh",
+          "dong": [
+            "Vì không có thành tế bào nên nhóm kháng sinh tác động lên thành tế bào (penicillin, amoxicillin, cephalosporin) không có tác dụng; nhóm tetracycline có tác dụng. Đây là lý do bộ sản phẩm Mycos dùng OXYTETRA 50."
+          ]
+        },
+        {
+          "ten": "Tên cũ",
+          "dong": [
+            "Tên cũ trong sách là Eperythrozoon suis, nên tài liệu cũ gọi là bệnh Eperythrozoon.",
+            "Lưu ý cho người mới: \"Mycos\" là tên bệnh và tên dự án bán hàng, công ty không có sản phẩm nào tên Mycos."
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "duong-lay",
+      "tieu_de": "Lây thế nào",
+      "phan": [
+        {
+          "ten": "Lây qua máu",
+          "dong": [
+            "kim tiêm dùng chung cả đàn, dụng cụ thiến, cắt đuôi, bấm tai, bấm nanh không sát trùng;",
+            "côn trùng hút máu: ruồi, muỗi, rận, ghẻ;",
+            "lợn cắn nhau;",
+            "nái mang trùng truyền cho con."
+          ]
+        },
+        {
+          "ten": "Lứa tuổi",
+          "dong": [
+            "Lợn khỏi bệnh vẫn mang trùng suốt đời, khi stress (chuyển chuồng, đổi cám, nắng nóng, ghép bệnh khác) thì bệnh nổi lại.",
+            "Mọi lứa tuổi đều mắc, nặng nhất ở lợn con, lợn sau cai sữa và nái quanh ngày đẻ."
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Dấu hiệu theo thể",
+      "con": "lon",
+      "vung": [
+        {
+          "ma": "tai",
+          "the": "Cấp tính",
+          "mo_ta": "rìa tai, mõm, bụng tím tái"
+        },
+        {
+          "ma": "tai",
+          "the": "Mạn tính",
+          "mo_ta": "rìa tai hoại tử khô"
+        },
+        {
+          "ma": "mat",
+          "the": "Cấp tính",
+          "mo_ta": "da và niêm mạc mắt nhợt trắng, sau đó vàng"
+        },
+        {
+          "ma": "da",
+          "the": "Cấp tính",
+          "mo_ta": "da và niêm mạc mắt nhợt trắng, sau đó vàng; rìa tai, mõm, bụng tím tái"
+        },
+        {
+          "ma": "da",
+          "the": "Mạn tính",
+          "mo_ta": "Da nhợt, lông xù, còi cọc, chậm lớn, độ đồng đều kém; nổi mẩn dị ứng"
+        },
+        {
+          "ma": "ho-hap",
+          "the": "Cấp tính",
+          "mo_ta": "thở nhanh"
+        },
+        {
+          "ma": "ho-hap",
+          "the": "Mạn tính",
+          "mo_ta": "dễ ghép bệnh hô hấp và tiêu hoá"
+        },
+        {
+          "ma": "tieu-hoa",
+          "the": "Mạn tính",
+          "mo_ta": "dễ ghép bệnh hô hấp và tiêu hoá"
+        },
+        {
+          "ma": "sinh-san",
+          "the": "Trên nái",
+          "mo_ta": "ít sữa, mất sữa; chậm lên giống, sảy thai, thai chết, con sinh ra yếu và nhợt"
+        }
+      ],
+      "the": [
+        {
+          "ten": "Cấp tính",
+          "mo_ta": "Sốt 40 đến 42°C; bỏ ăn, lờ đờ; da và niêm mạc mắt nhợt trắng, sau đó vàng; rìa tai, mõm, bụng tím tái; thở nhanh; có con chết nhanh"
+        },
+        {
+          "ten": "Mạn tính",
+          "mo_ta": "Da nhợt, lông xù, còi cọc, chậm lớn, độ đồng đều kém; nổi mẩn dị ứng; rìa tai hoại tử khô; dễ ghép bệnh hô hấp và tiêu hoá"
+        },
+        {
+          "ten": "Trên nái",
+          "mo_ta": "Sốt, bỏ ăn quanh ngày đẻ; ít sữa, mất sữa; chậm lên giống, sảy thai, thai chết, con sinh ra yếu và nhợt"
+        }
+      ]
+    },
+    {
+      "kieu": "khach-noi",
+      "tieu_de": "Khách nói, nghĩa là",
+      "dong": [
+        {
+          "noi": "\"Heo trắng bệch\", \"da như giấy\"",
+          "nghia": "Thiếu máu"
+        },
+        {
+          "noi": "\"Vàng da, vàng mắt\", \"nước đái vàng sẫm\"",
+          "nghia": "Hồng cầu vỡ nhiều"
+        },
+        {
+          "noi": "\"Tím tai\", \"khô rìa tai\"",
+          "nghia": "Tuần hoàn ngoại vi kém, thể mạn"
+        },
+        {
+          "noi": "\"Ăn mà không lớn\", \"lứa này chậm hơn lứa trước\"",
+          "nghia": "Thể mạn tính"
+        },
+        {
+          "noi": "\"Nái đẻ xong bỏ ăn, mất sữa\"",
+          "nghia": "Có thể Mycos trên nái, phải phân biệt với bài L16"
+        }
+      ]
+    },
+    {
+      "kieu": "so-sanh",
+      "tieu_de": "Dễ nhầm",
+      "benh": [
+        {
+          "ten": "Thiếu sắt ở lợn con theo mẹ",
+          "giong": "Nhợt, chậm lớn",
+          "khac": "Chỉ ở lợn con chưa tiêm sắt, không sốt, không vàng da"
+        },
+        {
+          "ten": "Circo (L11)",
+          "giong": "Còi cọc, nhợt, có khi vàng",
+          "khac": "Hạch bẹn sưng to, hay ở 6 đến 14 tuần tuổi, kháng sinh không cải thiện",
+          "voi": [
+            {
+              "ma": "L11",
+              "ten": "Circo (L11)"
+            }
+          ]
+        },
+        {
+          "ten": "Tai xanh (L10), dịch tả châu Phi (L12)",
+          "giong": "Sốt, tím tai",
+          "khac": "Lây rất nhanh, chết nhiều, xuất huyết. Nghi là chuyển bác sĩ ngay",
+          "voi": [
+            {
+              "ma": "L10",
+              "ten": "Tai xanh (L10)"
+            },
+            {
+              "ma": "L12",
+              "ten": "Dịch tả châu Phi (L12)"
+            }
+          ]
+        },
+        {
+          "ten": "Xoắn khuẩn (Leptospirosis)",
+          "giong": "Vàng da, sảy thai",
+          "khac": "Nước tiểu đỏ nâu, thường có chuột trong trại"
+        }
+      ]
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Chẩn đoán",
+      "dong": [
+        "Chẩn đoán chắc chắn phải xét nghiệm máu (nhuộm tiêu bản máu hoặc PCR). Nhân viên không khẳng định qua tin nhắn, chỉ nói \"dấu hiệu nghiêng về\"."
+      ]
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Thiệt hại",
+      "dong": [
+        "Lợn thịt kéo dài ngày nuôi, tốn cám; nái giảm số con cai sữa; đàn nền yếu nên dễ nổ bệnh ghép. Bệnh ít gây chết hàng loạt nên chủ trại hay bỏ qua, đây là điểm Sale cần nói cho khách hiểu."
+      ]
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Kháng sinh theo nhãn",
+      "dong": [
+        "Nhãn ghi lợn 20 đến 60 mg oxytetracycline cho 1 kg thể trọng mỗi ngày, chia 2 lần, 3 đến 5 ngày.",
+        "Sản phẩm 500 mg/g nên tương đương 4 đến 12 g thuốc cho 100 kg lợn mỗi ngày.",
+        "Ngưng thuốc 21 ngày trước khi bán thịt. Lợn sắp xuất chuồng phải tính ngày."
+      ],
+      "san_pham": [
+        {
+          "ma": "SP05",
+          "ten": "OXYTETRA 50",
+          "vai": "T"
+        }
+      ]
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Hồi phục và quản lý",
+      "dong": [
+        "Hồi phục máu: BỔ ĐẬM ĐẶC (sắt, B12, axit folic), nhãn có ghi hỗ trợ sau Myco suis.",
+        "Sau đợt kháng sinh: BOGARU hoặc DETOX POWER.",
+        "Nói thật với khách: thuốc làm hết triệu chứng và giảm mầm bệnh, không xoá sạch được con mang trùng. Muốn đàn sạch phải làm cả phần quản lý."
+      ]
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Việc ở chuồng",
+      "dong": [
+        "Việc ở chuồng, quan trọng không kém thuốc: mỗi con một kim hoặc đổi kim theo ô; sát trùng dụng cụ thiến; diệt ruồi muỗi, trị ghẻ; phun BENCID 100."
+      ]
+    },
+    {
+      "kieu": "den-do",
+      "tieu_de": "Đèn đỏ, chuyển bác sĩ thú y của công ty",
+      "dau_hieu": [
+        "Chết nhiều con trong 1 đến 2 ngày, hoặc sốt cao cả ô chuồng.",
+        "Xuất huyết da, phân có máu, lợn bỏ ăn hoàn toàn.",
+        "Nái sảy thai hàng loạt.",
+        "Đã dùng đủ liệu trình theo nhãn mà không đỡ.",
+        "Khách hỏi dùng cho nái chửa, lợn con dưới 10 kg."
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Câu hay bị hỏi",
+      "phan": [
+        {
+          "ten": "Dùng bao lâu thì thấy?",
+          "dong": [
+            "Thường 3 đến 5 ngày lợn ăn lại, da hồng lên cần 2 đến 3 tuần vì cơ thể phải tạo lại hồng cầu."
+          ]
+        },
+        {
+          "ten": "Có lây sang người không?",
+          "dong": [
+            "Không có bằng chứng M. suis gây bệnh trên người chăn nuôi thông thường; vẫn nên đeo găng khi tiếp xúc máu."
+          ]
+        },
+        {
+          "ten": "Có vaccine không?",
+          "dong": [
+            "Chưa có vaccine thương mại."
+          ]
+        },
+        {
+          "ten": "Sao trại bên dùng dài ngày hơn?",
+          "dong": [
+            "Công ty tư vấn theo nhãn. Ca cần dùng khác nhãn là việc của bác sĩ thú y kê đơn."
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "tom-tat",
+      "tieu_de": "Tóm tắt",
+      "dong": [
+        "Vi khuẩn bám hồng cầu.",
+        "Lây qua máu: kim, dụng cụ, côn trùng.",
+        "Dấu hiệu chìa khoá: nhợt, vàng, tím rìa tai, chậm lớn, nái mất sữa.",
+        "Thuốc: nhóm tetracycline theo nhãn, ngưng 21 ngày.",
+        "Phải làm cả kim tiêm và côn trùng."
+      ]
+    }
+  ],
+  "cau_hoi": []
+}

@@ -1,0 +1,92 @@
+import { bang, ghiDoan, nguonLienKet, nhanDuyet, node } from './ui.js';
+
+const regions = {
+  lon: [
+    ['tai', 'Tai', 26, 26], ['mat', 'Mắt', 16, 48], ['da', 'Da', 59, 23],
+    ['ho-hap', 'Hô hấp', 39, 47], ['tieu-hoa', 'Tiêu hoá', 63, 48],
+    ['chan', 'Chân', 35, 76], ['sinh-san', 'Sinh sản', 73, 73],
+  ],
+  ga: [
+    ['tai', 'Tai', 28, 23], ['mat', 'Mắt', 17, 39], ['da', 'Da', 68, 32],
+    ['ho-hap', 'Hô hấp', 32, 51], ['tieu-hoa', 'Tiêu hoá', 55, 57],
+    ['chan', 'Chân', 46, 79], ['sinh-san', 'Sinh sản', 71, 68],
+  ],
+};
+
+export function hinhCon(con, khiBam, nhieu = false) {
+  const ten = con === 'ga' ? 'gà' : 'lợn';
+  const pins = regions[con].map(([ma, label, x, y]) => {
+    const pin = node('button', {
+      type: 'button', class: 'animal-pin', 'data-vung': ma, 'aria-pressed': 'false',
+      style: '--pin-x:' + x + '%;--pin-y:' + y + '%',
+      onclick() {
+        const wasPressed = pin.getAttribute('aria-pressed') === 'true';
+        if (!nhieu) pins.forEach(other => other.setAttribute('aria-pressed', 'false'));
+        pin.setAttribute('aria-pressed', String(!nhieu || !wasPressed));
+        khiBam(ma, label, !nhieu || !wasPressed);
+      },
+    }, label);
+    return pin;
+  });
+  return node('figure', { class: 'animal-figure', 'data-giu-phim': '' },
+    node('div', { class: 'animal-map' }, node('img', { src: './hinh/' + con + '.svg', alt: 'Sơ đồ các vùng cơ thể con ' + ten }), pins),
+    node('figcaption', {}, 'Hình minh hoạ'));
+}
+
+export function chonPhan(items, label, render) {
+  const out = node('div', { class: 'switch-panel', 'aria-live': 'polite' });
+  const buttons = items.map((item, index) => node('button', {
+    class: 'button secondary', type: 'button', 'aria-pressed': String(index === 0),
+    onclick() {
+      buttons.forEach((button, pos) => button.setAttribute('aria-pressed', String(pos === index)));
+      out.replaceChildren(render(item));
+    },
+  }, item.ten));
+  out.append(render(items[0]));
+  return node('div', { class: 'switcher' }, node('div', { class: 'segmented', role: 'group', 'aria-label': label }, buttons), out);
+}
+
+const lienKet = sp => sp.ma === 'SP05' || sp.ma === 'L01'
+  ? nguonLienKet(sp.ma, sp.ten)
+  : node('span', {}, sp.ten);
+
+export const slideBenh = {
+  'tinh-huong': slide => {
+    const options = slide.lua_chon.map(text => node('button', {
+      class: 'button secondary', 'aria-pressed': 'false', onclick(event) {
+        options.forEach(option => option.setAttribute('aria-pressed', String(option === event.currentTarget)));
+      },
+    }, text));
+    return [node('blockquote', { class: 'case-note' }, slide.tin_khach),
+      node('p', {}, slide.cau_hoi_mo), node('div', { class: 'segmented' }, options)];
+  },
+  'ten-goi': slide => node('dl', { class: 'info-list' }, [
+    ['Thường gọi', slide.thuong_goi.join(', ')],
+    ['Tên quốc tế', slide.quoc_te], ['Viết tắt', slide.viet_tat], ['Tác nhân', slide.tac_nhan],
+  ].map(([name, value]) => node('div', {}, node('dt', {}, name), node('dd', {}, value)))),
+  'cac-phan': slide => chonPhan(slide.phan, slide.tieu_de, item => node('div', { class: 'stack' }, item.dong.map(ghiDoan))),
+  'duong-lay': slide => [
+    node('figure', { class: 'transmission' }, node('img', { src: './hinh/lay-qua-mau.svg', alt: 'Sơ đồ đường lây qua máu' }),
+      node('span', { class: 'transmission-dot', 'aria-hidden': 'true' }), node('figcaption', {}, 'Hình minh hoạ')),
+    chonPhan(slide.phan, slide.tieu_de, item => node('div', { class: 'stack' }, item.dong.map(ghiDoan))),
+  ],
+  'dau-hieu-theo-vung': slide => {
+    const out = node('div', { class: 'region-detail', 'aria-live': 'polite' }, 'Bấm một vùng trên hình.');
+    return [hinhCon(slide.con, (ma, label) => {
+      const rows = slide.vung.filter(vung => vung.ma === ma);
+      out.replaceChildren(node('h3', {}, label), rows.length ? rows.map(vung =>
+        node('p', {}, node('strong', {}, vung.the + ' · '), vung.mo_ta)) : node('p', {}, 'Chưa có dữ liệu cho vùng này.'));
+    }), out, chonPhan(slide.the, 'Dấu hiệu theo thể', item => node('p', {}, item.mo_ta))];
+  },
+  'khach-noi': slide => bang(['Khách nói', 'Nghĩa là'], slide.dong.map(row => [row.noi, row.nghia])),
+  'so-sanh': slide => chonPhan(slide.benh, 'Bệnh dễ nhầm', item => node('div', { class: 'stack' },
+    bang(['Giống', 'Khác'], [[item.giong, item.khac]]),
+    item.voi?.map(({ ma, ten }) => nguonLienKet(ma, ten)))),
+  'huong-xu-ly': slide => [
+    ...slide.dong.map(ghiDoan),
+    slide.san_pham?.map(sp => node('div', { class: 'related-line' },
+      lienKet(sp), sp.cho_duyet && nhanDuyet())),
+  ].flat(),
+  'den-do': slide => node('ul', { class: 'red-card' }, slide.dau_hieu.map(t => node('li', {}, t))),
+  'tom-tat': slide => node('ul', { class: 'summary-list' }, slide.dong.map(t => node('li', {}, t))),
+};
