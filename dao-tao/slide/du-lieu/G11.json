@@ -7,104 +7,175 @@
   "nguon_bai": "benh-ga-G01-G12.md",
   "slide": [
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên thường gọi",
-      "dong": [
-        "Gumboro, gum, viêm túi huyệt truyền nhiễm."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "kieu": "tinh-huong",
+      "tieu_de": "Tình huống",
+      "tin_khach": "\"gà đang đẹp tự nhiên xù lông, ỉa phân trắng loãng, chết ồ ạt 3–4 ngày rồi ngớt\"",
+      "trich_tu": 5
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên quốc tế",
-      "dong": [
-        "Infectious Bursal Disease (IBD); Gumboro disease."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Tác nhân",
-      "dong": [
-        "virus IBDV (họ Birnaviridae), phá huỷ túi Fabricius nên gà suy giảm miễn dịch; virus rất bền trong chuồng. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Lứa tuổi hay gặp",
-      "dong": [
-        "3–6 tuần tuổi. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Dấu hiệu khách hay mô tả",
-      "con": "ga",
-      "vung": [
+      "kieu": "ten-goi",
+      "tieu_de": "Tên gọi và tác nhân",
+      "khoi": [
         {
-          "ma": "da",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"gà đang đẹp tự nhiên xù lông, ỉa phân trắng loãng, chết ồ ạt 3–4 ngày rồi ngớt\"."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên thường gọi",
+          "dong": [
+            "Gumboro, gum, viêm túi huyệt truyền nhiễm."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
         },
         {
-          "ma": "tieu-hoa",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"gà đang đẹp tự nhiên xù lông, ỉa phân trắng loãng, chết ồ ạt 3–4 ngày rồi ngớt\"."
-        }
-      ],
-      "the": [
-        {
-          "ten": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"gà đang đẹp tự nhiên xù lông, ỉa phân trắng loãng, chết ồ ạt 3–4 ngày rồi ngớt\"."
-        }
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
-      "con": "ga",
-      "vung": [
-        {
-          "ma": "da",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Phát bệnh rất đột ngột, cả đàn ủ rũ, xù lông, run, nằm bệt."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "Infectious Bursal Disease (IBD); Gumboro disease."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
         },
         {
-          "ma": "tieu-hoa",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Phân trắng loãng nhiều nước, bết hậu môn; gà tự mổ hậu môn."
+          "kieu": "noi-dung",
+          "tieu_de": "Tác nhân",
+          "dong": [
+            "virus IBDV (họ Birnaviridae), phá huỷ túi Fabricius nên gà suy giảm miễn dịch; virus rất bền trong chuồng."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
         }
       ],
-      "the": [
-        {
-          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Phát bệnh rất đột ngột, cả đàn ủ rũ, xù lông, run, nằm bệt. Phân trắng loãng nhiều nước, bết hậu môn; gà tự mổ hậu môn. Chết nhiều ở ngày 3–4, sau đó giảm nhanh, đồ thị chết hình chuông. Sau bệnh đàn hay mắc bệnh khác, làm vắc xin kém hiệu quả."
-        }
+      "nguon": [
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Bệnh tích [Kiến thức chung]",
-      "dong": [
-        "túi Fabricius sưng to, phù, xuất huyết rồi teo; xuất huyết vệt ở cơ đùi, cơ ngực; thận sưng nhạt màu; xuất huyết chỗ tiếp giáp dạ dày tuyến và dạ dày cơ."
+      "kieu": "cac-phan",
+      "tieu_de": "Lứa tuổi và đường lây",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Lứa tuổi hay gặp",
+          "dong": [
+            "3–6 tuần tuổi."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "khach-noi",
+      "tieu_de": "Khách nói, nghĩa là",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Dấu hiệu khách hay mô tả",
+          "con": "ga",
+          "vung": [
+            {
+              "ma": "da",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"gà đang đẹp tự nhiên xù lông, ỉa phân trắng loãng, chết ồ ạt 3–4 ngày rồi ngớt\"."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"gà đang đẹp tự nhiên xù lông, ỉa phân trắng loãng, chết ồ ạt 3–4 ngày rồi ngớt\"."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"gà đang đẹp tự nhiên xù lông, ỉa phân trắng loãng, chết ồ ạt 3–4 ngày rồi ngớt\"."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "goc": 5
+        }
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Triệu chứng theo thể",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "ga",
+          "vung": [
+            {
+              "ma": "da",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Phát bệnh rất đột ngột, cả đàn ủ rũ, xù lông, run, nằm bệt."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Phân trắng loãng nhiều nước, bết hậu môn; gà tự mổ hậu môn."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Phát bệnh rất đột ngột, cả đàn ủ rũ, xù lông, run, nằm bệt. Phân trắng loãng nhiều nước, bết hậu môn; gà tự mổ hậu môn. Chết nhiều ở ngày 3–4, sau đó giảm nhanh, đồ thị chết hình chuông. Sau bệnh đàn hay mắc bệnh khác, làm vắc xin kém hiệu quả."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "goc": 6,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bệnh tích và tư liệu",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Bệnh tích",
+          "dong": [
+            "túi Fabricius sưng to, phù, xuất huyết rồi teo; xuất huyết vệt ở cơ đùi, cơ ngực; thận sưng nhạt màu; xuất huyết chỗ tiếp giáp dạ dày tuyến và dạ dày cơ."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 7,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true,
       "anh": [
         {
           "tep": "G11-27.jpg",
@@ -122,17 +193,29 @@
           "duyet": false,
           "benh_tich": true
         }
-      ]
+      ],
+      "anh_goc": [
+        7,
+        7
+      ],
+      "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "so-sanh",
       "tieu_de": "Dễ nhầm với",
-      "dong": [
-        "Newcastle (G12); cầu trùng (G08); bạch lỵ (G07); ngộ độc sulfamid (cũng xuất huyết cơ)."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dễ nhầm với",
+          "dong": [
+            "Newcastle (G12); cầu trùng (G08); bạch lỵ (G07); ngộ độc sulfamid (cũng xuất huyết cơ)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 8
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true,
       "anh": [
         {
           "tep": "G11-26.jpg",
@@ -143,98 +226,144 @@
           "benh_tich": true,
           "tu_lieu": true
         }
-      ]
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "Không có thuốc chữa (bệnh virus). Việc làm được: hạ sốt, điện giải, giải độc, giữ ấm vừa phải, thông thoáng. [Kiến thức chung]",
-        "[Lịch gà] Vắc xin Gumboro lúc 10 ngày tuổi (nhỏ mồm) và 18 ngày tuổi (pha nước uống); trước làm vắc xin cho uống hạ sốt hoặc điện giải, sau đó BOGARU.",
-        "Không dùng kháng sinh, sulfamid liều cao lúc gà đang Gumboro vì hại thận. [Kiến thức chung, chờ sếp duyệt]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
+      "anh_goc": [
+        8
       ],
-      "dong": [
-        [
-          "GLUCO K C",
-          "H",
-          "nhãn: hỗ trợ khi nhiễm Gumboro; vitamin K3, điện giải"
-        ],
-        [
-          "BOGARU",
-          "H",
-          "giải độc gan thận"
-        ],
-        [
-          "GLUCAN IMMUNO",
-          "H",
-          "nâng đề kháng quanh ngày làm vắc xin"
-        ],
-        [
-          "BENCID 100",
-          "M",
-          "nhãn nêu tên Gumboro; có dịch 33–40 ml/10 lít"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "Không có sản phẩm vai trò T",
-          "",
-          "nhân viên không được nói sản phẩm nào chữa khỏi Gumboro"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "luôn chuyển khi chết ồ ạt ở gà 3–6 tuần tuổi."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Hướng xử lý",
+      "khoi": [
         {
-          "ma": "SP14",
-          "ten": "GLUCO K C",
-          "vai": "H"
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Không có thuốc chữa (bệnh virus). Việc làm được: hạ sốt, điện giải, giải độc, giữ ấm vừa phải, thông thoáng.",
+            "Vắc xin Gumboro lúc 10 ngày tuổi (nhỏ mồm) và 18 ngày tuổi (pha nước uống); trước làm vắc xin cho uống hạ sốt hoặc điện giải, sau đó BOGARU.",
+            "Không dùng kháng sinh, sulfamid liều cao lúc gà đang Gumboro vì hại thận."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 9,
+          "nguon": [
+            "[Kiến thức chung]",
+            "[Lịch gà]",
+            "[Kiến thức chung, chờ sếp duyệt]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]",
+        "[Lịch gà]",
+        "[Kiến thức chung, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Sản phẩm liên quan",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "GLUCO K C",
+              "H",
+              "nhãn: hỗ trợ khi nhiễm Gumboro; vitamin K3, điện giải"
+            ],
+            [
+              "BOGARU",
+              "H",
+              "giải độc gan thận"
+            ],
+            [
+              "GLUCAN IMMUNO",
+              "H",
+              "nâng đề kháng quanh ngày làm vắc xin"
+            ],
+            [
+              "BENCID 100",
+              "M",
+              "nhãn nêu tên Gumboro; có dịch 33–40 ml/10 lít"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 10
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "Không có sản phẩm vai trò T",
+              "",
+              "nhân viên không được nói sản phẩm nào chữa khỏi Gumboro"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 11
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP14",
+              "ten": "GLUCO K C",
+              "vai": "H"
+            }
+          ],
+          "goc": 13
         }
       ]
     },
     {
+      "kieu": "den-do",
+      "tieu_de": "Khi nào chuyển bác sĩ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "luôn chuyển khi chết ồ ạt ở gà 3–6 tuần tuổi."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 12
+        }
+      ],
+      "anh_trieu_chung": true
+    },
+    {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 14
+        }
+      ]
     }
   ],
   "cau_hoi": [
@@ -249,7 +378,7 @@
     {
       "kieu": "dung-sai",
       "de": "Có kháng sinh chữa khỏi Gumboro.",
-      "slide_lien_quan": 9,
+      "slide_lien_quan": 8,
       "cho_duyet": false,
       "dap_an": [
         1
@@ -259,7 +388,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Theo lịch của sheet, vắc xin Gumboro làm vào ngày tuổi nào?",
-      "slide_lien_quan": 9,
+      "slide_lien_quan": 8,
       "cho_duyet": false,
       "dap_an_chu": "10 và 18 ngày tuổi.",
       "giai_thich": "10 và 18 ngày tuổi."
@@ -267,7 +396,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Bệnh tích đặc trưng?",
-      "slide_lien_quan": 7,
+      "slide_lien_quan": 6,
       "cho_duyet": false,
       "dap_an_chu": "Túi Fabricius sưng, xuất huyết; xuất huyết cơ đùi, cơ ngực.",
       "giai_thich": "Túi Fabricius sưng, xuất huyết; xuất huyết cơ đùi, cơ ngực."
@@ -275,10 +404,11 @@
     {
       "kieu": "tinh-huong",
       "de": "Bình 20 lít phun khi có dịch theo nhãn BENCID 100.",
-      "slide_lien_quan": 10,
+      "slide_lien_quan": 9,
       "cho_duyet": false,
       "dap_an_chu": "66–80 ml.",
       "giai_thich": "66–80 ml."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
