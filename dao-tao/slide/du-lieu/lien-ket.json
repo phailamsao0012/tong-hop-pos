@@ -1,0 +1,524 @@
+[
+  {
+    "benh": "L01",
+    "ma": "SP05",
+    "vai": "T",
+    "nhan": "OXYTETRA 50"
+  },
+  {
+    "benh": "L01",
+    "ma": "SP12",
+    "vai": "H",
+    "nhan": "BỔ ĐẬM ĐẶC"
+  },
+  {
+    "benh": "L01",
+    "ma": "SP07",
+    "vai": "H",
+    "nhan": "BOGARU"
+  },
+  {
+    "benh": "L01",
+    "ma": "SP08",
+    "vai": "H",
+    "nhan": "DETOX POWER"
+  },
+  {
+    "benh": "L01",
+    "ma": "SP18",
+    "vai": "M",
+    "nhan": "BENCID 100"
+  },
+  {
+    "benh": "L02",
+    "ma": "SP01",
+    "vai": "T",
+    "nhan": "GENTADOX"
+  },
+  {
+    "benh": "L02",
+    "ma": "SP02",
+    "vai": "T",
+    "nhan": "GENTADOX MAX"
+  },
+  {
+    "benh": "L02",
+    "ma": "SP03",
+    "vai": "T",
+    "nhan": "FLODOXY"
+  },
+  {
+    "benh": "L02",
+    "ma": "SP06",
+    "vai": "T",
+    "nhan": "MONOCOX"
+  },
+  {
+    "benh": "L02",
+    "ma": "SP17",
+    "vai": "H",
+    "nhan": "ALLZYME"
+  },
+  {
+    "benh": "L02",
+    "ma": "SP14",
+    "vai": "H",
+    "nhan": "GLUCO K C"
+  },
+  {
+    "benh": "L03",
+    "ma": "SP03",
+    "vai": "T",
+    "nhan": "FLODOXY"
+  },
+  {
+    "benh": "L03",
+    "ma": "SP06",
+    "vai": "T",
+    "nhan": "MONOCOX"
+  },
+  {
+    "benh": "L03",
+    "ma": "SP17",
+    "vai": "H",
+    "nhan": "ALLZYME"
+  },
+  {
+    "benh": "L04",
+    "ma": "SP03",
+    "vai": "T",
+    "nhan": "FLODOXY"
+  },
+  {
+    "benh": "L04",
+    "ma": "SP06",
+    "vai": "T",
+    "nhan": "MONOCOX"
+  },
+  {
+    "benh": "L04",
+    "ma": "SP02",
+    "vai": "T",
+    "nhan": "GENTADOX MAX"
+  },
+  {
+    "benh": "L04",
+    "ma": "SP14",
+    "vai": "H",
+    "nhan": "GLUCO K C"
+  },
+  {
+    "benh": "L04",
+    "ma": "SP18",
+    "vai": "M",
+    "nhan": "BENCID 100"
+  },
+  {
+    "benh": "L05",
+    "ma": "SP04",
+    "vai": "T",
+    "nhan": "DOXY TYLO"
+  },
+  {
+    "benh": "L05",
+    "ma": "SP03",
+    "vai": "T",
+    "nhan": "FLODOXY"
+  },
+  {
+    "benh": "L05",
+    "ma": "SP01",
+    "vai": "T",
+    "nhan": "GENTADOX"
+  },
+  {
+    "benh": "L05",
+    "ma": "SP02",
+    "vai": "T",
+    "nhan": "GENTADOX MAX"
+  },
+  {
+    "benh": "L05",
+    "ma": "SP13",
+    "vai": "H",
+    "nhan": "GLUCAN IMMUNO"
+  },
+  {
+    "benh": "L06",
+    "ma": "SP04",
+    "vai": "T",
+    "nhan": "DOXY TYLO"
+  },
+  {
+    "benh": "L06",
+    "ma": "SP03",
+    "vai": "T",
+    "nhan": "FLODOXY"
+  },
+  {
+    "benh": "L06",
+    "ma": "SP01",
+    "vai": "T",
+    "nhan": "GENTADOX"
+  },
+  {
+    "benh": "L06",
+    "ma": "SP02",
+    "vai": "T",
+    "nhan": "GENTADOX MAX"
+  },
+  {
+    "benh": "L06",
+    "ma": "SP13",
+    "vai": "H",
+    "nhan": "GLUCAN IMMUNO"
+  },
+  {
+    "benh": "L07",
+    "ma": "SP04",
+    "vai": "T",
+    "nhan": "DOXY TYLO"
+  },
+  {
+    "benh": "L07",
+    "ma": "SP03",
+    "vai": "T",
+    "nhan": "FLODOXY"
+  },
+  {
+    "benh": "L07",
+    "ma": "SP01",
+    "vai": "T",
+    "nhan": "GENTADOX"
+  },
+  {
+    "benh": "L07",
+    "ma": "SP02",
+    "vai": "T",
+    "nhan": "GENTADOX MAX"
+  },
+  {
+    "benh": "L07",
+    "ma": "SP13",
+    "vai": "H",
+    "nhan": "GLUCAN IMMUNO"
+  },
+  {
+    "benh": "L08",
+    "ma": "SP07",
+    "vai": "H",
+    "nhan": "BOGARU"
+  },
+  {
+    "benh": "L08",
+    "ma": "SP13",
+    "vai": "H",
+    "nhan": "GLUCAN IMMUNO"
+  },
+  {
+    "benh": "L09",
+    "ma": "SP07",
+    "vai": "H",
+    "nhan": "BOGARU"
+  },
+  {
+    "benh": "L09",
+    "ma": "SP13",
+    "vai": "H",
+    "nhan": "GLUCAN IMMUNO"
+  },
+  {
+    "benh": "L10",
+    "ma": "SP13",
+    "vai": "H",
+    "nhan": "GLUCAN IMMUNO"
+  },
+  {
+    "benh": "L10",
+    "ma": "SP14",
+    "vai": "H",
+    "nhan": "GLUCO K C"
+  },
+  {
+    "benh": "L11",
+    "ma": "SP13",
+    "vai": "H",
+    "nhan": "GLUCAN IMMUNO"
+  },
+  {
+    "benh": "L11",
+    "ma": "SP14",
+    "vai": "H",
+    "nhan": "GLUCO K C"
+  },
+  {
+    "benh": "L12",
+    "ma": "SP13",
+    "vai": "H",
+    "nhan": "GLUCAN IMMUNO"
+  },
+  {
+    "benh": "L12",
+    "ma": "SP14",
+    "vai": "H",
+    "nhan": "GLUCO K C"
+  },
+  {
+    "benh": "L13",
+    "ma": "SP13",
+    "vai": "H",
+    "nhan": "GLUCAN IMMUNO"
+  },
+  {
+    "benh": "L13",
+    "ma": "SP14",
+    "vai": "H",
+    "nhan": "GLUCO K C"
+  },
+  {
+    "benh": "L14",
+    "ma": "SP13",
+    "vai": "H",
+    "nhan": "GLUCAN IMMUNO"
+  },
+  {
+    "benh": "L14",
+    "ma": "SP14",
+    "vai": "H",
+    "nhan": "GLUCO K C"
+  },
+  {
+    "benh": "L16",
+    "ma": "SP16",
+    "vai": "H",
+    "nhan": "AN THAI BỔ NÁI"
+  },
+  {
+    "benh": "L16",
+    "ma": "SP15",
+    "vai": "H",
+    "nhan": "CANXI KHOÁNG"
+  },
+  {
+    "benh": "L16",
+    "ma": "SP14",
+    "vai": "H",
+    "nhan": "GLUCO K C"
+  },
+  {
+    "benh": "G01",
+    "ma": "SP04",
+    "vai": "T",
+    "nhan": "DOXY TYLO"
+  },
+  {
+    "benh": "G01",
+    "ma": "SP03",
+    "vai": "T",
+    "nhan": "FLODOXY"
+  },
+  {
+    "benh": "G01",
+    "ma": "SP01",
+    "vai": "T",
+    "nhan": "GENTADOX"
+  },
+  {
+    "benh": "G01",
+    "ma": "SP02",
+    "vai": "T",
+    "nhan": "GENTADOX MAX"
+  },
+  {
+    "benh": "G02",
+    "ma": "SP04",
+    "vai": "T",
+    "nhan": "DOXY TYLO"
+  },
+  {
+    "benh": "G02",
+    "ma": "SP03",
+    "vai": "T",
+    "nhan": "FLODOXY"
+  },
+  {
+    "benh": "G02",
+    "ma": "SP01",
+    "vai": "T",
+    "nhan": "GENTADOX"
+  },
+  {
+    "benh": "G02",
+    "ma": "SP02",
+    "vai": "T",
+    "nhan": "GENTADOX MAX"
+  },
+  {
+    "benh": "G04",
+    "ma": "SP04",
+    "vai": "T",
+    "nhan": "DOXY TYLO"
+  },
+  {
+    "benh": "G04",
+    "ma": "SP03",
+    "vai": "T",
+    "nhan": "FLODOXY"
+  },
+  {
+    "benh": "G04",
+    "ma": "SP01",
+    "vai": "T",
+    "nhan": "GENTADOX"
+  },
+  {
+    "benh": "G04",
+    "ma": "SP02",
+    "vai": "T",
+    "nhan": "GENTADOX MAX"
+  },
+  {
+    "benh": "G03",
+    "ma": "SP01",
+    "vai": "T",
+    "nhan": "GENTADOX"
+  },
+  {
+    "benh": "G03",
+    "ma": "SP03",
+    "vai": "T",
+    "nhan": "FLODOXY"
+  },
+  {
+    "benh": "G03",
+    "ma": "SP06",
+    "vai": "T",
+    "nhan": "MONOCOX"
+  },
+  {
+    "benh": "G03",
+    "ma": "SP17",
+    "vai": "H",
+    "nhan": "ALLZYME"
+  },
+  {
+    "benh": "G07",
+    "ma": "SP01",
+    "vai": "T",
+    "nhan": "GENTADOX"
+  },
+  {
+    "benh": "G07",
+    "ma": "SP03",
+    "vai": "T",
+    "nhan": "FLODOXY"
+  },
+  {
+    "benh": "G07",
+    "ma": "SP06",
+    "vai": "T",
+    "nhan": "MONOCOX"
+  },
+  {
+    "benh": "G07",
+    "ma": "SP17",
+    "vai": "H",
+    "nhan": "ALLZYME"
+  },
+  {
+    "benh": "G05",
+    "ma": "SP03",
+    "vai": "T",
+    "nhan": "FLODOXY"
+  },
+  {
+    "benh": "G05",
+    "ma": "SP06",
+    "vai": "T",
+    "nhan": "MONOCOX"
+  },
+  {
+    "benh": "G06",
+    "ma": "SP03",
+    "vai": "T",
+    "nhan": "FLODOXY"
+  },
+  {
+    "benh": "G08",
+    "ma": "SP06",
+    "vai": "T",
+    "nhan": "MONOCOX"
+  },
+  {
+    "benh": "G08",
+    "ma": "SP14",
+    "vai": "H",
+    "nhan": "GLUCO K C"
+  },
+  {
+    "benh": "K01",
+    "ma": "SP07",
+    "vai": null,
+    "nhan": "BOGARU"
+  },
+  {
+    "benh": "K01",
+    "ma": "SP08",
+    "vai": null,
+    "nhan": "DETOX POWER"
+  },
+  {
+    "benh": "K01",
+    "ma": "SP09",
+    "vai": null,
+    "nhan": "GANMAX PRO"
+  },
+  {
+    "benh": "K02",
+    "ma": "SP14",
+    "vai": null,
+    "nhan": "GLUCO K C"
+  },
+  {
+    "benh": "K03",
+    "ma": "SP12",
+    "vai": null,
+    "nhan": "BỔ ĐẬM ĐẶC"
+  },
+  {
+    "benh": "K03",
+    "ma": "SP15",
+    "vai": null,
+    "nhan": "CANXI KHOÁNG"
+  },
+  {
+    "benh": "K03",
+    "ma": "SP10",
+    "vai": null,
+    "nhan": "NUTRIMAX"
+  },
+  {
+    "benh": "K03",
+    "ma": "SP11",
+    "vai": null,
+    "nhan": "Bio-Nano Growth"
+  },
+  {
+    "benh": "K04",
+    "ma": "SP18",
+    "vai": null,
+    "nhan": "BENCID 100"
+  },
+  {
+    "benh": "K04",
+    "ma": "SP19",
+    "vai": null,
+    "nhan": "SUPER BIO-100"
+  },
+  {
+    "benh": "K04",
+    "ma": "SP20",
+    "vai": null,
+    "nhan": "GOOD KILL"
+  }
+]
