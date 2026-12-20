@@ -1,0 +1,181 @@
+{
+  "ma": "SP10",
+  "ten": "NUTRIMAX (NUTRI MAX)",
+  "loai": "san-pham",
+  "nhom_mau": "san-pham",
+  "phut": 6,
+  "nguon_bai": "san-pham.md",
+  "media": {
+    "mo_hinh": "../3d/mo-hinh/sp10-nutrimax.glb",
+    "anh": [
+      {
+        "ten": "Mặt trước",
+        "tep": "../3d/anh-studio/sp10-nutrimax-truoc.png",
+        "orbit": "0deg 86deg auto"
+      },
+      {
+        "ten": "Mặt sau",
+        "tep": "../3d/anh-studio/sp10-nutrimax-sau.png",
+        "orbit": "180deg 86deg auto"
+      },
+      {
+        "ten": "Góc nghiêng",
+        "tep": "../3d/anh-studio/sp10-nutrimax-nghieng.png",
+        "orbit": "-35deg 70deg auto"
+      }
+    ]
+  },
+  "slide": [
+    {
+      "kieu": "xem-san-pham",
+      "tieu_de": "Ảnh sản phẩm",
+      "dong": []
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Quy cách",
+          "Gói 500 g, gói 1 kg; bột mịn; thức ăn bổ sung"
+        ],
+        [
+          "Chỉ tiêu trong 1 kg",
+          "Vitamin A 750.000 UI; D3 125.000 UI; E 985 mg; B1 3.000 mg; B2 2.000 mg; B6 2.000 mg; Lysine 8.000 mg; Methionine 2.500 mg; Valine 3.000 mg; Axit glutamic 6.000 mg; Bacillus spp 10^9 CFU; Mangan 200–800 mg; Đồng 600–900 mg; Kẽm 2.000–3.500 mg"
+        ],
+        [
+          "Công dụng",
+          "Tăng chuyển hoá, kích thích tăng trưởng, vỗ béo, săn chắc, nở mông vai, da lông bóng; cung cấp vitamin, acid amin, khoáng tăng miễn dịch; heo choai tăng khung, chắc xương"
+        ],
+        [
+          "Liều",
+          "Gia cầm: 80–100 g/1.000 gà, dùng 3 tuần trước xuất bán. Heo: 1 g/kg thức ăn, định kỳ 3–4 lần/tuần suốt quá trình nuôi, hoặc liên tục 3–4 tuần trước xuất bán; giai đoạn vỗ béo có thể gấp đôi"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Lưu ý",
+          "Không chứa kháng sinh, hormon; không cần ngưng trước giết mổ"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Điểm bán chính",
+      "dong": [
+        "sản phẩm vỗ béo giai đoạn cuối, an toàn vì không cần ngưng trước xuất chuồng. Câu \"không tích nước\" trên nhãn là để phân biệt với chất tạo nạc bị cấm."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Đổi liều",
+      "dong": [
+        "đàn heo ăn 50 kg cám/ngày = 50 g/ngày (vỗ béo 100 g)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dùng trong bài",
+      "dong": [
+        "K03 (chậm lớn); L15 (có kẽm, vitamin A)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Không được nói",
+      "dong": [
+        "\"tăng trọng như thuốc tăng trọng\", \"thay cám\"."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "K03",
+          "ten": "Còi cọc, chậm lớn, lợn cắn nhau: dinh dưỡng và chuồng trại",
+          "vai": null
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Dùng mạnh nhất vào giai đoạn nào?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "3–4 tuần trước xuất bán.",
+      "giai_thich": "3–4 tuần trước xuất bán."
+    },
+    {
+      "kieu": "tinh-lieu",
+      "de": "Heo ăn 80 kg cám/ngày, liều thường.",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "80 g.",
+      "giai_thich": "80 g."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Phải ngưng 7 ngày trước khi bán.",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Liều gia cầm?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "80–100 g cho 1.000 gà.",
+      "giai_thich": "80–100 g cho 1.000 gà."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Thành phần có trên nhãn?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "Vitamin A, D3, E, nhóm B, lysine, methionine, Bacillus, kẽm.",
+      "giai_thich": "Vitamin A, D3, E, nhóm B, lysine, methionine, Bacillus, kẽm."
+    }
+  ]
+}
