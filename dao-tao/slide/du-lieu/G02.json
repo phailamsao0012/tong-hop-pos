@@ -7,245 +7,380 @@
   "nguon_bai": "benh-ga-G01-G12.md",
   "slide": [
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên thường gọi",
-      "dong": [
-        "hen ghép, hen ghép E. coli, CCRD."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "kieu": "tinh-huong",
+      "tieu_de": "Tình huống",
+      "tin_khach": "\"gà khẹc khẹc, đi ngoài, xù lông\"",
+      "trich_tu": 5,
+      "nguon": [
+        "[Sheet Bệnh, dòng 41]"
+      ]
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên quốc tế",
-      "dong": [
-        "Complicated Chronic Respiratory Disease (CCRD)."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Tác nhân",
-      "dong": [
-        "Mycoplasma gallisepticum ghép E. coli, thường có thêm virus hô hấp (ND, IB) hoặc phản ứng sau vắc xin. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Lứa tuổi hay gặp",
-      "dong": [
-        "gà thịt 3–7 tuần tuổi, nặng khi chuồng bí, ẩm. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Dấu hiệu khách hay mô tả",
-      "con": "ga",
-      "vung": [
+      "kieu": "ten-goi",
+      "tieu_de": "Tên gọi và tác nhân",
+      "khoi": [
         {
-          "ma": "da",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\" [Sheet Bệnh, dòng 41]; \"hen mãi không dứt, ngày nào cũng chết vài con\"."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên thường gọi",
+          "dong": [
+            "hen ghép, hen ghép E. coli, CCRD."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
         },
         {
-          "ma": "ho-hap",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\" [Sheet Bệnh, dòng 41]; \"hen mãi không dứt, ngày nào cũng chết vài con\"."
-        }
-      ],
-      "the": [
-        {
-          "ten": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\" [Sheet Bệnh, dòng 41]; \"hen mãi không dứt, ngày nào cũng chết vài con\"."
-        }
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
-      "con": "ga",
-      "vung": [
-        {
-          "ma": "ho-hap",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Như CRD nhưng nặng hơn: thở khó, há mỏ, sưng mặt."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "Complicated Chronic Respiratory Disease (CCRD)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
         },
         {
-          "ma": "da",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Kèm tiêu chảy phân xanh, phân trắng, gà sốt, xù lông, bỏ ăn."
-        },
-        {
-          "ma": "tieu-hoa",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Kèm tiêu chảy phân xanh, phân trắng, gà sốt, xù lông, bỏ ăn."
+          "kieu": "noi-dung",
+          "tieu_de": "Tác nhân",
+          "dong": [
+            "Mycoplasma gallisepticum ghép E. coli, thường có thêm virus hô hấp (ND, IB) hoặc phản ứng sau vắc xin."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
         }
       ],
-      "the": [
-        {
-          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Như CRD nhưng nặng hơn: thở khó, há mỏ, sưng mặt. Kèm tiêu chảy phân xanh, phân trắng, gà sốt, xù lông, bỏ ăn. Chết rải rác kéo dài, đàn kém đều rõ."
-        }
+      "nguon": [
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Bệnh tích [Kiến thức chung]",
-      "dong": [
-        "túi khí đục dày, có bã đậu vàng; màng fibrin trắng vàng phủ tim, gan (viêm màng bao tim, viêm quanh gan); viêm phúc mạc."
+      "kieu": "cac-phan",
+      "tieu_de": "Lứa tuổi và đường lây",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Lứa tuổi hay gặp",
+          "dong": [
+            "gà thịt 3–7 tuần tuổi, nặng khi chuồng bí, ẩm."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "khach-noi",
+      "tieu_de": "Khách nói, nghĩa là",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Dấu hiệu khách hay mô tả",
+          "con": "ga",
+          "vung": [
+            {
+              "ma": "da",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\"; \"hen mãi không dứt, ngày nào cũng chết vài con\"."
+            },
+            {
+              "ma": "ho-hap",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\"; \"hen mãi không dứt, ngày nào cũng chết vài con\"."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\"; \"hen mãi không dứt, ngày nào cũng chết vài con\"."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "goc": 5,
+          "nguon": [
+            "[Sheet Bệnh, dòng 41]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 41]"
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Triệu chứng theo thể",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "ga",
+          "vung": [
+            {
+              "ma": "ho-hap",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Như CRD nhưng nặng hơn: thở khó, há mỏ, sưng mặt."
+            },
+            {
+              "ma": "da",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Kèm tiêu chảy phân xanh, phân trắng, gà sốt, xù lông, bỏ ăn."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Kèm tiêu chảy phân xanh, phân trắng, gà sốt, xù lông, bỏ ăn."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Như CRD nhưng nặng hơn: thở khó, há mỏ, sưng mặt. Kèm tiêu chảy phân xanh, phân trắng, gà sốt, xù lông, bỏ ăn. Chết rải rác kéo dài, đàn kém đều rõ."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "goc": 6,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bệnh tích và tư liệu",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Bệnh tích",
+          "dong": [
+            "túi khí đục dày, có bã đậu vàng; màng fibrin trắng vàng phủ tim, gan (viêm màng bao tim, viêm quanh gan); viêm phúc mạc."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 7,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "so-sanh",
       "tieu_de": "Dễ nhầm với",
-      "dong": [
-        "CRD đơn (G01); E. coli kéo màng (G03, không có triệu chứng hô hấp trước); ORT (G04); tụ huyết trùng (G06)."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dễ nhầm với",
+          "dong": [
+            "CRD đơn (G01); E. coli kéo màng (G03, không có triệu chứng hô hấp trước); ORT (G04); tụ huyết trùng (G06)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 8
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "như G01; thêm kiểm tra nguồn nước và vệ sinh máng uống. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "Phác đồ B; khi có tiêu chảy xem thêm Phác đồ A."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "FLODOXY",
-          "T",
-          "nhãn ghi đúng tên: \"hen CRD ghép E. coli\", \"E. coli kéo màng\""
-        ],
-        [
-          "GENTADOX MAX, GENTADOX",
-          "T",
-          "nhãn: hô hấp, tiêu hoá; có Mycoplasma và E. coli"
-        ],
-        [
-          "MONOCOX",
-          "T",
-          "nhãn: CRD ghép E. coli"
-        ],
-        [
-          "DOXY TYLO",
-          "T",
-          "nhãn: hô hấp gia cầm"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "BOGARU, men cao tỏi ALLZYME, GLUCO K C",
-          "H",
-          "giải độc, đường ruột, điện giải khi tiêu chảy"
-        ],
-        [
-          "BENCID 100",
-          "M",
-          "sát trùng"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "chết trên vài con mỗi ngày; mổ thấy màng trắng phủ tim gan; đã dùng 1 loại kháng sinh không đỡ; khách muốn phối 2 kháng sinh."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Hướng xử lý",
+      "khoi": [
         {
-          "ma": "SP04",
-          "ten": "DOXY TYLO",
-          "vai": "T"
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "như G01; thêm kiểm tra nguồn nước và vệ sinh máng uống."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 9,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Phác đồ của bác sĩ công ty",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "Phác đồ B; khi có tiêu chảy xem thêm Phác đồ A."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 10
+        }
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Sản phẩm liên quan",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "FLODOXY",
+              "T",
+              "nhãn ghi đúng tên: \"hen CRD ghép E. coli\", \"E. coli kéo màng\""
+            ],
+            [
+              "GENTADOX MAX, GENTADOX",
+              "T",
+              "nhãn: hô hấp, tiêu hoá; có Mycoplasma và E. coli"
+            ],
+            [
+              "MONOCOX",
+              "T",
+              "nhãn: CRD ghép E. coli"
+            ],
+            [
+              "DOXY TYLO",
+              "T",
+              "nhãn: hô hấp gia cầm"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 11
         },
         {
-          "ma": "SP03",
-          "ten": "FLODOXY (HN)",
-          "vai": "T"
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "BOGARU, men cao tỏi ALLZYME, GLUCO K C",
+              "H",
+              "giải độc, đường ruột, điện giải khi tiêu chảy"
+            ],
+            [
+              "BENCID 100",
+              "M",
+              "sát trùng"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 12
         },
         {
-          "ma": "SP01",
-          "ten": "GENTADOX",
-          "vai": "T"
-        },
-        {
-          "ma": "SP02",
-          "ten": "GENTADOX MAX",
-          "vai": "T"
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP04",
+              "ten": "DOXY TYLO",
+              "vai": "T"
+            },
+            {
+              "ma": "SP03",
+              "ten": "FLODOXY (HN)",
+              "vai": "T"
+            },
+            {
+              "ma": "SP01",
+              "ten": "GENTADOX",
+              "vai": "T"
+            },
+            {
+              "ma": "SP02",
+              "ten": "GENTADOX MAX",
+              "vai": "T"
+            }
+          ],
+          "goc": 14
         }
       ]
     },
     {
+      "kieu": "den-do",
+      "tieu_de": "Khi nào chuyển bác sĩ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "chết trên vài con mỗi ngày; mổ thấy màng trắng phủ tim gan; đã dùng 1 loại kháng sinh không đỡ; khách muốn phối 2 kháng sinh."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 13
+        }
+      ],
+      "anh_trieu_chung": true
+    },
+    {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 15
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "CCRD khác CRD ở điểm nào?",
-      "slide_lien_quan": 1,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "dap_an_chu": "Có thêm E. coli ghép, bệnh nặng hơn, chết nhiều hơn.",
       "giai_thich": "Có thêm E. coli ghép, bệnh nặng hơn, chết nhiều hơn."
@@ -253,7 +388,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Bệnh tích gợi ý hen ghép?",
-      "slide_lien_quan": 1,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "dap_an_chu": "Màng fibrin trắng vàng phủ tim, gan, túi khí đục.",
       "giai_thich": "Màng fibrin trắng vàng phủ tim, gan, túi khí đục."
@@ -261,7 +396,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Sản phẩm nào nhãn ghi đúng cụm \"hen CRD ghép E. coli\"?",
-      "slide_lien_quan": 11,
+      "slide_lien_quan": 10,
       "cho_duyet": false,
       "dap_an_chu": "FLODOXY.",
       "giai_thich": "FLODOXY."
@@ -269,7 +404,7 @@
     {
       "kieu": "tinh-lieu",
       "de": "1.000 gà × 1,5 kg, FLODOXY theo nhãn (1 g/8–10 kg).",
-      "slide_lien_quan": 11,
+      "slide_lien_quan": 10,
       "cho_duyet": false,
       "dap_an_chu": "150–188 g/ngày.",
       "giai_thich": "150–188 g/ngày."
@@ -277,12 +412,13 @@
     {
       "kieu": "dung-sai",
       "de": "Khách muốn tự trộn 2 kháng sinh cho nhanh, nhân viên cứ hướng dẫn.",
-      "slide_lien_quan": 13,
+      "slide_lien_quan": 11,
       "cho_duyet": false,
       "dap_an": [
         1
       ],
       "giai_thich": "Sai, chuyển bác sĩ thú y."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
