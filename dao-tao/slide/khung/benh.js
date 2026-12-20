@@ -16,22 +16,37 @@ const regions = {
 
 export function hinhCon(con, khiBam, nhieu = false) {
   const ten = con === 'ga' ? 'gà' : 'lợn';
-  const pins = regions[con].map(([ma, label, x, y]) => {
-    const pin = node('button', {
+  const selected = new Set();
+  const pins = [];
+  const keys = [];
+  regions[con].forEach(([ma, label, x, y], index) => {
+    const so = String(index + 1);
+    const change = () => {
+      const pressed = !nhieu || !selected.has(ma);
+      if (!nhieu) selected.clear();
+      if (pressed) selected.add(ma);
+      else selected.delete(ma);
+      regions[con].forEach(([region], i) => {
+        const value = String(selected.has(region));
+        pins[i].setAttribute('aria-pressed', value);
+        keys[i].setAttribute('aria-pressed', value);
+      });
+      khiBam(ma, label, pressed);
+    };
+    pins.push(node('button', {
       type: 'button', class: 'animal-pin', 'data-vung': ma, 'aria-pressed': 'false',
-      style: '--pin-x:' + x + '%;--pin-y:' + y + '%',
-      onclick() {
-        const wasPressed = pin.getAttribute('aria-pressed') === 'true';
-        if (!nhieu) pins.forEach(other => other.setAttribute('aria-pressed', 'false'));
-        pin.setAttribute('aria-pressed', String(!nhieu || !wasPressed));
-        khiBam(ma, label, !nhieu || !wasPressed);
-      },
-    }, label);
-    return pin;
+      'aria-label': so + '. ' + label, style: '--pin-x:' + x + '%;--pin-y:' + y + '%', onclick: change,
+    }, so));
+    keys.push(node('button', {
+      type: 'button', class: 'animal-key', 'data-vung-key': ma, 'aria-pressed': 'false', onclick: change,
+    }, node('span', { class: 'animal-key-number' }, so), label));
   });
-  return node('figure', { class: 'animal-figure', 'data-giu-phim': '' },
-    node('div', { class: 'animal-map' }, node('img', { src: './hinh/' + con + '.svg', alt: 'Sơ đồ các vùng cơ thể con ' + ten }), pins),
-    node('figcaption', {}, 'Hình minh hoạ'));
+  return {
+    hinh: node('figure', { class: 'animal-figure', 'data-giu-phim': '' },
+      node('div', { class: 'animal-map' }, node('img', { src: './hinh/' + con + '.svg', alt: 'Sơ đồ các vùng cơ thể con ' + ten }), pins),
+      node('figcaption', {}, 'Hình minh hoạ vị trí')),
+    danhSach: node('div', { class: 'animal-keys', role: 'group', 'aria-label': 'Vùng cơ thể' }, keys),
+  };
 }
 
 export function chonPhan(items, label, render) {
@@ -76,7 +91,7 @@ export const slideBenh = {
     const photos = slide.anh ?? [];
     const photoArea = node('div', {}, anhCaThat(bai.ma));
     const out = node('div', { class: 'region-detail' }, node('p', {}, 'Bấm một vùng trên hình.'));
-    const figure = hinhCon(slide.con, (ma, label) => {
+    const { hinh, danhSach } = hinhCon(slide.con, (ma, label) => {
       const rows = slide.vung.filter(vung => vung.ma === ma);
       out.replaceChildren(node('h3', {}, label),
         ...(rows.length ? rows.map(vung => node('p', {}, node('strong', {}, vung.the + ' · '), vung.mo_ta))
@@ -84,7 +99,8 @@ export const slideBenh = {
       photoArea.replaceChildren(anhCaThat(bai.ma, photos.filter(anh => anh.vung === ma)));
     });
     return chonPhan([{ ten: 'Theo vùng' }, { ten: 'Theo thể' }], slide.tieu_de, (_, index) => index === 0
-      ? haiCot(node('div', { class: 'stack' }, figure, photoArea), out)
+      ? haiCot(node('div', { class: 'stack' }, hinh, photoArea),
+        node('div', { class: 'stack' }, danhSach, out))
       : chonPhan(slide.the, 'Dấu hiệu theo thể', item => haiCot(
         anhCaThat(bai.ma, photos.filter(anh => anh.the === item.ten)), node('p', {}, item.mo_ta))));
   },

@@ -45,3 +45,9 @@
 
 - Thêm mục lục có thể ẩn và đánh dấu slide đã xem, thanh tiến độ trên đầu bài, bố cục ảnh/sơ đồ/mô hình bên trái và chữ/tương tác bên phải. Khung chữ chính dùng cỡ 18 px trên màn rộng.
 - Hỗ trợ mũi tên chuyển slide, phím số chọn đáp án, Enter xác nhận và Esc đóng ảnh. Điểm qua bài tiếp tục lưu qua luồng hiện có.
+
+## Sửa lần 2 · C. Trình bày và chuyển động
+
+- Thay chữ đặt trên hình bằng 7 chấm số và bảng vùng tương ứng. Cả chấm và tên vùng cùng chọn được, kể cả khi làm câu bấm hình.
+- Bài mở đầu dùng tiêu đề lớn và ảnh studio SP05. N1 và L01 có khung chờ ảnh thật. Mỗi nhóm dùng một màu nhấn.
+- Chuyển slide nhẹ và hiện nội dung theo thứ tự đọc, tôn trọng giảm chuyển động. Phản hồi giữ đáp án tại chỗ, hiện màu và ký hiệu. Kết quả có điểm và từng câu sai dẫn về slide liên quan.

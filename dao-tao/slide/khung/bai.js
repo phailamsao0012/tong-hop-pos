@@ -25,6 +25,7 @@ function batDau(bai) {
   const kiemTra = taoKiemTra(bai, den);
   const saved = kho.doc(ma);
   const daXem = new Set(Array.isArray(saved.da_xem) ? saved.da_xem : []);
+  let chuyenSlide;
   let viTri = Math.max(0, Math.min(bai.slide.length - 1, Math.trunc(Number(saved.slide) || 0)));
   const phanLoai = node('p', { class: 'category' }, loaiBai[bai.loai], ' · ', bai.phut, ' phút');
   const ten = node('h1', {}, bai.ten);
@@ -62,15 +63,20 @@ function batDau(bai) {
 
   function den(muc, focus = true) {
     if (muc < 0 || muc >= bai.slide.length) return;
+    const huong = Math.sign(muc - viTri);
     viTri = muc;
     const slide = bai.slide[viTri];
     tieuDe.textContent = slide.tieu_de;
     const render = slide.kieu === 'kiem-tra' ? kiemTra : hienSlide[slide.kieu];
     const output = render?.(slide, bai, den);
     const text = [slide.cho_duyet && nhanDuyet(), output];
-    noiDung.replaceChildren(...(clinicalViews.has(slide.kieu)
+    const moDau = viTri === 0;
+    main.dataset.moDau = String(moDau);
+    the.classList.toggle('slide-cover', moDau);
+    noiDung.replaceChildren(...(clinicalViews.has(slide.kieu) || (moDau && bai.ma === 'N1')
       ? [haiCot(anhCaThat(bai.ma, slide.anh), text)]
       : text.flat().filter(Boolean)));
+    if (focus) animateSlide(huong);
     daXem.add(viTri);
     tocButtons.forEach((button, index) => {
       const viewed = daXem.has(index);
@@ -90,6 +96,20 @@ function batDau(bai) {
       tieuDe.focus({ preventScroll: true });
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
+  }
+
+  function animateSlide(huong) {
+    chuyenSlide?.cancel();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    chuyenSlide = the.animate([
+      { transform: 'translateX(' + ((huong || 1) * 8) + 'px)', opacity: .84 },
+      { transform: 'translateX(0)', opacity: 1 },
+    ], { duration: 200, easing: 'ease-out' });
+    const group = noiDung.firstElementChild?.matches('.slide-columns') ? noiDung.firstElementChild : noiDung;
+    Array.from(group.children).slice(0, 6).forEach((child, index) => child.animate(
+      [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 180, delay: 28 * index, fill: 'backwards', easing: 'ease-out' },
+    ));
   }
 
   document.addEventListener('keydown', event => {

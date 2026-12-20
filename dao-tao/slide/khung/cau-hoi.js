@@ -1,5 +1,5 @@
 import { hinhCon } from './benh.js';
-import { kho, nhanDuyet, node } from './ui.js';
+import { kho, nhanDuyet, node, haiCot } from './ui.js';
 
 function tron(list) {
   const copy = [...list];
@@ -28,7 +28,8 @@ function chonDapAn(cau) {
   }));
   const view = node('fieldset', { class: 'quiz-options' },
     node('legend', {}, cau.nhieu ? 'Chọn các ý đúng' : 'Chọn một đáp án'),
-    inputs.map((input, i) => node('label', { class: 'quiz-choice' }, input, choices[i])));
+    inputs.map((input, i) => node('label', { class: 'quiz-choice' }, input,
+      node('span', { class: 'quiz-key', 'aria-hidden': 'true' }, i + 1), choices[i])));
   return {
     view,
     answer: () => {
@@ -63,11 +64,12 @@ function ghepCap(cau) {
 
 function bamHinh(cau) {
   const selected = new Set();
+  const { hinh, danhSach } = hinhCon(cau.con, (ma, label, chosen) => {
+    if (chosen) selected.add(ma);
+    else selected.delete(ma);
+  }, true);
   return {
-    view: hinhCon(cau.con, (ma, label, chosen) => {
-      if (chosen) selected.add(ma);
-      else selected.delete(ma);
-    }, true),
+    view: haiCot(hinh, danhSach),
     answer: () => selected.size ? bangNhau([...selected], cau.dap_an) : null,
   };
 }
@@ -95,6 +97,8 @@ export function taoKiemTra(bai, denSlide) {
   let index;
   let correct;
   let grade;
+  let input;
+  let sai;
   const daGap = new Set();
   const container = node('section', {
     class: 'quiz', 'aria-label': 'Câu hỏi tương tác',
@@ -121,6 +125,8 @@ export function taoKiemTra(bai, denSlide) {
     index = 0;
     correct = 0;
     grade = null;
+    input = undefined;
+    sai = [];
     render();
   }
 
@@ -135,9 +141,15 @@ export function taoKiemTra(bai, denSlide) {
       const passed = correct >= 4;
       if (passed) kho.ghi(bai.ma, { qua_bai: true });
       container.replaceChildren(
-        node('h3', { class: passed ? 'feedback-good' : 'feedback-bad', tabindex: '-1', 'data-quiz-focus': '' },
-          passed ? 'Đã qua bài' : 'Chưa qua bài'),
-        node('p', { 'data-ket-qua': correct }, correct + ' / ' + attempt.length + ' câu đúng'),
+        node('div', { class: 'quiz-result ' + (passed ? 'feedback-good' : 'feedback-bad') },
+          node('h3', { tabindex: '-1', 'data-quiz-focus': '' }, passed ? 'Đã qua bài' : 'Chưa qua bài'),
+          node('p', { class: 'quiz-score', 'data-ket-qua': correct }, correct + ' / ' + attempt.length),
+          node('p', {}, 'Câu đúng')),
+        ...(sai.length ? [node('div', { class: 'quiz-review-list' }, node('h4', {}, 'Câu cần xem lại'),
+          node('ul', {}, sai.map(question => node('li', {},
+            node('span', {}, question.de),
+            node('button', { type: 'button', class: 'button secondary', onclick: () => denSlide(question.slide_lien_quan - 1) },
+              'Xem lại slide')))))] : []),
         node('div', { class: 'segmented' },
           node('button', { class: 'button secondary', onclick() { thuLai(); focusPrompt(); } }, 'Làm lại'),
           node('a', { class: 'button primary', href: './index.html' }, 'Về khoá học')));
@@ -146,7 +158,7 @@ export function taoKiemTra(bai, denSlide) {
 
     const question = attempt[index];
     const head = node('h3', { tabindex: '-1', 'data-quiz-focus': '' }, question.de);
-    const input = kieuCau[question.kieu](question);
+    input ??= kieuCau[question.kieu](question);
     const errors = node('p', { 'aria-live': 'polite', class: 'feedback-bad' });
     const form = node('form', { class: 'stack', onsubmit(event) {
       event.preventDefault();
@@ -156,16 +168,22 @@ export function taoKiemTra(bai, denSlide) {
         return;
       }
       correct += Number(grade);
+      if (!grade) sai.push(question);
+      input.view.querySelectorAll('button, input, select').forEach(control => { control.disabled = true; });
+      input.view.querySelectorAll('[draggable]').forEach(token => { token.draggable = false; });
       render();
       focusPrompt();
     } }, input.view, errors, node('button', { class: 'button primary' }, 'Kiểm tra'));
-    const footer = grade === null ? form : node('div', { class: 'stack quiz-feedback' },
-      node('p', { class: grade ? 'feedback-good' : 'feedback-bad', role: 'status' }, grade ? 'Đúng' : 'Chưa đúng'),
-      node('p', {}, question.giai_thich),
-      node('div', { class: 'segmented' },
-        node('button', { class: 'button secondary', onclick: () => denSlide(question.slide_lien_quan - 1) }, 'Xem lại slide này'),
-        node('button', { class: 'button primary', onclick() { index++; grade = null; render(); focusPrompt(); } },
-          index === attempt.length - 1 ? 'Xem kết quả' : 'Câu tiếp')));
+    const footer = grade === null ? form : node('div', { class: 'stack' }, input.view,
+      node('div', { class: 'stack quiz-feedback ' + (grade ? 'quiz-feedback-good' : 'quiz-feedback-bad') },
+        node('p', { class: grade ? 'feedback-good' : 'feedback-bad', role: 'status', tabindex: '-1', 'data-quiz-feedback': '' },
+          node('span', { class: 'feedback-symbol', 'aria-hidden': 'true' }, grade ? '✓' : '×'),
+          node('span', { 'data-grade-text': '' }, grade ? 'Đúng' : 'Chưa đúng')),
+        node('p', {}, question.giai_thich),
+        node('div', { class: 'segmented' },
+          node('button', { class: 'button secondary', onclick: () => denSlide(question.slide_lien_quan - 1) }, 'Xem lại slide này'),
+          node('button', { class: 'button primary', onclick() { index++; grade = null; input = undefined; render(); focusPrompt(); } },
+            index === attempt.length - 1 ? 'Xem kết quả' : 'Câu tiếp'))));
     const status = node('p', { class: 'count' }, 'Câu ' + (index + 1) + ' / ' + attempt.length);
     container.replaceChildren(status, ...(question.cho_duyet ? [nhanDuyet()] : []),
       ...(question.ngu_canh ? [node('p', {}, question.ngu_canh)] : []), head, footer);
@@ -173,7 +191,7 @@ export function taoKiemTra(bai, denSlide) {
   }
 
   function focusPrompt() {
-    container.querySelector('[data-quiz-focus]')?.focus();
+    (container.querySelector('[data-quiz-feedback]') ?? container.querySelector('[data-quiz-focus]'))?.focus();
   }
 
   return render;
