@@ -1,0 +1,257 @@
+{
+  "ma": "SP14",
+  "ten": "GLUCO K C",
+  "loai": "san-pham",
+  "nhom_mau": "san-pham",
+  "phut": 6,
+  "nguon_bai": "san-pham.md",
+  "media": {
+    "mo_hinh": "../3d/mo-hinh/sp14-gluco-k-c.glb",
+    "anh": [
+      {
+        "ten": "Mặt trước",
+        "tep": "../3d/anh-studio/sp14-gluco-k-c-truoc.png",
+        "orbit": "0deg 86deg auto"
+      },
+      {
+        "ten": "Mặt sau",
+        "tep": "../3d/anh-studio/sp14-gluco-k-c-sau.png",
+        "orbit": "180deg 86deg auto"
+      },
+      {
+        "ten": "Góc nghiêng",
+        "tep": "../3d/anh-studio/sp14-gluco-k-c-nghieng.png",
+        "orbit": "-35deg 70deg auto"
+      }
+    ]
+  },
+  "tinh_lieu_nhan": {
+    "nhan": "1 g/3–5 kg thể trọng, tương ứng 1 g/1 lít nước",
+    "nhom": [
+      {
+        "ten": "",
+        "kg_min": 3,
+        "kg_max": 5,
+        "luong": 1,
+        "don_vi": "g"
+      }
+    ]
+  },
+  "slide": [
+    {
+      "kieu": "xem-san-pham",
+      "tieu_de": "Ảnh sản phẩm",
+      "dong": []
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Quy cách",
+          "Gói 1 kg, bột (phần thông tin sản phẩm lại ghi khối lượng tịnh 200 g)"
+        ],
+        [
+          "Chỉ tiêu",
+          "Vitamin B1 250 mg/kg; Vitamin C 400 mg/kg; Vitamin K3 25 mg/kg; Natri 7,5–15%; Kali 1,5–2,5%; chất mang dextrose"
+        ],
+        [
+          "Công dụng",
+          "Giải nhiệt, nâng thể trạng khi nóng; nâng đề kháng; hỗ trợ khi nhiễm bệnh cầu trùng, Gumboro, tiêu chảy, hô hấp; giảm stress khi đổi thời tiết; giảm chết nóng, sốc nhiệt"
+        ],
+        [
+          "Liều",
+          "1 g/3–5 kg thể trọng, tương ứng 1 g/1 lít nước"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "tinh-lieu-nhan",
+      "tieu_de": "Máy tính theo tỷ lệ nhãn"
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Khác",
+          "TCCS 07:2025/HN; không kháng sinh, hormon"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hoạt chất làm gì [Kiến thức chung]",
+      "dong": [
+        "Natri, kali bù điện giải mất qua tiêu chảy, thở gấp; dextrose cấp năng lượng nhanh; vitamin C chống stress nhiệt; vitamin K3 giúp đông máu, lý do sản phẩm hay đi kèm khi gà bị cầu trùng (phân lẫn máu) và Gumboro (xuất huyết cơ)."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Trong tab Bệnh",
+      "dong": [
+        "dòng 7, 21 (nái), 25 (nắng nóng, chán ăn), 54 (liên cầu, trưa cho uống), 56 (suyễn)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Đổi liều",
+      "dong": [
+        "bình 20 lít nước = 20 g; 1.000 gà × 2 kg = 400–670 g/ngày."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dùng trong bài",
+      "dong": [
+        "K02 (stress nhiệt); L02, L08, L16; G08, G11."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Chờ sếp chốt",
+      "dong": [
+        "khối lượng tịnh 200 g hay 1 kg (đã nêu ở plan.md mục 9); tab Bệnh ghi \"tiêm Glu KC\" trong khi đây là bột pha uống."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "L02",
+          "ten": "Tiêu chảy do E. coli ở heo con",
+          "vai": "H"
+        },
+        {
+          "ma": "L04",
+          "ten": "Phó thương hàn",
+          "vai": "H"
+        },
+        {
+          "ma": "L10",
+          "ten": "Tai xanh (PRRS)",
+          "vai": "H"
+        },
+        {
+          "ma": "L11",
+          "ten": "Bệnh do circo virus",
+          "vai": "H"
+        },
+        {
+          "ma": "L12",
+          "ten": "Dịch tả lợn Châu Phi",
+          "vai": "H"
+        },
+        {
+          "ma": "L13",
+          "ten": "Dịch tả lợn cổ điển",
+          "vai": "H"
+        },
+        {
+          "ma": "L14",
+          "ten": "Lở mồm long móng",
+          "vai": "H"
+        },
+        {
+          "ma": "L16",
+          "ten": "Viêm vú, viêm tử cung, mất sữa sau đẻ (MMA)",
+          "vai": "H"
+        },
+        {
+          "ma": "G08",
+          "ten": "Cầu trùng",
+          "vai": "H"
+        },
+        {
+          "ma": "G11",
+          "ten": "Gumboro",
+          "vai": "H"
+        },
+        {
+          "ma": "K02",
+          "ten": "Stress nhiệt, mất nước, điện giải",
+          "vai": null
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Liều pha nước?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "1 g/1 lít.",
+      "giai_thich": "1 g/1 lít."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vitamin nào trong sản phẩm giúp đông máu?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "K3.",
+      "giai_thich": "K3."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Bệnh nhãn ghi \"hỗ trợ\"?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "Cầu trùng, Gumboro, tiêu chảy, hô hấp.",
+      "giai_thich": "Cầu trùng, Gumboro, tiêu chảy, hô hấp."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "GLUCO K C là thuốc tiêm.",
+      "slide_lien_quan": 9,
+      "cho_duyet": true,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai, là bột pha uống hoặc trộn ăn."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Trời nắng gắt, gà thở há mỏ. Tư vấn gì?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Pha GLUCO K C 1 g/lít nước mát, thông thoáng chuồng.",
+      "giai_thich": "Pha GLUCO K C 1 g/lít nước mát, thông thoáng chuồng."
+    }
+  ]
+}
