@@ -1,0 +1,272 @@
+{
+  "ma": "G04",
+  "ten": "ORT, hen ngáp, bã đậu phổi",
+  "loai": "ga",
+  "nhom_mau": "ho-hap",
+  "phut": 10,
+  "nguon_bai": "benh-ga-G01-G12.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên thường gọi",
+      "dong": [
+        "ORT, hen ngáp, ngáp gió, viêm phổi hoá mủ, bã đậu ống phổi."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên quốc tế",
+      "dong": [
+        "Ornithobacteriosis; ORT infection."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tác nhân",
+      "dong": [
+        "Ornithobacterium rhinotracheale. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Lứa tuổi hay gặp",
+      "dong": [
+        "gà thịt 3–6 tuần, gà đẻ, gà hậu bị; hay nổ khi trời hanh khô, giao mùa. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Dấu hiệu khách hay mô tả",
+      "con": "ga",
+      "vung": [],
+      "the": [
+        {
+          "ten": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"gà rướn cổ lên ngáp, đớp không khí\"; \"đang khoẻ lăn ra chết, con to đẹp chết trước\"."
+        }
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
+      "con": "ga",
+      "vung": [
+        {
+          "ma": "ho-hap",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Rướn cổ, há mỏ ngáp, ho, vảy mỏ, khó thở dữ dội."
+        },
+        {
+          "ma": "mat",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Chảy nước mắt, nước mũi, có thể sưng mặt."
+        },
+        {
+          "ma": "ho-hap",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Chảy nước mắt, nước mũi, có thể sưng mặt."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Rướn cổ, há mỏ ngáp, ho, vảy mỏ, khó thở dữ dội. Chảy nước mắt, nước mũi, có thể sưng mặt. Diễn biến nhanh: giảm ăn mạnh, chết do ngạt, thường con to chết trước."
+        }
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Bệnh tích [Kiến thức chung]",
+      "dong": [
+        "phổi viêm hoá mủ, bã đậu hình ống trong phế quản gốc (kéo ra thành sợi như cọng bún); túi khí có dịch bọt trắng như sữa chua."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dễ nhầm với",
+      "dong": [
+        "ILT (ho ra máu, virus); CRD, hen ghép (G01, G02); Coryza (G05); nấm phổi (hạt vàng cứng)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hướng xử lý tư vấn được ngay",
+      "dong": [
+        "thông thoáng, giảm bụi, phun sương sát trùng khi trời hanh; hạ sốt, điện giải trước khi dùng kháng sinh theo hướng dẫn bác sĩ. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+      "dong": [
+        "sheet chưa viết riêng cho ORT; Phác đồ B là phác đồ hô hấp chung."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "FLODOXY",
+          "T",
+          "nhãn ghi tên \"ORT\""
+        ],
+        [
+          "GENTADOX",
+          "T",
+          "nhãn: hen khẹc, hen ngáp"
+        ],
+        [
+          "DOXY TYLO, GENTADOX MAX",
+          "T",
+          "nhãn: nhiễm trùng hô hấp gia cầm"
+        ],
+        [
+          "GLUCO K C, BOGARU",
+          "H",
+          "điện giải, giải độc"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "BENCID 100",
+          "M",
+          "sát trùng"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+      "dong": [
+        "luôn chuyển khi khách tả gà ngáp, chết nhanh; ORT cần chẩn đoán phân biệt với ILT và Newcastle."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "SP04",
+          "ten": "DOXY TYLO",
+          "vai": "T"
+        },
+        {
+          "ma": "SP03",
+          "ten": "FLODOXY (HN)",
+          "vai": "T"
+        },
+        {
+          "ma": "SP01",
+          "ten": "GENTADOX",
+          "vai": "T"
+        },
+        {
+          "ma": "SP02",
+          "ten": "GENTADOX MAX",
+          "vai": "T"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Triệu chứng đặc trưng của ORT?",
+      "slide_lien_quan": 6,
+      "cho_duyet": false,
+      "dap_an_chu": "Rướn cổ há mỏ ngáp, chết nhanh.",
+      "giai_thich": "Rướn cổ há mỏ ngáp, chết nhanh."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Bệnh tích đặc trưng?",
+      "slide_lien_quan": 7,
+      "cho_duyet": false,
+      "dap_an_chu": "Bã đậu hình ống trong phế quản, phổi viêm mủ.",
+      "giai_thich": "Bã đậu hình ống trong phế quản, phổi viêm mủ."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Sản phẩm nào nhãn ghi tên ORT?",
+      "slide_lien_quan": 11,
+      "cho_duyet": false,
+      "dap_an_chu": "FLODOXY.",
+      "giai_thich": "FLODOXY."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Tab PHÁC ĐỒ GÀ có phác đồ riêng cho ORT.",
+      "slide_lien_quan": 10,
+      "cho_duyet": true,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai, chỉ có phác đồ hô hấp chung."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách: \"gà ngáp, ho khạc ra máu\". Việc đúng?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Chuyển bác sĩ thú y ngay, vì có thể là bệnh virus (ILT).",
+      "giai_thich": "Chuyển bác sĩ thú y ngay, vì có thể là bệnh virus (ILT)."
+    }
+  ]
+}
