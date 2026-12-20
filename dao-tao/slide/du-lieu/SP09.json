@@ -1,0 +1,52 @@
+{
+  "ma": "SP09",
+  "ten": "GANMAX PRO",
+  "loai": "san-pham",
+  "nhom_mau": "san-pham",
+  "phut": 6,
+  "nguon_bai": "san-pham.md",
+  "slide": [
+    {
+      "kieu": "anh-san-pham-thieu",
+      "tieu_de": "Ảnh sản phẩm"
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tình trạng",
+      "dong": [
+        "sheet ghi \"chưa chốt\". Chưa bán, chưa tư vấn cho khách."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Thông tin tạm có trong sheet",
+      "dong": [
+        "Methionine (min) 9.500 mg/kg; Vitamin B1 (min) 100 mg/kg; Vitamin B2 (min) 60 mg/kg; Sorbitol (min) 200.000 mg/kg. Công dụng: tăng thèm ăn, tăng trao đổi chất; phục hồi khi giảm ăn, đang bệnh; giải nhiệt, giảm stress khi đổi thời tiết, chuyển chuồng, làm vắc xin; bổ gan, lợi mật, giải độc. Liều: gia súc 1 g/5 kg thể trọng hoặc 2 g/1 lít nước; gia cầm 1 g/2–3 kg thể trọng hoặc 2 g/1 lít nước (phần \"1kg/200-\" trong sheet bị cắt).",
+        "Bài học đầy đủ và câu hỏi sẽ viết khi sếp chốt sản phẩm."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "K01",
+          "ten": "Độc tố nấm mốc và gan thận sau khi dùng kháng sinh dài ngày",
+          "vai": null
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": []
+}
