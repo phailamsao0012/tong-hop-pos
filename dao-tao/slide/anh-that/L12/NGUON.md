@@ -1,0 +1,4 @@
+- `L12-3.jpg` · Unknown author Unknown author · Public domain (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:African_swine_fever_ears.jpg)
+- `L12-4.jpg` · Commons không ghi tên tác giả · Public domain (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:African_swine_fever_necropsy.jpg)
+- `L12-5.jpg` · Ben Clark, Plum Island Animal Disease Center, Department of Homeland Security · Public domain (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:African_swine_fever_piadc.png)
+- `L12-6.jpg` · Animal and Plant Health Inspection Service U.S. Department of Agriculture · Public domain (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:African_swine_fever-USDA-zh-hant.png)

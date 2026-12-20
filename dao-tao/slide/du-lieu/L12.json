@@ -1,0 +1,350 @@
+{
+  "ma": "L12",
+  "ten": "Dịch tả lợn Châu Phi",
+  "loai": "benh",
+  "nhom_mau": "mau",
+  "phut": 10,
+  "nguon_bai": "benh-lon-L10-L16.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên thường gọi",
+      "dong": [
+        "tả Châu Phi, dịch tả heo Châu Phi."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên quốc tế",
+      "dong": [
+        "African Swine Fever (ASF)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tác nhân",
+      "dong": [
+        "virus ASFV (họ Asfarviridae), virus ADN lớn, tồn tại rất lâu trong thịt, máu, chất thải, dụng cụ. Không lây sang người. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Lứa tuổi hay gặp",
+      "dong": [
+        "mọi lứa tuổi, mọi loại heo; tỷ lệ chết thể cấp rất cao. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Dấu hiệu khách hay mô tả",
+      "con": "lon",
+      "vung": [
+        {
+          "ma": "tai",
+          "the": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"khu vực xuất hiện dịch tả Châu Phi, một số đàn sốt, tai đỏ, bỏ ăn xong chết\" [Sheet Bệnh, dòng 8]; \"heo bỏ ăn, nước đái vàng, dùng thuốc 3 hôm chưa ổn\" [dòng 5: sau 3 ngày không đỡ có thể nghi dịch tả Châu Phi]."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"khu vực xuất hiện dịch tả Châu Phi, một số đàn sốt, tai đỏ, bỏ ăn xong chết\" [Sheet Bệnh, dòng 8]; \"heo bỏ ăn, nước đái vàng, dùng thuốc 3 hôm chưa ổn\" [dòng 5: sau 3 ngày không đỡ có thể nghi dịch tả Châu Phi]."
+        }
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
+      "con": "lon",
+      "vung": [
+        {
+          "ma": "tai",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Da tai, mõm, bụng, bẹn, chân đỏ rồi tím; xuất huyết thành điểm, mảng."
+        },
+        {
+          "ma": "da",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Da tai, mõm, bụng, bẹn, chân đỏ rồi tím; xuất huyết thành điểm, mảng."
+        },
+        {
+          "ma": "chan",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Da tai, mõm, bụng, bẹn, chân đỏ rồi tím; xuất huyết thành điểm, mảng."
+        },
+        {
+          "ma": "mat",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Nôn, táo rồi tiêu chảy, có thể lẫn máu; chảy máu mũi; mắt có dử."
+        },
+        {
+          "ma": "ho-hap",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Nôn, táo rồi tiêu chảy, có thể lẫn máu; chảy máu mũi; mắt có dử."
+        },
+        {
+          "ma": "tieu-hoa",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Nôn, táo rồi tiêu chảy, có thể lẫn máu; chảy máu mũi; mắt có dử."
+        },
+        {
+          "ma": "sinh-san",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Nái sảy thai ở mọi giai đoạn."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Sốt rất cao 40,5–42 °C, bỏ ăn, nằm chồng đống, lười đi. Da tai, mõm, bụng, bẹn, chân đỏ rồi tím; xuất huyết thành điểm, mảng. Nôn, táo rồi tiêu chảy, có thể lẫn máu; chảy máu mũi; mắt có dử. Nái sảy thai ở mọi giai đoạn."
+        }
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
+      "con": "lon",
+      "vung": [],
+      "the": [
+        {
+          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Chết sau 3–10 ngày; lây lan chậm hơn dịch tả cổ điển nhưng gần như con nào mắc cũng chết."
+        }
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Bệnh tích [Kiến thức chung]",
+      "dong": [
+        "lách sưng rất to, đen, mủn; hạch dạ dày gan, hạch thận xuất huyết đen như cục máu; thận xuất huyết điểm; dịch đỏ trong xoang bụng, ngực."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "L12-4.jpg",
+          "dau_hieu": "Bệnh tích khi mổ khám",
+          "nguon": "Commons không ghi tên tác giả · https://commons.wikimedia.org/wiki/File:African_swine_fever_necropsy.jpg",
+          "giay_phep": "Public domain",
+          "duyet": false,
+          "benh_tich": true
+        }
+      ]
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dễ nhầm với",
+      "dong": [
+        "dịch tả lợn cổ điển (L13), tai xanh (L10), phó thương hàn (L04), đóng dấu (L15), tụ huyết trùng (L07). Không phân biệt được bằng mắt, phải xét nghiệm."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "L12-3.jpg",
+          "dau_hieu": "Tai tím đỏ",
+          "nguon": "Unknown author Unknown author · https://commons.wikimedia.org/wiki/File:African_swine_fever_ears.jpg",
+          "giay_phep": "Public domain",
+          "duyet": false,
+          "benh_tich": false
+        },
+        {
+          "tep": "L12-5.jpg",
+          "dau_hieu": "Lợn bệnh (trung tâm Plum Island, Mỹ)",
+          "nguon": "Ben Clark, Plum Island Animal Disease Center, Department of Homeland Security · https://commons.wikimedia.org/wiki/File:African_swine_fever_piadc.png",
+          "giay_phep": "Public domain",
+          "duyet": false,
+          "benh_tich": false
+        },
+        {
+          "tep": "L12-6.jpg",
+          "dau_hieu": "Tờ thông tin tiếng Trung phồn thể",
+          "nguon": "Animal and Plant Health Inspection Service U.S. Department of Agriculture · https://commons.wikimedia.org/wiki/File:African_swine_fever-USDA-zh-hant.png",
+          "giay_phep": "Public domain",
+          "duyet": false,
+          "benh_tich": false
+        }
+      ]
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hướng xử lý tư vấn được ngay",
+      "dong": [
+        "[Dòng 8] Hiện không có thuốc chữa; chỉ có biện pháp vắc xin, sát trùng thường xuyên và nâng cao đề kháng.",
+        "[Dòng 18] Tăng cường sát trùng chuồng trại, cách ly heo lạ, tăng đề kháng để ngừa lây lan.",
+        "[Dòng 20] Phun khử khuẩn nên ưu tiên buổi sáng."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hướng xử lý tư vấn được ngay",
+      "dong": [
+        "[Dòng 52] Điều tra dịch khu vực, chủ yếu sát trùng; có nội dung \"cắt ăn 30–50%\": câu ghi chưa rõ, chờ sếp làm rõ.",
+        "Không bán chạy, không mổ, không vứt xác heo ra môi trường; báo thú y địa phương. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "dong": [
+        "Nhãn BENCID 100 ghi \"diệt được tất cả các loài virus\" và không nêu tên dịch tả lợn Châu Phi: nhân viên không được cam kết sát trùng là chặn được dịch. Câu trên nhãn đã nằm trong danh sách chờ sếp sửa (plan.md mục 9)."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "BENCID 100",
+          "M",
+          "sát trùng; liều khi có dịch 33–40 ml/10 lít nước, ngày 1–2 lần, 3–5 ngày; tiêu độc xác, hố sát trùng 70 ml/10 lít"
+        ],
+        [
+          "SUPER BIO-100, GOOD KILL",
+          "M",
+          "xử lý chất thải; diệt ruồi (ruồi là vật mang cơ học)"
+        ],
+        [
+          "GLUCAN IMMUNO, GLUCO K C",
+          "H",
+          "nâng đề kháng đàn chưa bệnh"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+      "dong": [
+        "luôn luôn và ngay lập tức khi nghe sốt cao + tím da + chết nhiều con, hoặc khu vực đang có dịch."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "SP18",
+          "ten": "BENCID 100 (BIO-NANO CLEAN)",
+          "vai": "M"
+        },
+        {
+          "ma": "SP13",
+          "ten": "GLUCAN IMMUNO",
+          "vai": "H"
+        },
+        {
+          "ma": "SP14",
+          "ten": "GLUCO K C",
+          "vai": "H"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Tên quốc tế của dịch tả lợn Châu Phi?",
+      "slide_lien_quan": 12,
+      "cho_duyet": false,
+      "dap_an_chu": "African Swine Fever (ASF).",
+      "giai_thich": "African Swine Fever (ASF)."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Có thuốc chữa dịch tả lợn Châu Phi.",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Dịch tả lợn Châu Phi lây sang người.",
+      "slide_lien_quan": 12,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai, nhưng người và dụng cụ mang virus đi nơi khác."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Bệnh tích điển hình nhất?",
+      "slide_lien_quan": 8,
+      "cho_duyet": false,
+      "dap_an_chu": "Lách sưng rất to, đen, mủn.",
+      "giai_thich": "Lách sưng rất to, đen, mủn."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Bình 20 lít, phun khi có dịch theo nhãn BENCID 100 (33–40 ml/10 lít). Cần bao nhiêu?",
+      "slide_lien_quan": 13,
+      "cho_duyet": false,
+      "dap_an_chu": "66–80 ml.",
+      "giai_thich": "66–80 ml."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách: \"xóm em có dịch tả Châu Phi, mua thuốc gì chữa?\" Trả lời đúng?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Không có thuốc chữa; tập trung sát trùng, cách ly, nâng đề kháng, hỏi thú y về vắc xin; nghi bệnh thì báo thú y địa phương.",
+      "giai_thich": "Không có thuốc chữa; tập trung sát trùng, cách ly, nâng đề kháng, hỏi thú y về vắc xin; nghi bệnh thì báo thú y địa phương."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Việc tuyệt đối không làm khi nghi dịch?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Bán chạy, mổ thịt, vứt xác ra kênh mương.",
+      "giai_thich": "Bán chạy, mổ thịt, vứt xác ra kênh mương."
+    }
+  ]
+}
