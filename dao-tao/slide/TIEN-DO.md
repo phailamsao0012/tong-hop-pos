@@ -121,3 +121,8 @@
 
 - Đã chỉnh trình bày các bài L02 L03 L04 L05 L06 L07 L08 L09.
 - PASS 8 bài, 192 lượt slide 1280/1440 px, 0 ghi chú hiện, 0 tràn/đè chữ, 0 lỗi console/mạng ngoài
+
+## Sửa lần 3 · Lô 3
+
+- Đã chỉnh trình bày các bài L10 L11 L12 L13 L14 L15 L16.
+- PASS 7 bài, 150 lượt slide 1280/1440 px, 0 ghi chú hiện, 0 tràn/đè chữ, 0 lỗi console/mạng ngoài
