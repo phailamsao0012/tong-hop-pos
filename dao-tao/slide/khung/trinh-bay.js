@@ -18,6 +18,19 @@ function suKienNoi(text) {
   return pair ? [pair[1], pair[2]] : [text, ''];
 }
 
+function theoThe(paragraphs) {
+  const entries = paragraphs.flatMap(paragraph =>
+    paragraph.split(/(?<=\.\s)(?=Thể (?:quá cấp|cấp|mạn|dưới cấp)\b)/u));
+  const forms = entries.map(text => ({
+    ten: text.match(/^Thể (?:quá cấp|dưới cấp|cấp tính|mạn tính|cấp|mạn)\b/iu)?.[0],
+    text,
+  }));
+  if (forms.length > 1 && forms.every(item => item.ten)) {
+    return chonPhan(forms, 'Thể bệnh', item => ghiDoan(item.text));
+  }
+  return node('div', { class: 'stack' }, paragraphs.map(ghiDoan));
+}
+
 function renderBlock(block, bai, mode) {
   const special = slideSanPham[block.kieu];
   let body;
@@ -28,7 +41,7 @@ function renderBlock(block, bai, mode) {
     const paragraphs = block.the.map(item => item.mo_ta);
     body = mode === 'khach-noi'
       ? bang(['Khách nói', 'Nghĩa là'], paragraphs.map(suKienNoi))
-      : node('div', { class: 'stack' }, paragraphs.map(ghiDoan));
+      : theoThe(paragraphs);
   } else if (block.cot) {
     body = bang(block.cot, block.dong.map(row => row.map(maBaiTrongChu)));
   } else if (slideBenh[block.kieu] && block.kieu !== 'noi-dung') {

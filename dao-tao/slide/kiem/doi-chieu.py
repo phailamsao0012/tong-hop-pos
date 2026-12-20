@@ -32,7 +32,7 @@ def read(ma):
     for i, slide in enumerate(current['slide'], 1):
         if slide.get('trich_tu'):
             original = presentation.old_block(old['slide'][slide['trich_tu'] - 1], slide['trich_tu'] - 1)
-            assert slide['tin_khach'] == presentation.body_text(original)[0], ma
+            assert slide['tin_khach'] == presentation.tinh_huong_goc(original), ma
             continue
         for block in slide.get('khoi', [slide]):
             index = block['goc']

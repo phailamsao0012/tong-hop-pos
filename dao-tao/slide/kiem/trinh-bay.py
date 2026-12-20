@@ -121,6 +121,12 @@ def benh_bucket(block):
     return 'context'
 
 
+def tinh_huong_goc(block):
+    paragraph = body_text(block)[0]
+    first_quote = re.match(r'^"[^"]+"', paragraph)
+    return first_quote[0] if first_quote else paragraph
+
+
 def disease(blocks, ma):
     groups = defaultdict(list)
     for block in blocks:
@@ -129,7 +135,7 @@ def disease(blocks, ma):
     if groups['customer']:
         first = groups['customer'][0]
         if body_text(first):
-            opening = dict(kieu='tinh-huong', tieu_de='Tình huống', tin_khach=body_text(first)[0],
+            opening = dict(kieu='tinh-huong', tieu_de='Tình huống', tin_khach=tinh_huong_goc(first),
                            trich_tu=first['goc'])
             if first.get('cho_duyet'):
                 opening['cho_duyet'] = True
