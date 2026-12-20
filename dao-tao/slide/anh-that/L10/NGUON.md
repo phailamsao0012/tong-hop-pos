@@ -1,0 +1,2 @@
+- `L10-1.jpg` · Dingar · Public domain (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Pig_with_Porcine_reproductive_and_respiratory_syndrome_%28PRRS%29.jpg)
+- `L10-2.jpg` · Yaraazz · CC BY-SA 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Cerdo_con_PRRS.jpg) · [Giấy phép](https://creativecommons.org/licenses/by-sa/4.0)
