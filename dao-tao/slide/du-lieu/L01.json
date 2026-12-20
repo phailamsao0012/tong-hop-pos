@@ -345,15 +345,15 @@
     },
     {
       "kieu": "bam-hinh",
-      "de": "Bấm 3 vị trí trên con lợn nơi thấy dấu hiệu Mycos mạn tính.",
+      "de": "Bấm 2 vị trí trên con lợn nơi thấy dấu hiệu Mycos mạn tính.",
       "slide_lien_quan": 5,
-      "giai_thich": "Rìa tai, da, niêm mạc mắt.",
+      "giai_thich": "Thể mạn: da nhợt, rìa tai hoại tử khô. Niêm mạc mắt nhợt rồi vàng là dấu hiệu thể cấp.",
       "con": "lon",
       "dap_an": [
         "tai",
-        "da",
-        "mat"
-      ]
+        "da"
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "tinh-huong",
