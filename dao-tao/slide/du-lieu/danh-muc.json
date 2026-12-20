@@ -105,6 +105,11 @@
     "phut": 10
   },
   {
+    "ma": "K02",
+    "ten": "Stress nhiệt, mất nước, điện giải",
+    "phut": 10
+  },
+  {
     "ma": "G01",
     "ten": "Hen khẹc, CRD",
     "phut": 10
