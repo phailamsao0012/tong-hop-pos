@@ -89,3 +89,8 @@
 
 - Đã cập nhật G07 G08 G09 G10 G11 G12.
 - PASS 6 bài, 162 lượt slide 1280/1440 px, 5 bài đủ 5 câu kiểm 3/5 và 4/5, 0 ca liều, 0 lỗi console/mạng ngoài
+
+## Đợt 2 · Lô 6
+
+- Đã cập nhật K01 K02 K03 K04.
+- PASS 4 bài, 90 lượt slide 1280/1440 px, 4 bài đủ 5 câu kiểm 3/5 và 4/5, 0 ca liều, 0 lỗi console/mạng ngoài
