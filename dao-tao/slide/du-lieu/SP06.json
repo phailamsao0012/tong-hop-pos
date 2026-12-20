@@ -1,0 +1,204 @@
+{
+  "ma": "SP06",
+  "ten": "MONOCOX",
+  "loai": "san-pham",
+  "nhom_mau": "san-pham",
+  "phut": 6,
+  "nguon_bai": "san-pham.md",
+  "tinh_lieu_nhan": {
+    "nhan": "Gia cầm, thỏ: 2,5 g/10 kg thể trọng (2,5 g/2 lít nước hoặc 2,5 g/kg thức ăn). Lợn, trâu, bò, dê, cừu: 5 g/10 kg thể trọng (5 g/1 lít nước hoặc 10 g/kg thức ăn). Liên tục 3–5 ngày",
+    "nhom": [
+      {
+        "ten": "Gia cầm, thỏ",
+        "kg_min": 10,
+        "kg_max": 10,
+        "luong": 2.5,
+        "don_vi": "g"
+      },
+      {
+        "ten": "Lợn, trâu, bò, dê, cừu",
+        "kg_min": 10,
+        "kg_max": 10,
+        "luong": 5,
+        "don_vi": "g"
+      }
+    ]
+  },
+  "slide": [
+    {
+      "kieu": "anh-san-pham-thieu",
+      "tieu_de": "Ảnh sản phẩm"
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Quy cách",
+          "Hộp 500 g, 5 gói 100 g; \"kháng khuẩn phối hợp\""
+        ],
+        [
+          "Thành phần",
+          "Sulfadimethoxine sodium 100 mg, Trimethoprim 20 mg (nhãn ghi \"mỗi gói có chứa\")"
+        ],
+        [
+          "Công dụng",
+          "Trị nhiễm khuẩn đường hô hấp, tiêu hoá, tiết niệu, CRD ghép E. coli, Coryza (sưng đầu phù mặt), E. coli, Salmonella, cầu trùng và nhiễm khuẩn khác trên trâu, bò, dê, cừu, lợn, gia cầm, thỏ"
+        ],
+        [
+          "Liều",
+          "Gia cầm, thỏ: 2,5 g/10 kg thể trọng (2,5 g/2 lít nước hoặc 2,5 g/kg thức ăn). Lợn, trâu, bò, dê, cừu: 5 g/10 kg thể trọng (5 g/1 lít nước hoặc 10 g/kg thức ăn). Liên tục 3–5 ngày"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "tinh-lieu-nhan",
+      "tieu_de": "Máy tính theo tỷ lệ nhãn"
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hoạt chất làm gì [Kiến thức chung]",
+      "dong": [
+        "sulfadimethoxine (nhóm sulfamid) phối hợp trimethoprim theo tỷ lệ 5:1, chặn hai bước liên tiếp trong quá trình vi khuẩn tạo acid folic nên tác dụng hiệp đồng. Sulfamid còn có tác dụng với cầu trùng và ký sinh trùng đường máu ở gà (tab Bệnh dòng 10 nhắc \"thuốc có thành phần Sulfamono mới trị được\" ký sinh trùng đường máu, đầu đen)."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Đổi liều ra gam",
+      "dong": [
+        "1.000 gà × 1 kg (2,5 g/10 kg) = 250 g/ngày; 20 heo × 30 kg (5 g/10 kg) = 300 g/ngày."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Lưu ý khi tư vấn [Kiến thức chung, chờ sếp duyệt]",
+      "dong": [
+        "cho uống đủ nước khi dùng sulfamid; không dùng kéo dài quá số ngày nhãn ghi; thận trọng với gà đẻ."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dùng trong bài bệnh",
+      "dong": [
+        "L02, L04; G02, G03, G05, G08, G09."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Chờ sếp chốt",
+      "dong": [
+        "\"mỗi gói có chứa 100 mg\" (nghi là mỗi g); chưa có thời gian ngưng thuốc, chống chỉ định; tab Bệnh dòng 10 gọi \"Sunfamono\" (sulfamonomethoxine) khác hoạt chất trên nhãn (sulfadimethoxine)."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "L02",
+          "ten": "Tiêu chảy do E. coli ở heo con",
+          "vai": "T"
+        },
+        {
+          "ma": "L03",
+          "ten": "Bệnh sưng phù đầu",
+          "vai": "T"
+        },
+        {
+          "ma": "L04",
+          "ten": "Phó thương hàn",
+          "vai": "T"
+        },
+        {
+          "ma": "G03",
+          "ten": "E. coli kéo màng",
+          "vai": "T"
+        },
+        {
+          "ma": "G07",
+          "ten": "Bạch lỵ, thương hàn gà",
+          "vai": "T"
+        },
+        {
+          "ma": "G05",
+          "ten": "Coryza, sưng phù đầu",
+          "vai": "T"
+        },
+        {
+          "ma": "G08",
+          "ten": "Cầu trùng",
+          "vai": "T"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "MONOCOX thuộc nhóm nào?",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an_chu": "Sulfamid phối hợp trimethoprim.",
+      "giai_thich": "Sulfamid phối hợp trimethoprim."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Công dụng có trên nhãn?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "E. coli, Salmonella, Coryza, cầu trùng.",
+      "giai_thich": "E. coli, Salmonella, Coryza, cầu trùng."
+    },
+    {
+      "kieu": "tinh-lieu",
+      "de": "2.000 gà × 1,5 kg. Mỗi ngày?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "750 g.",
+      "giai_thich": "750 g."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Dùng liên tục bao lâu?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "3–5 ngày.",
+      "giai_thich": "3–5 ngày."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách hỏi ngưng thuốc MONOCOX bao lâu trước khi bán. Trả lời?",
+      "slide_lien_quan": 8,
+      "cho_duyet": false,
+      "dap_an_chu": "Tài liệu công ty chưa ghi, em hỏi bác sĩ thú y rồi báo lại",
+      "giai_thich": "Tài liệu công ty chưa ghi, em hỏi bác sĩ thú y rồi báo lại, không tự đoán."
+    }
+  ]
+}

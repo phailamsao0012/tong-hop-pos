@@ -203,5 +203,10 @@
     "ma": "SP05",
     "ten": "OXYTETRA 50",
     "phut": 6
+  },
+  {
+    "ma": "SP06",
+    "ten": "MONOCOX",
+    "phut": 6
   }
 ]
