@@ -7,102 +7,185 @@
   "nguon_bai": "nen-N1-N4-va-K01-K04.md",
   "slide": [
     {
-      "kieu": "noi-dung",
+      "kieu": "cac-phan",
       "tieu_de": "Vì sao học bài này",
-      "dong": [
-        "để không bán kháng sinh cho bệnh mà kháng sinh không chữa được."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Vì sao học bài này",
+          "dong": [
+            "để không bán kháng sinh cho bệnh mà kháng sinh không chữa được."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ]
     },
     {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Bảng phân biệt [Kiến thức chung]",
-      "cot": [
-        "Nhóm",
-        "Là gì",
-        "Ví dụ trong khoá học",
-        "Thuốc tác động",
-        "Sản phẩm công ty"
+      "kieu": "cac-phan",
+      "tieu_de": "Bảng phân biệt",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Bảng phân biệt",
+          "cot": [
+            "Nhóm",
+            "Là gì",
+            "Ví dụ trong khoá học",
+            "Thuốc tác động",
+            "Sản phẩm công ty"
+          ],
+          "dong": [
+            [
+              "Vi khuẩn",
+              "Sinh vật một tế bào, tự sinh sản",
+              "E. coli, Salmonella, Pasteurella, liên cầu, Mycoplasma",
+              "Kháng sinh",
+              "GENTADOX, GENTADOX MAX, FLODOXY, DOXY TYLO, OXYTETRA 50, MONOCOX"
+            ],
+            [
+              "Virus",
+              "Nhỏ hơn rất nhiều, phải sống trong tế bào vật chủ",
+              "Dịch tả lợn Châu Phi, tai xanh, lở mồm long móng, Newcastle, Gumboro, cúm gia cầm",
+              "Không có thuốc chữa; phòng bằng vắc xin, sát trùng, đề kháng",
+              "BENCID 100 (môi trường), GLUCAN IMMUNO, GLUCO K C (hỗ trợ)"
+            ],
+            [
+              "Ký sinh trùng",
+              "Sống bám: đơn bào, giun, ghẻ",
+              "Cầu trùng, ký sinh trùng đường máu, đầu đen, giun, ghẻ",
+              "Thuốc cầu trùng, sulfamid, thuốc xổ giun, thuốc ghẻ",
+              "MONOCOX (nhãn ghi cầu trùng)"
+            ],
+            [
+              "Nấm mốc và độc tố",
+              "Mốc mọc trên cám, ngô; chất độc mốc tiết ra",
+              "Bài K01",
+              "Bỏ cám mốc; giải độc, hỗ trợ gan thận",
+              "BOGARU, DETOX POWER"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
       ],
-      "dong": [
-        [
-          "Vi khuẩn",
-          "Sinh vật một tế bào, tự sinh sản",
-          "E. coli, Salmonella, Pasteurella, liên cầu, Mycoplasma",
-          "Kháng sinh",
-          "GENTADOX, GENTADOX MAX, FLODOXY, DOXY TYLO, OXYTETRA 50, MONOCOX"
-        ],
-        [
-          "Virus",
-          "Nhỏ hơn rất nhiều, phải sống trong tế bào vật chủ",
-          "Dịch tả lợn Châu Phi, tai xanh, lở mồm long móng, Newcastle, Gumboro, cúm gia cầm",
-          "Không có thuốc chữa; phòng bằng vắc xin, sát trùng, đề kháng",
-          "BENCID 100 (môi trường), GLUCAN IMMUNO, GLUCO K C (hỗ trợ)"
-        ],
-        [
-          "Ký sinh trùng",
-          "Sống bám: đơn bào, giun, ghẻ",
-          "Cầu trùng, ký sinh trùng đường máu, đầu đen, giun, ghẻ",
-          "Thuốc cầu trùng, sulfamid, thuốc xổ giun, thuốc ghẻ",
-          "MONOCOX (nhãn ghi cầu trùng)"
-        ],
-        [
-          "Nấm mốc và độc tố",
-          "Mốc mọc trên cám, ngô; chất độc mốc tiết ra",
-          "Bài K01",
-          "Bỏ cám mốc; giải độc, hỗ trợ gan thận",
-          "BOGARU, DETOX POWER"
-        ]
+      "nguon": [
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "cac-phan",
       "tieu_de": "Vì sao kháng sinh không trị virus",
-      "dong": [
-        "kháng sinh đánh vào những bộ phận chỉ vi khuẩn có (vách tế bào, bộ máy tạo đạm riêng). Virus không có các bộ phận đó, nó mượn tế bào của con vật để nhân lên, nên kháng sinh không có gì để đánh. [Kiến thức chung]"
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Vì sao kháng sinh không trị virus",
+          "dong": [
+            "kháng sinh đánh vào những bộ phận chỉ vi khuẩn có (vách tế bào, bộ máy tạo đạm riêng). Virus không có các bộ phận đó, nó mượn tế bào của con vật để nhân lên, nên kháng sinh không có gì để đánh."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "cac-phan",
       "tieu_de": "Vậy vì sao bệnh virus vẫn thấy dùng kháng sinh",
-      "dong": [
-        "để chống vi khuẩn kế phát nhân lúc con vật yếu. Đây là quyết định của bác sĩ thú y. Sheet cũng ghi rõ với bệnh virus ở lợn: \"không có thuốc chữa, chỉ có vắc xin, sát trùng thường xuyên và nâng cao đề kháng\" [Sheet Bệnh, dòng 8, xem bài L10–L14]."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Vậy vì sao bệnh virus vẫn thấy dùng kháng sinh",
+          "dong": [
+            "để chống vi khuẩn kế phát nhân lúc con vật yếu. Đây là quyết định của bác sĩ thú y. Sheet cũng ghi rõ với bệnh virus ở lợn: \"không có thuốc chữa, chỉ có vắc xin, sát trùng thường xuyên và nâng cao đề kháng\"."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Sheet Bệnh, dòng 8, xem bài L10–L14]"
+          ]
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[Sheet Bệnh, dòng 8, xem bài L10–L14]"
+      ]
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Vì sao thuốc không có tác dụng ngay [Sheet Bệnh, dòng 50]",
-      "dong": [
-        "khi con vật có biểu hiện ra ngoài như ho, tiêu chảy, sốt, biếng ăn thì mầm bệnh đã ủ bên trong từ trước, sức đề kháng đã yếu nên thuốc không thể tác động ngay sau 1–2 bữa; cần duy trì liệu trình. Sheet ghi \"5–7 ngày\", nhãn các kháng sinh ghi 3–5 ngày: chờ sếp chốt cách nói với khách."
+      "kieu": "cac-phan",
+      "tieu_de": "Vì sao thuốc không có tác dụng ngay",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Vì sao thuốc không có tác dụng ngay",
+          "dong": [
+            "khi con vật có biểu hiện ra ngoài như ho, tiêu chảy, sốt, biếng ăn thì mầm bệnh đã ủ bên trong từ trước, sức đề kháng đã yếu nên thuốc không thể tác động ngay sau 1–2 bữa; cần duy trì liệu trình. Sheet ghi \"5–7 ngày\", nhãn các kháng sinh ghi 3–5 ngày: chờ sếp chốt cách nói với khách."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5,
+          "nguon": [
+            "[Sheet Bệnh, dòng 50]"
+          ]
+        }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[Sheet Bệnh, dòng 50]"
+      ],
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Kháng kháng sinh [Kiến thức chung]",
-      "dong": [
-        "dùng thiếu liều, bỏ dở giữa chừng, dùng tràn lan để phòng thì vi khuẩn lờn thuốc, lần sau dùng không ăn. Vì vậy luôn tư vấn đủ liều, đủ ngày theo nhãn."
+      "kieu": "cac-phan",
+      "tieu_de": "Kháng kháng sinh",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Kháng kháng sinh",
+          "dong": [
+            "dùng thiếu liều, bỏ dở giữa chừng, dùng tràn lan để phòng thì vi khuẩn lờn thuốc, lần sau dùng không ăn. Vì vậy luôn tư vấn đủ liều, đủ ngày theo nhãn."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 7
+        }
+      ]
     }
   ],
   "cau_hoi": [
@@ -148,5 +231,6 @@
       "dap_an_chu": "Vì vi khuẩn còn sót sẽ lờn thuốc và bệnh quay lại.",
       "giai_thich": "Vì vi khuẩn còn sót sẽ lờn thuốc và bệnh quay lại."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
