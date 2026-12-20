@@ -28,112 +28,226 @@
   "slide": [
     {
       "kieu": "xem-san-pham",
-      "tieu_de": "Ảnh sản phẩm",
-      "dong": []
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Thẻ nhãn",
-      "cot": [
-        "Mục",
-        "Nội dung"
-      ],
-      "dong": [
-        [
-          "Quy cách",
-          "Gói 1 kg, bột"
-        ],
-        [
-          "Chỉ tiêu",
-          "Vitamin A 14.000 UI/kg; D3 14.000 UI/kg; E 2.000 mg/kg; C 10 mg/kg; B1 50 mg/kg; P 180–300 mg/kg; Ca 500–2.000 mg/kg. Nguyên liệu có dicalcium phosphate, kẽm gluconate, MgSO4, CuSO4, FeSO4"
-        ],
-        [
-          "Công dụng",
-          "Chống yếu chân, bại liệt; kích thích tiết sữa, lên giống; tăng sản lượng trứng, vỏ trứng dày; tăng sản lượng sữa ở bò, lợn nái; trơn lông, hồng da"
-        ],
-        [
-          "Liều",
-          "Pha nước 1 g/2 lít. Gia súc: 100 g/100–250 kg thức ăn. Gia cầm: 100 g/50–100 kg thức ăn"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Thẻ nhãn",
-      "cot": [
-        "Mục",
-        "Nội dung"
-      ],
-      "dong": [
-        [
-          "Khác",
-          "TCCS 11:2025/HN; không kháng sinh, hormon"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào tư vấn",
-      "dong": [
-        "nái trước và sau đẻ; heo choai lớn nhanh yếu chân; gà đẻ vỏ trứng mỏng, trứng non; gà con yếu chân."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Dùng trong bài",
-      "dong": [
-        "L09 (phân biệt yếu chân do thiếu khoáng với viêm khớp), L15, L16; K03."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Chờ sếp chốt [Kiến thức chung]",
-      "dong": [
-        "hàm lượng Ca 500–2.000 mg/kg và P 180–300 mg/kg là rất thấp so với nhu cầu (cám heo cần khoảng 6–9 g Ca mỗi kg); cần sếp xác nhận con số trên nhãn và cách nói với khách cho đúng mức."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "tieu_de": "Ảnh và quy cách",
+      "khoi": [
         {
-          "ma": "L16",
-          "ten": "Viêm vú, viêm tử cung, mất sữa sau đẻ (MMA)",
-          "vai": "H"
+          "kieu": "xem-san-pham",
+          "tieu_de": "Ảnh sản phẩm",
+          "dong": [],
+          "goc": 1
         },
         {
-          "ma": "K03",
-          "ten": "Còi cọc, chậm lớn, lợn cắn nhau: dinh dưỡng và chuồng trại",
-          "vai": null
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Quy cách",
+              "Gói 1 kg, bột"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Thành phần",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Chỉ tiêu",
+              "Vitamin A 14.000 UI/kg; D3 14.000 UI/kg; E 2.000 mg/kg; C 10 mg/kg; B1 50 mg/kg; P 180–300 mg/kg; Ca 500–2.000 mg/kg. Nguyên liệu có dicalcium phosphate, kẽm gluconate, MgSO4, CuSO4, FeSO4"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Dùng cho",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Công dụng",
+              "Chống yếu chân, bại liệt; kích thích tiết sữa, lên giống; tăng sản lượng trứng, vỏ trứng dày; tăng sản lượng sữa ở bò, lợn nái; trơn lông, hồng da"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            2
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào tư vấn",
+          "dong": [
+            "nái trước và sau đẻ; heo choai lớn nhanh yếu chân; gà đẻ vỏ trứng mỏng, trứng non; gà con yếu chân."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ]
+    },
+    {
+      "kieu": "bang-lieu",
+      "tieu_de": "Liều theo nhãn",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Liều",
+              "Pha nước 1 g/2 lít. Gia súc: 100 g/100–250 kg thức ăn. Gia cầm: 100 g/50–100 kg thức ăn"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "An toàn và lưu ý",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Khác",
+              "TCCS 11:2025/HN; không kháng sinh, hormon"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "hang": [
+            0
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Chờ sếp chốt",
+          "dong": [
+            "hàm lượng Ca 500–2.000 mg/kg và P 180–300 mg/kg là rất thấp so với nhu cầu (cám heo cần khoảng 6–9 g Ca mỗi kg); cần sếp xác nhận con số trên nhãn và cách nói với khách cho đúng mức."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Liên kết bài học",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dùng trong bài",
+          "dong": [
+            "L09 (phân biệt yếu chân do thiếu khoáng với viêm khớp), L15, L16; K03."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "L16",
+              "ten": "Viêm vú, viêm tử cung, mất sữa sau đẻ (MMA)",
+              "vai": "H"
+            },
+            {
+              "ma": "K03",
+              "ten": "Còi cọc, chậm lớn, lợn cắn nhau: dinh dưỡng và chuồng trại",
+              "vai": null
+            }
+          ],
+          "goc": 7
         }
       ]
     },
     {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 8
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "Liều trộn cho gia cầm?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "100 g/50–100 kg thức ăn.",
       "giai_thich": "100 g/50–100 kg thức ăn."
@@ -141,7 +255,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Đối tượng nên tư vấn?",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 3,
       "cho_duyet": false,
       "dap_an_chu": "Nái quanh đẻ, gà đẻ vỏ trứng mỏng, heo yếu chân.",
       "giai_thich": "Nái quanh đẻ, gà đẻ vỏ trứng mỏng, heo yếu chân."
@@ -166,7 +280,7 @@
     {
       "kieu": "dung-sai",
       "de": "Cần ngưng trước giết mổ.",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 3,
       "cho_duyet": false,
       "dap_an": [
         1
@@ -176,10 +290,11 @@
     {
       "kieu": "tinh-lieu",
       "de": "Gà ăn 200 kg cám/ngày.",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "200–400 g.",
       "giai_thich": "200–400 g."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
