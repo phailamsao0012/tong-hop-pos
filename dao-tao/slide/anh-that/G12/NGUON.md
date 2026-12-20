@@ -1,0 +1,3 @@
+- `G12-29.jpg` · ErikBeyersdorf · CC BY-SA 3.0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Bird_suffering_Newcastle_Disease.jpg) · [Giấy phép](https://creativecommons.org/licenses/by-sa/3.0)
+- `G12-30.jpg` · Siyabulela Manuel Wase · CC BY-SA 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Newcastle_disease_in_poultry.jpeg) · [Giấy phép](https://creativecommons.org/licenses/by-sa/4.0)
+- `G12-31.jpg` · Dr. Peter Hooper, CSIRO · CC BY 3.0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_323_Chicken_Conjunctiva_Infected_with_Newcastle_Virus.jpg) · [Giấy phép](https://creativecommons.org/licenses/by/3.0)
