@@ -1,0 +1,68 @@
+:root {
+  color-scheme: light;
+  --ink: #172c22;
+  --muted: #4c6556;
+  --paper: #f5f7f1;
+  --card: #fff;
+  --green: #186932;
+  --lime: #7dbe34;
+  --line: #d7e2d6;
+  --accent: #2c7250;
+  --danger: #a32332;
+  --good: #1f6c37;
+  font-family: system-ui, sans-serif;
+  font-size: 100%;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.55; }
+button, input, select { font: inherit; }
+a { color: var(--green); text-underline-offset: 0.2em; }
+:focus-visible { outline: 3px solid #2266ad; outline-offset: 4px; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .48; }
+img, svg, model-viewer { max-width: 100%; }
+h1, h2, h3, p { margin: 0; overflow-wrap: anywhere; }
+h1, h2, h3 { line-height: 1.18; }
+h1 { font-size: clamp(2rem, 4.6vw, 3.5rem); letter-spacing: -.045em; }
+h2 { font-size: clamp(1.55rem, 3vw, 2.35rem); letter-spacing: -.035em; }
+h3 { font-size: 1.15rem; }
+.shell { max-width: 66rem; padding-inline: clamp(1rem, 4vw, 3rem); margin-inline: auto; }
+.masthead { background: #163528; color: white; }
+.masthead-inner { min-height: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: .65rem 1rem; }
+.brand { display: inline-flex; align-items: center; gap: .65rem; font-weight: 750; text-decoration: none; color: white; }
+.brand-mark { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex: none; border-radius: .65rem; color: #132e20; background: var(--lime); font-weight: 900; }
+.quiet-link { color: #edf7eb; text-underline-offset: .3em; }
+.lesson { padding-block: clamp(1.4rem, 4vw, 3.25rem); touch-action: pan-y pinch-zoom; }
+.lesson-heading { display: grid; gap: .45rem; margin-block-end: 1.25rem; }
+.category { color: var(--accent); font-weight: 650; }
+.progress-line { display: flex; align-items: center; gap: .85rem; margin-block-end: 1.25rem; }
+progress { flex: 1; min-width: 0; height: .6rem; appearance: none; border: 0; border-radius: 1rem; background: #dce7d9; color: var(--green); }
+progress::-webkit-progress-bar { border-radius: 1rem; background: #dce7d9; }
+progress::-webkit-progress-value { border-radius: 1rem; background: var(--green); }
+progress::-moz-progress-bar { border-radius: 1rem; background: var(--green); }
+.count { font-variant-numeric: tabular-nums; font-weight: 650; white-space: nowrap; color: var(--muted); }
+.slide-card { min-height: 16rem; padding: clamp(1.15rem, 6vw, 3.1rem); border: 1px solid var(--line); border-radius: 1.5rem; background: var(--card); box-shadow: 0 .6rem 2.25rem #223c2510; }
+.slide-card h2 { margin-block-end: 1rem; }
+.slide-body { display: grid; justify-items: start; gap: 1rem; min-width: 0; }
+.copy { max-width: 67ch; font-size: 1.08rem; }
+.review { display: inline-block; padding: .22rem .65rem; border: 1px solid #e2bb45; border-radius: .5rem; background: #fff3c4; color: #594000; font-weight: 700; }
+.lesson-controls { display: flex; justify-content: space-between; gap: .6rem; margin-block-start: 1.25rem; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1rem; border-radius: .65rem; border: 1px solid transparent; font-weight: 650; text-align: center; text-decoration: none; }
+.primary { color: white; background: var(--green); }
+.secondary { color: var(--ink); background: var(--card); border-color: var(--line); }
+.inline-link { font-weight: 650; }
+.data-table { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid var(--line); }
+.data-table th, .data-table td { padding: .7rem .8rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.data-table thead, .data-table tbody th { background: #edf3eb; }
+[data-nhom="mau"] { --accent: #873d56; }
+[data-nhom="tieu-hoa"] { --accent: #765014; }
+[data-nhom="ho-hap"] { --accent: #28638b; }
+[data-nhom="virus"] { --accent: #664389; }
+[data-nhom="da"] { --accent: #89482d; }
+@media (max-width: 39rem) {
+  .data-table th, .data-table td { padding: .55rem .45rem; }
+  .slide-card { border-radius: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
+}

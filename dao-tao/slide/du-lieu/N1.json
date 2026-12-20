@@ -1,0 +1,196 @@
+{
+  "ma": "N1",
+  "loai": "nen",
+  "ten": "Con vật khoẻ trông thế nào",
+  "phut": 8,
+  "nhom_mau": "nen",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Vì sao học bài này",
+      "dong": [
+        "khách thường chỉ nói \"nó cứ làm sao ấy\". Biết con khoẻ trông thế nào thì mới hỏi ra được chỗ bất thường."
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "bang-quan-sat",
+      "tieu_de": "Ăn",
+      "cho_duyet": true,
+      "cot": [
+        "Con vật",
+        "Khoẻ",
+        "Có vấn đề"
+      ],
+      "dong": [
+        [
+          "Lợn",
+          "Tranh ăn, hết cữ",
+          "Bỏ cữ, ăn ít, đứng xa máng"
+        ],
+        [
+          "Gà",
+          "Mổ liên tục, diều căng buổi chiều",
+          "Diều lép, đứng ủ, không ra máng"
+        ]
+      ]
+    },
+    {
+      "kieu": "bang-quan-sat",
+      "tieu_de": "Uống",
+      "cho_duyet": true,
+      "cot": [
+        "Con vật",
+        "Khoẻ",
+        "Có vấn đề"
+      ],
+      "dong": [
+        [
+          "Lợn",
+          "Đều",
+          "Uống rất nhiều (sốt, tiêu chảy) hoặc bỏ uống"
+        ],
+        [
+          "Gà",
+          "Khoảng gấp đôi lượng cám",
+          "Tụ quanh máng uống (nóng, sốt, cầu trùng)"
+        ]
+      ]
+    },
+    {
+      "kieu": "bang-quan-sat",
+      "tieu_de": "Phân",
+      "cho_duyet": true,
+      "cot": [
+        "Con vật",
+        "Khoẻ",
+        "Có vấn đề"
+      ],
+      "dong": [
+        [
+          "Lợn",
+          "Thành khuôn, mềm",
+          "Lỏng, trắng, vàng, lẫn máu; hoặc táo viên đen"
+        ],
+        [
+          "Gà",
+          "Thành khuôn, có chóp trắng",
+          "Xanh, trắng loãng, sáp, lẫn máu, vàng lưu huỳnh"
+        ]
+      ]
+    },
+    {
+      "kieu": "bang-quan-sat",
+      "tieu_de": "Thở",
+      "cho_duyet": true,
+      "cot": [
+        "Con vật",
+        "Khoẻ",
+        "Có vấn đề"
+      ],
+      "dong": [
+        [
+          "Lợn",
+          "Êm, không thấy bụng giật",
+          "Thở thể bụng, ngồi như chó, ho"
+        ],
+        [
+          "Gà",
+          "Mỏ khép, không tiếng",
+          "Há mỏ, khẹc, rướn cổ ngáp"
+        ]
+      ]
+    },
+    {
+      "kieu": "bang-quan-sat",
+      "tieu_de": "Da, lông, mào",
+      "cho_duyet": true,
+      "cot": [
+        "Con vật",
+        "Khoẻ",
+        "Có vấn đề"
+      ],
+      "dong": [
+        [
+          "Lợn",
+          "Da hồng, lông mượt",
+          "Da nhợt, vàng, đỏ, tím; lông xù"
+        ],
+        [
+          "Gà",
+          "Mào đỏ tươi, lông ôm sát",
+          "Mào nhợt hoặc tím; xù lông, sã cánh"
+        ]
+      ]
+    },
+    {
+      "kieu": "bang-quan-sat",
+      "tieu_de": "Dáng",
+      "cho_duyet": true,
+      "cot": [
+        "Con vật",
+        "Khoẻ",
+        "Có vấn đề"
+      ],
+      "dong": [
+        [
+          "Lợn",
+          "Nhanh nhẹn, đuôi cong",
+          "Nằm chồng đống, lười đứng, đi khập khiễng"
+        ],
+        [
+          "Gà",
+          "Chạy nhảy, phản ứng nhanh",
+          "Tụm đống, rúc đầu, vẹo cổ, liệt chân"
+        ]
+      ]
+    },
+    {
+      "kieu": "bang-quan-sat",
+      "tieu_de": "Thân nhiệt",
+      "cho_duyet": true,
+      "cot": [
+        "Con vật",
+        "Khoẻ",
+        "Có vấn đề"
+      ],
+      "dong": [
+        [
+          "Lợn",
+          "Khoảng 38,5–39,5 °C; từ 40 °C là sốt",
+          ""
+        ],
+        [
+          "Gà",
+          "Khoảng 40,6–41,7 °C",
+          ""
+        ]
+      ]
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Ba điều nhân viên cần nhớ · 1",
+      "dong": [
+        "Hỏi theo thứ tự ăn, uống, phân, thở, da lông, dáng đi, không hỏi \"nó bị bệnh gì\"."
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Ba điều nhân viên cần nhớ · 2",
+      "dong": [
+        "Xin ảnh hoặc video phân, dáng thở, da. Tab Bệnh dòng 43 cũng dạy: \"gửi video em xem em mới đoán được bệnh\"."
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Ba điều nhân viên cần nhớ · 3",
+      "dong": [
+        "Một con bất thường và cả đàn bất thường là hai chuyện khác nhau. Luôn hỏi bao nhiêu con bị trên tổng đàn."
+      ],
+      "cho_duyet": true
+    }
+  ],
+  "cau_hoi": []
+}
