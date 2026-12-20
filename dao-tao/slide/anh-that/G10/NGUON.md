@@ -1,0 +1,1 @@
+- `G10-25.jpg` · Commons không ghi tên tác giả · Public domain (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Histomoniasis.jpg)

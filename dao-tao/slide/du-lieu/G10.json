@@ -1,0 +1,210 @@
+{
+  "ma": "G10",
+  "ten": "Đầu đen",
+  "loai": "ga",
+  "nhom_mau": "ho-hap",
+  "phut": 10,
+  "nguon_bai": "benh-ga-G01-G12.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên thường gọi",
+      "dong": [
+        "đầu đen, kén ruột, viêm gan ruột truyền nhiễm, phân vàng lưu huỳnh."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên quốc tế",
+      "dong": [
+        "Histomonosis (Histomoniasis); Blackhead disease."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tác nhân",
+      "dong": [
+        "đơn bào Histomonas meleagridis, lây qua trứng giun kim (Heterakis gallinarum) và giun đất. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Lứa tuổi hay gặp",
+      "dong": [
+        "gà thả vườn 3 tuần đến 4 tháng tuổi; nền đất nuôi lâu năm. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Dấu hiệu khách hay mô tả",
+      "con": "ga",
+      "vung": [
+        {
+          "ma": "da",
+          "the": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"gà ỉa phân vàng như lưu huỳnh\"; \"da đầu, mào thâm đen, rúc đầu vào cánh\"; câu ở [Sheet Bệnh, dòng 10]."
+        },
+        {
+          "ma": "tieu-hoa",
+          "the": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"gà ỉa phân vàng như lưu huỳnh\"; \"da đầu, mào thâm đen, rúc đầu vào cánh\"; câu ở [Sheet Bệnh, dòng 10]."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"gà ỉa phân vàng như lưu huỳnh\"; \"da đầu, mào thâm đen, rúc đầu vào cánh\"; câu ở [Sheet Bệnh, dòng 10]."
+        }
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
+      "con": "ga",
+      "vung": [
+        {
+          "ma": "tieu-hoa",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Phân vàng lưu huỳnh, loãng, có bọt."
+        },
+        {
+          "ma": "da",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Da mặt, mào thâm tím đến đen (không phải con nào cũng có)."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Sốt rất cao nhưng rét run, rúc đầu vào cánh, tìm chỗ nắng. Phân vàng lưu huỳnh, loãng, có bọt. Da mặt, mào thâm tím đến đen (không phải con nào cũng có). Gầy nhanh, chết rải rác kéo dài, chết nhiều về đêm."
+        }
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Bệnh tích [Kiến thức chung]",
+      "dong": [
+        "gan sưng, có ổ hoại tử lõm hình hoa cúc; manh tràng sưng cứng, bên trong có kén bã đậu trắng (vì vậy gọi \"kén ruột\")."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "G10-25.jpg",
+          "dau_hieu": "Gan hoại tử hình hoa cúc",
+          "nguon": "Commons không ghi tên tác giả · https://commons.wikimedia.org/wiki/File:Histomoniasis.jpg",
+          "giay_phep": "Public domain",
+          "duyet": false,
+          "benh_tich": true
+        }
+      ]
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dễ nhầm với",
+      "dong": [
+        "cầu trùng manh tràng (G08); ký sinh trùng đường máu (G09); thương hàn (G07); tụ huyết trùng (G06)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hướng xử lý tư vấn được ngay",
+      "dong": [
+        "[Sheet Bệnh, dòng 10] và [Lịch gà, ngày 35]: phòng và trị bằng thuốc có Sunfamono.",
+        "[Lịch gà] Xổ giun ở 33 ngày tuổi (Vimectin 1%, 2 ngày liên tiếp): cắt đường lây qua giun kim.",
+        "Giữ nền khô, rắc vôi; không nuôi chung gà với gà tây. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "dong": [
+        "như G09. Công ty chưa có sản phẩm đúng hoạt chất và chưa có thuốc xổ giun; BOGARU (H, bệnh làm hỏng gan), BENCID 100 (M)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+      "dong": [
+        "luôn chuyển."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Tên quốc tế bệnh đầu đen?",
+      "slide_lien_quan": 1,
+      "cho_duyet": false,
+      "dap_an_chu": "Histomonosis (Blackhead disease).",
+      "giai_thich": "Histomonosis (Blackhead disease)."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Phân điển hình?",
+      "slide_lien_quan": 1,
+      "cho_duyet": false,
+      "dap_an_chu": "Vàng lưu huỳnh.",
+      "giai_thich": "Vàng lưu huỳnh."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Bệnh tích gan?",
+      "slide_lien_quan": 7,
+      "cho_duyet": false,
+      "dap_an_chu": "Ổ hoại tử lõm hình hoa cúc.",
+      "giai_thich": "Ổ hoại tử lõm hình hoa cúc."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vì sao lịch chăm gà có xổ giun trước ngày phòng đầu đen?",
+      "slide_lien_quan": 9,
+      "cho_duyet": false,
+      "dap_an_chu": "Vì mầm bệnh lây qua trứng giun kim.",
+      "giai_thich": "Vì mầm bệnh lây qua trứng giun kim."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Gà đầu đen thì con nào đầu cũng đen.",
+      "slide_lien_quan": 6,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai."
+    }
+  ]
+}
