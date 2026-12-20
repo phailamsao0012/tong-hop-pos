@@ -1,0 +1,1 @@
+- `G06-18.jpg` · Lucyin · CC BY-SA 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Colera_poyes_parintreces_cresse_gorlete_poye.jpg) · [Giấy phép](https://creativecommons.org/licenses/by-sa/4.0)

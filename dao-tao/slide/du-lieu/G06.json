@@ -1,0 +1,277 @@
+{
+  "ma": "G06",
+  "ten": "Tụ huyết trùng, toi gà",
+  "loai": "ga",
+  "nhom_mau": "ho-hap",
+  "phut": 10,
+  "nguon_bai": "benh-ga-G01-G12.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên thường gọi",
+      "dong": [
+        "tụ huyết trùng gà, toi gà."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên quốc tế",
+      "dong": [
+        "Fowl cholera; Avian pasteurellosis."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tác nhân",
+      "dong": [
+        "Pasteurella multocida. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Lứa tuổi hay gặp",
+      "dong": [
+        "gà từ 1 tháng tuổi trở lên, nhiều nhất ở gà lớn, gà đẻ; hay nổ khi giao mùa, mưa nắng thất thường. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Dấu hiệu khách hay mô tả",
+      "con": "ga",
+      "vung": [
+        {
+          "ma": "da",
+          "the": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"tối còn ăn, sáng ra chết, con béo chết trước\"; \"mào tím, chảy nhớt mồm\"."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"tối còn ăn, sáng ra chết, con béo chết trước\"; \"mào tím, chảy nhớt mồm\"."
+        }
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng chi tiết",
+      "con": "ga",
+      "vung": [
+        {
+          "ma": "mat",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "[Phác đồ gà, dòng tụ huyết trùng] Thường chết đột tử; mũi, mắt, miệng chảy dịch nhầy, mào tím tái; bại liệt chân, la lết."
+        },
+        {
+          "ma": "da",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "[Phác đồ gà, dòng tụ huyết trùng] Thường chết đột tử; mũi, mắt, miệng chảy dịch nhầy, mào tím tái; bại liệt chân, la lết."
+        },
+        {
+          "ma": "ho-hap",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "[Phác đồ gà, dòng tụ huyết trùng] Thường chết đột tử; mũi, mắt, miệng chảy dịch nhầy, mào tím tái; bại liệt chân, la lết."
+        },
+        {
+          "ma": "chan",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "[Phác đồ gà, dòng tụ huyết trùng] Thường chết đột tử; mũi, mắt, miệng chảy dịch nhầy, mào tím tái; bại liệt chân, la lết."
+        },
+        {
+          "ma": "ho-hap",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "Thể cấp: sốt cao, ủ rũ, thở khó, tiêu chảy phân trắng xanh rồi xanh sẫm. [Kiến thức chung]"
+        },
+        {
+          "ma": "tieu-hoa",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "Thể cấp: sốt cao, ủ rũ, thở khó, tiêu chảy phân trắng xanh rồi xanh sẫm. [Kiến thức chung]"
+        },
+        {
+          "ma": "da",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "Thể mãn: tích sưng, khớp sưng, vẹo cổ. [Kiến thức chung]"
+        },
+        {
+          "ma": "chan",
+          "the": "Triệu chứng chi tiết",
+          "mo_ta": "Thể mãn: tích sưng, khớp sưng, vẹo cổ. [Kiến thức chung]"
+        }
+      ],
+      "the": [
+        {
+          "ten": "Triệu chứng chi tiết",
+          "mo_ta": "[Phác đồ gà, dòng tụ huyết trùng] Thường chết đột tử; mũi, mắt, miệng chảy dịch nhầy, mào tím tái; bại liệt chân, la lết. Thể cấp: sốt cao, ủ rũ, thở khó, tiêu chảy phân trắng xanh rồi xanh sẫm. [Kiến thức chung] Thể mãn: tích sưng, khớp sưng, vẹo cổ. [Kiến thức chung]"
+        }
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Bệnh tích [Kiến thức chung]",
+      "dong": [
+        "xuất huyết điểm ở mỡ vành tim, màng bao tim; gan sưng, có nhiều điểm hoại tử trắng li ti như đầu đinh ghim; ruột xuất huyết."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dễ nhầm với",
+      "dong": [
+        "Newcastle, cúm gia cầm (G12, đều chết nhanh, mào tím); thương hàn (G07); ngộ độc."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "G06-18.jpg",
+          "dau_hieu": "Mào, tích sưng (bộ 8 ảnh cùng tác giả)",
+          "nguon": "Lucyin · https://commons.wikimedia.org/wiki/File:Colera_poyes_parintreces_cresse_gorlete_poye.jpg",
+          "giay_phep": "CC BY-SA 4.0",
+          "duyet": false,
+          "benh_tich": false
+        }
+      ]
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hướng xử lý tư vấn được ngay",
+      "dong": [
+        "nhặt xác chết ngay, sát trùng; cách ly; tránh stress, thay đổi thức ăn đột ngột; hỏi lịch vắc xin tụ huyết trùng. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+      "dong": [
+        "Phác đồ B (sheet xếp tụ huyết trùng vào nhóm hô hấp, dùng FLO-DOXY)."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "FLODOXY",
+          "T",
+          "nhãn: \"CRD ghép tụ huyết trùng\"; phác đồ B"
+        ],
+        [
+          "GENTADOX MAX",
+          "T",
+          "nhãn: danh sách vi khuẩn có Pasteurella"
+        ],
+        [
+          "GLUCO K C, BOGARU",
+          "H",
+          "điện giải, giải độc"
+        ],
+        [
+          "BENCID 100",
+          "M",
+          "nhãn nêu tụ huyết trùng trong phần sát trùng"
+        ]
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+      "dong": [
+        "luôn chuyển khi có chết đột ngột, mào tím, vì không phân biệt được bằng lời kể với Newcastle và cúm gia cầm."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "SP03",
+          "ten": "FLODOXY (HN)",
+          "vai": "T"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Tên quốc tế?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "Fowl cholera.",
+      "giai_thich": "Fowl cholera."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Theo tab PHÁC ĐỒ GÀ, dấu hiệu tụ huyết trùng?",
+      "slide_lien_quan": 6,
+      "cho_duyet": true,
+      "dap_an_chu": "Chết đột tử, chảy dịch nhầy, mào tím tái, bại liệt chân.",
+      "giai_thich": "Chết đột tử, chảy dịch nhầy, mào tím tái, bại liệt chân."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Bệnh tích gan đặc trưng?",
+      "slide_lien_quan": 7,
+      "cho_duyet": false,
+      "dap_an_chu": "Điểm hoại tử trắng li ti như đầu đinh ghim.",
+      "giai_thich": "Điểm hoại tử trắng li ti như đầu đinh ghim."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Sheet xếp tụ huyết trùng vào phác đồ nào?",
+      "slide_lien_quan": 10,
+      "cho_duyet": true,
+      "dap_an_chu": "Phác đồ hô hấp, dùng FLO-DOXY.",
+      "giai_thich": "Phác đồ hô hấp, dùng FLO-DOXY."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách báo sáng nay chết 20 con, mào tím. Việc đúng?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Chuyển bác sĩ ngay, dặn nhặt xác, sát trùng, không bán chạy.",
+      "giai_thich": "Chuyển bác sĩ ngay, dặn nhặt xác, sát trùng, không bán chạy."
+    }
+  ]
+}
