@@ -1,0 +1,302 @@
+{
+  "G01": {
+    "tep": "./anh-that/G01/G01-14.jpg",
+    "loai": "anh",
+    "nhom": "ho-hap",
+    "nguon": "(c) Kaden Slone, some rights reserved (CC BY)",
+    "giay_phep": "CC BY 4.0"
+  },
+  "G02": {
+    "tep": "./hinh/ga.svg",
+    "loai": "hinh",
+    "nhom": "ho-hap"
+  },
+  "G03": {
+    "tep": "./anh-that/G03/G03-17.jpg",
+    "loai": "anh",
+    "nhom": "ho-hap",
+    "nguon": "Lucyin",
+    "giay_phep": "CC BY-SA 3.0"
+  },
+  "G04": {
+    "tep": "./hinh/ga.svg",
+    "loai": "hinh",
+    "nhom": "ho-hap"
+  },
+  "G05": {
+    "tep": "./hinh/ga.svg",
+    "loai": "hinh",
+    "nhom": "ho-hap"
+  },
+  "G06": {
+    "tep": "./anh-that/G06/G06-18.jpg",
+    "loai": "anh",
+    "nhom": "ho-hap",
+    "nguon": "Lucyin",
+    "giay_phep": "CC BY-SA 4.0"
+  },
+  "G07": {
+    "tep": "./anh-that/G07/G07-20.jpg",
+    "loai": "anh",
+    "nhom": "ho-hap",
+    "nguon": "Erkinov SHokhbos",
+    "giay_phep": "CC BY-SA 4.0"
+  },
+  "G08": {
+    "tep": "./anh-that/G08/G08-23.jpg",
+    "loai": "anh",
+    "nhom": "ho-hap",
+    "nguon": "Lucyin",
+    "giay_phep": "CC BY-SA 3.0"
+  },
+  "G09": {
+    "tep": "./hinh/ga.svg",
+    "loai": "hinh",
+    "nhom": "ho-hap"
+  },
+  "G10": {
+    "tep": "./hinh/ga.svg",
+    "loai": "hinh",
+    "nhom": "ho-hap"
+  },
+  "G11": {
+    "tep": "./hinh/ga.svg",
+    "loai": "hinh",
+    "nhom": "ho-hap"
+  },
+  "G12": {
+    "tep": "./anh-that/G12/G12-30.jpg",
+    "loai": "anh",
+    "nhom": "ho-hap",
+    "nguon": "Siyabulela Manuel Wase",
+    "giay_phep": "CC BY-SA 4.0"
+  },
+  "K01": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "khong"
+  },
+  "K02": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "khong"
+  },
+  "K03": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "khong"
+  },
+  "K04": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "khong"
+  },
+  "L01": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "mau"
+  },
+  "L02": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "mau"
+  },
+  "L03": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "mau"
+  },
+  "L04": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "mau"
+  },
+  "L05": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "mau"
+  },
+  "L06": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "mau"
+  },
+  "L07": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "mau"
+  },
+  "L08": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "mau"
+  },
+  "L09": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "mau"
+  },
+  "L10": {
+    "tep": "./anh-that/L10/L10-1.jpg",
+    "loai": "anh",
+    "nhom": "mau",
+    "nguon": "Dingar",
+    "giay_phep": "Public domain"
+  },
+  "L11": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "mau"
+  },
+  "L12": {
+    "tep": "./anh-that/L12/L12-3.jpg",
+    "loai": "anh",
+    "nhom": "mau",
+    "nguon": "Unknown author Unknown author",
+    "giay_phep": "Public domain"
+  },
+  "L13": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "mau"
+  },
+  "L14": {
+    "tep": "./anh-that/L14/L14-11.jpg",
+    "loai": "anh",
+    "nhom": "mau",
+    "nguon": "J. A. House and C. A. House",
+    "giay_phep": "Public domain"
+  },
+  "L15": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "mau"
+  },
+  "L16": {
+    "tep": "./anh-that/L16/L16-12.jpg",
+    "loai": "anh",
+    "nhom": "mau",
+    "nguon": "w:zh:User:Dingar",
+    "giay_phep": "Public domain"
+  },
+  "N1": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "nen"
+  },
+  "N2": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "nen"
+  },
+  "N3": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "nen"
+  },
+  "N4": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "nen"
+  },
+  "SP01": {
+    "tep": "../3d/anh-studio/sp01-gentadox-truoc.png",
+    "loai": "studio",
+    "nhom": "san-pham"
+  },
+  "SP02": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "san-pham"
+  },
+  "SP03": {
+    "tep": "../3d/anh-studio/sp03-flodoxy-truoc.png",
+    "loai": "studio",
+    "nhom": "san-pham"
+  },
+  "SP04": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "san-pham"
+  },
+  "SP05": {
+    "tep": "../3d/anh-studio/sp05-oxytetra-50-truoc.png",
+    "loai": "studio",
+    "nhom": "san-pham"
+  },
+  "SP06": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "san-pham"
+  },
+  "SP07": {
+    "tep": "../3d/anh-studio/sp07-bogaru-truoc.png",
+    "loai": "studio",
+    "nhom": "san-pham"
+  },
+  "SP08": {
+    "tep": "../3d/anh-studio/sp08-detox-power-truoc.png",
+    "loai": "studio",
+    "nhom": "san-pham"
+  },
+  "SP09": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "san-pham"
+  },
+  "SP10": {
+    "tep": "../3d/anh-studio/sp10-nutrimax-truoc.png",
+    "loai": "studio",
+    "nhom": "san-pham"
+  },
+  "SP11": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "san-pham"
+  },
+  "SP12": {
+    "tep": "../3d/anh-studio/sp12-bo-dam-dac-truoc.png",
+    "loai": "studio",
+    "nhom": "san-pham"
+  },
+  "SP13": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "san-pham"
+  },
+  "SP14": {
+    "tep": "../3d/anh-studio/sp14-gluco-k-c-truoc.png",
+    "loai": "studio",
+    "nhom": "san-pham"
+  },
+  "SP15": {
+    "tep": "../3d/anh-studio/sp15-canxi-khoang-truoc.png",
+    "loai": "studio",
+    "nhom": "san-pham"
+  },
+  "SP16": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "san-pham"
+  },
+  "SP17": {
+    "tep": "../3d/anh-studio/sp17-allzyme-truoc.png",
+    "loai": "studio",
+    "nhom": "san-pham"
+  },
+  "SP18": {
+    "tep": "../3d/anh-studio/sp18-bencid-100-truoc.png",
+    "loai": "studio",
+    "nhom": "san-pham"
+  },
+  "SP19": {
+    "tep": "./hinh/lon.svg",
+    "loai": "hinh",
+    "nhom": "san-pham"
+  },
+  "SP20": {
+    "tep": "../3d/anh-studio/sp20-good-kill-truoc.png",
+    "loai": "studio",
+    "nhom": "san-pham"
+  }
+}

@@ -282,3 +282,15 @@ textarea { width: 100%; font: inherit; border: 1px solid var(--line); border-rad
 .lesson .slide-copy > .case-note { width: 100%; }
 .names-grid { grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); width: 100%; }
 .names-grid > div { border-inline-start: 3px solid var(--accent); background: var(--paper); padding: .75rem .95rem; }
+
+.course-search { padding: .9rem 1rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--card); }
+.card-image { margin: 0; display: flex; flex-direction: column; }
+.card-image .course-art {
+  background: color-mix(in srgb, var(--accent, #186932) 12%, white);
+  min-height: 8rem; height: clamp(8rem, 11vw, 12rem);
+}
+.card-image[data-kind='hinh'] img { padding: .9rem 1.4rem; }
+.card-image[data-kind='studio'] .course-art { background: white; }
+.card-image[data-kind='studio'] img { padding: .4rem; }
+.card-image[data-kind='anh'] img { object-fit: cover; }
+.card-image > figcaption { position: static; padding: .35rem .75rem; font-size: 1rem; overflow-wrap: anywhere; line-height: 1.25; }

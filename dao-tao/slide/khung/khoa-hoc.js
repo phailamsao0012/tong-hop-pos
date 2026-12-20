@@ -9,11 +9,16 @@ const tiers = [
 ];
 const role = { T: 'Thuốc theo nhãn', H: 'Hỗ trợ hồi phục', M: 'Xử lý môi trường' };
 
-function card(bai) {
+function card(bai, images) {
+  const art = images[bai.ma];
+  const credit = art.loai === 'anh' && node('figcaption', {}, art.nguon + ' · ' + art.giay_phep);
   const status = kho.doc(bai.ma);
   const completed = status.qua_bai === true;
   const action = completed ? 'Xem lại bài' : status.slide > 0 ? 'Học tiếp' : 'Mở bài';
-  return node('article', { class: 'course-card', 'data-bai': bai.ma },
+  return node('article', { class: 'course-card', 'data-bai': bai.ma, 'data-nhom': art.nhom },
+    node('figure', { class: 'card-image', 'data-kind': art.loai },
+      node('div', { class: 'course-art' }, node('img', { src: art.tep, alt: '', loading: 'lazy', decoding: 'async' })),
+      credit),
     node('div', { class: 'course-card-body' },
       node('p', { class: 'card-meta' }, bai.ma, ' · ', bai.phut, ' phút'),
       node('h3', {}, node('a', { href: baiUrl(bai.ma) }, bai.ten)),
@@ -21,10 +26,36 @@ function card(bai) {
       node('a', { class: 'card-action', href: baiUrl(bai.ma), 'aria-label': action + ' ' + bai.ten }, action + ' →')));
 }
 
-function khoiBai(list, prefix, title) {
+function khoiBai(list, prefix, title, images) {
   const group = list.filter(bai => bai.ma.startsWith(prefix));
   return group.length && node('section', { class: 'course-tier' },
-    node('h2', {}, title), node('div', { class: 'course-cards' }, group.map(card)));
+    node('h2', {}, title), node('div', { class: 'course-cards' }, group.map(bai => card(bai, images))));
+}
+
+const folded = value => value.toLocaleLowerCase('vi').normalize('NFD')
+  .replace(/\p{M}/gu, '').replace(/đ/g, 'd').trim();
+
+function courseList(list, images) {
+  const results = node('div', { class: 'course-tiers' });
+  const search = node('input', { type: 'search', placeholder: 'Nhập tên hoặc mã bài' });
+  const filter = node('select', {}, node('option', { value: '' }, 'Tất cả'),
+    tiers.map(([value, title]) => node('option', { value }, title)));
+  const status = node('p', { class: 'card-meta', role: 'status' });
+
+  function refresh() {
+    const query = folded(search.value);
+    const found = list.filter(bai =>
+      bai.ma.startsWith(filter.value) && folded(bai.ma + ' ' + bai.ten).includes(query));
+    results.replaceChildren(...tiers.map(([prefix, title]) => khoiBai(found, prefix, title, images)).filter(Boolean));
+    status.textContent = found.length ? found.length + ' bài học' : 'Không tìm thấy bài học.';
+  }
+
+  search.addEventListener('input', refresh);
+  filter.addEventListener('change', refresh);
+  refresh();
+  return node('div', { class: 'course-tiers' },
+    node('div', { class: 'map-filters course-search' }, node('label', {}, 'Tìm bài học', search),
+      node('label', {}, 'Lọc nhóm bài', filter)), status, results);
 }
 
 function productGroup(ma) {
@@ -78,13 +109,13 @@ function relationships(list, edges) {
 }
 
 try {
-  const responses = await Promise.all(['danh-muc', 'lien-ket'].map(async name => {
+  const responses = await Promise.all(['danh-muc', 'lien-ket', 'anh-dai-dien'].map(async name => {
     const response = await fetch('./du-lieu/' + name + '.json');
     if (!response.ok) throw new Error('Không tải được ' + name);
     return response.json();
   }));
-  const [list, edges] = responses;
-  cards.replaceChildren(...tiers.map(([prefix, title]) => khoiBai(list, prefix, title)).filter(Boolean));
+  const [list, edges, images] = responses;
+  cards.replaceChildren(courseList(list, images));
   const passed = list.filter(bai => kho.doc(bai.ma).qua_bai === true).length;
   progress.replaceChildren(node('strong', {}, passed + '/' + list.length),
     node('span', {}, ' bài đã qua'), node('progress', { max: list.length, value: passed, 'aria-label': 'Số bài đã qua' }));
