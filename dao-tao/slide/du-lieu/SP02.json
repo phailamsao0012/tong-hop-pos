@@ -1,0 +1,226 @@
+{
+  "ma": "SP02",
+  "ten": "GENTADOX MAX",
+  "loai": "san-pham",
+  "nhom_mau": "san-pham",
+  "phut": 6,
+  "nguon_bai": "san-pham.md",
+  "tinh_lieu_nhan": {
+    "nhan": "Bê, dê, cừu: 2 lần/ngày, 1 g/20 kg thể trọng (tương đương 1 g/kg thức ăn hoặc 1 g/2 lít nước). Lợn, gia cầm: 1 g/8–10 kg thể trọng (tương đương 1 g/1–2 kg thức ăn hoặc 1 g/1–2 lít nước). Điều trị 3–5 ngày",
+    "nhom": [
+      {
+        "ten": "Bê, dê, cừu",
+        "kg_min": 20,
+        "kg_max": 20,
+        "luong": 1,
+        "don_vi": "g"
+      },
+      {
+        "ten": "Lợn, gia cầm",
+        "kg_min": 8,
+        "kg_max": 10,
+        "luong": 1,
+        "don_vi": "g"
+      }
+    ]
+  },
+  "slide": [
+    {
+      "kieu": "anh-san-pham-thieu",
+      "tieu_de": "Ảnh sản phẩm"
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Quy cách",
+          "Hộp 500 g"
+        ],
+        [
+          "Thành phần mỗi g",
+          "Gentamicin sulphate 100 mg, Doxycycline hyclate 50 mg"
+        ],
+        [
+          "Công dụng",
+          "Trị nhiễm khuẩn đường tiêu hoá, hô hấp do vi sinh vật nhạy cảm với Doxycycline và Gentamicin như Bordetella, Campylobacter, Chlamydia, E. coli, Klebsiella, Haemophilus, Mycoplasma, Pasteurella, Rickettsia, Salmonella ở bê, dê, cừu, lợn, gia cầm"
+        ],
+        [
+          "Liều",
+          "Bê, dê, cừu: 2 lần/ngày, 1 g/20 kg thể trọng (tương đương 1 g/kg thức ăn hoặc 1 g/2 lít nước). Lợn, gia cầm: 1 g/8–10 kg thể trọng (tương đương 1 g/1–2 kg thức ăn hoặc 1 g/1–2 lít nước). Điều trị 3–5 ngày"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "tinh-lieu-nhan",
+      "tieu_de": "Máy tính theo tỷ lệ nhãn"
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Chống chỉ định",
+          "Như GENTADOX"
+        ],
+        [
+          "Ngưng thuốc",
+          "Thịt: bê, dê, cừu 14 ngày; lợn 8 ngày; gia cầm 7 ngày. Không dùng cho động vật mà sữa hoặc trứng dùng cho người"
+        ],
+        [
+          "Khác",
+          "SĐK NNX-21; hạn dùng 24 tháng"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khác GENTADOX ở đâu",
+      "dong": [
+        "gentamicin gấp 5 lần (100 mg so với 20 mg mỗi g), doxycycline bằng nhau; nhãn ghi rõ số ngày dùng (3–5) và danh sách vi khuẩn. Không dùng cho gà đẻ trứng thương phẩm (nhãn ghi)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Đổi liều ra gam (lợn, gia cầm 1 g/8–10 kg)",
+      "dong": [
+        "20 heo × 50 kg = 100–125 g/ngày; 1.000 gà × 2 kg = 200–250 g/ngày."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dùng trong bài bệnh",
+      "dong": [
+        "L02, L03, L04, L05, L06, L07, L09; G01, G02, G03, G06."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Chờ sếp chốt",
+      "dong": [
+        "vì sao lợn ngưng 8 ngày ở MAX nhưng 14 ngày ở GENTADOX dù gentamicin nhiều hơn; trong sheet sản phẩm này bị đánh số 19 trùng với SUPER BIO-100."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "L02",
+          "ten": "Tiêu chảy do E. coli ở heo con",
+          "vai": "T"
+        },
+        {
+          "ma": "L04",
+          "ten": "Phó thương hàn",
+          "vai": "T"
+        },
+        {
+          "ma": "L05",
+          "ten": "Suyễn lợn",
+          "vai": "T"
+        },
+        {
+          "ma": "L06",
+          "ten": "Viêm phổi màng phổi (APP)",
+          "vai": "T"
+        },
+        {
+          "ma": "L07",
+          "ten": "Tụ huyết trùng",
+          "vai": "T"
+        },
+        {
+          "ma": "G01",
+          "ten": "Hen khẹc, CRD",
+          "vai": "T"
+        },
+        {
+          "ma": "G02",
+          "ten": "Hen ghép, CCRD",
+          "vai": "T"
+        },
+        {
+          "ma": "G04",
+          "ten": "ORT, hen ngáp, bã đậu phổi",
+          "vai": "T"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "GENTADOX MAX khác GENTADOX chủ yếu ở?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Gentamicin 100 mg/g thay vì 20 mg/g.",
+      "giai_thich": "Gentamicin 100 mg/g thay vì 20 mg/g."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Dùng được cho gà đang đẻ trứng bán.",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai, nhãn cấm."
+    },
+    {
+      "kieu": "tinh-lieu",
+      "de": "2.000 gà × 1,5 kg. Mỗi ngày?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "300–375 g.",
+      "giai_thich": "300–375 g."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Số ngày điều trị theo nhãn?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "3–5 ngày.",
+      "giai_thich": "3–5 ngày."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vi khuẩn có tên trên nhãn?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "E. coli, Salmonella, Mycoplasma, Pasteurella, Haemophilus.",
+      "giai_thich": "E. coli, Salmonella, Mycoplasma, Pasteurella, Haemophilus."
+    }
+  ]
+}
