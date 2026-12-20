@@ -264,7 +264,7 @@ Chẩn đoán chắc chắn phải xét nghiệm máu (nhuộm tiêu bản máu 
 **Câu hỏi tương tác (làm 5, đúng 4 là qua):**
 
 1. *Ghép cặp.* Kéo "khách nói" sang "nghĩa là" (4 cặp ở slide 6).
-2. *Bấm trên hình.* Bấm 3 vị trí trên con lợn nơi thấy dấu hiệu Mycos mạn tính. (Rìa tai, da, niêm mạc mắt.)
+2. *Bấm trên hình.* Bấm 2 vị trí trên con lợn nơi thấy dấu hiệu Mycos mạn tính. (Rìa tai, da. Niêm mạc mắt nhợt rồi vàng là dấu hiệu thể cấp.)
 3. *Tình huống.* Khách có 20 lợn, mỗi con khoảng 50 kg. Theo nhãn OXYTETRA 50, lượng thuốc mỗi ngày nằm trong khoảng nào? A. 4 đến 12 g. B. 40 đến 120 g. C. 400 đến 1.200 g. **Đáp án B** (1.000 kg × 4 đến 12 g cho 100 kg). Sai thì hiện từng bước tính.
 4. *Chọn hướng.* Khách báo 3 ngày chết 6 con, da xuất huyết, sốt cao cả chuồng. Em làm gì? A. Tư vấn OXYTETRA liều cao. B. Chuyển bác sĩ thú y ngay và khuyên báo thú y địa phương. C. Bán thêm bổ máu. **Đáp án B.**
 5. *Đúng hay sai.* "Dùng xong OXYTETRA 50 thì 7 ngày sau bán thịt được." **Sai**, nhãn ghi 21 ngày.
@@ -290,7 +290,7 @@ Ngân hàng mỗi bài 7 đến 10 câu, mỗi lần làm rút 5 câu.
 
 Máy tính: nhập số con và cân nặng trung bình, ra khoảng gam mỗi ngày, số gói 100 g cho cả liệu trình 3 và 5 ngày.
 
-**Slide 5. An toàn.** Dùng 3 đến 5 ngày. **Ngưng 21 ngày** trước khi giết thịt. Không pha chung với khoáng nhiều canxi, sắt trong cùng một lần uống vì tetracycline bị giữ lại, hấp thu kém; vì vậy cho uống BỔ ĐẬM ĐẶC và CANXI KHOÁNG lệch bữa với thuốc.
+**Slide 5. An toàn.** Dùng 3 đến 5 ngày. **Ngưng 21 ngày** trước khi giết thịt. Không pha chung với khoáng nhiều canxi, sắt trong cùng một lần uống vì tetracycline bị giữ lại, hấp thu kém; vì vậy cho uống BỔ ĐẬM ĐẶC và CANXI KHOÁNG lệch bữa với thuốc. Ví dụ: thuốc cho uống buổi sáng, BỔ ĐẬM ĐẶC và CANXI KHOÁNG cho uống buổi trưa.
 
 **Slide 6. Bán kèm.** BỔ ĐẬM ĐẶC (tạo máu), BOGARU hoặc DETOX POWER (sau kháng sinh), BENCID 100 (cắt đường lây).
 

@@ -25,7 +25,7 @@ Bài nền học **trước** các bài bệnh và sản phẩm. Mục tiêu là
 | Thở | Êm, không thấy bụng giật | Thở thể bụng, ngồi như chó, ho | Mỏ khép, không tiếng | Há mỏ, khẹc, rướn cổ ngáp |
 | Da, lông, mào | Da hồng, lông mượt | Da nhợt, vàng, đỏ, tím; lông xù | Mào đỏ tươi, lông ôm sát | Mào nhợt hoặc tím; xù lông, sã cánh |
 | Dáng | Nhanh nhẹn, đuôi cong | Nằm chồng đống, lười đứng, đi khập khiễng | Chạy nhảy, phản ứng nhanh | Tụm đống, rúc đầu, vẹo cổ, liệt chân |
-| Thân nhiệt | Khoảng 38,5–39,5 °C; từ 40 °C là sốt | | Khoảng 40,6–41,7 °C | |
+| Thân nhiệt | Khoảng 38,5–39,5 °C | Từ 40 °C là sốt | Khoảng 40,6–41,7 °C | Trên 42 °C là sốt (chờ duyệt) |
 
 **Ba điều nhân viên cần nhớ**
 1. Hỏi theo thứ tự **ăn, uống, phân, thở, da lông, dáng đi**, không hỏi "nó bị bệnh gì".
