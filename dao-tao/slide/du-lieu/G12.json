@@ -7,149 +7,251 @@
   "nguon_bai": "benh-ga-G01-G12.md",
   "slide": [
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên thường gọi",
-      "dong": [
-        "gà rù, Niu cát xơn, dịch tả gà; cúm gà, cúm gia cầm."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "kieu": "tinh-huong",
+      "tieu_de": "Tình huống",
+      "tin_khach": "\"gà rù, ỉa phân xanh, nghẹo cổ\"",
+      "trich_tu": 5
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên quốc tế",
-      "dong": [
-        "Newcastle disease (ND); Avian influenza (AI), thể độc lực cao viết HPAI (H5N1…)."
+      "kieu": "ten-goi",
+      "tieu_de": "Tên gọi và tác nhân",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tên thường gọi",
+          "dong": [
+            "gà rù, Niu cát xơn, dịch tả gà; cúm gà, cúm gia cầm."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "Newcastle disease (ND); Avian influenza (AI), thể độc lực cao viết HPAI (H5N1…)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tác nhân",
+          "dong": [
+            "virus Newcastle (Avian orthoavulavirus 1, họ Paramyxoviridae); virus cúm A (họ Orthomyxoviridae). Cúm gia cầm H5N1 lây sang người. Cả hai thuộc nhóm bệnh phải báo thú y địa phương khi nghi ngờ."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tác nhân",
-      "dong": [
-        "virus Newcastle (Avian orthoavulavirus 1, họ Paramyxoviridae); virus cúm A (họ Orthomyxoviridae). Cúm gia cầm H5N1 lây sang người. Cả hai thuộc nhóm bệnh phải báo thú y địa phương khi nghi ngờ. [Kiến thức chung]"
+      "kieu": "cac-phan",
+      "tieu_de": "Lứa tuổi và đường lây",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Lứa tuổi hay gặp",
+          "dong": [
+            "mọi lứa tuổi; nặng ở đàn chưa làm đủ vắc xin."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Lứa tuổi hay gặp",
-      "dong": [
-        "mọi lứa tuổi; nặng ở đàn chưa làm đủ vắc xin. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "kieu": "khach-noi",
+      "tieu_de": "Khách nói, nghĩa là",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Dấu hiệu khách hay mô tả",
+          "con": "ga",
+          "vung": [
+            {
+              "ma": "da",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"gà rù, ỉa phân xanh, nghẹo cổ\"; \"chết hàng loạt, mào tím, đầu sưng\"."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"gà rù, ỉa phân xanh, nghẹo cổ\"; \"chết hàng loạt, mào tím, đầu sưng\"."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"gà rù, ỉa phân xanh, nghẹo cổ\"; \"chết hàng loạt, mào tím, đầu sưng\"."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "goc": 5
+        }
+      ]
     },
     {
       "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Dấu hiệu khách hay mô tả",
-      "con": "ga",
+      "tieu_de": "Triệu chứng theo thể",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "ga",
+          "vung": [
+            {
+              "ma": "da",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Ủ rũ, xù lông, bỏ ăn, suy yếu; chảy nước dãi; nghẹo đầu; khô chân; tiêu chảy phân xanh, vàng."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Ủ rũ, xù lông, bỏ ăn, suy yếu; chảy nước dãi; nghẹo đầu; khô chân; tiêu chảy phân xanh, vàng."
+            },
+            {
+              "ma": "chan",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Ủ rũ, xù lông, bỏ ăn, suy yếu; chảy nước dãi; nghẹo đầu; khô chân; tiêu chảy phân xanh, vàng."
+            },
+            {
+              "ma": "mat",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Gà sốt cao, bỏ ăn, xù lông; đầu, mặt sưng, mào và nhất là quanh vùng mắt tím tái."
+            },
+            {
+              "ma": "da",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Gà sốt cao, bỏ ăn, xù lông; đầu, mặt sưng, mào và nhất là quanh vùng mắt tím tái."
+            },
+            {
+              "ma": "ho-hap",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Newcastle: diều căng hơi, nước chua chảy ra khi dốc ngược; khó thở; gà đẻ giảm trứng, trứng vỏ mềm; di chứng thần kinh (vẹo cổ, đi vòng tròn, mổ không trúng)."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Newcastle: diều căng hơi, nước chua chảy ra khi dốc ngược; khó thở; gà đẻ giảm trứng, trứng vỏ mềm; di chứng thần kinh (vẹo cổ, đi vòng tròn, mổ không trúng)."
+            },
+            {
+              "ma": "da",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Cúm độc lực cao: chết rất nhanh, tỷ lệ chết gần hết đàn; da chân xuất huyết đỏ."
+            },
+            {
+              "ma": "chan",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Cúm độc lực cao: chết rất nhanh, tỷ lệ chết gần hết đàn; da chân xuất huyết đỏ."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Ủ rũ, xù lông, bỏ ăn, suy yếu; chảy nước dãi; nghẹo đầu; khô chân; tiêu chảy phân xanh, vàng. Gà sốt cao, bỏ ăn, xù lông; đầu, mặt sưng, mào và nhất là quanh vùng mắt tím tái. Newcastle: diều căng hơi, nước chua chảy ra khi dốc ngược; khó thở; gà đẻ giảm trứng, trứng vỏ mềm; di chứng thần kinh (vẹo cổ, đi vòng tròn, mổ không trúng). Cúm độc lực cao: chết rất nhanh, tỷ lệ chết gần hết đàn; da chân xuất huyết đỏ."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "goc": 6,
+          "nguon": [
+            "[Phác đồ gà, dòng Newcastle]",
+            "[Phác đồ gà, dòng cúm H5N1]",
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
       "vung": [
         {
           "ma": "da",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"gà rù, ỉa phân xanh, nghẹo cổ\"; \"chết hàng loạt, mào tím, đầu sưng\"."
-        },
-        {
-          "ma": "tieu-hoa",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"gà rù, ỉa phân xanh, nghẹo cổ\"; \"chết hàng loạt, mào tím, đầu sưng\"."
-        }
-      ],
-      "the": [
-        {
-          "ten": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"gà rù, ỉa phân xanh, nghẹo cổ\"; \"chết hàng loạt, mào tím, đầu sưng\"."
-        }
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết",
-      "con": "ga",
-      "vung": [
-        {
-          "ma": "da",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "[Phác đồ gà, dòng Newcastle] Ủ rũ, xù lông, bỏ ăn, suy yếu; chảy nước dãi; nghẹo đầu; khô chân; tiêu chảy phân xanh, vàng."
-        },
-        {
-          "ma": "tieu-hoa",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "[Phác đồ gà, dòng Newcastle] Ủ rũ, xù lông, bỏ ăn, suy yếu; chảy nước dãi; nghẹo đầu; khô chân; tiêu chảy phân xanh, vàng."
+          "mo_ta": "Ủ rũ, xù lông, bỏ ăn, suy yếu;"
         },
         {
           "ma": "chan",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "[Phác đồ gà, dòng Newcastle] Ủ rũ, xù lông, bỏ ăn, suy yếu; chảy nước dãi; nghẹo đầu; khô chân; tiêu chảy phân xanh, vàng."
+          "mo_ta": "khô chân;"
         },
         {
-          "ma": "mat",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "[Phác đồ gà, dòng cúm H5N1] Gà sốt cao, bỏ ăn, xù lông; đầu, mặt sưng, mào và nhất là quanh vùng mắt tím tái."
-        },
-        {
-          "ma": "da",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "[Phác đồ gà, dòng cúm H5N1] Gà sốt cao, bỏ ăn, xù lông; đầu, mặt sưng, mào và nhất là quanh vùng mắt tím tái."
+          "ma": "tieu-hoa",
+          "mo_ta": "tiêu chảy phân xanh, vàng."
         },
         {
           "ma": "ho-hap",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "Newcastle: diều căng hơi, nước chua chảy ra khi dốc ngược; khó thở; gà đẻ giảm trứng, trứng vỏ mềm; di chứng thần kinh (vẹo cổ, đi vòng tròn, mổ không trúng). [Kiến thức chung]"
-        },
-        {
-          "ma": "tieu-hoa",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "Newcastle: diều căng hơi, nước chua chảy ra khi dốc ngược; khó thở; gà đẻ giảm trứng, trứng vỏ mềm; di chứng thần kinh (vẹo cổ, đi vòng tròn, mổ không trúng). [Kiến thức chung]"
-        },
-        {
-          "ma": "da",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "Cúm độc lực cao: chết rất nhanh, tỷ lệ chết gần hết đàn; da chân xuất huyết đỏ. [Kiến thức chung]"
-        },
-        {
-          "ma": "chan",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "Cúm độc lực cao: chết rất nhanh, tỷ lệ chết gần hết đàn; da chân xuất huyết đỏ. [Kiến thức chung]"
+          "mo_ta": "khó thở;"
         }
       ],
-      "the": [
-        {
-          "ten": "Triệu chứng chi tiết",
-          "mo_ta": "[Phác đồ gà, dòng Newcastle] Ủ rũ, xù lông, bỏ ăn, suy yếu; chảy nước dãi; nghẹo đầu; khô chân; tiêu chảy phân xanh, vàng. [Phác đồ gà, dòng cúm H5N1] Gà sốt cao, bỏ ăn, xù lông; đầu, mặt sưng, mào và nhất là quanh vùng mắt tím tái. Newcastle: diều căng hơi, nước chua chảy ra khi dốc ngược; khó thở; gà đẻ giảm trứng, trứng vỏ mềm; di chứng thần kinh (vẹo cổ, đi vòng tròn, mổ không trúng). [Kiến thức chung] Cúm độc lực cao: chết rất nhanh, tỷ lệ chết gần hết đàn; da chân xuất huyết đỏ. [Kiến thức chung]"
-        }
+      "con": "ga",
+      "nguon": [
+        "[Phác đồ gà, dòng Newcastle]",
+        "[Phác đồ gà, dòng cúm H5N1]",
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Bệnh tích [Kiến thức chung]",
-      "dong": [
-        "Newcastle: xuất huyết đầu lỗ tuyến ở dạ dày tuyến, loét hình cúc áo ở ruột, xuất huyết hạch manh tràng, khí quản. Cúm: xuất huyết nhiều cơ quan, mỡ vành tim, phù dưới da đầu."
+      "kieu": "cac-phan",
+      "tieu_de": "Bệnh tích và tư liệu",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Bệnh tích",
+          "dong": [
+            "Newcastle: xuất huyết đầu lỗ tuyến ở dạ dày tuyến, loét hình cúc áo ở ruột, xuất huyết hạch manh tràng, khí quản. Cúm: xuất huyết nhiều cơ quan, mỡ vành tim, phù dưới da đầu."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 7,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "so-sanh",
       "tieu_de": "Dễ nhầm với",
-      "dong": [
-        "tụ huyết trùng (G06); Gumboro (G11); ILT, IB; ngộ độc. Không phân biệt chắc chắn được bằng mắt."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dễ nhầm với",
+          "dong": [
+            "tụ huyết trùng (G06); Gumboro (G11); ILT, IB; ngộ độc. Không phân biệt chắc chắn được bằng mắt."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 8
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true,
       "anh": [
         {
           "tep": "G12-29.jpg",
@@ -177,84 +279,144 @@
           "benh_tich": false,
           "tu_lieu": true
         }
+      ],
+      "anh_goc": [
+        8,
+        8,
+        8
+      ],
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Hướng xử lý",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Không có thuốc chữa. An toàn sinh học, phun sát trùng định kỳ, bổ sung vitamin khoáng, vệ sinh chuồng trại.",
+            "Vắc xin ND-IB lúc 5, 16, 45, 65, 85 ngày tuổi; New dầu + H9N2 lúc 21 ngày; H5N1 lúc 28 ngày.",
+            "Nghi cúm gia cầm: không mổ, không ăn, không bán chạy, đeo khẩu trang găng tay khi tiếp xúc, báo thú y địa phương."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 9,
+          "nguon": [
+            "[Phác đồ gà, cột phòng bệnh]",
+            "[Lịch gà]",
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Phác đồ gà, cột phòng bệnh]",
+        "[Lịch gà]",
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Phác đồ của bác sĩ công ty",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "sheet đặt Phác đồ A cạnh dòng Newcastle và Phác đồ B cạnh dòng cúm H5N1. Chờ sếp làm rõ: kháng sinh không diệt virus, phác đồ ở đây cần ghi rõ là chống vi khuẩn kế phát; với cúm H5N1 quy định là báo thú y và tiêu huỷ, không điều trị."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 10
+        }
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Sản phẩm liên quan",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "BENCID 100",
+              "M",
+              "nhãn nêu cúm gia cầm; có dịch 33–40 ml/10 lít, ngày 1–2 lần"
+            ],
+            [
+              "GLUCAN IMMUNO, GLUCO K C",
+              "H",
+              "nâng đề kháng quanh ngày làm vắc xin, đàn chưa bệnh"
+            ],
+            [
+              "BOGARU",
+              "H",
+              "cho uống sau khi làm vắc xin"
+            ],
+            [
+              "Không có sản phẩm vai trò T",
+              "",
+              "nhân viên không được nói sản phẩm công ty chữa khỏi Newcastle hay cúm gia cầm"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 11,
+          "nguon": [
+            "[Lịch gà]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Lịch gà]"
       ]
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "Không có thuốc chữa. [Phác đồ gà, cột phòng bệnh] An toàn sinh học, phun sát trùng định kỳ, bổ sung vitamin khoáng, vệ sinh chuồng trại.",
-        "[Lịch gà] Vắc xin ND-IB lúc 5, 16, 45, 65, 85 ngày tuổi; New dầu + H9N2 lúc 21 ngày; H5N1 lúc 28 ngày.",
-        "Nghi cúm gia cầm: không mổ, không ăn, không bán chạy, đeo khẩu trang găng tay khi tiếp xúc, báo thú y địa phương. [Kiến thức chung]"
+      "kieu": "den-do",
+      "tieu_de": "Khi nào chuyển bác sĩ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "luôn luôn và ngay lập tức khi nghe chết nhanh, nghẹo cổ, phân xanh, đầu sưng tím."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 12
+        }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "sheet đặt Phác đồ A cạnh dòng Newcastle và Phác đồ B cạnh dòng cúm H5N1. Chờ sếp làm rõ: kháng sinh không diệt virus, phác đồ ở đây cần ghi rõ là chống vi khuẩn kế phát; với cúm H5N1 quy định là báo thú y và tiêu huỷ, không điều trị."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "BENCID 100",
-          "M",
-          "nhãn nêu cúm gia cầm; có dịch 33–40 ml/10 lít, ngày 1–2 lần"
-        ],
-        [
-          "GLUCAN IMMUNO, GLUCO K C",
-          "H",
-          "nâng đề kháng quanh ngày làm vắc xin, đàn chưa bệnh"
-        ],
-        [
-          "BOGARU",
-          "H",
-          "[Lịch gà] cho uống sau khi làm vắc xin"
-        ],
-        [
-          "Không có sản phẩm vai trò T",
-          "",
-          "nhân viên không được nói sản phẩm công ty chữa khỏi Newcastle hay cúm gia cầm"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "luôn luôn và ngay lập tức khi nghe chết nhanh, nghẹo cổ, phân xanh, đầu sưng tím."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 13
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "\"Gà rù\" là tên thường gọi của bệnh nào?",
-      "slide_lien_quan": 1,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "dap_an_chu": "Newcastle.",
       "giai_thich": "Newcastle."
@@ -262,7 +424,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Theo sheet, dấu hiệu Newcastle?",
-      "slide_lien_quan": 5,
+      "slide_lien_quan": 4,
       "cho_duyet": false,
       "dap_an_chu": "Ủ rũ, xù lông, chảy dãi, nghẹo đầu, khô chân, phân xanh vàng.",
       "giai_thich": "Ủ rũ, xù lông, chảy dãi, nghẹo đầu, khô chân, phân xanh vàng."
@@ -270,7 +432,7 @@
     {
       "kieu": "dung-sai",
       "de": "Cúm gia cầm H5N1 lây sang người.",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 2,
       "cho_duyet": true,
       "dap_an": [
         0
@@ -280,7 +442,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Theo lịch của sheet, vắc xin H5N1 làm lúc mấy ngày tuổi?",
-      "slide_lien_quan": 9,
+      "slide_lien_quan": 8,
       "cho_duyet": false,
       "dap_an_chu": "28 ngày tuổi.",
       "giai_thich": "28 ngày tuổi."
@@ -288,10 +450,11 @@
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"gà em chết nửa đàn trong 2 ngày, đầu sưng tím, bán thuốc gì?\" Trả lời đúng?",
-      "slide_lien_quan": 5,
+      "slide_lien_quan": 4,
       "cho_duyet": false,
       "dap_an_chu": "Không có thuốc chữa; không mổ, không bán chạy, báo thú y địa phương ngay; chuyển bác sĩ thú y công ty.",
       "giai_thich": "Không có thuốc chữa; không mổ, không bán chạy, báo thú y địa phương ngay; chuyển bác sĩ thú y công ty."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
