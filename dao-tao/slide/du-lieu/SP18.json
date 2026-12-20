@@ -1,0 +1,284 @@
+{
+  "ma": "SP18",
+  "ten": "BENCID 100 (BIO-NANO CLEAN)",
+  "loai": "san-pham",
+  "nhom_mau": "san-pham",
+  "phut": 6,
+  "nguon_bai": "san-pham.md",
+  "media": {
+    "mo_hinh": "../3d/mo-hinh/sp18-bencid-100.glb",
+    "anh": [
+      {
+        "ten": "Mặt trước",
+        "tep": "../3d/anh-studio/sp18-bencid-100-truoc.png",
+        "orbit": "0deg 86deg auto"
+      },
+      {
+        "ten": "Mặt sau",
+        "tep": "../3d/anh-studio/sp18-bencid-100-sau.png",
+        "orbit": "180deg 86deg auto"
+      },
+      {
+        "ten": "Góc nghiêng",
+        "tep": "../3d/anh-studio/sp18-bencid-100-nghieng.png",
+        "orbit": "-35deg 70deg auto"
+      }
+    ]
+  },
+  "slide": [
+    {
+      "kieu": "xem-san-pham",
+      "tieu_de": "Ảnh sản phẩm",
+      "dong": []
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Quy cách",
+          "Chai 1 lít, dung dịch sát trùng"
+        ],
+        [
+          "Thành phần trong 1.000 ml",
+          "Benzalkonium chloride 100.000 mg; Glutaraldehyde 150.000 mg"
+        ],
+        [
+          "Công dụng (theo nhãn)",
+          "Sát trùng phổ rộng với virus, vi khuẩn, Mycoplasma, nấm; nêu tên cúm gia cầm, Gumboro, thương hàn, bạch lỵ, cúm heo, lở mồm long móng, phó thương hàn, tụ huyết trùng"
+        ],
+        [
+          "Liều",
+          "Xem bảng pha bên dưới"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Chú ý",
+          "Có thể phun khi chuồng, xe đang có vật nuôi. Tránh thuốc tiếp xúc da, niêm mạc mắt. Để xa tầm tay trẻ em"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Bảng pha (cho 10 lít nước sạch)",
+      "cot": [
+        "Mục đích",
+        "Lượng thuốc",
+        "Cách dùng"
+      ],
+      "dong": [
+        [
+          "Chuồng trại, không có dịch",
+          "20–25 ml",
+          "Phun ướt chuồng, nền; 5–7 ngày 1 lần"
+        ],
+        [
+          "Chuồng trại, có dịch",
+          "33–40 ml",
+          "Ngày 1–2 lần, liên tục 3–5 ngày hoặc tới khi hết dịch"
+        ],
+        [
+          "Xe vận chuyển, lò ấp, máy ấp",
+          "20 ml",
+          "Phun đều"
+        ],
+        [
+          "Khử trùng trứng",
+          "10 ml",
+          ""
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Bảng pha (cho 10 lít nước sạch)",
+      "cot": [
+        "Mục đích",
+        "Lượng thuốc",
+        "Cách dùng"
+      ],
+      "dong": [
+        [
+          "Khử trùng nước",
+          "5 ml",
+          ""
+        ],
+        [
+          "Xác chết, phân, hố sát trùng",
+          "70 ml",
+          "Phun ướt đều"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hoạt chất làm gì [Kiến thức chung]",
+      "dong": [
+        "Glutaraldehyde (nhóm aldehyd) diệt vi khuẩn, virus, nấm, bào tử. Benzalkonium chloride (amoni bậc bốn) phá màng tế bào, có tính tẩy rửa. Chất hữu cơ (phân, bụi) làm giảm tác dụng nên phải dọn sạch, rửa trước rồi mới phun."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Mẹo từ tab Bệnh",
+      "dong": [
+        "phun khử khuẩn ưu tiên buổi sáng [dòng 20]; khi có bệnh phun 2 ngày 1 lần vào 9–10 giờ [dòng 5]; liên cầu thì sáng nào cũng phun [dòng 54]."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dùng trong bài",
+      "dong": [
+        "mọi bài bệnh ở vai trò M; K04 (an toàn sinh học)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Chờ sếp chốt",
+      "dong": [
+        "BENCID 100 và Bio-Nano Clean là một sản phẩm (anh Vũ xác nhận 9/12), nhưng nhãn lúc ghi tên này lúc tên kia; câu \"diệt được tất cả các loài virus, vi khuẩn\" là cam kết tuyệt đối, nhân viên không lặp lại câu này với khách cho tới khi sếp chốt cách nói."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Không được nói",
+      "dong": [
+        "\"phun là hết dịch\", \"diệt 100%\", \"uống được\"."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "L01",
+          "ten": "Mycos",
+          "vai": "M"
+        },
+        {
+          "ma": "L04",
+          "ten": "Phó thương hàn",
+          "vai": "M"
+        },
+        {
+          "ma": "L10",
+          "ten": "Tai xanh (PRRS)",
+          "vai": "M"
+        },
+        {
+          "ma": "L11",
+          "ten": "Bệnh do circo virus",
+          "vai": "M"
+        },
+        {
+          "ma": "L12",
+          "ten": "Dịch tả lợn Châu Phi",
+          "vai": "M"
+        },
+        {
+          "ma": "L13",
+          "ten": "Dịch tả lợn cổ điển",
+          "vai": "M"
+        },
+        {
+          "ma": "L14",
+          "ten": "Lở mồm long móng",
+          "vai": "M"
+        },
+        {
+          "ma": "K04",
+          "ten": "An toàn sinh học: sát trùng, ruồi, đệm lót, mùi chuồng",
+          "vai": null
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Bình 16 lít, phun định kỳ không có dịch (20–25 ml/10 lít).",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an_chu": "32–40 ml.",
+      "giai_thich": "32–40 ml."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khi có dịch phun thế nào?",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an_chu": "33–40 ml/10 lít, ngày 1–2 lần, 3–5 ngày.",
+      "giai_thich": "33–40 ml/10 lít, ngày 1–2 lần, 3–5 ngày."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Việc phải làm trước khi phun?",
+      "slide_lien_quan": 6,
+      "cho_duyet": false,
+      "dap_an_chu": "Dọn sạch phân, rửa chuồng.",
+      "giai_thich": "Dọn sạch phân, rửa chuồng."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "BENCID 100 và Bio-Nano Clean là hai sản phẩm khác nhau.",
+      "slide_lien_quan": 9,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai, là một."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Pha hố sát trùng?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "70 ml/10 lít.",
+      "giai_thich": "70 ml/10 lít."
+    }
+  ]
+}
