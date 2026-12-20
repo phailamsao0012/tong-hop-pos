@@ -7,134 +7,236 @@
   "nguon_bai": "benh-lon-L10-L16.md",
   "slide": [
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên thường gọi",
-      "dong": [
-        "tai xanh, bệnh heo tai xanh."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "kieu": "tinh-huong",
+      "tieu_de": "Tình huống",
+      "tin_khach": "\"nái sảy thai, đẻ non hàng loạt\"",
+      "trich_tu": 5,
+      "nguon": [
+        "[dòng 8]"
+      ]
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên quốc tế",
-      "dong": [
-        "Porcine Reproductive and Respiratory Syndrome (PRRS)."
+      "kieu": "ten-goi",
+      "tieu_de": "Tên gọi và tác nhân",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tên thường gọi",
+          "dong": [
+            "tai xanh, bệnh heo tai xanh."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "Porcine Reproductive and Respiratory Syndrome (PRRS)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tác nhân",
+          "dong": [
+            "virus PRRS (PRRSV, họ Arteriviridae), tấn công đại thực bào phổi nên làm heo suy giảm miễn dịch và dễ bội nhiễm."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tác nhân",
-      "dong": [
-        "virus PRRS (PRRSV, họ Arteriviridae), tấn công đại thực bào phổi nên làm heo suy giảm miễn dịch và dễ bội nhiễm. [Kiến thức chung]"
+      "kieu": "cac-phan",
+      "tieu_de": "Lứa tuổi và đường lây",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Lứa tuổi hay gặp",
+          "dong": [
+            "mọi lứa; nặng nhất ở nái chửa và heo con.: bệnh dễ phát khi thời tiết thay đổi, gây sốt cao, bỏ ăn, đẻ non, chết thai, rất nguy hiểm nhất là với heo nái và heo con."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Sheet Bệnh, dòng 17]"
+          ]
+        }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[Sheet Bệnh, dòng 17]"
+      ]
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Lứa tuổi hay gặp",
-      "dong": [
-        "mọi lứa; nặng nhất ở nái chửa và heo con. [Sheet Bệnh, dòng 17]: bệnh dễ phát khi thời tiết thay đổi, gây sốt cao, bỏ ăn, đẻ non, chết thai, rất nguy hiểm nhất là với heo nái và heo con."
+      "kieu": "khach-noi",
+      "tieu_de": "Khách nói, nghĩa là",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Dấu hiệu khách hay mô tả",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "tai",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"nái sảy thai, đẻ non hàng loạt\"; \"heo sốt, tai đỏ rồi tím, bỏ ăn\"; \"heo con sinh ra yếu, chết nhiều\"."
+            },
+            {
+              "ma": "sinh-san",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"nái sảy thai, đẻ non hàng loạt\"; \"heo sốt, tai đỏ rồi tím, bỏ ăn\"; \"heo con sinh ra yếu, chết nhiều\"."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"nái sảy thai, đẻ non hàng loạt\"; \"heo sốt, tai đỏ rồi tím, bỏ ăn\"; \"heo con sinh ra yếu, chết nhiều\"."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "goc": 5,
+          "nguon": [
+            "[dòng 8]"
+          ]
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "nguon": [
+        "[dòng 8]"
+      ]
     },
     {
       "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Dấu hiệu khách hay mô tả",
-      "con": "lon",
-      "vung": [
+      "tieu_de": "Triệu chứng theo thể",
+      "khoi": [
         {
-          "ma": "tai",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"nái sảy thai, đẻ non hàng loạt\"; \"heo sốt, tai đỏ rồi tím, bỏ ăn\" [dòng 8]; \"heo con sinh ra yếu, chết nhiều\"."
-        },
-        {
-          "ma": "sinh-san",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"nái sảy thai, đẻ non hàng loạt\"; \"heo sốt, tai đỏ rồi tím, bỏ ăn\" [dòng 8]; \"heo con sinh ra yếu, chết nhiều\"."
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "sinh-san",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Nái: sốt, bỏ ăn; sảy thai giai đoạn cuối, đẻ non, thai chết lưu, thai khô, heo con sơ sinh yếu; mất sữa; chậm động dục lại."
+            },
+            {
+              "ma": "mat",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Heo con theo mẹ: thở nhanh, thở thể bụng, mí mắt sưng, tiêu chảy, chết nhiều."
+            },
+            {
+              "ma": "ho-hap",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Heo con theo mẹ: thở nhanh, thở thể bụng, mí mắt sưng, tiêu chảy, chết nhiều."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Heo con theo mẹ: thở nhanh, thở thể bụng, mí mắt sưng, tiêu chảy, chết nhiều."
+            },
+            {
+              "ma": "tai",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Heo cai sữa, heo thịt: sốt 40–41 °C, ho, khó thở, chậm lớn; tai, mõm, bụng tím xanh (không phải con nào cũng có)."
+            },
+            {
+              "ma": "ho-hap",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Heo cai sữa, heo thịt: sốt 40–41 °C, ho, khó thở, chậm lớn; tai, mõm, bụng tím xanh (không phải con nào cũng có)."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Nái: sốt, bỏ ăn; sảy thai giai đoạn cuối, đẻ non, thai chết lưu, thai khô, heo con sơ sinh yếu; mất sữa; chậm động dục lại. Heo con theo mẹ: thở nhanh, thở thể bụng, mí mắt sưng, tiêu chảy, chết nhiều. Heo cai sữa, heo thịt: sốt 40–41 °C, ho, khó thở, chậm lớn; tai, mõm, bụng tím xanh (không phải con nào cũng có). Đàn dễ ghép suyễn, liên cầu, tụ huyết trùng, phó thương hàn."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "goc": 6,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
         }
       ],
-      "the": [
-        {
-          "ten": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"nái sảy thai, đẻ non hàng loạt\"; \"heo sốt, tai đỏ rồi tím, bỏ ăn\" [dòng 8]; \"heo con sinh ra yếu, chết nhiều\"."
-        }
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
-      "con": "lon",
       "vung": [
         {
           "ma": "sinh-san",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Nái: sốt, bỏ ăn; sảy thai giai đoạn cuối, đẻ non, thai chết lưu, thai khô, heo con sơ sinh yếu; mất sữa; chậm động dục lại."
-        },
-        {
-          "ma": "mat",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Heo con theo mẹ: thở nhanh, thở thể bụng, mí mắt sưng, tiêu chảy, chết nhiều."
+          "mo_ta": "sảy thai giai đoạn cuối, đẻ non, thai chết lưu, thai khô, heo con sơ sinh yếu;"
         },
         {
           "ma": "ho-hap",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Heo con theo mẹ: thở nhanh, thở thể bụng, mí mắt sưng, tiêu chảy, chết nhiều."
-        },
-        {
-          "ma": "tieu-hoa",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Heo con theo mẹ: thở nhanh, thở thể bụng, mí mắt sưng, tiêu chảy, chết nhiều."
+          "mo_ta": "Heo cai sữa, heo thịt: sốt 40–41 °C, ho, khó thở, chậm lớn;"
         },
         {
           "ma": "tai",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Heo cai sữa, heo thịt: sốt 40–41 °C, ho, khó thở, chậm lớn; tai, mõm, bụng tím xanh (không phải con nào cũng có)."
-        },
-        {
-          "ma": "ho-hap",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Heo cai sữa, heo thịt: sốt 40–41 °C, ho, khó thở, chậm lớn; tai, mõm, bụng tím xanh (không phải con nào cũng có)."
+          "mo_ta": "tai, mõm, bụng tím xanh (không phải con nào cũng có)."
         }
       ],
-      "the": [
-        {
-          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Nái: sốt, bỏ ăn; sảy thai giai đoạn cuối, đẻ non, thai chết lưu, thai khô, heo con sơ sinh yếu; mất sữa; chậm động dục lại. Heo con theo mẹ: thở nhanh, thở thể bụng, mí mắt sưng, tiêu chảy, chết nhiều. Heo cai sữa, heo thịt: sốt 40–41 °C, ho, khó thở, chậm lớn; tai, mõm, bụng tím xanh (không phải con nào cũng có). Đàn dễ ghép suyễn, liên cầu, tụ huyết trùng, phó thương hàn."
-        }
+      "con": "lon",
+      "nguon": [
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Bệnh tích [Kiến thức chung]",
-      "dong": [
-        "viêm phổi kẽ, phổi không xẹp, lốm đốm; hạch lympho sưng to màu nâu nhạt."
+      "kieu": "cac-phan",
+      "tieu_de": "Bệnh tích và tư liệu",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Bệnh tích",
+          "dong": [
+            "viêm phổi kẽ, phổi không xẹp, lốm đốm; hạch lympho sưng to màu nâu nhạt."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 7,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "so-sanh",
       "tieu_de": "Dễ nhầm với",
-      "dong": [
-        "dịch tả lợn Châu Phi (L12); dịch tả lợn cổ điển (L13); circo (L11); giả dại; Mycos (L01, da vàng nhợt, thiếu máu)."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dễ nhầm với",
+          "dong": [
+            "dịch tả lợn Châu Phi (L12); dịch tả lợn cổ điển (L13); circo (L11); giả dại; Mycos (L01, da vàng nhợt, thiếu máu)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 8
+        }
       ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true,
       "anh": [
         {
           "tep": "L10-1.jpg",
@@ -152,125 +254,173 @@
           "duyet": false,
           "benh_tich": true
         }
-      ]
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "Nhắc tiêm phòng: [Sheet Bệnh, dòng 17] nên tiêm phòng tai xanh, heo con từ 6 tuần tuổi trở lên; lịch đầy đủ xem tab VACINE CHO LỢN.",
-        "Sát trùng thường xuyên, nâng đề kháng [dòng 8, 11].",
-        "Hạn chế người lạ, không nhập heo mới khi vùng đang có dịch. [Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
+      "anh_goc": [
+        8,
+        8
       ],
-      "dong": [
-        [
-          "GLUCAN IMMUNO",
-          "H",
-          "nhãn: tăng đề kháng, miễn dịch, giai đoạn stress, sau tiêm vắc xin"
-        ],
-        [
-          "GLUCO K C",
-          "H",
-          "điện giải, vitamin C khi sốt, bỏ ăn"
-        ],
-        [
-          "BỔ ĐẬM ĐẶC",
-          "H",
-          "nhãn: hỗ trợ phục hồi sau điều trị bệnh như tai xanh"
-        ],
-        [
-          "Bio-Nano Growth, BOGARU",
-          "H",
-          "hồi phục, giải độc sau dùng kháng sinh"
-        ]
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "AN THAI BỔ NÁI",
-          "H",
-          "cho nái (sheet ghi sản phẩm chưa về)"
-        ],
-        [
-          "BENCID 100",
-          "M",
-          "sát trùng khi có dịch"
-        ],
-        [
-          "Kháng sinh (FLODOXY, GENTADOX, DOXY TYLO…)",
-          "chỉ chống kế phát",
-          "theo chỉ định bác sĩ thú y, không chữa virus"
-        ]
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "nái sảy thai từ 2 con; heo con chết hàng loạt; sốt cao tím tai nhiều con. Nhắc khách báo thú y địa phương."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Hướng xử lý",
+      "khoi": [
         {
-          "ma": "SP18",
-          "ten": "BENCID 100 (BIO-NANO CLEAN)",
-          "vai": "M"
-        },
-        {
-          "ma": "SP13",
-          "ten": "GLUCAN IMMUNO",
-          "vai": "H"
-        },
-        {
-          "ma": "SP14",
-          "ten": "GLUCO K C",
-          "vai": "H"
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Nhắc tiêm phòng: nên tiêm phòng tai xanh, heo con từ 6 tuần tuổi trở lên; lịch đầy đủ xem tab VACINE CHO LỢN.",
+            "Sát trùng thường xuyên, nâng đề kháng.",
+            "Hạn chế người lạ, không nhập heo mới khi vùng đang có dịch."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 9,
+          "nguon": [
+            "[Sheet Bệnh, dòng 17]",
+            "[dòng 8, 11]",
+            "[Kiến thức chung]"
+          ]
         }
-      ]
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 17]",
+        "[dòng 8, 11]",
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Sản phẩm liên quan",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "GLUCAN IMMUNO",
+              "H",
+              "nhãn: tăng đề kháng, miễn dịch, giai đoạn stress, sau tiêm vắc xin"
+            ],
+            [
+              "GLUCO K C",
+              "H",
+              "điện giải, vitamin C khi sốt, bỏ ăn"
+            ],
+            [
+              "BỔ ĐẬM ĐẶC",
+              "H",
+              "nhãn: hỗ trợ phục hồi sau điều trị bệnh như tai xanh"
+            ],
+            [
+              "Bio-Nano Growth, BOGARU",
+              "H",
+              "hồi phục, giải độc sau dùng kháng sinh"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 10
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "AN THAI BỔ NÁI",
+              "H",
+              "cho nái (sheet ghi sản phẩm chưa về)"
+            ],
+            [
+              "BENCID 100",
+              "M",
+              "sát trùng khi có dịch"
+            ],
+            [
+              "Kháng sinh (FLODOXY, GENTADOX, DOXY TYLO…)",
+              "chỉ chống kế phát",
+              "theo chỉ định bác sĩ thú y, không chữa virus"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 11
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP18",
+              "ten": "BENCID 100 (BIO-NANO CLEAN)",
+              "vai": "M"
+            },
+            {
+              "ma": "SP13",
+              "ten": "GLUCAN IMMUNO",
+              "vai": "H"
+            },
+            {
+              "ma": "SP14",
+              "ten": "GLUCO K C",
+              "vai": "H"
+            }
+          ],
+          "goc": 13
+        }
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "den-do",
+      "tieu_de": "Khi nào chuyển bác sĩ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "nái sảy thai từ 2 con; heo con chết hàng loạt; sốt cao tím tai nhiều con. Nhắc khách báo thú y địa phương."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 12
+        }
+      ],
+      "anh_trieu_chung": true
     },
     {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 14
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "PRRS viết đầy đủ là gì?",
-      "slide_lien_quan": 9,
+      "slide_lien_quan": 8,
       "cho_duyet": false,
       "dap_an_chu": "Porcine Reproductive and Respiratory Syndrome.",
       "giai_thich": "Porcine Reproductive and Respiratory Syndrome."
@@ -278,7 +428,7 @@
     {
       "kieu": "dung-sai",
       "de": "Thuốc công ty chữa khỏi tai xanh.",
-      "slide_lien_quan": 10,
+      "slide_lien_quan": 9,
       "cho_duyet": false,
       "dap_an": [
         1
@@ -288,7 +438,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Biểu hiện trên nái?",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 3,
       "cho_duyet": false,
       "dap_an_chu": "Sảy thai giai đoạn cuối, đẻ non, thai chết, mất sữa.",
       "giai_thich": "Sảy thai giai đoạn cuối, đẻ non, thai chết, mất sữa."
@@ -296,7 +446,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Theo tài liệu công ty, tiêm phòng tai xanh cho heo con từ khi nào?",
-      "slide_lien_quan": 9,
+      "slide_lien_quan": 8,
       "cho_duyet": true,
       "dap_an_chu": "Từ 6 tuần tuổi trở lên.",
       "giai_thich": "Từ 6 tuần tuổi trở lên."
@@ -304,7 +454,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Sản phẩm vai trò hỗ trợ đề kháng, hồi phục?",
-      "slide_lien_quan": 10,
+      "slide_lien_quan": 9,
       "cho_duyet": false,
       "dap_an_chu": "GLUCAN IMMUNO, GLUCO K C, BỔ ĐẬM ĐẶC.",
       "giai_thich": "GLUCAN IMMUNO, GLUCO K C, BỔ ĐẬM ĐẶC."
@@ -312,7 +462,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"tai xanh uống Gentadox có khỏi không?\" Trả lời đúng?",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an_chu": "Không có thuốc chữa virus; kháng sinh chỉ chống bội nhiễm theo chỉ định bác sĩ; cần sát trùng, nâng đề kháng, tiêm phòng đàn chưa bệnh.",
       "giai_thich": "Không có thuốc chữa virus; kháng sinh chỉ chống bội nhiễm theo chỉ định bác sĩ; cần sát trùng, nâng đề kháng, tiêm phòng đàn chưa bệnh."
@@ -320,7 +470,7 @@
     {
       "kieu": "ghep-cap",
       "de": "Ghép cặp",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "cap": [
         [
@@ -338,5 +488,6 @@
       ],
       "giai_thich": "Nái sảy thai + tím tai ↔ tai xanh; da vàng nhợt, thiếu máu ↔ Mycos; chết nhanh mọi lứa ↔ nghi dịch tả Châu Phi."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
