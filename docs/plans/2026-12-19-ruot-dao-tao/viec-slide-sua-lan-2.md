@@ -50,3 +50,13 @@ Làm sau khi bản máy tính đạt: bài học chạy trong web đào tạo (�
 ## Nộp
 
 Cập nhật `BAN-GIAO.md`, tự chấm S1–S19, kèm ảnh chụp 1.440 px của cả 3 bài, rồi dừng chờ kiểm.
+
+## Phụ lục: ảnh ca thật bài Mycos (tìm 20/12)
+
+Đã rà 76 bài báo truy cập mở về Mycoplasma suis ở lợn (Europe PMC, lọc giấy phép CC BY, CC0, CC BY-SA) và kho Wikimedia Commons.
+
+| Dùng cho | Ảnh | Nguồn | Giấy phép |
+|---|---|---|---|
+| Mục "Trên nái": sảy thai, thai chết lưu, thai khô ở trại nhiễm M. suis cùng PCV3 | [Hình 1 của bài báo](https://pmc.ncbi.nlm.nih.gov/articles/PMC11736365/) | Ngo T.N.T., Nguyen N.M. và cộng sự, Veterinary World 2024, doi 10.14202/vetworld.2024.2477-2487 (trại ở Việt Nam) | CC BY 4.0 |
+
+Chưa tìm được ảnh được phép dùng cho các dấu hiệu chính: da nhợt, vàng da, tím rìa tai, nước tiểu sẫm. Bài báo về bệnh này phần lớn chỉ có ảnh xét nghiệm, không có ảnh con vật. Các vùng đó để "Chưa có ảnh ca thật" cho tới khi có ảnh trại.
