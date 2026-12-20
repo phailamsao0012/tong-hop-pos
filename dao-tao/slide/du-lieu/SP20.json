@@ -28,121 +28,244 @@
   "slide": [
     {
       "kieu": "xem-san-pham",
-      "tieu_de": "Ảnh sản phẩm",
-      "dong": []
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Thẻ nhãn",
-      "cot": [
-        "Mục",
-        "Nội dung"
-      ],
-      "dong": [
-        [
-          "Quy cách",
-          "Chai 430 ml (đầu xịt); chai 800 ml"
-        ],
-        [
-          "Thành phần",
-          "Bacillus 10^8 CFU/ml, trên nền hỗn hợp vi sinh vật có lợi và chiết xuất thực vật"
-        ],
-        [
-          "Công dụng",
-          "Chuyên dụng diệt ruồi trong gia dụng; an toàn, không độc hại cho người, vật nuôi, môi trường"
-        ],
-        [
-          "Liều",
-          "Dùng trực tiếp, không pha loãng. Xịt 8,8 ml (8 lần nhấn vòi) cho 1 m² bề mặt cần xử lý"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Thẻ nhãn",
-      "cot": [
-        "Mục",
-        "Nội dung"
-      ],
-      "dong": [
-        [
-          "Lưu ý",
-          "Không dùng trong khu nuôi tằm, nhộng ong; không dùng trong nguồn nước có cá, nước sinh hoạt, nước ăn. Để xa trẻ em, không để chung thức ăn"
-        ],
-        [
-          "Hạn dùng",
-          "24 tháng"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Vì sao ruồi là chuyện bệnh, không chỉ là chuyện khó chịu [Kiến thức chung]",
-      "dong": [
-        "ruồi mang mầm bệnh từ phân, xác chết sang máng ăn và giữa các chuồng (E. coli, Salmonella, liên cầu, virus dịch tả lợn Châu Phi bám cơ học)."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Đổi liều",
-      "dong": [
-        "chai 430 ml xử lý được khoảng 49 m²; chai 800 ml khoảng 91 m²."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Dùng trong bài",
-      "dong": [
-        "L12, L15; K04."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Chờ sếp chốt",
-      "dong": [
-        "nhãn ghi \"trong gia dụng\", cần sếp xác nhận dùng trong chuồng trại; cơ chế diệt ruồi của Bacillus và chiết xuất thực vật chưa ghi."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "tieu_de": "Ảnh và quy cách",
+      "khoi": [
         {
-          "ma": "K04",
-          "ten": "An toàn sinh học: sát trùng, ruồi, đệm lót, mùi chuồng",
-          "vai": null
+          "kieu": "xem-san-pham",
+          "tieu_de": "Ảnh sản phẩm",
+          "dong": [],
+          "goc": 1
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Quy cách",
+              "Chai 430 ml (đầu xịt); chai 800 ml"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            0
+          ]
         }
       ]
     },
     {
+      "kieu": "cac-phan",
+      "tieu_de": "Thành phần",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Thành phần",
+              "Bacillus 10^8 CFU/ml, trên nền hỗn hợp vi sinh vật có lợi và chiết xuất thực vật"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Dùng cho",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Công dụng",
+              "Chuyên dụng diệt ruồi trong gia dụng; an toàn, không độc hại cho người, vật nuôi, môi trường"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "bang-lieu",
+      "tieu_de": "Liều theo nhãn",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Liều",
+              "Dùng trực tiếp, không pha loãng. Xịt 8,8 ml (8 lần nhấn vòi) cho 1 m² bề mặt cần xử lý"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            3
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Đổi liều",
+          "dong": [
+            "chai 430 ml xử lý được khoảng 49 m²; chai 800 ml khoảng 91 m²."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "An toàn và lưu ý",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Lưu ý",
+              "Không dùng trong khu nuôi tằm, nhộng ong; không dùng trong nguồn nước có cá, nước sinh hoạt, nước ăn. Để xa trẻ em, không để chung thức ăn"
+            ],
+            [
+              "Hạn dùng",
+              "24 tháng"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "hang": [
+            0,
+            1
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Chờ sếp chốt",
+          "dong": [
+            "nhãn ghi \"trong gia dụng\", cần sếp xác nhận dùng trong chuồng trại; cơ chế diệt ruồi của Bacillus và chiết xuất thực vật chưa ghi."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 7
+        }
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Liên kết bài học",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dùng trong bài",
+          "dong": [
+            "L12, L15; K04."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "K04",
+              "ten": "An toàn sinh học: sát trùng, ruồi, đệm lót, mùi chuồng",
+              "vai": null
+            }
+          ],
+          "goc": 8
+        }
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Thông tin tư vấn",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Vì sao ruồi là chuyện bệnh, không chỉ là chuyện khó chịu",
+          "dong": [
+            "ruồi mang mầm bệnh từ phân, xác chết sang máng ăn và giữa các chuồng (E. coli, Salmonella, liên cầu, virus dịch tả lợn Châu Phi bám cơ học)."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 9
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "Có pha loãng không?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "Không, dùng trực tiếp.",
       "giai_thich": "Không, dùng trực tiếp."
@@ -150,7 +273,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Liều cho 1 m²?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "8,8 ml, tức 8 lần nhấn.",
       "giai_thich": "8,8 ml, tức 8 lần nhấn."
@@ -158,7 +281,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Nơi không được dùng?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "Khu nuôi tằm, nhộng ong; nguồn nước có cá; nước sinh hoạt.",
       "giai_thich": "Khu nuôi tằm, nhộng ong; nguồn nước có cá; nước sinh hoạt."
@@ -166,7 +289,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Khu 20 m² cần bao nhiêu?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "176 ml.",
       "giai_thich": "176 ml."
@@ -174,12 +297,13 @@
     {
       "kieu": "dung-sai",
       "de": "Diệt ruồi chỉ để chuồng đỡ bẩn, không liên quan bệnh.",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 7,
       "cho_duyet": false,
       "dap_an": [
         1
       ],
       "giai_thich": "Sai."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
