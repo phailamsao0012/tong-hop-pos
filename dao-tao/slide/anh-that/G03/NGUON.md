@@ -1,0 +1,2 @@
+- `G03-16.jpg` · Roman Halouzka · CC BY-SA 3.0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Coligranulomatosis_chicken.jpg) · [Giấy phép](https://creativecommons.org/licenses/by-sa/3.0)
+- `G03-17.jpg` · Lucyin · CC BY-SA 3.0 (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Colibacil%C3%B4ze_polet_pindant_d%27_l%27_aiye.JPG) · [Giấy phép](https://creativecommons.org/licenses/by-sa/3.0)
