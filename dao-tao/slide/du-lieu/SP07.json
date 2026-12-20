@@ -47,129 +47,243 @@
   "slide": [
     {
       "kieu": "xem-san-pham",
-      "tieu_de": "Ảnh sản phẩm",
-      "dong": []
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Thẻ nhãn",
-      "cot": [
-        "Mục",
-        "Nội dung"
-      ],
-      "dong": [
-        [
-          "Quy cách",
-          "Chai 1 lít, dung dịch uống"
-        ],
-        [
-          "Thành phần trong 1 lít",
-          "Lysine (min) 1.000 mg, Methionine (min) 500 mg, Sorbitol 500 g"
-        ],
-        [
-          "Công dụng",
-          "Dùng khi vật nuôi nhiễm độc tố nấm mốc, dùng kháng sinh, sulfamid liều cao dài ngày, ngộ độc kháng sinh, hoá chất, suy giảm chức năng gan thận. Nâng cao chức năng gan, thận, mật; cải thiện tiêu hoá, tăng thèm ăn; bảo vệ, phục hồi tế bào gan, đào thải độc tố"
-        ],
-        [
-          "Liều",
-          "Gà, vịt, ngan, cút, bồ câu: 1 ml/1–2 lít nước (1 ml/10 kg thể trọng). Trâu, bò, lợn, dê: 1 ml/2–4 lít nước (1 ml/20 kg thể trọng). Dùng được suốt quá trình nuôi; đang mắc bệnh dùng liều gấp đôi"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "tinh-lieu-nhan",
-      "tieu_de": "Máy tính theo tỷ lệ nhãn"
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hoạt chất làm gì [Kiến thức chung]",
-      "dong": [
-        "Sorbitol kích thích tiết mật, nhuận tràng nhẹ, giúp thải độc qua mật. Methionine là acid amin cung cấp nhóm methyl, giúp gan chuyển hoá mỡ, chống gan nhiễm mỡ. Lysine là acid amin thiết yếu cho tăng trưởng."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Đổi liều",
-      "dong": [
-        "20 heo × 50 kg = 50 ml/ngày (đang bệnh 100 ml); 1.000 gà × 2 kg = 200 ml/ngày (đang bệnh 400 ml)."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Dùng trong bài",
-      "dong": [
-        "K01 (độc tố nấm mốc); sau mọi đợt kháng sinh ở các bài L, G."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Chờ sếp chốt",
-      "dong": [
-        "phác đồ gà dùng BOGARU cao hơn nhãn khoảng 10 lần (đã nêu ở danh-gia.md)."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Không được nói",
-      "dong": [
-        "\"giải được mọi loại độc\", \"thay được kháng sinh\"."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "tieu_de": "Ảnh và quy cách",
+      "khoi": [
         {
-          "ma": "L01",
-          "ten": "Mycos",
-          "vai": "H"
+          "kieu": "xem-san-pham",
+          "tieu_de": "Ảnh sản phẩm",
+          "dong": [],
+          "goc": 1
         },
         {
-          "ma": "L08",
-          "ten": "Liên cầu khuẩn",
-          "vai": "H"
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Quy cách",
+              "Chai 1 lít, dung dịch uống"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Thành phần",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Thành phần trong 1 lít",
+              "Lysine (min) 1.000 mg, Methionine (min) 500 mg, Sorbitol 500 g"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            1
+          ]
         },
         {
-          "ma": "L09",
-          "ten": "Viêm khớp",
-          "vai": "H"
+          "kieu": "noi-dung",
+          "tieu_de": "Hoạt chất làm gì",
+          "dong": [
+            "Sorbitol kích thích tiết mật, nhuận tràng nhẹ, giúp thải độc qua mật. Methionine là acid amin cung cấp nhóm methyl, giúp gan chuyển hoá mỡ, chống gan nhiễm mỡ. Lysine là acid amin thiết yếu cho tăng trưởng."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Dùng cho",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Công dụng",
+              "Dùng khi vật nuôi nhiễm độc tố nấm mốc, dùng kháng sinh, sulfamid liều cao dài ngày, ngộ độc kháng sinh, hoá chất, suy giảm chức năng gan thận. Nâng cao chức năng gan, thận, mật; cải thiện tiêu hoá, tăng thèm ăn; bảo vệ, phục hồi tế bào gan, đào thải độc tố"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "kieu": "bang-lieu",
+      "tieu_de": "Liều theo nhãn",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Liều",
+              "Gà, vịt, ngan, cút, bồ câu: 1 ml/1–2 lít nước (1 ml/10 kg thể trọng). Trâu, bò, lợn, dê: 1 ml/2–4 lít nước (1 ml/20 kg thể trọng). Dùng được suốt quá trình nuôi; đang mắc bệnh dùng liều gấp đôi"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "hang": [
+            3
+          ]
         },
         {
-          "ma": "K01",
-          "ten": "Độc tố nấm mốc và gan thận sau khi dùng kháng sinh dài ngày",
-          "vai": null
+          "kieu": "tinh-lieu-nhan",
+          "tieu_de": "Máy tính theo tỷ lệ nhãn",
+          "goc": 3
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Đổi liều",
+          "dong": [
+            "20 heo × 50 kg = 50 ml/ngày (đang bệnh 100 ml); 1.000 gà × 2 kg = 200 ml/ngày (đang bệnh 400 ml)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "An toàn và lưu ý",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Chờ sếp chốt",
+          "dong": [
+            "phác đồ gà dùng BOGARU cao hơn nhãn khoảng 10 lần (đã nêu ở danh-gia.md)."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 7
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Không được nói",
+          "dong": [
+            "\"giải được mọi loại độc\", \"thay được kháng sinh\"."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 8
+        }
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Liên kết bài học",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dùng trong bài",
+          "dong": [
+            "K01 (độc tố nấm mốc); sau mọi đợt kháng sinh ở các bài L, G."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "L01",
+              "ten": "Mycos",
+              "vai": "H"
+            },
+            {
+              "ma": "L08",
+              "ten": "Liên cầu khuẩn",
+              "vai": "H"
+            },
+            {
+              "ma": "L09",
+              "ten": "Viêm khớp",
+              "vai": "H"
+            },
+            {
+              "ma": "K01",
+              "ten": "Độc tố nấm mốc và gan thận sau khi dùng kháng sinh dài ngày",
+              "vai": null
+            }
+          ],
+          "goc": 9
         }
       ]
     },
     {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 10
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "Thành phần nhiều nhất?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "Sorbitol.",
       "giai_thich": "Sorbitol."
@@ -177,7 +291,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Khi vật nuôi đang bệnh, liều thế nào?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "Gấp đôi.",
       "giai_thich": "Gấp đôi."
@@ -185,7 +299,7 @@
     {
       "kieu": "tinh-lieu",
       "de": "500 gà × 2 kg, liều thường.",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "100 ml/ngày.",
       "giai_thich": "100 ml/ngày."
@@ -193,7 +307,7 @@
     {
       "kieu": "dung-sai",
       "de": "BOGARU là kháng sinh.",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an": [
         1
@@ -203,10 +317,11 @@
     {
       "kieu": "tinh-huong",
       "de": "Khi nào nên tư vấn?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "Sau đợt kháng sinh dài, nghi cám mốc, gan thận yếu.",
       "giai_thich": "Sau đợt kháng sinh dài, nghi cám mốc, gan thận yếu."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
