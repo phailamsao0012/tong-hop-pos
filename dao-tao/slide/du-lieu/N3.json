@@ -1,0 +1,205 @@
+{
+  "ma": "N3",
+  "ten": "Đọc một cái nhãn thuốc",
+  "loai": "nen",
+  "nhom_mau": "nen",
+  "phut": 10,
+  "nguon_bai": "nen-N1-N4-va-K01-K04.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Vì sao học bài này",
+      "dong": [
+        "mọi câu trả lời về liều đều phải đọc ra từ nhãn, không nói theo trí nhớ."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sáu ô phải tìm trên nhãn [Kiến thức chung, ví dụ lấy từ Sheet SP]",
+      "cot": [
+        "Ô trên nhãn",
+        "Ý nghĩa",
+        "Ví dụ"
+      ],
+      "dong": [
+        [
+          "Hoạt chất, hàm lượng",
+          "Chất làm nên tác dụng, bao nhiêu trong 1 g hoặc 1 ml",
+          "OXYTETRA 50: Oxytetracycline HCl 500 mg/g"
+        ],
+        [
+          "Công dụng, loài dùng",
+          "Nhãn cho phép dùng vào việc gì, cho con gì",
+          "FLODOXY: gà, vịt, cút; heo, bê, nghé, cừu, dê"
+        ],
+        [
+          "Liều",
+          "Bao nhiêu thuốc cho bao nhiêu kg thể trọng, lít nước, kg thức ăn",
+          "GENTADOX lợn: 1 g/10 kg thể trọng"
+        ],
+        [
+          "Số ngày dùng",
+          "Một đợt kéo dài bao lâu",
+          "GENTADOX MAX: 3–5 ngày"
+        ]
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sáu ô phải tìm trên nhãn [Kiến thức chung, ví dụ lấy từ Sheet SP]",
+      "cot": [
+        "Ô trên nhãn",
+        "Ý nghĩa",
+        "Ví dụ"
+      ],
+      "dong": [
+        [
+          "Ngưng thuốc",
+          "Số ngày phải dừng thuốc trước khi giết mổ, lấy trứng, sữa",
+          "OXYTETRA 50: thịt 21 ngày"
+        ],
+        [
+          "Chú ý, chống chỉ định",
+          "Trường hợp không được dùng",
+          "GENTADOX MAX: không dùng cho động vật mà sữa hoặc trứng dùng cho người"
+        ]
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Đổi liều ra \"bao nhiêu gam cho đàn này\" theo 3 bước",
+      "dong": [
+        "Tổng trọng lượng đàn = số con × cân nặng trung bình.",
+        "Lượng thuốc mỗi ngày = tổng trọng lượng ÷ số kg mà 1 g thuốc dùng được.",
+        "Tổng cả đợt = lượng mỗi ngày × số ngày theo nhãn; đổi ra số gói theo quy cách in trên bao."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Đổi liều ra \"bao nhiêu gam cho đàn này\" theo 3 bước",
+      "dong": [
+        "Ví dụ: 30 heo × 40 kg = 1.200 kg. GENTADOX 1 g/10 kg, vậy 120 g mỗi ngày. Ví dụ gà: 1.000 gà × 1,5 kg = 1.500 kg. GENTADOX gà 1 g/5 kg, vậy 300 g mỗi ngày."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Ba kiểu ghi liều và khi nào dùng kiểu nào [Kiến thức chung]",
+      "cot": [
+        "Kiểu",
+        "Ưu điểm",
+        "Lưu ý"
+      ],
+      "dong": [
+        [
+          "Theo kg thể trọng",
+          "Chính xác nhất",
+          "Cần biết cân nặng"
+        ],
+        [
+          "Theo lít nước uống",
+          "Tiện cho gà, cho con bỏ ăn nhưng còn uống",
+          "Con sốt uống nhiều, con yếu uống ít; pha lượng nước đàn uống hết trong ngày"
+        ],
+        [
+          "Theo kg thức ăn",
+          "Tiện cho đàn lớn",
+          "Con ốm ăn ít nên nhận thiếu thuốc"
+        ]
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Ngưng thuốc là gì",
+      "dong": [
+        "số ngày từ liều cuối cùng đến khi được giết mổ, để thuốc thải hết khỏi thịt. Hỏi \"bao giờ xuất bán\" trước khi tư vấn. Ví dụ: còn 10 ngày xuất chuồng, GENTADOX nhãn ghi lợn ngưng 14 ngày, vậy không kịp, chuyển bác sĩ tư vấn phương án khác."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Nái chửa [Sheet Bệnh, dòng 2 và 51]",
+      "dong": [
+        "kháng sinh dùng được cho lợn nái chửa với liều nhẹ, nhưng 20 ngày gần đẻ thì không nên dùng. Nhãn các kháng sinh chưa ghi nội dung này: chờ sếp chốt \"liều nhẹ\" là bao nhiêu; trước khi có câu trả lời, nái chửa thì chuyển bác sĩ."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Không tự cộng, tự nhân",
+      "dong": [
+        "không tư vấn liều cao hơn nhãn, không gộp 2 kháng sinh, không kéo dài quá số ngày. Chỗ nào phác đồ của bác sĩ công ty khác nhãn thì bác sĩ là người tư vấn."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": true,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-lieu",
+      "de": "20 heo × 50 kg, FLODOXY 1 g/10–15 kg.",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "67–100 g/ngày.",
+      "giai_thich": "67–100 g/ngày."
+    },
+    {
+      "kieu": "tinh-lieu",
+      "de": "2.000 gà × 1,5 kg, GENTADOX MAX 1 g/8–10 kg.",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "300–375 g/ngày.",
+      "giai_thich": "300–375 g/ngày."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "\"Ngưng thuốc 21 ngày\" nghĩa là gì?",
+      "slide_lien_quan": 7,
+      "cho_duyet": false,
+      "dap_an_chu": "Dừng thuốc ít nhất 21 ngày trước khi giết mổ.",
+      "giai_thich": "Dừng thuốc ít nhất 21 ngày trước khi giết mổ."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Theo sheet, nái chửa giai đoạn nào không nên dùng kháng sinh?",
+      "slide_lien_quan": 8,
+      "cho_duyet": false,
+      "dap_an_chu": "20 ngày gần đẻ.",
+      "giai_thich": "20 ngày gần đẻ."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách muốn dùng gấp đôi liều cho nhanh khỏi. Việc đúng?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "Không tư vấn vượt nhãn; chuyển bác sĩ thú y.",
+      "giai_thich": "Không tư vấn vượt nhãn; chuyển bác sĩ thú y."
+    }
+  ]
+}
