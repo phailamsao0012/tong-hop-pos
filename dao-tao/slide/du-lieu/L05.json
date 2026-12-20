@@ -7,316 +7,509 @@
   "nguon_bai": "benh-lon-L02-L09.md",
   "slide": [
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên thường gọi",
-      "dong": [
-        "suyễn heo, xuyễn, viêm phổi địa phương, \"heo thở thể bụng\", \"ngồi thở như chó ngồi\"."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "kieu": "tinh-huong",
+      "tieu_de": "Tình huống",
+      "tin_khach": "\"ho, xổ mũi, trộn thuốc 3 ngày chưa cải thiện\"",
+      "trich_tu": 5,
+      "nguon": [
+        "[dòng 9]",
+        "[dòng 35]",
+        "[dòng 43]",
+        "[dòng 45]"
+      ]
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên quốc tế",
-      "dong": [
-        "Enzootic pneumonia (EP); Mycoplasmal pneumonia of swine."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Tác nhân",
-      "dong": [
-        "Mycoplasma hyopneumoniae (khác với Mycoplasma suis của bài L01). Vi khuẩn không có thành tế bào nên nhóm penicillin, cephalosporin không tác dụng lên chính nó. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Lứa tuổi hay gặp",
-      "dong": [
-        "heo choai và heo thịt 2–6 tháng; lây chậm, kéo dài cả đàn; nặng lên khi chuồng bí, nhiều khí amoniac, thời tiết đổi. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Dấu hiệu khách hay mô tả",
-      "con": "lon",
-      "vung": [
+      "kieu": "ten-goi",
+      "tieu_de": "Tên gọi và tác nhân",
+      "khoi": [
         {
-          "ma": "ho-hap",
-          "the": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"ho, xổ mũi, trộn thuốc 3 ngày chưa cải thiện\" [dòng 9]; \"heo thở giật bụng + ho\" [dòng 35]; \"ho khò khè\" [dòng 43]; \"heo teo lườn mà ăn khoẻ\" [dòng 45]."
-        }
-      ],
-      "the": [
-        {
-          "ten": "Dấu hiệu khách hay mô tả",
-          "mo_ta": "\"ho, xổ mũi, trộn thuốc 3 ngày chưa cải thiện\" [dòng 9]; \"heo thở giật bụng + ho\" [dòng 35]; \"ho khò khè\" [dòng 43]; \"heo teo lườn mà ăn khoẻ\" [dòng 45]."
-        }
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết",
-      "con": "lon",
-      "vung": [
-        {
-          "ma": "ho-hap",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "Ho khan, kéo dài nhiều tuần, rõ nhất sáng sớm, chiều tối, khi bị đuổi chạy. [Kiến thức chung]"
+          "kieu": "noi-dung",
+          "tieu_de": "Tên thường gọi",
+          "dong": [
+            "suyễn heo, xuyễn, viêm phổi địa phương, \"heo thở thể bụng\", \"ngồi thở như chó ngồi\"."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
         },
         {
-          "ma": "ho-hap",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "Thở thể bụng (thở giật bụng); nặng thì ngồi thở như chó ngồi [Sheet Bệnh, dòng 9]."
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "Enzootic pneumonia (EP); Mycoplasmal pneumonia of swine."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
         },
         {
-          "ma": "ho-hap",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "Sốt nhẹ hoặc không sốt, vẫn ăn nhưng chậm lớn, đàn không đều, lộ sườn [dòng 35: \"ho mà lộ sườn là bị phổi\"]."
-        },
-        {
-          "ma": "ho-hap",
-          "the": "Triệu chứng chi tiết",
-          "mo_ta": "Khi ghép vi khuẩn khác: sốt, chảy mũi đục, ho có đờm, bỏ ăn."
+          "kieu": "noi-dung",
+          "tieu_de": "Tác nhân",
+          "dong": [
+            "Mycoplasma hyopneumoniae (khác với Mycoplasma suis của bài L01). Vi khuẩn không có thành tế bào nên nhóm penicillin, cephalosporin không tác dụng lên chính nó."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
         }
       ],
-      "the": [
-        {
-          "ten": "Triệu chứng chi tiết",
-          "mo_ta": "Ho khan, kéo dài nhiều tuần, rõ nhất sáng sớm, chiều tối, khi bị đuổi chạy. [Kiến thức chung] Thở thể bụng (thở giật bụng); nặng thì ngồi thở như chó ngồi [Sheet Bệnh, dòng 9]. Sốt nhẹ hoặc không sốt, vẫn ăn nhưng chậm lớn, đàn không đều, lộ sườn [dòng 35: \"ho mà lộ sườn là bị phổi\"]. Khi ghép vi khuẩn khác: sốt, chảy mũi đục, ho có đờm, bỏ ăn."
-        }
+      "nguon": [
+        "[Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Bệnh tích [Kiến thức chung]",
-      "dong": [
-        "vùng phổi đặc màu đỏ sẫm đến xám như thịt, ranh giới rõ, đối xứng hai bên ở thuỳ đỉnh, thuỳ tim; hạch phổi sưng."
+      "kieu": "cac-phan",
+      "tieu_de": "Lứa tuổi và đường lây",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Lứa tuổi hay gặp",
+          "dong": [
+            "heo choai và heo thịt 2–6 tháng; lây chậm, kéo dài cả đàn; nặng lên khi chuồng bí, nhiều khí amoniac, thời tiết đổi."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "khach-noi",
+      "tieu_de": "Khách nói, nghĩa là",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Dấu hiệu khách hay mô tả",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "ho-hap",
+              "the": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"ho, xổ mũi, trộn thuốc 3 ngày chưa cải thiện\"; \"heo thở giật bụng + ho\"; \"ho khò khè\"; \"heo teo lườn mà ăn khoẻ\"."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Dấu hiệu khách hay mô tả",
+              "mo_ta": "\"ho, xổ mũi, trộn thuốc 3 ngày chưa cải thiện\"; \"heo thở giật bụng + ho\"; \"ho khò khè\"; \"heo teo lườn mà ăn khoẻ\"."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "goc": 5,
+          "nguon": [
+            "[dòng 9]",
+            "[dòng 35]",
+            "[dòng 43]",
+            "[dòng 45]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[dòng 9]",
+        "[dòng 35]",
+        "[dòng 43]",
+        "[dòng 45]"
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Triệu chứng theo thể",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "ho-hap",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Ho khan, kéo dài nhiều tuần, rõ nhất sáng sớm, chiều tối, khi bị đuổi chạy."
+            },
+            {
+              "ma": "ho-hap",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Thở thể bụng (thở giật bụng); nặng thì ngồi thở như chó ngồi."
+            },
+            {
+              "ma": "ho-hap",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Sốt nhẹ hoặc không sốt, vẫn ăn nhưng chậm lớn, đàn không đều, lộ sườn."
+            },
+            {
+              "ma": "ho-hap",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Khi ghép vi khuẩn khác: sốt, chảy mũi đục, ho có đờm, bỏ ăn."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Ho khan, kéo dài nhiều tuần, rõ nhất sáng sớm, chiều tối, khi bị đuổi chạy. Thở thể bụng (thở giật bụng); nặng thì ngồi thở như chó ngồi. Sốt nhẹ hoặc không sốt, vẫn ăn nhưng chậm lớn, đàn không đều, lộ sườn. Khi ghép vi khuẩn khác: sốt, chảy mũi đục, ho có đờm, bỏ ăn."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "goc": 6,
+          "nguon": [
+            "[Kiến thức chung]",
+            "[Sheet Bệnh, dòng 9]",
+            "[dòng 35: \"ho mà lộ sườn là bị phổi\"]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]",
+        "[Sheet Bệnh, dòng 9]",
+        "[dòng 35: \"ho mà lộ sườn là bị phổi\"]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bệnh tích và tư liệu",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Bệnh tích",
+          "dong": [
+            "vùng phổi đặc màu đỏ sẫm đến xám như thịt, ranh giới rõ, đối xứng hai bên ở thuỳ đỉnh, thuỳ tim; hạch phổi sưng."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 7,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "bang-noi-dung",
+      "kieu": "so-sanh",
       "tieu_de": "Dễ nhầm với",
-      "cot": [
-        "Bệnh",
-        "Điểm khác"
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Dễ nhầm với",
+          "cot": [
+            "Bệnh",
+            "Điểm khác"
+          ],
+          "dong": [
+            [
+              "Viêm phổi màng phổi APP (L06)",
+              "Cấp tính, sốt cao, chết nhanh, bọt máu ở mũi"
+            ],
+            [
+              "Tụ huyết trùng (L07)",
+              "Sốt cao, phù hầu, tím da"
+            ],
+            [
+              "Tai xanh PRRS (L10)",
+              "Nái sảy thai, heo con chết nhiều, tai tím"
+            ],
+            [
+              "Giun phổi",
+              "Heo thả vườn, ho từng cơn"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 8
+        }
       ],
-      "dong": [
-        [
-          "Viêm phổi màng phổi APP (L06)",
-          "Cấp tính, sốt cao, chết nhanh, bọt máu ở mũi"
-        ],
-        [
-          "Tụ huyết trùng (L07)",
-          "Sốt cao, phù hầu, tím da"
-        ],
-        [
-          "Tai xanh PRRS (L10)",
-          "Nái sảy thai, heo con chết nhiều, tai tím"
-        ],
-        [
-          "Giun phổi",
-          "Heo thả vườn, ho từng cơn"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "3 việc phải làm với khách [Sheet Bệnh, dòng 35, 36, 43]",
-      "dong": [
-        "hỏi thở như vậy bao nhiêu hôm; xin video để bác sĩ thú y xem; hỏi đã dùng thuốc gì, pha thế nào, có cho đều cả đàn không."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "Ho thông thường dùng thuốc trộn của công ty được [dòng 9].",
-        "Vệ sinh sạch và sát trùng; tối trộn FLODOXY với men tỏi; pha cao men tỏi + GLUCO K C cho uống [dòng 56].",
-        "Giải thích cho khách chưa thấy đỡ sau 1–2 bữa [dòng 50]: khi heo có biểu hiện thì mầm bệnh đã ủ từ trước, đề kháng đã yếu, cần duy trì liệu trình 5–7 ngày."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay",
-      "dong": [
-        "Ho còn đờm thì phải trị đờm rồi mới hết ho; kết hợp men tiêu hoá [dòng 43]."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "[Dòng 9] Suyễn: thuốc tiêm có Ceftiofur + Bromhexine.",
-        "[Dòng 35] Tiêm Analgin + Bromhexine 1 cc/15 kg thể trọng.",
-        "[Dòng 43] Tiêm Florfenicol 10% 1 ml/15–20 kg thể trọng, 3 ngày liên tục, nặng dùng loại 20%."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "[Dòng 44] Ho ra đờm xanh: phun sát trùng 2 ngày 1 lần; ngày 1 Analgin + Bromhexine; ngày 2 và 3 Florfenicol + Bromhexine (1 cc/15 kg).",
-        "[Dòng 48] Khó thở, thở giật bụng, viêm khớp: ngày 1 Tulathromycin; ngày 2–4 Ceftiofur + Chymotrypsin.",
-        "[Dòng 49] Ho và thở giật bụng nhẹ: Tylosin, Azithromycin, Florfenicol."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "[Dòng 56] Sáng tiêm Florfenicol 45% 1 cc/20 kg; trưa tiêm Ketofen 1 cc/10 kg.",
-        "Điểm sheet tự lệch, chờ sếp chốt: dòng 9 ghi suyễn \"dùng thuốc không khỏi được\", trong khi dòng 56 có phác đồ dùng FLODOXY trộn; dòng 4 \"viêm phổi dính sườn… dùng liều gấp 3 lần\" trái liều nhãn."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "DOXY TYLO",
-          "T",
-          "nhãn: nhiễm trùng đường hô hấp ở lợn (doxycycline + tylosin)"
-        ],
-        [
-          "FLODOXY",
-          "T",
-          "nhãn: viêm phổi trên gia súc; dòng 56 tab Bệnh"
-        ],
-        [
-          "GENTADOX MAX",
-          "T",
-          "nhãn ghi Mycoplasma, hô hấp"
-        ],
-        [
-          "GENTADOX, OXYTETRA 50",
-          "T",
-          "nhiễm trùng hô hấp"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ"
-      ],
-      "dong": [
-        [
-          "ALLZYME, GLUCO K C, Bio-Nano Growth",
-          "H",
-          "đề kháng, hồi phục"
-        ],
-        [
-          "BENCID 100, SUPER BIO-100",
-          "M",
-          "sát trùng; giảm mùi hôi, khí độc chuồng"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "ngồi thở như chó ngồi; thở giật bụng rõ; ho ra đờm xanh; sốt cao, tím tai; đã dùng 5–7 ngày không đỡ."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
+      "kieu": "cac-phan",
+      "tieu_de": "3 việc phải làm với khách",
+      "khoi": [
         {
-          "ma": "SP04",
-          "ten": "DOXY TYLO",
-          "vai": "T"
+          "kieu": "noi-dung",
+          "tieu_de": "3 việc phải làm với khách",
+          "dong": [
+            "hỏi thở như vậy bao nhiêu hôm; xin video để bác sĩ thú y xem; hỏi đã dùng thuốc gì, pha thế nào, có cho đều cả đàn không."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 9,
+          "nguon": [
+            "[Sheet Bệnh, dòng 35, 36, 43]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 35, 36, 43]"
+      ]
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Hướng xử lý",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Ho thông thường dùng thuốc trộn của công ty được.",
+            "Vệ sinh sạch và sát trùng; tối trộn FLODOXY với men tỏi; pha cao men tỏi + GLUCO K C cho uống.",
+            "Giải thích cho khách chưa thấy đỡ sau 1–2 bữa: khi heo có biểu hiện thì mầm bệnh đã ủ từ trước, đề kháng đã yếu, cần duy trì liệu trình 5–7 ngày."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 10,
+          "nguon": [
+            "[dòng 9]",
+            "[dòng 56]",
+            "[dòng 50]"
+          ]
         },
         {
-          "ma": "SP03",
-          "ten": "FLODOXY (HN)",
-          "vai": "T"
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Ho còn đờm thì phải trị đờm rồi mới hết ho; kết hợp men tiêu hoá."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 11,
+          "nguon": [
+            "[dòng 43]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[dòng 9]",
+        "[dòng 56]",
+        "[dòng 50]",
+        "[dòng 43]"
+      ]
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Phác đồ của bác sĩ công ty",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "Suyễn: thuốc tiêm có Ceftiofur + Bromhexine.",
+            "Tiêm Analgin + Bromhexine 1 cc/15 kg thể trọng.",
+            "Tiêm Florfenicol 10% 1 ml/15–20 kg thể trọng, 3 ngày liên tục, nặng dùng loại 20%."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 12,
+          "nguon": [
+            "[Dòng 9]",
+            "[Dòng 35]",
+            "[Dòng 43]"
+          ]
         },
         {
-          "ma": "SP01",
-          "ten": "GENTADOX",
-          "vai": "T"
+          "kieu": "noi-dung",
+          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "Ho ra đờm xanh: phun sát trùng 2 ngày 1 lần; ngày 1 Analgin + Bromhexine; ngày 2 và 3 Florfenicol + Bromhexine (1 cc/15 kg).",
+            "Khó thở, thở giật bụng, viêm khớp: ngày 1 Tulathromycin; ngày 2–4 Ceftiofur + Chymotrypsin.",
+            "Ho và thở giật bụng nhẹ: Tylosin, Azithromycin, Florfenicol."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 13,
+          "nguon": [
+            "[Dòng 44]",
+            "[Dòng 48]",
+            "[Dòng 49]"
+          ]
         },
         {
-          "ma": "SP02",
-          "ten": "GENTADOX MAX",
-          "vai": "T"
+          "kieu": "noi-dung",
+          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "Sáng tiêm Florfenicol 45% 1 cc/20 kg; trưa tiêm Ketofen 1 cc/10 kg.",
+            "Điểm sheet tự lệch, chờ sếp chốt: dòng 9 ghi suyễn \"dùng thuốc không khỏi được\", trong khi dòng 56 có phác đồ dùng FLODOXY trộn; dòng 4 \"viêm phổi dính sườn… dùng liều gấp 3 lần\" trái liều nhãn."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 14,
+          "nguon": [
+            "[Dòng 56]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Dòng 9]",
+        "[Dòng 35]",
+        "[Dòng 43]",
+        "[Dòng 44]",
+        "[Dòng 48]",
+        "[Dòng 49]",
+        "[Dòng 56]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Sản phẩm liên quan",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "DOXY TYLO",
+              "T",
+              "nhãn: nhiễm trùng đường hô hấp ở lợn (doxycycline + tylosin)"
+            ],
+            [
+              "FLODOXY",
+              "T",
+              "nhãn: viêm phổi trên gia súc; dòng 56 tab Bệnh"
+            ],
+            [
+              "GENTADOX MAX",
+              "T",
+              "nhãn ghi Mycoplasma, hô hấp"
+            ],
+            [
+              "GENTADOX, OXYTETRA 50",
+              "T",
+              "nhiễm trùng hô hấp"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 15
         },
         {
-          "ma": "SP13",
-          "ten": "GLUCAN IMMUNO",
-          "vai": "H"
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ"
+          ],
+          "dong": [
+            [
+              "ALLZYME, GLUCO K C, Bio-Nano Growth",
+              "H",
+              "đề kháng, hồi phục"
+            ],
+            [
+              "BENCID 100, SUPER BIO-100",
+              "M",
+              "sát trùng; giảm mùi hôi, khí độc chuồng"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 16
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP04",
+              "ten": "DOXY TYLO",
+              "vai": "T"
+            },
+            {
+              "ma": "SP03",
+              "ten": "FLODOXY (HN)",
+              "vai": "T"
+            },
+            {
+              "ma": "SP01",
+              "ten": "GENTADOX",
+              "vai": "T"
+            },
+            {
+              "ma": "SP02",
+              "ten": "GENTADOX MAX",
+              "vai": "T"
+            },
+            {
+              "ma": "SP13",
+              "ten": "GLUCAN IMMUNO",
+              "vai": "H"
+            }
+          ],
+          "goc": 18
         }
       ]
     },
     {
+      "kieu": "den-do",
+      "tieu_de": "Khi nào chuyển bác sĩ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "ngồi thở như chó ngồi; thở giật bụng rõ; ho ra đờm xanh; sốt cao, tím tai; đã dùng 5–7 ngày không đỡ."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 17
+        }
+      ],
+      "anh_trieu_chung": true
+    },
+    {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 19
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "Tác nhân gây suyễn lợn?",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "lua_chon": [
         "Mycoplasma suis.",
@@ -330,7 +523,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Thời điểm ho rõ nhất?",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": true,
       "dap_an_chu": "Sáng sớm, chiều tối, khi bị đuổi chạy.",
       "giai_thich": "Sáng sớm, chiều tối, khi bị đuổi chạy."
@@ -338,7 +531,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"heo thở giật bụng\". Việc cần làm theo tài liệu?",
-      "slide_lien_quan": 5,
+      "slide_lien_quan": 4,
       "cho_duyet": false,
       "dap_an_chu": "Hỏi thở bao nhiêu hôm, xin video gửi bác sĩ thú y.",
       "giai_thich": "Hỏi thở bao nhiêu hôm, xin video gửi bác sĩ thú y."
@@ -346,7 +539,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"uống 2 bữa chưa thấy hiệu quả\". Giải thích đúng?",
-      "slide_lien_quan": 10,
+      "slide_lien_quan": 9,
       "cho_duyet": false,
       "dap_an_chu": "Mầm bệnh đã ủ từ trước, đề kháng yếu, cần duy trì 5–7 ngày.",
       "giai_thich": "Mầm bệnh đã ủ từ trước, đề kháng yếu, cần duy trì 5–7 ngày."
@@ -354,7 +547,7 @@
     {
       "kieu": "dung-sai",
       "de": "Heo ngồi thở như chó ngồi thì chỉ cần trộn thuốc là đủ.",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "dap_an": [
         1
@@ -364,7 +557,7 @@
     {
       "kieu": "ghep-cap",
       "de": "Ghép cặp",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "cho_duyet": false,
       "cap": [
         [
@@ -385,10 +578,11 @@
     {
       "kieu": "tinh-lieu",
       "de": "Bể 1.000 lít nước uống, DOXY TYLO 1 kg/2.000–3.000 lít. Cần bao nhiêu?",
-      "slide_lien_quan": 10,
+      "slide_lien_quan": 9,
       "cho_duyet": false,
       "dap_an_chu": "Khoảng 330–500 g.",
       "giai_thich": "Khoảng 330–500 g."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
