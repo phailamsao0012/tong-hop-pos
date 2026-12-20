@@ -7,347 +7,521 @@
   "nguon_bai": "benh-lon-L02-L09.md",
   "slide": [
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên thường gọi",
-      "dong": [
-        "tiêu chảy phân trắng, phân vàng, \"ỉa cứt trắng\", tiêu chảy sau cai sữa."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Tên quốc tế",
-      "dong": [
-        "Colibacillosis; Neonatal colibacillosis; Post-weaning diarrhoea (PWD)."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Tác nhân",
-      "dong": [
-        "vi khuẩn Escherichia coli sinh độc tố ruột (ETEC), thường mang yếu tố bám F4 (K88), F18. [Kiến thức chung]"
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Lứa tuổi hay gặp",
-      "dong": [
-        "heo sơ sinh 1–7 ngày tuổi; heo theo mẹ 1–3 tuần; đỉnh cao là 3–10 ngày sau tách mẹ. [Sheet Bệnh, dòng 16]: heo con sau tách mẹ là giai đoạn dễ tiêu chảy nhất vì đổi từ sữa sang cám, tách khỏi mẹ, đề kháng còn yếu."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Dấu hiệu khách hay mô tả qua điện thoại",
-      "con": "lon",
-      "vung": [
-        {
-          "ma": "tieu-hoa",
-          "the": "Dấu hiệu khách hay mô tả qua điện thoại",
-          "mo_ta": "\"Heo đi phân lỏng, nước, sủi bọt, đít đỏ\" [Sheet Bệnh, dòng 1]."
-        },
-        {
-          "ma": "tieu-hoa",
-          "the": "Dấu hiệu khách hay mô tả qua điện thoại",
-          "mo_ta": "\"Heo 8–10 kg đi ngoài phân xanh, xám, vàng\" [Sheet Bệnh, dòng 22]."
-        },
-        {
-          "ma": "tieu-hoa",
-          "the": "Dấu hiệu khách hay mô tả qua điện thoại",
-          "mo_ta": "Phân dính bết quanh hậu môn, đuôi, nền chuồng loang nước."
-        }
-      ],
-      "the": [
-        {
-          "ten": "Dấu hiệu khách hay mô tả qua điện thoại",
-          "mo_ta": "\"Heo đi phân lỏng, nước, sủi bọt, đít đỏ\" [Sheet Bệnh, dòng 1]. \"Heo 8–10 kg đi ngoài phân xanh, xám, vàng\" [Sheet Bệnh, dòng 22]. Phân dính bết quanh hậu môn, đuôi, nền chuồng loang nước."
-        }
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
-      "con": "lon",
-      "vung": [
-        {
-          "ma": "tieu-hoa",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Phân lỏng như nước hoặc sệt, màu trắng, vàng kem, xám; mùi tanh."
-        },
-        {
-          "ma": "mat",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Mất nước nhanh: mắt trũng, da khô nhăn, véo da chậm trở lại, lông xù."
-        },
-        {
-          "ma": "da",
-          "the": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Mất nước nhanh: mắt trũng, da khô nhăn, véo da chậm trở lại, lông xù."
-        }
-      ],
-      "the": [
-        {
-          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Phân lỏng như nước hoặc sệt, màu trắng, vàng kem, xám; mùi tanh. Mất nước nhanh: mắt trũng, da khô nhăn, véo da chậm trở lại, lông xù. Heo sơ sinh: bú kém, nằm chồng đống, thân lạnh, chết nhanh trong 1–2 ngày. Heo sau cai sữa: giảm ăn, sút cân, gầy rộc; thường không sốt cao."
-        }
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "dau-hieu-theo-vung",
-      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
-      "con": "lon",
-      "vung": [],
-      "the": [
-        {
-          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
-          "mo_ta": "Cả ổ hoặc nhiều con cùng ô bị gần như cùng lúc."
-        }
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Bệnh tích khi mổ khám (để hiểu, không bảo khách tự mổ) [Kiến thức chung]",
-      "dong": [
-        "ruột non căng phồng chứa dịch và hơi, thành ruột mỏng; dạ dày đầy sữa đông hoặc cám chưa tiêu; hạch màng treo ruột hơi sưng."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Dễ nhầm với",
-      "cot": [
-        "Bệnh",
-        "Điểm khác"
-      ],
-      "dong": [
-        [
-          "Phó thương hàn (L04)",
-          "Có sốt, tai và bụng tím, phân vàng thối, heo lớn hơn"
-        ],
-        [
-          "Cầu trùng",
-          "Heo 7–14 ngày tuổi, phân sệt như kem, kháng sinh không đỡ"
-        ],
-        [
-          "Tiêu chảy do virus (PED, TGE)",
-          "Lây rất nhanh cả trại mọi lứa tuổi, nôn, heo con chết hàng loạt"
-        ],
-        [
-          "Đổi cám đột ngột",
-          "Không lây, hết khi chỉnh ăn"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "4 câu phải hỏi khách [Sheet Bệnh, dòng 22]",
-      "dong": [
-        "còn bú mẹ không; đi phân gì; thời tiết thế nào; có đổi cám, tách đàn không, trước khi tách có tập ăn không."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay [Sheet Bệnh, dòng 22, 24, 25]",
-      "dong": [
-        "Mới thay cám mà chưa tập ăn: giảm ăn khoảng 40%, cho ăn thêm rau lang.",
-        "Bù nước điện giải vì heo mất nước nhiều.",
-        "Dùng dứt điểm, không ngưng khi vừa cầm phân. Bị lại thường do (1) chưa dùng dứt điểm, (2) ruột chưa ổn định sau mất nước, bắt buộc thêm men tiêu hoá, enzyme."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Hướng xử lý tư vấn được ngay [Sheet Bệnh, dòng 22, 24, 25]",
-      "dong": [
-        "Lịch trong ngày của bác sĩ công ty: trưa trộn men cao tỏi, tối cho uống Bio-Nano."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "[Dòng 1] Tiêu chảy E. coli, thương hàn: thuốc tiêm Enrofloxacin + Sultrim.",
-        "[Dòng 22] Chưa tiêm kháng sinh gì: tiêm Enrofloxacin 10% loại tác dụng kéo dài 72 giờ; lợn lớn đã nhờn thuốc dùng Enrofloxacin 20%.",
-        "[Dòng 23] Lợn mới đẻ hoặc mới tách đàn: Smecta 1 gói pha nước nhỏ cho 2–3 con dưới 10 kg; heo lớn tiêm Enro + Dexa 1 cc/10 kg thể trọng, 3 ngày liên tục, kèm kháng sinh Bio Nanoshield cho ăn."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-      "dong": [
-        "[Dòng 46] có nội dung \"nhỏ cầu trùng vào mắt\": chờ sếp làm rõ, chưa đưa vào bài."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "dong": [
-        "Bio Nanoshield có trong tab Bệnh nhưng chưa có trong tab SẢN PHẨM, chờ sếp bổ sung thông tin nhãn."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ trên nhãn"
-      ],
-      "dong": [
-        [
-          "GENTADOX",
-          "T",
-          "\"tiêu chảy phân xanh, phân trắng\", nhiễm trùng tiêu hoá"
-        ],
-        [
-          "GENTADOX MAX",
-          "T",
-          "nhiễm khuẩn tiêu hoá do E. coli"
-        ],
-        [
-          "MONOCOX",
-          "T",
-          "E. coli, Salmonella, nhiễm khuẩn tiêu hoá"
-        ],
-        [
-          "FLODOXY",
-          "T",
-          "viêm ruột tiêu chảy ở gia súc"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sản phẩm công ty liên quan",
-      "cot": [
-        "Sản phẩm",
-        "Vai trò",
-        "Căn cứ trên nhãn"
-      ],
-      "dong": [
-        [
-          "Men cao tỏi ALLZYME",
-          "H",
-          "ngừa tiêu chảy, ổn định đường ruột"
-        ],
-        [
-          "GLUCO K C",
-          "H",
-          "điện giải, hỗ trợ khi tiêu chảy"
-        ],
-        [
-          "Bio-Nano Growth",
-          "H",
-          "hồi phục, kích thích tiêu hoá"
-        ],
-        [
-          "BENCID 100",
-          "M",
-          "sát trùng chuồng, phun có dịch"
-        ]
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
-      "dong": [
-        "heo sơ sinh chết nhanh; cả trại mọi lứa tuổi cùng tiêu chảy kèm nôn; phân có máu; đã dùng đủ liều 3 ngày không đỡ; heo nái chửa."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Liên kết bệnh và sản phẩm",
-      "dong": [],
-      "lien_ket": [
-        {
-          "ma": "SP01",
-          "ten": "GENTADOX",
-          "vai": "T"
-        },
-        {
-          "ma": "SP02",
-          "ten": "GENTADOX MAX",
-          "vai": "T"
-        },
-        {
-          "ma": "SP03",
-          "ten": "FLODOXY (HN)",
-          "vai": "T"
-        },
-        {
-          "ma": "SP06",
-          "ten": "MONOCOX",
-          "vai": "T"
-        },
-        {
-          "ma": "SP17",
-          "ten": "Men cao tỏi ALLZYME (ALL ZYM)",
-          "vai": "H"
-        },
-        {
-          "ma": "SP14",
-          "ten": "GLUCO K C",
-          "vai": "H"
-        }
+      "kieu": "tinh-huong",
+      "tieu_de": "Tình huống",
+      "tin_khach": "\"Heo đi phân lỏng, nước, sủi bọt, đít đỏ\"",
+      "trich_tu": 5,
+      "nguon": [
+        "[Sheet Bệnh, dòng 1]",
+        "[Sheet Bệnh, dòng 22]"
       ]
     },
     {
+      "kieu": "ten-goi",
+      "tieu_de": "Tên gọi và tác nhân",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tên thường gọi",
+          "dong": [
+            "tiêu chảy phân trắng, phân vàng, \"ỉa cứt trắng\", tiêu chảy sau cai sữa."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tên quốc tế",
+          "dong": [
+            "Colibacillosis; Neonatal colibacillosis; Post-weaning diarrhoea (PWD)."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tác nhân",
+          "dong": [
+            "vi khuẩn Escherichia coli sinh độc tố ruột (ETEC), thường mang yếu tố bám F4 (K88), F18."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Lứa tuổi và đường lây",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Lứa tuổi hay gặp",
+          "dong": [
+            "heo sơ sinh 1–7 ngày tuổi; heo theo mẹ 1–3 tuần; đỉnh cao là 3–10 ngày sau tách mẹ.: heo con sau tách mẹ là giai đoạn dễ tiêu chảy nhất vì đổi từ sữa sang cám, tách khỏi mẹ, đề kháng còn yếu."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4,
+          "nguon": [
+            "[Sheet Bệnh, dòng 16]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 16]"
+      ]
+    },
+    {
+      "kieu": "khach-noi",
+      "tieu_de": "Khách nói, nghĩa là",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Dấu hiệu khách hay mô tả qua điện thoại",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "tieu-hoa",
+              "the": "Dấu hiệu khách hay mô tả qua điện thoại",
+              "mo_ta": "\"Heo đi phân lỏng, nước, sủi bọt, đít đỏ\"."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Dấu hiệu khách hay mô tả qua điện thoại",
+              "mo_ta": "\"Heo 8–10 kg đi ngoài phân xanh, xám, vàng\"."
+            },
+            {
+              "ma": "tieu-hoa",
+              "the": "Dấu hiệu khách hay mô tả qua điện thoại",
+              "mo_ta": "Phân dính bết quanh hậu môn, đuôi, nền chuồng loang nước."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Dấu hiệu khách hay mô tả qua điện thoại",
+              "mo_ta": "\"Heo đi phân lỏng, nước, sủi bọt, đít đỏ\". \"Heo 8–10 kg đi ngoài phân xanh, xám, vàng\". Phân dính bết quanh hậu môn, đuôi, nền chuồng loang nước."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "goc": 5,
+          "nguon": [
+            "[Sheet Bệnh, dòng 1]",
+            "[Sheet Bệnh, dòng 22]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 1]",
+        "[Sheet Bệnh, dòng 22]"
+      ]
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Triệu chứng theo thể",
+      "khoi": [
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "lon",
+          "vung": [
+            {
+              "ma": "tieu-hoa",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Phân lỏng như nước hoặc sệt, màu trắng, vàng kem, xám; mùi tanh."
+            },
+            {
+              "ma": "mat",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Mất nước nhanh: mắt trũng, da khô nhăn, véo da chậm trở lại, lông xù."
+            },
+            {
+              "ma": "da",
+              "the": "Triệu chứng chi tiết",
+              "mo_ta": "Mất nước nhanh: mắt trũng, da khô nhăn, véo da chậm trở lại, lông xù."
+            }
+          ],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Phân lỏng như nước hoặc sệt, màu trắng, vàng kem, xám; mùi tanh. Mất nước nhanh: mắt trũng, da khô nhăn, véo da chậm trở lại, lông xù. Heo sơ sinh: bú kém, nằm chồng đống, thân lạnh, chết nhanh trong 1–2 ngày. Heo sau cai sữa: giảm ăn, sút cân, gầy rộc; thường không sốt cao."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "goc": 6,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        },
+        {
+          "kieu": "dau-hieu-theo-vung",
+          "tieu_de": "Triệu chứng chi tiết",
+          "con": "lon",
+          "vung": [],
+          "the": [
+            {
+              "ten": "Triệu chứng chi tiết",
+              "mo_ta": "Cả ổ hoặc nhiều con cùng ô bị gần như cùng lúc."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "goc": 7,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bệnh tích và tư liệu",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Bệnh tích khi mổ khám (để hiểu, không bảo khách tự mổ)",
+          "dong": [
+            "ruột non căng phồng chứa dịch và hơi, thành ruột mỏng; dạ dày đầy sữa đông hoặc cám chưa tiêu; hạch màng treo ruột hơi sưng."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 8,
+          "nguon": [
+            "[Kiến thức chung]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "so-sanh",
+      "tieu_de": "Dễ nhầm với",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Dễ nhầm với",
+          "cot": [
+            "Bệnh",
+            "Điểm khác"
+          ],
+          "dong": [
+            [
+              "Phó thương hàn (L04)",
+              "Có sốt, tai và bụng tím, phân vàng thối, heo lớn hơn"
+            ],
+            [
+              "Cầu trùng",
+              "Heo 7–14 ngày tuổi, phân sệt như kem, kháng sinh không đỡ"
+            ],
+            [
+              "Tiêu chảy do virus (PED, TGE)",
+              "Lây rất nhanh cả trại mọi lứa tuổi, nôn, heo con chết hàng loạt"
+            ],
+            [
+              "Đổi cám đột ngột",
+              "Không lây, hết khi chỉnh ăn"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 9
+        }
+      ],
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "4 câu phải hỏi khách",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "4 câu phải hỏi khách",
+          "dong": [
+            "còn bú mẹ không; đi phân gì; thời tiết thế nào; có đổi cám, tách đàn không, trước khi tách có tập ăn không."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 10,
+          "nguon": [
+            "[Sheet Bệnh, dòng 22]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 22]"
+      ]
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Hướng xử lý",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Mới thay cám mà chưa tập ăn: giảm ăn khoảng 40%, cho ăn thêm rau lang.",
+            "Bù nước điện giải vì heo mất nước nhiều.",
+            "Dùng dứt điểm, không ngưng khi vừa cầm phân. Bị lại thường do (1) chưa dùng dứt điểm, (2) ruột chưa ổn định sau mất nước, bắt buộc thêm men tiêu hoá, enzyme."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 11,
+          "nguon": [
+            "[Sheet Bệnh, dòng 22, 24, 25]"
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Hướng xử lý tư vấn được ngay",
+          "dong": [
+            "Lịch trong ngày của bác sĩ công ty: trưa trộn men cao tỏi, tối cho uống Bio-Nano."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 12,
+          "nguon": [
+            "[Sheet Bệnh, dòng 22, 24, 25]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 22, 24, 25]"
+      ]
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Phác đồ của bác sĩ công ty",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "Tiêu chảy E. coli, thương hàn: thuốc tiêm Enrofloxacin + Sultrim.",
+            "Chưa tiêm kháng sinh gì: tiêm Enrofloxacin 10% loại tác dụng kéo dài 72 giờ; lợn lớn đã nhờn thuốc dùng Enrofloxacin 20%.",
+            "Lợn mới đẻ hoặc mới tách đàn: Smecta 1 gói pha nước nhỏ cho 2–3 con dưới 10 kg; heo lớn tiêm Enro + Dexa 1 cc/10 kg thể trọng, 3 ngày liên tục, kèm kháng sinh Bio Nanoshield cho ăn."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 13,
+          "nguon": [
+            "[Dòng 1]",
+            "[Dòng 22]",
+            "[Dòng 23]"
+          ]
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
+          "dong": [
+            "có nội dung \"nhỏ cầu trùng vào mắt\": chờ sếp làm rõ, chưa đưa vào bài."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": false,
+          "goc": 14,
+          "nguon": [
+            "[Dòng 46]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Dòng 1]",
+        "[Dòng 22]",
+        "[Dòng 23]",
+        "[Dòng 46]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "huong-xu-ly",
+      "tieu_de": "Sản phẩm liên quan",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "dong": [
+            "Bio Nanoshield có trong tab Bệnh nhưng chưa có trong tab SẢN PHẨM, chờ sếp bổ sung thông tin nhãn."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 15
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ trên nhãn"
+          ],
+          "dong": [
+            [
+              "GENTADOX",
+              "T",
+              "\"tiêu chảy phân xanh, phân trắng\", nhiễm trùng tiêu hoá"
+            ],
+            [
+              "GENTADOX MAX",
+              "T",
+              "nhiễm khuẩn tiêu hoá do E. coli"
+            ],
+            [
+              "MONOCOX",
+              "T",
+              "E. coli, Salmonella, nhiễm khuẩn tiêu hoá"
+            ],
+            [
+              "FLODOXY",
+              "T",
+              "viêm ruột tiêu chảy ở gia súc"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 16
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sản phẩm công ty liên quan",
+          "cot": [
+            "Sản phẩm",
+            "Vai trò",
+            "Căn cứ trên nhãn"
+          ],
+          "dong": [
+            [
+              "Men cao tỏi ALLZYME",
+              "H",
+              "ngừa tiêu chảy, ổn định đường ruột"
+            ],
+            [
+              "GLUCO K C",
+              "H",
+              "điện giải, hỗ trợ khi tiêu chảy"
+            ],
+            [
+              "Bio-Nano Growth",
+              "H",
+              "hồi phục, kích thích tiêu hoá"
+            ],
+            [
+              "BENCID 100",
+              "M",
+              "sát trùng chuồng, phun có dịch"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 17
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Liên kết bệnh và sản phẩm",
+          "dong": [],
+          "lien_ket": [
+            {
+              "ma": "SP01",
+              "ten": "GENTADOX",
+              "vai": "T"
+            },
+            {
+              "ma": "SP02",
+              "ten": "GENTADOX MAX",
+              "vai": "T"
+            },
+            {
+              "ma": "SP03",
+              "ten": "FLODOXY (HN)",
+              "vai": "T"
+            },
+            {
+              "ma": "SP06",
+              "ten": "MONOCOX",
+              "vai": "T"
+            },
+            {
+              "ma": "SP17",
+              "ten": "Men cao tỏi ALLZYME (ALL ZYM)",
+              "vai": "H"
+            },
+            {
+              "ma": "SP14",
+              "ten": "GLUCO K C",
+              "vai": "H"
+            }
+          ],
+          "goc": 19
+        }
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "den-do",
+      "tieu_de": "Khi nào chuyển bác sĩ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+          "dong": [
+            "heo sơ sinh chết nhanh; cả trại mọi lứa tuổi cùng tiêu chảy kèm nôn; phân có máu; đã dùng đủ liều 3 ngày không đỡ; heo nái chửa."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": true,
+          "goc": 18
+        }
+      ],
+      "anh_trieu_chung": true
+    },
+    {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 20
+        }
+      ]
     }
   ],
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
       "de": "Giai đoạn heo con dễ tiêu chảy do E. coli nhất theo tài liệu công ty?",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 3,
       "cho_duyet": false,
       "giai_thich": "đổi sữa sang cám, xa mẹ, đề kháng yếu.",
       "lua_chon": [
@@ -363,7 +537,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"heo 9 kg mới tách mẹ 5 ngày, đi phân vàng\". Bốn câu cần hỏi ngay là gì?",
-      "slide_lien_quan": 10,
+      "slide_lien_quan": 8,
       "cho_duyet": false,
       "dap_an_chu": "Còn bú không, phân gì, thời tiết, có đổi cám hoặc tách đàn và có tập ăn trước không.",
       "giai_thich": "Còn bú không, phân gì, thời tiết, có đổi cám hoặc tách đàn và có tập ăn trước không."
@@ -371,7 +545,7 @@
     {
       "kieu": "dung-sai",
       "de": "Heo vừa cầm phân là ngưng thuốc được.",
-      "slide_lien_quan": 11,
+      "slide_lien_quan": 9,
       "cho_duyet": false,
       "dap_an": [
         1
@@ -381,7 +555,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Sản phẩm vai trò hỗ trợ (H) trong bài?",
-      "slide_lien_quan": 17,
+      "slide_lien_quan": 11,
       "cho_duyet": false,
       "dap_an_chu": "ALLZYME, GLUCO K C, Bio-Nano Growth",
       "giai_thich": "ALLZYME, GLUCO K C, Bio-Nano Growth; GENTADOX là T."
@@ -389,7 +563,7 @@
     {
       "kieu": "ghep-cap",
       "de": "Ghép cặp",
-      "slide_lien_quan": 1,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "cap": [
         [
@@ -410,7 +584,7 @@
     {
       "kieu": "tinh-lieu",
       "de": "Ô 20 con, mỗi con 10 kg, dùng GENTADOX theo nhãn 1 g/10 kg. Cần bao nhiêu gam mỗi ngày?",
-      "slide_lien_quan": 13,
+      "slide_lien_quan": 10,
       "cho_duyet": false,
       "dap_an_chu": "20 g.",
       "giai_thich": "20 g."
@@ -418,7 +592,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Trường hợp nào phải chuyển bác sĩ thú y?",
-      "slide_lien_quan": 18,
+      "slide_lien_quan": 12,
       "cho_duyet": false,
       "lua_chon": [
         "Một con phân hơi nhão sau đổi cám.",
@@ -430,5 +604,6 @@
         1
       ]
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
