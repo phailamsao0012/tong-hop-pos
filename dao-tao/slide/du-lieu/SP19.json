@@ -1,0 +1,154 @@
+{
+  "ma": "SP19",
+  "ten": "SUPER BIO-100",
+  "loai": "san-pham",
+  "nhom_mau": "san-pham",
+  "phut": 6,
+  "nguon_bai": "san-pham.md",
+  "slide": [
+    {
+      "kieu": "anh-san-pham-thieu",
+      "tieu_de": "Ảnh sản phẩm"
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Quy cách",
+          "Gói 1 kg; sản phẩm xử lý chất thải chăn nuôi"
+        ],
+        [
+          "Chỉ tiêu trong 1 kg",
+          "Bacillus spp 8×10^7 CFU; Lactobacillus spp 6×10^7 CFU; chất mang bột đá hoặc trấu"
+        ],
+        [
+          "Công dụng",
+          "Bổ sung vi sinh hữu ích cho môi trường chăn nuôi, tăng tốc phân huỷ chất hữu cơ trong phân, nước thải; giảm mùi hôi, khí độc; tạo nguyên liệu làm phân hữu cơ"
+        ],
+        [
+          "Liều",
+          "Rắc trực tiếp nền chuồng, chất độn: 1 kg/250 m² chuồng, định kỳ 1 tháng 1–2 lần"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Thẻ nhãn",
+      "cot": [
+        "Mục",
+        "Nội dung"
+      ],
+      "dong": [
+        [
+          "Lưu ý",
+          "Không trộn với hoá chất, thuốc trừ sâu. Không nguy hiểm khi tiếp xúc trực tiếp"
+        ],
+        [
+          "Khác",
+          "TCCS 02:2025/NNX-HN; mã số 146-6/2026-SXTN"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Phải nhớ",
+      "dong": [
+        "đây là sản phẩm rắc nền chuồng, không cho ăn uống. Và vì là vi sinh sống nên không rắc cùng lúc với phun sát trùng (BENCID 100 diệt luôn vi sinh có lợi); nên cách nhau vài ngày. [Kiến thức chung, chờ sếp duyệt khoảng cách cụ thể]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Vì sao liên quan bệnh hô hấp [Kiến thức chung]",
+      "dong": [
+        "khí amoniac từ phân làm tổn thương niêm mạc đường thở, mở đường cho suyễn lợn, CRD gà. Giảm mùi là giảm bệnh hô hấp."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dùng trong bài",
+      "dong": [
+        "L05; G01; K04."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "K04",
+          "ten": "An toàn sinh học: sát trùng, ruồi, đệm lót, mùi chuồng",
+          "vai": null
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Cách dùng?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "Rắc nền chuồng, chất độn.",
+      "giai_thich": "Rắc nền chuồng, chất độn."
+    },
+    {
+      "kieu": "tinh-lieu",
+      "de": "Chuồng 500 m².",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "2 kg mỗi lần.",
+      "giai_thich": "2 kg mỗi lần."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Trộn chung với thuốc sát trùng cho tiện.",
+      "slide_lien_quan": 4,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Tần suất?",
+      "slide_lien_quan": 1,
+      "cho_duyet": false,
+      "dap_an_chu": "1 tháng 1–2 lần.",
+      "giai_thich": "1 tháng 1–2 lần."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Lợi ích liên quan bệnh hô hấp?",
+      "slide_lien_quan": 5,
+      "cho_duyet": false,
+      "dap_an_chu": "Giảm khí amoniac, mùi hôi.",
+      "giai_thich": "Giảm khí amoniac, mùi hôi."
+    }
+  ]
+}
