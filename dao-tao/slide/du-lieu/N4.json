@@ -7,122 +7,179 @@
   "nguon_bai": "nen-N1-N4-va-K01-K04.md",
   "slide": [
     {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sáu câu hỏi [plan.md; Kiến thức chung]",
-      "cot": [
-        "#",
-        "Câu hỏi",
-        "Để làm gì"
+      "kieu": "cac-phan",
+      "tieu_de": "Sáu câu hỏi",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sáu câu hỏi",
+          "cot": [
+            "#",
+            "Câu hỏi",
+            "Để làm gì"
+          ],
+          "dong": [
+            [
+              "1",
+              "Con gì, lứa nào (heo con, heo thịt, nái; gà con, gà thịt, gà đẻ)?",
+              "Chọn bài bệnh, chọn liều theo loài"
+            ],
+            [
+              "2",
+              "Bao nhiêu con, mỗi con khoảng bao nhiêu kg?",
+              "Tính tổng trọng lượng, tính liều"
+            ],
+            [
+              "3",
+              "Bao nhiêu con bị trên tổng đàn, có con nào chết chưa?",
+              "Biết mức độ lây, mức độ khẩn"
+            ],
+            [
+              "4",
+              "Bị mấy ngày rồi, biểu hiện gì (ăn, uống, phân, thở, da lông)?",
+              "Khoanh nhóm bệnh"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1,
+          "nguon": [
+            "[plan.md; Kiến thức chung]"
+          ]
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Sáu câu hỏi",
+          "cot": [
+            "#",
+            "Câu hỏi",
+            "Để làm gì"
+          ],
+          "dong": [
+            [
+              "5",
+              "Đã dùng thuốc gì, liều thế nào, mấy ngày, đã tiêm vắc xin gì?",
+              "Tránh trùng thuốc, biết thuốc đã thất bại"
+            ],
+            [
+              "6",
+              "Có sốt không, bao giờ xuất bán, có phải nái chửa hay gà đẻ trứng bán không?",
+              "Đèn đỏ và thời gian ngưng thuốc"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2,
+          "nguon": [
+            "[plan.md; Kiến thức chung]"
+          ]
+        }
       ],
-      "dong": [
-        [
-          "1",
-          "Con gì, lứa nào (heo con, heo thịt, nái; gà con, gà thịt, gà đẻ)?",
-          "Chọn bài bệnh, chọn liều theo loài"
-        ],
-        [
-          "2",
-          "Bao nhiêu con, mỗi con khoảng bao nhiêu kg?",
-          "Tính tổng trọng lượng, tính liều"
-        ],
-        [
-          "3",
-          "Bao nhiêu con bị trên tổng đàn, có con nào chết chưa?",
-          "Biết mức độ lây, mức độ khẩn"
-        ],
-        [
-          "4",
-          "Bị mấy ngày rồi, biểu hiện gì (ăn, uống, phân, thở, da lông)?",
-          "Khoanh nhóm bệnh"
-        ]
+      "nguon": [
+        "[plan.md; Kiến thức chung]"
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "cho_duyet": true
     },
     {
-      "kieu": "bang-noi-dung",
-      "tieu_de": "Sáu câu hỏi [plan.md; Kiến thức chung]",
-      "cot": [
-        "#",
-        "Câu hỏi",
-        "Để làm gì"
-      ],
-      "dong": [
-        [
-          "5",
-          "Đã dùng thuốc gì, liều thế nào, mấy ngày, đã tiêm vắc xin gì?",
-          "Tránh trùng thuốc, biết thuốc đã thất bại"
-        ],
-        [
-          "6",
-          "Có sốt không, bao giờ xuất bán, có phải nái chửa hay gà đẻ trứng bán không?",
-          "Đèn đỏ và thời gian ngưng thuốc"
-        ]
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
-    },
-    {
-      "kieu": "noi-dung",
+      "kieu": "den-do",
       "tieu_de": "Đèn đỏ: gặp là chuyển bác sĩ thú y công ty ngay",
-      "dong": [
-        "Chết nhanh, chết nhiều, hoặc chết đột ngột con to khoẻ.",
-        "Sốt cao kèm da đỏ, tím, xuất huyết; khu vực đang có dịch (L10–L14, G12).",
-        "Triệu chứng thần kinh: co giật, bơi chèo, nghẹo cổ, liệt."
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Đèn đỏ: gặp là chuyển bác sĩ thú y công ty ngay",
+          "dong": [
+            "Chết nhanh, chết nhiều, hoặc chết đột ngột con to khoẻ.",
+            "Sốt cao kèm da đỏ, tím, xuất huyết; khu vực đang có dịch (L10–L14, G12).",
+            "Triệu chứng thần kinh: co giật, bơi chèo, nghẹo cổ, liệt."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": true,
+          "goc": 3
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Đèn đỏ: gặp là chuyển bác sĩ thú y công ty ngay",
+          "dong": [
+            "Khó thở nặng: ngồi thở như chó, há mỏ rướn cổ ngáp.",
+            "Phân có máu.",
+            "Nái chửa, nái sắp đẻ, gà đẻ trứng thương phẩm."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": true,
+          "goc": 4
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Đèn đỏ: gặp là chuyển bác sĩ thú y công ty ngay",
+          "dong": [
+            "Đã dùng thuốc đúng liều 3 ngày không đỡ.",
+            "Khách hỏi thuốc tiêm, thủ thuật, liều cao hơn nhãn, phối 2 kháng sinh.",
+            "Sắp xuất bán mà thời gian còn lại ngắn hơn thời gian ngưng thuốc."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": true,
+          "anh_trieu_chung": true,
+          "goc": 5,
+          "nguon": [
+            "[Sheet Bệnh, dòng 5: sau 3 ngày không đỡ có thể nghi dịch tả Châu Phi]"
+          ]
+        }
+      ],
+      "nguon": [
+        "[Sheet Bệnh, dòng 5: sau 3 ngày không đỡ có thể nghi dịch tả Châu Phi]"
       ],
       "cho_duyet": true,
-      "chuyen_bac_si": true,
       "anh_trieu_chung": true
     },
     {
-      "kieu": "noi-dung",
-      "tieu_de": "Đèn đỏ: gặp là chuyển bác sĩ thú y công ty ngay",
-      "dong": [
-        "Khó thở nặng: ngồi thở như chó, há mỏ rướn cổ ngáp.",
-        "Phân có máu.",
-        "Nái chửa, nái sắp đẻ, gà đẻ trứng thương phẩm."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "noi-dung",
-      "tieu_de": "Đèn đỏ: gặp là chuyển bác sĩ thú y công ty ngay",
-      "dong": [
-        "Đã dùng thuốc đúng liều 3 ngày không đỡ [Sheet Bệnh, dòng 5: sau 3 ngày không đỡ có thể nghi dịch tả Châu Phi].",
-        "Khách hỏi thuốc tiêm, thủ thuật, liều cao hơn nhãn, phối 2 kháng sinh.",
-        "Sắp xuất bán mà thời gian còn lại ngắn hơn thời gian ngưng thuốc."
-      ],
-      "cho_duyet": true,
-      "chuyen_bac_si": true,
-      "anh_trieu_chung": true
-    },
-    {
-      "kieu": "noi-dung",
+      "kieu": "cac-phan",
       "tieu_de": "Câu nói mẫu khi chuyển",
-      "dong": [
-        "\"Trường hợp này em cần bác sĩ thú y bên em xem trực tiếp để tư vấn cho chuẩn. Anh chị gửi giúp em video con vật và ảnh phân, em chuyển bác sĩ gọi lại ngay.\" [gợi ý, chờ sếp duyệt lời]"
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Câu nói mẫu khi chuyển",
+          "dong": [
+            "\"Trường hợp này em cần bác sĩ thú y bên em xem trực tiếp để tư vấn cho chuẩn. Anh chị gửi giúp em video con vật và ảnh phân, em chuyển bác sĩ gọi lại ngay.\" [gợi ý, chờ sếp duyệt lời]"
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
       ],
-      "cho_duyet": true,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "cho_duyet": true
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "cac-phan",
       "tieu_de": "Điều không được nói",
-      "dong": [
-        "không cam kết khỏi bệnh; không nói sản phẩm chữa bệnh do virus; không chẩn đoán thay bác sĩ; không nói giá hay chương trình khác với bảng Ngày 3."
-      ],
-      "cho_duyet": false,
-      "chuyen_bac_si": false,
-      "anh_trieu_chung": false
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Điều không được nói",
+          "dong": [
+            "không cam kết khỏi bệnh; không nói sản phẩm chữa bệnh do virus; không chẩn đoán thay bác sĩ; không nói giá hay chương trình khác với bảng Ngày 3."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 7
+        }
+      ]
     },
     {
       "kieu": "kiem-tra",
-      "tieu_de": "Câu hỏi tương tác"
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 8
+        }
+      ]
     }
   ],
   "cau_hoi": [
@@ -137,7 +194,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Đâu là đèn đỏ?",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "dap_an_chu": "Chết nhiều, co giật, phân máu, nái chửa, dùng 3 ngày không đỡ.",
       "giai_thich": "Chết nhiều, co giật, phân máu, nái chửa, dùng 3 ngày không đỡ."
@@ -145,7 +202,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Vì sao phải hỏi \"bao giờ xuất bán\"?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 1,
       "cho_duyet": false,
       "dap_an_chu": "Để tính thời gian ngưng thuốc.",
       "giai_thich": "Để tính thời gian ngưng thuốc."
@@ -153,7 +210,7 @@
     {
       "kieu": "dung-sai",
       "de": "Khách hỏi liều thuốc tiêm, nhân viên đọc theo tab Bệnh cho nhanh.",
-      "slide_lien_quan": 5,
+      "slide_lien_quan": 2,
       "cho_duyet": true,
       "dap_an": [
         1
@@ -163,10 +220,11 @@
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"lợn sốt, tai tím, chết 3 con từ hôm qua\". Việc đúng?",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 2,
       "cho_duyet": false,
       "dap_an_chu": "Đèn đỏ: chuyển bác sĩ ngay, dặn không bán chạy, sát trùng, cách ly.",
       "giai_thich": "Đèn đỏ: chuyển bác sĩ ngay, dặn không bán chạy, sát trùng, cách ly."
     }
-  ]
+  ],
+  "trinh_bay": 3
 }
