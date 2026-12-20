@@ -83,6 +83,21 @@ function nhapSo(cau) {
   };
 }
 
+const chuanHoa = value => value.normalize('NFC').toLocaleLowerCase('vi')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+function dienTheoNguon(cau) {
+  const input = node('textarea', { rows: '3', required: '' });
+  return {
+    view: node('label', { class: 'stack' }, 'Nhập câu trả lời để đối chiếu với đáp án nguồn', input),
+    answer: () => chuanHoa(input.value) ? chuanHoa(input.value) === chuanHoa(cau.dap_an_chu) : null,
+  };
+}
+
+function thamKhao() {
+  return { view: node('p', {}, 'Câu này dùng để ôn tập.'), answer: () => false };
+}
+
 const kieuCau = {
   'ghep-cap': ghepCap,
   'bam-hinh': bamHinh,
@@ -100,6 +115,9 @@ export function taoKiemTra(bai, denSlide) {
   let input;
   let sai;
   const daGap = new Set();
+  const scored = bai.cau_hoi.filter(q => !q.cho_duyet && !q.on_tap);
+  const practice = bai.cau_hoi.filter(q => q.cho_duyet || q.on_tap);
+  let onTap = false;
   const container = node('section', {
     class: 'quiz', 'aria-label': 'Câu hỏi tương tác',
     onkeydown(event) {
@@ -119,8 +137,9 @@ export function taoKiemTra(bai, denSlide) {
     },
   });
 
-  function thuLai() {
-    attempt = rutCau(bai.cau_hoi, attempt, daGap);
+  function thuLai(luyen = onTap) {
+    onTap = luyen;
+    attempt = rutCau(luyen ? practice : scored, attempt, daGap);
     attempt.forEach(question => daGap.add(question));
     index = 0;
     correct = 0;
@@ -132,17 +151,23 @@ export function taoKiemTra(bai, denSlide) {
 
   function render() {
     if (!attempt) {
-      container.replaceChildren(node('p', {}, 'Trả lời đúng ít nhất 4 trên 5 câu để qua bài.'),
-        node('button', { type: 'button', class: 'button primary', onclick() { thuLai(); focusPrompt(); } }, 'Bắt đầu'));
+      container.replaceChildren(
+        node('p', {}, scored.length >= 5 ? 'Trả lời đúng ít nhất 4 trên 5 câu để qua bài.'
+          : scored.length > 0 ? 'Chưa đủ 5 câu tính điểm để xác nhận qua bài.' : 'Chưa có câu tính điểm.'),
+        node('div', { class: 'segmented' },
+          scored.length > 0 && node('button', { type: 'button', class: 'button primary',
+            onclick() { thuLai(false); focusPrompt(); } }, 'Bắt đầu'),
+          practice.length > 0 && node('button', { type: 'button', class: 'button secondary',
+            onclick() { thuLai(true); focusPrompt(); } }, 'Ôn tập không tính điểm')));
       return container;
     }
 
     if (index === attempt.length) {
-      const passed = correct >= 4;
+      const passed = !onTap && attempt.length === 5 && correct >= 4;
       if (passed) kho.ghi(bai.ma, { qua_bai: true });
       container.replaceChildren(
         node('div', { class: 'quiz-result ' + (passed ? 'feedback-good' : 'feedback-bad') },
-          node('h3', { tabindex: '-1', 'data-quiz-focus': '' }, passed ? 'Đã qua bài' : 'Chưa qua bài'),
+          node('h3', { tabindex: '-1', 'data-quiz-focus': '' }, onTap ? 'Đã ôn tập' : passed ? 'Đã qua bài' : 'Chưa qua bài'),
           node('p', { class: 'quiz-score', 'data-ket-qua': correct }, correct + ' / ' + attempt.length),
           node('p', {}, 'Câu đúng')),
         ...(sai.length ? [node('div', { class: 'quiz-review-list' }, node('h4', {}, 'Câu cần xem lại'),
@@ -152,13 +177,15 @@ export function taoKiemTra(bai, denSlide) {
               'Xem lại slide')))))] : []),
         node('div', { class: 'segmented' },
           node('button', { class: 'button secondary', onclick() { thuLai(); focusPrompt(); } }, 'Làm lại'),
+          node('button', { class: 'button secondary', onclick() { attempt = undefined; render(); container.querySelector('button')?.focus(); } }, 'Chọn lại chế độ'),
           node('a', { class: 'button primary', href: './index.html' }, 'Về khoá học')));
       return container;
     }
 
     const question = attempt[index];
     const head = node('h3', { tabindex: '-1', 'data-quiz-focus': '' }, question.de);
-    input ??= kieuCau[question.kieu](question);
+    const free = question.on_tap;
+    input ??= free ? thamKhao() : question.dap_an_chu ? dienTheoNguon(question) : kieuCau[question.kieu](question);
     const errors = node('p', { 'aria-live': 'polite', class: 'feedback-bad' });
     const form = node('form', { class: 'stack', onsubmit(event) {
       event.preventDefault();
@@ -168,23 +195,26 @@ export function taoKiemTra(bai, denSlide) {
         return;
       }
       correct += Number(grade);
-      if (!grade) sai.push(question);
+      if (!grade && !free) sai.push(question);
       input.view.querySelectorAll('button, input, select').forEach(control => { control.disabled = true; });
       input.view.querySelectorAll('[draggable]').forEach(token => { token.draggable = false; });
       render();
       focusPrompt();
-    } }, input.view, errors, node('button', { class: 'button primary' }, 'Kiểm tra'));
+    } }, input.view, errors, node('button', { class: 'button primary' }, free ? 'Xem đáp án nguồn' : 'Kiểm tra'));
     const footer = grade === null ? form : node('div', { class: 'stack' }, input.view,
       node('div', { class: 'stack quiz-feedback ' + (grade ? 'quiz-feedback-good' : 'quiz-feedback-bad') },
         node('p', { class: grade ? 'feedback-good' : 'feedback-bad', role: 'status', tabindex: '-1', 'data-quiz-feedback': '' },
           node('span', { class: 'feedback-symbol', 'aria-hidden': 'true' }, grade ? '✓' : '×'),
-          node('span', { 'data-grade-text': '' }, grade ? 'Đúng' : 'Chưa đúng')),
-        node('p', {}, question.giai_thich),
+          node('span', { 'data-grade-text': '' }, free ? 'Ôn tập' : grade ? 'Đúng' : 'Chưa đúng')),
+        node('p', {}, question.giai_thich ||
+          (question.dap_an_chu ?? question.dap_an?.map(i =>
+            (question.kieu === 'dung-sai' ? ['Đúng', 'Sai'] : question.lua_chon)?.[i]).filter(Boolean).join(', ')) ||
+          (free ? 'Nguồn chưa có đáp án chấm tự động.' : '')),
         node('div', { class: 'segmented' },
           node('button', { class: 'button secondary', onclick: () => denSlide(question.slide_lien_quan - 1) }, 'Xem lại slide này'),
           node('button', { class: 'button primary', onclick() { index++; grade = null; input = undefined; render(); focusPrompt(); } },
             index === attempt.length - 1 ? 'Xem kết quả' : 'Câu tiếp'))));
-    const status = node('p', { class: 'count' }, 'Câu ' + (index + 1) + ' / ' + attempt.length);
+    const status = node('p', { class: 'count' }, (onTap ? 'Ôn tập · ' : '') + 'Câu ' + (index + 1) + ' / ' + attempt.length);
     container.replaceChildren(status, ...(question.cho_duyet ? [nhanDuyet()] : []),
       ...(question.ngu_canh ? [node('p', {}, question.ngu_canh)] : []), head, footer);
     return container;

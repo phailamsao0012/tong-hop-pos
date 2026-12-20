@@ -9,7 +9,7 @@ import { taoKiemTra } from './cau-hoi.js';
 
 const main = document.querySelector('#ung-dung');
 const ma = new URLSearchParams(location.search).get('bai') || 'N1';
-const loaiHoTro = new Set(['N1', 'L01', 'SP05']);
+const maHopLe = /^(?:N[1-4]|L(?:0[1-9]|1[0-6])|G(?:0[1-9]|1[0-2])|K0[1-4]|SP(?:0[1-9]|1[0-9]|20))$/;
 
 // These lesson views discuss clinical signs without an anatomical selector.
 const clinicalViews = new Set(['bang-quan-sat', 'tinh-huong', 'khach-noi', 'so-sanh', 'den-do', 'tom-tat']);
@@ -19,6 +19,9 @@ const hienSlide = {
   ...slideSanPham,
   'noi-dung': slide => slide.dong.map(ghiDoan),
   'bang-quan-sat': slide => bang(slide.cot, slide.dong),
+  'bang-noi-dung': slide => bang(slide.cot, slide.dong),
+  'anh-san-pham-thieu': () => node('p', { class: 'case-photo-empty' }, 'Chưa có ảnh sản phẩm'),
+  'anh-lien-quan': (slide, bai) => anhCaThat(bai.ma, slide.anh),
 };
 
 function batDau(bai) {
@@ -68,7 +71,10 @@ function batDau(bai) {
     const slide = bai.slide[viTri];
     tieuDe.textContent = slide.tieu_de;
     const render = slide.kieu === 'kiem-tra' ? kiemTra : hienSlide[slide.kieu];
-    const output = render?.(slide, bai, den);
+    const lienKet = slide.lien_ket?.map(({ ma, ten, vai }) =>
+      node('p', {}, node('a', { href: './bai.html?bai=' + encodeURIComponent(ma) }, ten), vai ? ' · ' + vai : ''));
+    const output = [render?.(slide, bai, den), slide.chuyen_bac_si &&
+      node('p', { class: 'red-card' }, 'Chuyển bác sĩ thú y của công ty'), lienKet].flat(Infinity);
     const text = [slide.cho_duyet && nhanDuyet(), output];
     const moDau = viTri === 0;
     main.dataset.moDau = String(moDau);
@@ -142,13 +148,14 @@ function batDau(bai) {
 }
 
 try {
-  if (!loaiHoTro.has(ma)) {
-    main.replaceChildren(node('h1', {}, 'Bài này chưa có trong đợt 1'),
+  if (!maHopLe.test(ma)) {
+    main.replaceChildren(node('h1', {}, 'Bài này chưa có trong khoá học'),
       node('a', { href: './index.html' }, 'Về khoá học'));
   } else {
     const response = await fetch('./du-lieu/' + ma + '.json');
     if (!response.ok) throw new Error('Không tải được dữ liệu bài học.');
     const bai = await response.json();
+    if (bai.ma !== ma) throw new Error('Dữ liệu sai mã bài.');
     document.title = bai.ten + ' · Thú y Megatech';
     main.replaceChildren();
     batDau(bai);
