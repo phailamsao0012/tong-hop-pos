@@ -1,0 +1,2 @@
+- `L14-10.jpg` · Commons không ghi tên tác giả · Public domain (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Foot_and_mouth_disease_in_swine.jpg)
+- `L14-11.jpg` · J. A. House and C. A. House · Public domain (đã đổi kích thước/nén). [Trang ảnh](https://commons.wikimedia.org/wiki/File:Diseases_of_Swine_25-1.png)

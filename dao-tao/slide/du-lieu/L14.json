@@ -1,0 +1,284 @@
+{
+  "ma": "L14",
+  "ten": "Lở mồm long móng",
+  "loai": "benh",
+  "nhom_mau": "mau",
+  "phut": 10,
+  "nguon_bai": "benh-lon-L10-L16.md",
+  "slide": [
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên thường gọi",
+      "dong": [
+        "lở mồm long móng, LMLM."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tên quốc tế",
+      "dong": [
+        "Foot-and-Mouth Disease (FMD)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Tác nhân",
+      "dong": [
+        "virus FMDV (giống Aphthovirus, họ Picornaviridae); ở Việt Nam hay gặp typ O, A. Lây rất nhanh qua tiếp xúc, không khí, dụng cụ, xe. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Lứa tuổi hay gặp",
+      "dong": [
+        "mọi lứa tuổi; lợn, trâu, bò, dê, cừu đều mắc. Heo con theo mẹ có thể chết đột ngột do viêm cơ tim. [Kiến thức chung]"
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Dấu hiệu khách hay mô tả",
+      "con": "lon",
+      "vung": [
+        {
+          "ma": "chan",
+          "the": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"móng lở loét ra, bỏ ăn\"; \"lở loét, nứt móng, bỏ ăn, không đi lại được, sốt cao\" [Sheet Bệnh, dòng 53]."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Dấu hiệu khách hay mô tả",
+          "mo_ta": "\"móng lở loét ra, bỏ ăn\"; \"lở loét, nứt móng, bỏ ăn, không đi lại được, sốt cao\" [Sheet Bệnh, dòng 53]."
+        }
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "dau-hieu-theo-vung",
+      "tieu_de": "Triệu chứng chi tiết [Kiến thức chung]",
+      "con": "lon",
+      "vung": [
+        {
+          "ma": "chan",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Mụn nước ở mõm, lưỡi, lợi, vành móng, kẽ móng, núm vú; vỡ ra thành vết loét đỏ."
+        },
+        {
+          "ma": "sinh-san",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Mụn nước ở mõm, lưỡi, lợi, vành móng, kẽ móng, núm vú; vỡ ra thành vết loét đỏ."
+        },
+        {
+          "ma": "chan",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Rất đau chân: què, đi nhón, quỳ gối, nằm lì; nặng thì sút móng."
+        },
+        {
+          "ma": "sinh-san",
+          "the": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Nái mất sữa vì loét vú; heo con chết đột ngột."
+        }
+      ],
+      "the": [
+        {
+          "ten": "Triệu chứng chi tiết [Kiến thức chung]",
+          "mo_ta": "Sốt 40–41 °C, bỏ ăn, chảy dãi. Mụn nước ở mõm, lưỡi, lợi, vành móng, kẽ móng, núm vú; vỡ ra thành vết loét đỏ. Rất đau chân: què, đi nhón, quỳ gối, nằm lì; nặng thì sút móng. Nái mất sữa vì loét vú; heo con chết đột ngột."
+        }
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Dễ nhầm với",
+      "dong": [
+        "bệnh mụn nước lợn (SVD), Seneca virus (giống hệt, cần xét nghiệm); viêm khớp, nứt móng cơ học (L09, không có mụn nước ở miệng)."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "L14-10.jpg",
+          "dau_hieu": "Tổn thương ở lợn",
+          "nguon": "Commons không ghi tên tác giả · https://commons.wikimedia.org/wiki/File:Foot_and_mouth_disease_in_swine.jpg",
+          "giay_phep": "Public domain",
+          "duyet": false,
+          "benh_tich": false
+        },
+        {
+          "tep": "L14-11.jpg",
+          "dau_hieu": "Hình sách: mụn nước ở mõm, móng (25-1 đến 25-5)",
+          "nguon": "J. A. House and C. A. House · https://commons.wikimedia.org/wiki/File:Diseases_of_Swine_25-1.png",
+          "giay_phep": "Public domain",
+          "duyet": false,
+          "benh_tich": false
+        }
+      ]
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Hướng xử lý tư vấn được ngay",
+      "dong": [
+        "[Dòng 53] Bôi thuốc sát trùng xanh methylen hoặc thuốc đỏ lên vết loét.",
+        "Tách con bệnh, nền khô sạch, cho ăn mềm; sát trùng chuồng và lối đi hằng ngày; không cho người, xe ra vào; báo thú y địa phương. [Kiến thức chung]",
+        "Tiêm phòng theo lịch (tab VACINE CHO LỢN)."
+      ],
+      "cho_duyet": true,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "dong": [
+        "Không sản phẩm nào vai trò T."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "bang-noi-dung",
+      "tieu_de": "Sản phẩm công ty liên quan",
+      "cot": [
+        "Sản phẩm",
+        "Vai trò",
+        "Căn cứ"
+      ],
+      "dong": [
+        [
+          "BENCID 100",
+          "M",
+          "nhãn có ghi Lở mồm long móng (F.M.D) trong danh sách mầm bệnh"
+        ],
+        [
+          "GLUCO K C, GLUCAN IMMUNO, Bio-Nano Growth",
+          "H",
+          "điện giải, đề kháng, hồi phục"
+        ]
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": false
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Khi nào chuyển bác sĩ thú y công ty",
+      "dong": [
+        "luôn chuyển khi có mụn nước, loét miệng, loét móng ở nhiều con."
+      ],
+      "cho_duyet": false,
+      "chuyen_bac_si": false,
+      "anh_trieu_chung": true
+    },
+    {
+      "kieu": "noi-dung",
+      "tieu_de": "Liên kết bệnh và sản phẩm",
+      "dong": [],
+      "lien_ket": [
+        {
+          "ma": "SP18",
+          "ten": "BENCID 100 (BIO-NANO CLEAN)",
+          "vai": "M"
+        },
+        {
+          "ma": "SP13",
+          "ten": "GLUCAN IMMUNO",
+          "vai": "H"
+        },
+        {
+          "ma": "SP14",
+          "ten": "GLUCO K C",
+          "vai": "H"
+        }
+      ]
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác"
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Tên quốc tế?",
+      "slide_lien_quan": 2,
+      "cho_duyet": false,
+      "dap_an_chu": "Foot-and-Mouth Disease (FMD).",
+      "giai_thich": "Foot-and-Mouth Disease (FMD)."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vị trí mụn nước?",
+      "slide_lien_quan": 6,
+      "cho_duyet": false,
+      "dap_an_chu": "Mõm, lưỡi, kẽ móng, vành móng, núm vú.",
+      "giai_thich": "Mõm, lưỡi, kẽ móng, vành móng, núm vú."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Theo tài liệu công ty, bôi gì lên vết loét?",
+      "slide_lien_quan": 8,
+      "cho_duyet": false,
+      "dap_an_chu": "Xanh methylen hoặc thuốc đỏ.",
+      "giai_thich": "Xanh methylen hoặc thuốc đỏ."
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Bệnh chỉ lây giữa lợn với lợn.",
+      "slide_lien_quan": 7,
+      "cho_duyet": false,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sai, trâu bò dê cừu đều mắc."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Sản phẩm công ty có ghi F.M.D trên nhãn?",
+      "slide_lien_quan": 10,
+      "cho_duyet": false,
+      "dap_an_chu": "BENCID 100 (sát trùng).",
+      "giai_thich": "BENCID 100 (sát trùng)."
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép cặp",
+      "slide_lien_quan": 1,
+      "cho_duyet": false,
+      "cap": [
+        [
+          "Què + mụn nước ở miệng, móng",
+          "lở mồm long móng"
+        ],
+        [
+          "què + khớp sưng nóng",
+          "viêm khớp."
+        ]
+      ],
+      "giai_thich": "Què + mụn nước ở miệng, móng ↔ lở mồm long móng; què + khớp sưng nóng ↔ viêm khớp."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách: \"3 con bỏ ăn, chảy dãi, móng loét\". Việc đúng?",
+      "slide_lien_quan": 6,
+      "cho_duyet": false,
+      "dap_an_chu": "Chuyển bác sĩ thú y, nhắc cách ly, sát trùng, báo thú y địa phương.",
+      "giai_thich": "Chuyển bác sĩ thú y, nhắc cách ly, sát trùng, báo thú y địa phương."
+    }
+  ]
+}
