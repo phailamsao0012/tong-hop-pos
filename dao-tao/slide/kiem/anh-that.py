@@ -1,5 +1,6 @@
 """Check the clinical photos supplied with the lesson data."""
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,6 +11,8 @@ FORMATS = {'.jpg': 'JPEG', '.jpeg': 'JPEG', '.png': 'PNG', '.webp': 'WEBP'}
 def check():
     photos = set()
     for lesson in (ROOT / 'du-lieu').glob('*.json'):
+        if not re.fullmatch(r'(?:[NLKG]|SP)\d{1,2}', lesson.stem):
+            continue
         data = json.loads(lesson.read_text())
         for slide in data['slide']:
             for photo in slide.get('anh', []):

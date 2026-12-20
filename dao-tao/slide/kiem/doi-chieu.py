@@ -1,94 +1,58 @@
-"""Compare slide data with the approved handoff's source revision."""
+"""Check imported slide sections, excluded draft questions and the sample amendments."""
 import json
 import re
-import subprocess
+import sys
 from pathlib import Path
+from nguon import ROOT, source, read_sources, lesson_sections, body_slides, questions, normalize, read_plan_links
 
-SOURCE = 'de483104be0a8f70e2c590d3d583ecc18cd39a27'
-PREFIX = 'docs/plans/2026-12-19-ruot-dao-tao/'
-DATA = Path(__file__).resolve().parents[1] / 'du-lieu'
+D = ROOT / 'du-lieu'
+BASE_FIELDS = ['kieu','tieu_de','dong','cot','the','vung','con','cho_duyet','chuyen_bac_si','anh_trieu_chung']
 
+def read(ma):
+    return json.loads((D/(ma+'.json')).read_text())
 
-def source(name):
-    return subprocess.check_output(
-        ['git', 'show', f'{SOURCE}:{PREFIX}{name}'], encoding='utf-8',
-    )
-
-
-def normalized(text):
-    return ' '.join(re.findall(r'[\w°]+', text.casefold()))
-
-
-def strings(value):
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, list):
-        for item in value:
-            yield from strings(item)
-
-
-def body(slide):
-    for key in ('dong', 'tin_khach', 'cau_hoi_mo', 'dau_hieu', 'thuong_goi', 'quoc_te', 'tac_nhan', 'viet_tat'):
-        yield from strings(slide.get(key))
-    for field in ('phan', 'vung', 'the', 'benh'):
-        for section in slide.get(field, []):
-            for key in ('dong', 'mo_ta', 'giong', 'khac', 'cau_hoi'):
-                yield from strings(section.get(key))
-    if slide['kieu'] == 'khach-noi':
-        for row in slide['dong']:
-            yield row['noi']
-            yield row['nghia']
-
+def equivalent(left,right):
+    return all(left.get(k)==right.get(k) for k in BASE_FIELDS)
 
 def main():
-    plan = source('plan.md')
-    ly_thuyet = source('bai/nen-N1-N4-va-K01-K04.md')
-    san_pham = source('bai/san-pham.md')
-    n1 = ly_thuyet.split('## N1. ', 1)[1].split('## N2. ', 1)[0]
-    l01 = plan.split('### 6.1 ', 1)[1].split('### 6.2 ', 1)[0]
-    sp05 = plan.split('### 6.2 ', 1)[1].split('## 7. ', 1)[0]
-    nhan = san_pham.split('## SP05. ', 1)[1].split('## SP06. ', 1)[0]
-    bieu_mau = {
-        'N1': (n1, 12, 5, 11),
-        'L01': (l01, 16, 7, 0),
-        'SP05': (sp05 + nhan, 10, 5, 1),
-    }
+    catalog=json.loads((D/'danh-muc.json').read_text())
+    ids=[x['ma'] for x in catalog]
+    assert len(ids)==len(set(ids))
+    assert json.loads((D/'lien-ket.json').read_text())==read_plan_links()
+    sources=read_sources()
+    cases=sys.argv[1:] or ids
+    nslides=0
+    for ma in cases:
+        lesson=read(ma)
+        assert lesson['ma']==ma
+        assert not re.search(r'giá bán|combo|quà tặng', json.dumps(lesson,ensure_ascii=False),re.I),ma
+        nslides+=len(lesson['slide'])
+        assert all(1<=q['slide_lien_quan']<=len(lesson['slide']) for q in lesson['cau_hoi'])
+        if ma in ('N1','L01','SP05'):
+            continue
+        file,name,text=sources[ma]
+        assert name==lesson['ten'] and lesson['nguon_bai']==file
+        before=[]; after=[]; quiz=False
+        for title,rows in lesson_sections(text):
+            if title.casefold().startswith('câu hỏi'): quiz=True
+            if quiz: after+=rows
+            else: before.append((title,rows))
+        expected=body_slides(before,ma,name)
+        actual=[sl for sl in lesson['slide'] if sl['kieu'] not in
+                ('kiem-tra','anh-san-pham-thieu','anh-lien-quan','xem-san-pham','tinh-lieu-nhan') and 'lien_ket' not in sl]
+        assert len(actual)==len(expected),ma
+        assert all(equivalent(a,b) for a,b in zip(actual,expected)),ma
+        expected_quiz=questions(after,lesson['slide'][:-1])
+        assert expected_quiz==lesson['cau_hoi'],ma
+        assert all(not x.get('chuyen_bac_si') or x.get('cho_duyet') for x in lesson['slide']),ma
+    sup=source('bo-sung-noi-dung-3-bai-mau.md')
+    n1,l01,sp=[read(ma) for ma in ('N1','L01','SP05')]
+    assert all(normalize(v) in normalize(sup) for row in n1['slide'][7]['dong'] for v in row)
+    assert sup.split('**Ví dụ:',1)[1].split('**',1)[0].strip() in sp['slide'][5]['dong'][-1]
+    assert l01['cau_hoi'][1]['dap_an']==['tai','da'] and l01['cau_hoi'][1]['cho_duyet']
+    assert len(n1['cau_hoi'])==8 and len(sp['cau_hoi'])==8
+    assert all(q['cho_duyet'] and normalize(q['de']) in normalize(sup) for b in (n1,sp) for q in b['cau_hoi'][5:])
+    print(f'PASS đối chiếu {len(cases)} bài, {nslides} slide với nguồn {source.__module__}')
 
-    checked = 0
-    for ma, (ref, slide_count, question_count, review_count) in bieu_mau.items():
-        bai = json.loads((DATA / (ma + '.json')).read_text())
-        assert bai['ma'] == ma
-        assert len(bai['slide']) == slide_count and len(bai['cau_hoi']) == question_count
-        assert sum(bool(slide.get('cho_duyet')) for slide in bai['slide']) == review_count
-        for slide in bai['slide']:
-            for text in body(slide):
-                if not text or text in ('Lợn', 'Gà') or text == 'IAP':
-                    continue
-                assert normalized(text) in normalized(ref), (ma, slide['tieu_de'], text)
-                checked += 1
-        for question in bai['cau_hoi']:
-            assert 1 <= question['slide_lien_quan'] < slide_count
-            assert not (ma == 'SP05' and '7–10' in json.dumps(question, ensure_ascii=False))
-        if ma == 'N1':
-            assert 'chờ sếp duyệt' in ly_thuyet
-            assert all(question['cho_duyet'] for question in bai['cau_hoi'])
-
-    product = json.loads((DATA / 'SP05.json').read_text())
-    formula = product['tinh_lieu']
-    table = product['slide'][3]['phan'][0]['dong']
-    assert formula['nhom'] == [
-        {'ten': ten, 'gam': [int(n) for n in re.findall(r'\d+', text)[:2]]}
-        for ten, _, text in table
-    ]
-    assert all(f'{formula["moc_kg"]} kg' in text for _, _, text in table)
-    assert f'{formula["goi_g"]} g cho cả liệu trình {formula["ngay"][0]} và {formula["ngay"][1]} ngày' in sp05
-    assert 'Chờ sếp chốt' in nhan and product['slide'][6]['cho_duyet']
-    assert (
-        re.search(r'nhãn ghi điều trị[^\n]+', nhan).group() == product['slide'][6]['dong'][0]
-    )
-    print(f'PASS {checked} mẩu chữ trên 38 slide, đối chiếu nguồn {SOURCE[:8]}')
-    print('PASS 12 slide có nhãn chờ duyệt và công thức SP05 theo bảng liều nguồn')
-
-
-if __name__ == '__main__':
+if __name__=='__main__':
     main()

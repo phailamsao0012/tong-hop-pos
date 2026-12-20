@@ -58,3 +58,9 @@
 - Playwright chụp đủ 38 slide ở 1.280 px và 38 slide ở 1.440 px, không tràn, không đè chữ hoặc chồng chấm vùng. Tỷ lệ chiều ngang thấp nhất 80,9% tại 1.440 px. Kiểm thêm trang mở đầu cả 3 bài ở 1.920 px.
 - Đạt 5/5 ca liều, 6/6 kiểu câu hỏi, kiểm phím mũi tên, số, Enter và Esc, hộp ảnh thật và chế độ giảm chuyển động. 340 request cục bộ, 0 request mạng ngoài và 0 lỗi console.
 - Lưu 38 PNG 1.440 px ở `kiem/anh-chup/`. Thư mục slide 5,7 MiB. Đã tự chấm S1–S19 trong `BAN-GIAO.md`.
+
+## Đợt 2 · Việc 0
+
+- Chép nội dung D1–D4 được cung cấp cho N1, L01, SP05. D4 có thêm câu cho N1 và SP05, L01 có 7 câu vì nguồn không cấp câu thứ tám.
+- Gắn Hình 1 được cấp cho mục Trên nái, nén dưới 300 KB và giữ nhãn chờ duyệt.
+- Tách ôn tập khỏi điểm qua bài. Câu có đáp án chữ dùng chính đáp án nguồn để đối chiếu.
