@@ -91,12 +91,15 @@ function lanCuaToi(c: Context<BaiContext>, id: string) {
     SELECT id, ma_bai, nop_luc, de_json, dung, tong, dat FROM bai_hoc_lan WHERE id = ? AND ma_nv = ?
   `).bind(id, c.get('hocVien').maNv).first<LanLam>();
 }
+function cauSai(de: DeBai) {
+  return de.cau.filter(q => q.ketQua === false && !q.hien.on_tap)
+    .map(q => ({ de: q.hien.de, slide_lien_quan: q.hien.slide_lien_quan }));
+}
 function ketQua(row: LanLam) {
-  const de: DeBai = JSON.parse(row.de_json);
+  const de: DeBai | { on_tap: boolean; sai: ReturnType<typeof cauSai> } = JSON.parse(row.de_json);
   return {
     dung: row.dung, tong: row.tong, dat: Boolean(row.dat), on_tap: de.on_tap,
-    sai: de.cau.filter(q => q.ketQua === false && !q.hien.on_tap)
-      .map(q => ({ de: q.hien.de, slide_lien_quan: q.hien.slide_lien_quan })),
+    sai: 'sai' in de ? de.sai : cauSai(de),
   };
 }
 
@@ -180,6 +183,7 @@ apiBai.post('/api/bai/lan/:id/chon', canDangNhap, async c => {
   for (let i = 0; i < 5; i++) {
     const row = await lanCuaToi(c, id);
     if (!row || !baiHien(c, row.ma_bai)) return c.json({ error: 'Không tìm thấy lần làm bài.' }, 404);
+    if (row.nop_luc) return c.json({ error: 'Bài đã nộp.' }, 409);
     const de: DeBai = JSON.parse(row.de_json);
     const q = de.cau.find(item => item.hien.id === data.cau);
     if (!q) return c.json({ error: 'Câu hỏi không nằm trong đề.' }, 400);
@@ -187,7 +191,6 @@ apiBai.post('/api/bai/lan/:id/chon', canDangNhap, async c => {
     if (q.ketQua !== null) return c.json({
       error: 'Câu này đã được trả lời.', ma: 'da_chon', ket_qua: feedback(q.ketQua),
     }, 409);
-    if (row.nop_luc) return c.json({ error: 'Bài đã nộp.' }, 409);
     const key = q.dung ?? [];
     const dung = !q.hien.on_tap && key.length > 0 && values.length === key.length &&
       (q.thuTu ? key.every((v, j) => values[j] === v) : key.every(v => values.includes(v)));
@@ -212,7 +215,7 @@ apiBai.post('/api/bai/lan/:id/nop', canDangNhap, async c => {
   const dat = Number(!de.on_tap && row.tong === 5 && dung >= 4);
   const luc = gioHienTaiIso(c.env, c.req.raw);
   const maNv = c.get('hocVien').maNv;
-  const deJson = JSON.stringify({ ...de, seal: crypto.randomUUID() });
+  const deJson = JSON.stringify({ on_tap: de.on_tap, sai: cauSai(de), seal: crypto.randomUUID() });
   const guard = 'id = ? AND ma_nv = ? AND de_json = ?';
   const nhatKy = (viec: string, dieuKien = '') => c.env.DB.prepare(`
     INSERT INTO nhat_ky (luc, ma_nv, viec, chi_tiet, ip)
@@ -245,7 +248,7 @@ apiBai.post('/api/bai/lan/:id/nop', canDangNhap, async c => {
     const daNop = await lanCuaToi(c, id);
     return daNop?.nop_luc ? c.json(ketQua(daNop)) : c.json({ error: 'Chưa lưu được, bấm để thử lại.' }, 409);
   }
-  return c.json(ketQua({ ...row, dung, dat }));
+  return c.json(ketQua({ ...row, dung, dat, de_json: deJson }));
 });
 
 interface DongHocVien {

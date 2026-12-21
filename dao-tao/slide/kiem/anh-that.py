@@ -1,15 +1,16 @@
 """Check the clinical photos supplied with the lesson data."""
+import argparse
 import json
 import re
 from pathlib import Path
 from nguon import allowlist
 
 ROOT = Path(__file__).resolve().parents[1]
-PHOTO_ROOT = ROOT / 'anh-that'
+SOURCE_PHOTOS = ROOT / 'anh-that'
 FORMATS = {'.jpg': 'JPEG', '.jpeg': 'JPEG', '.png': 'PNG', '.webp': 'WEBP'}
 
 
-def check():
+def check(photo_root):
     photos = set()
     licensed = allowlist() | {('https://pmc.ncbi.nlm.nih.gov/articles/PMC11736365/', 'CC BY 4.0')}
     assert len(licensed) == 32, len(licensed)
@@ -31,20 +32,23 @@ def check():
                 assert (url, license_name) in licensed, (url, license_name)
                 name = photo['tep']
                 assert Path(name).name == name and not any(c in name for c in '\\?#'), name
-                file = PHOTO_ROOT / data['ma'] / name
+                file = photo_root / data['ma'] / name
                 assert file.suffix.lower() in FORMATS, file
-                assert file.is_file() and (file.parent / 'NGUON.md').is_file(), file
+                assert file.is_file() and (SOURCE_PHOTOS / data['ma'] / 'NGUON.md').is_file(), file
                 assert file.stat().st_size < 300_000, file
+                assert file.read_bytes() == (SOURCE_PHOTOS / data['ma'] / name).read_bytes(), file
                 from PIL import Image
                 with Image.open(file) as image:
                     assert image.format == FORMATS[file.suffix.lower()] and max(image.size) <= 1600, file
                     image.verify()
                 photos.add(file)
 
-    bundled = {file for file in PHOTO_ROOT.rglob('*') if file.is_file() and file.suffix.lower() in FORMATS}
+    bundled = {file for file in photo_root.rglob('*') if file.is_file() and file.suffix.lower() in FORMATS}
     assert photos == bundled, bundled - photos
     print(f'PASS {len(photos)} ảnh ca thật, đủ chú thích, nguồn, giấy phép và giới hạn kích thước')
 
 
 if __name__ == '__main__':
-    check()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--thu-muc-anh', type=Path, default=SOURCE_PHOTOS)
+    check(parser.parse_args().thu_muc_anh)

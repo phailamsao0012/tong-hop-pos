@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const phienWeb = require('./phien-web.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const base = new URL(process.env.SLIDE_URL || 'http://127.0.0.1:8019/dao-tao/slide/');
 const folder = path.join(__dirname, '..', 'du-lieu');
@@ -10,11 +11,12 @@ async function main() {
   const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    await phienWeb(page.context(), base);
     let count = 0;
     for (const { ma } of catalog) {
       const { slide } = JSON.parse(fs.readFileSync(path.join(folder, ma + '.json'), 'utf-8'));
       if (!slide.some(item => item.anh?.length)) continue;
-      await page.goto(new URL('bai.html?bai=' + ma, base).href);
+      await page.goto(new URL('bai.html?bai=' + ma, base).href, { waitUntil: 'domcontentloaded' });
       await page.locator('.toc-step').first().waitFor();
       for (const [index, item] of slide.entries()) {
         if (!item.anh?.length) continue;

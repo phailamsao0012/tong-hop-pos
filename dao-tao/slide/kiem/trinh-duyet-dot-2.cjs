@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const phienWeb = require('./phien-web.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const base = new URL(process.env.SLIDE_URL || 'http://127.0.0.1:8019/dao-tao/slide/');
 const folder = path.join(__dirname, '..', 'du-lieu');
@@ -18,19 +19,16 @@ async function main() {
   let scored = 0;
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
-    await context.route('**/*', route => {
-      const url = new URL(route.request().url());
-      if (['https:', 'http:'].includes(url.protocol) && url.origin !== base.origin) {
-        outside.push(url.href);
-        return route.abort();
-      }
-      return route.continue();
+    await context.route(url => ['https:', 'http:'].includes(url.protocol) && url.origin !== base.origin, route => {
+      outside.push(route.request().url());
+      return route.abort();
     });
+    await phienWeb(context, base);
     const page = await context.newPage();
-    page.setDefaultTimeout(6000);
+    page.setDefaultTimeout(20_000);
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-    await page.goto(new URL('index.html', base).href);
+    await page.goto(new URL('index.html', base).href, { waitUntil: 'domcontentloaded' });
     await page.locator('.course-card').first().waitFor();
     assert.equal(await page.locator('.course-card').count(), catalog.length);
     const actualGraph = await page.locator('#ban-do').evaluate((map) => {
@@ -55,7 +53,7 @@ async function main() {
     for (const ma of ids) {
       const lesson=read(ma);
       assert.ok(await page.locator('#lo-trinh a[href$="?bai='+ma+'"]').count() || page.url().includes('bai.html'), ma);
-      await page.goto(new URL('bai.html?bai='+ma,base).href);
+      await page.goto(new URL('bai.html?bai='+ma,base).href, { waitUntil: 'domcontentloaded' });
       await page.locator('.slide-card h2').waitFor();
       assert.equal(await page.locator('h1').innerText(),lesson.ten);
       for (const px of [1280,1440]) {
@@ -93,52 +91,80 @@ async function main() {
         assert.deepEqual(result.failures,[],ma+' '+px);
         checked+=result.count;
       }
-      const scoring = await page.evaluate(bai => {
-        const btns = document.querySelectorAll('.toc-step');
-        btns[btns.length-1].click();
-        const quiz=document.querySelector('.quiz');
-        const bank=bai.cau_hoi.filter(q=>!q.on_tap&&!q.cho_duyet);
-        const begin=[...quiz.querySelectorAll('button')].find(b=>b.textContent==='Bắt đầu');
-        if (!begin) return { active:false, amount:bank.length };
-        begin.click();
-        return { active:true, amount:bank.length, question:quiz.querySelector('h3')?.textContent,
-          uncertain:!!quiz.querySelector('.review') };
-      },lesson);
-      assert.equal(scoring.active,scoring.amount>0,ma);
-      assert.ok(!scoring.uncertain,ma);
-      if (scoring.amount>=5) {
-        const checks = await page.evaluate(bai=>{
-          const quiz=document.querySelector('.quiz');
-          const click=t=>[...quiz.querySelectorAll('button')].find(b=>b.textContent===t)?.click();
-          const scores=[];
-          for (const target of [3,4]) {
-            if (target===4) click('Làm lại');
-            for(let index=0;index<5;index++) {
-              const q=bai.cau_hoi.find(q=>q.de===quiz.querySelector('h3').textContent&&!q.cho_duyet&&!q.on_tap);
-              if (!q) return ['Không nhận ra câu hỏi'];
-              const right=index<target;
-              const form=quiz.querySelector('form');
-              if (q.dap_an_chu) form.querySelector('textarea').value=right?q.dap_an_chu:'Câu đối chiếu kiểm thử';
-              else if(q.kieu==='ghep-cap') form.querySelectorAll('select').forEach((el,i)=>{el.value=right||i?q.cap[i][1]:q.cap[1][1]});
-              else if(q.kieu==='bam-hinh') for(const val of right?q.dap_an:q.dap_an.slice(0,1)) form.querySelector('[data-vung="'+val+'"]').click();
-              else if(q.kieu==='tinh-lieu') form.querySelectorAll('input').forEach((el,i)=>{el.value=q.dap_an[i]+Number(!right)});
-              else form.querySelectorAll('input').forEach((el,i)=>{el.checked=(right?q.dap_an:[q.dap_an[0]===0?1:0]).includes(i)});
+      await page.locator('.toc-step').last().click();
+      const quiz = page.locator('.quiz');
+      const button = name => quiz.getByRole('button', { name, exact: true });
+      const begin = button('Bắt đầu');
+      const retry = button('Chưa lưu được, bấm để thử lại');
+      async function doiMayChu(element) {
+        for (let i = 0; i < 3; i++) {
+          await element.or(retry).first().waitFor();
+          if (await element.isVisible()) return;
+          await retry.click();
+        }
+        await element.waitFor();
+      }
+      const bank = lesson.cau_hoi.filter(q => !q.on_tap && !q.cho_duyet);
+      assert.equal(await begin.count(), Number(bank.length >= 5), ma);
+      if (bank.length >= 5) {
+        for (const target of [3, 4]) {
+          await (target === 3 ? begin : button('Làm lại')).evaluate(el => el.click());
+          for (let index = 0; index < 5; index++) {
+            const head = quiz.locator('h3');
+            await doiMayChu(quiz.locator('form'));
+            await head.waitFor();
+            assert.equal(await quiz.locator('.review').count(), 0, ma);
+            const prompt = await head.innerText();
+            const question = bank.find(q => q.de === prompt);
+            assert.ok(question, ma + ' ' + prompt);
+            await quiz.locator('form').evaluate((form, { q, right }) => {
+              if (q.cap) {
+                const pairs = new Map(q.cap);
+                form.querySelectorAll('select').forEach((el, i) => {
+                  const answer = pairs.get(el.getAttribute('aria-label').slice('Ghép với '.length));
+                  el.value = right || i ? answer : [...el.options].find(o => o.value && o.value !== answer).value;
+                });
+              } else if (q.kieu === 'bam-hinh') {
+                const good = q.dap_an;
+                if (right) for (const val of good) form.querySelector('[data-vung="' + val + '"]').click();
+                else form.querySelector('[data-vung]:not([data-vung="' + good[0] + '"])').click();
+              } else if (q.truong) {
+                form.querySelectorAll('input').forEach((el, i) => { el.value = q.dap_an[i] + Number(!right); });
+              } else {
+                const choices = q.lua_chon ?? ['Đúng', 'Sai'];
+                const correct = new Set(q.dap_an.map(i => choices[i]));
+                const inputs = [...form.querySelectorAll('.quiz-choice input')];
+                const text = input => input.parentElement.lastChild.textContent;
+                if (right) inputs.forEach(input => { input.checked = correct.has(text(input)); });
+                else inputs.find(input => !correct.has(text(input))).checked = true;
+              }
               form.requestSubmit();
-              click(index===4?'Xem kết quả':'Câu tiếp');
-            }
-            scores.push([quiz.querySelector('[data-ket-qua]')?.dataset.ketQua,quiz.querySelector('h3').textContent]);
+            }, { q: question, right: index < target });
+            const next = button(index === 4 ? 'Xem kết quả' : 'Câu tiếp');
+            await doiMayChu(next);
+            await next.evaluate(el => el.click());
           }
-          return scores;
-        },lesson);
-        assert.deepEqual(checks,[['3','Chưa qua bài'],['4','Đã qua bài']],ma);
+          const result = quiz.locator('[data-ket-qua]');
+          await doiMayChu(result);
+          assert.equal(await result.getAttribute('data-ket-qua'), String(target), ma);
+          assert.equal(await quiz.locator('h3').innerText(), target === 4 ? 'Đã qua bài' : 'Chưa qua bài', ma);
+        }
         scored++;
       }
 
       if (lesson.tinh_lieu_nhan || lesson.tinh_lieu) {
         const results=await page.evaluate(b=>{
-          const index=b.slide.findIndex(s=>['tinh-lieu','tinh-lieu-nhan'].includes(s.kieu));
+          const doseBlock = slide => (slide.khoi ?? [slide]).find(part =>
+            ['tinh-lieu', 'tinh-lieu-nhan'].includes(part.kieu));
+          const index = b.slide.findIndex(doseBlock);
+          const block = doseBlock(b.slide[index]);
           document.querySelectorAll('.toc-step')[index].click();
-          const form=document.querySelector('.dose-form');
+          const stage = document.querySelector('.slide-body');
+          if (!stage.querySelector('.dose-form')) {
+            [...stage.querySelectorAll('.switcher button')].find(button => button.textContent === block.tieu_de)?.click();
+          }
+          const form = stage.querySelector('.dose-form');
+          if (!form) throw new Error(b.ma + ': không tìm thấy máy tính liều');
           const [count,weight]=form.querySelectorAll('input[type=number]');
           return [10,25,60].map(kg=>{
             count.value=2;

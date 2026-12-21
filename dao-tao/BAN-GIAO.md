@@ -5,6 +5,121 @@ Toàn bộ ảnh chụp và dữ liệu kiểm thử trong tài liệu này đ�
 
 ---
 
+## Gắn 56 bài học và câu hỏi đợt 3
+
+Nhánh [`codex/dao-tao-bai-hoc`](https://github.com/phailamsao0012/tong-hop-pos/tree/codex/dao-tao-bai-hoc) tách từ `73300a06` rồi hợp nhất fast-forward `bbb30843`. Câu hỏi đợt 3 ở `245c20c8`. Bước 1 đến 6 lần lượt ở `9535c2aa`, `bf2c6989`, `19933d4b`, `63a59503`, `52f8cb7f` và `534ebf98`. [Commit bàn giao Bước 7](https://github.com/phailamsao0012/tong-hop-pos/commits/codex/dao-tao-bai-hoc/dao-tao/BAN-GIAO.md) chứa bộ kiểm, kết quả và ảnh. Mọi lần dựng và migration trong đợt này dùng dữ liệu cục bộ.
+
+### Dựng và kiểm cục bộ
+
+1. Từ gốc repo, chạy `git fetch origin claude/project-thread-lu0258` để tải các bản nguồn cho bộ đối chiếu. Lấy fixture cũ từ `ece4163c:docs/plans/2026-12-17-dao-tao/kiem-thu/` ra một thư mục tạm ngoài repo. Dùng README của fixture để dựng web tổng ở `127.0.0.1:5199` với `DEMO_MODE=1`, SQLite cục bộ và `hr-gia.sql`.
+2. Dùng các biến thử trong `.dev.vars` hoặc tham số `--var` của Wrangler. Đặt `WEB_TONG_URL=http://127.0.0.1:5199`, `CHE_DO_THU=1`, `QUAN_LY_MA_NV=TNV005`. Dùng khoá tạm cho `DAO_TAO_KEY` (khớp web tổng thử), `SHEET_KEY`, `SESSION_SECRET` và `ADMIN_MAT_KHAU`. Giữ file biến thử ngoài git.
+3. Dùng hai thư mục D1 mới và hai tiến trình Worker. Worker chính ở cổng 5296 với cấu hình mặc định `BAI_BAT_BUOC=0`, `BAI_AN=""`. Worker ca công tắc ở cổng 5298 với `BAI_BAT_BUOC=1`, `BAI_AN=SP09`. Chạy `pnpm gom` một lần trước khi bật hai Worker.
+4. Nếu đã build web tổng trong cùng checkout, Wrangler có thể thấy `.wrangler/deploy/config.json` do web tổng sinh ra. Khi đó gọi Wrangler từ thư mục tạm với `--config` trỏ tới đường dẫn tuyệt đối của `dao-tao/wrangler.jsonc`.
+
+```bash
+# Chạy trong dao-tao/ nếu không có xung đột cấu hình Wrangler ở bước 4.
+pnpm gom
+pnpm exec wrangler d1 migrations apply DB --local --persist-to "$D1_THU"
+pnpm exec wrangler d1 migrations apply DB --local --persist-to "$D1_THU_CO"
+pnpm exec wrangler dev --local --config wrangler.jsonc --port 5296 --persist-to "$D1_THU"
+# Cửa sổ khác, dùng cùng khoá thử.
+pnpm exec wrangler dev --local --config wrangler.jsonc --port 5298 --persist-to "$D1_THU_CO" \
+  --var BAI_BAT_BUOC:1 --var BAI_AN:SP09
+```
+
+Chạy `pnpm typecheck`, `pnpm test` và `pnpm build` trong `dao-tao/`. Typecheck, 20 ca Vitest và Worker dry-run đã qua. Lệnh build hiện dùng Wrangler dry-run. Chạy trước khi bật trình duyệt để việc gom lại không làm gián đoạn các trang đang tải.
+
+```bash
+# Biến SHEET_GIA trỏ tới sheet-gia.json và D1_THU_SQLITE trỏ tới file SQLite
+# trong v3/d1/miniflare-D1DatabaseObject của Worker 5296, bỏ qua metadata.sqlite.
+# Export SHEET_KEY, ADMIN_MAT_KHAU thử và PLAYWRIGHT_PATH nếu Playwright nằm ngoài repo.
+node kiem-thu/gan-web.mjs
+node kiem-thu/pham-vi.mjs
+
+export PYTHONDONTWRITEBYTECODE=1
+python3 slide/kiem/doi-chieu.py
+python3 slide/kiem/cau-hoi-dot-3.py
+python3 slide/kiem/anh-that.py --thu-muc-anh public/hoc/anh-that
+SLIDE_URL=http://127.0.0.1:5296/hoc/ node slide/kiem/trinh-duyet.cjs
+SLIDE_URL=http://127.0.0.1:5296/hoc/ node slide/kiem/anh-hien.cjs
+
+# Chạy bộ kiểm cũ trên một Worker và D1 cục bộ riêng, còn trống.
+# REPO trỏ đến gốc checkout và FIXTURE_CU trỏ tới thư mục fixture đã trích.
+node kiem-thu/chay-cu.mjs "$FIXTURE_CU" --repo "$REPO" --anh \
+  --web-tong http://127.0.0.1:5199 --dao-tao http://127.0.0.1:5296 \
+  --key "$DAO_TAO_KEY" --sheet-key "$SHEET_KEY"
+```
+
+`anh-that.py` dùng Pillow. Các bài kiểm trình duyệt dùng Playwright và Chrome. Lượt C6 cuối dùng bundle dry-run và cùng cấu hình Assets trên Miniflare trực tiếp sau khi proxy Wrangler cục bộ làm rớt một lần gửi câu. Bản xem rời lưu và mở lại slide 3 của SP05 bằng localStorage, không gọi API. `chay-cu.mjs` mở Chrome đã cài và phân biệt dãy chữ số sau dấu thập phân với số điện thoại. Bản `chay.mjs` gốc nhận nhầm hằng số shader trong thư viện model-viewer. Không thay thư viện.
+
+### Kết quả B1–B23
+
+| Ca | Kết quả cục bộ |
+| --- | --- |
+| B1 | Đạt. Mở bài khi chưa đăng nhập trả 302 về `/dang-nhap`. |
+| B2 | Đạt. JSON bài khi chưa đăng nhập trả 401. |
+| B3 | Đạt. 56/56 mảng slide được phục vụ khớp dữ liệu nguồn. JSON lọc trường đáp án, cặp ghép và giải thích. Đề trả từ API bắt đầu cũng không chứa các trường này. |
+| B4 | Đạt. Rời L01 ở slide 4, mở lại đúng slide trên phiên trình duyệt khác. |
+| B5 | Đạt. 4/5 hiện **Đã qua bài** và có `qua_luc`. Ngắt mạng khi gửi câu vẫn giữ câu đang làm và gửi lại được. |
+| B6 | Đạt. 3/5 hiện **Chưa qua bài**, tăng một lần làm. |
+| B7 | Đạt. Làm lại 2/5 giữ điểm cao 4/5 và ngày qua đầu tiên. Hai lần nộp đồng thời cùng đề chỉ tính một lần. |
+| B8 | Đạt. Gửi lại câu trả 409, giữ kết quả chấm đầu. |
+| B9 | Đạt. Người khác nộp lần làm trả 404. |
+| B10 | Đạt. Mã câu ngoài đề trả 400. |
+| B11 | Đạt. N1 và SP09 chưa có bài kiểm tra, tổng chấm điểm là 54. Ôn tập không tăng điểm hay số lần làm. |
+| B12 | Đạt. Cấu hình 0 giữ luật mở Ngày 2. Bộ kiểm cũ 64 đạt, 0 chưa đạt ở các ca tự động. |
+| B13 | Đạt. Cấu hình 1 giữ Ngày 2 khoá dù đã xem và ôn nhanh đủ Ngày 1 nếu còn bài bắt buộc. |
+| B14 | Đạt. Ẩn SP09 còn 55 bài hiển thị, 23 thẻ ở Ngày 1. Tổng chấm điểm vẫn là 54 do SP09 vốn chưa có đề. |
+| B15 | Đạt. Admin mở bài ngày sau và làm lại cùng bài 4 lần. |
+| B16 | Đạt. Nút xoá thử dọn cả hai bảng theo mã ADMIN và giữ nguyên các dòng của học viên giả. |
+| B17 | Đạt. Cột bài đã qua khớp D1, có chi tiết từng bài, top 5 và CSV. |
+| B18 | Đạt. Học viên thường gọi báo cáo JSON hoặc CSV trả 403. |
+| B19 | Đạt. 56 bài ở 1.440 px, 32/32 ảnh ca thật hiện, 0 lỗi console, 0 lượt tải ngoài, 0 thanh cuộn ngang. |
+| B20 | Đạt. Mở SP05, bấm **Xoay 3D**, tải được GLB và đổi góc camera. |
+| B21 | Đạt trong phạm vi bàn giao. Gói tĩnh và mã tích hợp qua quét số điện thoại, khoá và số tiền. Dữ liệu đăng nhập thử lấy từ fixture giả. |
+| B22 | Đạt. So với cả `73300a06` và `bbb30843`, tất cả file thay đổi nằm trong `dao-tao/`. Wrangler chỉ thêm khối Assets và hai biến bài học. Migration chỉ thêm `0003_bai_hoc.sql`. |
+| B23 | Đạt. 13 lượt Worker khi học đủ slide và nộp bài G04, dưới ngưỡng 40. |
+
+Trong các mục kiểm tay của bộ cũ, A10-503 và B3 đạt khi chạy web tổng thử thiếu khoá. B31 đạt trong Vitest với chế độ thử tắt. B30-tên cần Đầu não đối chiếu danh sách nhân sự thật trên PC. Ảnh và dữ liệu dùng để tái hiện đợt này lấy từ hồ sơ giả trong fixture.
+
+### Kết quả C1–C6
+
+| Ca | Kết quả cục bộ |
+| --- | --- |
+| C1 | Đạt. 0 trường `dap_an_chu` trong dữ liệu bài. |
+| C2 | Đạt. 222 câu Phụ lục A có 4 lựa chọn và khớp ý đúng từng chữ. 22 câu Phụ lục B cũng khớp nội dung nguồn. |
+| C3 | Đạt. 54 bài đủ tối thiểu 5 câu chấm điểm. |
+| C4 | Đạt. Mỗi vị trí có 61 trên 244 ý đúng, bằng 25%. Riêng Phụ lục A là 56, 56, 55, 55. |
+| C5 | Đạt. Làm 5 bài G04, L04, L05, G02 và SP06 bằng chuột, không có ô gõ chữ. |
+| C6 | Đạt. Đối chiếu 56 bài và 548 slide, xác minh 32 ảnh ca thật. Live Worker đã gom qua 1.096 lượt slide ở 1.280 và 1.440 px, chấm 3/5 và 4/5 ở cả 54 bài đủ câu, 24 ca máy tính liều, 0 lỗi console và 0 kết nối ngoài. |
+
+### Chỗ cần Đầu não xác nhận
+
+- Kho có 14 GLB. JSON đang trỏ 12 GLB và 36 ảnh sản phẩm. Lệnh gom đóng gói các tài sản có tham chiếu. Hai GLB OXYTETRA riêng gói và hộp còn ở kho 3D. Bài SP05 dùng GLB kết hợp theo dữ liệu đã duyệt.
+- Phụ lục B ghi mã bài và câu, không ghi số slide tham chiếu. Các câu lịch tổng quát G03, G08, G10 và G12 được gắn với slide Hướng xử lý hoặc Sản phẩm liên quan sẵn có của bài. Đầu não xác nhận mục cần trỏ khi duyệt nếu có slide nguồn phù hợp hơn. Chữ và số trong câu giữ nguyên.
+- Một lựa chọn nhiễu từ Phụ lục A của L02 có cụm “Giá bán heo” trong danh sách thông tin khách. Nguồn không đưa mức giá vào lựa chọn này.
+- SP05 giữ câu nhập số đã duyệt từ trước, theo kiểu `tinh-lieu` có trường số riêng. Phụ lục A đổi nhóm câu trả lời phải gõ chữ.
+- Bộ kiểm phụ trưng bày lần 3 báo hai ngưỡng trên bài mẫu kế thừa là độ dài mô tả vùng da L01 và tỷ lệ slide chữ SP05. Giữ phần trình bày mẫu đã duyệt. Bộ kiểm trình duyệt theo đề gắn web và ca B19 đã qua.
+- Danh sách bài hiển thị và tổng bài có chấm điểm dùng hai số vì N1 và SP09 vẫn học được. Khi ẩn SP09, số bài hiển thị giảm một.
+
+### Giới hạn Free đã đối chiếu
+
+- Workers Free có 100.000 lượt gọi mỗi ngày và 10 ms CPU mỗi lượt. Tài sản tĩnh có giới hạn 20.000 file một phiên bản và 25 MiB một file. Cấu hình `run_worker_first` dạng danh sách đưa HTML và JSON qua Worker, các tài sản còn lại phục vụ trực tiếp. Bản gom đo 100 file, 66,6 MiB, file lớn nhất khoảng 2,57 MiB. [Giới hạn Workers](https://developers.cloudflare.com/workers/platform/limits/) · [Định tuyến Assets](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)
+- D1 Free có 5 triệu dòng đọc và 100.000 dòng ghi mỗi ngày, tối đa 500 MB một cơ sở dữ liệu và 5 GB tổng theo tài khoản. Hoàn tất lần làm chỉ giữ kết quả và các câu sai cần xem lại trong `de_json`. Dung lượng thực tế phụ thuộc số lần làm và số lần bắt đầu chưa nộp. [Giá D1](https://developers.cloudflare.com/d1/platform/pricing/) · [Giới hạn D1](https://developers.cloudflare.com/d1/platform/limits/)
+
+### Tám ảnh 1.440 × 900 px
+
+1. [Ngày 1 có khung Bài học](anh-ban-giao/bai-hoc/01-ngay-1.png)
+2. [L01 đang học ở slide 4](anh-ban-giao/bai-hoc/02-dang-hoc.png)
+3. [Kết quả đã qua 4/5](anh-ban-giao/bai-hoc/03-da-qua.png)
+4. [Kết quả chưa qua 3/5](anh-ban-giao/bai-hoc/04-chua-qua.png)
+5. [Trang Quản lý](anh-ban-giao/bai-hoc/05-quan-ly.png)
+6. [Chi tiết một học viên giả](anh-ban-giao/bai-hoc/06-chi-tiet-hoc-vien.png)
+7. [Trang chủ phiên admin](anh-ban-giao/bai-hoc/07-admin.png)
+8. [Đăng nhập sau khi mở bài từ phiên khách](anh-ban-giao/bai-hoc/08-chua-dang-nhap.png)
+
+---
+
 ## 1. Hạng mục đã hoàn thành
 
 ### Phần A — 2 API đối chiếu nhân sự trên web tổng (chỉ đọc, không thêm/sửa bảng)
