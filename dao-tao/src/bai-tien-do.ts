@@ -17,13 +17,13 @@ export const CHUA_CO_BAI_KIEM_TRA = 'Bài này chưa có bài kiểm tra';
 export const cauChamDiem = (bai: BaiHoc) => bai.cau_hoi.filter(q => !q.cho_duyet && !q.on_tap);
 export const coBaiKiemTra = (ma: string) => cauChamDiem(layBai(ma)!).length >= 5;
 
-export function loTrinhHien(env: Env, hocVien?: HocVien) {
+export function loTrinhHien(env: Env, hocVien?: Pick<HocVien, 'boPhan' | 'laAdmin'>) {
   const an = new Set((env.BAI_AN ?? '').split(',').map(ma => ma.trim().toUpperCase()));
   return loTrinh.filter(({ ma, bo_phan }) => !an.has(ma) &&
     (!hocVien || hocVien.laAdmin || bo_phan === 'chung' || bo_phan === hocVien.boPhan));
 }
 
-export function danhMucHien(env: Env, hocVien?: HocVien) {
+export function danhMucHien(env: Env, hocVien?: Pick<HocVien, 'boPhan' | 'laAdmin'>) {
   const allowed = new Set(loTrinhHien(env, hocVien).map(row => row.ma));
   return danhMuc.filter(({ ma }) => allowed.has(ma));
 }
@@ -36,7 +36,7 @@ export async function docTienDo(db: D1Database, maNv: string): Promise<Map<strin
   return new Map(results.map(row => [row.ma_bai, { ...row, da_xem: JSON.parse(row.da_xem) }]));
 }
 
-export function tomTatNgay(env: Env, hocVien: HocVien, rows: Map<string, TienDoBai>, ngay: number) {
+export function tomTatNgay(env: Env, hocVien: Pick<HocVien, 'boPhan' | 'laAdmin'>, rows: Map<string, TienDoBai>, ngay: number) {
   const bai = loTrinhHien(env, hocVien).filter(row => row.ngay === ngay && coBaiKiemTra(row.ma));
   return {
     tong: bai.length,

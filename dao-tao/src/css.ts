@@ -756,4 +756,9 @@ img {
 .than-the-bai h3 { width:100%; font-size:15px; margin:0; min-height:2.75em; }
 .than-the-bai .nut { margin-left:auto; min-height:32px; padding:3px 9px; }
 .dem-bai-ngay { width:100%; font-size:13px; color:var(--chu-phu); margin:0; }
+
+.bao-cao-bai { margin-top:16px; }
+.bao-cao-bai h2 { margin:0 0 10px; font-size:19px; }
+.bao-cao-bai ol { margin-bottom:0; }
+.bao-cao-bai li + li { margin-top:4px; }
 `;

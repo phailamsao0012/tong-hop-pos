@@ -1,6 +1,7 @@
 // Dựng sẵn HTML 12 màn ở máy chủ (không React, không CDN ngoài, JS trình duyệt nhỏ gọn viết tay).
 import { CSS_DAO_TAO } from './css';
 import { anhDaiDien, danhMuc } from './bai-du-lieu';
+import type { baoCaoBai } from './bai-hoc';
 import type { TienDoBai } from './bai-tien-do';
 import type { CauSaiKetQua, CauThiTraVe, KetQuaBaiThi, TrangThaiNgay } from './hoc-thi';
 import type {
@@ -1706,6 +1707,8 @@ export function trangQuanLy(
     trangThaiLoc: string;
     maNvNhatKy: string;
     dsHocVien: DongHocVienQuanLy[];
+    baoCao: Awaited<ReturnType<typeof baoCaoBai>> | null;
+    baiCua?: string;
     dsBan: ThongTinBanTomTat[];
     cauLoi: CauHoiLoi[];
     canhBaoDe: string[];
@@ -1722,6 +1725,29 @@ export function trangQuanLy(
 
   let noiDungTab = '';
   if (duLieu.tab === 'hoc-vien') {
+    const baoCao = duLieu.baoCao!;
+    const chiTiet = duLieu.baiCua && baoCao.hoc_vien.find(h => h.ma_nv === duLieu.baiCua);
+    const td = new Map(chiTiet ? chiTiet.bai.map(bai => [bai.ma_bai, bai]) : []);
+    const bangChiTiet = chiTiet ? `<section class="the bao-cao-bai" id="chi-tiet-bai">
+      <div class="dau-khung-bai"><h2>Bài học của ${esc(chiTiet.ho_ten)}</h2><a href="/quan-ly">Đóng chi tiết</a></div>
+      <p class="dem-bai-ngay">Đã qua ${chiTiet.da_qua} trên ${chiTiet.tong} bài</p>
+      <div class="khung-bang"><table class="bang">
+        <thead><tr><th>Bài học</th><th>Trạng thái</th><th>Số lần làm</th><th>Điểm cao nhất</th><th>Ngày qua</th></tr></thead>
+        <tbody>${baoCao.bai.map(bai => {
+          const t = td.get(bai.ma);
+          const nhan = !bai.co_kiem_tra ? 'Chưa có bài kiểm tra' : t?.qua_bai ? 'Đã qua' : t ? 'Đang học' : 'Chưa học';
+          return `<tr><th scope="row">${esc(bai.ma)} · ${esc(bai.ten)}</th><td>${nhan}</td>
+            <td>${t?.so_lan ?? 0}</td><td>${t?.so_lan ? t.diem_cao + '/5' : '—'}</td>
+            <td>${t?.qua_luc ? esc(dinhDangGioVn(t.qua_luc)) : '—'}</td></tr>`;
+        }).join('')}</tbody>
+      </table></div>
+    </section>` : '';
+    const chuaQua = `<section class="the bao-cao-bai" aria-labelledby="bai-nhieu-nguoi-chua-qua">
+      <h2 id="bai-nhieu-nguoi-chua-qua">Bài nhiều người chưa qua</h2>
+      ${baoCao.chua_qua.length
+        ? `<ol>${baoCao.chua_qua.map(bai => `<li>${esc(bai.ma)} · ${esc(bai.ten)} <strong>${bai.so_nguoi} người</strong></li>`).join('')}</ol>`
+        : '<p>Chưa có học viên chưa qua bài.</p>'}
+    </section>`;
     noiDungTab = `<section class="the">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
         <h2 style="margin:0;font-size:19px">Tiến độ &amp; kết quả học viên (${hvDaLoc.length})</h2>
@@ -1753,6 +1779,8 @@ export function trangQuanLy(
                     <th>Họ và tên</th>
                     <th>Bộ phận</th>
                     <th>Ngày đang học</th>
+                    <th>Bài đã qua</th>
+                    <th>Học bài lần cuối</th>
                     <th>Lần thi</th>
                     <th>Điểm cao nhất</th>
                     <th>Trạng thái</th>
@@ -1763,9 +1791,11 @@ export function trangQuanLy(
                     .map(
                       (h) => `<tr>
                         <td><strong>${esc(h.maNv)}</strong></td>
-                        <td>${esc(h.hoTen)}</td>
+                        <td><a href="/quan-ly?baiCua=${encodeURIComponent(h.maNv)}#chi-tiet-bai">${esc(h.hoTen)}</a></td>
                         <td>${tenBoPhan(h.boPhan)}</td>
                         <td>Ngày ${h.ngayDangHoc}</td>
+                        <td>${h.baiDaQua}/${h.tongBai}</td>
+                        <td>${h.hocBaiLanCuoi ? esc(dinhDangGioVn(h.hocBaiLanCuoi)) : '—'}</td>
                         <td>${h.soLanThi}</td>
                         <td>${h.diemCaoNhat === null ? '—' : `${h.diemCaoNhat}%`}</td>
                         <td>
@@ -1785,7 +1815,7 @@ export function trangQuanLy(
               </table>
             </div>`
       }
-    </section>`;
+    </section>${bangChiTiet}${chuaQua}`;
   } else if (duLieu.tab === 'noi-dung') {
     noiDungTab = `<section class="the">
       <h2 style="margin:0 0 6px;font-size:19px">Phiên bản nội dung Google Sheet</h2>

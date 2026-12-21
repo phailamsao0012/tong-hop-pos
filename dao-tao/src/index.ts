@@ -1,6 +1,6 @@
 // Điểm vào Cloudflare Worker cho web đào tạo Thú y 5 ngày (daotao.posmegatech.com).
 import { Hono } from 'hono';
-import { apiBai, ngayBaiDangKhoa } from './bai-hoc';
+import { apiBai, baoCaoBai, ngayBaiDangKhoa } from './bai-hoc';
 import { danhMucHien, docTienDo, loTrinhHien, tomTatNgay } from './bai-tien-do';
 import { layDuLieuBai } from './bai-du-lieu';
 import { damBaoBang, ghiNhatKy, layIp } from './db';
@@ -389,6 +389,9 @@ app.get('/api/quan-ly/hoc-vien', async (c) => {
       soLanThi: h.soLanThi,
       diemCaoNhat: h.diemCaoNhat,
       dat: h.dat,
+      baiDaQua: h.baiDaQua,
+      tongBai: h.tongBai,
+      hocBaiLanCuoi: h.hocBaiLanCuoi,
     })),
   });
 });
@@ -628,8 +631,10 @@ app.get('/quan-ly', async (c) => {
     ip: layIp(c.req.raw),
   });
 
+  const baiCua = c.req.query('baiCua');
+  const baoCao = tab === 'hoc-vien' ? await baoCaoBai(c.env, Boolean(baiCua) || c.env.BAI_BAT_BUOC === '1') : null;
   const [dsHocVien, dsBan, loiVaCb, nhatKy] = await Promise.all([
-    layBangHocVienQuanLy(c.env),
+    baoCao ? layBangHocVienQuanLy(c.env, baoCao) : [],
     danhSachBanNoiDung(c.env.DB),
     layCauLoiVaCanhBao(c.env),
     tab === 'nhat-ky' ? layNhatKyQuanLy(c.env.DB, maNvNhatKy) : Promise.resolve([]),
@@ -642,6 +647,8 @@ app.get('/quan-ly', async (c) => {
       trangThaiLoc,
       maNvNhatKy,
       dsHocVien,
+      baoCao,
+      baiCua,
       dsBan,
       cauLoi: loiVaCb.cauLoi,
       canhBaoDe: loiVaCb.canhBaoDe,

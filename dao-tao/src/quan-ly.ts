@@ -1,4 +1,6 @@
 // Dữ liệu trang Quản lý (/quan-ly và /api/quan-ly/*): bảng học viên, câu hỏi lỗi, nhật ký, xuất CSV (mục 5.5, 5.7, 5.8).
+import { baoCaoBai, oCsv } from './bai-hoc';
+import { tomTatNgay } from './bai-tien-do';
 import { MA_NV_ADMIN, docCauHinh, type BoPhan, type Env } from './types';
 import {
   docMucTheoNgay,
@@ -18,6 +20,9 @@ export interface DongHocVienQuanLy {
   dat: boolean;
   baiThiMoiNhatId: string | null;
   lanCuoi: string;
+  baiDaQua: number;
+  tongBai: number;
+  hocBaiLanCuoi: string | null;
 }
 
 export interface DongNhatKyQuanLy {
@@ -28,7 +33,9 @@ export interface DongNhatKyQuanLy {
 }
 
 /** Tổng hợp bảng học viên cho Quản lý. */
-export async function layBangHocVienQuanLy(env: Env): Promise<DongHocVienQuanLy[]> {
+export async function layBangHocVienQuanLy(env: Env, baoCao?: Awaited<ReturnType<typeof baoCaoBai>>): Promise<DongHocVienQuanLy[]> {
+  const report = baoCao ?? await baoCaoBai(env, env.BAI_BAT_BUOC === '1');
+  const theoMa = new Map(report.hoc_vien.map(h => [h.ma_nv, h]));
   const ban = await layBanDangDung(env.DB);
   const tongMuc = {
     sale: [1, 2, 3, 4].map((n) => (ban ? docMucTheoNgay(ban.goi, n, 'sale').length : 0)),
@@ -96,13 +103,16 @@ export async function layBangHocVienQuanLy(env: Env): Promise<DongHocVienQuanLy[
     lan_cuoi: string;
   }[]).map((h) => {
     const bp: BoPhan = h.bo_phan === 'cskh' ? 'cskh' : 'sale';
+    const baoCaoHocVien = theoMa.get(h.ma_nv);
+    const tienDoBai = new Map(baoCaoHocVien?.bai.map(bai => [bai.ma_bai, bai]));
     let ngayDangHoc = 5;
     for (let n = 1; n <= 4; n++) {
       const canXem = tongMuc[bp][n - 1];
       const daXem = xemMap.get(`${h.ma_nv}:${n}`) ?? 0;
       const on = onMap.get(`${h.ma_nv}:${n}`);
       const nguong = on && on.tong > 0 ? Math.min(3, on.tong) : 3;
-      const xong = Boolean(ban) && daXem >= canXem && Boolean(on && on.tong > 0 && on.dung >= nguong);
+      const duBai = env.BAI_BAT_BUOC !== '1' || tomTatNgay(env, { boPhan: bp, laAdmin: false }, tienDoBai, n).duBatBuoc;
+      const xong = Boolean(ban) && daXem >= canXem && Boolean(on && on.tong > 0 && on.dung >= nguong) && duBai;
       if (!xong) {
         ngayDangHoc = n;
         break;
@@ -120,6 +130,9 @@ export async function layBangHocVienQuanLy(env: Env): Promise<DongHocVienQuanLy[
       dat: thi?.dat ?? false,
       baiThiMoiNhatId: thi?.idMoiNhat ?? null,
       lanCuoi: h.lan_cuoi,
+      baiDaQua: baoCaoHocVien?.da_qua ?? 0,
+      tongBai: baoCaoHocVien?.tong ?? 0,
+      hocBaiLanCuoi: baoCaoHocVien?.hoc_cuoi ?? null,
     };
   });
 }
@@ -187,18 +200,10 @@ export async function layNhatKyQuanLy(
   });
 }
 
-function oCsv(v: string | number): string {
-  const s = String(v);
-  if (/[",\r\n]/.test(s)) {
-    return `"${s.replaceAll('"', '""')}"`;
-  }
-  return s;
-}
-
 /** Xuất bảng học viên ra CSV UTF-8 có BOM để mở thẳng bằng Excel tiếng Việt không lỗi dấu. */
 export function xuatCsvHocVien(ds: DongHocVienQuanLy[]): string {
   const dong: string[] = [
-    ['Mã NV', 'Họ và tên', 'Chức vụ', 'Bộ phận', 'Ngày đang học', 'Số lần thi', 'Điểm cao nhất (%)', 'Kết quả']
+    ['Mã NV', 'Họ và tên', 'Chức vụ', 'Bộ phận', 'Ngày đang học', 'Số lần thi', 'Điểm cao nhất (%)', 'Kết quả', 'Bài đã qua', 'Học bài lần cuối']
       .map(oCsv)
       .join(','),
   ];
@@ -213,6 +218,8 @@ export function xuatCsvHocVien(ds: DongHocVienQuanLy[]): string {
         h.soLanThi,
         h.diemCaoNhat === null ? '' : h.diemCaoNhat,
         h.dat ? 'Đạt' : 'Chưa đạt',
+        `${h.baiDaQua}/${h.tongBai}`,
+        h.hocBaiLanCuoi,
       ]
         .map(oCsv)
         .join(','),

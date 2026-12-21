@@ -3,7 +3,7 @@ import { layBai, type CauBaiHoc } from './bai-du-lieu';
 import { CHUA_CO_BAI_KIEM_TRA, cauChamDiem, coBaiKiemTra, danhMucHien, docTienDo,
   loTrinhHien, type TienDoBai } from './bai-tien-do';
 import { tinhTrangThai5Ngay } from './hoc-thi';
-import { layIp } from './db';
+import { ghiNhatKy, layIp } from './db';
 import { layHocVienTuPhien } from './phien';
 import { coQuyenQuanLy, gioHienTaiIso, type Env, type HocVien } from './types';
 
@@ -263,7 +263,7 @@ export async function baoCaoBai(env: Env, chiTiet = false) {
   const active = new Set(danhSach.map(({ ma }) => ma));
   const eligible = new Set(danhSach.filter(({ ma }) => coBaiKiemTra(ma)).map(({ ma }) => ma));
   const [hv, td] = await env.DB.batch([
-    env.DB.prepare('SELECT ma_nv, ho_ten, bo_phan FROM hoc_vien ORDER BY ho_ten, ma_nv'),
+    env.DB.prepare("SELECT ma_nv, ho_ten, bo_phan FROM hoc_vien WHERE ma_nv != 'ADMIN' ORDER BY ho_ten, ma_nv"),
     env.DB.prepare(`SELECT ma_nv, ma_bai, slide, da_xem, qua_bai, diem_cao, so_lan, qua_luc, cap_nhat
       FROM bai_hoc WHERE ma_nv != 'ADMIN'`),
   ]);
@@ -296,16 +296,20 @@ export async function baoCaoBai(env: Env, chiTiet = false) {
 export function oCsv(value: unknown): string {
   let s = String(value ?? '');
   if (/^[\s]*[=+\-@]|^[\t\r\n]/.test(s)) s = "'" + s;
-  return '"' + s.replaceAll('"', '""') + '"';
+  return /[",\r\n]/.test(s) ? '"' + s.replaceAll('"', '""') + '"' : s;
 }
 
 apiBai.get('/api/quan-ly/bai-hoc', canDangNhap, async c => {
   if (!coQuyenQuanLy(c.env, c.get('hocVien'))) return c.json({ error: 'Bạn không có quyền quản lý.' }, 403);
+  await ghiNhatKy(c.env.DB, { luc: gioHienTaiIso(c.env, c.req.raw), maNv: c.get('hocVien').maNv,
+    viec: 'quan_ly_xem', chiTiet: { muc: 'bai-hoc' }, ip: layIp(c.req.raw) });
   return c.json(await baoCaoBai(c.env, true));
 });
 apiBai.get('/api/quan-ly/bai-hoc.csv', canDangNhap, async c => {
   if (!coQuyenQuanLy(c.env, c.get('hocVien'))) return c.json({ error: 'Bạn không có quyền quản lý.' }, 403);
   const { hoc_vien } = await baoCaoBai(c.env);
+  await ghiNhatKy(c.env.DB, { luc: gioHienTaiIso(c.env, c.req.raw), maNv: c.get('hocVien').maNv,
+    viec: 'quan_ly_tai_csv', chiTiet: { muc: 'bai-hoc' }, ip: layIp(c.req.raw) });
   const rows = [['Mã NV', 'Họ tên', 'Bộ phận', 'Bài đã qua', 'Tổng bài chấm điểm', 'Học bài lần cuối'],
     ...hoc_vien.map(x => [x.ma_nv, x.ho_ten, x.bo_phan, x.da_qua, x.tong, x.hoc_cuoi])];
   return c.body('\uFEFF' + rows.map(row => row.map(oCsv).join(',')).join('\r\n'), 200, {
