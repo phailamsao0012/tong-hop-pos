@@ -20,9 +20,10 @@ def raw(ma):
 
 def read(ma):
     current = raw(ma)
-    if current.get('trinh_bay') != 3:
-        return current
     old = presentation.baseline(ma)
+    if current.get('trinh_bay') != 3:
+        assert current == dict(old, cau_hoi=approved_questions(old['cau_hoi'], ma)), ma
+        return old
     assert {k: v for k, v in current.items() if k not in ('slide', 'cau_hoi', 'trinh_bay')} == {
         k: v for k, v in old.items() if k not in ('slide', 'cau_hoi')}, ma
     found = defaultdict(list)
@@ -76,18 +77,30 @@ def read(ma):
         if reconstructed['kieu']=='kiem-tra' and 'khoi' not in current['slide'][references[index]-1]:
             reconstructed.pop('nguon',None)
         assert reconstructed == expected, (ma,index,expected.get('tieu_de'))
-    assert len(old['cau_hoi']) == len(current['cau_hoi']), ma
-    for question, item in zip(old['cau_hoi'], current['cau_hoi']):
+    expected_questions = []
+    for question in old['cau_hoi']:
         notes = []
         expected = presentation.clean(question, notes)
         question_notes.extend(notes)
         expected['slide_lien_quan'] = references[question['slide_lien_quan']]
         if presentation.reviewed(notes):
             expected['cho_duyet'] = True
-        assert item == expected, (ma,item['de'])
+        expected_questions.append(expected)
+    assert current['cau_hoi'] == approved_questions(expected_questions, ma), ma
     quiz=next(slide for slide in current['slide'] if slide['kieu']=='kiem-tra')
     assert set(question_notes).issubset(quiz.get('nguon', [])), ma
     return old
+
+spec_c = spec_from_file_location('cau_hoi_dot_3', Path(__file__).with_name('cau-hoi-dot-3.py'))
+question_appendix = module_from_spec(spec_c)
+spec_c.loader.exec_module(question_appendix)
+
+
+a, b = question_appendix.appendices()
+rotation = question_appendix.rotation_for(a, b)
+
+def approved_questions(questions, ma):
+    return question_appendix.converted(questions, ma, a, b, rotation)
 
 def equivalent(left,right):
     return all(left.get(k)==right.get(k) for k in BASE_FIELDS)

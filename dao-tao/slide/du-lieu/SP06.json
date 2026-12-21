@@ -285,40 +285,96 @@
       "de": "MONOCOX thuộc nhóm nào?",
       "slide_lien_quan": 2,
       "cho_duyet": true,
-      "dap_an_chu": "Sulfamid phối hợp trimethoprim.",
-      "giai_thich": "Sulfamid phối hợp trimethoprim."
+      "giai_thich": "Sulfamid phối hợp trimethoprim.",
+      "lua_chon": [
+        "Tetracycline",
+        "Aminoglycoside phối hợp doxycycline",
+        "Men vi sinh",
+        "Sulfamid phối hợp trimethoprim."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Công dụng có trên nhãn?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "E. coli, Salmonella, Coryza, cầu trùng.",
-      "giai_thich": "E. coli, Salmonella, Coryza, cầu trùng."
+      "giai_thich": "E. coli, Salmonella, Coryza, cầu trùng.",
+      "lua_chon": [
+        "E. coli, Salmonella, Coryza, cầu trùng.",
+        "Tai xanh, dịch tả lợn",
+        "Giải độc gan thận",
+        "Vỗ béo, tăng trọng"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "2.000 gà × 1,5 kg. Mỗi ngày?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "750 g.",
-      "giai_thich": "750 g."
+      "giai_thich": "750 g.",
+      "lua_chon": [
+        "75 g",
+        "750 g.",
+        "300 g",
+        "1.500 g"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Dùng liên tục bao lâu?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "3–5 ngày.",
-      "giai_thich": "3–5 ngày."
+      "giai_thich": "3–5 ngày.",
+      "lua_chon": [
+        "1 ngày",
+        "7–10 ngày",
+        "3–5 ngày.",
+        "Liên tục suốt thời gian nuôi"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách hỏi ngưng thuốc MONOCOX bao lâu trước khi bán. Trả lời?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Tài liệu công ty chưa ghi, em hỏi bác sĩ thú y rồi báo lại",
-      "giai_thich": "Tài liệu công ty chưa ghi, em hỏi bác sĩ thú y rồi báo lại, không tự đoán."
+      "giai_thich": "Tài liệu công ty chưa ghi, em hỏi bác sĩ thú y rồi báo lại, không tự đoán.",
+      "lua_chon": [
+        "Không cần ngưng, bán lúc nào cũng được",
+        "Chắc chắn 3 ngày",
+        "Chắc chắn 21 ngày",
+        "Tài liệu công ty chưa ghi, em hỏi bác sĩ thú y rồi báo lại"
+      ],
+      "dap_an": [
+        3
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Liều MONOCOX cho lợn theo nhãn?",
+      "lua_chon": [
+        "2,5 g/10 kg thể trọng",
+        "5 g/10 kg thể trọng",
+        "0,5 g/10 kg thể trọng",
+        "50 g/10 kg thể trọng"
+      ],
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "5 g/10 kg thể trọng",
+      "cho_duyet": false,
+      "slide_lien_quan": 4
     }
   ],
   "trinh_bay": 3

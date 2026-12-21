@@ -340,24 +340,48 @@
       "de": "Liều pha nước?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "1 g/1 lít.",
-      "giai_thich": "1 g/1 lít."
+      "giai_thich": "1 g/1 lít.",
+      "lua_chon": [
+        "1 g/10 lít",
+        "10 g/1 lít",
+        "1 kg/1 lít",
+        "1 g/1 lít."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Vitamin nào trong sản phẩm giúp đông máu?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "K3.",
-      "giai_thich": "K3."
+      "giai_thich": "K3.",
+      "lua_chon": [
+        "K3.",
+        "B1",
+        "C",
+        "A"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Bệnh nhãn ghi \"hỗ trợ\"?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "Cầu trùng, Gumboro, tiêu chảy, hô hấp.",
-      "giai_thich": "Cầu trùng, Gumboro, tiêu chảy, hô hấp."
+      "giai_thich": "Cầu trùng, Gumboro, tiêu chảy, hô hấp.",
+      "lua_chon": [
+        "Tai xanh, dịch tả Châu Phi",
+        "Cầu trùng, Gumboro, tiêu chảy, hô hấp.",
+        "Giun sán, ghẻ",
+        "Viêm khớp, liên cầu"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -374,8 +398,32 @@
       "de": "Trời nắng gắt, gà thở há mỏ. Tư vấn gì?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Pha GLUCO K C 1 g/lít nước mát, thông thoáng chuồng.",
-      "giai_thich": "Pha GLUCO K C 1 g/lít nước mát, thông thoáng chuồng."
+      "giai_thich": "Pha GLUCO K C 1 g/lít nước mát, thông thoáng chuồng.",
+      "lua_chon": [
+        "Tăng cám cho gà đủ sức",
+        "Che kín chuồng tránh nắng",
+        "Pha GLUCO K C 1 g/lít nước mát, thông thoáng chuồng.",
+        "Trộn kháng sinh phòng trước"
+      ],
+      "dap_an": [
+        2
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Bình 20 lít nước cần bao nhiêu GLUCO K C?",
+      "lua_chon": [
+        "2 g",
+        "100 g",
+        "20 g",
+        "200 g"
+      ],
+      "dap_an": [
+        2
+      ],
+      "giai_thich": "20 g",
+      "cho_duyet": false,
+      "slide_lien_quan": 4
     }
   ],
   "trinh_bay": 3

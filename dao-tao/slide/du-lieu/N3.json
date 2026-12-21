@@ -249,40 +249,112 @@
       "de": "20 heo × 50 kg, FLODOXY 1 g/10–15 kg.",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "67–100 g/ngày.",
-      "giai_thich": "67–100 g/ngày."
+      "giai_thich": "67–100 g/ngày.",
+      "lua_chon": [
+        "67–100 g/ngày.",
+        "40–50 g/ngày",
+        "100–150 g/ngày",
+        "670–1.000 g/ngày"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "2.000 gà × 1,5 kg, GENTADOX MAX 1 g/8–10 kg.",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "300–375 g/ngày.",
-      "giai_thich": "300–375 g/ngày."
+      "giai_thich": "300–375 g/ngày.",
+      "lua_chon": [
+        "200–250 g/ngày",
+        "300–375 g/ngày.",
+        "240–300 g/ngày",
+        "3.000–3.750 g/ngày"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "\"Ngưng thuốc 21 ngày\" nghĩa là gì?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Dừng thuốc ít nhất 21 ngày trước khi giết mổ.",
-      "giai_thich": "Dừng thuốc ít nhất 21 ngày trước khi giết mổ."
+      "giai_thich": "Dừng thuốc ít nhất 21 ngày trước khi giết mổ.",
+      "lua_chon": [
+        "Nghỉ 21 ngày rồi dùng lại đợt hai",
+        "Dùng thuốc đủ 21 ngày mới dừng",
+        "Dừng thuốc ít nhất 21 ngày trước khi giết mổ.",
+        "Sau 21 ngày thuốc mới có tác dụng"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Theo sheet, nái chửa giai đoạn nào không nên dùng kháng sinh?",
       "slide_lien_quan": 6,
       "cho_duyet": true,
-      "dap_an_chu": "20 ngày gần đẻ.",
-      "giai_thich": "20 ngày gần đẻ."
+      "giai_thich": "20 ngày gần đẻ.",
+      "lua_chon": [
+        "20 ngày đầu sau phối",
+        "Giữa kỳ chửa",
+        "Lúc nào cũng dùng bình thường",
+        "20 ngày gần đẻ."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách muốn dùng gấp đôi liều cho nhanh khỏi. Việc đúng?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Không tư vấn vượt nhãn; chuyển bác sĩ thú y.",
-      "giai_thich": "Không tư vấn vượt nhãn; chuyển bác sĩ thú y."
+      "giai_thich": "Không tư vấn vượt nhãn; chuyển bác sĩ thú y.",
+      "lua_chon": [
+        "Không tư vấn vượt nhãn; chuyển bác sĩ thú y.",
+        "Đồng ý vì nhanh khỏi là tốt cho khách",
+        "Bảo khách dùng gấp rưỡi cho an toàn",
+        "Bảo khách gộp thêm một kháng sinh khác"
+      ],
+      "dap_an": [
+        0
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Theo ví dụ trong bài: 30 heo × 40 kg, GENTADOX liều lợn 1 g/10 kg. Mỗi ngày cần?",
+      "lua_chon": [
+        "12 g",
+        "60 g",
+        "120 g",
+        "1.200 g"
+      ],
+      "dap_an": [
+        2
+      ],
+      "giai_thich": "120 g",
+      "cho_duyet": false,
+      "slide_lien_quan": 3
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Kiểu ghi liều nào chính xác nhất?",
+      "lua_chon": [
+        "Theo lít nước uống",
+        "Theo kg thức ăn",
+        "Theo số con",
+        "Theo kg thể trọng"
+      ],
+      "dap_an": [
+        3
+      ],
+      "giai_thich": "Theo kg thể trọng",
+      "cho_duyet": false,
+      "slide_lien_quan": 4
     }
   ],
   "trinh_bay": 3

@@ -261,32 +261,64 @@
       "de": "Nhóm chất \"bổ huyết\" trong sản phẩm?",
       "slide_lien_quan": 6,
       "cho_duyet": false,
-      "dap_an_chu": "Vitamin B12, axit folic, sắt.",
-      "giai_thich": "Vitamin B12, axit folic, sắt."
+      "giai_thich": "Vitamin B12, axit folic, sắt.",
+      "lua_chon": [
+        "Vitamin K3, natri, kali",
+        "Sorbitol, methionine",
+        "Gentamicin, doxycycline",
+        "Vitamin B12, axit folic, sắt."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Vì sao dùng kèm kháng sinh khi heo bị Mycos?",
       "slide_lien_quan": 6,
       "cho_duyet": false,
-      "dap_an_chu": "Giúp tạo lại hồng cầu đã bị phá.",
-      "giai_thich": "Giúp tạo lại hồng cầu đã bị phá."
+      "giai_thich": "Giúp tạo lại hồng cầu đã bị phá.",
+      "lua_chon": [
+        "Giúp tạo lại hồng cầu đã bị phá.",
+        "Vì nó diệt được Mycoplasma",
+        "Vì nó hạ sốt",
+        "Vì nó thay được kháng sinh"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "6 nái, 10 ngày, 5–8 g/con/ngày.",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "300–480 g.",
-      "giai_thich": "300–480 g."
+      "giai_thich": "300–480 g.",
+      "lua_chon": [
+        "30–48 g",
+        "300–480 g.",
+        "150–240 g",
+        "3.000–4.800 g"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Heo thịt dùng mấy ngày?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "5–7 ngày.",
-      "giai_thich": "5–7 ngày."
+      "giai_thich": "5–7 ngày.",
+      "lua_chon": [
+        "1 ngày",
+        "20–30 ngày",
+        "5–7 ngày.",
+        "Suốt thời gian nuôi"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "dung-sai",

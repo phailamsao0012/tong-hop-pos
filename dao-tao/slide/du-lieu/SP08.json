@@ -243,16 +243,32 @@
       "de": "Dạng sản phẩm?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "Bột, túi 1 kg.",
-      "giai_thich": "Bột, túi 1 kg."
+      "giai_thich": "Bột, túi 1 kg.",
+      "lua_chon": [
+        "Bột, túi 1 kg.",
+        "Dung dịch, chai 1 lít",
+        "Viên nén",
+        "Thuốc tiêm"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Liều trộn thức ăn?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "1 kg cho 1,5 tấn.",
-      "giai_thich": "1 kg cho 1,5 tấn."
+      "giai_thich": "1 kg cho 1,5 tấn.",
+      "lua_chon": [
+        "1 kg cho 150 kg",
+        "1 kg cho 1,5 tấn.",
+        "1 kg cho 15 tấn",
+        "1 g cho 1 tấn"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -269,8 +285,16 @@
       "de": "Khi đang điều trị kháng sinh dài ngày thì dùng thế nào?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "Hằng ngày.",
-      "giai_thich": "Hằng ngày."
+      "giai_thich": "Hằng ngày.",
+      "lua_chon": [
+        "Chỉ dùng 1 lần duy nhất",
+        "Ngừng hẳn",
+        "Hằng ngày.",
+        "Chờ hết kháng sinh 1 tháng mới dùng"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "ghep-cap",

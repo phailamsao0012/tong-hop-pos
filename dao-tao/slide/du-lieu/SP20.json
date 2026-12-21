@@ -267,32 +267,64 @@
       "de": "Có pha loãng không?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "Không, dùng trực tiếp.",
-      "giai_thich": "Không, dùng trực tiếp."
+      "giai_thich": "Không, dùng trực tiếp.",
+      "lua_chon": [
+        "Có, 1 ml/1 lít nước",
+        "Có, 10 ml/10 lít nước",
+        "Không, dùng trực tiếp.",
+        "Có, pha với dầu"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Liều cho 1 m²?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "8,8 ml, tức 8 lần nhấn.",
-      "giai_thich": "8,8 ml, tức 8 lần nhấn."
+      "giai_thich": "8,8 ml, tức 8 lần nhấn.",
+      "lua_chon": [
+        "0,88 ml, tức 1 lần nhấn",
+        "88 ml, tức 80 lần nhấn",
+        "8,8 ml, tức 1 lần nhấn",
+        "8,8 ml, tức 8 lần nhấn."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Nơi không được dùng?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "Khu nuôi tằm, nhộng ong; nguồn nước có cá; nước sinh hoạt.",
-      "giai_thich": "Khu nuôi tằm, nhộng ong; nguồn nước có cá; nước sinh hoạt."
+      "giai_thich": "Khu nuôi tằm, nhộng ong; nguồn nước có cá; nước sinh hoạt.",
+      "lua_chon": [
+        "Khu nuôi tằm, nhộng ong; nguồn nước có cá; nước sinh hoạt.",
+        "Trong chuồng trống",
+        "Quanh hố phân",
+        "Ngoài hành lang chuồng"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khu 20 m² cần bao nhiêu?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "176 ml.",
-      "giai_thich": "176 ml."
+      "giai_thich": "176 ml.",
+      "lua_chon": [
+        "17,6 ml",
+        "176 ml.",
+        "88 ml",
+        "1.760 ml"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "dung-sai",

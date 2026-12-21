@@ -235,16 +235,32 @@
       "de": "Cách dùng?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "Rắc nền chuồng, chất độn.",
-      "giai_thich": "Rắc nền chuồng, chất độn."
+      "giai_thich": "Rắc nền chuồng, chất độn.",
+      "lua_chon": [
+        "Pha nước cho uống",
+        "Trộn vào cám",
+        "Rắc nền chuồng, chất độn.",
+        "Phun lên mình vật nuôi"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "Chuồng 500 m².",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "2 kg mỗi lần.",
-      "giai_thich": "2 kg mỗi lần."
+      "giai_thich": "2 kg mỗi lần.",
+      "lua_chon": [
+        "200 g mỗi lần",
+        "5 kg mỗi lần",
+        "20 kg mỗi lần",
+        "2 kg mỗi lần."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -261,16 +277,32 @@
       "de": "Tần suất?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "1 tháng 1–2 lần.",
-      "giai_thich": "1 tháng 1–2 lần."
+      "giai_thich": "1 tháng 1–2 lần.",
+      "lua_chon": [
+        "1 tháng 1–2 lần.",
+        "Mỗi ngày 2 lần",
+        "Mỗi năm 1 lần",
+        "Chỉ 1 lần duy nhất"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Lợi ích liên quan bệnh hô hấp?",
       "slide_lien_quan": 3,
       "cho_duyet": false,
-      "dap_an_chu": "Giảm khí amoniac, mùi hôi.",
-      "giai_thich": "Giảm khí amoniac, mùi hôi."
+      "giai_thich": "Giảm khí amoniac, mùi hôi.",
+      "lua_chon": [
+        "Diệt virus trong phổi",
+        "Giảm khí amoniac, mùi hôi.",
+        "Thay vắc xin hô hấp",
+        "Thay kháng sinh"
+      ],
+      "dap_an": [
+        1
+      ]
     }
   ],
   "trinh_bay": 3

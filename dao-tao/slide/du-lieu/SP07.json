@@ -285,24 +285,48 @@
       "de": "Thành phần nhiều nhất?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "Sorbitol.",
-      "giai_thich": "Sorbitol."
+      "giai_thich": "Sorbitol.",
+      "lua_chon": [
+        "Sorbitol.",
+        "Methionine",
+        "Vitamin C",
+        "Choline"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khi vật nuôi đang bệnh, liều thế nào?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "Gấp đôi.",
-      "giai_thich": "Gấp đôi."
+      "giai_thich": "Gấp đôi.",
+      "lua_chon": [
+        "Giảm một nửa",
+        "Gấp đôi.",
+        "Giữ nguyên",
+        "Ngừng hẳn"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "500 gà × 2 kg, liều thường.",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "100 ml/ngày.",
-      "giai_thich": "100 ml/ngày."
+      "giai_thich": "100 ml/ngày.",
+      "lua_chon": [
+        "10 ml/ngày",
+        "50 ml/ngày",
+        "100 ml/ngày.",
+        "1.000 ml/ngày"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -319,8 +343,16 @@
       "de": "Khi nào nên tư vấn?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "Sau đợt kháng sinh dài, nghi cám mốc, gan thận yếu.",
-      "giai_thich": "Sau đợt kháng sinh dài, nghi cám mốc, gan thận yếu."
+      "giai_thich": "Sau đợt kháng sinh dài, nghi cám mốc, gan thận yếu.",
+      "lua_chon": [
+        "Thay kháng sinh khi vật nuôi sốt cao",
+        "Diệt cầu trùng",
+        "Sát trùng chuồng",
+        "Sau đợt kháng sinh dài, nghi cám mốc, gan thận yếu."
+      ],
+      "dap_an": [
+        3
+      ]
     }
   ],
   "trinh_bay": 3

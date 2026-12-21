@@ -363,32 +363,64 @@
       "de": "Tên quốc tế của Coryza?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Infectious coryza.",
-      "giai_thich": "Infectious coryza."
+      "giai_thich": "Infectious coryza.",
+      "lua_chon": [
+        "Fowl cholera",
+        "Coccidiosis",
+        "Infectious coryza.",
+        "Newcastle disease"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Dấu hiệu điển hình?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Sưng phù mặt, nước mũi hôi, lây nhanh.",
-      "giai_thich": "Sưng phù mặt, nước mũi hôi, lây nhanh."
+      "giai_thich": "Sưng phù mặt, nước mũi hôi, lây nhanh.",
+      "lua_chon": [
+        "Phân máu tươi",
+        "Nghẹo cổ, liệt chân",
+        "Phân vàng lưu huỳnh",
+        "Sưng phù mặt, nước mũi hôi, lây nhanh."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Sản phẩm nào nhãn có ghi Coryza?",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "FLODOXY, MONOCOX.",
-      "giai_thich": "FLODOXY, MONOCOX."
+      "giai_thich": "FLODOXY, MONOCOX.",
+      "lua_chon": [
+        "FLODOXY, MONOCOX.",
+        "BOGARU, DETOX POWER",
+        "GLUCO K C, NUTRIMAX",
+        "SUPER BIO-100, GOOD KILL"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "800 gà × 1 kg, MONOCOX theo nhãn (2,5 g/10 kg).",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "200 g/ngày.",
-      "giai_thich": "200 g/ngày."
+      "giai_thich": "200 g/ngày.",
+      "lua_chon": [
+        "20 g/ngày",
+        "200 g/ngày.",
+        "80 g/ngày",
+        "2.000 g/ngày"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "dung-sai",

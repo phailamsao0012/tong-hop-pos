@@ -303,32 +303,64 @@
       "de": "Tên quốc tế bệnh đầu đen?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Histomonosis (Blackhead disease).",
-      "giai_thich": "Histomonosis (Blackhead disease)."
+      "giai_thich": "Histomonosis (Blackhead disease).",
+      "lua_chon": [
+        "Coccidiosis",
+        "Fowl cholera",
+        "Infectious coryza",
+        "Histomonosis (Blackhead disease)."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Phân điển hình?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Vàng lưu huỳnh.",
-      "giai_thich": "Vàng lưu huỳnh."
+      "giai_thich": "Vàng lưu huỳnh.",
+      "lua_chon": [
+        "Vàng lưu huỳnh.",
+        "Trắng như vôi",
+        "Đỏ máu tươi",
+        "Xanh đen"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Bệnh tích gan?",
       "slide_lien_quan": 6,
       "cho_duyet": true,
-      "dap_an_chu": "Ổ hoại tử lõm hình hoa cúc.",
-      "giai_thich": "Ổ hoại tử lõm hình hoa cúc."
+      "giai_thich": "Ổ hoại tử lõm hình hoa cúc.",
+      "lua_chon": [
+        "Điểm trắng li ti như đầu đinh ghim",
+        "Ổ hoại tử lõm hình hoa cúc.",
+        "Gan màu đồng xanh",
+        "Gan phủ màng fibrin"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Vì sao lịch chăm gà có xổ giun trước ngày phòng đầu đen?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
-      "dap_an_chu": "Vì mầm bệnh lây qua trứng giun kim.",
-      "giai_thich": "Vì mầm bệnh lây qua trứng giun kim."
+      "giai_thich": "Vì mầm bệnh lây qua trứng giun kim.",
+      "lua_chon": [
+        "Vì giun làm gà biếng ăn",
+        "Vì thuốc giun diệt luôn virus",
+        "Vì mầm bệnh lây qua trứng giun kim.",
+        "Vì lịch xếp ngẫu nhiên"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -339,6 +371,22 @@
         1
       ],
       "giai_thich": "Sai."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Theo lịch của sheet, xổ giun cho gà lúc nào?",
+      "lua_chon": [
+        "3 ngày tuổi, 1 ngày",
+        "33 ngày tuổi, 2 ngày liên tiếp",
+        "22 ngày tuổi, 2–3 ngày liên tiếp",
+        "85 ngày tuổi, 1 ngày"
+      ],
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "33 ngày tuổi, 2 ngày liên tiếp",
+      "cho_duyet": false,
+      "slide_lien_quan": 8
     }
   ],
   "trinh_bay": 3

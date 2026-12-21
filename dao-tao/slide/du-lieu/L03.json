@@ -454,8 +454,16 @@
       "de": "Con nào trong ô hay bị trước?",
       "slide_lien_quan": 3,
       "cho_duyet": true,
-      "dap_an_chu": "Con to, ăn khoẻ nhất.",
-      "giai_thich": "Con to, ăn khoẻ nhất."
+      "giai_thich": "Con to, ăn khoẻ nhất.",
+      "lua_chon": [
+        "Con to, ăn khoẻ nhất.",
+        "Con nhỏ, còi nhất",
+        "Con nái già",
+        "Con mới sinh trong 3 ngày"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -472,32 +480,64 @@
       "de": "Mí mắt sưng húp ở heo 15 kg sau cai sữa gợi ý bệnh nào?",
       "slide_lien_quan": 3,
       "cho_duyet": false,
-      "dap_an_chu": "Sưng phù đầu.",
-      "giai_thich": "Sưng phù đầu."
+      "giai_thich": "Sưng phù đầu.",
+      "lua_chon": [
+        "Tai xanh",
+        "Sưng phù đầu.",
+        "Lở mồm long móng",
+        "Suyễn lợn"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Triệu chứng của sưng phù đầu?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Mí mắt sưng, kêu khàn, đi loạng choạng, chết đột ngột",
-      "giai_thich": "Mí mắt sưng, kêu khàn, đi loạng choạng, chết đột ngột; không phải: da nổi dấu hình vuông."
+      "giai_thich": "Mí mắt sưng, kêu khàn, đi loạng choạng, chết đột ngột; không phải: da nổi dấu hình vuông.",
+      "lua_chon": [
+        "Ho kéo dài, thở thể bụng, chậm lớn",
+        "Mụn nước ở mõm và kẽ móng",
+        "Mí mắt sưng, kêu khàn, đi loạng choạng, chết đột ngột",
+        "Dấu đỏ hình vuông, hình thoi trên da"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"heo 15 kg tiêu chảy, dùng kháng sinh đỡ rồi bị lại, mặt sưng, xù lông\". Trả lời phù hợp?",
       "slide_lien_quan": 3,
       "cho_duyet": true,
-      "dap_an_chu": "Khả năng E. coli sưng phù đầu; cắt cám cho ăn rau lang, trộn toàn đàn men cao tỏi + GENTADOX; phần thuốc tiêm chuyển bác sĩ.",
-      "giai_thich": "Khả năng E. coli sưng phù đầu; cắt cám cho ăn rau lang, trộn toàn đàn men cao tỏi + GENTADOX; phần thuốc tiêm chuyển bác sĩ."
+      "giai_thich": "Khả năng E. coli sưng phù đầu; cắt cám cho ăn rau lang, trộn toàn đàn men cao tỏi + GENTADOX; phần thuốc tiêm chuyển bác sĩ.",
+      "lua_chon": [
+        "Khả năng tai xanh; không cần làm gì, bệnh tự khỏi",
+        "Khả năng giun sán; chỉ cần tẩy giun",
+        "Khả năng thiếu sắt; tiêm sắt là đủ",
+        "Khả năng E. coli sưng phù đầu; cắt cám cho ăn rau lang, trộn toàn đàn men cao tỏi + GENTADOX; phần thuốc tiêm chuyển bác sĩ."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "Ô 30 con × 15 kg dùng FLODOXY 1 g/10–15 kg. Khoảng liều mỗi ngày?",
       "slide_lien_quan": 3,
       "cho_duyet": false,
-      "dap_an_chu": "30–45 g.",
-      "giai_thich": "30–45 g."
+      "giai_thich": "30–45 g.",
+      "lua_chon": [
+        "30–45 g.",
+        "3–4,5 g",
+        "300–450 g",
+        "45–60 g"
+      ],
+      "dap_an": [
+        0
+      ]
     }
   ],
   "trinh_bay": 3

@@ -466,8 +466,16 @@
       "de": "Tên quốc tế của dịch tả lợn Châu Phi?",
       "slide_lien_quan": 9,
       "cho_duyet": false,
-      "dap_an_chu": "African Swine Fever (ASF).",
-      "giai_thich": "African Swine Fever (ASF)."
+      "giai_thich": "African Swine Fever (ASF).",
+      "lua_chon": [
+        "African Swine Fever (ASF).",
+        "Classical Swine Fever (CSF)",
+        "Foot-and-Mouth Disease (FMD)",
+        "Swine erysipelas"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -494,32 +502,64 @@
       "de": "Bệnh tích điển hình nhất?",
       "slide_lien_quan": 6,
       "cho_duyet": true,
-      "dap_an_chu": "Lách sưng rất to, đen, mủn.",
-      "giai_thich": "Lách sưng rất to, đen, mủn."
+      "giai_thich": "Lách sưng rất to, đen, mủn.",
+      "lua_chon": [
+        "Phổi dính sườn",
+        "Lách sưng rất to, đen, mủn.",
+        "Mí mắt sưng húp",
+        "Khớp sưng có mủ"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Bình 20 lít, phun khi có dịch theo nhãn BENCID 100 (33–40 ml/10 lít). Cần bao nhiêu?",
       "slide_lien_quan": 9,
       "cho_duyet": false,
-      "dap_an_chu": "66–80 ml.",
-      "giai_thich": "66–80 ml."
+      "giai_thich": "66–80 ml.",
+      "lua_chon": [
+        "33–40 ml",
+        "20–25 ml",
+        "66–80 ml.",
+        "132–160 ml"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"xóm em có dịch tả Châu Phi, mua thuốc gì chữa?\" Trả lời đúng?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Không có thuốc chữa; tập trung sát trùng, cách ly, nâng đề kháng, hỏi thú y về vắc xin; nghi bệnh thì báo thú y địa phương.",
-      "giai_thich": "Không có thuốc chữa; tập trung sát trùng, cách ly, nâng đề kháng, hỏi thú y về vắc xin; nghi bệnh thì báo thú y địa phương."
+      "giai_thich": "Không có thuốc chữa; tập trung sát trùng, cách ly, nâng đề kháng, hỏi thú y về vắc xin; nghi bệnh thì báo thú y địa phương.",
+      "lua_chon": [
+        "Dùng GENTADOX 5 ngày",
+        "Tiêm vắc xin là khỏi ngay",
+        "Dùng men tiêu hoá liều cao",
+        "Không có thuốc chữa; tập trung sát trùng, cách ly, nâng đề kháng, hỏi thú y về vắc xin; nghi bệnh thì báo thú y địa phương."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Việc tuyệt đối không làm khi nghi dịch?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Bán chạy, mổ thịt, vứt xác ra kênh mương.",
-      "giai_thich": "Bán chạy, mổ thịt, vứt xác ra kênh mương."
+      "giai_thich": "Bán chạy, mổ thịt, vứt xác ra kênh mương.",
+      "lua_chon": [
+        "Bán chạy, mổ thịt, vứt xác ra kênh mương.",
+        "Phun sát trùng hằng ngày",
+        "Cách ly ô có heo bệnh",
+        "Báo thú y địa phương"
+      ],
+      "dap_an": [
+        0
+      ]
     }
   ],
   "trinh_bay": 3

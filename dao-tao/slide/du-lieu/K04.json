@@ -342,24 +342,48 @@
       "de": "Thứ tự sát trùng đúng?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Dọn sạch, rửa, để khô, phun sát trùng, để khô.",
-      "giai_thich": "Dọn sạch, rửa, để khô, phun sát trùng, để khô."
+      "giai_thich": "Dọn sạch, rửa, để khô, phun sát trùng, để khô.",
+      "lua_chon": [
+        "Phun sát trùng, dọn, rửa",
+        "Rửa, phun sát trùng ngay khi còn ướt, dọn",
+        "Dọn sạch rồi phun luôn, không cần rửa",
+        "Dọn sạch, rửa, để khô, phun sát trùng, để khô."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Bình 20 lít, không có dịch, BENCID 100 theo nhãn.",
       "slide_lien_quan": 6,
       "cho_duyet": false,
-      "dap_an_chu": "40–50 ml.",
-      "giai_thich": "40–50 ml."
+      "giai_thich": "40–50 ml.",
+      "lua_chon": [
+        "40–50 ml.",
+        "20–25 ml",
+        "66–80 ml",
+        "140 ml"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Bình 20 lít, đang có dịch.",
       "slide_lien_quan": 6,
       "cho_duyet": false,
-      "dap_an_chu": "66–80 ml.",
-      "giai_thich": "66–80 ml."
+      "giai_thich": "66–80 ml.",
+      "lua_chon": [
+        "40–50 ml",
+        "66–80 ml.",
+        "33–40 ml",
+        "140 ml"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -376,8 +400,16 @@
       "de": "Chuồng 500 m², SUPER BIO-100 mỗi lần rắc?",
       "slide_lien_quan": 7,
       "cho_duyet": false,
-      "dap_an_chu": "2 kg.",
-      "giai_thich": "2 kg."
+      "giai_thich": "2 kg.",
+      "lua_chon": [
+        "200 g",
+        "5 kg",
+        "2 kg.",
+        "20 kg"
+      ],
+      "dap_an": [
+        2
+      ]
     }
   ],
   "trinh_bay": 3

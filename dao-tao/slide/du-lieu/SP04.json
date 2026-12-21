@@ -310,24 +310,48 @@
       "de": "DOXY TYLO mạnh nhất với nhóm bệnh nào?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Hô hấp, đặc biệt do Mycoplasma.",
-      "giai_thich": "Hô hấp, đặc biệt do Mycoplasma."
+      "giai_thich": "Hô hấp, đặc biệt do Mycoplasma.",
+      "lua_chon": [
+        "Hô hấp, đặc biệt do Mycoplasma.",
+        "Tiêu hoá do cầu trùng",
+        "Bệnh do virus",
+        "Ký sinh trùng đường máu"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "Đàn uống 150 lít nước/ngày. Cần?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "50–75 g.",
-      "giai_thich": "50–75 g."
+      "giai_thich": "50–75 g.",
+      "lua_chon": [
+        "5–7,5 g",
+        "50–75 g.",
+        "150–225 g",
+        "300–450 g"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Ngưng thuốc với gia cầm?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "7 ngày.",
-      "giai_thich": "7 ngày."
+      "giai_thich": "7 ngày.",
+      "lua_chon": [
+        "Không cần ngưng",
+        "3 ngày",
+        "7 ngày.",
+        "21 ngày"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "dung-sai",

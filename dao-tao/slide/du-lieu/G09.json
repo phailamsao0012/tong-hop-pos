@@ -356,24 +356,48 @@
       "de": "Bệnh lây qua đâu?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Côn trùng hút máu (dĩn, muỗi, ruồi đen).",
-      "giai_thich": "Côn trùng hút máu (dĩn, muỗi, ruồi đen)."
+      "giai_thich": "Côn trùng hút máu (dĩn, muỗi, ruồi đen).",
+      "lua_chon": [
+        "Qua trứng từ gà mẹ",
+        "Qua nước uống bẩn",
+        "Qua giun kim",
+        "Côn trùng hút máu (dĩn, muỗi, ruồi đen)."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Dấu hiệu gợi ý?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Mào nhợt, phân xanh lá, teo lườn, khô chân.",
-      "giai_thich": "Mào nhợt, phân xanh lá, teo lườn, khô chân."
+      "giai_thich": "Mào nhợt, phân xanh lá, teo lườn, khô chân.",
+      "lua_chon": [
+        "Mào nhợt, phân xanh lá, teo lườn, khô chân.",
+        "Sưng mặt, nước mũi hôi",
+        "Phân máu tươi, manh tràng sưng",
+        "Rướn cổ ngáp, khạc bã đậu"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Theo tab Bệnh dòng 10, phải dùng thuốc có thành phần gì?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
-      "dap_an_chu": "Sunfamono (sulfamonomethoxine).",
-      "giai_thich": "Sunfamono (sulfamonomethoxine)."
+      "giai_thich": "Sunfamono (sulfamonomethoxine).",
+      "lua_chon": [
+        "Tylosin",
+        "Sunfamono (sulfamonomethoxine).",
+        "Gentamicin",
+        "Beta-glucan"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -390,8 +414,16 @@
       "de": "Khách dùng kháng sinh 5 ngày, gà vẫn khô chân teo lườn. Việc đúng?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Không bán thêm kháng sinh cùng loại; nói khả năng ký sinh trùng đường máu hoặc đầu đen, chuyển bác sĩ thú y.",
-      "giai_thich": "Không bán thêm kháng sinh cùng loại; nói khả năng ký sinh trùng đường máu hoặc đầu đen, chuyển bác sĩ thú y."
+      "giai_thich": "Không bán thêm kháng sinh cùng loại; nói khả năng ký sinh trùng đường máu hoặc đầu đen, chuyển bác sĩ thú y.",
+      "lua_chon": [
+        "Bán thêm kháng sinh cùng loại 5 ngày nữa",
+        "Tăng gấp đôi liều kháng sinh đang dùng",
+        "Không bán thêm kháng sinh cùng loại; nói khả năng ký sinh trùng đường máu hoặc đầu đen, chuyển bác sĩ thú y.",
+        "Bảo khách không cần làm gì"
+      ],
+      "dap_an": [
+        2
+      ]
     }
   ],
   "trinh_bay": 3

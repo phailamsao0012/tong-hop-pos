@@ -355,8 +355,16 @@
       "de": "Heo nổi mẩn đỏ, bỏ ăn: câu phải hỏi trước theo tài liệu?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Mới đây có phun thuốc muỗi không.",
-      "giai_thich": "Mới đây có phun thuốc muỗi không."
+      "giai_thich": "Mới đây có phun thuốc muỗi không.",
+      "lua_chon": [
+        "Heo ăn cám hãng nào",
+        "Bao giờ xuất bán",
+        "Nái đẻ lứa thứ mấy",
+        "Mới đây có phun thuốc muỗi không."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "ghep-cap",
@@ -388,16 +396,32 @@
       "de": "Tên quốc tế của đóng dấu lợn?",
       "slide_lien_quan": 3,
       "cho_duyet": false,
-      "dap_an_chu": "Swine erysipelas.",
-      "giai_thich": "Swine erysipelas."
+      "giai_thich": "Swine erysipelas.",
+      "lua_chon": [
+        "Swine erysipelas.",
+        "Swine pox",
+        "Salmonellosis",
+        "Foot-and-Mouth Disease"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Sau khi lợn đậu lành, tài liệu khuyên bổ sung gì?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Kẽm, vitamin A.",
-      "giai_thich": "Kẽm, vitamin A."
+      "giai_thich": "Kẽm, vitamin A.",
+      "lua_chon": [
+        "Sắt, vitamin B12",
+        "Kẽm, vitamin A.",
+        "Kháng sinh thêm 2 tuần",
+        "Đường glucose"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -414,16 +438,32 @@
       "de": "Sản phẩm công ty có kẽm và vitamin A?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
-      "dap_an_chu": "CANXI KHOÁNG, NUTRIMAX.",
-      "giai_thich": "CANXI KHOÁNG, NUTRIMAX."
+      "giai_thich": "CANXI KHOÁNG, NUTRIMAX.",
+      "lua_chon": [
+        "GENTADOX, FLODOXY",
+        "BENCID 100, GOOD KILL",
+        "CANXI KHOÁNG, NUTRIMAX.",
+        "BOGARU, DETOX POWER"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Nái chửa 1 tháng nổi ban đen ở mông, ăn bình thường. Tư vấn theo tài liệu?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Bổ sung điện giải, vitamin C; theo dõi, có sốt hoặc bỏ ăn thì chuyển bác sĩ.",
-      "giai_thich": "Bổ sung điện giải, vitamin C; theo dõi, có sốt hoặc bỏ ăn thì chuyển bác sĩ."
+      "giai_thich": "Bổ sung điện giải, vitamin C; theo dõi, có sốt hoặc bỏ ăn thì chuyển bác sĩ.",
+      "lua_chon": [
+        "Bán kháng sinh liều cao ngay",
+        "Khuyên loại thải nái",
+        "Không cần theo dõi gì",
+        "Bổ sung điện giải, vitamin C; theo dõi, có sốt hoặc bỏ ăn thì chuyển bác sĩ."
+      ],
+      "dap_an": [
+        3
+      ]
     }
   ],
   "trinh_bay": 3

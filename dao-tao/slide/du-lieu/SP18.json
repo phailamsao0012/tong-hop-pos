@@ -378,24 +378,48 @@
       "de": "Bình 16 lít, phun định kỳ không có dịch (20–25 ml/10 lít).",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "32–40 ml.",
-      "giai_thich": "32–40 ml."
+      "giai_thich": "32–40 ml.",
+      "lua_chon": [
+        "20–25 ml",
+        "52,8–64 ml",
+        "32–40 ml.",
+        "112 ml"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khi có dịch phun thế nào?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "33–40 ml/10 lít, ngày 1–2 lần, 3–5 ngày.",
-      "giai_thich": "33–40 ml/10 lít, ngày 1–2 lần, 3–5 ngày."
+      "giai_thich": "33–40 ml/10 lít, ngày 1–2 lần, 3–5 ngày.",
+      "lua_chon": [
+        "20–25 ml/10 lít, tuần 1 lần",
+        "70 ml/10 lít, tháng 1 lần",
+        "Không pha, phun nguyên chất",
+        "33–40 ml/10 lít, ngày 1–2 lần, 3–5 ngày."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Việc phải làm trước khi phun?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Dọn sạch phân, rửa chuồng.",
-      "giai_thich": "Dọn sạch phân, rửa chuồng."
+      "giai_thich": "Dọn sạch phân, rửa chuồng.",
+      "lua_chon": [
+        "Dọn sạch phân, rửa chuồng.",
+        "Cho vật nuôi nhịn ăn",
+        "Trộn thuốc vào cám",
+        "Không cần làm gì trước"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -412,8 +436,16 @@
       "de": "Pha hố sát trùng?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "70 ml/10 lít.",
-      "giai_thich": "70 ml/10 lít."
+      "giai_thich": "70 ml/10 lít.",
+      "lua_chon": [
+        "7 ml/10 lít",
+        "70 ml/10 lít.",
+        "20–25 ml/10 lít",
+        "700 ml/10 lít"
+      ],
+      "dap_an": [
+        1
+      ]
     }
   ],
   "trinh_bay": 3

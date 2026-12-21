@@ -230,32 +230,64 @@
       "de": "Liều theo nhãn?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "1 ml/15–20 kg thể trọng.",
-      "giai_thich": "1 ml/15–20 kg thể trọng."
+      "giai_thich": "1 ml/15–20 kg thể trọng.",
+      "lua_chon": [
+        "1 ml/1–2 kg thể trọng",
+        "1 ml/150–200 kg thể trọng",
+        "10 ml/15–20 kg thể trọng",
+        "1 ml/15–20 kg thể trọng."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "10 nái × 200 kg.",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "100–133 ml/ngày.",
-      "giai_thich": "100–133 ml/ngày."
+      "giai_thich": "100–133 ml/ngày.",
+      "lua_chon": [
+        "100–133 ml/ngày.",
+        "10–13 ml/ngày",
+        "50–67 ml/ngày",
+        "1.000–1.330 ml/ngày"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Trong tài liệu bệnh, \"Growth\" là sản phẩm nào?",
       "slide_lien_quan": 7,
       "cho_duyet": false,
-      "dap_an_chu": "Bio-Nano Growth.",
-      "giai_thich": "Bio-Nano Growth."
+      "giai_thich": "Bio-Nano Growth.",
+      "lua_chon": [
+        "BỔ ĐẬM ĐẶC",
+        "Bio-Nano Growth.",
+        "NUTRIMAX",
+        "GLUCAN IMMUNO"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Tình huống tab Bệnh có dùng Growth?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Heo còi teo lườn, sau tiêu chảy, sau dùng kháng sinh.",
-      "giai_thich": "Heo còi teo lườn, sau tiêu chảy, sau dùng kháng sinh."
+      "giai_thich": "Heo còi teo lườn, sau tiêu chảy, sau dùng kháng sinh.",
+      "lua_chon": [
+        "Heo sốt cao, co giật",
+        "Chuồng cần sát trùng",
+        "Heo còi teo lườn, sau tiêu chảy, sau dùng kháng sinh.",
+        "Gà bị cầu trùng ra máu"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "dung-sai",

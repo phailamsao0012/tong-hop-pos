@@ -202,32 +202,64 @@
       "de": "Liều?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "3–5 g/nái/ngày.",
-      "giai_thich": "3–5 g/nái/ngày."
+      "giai_thich": "3–5 g/nái/ngày.",
+      "lua_chon": [
+        "30–50 g/nái/ngày",
+        "0,3–0,5 g/nái/ngày",
+        "3–5 g/nái/ngày.",
+        "3–5 g/kg thức ăn"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Bắt đầu dùng từ giai đoạn nào?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Chờ phối.",
-      "giai_thich": "Chờ phối."
+      "giai_thich": "Chờ phối.",
+      "lua_chon": [
+        "Sau cai sữa heo con",
+        "Tuần cuối trước đẻ",
+        "Chỉ khi nái bỏ ăn",
+        "Chờ phối."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Chất giúp móng chắc?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Biotin.",
-      "giai_thich": "Biotin."
+      "giai_thich": "Biotin.",
+      "lua_chon": [
+        "Biotin.",
+        "Sorbitol",
+        "Beta-glucan",
+        "Vitamin K3"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "10 nái, 30 ngày.",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "900–1.500 g.",
-      "giai_thich": "900–1.500 g."
+      "giai_thich": "900–1.500 g.",
+      "lua_chon": [
+        "90–150 g",
+        "900–1.500 g.",
+        "300–500 g",
+        "9.000–15.000 g"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "dung-sai",

@@ -282,6 +282,38 @@
       ],
       "slide_lien_quan": 9,
       "cho_duyet": true
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Quy cách hộp OXYTETRA 50?",
+      "lua_chon": [
+        "Hộp 1 kg gồm 5 gói 200 g",
+        "Chai 1 lít",
+        "Gói 100 g bán lẻ, không có hộp",
+        "Hộp 500 g gồm 5 gói 100 g"
+      ],
+      "dap_an": [
+        3
+      ],
+      "giai_thich": "Hộp 500 g gồm 5 gói 100 g",
+      "cho_duyet": false,
+      "slide_lien_quan": 1
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Mỗi gam OXYTETRA 50 có bao nhiêu Oxytetracycline HCl?",
+      "lua_chon": [
+        "500 mg",
+        "50 mg",
+        "5 mg",
+        "5.000 mg"
+      ],
+      "dap_an": [
+        0
+      ],
+      "giai_thich": "500 mg",
+      "cho_duyet": false,
+      "slide_lien_quan": 2
     }
   ]
 }

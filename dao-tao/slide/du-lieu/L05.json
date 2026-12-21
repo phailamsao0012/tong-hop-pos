@@ -525,24 +525,48 @@
       "de": "Thời điểm ho rõ nhất?",
       "slide_lien_quan": 5,
       "cho_duyet": true,
-      "dap_an_chu": "Sáng sớm, chiều tối, khi bị đuổi chạy.",
-      "giai_thich": "Sáng sớm, chiều tối, khi bị đuổi chạy."
+      "giai_thich": "Sáng sớm, chiều tối, khi bị đuổi chạy.",
+      "lua_chon": [
+        "Giữa trưa nắng",
+        "Ngay sau khi ăn no",
+        "Sáng sớm, chiều tối, khi bị đuổi chạy.",
+        "Lúc nằm ngủ yên ban đêm"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"heo thở giật bụng\". Việc cần làm theo tài liệu?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Hỏi thở bao nhiêu hôm, xin video gửi bác sĩ thú y.",
-      "giai_thich": "Hỏi thở bao nhiêu hôm, xin video gửi bác sĩ thú y."
+      "giai_thich": "Hỏi thở bao nhiêu hôm, xin video gửi bác sĩ thú y.",
+      "lua_chon": [
+        "Bán ngay kháng sinh mạnh nhất, không cần hỏi thêm",
+        "Bảo khách tự tiêm theo liều trên mạng",
+        "Khuyên khách bán đàn",
+        "Hỏi thở bao nhiêu hôm, xin video gửi bác sĩ thú y."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"uống 2 bữa chưa thấy hiệu quả\". Giải thích đúng?",
       "slide_lien_quan": 9,
       "cho_duyet": false,
-      "dap_an_chu": "Mầm bệnh đã ủ từ trước, đề kháng yếu, cần duy trì 5–7 ngày.",
-      "giai_thich": "Mầm bệnh đã ủ từ trước, đề kháng yếu, cần duy trì 5–7 ngày."
+      "giai_thich": "Mầm bệnh đã ủ từ trước, đề kháng yếu, cần duy trì 5–7 ngày.",
+      "lua_chon": [
+        "Mầm bệnh đã ủ từ trước, đề kháng yếu, cần duy trì 5–7 ngày.",
+        "Thuốc không hợp, đổi ngay loại khác",
+        "Liều còn thấp, tăng gấp đôi",
+        "Thuốc chỉ có tác dụng sau 1 tháng"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -580,8 +604,16 @@
       "de": "Bể 1.000 lít nước uống, DOXY TYLO 1 kg/2.000–3.000 lít. Cần bao nhiêu?",
       "slide_lien_quan": 9,
       "cho_duyet": false,
-      "dap_an_chu": "Khoảng 330–500 g.",
-      "giai_thich": "Khoảng 330–500 g."
+      "giai_thich": "Khoảng 330–500 g.",
+      "lua_chon": [
+        "33–50 g",
+        "Khoảng 330–500 g.",
+        "Khoảng 100–150 g",
+        "2–3 kg"
+      ],
+      "dap_an": [
+        1
+      ]
     }
   ],
   "trinh_bay": 3

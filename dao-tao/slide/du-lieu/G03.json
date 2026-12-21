@@ -415,32 +415,64 @@
       "de": "Vì sao gọi là \"kéo màng\"?",
       "slide_lien_quan": 6,
       "cho_duyet": false,
-      "dap_an_chu": "Vì có màng fibrin trắng vàng phủ tim, gan, túi khí.",
-      "giai_thich": "Vì có màng fibrin trắng vàng phủ tim, gan, túi khí."
+      "giai_thich": "Vì có màng fibrin trắng vàng phủ tim, gan, túi khí.",
+      "lua_chon": [
+        "Vì gà kéo lê chân",
+        "Vì mắt có màng trắng",
+        "Vì có màng fibrin trắng vàng phủ tim, gan, túi khí.",
+        "Vì phân có màng nhầy"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "1.000 gà × 1,5 kg, GENTADOX theo nhãn (1 g/5 kg).",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "300 g/ngày.",
-      "giai_thich": "300 g/ngày."
+      "giai_thich": "300 g/ngày.",
+      "lua_chon": [
+        "30 g/ngày",
+        "150 g/ngày",
+        "750 g/ngày",
+        "300 g/ngày."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Theo tab Bệnh dòng 40, gà đi ỉa tư vấn gì trước?",
       "slide_lien_quan": 8,
       "cho_duyet": true,
-      "dap_an_chu": "C sủi + men cao tỏi.",
-      "giai_thich": "C sủi + men cao tỏi."
+      "giai_thich": "C sủi + men cao tỏi.",
+      "lua_chon": [
+        "C sủi + men cao tỏi.",
+        "Kháng sinh liều gấp đôi",
+        "Thuốc xổ giun",
+        "Vắc xin Newcastle"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Ngưng thuốc GENTADOX với gia cầm theo nhãn?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "7 ngày.",
-      "giai_thich": "7 ngày."
+      "giai_thich": "7 ngày.",
+      "lua_chon": [
+        "Không cần ngưng",
+        "7 ngày.",
+        "3 ngày",
+        "21 ngày"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -451,6 +483,22 @@
         0
       ],
       "giai_thich": "Đúng."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Theo lịch của sheet, phòng cầu trùng + E. coli lúc nào?",
+      "lua_chon": [
+        "3 ngày tuổi, 1 ngày",
+        "22 ngày tuổi, 2–3 ngày liên tiếp",
+        "40 ngày tuổi, 3 ngày liên tiếp",
+        "65 ngày tuổi, 5 ngày liên tiếp"
+      ],
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "22 ngày tuổi, 2–3 ngày liên tiếp",
+      "cho_duyet": false,
+      "slide_lien_quan": 8
     }
   ],
   "trinh_bay": 3

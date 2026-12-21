@@ -317,8 +317,16 @@
       "de": "Lợn cái tơ âm hộ sưng đỏ hàng loạt gợi ý độc tố nào?",
       "slide_lien_quan": 3,
       "cho_duyet": false,
-      "dap_an_chu": "Zearalenone.",
-      "giai_thich": "Zearalenone."
+      "giai_thich": "Zearalenone.",
+      "lua_chon": [
+        "Aflatoxin",
+        "Vitamin K3",
+        "Zearalenone.",
+        "Sorbitol"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -335,24 +343,48 @@
       "de": "20 heo × 50 kg, BOGARU liều thường.",
       "slide_lien_quan": 7,
       "cho_duyet": false,
-      "dap_an_chu": "50 ml/ngày.",
-      "giai_thich": "50 ml/ngày."
+      "giai_thich": "50 ml/ngày.",
+      "lua_chon": [
+        "5 ml/ngày",
+        "100 ml/ngày",
+        "500 ml/ngày",
+        "50 ml/ngày."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Theo lịch chăm gà của sheet, sau đợt kháng sinh cho gà uống gì?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Giải độc gan thận (BOGARU).",
-      "giai_thich": "Giải độc gan thận (BOGARU)."
+      "giai_thich": "Giải độc gan thận (BOGARU).",
+      "lua_chon": [
+        "Giải độc gan thận (BOGARU).",
+        "Thêm một đợt kháng sinh khác",
+        "Thuốc xổ giun",
+        "Không cho uống gì"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khác nhau chính giữa BOGARU và DETOX POWER?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "BOGARU dạng nước, DETOX POWER dạng bột có thêm choline, vitamin C.",
-      "giai_thich": "BOGARU dạng nước, DETOX POWER dạng bột có thêm choline, vitamin C."
+      "giai_thich": "BOGARU dạng nước, DETOX POWER dạng bột có thêm choline, vitamin C.",
+      "lua_chon": [
+        "BOGARU dạng bột, DETOX POWER dạng nước",
+        "BOGARU dạng nước, DETOX POWER dạng bột có thêm choline, vitamin C.",
+        "Hai sản phẩm giống hệt nhau",
+        "BOGARU là kháng sinh, DETOX POWER là men"
+      ],
+      "dap_an": [
+        1
+      ]
     }
   ],
   "trinh_bay": 3

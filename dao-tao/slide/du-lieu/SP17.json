@@ -266,24 +266,48 @@
       "de": "Ba nhóm vi sinh trong sản phẩm?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Lactobacillus, Bacillus, Saccharomyces.",
-      "giai_thich": "Lactobacillus, Bacillus, Saccharomyces."
+      "giai_thich": "Lactobacillus, Bacillus, Saccharomyces.",
+      "lua_chon": [
+        "Gentamicin, Doxycycline, Tylosin",
+        "Vitamin A, D3, E",
+        "Lactobacillus, Bacillus, Saccharomyces.",
+        "Sorbitol, Methionine, Choline"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "Heo con ăn 10 kg cám/ngày.",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "50 g.",
-      "giai_thich": "50 g."
+      "giai_thich": "50 g.",
+      "lua_chon": [
+        "5 g",
+        "25 g",
+        "500 g",
+        "50 g."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Dùng bao lâu?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "Liên tục suốt thời gian nuôi.",
-      "giai_thich": "Liên tục suốt thời gian nuôi."
+      "giai_thich": "Liên tục suốt thời gian nuôi.",
+      "lua_chon": [
+        "Liên tục suốt thời gian nuôi.",
+        "3–5 ngày rồi dừng",
+        "Chỉ 1 ngày",
+        "Đúng 21 ngày"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -300,8 +324,32 @@
       "de": "Theo lịch trong tài liệu bệnh, men và kháng sinh cho thế nào?",
       "slide_lien_quan": 5,
       "cho_duyet": true,
-      "dap_an_chu": "Hai bữa khác nhau.",
-      "giai_thich": "Hai bữa khác nhau."
+      "giai_thich": "Hai bữa khác nhau.",
+      "lua_chon": [
+        "Trộn chung một bữa cho tiện",
+        "Hai bữa khác nhau.",
+        "Chỉ dùng men, bỏ kháng sinh",
+        "Men trước, 1 tháng sau mới dùng kháng sinh"
+      ],
+      "dap_an": [
+        1
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Liều pha nước của ALLZYME theo nhãn?",
+      "lua_chon": [
+        "1 g/20 lít",
+        "10 g/2 lít",
+        "1 kg/2 lít",
+        "1 g/2 lít"
+      ],
+      "dap_an": [
+        3
+      ],
+      "giai_thich": "1 g/2 lít",
+      "cho_duyet": false,
+      "slide_lien_quan": 4
     }
   ],
   "trinh_bay": 3

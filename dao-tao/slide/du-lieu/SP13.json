@@ -272,24 +272,48 @@
       "de": "Hoạt chất chính?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Beta-glucan.",
-      "giai_thich": "Beta-glucan."
+      "giai_thich": "Beta-glucan.",
+      "lua_chon": [
+        "Sorbitol",
+        "Oxytetracycline",
+        "Biotin",
+        "Beta-glucan."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Thời điểm nên tư vấn?",
       "slide_lien_quan": 3,
       "cho_duyet": false,
-      "dap_an_chu": "Sau tiêm vắc xin, giao mùa, chuyển chuồng, vùng có dịch.",
-      "giai_thich": "Sau tiêm vắc xin, giao mùa, chuyển chuồng, vùng có dịch."
+      "giai_thich": "Sau tiêm vắc xin, giao mùa, chuyển chuồng, vùng có dịch.",
+      "lua_chon": [
+        "Sau tiêm vắc xin, giao mùa, chuyển chuồng, vùng có dịch.",
+        "Khi heo co giật, bơi chèo",
+        "Chỉ khi vật nuôi đã chết nhiều",
+        "Thay cho vắc xin"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Dùng mỗi đợt bao lâu?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "5–7 ngày.",
-      "giai_thich": "5–7 ngày."
+      "giai_thich": "5–7 ngày.",
+      "lua_chon": [
+        "1 ngày",
+        "5–7 ngày.",
+        "20–30 ngày",
+        "Suốt thời gian nuôi"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -306,8 +330,16 @@
       "de": "20 heo × 50 kg (1 g/20–30 kg).",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "33–50 g/ngày.",
-      "giai_thich": "33–50 g/ngày."
+      "giai_thich": "33–50 g/ngày.",
+      "lua_chon": [
+        "3–5 g/ngày",
+        "100–150 g/ngày",
+        "33–50 g/ngày.",
+        "330–500 g/ngày"
+      ],
+      "dap_an": [
+        2
+      ]
     }
   ],
   "trinh_bay": 3

@@ -345,16 +345,32 @@
       "de": "Dấu hiệu đặc trưng thể cấp?",
       "slide_lien_quan": 3,
       "cho_duyet": false,
-      "dap_an_chu": "Sưng phù vùng hầu, cổ, thở khò khè.",
-      "giai_thich": "Sưng phù vùng hầu, cổ, thở khò khè."
+      "giai_thich": "Sưng phù vùng hầu, cổ, thở khò khè.",
+      "lua_chon": [
+        "Mụn nước ở kẽ móng",
+        "Tiêu chảy phân trắng",
+        "Mí mắt sưng húp, kêu khàn",
+        "Sưng phù vùng hầu, cổ, thở khò khè."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Tác nhân? *",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "Pasteurella multocida.",
-      "giai_thich": "Pasteurella multocida."
+      "giai_thich": "Pasteurella multocida.",
+      "lua_chon": [
+        "Pasteurella multocida.",
+        "Actinobacillus pleuropneumoniae",
+        "Salmonella",
+        "Porcine circovirus typ 2"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -371,8 +387,16 @@
       "de": "Sản phẩm có ghi tụ huyết trùng hoặc Pasteurella trên nhãn?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
-      "dap_an_chu": "FLODOXY, GENTADOX MAX, BENCID 100 (sát trùng).",
-      "giai_thich": "FLODOXY, GENTADOX MAX, BENCID 100 (sát trùng)."
+      "giai_thich": "FLODOXY, GENTADOX MAX, BENCID 100 (sát trùng).",
+      "lua_chon": [
+        "NUTRIMAX, AN THAI BỔ NÁI",
+        "FLODOXY, GENTADOX MAX, BENCID 100 (sát trùng).",
+        "BOGARU, DETOX POWER",
+        "CANXI KHOÁNG, SUPER BIO-100"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "ghep-cap",
@@ -400,16 +424,32 @@
       "de": "Mùa hay gặp?",
       "slide_lien_quan": 2,
       "cho_duyet": true,
-      "dap_an_chu": "Giao mùa, nóng ẩm, mưa nhiều.",
-      "giai_thich": "Giao mùa, nóng ẩm, mưa nhiều."
+      "giai_thich": "Giao mùa, nóng ẩm, mưa nhiều.",
+      "lua_chon": [
+        "Giữa mùa khô, trời mát",
+        "Chỉ gặp vào mùa đông rét",
+        "Giao mùa, nóng ẩm, mưa nhiều.",
+        "Không liên quan thời tiết"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"heo 50 kg sốt cao, cổ sưng, thở khò khè\". Việc đúng?",
       "slide_lien_quan": 3,
       "cho_duyet": false,
-      "dap_an_chu": "Chuyển bác sĩ thú y ngay; nhắc tách đàn, sát trùng.",
-      "giai_thich": "Chuyển bác sĩ thú y ngay; nhắc tách đàn, sát trùng."
+      "giai_thich": "Chuyển bác sĩ thú y ngay; nhắc tách đàn, sát trùng.",
+      "lua_chon": [
+        "Bán kháng sinh gấp đôi liều nhãn",
+        "Bảo khách chờ 3 ngày rồi báo lại",
+        "Chỉ tư vấn thuốc bổ",
+        "Chuyển bác sĩ thú y ngay; nhắc tách đàn, sát trùng."
+      ],
+      "dap_an": [
+        3
+      ]
     }
   ],
   "trinh_bay": 3

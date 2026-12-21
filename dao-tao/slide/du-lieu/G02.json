@@ -382,32 +382,64 @@
       "de": "CCRD khác CRD ở điểm nào?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Có thêm E. coli ghép, bệnh nặng hơn, chết nhiều hơn.",
-      "giai_thich": "Có thêm E. coli ghép, bệnh nặng hơn, chết nhiều hơn."
+      "giai_thich": "Có thêm E. coli ghép, bệnh nặng hơn, chết nhiều hơn.",
+      "lua_chon": [
+        "Là bệnh do virus",
+        "Nhẹ hơn, không chết",
+        "Có thêm E. coli ghép, bệnh nặng hơn, chết nhiều hơn.",
+        "Chỉ gặp ở gà con 1 ngày tuổi"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Bệnh tích gợi ý hen ghép?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Màng fibrin trắng vàng phủ tim, gan, túi khí đục.",
-      "giai_thich": "Màng fibrin trắng vàng phủ tim, gan, túi khí đục."
+      "giai_thich": "Màng fibrin trắng vàng phủ tim, gan, túi khí đục.",
+      "lua_chon": [
+        "Manh tràng chứa máu đông",
+        "Gan có ổ hoại tử hình hoa cúc",
+        "Túi Fabricius sưng, xuất huyết",
+        "Màng fibrin trắng vàng phủ tim, gan, túi khí đục."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Sản phẩm nào nhãn ghi đúng cụm \"hen CRD ghép E. coli\"?",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "FLODOXY.",
-      "giai_thich": "FLODOXY."
+      "giai_thich": "FLODOXY.",
+      "lua_chon": [
+        "FLODOXY.",
+        "DOXY TYLO",
+        "BOGARU",
+        "GLUCO K C"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "1.000 gà × 1,5 kg, FLODOXY theo nhãn (1 g/8–10 kg).",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "150–188 g/ngày.",
-      "giai_thich": "150–188 g/ngày."
+      "giai_thich": "150–188 g/ngày.",
+      "lua_chon": [
+        "15–19 g/ngày",
+        "150–188 g/ngày.",
+        "100–125 g/ngày",
+        "1.500–1.880 g/ngày"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "dung-sai",

@@ -437,8 +437,16 @@
       "de": "Dấu hiệu phân biệt phó thương hàn với tiêu chảy E. coli?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Sốt và tím tai, bụng.",
-      "giai_thich": "Sốt và tím tai, bụng."
+      "giai_thich": "Sốt và tím tai, bụng.",
+      "lua_chon": [
+        "Mí mắt sưng húp",
+        "Sốt và tím tai, bụng.",
+        "Ho về sáng sớm",
+        "Mụn nước ở kẽ móng"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "ghep-cap",
@@ -476,32 +484,64 @@
       "de": "Sản phẩm có ghi Salmonella hoặc phó thương hàn trên nhãn?",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "FLODOXY, MONOCOX, GENTADOX MAX.",
-      "giai_thich": "FLODOXY, MONOCOX, GENTADOX MAX."
+      "giai_thich": "FLODOXY, MONOCOX, GENTADOX MAX.",
+      "lua_chon": [
+        "BOGARU, DETOX POWER, NUTRIMAX",
+        "CANXI KHOÁNG, AN THAI BỔ NÁI, BỔ ĐẬM ĐẶC",
+        "FLODOXY, MONOCOX, GENTADOX MAX.",
+        "SUPER BIO-100, GOOD KILL, GLUCAN IMMUNO"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Tên quốc tế của bệnh?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Salmonellosis.",
-      "giai_thich": "Salmonellosis."
+      "giai_thich": "Salmonellosis.",
+      "lua_chon": [
+        "Colibacillosis",
+        "Swine erysipelas",
+        "Classical Swine Fever",
+        "Salmonellosis."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"heo 30 kg sốt, tai tím, phân vàng thối, đã chết 3 con trong 2 ngày\". Việc đúng?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Chuyển bác sĩ thú y ngay, nhắc tách đàn và sát trùng.",
-      "giai_thich": "Chuyển bác sĩ thú y ngay, nhắc tách đàn và sát trùng."
+      "giai_thich": "Chuyển bác sĩ thú y ngay, nhắc tách đàn và sát trùng.",
+      "lua_chon": [
+        "Chuyển bác sĩ thú y ngay, nhắc tách đàn và sát trùng.",
+        "Bán kháng sinh liều gấp đôi cho nhanh",
+        "Khuyên khách bán chạy số heo còn lại",
+        "Bảo khách chờ thêm vài ngày xem sao"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "10 con × 30 kg, MONOCOX 5 g/10 kg. Mỗi ngày?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
-      "dap_an_chu": "150 g.",
-      "giai_thich": "150 g."
+      "giai_thich": "150 g.",
+      "lua_chon": [
+        "15 g",
+        "150 g.",
+        "50 g",
+        "300 g"
+      ],
+      "dap_an": [
+        1
+      ]
     }
   ],
   "trinh_bay": 3

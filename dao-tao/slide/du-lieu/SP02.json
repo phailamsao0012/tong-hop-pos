@@ -297,8 +297,16 @@
       "de": "GENTADOX MAX khác GENTADOX chủ yếu ở?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Gentamicin 100 mg/g thay vì 20 mg/g.",
-      "giai_thich": "Gentamicin 100 mg/g thay vì 20 mg/g."
+      "giai_thich": "Gentamicin 100 mg/g thay vì 20 mg/g.",
+      "lua_chon": [
+        "Có thêm Florfenicol",
+        "Là dạng nước",
+        "Không có Doxycycline",
+        "Gentamicin 100 mg/g thay vì 20 mg/g."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -315,24 +323,48 @@
       "de": "2.000 gà × 1,5 kg. Mỗi ngày?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "300–375 g.",
-      "giai_thich": "300–375 g."
+      "giai_thich": "300–375 g.",
+      "lua_chon": [
+        "300–375 g.",
+        "30–38 g",
+        "200–250 g",
+        "600–750 g"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Số ngày điều trị theo nhãn?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "3–5 ngày.",
-      "giai_thich": "3–5 ngày."
+      "giai_thich": "3–5 ngày.",
+      "lua_chon": [
+        "1–2 ngày",
+        "3–5 ngày.",
+        "7–10 ngày",
+        "Liên tục suốt thời gian nuôi"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Vi khuẩn có tên trên nhãn?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "E. coli, Salmonella, Mycoplasma, Pasteurella, Haemophilus.",
-      "giai_thich": "E. coli, Salmonella, Mycoplasma, Pasteurella, Haemophilus."
+      "giai_thich": "E. coli, Salmonella, Mycoplasma, Pasteurella, Haemophilus.",
+      "lua_chon": [
+        "Virus tai xanh, virus dịch tả",
+        "Cầu trùng, giun đũa",
+        "E. coli, Salmonella, Mycoplasma, Pasteurella, Haemophilus.",
+        "Nấm mốc, Aflatoxin"
+      ],
+      "dap_an": [
+        2
+      ]
     }
   ],
   "trinh_bay": 3

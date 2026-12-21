@@ -249,16 +249,32 @@
       "de": "Liều trộn cho gia cầm?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "100 g/50–100 kg thức ăn.",
-      "giai_thich": "100 g/50–100 kg thức ăn."
+      "giai_thich": "100 g/50–100 kg thức ăn.",
+      "lua_chon": [
+        "100 g/5–10 kg thức ăn",
+        "100 g/500–1.000 kg thức ăn",
+        "1 kg/50–100 kg thức ăn",
+        "100 g/50–100 kg thức ăn."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Đối tượng nên tư vấn?",
       "slide_lien_quan": 3,
       "cho_duyet": false,
-      "dap_an_chu": "Nái quanh đẻ, gà đẻ vỏ trứng mỏng, heo yếu chân.",
-      "giai_thich": "Nái quanh đẻ, gà đẻ vỏ trứng mỏng, heo yếu chân."
+      "giai_thich": "Nái quanh đẻ, gà đẻ vỏ trứng mỏng, heo yếu chân.",
+      "lua_chon": [
+        "Nái quanh đẻ, gà đẻ vỏ trứng mỏng, heo yếu chân.",
+        "Heo sốt cao tai tím",
+        "Gà bị cầu trùng",
+        "Chuồng nhiều ruồi"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "ghep-cap",
@@ -292,8 +308,16 @@
       "de": "Gà ăn 200 kg cám/ngày.",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "200–400 g.",
-      "giai_thich": "200–400 g."
+      "giai_thich": "200–400 g.",
+      "lua_chon": [
+        "20–40 g",
+        "200–400 g.",
+        "100–200 g",
+        "2–4 kg"
+      ],
+      "dap_an": [
+        1
+      ]
     }
   ],
   "trinh_bay": 3

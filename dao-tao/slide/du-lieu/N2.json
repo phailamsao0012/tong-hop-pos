@@ -204,32 +204,64 @@
       "de": "E. coli, Newcastle, cầu trùng, aflatoxin thuộc nhóm nào?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Vi khuẩn, virus, ký sinh trùng, độc tố nấm mốc.",
-      "giai_thich": "Vi khuẩn, virus, ký sinh trùng, độc tố nấm mốc."
+      "giai_thich": "Vi khuẩn, virus, ký sinh trùng, độc tố nấm mốc.",
+      "lua_chon": [
+        "Vi khuẩn, virus, ký sinh trùng, độc tố nấm mốc.",
+        "Đều là vi khuẩn",
+        "Virus, vi khuẩn, nấm mốc, ký sinh trùng",
+        "Ký sinh trùng, vi khuẩn, virus, độc tố nấm mốc"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Bệnh virus phòng bằng gì là chính?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Vắc xin, sát trùng, nâng đề kháng.",
-      "giai_thich": "Vắc xin, sát trùng, nâng đề kháng."
+      "giai_thich": "Vắc xin, sát trùng, nâng đề kháng.",
+      "lua_chon": [
+        "Kháng sinh liều cao",
+        "Vắc xin, sát trùng, nâng đề kháng.",
+        "Men tiêu hoá",
+        "Thuốc giải độc gan"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"uống 2 bữa chưa thấy đỡ, thuốc dỏm à?\" Trả lời theo sheet?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Bệnh đã ủ từ trước, đề kháng đang yếu, cần duy trì đủ liệu trình.",
-      "giai_thich": "Bệnh đã ủ từ trước, đề kháng đang yếu, cần duy trì đủ liệu trình."
+      "giai_thich": "Bệnh đã ủ từ trước, đề kháng đang yếu, cần duy trì đủ liệu trình.",
+      "lua_chon": [
+        "Thuốc hợp với đàn khác, anh chị đổi thuốc đi",
+        "Anh chị tăng gấp đôi liều là đỡ ngay",
+        "Bệnh đã ủ từ trước, đề kháng đang yếu, cần duy trì đủ liệu trình.",
+        "Chắc anh chị pha sai, bên em không chịu trách nhiệm"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Vì sao không bỏ dở kháng sinh khi con vật vừa đỡ?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Vì vi khuẩn còn sót sẽ lờn thuốc và bệnh quay lại.",
-      "giai_thich": "Vì vi khuẩn còn sót sẽ lờn thuốc và bệnh quay lại."
+      "giai_thich": "Vì vi khuẩn còn sót sẽ lờn thuốc và bệnh quay lại.",
+      "lua_chon": [
+        "Vì thuốc còn thừa thì phí",
+        "Vì dừng sớm làm con vật chậm lớn",
+        "Vì nhãn bắt dùng hết cả hộp",
+        "Vì vi khuẩn còn sót sẽ lờn thuốc và bệnh quay lại."
+      ],
+      "dap_an": [
+        3
+      ]
     }
   ],
   "trinh_bay": 3

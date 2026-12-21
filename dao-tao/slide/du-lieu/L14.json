@@ -336,24 +336,48 @@
       "de": "Tên quốc tế?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Foot-and-Mouth Disease (FMD).",
-      "giai_thich": "Foot-and-Mouth Disease (FMD)."
+      "giai_thich": "Foot-and-Mouth Disease (FMD).",
+      "lua_chon": [
+        "Swine erysipelas",
+        "African Swine Fever (ASF)",
+        "Foot-and-Mouth Disease (FMD).",
+        "Classical Swine Fever (CSF)"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Vị trí mụn nước?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Mõm, lưỡi, kẽ móng, vành móng, núm vú.",
-      "giai_thich": "Mõm, lưỡi, kẽ móng, vành móng, núm vú."
+      "giai_thich": "Mõm, lưỡi, kẽ móng, vành móng, núm vú.",
+      "lua_chon": [
+        "Mông, đùi sau",
+        "Phổi, màng phổi",
+        "Hạch bẹn",
+        "Mõm, lưỡi, kẽ móng, vành móng, núm vú."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Theo tài liệu công ty, bôi gì lên vết loét?",
       "slide_lien_quan": 7,
       "cho_duyet": true,
-      "dap_an_chu": "Xanh methylen hoặc thuốc đỏ.",
-      "giai_thich": "Xanh methylen hoặc thuốc đỏ."
+      "giai_thich": "Xanh methylen hoặc thuốc đỏ.",
+      "lua_chon": [
+        "Xanh methylen hoặc thuốc đỏ.",
+        "Dầu ăn",
+        "Thuốc trừ sâu pha loãng",
+        "Vôi bột"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -370,8 +394,16 @@
       "de": "Sản phẩm công ty có ghi F.M.D trên nhãn?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
-      "dap_an_chu": "BENCID 100 (sát trùng).",
-      "giai_thich": "BENCID 100 (sát trùng)."
+      "giai_thich": "BENCID 100 (sát trùng).",
+      "lua_chon": [
+        "GENTADOX",
+        "BENCID 100 (sát trùng).",
+        "NUTRIMAX",
+        "ALLZYME"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "ghep-cap",
@@ -395,8 +427,16 @@
       "de": "Khách: \"3 con bỏ ăn, chảy dãi, móng loét\". Việc đúng?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Chuyển bác sĩ thú y, nhắc cách ly, sát trùng, báo thú y địa phương.",
-      "giai_thich": "Chuyển bác sĩ thú y, nhắc cách ly, sát trùng, báo thú y địa phương."
+      "giai_thich": "Chuyển bác sĩ thú y, nhắc cách ly, sát trùng, báo thú y địa phương.",
+      "lua_chon": [
+        "Bán kháng sinh trộn cám rồi thôi",
+        "Khuyên bán chạy 3 con bệnh",
+        "Chuyển bác sĩ thú y, nhắc cách ly, sát trùng, báo thú y địa phương.",
+        "Bảo khách chờ tự khỏi, không cần báo ai"
+      ],
+      "dap_an": [
+        2
+      ]
     }
   ],
   "trinh_bay": 3

@@ -393,16 +393,32 @@
       "de": "Vì sao gọi là \"viêm phổi dính sườn\"?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Màng phổi viêm tơ huyết làm phổi dính vào thành ngực.",
-      "giai_thich": "Màng phổi viêm tơ huyết làm phổi dính vào thành ngực."
+      "giai_thich": "Màng phổi viêm tơ huyết làm phổi dính vào thành ngực.",
+      "lua_chon": [
+        "Xương sườn bị gãy dính vào nhau",
+        "Heo nằm ép sườn xuống nền",
+        "Màng phổi viêm tơ huyết làm phổi dính vào thành ngực.",
+        "Da vùng sườn dính ghẻ"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Dấu hiệu gợi ý APP thể quá cấp?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Chết đột ngột, bọt lẫn máu ở mũi miệng.",
-      "giai_thich": "Chết đột ngột, bọt lẫn máu ở mũi miệng."
+      "giai_thich": "Chết đột ngột, bọt lẫn máu ở mũi miệng.",
+      "lua_chon": [
+        "Tiêu chảy phân vàng kéo dài",
+        "Mụn nước ở mõm",
+        "Da nổi dấu hình vuông",
+        "Chết đột ngột, bọt lẫn máu ở mũi miệng."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -419,8 +435,16 @@
       "de": "Tên tác nhân? *",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Actinobacillus pleuropneumoniae.",
-      "giai_thich": "Actinobacillus pleuropneumoniae."
+      "giai_thich": "Actinobacillus pleuropneumoniae.",
+      "lua_chon": [
+        "Actinobacillus pleuropneumoniae.",
+        "Pasteurella multocida",
+        "Streptococcus suis",
+        "Mycoplasma hyopneumoniae"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "ghep-cap",
@@ -448,16 +472,32 @@
       "de": "Khách hỏi \"viêm phổi dính sườn dùng thuốc nhà mình được không\". Trả lời an toàn?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Dùng được theo liều nhãn cho đàn còn ăn; con bệnh nặng cần bác sĩ thú y tư vấn thêm.",
-      "giai_thich": "Dùng được theo liều nhãn cho đàn còn ăn; con bệnh nặng cần bác sĩ thú y tư vấn thêm."
+      "giai_thich": "Dùng được theo liều nhãn cho đàn còn ăn; con bệnh nặng cần bác sĩ thú y tư vấn thêm.",
+      "lua_chon": [
+        "Dùng gấp đôi liều nhãn là khỏi chắc chắn",
+        "Dùng được theo liều nhãn cho đàn còn ăn; con bệnh nặng cần bác sĩ thú y tư vấn thêm.",
+        "Không cần thuốc, bệnh tự khỏi",
+        "Chỉ cần phun sát trùng là đủ"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Yếu tố làm bệnh nổ ra?",
       "slide_lien_quan": 3,
       "cho_duyet": false,
-      "dap_an_chu": "Vận chuyển, ghép đàn, đổi thời tiết, chuồng bí.",
-      "giai_thich": "Vận chuyển, ghép đàn, đổi thời tiết, chuồng bí."
+      "giai_thich": "Vận chuyển, ghép đàn, đổi thời tiết, chuồng bí.",
+      "lua_chon": [
+        "Tiêm sắt cho heo con",
+        "Đổi màu máng ăn",
+        "Vận chuyển, ghép đàn, đổi thời tiết, chuồng bí.",
+        "Cho ăn thêm rau xanh"
+      ],
+      "dap_an": [
+        2
+      ]
     }
   ],
   "trinh_bay": 3

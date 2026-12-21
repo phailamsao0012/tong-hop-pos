@@ -438,16 +438,32 @@
       "de": "\"Sai cô\" là cách gọi của bệnh do tác nhân nào?",
       "slide_lien_quan": 2,
       "cho_duyet": true,
-      "dap_an_chu": "Porcine circovirus typ 2 (PCV2).",
-      "giai_thich": "Porcine circovirus typ 2 (PCV2)."
+      "giai_thich": "Porcine circovirus typ 2 (PCV2).",
+      "lua_chon": [
+        "Salmonella",
+        "Mycoplasma hyopneumoniae",
+        "Virus dịch tả lợn",
+        "Porcine circovirus typ 2 (PCV2)."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Theo tài liệu công ty, cách phòng circo?",
       "slide_lien_quan": 10,
       "cho_duyet": true,
-      "dap_an_chu": "Tiêm vắc xin từ nhỏ.",
-      "giai_thich": "Tiêm vắc xin từ nhỏ."
+      "giai_thich": "Tiêm vắc xin từ nhỏ.",
+      "lua_chon": [
+        "Tiêm vắc xin từ nhỏ.",
+        "Trộn kháng sinh quanh năm",
+        "Tẩy giun định kỳ",
+        "Chỉ cần phun sát trùng"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "ghep-cap",
@@ -471,8 +487,16 @@
       "de": "Khách: \"heo nổi mẩn đỏ, bỏ ăn\". Câu hỏi phải hỏi trước theo tài liệu?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Mới đây có phun thuốc muỗi không.",
-      "giai_thich": "Mới đây có phun thuốc muỗi không."
+      "giai_thich": "Mới đây có phun thuốc muỗi không.",
+      "lua_chon": [
+        "Heo nặng bao nhiêu kg",
+        "Mới đây có phun thuốc muỗi không.",
+        "Bao giờ xuất bán",
+        "Cám hãng nào"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -489,16 +513,48 @@
       "de": "Sản phẩm hỗ trợ heo còi cọc?",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "Bio-Nano Growth, ALLZYME, BỔ ĐẬM ĐẶC.",
-      "giai_thich": "Bio-Nano Growth, ALLZYME, BỔ ĐẬM ĐẶC."
+      "giai_thich": "Bio-Nano Growth, ALLZYME, BỔ ĐẬM ĐẶC.",
+      "lua_chon": [
+        "GENTADOX, FLODOXY, MONOCOX",
+        "BENCID 100, GOOD KILL, SUPER BIO-100",
+        "Bio-Nano Growth, ALLZYME, BỔ ĐẬM ĐẶC.",
+        "AN THAI BỔ NÁI, CANXI KHOÁNG, GLUCO K C"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Dấu đỏ hình vuông, hình thoi nổi gờ là bệnh nào, khác circo ra sao?",
       "slide_lien_quan": 7,
       "cho_duyet": false,
-      "dap_an_chu": "Đóng dấu lợn; circo là mảng tròn, loang lổ ở mông, đùi sau.",
-      "giai_thich": "Đóng dấu lợn; circo là mảng tròn, loang lổ ở mông, đùi sau."
+      "giai_thich": "Đóng dấu lợn; circo là mảng tròn, loang lổ ở mông, đùi sau.",
+      "lua_chon": [
+        "Tai xanh; circo là mụn nước ở móng",
+        "Lở mồm long móng; circo là dấu hình vuông",
+        "Ghẻ; circo là dấu hình thoi nổi gờ",
+        "Đóng dấu lợn; circo là mảng tròn, loang lổ ở mông, đùi sau."
+      ],
+      "dap_an": [
+        3
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "BỔ ĐẬM ĐẶC có mặt trong bài này vì nhãn ghi gì?",
+      "lua_chon": [
+        "Diệt virus circo",
+        "Chống còi cọc, hỗ trợ sau hội chứng còi cọc",
+        "Trị ghẻ, ngứa da",
+        "Sát trùng chuồng trại"
+      ],
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Chống còi cọc, hỗ trợ sau hội chứng còi cọc",
+      "cho_duyet": false,
+      "slide_lien_quan": 10
     }
   ],
   "trinh_bay": 3

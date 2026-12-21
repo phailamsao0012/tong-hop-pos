@@ -412,16 +412,32 @@
       "de": "Biểu hiện của khớp viêm?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Sưng, nóng, đau, què.",
-      "giai_thich": "Sưng, nóng, đau, què."
+      "giai_thich": "Sưng, nóng, đau, què.",
+      "lua_chon": [
+        "Lạnh, mềm, không đau",
+        "Sưng, nóng, đau, què.",
+        "Nổi mụn nước",
+        "Da tróc vảy trắng"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Heo yếu chân cả đàn, nái sau đẻ, không sốt, khớp không nóng nghĩ tới gì trước?",
       "slide_lien_quan": 7,
       "cho_duyet": false,
-      "dap_an_chu": "Thiếu khoáng, tư vấn CANXI KHOÁNG và hỏi bác sĩ.",
-      "giai_thich": "Thiếu khoáng, tư vấn CANXI KHOÁNG và hỏi bác sĩ."
+      "giai_thich": "Thiếu khoáng, tư vấn CANXI KHOÁNG và hỏi bác sĩ.",
+      "lua_chon": [
+        "Liên cầu, bán ngay kháng sinh liều cao",
+        "Lở mồm long móng, báo dịch",
+        "Thiếu khoáng, tư vấn CANXI KHOÁNG và hỏi bác sĩ.",
+        "Dịch tả Châu Phi"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "ghep-cap",
@@ -459,24 +475,48 @@
       "de": "Lịch trong ngày của bác sĩ công ty cho viêm khớp (phần nhân viên hướng dẫn được)?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
-      "dap_an_chu": "Trưa uống kháng sinh công ty, tối ăn men tỏi.",
-      "giai_thich": "Trưa uống kháng sinh công ty, tối ăn men tỏi."
+      "giai_thich": "Trưa uống kháng sinh công ty, tối ăn men tỏi.",
+      "lua_chon": [
+        "Sáng uống kháng sinh, trưa nhịn ăn",
+        "Tối uống kháng sinh, sáng tiêm",
+        "Trộn men tỏi và kháng sinh chung một bữa sáng",
+        "Trưa uống kháng sinh công ty, tối ăn men tỏi."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"heo 55 kg bỏ ăn, nổi ban, đau khớp, táo\". Việc đúng?",
       "slide_lien_quan": 4,
       "cho_duyet": true,
-      "dap_an_chu": "Chuyển bác sĩ tư vấn thuốc tiêm; hướng dẫn trộn thuốc công ty toàn đàn theo liều nhãn.",
-      "giai_thich": "Chuyển bác sĩ tư vấn thuốc tiêm; hướng dẫn trộn thuốc công ty toàn đàn theo liều nhãn."
+      "giai_thich": "Chuyển bác sĩ tư vấn thuốc tiêm; hướng dẫn trộn thuốc công ty toàn đàn theo liều nhãn.",
+      "lua_chon": [
+        "Chuyển bác sĩ tư vấn thuốc tiêm; hướng dẫn trộn thuốc công ty toàn đàn theo liều nhãn.",
+        "Bảo khách tự tiêm gấp đôi liều",
+        "Chỉ bán men tiêu hoá",
+        "Bảo khách chờ thêm một tuần"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Việc phòng bệnh ở chuồng đẻ?",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "Sát trùng dụng cụ bấm nanh, cắt đuôi, sát trùng rốn, nền khô có lót.",
-      "giai_thich": "Sát trùng dụng cụ bấm nanh, cắt đuôi, sát trùng rốn, nền khô có lót."
+      "giai_thich": "Sát trùng dụng cụ bấm nanh, cắt đuôi, sát trùng rốn, nền khô có lót.",
+      "lua_chon": [
+        "Tăng cám cho nái",
+        "Sát trùng dụng cụ bấm nanh, cắt đuôi, sát trùng rốn, nền khô có lót.",
+        "Tắm heo con bằng nước lạnh",
+        "Không cần làm gì ở chuồng đẻ"
+      ],
+      "dap_an": [
+        1
+      ]
     }
   ],
   "trinh_bay": 3

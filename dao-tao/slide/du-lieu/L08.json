@@ -399,8 +399,16 @@
       "de": "Dấu hiệu thần kinh điển hình của liên cầu?",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "Nằm nghiêng bơi chèo, co giật, nghiêng đầu.",
-      "giai_thich": "Nằm nghiêng bơi chèo, co giật, nghiêng đầu."
+      "giai_thich": "Nằm nghiêng bơi chèo, co giật, nghiêng đầu.",
+      "lua_chon": [
+        "Nằm nghiêng bơi chèo, co giật, nghiêng đầu.",
+        "Ho khan về sáng",
+        "Tiêu chảy phân vàng",
+        "Mụn nước ở mõm"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -417,24 +425,48 @@
       "de": "Việc về cho ăn theo tài liệu công ty?",
       "slide_lien_quan": 9,
       "cho_duyet": false,
-      "dap_an_chu": "Bắt buộc giảm hoặc cắt ăn.",
-      "giai_thich": "Bắt buộc giảm hoặc cắt ăn."
+      "giai_thich": "Bắt buộc giảm hoặc cắt ăn.",
+      "lua_chon": [
+        "Cho ăn tăng gấp đôi",
+        "Bắt buộc giảm hoặc cắt ăn.",
+        "Cho ăn như thường",
+        "Đổi sang cám đậm đặc hơn"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Nghe khách tả \"heo co giật bơi chèo, sốt cao\", nhân viên làm gì trước?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Chuyển bác sĩ thú y ngay.",
-      "giai_thich": "Chuyển bác sĩ thú y ngay."
+      "giai_thich": "Chuyển bác sĩ thú y ngay.",
+      "lua_chon": [
+        "Tư vấn thuốc bột trộn cám",
+        "Bảo khách theo dõi thêm",
+        "Chuyển bác sĩ thú y ngay.",
+        "Tư vấn thuốc bổ vỗ béo"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Việc nhân viên tự hướng dẫn được?",
       "slide_lien_quan": 8,
       "cho_duyet": true,
-      "dap_an_chu": "Phun sát trùng mỗi sáng, làm mát, cho uống GLUCO K C, giảm ăn",
-      "giai_thich": "Phun sát trùng mỗi sáng, làm mát, cho uống GLUCO K C, giảm ăn; không tự hướng dẫn: cắt tĩnh mạch tai."
+      "giai_thich": "Phun sát trùng mỗi sáng, làm mát, cho uống GLUCO K C, giảm ăn; không tự hướng dẫn: cắt tĩnh mạch tai.",
+      "lua_chon": [
+        "Tự tính liều thuốc tiêm cho khách",
+        "Cắt tai lấy máu",
+        "Tăng gấp đôi cám",
+        "Phun sát trùng mỗi sáng, làm mát, cho uống GLUCO K C, giảm ăn"
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "ghep-cap",
@@ -458,8 +490,16 @@
       "de": "Vì sao không xếp thuốc bột nào vai trò T trong bài này?",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "Nhãn không ghi liên cầu và heo co giật không tự ăn uống được.",
-      "giai_thich": "Nhãn không ghi liên cầu và heo co giật không tự ăn uống được."
+      "giai_thich": "Nhãn không ghi liên cầu và heo co giật không tự ăn uống được.",
+      "lua_chon": [
+        "Nhãn không ghi liên cầu và heo co giật không tự ăn uống được.",
+        "Vì thuốc bột đắt hơn thuốc tiêm",
+        "Vì heo co giật vẫn ăn rất khoẻ",
+        "Vì công ty không có thuốc bột nào"
+      ],
+      "dap_an": [
+        0
+      ]
     }
   ],
   "trinh_bay": 3

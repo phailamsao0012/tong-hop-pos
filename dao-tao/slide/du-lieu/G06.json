@@ -369,40 +369,128 @@
       "de": "Tên quốc tế?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Fowl cholera.",
-      "giai_thich": "Fowl cholera."
+      "giai_thich": "Fowl cholera.",
+      "lua_chon": [
+        "Infectious coryza",
+        "Fowl typhoid",
+        "Fowl cholera.",
+        "Histomonosis"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Theo tab PHÁC ĐỒ GÀ, dấu hiệu tụ huyết trùng?",
       "slide_lien_quan": 5,
       "cho_duyet": true,
-      "dap_an_chu": "Chết đột tử, chảy dịch nhầy, mào tím tái, bại liệt chân.",
-      "giai_thich": "Chết đột tử, chảy dịch nhầy, mào tím tái, bại liệt chân."
+      "giai_thich": "Chết đột tử, chảy dịch nhầy, mào tím tái, bại liệt chân.",
+      "lua_chon": [
+        "Phân vàng lưu huỳnh, mào thâm đen",
+        "Phân trắng bết hậu môn ở gà con",
+        "Rướn cổ ngáp, khạc bã đậu",
+        "Chết đột tử, chảy dịch nhầy, mào tím tái, bại liệt chân."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Bệnh tích gan đặc trưng?",
       "slide_lien_quan": 6,
       "cho_duyet": true,
-      "dap_an_chu": "Điểm hoại tử trắng li ti như đầu đinh ghim.",
-      "giai_thich": "Điểm hoại tử trắng li ti như đầu đinh ghim."
+      "giai_thich": "Điểm hoại tử trắng li ti như đầu đinh ghim.",
+      "lua_chon": [
+        "Điểm hoại tử trắng li ti như đầu đinh ghim.",
+        "Ổ hoại tử lõm hình hoa cúc",
+        "Gan màu đồng xanh",
+        "Gan bình thường"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Sheet xếp tụ huyết trùng vào phác đồ nào?",
       "slide_lien_quan": 9,
       "cho_duyet": true,
-      "dap_an_chu": "Phác đồ hô hấp, dùng FLO-DOXY.",
-      "giai_thich": "Phác đồ hô hấp, dùng FLO-DOXY."
+      "giai_thich": "Phác đồ hô hấp, dùng FLO-DOXY.",
+      "lua_chon": [
+        "Phác đồ tiêu hoá, dùng GENTADOX",
+        "Phác đồ hô hấp, dùng FLO-DOXY.",
+        "Phác đồ ký sinh trùng",
+        "Không xếp vào phác đồ nào"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách báo sáng nay chết 20 con, mào tím. Việc đúng?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Chuyển bác sĩ ngay, dặn nhặt xác, sát trùng, không bán chạy.",
-      "giai_thich": "Chuyển bác sĩ ngay, dặn nhặt xác, sát trùng, không bán chạy."
+      "giai_thich": "Chuyển bác sĩ ngay, dặn nhặt xác, sát trùng, không bán chạy.",
+      "lua_chon": [
+        "Bán kháng sinh và hẹn 1 tuần gọi lại",
+        "Khuyên bán chạy đàn còn lại",
+        "Chuyển bác sĩ ngay, dặn nhặt xác, sát trùng, không bán chạy.",
+        "Bảo khách mổ gà chết để ăn"
+      ],
+      "dap_an": [
+        2
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Sản phẩm nào nhãn ghi \"CRD ghép tụ huyết trùng\"?",
+      "lua_chon": [
+        "BOGARU",
+        "GLUCO K C",
+        "NUTRIMAX",
+        "FLODOXY"
+      ],
+      "dap_an": [
+        3
+      ],
+      "giai_thich": "FLODOXY",
+      "cho_duyet": false,
+      "slide_lien_quan": 10
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "GENTADOX MAX liên quan bài này vì danh sách vi khuẩn trên nhãn có gì?",
+      "lua_chon": [
+        "Pasteurella",
+        "Eimeria",
+        "Histomonas",
+        "Virus Newcastle"
+      ],
+      "dap_an": [
+        0
+      ],
+      "giai_thich": "Pasteurella",
+      "cho_duyet": false,
+      "slide_lien_quan": 10
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "BENCID 100 giữ vai trò gì trong bài này?",
+      "lua_chon": [
+        "Kháng sinh điều trị",
+        "Sát trùng",
+        "Giải độc gan",
+        "Men tiêu hoá"
+      ],
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Sát trùng",
+      "cho_duyet": false,
+      "slide_lien_quan": 10
     }
   ],
   "trinh_bay": 3

@@ -428,32 +428,96 @@
       "de": "Theo sheet, cầu trùng ruột có dấu hiệu gì?",
       "slide_lien_quan": 10,
       "cho_duyet": true,
-      "dap_an_chu": "Phân đi kèm có máu.",
-      "giai_thich": "Phân đi kèm có máu."
+      "giai_thich": "Phân đi kèm có máu.",
+      "lua_chon": [
+        "Phân vàng lưu huỳnh",
+        "Phân trắng như vôi",
+        "Không thay đổi phân",
+        "Phân đi kèm có máu."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Sản phẩm công ty có nhãn ghi cầu trùng?",
       "slide_lien_quan": 9,
       "cho_duyet": false,
-      "dap_an_chu": "MONOCOX.",
-      "giai_thich": "MONOCOX."
+      "giai_thich": "MONOCOX.",
+      "lua_chon": [
+        "MONOCOX.",
+        "GENTADOX",
+        "DOXY TYLO",
+        "BOGARU"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Vì sao GLUCO K C hay đi kèm khi gà cầu trùng?",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "Có vitamin K3 giúp đông máu và bù điện giải.",
-      "giai_thich": "Có vitamin K3 giúp đông máu và bù điện giải."
+      "giai_thich": "Có vitamin K3 giúp đông máu và bù điện giải.",
+      "lua_chon": [
+        "Vì có kháng sinh diệt cầu trùng",
+        "Có vitamin K3 giúp đông máu và bù điện giải.",
+        "Vì có men tiêu hoá",
+        "Vì có thuốc xổ giun"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "2.000 gà × 1,5 kg, MONOCOX theo nhãn.",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "750 g/ngày.",
-      "giai_thich": "750 g/ngày."
+      "giai_thich": "750 g/ngày.",
+      "lua_chon": [
+        "75 g/ngày",
+        "300 g/ngày",
+        "750 g/ngày.",
+        "1.500 g/ngày"
+      ],
+      "dap_an": [
+        2
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Liều MONOCOX cho gia cầm theo nhãn?",
+      "lua_chon": [
+        "25 g/10 kg thể trọng, 3–5 ngày",
+        "2,5 g/100 kg thể trọng, 1 ngày",
+        "5 g/10 kg thể trọng, 10 ngày",
+        "2,5 g/10 kg thể trọng, 3–5 ngày"
+      ],
+      "dap_an": [
+        3
+      ],
+      "giai_thich": "2,5 g/10 kg thể trọng, 3–5 ngày",
+      "cho_duyet": false,
+      "slide_lien_quan": 10
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Theo lịch của sheet, vắc xin cầu trùng làm lúc mấy ngày tuổi?",
+      "lua_chon": [
+        "3 ngày tuổi",
+        "10 ngày tuổi",
+        "22 ngày tuổi",
+        "40 ngày tuổi"
+      ],
+      "dap_an": [
+        0
+      ],
+      "giai_thich": "3 ngày tuổi",
+      "cho_duyet": false,
+      "slide_lien_quan": 8
     }
   ],
   "trinh_bay": 3

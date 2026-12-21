@@ -300,40 +300,112 @@
       "de": "Theo tab Bệnh, heo teo lườn ăn khoẻ thì phải hỏi gì trước?",
       "slide_lien_quan": 1,
       "cho_duyet": true,
-      "dap_an_chu": "Đã tẩy giun chưa.",
-      "giai_thich": "Đã tẩy giun chưa."
+      "giai_thich": "Đã tẩy giun chưa.",
+      "lua_chon": [
+        "Bao giờ xuất bán",
+        "Cám hãng nào",
+        "Đã tẩy giun chưa.",
+        "Heo giống gì"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Nguyên nhân lợn cắn nhau?",
       "slide_lien_quan": 2,
       "cho_duyet": true,
-      "dap_an_chu": "Chật, nóng, thiếu khoáng, thiếu muối, buồn chán.",
-      "giai_thich": "Chật, nóng, thiếu khoáng, thiếu muối, buồn chán."
+      "giai_thich": "Chật, nóng, thiếu khoáng, thiếu muối, buồn chán.",
+      "lua_chon": [
+        "Vì ăn quá no",
+        "Vì chuồng quá rộng",
+        "Vì uống nước quá sạch",
+        "Chật, nóng, thiếu khoáng, thiếu muối, buồn chán."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "Ô heo thịt ăn 40 kg cám/ngày, BỔ ĐẬM ĐẶC theo nhãn.",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "80 g/ngày.",
-      "giai_thich": "80 g/ngày."
+      "giai_thich": "80 g/ngày.",
+      "lua_chon": [
+        "80 g/ngày.",
+        "8 g/ngày",
+        "40 g/ngày",
+        "800 g/ngày"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "20 heo × 50 kg, Bio-Nano Growth theo nhãn.",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "50–67 ml/ngày.",
-      "giai_thich": "50–67 ml/ngày."
+      "giai_thich": "50–67 ml/ngày.",
+      "lua_chon": [
+        "5–6,7 ml/ngày",
+        "50–67 ml/ngày.",
+        "20–25 ml/ngày",
+        "500–670 ml/ngày"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Sản phẩm nào dành cho vỗ béo 3–4 tuần trước xuất bán?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "NUTRIMAX.",
-      "giai_thich": "NUTRIMAX."
+      "giai_thich": "NUTRIMAX.",
+      "lua_chon": [
+        "AN THAI BỔ NÁI",
+        "GLUCAN IMMUNO",
+        "NUTRIMAX.",
+        "ALLZYME"
+      ],
+      "dap_an": [
+        2
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Liều Bio-Nano Growth theo nhãn?",
+      "lua_chon": [
+        "1 ml/1–2 kg thể trọng",
+        "10 ml/15–20 kg thể trọng",
+        "1 ml/15–20 kg thể trọng",
+        "1 ml/150–200 kg thể trọng"
+      ],
+      "dap_an": [
+        2
+      ],
+      "giai_thich": "1 ml/15–20 kg thể trọng",
+      "cho_duyet": false,
+      "slide_lien_quan": 5
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Liều NUTRIMAX cho heo theo nhãn?",
+      "lua_chon": [
+        "10 g/kg thức ăn",
+        "1 g/10 kg thức ăn",
+        "100 g/kg thức ăn",
+        "1 g/kg thức ăn"
+      ],
+      "dap_an": [
+        3
+      ],
+      "giai_thich": "1 g/kg thức ăn",
+      "cho_duyet": false,
+      "slide_lien_quan": 5
     }
   ],
   "trinh_bay": 3

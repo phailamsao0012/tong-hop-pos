@@ -539,8 +539,16 @@
       "de": "Khách: \"heo 9 kg mới tách mẹ 5 ngày, đi phân vàng\". Bốn câu cần hỏi ngay là gì?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
-      "dap_an_chu": "Còn bú không, phân gì, thời tiết, có đổi cám hoặc tách đàn và có tập ăn trước không.",
-      "giai_thich": "Còn bú không, phân gì, thời tiết, có đổi cám hoặc tách đàn và có tập ăn trước không."
+      "giai_thich": "Còn bú không, phân gì, thời tiết, có đổi cám hoặc tách đàn và có tập ăn trước không.",
+      "lua_chon": [
+        "Giá bán heo, số nái, loại vắc xin, tên trại",
+        "Còn bú không, phân gì, thời tiết, có đổi cám hoặc tách đàn và có tập ăn trước không.",
+        "Đã tiêm sắt chưa, nái đẻ lứa mấy, chuồng mấy ô, cám hãng nào",
+        "Heo giống gì, mua ở đâu, bao giờ bán, nuôi mấy lứa"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -557,8 +565,16 @@
       "de": "Sản phẩm vai trò hỗ trợ (H) trong bài?",
       "slide_lien_quan": 11,
       "cho_duyet": false,
-      "dap_an_chu": "ALLZYME, GLUCO K C, Bio-Nano Growth",
-      "giai_thich": "ALLZYME, GLUCO K C, Bio-Nano Growth; GENTADOX là T."
+      "giai_thich": "ALLZYME, GLUCO K C, Bio-Nano Growth; GENTADOX là T.",
+      "lua_chon": [
+        "GENTADOX, FLODOXY, MONOCOX",
+        "BENCID 100, SUPER BIO-100, GOOD KILL",
+        "ALLZYME, GLUCO K C, Bio-Nano Growth",
+        "NUTRIMAX, AN THAI BỔ NÁI, CANXI KHOÁNG"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "ghep-cap",
@@ -586,8 +602,16 @@
       "de": "Ô 20 con, mỗi con 10 kg, dùng GENTADOX theo nhãn 1 g/10 kg. Cần bao nhiêu gam mỗi ngày?",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "20 g.",
-      "giai_thich": "20 g."
+      "giai_thich": "20 g.",
+      "lua_chon": [
+        "2 g",
+        "100 g",
+        "200 g",
+        "20 g."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",

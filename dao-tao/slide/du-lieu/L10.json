@@ -422,8 +422,16 @@
       "de": "PRRS viết đầy đủ là gì?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
-      "dap_an_chu": "Porcine Reproductive and Respiratory Syndrome.",
-      "giai_thich": "Porcine Reproductive and Respiratory Syndrome."
+      "giai_thich": "Porcine Reproductive and Respiratory Syndrome.",
+      "lua_chon": [
+        "Pig Rapid Respiratory Sickness",
+        "Porcine Red Rash Syndrome",
+        "Porcine Reproductive and Respiratory Syndrome.",
+        "Postweaning Respiratory and Rash Syndrome"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -440,32 +448,64 @@
       "de": "Biểu hiện trên nái?",
       "slide_lien_quan": 3,
       "cho_duyet": false,
-      "dap_an_chu": "Sảy thai giai đoạn cuối, đẻ non, thai chết, mất sữa.",
-      "giai_thich": "Sảy thai giai đoạn cuối, đẻ non, thai chết, mất sữa."
+      "giai_thich": "Sảy thai giai đoạn cuối, đẻ non, thai chết, mất sữa.",
+      "lua_chon": [
+        "Mí mắt sưng húp, kêu khàn",
+        "Khớp sưng nóng, què",
+        "Mụn nước ở núm vú",
+        "Sảy thai giai đoạn cuối, đẻ non, thai chết, mất sữa."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Theo tài liệu công ty, tiêm phòng tai xanh cho heo con từ khi nào?",
       "slide_lien_quan": 8,
       "cho_duyet": true,
-      "dap_an_chu": "Từ 6 tuần tuổi trở lên.",
-      "giai_thich": "Từ 6 tuần tuổi trở lên."
+      "giai_thich": "Từ 6 tuần tuổi trở lên.",
+      "lua_chon": [
+        "Từ 6 tuần tuổi trở lên.",
+        "Ngay ngày đầu mới sinh",
+        "Từ 6 tháng tuổi",
+        "Chỉ tiêm cho nái"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Sản phẩm vai trò hỗ trợ đề kháng, hồi phục?",
       "slide_lien_quan": 9,
       "cho_duyet": false,
-      "dap_an_chu": "GLUCAN IMMUNO, GLUCO K C, BỔ ĐẬM ĐẶC.",
-      "giai_thich": "GLUCAN IMMUNO, GLUCO K C, BỔ ĐẬM ĐẶC."
+      "giai_thich": "GLUCAN IMMUNO, GLUCO K C, BỔ ĐẬM ĐẶC.",
+      "lua_chon": [
+        "GENTADOX, FLODOXY, DOXY TYLO",
+        "GLUCAN IMMUNO, GLUCO K C, BỔ ĐẬM ĐẶC.",
+        "BENCID 100, GOOD KILL, SUPER BIO-100",
+        "MONOCOX, OXYTETRA 50, GENTADOX MAX"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"tai xanh uống Gentadox có khỏi không?\" Trả lời đúng?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Không có thuốc chữa virus; kháng sinh chỉ chống bội nhiễm theo chỉ định bác sĩ; cần sát trùng, nâng đề kháng, tiêm phòng đàn chưa bệnh.",
-      "giai_thich": "Không có thuốc chữa virus; kháng sinh chỉ chống bội nhiễm theo chỉ định bác sĩ; cần sát trùng, nâng đề kháng, tiêm phòng đàn chưa bệnh."
+      "giai_thich": "Không có thuốc chữa virus; kháng sinh chỉ chống bội nhiễm theo chỉ định bác sĩ; cần sát trùng, nâng đề kháng, tiêm phòng đàn chưa bệnh.",
+      "lua_chon": [
+        "Có, uống 5 ngày là khỏi",
+        "Có, nhưng phải gấp đôi liều",
+        "Không có thuốc chữa virus; kháng sinh chỉ chống bội nhiễm theo chỉ định bác sĩ; cần sát trùng, nâng đề kháng, tiêm phòng đàn chưa bệnh.",
+        "Không, phải dùng FLODOXY mới khỏi"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "ghep-cap",

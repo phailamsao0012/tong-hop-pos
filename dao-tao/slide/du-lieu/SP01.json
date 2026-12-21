@@ -346,32 +346,64 @@
       "de": "Hai hoạt chất của GENTADOX?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Gentamicin và Doxycycline.",
-      "giai_thich": "Gentamicin và Doxycycline."
+      "giai_thich": "Gentamicin và Doxycycline.",
+      "lua_chon": [
+        "Doxycycline và Florfenicol",
+        "Doxycycline và Tylosin",
+        "Sulfadimethoxine và Trimethoprim",
+        "Gentamicin và Doxycycline."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-lieu",
       "de": "30 heo × 40 kg. Mỗi ngày?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "120 g.",
-      "giai_thich": "120 g."
+      "giai_thich": "120 g.",
+      "lua_chon": [
+        "120 g.",
+        "12 g",
+        "60 g",
+        "240 g"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Ngưng thuốc trước giết mổ với lợn theo nhãn?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "14 ngày.",
-      "giai_thich": "14 ngày."
+      "giai_thich": "14 ngày.",
+      "lua_chon": [
+        "Không cần ngưng",
+        "14 ngày.",
+        "7 ngày",
+        "21 ngày"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách còn 10 ngày nữa xuất chuồng heo, muốn dùng GENTADOX. Nói gì?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Nhãn ghi ngưng 14 ngày, không kịp; chuyển bác sĩ tư vấn phương án khác.",
-      "giai_thich": "Nhãn ghi ngưng 14 ngày, không kịp; chuyển bác sĩ tư vấn phương án khác."
+      "giai_thich": "Nhãn ghi ngưng 14 ngày, không kịp; chuyển bác sĩ tư vấn phương án khác.",
+      "lua_chon": [
+        "Dùng được, ngưng 3 ngày là đủ",
+        "Dùng nửa liều thì không cần ngưng",
+        "Nhãn ghi ngưng 14 ngày, không kịp; chuyển bác sĩ tư vấn phương án khác.",
+        "Cứ dùng, bán trước rồi tính"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "dung-sai",

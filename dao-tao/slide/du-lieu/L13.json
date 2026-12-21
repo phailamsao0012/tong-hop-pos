@@ -341,24 +341,48 @@
       "de": "Tên quốc tế?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "Classical Swine Fever (CSF), còn gọi Hog cholera.",
-      "giai_thich": "Classical Swine Fever (CSF), còn gọi Hog cholera."
+      "giai_thich": "Classical Swine Fever (CSF), còn gọi Hog cholera.",
+      "lua_chon": [
+        "African Swine Fever (ASF)",
+        "Classical Swine Fever (CSF), còn gọi Hog cholera.",
+        "Foot-and-Mouth Disease (FMD)",
+        "Porcine Reproductive and Respiratory Syndrome"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Thứ tự rối loạn tiêu hoá điển hình?",
       "slide_lien_quan": 3,
       "cho_duyet": true,
-      "dap_an_chu": "Táo bón trước, tiêu chảy sau.",
-      "giai_thich": "Táo bón trước, tiêu chảy sau."
+      "giai_thich": "Táo bón trước, tiêu chảy sau.",
+      "lua_chon": [
+        "Tiêu chảy trước, táo bón sau",
+        "Chỉ táo bón, không tiêu chảy",
+        "Táo bón trước, tiêu chảy sau.",
+        "Không rối loạn tiêu hoá"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Biện pháp phòng chính theo tài liệu công ty?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
-      "dap_an_chu": "Tiêm vắc xin từ ban đầu.",
-      "giai_thich": "Tiêm vắc xin từ ban đầu."
+      "giai_thich": "Tiêm vắc xin từ ban đầu.",
+      "lua_chon": [
+        "Trộn kháng sinh định kỳ",
+        "Tẩy giun hằng tháng",
+        "Cho uống thuốc giải độc gan",
+        "Tiêm vắc xin từ ban đầu."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "ghep-cap",
@@ -392,16 +416,32 @@
       "de": "Dấu hiệu ngoài da và mắt?",
       "slide_lien_quan": 3,
       "cho_duyet": false,
-      "dap_an_chu": "Xuất huyết lấm tấm như muỗi đốt, dử dính mí.",
-      "giai_thich": "Xuất huyết lấm tấm như muỗi đốt, dử dính mí."
+      "giai_thich": "Xuất huyết lấm tấm như muỗi đốt, dử dính mí.",
+      "lua_chon": [
+        "Xuất huyết lấm tấm như muỗi đốt, dử dính mí.",
+        "Mụn nước ở mõm, kẽ móng",
+        "Dấu đỏ hình vuông nổi gờ",
+        "Mí mắt sưng húp, kêu khàn"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách hỏi mua kháng sinh trị dịch tả. Trả lời đúng?",
       "slide_lien_quan": 1,
       "cho_duyet": false,
-      "dap_an_chu": "Kháng sinh không chữa virus; tư vấn sát trùng, cách ly, vắc xin cho đàn chưa bệnh, báo thú y.",
-      "giai_thich": "Kháng sinh không chữa virus; tư vấn sát trùng, cách ly, vắc xin cho đàn chưa bệnh, báo thú y."
+      "giai_thich": "Kháng sinh không chữa virus; tư vấn sát trùng, cách ly, vắc xin cho đàn chưa bệnh, báo thú y.",
+      "lua_chon": [
+        "Bán kháng sinh mạnh nhất",
+        "Kháng sinh không chữa virus; tư vấn sát trùng, cách ly, vắc xin cho đàn chưa bệnh, báo thú y.",
+        "Bán men tiêu hoá là khỏi",
+        "Bảo khách bán chạy đàn"
+      ],
+      "dap_an": [
+        1
+      ]
     }
   ],
   "trinh_bay": 3

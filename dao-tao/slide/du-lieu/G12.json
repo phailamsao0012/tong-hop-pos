@@ -418,16 +418,32 @@
       "de": "\"Gà rù\" là tên thường gọi của bệnh nào?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Newcastle.",
-      "giai_thich": "Newcastle."
+      "giai_thich": "Newcastle.",
+      "lua_chon": [
+        "Gumboro",
+        "Cầu trùng",
+        "Coryza",
+        "Newcastle."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Theo sheet, dấu hiệu Newcastle?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Ủ rũ, xù lông, chảy dãi, nghẹo đầu, khô chân, phân xanh vàng.",
-      "giai_thich": "Ủ rũ, xù lông, chảy dãi, nghẹo đầu, khô chân, phân xanh vàng."
+      "giai_thich": "Ủ rũ, xù lông, chảy dãi, nghẹo đầu, khô chân, phân xanh vàng.",
+      "lua_chon": [
+        "Ủ rũ, xù lông, chảy dãi, nghẹo đầu, khô chân, phân xanh vàng.",
+        "Sưng mặt, nước mũi hôi",
+        "Phân máu tươi, mào nhợt",
+        "Phân trắng bết hậu môn ở gà con"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -444,16 +460,48 @@
       "de": "Theo lịch của sheet, vắc xin H5N1 làm lúc mấy ngày tuổi?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
-      "dap_an_chu": "28 ngày tuổi.",
-      "giai_thich": "28 ngày tuổi."
+      "giai_thich": "28 ngày tuổi.",
+      "lua_chon": [
+        "3 ngày tuổi",
+        "28 ngày tuổi.",
+        "10 ngày tuổi",
+        "45 ngày tuổi"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách: \"gà em chết nửa đàn trong 2 ngày, đầu sưng tím, bán thuốc gì?\" Trả lời đúng?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Không có thuốc chữa; không mổ, không bán chạy, báo thú y địa phương ngay; chuyển bác sĩ thú y công ty.",
-      "giai_thich": "Không có thuốc chữa; không mổ, không bán chạy, báo thú y địa phương ngay; chuyển bác sĩ thú y công ty."
+      "giai_thich": "Không có thuốc chữa; không mổ, không bán chạy, báo thú y địa phương ngay; chuyển bác sĩ thú y công ty.",
+      "lua_chon": [
+        "Bán FLODOXY liều gấp đôi",
+        "Khuyên bán gấp số gà còn sống",
+        "Không có thuốc chữa; không mổ, không bán chạy, báo thú y địa phương ngay; chuyển bác sĩ thú y công ty.",
+        "Bảo mổ gà chết xem bệnh tích rồi báo lại"
+      ],
+      "dap_an": [
+        2
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Theo lịch của sheet, New dầu + H9N2 làm lúc mấy ngày tuổi?",
+      "lua_chon": [
+        "5 ngày tuổi",
+        "28 ngày tuổi",
+        "21 ngày tuổi",
+        "45 ngày tuổi"
+      ],
+      "dap_an": [
+        2
+      ],
+      "giai_thich": "21 ngày tuổi",
+      "cho_duyet": false,
+      "slide_lien_quan": 8
     }
   ],
   "trinh_bay": 3

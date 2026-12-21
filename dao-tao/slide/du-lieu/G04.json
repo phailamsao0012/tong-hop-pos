@@ -357,24 +357,48 @@
       "de": "Triệu chứng đặc trưng của ORT?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Rướn cổ há mỏ ngáp, chết nhanh.",
-      "giai_thich": "Rướn cổ há mỏ ngáp, chết nhanh."
+      "giai_thich": "Rướn cổ há mỏ ngáp, chết nhanh.",
+      "lua_chon": [
+        "Phân vàng lưu huỳnh",
+        "Phân trắng bết hậu môn",
+        "Rướn cổ há mỏ ngáp, chết nhanh.",
+        "Mào thâm đen, rúc đầu vào cánh"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Bệnh tích đặc trưng?",
       "slide_lien_quan": 6,
       "cho_duyet": false,
-      "dap_an_chu": "Bã đậu hình ống trong phế quản, phổi viêm mủ.",
-      "giai_thich": "Bã đậu hình ống trong phế quản, phổi viêm mủ."
+      "giai_thich": "Bã đậu hình ống trong phế quản, phổi viêm mủ.",
+      "lua_chon": [
+        "Manh tràng chứa máu đông",
+        "Gan hoại tử hình hoa cúc",
+        "Túi Fabricius sưng",
+        "Bã đậu hình ống trong phế quản, phổi viêm mủ."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Sản phẩm nào nhãn ghi tên ORT?",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "FLODOXY.",
-      "giai_thich": "FLODOXY."
+      "giai_thich": "FLODOXY.",
+      "lua_chon": [
+        "FLODOXY.",
+        "BOGARU",
+        "NUTRIMAX",
+        "SUPER BIO-100"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -391,8 +415,32 @@
       "de": "Khách: \"gà ngáp, ho khạc ra máu\". Việc đúng?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
-      "dap_an_chu": "Chuyển bác sĩ thú y ngay, vì có thể là bệnh virus (ILT).",
-      "giai_thich": "Chuyển bác sĩ thú y ngay, vì có thể là bệnh virus (ILT)."
+      "giai_thich": "Chuyển bác sĩ thú y ngay, vì có thể là bệnh virus (ILT).",
+      "lua_chon": [
+        "Bán thêm FLODOXY và chờ 5 ngày",
+        "Chuyển bác sĩ thú y ngay, vì có thể là bệnh virus (ILT).",
+        "Bảo khách tăng cám",
+        "Tư vấn thuốc xổ giun"
+      ],
+      "dap_an": [
+        1
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Nhãn GENTADOX ghi công dụng nào liên quan bài này?",
+      "lua_chon": [
+        "Cầu trùng",
+        "Giải độc gan thận",
+        "Hen khẹc, hen ngáp",
+        "Sát trùng chuồng"
+      ],
+      "dap_an": [
+        2
+      ],
+      "giai_thich": "Hen khẹc, hen ngáp",
+      "cho_duyet": false,
+      "slide_lien_quan": 10
     }
   ],
   "trinh_bay": 3

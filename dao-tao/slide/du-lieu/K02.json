@@ -249,24 +249,48 @@
       "de": "Vì sao lợn và gà chịu nóng kém?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Không thoát mồ hôi, chỉ thoát nhiệt bằng thở.",
-      "giai_thich": "Không thoát mồ hôi, chỉ thoát nhiệt bằng thở."
+      "giai_thich": "Không thoát mồ hôi, chỉ thoát nhiệt bằng thở.",
+      "lua_chon": [
+        "Vì lông quá mỏng",
+        "Vì ăn quá ít",
+        "Không thoát mồ hôi, chỉ thoát nhiệt bằng thở.",
+        "Vì uống quá nhiều nước"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Bồn 200 lít, GLUCO K C theo nhãn.",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "200 g.",
-      "giai_thich": "200 g."
+      "giai_thich": "200 g.",
+      "lua_chon": [
+        "20 g",
+        "100 g",
+        "2.000 g",
+        "200 g."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Việc nên làm khi nắng gắt?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Nước mát, thông thoáng, cho ăn lúc mát, pha điện giải.",
-      "giai_thich": "Nước mát, thông thoáng, cho ăn lúc mát, pha điện giải."
+      "giai_thich": "Nước mát, thông thoáng, cho ăn lúc mát, pha điện giải.",
+      "lua_chon": [
+        "Nước mát, thông thoáng, cho ăn lúc mát, pha điện giải.",
+        "Tăng cám vào giữa trưa",
+        "Che kín chuồng cho đỡ nắng",
+        "Ngừng cho uống nước"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -283,8 +307,16 @@
       "de": "Theo sheet, gà con mới về trại cho gì trước?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "GLUCO K C 1 g/1 lít nước, 2 tiếng sau mới cho ăn.",
-      "giai_thich": "GLUCO K C 1 g/1 lít nước, 2 tiếng sau mới cho ăn."
+      "giai_thich": "GLUCO K C 1 g/1 lít nước, 2 tiếng sau mới cho ăn.",
+      "lua_chon": [
+        "Cho ăn ngay, 2 tiếng sau mới cho uống",
+        "GLUCO K C 1 g/1 lít nước, 2 tiếng sau mới cho ăn.",
+        "Kháng sinh liều cao ngay",
+        "Nhịn ăn uống 1 ngày"
+      ],
+      "dap_an": [
+        1
+      ]
     }
   ],
   "trinh_bay": 3

@@ -425,8 +425,16 @@
       "de": "CRD viết đầy đủ là gì?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Chronic Respiratory Disease.",
-      "giai_thich": "Chronic Respiratory Disease."
+      "giai_thich": "Chronic Respiratory Disease.",
+      "lua_chon": [
+        "Coryza Respiratory Disease",
+        "Chicken Rapid Death",
+        "Coccidia Related Disease",
+        "Chronic Respiratory Disease."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
@@ -440,8 +448,16 @@
       "de": "Đàn uống 300 lít nước/ngày, DOXY TYLO theo nhãn.",
       "slide_lien_quan": 10,
       "cho_duyet": false,
-      "dap_an_chu": "100–150 g/ngày.",
-      "giai_thich": "100–150 g/ngày."
+      "giai_thich": "100–150 g/ngày.",
+      "lua_chon": [
+        "100–150 g/ngày.",
+        "10–15 g/ngày",
+        "300–450 g/ngày",
+        "600–900 g/ngày"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -458,8 +474,32 @@
       "de": "Khách nói gà khẹc về đêm, chuồng ẩm, mùi khai. Việc đầu tiên nên tư vấn?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
-      "dap_an_chu": "Xử lý độn chuồng và thông thoáng, sát trùng, rồi mới nói tới thuốc.",
-      "giai_thich": "Xử lý độn chuồng và thông thoáng, sát trùng, rồi mới nói tới thuốc."
+      "giai_thich": "Xử lý độn chuồng và thông thoáng, sát trùng, rồi mới nói tới thuốc.",
+      "lua_chon": [
+        "Bán ngay kháng sinh mạnh nhất",
+        "Xử lý độn chuồng và thông thoáng, sát trùng, rồi mới nói tới thuốc.",
+        "Tăng cám và che kín chuồng",
+        "Tiêm vắc xin ngay trong đêm"
+      ],
+      "dap_an": [
+        1
+      ]
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Theo lịch của sheet, phòng hen cho gà lúc nào?",
+      "lua_chon": [
+        "40 ngày tuổi, 3 ngày liên tiếp",
+        "3 ngày tuổi, 1 ngày",
+        "22 ngày tuổi, 2–3 ngày liên tiếp",
+        "85 ngày tuổi, 7 ngày liên tiếp"
+      ],
+      "dap_an": [
+        0
+      ],
+      "giai_thich": "40 ngày tuổi, 3 ngày liên tiếp",
+      "cho_duyet": false,
+      "slide_lien_quan": 8
     }
   ],
   "trinh_bay": 3

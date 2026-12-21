@@ -23,13 +23,14 @@ const bangNhau = (a, b) => a.length === b.length && a.every(value => b.includes(
 
 function chonDapAn(cau) {
   const choices = cau.kieu === 'dung-sai' ? ['Đúng', 'Sai'] : cau.lua_chon;
-  const inputs = choices.map((text, index) => node('input', {
+  const order = cau.kieu === 'dung-sai' ? [0, 1] : tron(choices.map((_, i) => i));
+  const inputs = order.map(index => node('input', {
     name: 'dap-an', type: cau.nhieu ? 'checkbox' : 'radio', value: index,
   }));
   const view = node('fieldset', { class: 'quiz-options' },
     node('legend', {}, cau.nhieu ? 'Chọn các ý đúng' : 'Chọn một đáp án'),
     inputs.map((input, i) => node('label', { class: 'quiz-choice' }, input,
-      node('span', { class: 'quiz-key', 'aria-hidden': 'true' }, i + 1), choices[i])));
+      node('span', { class: 'quiz-key', 'aria-hidden': 'true' }, i + 1), choices[order[i]])));
   return {
     view,
     answer: () => {
@@ -80,17 +81,6 @@ function nhapSo(cau) {
     view: node('div', { class: 'quiz-numbers' }, fields.map((field, index) => node('label', {}, cau.truong[index], field))),
     answer: () => fields.some(field => !Number.isFinite(field.valueAsNumber))
       ? null : fields.every((field, index) => field.valueAsNumber === cau.dap_an[index]),
-  };
-}
-
-const chuanHoa = value => value.normalize('NFC').toLocaleLowerCase('vi')
-  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-
-function dienTheoNguon(cau) {
-  const input = node('textarea', { rows: '3', required: '' });
-  return {
-    view: node('label', { class: 'stack' }, 'Nhập câu trả lời để đối chiếu với đáp án nguồn', input),
-    answer: () => chuanHoa(input.value) ? chuanHoa(input.value) === chuanHoa(cau.dap_an_chu) : null,
   };
 }
 
@@ -185,7 +175,7 @@ export function taoKiemTra(bai, denSlide) {
     const question = attempt[index];
     const head = node('h3', { tabindex: '-1', 'data-quiz-focus': '' }, question.de);
     const free = question.on_tap;
-    input ??= free ? thamKhao() : question.dap_an_chu ? dienTheoNguon(question) : kieuCau[question.kieu](question);
+    input ??= free ? thamKhao() : question.lua_chon ? chonDapAn(question) : kieuCau[question.kieu](question);
     const errors = node('p', { 'aria-live': 'polite', class: 'feedback-bad' });
     const form = node('form', { class: 'stack', onsubmit(event) {
       event.preventDefault();
@@ -207,7 +197,7 @@ export function taoKiemTra(bai, denSlide) {
           node('span', { class: 'feedback-symbol', 'aria-hidden': 'true' }, grade ? '✓' : '×'),
           node('span', { 'data-grade-text': '' }, free ? 'Ôn tập' : grade ? 'Đúng' : 'Chưa đúng')),
         node('p', {}, question.giai_thich ||
-          (question.dap_an_chu ?? question.dap_an?.map(i =>
+          (question.dap_an?.map(i =>
             (question.kieu === 'dung-sai' ? ['Đúng', 'Sai'] : question.lua_chon)?.[i]).filter(Boolean).join(', ')) ||
           (free ? 'Nguồn chưa có đáp án chấm tự động.' : '')),
         node('div', { class: 'segmented' },

@@ -401,32 +401,64 @@
       "de": "Bạch lỵ lây chủ yếu theo đường nào?",
       "slide_lien_quan": 10,
       "cho_duyet": true,
-      "dap_an_chu": "Truyền dọc qua trứng từ đàn bố mẹ.",
-      "giai_thich": "Truyền dọc qua trứng từ đàn bố mẹ."
+      "giai_thich": "Truyền dọc qua trứng từ đàn bố mẹ.",
+      "lua_chon": [
+        "Qua muỗi đốt",
+        "Qua giun kim",
+        "Chỉ qua không khí",
+        "Truyền dọc qua trứng từ đàn bố mẹ."
+      ],
+      "dap_an": [
+        3
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Dấu hiệu gà con bạch lỵ?",
       "slide_lien_quan": 2,
       "cho_duyet": false,
-      "dap_an_chu": "Phân trắng như vôi bết hậu môn, tụm đống.",
-      "giai_thich": "Phân trắng như vôi bết hậu môn, tụm đống."
+      "giai_thich": "Phân trắng như vôi bết hậu môn, tụm đống.",
+      "lua_chon": [
+        "Phân trắng như vôi bết hậu môn, tụm đống.",
+        "Phân máu tươi, mào nhợt",
+        "Rướn cổ há mỏ ngáp",
+        "Nghẹo cổ, phân xanh"
+      ],
+      "dap_an": [
+        0
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Nhiệt độ úm tuần đầu theo sheet?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
-      "dap_an_chu": "30–34 °C.",
-      "giai_thich": "30–34 °C."
+      "giai_thich": "30–34 °C.",
+      "lua_chon": [
+        "20–24 °C",
+        "30–34 °C.",
+        "25–28 °C",
+        "38–40 °C"
+      ],
+      "dap_an": [
+        1
+      ]
     },
     {
       "kieu": "tinh-huong",
       "de": "Máng 50 lít nước cho gà mới về, GLUCO K C theo sheet.",
       "slide_lien_quan": 8,
       "cho_duyet": false,
-      "dap_an_chu": "50 g.",
-      "giai_thich": "50 g."
+      "giai_thich": "50 g.",
+      "lua_chon": [
+        "5 g",
+        "25 g",
+        "50 g.",
+        "500 g"
+      ],
+      "dap_an": [
+        2
+      ]
     },
     {
       "kieu": "dung-sai",
@@ -437,6 +469,22 @@
         1
       ],
       "giai_thich": "Sai, có thể do úm lạnh, phải hỏi nhiệt độ trước."
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Sản phẩm nào nhãn ghi \"hen khẹc ghép bạch lỵ\"?",
+      "lua_chon": [
+        "BOGARU",
+        "NUTRIMAX",
+        "FLODOXY",
+        "SUPER BIO-100"
+      ],
+      "dap_an": [
+        2
+      ],
+      "giai_thich": "FLODOXY",
+      "cho_duyet": false,
+      "slide_lien_quan": 10
     }
   ],
   "trinh_bay": 3
