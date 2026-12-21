@@ -1,5 +1,6 @@
 // Điểm vào Cloudflare Worker cho web đào tạo Thú y 5 ngày (daotao.posmegatech.com).
 import { Hono } from 'hono';
+import { layDuLieuBai } from './bai-du-lieu';
 import { damBaoBang, ghiNhatKy, layIp } from './db';
 import {
   batDauHoacTiepTucThi,
@@ -71,6 +72,26 @@ app.use('*', async (c, next) => {
   if (!c.res.headers.has('Cache-Control')) {
     c.header('Cache-Control', 'private, no-store');
   }
+});
+
+for (const path of ['/hoc', '/hoc/', '/hoc/index.html', '/hoc/bai.html']) app.get(path, async (c) => {
+  const phien = await layHocVienTuPhien(c.env, c.req.raw, false);
+  if (!phien) return c.redirect('/dang-nhap', 302);
+  if (c.req.path === '/hoc') return c.redirect('/hoc/', 302);
+  const url = new URL(c.req.url);
+  if (url.pathname === '/hoc/') url.pathname = '/hoc/index.html';
+  const asset = await c.env.ASSETS.fetch(new Request(url, c.req.raw));
+  const headers = new Headers(asset.headers);
+  headers.set('Cache-Control', 'private, no-store');
+  return new Response(asset.body, { status: asset.status, headers });
+});
+
+app.get('/hoc/du-lieu/:tep', async (c) => {
+  const phien = await layHocVienTuPhien(c.env, c.req.raw, false);
+  if (!phien) return c.json({ error: 'Vui lòng đăng nhập để tiếp tục.' }, 401);
+  const tep = c.req.param('tep');
+  const data = tep.endsWith('.json') && layDuLieuBai(tep.slice(0, -5));
+  return data ? c.json(data) : c.json({ error: 'Không tìm thấy bài.' }, 404);
 });
 
 // ======================== SỨC KHOẺ & SHEET ========================

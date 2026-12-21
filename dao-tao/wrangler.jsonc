@@ -5,6 +5,12 @@
   "compatibility_date": "2026-05-15",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "run_worker_first": ["/hoc", "/hoc/", "/hoc/index.html", "/hoc/bai.html", "/hoc/du-lieu/*"]
+  },
   "d1_databases": [
     {
       "binding": "DB",

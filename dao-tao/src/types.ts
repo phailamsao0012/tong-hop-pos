@@ -4,6 +4,7 @@ export type BoPhan = 'sale' | 'cskh';
 export const MA_NV_ADMIN = 'ADMIN';
 
 export interface Env {
+  ASSETS: Fetcher;
   DB: D1Database;
   WEB_TONG_URL?: string;
   DAO_TAO_KEY?: string;

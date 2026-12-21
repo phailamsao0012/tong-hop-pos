@@ -7,10 +7,11 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "dev": "wrangler dev --local --config wrangler.jsonc",
-    "build": "wrangler deploy --dry-run --config wrangler.jsonc --outdir dist",
+    "gom": "node kiem-thu/gom.mjs",
+    "dev": "pnpm gom && wrangler dev --local --config wrangler.jsonc",
+    "build": "pnpm gom && wrangler deploy --dry-run --config wrangler.jsonc --outdir dist",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "pnpm gom && vitest run",
     "db:migrate:local": "wrangler d1 migrations apply DB --local --config wrangler.jsonc"
   },
   "dependencies": {

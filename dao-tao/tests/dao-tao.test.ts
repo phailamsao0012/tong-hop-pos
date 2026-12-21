@@ -122,6 +122,7 @@ function layEnv(ghiDe: Partial<Env> = {}): Env {
   const base = cfEnv as unknown as Env;
   return {
     DB: base.DB,
+    ASSETS: base.ASSETS,
     WEB_TONG_URL: 'https://posmegatech.com',
     DAO_TAO_KEY: KHOA_THU,
     SHEET_KEY: KHOA_SHEET,
