@@ -2,6 +2,7 @@ import { env as cfEnv } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { damBaoBang } from '../src/db';
 import app from '../src/index';
+import sqlBaiHoc from '../migrations/0003_bai_hoc.sql?raw';
 import { kyYeuCau } from '../src/ky';
 import type { GoiSheet } from '../src/noi-dung';
 import type { Env } from '../src/types';
@@ -260,7 +261,10 @@ async function hoanThanh4Ngay(
 beforeEach(async () => {
   const db = (cfEnv as unknown as Env).DB;
   await damBaoBang(db, true);
+  await db.batch(sqlBaiHoc.split(';').map(sql => sql.trim()).filter(Boolean).map(sql => db.prepare(sql)));
   await db.batch([
+    db.prepare('DELETE FROM bai_hoc_lan'),
+    db.prepare('DELETE FROM bai_hoc'),
     db.prepare('DELETE FROM cau_bai_thi'),
     db.prepare('DELETE FROM bai_thi'),
     db.prepare('DELETE FROM on_nhanh'),
@@ -544,7 +548,7 @@ describe('dao-tao worker', () => {
     const bangDapAn = taoBangDapAn(sheet);
     giaLapWebTong();
 
-    const t0 = Date.parse('2026-12-18T08:00:00Z');
+    const t0 = Date.now();
     const cookieAn = await napSheetVaDangNhap(
       env,
       sheet,
@@ -1087,7 +1091,7 @@ describe('dao-tao worker', () => {
     const env = layEnv({ ADMIN_MAT_KHAU: MK_ADMIN_THU });
     const spyFetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Không được gọi web tổng'));
 
-    const t0 = Date.parse('2026-12-18T11:00:00Z');
+    const t0 = Date.now();
     const rDn1 = await dangNhapAdminThu(env, MK_ADMIN_THU, {
       'x-gio-thu': new Date(t0).toISOString(),
     });
@@ -1655,7 +1659,7 @@ describe('dao-tao worker', () => {
     const bangDapAn = taoBangDapAn(sheet);
     giaLapWebTong();
 
-    const t0 = Date.parse('2026-12-18T12:00:00Z');
+    const t0 = Date.now();
     // 1 người 1 phiên cho học viên thường
     const ck1 = await napSheetVaDangNhap(
       env,

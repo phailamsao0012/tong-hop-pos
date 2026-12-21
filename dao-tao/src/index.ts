@@ -1,5 +1,6 @@
 // Điểm vào Cloudflare Worker cho web đào tạo Thú y 5 ngày (daotao.posmegatech.com).
 import { Hono } from 'hono';
+import { apiBai, danhMucHien } from './bai-hoc';
 import { layDuLieuBai } from './bai-du-lieu';
 import { damBaoBang, ghiNhatKy, layIp } from './db';
 import {
@@ -90,7 +91,12 @@ app.get('/hoc/du-lieu/:tep', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, false);
   if (!phien) return c.json({ error: 'Vui lòng đăng nhập để tiếp tục.' }, 401);
   const tep = c.req.param('tep');
-  const data = tep.endsWith('.json') && layDuLieuBai(tep.slice(0, -5));
+  const ten = tep.slice(0, -5);
+  const hien = danhMucHien(c.env);
+  if (tep === 'danh-muc.json') return c.json(hien);
+  const data = tep.endsWith('.json') && (
+    ['lien-ket', 'anh-dai-dien'].includes(ten) || hien.some(bai => bai.ma === ten)
+  ) && layDuLieuBai(ten);
   return data ? c.json(data) : c.json({ error: 'Không tìm thấy bài.' }, 404);
 });
 
@@ -449,6 +455,8 @@ app.post('/api/quan-ly/noi-dung/doi-ban', async (c) => {
   });
   return c.json({ ok: true, ban: banId });
 });
+
+app.route('/', apiBai);
 
 // Bắt mọi đường /api/* không khớp: chưa có phiên thì trả 401 theo B5.
 app.all('/api/*', async (c) => {

@@ -397,6 +397,8 @@ export async function xuLyXoaDuLieuThuQuanTri(
     env.DB.prepare('DELETE FROM bai_thi WHERE ma_nv = ?').bind(MA_NV_ADMIN),
     env.DB.prepare('DELETE FROM on_nhanh WHERE ma_nv = ?').bind(MA_NV_ADMIN),
     env.DB.prepare('DELETE FROM tien_do WHERE ma_nv = ?').bind(MA_NV_ADMIN),
+    env.DB.prepare('DELETE FROM bai_hoc_lan WHERE ma_nv = ?').bind(MA_NV_ADMIN),
+    env.DB.prepare('DELETE FROM bai_hoc WHERE ma_nv = ?').bind(MA_NV_ADMIN),
   ]);
 
   await ghiNhatKy(env.DB, {

@@ -5,6 +5,8 @@ export const MA_NV_ADMIN = 'ADMIN';
 
 export interface Env {
   ASSETS: Fetcher;
+  BAI_AN?: string;
+  BAI_BAT_BUOC?: string;
   DB: D1Database;
   WEB_TONG_URL?: string;
   DAO_TAO_KEY?: string;
@@ -36,6 +38,9 @@ export type MaViecNhatKy =
   | 'bat_dau_thi'
   | 'chon_dap_an'
   | 'nop_bai'
+  | 'bai_bat_dau'
+  | 'bai_nop'
+  | 'bai_qua'
   | 'nhan_sheet'
   | 'tu_choi_sheet'
   | 'quan_ly_xem'
