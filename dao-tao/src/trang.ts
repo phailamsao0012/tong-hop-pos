@@ -1,5 +1,7 @@
 // Dựng sẵn HTML 12 màn ở máy chủ (không React, không CDN ngoài, JS trình duyệt nhỏ gọn viết tay).
 import { CSS_DAO_TAO } from './css';
+import { anhDaiDien, danhMuc } from './bai-du-lieu';
+import type { TienDoBai } from './bai-tien-do';
 import type { CauSaiKetQua, CauThiTraVe, KetQuaBaiThi, TrangThaiNgay } from './hoc-thi';
 import type {
   BangDuLieu,
@@ -363,6 +365,7 @@ export function trangChu(
   dsNgay: TrangThaiNgay[],
   thamKhao: BangDuLieu[],
   coNoiDung: boolean,
+  baiTheoNgay: { tong: number; qua: number }[],
 ): string {
   const soNgayXong = dsNgay.filter((x) => x.xong).length;
   const theNgayHtml = dsNgay
@@ -387,6 +390,7 @@ export function trangChu(
               n.xong ? 'Đã vượt qua bài kiểm tra cuối khoá.' : 'Hoàn thành bài kiểm tra 30 câu để kết thúc khoá học.'
             }</div>`;
 
+      const bai = baiTheoNgay[n.ngay - 1];
       const hanhDong = n.khoa
         ? `<div class="thong-bao tb-xam" style="margin:0;font-size:14px">🔒 Học xong Ngày ${n.ngay - 1} để mở</div>`
         : `<div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -408,6 +412,7 @@ export function trangChu(
           <p style="margin:0;font-size:14px;color:var(--chu-phu)">${esc(info.moTa)}</p>
         </div>
         ${thanh}
+        <p class="dem-bai-ngay">Bài học: đã qua ${bai.qua} trên ${bai.tong}</p>
         ${hanhDong}
       </article>`;
     })
@@ -460,12 +465,53 @@ export function trangChu(
 }
 
 /** Màn 4 & 5: Ngày 1 — Danh sách & Chi tiết sản phẩm (/ngay/1). */
+export function khungBaiHoc(ids: string[], tienDo: Map<string, TienDoBai>): string {
+  const anh = anhDaiDien as Record<string, { tep: string; nguon?: string; giay_phep?: string }>;
+  const cards = ids.map(ma => {
+    const { ten, phut } = danhMuc.find(item => item.ma === ma)!;
+    const td = tienDo.get(ma);
+    const nhan = td?.qua_bai ? 'Đã qua' : td ? 'Đang học' : 'Chưa học';
+    const art = anh[ma];
+    const src = art.tep.startsWith('../3d/') ? art.tep.slice(2) : '/hoc/' + art.tep.slice(2);
+    return `<article class="the-bai-hoc" data-bai="${ma}" data-tim-bai="${esc(ma + ' ' + ten)}">
+      <img src="${esc(src)}" alt="" loading="lazy" decoding="async"
+        ${art.nguon ? `title="${esc(art.nguon + ' · ' + art.giay_phep)}"` : ''} />
+      <div class="than-the-bai">
+        <p class="dem-bai-ngay">${ma} · ${phut} phút</p>
+        <h3>${esc(ten)}</h3>
+        <span class="huy-hieu ${td?.qua_bai ? 'hh-xong' : 'hh-xam'}">${nhan}</span>
+        <a class="nut nut-phu" href="/hoc/bai.html?bai=${ma}">${td ? 'Học tiếp' : 'Học'}</a>
+      </div>
+    </article>`;
+  }).join('');
+  return `<section class="the khung-bai-hoc" aria-labelledby="tieu-de-bai-hoc">
+    <div class="dau-khung-bai"><h2 id="tieu-de-bai-hoc">Bài học</h2>
+      <label>Tìm bài học<input class="o-nhap" id="tim-bai-hoc" type="search" placeholder="Nhập tên hoặc mã bài" /></label>
+    </div>
+    <div class="luoi-bai-hoc">${cards}</div>
+    <p role="status" id="khong-co-bai-hoc" hidden>Không tìm thấy bài học.</p>
+    <script>
+      (() => {
+        const search = document.querySelector('#tim-bai-hoc');
+        const cards = [...document.querySelectorAll('[data-tim-bai]')];
+        const fold = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
+        search.addEventListener('input', () => {
+          const query = fold(search.value);
+          for (const card of cards) card.hidden = !fold(card.dataset.timBai).includes(query);
+          document.querySelector('#khong-co-bai-hoc').hidden = cards.some(card => !card.hidden);
+        });
+      })();
+    </script>
+  </section>`;
+}
+
 export function trangNgay1(
   hocVien: HocVien,
   coQuyenQuanLy: boolean,
   muc: (MucBaiHoc & { daXem: boolean })[],
   trangThai: TrangThaiNgay,
   moSanMucId?: string | null,
+  khungBai = '',
 ): string {
   const dsTheHtml =
     muc.length === 0
@@ -513,6 +559,7 @@ export function trangNgay1(
       <div id="loi-xem" class="thong-bao tb-loi" style="margin-top:12px" hidden></div>
     </section>
 
+    ${khungBai}
     ${dsTheHtml}
     <p id="khong-tim-thay" class="thong-bao tb-xam" style="margin-top:14px" hidden>Không tìm thấy sản phẩm nào khớp từ khoá.</p>
 
@@ -676,6 +723,7 @@ export function trangNgay2(
   coQuyenQuanLy: boolean,
   muc: (MucBaiHoc & { daXem: boolean })[],
   trangThai: TrangThaiNgay,
+  khungBai = '',
 ): string {
   let nhomTruoc = '';
   const danhSachSidebarHtml = muc
@@ -726,6 +774,7 @@ export function trangNgay2(
       </div>
       <div id="loi-luu" class="thong-bao tb-loi" style="margin-top:12px" hidden></div>
     </section>
+    ${khungBai}
     ${noiDungBuocHtml}
   </main>`;
 
@@ -831,6 +880,7 @@ export function trangNgay3(
   coQuyenQuanLy: boolean,
   muc: (MucBaiHoc & { daXem: boolean })[],
   trangThai: TrangThaiNgay,
+  khungBai = '',
 ): string {
   const thanHtml =
     muc.length === 0
@@ -869,6 +919,7 @@ export function trangNgay3(
       </div>
       <div id="loi-ct" class="thong-bao tb-loi" style="margin-top:12px" hidden></div>
     </section>
+    ${khungBai}
     ${thanHtml}
   </main>`;
 
@@ -929,6 +980,7 @@ export function trangNgay4(
   coQuyenQuanLy: boolean,
   muc: (MucBaiHoc & { daXem: boolean })[],
   trangThai: TrangThaiNgay,
+  khungBai = '',
 ): string {
   const thanHtml =
     muc.length === 0
@@ -975,6 +1027,7 @@ export function trangNgay4(
       </div>
       <div id="loi-pk" class="thong-bao tb-loi" style="margin-top:12px" hidden></div>
     </section>
+    ${khungBai}
     ${thanHtml}
   </main>`;
 

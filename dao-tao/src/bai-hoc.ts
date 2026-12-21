@@ -1,36 +1,11 @@
 import { Hono, type Context } from 'hono';
-import { danhMuc, layBai, type BaiHoc, type CauBaiHoc } from './bai-du-lieu';
+import { layBai, type CauBaiHoc } from './bai-du-lieu';
+import { CHUA_CO_BAI_KIEM_TRA, cauChamDiem, coBaiKiemTra, danhMucHien, docTienDo,
+  loTrinhHien, type TienDoBai } from './bai-tien-do';
+import { tinhTrangThai5Ngay } from './hoc-thi';
 import { layIp } from './db';
 import { layHocVienTuPhien } from './phien';
 import { coQuyenQuanLy, gioHienTaiIso, type Env, type HocVien } from './types';
-
-export interface TienDoBai {
-  ma_bai: string;
-  slide: number;
-  da_xem: number[];
-  qua_bai: number;
-  diem_cao: number;
-  so_lan: number;
-  qua_luc: string | null;
-  cap_nhat: string | null;
-}
-
-export const CHUA_CO_BAI_KIEM_TRA = 'Bài này chưa có bài kiểm tra';
-export const cauChamDiem = (bai: BaiHoc) => bai.cau_hoi.filter(q => !q.cho_duyet && !q.on_tap);
-export const coBaiKiemTra = (ma: string) => cauChamDiem(layBai(ma)!).length >= 5;
-
-export function danhMucHien(env: Env) {
-  const an = new Set((env.BAI_AN ?? '').split(',').map(ma => ma.trim().toUpperCase()));
-  return danhMuc.filter(({ ma }) => !an.has(ma));
-}
-
-export async function docTienDo(db: D1Database, maNv: string): Promise<Map<string, TienDoBai>> {
-  const { results } = await db.prepare(`
-    SELECT ma_bai, slide, da_xem, qua_bai, diem_cao, so_lan, qua_luc, cap_nhat
-    FROM bai_hoc WHERE ma_nv = ?
-  `).bind(maNv).all<Omit<TienDoBai, 'da_xem'> & { da_xem: string }>();
-  return new Map(results.map(row => [row.ma_bai, { ...row, da_xem: JSON.parse(row.da_xem) }]));
-}
 
 function tron<T>(list: readonly T[]): T[] {
   const result = [...list];
@@ -109,7 +84,7 @@ async function docBody(c: Context<BaiContext>): Promise<Record<string, unknown> 
   }
 }
 function baiHien(c: Context<BaiContext>, ma: string) {
-  return danhMucHien(c.env).some(item => item.ma === ma) ? layBai(ma) : undefined;
+  return loTrinhHien(c.env, c.get('hocVien')).some(item => item.ma === ma) ? layBai(ma) : undefined;
 }
 function lanCuaToi(c: Context<BaiContext>, id: string) {
   return c.env.DB.prepare(`
@@ -126,17 +101,31 @@ function ketQua(row: LanLam) {
 }
 
 apiBai.get('/api/bai', canDangNhap, async c => {
-  const rows = await docTienDo(c.env.DB, c.get('hocVien').maNv);
-  return c.json({ bai: danhMucHien(c.env).map(({ ma }) => ({
+  const hocVien = c.get('hocVien');
+  const [rows, tt] = await Promise.all([
+    docTienDo(c.env.DB, hocVien.maNv),
+    hocVien.laAdmin ? [] : tinhTrangThai5Ngay(c.env, hocVien),
+  ]);
+  return c.json({ bai: loTrinhHien(c.env, hocVien).map(({ ma, ngay }) => ({
+    khoa: tt[ngay - 1]?.khoa ?? false,
     ...(rows.get(ma) ?? { ma_bai: ma, slide: 0, da_xem: [], qua_bai: 0, diem_cao: 0, so_lan: 0, qua_luc: null, cap_nhat: null }),
     co_kiem_tra: coBaiKiemTra(ma),
   })) });
 });
 
+export async function ngayBaiDangKhoa(env: Env, hocVien: HocVien, ma: string) {
+  const ngay = loTrinhHien(env, hocVien).find(bai => bai.ma === ma)?.ngay;
+  if (!ngay || ngay === 1 || hocVien.laAdmin || env.MO_KHOA_THEO_NGAY === '0') return undefined;
+  const trangThai = await tinhTrangThai5Ngay(env, hocVien);
+  return trangThai[ngay - 1]?.khoa ? ngay : undefined;
+}
+
 apiBai.post('/api/bai/:ma/tien-do', canDangNhap, async c => {
   const ma = c.req.param('ma')!;
   const bai = baiHien(c, ma);
   if (!bai) return c.json({ error: 'Không tìm thấy bài.' }, 404);
+  const khoa = await ngayBaiDangKhoa(c.env, c.get('hocVien'), ma);
+  if (khoa) return c.json({ error: `Học xong Ngày ${khoa - 1} để mở.` }, 403);
   const data = await docBody(c);
   const valid = (item: unknown): item is number =>
     typeof item === 'number' && Number.isInteger(item) && item >= 0 && item < bai.slide.length;
@@ -157,6 +146,8 @@ apiBai.post('/api/bai/:ma/bat-dau', canDangNhap, async c => {
   const ma = c.req.param('ma')!;
   const bai = baiHien(c, ma);
   if (!bai) return c.json({ error: 'Không tìm thấy bài.' }, 404);
+  const khoa = await ngayBaiDangKhoa(c.env, c.get('hocVien'), ma);
+  if (khoa) return c.json({ error: `Học xong Ngày ${khoa - 1} để mở.` }, 403);
   const data = await docBody(c);
   const on_tap = data?.on_tap === true;
   const scored = cauChamDiem(bai);

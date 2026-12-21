@@ -742,4 +742,18 @@ img {
     padding: 10px 12px;
   }
 }
+
+.khung-bai-hoc { margin: 16px 0; }
+.dau-khung-bai { display:flex; justify-content:space-between; gap:18px; align-items:end; margin-bottom:15px; }
+.dau-khung-bai h2 { margin:0; }
+.dau-khung-bai label { font-size:13px; font-weight:600; width:min(280px, 55%); }
+.dau-khung-bai input { margin-top:4px; }
+.luoi-bai-hoc { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%, 205px),1fr)); gap:12px; }
+.the-bai-hoc { border:1px solid var(--vien, #dce5e0); border-radius:12px; overflow:hidden; background:#fff; }
+.the-bai-hoc[hidden] { display:none; }
+.the-bai-hoc img { display:block; width:100%; height:116px; object-fit:contain; background:#edf4ef; }
+.than-the-bai { padding:10px 12px; display:flex; align-items:start; flex-wrap:wrap; gap:7px; }
+.than-the-bai h3 { width:100%; font-size:15px; margin:0; min-height:2.75em; }
+.than-the-bai .nut { margin-left:auto; min-height:32px; padding:3px 9px; }
+.dem-bai-ngay { width:100%; font-size:13px; color:var(--chu-phu); margin:0; }
 `;

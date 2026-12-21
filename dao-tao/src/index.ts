@@ -1,6 +1,7 @@
 // Điểm vào Cloudflare Worker cho web đào tạo Thú y 5 ngày (daotao.posmegatech.com).
 import { Hono } from 'hono';
-import { apiBai, danhMucHien } from './bai-hoc';
+import { apiBai, ngayBaiDangKhoa } from './bai-hoc';
+import { danhMucHien, docTienDo, loTrinhHien, tomTatNgay } from './bai-tien-do';
 import { layDuLieuBai } from './bai-du-lieu';
 import { damBaoBang, ghiNhatKy, layIp } from './db';
 import {
@@ -40,6 +41,7 @@ import {
   xuatCsvHocVien,
 } from './quan-ly';
 import {
+  khungBaiHoc,
   trangChu,
   trangDangNhap,
   trangDangThi,
@@ -80,6 +82,10 @@ for (const path of ['/hoc', '/hoc/', '/hoc/index.html', '/hoc/bai.html']) app.ge
   if (!phien) return c.redirect('/dang-nhap', 302);
   if (c.req.path === '/hoc') return c.redirect('/hoc/', 302);
   const url = new URL(c.req.url);
+  const khoa = url.pathname === '/hoc/bai.html'
+    ? await ngayBaiDangKhoa(c.env, phien.hocVien, c.req.query('bai') || 'N1') : undefined;
+  if (khoa) return c.html(trangThongBaoLoi(`Ngày ${khoa} đang khoá`, `Học xong Ngày ${khoa - 1} để mở.`,
+    phien.hocVien, coQuyenQuanLy(c.env, phien.hocVien)), 403);
   if (url.pathname === '/hoc/') url.pathname = '/hoc/index.html';
   const asset = await c.env.ASSETS.fetch(new Request(url, c.req.raw));
   const headers = new Headers(asset.headers);
@@ -92,11 +98,13 @@ app.get('/hoc/du-lieu/:tep', async (c) => {
   if (!phien) return c.json({ error: 'Vui lòng đăng nhập để tiếp tục.' }, 401);
   const tep = c.req.param('tep');
   const ten = tep.slice(0, -5);
-  const hien = danhMucHien(c.env);
+  const hien = danhMucHien(c.env, phien.hocVien);
   if (tep === 'danh-muc.json') return c.json(hien);
   const data = tep.endsWith('.json') && (
     ['lien-ket', 'anh-dai-dien'].includes(ten) || hien.some(bai => bai.ma === ten)
   ) && layDuLieuBai(ten);
+  const khoa = hien.some(bai => bai.ma === ten) ? await ngayBaiDangKhoa(c.env, phien.hocVien, ten) : undefined;
+  if (khoa) return c.json({ error: `Học xong Ngày ${khoa - 1} để mở.` }, 403);
   return data ? c.json(data) : c.json({ error: 'Không tìm thấy bài.' }, 404);
 });
 
@@ -471,7 +479,9 @@ app.get('/', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, true);
   if (!phien) return c.redirect('/dang-nhap', 302);
   const ban = await layBanDangDung(c.env.DB);
-  const dsNgay = await tinhTrangThai5Ngay(c.env, phien.hocVien, ban);
+  const [dsNgay, tienDoBai] = await Promise.all([
+    tinhTrangThai5Ngay(c.env, phien.hocVien, ban), docTienDo(c.env.DB, phien.hocVien.maNv),
+  ]);
   const thamKhao = ban ? docTaiLieuThamKhao(c.env, ban.goi) : [];
   return c.html(
     trangChu(
@@ -480,6 +490,7 @@ app.get('/', async (c) => {
       dsNgay,
       thamKhao,
       Boolean(ban),
+      dsNgay.map(x => tomTatNgay(c.env, phien.hocVien, tienDoBai, x.ngay)),
     ),
   );
 });
@@ -515,16 +526,19 @@ app.get('/ngay/:n', async (c) => {
   if (kq.status !== 200) {
     return c.html(trangThongBaoLoi('Không tìm thấy trang', kq.body.error, phien.hocVien, ql), 404);
   }
+  const bai = loTrinhHien(c.env, phien.hocVien).filter(item => item.ngay === ngay);
+  const khungBai = bai.length ? khungBaiHoc(bai.map(item => item.ma),
+    await docTienDo(c.env.DB, phien.hocVien.maNv)) : '';
   if (ngay === 1) {
-    return c.html(trangNgay1(phien.hocVien, ql, kq.body.muc, kq.body.trangThai, c.req.query('muc')));
+    return c.html(trangNgay1(phien.hocVien, ql, kq.body.muc, kq.body.trangThai, c.req.query('muc'), khungBai));
   }
   if (ngay === 2) {
-    return c.html(trangNgay2(phien.hocVien, ql, kq.body.muc, kq.body.trangThai));
+    return c.html(trangNgay2(phien.hocVien, ql, kq.body.muc, kq.body.trangThai, khungBai));
   }
   if (ngay === 3) {
-    return c.html(trangNgay3(phien.hocVien, ql, kq.body.muc, kq.body.trangThai));
+    return c.html(trangNgay3(phien.hocVien, ql, kq.body.muc, kq.body.trangThai, khungBai));
   }
-  return c.html(trangNgay4(phien.hocVien, ql, kq.body.muc, kq.body.trangThai));
+  return c.html(trangNgay4(phien.hocVien, ql, kq.body.muc, kq.body.trangThai, khungBai));
 });
 
 app.get('/ngay/:n/on-tap', async (c) => {

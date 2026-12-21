@@ -1,5 +1,6 @@
 // Lộ trình học 5 ngày, ôn nhanh 5 câu (≥ 3/5), tạo đề và chấm bài thi tự động ở máy chủ (mục 5.5, 5.6, 5.8).
 import { randomBytes } from 'node:crypto';
+import { docTienDo, tomTatNgay } from './bai-tien-do';
 import { ghiNhatKy, layIp } from './db';
 import { ngauNhienHex } from './ky';
 import {
@@ -131,6 +132,7 @@ export async function tinhTrangThai5Ngay(
   const daDatThi =
     Number(((datThiRes.results[0] as { da_dat?: number | null } | undefined)?.da_dat) ?? 0) === 1;
 
+  const bai = env.BAI_BAT_BUOC === '1' && !hocVien.laAdmin ? await docTienDo(env.DB, hocVien.maNv) : null;
   const ds: TrangThaiNgay[] = [];
   for (let n = 1; n <= 4; n++) {
     const mucList = ban ? docMucTheoNgay(ban.goi, n, hocVien.boPhan) : [];
@@ -143,7 +145,7 @@ export async function tinhTrangThai5Ngay(
     const onTapDat = Boolean(on && on.maxTong > 0 && on.maxDung >= nguongOnTap);
 
     const xemHet = Boolean(ban) && (tongMuc > 0 ? soDaXem >= tongMuc : true);
-    const xong = xemHet && onTapDat;
+    const xong = xemHet && onTapDat && (!bai || tomTatNgay(env, hocVien, bai, n).duBatBuoc);
     const phanTram =
       tongMuc > 0
         ? Math.round((soDaXem / tongMuc) * 100)
