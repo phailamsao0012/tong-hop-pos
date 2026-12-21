@@ -113,12 +113,13 @@ try {
     const response = await fetch('./du-lieu/' + name + '.json');
     if (!response.ok) throw new Error('Không tải được ' + name);
     return response.json();
-  }));
+  }).concat(kho.nap()));
   const [list, edges, images] = responses;
   cards.replaceChildren(courseList(list, images));
-  const passed = list.filter(bai => kho.doc(bai.ma).qua_bai === true).length;
-  progress.replaceChildren(node('strong', {}, passed + '/' + list.length),
-    node('span', {}, ' bài đã qua'), node('progress', { max: list.length, value: passed, 'aria-label': 'Số bài đã qua' }));
+  const counted = kho.web ? list.filter(bai => kho.doc(bai.ma).co_kiem_tra) : list;
+  const passed = counted.filter(bai => kho.doc(bai.ma).qua_bai === true).length;
+  progress.replaceChildren(node('strong', {}, passed + '/' + counted.length),
+    node('span', {}, ' bài đã qua'), node('progress', { max: counted.length || 1, value: passed, 'aria-label': 'Số bài đã qua' }));
   map.replaceChildren(relationships(list, edges));
 } catch {
   cards.replaceChildren(node('p', { role: 'status' }, 'Không tải được danh sách bài. Tải lại trang để thử lại.'));

@@ -153,7 +153,7 @@ try {
     main.replaceChildren(node('h1', {}, 'Bài này chưa có trong khoá học'),
       node('a', { href: './index.html' }, 'Về khoá học'));
   } else {
-    const response = await fetch('./du-lieu/' + ma + '.json');
+    const [response] = await Promise.all([fetch('./du-lieu/' + ma + '.json'), kho.nap()]);
     if (!response.ok) throw new Error('Không tải được dữ liệu bài học.');
     const bai = await response.json();
     if (bai.ma !== ma) throw new Error('Dữ liệu sai mã bài.');

@@ -12,13 +12,95 @@ export function node(tag, attributes = {}, ...children) {
 export const loaiBai = { nen: 'Nền tảng', benh: 'Bệnh trên lợn', ga: 'Bệnh trên gà', khong: 'Vấn đề không do mầm bệnh', 'san-pham': 'Sản phẩm' };
 export const nhanDuyet = () => node('span', { class: 'review' }, 'Chờ duyệt chuyên môn');
 export const baiUrl = ma => new URL('./bai.html?bai=' + encodeURIComponent(ma), document.baseURI);
+const web = location.pathname.startsWith('/hoc/');
+const tienDo = new Map();
+let pending;
+let saving;
+let timer;
+let last = -Infinity;
+let notice;
+
+export async function goiMayChu(path, data, keepalive = false) {
+  const response = await fetch(path, data === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data), keepalive,
+  });
+  const result = await response.json();
+  if (response.ok) return result;
+  if (response.status === 409 && result.ma === 'da_chon') return result.ket_qua;
+  throw new Error(result.error ?? 'Không tải được dữ liệu.');
+}
+
+function baoLoi() {
+  if (notice) return;
+  notice = node('button', {
+    type: 'button', class: 'button secondary', 'aria-live': 'polite',
+    onclick() { gui(true); },
+  }, 'Chưa lưu được, bấm để thử lại');
+  document.querySelector('.lesson-bar')?.after(notice);
+}
+
+function doiGhi() {
+  clearTimeout(timer);
+  timer = setTimeout(gui, Math.max(0, last + 5000 - performance.now()));
+}
+
+async function gui(force = false, keepalive = false) {
+  if (!pending || saving) return;
+  clearTimeout(timer);
+  if (!force && performance.now() - last < 5000) { doiGhi(); return; }
+  const task = pending;
+  pending = undefined;
+  saving = task;
+  last = performance.now();
+  try {
+    await goiMayChu('/api/bai/' + encodeURIComponent(task.ma) + '/tien-do', task.tienDo, keepalive);
+    notice?.remove();
+    notice = undefined;
+  } catch {
+    pending ??= task;
+    baoLoi();
+    return;
+  } finally {
+    saving = undefined;
+  }
+  if (pending) doiGhi();
+}
+
+if (web) {
+  addEventListener('online', () => gui());
+  addEventListener('pagehide', () => {
+    if (!saving) gui(true, true);
+    else if (pending) {
+      const task = pending;
+      goiMayChu('/api/bai/' + encodeURIComponent(task.ma) + '/tien-do', task.tienDo, true).catch(() => {});
+    }
+  });
+}
+
 export const kho = {
+  web,
+  async nap() {
+    if (!web) return;
+    const { bai } = await goiMayChu('/api/bai');
+    for (const row of bai) tienDo.set(row.ma_bai, { ...row, qua_bai: Boolean(row.qua_bai) });
+  },
   doc(ma) {
+    if (web) return tienDo.get(ma) ?? {};
     try { return JSON.parse(localStorage.getItem('megatech-bai:' + ma)) ?? {}; }
     catch { return {}; }
   },
   ghi(ma, giaTri) {
-    try { localStorage.setItem('megatech-bai:' + ma, JSON.stringify({ ...kho.doc(ma), ...giaTri })); }
+    const merged = { ...kho.doc(ma), ...giaTri };
+    if (web) {
+      const before = kho.doc(ma);
+      tienDo.set(ma, merged);
+      if (before.slide === merged.slide && before.da_xem?.length === merged.da_xem?.length) return;
+      pending = { ma, tienDo: { slide: merged.slide, da_xem: merged.da_xem } };
+      if (!notice) doiGhi();
+      return;
+    }
+    try { localStorage.setItem('megatech-bai:' + ma, JSON.stringify(merged)); }
     catch { /* Slide and quiz still work with storage disabled. */ }
   },
 };
