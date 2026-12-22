@@ -17,7 +17,7 @@ export function PendingScreen({ name, email }: { name: string; email: string }) 
     <main className="den-page">
       <section className="den-card" aria-labelledby="cho-duyet-title">
         <div className="den-head">
-          <span className="mx-auto mb-3 grid size-14 place-items-center rounded-full bg-[rgb(125_190_52/.16)] text-[#7dbe34]"><Clock3 size={28} aria-hidden="true" /></span>
+          <span className="mx-auto mb-3 grid size-14 place-items-center rounded-full bg-[rgb(125_190_52/.16)] text-[#186932]"><Clock3 size={28} aria-hidden="true" /></span>
           <h1 id="cho-duyet-title" className="den-title" style={{ fontSize: 26 }}>Chờ duyệt</h1>
           <p className="den-sub">Tài khoản đang chờ chủ hệ thống duyệt.</p>
         </div>
