@@ -1,0 +1,388 @@
+{
+  "ma": "CG01",
+  "ten": "CSKH: báo giá cho khách cũ",
+  "loai": "goi-dien",
+  "nhom_mau": "goi-dien",
+  "phut": 8,
+  "nguon_bai": "slide/kiem/goi_dien_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Mở đúng bảng giá",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Ba trang giá của CSKH",
+          "cot": [
+            "Khách nuôi",
+            "Mở trang"
+          ],
+          "dong": [
+            [
+              "Lợn",
+              "Giá cho khách nuôi lợn"
+            ],
+            [
+              "Gà, vịt, ngan",
+              "Giá cho khách nuôi gà"
+            ],
+            [
+              "Lợn nái đang xử lý Mycos",
+              "Chương trình Mycos"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Đừng báo giá theo trí nhớ",
+          "dong": [
+            "Ba trang này đọc thẳng từ sheet của công ty. Sheet đổi giá thì trang đổi theo.",
+            "Khách hỏi giá, bạn nói: \"Anh chờ em nửa phút, em xem đúng mức cho đàn nhà mình ạ.\""
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab GIÁ CSKH LỢN, GIÁ CSKH GÀ, CSKH MYCOS]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Hỏi trước khi báo giá",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Ba câu",
+          "cot": [
+            "Hỏi",
+            "Để làm gì"
+          ],
+          "dong": [
+            [
+              "Đàn giờ còn bao nhiêu con, mấy cân?",
+              "Tính số hộp cần cho một đợt"
+            ],
+            [
+              "Thuốc lần trước còn không?",
+              "Không bán dư, khách tin mình"
+            ],
+            [
+              "Mình định dùng mấy tháng?",
+              "Chọn mức mua vừa đủ dùng"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Đọc giá cho khách",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thứ tự đọc",
+          "cot": [
+            "Đọc",
+            "Ví dụ"
+          ],
+          "dong": [
+            [
+              "Mức mua",
+              "\"Mình lấy 3 hộp thì vừa đủ cho đàn trong hai tháng ạ.\""
+            ],
+            [
+              "Phần được tặng",
+              "Đọc đúng tên và số lượng trong bảng"
+            ],
+            [
+              "Tổng tiền",
+              "Đọc cả số tiền, rồi nói lại một lần cho khách ghi"
+            ],
+            [
+              "Hỏi việc tiếp theo",
+              "\"Em gửi về địa chỉ lần trước nhé anh?\""
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Chỉ đưa hai mức",
+          "dong": [
+            "Đưa mức vừa đủ dùng và mức lớn hơn một bậc. Đọc cả bảng thì khách không nhớ gì."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "den-do",
+      "tieu_de": "Không được làm",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Không được làm",
+          "dong": [
+            "Tự giảm giá hoặc tự thêm hàng tặng ngoài bảng.",
+            "Báo giá của khách nuôi lợn cho khách nuôi gà.",
+            "Gửi ảnh chụp bảng giá nội bộ cho khách.",
+            "Đọc giá in trong lời thoại cũ. Chỉ tin trang giá."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gọi thử",
+      "khoi": [
+        {
+          "kieu": "luyen-goi",
+          "tieu_de": "Gọi thử",
+          "khach": "Anh Tuấn",
+          "boi_canh": "Khách cũ nuôi lợn, lần trước mua 1 hộp",
+          "buoc": [
+            {
+              "khach": "Hộp hôm trước bao nhiêu em nhỉ? Anh lấy thêm.",
+              "chon": [
+                {
+                  "loi": "Dạ anh chờ em nửa phút, em xem bảng giá. Đàn giờ còn bao nhiêu con ạ?",
+                  "dung": true,
+                  "vi_sao": "Mở bảng giá và hỏi đàn, không đoán."
+                },
+                {
+                  "loi": "Dạ hình như vẫn như lần trước thôi anh ạ, để em lên đơn rồi có gì em báo lại sau nhé.",
+                  "vi_sao": "Hình như là đoán. Báo sai rất khó sửa."
+                },
+                {
+                  "loi": "Dạ khách quen mà, anh lấy bao nhiêu thì em cũng để giá tốt nhất cho mình ạ.",
+                  "vi_sao": "Nghe như tự quyết giá được."
+                }
+              ]
+            },
+            {
+              "khach": "Ba chục con, tầm bốn chục cân.",
+              "chon": [
+                {
+                  "loi": "Dạ em tính số hộp cho một đợt, rồi đưa anh hai mức: vừa đủ, và lớn hơn một bậc ạ.",
+                  "dung": true,
+                  "vi_sao": "Tính theo đàn, đưa hai lựa chọn."
+                },
+                {
+                  "loi": "Dạ vậy anh lấy hẳn 10 hộp cho rẻ, dùng không hết thì để đó, trước sau gì cũng cần ạ.",
+                  "vi_sao": "Bán dư, khách để hỏng thì lần sau không mua."
+                },
+                {
+                  "loi": "Dạ bên em có nhiều mức lắm, để em đọc hết bảng giá anh nghe rồi anh tự chọn nhé.",
+                  "vi_sao": "Đọc cả bảng khách không nhớ gì."
+                }
+              ]
+            },
+            {
+              "khach": "Bên khác họ tặng thêm hai gói cơ.",
+              "chon": [
+                {
+                  "loi": "Dạ chương trình bên em chỉ có vậy ạ. Bên đó tặng gì anh kể em, em báo lại quản lý.",
+                  "dung": true,
+                  "vi_sao": "Không tự thêm, nhưng vẫn ghi nhận."
+                },
+                {
+                  "loi": "Dạ vậy em cũng tặng thêm hai gói cho anh, anh đừng sang bên kia nữa nhé ạ.",
+                  "vi_sao": "Không được tự thêm ngoài bảng."
+                },
+                {
+                  "loi": "Dạ bên đó chắc hàng kém, ế quá nên mới phải tặng nhiều thế anh ạ, dùng là biết ngay.",
+                  "vi_sao": "Không chê nơi khác."
+                }
+              ]
+            },
+            {
+              "khach": "Ừ thôi lấy mức vừa đủ.",
+              "chon": [
+                {
+                  "loi": "Dạ em đọc lại đơn cho mình nghe nhé. Em gửi về địa chỉ lần trước đúng không anh?",
+                  "dung": true,
+                  "vi_sao": "Nhắc lại đơn rồi hỏi địa chỉ, ít bị hoàn."
+                },
+                {
+                  "loi": "Dạ anh lấy mức lớn hơn đi, thêm có một ít mà lợi hơn hẳn, bỏ qua thì tiếc lắm ạ.",
+                  "vi_sao": "Khách đã quyết, đừng kéo lại."
+                },
+                {
+                  "loi": "Dạ vâng em cảm ơn anh nhiều, em lên đơn luôn rồi mai có người giao tới ạ.",
+                  "vi_sao": "Chưa nhắc đơn, chưa hỏi địa chỉ."
+                }
+              ]
+            }
+          ],
+          "ket": "Lên đơn xong ghi vào Pancake: đàn còn bao nhiêu con, khi nào hết thuốc để gọi lại.",
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 7
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 8
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách cũ hỏi giá qua điện thoại. Làm gì trước?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Trang giá đọc thẳng từ sheet nên luôn đúng.",
+      "lua_chon": [
+        "Đọc giá lần trước khách mua",
+        "Hỏi khách muốn trả khoảng bao nhiêu",
+        "Xem giá trong lời thoại mẫu",
+        "Mở trang giá đúng loại vật nuôi"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Nên đưa cho khách mấy mức giá?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Mức vừa đủ dùng và mức lớn hơn một bậc.",
+      "lua_chon": [
+        "Một mức",
+        "Cả bảng",
+        "Hai mức",
+        "Năm mức"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vì sao hỏi thuốc lần trước còn không?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Bán vừa đủ thì khách tin và mua lại.",
+      "lua_chon": [
+        "Để biết khách có dùng thật không",
+        "Để không bán dư cho khách",
+        "Để xin khách ảnh hộp thuốc",
+        "Để bớt tiền cho khách"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách xin tặng thêm ngoài bảng. Trả lời thế nào?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Không ai tự thêm ngoài bảng.",
+      "lua_chon": [
+        "Đọc đúng chương trình, báo lại quản lý",
+        "Tặng thêm một gói nhỏ cho khách vui rồi báo sau",
+        "Bảo khách sang bên kia mà mua",
+        "Hứa lần sau sẽ tặng bù cho khách"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Gửi ảnh chụp bảng giá nội bộ cho khách tự xem cũng được.",
+      "slide_lien_quan": 4,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Bảng giá chỉ dùng nội bộ. Đọc cho khách đúng phần của họ.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách chọn xong mức mua. Làm gì tiếp?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Nhắc lại một lượt thì ít sai, ít bị hoàn.",
+      "lua_chon": [
+        "Mời khách lấy mức cao hơn",
+        "Cảm ơn khách rồi cúp máy",
+        "Nhắc lại đơn, hỏi địa chỉ nhận",
+        "Hẹn mai gọi lại để chốt"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép khách với trang giá.",
+      "slide_lien_quan": 1,
+      "cap": [
+        [
+          "Nuôi lợn thịt",
+          "Giá cho khách nuôi lợn"
+        ],
+        [
+          "Nuôi gà thả vườn",
+          "Giá cho khách nuôi gà"
+        ],
+        [
+          "Nái đang xử lý Mycos",
+          "Chương trình Mycos"
+        ]
+      ],
+      "giai_thich": "Mỗi loại khách một trang giá.",
+      "cho_duyet": false
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const publicDir = resolve(root, 'public');
 const media = /\.(png|jpe?g|webp|svg|gif|avif|glb)$/i;
-const staticFile = /\.(html|js|css|wasm|txt)$/i;
+const staticFile = /\.(html|js|css|wasm|txt|woff2)$/i;
 
 await rm(publicDir, { recursive: true, force: true });
 await mkdir(resolve(publicDir, 'hoc'), { recursive: true });
@@ -13,9 +13,7 @@ async function copy(source, destination) {
   await mkdir(dirname(destination), { recursive: true });
   await cp(source, destination);
 }
-for (const file of ['index.html', 'bai.html']) {
-  await copy(resolve(root, 'slide', file), resolve(publicDir, 'hoc', file));
-}
+await copy(resolve(root, 'slide/bai.html'), resolve(publicDir, 'hoc/bai.html'));
 for (const dir of ['khung', 'hinh', 'anh-that']) {
   const source = resolve(root, 'slide', dir);
   for (const file of await readdir(source, { recursive: true })) {

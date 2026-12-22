@@ -3,7 +3,8 @@ import { docTienDo, tomTatNgay } from './bai-tien-do';
 import { ghiNhatKy, layIp } from './db';
 import { ngauNhienHex } from './ky';
 import { chonCau, chonDeThi, chuDeCuaNgay, layNganHang, ngayChuaCoNoiDung, tronMang } from './ngan-hang-cau';
-import { docMucTheoNgay, layBanDangDung, type BanNoiDung, type MucBaiHoc } from './noi-dung';
+import { layBanDangDung, type BanNoiDung, type MucBaiHoc } from './noi-dung';
+import { docMucTheoNgay, dsTaiLieu } from './tai-lieu';
 import {
   coQuyenQuanLy,
   dinhDangGioVn,
@@ -25,6 +26,8 @@ export interface TrangThaiNgay {
   diemOnTapCaoNhat: number | null;
   /** Ngày đang soạn, chưa có gì để học: coi là xong khi ngày trước đã xong. */
   chuaCoNoiDung?: boolean;
+  /** Mã các mục tài liệu đã đọc trong ngày. */
+  daXem: ReadonlySet<string>;
 }
 
 export interface CauOnTapLuu {
@@ -104,7 +107,7 @@ export async function tinhTrangThai5Ngay(
   const kho = ban ? layNganHang(env, ban.goi, hocVien.boPhan) : [];
   const ds: TrangThaiNgay[] = [];
   for (let n = 1; n <= 4; n++) {
-    const mucList = ban ? docMucTheoNgay(ban.goi, n, hocVien.boPhan) : [];
+    const mucList = ban ? docMucTheoNgay(env, ban.goi, n, hocVien.boPhan) : [];
     const daXem = daXemTheoNgay.get(n) ?? new Set<string>();
     const soDaXem = mucList.filter((m) => daXem.has(m.id)).length;
     const tongMuc = mucList.length;
@@ -141,6 +144,7 @@ export async function tinhTrangThai5Ngay(
       soDaXem,
       tongMuc,
       diemOnTapCaoNhat: on ? on.maxDung : null,
+      daXem,
       ...(chuaCoNoiDung ? { chuaCoNoiDung } : {}),
     });
   }
@@ -154,6 +158,7 @@ export async function tinhTrangThai5Ngay(
     soDaXem: daDatThi ? 1 : 0,
     tongMuc: 1,
     diemOnTapCaoNhat: null,
+    daXem: new Set(),
   });
 
   return ds;
@@ -178,19 +183,12 @@ export async function layNoiDungNgay(
     return { status: 403, body: { error: `Học xong Ngày ${ngay - 1} để mở.` } };
   }
 
-  const mucGoc = ban ? docMucTheoNgay(ban.goi, ngay, hocVien.boPhan) : [];
-  const xemRes = await env.DB.prepare(
-    'SELECT muc FROM tien_do WHERE ma_nv = ? AND ngay = ?',
-  )
-    .bind(hocVien.maNv, ngay)
-    .all<{ muc: string }>();
-  const daXemSet = new Set(xemRes.results.map((r) => r.muc));
-
+  const mucGoc = ban ? docMucTheoNgay(env, ban.goi, ngay, hocVien.boPhan) : [];
   return {
     status: 200,
     body: {
       ngay,
-      muc: mucGoc.map((m) => ({ ...m, daXem: daXemSet.has(m.id) })),
+      muc: mucGoc.map((m) => ({ ...m, daXem: cuaNgay.daXem.has(m.id) })),
       trangThai: cuaNgay,
     },
   };
@@ -211,34 +209,54 @@ export async function danhDauXemMuc(
   if (!idSach) {
     return { status: 400, body: { error: 'Thiếu mã mục bài học.' } };
   }
-
   const ban = await layBanDangDung(env.DB);
+  return ghiDaXem(env, req, hocVien, ban, ngay, ban ? docMucTheoNgay(env, ban.goi, ngay, hocVien.boPhan) : [], [idSach]);
+}
+
+/** POST /api/tai-lieu/:slug/xong ({ muc? }): đọc xong cả tài liệu, hoặc một mục của tài liệu. */
+export async function danhDauDocTaiLieu(
+  env: Env,
+  req: Request,
+  hocVien: HocVien,
+  slug: string,
+  mucId?: string,
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const ban = await layBanDangDung(env.DB);
+  const tl = ban && dsTaiLieu(env, ban.goi, hocVien.boPhan).find((t) => t.slug === slug);
+  if (!tl) return { status: 404, body: { error: 'Không tìm thấy tài liệu.' } };
+  return ghiDaXem(env, req, hocVien, ban, tl.ngay, tl.muc, mucId ? [mucId] : tl.muc.map((m) => m.id));
+}
+
+async function ghiDaXem(
+  env: Env,
+  req: Request,
+  hocVien: HocVien,
+  ban: BanNoiDung | null,
+  ngay: number,
+  dsMuc: MucBaiHoc[],
+  ids: string[],
+): Promise<{ status: number; body: Record<string, unknown> }> {
   const ttTruoc = await tinhTrangThai5Ngay(env, hocVien, ban);
   if (ttTruoc[ngay - 1].khoa) {
     return { status: 403, body: { error: `Học xong Ngày ${ngay - 1} để mở.` } };
   }
-
-  const dsMuc = ban ? docMucTheoNgay(ban.goi, ngay, hocVien.boPhan) : [];
-  if (!dsMuc.some((m) => m.id === idSach)) {
+  if (!ids.every((id) => dsMuc.some((m) => m.id === id))) {
     return { status: 400, body: { error: 'Mục bài học không tồn tại.' } };
   }
 
   const luc = new Date(gioHienTaiMs(env, req)).toISOString();
   const ip = layIp(req);
-
-  await env.DB.prepare(
+  await env.DB.batch(ids.map((id) => env.DB.prepare(
     `INSERT INTO tien_do (ma_nv, ngay, muc, xem_luc)
      VALUES (?, ?, ?, ?)
      ON CONFLICT(ma_nv, ngay, muc) DO UPDATE SET xem_luc = excluded.xem_luc`,
-  )
-    .bind(hocVien.maNv, ngay, idSach, luc)
-    .run();
+  ).bind(hocVien.maNv, ngay, id, luc)));
 
   await ghiNhatKy(env.DB, {
     luc,
     maNv: hocVien.maNv,
     viec: 'xem_muc',
-    chiTiet: { ngay, muc: idSach },
+    chiTiet: { ngay, muc: ids.join(',') },
     ip,
   });
 

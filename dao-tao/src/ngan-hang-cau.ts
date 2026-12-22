@@ -3,12 +3,12 @@ import { randomBytes } from 'node:crypto';
 import { layBai, type CauBaiHoc } from './bai-du-lieu';
 import { cauChamDiem, loTrinhHien } from './bai-tien-do';
 import {
-  docMucTheoNgay,
   docNganHangCauHoi,
   type BanNoiDung,
   type CauHoiNganHang,
   type GoiSheet,
 } from './noi-dung';
+import { docMucTheoNgay } from './tai-lieu';
 import type { BoPhan, ChuDeCauHoi, Env } from './types';
 
 /** Đủ một lượt ôn nhanh thì chỉ dùng câu của sheet. */
@@ -153,7 +153,7 @@ export function ngayChuaCoNoiDung(
   kho: readonly CauTrongKho[],
 ): boolean {
   return Boolean(ban) &&
-    docMucTheoNgay(ban!.goi, ngay, boPhan).length === 0 &&
+    docMucTheoNgay(env, ban!.goi, ngay, boPhan).length === 0 &&
     !loTrinhHien(env, { boPhan }).some(bai => bai.ngay === ngay) &&
     !kho.some(c => c.chuDe === chuDeCuaNgay(ngay));
 }

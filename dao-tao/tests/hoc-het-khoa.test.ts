@@ -5,7 +5,7 @@ import { layBai, danhMuc } from '../src/bai-du-lieu';
 import { cauChamDiem } from '../src/bai-tien-do';
 import { damBaoBang } from '../src/db';
 import app from '../src/index';
-import { anhSanPham, maBaiSanPham } from '../src/anh-san-pham';
+import { maBaiSanPham } from '../src/anh-san-pham';
 import { chonCau, chonDeThi, layNganHang } from '../src/ngan-hang-cau';
 import type { GoiSheet } from '../src/noi-dung';
 import { docTiLeCau, type Env } from '../src/types';
@@ -264,16 +264,13 @@ describe('câu hỏi không lộ đáp án (D11)', () => {
 });
 
 describe('ảnh sản phẩm Ngày 1 (D13)', () => {
-  it('thay đường dẫn Google bằng ảnh studio, không khớp thì bỏ ảnh', async () => {
+  it('ảnh lấy theo tên sản phẩm, không dùng đường dẫn Google trong sheet', async () => {
     expect(['GENTADOX MAX 100g', 'gentadox', 'Bio-Nano Clean', 'ALLZYM', 'DETOX POWDER', 'Bổ đậm đặc', 'OXYTETRA-50', 'CANXI KHOÁNG'].map(maBaiSanPham))
       .toEqual(['SP02', 'SP01', 'SP18', 'SP17', 'SP08', 'SP12', 'SP05', 'SP15']);
     expect(maBaiSanPham('Kích sữa')).toBeUndefined();
-    expect(anhSanPham('GENTADOX', 'https://lh3.googleusercontent.com/x')).toBe('/3d/anh-studio/sp01-gentadox-truoc.png');
-    expect(anhSanPham('GENTADOX MAX', 'https://lh3.googleusercontent.com/x')).toBeUndefined();
-    expect(anhSanPham('GENTADOX', '/anh/abc')).toBe('/anh/abc');
     const { k } = await vao(sheet());
-    const { text } = await k.goi('/ngay/1');
+    const { text } = await k.goi('/tai-lieu/san-pham');
     expect(text).not.toContain('googleusercontent');
-    expect(text).toContain('/3d/anh-studio/sp01-gentadox-truoc.png');
+    expect(text).toContain('/hoc/hinh/sp/sp01.webp');
   });
 });

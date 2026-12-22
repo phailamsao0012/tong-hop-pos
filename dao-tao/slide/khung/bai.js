@@ -1,123 +1,154 @@
 import { anhCaThat } from './anh-ca-that.js';
-import { node, kho, loaiBai, nhanDuyet, ghiDoan, bang, haiCot } from './ui.js';
-
 import { slideBenh } from './benh.js';
-import { renderNhom } from './trinh-bay.js';
-
-import { slideSanPham } from './san-pham.js';
-
 import { taoKiemTra } from './cau-hoi.js';
+import { slideGoiDien } from './goi-dien.js';
+import { slideSanPham } from './san-pham.js';
+import { renderNhom } from './trinh-bay.js';
+import { bang, bieuTuong, boMa, ghiDoan, haiCot, kho, loaiBai, node } from './ui.js';
+import { tenGon, xepMan } from './xep-man.js';
 
 const main = document.querySelector('#ung-dung');
 const ma = new URLSearchParams(location.search).get('bai') || 'N1';
-const maHopLe = /^(?:N[1-4]|L(?:0[1-9]|1[0-6])|G(?:0[1-9]|1[0-2])|K0[1-4]|SP(?:0[1-9]|1[0-9])|PK(?:0[1-9]|10)|PS0[1-3]|PC0[1-4])$/;
+const maHopLe = /^(?:N[1-4]|L(?:0[1-9]|1[0-6])|G(?:0[1-9]|1[0-2])|K0[1-4]|SP(?:0[1-9]|1[0-9])|PK(?:0[1-9]|10)|PS0[1-3]|PC0[1-4]|KB0[1-5]|SM0[1-3]|CG01)$/;
 
 const hienSlide = {
   ...slideBenh,
   ...slideSanPham,
+  ...slideGoiDien,
   'noi-dung': slide => slide.dong.map(ghiDoan),
   'bang-quan-sat': slide => bang(slide.cot, slide.dong),
   'bang-noi-dung': slide => bang(slide.cot, slide.dong),
-  'anh-san-pham-thieu': () => node('p', { class: 'case-photo-empty' }, 'Chưa có ảnh sản phẩm'),
 };
 
+/** Ảnh bìa bên phải màn mở đầu. Sản phẩm dùng ảnh xoay được nên không có bìa riêng. */
+function anhBia(bai) {
+  const pancake = /^P[KSC]/.test(bai.ma);
+  if (bai.loai === 'san-pham') return null;
+  const manRieng = bai.slide.flatMap(slide => slide.khoi ?? []).find(khoi => khoi.man);
+  return node('div', { class: 'bia-hinh' + (pancake ? ' man' : bai.loai === 'goi-dien' ? ' goi' : '') },
+    node('img', { src: './hinh/' + (pancake ? (manRieng?.man ?? 'pancake-hoi-thoai') + '.svg' : 'bia/' + bai.ma + '.webp'), alt: '',
+      onerror(event) { event.target.parentElement.remove(); } }));
+}
+
+function noiDungSlide(slide, bai) {
+  const body = slide.khoi ? renderNhom(slide, bai) : hienSlide[slide.kieu]?.(slide, bai);
+  const lienKet = slide.lien_ket?.map(({ ma: maBai, ten, vai }) =>
+    node('p', {}, node('a', { href: './bai.html?bai=' + encodeURIComponent(maBai) }, ten), vai ? ' · ' + vai : ''));
+  const chu = [body, slide.chuyen_bac_si &&
+    node('p', { class: 'red-card' }, 'Chuyển bác sĩ thú y của công ty'), lienKet].flat(Infinity).filter(Boolean);
+  return slide.anh?.length ? [haiCot(anhCaThat(bai.ma, slide.anh), chu)] : chu;
+}
+
+const doDaiChu = slide => (slide.khoi ?? [slide]).reduce((t, k) => t + JSON.stringify(k.dong ?? k.dau_hieu ?? k.phan ?? '').length, 0);
+const PHAN_RONG = /^(xem-san-pham|khach-noi|bang-lieu|tinh-lieu|dau-hieu-theo-vung|bang-quan-sat|duong-lay|so-sanh)$/;
+/** Mục có ảnh, bảng hay phần bấm thử thì chiếm cả hàng, mục vài câu thì đứng hai cột. */
+function laRong(slide) {
+  // Bảng nhỏ ba cột trở xuống vẫn đọc tốt ở nửa hàng.
+  const khoi = slide.khoi ?? [slide];
+  if (!slide.anh?.length && khoi.length === 1 && khoi[0].cot?.length <= 3 && khoi[0].dong.length <= 5 && doDaiChu(slide) < 420) return false;
+  return Boolean(slide.anh?.length) || PHAN_RONG.test(slide.kieu) || (slide.khoi?.length ?? 0) > 1 ||
+    slide.khoi?.some(k => k.cot || k.vung || k.man || /hoat-chat|luyen-goi|hoi-thoai|dem-cuoc-goi|tinh-lieu/.test(k.kieu)) || doDaiChu(slide) > 330;
+}
+
 function batDau(bai) {
-  const kiemTra = taoKiemTra(bai, den);
+  const man = xepMan(bai).map(m => ({ ...m, ten: boMa(m.ten) }));
+  const cuaSlide = i => man.findIndex(m => m.muc.includes(i));
+  const { ngay, sau } = kho.viTri(ma);
+  const kiemTra = taoKiemTra(bai, slide => den(cuaSlide(slide), slide), { ngay, sau });
   const saved = kho.doc(ma);
   const daXem = new Set(Array.isArray(saved.da_xem) ? saved.da_xem : []);
-  let chuyenSlide;
-  let viTri = Math.max(0, Math.min(bai.slide.length - 1, Math.trunc(Number(saved.slide) || 0)));
-  const phanLoai = node('p', { class: 'category' }, loaiBai[bai.loai], ' · ', bai.phut, ' phút');
-  const ten = node('h1', {}, bai.ten);
-  const thanh = node('progress', { max: bai.slide.length, 'aria-label': 'Tiến độ bài học' });
+  let viTri = Math.max(0, cuaSlide(Math.trunc(Number(saved.slide) || 0)));
+  let chuyen;
+
   const soTrang = node('span', { class: 'count', 'aria-live': 'polite' });
+  const vach = man.map(() => node('span'));
+  const manChu = node('div', { class: 'slide-body' });
   const tieuDe = node('h2', { tabindex: '-1' });
-  const noiDung = node('div', { class: 'slide-body' });
-  const the = node('article', { class: 'slide-card', 'aria-label': 'Nội dung slide' }, tieuDe, noiDung);
-  const lui = node('button', { class: 'button secondary', onclick: () => den(viTri - 1) }, '← Trước');
-  const toi = node('button', { class: 'button primary', onclick: () => den(viTri + 1) }, 'Tiếp →');
-  const thanhNut = node('nav', { class: 'lesson-controls', 'aria-label': 'Điều hướng slide' }, lui, toi);
-  const tocButtons = bai.slide.map((slide, index) => node('button', {
-    type: 'button', class: 'toc-step', onclick() { if (manHep.matches) hienMucLuc(false); den(index); },
-  }, node('span', { class: 'toc-index', 'aria-hidden': 'true' }, String(index + 1).padStart(2, '0')),
-  node('span', {}, slide.tieu_de), node('span', { class: 'toc-mark', 'aria-hidden': 'true' })));
-  const mucLuc = node('nav', { id: 'muc-luc', class: 'lesson-toc', 'aria-label': 'Mục lục bài' },
-    node('h2', {}, 'Mục lục bài'), node('ol', {}, tocButtons.map(button => node('li', {}, button))));
-  const workspace = node('div', { class: 'lesson-workspace' }, mucLuc,
-    node('div', { class: 'lesson-stage' }, the, thanhNut));
-  // Dưới 70rem mục lục nằm trên slide, nên đóng sẵn và tự đóng khi đã chọn mục.
-  const manHep = matchMedia('(max-width: 69.99rem)');
-  const toggleToc = node('button', {
-    type: 'button', class: 'button secondary toc-toggle', 'aria-controls': 'muc-luc',
-    onclick: () => hienMucLuc(mucLuc.hidden),
-  });
-  function hienMucLuc(show) {
-    mucLuc.hidden = !show;
-    workspace.classList.toggle('toc-collapsed', !show);
-    toggleToc.setAttribute('aria-expanded', String(show));
-    toggleToc.textContent = show ? 'Ẩn mục lục' : 'Hiện mục lục';
-  }
-  hienMucLuc(!manHep.matches);
-  manHep.addEventListener('change', () => hienMucLuc(!manHep.matches));
-  main.append(node('div', { class: 'lesson-bar' },
-    node('div', { class: 'lesson-heading' }, phanLoai, ten),
-    node('div', { class: 'lesson-tools' }, toggleToc, node('div', { class: 'progress-line' }, thanh, soTrang))),
-  workspace);
-  main.dataset.nhom = bai.nhom_mau;
+  const lui = node('button', { type: 'button', class: 'button secondary nut-lui', onclick: () => den(viTri - 1) }, bieuTuong('trai'), node('span', {}, 'Trước'));
+  const toiChu = node('span');
+  const toi = node('button', { type: 'button', class: 'button primary nut-toi', onclick: () => den(viTri + 1) }, toiChu, bieuTuong('phai'));
+  const nutMuc = man.map((m, i) => node('button', { type: 'button', class: 'toc-step', onclick: () => den(i) },
+    node('span', { class: 'toc-index', 'aria-hidden': 'true' }, String(i + 1)),
+    node('span', {}, m.ten, m.muc.length > 1 && node('small', {}, [...new Set(m.muc.map(k => tenGon(bai.slide[k].tieu_de)))]
+      .filter(t => !m.ten.toLowerCase().includes(t.toLowerCase())).slice(0, 4).join(', ')))));
+  const mucLuc = node('nav', { class: 'lesson-toc', 'aria-label': 'Mục lục bài' }, node('ol', {}, nutMuc.map(b => node('li', {}, b))));
+  const san = node('div', { class: 'lesson-stage' }, tieuDe, manChu);
 
-  function den(muc, focus = true) {
-    if (muc < 0 || muc >= bai.slide.length) return;
+  main.append(
+    node('header', { class: 'lesson-bar' },
+      node('a', { class: 'nut-ve', href: ngay ? '/ngay/' + ngay : '/', 'aria-label': ngay ? 'Về Ngày ' + ngay : 'Về lộ trình' }, bieuTuong('trai')),
+      node('div', { class: 'lesson-heading' }, node('p', {}, ngay ? 'Ngày ' + ngay + ' · ' : '', loaiBai[bai.loai]), node('h1', {}, bai.ten)),
+      node('div', { class: 'vach-tien', 'aria-hidden': 'true' }, vach), soTrang),
+    node('div', { class: 'lesson-workspace' }, mucLuc, san),
+    node('nav', { class: 'lesson-controls', 'aria-label': 'Chuyển màn' }, lui, toi));
+
+  // Nhãn chờ duyệt chỉ sếp và quản trị thấy, để biết bài nào còn phải soát.
+  const nhanBai = () => node('p', { class: 'hang-nhan' }, node('span', { class: 'nhan-phan' }, loaiBai[bai.loai], ' · ', bai.phut, ' phút'),
+    kho.quanTri && bai.slide.some(slide => slide.cho_duyet) && node('span', { class: 'review' }, 'Chờ duyệt chuyên môn'));
+
+  function veMan(m, dau) {
+    if (m.thi) return [node('section', { class: 'phan phan-rong phan-thi' }, kiemTra())];
+    const slides = m.muc.map(i => bai.slide[i]);
+    const rong = slides.map(laRong);
+    return slides.map((slide, k) => {
+      const than = noiDungSlide(slide, bai);
+      if (!than.length) return null;
+      if (dau && k === 0) {
+        const an = /^(tình huống|ảnh và quy cách|quy cách)$/i.test(slide.tieu_de);
+        // Bài sản phẩm: ảnh xoay được đứng một bên, tên và quy cách đứng bên kia.
+        const canhAnh = bai.loai === 'san-pham' && than[0].querySelector?.('.product-stage') && than[0].querySelector('.slide-copy');
+        if (canhAnh) {
+          canhAnh.prepend(nhanBai(), node('p', { class: 'bia-ten' }, bai.ten));
+          return node('section', { class: 'phan phan-rong bia bia-sp', 'data-slide': m.muc[k] }, than);
+        }
+        return node('section', { class: 'phan phan-rong bia', 'data-slide': m.muc[k] },
+          node('div', { class: 'bia-chu' }, nhanBai(),
+            node('p', { class: 'bia-ten' }, bai.ten), !an && node('h3', {}, boMa(tenGon(slide.tieu_de))), than), anhBia(bai));
+      }
+      // Mục ngắn đứng lẻ một mình ở cuối hàng thì cho rộng ra, không để trống nửa màn.
+      const truoc = rong.slice(dau ? 1 : 0, k).lastIndexOf(true) + (dau ? 1 : 0) + 1;
+      const le = !rong[k] && (k - Math.max(truoc, dau ? 1 : 0)) % 2 === 0 && (k === slides.length - 1 || rong[k + 1]);
+      const den = slide.kieu === 'den-do' || /chuyển bác sĩ|không được nói|tuyệt đối không|không được làm/i.test(slide.tieu_de);
+      return node('section', { class: 'phan' + (rong[k] || le ? ' phan-rong' : '') + (den ? ' phan-do' : ''), 'data-slide': m.muc[k] },
+        (den || slides.length > 1 || boMa(tenGon(slide.tieu_de)) !== m.ten) && node('h3', {}, den && bieuTuong('canh-bao'), boMa(tenGon(slide.tieu_de))), than);
+    }).filter(Boolean);
+  }
+
+  function den(muc, slide) {
+    if (muc < 0 || muc >= man.length) return;
     const huong = Math.sign(muc - viTri);
+    const lanDau = !manChu.childElementCount;
     viTri = muc;
-    const slide = bai.slide[viTri];
-    tieuDe.textContent = slide.tieu_de;
-    const render = slide.kieu === 'kiem-tra' ? kiemTra : hienSlide[slide.kieu];
-    const lienKet = slide.lien_ket?.map(({ ma, ten, vai }) =>
-      node('p', {}, node('a', { href: './bai.html?bai=' + encodeURIComponent(ma) }, ten), vai ? ' · ' + vai : ''));
-    const body = slide.khoi && slide.kieu !== 'kiem-tra' ? renderNhom(slide, bai) : render?.(slide, bai, den);
-    const output = [body, slide.chuyen_bac_si &&
-      node('p', { class: 'red-card' }, 'Chuyển bác sĩ thú y của công ty'), lienKet].flat(Infinity);
-    const text = [slide.cho_duyet && nhanDuyet(), output];
-    const moDau = viTri === 0;
-    main.dataset.moDau = String(moDau);
-    the.classList.toggle('slide-cover', moDau);
-    noiDung.replaceChildren(...(slide.anh?.length
-      ? [haiCot(anhCaThat(bai.ma, slide.anh), text)]
-      : text.flat().filter(Boolean)));
-    if (focus) animateSlide(huong);
-    daXem.add(viTri);
-    tocButtons.forEach((button, index) => {
-      const viewed = daXem.has(index);
-      const current = index === viTri;
-      button.dataset.viewed = String(viewed);
-      button.setAttribute('aria-current', current ? 'step' : 'false');
-      button.setAttribute('aria-label', (index + 1) + '. ' + bai.slide[index].tieu_de +
-        (viewed ? ', đã xem' : ', chưa xem'));
-      button.lastElementChild.textContent = viewed ? '✓' : '';
+    const m = man[viTri];
+    tieuDe.textContent = m.ten;
+    tieuDe.className = viTri === 0 || m.thi ? 'an-mat' : '';
+    manChu.replaceChildren(...veMan(m, viTri === 0));
+    m.muc.forEach(i => daXem.add(i));
+    nutMuc.forEach((nut, i) => {
+      const xem = man[i].muc.every(k => daXem.has(k));
+      nut.dataset.viewed = String(xem);
+      nut.setAttribute('aria-current', i === viTri ? 'step' : 'false');
+      nut.firstElementChild.replaceChildren(xem && i !== viTri ? bieuTuong('xong') : String(i + 1));
+      vach[i].className = i === viTri ? 'dang' : xem ? 'xong' : '';
     });
-    thanh.value = viTri + 1;
-    soTrang.textContent = (viTri + 1) + ' / ' + bai.slide.length;
-    lui.disabled = viTri === 0;
-    toi.disabled = viTri === bai.slide.length - 1;
-    kho.ghi(ma, { slide: viTri, da_xem: [...daXem] });
-    if (focus) {
-      tieuDe.focus({ preventScroll: true });
-      window.scrollTo({ top: 0, behavior: 'instant' });
+    soTrang.textContent = (viTri + 1) + '/' + man.length;
+    lui.hidden = viTri === 0;
+    toi.hidden = viTri === man.length - 1;
+    toiChu.textContent = man[viTri + 1]?.thi ? 'Làm bài kiểm tra' : man[viTri + 1]?.ten ?? '';
+    nutMuc[viTri].scrollIntoView({ block: 'nearest', inline: 'center' });
+    kho.ghi(ma, { slide: m.muc[0], da_xem: [...daXem] });
+    if (lanDau) return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const phan = slide !== undefined && manChu.querySelector('[data-slide="' + slide + '"]');
+    if (phan) {
+      phan.scrollIntoView({ block: 'center' });
+      phan.classList.add('phan-xem-lai');
     }
-  }
-
-  function animateSlide(huong) {
-    chuyenSlide?.cancel();
+    tieuDe.focus({ preventScroll: true });
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    chuyenSlide = the.animate([
-      { transform: 'translateX(' + ((huong || 1) * 8) + 'px)', opacity: .84 },
-      { transform: 'translateX(0)', opacity: 1 },
-    ], { duration: 200, easing: 'ease-out' });
-    const group = noiDung.firstElementChild?.matches('.slide-columns') ? noiDung.firstElementChild : noiDung;
-    Array.from(group.children).slice(0, 6).forEach((child, index) => child.animate(
-      [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }],
-      { duration: 180, delay: 28 * index, fill: 'backwards', easing: 'ease-out' },
-    ));
+    chuyen?.cancel();
+    chuyen = manChu.animate([{ transform: 'translateX(' + (huong || 1) * 14 + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' });
   }
 
   document.addEventListener('keydown', event => {
@@ -128,44 +159,28 @@ function batDau(bai) {
     event.preventDefault();
     den(viTri + (event.key === 'ArrowLeft' ? -1 : 1));
   });
-  let diemDau;
-  the.addEventListener('touchstart', event => {
-    if (event.touches.length !== 1 || event.target.closest('button, a, input, select, model-viewer, [data-giu-phim]')) {
-      diemDau = undefined;
-      return;
-    }
-    const { clientX, clientY } = event.touches[0];
-    diemDau = { clientX, clientY };
-  }, { passive: true });
-  the.addEventListener('touchend', event => {
-    if (!diemDau) return;
-    const { clientX, clientY } = event.changedTouches[0];
-    const dx = clientX - diemDau.clientX;
-    const dy = clientY - diemDau.clientY;
-    diemDau = undefined;
-    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) den(viTri + (dx < 0 ? 1 : -1));
-  }, { passive: true });
-  the.addEventListener('touchcancel', () => { diemDau = undefined; });
-  den(viTri, false);
+  den(viTri);
+}
+
+function baoTrang(tieuDe, chu) {
+  main.replaceChildren(node('div', { class: 'bao-trang' }, node('h1', {}, tieuDe), node('p', {}, chu),
+    node('a', { class: 'button primary', href: '/' }, 'Về lộ trình')));
 }
 
 try {
   if (!maHopLe.test(ma)) {
-    main.replaceChildren(node('h1', {}, 'Bài này chưa có trong khoá học'),
-      node('a', { href: './index.html' }, 'Về khoá học'));
+    baoTrang('Bài này chưa có trong khoá học', 'Chọn bài khác trong lộ trình của bạn.');
   } else {
     const [response] = await Promise.all([fetch('./du-lieu/' + ma + '.json'), kho.nap()]);
     if (!response.ok) throw new Error('Không tải được dữ liệu bài học.');
     const bai = await response.json();
     if (bai.ma !== ma) throw new Error('Dữ liệu sai mã bài.');
-    document.title = bai.ten + ' · Thú y Megatech';
+    document.title = bai.ten + ' · Đào tạo thú y Megatech';
     main.replaceChildren();
     batDau(bai);
   }
 } catch {
-  main.replaceChildren(node('h1', {}, 'Không mở được bài học'),
-    node('p', {}, 'Tải lại trang để thử lại.'),
-    node('a', { href: './index.html' }, 'Về khoá học'));
+  baoTrang('Không mở được bài học', 'Tải lại trang để thử lại.');
 } finally {
   main.removeAttribute('aria-busy');
 }

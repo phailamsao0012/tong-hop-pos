@@ -1,0 +1,366 @@
+{
+  "ma": "SM01",
+  "ten": "Sale: mở đầu và hỏi triệu chứng Mycos",
+  "loai": "goi-dien",
+  "nhom_mau": "goi-dien",
+  "phut": 8,
+  "nguon_bai": "slide/kiem/goi_dien_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách lạ, chỉ có vài giây",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khách lạ, chỉ có vài giây",
+          "dong": [
+            "\"Em chào anh ạ. Em gọi từ bên thú y Megatech. Nhà mình đang nuôi heo đúng không anh?\"",
+            "Một câu chào, một câu hỏi dễ trả lời. Khách trả lời là đã chịu nói chuyện."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab SALE MYCOS]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách nói \"nhà anh nuôi ít thôi\"",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khách nói nuôi ít",
+          "dong": [
+            "\"Dạ ít hay nhiều thì mình vẫn nên xử lý sớm anh ạ. Bệnh Mycos này lây âm thầm, ảnh hưởng đàn con rất nhanh.\"",
+            "Đừng cãi chuyện ít nhiều. Nói sang điều khách quan tâm: đàn con."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab SALE MYCOS]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Hỏi đúng dấu hiệu",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Dấu hiệu Mycos",
+          "cot": [
+            "Hỏi khách",
+            "Vì sao hỏi"
+          ],
+          "dong": [
+            [
+              "Heo có mảng đen ở lưng, bụng, cổ không?",
+              "Da xuất huyết từng mảng, hay thấy khi bị Mycos"
+            ],
+            [
+              "Có con nào nhai như nhai bã trầu, chảy dãi hai bên mép không?",
+              "Dấu hiệu trong kịch bản của công ty"
+            ],
+            [
+              "Nái có bỏ ăn, mất sữa không?",
+              "Nái ít chết ngay nhưng kiệt dần"
+            ],
+            [
+              "Heo con có nhợt, vàng da, chậm lớn không?",
+              "Hồng cầu bị phá nên con thiếu máu"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab SALE MYCOS]",
+        "[Bài L01]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "den-do",
+      "tieu_de": "Không được nói",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Không được nói",
+          "dong": [
+            "\"Đúng rồi, heo nhà anh bị Mycos.\" Qua điện thoại chỉ nói là dấu hiệu nghi.",
+            "\"Bệnh này không chữa là chết hết.\" Đừng doạ khách.",
+            "Heo chết nhiều, sốt cao, da tím: chuyển bác sĩ thú y ngay, không bán."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Bài N4]",
+        "[Bài L01]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Nghe thử một cuộc",
+      "khoi": [
+        {
+          "kieu": "hoi-thoai",
+          "tieu_de": "Nghe thử một cuộc",
+          "luot": [
+            {
+              "ai": "ban",
+              "loi": "Em chào anh ạ. Em gọi từ bên thú y Megatech. Nhà mình đang nuôi heo đúng không anh?"
+            },
+            {
+              "ai": "khach",
+              "loi": "Ừ, mấy con nái thôi."
+            },
+            {
+              "ai": "ban",
+              "loi": "Dạ. Dạo này nái nhà mình có con nào bỏ ăn, da có mảng thâm đen ở lưng hay bụng không anh?"
+            },
+            {
+              "ai": "khach",
+              "loi": "Có một con, tưởng nó nằm bẩn."
+            },
+            {
+              "ai": "ban",
+              "loi": "Heo con của nó có con nào nhợt, còi hơn mấy ổ khác không ạ?"
+            },
+            {
+              "ai": "khach",
+              "loi": "Có, chậm lắm."
+            },
+            {
+              "ai": "ban",
+              "loi": "Dạ mấy dấu hiệu này nghiêng về Mycos anh ạ. Muốn chắc thì phải xét nghiệm máu. Anh chụp giúp em con nái với ổ heo con, em nhờ bác sĩ thú y xem nhé."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab SALE MYCOS]",
+        "[Bài L01]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gọi thử",
+      "khoi": [
+        {
+          "kieu": "luyen-goi",
+          "tieu_de": "Gọi thử",
+          "khach": "Anh Bình",
+          "boi_canh": "Nuôi 4 con nái, chưa mua lần nào",
+          "buoc": [
+            {
+              "khach": "A lô, ai đấy?",
+              "chon": [
+                {
+                  "loi": "Em chào anh, em bên thú y Megatech. Nhà mình đang nuôi heo đúng không anh?",
+                  "dung": true,
+                  "vi_sao": "Ngắn, có câu hỏi dễ trả lời."
+                },
+                {
+                  "loi": "Em chào anh, em bên thú y Megatech, chuyên kháng sinh, men, sát trùng, thuốc bổ giá tốt ạ.",
+                  "vi_sao": "Đọc một mạch danh sách hàng, khách cúp máy."
+                },
+                {
+                  "loi": "Em chào anh, em nghe nói heo nhà mình đang bị bệnh nặng lắm đúng không ạ?",
+                  "vi_sao": "Nghe như điềm xấu, khách khó chịu."
+                }
+              ]
+            },
+            {
+              "khach": "Ừ, nuôi có mấy con nái thôi, ít lắm.",
+              "chon": [
+                {
+                  "loi": "Dạ ít thì mỗi con càng quý anh ạ. Nái nhà mình dạo này ăn có đều không anh?",
+                  "dung": true,
+                  "vi_sao": "Chuyển ngay sang con nái, thứ khách đang có."
+                },
+                {
+                  "loi": "Dạ nhà mình nuôi ít quá thì chắc chưa cần đâu, em xin phép gọi lại sau ạ.",
+                  "vi_sao": "Bốn con nái là cả đàn con, vẫn là khách."
+                },
+                {
+                  "loi": "Dạ ít hay nhiều gì thì cũng phải mua thuốc phòng anh ạ, em lên cho mình một bộ nhé.",
+                  "vi_sao": "Chưa hỏi gì đã bảo khách phải mua."
+                }
+              ]
+            },
+            {
+              "khach": "Có một con bỏ ăn hai hôm nay.",
+              "chon": [
+                {
+                  "loi": "Con đó có mảng thâm đen ở lưng, bụng, cổ không anh? Có nhai chảy dãi không?",
+                  "dung": true,
+                  "vi_sao": "Hỏi đúng dấu hiệu trong kịch bản."
+                },
+                {
+                  "loi": "Dạ nái mà bỏ ăn hai hôm thì đúng là nó bị Mycos rồi anh, trại nào cũng thế ạ.",
+                  "vi_sao": "Bỏ ăn có hàng chục nguyên nhân."
+                },
+                {
+                  "loi": "Dạ bỏ ăn thì anh mua gói thuốc bổ bên em về trộn, hôm sau nó ăn lại ngay ạ.",
+                  "vi_sao": "Chưa hỏi bệnh đã bán."
+                }
+              ]
+            },
+            {
+              "khach": "Có mảng đen ở bụng. Heo con thì nhợt nhạt.",
+              "chon": [
+                {
+                  "loi": "Dạ dấu hiệu này nghiêng về Mycos. Anh chụp gửi em, em nhờ bác sĩ thú y xem ạ.",
+                  "dung": true,
+                  "vi_sao": "Nói mức độ nghi, rồi xin ảnh để bác sĩ xem."
+                },
+                {
+                  "loi": "Dạ có đủ hai dấu hiệu thì chắc chắn là Mycos rồi, em lên đơn thuốc cho anh luôn nhé.",
+                  "vi_sao": "Không khẳng định bệnh qua điện thoại."
+                },
+                {
+                  "loi": "Dạ mảng đen thì chắc do nó nằm chỗ bẩn thôi, anh tắm cho nó vài hôm xem sao ạ.",
+                  "vi_sao": "Bỏ qua đúng dấu hiệu cần để ý."
+                }
+              ]
+            }
+          ],
+          "ket": "Bạn đã có đủ dấu hiệu và ảnh. Bài sau học cách nói hậu quả và giới thiệu phác đồ.",
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab SALE MYCOS]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 7
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Dấu hiệu ngoài da nào nên hỏi khi nghi Mycos?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Kịch bản công ty hỏi mảng xuất huyết đen ở lưng, bụng, cổ.",
+      "lua_chon": [
+        "Mụn nước quanh móng và mõm",
+        "Mảng đen ở lưng, bụng, cổ",
+        "Nốt vảy trắng trên mào",
+        "Da khô nứt ở bàn chân"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách nói \"nhà anh nuôi ít thôi\". Trả lời thế nào?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Đừng cãi chuyện ít nhiều, nói về đàn con.",
+      "lua_chon": [
+        "Bệnh lây âm thầm, đàn con bị nhanh, nên xử lý sớm",
+        "Vậy khi nào nuôi nhiều hơn anh gọi lại cho em nhé",
+        "Nuôi ít thì mua gói nhỏ cũng rẻ, anh lấy luôn đi",
+        "Nuôi ít thì không lo, bệnh chỉ hay gặp ở trại lớn"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách tả đủ dấu hiệu. Nói thế nào cho đúng?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Muốn chắc phải xét nghiệm máu.",
+      "lua_chon": [
+        "Chắc chắn là Mycos, dùng thuốc này là khỏi ngay",
+        "Em không biết, anh gọi thú y xã giúp em",
+        "Bệnh này nhẹ, anh theo dõi thêm một tháng",
+        "Dấu hiệu nghiêng về Mycos, cần bác sĩ xem thêm"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Câu mở đầu nào giữ khách ở lại máy?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Câu dễ trả lời, khách đáp là đã chịu nói chuyện.",
+      "lua_chon": [
+        "Bên em đang có giá rất tốt anh nghe thử nhé?",
+        "Anh có đang cần mua thuốc thú y không ạ?",
+        "Nhà mình đang nuôi heo đúng không anh?",
+        "Heo nhà mình có đang bị bệnh gì không anh?"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Heo chết nhiều con trong hai ngày thì cứ tư vấn bộ Mycos cho khách.",
+      "slide_lien_quan": 4,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Đây là đèn đỏ, chuyển bác sĩ thú y ngay.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vì sao hỏi heo con có nhợt, vàng da không?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Thiếu máu làm da nhợt, có khi vàng.",
+      "lua_chon": [
+        "Mycos phá hồng cầu nên con thiếu máu",
+        "Mycos làm heo con sợ ánh sáng mạnh",
+        "Mycos chỉ lây cho heo con dưới 7 ngày",
+        "Mycos làm heo con mọc lông chậm hơn"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    }
+  ]
+}

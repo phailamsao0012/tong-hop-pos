@@ -1,4 +1,4 @@
-import { nhanDuyet, node } from './ui.js';
+import { hoaDau, node } from './ui.js';
 
 export const chuaCoAnhThat = () => node('p', { class: 'case-photo-empty' }, 'Chưa có ảnh ca thật');
 
@@ -80,8 +80,7 @@ function chuThich(anh) {
   return node('figcaption', { class: 'case-photo-caption' },
     anh.tu_lieu && node('p', { class: 'card-meta' }, 'Tư liệu tham khảo'),
     node('dl', {}, fields.map(([key, label]) =>
-      node('div', {}, node('dt', {}, label), node('dd', {}, key === 'nguon' ? nguonAnh(anh.nguon) : anh[key])))),
-    !anh.duyet && nhanDuyet());
+      node('div', {}, node('dt', {}, label), node('dd', {}, key === 'nguon' ? nguonAnh(anh.nguon) : hoaDau(anh[key]))))));
 }
 
 function moAnh(anh, src, trigger) {

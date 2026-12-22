@@ -1,11 +1,7 @@
-import { bang, ghiDoan, haiCot, hoaDau, nhanDuyet, node, nguonLienKet } from './ui.js';
+import { bang, chuCoLink, ghiDoan, haiCot, hoaDau, node, nguonLienKet } from './ui.js';
 import { chonPhan, hinhCon, slideBenh } from './benh.js';
+import { slideGoiDien } from './goi-dien.js';
 import { slideSanPham } from './san-pham.js';
-
-function maBaiTrongChu(text) {
-  return text.split(/\b((?:[LGK]\d{2}|SP\d{2}|N[1-4]|P[KSC]\d{2}))\b/g).map((part, index) =>
-    index % 2 ? nguonLienKet(part, part) : part);
-}
 
 // Sheet ghi tắt vai trò sản phẩm bằng một chữ.
 const vaiTro = { T: 'Điều trị', H: 'Hỗ trợ', M: 'Môi trường' };
@@ -36,30 +32,47 @@ function theoThe(paragraphs) {
 }
 
 function renderBlock(block, bai, mode) {
-  const special = slideSanPham[block.kieu];
+  const special = slideSanPham[block.kieu] ?? slideGoiDien[block.kieu];
   let body;
   if (special) body = special(block, bai);
   else if (block.kieu === 'anh-san-pham-thieu') {
-    body = node('p', { class: 'case-photo-empty' }, 'Chưa có ảnh sản phẩm');
+    body = anhBaoBi(bai);
   } else if (block.kieu === 'dau-hieu-theo-vung') {
     const paragraphs = block.the.map(item => item.mo_ta);
     body = mode === 'khach-noi'
       ? bang(['Khách nói', 'Nghĩa là'], paragraphs.map(suKienNoi))
       : theoThe(paragraphs);
+  } else if (block.cot?.join() === 'Mục,Nội dung') {
+    body = node('dl', { class: 'info-list cap-muc' }, block.dong.map(([muc, chu]) =>
+      node('div', {}, node('dt', {}, muc), node('dd', {}, chuCoLink(hoaDau(chu))))));
   } else if (block.cot) {
     body = bang(block.cot, block.dong.map(row => row.map((cell, index) =>
-      hoaDau(maBaiTrongChu(block.cot[index] === 'Vai trò' ? doiVai(cell) : cell)))));
+      hoaDau(block.cot[index] === 'Vai trò' ? doiVai(cell) : cell))));
   } else if (slideBenh[block.kieu] && block.kieu !== 'noi-dung') {
     body = slideBenh[block.kieu](block, bai);
   } else if (mode === 'khach-noi' && block.dong?.length) {
     body = bang(['Khách nói', 'Nghĩa là'], block.dong.map(suKienNoi));
   } else if (mode === 'den-do' && block.dong?.length) {
-    body = node('ul', { class: 'red-card' }, block.dong.map(text => node('li', {}, hoaDau(text))));
+    body = node('ul', { class: 'red-card' }, block.dong.map(text => node('li', {}, chuCoLink(hoaDau(text)))));
   } else {
-    body = block.dong?.map(text => ghiDoan(mode === 'so-sanh' || mode === 'huong-xu-ly' ? maBaiTrongChu(text) : text));
+    // Câu liệt kê dài "bệnh này; bệnh kia; bệnh nọ" thì tách mỗi bệnh một dòng.
+    const y = mode === 'so-sanh' && block.dong?.length === 1 ? block.dong[0].split(/;\s*(?![^(]*\))/) : [];
+    body = y.length > 2 ? node('ul', { class: 'ds-cham' }, y.map(chu => node('li', {}, chuCoLink(hoaDau(chu.replace(/\.$/, '')))))) : block.dong?.map(ghiDoan);
   }
   return [body, block.chuyen_bac_si && node('p', { class: 'red-card' }, 'Chuyển bác sĩ thú y của công ty'), lienKet(block)];
 }
+
+const CHUA_CO_ANH = ['SP02', 'SP09', 'SP16'];
+/** Sản phẩm chưa có bộ ảnh xoay: dùng ảnh bao bì trên web công ty, không có nữa thì để ô trống. */
+function anhBaoBi(bai) {
+  if (CHUA_CO_ANH.includes(bai.ma)) return node('p', { class: 'case-photo-empty' }, 'Chưa có ảnh sản phẩm');
+  const khung = node('div', { class: 'product-stage' });
+  khung.append(node('img', { src: './hinh/sp/' + bai.ma.toLowerCase() + '.webp', alt: bai.ten,
+    onerror() { khung.replaceWith(node('p', { class: 'case-photo-empty' }, 'Chưa có ảnh sản phẩm')); } }));
+  return khung;
+}
+
+const laChu = block => block.kieu === 'noi-dung' && !block.cot;
 
 function hasBody(block) {
   return block.kieu !== 'anh-lien-quan' &&
@@ -78,6 +91,11 @@ function detail(slide, bai) {
     parts.map(block => renderBlock(block, bai, slide.kieu)));
   if (sections.length === 0) return null;
   if (sections.length === 1) return show(sections[0]);
+  // Vài mục chữ ngắn thì bày hết ra, khỏi bắt người học bấm từng tab.
+  const dai = sections.reduce((t, { parts }) => t + parts.reduce((n, k) => n + (k.dong?.join('').length ?? 0), 0), 0);
+  if (sections.length <= 4 && sections.every(({ parts }) => parts.every(laChu)) && dai < 1100) {
+    return node('div', { class: 'luoi-muc' }, sections.map(muc => node('div', {}, node('h4', {}, muc.ten), show(muc))));
+  }
   return chonPhan(sections, slide.tieu_de, show);
 }
 

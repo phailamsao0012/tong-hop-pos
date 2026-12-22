@@ -44,3 +44,8 @@ Các ghi chú này trước nằm trong bài, học viên cũng thấy. Nay gỡ
 | SP15 CANXI KHOÁNG | hàm lượng Ca 500–2.000 mg/kg và P 180–300 mg/kg là rất thấp so với nhu cầu (cám heo cần khoảng 6–9 g Ca mỗi kg); cần sếp xác nhận con số trên nhãn và cách nói với khách cho đúng mức. |
 | SP17 Men cao tỏi ALLZYME (ALL ZYM) | nhãn ghi thành phần là 3 nhóm vi sinh và glucose, không ghi tỏi, trong khi tên gọi là "men cao tỏi"; có 2 mẫu nhãn (ALL ZYM NEW và ALL ZYM CAO TỎI). |
 | SP18 BENCID 100 (BIO-NANO CLEAN) | BENCID 100 và Bio-Nano Clean là một sản phẩm, nhưng nhãn lúc ghi tên này lúc tên kia; câu "diệt được tất cả các loài virus, vi khuẩn" là cam kết tuyệt đối, nhân viên không lặp lại câu này với khách cho tới khi sếp chốt cách nói. |
+| SP01 GENTADOX, SP03 FLODOXY (HN) | tab KỊCH BẢN hướng dẫn khách 4–5 g cho 10 kg thể trọng; nhãn ghi khoảng 1 g cho 10 kg (GENTADOX, lợn) và 1 g cho 10–15 kg (FLODOXY). Bài gọi điện dạy tra liều theo nhãn. |
+| SP04 DOXY TYLO | tab KỊCH BẢN ghi 10 g cho 15 lít nước; nhãn ghi 1 kg cho 2.000–3.000 lít. |
+| SP05 OXYTETRA 50 | tab SALE MYCOS ghi trộn 7–10 ngày, nghỉ 1 tuần, trộn tiếp 7–10 ngày; nhãn ghi 3–5 ngày. |
+| Tab PHÁC ĐỒ GÀ | ghi "3g/10g thể trọng" và "5-6g/10g thể trọng", nhiều khả năng là 10 kg. Cần sửa trong sheet vì học viên đang đọc đúng câu này. |
+| Sát trùng định kỳ | tab PHÁC ĐỒ GÀ ghi 1 tuần 2–3 lần, nhãn BENCID 100 ghi 5–7 ngày 1 lần. |

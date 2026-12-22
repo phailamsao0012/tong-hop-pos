@@ -1,0 +1,379 @@
+{
+  "ma": "KB04",
+  "ten": "Chăm khách định kỳ và mời đặt thêm",
+  "loai": "goi-dien",
+  "nhom_mau": "goi-dien",
+  "phut": 8,
+  "nguon_bai": "slide/kiem/goi_dien_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gọi lúc nào",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Gọi lúc nào",
+          "dong": [
+            "Khoảng 7 đến 10 ngày sau khi khách nhận hàng.",
+            "Lúc này khách đã dùng xong một đợt và biết thuốc có hợp không. Hỏi thăm trước, mời sau."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bốn bước của cuộc gọi",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Bốn bước",
+          "cot": [
+            "Bước",
+            "Câu nói"
+          ],
+          "dong": [
+            [
+              "Hỏi thăm",
+              "\"Dạ con chào cô, đàn gà nhà mình khoẻ chưa cô?\""
+            ],
+            [
+              "Nghe",
+              "Để khách kể hết. Ghi lại lời khen và lời chê."
+            ],
+            [
+              "Gợi phòng bệnh",
+              "\"Mình phòng trước thì đỡ hơn chữa cô ạ. Bên con có men cao tỏi trộn cám hằng ngày.\""
+            ],
+            [
+              "Để khách tự quyết",
+              "\"Con gửi thông tin qua Zalo trước, cô thấy cần thì nhắn con ạ.\""
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khi khách khen, mời đặt thêm",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Nói thật ba điều",
+          "cot": [
+            "Lý do",
+            "Câu nói"
+          ],
+          "dong": [
+            [
+              "Để được lâu",
+              "\"Hạn dùng tới 2 năm nên mình lấy về dùng dần không lo hỏng ạ.\""
+            ],
+            [
+              "Hàng lỗi được đổi",
+              "\"Sản phẩm có vấn đề bên em đổi 1 lấy 1 ạ.\""
+            ],
+            [
+              "Mua chung có lợi hơn",
+              "\"Anh có người quen nuôi cùng thì lấy chung, ưu đãi tốt hơn ạ.\""
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Nói về ưu đãi",
+          "dong": [
+            "Mở trang giá đang áp dụng rồi mới nói. Không nhớ thì bảo khách chờ một phút để xem.",
+            "Chỉ nói \"chỉ hôm nay\" khi chương trình hết hạn đúng hôm nay. Mai khách hỏi lại vẫn còn là mất tin."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Nghe thử một cuộc",
+      "khoi": [
+        {
+          "kieu": "hoi-thoai",
+          "tieu_de": "Nghe thử một cuộc",
+          "luot": [
+            {
+              "ai": "ban",
+              "loi": "Dạ con chào cô Hạnh, con Hoa thú y BIO NANO ạ. Đàn gà nhà mình khoẻ chưa cô?"
+            },
+            {
+              "ai": "khach",
+              "loi": "Khoẻ rồi con, hết khò khè rồi."
+            },
+            {
+              "ai": "ban",
+              "loi": "Vui quá cô ạ. Mình dùng kháng sinh xong cô nên cho uống BOGARU ít hôm cho gan thận hồi lại."
+            },
+            {
+              "ai": "khach",
+              "loi": "Để cô xem đã, dạo này cám lên giá."
+            },
+            {
+              "ai": "ban",
+              "loi": "Dạ không sao ạ. Con gửi thông tin qua Zalo, cô thấy cần thì nhắn con. Tuần sau con gọi hỏi thăm đàn tiếp nhé cô."
+            },
+            {
+              "ai": "viec",
+              "loi": "Ghi vào Pancake: gà đã khoẻ, đã gửi thông tin BOGARU, tuần sau gọi lại."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gọi thử",
+      "khoi": [
+        {
+          "kieu": "luyen-goi",
+          "tieu_de": "Gọi thử",
+          "khach": "Cô Hạnh",
+          "boi_canh": "Nuôi gà thịt, nhận hàng 8 hôm trước",
+          "buoc": [
+            {
+              "khach": "A lô, cô đây.",
+              "chon": [
+                {
+                  "loi": "Con chào cô Hạnh, con Hoa thú y BIO NANO ạ. Đàn gà khoẻ chưa cô?",
+                  "dung": true,
+                  "vi_sao": "Hỏi thăm đàn trước mọi thứ khác."
+                },
+                {
+                  "loi": "Dạ con chào cô Hạnh, bên con vừa có hàng mới về, tốt lắm, để con giới thiệu cô nghe ạ.",
+                  "vi_sao": "Vào đầu đã bán, khách dễ cúp."
+                },
+                {
+                  "loi": "Dạ con chào cô, cô thấy dịch vụ bên con thế nào, cô chấm cho con mấy điểm ạ?",
+                  "vi_sao": "Khách chưa kể gì đã xin điểm."
+                }
+              ]
+            },
+            {
+              "khach": "Khoẻ rồi, thuốc bên con được đấy.",
+              "chon": [
+                {
+                  "loi": "Con mừng quá. Cô nói con nghe đỡ từ ngày thứ mấy ạ?",
+                  "dung": true,
+                  "vi_sao": "Để khách kể kết quả bằng lời của họ, lần sau nhắc lại rất thuyết phục."
+                },
+                {
+                  "loi": "Dạ vậy cô lấy luôn một thùng về dùng dần, con lên đơn cho cô nhé ạ.",
+                  "vi_sao": "Nhanh quá, khách chưa kịp vui đã bị mời mua."
+                },
+                {
+                  "loi": "Dạ thuốc bên con thì cứ dùng là chắc chắn khỏi mà cô, ai dùng cũng khen.",
+                  "vi_sao": "Không nói chắc chắn khỏi, lần sau không đỡ là mất tin."
+                }
+              ]
+            },
+            {
+              "khach": "Ngày thứ ba là bớt khò khè. Mà cô sợ mùa này nó bị lại.",
+              "chon": [
+                {
+                  "loi": "Dạ mình phòng trước cô ạ. Cô trộn men cao tỏi vào cám cho gà khoẻ đường ruột.",
+                  "dung": true,
+                  "vi_sao": "Khách lo bị lại, gợi đúng thứ để phòng."
+                },
+                {
+                  "loi": "Dạ vậy cô cứ cho uống kháng sinh đều mỗi tuần một lần, gà không bao giờ bị lại ạ.",
+                  "vi_sao": "Dùng kháng sinh kéo dài để phòng thì nhờn thuốc."
+                },
+                {
+                  "loi": "Dạ giờ gà khoẻ thì chưa cần gì đâu cô, khi nào bị lại thì cô gọi con, con gửi thuốc ngay.",
+                  "vi_sao": "Khách đang hỏi cách phòng mà bỏ lỡ."
+                }
+              ]
+            },
+            {
+              "khach": "Lấy nhiều để lâu có hỏng không con?",
+              "chon": [
+                {
+                  "loi": "Dạ hạn tới 2 năm, cô để nơi khô mát. Con xem mức nào lợi cho cô nhé.",
+                  "dung": true,
+                  "vi_sao": "Trả lời đúng điều khách hỏi rồi mới sang giá."
+                },
+                {
+                  "loi": "Dạ thuốc này để bao lâu cũng không hỏng được đâu, cô lấy hẳn hai thùng cho rẻ ạ.",
+                  "vi_sao": "Thuốc nào cũng có hạn. Nói cụ thể 2 năm."
+                },
+                {
+                  "loi": "Dạ không hỏng đâu cô, mà hết hôm nay là hết ưu đãi rồi, cô quyết luôn giúp con ạ.",
+                  "vi_sao": "Chỉ nói vậy khi đúng là hết hạn hôm nay."
+                }
+              ]
+            }
+          ],
+          "ket": "Khách chưa mua vẫn được: gửi Zalo, hẹn ngày gọi, ghi vào Pancake.",
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 7
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Cuộc gọi chăm định kỳ nên gọi lúc nào?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Lúc đó khách đã dùng xong một đợt.",
+      "lua_chon": [
+        "Ngay trong ngày khách nhận hàng",
+        "7 đến 10 ngày sau khi nhận hàng",
+        "Khi khách đã hết sạch thuốc",
+        "Đúng một tháng sau khi mua"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách nói \"để cô xem đã\". Bạn trả lời thế nào?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Để khách tự quyết, bạn vẫn còn lý do gọi lại.",
+      "lua_chon": [
+        "Gửi thông tin qua Zalo, cô cần thì nhắn",
+        "Hôm nay là hết ưu đãi, cô lấy luôn đi",
+        "Cô không lấy thì con không gọi nữa ạ",
+        "Con cứ lên đơn trước, cô nhận hàng rồi tính sau"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Hạn dùng của sản phẩm để khách yên tâm mua dùng dần?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Kịch bản công ty nhấn mạnh hạn dùng 2 năm.",
+      "lua_chon": [
+        "3 tháng",
+        "6 tháng",
+        "5 năm",
+        "2 năm"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Ưu đãi còn kéo dài cả tháng, vẫn nên nói \"chỉ hôm nay\" cho khách nhanh chốt.",
+      "slide_lien_quan": 3,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Mai khách hỏi lại vẫn còn là mất tin.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách hỏi giá mà bạn không nhớ. Làm gì?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Báo sai giá thì khó sửa lại với khách.",
+      "lua_chon": [
+        "Nói áng chừng rồi sửa sau khi lên đơn",
+        "Xin khách chờ một phút, mở trang giá xem",
+        "Bảo khách tự nhắn vào trang Facebook",
+        "Báo mức cao nhất cho chắc ăn"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Kết thúc cuộc gọi, việc nào phải làm ngay?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Lần gọi sau cần đọc lại những gì khách đã kể.",
+      "lua_chon": [
+        "Ghi lại vào Pancake",
+        "Gọi luôn khách kế tiếp",
+        "Nhắn lại giá cho khách",
+        "Báo miệng với quản lý"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách khen thuốc tốt. Câu nào hợp nhất?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Lời kể của khách giúp bạn hiểu đàn và gợi đúng thứ.",
+      "lua_chon": [
+        "Thuốc bên con thì con nào cũng khỏi ạ",
+        "Vậy cô lấy luôn một thùng nữa nhé ạ",
+        "Cô gọi con lại khi nào gà bệnh tiếp ạ",
+        "Cô kể con nghe đỡ từ ngày thứ mấy ạ"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    }
+  ]
+}

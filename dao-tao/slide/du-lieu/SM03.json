@@ -1,0 +1,391 @@
+{
+  "ma": "SM03",
+  "ten": "Sale: luyện gọi khi khách từ chối",
+  "loai": "goi-dien",
+  "nhom_mau": "goi-dien",
+  "phut": 9,
+  "nguon_bai": "slide/kiem/goi_dien_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách từ chối vì chưa rõ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khách từ chối vì chưa rõ",
+          "dong": [
+            "Câu từ chối thường giấu một lo lắng: sợ đắt, sợ không khỏi, hoặc chưa tin.",
+            "Đáp theo ba nhịp: nhận lo lắng của khách, hỏi thêm một câu, rồi mới trả lời."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bốn câu hay nghe",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Bốn câu hay nghe",
+          "cot": [
+            "Khách nói",
+            "Khách đang lo",
+            "Đáp"
+          ],
+          "dong": [
+            [
+              "\"Để anh hỏi vợ đã\"",
+              "Chưa đủ lý do để quyết",
+              "\"Dạ, em gửi Zalo tóm tắt cho mình cùng xem. Tối em gọi lại nhé?\""
+            ],
+            [
+              "\"Anh mua ngoài đại lý quen rồi\"",
+              "Ngại đổi chỗ",
+              "\"Dạ anh đang dùng loại nào, mấy hôm rồi, có đỡ không ạ?\""
+            ],
+            [
+              "\"Đắt thế\"",
+              "Chưa thấy đáng",
+              "\"Em tính ra mỗi con mỗi ngày cho anh xem nhé.\""
+            ],
+            [
+              "\"Thuốc mạng toàn lừa\"",
+              "Từng mua phải hàng kém",
+              "\"Em hiểu ạ. Anh nhận hàng, xem hộp rồi mới trả tiền ạ.\""
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Chốt đơn bằng một câu hỏi",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Chốt đơn bằng một câu hỏi",
+          "dong": [
+            "Đừng hỏi \"anh có lấy không?\". Hỏi việc tiếp theo: \"Em gửi về trại hay về nhà cho mình tiện ạ?\"",
+            "Nhắc lại đơn một lượt: sản phẩm, số lượng, số tiền, địa chỉ, giờ nhận.",
+            "Dặn trước: \"Hàng tới em gọi hướng dẫn liều rồi mình mới dùng nhé.\""
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gọi thử: khách sợ bị lừa",
+      "khoi": [
+        {
+          "kieu": "luyen-goi",
+          "tieu_de": "Gọi thử",
+          "khach": "Anh Hải",
+          "boi_canh": "Xem quảng cáo, để lại số, đàn 6 nái có dấu hiệu Mycos",
+          "buoc": [
+            {
+              "khach": "Thuốc trên mạng anh mua hai lần, toàn lừa.",
+              "chon": [
+                {
+                  "loi": "Dạ mất tiền mà không đỡ thì ai cũng bực. Lần trước anh mua loại gì ạ?",
+                  "dung": true,
+                  "vi_sao": "Nhận cảm giác của khách rồi hỏi thêm."
+                },
+                {
+                  "loi": "Dạ bên em khác anh ạ, bên em là công ty lớn, có tiếng, không bao giờ lừa ai đâu.",
+                  "vi_sao": "Ai cũng nói vậy. Khách chưa được nghe."
+                },
+                {
+                  "loi": "Dạ chắc anh mua phải hàng giả rồi, trên mạng ngoài bên em ra thì toàn hàng giả thôi ạ.",
+                  "vi_sao": "Không chê nơi khác khi chưa biết gì."
+                }
+              ]
+            },
+            {
+              "khach": "Kháng sinh gói, cho nái uống. Chả ăn thua.",
+              "chon": [
+                {
+                  "loi": "Mình cho uống mấy ngày ạ? Nái có mảng đen với heo con nhợt không anh?",
+                  "dung": true,
+                  "vi_sao": "Biết thuốc cũ thất bại vì sao và đúng bệnh chưa."
+                },
+                {
+                  "loi": "Dạ loại đó yếu lắm, loại của em mạnh gấp ba, dùng một hôm là thấy khác ngay anh ạ.",
+                  "vi_sao": "Không có căn cứ, khách từng bị lừa sẽ tắt máy."
+                },
+                {
+                  "loi": "Dạ vậy lần này anh thử loại của em xem sao, biết đâu lại hợp với đàn nhà mình.",
+                  "vi_sao": "Khách đã \"thử\" hai lần rồi."
+                }
+              ]
+            },
+            {
+              "khach": "Hai hôm là anh thôi. Có mảng đen thật.",
+              "chon": [
+                {
+                  "loi": "Dạ hai hôm thì chưa đủ. Anh chụp gửi em, bác sĩ thú y xem rồi mình tính thuốc ạ.",
+                  "dung": true,
+                  "vi_sao": "Cho khách thấy có người kiểm trước khi bán."
+                },
+                {
+                  "loi": "Dạ đấy, tại anh dùng sai nên không khỏi, chứ thuốc nào mà uống hai hôm đã đỡ ạ.",
+                  "vi_sao": "Đổ lỗi, đúng cũng làm khách bực."
+                },
+                {
+                  "loi": "Dạ có mảng đen là đúng Mycos rồi, em lên đơn luôn cho anh kịp hàng chiều nay nhé.",
+                  "vi_sao": "Khách chưa hết lo."
+                }
+              ]
+            },
+            {
+              "khach": "Thế nhận hàng rồi mới trả tiền à?",
+              "chon": [
+                {
+                  "loi": "Dạ, anh xem đúng hộp rồi mới trả tiền. Em gửi về trại hay về nhà cho mình ạ?",
+                  "dung": true,
+                  "vi_sao": "Trả lời đúng lo lắng, rồi hỏi việc tiếp theo."
+                },
+                {
+                  "loi": "Dạ đúng rồi, anh cứ dùng, không khỏi em hoàn lại toàn bộ tiền cho anh, không lo gì cả.",
+                  "vi_sao": "Chưa có quy định thì không hứa hoàn tiền."
+                },
+                {
+                  "loi": "Dạ đúng ạ, nhận hàng mới trả tiền. Vậy giờ anh có lấy không để em còn biết ạ?",
+                  "vi_sao": "Câu hỏi có hoặc không, khách dễ nói không."
+                }
+              ]
+            }
+          ],
+          "ket": "Khách từng bị lừa cần thấy có người kiểm, có người hướng dẫn, không cần nghe hứa.",
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gọi thử: khách để suy nghĩ",
+      "khoi": [
+        {
+          "kieu": "luyen-goi",
+          "tieu_de": "Gọi thử",
+          "khach": "Chị Mai",
+          "boi_canh": "Đã nghe phác đồ, đang phân vân",
+          "buoc": [
+            {
+              "khach": "Để chị hỏi chồng đã.",
+              "chon": [
+                {
+                  "loi": "Dạ, em gửi tóm tắt qua Zalo để anh chị cùng xem. Tối 7 giờ em gọi lại nhé?",
+                  "dung": true,
+                  "vi_sao": "Có thứ để hai người cùng xem, có giờ gọi lại."
+                },
+                {
+                  "loi": "Dạ hết hôm nay là hết ưu đãi rồi chị, để mai hỏi chồng xong là giá khác đấy ạ.",
+                  "vi_sao": "Ép khách. Chỉ nói khi đúng là hết hạn."
+                },
+                {
+                  "loi": "Dạ vâng, anh chị cứ bàn với nhau thoải mái, khi nào quyết thì nhắn lại cho em ạ.",
+                  "vi_sao": "Không có hẹn thì khách quên."
+                }
+              ]
+            },
+            {
+              "khach": "Ừ. Mà chị thấy hơi đắt.",
+              "chon": [
+                {
+                  "loi": "Dạ, nhà mình mấy con nái chị? Em tính mỗi con mỗi ngày cho dễ so ạ.",
+                  "dung": true,
+                  "vi_sao": "Đổi số lớn thành số nhỏ, đúng đàn của khách."
+                },
+                {
+                  "loi": "Dạ đắt gì đâu chị, bên khác còn đắt gấp đôi, chị hỏi khắp nơi đi rồi biết ạ.",
+                  "vi_sao": "Cãi khách."
+                },
+                {
+                  "loi": "Dạ thế em bớt cho chị một ít, chị đừng nói với ai kẻo người khác họ lại so nhé.",
+                  "vi_sao": "Bạn không được tự giảm giá."
+                }
+              ]
+            },
+            {
+              "khach": "Bốn con. Mà lỡ không đỡ thì sao?",
+              "chon": [
+                {
+                  "loi": "Dạ 3 đến 5 ngày em gọi hỏi đàn, chưa đỡ có bác sĩ thú y xem cùng chị ạ.",
+                  "dung": true,
+                  "vi_sao": "Nói việc mình sẽ làm, không hứa khỏi."
+                },
+                {
+                  "loi": "Dạ chị yên tâm, bao nhiêu trại dùng rồi, chắc chắn khỏi, không khỏi chị cứ gọi em.",
+                  "vi_sao": "Không ai hứa chắc được với con vật đang bệnh."
+                },
+                {
+                  "loi": "Dạ không đỡ thì chị lấy thêm đợt nữa, dùng hai ba đợt là kiểu gì cũng khỏi ạ.",
+                  "vi_sao": "Khách nghe là thấy tốn thêm."
+                }
+              ]
+            }
+          ],
+          "ket": "Ghi lại lo lắng của khách vào Pancake, tối gọi lại nói đúng điều đó.",
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 6
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách từ chối. Nhịp trả lời nào đúng?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Hỏi thêm một câu mới biết khách lo điều gì.",
+      "lua_chon": [
+        "Giảm giá, chốt đơn, rồi hỏi lý do",
+        "Cảm ơn, cúp máy, rồi nhắn quảng cáo sau",
+        "Giải thích, so sánh, rồi giảm giá",
+        "Nhận lo lắng, hỏi thêm, rồi trả lời"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Câu chốt đơn nào hợp nhất?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Hỏi việc tiếp theo thì khách dễ trả lời.",
+      "lua_chon": [
+        "Anh có lấy không để em biết ạ?",
+        "Anh lấy giúp em cho đủ số nhé?",
+        "Em gửi về trại hay về nhà cho mình ạ?",
+        "Anh quyết nhanh giúp em được không ạ?"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách nói \"để anh hỏi vợ đã\". Làm gì?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Có tài liệu để cùng xem và có giờ hẹn.",
+      "lua_chon": [
+        "Xin số của vợ khách để gọi luôn",
+        "Gửi tóm tắt qua Zalo, hẹn giờ gọi lại",
+        "Nói ưu đãi chỉ còn đúng hôm nay",
+        "Chờ khách nhắn lại, đừng gọi kẻo khách phiền"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách nói đã quen mua ngoài đại lý. Hỏi gì?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Biết thuốc đang dùng có đỡ không thì mới giúp được.",
+      "lua_chon": [
+        "Đang dùng loại nào, có đỡ không",
+        "Đại lý ấy bán giá bao nhiêu",
+        "Sao không chuyển sang bên em",
+        "Đại lý ấy có giấy phép bán thuốc không"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Khách sợ không khỏi thì hứa hoàn tiền cho khách yên tâm.",
+      "slide_lien_quan": 4,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Chưa có quy định thì không hứa. Nói việc mình sẽ theo dõi đàn.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Trước khi kết thúc đơn, nhắc lại những gì?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Nhắc một lượt thì ít bị sai địa chỉ, ít bị hoàn.",
+      "lua_chon": [
+        "Tên công ty, năm thành lập, số khách đã mua",
+        "Các sản phẩm khác khách chưa mua lần này",
+        "Sản phẩm, số lượng, số tiền, địa chỉ, giờ nhận",
+        "Mỗi tên khách là đủ, còn lại xem trên đơn"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách hỏi \"lỡ không đỡ thì sao?\". Trả lời thế nào?",
+      "slide_lien_quan": 5,
+      "giai_thich": "Nói việc mình làm được, không hứa khỏi.",
+      "lua_chon": [
+        "Chắc chắn đỡ, chị cứ yên tâm dùng",
+        "Vài ngày em gọi hỏi, chưa đỡ có bác sĩ xem",
+        "Không đỡ thì chị tăng liều lên gấp đôi giúp em",
+        "Không đỡ thì mua thêm một đợt nữa"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    }
+  ]
+}

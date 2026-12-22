@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import { layBai, type CauBaiHoc } from './bai-du-lieu';
+import { danhMuc, layBai, type CauBaiHoc } from './bai-du-lieu';
 import { CHUA_CO_BAI_KIEM_TRA, cauChamDiem, coBaiKiemTra, danhMucHien, docTienDo,
   loTrinhHien, type TienDoBai } from './bai-tien-do';
 import { tinhTrangThai5Ngay } from './hoc-thi';
@@ -109,7 +109,9 @@ apiBai.get('/api/bai', canDangNhap, async c => {
     docTienDo(c.env.DB, hocVien.maNv),
     hocVien.laAdmin ? [] : tinhTrangThai5Ngay(c.env, hocVien),
   ]);
-  return c.json({ bai: loTrinhHien(c.env, hocVien).map(({ ma, ngay }) => ({
+  const ten = new Map(danhMuc.map(b => [b.ma, b.ten]));
+  return c.json({ quan_tri: Boolean(hocVien.laAdmin), bai: loTrinhHien(c.env, hocVien).map(({ ma, ngay }) => ({
+    ngay, ten: ten.get(ma),
     khoa: tt[ngay - 1]?.khoa ?? false,
     ...(rows.get(ma) ?? { ma_bai: ma, slide: 0, da_xem: [], qua_bai: 0, diem_cao: 0, so_lan: 0, qua_luc: null, cap_nhat: null }),
     co_kiem_tra: coBaiKiemTra(ma),
@@ -187,7 +189,11 @@ apiBai.post('/api/bai/lan/:id/chon', canDangNhap, async c => {
     const de: DeBai = JSON.parse(row.de_json);
     const q = de.cau.find(item => item.hien.id === data.cau);
     if (!q) return c.json({ error: 'Câu hỏi không nằm trong đề.' }, 400);
-    const feedback = (dung: boolean) => ({ dung, giai_thich: q.giai_thich, slide_lien_quan: q.hien.slide_lien_quan });
+    const feedback = (dung: boolean) => ({
+      dung, giai_thich: q.giai_thich, slide_lien_quan: q.hien.slide_lien_quan,
+      ...(q.hien.lua_chon && !q.hien.on_tap ? { dap_an: q.dung } : {}),
+      ...(!dung && q.hien.ve_trai ? { cap_dung: q.hien.ve_trai.map((trai, j) => [trai, q.dung?.[j]]) } : {}),
+    });
     if (q.ketQua !== null) return c.json({
       error: 'Câu này đã được trả lời.', ma: 'da_chon', ket_qua: feedback(q.ketQua),
     }, 409);

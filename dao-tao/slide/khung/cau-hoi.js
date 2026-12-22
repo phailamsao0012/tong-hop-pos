@@ -1,5 +1,5 @@
 import { hinhCon } from './benh.js';
-import { goiMayChu, kho, nhanDuyet, node, haiCot } from './ui.js';
+import { boMa, goiMayChu, kho, node, haiCot } from './ui.js';
 
 function tron(list) {
   const copy = [...list];
@@ -31,7 +31,7 @@ function chonDapAn(cau) {
   const view = node('fieldset', { class: 'quiz-options' },
     node('legend', {}, cau.nhieu ? 'Chọn các ý đúng' : 'Chọn một đáp án'),
     inputs.map((input, i) => node('label', { class: 'quiz-choice' }, input,
-      node('span', { class: 'quiz-key', 'aria-hidden': 'true' }, i + 1), choices[order[i]])));
+      node('span', { class: 'quiz-key', 'aria-hidden': 'true' }, 'ABCDEFGH'[i]), boMa(choices[order[i]]))));
   return {
     view,
     answer: () => {
@@ -45,11 +45,11 @@ function ghepCap(cau) {
   const labels = cau.ve_phai ?? tron([...new Set(cau.cap.map(pair => pair[1]))]);
   const left = cau.ve_trai ?? cau.cap.map(([from]) => from);
   const rows = left.map(from => node('select', { 'aria-label': 'Ghép với ' + from },
-    node('option', { value: '' }, 'Chọn để ghép'), labels.map(label => node('option', { value: label }, label))));
+    node('option', { value: '' }, 'Chọn để ghép'), labels.map(label => node('option', { value: label }, boMa(label)))));
   const tokens = labels.map(label => node('span', {
     class: 'match-token', draggable: 'true',
     ondragstart(event) { event.dataTransfer.setData('text/plain', label); },
-  }, label));
+  }, boMa(label)));
   const table = node('div', { class: 'match-rows' }, left.map((from, index) => node('label', {
     class: 'match-row', ondragover(event) { event.preventDefault(); },
     ondrop(event) {
@@ -57,7 +57,7 @@ function ghepCap(cau) {
       const value = event.dataTransfer.getData('text/plain');
       if (labels.includes(value)) rows[index].value = value;
     },
-  }, from, rows[index])));
+  }, boMa(from), rows[index])));
   return {
     view: node('div', { class: 'stack', 'data-giu-phim': '' },
       node('p', {}, 'Kéo thả hoặc chọn mục tương ứng.'), node('div', { class: 'segmented' }, tokens), table),
@@ -106,12 +106,13 @@ function chamCucBo(question, values) {
     : bangNhau(values, key));
   const choices = question.lua_chon ?? (question.kieu === 'dung-sai' ? ['Đúng', 'Sai'] : []);
   return {
-    dung, slide_lien_quan: question.slide_lien_quan,
+    dung, slide_lien_quan: question.slide_lien_quan, dap_an: question.cap ? undefined : key,
+    cap_dung: !dung && question.cap ? question.cap : undefined,
     giai_thich: question.giai_thich ?? question.dap_an?.map(i => choices[i]).filter(Boolean).join(', ') ?? '',
   };
 }
 
-export function taoKiemTra(bai, denSlide) {
+export function taoKiemTra(bai, denSlide, { ngay, sau } = {}) {
   let attempt;
   let index;
   let correct;
@@ -131,8 +132,8 @@ export function taoKiemTra(bai, denSlide) {
       if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || !attempt || grade !== null) return;
       const form = container.querySelector('form');
       if (!form || event.target.closest('select, textarea, input[type="number"]')) return;
-      if (/^[1-9]$/.test(event.key)) {
-        const input = form.querySelectorAll('.quiz-choice input')[Number(event.key) - 1];
+      if (/^[1-9a-h]$/i.test(event.key)) {
+        const input = form.querySelectorAll('.quiz-choice input')[/\d/.test(event.key) ? Number(event.key) - 1 : 'abcdefgh'.indexOf(event.key.toLowerCase())];
         if (!input) return;
         event.preventDefault();
         input.click();
@@ -197,14 +198,14 @@ export function taoKiemTra(bai, denSlide) {
 
   function render() {
     if (!attempt) {
-      container.replaceChildren(
-        node('p', {}, scored.length >= 5 ? 'Trả lời đúng ít nhất 4 trên 5 câu để qua bài.'
-          : 'Bài này chưa có bài kiểm tra'),
+      container.replaceChildren(...[
+        node('h3', { class: 'thi-ten' }, scored.length >= 5 ? 'Kiểm tra 5 câu' : 'Bài này chưa có bài kiểm tra'),
+        scored.length >= 5 && node('p', { class: 'thi-luat' }, 'Đúng từ 4 câu là qua bài. Sai thì xem lại rồi làm lượt khác, không giới hạn số lần.'),
         node('div', { class: 'segmented' },
           scored.length >= 5 && node('button', { type: 'button', class: 'button primary',
-            onclick: () => thuLai(false) }, 'Bắt đầu'),
+            onclick: () => thuLai(false) }, 'Làm bài'),
           practice.length > 0 && node('button', { type: 'button', class: 'button secondary',
-            onclick: () => thuLai(true) }, 'Ôn tập không tính điểm')), retry);
+            onclick: () => thuLai(true) }, 'Ôn tập không tính điểm')), retry].filter(Boolean));
       return container;
     }
 
@@ -218,18 +219,19 @@ export function taoKiemTra(bai, denSlide) {
           node('p', {}, 'Câu đúng')),
         ...(sai.length ? [node('div', { class: 'quiz-review-list' }, node('h4', {}, 'Câu cần xem lại'),
           node('ul', {}, sai.map(question => node('li', {},
-            node('span', {}, question.de),
+            node('span', {}, boMa(question.de)),
             node('button', { type: 'button', class: 'button secondary', onclick: () => denSlide(question.slide_lien_quan - 1) },
-              'Xem lại slide')))))] : []),
+              'Xem lại phần này')))))] : []),
         node('div', { class: 'segmented' },
-          node('button', { class: 'button secondary', onclick: () => thuLai() }, 'Làm lại'),
+          node('button', { class: 'button ' + (passed ? 'secondary' : 'primary'), onclick: () => thuLai() }, 'Làm lại'),
           node('button', { class: 'button secondary', onclick() { if (sending) return; attempt = undefined; render(); container.querySelector('button')?.focus(); } }, 'Chọn lại chế độ'),
-          node('a', { class: 'button primary', href: './index.html' }, 'Về khoá học')), retry);
+          passed && sau && node('a', { class: 'button primary', href: './bai.html?bai=' + sau.ma }, 'Học tiếp: ' + sau.ten),
+          node('a', { class: 'button ' + (passed && !sau ? 'primary' : 'secondary'), href: ngay ? '/ngay/' + ngay : '/' }, ngay ? 'Về Ngày ' + ngay : 'Về lộ trình')), retry);
       return container;
     }
 
     const question = attempt[index];
-    const head = node('h3', { tabindex: '-1', 'data-quiz-focus': '' }, question.de);
+    const head = node('h3', { tabindex: '-1', 'data-quiz-focus': '' }, boMa(question.de));
     const free = question.on_tap;
     input ??= free ? thamKhao() : question.lua_chon ? chonDapAn(question) : kieuCau[question.kieu](question);
     const errors = node('p', { 'aria-live': 'polite', class: 'feedback-bad' });
@@ -248,23 +250,34 @@ export function taoKiemTra(bai, denSlide) {
         correct += Number(grade.dung);
         if (!grade.dung && !free) sai.push(question);
         input.view.querySelectorAll('button, input, select').forEach(control => { control.disabled = true; });
+        const dapAn = grade.dap_an?.map(String);
+        input.view.querySelectorAll('.quiz-choice').forEach(o => {
+          const o1 = o.querySelector('input');
+          if (dapAn?.includes(o1.value)) o.classList.add('la-dung');
+          else if (o1.checked && !grade.dung) o.classList.add('la-sai');
+        });
         input.view.querySelectorAll('[draggable]').forEach(token => { token.draggable = false; });
         render();
         focusPrompt();
       });
     } }, input.view, errors, node('button', { class: 'button primary' }, free ? 'Xem đáp án nguồn' : 'Kiểm tra'));
+    // Lời giải chỉ nhắc lại đúng phương án thì thôi, phương án đúng đã tô xanh.
+    const lapLai = grade && question.lua_chon?.some(o => o.replace(/\.$/, '') === grade.giai_thich?.replace(/\.$/, ''));
+    const giaiThich = grade && !lapLai ? boMa(grade.giai_thich || (free ? 'Câu này để ôn tập, không chấm điểm.' : '')) : '';
     const footer = grade === null ? form : node('div', { class: 'stack' }, input.view,
       node('div', { class: 'stack quiz-feedback ' + (grade.dung ? 'quiz-feedback-good' : 'quiz-feedback-bad') },
         node('p', { class: grade.dung ? 'feedback-good' : 'feedback-bad', role: 'status', tabindex: '-1', 'data-quiz-feedback': '' },
           node('span', { class: 'feedback-symbol', 'aria-hidden': 'true' }, grade.dung ? '✓' : '×'),
           node('span', { 'data-grade-text': '' }, free ? 'Ôn tập' : grade.dung ? 'Đúng' : 'Chưa đúng')),
-        node('p', {}, grade.giai_thich || (free ? 'Nguồn chưa có đáp án chấm tự động.' : '')),
+        giaiThich && node('p', {}, giaiThich),
+        grade.cap_dung && node('dl', { class: 'cap-dung' }, grade.cap_dung.map(([trai, phai]) => node('div', {}, node('dt', {}, trai), node('dd', {}, phai)))),
         node('div', { class: 'segmented' },
-          node('button', { class: 'button secondary', onclick: () => denSlide(grade.slide_lien_quan - 1) }, 'Xem lại slide này'),
+          node('button', { class: 'button secondary', onclick: () => denSlide(grade.slide_lien_quan - 1) }, 'Xem lại phần này'),
           node('button', { class: 'button primary', onclick: tiep },
             index === attempt.length - 1 ? 'Xem kết quả' : 'Câu tiếp'))));
-    const status = node('p', { class: 'count' }, (onTap ? 'Ôn tập · ' : '') + 'Câu ' + (index + 1) + ' / ' + attempt.length);
-    container.replaceChildren(status, ...(question.cho_duyet ? [nhanDuyet()] : []),
+    const status = node('div', { class: 'tien-cau' }, node('p', { class: 'count' }, (onTap ? 'Ôn tập · ' : '') + 'Câu ' + (index + 1) + '/' + attempt.length),
+      node('div', { 'aria-hidden': 'true' }, attempt.map((_, i) => node('span', { class: i < index ? 'xong' : i === index ? 'dang' : '' }))));
+    container.replaceChildren(status,
       ...(question.ngu_canh ? [node('p', {}, question.ngu_canh)] : []), head, footer, retry);
     return container;
   }

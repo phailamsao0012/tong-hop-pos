@@ -1,16 +1,11 @@
-// Ảnh sản phẩm lấy từ sheet là đường dẫn Google, học viên không mở được: thay bằng ảnh studio của bài sản phẩm cùng tên.
-import { anhDaiDien, danhMuc } from './bai-du-lieu';
+// Tìm bài sản phẩm theo tên viết trong sheet, để lấy ảnh hộp thuốc và nối sang bài học.
+import { danhMuc } from './bai-du-lieu';
 import { foldVi } from './types';
-
-const anh = anhDaiDien as Record<string, { tep: string; loai: string }>;
-
-export function duongDanAnhBai(ma: string): string {
-  const { tep } = anh[ma];
-  return tep.startsWith('../3d/') ? tep.slice(2) : `/hoc/${tep.slice(2)}`;
-}
 
 const gon = (ten: string) => foldVi(ten).replace(/[^a-z0-9]/g, '');
 
+/** Tên gọi tắt trong kịch bản và bảng giá của công ty. */
+const GOI_TAT = [{ khoa: 'mencaotoi', ma: 'SP17' }, { khoa: 'growth', ma: 'SP11' }, { khoa: 'bioclean', ma: 'SP18' }, { khoa: 'glucokc', ma: 'SP14' }];
 /** "Men cao tỏi ALLZYME (ALL ZYM)" khớp cả tên đầy đủ, phần trong ngoặc và phần viết hoa. */
 const khoaTen = danhMuc
   .filter(({ ma }) => ma.startsWith('SP'))
@@ -26,11 +21,5 @@ const khoaTen = danhMuc
 
 export function maBaiSanPham(tenSanPham: string): string | undefined {
   const ten = gon(tenSanPham);
-  return khoaTen.find(({ khoa }) => ten.includes(khoa))?.ma;
-}
-
-export function anhSanPham(tenSanPham: string, anhSheet?: string): string | undefined {
-  if (anhSheet?.startsWith('/anh/')) return anhSheet;
-  const ma = maBaiSanPham(tenSanPham);
-  return ma && anh[ma].loai === 'studio' ? duongDanAnhBai(ma) : undefined;
+  return [...khoaTen, ...GOI_TAT].find(({ khoa }) => ten.includes(khoa))?.ma;
 }

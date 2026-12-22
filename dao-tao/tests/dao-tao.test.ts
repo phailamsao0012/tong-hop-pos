@@ -1175,7 +1175,7 @@ describe('dao-tao worker', () => {
     expect(rThi.status).toBe(200);
   });
 
-  it('V2e: đổi vai sang CSKH thì /api/ngay/2 có nội dung CSKH và không có nội dung riêng Sale; đổi lại Sale thì ngược lại', async () => {
+  it('V2e: đổi vai sang CSKH thì /api/ngay/2 không có phần riêng của Sale; đổi lại Sale thì có, còn kịch bản chung thì vai nào cũng thấy', async () => {
     const env = layEnv({ ADMIN_MAT_KHAU: MK_ADMIN_THU });
     const sheet = taoSheetGia();
     await app.fetch(
@@ -1219,7 +1219,8 @@ describe('dao-tao worker', () => {
       await app.fetch(new Request('https://daotao.posmegatech.com/api/ngay/2', { headers: { cookie: ck } }), env)
     ).text();
     expect(tSale).toContain('KỊCH BẢN THỬ SALE');
-    expect(tSale).not.toContain('Câu thoại thử CSKH');
+    // Tab KỊCH BẢN không ghi riêng bên nào nên Sale cũng học (anh Vũ 22/12).
+    expect(tSale).toContain('Câu thoại thử CSKH');
   });
 
   it('V2f: Admin thi và nộp 4 lần liên tiếp không bị 409 (kể cả khi đã Đạt và không chờ 24 giờ)', async () => {

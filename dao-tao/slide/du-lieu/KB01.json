@@ -1,0 +1,400 @@
+{
+  "ma": "KB01",
+  "ten": "Mở đầu cuộc gọi sau khi khách nhận hàng",
+  "loai": "goi-dien",
+  "nhom_mau": "goi-dien",
+  "phut": 8,
+  "nguon_bai": "slide/kiem/goi_dien_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gọi để làm gì",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Gọi để làm gì",
+          "dong": [
+            "Khách vừa nhận hàng. Bạn gọi để họ dùng đúng cách ngay từ gói đầu.",
+            "Chưa mời mua thêm ở cuộc này. Thuốc có tác dụng thì lần sau khách tự muốn nghe bạn nói."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bốn ý trong câu chào",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Câu chào",
+          "cot": [
+            "Ý",
+            "Nói thế nào",
+            "Để làm gì"
+          ],
+          "dong": [
+            [
+              "Gọi tên khách",
+              "\"Dạ, em chào anh Tuấn ạ.\"",
+              "Khách thấy mình được nhớ"
+            ],
+            [
+              "Mình là ai",
+              "\"Em là Hoa, bên chăm sóc khách hàng thú y BIO NANO.\"",
+              "Khách biết đang nói với ai"
+            ],
+            [
+              "Nhận ra hộp thuốc",
+              "\"Hộp màu xanh lá với trắng, có chữ BIO NANO đấy ạ.\"",
+              "Nhà khách có thể mua nhiều loại, dễ nhầm"
+            ],
+            [
+              "Gọi làm gì",
+              "\"Em gọi để hướng dẫn mình dùng cho đúng cách ạ.\"",
+              "Khách yên tâm, không phải gọi mời hàng"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Nghe thử một cuộc",
+      "khoi": [
+        {
+          "kieu": "hoi-thoai",
+          "tieu_de": "Nghe thử một cuộc",
+          "luot": [
+            {
+              "ai": "ban",
+              "loi": "Dạ, em chào anh Tuấn ạ. Em là Hoa, gọi từ phòng chăm sóc khách hàng bên thú y BIO NANO, hộp màu xanh lá với trắng có chữ BIO NANO đấy ạ."
+            },
+            {
+              "ai": "khach",
+              "loi": "À, hộp thuốc hôm qua giao hả em?"
+            },
+            {
+              "ai": "ban",
+              "loi": "Dạ đúng rồi anh. Em thấy báo mình nhận hàng rồi nên gọi hướng dẫn mình dùng đúng cách cho hiệu quả. Anh nghe máy được vài phút không ạ?"
+            },
+            {
+              "ai": "khach",
+              "loi": "Ừ, em nói đi."
+            },
+            {
+              "ai": "ban",
+              "loi": "Trước khi hướng dẫn, anh cho em hỏi thăm đàn nhà mình một chút nhé. Nhà mình đang nuôi con gì, bao nhiêu con ạ?"
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Hỏi gì trước khi hướng dẫn",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Hỏi gì",
+          "cot": [
+            "Hỏi",
+            "Vì sao cần"
+          ],
+          "dong": [
+            [
+              "Nuôi con gì, bao nhiêu con, mỗi con mấy cân?",
+              "Liều tính theo loài và tổng số cân"
+            ],
+            [
+              "Đàn đang bị gì: sốt, bỏ ăn, tiêu chảy, ho?",
+              "Kiểm lại thuốc khách mua có đúng bệnh không"
+            ],
+            [
+              "Mua về phòng hay đang điều trị?",
+              "Liều phòng và liều chữa khác nhau"
+            ],
+            [
+              "Đã dùng thuốc gì, mấy ngày rồi?",
+              "Tránh trùng thuốc, biết thuốc nào đã không đỡ"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]",
+        "[Bài N4]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách bận thì sao",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khách bận thì sao",
+          "dong": [
+            "Hỏi giờ gọi lại cụ thể: \"Dạ, vậy 5 giờ chiều em gọi lại anh nhé?\"",
+            "Nhắc một câu trước khi cúp: \"Anh chưa pha thuốc vội, chờ em hướng dẫn liều đã ạ.\"",
+            "Ghi giờ hẹn vào Pancake ngay."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gọi thử",
+      "khoi": [
+        {
+          "kieu": "luyen-goi",
+          "tieu_de": "Gọi thử",
+          "khach": "Anh Tuấn",
+          "boi_canh": "Nuôi lợn thịt, nhận hàng chiều qua",
+          "buoc": [
+            {
+              "khach": "A lô, ai đấy?",
+              "chon": [
+                {
+                  "loi": "Dạ em chào anh Tuấn ạ, em là Hoa bên chăm sóc khách hàng thú y BIO NANO.",
+                  "dung": true,
+                  "vi_sao": "Có tên khách, tên mình, nơi gọi."
+                },
+                {
+                  "loi": "Dạ anh ơi, cho em hỏi anh có phải là người đặt thuốc hôm trước bên em không ạ?",
+                  "vi_sao": "Khách chưa biết mình là ai mà đã bị hỏi, dễ cúp máy."
+                },
+                {
+                  "loi": "Dạ em chào anh, bên em đang có chương trình ưu đãi cho khách cũ, anh nghe em một phút nhé.",
+                  "vi_sao": "Vào đầu đã mời hàng, khách tưởng là gọi quảng cáo."
+                }
+              ]
+            },
+            {
+              "khach": "BIO NANO à? Nhà anh mua mấy loại thuốc, không nhớ loại nào.",
+              "chon": [
+                {
+                  "loi": "Dạ, hộp màu xanh lá với trắng, có chữ BIO NANO, hôm qua mới giao ạ.",
+                  "dung": true,
+                  "vi_sao": "Tả màu hộp thì khách nhìn là ra."
+                },
+                {
+                  "loi": "Dạ anh xem lại giúp em tin nhắn xác nhận hôm trước là biết ngay loại nào ạ.",
+                  "vi_sao": "Bắt khách tự tìm. Tả màu hộp nhanh hơn."
+                },
+                {
+                  "loi": "Dạ không sao, thuốc bên em dùng giống nhau hết, em hướng dẫn chung luôn ạ.",
+                  "vi_sao": "Hướng dẫn nhầm thuốc là khách dùng sai liều."
+                }
+              ]
+            },
+            {
+              "khach": "Ờ thấy rồi. Thế gọi có việc gì?",
+              "chon": [
+                {
+                  "loi": "Dạ em gọi hướng dẫn mình dùng cho đúng ạ. Đàn nhà mình mấy con, mấy cân anh?",
+                  "dung": true,
+                  "vi_sao": "Nói rõ mục đích rồi hỏi luôn số cân để tính liều."
+                },
+                {
+                  "loi": "Dạ em gọi hướng dẫn mình dùng ạ. Mỗi ngày anh trộn một gói vào cám là được.",
+                  "vi_sao": "Chưa biết đàn bao nhiêu cân mà đã nói liều."
+                },
+                {
+                  "loi": "Dạ em gọi xem anh dùng có hợp không, tiện anh lấy thêm một hộp để dành nhé.",
+                  "vi_sao": "Khách chưa dùng gói nào, mời thêm lúc này là sớm."
+                }
+              ]
+            },
+            {
+              "khach": "Hai chục con, tầm năm chục cân. Có mấy con đi ngoài.",
+              "chon": [
+                {
+                  "loi": "Dạ, mấy con bị, bị từ hôm nào rồi anh? Phân màu gì ạ?",
+                  "dung": true,
+                  "vi_sao": "Hỏi thêm về bệnh rồi mới hướng dẫn thuốc."
+                },
+                {
+                  "loi": "Dạ đi ngoài thế thì lợn nhà mình bị E. coli rồi anh ạ, dùng thuốc này là đúng.",
+                  "vi_sao": "Mới nghe một câu, chưa đủ để nói bệnh gì."
+                },
+                {
+                  "loi": "Dạ mấy con đi ngoài thì không sao đâu, vài hôm là tự khỏi thôi anh ạ.",
+                  "vi_sao": "Nói không sao khi chưa hỏi, con nặng có thể chết."
+                }
+              ]
+            }
+          ],
+          "ket": "Mở đầu xong khi khách biết bạn là ai, đang nói về hộp thuốc nào, và bạn biết đàn của khách.",
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 7
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Vì sao phải tả \"hộp màu xanh lá với trắng, có chữ BIO NANO\"?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Nhiều trại mua thuốc của vài nơi cùng lúc.",
+      "lua_chon": [
+        "Để khách nhớ màu hộp cho lần đặt sau",
+        "Để khách biết đây là thuốc bổ",
+        "Để khách không nhầm với thuốc khác",
+        "Để khách đặt thêm hộp thứ hai"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Cuộc gọi đầu tiên sau khi khách nhận hàng để làm gì?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Dùng đúng thì mới có kết quả, lúc đó mời thêm mới hợp.",
+      "lua_chon": [
+        "Mời khách lấy thêm một hộp để dành",
+        "Hướng dẫn khách dùng đúng cách",
+        "Xin khách một đánh giá tốt",
+        "Hỏi khách đã trả tiền chưa"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Câu nào cần biết để tính liều?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Liều tính theo tổng số cân của đàn.",
+      "lua_chon": [
+        "Bao nhiêu con, mỗi con mấy cân",
+        "Trại nằm ở xã nào",
+        "Khách biết công ty qua kênh nào trước đó",
+        "Khách mua thuốc lần thứ mấy"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách nói đang bận. Bạn làm gì?",
+      "slide_lien_quan": 5,
+      "giai_thich": "Có giờ cụ thể thì khách chờ máy, bạn cũng không quên.",
+      "lua_chon": [
+        "Nói nhanh liều dùng rồi cúp máy",
+        "Nhắn tin hướng dẫn rồi thôi không gọi",
+        "Mai gọi lại lúc nào tiện thì gọi",
+        "Hẹn giờ gọi lại rồi ghi vào Pancake"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Khách mua để phòng hay để điều trị thì liều như nhau.",
+      "slide_lien_quan": 4,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Hai liều khác nhau nên phải hỏi trước.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Câu chào nào đủ ý nhất?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Có tên khách, tên mình, nơi gọi và mục đích.",
+      "lua_chon": [
+        "Dạ em chào anh ạ, anh cho em xin mấy phút để em giới thiệu bên công ty em nhé anh",
+        "Dạ em chào anh Tuấn, em là Hoa bên thú y BIO NANO, em gọi hướng dẫn mình dùng thuốc ạ",
+        "Dạ anh Tuấn phải không ạ, hôm trước anh có đặt thuốc bên em đúng không anh nhỉ",
+        "Dạ em bên thú y đây ạ, thuốc hôm qua giao tới anh đã mở ra dùng thử chưa thế ạ"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép câu nói với mục đích.",
+      "slide_lien_quan": 2,
+      "cap": [
+        [
+          "\"Em chào anh Tuấn ạ\"",
+          "Khách thấy mình được nhớ"
+        ],
+        [
+          "\"Hộp màu xanh lá với trắng\"",
+          "Khỏi nhầm thuốc"
+        ],
+        [
+          "\"Em gọi để hướng dẫn mình dùng\"",
+          "Khách yên tâm nghe máy"
+        ]
+      ],
+      "giai_thich": "Mỗi câu trong lời chào có một việc riêng.",
+      "cho_duyet": false
+    }
+  ]
+}

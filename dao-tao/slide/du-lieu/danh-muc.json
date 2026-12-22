@@ -20,6 +20,41 @@
     "phut": 10
   },
   {
+    "ma": "KB01",
+    "ten": "Mở đầu cuộc gọi sau khi khách nhận hàng",
+    "phut": 8
+  },
+  {
+    "ma": "KB02",
+    "ten": "Hướng dẫn dùng thuốc qua điện thoại",
+    "phut": 9
+  },
+  {
+    "ma": "KB03",
+    "ten": "Gọi hỏi thăm sau 3 đến 5 ngày",
+    "phut": 9
+  },
+  {
+    "ma": "KB04",
+    "ten": "Chăm khách định kỳ và mời đặt thêm",
+    "phut": 8
+  },
+  {
+    "ma": "KB05",
+    "ten": "Khách phàn nàn, chê đắt, không mua nữa",
+    "phut": 10
+  },
+  {
+    "ma": "SM01",
+    "ten": "Sale: mở đầu và hỏi triệu chứng Mycos",
+    "phut": 8
+  },
+  {
+    "ma": "SM02",
+    "ten": "Sale: nói hậu quả và giới thiệu phác đồ Mycos",
+    "phut": 9
+  },
+  {
     "ma": "L01",
     "ten": "Mycos",
     "phut": 10
@@ -273,6 +308,16 @@
     "ma": "SP19",
     "ten": "SUPER BIO-100",
     "phut": 6
+  },
+  {
+    "ma": "SM03",
+    "ten": "Sale: luyện gọi khi khách từ chối",
+    "phut": 9
+  },
+  {
+    "ma": "CG01",
+    "ten": "CSKH: báo giá cho khách cũ",
+    "phut": 8
   },
   {
     "ma": "PK01",

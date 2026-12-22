@@ -2,7 +2,6 @@
 import { ghiNhatKy, layIp } from './db';
 import { sha256Hex, soAnToan } from './ky';
 import {
-  docCauHinh,
   foldVi,
   gioHienTaiIso,
   type BoPhan,
@@ -54,6 +53,7 @@ export interface DongKichBanCskh {
   giaiDoan: string;
   noiDung: string;
   thoai: string;
+  ghiChu?: string;
 }
 
 export interface MucBaiHoc {
@@ -69,6 +69,7 @@ export interface MucBaiHoc {
   bang?: BangDuLieu;
   dongKichBan?: DongKichBanCskh[];
   buoc?: BuocPancake[];
+  boPhan?: 'chung' | BoPhan;
 }
 
 export interface CauHoiNganHang {
@@ -108,12 +109,12 @@ export interface ThongTinBanTomTat {
   soCauLoi: number;
 }
 
-function timTab(tabs: TabSheet[], tenMucTieu: string): TabSheet | undefined {
+export function timTab(tabs: TabSheet[], tenMucTieu: string): TabSheet | undefined {
   const dich = foldVi(tenMucTieu);
   return tabs.find((t) => foldVi(t.ten) === dich);
 }
 
-function o(hang: string[] | undefined, cot: number): string {
+export function o(hang: string[] | undefined, cot: number): string {
   const v = hang?.[cot];
   return typeof v === 'string' ? v.trim() : '';
 }
@@ -327,7 +328,7 @@ export async function danhSachBanNoiDung(db: D1Database): Promise<ThongTinBanTom
     try {
       const goi = JSON.parse(r.json) as GoiSheet;
       soTab = goi.tabs?.length ?? 0;
-      soSanPham = docMucNgay1(goi).length;
+      soSanPham = docMucSanPham(timTab(goi.tabs, 'SẢN PHẨM')).length;
       const nh = docNganHangCauHoi(goi);
       soCauHoi = nh.cauHopLe.length;
       soCauLoi = nh.cauLoi.length;
@@ -361,15 +362,17 @@ export async function doiBanNoiDung(db: D1Database, banId: number): Promise<bool
   return true;
 }
 
-/** Ngày 1: SẢN PHẨM (chung cho cả Sale và CSKH). */
-export function docMucNgay1(goi: GoiSheet): MucBaiHoc[] {
-  const tab = timTab(goi.tabs, 'SẢN PHẨM');
+/** Sản phẩm công ty không bán nữa: còn trong sheet nhưng không dạy. */
+const NGUNG_BAN = /good ?kill/;
+
+/** Tab SẢN PHẨM: mỗi dòng một sản phẩm. */
+export function docMucSanPham(tab: TabSheet | undefined): MucBaiHoc[] {
   if (!tab || tab.hang.length < 2) return [];
   const kq: MucBaiHoc[] = [];
   for (let i = 1; i < tab.hang.length; i++) {
     const r = tab.hang[i];
     const tenSp = o(r, 1);
-    if (!tenSp || foldVi(tenSp) === 'ten san pham') continue;
+    if (!tenSp || foldVi(tenSp) === 'ten san pham' || NGUNG_BAN.test(foldVi(tenSp))) continue;
     const quyCach = o(r, 2);
     const anh = anhCuaO(tab, i, 3, o(r, 3));
     const thongTin = o(r, 4);
@@ -388,7 +391,7 @@ export function docMucNgay1(goi: GoiSheet): MucBaiHoc[] {
   return kq;
 }
 
-function docKichBanTheoO(tab: TabSheet, tienToId: string, tenMacDinh: string): MucBaiHoc[] {
+export function docKichBanTheoO(tab: TabSheet, tienToId: string, tenMacDinh: string): MucBaiHoc[] {
   const oCoChu: string[] = [];
   for (const r of tab.hang) {
     for (const c of r) {
@@ -424,10 +427,12 @@ function docKichBanTheoO(tab: TabSheet, tienToId: string, tenMacDinh: string): M
   return kq;
 }
 
-function docBangKichBanTheoGiaiDoan(
+const laDongTieuDeKichBan = (c1: string, c2: string) => foldVi(c1) === 'noi dung' && foldVi(c2).startsWith('thoai');
+
+export function docBangKichBanTheoGiaiDoan(
   tab: TabSheet,
   tienToId = 'kb-cskh',
-  tenNhom = 'Kịch bản CSKH theo giai đoạn',
+  tenNhom = 'Kịch bản gọi khách',
   tienToTieuDe = '',
 ): MucBaiHoc[] {
   const nhomTheoGiaiDoan: { giaiDoan: string; dong: DongKichBanCskh[] }[] = [];
@@ -437,10 +442,11 @@ function docBangKichBanTheoGiaiDoan(
     const c0 = o(r, 0);
     const c1 = o(r, 1);
     const c2 = o(r, 2);
+    const ghiChu = o(r, 3);
     if (!c0 && !c1 && !c2) continue;
     // Bỏ ô link Google Sheet thừa ở đầu tab (danh-gia.md mục 3.5) và dòng tiêu đề cột.
     if (/^https?:\/\/docs\.google\.com\/spreadsheets/i.test(c0 + c1 + c2)) continue;
-    if (foldVi(c1) === 'noi dung' && foldVi(c2) === 'thoai') continue;
+    if (laDongTieuDeKichBan(c1, c2)) continue;
     if (foldVi(c0) === 'giai doan' && (foldVi(c1) === 'noi dung' || foldVi(c2) === 'thoai')) continue;
 
     if (c0) giaiDoanHienTai = c0;
@@ -450,7 +456,7 @@ function docBangKichBanTheoGiaiDoan(
       nhomTheoGiaiDoan.push(nhom);
     }
     if (c1 || c2) {
-      nhom.dong.push({ giaiDoan: giaiDoanHienTai, noiDung: c1, thoai: c2 });
+      nhom.dong.push({ giaiDoan: giaiDoanHienTai, noiDung: c1, thoai: c2, ...(ghiChu ? { ghiChu } : {}) });
     }
   }
 
@@ -472,7 +478,7 @@ function laBangNhieuCotKichBan(tab: TabSheet): boolean {
     const c1 = o(r, 1);
     const c2 = o(r, 2);
     if (!c0 && !c1 && !c2) continue;
-    if (foldVi(c1) === 'noi dung' && foldVi(c2) === 'thoai') return true;
+    if (laDongTieuDeKichBan(c1, c2)) return true;
     if (foldVi(c0) === 'giai doan' && (foldVi(c1) === 'noi dung' || foldVi(c2) === 'thoai')) return true;
     if (c1 && c2) soHangNhieuCot++;
   }
@@ -481,7 +487,12 @@ function laBangNhieuCotKichBan(tab: TabSheet): boolean {
 
 const TEN_MUC_VO_GAO = 'Kịch bản Vô gạo (lúa)';
 
-function docMucVoGao(tab: TabSheet): MucBaiHoc[] {
+export function docMucVoGao(tab: TabSheet): MucBaiHoc[] {
+  if (tab.hang.some((r) => foldVi(o(r, 0)) === 'stt')) {
+    // Bảng STT · Nội dung · Chi tiết · Ghi chú: số thứ tự bị lặp nên chia phần theo cột Nội dung.
+    const hang = tab.hang.filter((r) => foldVi(o(r, 0)) !== 'stt').map((r) => [o(r, 1), '', o(r, 2), o(r, 3)]);
+    return docBangKichBanTheoGiaiDoan({ ...tab, hang }, 'kb-vo-gao', TEN_MUC_VO_GAO);
+  }
   if (laBangNhieuCotKichBan(tab)) {
     return docBangKichBanTheoGiaiDoan(tab, 'kb-vo-gao', TEN_MUC_VO_GAO, TEN_MUC_VO_GAO);
   }
@@ -494,26 +505,7 @@ function docMucVoGao(tab: TabSheet): MucBaiHoc[] {
   }));
 }
 
-/** Ngày 2: Kịch bản riêng theo bộ phận + mục chung "Kịch bản Vô gạo (lúa)" đặt ở cuối (việc sửa lần 2). */
-export function docMucNgay2(goi: GoiSheet, boPhan: BoPhan): MucBaiHoc[] {
-  const kq: MucBaiHoc[] = [];
-  if (boPhan === 'sale') {
-    const tabSale = timTab(goi.tabs, 'SALE MYCOS');
-    if (tabSale) kq.push(...docKichBanTheoO(tabSale, 'kb-sale', 'Kịch bản Sale'));
-  } else {
-    const tabKb = timTab(goi.tabs, 'KỊCH BẢN');
-    if (tabKb) kq.push(...docBangKichBanTheoGiaiDoan(tabKb));
-    const tabMycos = timTab(goi.tabs, 'CSKH MYCOS');
-    if (tabMycos) kq.push(...docKichBanTheoO(tabMycos, 'kb-cskh-mycos', 'Kịch bản CSKH Mycos'));
-  }
-  const tabVoGao = timTab(goi.tabs, 'KỊCH BẢN VÔ GẠO');
-  if (tabVoGao) {
-    kq.push(...docMucVoGao(tabVoGao));
-  }
-  return kq;
-}
-
-function docTabBang(tab: TabSheet, id: string, tenBang: string): MucBaiHoc | null {
+export function docTabBang(tab: TabSheet, id: string, tenBang: string): MucBaiHoc | null {
   const hangCoChu = tab.hang.filter((r) => r.some((x) => x.trim() !== ''));
   if (hangCoChu.length < 2) return null;
   const soCot = Math.max(...hangCoChu.map((r) => r.length));
@@ -529,32 +521,9 @@ function docTabBang(tab: TabSheet, id: string, tenBang: string): MucBaiHoc | nul
   };
 }
 
-/** Ngày 3: Chương trình bán hàng theo bộ phận. */
-export function docMucNgay3(goi: GoiSheet, boPhan: BoPhan): MucBaiHoc[] {
-  if (boPhan === 'sale') {
-    const tab = timTab(goi.tabs, 'CHƯƠNG TRÌNH SALE');
-    if (!tab) return [];
-    const m = docTabBang(tab, 'ct-sale-1', 'Chương trình bán hàng Sale');
-    return m ? [m] : [];
-  }
-  const kq: MucBaiHoc[] = [];
-  const tabLon = timTab(goi.tabs, 'GIÁ CSKH LỢN');
-  if (tabLon) {
-    const m = docTabBang(tabLon, 'ct-cskh-lon', 'Chương trình & Combo CSKH Lợn');
-    if (m) kq.push(m);
-  }
-  const tabGa = timTab(goi.tabs, 'GIÁ CSKH GÀ');
-  if (tabGa) {
-    const m = docTabBang(tabGa, 'ct-cskh-ga', 'Chương trình & Combo CSKH Gà');
-    if (m) kq.push(m);
-  }
-  return kq;
-}
-
-/** Ngày 4: Hướng dẫn dùng Pancake (Chung + bộ phận của học viên). */
-export function docMucNgay4(goi: GoiSheet, boPhan: BoPhan): MucBaiHoc[] {
-  const tab = timTab(goi.tabs, 'PANCAKE');
-  if (!tab || tab.hang.length < 2) return [];
+/** Tab PANCAKE: phần chung + phần của bộ phận học viên. */
+export function docMucPancake(tab: TabSheet, boPhan: BoPhan): MucBaiHoc[] {
+  if (tab.hang.length < 2) return [];
 
   const baiMap = new Map<
     string,
@@ -604,36 +573,9 @@ export function docMucNgay4(goi: GoiSheet, boPhan: BoPhan): MucBaiHoc[] {
       ...(anhDau ? { anh: anhDau } : {}),
       ...(videoDau ? { video: videoDau } : {}),
       buoc: b.buoc,
+      boPhan: b.boPhan,
     };
   });
-}
-
-export function docMucTheoNgay(goi: GoiSheet, ngay: number, boPhan: BoPhan): MucBaiHoc[] {
-  if (ngay === 1) return docMucNgay1(goi);
-  if (ngay === 2) return docMucNgay2(goi, boPhan);
-  if (ngay === 3) return docMucNgay3(goi, boPhan);
-  if (ngay === 4) return docMucNgay4(goi, boPhan);
-  return [];
-}
-
-/** Tài liệu tham khảo chung; tuyệt đối ẩn tab Bệnh & Phác đồ khi công tắc = 0 (mục 4.2, B10). */
-export function docTaiLieuThamKhao(env: Env, goi: GoiSheet): BangDuLieu[] {
-  const ch = docCauHinh(env);
-  const ds: [string, string, boolean][] = [
-    ['VACINE CHO LỢN', 'Lịch vaccine cho lợn', true],
-    ['LỊCH CHĂM GÀ', 'Lịch chăm gà', true],
-    ['BỆNH THƯỜNG GẶP SAU KHI CHĂM SÓC', 'Bệnh thường gặp sau khi chăm sóc', ch.hienTabBenh],
-    ['PHÁC ĐỒ GÀ', 'Phác đồ gà', ch.hienPhacDo],
-  ];
-  const kq: BangDuLieu[] = [];
-  for (const [tenTab, nhan, bat] of ds) {
-    if (!bat) continue;
-    const t = timTab(goi.tabs, tenTab);
-    if (!t) continue;
-    const m = docTabBang(t, foldVi(tenTab), nhan);
-    if (m?.bang) kq.push(m.bang);
-  }
-  return kq;
 }
 
 function chuanChuDeCau(s: string): ChuDeCauHoi | null {

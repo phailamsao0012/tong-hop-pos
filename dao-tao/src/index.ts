@@ -1,12 +1,13 @@
 // Điểm vào Cloudflare Worker cho web đào tạo Thú y 5 ngày (daotao.posmegatech.com).
 import { Hono } from 'hono';
 import { apiBai, baoCaoBai, ngayBaiDangKhoa } from './bai-hoc';
-import { danhMucHien, docTienDo, loTrinhHien, tomTatNgay } from './bai-tien-do';
-import { layDuLieuBai } from './bai-du-lieu';
+import { danhMucHien, docTienDo } from './bai-tien-do';
+import { danhMuc, layDuLieuBai } from './bai-du-lieu';
 import { damBaoBang, ghiNhatKy, layIp } from './db';
 import {
   batDauHoacTiepTucThi,
   chonDapAnBaiThi,
+  danhDauDocTaiLieu,
   danhDauXemMuc,
   docBaiThiDangLam,
   layNoiDungNgay,
@@ -19,11 +20,11 @@ import {
 } from './hoc-thi';
 import {
   danhSachBanNoiDung,
-  docTaiLieuThamKhao,
   doiBanNoiDung,
   layBanDangDung,
   nhanNoiDungSheet,
 } from './noi-dung';
+import { dungLoTrinh } from './lo-trinh-hoc';
 import {
   daBatAdmin,
   layChucVuChoForm,
@@ -40,28 +41,26 @@ import {
   layNhatKyQuanLy,
   xuatCsvHocVien,
 } from './quan-ly';
+import { dsTaiLieu } from './tai-lieu';
 import {
-  khungBaiHoc,
-  trangChu,
   trangDangNhap,
   trangDangThi,
   trangKetQuaThi,
-  trangNgay1,
-  trangNgay2,
-  trangNgay3,
-  trangNgay4,
   trangNgay5,
   trangOnTapNgay,
   trangQuanLy,
   trangQuanTri,
   trangThongBaoLoi,
 } from './trang';
+import { trangChu, trangNgay } from './trang-hoc';
+import { trangBenhSanPham, trangNguonAnh, trangTaiLieu, trangTraCuu } from './trang-tai-lieu';
 import {
   coQuyenQuanLy,
   docCauHinh,
   gioHienTaiIso,
   gioHienTaiMs,
   type Env,
+  type HocVien,
 } from './types';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -77,16 +76,15 @@ app.use('*', async (c, next) => {
   }
 });
 
-for (const path of ['/hoc', '/hoc/', '/hoc/index.html', '/hoc/bai.html']) app.get(path, async (c) => {
+for (const path of ['/hoc', '/hoc/', '/hoc/index.html']) app.get(path, (c) => c.redirect('/', 302));
+
+app.get('/hoc/bai.html', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, false);
   if (!phien) return c.redirect('/dang-nhap', 302);
-  if (c.req.path === '/hoc') return c.redirect('/hoc/', 302);
   const url = new URL(c.req.url);
-  const khoa = url.pathname === '/hoc/bai.html'
-    ? await ngayBaiDangKhoa(c.env, phien.hocVien, c.req.query('bai') || 'N1') : undefined;
+  const khoa = await ngayBaiDangKhoa(c.env, phien.hocVien, c.req.query('bai') || 'N1');
   if (khoa) return c.html(trangThongBaoLoi(`Ngày ${khoa} đang khoá`, `Học xong Ngày ${khoa - 1} để mở.`,
     phien.hocVien, coQuyenQuanLy(c.env, phien.hocVien)), 403);
-  if (url.pathname === '/hoc/') url.pathname = '/hoc/index.html';
   const asset = await c.env.ASSETS.fetch(new Request(url, c.req.raw));
   const headers = new Headers(asset.headers);
   headers.set('Cache-Control', 'private, no-store');
@@ -307,6 +305,16 @@ app.post('/api/ngay/:n/xem', async (c) => {
   return c.json({ phanTram: kq.body.phanTram, ...(kq.body.error ? { error: kq.body.error } : {}) }, kq.status as 200 | 400 | 403 | 404);
 });
 
+app.post('/api/tai-lieu/:slug/xong', async (c) => {
+  const phien = await layHocVienTuPhien(c.env, c.req.raw, false);
+  if (!phien) return c.json({ error: 'Vui lòng đăng nhập để tiếp tục.' }, 401);
+  const vao = (await c.req.json().catch(() => null)) as { muc?: unknown } | null;
+  if (!vao) return c.json({ error: 'JSON không hợp lệ.' }, 400);
+  const muc = typeof vao.muc === 'string' && vao.muc ? vao.muc : undefined;
+  const kq = await danhDauDocTaiLieu(c.env, c.req.raw, phien.hocVien, c.req.param('slug'), muc);
+  return c.json(kq.body, kq.status as 200 | 400 | 403 | 404);
+});
+
 app.post('/api/ngay/:n/on-tap', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, false);
   if (!phien) return c.json({ error: 'Vui lòng đăng nhập để tiếp tục.' }, 401);
@@ -478,24 +486,55 @@ app.all('/api/*', async (c) => {
 
 // ======================== CÁC MÀN HTML ========================
 
+/** Dữ liệu chung của trang chủ, trang ngày và trang tài liệu. */
+async function layLoTrinh(env: Env, hocVien: HocVien) {
+  const ban = await layBanDangDung(env.DB);
+  const [dsNgay, tienDo] = await Promise.all([
+    tinhTrangThai5Ngay(env, hocVien, ban), docTienDo(env.DB, hocVien.maNv),
+  ]);
+  const taiLieu = ban ? dsTaiLieu(env, ban.goi, hocVien.boPhan) : [];
+  return { ban, taiLieu, loTrinh: dungLoTrinh(env, hocVien, dsNgay, taiLieu, tienDo) };
+}
+
 app.get('/', async (c) => {
   const phien = await layHocVienTuPhien(c.env, c.req.raw, true);
   if (!phien) return c.redirect('/dang-nhap', 302);
+  const { ban, loTrinh } = await layLoTrinh(c.env, phien.hocVien);
+  return c.html(trangChu(phien.hocVien, coQuyenQuanLy(c.env, phien.hocVien), loTrinh, Boolean(ban)));
+});
+
+app.get('/tra-cuu', async (c) => {
+  const phien = await layHocVienTuPhien(c.env, c.req.raw, true);
+  if (!phien) return c.redirect('/dang-nhap', 302);
   const ban = await layBanDangDung(c.env.DB);
-  const [dsNgay, tienDoBai] = await Promise.all([
-    tinhTrangThai5Ngay(c.env, phien.hocVien, ban), docTienDo(c.env.DB, phien.hocVien.maNv),
-  ]);
-  const thamKhao = ban ? docTaiLieuThamKhao(c.env, ban.goi) : [];
-  return c.html(
-    trangChu(
-      phien.hocVien,
-      coQuyenQuanLy(c.env, phien.hocVien),
-      dsNgay,
-      thamKhao,
-      Boolean(ban),
-      dsNgay.map(x => tomTatNgay(c.env, phien.hocVien, tienDoBai, x.ngay)),
-    ),
-  );
+  return c.html(trangTraCuu(phien.hocVien, coQuyenQuanLy(c.env, phien.hocVien), ban ? dsTaiLieu(c.env, ban.goi, phien.hocVien.boPhan) : []));
+});
+
+app.get('/benh-san-pham', async (c) => {
+  const phien = await layHocVienTuPhien(c.env, c.req.raw, true);
+  if (!phien) return c.redirect('/dang-nhap', 302);
+  return c.html(trangBenhSanPham(phien.hocVien, coQuyenQuanLy(c.env, phien.hocVien), new Map(danhMuc.map((b) => [b.ma, b.ten]))));
+});
+
+app.get('/nguon-anh', async (c) => {
+  const phien = await layHocVienTuPhien(c.env, c.req.raw, true);
+  if (!phien) return c.redirect('/dang-nhap', 302);
+  return c.html(trangNguonAnh(phien.hocVien, coQuyenQuanLy(c.env, phien.hocVien)));
+});
+
+app.get('/tai-lieu/:slug', async (c) => {
+  const phien = await layHocVienTuPhien(c.env, c.req.raw, true);
+  if (!phien) return c.redirect('/dang-nhap', 302);
+  const ql = coQuyenQuanLy(c.env, phien.hocVien);
+  const { taiLieu, loTrinh } = await layLoTrinh(c.env, phien.hocVien);
+  const tl = taiLieu.find((t) => t.slug === c.req.param('slug'));
+  if (!tl) return c.html(trangThongBaoLoi('Không tìm thấy tài liệu', 'Tài liệu này không có trong khoá học của bạn.', phien.hocVien, ql), 404);
+  const { tt, lan } = loTrinh[tl.ngay - 1];
+  const muc = lan.flatMap((l) => l.chuong).flatMap((x) => x.muc);
+  const viTri = muc.findIndex((m) => m.ma === tl.slug);
+  const ke = [...muc.slice(viTri + 1), ...muc.slice(0, viTri)].find((m) => !m.xong);
+  const tiep = ke ? { nhan: 'Học mục tiếp theo', href: ke.href } : { nhan: `Về Ngày ${tl.ngay}`, href: `/ngay/${tl.ngay}` };
+  return c.html(trangTaiLieu(phien.hocVien, ql, tl, tt.daXem, tt.khoa, tiep));
 });
 
 app.get('/ngay/5', async (c) => {
@@ -534,19 +573,8 @@ app.get('/ngay/:n', async (c) => {
       trangThongBaoLoi(`Ngày ${ngay} đang soạn nội dung`, 'Tạm thời không cần học ngày này, bạn học tiếp ngày sau được luôn.', phien.hocVien, ql),
     );
   }
-  const bai = loTrinhHien(c.env, phien.hocVien).filter(item => item.ngay === ngay);
-  const khungBai = bai.length ? khungBaiHoc(bai.map(item => item.ma),
-    await docTienDo(c.env.DB, phien.hocVien.maNv)) : '';
-  if (ngay === 1) {
-    return c.html(trangNgay1(phien.hocVien, ql, kq.body.muc, kq.body.trangThai, c.req.query('muc'), khungBai));
-  }
-  if (ngay === 2) {
-    return c.html(trangNgay2(phien.hocVien, ql, kq.body.muc, kq.body.trangThai, khungBai));
-  }
-  if (ngay === 3) {
-    return c.html(trangNgay3(phien.hocVien, ql, kq.body.muc, kq.body.trangThai, khungBai));
-  }
-  return c.html(trangNgay4(phien.hocVien, ql, kq.body.muc, kq.body.trangThai, khungBai));
+  const { loTrinh } = await layLoTrinh(c.env, phien.hocVien);
+  return c.html(trangNgay(phien.hocVien, ql, loTrinh[ngay - 1]));
 });
 
 app.get('/ngay/:n/on-tap', async (c) => {

@@ -308,6 +308,51 @@
     "loai": "hinh",
     "nhom": "san-pham"
   },
+  "KB01": {
+    "tep": "./hinh/bia/KB01.webp",
+    "loai": "anh",
+    "nhom": "goi-dien"
+  },
+  "KB02": {
+    "tep": "./hinh/bia/KB02.webp",
+    "loai": "anh",
+    "nhom": "goi-dien"
+  },
+  "KB03": {
+    "tep": "./hinh/bia/KB03.webp",
+    "loai": "anh",
+    "nhom": "goi-dien"
+  },
+  "KB04": {
+    "tep": "./hinh/bia/KB04.webp",
+    "loai": "anh",
+    "nhom": "goi-dien"
+  },
+  "KB05": {
+    "tep": "./hinh/bia/KB05.webp",
+    "loai": "anh",
+    "nhom": "goi-dien"
+  },
+  "SM01": {
+    "tep": "./hinh/bia/SM01.webp",
+    "loai": "anh",
+    "nhom": "goi-dien"
+  },
+  "SM02": {
+    "tep": "./hinh/bia/SM02.webp",
+    "loai": "anh",
+    "nhom": "goi-dien"
+  },
+  "SM03": {
+    "tep": "./hinh/bia/SM03.webp",
+    "loai": "anh",
+    "nhom": "goi-dien"
+  },
+  "CG01": {
+    "tep": "./hinh/bia/CG01.webp",
+    "loai": "anh",
+    "nhom": "goi-dien"
+  },
   "PK01": {
     "tep": "./hinh/pancake-hoi-thoai.svg",
     "loai": "hinh",

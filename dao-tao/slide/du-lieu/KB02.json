@@ -1,0 +1,443 @@
+{
+  "ma": "KB02",
+  "ten": "Hướng dẫn dùng thuốc qua điện thoại",
+  "loai": "goi-dien",
+  "nhom_mau": "goi-dien",
+  "phut": 9,
+  "nguon_bai": "slide/kiem/goi_dien_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Tính tổng số cân trước",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Ví dụ",
+          "cot": [
+            "Đàn của khách",
+            "Tổng số cân"
+          ],
+          "dong": [
+            [
+              "20 con lợn, mỗi con 50 kg",
+              "20 × 50 = 1.000 kg"
+            ],
+            [
+              "8 con lợn, mỗi con 15 kg",
+              "8 × 15 = 120 kg"
+            ],
+            [
+              "500 con gà, mỗi con 1,5 kg",
+              "500 × 1,5 = 750 kg"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Rồi mới tra liều",
+          "dong": [
+            "Mở bài của đúng sản phẩm khách mua, xem mục Liều dùng. Bài có máy tính liều thì nhập số con, số cân là ra.",
+            "Không đọc liều theo trí nhớ. Hai loại thuốc trông giống nhau vẫn có liều khác nhau."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Bài sản phẩm]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Nói với khách theo thứ tự này",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Năm câu",
+          "cot": [
+            "Nói",
+            "Ví dụ"
+          ],
+          "dong": [
+            [
+              "Thuốc này để làm gì",
+              "\"Gói này chuyên về tiêu hoá anh nhé.\""
+            ],
+            [
+              "Trộn hay pha",
+              "\"Anh trộn vào cám, hoặc pha nước cho uống đều được.\""
+            ],
+            [
+              "Mỗi ngày bao nhiêu gói",
+              "Đổi gam ra gói. Khách không cân từng gam."
+            ],
+            [
+              "Mấy ngày",
+              "\"Anh cho dùng đủ 3 đến 5 ngày, đỡ rồi cũng đừng dừng sớm.\""
+            ],
+            [
+              "Sắp bán thì ngưng bao lâu",
+              "Đọc đúng số ngày ngưng thuốc trong bài sản phẩm"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]",
+        "[Nhãn sản phẩm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Cho dùng thế nào thì con nào cũng được thuốc",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Cách cho dùng",
+          "cot": [
+            "Tình huống",
+            "Hướng dẫn khách"
+          ],
+          "dong": [
+            [
+              "Trộn cám",
+              "Hoà thuốc với ít nước rồi trộn cho ẩm đều. Rắc khô thì con ăn được, con không."
+            ],
+            [
+              "Lợn con còn theo mẹ",
+              "Cho mẹ ăn để con bú, hoặc pha nước rồi dùng xi lanh bơm vào miệng"
+            ],
+            [
+              "Con bị nặng",
+              "Tách riêng ra chuồng khác để cho uống và theo dõi"
+            ],
+            [
+              "Đang tiêu chảy",
+              "Cho uống thêm điện giải"
+            ],
+            [
+              "Phun BENCID 100",
+              "Chuồng không có dịch: 20 đến 25 ml pha 10 lít nước, phun ướt nền. Chai có nắp đong."
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "den-do",
+      "tieu_de": "Không được nói",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Không được nói",
+          "dong": [
+            "\"Dùng là khỏi dứt điểm.\" Không ai hứa trước được với con vật đang bệnh.",
+            "\"Anh cứ cho gấp đôi cho nhanh khỏi.\" Liều cao hơn nhãn là việc của bác sĩ thú y.",
+            "Khách hỏi thuốc tiêm, hỏi trộn hai loại kháng sinh: chuyển bác sĩ thú y."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Bài N4]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Xin kết nối Zalo",
+      "khoi": [
+        {
+          "kieu": "hoi-thoai",
+          "tieu_de": "Xin kết nối Zalo",
+          "luot": [
+            {
+              "ai": "ban",
+              "loi": "Để tiện liên lạc, em xin kết nối Zalo với mình nhé. Anh dùng Zalo số này, tên Tuấn Trại đúng không ạ?"
+            },
+            {
+              "ai": "khach",
+              "loi": "Ừ đúng rồi."
+            },
+            {
+              "ai": "ban",
+              "loi": "Em tên Hoa Thú Y, vừa gửi kết bạn cho anh đó. Anh bấm đồng ý giúp em nhé."
+            },
+            {
+              "ai": "khach",
+              "loi": "Rồi, thấy rồi."
+            },
+            {
+              "ai": "ban",
+              "loi": "Dạ. Em gửi cách dùng vào đây cho mình xem lại. Đàn có gì lạ anh chụp ảnh gửi em, em chuyển bác sĩ thú y xem giúp ạ."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gọi thử",
+      "khoi": [
+        {
+          "kieu": "luyen-goi",
+          "tieu_de": "Gọi thử",
+          "khach": "Chị Lan",
+          "boi_canh": "Mua BENCID 100 và GENTADOX, có 20 con lợn 50 kg",
+          "buoc": [
+            {
+              "khach": "Thế thuốc này cho ăn thế nào hả em?",
+              "chon": [
+                {
+                  "loi": "Dạ, 20 con tầm 50 kg là 1 tấn. Em tra liều đúng loại rồi đọc chị ghi nhé.",
+                  "dung": true,
+                  "vi_sao": "Tính tổng số cân, tra bảng, rồi mới nói liều."
+                },
+                {
+                  "loi": "Dạ thuốc bên em loại nào cũng thế, mỗi ngày một gói cho cả đàn chị ạ.",
+                  "vi_sao": "Mỗi loại một liều. Nói vậy là đoán."
+                },
+                {
+                  "loi": "Dạ liều dùng in đầy đủ ở mặt sau hộp rồi, chị đọc kỹ rồi làm theo giúp em ạ.",
+                  "vi_sao": "Khách gọi là để được hướng dẫn, đừng đẩy lại."
+                }
+              ]
+            },
+            {
+              "khach": "Chị rắc luôn lên cám được không?",
+              "chon": [
+                {
+                  "loi": "Chị hoà với ít nước rồi trộn cho ẩm đều nhé, con nào cũng ăn được thuốc.",
+                  "dung": true,
+                  "vi_sao": "Thuốc bám đều vào cám."
+                },
+                {
+                  "loi": "Dạ được chị ạ, chị cứ rắc đều lên mặt máng rồi cho ăn luôn cho nhanh, đỡ mất công.",
+                  "vi_sao": "Rắc khô thì con ăn được, con không."
+                },
+                {
+                  "loi": "Dạ trộn cám thì chậm lắm, chị ra đại lý mua thuốc tiêm mới nhanh khỏi ạ.",
+                  "vi_sao": "Thuốc này trộn cám hoặc pha nước. Chuyện tiêm để bác sĩ thú y nói."
+                }
+              ]
+            },
+            {
+              "khach": "Hai hôm mà đỡ thì chị thôi nhé, cho đỡ tốn.",
+              "chon": [
+                {
+                  "loi": "Chị cho đủ ngày giúp em. Dừng sớm vi khuẩn còn sót, dễ bị lại ạ.",
+                  "dung": true,
+                  "vi_sao": "Nói được vì sao thì khách mới làm theo."
+                },
+                {
+                  "loi": "Dạ thấy đỡ thì chị dừng cũng được, phần còn lại cất đi lần sau dùng tiếp ạ.",
+                  "vi_sao": "Dừng sớm dễ bị lại và nhờn thuốc."
+                },
+                {
+                  "loi": "Dạ không được đâu, chị phải mua thêm một hộp nữa mới đủ đợt điều trị ạ.",
+                  "vi_sao": "Khách đang lo tốn, câu này nghe như ép mua."
+                }
+              ]
+            },
+            {
+              "khach": "Còn chai sát trùng pha sao?",
+              "chon": [
+                {
+                  "loi": "Chị đong 20 đến 25 ml pha 10 lít nước, phun ướt nền chuồng. Chai có nắp đong sẵn ạ.",
+                  "dung": true,
+                  "vi_sao": "Đúng mức pha khi chuồng không có dịch."
+                },
+                {
+                  "loi": "Chị đổ cả chai vào thùng nước rồi phun một lần cho mạnh, sạch cả tháng ạ.",
+                  "vi_sao": "Quá đặc và tốn. Một chai pha được nhiều lần."
+                },
+                {
+                  "loi": "Chị cứ pha áng chừng một nắp với một xô nước, đặc tí càng sạch ạ.",
+                  "vi_sao": "Pha áng chừng thì không biết có đủ diệt khuẩn không."
+                }
+              ]
+            },
+            {
+              "khach": "Ừ. Có gì chị gọi em nhé.",
+              "chon": [
+                {
+                  "loi": "Dạ, em kết bạn Zalo gửi cách dùng nhé. Đàn có gì lạ chị chụp ảnh cho em ạ.",
+                  "dung": true,
+                  "vi_sao": "Có Zalo thì nhìn được ảnh, 3 đến 5 ngày nữa hỏi thăm cũng dễ."
+                },
+                {
+                  "loi": "Dạ vâng, có gì chị cứ gọi lại số này cho em, em chào chị ạ.",
+                  "vi_sao": "Kết thúc mà chưa có cách nào nhìn thấy đàn của khách."
+                },
+                {
+                  "loi": "Dạ, bên em đang có ưu đãi, chị lấy thêm một hộp nữa em gửi luôn trong hôm nay nhé.",
+                  "vi_sao": "Khách chưa dùng gói nào. Để cuộc sau."
+                }
+              ]
+            }
+          ],
+          "ket": "Hướng dẫn xong khi khách nói lại được: mỗi ngày mấy gói, trộn thế nào, dùng mấy ngày.",
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 7
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 8
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Đàn 20 con lợn, mỗi con 50 kg. Tổng bao nhiêu cân để tra liều?",
+      "slide_lien_quan": 1,
+      "giai_thich": "20 × 50 = 1.000 kg.",
+      "lua_chon": [
+        "70 kg",
+        "250 kg",
+        "2.500 kg",
+        "1.000 kg"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vì sao nên hoà thuốc với ít nước rồi mới trộn cám?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Rắc khô thì con ăn được thuốc, con không.",
+      "lua_chon": [
+        "Thuốc bớt đắng nên con vật ăn nhiều",
+        "Cám để được mấy ngày không hỏng",
+        "Thuốc bám đều, con nào cũng ăn được",
+        "Đỡ phải tính số cân của cả đàn"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Lợn con còn theo mẹ thì cho dùng thuốc thế nào?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Con bú sẽ nhận thuốc qua sữa mẹ, hoặc uống trực tiếp bằng xi lanh.",
+      "lua_chon": [
+        "Chờ con cai sữa rồi mới cho dùng thuốc",
+        "Cho mẹ ăn, hoặc pha nước bơm vào miệng con",
+        "Trộn thuốc vào máng cám tập ăn cho cả ổ cùng ăn",
+        "Pha thuốc thật loãng rồi tắm cho cả ổ"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Đàn đỡ sau 2 ngày thì khách dừng kháng sinh cũng được.",
+      "slide_lien_quan": 2,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Dùng đủ 3 đến 5 ngày. Dừng sớm dễ bị lại và nhờn thuốc.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách hỏi cho gấp đôi liều được không. Bạn trả lời thế nào?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Liều cao hơn nhãn là việc của bác sĩ thú y.",
+      "lua_chon": [
+        "Đồng ý nếu đàn đang bị nặng",
+        "Đồng ý nhưng chỉ cho dùng đúng một ngày",
+        "Bảo khách tự thử trên vài con",
+        "Chuyển bác sĩ thú y tư vấn liều"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Pha BENCID 100 phun chuồng khi không có dịch?",
+      "slide_lien_quan": 3,
+      "giai_thich": "70 ml dùng cho hố sát trùng, xác chết. 5 ml để khử trùng nước.",
+      "lua_chon": [
+        "70 ml cho 10 lít nước",
+        "5 ml cho 10 lít nước",
+        "20 đến 25 ml cho 10 lít nước",
+        "1 chai cho 10 lít nước"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Xin Zalo của khách để làm gì?",
+      "slide_lien_quan": 5,
+      "giai_thich": "Ảnh giúp bác sĩ thú y nhìn được đàn từ xa.",
+      "lua_chon": [
+        "Gửi quảng cáo sản phẩm mới cho khách mỗi ngày",
+        "Gửi cách dùng, nhận ảnh đàn để bác sĩ xem",
+        "Lấy danh bạ bạn bè của khách để gọi",
+        "Khỏi phải gọi điện hỏi thăm nữa"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    }
+  ]
+}

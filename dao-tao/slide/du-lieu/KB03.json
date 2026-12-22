@@ -1,0 +1,395 @@
+{
+  "ma": "KB03",
+  "ten": "Gọi hỏi thăm sau 3 đến 5 ngày",
+  "loai": "goi-dien",
+  "nhom_mau": "goi-dien",
+  "phut": 9,
+  "nguon_bai": "slide/kiem/goi_dien_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Mở đầu bằng đàn của khách",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Mở đầu bằng đàn của khách",
+          "dong": [
+            "\"Dạ em Hoa thú y BIO NANO đây ạ. Mấy con đi ngoài hôm trước giờ sao rồi anh?\"",
+            "Nhắc đúng chuyện lần trước khách kể. Muốn nhớ được thì đọc ghi chú trên Pancake trước khi bấm gọi."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách trả lời, bạn đi hướng nào",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Ba hướng",
+          "cot": [
+            "Khách nói",
+            "Làm gì",
+            "Câu nói"
+          ],
+          "dong": [
+            [
+              "\"Đỡ rồi em\"",
+              "Khen, dặn dùng đủ ngày, gợi sản phẩm phục hồi",
+              "\"Tốt quá ạ. Anh cho đủ 5 ngày giúp em nhé.\""
+            ],
+            [
+              "\"Cũng chưa rõ\"",
+              "Hỏi kỹ: biểu hiện, cân nặng, đang dùng mấy gói",
+              "\"Anh chụp giúp em mấy con đó gửi Zalo ạ.\""
+            ],
+            [
+              "\"Không đỡ gì cả\"",
+              "Kiểm liều và số ngày. Đúng liều 3 ngày không đỡ thì chuyển bác sĩ",
+              "\"Em nhờ bác sĩ thú y gọi lại anh ngay ạ.\""
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]",
+        "[Bài N4]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Dặn theo thời tiết",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Dặn theo thời tiết",
+          "dong": [
+            "Sáng tối chênh nhiều độ thì lợn dễ sổ mũi, ho, tiêu chảy.",
+            "Dặn khách: chuồng kín gió, nền ấm, mái mát.",
+            "Bổ sung men tiêu hoá và điện giải mấy ngày trở trời."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gợi thêm sản phẩm đúng lúc",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Gợi theo điều khách vừa kể",
+          "cot": [
+            "Khách kể",
+            "Gợi",
+            "Nói một câu"
+          ],
+          "dong": [
+            [
+              "Vừa dùng xong kháng sinh",
+              "BOGARU",
+              "\"Giúp gan thận hồi lại sau đợt kháng sinh ạ.\""
+            ],
+            [
+              "Hay tiêu chảy, chuồng nặng mùi",
+              "Men cao tỏi",
+              "\"Trộn cám cho đường ruột ổn, chuồng cũng bớt mùi ạ.\""
+            ],
+            [
+              "Đàn ổn rồi, muốn lớn nhanh",
+              "NUTRI MAX hoặc GROWTH",
+              "\"Cho ăn thêm giai đoạn vỗ béo ạ.\""
+            ],
+            [
+              "Lo dịch quanh vùng",
+              "BENCID 100",
+              "\"Mình phun chuồng định kỳ cho chắc ạ.\""
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Một lần chỉ gợi một thứ",
+          "dong": [
+            "Khách kể gì thì gợi đúng cái đó. Đọc một mạch bốn sản phẩm thì khách không nhớ cái nào."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "den-do",
+      "tieu_de": "Gặp là chuyển bác sĩ thú y",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Gặp là chuyển bác sĩ thú y",
+          "dong": [
+            "Dùng đúng liều 3 ngày không đỡ.",
+            "Chết thêm con, hoặc có con co giật, liệt, khó thở.",
+            "Phân có máu, da tím từng mảng, sốt cao."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
+      ],
+      "nguon": [
+        "[Bài N4]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gọi thử",
+      "khoi": [
+        {
+          "kieu": "luyen-goi",
+          "tieu_de": "Gọi thử",
+          "khach": "Anh Tuấn",
+          "boi_canh": "Nhận hàng 4 hôm trước, 5 con lợn đi ngoài",
+          "buoc": [
+            {
+              "khach": "A lô, anh nghe.",
+              "chon": [
+                {
+                  "loi": "Em Hoa thú y BIO NANO ạ. 5 con đi ngoài hôm trước giờ sao rồi anh?",
+                  "dung": true,
+                  "vi_sao": "Nhắc đúng số con, khách biết bạn nhớ mình."
+                },
+                {
+                  "loi": "Dạ em Hoa thú y BIO NANO đây ạ. Anh dùng thuốc bên em mấy hôm nay thấy tốt không ạ?",
+                  "vi_sao": "Hỏi chung chung, khách chỉ ừ một tiếng rồi thôi."
+                },
+                {
+                  "loi": "Dạ em Hoa thú y BIO NANO đây ạ. Hôm nay bên em có ưu đãi riêng cho khách cũ ạ.",
+                  "vi_sao": "Chưa hỏi đàn đã mời mua."
+                }
+              ]
+            },
+            {
+              "khach": "Ba con đỡ rồi, còn hai con vẫn đi phân lỏng.",
+              "chon": [
+                {
+                  "loi": "Hai con đó anh cho mỗi ngày mấy gói, đã tách riêng chưa anh?",
+                  "dung": true,
+                  "vi_sao": "Kiểm liều, số ngày và việc tách con bệnh."
+                },
+                {
+                  "loi": "Dạ năm con đỡ được ba là tốt lắm rồi, hai con kia vài hôm nữa cũng hết thôi ạ.",
+                  "vi_sao": "Hai con còn bệnh vẫn lây lại cả đàn."
+                },
+                {
+                  "loi": "Dạ vậy hai con đó anh tăng gấp đôi liều lên giúp em, hai hôm là khỏi ạ.",
+                  "vi_sao": "Tăng liều là việc của bác sĩ thú y."
+                }
+              ]
+            },
+            {
+              "khach": "Anh trộn chung cả đàn, chưa tách.",
+              "chon": [
+                {
+                  "loi": "Anh tách hai con ra cho uống riêng, kèm điện giải, rồi chụp ảnh phân gửi em nhé.",
+                  "dung": true,
+                  "vi_sao": "Con bệnh ăn kém nên trộn chung là không đủ thuốc."
+                },
+                {
+                  "loi": "Dạ trộn chung cũng được anh ạ, con nào thèm thuốc thì nó tự ăn nhiều hơn thôi.",
+                  "vi_sao": "Con bệnh bỏ ăn thì không ăn phải thuốc."
+                },
+                {
+                  "loi": "Dạ ba con đỡ mà hai con không đỡ là thuốc không hợp rồi, anh đổi sang loại khác nhé.",
+                  "vi_sao": "Thuốc chưa vào đủ thì chưa biết là thuốc không hợp."
+                }
+              ]
+            },
+            {
+              "khach": "Ừ. Mấy con kia đỡ rồi có cần cho gì thêm không?",
+              "chon": [
+                {
+                  "loi": "Dùng xong đợt kháng sinh anh cho uống BOGARU, giúp gan thận hồi lại ạ.",
+                  "dung": true,
+                  "vi_sao": "Khách hỏi thì gợi một thứ hợp với lúc này."
+                },
+                {
+                  "loi": "Dạ anh nên lấy men tỏi, vỗ béo, sát trùng với bổ gan luôn, dùng đủ bộ mới tốt ạ.",
+                  "vi_sao": "Bốn thứ một lúc, khách không nhớ và thấy bị ép."
+                },
+                {
+                  "loi": "Dạ đàn đỡ rồi thì mình không cần cho thêm gì nữa đâu ạ, anh cứ cho ăn như thường.",
+                  "vi_sao": "Khách đang hỏi, sau kháng sinh vẫn nên phục hồi gan thận."
+                }
+              ]
+            }
+          ],
+          "ket": "Nhớ hẹn ngày gọi lại cho hai con còn bệnh và ghi vào Pancake.",
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 7
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab KỊCH BẢN]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 8
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Trước khi bấm gọi lại cho khách, nên làm gì?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Nhớ đúng chuyện của khách thì họ chịu kể tiếp.",
+      "lua_chon": [
+        "Đọc ghi chú lần trước trên Pancake",
+        "Chuẩn bị sẵn giá sản phẩm mới",
+        "Nhắn tin hỏi khách hôm nay có rảnh không",
+        "Xem khách còn nợ tiền hàng không"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách nói \"cũng chưa rõ đỡ hay không\". Bạn làm gì?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Có thông tin cụ thể thì bác sĩ thú y mới giúp được.",
+      "lua_chon": [
+        "Khuyên khách đổi sang loại khác",
+        "Dặn khách cứ dùng tiếp, chờ thêm một tuần",
+        "Mời khách mua thêm thuốc bổ",
+        "Hỏi kỹ biểu hiện, xin ảnh qua Zalo"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách dùng đúng liều 3 ngày mà đàn không đỡ. Bạn làm gì?",
+      "slide_lien_quan": 5,
+      "giai_thich": "Đây là đèn đỏ, để bác sĩ thú y xem.",
+      "lua_chon": [
+        "Bảo khách dùng tiếp 7 ngày",
+        "Bảo khách tăng thêm liều",
+        "Chuyển bác sĩ thú y gọi lại",
+        "Đổi cho khách hộp khác"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách vừa dùng hết đợt kháng sinh. Gợi sản phẩm nào hợp nhất?",
+      "slide_lien_quan": 4,
+      "giai_thich": "BOGARU giúp giải độc, phục hồi gan thận sau kháng sinh.",
+      "lua_chon": [
+        "BENCID 100",
+        "BOGARU",
+        "GENTADOX",
+        "FLODOXY"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Gọi hỏi thăm thì nên giới thiệu hết các sản phẩm để khách chọn.",
+      "slide_lien_quan": 4,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Một lần gợi một thứ, đúng điều khách vừa kể.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Mấy hôm sáng tối chênh nhiều độ, dặn khách giữ chuồng thế nào?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Lợn bị lạnh đột ngột dễ ho và tiêu chảy.",
+      "lua_chon": [
+        "Mở hết cửa cho thoáng gió",
+        "Tắm cho đàn mỗi buổi tối",
+        "Bật quạt cả ngày lẫn đêm",
+        "Kín gió, nền ấm, mái mát"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép điều khách kể với sản phẩm nên gợi.",
+      "slide_lien_quan": 4,
+      "cap": [
+        [
+          "Chuồng nặng mùi, hay tiêu chảy",
+          "Men cao tỏi"
+        ],
+        [
+          "Đàn ổn, muốn lớn nhanh",
+          "NUTRI MAX"
+        ],
+        [
+          "Quanh vùng đang có dịch",
+          "BENCID 100"
+        ]
+      ],
+      "giai_thich": "Gợi đúng điều khách đang lo.",
+      "cho_duyet": false
+    }
+  ]
+}

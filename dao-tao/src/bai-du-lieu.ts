@@ -34,6 +34,15 @@ import L13 from '../slide/du-lieu/L13.json';
 import L14 from '../slide/du-lieu/L14.json';
 import L15 from '../slide/du-lieu/L15.json';
 import L16 from '../slide/du-lieu/L16.json';
+import KB01 from '../slide/du-lieu/KB01.json';
+import KB02 from '../slide/du-lieu/KB02.json';
+import KB03 from '../slide/du-lieu/KB03.json';
+import KB04 from '../slide/du-lieu/KB04.json';
+import KB05 from '../slide/du-lieu/KB05.json';
+import SM01 from '../slide/du-lieu/SM01.json';
+import SM02 from '../slide/du-lieu/SM02.json';
+import SM03 from '../slide/du-lieu/SM03.json';
+import CG01 from '../slide/du-lieu/CG01.json';
 import N1 from '../slide/du-lieu/N1.json';
 import N2 from '../slide/du-lieu/N2.json';
 import N3 from '../slide/du-lieu/N3.json';
@@ -108,6 +117,7 @@ const bai: Readonly<Record<string, BaiHoc>> = {
   G09, G10, G11, G12, K01, K02, K03, K04,
   L01, L02, L03, L04, L05, L06, L07, L08,
   L09, L10, L11, L12, L13, L14, L15, L16,
+  KB01, KB02, KB03, KB04, KB05, SM01, SM02, SM03, CG01,
   N1, N2, N3, N4, SP01, SP02, SP03, SP04,
   SP05, SP06, SP07, SP08, SP09, SP10, SP11, SP12,
   SP13, SP14, SP15, SP16, SP17, SP18, SP19,

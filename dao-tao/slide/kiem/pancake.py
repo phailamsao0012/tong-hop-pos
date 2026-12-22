@@ -28,7 +28,7 @@ def cau_hoi(ma, i, q):
     return q
 
 
-def dung_bai(b):
+def dung_bai(b, loai='pancake', nguon='slide/kiem/pancake_noi_dung.py'):
     slides = []
     goc = 0
     for s in b['slide']:
@@ -39,8 +39,8 @@ def dung_bai(b):
         slides.append(s)
     slides.append(dict(kieu='kiem-tra', tieu_de='Câu hỏi tương tác',
                        khoi=[dict(kieu='kiem-tra', tieu_de='Câu hỏi tương tác', goc=goc + 1)]))
-    return dict(ma=b['ma'], ten=b['ten'], loai='pancake', nhom_mau='pancake', phut=b['phut'],
-                nguon_bai='slide/kiem/pancake_noi_dung.py', slide=slides,
+    return dict(ma=b['ma'], ten=b['ten'], loai=loai, nhom_mau=loai, phut=b['phut'],
+                nguon_bai=nguon, slide=slides,
                 cau_hoi=[cau_hoi(b['ma'], i, q) for i, q in enumerate(b['cau'])])
 
 
@@ -184,10 +184,11 @@ def tep():
     return out
 
 
-def kiem():
+def kiem_cau(ds):
+    """Luật chung cho câu hỏi của mọi bài dựng bằng tệp nội dung."""
     loi = []
     vung = (SLIDE / 'khung' / 'benh.js').read_text()
-    for b in BAI:
+    for b in ds:
         bai = dung_bai(b)
         n = len(bai['slide']) - 1
         diem = [q for q in bai['cau_hoi'] if not q['cho_duyet']]
@@ -215,6 +216,11 @@ def kiem():
                 if k['kieu'] == 'man-hinh':
                     khoi = re.search(rf"'{k['man']}': \[(.*?)\n  \],", vung, re.S)
                     if not khoi or any(f"['{d['ma']}'," not in khoi[1] for d in k['diem']): loi.append(f"{b['ma']}: vùng {k['tieu_de']} không khớp benh.js")
+    return loi
+
+
+def kiem():
+    loi = kiem_cau(BAI)
     for path, text in tep().items():
         if not path.exists() or path.read_text() != text: loi.append(f'{path.name}: chưa ghi hoặc đã lệch')
     return loi

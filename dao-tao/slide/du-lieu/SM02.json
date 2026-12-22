@@ -1,0 +1,378 @@
+{
+  "ma": "SM02",
+  "ten": "Sale: nói hậu quả và giới thiệu phác đồ Mycos",
+  "loai": "goi-dien",
+  "nhom_mau": "goi-dien",
+  "phut": 9,
+  "nguon_bai": "slide/kiem/goi_dien_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Vì sao Mycos làm trại lỗ dần",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Vì sao Mycos làm trại lỗ dần",
+          "dong": [
+            "Vi khuẩn bám vào hồng cầu và phá hồng cầu. Con vật thiếu máu, yếu dần, dễ mắc thêm bệnh khác.",
+            "Nái thường không chết ngay nên khách hay bỏ qua, tưởng thiếu chất hoặc tiêu chảy thường."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách mất gì",
+          "cot": [
+            "Con vật",
+            "Thiệt hại"
+          ],
+          "dong": [
+            [
+              "Nái",
+              "Bỏ ăn, mất sữa, thai yếu, sảy hoặc chết lưu"
+            ],
+            [
+              "Heo con",
+              "Sinh ra còi, chậm lớn, tỉ lệ sống thấp"
+            ],
+            [
+              "Heo nặng",
+              "Tiêu chảy, viêm khớp kèm theo"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab SALE MYCOS]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Nói hậu quả mà không doạ",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Hai cách nói",
+          "cot": [
+            "Đừng nói",
+            "Nên nói"
+          ],
+          "dong": [
+            [
+              "\"Không chữa là chết cả đàn.\"",
+              "\"Nái chưa chết ngay đâu anh, nhưng nó mất sữa thì cả ổ con còi.\""
+            ],
+            [
+              "\"Nhà anh lỗ to rồi.\"",
+              "\"Con chậm lớn hơn nửa tháng là tốn thêm nửa tháng cám anh ạ.\""
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab SALE MYCOS]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bộ sản phẩm công ty hướng dẫn",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Hai sản phẩm",
+          "cot": [
+            "Sản phẩm",
+            "Để làm gì",
+            "Nói với khách"
+          ],
+          "dong": [
+            [
+              "OXYTETRA 50",
+              "Kháng sinh oxytetracycline, trộn cho cả đàn",
+              "\"Một hộp 5 gói nhỏ, dùng gói nào mở gói đó, không lo ẩm.\""
+            ],
+            [
+              "BỔ ĐẬM ĐẶC",
+              "Có sắt, giúp tạo lại hồng cầu",
+              "\"Bệnh này phá máu nên phải bù máu thì da mới hồng lại.\""
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Lịch dùng theo kịch bản Sale",
+          "dong": [
+            "Trộn cả đàn liên tục 7 đến 10 ngày, nghỉ 1 tuần, rồi trộn tiếp 7 đến 10 ngày.",
+            "Nhãn OXYTETRA 50 ghi 3 đến 5 ngày. Khách hỏi vì sao khác thì để bác sĩ thú y giải thích, đừng tự trả lời.",
+            "Cho kháng sinh buổi sáng, thuốc bổ buổi trưa. Cho chung thì thuốc ngấm kém."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab SALE MYCOS]",
+        "[Bài SP05, SP12]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách hỏi \"tiêm có nhanh hơn không?\"",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khách hỏi về tiêm",
+          "dong": [
+            "\"Dạ bệnh này lây qua đường máu, mà mũi tiêm chung là đường lây hay gặp nhất anh ạ.\"",
+            "\"Trộn cám thì cả đàn cùng được thuốc. Còn muốn tiêm thì em để bác sĩ thú y nói chuyện với anh.\"",
+            "Dặn khách mỗi con một kim, hoặc luộc kim giữa các ô."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab SALE MYCOS]",
+        "[Bài L01]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gọi thử",
+      "khoi": [
+        {
+          "kieu": "luyen-goi",
+          "tieu_de": "Gọi thử",
+          "khach": "Anh Bình",
+          "boi_canh": "Nái bỏ ăn, có mảng đen, heo con nhợt. Bác sĩ thú y đã xem ảnh",
+          "buoc": [
+            {
+              "khach": "Con nái vẫn đi lại được, chắc không sao đâu em.",
+              "chon": [
+                {
+                  "loi": "Dạ nái ít chết ngay, nhưng nó mất sữa thì cả ổ con còi anh ạ.",
+                  "dung": true,
+                  "vi_sao": "Đúng chỗ khách mất tiền, không doạ."
+                },
+                {
+                  "loi": "Dạ anh đừng chủ quan, không chữa ngay là vài hôm nữa nó chết cả nái lẫn con đấy ạ.",
+                  "vi_sao": "Doạ, mà cũng không đúng: nái thường không chết ngay."
+                },
+                {
+                  "loi": "Dạ vậy anh cứ theo dõi thêm, khi nào nó nặng hơn thì anh gọi em, em gửi thuốc sang ạ.",
+                  "vi_sao": "Để lâu thì cả đàn lây."
+                }
+              ]
+            },
+            {
+              "khach": "Thế phải làm sao?",
+              "chon": [
+                {
+                  "loi": "Mình trộn OXYTETRA 50 cho cả đàn, kèm BỔ ĐẬM ĐẶC để bù máu anh ạ.",
+                  "dung": true,
+                  "vi_sao": "Một thứ xử lý vi khuẩn, một thứ bù máu."
+                },
+                {
+                  "loi": "Mình trộn OXYTETRA 50 cho mỗi con nái đang bệnh thôi, mấy con khác khoẻ thì kệ nó ạ.",
+                  "vi_sao": "Bệnh lây âm thầm, kịch bản dùng cho cả đàn."
+                },
+                {
+                  "loi": "Mình cho uống BỔ ĐẬM ĐẶC là đủ anh ạ, có máu lại thì tự nó khỏi, khỏi cần kháng sinh.",
+                  "vi_sao": "Bù máu mà không xử lý vi khuẩn thì lại mất tiếp."
+                }
+              ]
+            },
+            {
+              "khach": "Sao không tiêm cho nhanh?",
+              "chon": [
+                {
+                  "loi": "Kim tiêm dùng chung lại hay làm lây bệnh này anh ạ. Muốn tiêm để em nối máy bác sĩ thú y.",
+                  "dung": true,
+                  "vi_sao": "Nói đúng lý do, chuyện tiêm để bác sĩ."
+                },
+                {
+                  "loi": "Dạ tiêm cũng được, anh ra đại lý mua loại kháng sinh nào về tiêm cho nó cũng thế ạ.",
+                  "vi_sao": "Tiêm loại nào, liều nào là việc của bác sĩ thú y."
+                },
+                {
+                  "loi": "Dạ bệnh này mà đụng vào tiêm là heo sốc chết ngay đấy anh ạ, chỉ trộn cám mới được.",
+                  "vi_sao": "Sai và doạ khách."
+                }
+              ]
+            },
+            {
+              "khach": "Trộn chung hai thứ một bữa cho tiện nhé?",
+              "chon": [
+                {
+                  "loi": "Anh cho kháng sinh buổi sáng, thuốc bổ buổi trưa. Cho chung thì thuốc ngấm kém ạ.",
+                  "dung": true,
+                  "vi_sao": "Sắt, canxi làm oxytetracycline ngấm kém."
+                },
+                {
+                  "loi": "Dạ được, hai thứ đều là bột nên anh trộn chung một bữa cho đỡ công, không sao đâu ạ.",
+                  "vi_sao": "Sắt trong thuốc bổ làm kháng sinh ngấm kém."
+                },
+                {
+                  "loi": "Dạ nếu ngại lích kích thì anh bỏ hẳn thuốc bổ đi, dùng mỗi kháng sinh cũng được ạ.",
+                  "vi_sao": "Bệnh phá máu nên phần bù máu rất cần."
+                }
+              ]
+            }
+          ],
+          "ket": "Chốt xong nhớ hẹn ngày gọi lại hỏi đàn.",
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 7
+        }
+      ],
+      "nguon": [
+        "[Sheet, tab SALE MYCOS]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 8
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Vi khuẩn Mycos tấn công vào đâu?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Hồng cầu bị phá nên con vật thiếu máu.",
+      "lua_chon": [
+        "Dạ dày",
+        "Phổi",
+        "Hồng cầu",
+        "Khớp chân"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vì sao nhiều trại bỏ qua Mycos?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Khách hay tưởng thiếu chất hoặc tiêu chảy thường.",
+      "lua_chon": [
+        "Bệnh chỉ có ở nước ngoài",
+        "Nái thường không chết ngay",
+        "Heo bị bệnh vẫn ăn khoẻ, lớn nhanh",
+        "Bệnh tự hết sau vài hôm"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vì sao dùng kèm BỔ ĐẬM ĐẶC?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Có sắt, giúp tạo lại hồng cầu.",
+      "lua_chon": [
+        "Bù lại máu đã mất",
+        "Diệt vi khuẩn nhanh hơn",
+        "Thay cho kháng sinh",
+        "Khử mùi chuồng trại"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Mycos hay lây qua đường nào?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Bệnh lây qua đường máu.",
+      "lua_chon": [
+        "Máng ăn chung",
+        "Nước bọt",
+        "Không khí",
+        "Kim tiêm dùng chung"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Kháng sinh OXYTETRA 50 và thuốc bổ có sắt nên cho thế nào?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Cho chung thì oxytetracycline ngấm kém.",
+      "lua_chon": [
+        "Trộn chung một bữa cho tiện",
+        "Tuần này thuốc bổ, tuần sau mới cho kháng sinh",
+        "Cách bữa: sáng kháng sinh, trưa thuốc bổ",
+        "Chỉ cần chọn một trong hai thứ"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách hỏi sao số ngày trộn khác với nhãn. Bạn làm gì?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Chuyện liều và số ngày khác nhãn là của bác sĩ thú y.",
+      "lua_chon": [
+        "Bảo nhãn in nhầm",
+        "Để bác sĩ thú y giải thích",
+        "Bảo khách tự chọn cách nào cũng được",
+        "Nói càng lâu càng tốt"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Nói \"không chữa là chết cả đàn\" giúp khách quyết nhanh hơn.",
+      "slide_lien_quan": 2,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Doạ khách thì mất tin, mà cũng không đúng với Mycos.",
+      "cho_duyet": false
+    }
+  ]
+}

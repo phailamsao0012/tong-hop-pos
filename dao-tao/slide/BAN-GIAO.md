@@ -58,7 +58,7 @@ Mọi câu hỏi có `kieu`, `de`, `giai_thich`, `slide_lien_quan` (đánh số 
 | `tinh-lieu` | `truong: [nhãn ô nhập]`, `dap_an: [số]` theo thứ tự các ô. |
 | `dung-sai` | `dap_an: [0]` cho Đúng hoặc `[1]` cho Sai. |
 
-Để thêm bài, đăng ký mã trong bộ đọc `khung/bai.js` và trang xem thử `khung/khoa-hoc.js`. Có thể dùng khung gà với cùng mã vùng khi có dữ liệu nguồn.
+Để thêm bài: đăng ký mã trong `khung/bai.js` (maHopLe), `src/bai-du-lieu.ts`, `src/lo-trinh.json`, `src/lo-trinh-hoc.ts` (CHUONG) và đặt ảnh bìa ở `hinh/bia/<MÃ>.webp`. Có thể dùng khung gà với cùng mã vùng khi có dữ liệu nguồn.
 
 ## Tự chấm S1–S14
 

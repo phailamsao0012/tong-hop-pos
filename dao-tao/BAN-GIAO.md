@@ -132,7 +132,7 @@ Trong các mục kiểm tay của bộ cũ, A10-503 và B3 đạt khi chạy web
 - `tests/dao-tao-xac-minh.test.ts`: Kiểm tra toàn bộ vector HMAC, 24 ca đối chiếu `X01`–`X24`, chức vụ A→Z, chống gửi lại và chống dò `429`.
 
 ### Phần B — Web đào tạo độc lập (`dao-tao/`)
-- **Kiến trúc**: Cloudflare Workers + Hono + D1 riêng (`dao-tao/wrangler.jsonc`, migration tại `dao-tao/migrations/0001_init.sql`), TypeScript strict, HTML dựng sẵn tại máy chủ, 1 file CSS viết tay (`dao-tao/src/css.ts`) theo màu thương hiệu `#186932` / `#7dbe34`, cỡ chữ tối thiểu `16px`, không thanh cuộn ngang toàn trang ở màn `360px`.
+- **Kiến trúc**: Cloudflare Workers + Hono + D1 riêng (`dao-tao/wrangler.jsonc`, migration tại `dao-tao/migrations/0001_init.sql`), TypeScript strict, HTML dựng sẵn tại máy chủ, giao diện chung ở `dao-tao/slide/khung/nen.css` theo màu thương hiệu `#186932` / `#7dbe34`, cỡ chữ tối thiểu `16px`, không thanh cuộn ngang toàn trang ở màn `360px`.
 - **Đồng bộ Google Sheet (`POST /api/sheet` & `dao-tao/apps-script/day-noi-dung.gs`)**:
   - Xác thực `X-Sheet-Key`, giới hạn thân `8 MB` (`413`), bắt buộc có tab `SẢN PHẨM` (`422` và giữ nguyên bản cũ nếu thiếu), nhận tên tab kể cả thừa dấu cách đầu/cuối.
   - Băm `SHA-256` chống tạo bản trùng khi nội dung không đổi, giữ tối đa 10 bản gần nhất để Quản lý quay lại bản trước, hỗ trợ ảnh nén trong ô (`≤ 200 KB`, tối đa 300 ảnh trong bảng `anh`).

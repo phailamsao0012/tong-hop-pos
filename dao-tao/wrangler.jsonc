@@ -29,8 +29,8 @@
     "CHO_THI_LAI_GIO": "24",
     "MO_KHOA_THEO_NGAY": "1",
     "QUAN_LY_MA_NV": "",
-    "HIEN_TAB_BENH": "0",
-    "HIEN_PHAC_DO": "0",
+    "HIEN_TAB_BENH": "1",
+    "HIEN_PHAC_DO": "1",
     "BAI_BAT_BUOC": "0",
     "BAI_AN": ""
   }

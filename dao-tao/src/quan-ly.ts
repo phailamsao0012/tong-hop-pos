@@ -4,11 +4,11 @@ import { tomTatNgay } from './bai-tien-do';
 import { MA_NV_ADMIN, docCauHinh, type BoPhan, type Env } from './types';
 import { layNganHang, ngayChuaCoNoiDung } from './ngan-hang-cau';
 import {
-  docMucTheoNgay,
   docNganHangCauHoi,
   layBanDangDung,
   type CauHoiLoi,
 } from './noi-dung';
+import { docMucTheoNgay } from './tai-lieu';
 
 export interface DongHocVienQuanLy {
   maNv: string;
@@ -39,8 +39,8 @@ export async function layBangHocVienQuanLy(env: Env, baoCao?: Awaited<ReturnType
   const theoMa = new Map(report.hoc_vien.map(h => [h.ma_nv, h]));
   const ban = await layBanDangDung(env.DB);
   const tongMuc = {
-    sale: [1, 2, 3, 4].map((n) => (ban ? docMucTheoNgay(ban.goi, n, 'sale').length : 0)),
-    cskh: [1, 2, 3, 4].map((n) => (ban ? docMucTheoNgay(ban.goi, n, 'cskh').length : 0)),
+    sale: [1, 2, 3, 4].map((n) => (ban ? docMucTheoNgay(env, ban.goi, n, 'sale').length : 0)),
+    cskh: [1, 2, 3, 4].map((n) => (ban ? docMucTheoNgay(env, ban.goi, n, 'cskh').length : 0)),
   };
 
   const ngayTrong = (bp: BoPhan) => {

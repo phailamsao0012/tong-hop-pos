@@ -1,5 +1,5 @@
 import { demCuocGoi } from './dem-cuoc-goi.js';
-import { bang, ghiDoan, nguonLienKet, nhanDuyet, node, haiCot } from './ui.js';
+import { bang, boMa, chuCoLink, ghiDoan, hoaDau, nguonLienKet, node, haiCot } from './ui.js';
 
 const regions = {
   lon: [
@@ -79,14 +79,12 @@ export function chonPhan(items, label, render) {
       buttons.forEach((button, pos) => button.setAttribute('aria-pressed', String(pos === index)));
       out.replaceChildren(render(item, index));
     },
-  }, item.ten));
+  }, boMa(item.ten)));
   out.append(render(items[0], 0));
   return node('div', { class: 'switcher' }, node('div', { class: 'segmented', role: 'group', 'aria-label': label }, buttons), out);
 }
 
-const lienKet = sp => sp.ma === 'SP05' || sp.ma === 'L01'
-  ? nguonLienKet(sp.ma, sp.ten)
-  : node('span', {}, sp.ten);
+const lienKet = sp => (sp.ma ? nguonLienKet(sp.ma, sp.ten) : node('span', {}, sp.ten));
 
 export const slideBenh = {
   'dem-cuoc-goi': demCuocGoi,
@@ -105,10 +103,10 @@ export const slideBenh = {
         options.forEach(option => option.setAttribute('aria-pressed', String(option === event.currentTarget)));
       },
     }, text));
-    return [node('blockquote', { class: 'case-note' }, slide.tin_khach),
+    return [node('blockquote', { class: 'case-note' }, hoaDau(slide.tin_khach)),
       slide.cau_hoi_mo && node('p', {}, slide.cau_hoi_mo), options.length && node('div', { class: 'segmented' }, options) || null];
   },
-  'ten-goi': slide => node('dl', { class: 'info-list' }, [
+  'ten-goi': slide => node('dl', { class: 'info-list cap-muc' }, [
     ['Thường gọi', slide.thuong_goi.join(', ')],
     ['Tên quốc tế', slide.quoc_te], ['Viết tắt', slide.viet_tat], ['Tác nhân', slide.tac_nhan],
   ].map(([name, value]) => node('div', {}, node('dt', {}, name), node('dd', {}, value)))),
@@ -142,8 +140,8 @@ export const slideBenh = {
   'huong-xu-ly': slide => [
     ...slide.dong.map(ghiDoan),
     slide.san_pham?.map(sp => node('div', { class: 'related-line' },
-      lienKet(sp), sp.cho_duyet && nhanDuyet())),
+      lienKet(sp))),
   ].flat(),
-  'den-do': slide => node('ul', { class: 'red-card' }, slide.dau_hieu.map(t => node('li', {}, t))),
-  'tom-tat': slide => node('ul', { class: 'summary-list' }, slide.dong.map(t => node('li', {}, t))),
+  'den-do': slide => node('ul', { class: 'red-card' }, slide.dau_hieu.map(t => node('li', {}, chuCoLink(t)))),
+  'tom-tat': slide => node('ul', { class: 'summary-list' }, slide.dong.map(t => node('li', {}, chuCoLink(t)))),
 };
