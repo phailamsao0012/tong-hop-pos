@@ -1,0 +1,62 @@
+{
+ "url": "https://account.pancake.vn/oauth2/authorize",
+ "tieu_de": "Pancake Account",
+ "khung": {
+  "w": 1440,
+  "h": 900
+ },
+ "phan_tu": [
+  {
+   "the": "input",
+   "loai": "search",
+   "chu": "",
+   "x": 796,
+   "y": 346,
+   "w": 49,
+   "h": 30
+  },
+  {
+   "the": "input",
+   "loai": "tel",
+   "chu": "Nhập số điện thoại của bạn",
+   "x": 879,
+   "y": 337,
+   "w": 380,
+   "h": 48
+  },
+  {
+   "the": "button",
+   "loai": "submit",
+   "chu": "Đăng ký",
+   "x": 779,
+   "y": 537,
+   "w": 480,
+   "h": 40
+  },
+  {
+   "the": "button",
+   "loai": "button",
+   "chu": "Facebook",
+   "x": 779,
+   "y": 637,
+   "w": 153,
+   "h": 40
+  },
+  {
+   "the": "a",
+   "chu": "Điều khoản và chính sách",
+   "x": 998,
+   "y": 699,
+   "w": 159,
+   "h": 20
+  },
+  {
+   "the": "a",
+   "chu": "Chính sách bảo mật",
+   "x": 1051,
+   "y": 856,
+   "w": 126,
+   "h": 20
+  }
+ ]
+}

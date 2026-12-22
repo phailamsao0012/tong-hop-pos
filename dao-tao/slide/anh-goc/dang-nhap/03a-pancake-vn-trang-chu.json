@@ -1,0 +1,84 @@
+{
+ "url": "https://pancake.vn/",
+ "tieu_de": "Pancake | The All-in-One Business Messaging Platform",
+ "khung": {
+  "w": 1440,
+  "h": 900
+ },
+ "phan_tu": [
+  {
+   "the": "a",
+   "chu": "",
+   "x": 116,
+   "y": 24,
+   "w": 128,
+   "h": 32
+  },
+  {
+   "the": "button",
+   "loai": "button",
+   "chu": "Sản phẩm",
+   "x": 534,
+   "y": 28,
+   "w": 107,
+   "h": 24
+  },
+  {
+   "the": "a",
+   "chu": "Bảng giá",
+   "x": 673,
+   "y": 28,
+   "w": 67,
+   "h": 24
+  },
+  {
+   "the": "a",
+   "chu": "Liên hệ",
+   "x": 772,
+   "y": 28,
+   "w": 55,
+   "h": 24
+  },
+  {
+   "the": "a",
+   "chu": "Blog",
+   "x": 859,
+   "y": 28,
+   "w": 35,
+   "h": 24
+  },
+  {
+   "the": "button",
+   "loai": "button",
+   "chu": "",
+   "x": 1131,
+   "y": 18,
+   "w": 48,
+   "h": 44
+  },
+  {
+   "the": "button",
+   "chu": "Đăng nhập",
+   "x": 1191,
+   "y": 16,
+   "w": 133,
+   "h": 48
+  },
+  {
+   "the": "button",
+   "chu": "Đặt lịch demo",
+   "x": 116,
+   "y": 482,
+   "w": 217,
+   "h": 56
+  },
+  {
+   "the": "button",
+   "chu": "Dùng thử ngay",
+   "x": 349,
+   "y": 479,
+   "w": 252,
+   "h": 62
+  }
+ ]
+}

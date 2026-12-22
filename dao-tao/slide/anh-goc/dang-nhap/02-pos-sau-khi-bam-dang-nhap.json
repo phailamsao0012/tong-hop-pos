@@ -1,0 +1,79 @@
+{
+ "url": "https://account.pancake.vn/oauth2/authorize",
+ "tieu_de": "Pancake Account",
+ "khung": {
+  "w": 1440,
+  "h": 900
+ },
+ "phan_tu": [
+  {
+   "the": "input",
+   "loai": "text",
+   "chu": "Email/ SĐT/ Tên người dùng",
+   "x": 779,
+   "y": 319,
+   "w": 480,
+   "h": 48
+  },
+  {
+   "the": "input",
+   "loai": "password",
+   "chu": "Mật khẩu của bạn",
+   "x": 779,
+   "y": 387,
+   "w": 480,
+   "h": 48
+  },
+  {
+   "the": "a",
+   "chu": "Quên mật khẩu",
+   "x": 779,
+   "y": 451,
+   "w": 97,
+   "h": 20
+  },
+  {
+   "the": "button",
+   "loai": "submit",
+   "chu": "Đăng nhập",
+   "x": 779,
+   "y": 520,
+   "w": 480,
+   "h": 40
+  },
+  {
+   "the": "button",
+   "loai": "button",
+   "chu": "Đăng nhập với passkey",
+   "x": 779,
+   "y": 572,
+   "w": 480,
+   "h": 40
+  },
+  {
+   "the": "button",
+   "loai": "button",
+   "chu": "Facebook",
+   "x": 779,
+   "y": 672,
+   "w": 153,
+   "h": 40
+  },
+  {
+   "the": "a",
+   "chu": "Điều khoản và chính sách",
+   "x": 998,
+   "y": 734,
+   "w": 159,
+   "h": 20
+  },
+  {
+   "the": "a",
+   "chu": "Chính sách bảo mật",
+   "x": 1051,
+   "y": 856,
+   "w": 126,
+   "h": 20
+  }
+ ]
+}
