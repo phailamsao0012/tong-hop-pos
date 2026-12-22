@@ -358,14 +358,15 @@
       "cho_duyet": false,
       "giai_thich": "Côn trùng hút máu (dĩn, muỗi, ruồi đen).",
       "lua_chon": [
-        "Qua trứng từ gà mẹ",
-        "Qua nước uống bẩn",
-        "Qua giun kim",
-        "Côn trùng hút máu (dĩn, muỗi, ruồi đen)."
+        "Trứng giống lấy từ gà mẹ mang bệnh",
+        "Giun kim và giun đất gà ăn phải",
+        "Côn trùng hút máu (dĩn, muỗi, ruồi đen)",
+        "Nước uống bẩn lẫn phân gà bệnh"
       ],
       "dap_an": [
-        3
-      ]
+        2
+      ],
+      "de_rieng": "Bệnh ký sinh trùng đường máu ở gà lây qua đâu?"
     },
     {
       "kieu": "tinh-huong",
@@ -374,14 +375,15 @@
       "cho_duyet": false,
       "giai_thich": "Mào nhợt, phân xanh lá, teo lườn, khô chân.",
       "lua_chon": [
-        "Mào nhợt, phân xanh lá, teo lườn, khô chân.",
-        "Sưng mặt, nước mũi hôi",
         "Phân máu tươi, manh tràng sưng",
+        "Mào nhợt, phân xanh lá, teo lườn, khô chân",
+        "Sưng mặt, nước mũi hôi",
         "Rướn cổ ngáp, khạc bã đậu"
       ],
       "dap_an": [
-        0
-      ]
+        1
+      ],
+      "de_rieng": "Dấu hiệu nào gợi ý gà bị ký sinh trùng đường máu?"
     },
     {
       "kieu": "tinh-huong",
@@ -390,14 +392,15 @@
       "cho_duyet": false,
       "giai_thich": "Sunfamono (sulfamonomethoxine).",
       "lua_chon": [
-        "Tylosin",
-        "Sunfamono (sulfamonomethoxine).",
-        "Gentamicin",
-        "Beta-glucan"
+        "Sunfamono (sulfamonomethoxine)",
+        "Gentamicin sulfate (aminoglycoside)",
+        "Beta-glucan (chiết từ nấm men)",
+        "Tylosin tartrate (nhóm macrolide)"
       ],
       "dap_an": [
-        1
-      ]
+        0
+      ],
+      "de_rieng": "Gà bị ký sinh trùng đường máu: theo tài liệu công ty, phải dùng thuốc có thành phần gì?"
     },
     {
       "kieu": "dung-sai",
@@ -416,13 +419,13 @@
       "cho_duyet": false,
       "giai_thich": "Không bán thêm kháng sinh cùng loại; nói khả năng ký sinh trùng đường máu hoặc đầu đen, chuyển bác sĩ thú y.",
       "lua_chon": [
-        "Bán thêm kháng sinh cùng loại 5 ngày nữa",
-        "Tăng gấp đôi liều kháng sinh đang dùng",
-        "Không bán thêm kháng sinh cùng loại; nói khả năng ký sinh trùng đường máu hoặc đầu đen, chuyển bác sĩ thú y.",
-        "Bảo khách không cần làm gì"
+        "Bán thêm đúng loại kháng sinh cũ, dặn uống đủ 5 ngày nữa rồi mới đánh giá lại cho chắc chắn",
+        "Bảo khách cứ yên tâm chờ, gà gầy là do thời tiết, hết đợt lạnh gà sẽ tự khoẻ và lên cân lại",
+        "Tăng gấp đôi liều kháng sinh đang dùng, kèm thuốc bổ để gà nhanh lấy lại sức và béo trở lại",
+        "Không bán thêm kháng sinh cùng loại; nói khả năng ký sinh trùng đường máu hoặc đầu đen, chuyển bác sĩ thú y"
       ],
       "dap_an": [
-        2
+        3
       ]
     }
   ],

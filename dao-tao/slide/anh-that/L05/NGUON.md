@@ -1,0 +1,3 @@
+- `L05-1.jpg` · Paz-Sánchez và cộng sự, 2021 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC8698171/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L05-2.jpg` · Wu và cộng sự, 2022 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC9673451/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L05-3.jpg` · Wu và cộng sự, 2022 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC9673451/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)

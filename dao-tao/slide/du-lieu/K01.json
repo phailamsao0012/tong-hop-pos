@@ -319,13 +319,13 @@
       "cho_duyet": false,
       "giai_thich": "Zearalenone.",
       "lua_chon": [
+        "Zearalenone",
         "Aflatoxin",
-        "Vitamin K3",
-        "Zearalenone.",
-        "Sorbitol"
+        "Sorbitol",
+        "Vitamin K3"
       ],
       "dap_an": [
-        2
+        0
       ]
     },
     {
@@ -345,14 +345,15 @@
       "cho_duyet": false,
       "giai_thich": "50 ml/ngày.",
       "lua_chon": [
-        "5 ml/ngày",
-        "100 ml/ngày",
         "500 ml/ngày",
-        "50 ml/ngày."
+        "100 ml/ngày",
+        "5 ml/ngày",
+        "50 ml/ngày"
       ],
       "dap_an": [
         3
-      ]
+      ],
+      "de_rieng": "20 heo × 50 kg, dùng BOGARU liều thường theo nhãn. Mỗi ngày cần bao nhiêu?"
     },
     {
       "kieu": "tinh-huong",
@@ -361,14 +362,15 @@
       "cho_duyet": false,
       "giai_thich": "Giải độc gan thận (BOGARU).",
       "lua_chon": [
-        "Giải độc gan thận (BOGARU).",
-        "Thêm một đợt kháng sinh khác",
+        "Không cho uống gì",
         "Thuốc xổ giun",
-        "Không cho uống gì"
+        "Giải độc gan thận (BOGARU)",
+        "Thêm một đợt kháng sinh khác"
       ],
       "dap_an": [
-        0
-      ]
+        2
+      ],
+      "de_rieng": "Theo lịch chăm gà của công ty, sau đợt kháng sinh cho gà uống gì?"
     },
     {
       "kieu": "tinh-huong",
@@ -377,10 +379,10 @@
       "cho_duyet": false,
       "giai_thich": "BOGARU dạng nước, DETOX POWER dạng bột có thêm choline, vitamin C.",
       "lua_chon": [
-        "BOGARU dạng bột, DETOX POWER dạng nước",
-        "BOGARU dạng nước, DETOX POWER dạng bột có thêm choline, vitamin C.",
-        "Hai sản phẩm giống hệt nhau",
-        "BOGARU là kháng sinh, DETOX POWER là men"
+        "BOGARU dạng bột có thêm choline, DETOX POWER là dạng nước",
+        "BOGARU dạng nước, DETOX POWER dạng bột có thêm choline, vitamin C",
+        "Hai sản phẩm giống hệt nhau, chỉ khác tên gọi và bao bì",
+        "BOGARU là kháng sinh trị gan, DETOX POWER là men tiêu hoá"
       ],
       "dap_an": [
         1

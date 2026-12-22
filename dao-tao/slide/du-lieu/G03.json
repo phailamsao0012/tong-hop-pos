@@ -417,14 +417,15 @@
       "cho_duyet": false,
       "giai_thich": "Vì có màng fibrin trắng vàng phủ tim, gan, túi khí.",
       "lua_chon": [
-        "Vì gà kéo lê chân",
-        "Vì mắt có màng trắng",
-        "Vì có màng fibrin trắng vàng phủ tim, gan, túi khí.",
-        "Vì phân có màng nhầy"
+        "Vì gà yếu chân, kéo lê hai chân trên nền chuồng",
+        "Vì mắt gà có lớp màng trắng đục che kín con ngươi",
+        "Vì có màng fibrin trắng vàng phủ tim, gan, túi khí",
+        "Vì phân gà có lớp màng nhầy lẫn máu bao bên ngoài"
       ],
       "dap_an": [
         2
-      ]
+      ],
+      "de_rieng": "Bệnh E. coli ở gà: vì sao gọi là \"kéo màng\"?"
     },
     {
       "kieu": "tinh-lieu",
@@ -433,14 +434,15 @@
       "cho_duyet": false,
       "giai_thich": "300 g/ngày.",
       "lua_chon": [
-        "30 g/ngày",
+        "300 g/ngày",
         "150 g/ngày",
         "750 g/ngày",
-        "300 g/ngày."
+        "30 g/ngày"
       ],
       "dap_an": [
-        3
-      ]
+        0
+      ],
+      "de_rieng": "1.000 gà × 1,5 kg, dùng GENTADOX 1 g/5 kg thể trọng. Mỗi ngày cần bao nhiêu?"
     },
     {
       "kieu": "tinh-huong",
@@ -449,13 +451,13 @@
       "cho_duyet": true,
       "giai_thich": "C sủi + men cao tỏi.",
       "lua_chon": [
-        "C sủi + men cao tỏi.",
         "Kháng sinh liều gấp đôi",
+        "C sủi + men cao tỏi",
         "Thuốc xổ giun",
         "Vắc xin Newcastle"
       ],
       "dap_an": [
-        0
+        1
       ]
     },
     {
@@ -466,13 +468,14 @@
       "giai_thich": "7 ngày.",
       "lua_chon": [
         "Không cần ngưng",
-        "7 ngày.",
         "3 ngày",
+        "7 ngày",
         "21 ngày"
       ],
       "dap_an": [
-        1
-      ]
+        2
+      ],
+      "de_rieng": "Dùng GENTADOX cho gia cầm, theo nhãn phải ngưng thuốc bao lâu trước khi bán?"
     },
     {
       "kieu": "dung-sai",
@@ -482,7 +485,8 @@
       "dap_an": [
         0
       ],
-      "giai_thich": "Đúng."
+      "giai_thich": "Đúng.",
+      "de_rieng": "Ở gà, E. coli thường là bệnh kế phát, nên phải hỏi thêm chuồng trại, nước uống, bệnh hô hấp trước đó."
     },
     {
       "kieu": "tinh-huong",
@@ -498,7 +502,8 @@
       ],
       "giai_thich": "22 ngày tuổi, 2–3 ngày liên tiếp",
       "cho_duyet": false,
-      "slide_lien_quan": 8
+      "slide_lien_quan": 8,
+      "de_rieng": "Theo lịch chăm gà của công ty, phòng cầu trùng và E. coli lúc nào?"
     }
   ],
   "trinh_bay": 3

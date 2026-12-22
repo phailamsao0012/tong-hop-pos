@@ -280,14 +280,14 @@
         {
           "tep": "L12-3.jpg",
           "dau_hieu": "Tai tím đỏ",
-          "nguon": "Unknown author Unknown author · https://commons.wikimedia.org/wiki/File:African_swine_fever_ears.jpg",
+          "nguon": "Commons không ghi tên tác giả · https://commons.wikimedia.org/wiki/File:African_swine_fever_ears.jpg",
           "giay_phep": "Public domain",
           "duyet": false,
           "benh_tich": false
         },
         {
           "tep": "L12-5.jpg",
-          "dau_hieu": "A photograph of an African Swine Fever virus.",
+          "dau_hieu": "Virus dịch tả heo châu Phi dưới kính hiển vi điện tử",
           "nguon": "Ben Clark, Plum Island Animal Disease Center, Department of Homeland Security · https://commons.wikimedia.org/wiki/File:African_swine_fever_piadc.png",
           "giay_phep": "Public domain",
           "duyet": false,
@@ -296,7 +296,7 @@
         },
         {
           "tep": "L12-6.jpg",
-          "dau_hieu": "Tờ thông tin tiếng Trung phồn thể",
+          "dau_hieu": "Tờ thông tin về dịch tả heo châu Phi (tiếng Trung)",
           "nguon": "Animal and Plant Health Inspection Service U.S. Department of Agriculture · https://commons.wikimedia.org/wiki/File:African_swine_fever-USDA-zh-hant.png",
           "giay_phep": "Public domain",
           "duyet": false,
@@ -468,7 +468,7 @@
       "cho_duyet": false,
       "giai_thich": "African Swine Fever (ASF).",
       "lua_chon": [
-        "African Swine Fever (ASF).",
+        "African Swine Fever (ASF)",
         "Classical Swine Fever (CSF)",
         "Foot-and-Mouth Disease (FMD)",
         "Swine erysipelas"
@@ -504,10 +504,10 @@
       "cho_duyet": true,
       "giai_thich": "Lách sưng rất to, đen, mủn.",
       "lua_chon": [
-        "Phổi dính sườn",
-        "Lách sưng rất to, đen, mủn.",
+        "Khớp sưng có mủ",
+        "Lách sưng rất to, đen, mủn",
         "Mí mắt sưng húp",
-        "Khớp sưng có mủ"
+        "Phổi dính sườn"
       ],
       "dap_an": [
         1
@@ -521,13 +521,15 @@
       "giai_thich": "66–80 ml.",
       "lua_chon": [
         "33–40 ml",
-        "20–25 ml",
-        "66–80 ml.",
-        "132–160 ml"
+        "132–160 ml",
+        "66–80 ml",
+        "20–25 ml"
       ],
       "dap_an": [
         2
-      ]
+      ],
+      "de_rieng": "Phun BENCID 100 khi có dịch (33–40 ml/10 lít nước). Bình 20 lít cần bao nhiêu?",
+      "nhom_cau": "bencid-20-lit-dich"
     },
     {
       "kieu": "tinh-huong",
@@ -536,13 +538,13 @@
       "cho_duyet": false,
       "giai_thich": "Không có thuốc chữa; tập trung sát trùng, cách ly, nâng đề kháng, hỏi thú y về vắc xin; nghi bệnh thì báo thú y địa phương.",
       "lua_chon": [
-        "Dùng GENTADOX 5 ngày",
-        "Tiêm vắc xin là khỏi ngay",
-        "Dùng men tiêu hoá liều cao",
-        "Không có thuốc chữa; tập trung sát trùng, cách ly, nâng đề kháng, hỏi thú y về vắc xin; nghi bệnh thì báo thú y địa phương."
+        "Dùng GENTADOX liền 5 ngày cho cả đàn; kháng sinh mạnh sẽ diệt được virus, sau đó bồi bổ thêm vitamin và men là heo khoẻ lại",
+        "Dùng men tiêu hoá liều cao kèm giải độc gan; heo ăn lại được là khỏi bệnh, vài hôm sau có thể bán đàn bình thường",
+        "Không có thuốc chữa; tập trung sát trùng, cách ly, nâng đề kháng, hỏi thú y về vắc xin; nghi bệnh thì báo thú y địa phương",
+        "Tiêm vắc xin cho cả con đang sốt là khỏi ngay; không cần cách ly hay sát trùng, cũng không cần báo cho thú y địa phương biết"
       ],
       "dap_an": [
-        3
+        2
       ]
     },
     {
@@ -552,14 +554,15 @@
       "cho_duyet": false,
       "giai_thich": "Bán chạy, mổ thịt, vứt xác ra kênh mương.",
       "lua_chon": [
-        "Bán chạy, mổ thịt, vứt xác ra kênh mương.",
-        "Phun sát trùng hằng ngày",
-        "Cách ly ô có heo bệnh",
-        "Báo thú y địa phương"
+        "Cách ly ô có heo bệnh, dừng nhập heo mới",
+        "Bán chạy, mổ thịt, vứt xác ra kênh mương",
+        "Báo thú y địa phương, hạn chế người ra vào",
+        "Phun sát trùng hằng ngày, rắc vôi lối đi"
       ],
       "dap_an": [
-        0
-      ]
+        1
+      ],
+      "de_rieng": "Việc tuyệt đối không làm khi nghi dịch tả lợn Châu Phi?"
     }
   ],
   "trinh_bay": 3

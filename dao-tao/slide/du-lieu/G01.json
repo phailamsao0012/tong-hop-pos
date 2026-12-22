@@ -427,13 +427,13 @@
       "cho_duyet": false,
       "giai_thich": "Chronic Respiratory Disease.",
       "lua_chon": [
-        "Coryza Respiratory Disease",
         "Chicken Rapid Death",
-        "Coccidia Related Disease",
-        "Chronic Respiratory Disease."
+        "Coryza Respiratory Disease",
+        "Chronic Respiratory Disease",
+        "Coccidia Related Disease"
       ],
       "dap_an": [
-        3
+        2
       ]
     },
     {
@@ -450,14 +450,15 @@
       "cho_duyet": false,
       "giai_thich": "100–150 g/ngày.",
       "lua_chon": [
-        "100–150 g/ngày.",
-        "10–15 g/ngày",
+        "600–900 g/ngày",
         "300–450 g/ngày",
-        "600–900 g/ngày"
+        "10–15 g/ngày",
+        "100–150 g/ngày"
       ],
       "dap_an": [
-        0
-      ]
+        3
+      ],
+      "de_rieng": "Đàn gà uống 300 lít nước/ngày, pha DOXY TYLO theo nhãn. Mỗi ngày cần bao nhiêu?"
     },
     {
       "kieu": "dung-sai",
@@ -467,7 +468,8 @@
       "dap_an": [
         1
       ],
-      "giai_thich": "Sai, nhãn cấm."
+      "giai_thich": "Sai, nhãn cấm.",
+      "nhom_cau": "gentadox-max-ga-de"
     },
     {
       "kieu": "tinh-huong",
@@ -476,13 +478,13 @@
       "cho_duyet": false,
       "giai_thich": "Xử lý độn chuồng và thông thoáng, sát trùng, rồi mới nói tới thuốc.",
       "lua_chon": [
-        "Bán ngay kháng sinh mạnh nhất",
-        "Xử lý độn chuồng và thông thoáng, sát trùng, rồi mới nói tới thuốc.",
-        "Tăng cám và che kín chuồng",
-        "Tiêm vắc xin ngay trong đêm"
+        "Xử lý độn chuồng và thông thoáng, sát trùng, rồi mới nói tới thuốc",
+        "Tiêm vắc xin ngay trong đêm cho cả đàn, rồi mới xử lý độn chuồng",
+        "Bán ngay kháng sinh mạnh nhất, vài hôm sau mới nói tới chuồng trại",
+        "Tăng cám, che kín chuồng cho ấm, rồi chờ thêm vài ngày xem sao"
       ],
       "dap_an": [
-        1
+        0
       ]
     },
     {
@@ -499,7 +501,8 @@
       ],
       "giai_thich": "40 ngày tuổi, 3 ngày liên tiếp",
       "cho_duyet": false,
-      "slide_lien_quan": 8
+      "slide_lien_quan": 8,
+      "de_rieng": "Theo lịch chăm gà của công ty, phòng hen cho gà lúc nào?"
     }
   ],
   "trinh_bay": 3

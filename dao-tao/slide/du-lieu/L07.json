@@ -153,7 +153,29 @@
         "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "anh_trieu_chung": true
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "L07-1.jpg",
+          "dau_hieu": "Phổi viêm đặc lan rộng kèm xuất huyết do Pasteurella multocida",
+          "nguon": "Bhat và cộng sự, 2016 · https://pmc.ncbi.nlm.nih.gov/articles/PMC5057039/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        },
+        {
+          "tep": "L07-2.jpg",
+          "dau_hieu": "Phổi viêm đặc, lồng ngực có dịch",
+          "nguon": "Bhat và cộng sự, 2016 · https://pmc.ncbi.nlm.nih.gov/articles/PMC5057039/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        }
+      ],
+      "anh_goc": [
+        6,
+        6
+      ]
     },
     {
       "kieu": "so-sanh",
@@ -350,11 +372,12 @@
         "Mụn nước ở kẽ móng",
         "Tiêu chảy phân trắng",
         "Mí mắt sưng húp, kêu khàn",
-        "Sưng phù vùng hầu, cổ, thở khò khè."
+        "Sưng phù vùng hầu, cổ, thở khò khè"
       ],
       "dap_an": [
         3
-      ]
+      ],
+      "de_rieng": "Dấu hiệu đặc trưng của tụ huyết trùng lợn thể cấp?"
     },
     {
       "kieu": "tinh-huong",
@@ -363,14 +386,15 @@
       "cho_duyet": false,
       "giai_thich": "Pasteurella multocida.",
       "lua_chon": [
-        "Pasteurella multocida.",
+        "Porcine circovirus typ 2",
+        "Pasteurella multocida",
         "Actinobacillus pleuropneumoniae",
-        "Salmonella",
-        "Porcine circovirus typ 2"
+        "Salmonella"
       ],
       "dap_an": [
-        0
-      ]
+        1
+      ],
+      "de_rieng": "Tác nhân gây tụ huyết trùng ở lợn?"
     },
     {
       "kieu": "dung-sai",
@@ -389,13 +413,13 @@
       "cho_duyet": false,
       "giai_thich": "FLODOXY, GENTADOX MAX, BENCID 100 (sát trùng).",
       "lua_chon": [
-        "NUTRIMAX, AN THAI BỔ NÁI",
-        "FLODOXY, GENTADOX MAX, BENCID 100 (sát trùng).",
-        "BOGARU, DETOX POWER",
-        "CANXI KHOÁNG, SUPER BIO-100"
+        "BOGARU, DETOX POWER, GLUCAN IMMUNO (giải độc)",
+        "CANXI KHOÁNG, SUPER BIO-100, ALLZYME (bổ sung)",
+        "FLODOXY, GENTADOX MAX, BENCID 100 (sát trùng)",
+        "NUTRIMAX, AN THAI BỔ NÁI, GLUCO K C (bổ trợ)"
       ],
       "dap_an": [
-        1
+        2
       ]
     },
     {
@@ -426,13 +450,13 @@
       "cho_duyet": true,
       "giai_thich": "Giao mùa, nóng ẩm, mưa nhiều.",
       "lua_chon": [
+        "Giao mùa, nóng ẩm, mưa nhiều",
         "Giữa mùa khô, trời mát",
         "Chỉ gặp vào mùa đông rét",
-        "Giao mùa, nóng ẩm, mưa nhiều.",
         "Không liên quan thời tiết"
       ],
       "dap_an": [
-        2
+        0
       ]
     },
     {
@@ -442,10 +466,10 @@
       "cho_duyet": false,
       "giai_thich": "Chuyển bác sĩ thú y ngay; nhắc tách đàn, sát trùng.",
       "lua_chon": [
-        "Bán kháng sinh gấp đôi liều nhãn",
-        "Bảo khách chờ 3 ngày rồi báo lại",
-        "Chỉ tư vấn thuốc bổ",
-        "Chuyển bác sĩ thú y ngay; nhắc tách đàn, sát trùng."
+        "Bảo khách chờ thêm 3 ngày, còn sốt thì gọi báo lại",
+        "Chỉ tư vấn thuốc bổ và điện giải, chưa cần tách đàn",
+        "Bán kháng sinh gấp đôi liều nhãn, dặn uống liền 3 ngày",
+        "Chuyển bác sĩ thú y ngay; nhắc tách đàn, sát trùng"
       ],
       "dap_an": [
         3

@@ -361,12 +361,13 @@
       "lua_chon": [
         "Phân vàng lưu huỳnh",
         "Phân trắng bết hậu môn",
-        "Rướn cổ há mỏ ngáp, chết nhanh.",
-        "Mào thâm đen, rúc đầu vào cánh"
+        "Mào thâm đen, rúc đầu vào cánh",
+        "Rướn cổ há mỏ ngáp, chết nhanh"
       ],
       "dap_an": [
-        2
-      ]
+        3
+      ],
+      "de_rieng": "Triệu chứng đặc trưng của bệnh ORT ở gà?"
     },
     {
       "kieu": "tinh-huong",
@@ -375,14 +376,15 @@
       "cho_duyet": false,
       "giai_thich": "Bã đậu hình ống trong phế quản, phổi viêm mủ.",
       "lua_chon": [
-        "Manh tràng chứa máu đông",
-        "Gan hoại tử hình hoa cúc",
-        "Túi Fabricius sưng",
-        "Bã đậu hình ống trong phế quản, phổi viêm mủ."
+        "Túi Fabricius sưng, xuất huyết cơ đùi",
+        "Bã đậu hình ống trong phế quản, phổi viêm mủ",
+        "Manh tràng sưng to, bên trong chứa máu đông",
+        "Gan sưng, có ổ hoại tử lõm hình hoa cúc"
       ],
       "dap_an": [
-        3
-      ]
+        1
+      ],
+      "de_rieng": "Bệnh tích đặc trưng của bệnh ORT ở gà?"
     },
     {
       "kieu": "tinh-huong",
@@ -391,10 +393,10 @@
       "cho_duyet": false,
       "giai_thich": "FLODOXY.",
       "lua_chon": [
-        "FLODOXY.",
+        "FLODOXY",
+        "SUPER BIO-100",
         "BOGARU",
-        "NUTRIMAX",
-        "SUPER BIO-100"
+        "NUTRIMAX"
       ],
       "dap_an": [
         0
@@ -417,13 +419,13 @@
       "cho_duyet": false,
       "giai_thich": "Chuyển bác sĩ thú y ngay, vì có thể là bệnh virus (ILT).",
       "lua_chon": [
-        "Bán thêm FLODOXY và chờ 5 ngày",
-        "Chuyển bác sĩ thú y ngay, vì có thể là bệnh virus (ILT).",
-        "Bảo khách tăng cám",
-        "Tư vấn thuốc xổ giun"
+        "Bán thêm FLODOXY rồi chờ đủ 5 ngày mới hỏi lại khách",
+        "Tư vấn thuốc xổ giun, vì gà ngáp là do giun khí quản",
+        "Chuyển bác sĩ thú y ngay, vì có thể là bệnh virus (ILT)",
+        "Bảo khách tăng cám, giữ ấm chuồng rồi theo dõi thêm"
       ],
       "dap_an": [
-        1
+        2
       ]
     },
     {
@@ -440,7 +442,8 @@
       ],
       "giai_thich": "Hen khẹc, hen ngáp",
       "cho_duyet": false,
-      "slide_lien_quan": 10
+      "slide_lien_quan": 10,
+      "de_rieng": "Nhãn GENTADOX ghi công dụng nào dùng cho gà?"
     }
   ],
   "trinh_bay": 3

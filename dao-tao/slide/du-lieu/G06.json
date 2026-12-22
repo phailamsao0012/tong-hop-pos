@@ -224,7 +224,7 @@
       "anh": [
         {
           "tep": "G06-18.jpg",
-          "dau_hieu": "Mào, tích sưng (bộ 8 ảnh cùng tác giả)",
+          "dau_hieu": "Mào, tích sưng",
           "nguon": "Lucyin · https://commons.wikimedia.org/wiki/File:Colera_poyes_parintreces_cresse_gorlete_poye.jpg",
           "giay_phep": "CC BY-SA 4.0",
           "duyet": false,
@@ -371,14 +371,15 @@
       "cho_duyet": false,
       "giai_thich": "Fowl cholera.",
       "lua_chon": [
-        "Infectious coryza",
+        "Fowl cholera",
+        "Histomonosis",
         "Fowl typhoid",
-        "Fowl cholera.",
-        "Histomonosis"
+        "Infectious coryza"
       ],
       "dap_an": [
-        2
-      ]
+        0
+      ],
+      "de_rieng": "Tên quốc tế của bệnh tụ huyết trùng gà (toi gà)?"
     },
     {
       "kieu": "tinh-huong",
@@ -387,10 +388,10 @@
       "cho_duyet": true,
       "giai_thich": "Chết đột tử, chảy dịch nhầy, mào tím tái, bại liệt chân.",
       "lua_chon": [
-        "Phân vàng lưu huỳnh, mào thâm đen",
         "Phân trắng bết hậu môn ở gà con",
         "Rướn cổ ngáp, khạc bã đậu",
-        "Chết đột tử, chảy dịch nhầy, mào tím tái, bại liệt chân."
+        "Phân vàng lưu huỳnh, mào thâm đen",
+        "Chết đột tử, chảy dịch nhầy, mào tím tái, bại liệt chân"
       ],
       "dap_an": [
         3
@@ -403,9 +404,9 @@
       "cho_duyet": true,
       "giai_thich": "Điểm hoại tử trắng li ti như đầu đinh ghim.",
       "lua_chon": [
-        "Điểm hoại tử trắng li ti như đầu đinh ghim.",
-        "Ổ hoại tử lõm hình hoa cúc",
+        "Điểm hoại tử trắng li ti như đầu đinh ghim",
         "Gan màu đồng xanh",
+        "Ổ hoại tử lõm hình hoa cúc",
         "Gan bình thường"
       ],
       "dap_an": [
@@ -420,12 +421,12 @@
       "giai_thich": "Phác đồ hô hấp, dùng FLO-DOXY.",
       "lua_chon": [
         "Phác đồ tiêu hoá, dùng GENTADOX",
-        "Phác đồ hô hấp, dùng FLO-DOXY.",
         "Phác đồ ký sinh trùng",
+        "Phác đồ hô hấp, dùng FLO-DOXY",
         "Không xếp vào phác đồ nào"
       ],
       "dap_an": [
-        1
+        2
       ]
     },
     {
@@ -435,14 +436,15 @@
       "cho_duyet": false,
       "giai_thich": "Chuyển bác sĩ ngay, dặn nhặt xác, sát trùng, không bán chạy.",
       "lua_chon": [
-        "Bán kháng sinh và hẹn 1 tuần gọi lại",
-        "Khuyên bán chạy đàn còn lại",
-        "Chuyển bác sĩ ngay, dặn nhặt xác, sát trùng, không bán chạy.",
-        "Bảo khách mổ gà chết để ăn"
+        "Bảo khách giữ gà chết lại để ăn, đàn còn lại theo dõi thêm",
+        "Chuyển bác sĩ ngay, dặn nhặt xác, sát trùng, không bán chạy",
+        "Khuyên bán nhanh đàn còn lại trong hôm nay để đỡ thiệt hại",
+        "Bán kháng sinh cho cả đàn, hẹn khách 1 tuần sau gọi lại"
       ],
       "dap_an": [
-        2
-      ]
+        1
+      ],
+      "de_rieng": "Khách nuôi gà báo sáng nay chết 20 con, mào tím. Việc đúng?"
     },
     {
       "kieu": "tinh-huong",
@@ -474,7 +476,8 @@
       ],
       "giai_thich": "Pasteurella",
       "cho_duyet": false,
-      "slide_lien_quan": 10
+      "slide_lien_quan": 10,
+      "de_rieng": "GENTADOX MAX liên quan tới bệnh tụ huyết trùng gà vì danh sách vi khuẩn trên nhãn có gì?"
     },
     {
       "kieu": "tinh-huong",
@@ -490,7 +493,8 @@
       ],
       "giai_thich": "Sát trùng",
       "cho_duyet": false,
-      "slide_lien_quan": 10
+      "slide_lien_quan": 10,
+      "de_rieng": "Trại có tụ huyết trùng gà, BENCID 100 giữ vai trò gì?"
     }
   ],
   "trinh_bay": 3

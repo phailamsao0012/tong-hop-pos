@@ -347,11 +347,12 @@
         "Phun sát trùng, dọn, rửa",
         "Rửa, phun sát trùng ngay khi còn ướt, dọn",
         "Dọn sạch rồi phun luôn, không cần rửa",
-        "Dọn sạch, rửa, để khô, phun sát trùng, để khô."
+        "Dọn sạch, rửa, để khô, phun sát trùng, để khô"
       ],
       "dap_an": [
         3
-      ]
+      ],
+      "de_rieng": "Thứ tự sát trùng chuồng nào đúng?"
     },
     {
       "kieu": "tinh-huong",
@@ -360,14 +361,15 @@
       "cho_duyet": false,
       "giai_thich": "40–50 ml.",
       "lua_chon": [
-        "40–50 ml.",
         "20–25 ml",
+        "40–50 ml",
         "66–80 ml",
         "140 ml"
       ],
       "dap_an": [
-        0
-      ]
+        1
+      ],
+      "de_rieng": "Phun BENCID 100 định kỳ khi không có dịch. Bình 20 lít cần bao nhiêu theo nhãn?"
     },
     {
       "kieu": "tinh-huong",
@@ -376,14 +378,16 @@
       "cho_duyet": false,
       "giai_thich": "66–80 ml.",
       "lua_chon": [
-        "40–50 ml",
-        "66–80 ml.",
         "33–40 ml",
+        "40–50 ml",
+        "66–80 ml",
         "140 ml"
       ],
       "dap_an": [
-        1
-      ]
+        2
+      ],
+      "de_rieng": "Trại đang có dịch, phun BENCID 100 theo nhãn. Bình 20 lít cần bao nhiêu?",
+      "nhom_cau": "bencid-20-lit-dich"
     },
     {
       "kieu": "dung-sai",
@@ -393,7 +397,9 @@
       "dap_an": [
         1
       ],
-      "giai_thich": "Sai, thuốc sát trùng diệt luôn vi sinh có lợi."
+      "giai_thich": "Sai, thuốc sát trùng diệt luôn vi sinh có lợi.",
+      "de_rieng": "Nên rắc SUPER BIO-100 cùng lúc với phun sát trùng cho tiện.",
+      "nhom_cau": "superbio-sat-trung"
     },
     {
       "kieu": "tinh-huong",
@@ -402,14 +408,16 @@
       "cho_duyet": false,
       "giai_thich": "2 kg.",
       "lua_chon": [
-        "200 g",
+        "2 kg",
+        "20 kg",
         "5 kg",
-        "2 kg.",
-        "20 kg"
+        "200 g"
       ],
       "dap_an": [
-        2
-      ]
+        0
+      ],
+      "de_rieng": "Chuồng 500 m², mỗi lần rắc cần bao nhiêu SUPER BIO-100?",
+      "nhom_cau": "superbio-500"
     }
   ],
   "trinh_bay": 3

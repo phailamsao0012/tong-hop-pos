@@ -276,7 +276,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Dùng trong bài",
           "dong": [
-            "mọi bài bệnh ở vai trò M; K04 (an toàn sinh học)."
+            "mọi bài bệnh (sát trùng); K04 (an toàn sinh học)."
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -380,14 +380,15 @@
       "cho_duyet": false,
       "giai_thich": "32–40 ml.",
       "lua_chon": [
-        "20–25 ml",
+        "112 ml",
+        "32–40 ml",
         "52,8–64 ml",
-        "32–40 ml.",
-        "112 ml"
+        "20–25 ml"
       ],
       "dap_an": [
-        2
-      ]
+        1
+      ],
+      "de_rieng": "Bình 16 lít, phun BENCID 100 định kỳ khi không có dịch (20–25 ml/10 lít). Cần bao nhiêu?"
     },
     {
       "kieu": "tinh-huong",
@@ -396,14 +397,15 @@
       "cho_duyet": false,
       "giai_thich": "33–40 ml/10 lít, ngày 1–2 lần, 3–5 ngày.",
       "lua_chon": [
-        "20–25 ml/10 lít, tuần 1 lần",
-        "70 ml/10 lít, tháng 1 lần",
+        "33–40 ml/10 lít, ngày 1–2 lần, 3–5 ngày",
         "Không pha, phun nguyên chất",
-        "33–40 ml/10 lít, ngày 1–2 lần, 3–5 ngày."
+        "20–25 ml/10 lít, tuần 1 lần",
+        "70 ml/10 lít, tháng 1 lần"
       ],
       "dap_an": [
-        3
-      ]
+        0
+      ],
+      "de_rieng": "Khi có dịch, phun BENCID 100 thế nào?"
     },
     {
       "kieu": "tinh-huong",
@@ -412,14 +414,15 @@
       "cho_duyet": false,
       "giai_thich": "Dọn sạch phân, rửa chuồng.",
       "lua_chon": [
-        "Dọn sạch phân, rửa chuồng.",
-        "Cho vật nuôi nhịn ăn",
+        "Không cần làm gì trước",
         "Trộn thuốc vào cám",
-        "Không cần làm gì trước"
+        "Cho vật nuôi nhịn ăn",
+        "Dọn sạch phân, rửa chuồng"
       ],
       "dap_an": [
-        0
-      ]
+        3
+      ],
+      "de_rieng": "Việc phải làm trước khi phun BENCID 100?"
     },
     {
       "kieu": "dung-sai",
@@ -438,14 +441,15 @@
       "cho_duyet": false,
       "giai_thich": "70 ml/10 lít.",
       "lua_chon": [
+        "70 ml/10 lít",
+        "700 ml/10 lít",
         "7 ml/10 lít",
-        "70 ml/10 lít.",
-        "20–25 ml/10 lít",
-        "700 ml/10 lít"
+        "20–25 ml/10 lít"
       ],
       "dap_an": [
-        1
-      ]
+        0
+      ],
+      "de_rieng": "Pha BENCID 100 vào hố sát trùng theo tỉ lệ nào?"
     }
   ],
   "trinh_bay": 3

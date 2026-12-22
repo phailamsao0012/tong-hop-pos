@@ -195,7 +195,29 @@
         "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "anh_trieu_chung": true
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "L06-1.jpg",
+          "dau_hieu": "Viêm phổi màng phổi do APP: phổi đỏ sẫm, có tơ huyết phủ",
+          "nguon": "Cuccato và cộng sự, 2024 · https://pmc.ncbi.nlm.nih.gov/articles/PMC11311043/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        },
+        {
+          "tep": "L06-2.jpg",
+          "dau_hieu": "Heo gây nhiễm APP (serotype 12): phổi viêm hoại tử, xuất huyết đỏ sẫm trong vùng khoanh trắng",
+          "nguon": "Vincent và cộng sự, 2025 · https://pmc.ncbi.nlm.nih.gov/articles/PMC12255999/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        }
+      ],
+      "anh_goc": [
+        7,
+        7
+      ]
     },
     {
       "kieu": "so-sanh",
@@ -395,13 +417,13 @@
       "cho_duyet": false,
       "giai_thich": "Màng phổi viêm tơ huyết làm phổi dính vào thành ngực.",
       "lua_chon": [
-        "Xương sườn bị gãy dính vào nhau",
-        "Heo nằm ép sườn xuống nền",
-        "Màng phổi viêm tơ huyết làm phổi dính vào thành ngực.",
-        "Da vùng sườn dính ghẻ"
+        "Da vùng sườn bị ghẻ, đóng vảy dày và dính vào thịt",
+        "Heo nằm ép một bên sườn xuống nền, không đứng dậy được",
+        "Xương sườn bị gãy, liền lại và dính chặt vào nhau",
+        "Màng phổi viêm tơ huyết làm phổi dính vào thành ngực"
       ],
       "dap_an": [
-        2
+        3
       ]
     },
     {
@@ -411,13 +433,13 @@
       "cho_duyet": false,
       "giai_thich": "Chết đột ngột, bọt lẫn máu ở mũi miệng.",
       "lua_chon": [
+        "Chết đột ngột, bọt lẫn máu ở mũi miệng",
         "Tiêu chảy phân vàng kéo dài",
-        "Mụn nước ở mõm",
         "Da nổi dấu hình vuông",
-        "Chết đột ngột, bọt lẫn máu ở mũi miệng."
+        "Mụn nước ở mõm"
       ],
       "dap_an": [
-        3
+        0
       ]
     },
     {
@@ -437,14 +459,15 @@
       "cho_duyet": false,
       "giai_thich": "Actinobacillus pleuropneumoniae.",
       "lua_chon": [
-        "Actinobacillus pleuropneumoniae.",
         "Pasteurella multocida",
-        "Streptococcus suis",
-        "Mycoplasma hyopneumoniae"
+        "Actinobacillus pleuropneumoniae",
+        "Mycoplasma hyopneumoniae",
+        "Streptococcus suis"
       ],
       "dap_an": [
-        0
-      ]
+        1
+      ],
+      "de_rieng": "Tác nhân gây viêm phổi màng phổi (APP) ở lợn?"
     },
     {
       "kieu": "ghep-cap",
@@ -474,13 +497,13 @@
       "cho_duyet": false,
       "giai_thich": "Dùng được theo liều nhãn cho đàn còn ăn; con bệnh nặng cần bác sĩ thú y tư vấn thêm.",
       "lua_chon": [
-        "Dùng gấp đôi liều nhãn là khỏi chắc chắn",
-        "Dùng được theo liều nhãn cho đàn còn ăn; con bệnh nặng cần bác sĩ thú y tư vấn thêm.",
-        "Không cần thuốc, bệnh tự khỏi",
-        "Chỉ cần phun sát trùng là đủ"
+        "Không cần thuốc; bệnh này tự khỏi sau vài hôm, chỉ cần giữ ấm và cho heo ăn đủ bữa",
+        "Dùng gấp đôi liều nhãn cho cả đàn; làm vậy thì chắc chắn khỏi, không cần hỏi thêm bác sĩ",
+        "Chỉ cần phun sát trùng thật kỹ là đủ; con nặng cứ để chung đàn, vài hôm sẽ đỡ dần",
+        "Dùng được theo liều nhãn cho đàn còn ăn; con bệnh nặng cần bác sĩ thú y tư vấn thêm"
       ],
       "dap_an": [
-        1
+        3
       ]
     },
     {
@@ -490,14 +513,15 @@
       "cho_duyet": false,
       "giai_thich": "Vận chuyển, ghép đàn, đổi thời tiết, chuồng bí.",
       "lua_chon": [
-        "Tiêm sắt cho heo con",
-        "Đổi màu máng ăn",
-        "Vận chuyển, ghép đàn, đổi thời tiết, chuồng bí.",
-        "Cho ăn thêm rau xanh"
+        "Đổi màu máng ăn, thay núm uống, quét vôi",
+        "Cho ăn thêm rau xanh, bổ sung men tiêu hoá",
+        "Vận chuyển, ghép đàn, đổi thời tiết, chuồng bí",
+        "Tiêm sắt cho heo con, bấm nanh, cắt đuôi"
       ],
       "dap_an": [
         2
-      ]
+      ],
+      "de_rieng": "Yếu tố nào dễ làm bệnh viêm phổi màng phổi (APP) nổ ra?"
     }
   ],
   "trinh_bay": 3

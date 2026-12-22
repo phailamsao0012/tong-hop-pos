@@ -430,10 +430,10 @@
       "cho_duyet": true,
       "giai_thich": "Phân đi kèm có máu.",
       "lua_chon": [
-        "Phân vàng lưu huỳnh",
         "Phân trắng như vôi",
+        "Phân vàng lưu huỳnh",
         "Không thay đổi phân",
-        "Phân đi kèm có máu."
+        "Phân đi kèm có máu"
       ],
       "dap_an": [
         3
@@ -446,10 +446,10 @@
       "cho_duyet": false,
       "giai_thich": "MONOCOX.",
       "lua_chon": [
-        "MONOCOX.",
+        "MONOCOX",
         "GENTADOX",
-        "DOXY TYLO",
-        "BOGARU"
+        "BOGARU",
+        "DOXY TYLO"
       ],
       "dap_an": [
         0
@@ -463,7 +463,7 @@
       "giai_thich": "Có vitamin K3 giúp đông máu và bù điện giải.",
       "lua_chon": [
         "Vì có kháng sinh diệt cầu trùng",
-        "Có vitamin K3 giúp đông máu và bù điện giải.",
+        "Có vitamin K3 giúp đông máu và bù điện giải",
         "Vì có men tiêu hoá",
         "Vì có thuốc xổ giun"
       ],
@@ -478,14 +478,16 @@
       "cho_duyet": false,
       "giai_thich": "750 g/ngày.",
       "lua_chon": [
-        "75 g/ngày",
         "300 g/ngày",
-        "750 g/ngày.",
+        "75 g/ngày",
+        "750 g/ngày",
         "1.500 g/ngày"
       ],
       "dap_an": [
         2
-      ]
+      ],
+      "de_rieng": "2.000 gà × 1,5 kg, dùng MONOCOX theo nhãn. Mỗi ngày cần bao nhiêu?",
+      "nhom_cau": "monocox-2000-ga"
     },
     {
       "kieu": "tinh-huong",
@@ -517,7 +519,8 @@
       ],
       "giai_thich": "3 ngày tuổi",
       "cho_duyet": false,
-      "slide_lien_quan": 8
+      "slide_lien_quan": 8,
+      "de_rieng": "Theo lịch chăm gà của công ty, vắc xin cầu trùng làm lúc mấy ngày tuổi?"
     }
   ],
   "trinh_bay": 3

@@ -312,13 +312,13 @@
       "cho_duyet": false,
       "giai_thich": "Hô hấp, đặc biệt do Mycoplasma.",
       "lua_chon": [
-        "Hô hấp, đặc biệt do Mycoplasma.",
-        "Tiêu hoá do cầu trùng",
         "Bệnh do virus",
+        "Hô hấp, đặc biệt do Mycoplasma",
+        "Tiêu hoá do cầu trùng",
         "Ký sinh trùng đường máu"
       ],
       "dap_an": [
-        0
+        1
       ]
     },
     {
@@ -328,14 +328,15 @@
       "cho_duyet": false,
       "giai_thich": "50–75 g.",
       "lua_chon": [
+        "300–450 g",
         "5–7,5 g",
-        "50–75 g.",
         "150–225 g",
-        "300–450 g"
+        "50–75 g"
       ],
       "dap_an": [
-        1
-      ]
+        3
+      ],
+      "de_rieng": "Đàn uống 150 lít nước/ngày, pha DOXY TYLO theo nhãn. Mỗi ngày cần bao nhiêu?"
     },
     {
       "kieu": "tinh-huong",
@@ -344,14 +345,15 @@
       "cho_duyet": false,
       "giai_thich": "7 ngày.",
       "lua_chon": [
-        "Không cần ngưng",
         "3 ngày",
-        "7 ngày.",
-        "21 ngày"
+        "21 ngày",
+        "7 ngày",
+        "Không cần ngưng"
       ],
       "dap_an": [
         2
-      ]
+      ],
+      "de_rieng": "Dùng DOXY TYLO cho gia cầm, phải ngưng thuốc bao lâu trước khi bán?"
     },
     {
       "kieu": "dung-sai",
@@ -361,7 +363,8 @@
       "dap_an": [
         1
       ],
-      "giai_thich": "Sai, gấp khoảng 10 lần."
+      "giai_thich": "Sai, gấp khoảng 10 lần.",
+      "de_rieng": "Pha 1 gói DOXY TYLO 100 g vào 20 lít nước là đúng liều nhãn."
     },
     {
       "kieu": "ghep-cap",

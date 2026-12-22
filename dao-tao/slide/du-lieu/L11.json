@@ -178,7 +178,29 @@
       "nguon": [
         "[Kiến thức chung]"
       ],
-      "cho_duyet": true
+      "cho_duyet": true,
+      "anh": [
+        {
+          "tep": "L11-1.jpg",
+          "dau_hieu": "Heo gầy còm hẳn so với đàn cùng lứa, kèm khó thở (ảnh trại ở Nam Phi, bài tổng quan về circo)",
+          "nguon": "Afolabi và cộng sự, 2017 · https://pmc.ncbi.nlm.nih.gov/articles/PMC5366187/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": false
+        },
+        {
+          "tep": "L11-2.jpg",
+          "dau_hieu": "Nốt đỏ tím nổi trên da heo ở trại nhiễm PCV2, Trung Quốc",
+          "nguon": "Zhao và cộng sự, 2024 · https://pmc.ncbi.nlm.nih.gov/articles/PMC11674234/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": false
+        }
+      ],
+      "anh_goc": [
+        6,
+        6
+      ]
     },
     {
       "kieu": "cac-phan",
@@ -203,7 +225,20 @@
         "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "anh_trieu_chung": true
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "L11-3.jpg",
+          "dau_hieu": "Hạch bẹn sưng to, màu xám trắng (trại nhiễm PCV2)",
+          "nguon": "Zhao và cộng sự, 2024 · https://pmc.ncbi.nlm.nih.gov/articles/PMC11674234/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        }
+      ],
+      "anh_goc": [
+        7
+      ]
     },
     {
       "kieu": "so-sanh",
@@ -440,13 +475,13 @@
       "cho_duyet": true,
       "giai_thich": "Porcine circovirus typ 2 (PCV2).",
       "lua_chon": [
+        "Porcine circovirus typ 2 (PCV2)",
         "Salmonella",
-        "Mycoplasma hyopneumoniae",
         "Virus dịch tả lợn",
-        "Porcine circovirus typ 2 (PCV2)."
+        "Mycoplasma hyopneumoniae"
       ],
       "dap_an": [
-        3
+        0
       ]
     },
     {
@@ -456,13 +491,13 @@
       "cho_duyet": true,
       "giai_thich": "Tiêm vắc xin từ nhỏ.",
       "lua_chon": [
-        "Tiêm vắc xin từ nhỏ.",
         "Trộn kháng sinh quanh năm",
         "Tẩy giun định kỳ",
-        "Chỉ cần phun sát trùng"
+        "Chỉ cần phun sát trùng",
+        "Tiêm vắc xin từ nhỏ"
       ],
       "dap_an": [
-        0
+        3
       ]
     },
     {
@@ -489,14 +524,16 @@
       "cho_duyet": false,
       "giai_thich": "Mới đây có phun thuốc muỗi không.",
       "lua_chon": [
-        "Heo nặng bao nhiêu kg",
-        "Mới đây có phun thuốc muỗi không.",
         "Bao giờ xuất bán",
-        "Cám hãng nào"
+        "Mới đây có phun thuốc muỗi không",
+        "Cám hãng nào",
+        "Heo nặng bao nhiêu kg"
       ],
       "dap_an": [
         1
-      ]
+      ],
+      "de_rieng": "Khách: \"heo nổi mẩn đỏ, bỏ ăn\". Theo tài liệu, phải hỏi câu nào trước?",
+      "nhom_cau": "man-do"
     },
     {
       "kieu": "dung-sai",
@@ -515,10 +552,10 @@
       "cho_duyet": false,
       "giai_thich": "Bio-Nano Growth, ALLZYME, BỔ ĐẬM ĐẶC.",
       "lua_chon": [
-        "GENTADOX, FLODOXY, MONOCOX",
         "BENCID 100, GOOD KILL, SUPER BIO-100",
-        "Bio-Nano Growth, ALLZYME, BỔ ĐẬM ĐẶC.",
-        "AN THAI BỔ NÁI, CANXI KHOÁNG, GLUCO K C"
+        "AN THAI BỔ NÁI, CANXI KHOÁNG, GLUCO K C",
+        "Bio-Nano Growth, ALLZYME, BỔ ĐẬM ĐẶC",
+        "GENTADOX, FLODOXY, MONOCOX"
       ],
       "dap_an": [
         2
@@ -531,30 +568,31 @@
       "cho_duyet": false,
       "giai_thich": "Đóng dấu lợn; circo là mảng tròn, loang lổ ở mông, đùi sau.",
       "lua_chon": [
-        "Tai xanh; circo là mụn nước ở móng",
-        "Lở mồm long móng; circo là dấu hình vuông",
+        "Đóng dấu lợn; circo là mảng tròn, loang lổ ở mông, đùi sau",
         "Ghẻ; circo là dấu hình thoi nổi gờ",
-        "Đóng dấu lợn; circo là mảng tròn, loang lổ ở mông, đùi sau."
+        "Tai xanh; circo là mụn nước ở móng",
+        "Lở mồm long móng; circo là dấu hình vuông"
       ],
       "dap_an": [
-        3
+        0
       ]
     },
     {
       "kieu": "tinh-huong",
       "de": "BỔ ĐẬM ĐẶC có mặt trong bài này vì nhãn ghi gì?",
       "lua_chon": [
-        "Diệt virus circo",
-        "Chống còi cọc, hỗ trợ sau hội chứng còi cọc",
-        "Trị ghẻ, ngứa da",
-        "Sát trùng chuồng trại"
+        "Sát trùng chuồng trại, dụng cụ đỡ đẻ",
+        "Diệt virus circo, thay được vắc xin",
+        "Trị ghẻ, ngứa da, rụng lông ở heo con",
+        "Chống còi cọc, hỗ trợ sau hội chứng còi cọc"
       ],
       "dap_an": [
-        1
+        3
       ],
       "giai_thich": "Chống còi cọc, hỗ trợ sau hội chứng còi cọc",
       "cho_duyet": false,
-      "slide_lien_quan": 10
+      "slide_lien_quan": 10,
+      "de_rieng": "Lợn còi do circo hay được tư vấn BỔ ĐẬM ĐẶC vì nhãn ghi gì?"
     }
   ],
   "trinh_bay": 3

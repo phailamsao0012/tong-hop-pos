@@ -1,0 +1,3 @@
+- `L03-1.jpg` · Hernandez-Garcia và cộng sự, ảnh Hipra, 2025 · CC BY 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC12345458/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L03-2.jpg` · Hernandez-Garcia và cộng sự, ảnh Hipra, 2025 · CC BY 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC12345458/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L03-3.jpg` · Hernandez-Garcia và cộng sự, ảnh Hipra, 2025 · CC BY 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC12345458/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)

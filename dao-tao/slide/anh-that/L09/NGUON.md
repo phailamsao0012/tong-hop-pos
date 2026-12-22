@@ -1,0 +1,3 @@
+- `L09-1.jpg` · Liedel và cộng sự, 2023 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC10552360/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L09-2.jpg` · Birk và cộng sự, 2026 · CC BY 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC12896670/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L09-3.jpg` · Birk và cộng sự, 2026 · CC BY 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC12896670/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)

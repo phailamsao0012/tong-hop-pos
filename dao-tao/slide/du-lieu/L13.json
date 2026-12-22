@@ -221,7 +221,7 @@
       "anh": [
         {
           "tep": "L13-8.jpg",
-          "dau_hieu": "Ca bệnh ở Bulgaria",
+          "dau_hieu": "Vết loét hình cúc áo ở ruột già, ca dịch tả heo cổ điển ở Bulgaria",
           "nguon": "Izvora · https://commons.wikimedia.org/wiki/File:CSF_Smiadovo.jpg",
           "giay_phep": "CC0",
           "duyet": false,
@@ -229,7 +229,7 @@
         },
         {
           "tep": "L13-9.jpg",
-          "dau_hieu": "Ca bệnh ở Bulgaria",
+          "dau_hieu": "Vết loét hình cúc áo nhìn gần, ca dịch tả heo cổ điển ở Bulgaria",
           "nguon": "Izvora · https://commons.wikimedia.org/wiki/File:CSF_Smiadovo_2.JPG",
           "giay_phep": "CC0",
           "duyet": false,
@@ -273,7 +273,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Sản phẩm công ty liên quan",
           "dong": [
-            "như bài L12 (BENCID 100 vai trò M; GLUCAN IMMUNO, GLUCO K C vai trò H). Không sản phẩm nào vai trò T."
+            "như bài L12 (BENCID 100 để sát trùng; GLUCAN IMMUNO, GLUCO K C để hỗ trợ). Không sản phẩm nào chữa được bệnh này."
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -343,14 +343,15 @@
       "cho_duyet": false,
       "giai_thich": "Classical Swine Fever (CSF), còn gọi Hog cholera.",
       "lua_chon": [
+        "Classical Swine Fever (CSF), còn gọi Hog cholera",
         "African Swine Fever (ASF)",
-        "Classical Swine Fever (CSF), còn gọi Hog cholera.",
-        "Foot-and-Mouth Disease (FMD)",
-        "Porcine Reproductive and Respiratory Syndrome"
+        "Porcine Reproductive and Respiratory Syndrome",
+        "Foot-and-Mouth Disease (FMD)"
       ],
       "dap_an": [
-        1
-      ]
+        0
+      ],
+      "de_rieng": "Tên quốc tế của dịch tả lợn cổ điển?"
     },
     {
       "kieu": "tinh-huong",
@@ -361,11 +362,11 @@
       "lua_chon": [
         "Tiêu chảy trước, táo bón sau",
         "Chỉ táo bón, không tiêu chảy",
-        "Táo bón trước, tiêu chảy sau.",
-        "Không rối loạn tiêu hoá"
+        "Không rối loạn tiêu hoá",
+        "Táo bón trước, tiêu chảy sau"
       ],
       "dap_an": [
-        2
+        3
       ]
     },
     {
@@ -375,14 +376,15 @@
       "cho_duyet": false,
       "giai_thich": "Tiêm vắc xin từ ban đầu.",
       "lua_chon": [
-        "Trộn kháng sinh định kỳ",
         "Tẩy giun hằng tháng",
+        "Trộn kháng sinh định kỳ",
         "Cho uống thuốc giải độc gan",
-        "Tiêm vắc xin từ ban đầu."
+        "Tiêm vắc xin từ ban đầu"
       ],
       "dap_an": [
         3
-      ]
+      ],
+      "de_rieng": "Biện pháp chính để phòng dịch tả lợn cổ điển theo tài liệu công ty?"
     },
     {
       "kieu": "ghep-cap",
@@ -418,14 +420,15 @@
       "cho_duyet": false,
       "giai_thich": "Xuất huyết lấm tấm như muỗi đốt, dử dính mí.",
       "lua_chon": [
-        "Xuất huyết lấm tấm như muỗi đốt, dử dính mí.",
-        "Mụn nước ở mõm, kẽ móng",
-        "Dấu đỏ hình vuông nổi gờ",
-        "Mí mắt sưng húp, kêu khàn"
+        "Dấu đỏ hình vuông nổi gờ, sờ thấy cộm, nóng",
+        "Xuất huyết lấm tấm như muỗi đốt, dử dính mí",
+        "Mí mắt sưng húp, kêu khàn, da vẫn bình thường",
+        "Mụn nước ở mõm, kẽ móng, vành móng, chảy dãi"
       ],
       "dap_an": [
-        0
-      ]
+        1
+      ],
+      "de_rieng": "Dấu hiệu ngoài da và mắt của dịch tả lợn cổ điển?"
     },
     {
       "kieu": "tinh-huong",
@@ -434,14 +437,15 @@
       "cho_duyet": false,
       "giai_thich": "Kháng sinh không chữa virus; tư vấn sát trùng, cách ly, vắc xin cho đàn chưa bệnh, báo thú y.",
       "lua_chon": [
-        "Bán kháng sinh mạnh nhất",
-        "Kháng sinh không chữa virus; tư vấn sát trùng, cách ly, vắc xin cho đàn chưa bệnh, báo thú y.",
-        "Bán men tiêu hoá là khỏi",
-        "Bảo khách bán chạy đàn"
+        "Kháng sinh không chữa virus; tư vấn sát trùng, cách ly, vắc xin cho đàn chưa bệnh, báo thú y",
+        "Bảo khách bán nhanh cả đàn trong hôm nay để đỡ lỗ; sau đó để trống chuồng vài hôm là được",
+        "Bán men tiêu hoá và thuốc bổ; heo ăn lại được là bệnh dịch tả sẽ tự khỏi, không cần tiêm",
+        "Bán loại kháng sinh mạnh nhất đang có; dặn uống gấp đôi liều trong 5 ngày cho dứt bệnh"
       ],
       "dap_an": [
-        1
-      ]
+        0
+      ],
+      "de_rieng": "Khách hỏi mua kháng sinh trị dịch tả lợn. Trả lời thế nào cho đúng?"
     }
   ],
   "trinh_bay": 3

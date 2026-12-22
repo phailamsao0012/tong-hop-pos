@@ -342,14 +342,15 @@
       "cho_duyet": false,
       "giai_thich": "1 g/1 lít.",
       "lua_chon": [
-        "1 g/10 lít",
-        "10 g/1 lít",
         "1 kg/1 lít",
-        "1 g/1 lít."
+        "1 g/1 lít",
+        "10 g/1 lít",
+        "1 g/10 lít"
       ],
       "dap_an": [
-        3
-      ]
+        1
+      ],
+      "de_rieng": "Liều pha nước của GLUCO K C?"
     },
     {
       "kieu": "tinh-huong",
@@ -358,14 +359,15 @@
       "cho_duyet": false,
       "giai_thich": "K3.",
       "lua_chon": [
-        "K3.",
-        "B1",
         "C",
+        "B1",
+        "K3",
         "A"
       ],
       "dap_an": [
-        0
-      ]
+        2
+      ],
+      "de_rieng": "Vitamin nào trong GLUCO K C giúp đông máu?"
     },
     {
       "kieu": "tinh-huong",
@@ -374,14 +376,15 @@
       "cho_duyet": false,
       "giai_thich": "Cầu trùng, Gumboro, tiêu chảy, hô hấp.",
       "lua_chon": [
+        "Cầu trùng, Gumboro, tiêu chảy, hô hấp",
         "Tai xanh, dịch tả Châu Phi",
-        "Cầu trùng, Gumboro, tiêu chảy, hô hấp.",
-        "Giun sán, ghẻ",
-        "Viêm khớp, liên cầu"
+        "Viêm khớp, liên cầu",
+        "Giun sán, ghẻ"
       ],
       "dap_an": [
-        1
-      ]
+        0
+      ],
+      "de_rieng": "Nhãn GLUCO K C ghi \"hỗ trợ\" những bệnh nào?"
     },
     {
       "kieu": "dung-sai",
@@ -400,13 +403,13 @@
       "cho_duyet": false,
       "giai_thich": "Pha GLUCO K C 1 g/lít nước mát, thông thoáng chuồng.",
       "lua_chon": [
-        "Tăng cám cho gà đủ sức",
-        "Che kín chuồng tránh nắng",
-        "Pha GLUCO K C 1 g/lít nước mát, thông thoáng chuồng.",
-        "Trộn kháng sinh phòng trước"
+        "Che kín bốn phía chuồng để nắng nóng không lọt vào",
+        "Tăng cám buổi trưa cho gà đủ sức chống lại nắng nóng",
+        "Trộn kháng sinh vào cám 5 ngày để phòng bệnh trước",
+        "Pha GLUCO K C 1 g/lít nước mát, thông thoáng chuồng"
       ],
       "dap_an": [
-        2
+        3
       ]
     },
     {

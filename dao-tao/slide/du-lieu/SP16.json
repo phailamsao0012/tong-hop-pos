@@ -204,14 +204,15 @@
       "cho_duyet": false,
       "giai_thich": "3–5 g/nái/ngày.",
       "lua_chon": [
+        "3–5 g/nái/ngày",
         "30–50 g/nái/ngày",
-        "0,3–0,5 g/nái/ngày",
-        "3–5 g/nái/ngày.",
-        "3–5 g/kg thức ăn"
+        "3–5 g/kg thức ăn",
+        "0,3–0,5 g/nái/ngày"
       ],
       "dap_an": [
-        2
-      ]
+        0
+      ],
+      "de_rieng": "Liều dùng AN THAI BỔ NÁI?"
     },
     {
       "kieu": "tinh-huong",
@@ -220,14 +221,15 @@
       "cho_duyet": false,
       "giai_thich": "Chờ phối.",
       "lua_chon": [
-        "Sau cai sữa heo con",
         "Tuần cuối trước đẻ",
         "Chỉ khi nái bỏ ăn",
-        "Chờ phối."
+        "Sau cai sữa heo con",
+        "Chờ phối"
       ],
       "dap_an": [
         3
-      ]
+      ],
+      "de_rieng": "AN THAI BỔ NÁI bắt đầu dùng từ giai đoạn nào?"
     },
     {
       "kieu": "tinh-huong",
@@ -236,14 +238,15 @@
       "cho_duyet": false,
       "giai_thich": "Biotin.",
       "lua_chon": [
-        "Biotin.",
+        "Vitamin K3",
         "Sorbitol",
-        "Beta-glucan",
-        "Vitamin K3"
+        "Biotin",
+        "Beta-glucan"
       ],
       "dap_an": [
-        0
-      ]
+        2
+      ],
+      "de_rieng": "Chất nào trong AN THAI BỔ NÁI giúp móng chắc?"
     },
     {
       "kieu": "tinh-lieu",
@@ -252,14 +255,15 @@
       "cho_duyet": false,
       "giai_thich": "900–1.500 g.",
       "lua_chon": [
-        "90–150 g",
-        "900–1.500 g.",
         "300–500 g",
+        "90–150 g",
+        "900–1.500 g",
         "9.000–15.000 g"
       ],
       "dap_an": [
-        1
-      ]
+        2
+      ],
+      "de_rieng": "10 nái dùng AN THAI BỔ NÁI trong 30 ngày theo nhãn. Tổng cần bao nhiêu?"
     },
     {
       "kieu": "dung-sai",
@@ -269,7 +273,8 @@
       "dap_an": [
         1
       ],
-      "giai_thich": "Sai, sheet ghi chưa về; hỏi lại trước khi chào."
+      "giai_thich": "Sai, sheet ghi chưa về; hỏi lại trước khi chào.",
+      "chi_trong_bai": true
     }
   ],
   "trinh_bay": 3

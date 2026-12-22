@@ -190,7 +190,29 @@
         "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "anh_trieu_chung": true
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "G02-1.jpg",
+          "dau_hieu": "Gà nhiễm E. coli: màng trắng phủ tim và gan",
+          "nguon": "Koutsianos và cộng sự, 2022 · https://pmc.ncbi.nlm.nih.gov/articles/PMC9025756/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        },
+        {
+          "tep": "G02-2.jpg",
+          "dau_hieu": "Gà nhiễm E. coli: màng bao tim viêm nặng, phủ lớp mủ trắng kem",
+          "nguon": "Saeed và cộng sự, 2025 · https://pmc.ncbi.nlm.nih.gov/articles/PMC12330030/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        }
+      ],
+      "anh_goc": [
+        7,
+        7
+      ]
     },
     {
       "kieu": "so-sanh",
@@ -384,13 +406,13 @@
       "cho_duyet": false,
       "giai_thich": "Có thêm E. coli ghép, bệnh nặng hơn, chết nhiều hơn.",
       "lua_chon": [
-        "Là bệnh do virus",
-        "Nhẹ hơn, không chết",
-        "Có thêm E. coli ghép, bệnh nặng hơn, chết nhiều hơn.",
-        "Chỉ gặp ở gà con 1 ngày tuổi"
+        "Do virus gây ra, nên kháng sinh hoàn toàn không có tác dụng",
+        "Có thêm E. coli ghép, bệnh nặng hơn, chết nhiều hơn",
+        "Nhẹ hơn, gà chỉ khẹc vài hôm rồi tự khỏi, không chết",
+        "Chỉ gặp ở gà con 1 ngày tuổi, gà lớn không bao giờ mắc"
       ],
       "dap_an": [
-        2
+        1
       ]
     },
     {
@@ -400,14 +422,15 @@
       "cho_duyet": false,
       "giai_thich": "Màng fibrin trắng vàng phủ tim, gan, túi khí đục.",
       "lua_chon": [
-        "Manh tràng chứa máu đông",
-        "Gan có ổ hoại tử hình hoa cúc",
-        "Túi Fabricius sưng, xuất huyết",
-        "Màng fibrin trắng vàng phủ tim, gan, túi khí đục."
+        "Manh tràng sưng to, bên trong chứa đầy máu đông",
+        "Màng fibrin trắng vàng phủ tim, gan, túi khí đục",
+        "Gan sưng, có nhiều ổ hoại tử hình hoa cúc",
+        "Túi Fabricius sưng, xuất huyết cơ đùi, cơ ngực"
       ],
       "dap_an": [
-        3
-      ]
+        1
+      ],
+      "de_rieng": "Bệnh tích nào gợi ý gà bị hen ghép (CCRD)?"
     },
     {
       "kieu": "tinh-huong",
@@ -416,10 +439,10 @@
       "cho_duyet": false,
       "giai_thich": "FLODOXY.",
       "lua_chon": [
-        "FLODOXY.",
+        "FLODOXY",
+        "GLUCO K C",
         "DOXY TYLO",
-        "BOGARU",
-        "GLUCO K C"
+        "BOGARU"
       ],
       "dap_an": [
         0
@@ -432,14 +455,15 @@
       "cho_duyet": false,
       "giai_thich": "150–188 g/ngày.",
       "lua_chon": [
-        "15–19 g/ngày",
-        "150–188 g/ngày.",
         "100–125 g/ngày",
-        "1.500–1.880 g/ngày"
+        "15–19 g/ngày",
+        "1.500–1.880 g/ngày",
+        "150–188 g/ngày"
       ],
       "dap_an": [
-        1
-      ]
+        3
+      ],
+      "de_rieng": "1.000 gà × 1,5 kg, dùng FLODOXY 1 g/8–10 kg thể trọng. Mỗi ngày cần bao nhiêu?"
     },
     {
       "kieu": "dung-sai",
@@ -449,7 +473,8 @@
       "dap_an": [
         1
       ],
-      "giai_thich": "Sai, chuyển bác sĩ thú y."
+      "giai_thich": "Sai, chuyển bác sĩ thú y.",
+      "de_rieng": "Khách muốn tự trộn 2 kháng sinh cho nhanh khỏi thì nhân viên cứ hướng dẫn."
     }
   ],
   "trinh_bay": 3

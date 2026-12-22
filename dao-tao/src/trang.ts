@@ -1,5 +1,6 @@
 // Dựng sẵn HTML 12 màn ở máy chủ (không React, không CDN ngoài, JS trình duyệt nhỏ gọn viết tay).
 import { CSS_DAO_TAO } from './css';
+import { anhSanPham, duongDanAnhBai } from './anh-san-pham';
 import { anhDaiDien, danhMuc } from './bai-du-lieu';
 import type { baoCaoBai } from './bai-hoc';
 import type { TienDoBai } from './bai-tien-do';
@@ -21,15 +22,15 @@ import {
 const TEN_5_NGAY: Record<number, { tieuDe: string; moTa: string }> = {
   1: {
     tieuDe: 'Sản phẩm Thú y',
-    moTa: 'Tên sản phẩm, quy cách, công dụng, liều dùng và số ngày ngưng thuốc theo nhãn.',
+    moTa: 'Kiến thức nền và 20 sản phẩm: công dụng, liều dùng, số ngày ngưng thuốc theo nhãn.',
   },
   2: {
     tieuDe: 'Kịch bản tư vấn & chăm sóc',
-    moTa: 'Quy trình hội thoại từng bước đúng lộ trình bộ phận của bạn.',
+    moTa: 'Bệnh thường gặp trên lợn và kịch bản hội thoại của bộ phận bạn.',
   },
   3: {
     tieuDe: 'Chương trình bán hàng',
-    moTa: 'Bảng combo, chính sách giá và quà tặng áp dụng theo từng đối tượng vật nuôi.',
+    moTa: 'Bệnh thường gặp trên gà và bảng combo, chính sách giá, quà tặng.',
   },
   4: {
     tieuDe: 'Sử dụng Pancake POS',
@@ -372,17 +373,20 @@ export function trangChu(
   const theNgayHtml = dsNgay
     .map((n) => {
       const info = TEN_5_NGAY[n.ngay];
-      const huyHieu = n.xong
+      const huyHieu = n.chuaCoNoiDung
+        ? '<span class="huy-hieu hh-xam">Đang soạn</span>'
+        : n.xong
         ? '<span class="huy-hieu hh-xong">Đã xong ✓</span>'
         : n.khoa
           ? '<span class="huy-hieu hh-xam">🔒 Khoá</span>'
           : `<span class="huy-hieu hh-xam">Đang học · ${n.phanTram}%</span>`;
 
-      const thanh =
-        n.ngay <= 4
+      const thanh = n.chuaCoNoiDung
+        ? '<div class="thong-bao tb-xam" style="margin:0;font-size:14px">Đang soạn nội dung, tạm thời không cần học.</div>'
+        : n.ngay <= 4
           ? `<div>
               <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--chu-phu);margin-bottom:5px">
-                <span>Đã xem ${n.soDaXem}/${n.tongMuc} mục</span>
+                <span>${n.tongMuc > 0 ? `Đã xem ${n.soDaXem}/${n.tongMuc} mục` : 'Học bài rồi làm ôn nhanh'}</span>
                 <span>${n.phanTram}%${n.diemOnTapCaoNhat !== null ? ` · Ôn nhanh: ${n.diemOnTapCaoNhat}/5` : ''}</span>
               </div>
               <div class="thanh-tien-do"><span style="width:${n.phanTram}%"></span></div>
@@ -413,8 +417,8 @@ export function trangChu(
           <p style="margin:0;font-size:14px;color:var(--chu-phu)">${esc(info.moTa)}</p>
         </div>
         ${thanh}
-        <p class="dem-bai-ngay">Bài học: đã qua ${bai.qua} trên ${bai.tong}</p>
-        ${hanhDong}
+        ${bai.tong > 0 ? `<p class="dem-bai-ngay">Bài học: đã qua ${bai.qua} trên ${bai.tong}</p>` : ''}
+        ${n.chuaCoNoiDung ? '' : hanhDong}
       </article>`;
     })
     .join('');
@@ -473,9 +477,8 @@ export function khungBaiHoc(ids: string[], tienDo: Map<string, TienDoBai>): stri
     const td = tienDo.get(ma);
     const nhan = td?.qua_bai ? 'Đã qua' : td ? 'Đang học' : 'Chưa học';
     const art = anh[ma];
-    const src = art.tep.startsWith('../3d/') ? art.tep.slice(2) : '/hoc/' + art.tep.slice(2);
     return `<article class="the-bai-hoc" data-bai="${ma}" data-tim-bai="${esc(ma + ' ' + ten)}">
-      <img src="${esc(src)}" alt="" loading="lazy" decoding="async"
+      <img src="${esc(duongDanAnhBai(ma))}" alt="" loading="lazy" decoding="async"
         ${art.nguon ? `title="${esc(art.nguon + ' · ' + art.giay_phep)}"` : ''} />
       <div class="than-the-bai">
         <p class="dem-bai-ngay">${ma} · ${phut} phút</p>
@@ -509,23 +512,23 @@ export function khungBaiHoc(ids: string[], tienDo: Map<string, TienDoBai>): stri
 export function trangNgay1(
   hocVien: HocVien,
   coQuyenQuanLy: boolean,
-  muc: (MucBaiHoc & { daXem: boolean })[],
+  mucSheet: (MucBaiHoc & { daXem: boolean })[],
   trangThai: TrangThaiNgay,
   moSanMucId?: string | null,
   khungBai = '',
 ): string {
+  const muc = mucSheet.map((m) => ({ ...m, anh: anhSanPham(m.tieuDe, m.anh) }));
   const dsTheHtml =
     muc.length === 0
       ? '<div class="the"><p style="margin:0;color:var(--chu-phu)">Nội dung đang được cập nhật.</p></div>'
       : `<div class="luoi-san-pham" id="luoi-sp">
           ${muc
             .map((m) => {
-              const chuDau = m.tieuDe.trim().charAt(0).toUpperCase() || 'S';
               const anhHtml = m.anh
-                ? `<img src="${esc(m.anh)}" alt="${esc(m.tieuDe)}" loading="lazy" />`
-                : `<span class="chu-cai-dau">${esc(chuDau)}</span>`;
+                ? `<div class="khung-anh-sp"><img src="${esc(m.anh)}" alt="${esc(m.tieuDe)}" loading="lazy" /></div>`
+                : '';
               return `<button type="button" class="the the-sp" data-id="${esc(m.id)}" data-ten="${esc(m.tieuDe.toLowerCase())}">
-                <div class="khung-anh-sp">${anhHtml}</div>
+                ${anhHtml}
                 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;width:100%">
                   <strong style="font-size:17px">${esc(m.tieuDe)}</strong>
                   <span class="huy-hieu ${m.daXem ? 'hh-xong' : 'hh-xam'}" data-nhan-xem="${esc(m.id)}">${m.daXem ? 'Đã xem ✓' : 'Chưa xem'}</span>
@@ -748,7 +751,7 @@ export function trangNgay2(
 
   const noiDungBuocHtml =
     muc.length === 0
-      ? '<section class="the" style="margin-top:14px"><p style="margin:0;color:var(--chu-phu)">Nội dung đang được cập nhật.</p></section>'
+      ? khungBai ? '' : '<section class="the" style="margin-top:14px"><p style="margin:0;color:var(--chu-phu)">Nội dung đang được cập nhật.</p></section>'
       : `<div class="bo-cuc-buoc">
           <aside class="the danh-sach-buoc" aria-label="Danh sách bước kịch bản">
             ${danhSachSidebarHtml}
@@ -885,7 +888,7 @@ export function trangNgay3(
 ): string {
   const thanHtml =
     muc.length === 0
-      ? `<section class="the" style="margin-top:14px">
+      ? khungBai ? '' : `<section class="the" style="margin-top:14px">
           <h2 style="margin:0 0 6px;font-size:18px">Đang soạn</h2>
           <p style="margin:0;color:var(--chu-phu)">Nội dung chương trình bán hàng cho bộ phận ${tenBoPhan(hocVien.boPhan)} đang được cập nhật.</p>
         </section>`
@@ -985,7 +988,7 @@ export function trangNgay4(
 ): string {
   const thanHtml =
     muc.length === 0
-      ? '<section class="the" style="margin-top:14px"><p style="margin:0;color:var(--chu-phu)">Nội dung đang được cập nhật.</p></section>'
+      ? khungBai ? '' : '<section class="the" style="margin-top:14px"><p style="margin:0;color:var(--chu-phu)">Nội dung đang được cập nhật.</p></section>'
       : `<div class="bo-cuc-buoc">
           <aside class="the danh-sach-buoc" aria-label="Danh sách bài Pancake">
             ${muc
@@ -1154,7 +1157,9 @@ export function trangOnTapNgay(
     <section class="the">
       <h1 style="margin:0;font-size:21px">Ôn nhanh Ngày ${ngay}: ${esc(tenNgay)}</h1>
       <p style="margin:6px 0 0;font-size:15px;color:var(--chu-phu)">
-        Trả lời đúng từ <strong>3/5 câu</strong> trở lên và xem hết các mục bài học (${trangThai.soDaXem}/${trangThai.tongMuc} mục) để hoàn thành Ngày ${ngay}. Bạn được ôn lại không giới hạn.
+        Trả lời đúng từ <strong>3/5 câu</strong> trở lên${
+          trangThai.tongMuc > 0 ? ` và xem hết các mục bài học (${trangThai.soDaXem}/${trangThai.tongMuc} mục)` : ''
+        } để hoàn thành Ngày ${ngay}. Bạn được ôn lại không giới hạn.
       </p>
       <div id="on-ket-qua" style="margin-top:14px" hidden></div>
       <div id="on-trang-thai" class="thong-bao tb-xam" style="margin-top:14px">Đang tải 5 câu hỏi ôn nhanh...</div>
@@ -1205,7 +1210,7 @@ export function trangOnTapNgay(
           oDs.innerHTML = (j.cau || []).map(function(c){
             return '<div class="the" style="margin:0">' +
               '<div style="font-size:13px;font-weight:700;color:var(--xanh)">Câu ' + c.thuTu + '/' + j.cau.length + '</div>' +
-              '<div style="font-weight:600;margin-top:4px">' + escHtml(c.cauHoi) + '</div>' +
+              '<div style="font-weight:600;margin-top:4px;white-space:pre-line">' + escHtml(c.cauHoi) + '</div>' +
               '<div class="ds-dap-an">' +
                 c.dapAn.map(function(da, idx){
                   return '<button type="button" class="lua-chon" data-cau="' + c.thuTu + '" data-idx="' + idx + '">' +
@@ -1254,8 +1259,7 @@ export function trangOnTapNgay(
           oKq.className = 'thong-bao ' + (j.xongNgay ? 'tb-xong' : datOn ? 'tb-xam' : 'tb-loi');
           let tiep = '';
           if (j.xongNgay) {
-            const linkTiep = NGAY < 5 ? '/ngay/' + (NGAY + 1) : '/';
-            tiep = ' Đã hoàn thành Ngày ' + NGAY + '! <a class="nut nut-chinh nut-nho" style="margin-left:8px" href="' + linkTiep + '">Sang Ngày ' + (NGAY + 1) + ' →</a>';
+            tiep = ' Đã hoàn thành Ngày ' + NGAY + '! <a class="nut nut-chinh nut-nho" style="margin-left:8px" href="/ngay/' + j.ngayTiep + '">Sang Ngày ' + j.ngayTiep + ' →</a>';
           } else if (datOn) {
             tiep = ' Bạn đã đạt điểm ôn nhanh, hãy xem nốt các mục bài học còn thiếu của Ngày ' + NGAY + ' để mở ngày tiếp theo.';
           } else {

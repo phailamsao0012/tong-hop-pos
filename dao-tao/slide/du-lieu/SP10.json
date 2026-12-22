@@ -250,14 +250,16 @@
       "cho_duyet": false,
       "giai_thich": "3–4 tuần trước xuất bán.",
       "lua_chon": [
-        "Tuần đầu sau cai sữa",
         "Ngay sau khi phối",
+        "3–4 tuần trước xuất bán",
         "Khi đang sốt cao",
-        "3–4 tuần trước xuất bán."
+        "Tuần đầu sau cai sữa"
       ],
       "dap_an": [
-        3
-      ]
+        1
+      ],
+      "de_rieng": "NUTRIMAX dùng hiệu quả nhất vào giai đoạn nào?",
+      "nhom_cau": "nutrimax-giai-doan"
     },
     {
       "kieu": "tinh-lieu",
@@ -266,14 +268,15 @@
       "cho_duyet": false,
       "giai_thich": "80 g.",
       "lua_chon": [
-        "80 g.",
-        "8 g",
+        "800 g",
         "40 g",
-        "800 g"
+        "80 g",
+        "8 g"
       ],
       "dap_an": [
-        0
-      ]
+        2
+      ],
+      "de_rieng": "Heo ăn 80 kg cám/ngày, trộn NUTRIMAX liều thường. Mỗi ngày cần bao nhiêu?"
     },
     {
       "kieu": "dung-sai",
@@ -283,7 +286,8 @@
       "dap_an": [
         1
       ],
-      "giai_thich": "Sai."
+      "giai_thich": "Sai.",
+      "de_rieng": "Dùng NUTRIMAX phải ngưng 7 ngày trước khi bán."
     },
     {
       "kieu": "tinh-huong",
@@ -292,14 +296,15 @@
       "cho_duyet": false,
       "giai_thich": "80–100 g cho 1.000 gà.",
       "lua_chon": [
-        "8–10 g cho 1.000 gà",
-        "80–100 g cho 1.000 gà.",
+        "80–100 g cho 10 gà",
+        "80–100 g cho 1.000 gà",
         "800 g–1 kg cho 1.000 gà",
-        "80–100 g cho 10 gà"
+        "8–10 g cho 1.000 gà"
       ],
       "dap_an": [
         1
-      ]
+      ],
+      "de_rieng": "Liều NUTRIMAX cho gia cầm?"
     },
     {
       "kieu": "tinh-huong",
@@ -308,14 +313,15 @@
       "cho_duyet": false,
       "giai_thich": "Vitamin A, D3, E, nhóm B, lysine, methionine, Bacillus, kẽm.",
       "lua_chon": [
-        "Gentamicin, Doxycycline",
-        "Sorbitol, Methionine",
-        "Vitamin A, D3, E, nhóm B, lysine, methionine, Bacillus, kẽm.",
-        "Sulfadimethoxine, Trimethoprim"
+        "Gentamicin, Doxycycline, Tylosin, Florfenicol, Bromhexine",
+        "Sorbitol, cao Actiso, Silymarin, Betaine, Inositol",
+        "Vitamin A, D3, E, nhóm B, lysine, methionine, Bacillus, kẽm",
+        "Sulfadimethoxine, Trimethoprim, Diclazuril, vitamin K3"
       ],
       "dap_an": [
         2
-      ]
+      ],
+      "de_rieng": "Thành phần nào có trên nhãn NUTRIMAX?"
     }
   ],
   "trinh_bay": 3

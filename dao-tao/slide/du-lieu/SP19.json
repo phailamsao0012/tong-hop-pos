@@ -237,14 +237,15 @@
       "cho_duyet": false,
       "giai_thich": "Rắc nền chuồng, chất độn.",
       "lua_chon": [
-        "Pha nước cho uống",
         "Trộn vào cám",
-        "Rắc nền chuồng, chất độn.",
-        "Phun lên mình vật nuôi"
+        "Phun lên mình vật nuôi",
+        "Pha nước cho uống",
+        "Rắc nền chuồng, chất độn"
       ],
       "dap_an": [
-        2
-      ]
+        3
+      ],
+      "de_rieng": "Cách dùng SUPER BIO-100?"
     },
     {
       "kieu": "tinh-lieu",
@@ -253,14 +254,16 @@
       "cho_duyet": false,
       "giai_thich": "2 kg mỗi lần.",
       "lua_chon": [
-        "200 g mỗi lần",
         "5 kg mỗi lần",
+        "2 kg mỗi lần",
         "20 kg mỗi lần",
-        "2 kg mỗi lần."
+        "200 g mỗi lần"
       ],
       "dap_an": [
-        3
-      ]
+        1
+      ],
+      "de_rieng": "Chuồng 500 m² cần bao nhiêu SUPER BIO-100?",
+      "nhom_cau": "superbio-500"
     },
     {
       "kieu": "dung-sai",
@@ -270,7 +273,9 @@
       "dap_an": [
         1
       ],
-      "giai_thich": "Sai."
+      "giai_thich": "Sai.",
+      "de_rieng": "Nên trộn chung SUPER BIO-100 với thuốc sát trùng cho tiện.",
+      "nhom_cau": "superbio-sat-trung"
     },
     {
       "kieu": "tinh-huong",
@@ -279,14 +284,15 @@
       "cho_duyet": false,
       "giai_thich": "1 tháng 1–2 lần.",
       "lua_chon": [
-        "1 tháng 1–2 lần.",
         "Mỗi ngày 2 lần",
-        "Mỗi năm 1 lần",
-        "Chỉ 1 lần duy nhất"
+        "Chỉ 1 lần duy nhất",
+        "1 tháng 1–2 lần",
+        "Mỗi năm 1 lần"
       ],
       "dap_an": [
-        0
-      ]
+        2
+      ],
+      "de_rieng": "Bao lâu rắc SUPER BIO-100 một lần?"
     },
     {
       "kieu": "tinh-huong",
@@ -295,14 +301,15 @@
       "cho_duyet": false,
       "giai_thich": "Giảm khí amoniac, mùi hôi.",
       "lua_chon": [
-        "Diệt virus trong phổi",
-        "Giảm khí amoniac, mùi hôi.",
         "Thay vắc xin hô hấp",
-        "Thay kháng sinh"
+        "Giảm khí amoniac, mùi hôi",
+        "Thay kháng sinh",
+        "Diệt virus trong phổi"
       ],
       "dap_an": [
         1
-      ]
+      ],
+      "de_rieng": "SUPER BIO-100 giúp gì cho việc phòng bệnh hô hấp?"
     }
   ],
   "trinh_bay": 3

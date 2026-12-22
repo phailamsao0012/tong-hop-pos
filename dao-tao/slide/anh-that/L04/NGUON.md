@@ -1,0 +1,3 @@
+- `L04-1.jpg` · Soliani và cộng sự, 2023 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC10610219/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L04-2.jpg` · Soliani và cộng sự, 2023 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC10610219/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L04-3.jpg` · Luppi và cộng sự, 2023 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC9913336/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)

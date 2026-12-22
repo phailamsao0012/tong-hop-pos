@@ -263,14 +263,15 @@
       "cho_duyet": false,
       "giai_thich": "Vitamin B12, axit folic, sắt.",
       "lua_chon": [
-        "Vitamin K3, natri, kali",
-        "Sorbitol, methionine",
         "Gentamicin, doxycycline",
-        "Vitamin B12, axit folic, sắt."
+        "Sorbitol, methionine",
+        "Vitamin B12, axit folic, sắt",
+        "Vitamin K3, natri, kali"
       ],
       "dap_an": [
-        3
-      ]
+        2
+      ],
+      "de_rieng": "Nhóm chất \"bổ huyết\" trong BỔ ĐẬM ĐẶC là gì?"
     },
     {
       "kieu": "tinh-huong",
@@ -279,14 +280,15 @@
       "cho_duyet": false,
       "giai_thich": "Giúp tạo lại hồng cầu đã bị phá.",
       "lua_chon": [
-        "Giúp tạo lại hồng cầu đã bị phá.",
-        "Vì nó diệt được Mycoplasma",
+        "Giúp tạo lại hồng cầu đã bị phá",
         "Vì nó hạ sốt",
-        "Vì nó thay được kháng sinh"
+        "Vì nó thay được kháng sinh",
+        "Vì nó diệt được Mycoplasma"
       ],
       "dap_an": [
         0
-      ]
+      ],
+      "de_rieng": "Vì sao dùng BỔ ĐẬM ĐẶC kèm kháng sinh khi heo bị Mycos?"
     },
     {
       "kieu": "tinh-lieu",
@@ -295,14 +297,15 @@
       "cho_duyet": false,
       "giai_thich": "300–480 g.",
       "lua_chon": [
-        "30–48 g",
-        "300–480 g.",
+        "3.000–4.800 g",
+        "300–480 g",
         "150–240 g",
-        "3.000–4.800 g"
+        "30–48 g"
       ],
       "dap_an": [
         1
-      ]
+      ],
+      "de_rieng": "6 nái dùng BỔ ĐẬM ĐẶC 5–8 g/con/ngày trong 10 ngày. Tổng cần bao nhiêu?"
     },
     {
       "kieu": "tinh-huong",
@@ -311,14 +314,15 @@
       "cho_duyet": false,
       "giai_thich": "5–7 ngày.",
       "lua_chon": [
-        "1 ngày",
+        "5–7 ngày",
         "20–30 ngày",
-        "5–7 ngày.",
+        "1 ngày",
         "Suốt thời gian nuôi"
       ],
       "dap_an": [
-        2
-      ]
+        0
+      ],
+      "de_rieng": "Heo thịt dùng BỔ ĐẬM ĐẶC mấy ngày?"
     },
     {
       "kieu": "dung-sai",

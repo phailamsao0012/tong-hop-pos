@@ -1,0 +1,4 @@
+- `L15-1.jpg` · Zhao và cộng sự, 2024 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC12017102/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L15-2.jpg` · Grahofer và cộng sự, 2018 · CC BY 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC5850925/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L15-3.jpg` · Medaglia và cộng sự, 2011 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC3311119/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L15-4.jpg` · Schwarz và cộng sự, 2021 · CC BY 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC8300706/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)

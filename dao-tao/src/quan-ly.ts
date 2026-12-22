@@ -2,6 +2,7 @@
 import { baoCaoBai, oCsv } from './bai-hoc';
 import { tomTatNgay } from './bai-tien-do';
 import { MA_NV_ADMIN, docCauHinh, type BoPhan, type Env } from './types';
+import { layNganHang, ngayChuaCoNoiDung } from './ngan-hang-cau';
 import {
   docMucTheoNgay,
   docNganHangCauHoi,
@@ -41,6 +42,12 @@ export async function layBangHocVienQuanLy(env: Env, baoCao?: Awaited<ReturnType
     sale: [1, 2, 3, 4].map((n) => (ban ? docMucTheoNgay(ban.goi, n, 'sale').length : 0)),
     cskh: [1, 2, 3, 4].map((n) => (ban ? docMucTheoNgay(ban.goi, n, 'cskh').length : 0)),
   };
+
+  const ngayTrong = (bp: BoPhan) => {
+    const kho = ban ? layNganHang(env, ban.goi, bp) : [];
+    return [1, 2, 3, 4].map((n) => ngayChuaCoNoiDung(env, ban, n, bp, kho));
+  };
+  const trong = { sale: ngayTrong('sale'), cskh: ngayTrong('cskh') };
 
   const [hvRes, tdRes, onRes, btRes] = await env.DB.batch([
     env.DB.prepare(
@@ -107,6 +114,7 @@ export async function layBangHocVienQuanLy(env: Env, baoCao?: Awaited<ReturnType
     const tienDoBai = new Map(baoCaoHocVien?.bai.map(bai => [bai.ma_bai, bai]));
     let ngayDangHoc = 5;
     for (let n = 1; n <= 4; n++) {
+      if (trong[bp][n - 1]) continue;
       const canXem = tongMuc[bp][n - 1];
       const daXem = xemMap.get(`${h.ma_nv}:${n}`) ?? 0;
       const on = onMap.get(`${h.ma_nv}:${n}`);
@@ -145,15 +153,14 @@ export async function layCauLoiVaCanhBao(env: Env): Promise<{
   const ban = await layBanDangDung(env.DB);
   if (!ban) return { cauLoi: [], canhBaoDe: ['Chưa có bản nội dung nào được đẩy từ Google Sheet.'] };
 
-  const { cauHopLe, cauLoi } = docNganHangCauHoi(ban.goi);
+  const { cauLoi } = docNganHangCauHoi(ban.goi);
   const ch = docCauHinh(env);
   const canhBaoDe: string[] = [];
 
   for (const bp of ['sale', 'cskh'] as const) {
+    const kho = layNganHang(env, ban.goi, bp);
     for (const tl of ch.tiLeCau) {
-      const co = cauHopLe.filter(
-        (c) => c.chuDe === tl.chuDe && (c.boPhan === 'chung' || c.boPhan === bp),
-      ).length;
+      const co = kho.filter((c) => c.chuDe === tl.chuDe).length;
       if (co < tl.soCau) {
         canhBaoDe.push(
           `Bộ phận ${bp === 'sale' ? 'Sale' : 'CSKH'} · chủ đề "${tl.chuDe}": chỉ có ${co}/${tl.soCau} câu đang bật.`,

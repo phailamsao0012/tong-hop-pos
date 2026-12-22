@@ -196,7 +196,29 @@
       "nguon": [
         "[Kiến thức chung]"
       ],
-      "cho_duyet": true
+      "cho_duyet": true,
+      "anh": [
+        {
+          "tep": "L03-1.jpg",
+          "dau_hieu": "Heo tốt con bị sưng phù đầu thể cấp: mí mắt phù, nằm lờ đờ, phản xạ kém",
+          "nguon": "Hernandez-Garcia và cộng sự, ảnh Hipra, 2025 · https://pmc.ncbi.nlm.nih.gov/articles/PMC12345458/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": false
+        },
+        {
+          "tep": "L03-2.jpg",
+          "dau_hieu": "Phù rõ ở mí mắt, mõm, trán và cổ",
+          "nguon": "Hernandez-Garcia và cộng sự, ảnh Hipra, 2025 · https://pmc.ncbi.nlm.nih.gov/articles/PMC12345458/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": false
+        }
+      ],
+      "anh_goc": [
+        6,
+        6
+      ]
     },
     {
       "kieu": "cac-phan",
@@ -221,7 +243,20 @@
         "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "anh_trieu_chung": true
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "L03-3.jpg",
+          "dau_hieu": "Màng treo ruột kết phù keo, dấu hiệu điển hình khi mổ heo chết vì sưng phù đầu",
+          "nguon": "Hernandez-Garcia và cộng sự, ảnh Hipra, 2025 · https://pmc.ncbi.nlm.nih.gov/articles/PMC12345458/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        }
+      ],
+      "anh_goc": [
+        8
+      ]
     },
     {
       "kieu": "so-sanh",
@@ -440,10 +475,10 @@
       "slide_lien_quan": 8,
       "cho_duyet": false,
       "lua_chon": [
-        "Tăng cám đạm cao.",
-        "Cắt cám, thay bằng rau lang.",
-        "Giữ nguyên.",
-        "Cho ăn tự do."
+        "Tăng cám đạm cao",
+        "Cắt cám, thay bằng rau lang",
+        "Giữ nguyên",
+        "Cho ăn tự do"
       ],
       "dap_an": [
         1
@@ -456,10 +491,10 @@
       "cho_duyet": true,
       "giai_thich": "Con to, ăn khoẻ nhất.",
       "lua_chon": [
-        "Con to, ăn khoẻ nhất.",
-        "Con nhỏ, còi nhất",
+        "Con to, ăn khoẻ nhất",
+        "Con mới sinh trong 3 ngày",
         "Con nái già",
-        "Con mới sinh trong 3 ngày"
+        "Con nhỏ, còi nhất"
       ],
       "dap_an": [
         0
@@ -483,12 +518,12 @@
       "giai_thich": "Sưng phù đầu.",
       "lua_chon": [
         "Tai xanh",
-        "Sưng phù đầu.",
-        "Lở mồm long móng",
-        "Suyễn lợn"
+        "Suyễn lợn",
+        "Sưng phù đầu",
+        "Lở mồm long móng"
       ],
       "dap_an": [
-        1
+        2
       ]
     },
     {
@@ -498,13 +533,13 @@
       "cho_duyet": false,
       "giai_thich": "Mí mắt sưng, kêu khàn, đi loạng choạng, chết đột ngột; không phải: da nổi dấu hình vuông.",
       "lua_chon": [
-        "Ho kéo dài, thở thể bụng, chậm lớn",
-        "Mụn nước ở mõm và kẽ móng",
-        "Mí mắt sưng, kêu khàn, đi loạng choạng, chết đột ngột",
-        "Dấu đỏ hình vuông, hình thoi trên da"
+        "Ho kéo dài về sáng, thở thể bụng, chậm lớn, lông xù",
+        "Dấu đỏ hình vuông, hình thoi trên da, sốt cao, bỏ ăn",
+        "Mụn nước ở mõm và kẽ móng, chảy dãi, đi khập khiễng",
+        "Mí mắt sưng, kêu khàn, đi loạng choạng, chết đột ngột"
       ],
       "dap_an": [
-        2
+        3
       ]
     },
     {
@@ -514,10 +549,10 @@
       "cho_duyet": true,
       "giai_thich": "Khả năng E. coli sưng phù đầu; cắt cám cho ăn rau lang, trộn toàn đàn men cao tỏi + GENTADOX; phần thuốc tiêm chuyển bác sĩ.",
       "lua_chon": [
-        "Khả năng tai xanh; không cần làm gì, bệnh tự khỏi",
         "Khả năng giun sán; chỉ cần tẩy giun",
         "Khả năng thiếu sắt; tiêm sắt là đủ",
-        "Khả năng E. coli sưng phù đầu; cắt cám cho ăn rau lang, trộn toàn đàn men cao tỏi + GENTADOX; phần thuốc tiêm chuyển bác sĩ."
+        "Khả năng tai xanh; không cần làm gì, bệnh tự khỏi",
+        "Khả năng E. coli sưng phù đầu; cắt cám cho ăn rau lang, trộn toàn đàn men cao tỏi + GENTADOX; phần thuốc tiêm chuyển bác sĩ"
       ],
       "dap_an": [
         3
@@ -530,10 +565,10 @@
       "cho_duyet": false,
       "giai_thich": "30–45 g.",
       "lua_chon": [
-        "30–45 g.",
-        "3–4,5 g",
+        "30–45 g",
         "300–450 g",
-        "45–60 g"
+        "45–60 g",
+        "3–4,5 g"
       ],
       "dap_an": [
         0

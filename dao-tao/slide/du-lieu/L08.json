@@ -170,7 +170,29 @@
         "[dòng 37, 54]",
         "[Kiến thức chung]"
       ],
-      "cho_duyet": true
+      "cho_duyet": true,
+      "anh": [
+        {
+          "tep": "L08-1.jpg",
+          "dau_hieu": "Heo bị liên cầu: nằm một chỗ, không ra ăn cùng đàn",
+          "nguon": "Liedel và cộng sự, 2023 · https://pmc.ncbi.nlm.nih.gov/articles/PMC10552360/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": false
+        },
+        {
+          "tep": "L08-2.jpg",
+          "dau_hieu": "Heo bị liên cầu: què, không dám chống chân đau",
+          "nguon": "Liedel và cộng sự, 2023 · https://pmc.ncbi.nlm.nih.gov/articles/PMC10552360/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": false
+        }
+      ],
+      "anh_goc": [
+        6,
+        6
+      ]
     },
     {
       "kieu": "cac-phan",
@@ -287,7 +309,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Sản phẩm công ty liên quan",
           "dong": [
-            "Nhãn các thuốc bột của công ty không ghi liên cầu khuẩn, nên bài này không xếp sản phẩm nào vai trò T. Heo co giật không tự ăn uống được, thuốc trộn không thay được thuốc tiêm."
+            "Nhãn các thuốc bột của công ty không ghi liên cầu khuẩn, nên bài này không xếp sản phẩm nào là thuốc điều trị chính. Heo co giật không tự ăn uống được, thuốc trộn không thay được thuốc tiêm."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": true,
@@ -401,10 +423,10 @@
       "cho_duyet": false,
       "giai_thich": "Nằm nghiêng bơi chèo, co giật, nghiêng đầu.",
       "lua_chon": [
-        "Nằm nghiêng bơi chèo, co giật, nghiêng đầu.",
-        "Ho khan về sáng",
-        "Tiêu chảy phân vàng",
-        "Mụn nước ở mõm"
+        "Nằm nghiêng bơi chèo, co giật, nghiêng đầu",
+        "Mụn nước ở mõm, chảy dãi, đi khập khiễng",
+        "Ho khan về sáng, thở thể bụng, chậm lớn",
+        "Tiêu chảy phân vàng, mất nước, gầy nhanh"
       ],
       "dap_an": [
         0
@@ -427,14 +449,15 @@
       "cho_duyet": false,
       "giai_thich": "Bắt buộc giảm hoặc cắt ăn.",
       "lua_chon": [
+        "Đổi sang cám đậm đặc hơn",
+        "Bắt buộc giảm hoặc cắt ăn",
         "Cho ăn tăng gấp đôi",
-        "Bắt buộc giảm hoặc cắt ăn.",
-        "Cho ăn như thường",
-        "Đổi sang cám đậm đặc hơn"
+        "Cho ăn như thường"
       ],
       "dap_an": [
         1
-      ]
+      ],
+      "de_rieng": "Lợn bị liên cầu khuẩn, việc về cho ăn theo tài liệu công ty?"
     },
     {
       "kieu": "tinh-huong",
@@ -443,10 +466,10 @@
       "cho_duyet": false,
       "giai_thich": "Chuyển bác sĩ thú y ngay.",
       "lua_chon": [
-        "Tư vấn thuốc bột trộn cám",
         "Bảo khách theo dõi thêm",
-        "Chuyển bác sĩ thú y ngay.",
-        "Tư vấn thuốc bổ vỗ béo"
+        "Tư vấn thuốc bổ vỗ béo",
+        "Chuyển bác sĩ thú y ngay",
+        "Tư vấn thuốc bột trộn cám"
       ],
       "dap_an": [
         2
@@ -487,19 +510,20 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Vì sao không xếp thuốc bột nào vai trò T trong bài này?",
+      "de": "Vì sao không xếp thuốc bột nào là thuốc điều trị chính trong bài này?",
       "slide_lien_quan": 10,
       "cho_duyet": false,
       "giai_thich": "Nhãn không ghi liên cầu và heo co giật không tự ăn uống được.",
       "lua_chon": [
-        "Nhãn không ghi liên cầu và heo co giật không tự ăn uống được.",
-        "Vì thuốc bột đắt hơn thuốc tiêm",
-        "Vì heo co giật vẫn ăn rất khoẻ",
-        "Vì công ty không có thuốc bột nào"
+        "Thuốc bột đắt hơn thuốc tiêm nên khách thường không muốn mua",
+        "Công ty chưa có sản phẩm thuốc bột nào dùng được cho heo",
+        "Heo co giật vẫn ăn khoẻ nên không cần trộn thuốc vào cám",
+        "Nhãn không ghi liên cầu và heo co giật không tự ăn uống được"
       ],
       "dap_an": [
-        0
-      ]
+        3
+      ],
+      "de_rieng": "Vì sao với bệnh liên cầu khuẩn, không thuốc bột nào của công ty giữ vai trò điều trị chính?"
     }
   ],
   "trinh_bay": 3

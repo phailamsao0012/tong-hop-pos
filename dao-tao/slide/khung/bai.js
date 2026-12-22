@@ -12,9 +12,6 @@ const main = document.querySelector('#ung-dung');
 const ma = new URLSearchParams(location.search).get('bai') || 'N1';
 const maHopLe = /^(?:N[1-4]|L(?:0[1-9]|1[0-6])|G(?:0[1-9]|1[0-2])|K0[1-4]|SP(?:0[1-9]|1[0-9]|20))$/;
 
-// These lesson views discuss clinical signs without an anatomical selector.
-const clinicalViews = new Set(['bang-quan-sat', 'tinh-huong', 'khach-noi', 'so-sanh', 'den-do', 'tom-tat']);
-
 const hienSlide = {
   ...slideBenh,
   ...slideSanPham,
@@ -80,7 +77,7 @@ function batDau(bai) {
     const moDau = viTri === 0;
     main.dataset.moDau = String(moDau);
     the.classList.toggle('slide-cover', moDau);
-    noiDung.replaceChildren(...(slide.anh?.length || clinicalViews.has(slide.kieu) || (moDau && bai.ma === 'N1')
+    noiDung.replaceChildren(...(slide.anh?.length
       ? [haiCot(anhCaThat(bai.ma, slide.anh), text)]
       : text.flat().filter(Boolean)));
     if (focus) animateSlide(huong);

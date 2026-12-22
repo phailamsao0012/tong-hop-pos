@@ -302,13 +302,13 @@
       "cho_duyet": true,
       "giai_thich": "Đã tẩy giun chưa.",
       "lua_chon": [
-        "Bao giờ xuất bán",
         "Cám hãng nào",
-        "Đã tẩy giun chưa.",
-        "Heo giống gì"
+        "Bao giờ xuất bán",
+        "Heo giống gì",
+        "Đã tẩy giun chưa"
       ],
       "dap_an": [
-        2
+        3
       ]
     },
     {
@@ -318,13 +318,13 @@
       "cho_duyet": true,
       "giai_thich": "Chật, nóng, thiếu khoáng, thiếu muối, buồn chán.",
       "lua_chon": [
-        "Vì ăn quá no",
         "Vì chuồng quá rộng",
-        "Vì uống nước quá sạch",
-        "Chật, nóng, thiếu khoáng, thiếu muối, buồn chán."
+        "Chật, nóng, thiếu khoáng, thiếu muối, buồn chán",
+        "Vì ăn quá no",
+        "Vì uống nước quá sạch"
       ],
       "dap_an": [
-        3
+        1
       ]
     },
     {
@@ -334,14 +334,15 @@
       "cho_duyet": false,
       "giai_thich": "80 g/ngày.",
       "lua_chon": [
-        "80 g/ngày.",
-        "8 g/ngày",
+        "80 g/ngày",
+        "800 g/ngày",
         "40 g/ngày",
-        "800 g/ngày"
+        "8 g/ngày"
       ],
       "dap_an": [
         0
-      ]
+      ],
+      "de_rieng": "Ô heo thịt ăn 40 kg cám/ngày, trộn BỔ ĐẬM ĐẶC theo nhãn. Mỗi ngày cần bao nhiêu?"
     },
     {
       "kieu": "tinh-lieu",
@@ -350,14 +351,15 @@
       "cho_duyet": false,
       "giai_thich": "50–67 ml/ngày.",
       "lua_chon": [
-        "5–6,7 ml/ngày",
-        "50–67 ml/ngày.",
         "20–25 ml/ngày",
-        "500–670 ml/ngày"
+        "500–670 ml/ngày",
+        "50–67 ml/ngày",
+        "5–6,7 ml/ngày"
       ],
       "dap_an": [
-        1
-      ]
+        2
+      ],
+      "de_rieng": "20 heo × 50 kg, dùng Bio-Nano Growth theo nhãn. Mỗi ngày cần bao nhiêu?"
     },
     {
       "kieu": "tinh-huong",
@@ -366,14 +368,15 @@
       "cho_duyet": false,
       "giai_thich": "NUTRIMAX.",
       "lua_chon": [
+        "NUTRIMAX",
+        "ALLZYME",
         "AN THAI BỔ NÁI",
-        "GLUCAN IMMUNO",
-        "NUTRIMAX.",
-        "ALLZYME"
+        "GLUCAN IMMUNO"
       ],
       "dap_an": [
-        2
-      ]
+        0
+      ],
+      "nhom_cau": "nutrimax-giai-doan"
     },
     {
       "kieu": "tinh-huong",
@@ -389,7 +392,8 @@
       ],
       "giai_thich": "1 ml/15–20 kg thể trọng",
       "cho_duyet": false,
-      "slide_lien_quan": 5
+      "slide_lien_quan": 5,
+      "nhom_cau": "lieu-growth"
     },
     {
       "kieu": "tinh-huong",

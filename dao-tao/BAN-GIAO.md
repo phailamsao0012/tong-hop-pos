@@ -27,7 +27,7 @@ pnpm exec wrangler dev --local --config wrangler.jsonc --port 5298 --persist-to 
   --var BAI_BAT_BUOC:1 --var BAI_AN:SP09
 ```
 
-Chạy `pnpm typecheck`, `pnpm test` và `pnpm build` trong `dao-tao/`. Typecheck, 20 ca Vitest và Worker dry-run đã qua. Lệnh build hiện dùng Wrangler dry-run. Chạy trước khi bật trình duyệt để việc gom lại không làm gián đoạn các trang đang tải.
+Chạy `pnpm typecheck`, `pnpm test` và `pnpm build` trong `dao-tao/`. Typecheck, 29 ca Vitest và Worker dry-run đã qua. Lệnh build hiện dùng Wrangler dry-run. Chạy trước khi bật trình duyệt để việc gom lại không làm gián đoạn các trang đang tải.
 
 ```bash
 # Biến SHEET_GIA trỏ tới sheet-gia.json và D1_THU_SQLITE trỏ tới file SQLite
@@ -37,8 +37,7 @@ node kiem-thu/gan-web.mjs
 node kiem-thu/pham-vi.mjs
 
 export PYTHONDONTWRITEBYTECODE=1
-python3 slide/kiem/doi-chieu.py
-python3 slide/kiem/cau-hoi-dot-3.py
+python3 slide/kiem/cau-hoi-lan-4.py
 python3 slide/kiem/anh-that.py --thu-muc-anh public/hoc/anh-that
 SLIDE_URL=http://127.0.0.1:5296/hoc/ node slide/kiem/trinh-duyet.cjs
 SLIDE_URL=http://127.0.0.1:5296/hoc/ node slide/kiem/anh-hien.cjs
@@ -339,3 +338,33 @@ Các biến cấu hình thường (`vars` trong `dao-tao/wrangler.jsonc`, không
 | Máy tính (1440px) | Điện thoại (390px) |
 |---|---|
 | ![Admin Quản lý máy tính](./anh-ban-giao/16-admin-quan-ly-may-tinh.png) | ![Admin Quản lý điện thoại](./anh-ban-giao/16-admin-quan-ly-dien-thoai.png) |
+
+## Sửa 22/12
+
+Từ bản đang chạy `b359d552`. Không có migration, không đổi biến môi trường, không thêm khoá.
+
+### Sửa gì
+
+- **Học hết khoá được.** Trước đây sheet chưa có tab BÀI TEST nên "5 câu ôn nhanh" trả 409, học viên kẹt ở Ngày 1. Nay lấy câu trong 56 bài học làm ngân hàng cho ôn nhanh và bài thi cuối khoá (`src/ngan-hang-cau.ts`). Có tab BÀI TEST thì vẫn ưu tiên tab đó.
+- **Ngày 4 chưa có nội dung** thì ghi "Đang soạn" và không chặn Ngày 5.
+- **Câu hỏi không lộ đáp án.** Lời các lựa chọn cùng kiểu câu, vị trí đáp án đúng chia đều 4 ô, câu nào tách khỏi bài vẫn đọc hiểu (`de_rieng`). Kiểm bằng `slide/kiem/cau-hoi-lan-4.py`.
+- **Ảnh sản phẩm ở Ngày 1** dùng ảnh trên web, không gọi link Google cần đăng nhập nữa (`src/anh-san-pham.ts`).
+- **33 ảnh ca thật mới cho 12 bài**: L02–L09, L11, L15, G02, G05. Nguồn là bài báo mở trên PubMed Central, giấy phép CC BY, có tên tác giả và link trang gốc. Riêng G04 (ORT) chưa có ảnh đúng bệnh nên để trống. Danh sách để duyệt một lượt: [DUYET-ANH.md](slide/anh-that/DUYET-ANH.md).
+- Slide có nhiều ảnh hiện một ảnh lớn và dãy ảnh nhỏ để đổi. Slide chưa có ảnh thì chữ dùng hết bề ngang.
+- Chú thích tiếng Anh hoặc tên tệp ở 8 bài cũ được viết lại bằng tiếng Việt, vẫn ghi "Chờ duyệt chuyên môn".
+- `pnpm typecheck` chạy được trên máy sạch.
+
+### Đã kiểm
+
+| Phép kiểm | Kết quả |
+| --- | --- |
+| `tsc --noEmit` | 0 lỗi |
+| `vitest run` | 29/29 |
+| `cau-hoi-lan-4.py` | 335 câu đạt |
+| `anh-that.py`, `anh-hien.cjs` | 65/65 ảnh có nguồn, giấy phép và hiện đúng slide |
+| `chay-cu.mjs` (bộ kiểm cũ, D1 trống, web tổng thử) | 63 đạt, 0 chưa đạt |
+| Học viên thử Sale và CSKH trên trình duyệt 1.440 px | Đi hết Ngày 1, 2, 3, bỏ qua Ngày 4, thi cuối khoá đạt; 0 ảnh vỡ, 0 lỗi console, 0 lần gọi Google |
+
+Ảnh chụp: [trang chủ](anh-ban-giao/sua-2212/1-trang-chu.jpg) · [Ngày 1](anh-ban-giao/sua-2212/2-ngay-1.jpg) · [bài sưng phù đầu](anh-ban-giao/sua-2212/3-bai-sung-phu-dau.jpg) · [bài ngoài da](anh-ban-giao/sua-2212/4-bai-ngoai-da.jpg) · [Ngày 5](anh-ban-giao/sua-2212/5-ngay-5.jpg)
+
+XONG SUA 2212

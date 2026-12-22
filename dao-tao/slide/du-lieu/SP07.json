@@ -287,14 +287,15 @@
       "cho_duyet": false,
       "giai_thich": "Sorbitol.",
       "lua_chon": [
-        "Sorbitol.",
         "Methionine",
         "Vitamin C",
+        "Sorbitol",
         "Choline"
       ],
       "dap_an": [
-        0
-      ]
+        2
+      ],
+      "de_rieng": "Thành phần nhiều nhất trong BOGARU?"
     },
     {
       "kieu": "tinh-huong",
@@ -303,14 +304,15 @@
       "cho_duyet": false,
       "giai_thich": "Gấp đôi.",
       "lua_chon": [
+        "Gấp đôi",
+        "Ngừng hẳn",
         "Giảm một nửa",
-        "Gấp đôi.",
-        "Giữ nguyên",
-        "Ngừng hẳn"
+        "Giữ nguyên"
       ],
       "dap_an": [
-        1
-      ]
+        0
+      ],
+      "de_rieng": "Khi vật nuôi đang bệnh, liều BOGARU thế nào so với liều thường?"
     },
     {
       "kieu": "tinh-lieu",
@@ -319,14 +321,15 @@
       "cho_duyet": false,
       "giai_thich": "100 ml/ngày.",
       "lua_chon": [
-        "10 ml/ngày",
         "50 ml/ngày",
-        "100 ml/ngày.",
+        "10 ml/ngày",
+        "100 ml/ngày",
         "1.000 ml/ngày"
       ],
       "dap_an": [
         2
-      ]
+      ],
+      "de_rieng": "500 gà × 2 kg, dùng BOGARU liều thường. Mỗi ngày cần bao nhiêu?"
     },
     {
       "kieu": "dung-sai",
@@ -345,14 +348,15 @@
       "cho_duyet": false,
       "giai_thich": "Sau đợt kháng sinh dài, nghi cám mốc, gan thận yếu.",
       "lua_chon": [
-        "Thay kháng sinh khi vật nuôi sốt cao",
         "Diệt cầu trùng",
+        "Thay kháng sinh khi vật nuôi sốt cao",
         "Sát trùng chuồng",
-        "Sau đợt kháng sinh dài, nghi cám mốc, gan thận yếu."
+        "Sau đợt kháng sinh dài, nghi cám mốc, gan thận yếu"
       ],
       "dap_an": [
         3
-      ]
+      ],
+      "de_rieng": "Khi nào nên tư vấn BOGARU?"
     }
   ],
   "trinh_bay": 3

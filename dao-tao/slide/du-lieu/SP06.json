@@ -288,9 +288,9 @@
       "giai_thich": "Sulfamid phối hợp trimethoprim.",
       "lua_chon": [
         "Tetracycline",
-        "Aminoglycoside phối hợp doxycycline",
         "Men vi sinh",
-        "Sulfamid phối hợp trimethoprim."
+        "Aminoglycoside phối hợp doxycycline",
+        "Sulfamid phối hợp trimethoprim"
       ],
       "dap_an": [
         3
@@ -303,14 +303,15 @@
       "cho_duyet": false,
       "giai_thich": "E. coli, Salmonella, Coryza, cầu trùng.",
       "lua_chon": [
-        "E. coli, Salmonella, Coryza, cầu trùng.",
-        "Tai xanh, dịch tả lợn",
-        "Giải độc gan thận",
-        "Vỗ béo, tăng trọng"
+        "Tai xanh, dịch tả lợn, lở mồm long móng",
+        "Giải độc gan thận, phục hồi sau ốm",
+        "E. coli, Salmonella, Coryza, cầu trùng",
+        "Vỗ béo, tăng trọng, kích thích thèm ăn"
       ],
       "dap_an": [
-        0
-      ]
+        2
+      ],
+      "de_rieng": "Công dụng nào có trên nhãn MONOCOX?"
     },
     {
       "kieu": "tinh-lieu",
@@ -319,14 +320,16 @@
       "cho_duyet": false,
       "giai_thich": "750 g.",
       "lua_chon": [
-        "75 g",
-        "750 g.",
+        "1.500 g",
         "300 g",
-        "1.500 g"
+        "75 g",
+        "750 g"
       ],
       "dap_an": [
-        1
-      ]
+        3
+      ],
+      "de_rieng": "2.000 gà × 1,5 kg, dùng MONOCOX theo nhãn. Mỗi ngày cần bao nhiêu?",
+      "nhom_cau": "monocox-2000-ga"
     },
     {
       "kieu": "tinh-huong",
@@ -335,14 +338,15 @@
       "cho_duyet": false,
       "giai_thich": "3–5 ngày.",
       "lua_chon": [
-        "1 ngày",
+        "Liên tục suốt thời gian nuôi",
+        "3–5 ngày",
         "7–10 ngày",
-        "3–5 ngày.",
-        "Liên tục suốt thời gian nuôi"
+        "1 ngày"
       ],
       "dap_an": [
-        2
-      ]
+        1
+      ],
+      "de_rieng": "Dùng MONOCOX liên tục bao lâu mỗi đợt?"
     },
     {
       "kieu": "tinh-huong",
@@ -351,13 +355,13 @@
       "cho_duyet": false,
       "giai_thich": "Tài liệu công ty chưa ghi, em hỏi bác sĩ thú y rồi báo lại, không tự đoán.",
       "lua_chon": [
-        "Không cần ngưng, bán lúc nào cũng được",
-        "Chắc chắn 3 ngày",
-        "Chắc chắn 21 ngày",
-        "Tài liệu công ty chưa ghi, em hỏi bác sĩ thú y rồi báo lại"
+        "Tài liệu công ty chưa ghi, em hỏi bác sĩ thú y rồi báo lại",
+        "Chắc chắn là 21 ngày, cứ lấy theo thuốc lâu nhất cho an toàn",
+        "Thuốc này không cần ngưng, anh chị bán lúc nào cũng được ạ",
+        "Chắc chắn là 3 ngày, thuốc trị cầu trùng nào cũng như nhau"
       ],
       "dap_an": [
-        3
+        0
       ]
     },
     {

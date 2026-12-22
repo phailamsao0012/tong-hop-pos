@@ -73,6 +73,12 @@ export interface CauBaiHoc {
   con?: string;
   truong?: string[];
   ngu_canh?: string;
+  /** Lời câu hỏi khi đứng ngoài bài (ôn nhanh, bài thi). */
+  de_rieng?: string;
+  /** Các câu cùng nhóm hỏi cùng một ý. */
+  nhom_cau?: string;
+  /** Không đưa vào ôn nhanh và bài thi. */
+  chi_trong_bai?: boolean;
 }
 
 export interface BaiHoc {

@@ -1,0 +1,2 @@
+- `G05-1.jpg` · Muhammad và cộng sự, 2015 · CC BY 2.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC4777797/) · [Giấy phép](https://creativecommons.org/licenses/by/2.0/)
+- `G05-2.jpg` · Muhammad và cộng sự, 2015 · CC BY 2.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC4777797/) · [Giấy phép](https://creativecommons.org/licenses/by/2.0/)

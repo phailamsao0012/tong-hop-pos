@@ -219,7 +219,7 @@
       "anh": [
         {
           "tep": "G11-26.jpg",
-          "dau_hieu": "Gumboro1.jpg",
+          "dau_hieu": "Thân gà sau giết mổ (ảnh tư liệu về Gumboro)",
           "nguon": "Trabelsiismail at Arabic Wikipedia · https://commons.wikimedia.org/wiki/File:Gumboro1.jpg",
           "giay_phep": "Public domain",
           "duyet": false,
@@ -311,7 +311,7 @@
           ],
           "dong": [
             [
-              "Không có sản phẩm vai trò T",
+              "Không có sản phẩm điều trị chính",
               "",
               "nhân viên không được nói sản phẩm nào chữa khỏi Gumboro"
             ]
@@ -374,13 +374,13 @@
       "cho_duyet": false,
       "giai_thich": "Infectious Bursal Disease (IBD).",
       "lua_chon": [
+        "Infectious Bursal Disease (IBD)",
         "Newcastle disease (ND)",
-        "Infectious coryza",
         "Avian influenza (AI)",
-        "Infectious Bursal Disease (IBD)."
+        "Infectious coryza"
       ],
       "dap_an": [
-        3
+        0
       ]
     },
     {
@@ -400,14 +400,15 @@
       "cho_duyet": false,
       "giai_thich": "10 và 18 ngày tuổi.",
       "lua_chon": [
-        "10 và 18 ngày tuổi.",
-        "1 và 7 ngày tuổi",
+        "45 và 65 ngày tuổi",
         "21 và 28 ngày tuổi",
-        "45 và 65 ngày tuổi"
+        "10 và 18 ngày tuổi",
+        "1 và 7 ngày tuổi"
       ],
       "dap_an": [
-        0
-      ]
+        2
+      ],
+      "de_rieng": "Theo lịch chăm gà của công ty, vắc xin Gumboro làm vào ngày tuổi nào?"
     },
     {
       "kieu": "tinh-huong",
@@ -416,14 +417,15 @@
       "cho_duyet": false,
       "giai_thich": "Túi Fabricius sưng, xuất huyết; xuất huyết cơ đùi, cơ ngực.",
       "lua_chon": [
-        "Bã đậu hình ống trong phế quản",
-        "Túi Fabricius sưng, xuất huyết; xuất huyết cơ đùi, cơ ngực.",
-        "Gan hoại tử hình hoa cúc",
-        "Màng fibrin phủ tim, gan"
+        "Màng fibrin phủ tim, gan; túi khí đục, có bã đậu",
+        "Bã đậu hình ống trong phế quản; phổi viêm, có mủ",
+        "Gan sưng, hoại tử hình hoa cúc; manh tràng đóng kén trắng",
+        "Túi Fabricius sưng, xuất huyết; xuất huyết cơ đùi, cơ ngực"
       ],
       "dap_an": [
-        1
-      ]
+        3
+      ],
+      "de_rieng": "Bệnh tích đặc trưng của bệnh Gumboro?"
     },
     {
       "kieu": "tinh-huong",
@@ -433,13 +435,15 @@
       "giai_thich": "66–80 ml.",
       "lua_chon": [
         "33–40 ml",
+        "66–80 ml",
         "40–50 ml",
-        "66–80 ml.",
         "140 ml"
       ],
       "dap_an": [
-        2
-      ]
+        1
+      ],
+      "de_rieng": "Trại gà đang có dịch, phun BENCID 100 theo nhãn. Bình 20 lít cần bao nhiêu?",
+      "nhom_cau": "bencid-20-lit-dich"
     }
   ],
   "trinh_bay": 3

@@ -299,13 +299,13 @@
       "cho_duyet": false,
       "giai_thich": "Gentamicin 100 mg/g thay vì 20 mg/g.",
       "lua_chon": [
-        "Có thêm Florfenicol",
-        "Là dạng nước",
-        "Không có Doxycycline",
-        "Gentamicin 100 mg/g thay vì 20 mg/g."
+        "Không còn Doxycycline, chỉ có Gentamicin",
+        "Là dạng nước pha uống, không phải dạng bột",
+        "Gentamicin 100 mg/g thay vì 20 mg/g",
+        "Có thêm Florfenicol 40 mg/g để trị hô hấp"
       ],
       "dap_an": [
-        3
+        2
       ]
     },
     {
@@ -316,7 +316,9 @@
       "dap_an": [
         1
       ],
-      "giai_thich": "Sai, nhãn cấm."
+      "giai_thich": "Sai, nhãn cấm.",
+      "de_rieng": "GENTADOX MAX dùng được cho gà đang đẻ trứng bán.",
+      "nhom_cau": "gentadox-max-ga-de"
     },
     {
       "kieu": "tinh-lieu",
@@ -325,14 +327,16 @@
       "cho_duyet": false,
       "giai_thich": "300–375 g.",
       "lua_chon": [
-        "300–375 g.",
+        "300–375 g",
         "30–38 g",
-        "200–250 g",
-        "600–750 g"
+        "600–750 g",
+        "200–250 g"
       ],
       "dap_an": [
         0
-      ]
+      ],
+      "de_rieng": "2.000 gà × 1,5 kg, dùng GENTADOX MAX theo nhãn. Mỗi ngày cần bao nhiêu?",
+      "nhom_cau": "gentadox-max-2000-ga"
     },
     {
       "kieu": "tinh-huong",
@@ -341,14 +345,15 @@
       "cho_duyet": false,
       "giai_thich": "3–5 ngày.",
       "lua_chon": [
-        "1–2 ngày",
-        "3–5 ngày.",
+        "Liên tục suốt thời gian nuôi",
+        "3–5 ngày",
         "7–10 ngày",
-        "Liên tục suốt thời gian nuôi"
+        "1–2 ngày"
       ],
       "dap_an": [
         1
-      ]
+      ],
+      "de_rieng": "Một đợt điều trị bằng GENTADOX MAX mấy ngày theo nhãn?"
     },
     {
       "kieu": "tinh-huong",
@@ -357,14 +362,15 @@
       "cho_duyet": false,
       "giai_thich": "E. coli, Salmonella, Mycoplasma, Pasteurella, Haemophilus.",
       "lua_chon": [
-        "Virus tai xanh, virus dịch tả",
-        "Cầu trùng, giun đũa",
-        "E. coli, Salmonella, Mycoplasma, Pasteurella, Haemophilus.",
-        "Nấm mốc, Aflatoxin"
+        "Cầu trùng, giun đũa, giun kim, sán lá gan, ghẻ",
+        "Nấm mốc, Aflatoxin, Candida, Aspergillus, độc tố",
+        "Virus tai xanh, virus dịch tả, virus Newcastle, virus circo",
+        "E. coli, Salmonella, Mycoplasma, Pasteurella, Haemophilus"
       ],
       "dap_an": [
-        2
-      ]
+        3
+      ],
+      "de_rieng": "Nhãn GENTADOX MAX ghi tên những vi khuẩn nào?"
     }
   ],
   "trinh_bay": 3

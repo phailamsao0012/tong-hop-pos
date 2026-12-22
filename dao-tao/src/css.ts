@@ -437,18 +437,6 @@ img {
   height: 100%;
   object-fit: cover;
 }
-.chu-cai-dau {
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
-  background: var(--xanh);
-  color: #fff;
-  font-size: 28px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
 /* Bố cục 2 cột cho Ngày 2 (Kịch bản) & Ngày 4 (Pancake) */
 .bo-cuc-buoc {

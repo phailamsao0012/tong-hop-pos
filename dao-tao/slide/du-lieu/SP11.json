@@ -173,7 +173,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Dùng trong bài",
           "dong": [
-            "hầu hết bài L, G ở vai trò H; K03."
+            "hầu hết bài bệnh lợn, bệnh gà (hỗ trợ); K03."
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -233,13 +233,15 @@
       "giai_thich": "1 ml/15–20 kg thể trọng.",
       "lua_chon": [
         "1 ml/1–2 kg thể trọng",
-        "1 ml/150–200 kg thể trọng",
         "10 ml/15–20 kg thể trọng",
-        "1 ml/15–20 kg thể trọng."
+        "1 ml/150–200 kg thể trọng",
+        "1 ml/15–20 kg thể trọng"
       ],
       "dap_an": [
         3
-      ]
+      ],
+      "de_rieng": "Liều Bio-Nano Growth theo nhãn?",
+      "nhom_cau": "lieu-growth"
     },
     {
       "kieu": "tinh-lieu",
@@ -248,14 +250,15 @@
       "cho_duyet": false,
       "giai_thich": "100–133 ml/ngày.",
       "lua_chon": [
-        "100–133 ml/ngày.",
+        "100–133 ml/ngày",
         "10–13 ml/ngày",
         "50–67 ml/ngày",
         "1.000–1.330 ml/ngày"
       ],
       "dap_an": [
         0
-      ]
+      ],
+      "de_rieng": "10 nái × 200 kg, dùng Bio-Nano Growth theo nhãn. Mỗi ngày cần bao nhiêu?"
     },
     {
       "kieu": "tinh-huong",
@@ -265,12 +268,12 @@
       "giai_thich": "Bio-Nano Growth.",
       "lua_chon": [
         "BỔ ĐẬM ĐẶC",
-        "Bio-Nano Growth.",
         "NUTRIMAX",
-        "GLUCAN IMMUNO"
+        "GLUCAN IMMUNO",
+        "Bio-Nano Growth"
       ],
       "dap_an": [
-        1
+        3
       ]
     },
     {
@@ -280,14 +283,15 @@
       "cho_duyet": false,
       "giai_thich": "Heo còi teo lườn, sau tiêu chảy, sau dùng kháng sinh.",
       "lua_chon": [
-        "Heo sốt cao, co giật",
-        "Chuồng cần sát trùng",
-        "Heo còi teo lườn, sau tiêu chảy, sau dùng kháng sinh.",
-        "Gà bị cầu trùng ra máu"
+        "Chuồng vừa xuất bán, cần sát trùng để trống",
+        "Heo còi teo lườn, sau tiêu chảy, sau dùng kháng sinh",
+        "Heo sốt cao, co giật, nằm nghiêng bơi chèo",
+        "Gà bị cầu trùng, phân ra máu tươi, mào nhợt"
       ],
       "dap_an": [
-        2
-      ]
+        1
+      ],
+      "de_rieng": "Tài liệu công ty khuyên dùng Bio-Nano Growth trong tình huống nào?"
     },
     {
       "kieu": "dung-sai",

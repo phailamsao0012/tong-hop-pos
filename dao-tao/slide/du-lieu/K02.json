@@ -251,13 +251,13 @@
       "cho_duyet": false,
       "giai_thich": "Không thoát mồ hôi, chỉ thoát nhiệt bằng thở.",
       "lua_chon": [
-        "Vì lông quá mỏng",
-        "Vì ăn quá ít",
-        "Không thoát mồ hôi, chỉ thoát nhiệt bằng thở.",
-        "Vì uống quá nhiều nước"
+        "Tim đập chậm nên máu không ra tới da",
+        "Không thoát mồ hôi, chỉ thoát nhiệt bằng thở",
+        "Ăn quá ít nên thiếu năng lượng thải nhiệt",
+        "Lông và da quá mỏng nên giữ nhiệt lâu"
       ],
       "dap_an": [
-        2
+        1
       ]
     },
     {
@@ -267,14 +267,15 @@
       "cho_duyet": false,
       "giai_thich": "200 g.",
       "lua_chon": [
-        "20 g",
         "100 g",
         "2.000 g",
-        "200 g."
+        "200 g",
+        "20 g"
       ],
       "dap_an": [
-        3
-      ]
+        2
+      ],
+      "de_rieng": "Bồn 200 lít nước, pha GLUCO K C theo nhãn. Cần bao nhiêu?"
     },
     {
       "kieu": "tinh-huong",
@@ -283,13 +284,13 @@
       "cho_duyet": false,
       "giai_thich": "Nước mát, thông thoáng, cho ăn lúc mát, pha điện giải.",
       "lua_chon": [
-        "Nước mát, thông thoáng, cho ăn lúc mát, pha điện giải.",
-        "Tăng cám vào giữa trưa",
-        "Che kín chuồng cho đỡ nắng",
-        "Ngừng cho uống nước"
+        "Tăng cám giữa trưa, thêm đạm cho con vật có sức",
+        "Ngừng cho uống nước, trộn kháng sinh phòng trước",
+        "Che kín bốn phía chuồng cho nắng khỏi lọt vào",
+        "Nước mát, thông thoáng, cho ăn lúc mát, pha điện giải"
       ],
       "dap_an": [
-        0
+        3
       ]
     },
     {
@@ -309,14 +310,15 @@
       "cho_duyet": false,
       "giai_thich": "GLUCO K C 1 g/1 lít nước, 2 tiếng sau mới cho ăn.",
       "lua_chon": [
-        "Cho ăn ngay, 2 tiếng sau mới cho uống",
-        "GLUCO K C 1 g/1 lít nước, 2 tiếng sau mới cho ăn.",
+        "GLUCO K C 1 g/1 lít nước, 2 tiếng sau mới cho ăn",
+        "Nhịn ăn uống 1 ngày",
         "Kháng sinh liều cao ngay",
-        "Nhịn ăn uống 1 ngày"
+        "Cho ăn ngay, 2 tiếng sau mới cho uống"
       ],
       "dap_an": [
-        1
-      ]
+        0
+      ],
+      "de_rieng": "Theo tài liệu công ty, gà con mới về trại cho gì trước?"
     }
   ],
   "trinh_bay": 3

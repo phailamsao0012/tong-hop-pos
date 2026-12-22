@@ -1,0 +1,2 @@
+- `L07-1.jpg` · Bhat và cộng sự, 2016 · CC BY 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC5057039/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L07-2.jpg` · Bhat và cộng sự, 2016 · CC BY 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC5057039/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)

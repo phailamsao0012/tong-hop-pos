@@ -1,0 +1,2 @@
+- `L06-1.jpg` · Cuccato và cộng sự, 2024 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC11311043/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L06-2.jpg` · Vincent và cộng sự, 2025 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC12255999/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)

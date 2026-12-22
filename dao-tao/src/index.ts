@@ -529,6 +529,11 @@ app.get('/ngay/:n', async (c) => {
   if (kq.status !== 200) {
     return c.html(trangThongBaoLoi('Không tìm thấy trang', kq.body.error, phien.hocVien, ql), 404);
   }
+  if (kq.body.trangThai.chuaCoNoiDung) {
+    return c.html(
+      trangThongBaoLoi(`Ngày ${ngay} đang soạn nội dung`, 'Tạm thời không cần học ngày này, bạn học tiếp ngày sau được luôn.', phien.hocVien, ql),
+    );
+  }
   const bai = loTrinhHien(c.env, phien.hocVien).filter(item => item.ngay === ngay);
   const khungBai = bai.length ? khungBaiHoc(bai.map(item => item.ma),
     await docTienDo(c.env.DB, phien.hocVien.maNv)) : '';
@@ -554,6 +559,7 @@ app.get('/ngay/:n/on-tap', async (c) => {
   }
   const ds = await tinhTrangThai5Ngay(c.env, phien.hocVien);
   const tt = ds[ngay - 1];
+  if (tt.chuaCoNoiDung) return c.redirect(`/ngay/${ngay}`, 302);
   if (tt.khoa) {
     return c.html(
       trangThongBaoLoi(`Ngày ${ngay} đang khoá`, `Học xong Ngày ${ngay - 1} để mở.`, phien.hocVien, ql),

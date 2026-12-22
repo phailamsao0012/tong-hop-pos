@@ -1,0 +1,3 @@
+- `L11-1.jpg` · Afolabi và cộng sự, 2017 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC5366187/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L11-2.jpg` · Zhao và cộng sự, 2024 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC11674234/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L11-3.jpg` · Zhao và cộng sự, 2024 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC11674234/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)

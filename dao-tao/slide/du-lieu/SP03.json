@@ -348,13 +348,14 @@
       "giai_thich": "Doxycycline và Florfenicol.",
       "lua_chon": [
         "Gentamicin và Doxycycline",
-        "Doxycycline và Tylosin",
         "Sulfadimethoxine và Trimethoprim",
-        "Doxycycline và Florfenicol."
+        "Doxycycline và Tylosin",
+        "Doxycycline và Florfenicol"
       ],
       "dap_an": [
         3
-      ]
+      ],
+      "de_rieng": "Hai hoạt chất của FLODOXY?"
     },
     {
       "kieu": "tinh-huong",
@@ -363,14 +364,15 @@
       "cho_duyet": false,
       "giai_thich": "CRD ghép E. coli, ORT, Coryza, sưng phù đầu, phó thương hàn.",
       "lua_chon": [
-        "CRD ghép E. coli, ORT, Coryza, sưng phù đầu, phó thương hàn.",
+        "Ngộ độc nấm mốc, stress nhiệt",
+        "CRD ghép E. coli, ORT, Coryza, sưng phù đầu, phó thương hàn",
         "Tai xanh, dịch tả Châu Phi, lở mồm long móng",
-        "Cầu trùng, giun sán, ghẻ",
-        "Ngộ độc nấm mốc, stress nhiệt"
+        "Cầu trùng, giun sán, ghẻ"
       ],
       "dap_an": [
-        0
-      ]
+        1
+      ],
+      "de_rieng": "Nhãn FLODOXY ghi tên những bệnh nào?"
     },
     {
       "kieu": "tinh-lieu",
@@ -380,13 +382,14 @@
       "giai_thich": "80–120 g.",
       "lua_chon": [
         "8–12 g",
-        "80–120 g.",
-        "40–60 g",
-        "800–1.200 g"
+        "800–1.200 g",
+        "80–120 g",
+        "40–60 g"
       ],
       "dap_an": [
-        1
-      ]
+        2
+      ],
+      "de_rieng": "40 heo × 30 kg, dùng FLODOXY theo nhãn. Mỗi ngày cần bao nhiêu?"
     },
     {
       "kieu": "tinh-huong",
@@ -395,14 +398,15 @@
       "cho_duyet": false,
       "giai_thich": "3–5 ngày.",
       "lua_chon": [
-        "1 ngày",
+        "3–5 ngày",
         "10–14 ngày",
-        "3–5 ngày.",
-        "Liên tục suốt thời gian nuôi"
+        "Liên tục suốt thời gian nuôi",
+        "1 ngày"
       ],
       "dap_an": [
-        2
-      ]
+        0
+      ],
+      "de_rieng": "Một đợt dùng FLODOXY bao lâu?"
     },
     {
       "kieu": "tinh-huong",
@@ -411,13 +415,13 @@
       "cho_duyet": false,
       "giai_thich": "Chuyển bác sĩ thú y, vì nhãn chưa ghi rõ cho gà đẻ.",
       "lua_chon": [
-        "Dùng liều như gà thịt, không sao",
+        "Chuyển bác sĩ thú y, vì nhãn chưa ghi rõ cho gà đẻ",
         "Dùng nửa liều là an toàn",
         "Bảo khách bán trứng bình thường trong lúc dùng",
-        "Chuyển bác sĩ thú y, vì nhãn chưa ghi rõ cho gà đẻ."
+        "Dùng liều như gà thịt, không sao"
       ],
       "dap_an": [
-        3
+        0
       ]
     }
   ],

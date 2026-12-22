@@ -195,7 +195,7 @@
         {
           "tep": "L16-12.jpg",
           "dau_hieu": "Nái nuôi con (ảnh bối cảnh)",
-          "nguon": "w:zh:User:Dingar · https://commons.wikimedia.org/wiki/File:Lactation_Sow.JPG",
+          "nguon": "Dingar · https://commons.wikimedia.org/wiki/File:Lactation_Sow.JPG",
           "giay_phep": "Public domain",
           "duyet": false,
           "benh_tich": false
@@ -418,10 +418,10 @@
       "cho_duyet": false,
       "giai_thich": "Mastitis, Metritis, Agalactia (viêm vú, viêm tử cung, mất sữa).",
       "lua_chon": [
-        "Mastitis, Metritis, Agalactia (viêm vú, viêm tử cung, mất sữa).",
-        "Mycoplasma, Myositis, Anemia",
-        "Mất sữa, Mụn nước, Áp xe",
-        "Mastitis, Mycotoxin, Arthritis"
+        "Mastitis, Metritis, Agalactia (viêm vú, viêm tử cung, mất sữa)",
+        "Mycoplasma, Myositis, Anemia (suyễn, viêm cơ, thiếu máu)",
+        "Mastitis, Mycotoxin, Arthritis (viêm vú, độc tố nấm, viêm khớp)",
+        "Mucus, Malnutrition, Abortion (dịch nhầy, suy dinh dưỡng, sảy thai)"
       ],
       "dap_an": [
         0
@@ -434,14 +434,15 @@
       "cho_duyet": false,
       "giai_thich": "Ở đàn con: kêu đói, bụng lép, tranh vú.",
       "lua_chon": [
-        "Ở móng nái",
-        "Ở đàn con: kêu đói, bụng lép, tranh vú.",
-        "Ở máng ăn",
-        "Ở màu nước tiểu"
+        "Ở máng uống: nái uống gấp đôi mọi ngày",
+        "Ở nước tiểu: màu vàng sậm, mùi khai",
+        "Ở đàn con: kêu đói, bụng lép, tranh vú",
+        "Ở móng nái: nứt móng, đau, lười đứng"
       ],
       "dap_an": [
-        1
-      ]
+        2
+      ],
+      "de_rieng": "Viêm vú, viêm tử cung, mất sữa sau đẻ: dấu hiệu sớm nhất thường thấy ở đâu?"
     },
     {
       "kieu": "tinh-huong",
@@ -450,13 +451,13 @@
       "cho_duyet": true,
       "giai_thich": "20 ngày gần đẻ.",
       "lua_chon": [
-        "20 ngày đầu sau phối",
+        "Không có giai đoạn nào",
         "Giữa kỳ chửa",
-        "20 ngày gần đẻ.",
-        "Không có giai đoạn nào"
+        "20 ngày đầu sau phối",
+        "20 ngày gần đẻ"
       ],
       "dap_an": [
-        2
+        3
       ]
     },
     {
@@ -466,13 +467,13 @@
       "cho_duyet": false,
       "giai_thich": "CANXI KHOÁNG, AN THAI BỔ NÁI, BỔ ĐẬM ĐẶC, Bio-Nano Growth.",
       "lua_chon": [
-        "GENTADOX, FLODOXY, MONOCOX",
-        "BENCID 100, GOOD KILL, SUPER BIO-100",
-        "BOGARU, DETOX POWER, GLUCO K C",
-        "CANXI KHOÁNG, AN THAI BỔ NÁI, BỔ ĐẬM ĐẶC, Bio-Nano Growth."
+        "BOGARU, DETOX POWER, GENTADOX MAX, GLUCAN IMMUNO",
+        "BENCID 100, GOOD KILL, SUPER BIO-100, ALLZYME, MONOCOX",
+        "CANXI KHOÁNG, AN THAI BỔ NÁI, BỔ ĐẬM ĐẶC, Bio-Nano Growth",
+        "GENTADOX, FLODOXY, MONOCOX, OXYTETRA 50, DOXY TYLO"
       ],
       "dap_an": [
-        3
+        2
       ]
     },
     {
@@ -499,13 +500,13 @@
       "cho_duyet": false,
       "giai_thich": "200–320 g.",
       "lua_chon": [
-        "200–320 g.",
         "20–32 g",
-        "50–80 g",
-        "2.000–3.200 g"
+        "200–320 g",
+        "2.000–3.200 g",
+        "50–80 g"
       ],
       "dap_an": [
-        0
+        1
       ]
     },
     {
@@ -515,13 +516,13 @@
       "cho_duyet": true,
       "giai_thich": "Cứu đàn con (bú nhờ, sữa thay thế, giữ ấm) và chuyển bác sĩ thú y tư vấn thuốc tiêm.",
       "lua_chon": [
-        "Bán thuốc bổ và chờ 1 tuần",
-        "Cứu đàn con (bú nhờ, sữa thay thế, giữ ấm) và chuyển bác sĩ thú y tư vấn thuốc tiêm.",
         "Tách bỏ đàn con và bán nái",
-        "Tăng cám cho nái và không làm gì thêm"
+        "Bán thuốc bổ và chờ 1 tuần",
+        "Tăng cám cho nái và không làm gì thêm",
+        "Cứu đàn con (bú nhờ, sữa thay thế, giữ ấm) và chuyển bác sĩ thú y tư vấn thuốc tiêm"
       ],
       "dap_an": [
-        1
+        3
       ]
     }
   ],

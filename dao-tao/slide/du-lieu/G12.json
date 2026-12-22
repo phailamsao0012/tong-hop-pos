@@ -364,7 +364,7 @@
               "cho uống sau khi làm vắc xin"
             ],
             [
-              "Không có sản phẩm vai trò T",
+              "Không có sản phẩm điều trị chính",
               "",
               "nhân viên không được nói sản phẩm công ty chữa khỏi Newcastle hay cúm gia cầm"
             ]
@@ -420,13 +420,13 @@
       "cho_duyet": false,
       "giai_thich": "Newcastle.",
       "lua_chon": [
-        "Gumboro",
         "Cầu trùng",
+        "Newcastle",
         "Coryza",
-        "Newcastle."
+        "Gumboro"
       ],
       "dap_an": [
-        3
+        1
       ]
     },
     {
@@ -436,14 +436,15 @@
       "cho_duyet": false,
       "giai_thich": "Ủ rũ, xù lông, chảy dãi, nghẹo đầu, khô chân, phân xanh vàng.",
       "lua_chon": [
-        "Ủ rũ, xù lông, chảy dãi, nghẹo đầu, khô chân, phân xanh vàng.",
-        "Sưng mặt, nước mũi hôi",
-        "Phân máu tươi, mào nhợt",
-        "Phân trắng bết hậu môn ở gà con"
+        "Ủ rũ, xù lông, chảy dãi, nghẹo đầu, khô chân, phân xanh vàng",
+        "Phân lẫn máu tươi, mào nhợt, xù lông, đứng tụm một góc chuồng",
+        "Phân trắng như vôi bết hậu môn ở gà con, tụm đống kêu liên tục",
+        "Sưng phù mặt, chảy nước mũi mùi hôi, mắt dính, hắt hơi liên tục"
       ],
       "dap_an": [
         0
-      ]
+      ],
+      "de_rieng": "Theo tài liệu công ty, dấu hiệu của bệnh Newcastle ở gà?"
     },
     {
       "kieu": "dung-sai",
@@ -462,14 +463,15 @@
       "cho_duyet": false,
       "giai_thich": "28 ngày tuổi.",
       "lua_chon": [
+        "45 ngày tuổi",
         "3 ngày tuổi",
-        "28 ngày tuổi.",
-        "10 ngày tuổi",
-        "45 ngày tuổi"
+        "28 ngày tuổi",
+        "10 ngày tuổi"
       ],
       "dap_an": [
-        1
-      ]
+        2
+      ],
+      "de_rieng": "Theo lịch chăm gà của công ty, vắc xin H5N1 làm lúc mấy ngày tuổi?"
     },
     {
       "kieu": "tinh-huong",
@@ -478,13 +480,13 @@
       "cho_duyet": false,
       "giai_thich": "Không có thuốc chữa; không mổ, không bán chạy, báo thú y địa phương ngay; chuyển bác sĩ thú y công ty.",
       "lua_chon": [
-        "Bán FLODOXY liều gấp đôi",
-        "Khuyên bán gấp số gà còn sống",
-        "Không có thuốc chữa; không mổ, không bán chạy, báo thú y địa phương ngay; chuyển bác sĩ thú y công ty.",
-        "Bảo mổ gà chết xem bệnh tích rồi báo lại"
+        "Bán FLODOXY liều gấp đôi cho cả đàn; dặn uống đủ 5 ngày, chưa đỡ thì gọi lại đổi sang loại khác",
+        "Khuyên bán gấp số gà còn sống trong hôm nay để gỡ vốn; tuần sau dọn chuồng rồi nhập đàn mới",
+        "Bảo khách tự mổ vài con chết xem bệnh tích, chụp ảnh gửi lại; chờ kết quả rồi mới tính tiếp",
+        "Không có thuốc chữa; không mổ, không bán chạy, báo thú y địa phương ngay; chuyển bác sĩ thú y công ty"
       ],
       "dap_an": [
-        2
+        3
       ]
     },
     {
@@ -501,7 +503,8 @@
       ],
       "giai_thich": "21 ngày tuổi",
       "cho_duyet": false,
-      "slide_lien_quan": 8
+      "slide_lien_quan": 8,
+      "de_rieng": "Theo lịch chăm gà của công ty, vắc xin New dầu + H9N2 làm lúc mấy ngày tuổi?"
     }
   ],
   "trinh_bay": 3

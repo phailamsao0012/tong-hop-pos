@@ -269,14 +269,15 @@
       "cho_duyet": false,
       "giai_thich": "Không, dùng trực tiếp.",
       "lua_chon": [
+        "Không, dùng trực tiếp",
         "Có, 1 ml/1 lít nước",
         "Có, 10 ml/10 lít nước",
-        "Không, dùng trực tiếp.",
         "Có, pha với dầu"
       ],
       "dap_an": [
-        2
-      ]
+        0
+      ],
+      "de_rieng": "GOOD KILL có phải pha loãng không?"
     },
     {
       "kieu": "tinh-huong",
@@ -285,14 +286,15 @@
       "cho_duyet": false,
       "giai_thich": "8,8 ml, tức 8 lần nhấn.",
       "lua_chon": [
-        "0,88 ml, tức 1 lần nhấn",
-        "88 ml, tức 80 lần nhấn",
         "8,8 ml, tức 1 lần nhấn",
-        "8,8 ml, tức 8 lần nhấn."
+        "88 ml, tức 80 lần nhấn",
+        "0,88 ml, tức 1 lần nhấn",
+        "8,8 ml, tức 8 lần nhấn"
       ],
       "dap_an": [
         3
-      ]
+      ],
+      "de_rieng": "Liều GOOD KILL cho 1 m²?"
     },
     {
       "kieu": "tinh-huong",
@@ -301,14 +303,15 @@
       "cho_duyet": false,
       "giai_thich": "Khu nuôi tằm, nhộng ong; nguồn nước có cá; nước sinh hoạt.",
       "lua_chon": [
-        "Khu nuôi tằm, nhộng ong; nguồn nước có cá; nước sinh hoạt.",
-        "Trong chuồng trống",
-        "Quanh hố phân",
-        "Ngoài hành lang chuồng"
+        "Chuồng để trống giữa hai lứa; hố phân, hố rác quanh trại",
+        "Quanh hố ủ phân, đống rác; tường ngoài của nhà kho cám",
+        "Khu nuôi tằm, nhộng ong; nguồn nước có cá; nước sinh hoạt",
+        "Hành lang chuồng; tường ngoài, khe cửa, chỗ ruồi hay đậu"
       ],
       "dap_an": [
-        0
-      ]
+        2
+      ],
+      "de_rieng": "Nơi nào không được dùng GOOD KILL?"
     },
     {
       "kieu": "tinh-huong",
@@ -318,13 +321,14 @@
       "giai_thich": "176 ml.",
       "lua_chon": [
         "17,6 ml",
-        "176 ml.",
         "88 ml",
+        "176 ml",
         "1.760 ml"
       ],
       "dap_an": [
-        1
-      ]
+        2
+      ],
+      "de_rieng": "Khu 20 m² cần bao nhiêu GOOD KILL?"
     },
     {
       "kieu": "dung-sai",

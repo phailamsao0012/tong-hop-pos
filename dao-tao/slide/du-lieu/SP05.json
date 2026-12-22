@@ -197,7 +197,8 @@
       ],
       "dap_an": [
         2
-      ]
+      ],
+      "de_rieng": "OXYTETRA 50 phải ngưng thuốc bao nhiêu ngày trước khi giết mổ theo nhãn?"
     },
     {
       "kieu": "ghep-cap",
@@ -226,7 +227,8 @@
       "giai_thich": "Không dùng cho bệnh virus (L10 đến L14), không phải thuốc bổ, không dùng phòng bệnh kéo dài.",
       "dap_an": [
         0
-      ]
+      ],
+      "de_rieng": "Không dùng OXYTETRA 50 để chữa bệnh do virus."
     },
     {
       "kieu": "ghep-cap",
@@ -259,12 +261,12 @@
       "kieu": "tinh-huong",
       "de": "Khách hỏi \"nái đang chửa dùng được không em?\"",
       "lua_chon": [
-        "Dùng bình thường.",
-        "Giảm nửa liều.",
-        "Chuyển bác sĩ thú y của công ty."
+        "Chuyển bác sĩ thú y của công ty",
+        "Dùng bình thường",
+        "Giảm nửa liều"
       ],
       "dap_an": [
-        2
+        0
       ],
       "slide_lien_quan": 9,
       "cho_duyet": true
@@ -273,12 +275,12 @@
       "kieu": "tinh-huong",
       "de": "Thuốc đã pha nước thì dùng trong bao lâu?",
       "lua_chon": [
-        "Trong ngày.",
-        "Trong 3 ngày.",
-        "Đến khi hết."
+        "Đến khi hết",
+        "Trong ngày",
+        "Trong 3 ngày"
       ],
       "dap_an": [
-        0
+        1
       ],
       "slide_lien_quan": 9,
       "cho_duyet": true

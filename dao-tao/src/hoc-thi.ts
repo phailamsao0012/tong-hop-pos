@@ -1,22 +1,14 @@
 // Lộ trình học 5 ngày, ôn nhanh 5 câu (≥ 3/5), tạo đề và chấm bài thi tự động ở máy chủ (mục 5.5, 5.6, 5.8).
-import { randomBytes } from 'node:crypto';
 import { docTienDo, tomTatNgay } from './bai-tien-do';
 import { ghiNhatKy, layIp } from './db';
 import { ngauNhienHex } from './ky';
-import {
-  docMucTheoNgay,
-  docNganHangCauHoi,
-  layBanDangDung,
-  type BanNoiDung,
-  type CauHoiNganHang,
-  type MucBaiHoc,
-} from './noi-dung';
+import { chonCau, chonDeThi, chuDeCuaNgay, layNganHang, ngayChuaCoNoiDung, tronMang } from './ngan-hang-cau';
+import { docMucTheoNgay, layBanDangDung, type BanNoiDung, type MucBaiHoc } from './noi-dung';
 import {
   coQuyenQuanLy,
   dinhDangGioVn,
   docCauHinh,
   gioHienTaiMs,
-  type ChuDeCauHoi,
   type Env,
   type HocVien,
 } from './types';
@@ -31,6 +23,8 @@ export interface TrangThaiNgay {
   soDaXem: number;
   tongMuc: number;
   diemOnTapCaoNhat: number | null;
+  /** Ngày đang soạn, chưa có gì để học: coi là xong khi ngày trước đã xong. */
+  chuaCoNoiDung?: boolean;
 }
 
 export interface CauOnTapLuu {
@@ -63,32 +57,6 @@ export interface KetQuaBaiThi {
   tong: number;
   dat: boolean;
   sai: CauSaiKetQua[];
-}
-
-function soNgauNhien(gioiHanTren: number): number {
-  if (gioiHanTren <= 1) return 0;
-  const buf = randomBytes(4);
-  const val = buf.readUInt32BE(0);
-  return val % gioiHanTren;
-}
-
-function tronMang<T>(mang: readonly T[]): T[] {
-  const kq = [...mang];
-  for (let i = kq.length - 1; i > 0; i--) {
-    const j = soNgauNhien(i + 1);
-    const tam = kq[i];
-    kq[i] = kq[j];
-    kq[j] = tam;
-  }
-  return kq;
-}
-
-export function chuDeCuaNgay(ngay: number): ChuDeCauHoi | null {
-  if (ngay === 1) return 'Sản phẩm';
-  if (ngay === 2) return 'Kịch bản';
-  if (ngay === 3) return 'Chương trình';
-  if (ngay === 4) return 'Pancake';
-  return null;
 }
 
 /** Tính tiến độ, hoàn thành và trạng thái mở khoá cho Ngày 1–5 của học viên. */
@@ -133,6 +101,7 @@ export async function tinhTrangThai5Ngay(
     Number(((datThiRes.results[0] as { da_dat?: number | null } | undefined)?.da_dat) ?? 0) === 1;
 
   const bai = env.BAI_BAT_BUOC === '1' && !hocVien.laAdmin ? await docTienDo(env.DB, hocVien.maNv) : null;
+  const kho = ban ? layNganHang(env, ban.goi, hocVien.boPhan) : [];
   const ds: TrangThaiNgay[] = [];
   for (let n = 1; n <= 4; n++) {
     const mucList = ban ? docMucTheoNgay(ban.goi, n, hocVien.boPhan) : [];
@@ -145,7 +114,10 @@ export async function tinhTrangThai5Ngay(
     const onTapDat = Boolean(on && on.maxTong > 0 && on.maxDung >= nguongOnTap);
 
     const xemHet = Boolean(ban) && (tongMuc > 0 ? soDaXem >= tongMuc : true);
-    const xong = xemHet && onTapDat && (!bai || tomTatNgay(env, hocVien, bai, n).duBatBuoc);
+    const chuaCoNoiDung = ngayChuaCoNoiDung(env, ban, n, hocVien.boPhan, kho);
+    const xong = chuaCoNoiDung
+      ? n === 1 || ds[n - 2].xong
+      : xemHet && onTapDat && (!bai || tomTatNgay(env, hocVien, bai, n).duBatBuoc);
     const phanTram =
       tongMuc > 0
         ? Math.round((soDaXem / tongMuc) * 100)
@@ -169,10 +141,11 @@ export async function tinhTrangThai5Ngay(
       soDaXem,
       tongMuc,
       diemOnTapCaoNhat: on ? on.maxDung : null,
+      ...(chuaCoNoiDung ? { chuaCoNoiDung } : {}),
     });
   }
 
-  const khoaNgay5 = hocVien.laAdmin ? false : ch.moKhoaTheoNgay ? !ds[3].xong : false;
+  const khoaNgay5 = !hocVien.laAdmin && ch.moKhoaTheoNgay && !ds[3].xong && !daDatThi;
   ds.push({
     ngay: 5,
     xong: daDatThi,
@@ -304,17 +277,14 @@ export async function taoDeOnTap(
     return { status: 409, body: { error: 'Nội dung đang được cập nhật.' } };
   }
 
-  const { cauHopLe } = docNganHangCauHoi(ban.goi);
-  const phuHop = cauHopLe.filter(
-    (c) => c.chuDe === chuDe && (c.boPhan === 'chung' || c.boPhan === hocVien.boPhan),
-  );
+  const phuHop = layNganHang(env, ban.goi, hocVien.boPhan).filter((c) => c.chuDe === chuDe);
   if (phuHop.length === 0) {
     return { status: 409, body: { error: 'Chưa có câu hỏi ôn nhanh cho ngày này.' } };
   }
 
-  const daChon = tronMang(phuHop).slice(0, 5);
+  const daChon = chonCau(phuHop, 5);
   const deLuu: CauOnTapLuu[] = daChon.map((c, idx) => {
-    const dapAnTron = tronMang(c.dapAn);
+    const dapAnTron = c.giuThuTu ? c.dapAn : tronMang(c.dapAn);
     const chiSoDung = dapAnTron.findIndex((x) => x.nhan === c.dapAnDung);
     return {
       thuTu: idx + 1,
@@ -437,6 +407,7 @@ export async function nopDeOnTap(
       dung: soDung,
       tong,
       xongNgay,
+      ngayTiep: ttSau.find((x) => x.ngay > ngay && !x.chuaCoNoiDung)?.ngay ?? 5,
     },
   };
 }
@@ -698,40 +669,11 @@ export async function batDauHoacTiepTucThi(
     return { status: 409, body: { error: 'Nội dung bài thi đang được cập nhật.' } };
   }
 
-  const { cauHopLe } = docNganHangCauHoi(ban.goi);
-  const nganHangBoPhan = cauHopLe.filter(
-    (c) => c.boPhan === 'chung' || c.boPhan === hocVien.boPhan,
-  );
-
-  const daLayMa = new Set<string>();
-  const deChon: CauHoiNganHang[] = [];
-
-  for (const mucTiLe of ch.tiLeCau) {
-    const nhom = nganHangBoPhan.filter(
-      (c) => c.chuDe === mucTiLe.chuDe && !daLayMa.has(c.ma),
-    );
-    const lay = tronMang(nhom).slice(0, mucTiLe.soCau);
-    for (const c of lay) {
-      daLayMa.add(c.ma);
-      deChon.push(c);
-    }
-  }
-
-  // Nếu tổng tỉ lệ nhỏ hơn SO_CAU_THI mà không cấu hình tỉ lệ đủ thì chỉ bù khi chưa vượt SO_CAU_THI.
-  const tongTiLe = ch.tiLeCau.reduce((s, x) => s + x.soCau, 0);
-  if (tongTiLe < ch.soCauThi && deChon.length < ch.soCauThi) {
-    const conLai = tronMang(nganHangBoPhan.filter((c) => !daLayMa.has(c.ma)));
-    for (const c of conLai.slice(0, ch.soCauThi - deChon.length)) {
-      daLayMa.add(c.ma);
-      deChon.push(c);
-    }
-  }
-
-  if (deChon.length === 0) {
+  const deTron = chonDeThi(layNganHang(env, ban.goi, hocVien.boPhan), ch.tiLeCau, ch.soCauThi);
+  if (deTron.length === 0) {
     return { status: 409, body: { error: 'Ngân hàng câu hỏi hiện chưa có câu nào bật.' } };
   }
 
-  const deTron = tronMang(deChon).slice(0, ch.soCauThi);
   const baiThiId = ngauNhienHex(16);
   const hetHan = new Date(nowMs + ch.phutThi * 60_000).toISOString();
 
@@ -745,7 +687,7 @@ export async function batDauHoacTiepTucThi(
   const cauTraVe: CauThiTraVe[] = [];
   deTron.forEach((c, idx) => {
     const thuTu = idx + 1;
-    const dapAnTron = tronMang(c.dapAn);
+    const dapAnTron = c.giuThuTu ? c.dapAn : tronMang(c.dapAn);
     const chiSoDung = dapAnTron.findIndex((x) => x.nhan === c.dapAnDung);
     const chuDapAn = dapAnTron.map((x) => x.chu);
     const thuTuNhan = dapAnTron.map((x) => x.nhan);

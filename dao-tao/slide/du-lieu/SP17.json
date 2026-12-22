@@ -268,14 +268,15 @@
       "cho_duyet": false,
       "giai_thich": "Lactobacillus, Bacillus, Saccharomyces.",
       "lua_chon": [
+        "Lactobacillus, Bacillus, Saccharomyces",
         "Gentamicin, Doxycycline, Tylosin",
-        "Vitamin A, D3, E",
-        "Lactobacillus, Bacillus, Saccharomyces.",
-        "Sorbitol, Methionine, Choline"
+        "Sorbitol, Methionine, Choline",
+        "Vitamin A, D3, E"
       ],
       "dap_an": [
-        2
-      ]
+        0
+      ],
+      "de_rieng": "Ba nhóm vi sinh trong men cao tỏi ALLZYME?"
     },
     {
       "kieu": "tinh-lieu",
@@ -285,13 +286,14 @@
       "giai_thich": "50 g.",
       "lua_chon": [
         "5 g",
+        "50 g",
         "25 g",
-        "500 g",
-        "50 g."
+        "500 g"
       ],
       "dap_an": [
-        3
-      ]
+        1
+      ],
+      "de_rieng": "Heo con ăn 10 kg cám/ngày, trộn ALLZYME theo nhãn. Mỗi ngày cần bao nhiêu?"
     },
     {
       "kieu": "tinh-huong",
@@ -300,14 +302,15 @@
       "cho_duyet": false,
       "giai_thich": "Liên tục suốt thời gian nuôi.",
       "lua_chon": [
-        "Liên tục suốt thời gian nuôi.",
         "3–5 ngày rồi dừng",
+        "Đúng 21 ngày",
         "Chỉ 1 ngày",
-        "Đúng 21 ngày"
+        "Liên tục suốt thời gian nuôi"
       ],
       "dap_an": [
-        0
-      ]
+        3
+      ],
+      "de_rieng": "Dùng ALLZYME bao lâu?"
     },
     {
       "kieu": "dung-sai",
@@ -326,13 +329,13 @@
       "cho_duyet": true,
       "giai_thich": "Hai bữa khác nhau.",
       "lua_chon": [
-        "Trộn chung một bữa cho tiện",
-        "Hai bữa khác nhau.",
         "Chỉ dùng men, bỏ kháng sinh",
+        "Trộn chung một bữa cho tiện",
+        "Hai bữa khác nhau",
         "Men trước, 1 tháng sau mới dùng kháng sinh"
       ],
       "dap_an": [
-        1
+        2
       ]
     },
     {

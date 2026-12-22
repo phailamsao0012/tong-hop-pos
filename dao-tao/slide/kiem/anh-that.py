@@ -7,6 +7,11 @@ from nguon import allowlist
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_PHOTOS = ROOT / 'anh-that'
+# Bài báo mở trên PubMed Central, giấy phép đọc từ metadata của PMC ngày 22/12/2026.
+PMC = {('https://pmc.ncbi.nlm.nih.gov/articles/PMC%s/' % ma, 'CC BY 4.0') for ma in (
+    5547460, 9913336, 12345458, 10610219, 8698171, 9673451, 11311043, 12255999, 5057039, 10552360,
+    12896670, 11674234, 5366187, 5850925, 3311119, 8300706, 12017102, 9025756, 12330030)}
+PMC |= {('https://pmc.ncbi.nlm.nih.gov/articles/PMC4777797/', 'CC BY 2.0')}
 FORMATS = {'.jpg': 'JPEG', '.jpeg': 'JPEG', '.png': 'PNG', '.webp': 'WEBP'}
 
 
@@ -14,6 +19,7 @@ def check(photo_root):
     photos = set()
     licensed = allowlist() | {('https://pmc.ncbi.nlm.nih.gov/articles/PMC11736365/', 'CC BY 4.0')}
     assert len(licensed) == 32, len(licensed)
+    licensed |= PMC
     for lesson in (ROOT / 'du-lieu').glob('*.json'):
         if not re.fullmatch(r'(?:[NLKG]|SP)\d{1,2}', lesson.stem):
             continue

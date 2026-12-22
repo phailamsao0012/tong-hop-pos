@@ -251,14 +251,15 @@
       "cho_duyet": false,
       "giai_thich": "67–100 g/ngày.",
       "lua_chon": [
-        "67–100 g/ngày.",
-        "40–50 g/ngày",
         "100–150 g/ngày",
+        "67–100 g/ngày",
+        "40–50 g/ngày",
         "670–1.000 g/ngày"
       ],
       "dap_an": [
-        0
-      ]
+        1
+      ],
+      "de_rieng": "20 heo × 50 kg, dùng FLODOXY 1 g/10–15 kg thể trọng. Mỗi ngày cần bao nhiêu?"
     },
     {
       "kieu": "tinh-lieu",
@@ -267,14 +268,16 @@
       "cho_duyet": false,
       "giai_thich": "300–375 g/ngày.",
       "lua_chon": [
-        "200–250 g/ngày",
-        "300–375 g/ngày.",
+        "300–375 g/ngày",
         "240–300 g/ngày",
-        "3.000–3.750 g/ngày"
+        "3.000–3.750 g/ngày",
+        "200–250 g/ngày"
       ],
       "dap_an": [
-        1
-      ]
+        0
+      ],
+      "de_rieng": "2.000 gà × 1,5 kg, dùng GENTADOX MAX 1 g/8–10 kg thể trọng. Mỗi ngày cần bao nhiêu?",
+      "nhom_cau": "gentadox-max-2000-ga"
     },
     {
       "kieu": "tinh-huong",
@@ -283,13 +286,13 @@
       "cho_duyet": false,
       "giai_thich": "Dừng thuốc ít nhất 21 ngày trước khi giết mổ.",
       "lua_chon": [
-        "Nghỉ 21 ngày rồi dùng lại đợt hai",
+        "Sau 21 ngày thuốc mới có tác dụng",
         "Dùng thuốc đủ 21 ngày mới dừng",
-        "Dừng thuốc ít nhất 21 ngày trước khi giết mổ.",
-        "Sau 21 ngày thuốc mới có tác dụng"
+        "Nghỉ 21 ngày rồi dùng lại đợt hai",
+        "Dừng thuốc ít nhất 21 ngày trước khi giết mổ"
       ],
       "dap_an": [
-        2
+        3
       ]
     },
     {
@@ -299,13 +302,13 @@
       "cho_duyet": true,
       "giai_thich": "20 ngày gần đẻ.",
       "lua_chon": [
-        "20 ngày đầu sau phối",
         "Giữa kỳ chửa",
-        "Lúc nào cũng dùng bình thường",
-        "20 ngày gần đẻ."
+        "20 ngày đầu sau phối",
+        "20 ngày gần đẻ",
+        "Lúc nào cũng dùng bình thường"
       ],
       "dap_an": [
-        3
+        2
       ]
     },
     {
@@ -315,13 +318,13 @@
       "cho_duyet": false,
       "giai_thich": "Không tư vấn vượt nhãn; chuyển bác sĩ thú y.",
       "lua_chon": [
-        "Không tư vấn vượt nhãn; chuyển bác sĩ thú y.",
         "Đồng ý vì nhanh khỏi là tốt cho khách",
+        "Không tư vấn vượt nhãn; chuyển bác sĩ thú y",
         "Bảo khách dùng gấp rưỡi cho an toàn",
         "Bảo khách gộp thêm một kháng sinh khác"
       ],
       "dap_an": [
-        0
+        1
       ]
     },
     {
@@ -338,7 +341,9 @@
       ],
       "giai_thich": "120 g",
       "cho_duyet": false,
-      "slide_lien_quan": 3
+      "slide_lien_quan": 3,
+      "de_rieng": "30 heo × 40 kg, dùng GENTADOX 1 g/10 kg thể trọng. Mỗi ngày cần bao nhiêu?",
+      "nhom_cau": "gentadox-30-heo"
     },
     {
       "kieu": "tinh-huong",

@@ -196,7 +196,20 @@
       "nguon": [
         "[Kiến thức chung]"
       ],
-      "cho_duyet": true
+      "cho_duyet": true,
+      "anh": [
+        {
+          "tep": "L09-1.jpg",
+          "dau_hieu": "Heo lưng cong, khớp cổ chân sau sưng (nhiễm liên cầu)",
+          "nguon": "Liedel và cộng sự, 2023 · https://pmc.ncbi.nlm.nih.gov/articles/PMC10552360/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": false
+        }
+      ],
+      "anh_goc": [
+        6
+      ]
     },
     {
       "kieu": "cac-phan",
@@ -221,7 +234,29 @@
         "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "anh_trieu_chung": true
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "L09-2.jpg",
+          "dau_hieu": "Chân sau heo thịt bị què, bổ dọc: khớp cổ chân viêm mạn, có ổ mủ (mũi tên)",
+          "nguon": "Birk và cộng sự, 2026 · https://pmc.ncbi.nlm.nih.gov/articles/PMC12896670/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        },
+        {
+          "tep": "L09-3.jpg",
+          "dau_hieu": "Khớp gối mở ra: màng bao khớp dày, tăng sinh (mũi tên)",
+          "nguon": "Birk và cộng sự, 2026 · https://pmc.ncbi.nlm.nih.gov/articles/PMC12896670/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        }
+      ],
+      "anh_goc": [
+        7,
+        7
+      ]
     },
     {
       "kieu": "so-sanh",
@@ -414,14 +449,15 @@
       "cho_duyet": false,
       "giai_thich": "Sưng, nóng, đau, què.",
       "lua_chon": [
+        "Sưng, nóng, đau, què",
+        "Da tróc vảy trắng",
         "Lạnh, mềm, không đau",
-        "Sưng, nóng, đau, què.",
-        "Nổi mụn nước",
-        "Da tróc vảy trắng"
+        "Nổi mụn nước"
       ],
       "dap_an": [
-        1
-      ]
+        0
+      ],
+      "de_rieng": "Biểu hiện của khớp viêm ở lợn?"
     },
     {
       "kieu": "tinh-huong",
@@ -430,13 +466,13 @@
       "cho_duyet": false,
       "giai_thich": "Thiếu khoáng, tư vấn CANXI KHOÁNG và hỏi bác sĩ.",
       "lua_chon": [
-        "Liên cầu, bán ngay kháng sinh liều cao",
         "Lở mồm long móng, báo dịch",
-        "Thiếu khoáng, tư vấn CANXI KHOÁNG và hỏi bác sĩ.",
+        "Thiếu khoáng, tư vấn CANXI KHOÁNG và hỏi bác sĩ",
+        "Liên cầu, bán ngay kháng sinh liều cao",
         "Dịch tả Châu Phi"
       ],
       "dap_an": [
-        2
+        1
       ]
     },
     {
@@ -477,13 +513,13 @@
       "cho_duyet": false,
       "giai_thich": "Trưa uống kháng sinh công ty, tối ăn men tỏi.",
       "lua_chon": [
-        "Sáng uống kháng sinh, trưa nhịn ăn",
-        "Tối uống kháng sinh, sáng tiêm",
         "Trộn men tỏi và kháng sinh chung một bữa sáng",
-        "Trưa uống kháng sinh công ty, tối ăn men tỏi."
+        "Tối uống kháng sinh, sáng tiêm",
+        "Trưa uống kháng sinh công ty, tối ăn men tỏi",
+        "Sáng uống kháng sinh, trưa nhịn ăn"
       ],
       "dap_an": [
-        3
+        2
       ]
     },
     {
@@ -493,13 +529,13 @@
       "cho_duyet": true,
       "giai_thich": "Chuyển bác sĩ tư vấn thuốc tiêm; hướng dẫn trộn thuốc công ty toàn đàn theo liều nhãn.",
       "lua_chon": [
-        "Chuyển bác sĩ tư vấn thuốc tiêm; hướng dẫn trộn thuốc công ty toàn đàn theo liều nhãn.",
-        "Bảo khách tự tiêm gấp đôi liều",
         "Chỉ bán men tiêu hoá",
-        "Bảo khách chờ thêm một tuần"
+        "Chuyển bác sĩ tư vấn thuốc tiêm; hướng dẫn trộn thuốc công ty toàn đàn theo liều nhãn",
+        "Bảo khách chờ thêm một tuần",
+        "Bảo khách tự tiêm gấp đôi liều"
       ],
       "dap_an": [
-        0
+        1
       ]
     },
     {
@@ -509,14 +545,15 @@
       "cho_duyet": false,
       "giai_thich": "Sát trùng dụng cụ bấm nanh, cắt đuôi, sát trùng rốn, nền khô có lót.",
       "lua_chon": [
-        "Tăng cám cho nái",
-        "Sát trùng dụng cụ bấm nanh, cắt đuôi, sát trùng rốn, nền khô có lót.",
-        "Tắm heo con bằng nước lạnh",
-        "Không cần làm gì ở chuồng đẻ"
+        "Để nền chuồng ẩm cho mát, dùng chung kìm bấm nanh cho cả dãy chuồng",
+        "Tăng cám cho nái ngay sau đẻ, tắm heo con mỗi ngày bằng nước mát",
+        "Sát trùng dụng cụ bấm nanh, cắt đuôi, sát trùng rốn, nền khô có lót",
+        "Trộn kháng sinh vào cám nái suốt thời gian nuôi con, không cần sát trùng"
       ],
       "dap_an": [
-        1
-      ]
+        2
+      ],
+      "de_rieng": "Phòng viêm khớp cho heo con, việc cần làm ở chuồng đẻ?"
     }
   ],
   "trinh_bay": 3

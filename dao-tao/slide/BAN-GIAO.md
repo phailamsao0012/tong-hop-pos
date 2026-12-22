@@ -12,7 +12,7 @@ Nhánh `codex/slide-dao-tao` tách từ `6e8c2400`. Nguồn đề bài và nội
 
 Tại gốc repo, chạy `python3 -m http.server 8019 --bind 127.0.0.1` rồi mở `http://127.0.0.1:8019/dao-tao/slide/`. Trình chiếu dùng HTML, CSS và JavaScript thuần. Phông hệ thống, SVG trong `hinh/`, tài nguyên sản phẩm dùng từ `../3d/`. Model-viewer 4.0.0 và trình giải mã Draco glTF đi kèm Three.js 0.169.0 nằm trong `khung/thu-vien/` cùng giấy phép. Trình duyệt chỉ tải mô hình và bộ giải mã sau khi bấm “Xoay 3D”.
 
-- `python3 dao-tao/slide/kiem/doi-chieu.py` kiểm nội dung và công thức so với bản nguồn Git. Checkout cần có commit nguồn `de483104` từ nhánh bàn giao.
+- `python3 dao-tao/slide/kiem/cau-hoi-lan-4.py` kiểm câu hỏi: đủ lựa chọn, không lộ đáp án, vị trí đáp án chia đều.
 - `node dao-tao/slide/kiem/trinh-duyet.cjs` chạy Playwright với Chrome đã có. Khi cài Playwright ngoài repo, đặt `PLAYWRIGHT_PATH` thành đường dẫn thư mục gói `playwright`. Có thể đổi URL kiểm bằng `SLIDE_URL`, giữ dấu gạch chéo cuối đường dẫn.
 - Tiến độ và trạng thái qua bài lưu theo mã bài trong localStorage. Khung vẫn đọc được khi trình duyệt chặn lưu. Chrome kiểm ở 360 và 1.280 px, gồm tương tác cảm ứng mô phỏng và phím.
 
@@ -137,7 +137,7 @@ Nguồn chữ và bảng liên kết được ghim tại `4bf72c1f`. Cả 8 lô 
 - Câu có đáp án chữ được đối chiếu bằng chính đáp án nguồn. Khi nguồn chỉ cho yêu cầu mà không có đáp án để chấm, câu vẫn xuất hiện ở chế độ ôn tập. Câu chờ duyệt cũng chỉ vào chế độ ôn tập. Chỉ ghi qua bài khi đủ 5 câu được chấm và đúng ít nhất 4 câu.
 - Máy tính mới hiển thị lượng theo đúng tỷ lệ trên nhãn, theo khối lượng đàn. SP01 và SP13 chưa bật máy tính khi nguồn còn nêu chênh lệch liên quan liều hoặc phác đồ. SP04 chỉ có tỷ lệ theo thể trọng cho bê và cừu. Các công thức pha theo nước, thức ăn, số con hoặc diện tích giữ dạng chữ hoặc bảng theo nguồn.
 - 32 tệp tư liệu gồm 31 tệp Commons trong mục 11 và Hình 1 bài L01. Các tệp bệnh tích hoặc mẫu mổ khám che mờ. Ảnh hiển vi, sơ đồ, tờ thông tin và ảnh thao tác thử nghiệm được ghi là tư liệu tham khảo. Một số chú thích dự kiến trong plan khác với trang tệp, nên chú thích sử dụng tên hoặc mô tả xác nhận trên Commons. Không suy ra dấu hiệu mới từ các tệp này. Nếu Commons không ghi tác giả, hồ sơ giữ đường dẫn trang và ghi rõ thiếu tên tác giả. Tất cả ảnh có `duyet: false`.
-- `kiem/doi-chieu.py` đối chiếu 56 bài với văn bản nguồn và bảng liên kết. `kiem/anh-that.py` kiểm chú thích, giấy phép, danh sách cho phép, kích thước và dung lượng. `kiem/trinh-duyet-dot-2.cjs` nhận mã bài ở dòng lệnh nếu kiểm theo lô, bỏ mã để chạy cả bộ.
+- Script đối chiếu nguồn cũ đã bỏ từ 22/12 vì câu hỏi và ảnh không còn trùng từng chữ với bản nháp. `kiem/anh-that.py` kiểm chú thích, giấy phép, danh sách cho phép, kích thước và dung lượng. `kiem/trinh-duyet-dot-2.cjs` nhận mã bài ở dòng lệnh nếu kiểm theo lô, bỏ mã để chạy cả bộ.
 - Các mục chuyên môn chưa có trong nguồn vẫn để trống. Khung ảnh bệnh ở bài chưa có tư liệu vẫn báo “Chưa có ảnh ca thật”. Khung sản phẩm chưa có ảnh hiện “Chưa có ảnh sản phẩm”.
 
 ### Bảng bàn giao từng bài

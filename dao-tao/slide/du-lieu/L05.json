@@ -203,7 +203,38 @@
         "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "anh_trieu_chung": true
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "L05-1.jpg",
+          "dau_hieu": "Phổi heo lúc giết mổ: phần trước dưới của phổi đặc lại, kiểu viêm phổi hay gặp ở suyễn",
+          "nguon": "Paz-Sánchez và cộng sự, 2021 · https://pmc.ncbi.nlm.nih.gov/articles/PMC8698171/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        },
+        {
+          "tep": "L05-2.jpg",
+          "dau_hieu": "Phổi heo nhiễm Mycoplasma hyopneumoniae: mũi tên chỉ vùng phổi bị viêm, ranh giới rõ",
+          "nguon": "Wu và cộng sự, 2022 · https://pmc.ncbi.nlm.nih.gov/articles/PMC9673451/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        },
+        {
+          "tep": "L05-3.jpg",
+          "dau_hieu": "Để so sánh: phổi heo không nhiễm bệnh",
+          "nguon": "Wu và cộng sự, 2022 · https://pmc.ncbi.nlm.nih.gov/articles/PMC9673451/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        }
+      ],
+      "anh_goc": [
+        7,
+        7,
+        7
+      ]
     },
     {
       "kieu": "so-sanh",
@@ -512,10 +543,10 @@
       "slide_lien_quan": 2,
       "cho_duyet": false,
       "lua_chon": [
-        "Mycoplasma suis.",
-        "Mycoplasma hyopneumoniae.",
-        "E. coli.",
-        "Virus PRRS."
+        "Mycoplasma suis",
+        "Mycoplasma hyopneumoniae",
+        "E. coli",
+        "Virus PRRS"
       ],
       "dap_an": [],
       "on_tap": true
@@ -527,13 +558,13 @@
       "cho_duyet": true,
       "giai_thich": "Sáng sớm, chiều tối, khi bị đuổi chạy.",
       "lua_chon": [
+        "Sáng sớm, chiều tối, khi bị đuổi chạy",
         "Giữa trưa nắng",
-        "Ngay sau khi ăn no",
-        "Sáng sớm, chiều tối, khi bị đuổi chạy.",
-        "Lúc nằm ngủ yên ban đêm"
+        "Lúc nằm ngủ yên ban đêm",
+        "Ngay sau khi ăn no"
       ],
       "dap_an": [
-        2
+        0
       ]
     },
     {
@@ -543,13 +574,13 @@
       "cho_duyet": false,
       "giai_thich": "Hỏi thở bao nhiêu hôm, xin video gửi bác sĩ thú y.",
       "lua_chon": [
-        "Bán ngay kháng sinh mạnh nhất, không cần hỏi thêm",
-        "Bảo khách tự tiêm theo liều trên mạng",
         "Khuyên khách bán đàn",
-        "Hỏi thở bao nhiêu hôm, xin video gửi bác sĩ thú y."
+        "Hỏi thở bao nhiêu hôm, xin video gửi bác sĩ thú y",
+        "Bán ngay kháng sinh mạnh nhất, không cần hỏi thêm",
+        "Bảo khách tự tiêm theo liều trên mạng"
       ],
       "dap_an": [
-        3
+        1
       ]
     },
     {
@@ -559,14 +590,16 @@
       "cho_duyet": false,
       "giai_thich": "Mầm bệnh đã ủ từ trước, đề kháng yếu, cần duy trì 5–7 ngày.",
       "lua_chon": [
-        "Mầm bệnh đã ủ từ trước, đề kháng yếu, cần duy trì 5–7 ngày.",
-        "Thuốc không hợp, đổi ngay loại khác",
-        "Liều còn thấp, tăng gấp đôi",
-        "Thuốc chỉ có tác dụng sau 1 tháng"
+        "Mầm bệnh đã ủ từ trước, đề kháng yếu, cần duy trì 5–7 ngày",
+        "Thuốc không hợp với heo nhà mình, cần đổi ngay loại khác",
+        "Thuốc cần tích đủ trong người, sau 1 tháng mới có tác dụng",
+        "Liều đang dùng còn thấp, bữa sau tăng gấp đôi là khỏi"
       ],
       "dap_an": [
         0
-      ]
+      ],
+      "de_rieng": "Heo bị suyễn, khách nói: \"uống 2 bữa chưa thấy hiệu quả\". Giải thích thế nào cho đúng?",
+      "nhom_cau": "uong-2-bua"
     },
     {
       "kieu": "dung-sai",
@@ -606,13 +639,13 @@
       "cho_duyet": false,
       "giai_thich": "Khoảng 330–500 g.",
       "lua_chon": [
-        "33–50 g",
-        "Khoảng 330–500 g.",
+        "2–3 kg",
         "Khoảng 100–150 g",
-        "2–3 kg"
+        "Khoảng 330–500 g",
+        "33–50 g"
       ],
       "dap_an": [
-        1
+        2
       ]
     }
   ],

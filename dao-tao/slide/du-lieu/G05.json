@@ -161,7 +161,29 @@
       "nguon": [
         "[Kiến thức chung]"
       ],
-      "cho_duyet": true
+      "cho_duyet": true,
+      "anh": [
+        {
+          "tep": "G05-1.jpg",
+          "dau_hieu": "Gà đẻ bị Coryza: chảy nước mắt, sưng xoang dưới mắt",
+          "nguon": "Muhammad và cộng sự, 2015 · https://pmc.ncbi.nlm.nih.gov/articles/PMC4777797/",
+          "giay_phep": "CC BY 2.0",
+          "duyet": false,
+          "benh_tich": false
+        },
+        {
+          "tep": "G05-2.jpg",
+          "dau_hieu": "Gà trưởng thành bị Coryza: phù mặt, sưng xoang",
+          "nguon": "Muhammad và cộng sự, 2015 · https://pmc.ncbi.nlm.nih.gov/articles/PMC4777797/",
+          "giay_phep": "CC BY 2.0",
+          "duyet": false,
+          "benh_tich": false
+        }
+      ],
+      "anh_goc": [
+        6,
+        6
+      ]
     },
     {
       "kieu": "cac-phan",
@@ -365,13 +387,13 @@
       "cho_duyet": false,
       "giai_thich": "Infectious coryza.",
       "lua_chon": [
-        "Fowl cholera",
         "Coccidiosis",
-        "Infectious coryza.",
-        "Newcastle disease"
+        "Fowl cholera",
+        "Newcastle disease",
+        "Infectious coryza"
       ],
       "dap_an": [
-        2
+        3
       ]
     },
     {
@@ -381,14 +403,15 @@
       "cho_duyet": false,
       "giai_thich": "Sưng phù mặt, nước mũi hôi, lây nhanh.",
       "lua_chon": [
-        "Phân máu tươi",
-        "Nghẹo cổ, liệt chân",
-        "Phân vàng lưu huỳnh",
-        "Sưng phù mặt, nước mũi hôi, lây nhanh."
+        "Nghẹo cổ, liệt chân, đi vòng tròn",
+        "Phân lẫn máu tươi, mào nhợt, gà ủ rũ",
+        "Phân vàng lưu huỳnh, da mặt thâm đen",
+        "Sưng phù mặt, nước mũi hôi, lây nhanh"
       ],
       "dap_an": [
         3
-      ]
+      ],
+      "de_rieng": "Dấu hiệu điển hình của bệnh Coryza ở gà?"
     },
     {
       "kieu": "tinh-huong",
@@ -397,13 +420,13 @@
       "cho_duyet": false,
       "giai_thich": "FLODOXY, MONOCOX.",
       "lua_chon": [
-        "FLODOXY, MONOCOX.",
         "BOGARU, DETOX POWER",
-        "GLUCO K C, NUTRIMAX",
-        "SUPER BIO-100, GOOD KILL"
+        "FLODOXY, MONOCOX",
+        "SUPER BIO-100, GOOD KILL",
+        "GLUCO K C, NUTRIMAX"
       ],
       "dap_an": [
-        0
+        1
       ]
     },
     {
@@ -413,14 +436,15 @@
       "cho_duyet": false,
       "giai_thich": "200 g/ngày.",
       "lua_chon": [
+        "2.000 g/ngày",
         "20 g/ngày",
-        "200 g/ngày.",
-        "80 g/ngày",
-        "2.000 g/ngày"
+        "200 g/ngày",
+        "80 g/ngày"
       ],
       "dap_an": [
-        1
-      ]
+        2
+      ],
+      "de_rieng": "800 gà × 1 kg, dùng MONOCOX 2,5 g/10 kg thể trọng. Mỗi ngày cần bao nhiêu?"
     },
     {
       "kieu": "dung-sai",
@@ -430,7 +454,8 @@
       "dap_an": [
         1
       ],
-      "giai_thich": "Sai, còn do virus APV và bệnh khác, cần bác sĩ phân biệt."
+      "giai_thich": "Sai, còn do virus APV và bệnh khác, cần bác sĩ phân biệt.",
+      "de_rieng": "Gà sưng phù đầu thì luôn là Coryza."
     }
   ],
   "trinh_bay": 3

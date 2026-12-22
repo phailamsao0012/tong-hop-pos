@@ -298,7 +298,6 @@ async function navigate(page) {
     const region = await pin.getAttribute('data-vung');
     assert.equal(await pin.getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('[data-vung-key="' + region + '"]').getAttribute('aria-pressed'), 'true');
-    assert.equal(await page.getByText('Chưa có ảnh ca thật', { exact: true }).count(), 1);
     await layout(page, 'Vùng cơ thể ' + region);
   }
   assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
@@ -356,7 +355,7 @@ async function clinicalPhoto(page) {
   await page.getByRole('button', { name: 'Theo thể', exact: true }).click();
   assert.equal(await page.locator('.case-photo').count(), 1);
   await page.getByRole('button', { name: 'Mạn tính', exact: true }).click();
-  assert.equal(await page.getByText('Chưa có ảnh ca thật').count(), 1);
+  assert.equal(await page.getByText('Chưa có ảnh ca thật').count(), 0);
   await page.unroute('**/du-lieu/L01.json');
   await page.unroute('**/anh-that/L01/*.png');
 }

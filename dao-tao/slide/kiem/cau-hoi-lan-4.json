@@ -1,0 +1,788 @@
+{
+ "chi_trong_bai": [
+  "SP16-5"
+ ],
+ "nhom": {
+  "N2-4": "uong-2-bua",
+  "N3-2": "gentadox-max-2000-ga",
+  "N3-6": "gentadox-30-heo",
+  "L05-4": "uong-2-bua",
+  "L11-4": "man-do",
+  "L12-5": "bencid-20-lit-dich",
+  "L15-1": "man-do",
+  "K03-5": "nutrimax-giai-doan",
+  "K03-6": "lieu-growth",
+  "K04-3": "bencid-20-lit-dich",
+  "K04-4": "superbio-sat-trung",
+  "K04-5": "superbio-500",
+  "G01-4": "gentadox-max-ga-de",
+  "G08-5": "monocox-2000-ga",
+  "G11-5": "bencid-20-lit-dich",
+  "SP01-2": "gentadox-30-heo",
+  "SP02-2": "gentadox-max-ga-de",
+  "SP02-3": "gentadox-max-2000-ga",
+  "SP06-3": "monocox-2000-ga",
+  "SP10-1": "nutrimax-giai-doan",
+  "SP11-1": "lieu-growth",
+  "SP19-2": "superbio-500",
+  "SP19-3": "superbio-sat-trung"
+ },
+ "de_rieng": {
+  "N2-2": "E. coli, Newcastle, cầu trùng, aflatoxin lần lượt thuộc nhóm nào?",
+  "N2-4": "Khách: \"uống 2 bữa chưa thấy đỡ, thuốc dỏm à?\" Trả lời thế nào cho đúng?",
+  "N3-1": "20 heo × 50 kg, dùng FLODOXY 1 g/10–15 kg thể trọng. Mỗi ngày cần bao nhiêu?",
+  "N3-2": "2.000 gà × 1,5 kg, dùng GENTADOX MAX 1 g/8–10 kg thể trọng. Mỗi ngày cần bao nhiêu?",
+  "N3-6": "30 heo × 40 kg, dùng GENTADOX 1 g/10 kg thể trọng. Mỗi ngày cần bao nhiêu?",
+  "N4-1": "Thứ tự đúng của sáu câu cần hỏi khách trước khi tư vấn?",
+  "N4-2": "Dấu hiệu nào là \"đèn đỏ\", phải chuyển bác sĩ thú y?",
+  "N4-3": "Vì sao phải hỏi khách \"bao giờ xuất bán\"?",
+  "L02-3": "Heo tiêu chảy vừa cầm phân là ngưng thuốc được.",
+  "L02-4": "Heo con tiêu chảy do E. coli: nhóm sản phẩm nào giữ vai trò hỗ trợ?",
+  "L02-7": "Heo tiêu chảy, trường hợp nào phải chuyển bác sĩ thú y?",
+  "L04-5": "Tên quốc tế của bệnh phó thương hàn?",
+  "L04-7": "10 heo × 30 kg, dùng MONOCOX 5 g/10 kg thể trọng. Mỗi ngày cần bao nhiêu?",
+  "L05-4": "Heo bị suyễn, khách nói: \"uống 2 bữa chưa thấy hiệu quả\". Giải thích thế nào cho đúng?",
+  "L06-4": "Tác nhân gây viêm phổi màng phổi (APP) ở lợn?",
+  "L06-7": "Yếu tố nào dễ làm bệnh viêm phổi màng phổi (APP) nổ ra?",
+  "L07-1": "Dấu hiệu đặc trưng của tụ huyết trùng lợn thể cấp?",
+  "L07-2": "Tác nhân gây tụ huyết trùng ở lợn?",
+  "L08-3": "Lợn bị liên cầu khuẩn, việc về cho ăn theo tài liệu công ty?",
+  "L08-7": "Vì sao với bệnh liên cầu khuẩn, không thuốc bột nào của công ty giữ vai trò điều trị chính?",
+  "L09-1": "Biểu hiện của khớp viêm ở lợn?",
+  "L09-7": "Phòng viêm khớp cho heo con, việc cần làm ở chuồng đẻ?",
+  "L10-3": "Biểu hiện của bệnh tai xanh (PRRS) trên nái?",
+  "L10-5": "Lợn bị tai xanh: nhóm sản phẩm nào hỗ trợ đề kháng, hồi phục?",
+  "L11-4": "Khách: \"heo nổi mẩn đỏ, bỏ ăn\". Theo tài liệu, phải hỏi câu nào trước?",
+  "L11-8": "Lợn còi do circo hay được tư vấn BỔ ĐẬM ĐẶC vì nhãn ghi gì?",
+  "L12-5": "Phun BENCID 100 khi có dịch (33–40 ml/10 lít nước). Bình 20 lít cần bao nhiêu?",
+  "L12-7": "Việc tuyệt đối không làm khi nghi dịch tả lợn Châu Phi?",
+  "L13-1": "Tên quốc tế của dịch tả lợn cổ điển?",
+  "L13-3": "Biện pháp chính để phòng dịch tả lợn cổ điển theo tài liệu công ty?",
+  "L13-6": "Dấu hiệu ngoài da và mắt của dịch tả lợn cổ điển?",
+  "L13-7": "Khách hỏi mua kháng sinh trị dịch tả lợn. Trả lời thế nào cho đúng?",
+  "L14-1": "Tên quốc tế của bệnh lở mồm long móng?",
+  "L14-2": "Mụn nước của bệnh lở mồm long móng thường nằm ở đâu?",
+  "L14-4": "Bệnh lở mồm long móng chỉ lây giữa lợn với lợn.",
+  "L15-1": "Khách: \"heo nổi mẩn đỏ, bỏ ăn\". Theo tài liệu, phải hỏi câu nào trước?",
+  "L16-2": "Viêm vú, viêm tử cung, mất sữa sau đẻ: dấu hiệu sớm nhất thường thấy ở đâu?",
+  "K01-3": "20 heo × 50 kg, dùng BOGARU liều thường theo nhãn. Mỗi ngày cần bao nhiêu?",
+  "K01-4": "Theo lịch chăm gà của công ty, sau đợt kháng sinh cho gà uống gì?",
+  "K02-2": "Bồn 200 lít nước, pha GLUCO K C theo nhãn. Cần bao nhiêu?",
+  "K02-5": "Theo tài liệu công ty, gà con mới về trại cho gì trước?",
+  "K03-3": "Ô heo thịt ăn 40 kg cám/ngày, trộn BỔ ĐẬM ĐẶC theo nhãn. Mỗi ngày cần bao nhiêu?",
+  "K03-4": "20 heo × 50 kg, dùng Bio-Nano Growth theo nhãn. Mỗi ngày cần bao nhiêu?",
+  "K04-1": "Thứ tự sát trùng chuồng nào đúng?",
+  "K04-2": "Phun BENCID 100 định kỳ khi không có dịch. Bình 20 lít cần bao nhiêu theo nhãn?",
+  "K04-3": "Trại đang có dịch, phun BENCID 100 theo nhãn. Bình 20 lít cần bao nhiêu?",
+  "K04-4": "Nên rắc SUPER BIO-100 cùng lúc với phun sát trùng cho tiện.",
+  "K04-5": "Chuồng 500 m², mỗi lần rắc cần bao nhiêu SUPER BIO-100?",
+  "G01-3": "Đàn gà uống 300 lít nước/ngày, pha DOXY TYLO theo nhãn. Mỗi ngày cần bao nhiêu?",
+  "G01-6": "Theo lịch chăm gà của công ty, phòng hen cho gà lúc nào?",
+  "G02-2": "Bệnh tích nào gợi ý gà bị hen ghép (CCRD)?",
+  "G02-4": "1.000 gà × 1,5 kg, dùng FLODOXY 1 g/8–10 kg thể trọng. Mỗi ngày cần bao nhiêu?",
+  "G02-5": "Khách muốn tự trộn 2 kháng sinh cho nhanh khỏi thì nhân viên cứ hướng dẫn.",
+  "G03-1": "Bệnh E. coli ở gà: vì sao gọi là \"kéo màng\"?",
+  "G03-2": "1.000 gà × 1,5 kg, dùng GENTADOX 1 g/5 kg thể trọng. Mỗi ngày cần bao nhiêu?",
+  "G03-4": "Dùng GENTADOX cho gia cầm, theo nhãn phải ngưng thuốc bao lâu trước khi bán?",
+  "G03-5": "Ở gà, E. coli thường là bệnh kế phát, nên phải hỏi thêm chuồng trại, nước uống, bệnh hô hấp trước đó.",
+  "G03-6": "Theo lịch chăm gà của công ty, phòng cầu trùng và E. coli lúc nào?",
+  "G04-1": "Triệu chứng đặc trưng của bệnh ORT ở gà?",
+  "G04-2": "Bệnh tích đặc trưng của bệnh ORT ở gà?",
+  "G05-2": "Dấu hiệu điển hình của bệnh Coryza ở gà?",
+  "G05-4": "800 gà × 1 kg, dùng MONOCOX 2,5 g/10 kg thể trọng. Mỗi ngày cần bao nhiêu?",
+  "G05-5": "Gà sưng phù đầu thì luôn là Coryza.",
+  "G06-1": "Tên quốc tế của bệnh tụ huyết trùng gà (toi gà)?",
+  "G06-5": "Khách nuôi gà báo sáng nay chết 20 con, mào tím. Việc đúng?",
+  "G06-7": "GENTADOX MAX liên quan tới bệnh tụ huyết trùng gà vì danh sách vi khuẩn trên nhãn có gì?",
+  "G06-8": "Trại có tụ huyết trùng gà, BENCID 100 giữ vai trò gì?",
+  "G07-3": "Nhiệt độ úm gà con tuần đầu theo tài liệu công ty?",
+  "G07-4": "Máng 50 lít nước cho gà mới về, pha GLUCO K C theo tài liệu công ty. Cần bao nhiêu?",
+  "G08-5": "2.000 gà × 1,5 kg, dùng MONOCOX theo nhãn. Mỗi ngày cần bao nhiêu?",
+  "G08-7": "Theo lịch chăm gà của công ty, vắc xin cầu trùng làm lúc mấy ngày tuổi?",
+  "G09-1": "Bệnh ký sinh trùng đường máu ở gà lây qua đâu?",
+  "G09-2": "Dấu hiệu nào gợi ý gà bị ký sinh trùng đường máu?",
+  "G09-3": "Gà bị ký sinh trùng đường máu: theo tài liệu công ty, phải dùng thuốc có thành phần gì?",
+  "G10-2": "Phân điển hình của gà bị bệnh đầu đen?",
+  "G10-5": "Gà bị bệnh đầu đen thì con nào đầu cũng đen.",
+  "G10-6": "Theo lịch chăm gà của công ty, xổ giun cho gà lúc nào?",
+  "G11-3": "Theo lịch chăm gà của công ty, vắc xin Gumboro làm vào ngày tuổi nào?",
+  "G11-4": "Bệnh tích đặc trưng của bệnh Gumboro?",
+  "G11-5": "Trại gà đang có dịch, phun BENCID 100 theo nhãn. Bình 20 lít cần bao nhiêu?",
+  "G12-2": "Theo tài liệu công ty, dấu hiệu của bệnh Newcastle ở gà?",
+  "G12-4": "Theo lịch chăm gà của công ty, vắc xin H5N1 làm lúc mấy ngày tuổi?",
+  "G12-6": "Theo lịch chăm gà của công ty, vắc xin New dầu + H9N2 làm lúc mấy ngày tuổi?",
+  "SP01-2": "30 heo × 40 kg, dùng GENTADOX theo nhãn. Mỗi ngày cần bao nhiêu?",
+  "SP01-3": "Dùng GENTADOX cho lợn, theo nhãn phải ngưng thuốc bao lâu trước khi giết mổ?",
+  "SP01-5": "GENTADOX dùng được cho vật nuôi đang suy gan, thận.",
+  "SP02-2": "GENTADOX MAX dùng được cho gà đang đẻ trứng bán.",
+  "SP02-3": "2.000 gà × 1,5 kg, dùng GENTADOX MAX theo nhãn. Mỗi ngày cần bao nhiêu?",
+  "SP02-4": "Một đợt điều trị bằng GENTADOX MAX mấy ngày theo nhãn?",
+  "SP02-5": "Nhãn GENTADOX MAX ghi tên những vi khuẩn nào?",
+  "SP03-1": "Hai hoạt chất của FLODOXY?",
+  "SP03-2": "Nhãn FLODOXY ghi tên những bệnh nào?",
+  "SP03-3": "40 heo × 30 kg, dùng FLODOXY theo nhãn. Mỗi ngày cần bao nhiêu?",
+  "SP03-4": "Một đợt dùng FLODOXY bao lâu?",
+  "SP04-2": "Đàn uống 150 lít nước/ngày, pha DOXY TYLO theo nhãn. Mỗi ngày cần bao nhiêu?",
+  "SP04-3": "Dùng DOXY TYLO cho gia cầm, phải ngưng thuốc bao lâu trước khi bán?",
+  "SP04-4": "Pha 1 gói DOXY TYLO 100 g vào 20 lít nước là đúng liều nhãn.",
+  "SP05-2": "OXYTETRA 50 phải ngưng thuốc bao nhiêu ngày trước khi giết mổ theo nhãn?",
+  "SP05-4": "Không dùng OXYTETRA 50 để chữa bệnh do virus.",
+  "SP06-2": "Công dụng nào có trên nhãn MONOCOX?",
+  "SP06-3": "2.000 gà × 1,5 kg, dùng MONOCOX theo nhãn. Mỗi ngày cần bao nhiêu?",
+  "SP06-4": "Dùng MONOCOX liên tục bao lâu mỗi đợt?",
+  "SP07-1": "Thành phần nhiều nhất trong BOGARU?",
+  "SP07-2": "Khi vật nuôi đang bệnh, liều BOGARU thế nào so với liều thường?",
+  "SP07-3": "500 gà × 2 kg, dùng BOGARU liều thường. Mỗi ngày cần bao nhiêu?",
+  "SP07-5": "Khi nào nên tư vấn BOGARU?",
+  "SP08-1": "DETOX POWER là sản phẩm dạng nào?",
+  "SP08-2": "Liều trộn thức ăn của DETOX POWER?",
+  "SP08-3": "Dùng DETOX POWER phải ngưng trước khi giết mổ.",
+  "SP08-4": "Vật nuôi đang điều trị kháng sinh dài ngày thì dùng DETOX POWER thế nào?",
+  "SP10-1": "NUTRIMAX dùng hiệu quả nhất vào giai đoạn nào?",
+  "SP10-2": "Heo ăn 80 kg cám/ngày, trộn NUTRIMAX liều thường. Mỗi ngày cần bao nhiêu?",
+  "SP10-3": "Dùng NUTRIMAX phải ngưng 7 ngày trước khi bán.",
+  "SP10-4": "Liều NUTRIMAX cho gia cầm?",
+  "SP10-5": "Thành phần nào có trên nhãn NUTRIMAX?",
+  "SP11-1": "Liều Bio-Nano Growth theo nhãn?",
+  "SP11-2": "10 nái × 200 kg, dùng Bio-Nano Growth theo nhãn. Mỗi ngày cần bao nhiêu?",
+  "SP11-4": "Tài liệu công ty khuyên dùng Bio-Nano Growth trong tình huống nào?",
+  "SP12-1": "Nhóm chất \"bổ huyết\" trong BỔ ĐẬM ĐẶC là gì?",
+  "SP12-2": "Vì sao dùng BỔ ĐẬM ĐẶC kèm kháng sinh khi heo bị Mycos?",
+  "SP12-3": "6 nái dùng BỔ ĐẬM ĐẶC 5–8 g/con/ngày trong 10 ngày. Tổng cần bao nhiêu?",
+  "SP12-4": "Heo thịt dùng BỔ ĐẬM ĐẶC mấy ngày?",
+  "SP13-1": "Hoạt chất chính của GLUCAN IMMUNO?",
+  "SP13-2": "Thời điểm nào nên tư vấn GLUCAN IMMUNO?",
+  "SP13-3": "Dùng GLUCAN IMMUNO mỗi đợt bao lâu?",
+  "SP13-5": "20 heo × 50 kg, dùng GLUCAN IMMUNO 1 g/20–30 kg thể trọng. Mỗi ngày cần bao nhiêu?",
+  "SP14-1": "Liều pha nước của GLUCO K C?",
+  "SP14-2": "Vitamin nào trong GLUCO K C giúp đông máu?",
+  "SP14-3": "Nhãn GLUCO K C ghi \"hỗ trợ\" những bệnh nào?",
+  "SP15-1": "Liều trộn CANXI KHOÁNG cho gia cầm?",
+  "SP15-2": "Đối tượng nào nên tư vấn CANXI KHOÁNG?",
+  "SP15-4": "Dùng CANXI KHOÁNG phải ngưng trước khi giết mổ.",
+  "SP15-5": "Gà ăn 200 kg cám/ngày, trộn CANXI KHOÁNG theo nhãn. Mỗi ngày cần bao nhiêu?",
+  "SP16-1": "Liều dùng AN THAI BỔ NÁI?",
+  "SP16-2": "AN THAI BỔ NÁI bắt đầu dùng từ giai đoạn nào?",
+  "SP16-3": "Chất nào trong AN THAI BỔ NÁI giúp móng chắc?",
+  "SP16-4": "10 nái dùng AN THAI BỔ NÁI trong 30 ngày theo nhãn. Tổng cần bao nhiêu?",
+  "SP17-1": "Ba nhóm vi sinh trong men cao tỏi ALLZYME?",
+  "SP17-2": "Heo con ăn 10 kg cám/ngày, trộn ALLZYME theo nhãn. Mỗi ngày cần bao nhiêu?",
+  "SP17-3": "Dùng ALLZYME bao lâu?",
+  "SP18-1": "Bình 16 lít, phun BENCID 100 định kỳ khi không có dịch (20–25 ml/10 lít). Cần bao nhiêu?",
+  "SP18-2": "Khi có dịch, phun BENCID 100 thế nào?",
+  "SP18-3": "Việc phải làm trước khi phun BENCID 100?",
+  "SP18-5": "Pha BENCID 100 vào hố sát trùng theo tỉ lệ nào?",
+  "SP19-1": "Cách dùng SUPER BIO-100?",
+  "SP19-2": "Chuồng 500 m² cần bao nhiêu SUPER BIO-100?",
+  "SP19-3": "Nên trộn chung SUPER BIO-100 với thuốc sát trùng cho tiện.",
+  "SP19-4": "Bao lâu rắc SUPER BIO-100 một lần?",
+  "SP19-5": "SUPER BIO-100 giúp gì cho việc phòng bệnh hô hấp?",
+  "SP20-1": "GOOD KILL có phải pha loãng không?",
+  "SP20-2": "Liều GOOD KILL cho 1 m²?",
+  "SP20-3": "Nơi nào không được dùng GOOD KILL?",
+  "SP20-4": "Khu 20 m² cần bao nhiêu GOOD KILL?",
+  "G04-6": "Nhãn GENTADOX ghi công dụng nào dùng cho gà?"
+ },
+ "sai": [
+  {
+   "ma": "G01",
+   "de": "Khách nói gà khẹc về đêm, chuồng ẩm, mùi khai. Việc đầu tiên nên tư vấn?",
+   "dung": "Xử lý độn chuồng và thông thoáng, sát trùng, rồi mới nói tới thuốc",
+   "sai": [
+    "Bán ngay kháng sinh mạnh nhất, vài hôm sau mới nói tới chuồng trại",
+    "Tăng cám, che kín chuồng cho ấm, rồi chờ thêm vài ngày xem sao",
+    "Tiêm vắc xin ngay trong đêm cho cả đàn, rồi mới xử lý độn chuồng"
+   ]
+  },
+  {
+   "ma": "G02",
+   "de": "CCRD khác CRD ở điểm nào?",
+   "dung": "Có thêm E. coli ghép, bệnh nặng hơn, chết nhiều hơn",
+   "sai": [
+    "Do virus gây ra, nên kháng sinh hoàn toàn không có tác dụng",
+    "Nhẹ hơn, gà chỉ khẹc vài hôm rồi tự khỏi, không chết",
+    "Chỉ gặp ở gà con 1 ngày tuổi, gà lớn không bao giờ mắc"
+   ]
+  },
+  {
+   "ma": "G02",
+   "de": "Bệnh tích gợi ý hen ghép?",
+   "dung": "Màng fibrin trắng vàng phủ tim, gan, túi khí đục",
+   "sai": [
+    "Manh tràng sưng to, bên trong chứa đầy máu đông",
+    "Gan sưng, có nhiều ổ hoại tử hình hoa cúc",
+    "Túi Fabricius sưng, xuất huyết cơ đùi, cơ ngực"
+   ]
+  },
+  {
+   "ma": "G03",
+   "de": "Vì sao gọi là \"kéo màng\"?",
+   "dung": "Vì có màng fibrin trắng vàng phủ tim, gan, túi khí",
+   "sai": [
+    "Vì gà yếu chân, kéo lê hai chân trên nền chuồng",
+    "Vì mắt gà có lớp màng trắng đục che kín con ngươi",
+    "Vì phân gà có lớp màng nhầy lẫn máu bao bên ngoài"
+   ]
+  },
+  {
+   "ma": "G04",
+   "de": "Bệnh tích đặc trưng?",
+   "dung": "Bã đậu hình ống trong phế quản, phổi viêm mủ",
+   "sai": [
+    "Manh tràng sưng to, bên trong chứa máu đông",
+    "Gan sưng, có ổ hoại tử lõm hình hoa cúc",
+    "Túi Fabricius sưng, xuất huyết cơ đùi"
+   ]
+  },
+  {
+   "ma": "G04",
+   "de": "Khách: \"gà ngáp, ho khạc ra máu\". Việc đúng?",
+   "dung": "Chuyển bác sĩ thú y ngay, vì có thể là bệnh virus (ILT)",
+   "sai": [
+    "Bán thêm FLODOXY rồi chờ đủ 5 ngày mới hỏi lại khách",
+    "Bảo khách tăng cám, giữ ấm chuồng rồi theo dõi thêm",
+    "Tư vấn thuốc xổ giun, vì gà ngáp là do giun khí quản"
+   ]
+  },
+  {
+   "ma": "G05",
+   "de": "Dấu hiệu điển hình?",
+   "dung": "Sưng phù mặt, nước mũi hôi, lây nhanh",
+   "sai": [
+    "Phân lẫn máu tươi, mào nhợt, gà ủ rũ",
+    "Nghẹo cổ, liệt chân, đi vòng tròn",
+    "Phân vàng lưu huỳnh, da mặt thâm đen"
+   ]
+  },
+  {
+   "ma": "G06",
+   "de": "Khách báo sáng nay chết 20 con, mào tím. Việc đúng?",
+   "dung": "Chuyển bác sĩ ngay, dặn nhặt xác, sát trùng, không bán chạy",
+   "sai": [
+    "Bán kháng sinh cho cả đàn, hẹn khách 1 tuần sau gọi lại",
+    "Khuyên bán nhanh đàn còn lại trong hôm nay để đỡ thiệt hại",
+    "Bảo khách giữ gà chết lại để ăn, đàn còn lại theo dõi thêm"
+   ]
+  },
+  {
+   "ma": "G07",
+   "de": "Dấu hiệu gà con bạch lỵ?",
+   "dung": "Phân trắng như vôi bết hậu môn, tụm đống",
+   "sai": [
+    "Phân lẫn máu tươi, mào nhợt, gầy nhanh",
+    "Rướn cổ, há mỏ ngáp, thở có tiếng rít",
+    "Nghẹo cổ, đi vòng tròn, phân xanh lá"
+   ]
+  },
+  {
+   "ma": "G09",
+   "de": "Bệnh lây qua đâu?",
+   "dung": "Côn trùng hút máu (dĩn, muỗi, ruồi đen)",
+   "sai": [
+    "Trứng giống lấy từ gà mẹ mang bệnh",
+    "Nước uống bẩn lẫn phân gà bệnh",
+    "Giun kim và giun đất gà ăn phải"
+   ]
+  },
+  {
+   "ma": "G09",
+   "de": "Theo tab Bệnh dòng 10, phải dùng thuốc có thành phần gì?",
+   "dung": "Sunfamono (sulfamonomethoxine)",
+   "sai": [
+    "Tylosin tartrate (nhóm macrolide)",
+    "Gentamicin sulfate (aminoglycoside)",
+    "Beta-glucan (chiết từ nấm men)"
+   ]
+  },
+  {
+   "ma": "G09",
+   "de": "Khách dùng kháng sinh 5 ngày, gà vẫn khô chân teo lườn. Việc đúng?",
+   "dung": "Không bán thêm kháng sinh cùng loại; nói khả năng ký sinh trùng đường máu hoặc đầu đen, chuyển bác sĩ thú y",
+   "sai": [
+    "Bán thêm đúng loại kháng sinh cũ, dặn uống đủ 5 ngày nữa rồi mới đánh giá lại cho chắc chắn",
+    "Tăng gấp đôi liều kháng sinh đang dùng, kèm thuốc bổ để gà nhanh lấy lại sức và béo trở lại",
+    "Bảo khách cứ yên tâm chờ, gà gầy là do thời tiết, hết đợt lạnh gà sẽ tự khoẻ và lên cân lại"
+   ]
+  },
+  {
+   "ma": "G10",
+   "de": "Tên quốc tế bệnh đầu đen?",
+   "dung": "Histomonosis (Blackhead disease)",
+   "sai": [
+    "Coccidiosis (Eimeria infection)",
+    "Fowl cholera (Pasteurellosis)",
+    "Infectious coryza (Haemophilus)"
+   ]
+  },
+  {
+   "ma": "G11",
+   "de": "Bệnh tích đặc trưng?",
+   "dung": "Túi Fabricius sưng, xuất huyết; xuất huyết cơ đùi, cơ ngực",
+   "sai": [
+    "Bã đậu hình ống trong phế quản; phổi viêm, có mủ",
+    "Gan sưng, hoại tử hình hoa cúc; manh tràng đóng kén trắng",
+    "Màng fibrin phủ tim, gan; túi khí đục, có bã đậu"
+   ]
+  },
+  {
+   "ma": "G12",
+   "de": "Theo sheet, dấu hiệu Newcastle?",
+   "dung": "Ủ rũ, xù lông, chảy dãi, nghẹo đầu, khô chân, phân xanh vàng",
+   "sai": [
+    "Sưng phù mặt, chảy nước mũi mùi hôi, mắt dính, hắt hơi liên tục",
+    "Phân lẫn máu tươi, mào nhợt, xù lông, đứng tụm một góc chuồng",
+    "Phân trắng như vôi bết hậu môn ở gà con, tụm đống kêu liên tục"
+   ]
+  },
+  {
+   "ma": "G12",
+   "de": "Khách: \"gà em chết nửa đàn trong 2 ngày, đầu sưng tím, bán thuốc gì?\" Trả lời đúng?",
+   "dung": "Không có thuốc chữa; không mổ, không bán chạy, báo thú y địa phương ngay; chuyển bác sĩ thú y công ty",
+   "sai": [
+    "Bán FLODOXY liều gấp đôi cho cả đàn; dặn uống đủ 5 ngày, chưa đỡ thì gọi lại đổi sang loại khác",
+    "Khuyên bán gấp số gà còn sống trong hôm nay để gỡ vốn; tuần sau dọn chuồng rồi nhập đàn mới",
+    "Bảo khách tự mổ vài con chết xem bệnh tích, chụp ảnh gửi lại; chờ kết quả rồi mới tính tiếp"
+   ]
+  },
+  {
+   "ma": "K01",
+   "de": "Khác nhau chính giữa BOGARU và DETOX POWER?",
+   "dung": "BOGARU dạng nước, DETOX POWER dạng bột có thêm choline, vitamin C",
+   "sai": [
+    "BOGARU dạng bột có thêm choline, DETOX POWER là dạng nước",
+    "Hai sản phẩm giống hệt nhau, chỉ khác tên gọi và bao bì",
+    "BOGARU là kháng sinh trị gan, DETOX POWER là men tiêu hoá"
+   ]
+  },
+  {
+   "ma": "K02",
+   "de": "Vì sao lợn và gà chịu nóng kém?",
+   "dung": "Không thoát mồ hôi, chỉ thoát nhiệt bằng thở",
+   "sai": [
+    "Lông và da quá mỏng nên giữ nhiệt lâu",
+    "Ăn quá ít nên thiếu năng lượng thải nhiệt",
+    "Tim đập chậm nên máu không ra tới da"
+   ]
+  },
+  {
+   "ma": "K02",
+   "de": "Việc nên làm khi nắng gắt?",
+   "dung": "Nước mát, thông thoáng, cho ăn lúc mát, pha điện giải",
+   "sai": [
+    "Tăng cám giữa trưa, thêm đạm cho con vật có sức",
+    "Che kín bốn phía chuồng cho nắng khỏi lọt vào",
+    "Ngừng cho uống nước, trộn kháng sinh phòng trước"
+   ]
+  },
+  {
+   "ma": "L01",
+   "de": "Khách báo 3 ngày chết 6 con, da xuất huyết, sốt cao cả chuồng. Em làm gì?",
+   "dung": "Chuyển bác sĩ thú y ngay và khuyên báo thú y địa phương",
+   "sai": [
+    "Tư vấn OXYTETRA liều cao cho cả chuồng, hẹn 5 ngày sau",
+    "Bán thêm thuốc bổ máu và giải độc gan, dặn theo dõi",
+    "Khuyên bán gấp đàn còn lại trước khi chết thêm con nữa"
+   ]
+  },
+  {
+   "ma": "L01",
+   "de": "Vì sao amoxicillin không dùng cho Mycos?",
+   "dung": "Vì Mycoplasma không có thành tế bào",
+   "sai": [
+    "Vì heo không hấp thu amoxicillin qua ruột",
+    "Vì amoxicillin chỉ dùng được cho gia cầm",
+    "Vì Mycoplasma là virus, không phải vi khuẩn"
+   ]
+  },
+  {
+   "ma": "L03",
+   "de": "Triệu chứng của sưng phù đầu?",
+   "dung": "Mí mắt sưng, kêu khàn, đi loạng choạng, chết đột ngột",
+   "sai": [
+    "Ho kéo dài về sáng, thở thể bụng, chậm lớn, lông xù",
+    "Mụn nước ở mõm và kẽ móng, chảy dãi, đi khập khiễng",
+    "Dấu đỏ hình vuông, hình thoi trên da, sốt cao, bỏ ăn"
+   ]
+  },
+  {
+   "ma": "L05",
+   "de": "Khách: \"uống 2 bữa chưa thấy hiệu quả\". Giải thích đúng?",
+   "dung": "Mầm bệnh đã ủ từ trước, đề kháng yếu, cần duy trì 5–7 ngày",
+   "sai": [
+    "Thuốc không hợp với heo nhà mình, cần đổi ngay loại khác",
+    "Liều đang dùng còn thấp, bữa sau tăng gấp đôi là khỏi",
+    "Thuốc cần tích đủ trong người, sau 1 tháng mới có tác dụng"
+   ]
+  },
+  {
+   "ma": "L06",
+   "de": "Vì sao gọi là \"viêm phổi dính sườn\"?",
+   "dung": "Màng phổi viêm tơ huyết làm phổi dính vào thành ngực",
+   "sai": [
+    "Xương sườn bị gãy, liền lại và dính chặt vào nhau",
+    "Heo nằm ép một bên sườn xuống nền, không đứng dậy được",
+    "Da vùng sườn bị ghẻ, đóng vảy dày và dính vào thịt"
+   ]
+  },
+  {
+   "ma": "L06",
+   "de": "Khách hỏi \"viêm phổi dính sườn dùng thuốc nhà mình được không\". Trả lời an toàn?",
+   "dung": "Dùng được theo liều nhãn cho đàn còn ăn; con bệnh nặng cần bác sĩ thú y tư vấn thêm",
+   "sai": [
+    "Dùng gấp đôi liều nhãn cho cả đàn; làm vậy thì chắc chắn khỏi, không cần hỏi thêm bác sĩ",
+    "Không cần thuốc; bệnh này tự khỏi sau vài hôm, chỉ cần giữ ấm và cho heo ăn đủ bữa",
+    "Chỉ cần phun sát trùng thật kỹ là đủ; con nặng cứ để chung đàn, vài hôm sẽ đỡ dần"
+   ]
+  },
+  {
+   "ma": "L06",
+   "de": "Yếu tố làm bệnh nổ ra?",
+   "dung": "Vận chuyển, ghép đàn, đổi thời tiết, chuồng bí",
+   "sai": [
+    "Tiêm sắt cho heo con, bấm nanh, cắt đuôi",
+    "Đổi màu máng ăn, thay núm uống, quét vôi",
+    "Cho ăn thêm rau xanh, bổ sung men tiêu hoá"
+   ]
+  },
+  {
+   "ma": "L07",
+   "de": "Sản phẩm có ghi tụ huyết trùng hoặc Pasteurella trên nhãn?",
+   "dung": "FLODOXY, GENTADOX MAX, BENCID 100 (sát trùng)",
+   "sai": [
+    "NUTRIMAX, AN THAI BỔ NÁI, GLUCO K C (bổ trợ)",
+    "BOGARU, DETOX POWER, GLUCAN IMMUNO (giải độc)",
+    "CANXI KHOÁNG, SUPER BIO-100, ALLZYME (bổ sung)"
+   ]
+  },
+  {
+   "ma": "L07",
+   "de": "Khách: \"heo 50 kg sốt cao, cổ sưng, thở khò khè\". Việc đúng?",
+   "dung": "Chuyển bác sĩ thú y ngay; nhắc tách đàn, sát trùng",
+   "sai": [
+    "Bán kháng sinh gấp đôi liều nhãn, dặn uống liền 3 ngày",
+    "Bảo khách chờ thêm 3 ngày, còn sốt thì gọi báo lại",
+    "Chỉ tư vấn thuốc bổ và điện giải, chưa cần tách đàn"
+   ]
+  },
+  {
+   "ma": "L08",
+   "de": "Dấu hiệu thần kinh điển hình của liên cầu?",
+   "dung": "Nằm nghiêng bơi chèo, co giật, nghiêng đầu",
+   "sai": [
+    "Ho khan về sáng, thở thể bụng, chậm lớn",
+    "Tiêu chảy phân vàng, mất nước, gầy nhanh",
+    "Mụn nước ở mõm, chảy dãi, đi khập khiễng"
+   ]
+  },
+  {
+   "ma": "L08",
+   "de": "Vì sao không xếp thuốc bột nào là thuốc điều trị chính trong bài này?",
+   "dung": "Nhãn không ghi liên cầu và heo co giật không tự ăn uống được",
+   "sai": [
+    "Thuốc bột đắt hơn thuốc tiêm nên khách thường không muốn mua",
+    "Heo co giật vẫn ăn khoẻ nên không cần trộn thuốc vào cám",
+    "Công ty chưa có sản phẩm thuốc bột nào dùng được cho heo"
+   ]
+  },
+  {
+   "ma": "L09",
+   "de": "Việc phòng bệnh ở chuồng đẻ?",
+   "dung": "Sát trùng dụng cụ bấm nanh, cắt đuôi, sát trùng rốn, nền khô có lót",
+   "sai": [
+    "Tăng cám cho nái ngay sau đẻ, tắm heo con mỗi ngày bằng nước mát",
+    "Để nền chuồng ẩm cho mát, dùng chung kìm bấm nanh cho cả dãy chuồng",
+    "Trộn kháng sinh vào cám nái suốt thời gian nuôi con, không cần sát trùng"
+   ]
+  },
+  {
+   "ma": "L10",
+   "de": "Biểu hiện trên nái?",
+   "dung": "Sảy thai giai đoạn cuối, đẻ non, thai chết, mất sữa",
+   "sai": [
+    "Mí mắt sưng húp, kêu khàn, đi loạng choạng",
+    "Khớp sưng nóng, què chân, lười đứng dậy ăn",
+    "Mụn nước ở núm vú, không cho con bú, chảy dãi"
+   ]
+  },
+  {
+   "ma": "L10",
+   "de": "Khách: \"tai xanh uống Gentadox có khỏi không?\" Trả lời đúng?",
+   "dung": "Không có thuốc chữa virus; kháng sinh chỉ chống bội nhiễm theo chỉ định bác sĩ; cần sát trùng, nâng đề kháng, tiêm phòng đàn chưa bệnh",
+   "sai": [
+    "Khỏi được; uống liền 5 ngày là hết virus, sau đó chỉ cần bồi bổ thêm, không cần sát trùng hay tiêm phòng cho đàn còn lại nữa",
+    "Khỏi được nhưng phải dùng gấp đôi liều nhãn; uống đủ 7 ngày cho cả đàn, con nào chưa đỡ thì uống tiếp thêm một đợt nữa",
+    "Gentadox thì không, nhưng đổi sang FLODOXY sẽ diệt được virus; uống 5 ngày là khỏi, đàn chưa bệnh không cần tiêm phòng"
+   ]
+  },
+  {
+   "ma": "L11",
+   "de": "BỔ ĐẬM ĐẶC có mặt trong bài này vì nhãn ghi gì?",
+   "dung": "Chống còi cọc, hỗ trợ sau hội chứng còi cọc",
+   "sai": [
+    "Diệt virus circo, thay được vắc xin",
+    "Trị ghẻ, ngứa da, rụng lông ở heo con",
+    "Sát trùng chuồng trại, dụng cụ đỡ đẻ"
+   ]
+  },
+  {
+   "ma": "L12",
+   "de": "Khách: \"xóm em có dịch tả Châu Phi, mua thuốc gì chữa?\" Trả lời đúng?",
+   "dung": "Không có thuốc chữa; tập trung sát trùng, cách ly, nâng đề kháng, hỏi thú y về vắc xin; nghi bệnh thì báo thú y địa phương",
+   "sai": [
+    "Dùng GENTADOX liền 5 ngày cho cả đàn; kháng sinh mạnh sẽ diệt được virus, sau đó bồi bổ thêm vitamin và men là heo khoẻ lại",
+    "Tiêm vắc xin cho cả con đang sốt là khỏi ngay; không cần cách ly hay sát trùng, cũng không cần báo cho thú y địa phương biết",
+    "Dùng men tiêu hoá liều cao kèm giải độc gan; heo ăn lại được là khỏi bệnh, vài hôm sau có thể bán đàn bình thường"
+   ]
+  },
+  {
+   "ma": "L12",
+   "de": "Việc tuyệt đối không làm khi nghi dịch?",
+   "dung": "Bán chạy, mổ thịt, vứt xác ra kênh mương",
+   "sai": [
+    "Phun sát trùng hằng ngày, rắc vôi lối đi",
+    "Cách ly ô có heo bệnh, dừng nhập heo mới",
+    "Báo thú y địa phương, hạn chế người ra vào"
+   ]
+  },
+  {
+   "ma": "L13",
+   "de": "Dấu hiệu ngoài da và mắt?",
+   "dung": "Xuất huyết lấm tấm như muỗi đốt, dử dính mí",
+   "sai": [
+    "Mụn nước ở mõm, kẽ móng, vành móng, chảy dãi",
+    "Dấu đỏ hình vuông nổi gờ, sờ thấy cộm, nóng",
+    "Mí mắt sưng húp, kêu khàn, da vẫn bình thường"
+   ]
+  },
+  {
+   "ma": "L13",
+   "de": "Khách hỏi mua kháng sinh trị dịch tả. Trả lời đúng?",
+   "dung": "Kháng sinh không chữa virus; tư vấn sát trùng, cách ly, vắc xin cho đàn chưa bệnh, báo thú y",
+   "sai": [
+    "Bán loại kháng sinh mạnh nhất đang có; dặn uống gấp đôi liều trong 5 ngày cho dứt bệnh",
+    "Bán men tiêu hoá và thuốc bổ; heo ăn lại được là bệnh dịch tả sẽ tự khỏi, không cần tiêm",
+    "Bảo khách bán nhanh cả đàn trong hôm nay để đỡ lỗ; sau đó để trống chuồng vài hôm là được"
+   ]
+  },
+  {
+   "ma": "L14",
+   "de": "Vị trí mụn nước?",
+   "dung": "Mõm, lưỡi, kẽ móng, vành móng, núm vú",
+   "sai": [
+    "Mông, đùi sau, dọc hai bên sống lưng",
+    "Phổi, màng phổi, xoang ngực, tim",
+    "Hạch bẹn, hạch cổ, mí mắt, gốc tai"
+   ]
+  },
+  {
+   "ma": "L14",
+   "de": "Sản phẩm công ty có ghi F.M.D trên nhãn?",
+   "dung": "BENCID 100 (sát trùng)",
+   "sai": [
+    "GENTADOX (kháng sinh)",
+    "NUTRIMAX (dinh dưỡng)",
+    "ALLZYME (men tiêu hoá)"
+   ]
+  },
+  {
+   "ma": "L14",
+   "de": "Khách: \"3 con bỏ ăn, chảy dãi, móng loét\". Việc đúng?",
+   "dung": "Chuyển bác sĩ thú y, nhắc cách ly, sát trùng, báo thú y địa phương",
+   "sai": [
+    "Bán kháng sinh trộn cám cho cả đàn, dặn 5 ngày sau gọi lại",
+    "Khuyên bán chạy 3 con bệnh, đàn còn lại nuôi như bình thường",
+    "Bảo khách rửa móng bằng nước muối rồi chờ, không cần báo ai"
+   ]
+  },
+  {
+   "ma": "L15",
+   "de": "Heo nổi mẩn đỏ, bỏ ăn: câu phải hỏi trước theo tài liệu?",
+   "dung": "Mới đây có phun thuốc muỗi không",
+   "sai": [
+    "Heo nhà mình đang ăn cám của hãng nào",
+    "Bao giờ nhà mình định xuất bán lứa này",
+    "Con nái này đã đẻ tới lứa thứ mấy rồi"
+   ]
+  },
+  {
+   "ma": "L15",
+   "de": "Nái chửa 1 tháng nổi ban đen ở mông, ăn bình thường. Tư vấn theo tài liệu?",
+   "dung": "Bổ sung điện giải, vitamin C; theo dõi, có sốt hoặc bỏ ăn thì chuyển bác sĩ",
+   "sai": [
+    "Bán kháng sinh liều cao dùng ngay 5 ngày; ban vẫn còn thì đổi sang loại khác mạnh hơn",
+    "Khuyên loại thải nái luôn; ban đen ở mông chắc chắn là dịch tả, để lại sẽ lây cả đàn",
+    "Bảo khách không cần theo dõi gì; nái chửa nổi ban là bình thường, sốt cũng không sao"
+   ]
+  },
+  {
+   "ma": "L16",
+   "de": "MMA là viết tắt của?",
+   "dung": "Mastitis, Metritis, Agalactia (viêm vú, viêm tử cung, mất sữa)",
+   "sai": [
+    "Mycoplasma, Myositis, Anemia (suyễn, viêm cơ, thiếu máu)",
+    "Mucus, Malnutrition, Abortion (dịch nhầy, suy dinh dưỡng, sảy thai)",
+    "Mastitis, Mycotoxin, Arthritis (viêm vú, độc tố nấm, viêm khớp)"
+   ]
+  },
+  {
+   "ma": "L16",
+   "de": "Dấu hiệu sớm nhất thường thấy ở đâu?",
+   "dung": "Ở đàn con: kêu đói, bụng lép, tranh vú",
+   "sai": [
+    "Ở móng nái: nứt móng, đau, lười đứng",
+    "Ở máng uống: nái uống gấp đôi mọi ngày",
+    "Ở nước tiểu: màu vàng sậm, mùi khai"
+   ]
+  },
+  {
+   "ma": "L16",
+   "de": "Sản phẩm có công dụng liên quan tiết sữa, phục hồi nái trên nhãn?",
+   "dung": "CANXI KHOÁNG, AN THAI BỔ NÁI, BỔ ĐẬM ĐẶC, Bio-Nano Growth",
+   "sai": [
+    "GENTADOX, FLODOXY, MONOCOX, OXYTETRA 50, DOXY TYLO",
+    "BENCID 100, GOOD KILL, SUPER BIO-100, ALLZYME, MONOCOX",
+    "BOGARU, DETOX POWER, GENTADOX MAX, GLUCAN IMMUNO"
+   ]
+  },
+  {
+   "ma": "N2",
+   "de": "Bệnh virus phòng bằng gì là chính?",
+   "dung": "Vắc xin, sát trùng, nâng đề kháng",
+   "sai": [
+    "Kháng sinh liều cao, dùng định kỳ",
+    "Men tiêu hoá, trộn cám hằng ngày",
+    "Giải độc gan, uống theo từng đợt"
+   ]
+  },
+  {
+   "ma": "N2",
+   "de": "Vì sao không bỏ dở kháng sinh khi con vật vừa đỡ?",
+   "dung": "Vì vi khuẩn còn sót sẽ lờn thuốc và bệnh quay lại",
+   "sai": [
+    "Vì thuốc còn thừa để lâu sẽ hỏng, bỏ đi thì phí",
+    "Vì dừng sớm con vật sẽ biếng ăn và chậm lớn hẳn",
+    "Vì nhãn bắt buộc phải dùng hết cả hộp mới được dừng"
+   ]
+  },
+  {
+   "ma": "N4",
+   "de": "Khách: \"lợn sốt, tai tím, chết 3 con từ hôm qua\". Việc đúng?",
+   "dung": "Đèn đỏ: chuyển bác sĩ ngay, dặn không bán chạy, sát trùng, cách ly",
+   "sai": [
+    "Đèn vàng: bán kháng sinh liều cao nhất, dặn 3 ngày nữa gọi lại báo",
+    "Đèn xanh: bảo khách theo dõi thêm vài ngày, chưa cần làm gì vội",
+    "Đèn đỏ: khuyên bán gấp đàn còn lại trong hôm nay để đỡ thiệt hại"
+   ]
+  },
+  {
+   "ma": "SP01",
+   "de": "Khách còn 10 ngày nữa xuất chuồng heo, muốn dùng GENTADOX. Nói gì?",
+   "dung": "Nhãn ghi ngưng 14 ngày, không kịp; chuyển bác sĩ tư vấn phương án khác",
+   "sai": [
+    "Dùng được bình thường; ngưng thuốc 3 ngày trước khi bán là đủ an toàn",
+    "Dùng nửa liều nhãn; liều thấp thì không cần ngưng thuốc trước khi bán",
+    "Cứ dùng đủ liều rồi bán đúng ngày; thuốc bột không để lại tồn dư đâu"
+   ]
+  },
+  {
+   "ma": "SP02",
+   "de": "GENTADOX MAX khác GENTADOX chủ yếu ở?",
+   "dung": "Gentamicin 100 mg/g thay vì 20 mg/g",
+   "sai": [
+    "Có thêm Florfenicol 40 mg/g để trị hô hấp",
+    "Là dạng nước pha uống, không phải dạng bột",
+    "Không còn Doxycycline, chỉ có Gentamicin"
+   ]
+  },
+  {
+   "ma": "SP02",
+   "de": "Vi khuẩn có tên trên nhãn?",
+   "dung": "E. coli, Salmonella, Mycoplasma, Pasteurella, Haemophilus",
+   "sai": [
+    "Virus tai xanh, virus dịch tả, virus Newcastle, virus circo",
+    "Cầu trùng, giun đũa, giun kim, sán lá gan, ghẻ",
+    "Nấm mốc, Aflatoxin, Candida, Aspergillus, độc tố"
+   ]
+  },
+  {
+   "ma": "SP06",
+   "de": "Công dụng có trên nhãn?",
+   "dung": "E. coli, Salmonella, Coryza, cầu trùng",
+   "sai": [
+    "Tai xanh, dịch tả lợn, lở mồm long móng",
+    "Giải độc gan thận, phục hồi sau ốm",
+    "Vỗ béo, tăng trọng, kích thích thèm ăn"
+   ]
+  },
+  {
+   "ma": "SP06",
+   "de": "Khách hỏi ngưng thuốc MONOCOX bao lâu trước khi bán. Trả lời?",
+   "dung": "Tài liệu công ty chưa ghi, em hỏi bác sĩ thú y rồi báo lại",
+   "sai": [
+    "Thuốc này không cần ngưng, anh chị bán lúc nào cũng được ạ",
+    "Chắc chắn là 3 ngày, thuốc trị cầu trùng nào cũng như nhau",
+    "Chắc chắn là 21 ngày, cứ lấy theo thuốc lâu nhất cho an toàn"
+   ]
+  },
+  {
+   "ma": "SP10",
+   "de": "Thành phần có trên nhãn?",
+   "dung": "Vitamin A, D3, E, nhóm B, lysine, methionine, Bacillus, kẽm",
+   "sai": [
+    "Gentamicin, Doxycycline, Tylosin, Florfenicol, Bromhexine",
+    "Sorbitol, cao Actiso, Silymarin, Betaine, Inositol",
+    "Sulfadimethoxine, Trimethoprim, Diclazuril, vitamin K3"
+   ]
+  },
+  {
+   "ma": "SP11",
+   "de": "Tình huống tab Bệnh có dùng Growth?",
+   "dung": "Heo còi teo lườn, sau tiêu chảy, sau dùng kháng sinh",
+   "sai": [
+    "Heo sốt cao, co giật, nằm nghiêng bơi chèo",
+    "Chuồng vừa xuất bán, cần sát trùng để trống",
+    "Gà bị cầu trùng, phân ra máu tươi, mào nhợt"
+   ]
+  },
+  {
+   "ma": "SP13",
+   "de": "Thời điểm nên tư vấn?",
+   "dung": "Sau tiêm vắc xin, giao mùa, chuyển chuồng, vùng có dịch",
+   "sai": [
+    "Khi heo đang co giật, bơi chèo, sốt cao không ăn uống",
+    "Chỉ khi vật nuôi đã chết nhiều, các cách khác đều hết",
+    "Dùng thay hẳn cho vắc xin, để khỏi phải tiêm phòng"
+   ]
+  },
+  {
+   "ma": "SP14",
+   "de": "Trời nắng gắt, gà thở há mỏ. Tư vấn gì?",
+   "dung": "Pha GLUCO K C 1 g/lít nước mát, thông thoáng chuồng",
+   "sai": [
+    "Tăng cám buổi trưa cho gà đủ sức chống lại nắng nóng",
+    "Che kín bốn phía chuồng để nắng nóng không lọt vào",
+    "Trộn kháng sinh vào cám 5 ngày để phòng bệnh trước"
+   ]
+  },
+  {
+   "ma": "SP15",
+   "de": "Đối tượng nên tư vấn?",
+   "dung": "Nái quanh đẻ, gà đẻ vỏ trứng mỏng, heo yếu chân",
+   "sai": [
+    "Heo sốt cao, tai tím, chết nhanh trong vài ngày",
+    "Gà bị cầu trùng, phân lẫn máu, mào nhợt nhạt",
+    "Chuồng nhiều ruồi muỗi, nền ẩm, có mùi khai"
+   ]
+  },
+  {
+   "ma": "SP20",
+   "de": "Nơi không được dùng?",
+   "dung": "Khu nuôi tằm, nhộng ong; nguồn nước có cá; nước sinh hoạt",
+   "sai": [
+    "Chuồng để trống giữa hai lứa; hố phân, hố rác quanh trại",
+    "Quanh hố ủ phân, đống rác; tường ngoài của nhà kho cám",
+    "Hành lang chuồng; tường ngoài, khe cửa, chỗ ruồi hay đậu"
+   ]
+  }
+ ]
+}

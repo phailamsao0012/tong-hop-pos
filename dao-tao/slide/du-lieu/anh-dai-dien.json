@@ -24,9 +24,11 @@
     "nhom": "ho-hap"
   },
   "G05": {
-    "tep": "./hinh/ga.svg",
-    "loai": "hinh",
-    "nhom": "ho-hap"
+    "tep": "./anh-that/G05/G05-1.jpg",
+    "loai": "anh",
+    "nhom": "ho-hap",
+    "nguon": "Muhammad và cộng sự, 2015",
+    "giay_phep": "CC BY 2.0"
   },
   "G06": {
     "tep": "./anh-that/G06/G06-18.jpg",
@@ -102,14 +104,18 @@
     "nhom": "mau"
   },
   "L03": {
-    "tep": "./hinh/lon.svg",
-    "loai": "hinh",
-    "nhom": "mau"
+    "tep": "./anh-that/L03/L03-1.jpg",
+    "loai": "anh",
+    "nhom": "mau",
+    "nguon": "Hernandez-Garcia và cộng sự, ảnh Hipra, 2025",
+    "giay_phep": "CC BY 4.0"
   },
   "L04": {
-    "tep": "./hinh/lon.svg",
-    "loai": "hinh",
-    "nhom": "mau"
+    "tep": "./anh-that/L04/L04-1.jpg",
+    "loai": "anh",
+    "nhom": "mau",
+    "nguon": "Soliani và cộng sự, 2023",
+    "giay_phep": "CC BY 4.0"
   },
   "L05": {
     "tep": "./hinh/lon.svg",
@@ -127,14 +133,18 @@
     "nhom": "mau"
   },
   "L08": {
-    "tep": "./hinh/lon.svg",
-    "loai": "hinh",
-    "nhom": "mau"
+    "tep": "./anh-that/L08/L08-1.jpg",
+    "loai": "anh",
+    "nhom": "mau",
+    "nguon": "Liedel và cộng sự, 2023",
+    "giay_phep": "CC BY 4.0"
   },
   "L09": {
-    "tep": "./hinh/lon.svg",
-    "loai": "hinh",
-    "nhom": "mau"
+    "tep": "./anh-that/L09/L09-1.jpg",
+    "loai": "anh",
+    "nhom": "mau",
+    "nguon": "Liedel và cộng sự, 2023",
+    "giay_phep": "CC BY 4.0"
   },
   "L10": {
     "tep": "./anh-that/L10/L10-1.jpg",
@@ -144,15 +154,17 @@
     "giay_phep": "Public domain"
   },
   "L11": {
-    "tep": "./hinh/lon.svg",
-    "loai": "hinh",
-    "nhom": "mau"
+    "tep": "./anh-that/L11/L11-1.jpg",
+    "loai": "anh",
+    "nhom": "mau",
+    "nguon": "Afolabi và cộng sự, 2017",
+    "giay_phep": "CC BY 4.0"
   },
   "L12": {
     "tep": "./anh-that/L12/L12-3.jpg",
     "loai": "anh",
     "nhom": "mau",
-    "nguon": "Unknown author Unknown author",
+    "nguon": "Commons không ghi tên tác giả",
     "giay_phep": "Public domain"
   },
   "L13": {
@@ -168,15 +180,17 @@
     "giay_phep": "Public domain"
   },
   "L15": {
-    "tep": "./hinh/lon.svg",
-    "loai": "hinh",
-    "nhom": "mau"
+    "tep": "./anh-that/L15/L15-4.jpg",
+    "loai": "anh",
+    "nhom": "mau",
+    "nguon": "Schwarz và cộng sự, 2021",
+    "giay_phep": "CC BY 4.0"
   },
   "L16": {
     "tep": "./anh-that/L16/L16-12.jpg",
     "loai": "anh",
     "nhom": "mau",
-    "nguon": "w:zh:User:Dingar",
+    "nguon": "Dingar",
     "giay_phep": "Public domain"
   },
   "N1": {

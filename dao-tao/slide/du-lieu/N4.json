@@ -190,14 +190,15 @@
       "cho_duyet": false,
       "giai_thich": "Con gì; bao nhiêu con, bao nhiêu kg; bao nhiêu con bị; mấy ngày, biểu hiện; đã dùng gì; sốt, xuất bán, chửa đẻ.",
       "lua_chon": [
-        "Bao giờ xuất bán; con gì; đã dùng thuốc gì; bao nhiêu con bị; mấy ngày, biểu hiện; bao nhiêu con, bao nhiêu kg",
-        "Con gì; bao nhiêu con, bao nhiêu kg; bao nhiêu con bị; mấy ngày, biểu hiện; đã dùng gì; sốt, xuất bán, chửa đẻ.",
         "Đã dùng thuốc gì; con gì; bao giờ xuất bán; mấy ngày, biểu hiện; bao nhiêu con bị; bao nhiêu con, bao nhiêu kg",
+        "Con gì; bao nhiêu con, bao nhiêu kg; bao nhiêu con bị; mấy ngày, biểu hiện; đã dùng gì; sốt, xuất bán, chửa đẻ",
+        "Bao giờ xuất bán; con gì; đã dùng thuốc gì; bao nhiêu con bị; mấy ngày, biểu hiện; bao nhiêu con, bao nhiêu kg",
         "Mấy ngày, biểu hiện; bao giờ xuất bán; con gì; bao nhiêu con bị; đã dùng thuốc gì; bao nhiêu con, bao nhiêu kg"
       ],
       "dap_an": [
         1
-      ]
+      ],
+      "de_rieng": "Thứ tự đúng của sáu câu cần hỏi khách trước khi tư vấn?"
     },
     {
       "kieu": "tinh-huong",
@@ -206,14 +207,15 @@
       "cho_duyet": false,
       "giai_thich": "Chết nhiều, co giật, phân máu, nái chửa, dùng 3 ngày không đỡ.",
       "lua_chon": [
+        "Chết nhiều, co giật, phân máu, nái chửa, dùng 3 ngày không đỡ",
         "Ăn chậm hơn một bữa, vẫn nhanh nhẹn",
         "Một con ho nhẹ khi đổi thời tiết, vẫn ăn hết cữ",
-        "Chết nhiều, co giật, phân máu, nái chửa, dùng 3 ngày không đỡ.",
         "Heo thịt ăn khoẻ, khách muốn vỗ béo"
       ],
       "dap_an": [
-        2
-      ]
+        0
+      ],
+      "de_rieng": "Dấu hiệu nào là \"đèn đỏ\", phải chuyển bác sĩ thú y?"
     },
     {
       "kieu": "tinh-huong",
@@ -225,11 +227,12 @@
         "Để biết khách có tiền mua thêm không",
         "Để tính số gói bán được",
         "Để hẹn ngày gọi chăm sóc lại",
-        "Để tính thời gian ngưng thuốc."
+        "Để tính thời gian ngưng thuốc"
       ],
       "dap_an": [
         3
-      ]
+      ],
+      "de_rieng": "Vì sao phải hỏi khách \"bao giờ xuất bán\"?"
     },
     {
       "kieu": "dung-sai",
@@ -248,13 +251,13 @@
       "cho_duyet": false,
       "giai_thich": "Đèn đỏ: chuyển bác sĩ ngay, dặn không bán chạy, sát trùng, cách ly.",
       "lua_chon": [
-        "Đèn đỏ: chuyển bác sĩ ngay, dặn không bán chạy, sát trùng, cách ly.",
-        "Bán ngay kháng sinh liều cao nhất",
-        "Bảo khách theo dõi thêm vài ngày rồi tính",
-        "Khuyên bán gấp đàn còn lại"
+        "Đèn vàng: bán kháng sinh liều cao nhất, dặn 3 ngày nữa gọi lại báo",
+        "Đèn xanh: bảo khách theo dõi thêm vài ngày, chưa cần làm gì vội",
+        "Đèn đỏ: chuyển bác sĩ ngay, dặn không bán chạy, sát trùng, cách ly",
+        "Đèn đỏ: khuyên bán gấp đàn còn lại trong hôm nay để đỡ thiệt hại"
       ],
       "dap_an": [
-        0
+        2
       ]
     },
     {

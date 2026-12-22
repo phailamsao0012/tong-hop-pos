@@ -1,0 +1,2 @@
+- `G02-1.jpg` · Koutsianos và cộng sự, 2022 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC9025756/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `G02-2.jpg` · Saeed và cộng sự, 2025 · CC BY 4.0 (đã cắt một phần hình, đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC12330030/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)

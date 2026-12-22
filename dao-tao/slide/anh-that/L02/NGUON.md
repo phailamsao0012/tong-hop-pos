@@ -1,0 +1,4 @@
+- `L02-1.jpg` · Luppi và cộng sự, 2023 · CC BY 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC9913336/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L02-2.jpg` · Luppi, 2017 · CC BY 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC5547460/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L02-3.jpg` · Luppi và cộng sự, 2023 · CC BY 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC9913336/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)
+- `L02-4.jpg` · Luppi và cộng sự, 2023 · CC BY 4.0 (đã đổi kích thước/nén). [Trang ảnh](https://pmc.ncbi.nlm.nih.gov/articles/PMC9913336/) · [Giấy phép](https://creativecommons.org/licenses/by/4.0/)

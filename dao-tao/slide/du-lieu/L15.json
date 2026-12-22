@@ -132,7 +132,47 @@
       "nguon": [
         "[Kiến thức chung]"
       ],
-      "cho_duyet": true
+      "cho_duyet": true,
+      "anh": [
+        {
+          "tep": "L15-1.jpg",
+          "dau_hieu": "Đóng dấu lợn (gây nhiễm thực nghiệm): mảng đỏ tím nổi gồ trên da",
+          "nguon": "Zhao và cộng sự, 2024 · https://pmc.ncbi.nlm.nih.gov/articles/PMC12017102/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        },
+        {
+          "tep": "L15-2.jpg",
+          "dau_hieu": "Ghẻ Sarcoptes ở heo cảnh: rụng lông, da đỏ, đóng vảy dày",
+          "nguon": "Grahofer và cộng sự, 2018 · https://pmc.ncbi.nlm.nih.gov/articles/PMC5850925/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": false
+        },
+        {
+          "tep": "L15-3.jpg",
+          "dau_hieu": "Đậu heo: nốt đỏ lõm giữa, đóng vảy đen (mũi tên)",
+          "nguon": "Medaglia và cộng sự, 2011 · https://pmc.ncbi.nlm.nih.gov/articles/PMC3311119/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": false
+        },
+        {
+          "tep": "L15-4.jpg",
+          "dau_hieu": "Heo con viêm da tiết dịch: da nhờn, đóng vảy nâu đen khắp người",
+          "nguon": "Schwarz và cộng sự, 2021 · https://pmc.ncbi.nlm.nih.gov/articles/PMC8300706/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": false
+        }
+      ],
+      "anh_goc": [
+        2,
+        2,
+        2,
+        2
+      ]
     },
     {
       "kieu": "cac-phan",
@@ -357,14 +397,16 @@
       "cho_duyet": false,
       "giai_thich": "Mới đây có phun thuốc muỗi không.",
       "lua_chon": [
-        "Heo ăn cám hãng nào",
-        "Bao giờ xuất bán",
-        "Nái đẻ lứa thứ mấy",
-        "Mới đây có phun thuốc muỗi không."
+        "Con nái này đã đẻ tới lứa thứ mấy rồi",
+        "Heo nhà mình đang ăn cám của hãng nào",
+        "Bao giờ nhà mình định xuất bán lứa này",
+        "Mới đây có phun thuốc muỗi không"
       ],
       "dap_an": [
         3
-      ]
+      ],
+      "de_rieng": "Khách: \"heo nổi mẩn đỏ, bỏ ăn\". Theo tài liệu, phải hỏi câu nào trước?",
+      "nhom_cau": "man-do"
     },
     {
       "kieu": "ghep-cap",
@@ -398,7 +440,7 @@
       "cho_duyet": false,
       "giai_thich": "Swine erysipelas.",
       "lua_chon": [
-        "Swine erysipelas.",
+        "Swine erysipelas",
         "Swine pox",
         "Salmonellosis",
         "Foot-and-Mouth Disease"
@@ -414,10 +456,10 @@
       "cho_duyet": false,
       "giai_thich": "Kẽm, vitamin A.",
       "lua_chon": [
+        "Đường glucose",
+        "Kẽm, vitamin A",
         "Sắt, vitamin B12",
-        "Kẽm, vitamin A.",
-        "Kháng sinh thêm 2 tuần",
-        "Đường glucose"
+        "Kháng sinh thêm 2 tuần"
       ],
       "dap_an": [
         1
@@ -441,9 +483,9 @@
       "giai_thich": "CANXI KHOÁNG, NUTRIMAX.",
       "lua_chon": [
         "GENTADOX, FLODOXY",
-        "BENCID 100, GOOD KILL",
-        "CANXI KHOÁNG, NUTRIMAX.",
-        "BOGARU, DETOX POWER"
+        "BOGARU, DETOX POWER",
+        "CANXI KHOÁNG, NUTRIMAX",
+        "BENCID 100, GOOD KILL"
       ],
       "dap_an": [
         2
@@ -456,13 +498,13 @@
       "cho_duyet": false,
       "giai_thich": "Bổ sung điện giải, vitamin C; theo dõi, có sốt hoặc bỏ ăn thì chuyển bác sĩ.",
       "lua_chon": [
-        "Bán kháng sinh liều cao ngay",
-        "Khuyên loại thải nái",
-        "Không cần theo dõi gì",
-        "Bổ sung điện giải, vitamin C; theo dõi, có sốt hoặc bỏ ăn thì chuyển bác sĩ."
+        "Khuyên loại thải nái luôn; ban đen ở mông chắc chắn là dịch tả, để lại sẽ lây cả đàn",
+        "Bổ sung điện giải, vitamin C; theo dõi, có sốt hoặc bỏ ăn thì chuyển bác sĩ",
+        "Bán kháng sinh liều cao dùng ngay 5 ngày; ban vẫn còn thì đổi sang loại khác mạnh hơn",
+        "Bảo khách không cần theo dõi gì; nái chửa nổi ban là bình thường, sốt cũng không sao"
       ],
       "dap_an": [
-        3
+        1
       ]
     }
   ],

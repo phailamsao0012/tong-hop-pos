@@ -245,14 +245,15 @@
       "cho_duyet": false,
       "giai_thich": "Bột, túi 1 kg.",
       "lua_chon": [
-        "Bột, túi 1 kg.",
-        "Dung dịch, chai 1 lít",
         "Viên nén",
-        "Thuốc tiêm"
+        "Bột, túi 1 kg",
+        "Thuốc tiêm",
+        "Dung dịch, chai 1 lít"
       ],
       "dap_an": [
-        0
-      ]
+        1
+      ],
+      "de_rieng": "DETOX POWER là sản phẩm dạng nào?"
     },
     {
       "kieu": "tinh-huong",
@@ -261,14 +262,15 @@
       "cho_duyet": false,
       "giai_thich": "1 kg cho 1,5 tấn.",
       "lua_chon": [
-        "1 kg cho 150 kg",
-        "1 kg cho 1,5 tấn.",
+        "1 kg cho 1,5 tấn",
         "1 kg cho 15 tấn",
-        "1 g cho 1 tấn"
+        "1 g cho 1 tấn",
+        "1 kg cho 150 kg"
       ],
       "dap_an": [
-        1
-      ]
+        0
+      ],
+      "de_rieng": "Liều trộn thức ăn của DETOX POWER?"
     },
     {
       "kieu": "dung-sai",
@@ -278,7 +280,8 @@
       "dap_an": [
         1
       ],
-      "giai_thich": "Sai."
+      "giai_thich": "Sai.",
+      "de_rieng": "Dùng DETOX POWER phải ngưng trước khi giết mổ."
     },
     {
       "kieu": "tinh-huong",
@@ -287,14 +290,15 @@
       "cho_duyet": false,
       "giai_thich": "Hằng ngày.",
       "lua_chon": [
+        "Chờ hết kháng sinh 1 tháng mới dùng",
         "Chỉ dùng 1 lần duy nhất",
         "Ngừng hẳn",
-        "Hằng ngày.",
-        "Chờ hết kháng sinh 1 tháng mới dùng"
+        "Hằng ngày"
       ],
       "dap_an": [
-        2
-      ]
+        3
+      ],
+      "de_rieng": "Vật nuôi đang điều trị kháng sinh dài ngày thì dùng DETOX POWER thế nào?"
     },
     {
       "kieu": "ghep-cap",

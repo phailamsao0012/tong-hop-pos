@@ -348,10 +348,10 @@
       "cho_duyet": false,
       "giai_thich": "Gentamicin và Doxycycline.",
       "lua_chon": [
-        "Doxycycline và Florfenicol",
         "Doxycycline và Tylosin",
+        "Doxycycline và Florfenicol",
         "Sulfadimethoxine và Trimethoprim",
-        "Gentamicin và Doxycycline."
+        "Gentamicin và Doxycycline"
       ],
       "dap_an": [
         3
@@ -364,14 +364,16 @@
       "cho_duyet": false,
       "giai_thich": "120 g.",
       "lua_chon": [
-        "120 g.",
-        "12 g",
         "60 g",
-        "240 g"
+        "240 g",
+        "120 g",
+        "12 g"
       ],
       "dap_an": [
-        0
-      ]
+        2
+      ],
+      "de_rieng": "30 heo × 40 kg, dùng GENTADOX theo nhãn. Mỗi ngày cần bao nhiêu?",
+      "nhom_cau": "gentadox-30-heo"
     },
     {
       "kieu": "tinh-huong",
@@ -380,14 +382,15 @@
       "cho_duyet": false,
       "giai_thich": "14 ngày.",
       "lua_chon": [
-        "Không cần ngưng",
-        "14 ngày.",
+        "21 ngày",
+        "14 ngày",
         "7 ngày",
-        "21 ngày"
+        "Không cần ngưng"
       ],
       "dap_an": [
         1
-      ]
+      ],
+      "de_rieng": "Dùng GENTADOX cho lợn, theo nhãn phải ngưng thuốc bao lâu trước khi giết mổ?"
     },
     {
       "kieu": "tinh-huong",
@@ -396,13 +399,13 @@
       "cho_duyet": false,
       "giai_thich": "Nhãn ghi ngưng 14 ngày, không kịp; chuyển bác sĩ tư vấn phương án khác.",
       "lua_chon": [
-        "Dùng được, ngưng 3 ngày là đủ",
-        "Dùng nửa liều thì không cần ngưng",
-        "Nhãn ghi ngưng 14 ngày, không kịp; chuyển bác sĩ tư vấn phương án khác.",
-        "Cứ dùng, bán trước rồi tính"
+        "Nhãn ghi ngưng 14 ngày, không kịp; chuyển bác sĩ tư vấn phương án khác",
+        "Dùng được bình thường; ngưng thuốc 3 ngày trước khi bán là đủ an toàn",
+        "Cứ dùng đủ liều rồi bán đúng ngày; thuốc bột không để lại tồn dư đâu",
+        "Dùng nửa liều nhãn; liều thấp thì không cần ngưng thuốc trước khi bán"
       ],
       "dap_an": [
-        2
+        0
       ]
     },
     {
@@ -413,7 +416,8 @@
       "dap_an": [
         1
       ],
-      "giai_thich": "Sai."
+      "giai_thich": "Sai.",
+      "de_rieng": "GENTADOX dùng được cho vật nuôi đang suy gan, thận."
     }
   ],
   "trinh_bay": 3

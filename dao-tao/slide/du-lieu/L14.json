@@ -186,7 +186,7 @@
       "anh": [
         {
           "tep": "L14-10.jpg",
-          "dau_hieu": "Tổn thương ở lợn",
+          "dau_hieu": "Mụn vỡ, loét đỏ ở chân và quanh móng heo",
           "nguon": "Commons không ghi tên tác giả · https://commons.wikimedia.org/wiki/File:Foot_and_mouth_disease_in_swine.jpg",
           "giay_phep": "Public domain",
           "duyet": false,
@@ -194,7 +194,7 @@
         },
         {
           "tep": "L14-11.jpg",
-          "dau_hieu": "Hình sách: mụn nước ở mõm, móng (25-1 đến 25-5)",
+          "dau_hieu": "Mụn nước vỡ ở bờ móng (hình trong sách thú y)",
           "nguon": "J. A. House and C. A. House · https://commons.wikimedia.org/wiki/File:Diseases_of_Swine_25-1.png",
           "giay_phep": "Public domain",
           "duyet": false,
@@ -243,7 +243,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Sản phẩm công ty liên quan",
           "dong": [
-            "Không sản phẩm nào vai trò T."
+            "Không sản phẩm nào chữa được bệnh này."
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -338,14 +338,15 @@
       "cho_duyet": false,
       "giai_thich": "Foot-and-Mouth Disease (FMD).",
       "lua_chon": [
+        "Classical Swine Fever (CSF)",
         "Swine erysipelas",
-        "African Swine Fever (ASF)",
-        "Foot-and-Mouth Disease (FMD).",
-        "Classical Swine Fever (CSF)"
+        "Foot-and-Mouth Disease (FMD)",
+        "African Swine Fever (ASF)"
       ],
       "dap_an": [
         2
-      ]
+      ],
+      "de_rieng": "Tên quốc tế của bệnh lở mồm long móng?"
     },
     {
       "kieu": "tinh-huong",
@@ -354,14 +355,15 @@
       "cho_duyet": false,
       "giai_thich": "Mõm, lưỡi, kẽ móng, vành móng, núm vú.",
       "lua_chon": [
-        "Mông, đùi sau",
-        "Phổi, màng phổi",
-        "Hạch bẹn",
-        "Mõm, lưỡi, kẽ móng, vành móng, núm vú."
+        "Mông, đùi sau, dọc hai bên sống lưng",
+        "Phổi, màng phổi, xoang ngực, tim",
+        "Hạch bẹn, hạch cổ, mí mắt, gốc tai",
+        "Mõm, lưỡi, kẽ móng, vành móng, núm vú"
       ],
       "dap_an": [
         3
-      ]
+      ],
+      "de_rieng": "Mụn nước của bệnh lở mồm long móng thường nằm ở đâu?"
     },
     {
       "kieu": "tinh-huong",
@@ -370,10 +372,10 @@
       "cho_duyet": true,
       "giai_thich": "Xanh methylen hoặc thuốc đỏ.",
       "lua_chon": [
-        "Xanh methylen hoặc thuốc đỏ.",
-        "Dầu ăn",
+        "Xanh methylen hoặc thuốc đỏ",
+        "Vôi bột",
         "Thuốc trừ sâu pha loãng",
-        "Vôi bột"
+        "Dầu ăn"
       ],
       "dap_an": [
         0
@@ -387,7 +389,8 @@
       "dap_an": [
         1
       ],
-      "giai_thich": "Sai, trâu bò dê cừu đều mắc."
+      "giai_thich": "Sai, trâu bò dê cừu đều mắc.",
+      "de_rieng": "Bệnh lở mồm long móng chỉ lây giữa lợn với lợn."
     },
     {
       "kieu": "tinh-huong",
@@ -396,13 +399,13 @@
       "cho_duyet": false,
       "giai_thich": "BENCID 100 (sát trùng).",
       "lua_chon": [
-        "GENTADOX",
-        "BENCID 100 (sát trùng).",
-        "NUTRIMAX",
-        "ALLZYME"
+        "ALLZYME (men tiêu hoá)",
+        "NUTRIMAX (dinh dưỡng)",
+        "BENCID 100 (sát trùng)",
+        "GENTADOX (kháng sinh)"
       ],
       "dap_an": [
-        1
+        2
       ]
     },
     {
@@ -429,13 +432,13 @@
       "cho_duyet": false,
       "giai_thich": "Chuyển bác sĩ thú y, nhắc cách ly, sát trùng, báo thú y địa phương.",
       "lua_chon": [
-        "Bán kháng sinh trộn cám rồi thôi",
-        "Khuyên bán chạy 3 con bệnh",
-        "Chuyển bác sĩ thú y, nhắc cách ly, sát trùng, báo thú y địa phương.",
-        "Bảo khách chờ tự khỏi, không cần báo ai"
+        "Khuyên bán chạy 3 con bệnh, đàn còn lại nuôi như bình thường",
+        "Chuyển bác sĩ thú y, nhắc cách ly, sát trùng, báo thú y địa phương",
+        "Bán kháng sinh trộn cám cho cả đàn, dặn 5 ngày sau gọi lại",
+        "Bảo khách rửa móng bằng nước muối rồi chờ, không cần báo ai"
       ],
       "dap_an": [
-        2
+        1
       ]
     }
   ],

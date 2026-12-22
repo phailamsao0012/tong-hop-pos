@@ -248,7 +248,7 @@
         },
         {
           "tep": "L10-2.jpg",
-          "dau_hieu": "Porcine reproductive and respiratory syndrome virus (PRRSV)",
+          "dau_hieu": "Heo con chết, ảnh ca bệnh tai xanh (PRRS)",
           "nguon": "Yaraazz · https://commons.wikimedia.org/wiki/File:Cerdo_con_PRRS.jpg",
           "giay_phep": "CC BY-SA 4.0",
           "duyet": false,
@@ -424,13 +424,13 @@
       "cho_duyet": false,
       "giai_thich": "Porcine Reproductive and Respiratory Syndrome.",
       "lua_chon": [
-        "Pig Rapid Respiratory Sickness",
+        "Porcine Reproductive and Respiratory Syndrome",
         "Porcine Red Rash Syndrome",
-        "Porcine Reproductive and Respiratory Syndrome.",
-        "Postweaning Respiratory and Rash Syndrome"
+        "Postweaning Respiratory and Rash Syndrome",
+        "Pig Rapid Respiratory Sickness"
       ],
       "dap_an": [
-        2
+        0
       ]
     },
     {
@@ -450,14 +450,15 @@
       "cho_duyet": false,
       "giai_thich": "Sảy thai giai đoạn cuối, đẻ non, thai chết, mất sữa.",
       "lua_chon": [
-        "Mí mắt sưng húp, kêu khàn",
-        "Khớp sưng nóng, què",
-        "Mụn nước ở núm vú",
-        "Sảy thai giai đoạn cuối, đẻ non, thai chết, mất sữa."
+        "Mụn nước ở núm vú, không cho con bú, chảy dãi",
+        "Khớp sưng nóng, què chân, lười đứng dậy ăn",
+        "Mí mắt sưng húp, kêu khàn, đi loạng choạng",
+        "Sảy thai giai đoạn cuối, đẻ non, thai chết, mất sữa"
       ],
       "dap_an": [
         3
-      ]
+      ],
+      "de_rieng": "Biểu hiện của bệnh tai xanh (PRRS) trên nái?"
     },
     {
       "kieu": "tinh-huong",
@@ -466,13 +467,13 @@
       "cho_duyet": true,
       "giai_thich": "Từ 6 tuần tuổi trở lên.",
       "lua_chon": [
-        "Từ 6 tuần tuổi trở lên.",
         "Ngay ngày đầu mới sinh",
-        "Từ 6 tháng tuổi",
-        "Chỉ tiêm cho nái"
+        "Chỉ tiêm cho nái",
+        "Từ 6 tuần tuổi trở lên",
+        "Từ 6 tháng tuổi"
       ],
       "dap_an": [
-        0
+        2
       ]
     },
     {
@@ -482,14 +483,15 @@
       "cho_duyet": false,
       "giai_thich": "GLUCAN IMMUNO, GLUCO K C, BỔ ĐẬM ĐẶC.",
       "lua_chon": [
-        "GENTADOX, FLODOXY, DOXY TYLO",
-        "GLUCAN IMMUNO, GLUCO K C, BỔ ĐẬM ĐẶC.",
         "BENCID 100, GOOD KILL, SUPER BIO-100",
+        "GLUCAN IMMUNO, GLUCO K C, BỔ ĐẬM ĐẶC",
+        "GENTADOX, FLODOXY, DOXY TYLO",
         "MONOCOX, OXYTETRA 50, GENTADOX MAX"
       ],
       "dap_an": [
         1
-      ]
+      ],
+      "de_rieng": "Lợn bị tai xanh: nhóm sản phẩm nào hỗ trợ đề kháng, hồi phục?"
     },
     {
       "kieu": "tinh-huong",
@@ -498,13 +500,13 @@
       "cho_duyet": false,
       "giai_thich": "Không có thuốc chữa virus; kháng sinh chỉ chống bội nhiễm theo chỉ định bác sĩ; cần sát trùng, nâng đề kháng, tiêm phòng đàn chưa bệnh.",
       "lua_chon": [
-        "Có, uống 5 ngày là khỏi",
-        "Có, nhưng phải gấp đôi liều",
-        "Không có thuốc chữa virus; kháng sinh chỉ chống bội nhiễm theo chỉ định bác sĩ; cần sát trùng, nâng đề kháng, tiêm phòng đàn chưa bệnh.",
-        "Không, phải dùng FLODOXY mới khỏi"
+        "Gentadox thì không, nhưng đổi sang FLODOXY sẽ diệt được virus; uống 5 ngày là khỏi, đàn chưa bệnh không cần tiêm phòng",
+        "Khỏi được nhưng phải dùng gấp đôi liều nhãn; uống đủ 7 ngày cho cả đàn, con nào chưa đỡ thì uống tiếp thêm một đợt nữa",
+        "Khỏi được; uống liền 5 ngày là hết virus, sau đó chỉ cần bồi bổ thêm, không cần sát trùng hay tiêm phòng cho đàn còn lại nữa",
+        "Không có thuốc chữa virus; kháng sinh chỉ chống bội nhiễm theo chỉ định bác sĩ; cần sát trùng, nâng đề kháng, tiêm phòng đàn chưa bệnh"
       ],
       "dap_an": [
-        2
+        3
       ]
     },
     {

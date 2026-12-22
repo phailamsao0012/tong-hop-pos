@@ -190,7 +190,29 @@
       "nguon": [
         "[Kiến thức chung]"
       ],
-      "cho_duyet": true
+      "cho_duyet": true,
+      "anh": [
+        {
+          "tep": "L02-1.jpg",
+          "dau_hieu": "Heo con theo mẹ bị tiêu chảy E. coli: lông quanh hậu môn ướt bết, hậu môn đỏ rát",
+          "nguon": "Luppi và cộng sự, 2023 · https://pmc.ncbi.nlm.nih.gov/articles/PMC9913336/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": false
+        },
+        {
+          "tep": "L02-2.jpg",
+          "dau_hieu": "Phân lỏng như nước của heo sau cai sữa bị tiêu chảy E. coli (E. coli F4)",
+          "nguon": "Luppi, 2017 · https://pmc.ncbi.nlm.nih.gov/articles/PMC5547460/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": false
+        }
+      ],
+      "anh_goc": [
+        6,
+        6
+      ]
     },
     {
       "kieu": "cac-phan",
@@ -215,7 +237,29 @@
         "[Kiến thức chung]"
       ],
       "cho_duyet": true,
-      "anh_trieu_chung": true
+      "anh_trieu_chung": true,
+      "anh": [
+        {
+          "tep": "L02-3.jpg",
+          "dau_hieu": "Heo con theo mẹ bị E. coli: ruột non căng phồng, đầy hơi, sung huyết",
+          "nguon": "Luppi và cộng sự, 2023 · https://pmc.ncbi.nlm.nih.gov/articles/PMC9913336/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        },
+        {
+          "tep": "L02-4.jpg",
+          "dau_hieu": "Heo 45 ngày tuổi bị E. coli (F4): ruột giãn, sung huyết đỏ sẫm",
+          "nguon": "Luppi và cộng sự, 2023 · https://pmc.ncbi.nlm.nih.gov/articles/PMC9913336/",
+          "giay_phep": "CC BY 4.0",
+          "duyet": false,
+          "benh_tich": true
+        }
+      ],
+      "anh_goc": [
+        8,
+        8
+      ]
     },
     {
       "kieu": "so-sanh",
@@ -525,13 +569,13 @@
       "cho_duyet": false,
       "giai_thich": "đổi sữa sang cám, xa mẹ, đề kháng yếu.",
       "lua_chon": [
-        "Ngay trước xuất chuồng.",
-        "Sau tách mẹ.",
-        "Khi 60 kg.",
-        "Khi phối giống."
+        "Sau tách mẹ",
+        "Ngay trước xuất chuồng",
+        "Khi 60 kg",
+        "Khi phối giống"
       ],
       "dap_an": [
-        1
+        0
       ]
     },
     {
@@ -542,12 +586,12 @@
       "giai_thich": "Còn bú không, phân gì, thời tiết, có đổi cám hoặc tách đàn và có tập ăn trước không.",
       "lua_chon": [
         "Giá bán heo, số nái, loại vắc xin, tên trại",
-        "Còn bú không, phân gì, thời tiết, có đổi cám hoặc tách đàn và có tập ăn trước không.",
-        "Đã tiêm sắt chưa, nái đẻ lứa mấy, chuồng mấy ô, cám hãng nào",
-        "Heo giống gì, mua ở đâu, bao giờ bán, nuôi mấy lứa"
+        "Heo giống gì, mua ở đâu, bao giờ bán, nuôi mấy lứa",
+        "Còn bú không, phân gì, thời tiết, có đổi cám hoặc tách đàn và có tập ăn trước không",
+        "Đã tiêm sắt chưa, nái đẻ lứa mấy, chuồng mấy ô, cám hãng nào"
       ],
       "dap_an": [
-        1
+        2
       ]
     },
     {
@@ -558,14 +602,15 @@
       "dap_an": [
         1
       ],
-      "giai_thich": "Sai. Phải dùng dứt điểm, thêm men tiêu hoá cho ruột ổn định."
+      "giai_thich": "Sai. Phải dùng dứt điểm, thêm men tiêu hoá cho ruột ổn định.",
+      "de_rieng": "Heo tiêu chảy vừa cầm phân là ngưng thuốc được."
     },
     {
       "kieu": "tinh-huong",
-      "de": "Sản phẩm vai trò hỗ trợ (H) trong bài?",
+      "de": "Sản phẩm vai trò hỗ trợ trong bài?",
       "slide_lien_quan": 11,
       "cho_duyet": false,
-      "giai_thich": "ALLZYME, GLUCO K C, Bio-Nano Growth; GENTADOX là T.",
+      "giai_thich": "ALLZYME, GLUCO K C, Bio-Nano Growth; GENTADOX là thuốc điều trị chính.",
       "lua_chon": [
         "GENTADOX, FLODOXY, MONOCOX",
         "BENCID 100, SUPER BIO-100, GOOD KILL",
@@ -574,7 +619,8 @@
       ],
       "dap_an": [
         2
-      ]
+      ],
+      "de_rieng": "Heo con tiêu chảy do E. coli: nhóm sản phẩm nào giữ vai trò hỗ trợ?"
     },
     {
       "kieu": "ghep-cap",
@@ -605,9 +651,9 @@
       "giai_thich": "20 g.",
       "lua_chon": [
         "2 g",
-        "100 g",
         "200 g",
-        "20 g."
+        "100 g",
+        "20 g"
       ],
       "dap_an": [
         3
@@ -619,14 +665,15 @@
       "slide_lien_quan": 12,
       "cho_duyet": false,
       "lua_chon": [
-        "Một con phân hơi nhão sau đổi cám.",
-        "Cả trại mọi lứa tuổi tiêu chảy kèm nôn.",
-        "Khách hỏi cách pha men.",
-        "Khách hỏi quy cách đóng gói."
+        "Khách hỏi quy cách đóng gói",
+        "Cả trại mọi lứa tuổi tiêu chảy kèm nôn",
+        "Một con phân hơi nhão sau đổi cám",
+        "Khách hỏi cách pha men"
       ],
       "dap_an": [
         1
-      ]
+      ],
+      "de_rieng": "Heo tiêu chảy, trường hợp nào phải chuyển bác sĩ thú y?"
     }
   ],
   "trinh_bay": 3

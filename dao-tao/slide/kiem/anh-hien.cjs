@@ -8,7 +8,7 @@ const folder = path.join(__dirname, '..', 'du-lieu');
 const catalog = JSON.parse(fs.readFileSync(path.join(folder, 'danh-muc.json'), 'utf8'));
 
 async function main() {
-  const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' });
+  const browser = await chromium.launch(process.env.CHROME_CHANNEL === '' ? {} : { channel: process.env.CHROME_CHANNEL || 'chrome' });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     await phienWeb(page.context(), base);
@@ -26,6 +26,7 @@ async function main() {
         for (const [position, asset] of item.anh.entries()) {
           const image = images.nth(position);
           assert.equal(await image.getAttribute('data-anh-tep'), asset.tep);
+          if (item.anh.length > 1) await page.locator('.case-photo-thumb').nth(position).click();
           await image.scrollIntoViewIfNeeded();
           await image.evaluate(el => el.decode());
           assert.ok(await image.isVisible(), asset.tep);
@@ -36,8 +37,8 @@ async function main() {
         }
       }
     }
-    assert.equal(count, 32, 'Số ảnh đã được duyệt phạm vi');
-    console.log('PASS 32/32 thẻ ảnh hiện và nạp được trên đúng slide');
+    assert.equal(count, 65, 'Số ảnh đã được duyệt phạm vi');
+    console.log('PASS 65/65 thẻ ảnh hiện và nạp được trên đúng slide');
   } finally {
     await browser.close();
   }

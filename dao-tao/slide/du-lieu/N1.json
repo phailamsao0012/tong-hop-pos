@@ -214,8 +214,8 @@
       "slide_lien_quan": 3,
       "giai_thich": "Gấp đôi.",
       "lua_chon": [
-        "Gấp đôi.",
-        "Đều."
+        "Gấp đôi",
+        "Đều"
       ],
       "dap_an": [
         0
@@ -269,7 +269,7 @@
       "slide_lien_quan": 9,
       "giai_thich": "Hỏi lần lượt ăn, uống, phân, thở, da lông, và bao nhiêu con bị.",
       "lua_chon": [
-        "Hỏi lần lượt ăn, uống, phân, thở, da lông, và bao nhiêu con bị.",
+        "Hỏi lần lượt ăn, uống, phân, thở, da lông, và bao nhiêu con bị",
         "Nó bị bệnh gì?"
       ],
       "dap_an": [
@@ -291,10 +291,10 @@
       "kieu": "tinh-huong",
       "de": "Dấu hiệu gà có vấn đề về thở?",
       "lua_chon": [
-        "Há mỏ.",
-        "Khẹc.",
-        "Rướn cổ ngáp.",
-        "Mỏ khép, không tiếng."
+        "Há mỏ",
+        "Khẹc",
+        "Rướn cổ ngáp",
+        "Mỏ khép, không tiếng"
       ],
       "dap_an": [
         0,

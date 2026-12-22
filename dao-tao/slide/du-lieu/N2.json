@@ -206,14 +206,15 @@
       "cho_duyet": false,
       "giai_thich": "Vi khuẩn, virus, ký sinh trùng, độc tố nấm mốc.",
       "lua_chon": [
-        "Vi khuẩn, virus, ký sinh trùng, độc tố nấm mốc.",
+        "Vi khuẩn, virus, ký sinh trùng, độc tố nấm mốc",
         "Đều là vi khuẩn",
-        "Virus, vi khuẩn, nấm mốc, ký sinh trùng",
-        "Ký sinh trùng, vi khuẩn, virus, độc tố nấm mốc"
+        "Ký sinh trùng, vi khuẩn, virus, độc tố nấm mốc",
+        "Virus, vi khuẩn, nấm mốc, ký sinh trùng"
       ],
       "dap_an": [
         0
-      ]
+      ],
+      "de_rieng": "E. coli, Newcastle, cầu trùng, aflatoxin lần lượt thuộc nhóm nào?"
     },
     {
       "kieu": "tinh-huong",
@@ -222,13 +223,13 @@
       "cho_duyet": false,
       "giai_thich": "Vắc xin, sát trùng, nâng đề kháng.",
       "lua_chon": [
-        "Kháng sinh liều cao",
-        "Vắc xin, sát trùng, nâng đề kháng.",
-        "Men tiêu hoá",
-        "Thuốc giải độc gan"
+        "Men tiêu hoá, trộn cám hằng ngày",
+        "Kháng sinh liều cao, dùng định kỳ",
+        "Vắc xin, sát trùng, nâng đề kháng",
+        "Giải độc gan, uống theo từng đợt"
       ],
       "dap_an": [
-        1
+        2
       ]
     },
     {
@@ -238,14 +239,16 @@
       "cho_duyet": false,
       "giai_thich": "Bệnh đã ủ từ trước, đề kháng đang yếu, cần duy trì đủ liệu trình.",
       "lua_chon": [
-        "Thuốc hợp với đàn khác, anh chị đổi thuốc đi",
         "Anh chị tăng gấp đôi liều là đỡ ngay",
-        "Bệnh đã ủ từ trước, đề kháng đang yếu, cần duy trì đủ liệu trình.",
-        "Chắc anh chị pha sai, bên em không chịu trách nhiệm"
+        "Thuốc hợp với đàn khác, anh chị đổi thuốc đi",
+        "Chắc anh chị pha sai, bên em không chịu trách nhiệm",
+        "Bệnh đã ủ từ trước, đề kháng đang yếu, cần duy trì đủ liệu trình"
       ],
       "dap_an": [
-        2
-      ]
+        3
+      ],
+      "de_rieng": "Khách: \"uống 2 bữa chưa thấy đỡ, thuốc dỏm à?\" Trả lời thế nào cho đúng?",
+      "nhom_cau": "uong-2-bua"
     },
     {
       "kieu": "tinh-huong",
@@ -254,13 +257,13 @@
       "cho_duyet": false,
       "giai_thich": "Vì vi khuẩn còn sót sẽ lờn thuốc và bệnh quay lại.",
       "lua_chon": [
-        "Vì thuốc còn thừa thì phí",
-        "Vì dừng sớm làm con vật chậm lớn",
-        "Vì nhãn bắt dùng hết cả hộp",
-        "Vì vi khuẩn còn sót sẽ lờn thuốc và bệnh quay lại."
+        "Vì vi khuẩn còn sót sẽ lờn thuốc và bệnh quay lại",
+        "Vì dừng sớm con vật sẽ biếng ăn và chậm lớn hẳn",
+        "Vì thuốc còn thừa để lâu sẽ hỏng, bỏ đi thì phí",
+        "Vì nhãn bắt buộc phải dùng hết cả hộp mới được dừng"
       ],
       "dap_an": [
-        3
+        0
       ]
     }
   ],
