@@ -1,6 +1,6 @@
 # Gộp ảnh Zalo: kết quả 22/12
 
-Nhánh `claude/gop-anh-zalo`, từ bản đang chạy `70eb8bcf`. Bot Zalo **vẫn tắt**, bật lại khi anh Vũ bảo. Ảnh dưới đây dùng số ảo.
+Đã lên posmegatech.com lúc 10h33 22/12: `5ec2a0ad` (nhánh `claude/gop-anh-zalo`), thay bản `70eb8bcf`. Bot Zalo **vẫn tắt**, bật lại khi anh Vũ bảo. Ảnh dưới đây dùng số ảo.
 
 ## Trước / sau
 
@@ -19,11 +19,25 @@ Nhánh `claude/gop-anh-zalo`, từ bản đang chạy `70eb8bcf`. Bot Zalo **v�
 | Zalo báo hết hạn mức | Thử gửi lại liên tục (17/12: 91 lần) | Dừng hẳn, đầu tháng sau tự gửi lại |
 | Ô số ở ảnh Vận đơn | Nhãn "(tháng)" xuống dòng, đè lên con số | Nhãn nằm 1 dòng |
 
+Ô mới ở Giao việc › Danh bạ Zalo:
+
+![Ô Tin Zalo tháng này](https://raw.githubusercontent.com/phailamsao0012/tong-hop-pos/claude/project-thread-lu0258/docs/plans/2026-12-17-gop-anh-zalo/anh/2212-o-tin-zalo.jpg)
+
 Số liệu, cách tính, người nhận và giờ gửi giữ nguyên. Không có migration.
 
 ## Lỗi tự tìm ra và đã sửa
 
-Cách vẽ ban đầu dựng cả ảnh dài trong một lần, ảnh của sếp mất hơn 50 giây, trong lúc đó web đứng. Đã đổi sang vẽ từng phần rồi ghép điểm ảnh: còn khoảng 5 giây, bằng thời gian vẽ các ảnh rời trước đây. Phần nào nhiều người cùng nhận thì chỉ vẽ một lần.
+Cách vẽ ban đầu dựng cả ảnh dài trong một lần, ảnh của sếp mất hơn 50 giây, trong lúc đó web đứng. Đã đổi sang vẽ từng phần rồi ghép điểm ảnh: còn 3,6 giây trên bản dựng thật, bằng thời gian vẽ các ảnh rời trước đây. Phần nào nhiều người cùng nhận thì chỉ vẽ một lần.
+
+## Đã kiểm
+
+| Phép kiểm | Kết quả |
+| --- | --- |
+| Bộ test của web tổng, 298 tệp | Đạt. Một ca đo giờ hỏng lúc máy chạy quá tải, chạy lại riêng thì đạt |
+| Một người nhận 5 trang sếp + 2 team cùng mốc | Đúng 1 lần gửi, đủ 7 phần |
+| Hết hạn mức | Không gọi Zalo nữa, sang tháng tự gửi lại |
+| Bản dựng thật chạy trên cloud, số ảo | Ảnh ra đủ phần, tải lần hai 0,005 giây |
+| Sau khi lên web thật | Trang đăng nhập 200, 5 phút đầu không lỗi mới, không gửi tin nào |
 
 ## Còn phải thử khi có hạn mức mới (từ 1/1)
 
