@@ -82,6 +82,24 @@ void test('HTTP 200 kèm success=false hoặc trả lời lạ thì không ẩn;
   }
 });
 
+void test('đơn chưa rõ được ghi lại mã, ngày, lý do để người xem; đêm sau của POS đó làm lại danh sách', async (t) => {
+  const d = '2026-12-21T03:00:00';
+  let body: object = { success: false, message: 'x'.repeat(300) };
+  const f = setup(t, [order(1, d)], () => Response.json(body));
+  await f.seed([order(1, d), order(2, d)]);
+  let state = await loadDoiChieu(f.db);
+  state.unclear = [{ id: 'oxytetra:9', pos: 'oxytetra', day: '2026-12-01', status: 0, why: 'cũ' }];
+  await f.run(state);
+  await saveDoiChieu(f.db, state);
+  state = await loadDoiChieu(f.db);
+  assert.deepEqual(state.unclear.map((u) => [u.id, u.day, u.status]), [['oxytetra:9', '2026-12-01', 0], [`${POS_ID}:2`, '2026-12-21', 0]]);
+  assert.match(state.unclear[1].why, /^200 success=false x+$/);
+  assert.equal(state.unclear[1].why.length, 120);
+  body = { success: true, data: null };
+  await f.run(state, new Date(now.getTime() + 86400000));
+  assert.deepEqual(state.unclear.map((u) => u.id), ['oxytetra:9']);
+});
+
 void test('đơn sàn đổi mã: bản cũ chỉ bị ẩn khi mã mới đã có trong danh sách', async (t) => {
   const d = '2026-12-21T03:00:00';
   const ask: Ask = (id) => Response.json({ success: true, data: order(id === 'C100.10' ? 8 : 9, d) });

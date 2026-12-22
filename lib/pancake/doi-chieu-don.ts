@@ -19,11 +19,14 @@ const MAX_FAILS = 3;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 100;
 const HIDDEN_KEEP = 3000;
+const UNCLEAR_KEEP = 500;
 
 /** night: mốc mở đêm đang làm; next: ngày tạo đơn (VN) sẽ đọc tiếp; hid: số đơn thôi đếm đêm nay. */
 export type DoiChieuCursor = { night: number; next: string; done?: boolean; fails?: number; hid?: number };
 export type HiddenOrder = { id: string; status: number | null; at: string };
-export type DoiChieuState = { cursors: Record<string, DoiChieuCursor>; hidden: HiddenOrder[]; saved: string };
+/** Đơn web còn đếm mà hỏi thẳng Pancake không ra câu trả lời rõ. Chỉ ghi lại để người xem, không đụng tới đơn. `why`: Pancake trả gì. */
+export type UnclearOrder = { id: string; pos: string; day: string; status: number | null; why: string };
+export type DoiChieuState = { cursors: Record<string, DoiChieuCursor>; hidden: HiddenOrder[]; unclear: UnclearOrder[]; saved: string };
 /** Phần ghi đơn nằm ở lib/pancake/sync.ts (cùng đường ghi với đồng bộ thường), truyền vào để hai file không gọi vòng. */
 export type DoiChieuIo = {
   save: (orders: SourceOrder[]) => Promise<{ changed: number; writes: number }>;
@@ -31,13 +34,13 @@ export type DoiChieuIo = {
 };
 export type DoiChieuResult = { writes: number; days: number; calls: number; fixed: number; hidden: number; unclear: number; done: boolean };
 
-const json = (s: Pick<DoiChieuState, 'cursors' | 'hidden'>) => JSON.stringify({ cursors: s.cursors, hidden: s.hidden });
+const json = (s: Pick<DoiChieuState, 'cursors' | 'hidden' | 'unclear'>) => JSON.stringify({ cursors: s.cursors, hidden: s.hidden, unclear: s.unclear });
 
 export async function loadDoiChieu(db: D1Database): Promise<DoiChieuState> {
   const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(DOI_CHIEU_KEY).first<{ value: string }>();
   // Sổ hỏng thì báo lỗi, không ghi đè: mất sổ là mất đường đặt lại.
   const v = (row ? JSON.parse(row.value) : {}) as Partial<DoiChieuState>;
-  const data = { cursors: v.cursors ?? {}, hidden: Array.isArray(v.hidden) ? v.hidden : [] };
+  const data = { cursors: v.cursors ?? {}, hidden: Array.isArray(v.hidden) ? v.hidden : [], unclear: Array.isArray(v.unclear) ? v.unclear : [] };
   return { ...data, saved: json(data) };
 }
 
@@ -77,21 +80,20 @@ async function readDay(shopId: string, apiKey: string, day: string) {
   return { orders, calls, complete: complete && total === orders.size };
 }
 
-/** Hỏi thẳng Pancake một đơn: 'gone' = không còn; SourceOrder = còn; null = không rõ (lỗi khác), không được đụng tới đơn. */
-async function askOrder(shopId: string, apiKey: string, orderId: string, listed: ReadonlySet<string>): Promise<'gone' | SourceOrder | null> {
+/** Hỏi thẳng Pancake một đơn: 'gone' = không còn; SourceOrder = còn; { why } = không rõ, không được đụng tới đơn. */
+async function askOrder(shopId: string, apiKey: string, orderId: string, listed: ReadonlySet<string>): Promise<'gone' | { order: SourceOrder } | { why: string }> {
   try {
-    const r = await pancakeGet<({ success?: boolean; data?: SourceOrder | null } & SourceOrder) | null>(`/shops/${shopId}/orders/${encodeURIComponent(orderId)}`, apiKey, {}, 15000);
+    const r = await pancakeGet<({ success?: boolean; message?: unknown; data?: SourceOrder | null } & SourceOrder) | null>(`/shops/${shopId}/orders/${encodeURIComponent(orderId)}`, apiKey, {}, 15000);
     // Chỉ "thành công mà không có đơn" mới là không còn. HTTP 200 kèm success=false có thể là lỗi quyền hay quá tải: không rõ, không ẩn.
     if (r?.success === true && r.data === null) return 'gone';
     const o = r?.data ?? r;
-    if (r?.success === false || !o || o.id === undefined || o.id === null) { console.warn('doi chieu: chưa rõ, Pancake trả 200 nhưng không có đơn, success =', r?.success); return null; }
-    if (String(o.id) === orderId) return o;
+    if (r?.success === false || !o || o.id === undefined || o.id === null) return { why: `200 success=${String(r?.success)} ${typeof r?.message === 'string' ? r.message : ''}`.trim().slice(0, 120) };
+    if (String(o.id) === orderId) return { order: o };
     // Pancake trả đơn mang mã khác (đơn sàn đổi mã): bản cũ là bản thừa chỉ khi mã mới đã có trong danh sách ngày này.
-    return listed.has(String(o.id)) ? 'gone' : null;
+    return listed.has(String(o.id)) ? 'gone' : { why: 'trả về đơn mang mã khác' };
   } catch (error) {
     if (error instanceof PancakeError && error.status === 404) return 'gone';
-    console.warn(`doi chieu: chưa hỏi được một đơn`, error instanceof Error ? error.message : error);
-    return null;
+    return { why: (error instanceof Error ? error.message : String(error)).slice(0, 120) };
   }
 }
 
@@ -100,6 +102,8 @@ export async function doiChieuDon(db: D1Database, shop: { id: string; shop_id: s
   const out: DoiChieuResult = { writes: 0, days: 0, calls: 0, fixed: 0, hidden: 0, unclear: 0, done: false };
   const cur = doiChieuCursor(state.cursors[shop.id], nightStart, now);
   const oldest = addDays(todayVn(nightStart), -DOI_CHIEU_DAYS);
+  // Đêm mới của POS này: bỏ danh sách "chưa rõ" đêm trước, đêm nay hỏi lại từ đầu.
+  if (state.cursors[shop.id]?.night !== nightStart) state.unclear = state.unclear.filter((u) => u.pos !== shop.id);
   state.cursors[shop.id] = cur;
   while (!cur.done && out.days < DOI_CHIEU_DAYS_PER_RUN && Date.now() < deadline) {
     if (cur.next < oldest) { cur.done = true; break; }
@@ -135,8 +139,12 @@ export async function doiChieuDon(db: D1Database, shop: { id: string; shop_id: s
         const answers = await Promise.all(part.map((r) => askOrder(shop.shop_id!, apiKey, String(r.source_order_id), listed)));
         for (const [n, found] of answers.entries()) {
           if (found === 'gone') gone.push({ id: part[n].id, status: part[n].status_code, at: now.toISOString() });
-          else if (found) alive.push(found);
-          else unclear++;
+          else if ('order' in found) alive.push(found.order);
+          else {
+            unclear++;
+            console.warn(`doi chieu ${shop.id} ngày ${day}: chưa rõ đơn ${part[n].id}: ${found.why}`);
+            state.unclear = [...state.unclear.filter((u) => u.id !== part[n].id), { id: part[n].id, pos: shop.id, day, status: part[n].status_code, why: found.why }].slice(-UNCLEAR_KEEP);
+          }
         }
       }
       out.unclear += unclear;
