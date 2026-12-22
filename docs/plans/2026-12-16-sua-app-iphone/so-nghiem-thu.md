@@ -151,3 +151,10 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 - 8h30 anh Vũ chọn "TestFlight nội bộ hôm nay". 8h40 đã đẩy 1.0.0 (20) lên TestFlight nội bộ. App Store: chưa cho.
 - Thông báo tin nhắn kiểu Zalo cần máy chủ chat bản mới. Bản mới đã thử đạt trên bản sao dữ liệu, chờ đổi trên PC. Đổi xong gửi 1 tin thử chỉ tới anh Vũ rồi ghi tiếp vào đây.
 - Ý cho Build 21: ảnh người gửi trong thông báo, trả lời nhanh từ thông báo.
+- Tiếp 22/12: máy chủ chat sang bản mới lúc 15h38. Đã gửi đúng 1 tin thử tới riêng anh Vũ, 15h47 anh xác nhận thấy trên iPhone. Mục thông báo tin nhắn: Đạt.
+
+### Yêu cầu mới 22/12 (Build 21)
+
+- 15h44 anh Vũ: đổi thanh dưới thành một dải liền, bấm mục nào mục đó nổi lên, tách Sale khỏi CSKH, thêm được Vận đơn và MKT, kiểm lại số app so với web.
+- 16h01 anh chọn: thanh 7 mục (Tổng quan, Sale, CSKH, MKT, Vận đơn, Tin nhắn, Khác) và sửa cả 7 chỗ lệch số (app 3, máy chủ 4).
+- Việc và tiêu chí: [build-21-thanh-duoi.md](build-21-thanh-duoi.md), mã T1–T11, S1–S3. Tổ iOS làm trên `codex/ios-app-lan-9`.
