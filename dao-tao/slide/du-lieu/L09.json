@@ -92,34 +92,30 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "lon",
-          "vung": [
-            {
-              "ma": "ho-hap",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"heo sưng khớp chân và tiêu chảy\"; \"heo 50–60 kg bỏ ăn, nổi ban, đau khớp chân, táo\"; \"khó thở, thở giật bụng, viêm khớp\"."
-            },
-            {
-              "ma": "tieu-hoa",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"heo sưng khớp chân và tiêu chảy\"; \"heo 50–60 kg bỏ ăn, nổi ban, đau khớp chân, táo\"; \"khó thở, thở giật bụng, viêm khớp\"."
-            },
-            {
-              "ma": "chan",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"heo sưng khớp chân và tiêu chảy\"; \"heo 50–60 kg bỏ ăn, nổi ban, đau khớp chân, táo\"; \"khó thở, thở giật bụng, viêm khớp\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"heo sưng khớp chân và tiêu chảy\"; \"heo 50–60 kg bỏ ăn, nổi ban, đau khớp chân, táo\"; \"khó thở, thở giật bụng, viêm khớp\"."
-            }
+          "dong": [
+            [
+              "\"Heo sưng khớp chân và tiêu chảy\"",
+              "Có thể hai bệnh cùng lúc",
+              "Heo mấy tuần tuổi, bao nhiêu con bị, có sốt không?"
+            ],
+            [
+              "\"Heo 50–60 kg bỏ ăn, nổi ban, đau khớp chân, táo\"",
+              "Nổi ban kèm đau khớp ở lứa này: nghĩ tới đóng dấu (L15)",
+              "Ban hình gì, sờ có gờ không? Xin ảnh da"
+            ],
+            [
+              "\"Khó thở, thở giật bụng, viêm khớp\"",
+              "Viêm nhiều nơi cùng lúc, có thể là Glässer",
+              "Sốt bao nhiêu độ, bụng có trướng không?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[dòng 14]",
@@ -132,7 +128,8 @@
         "[dòng 14]",
         "[dòng 15]",
         "[dòng 48]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "dau-hieu-theo-vung",
@@ -286,7 +283,7 @@
           "dong": [
             "Trưa cho uống kháng sinh của công ty, tối cho ăn men tỏi.",
             "Kết hợp thuốc của công ty trộn toàn đàn.",
-            "\"pha thuốc của mình đặc chút\": trái liều nhãn, chờ sếp chốt."
+            "Pha đúng liều nhãn, không pha đặc hơn."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
@@ -366,8 +363,8 @@
           "dong": [
             [
               "GENTADOX, GENTADOX MAX, DOXY TYLO",
-              "T (trộn toàn đàn theo dòng 15, 38)",
-              "nhãn ghi nhiễm trùng do vi khuẩn nhạy cảm, có Mycoplasma, Haemophilus ở GENTADOX MAX; nhãn không ghi riêng viêm khớp, chờ sếp xác nhận"
+              "T (trộn toàn đàn)",
+              "nhãn ghi nhiễm trùng do vi khuẩn nhạy cảm, có Mycoplasma, Haemophilus ở GENTADOX MAX; nhãn không ghi riêng viêm khớp"
             ],
             [
               "CANXI KHOÁNG",
@@ -377,7 +374,7 @@
             [
               "ALLZYME",
               "H",
-              "dòng 38: tối cho ăn men tỏi"
+              "tối cho ăn men tỏi"
             ],
             [
               "BENCID 100",

@@ -292,9 +292,9 @@
         },
         {
           "kieu": "noi-dung",
-          "tieu_de": "Chờ sếp chốt",
+          "tieu_de": "Lưu ý khi tư vấn",
           "dong": [
-            "nhãn không ghi chống chỉ định, không ghi liều theo kg thể trọng cho lợn, gia cầm."
+            "Nhãn không ghi liều theo kg thể trọng cho lợn, gia cầm. Khách hỏi liều theo cân nặng thì chuyển bác sĩ thú y."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,

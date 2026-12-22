@@ -91,24 +91,35 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "lon",
-          "vung": [
-            {
-              "ma": "chan",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"heo co giật, bơi chèo\"; \"đi nghiêng đầu\"; sưng khớp, què; chết đột ngột con đẹp."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"heo co giật, bơi chèo\"; \"đi nghiêng đầu\"; sưng khớp, què; chết đột ngột con đẹp."
-            }
+          "dong": [
+            [
+              "\"Heo co giật, bơi chèo\"",
+              "Viêm màng não. Phải cứu trong vài giờ đầu",
+              "Có sốt không, co giật từ lúc nào?"
+            ],
+            [
+              "\"Đi nghiêng đầu\"",
+              "Tổn thương thần kinh",
+              "Mí mắt có sưng phù không? Có thì nghĩ tới sưng phù đầu (L03)"
+            ],
+            [
+              "Sưng khớp, què",
+              "Vi khuẩn đã vào khớp",
+              "Khớp có nóng, có đau khi chạm vào không?"
+            ],
+            [
+              "Con đẹp chết đột ngột",
+              "Nhiễm trùng máu, cũng gặp ở sưng phù đầu",
+              "Heo mấy tuần tuổi, tai và bụng có tím không?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[Sheet Bệnh, dòng 54]",
@@ -119,7 +130,8 @@
       "nguon": [
         "[Sheet Bệnh, dòng 54]",
         "[dòng 37]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -286,7 +298,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn, có thủ thuật)",
           "dong": [
-            "Hai dòng 37 và 54 lệch nhau về khoảng chờ (10–20 phút so với khoảng 1 giờ) và có thủ thuật cắt tĩnh mạch: chờ sếp chốt, không đưa vào câu hỏi tính điểm."
+            "Có thủ thuật cắt tĩnh mạch và phải chờ đúng khoảng giữa các mũi: chỉ bác sĩ thú y hướng dẫn, nhân viên không đọc lại cho khách làm."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": true,
@@ -328,7 +340,7 @@
             [
               "GLUCO K C",
               "H",
-              "dòng 54: trưa cho uống"
+              "trưa cho uống"
             ],
             [
               "Bio-Nano Growth, BOGARU",
@@ -338,7 +350,7 @@
             [
               "BENCID 100",
               "M",
-              "dòng 54: sáng nào cũng phun sát trùng"
+              "sáng nào cũng phun sát trùng"
             ]
           ],
           "cho_duyet": true,

@@ -93,18 +93,30 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "lon",
-          "vung": [],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"heo nổi ban đỏ toàn thân\"; \"heo nổi, phát ban đỏ\"; \"heo còi cọc, hẹp đẹt, ăn ít, dần chết\"; \"heo nhà bị sai cô\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
+          "dong": [
+            [
+              "\"Heo nổi ban đỏ toàn thân\", \"phát ban đỏ\"",
+              "Có thể là thể viêm da. Phải loại đóng dấu và muỗi đốt",
+              "Ban tròn hay vuông, có sốt không, vừa phun thuốc muỗi không?"
+            ],
+            [
+              "\"Heo còi cọc, hẹp đẹt, ăn ít, dần chết\"",
+              "Thể còi cọc, sức đề kháng giảm",
+              "Mấy con trong ô tụt hẳn so với đàn, mấy tuần tuổi?"
+            ],
+            [
+              "\"Heo nhà bị sai cô\"",
+              "Tiếng khách hay gọi circo",
+              "Ai chẩn đoán, đã xét nghiệm hay tiêm vắc xin circo chưa?"
+            ]
+          ],
           "goc": 5,
           "nguon": [
             "[dòng 6]",
@@ -119,7 +131,8 @@
         "[dòng 30]",
         "[dòng 28]",
         "[dòng 12]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -333,7 +346,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
           "dong": [
-            "Sheet tự lệch, chờ sếp chốt: dòng 12 ghi không có phác đồ trị khỏi, dòng 30 ghi phác đồ tiêm (hiểu là chống kế phát); cần sếp ghi rõ mục đích."
+            "Không có thuốc trị khỏi circo. Phác đồ tiêm chỉ để chống bệnh kế phát."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": true,
@@ -369,12 +382,12 @@
             [
               "Bio-Nano Growth",
               "H",
-              "dòng 28: trộn Growth hằng ngày cho heo còi"
+              "trộn Growth hằng ngày cho heo còi"
             ],
             [
               "Men cao tỏi ALLZYME",
               "H",
-              "dòng 28"
+              "trộn cùng Growth cho heo còi"
             ],
             [
               "BỔ ĐẬM ĐẶC",
@@ -399,7 +412,7 @@
             [
               "GENTADOX",
               "chỉ chống kế phát",
-              "dòng 6, theo bác sĩ"
+              "theo bác sĩ"
             ],
             [
               "BENCID 100",

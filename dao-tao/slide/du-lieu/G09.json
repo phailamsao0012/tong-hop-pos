@@ -90,29 +90,25 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "ga",
-          "vung": [
-            {
-              "ma": "ho-hap",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà bị khô chân, ho, teo lườn, cho uống thuốc bên mình 5 ngày nhưng chưa khỏi\"."
-            },
-            {
-              "ma": "chan",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà bị khô chân, ho, teo lườn, cho uống thuốc bên mình 5 ngày nhưng chưa khỏi\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà bị khô chân, ho, teo lườn, cho uống thuốc bên mình 5 ngày nhưng chưa khỏi\"."
-            }
+          "dong": [
+            [
+              "\"Gà bị khô chân, ho, teo lườn\"",
+              "Thiếu máu kéo dài",
+              "Mào có nhợt không, gà thả vườn hay nuôi nhốt?"
+            ],
+            [
+              "\"Cho uống thuốc bên mình 5 ngày nhưng chưa khỏi\"",
+              "Có thể chưa đúng thuốc hoặc chưa hết côn trùng đốt",
+              "Đã dùng thuốc nào, liều bao nhiêu, quanh chuồng có nhiều muỗi, dĩn không?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[Sheet Bệnh, dòng 10]"
@@ -121,7 +117,8 @@
       ],
       "nguon": [
         "[Sheet Bệnh, dòng 10]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "dau-hieu-theo-vung",
@@ -224,7 +221,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Dễ nhầm với",
           "dong": [
-            "đầu đen (G10, sheet nhắc chung một câu); Newcastle (phân xanh); cầu trùng (mào nhợt); thiếu dinh dưỡng."
+            "Đầu đen (G10); Newcastle (phân xanh); cầu trùng (mào nhợt); thiếu dinh dưỡng."
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -294,7 +291,7 @@
             [
               "(chưa có)",
               "T",
-              "sheet yêu cầu sulfamonomethoxine; công ty chưa có sản phẩm đúng hoạt chất này. MONOCOX là sulfadimethoxine + trimethoprim, nhãn không ghi ký sinh trùng đường máu, chờ sếp chốt có được tư vấn thay hay không"
+              "Bệnh này cần sulfamonomethoxine, công ty chưa có sản phẩm đúng hoạt chất đó. MONOCOX là sulfadimethoxine + trimethoprim, nhãn không ghi ký sinh trùng đường máu, nên không tự tư vấn thay. Chuyển bác sĩ thú y."
             ],
             [
               "BOGARU",
@@ -382,7 +379,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Theo tab Bệnh dòng 10, phải dùng thuốc có thành phần gì?",
+      "de": "Theo hướng dẫn của công ty, phải dùng thuốc có thành phần gì?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
       "giai_thich": "Sunfamono (sulfamonomethoxine).",

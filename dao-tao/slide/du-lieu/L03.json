@@ -94,29 +94,35 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "lon",
-          "vung": [
-            {
-              "ma": "mat",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"heo mắt sưng\"; \"mặt sưng nổi u, lưng xù lông\"; \"heo con đi ngoài, sưng mắt, phù nề\"; con đẹp nhất đàn tự nhiên lăn ra chết."
-            },
-            {
-              "ma": "da",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"heo mắt sưng\"; \"mặt sưng nổi u, lưng xù lông\"; \"heo con đi ngoài, sưng mắt, phù nề\"; con đẹp nhất đàn tự nhiên lăn ra chết."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"heo mắt sưng\"; \"mặt sưng nổi u, lưng xù lông\"; \"heo con đi ngoài, sưng mắt, phù nề\"; con đẹp nhất đàn tự nhiên lăn ra chết."
-            }
+          "dong": [
+            [
+              "\"Heo mắt sưng\"",
+              "Phù mí mắt, dấu hiệu sớm của sưng phù đầu",
+              "Tách mẹ mấy tuần rồi, nặng khoảng bao nhiêu kg?"
+            ],
+            [
+              "\"Mặt sưng nổi u, lưng xù lông\"",
+              "Phù lan ra mặt, trán, gốc tai",
+              "Heo có sốt không, tiếng kêu có khàn không?"
+            ],
+            [
+              "\"Heo con đi ngoài, sưng mắt, phù nề\"",
+              "E. coli trong ruột sinh độc tố gây phù",
+              "Mấy hôm trước có con nào tiêu chảy không?"
+            ],
+            [
+              "Con đẹp nhất đàn tự nhiên lăn ra chết",
+              "Rất hay gặp ở bệnh này: con ăn khoẻ bị trước",
+              "Con còn lại có đi loạng choạng không?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[dòng 33]",
@@ -129,7 +135,8 @@
         "[dòng 33]",
         "[dòng 13]",
         "[dòng 34]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -369,7 +376,7 @@
             [
               "GENTADOX",
               "T",
-              "nhiễm trùng tiêu hoá; dòng 13 tab Bệnh dùng trộn toàn đàn"
+              "nhiễm trùng tiêu hoá; trộn toàn đàn"
             ],
             [
               "GENTADOX MAX",

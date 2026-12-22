@@ -87,32 +87,30 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "ga",
-          "vung": [
-            {
-              "ma": "mat",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà sưng mặt, sưng mắt, mắt nhắm tịt\"; \"mũi chảy nước hôi\"."
-            },
-            {
-              "ma": "ho-hap",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà sưng mặt, sưng mắt, mắt nhắm tịt\"; \"mũi chảy nước hôi\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà sưng mặt, sưng mắt, mắt nhắm tịt\"; \"mũi chảy nước hôi\"."
-            }
+          "dong": [
+            [
+              "\"Gà sưng mặt, sưng mắt, mắt nhắm tịt\"",
+              "Xoang mặt bị viêm, thường một bên trước",
+              "Sưng một bên hay hai bên, lây có nhanh không?"
+            ],
+            [
+              "\"Mũi chảy nước hôi\"",
+              "Mùi hôi là điểm giúp tách khỏi hen thường",
+              "Gà mấy tuần tuổi, gà đẻ có giảm trứng không?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
-          "goc": 5
+          "goc": 5,
+          "nguon": []
         }
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -218,7 +216,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Dễ nhầm với",
           "dong": [
-            "APV, hội chứng sưng phù đầu do virus (lịch vắc xin của sheet có APV ở 16 ngày tuổi); CRD (G01); tụ huyết trùng thể mãn (G06, sưng tích); đậu gà thể ướt; thiếu vitamin A."
+            "APV, hội chứng sưng phù đầu do virus (có vắc xin lúc 16 ngày tuổi); CRD (G01); tụ huyết trùng thể mãn (G06, sưng tích); đậu gà thể ướt; thiếu vitamin A."
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -260,7 +258,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
           "dong": [
-            "sheet chưa viết riêng; Phác đồ B ghi chung cho \"viêm xoang, sổ mũi\"."
+            "Dùng Phác đồ B, ghi chung cho \"viêm xoang, sổ mũi\". Bác sĩ thú y quyết định."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": true,

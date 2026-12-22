@@ -323,9 +323,9 @@
         },
         {
           "kieu": "noi-dung",
-          "tieu_de": "Chờ sếp chốt",
+          "tieu_de": "Lưu ý khi tư vấn",
           "dong": [
-            "tên trong sheet là DETOX POWER, trên bao bì là DETOX POWDER; nhãn ghi \"(min)\" nhưng lại cho khoảng min–max ở vitamin C, choline; đơn vị tính (trong 1 kg) chưa ghi."
+            "Trên bao bì in tên DETOX POWDER. Khách gọi DETOX POWER hay DETOX POWDER đều là sản phẩm này."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,

@@ -24,7 +24,7 @@
         {
           "kieu": "hoat-chat",
           "tieu_de": "Từng hoạt chất",
-          "don_vi": "mỗi kg, số tạm trong sheet",
+          "don_vi": "mỗi kg, số tạm",
           "chat": [
             {
               "ten": "Sorbitol",
@@ -134,7 +134,7 @@
             }
           ],
           "ghep": "Sorbitol và methionine lo phần gan, mật; B1 và B2 giúp lấy năng lượng từ cám nên con vật thèm ăn lại.",
-          "nho": "Sheet ghi chưa chốt: học để biết, chưa tư vấn cho khách.",
+          "nho": "Sản phẩm chưa chốt: học để biết, chưa tư vấn cho khách.",
           "cho_duyet": true,
           "nguon": [
             "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
@@ -146,7 +146,7 @@
         },
         {
           "kieu": "noi-dung",
-          "tieu_de": "Thông tin tạm có trong sheet",
+          "tieu_de": "Thông tin tạm",
           "dong": [
             "Methionine (min) 9.500 mg/kg; Vitamin B1 (min) 100 mg/kg; Vitamin B2 (min) 60 mg/kg; Sorbitol (min) 200.000 mg/kg."
           ],
@@ -172,7 +172,7 @@
       "khoi": [
         {
           "kieu": "noi-dung",
-          "tieu_de": "Thông tin tạm có trong sheet",
+          "tieu_de": "Thông tin tạm",
           "dong": [
             "Công dụng: tăng thèm ăn, tăng trao đổi chất; phục hồi khi giảm ăn, đang bệnh; giải nhiệt, giảm stress khi đổi thời tiết, chuyển chuồng, làm vắc xin; bổ gan, lợi mật, giải độc."
           ],
@@ -191,9 +191,9 @@
       "khoi": [
         {
           "kieu": "noi-dung",
-          "tieu_de": "Thông tin tạm có trong sheet",
+          "tieu_de": "Thông tin tạm",
           "dong": [
-            "Liều: gia súc 1 g/5 kg thể trọng hoặc 2 g/1 lít nước; gia cầm 1 g/2–3 kg thể trọng hoặc 2 g/1 lít nước (phần \"1kg/200-\" trong sheet bị cắt)."
+            "Liều: gia súc 1 g/5 kg thể trọng hoặc 2 g/1 lít nước; gia cầm 1 g/2–3 kg thể trọng hoặc 2 g/1 lít nước."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
@@ -212,7 +212,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Tình trạng",
           "dong": [
-            "sheet ghi \"chưa chốt\". Chưa bán, chưa tư vấn cho khách."
+            "Sản phẩm chưa chốt. Chưa bán, chưa tư vấn cho khách."
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -246,9 +246,9 @@
       "khoi": [
         {
           "kieu": "noi-dung",
-          "tieu_de": "Thông tin tạm có trong sheet",
+          "tieu_de": "Thông tin tạm",
           "dong": [
-            "Bài học đầy đủ và câu hỏi sẽ viết khi sếp chốt sản phẩm."
+            "Bài học đầy đủ và câu hỏi sẽ có khi sản phẩm được chốt."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,

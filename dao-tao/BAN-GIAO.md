@@ -376,7 +376,11 @@ Từ bản đang chạy `bb5752db`. Không có migration, không đổi biến m
 - **Bỏ GOOD KILL (SP20)** vì không còn bán. Còn 19 sản phẩm, 55 bài.
 - **3D đủ mặt.** 9 sản phẩm từng có mặt trắng nay có đủ: hộp 6 mặt, gói và túi 2 mặt, chai có nhãn vòng quanh. Mặt chưa có ảnh chụp thì dựng lại theo thẻ nhãn trong sheet và ghi rõ "chờ ảnh chụp" ngay dưới mô hình. Có nút xem từng mặt.
 - **Từng hoạt chất.** Slide "Thành phần" của 19 sản phẩm có thẻ mới: 45 hoạt chất, mỗi chất ghi nó là gì, tác dụng ra sao, mạnh với gì, lưu ý gì, kèm nguồn. Nội dung nằm ở `slide/kiem/hoat_chat_noi_dung.py`, sửa xong chạy `python3 slide/kiem/hoat-chat.py`.
-- Việc cần sếp và bác sĩ thú y xem: [DUYET-HOAT-CHAT.md](slide/DUYET-HOAT-CHAT.md).
+- **Khách nói, nghĩa là.** 25 bài bệnh trước để trống cột "Nghĩa là". Nay 66 câu khách nói đều có nghĩa và câu hỏi lại (`slide/kiem/khach-noi.py`).
+- **Gỡ ghi chú nội bộ** ("chờ sếp chốt", "dòng 38 tab Bệnh") khỏi bài học viên đọc, gom vào [CHO-SEP-CHOT.md](slide/CHO-SEP-CHOT.md). Chỗ chưa chốt thì bài dặn làm theo nhãn hoặc chuyển bác sĩ (`slide/kiem/bo-ghi-chu-noi-bo.py`).
+- Vai trò sản phẩm ghi "Điều trị, Hỗ trợ, Môi trường" thay cho chữ tắt T, H, M.
+- **Điện thoại**: mục lục đóng sẵn, bảng xếp thành từng dòng, nút Trước và Tiếp luôn ở đáy màn.
+- Việc cần sếp và bác sĩ thú y xem, gom một chỗ: [GUI-SEP-DUYET.md](slide/GUI-SEP-DUYET.md).
 
 ### Đã kiểm
 
@@ -384,6 +388,7 @@ Từ bản đang chạy `bb5752db`. Không có migration, không đổi biến m
 | --- | --- |
 | `hoat-chat.py --kiem` | 19 sản phẩm, 45 hoạt chất, hàm lượng khớp thẻ nhãn |
 | Bấm hết 111 thẻ hoạt chất trên trình duyệt 1.440 px | 0 lỗi, không tràn chữ |
+| Mở 730 màn của 55 bài ở 1.440 px và 390 px | 0 lỗi, không tràn ngang, không ô bảng trống |
 | Xoay 6 góc 9 mô hình 3D | Không còn mặt trắng |
 | `cau-hoi-lan-4.py` | 330 câu đạt |
 | `tsc --noEmit`, `vitest run` | 0 lỗi, 29/29 |

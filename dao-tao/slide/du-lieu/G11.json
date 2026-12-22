@@ -87,32 +87,30 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "ga",
-          "vung": [
-            {
-              "ma": "da",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà đang đẹp tự nhiên xù lông, ỉa phân trắng loãng, chết ồ ạt 3–4 ngày rồi ngớt\"."
-            },
-            {
-              "ma": "tieu-hoa",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà đang đẹp tự nhiên xù lông, ỉa phân trắng loãng, chết ồ ạt 3–4 ngày rồi ngớt\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà đang đẹp tự nhiên xù lông, ỉa phân trắng loãng, chết ồ ạt 3–4 ngày rồi ngớt\"."
-            }
+          "dong": [
+            [
+              "\"Gà đang đẹp tự nhiên xù lông, ỉa phân trắng loãng\"",
+              "Phát rất nhanh ở gà 3–6 tuần",
+              "Gà mấy tuần, đã làm vắc xin Gumboro mấy lần?"
+            ],
+            [
+              "\"Chết ồ ạt 3–4 ngày rồi ngớt\"",
+              "Kiểu chết đặc trưng của Gumboro",
+              "Hôm nay là ngày thứ mấy, mỗi ngày chết mấy con?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
-          "goc": 5
+          "goc": 5,
+          "nguon": []
         }
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -312,7 +310,7 @@
           "dong": [
             [
               "Không có sản phẩm điều trị chính",
-              "",
+              "Không có",
               "nhân viên không được nói sản phẩm nào chữa khỏi Gumboro"
             ]
           ],
@@ -395,7 +393,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Theo lịch của sheet, vắc xin Gumboro làm vào ngày tuổi nào?",
+      "de": "Theo lịch của công ty, vắc xin Gumboro làm vào ngày tuổi nào?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
       "giai_thich": "10 và 18 ngày tuổi.",

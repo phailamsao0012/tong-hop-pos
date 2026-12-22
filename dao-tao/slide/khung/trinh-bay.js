@@ -1,4 +1,4 @@
-import { bang, ghiDoan, haiCot, nhanDuyet, node, nguonLienKet } from './ui.js';
+import { bang, ghiDoan, haiCot, hoaDau, nhanDuyet, node, nguonLienKet } from './ui.js';
 import { chonPhan, hinhCon, slideBenh } from './benh.js';
 import { slideSanPham } from './san-pham.js';
 
@@ -7,9 +7,13 @@ function maBaiTrongChu(text) {
     index % 2 ? nguonLienKet(part, part) : part);
 }
 
+// Sheet ghi tắt vai trò sản phẩm bằng một chữ.
+const vaiTro = { T: 'Điều trị', H: 'Hỗ trợ', M: 'Môi trường' };
+const doiVai = text => text.replace(/^[THM](?=$|\s)/u, chu => vaiTro[chu]);
+
 function lienKet(block) {
   return block.lien_ket?.map(({ ma, ten, vai }) => node('p', { class: 'related-line' },
-    nguonLienKet(ma, ten), vai ? ' · ' + vai : ''));
+    nguonLienKet(ma, ten), vai ? ' · ' + doiVai(vai) : ''));
 }
 
 function suKienNoi(text) {
@@ -43,13 +47,14 @@ function renderBlock(block, bai, mode) {
       ? bang(['Khách nói', 'Nghĩa là'], paragraphs.map(suKienNoi))
       : theoThe(paragraphs);
   } else if (block.cot) {
-    body = bang(block.cot, block.dong.map(row => row.map(maBaiTrongChu)));
+    body = bang(block.cot, block.dong.map(row => row.map((cell, index) =>
+      hoaDau(maBaiTrongChu(block.cot[index] === 'Vai trò' ? doiVai(cell) : cell)))));
   } else if (slideBenh[block.kieu] && block.kieu !== 'noi-dung') {
     body = slideBenh[block.kieu](block, bai);
   } else if (mode === 'khach-noi' && block.dong?.length) {
     body = bang(['Khách nói', 'Nghĩa là'], block.dong.map(suKienNoi));
   } else if (mode === 'den-do' && block.dong?.length) {
-    body = node('ul', { class: 'red-card' }, block.dong.map(text => node('li', {}, text)));
+    body = node('ul', { class: 'red-card' }, block.dong.map(text => node('li', {}, hoaDau(text))));
   } else {
     body = block.dong?.map(text => ghiDoan(mode === 'so-sanh' || mode === 'huong-xu-ly' ? maBaiTrongChu(text) : text));
   }

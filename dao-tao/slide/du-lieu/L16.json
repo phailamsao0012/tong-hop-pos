@@ -90,18 +90,25 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "lon",
-          "vung": [],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"heo mẹ vừa đẻ xong tự nhiên bỏ ăn, không tiết được sữa, đã tiêm thuốc tắc sữa\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
+          "dong": [
+            [
+              "\"Heo mẹ vừa đẻ xong tự nhiên bỏ ăn\"",
+              "Nghi viêm vú, viêm tử cung. Phải đo nhiệt độ",
+              "Đẻ được mấy giờ rồi, sốt bao nhiêu độ, nhau ra hết chưa?"
+            ],
+            [
+              "\"Không tiết được sữa, đã tiêm thuốc tắc sữa\"",
+              "Mất sữa do viêm thì chỉ thuốc xuống sữa là không đủ",
+              "Bầu vú có cứng, nóng không, âm hộ có dịch hôi không?"
+            ]
+          ],
           "goc": 5,
           "nguon": [
             "[Sheet Bệnh, dòng 7]"
@@ -110,7 +117,8 @@
       ],
       "nguon": [
         "[Sheet Bệnh, dòng 7]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -224,7 +232,7 @@
           "tieu_de": "Hướng xử lý tư vấn được ngay",
           "dong": [
             "Dùng được thuốc của công ty; bác sĩ tư vấn thêm thuốc tiêm (xem dưới).",
-            "Kháng sinh dùng cho nái chửa được với liều nhẹ, nhưng 20 ngày gần đẻ không nên dùng. \"Liều nhẹ\" là bao nhiêu: chờ sếp ghi rõ.",
+            "Nái còn chửa thì chuyển bác sĩ thú y trước khi dùng kháng sinh, nhất là 20 ngày gần đẻ.",
             "Cứu đàn con trước: cho bú nhờ nái khác hoặc sữa thay thế, giữ ấm."
           ],
           "cho_duyet": true,
@@ -306,7 +314,7 @@
             [
               "AN THAI BỔ NÁI",
               "H",
-              "nhãn: tăng tiết sữa, ngừa bại liệt sau sinh, giảm hao mòn nái (sheet ghi chưa về hàng)"
+              "nhãn: tăng tiết sữa, ngừa bại liệt sau sinh, giảm hao mòn nái (sản phẩm chưa về)"
             ],
             [
               "BỔ ĐẬM ĐẶC",

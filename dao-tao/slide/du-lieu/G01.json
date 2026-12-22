@@ -90,34 +90,30 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "ga",
-          "vung": [
-            {
-              "ma": "mat",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\"; \"đêm nghe gà khẹc, vảy mỏ\"; \"gà chảy nước mắt, sổ mũi\"."
-            },
-            {
-              "ma": "da",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\"; \"đêm nghe gà khẹc, vảy mỏ\"; \"gà chảy nước mắt, sổ mũi\"."
-            },
-            {
-              "ma": "ho-hap",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\"; \"đêm nghe gà khẹc, vảy mỏ\"; \"gà chảy nước mắt, sổ mũi\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\"; \"đêm nghe gà khẹc, vảy mỏ\"; \"gà chảy nước mắt, sổ mũi\"."
-            }
+          "dong": [
+            [
+              "\"Gà khẹc khẹc, đi ngoài, xù lông\"",
+              "Hen, có thể đã ghép E. coli",
+              "Gà mấy tuần tuổi, phân màu gì?"
+            ],
+            [
+              "\"Đêm nghe gà khẹc, vảy mỏ\"",
+              "Dấu hiệu rõ nhất của hen: đêm yên mới nghe thấy",
+              "Khẹc mấy hôm rồi, khoảng bao nhiêu phần đàn?"
+            ],
+            [
+              "\"Gà chảy nước mắt, sổ mũi\"",
+              "Viêm đường hô hấp trên",
+              "Mặt có sưng không, nước mũi có mùi hôi không?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[Sheet Bệnh, dòng 41]"
@@ -126,7 +122,8 @@
       ],
       "nguon": [
         "[Sheet Bệnh, dòng 41]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -489,7 +486,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Theo lịch của sheet, phòng hen cho gà lúc nào?",
+      "de": "Theo lịch của công ty, phòng hen cho gà lúc nào?",
       "lua_chon": [
         "40 ngày tuổi, 3 ngày liên tiếp",
         "3 ngày tuổi, 1 ngày",

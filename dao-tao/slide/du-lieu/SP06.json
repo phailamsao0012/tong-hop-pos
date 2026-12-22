@@ -246,9 +246,9 @@
         },
         {
           "kieu": "noi-dung",
-          "tieu_de": "Chờ sếp chốt",
+          "tieu_de": "Lưu ý khi tư vấn",
           "dong": [
-            "\"mỗi gói có chứa 100 mg\" (nghi là mỗi g); chưa có thời gian ngưng thuốc, chống chỉ định; tab Bệnh dòng 10 gọi \"Sunfamono\" (sulfamonomethoxine) khác hoạt chất trên nhãn (sulfadimethoxine)."
+            "Nhãn chưa ghi thời gian ngưng thuốc. Khách sắp bán thịt, trứng thì hỏi bác sĩ thú y trước khi dùng."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,

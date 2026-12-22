@@ -91,24 +91,25 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "lon",
-          "vung": [
-            {
-              "ma": "tai",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"khu vực xuất hiện dịch tả Châu Phi, một số đàn sốt, tai đỏ, bỏ ăn xong chết\"; \"heo bỏ ăn, nước đái vàng, dùng thuốc 3 hôm chưa ổn\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"khu vực xuất hiện dịch tả Châu Phi, một số đàn sốt, tai đỏ, bỏ ăn xong chết\"; \"heo bỏ ăn, nước đái vàng, dùng thuốc 3 hôm chưa ổn\"."
-            }
+          "dong": [
+            [
+              "\"Khu vực xuất hiện dịch tả Châu Phi, một số đàn sốt, tai đỏ, bỏ ăn xong chết\"",
+              "Coi như ca nghi dịch. Không bán thuốc chữa, chuyển bác sĩ ngay",
+              "Cách ổ dịch bao xa, chết mấy con, có ai vừa ra vào trại không?"
+            ],
+            [
+              "\"Heo bỏ ăn, nước đái vàng, dùng thuốc 3 hôm chưa ổn\"",
+              "Chưa đủ để kết luận. Cũng gặp ở Mycos (L01)",
+              "Sốt bao nhiêu độ, da có đỏ tím hay chấm xuất huyết không?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[Sheet Bệnh, dòng 8]",
@@ -119,7 +120,8 @@
       "nguon": [
         "[Sheet Bệnh, dòng 8]",
         "[dòng 5: sau 3 ngày không đỡ có thể nghi dịch tả Châu Phi]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "dau-hieu-theo-vung",
@@ -337,7 +339,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Hướng xử lý tư vấn được ngay",
           "dong": [
-            "Điều tra dịch khu vực, chủ yếu sát trùng; có nội dung \"cắt ăn 30–50%\": câu ghi chưa rõ, chờ sếp làm rõ.",
+            "Hỏi tình hình dịch trong khu vực, chủ yếu là sát trùng.",
             "Không bán chạy, không mổ, không vứt xác heo ra môi trường; báo thú y địa phương."
           ],
           "cho_duyet": true,
@@ -367,7 +369,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Sản phẩm công ty liên quan",
           "dong": [
-            "Nhãn BENCID 100 ghi \"diệt được tất cả các loài virus\" và không nêu tên dịch tả lợn Châu Phi: nhân viên không được cam kết sát trùng là chặn được dịch. Câu trên nhãn đã nằm trong danh sách chờ sếp sửa (plan.md mục 9)."
+            "Không được cam kết sát trùng là chặn được dịch, kể cả khi nhãn BENCID 100 ghi \"diệt được tất cả các loài virus\". Nhãn không nêu tên dịch tả lợn Châu Phi."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,

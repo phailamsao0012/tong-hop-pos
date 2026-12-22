@@ -282,17 +282,6 @@
             1,
             2
           ]
-        },
-        {
-          "kieu": "noi-dung",
-          "tieu_de": "Chờ sếp chốt",
-          "dong": [
-            "vì sao lợn ngưng 8 ngày ở MAX nhưng 14 ngày ở GENTADOX dù gentamicin nhiều hơn; trong sheet sản phẩm này bị đánh số 19 trùng với SUPER BIO-100."
-          ],
-          "cho_duyet": true,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 8
         }
       ],
       "cho_duyet": true

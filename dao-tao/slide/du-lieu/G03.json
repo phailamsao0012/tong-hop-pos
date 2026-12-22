@@ -90,24 +90,25 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "ga",
-          "vung": [
-            {
-              "ma": "tieu-hoa",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà đi ỉa\"; \"phân xanh phân trắng, gà ủ rũ chết lai rai\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà đi ỉa\"; \"phân xanh phân trắng, gà ủ rũ chết lai rai\"."
-            }
+          "dong": [
+            [
+              "\"Gà đi ỉa\"",
+              "Quá chung, chưa đoán được bệnh",
+              "Phân màu gì, có máu không, gà mấy tuần tuổi?"
+            ],
+            [
+              "\"Phân xanh phân trắng, gà ủ rũ chết lai rai\"",
+              "Nghi E. coli. Cũng gặp ở thương hàn, Newcastle",
+              "Gà có khẹc trước đó không, đã làm vắc xin gì?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[Sheet Bệnh, dòng 40]"
@@ -116,7 +117,8 @@
       ],
       "nguon": [
         "[Sheet Bệnh, dòng 40]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -446,7 +448,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Theo tab Bệnh dòng 40, gà đi ỉa tư vấn gì trước?",
+      "de": "Theo hướng dẫn của công ty, gà đi ỉa tư vấn gì trước?",
       "slide_lien_quan": 8,
       "cho_duyet": true,
       "giai_thich": "C sủi + men cao tỏi.",
@@ -490,7 +492,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Theo lịch của sheet, phòng cầu trùng + E. coli lúc nào?",
+      "de": "Theo lịch của công ty, phòng cầu trùng + E. coli lúc nào?",
       "lua_chon": [
         "3 ngày tuổi, 1 ngày",
         "22 ngày tuổi, 2–3 ngày liên tiếp",

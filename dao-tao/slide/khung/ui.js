@@ -105,15 +105,21 @@ export const kho = {
   },
 };
 
+// Nhiều đoạn chép từ sheet mở đầu bằng chữ thường. "pH" giữ nguyên.
+export function hoaDau(doan) {
+  if (Array.isArray(doan)) return [hoaDau(doan[0]), ...doan.slice(1)];
+  return typeof doan === 'string' ? doan.replace(/^\p{Ll}(?!\p{Lu})/u, chu => chu.toLocaleUpperCase('vi')) : doan;
+}
+
 export function ghiDoan(doan) {
-  return node('p', { class: 'copy' }, doan);
+  return node('p', { class: 'copy' }, hoaDau(doan));
 }
 
 export function bang(cot, dong) {
   return node('table', { class: 'data-table' },
     node('thead', {}, node('tr', {}, cot.map(ten => node('th', { scope: 'col' }, ten)))),
     node('tbody', {}, dong.map(row => node('tr', {}, row.map((cell, index) =>
-      node(index === 0 ? 'th' : 'td', index === 0 ? { scope: 'row' } : {}, cell))))));
+      node(index === 0 ? 'th' : 'td', index === 0 ? { scope: 'row' } : { 'data-cot': cot[index] ?? '' }, cell))))));
 }
 
 export function nguonLienKet(ma, ten) {

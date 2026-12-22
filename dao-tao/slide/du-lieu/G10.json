@@ -90,29 +90,25 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "ga",
-          "vung": [
-            {
-              "ma": "da",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà ỉa phân vàng như lưu huỳnh\"; \"da đầu, mào thâm đen, rúc đầu vào cánh\"; câu ở."
-            },
-            {
-              "ma": "tieu-hoa",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà ỉa phân vàng như lưu huỳnh\"; \"da đầu, mào thâm đen, rúc đầu vào cánh\"; câu ở."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà ỉa phân vàng như lưu huỳnh\"; \"da đầu, mào thâm đen, rúc đầu vào cánh\"; câu ở."
-            }
+          "dong": [
+            [
+              "\"Gà ỉa phân vàng như lưu huỳnh\"",
+              "Dấu hiệu rất gợi ý đầu đen",
+              "Gà mấy tháng, thả vườn bao lâu trên nền đất này?"
+            ],
+            [
+              "\"Da đầu, mào thâm đen, rúc đầu vào cánh\"",
+              "Gà sốt cao mà rét. Không phải con nào cũng đen đầu",
+              "Có chết nhiều về đêm không, tẩy giun kim khi nào?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[Sheet Bệnh, dòng 10]"
@@ -121,7 +117,8 @@
       ],
       "nguon": [
         "[Sheet Bệnh, dòng 10]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -376,7 +373,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Theo lịch của sheet, xổ giun cho gà lúc nào?",
+      "de": "Theo lịch của công ty, xổ giun cho gà lúc nào?",
       "lua_chon": [
         "3 ngày tuổi, 1 ngày",
         "33 ngày tuổi, 2 ngày liên tiếp",

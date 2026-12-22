@@ -90,24 +90,25 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "lon",
-          "vung": [
-            {
-              "ma": "chan",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"móng lở loét ra, bỏ ăn\"; \"lở loét, nứt móng, bỏ ăn, không đi lại được, sốt cao\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"móng lở loét ra, bỏ ăn\"; \"lở loét, nứt móng, bỏ ăn, không đi lại được, sốt cao\"."
-            }
+          "dong": [
+            [
+              "\"Móng lở loét ra, bỏ ăn\"",
+              "Nghi lở mồm long móng. Bệnh phải báo thú y",
+              "Mõm, lưỡi có mụn nước hay chảy dãi không?"
+            ],
+            [
+              "\"Lở loét, nứt móng, không đi lại được, sốt cao\"",
+              "Thể nặng, có thể sút móng",
+              "Bao nhiêu con bị, nhà có trâu bò dê không? Xin ảnh móng và mõm"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[Sheet Bệnh, dòng 53]"
@@ -116,7 +117,8 @@
       ],
       "nguon": [
         "[Sheet Bệnh, dòng 53]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -217,7 +219,7 @@
           "dong": [
             "Bôi thuốc sát trùng xanh methylen hoặc thuốc đỏ lên vết loét.",
             "Tách con bệnh, nền khô sạch, cho ăn mềm; sát trùng chuồng và lối đi hằng ngày; không cho người, xe ra vào; báo thú y địa phương.",
-            "Tiêm phòng theo lịch (tab VACINE CHO LỢN)."
+            "Tiêm phòng theo lịch."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,

@@ -317,17 +317,6 @@
         },
         {
           "kieu": "noi-dung",
-          "tieu_de": "Chờ sếp chốt",
-          "dong": [
-            "tab SẢN PHẨM không ghi số ngày dùng, nhưng hộp thật (ảnh chụp 19/12) in \"Dùng liên tục 3-5 ngày\" và \"KLT: 500g (5 gói x 100g)\", cần bổ sung vào sheet; quy cách ghi \"Hộp 500 gram: 5 gói*5\" và \"Khối lượng tịnh 50g\" không khớp nhau; tab Bệnh dòng 6 ghi \"ngưng 3 ngày… trộn 5 ngày\" trong khi nhãn ngưng thuốc 14 ngày; phác đồ gà dùng liều cao hơn nhãn (đã nêu ở danh-gia.md)."
-          ],
-          "cho_duyet": true,
-          "chuyen_bac_si": true,
-          "anh_trieu_chung": false,
-          "goc": 7
-        },
-        {
-          "kieu": "noi-dung",
           "tieu_de": "Không được nói",
           "dong": [
             "\"dùng cho mọi bệnh\", \"không cần ngưng thuốc\", \"gấp đôi liều cho nhanh khỏi\"."

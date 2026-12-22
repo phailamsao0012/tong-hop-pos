@@ -90,29 +90,25 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "ga",
-          "vung": [
-            {
-              "ma": "da",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\"; \"hen mãi không dứt, ngày nào cũng chết vài con\"."
-            },
-            {
-              "ma": "ho-hap",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\"; \"hen mãi không dứt, ngày nào cũng chết vài con\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà khẹc khẹc, đi ngoài, xù lông\"; \"hen mãi không dứt, ngày nào cũng chết vài con\"."
-            }
+          "dong": [
+            [
+              "\"Gà khẹc khẹc, đi ngoài, xù lông\"",
+              "Hen kèm tiêu chảy: đã ghép E. coli",
+              "Phân xanh hay trắng, gà có sốt không?"
+            ],
+            [
+              "\"Hen mãi không dứt, ngày nào cũng chết vài con\"",
+              "Hen đơn ít chết. Chết đều mỗi ngày là hen ghép",
+              "Đã dùng thuốc gì, mấy ngày, mỗi ngày chết mấy con?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[Sheet Bệnh, dòng 41]"
@@ -121,7 +117,8 @@
       ],
       "nguon": [
         "[Sheet Bệnh, dòng 41]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",

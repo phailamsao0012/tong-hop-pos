@@ -375,9 +375,9 @@
         },
         {
           "kieu": "noi-dung",
-          "tieu_de": "Chờ sếp chốt",
+          "tieu_de": "Lưu ý khi tư vấn",
           "dong": [
-            "nhãn chỉ ghi liều cho heo dù tiêu đề ghi gia súc, gia cầm."
+            "Nhãn chỉ ghi liều cho heo. Khách nuôi con khác hỏi liều thì chuyển bác sĩ thú y."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,

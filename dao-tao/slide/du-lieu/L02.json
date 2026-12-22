@@ -90,34 +90,30 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả qua điện thoại",
-          "con": "lon",
-          "vung": [
-            {
-              "ma": "tieu-hoa",
-              "the": "Dấu hiệu khách hay mô tả qua điện thoại",
-              "mo_ta": "\"Heo đi phân lỏng, nước, sủi bọt, đít đỏ\"."
-            },
-            {
-              "ma": "tieu-hoa",
-              "the": "Dấu hiệu khách hay mô tả qua điện thoại",
-              "mo_ta": "\"Heo 8–10 kg đi ngoài phân xanh, xám, vàng\"."
-            },
-            {
-              "ma": "tieu-hoa",
-              "the": "Dấu hiệu khách hay mô tả qua điện thoại",
-              "mo_ta": "Phân dính bết quanh hậu môn, đuôi, nền chuồng loang nước."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả qua điện thoại",
-              "mo_ta": "\"Heo đi phân lỏng, nước, sủi bọt, đít đỏ\". \"Heo 8–10 kg đi ngoài phân xanh, xám, vàng\". Phân dính bết quanh hậu môn, đuôi, nền chuồng loang nước."
-            }
+          "dong": [
+            [
+              "\"Heo đi phân lỏng, nước, sủi bọt, đít đỏ\"",
+              "Tiêu chảy nặng, đang mất nước",
+              "Heo bao nhiêu ngày tuổi, mấy con trong ổ bị?"
+            ],
+            [
+              "\"Heo 8–10 kg đi ngoài phân xanh, xám, vàng\"",
+              "Tiêu chảy sau tách mẹ, hay gặp ngày 3–10",
+              "Tách mẹ hôm nào, có vừa đổi cám không?"
+            ],
+            [
+              "Phân bết quanh hậu môn, nền chuồng loang nước",
+              "Đi ngoài nhiều lần, mất nước nhanh",
+              "Mắt có trũng, da véo lên có chậm xẹp không?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[Sheet Bệnh, dòng 1]",
@@ -128,7 +124,8 @@
       "nguon": [
         "[Sheet Bệnh, dòng 1]",
         "[Sheet Bệnh, dòng 22]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -381,20 +378,6 @@
             "[Dòng 22]",
             "[Dòng 23]"
           ]
-        },
-        {
-          "kieu": "noi-dung",
-          "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
-          "dong": [
-            "có nội dung \"nhỏ cầu trùng vào mắt\": chờ sếp làm rõ, chưa đưa vào bài."
-          ],
-          "cho_duyet": true,
-          "chuyen_bac_si": true,
-          "anh_trieu_chung": false,
-          "goc": 14,
-          "nguon": [
-            "[Dòng 46]"
-          ]
         }
       ],
       "nguon": [
@@ -409,17 +392,6 @@
       "kieu": "huong-xu-ly",
       "tieu_de": "Sản phẩm liên quan",
       "khoi": [
-        {
-          "kieu": "noi-dung",
-          "tieu_de": "Sản phẩm công ty liên quan",
-          "dong": [
-            "Bio Nanoshield có trong tab Bệnh nhưng chưa có trong tab SẢN PHẨM, chờ sếp bổ sung thông tin nhãn."
-          ],
-          "cho_duyet": true,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 15
-        },
         {
           "kieu": "bang-noi-dung",
           "tieu_de": "Sản phẩm công ty liên quan",

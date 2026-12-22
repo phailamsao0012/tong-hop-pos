@@ -87,32 +87,30 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "ga",
-          "vung": [
-            {
-              "ma": "da",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà rù, ỉa phân xanh, nghẹo cổ\"; \"chết hàng loạt, mào tím, đầu sưng\"."
-            },
-            {
-              "ma": "tieu-hoa",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà rù, ỉa phân xanh, nghẹo cổ\"; \"chết hàng loạt, mào tím, đầu sưng\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà rù, ỉa phân xanh, nghẹo cổ\"; \"chết hàng loạt, mào tím, đầu sưng\"."
-            }
+          "dong": [
+            [
+              "\"Gà rù, ỉa phân xanh, nghẹo cổ\"",
+              "Nghi Newcastle. Nghẹo cổ là di chứng thần kinh",
+              "Đã làm vắc xin gì, lần cuối khi nào, dốc ngược có chảy nước chua không?"
+            ],
+            [
+              "\"Chết hàng loạt, mào tím, đầu sưng\"",
+              "Coi như ca nghi cúm gia cầm. Chuyển bác sĩ ngay",
+              "Chết bao nhiêu trên tổng đàn, trong mấy ngày? Dặn không mổ, không bán chạy"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
-          "goc": 5
+          "goc": 5,
+          "nguon": []
         }
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "dau-hieu-theo-vung",
@@ -325,7 +323,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
           "dong": [
-            "sheet đặt Phác đồ A cạnh dòng Newcastle và Phác đồ B cạnh dòng cúm H5N1. Chờ sếp làm rõ: kháng sinh không diệt virus, phác đồ ở đây cần ghi rõ là chống vi khuẩn kế phát; với cúm H5N1 quy định là báo thú y và tiêu huỷ, không điều trị."
+            "Kháng sinh không diệt được virus. Phác đồ nếu có chỉ để chống vi khuẩn kế phát, do bác sĩ thú y quyết định. Nghi cúm gia cầm thì báo thú y địa phương, không điều trị."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": true,
@@ -365,7 +363,7 @@
             ],
             [
               "Không có sản phẩm điều trị chính",
-              "",
+              "Không có",
               "nhân viên không được nói sản phẩm công ty chữa khỏi Newcastle hay cúm gia cầm"
             ]
           ],
@@ -431,7 +429,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Theo sheet, dấu hiệu Newcastle?",
+      "de": "Theo hướng dẫn của công ty, dấu hiệu Newcastle?",
       "slide_lien_quan": 4,
       "cho_duyet": false,
       "giai_thich": "Ủ rũ, xù lông, chảy dãi, nghẹo đầu, khô chân, phân xanh vàng.",
@@ -458,7 +456,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Theo lịch của sheet, vắc xin H5N1 làm lúc mấy ngày tuổi?",
+      "de": "Theo lịch của công ty, vắc xin H5N1 làm lúc mấy ngày tuổi?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
       "giai_thich": "28 ngày tuổi.",
@@ -491,7 +489,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Theo lịch của sheet, New dầu + H9N2 làm lúc mấy ngày tuổi?",
+      "de": "Theo lịch của công ty, New dầu + H9N2 làm lúc mấy ngày tuổi?",
       "lua_chon": [
         "5 ngày tuổi",
         "28 ngày tuổi",

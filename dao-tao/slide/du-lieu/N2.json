@@ -113,7 +113,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Vậy vì sao bệnh virus vẫn thấy dùng kháng sinh",
           "dong": [
-            "để chống vi khuẩn kế phát nhân lúc con vật yếu. Đây là quyết định của bác sĩ thú y. Sheet cũng ghi rõ với bệnh virus ở lợn: \"không có thuốc chữa, chỉ có vắc xin, sát trùng thường xuyên và nâng cao đề kháng\"."
+            "Để chống vi khuẩn kế phát nhân lúc con vật yếu. Đây là quyết định của bác sĩ thú y. Bệnh virus ở lợn không có thuốc chữa, chỉ có vắc xin, sát trùng thường xuyên và nâng cao đề kháng."
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -136,7 +136,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Vì sao thuốc không có tác dụng ngay",
           "dong": [
-            "khi con vật có biểu hiện ra ngoài như ho, tiêu chảy, sốt, biếng ăn thì mầm bệnh đã ủ bên trong từ trước, sức đề kháng đã yếu nên thuốc không thể tác động ngay sau 1–2 bữa; cần duy trì liệu trình. Sheet ghi \"5–7 ngày\", nhãn các kháng sinh ghi 3–5 ngày: chờ sếp chốt cách nói với khách."
+            "Khi con vật có biểu hiện ra ngoài như ho, tiêu chảy, sốt, biếng ăn thì mầm bệnh đã ủ bên trong từ trước, sức đề kháng đã yếu nên thuốc không thể tác động ngay sau 1–2 bữa. Cần dùng đủ số ngày ghi trên nhãn từng sản phẩm."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
@@ -234,7 +234,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Khách: \"uống 2 bữa chưa thấy đỡ, thuốc dỏm à?\" Trả lời theo sheet?",
+      "de": "Khách: \"uống 2 bữa chưa thấy đỡ, thuốc dỏm à?\" Trả lời theo hướng dẫn của công ty?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
       "giai_thich": "Bệnh đã ủ từ trước, đề kháng đang yếu, cần duy trì đủ liệu trình.",

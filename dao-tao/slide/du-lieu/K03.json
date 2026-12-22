@@ -55,7 +55,7 @@
             [
               "Ký sinh trùng",
               "Đã tẩy giun chưa?",
-              "Tab Bệnh dòng 45 dạy hỏi \"tẩy giun chưa\""
+              "Câu phải hỏi: \"tẩy giun chưa\""
             ],
             [
               "Thức ăn",
@@ -131,11 +131,11 @@
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Hướng dẫn trong sheet (có thuốc tiêm, chuyển bác sĩ thú y tư vấn)",
+      "tieu_de": "Hướng dẫn của công ty (có thuốc tiêm, chuyển bác sĩ thú y tư vấn)",
       "khoi": [
         {
           "kieu": "noi-dung",
-          "tieu_de": "Hướng dẫn trong sheet (có thuốc tiêm, chuyển bác sĩ thú y tư vấn)",
+          "tieu_de": "Hướng dẫn của công ty (có thuốc tiêm, chuyển bác sĩ thú y tư vấn)",
           "dong": [
             "Heo còi cọc: tiêm B Complex + Canxi B12 1 cc/10 kg thể trọng, 5 ngày liên tục; trộn cho ăn Growth và men tỏi hằng ngày.",
             "Heo teo lườn ăn khoẻ: hỏi tẩy giun chưa; tiêm B complex + Canxi B12 mỗi ngày 1 mũi, 3 ngày; \"bắt buộc dùng Growth bên mình mới hiệu quả\".",
@@ -297,7 +297,7 @@
   "cau_hoi": [
     {
       "kieu": "tinh-huong",
-      "de": "Theo tab Bệnh, heo teo lườn ăn khoẻ thì phải hỏi gì trước?",
+      "de": "Theo hướng dẫn của công ty, heo teo lườn ăn khoẻ thì phải hỏi gì trước?",
       "slide_lien_quan": 1,
       "cho_duyet": true,
       "giai_thich": "Đã tẩy giun chưa.",

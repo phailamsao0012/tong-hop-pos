@@ -90,24 +90,25 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "lon",
-          "vung": [
-            {
-              "ma": "ho-hap",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"heo bị viêm phổi dính sườn\"; heo đang khoẻ tự nhiên chết, mũi có bọt hồng."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"heo bị viêm phổi dính sườn\"; heo đang khoẻ tự nhiên chết, mũi có bọt hồng."
-            }
+          "dong": [
+            [
+              "\"Heo bị viêm phổi dính sườn\"",
+              "Tên khách hay gọi bệnh này. Chỉ thấy phổi dính khi mổ",
+              "Khách đã mổ con nào chưa, có ảnh phổi không?"
+            ],
+            [
+              "Heo đang khoẻ tự nhiên chết, mũi có bọt hồng",
+              "Thể rất nhanh, phổi chảy máu",
+              "Chết mấy con, có vừa chuyển chuồng hay ghép đàn không?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[Sheet Bệnh, dòng 4]"
@@ -116,7 +117,8 @@
       ],
       "nguon": [
         "[Sheet Bệnh, dòng 4]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -269,7 +271,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
           "dong": [
-            "dùng chung các dòng hô hấp 43, 44, 48 ở bài L05. ghi \"dùng được, liều gấp 3 lần\": trái liều nhãn, chờ sếp chốt, không đưa vào câu hỏi."
+            "Dùng chung phác đồ hô hấp ở bài L05, bác sĩ thú y quyết định. Không tự khuyên khách tăng liều hơn nhãn."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": true,

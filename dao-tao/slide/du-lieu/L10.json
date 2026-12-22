@@ -89,29 +89,30 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "lon",
-          "vung": [
-            {
-              "ma": "tai",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"nái sảy thai, đẻ non hàng loạt\"; \"heo sốt, tai đỏ rồi tím, bỏ ăn\"; \"heo con sinh ra yếu, chết nhiều\"."
-            },
-            {
-              "ma": "sinh-san",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"nái sảy thai, đẻ non hàng loạt\"; \"heo sốt, tai đỏ rồi tím, bỏ ăn\"; \"heo con sinh ra yếu, chết nhiều\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"nái sảy thai, đẻ non hàng loạt\"; \"heo sốt, tai đỏ rồi tím, bỏ ăn\"; \"heo con sinh ra yếu, chết nhiều\"."
-            }
+          "dong": [
+            [
+              "\"Nái sảy thai, đẻ non hàng loạt\"",
+              "Dấu hiệu rất nghi tai xanh. Báo bác sĩ ngay",
+              "Mấy nái bị, chửa tháng thứ mấy, đã tiêm vắc xin gì?"
+            ],
+            [
+              "\"Heo sốt, tai đỏ rồi tím, bỏ ăn\"",
+              "Tai tím gặp ở nhiều bệnh nặng, gồm cả dịch tả Châu Phi",
+              "Chết mấy con, những lứa nào bị?"
+            ],
+            [
+              "\"Heo con sinh ra yếu, chết nhiều\"",
+              "Có thể nhiễm từ trong bụng mẹ",
+              "Heo mẹ có sốt, bỏ ăn trước khi đẻ không?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[dòng 8]"
@@ -120,7 +121,8 @@
       ],
       "nguon": [
         "[dòng 8]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "dau-hieu-theo-vung",
@@ -269,7 +271,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Hướng xử lý tư vấn được ngay",
           "dong": [
-            "Nhắc tiêm phòng: nên tiêm phòng tai xanh, heo con từ 6 tuần tuổi trở lên; lịch đầy đủ xem tab VACINE CHO LỢN.",
+            "Nhắc tiêm phòng: nên tiêm phòng tai xanh, heo con từ 6 tuần tuổi trở lên.",
             "Sát trùng thường xuyên, nâng đề kháng.",
             "Hạn chế người lạ, không nhập heo mới khi vùng đang có dịch."
           ],
@@ -342,7 +344,7 @@
             [
               "AN THAI BỔ NÁI",
               "H",
-              "cho nái (sheet ghi sản phẩm chưa về)"
+              "cho nái (sản phẩm chưa về)"
             ],
             [
               "BENCID 100",

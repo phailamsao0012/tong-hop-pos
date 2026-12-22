@@ -372,9 +372,9 @@
       "khoi": [
         {
           "kieu": "noi-dung",
-          "tieu_de": "Chờ sếp chốt",
+          "tieu_de": "Lưu ý khi tư vấn",
           "dong": [
-            "vitamin D3 26.000.000 IU/lít cao bất thường so với vitamin A (đã nêu ở plan.md mục 9); nhãn chưa ghi số ngày dùng, hạn dùng để \"x\"; tab Bệnh dòng 24 nói \"trong Growth mình có enzyme\" nhưng nhãn không ghi enzyme; tên gọi không thống nhất (Amino S, Bio-Nano Growth, Growth, Bionano)."
+            "Nhãn chưa ghi số ngày dùng: khách hỏi thì chuyển bác sĩ thú y. Nhãn không ghi có enzyme, nên không nói sản phẩm có enzyme."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
@@ -420,9 +420,9 @@
       "khoi": [
         {
           "kieu": "noi-dung",
-          "tieu_de": "Trong tab Bệnh, sản phẩm này được gọi là \"Growth\", \"Bionano\"",
+          "tieu_de": "Hay được gọi là \"Growth\", \"Bionano\"",
           "dong": [
-            "dòng 22 (tối cho uống), 24 (ổn định sau tiêu chảy), 28 và 45 (heo còi, teo lườn: \"bắt buộc dùng Growth\"), 33 (giải độc gan), 47 (giải độc gan thận sau kháng sinh, ăn ngon, hấp thu tốt)."
+            "Dùng cho: heo sau tiêu chảy, heo còi, teo lườn, giải độc gan thận sau kháng sinh, giúp ăn ngon, hấp thu tốt."
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -497,7 +497,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Tình huống tab Bệnh có dùng Growth?",
+      "de": "Tình huống nào có dùng Growth?",
       "slide_lien_quan": 5,
       "cho_duyet": false,
       "giai_thich": "Heo còi teo lườn, sau tiêu chảy, sau dùng kháng sinh.",

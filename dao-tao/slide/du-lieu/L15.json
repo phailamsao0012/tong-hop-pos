@@ -23,53 +23,46 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả và câu trả lời trong tài liệu công ty",
-          "con": "lon",
-          "vung": [
-            {
-              "ma": "da",
-              "the": "Dấu hiệu khách hay mô tả và câu trả lời trong tài liệu công ty",
-              "mo_ta": "Viêm da mẩn đỏ do muỗi hoặc vừa phun thuốc muỗi: bôi thuốc đỏ lên da."
-            },
-            {
-              "ma": "da",
-              "the": "Dấu hiệu khách hay mô tả và câu trả lời trong tài liệu công ty",
-              "mo_ta": "Lợn bị đậu, nổi hạt mẩn đỏ: bôi thuốc mỡ 3 ngày liên tục; sau đó bổ sung kẽm, vitamin A cho da láng mịn."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả và câu trả lời trong tài liệu công ty",
-              "mo_ta": "Nái chửa 1 tháng nổi ban đen ở mông, ăn uống bình thường: nóng sốt phát ban, ghẻ; bổ sung điện giải, vitamin C. Heo bỏ ăn + nổi mẩn đỏ: hỏi mới đây có phun thuốc muỗi không; nếu có phun thì không tiêm. Viêm da mẩn đỏ do muỗi hoặc vừa phun thuốc muỗi: bôi thuốc đỏ lên da. Lợn bị đậu, nổi hạt mẩn đỏ: bôi thuốc mỡ 3 ngày liên tục; sau đó bổ sung kẽm, vitamin A cho da láng mịn."
-            }
+          "dong": [
+            [
+              "Nái chửa 1 tháng nổi ban đen ở mông, ăn uống bình thường",
+              "Nóng sốt phát ban hoặc ghẻ",
+              "Heo có gãi không, ban nổi từ hôm nào? Xin ảnh da"
+            ],
+            [
+              "Heo bỏ ăn + nổi mẩn đỏ",
+              "Có thể do vừa phun thuốc muỗi. Nếu có phun thì không tiêm",
+              "Mới đây có phun thuốc muỗi không?"
+            ],
+            [
+              "Mẩn đỏ sau khi bị muỗi đốt hoặc phun thuốc muỗi",
+              "Viêm da. Bôi thuốc đỏ lên da",
+              "Heo còn ăn không, có sốt không?"
+            ],
+            [
+              "Lợn bị đậu, nổi hạt mẩn đỏ",
+              "Bôi thuốc mỡ 3 ngày liên tục, sau đó bổ sung kẽm, vitamin A",
+              "Hạt có đóng vảy không, bao nhiêu con bị?"
+            ],
+            [
+              "Heo teo lườn mà ăn khoẻ",
+              "Có thể do giun",
+              "Đã tẩy giun chưa, lần cuối khi nào?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 4,
           "nguon": [
             "[Dòng 42]",
             "[Dòng 55]",
             "[Dòng 3]",
             "[Dòng 31]"
-          ]
-        },
-        {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả và câu trả lời trong tài liệu công ty",
-          "con": "lon",
-          "vung": [],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả và câu trả lời trong tài liệu công ty",
-              "mo_ta": "Heo teo lườn mà ăn khoẻ: hỏi đã tẩy giun chưa."
-            }
-          ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
-          "goc": 5,
-          "nguon": [
-            "[Dòng 45]"
           ]
         }
       ],
@@ -79,7 +72,8 @@
         "[Dòng 3]",
         "[Dòng 31]",
         "[Dòng 45]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -197,7 +191,7 @@
             [
               "Ban đỏ tím + ủ rũ, sốt",
               "Bệnh virus (L10–L13), circo (L11)",
-              "",
+              "Xem từng bài",
               "Chuyển bác sĩ"
             ]
           ],
@@ -264,13 +258,13 @@
     },
     {
       "kieu": "huong-xu-ly",
-      "tieu_de": "Điểm chờ duyệt",
+      "tieu_de": "Phác đồ của bác sĩ công ty",
       "khoi": [
         {
           "kieu": "noi-dung",
           "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
           "dong": [
-            "Hai dòng 32 và 42 lệch nhau về số mũi Ivermectin: chờ sếp chốt."
+            "Ghẻ phải tiêm thuốc trị ghẻ. Số mũi và khoảng cách do bác sĩ thú y quyết định."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": true,
@@ -288,7 +282,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Sản phẩm công ty liên quan",
           "dong": [
-            "Sheet chưa có sản phẩm trị ghẻ, diệt muỗi."
+            "Công ty chưa có sản phẩm trị ghẻ, diệt muỗi."
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -307,12 +301,12 @@
             [
               "GLUCO K C",
               "H",
-              "dòng 3: điện giải, vitamin C"
+              "điện giải, vitamin C"
             ],
             [
               "CANXI KHOÁNG",
               "H",
-              "có kẽm, vitamin A (thành phần nguyên liệu trên nhãn), hợp với dòng 55"
+              "có kẽm, vitamin A (theo nhãn)"
             ],
             [
               "NUTRIMAX",
@@ -322,7 +316,7 @@
             [
               "GENTADOX, GENTADOX MAX…",
               "T chỉ khi bác sĩ xác định nhiễm khuẩn (đóng dấu)",
-              "nhãn không ghi riêng đóng dấu, chờ sếp xác nhận"
+              "nhãn không ghi riêng đóng dấu"
             ]
           ],
           "cho_duyet": true,

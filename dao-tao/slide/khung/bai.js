@@ -38,23 +38,27 @@ function batDau(bai) {
   const toi = node('button', { class: 'button primary', onclick: () => den(viTri + 1) }, 'Tiếp →');
   const thanhNut = node('nav', { class: 'lesson-controls', 'aria-label': 'Điều hướng slide' }, lui, toi);
   const tocButtons = bai.slide.map((slide, index) => node('button', {
-    type: 'button', class: 'toc-step', onclick: () => den(index),
+    type: 'button', class: 'toc-step', onclick() { if (manHep.matches) hienMucLuc(false); den(index); },
   }, node('span', { class: 'toc-index', 'aria-hidden': 'true' }, String(index + 1).padStart(2, '0')),
   node('span', {}, slide.tieu_de), node('span', { class: 'toc-mark', 'aria-hidden': 'true' })));
   const mucLuc = node('nav', { id: 'muc-luc', class: 'lesson-toc', 'aria-label': 'Mục lục bài' },
     node('h2', {}, 'Mục lục bài'), node('ol', {}, tocButtons.map(button => node('li', {}, button))));
   const workspace = node('div', { class: 'lesson-workspace' }, mucLuc,
     node('div', { class: 'lesson-stage' }, the, thanhNut));
+  // Dưới 70rem mục lục nằm trên slide, nên đóng sẵn và tự đóng khi đã chọn mục.
+  const manHep = matchMedia('(max-width: 69.99rem)');
   const toggleToc = node('button', {
-    type: 'button', class: 'button secondary toc-toggle', 'aria-controls': 'muc-luc', 'aria-expanded': 'true',
-    onclick() {
-      const show = mucLuc.hidden;
-      mucLuc.hidden = !show;
-      workspace.classList.toggle('toc-collapsed', !show);
-      toggleToc.setAttribute('aria-expanded', String(show));
-      toggleToc.textContent = show ? 'Ẩn mục lục' : 'Hiện mục lục';
-    },
-  }, 'Ẩn mục lục');
+    type: 'button', class: 'button secondary toc-toggle', 'aria-controls': 'muc-luc',
+    onclick: () => hienMucLuc(mucLuc.hidden),
+  });
+  function hienMucLuc(show) {
+    mucLuc.hidden = !show;
+    workspace.classList.toggle('toc-collapsed', !show);
+    toggleToc.setAttribute('aria-expanded', String(show));
+    toggleToc.textContent = show ? 'Ẩn mục lục' : 'Hiện mục lục';
+  }
+  hienMucLuc(!manHep.matches);
+  manHep.addEventListener('change', () => hienMucLuc(!manHep.matches));
   main.append(node('div', { class: 'lesson-bar' },
     node('div', { class: 'lesson-heading' }, phanLoai, ten),
     node('div', { class: 'lesson-tools' }, toggleToc, node('div', { class: 'progress-line' }, thanh, soTrang))),

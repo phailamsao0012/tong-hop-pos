@@ -256,7 +256,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Lưu ý khi tư vấn",
           "dong": [
-            "men là vi khuẩn sống, kháng sinh có thể diệt một phần; nên cho cách bữa với kháng sinh (tab Bệnh cũng xếp men và kháng sinh vào hai bữa khác nhau: trưa men, tối kháng sinh). Không pha nước nóng."
+            "Men là vi khuẩn sống, kháng sinh có thể diệt một phần, nên cho cách bữa: trưa men, tối kháng sinh. Không pha nước nóng."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
@@ -268,9 +268,9 @@
         },
         {
           "kieu": "noi-dung",
-          "tieu_de": "Chờ sếp chốt",
+          "tieu_de": "Lưu ý khi tư vấn",
           "dong": [
-            "nhãn ghi thành phần là 3 nhóm vi sinh và glucose, không ghi tỏi, trong khi tên gọi là \"men cao tỏi\"; có 2 mẫu nhãn (ALL ZYM NEW và ALL ZYM CAO TỎI)."
+            "Nhãn không ghi có tỏi. Khách hỏi thành phần thì đọc đúng nhãn: 3 nhóm men và glucose."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
@@ -334,9 +334,9 @@
       "khoi": [
         {
           "kieu": "noi-dung",
-          "tieu_de": "Trong tab Bệnh gọi là \"men tỏi\", \"cao men tỏi\", \"men cao tỏi\"",
+          "tieu_de": "Hay được gọi là \"men tỏi\", \"cao men tỏi\", \"men cao tỏi\"",
           "dong": [
-            "dòng 13, 22 (trưa trộn), 28, 38 (tối cho ăn), 39, 40 (gà), 56."
+            "Dùng khi tiêu chảy, heo còi, viêm khớp, suyễn và cho gà. Trưa trộn, hoặc tối cho ăn."
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,

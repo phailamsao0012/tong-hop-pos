@@ -87,27 +87,30 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "ga",
-          "vung": [
-            {
-              "ma": "tieu-hoa",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà con mới về ỉa phân trắng, bết đít, chết dần\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà con mới về ỉa phân trắng, bết đít, chết dần\"."
-            }
+          "dong": [
+            [
+              "\"Gà con mới về ỉa phân trắng\"",
+              "Nghi bạch lỵ, có thể nhiễm từ trứng",
+              "Gà mấy ngày tuổi, mua ở lò nào, chết mấy con?"
+            ],
+            [
+              "\"Bết đít, chết dần\"",
+              "Phân khô bít hậu môn, gà không đi ngoài được",
+              "Nhiệt úm bao nhiêu, gà có tụm đống dưới đèn không?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
-          "goc": 5
+          "goc": 5,
+          "nguon": []
         }
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -260,7 +263,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
           "dong": [
-            "sheet chưa viết riêng; quy trình úm có kháng sinh ngày 2 → 6; tiêu hoá chung xem Phác đồ A."
+            "Chưa có phác đồ riêng. Quy trình úm có kháng sinh từ ngày 2 đến ngày 6; tiêu hoá chung xem Phác đồ A."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": true,
@@ -430,7 +433,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Nhiệt độ úm tuần đầu theo sheet?",
+      "de": "Nhiệt độ úm tuần đầu theo hướng dẫn của công ty?",
       "slide_lien_quan": 8,
       "cho_duyet": false,
       "giai_thich": "30–34 °C.",
@@ -447,7 +450,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Máng 50 lít nước cho gà mới về, GLUCO K C theo sheet.",
+      "de": "Máng 50 lít nước cho gà mới về, GLUCO K C theo hướng dẫn của công ty.",
       "slide_lien_quan": 8,
       "cho_duyet": false,
       "giai_thich": "50 g.",

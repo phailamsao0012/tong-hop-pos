@@ -87,21 +87,30 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "ga",
-          "vung": [],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"gà rướn cổ lên ngáp, đớp không khí\"; \"đang khoẻ lăn ra chết, con to đẹp chết trước\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
-          "goc": 5
+          "dong": [
+            [
+              "\"Gà rướn cổ lên ngáp, đớp không khí\"",
+              "Phế quản bị bã đậu bít, gà đang ngạt",
+              "Ngáp từ hôm nào, có con nào ho ra máu không?"
+            ],
+            [
+              "\"Đang khoẻ lăn ra chết, con to đẹp chết trước\"",
+              "Chết vì ngạt, diễn biến nhanh",
+              "Mổ có thấy bã đậu trong phổi không? Xin ảnh"
+            ]
+          ],
+          "goc": 5,
+          "nguon": []
         }
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -222,7 +231,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
           "dong": [
-            "sheet chưa viết riêng cho ORT; Phác đồ B là phác đồ hô hấp chung."
+            "Chưa có phác đồ riêng cho ORT. Đang dùng phác đồ hô hấp chung (Phác đồ B), bác sĩ thú y quyết định."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": true,
@@ -404,7 +413,7 @@
     },
     {
       "kieu": "dung-sai",
-      "de": "Tab PHÁC ĐỒ GÀ có phác đồ riêng cho ORT.",
+      "de": "Công ty có phác đồ riêng cho ORT.",
       "slide_lien_quan": 9,
       "cho_duyet": true,
       "dap_an": [

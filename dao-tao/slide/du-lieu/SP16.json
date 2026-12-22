@@ -384,7 +384,7 @@
             }
           ],
           "ghep": "Biotin lo móng, axit folic và vitamin A lo thai, canxi với D3 lo chân và sữa, sắt lo máu, crom giúp nái dùng đường tốt để lên giống lại.",
-          "nho": "Sheet ghi chưa về hàng: học để biết, chưa chào bán.",
+          "nho": "Chưa về hàng: học để biết, chưa chào bán.",
           "cho_duyet": true,
           "nguon": [
             "Merck: bệnh dinh dưỡng ở lợn",
@@ -399,7 +399,7 @@
         },
         {
           "kieu": "bang-noi-dung",
-          "tieu_de": "Thẻ nhãn (theo sheet)",
+          "tieu_de": "Thẻ nhãn",
           "cot": [
             "Mục",
             "Nội dung"
@@ -437,7 +437,7 @@
       "khoi": [
         {
           "kieu": "bang-noi-dung",
-          "tieu_de": "Thẻ nhãn (theo sheet)",
+          "tieu_de": "Thẻ nhãn",
           "cot": [
             "Mục",
             "Nội dung"
@@ -464,7 +464,7 @@
       "khoi": [
         {
           "kieu": "bang-noi-dung",
-          "tieu_de": "Thẻ nhãn (theo sheet)",
+          "tieu_de": "Thẻ nhãn",
           "cot": [
             "Mục",
             "Nội dung"
@@ -493,7 +493,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Tình trạng",
           "dong": [
-            "sheet ghi \"chưa về sản phẩm\". Học để biết, chưa chào bán cho tới khi có hàng."
+            "Sản phẩm chưa về. Học để biết, chưa chào bán cho tới khi có hàng."
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -502,7 +502,7 @@
         },
         {
           "kieu": "bang-noi-dung",
-          "tieu_de": "Thẻ nhãn (theo sheet)",
+          "tieu_de": "Thẻ nhãn",
           "cot": [
             "Mục",
             "Nội dung"
@@ -642,7 +642,7 @@
       "dap_an": [
         1
       ],
-      "giai_thich": "Sai, sheet ghi chưa về; hỏi lại trước khi chào.",
+      "giai_thich": "Sai, sản phẩm chưa về; hỏi lại trước khi chào.",
       "chi_trong_bai": true
     }
   ],

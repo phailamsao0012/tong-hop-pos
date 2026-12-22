@@ -343,9 +343,9 @@
         },
         {
           "kieu": "noi-dung",
-          "tieu_de": "Chờ sếp chốt",
+          "tieu_de": "Lưu ý khi tư vấn",
           "dong": [
-            "hai cách tính liều cho gia cầm lệch nhau lớn (theo thể trọng và theo kg thức ăn)."
+            "Nhãn có hai cách tính liều cho gia cầm: theo thể trọng và theo kg thức ăn. Chọn một cách, không cộng cả hai."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,

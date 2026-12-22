@@ -90,29 +90,30 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "lon",
-          "vung": [
-            {
-              "ma": "tai",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"tiêu chảy thương hàn\"; heo sốt, bỏ ăn, tai tím, phân vàng thối kéo dài."
-            },
-            {
-              "ma": "tieu-hoa",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"tiêu chảy thương hàn\"; heo sốt, bỏ ăn, tai tím, phân vàng thối kéo dài."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"tiêu chảy thương hàn\"; heo sốt, bỏ ăn, tai tím, phân vàng thối kéo dài."
-            }
+          "dong": [
+            [
+              "\"Tiêu chảy thương hàn\"",
+              "Khách tự gọi tên bệnh, chưa chắc đúng",
+              "Phân màu gì, có thối khắm hay lẫn nhầy không?"
+            ],
+            [
+              "Heo sốt, bỏ ăn, tai tím",
+              "Vi khuẩn đã vào máu. Tai tím còn gặp ở dịch tả, tai xanh",
+              "Sốt bao nhiêu độ, chết mấy con, từ hôm nào?"
+            ],
+            [
+              "Phân vàng thối kéo dài",
+              "Thể ruột, lúc đỡ lúc nặng",
+              "Bị bao lâu rồi, đã dùng thuốc gì?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[Sheet Bệnh, dòng 1]"
@@ -121,7 +122,8 @@
       ],
       "nguon": [
         "[Sheet Bệnh, dòng 1]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "dau-hieu-theo-vung",

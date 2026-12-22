@@ -87,27 +87,30 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "ga",
-          "vung": [
-            {
-              "ma": "da",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"tối còn ăn, sáng ra chết, con béo chết trước\"; \"mào tím, chảy nhớt mồm\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"tối còn ăn, sáng ra chết, con béo chết trước\"; \"mào tím, chảy nhớt mồm\"."
-            }
+          "dong": [
+            [
+              "\"Tối còn ăn, sáng ra chết, con béo chết trước\"",
+              "Thể rất nhanh. Cũng gặp ở Newcastle, cúm và ngộ độc",
+              "Chết mấy con một đêm, có đổi cám hay phun thuốc gì không?"
+            ],
+            [
+              "\"Mào tím, chảy nhớt mồm\"",
+              "Gà thiếu ôxy, bệnh nặng",
+              "Đã làm vắc xin Newcastle, cúm chưa?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
-          "goc": 5
+          "goc": 5,
+          "nguon": []
         }
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -268,7 +271,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
           "dong": [
-            "Phác đồ B (sheet xếp tụ huyết trùng vào nhóm hô hấp, dùng FLO-DOXY)."
+            "Phác đồ B: tụ huyết trùng xếp vào nhóm hô hấp, dùng FLO-DOXY."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": true,
@@ -383,7 +386,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Theo tab PHÁC ĐỒ GÀ, dấu hiệu tụ huyết trùng?",
+      "de": "Theo phác đồ gà của công ty, dấu hiệu tụ huyết trùng?",
       "slide_lien_quan": 5,
       "cho_duyet": true,
       "giai_thich": "Chết đột tử, chảy dịch nhầy, mào tím tái, bại liệt chân.",
@@ -415,7 +418,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Sheet xếp tụ huyết trùng vào phác đồ nào?",
+      "de": "Công ty xếp tụ huyết trùng vào phác đồ nào?",
       "slide_lien_quan": 9,
       "cho_duyet": true,
       "giai_thich": "Phác đồ hô hấp, dùng FLO-DOXY.",

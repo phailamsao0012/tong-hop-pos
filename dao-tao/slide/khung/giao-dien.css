@@ -355,3 +355,20 @@ textarea { width: 100%; font: inherit; border: 1px solid var(--line); border-rad
   .hc-luoi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 70rem) { .hc-luoi > .hc-luu-y:nth-child(3), .hc-luoi > :only-child { grid-column: 1 / -1; } .hc-ten { white-space: nowrap; } }
+
+/* Điện thoại: bảng xếp thành từng dòng, nút Trước và Tiếp luôn trong tầm tay. */
+.toc-collapsed .lesson-stage { grid-column: 1 / -1; }
+@media (max-width: 39rem) {
+  .data-table, .data-table tbody, .data-table tr, .data-table th, .data-table td { display: block; }
+  .data-table { border: 0; }
+  .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .data-table tr { border: 1px solid var(--line); border-radius: .7rem; overflow: hidden; background: var(--card); }
+  .data-table tr + tr { margin-block-start: .65rem; }
+  .data-table th, .data-table td { width: auto; padding: .6rem .8rem; border-bottom: 0; }
+  .data-table td + td { padding-block-start: 0; }
+  .data-table td:empty { display: none; }
+  .data-table:has(td + td) td::before { content: attr(data-cot); display: block; color: var(--muted); font-size: .9rem; }
+  .lesson { padding-block-end: 0; }
+  .lesson-controls { position: sticky; bottom: 0; z-index: 2; margin-inline: -1rem; padding: .7rem 1rem max(.7rem, env(safe-area-inset-bottom)); background: var(--paper); border-block-start: 1px solid var(--line); }
+  .lesson .slide-card { padding: 1.1rem 1rem 1.4rem; }
+}

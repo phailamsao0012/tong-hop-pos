@@ -143,7 +143,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Câu nói mẫu khi chuyển",
           "dong": [
-            "\"Trường hợp này em cần bác sĩ thú y bên em xem trực tiếp để tư vấn cho chuẩn. Anh chị gửi giúp em video con vật và ảnh phân, em chuyển bác sĩ gọi lại ngay.\" [gợi ý, chờ sếp duyệt lời]"
+            "\"Trường hợp này em cần bác sĩ thú y bên em xem trực tiếp để tư vấn cho chuẩn. Anh chị gửi giúp em video con vật và ảnh phân, em chuyển bác sĩ gọi lại ngay.\""
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
@@ -236,7 +236,7 @@
     },
     {
       "kieu": "dung-sai",
-      "de": "Khách hỏi liều thuốc tiêm, nhân viên đọc theo tab Bệnh cho nhanh.",
+      "de": "Khách hỏi liều thuốc tiêm, nhân viên đọc theo tài liệu nội bộ cho nhanh.",
       "slide_lien_quan": 2,
       "cho_duyet": true,
       "dap_an": [

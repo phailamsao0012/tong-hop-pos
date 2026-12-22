@@ -282,7 +282,7 @@
   },
   {
    "ma": "G09",
-   "de": "Theo tab Bệnh dòng 10, phải dùng thuốc có thành phần gì?",
+   "de": "Theo hướng dẫn của công ty, phải dùng thuốc có thành phần gì?",
    "dung": "Sunfamono (sulfamonomethoxine)",
    "sai": [
     "Tylosin tartrate (nhóm macrolide)",
@@ -322,7 +322,7 @@
   },
   {
    "ma": "G12",
-   "de": "Theo sheet, dấu hiệu Newcastle?",
+   "de": "Theo hướng dẫn của công ty, dấu hiệu Newcastle?",
    "dung": "Ủ rũ, xù lông, chảy dãi, nghẹo đầu, khô chân, phân xanh vàng",
    "sai": [
     "Sưng phù mặt, chảy nước mũi mùi hôi, mắt dính, hắt hơi liên tục",
@@ -732,7 +732,7 @@
   },
   {
    "ma": "SP11",
-   "de": "Tình huống tab Bệnh có dùng Growth?",
+   "de": "Tình huống nào có dùng Growth?",
    "dung": "Heo còi teo lườn, sau tiêu chảy, sau dùng kháng sinh",
    "sai": [
     "Heo sốt cao, co giật, nằm nghiêng bơi chèo",

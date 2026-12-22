@@ -256,7 +256,7 @@
             [
               "Khử trùng trứng",
               "10 ml",
-              ""
+              "Nhãn không ghi thêm"
             ]
           ],
           "cho_duyet": false,
@@ -276,7 +276,7 @@
             [
               "Khử trùng nước",
               "5 ml",
-              ""
+              "Nhãn không ghi thêm"
             ],
             [
               "Xác chết, phân, hố sát trùng",
@@ -318,9 +318,9 @@
         },
         {
           "kieu": "noi-dung",
-          "tieu_de": "Chờ sếp chốt",
+          "tieu_de": "Lưu ý khi tư vấn",
           "dong": [
-            "BENCID 100 và Bio-Nano Clean là một sản phẩm (anh Vũ xác nhận 9/12), nhưng nhãn lúc ghi tên này lúc tên kia; câu \"diệt được tất cả các loài virus, vi khuẩn\" là cam kết tuyệt đối, nhân viên không lặp lại câu này với khách cho tới khi sếp chốt cách nói."
+            "BENCID 100 và Bio-Nano Clean là một sản phẩm. Không nhắc lại câu \"diệt được tất cả các loài virus, vi khuẩn\" với khách."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
@@ -412,7 +412,7 @@
       "khoi": [
         {
           "kieu": "noi-dung",
-          "tieu_de": "Mẹo từ tab Bệnh",
+          "tieu_de": "Mẹo khi phun",
           "dong": [
             "phun khử khuẩn ưu tiên buổi sáng; khi có bệnh phun 2 ngày 1 lần vào 9–10 giờ; liên cầu thì sáng nào cũng phun."
           ],

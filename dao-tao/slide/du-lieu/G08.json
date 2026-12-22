@@ -87,32 +87,35 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "ga",
-          "vung": [
-            {
-              "ma": "da",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"phân sáp, phân lẫn máu\"; \"gà xù lông, mào nhợt, đứng ủ một chỗ\"."
-            },
-            {
-              "ma": "tieu-hoa",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"phân sáp, phân lẫn máu\"; \"gà xù lông, mào nhợt, đứng ủ một chỗ\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"phân sáp, phân lẫn máu\"; \"gà xù lông, mào nhợt, đứng ủ một chỗ\"."
-            }
+          "dong": [
+            [
+              "\"Phân sáp\"",
+              "Nghi cầu trùng ruột non",
+              "Gà mấy tuần tuổi, độn chuồng có ẩm không?"
+            ],
+            [
+              "\"Phân lẫn máu\"",
+              "Nghi cầu trùng manh tràng, chết nhanh",
+              "Máu tươi hay sẫm, chết mấy con? Xin ảnh phân"
+            ],
+            [
+              "\"Gà xù lông, mào nhợt, đứng ủ một chỗ\"",
+              "Mất máu",
+              "Phân có máu hay sáp không, đã phòng cầu trùng chưa?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
-          "goc": 5
+          "goc": 5,
+          "nguon": []
         }
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -289,7 +292,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
           "dong": [
-            "Phác đồ A (sheet đặt cạnh dòng cầu trùng, thuốc chính là GENTADOX). Chờ sếp làm rõ: GENTADOX là kháng sinh, không phải thuốc cầu trùng; sản phẩm có nhãn ghi cầu trùng là MONOCOX; lịch phòng lại ghi Ampro 20 (thuốc ngoài)."
+            "Phác đồ A dùng GENTADOX. Nhớ: GENTADOX là kháng sinh, chỉ chống vi khuẩn kế phát. Sản phẩm có nhãn ghi cầu trùng là MONOCOX. Khách hỏi thì chuyển bác sĩ thú y."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": true,
@@ -325,7 +328,7 @@
             [
               "GENTADOX",
               "theo phác đồ A",
-              "chống vi khuẩn đường ruột kế phát, chờ sếp làm rõ"
+              "chống vi khuẩn đường ruột kế phát"
             ],
             [
               "BOGARU, men cao tỏi ALLZYME",
@@ -425,7 +428,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Theo sheet, cầu trùng ruột có dấu hiệu gì?",
+      "de": "Theo hướng dẫn của công ty, cầu trùng ruột có dấu hiệu gì?",
       "slide_lien_quan": 10,
       "cho_duyet": true,
       "giai_thich": "Phân đi kèm có máu.",
@@ -507,7 +510,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Theo lịch của sheet, vắc xin cầu trùng làm lúc mấy ngày tuổi?",
+      "de": "Theo lịch của công ty, vắc xin cầu trùng làm lúc mấy ngày tuổi?",
       "lua_chon": [
         "3 ngày tuổi",
         "10 ngày tuổi",

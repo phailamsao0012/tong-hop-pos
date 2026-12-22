@@ -93,24 +93,35 @@
       "tieu_de": "Khách nói, nghĩa là",
       "khoi": [
         {
-          "kieu": "dau-hieu-theo-vung",
-          "tieu_de": "Dấu hiệu khách hay mô tả",
-          "con": "lon",
-          "vung": [
-            {
-              "ma": "ho-hap",
-              "the": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"ho, xổ mũi, trộn thuốc 3 ngày chưa cải thiện\"; \"heo thở giật bụng + ho\"; \"ho khò khè\"; \"heo teo lườn mà ăn khoẻ\"."
-            }
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói",
+          "cot": [
+            "Khách nói",
+            "Nghĩa là",
+            "Hỏi lại ngay"
           ],
-          "the": [
-            {
-              "ten": "Dấu hiệu khách hay mô tả",
-              "mo_ta": "\"ho, xổ mũi, trộn thuốc 3 ngày chưa cải thiện\"; \"heo thở giật bụng + ho\"; \"ho khò khè\"; \"heo teo lườn mà ăn khoẻ\"."
-            }
+          "dong": [
+            [
+              "\"Ho, xổ mũi, trộn thuốc 3 ngày chưa cải thiện\"",
+              "Bệnh lây chậm, đỡ cũng chậm. Phải dùng đủ số ngày trên nhãn",
+              "Đã dùng thuốc gì, pha thế nào, cả đàn có ăn đều không?"
+            ],
+            [
+              "\"Heo thở giật bụng + ho\"",
+              "Phổi tổn thương nhiều, heo phải dùng bụng để thở",
+              "Thở như vậy mấy hôm rồi, có con nào ngồi thở như chó không?"
+            ],
+            [
+              "\"Ho khò khè\"",
+              "Có đờm, thường đã ghép vi khuẩn khác",
+              "Mũi chảy nước trong hay đục, có sốt không?"
+            ],
+            [
+              "\"Heo teo lườn mà ăn khoẻ\"",
+              "Bệnh kéo dài, ăn vào không lớn. Cũng có thể do giun",
+              "Đàn có ho không, tẩy giun lần cuối khi nào?"
+            ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
           "goc": 5,
           "nguon": [
             "[dòng 9]",
@@ -125,7 +136,8 @@
         "[dòng 35]",
         "[dòng 43]",
         "[dòng 45]"
-      ]
+      ],
+      "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
@@ -384,8 +396,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Phác đồ của bác sĩ công ty (chuyển bác sĩ thú y tư vấn)",
           "dong": [
-            "Sáng tiêm Florfenicol 45% 1 cc/20 kg; trưa tiêm Ketofen 1 cc/10 kg.",
-            "Điểm sheet tự lệch, chờ sếp chốt: dòng 9 ghi suyễn \"dùng thuốc không khỏi được\", trong khi dòng 56 có phác đồ dùng FLODOXY trộn; dòng 4 \"viêm phổi dính sườn… dùng liều gấp 3 lần\" trái liều nhãn."
+            "Sáng tiêm Florfenicol 45% 1 cc/20 kg; trưa tiêm Ketofen 1 cc/10 kg."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": true,
@@ -428,7 +439,7 @@
             [
               "FLODOXY",
               "T",
-              "nhãn: viêm phổi trên gia súc; dòng 56 tab Bệnh"
+              "nhãn: viêm phổi trên gia súc"
             ],
             [
               "GENTADOX MAX",

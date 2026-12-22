@@ -197,7 +197,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Nái chửa",
           "dong": [
-            "kháng sinh dùng được cho lợn nái chửa với liều nhẹ, nhưng 20 ngày gần đẻ thì không nên dùng. Nhãn các kháng sinh chưa ghi nội dung này: chờ sếp chốt \"liều nhẹ\" là bao nhiêu; trước khi có câu trả lời, nái chửa thì chuyển bác sĩ."
+            "Nhãn các kháng sinh chưa ghi cách dùng cho nái chửa. Khách hỏi thuốc cho nái chửa thì chuyển bác sĩ thú y, nhất là 20 ngày trước đẻ."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
@@ -297,7 +297,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Theo sheet, nái chửa giai đoạn nào không nên dùng kháng sinh?",
+      "de": "Theo hướng dẫn của công ty, nái chửa giai đoạn nào không nên dùng kháng sinh?",
       "slide_lien_quan": 6,
       "cho_duyet": true,
       "giai_thich": "20 ngày gần đẻ.",

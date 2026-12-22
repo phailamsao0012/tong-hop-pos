@@ -92,11 +92,11 @@
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Trong sheet",
+      "tieu_de": "Hướng dẫn của công ty",
       "khoi": [
         {
           "kieu": "noi-dung",
-          "tieu_de": "Trong sheet",
+          "tieu_de": "Hướng dẫn của công ty",
           "dong": [
             "Mua sát trùng về phun, 2 ngày phun 1 lần, vào 9–10 giờ.",
             "BIO NANO CLEAN 20 ml pha 10 lít nước; phun định kỳ 1 tuần 2–3 lần; xới trấu, rắc vôi rồi phủ trấu mới hoặc thêm men rắc chuồng khi nền ẩm.",
@@ -151,7 +151,7 @@
             [
               "Khử trùng trứng",
               "10 ml",
-              ""
+              "Nhãn không ghi thêm"
             ]
           ],
           "cho_duyet": false,
@@ -174,7 +174,7 @@
             [
               "Khử trùng nước",
               "5 ml",
-              ""
+              "Nhãn không ghi thêm"
             ],
             [
               "Xác chết, phân, hố sát trùng",
@@ -261,7 +261,7 @@
           "kieu": "noi-dung",
           "tieu_de": "Điều không được nói",
           "dong": [
-            "nhãn BENCID 100 ghi \"diệt được tất cả các loài virus\"; nhân viên không cam kết phun sát trùng là chặn được dịch (đã nằm trong danh sách chờ sếp sửa, plan.md mục 9)."
+            "Không cam kết phun sát trùng là chặn được dịch, kể cả khi nhãn BENCID 100 ghi \"diệt được tất cả các loài virus\"."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
@@ -273,13 +273,13 @@
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Chờ sếp chốt",
+      "tieu_de": "Phun bao lâu một lần",
       "khoi": [
         {
           "kieu": "noi-dung",
-          "tieu_de": "Chờ sếp chốt",
+          "tieu_de": "Phun bao lâu một lần",
           "dong": [
-            "số lần phun khi không có dịch (sheet ghi 2 ngày 1 lần và 1 tuần 2–3 lần, nhãn ghi 5–7 ngày 1 lần); khoảng cách giữa phun sát trùng và rắc SUPER BIO-100."
+            "Không có dịch: nhãn ghi 5–7 ngày phun 1 lần. Khách muốn phun dày hơn thì hỏi bác sĩ thú y. Không phun sát trùng lên chỗ vừa rắc SUPER BIO-100, vì thuốc sát trùng diệt cả men."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
