@@ -6,7 +6,7 @@ import { emptyDb } from './support/d1-sqlite';
 import { HAN_MUC_KEY, duocGuiChuDong } from '../lib/zalo/han-muc';
 import { KENH_KEY } from '../lib/zalo/kenh-ten';
 import { kenhPhotoSender, kenhTextSender } from '../lib/zalo/kenh';
-import { TAT_KEY, locNhanDuoc, parseTat } from '../lib/zalo/tat-bot';
+import { TAT_KEY, loadTat, locNhanDuoc, parseTat } from '../lib/zalo/tat-bot';
 import { sendZalo, sendZaloPhoto } from '../lib/zalo/zalo';
 import { maybeZaloTick, sendBossReportNow } from '../lib/zalo/zalo-tick';
 import { saveContact, writeZaloSetting, type Contact } from '../lib/zalo/zalo-work';
@@ -94,6 +94,11 @@ void test('bot tắt: gửi ngay báo cáo sếp, trả lời, tin chữ, ảnh 
     assert.equal(await kenhTextSender({ db: f.db })(f.a.id, 'Nhắc họp'), true);
     assert.equal(f.zalo().length, 0);
   } finally { f.done(); }
+});
+
+void test('không đọc được cài đặt thì coi như đang tắt, không gửi', async () => {
+  const hong = { prepare() { throw new Error('hỏng'); } } as unknown as D1Database;
+  assert.equal(await loadTat(hong), true);
 });
 
 void test('không tắt bot: như trước, người để Zalo vẫn được gửi qua Zalo', async () => {

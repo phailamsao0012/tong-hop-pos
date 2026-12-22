@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { env } from 'cloudflare:workers';
-import { d1 } from './support/d1-sqlite';
+import { d1, emptyDb } from './support/d1-sqlite';
 import { sendZalo, setWebhook, webhookSecret, createZaloSender, deleteWebhook, pollZaloUpdates, zaloDiagnose } from '../lib/zalo/zalo';
 import { POST } from '../app/api/zalo/webhook/route';
 import { scopeApi, type Access } from '../lib/auth/access';
@@ -180,7 +180,7 @@ void test('demo không fetch, giữ 100 tin; thiếu token bỏ qua; setWebhook 
   } finally { globalThis.fetch = original; f.raw.close(); }
 });
 void test('transport giả: timeout, payload, HMAC setup, lỗi trả kết quả an toàn', async () => {
-  const original = globalThis.fetch;
+  const original = globalThis.fetch, { raw, db } = emptyDb();
   env.DEMO_MODE = '0';
   const calls: { url: string; body: Record<string, string> }[] = [];
   globalThis.fetch = async (url, init) => {
@@ -191,14 +191,14 @@ void test('transport giả: timeout, payload, HMAC setup, lỗi trả kết qu�
     return Response.json({ ok: true });
   };
   try {
-    await sendZalo('test-bot', 'demo-staff', 'thử');
+    await sendZalo('test-bot', 'demo-staff', 'thử', db);
     assert.deepEqual(calls[0].body, { chat_id: 'demo-staff', text: 'thử' });
     assert.match(calls[0].url, /\/sendMessage$/);
     await setWebhook('test-bot', 'https://example.invalid/webhook');
     assert.equal(calls[1].body.secret_token, await webhookSecret('test-bot'));
     globalThis.fetch = async () => { throw new Error('lỗi giả'); };
-    assert.deepEqual(await sendZalo('test-bot', 'demo-staff', 'thử'), { ok: false });
-  } finally { globalThis.fetch = original; }
+    assert.deepEqual(await sendZalo('test-bot', 'demo-staff', 'thử', db), { ok: false });
+  } finally { globalThis.fetch = original; raw.close(); }
 });
 void test('getUpdates: nhận tin đơn lẻ hoặc mảng, lỗi/hết tin thì dừng; deleteWebhook gọi đúng', async () => {
   const original = globalThis.fetch;
