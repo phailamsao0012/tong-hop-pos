@@ -184,19 +184,13 @@ extension API {
 enum LocalCallLedger {
     static let localDeviceAuthorId = "__local_device_calls__"
 
-    /// Lần 6 #2: Nhận diện tài khoản chủ hệ thống (`role == "owner"` / `NV100`) để không tính vào "N người gọi" hay nhân sự CSKH.
+    /// Nhận diện dòng cuộc gọi của tài khoản chủ hệ thống để không tính vào "N người gọi" hay nhân sự CSKH.
+    /// Build 21 S3: chỉ theo quyền của tài khoản (role "owner" của người đang xem) và đúng tài khoản đó (mã người dùng hoặc tên hiển thị),
+    /// không so mã nhân viên hay mã tài khoản viết cứng trong code.
     static func isOwnerAccount(authorId: String?, name: String?, me: API.Me?) -> Bool {
-        if let aid = authorId?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
-           aid == "owner-demo" || aid == "owner" {
-            return true
-        }
-        if let code = Fmt.cleanPerson(name ?? "").code?.uppercased(), code == "NV100" {
-            return true
-        }
-        if let me, (me.role.lowercased() == "owner" || Fmt.cleanPerson(me.displayName).code?.uppercased() == "NV100") {
-            if let aid = authorId, aid == me.userId { return true }
-            if !me.displayName.isEmpty, let n = name, n.contains(me.displayName) { return true }
-        }
+        guard let me, me.role.lowercased() == "owner" else { return false }
+        if let aid = authorId?.trimmingCharacters(in: .whitespacesAndNewlines), !aid.isEmpty, aid == me.userId { return true }
+        if !me.displayName.isEmpty, let n = name, n.contains(me.displayName) { return true }
         return false
     }
 
@@ -351,7 +345,7 @@ enum LocalCallLedger {
         return localDeviceAuthorId
     }
 
-    /// Gộp các cuộc gọi vừa ghi trên máy vào đúng dòng nhân viên (hoặc dòng ghi trên máy) để Tab CSKH và Màn Chi tiết cuộc gọi luôn khớp 100%, đồng thời loại bỏ tài khoản chủ NV100 khỏi danh sách người gọi CSKH (#2) và giữ đủ 2 số Nghe / K.Nghe (#8).
+    /// Gộp các cuộc gọi vừa ghi trên máy vào đúng dòng nhân viên (hoặc dòng ghi trên máy) để Tab CSKH và Màn Chi tiết cuộc gọi luôn khớp 100%, đồng thời loại bỏ tài khoản chủ hệ thống (theo quyền, S3) khỏi danh sách người gọi CSKH (#2) và giữ đủ 2 số Nghe / K.Nghe (#8).
     static func mergedStaff(serverStaff: [API.CallStaff], localCalls: [LocalLoggedCall], me: API.Me?) -> [API.CallStaff] {
         let filteredServer = serverStaff.filter { !isOwnerAccount(authorId: $0.authorId, name: $0.name, me: me) }
         guard !localCalls.isEmpty else { return filteredServer }

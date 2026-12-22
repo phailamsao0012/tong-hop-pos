@@ -537,14 +537,15 @@ struct HomeFeed: View {
         await pushIsland()
     }
     @MainActor private func pushIsland() async {
+        // Build 21 S1/S2: doanh thu trên đảo là số Tổng cộng Pancake (không cộng Sale với CSKH); "so hôm qua" chỉ khi
+        // hôm qua cùng nguồn (pancake-ref) và máy chủ đã cắt cùng giờ (prevCutoff), không thì bỏ.
         let cur = ref.map { Self.refSum($0.current).revenue }
+        let prevCut = ref.flatMap { $0.prevCutoff == true ? Self.refSum($0.previous).revenue : nil }
         let st = sale?.current.total, ct = cskh?.current.total
-        let now = (st?.closedNet ?? 0) + (ct?.closedNet ?? 0)
-        let prevParts = [sale?.compare?.total.closedNet, cskh?.compare?.total.closedNet].compactMap { $0 }
         let m = mkt?.current
-        let n = IslandCenter.Numbers(revenue: cur ?? (st == nil && ct == nil ? nil : now),
-                                     nowSame: st == nil && ct == nil ? nil : now,
-                                     prevSame: prevParts.isEmpty ? nil : prevParts.reduce(0, +),
+        let n = IslandCenter.Numbers(revenue: cur,
+                                     nowSame: prevCut == nil ? nil : cur,
+                                     prevSame: prevCut,
                                      saleRate: st.flatMap { $0.rate ?? $0.closeRate }, cskhRate: ct.flatMap { $0.rate ?? $0.closeRate },
                                      roas: m.flatMap { $0.cost > 0 && !posLimited ? $0.net / $0.cost : nil },
                                      scope: nav.pos.isEmpty ? "Mọi POS" : (PosBreakdown.short[nav.pos] ?? nav.pos))

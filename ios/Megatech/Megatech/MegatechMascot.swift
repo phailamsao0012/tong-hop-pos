@@ -16,9 +16,12 @@ struct MegatechMascot: View {
     @Environment(\.scenePhase) private var phase
     @State private var motion = MascotMotion()
 
-    init(mood: MascotMood, gaze: CGPoint = .zero) { self.mood = mood; self.gaze = gaze }
+    /// Đứng yên như logo tĩnh (phương án A của màn vào), dù không bật Giảm chuyển động.
+    var frozen = false
+    init(mood: MascotMood, gaze: CGPoint = .zero, frozen: Bool = false) { self.mood = mood; self.gaze = gaze; self.frozen = frozen }
 
     var body: some View {
+        let still = still || frozen
         TimelineView(.animation(minimumInterval: FrameCap.interval, paused: still || phase != .active)) { tl in
             Canvas { ctx, size in motion.draw(&ctx, size: size, now: tl.date, mood: mood, gaze: gaze, still: still) }
         }

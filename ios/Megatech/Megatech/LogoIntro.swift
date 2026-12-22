@@ -61,13 +61,16 @@ struct LogoIntroView: View {
     @Environment(IntroState.self) private var intro
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
     @State private var clock = IntroClock()
 
-    /// Dòng thời gian (giây), giống hệt T trong app/logo-intro.tsx.
+    /// Dòng thời gian (giây). Build 21 (anh Vũ 22/12/2026, màn vào nền sáng): rút từ 6,35 xuống 3,3 giây. Bút vẽ nét 0,08–0,98;
+    /// màu xanh dâng 0,85–1,4; logo nảy 1,3–1,65; logo thu nhỏ đi lên + chữ MEGATECH 1,75–2,4; dòng mô tả 2,15–2,55;
+    /// 2,75–3,3 logo thu nhỏ tiếp, trượt lên chỗ logo của màn đăng nhập và mờ đi, thẻ đăng nhập trượt lên từ dưới (từ 2,8).
     private enum T {
-        static let grid = (0.0, 0.35), liquid = (1.95, 2.7), pig = (2.25, 2.75), guidesOut = (2.6, 3.0), shine = (2.95, 3.5), pop = (2.7, 3.15)
-        static let lift = (3.45, 4.05), word = (3.7, 4.35), tag = (4.15, 4.6), wordOut = (5.35, 5.65), zoom = (5.5, 6.15), fade = (5.85, 6.3)
-        static let reveal = 5.9, end = 6.35
+        static let grid = (0.0, 0.25), liquid = (0.85, 1.4), pig = (0.95, 1.35), guidesOut = (1.15, 1.45), shine = (1.35, 1.8), pop = (1.3, 1.65)
+        static let lift = (1.75, 2.3), word = (1.85, 2.4), tag = (2.15, 2.55), wordOut = (2.75, 3.05), zoom = (2.75, 3.25), fade = (2.85, 3.3)
+        static let reveal = 2.8, end = 3.3
     }
     private static let word = Array("MEGATECH")
 
@@ -103,10 +106,11 @@ struct LogoIntroView: View {
         let fadeFactor: Double = 1.0 - Motion.span(t, T.fade)
         let gridOpacity: Double = gridIn * guidesFactor * fadeFactor
         let pillY: CGFloat = size.height - max(28, bottomInset) - 26
+        let dark = scheme == .dark
         return ZStack(alignment: .topLeading) {
-            IntroSky().opacity(1.0 - fade)
-            IntroGrid().opacity(gridOpacity)
-            Canvas { ctx, canvasSize in Self.drawScene(&ctx, size: canvasSize, t: t, layout: L) }
+            EntryBackdrop().opacity(1.0 - fade)
+            IntroGrid(dark: dark).opacity(gridOpacity)
+            Canvas { ctx, canvasSize in Self.drawScene(&ctx, size: canvasSize, t: t, layout: L, dark: dark) }
             if t >= T.word.0 && t < T.wordOut.1 {
                 lockup(t, L).frame(width: size.width).offset(y: L.lockupTop)
             }
@@ -120,10 +124,10 @@ struct LogoIntroView: View {
     private func skipPill(fade: Double) -> some View {
         Text("Chạm để bỏ qua")
             .font(.system(size: 12.5, weight: .semibold))
-            .foregroundStyle(Brand.mint.opacity(0.85))
+            .foregroundStyle(Brand.mint)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(Color.white.opacity(0.08), in: Capsule())
+            .background(Brand.ink.opacity(0.06), in: Capsule())
             .opacity(1.0 - fade)
     }
 
@@ -180,7 +184,7 @@ struct LogoIntroView: View {
                     let k = Motion.easeOut(Motion.span(t, a, a + 0.4))
                     Text(String(Self.word[i]))
                         .font(.system(size: L.wordSize, weight: .heavy, design: .rounded))
-                        .foregroundStyle(LinearGradient(colors: i < 4 ? [Color(hex: 0xd4f58f), Color(hex: 0x8cc957)] : [Color(hex: 0xb3e06e), Color(hex: 0x6fae47)],
+                        .foregroundStyle(LinearGradient(colors: i < 4 ? [Palette.dynamic(0x2A8A45, 0xd4f58f), Palette.dynamic(0x186932, 0x8cc957)] : [Palette.dynamic(0x5F9642, 0xb3e06e), Palette.dynamic(0x2E6A37, 0x6fae47)],
                                                         startPoint: .top, endPoint: .bottom))
                         .opacity(k * (1 - wo))
                         .blur(radius: max(0, (1 - k) * 10 + wo * 8 - 0.05))
@@ -209,11 +213,11 @@ struct LogoIntroView: View {
     private struct Stroke { let trace: TracePath; let win: (Double, Double); let color: Color; let anchors: [(CGFloat, CGPoint)] }
     private static let strokes: [Stroke] = {
         let defs: [(String, Double, Double, UInt32)] = [
-            (LogoArt.fieldD, 0.25, 1.25, 0xd9f0b0),
-            (LogoArt.cowBodyD + LogoArt.cowHeadD, 0.55, 1.65, 0xe8f5ec),
-            (LogoArt.pigD, 0.95, 1.85, 0xffffff),
-            (LogoArt.chickBodyD + LogoArt.chickHeadD, 1.25, 2.0, 0xc9ec7a),
-            (LogoArt.tree1D + LogoArt.tree2D, 1.55, 2.05, 0xc9ec7a),
+            (LogoArt.fieldD, 0.08, 0.58, 0xd9f0b0),
+            (LogoArt.cowBodyD + LogoArt.cowHeadD, 0.23, 0.78, 0xe8f5ec),
+            (LogoArt.pigD, 0.43, 0.88, 0xffffff),
+            (LogoArt.chickBodyD + LogoArt.chickHeadD, 0.58, 0.955, 0xc9ec7a),
+            (LogoArt.tree1D + LogoArt.tree2D, 0.73, 0.98, 0xc9ec7a),
         ]
         return defs.map { def -> Stroke in
             let trace = TracePath(def.0)
@@ -250,15 +254,20 @@ struct LogoIntroView: View {
         return p
     }()
 
-    private static func drawScene(_ ctx: inout GraphicsContext, size: CGSize, t: Double, layout L: Layout) {
+    /// Màu nét bút trên nền sáng (cùng thứ tự với strokes).
+    private static let lightInk: [Color] = [0x5F9642, 0x186932, 0x2E6A37, 0x6FA03C, 0x6FA03C].map { Color(hex: $0) }
+
+    private static func drawScene(_ ctx: inout GraphicsContext, size: CGSize, t: Double, layout L: Layout, dark: Bool) {
         // Logo: thu nhỏ + đi lên khi chữ hiện, cuối cùng phóng to xuyên màn hình và mờ đi.
         let lift = Motion.easeInOut(Motion.span(t, T.lift)), zoom = Motion.easeIn(Motion.span(t, T.zoom))
-        let markAlpha = 1 - Motion.span(t, T.zoom.0 + 0.3, T.zoom.1)
+        let markAlpha = 1 - Motion.span(t, T.zoom.0 + 0.15, T.zoom.1)
         guard markAlpha > 0.001 else { return }
         var m = ctx
         m.opacity *= markAlpha
-        m.translateBy(x: L.markCenter.x, y: L.markCenter.y - 30 * lift * (1 - zoom))
-        let ms = (1 - 0.36 * lift) * (1 + 11 * zoom)
+        // Build 21: không phóng to xuyên màn hình nữa; thu nhỏ tiếp và trượt lên chỗ logo của màn đăng nhập.
+        let restY = L.markCenter.y - 30 * lift
+        m.translateBy(x: L.markCenter.x, y: restY - (restY - size.height * 0.17) * zoom)
+        let ms = (1 - 0.36 * lift) * (1 - 0.3 * zoom)
         m.scaleBy(x: ms, y: ms)
 
         // Quầng sáng sau logo khi đã tô màu.
@@ -287,7 +296,7 @@ struct LogoIntroView: View {
         if guide > 0.001 {
             var g = m
             g.opacity *= guide
-            let col = Color(red: 205 / 255, green: 227 / 255, blue: 212 / 255).opacity(0.14)
+            let col = dark ? Color(red: 205 / 255, green: 227 / 255, blue: 212 / 255).opacity(0.14) : Color(hex: 0x186932).opacity(0.12)
             g.stroke(guideLines, with: .color(col), lineWidth: 2)
             g.stroke(guideDashed, with: .color(col), style: StrokeStyle(lineWidth: 2, dash: [9, 12]))
         }
@@ -331,7 +340,8 @@ struct LogoIntroView: View {
         guard outline > 0.001 else { return }
         var o = art
         o.opacity *= outline
-        for st in strokes {
+        for (si, st0) in strokes.enumerated() {
+            let st = dark ? st0 : Stroke(trace: st0.trace, win: st0.win, color: lightInk[si], anchors: st0.anchors)
             let p = Motion.easeInOut(Motion.span(t, st.win))
             guard p > 0 else { continue }
             o.stroke(st.trace.partial(CGFloat(p)), with: .color(st.color), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
@@ -342,7 +352,7 @@ struct LogoIntroView: View {
                 let r = CGRect(x: pt.x - 4 * sc, y: pt.y - 4 * sc, width: 8 * sc, height: 8 * sc)
                 var a = o
                 a.opacity *= k
-                a.fill(Path(r), with: .color(Color(hex: 0x06100c)))
+                a.fill(Path(r), with: .color(dark ? Color(hex: 0x06100c) : .white))
                 a.stroke(Path(r), with: .color(st.color), lineWidth: 2.5 * sc)
             }
             if p < 1 {
@@ -362,23 +372,9 @@ struct LogoIntroView: View {
     }
 }
 
-/// Nền tối của màn mở đầu có quầng xanh ở giữa (vẽ một lần; mờ dần ở cuối để lộ màn đăng nhập phía sau).
-private struct IntroSky: View {
-    var body: some View {
-        Canvas { ctx, size in
-            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x06100c)))
-            var c = ctx
-            c.translateBy(x: size.width / 2, y: size.height * 0.42)
-            c.scaleBy(x: 1, y: 520.0 / 700.0)
-            let green = Color(red: 25 / 255, green: 70 / 255, blue: 53 / 255)
-            c.fill(Path(ellipseIn: CGRect(x: -700, y: -700, width: 1400, height: 1400)),
-                   with: .radialGradient(Gradient(colors: [green.opacity(0.55), green.opacity(0)]), center: .zero, startRadius: 0, endRadius: 490))
-        }
-    }
-}
-
 /// Lưới bản vẽ mờ (ô 96 và 24), đậm dần về giữa màn hình (vẽ một lần; hiện / mờ bằng độ mờ của cả lớp).
 private struct IntroGrid: View {
+    var dark = true
     var body: some View {
         Canvas { ctx, size in
             guard size.width > 0, size.height > 0 else { return }
@@ -389,7 +385,7 @@ private struct IntroGrid: View {
                     while x < size.width { lines.addRect(CGRect(x: x, y: 0, width: 1, height: size.height)); x += step }
                     var y = (size.height / 2 - step / 2).truncatingRemainder(dividingBy: step)
                     while y < size.height { lines.addRect(CGRect(x: 0, y: y, width: size.width, height: 1)); y += step }
-                    g.fill(lines, with: .color(Color(red: 217 / 255, green: 243 / 255, blue: 109 / 255).opacity(a)))
+                    g.fill(lines, with: .color(dark ? Color(red: 217 / 255, green: 243 / 255, blue: 109 / 255).opacity(a) : Color(hex: 0x186932).opacity(a * 0.8)))
                 }
                 // Mặt nạ: rõ ở giữa (50% 45%), nhạt dần ra mép.
                 var mask = g

@@ -1276,6 +1276,44 @@ enum ChatRules {
 
 #if DEBUG
 enum DemoChat {
+    /// Ảnh báo cáo dài ảo cùng cỡ ảnh hệ thống gửi vào chat (1080×9076, ghép nhiều bảng), toàn số ảo, để thử ô ảnh và màn xem ảnh.
+    static func makeSampleLongReportImage() -> Data? {
+        let size = CGSize(width: 1080, height: 9076)
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.scale = 1
+        let img = UIGraphicsImageRenderer(size: size, format: fmt).image { ctx in
+            let cg = ctx.cgContext
+            UIColor(red: 0.96, green: 0.97, blue: 0.96, alpha: 1).setFill()
+            cg.fill(CGRect(origin: .zero, size: size))
+            let green = UIColor(red: 0.09, green: 0.41, blue: 0.20, alpha: 1)
+            func text(_ s: String, _ x: CGFloat, _ y: CGFloat, _ f: CGFloat, _ w: UIFont.Weight = .regular, _ c: UIColor = .darkGray) {
+                (s as NSString).draw(at: CGPoint(x: x, y: y), withAttributes: [.font: UIFont.systemFont(ofSize: f, weight: w), .foregroundColor: c])
+            }
+            green.setFill()
+            cg.fill(CGRect(x: 0, y: 0, width: 1080, height: 220))
+            text("BÁO CÁO NGÀY · DỮ LIỆU ẢO", 60, 60, 54, .heavy, .white)
+            text("Ảnh mẫu 1080×9076 để thử xem ảnh dài trong chat", 60, 140, 32, .regular, .white)
+            var y: CGFloat = 270
+            var block = 0
+            while y < 8900 {
+                block += 1
+                let card = UIBezierPath(roundedRect: CGRect(x: 40, y: y, width: 1000, height: 820), cornerRadius: 28)
+                UIColor.white.setFill(); card.fill()
+                text("Bảng \(block) · POS mẫu \(block)", 80, y + 40, 42, .bold, green)
+                for r in 0..<12 {
+                    let ry = y + 130 + CGFloat(r) * 55
+                    if r % 2 == 0 { UIColor(white: 0.96, alpha: 1).setFill(); cg.fill(CGRect(x: 70, y: ry - 6, width: 940, height: 52)) }
+                    text("NV9\(String(format: "%02d", r)) · Nhân viên mẫu \(r + 1)", 90, ry, 30)
+                    text("\((r * 7 + block * 3) % 19 + 1) đơn", 640, ry, 30)
+                    text("\((r * 13 + block * 5) % 40 + 2),\((r + block) % 10) tr", 840, ry, 30, .semibold, .black)
+                }
+                y += 880
+            }
+            text("Hết báo cáo · dòng cuối cùng", 60, 9000, 34, .bold, green)
+        }
+        return img.jpegData(compressionQuality: 0.7)
+    }
+
     static func makeSampleVerticalDiagramImage() -> Data? {
         let size = CGSize(width: 360, height: 520)
         let img = UIGraphicsImageRenderer(size: size).image { ctx in
@@ -1336,6 +1374,7 @@ enum DemoChat {
         let t = Date.now
         #endif
         let verticalImg = makeSampleVerticalDiagramImage()
+        let longReport = makeSampleLongReportImage()
         func ago(_ m: Double) -> Date { t.addingTimeInterval(-m * 60) }
         func msg(_ id: String, _ who: String, _ text: String, _ m: Double, reply: String? = nil, bot: Bool = false, pin: Bool = false, att: ChatAttachment? = nil, card: ChatAttachedCard? = nil, react: [String: [String]] = [:], state: ChatMessage.State = .sent, seen: Int = 0) -> ChatMessage {
             ChatMessage(id: id, senderId: who, text: text, at: ago(m), replyTo: reply, attachment: att, card: card, reactions: react, pinned: pin, state: state, seenBy: seen, isBot: bot)
@@ -1447,6 +1486,7 @@ enum DemoChat {
                 msg("b1", "bot", "", 85, bot: true, card: zbsVanDonCard),
                 msg("b2", "bot", "", 35, bot: true, card: zbsCallbackCard),
                 msg("b3", "bot", "", 12, bot: true, pin: true, card: zbsReturnAlertCard),
+                msg("b4", "bot", "", 6, bot: true, att: ChatAttachment(kind: .image, name: "bao-cao-ngay-mau.jpg", bytes: longReport?.count ?? 900_000, localData: longReport, width: 1080, height: 9076)),
             ], unread: 1, pinnedRoom: true),
 
             ChatRoom(id: "g-sale1", kind: .group, name: "Điều hành Sale & MKT 6 POS", memberIds: [me.id, "p1", "p2", "p3", "p5"], adminIds: [me.id, "p1"], messages: [

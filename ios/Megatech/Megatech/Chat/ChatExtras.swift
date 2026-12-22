@@ -1172,6 +1172,8 @@ struct ChatRemoteImage: View {
 
     private func computeSize(iw: CGFloat, ih: CGFloat) -> CGSize {
         let ratio = max(1, iw) / max(1, ih)
+        // V2 (Build 21): ảnh rất dài giữ ô rộng đủ đọc, lấy phần đầu ảnh; bấm vào để xem hết.
+        if ratio < 0.5 { return CGSize(width: maxSideWidth, height: maxSideHeight) }
         var w = min(maxSideWidth, maxSideHeight * ratio)
         var h = w / ratio
         if h > maxSideHeight {
@@ -1198,11 +1200,12 @@ struct ChatRemoteImage: View {
         Group {
             if let img {
                 let sz = fittedSize(for: img)
-                ZStack(alignment: .topLeading) {
+                // K3 (Build 21): chữ HD ở góc dưới, không đè dòng đầu của ảnh.
+                ZStack(alignment: .bottomLeading) {
                     Image(uiImage: img)
                         .resizable()
                         .scaledToFill()
-                        .frame(width: sz.width, height: sz.height)
+                        .frame(width: sz.width, height: sz.height, alignment: .top)
                         .clipped()
                     Text("HD")
                         .font(.system(size: 10.5, weight: .semibold))
@@ -1411,11 +1414,22 @@ struct ZoomImage: UIViewRepresentable {
                 minimumZoomScale = fit
                 maximumZoomScale = max(fit * 4, 1)
                 zoomScale = fit
-                contentOffset = .zero
                 fitted = true
+                applyInsets(iv)
+                contentOffset = CGPoint(x: 0, y: -contentInset.top)
+                return
             }
+            applyInsets(iv)
+        }
+        /// Ảnh thấp hơn màn: canh giữa. Ảnh dài (V2, Build 21: báo cáo 1080×9076): đầu ảnh nằm dưới nút Lưu / Đóng,
+        /// cuối ảnh cuộn lên trên vạch Home, để đọc được hết từ dòng đầu tới dòng cuối.
+        private func applyInsets(_ iv: UIImageView) {
             let h = iv.frame.height
-            contentInset.top = max(0, (bounds.height - h) / 2)
+            if h < bounds.height {
+                contentInset = UIEdgeInsets(top: (bounds.height - h) / 2, left: 0, bottom: 0, right: 0)
+            } else {
+                contentInset = UIEdgeInsets(top: safeAreaInsets.top + 56, left: 0, bottom: safeAreaInsets.bottom + 12, right: 0)
+            }
         }
     }
     final class Coordinator: NSObject, UIScrollViewDelegate {

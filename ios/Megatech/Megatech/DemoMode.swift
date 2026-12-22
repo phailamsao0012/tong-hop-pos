@@ -994,6 +994,18 @@ enum DemoMode {
         switch path {
         // 1. S11.5: Đồng nhất tuyệt đối 1 danh tính tài khoản Demo giữa `/api/auth/me` và `/api/app/ca-nhan`
         case "/api/auth/me":
+            // Build 21 (T7): tài khoản ảo CSKH / MKT / Vận đơn để chụp thanh dưới theo quyền từng bộ phận (chỉ bản Demo).
+            let demoRoles: [String: (String, String, String, String, [String])] = [
+                "cskh": ("cskh-1", "NV905 - Nguyễn Minh Tâm", "cskh", "Nhân viên CSKH", ["cskh-overview", "calls", "care", "repurchase", "dormant", "customers", "security", "metrics"]),
+                "mkt": ("mkt-demo-1", "NV177 - Nhân viên MKT Mẫu", "mkt", "Nhân viên Marketing", ["mkt-roas", "marketing", "security", "metrics"]),
+                "vandon": ("vandon-demo-1", "NV930 - Nhân viên Vận đơn Mẫu", "vandon", "Nhân viên Vận đơn", ["van-don", "pipeline", "security", "metrics"]),
+            ]
+            if let role = ProcessInfo.processInfo.environment["MEGATECH_ROLE"], let d = demoRoles[role] {
+                return ([
+                    "userId": d.0, "email": "\(d.0)@megatech.test", "displayName": d.1, "role": "staff", "team": d.2, "title": d.3,
+                    "views": d.4, "posIds": [], "mfaEnabled": true, "hasPassword": true
+                ], 200)
+            }
             if ProcessInfo.processInfo.environment["MEGATECH_ROLE"] == "sale" {
                 return ([
                     "userId": "emp-1",

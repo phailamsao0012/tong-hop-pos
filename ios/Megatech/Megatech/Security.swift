@@ -148,7 +148,7 @@ struct LockScreen: View {
                 }
             })
             Button("Đăng xuất") { Task { await auth.logout(); lock.locked = false } }
-                .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: 0xffb4a8)).frame(maxWidth: .infinity)
+                .font(.system(size: 13, weight: .semibold)).foregroundStyle(Brand.danger).frame(maxWidth: .infinity)
         }
         .onAppear { initialBg = lock.backgrounds }
         .onChange(of: lock.phase) { _, p in

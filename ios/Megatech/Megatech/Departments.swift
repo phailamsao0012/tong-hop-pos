@@ -794,12 +794,14 @@ struct DeptPage<Content: View>: View {
     let title: String
     /// Chữ breadcrumb; nil = theo tab đang mở.
     var parent: String? = nil
+    /// Trang gốc của một mục ở thanh dưới (Sale, MKT): không có nút quay lại.
+    var root = false
     @ViewBuilder let content: Content
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: MT.cardGap) {
-                    ChildHeader(title: title, parent: parent)
+                    ChildHeader(title: title, parent: parent, back: !root).id("trang-dau")
                     content
                 }.padding(.horizontal, MT.gutter).padding(.top, 8).padding(.bottom, 24)
             }
@@ -807,6 +809,7 @@ struct DeptPage<Content: View>: View {
                 .background(Color.cream)
                 .navigationTitle(title).navigationBarTitleDisplayMode(.inline).brandNav()
                 .childChrome()
+                .scrollsToTopOnReselect(proxy, anchor: "trang-dau")
                 .onChange(of: PageScroll.shared.tick) { _, _ in
                     withAnimation { proxy.scrollTo(PageScroll.shared.target, anchor: .top) }
                 }
@@ -828,6 +831,8 @@ struct DeptDestination: View {
     var pos = ""
     var product = "all"
     var page = ""
+    /// Trang gốc của mục Sale / MKT ở thanh dưới (Build 21).
+    var root = false
     var body: some View {
         // S10.4: POS là lớp tính đầu tiên — mọi trang bộ phận luôn theo lựa chọn POS & kỳ dùng chung của AppNav.
         let p = nav?.period ?? period ?? NavMemory.period
@@ -835,10 +840,10 @@ struct DeptDestination: View {
         let pr = nav?.product ?? (period == nil ? NavMemory.product : product)
         switch dept {
         case .sale where page == "staff":
-            DeptPage(title: "Từng nhân viên", parent: "Sale") { CompareView(team: "sale", embedded: true, period: p, pos: ps, product: pr, mode: .table) }
-        case .sale: DeptPage(title: dept.pageTitle) { SaleContent(initial: page, period: p, pos: ps, product: pr) }
-        case .cskh: DeptPage(title: dept.pageTitle) { CskhContent(initial: page, period: p, pos: ps, product: pr) }
-        case .mkt: DeptPage(title: dept.pageTitle) {
+            DeptPage(title: "Từng nhân viên", parent: "Sale", root: root) { CompareView(team: "sale", embedded: true, period: p, pos: ps, product: pr, mode: .table) }
+        case .sale: DeptPage(title: dept.pageTitle, root: root) { SaleContent(initial: page, period: p, pos: ps, product: pr) }
+        case .cskh: DeptPage(title: dept.pageTitle, root: root) { CskhContent(initial: page, period: p, pos: ps, product: pr) }
+        case .mkt: DeptPage(title: dept.pageTitle, root: root) {
             HrTeamNotice(applies: false, deptLabel: "Tất cả")
             MarketingView(period: p, pos: ps, initialPage: page)
         }

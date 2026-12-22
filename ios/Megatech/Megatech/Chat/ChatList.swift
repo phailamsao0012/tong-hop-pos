@@ -942,7 +942,7 @@ struct ChatRulesSheet: View {
                         Text("• Không ai đọc tin riêng của người khác, kể cả chủ hệ thống. Chỉ tin bị báo cáo mới được người quản trị xem để xử lý.")
                         Text("• Bạn có thể báo cáo tin nhắn xấu (nhấn giữ tin › Báo cáo) và chặn người làm phiền. Người vi phạm có thể bị khoá chat.")
                         Text("• Không chia sẻ số liệu, thông tin khách hàng ra ngoài công ty.")
-                        Text("• Xem thêm ở Chính sách bảo mật. Bạn có thể xoá tài khoản ở Thêm › Xoá tài khoản.")
+                        Text("• Xem thêm ở Chính sách bảo mật. Bạn có thể xoá tài khoản ở Khác › Xoá tài khoản.")
                     }.mtFont(.body).foregroundStyle(Color.mtTextPrimary)
                     Link("Chính sách bảo mật", destination: API.privacyURL).mtFont(.caption).underline()
                 }.padding(20)

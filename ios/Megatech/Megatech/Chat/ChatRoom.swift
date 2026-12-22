@@ -221,7 +221,7 @@ struct ChatRoomView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .toolbar(.hidden, for: .tabBar)
+        .hidesMainBar()
         .sheet(isPresented: $info) {
             RoomInfoView(roomId: roomId) {
                 info = false
@@ -1475,6 +1475,8 @@ struct ChatRoomView: View {
         let iw = max(1, image.size.width)
         let ih = max(1, image.size.height)
         let ratio = iw / ih
+        // V2 (Build 21): ảnh rất dài (báo cáo ghép 1080×9076) giữ ô rộng đủ đọc, lấy phần đầu ảnh; bấm vào để xem hết.
+        if ratio < 0.5 { return CGSize(width: maxW, height: maxH) }
         var w = min(maxW, maxH * ratio)
         var h = w / ratio
         if h > maxH {
@@ -1491,11 +1493,12 @@ struct ChatRoomView: View {
         case .image:
             if let d = a.localData, let img = UIImage(data: d) {
                 let sz = fittedPhotoSize(for: img)
-                ZStack(alignment: .topLeading) {
+                // K3 (Build 21): chữ HD ở góc dưới, không đè dòng đầu của ảnh.
+                ZStack(alignment: .bottomLeading) {
                     Image(uiImage: img)
                         .resizable()
                         .scaledToFill()
-                        .frame(width: sz.width, height: sz.height)
+                        .frame(width: sz.width, height: sz.height, alignment: .top)
                         .clipped()
                     Text("HD")
                         .font(.system(size: 10.5, weight: .semibold))

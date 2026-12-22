@@ -15,7 +15,9 @@ extension AppTab {
         case .orders: return "Vận đơn"
         case .overview: return "Tổng quan"
         case .depts: return "Phòng ban"
-        case .more: return "Thêm"
+        case .more: return "Khác"
+        case .sale: return "Sale"
+        case .mkt: return "MKT"
         case .chat: return "Tin nhắn"
         case .contacts: return "Danh bạ"
         }
@@ -143,6 +145,8 @@ struct ChildHeader: View {
     var parent: String? = nil
     var info: InfoText? = nil
     var eye = true
+    /// false: trang gốc của một mục ở thanh dưới, không có nút quay lại.
+    var back = true
     /// Nút vuông làm mới bên phải (Thông báo).
     var refresh: (() async -> Void)? = nil
     @State private var refreshing = false
@@ -152,14 +156,16 @@ struct ChildHeader: View {
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Button { dismiss() } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold))
-                        Text(crumb).mtFont(.caption).fontWeight(.semibold)
+                if back {
+                    Button { dismiss() } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold))
+                            Text(crumb).mtFont(.caption).fontWeight(.semibold)
+                        }
+                        .foregroundStyle(Palette.accent).frame(minHeight: 40).contentShape(.rect)
                     }
-                    .foregroundStyle(Palette.accent).frame(minHeight: 40).contentShape(.rect)
+                    .buttonStyle(.plain).accessibilityLabel("Quay lại \(crumb)")
                 }
-                .buttonStyle(.plain).accessibilityLabel("Quay lại \(crumb)")
                 Text(title).font(MT.screenTitle).foregroundStyle(Palette.ink).lineLimit(2).minimumScaleFactor(0.8)
                     .accessibilityAddTraits(.isHeader)
             }

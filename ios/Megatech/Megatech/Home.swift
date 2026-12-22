@@ -798,8 +798,8 @@ struct EmpRows: View {
     }
 }
 
-/// S2.1 & S10.1 & S12: Khối "Hôm nay" gộp vào đầu màn Tổng quan khi kỳ đang chọn là Hôm nay:
-/// - S10.1: Doanh thu trong ngày bằng đúng tổng doanh thu đơn chốt các bộ phận (Sale + CSKH) ngay bên dưới, không bao giờ nhỏ hơn riêng phần Sale.
+/// S2.1 & S12, Build 21 S1: Khối "Hôm nay" gộp vào đầu màn Tổng quan khi kỳ đang chọn là Hôm nay:
+/// - Build 21 S1: doanh thu trong ngày tách hai ô Sale và CSKH (đúng số của từng bộ phận ở bảng bên dưới), không cộng hai bộ phận.
 /// - S12: Dòng phụ gọn đúng 1 dòng; số đếm "Cảnh báo khẩn hôm nay · N" khớp tuyệt đối số dòng đang hiển thị.
 struct TodayOverviewMergedSection: View {
     let pos: String
@@ -809,12 +809,6 @@ struct TodayOverviewMergedSection: View {
     @Environment(SyncStatus.self) private var sync
     @AppStorage("thp_hide_money") private var hideMoney = false
 
-    @State private var ref: API.PancakeRef?
-    @State private var shift: API.Shift?
-    @State private var showFull = false
-
-    private var posIds: [String] { pos.isEmpty ? [] : [pos] }
-
     var body: some View {
         VStack(alignment: .leading, spacing: MT.cardGap) {
             inDayHeroCard
@@ -823,87 +817,62 @@ struct TodayOverviewMergedSection: View {
         .task(id: pos) { await loadToday() }
     }
 
+    /// S1 (Build 21): hai ô cạnh nhau, Doanh thu Sale và Doanh thu CSKH, mỗi ô có số đơn chốt của bộ phận đó; không cộng hai bộ phận
+    /// thành một số. Số lấy từ /api/reports/sections (cùng nguồn với bảng 4 bộ phận bên dưới), kỳ Hôm nay.
+    /// S2: máy chủ chưa có số hôm qua của từng bộ phận cắt cùng giờ (sections chỉ có cả ngày), nên ô không có dòng "% so hôm qua".
     private var inDayHeroCard: some View {
-        let refRev = (ref?.current ?? []).reduce(0.0) { $0 + $1.part.total.revenue }
-        let refOrd = (ref?.current ?? []).reduce(0.0) { $0 + $1.part.total.orders }
-        let curRev: Double = {
-            if let s = sections { return s.sale.net + s.cskh.net }
-            return refRev
-        }()
-        let curOrd: Double = {
-            if let s = sections { return s.sale.orders + s.cskh.orders }
-            return refOrd
-        }()
-        let prevRev = (ref?.previous ?? []).reduce(0.0) { $0 + $1.part.total.revenue }
-        let delta = Fmt.delta(curRev, prevRev > 0 ? prevRev : nil)
-        let hourlySource = shift?.hourly ?? alerts.shift?.hourly ?? []
-        let sparkVals = hourlySource.map(\.closed)
-
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 8) {
-                HStack(spacing: 6) {
-                    Circle().fill(Color.white).frame(width: 6, height: 6)
-                    Text("DOANH THU HÔM NAY · SALE + CSKH")
-                        .font(.system(size: 10.5, weight: .bold))
-                        .tracking(0.4)
-                        .foregroundStyle(Color.white.opacity(0.88))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.68)
-                }
-                .layoutPriority(-1)
-                Spacer(minLength: 4)
-                if let delta, !hideMoney {
-                    Text("\(delta) so hôm qua")
-                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .foregroundStyle(Color.white)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(Color.white.opacity(0.18), in: Capsule())
-                }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 10) {
+                deptTodayCard(.sale, net: sections?.sale.net, orders: sections?.sale.orders)
+                deptTodayCard(.cskh, net: sections?.cskh.net, orders: sections?.cskh.orders)
             }
-
-            HStack(alignment: .center, spacing: 14) {
-                let hasTodaySource = sections != nil || ref != nil
-                Text(!hasTodaySource ? "—" : (hideMoney ? "••• tr" : (showFull ? Fmt.money(curRev) : Fmt.shortMoney(curRev))))
-                    .mtFont(.heroNumber)
-                    .foregroundStyle(Color.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.55)
-                    .onTapGesture {
-                        guard !hideMoney else { return }
-                        withAnimation(.snappy(duration: 0.18)) { showFull.toggle() }
-                    }
-
-                Spacer(minLength: 4)
-
-                if sparkVals.count > 1 && !hideMoney {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Spark(points: sparkVals)
-                            .frame(width: 96, height: 38)
-                        Text("Nhịp theo giờ")
-                            .font(.system(size: 10.5, weight: .medium))
-                            .foregroundStyle(Color.white.opacity(0.76))
-                    }
-                }
-            }
-
             NavigationLink(value: Route.overviewRef) {
                 HStack(spacing: 4) {
-                    Text("\(Fmt.int(curOrd)) đơn chốt hôm nay · Đối chiếu POS")
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10.5, weight: .bold))
+                    Text("Đối chiếu số Pancake theo POS")
+                    Image(systemName: "chevron.right").font(.system(size: 10.5, weight: .bold))
                 }
                 .font(.system(size: 12.5, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(0.92))
+                .foregroundStyle(Palette.mtKpiGreen)
+                .padding(.horizontal, 4)
             }
             .buttonStyle(.plain)
         }
-        .brandBanner()
+    }
+
+    @ViewBuilder private func deptTodayCard(_ dept: CompanyDept, net: Double?, orders: Double?) -> some View {
+        let card = VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Circle().fill(Color.white).frame(width: 6, height: 6)
+                Text("DOANH THU \(dept.title.uppercased())")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .tracking(0.4)
+                    .foregroundStyle(Color.white.opacity(0.88))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            Text(net == nil ? "—" : (hideMoney ? "••• tr" : Fmt.shortMoney(net ?? 0)))
+                .font(.system(size: 26, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(Color.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            HStack(spacing: 4) {
+                Text(orders.map { "\(Fmt.int($0)) đơn chốt hôm nay" } ?? "Đang tải số")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if dept.canOpen(auth.me) { Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)) }
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(Color.white.opacity(0.92))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .brandBanner(radius: 20)
+        .accessibilityElement(children: .combine)
+        if dept.canOpen(auth.me) {
+            NavigationLink(value: Route.dept(dept, period: .today, pos: pos)) { card }.buttonStyle(.plain)
+        } else {
+            card
+        }
     }
 
     @ViewBuilder private var urgentAlertsCard: some View {
@@ -935,12 +904,7 @@ struct TodayOverviewMergedSection: View {
     }
 
     @MainActor private func loadToday() async {
-        let day = VNDate.string(.now)
-        async let rReq = try? API.pancakeRef(start: day, end: day, posIds: posIds)
-        async let sReq = (auth.me?.canView("shift") == true) ? (try? API.shift(date: day, shift: "all", posIds: posIds)) : nil
-        let (rRes, sRes) = await (rReq, sReq)
-        if let rRes { ref = rRes }
-        if let sRes { shift = sRes }
+        // Build 21 S1: hai ô Sale / CSKH đọc số sections của trang (không còn số Pancake cả công ty hay nhịp theo giờ ở khối này).
         await alerts.refresh(maxAge: 30, me: auth.me)
     }
 }

@@ -643,7 +643,7 @@ struct CskhHubHome: View {
 
         let rowsCallSum = tableRows.reduce(0) { $0 + $1.calls }
         let totalCalls = !tableRows.isEmpty ? rowsCallSum : ((s2?.total ?? 0) + filteredLocalCalls.count)
-        // Lần 6 #2: Không tính tài khoản chủ hệ thống NV100 vào số người gọi CSKH.
+        // Lần 6 #2, Build 21 S3: Không tính tài khoản chủ hệ thống (nhận theo quyền) vào số người gọi CSKH.
         let activeCallersCount: Int = {
             let fromStaff = LocalCallLedger.activeCallerCount(in: mergedStaffList, me: auth.me)
             if fromStaff > 0 { return fromStaff }

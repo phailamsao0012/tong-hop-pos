@@ -33,7 +33,7 @@ struct ProfileAvatarCircle: View {
 
 /// Trang Cá nhân Pha 1 (E1 + E2.2 + E3.5):
 /// 1. Ảnh đại diện: chụp hoặc chọn ảnh, cắt tròn, lưu ngay.
-/// 2. Tên kèm mã nhân viên ("Nguyễn A · NV160"): mặc định theo POS, không sửa.
+/// 2. Tên kèm mã nhân viên ("Nguyễn A · NVxxx"): mặc định theo POS, không sửa.
 /// 3. Hồ sơ công việc (chỉ xem): Bộ phận, Team, Vai trò, Mentor, Leader, POS đang làm.
 /// 4. Liên hệ (SĐT & Email): phải xin duyệt; khi chưa duyệt giữ số/email cũ và hiện nhãn "Đang chờ duyệt".
 /// 5. Bảo mật: công tắc "Yêu cầu Face ID khi mở app", đổi mật khẩu, đổi PIN 6 số.

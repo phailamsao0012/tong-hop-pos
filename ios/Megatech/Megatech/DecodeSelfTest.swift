@@ -911,6 +911,56 @@ enum DecodeSelfTest {
         }
         CallDraftStore.save([])
 
+        // Build 21 S3: chủ hệ thống nhận theo quyền tài khoản (role owner), không theo mã nhân viên viết cứng.
+        func meJSON(_ id: String, _ name: String, _ role: String) -> API.Me? {
+            let j = "{\"userId\":\"\(id)\",\"email\":\"x@megatech.test\",\"displayName\":\"\(name)\",\"role\":\"\(role)\",\"views\":[\"calls\"],\"posIds\":[],\"team\":\"cskh\"}"
+            return try? JSONDecoder().decode(API.Me.self, from: Data(j.utf8))
+        }
+        if let ownerB = meJSON("chu-b", "Chủ Mẫu B · NV777", "owner"), let staffMe = meJSON("cskh-1", "NV905 - Nhân viên Mẫu", "staff") {
+            func row(_ id: String, _ name: String, _ calls: Double) -> API.CallStaff {
+                API.CallStaff(authorId: id, name: name, department: "CSKH", assigned: 0, notes: calls, customers: 0, orders: 0, net: 0, activeDays: 1, byDay: nil, cuoc: calls)
+            }
+            let rows = [row("chu-b", "Chủ Mẫu B · NV777", 3), row("cskh-1", "NV905 - Nhân viên Mẫu", 2), row("cskh-2", "Nhân viên Mẫu NV100", 1)]
+            r.check("B21_S3_OWNER_BY_ROLE_NOT_CODE", LocalCallLedger.isOwnerAccount(authorId: "chu-b", name: "Chủ Mẫu B · NV777", me: ownerB))
+            r.check("B21_S3_CODE_NV100_NOT_OWNER", !LocalCallLedger.isOwnerAccount(authorId: "cskh-2", name: "Nhân viên Mẫu NV100", me: ownerB)
+                && !LocalCallLedger.isOwnerAccount(authorId: "cskh-2", name: "Nhân viên Mẫu NV100", me: staffMe))
+            r.check("B21_S3_STAFF_VIEWER_NOT_OWNER", !LocalCallLedger.isOwnerAccount(authorId: "cskh-1", name: "NV905 - Nhân viên Mẫu", me: staffMe))
+            r.check("B21_S3_ACTIVE_CALLERS", LocalCallLedger.activeCallerCount(in: rows, me: ownerB) == 2 && LocalCallLedger.activeCallerCount(in: rows, me: staffMe) == 3)
+            let merged = LocalCallLedger.mergedStaff(serverStaff: rows, localCalls: [], me: ownerB)
+            r.check("B21_S3_MERGED_DROPS_OWNER_ONLY", merged.map(\.authorId) == ["cskh-1", "cskh-2"])
+        } else {
+            r.check("B21_S3_ME_DECODE", false)
+        }
+
+        // Build 21 S2: pancake-ref đọc cờ prevCutoff (hôm qua cắt cùng giờ); bản máy chủ cũ không có cờ thì coi như không cắt.
+        do {
+            let withCut = "{\"start\":\"2026-12-22\",\"end\":\"2026-12-22\",\"prevStart\":\"2026-12-21\",\"prevEnd\":\"2026-12-21\",\"prevCutoff\":true,\"current\":[],\"previous\":[]}"
+            let noCut = "{\"start\":\"2026-12-22\",\"end\":\"2026-12-22\",\"prevStart\":\"2026-12-21\",\"prevEnd\":\"2026-12-21\",\"current\":[],\"previous\":[]}"
+            let a = try? JSONDecoder().decode(API.PancakeRef.self, from: Data(withCut.utf8))
+            let b = try? JSONDecoder().decode(API.PancakeRef.self, from: Data(noCut.utf8))
+            r.check("B21_S2_PREV_CUTOFF_DECODE", a?.prevCutoff == true && b != nil && b?.prevCutoff == nil)
+        }
+
+        // Build 21 T10: tab đã lưu của bản cũ (kể cả giá trị lạ) mở lên không lỗi; Sale / MKT lưu được.
+        do {
+            let saved = UserDefaults.standard.string(forKey: NavMemory.tabKey)
+            var ok = true
+            for (raw, want) in [("depts", AppTab.depts), ("home", .overview), ("more", .more), ("chat", .chat), ("sale", .sale), ("mkt", .mkt), ("khong-co", .overview), ("", .overview)] {
+                UserDefaults.standard.set(raw, forKey: NavMemory.tabKey)
+                if NavMemory.open == .last && NavMemory.launchTab != want { ok = false }
+            }
+            if let saved { UserDefaults.standard.set(saved, forKey: NavMemory.tabKey) } else { UserDefaults.standard.removeObject(forKey: NavMemory.tabKey) }
+            let nav = AppNav()
+            nav.main = .sale; nav.salePath = [.deptsList, .profile]
+            nav.main = .cskh
+            let kept = nav.salePath.count == 2
+            nav.main = .sale
+            let back = nav.main == .sale && nav.salePath.count == 2
+            nav.main = .sale
+            r.check("B21_T10_OLD_SAVED_TAB", ok)
+            r.check("B21_T8_SALE_PATH_KEPT_AND_RESELECT_TOP", kept && back && nav.salePath.isEmpty && nav.path(for: .mkt).isEmpty)
+        }
+
         // 3. #4: `Fmt.reasonableDelta` chặn % nhảy vọt phi lý (+2440%) và kỳ trước của Tháng này trong DemoWorld có số liệu hợp lý.
         r.check("L6_4_SUPPRESS_SPIKE_PCT", Fmt.reasonableDelta(45_000_000, 1_770_000) == nil)
         r.check("L6_4_ALLOW_NORMAL_PCT", Fmt.reasonableDelta(45_000_000, 36_000_000) == "+25%")

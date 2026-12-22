@@ -92,9 +92,9 @@ struct SocialLoginButtons: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack(spacing: 10) {
-                Rectangle().fill(.white.opacity(0.18)).frame(height: 1)
+                Rectangle().fill(Brand.line).frame(height: 1)
                 Text("hoặc").mtFont(.caption).foregroundStyle(Brand.mint)
-                Rectangle().fill(.white.opacity(0.18)).frame(height: 1)
+                Rectangle().fill(Brand.line).frame(height: 1)
             }
             SignInWithAppleButton(.signIn) { req in
                 nonce = AppleNonce.make()
@@ -109,12 +109,12 @@ struct SocialLoginButtons: View {
 
             Button { Task { await googleLogin() } } label: {
                 HStack(spacing: 10) {
-                    Text("G").font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
-                    Text("Đăng nhập bằng Google").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                    Text("G").font(.system(size: 18, weight: .bold)).foregroundStyle(Brand.ink)
+                    Text("Đăng nhập bằng Google").font(.system(size: 15, weight: .semibold)).foregroundStyle(Brand.ink)
                 }
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(.white.opacity(0.05), in: .rect(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.28), lineWidth: 1.2))
+                .background(Brand.field, in: .rect(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line, lineWidth: 1.2))
                 .contentShape(.rect)
             }
             .buttonStyle(.plain).disabled(busy || working)
@@ -178,26 +178,26 @@ struct SignupForm: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Tài khoản mới phải được chủ hệ thống duyệt mới xem được số liệu.")
                 .mtFont(.caption).foregroundStyle(Brand.mint)
-            box { TextField("", text: $name, prompt: Text("Họ và tên").foregroundStyle(.white.opacity(0.45))).textContentType(.name) }
+            box { TextField("", text: $name, prompt: Text("Họ và tên").foregroundStyle(Brand.ink.opacity(0.45))).textContentType(.name) }
             box {
-                TextField("", text: $email, prompt: Text("Email").foregroundStyle(.white.opacity(0.45)))
+                TextField("", text: $email, prompt: Text("Email").foregroundStyle(Brand.ink.opacity(0.45)))
                     .textContentType(.username).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
             }
             if !trimmedEmail.isEmpty && !validEmail {
                 Text(trimmedEmail.contains("@") ? "Email chưa hợp lệ (ví dụ: ten@congty.vn)." : "Email cần có ký tự @ (ví dụ: ten@congty.vn).")
-                    .mtFont(.caption).foregroundStyle(Color(hex: 0xffb4a8))
+                    .mtFont(.caption).foregroundStyle(Brand.danger)
             }
             HStack(spacing: 8) {
                 Group {
                     if showPassword {
-                        TextField("", text: $password, prompt: Text("Mật khẩu (từ 10 ký tự)").foregroundStyle(.white.opacity(0.45)))
+                        TextField("", text: $password, prompt: Text("Mật khẩu (từ 10 ký tự)").foregroundStyle(Brand.ink.opacity(0.45)))
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                     } else {
-                        SecureField("", text: $password, prompt: Text("Mật khẩu (từ 10 ký tự)").foregroundStyle(.white.opacity(0.45)))
+                        SecureField("", text: $password, prompt: Text("Mật khẩu (từ 10 ký tự)").foregroundStyle(Brand.ink.opacity(0.45)))
                     }
                 }
                 .textContentType(.newPassword)
-                .font(.body).foregroundStyle(.white).tint(Brand.lime)
+                .font(.body).foregroundStyle(Brand.ink).tint(Brand.lime)
                 Button { showPassword.toggle() } label: {
                     Image(systemName: showPassword ? "eye.slash" : "eye")
                         .mtFont(.cardHeader).foregroundStyle(Brand.mint).frame(width: 44, height: 44)
@@ -206,25 +206,25 @@ struct SignupForm: View {
                 .accessibilityLabel(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 3)
-            .background(.white.opacity(0.08), in: .rect(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.18)))
+            .background(Brand.field, in: .rect(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line))
             if !password.isEmpty && password.count < 10 {
                 Text("Mật khẩu cần ít nhất 10 ký tự (hiện có \(password.count)/10).")
-                    .mtFont(.caption).foregroundStyle(Color(hex: 0xffb4a8))
+                    .mtFont(.caption).foregroundStyle(Brand.danger)
             }
             box {
                 Group {
                     if showPassword {
-                        TextField("", text: $again, prompt: Text("Nhập lại mật khẩu").foregroundStyle(.white.opacity(0.45)))
+                        TextField("", text: $again, prompt: Text("Nhập lại mật khẩu").foregroundStyle(Brand.ink.opacity(0.45)))
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                     } else {
-                        SecureField("", text: $again, prompt: Text("Nhập lại mật khẩu").foregroundStyle(.white.opacity(0.45)))
+                        SecureField("", text: $again, prompt: Text("Nhập lại mật khẩu").foregroundStyle(Brand.ink.opacity(0.45)))
                     }
                 }
                 .textContentType(.newPassword)
             }
             if !again.isEmpty && password != again {
-                Text("Hai mật khẩu chưa khớp.").mtFont(.caption).foregroundStyle(Color(hex: 0xffb4a8))
+                Text("Hai mật khẩu chưa khớp.").mtFont(.caption).foregroundStyle(Brand.danger)
             }
             Button { Task { await submit(name.trimmingCharacters(in: .whitespaces), trimmedEmail, password) } } label: {
                 Text(busy ? "Đang gửi…" : "Tạo tài khoản")
@@ -238,10 +238,10 @@ struct SignupForm: View {
         }
     }
     private func box<C: View>(@ViewBuilder _ c: () -> C) -> some View {
-        c().font(.body).foregroundStyle(.white).tint(Brand.lime)
+        c().font(.body).foregroundStyle(Brand.ink).tint(Brand.lime)
             .padding(.horizontal, 16).padding(.vertical, 13)
-            .background(.white.opacity(0.08), in: .rect(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.18)))
+            .background(Brand.field, in: .rect(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line))
     }
 }
 

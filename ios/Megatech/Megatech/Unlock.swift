@@ -4,7 +4,14 @@ import SwiftUI
 // Face ID không dùng được / bị huỷ → ở lại màn của app, đưa lựa chọn "Nhập mật khẩu MEGATECH" hoặc "Dùng mật mã iPhone".
 
 enum Brand {
-    static let lime = Color(hex: 0xd9f36d), limeInk = Color(hex: 0x14372d), mint = Color(hex: 0xa7c6b3)
+    // Build 21: màn vào nền sáng. Nền sáng: nút xanh logo #186932 chữ trắng, chữ xanh đậm; nền tối giữ xanh chanh như cũ.
+    static let lime = Palette.dynamic(0x186932, 0xd9f36d), limeInk = Palette.dynamic(0xFFFFFF, 0x14372d), mint = Palette.dynamic(0x4E685D, 0xa7c6b3)
+    /// Chữ chính trên màn vào.
+    static let ink = Palette.dynamic(0x13261A, 0xFFFFFF)
+    static let danger = Palette.dynamic(0xB3261E, 0xFFB4A8)
+    /// Nền ô nhập / nút viền và đường viền trên màn vào.
+    static let field = Palette.dynamic(0xFFFFFF, 0xFFFFFF, lightAlpha: 0.92, darkAlpha: 0.08)
+    static let line = Palette.dynamic(0x186932, 0xFFFFFF, lightAlpha: 0.22, darkAlpha: 0.18)
     static let gradient = LinearGradient(colors: [Color(hex: 0x1b5a45), Color(hex: 0x113c30), Color(hex: 0x0c2e25)], startPoint: .top, endPoint: .bottom)
 }
 
@@ -14,7 +21,7 @@ struct BrandHeader: View {
         HStack(spacing: 10) {
             MegatechLogo(size: 42)
             VStack(alignment: .leading, spacing: 1) {
-                Text("MEGATECH").font(.system(size: 18, weight: .heavy, design: .rounded)).foregroundStyle(.white)
+                Text("MEGATECH").font(.system(size: 18, weight: .heavy, design: .rounded)).foregroundStyle(Brand.ink)
                 Text("Tổng hợp POS").font(.system(size: 12)).foregroundStyle(Brand.mint)
             }
         }
@@ -25,13 +32,12 @@ struct BrandHeader: View {
 struct BrandSplash: View {
     var body: some View {
         ZStack {
-            Brand.gradient.ignoresSafeArea()
+            EntryBackdrop()
             VStack(spacing: 14) {
                 MegatechLogo(size: 72)
-                Text("MEGATECH").font(.system(size: 20, weight: .heavy, design: .rounded)).foregroundStyle(.white)
+                Text("MEGATECH").font(.system(size: 20, weight: .heavy, design: .rounded)).foregroundStyle(Brand.ink)
             }
         }
-        .preferredColorScheme(.dark)
     }
 }
 
@@ -69,8 +75,8 @@ struct UnlockControls: View {
                     .font(.system(size: 46, weight: .light))
                     .foregroundStyle(Brand.lime)
                     .frame(width: 92, height: 92)
-                    .background(.white.opacity(0.06), in: .rect(cornerRadius: 26))
-                    .overlay(RoundedRectangle(cornerRadius: 26).stroke(.white.opacity(busy ? 0 : 0.14)))
+                    .background(Brand.field, in: .rect(cornerRadius: 26))
+                    .overlay(RoundedRectangle(cornerRadius: 26).stroke(busy ? .clear : Brand.line))
                     .thinkingGlow(busy, radius: 26)
                     .padding(.vertical, 6)
                     .accessibilityHidden(true)
@@ -78,18 +84,18 @@ struct UnlockControls: View {
             if let error {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0xffb4a8))
+                    .foregroundStyle(Brand.danger)
                     .multilineTextAlignment(.center)
             }
             if askPassword {
                 HStack(spacing: 8) {
                     Group {
                         if showPassword {
-                            TextField("", text: $password, prompt: Text("Mật khẩu MEGATECH").foregroundStyle(.white.opacity(0.45)))
+                            TextField("", text: $password, prompt: Text("Mật khẩu MEGATECH").foregroundStyle(Brand.ink.opacity(0.45)))
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                         } else {
-                            SecureField("", text: $password, prompt: Text("Mật khẩu MEGATECH").foregroundStyle(.white.opacity(0.45)))
+                            SecureField("", text: $password, prompt: Text("Mật khẩu MEGATECH").foregroundStyle(Brand.ink.opacity(0.45)))
                         }
                     }
                     .textContentType(.password)
@@ -97,7 +103,7 @@ struct UnlockControls: View {
                     .submitLabel(.go)
                     .onSubmit { Task { await checkPassword() } }
                     .font(.system(size: 16))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Brand.ink)
                     .tint(Brand.lime)
 
                     Button {
@@ -114,8 +120,8 @@ struct UnlockControls: View {
                     .accessibilityLabel(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")
                 }
                 .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 4)
-                .background(.white.opacity(0.08), in: .rect(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.18)))
+                .background(Brand.field, in: .rect(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line))
 
                 limeButton(busy ? "Đang kiểm tra…" : "Xác nhận mật khẩu", icon: "key.fill", disabled: password.isEmpty) { await checkPassword() }
                 if Biometric.available {
@@ -167,9 +173,9 @@ struct UnlockControls: View {
     }
     private func outline(_ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 14)
-                .background(.white.opacity(0.05), in: .rect(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.28), lineWidth: 1.2))
+            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Brand.ink).frame(maxWidth: .infinity).padding(.vertical, 14)
+                .background(Brand.field, in: .rect(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line, lineWidth: 1.2))
         }.buttonStyle(.plain).disabled(busy)
     }
     @MainActor private func faceID() async {

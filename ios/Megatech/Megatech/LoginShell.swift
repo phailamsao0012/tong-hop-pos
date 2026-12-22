@@ -24,7 +24,7 @@ struct LoginShell<Content: View>: View {
         ZStack {
             // Lúc màn mở đầu đang phủ kín thì chỉ để nền phẳng: không vẽ tia chớp, linh vật, thẻ phía sau cho đỡ tốn máy.
             if themed { Color.mtBackground.ignoresSafeArea() }
-            else if shown { LoginBackdrop() } else { Color(hex: 0x071a14).ignoresSafeArea() }
+            else { EntryBackdrop() }
             if shown {
                 GeometryReader { g in
                     let topSpace = min(156, max(88, g.size.height * 0.19))
@@ -53,7 +53,6 @@ struct LoginShell<Content: View>: View {
             }
         }
         .animation(reduceMotion ? nil : .timingCurve(0.16, 1, 0.3, 1, duration: 1), value: shown)
-        .preferredColorScheme(themed ? nil : .dark)
     }
 
     @ViewBuilder private var card: some View {
@@ -62,11 +61,11 @@ struct LoginShell<Content: View>: View {
                 .fill(Color.mtSurfaceCard)
                 .overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke(Color.mtCardBorder))
         } else {
-        RoundedRectangle(cornerRadius: 22)
-            .fill(LinearGradient(colors: [Color(red: 22 / 255, green: 62 / 255, blue: 48 / 255).opacity(0.97), Color(red: 11 / 255, green: 37 / 255, blue: 29 / 255).opacity(0.98)],
-                                 startPoint: .top, endPoint: .bottom))
-            .overlay(RoundedRectangle(cornerRadius: 22).stroke(Brand.mint.opacity(0.2)))
-            .shadow(color: Color(hex: 0x020e09).opacity(0.9), radius: 30, y: 30)
+        // Build 21: thẻ gọn kiểu app ngân hàng. Nền sáng: trắng gần đặc, viền xanh rất nhạt, bóng mềm; nền tối: xanh đêm như cũ.
+        RoundedRectangle(cornerRadius: 24, style: .continuous)
+            .fill(Palette.dynamic(0xFFFFFF, 0x13302A, lightAlpha: 0.9, darkAlpha: 0.97))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Palette.dynamic(0x186932, 0xA7C6B3, lightAlpha: 0.12, darkAlpha: 0.2)))
+            .shadow(color: Palette.dynamic(0x0A2A15, 0x020E09, lightAlpha: 0.12, darkAlpha: 0.9), radius: 24, y: 14)
         }
     }
 }
@@ -79,9 +78,11 @@ private struct PoppingMascot: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var popped = false
     var body: some View {
-        MegatechMascot(mood: mood, gaze: gaze)
+        // Phương án A: logo đứng yên; phương án B: logo "sống" và phản ứng khi gõ.
+        let alive = EntryStyle.current == .b
+        MegatechMascot(mood: alive ? mood : .idle, gaze: alive ? gaze : .zero, frozen: !alive)
             .frame(width: width)
-            .shadow(color: Color(hex: 0x020e09).opacity(0.55), radius: 13, y: 18)
+            .shadow(color: Palette.dynamic(0x0A2A15, 0x020E09, lightAlpha: 0.16, darkAlpha: 0.55), radius: 13, y: 12)
             .scaleEffect(popped || still ? 1 : 0.9, anchor: .bottom)
             .offset(y: popped || still ? 0 : 46)
             .opacity(popped || still ? 1 : 0)
@@ -106,7 +107,7 @@ struct LoginTitle: View {
     var size: CGFloat = 34
     var body: some View {
         Text(text).font(.system(size: size, weight: .bold)).tracking(-0.5)
-            .foregroundStyle(LinearGradient(colors: [Color(hex: 0xe4f99a), Color(hex: 0x8bd5ab)], startPoint: .top, endPoint: .bottom))
+            .foregroundStyle(LinearGradient(colors: [Palette.dynamic(0x1D7A3A, 0xe4f99a), Palette.dynamic(0x0F4A24, 0x8bd5ab)], startPoint: .top, endPoint: .bottom))
             .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
     }
 }

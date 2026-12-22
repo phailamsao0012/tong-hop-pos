@@ -70,6 +70,8 @@ struct MegatechApp: App {
                 }
                 // MEGATECH_WIDGETS=1: khung xem widget phủ toàn màn (không đăng nhập, không mạng), để máy ảo quay video.
                 if WidgetGalleryView.enabled { WidgetGalleryView().zIndex(20) }
+                // MEGATECH_SHOW_LOCK=1 (cùng số ảo): phủ màn "App đang khóa" để máy ảo chụp màn mở khoá Face ID.
+                if ProcessInfo.processInfo.environment["MEGATECH_SHOW_LOCK"] == "1", signedIn { LockScreen().zIndex(25) }
                 // MEGATECH_CLOCK=1: đồng hồ mili giây ở góc trên (từ lúc mở app) kèm các mốc, để video cho thấy thời gian mở app.
                 if LaunchClockOverlay.enabled { LaunchClockOverlay().zIndex(30) }
                 #endif
@@ -78,7 +80,7 @@ struct MegatechApp: App {
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: cover)
             .animation(reduceMotion ? nil : .spring(duration: 0.35), value: approvals.current?.id)
             // Màn đăng nhập / khoá nền xanh đậm: thanh trạng thái chữ sáng; khi vào app để nil để tự động theo chế độ Sáng / Tối của iPhone (A5).
-            .preferredColorScheme(!signedIn || lock.locked ? .dark : nil)
+            .preferredColorScheme(nil)
             .environment(auth)
             .environment(lock)
             .environment(sync)

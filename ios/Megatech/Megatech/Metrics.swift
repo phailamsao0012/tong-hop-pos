@@ -38,7 +38,8 @@ extension API {
     struct RefReturned: Decodable { let orders: Double; let revenue: Double; let quantity: Double }
     struct RefPart: Decodable { let total: RefBlock; let online: RefBlock; let counter: RefBlock; let returned: RefReturned }
     struct RefPos: Decodable { let posId: String; let source: String; let error: String?; let web: RefPart; let pancake: RefPart?; var part: RefPart { pancake ?? web } }
-    struct PancakeRef: Decodable { let start: String; let end: String; let prevStart: String; let prevEnd: String; let current: [RefPos]; let previous: [RefPos] }
+    /// prevCutoff: kỳ trước đã cắt ở cùng giờ hiện tại (kỳ đang xem có hôm nay); máy chủ đã trả trường này, app đọc từ Build 21 (S2).
+    struct PancakeRef: Decodable { let start: String; let end: String; let prevStart: String; let prevEnd: String; var prevCutoff: Bool? = nil; let current: [RefPos]; let previous: [RefPos] }
     static func pancakeRef(start: String, end: String, posIds: [String] = []) async throws -> PancakeRef {
         try await request(pancakeRefPath(start: start, end: end, posIds: posIds))
     }

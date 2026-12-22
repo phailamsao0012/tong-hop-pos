@@ -19,8 +19,8 @@ import ActivityKit
 
     struct Numbers {
         var revenue: Double?
-        var nowSame: Double?      // Sale + CSKH tới giờ này
-        var prevSame: Double?     // cùng giờ hôm qua
+        var nowSame: Double?      // số Tổng cộng Pancake tới giờ này (Build 21: không cộng Sale với CSKH)
+        var prevSame: Double?     // cùng nguồn, cùng giờ hôm qua (pancake-ref prevCutoff)
         var saleRate: Double?     // %
         var cskhRate: Double?     // %
         var roas: Double?

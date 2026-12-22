@@ -915,6 +915,7 @@ struct TabPage<Content: View>: View {
                 withAnimation { proxy.scrollTo(String(target.dropFirst(5)), anchor: .top) }
             }
             #endif
+            .scrollsToTopOnReselect(proxy, anchor: "tab-dau")
         }.refreshHost(outer: outer).background(Palette.bg)
         .navigationTitle(title).toolbar(.hidden, for: .navigationBar)
         .modifier(StatusBarBackdrop())

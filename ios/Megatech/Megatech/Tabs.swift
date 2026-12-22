@@ -7,11 +7,13 @@ import SwiftUI
 enum AppTab: String, Hashable {
     case home, cskh, orders, overview, depts, more
     case chat, contacts
-    var isReport: Bool { self == .home || self == .cskh || self == .orders || self == .overview || self == .depts }
+    /// Build 21: Sale và MKT thành mục riêng ở thanh dưới.
+    case sale, mkt
+    var isReport: Bool { self == .home || self == .cskh || self == .orders || self == .overview || self == .depts || self == .sale || self == .mkt }
 }
-/// Thanh công cụ dưới mới theo S2 & S3 (anh Vũ 16/12/2026):
-/// Tổng quan (gộp Hôm nay, mở mặc định kỳ Hôm nay) · CSKH (chỉ hiện cho người thuộc CSKH & cấp quản lý) · Tin nhắn · Vận đơn · Thêm.
-enum MainTab: Hashable { case home, overview, cskh, chat, ops, more }
+/// Thanh dưới Build 21 (anh Vũ chốt kiểu 2, 22/12/2026), 7 mục theo thứ tự: Tổng quan · Sale · CSKH · MKT · Vận đơn · Tin nhắn · Khác.
+/// Mục bộ phận nào tài khoản không xem được thì ẩn (quyền trang bộ phận đang có, xem RootTabs.barItems).
+enum MainTab: Hashable { case home, overview, sale, cskh, mkt, ops, chat, more }
 
 /// Tab đang mở, đường đi trong từng tab (mỗi tab giữ trang đang xem của riêng nó), kỳ, POS và nhóm đơn dùng chung (kế hoạch 1.4).
 /// Tất cả nhớ giữa các lần mở app (NavMemory.swift); trang một đơn, một khách thì không.
@@ -35,6 +37,9 @@ enum MainTab: Hashable { case home, overview, cskh, chat, ops, more }
     var product = "all"
     var homePath: [Route] = []
     var cskhPath: [Route] = []
+    /// Build 21: đường đi riêng của mục Sale và mục MKT (trang gốc là trang bộ phận).
+    var salePath: [Route] = []
+    var mktPath: [Route] = []
     var ordersPath: [Route] = []
     var overviewPath: [Route] = []
     var deptsPath: [Route] = []
@@ -60,11 +65,30 @@ enum MainTab: Hashable { case home, overview, cskh, chat, ops, more }
     func push(_ route: Route) {
         switch main {
         case .cskh: cskhPath.append(route)
+        case .sale: salePath.append(route)
+        case .mkt: mktPath.append(route)
         case .ops: ordersPath.append(route)
         case .more: morePath.append(route)
         default: overviewPath.append(route)
         }
     }
+
+    /// Đường đi đang mở của một mục ở thanh dưới (Tin nhắn giữ đường đi riêng trong ChatHome).
+    func path(for t: MainTab) -> [Route] {
+        switch t {
+        case .home, .overview: return overviewPath
+        case .sale: return salePath
+        case .cskh: return cskhPath
+        case .mkt: return mktPath
+        case .ops: return ordersPath
+        case .more: return morePath
+        case .chat: return []
+        }
+    }
+    /// Bấm lại mục đang mở khi đã ở trang đầu: trang đầu của mục đó cuộn về đỉnh (TabPage, DeptPage nghe tín hiệu này).
+    var scrollTopTick = 0
+    var scrollTopTab: MainTab = .overview
+    func scrollTop(_ t: MainTab) { scrollTopTab = t; scrollTopTick += 1 }
 
     func revertFilterNotice() {
         guard let n = filterNotice else { return }
@@ -78,6 +102,8 @@ enum MainTab: Hashable { case home, overview, cskh, chat, ops, more }
         get {
             switch tab {
             case .cskh: return .cskh
+            case .sale: return .sale
+            case .mkt: return .mkt
             case .chat, .contacts: return .chat
             case .orders, .depts: return .ops
             case .more: return .more
@@ -94,6 +120,12 @@ enum MainTab: Hashable { case home, overview, cskh, chat, ops, more }
             case .cskh:
                 tab = .cskh
                 if reselected { cskhPath.removeAll() }
+            case .sale:
+                tab = .sale
+                if reselected { salePath.removeAll() }
+            case .mkt:
+                tab = .mkt
+                if reselected { mktPath.removeAll() }
             case .chat:
                 tab = .chat
             case .ops:
@@ -118,68 +150,101 @@ struct RootTabs: View {
     @State private var searchCenter = GlobalSearchCenter.shared
     /// Đường đi trong các tab (JSON, chỉ các trang được lưu; Route.restorable).
     @SceneStorage(NavMemory.pathsKey) private var savedPaths = ""
-    init() {
-        let appearance = UITabBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = UIColor(Palette.mtSurfaceCard)
-        appearance.shadowColor = UIColor(Palette.mtCardBorder)
-        for item in [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance, appearance.compactInlineLayoutAppearance] {
-            item.selected.iconColor = UIColor(Palette.accent)
-            item.selected.titleTextAttributes = [.foregroundColor: UIColor(Palette.accent)]
-            item.normal.iconColor = UIColor(Palette.muted)
-            item.normal.titleTextAttributes = [.foregroundColor: UIColor(Palette.muted)]
+    /// Mục đã mở ít nhất một lần trong lượt này: giữ nguyên trang, vị trí cuộn và số đã tải khi đổi qua lại (như TabView).
+    @State private var visited: Set<MainTab> = []
+    /// Bàn phím đang mở: ẩn thanh dưới để không che ô gõ (T9).
+    @State private var keyboardUp = false
+    @State private var bar = MainBarState.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Các mục của thanh dưới theo quyền đang có của tài khoản (T7, không thêm quyền mới):
+    /// Sale = được mở trang Sale (CompanyDept.canOpen), CSKH = canSeeCskhTab như Build 20, MKT = được mở trang Marketing,
+    /// Vận đơn = điều kiện của trang Vận đơn (van-don hoặc pipeline). Chưa tải xong tài khoản thì hiện đủ như Build 20.
+    private var barItems: [MainTabItem] {
+        let me = auth.me
+        var out = [MainTabItem(tab: .overview, title: "Tổng quan", icon: "chart.pie")]
+        if me == nil || CompanyDept.sale.canOpen(me) { out.append(MainTabItem(tab: .sale, title: "Sale", icon: "cart")) }
+        if me?.canSeeCskhTab ?? true { out.append(MainTabItem(tab: .cskh, title: "CSKH", icon: "headphones")) }
+        if me == nil || CompanyDept.mkt.canOpen(me) { out.append(MainTabItem(tab: .mkt, title: "MKT", icon: "megaphone")) }
+        if me == nil || (me?.canView("van-don") ?? false) || (me?.canView("pipeline") ?? false) {
+            out.append(MainTabItem(tab: .ops, title: "Vận đơn", icon: "truck.box"))
         }
-        UITabBar.appearance().standardAppearance = appearance
-        UITabBar.appearance().scrollEdgeAppearance = appearance
+        out.append(MainTabItem(tab: .chat, title: "Tin nhắn", icon: "bubble.left.and.bubble.right", badge: ChatStore.shared.unreadTotal))
+        out.append(MainTabItem(tab: .more, title: "Khác", icon: "square.grid.2x2"))
+        return out
     }
+
+    /// Trong phòng chat (như Build 20) hoặc khi bàn phím mở thì thanh ẩn.
+    private var barShown: Bool { !keyboardUp && !(nav.main == .chat && bar.chatRooms > 0) }
+
+    @ViewBuilder private func tabContent(_ tab: MainTab, rev: Int) -> some View {
+        switch tab {
+        case .home, .overview: HomeView().id(rev)
+        case .sale: DeptTabHome(dept: .sale).id(rev)
+        case .cskh: CskhHubHome().id(rev)
+        case .mkt: DeptTabHome(dept: .mkt).id(rev)
+        case .ops: OrdersHome().id(rev)
+        case .chat: ChatHome()
+        case .more: MoreHome()
+        }
+    }
+
+    /// Chạm một mục: mục khác thì mở mục đó; mục đang mở thì về trang đầu của mục (đang ở trang con) hoặc cuộn về đầu trang.
+    @MainActor private func select(_ next: MainTab) {
+        guard next == nav.main else {
+            nav.main = next
+            return
+        }
+        switch next {
+        case .chat:
+            ChatStore.shared.openRoomId = "__root__"
+            nav.scrollTop(.chat)
+        default:
+            if nav.path(for: next).isEmpty {
+                nav.scrollTop(next)
+            } else {
+                nav.main = next
+            }
+        }
+    }
+
     var body: some View {
         // Đổi "Cách tính" (ở app hoặc trên web) → revision tăng → các tab báo cáo dựng lại và tải số mới.
         let rev = MetricPrefs.shared.revision
-        let showCskhTab = auth.me?.canSeeCskhTab ?? true
+        let items = barItems
+        let shown = barShown
         @Bindable var nav = nav
         @Bindable var searchCenter = searchCenter
-        let tabBinding = Binding<MainTab>(
-            get: { nav.main },
-            set: { next in
-                if next == nav.main {
-                    // S12: Bấm lại tab đang mở khi ở trang con thì quay thẳng về đầu tab đó.
-                    switch next {
-                    case .overview: nav.overviewPath.removeAll()
-                    case .cskh: nav.cskhPath.removeAll()
-                    case .ops: nav.ordersPath.removeAll()
-                    case .more: nav.morePath.removeAll()
-                    case .chat: ChatStore.shared.openRoomId = "__root__"
-                    default: break
+        ZStack(alignment: .bottom) {
+            ZStack {
+                ForEach(items) { item in
+                    let on = nav.main == item.tab
+                    if on || visited.contains(item.tab) {
+                        tabContent(item.tab, rev: rev)
+                            .environment(\.mainTab, item.tab)
+                            .opacity(on ? 1 : 0)
+                            .allowsHitTesting(on)
+                            .accessibilityHidden(!on)
+                            .zIndex(on ? 1 : 0)
                     }
-                } else {
-                    nav.main = next
                 }
             }
-        )
-        TabView(selection: tabBinding) {
-            HomeView().id(rev)
-                .tabItem { Label { Text("Tổng quan") } icon: { Image(systemName: "chart.pie.fill") } }
-                .tag(MainTab.overview)
-
-            if showCskhTab {
-                CskhHubHome().id(rev)
-                    .tabItem { Label { Text("CSKH") } icon: { Image(systemName: "headphones") } }
-                    .tag(MainTab.cskh)
+            // T11: khung các trang kết thúc ở mép thanh (không chỉ chừa vùng an toàn: NavigationStack và thanh công cụ đáy của
+            // UIKit không theo safeAreaInset của SwiftUI), nên dòng cuối và ô tìm ở đáy luôn nằm trên thanh. Chỗ cong ôm chấm
+            // cao 23 pt nằm trong khoảng đệm đáy 24 pt của trang (TabPage, DeptPage).
+            .padding(.bottom, shown ? MainBar.height - MainBar.edge : 0)
+            if shown {
+                MainTabBarView(items: items, selected: nav.main) { select($0) }
+                    // Thanh nằm yên ở đáy, không bị bàn phím đẩy lên trong lúc ẩn (T9).
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(2)
             }
-
-            ChatHome()
-                .tabItem { Label { Text("Tin nhắn") } icon: { Image(systemName: "bubble.left.and.bubble.right.fill") } }
-                .badge(ChatStore.shared.unreadTotal)
-                .tag(MainTab.chat)
-
-            OrdersHome().id(rev)
-                .tabItem { Label { Text("Vận đơn") } icon: { Image(systemName: "shippingbox.fill") } }
-                .tag(MainTab.ops)
-
-            MoreHome()
-                .tabItem { Label { Text("Thêm") } icon: { Image(systemName: "square.grid.2x2.fill") } }
-                .tag(MainTab.more)
         }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: shown)
+        .onChange(of: nav.main, initial: true) { _, t in visited.insert(t) }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
         .sheet(isPresented: $searchCenter.isPresented) {
             GlobalUnifiedSearchSheet()
                 .environment(nav)
@@ -397,6 +462,11 @@ struct RootTabs: View {
         case "them":
             nav.morePath.removeAll()
             nav.main = .more
+        case "sale", "mkt":
+            // Build 21: mở mục Sale / MKT ở thanh dưới (trang gốc là trang bộ phận); tài khoản không xem được thì bỏ qua.
+            let dept: CompanyDept = target == "sale" ? .sale : .mkt
+            guard dept.canOpen(auth.me) else { break }
+            if dept == .sale { nav.salePath.removeAll(); nav.main = .sale } else { nav.mktPath.removeAll(); nav.main = .mkt }
         case "tim-kiem":
             GlobalSearchCenter.shared.open(query: q["q"] ?? "")
         default:
@@ -457,6 +527,10 @@ struct RootTabs: View {
             nav.pos = ""
         }
         if nav.tab == .cskh && !me.canSeeCskhTab {
+            nav.tab = .overview
+        }
+        // Build 21 (T7): mục không còn trên thanh của tài khoản này (không xem được bộ phận) thì về Tổng quan.
+        if !barItems.contains(where: { $0.tab == nav.main }) {
             nav.tab = .overview
         }
         if nav.tab == .home {
@@ -1244,7 +1318,7 @@ struct MoreHome: View {
         @Bindable var nav = nav
         NavigationStack(path: $nav.morePath) {
             TabPage(
-                title: "Thêm",
+                title: "Khác",
                 greeting: "BÁO CÁO CHUYÊN SÂU & HỆ THỐNG",
                 actions: [.qr]
             ) {
