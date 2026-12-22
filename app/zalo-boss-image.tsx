@@ -56,7 +56,8 @@ function Title({ children }: { children: React.ReactNode }) {
 function SmallCard({ label, value, sub, red, width }: { label: string; value: string; sub?: string; red?: boolean; width: string }) {
   return (
     <Col style={{ width, height: H.cards - 16, background: C.soft, borderRadius: 20, padding: '18px 22px', marginRight: 14 }}>
-      <Lab>{label}</Lab>
+      {/* Nhãn dài ("DS chuyển đi (tháng)") phải nằm 1 dòng, xuống dòng là đè lên số. */}
+      <Txt style={{ fontSize: label.length > 16 ? 17 : 21, lineHeight: '26px', fontWeight: 600, color: C.muted, whiteSpace: 'nowrap' }}>{label}</Txt>
       <Txt style={{ fontSize: value.length > 9 ? 28 : 36, fontWeight: 700, marginTop: 4, color: red ? C.bad : C.ink, whiteSpace: 'pre' }}>{value}</Txt>
       {sub && <Txt style={{ fontSize: sub.length > 19 ? 16 : 19, color: C.muted, marginTop: 2 }}>{sub}</Txt>}
     </Col>
@@ -113,7 +114,7 @@ function Frame({ title, d, children, foot, footHeight = H.foot, sub }: { title: 
         <Txt style={{ fontSize: 24, color: C.head, marginTop: 8 }}>{sub ?? `${d.title} · ${d.range} · ${d.until ? `so với 0h tới ${d.until} hôm qua` : `so với ngày ${prevWordOf(d)}`} · tất cả POS`}</Txt>
       </Col>
       <Col style={{ padding: `${H.gap}px ${PAD}px 0` }}>{children}</Col>
-      <Txt style={{ height: footHeight, padding: `24px ${PAD}px 0`, fontSize: 17, color: C.muted }}>{d.until ? foot.replace(/^Ảnh ([1-4])\/5\. /, `Ảnh $1/${count}. `) : foot.replace(/^Ảnh \d\/5\. /, '')}</Txt>
+      <Txt style={{ height: footHeight, padding: `24px ${PAD}px 0`, fontSize: 17, color: C.muted }}>{d.until && !d.gop ? foot.replace(/^Ảnh ([1-4])\/5\. /, `Ảnh $1/${count}. `) : foot.replace(/^Ảnh \d\/5\. /, '')}</Txt>
     </Col>
   );
 }

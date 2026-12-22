@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { bossRoute } from '../me/route';
 import { audit } from '@/lib/ops/audit';
 import { removeContact } from '@/lib/zalo/xoa-han';
+import { HAN_MUC, HAN_MUC_SEP, loadHanMuc } from '@/lib/zalo/han-muc';
 import { KENH_KEY, loadKenh, validateKenhMap } from '@/lib/zalo/kenh';
 import { auditNgoai, bossUserOptions, listContacts, saveContact, deactivateContact, createPairCode, readZaloSetting, saveZaloSettings, saveBosses, writeZaloSetting, DEFAULT_ZALO_SETTINGS, type Contact } from '@/lib/zalo/zalo-work';
 export async function GET(request: Request) {
@@ -13,6 +14,8 @@ export async function GET(request: Request) {
     users: user.role === 'owner' ? await bossUserOptions(db) : undefined,
     // Kênh gửi báo cáo từng người (Zalo / App / Cả hai, 13/12/2026): chỉ chủ hệ thống xem và đổi.
     kenh: user.role === 'owner' ? await loadKenh(db) : undefined,
+    // Số lần bot gửi Zalo trong tháng (hạn mức gói miễn phí, plan 2026-12-17-gop-anh-zalo).
+    hanMuc: await loadHanMuc(db).then((q) => ({ thang: q.month, sent: q.sent, tran: HAN_MUC, sep: HAN_MUC_SEP, until: q.until ?? null })),
     outbox: env.DEMO_MODE === '1' ? (await readZaloSetting<unknown[]>(db, 'demo_zalo_outbox', [])).slice(-30).reverse() : [],
   }));
 }

@@ -117,6 +117,8 @@ void test('tick: Mentor team A, 3 con số lúc 10h chỉ nhận đúng một �
   const mentor = await saveContact(db, { name: 'Mentor demo', kind: 'leader', team_id: 'ta', team_name: 'Team A', dept: 'sale' });
   const boss = await saveContact(db, { name: 'Sếp demo', kind: 'boss' });
   raw.prepare('UPDATE zalo_contacts SET chat_id=id').run();
+  // Ca này soi từng ảnh rời: tắt ghép ảnh (ghép kiểm ở tests/zalo-gop.test.ts).
+  raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('zalo_gop_v1','{\"on\":false}','2026-10-27T00:00:00Z')").run();
   raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('zalo_tick_v1','{\"morningTest\":\"anh-1\"}','2026-10-27T00:00:00Z')").run();
   const mine = { ...emptyGoi(), custom: { scope: scope({ teams: [{ id: 'ta', name: 'Team A', dept: 'sale' }] }), metrics: ['sale.dt', 'sale.tl', 'sale.nguoi'], times: ['10:00'], days: [0, 1, 2, 3, 4, 5, 6], kind: 'anh' as const } };
   const store: GoiStore = { v: 1, at: '', people: { [mentor.id]: mine, [boss.id]: emptyGoi() } };
@@ -192,6 +194,8 @@ void test('người nhận ngoài (10/12/2026): nhận đúng gói đã tick; ng
   const ngoai = await saveContact(db, { name: 'Ngoài demo', kind: 'ngoai', team_name: 'Kế toán' });
   const empty = await saveContact(db, { name: 'Ngoài chưa tick', kind: 'ngoai' });
   raw.prepare('UPDATE zalo_contacts SET chat_id=id').run();
+  // Ca này soi từng ảnh rời: tắt ghép ảnh (ghép kiểm ở tests/zalo-gop.test.ts).
+  raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('zalo_gop_v1','{\"on\":false}','2026-10-27T00:00:00Z')").run();
   raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('zalo_tick_v1','{\"morningTest\":\"anh-1\"}','2026-10-27T00:00:00Z')").run();
   const mine = { ...emptyGoi(), custom: { scope: scope(), metrics: ['sale.dt'], times: ['10:00'], days: [0, 1, 2, 3, 4, 5, 6], kind: 'anh' as const } };
   await writeZaloSetting(db, GOI_KEY, { v: 1, at: '', people: { [ngoai.id]: mine } } satisfies GoiStore);

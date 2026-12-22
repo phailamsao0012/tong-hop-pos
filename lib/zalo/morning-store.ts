@@ -4,6 +4,7 @@ import type { MorningReport } from '@/lib/zalo/morning-report';
 import type { BossSlotReport } from '@/lib/zalo/slot-report';
 import type { BossImage } from '@/lib/zalo/boss-report';
 import type { GoiReport } from '@/lib/zalo/goi/danh-muc';
+import type { GopImage } from '@/lib/zalo/gop';
 // Ảnh báo cáo theo ca 12h/17h/22h dùng chung kho này (03/11/2026), phân biệt bằng trường kind.
 
 const PREFIX = 'zalo_img:';
@@ -12,7 +13,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
 
 export async function saveMorningImage(
   db: D1Database,
-  report: MorningReport | BossSlotReport | BossImage | GoiReport,
+  report: MorningReport | BossSlotReport | BossImage | GoiReport | GopImage,
   now = Date.now(),
 ) {
   const id = crypto.randomUUID().replace(/-/g, '');

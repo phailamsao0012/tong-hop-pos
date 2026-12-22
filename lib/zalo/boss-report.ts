@@ -64,6 +64,7 @@ export type BossData = {
     /** Từ ngày 1 tới mốc báo cáo, theo hãng (01/12/2026); số lưu cũ không có thì ảnh bỏ bảng. */ month?: ShipMonthRow[];
     /** Từ ngày 1 tới mốc báo cáo, theo dự án × Sale / CSKH (06/12/2026); số lưu cũ không có thì ảnh vẽ kiểu cũ. */ byPos?: ShipByPos };
   overdueTasks: number;
+  /** Đang vẽ trong ảnh ghép: chân ảnh bỏ chữ "Ảnh n/5" (lib/zalo/gop.ts). Không lưu. */ gop?: boolean;
 };
 
 /** Đơn xuất đi theo dự án (POS), chia theo bộ phận của người lên đơn. other = người lên đơn không thuộc Sale / CSKH. */

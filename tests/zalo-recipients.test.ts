@@ -22,6 +22,8 @@ async function fixture() {
   const a = await saveContact(db, { name: 'Leader demo A', kind: 'leader', team_id: 'team-a', team_name: 'Team A', dept: 'sale' });
   const b = await saveContact(db, { name: 'Leader demo B', kind: 'leader', team_id: 'team-b', team_name: 'Team B', dept: 'sale' });
   raw.prepare('UPDATE zalo_contacts SET chat_id=id').run();
+  // Ca này soi từng ảnh rời: tắt ghép ảnh (ghép kiểm ở tests/zalo-gop.test.ts).
+  raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('zalo_gop_v1','{\"on\":false}','2026-10-27T00:00:00Z')").run();
   raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('zalo_tick_v1','{\"morningTest\":\"anh-1\"}','2026-10-27T00:00:00Z')").run();
   const messages: { chat: string; text: string }[] = [], photos: { chat: string; caption: string }[] = [];
   const send = async (chat: string, text: string) => { messages.push({ chat, text }); };

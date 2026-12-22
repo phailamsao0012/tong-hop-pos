@@ -87,6 +87,8 @@ void test('gửi thử 5 ảnh chỉ cho một người ("to"), sếp không nh�
   // Người nhận thử: một liên hệ không phải sếp (leader ảo, đủ trường hợp lệ như tests/zalo-tick.test.ts).
   const owner = await saveContact(db, { name: 'Leader demo', kind: 'leader', team_id: 'team-demo', team_name: 'Team demo', dept: 'sale' });
   raw.prepare('UPDATE zalo_contacts SET chat_id=id').run();
+  // Ca này soi từng ảnh rời: tắt ghép ảnh (ghép kiểm ở tests/zalo-gop.test.ts).
+  raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('zalo_gop_v1','{\"on\":false}','2026-10-27T00:00:00Z')").run();
   const photos: { chat: string; caption: string }[] = [];
   const sendPhoto = async (chat: string, _url: string, caption: string) => { photos.push({ chat, caption }); return true; };
   const send = async () => {};

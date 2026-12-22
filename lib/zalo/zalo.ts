@@ -2,11 +2,16 @@
 import { env } from 'cloudflare:workers';
 import { guardReadOnly, isReadOnly } from '@/lib/ops/read-only';
 import { parseRetryAfter, pollPause, type PollOutcome } from '@/lib/zalo/poll-backoff';
+import { demGui, ghi429, laHetThang, loadHanMuc } from '@/lib/zalo/han-muc';
 
 export async function webhookSecret(token: string) {
   const bytes = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', bytes.encode(token), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', key, bytes.encode('zalo-webhook-v1'))), b => b.toString(16).padStart(2, '0')).join('');
+}
+/** Zalo từ chối: giữ mã HTTP và mô tả để biết hết hạn mức tháng hay lỗi khác. */
+class ZaloTuChoi extends Error {
+  constructor(message: string, readonly http: number, readonly moTa: string) { super(message); }
 }
 async function call(token: string, method: string, body: unknown, timeoutMs = 10000) {
   guardReadOnly('gọi Zalo');
@@ -15,7 +20,9 @@ async function call(token: string, method: string, body: unknown, timeoutMs = 10
   });
   const result = await response.json().catch(() => ({})) as { ok?: boolean; result?: unknown; error_code?: number; description?: string };
   // Lý do từ chối (mã HTTP, mã lỗi, mô tả của Zalo) để ghi log; không có khoá bot trong đó.
-  if (!response.ok || result.ok !== true) throw new Error(`Zalo từ chối ${method}: HTTP ${response.status}${result.error_code != null ? ` mã ${result.error_code}` : ''}${result.description ? ` ${String(result.description).slice(0, 200)}` : ''}`);
+  // Zalo có khi trả HTTP 200 kèm error_code 429: coi như 429.
+  if (!response.ok || result.ok !== true) throw new ZaloTuChoi(`Zalo từ chối ${method}: HTTP ${response.status}${result.error_code != null ? ` mã ${result.error_code}` : ''}${result.description ? ` ${String(result.description).slice(0, 200)}` : ''}`,
+    Number(result.error_code) === 429 ? 429 : response.status, String(result.description ?? ''));
   return result;
 }
 export async function sendZalo(token: string | undefined, chatId: string, text: string, db: D1Database = env.DB, now = Date.now()) {
@@ -28,8 +35,17 @@ export async function sendZalo(token: string | undefined, chatId: string, text: 
     return { ok: true };
   }
   if (!token?.trim()) return { skipped: true };
-  try { return await call(token.trim(), 'sendMessage', { chat_id: chatId, text: text.slice(0, 2000) }); }
-  catch { console.error('zalo send failed'); return { ok: false }; }
+  // Zalo đã báo hết hạn mức tháng: không gọi nữa tới tháng sau (lib/zalo/han-muc.ts).
+  if ((await loadHanMuc(db, now)).until) return { ok: false, hetHanMuc: true };
+  try {
+    const out = await call(token.trim(), 'sendMessage', { chat_id: chatId, text: text.slice(0, 2000) });
+    await demGui(db, now);
+    return out;
+  } catch (e) {
+    console.error('zalo send failed');
+    if (e instanceof ZaloTuChoi && laHetThang(e.http, e.moTa)) await ghi429(db, now, e.moTa);
+    return { ok: false };
+  }
 }
 /** Chờ trước khi gửi ảnh lại (test đặt 0). */
 export const photoRetry = { ms: 20000 };
@@ -37,6 +53,9 @@ export const photoRetry = { ms: 20000 };
 export async function sendZaloPhoto(token: string | undefined, chatId: string, photoUrl: string, caption: string, db: D1Database = env.DB, now = Date.now()) {
   if (env.DEMO_MODE === '1') { await sendZalo(token, chatId, `[Ảnh] ${photoUrl}\n${caption}`, db, now); return true; }
   if (!token?.trim()) return false;
+  // Hết hạn mức tháng, hoặc vừa bị báo gửi quá nhanh: không gọi Zalo, nơi gọi giữ ảnh trong hàng chờ như cũ.
+  const q = await loadHanMuc(db, now);
+  if (q.until || q.slow) return false;
   // 17/11/2026: 12h và 17h ảnh không tới (web bận, Zalo tải ảnh quá lâu). Vẽ sẵn ảnh trước (đường ảnh giữ ảnh đã vẽ 30 phút),
   // gửi; lỗi thì ghi lý do, chờ 20 giây gửi lại 1 lần; vẫn lỗi thì trả false: báo cáo sếp vào hàng chờ ảnh (lib/zalo/photo-wait.ts), leader nhận bản chữ.
   // Đường ảnh trên tên miền cũ trả 307 sang posmegatech.com; Zalo có thể không đi theo chuyển hướng (từ 22h 16/11/2026 mọi ảnh đều hỏng).
@@ -51,9 +70,11 @@ export async function sendZaloPhoto(token: string | undefined, chatId: string, p
     if (r.status >= 500) return false;
   } catch (e) { console.error('zalo photo warm failed', e instanceof Error ? e.message : e); }
   for (let attempt = 1; attempt <= 2; attempt++) {
-    try { await call(token.trim(), 'sendPhoto', { chat_id: chatId, photo: url, caption: caption.slice(0, 2000) }, 30000); return true; }
+    try { await call(token.trim(), 'sendPhoto', { chat_id: chatId, photo: url, caption: caption.slice(0, 2000) }, 30000); await demGui(db, now); return true; }
     catch (e) {
       console.error(`zalo photo failed (lần ${attempt}): ${e instanceof Error ? e.message : String(e)}`);
+      // 429: gửi lại ngay chỉ làm Zalo chặn lâu hơn (17/12/2026: 91 lần thử lại trong ngày).
+      if (e instanceof ZaloTuChoi && e.http === 429) { await ghi429(db, now, e.moTa); return false; }
       if (attempt === 1) await new Promise((r) => setTimeout(r, photoRetry.ms));
     }
   }

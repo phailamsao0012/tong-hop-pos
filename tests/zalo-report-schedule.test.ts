@@ -32,6 +32,8 @@ async function fixture(schedule?: ReportSchedule) {
   // Zalo giả nhận ảnh, ghi chữ kèm ảnh vào messages để đọc nội dung (từ 20/11/2026 sếp không còn nhận bản chữ thay ảnh, ảnh lỗi thì chờ gửi lại).
   const sendPhoto = async (chat: string, _url: string, caption: string) => { messages.push({ chat, text: caption }); return true; };
   // Lượt gửi thử cho sếp chỉ chạy một lần; coi như đã gửi.
+  // Ca này soi từng ảnh rời: tắt ghép ảnh (ghép kiểm ở tests/zalo-gop.test.ts).
+  raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('zalo_gop_v1','{\"on\":false}','2026-10-27T00:00:00Z')").run();
   raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('zalo_tick_v1','{\"morningTest\":\"anh-1\"}','2026-10-27T00:00:00Z')").run();
   if (schedule) await writeZaloSetting(db, REPORT_SCHEDULE_KEY, schedule);
   const tick = async (time: string, day?: string) => { clock = at(time, day); await maybeZaloTick(clock, { db, send, snapshot, morningData, sendPhoto, legacyBossSlot: true }); };

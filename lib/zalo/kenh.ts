@@ -6,6 +6,7 @@
 // app lỗi / người chưa gắn tài khoản → ghi log rồi gửi Zalo để không hụt báo cáo. 'ca_hai': gửi cả hai.
 import { callChat } from '@/lib/chat/noi-bo';
 import { createZaloSender, sendZaloPhoto } from '@/lib/zalo/zalo';
+import { duocGuiChuDong } from '@/lib/zalo/han-muc';
 import { env } from 'cloudflare:workers';
 import { deliverByKenh, kenhOf, parseKenhMap, toBase64, tomTatOf, KENH_KEY, type Kenh, type KenhMap } from '@/lib/zalo/kenh-ten';
 
@@ -38,17 +39,19 @@ function resolver(deps: Deps) {
 
 /** Thay createZaloSender cho tin chủ động: (chatId, chữ) → theo kênh của người đó. */
 export function kenhTextSender(deps: Deps & { zalo?: (chatId: string, text: string) => Promise<unknown> }, now = Date.now()) {
-  const zalo = deps.zalo ?? createZaloSender(deps.db, now);
+  // Gần hết hạn mức tháng thì tin chủ động chỉ còn gửi sếp; hết hẳn thì không gửi (lib/zalo/han-muc.ts).
+  const gui = createZaloSender(deps.db, now);
+  const zalo = deps.zalo ?? (async (chatId: string, text: string) => (await duocGuiChuDong(deps.db, chatId, now)) ? gui(chatId, text) : false);
   const app = deps.app ?? sendToApp, pick = resolver(deps);
   return async (chatId: string, text: string) => {
     const { kenh, who } = await pick(chatId);
-    await deliverByKenh(kenh, !!who?.user_id, async () => { await zalo(chatId, text); return true; }, () => app(who!.user_id!, { text, tomTat: tomTatOf(text) }), deps.log);
+    return deliverByKenh(kenh, !!who?.user_id, async () => (await zalo(chatId, text)) !== false, () => app(who!.user_id!, { text, tomTat: tomTatOf(text) }), deps.log);
   };
 }
 
 /** Thay sendZaloPhoto cho ảnh báo cáo: tải ảnh PNG từ đường ảnh (đã vẽ sẵn) rồi gửi app kèm chữ. Trả true khi tới ít nhất một kênh. */
 export function kenhPhotoSender(deps: Deps & { zalo?: (chatId: string, url: string, caption: string) => Promise<boolean>; fetchPng?: (url: string) => Promise<Uint8Array | null> }, now = Date.now()) {
-  const zalo = deps.zalo ?? ((chatId: string, url: string, caption: string) => sendZaloPhoto(env.ZALO_BOT_TOKEN, chatId, url, caption, deps.db, now));
+  const zalo = deps.zalo ?? (async (chatId: string, url: string, caption: string) => (await duocGuiChuDong(deps.db, chatId, now)) && sendZaloPhoto(env.ZALO_BOT_TOKEN, chatId, url, caption, deps.db, now));
   const app = deps.app ?? sendToApp, pick = resolver(deps);
   const fetchPng = deps.fetchPng ?? (async (url: string) => {
     const r = await fetch(url, { signal: AbortSignal.timeout(90000) });

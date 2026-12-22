@@ -21,6 +21,8 @@ async function fixture() {
   const photoOk = { value: false };
   const sendPhoto = async (chat: string, url: string, caption: string) => { photos.push({ chat, url, caption }); return photoOk.value; };
   // Lượt gửi thử cho sếp chỉ chạy một lần; test giờ giấc coi như đã gửi.
+  // Ca này soi từng ảnh rời: tắt ghép ảnh (ghép kiểm ở tests/zalo-gop.test.ts).
+  raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('zalo_gop_v1','{\"on\":false}','2026-10-27T00:00:00Z')").run();
   raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('zalo_tick_v1','{\"morningTest\":\"anh-1\"}','2026-10-27T00:00:00Z')").run();
   let clock = at('07:59');
   const tick = async (time: string) => { clock = at(time); await maybeZaloTick(clock, { db, send, snapshot, morningData, sendPhoto, legacyBossSlot: true }); };
@@ -83,6 +85,8 @@ void test('Z4 real demo D1 revenue equals overviewReport for exactly the same te
   const scope = await resolveHrUnit(new URLSearchParams({ hrTeam: team.department_id }), 'sale'); assert(!(scope instanceof Response));
   const report = await overviewReport({ posIds: [], start: '2026-10-27', end: '2026-10-27', team: scope.team, unit: scope.unit });
   const snapshot = await zaloTeamSnapshot(leader, '2026-10-27'); assert.equal(snapshot!.total, report.current.total.closedNet);
+  // Chữ kèm ảnh là bản đầy đủ khi tắt ghép ảnh (ghép kiểm ở tests/zalo-gop.test.ts).
+  await writeZaloSetting(f.db, 'zalo_gop_v1', { on: false });
   const messages: string[] = []; await maybeZaloTick(at('12:00'), { db: f.db, legacyBossSlot: true, send: async (_chat, text) => { messages.push(text); }, sendPhoto: async (_chat, _url, caption) => { messages.push(caption); return true; } });
   assert.match(messages[0], new RegExp(`Doanh số tới 12h: ${millions(report.current.total.closedNet)}`));
   // Báo cáo 8h: doanh số hôm qua khớp báo cáo tổng quan cùng team, cùng ngày.
