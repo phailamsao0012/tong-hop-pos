@@ -144,3 +144,10 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 - Build Debug và Release 0 lỗi, 0 cảnh báo.
 - 4 lỗi nhẹ chỉ ở số ảo: 2 giờ hẹn đã qua giờ máy; một khách có hẹn mới nhưng không nằm trong danh sách Hẹn gọi lại; tin CSKH đếm cả cuộc của tài khoản chủ; tổng MKT ảo lệch giữa 2 màn.
 - Chưa cài được Build 19 lên iPhone của anh (Mac không thấy máy).
+
+### Lần kiểm 8 (22/12/2026, app `codex/ios-app-lan-8` d4b3eac3, Build 20)
+
+- Kết quả app: 18 Đạt, 2 mục chờ theo thiết kế, 1 mục phải thử trên iPhone thật (thông báo tin nhắn).
+- 8h30 anh Vũ chọn "TestFlight nội bộ hôm nay". 8h40 đã đẩy 1.0.0 (20) lên TestFlight nội bộ. App Store: chưa cho.
+- Thông báo tin nhắn kiểu Zalo cần máy chủ chat bản mới. Bản mới đã thử đạt trên bản sao dữ liệu, chờ đổi trên PC. Đổi xong gửi 1 tin thử chỉ tới anh Vũ rồi ghi tiếp vào đây.
+- Ý cho Build 21: ảnh người gửi trong thông báo, trả lời nhanh từ thông báo.
