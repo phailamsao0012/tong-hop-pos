@@ -5,11 +5,13 @@
 //   CHAT_WEB_URL (web tổng cùng PC, mặc định http://127.0.0.1:8787)
 //   APNS_KEY_ID, APNS_TEAM_ID, APNS_KEY_FILE (file .p8 trong C:\thp\bi-mat): thiếu thì chat vẫn chạy, chỉ không có thông báo màn khoá.
 //   CHAT_SCANNER_URL (máy quét ảnh trên PC, mặc định http://127.0.0.1:8797; tắt thì mọi ảnh vào hàng chờ kiểm)   CHAT_SCAN_THRESHOLDS ("0.85,0.4")
+//   CHAT_STOP_FLAG (mặc định C:\thp\chat\dung.co: tạo file này thì máy chủ tự đóng gọn và thoát, vòng lặp chay-chat.ps1 mở lại bản mới)
 //   CHAT_LINK_ALLOW (trang quen thêm, cách nhau dấu phẩy)   SAFE_BROWSING_API_KEY (khoá Google Safe Browsing; chưa có thì bỏ bước kiểm link độc)
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { createChatApp } from './app';
 import { Apns } from './lib/apns';
+import { canhCoDung } from './lib/co-dung';
 import { httpScanner, parseThresholds } from './lib/kiem-duyet';
 
 const env = process.env;
@@ -38,7 +40,11 @@ const app = createChatApp({
   linkAllow: (env.CHAT_LINK_ALLOW ?? '').split(',').map((d) => d.trim().toLowerCase()).filter(Boolean), safeBrowsingKey: env.SAFE_BROWSING_API_KEY?.trim() || undefined,
 });
 const port = Number(env.CHAT_PORT || 8795);
-app.server.listen(port, '127.0.0.1', () => console.log(`Máy chủ nhắn tin chạy ở 127.0.0.1:${port} · thông báo màn khoá: ${apns ? 'bật' : 'tắt (chưa có khoá APNs)'}`));
 const stop = () => { void app.close().then(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); };
+app.server.listen(port, '127.0.0.1', () => {
+  console.log(`Máy chủ nhắn tin chạy ở 127.0.0.1:${port} · thông báo màn khoá: ${apns ? 'bật' : 'tắt (chưa có khoá APNs)'}`);
+  // Chỉ canh sau khi giữ được cổng: bản mới đang chờ cổng không được xoá mất cờ dành cho bản cũ.
+  canhCoDung(env.CHAT_STOP_FLAG || `${root}${sep}dung.co`, () => { console.log('Thấy file cờ, máy chủ nhắn tin dừng để đổi bản.'); stop(); });
+});
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
