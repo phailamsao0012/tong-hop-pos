@@ -1,47 +1,114 @@
 {
   "ma": "PK02",
-  "ten": "Ba màn hình dùng mỗi ngày",
+  "ten": "Các màn hình dùng mỗi ngày",
   "loai": "pancake",
   "nhom_mau": "pancake",
-  "phut": 8,
+  "phut": 9,
   "nguon_bai": "slide/kiem/pancake_noi_dung.py",
   "slide": [
     {
       "kieu": "cac-phan",
-      "tieu_de": "Màn hội thoại",
+      "tieu_de": "Menu bên trái: muốn làm gì, bấm vào đâu",
       "khoi": [
         {
-          "kieu": "man-hinh",
-          "tieu_de": "Màn hội thoại",
-          "man": "pancake-hoi-thoai",
-          "diem": [
+          "kieu": "chup-man",
+          "tieu_de": "Menu bên trái: muốn làm gì, bấm vào đâu",
+          "buoc": [
             {
-              "ma": "bo-loc",
-              "mo_ta": "Lọc hội thoại cần xem: chưa đọc, theo thẻ, theo người phụ trách. Đầu ca bấm vào đây trước."
+              "anh": "tao-don-trong",
+              "man": "Màn Tạo đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                4,
+                236,
+                189,
+                40
+              ],
+              "nut": "Bán hàng → Bán hàng",
+              "lam": "Mở màn \"Tạo đơn\" để lên đơn mới cho khách."
             },
             {
-              "ma": "danh-sach",
-              "mo_ta": "Mọi bình luận và tin nhắn của các trang gom về một danh sách. Dòng đậm là khách chưa được đọc."
+              "anh": "ds-don",
+              "man": "Danh sách đơn hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                4,
+                282,
+                189,
+                41
+              ],
+              "nut": "Đơn hàng → Đơn hàng",
+              "lam": "Danh sách mọi đơn. Xem trạng thái, tìm đơn, mở đơn ra sửa."
             },
             {
-              "ma": "chua-doc",
-              "mo_ta": "Đánh dấu chưa đọc: lỡ mở mà chưa trả lời được thì bấm vào đây, hội thoại quay lại như khách mới nhắn."
+              "anh": "ds-don",
+              "man": "Danh sách đơn hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                4,
+                372,
+                189,
+                38
+              ],
+              "nut": "Đơn hàng → Đổi trả",
+              "lam": "Nơi làm và theo dõi đơn khách đổi hàng, trả hàng."
             },
             {
-              "ma": "khung-chat",
-              "mo_ta": "Nội dung trao đổi. Với bình luận có thêm nút thích, ẩn, xoá và nhắn tin riêng cho khách."
+              "anh": "ds-don",
+              "man": "Danh sách đơn hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                4,
+                462,
+                189,
+                38
+              ],
+              "nut": "Đơn hàng → Hẹn gọi",
+              "lam": "Lịch gọi lại khách: hôm nay, sắp tới, quá hẹn."
             },
             {
-              "ma": "tra-loi",
-              "mo_ta": "Ô trả lời: gõ tin, chọn mẫu trả lời nhanh, gửi ảnh sản phẩm."
+              "anh": "ds-khach",
+              "man": "Danh sách khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                4,
+                422,
+                189,
+                41
+              ],
+              "nut": "Khách hàng → Khách hàng",
+              "lam": "Danh sách khách. Mở hồ sơ khách và ghi chú cuộc gọi ở đây."
             },
             {
-              "ma": "ghi-chu",
-              "mo_ta": "Ghi chú khách: gõ rồi nhấn Enter để lưu. Ghi chú hiện lại ở mọi hội thoại sau của khách này trên cùng trang."
-            },
-            {
-              "ma": "don-hang",
-              "mo_ta": "Các đơn khách đã mua và nút tạo đơn ngay trong hội thoại. Xem ở đây trước để khỏi lên trùng đơn."
+              "anh": "ds-don",
+              "man": "Danh sách đơn hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                10,
+                710,
+                180,
+                36
+              ],
+              "nut": "Bảng điều khiển",
+              "lam": "Quay về danh sách cửa hàng để đổi sang cửa hàng khác."
             }
           ],
           "cho_duyet": false,
@@ -51,50 +118,147 @@
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake phần hội thoại, docs.pancake.vn]"
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]"
       ],
       "cho_duyet": false
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Màn tạo đơn",
+      "tieu_de": "Màn Danh sách đơn hàng",
       "khoi": [
         {
-          "kieu": "man-hinh",
-          "tieu_de": "Màn tạo đơn",
-          "man": "pancake-tao-don",
-          "diem": [
+          "kieu": "chup-man",
+          "tieu_de": "Màn Danh sách đơn hàng",
+          "buoc": [
             {
-              "ma": "nhan-vien",
-              "mo_ta": "Nhân viên phụ trách: người xử lý và người chăm sóc. Sai ô này là sai người được tính đơn."
+              "anh": "ds-don",
+              "man": "Danh sách đơn hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                215,
+                10,
+                596,
+                32
+              ],
+              "nut": "Ô \"Tìm đơn hàng\"",
+              "lam": "Gõ số điện thoại khách hoặc mã đơn để tìm nhanh."
             },
             {
-              "ma": "nguon",
-              "mo_ta": "Nguồn đơn: khách đến từ đâu (trang Facebook, Zalo, gọi điện…)."
+              "anh": "ds-don",
+              "man": "Danh sách đơn hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                227,
+                177,
+                902,
+                36
+              ],
+              "nut": "Hàng trạng thái",
+              "lam": "Bấm một trạng thái để chỉ xem các đơn đang ở bước đó. Con số bên cạnh là số đơn."
             },
             {
-              "ma": "san-pham",
-              "mo_ta": "Tìm sản phẩm hoặc combo. Đánh dấu \"Còn hàng\" để chỉ hiện hàng đang có."
+              "anh": "ds-don",
+              "man": "Danh sách đơn hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1376,
+                127,
+                34,
+                34
+              ],
+              "nut": "Nút Lọc (hình cái phễu)",
+              "lam": "Lọc theo thẻ, theo nhân viên, theo nguồn đơn, đơn vị vận chuyển."
             },
             {
-              "ma": "khach",
-              "mo_ta": "Tên và số điện thoại. Khách cũ thì chọn lại hồ sơ cũ, đừng gõ tên mới."
+              "anh": "ds-don",
+              "man": "Danh sách đơn hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                574,
+                232,
+                186,
+                497
+              ],
+              "nut": "Cột \"Phân công cho\"",
+              "lam": "Tên người phụ trách đơn. Doanh số của đơn tính cho người này."
             },
             {
-              "ma": "dia-chi",
-              "mo_ta": "Địa chỉ nhận hàng, bắt buộc với đơn gửi đi."
+              "anh": "ds-don",
+              "man": "Danh sách đơn hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                979,
+                394,
+                133,
+                24
+              ],
+              "nut": "Cột \"Thẻ\"",
+              "lam": "Lý do hoặc ghi dấu của đơn, ví dụ \"Không nghe máy\"."
             },
             {
-              "ma": "thanh-toan",
-              "mo_ta": "Tổng tiền, giảm giá, cách trả tiền. Đọc lại con số này cho khách nghe."
+              "anh": "ds-don",
+              "man": "Danh sách đơn hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1212,
+                355,
+                26,
+                24
+              ],
+              "nut": "Biểu tượng ghi chú",
+              "lam": "Bấm vào đây để mở chi tiết đơn.",
+              "de_y": "Bấm vào mã đơn thì Pancake chỉ chép mã, không mở đơn."
             },
             {
-              "ma": "van-chuyen",
-              "mo_ta": "Đơn vị vận chuyển. Chưa liên kết thì vẫn lưu được đơn nhưng không gửi đi được."
+              "anh": "ds-don",
+              "man": "Danh sách đơn hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1249,
+                279,
+                153,
+                24
+              ],
+              "nut": "Ô trạng thái có màu",
+              "lam": "Cho biết đơn đang ở bước nào. Bấm vào thì đổi được trạng thái ngay tại đây.",
+              "de_y": "Bấm vào là hiện danh sách trạng thái. Lỡ bấm thì bấm ra ngoài để đóng, đừng chọn bừa."
             },
             {
-              "ma": "luu",
-              "mo_ta": "Lưu đơn. Rê chuột vào nút Lưu sẽ hiện các trạng thái để chọn."
+              "anh": "ds-don",
+              "man": "Danh sách đơn hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1334,
+                69,
+                89,
+                34
+              ],
+              "nut": "Nút \"Tạo đơn\"",
+              "lam": "Lên một đơn mới, không cần quay lại menu."
             }
           ],
           "cho_duyet": false,
@@ -104,42 +268,146 @@
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]"
       ],
       "cho_duyet": false
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Màn hồ sơ khách",
+      "tieu_de": "Màn Hồ sơ khách",
       "khoi": [
         {
-          "kieu": "man-hinh",
-          "tieu_de": "Màn hồ sơ khách",
-          "man": "pancake-khach",
-          "diem": [
+          "kieu": "chup-man",
+          "tieu_de": "Màn Hồ sơ khách",
+          "buoc": [
             {
-              "ma": "co-ban",
-              "mo_ta": "Thông tin cơ bản: tên, các số điện thoại (một khách có thể có nhiều số), thẻ khách như \"tiềm năng\", \"hay hoàn\"."
+              "anh": "ds-khach",
+              "man": "Danh sách khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                640,
+                311,
+                610,
+                40
+              ],
+              "nut": "Bấm vào khoảng trống trên dòng của khách",
+              "lam": "Mở hồ sơ khách.",
+              "de_y": "Bấm vào tên màu xanh thì sang trang tin nhắn của khách, không phải hồ sơ."
             },
             {
-              "ma": "lich-su",
-              "mo_ta": "Lịch sử mua hàng và cuộc gọi: các đơn đã mua kèm trạng thái."
+              "anh": "khach-tren",
+              "man": "Hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                331,
+                88,
+                212,
+                28
+              ],
+              "nut": "Ô \"Phân công cho\"",
+              "lam": "Nhân viên đang chăm khách này."
             },
             {
-              "ma": "trao-doi",
-              "mo_ta": "Trao đổi: ghi chú nội bộ về khách, không in ra đơn. Mọi cuộc gọi đều ghi ở đây."
+              "anh": "khach-tren",
+              "man": "Hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                88,
+                202,
+                442,
+                303
+              ],
+              "nut": "Khung \"Thông tin cá nhân\"",
+              "lam": "Số điện thoại, ngày sinh, email của khách."
             },
             {
-              "ma": "dia-chi",
-              "mo_ta": "Các địa chỉ khách đã dùng."
+              "anh": "khach-tren",
+              "man": "Hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                549,
+                203,
+                101,
+                47
+              ],
+              "nut": "Mục \"Mua hàng\"",
+              "lam": "Mọi đơn khách đã mua, kèm sản phẩm và trạng thái."
             },
             {
-              "ma": "phan-cong",
-              "mo_ta": "Phân công cho: nhân viên đang chăm sóc khách này."
+              "anh": "khach-tren",
+              "man": "Hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                555,
+                631,
+                338,
+                27
+              ],
+              "nut": "Dòng \"Đã mua, Đã nhận, Đã chi\"",
+              "lam": "Khách mua mấy lần, nhận mấy lần, chi hết bao nhiêu."
             },
             {
-              "ma": "tao-don",
-              "mo_ta": "Tạo đơn: mở đơn mới đã điền sẵn thông tin khách."
+              "anh": "khach-tren",
+              "man": "Hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                548,
+                685,
+                383,
+                113
+              ],
+              "nut": "Khung \"Trao đổi\"",
+              "lam": "Ghi chú sau mỗi cuộc gọi. Kéo xuống để thấy ô viết."
+            },
+            {
+              "anh": "khach-duoi",
+              "man": "Hồ sơ khách, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                965,
+                309,
+                350,
+                100
+              ],
+              "nut": "Khung \"Địa chỉ\"",
+              "lam": "Các địa chỉ khách đã nhận hàng."
+            },
+            {
+              "anh": "khach-tren",
+              "man": "Hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1173,
+                71,
+                89,
+                34
+              ],
+              "nut": "Nút \"Tạo đơn\"",
+              "lam": "Lên đơn cho khách này, tên và số điện thoại điền sẵn."
             }
           ],
           "cho_duyet": false,
@@ -149,41 +417,41 @@
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]"
       ],
       "cho_duyet": false
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Muốn làm gì thì vào đâu",
+      "tieu_de": "Màn tin nhắn ở pancake.vn",
       "khoi": [
         {
           "kieu": "bang-noi-dung",
-          "tieu_de": "Đường đi trong Pancake POS",
+          "tieu_de": "Những chỗ dùng mỗi ngày",
           "cot": [
-            "Muốn",
-            "Vào"
+            "Chỗ",
+            "Dùng để"
           ],
           "dong": [
             [
-              "Lên đơn mới",
-              "Đơn hàng → Bán hàng → dấu + ở góc trái"
+              "Bộ lọc hội thoại",
+              "Chỉ xem khách chưa đọc, theo thẻ, theo người phụ trách"
             ],
             [
-              "Xem đơn khách hẹn gọi lại",
-              "Đơn hàng → Hẹn gọi → Đơn hẹn gọi"
+              "Danh sách hội thoại",
+              "Bình luận và tin nhắn của mọi trang gom về một chỗ. Dòng đậm là chưa đọc"
             ],
             [
-              "Xem đơn đang đổi",
-              "Đơn hàng → Đang đổi"
+              "Đánh dấu chưa đọc",
+              "Lỡ mở mà chưa trả lời được thì bấm để hội thoại nổi lại như khách mới"
             ],
             [
-              "Xem đơn trả",
-              "Đơn hàng → Danh sách trả hàng"
+              "Ô trả lời",
+              "Gõ tin, chọn mẫu trả lời nhanh, gửi ảnh sản phẩm"
             ],
             [
-              "Mở hồ sơ khách",
-              "Khách hàng → bấm vào khách"
+              "Ghi chú khách",
+              "Gõ rồi nhấn Enter để lưu"
             ]
           ],
           "cho_duyet": false,
@@ -193,7 +461,7 @@
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+        "[Tài liệu Pancake phần hội thoại, docs.pancake.vn]"
       ],
       "cho_duyet": false
     },
@@ -212,65 +480,305 @@
   "cau_hoi": [
     {
       "kieu": "bam-hinh",
-      "de": "Lỡ mở hội thoại mà chưa trả lời được. Bấm vào chỗ cần bấm.",
+      "de": "Khách hẹn chiều nay gọi lại. Bấm vào mục để xem lịch gọi lại.",
       "slide_lien_quan": 1,
-      "con": "pancake-hoi-thoai",
+      "man": {
+        "anh": "ds-don",
+        "ten": "Danh sách đơn hàng",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "muc",
+            "ten": "Đơn hàng",
+            "o": [
+              4,
+              282,
+              189,
+              41
+            ]
+          },
+          {
+            "ma": "doi_tra",
+            "ten": "Đổi trả",
+            "o": [
+              4,
+              372,
+              189,
+              38
+            ]
+          },
+          {
+            "ma": "hen_goi",
+            "ten": "Hẹn gọi",
+            "o": [
+              4,
+              462,
+              189,
+              38
+            ]
+          },
+          {
+            "ma": "menu_khach",
+            "ten": "Khách hàng",
+            "o": [
+              10,
+              606,
+              180,
+              36
+            ]
+          },
+          {
+            "ma": "bang_dk",
+            "ten": "Bảng điều khiển",
+            "o": [
+              10,
+              710,
+              180,
+              36
+            ]
+          }
+        ]
+      },
       "dap_an": [
-        "chua-doc"
+        "hen_goi"
       ],
-      "giai_thich": "Đánh dấu chưa đọc để hội thoại quay lại như khách mới nhắn.",
+      "giai_thich": "Mọi lịch gọi lại nằm ở Đơn hàng → Hẹn gọi.",
       "cho_duyet": false
     },
     {
       "kieu": "bam-hinh",
-      "de": "Vừa gọi xong cho khách. Bấm vào chỗ ghi lại cuộc gọi.",
+      "de": "Bấm vào chỗ mở chi tiết của đơn 1022.",
+      "slide_lien_quan": 2,
+      "man": {
+        "anh": "ds-don",
+        "ten": "Danh sách đơn hàng",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "id",
+            "ten": "Mã đơn",
+            "o": [
+              288,
+              279,
+              62,
+              24
+            ]
+          },
+          {
+            "ma": "ghi_chu",
+            "ten": "Biểu tượng ghi chú",
+            "o": [
+              1212,
+              355,
+              26,
+              24
+            ]
+          },
+          {
+            "ma": "the",
+            "ten": "Thẻ",
+            "o": [
+              979,
+              394,
+              133,
+              24
+            ]
+          },
+          {
+            "ma": "o_tt",
+            "ten": "Ô trạng thái",
+            "o": [
+              1249,
+              279,
+              153,
+              24
+            ]
+          },
+          {
+            "ma": "loc",
+            "ten": "Nút Lọc",
+            "o": [
+              1376,
+              127,
+              34,
+              34
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "ghi_chu"
+      ],
+      "giai_thich": "Bấm mã đơn chỉ chép mã. Bấm biểu tượng ghi chú thì đơn mở ra.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Bạn vừa gọi xong cho khách. Bấm vào khung để ghi lại cuộc gọi.",
       "slide_lien_quan": 3,
-      "con": "pancake-khach",
+      "man": {
+        "anh": "khach-tren",
+        "ten": "Hồ sơ khách",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "phan_cong",
+            "ten": "Phân công cho",
+            "o": [
+              331,
+              88,
+              212,
+              28
+            ]
+          },
+          {
+            "ma": "ca_nhan",
+            "ten": "Thông tin cá nhân",
+            "o": [
+              88,
+              202,
+              442,
+              303
+            ]
+          },
+          {
+            "ma": "mua_hang",
+            "ten": "Mua hàng",
+            "o": [
+              549,
+              203,
+              101,
+              47
+            ]
+          },
+          {
+            "ma": "lich_su",
+            "ten": "Lịch sử",
+            "o": [
+              853,
+              203,
+              81,
+              47
+            ]
+          },
+          {
+            "ma": "trao_doi",
+            "ten": "Trao đổi",
+            "o": [
+              548,
+              685,
+              383,
+              113
+            ]
+          },
+          {
+            "ma": "tao_don",
+            "ten": "Tạo đơn",
+            "o": [
+              1173,
+              71,
+              89,
+              34
+            ]
+          }
+        ]
+      },
       "dap_an": [
-        "trao-doi"
+        "trao_doi"
       ],
-      "giai_thich": "Mục Trao đổi là nơi ghi chú nội bộ sau mỗi cuộc gọi.",
+      "giai_thich": "Ghi chú cuộc gọi nằm ở khung Trao đổi.",
       "cho_duyet": false
     },
     {
       "kieu": "bam-hinh",
-      "de": "Bấm vào hai chỗ phải đúng thì đơn mới tới tay khách: người nhận và nơi nhận.",
+      "de": "Bạn chỉ muốn xem các đơn do mình phụ trách. Bấm vào nút cần dùng.",
       "slide_lien_quan": 2,
-      "con": "pancake-tao-don",
+      "man": {
+        "anh": "ds-don",
+        "ten": "Danh sách đơn hàng",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "tim",
+            "ten": "Tìm đơn hàng",
+            "o": [
+              215,
+              10,
+              596,
+              32
+            ]
+          },
+          {
+            "ma": "tab_tt",
+            "ten": "Hàng trạng thái",
+            "o": [
+              227,
+              177,
+              902,
+              36
+            ]
+          },
+          {
+            "ma": "loc",
+            "ten": "Nút Lọc",
+            "o": [
+              1376,
+              127,
+              34,
+              34
+            ]
+          },
+          {
+            "ma": "tao_don",
+            "ten": "Tạo đơn",
+            "o": [
+              1334,
+              69,
+              89,
+              34
+            ]
+          },
+          {
+            "ma": "o_tt",
+            "ten": "Ô trạng thái",
+            "o": [
+              1249,
+              279,
+              153,
+              24
+            ]
+          }
+        ]
+      },
       "dap_an": [
-        "khach",
-        "dia-chi"
+        "loc"
       ],
-      "giai_thich": "Khách hàng (tên, số điện thoại) và Địa chỉ.",
+      "giai_thich": "Bấm nút Lọc, chọn \"Nhân viên\" rồi chọn tên mình.",
       "cho_duyet": false
     },
     {
       "kieu": "tinh-huong",
-      "de": "Rê chuột vào nút Lưu ở màn tạo đơn sẽ hiện gì?",
-      "slide_lien_quan": 2,
-      "giai_thich": "Rê chuột vào Lưu để lưu đơn ở trạng thái mình cần.",
+      "de": "Ở danh sách khách, bấm vào tên màu xanh thì chuyện gì xảy ra?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Muốn mở hồ sơ thì bấm vào khoảng trống trên dòng của khách.",
+      "de_rieng": "Ở danh sách khách hàng trên Pancake POS, bấm vào tên màu xanh thì chuyện gì xảy ra?",
       "lua_chon": [
-        "Danh sách khách cũ",
-        "Bảng giá của từng sản phẩm",
-        "Các trạng thái đơn để chọn",
-        "Lịch sử sửa đơn"
-      ],
-      "dap_an": [
-        2
-      ],
-      "cho_duyet": false
-    },
-    {
-      "kieu": "tinh-huong",
-      "de": "Muốn xem các đơn khách hẹn gọi lại thì vào đâu?",
-      "slide_lien_quan": 4,
-      "giai_thich": "Mọi lịch hẹn gọi nằm ở Đơn hẹn gọi.",
-      "de_rieng": "Trên Pancake POS, muốn xem các đơn khách hẹn gọi lại thì vào đâu?",
-      "lua_chon": [
-        "Khách hàng → Hẹn gọi → Khách mới nhất",
-        "Đơn hàng → Hẹn gọi → Đơn hẹn gọi",
-        "Đơn hàng → Đang đổi",
-        "Cấu hình → Thẻ đơn hàng"
+        "Mở hồ sơ khách",
+        "Sang trang tin nhắn của khách",
+        "Tạo đơn mới cho khách",
+        "Chép số điện thoại"
       ],
       "dap_an": [
         1
@@ -280,23 +788,23 @@
     {
       "kieu": "ghep-cap",
       "de": "Ghép việc cần làm với chỗ cần vào.",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 1,
       "cap": [
         [
           "Lên đơn mới",
-          "Bán hàng, dấu +"
+          "Bán hàng"
         ],
         [
-          "Xem đơn trả",
-          "Danh sách trả hàng"
+          "Làm đơn trả hàng",
+          "Đổi trả"
         ],
         [
           "Xem lịch gọi lại",
-          "Đơn hẹn gọi"
+          "Hẹn gọi"
         ],
         [
           "Ghi chú cuộc gọi",
-          "Hồ sơ khách, mục Trao đổi"
+          "Hồ sơ khách"
         ]
       ],
       "giai_thich": "Bốn chỗ này dùng mỗi ngày, nên nhớ đường đi.",
@@ -304,29 +812,31 @@
     },
     {
       "kieu": "dung-sai",
-      "de": "Ghi chú ở mục Trao đổi sẽ in ra phiếu giao cho khách.",
-      "slide_lien_quan": 3,
+      "de": "Bấm vào mã đơn trong danh sách là đơn mở ra.",
+      "slide_lien_quan": 2,
       "dap_an": [
         1
       ],
-      "giai_thich": "Trao đổi là ghi chú nội bộ, không in ra đơn.",
+      "giai_thich": "Bấm mã đơn chỉ chép mã. Bấm biểu tượng ghi chú để mở đơn.",
       "cho_duyet": false
     },
     {
       "kieu": "tinh-huong",
-      "de": "Vì sao phải nhìn phần đơn hàng của khách trước khi lên đơn mới?",
-      "slide_lien_quan": 1,
-      "giai_thich": "Phần đơn hàng hiện các đơn khách đã có, tránh tạo trùng.",
+      "de": "Doanh số của một đơn tính cho ai?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Web tổng tính doanh số theo người phụ trách đơn.",
+      "de_rieng": "Trong danh sách đơn Pancake, doanh số của một đơn tính cho ai?",
       "lua_chon": [
-        "Để biết khách tên gì",
-        "Để đổi trang Facebook",
-        "Để không lên trùng đơn",
-        "Để gửi mẫu trả lời nhanh"
+        "Người đóng gói hàng trong kho",
+        "Người ở cột \"Marketer\"",
+        "Người ở cột \"Phân công cho\"",
+        "Người mở đơn ra xem"
       ],
       "dap_an": [
         2
       ],
       "cho_duyet": false
     }
-  ]
+  ],
+  "anh_bia": "ds-don"
 }

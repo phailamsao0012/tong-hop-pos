@@ -36,7 +36,7 @@
             ],
             [
               "4",
-              "Mở lịch hẹn gọi trong ngày.",
+              "Mở Đơn hàng → Hẹn gọi, xem mục \"Hôm nay\".",
               "Không lỡ giờ đã hẹn với khách"
             ]
           ],
@@ -315,5 +315,6 @@
       "giai_thich": "Chỉ dùng được với trang đã được bật tính năng nhắn tin cho khách.",
       "cho_duyet": false
     }
-  ]
+  ],
+  "anh_bia": "web-chat"
 }

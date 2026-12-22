@@ -10,7 +10,7 @@ const ANH_NGAY: Record<number, string> = {
   1: `<div class="anh-ngay sp">${ANH_SP}</div>`,
   2: '<div class="anh-ngay"><img src="/hoc/hinh/nen/chuong-lon.webp" alt="" loading="lazy" /></div>',
   3: '<div class="anh-ngay"><img src="/hoc/hinh/nen/ga-van.webp" alt="" loading="lazy" /></div>',
-  4: '<div class="anh-ngay man"><img src="/hoc/hinh/pancake-hoi-thoai.svg" alt="" loading="lazy" /></div>',
+  4: '<div class="anh-ngay man"><img src="/hoc/hinh/pancake/ds-don.webp" alt="" loading="lazy" /></div>',
   5: `<div class="anh-ngay ic-to">${bieuTuong('thi')}</div>`,
 };
 const MO_TA_NGAY: Record<number, string> = {

@@ -3,7 +3,7 @@
   "ten": "Sale: nhận khách mới được chia",
   "loai": "pancake",
   "nhom_mau": "pancake",
-  "phut": 6,
+  "phut": 8,
   "nguon_bai": "slide/kiem/pancake_noi_dung.py",
   "slide": [
     {
@@ -59,6 +59,90 @@
     },
     {
       "kieu": "cac-phan",
+      "tieu_de": "Mở ra đúng khách của mình",
+      "khoi": [
+        {
+          "kieu": "chup-man",
+          "tieu_de": "Mở ra đúng khách của mình",
+          "buoc": [
+            {
+              "anh": "ds-moi",
+              "man": "Danh sách đơn hàng, đang xem \"Mới\"",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                331,
+                177,
+                79,
+                36
+              ],
+              "nut": "Đơn hàng → bấm \"Mới\"",
+              "lam": "Khách vừa để lại số, chưa ai chốt, nằm ở đây."
+            },
+            {
+              "anh": "ds-loc",
+              "man": "Danh sách đơn hàng, mở bộ lọc",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1301,
+                127,
+                34,
+                34
+              ],
+              "nut": "Bấm nút Lọc",
+              "lam": "Mở danh sách điều kiện lọc."
+            },
+            {
+              "anh": "ds-loc",
+              "man": "Danh sách đơn hàng, mở bộ lọc",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1171,
+                239,
+                222,
+                30
+              ],
+              "nut": "Chọn \"Nhân viên\", rồi chọn tên mình",
+              "lam": "Chỉ còn khách được chia cho bạn."
+            },
+            {
+              "anh": "ds-don",
+              "man": "Danh sách đơn hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                574,
+                232,
+                186,
+                497
+              ],
+              "nut": "Nhìn cột \"Phân công cho\"",
+              "lam": "Có tên bạn là khách của bạn. Tên người khác thì không tự gọi."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
       "tieu_de": "Gọi ai trước",
       "khoi": [
         {
@@ -94,7 +178,7 @@
           "cho_duyet": true,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 3
+          "goc": 4
         }
       ],
       "nguon": [
@@ -104,36 +188,102 @@
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Trước khi bấm gọi",
+      "tieu_de": "Trước khi bấm gọi, xem nhanh bốn chỗ",
       "khoi": [
         {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Xem nhanh ba chỗ",
-          "cot": [
-            "Xem",
-            "Để"
-          ],
-          "dong": [
-            [
-              "Bài quảng cáo khách bấm vào",
-              "Biết khách quan tâm bệnh gì, con gì"
-            ],
-            [
-              "Khách đã nhắn những gì",
-              "Khỏi hỏi lại điều khách đã nói"
-            ],
-            [
-              "Đơn cũ và ghi chú cũ",
-              "Biết là khách mới hay khách của đồng nghiệp"
-            ]
+          "kieu": "chup-man",
+          "tieu_de": "Trước khi bấm gọi, xem nhanh bốn chỗ",
+          "buoc": [
+            {
+              "anh": "ds-moi",
+              "man": "Danh sách đơn hàng, đang xem \"Mới\"",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1196,
+                316,
+                26,
+                24
+              ],
+              "nut": "Bấm biểu tượng ghi chú trên dòng của khách",
+              "lam": "Mở chi tiết đơn. Đừng bấm mã đơn, bấm vào đó chỉ chép mã."
+            },
+            {
+              "anh": "don-moi",
+              "man": "Chi tiết một đơn \"Mới\"",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                934,
+                641,
+                212,
+                24
+              ],
+              "nut": "Nhìn dòng \"Ads\"",
+              "lam": "Có dòng này là khách tới từ quảng cáo. Dãy số là mã quảng cáo khách đã bấm vào.",
+              "de_y": "Muốn biết quảng cáo đó nói về bệnh gì, con gì thì hỏi người ở ô \"Marketer\"."
+            },
+            {
+              "anh": "don-moi",
+              "man": "Chi tiết một đơn \"Mới\"",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1122,
+                668,
+                158,
+                24
+              ],
+              "nut": "Nhìn dòng \"Thành công\"",
+              "lam": "Khách đã nhận hàng mấy lần trên tổng số đơn. \"0/2 đơn\" là đã có 2 đơn, chưa nhận đơn nào."
+            },
+            {
+              "anh": "don-moi",
+              "man": "Chi tiết một đơn \"Mới\"",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                780,
+                649,
+                91,
+                32
+              ],
+              "nut": "Bấm \"Trao đổi\" ở khung Ghi chú",
+              "lam": "Ai đã gọi, đã nói gì. Khỏi hỏi lại điều khách đã nói."
+            },
+            {
+              "anh": "khach-tren",
+              "man": "Hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                549,
+                361,
+                772,
+                86
+              ],
+              "nut": "Mở hồ sơ khách, xem đơn cũ",
+              "lam": "Đã từng mua thì là khách cũ. Đơn cũ của đồng nghiệp thì báo đồng nghiệp trước."
+            }
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 4
+          "goc": 5
         }
       ],
       "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Cách làm đề xuất, chờ sếp duyệt]"
       ],
       "cho_duyet": true
@@ -145,7 +295,7 @@
         {
           "kieu": "kiem-tra",
           "tieu_de": "Câu hỏi tương tác",
-          "goc": 5
+          "goc": 6
         }
       ]
     }
@@ -169,14 +319,14 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Không được chia khách của một trang, nguyên nhân thường gặp?",
-      "slide_lien_quan": 1,
-      "giai_thich": "Phải có quyền trên trang mới được chia.",
+      "de": "Trên đơn ghi \"Thành công: 0/2 đơn\". Nghĩa là gì?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Số đầu là đơn đã nhận, số sau là tổng số đơn.",
       "lua_chon": [
-        "Trang đó đang tắt hết quảng cáo trong tuần",
-        "Bạn có quá nhiều ghi chú",
-        "Khách không để lại tên",
-        "Tài khoản chưa có quyền trên trang đó"
+        "Khách mới tinh, chưa từng đặt hàng bao giờ",
+        "Khách đã nhận 2 đơn",
+        "Khách được giảm giá 2 đơn",
+        "Khách có 2 đơn, chưa nhận đơn nào"
       ],
       "dap_an": [
         3
@@ -185,14 +335,14 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Có bốn khách cùng lúc. Trả lời ai trước?",
-      "slide_lien_quan": 2,
-      "giai_thich": "Khách đang cầm điện thoại dễ nói chuyện nhất.",
+      "de": "Không được chia khách của một trang, nguyên nhân thường gặp?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Phải có quyền trên trang mới được chia.",
       "lua_chon": [
-        "Khách được chia hôm qua chưa gọi được",
-        "Khách hẹn gọi vào chiều mai",
-        "Khách vừa nhắn, đang chờ",
-        "Khách đã mua tuần trước"
+        "Trang đó đang tắt hết quảng cáo trong tuần",
+        "Bạn có quá nhiều ghi chú",
+        "Tài khoản chưa có quyền trên trang đó",
+        "Khách không để lại tên"
       ],
       "dap_an": [
         2
@@ -200,25 +350,191 @@
       "cho_duyet": false
     },
     {
+      "kieu": "bam-hinh",
+      "de": "Bấm vào chỗ để chỉ xem khách được chia cho mình.",
+      "slide_lien_quan": 2,
+      "man": {
+        "anh": "ds-loc",
+        "ten": "Danh sách đơn hàng, mở bộ lọc",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "the",
+            "ten": "Thẻ",
+            "o": [
+              1171,
+              172,
+              222,
+              30
+            ]
+          },
+          {
+            "ma": "dvvc",
+            "ten": "Đơn vị vận chuyển",
+            "o": [
+              1171,
+              205,
+              222,
+              30
+            ]
+          },
+          {
+            "ma": "nhan_vien",
+            "ten": "Nhân viên",
+            "o": [
+              1171,
+              239,
+              222,
+              30
+            ]
+          },
+          {
+            "ma": "nguon",
+            "ten": "Nguồn đơn",
+            "o": [
+              1171,
+              273,
+              222,
+              30
+            ]
+          },
+          {
+            "ma": "trang_thai",
+            "ten": "Trạng thái",
+            "o": [
+              1171,
+              375,
+              222,
+              30
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "nhan_vien"
+      ],
+      "giai_thich": "Chọn \"Nhân viên\" rồi chọn tên mình.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Bấm vào chỗ cho biết khách tới từ bài quảng cáo nào.",
+      "slide_lien_quan": 4,
+      "man": {
+        "anh": "don-moi",
+        "ten": "Chi tiết một đơn \"Mới\"",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "phan_cong",
+            "ten": "Phân công cho",
+            "o": [
+              264,
+              22,
+              180,
+              52
+            ]
+          },
+          {
+            "ma": "nguon",
+            "ten": "Nguồn đơn",
+            "o": [
+              487,
+              118,
+              159,
+              33
+            ]
+          },
+          {
+            "ma": "quang_cao",
+            "ten": "Dòng Ads",
+            "o": [
+              934,
+              641,
+              212,
+              24
+            ]
+          },
+          {
+            "ma": "the",
+            "ten": "Thẻ",
+            "o": [
+              923,
+              344,
+              85,
+              28
+            ]
+          },
+          {
+            "ma": "trao_doi",
+            "ten": "Trao đổi",
+            "o": [
+              780,
+              649,
+              91,
+              32
+            ]
+          },
+          {
+            "ma": "khach_sdt",
+            "ten": "Số điện thoại",
+            "o": [
+              1134,
+              469,
+              194,
+              34
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "quang_cao"
+      ],
+      "giai_thich": "Dòng \"Ads\" có mã quảng cáo khách đã bấm vào.",
+      "cho_duyet": false
+    },
+    {
       "kieu": "tinh-huong",
-      "de": "Xem bài quảng cáo khách bấm vào trước khi gọi để làm gì?",
+      "de": "Có bốn khách cùng lúc. Trả lời ai trước?",
       "slide_lien_quan": 3,
+      "giai_thich": "Khách đang cầm điện thoại dễ nói chuyện nhất.",
+      "lua_chon": [
+        "Khách được chia hôm qua chưa gọi được",
+        "Khách hẹn gọi vào chiều mai",
+        "Khách đã mua tuần trước",
+        "Khách vừa nhắn, đang chờ"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Hỏi Marketer về bài quảng cáo khách đã bấm vào để làm gì?",
+      "slide_lien_quan": 4,
       "giai_thich": "Mở lời đúng chuyện khách đang lo.",
       "lua_chon": [
         "Biết khách tên gì",
-        "Biết khách quan tâm bệnh gì, con gì",
         "Biết khách có đủ tiền mua hàng không",
+        "Biết khách quan tâm bệnh gì, con gì",
         "Biết khách ở tỉnh nào"
       ],
       "dap_an": [
-        1
+        2
       ],
       "cho_duyet": false
     },
     {
       "kieu": "dung-sai",
       "de": "Mở hồ sơ thấy khách đã có đơn cũ với đồng nghiệp thì cứ gọi chào như khách mới.",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 4,
       "dap_an": [
         1
       ],
@@ -246,5 +562,6 @@
       "giai_thich": "Cửa hàng chọn một trong các cách này.",
       "cho_duyet": false
     }
-  ]
+  ],
+  "anh_bia": "ds-loc"
 }

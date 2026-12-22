@@ -322,12 +322,12 @@
   {
     "ma": "PK01",
     "ten": "Vào Pancake và giữ tài khoản của mình",
-    "phut": 5
+    "phut": 7
   },
   {
     "ma": "PK02",
-    "ten": "Ba màn hình dùng mỗi ngày",
-    "phut": 8
+    "ten": "Các màn hình dùng mỗi ngày",
+    "phut": 9
   },
   {
     "ma": "PK03",
@@ -337,27 +337,27 @@
   {
     "ma": "PK04",
     "ten": "Hồ sơ khách: tìm trước, tạo sau",
-    "phut": 7
+    "phut": 9
   },
   {
     "ma": "PK05",
     "ten": "Ghi chú sau mỗi cuộc gọi",
-    "phut": 9
+    "phut": 10
   },
   {
     "ma": "PK06",
     "ten": "Tạo đơn từ đầu đến khi lưu",
-    "phut": 9
+    "phut": 12
   },
   {
     "ma": "PK07",
     "ten": "Trạng thái đơn: đọc hiểu và đổi đúng",
-    "phut": 9
+    "phut": 10
   },
   {
     "ma": "PK08",
     "ten": "Theo dõi giao hàng, hoàn và đổi trả",
-    "phut": 8
+    "phut": 10
   },
   {
     "ma": "PK09",
@@ -372,36 +372,36 @@
   {
     "ma": "PS01",
     "ten": "Sale: nhận khách mới được chia",
-    "phut": 6
+    "phut": 8
   },
   {
     "ma": "PS02",
     "ten": "Sale: từ tin nhắn đến đơn chốt",
-    "phut": 8
+    "phut": 9
   },
   {
     "ma": "PS03",
     "ten": "Sale: khách chưa chốt, thẻ lý do và hẹn gọi",
-    "phut": 7
+    "phut": 9
   },
   {
     "ma": "PC01",
     "ten": "CSKH: tìm khách cần chăm sóc hôm nay",
-    "phut": 7
+    "phut": 8
   },
   {
     "ma": "PC02",
     "ten": "CSKH: gọi chăm sóc và ghi chú",
-    "phut": 7
+    "phut": 8
   },
   {
     "ma": "PC03",
     "ten": "CSKH: lên đơn mua lại",
-    "phut": 6
+    "phut": 7
   },
   {
     "ma": "PC04",
     "ten": "CSKH: khách phàn nàn, hàng lỗi, đổi trả",
-    "phut": 7
+    "phut": 8
   }
 ]

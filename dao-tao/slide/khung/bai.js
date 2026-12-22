@@ -24,9 +24,8 @@ const hienSlide = {
 function anhBia(bai) {
   const pancake = /^P[KSC]/.test(bai.ma);
   if (bai.loai === 'san-pham') return null;
-  const manRieng = bai.slide.flatMap(slide => slide.khoi ?? []).find(khoi => khoi.man);
   return node('div', { class: 'bia-hinh' + (pancake ? ' man' : bai.loai === 'goi-dien' ? ' goi' : '') },
-    node('img', { src: './hinh/' + (pancake ? (manRieng?.man ?? 'pancake-hoi-thoai') + '.svg' : 'bia/' + bai.ma + '.webp'), alt: '',
+    node('img', { src: './hinh/' + (pancake ? 'pancake/' + bai.anh_bia : 'bia/' + bai.ma) + '.webp', alt: '',
       onerror(event) { event.target.parentElement.remove(); } }));
 }
 
@@ -47,7 +46,7 @@ function laRong(slide) {
   const khoi = slide.khoi ?? [slide];
   if (!slide.anh?.length && khoi.length === 1 && khoi[0].cot?.length <= 3 && khoi[0].dong.length <= 5 && doDaiChu(slide) < 420) return false;
   return Boolean(slide.anh?.length) || PHAN_RONG.test(slide.kieu) || (slide.khoi?.length ?? 0) > 1 ||
-    slide.khoi?.some(k => k.cot || k.vung || k.man || /hoat-chat|luyen-goi|hoi-thoai|dem-cuoc-goi|tinh-lieu/.test(k.kieu)) || doDaiChu(slide) > 330;
+    slide.khoi?.some(k => k.cot || k.vung || /chup-man|hoat-chat|luyen-goi|hoi-thoai|dem-cuoc-goi|tinh-lieu/.test(k.kieu)) || doDaiChu(slide) > 330;
 }
 
 function batDau(bai) {
@@ -56,7 +55,8 @@ function batDau(bai) {
   const { ngay, sau } = kho.viTri(ma);
   const kiemTra = taoKiemTra(bai, slide => den(cuaSlide(slide), slide), { ngay, sau });
   const saved = kho.doc(ma);
-  const daXem = new Set(Array.isArray(saved.da_xem) ? saved.da_xem : []);
+  // Bài soạn lại có thể ít phần hơn: bỏ số phần cũ không còn, không thì máy chủ từ chối lưu tiến độ.
+  const daXem = new Set((Array.isArray(saved.da_xem) ? saved.da_xem : []).filter(i => i < bai.slide.length));
   let viTri = Math.max(0, cuaSlide(Math.trunc(Number(saved.slide) || 0)));
   let chuyen;
 
@@ -101,6 +101,10 @@ function batDau(bai) {
           canhAnh.prepend(nhanBai(), node('p', { class: 'bia-ten' }, bai.ten));
           return node('section', { class: 'phan phan-rong bia bia-sp', 'data-slide': m.muc[k] }, than);
         }
+        if (slide.khoi?.[0].kieu === 'chup-man') {
+          return [node('section', { class: 'phan phan-rong bia bia-gon' }, node('div', { class: 'bia-chu' }, nhanBai(), node('p', { class: 'bia-ten' }, bai.ten))),
+            node('section', { class: 'phan phan-rong', 'data-slide': m.muc[k] }, node('h3', {}, boMa(tenGon(slide.tieu_de))), than)];
+        }
         return node('section', { class: 'phan phan-rong bia', 'data-slide': m.muc[k] },
           node('div', { class: 'bia-chu' }, nhanBai(),
             node('p', { class: 'bia-ten' }, bai.ten), !an && node('h3', {}, boMa(tenGon(slide.tieu_de))), than), anhBia(bai));
@@ -111,7 +115,7 @@ function batDau(bai) {
       const den = slide.kieu === 'den-do' || /chuyển bác sĩ|không được nói|tuyệt đối không|không được làm/i.test(slide.tieu_de);
       return node('section', { class: 'phan' + (rong[k] || le ? ' phan-rong' : '') + (den ? ' phan-do' : ''), 'data-slide': m.muc[k] },
         (den || slides.length > 1 || boMa(tenGon(slide.tieu_de)) !== m.ten) && node('h3', {}, den && bieuTuong('canh-bao'), boMa(tenGon(slide.tieu_de))), than);
-    }).filter(Boolean);
+    }).flat().filter(Boolean);
   }
 
   function den(muc, slide) {

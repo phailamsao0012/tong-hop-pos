@@ -3,59 +3,217 @@
   "ten": "Vào Pancake và giữ tài khoản của mình",
   "loai": "pancake",
   "nhom_mau": "pancake",
-  "phut": 5,
+  "phut": 7,
   "nguon_bai": "slide/kiem/pancake_noi_dung.py",
   "slide": [
     {
       "kieu": "cac-phan",
-      "tieu_de": "Đăng nhập",
+      "tieu_de": "Đăng nhập trên máy tính",
       "khoi": [
         {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Trên máy tính",
-          "cot": [
-            "Bước",
-            "Làm gì"
-          ],
-          "dong": [
-            [
-              "1",
-              "Mở pos.pancake.vn, bấm \"Đăng nhập\"."
-            ],
-            [
-              "2",
-              "Nhập tài khoản Pancake của mình. Tài khoản đã liên kết Google hoặc Apple thì đăng nhập bằng nút Google hoặc Apple."
-            ],
-            [
-              "3",
-              "Bấm \"Truy cập\" vào đúng cửa hàng mình phụ trách."
-            ]
+          "kieu": "chup-man",
+          "tieu_de": "Đăng nhập trên máy tính",
+          "buoc": [
+            {
+              "anh": "web-pos",
+              "man": "Trang pos.pancake.vn",
+              "kho": [
+                1440,
+                900
+              ],
+              "o": [
+                1118,
+                26,
+                110,
+                40
+              ],
+              "nut": "Bấm \"Đăng nhập\"",
+              "lam": "Mở Chrome, vào địa chỉ pos.pancake.vn. Nút này mở trang đăng nhập."
+            },
+            {
+              "anh": "dang-nhap",
+              "man": "Trang đăng nhập Pancake",
+              "kho": [
+                1440,
+                900
+              ],
+              "o": [
+                779,
+                319,
+                480,
+                48
+              ],
+              "nut": "Gõ tài khoản của bạn",
+              "lam": "Điền email, số điện thoại hoặc tên người dùng đã đăng ký."
+            },
+            {
+              "anh": "dang-nhap",
+              "man": "Trang đăng nhập Pancake",
+              "kho": [
+                1440,
+                900
+              ],
+              "o": [
+                779,
+                387,
+                480,
+                48
+              ],
+              "nut": "Gõ mật khẩu",
+              "lam": "Mật khẩu của riêng bạn. Không dùng chung với ai."
+            },
+            {
+              "anh": "dang-nhap",
+              "man": "Trang đăng nhập Pancake",
+              "kho": [
+                1440,
+                900
+              ],
+              "o": [
+                779,
+                520,
+                480,
+                40
+              ],
+              "nut": "Bấm \"Đăng nhập\"",
+              "lam": "Vào Pancake. Gõ sai thì trang báo ngay dưới ô.",
+              "de_y": "Tài khoản tạo bằng Facebook, Google hoặc Apple thì bấm nút của bên đó ở phía dưới, không gõ mật khẩu."
+            },
+            {
+              "anh": "cua-hang",
+              "man": "Danh sách cửa hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                822,
+                108,
+                530,
+                34
+              ],
+              "nut": "Gõ tên cửa hàng cần vào",
+              "lam": "Công ty có nhiều cửa hàng. Gõ một phần tên là danh sách ngắn lại."
+            },
+            {
+              "anh": "cua-hang",
+              "man": "Danh sách cửa hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                934,
+                447,
+                124,
+                34
+              ],
+              "nut": "Bấm \"Truy cập\"",
+              "lam": "Mở đúng cửa hàng mình phụ trách. Vào nhầm cửa hàng là đơn nằm sai chỗ.",
+              "de_y": "Muốn đổi sang cửa hàng khác: bấm \"Bảng điều khiển\" ở góc dưới bên trái để quay lại danh sách này."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
           "goc": 1
-        },
+        }
+      ],
+      "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Chưa có tài khoản, quên mật khẩu",
+      "khoi": [
         {
-          "kieu": "bang-noi-dung",
+          "kieu": "chup-man",
           "tieu_de": "Chưa có tài khoản",
-          "cot": [
-            "Bước",
-            "Làm gì"
-          ],
-          "dong": [
-            [
-              "1",
-              "Ở pos.pancake.vn bấm \"Đăng ký\", điền đủ thông tin."
-            ],
-            [
-              "2",
-              "Lấy mã OTP trong email, nhập vào rồi bấm \"Xác thực\"."
-            ],
-            [
-              "3",
-              "Báo quản lý tên tài khoản để được thêm vào cửa hàng. Chưa được thêm thì vào vẫn không thấy đơn."
-            ]
+          "buoc": [
+            {
+              "anh": "dang-nhap",
+              "man": "Trang đăng nhập Pancake",
+              "kho": [
+                1440,
+                900
+              ],
+              "o": [
+                898,
+                241,
+                84,
+                38
+              ],
+              "nut": "Bấm \"Đăng ký\"",
+              "lam": "Chuyển sang phần tạo tài khoản mới."
+            },
+            {
+              "anh": "dang-ky",
+              "man": "Trang đăng ký Pancake",
+              "kho": [
+                1440,
+                900
+              ],
+              "o": [
+                779,
+                337,
+                480,
+                48
+              ],
+              "nut": "Gõ số điện thoại của bạn",
+              "lam": "Số này thành tên đăng nhập và là nơi nhận mã xác thực."
+            },
+            {
+              "anh": "dang-ky",
+              "man": "Trang đăng ký Pancake",
+              "kho": [
+                1440,
+                900
+              ],
+              "o": [
+                773,
+                398,
+                138,
+                26
+              ],
+              "nut": "Hoặc bấm \"Đăng ký bằng email\"",
+              "lam": "Dùng khi muốn đăng ký bằng email thay cho số điện thoại."
+            },
+            {
+              "anh": "dang-ky",
+              "man": "Trang đăng ký Pancake",
+              "kho": [
+                1440,
+                900
+              ],
+              "o": [
+                777,
+                435,
+                156,
+                43
+              ],
+              "nut": "Tích \"Tôi không phải là người máy\"",
+              "lam": "Bước kiểm tra của Pancake, bắt buộc phải tích."
+            },
+            {
+              "anh": "dang-ky",
+              "man": "Trang đăng ký Pancake",
+              "kho": [
+                1440,
+                900
+              ],
+              "o": [
+                779,
+                537,
+                480,
+                40
+              ],
+              "nut": "Bấm \"Đăng ký\"",
+              "lam": "Pancake gửi mã xác thực. Nhập mã là xong.",
+              "de_y": "Có tài khoản rồi vẫn chưa thấy cửa hàng nào. Gửi quản lý tên tài khoản để được thêm vào."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -63,11 +221,26 @@
           "goc": 2
         },
         {
-          "kieu": "noi-dung",
-          "tieu_de": "Trên điện thoại",
-          "dong": [
-            "Tải ứng dụng Pancake trên App Store hoặc Google Play, đăng nhập cùng tài khoản.",
-            "Điện thoại hợp để trả lời tin nhắn khi rời bàn. Lên đơn và ghi hồ sơ khách thì làm trên máy tính cho dễ kiểm lại."
+          "kieu": "chup-man",
+          "tieu_de": "Quên mật khẩu",
+          "buoc": [
+            {
+              "anh": "dang-nhap",
+              "man": "Trang đăng nhập Pancake",
+              "kho": [
+                1440,
+                900
+              ],
+              "o": [
+                773,
+                448,
+                110,
+                26
+              ],
+              "nut": "Bấm \"Quên mật khẩu\"",
+              "lam": "Pancake gửi mã về số điện thoại hoặc email đã đăng ký để đặt mật khẩu mới.",
+              "de_y": "Đừng tạo tài khoản mới. Tài khoản mới không có đơn và khách cũ của bạn."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -76,7 +249,70 @@
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Hai trang, cùng một tài khoản",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Hai trang, cùng một tài khoản",
+          "cot": [
+            "Trang",
+            "Dùng để"
+          ],
+          "dong": [
+            [
+              "pos.pancake.vn",
+              "Đơn hàng, khách hàng, ghi chú cuộc gọi, hẹn gọi"
+            ],
+            [
+              "pancake.vn",
+              "Tin nhắn và bình luận của các trang Facebook"
+            ],
+            [
+              "Ứng dụng Pancake trên điện thoại",
+              "Trả lời tin nhắn khi rời bàn. Lên đơn thì làm trên máy tính cho dễ kiểm lại"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        },
+        {
+          "kieu": "chup-man",
+          "tieu_de": "Hai trang, cùng một tài khoản",
+          "buoc": [
+            {
+              "anh": "web-chat",
+              "man": "Trang pancake.vn",
+              "kho": [
+                1440,
+                900
+              ],
+              "o": [
+                1191,
+                16,
+                133,
+                48
+              ],
+              "nut": "Bấm \"Đăng nhập\"",
+              "lam": "Vào địa chỉ pancake.vn khi cần đọc tin nhắn khách. Dùng đúng tài khoản vừa tạo."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Tài liệu Pancake phần hội thoại, docs.pancake.vn]"
       ],
       "cho_duyet": false
@@ -96,7 +332,7 @@
           "dong": [
             [
               "Lên đơn",
-              "Đơn gắn với người lên đơn",
+              "Tên người tạo và người xử lý đơn",
               "Doanh số của bạn tính sang người khác"
             ],
             [
@@ -113,7 +349,7 @@
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 4
+          "goc": 6
         }
       ],
       "nguon": [
@@ -131,13 +367,13 @@
           "dong": [
             "Cho người khác mượn tài khoản, kể cả \"cho mượn 5 phút\".",
             "Lưu mật khẩu trên máy dùng chung. Rời máy là đăng xuất.",
-            "Gửi mật khẩu hoặc mã OTP cho bất kỳ ai, kể cả người tự xưng là nhân viên Pancake.",
+            "Gửi mật khẩu hoặc mã xác thực cho bất kỳ ai, kể cả người tự xưng là nhân viên Pancake.",
             "Tự đổi tên hiển thị trên Pancake. Báo cáo đọc tên này để biết bạn thuộc bộ phận nào."
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 5
+          "goc": 7
         }
       ],
       "nguon": [
@@ -175,15 +411,15 @@
               "Đây là cài đặt đúng, không phải lỗi"
             ],
             [
-              "Không mở được một đơn",
+              "Không sửa được một đơn",
               "Đơn đang bị khoá",
-              "Nhờ người có quyền phân công mở"
+              "Nhờ quản lý mở khoá"
             ]
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 6
+          "goc": 8
         }
       ],
       "nguon": [
@@ -198,49 +434,179 @@
         {
           "kieu": "kiem-tra",
           "tieu_de": "Câu hỏi tương tác",
-          "goc": 7
+          "goc": 9
         }
       ]
     }
   ],
   "cau_hoi": [
     {
-      "kieu": "tinh-huong",
-      "de": "Sau khi đăng nhập, bấm nút nào để vào cửa hàng?",
+      "kieu": "bam-hinh",
+      "de": "Bạn được giao cửa hàng \"MGT - MYCOS SUIS\". Bấm vào chỗ mở cửa hàng đó.",
       "slide_lien_quan": 1,
-      "giai_thich": "Đăng nhập xong, chọn \"Truy cập\" ở cửa hàng cần vào.",
-      "de_rieng": "Đăng nhập Pancake POS xong, bấm nút nào để vào cửa hàng?",
-      "lua_chon": [
-        "Truy cập",
-        "Bán hàng",
-        "Đăng ký",
-        "Cấu hình"
-      ],
+      "man": {
+        "anh": "cua-hang",
+        "ten": "Danh sách cửa hàng",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "dieu_khien",
+            "ten": "Bảng điều khiển",
+            "o": [
+              4,
+              711,
+              189,
+              40
+            ]
+          },
+          {
+            "ma": "tim",
+            "ten": "Tìm cửa hàng",
+            "o": [
+              822,
+              108,
+              530,
+              34
+            ]
+          },
+          {
+            "ma": "truy_cap",
+            "ten": "Truy cập",
+            "o": [
+              934,
+              447,
+              124,
+              34
+            ]
+          }
+        ]
+      },
       "dap_an": [
-        0
+        "truy_cap"
       ],
+      "giai_thich": "Bấm \"Truy cập\" ngay trong khung của cửa hàng cần vào.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Bạn quên mật khẩu. Bấm vào chỗ cần bấm.",
+      "slide_lien_quan": 2,
+      "man": {
+        "anh": "dang-nhap",
+        "ten": "Trang đăng nhập Pancake",
+        "kho": [
+          1440,
+          900
+        ],
+        "vung": [
+          {
+            "ma": "tab_dang_ky",
+            "ten": "Đăng ký",
+            "o": [
+              898,
+              241,
+              84,
+              38
+            ]
+          },
+          {
+            "ma": "tai_khoan",
+            "ten": "Ô tài khoản",
+            "o": [
+              779,
+              319,
+              480,
+              48
+            ]
+          },
+          {
+            "ma": "mat_khau",
+            "ten": "Ô mật khẩu",
+            "o": [
+              779,
+              387,
+              480,
+              48
+            ]
+          },
+          {
+            "ma": "quen",
+            "ten": "Quên mật khẩu",
+            "o": [
+              773,
+              448,
+              110,
+              26
+            ]
+          },
+          {
+            "ma": "nut",
+            "ten": "Đăng nhập",
+            "o": [
+              779,
+              520,
+              480,
+              40
+            ]
+          },
+          {
+            "ma": "cach_khac",
+            "ten": "Facebook, Google, Apple",
+            "o": [
+              779,
+              671,
+              480,
+              43
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "quen"
+      ],
+      "giai_thich": "Đặt lại mật khẩu của tài khoản cũ. Tạo tài khoản mới là mất đơn và khách cũ.",
       "cho_duyet": false
     },
     {
       "kieu": "tinh-huong",
       "de": "Bạn đăng nhập được nhưng không thấy cửa hàng nào. Làm gì trước?",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 6,
       "giai_thich": "Tài khoản phải được quản lý thêm vào cửa hàng thì mới thấy.",
       "lua_chon": [
         "Mượn tài khoản đồng nghiệp dùng tạm",
         "Tự tạo một cửa hàng mới trùng tên với cửa hàng công ty",
-        "Đăng ký thêm một tài khoản khác",
-        "Gửi quản lý tên tài khoản để được thêm vào cửa hàng"
+        "Gửi quản lý tên tài khoản để được thêm vào cửa hàng",
+        "Đăng ký thêm một tài khoản khác"
       ],
       "dap_an": [
-        3
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Đang ở cửa hàng này, muốn sang cửa hàng khác thì bấm gì?",
+      "slide_lien_quan": 1,
+      "giai_thich": "\"Bảng điều khiển\" ở góc dưới bên trái đưa về danh sách cửa hàng.",
+      "de_rieng": "Trên Pancake POS, muốn chuyển sang cửa hàng khác thì bấm mục nào?",
+      "lua_chon": [
+        "Tổng quan",
+        "Bảng điều khiển",
+        "Cấu hình",
+        "Thu gọn"
+      ],
+      "dap_an": [
+        1
       ],
       "cho_duyet": false
     },
     {
       "kieu": "dung-sai",
       "de": "Bạn mượn tài khoản của đồng nghiệp để lên đơn thì đơn vẫn tính doanh số cho bạn.",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 4,
       "dap_an": [
         1
       ],
@@ -250,60 +616,52 @@
     {
       "kieu": "tinh-huong",
       "de": "Bạn gọi 40 khách nhưng ghi chú bằng tài khoản của người khác. Báo cáo cuộc gọi của bạn hiện gì?",
-      "slide_lien_quan": 2,
+      "slide_lien_quan": 4,
       "giai_thich": "Web đếm cuộc gọi theo tên người viết ghi chú.",
       "lua_chon": [
         "40 cuộc",
-        "0 cuộc",
         "20 cuộc, chia đôi hai người",
-        "40 cuộc cho cả hai người"
+        "40 cuộc cho cả hai người",
+        "0 cuộc"
       ],
       "dap_an": [
-        1
+        3
       ],
       "cho_duyet": false
     },
     {
       "kieu": "tinh-huong",
-      "de": "Có người nhắn tự xưng là nhân viên Pancake, xin mã OTP để \"nâng cấp tài khoản\". Bạn làm gì?",
-      "slide_lien_quan": 3,
-      "giai_thich": "Mã OTP mở được tài khoản của bạn. Không ai có quyền xin mã này.",
+      "de": "Có người nhắn tự xưng là nhân viên Pancake, xin mã xác thực để \"nâng cấp tài khoản\". Bạn làm gì?",
+      "slide_lien_quan": 5,
+      "giai_thich": "Mã này mở được tài khoản của bạn. Không ai có quyền xin.",
       "lua_chon": [
-        "Không gửi, báo quản lý ngay",
         "Gửi mã vì là nhân viên Pancake",
         "Gửi mã rồi đổi mật khẩu sau",
+        "Không gửi, báo quản lý ngay",
         "Hỏi thêm tên và số điện thoại rồi gửi"
-      ],
-      "dap_an": [
-        0
-      ],
-      "cho_duyet": false
-    },
-    {
-      "kieu": "dung-sai",
-      "de": "Không thấy đơn của đồng nghiệp là Pancake bị lỗi.",
-      "slide_lien_quan": 4,
-      "dap_an": [
-        1
-      ],
-      "giai_thich": "Cửa hàng có thể giới hạn quyền xem, mỗi người chỉ thấy đơn được phân công cho mình.",
-      "cho_duyet": false
-    },
-    {
-      "kieu": "tinh-huong",
-      "de": "Bạn không thấy hội thoại của một trang Facebook. Nguyên nhân thường gặp nhất?",
-      "slide_lien_quan": 4,
-      "giai_thich": "Phải có quyền trên trang thì hội thoại của trang mới hiện.",
-      "lua_chon": [
-        "Trang đó chưa có khách nào nhắn tin trong ngày",
-        "Máy tính chưa cài ứng dụng Pancake",
-        "Tài khoản chưa có quyền trên trang đó",
-        "Khách đã chặn trang"
       ],
       "dap_an": [
         2
       ],
       "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách nhắn tin vào trang Facebook của công ty. Bạn đọc tin đó ở đâu?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Tin nhắn và bình luận nằm ở pancake.vn. Đơn và khách nằm ở pos.pancake.vn.",
+      "de_rieng": "Muốn đọc tin nhắn khách gửi vào trang Facebook của công ty thì mở trang nào?",
+      "lua_chon": [
+        "pos.pancake.vn, mục Đơn hàng",
+        "pancake.vn",
+        "Facebook cá nhân của bạn",
+        "Zalo công ty"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
     }
-  ]
+  ],
+  "anh_bia": "cua-hang"
 }

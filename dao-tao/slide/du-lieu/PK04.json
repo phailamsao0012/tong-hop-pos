@@ -3,33 +3,115 @@
   "ten": "Hồ sơ khách: tìm trước, tạo sau",
   "loai": "pancake",
   "nhom_mau": "pancake",
-  "phut": 7,
+  "phut": 9,
   "nguon_bai": "slide/kiem/pancake_noi_dung.py",
   "slide": [
     {
       "kieu": "cac-phan",
-      "tieu_de": "Tìm trước khi tạo",
+      "tieu_de": "Tìm khách trước khi nói chuyện",
       "khoi": [
         {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Ba bước",
-          "cot": [
-            "Bước",
-            "Làm gì"
-          ],
-          "dong": [
-            [
-              "1",
-              "Tìm bằng số điện thoại, đừng tìm bằng tên. Một tên có cả trăm người."
-            ],
-            [
-              "2",
-              "Có hồ sơ cũ: mở ra, xem đơn đã mua và ghi chú gần nhất, rồi mới nói chuyện."
-            ],
-            [
-              "3",
-              "Không có: tạo hồ sơ mới. Đơn lên thành công thì thông tin người nhận cũng tự lưu vào danh sách khách."
-            ]
+          "kieu": "chup-man",
+          "tieu_de": "Tìm khách trước khi nói chuyện",
+          "buoc": [
+            {
+              "anh": "ds-khach",
+              "man": "Danh sách khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                10,
+                374,
+                180,
+                36
+              ],
+              "nut": "Bấm \"Khách hàng\"",
+              "lam": "Mở nhóm khách hàng ở menu bên trái."
+            },
+            {
+              "anh": "ds-khach",
+              "man": "Danh sách khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                4,
+                422,
+                189,
+                41
+              ],
+              "nut": "Bấm \"Khách hàng\" ở dòng dưới",
+              "lam": "Hiện danh sách khách của cửa hàng."
+            },
+            {
+              "anh": "ds-khach",
+              "man": "Danh sách khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                215,
+                10,
+                644,
+                32
+              ],
+              "nut": "Gõ số điện thoại vào ô \"Tìm khách hàng\"",
+              "lam": "Danh sách chỉ còn đúng khách đó.",
+              "de_y": "Tìm bằng số, đừng tìm bằng tên. Một tên có cả trăm người."
+            },
+            {
+              "anh": "ds-khach",
+              "man": "Danh sách khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                640,
+                311,
+                610,
+                40
+              ],
+              "nut": "Bấm vào khoảng trống trên dòng của khách",
+              "lam": "Mở hồ sơ khách.",
+              "de_y": "Đừng bấm vào tên màu xanh. Chỗ đó mở trang tin nhắn."
+            },
+            {
+              "anh": "khach-tren",
+              "man": "Hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                549,
+                361,
+                772,
+                86
+              ],
+              "nut": "Xem đơn khách đã mua",
+              "lam": "Biết khách từng mua gì, đơn đang ở bước nào."
+            },
+            {
+              "anh": "khach-duoi",
+              "man": "Hồ sơ khách, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                564,
+                309,
+                350,
+                361
+              ],
+              "nut": "Kéo xuống, đọc khung \"Trao đổi\"",
+              "lam": "Biết lần trước đã nói gì, hẹn gì. Đọc xong rồi mới gọi."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -38,39 +120,52 @@
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Cách làm đề xuất, chờ sếp duyệt]"
       ],
       "cho_duyet": false
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Pancake báo trùng số điện thoại",
+      "tieu_de": "Khách cũ tự hiện ra khi lên đơn",
       "khoi": [
         {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Ba lựa chọn",
-          "cot": [
-            "Pancake hỏi",
-            "Nghĩa là",
-            "Chọn khi"
-          ],
-          "dong": [
-            [
-              "Bỏ qua khách hàng với SĐT đã tồn tại",
-              "Giữ hồ sơ cũ, không thêm gì",
-              "Thông tin cũ đang đúng"
-            ],
-            [
-              "Cập nhật tất cả khách hàng với SĐT đã tồn tại",
-              "Ghi thông tin mới vào hồ sơ cũ",
-              "Khách đổi địa chỉ hoặc tên ghi sai"
-            ],
-            [
-              "Tạo thêm khách hàng với SĐT đã tồn tại",
-              "Thành hai hồ sơ cùng số",
-              "Gần như không bao giờ chọn"
-            ]
+          "kieu": "chup-man",
+          "tieu_de": "Khách cũ tự hiện ra khi lên đơn",
+          "buoc": [
+            {
+              "anh": "khach-goi-y",
+              "man": "Màn Tạo đơn, phần Khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1013,
+                552,
+                387,
+                34
+              ],
+              "nut": "Gõ số điện thoại hoặc tên ở khung \"Khách hàng\"",
+              "lam": "Pancake tìm ngay trong danh sách khách cũ."
+            },
+            {
+              "anh": "khach-goi-y",
+              "man": "Màn Tạo đơn, phần Khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1013,
+                268,
+                318,
+                278
+              ],
+              "nut": "Bấm vào đúng khách trong danh sách hiện ra",
+              "lam": "Tên và số điền sẵn, đơn mới nối vào lịch sử mua của khách.",
+              "de_y": "Không thấy khách trong danh sách thì là khách mới. Gõ tiếp tên và số, lưu đơn xong khách tự vào danh sách."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -78,11 +173,21 @@
           "goc": 2
         },
         {
-          "kieu": "noi-dung",
-          "tieu_de": "Vì sao không tạo thêm",
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Vì sao phải chọn khách cũ",
+          "cot": [
+            "Nếu gõ thành khách mới",
+            "Hậu quả"
+          ],
           "dong": [
-            "Lịch sử mua bị chia làm hai, người sau không biết khách đã dùng gì.",
-            "Khách cũ bị tính là khách mới, báo cáo mua lại sai."
+            [
+              "Lịch sử mua bị chia làm hai",
+              "Người gọi sau không biết khách đã dùng gì"
+            ],
+            [
+              "Khách cũ bị tính là khách mới",
+              "Báo cáo khách mua lại sai"
+            ]
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -91,50 +196,185 @@
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Cách web tổng đang đếm]"
       ],
       "cho_duyet": false
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Địa chỉ đủ để giao được",
+      "tieu_de": "Lọc ra nhóm khách cần gọi",
       "khoi": [
         {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Hỏi đủ",
-          "cot": [
-            "Cần có",
-            "Ví dụ hỏi khách"
+          "kieu": "chup-man",
+          "tieu_de": "Lọc ra nhóm khách cần gọi",
+          "buoc": [
+            {
+              "anh": "ds-khach-loc",
+              "man": "Danh sách khách hàng, mở bộ lọc",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1301,
+                127,
+                34,
+                34
+              ],
+              "nut": "Bấm nút Lọc (hình cái phễu)",
+              "lam": "Mở danh sách điều kiện lọc."
+            },
+            {
+              "anh": "ds-khach-loc",
+              "man": "Danh sách khách hàng, mở bộ lọc",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1203,
+                273,
+                202,
+                30
+              ],
+              "nut": "Chọn \"Nhân viên\"",
+              "lam": "Chỉ hiện khách giao cho bạn."
+            },
+            {
+              "anh": "ds-khach-loc",
+              "man": "Danh sách khách hàng, mở bộ lọc",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1203,
+                205,
+                202,
+                30
+              ],
+              "nut": "Chọn \"Đơn hàng đã mua\"",
+              "lam": "Lọc theo những lần khách đã mua."
+            },
+            {
+              "anh": "ds-khach-loc",
+              "man": "Danh sách khách hàng, mở bộ lọc",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1203,
+                307,
+                202,
+                30
+              ],
+              "nut": "Chọn \"Thẻ Pancake\"",
+              "lam": "Lọc theo thẻ, ví dụ nhóm khách cần gọi lại."
+            }
           ],
-          "dong": [
-            [
-              "Tỉnh, xã hoặc phường",
-              "\"Nhà mình xã nào, tỉnh nào ạ? Theo tên xã mới sau sáp nhập nhé anh.\""
-            ],
-            [
-              "Thôn, xóm, số nhà",
-              "\"Thôn mấy, gần chỗ nào dễ tìm ạ?\""
-            ],
-            [
-              "Số điện thoại người nhận",
-              "\"Số này nhận hàng luôn hay có số khác ạ?\""
-            ],
-            [
-              "Giờ nhận được hàng",
-              "\"Ban ngày anh ở nhà hay ở trại ạ?\""
-            ]
-          ],
-          "cho_duyet": true,
+          "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
           "goc": 4
-        },
+        }
+      ],
+      "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Điền địa chỉ để hàng tới nơi",
+      "khoi": [
         {
-          "kieu": "noi-dung",
-          "tieu_de": "Tên xã cũ và mới",
-          "dong": [
-            "Từ 1/7/2025 không còn cấp huyện và nhiều xã đã nhập lại. Khách đọc tên cũ thì chọn xã mới trong Pancake, ghi thêm tên cũ vào ghi chú giao hàng."
+          "kieu": "chup-man",
+          "tieu_de": "Điền địa chỉ để hàng tới nơi",
+          "buoc": [
+            {
+              "anh": "tao-don-khach",
+              "man": "Màn Tạo đơn, phần Khách hàng và Nhận hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1013,
+                488,
+                387,
+                34
+              ],
+              "nut": "Gõ thôn, xóm, số nhà",
+              "lam": "Ô \"Địa chỉ chi tiết\". Ghi thêm chỗ dễ tìm: gần chợ, gần cây xăng."
+            },
+            {
+              "anh": "tao-don-dia-chi",
+              "man": "Màn Tạo đơn, phần Nhận hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1013,
+                535,
+                387,
+                34
+              ],
+              "nut": "Bấm ô \"Chọn địa chỉ\"",
+              "lam": "Mở bảng chọn tỉnh, huyện, xã."
+            },
+            {
+              "anh": "tao-don-dia-chi",
+              "man": "Màn Tạo đơn, phần Nhận hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1191,
+                223,
+                196,
+                34
+              ],
+              "nut": "Chọn \"Địa chỉ mới\" hoặc \"Địa chỉ cũ\"",
+              "lam": "Khách đọc tên xã, huyện như trước khi sáp nhập thì chọn \"Địa chỉ cũ\".",
+              "de_y": "Từ 1/7/2025 không còn cấp huyện, nhiều xã đã nhập lại. Hỏi khách một câu cho chắc."
+            },
+            {
+              "anh": "tao-don-dia-chi",
+              "man": "Màn Tạo đơn, phần Nhận hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1014,
+                322,
+                385,
+                210
+              ],
+              "nut": "Chọn tỉnh, rồi huyện, rồi xã",
+              "lam": "Bấm lần lượt từ trái sang phải: Tỉnh/Thành phố, Quận huyện, Phường xã."
+            },
+            {
+              "anh": "tao-don-khach",
+              "man": "Màn Tạo đơn, phần Khách hàng và Nhận hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1220,
+                344,
+                180,
+                34
+              ],
+              "nut": "Khách cũ: bấm \"Chọn địa chỉ\"",
+              "lam": "Lấy lại địa chỉ khách từng nhận hàng, khỏi gõ lại.",
+              "de_y": "Vẫn đọc lại cho khách nghe. Có người đã chuyển trại."
+            }
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
@@ -143,17 +383,77 @@
         }
       ],
       "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Cách làm đề xuất, chờ sếp duyệt]"
       ],
       "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Dấu hiệu cần để ý trên hồ sơ",
+      "tieu_de": "Nhìn trước khách có hay hoàn hàng không",
       "khoi": [
         {
+          "kieu": "chup-man",
+          "tieu_de": "Nhìn trước khách có hay hoàn hàng không",
+          "buoc": [
+            {
+              "anh": "khach-canh-bao",
+              "man": "Màn Tạo đơn, phần Khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1220,
+                189,
+                95,
+                34
+              ],
+              "nut": "Rê chuột vào thanh xanh đỏ",
+              "lam": "Xanh là đơn giao thành công, đỏ là đơn hoàn của số điện thoại này."
+            },
+            {
+              "anh": "khach-canh-bao",
+              "man": "Màn Tạo đơn, phần Khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1135,
+                119,
+                265,
+                60
+              ],
+              "nut": "Đọc dòng hiện ra",
+              "lam": "Ghi rõ bao nhiêu đơn thành công, bao nhiêu đơn hoàn, tỷ lệ hoàn mấy phần trăm."
+            },
+            {
+              "anh": "khach-canh-bao",
+              "man": "Màn Tạo đơn, phần Khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1324,
+                189,
+                34,
+                34
+              ],
+              "nut": "Nhìn hình tam giác",
+              "lam": "Tam giác chuyển màu cam là số này đang có cảnh báo.",
+              "de_y": "Tỷ lệ hoàn cao hoặc có cảnh báo: gọi hỏi kỹ giờ nhận hàng rồi mới cho gửi."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        },
+        {
           "kieu": "bang-noi-dung",
-          "tieu_de": "Thấy gì thì làm gì",
+          "tieu_de": "Thấy gì trên hồ sơ thì làm gì",
           "cot": [
             "Thấy",
             "Nghĩa là",
@@ -161,19 +461,14 @@
           ],
           "dong": [
             [
-              "Thẻ \"hay hoàn\"",
+              "Phần đỏ dài",
               "Khách từng nhiều lần không nhận hàng",
-              "Gọi xác nhận kỹ, hỏi lại giờ nhận trước khi gửi"
+              "Hỏi kỹ địa chỉ, giờ nhận trước khi gửi"
             ],
             [
-              "Số lần bị báo xấu, số trang đã chặn",
-              "Trang khác từng gặp vấn đề với người này",
-              "Lên đơn vẫn được, nhưng phải gọi điện xác nhận"
-            ],
-            [
-              "Thẻ \"tiềm năng\"",
-              "Khách đáng gọi lại",
-              "Ưu tiên gọi trước"
+              "Đã có đơn chưa giao xong",
+              "Khách vừa mua",
+              "Hỏi khách trước, tránh lên trùng"
             ],
             [
               "\"Phân công cho\" là người khác",
@@ -184,12 +479,11 @@
           "cho_duyet": true,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 6
+          "goc": 7
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
-        "[Tài liệu Pancake phần hội thoại, docs.pancake.vn]",
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Cách làm đề xuất, chờ sếp duyệt]"
       ],
       "cho_duyet": true
@@ -201,7 +495,7 @@
         {
           "kieu": "kiem-tra",
           "tieu_de": "Câu hỏi tương tác",
-          "goc": 7
+          "goc": 8
         }
       ]
     }
@@ -225,24 +519,94 @@
       "cho_duyet": false
     },
     {
+      "kieu": "bam-hinh",
+      "de": "Bấm vào chỗ mở hồ sơ của khách ở dòng thứ hai.",
+      "slide_lien_quan": 1,
+      "man": {
+        "anh": "ds-khach",
+        "ten": "Danh sách khách hàng",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "tim",
+            "ten": "Tìm khách hàng",
+            "o": [
+              215,
+              10,
+              644,
+              32
+            ]
+          },
+          {
+            "ma": "ten",
+            "ten": "Tên khách",
+            "o": [
+              318,
+              257,
+              111,
+              24
+            ]
+          },
+          {
+            "ma": "sdt",
+            "ten": "Số điện thoại",
+            "o": [
+              510,
+              257,
+              118,
+              24
+            ]
+          },
+          {
+            "ma": "hang",
+            "ten": "Khoảng trống trên dòng",
+            "o": [
+              640,
+              311,
+              610,
+              40
+            ]
+          },
+          {
+            "ma": "tao",
+            "ten": "Tạo khách hàng",
+            "o": [
+              1281,
+              69,
+              142,
+              34
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "hang"
+      ],
+      "giai_thich": "Bấm khoảng trống trên dòng thì hồ sơ mở ra. Bấm tên thì sang trang tin nhắn.",
+      "cho_duyet": false
+    },
+    {
       "kieu": "tinh-huong",
-      "de": "Pancake báo số điện thoại đã có. Khách này vừa chuyển nhà. Chọn gì?",
+      "de": "Đang lên đơn, gõ số điện thoại thì hiện ra tên khách cũ. Làm gì?",
       "slide_lien_quan": 2,
-      "giai_thich": "Cập nhật để hồ sơ cũ có địa chỉ mới mà vẫn giữ lịch sử mua.",
+      "giai_thich": "Chọn khách cũ thì đơn mới nối vào đúng lịch sử mua.",
       "lua_chon": [
-        "Tạo thêm khách hàng với SĐT đã tồn tại",
-        "Bỏ qua khách hàng với SĐT đã tồn tại",
-        "Cập nhật tất cả khách hàng với SĐT đã tồn tại",
-        "Xoá hồ sơ cũ rồi tạo lại"
+        "Bỏ qua, gõ tiếp tên khách",
+        "Bấm chọn khách đó",
+        "Đóng đơn, tạo khách hàng mới",
+        "Đổi sang số điện thoại khác"
       ],
       "dap_an": [
-        2
+        1
       ],
       "cho_duyet": false
     },
     {
       "kieu": "dung-sai",
-      "de": "Tạo hai hồ sơ cho cùng một số điện thoại không ảnh hưởng gì.",
+      "de": "Khách cũ mà lên đơn như khách mới thì không ảnh hưởng gì.",
       "slide_lien_quan": 2,
       "dap_an": [
         1
@@ -251,63 +615,167 @@
       "cho_duyet": false
     },
     {
-      "kieu": "tinh-huong",
-      "de": "Hồ sơ khách có thẻ \"hay hoàn\". Làm gì trước khi gửi hàng?",
+      "kieu": "bam-hinh",
+      "de": "Khách đọc tên xã, tên huyện như ngày trước. Bấm vào chỗ cần chỉnh trước.",
       "slide_lien_quan": 4,
-      "giai_thich": "Khách từng không nhận hàng, xác nhận kỹ thì đỡ hoàn.",
+      "man": {
+        "anh": "tao-don-dia-chi",
+        "ten": "Màn Tạo đơn, phần Nhận hàng",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "moi_cu",
+            "ten": "Địa chỉ mới, Địa chỉ cũ",
+            "o": [
+              1191,
+              223,
+              196,
+              34
+            ]
+          },
+          {
+            "ma": "tinh",
+            "ten": "Tỉnh/Thành phố",
+            "o": [
+              1014,
+              278,
+              132,
+              42
+            ]
+          },
+          {
+            "ma": "ds",
+            "ten": "Danh sách tỉnh",
+            "o": [
+              1014,
+              322,
+              385,
+              210
+            ]
+          },
+          {
+            "ma": "o_chon",
+            "ten": "Chọn địa chỉ",
+            "o": [
+              1013,
+              535,
+              387,
+              34
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "moi_cu"
+      ],
+      "giai_thich": "Chọn \"Địa chỉ cũ\" thì có đủ tỉnh, huyện, xã theo tên khách đọc.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Bấm vào chỗ cho biết khách này hay nhận hay hay hoàn hàng.",
+      "slide_lien_quan": 5,
+      "man": {
+        "anh": "tao-don-khach",
+        "ten": "Màn Tạo đơn, phần Khách hàng và Nhận hàng",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "ti_le",
+            "ten": "Thanh xanh đỏ",
+            "o": [
+              1220,
+              156,
+              95,
+              34
+            ]
+          },
+          {
+            "ma": "khach_ten",
+            "ten": "Tên khách",
+            "o": [
+              1013,
+              213,
+              194,
+              34
+            ]
+          },
+          {
+            "ma": "chi_tiet",
+            "ten": "Địa chỉ chi tiết",
+            "o": [
+              1013,
+              488,
+              387,
+              34
+            ]
+          },
+          {
+            "ma": "chuyen_khoan",
+            "ten": "Tiền chuyển khoản",
+            "o": [
+              771,
+              200,
+              191,
+              34
+            ]
+          },
+          {
+            "ma": "dvvc",
+            "ten": "ĐVVC",
+            "o": [
+              1305,
+              620,
+              95,
+              34
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "ti_le"
+      ],
+      "giai_thich": "Rê chuột vào thanh này để đọc số đơn thành công và số đơn hoàn.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Số điện thoại của khách có tỷ lệ hoàn rất cao. Làm gì trước khi gửi hàng?",
+      "slide_lien_quan": 5,
+      "giai_thich": "Khách từng không nhận hàng, hỏi kỹ thì đỡ hoàn.",
       "lua_chon": [
-        "Gọi xác nhận kỹ và hỏi giờ nhận",
         "Từ chối bán",
+        "Gọi hỏi kỹ địa chỉ và giờ nhận",
         "Gửi luôn như khách thường cho nhanh",
         "Đổi sang số điện thoại khác"
       ],
       "dap_an": [
-        0
+        1
       ],
       "cho_duyet": false
     },
     {
       "kieu": "tinh-huong",
       "de": "Bạn mở khách ra thấy \"Phân công cho\" là đồng nghiệp khác. Làm gì?",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 5,
       "giai_thich": "Khách đang do người khác chăm, tự lên đơn là tranh khách và sai số.",
       "lua_chon": [
+        "Báo đồng nghiệp đó trước",
         "Lên đơn luôn dưới tên mình",
         "Tạo hồ sơ mới cho khách",
-        "Đổi phân công sang tên mình",
-        "Báo đồng nghiệp đó trước"
+        "Đổi phân công sang tên mình"
       ],
-      "dap_an": [
-        3
-      ],
-      "cho_duyet": false
-    },
-    {
-      "kieu": "ghep-cap",
-      "de": "Ghép tình huống với lựa chọn khi trùng số.",
-      "slide_lien_quan": 2,
-      "cap": [
-        [
-          "Thông tin cũ đúng hết",
-          "Bỏ qua"
-        ],
-        [
-          "Khách đổi địa chỉ",
-          "Cập nhật"
-        ]
-      ],
-      "giai_thich": "Lựa chọn \"Tạo thêm\" gần như không dùng.",
-      "cho_duyet": false
-    },
-    {
-      "kieu": "dung-sai",
-      "de": "Lên đơn thành công thì thông tin người nhận tự lưu vào danh sách khách hàng.",
-      "slide_lien_quan": 1,
       "dap_an": [
         0
       ],
-      "giai_thich": "Đúng, nên không cần tạo hồ sơ lần nữa.",
       "cho_duyet": false
     }
-  ]
+  ],
+  "anh_bia": "ds-khach"
 }

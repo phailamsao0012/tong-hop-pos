@@ -3,7 +3,7 @@
   "ten": "Sale: từ tin nhắn đến đơn chốt",
   "loai": "pancake",
   "nhom_mau": "pancake",
-  "phut": 8,
+  "phut": 9,
   "nguon_bai": "slide/kiem/pancake_noi_dung.py",
   "slide": [
     {
@@ -16,23 +16,23 @@
           "cot": [
             "Bước",
             "Nói gì",
-            "Bấm gì trên Pancake"
+            "Làm gì trên Pancake"
           ],
           "dong": [
             [
               "1. Trả lời",
               "Hỏi con gì, bao nhiêu con, bị mấy ngày",
-              "Ô trả lời, mẫu trả lời nhanh"
+              "Nhắn lại trong cuộc trò chuyện"
             ],
             [
               "2. Xin số",
               "\"Anh cho em số, em gọi tư vấn kỹ hơn\"",
-              "Ghi số vào hồ sơ khách"
+              "Gõ số vào ô \"Số điện thoại\" của khách"
             ],
             [
               "3. Gọi",
               "Đủ sáu câu hỏi của bài N4",
-              "Ghi ở Trao đổi ngay sau khi gọi"
+              "Ghi ở khung \"Trao đổi\" ngay sau khi gọi"
             ]
           ],
           "cho_duyet": true,
@@ -46,23 +46,23 @@
           "cot": [
             "Bước",
             "Nói gì",
-            "Bấm gì trên Pancake"
+            "Làm gì trên Pancake"
           ],
           "dong": [
             [
               "4. Tư vấn",
               "Sản phẩm theo bài bệnh, chương trình theo Ngày 3",
-              "Gửi ảnh sản phẩm"
+              "Gửi ảnh sản phẩm cho khách"
             ],
             [
               "5. Lên đơn",
               "Đọc lại sản phẩm, tổng tiền, địa chỉ cho khách nghe",
-              "Tạo đơn ngay trong hội thoại"
+              "Mở đơn \"Mới\" của khách, điền tiếp"
             ],
             [
               "6. Chốt",
-              "\"Bên em sẽ gọi xác nhận, anh nghe máy giúp em\"",
-              "Lưu ở trạng thái Chờ xác nhận"
+              "\"Anh để ý điện thoại, có người gọi giao hàng nhé\"",
+              "Rê chuột vào Lưu, bấm \"Xác nhận đơn hàng\""
             ]
           ],
           "cho_duyet": true,
@@ -72,27 +72,178 @@
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Cách làm đề xuất, chờ sếp duyệt]"
       ],
       "cho_duyet": true
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Lên đơn khi còn đang nói chuyện",
+      "tieu_de": "Từ đơn \"Mới\" tới đơn chốt",
+      "khoi": [
+        {
+          "kieu": "chup-man",
+          "tieu_de": "Từ đơn \"Mới\" tới đơn chốt",
+          "buoc": [
+            {
+              "anh": "ds-moi",
+              "man": "Danh sách đơn hàng, đang xem \"Mới\"",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1196,
+                316,
+                26,
+                24
+              ],
+              "nut": "Bấm biểu tượng ghi chú trên dòng của khách",
+              "lam": "Mở đơn \"Mới\" ra. Không tạo đơn thứ hai.",
+              "de_y": "Bấm vào mã đơn thì chỉ chép mã, đơn không mở."
+            },
+            {
+              "anh": "don-moi",
+              "man": "Chi tiết một đơn \"Mới\"",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                264,
+                22,
+                180,
+                52
+              ],
+              "nut": "Nhìn \"Phân công cho\"",
+              "lam": "Phải là tên bạn. Doanh số tính cho người ở đây."
+            },
+            {
+              "anh": "don-moi",
+              "man": "Chi tiết một đơn \"Mới\"",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1134,
+                469,
+                194,
+                34
+              ],
+              "nut": "Kiểm số điện thoại",
+              "lam": "Sửa ngay nếu khách đọc lại khác."
+            },
+            {
+              "anh": "don-moi",
+              "man": "Chi tiết một đơn \"Mới\"",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                288,
+                169,
+                390,
+                34
+              ],
+              "nut": "Gõ tên thuốc, chọn sản phẩm khách mua",
+              "lam": "Vừa nghe khách vừa chọn. Nhớ sửa đúng số lượng."
+            },
+            {
+              "anh": "don-moi",
+              "man": "Chi tiết một đơn \"Mới\"",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1137,
+                301,
+                191,
+                34
+              ],
+              "nut": "Để nguyên ô \"Marketer\"",
+              "lam": "Đã có sẵn người chạy quảng cáo ra khách này. Không đổi."
+            },
+            {
+              "anh": "don-moi",
+              "man": "Chi tiết một đơn \"Mới\"",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                780,
+                649,
+                91,
+                32
+              ],
+              "nut": "Bấm \"Trao đổi\", ghi chú cuộc gọi",
+              "lam": "Con gì, bao nhiêu con, đang bị gì, đã dặn gì."
+            },
+            {
+              "anh": "don-luu",
+              "man": "Chi tiết đơn, rê chuột vào nút Lưu",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1230,
+                717,
+                121,
+                47
+              ],
+              "nut": "Rê chuột vào nút \"Lưu (F2)\"",
+              "lam": "Hiện danh sách trạng thái. Chỉ rê chuột, chưa bấm.",
+              "de_y": "Khách còn nghĩ thì bấm thẳng \"Lưu\", đơn vẫn ở \"Mới\", rồi hẹn giờ gọi lại."
+            },
+            {
+              "anh": "don-luu",
+              "man": "Chi tiết đơn, rê chuột vào nút Lưu",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1144,
+                484,
+                201,
+                34
+              ],
+              "nut": "Khách đồng ý: bấm \"Xác nhận đơn hàng\"",
+              "lam": "Đơn sang \"Đã xác nhận\", được tính là đơn chốt. Vận đơn thấy và đóng hàng."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
+        "[Cách web tổng đang đếm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Vừa nói chuyện vừa lên đơn",
       "khoi": [
         {
           "kieu": "noi-dung",
-          "tieu_de": "Lên đơn khi còn đang nói chuyện",
+          "tieu_de": "Vừa nói chuyện vừa lên đơn",
           "dong": [
-            "Mở sẵn màn tạo đơn khi khách bắt đầu hỏi giá. Vừa nghe vừa điền.",
+            "Mở sẵn đơn của khách khi khách bắt đầu hỏi giá. Vừa nghe vừa điền.",
             "Đọc lại từng dòng: tên hàng, số lượng, tổng tiền, địa chỉ, giờ nhận.",
-            "Khách gật mới chuyển Chờ xác nhận. Khách còn nghĩ thì lưu ở \"Mới\" và hẹn giờ gọi lại."
+            "Khách gật mới bấm \"Xác nhận đơn hàng\". Khách còn nghĩ thì để \"Mới\" và hẹn giờ gọi lại."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 3
+          "goc": 4
         }
       ],
       "nguon": [
@@ -114,21 +265,21 @@
           "dong": [
             [
               "Dặn khách nghe máy số lạ",
-              "Vận đơn gọi không được thì đơn bị huỷ"
+              "Người giao hàng gọi không được thì đơn bị hoàn"
             ],
             [
               "Ghi chú: khách mua cho con gì, đang bị gì",
               "CSKH đọc là gọi chăm sóc được ngay"
             ],
             [
-              "Không tự gọi lại đổi đơn khi Vận đơn đã xác nhận",
-              "Cần sửa thì báo Vận đơn"
+              "Cần sửa đơn đã xác nhận thì báo Vận đơn",
+              "Kho có thể đang đóng gói theo đơn cũ"
             ]
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 4
+          "goc": 5
         }
       ],
       "nguon": [
@@ -143,54 +294,152 @@
         {
           "kieu": "kiem-tra",
           "tieu_de": "Câu hỏi tương tác",
-          "goc": 5
+          "goc": 6
         }
       ]
     }
   ],
   "cau_hoi": [
     {
-      "kieu": "tinh-huong",
-      "de": "Khách nói \"để anh nghĩ thêm\". Lưu đơn ở đâu?",
+      "kieu": "bam-hinh",
+      "de": "Khách vừa đồng ý mua. Bấm vào chỗ để đơn được tính là đơn chốt.",
       "slide_lien_quan": 2,
-      "giai_thich": "Khách chưa đồng ý thì không đưa vào Chờ xác nhận.",
-      "lua_chon": [
-        "Chờ xác nhận, để giữ chỗ",
-        "Mới, và hẹn giờ gọi lại",
-        "Đã xác nhận",
-        "Đã huỷ"
-      ],
+      "man": {
+        "anh": "don-luu",
+        "ten": "Chi tiết đơn, rê chuột vào nút Lưu",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "trang_thai",
+            "ten": "Trạng thái: Mới",
+            "o": [
+              858,
+              717,
+              138,
+              47
+            ]
+          },
+          {
+            "ma": "luu",
+            "ten": "Lưu (F2)",
+            "o": [
+              1230,
+              717,
+              121,
+              47
+            ]
+          },
+          {
+            "ma": "xac_nhan",
+            "ten": "Xác nhận đơn hàng",
+            "o": [
+              1144,
+              484,
+              201,
+              34
+            ]
+          },
+          {
+            "ma": "huy",
+            "ten": "Hủy đơn",
+            "o": [
+              1144,
+              637,
+              201,
+              34
+            ]
+          }
+        ]
+      },
       "dap_an": [
-        1
+        "xac_nhan"
       ],
+      "giai_thich": "Rê chuột vào Lưu, bấm \"Xác nhận đơn hàng\".",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Bấm vào chỗ mở được đơn của khách ra để điền tiếp.",
+      "slide_lien_quan": 2,
+      "man": {
+        "anh": "ds-moi",
+        "ten": "Danh sách đơn hàng, đang xem \"Mới\"",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "id",
+            "ten": "Mã đơn",
+            "o": [
+              288,
+              317,
+              62,
+              24
+            ]
+          },
+          {
+            "ma": "ghi_chu",
+            "ten": "Biểu tượng ghi chú",
+            "o": [
+              1196,
+              316,
+              26,
+              24
+            ]
+          },
+          {
+            "ma": "tich",
+            "ten": "Ô tích",
+            "o": [
+              243,
+              278,
+              23,
+              23
+            ]
+          },
+          {
+            "ma": "tao_don",
+            "ten": "Tạo đơn",
+            "o": [
+              1334,
+              69,
+              89,
+              34
+            ]
+          },
+          {
+            "ma": "loc",
+            "ten": "Lọc",
+            "o": [
+              1301,
+              127,
+              34,
+              34
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "ghi_chu"
+      ],
+      "giai_thich": "Bấm mã đơn chỉ chép mã. Bấm biểu tượng ghi chú thì đơn mở ra.",
       "cho_duyet": false
     },
     {
       "kieu": "tinh-huong",
-      "de": "Vì sao phải dặn khách nghe máy số lạ sau khi chốt?",
+      "de": "Khách nói \"để anh nghĩ thêm\". Đơn để ở đâu?",
       "slide_lien_quan": 3,
-      "giai_thich": "Đơn chỉ gửi khi đã gọi xác nhận.",
+      "giai_thich": "Khách chưa đồng ý thì chưa xác nhận đơn.",
       "lua_chon": [
-        "Vận đơn gọi xác nhận không được thì đơn bị huỷ",
-        "Để khách khỏi giận vì bị nhiều người gọi",
-        "Để bên khác không gọi được cho khách",
-        "Để khách nghe quảng cáo và mua thêm hàng"
-      ],
-      "dap_an": [
-        0
-      ],
-      "cho_duyet": false
-    },
-    {
-      "kieu": "tinh-huong",
-      "de": "Trước khi lưu đơn, đọc lại cho khách những gì?",
-      "slide_lien_quan": 1,
-      "giai_thich": "Khách nghe lại và gật thì ít đổi ý, ít sai địa chỉ.",
-      "lua_chon": [
-        "Mã đơn, mã kho và nguồn đơn hàng",
-        "Tên người bán, ca làm việc",
-        "Trạng thái đơn, thẻ đơn",
-        "Sản phẩm, tổng tiền, địa chỉ"
+        "Đã xác nhận, để giữ chỗ trước cho khách",
+        "Chờ chuyển hàng",
+        "Đã hủy",
+        "Mới, và hẹn giờ gọi lại"
       ],
       "dap_an": [
         3
@@ -199,17 +448,49 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Vận đơn đã xác nhận xong, khách nhắn bạn đổi số lượng. Làm gì?",
-      "slide_lien_quan": 3,
-      "giai_thich": "Đơn đã sang tay Vận đơn, tự sửa dễ lệch hàng.",
+      "de": "Vì sao phải dặn khách nghe máy số lạ sau khi chốt?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Người giao hàng gọi bằng số lạ.",
       "lua_chon": [
-        "Tự sửa đơn",
-        "Lên thêm một đơn mới",
-        "Báo Vận đơn sửa",
-        "Bảo khách nhận hàng rồi tính"
+        "Để khách khỏi giận vì bị nhiều người gọi",
+        "Để bên khác không gọi được cho khách",
+        "Người giao gọi không được thì đơn bị hoàn",
+        "Để khách nghe quảng cáo và mua thêm hàng"
       ],
       "dap_an": [
         2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Trước khi xác nhận đơn, đọc lại cho khách những gì?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Khách nghe lại và gật thì ít đổi ý, ít sai địa chỉ.",
+      "lua_chon": [
+        "Mã đơn, mã kho và nguồn đơn hàng",
+        "Sản phẩm, tổng tiền, địa chỉ",
+        "Tên người bán, ca làm việc",
+        "Trạng thái đơn, thẻ đơn"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Đơn đã xác nhận, khách nhắn bạn đổi số lượng. Làm gì?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Kho có thể đang đóng gói, tự sửa dễ lệch hàng.",
+      "lua_chon": [
+        "Báo Vận đơn sửa",
+        "Tự sửa đơn",
+        "Lên thêm một đơn mới",
+        "Bảo khách nhận hàng rồi tính"
+      ],
+      "dap_an": [
+        0
       ],
       "cho_duyet": false
     },
@@ -224,41 +505,37 @@
       "cho_duyet": false
     },
     {
-      "kieu": "ghep-cap",
-      "de": "Ghép bước với thao tác trên Pancake.",
-      "slide_lien_quan": 1,
-      "cap": [
-        [
-          "Vừa gọi xong",
-          "Ghi ở Trao đổi"
-        ],
-        [
-          "Khách đồng ý mua",
-          "Lưu ở Chờ xác nhận"
-        ],
-        [
-          "Khách hỏi hình sản phẩm",
-          "Gửi ảnh trong ô trả lời"
-        ]
+      "kieu": "tinh-huong",
+      "de": "Khách tới từ quảng cáo đã có sẵn một đơn \"Mới\". Lên đơn thế nào?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Tạo thêm đơn thì một khách thành hai đơn, tỉ lệ chốt sai.",
+      "lua_chon": [
+        "Bấm Tạo đơn, làm một đơn khác cho rõ ràng",
+        "Xóa đơn cũ rồi làm lại",
+        "Mở đơn đó ra điền tiếp",
+        "Sửa ô Marketer thành tên mình"
       ],
-      "giai_thich": "Mỗi bước nói chuyện có một thao tác đi kèm.",
+      "dap_an": [
+        2
+      ],
       "cho_duyet": false
     },
     {
       "kieu": "tinh-huong",
       "de": "Ghi chú gì để CSKH gọi chăm sóc được ngay?",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 4,
       "giai_thich": "CSKH cần biết đàn vật nuôi và tình trạng bệnh.",
       "lua_chon": [
         "Khách trả giá bao nhiêu lần, nói gì",
+        "Khách mua cho con gì, đang bị gì",
         "Bạn gọi mấy cuộc",
-        "Khách dùng điện thoại gì",
-        "Khách mua cho con gì, đang bị gì"
+        "Khách dùng điện thoại gì"
       ],
       "dap_an": [
-        3
+        1
       ],
       "cho_duyet": false
     }
-  ]
+  ],
+  "anh_bia": "don-luu"
 }

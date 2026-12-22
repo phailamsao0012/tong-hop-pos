@@ -3,77 +3,281 @@
   "ten": "Tạo đơn từ đầu đến khi lưu",
   "loai": "pancake",
   "nhom_mau": "pancake",
-  "phut": 9,
+  "phut": 12,
   "nguon_bai": "slide/kiem/pancake_noi_dung.py",
   "slide": [
     {
       "kieu": "cac-phan",
-      "tieu_de": "Thứ tự điền",
+      "tieu_de": "Phần 1: mở đơn, chọn người và nguồn",
       "khoi": [
         {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Bước 1 đến 4",
-          "cot": [
-            "Bước",
-            "Điền gì",
-            "Để ý"
-          ],
-          "dong": [
-            [
-              "1",
-              "Đơn hàng → Bán hàng → dấu +. Chọn đơn \"Online\".",
-              "\"Tại quầy\" chỉ dùng khi khách mua trực tiếp"
-            ],
-            [
-              "2",
-              "Nhân viên phụ trách",
-              "Đúng tên mình"
-            ],
-            [
-              "3",
-              "Nguồn đơn, kho lấy hàng",
-              "Khách từ trang nào thì chọn trang đó"
-            ],
-            [
-              "4",
-              "Sản phẩm, số lượng",
-              "Đánh dấu \"Còn hàng\" để khỏi chọn nhầm hàng hết"
-            ]
+          "kieu": "chup-man",
+          "tieu_de": "Phần 1: mở đơn, chọn người và nguồn",
+          "buoc": [
+            {
+              "anh": "tao-don-trong",
+              "man": "Màn Tạo đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                10,
+                187,
+                180,
+                38
+              ],
+              "nut": "Bấm \"Bán hàng\"",
+              "lam": "Mở nhóm Bán hàng ở menu bên trái."
+            },
+            {
+              "anh": "tao-don-trong",
+              "man": "Màn Tạo đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                4,
+                236,
+                189,
+                40
+              ],
+              "nut": "Bấm \"Bán hàng\" ở dòng dưới",
+              "lam": "Mở màn \"Tạo đơn\" trống.",
+              "de_y": "Đang có đơn dở mà khách khác gọi tới: bấm dấu + cạnh chữ \"Đơn mới\" để mở thêm một đơn, đơn cũ vẫn còn."
+            },
+            {
+              "anh": "tao-don-trong",
+              "man": "Màn Tạo đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                470,
+                135,
+                92,
+                34
+              ],
+              "nut": "Để nguyên \"Online\"",
+              "lam": "Dùng cho đơn gửi hàng tới khách."
+            },
+            {
+              "anh": "tao-don-nguon",
+              "man": "Màn Tạo đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                575,
+                171,
+                181,
+                146
+              ],
+              "nut": "Bấm \"Chọn nguồn đơn\" rồi chọn nguồn",
+              "lam": "Khách đến từ đâu: Facebook, TikTok, Shopee… Báo cáo quảng cáo dựa vào ô này."
+            },
+            {
+              "anh": "tao-don-trong",
+              "man": "Màn Tạo đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                750,
+                135,
+                212,
+                34
+              ],
+              "nut": "Kiểm tên kho",
+              "lam": "Kho xuất hàng cho đơn này. Thường đã chọn sẵn."
+            },
+            {
+              "anh": "tao-don-nv",
+              "man": "Màn Tạo đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1177,
+                262,
+                223,
+                281
+              ],
+              "nut": "Ở \"NV xử lý\", chọn đúng tên mình",
+              "lam": "Người phụ trách đơn. Lưu xong, tên này hiện ở \"Phân công cho\".",
+              "de_y": "Doanh số của đơn tính cho người ở ô này. Để sai tên là mất số."
+            },
+            {
+              "anh": "tao-don-trong",
+              "man": "Màn Tạo đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1209,
+                318,
+                191,
+                34
+              ],
+              "nut": "Ô \"Nhân viên chăm sóc\"",
+              "lam": "Người chăm khách sau khi mua. Quản lý chưa dặn chọn ai thì để trống."
+            },
+            {
+              "anh": "tao-don-trong",
+              "man": "Màn Tạo đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1209,
+                365,
+                191,
+                34
+              ],
+              "nut": "Ô \"Marketer\"",
+              "lam": "Người chạy quảng cáo ra đơn này. Đơn đến từ quảng cáo thường đã có sẵn tên, đừng đổi."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
           "goc": 1
-        },
+        }
+      ],
+      "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
+        "[Cách web tổng đang đếm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Phần 2: chọn sản phẩm",
+      "khoi": [
         {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Bước 5 đến 8",
-          "cot": [
-            "Bước",
-            "Điền gì",
-            "Để ý"
-          ],
-          "dong": [
-            [
-              "5",
-              "Khách hàng: tên, số điện thoại",
-              "Khách cũ thì chọn hồ sơ cũ"
-            ],
-            [
-              "6",
-              "Địa chỉ nhận",
-              "Đủ tỉnh, xã, thôn"
-            ],
-            [
-              "7",
-              "Thanh toán: giảm giá, phí ship, tiền đã chuyển khoản",
-              "Đọc lại tổng tiền cho khách nghe"
-            ],
-            [
-              "8",
-              "Vận chuyển, rồi Lưu",
-              "Đơn vừa lưu ở trạng thái \"Mới\""
-            ]
+          "kieu": "chup-man",
+          "tieu_de": "Phần 2: chọn sản phẩm",
+          "buoc": [
+            {
+              "anh": "tim-san-pham",
+              "man": "Màn Tạo đơn, phần Sản phẩm",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                414,
+                186,
+                350,
+                34
+              ],
+              "nut": "Gõ tên thuốc vào ô \"Tìm sản phẩm\"",
+              "lam": "Gõ vài chữ đầu là đủ, ví dụ \"oxy\"."
+            },
+            {
+              "anh": "tim-san-pham",
+              "man": "Màn Tạo đơn, phần Sản phẩm",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                768,
+                186,
+                108,
+                34
+              ],
+              "nut": "Tích \"Còn hàng\"",
+              "lam": "Chỉ hiện sản phẩm kho đang có."
+            },
+            {
+              "anh": "tim-san-pham",
+              "man": "Màn Tạo đơn, phần Sản phẩm",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                512,
+                290,
+                526,
+                21
+              ],
+              "nut": "Đọc dòng \"Có thể bán, Tồn\"",
+              "lam": "Số còn bán được và số đang nằm trong kho."
+            },
+            {
+              "anh": "tim-san-pham",
+              "man": "Màn Tạo đơn, phần Sản phẩm",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                418,
+                228,
+                663,
+                90
+              ],
+              "nut": "Bấm vào sản phẩm",
+              "lam": "Sản phẩm vào giỏ của đơn.",
+              "de_y": "Nhiều sản phẩm chỉ khác nhau số gam. Đọc kỹ tên và mã trước khi bấm."
+            },
+            {
+              "anh": "gio-hang",
+              "man": "Màn Tạo đơn, đã có sản phẩm",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                859,
+                329,
+                74,
+                25
+              ],
+              "nut": "Sửa số lượng",
+              "lam": "Gõ đúng số khách đặt."
+            },
+            {
+              "anh": "gio-hang",
+              "man": "Màn Tạo đơn, đã có sản phẩm",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                590,
+                360,
+                122,
+                22
+              ],
+              "nut": "Bấm \"Khuyến mãi\" nếu có chương trình",
+              "lam": "Giảm giá riêng cho sản phẩm này. Theo đúng bảng chương trình, không tự giảm."
+            },
+            {
+              "anh": "tao-don-trong",
+              "man": "Màn Tạo đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                325,
+                186,
+                76,
+                34
+              ],
+              "nut": "Bán theo combo: bấm \"Combo\"",
+              "lam": "Chuyển sang tìm combo đã cài sẵn, khỏi chọn từng món."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -82,50 +286,113 @@
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]"
       ],
       "cho_duyet": false
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Nhìn trên màn hình",
+      "tieu_de": "Phần 3: khách hàng và nơi nhận",
       "khoi": [
         {
-          "kieu": "man-hinh",
-          "tieu_de": "Nhìn trên màn hình",
-          "man": "pancake-tao-don",
-          "diem": [
+          "kieu": "chup-man",
+          "tieu_de": "Phần 3: khách hàng và nơi nhận",
+          "buoc": [
             {
-              "ma": "nhan-vien",
-              "mo_ta": "Bước 2. Kiểm tên mình trước khi điền tiếp."
+              "anh": "tao-don-trong",
+              "man": "Màn Tạo đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1215,
+                532,
+                185,
+                34
+              ],
+              "nut": "Gõ số điện thoại khách",
+              "lam": "Khách cũ sẽ hiện ra để chọn."
             },
             {
-              "ma": "nguon",
-              "mo_ta": "Bước 3. Nguồn đơn và kho lấy hàng."
+              "anh": "khach-goi-y",
+              "man": "Màn Tạo đơn, phần Khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1013,
+                268,
+                318,
+                278
+              ],
+              "nut": "Chọn đúng khách cũ",
+              "lam": "Khách mới thì bỏ qua bước này, gõ tiếp tên khách."
             },
             {
-              "ma": "san-pham",
-              "mo_ta": "Bước 4. Gõ tên sản phẩm hoặc combo."
+              "anh": "khach-canh-bao",
+              "man": "Màn Tạo đơn, phần Khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1220,
+                189,
+                95,
+                34
+              ],
+              "nut": "Nhìn thanh xanh đỏ",
+              "lam": "Phần đỏ dài là khách hay hoàn hàng, phải hỏi kỹ hơn."
             },
             {
-              "ma": "khach",
-              "mo_ta": "Bước 5. Gõ số điện thoại, hồ sơ cũ sẽ hiện ra."
+              "anh": "tao-don-khach",
+              "man": "Màn Tạo đơn, phần Khách hàng và Nhận hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1013,
+                488,
+                387,
+                34
+              ],
+              "nut": "Gõ địa chỉ chi tiết",
+              "lam": "Thôn, xóm, số nhà, chỗ dễ tìm."
             },
             {
-              "ma": "dia-chi",
-              "mo_ta": "Bước 6. Địa chỉ nhận hàng."
+              "anh": "tao-don-khach",
+              "man": "Màn Tạo đơn, phần Khách hàng và Nhận hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1013,
+                535,
+                387,
+                34
+              ],
+              "nut": "Chọn tỉnh, huyện, xã",
+              "lam": "Thiếu ô này thì đơn vị vận chuyển không nhận đơn."
             },
             {
-              "ma": "thanh-toan",
-              "mo_ta": "Bước 7. Tổng tiền, giảm giá, đã chuyển khoản bao nhiêu."
-            },
-            {
-              "ma": "van-chuyen",
-              "mo_ta": "Bước 8. Đơn vị vận chuyển."
-            },
-            {
-              "ma": "luu",
-              "mo_ta": "Cuối cùng mới bấm Lưu."
+              "anh": "tao-don-khach",
+              "man": "Màn Tạo đơn, phần Khách hàng và Nhận hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1220,
+                395,
+                180,
+                34
+              ],
+              "nut": "Chọn \"Dự kiến nhận hàng\" nếu khách hẹn ngày",
+              "lam": "Để trống nếu khách nhận ngày nào cũng được."
             }
           ],
           "cho_duyet": false,
@@ -135,6 +402,156 @@
         }
       ],
       "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Phần 4: tiền, ghi chú, vận chuyển",
+      "khoi": [
+        {
+          "kieu": "chup-man",
+          "tieu_de": "Phần 4: tiền, ghi chú, vận chuyển",
+          "buoc": [
+            {
+              "anh": "tao-don-day-du",
+              "man": "Màn Tạo đơn, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                228,
+                226,
+                164,
+                27
+              ],
+              "nut": "Tích \"Miễn phí giao hàng\" nếu khách được miễn",
+              "lam": "Khách không phải trả tiền ship."
+            },
+            {
+              "anh": "tao-don-day-du",
+              "man": "Màn Tạo đơn, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                380,
+                368,
+                191,
+                34
+              ],
+              "nut": "Gõ \"Phí vận chuyển\" nếu khách trả ship",
+              "lam": "Tiền ship cộng vào số khách phải trả."
+            },
+            {
+              "anh": "tao-don-day-du",
+              "man": "Màn Tạo đơn, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                380,
+                321,
+                191,
+                34
+              ],
+              "nut": "Gõ \"Giảm giá\" cho cả đơn",
+              "lam": "Chỉ theo bảng chương trình."
+            },
+            {
+              "anh": "tao-don-day-du",
+              "man": "Màn Tạo đơn, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                771,
+                233,
+                191,
+                34
+              ],
+              "nut": "Gõ \"Tiền chuyển khoản\"",
+              "lam": "Số tiền khách đã chuyển trước. Chưa chuyển thì để 0.",
+              "de_y": "Quên ô này là người giao hàng thu tiền khách lần thứ hai."
+            },
+            {
+              "anh": "tao-don-day-du",
+              "man": "Màn Tạo đơn, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                226,
+                558,
+                351,
+                32
+              ],
+              "nut": "Đọc lại \"Tiền cần thu\"",
+              "lam": "Số tiền người giao hàng sẽ thu của khách. Đọc con số này cho khách nghe."
+            },
+            {
+              "anh": "tao-don-day-du",
+              "man": "Màn Tạo đơn, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                793,
+                372,
+                169,
+                34
+              ],
+              "nut": "Bấm \"Để in\", gõ lời dặn giao hàng",
+              "lam": "In ra phiếu giao. Ví dụ: giao ở trại, gọi trước 15 phút."
+            },
+            {
+              "anh": "tao-don-day-du",
+              "man": "Màn Tạo đơn, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                623,
+                372,
+                170,
+                34
+              ],
+              "nut": "Bấm \"Nội bộ\", gõ điều cần nhớ",
+              "lam": "Chỉ người trong công ty đọc."
+            },
+            {
+              "anh": "tao-don-dvvc",
+              "man": "Màn Tạo đơn, phần Vận chuyển",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1212,
+                511,
+                188,
+                280
+              ],
+              "nut": "Chọn đơn vị vận chuyển nếu được dặn",
+              "lam": "Chưa rõ hãng nào thì để trống. Đơn vẫn lưu được."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Tài liệu Pancake POS, docs.pos.pages.fm]"
       ],
       "cho_duyet": false
@@ -150,14 +567,14 @@
             "1. Đúng khách, đúng số điện thoại.",
             "2. Đúng sản phẩm, đúng số lượng, có hàng.",
             "3. Combo và quà đúng bảng chương trình Ngày 3, không tự cho thêm.",
-            "4. Tổng tiền khớp với số đã đọc cho khách.",
+            "4. Tiền cần thu khớp với số đã đọc cho khách.",
             "5. Khách đã chuyển khoản thì ghi đúng số tiền đã nhận.",
-            "6. Lời dặn giao hàng nằm ở ghi chú để in."
+            "6. Lời dặn giao hàng nằm ở mục \"Để in\"."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 4
+          "goc": 5
         }
       ],
       "nguon": [
@@ -167,47 +584,79 @@
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Khách đồng ý mua rồi thì chuyển trạng thái",
+      "tieu_de": "Phần 5: lưu đúng trạng thái",
       "khoi": [
         {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Hai trạng thái dễ nhầm",
-          "cot": [
-            "Trạng thái",
-            "Nghĩa là",
-            "Web tổng tính"
-          ],
-          "dong": [
-            [
-              "Mới",
-              "Vừa tạo, khách có thể chưa chốt",
-              "Chưa tính là đơn chốt"
-            ],
-            [
-              "Chờ xác nhận",
-              "Khách đã đồng ý mua, chờ Vận đơn gọi xác nhận",
-              "Tính là đơn chốt, tính vào doanh số"
-            ]
-          ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 5
-        },
-        {
-          "kieu": "noi-dung",
-          "tieu_de": "Cách chuyển",
-          "dong": [
-            "Mở đơn, rê chuột vào nút Lưu, chọn \"Chờ xác nhận\". Hoặc đổi nhanh ngay trên dòng đơn ở danh sách."
+          "kieu": "chup-man",
+          "tieu_de": "Phần 5: lưu đúng trạng thái",
+          "buoc": [
+            {
+              "anh": "tao-don-luu",
+              "man": "Màn Tạo đơn, rê chuột vào nút Lưu",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1302,
+                734,
+                121,
+                47
+              ],
+              "nut": "Rê chuột vào nút \"Lưu (F2)\"",
+              "lam": "Hiện ra các trạng thái để chọn. Rê chuột thôi, đừng bấm vội.",
+              "de_y": "Bấm thẳng vào nút Lưu thì đơn nằm ở trạng thái \"Mới\", chưa tính là đơn chốt."
+            },
+            {
+              "anh": "tao-don-luu",
+              "man": "Màn Tạo đơn, rê chuột vào nút Lưu",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1216,
+                578,
+                201,
+                34
+              ],
+              "nut": "Khách đã đồng ý mua: bấm \"Xác nhận đơn hàng\"",
+              "lam": "Đơn được lưu ở trạng thái \"Đã xác nhận\". Web tổng tính đơn chốt từ lúc này."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
           "goc": 6
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Hai trạng thái dễ nhầm",
+          "cot": [
+            "Trạng thái",
+            "Dùng khi",
+            "Web tổng tính"
+          ],
+          "dong": [
+            [
+              "Mới",
+              "Khách còn suy nghĩ, chưa gật đầu",
+              "Chưa tính là đơn chốt"
+            ],
+            [
+              "Đã xác nhận",
+              "Khách đồng ý mua, đã đọc lại hàng, tiền, địa chỉ",
+              "Tính đơn chốt và doanh số"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 7
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Cách web tổng đang đếm]"
       ],
       "cho_duyet": false
@@ -219,76 +668,252 @@
         {
           "kieu": "kiem-tra",
           "tieu_de": "Câu hỏi tương tác",
-          "goc": 7
+          "goc": 8
         }
       ]
     }
   ],
   "cau_hoi": [
     {
-      "kieu": "tinh-huong",
-      "de": "Đơn gửi hàng cho khách ở xa thì chọn loại nào?",
-      "slide_lien_quan": 1,
-      "giai_thich": "\"Tại quầy\" là khách mua trực tiếp.",
-      "de_rieng": "Trên Pancake POS, đơn gửi hàng cho khách ở xa thì chọn loại đơn nào?",
-      "lua_chon": [
-        "Tại quầy",
-        "Online",
-        "Đổi hàng",
-        "Trả hàng"
-      ],
+      "kieu": "bam-hinh",
+      "de": "Khách vừa đồng ý mua. Bấm vào chỗ để lưu đơn đúng trạng thái.",
+      "slide_lien_quan": 6,
+      "man": {
+        "anh": "tao-don-luu",
+        "ten": "Màn Tạo đơn, rê chuột vào nút Lưu",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "dong_hang",
+            "ten": "Đang đóng hàng",
+            "o": [
+              1216,
+              616,
+              201,
+              34
+            ]
+          },
+          {
+            "ma": "xac_nhan",
+            "ten": "Xác nhận đơn hàng",
+            "o": [
+              1216,
+              578,
+              201,
+              34
+            ]
+          },
+          {
+            "ma": "gui_hang",
+            "ten": "Gửi hàng đi",
+            "o": [
+              1216,
+              692,
+              201,
+              34
+            ]
+          },
+          {
+            "ma": "luu",
+            "ten": "Lưu (F2)",
+            "o": [
+              1302,
+              734,
+              121,
+              47
+            ]
+          }
+        ]
+      },
       "dap_an": [
-        1
+        "xac_nhan"
       ],
+      "giai_thich": "Rê chuột vào Lưu rồi bấm \"Xác nhận đơn hàng\", đơn sang \"Đã xác nhận\".",
       "cho_duyet": false
     },
     {
-      "kieu": "tinh-huong",
-      "de": "Khách vừa đồng ý mua qua điện thoại. Đơn phải ở trạng thái nào?",
+      "kieu": "bam-hinh",
+      "de": "Khách đã chuyển khoản trước một phần. Bấm vào ô cần điền.",
       "slide_lien_quan": 4,
-      "giai_thich": "Chờ xác nhận nghĩa là khách đã đồng ý, chờ Vận đơn gọi lại xác nhận.",
-      "lua_chon": [
-        "Chờ xác nhận",
-        "Mới",
-        "Chờ chuyển hàng",
-        "Đã xác nhận"
-      ],
+      "man": {
+        "anh": "tao-don-day-du",
+        "ten": "Màn Tạo đơn, kéo xuống dưới",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "giam_gia",
+            "ten": "Giảm giá",
+            "o": [
+              380,
+              321,
+              191,
+              34
+            ]
+          },
+          {
+            "ma": "phi_vc",
+            "ten": "Phí vận chuyển",
+            "o": [
+              380,
+              368,
+              191,
+              34
+            ]
+          },
+          {
+            "ma": "phu_thu",
+            "ten": "Phụ thu",
+            "o": [
+              380,
+              414,
+              191,
+              34
+            ]
+          },
+          {
+            "ma": "chuyen_khoan",
+            "ten": "Tiền chuyển khoản",
+            "o": [
+              771,
+              233,
+              191,
+              34
+            ]
+          },
+          {
+            "ma": "o_ghi",
+            "ten": "Ghi chú",
+            "o": [
+              622,
+              423,
+              340,
+              129
+            ]
+          },
+          {
+            "ma": "khach",
+            "ten": "Khách hàng",
+            "o": [
+              1013,
+              246,
+              387,
+              34
+            ]
+          }
+        ]
+      },
       "dap_an": [
-        0
+        "chuyen_khoan"
       ],
+      "giai_thich": "Điền ở \"Tiền chuyển khoản\" thì \"Tiền cần thu\" tự trừ đi.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Bấm vào ô quyết định doanh số của đơn tính cho ai.",
+      "slide_lien_quan": 1,
+      "man": {
+        "anh": "tao-don-trong",
+        "ten": "Màn Tạo đơn",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "nguon",
+            "ten": "Chọn nguồn đơn",
+            "o": [
+              575,
+              135,
+              162,
+              34
+            ]
+          },
+          {
+            "ma": "kho",
+            "ten": "Kho",
+            "o": [
+              750,
+              135,
+              212,
+              34
+            ]
+          },
+          {
+            "ma": "nv_xu_ly",
+            "ten": "NV xử lý",
+            "o": [
+              1209,
+              225,
+              191,
+              34
+            ]
+          },
+          {
+            "ma": "nv_dong",
+            "ten": "NV đóng hàng",
+            "o": [
+              1209,
+              272,
+              191,
+              33
+            ]
+          },
+          {
+            "ma": "nv_cham_soc",
+            "ten": "Nhân viên chăm sóc",
+            "o": [
+              1209,
+              318,
+              191,
+              34
+            ]
+          },
+          {
+            "ma": "marketer",
+            "ten": "Marketer",
+            "o": [
+              1209,
+              365,
+              191,
+              34
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "nv_xu_ly"
+      ],
+      "giai_thich": "Web tổng tính doanh số theo \"NV xử lý\". Lưu xong tên này hiện ở \"Phân công cho\".",
       "cho_duyet": false
     },
     {
       "kieu": "dung-sai",
       "de": "Đơn để ở trạng thái \"Mới\" vẫn được web tổng tính là đơn chốt.",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 6,
       "dap_an": [
         1
       ],
-      "giai_thich": "Phải vào \"Chờ xác nhận\" mới tính là đơn chốt.",
-      "cho_duyet": false
-    },
-    {
-      "kieu": "bam-hinh",
-      "de": "Khách nói đã chuyển khoản một phần. Bấm vào chỗ cần sửa.",
-      "slide_lien_quan": 2,
-      "con": "pancake-tao-don",
-      "dap_an": [
-        "thanh-toan"
-      ],
-      "giai_thich": "Số tiền đã nhận ghi ở phần thanh toán.",
+      "giai_thich": "Phải sang \"Đã xác nhận\" mới tính là đơn chốt.",
       "cho_duyet": false
     },
     {
       "kieu": "tinh-huong",
       "de": "Khách xin thêm quà ngoài chương trình. Bạn làm gì?",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 5,
       "giai_thich": "Combo và quà chỉ theo bảng Ngày 3.",
       "lua_chon": [
         "Tự thêm quà vào đơn cho khách vui, báo quản lý sau",
         "Giữ đúng bảng chương trình, cần thêm thì hỏi quản lý",
         "Giảm giá thay cho quà",
-        "Ghi quà vào ghi chú để in"
+        "Ghi quà vào mục Để in"
       ],
       "dap_an": [
         1
@@ -298,13 +923,13 @@
     {
       "kieu": "tinh-huong",
       "de": "Khách dặn \"giao ở trại, gọi trước 15 phút\". Ghi vào đâu?",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 4,
       "giai_thich": "Người giao chỉ đọc được phần in ra phiếu.",
       "lua_chon": [
-        "Ghi chú để in",
-        "Mục Trao đổi",
-        "Tên khách",
-        "Nguồn đơn"
+        "Ghi chú, mục \"Để in\"",
+        "Ghi chú, mục \"Nội bộ\"",
+        "Ô tên khách hàng",
+        "Ô nguồn đơn"
       ],
       "dap_an": [
         0
@@ -313,9 +938,10 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Đánh dấu \"Còn hàng\" khi tìm sản phẩm để làm gì?",
-      "slide_lien_quan": 1,
+      "de": "Tích \"Còn hàng\" khi tìm sản phẩm để làm gì?",
+      "slide_lien_quan": 2,
       "giai_thich": "Khỏi lên đơn món đã hết.",
+      "de_rieng": "Trên màn Tạo đơn của Pancake POS, tích ô \"Còn hàng\" để làm gì?",
       "lua_chon": [
         "Giữ hàng riêng cho khách này trong kho",
         "Tự nhập thêm hàng vào kho",
@@ -333,24 +959,41 @@
       "slide_lien_quan": 1,
       "cap": [
         [
-          "Khách nhắn từ trang nào",
+          "Khách nhắn từ Facebook",
           "Nguồn đơn"
         ],
         [
-          "Tên và số điện thoại",
-          "Khách hàng"
-        ],
-        [
-          "Tiền ship, giảm giá",
-          "Thanh toán"
-        ],
-        [
           "Tên của bạn",
-          "Nhân viên phụ trách"
+          "NV xử lý"
+        ],
+        [
+          "Thôn, xóm, số nhà",
+          "Địa chỉ chi tiết"
+        ],
+        [
+          "Tiền ship khách trả",
+          "Phí vận chuyển"
         ]
       ],
       "giai_thich": "Điền theo đúng thứ tự thì ít sót.",
       "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách đã chuyển khoản mà bạn quên điền thì sao?",
+      "slide_lien_quan": 4,
+      "giai_thich": "\"Tiền cần thu\" chỉ trừ khi bạn điền \"Tiền chuyển khoản\".",
+      "lua_chon": [
+        "Pancake tự biết khách đã trả",
+        "Người giao thu tiền khách lần nữa",
+        "Đơn không lưu được",
+        "Kho không xuất hàng"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
     }
-  ]
+  ],
+  "anh_bia": "tao-don-trong"
 }

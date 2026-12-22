@@ -25,9 +25,14 @@
               "Đăng nhập đúng tài khoản mình"
             ],
             [
+              "Để \"NV xử lý\" là tên người khác",
+              "Doanh số tính cho người đó",
+              "Chọn tên mình trước khi lưu"
+            ],
+            [
               "Khách đã mua mà đơn vẫn để \"Mới\"",
               "Không có đơn chốt",
-              "Chuyển sang \"Chờ xác nhận\""
+              "Rê chuột vào Lưu, bấm \"Xác nhận đơn hàng\""
             ],
             [
               "Lên hai đơn cho một lần mua",
@@ -37,7 +42,7 @@
             [
               "Chọn sai nguồn đơn",
               "Quảng cáo tốt bị tính là kém",
-              "Chọn đúng trang khách nhắn"
+              "Chọn đúng nơi khách tới"
             ]
           ],
           "cho_duyet": false,
@@ -57,7 +62,7 @@
             [
               "Gọi mà không ghi chú",
               "0 cuộc gọi",
-              "Ghi ở mục Trao đổi ngay sau khi gọi"
+              "Ghi ở khung \"Trao đổi\" ngay sau khi gọi"
             ],
             [
               "Tạo hồ sơ mới cho khách cũ",
@@ -91,39 +96,73 @@
       "tieu_de": "Tự kiểm 3 phút trước khi về",
       "khoi": [
         {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Năm câu tự hỏi",
-          "cot": [
-            "#",
-            "Kiểm",
-            "Ở đâu"
-          ],
-          "dong": [
-            [
-              "1",
-              "Đơn khách đã đồng ý còn nằm ở \"Mới\" không?",
-              "Danh sách đơn, lọc trạng thái Mới"
-            ],
-            [
-              "2",
-              "Khách nào hôm nay gọi mà chưa ghi chú?",
-              "Hồ sơ khách, mục Trao đổi"
-            ],
-            [
-              "3",
-              "Khách từ chối đã gắn thẻ lý do chưa?",
-              "Cột Thẻ ở danh sách đơn"
-            ],
-            [
-              "4",
-              "Khách hẹn gọi lại đã đặt giờ hẹn chưa?",
-              "Đơn hàng → Hẹn gọi"
-            ],
-            [
-              "5",
-              "Còn hội thoại chưa đọc không?",
-              "Bộ lọc hội thoại"
-            ]
+          "kieu": "chup-man",
+          "tieu_de": "Tự kiểm 3 phút trước khi về",
+          "buoc": [
+            {
+              "anh": "ds-moi",
+              "man": "Danh sách đơn hàng, đang xem \"Mới\"",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                331,
+                177,
+                79,
+                36
+              ],
+              "nut": "Bấm \"Mới\" ở danh sách đơn hàng",
+              "lam": "Đơn nào khách đã đồng ý mà còn nằm đây thì đổi sang \"Đã xác nhận\"."
+            },
+            {
+              "anh": "ds-don",
+              "man": "Danh sách đơn hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                979,
+                394,
+                133,
+                24
+              ],
+              "nut": "Nhìn cột \"Thẻ\"",
+              "lam": "Đơn khách từ chối phải có thẻ lý do. Trống là chưa gắn."
+            },
+            {
+              "anh": "hen-goi",
+              "man": "Trang Hẹn gọi",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                372,
+                70,
+                81,
+                32
+              ],
+              "nut": "Vào Hẹn gọi, bấm \"Quá hẹn\"",
+              "lam": "Còn dòng nào là còn khách bạn hứa mà chưa gọi."
+            },
+            {
+              "anh": "khach-duoi",
+              "man": "Hồ sơ khách, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                564,
+                309,
+                350,
+                361
+              ],
+              "nut": "Mở lại khách đã gọi hôm nay",
+              "lam": "Khung \"Trao đổi\" phải có ghi chú của hôm nay. Thiếu thì ghi ngay."
+            }
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
@@ -132,6 +171,7 @@
         }
       ],
       "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Cách làm đề xuất, chờ sếp duyệt]"
       ],
       "cho_duyet": true
@@ -231,18 +271,88 @@
       "cho_duyet": false
     },
     {
+      "kieu": "bam-hinh",
+      "de": "Cuối ngày, bấm vào chỗ xem còn đơn nào khách đã đồng ý mà quên xác nhận.",
+      "slide_lien_quan": 2,
+      "man": {
+        "anh": "ds-moi",
+        "ten": "Danh sách đơn hàng, đang xem \"Mới\"",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "tab_moi",
+            "ten": "Mới",
+            "o": [
+              331,
+              177,
+              79,
+              36
+            ]
+          },
+          {
+            "ma": "xac_nhan",
+            "ten": "Đã xác nhận",
+            "o": [
+              672,
+              178,
+              122,
+              34
+            ]
+          },
+          {
+            "ma": "loc",
+            "ten": "Lọc",
+            "o": [
+              1301,
+              127,
+              34,
+              34
+            ]
+          },
+          {
+            "ma": "tao_don",
+            "ten": "Tạo đơn",
+            "o": [
+              1334,
+              69,
+              89,
+              34
+            ]
+          },
+          {
+            "ma": "ghi_chu",
+            "ten": "Ghi chú",
+            "o": [
+              1196,
+              316,
+              26,
+              24
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "tab_moi"
+      ],
+      "giai_thich": "Đơn quên đổi trạng thái luôn nằm ở \"Mới\".",
+      "cho_duyet": false
+    },
+    {
       "kieu": "tinh-huong",
       "de": "Cuối ngày thấy một đơn khách đã đồng ý mà vẫn ở \"Mới\". Làm gì?",
       "slide_lien_quan": 2,
-      "giai_thich": "Để \"Mới\" thì chưa tính là đơn chốt và Vận đơn cũng không gọi.",
+      "giai_thich": "Để \"Mới\" thì chưa tính là đơn chốt và Vận đơn cũng chưa đóng hàng.",
       "lua_chon": [
-        "Chuyển sang Chờ xác nhận",
-        "Để mai làm",
+        "Để sáng mai vào ca rồi đổi",
         "Xoá rồi lên lại",
-        "Chuyển sang Đã gửi hàng"
+        "Đổi sang Đã gửi hàng",
+        "Đổi sang Đã xác nhận"
       ],
       "dap_an": [
-        0
+        3
       ],
       "cho_duyet": false
     },
@@ -278,14 +388,15 @@
       "giai_thich": "Có một ví dụ cụ thể thì tra được ngay.",
       "lua_chon": [
         "Ảnh chụp toàn bộ màn hình báo cáo",
-        "Tổng số bạn tự đếm",
         "Mã đơn hoặc tên khách cụ thể",
+        "Tổng số bạn tự đếm",
         "Giờ bạn vào ca"
       ],
       "dap_an": [
-        2
+        1
       ],
       "cho_duyet": false
     }
-  ]
+  ],
+  "anh_bia": "ds-moi"
 }

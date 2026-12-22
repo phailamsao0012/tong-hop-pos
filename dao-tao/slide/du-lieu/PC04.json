@@ -3,7 +3,7 @@
   "ten": "CSKH: khách phàn nàn, hàng lỗi, đổi trả",
   "loai": "pancake",
   "nhom_mau": "pancake",
-  "phut": 7,
+  "phut": 8,
   "nguon_bai": "slide/kiem/pancake_noi_dung.py",
   "slide": [
     {
@@ -93,32 +93,125 @@
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Làm đơn đổi trên Pancake",
+      "tieu_de": "Làm đơn đổi, đơn trả trên Pancake",
       "khoi": [
         {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Các bước",
-          "cot": [
-            "Bước",
-            "Làm gì"
-          ],
-          "dong": [
-            [
-              "1",
-              "Đơn hàng → mở đơn gốc → \"Đổi hàng\"."
-            ],
-            [
-              "2",
-              "Tìm sản phẩm gửi lại cho khách ở mục \"Đổi hàng\"."
-            ],
-            [
-              "3",
-              "Xem phần chênh lệch: khách trả thêm hay công ty hoàn lại."
-            ],
-            [
-              "4",
-              "Ghi lý do đổi. Theo dõi ở Đơn hàng → Đang đổi."
-            ]
+          "kieu": "chup-man",
+          "tieu_de": "Làm đơn đổi, đơn trả trên Pancake",
+          "buoc": [
+            {
+              "anh": "doi-tra",
+              "man": "Trang Đổi trả",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                4,
+                371,
+                189,
+                40
+              ],
+              "nut": "Vào Đơn hàng → \"Đổi trả\"",
+              "lam": "Nơi làm và theo dõi mọi đơn đổi, đơn trả."
+            },
+            {
+              "anh": "doi-tra",
+              "man": "Trang Đổi trả",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1273,
+                69,
+                150,
+                34
+              ],
+              "nut": "Bấm \"Tạo đơn trả hàng\"",
+              "lam": "Mở màn Trả hàng. Chỉ làm khi quản lý đã duyệt."
+            },
+            {
+              "anh": "tra-hang",
+              "man": "Màn Trả hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1320,
+                232,
+                84,
+                25
+              ],
+              "nut": "Ở \"Trả cho đơn hàng\", bấm \"Đơn hàng\"",
+              "lam": "Tìm đơn gốc của khách và chọn."
+            },
+            {
+              "anh": "tra-hang",
+              "man": "Màn Trả hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                232,
+                186,
+                644,
+                34
+              ],
+              "nut": "Khung \"Trả hàng\": tìm sản phẩm khách gửi lại",
+              "lam": "Chỉ chọn món khách trả, đúng số lượng."
+            },
+            {
+              "anh": "tra-hang",
+              "man": "Màn Trả hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                414,
+                515,
+                354,
+                34
+              ],
+              "nut": "Khung \"Đơn đổi hàng\": tìm sản phẩm gửi lại cho khách",
+              "lam": "Hàng công ty gửi đi lần này.",
+              "de_y": "Khách chỉ trả, không đổi: để trống khung này."
+            },
+            {
+              "anh": "tra-hang",
+              "man": "Màn Trả hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1013,
+                404,
+                387,
+                34
+              ],
+              "nut": "Kiểm khách hàng",
+              "lam": "Đúng tên, đúng số, đúng địa chỉ nhận hàng đổi."
+            },
+            {
+              "anh": "doi-tra",
+              "man": "Trang Đổi trả",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                227,
+                177,
+                640,
+                36
+              ],
+              "nut": "Theo dõi ở hàng trạng thái",
+              "lam": "Mới, Đã gửi hàng, Hoàn thành, Đã hủy, Đã xóa."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -127,6 +220,7 @@
         }
       ],
       "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Tài liệu Pancake POS, docs.pos.pages.fm]"
       ],
       "cho_duyet": false
@@ -228,19 +322,79 @@
       "cho_duyet": false
     },
     {
-      "kieu": "tinh-huong",
-      "de": "Theo dõi các đơn đang đổi ở đâu?",
+      "kieu": "bam-hinh",
+      "de": "Khách muốn đổi sang chai khác. Bấm vào chỗ chọn hàng gửi lại cho khách.",
       "slide_lien_quan": 3,
-      "giai_thich": "Đơn đổi nằm ở Đang đổi.",
-      "de_rieng": "Trên Pancake POS, theo dõi các đơn đang đổi hàng ở đâu?",
+      "man": {
+        "anh": "tra-hang",
+        "ten": "Màn Trả hàng",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "tra_cho",
+            "ten": "Trả cho đơn hàng",
+            "o": [
+              1320,
+              232,
+              84,
+              25
+            ]
+          },
+          {
+            "ma": "tim_tra",
+            "ten": "Trả hàng",
+            "o": [
+              232,
+              186,
+              644,
+              34
+            ]
+          },
+          {
+            "ma": "tim_doi",
+            "ten": "Đơn đổi hàng",
+            "o": [
+              414,
+              515,
+              354,
+              34
+            ]
+          },
+          {
+            "ma": "khach",
+            "ten": "Khách hàng",
+            "o": [
+              1013,
+              404,
+              387,
+              34
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "tim_doi"
+      ],
+      "giai_thich": "Khung \"Trả hàng\" là hàng khách gửi lại, khung \"Đơn đổi hàng\" là hàng mình gửi đi.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Theo dõi các đơn đang đổi, đang trả ở đâu?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Đơn đổi và đơn trả đều nằm ở mục \"Đổi trả\".",
+      "de_rieng": "Trên Pancake POS, theo dõi các đơn khách đang đổi hàng ở đâu?",
       "lua_chon": [
         "Đơn hàng → Hẹn gọi",
-        "Đơn hàng → Danh sách trả hàng",
-        "Khách hàng → Thẻ khách hàng",
-        "Đơn hàng → Đang đổi"
+        "Bán hàng → Bán hàng tại quầy",
+        "Đơn hàng → Đổi trả",
+        "Khách hàng → Tệp khách hàng"
       ],
       "dap_an": [
-        3
+        2
       ],
       "cho_duyet": false
     },
@@ -251,12 +405,12 @@
       "giai_thich": "Khách thấy được lắng nghe mới chịu nghe mình.",
       "lua_chon": [
         "Giải thích ngay từng ý cho khách thấy công ty đúng",
-        "Xin phép gọi lại sau",
         "Để khách nói hết rồi nhắc lại điều đã hiểu",
+        "Xin phép gọi lại sau",
         "Chuyển máy cho đồng nghiệp"
       ],
       "dap_an": [
-        2
+        1
       ],
       "cho_duyet": false
     },
@@ -281,5 +435,6 @@
       "giai_thich": "Chuyển đúng người thì khách không phải kể lại nhiều lần.",
       "cho_duyet": false
     }
-  ]
+  ],
+  "anh_bia": "tra-hang"
 }

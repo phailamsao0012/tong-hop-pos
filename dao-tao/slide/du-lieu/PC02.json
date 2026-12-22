@@ -3,7 +3,7 @@
   "ten": "CSKH: gọi chăm sóc và ghi chú",
   "loai": "pancake",
   "nhom_mau": "pancake",
-  "phut": 7,
+  "phut": 8,
   "nguon_bai": "slide/kiem/pancake_noi_dung.py",
   "slide": [
     {
@@ -11,25 +11,121 @@
       "tieu_de": "Trước khi gọi, mở hồ sơ",
       "khoi": [
         {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Ba chỗ cần xem",
-          "cot": [
-            "Xem",
-            "Để biết"
-          ],
-          "dong": [
-            [
-              "Lịch sử mua hàng",
-              "Khách mua gì, mấy lần, lần cuối khi nào"
-            ],
-            [
-              "Trao đổi",
-              "Lần trước nói gì, hẹn gì"
-            ],
-            [
-              "Thẻ khách",
-              "Khách tiềm năng hay hay hoàn"
-            ]
+          "kieu": "chup-man",
+          "tieu_de": "Trước khi gọi, mở hồ sơ",
+          "buoc": [
+            {
+              "anh": "ds-khach",
+              "man": "Danh sách khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                640,
+                311,
+                610,
+                40
+              ],
+              "nut": "Bấm vào khoảng trống trên dòng của khách",
+              "lam": "Mở hồ sơ khách. Đừng bấm tên màu xanh."
+            },
+            {
+              "anh": "khach-tren",
+              "man": "Hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                331,
+                88,
+                212,
+                28
+              ],
+              "nut": "Nhìn \"Phân công cho\"",
+              "lam": "Đúng tên mình thì gọi."
+            },
+            {
+              "anh": "khach-tren",
+              "man": "Hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                549,
+                361,
+                772,
+                86
+              ],
+              "nut": "Đọc \"Danh sách đơn hàng\"",
+              "lam": "Khách đã mua gì, đơn đã nhận hay chưa."
+            },
+            {
+              "anh": "khach-tren",
+              "man": "Hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                555,
+                631,
+                338,
+                27
+              ],
+              "nut": "Đọc dòng \"Đã mua, Đã nhận\"",
+              "lam": "Khách mua mấy lần, nhận mấy lần. Mua nhiều hơn nhận là từng có đơn không thành."
+            },
+            {
+              "anh": "khach-duoi",
+              "man": "Hồ sơ khách, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                101,
+                288,
+                414,
+                34
+              ],
+              "nut": "Kéo xuống, xem \"Lần mua cuối\"",
+              "lam": "Tính được khách đang dùng hay sắp hết hàng."
+            },
+            {
+              "anh": "khach-duoi",
+              "man": "Hồ sơ khách, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                105,
+                381,
+                225,
+                27
+              ],
+              "nut": "Nhìn thẻ của khách",
+              "lam": "Nhóm khách, ví dụ khách cần gọi lại."
+            },
+            {
+              "anh": "khach-duoi",
+              "man": "Hồ sơ khách, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                564,
+                309,
+                350,
+                361
+              ],
+              "nut": "Đọc khung \"Trao đổi\"",
+              "lam": "Lần trước nói gì, hẹn gì. Đọc từ ghi chú trên cùng, mới nhất."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -38,7 +134,7 @@
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]"
       ],
       "cho_duyet": false
     },
@@ -46,6 +142,33 @@
       "kieu": "cac-phan",
       "tieu_de": "Gọi và ghi song song",
       "khoi": [
+        {
+          "kieu": "chup-man",
+          "tieu_de": "Ghi ở đâu",
+          "buoc": [
+            {
+              "anh": "khach-duoi",
+              "man": "Hồ sơ khách, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                564,
+                686,
+                350,
+                81
+              ],
+              "nut": "Vừa nghe vừa gõ vào ô ghi chú",
+              "lam": "Để sẵn hồ sơ khách trước mặt khi gọi. Nghe tới đâu gõ tới đó.",
+              "de_y": "Nhấn Enter là ghi chú lưu ngay. Gõ xong cả cuộc gọi rồi mới nhấn."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        },
         {
           "kieu": "bang-noi-dung",
           "tieu_de": "Hỏi gì, ghi gì",
@@ -74,10 +197,11 @@
           "cho_duyet": true,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 2
+          "goc": 3
         }
       ],
       "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Kịch bản CSKH 5 bước]",
         "[Cách làm đề xuất, chờ sếp duyệt]"
       ],
@@ -98,7 +222,7 @@
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 3
+          "goc": 4
         }
       ],
       "nguon": [
@@ -120,7 +244,7 @@
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 4
+          "goc": 5
         }
       ],
       "nguon": [
@@ -135,7 +259,7 @@
         {
           "kieu": "kiem-tra",
           "tieu_de": "Câu hỏi tương tác",
-          "goc": 5
+          "goc": 6
         }
       ]
     }
@@ -190,18 +314,98 @@
       "cho_duyet": false
     },
     {
+      "kieu": "bam-hinh",
+      "de": "Bấm vào chỗ cho biết khách mua mấy lần, nhận mấy lần.",
+      "slide_lien_quan": 1,
+      "man": {
+        "anh": "khach-tren",
+        "ten": "Hồ sơ khách",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "phan_cong",
+            "ten": "Phân công cho",
+            "o": [
+              331,
+              88,
+              212,
+              28
+            ]
+          },
+          {
+            "ma": "tao_don",
+            "ten": "Tạo đơn",
+            "o": [
+              1173,
+              71,
+              89,
+              34
+            ]
+          },
+          {
+            "ma": "goi",
+            "ten": "Số điện thoại",
+            "o": [
+              388,
+              414,
+              128,
+              25
+            ]
+          },
+          {
+            "ma": "tong",
+            "ten": "Đã mua, Đã nhận",
+            "o": [
+              555,
+              631,
+              338,
+              27
+            ]
+          },
+          {
+            "ma": "lich_su",
+            "ten": "Lịch sử",
+            "o": [
+              853,
+              203,
+              81,
+              47
+            ]
+          },
+          {
+            "ma": "quang_cao",
+            "ten": "Nguồn quảng cáo",
+            "o": [
+              394,
+              597,
+              122,
+              24
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "tong"
+      ],
+      "giai_thich": "Dòng này nằm ngay dưới danh sách đơn hàng.",
+      "cho_duyet": false
+    },
+    {
       "kieu": "tinh-huong",
       "de": "Khách kể đàn heo chết 5 con từ hôm qua. Bạn làm gì?",
       "slide_lien_quan": 4,
       "giai_thich": "Chết nhiều là đèn đỏ, phải chuyển bác sĩ.",
       "lua_chon": [
         "Tư vấn khách tăng liều lên gấp đôi trong 3 ngày",
-        "Bán thêm thuốc bổ cho đàn còn lại",
         "Ghi chú tình trạng rồi chuyển bác sĩ thú y",
+        "Bán thêm thuốc bổ cho đàn còn lại",
         "Hẹn khách tuần sau gọi lại xem sao"
       ],
       "dap_an": [
-        2
+        1
       ],
       "cho_duyet": false
     },
@@ -236,5 +440,6 @@
       "giai_thich": "Hỏi câu nào ghi câu đó, khỏi quên.",
       "cho_duyet": false
     }
-  ]
+  ],
+  "anh_bia": "khach-tren"
 }

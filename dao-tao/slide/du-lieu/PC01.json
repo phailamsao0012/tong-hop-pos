@@ -3,7 +3,7 @@
   "ten": "CSKH: tìm khách cần chăm sóc hôm nay",
   "loai": "pancake",
   "nhom_mau": "pancake",
-  "phut": 7,
+  "phut": 8,
   "nguon_bai": "slide/kiem/pancake_noi_dung.py",
   "slide": [
     {
@@ -11,12 +11,90 @@
       "tieu_de": "Khách nào là của mình",
       "khoi": [
         {
-          "kieu": "noi-dung",
+          "kieu": "chup-man",
           "tieu_de": "Khách nào là của mình",
-          "dong": [
-            "Trong hồ sơ khách, ô \"Phân công cho\" là người đang chăm khách đó.",
-            "Lấy danh sách khách phân công cho mình. Web tổng đếm số khách đang cầm theo đúng ô này.",
-            "Khách của người khác thì không tự nhận. Cần đổi thì nhờ quản lý."
+          "buoc": [
+            {
+              "anh": "ds-khach",
+              "man": "Danh sách khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                4,
+                422,
+                189,
+                41
+              ],
+              "nut": "Vào Khách hàng → \"Khách hàng\"",
+              "lam": "Danh sách khách của cửa hàng."
+            },
+            {
+              "anh": "ds-khach-loc",
+              "man": "Danh sách khách hàng, mở bộ lọc",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1301,
+                127,
+                34,
+                34
+              ],
+              "nut": "Bấm nút Lọc (hình cái phễu)",
+              "lam": "Mở danh sách điều kiện lọc."
+            },
+            {
+              "anh": "ds-khach-loc",
+              "man": "Danh sách khách hàng, mở bộ lọc",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1203,
+                273,
+                202,
+                30
+              ],
+              "nut": "Chọn \"Nhân viên\", rồi chọn tên mình",
+              "lam": "Chỉ còn khách đang giao cho bạn."
+            },
+            {
+              "anh": "ds-khach",
+              "man": "Danh sách khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                680,
+                183,
+                124,
+                508
+              ],
+              "nut": "Nhìn cột \"Phân công cho\"",
+              "lam": "Người đang chăm khách đó. Web tổng đếm số khách bạn cầm theo cột này.",
+              "de_y": "Khách của người khác thì không tự nhận. Cần đổi thì nhờ quản lý."
+            },
+            {
+              "anh": "khach-duoi",
+              "man": "Hồ sơ khách, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                101,
+                288,
+                414,
+                34
+              ],
+              "nut": "Mở từng khách, xem \"Lần mua cuối\"",
+              "lam": "Biết khách mua lâu chưa để xếp ai gọi trước."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -25,7 +103,7 @@
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Cách web tổng đang đếm]"
       ],
       "cho_duyet": false
@@ -68,9 +146,52 @@
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
           "goc": 2
+        },
+        {
+          "kieu": "chup-man",
+          "tieu_de": "Tìm khách vừa nhận hàng",
+          "buoc": [
+            {
+              "anh": "ds-trang-thai",
+              "man": "Danh sách đơn hàng, các trạng thái",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1154,
+                183,
+                26,
+                28
+              ],
+              "nut": "Ở danh sách Đơn hàng, bấm mũi tên",
+              "lam": "Mở các trạng thái còn lại."
+            },
+            {
+              "anh": "ds-trang-thai",
+              "man": "Danh sách đơn hàng, các trạng thái",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1155,
+                257,
+                170,
+                32
+              ],
+              "nut": "Bấm \"Đã nhận\"",
+              "lam": "Chỉ còn đơn khách đã cầm hàng. Gọi hướng dẫn cách dùng."
+            }
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
         }
       ],
       "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Kịch bản CSKH 5 bước]",
         "[Cách làm đề xuất, chờ sếp duyệt]"
       ],
@@ -112,7 +233,7 @@
           "cho_duyet": true,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 3
+          "goc": 4
         },
         {
           "kieu": "noi-dung",
@@ -123,7 +244,7 @@
           "cho_duyet": true,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 4
+          "goc": 5
         }
       ],
       "nguon": [
@@ -138,12 +259,62 @@
         {
           "kieu": "kiem-tra",
           "tieu_de": "Câu hỏi tương tác",
-          "goc": 5
+          "goc": 6
         }
       ]
     }
   ],
   "cau_hoi": [
+    {
+      "kieu": "bam-hinh",
+      "de": "Bấm vào chỗ để chỉ xem khách giao cho mình.",
+      "slide_lien_quan": 1,
+      "man": {
+        "anh": "ds-khach-loc",
+        "ten": "Danh sách khách hàng, mở bộ lọc",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "nhan_vien",
+            "ten": "Nhân viên",
+            "o": [
+              1203,
+              273,
+              202,
+              30
+            ]
+          },
+          {
+            "ma": "don_hang",
+            "ten": "Đơn hàng đã mua",
+            "o": [
+              1203,
+              205,
+              202,
+              30
+            ]
+          },
+          {
+            "ma": "the",
+            "ten": "Thẻ Pancake",
+            "o": [
+              1203,
+              307,
+              202,
+              30
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "nhan_vien"
+      ],
+      "giai_thich": "Chọn \"Nhân viên\" rồi chọn tên mình.",
+      "cho_duyet": false
+    },
     {
       "kieu": "tinh-huong",
       "de": "Biết một khách đang do ai chăm thì xem ô nào?",
@@ -151,13 +322,13 @@
       "giai_thich": "\"Phân công cho\" là nhân viên đang chăm khách.",
       "de_rieng": "Trong hồ sơ khách trên Pancake, ô nào cho biết khách đang do ai chăm?",
       "lua_chon": [
-        "Phân công cho",
-        "Cấp độ khách hàng",
+        "Chọn cấp độ",
         "Địa chỉ",
-        "Nguồn đơn"
+        "Nguồn khách",
+        "Phân công cho"
       ],
       "dap_an": [
-        0
+        3
       ],
       "cho_duyet": false
     },
@@ -169,11 +340,11 @@
       "lua_chon": [
         "5 ngày",
         "3 ngày",
-        "10 ngày",
-        "4 ngày"
+        "4 ngày",
+        "10 ngày"
       ],
       "dap_an": [
-        3
+        2
       ],
       "cho_duyet": false
     },
@@ -184,12 +355,12 @@
       "giai_thich": "Hết vào ngày 6, gọi trước một ngày là ngày 5.",
       "lua_chon": [
         "Ngày 1",
-        "Ngày 8",
         "Ngày 5",
+        "Ngày 8",
         "Ngày 12"
       ],
       "dap_an": [
-        2
+        1
       ],
       "cho_duyet": false
     },
@@ -199,13 +370,13 @@
       "slide_lien_quan": 2,
       "giai_thich": "Dùng sai ngay từ đầu thì mất hiệu quả, nên gọi hướng dẫn trước.",
       "lua_chon": [
-        "Khách chăm định kỳ",
         "Khách vừa nhận hàng",
+        "Khách chăm định kỳ",
         "Khách mua từ năm ngoái",
         "Khách từng từ chối"
       ],
       "dap_an": [
-        1
+        0
       ],
       "cho_duyet": false
     },
@@ -240,5 +411,6 @@
       "giai_thich": "Mỗi nhóm một mục đích, đừng gọi chung một câu.",
       "cho_duyet": false
     }
-  ]
+  ],
+  "anh_bia": "ds-khach"
 }

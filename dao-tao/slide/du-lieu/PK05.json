@@ -3,37 +3,98 @@
   "ten": "Ghi chú sau mỗi cuộc gọi",
   "loai": "pancake",
   "nhom_mau": "pancake",
-  "phut": 9,
+  "phut": 10,
   "nguon_bai": "slide/kiem/pancake_noi_dung.py",
   "slide": [
     {
       "kieu": "cac-phan",
-      "tieu_de": "Ghi vào đâu",
+      "tieu_de": "Ghi chú cuộc gọi, bấm từng bước",
       "khoi": [
         {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Ba loại ghi chú",
-          "cot": [
-            "Loại",
-            "Ai đọc",
-            "Dùng cho"
-          ],
-          "dong": [
-            [
-              "Trao đổi, trong hồ sơ khách",
-              "Nội bộ, không in ra đơn",
-              "Mọi cuộc gọi. Web tổng đếm cuộc gọi từ mục này"
-            ],
-            [
-              "Ghi chú đơn",
-              "Nội bộ, đi theo một đơn",
-              "Lý do chưa chốt, điều cần nhớ về riêng đơn đó"
-            ],
-            [
-              "Ghi chú để in",
-              "Người đóng hàng, người giao",
-              "Lời dặn giao hàng: gọi trước, giao ở trại"
-            ]
+          "kieu": "chup-man",
+          "tieu_de": "Ghi chú cuộc gọi, bấm từng bước",
+          "buoc": [
+            {
+              "anh": "ds-khach",
+              "man": "Danh sách khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                215,
+                10,
+                644,
+                32
+              ],
+              "nut": "Gõ số điện thoại khách vừa gọi",
+              "lam": "Tìm đúng khách trong danh sách Khách hàng."
+            },
+            {
+              "anh": "ds-khach",
+              "man": "Danh sách khách hàng",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                640,
+                311,
+                610,
+                40
+              ],
+              "nut": "Bấm vào khoảng trống trên dòng của khách",
+              "lam": "Mở hồ sơ khách."
+            },
+            {
+              "anh": "khach-tren",
+              "man": "Hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                548,
+                685,
+                383,
+                113
+              ],
+              "nut": "Kéo xuống khung \"Trao đổi\"",
+              "lam": "Các ghi chú cũ nằm ở đây, mỗi ghi chú có tên người viết và ngày giờ."
+            },
+            {
+              "anh": "khach-duoi",
+              "man": "Hồ sơ khách, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                564,
+                686,
+                350,
+                81
+              ],
+              "nut": "Gõ ghi chú vào ô dưới cùng rồi nhấn Enter",
+              "lam": "Nhấn Enter là ghi chú được lưu dưới tên bạn. Web tổng đếm cuộc gọi từ đây.",
+              "de_y": "Đọc lại trước khi nhấn Enter. Nhấn là lưu ngay, không có nút hỏi lại."
+            },
+            {
+              "anh": "khach-duoi",
+              "man": "Hồ sơ khách, kéo xuống dưới",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                882,
+                739,
+                25,
+                21
+              ],
+              "nut": "Kèm ảnh nếu cần",
+              "lam": "Bấm hình bức ảnh để gửi ảnh đàn, ảnh phân, ảnh gói hàng vào ghi chú."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -42,8 +103,94 @@
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Cách web tổng đang đếm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Đang mở đơn thì ghi ở đâu",
+      "khoi": [
+        {
+          "kieu": "chup-man",
+          "tieu_de": "Đang mở đơn thì ghi ở đâu",
+          "buoc": [
+            {
+              "anh": "don-trao-doi",
+              "man": "Chi tiết đơn, mục Ghi chú",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                780,
+                290,
+                91,
+                31
+              ],
+              "nut": "Bấm \"Trao đổi\"",
+              "lam": "Ghi chú về khách, giống khung Trao đổi trong hồ sơ. Mọi cuộc gọi ghi ở đây."
+            },
+            {
+              "anh": "don-trao-doi",
+              "man": "Chi tiết đơn, mục Ghi chú",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                514,
+                397,
+                358,
+                129
+              ],
+              "nut": "Gõ ghi chú rồi nhấn Enter",
+              "lam": "Lưu ngay dưới tên bạn."
+            },
+            {
+              "anh": "don-trao-doi",
+              "man": "Chi tiết đơn, mục Ghi chú",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                606,
+                290,
+                85,
+                31
+              ],
+              "nut": "Mục \"Nội bộ\"",
+              "lam": "Ghi chú riêng của đơn này, chỉ người trong công ty đọc. Ví dụ: khách hẹn thứ Năm quyết."
+            },
+            {
+              "anh": "don-trao-doi",
+              "man": "Chi tiết đơn, mục Ghi chú",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                695,
+                290,
+                84,
+                31
+              ],
+              "nut": "Mục \"Để in\"",
+              "lam": "Lời dặn in ra phiếu giao. Ví dụ: giao ở trại, gọi trước 15 phút.",
+              "de_y": "Đừng viết chuyện nội bộ vào đây. Người giao hàng và khách đều đọc được."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
       ],
       "cho_duyet": false
     },
@@ -57,7 +204,7 @@
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 2
+          "goc": 3
         },
         {
           "kieu": "bang-noi-dung",
@@ -95,7 +242,7 @@
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 3
+          "goc": 4
         }
       ],
       "nguon": [
@@ -135,7 +282,7 @@
           "cho_duyet": true,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 4
+          "goc": 5
         },
         {
           "kieu": "bang-noi-dung",
@@ -161,7 +308,7 @@
           "cho_duyet": true,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 5
+          "goc": 6
         }
       ],
       "nguon": [
@@ -184,7 +331,7 @@
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 6
+          "goc": 7
         }
       ],
       "nguon": [
@@ -199,55 +346,153 @@
         {
           "kieu": "kiem-tra",
           "tieu_de": "Câu hỏi tương tác",
-          "goc": 7
+          "goc": 8
         }
       ]
     }
   ],
   "cau_hoi": [
     {
+      "kieu": "bam-hinh",
+      "de": "Bấm vào chỗ gõ ghi chú sau cuộc gọi.",
+      "slide_lien_quan": 1,
+      "man": {
+        "anh": "khach-duoi",
+        "ten": "Hồ sơ khách, kéo xuống dưới",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "lan_cuoi",
+            "ten": "Lần mua cuối",
+            "o": [
+              101,
+              288,
+              414,
+              34
+            ]
+          },
+          {
+            "ma": "the",
+            "ten": "Thẻ",
+            "o": [
+              105,
+              381,
+              225,
+              27
+            ]
+          },
+          {
+            "ma": "trao_doi",
+            "ten": "Ghi chú cũ",
+            "o": [
+              564,
+              309,
+              350,
+              361
+            ]
+          },
+          {
+            "ma": "o_viet",
+            "ten": "Ô nhập ghi chú",
+            "o": [
+              564,
+              686,
+              350,
+              81
+            ]
+          },
+          {
+            "ma": "dia_chi",
+            "ten": "Địa chỉ",
+            "o": [
+              965,
+              309,
+              350,
+              100
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "o_viet"
+      ],
+      "giai_thich": "Ô dưới cùng của khung Trao đổi. Gõ xong nhấn Enter.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Khách dặn \"giao ở trại, gọi trước 15 phút\". Bấm vào mục để người giao đọc được.",
+      "slide_lien_quan": 2,
+      "man": {
+        "anh": "don-trao-doi",
+        "ten": "Chi tiết đơn, mục Ghi chú",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "noi_bo",
+            "ten": "Nội bộ",
+            "o": [
+              606,
+              290,
+              85,
+              31
+            ]
+          },
+          {
+            "ma": "de_in",
+            "ten": "Để in",
+            "o": [
+              695,
+              290,
+              84,
+              31
+            ]
+          },
+          {
+            "ma": "tab",
+            "ten": "Trao đổi",
+            "o": [
+              780,
+              290,
+              91,
+              31
+            ]
+          },
+          {
+            "ma": "o_viet",
+            "ten": "Ô viết",
+            "o": [
+              514,
+              397,
+              358,
+              129
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "de_in"
+      ],
+      "giai_thich": "Chỉ mục \"Để in\" mới in ra phiếu giao.",
+      "cho_duyet": false
+    },
+    {
       "kieu": "tinh-huong",
       "de": "Muốn cuộc gọi được web tổng đếm thì ghi ở đâu?",
       "slide_lien_quan": 1,
-      "giai_thich": "Web tổng đếm cuộc gọi từ mục Trao đổi.",
+      "giai_thich": "Web tổng đếm cuộc gọi từ khung Trao đổi.",
       "de_rieng": "Muốn cuộc gọi được web tổng đếm thì phải ghi chú ở đâu trên Pancake?",
       "lua_chon": [
-        "Mục Trao đổi trong hồ sơ khách",
-        "Ghi chú để in",
+        "Ghi chú Để in của đơn",
         "Tin nhắn gửi cho khách sau khi gọi",
+        "Khung Trao đổi của khách",
         "Sổ tay riêng"
-      ],
-      "dap_an": [
-        0
-      ],
-      "cho_duyet": false
-    },
-    {
-      "kieu": "tinh-huong",
-      "de": "Bạn ghi liền ba ghi chú cho cùng một khách trong một lần gọi. Web tính mấy cuộc?",
-      "slide_lien_quan": 2,
-      "giai_thich": "Các ghi chú liền nhau cho cùng khách là một cuộc.",
-      "lua_chon": [
-        "3 cuộc",
-        "2 cuộc",
-        "0 cuộc",
-        "1 cuộc"
-      ],
-      "dap_an": [
-        3
-      ],
-      "cho_duyet": false
-    },
-    {
-      "kieu": "tinh-huong",
-      "de": "Khách không nghe máy. Ghi thế nào để web xếp đúng loại?",
-      "slide_lien_quan": 2,
-      "giai_thich": "Chỉ ghi \"knm\" hoặc \"knm x 2\" thì mới xếp vào loại không nghe máy.",
-      "lua_chon": [
-        "Khách bận, chưa nói chuyện được",
-        "knm, chiều gọi lại",
-        "knm",
-        "Không ghi gì"
       ],
       "dap_an": [
         2
@@ -255,25 +500,31 @@
       "cho_duyet": false
     },
     {
-      "kieu": "dung-sai",
-      "de": "Gọi khách nhưng quên ghi chú thì web vẫn tính cuộc đó.",
-      "slide_lien_quan": 2,
+      "kieu": "tinh-huong",
+      "de": "Bạn ghi liền ba ghi chú cho cùng một khách trong một lần gọi. Web tính mấy cuộc?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Các ghi chú liền nhau cho cùng khách là một cuộc.",
+      "lua_chon": [
+        "3 cuộc",
+        "1 cuộc",
+        "2 cuộc",
+        "0 cuộc"
+      ],
       "dap_an": [
         1
       ],
-      "giai_thich": "Web không có nhật ký cuộc gọi, chỉ đếm theo ghi chú.",
       "cho_duyet": false
     },
     {
       "kieu": "tinh-huong",
-      "de": "Ghi chú nào giúp người sau gọi tiếp được ngay?",
+      "de": "Khách không nghe máy. Ghi thế nào để web xếp đúng loại?",
       "slide_lien_quan": 3,
-      "giai_thich": "Đủ con gì, tình trạng, việc tiếp theo có ngày giờ.",
+      "giai_thich": "Chỉ ghi \"knm\" hoặc \"knm x 2\" thì mới xếp vào loại không nghe máy.",
       "lua_chon": [
-        "Heo thịt 60 con, hết ho, còn 5 con kém ăn, gọi lại thứ Sáu 9h",
-        "Đã gọi, khách ok, vui vẻ, hẹn hôm khác rảnh gọi lại nói chuyện tiếp",
-        "Khách nói chuyện lâu, hứa sẽ mua thêm hàng",
-        "Gọi rồi, khách bảo đang bận việc ở ngoài trại"
+        "knm",
+        "Khách bận, chưa nói chuyện được",
+        "knm, chiều gọi lại",
+        "Không ghi gì"
       ],
       "dap_an": [
         0
@@ -281,51 +532,62 @@
       "cho_duyet": false
     },
     {
+      "kieu": "dung-sai",
+      "de": "Gọi khách nhưng quên ghi chú thì web vẫn tính cuộc đó.",
+      "slide_lien_quan": 3,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Web chỉ đếm theo ghi chú.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Ghi chú nào giúp người sau gọi tiếp được ngay?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Đủ con gì, tình trạng, việc tiếp theo có ngày giờ.",
+      "lua_chon": [
+        "Đã gọi, khách ok, vui vẻ, hẹn hôm khác rảnh gọi lại nói chuyện tiếp",
+        "Khách nói chuyện lâu, hứa sẽ mua thêm hàng",
+        "Heo thịt 60 con, hết ho, còn 5 con kém ăn, gọi lại thứ Sáu 9h",
+        "Gọi rồi, khách bảo đang bận việc ở ngoài trại"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
       "kieu": "ghep-cap",
       "de": "Ghép nội dung với loại ghi chú.",
-      "slide_lien_quan": 1,
+      "slide_lien_quan": 2,
       "cap": [
         [
           "Giao ở trại, gọi trước 15 phút",
-          "Ghi chú để in"
+          "Để in"
         ],
         [
           "Khách hỏi giá, hẹn thứ Năm quyết",
-          "Ghi chú đơn"
+          "Nội bộ"
         ],
         [
           "Gọi chăm sóc, gà hết ho",
           "Trao đổi"
         ]
       ],
-      "giai_thich": "Người giao chỉ đọc được ghi chú để in.",
+      "giai_thich": "Người giao chỉ đọc được mục Để in.",
       "cho_duyet": false
     },
     {
       "kieu": "dung-sai",
       "de": "Gọi hết khách rồi cuối ngày ghi một lượt cho nhanh.",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 5,
       "dap_an": [
         1
       ],
       "giai_thich": "Ghi dồn dễ nhầm khách và bị đánh dấu xem lại.",
       "cho_duyet": false
-    },
-    {
-      "kieu": "tinh-huong",
-      "de": "Sáng gọi khách, chiều gọi lại, mỗi lần ghi một ghi chú. Web tính mấy cuộc?",
-      "slide_lien_quan": 2,
-      "giai_thich": "Hai lần gọi cách xa nhau trong ngày là hai cuộc.",
-      "lua_chon": [
-        "1 cuộc",
-        "2 cuộc",
-        "0 cuộc",
-        "4 cuộc"
-      ],
-      "dap_an": [
-        1
-      ],
-      "cho_duyet": false
     }
-  ]
+  ],
+  "anh_bia": "khach-duoi"
 }

@@ -402,12 +402,12 @@ Từ bản đang chạy `a2593f24`. Không có migration, không đổi biến m
 **Trước**: Ngày 4 không có bài nào, chỉ có dòng chờ tài liệu.
 **Sau**: 10 bài chung (PK01 đến PK10), 3 bài riêng Sale (PS01 đến PS03), 4 bài riêng CSKH (PC01 đến PC04), mỗi bài có bài kiểm tra. Cả web có 72 bài, 448 câu hỏi.
 
-- Màn hình Pancake là **sơ đồ vẽ lại**, bấm vào từng số để xem nút đó làm gì. Dưới hình có ghi rõ không phải ảnh chụp. Có ảnh chụp thật (đã che khách) thì thay tệp `slide/hinh/pancake-*.svg`.
+- Màn hình Pancake lúc đó là sơ đồ vẽ lại. Lần 4 bên dưới đã thay bằng ảnh chụp thật.
 - Bài PK05 có khung **Thử ngay**: sửa ghi chú, thấy ngay web tổng đếm mấy cuộc gọi, theo đúng luật gộp 30 phút.
 - Phần lấy từ tài liệu Pancake thì ghi nguồn. Phần là cách làm của công ty thì ghi "Chờ duyệt", gom ở [DUYET-PANCAKE.md](slide/DUYET-PANCAKE.md).
 - Muốn sửa bài: sửa `slide/kiem/pancake_noi_dung.py`, rồi chạy `python3 slide/kiem/pancake.py`. Không sửa tay các tệp `P*.json`.
 
-Ảnh: [Ngày 4](slide/anh-ban-giao/pancake-2212/1-ngay-4.jpg) · [màn hội thoại](slide/anh-ban-giao/pancake-2212/2-man-hinh.jpg) · [tạo đơn](slide/anh-ban-giao/pancake-2212/3-tao-don.jpg) · [đếm cuộc gọi](slide/anh-ban-giao/pancake-2212/4-dem-cuoc-goi.jpg) · [điện thoại](slide/anh-ban-giao/pancake-2212/5-dien-thoai.jpg)
+Ảnh: [đếm cuộc gọi](slide/anh-ban-giao/pancake-2212/4-dem-cuoc-goi.jpg)
 
 ### Đã kiểm
 
@@ -420,3 +420,28 @@ Từ bản đang chạy `a2593f24`. Không có migration, không đổi biến m
 | `tsc --noEmit`, `vitest run` | 0 lỗi, 30/30 |
 
 XONG SUA 2212 LAN 3
+
+## Sửa 22/12, lần 4: bài Pancake dạy trên màn hình thật
+
+Từ bản đang chạy `d57064e8`. Không có migration, không đổi biến môi trường, không thêm khoá.
+
+**Trước**: 4 sơ đồ vẽ lại, bấm số để đọc.
+**Sau**: 43 ảnh chụp Pancake thật, 199 bước từ đăng nhập trở đi. Mỗi bước khoanh đỏ đúng ô cần bấm, ghi tên nút và nút đó để làm gì, có ảnh phóng to nút. 30 câu kiểm tra là bấm đúng chỗ trên ảnh.
+
+- Tên khách, số điện thoại, tên nhân viên và mã vận đơn trong ảnh đã đổi thành số giả, tiền đã che. Không ảnh nào có giá.
+- Pancake của công ty không có trạng thái "Chờ xác nhận". Bài dạy đúng nút thật: "Xác nhận đơn hàng" → "Đã xác nhận".
+- Ảnh ở `slide/hinh/pancake/`, vị trí từng ô ở `slide/kiem/pancake_man.py`, chữ ở `slide/kiem/pancake_noi_dung.py`. Sửa xong chạy `python3 slide/kiem/pancake.py`. Đổi ảnh bìa thì chạy `slide/kiem/bia_pancake.py` (cần Pillow).
+- Chưa có ảnh màn trả lời tin nhắn khách. Bài PK03 và phần tin nhắn trong PS01 đang dạy bằng chữ.
+
+Ảnh: [đăng nhập](slide/anh-ban-giao/pancake-2212/1-dang-nhap.jpg) · [tạo đơn](slide/anh-ban-giao/pancake-2212/2-tao-don.jpg) · [điện thoại](slide/anh-ban-giao/pancake-2212/3-dien-thoai.jpg) · [Ngày 4](slide/anh-ban-giao/pancake-2212/5-ngay-4.jpg)
+
+### Đã kiểm
+
+| Phép kiểm | Kết quả |
+| --- | --- |
+| `pancake.py --kiem` | 17 bài, 136 câu đạt; ô nào cũng nằm trong ảnh và khớp số đã đo |
+| Đi hết 199 bước, 1.440, 1.366 và 390 px | 0 lỗi: ô khoanh luôn hiện trên màn, ảnh không hỏng, không tràn ngang |
+| 30 câu bấm trên ảnh, 1.440 và 390 px | Chấm đúng, tô đúng ô |
+| `tsc --noEmit`, `vitest run` | 0 lỗi, 42/42 |
+
+XONG SUA 2212 LAN 4

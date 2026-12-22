@@ -1,14 +1,15 @@
 # Bài Pancake Ngày 4: những chỗ cần sếp duyệt
 
-Tên nút và đường đi trong bài lấy từ tài liệu Pancake. Phần dưới đây là **cách làm của công ty**, em soạn đề xuất, chưa ai duyệt.
-Sếp thấy chỗ nào khác thực tế thì ghi: mã bài, tên mục, sửa thành gì. Ví dụ: "PK07, Ai đổi trạng thái nào: CSKH không được huỷ đơn".
+Tên nút và vị trí bấm lấy từ ảnh chụp Pancake của công ty ngày 22/12/2026. Phần dưới đây là **cách làm của công ty**, em soạn đề xuất, chưa ai duyệt.
+Sếp thấy chỗ nào khác thực tế thì ghi: mã bài, tên mục, sửa thành gì. Ví dụ: "PK07, Ai làm bước nào: CSKH được tự hủy đơn".
 
 ## Hỏi sếp trước
 
-1. Sale và CSKH được tự huỷ đơn khi khách đổi ý (lúc Vận đơn chưa xác nhận) không? Bài PK07 đang ghi là được.
+1. Sale và CSKH có được tự hủy đơn đã xác nhận không? Bài PK07 đang ghi là báo Vận đơn hủy.
 2. Khách muốn trả hàng thì ai duyệt? Bài PC04 đang ghi là quản lý.
-3. Đơn đang hoàn thì Sale, CSKH hay Vận đơn gọi khách? Bài PK08 đang ghi là người bán gọi, Vận đơn giao lại.
+3. Đơn đang hoàn thì ai gọi khách? Bài PK08 đang ghi là người bán gọi, Vận đơn giao lại.
 4. Thẻ lý do trên Pancake của công ty có đúng bốn tên này không: Không nghe máy, Hẹn gọi lại, Giá đắt, Chưa tiếp cận?
+5. Sale và CSKH có phải chọn đơn vị vận chuyển khi lên đơn không? Bài PK06 đang ghi là chưa rõ thì để trống.
 
 ## Nội dung cần đọc
 
@@ -21,7 +22,7 @@ Sếp thấy chỗ nào khác thực tế thì ghi: mã bài, tên mục, sửa 
 | 1 | Trong cài đặt, bật hiện hội thoại chưa đọc lên đầu (làm một lần). | Khách mới không bị trôi xuống dưới |
 | 2 | Lọc hội thoại chưa đọc, trả lời từ khách nhắn mới nhất. | Khách đang cầm điện thoại dễ trả lời lại nhất |
 | 3 | Lọc hội thoại đã trả lời mà khách chưa phản hồi từ hôm trước. | Nhắc lại đúng lúc |
-| 4 | Mở lịch hẹn gọi trong ngày. | Không lỡ giờ đã hẹn với khách |
+| 4 | Mở Đơn hàng → Hẹn gọi, xem mục "Hôm nay". | Không lỡ giờ đã hẹn với khách |
 
 **Mẫu trả lời nhanh**
 
@@ -41,24 +42,16 @@ Sếp thấy chỗ nào khác thực tế thì ghi: mã bài, tên mục, sửa 
 
 ### PK04. Hồ sơ khách: tìm trước, tạo sau
 
-**Địa chỉ đủ để giao được**
+**Điền địa chỉ để hàng tới nơi**
 
-| Cần có | Ví dụ hỏi khách |
-| --- | --- |
-| Tỉnh, xã hoặc phường | "Nhà mình xã nào, tỉnh nào ạ? Theo tên xã mới sau sáp nhập nhé anh." |
-| Thôn, xóm, số nhà | "Thôn mấy, gần chỗ nào dễ tìm ạ?" |
-| Số điện thoại người nhận | "Số này nhận hàng luôn hay có số khác ạ?" |
-| Giờ nhận được hàng | "Ban ngày anh ở nhà hay ở trại ạ?" |
 
-- Từ 1/7/2025 không còn cấp huyện và nhiều xã đã nhập lại. Khách đọc tên cũ thì chọn xã mới trong Pancake, ghi thêm tên cũ vào ghi chú giao hàng.
+**Nhìn trước khách có hay hoàn hàng không**
 
-**Dấu hiệu cần để ý trên hồ sơ**
 
 | Thấy | Nghĩa là | Làm gì |
 | --- | --- | --- |
-| Thẻ "hay hoàn" | Khách từng nhiều lần không nhận hàng | Gọi xác nhận kỹ, hỏi lại giờ nhận trước khi gửi |
-| Số lần bị báo xấu, số trang đã chặn | Trang khác từng gặp vấn đề với người này | Lên đơn vẫn được, nhưng phải gọi điện xác nhận |
-| Thẻ "tiềm năng" | Khách đáng gọi lại | Ưu tiên gọi trước |
+| Phần đỏ dài | Khách từng nhiều lần không nhận hàng | Hỏi kỹ địa chỉ, giờ nhận trước khi gửi |
+| Đã có đơn chưa giao xong | Khách vừa mua | Hỏi khách trước, tránh lên trùng |
 | "Phân công cho" là người khác | Khách đang do đồng nghiệp chăm | Báo đồng nghiệp, không tự lên đơn đè |
 
 ### PK05. Ghi chú sau mỗi cuộc gọi
@@ -85,31 +78,35 @@ Sếp thấy chỗ nào khác thực tế thì ghi: mã bài, tên mục, sửa 
 - 1. Đúng khách, đúng số điện thoại.
 - 2. Đúng sản phẩm, đúng số lượng, có hàng.
 - 3. Combo và quà đúng bảng chương trình Ngày 3, không tự cho thêm.
-- 4. Tổng tiền khớp với số đã đọc cho khách.
+- 4. Tiền cần thu khớp với số đã đọc cho khách.
 - 5. Khách đã chuyển khoản thì ghi đúng số tiền đã nhận.
-- 6. Lời dặn giao hàng nằm ở ghi chú để in.
+- 6. Lời dặn giao hàng nằm ở mục "Để in".
 
 ### PK07. Trạng thái đơn: đọc hiểu và đổi đúng
 
-**Ai đổi trạng thái nào**
+**Ai làm bước nào**
 
-| Bộ phận | Được đổi | Không đổi |
+| Bước | Ai làm | Bạn cần biết |
 | --- | --- | --- |
-| Sale, CSKH | Mới → Chờ xác nhận. Huỷ đơn khi khách đổi ý lúc chưa xác nhận | Mọi trạng thái từ "Đã xác nhận" trở đi |
-| Vận đơn | Chờ xác nhận → Đã xác nhận, và các bước giao hàng | Không tự lên đơn thay Sale |
+| Mới → Đã xác nhận | Sale, CSKH | Việc của bạn. Làm ngay khi khách đồng ý |
+| Đã xác nhận → Đang đóng hàng → Chờ chuyển hàng | Vận đơn và kho | Không tự đổi. Cần sửa đơn thì báo Vận đơn |
+| Đã gửi hàng, Đã nhận, Đang hoàn | Đơn vị vận chuyển báo về, Pancake tự đổi | Không bấm tay. Theo dõi để gọi khách kịp lúc |
+| Hủy đơn đã xác nhận | Vận đơn | Khách đổi ý thì báo Vận đơn kèm lý do |
 
 ### PK08. Theo dõi giao hàng, hoàn và đổi trả
 
 **Khách hỏi "hàng tới đâu rồi"**
 
+
 | Đơn đang ở | Nói với khách |
 | --- | --- |
-| Chờ xác nhận | "Bên em sẽ gọi xác nhận rồi gửi hàng ngay, anh để ý điện thoại giúp em." |
-| Đã xác nhận, Chờ chuyển hàng | "Hàng của anh đóng xong, đang chờ xe tới lấy." |
-| Đã gửi hàng | "Hàng đang trên đường. Em gửi anh mã vận đơn để theo dõi." |
+| Đã xác nhận | "Đơn của anh em đã nhận, kho đang chuẩn bị hàng." |
+| Đang đóng hàng, Chờ chuyển hàng | "Hàng của anh đang đóng, chờ xe tới lấy." |
+| Đã gửi hàng | "Hàng đang trên đường. Em gửi anh mã vận đơn, anh để ý điện thoại giúp em." |
 | Đã nhận | "Đơn báo đã giao. Anh kiểm giúp em ai trong nhà nhận chưa ạ?" |
 
 **Đơn đang hoàn: gọi ngay**
+
 
 | Bước | Làm gì |
 | --- | --- |
@@ -122,13 +119,6 @@ Sếp thấy chỗ nào khác thực tế thì ghi: mã bài, tên mục, sửa 
 
 **Tự kiểm 3 phút trước khi về**
 
-| # | Kiểm | Ở đâu |
-| --- | --- | --- |
-| 1 | Đơn khách đã đồng ý còn nằm ở "Mới" không? | Danh sách đơn, lọc trạng thái Mới |
-| 2 | Khách nào hôm nay gọi mà chưa ghi chú? | Hồ sơ khách, mục Trao đổi |
-| 3 | Khách từ chối đã gắn thẻ lý do chưa? | Cột Thẻ ở danh sách đơn |
-| 4 | Khách hẹn gọi lại đã đặt giờ hẹn chưa? | Đơn hàng → Hẹn gọi |
-| 5 | Còn hội thoại chưa đọc không? | Bộ lọc hội thoại |
 
 ### PK10. Giữ kín thông tin khách
 
@@ -158,50 +148,57 @@ Sếp thấy chỗ nào khác thực tế thì ghi: mã bài, tên mục, sửa 
 | 3 | Tới giờ hẹn gọi lại | Đã hứa thì phải đúng giờ |
 | 4 | Được chia hôm qua mà chưa gọi được | Gọi vào giờ khác hôm qua |
 
-**Trước khi bấm gọi**
+**Trước khi bấm gọi, xem nhanh bốn chỗ**
 
-| Xem | Để |
-| --- | --- |
-| Bài quảng cáo khách bấm vào | Biết khách quan tâm bệnh gì, con gì |
-| Khách đã nhắn những gì | Khỏi hỏi lại điều khách đã nói |
-| Đơn cũ và ghi chú cũ | Biết là khách mới hay khách của đồng nghiệp |
 
 ### PS02. Sale: từ tin nhắn đến đơn chốt
 
 **Sáu bước, bấm gì ở mỗi bước**
 
-| Bước | Nói gì | Bấm gì trên Pancake |
+| Bước | Nói gì | Làm gì trên Pancake |
 | --- | --- | --- |
-| 1. Trả lời | Hỏi con gì, bao nhiêu con, bị mấy ngày | Ô trả lời, mẫu trả lời nhanh |
-| 2. Xin số | "Anh cho em số, em gọi tư vấn kỹ hơn" | Ghi số vào hồ sơ khách |
-| 3. Gọi | Đủ sáu câu hỏi của bài N4 | Ghi ở Trao đổi ngay sau khi gọi |
+| 1. Trả lời | Hỏi con gì, bao nhiêu con, bị mấy ngày | Nhắn lại trong cuộc trò chuyện |
+| 2. Xin số | "Anh cho em số, em gọi tư vấn kỹ hơn" | Gõ số vào ô "Số điện thoại" của khách |
+| 3. Gọi | Đủ sáu câu hỏi của bài N4 | Ghi ở khung "Trao đổi" ngay sau khi gọi |
 
-| Bước | Nói gì | Bấm gì trên Pancake |
+| Bước | Nói gì | Làm gì trên Pancake |
 | --- | --- | --- |
-| 4. Tư vấn | Sản phẩm theo bài bệnh, chương trình theo Ngày 3 | Gửi ảnh sản phẩm |
-| 5. Lên đơn | Đọc lại sản phẩm, tổng tiền, địa chỉ cho khách nghe | Tạo đơn ngay trong hội thoại |
-| 6. Chốt | "Bên em sẽ gọi xác nhận, anh nghe máy giúp em" | Lưu ở trạng thái Chờ xác nhận |
+| 4. Tư vấn | Sản phẩm theo bài bệnh, chương trình theo Ngày 3 | Gửi ảnh sản phẩm cho khách |
+| 5. Lên đơn | Đọc lại sản phẩm, tổng tiền, địa chỉ cho khách nghe | Mở đơn "Mới" của khách, điền tiếp |
+| 6. Chốt | "Anh để ý điện thoại, có người gọi giao hàng nhé" | Rê chuột vào Lưu, bấm "Xác nhận đơn hàng" |
 
-**Lên đơn khi còn đang nói chuyện**
+**Vừa nói chuyện vừa lên đơn**
 
-- Mở sẵn màn tạo đơn khi khách bắt đầu hỏi giá. Vừa nghe vừa điền.
+- Mở sẵn đơn của khách khi khách bắt đầu hỏi giá. Vừa nghe vừa điền.
 - Đọc lại từng dòng: tên hàng, số lượng, tổng tiền, địa chỉ, giờ nhận.
-- Khách gật mới chuyển Chờ xác nhận. Khách còn nghĩ thì lưu ở "Mới" và hẹn giờ gọi lại.
+- Khách gật mới bấm "Xác nhận đơn hàng". Khách còn nghĩ thì để "Mới" và hẹn giờ gọi lại.
 
 **Sau khi chốt**
 
 | Việc | Vì sao |
 | --- | --- |
-| Dặn khách nghe máy số lạ | Vận đơn gọi không được thì đơn bị huỷ |
+| Dặn khách nghe máy số lạ | Người giao hàng gọi không được thì đơn bị hoàn |
 | Ghi chú: khách mua cho con gì, đang bị gì | CSKH đọc là gọi chăm sóc được ngay |
-| Không tự gọi lại đổi đơn khi Vận đơn đã xác nhận | Cần sửa thì báo Vận đơn |
+| Cần sửa đơn đã xác nhận thì báo Vận đơn | Kho có thể đang đóng gói theo đơn cũ |
 
 ### PS03. Sale: khách chưa chốt, thẻ lý do và hẹn gọi
+
+**Khách nói gì thì gắn thẻ nào**
+
+| Khách nói | Thẻ | Việc tiếp theo |
+| --- | --- | --- |
+| Không nghe máy, thuê bao | Không nghe máy | Gọi lại vào giờ khác trong ngày |
+| "Bận lắm, chiều gọi lại" | Hẹn gọi lại | Đặt giờ hẹn trên Pancake |
+| "Đắt quá" | Giá đắt | Tính lại chi phí theo mỗi con, mỗi ngày |
+| Chưa gọi được lần nào | Chưa tiếp cận | Ưu tiên gọi trước |
+
+- Web tổng đọc thẻ để biết khách không mua vì sao. Nhiều "Giá đắt" thì xem lại cách nói giá, nhiều "Không nghe máy" thì xem lại giờ gọi.
+- Không gắn thẻ thì tỉ lệ chốt thấp mà không ai biết vì sao.
 
 **Khách đã mua: bàn giao cho CSKH**
 
 - Ghi chú đủ: con gì, bao nhiêu con, bệnh gì, đã dặn dùng thế nào.
-- Khách đã nhận hàng thì CSKH gọi chăm sóc. Khách nhắn lại hội thoại cũ thì báo người đang chăm.
+- Khách đã nhận hàng thì CSKH gọi chăm sóc. Khách nhắn lại cuộc trò chuyện cũ thì báo người đang chăm.
 
 ### PC01. CSKH: tìm khách cần chăm sóc hôm nay
 
@@ -213,6 +210,7 @@ Sếp thấy chỗ nào khác thực tế thì ghi: mã bài, tên mục, sửa 
 | 2. Dùng được 3 đến 5 ngày | Ngày nhận hàng | Hỏi hiệu quả, chỉnh cách dùng |
 | 3. Sắp hết sản phẩm | Ngày nhận + số ngày dùng | Nhắc mua tiếp trước khi hết |
 | 4. Định kỳ 7 đến 10 ngày | Ghi chú gần nhất | Hỏi thăm đàn, phát hiện bệnh sớm |
+
 
 **Tính ngày khách hết hàng**
 
@@ -230,6 +228,7 @@ Sếp thấy chỗ nào khác thực tế thì ghi: mã bài, tên mục, sửa 
 
 **Gọi và ghi song song**
 
+
 | Hỏi khách | Ghi vào Trao đổi |
 | --- | --- |
 | "Đàn mình dạo này thế nào ạ?" | Con gì, bao nhiêu con, tình trạng |
@@ -245,8 +244,8 @@ Sếp thấy chỗ nào khác thực tế thì ghi: mã bài, tên mục, sửa 
 | --- | --- | --- |
 | Địa chỉ cũ, khách đã chuyển trại | Hàng giao nhầm, đơn hoàn | Luôn đọc lại địa chỉ |
 | Áp chương trình của khách mới | Sai giá, phải sửa đơn | Dùng bảng chương trình CSKH ở Ngày 3 |
-| Người phụ trách vẫn là Sale cũ | Doanh số không về mình | Kiểm ô nhân viên trước khi lưu |
-| Khách còn đơn chưa giao | Trùng đơn | Xem lịch sử mua hàng trước |
+| "NV xử lý" không phải tên mình | Doanh số không về mình | Kiểm ô này trước khi lưu |
+| Khách còn đơn chưa giao | Trùng đơn | Xem danh sách đơn của khách trước |
 
 **Gợi ý mua thêm đúng lúc**
 

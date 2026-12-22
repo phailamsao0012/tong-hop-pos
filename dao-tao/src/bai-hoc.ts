@@ -21,10 +21,10 @@ function taoCau(q: CauBaiHoc, id: number) {
   const thuTu = choices && tron(choices.map((_, index) => index));
   const lua_chon = thuTu?.map(i => choices![i]);
   const cap = q.cap && tron(q.cap);
-  const { kieu, de, slide_lien_quan, cho_duyet, on_tap, nhieu, con, truong, ngu_canh } = q;
+  const { kieu, de, slide_lien_quan, cho_duyet, on_tap, nhieu, con, man, truong, ngu_canh } = q;
   return {
     hien: {
-      id, kieu, de, slide_lien_quan, cho_duyet, on_tap, nhieu, con, truong, ngu_canh, lua_chon,
+      id, kieu, de, slide_lien_quan, cho_duyet, on_tap, nhieu, con, man, truong, ngu_canh, lua_chon,
       ve_trai: cap?.map(([trai]) => trai),
       ve_phai: cap && tron([...new Set(cap.map(([, phai]) => phai))]),
     },
@@ -191,7 +191,7 @@ apiBai.post('/api/bai/lan/:id/chon', canDangNhap, async c => {
     if (!q) return c.json({ error: 'Câu hỏi không nằm trong đề.' }, 400);
     const feedback = (dung: boolean) => ({
       dung, giai_thich: q.giai_thich, slide_lien_quan: q.hien.slide_lien_quan,
-      ...(q.hien.lua_chon && !q.hien.on_tap ? { dap_an: q.dung } : {}),
+      ...((q.hien.lua_chon || q.hien.man) && !q.hien.on_tap ? { dap_an: q.dung } : {}),
       ...(!dung && q.hien.ve_trai ? { cap_dung: q.hien.ve_trai.map((trai, j) => [trai, q.dung?.[j]]) } : {}),
     });
     if (q.ketQua !== null) return c.json({

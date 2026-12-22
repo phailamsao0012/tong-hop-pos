@@ -76,7 +76,7 @@ const CHUONG: Record<number, [string, string[]][]> = {
 const SP_CO_ANH = new Set(['01', '03', '04', '05', '06', '07', '08', '10', '11', '12', '13', '14', '15', '17', '18', '19']);
 
 export function hinhBai(ma: string): Pick<MucHoc, 'anh' | 'bieuTuong'> {
-  if (/^(?:[NLKG]|KB|SM|CG)\d/.test(ma)) return { anh: `/hoc/hinh/bia/${ma}.webp`, bieuTuong: 'sach' };
+  if (/^(?:[NLKG]|KB|SM|CG|P[KSC])\d/.test(ma)) return { anh: `/hoc/hinh/bia/${ma}.webp`, bieuTuong: 'sach' };
   if (ma.startsWith('SP')) {
     const so = ma.slice(2);
     return { bieuTuong: 'hop', ...(SP_CO_ANH.has(so) ? { anh: `/hoc/hinh/sp/sp${so}.webp` } : {}) };

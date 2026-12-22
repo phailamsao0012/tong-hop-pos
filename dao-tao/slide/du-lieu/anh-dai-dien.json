@@ -354,87 +354,87 @@
     "nhom": "goi-dien"
   },
   "PK01": {
-    "tep": "./hinh/pancake-hoi-thoai.svg",
+    "tep": "./hinh/pancake/cua-hang.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PK02": {
-    "tep": "./hinh/pancake-hoi-thoai.svg",
+    "tep": "./hinh/pancake/ds-don.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PK03": {
-    "tep": "./hinh/pancake-hoi-thoai.svg",
+    "tep": "./hinh/pancake/web-chat.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PK04": {
-    "tep": "./hinh/pancake-khach.svg",
+    "tep": "./hinh/pancake/ds-khach.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PK05": {
-    "tep": "./hinh/pancake-khach.svg",
+    "tep": "./hinh/pancake/khach-duoi.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PK06": {
-    "tep": "./hinh/pancake-tao-don.svg",
+    "tep": "./hinh/pancake/tao-don-trong.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PK07": {
-    "tep": "./hinh/pancake-trang-thai.svg",
+    "tep": "./hinh/pancake/ds-trang-thai.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PK08": {
-    "tep": "./hinh/pancake-trang-thai.svg",
+    "tep": "./hinh/pancake/don-chi-tiet.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PK09": {
-    "tep": "./hinh/pancake-trang-thai.svg",
+    "tep": "./hinh/pancake/ds-moi.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PK10": {
-    "tep": "./hinh/pancake-khach.svg",
+    "tep": "./hinh/pancake/ds-khach-loc.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PS01": {
-    "tep": "./hinh/pancake-hoi-thoai.svg",
+    "tep": "./hinh/pancake/ds-loc.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PS02": {
-    "tep": "./hinh/pancake-tao-don.svg",
+    "tep": "./hinh/pancake/don-luu.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PS03": {
-    "tep": "./hinh/pancake-tao-don.svg",
+    "tep": "./hinh/pancake/hen-goi.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PC01": {
-    "tep": "./hinh/pancake-khach.svg",
+    "tep": "./hinh/pancake/ds-khach.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PC02": {
-    "tep": "./hinh/pancake-khach.svg",
+    "tep": "./hinh/pancake/khach-tren.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PC03": {
-    "tep": "./hinh/pancake-tao-don.svg",
+    "tep": "./hinh/pancake/khach-tao-don.webp",
     "loai": "hinh",
     "nhom": "pancake"
   },
   "PC04": {
-    "tep": "./hinh/pancake-trang-thai.svg",
+    "tep": "./hinh/pancake/tra-hang.webp",
     "loai": "hinh",
     "nhom": "pancake"
   }

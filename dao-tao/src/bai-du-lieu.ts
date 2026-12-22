@@ -96,6 +96,8 @@ export interface CauBaiHoc {
   giai_thich?: string;
   nhieu?: boolean;
   con?: string;
+  /** Ảnh chụp màn hình và các ô được bấm của câu "bấm đúng chỗ". */
+  man?: Record<string, unknown>;
   truong?: string[];
   ngu_canh?: string;
   /** Lời câu hỏi khi đứng ngoài bài (ôn nhanh, bài thi). */

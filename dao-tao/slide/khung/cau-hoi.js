@@ -1,4 +1,5 @@
 import { hinhCon } from './benh.js';
+import { bamMan } from './man-that.js';
 import { boMa, goiMayChu, kho, node, haiCot } from './ui.js';
 
 function tron(list) {
@@ -67,12 +68,13 @@ function ghepCap(cau) {
 
 function bamHinh(cau) {
   const selected = new Set();
-  const { hinh, danhSach } = hinhCon(cau.con, (ma, label, chosen) => {
+  const khiBam = (ma, label, chosen) => {
     if (chosen) selected.add(ma);
     else selected.delete(ma);
-  }, true);
+  };
+  const con = cau.man ? null : hinhCon(cau.con, khiBam, true);
   return {
-    view: haiCot(hinh, danhSach),
+    view: con ? haiCot(con.hinh, con.danhSach) : bamMan(cau.man, khiBam),
     answer: () => selected.size ? [...selected] : null,
   };
 }
@@ -255,6 +257,10 @@ export function taoKiemTra(bai, denSlide, { ngay, sau } = {}) {
           const o1 = o.querySelector('input');
           if (dapAn?.includes(o1.value)) o.classList.add('la-dung');
           else if (o1.checked && !grade.dung) o.classList.add('la-sai');
+        });
+        if (dapAn) input.view.querySelectorAll('.cm-chon').forEach(o => {
+          if (dapAn.includes(o.dataset.vung)) o.classList.add('la-dung');
+          else if (o.getAttribute('aria-pressed') === 'true') o.classList.add('la-sai');
         });
         input.view.querySelectorAll('[draggable]').forEach(token => { token.draggable = false; });
         render();

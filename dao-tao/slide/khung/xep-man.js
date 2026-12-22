@@ -44,7 +44,7 @@ function theoDoDay(bai, so) {
   let tong = bai.loai === 'goi-dien' ? 450 : 0; // ảnh bìa bài gọi điện chiếm sẵn nửa màn đầu
   for (const i of so) {
     const slide = bai.slide[i];
-    const rieng = /^(man-hinh|luyen-goi|hoi-thoai)$/.test(slide.khoi?.[0]?.kieu ?? slide.kieu);
+    const rieng = /^(chup-man|luyen-goi|hoi-thoai)$/.test(slide.khoi?.[0]?.kieu ?? slide.kieu);
     if (!dang || rieng || dang.rieng || tong + nang(slide) > (slide.kieu === 'den-do' ? 1800 : 1500) || dang.muc.length === 4) {
       if (dang) tong = 0;
       dang = { ten: tenGon(slide.tieu_de), muc: [], rieng };

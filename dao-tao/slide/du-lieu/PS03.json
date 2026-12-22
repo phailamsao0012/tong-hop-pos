@@ -3,12 +3,114 @@
   "ten": "Sale: khách chưa chốt, thẻ lý do và hẹn gọi",
   "loai": "pancake",
   "nhom_mau": "pancake",
-  "phut": 7,
+  "phut": 9,
   "nguon_bai": "slide/kiem/pancake_noi_dung.py",
   "slide": [
     {
       "kieu": "cac-phan",
       "tieu_de": "Gắn thẻ lý do",
+      "khoi": [
+        {
+          "kieu": "chup-man",
+          "tieu_de": "Gắn thẻ lý do",
+          "buoc": [
+            {
+              "anh": "ds-moi",
+              "man": "Danh sách đơn hàng, đang xem \"Mới\"",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1196,
+                316,
+                26,
+                24
+              ],
+              "nut": "Mở đơn của khách",
+              "lam": "Bấm biểu tượng ghi chú trên dòng của khách."
+            },
+            {
+              "anh": "don-moi",
+              "man": "Chi tiết một đơn \"Mới\"",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                923,
+                344,
+                85,
+                28
+              ],
+              "nut": "Bấm \"Thêm thẻ\"",
+              "lam": "Nằm trong khung Thông tin, dưới ô Marketer."
+            },
+            {
+              "anh": "tao-don-the",
+              "man": "Màn Tạo đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1030,
+                49,
+                242,
+                34
+              ],
+              "nut": "Gõ tên thẻ cần tìm",
+              "lam": "Gõ vài chữ, ví dụ \"giá\", danh sách ngắn lại."
+            },
+            {
+              "anh": "tao-don-the",
+              "man": "Màn Tạo đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1014,
+                97,
+                320,
+                306
+              ],
+              "nut": "Bấm đúng thẻ",
+              "lam": "Thẻ hiện ngay trên đơn. Nhớ bấm Lưu.",
+              "de_y": "Không thấy thẻ cần gắn thì xem lại trạng thái đơn. Có thẻ chỉ gắn được ở vài trạng thái."
+            },
+            {
+              "anh": "ds-cap-nhat-nhanh",
+              "man": "Danh sách đơn hàng, đã tích chọn đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                460,
+                306,
+                216,
+                32
+              ],
+              "nut": "Nhiều đơn một lúc: \"Cập nhật nhanh\" → \"Thẻ đơn hàng\"",
+              "lam": "Tích các đơn trước, rồi gắn một thẻ cho cả loạt."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách nói gì thì gắn thẻ nào",
       "khoi": [
         {
           "kieu": "bang-noi-dung",
@@ -40,101 +142,325 @@
               "Ưu tiên gọi trước"
             ]
           ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 1
-        },
-        {
-          "kieu": "noi-dung",
-          "tieu_de": "Cách gắn",
-          "dong": [
-            "Ở danh sách đơn, rê chuột vào cột \"Thẻ\", chọn nhóm rồi chọn thẻ. Gắn được ngay lúc tạo đơn.",
-            "Thẻ cùng một nhóm thường chỉ gắn được một. Gắn thẻ thứ hai thì thẻ đầu tự gỡ.",
-            "Có thẻ chỉ gắn được ở vài trạng thái đơn. Không thấy thẻ thì xem lại trạng thái."
-          ],
-          "cho_duyet": false,
+          "cho_duyet": true,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
           "goc": 2
-        }
-      ],
-      "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
-        "[Cách web tổng đang đếm]"
-      ],
-      "cho_duyet": false
-    },
-    {
-      "kieu": "cac-phan",
-      "tieu_de": "Đặt hẹn gọi",
-      "khoi": [
-        {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Các bước",
-          "cot": [
-            "Bước",
-            "Làm gì"
-          ],
-          "dong": [
-            [
-              "1",
-              "Đơn hàng → bấm vào đơn → Thông tin đơn hàng."
-            ],
-            [
-              "2",
-              "Bấm biểu tượng thông báo → \"thêm mới\" → \"Hẹn gọi hoặc nhắc nhở\"."
-            ],
-            [
-              "3",
-              "Đặt thời gian, chọn nhân viên xử lý, ghi chú, bấm \"Lưu\"."
-            ],
-            [
-              "4",
-              "Tới giờ Pancake nhắc. Gọi xong thì đổi trạng thái của lịch hẹn."
-            ]
-          ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 3
         },
         {
           "kieu": "noi-dung",
-          "tieu_de": "Xem lịch hẹn",
+          "tieu_de": "Vì sao phải gắn",
           "dong": [
-            "Đơn hàng → Hẹn gọi → Đơn hẹn gọi. Sửa giờ, sửa ghi chú, đổi người ở đây."
+            "Web tổng đọc thẻ để biết khách không mua vì sao. Nhiều \"Giá đắt\" thì xem lại cách nói giá, nhiều \"Không nghe máy\" thì xem lại giờ gọi.",
+            "Không gắn thẻ thì tỉ lệ chốt thấp mà không ai biết vì sao."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Cách web tổng đang đếm]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Đặt hẹn gọi lại",
+      "khoi": [
+        {
+          "kieu": "chup-man",
+          "tieu_de": "Hẹn một khách",
+          "buoc": [
+            {
+              "anh": "hen-goi",
+              "man": "Trang Hẹn gọi",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                4,
+                461,
+                189,
+                39
+              ],
+              "nut": "Vào Đơn hàng → \"Hẹn gọi\"",
+              "lam": "Nơi đặt và xem mọi lịch gọi lại."
+            },
+            {
+              "anh": "hen-goi",
+              "man": "Trang Hẹn gọi",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1310,
+                69,
+                113,
+                34
+              ],
+              "nut": "Bấm \"Tạo hẹn gọi\"",
+              "lam": "Mở bảng đặt lịch."
+            },
+            {
+              "anh": "hen-goi-tao",
+              "man": "Hộp tạo hẹn gọi",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                418,
+                198,
+                604,
+                34
+              ],
+              "nut": "Chọn \"Thời điểm\"",
+              "lam": "Ngày và giờ đã hứa với khách."
+            },
+            {
+              "anh": "hen-goi-tao",
+              "man": "Hộp tạo hẹn gọi",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                418,
+                281,
+                604,
+                34
+              ],
+              "nut": "Gõ \"Số điện thoại\"",
+              "lam": "Số của khách cần gọi lại."
+            },
+            {
+              "anh": "hen-goi-tao",
+              "man": "Hộp tạo hẹn gọi",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                418,
+                364,
+                604,
+                36
+              ],
+              "nut": "Ghi \"Thông tin cần thông báo\"",
+              "lam": "Gọi để làm gì. Ví dụ: hỏi lại giá gói lớn, đàn 60 heo thịt."
+            },
+            {
+              "anh": "hen-goi-tao",
+              "man": "Hộp tạo hẹn gọi",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                418,
+                449,
+                604,
+                33
+              ],
+              "nut": "Chọn \"Nhân viên xử lý\"",
+              "lam": "Chọn tên mình. Để trống là không ai gọi."
+            },
+            {
+              "anh": "hen-goi-tao",
+              "man": "Hộp tạo hẹn gọi",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                962,
+                509,
+                60,
+                34
+              ],
+              "nut": "Bấm \"Lưu\"",
+              "lam": "Lịch hẹn vào danh sách, ở mục \"Chưa xử lý\"."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
           "goc": 4
-        }
-      ],
-      "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
-      ],
-      "cho_duyet": false
-    },
-    {
-      "kieu": "cac-phan",
-      "tieu_de": "Vì sao phải gắn thẻ",
-      "khoi": [
+        },
         {
-          "kieu": "noi-dung",
-          "tieu_de": "Vì sao phải gắn thẻ",
-          "dong": [
-            "Web tổng đọc thẻ để biết khách không mua vì sao. Nhiều \"Giá đắt\" thì xem lại cách nói giá, nhiều \"Không nghe máy\" thì xem lại giờ gọi.",
-            "Không gắn thẻ thì tỉ lệ chốt thấp mà không ai biết vì sao."
+          "kieu": "chup-man",
+          "tieu_de": "Hẹn nhiều khách một lúc",
+          "buoc": [
+            {
+              "anh": "ds-ba-cham",
+              "man": "Danh sách đơn hàng, đã tích chọn đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                243,
+                278,
+                23,
+                23
+              ],
+              "nut": "Tích các đơn cần hẹn",
+              "lam": "Ở danh sách đơn hàng."
+            },
+            {
+              "anh": "ds-ba-cham",
+              "man": "Danh sách đơn hàng, đã tích chọn đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                488,
+                230,
+                33,
+                32
+              ],
+              "nut": "Bấm nút ba chấm",
+              "lam": "Mở thêm các việc làm được cho cả loạt.",
+              "de_y": "Trong danh sách này đừng bấm \"Gộp đơn trùng SĐT\" khi chưa hỏi quản lý."
+            },
+            {
+              "anh": "ds-ba-cham",
+              "man": "Danh sách đơn hàng, đã tích chọn đơn",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                290,
+                475,
+                226,
+                32
+              ],
+              "nut": "Bấm \"Hẹn gọi hàng loạt\"",
+              "lam": "Mở bảng đặt lịch cho các đơn đã tích."
+            },
+            {
+              "anh": "hen-goi-loat",
+              "man": "Hộp Hẹn gọi hàng loạt",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                491,
+                215,
+                458,
+                34
+              ],
+              "nut": "Chọn thời điểm",
+              "lam": "Cả loạt cùng một giờ hẹn."
+            },
+            {
+              "anh": "hen-goi-loat",
+              "man": "Hộp Hẹn gọi hàng loạt",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                491,
+                383,
+                458,
+                34
+              ],
+              "nut": "Chọn nhân viên xử lý",
+              "lam": "Chọn tên mình."
+            },
+            {
+              "anh": "hen-goi-loat",
+              "man": "Hộp Hẹn gọi hàng loạt",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                890,
+                530,
+                59,
+                34
+              ],
+              "nut": "Bấm \"Lưu\"",
+              "lam": "Đặt xong cho mọi đơn đã tích."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
           "goc": 5
+        },
+        {
+          "kieu": "chup-man",
+          "tieu_de": "Xem hôm nay phải gọi ai",
+          "buoc": [
+            {
+              "anh": "hen-goi",
+              "man": "Trang Hẹn gọi",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                216,
+                70,
+                86,
+                32
+              ],
+              "nut": "Bấm \"Hôm nay\"",
+              "lam": "Danh sách khách đã hẹn gọi trong hôm nay."
+            },
+            {
+              "anh": "hen-goi",
+              "man": "Trang Hẹn gọi",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                372,
+                70,
+                81,
+                32
+              ],
+              "nut": "Bấm \"Quá hẹn\"",
+              "lam": "Khách đã hứa mà chưa gọi. Gọi trước."
+            },
+            {
+              "anh": "hen-goi",
+              "man": "Trang Hẹn gọi",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                227,
+                177,
+                686,
+                36
+              ],
+              "nut": "Xem theo kết quả gọi",
+              "lam": "Chưa xử lý, Đang xử lý, Thành công, Thất bại. Gọi xong khách nào thì đổi ở cột \"Trạng thái\" của dòng đó."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
         }
       ],
       "nguon": [
-        "[Cách web tổng đang đếm]"
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
       ],
       "cho_duyet": false
     },
@@ -147,12 +473,12 @@
           "tieu_de": "Khách đã mua: bàn giao cho CSKH",
           "dong": [
             "Ghi chú đủ: con gì, bao nhiêu con, bệnh gì, đã dặn dùng thế nào.",
-            "Khách đã nhận hàng thì CSKH gọi chăm sóc. Khách nhắn lại hội thoại cũ thì báo người đang chăm."
+            "Khách đã nhận hàng thì CSKH gọi chăm sóc. Khách nhắn lại cuộc trò chuyện cũ thì báo người đang chăm."
           ],
           "cho_duyet": true,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 6
+          "goc": 7
         }
       ],
       "nguon": [
@@ -167,58 +493,172 @@
         {
           "kieu": "kiem-tra",
           "tieu_de": "Câu hỏi tương tác",
-          "goc": 7
+          "goc": 8
         }
       ]
     }
   ],
   "cau_hoi": [
     {
+      "kieu": "bam-hinh",
+      "de": "Bấm vào chỗ gắn thẻ cho đơn này.",
+      "slide_lien_quan": 1,
+      "man": {
+        "anh": "don-moi",
+        "ten": "Chi tiết một đơn \"Mới\"",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "nv_cham_soc",
+            "ten": "Nhân viên chăm sóc",
+            "o": [
+              1137,
+              255,
+              191,
+              33
+            ]
+          },
+          {
+            "ma": "marketer",
+            "ten": "Marketer",
+            "o": [
+              1137,
+              301,
+              191,
+              34
+            ]
+          },
+          {
+            "ma": "the",
+            "ten": "Thêm thẻ",
+            "o": [
+              923,
+              344,
+              85,
+              28
+            ]
+          },
+          {
+            "ma": "trao_doi",
+            "ten": "Trao đổi",
+            "o": [
+              780,
+              649,
+              91,
+              32
+            ]
+          },
+          {
+            "ma": "trang_thai",
+            "ten": "Trạng thái: Mới",
+            "o": [
+              858,
+              717,
+              138,
+              47
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "the"
+      ],
+      "giai_thich": "Bấm \"Thêm thẻ\" trong khung Thông tin.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Đầu ca, bấm vào chỗ xem khách đã hứa gọi mà chưa gọi.",
+      "slide_lien_quan": 3,
+      "man": {
+        "anh": "hen-goi",
+        "ten": "Trang Hẹn gọi",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "muc",
+            "ten": "Hẹn gọi",
+            "o": [
+              4,
+              461,
+              189,
+              39
+            ]
+          },
+          {
+            "ma": "tabs",
+            "ten": "Hàng trạng thái",
+            "o": [
+              227,
+              177,
+              686,
+              36
+            ]
+          },
+          {
+            "ma": "qua_han",
+            "ten": "Quá hẹn",
+            "o": [
+              372,
+              70,
+              81,
+              32
+            ]
+          },
+          {
+            "ma": "tao",
+            "ten": "Tạo hẹn gọi",
+            "o": [
+              1310,
+              69,
+              113,
+              34
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "qua_han"
+      ],
+      "giai_thich": "Khách ở \"Quá hẹn\" gọi trước, rồi tới \"Hôm nay\".",
+      "cho_duyet": false
+    },
+    {
       "kieu": "tinh-huong",
       "de": "Khách bảo \"chiều anh rảnh, gọi lại nhé\". Làm gì trên Pancake?",
-      "slide_lien_quan": 1,
-      "giai_thich": "Đặt giờ hẹn thì Pancake tự nhắc.",
+      "slide_lien_quan": 2,
+      "giai_thich": "Đặt giờ hẹn thì khách nằm sẵn trong danh sách \"Hôm nay\".",
       "lua_chon": [
-        "Ghi vào sổ tay để chiều nhớ gọi lại",
-        "Chuyển đơn sang Chờ xác nhận",
         "Gắn thẻ Hẹn gọi lại và đặt giờ hẹn",
+        "Ghi vào sổ tay để chiều nhớ gọi lại",
+        "Chuyển đơn sang Đã xác nhận",
         "Gắn thẻ Giá đắt"
       ],
       "dap_an": [
-        2
+        0
       ],
       "cho_duyet": false
     },
     {
       "kieu": "tinh-huong",
-      "de": "Đặt giờ hẹn gọi ở đâu?",
-      "slide_lien_quan": 2,
-      "giai_thich": "Mở đơn, bấm biểu tượng thông báo, thêm mới, chọn Hẹn gọi hoặc nhắc nhở.",
+      "de": "Đặt giờ hẹn gọi lại ở đâu?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Mục \"Hẹn gọi\" nằm trong nhóm Đơn hàng.",
       "de_rieng": "Trên Pancake POS, đặt giờ hẹn gọi lại cho khách ở đâu?",
       "lua_chon": [
-        "Trong phần cài đặt chung của cửa hàng",
-        "Trong đơn, bấm biểu tượng thông báo",
-        "Trong danh sách trả hàng",
-        "Trong mẫu trả lời nhanh"
+        "Cấu hình → Cửa hàng",
+        "Đơn hàng → Đổi trả → Mới",
+        "Khách hàng → Tệp khách hàng",
+        "Đơn hàng → Hẹn gọi → Tạo hẹn gọi"
       ],
       "dap_an": [
-        1
-      ],
-      "cho_duyet": false
-    },
-    {
-      "kieu": "tinh-huong",
-      "de": "Bạn gắn thêm thẻ thứ hai cùng nhóm, thẻ đầu biến mất. Vì sao?",
-      "slide_lien_quan": 1,
-      "giai_thich": "Mặc định mỗi nhóm một thẻ, trừ khi nhóm bật gắn nhiều thẻ.",
-      "lua_chon": [
-        "Nhóm đó chỉ cho gắn một thẻ",
-        "Đơn vừa bị đồng nghiệp khoá",
-        "Khách đã xoá thẻ đầu tiên",
-        "Pancake chỉ nhớ thẻ gắn sau"
-      ],
-      "dap_an": [
-        0
+        3
       ],
       "cho_duyet": false
     },
@@ -230,18 +670,34 @@
       "lua_chon": [
         "Tên khách",
         "Địa chỉ giao hàng",
-        "Đơn vị vận chuyển",
-        "Trạng thái của đơn"
+        "Trạng thái của đơn",
+        "Đơn vị vận chuyển"
       ],
       "dap_an": [
-        3
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Đặt lịch hẹn mà quên chọn \"Nhân viên xử lý\" thì sao?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Chọn tên mình thì lịch hẹn mới có người nhận.",
+      "lua_chon": [
+        "Pancake tự gọi điện cho khách đúng giờ",
+        "Không ai biết là việc của mình",
+        "Khách nhận được tin nhắn nhắc",
+        "Đơn tự chuyển sang Đã hủy"
+      ],
+      "dap_an": [
+        1
       ],
       "cho_duyet": false
     },
     {
       "kieu": "ghep-cap",
       "de": "Ghép lời khách với thẻ.",
-      "slide_lien_quan": 1,
+      "slide_lien_quan": 2,
       "cap": [
         [
           "\"Đắt quá em ơi\"",
@@ -262,7 +718,7 @@
     {
       "kieu": "dung-sai",
       "de": "Khách không mua thì khỏi gắn thẻ, mất thời gian.",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 2,
       "dap_an": [
         1
       ],
@@ -272,18 +728,19 @@
     {
       "kieu": "tinh-huong",
       "de": "Cả nhóm tháng này rất nhiều thẻ \"Không nghe máy\". Nên xem lại gì?",
-      "slide_lien_quan": 3,
+      "slide_lien_quan": 2,
       "giai_thich": "Khách nuôi heo gà thường bận cho ăn vào sáng sớm và chiều tối.",
       "lua_chon": [
-        "Giờ gọi khách",
         "Giá sản phẩm",
         "Cách đóng gói",
+        "Giờ gọi khách",
         "Đơn vị vận chuyển"
       ],
       "dap_an": [
-        0
+        2
       ],
       "cho_duyet": false
     }
-  ]
+  ],
+  "anh_bia": "hen-goi"
 }

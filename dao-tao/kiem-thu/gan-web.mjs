@@ -88,7 +88,7 @@ function answerFor(ma, q, right) {
     return labels;
   }
   if (q.truong) return source.dap_an.map((n, i) => n + Number(!right && i === 0));
-  if (q.con) return right ? source.dap_an : ['sai-trong-kiem-thu'];
+  if (q.con || q.man) return right ? source.dap_an : ['sai-trong-kiem-thu'];
   if (!q.lua_chon) return [];
   const labels = correctOptions(source);
   return right ? labels.map(label => q.lua_chon.indexOf(label)) : [q.lua_chon.findIndex(label => !labels.includes(label))];
@@ -138,7 +138,7 @@ async function quizMouse(page, ma, score, restart = false, ngatMang = false, daM
         await select.selectOption(right || index !== 0 ? to : source.cap.find(([, other]) => other !== to)[1]);
       }
     } else {
-      assert.ok(!source.truong && !source.con, 'Chọn bài nghiệm thu bằng chuột');
+      assert.ok(!source.truong && !source.con && !source.man, 'Chọn bài nghiệm thu bằng chuột');
       const correct = correctOptions(source);
       const labels = form.locator('.quiz-choice');
       const texts = await form.locator('.quiz-choice input').evaluateAll(inputs =>

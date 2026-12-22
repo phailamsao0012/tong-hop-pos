@@ -3,7 +3,7 @@
   "ten": "CSKH: lên đơn mua lại",
   "loai": "pancake",
   "nhom_mau": "pancake",
-  "phut": 6,
+  "phut": 7,
   "nguon_bai": "slide/kiem/pancake_noi_dung.py",
   "slide": [
     {
@@ -11,29 +11,122 @@
       "tieu_de": "Tạo đơn từ hồ sơ khách",
       "khoi": [
         {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Bốn bước",
-          "cot": [
-            "Bước",
-            "Làm gì"
-          ],
-          "dong": [
-            [
-              "1",
-              "Mở hồ sơ khách, bấm \"Tạo đơn\". Tên, số điện thoại điền sẵn."
-            ],
-            [
-              "2",
-              "Chọn sản phẩm. Xem đơn cũ để biết khách hay mua gì."
-            ],
-            [
-              "3",
-              "Đọc lại địa chỉ cho khách nghe, sửa nếu đổi."
-            ],
-            [
-              "4",
-              "Kiểm tên nhân viên phụ trách là mình, rồi lưu ở Chờ xác nhận."
-            ]
+          "kieu": "chup-man",
+          "tieu_de": "Tạo đơn từ hồ sơ khách",
+          "buoc": [
+            {
+              "anh": "khach-tren",
+              "man": "Hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                549,
+                361,
+                772,
+                86
+              ],
+              "nut": "Mở hồ sơ, xem đơn cũ trước",
+              "lam": "Biết khách hay mua gì, có đơn nào chưa giao xong không."
+            },
+            {
+              "anh": "khach-tren",
+              "man": "Hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1173,
+                71,
+                89,
+                34
+              ],
+              "nut": "Bấm \"Tạo đơn\"",
+              "lam": "Mở đơn mới ngay từ hồ sơ khách."
+            },
+            {
+              "anh": "khach-tao-don",
+              "man": "Đơn mới mở từ hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                923,
+                516,
+                405,
+                34
+              ],
+              "nut": "Kiểm tên và số điện thoại",
+              "lam": "Đã điền sẵn từ hồ sơ, không phải gõ lại."
+            },
+            {
+              "anh": "khach-tao-don",
+              "man": "Đơn mới mở từ hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                288,
+                169,
+                478,
+                34
+              ],
+              "nut": "Gõ tên thuốc, chọn sản phẩm",
+              "lam": "Chọn đúng gói khách muốn, sửa số lượng."
+            },
+            {
+              "anh": "khach-tao-don",
+              "man": "Đơn mới mở từ hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1137,
+                208,
+                191,
+                34
+              ],
+              "nut": "Ở \"NV xử lý\", chọn tên mình",
+              "lam": "Doanh số của đơn tính cho người ở ô này.",
+              "de_y": "Ô này hiện \"Tự động\" khi mở từ hồ sơ khách. Chọn lại tên mình trước khi lưu."
+            },
+            {
+              "anh": "khach-tao-don",
+              "man": "Đơn mới mở từ hồ sơ khách",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1230,
+                717,
+                121,
+                47
+              ],
+              "nut": "Rê chuột vào \"Lưu (F2)\"",
+              "lam": "Kéo xuống kiểm địa chỉ và tiền trước. Rê chuột vào Lưu thì hiện danh sách trạng thái."
+            },
+            {
+              "anh": "tao-don-luu",
+              "man": "Màn Tạo đơn, rê chuột vào nút Lưu",
+              "kho": [
+                1440,
+                799
+              ],
+              "o": [
+                1216,
+                578,
+                201,
+                34
+              ],
+              "nut": "Khách đồng ý: bấm \"Xác nhận đơn hàng\"",
+              "lam": "Đơn sang \"Đã xác nhận\", tính là đơn mua lại của bạn."
+            }
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -42,7 +135,7 @@
         }
       ],
       "nguon": [
-        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
         "[Cách web tổng đang đếm]"
       ],
       "cho_duyet": false
@@ -71,14 +164,14 @@
               "Dùng bảng chương trình CSKH ở Ngày 3"
             ],
             [
-              "Người phụ trách vẫn là Sale cũ",
+              "\"NV xử lý\" không phải tên mình",
               "Doanh số không về mình",
-              "Kiểm ô nhân viên trước khi lưu"
+              "Kiểm ô này trước khi lưu"
             ],
             [
               "Khách còn đơn chưa giao",
               "Trùng đơn",
-              "Xem lịch sử mua hàng trước"
+              "Xem danh sách đơn của khách trước"
             ]
           ],
           "cho_duyet": true,
@@ -130,35 +223,158 @@
   ],
   "cau_hoi": [
     {
-      "kieu": "tinh-huong",
-      "de": "Cách lên đơn nhanh nhất cho khách cũ?",
+      "kieu": "bam-hinh",
+      "de": "Khách cũ muốn mua tiếp. Bấm vào chỗ lên đơn nhanh nhất.",
       "slide_lien_quan": 1,
-      "giai_thich": "Tạo đơn từ hồ sơ thì thông tin khách điền sẵn.",
-      "de_rieng": "Trên Pancake POS, cách nhanh nhất để lên đơn cho khách cũ là gì?",
-      "lua_chon": [
-        "Tạo khách mới rồi lên đơn như thường",
-        "Sửa lại đơn cũ",
-        "Mở hồ sơ khách, bấm Tạo đơn",
-        "Chép đơn vào ghi chú"
-      ],
+      "man": {
+        "anh": "khach-tren",
+        "ten": "Hồ sơ khách",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "phan_cong",
+            "ten": "Phân công cho",
+            "o": [
+              331,
+              88,
+              212,
+              28
+            ]
+          },
+          {
+            "ma": "tao_don",
+            "ten": "Tạo đơn",
+            "o": [
+              1173,
+              71,
+              89,
+              34
+            ]
+          },
+          {
+            "ma": "mua_hang",
+            "ten": "Mua hàng",
+            "o": [
+              549,
+              203,
+              101,
+              47
+            ]
+          },
+          {
+            "ma": "lich_su",
+            "ten": "Lịch sử",
+            "o": [
+              853,
+              203,
+              81,
+              47
+            ]
+          },
+          {
+            "ma": "goi",
+            "ten": "Số điện thoại",
+            "o": [
+              388,
+              414,
+              128,
+              25
+            ]
+          }
+        ]
+      },
       "dap_an": [
-        2
+        "tao_don"
       ],
+      "giai_thich": "Tạo đơn từ hồ sơ thì tên và số khách điền sẵn.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Bấm vào ô phải chọn tên mình để doanh số về đúng người.",
+      "slide_lien_quan": 2,
+      "man": {
+        "anh": "khach-tao-don",
+        "ten": "Đơn mới mở từ hồ sơ khách",
+        "kho": [
+          1440,
+          799
+        ],
+        "vung": [
+          {
+            "ma": "khach",
+            "ten": "Khách hàng",
+            "o": [
+              923,
+              516,
+              405,
+              34
+            ]
+          },
+          {
+            "ma": "tim_sp",
+            "ten": "Tìm sản phẩm",
+            "o": [
+              288,
+              169,
+              478,
+              34
+            ]
+          },
+          {
+            "ma": "nv_xu_ly",
+            "ten": "NV xử lý",
+            "o": [
+              1137,
+              208,
+              191,
+              34
+            ]
+          },
+          {
+            "ma": "nv_cham_soc",
+            "ten": "Nhân viên chăm sóc",
+            "o": [
+              1137,
+              301,
+              191,
+              34
+            ]
+          },
+          {
+            "ma": "luu",
+            "ten": "Lưu (F2)",
+            "o": [
+              1230,
+              717,
+              121,
+              47
+            ]
+          }
+        ]
+      },
+      "dap_an": [
+        "nv_xu_ly"
+      ],
+      "giai_thich": "Web tổng tính doanh số theo \"NV xử lý\".",
       "cho_duyet": false
     },
     {
       "kieu": "tinh-huong",
-      "de": "Lên đơn mua lại mà ô nhân viên vẫn là Sale cũ thì sao?",
+      "de": "Lên đơn mua lại mà \"NV xử lý\" vẫn là Sale cũ thì sao?",
       "slide_lien_quan": 2,
-      "giai_thich": "Đơn tính theo nhân viên phụ trách.",
+      "giai_thich": "Đơn tính cho người ở ô \"NV xử lý\".",
       "lua_chon": [
-        "Pancake tự chia đều cho hai người",
         "Doanh số không tính cho bạn",
+        "Pancake tự chia đều cho hai người",
         "Khách bị tính hai lần tiền",
         "Kho không xuất hàng"
       ],
       "dap_an": [
-        1
+        0
       ],
       "cho_duyet": false
     },
@@ -180,11 +396,11 @@
       "lua_chon": [
         "Có, giới thiệu loại khác cho khách thử",
         "Có, giảm giá cho khách",
-        "Không, và cúp máy nhanh",
-        "Không, xử lý phàn nàn trước"
+        "Không, xử lý phàn nàn trước",
+        "Không, và cúp máy nhanh"
       ],
       "dap_an": [
-        3
+        2
       ],
       "cho_duyet": false
     },
@@ -195,12 +411,12 @@
       "giai_thich": "CSKH có bảng chương trình riêng.",
       "lua_chon": [
         "Chương trình dành cho khách mới ở Ngày 3",
-        "Tự giảm cho khách quen",
         "Bảng chương trình CSKH ở Ngày 3",
+        "Tự giảm cho khách quen",
         "Giá của lần mua trước"
       ],
       "dap_an": [
-        2
+        1
       ],
       "cho_duyet": false
     },
@@ -210,15 +426,16 @@
       "slide_lien_quan": 2,
       "giai_thich": "Còn đơn đang đi thì hỏi khách trước khi lên thêm.",
       "lua_chon": [
-        "Khách có bao nhiêu thẻ",
         "Khách còn đơn chưa giao không",
+        "Khách có bao nhiêu thẻ",
         "Khách nhắn mấy tin",
         "Khách dùng trang nào"
       ],
       "dap_an": [
-        1
+        0
       ],
       "cho_duyet": false
     }
-  ]
+  ],
+  "anh_bia": "khach-tao-don"
 }
