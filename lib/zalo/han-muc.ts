@@ -3,6 +3,8 @@
 // - Đếm mỗi lần Zalo nhận tin (chữ hoặc ảnh) trong một dòng app_settings, theo tháng giờ VN.
 // - Tới HAN_MUC_BAO: báo người trong cài đặt baoCho một tin trên app (lib/zalo/gop-gui.ts). Tới HAN_MUC_SEP: tin chủ động chỉ còn gửi sếp.
 // - Zalo báo hết hạn mức tháng: dừng tới đầu tháng sau, không gọi Zalo nữa. Lỗi 429 khác (gửi quá nhanh): nghỉ ảnh 10 phút.
+import { loadTat } from '@/lib/zalo/tat-bot';
+
 export const HAN_MUC_KEY = 'zalo_han_muc_v1';
 export const HAN_MUC = 3000;
 export const HAN_MUC_BAO = 2700;
@@ -73,6 +75,7 @@ export const danhDauDaBao = (db: D1Database, now: number, muc: string) => sua(db
 export const chiConSep = (q: HanMuc) => q.sent >= HAN_MUC_SEP;
 /** Tin chủ động tới chat này có được gửi qua Zalo không. Chỉ đọc danh bạ khi đã gần hết hạn mức. */
 export async function duocGuiChuDong(db: D1Database, chatId: string, now = Date.now()) {
+  if (await loadTat(db)) return false;
   const q = await loadHanMuc(db, now);
   if (q.until) return false;
   if (!chiConSep(q)) return true;

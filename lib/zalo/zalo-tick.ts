@@ -4,7 +4,7 @@ import { overviewReport } from '@/lib/reports/overview-report';
 import { resolveHrUnit } from '@/lib/teams/hr-unit';
 import { countedFilter, teamFilter } from '@/lib/teams/team';
 import { todayVn, addDays, vnDayStartUtc, vnRangeUtc } from '@/lib/shared/report-time';
-import { kenhPhotoSender, kenhTextSender, sendToApp } from '@/lib/zalo/kenh';
+import { kenhPhotoSender, kenhTextSender, nguoiNhanDuoc, sendToApp } from '@/lib/zalo/kenh';
 import { baoHanMuc, chuThich, gomAnh, loadGop } from '@/lib/zalo/gop-gui';
 import { parseGop, type GopSettings } from '@/lib/zalo/gop';
 import { pruneMorningImages } from '@/lib/zalo/morning-store';
@@ -161,7 +161,7 @@ export async function bossFiveOn(db: D1Database) {
 }
 export async function sendBossReportNow(db: D1Database, day: string, hour: string, opts: { sendPhoto?: ZaloPhotoSend; send?: ZaloSend; bossData?: typeof bossReportData; five?: boolean; to?: string; gop?: GopSettings } = {}) {
   const yesterday = hour === BOSS_YESTERDAY_NOW, at = Date.parse(`${day}T${hour.includes(':') ? hour : `${hour}:00`}:00+07:00`);
-  const all = (await listContacts(db)).filter((c) => c.active && c.chat_id);
+  const all = (await nguoiNhanDuoc(db, await listContacts(db))).filter((c) => c.active && c.chat_id);
   // Gửi thử ("to") chỉ gửi đúng người đó; còn lại người có ảnh sếp (hoặc ảnh hôm qua) trong gói của mình (gói báo cáo từng người, 09/12/2026).
   const store = opts.to ? null : await loadGoiStore(db, parseReportSchedule((await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(REPORT_SCHEDULE_KEY).first<{ value: string }>())?.value));
   const bosses = opts.to ? all.filter((c) => c.id === opts.to) : all.filter((c) => sendsAny(goiOf(store, c.id)[yesterday ? 'bossYesterday' : 'boss']));
@@ -208,7 +208,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
     await retryWaitingPhotos(db, now, retryPhoto, (chatId, t) => textSender(chatId, t), (id) => `${webOrigin()}/api/zalo/anh/${id}`).catch((e) => console.error('zalo photo wait failed', e));
   }
   // Sổ nhắc việc (lib/zalo/memo.ts): đóng sổ im 15 phút, nhắc việc có hẹn, tin 8h15. Lỗi không chặn phần còn lại.
-  if (!options.db || options.memo) await memoTick(db, now, options.send ?? kenhTextSender({ db }, now)).catch((e) => console.error('zalo memo tick failed', e));
+  if (!options.db || options.memo) await memoTick(db, now, options.send ?? kenhTextSender({ db }, now), (l) => nguoiNhanDuoc(db, l)).catch((e) => console.error('zalo memo tick failed', e));
   const local = new Date(now + 7 * 3600000).toISOString(), day = todayVn(now), time = local.slice(11, 16), hour = local.slice(11, 13);
   // One result row even when settings are absent. The indexed EXISTS also avoids a meeting read on quiet minutes.
   const row = await db.prepare(`WITH config AS (SELECT
@@ -248,7 +248,8 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   // Ảnh tự chọn của gói (09/12/2026): chỉ ở các mốc ảnh sếp / ảnh hôm qua, dùng chung số của mốc đó.
   const goiTime = !options.legacyBossSlot && goiTimeOptions(schedule).custom.includes(time) && state.goi?.[time] !== day ? time : null;
   if (!morning && !overdue && !slot && !idle && !row?.meeting && !prune && !morningTest && !lowRate && !bossTime && !bossYesterday && !goiTime) return;
-  const contacts = (await listContacts(db)).filter(c => c.active), leaders = contacts.filter(c => c.kind === 'leader');
+  // Bot Zalo đang tắt: người không nhận trong app coi như chưa nối, không gửi và không ghi tin cho họ (lib/zalo/tat-bot.ts).
+  const contacts = (await nguoiNhanDuoc(db, await listContacts(db))).filter(c => c.active), leaders = contacts.filter(c => c.kind === 'leader');
   // Gói báo cáo từng người (anh Vũ duyệt 09/12/2026, "sửa cứng"): ai nhận gì chỉ theo gói anh tick; không có trong gói = không nhận.
   // Lần đầu (chưa có khoá) gói được chép từ đúng cách nhận cũ, ghi một lần.
   const store: GoiStore = await loadGoiStore(db, schedule, now);

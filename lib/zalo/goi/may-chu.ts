@@ -15,7 +15,7 @@ import { bossFiveOn } from '@/lib/zalo/zalo-tick';
 import type { GoiTeam } from '@/lib/zalo/goi/goi';
 import { ownerContacts } from '@/lib/zalo/alert-recipients';
 
-import { kenhPhotoSender, kenhTextSender } from '@/lib/zalo/kenh';
+import { kenhPhotoSender, kenhTextSender, nguoiNhanDuoc } from '@/lib/zalo/kenh';
 import { addDays, todayVn } from '@/lib/shared/report-time';
 import { saveMorningImage } from '@/lib/zalo/morning-store';
 import { GOI_KEY, cleanGoi, goiTimeOptions, type Goi, type GoiCustom, type GoiStore } from '@/lib/zalo/goi/goi';
@@ -119,8 +119,8 @@ export async function testGoi(db: D1Database, custom: unknown, now = Date.now(),
   if (!c || !c.metrics.length) throw new Error('Chưa chọn con số nào.');
   const settings = { ...DEFAULT_ZALO_SETTINGS, ...JSON.parse((await db.prepare("SELECT value FROM app_settings WHERE key='zalo_settings_v1'").first<{ value: string }>())?.value ?? '{}') as object };
   const trial = Array.isArray(settings.alertTrialUsers) ? settings.alertTrialUsers as string[] : [];
-  const to = await ownerContacts(db, await listContacts(db), trial);
-  if (!to.length) throw new Error('Chưa chọn người nhận tin thử (Danh bạ Zalo → người nhận tin thử), hoặc người đó chưa nối Zalo.');
+  const to = await ownerContacts(db, await nguoiNhanDuoc(db, await listContacts(db)), trial);
+  if (!to.length) throw new Error('Chưa chọn người nhận tin thử (Danh bạ Zalo → người nhận tin thử), hoặc người đó chưa nối Zalo / chưa nhận trong app.');
   const latest = await latestBossData(db, now);
   if (!latest) throw new Error('Chưa có số ảnh sếp nào trong 3 ngày qua để gửi thử.');
   const report = buildGoiReport(latest.data, c.scope, c.metrics)!;

@@ -8,7 +8,7 @@
 // Không dùng cloudflare:workers: hàm nhận db, chạy được trong test.
 
 export type Memo = { id: string; contact_id: string; no: number; body: string; due_at: string | null; due_has_time: number; snooze_day: string | null; status: 'mo' | 'xong' | 'bo'; sent: string; created_at: string; done_at: string | null };
-type Owner = { id: string; kind: string; chat_id?: string | null };
+type Owner = { id: string; kind: string; chat_id?: string | null; user_id?: string | null };
 
 export const MEMO_SWITCH_KEY = 'zalo_memo_v1';
 export const MEMO_IDLE_MS = 15 * 60000;
@@ -350,10 +350,10 @@ export function dueReminders(m: Memo, now: number): { send: PointKey | null; mar
   return { send, mark };
 }
 
-/** Mỗi phút: đóng sổ im 15 phút, nhắc việc có hẹn, tin 8h15. send(chatId, text). */
-export async function memoTick(db: D1Database, now: number, send: (chatId: string, text: string) => Promise<unknown>) {
+/** Mỗi phút: đóng sổ im 15 phút, nhắc việc có hẹn, tin 8h15. send(chatId, text). loc: bot Zalo đang tắt thì bỏ người không nhận trong app. */
+export async function memoTick(db: D1Database, now: number, send: (chatId: string, text: string) => Promise<unknown>, loc: <T extends Owner>(list: T[]) => Promise<T[]> = async (x) => x) {
   if (!await memoOn(db)) return;
-  const owners = (await db.prepare("SELECT id, kind, chat_id FROM zalo_contacts WHERE kind='boss' AND active=1 AND chat_id IS NOT NULL").all<Owner>()).results;
+  const owners = (await loc((await db.prepare("SELECT id, kind, chat_id, user_id FROM zalo_contacts WHERE kind='boss' AND active=1 AND chat_id IS NOT NULL").all<Owner>()).results)).filter((o) => o.chat_id);
   if (!owners.length) return;
   const post = async (o: Owner, body: string) => { for (const part of body.split('\n\f\n')) { try { await send(o.chat_id!, part); } catch { console.error('zalo memo send failed'); } } };
   for (const o of owners) {

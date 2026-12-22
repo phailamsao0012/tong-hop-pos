@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { guardReadOnly, isReadOnly } from '@/lib/ops/read-only';
 import { parseRetryAfter, pollPause, type PollOutcome } from '@/lib/zalo/poll-backoff';
 import { demGui, ghi429, laHetThang, loadHanMuc } from '@/lib/zalo/han-muc';
+import { loadTat } from '@/lib/zalo/tat-bot';
 
 export async function webhookSecret(token: string) {
   const bytes = new TextEncoder();
@@ -35,6 +36,8 @@ export async function sendZalo(token: string | undefined, chatId: string, text: 
     return { ok: true };
   }
   if (!token?.trim()) return { skipped: true };
+  // Bot đang tắt (lib/zalo/tat-bot.ts): không gọi Zalo, kể cả trả lời.
+  if (await loadTat(db)) return { ok: false, tat: true };
   // Zalo đã báo hết hạn mức tháng: không gọi nữa tới tháng sau (lib/zalo/han-muc.ts).
   if ((await loadHanMuc(db, now)).until) return { ok: false, hetHanMuc: true };
   try {
@@ -53,6 +56,7 @@ export const photoRetry = { ms: 20000 };
 export async function sendZaloPhoto(token: string | undefined, chatId: string, photoUrl: string, caption: string, db: D1Database = env.DB, now = Date.now()) {
   if (env.DEMO_MODE === '1') { await sendZalo(token, chatId, `[Ảnh] ${photoUrl}\n${caption}`, db, now); return true; }
   if (!token?.trim()) return false;
+  if (await loadTat(db)) return false;
   // Hết hạn mức tháng, hoặc vừa bị báo gửi quá nhanh: không gọi Zalo, nơi gọi giữ ảnh trong hàng chờ như cũ.
   const q = await loadHanMuc(db, now);
   if (q.until || q.slow) return false;

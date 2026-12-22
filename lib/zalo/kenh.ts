@@ -8,6 +8,7 @@ import { callChat } from '@/lib/chat/noi-bo';
 import { createZaloSender, sendZaloPhoto } from '@/lib/zalo/zalo';
 import { duocGuiChuDong } from '@/lib/zalo/han-muc';
 import { env } from 'cloudflare:workers';
+import { loadTat, locNhanDuoc } from '@/lib/zalo/tat-bot';
 import { deliverByKenh, kenhOf, parseKenhMap, toBase64, tomTatOf, KENH_KEY, type Kenh, type KenhMap } from '@/lib/zalo/kenh-ten';
 
 export * from '@/lib/zalo/kenh-ten';
@@ -15,6 +16,11 @@ export * from '@/lib/zalo/kenh-ten';
 export async function loadKenh(db: D1Database): Promise<KenhMap> {
   const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(KENH_KEY).first<{ value: string }>().catch(() => null);
   return parseKenhMap(row?.value ?? null);
+}
+
+/** Danh bạ dùng để gửi tin chủ động: bot Zalo đang tắt thì chỉ còn người nhận trong app (lib/zalo/tat-bot.ts). */
+export async function nguoiNhanDuoc<T extends { id: string; user_id?: string | null; chat_id?: string | null }>(db: D1Database, list: T[]): Promise<T[]> {
+  return (await loadTat(db)) ? locNhanDuoc(list, true, await loadKenh(db)) : list;
 }
 
 /** Gửi một tin vào app qua người "Hệ thống" (máy chủ chat /noi-bo/gui). true khi máy chủ chat nhận. */
