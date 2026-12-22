@@ -9,6 +9,7 @@ import { parseTeam, teamFilter } from '@/lib/teams/team';
 import { escapeLike, orderKeys, phoneVariants } from '@/lib/shared/search-query';
 import { hasRawJsonOf, rawJsonOf } from '@/lib/pancake/raw-json';
 import { locSql, parseLoc } from '@/lib/shared/loc-filter';
+import { AFTER_PACK_CANCELLED_SQL, AFTER_PACK_RETURNED_SQL, PACKED_SQL } from '@/lib/reports/van-don';
 
 // Đơn nguồn Pancake: danh sách có bộ lọc (POS, ngày tạo, nhóm trạng thái, nhân viên, mã đơn / SĐT).
 // Truy vấn theo chỉ mục (pos_id, created_at); tìm SĐT dùng chỉ mục (pos_id, phone) khi nhập đủ số.
@@ -36,7 +37,10 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
   if (end) { where.push(`${basis}<?`); binds.push(vnRangeUtc(end, end).endUtc); }
   // Nhóm mở rộng trùng các bậc của trang Vận hành đơn (ngoài STATUS_GROUPS).
   const EXTRA: Record<string, number[]> = { shipped: [2, 3, 16, 4, 5, 15], processing: [1, 8, 9, 11, 12, 13, 20], packing: [8], waiting: [9], justconfirmed: [1], other: [11, 12, 13, 20] };
+  // Đơn đi (đã đóng hàng) và kết cục của chúng, đúng cách đếm ô "Đơn đi / Hoàn / Hủy (tháng)" của báo cáo (thẻ báo cáo trong app bấm vào, 22/12/2026).
+  const DI: Record<string, string> = { di: PACKED_SQL('raw_pos_orders'), 'di-hoan': `${PACKED_SQL('raw_pos_orders')} AND ${AFTER_PACK_RETURNED_SQL('raw_pos_orders')}`, 'di-huy': AFTER_PACK_CANCELLED_SQL('raw_pos_orders') };
   if (group === 'closed') where.push(CLOSED);
+  else if (Object.hasOwn(DI, group)) where.push(`status_code NOT IN (0,17,7) AND ${DI[group]}`);
   else if (Object.hasOwn(EXTRA, group)) where.push(`status_code IN (${EXTRA[group].join(',')})`);
   else if (group === 'unconfirmed') where.push("first_confirmed_at IS NULL AND status_code NOT IN (0,17,6,7)");
   else if (group === 'limited') where.push(`(history_limited=1 OR NOT ${hasRawJsonOf('raw_pos_orders')})`);

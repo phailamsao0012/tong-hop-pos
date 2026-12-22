@@ -13,6 +13,7 @@ import { chonMuc, dongGon, theCua, type BaoCao } from '../lib/chat/the-bao-cao';
 import { signChatTicket } from '../lib/chat/ve';
 import { theBat, theBaoCao } from '../lib/zalo/the-bao-cao';
 import { BOSS_PAGES, money, num, warnings, type BossData, type BossPage, type PersonRow } from '../lib/zalo/boss-report';
+import { POS } from '../lib/shared/report-model';
 import { demoWorld } from './support/d1-sqlite';
 import { loginAs } from './support/session';
 
@@ -56,6 +57,16 @@ void test('thẻ 5 loại từ số thật của báo cáo: đủ mục, đúng 
     const top = [...d.sale.people].filter((p) => p.net || p.orders || p.base).sort((a, b) => b.net - a.net);
     assert.ok(top.length > 0 && nguoi.kieu === 'dong');
     assert.deepEqual(nguoi.dong.map((x) => [x.ten, new URL(x.den!).searchParams.get('id')]), top.slice(0, 30).map((p) => [p.name, p.id]));
+    // Bấm ô Đơn đi / Hoàn / Hủy (tháng) ra danh sách đúng bằng số trên ô.
+    const { rawOrdersPage } = await import('../lib/pancake/raw-orders');
+    const sang = await bossReportData('2026-10-17', '08', true, Date.parse('2026-10-17T08:00:00+07:00'), db), saleSang = theBaoCao(sang, 'sale');
+    for (const [nhan, n] of [['Đơn đi (tháng)', sang.sale.packed], ['Hoàn (tháng)', sang.sale.returned], ['Hủy (tháng)', sang.sale.cancelled]] as const) {
+      const q = new URL(o(saleSang, nhan)!.den!).searchParams;
+      assert.equal(q.get('ngay'), '2026-10-16');
+      let dem = 0;
+      for (let trang = 1, con = true; con; trang++) { const kq = await rawOrdersPage(q, POS.map((p) => p.id), trang, 100, '2026-10-01', '2026-10-16', q.get('group')!, '', '') as { orders: unknown[]; hasMore: boolean }; dem += kq.orders.length; con = kq.hasMore; }
+      assert.deepEqual([nhan, dem, o(saleSang, nhan)!.so], [nhan, n, num(n)]);
+    }
     assert.ok(the.vandon.muc.some((m) => m.id === 'du-an') && the.vandon.muc.some((m) => m.id === 'hang-thang'));
   } finally { raw.close(); }
 });
