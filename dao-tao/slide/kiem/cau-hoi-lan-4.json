@@ -177,10 +177,6 @@
   "SP19-3": "Nên trộn chung SUPER BIO-100 với thuốc sát trùng cho tiện.",
   "SP19-4": "Bao lâu rắc SUPER BIO-100 một lần?",
   "SP19-5": "SUPER BIO-100 giúp gì cho việc phòng bệnh hô hấp?",
-  "SP20-1": "GOOD KILL có phải pha loãng không?",
-  "SP20-2": "Liều GOOD KILL cho 1 m²?",
-  "SP20-3": "Nơi nào không được dùng GOOD KILL?",
-  "SP20-4": "Khu 20 m² cần bao nhiêu GOOD KILL?",
   "G04-6": "Nhãn GENTADOX ghi công dụng nào dùng cho gà?"
  },
  "sai": [
@@ -640,7 +636,7 @@
    "dung": "CANXI KHOÁNG, AN THAI BỔ NÁI, BỔ ĐẬM ĐẶC, Bio-Nano Growth",
    "sai": [
     "GENTADOX, FLODOXY, MONOCOX, OXYTETRA 50, DOXY TYLO",
-    "BENCID 100, GOOD KILL, SUPER BIO-100, ALLZYME, MONOCOX",
+    "BENCID 100, SUPER BIO-100, ALLZYME, MONOCOX",
     "BOGARU, DETOX POWER, GENTADOX MAX, GLUCAN IMMUNO"
    ]
   },
@@ -772,16 +768,6 @@
     "Heo sốt cao, tai tím, chết nhanh trong vài ngày",
     "Gà bị cầu trùng, phân lẫn máu, mào nhợt nhạt",
     "Chuồng nhiều ruồi muỗi, nền ẩm, có mùi khai"
-   ]
-  },
-  {
-   "ma": "SP20",
-   "de": "Nơi không được dùng?",
-   "dung": "Khu nuôi tằm, nhộng ong; nguồn nước có cá; nước sinh hoạt",
-   "sai": [
-    "Chuồng để trống giữa hai lứa; hố phân, hố rác quanh trại",
-    "Quanh hố ủ phân, đống rác; tường ngoài của nhà kho cám",
-    "Hành lang chuồng; tường ngoài, khe cửa, chỗ ruồi hay đậu"
    ]
   }
  ]

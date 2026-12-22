@@ -210,12 +210,6 @@
           ],
           "dong": [
             [
-              "GOOD KILL",
-              "Diệt ruồi",
-              "Dùng trực tiếp, 8,8 ml (8 lần nhấn) cho 1 m²",
-              "Không dùng nơi nuôi tằm, ong; không xịt vào nguồn nước có cá, nước ăn"
-            ],
-            [
               "SUPER BIO-100",
               "Xử lý chất thải, giảm mùi, đệm lót",
               "Rắc 1 kg/250 m² chuồng, 1 tháng 1–2 lần",
@@ -312,11 +306,6 @@
             {
               "ma": "SP19",
               "ten": "SUPER BIO-100",
-              "vai": null
-            },
-            {
-              "ma": "SP20",
-              "ten": "GOOD KILL",
               "vai": null
             }
           ],

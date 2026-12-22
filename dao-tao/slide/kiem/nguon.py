@@ -29,7 +29,7 @@ REGIONS = {
 MEDIA = {
     'SP01':'sp01-gentadox','SP03':'sp03-flodoxy','SP07':'sp07-bogaru','SP08':'sp08-detox-power',
     'SP10':'sp10-nutrimax','SP12':'sp12-bo-dam-dac','SP14':'sp14-gluco-k-c',
-    'SP15':'sp15-canxi-khoang','SP17':'sp17-allzyme','SP18':'sp18-bencid-100','SP20':'sp20-good-kill',
+    'SP15':'sp15-canxi-khoang','SP17':'sp17-allzyme','SP18':'sp18-bencid-100',
 }
 
 
@@ -227,8 +227,8 @@ def allowlist():
 
 
 def read_plan_links():
-    products=['OXYTETRA 50','BỔ ĐẬM ĐẶC','BOGARU','DETOX POWER','BENCID 100','GENTADOX MAX','GENTADOX','FLODOXY','MONOCOX','ALLZYME','GLUCO K C','DOXY TYLO','GLUCAN IMMUNO','AN THAI BỔ NÁI','CANXI KHOÁNG','GANMAX PRO','NUTRIMAX','Bio-Nano Growth','SUPER BIO-100','GOOD KILL']
-    ids=[5,12,7,8,18,2,1,3,6,17,14,4,13,16,15,9,10,11,19,20]
+    products=['OXYTETRA 50','BỔ ĐẬM ĐẶC','BOGARU','DETOX POWER','BENCID 100','GENTADOX MAX','GENTADOX','FLODOXY','MONOCOX','ALLZYME','GLUCO K C','DOXY TYLO','GLUCAN IMMUNO','AN THAI BỔ NÁI','CANXI KHOÁNG','GANMAX PRO','NUTRIMAX','Bio-Nano Growth','SUPER BIO-100']
+    ids=[5,12,7,8,18,2,1,3,6,17,14,4,13,16,15,9,10,11,19]
     aliases=dict(zip(products,('SP%02d'%i for i in ids)))
     rows=[]
     plan=source('plan.md').split('## 4.',1)[1].split('## 5.',1)[0]

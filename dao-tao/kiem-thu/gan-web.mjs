@@ -198,7 +198,7 @@ try {
     assert.deepEqual(data.slide, lessons.get(ma).slide);
     assert.doesNotMatch(JSON.stringify(data.cau_hoi), /"(dap_an|dap_an_chu|giai_thich|cap)":/);
   }
-  pass('B3', '56/56 JSON bài không có trường đáp án');
+  pass('B3', '55/55 JSON bài không có trường đáp án');
 
   const an = await (await context()).newPage();
   await login(an, 'TNV001');
@@ -360,7 +360,7 @@ try {
   assert.equal(photos, 32);
   assert.deepEqual(external, []);
   assert.deepEqual(errors, []);
-  pass('B19', '56 bài, 32/32 ảnh ca thật, 0 lỗi console, tải ngoài, tràn ngang');
+  pass('B19', '55 bài, 32/32 ảnh ca thật, 0 lỗi console, tải ngoài, tràn ngang');
 
   await open(admin, 'SP05', 1);
   await admin.getByRole('button', { name: 'Xoay 3D' }).click();

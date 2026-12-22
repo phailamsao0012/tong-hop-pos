@@ -1,4 +1,4 @@
-// Ngân hàng câu hỏi dùng cho ôn nhanh và bài thi: tab BÀI TEST của sheet, thiếu thì lấy thêm câu từ 56 bài học.
+// Ngân hàng câu hỏi dùng cho ôn nhanh và bài thi: tab BÀI TEST của sheet, thiếu thì lấy thêm câu từ 55 bài học.
 import { randomBytes } from 'node:crypto';
 import { layBai, type CauBaiHoc } from './bai-du-lieu';
 import { cauChamDiem, loTrinhHien } from './bai-tien-do';

@@ -57,7 +57,6 @@ import SP16 from '../slide/du-lieu/SP16.json';
 import SP17 from '../slide/du-lieu/SP17.json';
 import SP18 from '../slide/du-lieu/SP18.json';
 import SP19 from '../slide/du-lieu/SP19.json';
-import SP20 from '../slide/du-lieu/SP20.json';
 
 export interface CauBaiHoc {
   kieu: string;
@@ -94,7 +93,7 @@ const bai: Readonly<Record<string, BaiHoc>> = {
   L09, L10, L11, L12, L13, L14, L15, L16,
   N1, N2, N3, N4, SP01, SP02, SP03, SP04,
   SP05, SP06, SP07, SP08, SP09, SP10, SP11, SP12,
-  SP13, SP14, SP15, SP16, SP17, SP18, SP19, SP20,
+  SP13, SP14, SP15, SP16, SP17, SP18, SP19,
 };
 
 export { danhMuc, anhDaiDien };

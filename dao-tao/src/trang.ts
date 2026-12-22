@@ -22,7 +22,7 @@ import {
 const TEN_5_NGAY: Record<number, { tieuDe: string; moTa: string }> = {
   1: {
     tieuDe: 'Sản phẩm Thú y',
-    moTa: 'Kiến thức nền và 20 sản phẩm: công dụng, liều dùng, số ngày ngưng thuốc theo nhãn.',
+    moTa: 'Kiến thức nền và 19 sản phẩm: công dụng, liều dùng, số ngày ngưng thuốc theo nhãn.',
   },
   2: {
     tieuDe: 'Kịch bản tư vấn & chăm sóc',

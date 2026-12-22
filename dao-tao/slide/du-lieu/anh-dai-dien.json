@@ -307,10 +307,5 @@
     "tep": "./hinh/lon.svg",
     "loai": "hinh",
     "nhom": "san-pham"
-  },
-  "SP20": {
-    "tep": "../3d/anh-studio/sp20-good-kill-truoc.png",
-    "loai": "studio",
-    "nhom": "san-pham"
   }
 }

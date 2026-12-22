@@ -86,7 +86,7 @@ def main():
                 positions[q['dap_an'][0]] += 1
     lost = {*SPEC['de_rieng'], *SPEC['nhom'], *SPEC['chi_trong_bai']} - keys
     assert not lost, lost
-    assert thay == len(SAI) == 60, thay
+    assert thay == len(SAI) == 59, thay
     total = sum(positions.values())
     assert all(.2 <= n / total <= .3 for n in positions.values()), positions
     print(f'PASS · {tong} câu, thay ý sai {thay}, lời riêng {len(SPEC["de_rieng"])}, vị trí', sorted(positions.items()))

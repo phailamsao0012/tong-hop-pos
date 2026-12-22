@@ -55,7 +55,7 @@ async function course(page) {
   await page.getByRole('searchbox', { name: 'Tìm bài học' }).fill('');
   assert.equal(await page.locator('.course-card').count(), 12);
   await page.getByRole('combobox', { name: 'Lọc nhóm bài' }).selectOption('SP');
-  assert.equal(await page.locator('.course-card').count(), 20);
+  assert.equal(await page.locator('.course-card').count(), 19);
 }
 
 async function cardResults(page) {
