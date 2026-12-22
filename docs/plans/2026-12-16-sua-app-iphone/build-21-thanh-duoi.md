@@ -72,15 +72,43 @@ Máy chủ: nhánh `claude/nhieu-bot-2212` (kiểu dữ liệu ở `lib/chat/the
 | C10 | Máy đang "Ẩn số tiền" thì số tiền trên thẻ cũng che, tỉ lệ và số đơn vẫn hiện. | Bật Ẩn số tiền, chụp thẻ Sale |
 | C11 | VoiceOver đọc trọn từng dòng: tên, số, chênh lệch, tỉ lệ. Cỡ chữ máy lớn thì dòng cao thêm, không cắt chữ. | Thử cỡ chữ to nhất |
 
-## F. Khung ảnh trong tin nhắn (17h36)
+## F. Ảnh trong tin nhắn giống Zalo, sửa phóng to thu nhỏ (17h36, viết lại 22h03)
 
-Vẫn cần sửa vì người khác gửi ảnh và ảnh báo cáo cũ vẫn còn trong phòng.
+22h03 anh Vũ gửi phim và ảnh mẫu Zalo: "Lỗi zoom to k zoom nhỏ được, và tin nhắn không dống zalo. Zalo tin nhắn ảnh nó nnay mà". Phần này thay cho bản K1–K3 cũ, kể cả chỗ dời chữ HD xuống dưới.
+
+![Khung ảnh bây giờ và sau khi sửa, số ảo](anh/b21-khung-anh.png)
+
+Số đo lấy từ ảnh Zalo trên iPhone 17 Pro Max (màn rộng 440 điểm).
 
 | Mã | Làm gì | Xong khi |
 | --- | --- | --- |
-| K1 | Khung tin có chữ và ảnh ôm khít: ảnh rộng bằng khung, không còn khoảng trắng bên phải (`ChatRemoteImage`, `ChatExtras.swift`). | Ảnh dọc, ảnh ngang, ảnh rất dài, có chữ và không chữ: không mẫu nào thừa nền trắng |
-| K2 | Ảnh rất dài thì khung hiện phần đầu ảnh, không cắt lấy giữa. | Ảnh cao gấp 4 lần rộng: thấy dòng đầu |
-| K3 | Xem ảnh toàn màn: đầu ảnh nằm dưới thanh giờ và hàng nút, cuối ảnh nằm trên mép dưới, cuộn hết được cả ảnh (`ChatImageViewer`, `ZoomImage`, `FitScrollView`). Chữ "HD" không đè lên chữ trong ảnh. | Ảnh cao gấp 6 lần rộng: đọc được dòng đầu và dòng cuối, phóng to vẫn được |
+| K1 | Tin chỉ có ảnh: không có khung trắng. Ảnh dọc rộng 224 điểm (51% bề ngang màn), cao theo tỉ lệ ảnh, tối đa 448 điểm (gấp 2 bề rộng). Dài hơn thì lấy từ đầu ảnh, cắt phần dưới. Ảnh ngang rộng 246 điểm. Bo góc 12, viền mảnh. Dùng chung một hàm tính cỡ cho `ChatRemoteImage.computeSize` (`ChatExtras.swift`) và `fittedPhotoSize` (`ChatRoom.swift`), bỏ nhánh `ratio < 0.5` và chiều cao tối đa 310. | Ảnh dọc, ngang, vuông, cao gấp 4 lần rộng: đúng cỡ, không thừa nền trắng, thấy dòng đầu |
+| K2 | Tin có ảnh và chữ: khung rộng đúng bằng ảnh, ảnh chạm sát mép trên, trái, phải của khung, chữ nằm dưới, lề 12 điểm. Khoảng trắng bên phải hiện nay do chữ đặt `frame(maxWidth: 246)` trong khi ảnh chỉ rộng 206, và `bubbleBody` thêm lề 13 điểm quanh ảnh. | Chữ một dòng và chữ năm dòng: khung vẫn bằng bề rộng ảnh |
+| K3 | Quanh ảnh: chữ "HD" ở góc trên trái, cách mép 6 điểm, cỡ 25×16, nền đen mờ; chỉ gắn cho ảnh người gửi, ảnh báo cáo của bot không gắn để không che tên báo cáo. Bên phải chỉ một nút tròn Chuyển tiếp 31 điểm, cách ảnh 13 điểm, ngang giữa ảnh; bỏ nút ba chấm (nhấn giữ ảnh vẫn ra bảng chọn). Nút tim 22 điểm đè lên góc dưới phải ảnh. Tin có ảnh và chữ cũng có hai nút này. Ảnh của người gửi (24 điểm) nằm bên trái ở đầu cụm tin, cả phòng hai người và phòng bot. | Ảnh chụp đặt cạnh mẫu: đúng chỗ từng nút |
+| K4 | Xem ảnh toàn màn (`ZoomImage`): chụm hai ngón thì ảnh thu về vừa bề ngang màn, không kẹt ở cỡ to. Nguyên nhân và cách sửa ở dưới. | Bốn bước thử ở dưới đều đạt |
+| K5 | Nút Lưu / Chia sẻ và nút đóng không che đầu ảnh khi ảnh ở cỡ vừa màn: lề trên = số lớn hơn giữa "canh giữa" và "mép an toàn + 56". Chạm một lần vào ảnh thì ẩn hoặc hiện hai nút. Cuối ảnh cuộn lên trên vạch Home. | Ảnh vừa khít màn và ảnh cao gấp 6 lần rộng: đọc được dòng đầu và dòng cuối |
+
+### Vì sao không thu nhỏ được (K4)
+
+Mở ảnh lần đầu, màn xem hiện ảnh của ô chat trước, rồi đổi sang ảnh tải đủ (`full ?? img`). Lúc đổi, `updateUIView` và `layoutSubviews` gán `iv.frame` trong khi `iv.transform` vẫn còn mức thu phóng cũ, nên khung thật của ảnh to lên theo số chia đó. Mức nhỏ nhất sau đó không còn là "vừa màn".
+
+Khớp với phim: ảnh rộng 1080 trên màn 440 thì sai đúng 1080 ÷ 440 = 2,45 lần; đo ô "Doanh thu Sale" trên phim cũng to gấp 2,45 lần cỡ vừa màn. Đóng ra mở lại thì ảnh đủ đã có sẵn, không đổi ảnh nữa, nên thu phóng bình thường.
+
+Cách sửa:
+
+1. Trước khi đổi ảnh, nhớ `tiLe = zoomScale / minimumZoomScale` và điểm giữa đang xem (tính theo phần của ảnh).
+2. Đặt `minimumZoomScale = 1`, `maximumZoomScale = 1`, `zoomScale = 1`, `iv.transform = .identity`, rồi mới gán ảnh mới, `iv.frame` và `contentSize`.
+3. Tính lại mức vừa màn. `tiLe` lớn hơn 1,01 thì đưa về đúng mức và điểm đang xem; còn lại thì để vừa màn, đầu ảnh ở trên.
+4. Bề ngang màn đổi (xoay máy, chia màn) thì tính lại mức vừa màn.
+
+Bước thử (chạy với ảnh tải lần đầu, không chỉ ảnh đã có sẵn):
+
+1. Mở lần đầu, đợi ảnh đủ về: ảnh vừa bề ngang màn.
+2. Phóng to rồi chụm lại: về đúng vừa bề ngang, không hở nền đen bên trái, không mất mép phải.
+3. Chạm đúp hai lần: to rồi về vừa màn. Đóng, mở lại, làm như cũ.
+4. Phóng to trước khi ảnh đủ về: vẫn ở chỗ đang xem.
+
+Thêm một kiểm thử tự động: tạo `FitScrollView`, đổi ảnh khi `zoomScale` khác 1 (cùng cỡ và khác cỡ), ở mức nhỏ nhất `iv.frame.width` phải bằng `bounds.width` (lệch dưới 0,5).
 
 ## C. Giữ nguyên
 
@@ -91,5 +119,5 @@ Vẫn cần sửa vì người khác gửi ảnh và ảnh báo cáo cũ vẫn c
 ## D. Nộp
 
 - Debug, Release máy ảo, Release thiết bị: 0 lỗi, 0 cảnh báo. DECODE_TEST và FORMAT_TEST đạt.
-- Ảnh trước và sau bằng số ảo: 7 mục nền sáng, 1 ảnh nền tối, iPhone SE, 5 loại tài khoản; 1 phim đổi mục; 5 thẻ báo cáo, 1 phim bấm dòng rồi chuyển tiếp, 3 cỡ ảnh ở phần F.
+- Ảnh trước và sau bằng số ảo: 7 mục nền sáng, 1 ảnh nền tối, iPhone SE, 5 loại tài khoản; 1 phim đổi mục; 5 thẻ báo cáo, 1 phim bấm dòng rồi chuyển tiếp, ảnh chụp K1–K3, K5 và 1 phim phóng to thu nhỏ K4 trên ảnh mở lần đầu.
 - Báo Đầu não commit và bảng tự kiểm. Đầu não kiểm đạt mới tải lên TestFlight nội bộ. Chưa nộp App Store.
