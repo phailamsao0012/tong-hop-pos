@@ -36,7 +36,7 @@ async function fixture(tat = true) {
   const cu = globalThis.fetch;
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input); goi.push(url);
-    if (url.startsWith('http://chat.invalid')) { if (!ok.app) return Response.json({ error: 'x' }, { status: 500 }); chat.push(JSON.parse(String(init?.body)) as never); return Response.json({ ok: true }); }
+    if (url.startsWith('http://chat.invalid')) { if (!ok.app) return Response.json({ error: 'x' }, { status: 500 }); chat.push(JSON.parse(init?.body as string) as never); return Response.json({ ok: true }); }
     if (url.includes('/api/zalo/anh/')) return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } });
     return Response.json({ ok: true, result: {} });
   }) as typeof fetch;
