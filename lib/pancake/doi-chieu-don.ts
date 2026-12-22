@@ -2,7 +2,7 @@
 // Lượt đồng bộ thường đi theo giờ sửa (updated_at) nên không thấy đơn đã xoá trên Pancake và đơn có giờ sửa cũ.
 // Ở đây đọc lại từng ngày tạo đơn, từ hôm qua lùi về DAYS ngày: đơn thiếu / cũ thì ghi lại; đơn web còn đếm mà Pancake không còn
 // thì chuyển sang mã 7 "Đã xóa" (chỉ thôi đếm, không xoá dòng nào) và ghi vào sổ `hidden` để đặt lại được.
-import { getOrder, listOrdersPage, PancakeError, type SourceOrder } from '@/lib/pancake/pancake';
+import { listOrdersPage, PancakeError, pancakeGet, type SourceOrder } from '@/lib/pancake/pancake';
 import { addDays, todayVn, vnDayStartUtc } from '@/lib/shared/report-time';
 
 export const DOI_CHIEU_KEY = 'doi_chieu_don_v1';
@@ -80,8 +80,11 @@ async function readDay(shopId: string, apiKey: string, day: string) {
 /** Hỏi thẳng Pancake một đơn: 'gone' = không còn; SourceOrder = còn; null = không rõ (lỗi khác), không được đụng tới đơn. */
 async function askOrder(shopId: string, apiKey: string, orderId: string, listed: ReadonlySet<string>): Promise<'gone' | SourceOrder | null> {
   try {
-    const o = await getOrder(shopId, orderId, apiKey) as SourceOrder | null;
-    if (!o || o.id === undefined || o.id === null) return 'gone';
+    const r = await pancakeGet<({ success?: boolean; data?: SourceOrder | null } & SourceOrder) | null>(`/shops/${shopId}/orders/${encodeURIComponent(orderId)}`, apiKey, {}, 15000);
+    // Chỉ "thành công mà không có đơn" mới là không còn. HTTP 200 kèm success=false có thể là lỗi quyền hay quá tải: không rõ, không ẩn.
+    if (r?.success === true && r.data === null) return 'gone';
+    const o = r?.data ?? r;
+    if (r?.success === false || !o || o.id === undefined || o.id === null) { console.warn('doi chieu: chưa rõ, Pancake trả 200 nhưng không có đơn, success =', r?.success); return null; }
     if (String(o.id) === orderId) return o;
     // Pancake trả đơn mang mã khác (đơn sàn đổi mã): bản cũ là bản thừa chỉ khi mã mới đã có trong danh sách ngày này.
     return listed.has(String(o.id)) ? 'gone' : null;
