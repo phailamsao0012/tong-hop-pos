@@ -1,10 +1,9 @@
 // Kiểm thẻ báo cáo trước khi lưu (anh Vũ 22/12/2026). Chỉ web tổng gửi được (đường nội bộ), nhưng vẫn kiểm đủ: chữ có giới hạn, không số điện thoại đầy đủ,
 // đường dẫn chỉ mở trong app (app://). Dòng có đường dẫn hỏng thì bỏ đường dẫn, giữ số, để không mất báo cáo.
 import { isBotId } from '../../lib/chat/bot';
-import type { BaoCao, BaoCaoDong, BaoCaoMuc, BaoCaoO, Sac } from '../../lib/chat/the-bao-cao';
+import { SDT, type BaoCao, type BaoCaoDong, type BaoCaoMuc, type BaoCaoO, type Sac } from '../../lib/chat/the-bao-cao';
 import { zbsActionLinkProblem } from './kiem-duyet';
 
-const SDT = /(?<![\d+])(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)/;
 export const MAX_BAO_CAO = 24 * 1024;
 const MAX_MUC = 10, MAX_DONG = 30, MAX_O = 6;
 

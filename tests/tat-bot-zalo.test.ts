@@ -60,7 +60,7 @@ void test('đọc cài đặt tắt bot và lọc người nhận', () => {
 /** Mốc 17h của Sếp A: mỗi loại báo cáo một tin từ bot của loại đó (anh Vũ 22/12/2026 "Mỗi con báo cáo 1 loại"). */
 const TEAM = ['sale', 'Báo cáo 17h · 27/10 · Team A'];
 /** Báo cáo sếp là thẻ số (không phải ảnh); ảnh team vẫn là ảnh. */
-const SAU_TIN = [TEAM, ['tong', 'Thẻ: Báo cáo Tổng quan t'], ['sale', 'Thẻ: Báo cáo Sale t'], ['cskh', 'Thẻ: Báo cáo CSKH t'], ['mkt', 'Thẻ: Báo cáo Marketing t'], ['vandon', 'Thẻ: Báo cáo Vận đơn t']];
+const SAU_TIN = [['sale', 'Thẻ: Team A: báo cáo 17h thứ Ba 27/10'], ['tong', 'Thẻ: Báo cáo Tổng quan t'], ['sale', 'Thẻ: Báo cáo Sale t'], ['cskh', 'Thẻ: Báo cáo CSKH t'], ['mkt', 'Thẻ: Báo cáo Marketing t'], ['vandon', 'Thẻ: Báo cáo Vận đơn t']];
 const SAU_ANH = [TEAM, ...['tong', 'sale', 'cskh', 'mkt', 'vandon'].map((b) => [b, 'Báo cáo 17h · 27/10'])];
 const tin = (chat: { bot?: string; text?: string; zbs?: { title: string } }[]) => chat.map((x) => [x.bot, x.zbs ? `Thẻ: ${x.zbs.title}` : x.text]);
 

@@ -26,7 +26,7 @@ export function withStaffKpi(people: readonly { id: string; name: string; net: n
   return people.map((p) => {
     const old = p.old?.orders ? { old: p.old } : {};
     return month
-      ? { name: p.name, net: p.net, orders: p.orders, monthNet: (month.m[p.id] ?? 0) + (addNet ? p.net : 0), goal: month.g[p.id] ?? null, ...old }
-      : { name: p.name, net: p.net, orders: p.orders, ...old };
+      ? { id: p.id, name: p.name, net: p.net, orders: p.orders, monthNet: (month.m[p.id] ?? 0) + (addNet ? p.net : 0), goal: month.g[p.id] ?? null, ...old }
+      : { id: p.id, name: p.name, net: p.net, orders: p.orders, ...old };
   });
 }

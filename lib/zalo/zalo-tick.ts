@@ -15,6 +15,8 @@ import { logMessage, pruneMessages, type ChatKind } from '@/lib/zalo/zalo-chat';
 import { loadGoiStore } from '@/lib/zalo/goi/chep';
 import { goiOf, goiTimeOptions, sendsAny, sendsAt, type Goi, type GoiStore } from '@/lib/zalo/goi/goi';
 import { buildGoiReport, goiText, type GoiReport } from '@/lib/zalo/goi/danh-muc';
+import { theGoi } from '@/lib/zalo/the-team';
+import type { BaoCao } from '@/lib/chat/the-bao-cao';
 import { goiPages } from '@/lib/zalo/goi/trang';
 import { buildBossSlotReport, bossSlotText, type BossSlotReport, type BossSlotTeam } from '@/lib/zalo/slot-report';
 import { BOSS_FIVE_KEY, BOSS_YESTERDAY_PAGES, bossImages, type BossImage } from '@/lib/zalo/boss-report';
@@ -313,7 +315,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
           const m = state.month?.[team], sameMonth = day.slice(0, 7) === addDays(day, -1).slice(0, 7);
           const kpiOk = !!m && m.day === day && sameMonth;
           const report = withHidden(buildMorningReport({
-            team: leader.team_name, dept: leader.dept === 'cskh' ? 'cskh' : 'sale', today: addDays(day, 1), slotHour: key,
+            team: leader.team_name, teamId: team, dept: leader.dept === 'cskh' ? 'cskh' : 'sale', today: addDays(day, 1), slotHour: key,
             days: [...days, { day, net: current.total, orders: current.orders, created: current.created ?? 0, createdClosed: current.createdClosed ?? 0 }],
             monthNet: (kpiOk ? m.monthNet : 0) + current.total, goal: kpiOk ? m.goal : null, workingDays: kpiOk ? m.workingDays : null,
             people: withStaffKpi(Object.entries(current.people).map(([id, p]) => ({ id, name: p.name, net: p.total, orders: p.orders, old: current.old?.byId[id] })), m && m.day === day ? m.staff : null, true),
@@ -333,7 +335,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
           const numbers = await morningNumbers.get(team)!;
           if (numbers) {
             (state.month ??= {})[team] = { day, monthNet: numbers.monthNet, goal: numbers.goal, workingDays: numbers.workingDays, staff: numbers.staff };
-            if (sendsAt(goi(leader).morning, schedule.morning.time, day)) sendMorning(leader, withHidden(buildMorningReport({ ...numbers, kpi2: await kpi2Of(leader, addDays(day, -1)), ...await work() }), hiddenSections(schedule.morning.sections)));
+            if (sendsAt(goi(leader).morning, schedule.morning.time, day)) sendMorning(leader, withHidden(buildMorningReport({ ...numbers, teamId: team, kpi2: await kpi2Of(leader, addDays(day, -1)), ...await work() }), hiddenSections(schedule.morning.sections)));
           }
         }
       } catch { console.error('zalo team report failed'); }
@@ -384,7 +386,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
           const report = buildGoiReport(data, custom.scope, custom.metrics);
           if (!report) continue;
           if (custom.kind === 'chu') for (const c of list) await send(c, goiText(report), botCua(report));
-          else themGoi(gop, list, report, custom.kind, `ảnh tự chọn ${timeLabel(goiTime)}`);
+          else themGoi(gop, list, report, custom.kind, `ảnh tự chọn ${timeLabel(goiTime)}`, theGoi(data, custom.scope, custom.metrics));
         }
       } catch (e) { console.error('zalo goi report failed', e); }
     }
@@ -513,19 +515,20 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   await writeZaloSetting(db, 'zalo_tick_v1', state);
 }
 
-/** Thêm ảnh tự chọn của một gói vào lượt gửi (ảnh dài đã chia trang, mỗi trang lưu một lần dùng chung). Người chọn "ảnh + chữ" thì bản chữ đi kèm chú thích. */
-export function themGoi(gop: ReturnType<typeof gomAnh>, list: Contact[], report: GoiReport, kind: 'anh' | 'ca-hai', label: string) {
+/** Thêm ảnh tự chọn của một gói vào lượt gửi (ảnh dài đã chia trang, mỗi trang lưu một lần dùng chung). Người chọn "ảnh + chữ" thì bản chữ đi kèm chú thích.
+ *  the: cùng báo cáo dạng thẻ, người nhận trong app được thẻ thay ảnh (mỗi bộ phận một thẻ). */
+export function themGoi(gop: ReturnType<typeof gomAnh>, list: Contact[], report: GoiReport, kind: 'anh' | 'ca-hai', label: string, the: BaoCao[] = []) {
   const text = goiText(report);
   for (const [i, page] of goiPages(report).entries())
     // Bản chữ chỉ gắn ở trang đầu, để Zalo không nhận ảnh thì người nhận không đọc lặp.
-    for (const c of list) gop.them(c, { report: page, text: i ? '' : text, label, kemChu: kind === 'ca-hai' && i === 0,
+    for (const c of list) gop.them(c, { report: page, text: i ? '' : text, label, kemChu: kind === 'ca-hai' && i === 0, ...(the.length ? { the } : {}),
       roi: kind === 'ca-hai' && i === 0 ? text : `${report.title}${page.page ? ` · ${page.page}` : ''}\n${report.sub}` });
 }
 /** Gửi ngay ảnh tự chọn (nút "Gửi thử"): 1 ảnh ghép mỗi người. 'chu': chỉ bản chữ. */
 export async function sendGoiReport(db: D1Database, list: Contact[], report: GoiReport, kind: 'anh' | 'chu' | 'ca-hai', label: string, now: number,
-  photo: ZaloPhotoSend, sendText: (c: Contact, text: string, bot?: BotId) => Promise<void>) {
+  photo: ZaloPhotoSend, sendText: (c: Contact, text: string, bot?: BotId) => Promise<void>, the?: { ds: BaoCao[]; gui: TheSend }) {
   if (kind === 'chu') { for (const c of list) await sendText(c, goiText(report), botCua(report)); return; }
-  const gop = gomAnh({ db, now, settings: await loadGop(db), chuThich: report.title, photo, tach: await chiNhanApp(db), sendText });
-  themGoi(gop, list, report, kind, label);
+  const gop = gomAnh({ db, now, settings: await loadGop(db), chuThich: report.title, photo, tach: await chiNhanApp(db), the: the?.gui, sendText });
+  themGoi(gop, list, report, kind, label, the?.ds);
   await gop.gui();
 }

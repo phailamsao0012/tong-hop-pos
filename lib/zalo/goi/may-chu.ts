@@ -15,13 +15,14 @@ import { bossFiveOn } from '@/lib/zalo/zalo-tick';
 import type { GoiTeam } from '@/lib/zalo/goi/goi';
 import { ownerContacts } from '@/lib/zalo/alert-recipients';
 
-import { kenhPhotoSender, kenhTextSender, nguoiNhanDuoc } from '@/lib/zalo/kenh';
+import { kenhPhotoSender, kenhTextSender, kenhTheSender, nguoiNhanDuoc } from '@/lib/zalo/kenh';
 import type { BotId } from '@/lib/chat/bot';
 import { addDays, todayVn } from '@/lib/shared/report-time';
 import { saveMorningImage } from '@/lib/zalo/morning-store';
 import { GOI_KEY, cleanGoi, goiTimeOptions, type Goi, type GoiCustom, type GoiStore } from '@/lib/zalo/goi/goi';
 import { loadGoiStore } from '@/lib/zalo/goi/chep';
 import { buildGoiReport, goiText } from '@/lib/zalo/goi/danh-muc';
+import { theGoi } from '@/lib/zalo/the-team';
 import { goiPages } from '@/lib/zalo/goi/trang';
 import { sendGoiReport, type ZaloPhotoSend } from '@/lib/zalo/zalo-tick';
 
@@ -128,7 +129,8 @@ export async function testGoi(db: D1Database, custom: unknown, now = Date.now(),
   report.title = `[Thử] ${report.title}`;
   const send = photo ?? kenhPhotoSender({ db }, now);
   const text = sendText ?? kenhTextSender({ db }, now);
-  await sendGoiReport(db, to, report, c.kind, 'gửi thử ảnh tự chọn', now, send, async (x, t, bot) => { if (x.chat_id) await text(x.chat_id, t, bot); });
+  await sendGoiReport(db, to, report, c.kind, 'gửi thử ảnh tự chọn', now, send, async (x, t, bot) => { if (x.chat_id) await text(x.chat_id, t, bot); },
+    photo ? undefined : { ds: theGoi(latest.data, c.scope, c.metrics, '[Thử] '), gui: kenhTheSender({ db }) });
   return { to: to.map((x) => x.name) };
 }
 

@@ -14,6 +14,7 @@ export type MorningDay = {
   createdClosed: number;
 };
 export type MorningPerson = {
+  /** Mã người bán, để thẻ trong app mở đúng hồ sơ (22/12/2026). */ id?: string;
   name: string; net: number; orders: number;
   /** Bảng cả team (sếp 13/12/2026): doanh số từ ngày 1 tới giờ báo cáo và KPI tháng của người này (null = chưa đặt). Thiếu = ảnh kiểu cũ (Tốt nhất). */
   monthNet?: number; goal?: number | null;
@@ -21,10 +22,12 @@ export type MorningPerson = {
   old?: OldClosed;
 };
 /** Một dòng bảng cả team: còn thiếu = KPI − đã đạt (null khi chưa đặt KPI). */
-export type StaffRow = { name: string; net: number; orders: number; monthNet: number; goal: number | null; missing: number | null; old?: OldClosed };
+export type StaffRow = { id?: string; name: string; net: number; orders: number; monthNet: number; goal: number | null; missing: number | null; old?: OldClosed };
 export type MorningTask = { who: string; title: string };
 export type MorningData = {
   team: string;
+  /** Mã team (Chia team), để thẻ trong app mở đúng team. */
+  teamId?: string;
   /** Sale có tỉ lệ chốt; CSKH bỏ tỉ lệ chốt (anh Vũ 31/10/2026). */
   dept: 'sale' | 'cskh';
   /** Ngày gửi (YYYY-MM-DD, giờ Việt Nam). Số là của ngày hôm trước. */
@@ -139,7 +142,7 @@ export function buildMorningReport(d: MorningData) {
   const withOrders = sorted.filter((p) => p.orders > 0);
   // Bảng tất cả nhân sự (thay khối Tốt nhất, sếp 13/12/2026): chỉ khi số có KPI tháng từng người.
   const staff: StaffRow[] | null = d.people.some((p) => p.monthNet !== undefined)
-    ? sorted.map((p) => { const goal = p.goal || null, monthNet = p.monthNet ?? 0; return { name: p.name, net: p.net, orders: p.orders, monthNet, goal, missing: goal ? Math.max(0, goal - monthNet) : null, ...(cskh && p.old?.orders ? { old: p.old } : {}) }; })
+    ? sorted.map((p) => { const goal = p.goal || null, monthNet = p.monthNet ?? 0; return { ...(p.id ? { id: p.id } : {}), name: p.name, net: p.net, orders: p.orders, monthNet, goal, missing: goal ? Math.max(0, goal - monthNet) : null, ...(cskh && p.old?.orders ? { old: p.old } : {}) }; })
     : null;
   const sum = (f: (x: StaffRow) => number) => (staff ?? []).reduce((a, x) => a + f(x), 0);
   const goals = (staff ?? []).filter((x) => x.goal);
@@ -149,6 +152,11 @@ export function buildMorningReport(d: MorningData) {
   return {
     team: d.team,
     dept: d.dept,
+    /** Cho thẻ trong app (lib/zalo/the-team.ts): ngày của số, mã team, giờ của báo cáo theo ca (null = trọn ngày), số được chia và đã chốt. */
+    ngay: y,
+    teamId: d.teamId ?? null,
+    slot,
+    chia: { base: cur.created, closed: cur.createdClosed },
     title:
       slot === null
         ? `Báo cáo sáng ${weekday(d.today)} ${dm(d.today)} · số của ngày ${dm(y)}`

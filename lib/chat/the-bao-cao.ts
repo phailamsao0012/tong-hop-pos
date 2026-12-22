@@ -4,6 +4,10 @@
 // Tin lưu dạng kind='zbs' với payload.baoCao: app cũ (Build 20) đọc phần thẻ gọn 5 dòng, app mới đọc baoCao đủ mục.
 import { BOTS, type BotId } from './bot';
 
+/** Số điện thoại đầy đủ: máy chủ chat từ chối thẻ có số này, nên chữ người khác gõ (tên việc, tên họp) phải che trước khi đưa vào thẻ. */
+export const SDT = /(?<![\d+])(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)/;
+export const cheSdt = (t: string) => t.replace(new RegExp(SDT.source, 'g'), 'số đã ẩn');
+
 export type Sac = 'tot' | 'xau';
 /** Ô số lớn đầu thẻ. */
 export type BaoCaoO = { nhan: string; so: string; lech?: string; sac?: Sac; phu?: string; do?: boolean; den?: string };

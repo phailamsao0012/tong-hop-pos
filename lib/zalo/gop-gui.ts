@@ -13,12 +13,14 @@ import type { BossImage } from '@/lib/zalo/boss-report';
 import type { GoiReport } from '@/lib/zalo/goi/danh-muc';
 import type { BaoCao } from '@/lib/chat/the-bao-cao';
 import { THE_KEY, theBat, theBaoCao } from '@/lib/zalo/the-bao-cao';
+import { theTeam } from '@/lib/zalo/the-team';
 import type { Contact } from '@/lib/zalo/zalo-work';
 
 export type PhanReport = MorningReport | BossSlotReport | BossImage | GoiReport;
 /** Một ảnh con. text: bản chữ đầy đủ (thay ảnh khi Zalo không nhận ảnh); kemChu: người nhận chọn "ảnh + chữ" thì chữ đi kèm chú thích.
- *  roi: chú thích khi tắt ghép (thiếu thì dùng text). */
-export type Phan = { report: PhanReport; text: string; label: string; kemChu?: boolean; roi?: string };
+ *  roi: chú thích khi tắt ghép (thiếu thì dùng text). the: báo cáo tự chọn dạng thẻ cho người nhận trong app (lib/zalo/the-team.ts), các trang ảnh của
+ *  cùng một báo cáo dùng chung một mảng nên chỉ gửi một lần. Báo cáo sếp và báo cáo team tự dựng thẻ từ report. */
+export type Phan = { report: PhanReport; text: string; label: string; kemChu?: boolean; roi?: string; the?: BaoCao[] };
 /** Bot gửi một ảnh trong app: ảnh sếp theo trang, ảnh team theo bộ phận, ảnh tự chọn theo bộ phận duy nhất của nó (nhiều bộ phận → Tổng quan). */
 export function botCua(r: PhanReport): BotId {
   if (!('kind' in r)) return r.dept === 'cskh' ? 'cskh' : 'sale';
@@ -59,13 +61,19 @@ export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; 
     if (!id) { id = await saveMorningImage(db, { kind: 'gop', cols: settings.cols, ids } satisfies GopImage, now); gops.set(key, id); }
     return id;
   };
-  /** Có báo cáo nào không dựng được thẻ (ảnh team, ảnh tự chọn) hay gửi thẻ lỗi thì trả false để gửi ảnh. */
+  /** 'gui' = đã gửi thẻ; 'bo' = trang ảnh sau của báo cáo đã gửi thẻ; false = không dựng được thẻ hay gửi thẻ lỗi, gửi ảnh như cũ.
+   *  daGui: kết quả gửi thẻ của từng mảng `the`, riêng từng người. */
   let the: Promise<boolean> | null = null;
-  const guiThe = async (chatId: string, r: PhanReport) => {
-    if (!o.the || !('kind' in r) || r.kind !== 'bossReport' || !r.page) return false;
+  const guiThe = async (chatId: string, { report: r, the: goi }: Phan, daGui: Map<object, boolean>): Promise<'gui' | 'bo' | false> => {
+    if (!o.the) return false;
+    if (goi && daGui.has(goi)) return daGui.get(goi) ? 'bo' : false;
+    const ds = () => goi ?? (!('kind' in r) ? [theTeam(r)] : r.kind === 'bossReport' && r.page ? [theBaoCao(r.data, r.page)] : []);
     the ??= db.prepare('SELECT value FROM app_settings WHERE key=?').bind(THE_KEY).first<{ value: string }>().then((x) => (x ? theBat(x.value) : true), () => true);
     if (!(await the)) return false;
-    try { return await o.the(chatId, theBaoCao(r.data, r.page)); } catch (e) { console.error('zalo gop: gửi thẻ báo cáo lỗi, gửi ảnh thay', e instanceof Error ? e.message : e); return false; }
+    let ok = false;
+    try { const list = ds(); ok = list.length > 0; for (const b of list) if (!(await o.the(chatId, b))) { ok = false; break; } } catch (e) { ok = false; console.error('zalo gop: gửi thẻ báo cáo lỗi, gửi ảnh thay', e instanceof Error ? e.message : e); }
+    if (goi) daGui.set(goi, ok);
+    return ok ? 'gui' : false;
   };
   return {
     them(c: Contact, phan: Phan) {
@@ -81,9 +89,15 @@ export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; 
         // Ảnh lớn (sếp, tự chọn) lên trước, ảnh team nằm dưới như ảnh mẫu.
         const co = phan.map((p) => ({ ...p, nho: !('kind' in p.report) }));
         if (o.tach?.(c)) {
+          const daGui = new Map<object, boolean>();
           for (const { phan: p, duoi } of tachBot(co.map((x) => ({ ...x, bot: botCua(x.report), team: 'kind' in x.report ? '' : x.report.team })))) {
             try {
-              if (await guiThe(c.chat_id!, p.report)) { out.push({ contact: c, labels: [p.label], photo: true }); continue; }
+              const xong = await guiThe(c.chat_id!, p, daGui);
+              if (xong) {
+                if (xong === 'bo') continue;
+                if (c.kind !== 'boss') await logMessage(db, { contactId: c.id, dir: 'out', kind: 'text', body: `[Thẻ ${p.label}]\n${p.text}`.slice(0, 2000), delivered: true, now });
+                out.push({ contact: c, labels: [p.label], photo: true }); continue;
+              }
               const id = await save(p.report);
               const caption = [`${o.chuThich}${duoi}`, ...(p.kemChu ? [p.text] : [])].join('\n').slice(0, 2000);
               const ok = await photo(c.chat_id!, `${webOrigin()}/api/zalo/anh/${id}`, caption, p.bot);

@@ -4,7 +4,7 @@
 // Đường dẫn app:// : tong-quan, sale, cskh, mkt, van-don (app cũ đã mở được) và nhan-vien, sale-team, hang, don, viec (app từ Build 21; app cũ chỉ bấm được 2 nút).
 // period cho app cũ; ngay = ngày của số, app mới dùng ngay nên mở thẻ hôm trước vẫn ra đúng ngày đó.
 import type { BaoCao, BaoCaoDong, BaoCaoMuc, BaoCaoO, Sac } from '@/lib/chat/the-bao-cao';
-import { POS, posTenSo } from '@/lib/shared/report-model';
+import { maHang, posOfName as posIdOf } from '@/lib/zalo/goi/danh-muc';
 import { SP_CHUA_RO } from '@/lib/zalo/new-theo-sp';
 import { oldNote } from '@/lib/zalo/don-cu';
 import {
@@ -16,25 +16,26 @@ import {
 export const THE_KEY = 'bao_cao_the_v1';
 export const theBat = (raw: unknown) => { try { return (JSON.parse(String(raw)) as { on?: unknown } | null)?.on !== false; } catch { return true; } };
 
-const MAX_DONG = 30;
-const TRANG: Record<BossPage, { ten: string; den: string; nut: string }> = {
+/** Đường dẫn app:// của một báo cáo. Báo cáo trong ngày mở "hôm nay", báo cáo trọn ngày (8h, 10h15) mở "hôm qua": app cũ chỉ hiểu period. */
+export const lienCua = (ngay: string, trongNgay: boolean) => (host: string, q: Record<string, string | undefined> = {}, ky: string = trongNgay ? 'today' : 'yesterday') =>
+  `app://${host}?${[['period', ky], ['ngay', ngay], ...Object.entries(q)].flatMap(([k, v]) => (v ? [`${k}=${encodeURIComponent(v)}`] : [])).join('&')}`;
+
+export const MAX_DONG = 30;
+export const TRANG: Record<BossPage, { ten: string; den: string; nut: string }> = {
   tong: { ten: 'Tổng quan', den: 'tong-quan', nut: 'Mở Tổng quan' }, sale: { ten: 'Sale', den: 'sale', nut: 'Mở trang Sale' }, cskh: { ten: 'CSKH', den: 'cskh', nut: 'Mở trang CSKH' },
   mkt: { ten: 'Marketing', den: 'mkt', nut: 'Mở trang Marketing' }, vandon: { ten: 'Vận đơn', den: 'van-don', nut: 'Mở trang Vận đơn' },
 };
-const posIdOf = (name: string | undefined) => (name ? POS.find((p) => posTenSo(p).includes(name))?.id : undefined);
 const sacCua = (v: number | null, chu: string): { sac?: Sac } => (v == null || chu === '0' || chu === '–' ? {} : { sac: v >= 0 ? 'tot' : 'xau' });
 const lech = (v: number | null, fmt?: (n: number) => string) => { const t = vsText(v, fmt); return t === '–' ? {} : { lech: t, ...sacCua(v, t) }; };
 const lechTl = (v: number | null) => (v == null ? {} : { lech: rateVsText(v), ...sacCua(v, rateVsText(v)) });
 const tb = (net: number, n: number) => (n ? `TB ${num(net / n / 1000)}k/đơn` : '');
-const noi = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(' · ');
+export const noi = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(' · ');
 const doTl = (r: number | null, base: number) => r != null && base >= COACH_MIN_BASE && r < BOSS_CLOSE_RED;
 const chot = (r: number | null, base: number) => (r == null ? {} : { chip: { t: `Chốt ${rateText(r)}`, ...(doTl(r, base) ? { xau: true } : {}) } });
 const kpi = (k: { goal: number | null; monthNet: number }) => (k.goal ? `KPI tháng ${rateText(pct(k.monthNet, k.goal), 0)} · ${money(k.monthNet)}/${money(k.goal)}` : 'Chưa đặt KPI tháng');
 
 export function theBaoCao(d: BossData, page: BossPage): BaoCao {
-  // Báo cáo trong ngày mở "hôm nay", báo cáo trọn ngày (8h, 10h15) mở "hôm qua": app cũ chỉ hiểu period.
-  const lien = (host: string, q: Record<string, string | undefined> = {}, ky: string = d.until ? 'today' : 'yesterday') =>
-    `app://${host}?${[['period', ky], ['ngay', d.day], ...Object.entries(q)].flatMap(([k, v]) => (v ? [`${k}=${encodeURIComponent(v)}`] : [])).join('&')}`;
+  const lien = lienCua(d.day, !!d.until);
   const thang = (host: string, q?: Record<string, string | undefined>) => lien(host, q, 'month');
   /** Danh sách đơn đi của Sale từ ngày 1, đúng cách đếm của ô số (nhóm di* ở lib/pancake/raw-orders.ts). */
   const donDi = (group: 'di' | 'di-hoan' | 'di-huy') => thang('don', { group, basis: 'confirmed', team: 'sale' });
@@ -124,7 +125,7 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
     muc.push(...dongMuc('nguoi', 'Từng marketer', d.mkt.people.filter((p) => p.newNet || p.leads || p.cost).sort((a, b) => b.newNet - a.newNet).map((p) => ({ ten: p.name, so: money(p.newNet), phu: noi(p.team, `${num(p.leads)} số new`, `Chi ${p.cost ? money(p.cost) : '–'}`), ...chot(closeRate({ base: p.leads, closed: p.closed ?? 0 }), p.leads), ...nguoi(p.id, 'mkt') })), { hien: 5 }));
     ghiChu = `DT New: doanh thu đơn New. Số new: số điện thoại mới chia cho Sale. Đỏ: chốt dưới ${BOSS_CLOSE_RED}% (từ ${COACH_MIN_BASE} số new).`;
   } else {
-    const b = d.ship.byPos, tu = `từ 01/${d.day.slice(5, 7)}`, hang = (ten: string) => (ten === 'Viettel Post' ? 'VTP' : ten === 'Shopee Express' ? 'SPX' : ten);
+    const b = d.ship.byPos, tu = `từ 01/${d.day.slice(5, 7)}`;
     muc.push({ id: 'so', kieu: 'o', ten: 'Số chính', o: [
       o(d.until ? 'Đơn chuyển đi hôm nay' : 'Đơn chuyển đi trong ngày', num(d.ship.packed), { ...(d.ship.net != null ? { phu: `Doanh số chuyển đi ${money(d.ship.net)}` } : {}), den: lien('van-don') }),
       ...(b ? [o('Đơn chuyển đi (tháng)', num(b.total.total), { phu: tu, den: thang('van-don') }), o('Doanh số chuyển đi (tháng)', money(b.total.net), { phu: tu, den: thang('van-don') })] : []),
@@ -136,8 +137,8 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
     }
     const nets = new Map((d.ship.nets ?? []).map((x) => [x.name, x.net]));
     const list = [{ name: 'Viettel Post', orders: d.ship.vtp }, { name: 'Shopee Express', orders: d.ship.spx }, ...(d.ship.others ?? [])].filter((c) => c.orders > 0), tong = list.reduce((a, c) => a + c.orders, 0);
-    muc.push(...dongMuc('hang', 'Theo hãng, trong khoảng giờ báo cáo', list.map((c) => ({ ten: carrierLabel(c.name), so: `${num(c.orders)} đơn`, phu: noi(rateText(pct(c.orders, tong), 0), nets.has(c.name) && money(nets.get(c.name)!)), den: lien('hang', { ma: hang(c.name) }) }))));
-    muc.push(...dongMuc('hang-thang', `Theo hãng, ${tu}`, (d.ship.month ?? []).map((c) => ({ ten: c.name, so: `${num(c.orders)} đơn`, phu: noi(`Đã nhận ${num(c.delivered)}`, `Hoàn ${num(c.returned)}`, `Hủy ${num(c.cancelled)}`), den: thang('hang', { ma: hang(c.name) }) }))));
+    muc.push(...dongMuc('hang', 'Theo hãng, trong khoảng giờ báo cáo', list.map((c) => ({ ten: carrierLabel(c.name), so: `${num(c.orders)} đơn`, phu: noi(rateText(pct(c.orders, tong), 0), nets.has(c.name) && money(nets.get(c.name)!)), den: lien('hang', { ma: maHang(c.name) }) }))));
+    muc.push(...dongMuc('hang-thang', `Theo hãng, ${tu}`, (d.ship.month ?? []).map((c) => ({ ten: c.name, so: `${num(c.orders)} đơn`, phu: noi(`Đã nhận ${num(c.delivered)}`, `Hoàn ${num(c.returned)}`, `Hủy ${num(c.cancelled)}`), den: thang('hang', { ma: maHang(c.name) }) }))));
     ghiChu = 'Đơn chuyển đi: đơn giao cho hãng vận chuyển lần đầu, theo ngày chuyển đi, số riêng của Vận đơn, không cộng vào doanh thu. Đã nhận, Hoàn, Hủy theo hãng là trạng thái hiện tại.';
   }
   const t = TRANG[page];

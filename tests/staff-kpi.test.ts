@@ -26,12 +26,12 @@ void test('withStaffKpi: ảnh ca cộng số hôm nay, ảnh 8h không cộng l
   const month = { m: { a: 15, b: 7 }, g: { a: 100 } };
   const people = [{ id: 'a', name: 'A', net: 4, orders: 1 }, { id: 'c', name: 'C', net: 2, orders: 1 }];
   assert.deepEqual(withStaffKpi(people, month, true), [
-    { name: 'A', net: 4, orders: 1, monthNet: 19, goal: 100 },
-    { name: 'C', net: 2, orders: 1, monthNet: 2, goal: null },
+    { id: 'a', name: 'A', net: 4, orders: 1, monthNet: 19, goal: 100 },
+    { id: 'c', name: 'C', net: 2, orders: 1, monthNet: 2, goal: null },
   ]);
   assert.deepEqual(withStaffKpi(people, month, false).map((p) => p.monthNet), [15, 0]);
 });
 
 void test('withStaffKpi: chưa có số tháng thì giữ ảnh kiểu cũ', () => {
-  assert.deepEqual(withStaffKpi([{ id: 'a', name: 'A', net: 4, orders: 1 }], null, true), [{ name: 'A', net: 4, orders: 1 }]);
+  assert.deepEqual(withStaffKpi([{ id: 'a', name: 'A', net: 4, orders: 1 }], null, true), [{ id: 'a', name: 'A', net: 4, orders: 1 }]);
 });
