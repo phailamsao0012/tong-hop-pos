@@ -146,8 +146,10 @@ export function createChatApp(cfg: ChatConfig) {
     } else if (!summary && message.kind === 'don' && message.payload && 'orderId' in message.payload) {
       cardSummary = `[Đơn] #${message.payload.orderId}`;
     }
+    // Người đang nối vẫn nhận (anh 22/12/2026 "thông báo như Zalo"): iPhone tắt màn hình không báo rớt nối, máy chủ còn thấy
+    // "đang nối" tới 60 giây, tin trong lúc đó từng mất thông báo. App tự ẩn khi đang mở đúng phòng (Push.swift willPresent).
     for (const uid of kho.memberUids(roomId)) {
-      if (uid === message.from.uid || online(uid).length || kho.muted(roomId, uid) || kho.blocked(uid).includes(message.from.uid)) continue;
+      if (uid === message.from.uid || kho.muted(roomId, uid) || kho.blocked(uid).includes(message.from.uid)) continue;
       const devices = kho.devices(uid);
       if (!devices.length) continue;
       const payload = apnsPayload({ roomName: r?.name ?? 'Nhóm', direct: r?.kind === 'rieng', fromName: message.from.name, text: message.text, fileKind, badge: kho.unreadTotal(uid), roomId, msgId: message.id, summary: cardSummary, titleOverride });

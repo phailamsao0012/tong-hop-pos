@@ -170,12 +170,15 @@ void test('máy chủ chat: nội quy, WS gửi/nhận/đang soạn/đã xem, t�
     // APNs: u3 không mở app → nhận thông báo; thiết bị chết (410) bị bỏ.
     assert.equal((await call('u3', '/api/thiet-bi', { body: { apnsToken: 'ab'.repeat(32), env: 'sandbox', bundle: 'vn.megatech.tonghoppos.test' } })).status, 200);
     app.kho.addDevice('u3', `dead${'0'.repeat(60)}`, 'prod');
+    // u2 đang nối WebSocket (app mở hoặc iPhone vừa tắt màn hình, chưa rớt nối) vẫn phải nhận thông báo như Zalo.
+    app.kho.addDevice('u2', 'ef'.repeat(32), 'prod');
     const group = (await call('u1', '/api/phong/nhom', { body: { name: 'Nhóm việc', uids: ['u2', 'u3'] } })).data;
     await call('u1', `/api/phong/${group.id}/tin`, { body: { clientId: 'c4', text: 'họp 3h' } });
-    for (let i = 0; i < 50 && pushes.length < 2; i++) await new Promise((r) => setTimeout(r, 20));
+    for (let i = 0; i < 50 && pushes.length < 3; i++) await new Promise((r) => setTimeout(r, 20));
     const sent = pushes.find((p) => p.path.endsWith('ab'.repeat(32)));
     assert.equal(sent?.topic, 'vn.megatech.tonghoppos.test');
     assert.equal(JSON.parse(sent!.body).aps.alert.body, 'Tên u1: họp 3h');
+    assert.equal(JSON.parse(pushes.find((p) => p.path.endsWith('ef'.repeat(32)))!.body).aps.alert.title, 'Nhóm việc');
     assert.ok(pushes.every((p) => !p.path.includes('u1')));
     for (let i = 0; i < 50 && app.kho.devices('u3').length > 1; i++) await new Promise((r) => setTimeout(r, 20));
     assert.equal(app.kho.devices('u3').length, 1);
