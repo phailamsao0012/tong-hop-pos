@@ -111,26 +111,30 @@ beforeEach(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+const AN_PANCAKE = danhMuc.map(b => b.ma).filter(ma => ma.startsWith('P')).join(',');
+
 describe('đi hết khoá khi sheet chưa có câu hỏi và phần Pancake', () => {
   for (const maNv of ['TNV001', 'TNV002']) {
-    it(`${maNv}: D1–D6, qua Ngày 1–3, bỏ qua Ngày 4, thi 30 câu`, async () => {
+    it(`${maNv}: D1–D6, qua Ngày 1–4, thi 30 câu`, async () => {
       const { e, k } = await vao(sheet(), maNv);
       expect((await k.goi('/ngay/2')).status).toBe(403);
-      for (const n of [1, 2, 3]) {
+      for (const n of [1, 2, 3, 4]) {
         await k.xemHet(n);
         const rot = await k.onNhanh(n, 2);
         expect(rot.de.cau).toHaveLength(5);
         expect(JSON.stringify(rot.de)).not.toMatch(/giaiThich|chiSoDung|dapAnDung|maCau/);
         expect(rot.kq.xongNgay).toBe(false);
         const dat = await k.onNhanh(n, 3);
-        expect(dat.kq).toMatchObject({ dung: 3, xongNgay: true, ngayTiep: n === 3 ? 5 : n + 1 });
+        expect(dat.kq).toMatchObject({ dung: 3, xongNgay: true, ngayTiep: n + 1 });
       }
       expect(await k.ngay()).toMatchObject([
         { xong: true }, { xong: true }, { xong: true }, { xong: true, khoa: false }, { xong: false, khoa: false },
       ]);
-      expect((await k.goi('/')).text).toContain('Đang soạn nội dung, tạm thời không cần học');
-      expect((await k.goi('/ngay/4')).text).toContain('đang soạn nội dung');
-      expect((await k.goi('/ngay/4/on-tap')).location).toBe('/ngay/4');
+      const rieng = maNv === 'TNV001' ? ['PS01', 'PC01'] : ['PC01', 'PS01'];
+      const { bai } = await k.json<{ bai: { ma_bai: string }[] }>('/api/bai');
+      expect(bai.map(b => b.ma_bai)).toEqual(expect.arrayContaining(['PK01', 'PK10', rieng[0]]));
+      expect(bai.map(b => b.ma_bai)).not.toContain(rieng[1]);
+      expect((await k.goi(`/hoc/du-lieu/${rieng[1]}.json`)).status).toBe(404);
 
       const thi = await k.json<{ id: string; cau: CauDe[] }>('/api/thi', undefined, 'POST');
       expect(thi.cau).toHaveLength(30);
@@ -152,6 +156,15 @@ describe('đi hết khoá khi sheet chưa có câu hỏi và phần Pancake', ()
       expect(kq).toMatchObject({ soDung, dat: soDung === 24 });
     });
   }
+
+  it('Ngày 4 không có bài nào thì bỏ qua, học xong Ngày 3 là được thi', async () => {
+    const { k } = await vao(sheet(), 'TNV001', { BAI_AN: AN_PANCAKE });
+    for (const n of [1, 2, 3]) { await k.xemHet(n); await k.onNhanh(n); }
+    expect((await k.ngay()).slice(3)).toMatchObject([{ xong: true, khoa: false }, { xong: false, khoa: false }]);
+    expect((await k.goi('/')).text).toContain('Đang soạn nội dung, tạm thời không cần học');
+    expect((await k.goi('/ngay/4')).text).toContain('đang soạn nội dung');
+    expect((await k.goi('/ngay/4/on-tap')).location).toBe('/ngay/4');
+  });
 
   it('D9: có tab PANCAKE thì Ngày 4 trở lại bình thường, người đã đạt vẫn xem được kết quả', async () => {
     const cau = [1, 2, 3, 4, 5].map(i => dongCau(`PK-${i}`, 'Pancake'));
@@ -210,7 +223,10 @@ describe('ngân hàng câu', () => {
   });
 
   it('chia lại phần thiếu theo tỉ lệ, không trùng câu và không lấy hai câu cùng ý', () => {
-    const ds = kho([]);
+    const du = kho([]);
+    expect(['Sản phẩm', 'Kịch bản', 'Chương trình', 'Pancake']
+      .map(cd => chonDeThi(du, docTiLeCau(undefined), 30).filter(c => c.chuDe === cd).length)).toEqual([10, 8, 5, 7]);
+    const ds = kho([], 'sale', { BAI_AN: AN_PANCAKE });
     for (let lan = 0; lan < 40; lan++) {
       const de = chonDeThi(ds, docTiLeCau(undefined), 30);
       expect(new Set(de.map(c => c.ma)).size).toBe(30);

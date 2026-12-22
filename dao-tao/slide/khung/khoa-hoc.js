@@ -6,6 +6,7 @@ const map = document.querySelector('#ban-do');
 const tiers = [
   ['N', 'Nền tảng'], ['L', 'Bệnh lợn'], ['G', 'Bệnh gà'],
   ['K', 'Vấn đề không do mầm bệnh'], ['SP', 'Sản phẩm'],
+  ['P', 'Dùng Pancake'],
 ];
 const role = { T: 'Thuốc theo nhãn', H: 'Hỗ trợ hồi phục', M: 'Xử lý môi trường' };
 

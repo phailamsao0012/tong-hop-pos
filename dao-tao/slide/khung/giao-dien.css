@@ -236,6 +236,7 @@ input, select { width: 100%; min-width: 0; padding: .55rem .65rem; min-height: 2
 
 [data-nhom="nen"] { --accent: #306252; }
 [data-nhom="san-pham"] { --accent: #186932; }
+[data-nhom="pancake"] { --accent: #1f5f7a; }
 .lesson progress { color: var(--accent); }
 .lesson progress::-webkit-progress-value { background: var(--accent); }
 .lesson progress::-moz-progress-bar { background: var(--accent); }
@@ -371,4 +372,23 @@ textarea { width: 100%; font: inherit; border: 1px solid var(--line); border-rad
   .lesson { padding-block-end: 0; }
   .lesson-controls { position: sticky; bottom: 0; z-index: 2; margin-inline: -1rem; padding: .7rem 1rem max(.7rem, env(safe-area-inset-bottom)); background: var(--paper); border-block-start: 1px solid var(--line); }
   .lesson .slide-card { padding: 1.1rem 1rem 1.4rem; }
+}
+
+/* Sơ đồ màn hình Pancake và ô thử đếm cuộc gọi. */
+.man-hinh { width: 100%; display: grid; gap: 1.1rem; align-items: start; }
+.man-hinh .animal-figure { width: 100%; }
+.man-hinh figcaption { margin-block-start: .5rem; }
+.man-hinh .region-detail { min-height: 6.6rem; padding: .85rem 1rem; border-radius: .65rem; background: #f1f6f8; }
+.dem-goi { width: 100%; display: grid; gap: .9rem; }
+.dem-goi ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.dem-goi li { display: grid; grid-template-columns: 3.4rem 5.4rem minmax(0, 1fr); gap: .6rem; align-items: center; }
+.dem-goi input { width: 100%; min-height: 2.75rem; padding: .45rem .7rem; border: 1px solid var(--line); border-radius: .55rem; background: #fffbe9; color: var(--ink); }
+.dem-goi time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.dem-ket { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; padding: .85rem 1rem; border-radius: .65rem; background: #f1f6f8; }
+.dem-ket strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; margin-inline-end: .35rem; }
+@media (min-width: 70rem) { .man-hinh { grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 1fr); } }
+@media (max-width: 39rem) {
+  .dem-goi li { grid-template-columns: 3.4rem minmax(0, 1fr); }
+  .dem-goi li label { grid-column: 1 / -1; }
+  .animal-map:has(img[src*="pancake"]) .animal-pin { width: 1.4rem; height: 1.4rem; font-size: .75rem; }
 }

@@ -394,3 +394,29 @@ Từ bản đang chạy `bb5752db`. Không có migration, không đổi biến m
 | `tsc --noEmit`, `vitest run` | 0 lỗi, 29/29 |
 
 XONG SUA 2212 LAN 2
+
+## Sửa 22/12, lần 3: 17 bài Pancake cho Ngày 4
+
+Từ bản đang chạy `a2593f24`. Không có migration, không đổi biến môi trường, không thêm khoá.
+
+**Trước**: Ngày 4 không có bài nào, chỉ có dòng chờ tài liệu.
+**Sau**: 10 bài chung (PK01 đến PK10), 3 bài riêng Sale (PS01 đến PS03), 4 bài riêng CSKH (PC01 đến PC04), mỗi bài có bài kiểm tra. Cả web có 72 bài, 448 câu hỏi.
+
+- Màn hình Pancake là **sơ đồ vẽ lại**, bấm vào từng số để xem nút đó làm gì. Dưới hình có ghi rõ không phải ảnh chụp. Có ảnh chụp thật (đã che khách) thì thay tệp `slide/hinh/pancake-*.svg`.
+- Bài PK05 có khung **Thử ngay**: sửa ghi chú, thấy ngay web tổng đếm mấy cuộc gọi, theo đúng luật gộp 30 phút.
+- Phần lấy từ tài liệu Pancake thì ghi nguồn. Phần là cách làm của công ty thì ghi "Chờ duyệt", gom ở [DUYET-PANCAKE.md](slide/DUYET-PANCAKE.md).
+- Muốn sửa bài: sửa `slide/kiem/pancake_noi_dung.py`, rồi chạy `python3 slide/kiem/pancake.py`. Không sửa tay các tệp `P*.json`.
+
+Ảnh: [Ngày 4](slide/anh-ban-giao/pancake-2212/1-ngay-4.jpg) · [màn hội thoại](slide/anh-ban-giao/pancake-2212/2-man-hinh.jpg) · [tạo đơn](slide/anh-ban-giao/pancake-2212/3-tao-don.jpg) · [đếm cuộc gọi](slide/anh-ban-giao/pancake-2212/4-dem-cuoc-goi.jpg) · [điện thoại](slide/anh-ban-giao/pancake-2212/5-dien-thoai.jpg)
+
+### Đã kiểm
+
+| Phép kiểm | Kết quả |
+| --- | --- |
+| `pancake.py --kiem` | 17 bài, 118 câu đạt; đáp án đúng không phải câu dài nhất ở quá nửa số câu mỗi bài |
+| Làm bài kiểm tra cả 17 bài trên máy chủ thử | 17/17 bài qua, máy chủ không gửi đáp án xuống trình duyệt |
+| Bấm hết các số trên 5 sơ đồ, 1.440 px và 390 px | Số nào cũng có mô tả |
+| Mở 834 màn của 72 bài, 1.440 px và 390 px | 0 lỗi, không tràn ngang |
+| `tsc --noEmit`, `vitest run` | 0 lỗi, 30/30 |
+
+XONG SUA 2212 LAN 3

@@ -1,0 +1,244 @@
+{
+  "ma": "PC01",
+  "ten": "CSKH: tìm khách cần chăm sóc hôm nay",
+  "loai": "pancake",
+  "nhom_mau": "pancake",
+  "phut": 7,
+  "nguon_bai": "slide/kiem/pancake_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách nào là của mình",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khách nào là của mình",
+          "dong": [
+            "Trong hồ sơ khách, ô \"Phân công cho\" là người đang chăm khách đó.",
+            "Lấy danh sách khách phân công cho mình. Web tổng đếm số khách đang cầm theo đúng ô này.",
+            "Khách của người khác thì không tự nhận. Cần đổi thì nhờ quản lý."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Cách web tổng đang đếm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Hôm nay gọi ai",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Bốn nhóm, gọi theo thứ tự",
+          "cot": [
+            "Nhóm",
+            "Tìm bằng",
+            "Gọi để"
+          ],
+          "dong": [
+            [
+              "1. Vừa nhận hàng",
+              "Đơn \"Đã nhận\" hôm nay và hôm qua",
+              "Hướng dẫn dùng đúng liều"
+            ],
+            [
+              "2. Dùng được 3 đến 5 ngày",
+              "Ngày nhận hàng",
+              "Hỏi hiệu quả, chỉnh cách dùng"
+            ],
+            [
+              "3. Sắp hết sản phẩm",
+              "Ngày nhận + số ngày dùng",
+              "Nhắc mua tiếp trước khi hết"
+            ],
+            [
+              "4. Định kỳ 7 đến 10 ngày",
+              "Ghi chú gần nhất",
+              "Hỏi thăm đàn, phát hiện bệnh sớm"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Kịch bản CSKH 5 bước]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Tính ngày khách hết hàng",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Ví dụ",
+          "cot": [
+            "Dữ liệu",
+            "Con số"
+          ],
+          "dong": [
+            [
+              "Khách mua",
+              "1 gói 1 kg"
+            ],
+            [
+              "Mỗi ngày đàn dùng",
+              "200 g"
+            ],
+            [
+              "Dùng được",
+              "1.000 ÷ 200 = 5 ngày"
+            ],
+            [
+              "Nhận hàng ngày 10, bắt đầu dùng ngày 10",
+              "Hết vào ngày 14"
+            ],
+            [
+              "Nên gọi",
+              "Ngày 13, trước khi hết một ngày"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Lấy số mỗi ngày ở đâu",
+          "dong": [
+            "Tổng trọng lượng đàn và liều trên nhãn, tính như bài sản phẩm Ngày 1. Hỏi khách \"còn bao nhiêu ạ\" để kiểm lại."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 5
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Biết một khách đang do ai chăm thì xem ô nào?",
+      "slide_lien_quan": 1,
+      "giai_thich": "\"Phân công cho\" là nhân viên đang chăm khách.",
+      "de_rieng": "Trong hồ sơ khách trên Pancake, ô nào cho biết khách đang do ai chăm?",
+      "lua_chon": [
+        "Phân công cho",
+        "Cấp độ khách hàng",
+        "Địa chỉ",
+        "Nguồn đơn"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách mua 1 kg, mỗi ngày đàn dùng 250 g. Dùng được mấy ngày?",
+      "slide_lien_quan": 3,
+      "giai_thich": "1.000 g ÷ 250 g = 4 ngày.",
+      "lua_chon": [
+        "5 ngày",
+        "3 ngày",
+        "10 ngày",
+        "4 ngày"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách bắt đầu dùng ngày 1, dùng được 6 ngày. Nên gọi nhắc ngày nào?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Hết vào ngày 6, gọi trước một ngày là ngày 5.",
+      "lua_chon": [
+        "Ngày 1",
+        "Ngày 8",
+        "Ngày 5",
+        "Ngày 12"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Hôm nay có 4 nhóm khách. Nhóm nào gọi trước?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Dùng sai ngay từ đầu thì mất hiệu quả, nên gọi hướng dẫn trước.",
+      "lua_chon": [
+        "Khách chăm định kỳ",
+        "Khách vừa nhận hàng",
+        "Khách mua từ năm ngoái",
+        "Khách từng từ chối"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Thấy khách của đồng nghiệp lâu chưa ai gọi thì tự đổi phân công sang mình.",
+      "slide_lien_quan": 1,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Nhờ quản lý đổi, tránh hai người cùng gọi.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép nhóm khách với mục đích gọi.",
+      "slide_lien_quan": 2,
+      "cap": [
+        [
+          "Vừa nhận hàng",
+          "Hướng dẫn dùng đúng liều"
+        ],
+        [
+          "Dùng 3 đến 5 ngày",
+          "Hỏi hiệu quả"
+        ],
+        [
+          "Sắp hết sản phẩm",
+          "Nhắc mua tiếp"
+        ]
+      ],
+      "giai_thich": "Mỗi nhóm một mục đích, đừng gọi chung một câu.",
+      "cho_duyet": false
+    }
+  ]
+}

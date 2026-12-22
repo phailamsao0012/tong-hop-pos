@@ -1,0 +1,319 @@
+{
+  "ma": "PK03",
+  "ten": "Trả lời hội thoại, không bỏ sót khách",
+  "loai": "pancake",
+  "nhom_mau": "pancake",
+  "phut": 8,
+  "nguon_bai": "slide/kiem/pancake_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Đầu ca làm gì",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Bốn việc theo thứ tự",
+          "cot": [
+            "#",
+            "Việc",
+            "Vì sao"
+          ],
+          "dong": [
+            [
+              "1",
+              "Trong cài đặt, bật hiện hội thoại chưa đọc lên đầu (làm một lần).",
+              "Khách mới không bị trôi xuống dưới"
+            ],
+            [
+              "2",
+              "Lọc hội thoại chưa đọc, trả lời từ khách nhắn mới nhất.",
+              "Khách đang cầm điện thoại dễ trả lời lại nhất"
+            ],
+            [
+              "3",
+              "Lọc hội thoại đã trả lời mà khách chưa phản hồi từ hôm trước.",
+              "Nhắc lại đúng lúc"
+            ],
+            [
+              "4",
+              "Mở lịch hẹn gọi trong ngày.",
+              "Không lỡ giờ đã hẹn với khách"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake phần hội thoại, docs.pancake.vn]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách bình luận dưới bài",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Mỗi nút dùng khi nào",
+          "cot": [
+            "Nút",
+            "Dùng khi"
+          ],
+          "dong": [
+            [
+              "Nhắn tin riêng",
+              "Khách hỏi giá, hỏi bệnh. Kéo khách vào tin nhắn để hỏi số điện thoại. Chỉ dùng được với trang đã bật nhắn tin cho khách."
+            ],
+            [
+              "Ẩn",
+              "Bình luận lộ số điện thoại của khách, hoặc nói xấu. Ẩn xong người lạ không thấy nữa."
+            ],
+            [
+              "Xoá",
+              "Hạn chế. Bình luận đã xoá trên Facebook thì nội dung vẫn còn lưu trong Pancake."
+            ],
+            [
+              "Chặn",
+              "Chỉ khi spam hoặc quấy rối. Chặn là chặn cả tài khoản Facebook của người đó."
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Số điện thoại trong bình luận",
+          "dong": [
+            "Khách để số ngay dưới bài thì ẩn bình luận trước, rồi nhắn tin riêng hoặc gọi ngay.",
+            "Để số nằm công khai, bên khác thấy là gọi mất khách."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake phần hội thoại, docs.pancake.vn]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Mở rồi nhưng chưa trả lời được",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Mở rồi nhưng chưa trả lời được",
+          "dong": [
+            "Bấm biểu tượng đánh dấu chưa đọc. Hội thoại quay về trạng thái có thông báo mới.",
+            "Không bấm thì hội thoại nằm lẫn với khách đã trả lời xong, coi như mất khách."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake phần hội thoại, docs.pancake.vn]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Mẫu trả lời nhanh",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Dùng cho đúng",
+          "cot": [
+            "Nên",
+            "Đừng"
+          ],
+          "dong": [
+            [
+              "Dùng mẫu cho câu lặp lại: hỏi địa chỉ, gửi cách dùng, xin số điện thoại",
+              "Dán mẫu chào hàng khi khách vừa hỏi một câu khác"
+            ],
+            [
+              "Sửa tên khách, con vật, số lượng trong mẫu trước khi gửi",
+              "Gửi nguyên mẫu còn chỗ trống chưa điền"
+            ],
+            [
+              "Gửi kèm ảnh đúng sản phẩm đang nói",
+              "Gửi một loạt ảnh sản phẩm không liên quan"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake phần hội thoại, docs.pancake.vn]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Phải chuyển cho người khác",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Cách chuyển",
+          "dong": [
+            "Ghi chú ngắn trước khi chuyển: khách nuôi gì, bao nhiêu con, đang bị gì, đã nói gì với khách.",
+            "Nhắn khách một câu: ai sẽ gọi lại và khoảng mấy giờ.",
+            "Đổi người phụ trách rồi mới chuyển, để người mới thấy hội thoại."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khi nào chuyển bác sĩ thú y",
+          "dong": [
+            "Gặp bất kỳ dấu hiệu \"đèn đỏ\" nào của bài N4: chết nhiều, co giật, phân máu, nái chửa, dùng thuốc 3 ngày không đỡ."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 7
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 8
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Bạn mở nhầm hội thoại lúc đang bận gọi điện. Làm gì?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Đánh dấu chưa đọc thì hội thoại nổi lên lại như khách mới.",
+      "lua_chon": [
+        "Để đó, lát nữa nhớ ra thì trả lời sau",
+        "Gửi tạm một mẫu chào hàng",
+        "Đánh dấu chưa đọc để quay lại sau",
+        "Ẩn hội thoại đi cho gọn"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách để số điện thoại ngay trong bình luận. Việc đầu tiên?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Số nằm công khai thì bên khác cũng thấy.",
+      "lua_chon": [
+        "Thích bình luận, trả lời công khai cho nhiều người thấy",
+        "Ẩn bình luận, rồi nhắn riêng hoặc gọi ngay",
+        "Chặn tài khoản của khách",
+        "Chờ khách nhắn tin riêng"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Xoá bình luận trên Facebook thì Pancake cũng mất luôn nội dung đó.",
+      "slide_lien_quan": 2,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Nội dung bình luận vẫn còn trong Pancake.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khi nào mới dùng nút Chặn?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Chặn là chặn cả tài khoản Facebook, khách không nhắn lại được.",
+      "lua_chon": [
+        "Khách chê giá cao",
+        "Khách không trả lời hai ngày",
+        "Khách hỏi mua hàng của bên khác",
+        "Người đó spam hoặc quấy rối"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Trước khi gửi một mẫu trả lời nhanh, phải làm gì?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Mẫu còn chỗ trống hoặc sai con vật làm khách mất tin.",
+      "lua_chon": [
+        "Gửi luôn cho nhanh",
+        "Gửi kèm ảnh của tất cả sản phẩm công ty có",
+        "Sửa tên khách, con vật, số lượng cho đúng",
+        "Xoá tin khách vừa hỏi"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép nút với lúc dùng.",
+      "slide_lien_quan": 2,
+      "cap": [
+        [
+          "Nhắn tin riêng",
+          "Khách hỏi giá dưới bài"
+        ],
+        [
+          "Ẩn",
+          "Bình luận lộ số điện thoại"
+        ],
+        [
+          "Chặn",
+          "Spam, quấy rối"
+        ]
+      ],
+      "giai_thich": "Xoá thì hạn chế dùng.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Nút nhắn tin riêng dưới bình luận dùng được với mọi trang.",
+      "slide_lien_quan": 2,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Chỉ dùng được với trang đã được bật tính năng nhắn tin cho khách.",
+      "cho_duyet": false
+    }
+  ]
+}

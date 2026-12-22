@@ -1,0 +1,285 @@
+{
+  "ma": "PC04",
+  "ten": "CSKH: khách phàn nàn, hàng lỗi, đổi trả",
+  "loai": "pancake",
+  "nhom_mau": "pancake",
+  "phut": 7,
+  "nguon_bai": "slide/kiem/pancake_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Nghe hết rồi mới trả lời",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Bốn bước",
+          "cot": [
+            "Bước",
+            "Làm gì"
+          ],
+          "dong": [
+            [
+              "1",
+              "Để khách nói hết, không ngắt lời, không cãi."
+            ],
+            [
+              "2",
+              "Nhắc lại điều khách nói bằng một câu để khách biết mình đã hiểu."
+            ],
+            [
+              "3",
+              "Hỏi thêm: dùng liều nào, mấy ngày, pha ra sao, hiện đàn thế nào."
+            ],
+            [
+              "4",
+              "Nói rõ việc tiếp theo và giờ gọi lại. Ghi chú ngay."
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách nói gì, chuyển cho ai",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Phân loại",
+          "cot": [
+            "Khách nói",
+            "Kiểm gì",
+            "Chuyển"
+          ],
+          "dong": [
+            [
+              "\"Dùng không đỡ\"",
+              "Liều, số ngày, cách pha",
+              "Dùng đúng liều 3 ngày vẫn không đỡ: bác sĩ thú y"
+            ],
+            [
+              "\"Hàng rách, chảy, thiếu\"",
+              "Xin ảnh hàng và ảnh phiếu giao",
+              "Vận đơn, làm đơn đổi"
+            ],
+            [
+              "\"Mãi chưa thấy hàng\"",
+              "Trạng thái đơn, mã vận đơn",
+              "Vận đơn"
+            ],
+            [
+              "\"Muốn trả lại\"",
+              "Hàng còn nguyên không, lý do",
+              "Quản lý duyệt rồi làm đơn trả"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Làm đơn đổi trên Pancake",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Các bước",
+          "cot": [
+            "Bước",
+            "Làm gì"
+          ],
+          "dong": [
+            [
+              "1",
+              "Đơn hàng → mở đơn gốc → \"Đổi hàng\"."
+            ],
+            [
+              "2",
+              "Tìm sản phẩm gửi lại cho khách ở mục \"Đổi hàng\"."
+            ],
+            [
+              "3",
+              "Xem phần chênh lệch: khách trả thêm hay công ty hoàn lại."
+            ],
+            [
+              "4",
+              "Ghi lý do đổi. Theo dõi ở Đơn hàng → Đang đổi."
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "den-do",
+      "tieu_de": "Không được nói",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Không được nói",
+          "dong": [
+            "\"Chắc anh dùng sai rồi\" khi chưa hỏi đủ.",
+            "\"Bên em đền gấp đôi\" hoặc hứa điều chưa được duyệt.",
+            "\"Tăng liều lên là khỏi\". Đổi liều là việc của bác sĩ thú y.",
+            "\"Cam kết khỏi 100%\"."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Bài N4]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 5
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách nói \"dùng không đỡ\". Hỏi gì trước?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Phần nhiều do pha sai hoặc chưa đủ ngày.",
+      "lua_chon": [
+        "Có muốn đổi sang sản phẩm khác không",
+        "Mua ở đâu, giá bao nhiêu",
+        "Có muốn trả hàng không",
+        "Dùng liều nào, mấy ngày, pha thế nào"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách dùng đúng liều 3 ngày vẫn không đỡ. Chuyển ai?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Đây là đèn đỏ của bài N4.",
+      "lua_chon": [
+        "Vận đơn",
+        "Marketing",
+        "Bác sĩ thú y",
+        "Bên vận chuyển"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách báo gói hàng bị rách. Xin gì trước khi làm đơn đổi?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Có ảnh thì Vận đơn làm việc được với bên giao hàng.",
+      "lua_chon": [
+        "Số tài khoản của khách",
+        "Ảnh hàng và ảnh phiếu giao",
+        "Địa chỉ Facebook",
+        "Căn cước của khách"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Khách nói chưa khỏi thì bảo khách tăng liều lên cho nhanh.",
+      "slide_lien_quan": 4,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Đổi liều là việc của bác sĩ thú y.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Theo dõi các đơn đang đổi ở đâu?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Đơn đổi nằm ở Đang đổi.",
+      "de_rieng": "Trên Pancake POS, theo dõi các đơn đang đổi hàng ở đâu?",
+      "lua_chon": [
+        "Đơn hàng → Hẹn gọi",
+        "Đơn hàng → Danh sách trả hàng",
+        "Khách hàng → Thẻ khách hàng",
+        "Đơn hàng → Đang đổi"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách đang bực, nói liên tục. Bạn làm gì?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Khách thấy được lắng nghe mới chịu nghe mình.",
+      "lua_chon": [
+        "Giải thích ngay từng ý cho khách thấy công ty đúng",
+        "Xin phép gọi lại sau",
+        "Để khách nói hết rồi nhắc lại điều đã hiểu",
+        "Chuyển máy cho đồng nghiệp"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép lời khách với nơi chuyển.",
+      "slide_lien_quan": 2,
+      "cap": [
+        [
+          "Hàng rách",
+          "Vận đơn"
+        ],
+        [
+          "Đúng liều 3 ngày không đỡ",
+          "Bác sĩ thú y"
+        ],
+        [
+          "Muốn trả lại hàng",
+          "Quản lý"
+        ]
+      ],
+      "giai_thich": "Chuyển đúng người thì khách không phải kể lại nhiều lần.",
+      "cho_duyet": false
+    }
+  ]
+}

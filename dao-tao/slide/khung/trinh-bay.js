@@ -3,7 +3,7 @@ import { chonPhan, hinhCon, slideBenh } from './benh.js';
 import { slideSanPham } from './san-pham.js';
 
 function maBaiTrongChu(text) {
-  return text.split(/\b((?:[LGK]\d{2}|SP\d{2}|N[1-4]))\b/g).map((part, index) =>
+  return text.split(/\b((?:[LGK]\d{2}|SP\d{2}|N[1-4]|P[KSC]\d{2}))\b/g).map((part, index) =>
     index % 2 ? nguonLienKet(part, part) : part);
 }
 

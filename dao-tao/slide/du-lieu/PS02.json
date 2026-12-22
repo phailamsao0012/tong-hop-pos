@@ -1,0 +1,264 @@
+{
+  "ma": "PS02",
+  "ten": "Sale: từ tin nhắn đến đơn chốt",
+  "loai": "pancake",
+  "nhom_mau": "pancake",
+  "phut": 8,
+  "nguon_bai": "slide/kiem/pancake_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Sáu bước, bấm gì ở mỗi bước",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Ba bước đầu",
+          "cot": [
+            "Bước",
+            "Nói gì",
+            "Bấm gì trên Pancake"
+          ],
+          "dong": [
+            [
+              "1. Trả lời",
+              "Hỏi con gì, bao nhiêu con, bị mấy ngày",
+              "Ô trả lời, mẫu trả lời nhanh"
+            ],
+            [
+              "2. Xin số",
+              "\"Anh cho em số, em gọi tư vấn kỹ hơn\"",
+              "Ghi số vào hồ sơ khách"
+            ],
+            [
+              "3. Gọi",
+              "Đủ sáu câu hỏi của bài N4",
+              "Ghi ở Trao đổi ngay sau khi gọi"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Ba bước sau",
+          "cot": [
+            "Bước",
+            "Nói gì",
+            "Bấm gì trên Pancake"
+          ],
+          "dong": [
+            [
+              "4. Tư vấn",
+              "Sản phẩm theo bài bệnh, chương trình theo Ngày 3",
+              "Gửi ảnh sản phẩm"
+            ],
+            [
+              "5. Lên đơn",
+              "Đọc lại sản phẩm, tổng tiền, địa chỉ cho khách nghe",
+              "Tạo đơn ngay trong hội thoại"
+            ],
+            [
+              "6. Chốt",
+              "\"Bên em sẽ gọi xác nhận, anh nghe máy giúp em\"",
+              "Lưu ở trạng thái Chờ xác nhận"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Lên đơn khi còn đang nói chuyện",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Lên đơn khi còn đang nói chuyện",
+          "dong": [
+            "Mở sẵn màn tạo đơn khi khách bắt đầu hỏi giá. Vừa nghe vừa điền.",
+            "Đọc lại từng dòng: tên hàng, số lượng, tổng tiền, địa chỉ, giờ nhận.",
+            "Khách gật mới chuyển Chờ xác nhận. Khách còn nghĩ thì lưu ở \"Mới\" và hẹn giờ gọi lại."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Sau khi chốt",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Ba việc cuối",
+          "cot": [
+            "Việc",
+            "Vì sao"
+          ],
+          "dong": [
+            [
+              "Dặn khách nghe máy số lạ",
+              "Vận đơn gọi không được thì đơn bị huỷ"
+            ],
+            [
+              "Ghi chú: khách mua cho con gì, đang bị gì",
+              "CSKH đọc là gọi chăm sóc được ngay"
+            ],
+            [
+              "Không tự gọi lại đổi đơn khi Vận đơn đã xác nhận",
+              "Cần sửa thì báo Vận đơn"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 5
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách nói \"để anh nghĩ thêm\". Lưu đơn ở đâu?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Khách chưa đồng ý thì không đưa vào Chờ xác nhận.",
+      "lua_chon": [
+        "Chờ xác nhận, để giữ chỗ",
+        "Mới, và hẹn giờ gọi lại",
+        "Đã xác nhận",
+        "Đã huỷ"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vì sao phải dặn khách nghe máy số lạ sau khi chốt?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Đơn chỉ gửi khi đã gọi xác nhận.",
+      "lua_chon": [
+        "Vận đơn gọi xác nhận không được thì đơn bị huỷ",
+        "Để khách khỏi giận vì bị nhiều người gọi",
+        "Để bên khác không gọi được cho khách",
+        "Để khách nghe quảng cáo và mua thêm hàng"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Trước khi lưu đơn, đọc lại cho khách những gì?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Khách nghe lại và gật thì ít đổi ý, ít sai địa chỉ.",
+      "lua_chon": [
+        "Mã đơn, mã kho và nguồn đơn hàng",
+        "Tên người bán, ca làm việc",
+        "Trạng thái đơn, thẻ đơn",
+        "Sản phẩm, tổng tiền, địa chỉ"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vận đơn đã xác nhận xong, khách nhắn bạn đổi số lượng. Làm gì?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Đơn đã sang tay Vận đơn, tự sửa dễ lệch hàng.",
+      "lua_chon": [
+        "Tự sửa đơn",
+        "Lên thêm một đơn mới",
+        "Báo Vận đơn sửa",
+        "Bảo khách nhận hàng rồi tính"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Chưa hỏi con gì, bao nhiêu con thì chưa nên báo sản phẩm.",
+      "slide_lien_quan": 1,
+      "dap_an": [
+        0
+      ],
+      "giai_thich": "Sáu câu hỏi của bài N4 đi trước, tư vấn đi sau.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép bước với thao tác trên Pancake.",
+      "slide_lien_quan": 1,
+      "cap": [
+        [
+          "Vừa gọi xong",
+          "Ghi ở Trao đổi"
+        ],
+        [
+          "Khách đồng ý mua",
+          "Lưu ở Chờ xác nhận"
+        ],
+        [
+          "Khách hỏi hình sản phẩm",
+          "Gửi ảnh trong ô trả lời"
+        ]
+      ],
+      "giai_thich": "Mỗi bước nói chuyện có một thao tác đi kèm.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Ghi chú gì để CSKH gọi chăm sóc được ngay?",
+      "slide_lien_quan": 3,
+      "giai_thich": "CSKH cần biết đàn vật nuôi và tình trạng bệnh.",
+      "lua_chon": [
+        "Khách trả giá bao nhiêu lần, nói gì",
+        "Bạn gọi mấy cuộc",
+        "Khách dùng điện thoại gì",
+        "Khách mua cho con gì, đang bị gì"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    }
+  ]
+}

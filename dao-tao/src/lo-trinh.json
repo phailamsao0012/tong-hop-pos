@@ -53,5 +53,22 @@
   {"ma": "G09", "ngay": 3, "bo_phan": "chung", "bat_buoc": true},
   {"ma": "G10", "ngay": 3, "bo_phan": "chung", "bat_buoc": true},
   {"ma": "G11", "ngay": 3, "bo_phan": "chung", "bat_buoc": true},
-  {"ma": "G12", "ngay": 3, "bo_phan": "chung", "bat_buoc": true}
+  {"ma": "G12", "ngay": 3, "bo_phan": "chung", "bat_buoc": true},
+  {"ma": "PK01", "ngay": 4, "bo_phan": "chung", "bat_buoc": true},
+  {"ma": "PK02", "ngay": 4, "bo_phan": "chung", "bat_buoc": true},
+  {"ma": "PK03", "ngay": 4, "bo_phan": "chung", "bat_buoc": true},
+  {"ma": "PK04", "ngay": 4, "bo_phan": "chung", "bat_buoc": true},
+  {"ma": "PK05", "ngay": 4, "bo_phan": "chung", "bat_buoc": true},
+  {"ma": "PK06", "ngay": 4, "bo_phan": "chung", "bat_buoc": true},
+  {"ma": "PK07", "ngay": 4, "bo_phan": "chung", "bat_buoc": true},
+  {"ma": "PK08", "ngay": 4, "bo_phan": "chung", "bat_buoc": true},
+  {"ma": "PK09", "ngay": 4, "bo_phan": "chung", "bat_buoc": true},
+  {"ma": "PK10", "ngay": 4, "bo_phan": "chung", "bat_buoc": true},
+  {"ma": "PS01", "ngay": 4, "bo_phan": "sale", "bat_buoc": true},
+  {"ma": "PS02", "ngay": 4, "bo_phan": "sale", "bat_buoc": true},
+  {"ma": "PS03", "ngay": 4, "bo_phan": "sale", "bat_buoc": true},
+  {"ma": "PC01", "ngay": 4, "bo_phan": "cskh", "bat_buoc": true},
+  {"ma": "PC02", "ngay": 4, "bo_phan": "cskh", "bat_buoc": true},
+  {"ma": "PC03", "ngay": 4, "bo_phan": "cskh", "bat_buoc": true},
+  {"ma": "PC04", "ngay": 4, "bo_phan": "cskh", "bat_buoc": true}
 ]

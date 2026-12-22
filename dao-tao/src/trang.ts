@@ -1018,17 +1018,17 @@ export function trangNgay4(
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
         <div>
           <h1 style="margin:0;font-size:21px">Ngày 4: Hướng dẫn dùng Pancake</h1>
-          <p style="margin:4px 0 0;font-size:14px;color:var(--chu-phu)">Phần chung và nghiệp vụ riêng cho ${tenBoPhan(hocVien.boPhan)}. Bấm vào ảnh chụp màn hình để phóng to.</p>
+          <p style="margin:4px 0 0;font-size:14px;color:var(--chu-phu)">Phần chung và nghiệp vụ riêng cho ${tenBoPhan(hocVien.boPhan)}. ${muc.length ? 'Bấm vào ảnh chụp màn hình để phóng to.' : 'Học các bài dưới đây rồi làm 5 câu ôn nhanh.'}</p>
         </div>
         <a class="nut nut-chinh" href="/ngay/4/on-tap">Làm 5 câu ôn nhanh Ngày 4</a>
       </div>
-      <div style="margin-top:14px">
+      ${muc.length ? `<div style="margin-top:14px">
         <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--chu-phu);margin-bottom:5px">
           <span id="chu-tien-do">Đã xem: ${trangThai.phanTram}%</span>
           <span>Chung + ${tenBoPhan(hocVien.boPhan)}</span>
         </div>
         <div class="thanh-tien-do"><span id="thanh-pt" style="width:${trangThai.phanTram}%"></span></div>
-      </div>
+      </div>` : ''}
       <div id="loi-pk" class="thong-bao tb-loi" style="margin-top:12px" hidden></div>
     </section>
     ${khungBai}

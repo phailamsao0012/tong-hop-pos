@@ -1,0 +1,332 @@
+{
+  "ma": "PK02",
+  "ten": "Ba màn hình dùng mỗi ngày",
+  "loai": "pancake",
+  "nhom_mau": "pancake",
+  "phut": 8,
+  "nguon_bai": "slide/kiem/pancake_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Màn hội thoại",
+      "khoi": [
+        {
+          "kieu": "man-hinh",
+          "tieu_de": "Màn hội thoại",
+          "man": "pancake-hoi-thoai",
+          "diem": [
+            {
+              "ma": "bo-loc",
+              "mo_ta": "Lọc hội thoại cần xem: chưa đọc, theo thẻ, theo người phụ trách. Đầu ca bấm vào đây trước."
+            },
+            {
+              "ma": "danh-sach",
+              "mo_ta": "Mọi bình luận và tin nhắn của các trang gom về một danh sách. Dòng đậm là khách chưa được đọc."
+            },
+            {
+              "ma": "chua-doc",
+              "mo_ta": "Đánh dấu chưa đọc: lỡ mở mà chưa trả lời được thì bấm vào đây, hội thoại quay lại như khách mới nhắn."
+            },
+            {
+              "ma": "khung-chat",
+              "mo_ta": "Nội dung trao đổi. Với bình luận có thêm nút thích, ẩn, xoá và nhắn tin riêng cho khách."
+            },
+            {
+              "ma": "tra-loi",
+              "mo_ta": "Ô trả lời: gõ tin, chọn mẫu trả lời nhanh, gửi ảnh sản phẩm."
+            },
+            {
+              "ma": "ghi-chu",
+              "mo_ta": "Ghi chú khách: gõ rồi nhấn Enter để lưu. Ghi chú hiện lại ở mọi hội thoại sau của khách này trên cùng trang."
+            },
+            {
+              "ma": "don-hang",
+              "mo_ta": "Các đơn khách đã mua và nút tạo đơn ngay trong hội thoại. Xem ở đây trước để khỏi lên trùng đơn."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake phần hội thoại, docs.pancake.vn]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Màn tạo đơn",
+      "khoi": [
+        {
+          "kieu": "man-hinh",
+          "tieu_de": "Màn tạo đơn",
+          "man": "pancake-tao-don",
+          "diem": [
+            {
+              "ma": "nhan-vien",
+              "mo_ta": "Nhân viên phụ trách: người xử lý và người chăm sóc. Sai ô này là sai người được tính đơn."
+            },
+            {
+              "ma": "nguon",
+              "mo_ta": "Nguồn đơn: khách đến từ đâu (trang Facebook, Zalo, gọi điện…)."
+            },
+            {
+              "ma": "san-pham",
+              "mo_ta": "Tìm sản phẩm hoặc combo. Đánh dấu \"Còn hàng\" để chỉ hiện hàng đang có."
+            },
+            {
+              "ma": "khach",
+              "mo_ta": "Tên và số điện thoại. Khách cũ thì chọn lại hồ sơ cũ, đừng gõ tên mới."
+            },
+            {
+              "ma": "dia-chi",
+              "mo_ta": "Địa chỉ nhận hàng, bắt buộc với đơn gửi đi."
+            },
+            {
+              "ma": "thanh-toan",
+              "mo_ta": "Tổng tiền, giảm giá, cách trả tiền. Đọc lại con số này cho khách nghe."
+            },
+            {
+              "ma": "van-chuyen",
+              "mo_ta": "Đơn vị vận chuyển. Chưa liên kết thì vẫn lưu được đơn nhưng không gửi đi được."
+            },
+            {
+              "ma": "luu",
+              "mo_ta": "Lưu đơn. Rê chuột vào nút Lưu sẽ hiện các trạng thái để chọn."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Màn hồ sơ khách",
+      "khoi": [
+        {
+          "kieu": "man-hinh",
+          "tieu_de": "Màn hồ sơ khách",
+          "man": "pancake-khach",
+          "diem": [
+            {
+              "ma": "co-ban",
+              "mo_ta": "Thông tin cơ bản: tên, các số điện thoại (một khách có thể có nhiều số), thẻ khách như \"tiềm năng\", \"hay hoàn\"."
+            },
+            {
+              "ma": "lich-su",
+              "mo_ta": "Lịch sử mua hàng và cuộc gọi: các đơn đã mua kèm trạng thái."
+            },
+            {
+              "ma": "trao-doi",
+              "mo_ta": "Trao đổi: ghi chú nội bộ về khách, không in ra đơn. Mọi cuộc gọi đều ghi ở đây."
+            },
+            {
+              "ma": "dia-chi",
+              "mo_ta": "Các địa chỉ khách đã dùng."
+            },
+            {
+              "ma": "phan-cong",
+              "mo_ta": "Phân công cho: nhân viên đang chăm sóc khách này."
+            },
+            {
+              "ma": "tao-don",
+              "mo_ta": "Tạo đơn: mở đơn mới đã điền sẵn thông tin khách."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Muốn làm gì thì vào đâu",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Đường đi trong Pancake POS",
+          "cot": [
+            "Muốn",
+            "Vào"
+          ],
+          "dong": [
+            [
+              "Lên đơn mới",
+              "Đơn hàng → Bán hàng → dấu + ở góc trái"
+            ],
+            [
+              "Xem đơn khách hẹn gọi lại",
+              "Đơn hàng → Hẹn gọi → Đơn hẹn gọi"
+            ],
+            [
+              "Xem đơn đang đổi",
+              "Đơn hàng → Đang đổi"
+            ],
+            [
+              "Xem đơn trả",
+              "Đơn hàng → Danh sách trả hàng"
+            ],
+            [
+              "Mở hồ sơ khách",
+              "Khách hàng → bấm vào khách"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 5
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "bam-hinh",
+      "de": "Lỡ mở hội thoại mà chưa trả lời được. Bấm vào chỗ cần bấm.",
+      "slide_lien_quan": 1,
+      "con": "pancake-hoi-thoai",
+      "dap_an": [
+        "chua-doc"
+      ],
+      "giai_thich": "Đánh dấu chưa đọc để hội thoại quay lại như khách mới nhắn.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Vừa gọi xong cho khách. Bấm vào chỗ ghi lại cuộc gọi.",
+      "slide_lien_quan": 3,
+      "con": "pancake-khach",
+      "dap_an": [
+        "trao-doi"
+      ],
+      "giai_thich": "Mục Trao đổi là nơi ghi chú nội bộ sau mỗi cuộc gọi.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Bấm vào hai chỗ phải đúng thì đơn mới tới tay khách: người nhận và nơi nhận.",
+      "slide_lien_quan": 2,
+      "con": "pancake-tao-don",
+      "dap_an": [
+        "khach",
+        "dia-chi"
+      ],
+      "giai_thich": "Khách hàng (tên, số điện thoại) và Địa chỉ.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Rê chuột vào nút Lưu ở màn tạo đơn sẽ hiện gì?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Rê chuột vào Lưu để lưu đơn ở trạng thái mình cần.",
+      "lua_chon": [
+        "Danh sách khách cũ",
+        "Bảng giá của từng sản phẩm",
+        "Các trạng thái đơn để chọn",
+        "Lịch sử sửa đơn"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Muốn xem các đơn khách hẹn gọi lại thì vào đâu?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Mọi lịch hẹn gọi nằm ở Đơn hẹn gọi.",
+      "de_rieng": "Trên Pancake POS, muốn xem các đơn khách hẹn gọi lại thì vào đâu?",
+      "lua_chon": [
+        "Khách hàng → Hẹn gọi → Khách mới nhất",
+        "Đơn hàng → Hẹn gọi → Đơn hẹn gọi",
+        "Đơn hàng → Đang đổi",
+        "Cấu hình → Thẻ đơn hàng"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép việc cần làm với chỗ cần vào.",
+      "slide_lien_quan": 4,
+      "cap": [
+        [
+          "Lên đơn mới",
+          "Bán hàng, dấu +"
+        ],
+        [
+          "Xem đơn trả",
+          "Danh sách trả hàng"
+        ],
+        [
+          "Xem lịch gọi lại",
+          "Đơn hẹn gọi"
+        ],
+        [
+          "Ghi chú cuộc gọi",
+          "Hồ sơ khách, mục Trao đổi"
+        ]
+      ],
+      "giai_thich": "Bốn chỗ này dùng mỗi ngày, nên nhớ đường đi.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Ghi chú ở mục Trao đổi sẽ in ra phiếu giao cho khách.",
+      "slide_lien_quan": 3,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Trao đổi là ghi chú nội bộ, không in ra đơn.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vì sao phải nhìn phần đơn hàng của khách trước khi lên đơn mới?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Phần đơn hàng hiện các đơn khách đã có, tránh tạo trùng.",
+      "lua_chon": [
+        "Để biết khách tên gì",
+        "Để đổi trang Facebook",
+        "Để không lên trùng đơn",
+        "Để gửi mẫu trả lời nhanh"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    }
+  ]
+}

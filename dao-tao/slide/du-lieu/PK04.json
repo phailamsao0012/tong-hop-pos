@@ -1,0 +1,313 @@
+{
+  "ma": "PK04",
+  "ten": "Hồ sơ khách: tìm trước, tạo sau",
+  "loai": "pancake",
+  "nhom_mau": "pancake",
+  "phut": 7,
+  "nguon_bai": "slide/kiem/pancake_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Tìm trước khi tạo",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Ba bước",
+          "cot": [
+            "Bước",
+            "Làm gì"
+          ],
+          "dong": [
+            [
+              "1",
+              "Tìm bằng số điện thoại, đừng tìm bằng tên. Một tên có cả trăm người."
+            ],
+            [
+              "2",
+              "Có hồ sơ cũ: mở ra, xem đơn đã mua và ghi chú gần nhất, rồi mới nói chuyện."
+            ],
+            [
+              "3",
+              "Không có: tạo hồ sơ mới. Đơn lên thành công thì thông tin người nhận cũng tự lưu vào danh sách khách."
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Pancake báo trùng số điện thoại",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Ba lựa chọn",
+          "cot": [
+            "Pancake hỏi",
+            "Nghĩa là",
+            "Chọn khi"
+          ],
+          "dong": [
+            [
+              "Bỏ qua khách hàng với SĐT đã tồn tại",
+              "Giữ hồ sơ cũ, không thêm gì",
+              "Thông tin cũ đang đúng"
+            ],
+            [
+              "Cập nhật tất cả khách hàng với SĐT đã tồn tại",
+              "Ghi thông tin mới vào hồ sơ cũ",
+              "Khách đổi địa chỉ hoặc tên ghi sai"
+            ],
+            [
+              "Tạo thêm khách hàng với SĐT đã tồn tại",
+              "Thành hai hồ sơ cùng số",
+              "Gần như không bao giờ chọn"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Vì sao không tạo thêm",
+          "dong": [
+            "Lịch sử mua bị chia làm hai, người sau không biết khách đã dùng gì.",
+            "Khách cũ bị tính là khách mới, báo cáo mua lại sai."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Cách web tổng đang đếm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Địa chỉ đủ để giao được",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Hỏi đủ",
+          "cot": [
+            "Cần có",
+            "Ví dụ hỏi khách"
+          ],
+          "dong": [
+            [
+              "Tỉnh, xã hoặc phường",
+              "\"Nhà mình xã nào, tỉnh nào ạ? Theo tên xã mới sau sáp nhập nhé anh.\""
+            ],
+            [
+              "Thôn, xóm, số nhà",
+              "\"Thôn mấy, gần chỗ nào dễ tìm ạ?\""
+            ],
+            [
+              "Số điện thoại người nhận",
+              "\"Số này nhận hàng luôn hay có số khác ạ?\""
+            ],
+            [
+              "Giờ nhận được hàng",
+              "\"Ban ngày anh ở nhà hay ở trại ạ?\""
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tên xã cũ và mới",
+          "dong": [
+            "Từ 1/7/2025 không còn cấp huyện và nhiều xã đã nhập lại. Khách đọc tên cũ thì chọn xã mới trong Pancake, ghi thêm tên cũ vào ghi chú giao hàng."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Dấu hiệu cần để ý trên hồ sơ",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thấy gì thì làm gì",
+          "cot": [
+            "Thấy",
+            "Nghĩa là",
+            "Làm gì"
+          ],
+          "dong": [
+            [
+              "Thẻ \"hay hoàn\"",
+              "Khách từng nhiều lần không nhận hàng",
+              "Gọi xác nhận kỹ, hỏi lại giờ nhận trước khi gửi"
+            ],
+            [
+              "Số lần bị báo xấu, số trang đã chặn",
+              "Trang khác từng gặp vấn đề với người này",
+              "Lên đơn vẫn được, nhưng phải gọi điện xác nhận"
+            ],
+            [
+              "Thẻ \"tiềm năng\"",
+              "Khách đáng gọi lại",
+              "Ưu tiên gọi trước"
+            ],
+            [
+              "\"Phân công cho\" là người khác",
+              "Khách đang do đồng nghiệp chăm",
+              "Báo đồng nghiệp, không tự lên đơn đè"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Tài liệu Pancake phần hội thoại, docs.pancake.vn]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 7
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Tìm khách cũ nên dùng gì?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Tên trùng rất nhiều, số điện thoại gần như không trùng.",
+      "de_rieng": "Tìm một khách cũ trên Pancake nên dùng thông tin nào?",
+      "lua_chon": [
+        "Tên khách",
+        "Tên tỉnh",
+        "Tên sản phẩm đã mua",
+        "Số điện thoại"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Pancake báo số điện thoại đã có. Khách này vừa chuyển nhà. Chọn gì?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Cập nhật để hồ sơ cũ có địa chỉ mới mà vẫn giữ lịch sử mua.",
+      "lua_chon": [
+        "Tạo thêm khách hàng với SĐT đã tồn tại",
+        "Bỏ qua khách hàng với SĐT đã tồn tại",
+        "Cập nhật tất cả khách hàng với SĐT đã tồn tại",
+        "Xoá hồ sơ cũ rồi tạo lại"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Tạo hai hồ sơ cho cùng một số điện thoại không ảnh hưởng gì.",
+      "slide_lien_quan": 2,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Lịch sử mua bị chia đôi và khách cũ bị tính là khách mới.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Hồ sơ khách có thẻ \"hay hoàn\". Làm gì trước khi gửi hàng?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Khách từng không nhận hàng, xác nhận kỹ thì đỡ hoàn.",
+      "lua_chon": [
+        "Gọi xác nhận kỹ và hỏi giờ nhận",
+        "Từ chối bán",
+        "Gửi luôn như khách thường cho nhanh",
+        "Đổi sang số điện thoại khác"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Bạn mở khách ra thấy \"Phân công cho\" là đồng nghiệp khác. Làm gì?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Khách đang do người khác chăm, tự lên đơn là tranh khách và sai số.",
+      "lua_chon": [
+        "Lên đơn luôn dưới tên mình",
+        "Tạo hồ sơ mới cho khách",
+        "Đổi phân công sang tên mình",
+        "Báo đồng nghiệp đó trước"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép tình huống với lựa chọn khi trùng số.",
+      "slide_lien_quan": 2,
+      "cap": [
+        [
+          "Thông tin cũ đúng hết",
+          "Bỏ qua"
+        ],
+        [
+          "Khách đổi địa chỉ",
+          "Cập nhật"
+        ]
+      ],
+      "giai_thich": "Lựa chọn \"Tạo thêm\" gần như không dùng.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Lên đơn thành công thì thông tin người nhận tự lưu vào danh sách khách hàng.",
+      "slide_lien_quan": 1,
+      "dap_an": [
+        0
+      ],
+      "giai_thich": "Đúng, nên không cần tạo hồ sơ lần nữa.",
+      "cho_duyet": false
+    }
+  ]
+}

@@ -10,7 +10,7 @@ import { taoKiemTra } from './cau-hoi.js';
 
 const main = document.querySelector('#ung-dung');
 const ma = new URLSearchParams(location.search).get('bai') || 'N1';
-const maHopLe = /^(?:N[1-4]|L(?:0[1-9]|1[0-6])|G(?:0[1-9]|1[0-2])|K0[1-4]|SP(?:0[1-9]|1[0-9]))$/;
+const maHopLe = /^(?:N[1-4]|L(?:0[1-9]|1[0-6])|G(?:0[1-9]|1[0-2])|K0[1-4]|SP(?:0[1-9]|1[0-9])|PK(?:0[1-9]|10)|PS0[1-3]|PC0[1-4])$/;
 
 const hienSlide = {
   ...slideBenh,

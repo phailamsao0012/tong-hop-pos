@@ -1,0 +1,356 @@
+{
+  "ma": "PK06",
+  "ten": "Tạo đơn từ đầu đến khi lưu",
+  "loai": "pancake",
+  "nhom_mau": "pancake",
+  "phut": 9,
+  "nguon_bai": "slide/kiem/pancake_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Thứ tự điền",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Bước 1 đến 4",
+          "cot": [
+            "Bước",
+            "Điền gì",
+            "Để ý"
+          ],
+          "dong": [
+            [
+              "1",
+              "Đơn hàng → Bán hàng → dấu +. Chọn đơn \"Online\".",
+              "\"Tại quầy\" chỉ dùng khi khách mua trực tiếp"
+            ],
+            [
+              "2",
+              "Nhân viên phụ trách",
+              "Đúng tên mình"
+            ],
+            [
+              "3",
+              "Nguồn đơn, kho lấy hàng",
+              "Khách từ trang nào thì chọn trang đó"
+            ],
+            [
+              "4",
+              "Sản phẩm, số lượng",
+              "Đánh dấu \"Còn hàng\" để khỏi chọn nhầm hàng hết"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Bước 5 đến 8",
+          "cot": [
+            "Bước",
+            "Điền gì",
+            "Để ý"
+          ],
+          "dong": [
+            [
+              "5",
+              "Khách hàng: tên, số điện thoại",
+              "Khách cũ thì chọn hồ sơ cũ"
+            ],
+            [
+              "6",
+              "Địa chỉ nhận",
+              "Đủ tỉnh, xã, thôn"
+            ],
+            [
+              "7",
+              "Thanh toán: giảm giá, phí ship, tiền đã chuyển khoản",
+              "Đọc lại tổng tiền cho khách nghe"
+            ],
+            [
+              "8",
+              "Vận chuyển, rồi Lưu",
+              "Đơn vừa lưu ở trạng thái \"Mới\""
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Nhìn trên màn hình",
+      "khoi": [
+        {
+          "kieu": "man-hinh",
+          "tieu_de": "Nhìn trên màn hình",
+          "man": "pancake-tao-don",
+          "diem": [
+            {
+              "ma": "nhan-vien",
+              "mo_ta": "Bước 2. Kiểm tên mình trước khi điền tiếp."
+            },
+            {
+              "ma": "nguon",
+              "mo_ta": "Bước 3. Nguồn đơn và kho lấy hàng."
+            },
+            {
+              "ma": "san-pham",
+              "mo_ta": "Bước 4. Gõ tên sản phẩm hoặc combo."
+            },
+            {
+              "ma": "khach",
+              "mo_ta": "Bước 5. Gõ số điện thoại, hồ sơ cũ sẽ hiện ra."
+            },
+            {
+              "ma": "dia-chi",
+              "mo_ta": "Bước 6. Địa chỉ nhận hàng."
+            },
+            {
+              "ma": "thanh-toan",
+              "mo_ta": "Bước 7. Tổng tiền, giảm giá, đã chuyển khoản bao nhiêu."
+            },
+            {
+              "ma": "van-chuyen",
+              "mo_ta": "Bước 8. Đơn vị vận chuyển."
+            },
+            {
+              "ma": "luu",
+              "mo_ta": "Cuối cùng mới bấm Lưu."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Kiểm sáu chỗ trước khi Lưu",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Kiểm sáu chỗ trước khi Lưu",
+          "dong": [
+            "1. Đúng khách, đúng số điện thoại.",
+            "2. Đúng sản phẩm, đúng số lượng, có hàng.",
+            "3. Combo và quà đúng bảng chương trình Ngày 3, không tự cho thêm.",
+            "4. Tổng tiền khớp với số đã đọc cho khách.",
+            "5. Khách đã chuyển khoản thì ghi đúng số tiền đã nhận.",
+            "6. Lời dặn giao hàng nằm ở ghi chú để in."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách đồng ý mua rồi thì chuyển trạng thái",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Hai trạng thái dễ nhầm",
+          "cot": [
+            "Trạng thái",
+            "Nghĩa là",
+            "Web tổng tính"
+          ],
+          "dong": [
+            [
+              "Mới",
+              "Vừa tạo, khách có thể chưa chốt",
+              "Chưa tính là đơn chốt"
+            ],
+            [
+              "Chờ xác nhận",
+              "Khách đã đồng ý mua, chờ Vận đơn gọi xác nhận",
+              "Tính là đơn chốt, tính vào doanh số"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Cách chuyển",
+          "dong": [
+            "Mở đơn, rê chuột vào nút Lưu, chọn \"Chờ xác nhận\". Hoặc đổi nhanh ngay trên dòng đơn ở danh sách."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Cách web tổng đang đếm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 7
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Đơn gửi hàng cho khách ở xa thì chọn loại nào?",
+      "slide_lien_quan": 1,
+      "giai_thich": "\"Tại quầy\" là khách mua trực tiếp.",
+      "de_rieng": "Trên Pancake POS, đơn gửi hàng cho khách ở xa thì chọn loại đơn nào?",
+      "lua_chon": [
+        "Tại quầy",
+        "Online",
+        "Đổi hàng",
+        "Trả hàng"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách vừa đồng ý mua qua điện thoại. Đơn phải ở trạng thái nào?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Chờ xác nhận nghĩa là khách đã đồng ý, chờ Vận đơn gọi lại xác nhận.",
+      "lua_chon": [
+        "Chờ xác nhận",
+        "Mới",
+        "Chờ chuyển hàng",
+        "Đã xác nhận"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Đơn để ở trạng thái \"Mới\" vẫn được web tổng tính là đơn chốt.",
+      "slide_lien_quan": 4,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Phải vào \"Chờ xác nhận\" mới tính là đơn chốt.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Khách nói đã chuyển khoản một phần. Bấm vào chỗ cần sửa.",
+      "slide_lien_quan": 2,
+      "con": "pancake-tao-don",
+      "dap_an": [
+        "thanh-toan"
+      ],
+      "giai_thich": "Số tiền đã nhận ghi ở phần thanh toán.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách xin thêm quà ngoài chương trình. Bạn làm gì?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Combo và quà chỉ theo bảng Ngày 3.",
+      "lua_chon": [
+        "Tự thêm quà vào đơn cho khách vui, báo quản lý sau",
+        "Giữ đúng bảng chương trình, cần thêm thì hỏi quản lý",
+        "Giảm giá thay cho quà",
+        "Ghi quà vào ghi chú để in"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách dặn \"giao ở trại, gọi trước 15 phút\". Ghi vào đâu?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Người giao chỉ đọc được phần in ra phiếu.",
+      "lua_chon": [
+        "Ghi chú để in",
+        "Mục Trao đổi",
+        "Tên khách",
+        "Nguồn đơn"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Đánh dấu \"Còn hàng\" khi tìm sản phẩm để làm gì?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Khỏi lên đơn món đã hết.",
+      "lua_chon": [
+        "Giữ hàng riêng cho khách này trong kho",
+        "Tự nhập thêm hàng vào kho",
+        "Giảm giá cho sản phẩm",
+        "Chỉ hiện sản phẩm đang có hàng"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép thông tin với ô cần điền.",
+      "slide_lien_quan": 1,
+      "cap": [
+        [
+          "Khách nhắn từ trang nào",
+          "Nguồn đơn"
+        ],
+        [
+          "Tên và số điện thoại",
+          "Khách hàng"
+        ],
+        [
+          "Tiền ship, giảm giá",
+          "Thanh toán"
+        ],
+        [
+          "Tên của bạn",
+          "Nhân viên phụ trách"
+        ]
+      ],
+      "giai_thich": "Điền theo đúng thứ tự thì ít sót.",
+      "cho_duyet": false
+    }
+  ]
+}

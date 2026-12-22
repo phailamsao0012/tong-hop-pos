@@ -1,0 +1,407 @@
+{
+  "ma": "PK07",
+  "ten": "Trạng thái đơn: đọc hiểu và đổi đúng",
+  "loai": "pancake",
+  "nhom_mau": "pancake",
+  "phut": 9,
+  "nguon_bai": "slide/kiem/pancake_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Đường đi của một đơn",
+      "khoi": [
+        {
+          "kieu": "man-hinh",
+          "tieu_de": "Đường đi của một đơn",
+          "man": "pancake-trang-thai",
+          "diem": [
+            {
+              "ma": "moi",
+              "mo_ta": "Mới: vừa tạo, chưa trừ hàng trong kho."
+            },
+            {
+              "ma": "cho-xac-nhan",
+              "mo_ta": "Chờ xác nhận: khách đã đồng ý mua. Từ đây web tổng tính là đơn chốt."
+            },
+            {
+              "ma": "da-xac-nhan",
+              "mo_ta": "Đã xác nhận: Vận đơn đã gọi, khách chắc chắn lấy hàng."
+            },
+            {
+              "ma": "cho-chuyen",
+              "mo_ta": "Chờ chuyển hàng: đã đóng gói, chờ đơn vị vận chuyển tới lấy. Kho trừ hàng ở bước này."
+            },
+            {
+              "ma": "da-gui",
+              "mo_ta": "Đã gửi hàng: hàng đang trên đường."
+            },
+            {
+              "ma": "da-nhan",
+              "mo_ta": "Đã nhận: khách cầm hàng rồi, tiền chưa về."
+            },
+            {
+              "ma": "da-thu",
+              "mo_ta": "Đã thu tiền: đã nhận đủ tiền."
+            },
+            {
+              "ma": "da-huy",
+              "mo_ta": "Đã huỷ: không gửi nữa, hàng cộng lại kho."
+            },
+            {
+              "ma": "dang-hoan",
+              "mo_ta": "Đang hoàn: khách không nhận, hàng đang quay về. Lúc này còn cứu được đơn."
+            },
+            {
+              "ma": "da-hoan",
+              "mo_ta": "Đã hoàn: hàng về tới kho."
+            }
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Cách web tổng đang đếm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Bảng đầy đủ",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Trước khi gửi",
+          "cot": [
+            "Trạng thái",
+            "Nghĩa là"
+          ],
+          "dong": [
+            [
+              "Mới",
+              "Vừa tạo"
+            ],
+            [
+              "Chờ xác nhận",
+              "Khách đồng ý, chờ Vận đơn gọi"
+            ],
+            [
+              "Đã xác nhận",
+              "Khách đã xác nhận lấy hàng"
+            ],
+            [
+              "Chờ hàng",
+              "Kho chưa đủ, chờ nhập"
+            ],
+            [
+              "Chờ in, Đã in, Đang đóng hàng",
+              "Kho đang làm"
+            ],
+            [
+              "Chờ chuyển hàng",
+              "Đóng xong, chờ bên vận chuyển"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Đang giao và xong",
+          "cot": [
+            "Trạng thái",
+            "Nghĩa là"
+          ],
+          "dong": [
+            [
+              "Đã gửi hàng",
+              "Đang trên đường tới khách"
+            ],
+            [
+              "Đã nhận",
+              "Khách nhận rồi, chưa có phiếu thu"
+            ],
+            [
+              "Đã thu tiền",
+              "Đã nhận đủ tiền"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Không thành",
+          "cot": [
+            "Trạng thái",
+            "Nghĩa là"
+          ],
+          "dong": [
+            [
+              "Đã huỷ",
+              "Không gửi, hàng cộng lại kho"
+            ],
+            [
+              "Đang hoàn",
+              "Khách không nhận, hàng đang về"
+            ],
+            [
+              "Đã hoàn",
+              "Hàng đã về kho"
+            ],
+            [
+              "Xoá gần đây",
+              "Đơn bị xoá, sau 30 ngày mất hẳn"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Ba cách đổi trạng thái",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Ba cách đổi trạng thái",
+          "cot": [
+            "Khi",
+            "Làm"
+          ],
+          "dong": [
+            [
+              "Đang mở một đơn",
+              "Rê chuột vào nút \"Lưu\", chọn trạng thái"
+            ],
+            [
+              "Đang ở danh sách đơn",
+              "Đổi ngay trên dòng của đơn"
+            ],
+            [
+              "Đổi nhiều đơn một lúc",
+              "Chọn các đơn → \"Cập nhật nhanh\" → \"Trạng thái\" → chọn trạng thái → kiểm danh sách → \"Cập nhật\""
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Ai đổi trạng thái nào",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Phân việc",
+          "cot": [
+            "Bộ phận",
+            "Được đổi",
+            "Không đổi"
+          ],
+          "dong": [
+            [
+              "Sale, CSKH",
+              "Mới → Chờ xác nhận. Huỷ đơn khi khách đổi ý lúc chưa xác nhận",
+              "Mọi trạng thái từ \"Đã xác nhận\" trở đi"
+            ],
+            [
+              "Vận đơn",
+              "Chờ xác nhận → Đã xác nhận, và các bước giao hàng",
+              "Không tự lên đơn thay Sale"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "den-do",
+      "tieu_de": "Đừng làm",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Đừng làm",
+          "dong": [
+            "Đẩy đơn sang \"Chờ xác nhận\" khi khách chưa đồng ý, để lấy số. Vận đơn gọi là lộ, đơn bị huỷ và tỉ lệ chốt thật vẫn xấu.",
+            "Xoá đơn thay cho huỷ. Đơn xoá thì mất lý do, không ai học được gì.",
+            "Huỷ đơn mà không gắn thẻ lý do.",
+            "Đổi hàng loạt mà không đọc lại danh sách đơn trước khi bấm \"Cập nhật\"."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 7
+        }
+      ],
+      "nguon": [
+        "[Cách web tổng đang đếm]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 8
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Kho trừ hàng ở trạng thái nào?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Đơn mới chỉ tính là \"có thể bán\", tới Chờ chuyển hàng mới trừ kho.",
+      "de_rieng": "Trên Pancake POS, đơn chuyển sang trạng thái nào thì kho bị trừ hàng?",
+      "lua_chon": [
+        "Mới",
+        "Chờ xác nhận",
+        "Chờ chuyển hàng",
+        "Đã thu tiền"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách cầm hàng rồi nhưng tiền chưa về công ty. Đơn ở trạng thái nào?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Đã nhận là khách có hàng, chưa có phiếu thu.",
+      "lua_chon": [
+        "Đã thu tiền",
+        "Đã nhận",
+        "Đã gửi hàng",
+        "Đã xác nhận"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Bấm vào trạng thái mà còn cứu được đơn khi khách không nhận hàng.",
+      "slide_lien_quan": 1,
+      "con": "pancake-trang-thai",
+      "dap_an": [
+        "dang-hoan"
+      ],
+      "giai_thich": "Đang hoàn: hàng chưa về tới kho, gọi khách ngay.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "bam-hinh",
+      "de": "Bấm vào trạng thái mà từ đó web tổng tính là đơn chốt.",
+      "slide_lien_quan": 1,
+      "con": "pancake-trang-thai",
+      "dap_an": [
+        "cho-xac-nhan"
+      ],
+      "giai_thich": "Chờ xác nhận là lúc khách đã đồng ý mua.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Muốn đổi trạng thái cho 20 đơn một lúc thì dùng gì?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Chọn các đơn, bấm Cập nhật nhanh, chọn Trạng thái.",
+      "lua_chon": [
+        "Tách đơn hàng loạt",
+        "Xuất Excel",
+        "Cập nhật nhanh",
+        "Hẹn gọi"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách đổi ý không mua nữa, đơn chưa gửi. Làm gì?",
+      "slide_lien_quan": 5,
+      "giai_thich": "Huỷ kèm lý do thì còn biết vì sao mất đơn.",
+      "lua_chon": [
+        "Xoá hẳn đơn cho danh sách đỡ rối",
+        "Chuyển sang Đã huỷ và gắn thẻ lý do",
+        "Để nguyên trạng thái Mới",
+        "Chuyển sang Đang hoàn"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép trạng thái với nghĩa.",
+      "slide_lien_quan": 2,
+      "cap": [
+        [
+          "Chờ hàng",
+          "Kho chưa đủ, chờ nhập"
+        ],
+        [
+          "Đã gửi hàng",
+          "Đang trên đường tới khách"
+        ],
+        [
+          "Đang hoàn",
+          "Khách không nhận, hàng đang về"
+        ],
+        [
+          "Đã thu tiền",
+          "Đã nhận đủ tiền"
+        ]
+      ],
+      "giai_thich": "Đọc đúng trạng thái thì trả lời khách mới đúng.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Đẩy đơn sang Chờ xác nhận trước, khách đồng ý sau cũng được.",
+      "slide_lien_quan": 5,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Vận đơn gọi xác nhận là đơn bị huỷ, tỉ lệ chốt thật vẫn xấu.",
+      "cho_duyet": false
+    }
+  ]
+}

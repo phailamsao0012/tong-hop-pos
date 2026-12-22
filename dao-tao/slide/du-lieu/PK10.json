@@ -1,0 +1,198 @@
+{
+  "ma": "PK10",
+  "ten": "Giữ kín thông tin khách",
+  "loai": "pancake",
+  "nhom_mau": "pancake",
+  "phut": 5,
+  "nguon_bai": "slide/kiem/pancake_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "den-do",
+      "tieu_de": "Tuyệt đối không",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Tuyệt đối không",
+          "dong": [
+            "Chụp màn hình có số điện thoại khách gửi ra ngoài công ty.",
+            "Tải hoặc chép danh sách khách về máy cá nhân.",
+            "Lưu khách vào Zalo hoặc danh bạ cá nhân để bán riêng.",
+            "Đọc thông tin khách này cho khách khác nghe, kể cả người cùng xã."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Vì sao nghiêm",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Vì sao nghiêm",
+          "dong": [
+            "Luật Bảo vệ dữ liệu cá nhân có hiệu lực từ 1/1/2026. Mua bán, để lộ dữ liệu khách là vi phạm luật, không chỉ là vi phạm nội quy.",
+            "Khách bị bên khác gọi quấy rầy sẽ nghi công ty bán số, lần sau không mua nữa."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Luật 91/2025/QH15]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gặp tình huống này thì sao",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Tình huống",
+          "cot": [
+            "Tình huống",
+            "Làm"
+          ],
+          "dong": [
+            [
+              "Cần gửi ảnh màn hình nhờ hỗ trợ",
+              "Che tên, số điện thoại, địa chỉ khách trước khi gửi"
+            ],
+            [
+              "Người lạ gọi, xin số của một khách",
+              "Không cho. Ghi lại tên người hỏi, báo quản lý"
+            ],
+            [
+              "Khách nhờ xoá thông tin của mình",
+              "Báo quản lý, không tự xoá"
+            ],
+            [
+              "Làm trên máy quán cà phê, máy người quen",
+              "Không đăng nhập Pancake"
+            ],
+            [
+              "Mất điện thoại có đăng nhập Pancake",
+              "Báo quản lý ngay để khoá tài khoản"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 4
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Cần gửi ảnh màn hình để nhờ kỹ thuật xem lỗi. Làm gì trước?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Ảnh có số điện thoại khách không được ra ngoài.",
+      "lua_chon": [
+        "Che tên, số điện thoại, địa chỉ khách",
+        "Gửi luôn cho nhanh",
+        "Gửi vào nhóm Zalo đông người để ai cũng xem được",
+        "Gửi qua email cá nhân"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Bạn mất điện thoại đang đăng nhập Pancake. Làm gì?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Người nhặt được có thể mở cả danh sách khách.",
+      "lua_chon": [
+        "Mua máy mới rồi tính",
+        "Chờ vài ngày xem có tìm được không",
+        "Nhờ bạn bè gọi thử",
+        "Báo quản lý ngay để khoá tài khoản"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Kết bạn Zalo cá nhân với khách để sau này bán riêng là việc bình thường.",
+      "slide_lien_quan": 1,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Đây là lấy dữ liệu khách của công ty dùng riêng.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách A hỏi khách B cùng xã mua gì. Trả lời thế nào?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Thông tin mua hàng cũng là thông tin riêng.",
+      "lua_chon": [
+        "Đọc đơn của khách B",
+        "Xin lỗi, bên em giữ kín thông tin của mọi khách",
+        "Cho số để hai người tự hỏi nhau",
+        "Nói tên sản phẩm khách B mua nhưng không nói giá"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách yêu cầu xoá thông tin của mình. Bạn làm gì?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Xoá dữ liệu khách phải do người có quyền làm.",
+      "lua_chon": [
+        "Báo quản lý xử lý",
+        "Tự xoá hồ sơ khách",
+        "Bỏ qua",
+        "Bảo khách gọi Pancake"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Quên máy tính thì đăng nhập Pancake ở máy quán cà phê cũng được, nhớ đăng xuất.",
+      "slide_lien_quan": 3,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Máy công cộng có thể lưu lại mật khẩu.",
+      "cho_duyet": false
+    }
+  ]
+}

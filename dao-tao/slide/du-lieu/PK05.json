@@ -1,0 +1,331 @@
+{
+  "ma": "PK05",
+  "ten": "Ghi chú sau mỗi cuộc gọi",
+  "loai": "pancake",
+  "nhom_mau": "pancake",
+  "phut": 9,
+  "nguon_bai": "slide/kiem/pancake_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Ghi vào đâu",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Ba loại ghi chú",
+          "cot": [
+            "Loại",
+            "Ai đọc",
+            "Dùng cho"
+          ],
+          "dong": [
+            [
+              "Trao đổi, trong hồ sơ khách",
+              "Nội bộ, không in ra đơn",
+              "Mọi cuộc gọi. Web tổng đếm cuộc gọi từ mục này"
+            ],
+            [
+              "Ghi chú đơn",
+              "Nội bộ, đi theo một đơn",
+              "Lý do chưa chốt, điều cần nhớ về riêng đơn đó"
+            ],
+            [
+              "Ghi chú để in",
+              "Người đóng hàng, người giao",
+              "Lời dặn giao hàng: gọi trước, giao ở trại"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Cách web tổng đang đếm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Web đếm cuộc gọi thế nào",
+      "khoi": [
+        {
+          "kieu": "dem-cuoc-goi",
+          "tieu_de": "Thử ngay",
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Luật đếm",
+          "cot": [
+            "Bạn làm",
+            "Web tính"
+          ],
+          "dong": [
+            [
+              "Gọi xong, ghi một ghi chú cho khách",
+              "1 cuộc"
+            ],
+            [
+              "Ghi liền hai, ba ghi chú cho cùng một khách",
+              "Vẫn 1 cuộc"
+            ],
+            [
+              "Sáng gọi, chiều gọi lại cùng khách, mỗi lần ghi một ghi chú",
+              "2 cuộc"
+            ],
+            [
+              "Chỉ ghi \"knm\" hoặc \"knm x 2\"",
+              "1 cuộc, loại không nghe máy"
+            ],
+            [
+              "Ghi \"knm\" kèm nội dung khác",
+              "1 cuộc, tính là có nghe máy"
+            ],
+            [
+              "Gọi mà không ghi",
+              "0 cuộc"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Cách web tổng đang đếm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Viết thế nào là đủ",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Bốn ý",
+          "cot": [
+            "Ý",
+            "Ví dụ"
+          ],
+          "dong": [
+            [
+              "1. Con gì, bao nhiêu",
+              "Heo thịt 60 con, khoảng 40 kg"
+            ],
+            [
+              "2. Tình trạng hôm nay",
+              "Đỡ ho, còn 5 con ăn kém"
+            ],
+            [
+              "3. Đã tư vấn hoặc chốt gì",
+              "Dặn dùng đủ số ngày trên nhãn"
+            ],
+            [
+              "4. Việc tiếp theo, ngày giờ",
+              "Gọi lại sáng thứ Sáu 9h"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "So sánh",
+          "cot": [
+            "Ghi như vậy",
+            "Người sau hiểu gì"
+          ],
+          "dong": [
+            [
+              "\"ok\"",
+              "Không hiểu gì"
+            ],
+            [
+              "\"đã gọi, khách ok, hẹn sau\"",
+              "Không biết hẹn bao giờ, về việc gì"
+            ],
+            [
+              "\"Heo thịt 60 con. Hết ho, còn 5 con kém ăn. Dặn dùng đủ ngày. Gọi lại thứ Sáu 9h\"",
+              "Gọi tiếp được ngay, không phải hỏi lại khách"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "den-do",
+      "tieu_de": "Đừng để dồn cuối ngày",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Đừng để dồn cuối ngày",
+          "dong": [
+            "Gọi xong khách nào ghi khách đó, rồi mới gọi khách tiếp theo.",
+            "Dồn cuối ngày thì nhớ nhầm khách, quên chi tiết, nhiều ghi chú giống hệt nhau.",
+            "Báo cáo có đánh dấu các ghi chú trùng nội dung và ghi liền nhau quá nhanh để quản lý xem lại."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
+      ],
+      "nguon": [
+        "[Cách web tổng đang đếm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 7
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Muốn cuộc gọi được web tổng đếm thì ghi ở đâu?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Web tổng đếm cuộc gọi từ mục Trao đổi.",
+      "de_rieng": "Muốn cuộc gọi được web tổng đếm thì phải ghi chú ở đâu trên Pancake?",
+      "lua_chon": [
+        "Mục Trao đổi trong hồ sơ khách",
+        "Ghi chú để in",
+        "Tin nhắn gửi cho khách sau khi gọi",
+        "Sổ tay riêng"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Bạn ghi liền ba ghi chú cho cùng một khách trong một lần gọi. Web tính mấy cuộc?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Các ghi chú liền nhau cho cùng khách là một cuộc.",
+      "lua_chon": [
+        "3 cuộc",
+        "2 cuộc",
+        "0 cuộc",
+        "1 cuộc"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách không nghe máy. Ghi thế nào để web xếp đúng loại?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Chỉ ghi \"knm\" hoặc \"knm x 2\" thì mới xếp vào loại không nghe máy.",
+      "lua_chon": [
+        "Khách bận, chưa nói chuyện được",
+        "knm, chiều gọi lại",
+        "knm",
+        "Không ghi gì"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Gọi khách nhưng quên ghi chú thì web vẫn tính cuộc đó.",
+      "slide_lien_quan": 2,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Web không có nhật ký cuộc gọi, chỉ đếm theo ghi chú.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Ghi chú nào giúp người sau gọi tiếp được ngay?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Đủ con gì, tình trạng, việc tiếp theo có ngày giờ.",
+      "lua_chon": [
+        "Heo thịt 60 con, hết ho, còn 5 con kém ăn, gọi lại thứ Sáu 9h",
+        "Đã gọi, khách ok, vui vẻ, hẹn hôm khác rảnh gọi lại nói chuyện tiếp",
+        "Khách nói chuyện lâu, hứa sẽ mua thêm hàng",
+        "Gọi rồi, khách bảo đang bận việc ở ngoài trại"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép nội dung với loại ghi chú.",
+      "slide_lien_quan": 1,
+      "cap": [
+        [
+          "Giao ở trại, gọi trước 15 phút",
+          "Ghi chú để in"
+        ],
+        [
+          "Khách hỏi giá, hẹn thứ Năm quyết",
+          "Ghi chú đơn"
+        ],
+        [
+          "Gọi chăm sóc, gà hết ho",
+          "Trao đổi"
+        ]
+      ],
+      "giai_thich": "Người giao chỉ đọc được ghi chú để in.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Gọi hết khách rồi cuối ngày ghi một lượt cho nhanh.",
+      "slide_lien_quan": 4,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Ghi dồn dễ nhầm khách và bị đánh dấu xem lại.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Sáng gọi khách, chiều gọi lại, mỗi lần ghi một ghi chú. Web tính mấy cuộc?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Hai lần gọi cách xa nhau trong ngày là hai cuộc.",
+      "lua_chon": [
+        "1 cuộc",
+        "2 cuộc",
+        "0 cuộc",
+        "4 cuộc"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    }
+  ]
+}

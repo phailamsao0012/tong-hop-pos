@@ -1,0 +1,313 @@
+{
+  "ma": "PK08",
+  "ten": "Theo dõi giao hàng, hoàn và đổi trả",
+  "loai": "pancake",
+  "nhom_mau": "pancake",
+  "phut": 8,
+  "nguon_bai": "slide/kiem/pancake_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách hỏi \"hàng tới đâu rồi\"",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Đọc trạng thái rồi trả lời",
+          "cot": [
+            "Đơn đang ở",
+            "Nói với khách"
+          ],
+          "dong": [
+            [
+              "Chờ xác nhận",
+              "\"Bên em sẽ gọi xác nhận rồi gửi hàng ngay, anh để ý điện thoại giúp em.\""
+            ],
+            [
+              "Đã xác nhận, Chờ chuyển hàng",
+              "\"Hàng của anh đóng xong, đang chờ xe tới lấy.\""
+            ],
+            [
+              "Đã gửi hàng",
+              "\"Hàng đang trên đường. Em gửi anh mã vận đơn để theo dõi.\""
+            ],
+            [
+              "Đã nhận",
+              "\"Đơn báo đã giao. Anh kiểm giúp em ai trong nhà nhận chưa ạ?\""
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Đơn đang hoàn: gọi ngay",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Các bước cứu đơn",
+          "cot": [
+            "Bước",
+            "Làm gì"
+          ],
+          "dong": [
+            [
+              "1",
+              "Mở đơn, xem lý do bên vận chuyển báo: không gọi được, sai địa chỉ, khách hẹn lại."
+            ],
+            [
+              "2",
+              "Gọi khách ngay trong ngày. Hỏi \"vướng chỗ nào ạ\" trước khi thuyết phục."
+            ],
+            [
+              "3",
+              "Khách vẫn lấy: báo Vận đơn giao lại, ghi giờ khách nhận được."
+            ],
+            [
+              "4",
+              "Khách không lấy: ghi lý do thật vào đơn, gắn thẻ lý do."
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Đổi hàng và trả hàng",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Đổi hàng",
+          "cot": [
+            "Bước",
+            "Làm gì"
+          ],
+          "dong": [
+            [
+              "1",
+              "Đơn phải ở: Đã gửi hàng, Đã nhận, Đã thu tiền, Đang hoàn hoặc Hoàn một phần."
+            ],
+            [
+              "2",
+              "Đơn hàng → chọn đơn → \"Đổi hàng\"."
+            ],
+            [
+              "3",
+              "Tìm sản phẩm khách muốn đổi ở mục \"Đổi hàng\"."
+            ],
+            [
+              "4",
+              "Xem lại ở Đơn hàng → Đang đổi."
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Trả hàng",
+          "cot": [
+            "Bước",
+            "Làm gì"
+          ],
+          "dong": [
+            [
+              "1",
+              "Bán hàng → Trả hàng → Đơn hàng → Tìm kiếm, dán mã đơn."
+            ],
+            [
+              "2",
+              "Không cần chọn sản phẩm đổi. Tiền hoàn = tiền đơn gốc trừ phí ship và giảm giá."
+            ],
+            [
+              "3",
+              "Xem lại ở Đơn hàng → Danh sách trả hàng. Xong là \"Hoàn tất\"."
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách trả thêm hay được hoàn tiền",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Cách tính khi đổi hàng",
+          "cot": [
+            "So sánh",
+            "Kết quả"
+          ],
+          "dong": [
+            [
+              "Tiền hàng đổi + phụ thu + ship lớn hơn tiền đơn gốc",
+              "Khách trả thêm phần chênh"
+            ],
+            [
+              "Nhỏ hơn tiền đơn gốc",
+              "Công ty hoàn lại phần chênh"
+            ],
+            [
+              "Bằng nhau",
+              "Không ai trả thêm"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 6
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Thấy đơn chuyển sang Đang hoàn. Việc đầu tiên?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Hàng chưa về kho thì còn giao lại được.",
+      "lua_chon": [
+        "Chờ hàng về tới kho rồi tính tiếp",
+        "Lên đơn mới thay thế",
+        "Xoá đơn",
+        "Gọi khách ngay trong ngày"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Đơn đang ở trạng thái Mới thì có đổi hàng được không?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Đổi hàng chỉ dùng cho đơn đã gửi trở đi.",
+      "lua_chon": [
+        "Được, bấm Đổi hàng",
+        "Được, bấm Trả hàng",
+        "Không, chỉ cần sửa đơn",
+        "Không, phải xoá đơn"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách đổi sang hàng đắt hơn đơn gốc. Ai trả phần chênh?",
+      "slide_lien_quan": 4,
+      "giai_thich": "Tổng mới lớn hơn tiền đơn gốc thì khách trả thêm.",
+      "lua_chon": [
+        "Công ty chịu",
+        "Khách trả thêm",
+        "Bên vận chuyển trả",
+        "Trừ vào lần mua sau"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách hỏi hàng tới đâu, đơn đang \"Chờ chuyển hàng\". Trả lời thế nào?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Chờ chuyển hàng: đã đóng gói, bên vận chuyển chưa lấy.",
+      "lua_chon": [
+        "Hàng đã đóng xong, đang chờ xe tới lấy",
+        "Hàng đang trên đường, chiều nay sẽ tới nơi",
+        "Bên em chưa đóng hàng",
+        "Đơn của anh đã bị huỷ"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Xem các đơn khách trả lại ở đâu?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Đơn đổi xem ở Đang đổi, đơn trả xem ở Danh sách trả hàng.",
+      "de_rieng": "Trên Pancake POS, xem các đơn khách trả lại ở đâu?",
+      "lua_chon": [
+        "Đơn hàng → Hẹn gọi → Đơn hẹn gọi",
+        "Khách hàng → Thẻ khách hàng",
+        "Đơn hàng → Đang đổi",
+        "Đơn hàng → Danh sách trả hàng"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Khách không lấy hàng thì chỉ cần để đơn tự hoàn, không phải ghi lý do.",
+      "slide_lien_quan": 2,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Phải ghi lý do thật và gắn thẻ, để lần sau không lặp lại.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Đơn báo \"Đã nhận\" mà khách nói chưa thấy hàng. Hỏi gì trước?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Thường là người nhà hoặc hàng xóm đã nhận.",
+      "lua_chon": [
+        "Khách có muốn mua thêm gì nữa không",
+        "Có ai trong nhà nhận giúp chưa",
+        "Khách ghi sai địa chỉ à",
+        "Khách có muốn huỷ đơn không"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    }
+  ]
+}

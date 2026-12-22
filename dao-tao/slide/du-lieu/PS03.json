@@ -1,0 +1,289 @@
+{
+  "ma": "PS03",
+  "ten": "Sale: khách chưa chốt, thẻ lý do và hẹn gọi",
+  "loai": "pancake",
+  "nhom_mau": "pancake",
+  "phut": 7,
+  "nguon_bai": "slide/kiem/pancake_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gắn thẻ lý do",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Khách nói gì thì gắn thẻ nào",
+          "cot": [
+            "Khách nói",
+            "Thẻ",
+            "Việc tiếp theo"
+          ],
+          "dong": [
+            [
+              "Không nghe máy, thuê bao",
+              "Không nghe máy",
+              "Gọi lại vào giờ khác trong ngày"
+            ],
+            [
+              "\"Bận lắm, chiều gọi lại\"",
+              "Hẹn gọi lại",
+              "Đặt giờ hẹn trên Pancake"
+            ],
+            [
+              "\"Đắt quá\"",
+              "Giá đắt",
+              "Tính lại chi phí theo mỗi con, mỗi ngày"
+            ],
+            [
+              "Chưa gọi được lần nào",
+              "Chưa tiếp cận",
+              "Ưu tiên gọi trước"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Cách gắn",
+          "dong": [
+            "Ở danh sách đơn, rê chuột vào cột \"Thẻ\", chọn nhóm rồi chọn thẻ. Gắn được ngay lúc tạo đơn.",
+            "Thẻ cùng một nhóm thường chỉ gắn được một. Gắn thẻ thứ hai thì thẻ đầu tự gỡ.",
+            "Có thẻ chỉ gắn được ở vài trạng thái đơn. Không thấy thẻ thì xem lại trạng thái."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]",
+        "[Cách web tổng đang đếm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Đặt hẹn gọi",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Các bước",
+          "cot": [
+            "Bước",
+            "Làm gì"
+          ],
+          "dong": [
+            [
+              "1",
+              "Đơn hàng → bấm vào đơn → Thông tin đơn hàng."
+            ],
+            [
+              "2",
+              "Bấm biểu tượng thông báo → \"thêm mới\" → \"Hẹn gọi hoặc nhắc nhở\"."
+            ],
+            [
+              "3",
+              "Đặt thời gian, chọn nhân viên xử lý, ghi chú, bấm \"Lưu\"."
+            ],
+            [
+              "4",
+              "Tới giờ Pancake nhắc. Gọi xong thì đổi trạng thái của lịch hẹn."
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Xem lịch hẹn",
+          "dong": [
+            "Đơn hàng → Hẹn gọi → Đơn hẹn gọi. Sửa giờ, sửa ghi chú, đổi người ở đây."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Vì sao phải gắn thẻ",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Vì sao phải gắn thẻ",
+          "dong": [
+            "Web tổng đọc thẻ để biết khách không mua vì sao. Nhiều \"Giá đắt\" thì xem lại cách nói giá, nhiều \"Không nghe máy\" thì xem lại giờ gọi.",
+            "Không gắn thẻ thì tỉ lệ chốt thấp mà không ai biết vì sao."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 5
+        }
+      ],
+      "nguon": [
+        "[Cách web tổng đang đếm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách đã mua: bàn giao cho CSKH",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Khách đã mua: bàn giao cho CSKH",
+          "dong": [
+            "Ghi chú đủ: con gì, bao nhiêu con, bệnh gì, đã dặn dùng thế nào.",
+            "Khách đã nhận hàng thì CSKH gọi chăm sóc. Khách nhắn lại hội thoại cũ thì báo người đang chăm."
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 6
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 7
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách bảo \"chiều anh rảnh, gọi lại nhé\". Làm gì trên Pancake?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Đặt giờ hẹn thì Pancake tự nhắc.",
+      "lua_chon": [
+        "Ghi vào sổ tay để chiều nhớ gọi lại",
+        "Chuyển đơn sang Chờ xác nhận",
+        "Gắn thẻ Hẹn gọi lại và đặt giờ hẹn",
+        "Gắn thẻ Giá đắt"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Đặt giờ hẹn gọi ở đâu?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Mở đơn, bấm biểu tượng thông báo, thêm mới, chọn Hẹn gọi hoặc nhắc nhở.",
+      "de_rieng": "Trên Pancake POS, đặt giờ hẹn gọi lại cho khách ở đâu?",
+      "lua_chon": [
+        "Trong phần cài đặt chung của cửa hàng",
+        "Trong đơn, bấm biểu tượng thông báo",
+        "Trong danh sách trả hàng",
+        "Trong mẫu trả lời nhanh"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Bạn gắn thêm thẻ thứ hai cùng nhóm, thẻ đầu biến mất. Vì sao?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Mặc định mỗi nhóm một thẻ, trừ khi nhóm bật gắn nhiều thẻ.",
+      "lua_chon": [
+        "Nhóm đó chỉ cho gắn một thẻ",
+        "Đơn vừa bị đồng nghiệp khoá",
+        "Khách đã xoá thẻ đầu tiên",
+        "Pancake chỉ nhớ thẻ gắn sau"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Không thấy thẻ cần gắn trong danh sách. Kiểm gì trước?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Có thẻ chỉ gắn được ở vài trạng thái nhất định.",
+      "lua_chon": [
+        "Tên khách",
+        "Địa chỉ giao hàng",
+        "Đơn vị vận chuyển",
+        "Trạng thái của đơn"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép lời khách với thẻ.",
+      "slide_lien_quan": 1,
+      "cap": [
+        [
+          "\"Đắt quá em ơi\"",
+          "Giá đắt"
+        ],
+        [
+          "Thuê bao",
+          "Không nghe máy"
+        ],
+        [
+          "\"Tối gọi lại nhé\"",
+          "Hẹn gọi lại"
+        ]
+      ],
+      "giai_thich": "Gắn đúng thẻ thì báo cáo mới chỉ đúng chỗ cần sửa.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Khách không mua thì khỏi gắn thẻ, mất thời gian.",
+      "slide_lien_quan": 3,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Không có thẻ thì không ai biết vì sao mất khách.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Cả nhóm tháng này rất nhiều thẻ \"Không nghe máy\". Nên xem lại gì?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Khách nuôi heo gà thường bận cho ăn vào sáng sớm và chiều tối.",
+      "lua_chon": [
+        "Giờ gọi khách",
+        "Giá sản phẩm",
+        "Cách đóng gói",
+        "Đơn vị vận chuyển"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    }
+  ]
+}

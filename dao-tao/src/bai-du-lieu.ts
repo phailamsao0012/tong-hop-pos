@@ -57,6 +57,23 @@ import SP16 from '../slide/du-lieu/SP16.json';
 import SP17 from '../slide/du-lieu/SP17.json';
 import SP18 from '../slide/du-lieu/SP18.json';
 import SP19 from '../slide/du-lieu/SP19.json';
+import PK01 from '../slide/du-lieu/PK01.json';
+import PK02 from '../slide/du-lieu/PK02.json';
+import PK03 from '../slide/du-lieu/PK03.json';
+import PK04 from '../slide/du-lieu/PK04.json';
+import PK05 from '../slide/du-lieu/PK05.json';
+import PK06 from '../slide/du-lieu/PK06.json';
+import PK07 from '../slide/du-lieu/PK07.json';
+import PK08 from '../slide/du-lieu/PK08.json';
+import PK09 from '../slide/du-lieu/PK09.json';
+import PK10 from '../slide/du-lieu/PK10.json';
+import PS01 from '../slide/du-lieu/PS01.json';
+import PS02 from '../slide/du-lieu/PS02.json';
+import PS03 from '../slide/du-lieu/PS03.json';
+import PC01 from '../slide/du-lieu/PC01.json';
+import PC02 from '../slide/du-lieu/PC02.json';
+import PC03 from '../slide/du-lieu/PC03.json';
+import PC04 from '../slide/du-lieu/PC04.json';
 
 export interface CauBaiHoc {
   kieu: string;
@@ -94,6 +111,8 @@ const bai: Readonly<Record<string, BaiHoc>> = {
   N1, N2, N3, N4, SP01, SP02, SP03, SP04,
   SP05, SP06, SP07, SP08, SP09, SP10, SP11, SP12,
   SP13, SP14, SP15, SP16, SP17, SP18, SP19,
+  PK01, PK02, PK03, PK04, PK05, PK06, PK07, PK08, PK09, PK10,
+  PS01, PS02, PS03, PC01, PC02, PC03, PC04,
 };
 
 export { danhMuc, anhDaiDien };

@@ -1,0 +1,291 @@
+{
+  "ma": "PK09",
+  "ten": "Những việc làm lệch số trên báo cáo",
+  "loai": "pancake",
+  "nhom_mau": "pancake",
+  "phut": 6,
+  "nguon_bai": "slide/kiem/pancake_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Làm sai một chút, số sai cả tháng",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Về đơn",
+          "cot": [
+            "Làm sai",
+            "Báo cáo hiện",
+            "Làm đúng"
+          ],
+          "dong": [
+            [
+              "Lên đơn bằng tài khoản người khác",
+              "Doanh số của bạn sang người khác",
+              "Đăng nhập đúng tài khoản mình"
+            ],
+            [
+              "Khách đã mua mà đơn vẫn để \"Mới\"",
+              "Không có đơn chốt",
+              "Chuyển sang \"Chờ xác nhận\""
+            ],
+            [
+              "Lên hai đơn cho một lần mua",
+              "Số đơn cao, tỉ lệ huỷ cũng cao",
+              "Xem đơn cũ của khách trước khi tạo"
+            ],
+            [
+              "Chọn sai nguồn đơn",
+              "Quảng cáo tốt bị tính là kém",
+              "Chọn đúng trang khách nhắn"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Về khách và cuộc gọi",
+          "cot": [
+            "Làm sai",
+            "Báo cáo hiện",
+            "Làm đúng"
+          ],
+          "dong": [
+            [
+              "Gọi mà không ghi chú",
+              "0 cuộc gọi",
+              "Ghi ở mục Trao đổi ngay sau khi gọi"
+            ],
+            [
+              "Tạo hồ sơ mới cho khách cũ",
+              "Khách cũ thành khách mới, tỉ lệ mua lại giảm",
+              "Tìm bằng số điện thoại trước"
+            ],
+            [
+              "Không gắn thẻ lý do khi khách từ chối",
+              "Lý do \"chưa rõ\", không ai sửa được",
+              "Gắn thẻ lý do trên đơn"
+            ],
+            [
+              "Tự đổi tên hiển thị trên Pancake",
+              "Bạn biến mất khỏi báo cáo của bộ phận",
+              "Cần đổi tên thì báo quản lý"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Cách web tổng đang đếm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Tự kiểm 3 phút trước khi về",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Năm câu tự hỏi",
+          "cot": [
+            "#",
+            "Kiểm",
+            "Ở đâu"
+          ],
+          "dong": [
+            [
+              "1",
+              "Đơn khách đã đồng ý còn nằm ở \"Mới\" không?",
+              "Danh sách đơn, lọc trạng thái Mới"
+            ],
+            [
+              "2",
+              "Khách nào hôm nay gọi mà chưa ghi chú?",
+              "Hồ sơ khách, mục Trao đổi"
+            ],
+            [
+              "3",
+              "Khách từ chối đã gắn thẻ lý do chưa?",
+              "Cột Thẻ ở danh sách đơn"
+            ],
+            [
+              "4",
+              "Khách hẹn gọi lại đã đặt giờ hẹn chưa?",
+              "Đơn hàng → Hẹn gọi"
+            ],
+            [
+              "5",
+              "Còn hội thoại chưa đọc không?",
+              "Bộ lọc hội thoại"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Thấy số của mình bị thiếu",
+      "khoi": [
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Thấy số của mình bị thiếu",
+          "dong": [
+            "Ghi chú mới viết có thể lên báo cáo chậm vài giờ. Chờ rồi xem lại trước khi báo lỗi.",
+            "Vẫn thiếu: chép mã đơn hoặc tên khách cụ thể gửi quản lý. Có ví dụ thì tìm ra ngay.",
+            "Đừng ghi lại lần nữa cho đủ số. Ghi chú trùng sẽ bị đánh dấu xem lại."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Cách web tổng đang đếm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 5
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Cả ngày gọi 30 khách, không ghi chú khách nào. Báo cáo hiện mấy cuộc?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Web đếm theo ghi chú, không có nhật ký cuộc gọi.",
+      "lua_chon": [
+        "0 cuộc",
+        "30 cuộc",
+        "15 cuộc",
+        "Tuỳ số phút gọi"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Vì sao chọn sai nguồn đơn lại gây hại?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Báo cáo quảng cáo dựa vào nguồn đơn.",
+      "lua_chon": [
+        "Khách không nhận được hàng đã đặt",
+        "Đơn không lưu được",
+        "Kho xuất nhầm hàng",
+        "Quảng cáo tốt bị tính là kém"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Khách cũ bị tạo thành hồ sơ mới thì báo cáo nào sai?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Khách cũ thành khách mới nên tỉ lệ mua lại giảm.",
+      "lua_chon": [
+        "Số hàng tồn trong từng kho",
+        "Giờ làm việc",
+        "Tỉ lệ khách mua lại",
+        "Số tin nhắn"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Thấy số cuộc gọi thiếu thì ghi lại các ghi chú một lần nữa cho đủ.",
+      "slide_lien_quan": 3,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Ghi chú trùng sẽ bị đánh dấu. Báo quản lý kèm ví dụ cụ thể.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Cuối ngày thấy một đơn khách đã đồng ý mà vẫn ở \"Mới\". Làm gì?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Để \"Mới\" thì chưa tính là đơn chốt và Vận đơn cũng không gọi.",
+      "lua_chon": [
+        "Chuyển sang Chờ xác nhận",
+        "Để mai làm",
+        "Xoá rồi lên lại",
+        "Chuyển sang Đã gửi hàng"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép việc làm sai với hậu quả.",
+      "slide_lien_quan": 1,
+      "cap": [
+        [
+          "Gọi mà không ghi chú",
+          "0 cuộc gọi"
+        ],
+        [
+          "Để đơn ở \"Mới\"",
+          "Không có đơn chốt"
+        ],
+        [
+          "Dùng tài khoản người khác",
+          "Doanh số sang người khác"
+        ],
+        [
+          "Lên trùng đơn",
+          "Tỉ lệ huỷ tăng"
+        ]
+      ],
+      "giai_thich": "Mỗi lỗi nhỏ làm sai một cột báo cáo.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Báo thiếu số cho quản lý, gửi kèm gì để tìm ra nhanh nhất?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Có một ví dụ cụ thể thì tra được ngay.",
+      "lua_chon": [
+        "Ảnh chụp toàn bộ màn hình báo cáo",
+        "Tổng số bạn tự đếm",
+        "Mã đơn hoặc tên khách cụ thể",
+        "Giờ bạn vào ca"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    }
+  ]
+}

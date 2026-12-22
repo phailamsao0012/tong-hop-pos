@@ -9,7 +9,7 @@ export function node(tag, attributes = {}, ...children) {
   return element;
 }
 
-export const loaiBai = { nen: 'Nền tảng', benh: 'Bệnh trên lợn', ga: 'Bệnh trên gà', khong: 'Vấn đề không do mầm bệnh', 'san-pham': 'Sản phẩm' };
+export const loaiBai = { nen: 'Nền tảng', benh: 'Bệnh trên lợn', ga: 'Bệnh trên gà', khong: 'Vấn đề không do mầm bệnh', 'san-pham': 'Sản phẩm', pancake: 'Dùng Pancake' };
 export const nhanDuyet = () => node('span', { class: 'review' }, 'Chờ duyệt chuyên môn');
 export const baiUrl = ma => new URL('./bai.html?bai=' + encodeURIComponent(ma), document.baseURI);
 const web = location.pathname.startsWith('/hoc/');

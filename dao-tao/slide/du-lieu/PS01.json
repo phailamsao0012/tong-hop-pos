@@ -1,0 +1,250 @@
+{
+  "ma": "PS01",
+  "ten": "Sale: nhận khách mới được chia",
+  "loai": "pancake",
+  "nhom_mau": "pancake",
+  "phut": 6,
+  "nguon_bai": "slide/kiem/pancake_noi_dung.py",
+  "slide": [
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Khách tới tay bạn bằng cách nào",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Cách Pancake chia khách",
+          "cot": [
+            "Cách",
+            "Nghĩa là"
+          ],
+          "dong": [
+            [
+              "Chia lần lượt",
+              "Mỗi khách mới giao cho người kế tiếp trong danh sách"
+            ],
+            [
+              "Ưu tiên người đang ít đơn",
+              "Ai xử lý xong nhanh thì được chia thêm"
+            ],
+            [
+              "Theo nguồn hoặc theo thẻ",
+              "Khách của một trang vào đúng người phụ trách trang đó"
+            ],
+            [
+              "Chia lại sau một khoảng thời gian",
+              "Để lâu không xử lý thì khách chuyển cho người khác"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 1
+        },
+        {
+          "kieu": "noi-dung",
+          "tieu_de": "Muốn được chia thì cần",
+          "dong": [
+            "Tài khoản phải có quyền trên trang Facebook của khách. Không có quyền thì không được chia."
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 2
+        }
+      ],
+      "nguon": [
+        "[Tài liệu Pancake POS, docs.pos.pages.fm]"
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Gọi ai trước",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thứ tự ưu tiên",
+          "cot": [
+            "Thứ tự",
+            "Khách",
+            "Vì sao"
+          ],
+          "dong": [
+            [
+              "1",
+              "Vừa nhắn, đang chờ trả lời",
+              "Đang quan tâm nhất"
+            ],
+            [
+              "2",
+              "Để lại số điện thoại trong hôm nay",
+              "Chờ lâu là gọi bên khác"
+            ],
+            [
+              "3",
+              "Tới giờ hẹn gọi lại",
+              "Đã hứa thì phải đúng giờ"
+            ],
+            [
+              "4",
+              "Được chia hôm qua mà chưa gọi được",
+              "Gọi vào giờ khác hôm qua"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 3
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "cac-phan",
+      "tieu_de": "Trước khi bấm gọi",
+      "khoi": [
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Xem nhanh ba chỗ",
+          "cot": [
+            "Xem",
+            "Để"
+          ],
+          "dong": [
+            [
+              "Bài quảng cáo khách bấm vào",
+              "Biết khách quan tâm bệnh gì, con gì"
+            ],
+            [
+              "Khách đã nhắn những gì",
+              "Khỏi hỏi lại điều khách đã nói"
+            ],
+            [
+              "Đơn cũ và ghi chú cũ",
+              "Biết là khách mới hay khách của đồng nghiệp"
+            ]
+          ],
+          "cho_duyet": true,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false,
+          "goc": 4
+        }
+      ],
+      "nguon": [
+        "[Cách làm đề xuất, chờ sếp duyệt]"
+      ],
+      "cho_duyet": true
+    },
+    {
+      "kieu": "kiem-tra",
+      "tieu_de": "Câu hỏi tương tác",
+      "khoi": [
+        {
+          "kieu": "kiem-tra",
+          "tieu_de": "Câu hỏi tương tác",
+          "goc": 5
+        }
+      ]
+    }
+  ],
+  "cau_hoi": [
+    {
+      "kieu": "tinh-huong",
+      "de": "Bạn để khách được chia quá lâu không xử lý thì sao?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Pancake có cài đặt chia lại sau một khoảng thời gian.",
+      "lua_chon": [
+        "Khách có thể tự chuyển sang người khác",
+        "Khách vẫn giữ mãi cho bạn tới khi bạn gọi",
+        "Đơn tự chuyển sang Đã huỷ",
+        "Khách bị xoá khỏi Pancake"
+      ],
+      "dap_an": [
+        0
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Không được chia khách của một trang, nguyên nhân thường gặp?",
+      "slide_lien_quan": 1,
+      "giai_thich": "Phải có quyền trên trang mới được chia.",
+      "lua_chon": [
+        "Trang đó đang tắt hết quảng cáo trong tuần",
+        "Bạn có quá nhiều ghi chú",
+        "Khách không để lại tên",
+        "Tài khoản chưa có quyền trên trang đó"
+      ],
+      "dap_an": [
+        3
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Có bốn khách cùng lúc. Trả lời ai trước?",
+      "slide_lien_quan": 2,
+      "giai_thich": "Khách đang cầm điện thoại dễ nói chuyện nhất.",
+      "lua_chon": [
+        "Khách được chia hôm qua chưa gọi được",
+        "Khách hẹn gọi vào chiều mai",
+        "Khách vừa nhắn, đang chờ",
+        "Khách đã mua tuần trước"
+      ],
+      "dap_an": [
+        2
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "tinh-huong",
+      "de": "Xem bài quảng cáo khách bấm vào trước khi gọi để làm gì?",
+      "slide_lien_quan": 3,
+      "giai_thich": "Mở lời đúng chuyện khách đang lo.",
+      "lua_chon": [
+        "Biết khách tên gì",
+        "Biết khách quan tâm bệnh gì, con gì",
+        "Biết khách có đủ tiền mua hàng không",
+        "Biết khách ở tỉnh nào"
+      ],
+      "dap_an": [
+        1
+      ],
+      "cho_duyet": false
+    },
+    {
+      "kieu": "dung-sai",
+      "de": "Mở hồ sơ thấy khách đã có đơn cũ với đồng nghiệp thì cứ gọi chào như khách mới.",
+      "slide_lien_quan": 3,
+      "dap_an": [
+        1
+      ],
+      "giai_thich": "Báo đồng nghiệp trước, tránh hai người cùng gọi một khách.",
+      "cho_duyet": false
+    },
+    {
+      "kieu": "ghep-cap",
+      "de": "Ghép cách chia với ý nghĩa.",
+      "slide_lien_quan": 1,
+      "cap": [
+        [
+          "Chia lần lượt",
+          "Giao cho người kế tiếp"
+        ],
+        [
+          "Ưu tiên ít đơn",
+          "Ai xong nhanh được chia thêm"
+        ],
+        [
+          "Theo nguồn",
+          "Khách trang nào vào người phụ trách trang đó"
+        ]
+      ],
+      "giai_thich": "Cửa hàng chọn một trong các cách này.",
+      "cho_duyet": false
+    }
+  ]
+}

@@ -307,5 +307,90 @@
     "tep": "./hinh/lon.svg",
     "loai": "hinh",
     "nhom": "san-pham"
+  },
+  "PK01": {
+    "tep": "./hinh/pancake-hoi-thoai.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PK02": {
+    "tep": "./hinh/pancake-hoi-thoai.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PK03": {
+    "tep": "./hinh/pancake-hoi-thoai.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PK04": {
+    "tep": "./hinh/pancake-khach.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PK05": {
+    "tep": "./hinh/pancake-khach.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PK06": {
+    "tep": "./hinh/pancake-tao-don.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PK07": {
+    "tep": "./hinh/pancake-trang-thai.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PK08": {
+    "tep": "./hinh/pancake-trang-thai.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PK09": {
+    "tep": "./hinh/pancake-trang-thai.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PK10": {
+    "tep": "./hinh/pancake-khach.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PS01": {
+    "tep": "./hinh/pancake-hoi-thoai.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PS02": {
+    "tep": "./hinh/pancake-tao-don.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PS03": {
+    "tep": "./hinh/pancake-tao-don.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PC01": {
+    "tep": "./hinh/pancake-khach.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PC02": {
+    "tep": "./hinh/pancake-khach.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PC03": {
+    "tep": "./hinh/pancake-tao-don.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
+  },
+  "PC04": {
+    "tep": "./hinh/pancake-trang-thai.svg",
+    "loai": "hinh",
+    "nhom": "pancake"
   }
 }
