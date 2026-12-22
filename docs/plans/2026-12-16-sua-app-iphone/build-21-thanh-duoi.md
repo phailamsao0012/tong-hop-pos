@@ -1,4 +1,4 @@
-# Build 21: thanh dưới 7 mục, tách Sale khỏi CSKH
+# Build 21: thanh dưới 7 mục, tách Sale khỏi CSKH, thẻ báo cáo bấm được
 
 Anh Vũ chọn 22/12/2026 16h01: **Kiểu 2: 7 mục** và **Sửa cả 7** (phần app là 3 mục ở phần B).
 Nền: `codex/ios-app-lan-8` d4b3eac3 (Build 20). Nhánh làm: `codex/ios-app-lan-9`. Build 21, bản 1.0.0.
@@ -33,14 +33,63 @@ Mẫu bấm thử: https://claude.ai/artifact/QpoJ2VJkQdjTtaxdvT7KKe (điện th
 
 Vận đơn tải chậm sửa ở máy chủ, app không phải đổi.
 
+## E. Bot báo cáo và thẻ số bấm được (thêm 22/12/2026, 17h36–17h44)
+
+Lời anh Vũ:
+
+- 17h36: "Phần trắng chưa bao khớp với tin nhắn, chữ bị dính trên, không xem hết được, ngoài ra gửi tin riêng từng tổ không gửi chung… muốn chia thành nhiều con bot, như bot thông báo sale riêng, cskh riêng, vận đơn riêng".
+- 17h38: "Mỗi con báo cáo 1 loại".
+- 17h44: "báo cáo giờ t không muốn là ảnh, muốn là những thông tin có sự liên kết, có thể tương tác, ấn vào là ra thông tin chi tiết, có thể chuyển tiếp cho nhân sự khác các thứ".
+
+Mẫu bấm thử: https://claude.ai/artifact/UibwYV7aumn94ei6aHarYk. Dữ liệu mẫu (số ảo, đúng dạng máy chủ gửi): [mau-the-bao-cao.json](mau-the-bao-cao.json), 5 thẻ.
+Máy chủ: nhánh `claude/nhieu-bot-2212` (kiểu dữ liệu ở `lib/chat/the-bao-cao.ts`, `lib/chat/bot.ts`). App chỉ đọc, không tính lại số.
+
+**Máy chủ gửi gì**
+
+- Phòng (`Room`) có thêm `bot`: `tong`, `sale`, `cskh`, `mkt`, `vandon`, `viec`, `hop`, `canh-bao` hoặc `he-thong`. Phòng thường không có trường này. `kind` vẫn là `rieng`.
+- Tin thẻ vẫn là `kind: "zbs"`. `payload` có đủ các trường cũ (tối đa 5 dòng) và thêm:
+  - `baoCao`: `{v:1, loai, ngay:"2026-10-16", tieuDe, phu, muc:[…], ghiChu?, nut:[{ten, den}]}`.
+  - `chuyenTu`: `{ten, luc}`, chỉ có ở thẻ được chuyển tiếp.
+- Mỗi mục có `id`, `ten`, `kieu`:
+  - `o`: các ô số `{nhan, so, lech?, sac?, phu?, do?, den?}`. Ô đầu tiên to hết bề ngang.
+  - `dong`: các dòng `{ten, so?, phu?, lech?, sac?, chip?:{t, xau?}, den?}`, kèm `hien` (số dòng hiện sẵn) và `ghiChu`.
+  - `chu-y`: các dòng `{t, den?}`.
+  - `sac`: `tot` xanh, `xau` đỏ. `do: true` hoặc `chip.xau` là đỏ cảnh báo.
+- `den` là đường dẫn trong app: `app://<trang>?period=…&ngay=…&…`. `period` là `today`, `yesterday` hoặc `month`.
+- Chuyển tiếp: `POST /api/phong/<phòng nhận>/chuyen-tiep` với `{msgId, clientId, muc?: [id…], text?}`. Trả `{message, loiNhan?}`. Thiếu `muc` là gửi cả thẻ. `clientId` bắt buộc, gửi lại cùng mã thì không nhân đôi.
+
+| Mã | Làm gì | Xong khi |
+| --- | --- | --- |
+| C1 | Phòng có `bot`: hình tròn riêng cho từng bot (biểu tượng nét, một màu xanh như mẫu), tên lấy từ máy chủ, dòng phụ "Báo cáo tự động". Không có ô nhập, không có nút gọi. Bỏ chữ "Official Account", "Tài khoản OA nội bộ". | 8 bot hiện đủ trong danh sách, mỗi bot một hình; không bot nào còn ô nhập hay nút gọi |
+| C2 | Có `payload.baoCao` thì vẽ thẻ đủ mục như mẫu, rộng gần hết màn, không cắt chữ. Không có thì vẽ thẻ 5 dòng như Build 20. Trường lạ thì bỏ qua, không lỗi. | 5 thẻ trong tệp mẫu vẽ đủ mọi mục; thẻ cũ vẫn hiện |
+| C3 | Mục có `hien`: hiện bấy nhiêu dòng, dưới có "Xem hết N dòng". Bấm thì mở ra tại chỗ, thẻ không nhảy lên đầu. | Thử thẻ Sale và CSKH |
+| C4 | Ô hoặc dòng có `den` thì bấm được, có mũi tên, ô bấm cao từ 44pt. Không có `den` thì không có mũi tên. | Bấm hết các dòng trong 5 thẻ, dòng nào cũng mở đúng |
+| C5 | Bộ mở đường dẫn (`ZbsActionRouter`) đọc thêm `ngay`. Có `ngay` thì `today`/`yesterday` là đúng ngày đó, `month` là từ ngày 1 của tháng đó tới `ngay`. Mở thẻ của hôm trước vẫn ra số của hôm trước. | Mở thẻ mẫu ngày 16/10, trang chi tiết ghi 16/10 |
+| C6 | Trang cho từng `den`: `tong-quan`, `sale`, `cskh`, `mkt`, `van-don` mở trang bộ phận, giữ `pos`. `sale-team` (`team`, `dept`) mở so sánh team, lọc đúng team. `nhan-vien` (`id`, `dept`) mở hồ sơ nhân viên (`StaffDetailQuery`, `sellerId = id`). `don` (`group`, `basis`, `team`) mở danh sách đơn (`OrderQuery`), nhóm mới `di`, `di-hoan`, `di-huy` đặt tên "Đơn đi", "Đơn hoàn", "Đơn hủy". `hang` (`ma`) mở chi tiết hãng (`CarrierDetailQuery`). `viec` mở Giao việc. Đường dẫn lạ mở Tổng quan. | Bảng thử từng `den`, ghi trang mở ra và bộ lọc |
+| C7 | Mở chi tiết là đẩy thêm một trang, bấm Quay lại thì về đúng chỗ đang xem trong thẻ. Không đổi bộ lọc chung của app. Không có quyền thì hiện câu báo của máy chủ, không trống trang. | Vào 1 dòng rồi quay lại, thẻ giữ nguyên chỗ cuộn |
+| C8 | Nút "Chuyển tiếp" ở chân thẻ, cạnh nút mở trang; nhấn giữ thẻ cũng có "Chuyển tiếp". Mở bảng: chọn mục (mặc định chọn hết), chọn người hoặc nhóm (tìm được tên, chọn nhiều), lời nhắn. Nút Gửi mờ khi chưa chọn người hoặc bỏ hết mục. Không gửi được vào phòng bot. | Gửi 1 mục cho tài khoản ảo khác: bên nhận chỉ thấy đúng mục đó |
+| C9 | Thẻ có `chuyenTu` ghi "Chuyển tiếp từ Bot Sale" ở đầu thẻ. | Ảnh chụp bên nhận |
+| C10 | Máy đang "Ẩn số tiền" thì số tiền trên thẻ cũng che, tỉ lệ và số đơn vẫn hiện. | Bật Ẩn số tiền, chụp thẻ Sale |
+| C11 | VoiceOver đọc trọn từng dòng: tên, số, chênh lệch, tỉ lệ. Cỡ chữ máy lớn thì dòng cao thêm, không cắt chữ. | Thử cỡ chữ to nhất |
+
+## F. Khung ảnh trong tin nhắn (17h36)
+
+Vẫn cần sửa vì người khác gửi ảnh và ảnh báo cáo cũ vẫn còn trong phòng.
+
+| Mã | Làm gì | Xong khi |
+| --- | --- | --- |
+| K1 | Khung tin có chữ và ảnh ôm khít: ảnh rộng bằng khung, không còn khoảng trắng bên phải (`ChatRemoteImage`, `ChatExtras.swift`). | Ảnh dọc, ảnh ngang, ảnh rất dài, có chữ và không chữ: không mẫu nào thừa nền trắng |
+| K2 | Ảnh rất dài thì khung hiện phần đầu ảnh, không cắt lấy giữa. | Ảnh cao gấp 4 lần rộng: thấy dòng đầu |
+| K3 | Xem ảnh toàn màn: đầu ảnh nằm dưới thanh giờ và hàng nút, cuối ảnh nằm trên mép dưới, cuộn hết được cả ảnh (`ChatImageViewer`, `ZoomImage`, `FitScrollView`). Chữ "HD" không đè lên chữ trong ảnh. | Ảnh cao gấp 6 lần rộng: đọc được dòng đầu và dòng cuối, phóng to vẫn được |
+
 ## C. Giữ nguyên
 
-- Không đổi cách tính, tên số, quyền xem. Không đổi API.
+- Không đổi cách tính, tên số, quyền xem. App không đổi API; API mới ở phần E đã có sẵn trên máy chủ.
 - Thông báo tin nhắn của Build 20 giữ nguyên.
 - Không thêm thư viện.
 
 ## D. Nộp
 
 - Debug, Release máy ảo, Release thiết bị: 0 lỗi, 0 cảnh báo. DECODE_TEST và FORMAT_TEST đạt.
-- Ảnh trước và sau bằng số ảo: 7 mục nền sáng, 1 ảnh nền tối, iPhone SE, 5 loại tài khoản; 1 phim đổi mục.
+- Ảnh trước và sau bằng số ảo: 7 mục nền sáng, 1 ảnh nền tối, iPhone SE, 5 loại tài khoản; 1 phim đổi mục; 5 thẻ báo cáo, 1 phim bấm dòng rồi chuyển tiếp, 3 cỡ ảnh ở phần F.
 - Báo Đầu não commit và bảng tự kiểm. Đầu não kiểm đạt mới tải lên TestFlight nội bộ. Chưa nộp App Store.

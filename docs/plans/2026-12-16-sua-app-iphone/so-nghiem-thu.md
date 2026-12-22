@@ -158,3 +158,5 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 - 15h44 anh Vũ: đổi thanh dưới thành một dải liền, bấm mục nào mục đó nổi lên, tách Sale khỏi CSKH, thêm được Vận đơn và MKT, kiểm lại số app so với web.
 - 16h01 anh chọn: thanh 7 mục (Tổng quan, Sale, CSKH, MKT, Vận đơn, Tin nhắn, Khác) và sửa cả 7 chỗ lệch số (app 3, máy chủ 4).
 - Việc và tiêu chí: [build-21-thanh-duoi.md](build-21-thanh-duoi.md), mã T1–T11, S1–S3. Tổ iOS làm trên `codex/ios-app-lan-9`.
+- 17h36 anh Vũ: khung trắng chưa khớp tin nhắn, chữ bị dính trên, không xem hết được; tin từng bộ phận gửi riêng, không gửi chung; chia nhiều bot. 17h38: "Mỗi con báo cáo 1 loại". 17h44: báo cáo không là ảnh nữa, là số bấm được ra chi tiết, chuyển tiếp được cho nhân sự khác.
+- Việc và tiêu chí thêm vào [build-21-thanh-duoi.md](build-21-thanh-duoi.md): E (C1–C11) bot và thẻ báo cáo, F (K1–K3) khung ảnh. Phần máy chủ ở nhánh `claude/nhieu-bot-2212`.
