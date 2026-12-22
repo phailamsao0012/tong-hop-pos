@@ -160,3 +160,11 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 - Việc và tiêu chí: [build-21-thanh-duoi.md](build-21-thanh-duoi.md), mã T1–T11, S1–S3. Tổ iOS làm trên `codex/ios-app-lan-9`.
 - 17h36 anh Vũ: khung trắng chưa khớp tin nhắn, chữ bị dính trên, không xem hết được; tin từng bộ phận gửi riêng, không gửi chung; chia nhiều bot. 17h38: "Mỗi con báo cáo 1 loại". 17h44: báo cáo không là ảnh nữa, là số bấm được ra chi tiết, chuyển tiếp được cho nhân sự khác.
 - Việc và tiêu chí thêm vào [build-21-thanh-duoi.md](build-21-thanh-duoi.md): E (C1–C11) bot và thẻ báo cáo, F (K1–K3) khung ảnh. Phần máy chủ ở nhánh `claude/nhieu-bot-2212`.
+
+### Lần kiểm 9, phần 1 (22/12/2026, app `codex/ios-app-lan-9` 372420c5, Build 21 phần thanh dưới)
+
+- Đầu não đọc hết phần mã thay đổi và xem ảnh nộp (iPhone Air, SE, 17 Pro Max, nền sáng, nền tối, 5 loại tài khoản). Chưa bấm thử trên máy ảo và iPhone thật.
+- T1–T11: Đạt theo mã và ảnh. S1–S3: Đạt theo mã (hai ô Sale, CSKH riêng, không cộng; so hôm qua chỉ khi máy chủ báo cắt cùng giờ; chủ hệ thống nhận theo quyền).
+- V2 ảnh dài và K2, K3: Đạt theo mã, còn thiếu ảnh ô chat sau khi dời chữ HD xuống dưới.
+- V1 màn vào: chờ anh Vũ chọn A hay B.
+- Còn lại: E (C1–C11), K1, rồi mới tải lên TestFlight nội bộ.
