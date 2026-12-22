@@ -16,6 +16,7 @@ import type { GoiTeam } from '@/lib/zalo/goi/goi';
 import { ownerContacts } from '@/lib/zalo/alert-recipients';
 
 import { kenhPhotoSender, kenhTextSender, nguoiNhanDuoc } from '@/lib/zalo/kenh';
+import type { BotId } from '@/lib/chat/bot';
 import { addDays, todayVn } from '@/lib/shared/report-time';
 import { saveMorningImage } from '@/lib/zalo/morning-store';
 import { GOI_KEY, cleanGoi, goiTimeOptions, type Goi, type GoiCustom, type GoiStore } from '@/lib/zalo/goi/goi';
@@ -113,7 +114,7 @@ export async function previewGoi(db: D1Database, custom: unknown, now = Date.now
 }
 
 /** Gửi thử ảnh tự chọn: CHỈ người nhận tin thử (chủ hệ thống anh chọn ở Danh bạ Zalo, anh Vũ 08/12/2026: "duy nhất t thôi"). */
-export async function testGoi(db: D1Database, custom: unknown, now = Date.now(), photo?: ZaloPhotoSend, sendText?: (chatId: string, text: string) => Promise<void>) {
+export async function testGoi(db: D1Database, custom: unknown, now = Date.now(), photo?: ZaloPhotoSend, sendText?: (chatId: string, text: string, bot?: BotId) => Promise<void>) {
   const schedule = await loadSchedule(db);
   const c: GoiCustom | null = cleanGoi({ custom }, schedule, false).custom;
   if (!c || !c.metrics.length) throw new Error('Chưa chọn con số nào.');
@@ -127,7 +128,7 @@ export async function testGoi(db: D1Database, custom: unknown, now = Date.now(),
   report.title = `[Thử] ${report.title}`;
   const send = photo ?? kenhPhotoSender({ db }, now);
   const text = sendText ?? kenhTextSender({ db }, now);
-  await sendGoiReport(db, to, report, c.kind, 'gửi thử ảnh tự chọn', now, send, async (x, t) => { if (x.chat_id) await text(x.chat_id, t); });
+  await sendGoiReport(db, to, report, c.kind, 'gửi thử ảnh tự chọn', now, send, async (x, t, bot) => { if (x.chat_id) await text(x.chat_id, t, bot); });
   return { to: to.map((x) => x.name) };
 }
 

@@ -4,6 +4,9 @@ import { randomBytes } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { ensureChatSchema } from '../schema';
 import { zbsActionLinkProblem } from './kiem-duyet';
+import { BOTS, BOT_IDS, botOfUid, type BotId } from '../../lib/chat/bot';
+import { chonMuc, theCua, type BaoCao } from '../../lib/chat/the-bao-cao';
+import { docBaoCao } from './the-bao-cao';
 
 export const RULES_VERSION = '2026-12-12';
 export const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '😡'] as const;
@@ -17,6 +20,10 @@ export const APP_TOPICS = ['vn.megatech.tonghoppos', 'vn.megatech.tonghoppos.tes
 /** Người "Hệ thống" (anh 13/12/2026 "chuyển báo cáo sang app"): gửi báo cáo vào app, không đăng nhập được, không ai nhắn lại được. */
 export const SYSTEM_UID = 'he-thong';
 export const SYSTEM_NAME = 'Hệ thống';
+/** Người gửi tự động: "Hệ thống" và các bot báo cáo (lib/chat/bot.ts). Không đăng nhập, không ai mở phòng hay nhắn lại được. */
+export const isAuto = (uid: string) => uid === SYSTEM_UID || botOfUid(uid) !== null;
+const AUTO_UIDS = [SYSTEM_UID, ...BOT_IDS.map((id) => BOTS[id].uid)];
+const AUTO_SQL = AUTO_UIDS.map(() => '?').join(',');
 export const SYSTEM_REPLY_ERROR = 'Đây là kênh báo cáo, không trả lời được.';
 
 export class ChatError extends Error {
@@ -40,6 +47,10 @@ export type ZbsCardPayload = {
   secondaryTitle?: string;
   secondaryAction?: string;
   pushSummary?: string;
+  /** Thẻ báo cáo đủ mục (lib/chat/the-bao-cao.ts); app cũ bỏ qua và đọc 5 dòng trên. */
+  baoCao?: BaoCao;
+  /** Thẻ được chuyển tiếp: tên bot gửi gốc và lúc báo cáo được gửi. Chỉ máy chủ ghi. */
+  chuyenTu?: { ten: string; luc: string };
 };
 export type CardPayload = CustomerCardPayload | OrderCardPayload | ZbsCardPayload;
 export type Message = {
@@ -56,7 +67,7 @@ export type Message = {
 const RAW_PHONE_RE = /(?<![\d+])(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)/;
 const KHACH_KEYS = new Set(['ref', 'posId', 'posName', 'name', 'maskedPhone', 'summary']);
 const DON_KEYS = new Set(['id', 'orderId', 'posId', 'posName', 'statusName']);
-const ZBS_KEYS = new Set(['senderTag', 'title', 'intro', 'rows', 'primaryTitle', 'primaryAction', 'secondaryTitle', 'secondaryAction', 'pushSummary']);
+const ZBS_KEYS = new Set(['senderTag', 'title', 'intro', 'rows', 'primaryTitle', 'primaryAction', 'secondaryTitle', 'secondaryAction', 'pushSummary', 'baoCao']);
 
 export function validateCardPayload(
   kind: unknown,
@@ -124,6 +135,9 @@ export function validateCardPayload(
       ...(secondaryAction ? { secondaryAction } : {}),
       ...(pushSummary ? { pushSummary } : {}),
     };
+    if (obj.baoCao !== undefined) {
+      try { payload.baoCao = docBaoCao(obj.baoCao); } catch (e) { throw new ChatError(400, e instanceof Error ? e.message : 'Thẻ báo cáo không hợp lệ.'); }
+    }
     return { kind: 'zbs', payload, searchLine: `zbs ${title} ${intro} ${rows.map((r) => `${r.label} ${r.value}`).join(' ')}` };
   }
 
@@ -174,6 +188,8 @@ export type RoomKind = 'rieng' | 'nhom' | 'team';
 export type Room = {
   id: string; kind: RoomKind; name: string; members: { uid: string; name: string; role: 'truong' | 'thanh-vien' }[];
   lastMessage?: Message; unread: number; muted: boolean; pinned: boolean; pinnedMessages: Message[]; readUpTo: Record<string, string>;
+  /** Phòng của người gửi tự động: 'he-thong' hoặc mã bot (lib/chat/bot.ts). App dùng để vẽ hình riêng và bỏ ô nhập. */
+  bot?: BotId | typeof SYSTEM_UID;
 };
 /** Ảnh hoặc video: đi qua máy quét (mục 9a). */
 export const isVisual = (mime: string) => mime.startsWith('image/') || mime.startsWith('video/');
@@ -200,8 +216,10 @@ type Row = Record<string, string | number | null>;
 export class Kho {
   constructor(public db: DatabaseSync, private clock: () => number = Date.now) { ensureChatSchema(db); this.ensureSystem(); }
   private ensureSystem() {
-    this.run(`INSERT INTO people (uid,name,title,space,active,updated_at) VALUES (?,?,'Báo cáo tự động','that',1,?)
-      ON CONFLICT(uid) DO UPDATE SET name=excluded.name, active=1, deleted=0`, SYSTEM_UID, SYSTEM_NAME, this.now());
+    const add = (uid: string, name: string, title: string) => this.run(`INSERT INTO people (uid,name,title,space,active,updated_at) VALUES (?,?,?,'that',1,?)
+      ON CONFLICT(uid) DO UPDATE SET name=excluded.name, title=excluded.title, active=1, deleted=0`, uid, name, title, this.now());
+    add(SYSTEM_UID, SYSTEM_NAME, 'Báo cáo tự động');
+    for (const id of BOT_IDS) add(BOTS[id].uid, BOTS[id].name, BOTS[id].title);
   }
   private now() { return new Date(this.clock()).toISOString(); }
   private get<T>(sql: string, ...args: SQLInputValue[]) { return this.db.prepare(sql).get(...args) as T | undefined; }
@@ -228,14 +246,14 @@ export class Kho {
   syncPeople(list: Person[]) {
     const now = this.now();
     this.tx(() => {
-      this.run("UPDATE people SET active=0 WHERE space='that' AND uid<>?", SYSTEM_UID);
-      for (const p of list) this.run(`INSERT INTO people (uid,name,title,team,space,active,updated_at) VALUES (?,?,?,?,'that',1,?)
+      this.run(`UPDATE people SET active=0 WHERE space='that' AND uid NOT IN (${AUTO_SQL})`, ...AUTO_UIDS);
+      for (const p of list) if (!isAuto(p.uid)) this.run(`INSERT INTO people (uid,name,title,team,space,active,updated_at) VALUES (?,?,?,?,'that',1,?)
         ON CONFLICT(uid) DO UPDATE SET name=excluded.name,title=excluded.title,team=excluded.team,active=1,updated_at=excluded.updated_at WHERE people.space='that'`,
       p.uid, p.name.slice(0, 80), p.title, p.team, now);
     });
   }
   directory(viewer: string): Person[] {
-    return this.all<Person>('SELECT uid,name,title,team FROM people WHERE space=? AND active=1 AND deleted=0 AND uid<>? AND uid<>? ORDER BY name', this.spaceOf(viewer), viewer, SYSTEM_UID);
+    return this.all<Person>(`SELECT uid,name,title,team FROM people WHERE space=? AND active=1 AND deleted=0 AND uid<>? AND uid NOT IN (${AUTO_SQL}) ORDER BY name`, this.spaceOf(viewer), viewer, ...AUTO_UIDS);
   }
 
   /** Không gian thử cho tài khoản dùng thử (người duyệt Apple): 4 người ảo + nhóm "Team thử", không thấy người thật. */
@@ -309,21 +327,21 @@ export class Kho {
     const space = this.spaceOf(viewer);
     for (const u of uids) {
       const p = this.person(u);
-      if (!p || p.deleted || !p.active || p.space !== space) throw new ChatError(400, 'Có người không còn trong danh bạ.');
+      if (!p || p.deleted || !p.active || p.space !== space || isAuto(u)) throw new ChatError(400, 'Có người không còn trong danh bạ.');
     }
   }
 
   openDirect(uid: string, other: string): string {
     if (uid === other) throw new ChatError(400, 'Không tự nhắn cho mình được.');
-    if (uid === SYSTEM_UID || other === SYSTEM_UID) throw new ChatError(403, SYSTEM_REPLY_ERROR);
+    if (isAuto(uid) || isAuto(other)) throw new ChatError(403, SYSTEM_REPLY_ERROR);
     this.checkPeople(uid, [other]);
     return this.directRoom(uid, other);
   }
-  /** Phòng 1-1 Hệ thống ↔ một người (chỉ đường nội bộ /noi-bo/gui gọi). Người chưa có / đã xoá / tài khoản thử → 404. */
-  systemRoom(uid: string): string {
+  /** Phòng 1-1 Hệ thống (hoặc một bot báo cáo) ↔ một người (chỉ đường nội bộ /noi-bo/gui gọi). Người chưa có / đã xoá / tài khoản thử → 404. */
+  systemRoom(uid: string, from: string = SYSTEM_UID): string {
     const p = this.person(uid);
-    if (!p || p.deleted || !p.active || p.space !== 'that' || uid === SYSTEM_UID) throw new ChatError(404, 'Người nhận chưa có trong danh bạ nhắn tin.');
-    return this.directRoom(SYSTEM_UID, uid);
+    if (!p || p.deleted || !p.active || p.space !== 'that' || isAuto(uid) || !isAuto(from)) throw new ChatError(404, 'Người nhận chưa có trong danh bạ nhắn tin.');
+    return this.directRoom(from, uid);
   }
   private directRoom(uid: string, other: string): string {
     const key = [uid, other].sort().join('|');
@@ -470,9 +488,10 @@ export class Kho {
     input: { clientId?: unknown; text?: unknown; fileId?: unknown; replyTo?: unknown; kind?: unknown; payload?: unknown },
     links: LinkInfo[] = [],
     linkAllow: string[] = [],
+    /** Thẻ do máy chủ dựng lại khi chuyển tiếp (chuyenTiepThe). */ theChuyen?: { chuyenTu: { ten: string; luc: string } },
   ): { message: Message; created: boolean } {
     const rawKind = typeof input.kind === 'string' ? input.kind.trim().toLowerCase() : input.kind;
-    if (uid !== SYSTEM_UID && rawKind === 'zbs') {
+    if (!isAuto(uid) && rawKind === 'zbs' && !theChuyen) {
       throw new ChatError(403, 'Chỉ hệ thống mới được gửi thẻ thông báo ZBS.');
     }
     const clientId = typeof input.clientId === 'string' ? input.clientId.trim().slice(0, 64) : '';
@@ -480,12 +499,13 @@ export class Kho {
     const dup = this.get<{ id: string; room_id: string }>('SELECT id,room_id FROM messages WHERE from_uid=? AND client_id=?', uid, clientId);
     if (dup) return { message: this.message(dup.id, uid)!, created: false };
     const { room } = this.requireMember(roomId, uid);
-    if (uid !== SYSTEM_UID && room.kind === 'rieng' && this.memberUids(roomId).includes(SYSTEM_UID)) throw new ChatError(403, SYSTEM_REPLY_ERROR);
+    if (!isAuto(uid) && room.kind === 'rieng' && this.memberUids(roomId).some(isAuto)) throw new ChatError(403, SYSTEM_REPLY_ERROR);
     const me = this.person(uid);
     if (me?.chat_locked_until && me.chat_locked_until > this.now()) throw new ChatError(403, 'Tài khoản đang bị tạm khoá nhắn tin.');
     const text = typeof input.text === 'string' ? input.text.replace(/\r\n/g, '\n').trim() : '';
     const fileId = typeof input.fileId === 'string' && input.fileId ? input.fileId : null;
     const cardCheck = validateCardPayload(rawKind, input.payload, { linkAllow });
+    if (theChuyen && cardCheck.payload) (cardCheck.payload as ZbsCardPayload).chuyenTu = theChuyen.chuyenTu;
     if (cardCheck.kind !== 'text' && RAW_PHONE_RE.test(text)) {
       throw new ChatError(400, 'Lời nhắn kèm thẻ không được chứa số điện thoại đầy đủ.');
     }
@@ -523,6 +543,22 @@ export class Kho {
       return id;
     });
     return { message: this.message(id, uid)!, created: true };
+  }
+
+  /** Chuyển tiếp thẻ báo cáo cho người khác (anh Vũ 22/12/2026): máy chủ chép lại từ tin gốc người gửi đang xem được, chỉ các mục đã chọn,
+   *  nên không ai tự bịa hay sửa số trong thẻ. Bấm vào chi tiết thì web tổng vẫn kiểm quyền của người nhận. */
+  chuyenTiepThe(roomId: string, uid: string, msgId: string, clientId: unknown, muc: string[] | null, linkAllow: string[] = []) {
+    const src = this.msgFor(msgId, uid), m = this.message(src.id, uid);
+    const p = m?.kind === 'zbs' ? m.payload as ZbsCardPayload | undefined : undefined;
+    if (!m || !p || m.recalled) throw new ChatError(400, 'Tin này không phải thẻ báo cáo, hoặc đã thu hồi.');
+    const { chuyenTu, baoCao, ...gon } = p;
+    let payload: Record<string, unknown> = gon;
+    if (baoCao) {
+      const phan = chonMuc(baoCao, muc);
+      if (!phan) throw new ChatError(400, 'Chọn ít nhất một mục để gửi.');
+      payload = theCua(phan);
+    }
+    return this.postMessage(roomId, uid, { clientId, kind: 'zbs', payload }, [], linkAllow, { chuyenTu: chuyenTu ?? { ten: m.from.name, luc: m.at } });
   }
 
   /** viewer: người xem; tin bị chặn chỉ người gửi thấy nội dung (người khác nhận bản rỗng). Không có viewer = bản đầy đủ (nội bộ). */
@@ -596,7 +632,8 @@ export class Kho {
     const name = room.kind === 'rieng' ? (members.find((x) => x.uid !== uid)?.name ?? 'Tài khoản đã xoá') : (room.name ?? 'Nhóm');
     const last = room.last_msg_id ? this.message(room.last_msg_id) : null;
     const pinnedMessages = this.all<{ msg_id: string }>('SELECT msg_id FROM pins WHERE room_id=? ORDER BY at DESC', roomId).map((p) => this.message(p.msg_id)).filter((x): x is Message => !!x);
-    return { id: room.id, kind: room.kind, name, members, ...(last ? { lastMessage: last } : {}), unread: this.unread(roomId, uid), muted: !!m.muted, pinned: !!m.pinned, pinnedMessages, readUpTo };
+    const auto = room.kind === 'rieng' ? members.find((x) => x.uid !== uid && isAuto(x.uid)) : undefined;
+    return { id: room.id, kind: room.kind, name, members, ...(auto ? { bot: botOfUid(auto.uid) ?? SYSTEM_UID } : {}), ...(last ? { lastMessage: last } : {}), unread: this.unread(roomId, uid), muted: !!m.muted, pinned: !!m.pinned, pinnedMessages, readUpTo };
   }
 
   /** Phòng của mình, sắp theo tin mới nhất (phòng ghim lên đầu trang đầu), 50 / lần; `before` = thời điểm tin cuối của trang trước. */

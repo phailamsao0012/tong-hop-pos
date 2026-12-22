@@ -4,8 +4,9 @@ import { overviewReport } from '@/lib/reports/overview-report';
 import { resolveHrUnit } from '@/lib/teams/hr-unit';
 import { countedFilter, teamFilter } from '@/lib/teams/team';
 import { todayVn, addDays, vnDayStartUtc, vnRangeUtc } from '@/lib/shared/report-time';
-import { kenhPhotoSender, kenhTextSender, nguoiNhanDuoc, sendToApp } from '@/lib/zalo/kenh';
-import { baoHanMuc, chuThich, gomAnh, loadGop } from '@/lib/zalo/gop-gui';
+import { chiNhanApp, kenhPhotoSender, kenhTextSender, kenhTheSender, nguoiNhanDuoc, sendToApp } from '@/lib/zalo/kenh';
+import type { BotId } from '@/lib/chat/bot';
+import { baoHanMuc, botCua, chuThich, gomAnh, loadGop } from '@/lib/zalo/gop-gui';
 import { parseGop, type GopSettings } from '@/lib/zalo/gop';
 import { pruneMorningImages } from '@/lib/zalo/morning-store';
 import { retryWaitingPhotos } from '@/lib/zalo/photo-wait';
@@ -78,7 +79,9 @@ export async function zaloTeamSnapshot(leader: Contact, day: string): Promise<Sn
   const old = await zaloTeamOld(leader.dept, scope, day, endUtc).catch(() => null);
   return { total: report.current.total.closedNet, orders: report.current.total.closedOrders, created: report.current.total.orders, createdClosed: report.current.total.createdClosedOrders, people: dropHidden(people, hidden), ...(old ? { old } : {}) };
 }
-export type ZaloPhotoSend = (chatId: string, photoUrl: string, caption: string) => Promise<boolean>;
+export type ZaloPhotoSend = (chatId: string, photoUrl: string, caption: string, bot?: BotId) => Promise<boolean>;
+/** Gửi báo cáo dạng thẻ số vào app (lib/zalo/kenh.ts kenhTheSender). Test truyền sendPhoto giả thì không gọi máy chủ chat thật. */
+export type TheSend = ReturnType<typeof kenhTheSender>;
 type MorningNumbers = Omit<MorningData, 'overdue' | 'dueToday' | 'meetings'> & {
   /** Số tháng + KPI từng người cho ảnh ca hôm nay (tháng của hôm nay: ngày 1 thì m trống). */ staff?: StaffMonth };
 /** Số cho báo cáo 8h: một lần đọc báo cáo tổng quan của team, từ đầu tháng (hoặc 14 ngày trước) tới hết hôm qua. */
@@ -159,7 +162,7 @@ export async function bossFiveOn(db: D1Database) {
   const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(BOSS_FIVE_KEY).first<{ value: string }>().catch(() => null);
   return row?.value === '1';
 }
-export async function sendBossReportNow(db: D1Database, day: string, hour: string, opts: { sendPhoto?: ZaloPhotoSend; send?: ZaloSend; bossData?: typeof bossReportData; five?: boolean; to?: string; gop?: GopSettings } = {}) {
+export async function sendBossReportNow(db: D1Database, day: string, hour: string, opts: { sendPhoto?: ZaloPhotoSend; send?: ZaloSend; bossData?: typeof bossReportData; five?: boolean; to?: string; gop?: GopSettings; the?: TheSend } = {}) {
   const yesterday = hour === BOSS_YESTERDAY_NOW, at = Date.parse(`${day}T${hour.includes(':') ? hour : `${hour}:00`}:00+07:00`);
   const all = (await nguoiNhanDuoc(db, await listContacts(db))).filter((c) => c.active && c.chat_id);
   // Gửi thử ("to") chỉ gửi đúng người đó; còn lại người có ảnh sếp (hoặc ảnh hôm qua) trong gói của mình (gói báo cáo từng người, 09/12/2026).
@@ -170,7 +173,7 @@ export async function sendBossReportNow(db: D1Database, day: string, hour: strin
   const photo = opts.sendPhoto ?? kenhPhotoSender({ db });
   const list = yesterday ? bossImages(data, true, BOSS_YESTERDAY_PAGES) : bossImages(data, opts.five ?? await bossFiveOn(db), undefined, !!opts.to);
   // Ảnh chưa gửi được: chờ gửi lại ảnh (lib/zalo/photo-wait.ts), không gửi bản chữ thay ảnh (anh Vũ 20/11/2026); người nhận thử cũng vậy.
-  const gop = gomAnh({ db, now: Date.now(), settings: opts.gop ?? await loadGop(db), chuThich: yesterday ? `Báo cáo trọn ngày ${ngayGon(addDays(day, -1))}` : chuThich(timeLabel(hour.includes(':') ? hour : `${hour}:00`), day), photo, sendText: async () => {} });
+  const gop = gomAnh({ db, now: Date.now(), settings: opts.gop ?? await loadGop(db), chuThich: yesterday ? `Báo cáo trọn ngày ${ngayGon(addDays(day, -1))}` : chuThich(timeLabel(hour.includes(':') ? hour : `${hour}:00`), day), photo, tach: await chiNhanApp(db), the: opts.the ?? (opts.sendPhoto ? undefined : kenhTheSender({ db })), sendText: async () => {} });
   for (const c of bosses) for (const { img, text, label } of list) gop.them({ ...c, kind: 'boss' }, { report: img, text, label });
   return (await gop.gui()).map((r) => ({ name: r.contact.name, label: r.labels.join(' + '), photo: r.photo }));
 }
@@ -192,7 +195,7 @@ async function maybeBossNow(db: D1Database) {
 }
 
 /** Dependencies are injectable for local clock tests; production always uses the shared report and sender. */
-export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database; send?: ZaloSend; snapshot?: typeof zaloTeamSnapshot; morningData?: typeof zaloMorningData; sendPhoto?: ZaloPhotoSend; kpi2?: typeof zaloKpi2;
+export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database; send?: ZaloSend; snapshot?: typeof zaloTeamSnapshot; morningData?: typeof zaloMorningData; sendPhoto?: ZaloPhotoSend; sendThe?: TheSend; kpi2?: typeof zaloKpi2;
   /** Số báo cáo sếp (test thay bằng số giả). */ bossData?: typeof bossReportData;
   /** Gửi ảnh gộp doanh số các team kiểu cũ (chỉ còn dùng trong test cũ). */ legacyBossSlot?: boolean;
   /** Chạy sổ nhắc việc trong test (production luôn chạy). */ memo?: boolean;
@@ -205,10 +208,11 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   if (!options.db || options.photoWait) {
     const retryPhoto = options.sendPhoto ?? kenhPhotoSender({ db }, now);
     const textSender = options.send ?? kenhTextSender({ db }, now);
-    await retryWaitingPhotos(db, now, retryPhoto, (chatId, t) => textSender(chatId, t), (id) => `${webOrigin()}/api/zalo/anh/${id}`).catch((e) => console.error('zalo photo wait failed', e));
+    await retryWaitingPhotos(db, now, retryPhoto, (chatId, t, bot) => textSender(chatId, t, bot), (id) => `${webOrigin()}/api/zalo/anh/${id}`).catch((e) => console.error('zalo photo wait failed', e));
   }
   // Sổ nhắc việc (lib/zalo/memo.ts): đóng sổ im 15 phút, nhắc việc có hẹn, tin 8h15. Lỗi không chặn phần còn lại.
-  if (!options.db || options.memo) await memoTick(db, now, options.send ?? kenhTextSender({ db }, now), (l) => nguoiNhanDuoc(db, l)).catch((e) => console.error('zalo memo tick failed', e));
+  const memoSend = options.send ?? kenhTextSender({ db }, now);
+  if (!options.db || options.memo) await memoTick(db, now, (chatId, t) => memoSend(chatId, t, 'viec'), (l) => nguoiNhanDuoc(db, l)).catch((e) => console.error('zalo memo tick failed', e));
   const local = new Date(now + 7 * 3600000).toISOString(), day = todayVn(now), time = local.slice(11, 16), hour = local.slice(11, 13);
   // One result row even when settings are absent. The indexed EXISTS also avoids a meeting read on quiet minutes.
   const row = await db.prepare(`WITH config AS (SELECT
@@ -257,11 +261,11 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   // Kênh gửi từng người (Zalo / App / Cả hai, 13/12/2026): lib/zalo/kenh.ts.
   const sender = options.send ?? kenhTextSender({ db }, now); let sent = 0;
   // Tin gửi leader/nhân viên cũng ghi vào tab Chat. Người chưa nối thì không ghi: nhắc họp, cảnh báo sẽ thử lại mỗi lượt.
-  const send = async (c: Contact | undefined, text: string, kind: ChatKind = 'text', refNo?: number) => {
+  const send = async (c: Contact | undefined, text: string, bot?: BotId, kind: ChatKind = 'text', refNo?: number) => {
     if (!c?.chat_id || sent >= 30) return false; sent++;
     let delivered = true;
     // false: Zalo hết hạn mức tháng (lib/zalo/han-muc.ts), ghi là chưa gửi được.
-    try { if (await sender(c.chat_id, text.slice(0, 2000)) === false) delivered = false; } catch { delivered = false; console.error('zalo tick send failed'); }
+    try { if (await sender(c.chat_id, text.slice(0, 2000), bot) === false) delivered = false; } catch { delivered = false; console.error('zalo tick send failed'); }
     if (c.kind !== 'boss') await logMessage(db, { contactId: c.id, dir: 'out', kind, refNo, body: text.slice(0, 2000), delivered, now });
     return true;
   };
@@ -271,7 +275,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   // leader / nhân viên nhận bản chữ như trước.
   const gopSettings = await loadGop(db);
   const gop = gomAnh({ db, now, settings: gopSettings, chuThich: bossYesterday && !bossTime && !slot && !morning ? `Báo cáo trọn ngày ${ngayGon(addDays(day, -1))}` : chuThich(timeLabel(time), day),
-    photo, sendText: send, conLuot: () => sent < 30, dem: () => { sent++; } });
+    photo, tach: await chiNhanApp(db), the: options.sendThe ?? (options.sendPhoto ? undefined : kenhTheSender({ db })), sendText: send, conLuot: () => sent < 30, dem: () => { sent++; } });
   const sendImage = (c: Contact, report: MorningReport | BossSlotReport | BossImage, text: string, label: string) => gop.them(c, { report, text: text.slice(0, 2000), label });
   const sendMorning = (c: Contact, report: MorningReport) => sendImage(c, report, morningText(report), `báo cáo ${timeLabel(schedule.morning.time)}`);
   // Số ảnh sếp của một mốc: đọc một lần mỗi mốc, ảnh sếp và ảnh tự chọn dùng chung. Mốc ảnh hôm qua = Sale + MKT trọn ngày hôm qua.
@@ -379,7 +383,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
         for (const { custom, to: list } of groups.values()) {
           const report = buildGoiReport(data, custom.scope, custom.metrics);
           if (!report) continue;
-          if (custom.kind === 'chu') for (const c of list) await send(c, goiText(report));
+          if (custom.kind === 'chu') for (const c of list) await send(c, goiText(report), botCua(report));
           else themGoi(gop, list, report, custom.kind, `ảnh tự chọn ${timeLabel(goiTime)}`);
         }
       } catch (e) { console.error('zalo goi report failed', e); }
@@ -411,9 +415,9 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
     for (const c of contacts) {
       if (!goi(c).overdue) continue;
       const own = tasks.filter(t => t.assignee_id === c.id);
-      if (own.length) await send(c, '⚠️ Việc tới hạn hôm nay / quá hạn\n' + formatList(own));
+      if (own.length) await send(c, '⚠️ Việc tới hạn hôm nay / quá hạn\n' + formatList(own), 'viec');
       const late = tasks.filter(t => t.due_date! < day && (t.assigner_id === c.id || c.kind === 'leader' && contacts.some(s => s.id === t.assignee_id && s.leader_id === c.id)));
-      if (late.length) await send(c, (c.kind === 'leader' ? 'Chậm tiến độ team\n' : '') + formatOverdue(late.map(t => ({ ...t, title: `${contacts.find(s => s.id === t.assignee_id)?.name ?? ''}: ${t.title}` }))));
+      if (late.length) await send(c, (c.kind === 'leader' ? 'Chậm tiến độ team\n' : '') + formatOverdue(late.map(t => ({ ...t, title: `${contacts.find(s => s.id === t.assignee_id)?.name ?? ''}: ${t.title}` }))), 'viec');
     }
     state.overdue = day;
   }
@@ -437,7 +441,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
         if (!last) continue;
         const minutes = Math.floor((now - Date.parse(last.endsWith('Z') ? last : last + 'Z')) / 60000);
         if (minutes < settings.idleMinutes || marks[staff.id] === last) continue;
-        if (await send(leader, formatIdleAlert(staff.name, minutes, new Date(Date.parse(last.endsWith('Z') ? last : last + 'Z') + 7 * 3600000).toISOString().slice(11, 16)))) marks[staff.id] = last;
+        if (await send(leader, formatIdleAlert(staff.name, minutes, new Date(Date.parse(last.endsWith('Z') ? last : last + 'Z') + 7 * 3600000).toISOString().slice(11, 16)), 'canh-bao')) marks[staff.id] = last;
       }
     }
     await writeZaloSetting(db, 'zalo_idle_v1', marks); state.idle = local.slice(0, 16);
@@ -448,7 +452,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
       const c = contacts.find(x => x.id === m.contact_id);
       // Người bỏ tick "Nhắc họp": không gửi nhưng vẫn đánh dấu đã nhắc, để lượt sau không đọc lại mãi.
       if (c?.chat_id && !goi(c).meeting) return true;
-      return send(c, 'Nhắc họp\n' + formatMeetingMessage(m), 'meeting', m.no);
+      return send(c, 'Nhắc họp\n' + formatMeetingMessage(m), 'hop', 'meeting', m.no);
     })()) await db.prepare('UPDATE zalo_meeting_invites SET reminded_at=? WHERE meeting_id=? AND contact_id=? AND reminded_at IS NULL').bind(new Date(now).toISOString(), m.id, m.contact_id).run();
   }
   if (lowRate) {
@@ -466,7 +470,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
       // Người nhận cảnh báo khi tắt chạy thử: ai có "Cảnh báo" trong gói, theo các team Sale trong gói của họ.
       const targets = trial ? [] : contacts.flatMap((c) => (goi(c).alerts && c.chat_id ? goi(c).teams.filter((t) => t.dept === 'sale').map((t): Contact => ({ ...c, team_id: t.id, team_name: t.name, dept: t.dept })) : []));
       const watched = saleTeams.filter((t) => trial ? owners.length > 0 : targets.some((c) => c.team_id === t.id));
-      const deliver = async (to: Contact[], text: string) => { for (const c of trial ? owners : to) await send(c, trial ? `[Thử] ${text}` : text); };
+      const deliver = async (to: Contact[], text: string) => { for (const c of trial ? owners : to) await send(c, trial ? `[Thử] ${text}` : text, 'canh-bao'); };
       const window = currentSlot(schedule.slots.times, time);
       if (watched.length) {
         let lr = parse<LowRateState>(saved?.value, {});
@@ -519,9 +523,9 @@ export function themGoi(gop: ReturnType<typeof gomAnh>, list: Contact[], report:
 }
 /** Gửi ngay ảnh tự chọn (nút "Gửi thử"): 1 ảnh ghép mỗi người. 'chu': chỉ bản chữ. */
 export async function sendGoiReport(db: D1Database, list: Contact[], report: GoiReport, kind: 'anh' | 'chu' | 'ca-hai', label: string, now: number,
-  photo: ZaloPhotoSend, sendText: (c: Contact, text: string) => Promise<void>) {
-  if (kind === 'chu') { for (const c of list) await sendText(c, goiText(report)); return; }
-  const gop = gomAnh({ db, now, settings: await loadGop(db), chuThich: report.title, photo, sendText });
+  photo: ZaloPhotoSend, sendText: (c: Contact, text: string, bot?: BotId) => Promise<void>) {
+  if (kind === 'chu') { for (const c of list) await sendText(c, goiText(report), botCua(report)); return; }
+  const gop = gomAnh({ db, now, settings: await loadGop(db), chuThich: report.title, photo, tach: await chiNhanApp(db), sendText });
   themGoi(gop, list, report, kind, label);
   await gop.gui();
 }

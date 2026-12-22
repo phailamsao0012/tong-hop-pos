@@ -157,7 +157,7 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     const people: PersonRow[] = mine.map((x) => {
       const r = rate.get(x.id) ?? { base: 0, closed: 0 };
       const old = dept === 'cskh' ? cskhOld.byId[x.id] : undefined;
-      return { name: x.name ?? x.id.slice(0, 8), team: teamNames(x.id), net: Number(x.today_net), orders: Number(x.today_orders), base: r.base, closed: r.closed, ...(old ? { old } : {}) };
+      return { id: x.id, name: x.name ?? x.id.slice(0, 8), team: teamNames(x.id), net: Number(x.today_net), orders: Number(x.today_orders), base: r.base, closed: r.closed, ...(old ? { old } : {}) };
     });
     const total = mine.reduce((p, x) => ({ today: p.today + Number(x.today_net), month: p.month + Number(x.month_net), orders: p.orders + Number(x.today_orders), prev: p.prev + Number(x.prev_net), prevOrders: p.prevOrders + Number(x.prev_orders) }), { today: 0, month: 0, orders: 0, prev: 0, prevOrders: 0 });
     // Theo POS (mẫu rút gọn 17/11/2026): cùng các dòng số với ô tổng nên cộng các POS đúng bằng ô tổng.

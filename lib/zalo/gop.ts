@@ -20,6 +20,17 @@ export function parseGop(raw: unknown): GopSettings {
 /** Ảnh ghép lưu trong kho ảnh Zalo: chỉ giữ mã các ảnh con (đã lưu riêng), nên nhiều người chung ảnh con không tốn thêm chỗ. */
 export type GopImage = { kind: 'gop'; cols: 1 | 2; ids: string[] };
 
+/** Người nhận chỉ trong app: mỗi phần một tin riêng từ bot của phần đó, chú thích 1 dòng (ảnh team thêm tên team; nhiều ảnh cùng bot thì đánh số). */
+export function tachBot<T extends { bot: string; team: string }>(parts: T[]): { phan: T; duoi: string }[] {
+  const n = new Map<string, number>(), i = new Map<string, number>();
+  for (const p of parts) if (!p.team) n.set(p.bot, (n.get(p.bot) ?? 0) + 1);
+  return parts.map((phan) => {
+    if (phan.team) return { phan, duoi: ` · ${phan.team}` };
+    const k = (i.get(phan.bot) ?? 0) + 1; i.set(phan.bot, k);
+    return { phan, duoi: n.get(phan.bot)! > 1 ? ` (${k}/${n.get(phan.bot)})` : '' };
+  });
+}
+
 /** Chia các phần của một người thành từng ảnh: nhẹ = ảnh team (nửa bề ngang) tính nửa phần. */
 export function chiaAnh<T extends { nho: boolean }>(parts: T[], s: Pick<GopSettings, 'on' | 'moiAnh'>): T[][] {
   if (!s.on) return parts.map((p) => [p]);

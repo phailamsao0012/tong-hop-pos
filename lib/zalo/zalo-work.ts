@@ -1,6 +1,7 @@
 // Logic giao việc độc lập với HTTP, React và môi trường Worker.
 import { MEMO_HELP, memoCommand, memoOn } from '@/lib/zalo/memo';
 import { logMessage, type ChatKind } from '@/lib/zalo/zalo-chat';
+import type { BotId } from '@/lib/chat/bot';
 import { REPORT_SCHEDULE_KEY, bossScheduleText, parseReportSchedule } from '@/lib/zalo/report-schedule';
 export const STATUS_LABELS = { moi: 'Mới giao', da_nhan: 'Đã nhận', dang_lam: 'Đang triển khai', xong: 'Đã hoàn thành', chua_xong: 'Chưa hoàn thành', huy: 'Đã huỷ' } as const;
 export type Status = keyof typeof STATUS_LABELS;
@@ -257,7 +258,8 @@ export async function listMeetings(db: D1Database, range: { from: string; to: st
 export async function weekSummary(db: D1Database, leaderId: string, today: string) { const week = weekOfMonth(today); return (await db.prepare(`SELECT c.id,c.name,SUM(CASE WHEN t.status NOT IN ('xong','huy') THEN 1 ELSE 0 END) AS open,SUM(CASE WHEN t.status NOT IN ('xong','huy') AND t.due_date<? THEN 1 ELSE 0 END) AS overdue,SUM(CASE WHEN t.status='xong' AND date(t.done_at,'+7 hours') BETWEEN ? AND ? THEN 1 ELSE 0 END) AS done FROM zalo_contacts c LEFT JOIN zalo_tasks t ON t.assignee_id=c.id WHERE c.leader_id=? AND c.kind='staff' AND c.active=1 GROUP BY c.id ORDER BY c.name,c.id`).bind(today, week.from, week.to, leaderId).all<{ id: string; name: string; open: number; overdue: number; done: number }>()).results; }
 
 /** Truyền cùng sender cho thao tác web, webhook và ô thử demo. Lỗi gửi không làm hỏng ghi D1. */
-export type ZaloSend = (chatId: string, text: string) => Promise<unknown>;
+/** bot: tin vào app thì đi từ bot nào (lib/chat/bot.ts); Zalo bỏ qua. */
+export type ZaloSend = (chatId: string, text: string, bot?: BotId) => Promise<unknown>;
 async function safeSend(send: ZaloSend, chatId: string, text: string) {
   try { await send(chatId, limited(text)); return true; } catch { console.error('zalo notification failed'); return false; }
 }

@@ -4,14 +4,16 @@
 // Quá 60 phút vẫn không được thì nhắn một tin ngắn, không kèm số. Ghi hàng bằng câu UPDATE có điều kiện giá trị cũ, nên hai lượt cron chạy chồng
 // không gửi trùng; web khởi động lại giữa chừng thì hàng vẫn còn.
 
+import type { BotId } from '@/lib/chat/bot';
+
 export const PHOTO_WAIT_KEY = 'zalo_photo_wait_v1';
 export const PHOTO_RETRY_MS = 2 * 60000;
 export const PHOTO_GIVE_UP_MS = 60 * 60000;
 
 /** Một ảnh đang chờ gửi: imageId là mã ảnh đã lưu (lib/zalo/morning-store.ts), first = lúc lẽ ra gửi, last = lần thử gần nhất. */
-export type PhotoWait = { imageId: string; chatId: string; caption: string; label: string; first: number; last: number; tries: number };
-export type PhotoSender = (chatId: string, photoUrl: string, caption: string) => Promise<boolean>;
-export type TextSender = (chatId: string, text: string) => Promise<unknown>;
+export type PhotoWait = { imageId: string; chatId: string; caption: string; label: string; first: number; last: number; tries: number; /** Bot gửi trong app (lib/chat/bot.ts). */ bot?: BotId };
+export type PhotoSender = (chatId: string, photoUrl: string, caption: string, bot?: BotId) => Promise<boolean>;
+export type TextSender = (chatId: string, text: string, bot?: BotId) => Promise<unknown>;
 
 const parse = (s: string | null | undefined): PhotoWait[] => {
   try { const v = s ? JSON.parse(s) as unknown : []; return Array.isArray(v) ? v as PhotoWait[] : []; } catch { return []; }
@@ -56,12 +58,12 @@ export async function retryWaitingPhotos(db: D1Database, now: number, photo: Pho
   for (const x of due) {
     const key = claimed.find((y) => y.imageId === x.imageId && y.chatId === x.chatId)!;
     if (now - x.first >= PHOTO_GIVE_UP_MS) {
-      try { await text(x.chatId, `Báo cáo ${x.label} chưa gửi được ảnh, em đang kiểm.`); } catch { console.error('zalo photo wait: nhắn báo lỗi không được'); }
+      try { await text(x.chatId, `Báo cáo ${x.label} chưa gửi được ảnh, em đang kiểm.`, x.bot); } catch { console.error('zalo photo wait: nhắn báo lỗi không được'); }
       console.error(`zalo photo wait: bỏ ảnh ${x.label} sau ${x.tries} lần thử`);
       done.add(key);
       continue;
     }
-    if (await photo(x.chatId, photoUrl(x.imageId), x.caption)) { ok++; done.add(key); console.log(`zalo photo wait: đã gửi ảnh ${x.label} (lần ${x.tries + 1})`); }
+    if (await photo(x.chatId, photoUrl(x.imageId), x.caption, x.bot)) { ok++; done.add(key); console.log(`zalo photo wait: đã gửi ảnh ${x.label} (lần ${x.tries + 1})`); }
   }
   if (done.size) {
     // Bỏ các ảnh đã xong khỏi hàng; hàng có thể vừa được thêm ảnh mới nên đọc lại trước khi ghi.

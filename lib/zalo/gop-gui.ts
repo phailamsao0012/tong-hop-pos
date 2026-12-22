@@ -3,20 +3,33 @@ import { saveMorningImage } from '@/lib/zalo/morning-store';
 import { queuePhoto } from '@/lib/zalo/photo-wait';
 import { webOrigin } from '@/lib/notify/origin';
 import { logMessage } from '@/lib/zalo/zalo-chat';
-import { GOP_KEY, chiaAnh, noiChu, parseGop, type GopImage, type GopSettings } from '@/lib/zalo/gop';
+import { GOP_KEY, chiaAnh, noiChu, parseGop, tachBot, type GopImage, type GopSettings } from '@/lib/zalo/gop';
+import type { BotId } from '@/lib/chat/bot';
 import { HAN_MUC, HAN_MUC_BAO, danhDauDaBao, loadHanMuc } from '@/lib/zalo/han-muc';
 import { num } from '@/lib/zalo/boss-report';
 import type { MorningReport } from '@/lib/zalo/morning-report';
 import type { BossSlotReport } from '@/lib/zalo/slot-report';
 import type { BossImage } from '@/lib/zalo/boss-report';
 import type { GoiReport } from '@/lib/zalo/goi/danh-muc';
+import type { BaoCao } from '@/lib/chat/the-bao-cao';
+import { THE_KEY, theBat, theBaoCao } from '@/lib/zalo/the-bao-cao';
 import type { Contact } from '@/lib/zalo/zalo-work';
 
 export type PhanReport = MorningReport | BossSlotReport | BossImage | GoiReport;
 /** Một ảnh con. text: bản chữ đầy đủ (thay ảnh khi Zalo không nhận ảnh); kemChu: người nhận chọn "ảnh + chữ" thì chữ đi kèm chú thích.
  *  roi: chú thích khi tắt ghép (thiếu thì dùng text). */
 export type Phan = { report: PhanReport; text: string; label: string; kemChu?: boolean; roi?: string };
-type Photo = (chatId: string, photoUrl: string, caption: string) => Promise<boolean>;
+/** Bot gửi một ảnh trong app: ảnh sếp theo trang, ảnh team theo bộ phận, ảnh tự chọn theo bộ phận duy nhất của nó (nhiều bộ phận → Tổng quan). */
+export function botCua(r: PhanReport): BotId {
+  if (!('kind' in r)) return r.dept === 'cskh' ? 'cskh' : 'sale';
+  if (r.kind === 'bossReport') return r.page ?? 'tong';
+  if (r.kind === 'goi') {
+    const depts = new Set(r.blocks.map((b) => b.dept).filter((d) => d && d !== 'canhbao'));
+    return depts.size === 1 ? ([...depts][0] as BotId) : 'tong';
+  }
+  return 'tong';
+}
+type Photo = (chatId: string, photoUrl: string, caption: string, bot?: BotId) => Promise<boolean>;
 export type KetQua = { contact: Contact; labels: string[]; photo: boolean };
 
 export async function loadGop(db: D1Database): Promise<GopSettings> {
@@ -27,7 +40,10 @@ export async function loadGop(db: D1Database): Promise<GopSettings> {
 export const chuThich = (gio: string, day: string) => `Báo cáo ${gio} · ${day.slice(8, 10)}/${day.slice(5, 7)}`;
 
 /** chuThich: dòng chú thích chung của lượt. Tắt ghép (on=false) thì gửi từng ảnh với chữ đầy đủ như trước. */
-export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; chuThich: string; photo: Photo; sendText: (c: Contact, text: string) => Promise<unknown>;
+export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; chuThich: string; photo: Photo; sendText: (c: Contact, text: string, bot?: BotId) => Promise<unknown>;
+  /** Người chỉ nhận trong app (lib/zalo/kenh.ts chiNhanApp): không ghép, mỗi phần một tin từ bot của phần đó, chú thích 1 dòng, không tính vào trần lượt gửi Zalo. */
+  tach?: (c: Contact) => boolean;
+  /** Gửi báo cáo sếp dạng thẻ số thay ảnh cho người của `tach` (22/12/2026); false hoặc lỗi thì gửi ảnh như cũ. */ the?: (chatId: string, b: BaoCao) => Promise<boolean>;
   /** Trần số lần gửi của lượt (tick: 30): conLuot = còn được gửi không, dem = vừa gửi được 1 ảnh. */ conLuot?: () => boolean; dem?: () => void }) {
   const { db, now, settings, photo } = o;
   const list = new Map<string, { c: Contact; phan: Phan[] }>();
@@ -43,6 +59,14 @@ export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; 
     if (!id) { id = await saveMorningImage(db, { kind: 'gop', cols: settings.cols, ids } satisfies GopImage, now); gops.set(key, id); }
     return id;
   };
+  /** Có báo cáo nào không dựng được thẻ (ảnh team, ảnh tự chọn) hay gửi thẻ lỗi thì trả false để gửi ảnh. */
+  let the: Promise<boolean> | null = null;
+  const guiThe = async (chatId: string, r: PhanReport) => {
+    if (!o.the || !('kind' in r) || r.kind !== 'bossReport' || !r.page) return false;
+    the ??= db.prepare('SELECT value FROM app_settings WHERE key=?').bind(THE_KEY).first<{ value: string }>().then((x) => (x ? theBat(x.value) : true), () => true);
+    if (!(await the)) return false;
+    try { return await o.the(chatId, theBaoCao(r.data, r.page)); } catch (e) { console.error('zalo gop: gửi thẻ báo cáo lỗi, gửi ảnh thay', e instanceof Error ? e.message : e); return false; }
+  };
   return {
     them(c: Contact, phan: Phan) {
       if (!c.chat_id) return;
@@ -56,6 +80,21 @@ export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; 
       for (const { c, phan } of list.values()) {
         // Ảnh lớn (sếp, tự chọn) lên trước, ảnh team nằm dưới như ảnh mẫu.
         const co = phan.map((p) => ({ ...p, nho: !('kind' in p.report) }));
+        if (o.tach?.(c)) {
+          for (const { phan: p, duoi } of tachBot(co.map((x) => ({ ...x, bot: botCua(x.report), team: 'kind' in x.report ? '' : x.report.team })))) {
+            try {
+              if (await guiThe(c.chat_id!, p.report)) { out.push({ contact: c, labels: [p.label], photo: true }); continue; }
+              const id = await save(p.report);
+              const caption = [`${o.chuThich}${duoi}`, ...(p.kemChu ? [p.text] : [])].join('\n').slice(0, 2000);
+              const ok = await photo(c.chat_id!, `${webOrigin()}/api/zalo/anh/${id}`, caption, p.bot);
+              if (ok) { if (c.kind !== 'boss') await logMessage(db, { contactId: c.id, dir: 'out', kind: 'text', body: `[Ảnh ${p.label}]\n${caption}`, delivered: true, now }); }
+              else if (c.kind === 'boss') await queuePhoto(db, { imageId: id, chatId: c.chat_id!, caption, label: p.label, first: now, bot: p.bot }, now);
+              else for (const t of noiChu([p.text])) await o.sendText(c, t, p.bot);
+              out.push({ contact: c, labels: [p.label], photo: ok });
+            } catch (e) { console.error('zalo gop: gửi ảnh vào app lỗi', e instanceof Error ? e.message : e); }
+          }
+          continue;
+        }
         const nhoms = chiaAnh(settings.on ? [...co.filter((p) => !p.nho), ...co.filter((p) => p.nho)] : co, settings);
         for (const [i, nhom] of nhoms.entries()) {
           if (o.conLuot && !o.conLuot()) return out;

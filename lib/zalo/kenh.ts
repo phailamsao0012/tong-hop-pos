@@ -5,6 +5,8 @@
 // kenh 'app': gửi vào app (người "Hệ thống" trên máy chủ chat, /noi-bo/gui) tới tài khoản web gắn với người đó;
 // app lỗi / người chưa gắn tài khoản → ghi log rồi gửi Zalo để không hụt báo cáo. 'ca_hai': gửi cả hai.
 import { callChat } from '@/lib/chat/noi-bo';
+import type { BotId } from '@/lib/chat/bot';
+import { theCua, type BaoCao } from '@/lib/chat/the-bao-cao';
 import { createZaloSender, sendZaloPhoto } from '@/lib/zalo/zalo';
 import { duocGuiChuDong } from '@/lib/zalo/han-muc';
 import { env } from 'cloudflare:workers';
@@ -23,10 +25,16 @@ export async function nguoiNhanDuoc<T extends { id: string; user_id?: string | n
   return (await loadTat(db)) ? locNhanDuoc(list, true, await loadKenh(db)) : list;
 }
 
-/** Gửi một tin vào app qua người "Hệ thống" (máy chủ chat /noi-bo/gui). true khi máy chủ chat nhận. */
-export type AppSend = (userId: string, msg: { text?: string; png?: Uint8Array; tomTat?: string }) => Promise<boolean>;
+/** Ai nhận CHỈ trong app: mỗi loại báo cáo một tin, từ bot của loại đó (anh Vũ 22/12/2026 "Mỗi con báo cáo 1 loại"). Người còn nhận ở Zalo vẫn ghép ảnh để tiết kiệm hạn mức. */
+export async function chiNhanApp(db: D1Database): Promise<(c: { id: string }) => boolean> {
+  const map = await loadKenh(db);
+  return (c) => kenhOf(map, c.id) === 'app';
+}
+
+/** Gửi một tin vào app qua máy chủ chat (/noi-bo/gui), từ bot `bot` (lib/chat/bot.ts), không có thì từ người "Hệ thống". true khi máy chủ chat nhận. */
+export type AppSend = (userId: string, msg: { text?: string; png?: Uint8Array; tomTat?: string; bot?: BotId; /** Thẻ báo cáo thay ảnh (theCua). */ zbs?: unknown }) => Promise<boolean>;
 export const sendToApp: AppSend = async (userId, msg) => {
-  const out = await callChat<{ ok?: boolean }>('gui', { body: { uid: userId, text: msg.text, png: msg.png ? toBase64(msg.png) : undefined, tomTat: msg.tomTat }, timeoutMs: 20000 });
+  const out = await callChat<{ ok?: boolean }>('gui', { body: { uid: userId, text: msg.text, png: msg.png ? toBase64(msg.png) : undefined, tomTat: msg.tomTat, bot: msg.bot, zbs: msg.zbs }, timeoutMs: 20000 });
   return out?.status === 200 && out.data.ok === true;
 };
 type Who = { id: string; user_id: string | null } | null;
@@ -49,9 +57,9 @@ export function kenhTextSender(deps: Deps & { zalo?: (chatId: string, text: stri
   const gui = createZaloSender(deps.db, now);
   const zalo = deps.zalo ?? (async (chatId: string, text: string) => (await duocGuiChuDong(deps.db, chatId, now)) ? gui(chatId, text) : false);
   const app = deps.app ?? sendToApp, pick = resolver(deps);
-  return async (chatId: string, text: string) => {
+  return async (chatId: string, text: string, bot?: BotId) => {
     const { kenh, who } = await pick(chatId);
-    return deliverByKenh(kenh, !!who?.user_id, async () => (await zalo(chatId, text)) !== false, () => app(who!.user_id!, { text, tomTat: tomTatOf(text) }), deps.log);
+    return deliverByKenh(kenh, !!who?.user_id, async () => (await zalo(chatId, text)) !== false, () => app(who!.user_id!, { text, tomTat: tomTatOf(text), ...(bot ? { bot } : {}) }), deps.log);
   };
 }
 
@@ -64,11 +72,21 @@ export function kenhPhotoSender(deps: Deps & { zalo?: (chatId: string, url: stri
     if (!r.ok || !(r.headers.get('content-type') ?? '').startsWith('image/png')) return null;
     return new Uint8Array(await r.arrayBuffer());
   });
-  return async (chatId: string, url: string, caption: string) => {
+  return async (chatId: string, url: string, caption: string, bot?: BotId) => {
     const { kenh, who } = await pick(chatId);
     return deliverByKenh(kenh, !!who?.user_id, () => zalo(chatId, url, caption), async () => {
       const png = await fetchPng(url).catch(() => null);
-      return !!png && app(who!.user_id!, { text: caption || undefined, png, tomTat: tomTatOf(caption) });
+      return !!png && app(who!.user_id!, { text: caption || undefined, png, tomTat: tomTatOf(caption), ...(bot ? { bot } : {}) });
     }, deps.log);
+  };
+}
+
+/** Gửi báo cáo dạng thẻ số (lib/chat/the-bao-cao.ts) cho người chỉ nhận trong app. false: chưa gắn tài khoản, hoặc máy chủ chat không nhận → người gọi gửi ảnh như cũ. */
+export function kenhTheSender(deps: Deps) {
+  const app = deps.app ?? sendToApp, pick = resolver(deps);
+  return async (chatId: string, b: BaoCao) => {
+    const { kenh, who } = await pick(chatId);
+    if (kenh !== 'app' || !who?.user_id) return false;
+    return app(who.user_id, { zbs: theCua(b), bot: b.loai }).catch(() => false);
   };
 }

@@ -9,7 +9,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { CHAT_SECRET_HEADER, CHAT_TICKET_TTL_MS, chatSecretMatches, verifyChatTicket, type ChatTicket } from '../lib/chat/ve';
 import { Apns, apnsIslandPayload, apnsPayload, maskIsland, type IslandState } from './lib/apns';
 import { checkLinks, checkZbsPayloadLinks, fileProblem, verdictFromScores, type ImageScanner, type Thresholds } from './lib/kiem-duyet';
-import { ChatError, Kho, RULES_VERSION, SYSTEM_UID, isVisual, newId, type FileRow, type Message, type TeamInput, type ZbsCardPayload } from './lib/kho';
+import { BOTS, isBotId } from '../lib/chat/bot';
+import { ChatError, Kho, RULES_VERSION, SYSTEM_UID, isAuto, isVisual, newId, type FileRow, type Message, type TeamInput, type ZbsCardPayload } from './lib/kho';
 import { boundaryOf, cleanFileName, parseMultipart } from './lib/multipart';
 import { attachWs, type WsConn } from './ws';
 
@@ -95,7 +96,7 @@ export function createChatApp(cfg: ChatConfig) {
   // ---------- vé ----------
   async function ticketOf(token: string | null | undefined): Promise<ChatTicket | null> {
     const t = await verifyChatTicket(cfg.secret, token, clock());
-    if (!t || t.uid === SYSTEM_UID) return null;
+    if (!t || isAuto(t.uid)) return null;
     const rev = revokedAt.get(t.uid);
     if (rev && rev >= t.exp - CHAT_TICKET_TTL_MS) return null;
     const p = kho.person(t.uid);
@@ -138,8 +139,9 @@ export function createChatApp(cfg: ChatConfig) {
     let cardSummary = summary;
     if (message.kind === 'zbs' && message.payload && 'rows' in message.payload) {
       const z = zbsLockScreenInfo(message.payload);
-      titleOverride = z.title;
-      cardSummary = summary ?? z.body;
+      // Thẻ được chuyển tiếp: tiêu đề là người gửi, thân chỉ có tên báo cáo, không có số.
+      if (message.payload.chuyenTu) cardSummary = `Chuyển tiếp: ${z.title}`;
+      else { titleOverride = z.title; cardSummary = summary ?? z.body; }
     } else if (!summary && message.kind === 'khach') {
       // S6.3: Thông báo đẩy ngoài màn khoá KHÔNG được lộ tên khách hay SĐT khách.
       cardSummary = 'Đã gửi 1 thẻ khách hàng';
@@ -231,8 +233,24 @@ export function createChatApp(cfg: ChatConfig) {
     return message;
   }
 
+  /** Chuyển tiếp thẻ báo cáo {msgId, clientId, muc?, text?}: muc = mã các mục muốn gửi (thiếu = cả thẻ); text = lời nhắn, gửi thành tin chữ ngay sau thẻ. */
+  async function forward(uid: string, roomId: string, b: Record<string, unknown>) {
+    if (limited(uid)) throw new ChatError(429, 'Gửi nhanh quá, chờ vài giây.');
+    if (b.muc !== undefined && b.muc !== null && (!Array.isArray(b.muc) || b.muc.some((x) => typeof x !== 'string'))) throw new ChatError(400, 'Danh sách mục không hợp lệ.');
+    const clientId = txt(b.clientId).trim();
+    const { message, created } = kho.chuyenTiepThe(roomId, uid, txt(b.msgId), clientId, Array.isArray(b.muc) ? b.muc as string[] : null, cfg.linkAllow);
+    if (created) {
+      toRoom(roomId, { t: 'tin', message });
+      void pushFor(message).catch((e) => console.error('chat apns', e));
+    }
+    const text = txt(b.text).trim();
+    const loiNhan = text ? await send(uid, roomId, { text, ...(clientId ? { clientId: `${clientId}-loi`.slice(0, 64) } : {}) }) : undefined;
+    return { message, ...(loiNhan ? { loiNhan } : {}) };
+  }
+
   // ---------- tin Hệ thống (báo cáo vào app, anh 13/12/2026) ----------
-  /** Web tổng gửi báo cáo cho một người: chữ và/hoặc ảnh PNG (base64). Ảnh không qua máy quét (nguồn tin cậy) nhưng vẫn giới hạn cỡ. */
+  /** bot: gửi từ bot báo cáo nào (lib/chat/bot.ts); không có hoặc bot lạ → người "Hệ thống", để không mất tin.
+   *  Web tổng gửi báo cáo cho một người: chữ và/hoặc ảnh PNG (base64). Ảnh không qua máy quét (nguồn tin cậy) nhưng vẫn giới hạn cỡ. */
   async function systemSend(b: Record<string, unknown>) {
     const uid = txt(b.uid).trim();
     if (!uid) throw new ChatError(400, 'Thiếu uid.');
@@ -254,7 +272,8 @@ export function createChatApp(cfg: ChatConfig) {
       });
       if (zbsCheck.error) throw new ChatError(400, zbsCheck.error);
     }
-    const roomId = kho.systemRoom(uid);
+    const from = isBotId(b.bot) ? BOTS[b.bot].uid : SYSTEM_UID;
+    const roomId = kho.systemRoom(uid, from);
     let fileId: string | undefined;
     if (png) {
       fileId = newId('f', clock());
@@ -264,13 +283,13 @@ export function createChatApp(cfg: ChatConfig) {
       const path = join(dir, fileId);
       await writeFile(path, png);
       const name = cleanFileName(txt(b.fileName) || 'bao-cao.png');
-      kho.addFile({ id: fileId, owner: SYSTEM_UID, kind: 'anh', name: name.toLowerCase().endsWith('.png') ? name : `${name}.png`, mime: 'image/png', size: png.length, path, thumbPath: null, width: pngSize(png)?.w, height: pngSize(png)?.h });
+      kho.addFile({ id: fileId, owner: from, kind: 'anh', name: name.toLowerCase().endsWith('.png') ? name : `${name}.png`, mime: 'image/png', size: png.length, path, thumbPath: null, width: pngSize(png)?.w, height: pngSize(png)?.h });
       kho.setScan(fileId, createHash('sha256').update(png).digest('hex'), 'ok', null);
     }
     const clientId = txt(b.clientId).trim().slice(0, 64) || newId('he', clock());
     const { message, created } = kho.postMessage(
       roomId,
-      SYSTEM_UID,
+      from,
       {
         clientId,
         text: text || undefined,
@@ -445,6 +464,7 @@ export function createChatApp(cfg: ChatConfig) {
       }
       if (seg[3] === 'tin' && method === 'GET') return json(res, 200, kho.listMessages(roomId, uid, { before: url.searchParams.get('truoc'), after: url.searchParams.get('sau') }));
       if (seg[3] === 'tin' && method === 'POST') return json(res, 200, await send(uid, roomId, await readJson(req)));
+      if (seg[3] === 'chuyen-tiep' && method === 'POST') return json(res, 200, await forward(uid, roomId, await readJson(req)));
       if (seg[3] === 'tep' && method === 'GET') return json(res, 200, { messages: kho.roomMedia(roomId, uid) });
       if (seg[3] === 'da-xem' && method === 'POST') {
         const b = await readJson(req);
