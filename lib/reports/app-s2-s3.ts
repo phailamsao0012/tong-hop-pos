@@ -1,13 +1,13 @@
 import type { SessionUser } from '@/lib/auth/auth';
 import { allowedPos, isOwner, NO_POS } from '@/lib/auth/access';
 import { phoneRef } from '@/lib/auth/phone-privacy';
-import { rawJsonJoin } from '@/lib/pancake/raw-json';
 import { callsHistory } from '@/lib/reports/calls-history';
 import { sentToday } from '@/lib/reports/chuyen-hom-nay';
 import { maskMiddlePhone, ownPosUserIds } from '@/lib/reports/order-access';
-import { NET, revenueDate, sentAtReady } from '@/lib/reports/stats';
+import { revenueDate, sentAtReady } from '@/lib/reports/stats';
 import { vanDonByPos } from '@/lib/reports/van-don-by-pos';
-import { carrierKey, vanDonCarriers, type CarrierKey } from '@/lib/reports/van-don-carriers';
+import { carrierKey, carrierTable, type CarrierKey } from '@/lib/reports/van-don-carriers';
+import { sentGroups, type SentGroup } from '@/lib/reports/van-don-sent';
 import { vanDonReport } from '@/lib/reports/van-don-report';
 import { POS } from '@/lib/shared/report-model';
 import { vnRangeUtc } from '@/lib/shared/report-time';
@@ -19,19 +19,17 @@ const posNameOf = (id: string) => POS.find((p) => p.id === id)?.name ?? id;
 
 export async function buildVanDonS3Bundle(db: D1Database, posIds: string[], today: string, monthStart: string, start: string, end: string) {
   const bySent = await sentAtReady(db);
-  const [monthByPos, monthCarriers, periodCarriers, todayBox, monthVd, otherPartners, monthByDay, periodByDay] = await Promise.all([
+  // Kỳ nằm trong tháng này thì lấy từ chính các dòng của tháng, không đọc lại.
+  const inMonth = start >= monthStart && end <= today;
+  const [monthByPos, sent, todayBox, monthVd] = await Promise.all([
     vanDonByPos(db, posIds, monthStart, today, undefined, posNameOf),
-    vanDonCarriers(posIds, monthStart, today, undefined, db),
-    start === monthStart && end === today
-      ? Promise.resolve(null)
-      : vanDonCarriers(posIds, start, end, undefined, db),
+    // Tháng trước, kỳ sau: đơn chung hai bên chỉ mở JSON một lần.
+    (async () => {
+      const month = await sentGroups(db, posIds, monthStart, today);
+      return { month, period: inMonth ? month.filter((g) => !!g.day && g.day >= start && g.day <= end) : await sentGroups(db, posIds, start, end) };
+    })(),
     sentToday(db, posIds),
     vanDonReport(db, posIds, monthStart, today, { unit: null }, bySent),
-    loadRawOtherPartners(db, posIds, start, end),
-    loadVanDonDailyMatrix(db, posIds, monthStart, today),
-    start === monthStart && end === today
-      ? Promise.resolve(null)
-      : loadVanDonDailyMatrix(db, posIds, start, end),
   ]);
 
   const saleLine = monthVd.sellerDepts.find((d) => d.dept === 'Sale') ?? monthVd.total;
@@ -41,16 +39,16 @@ export async function buildVanDonS3Bundle(db: D1Database, posIds: string[], toda
     period: { start, end },
     sentToday: todayBox,
     monthByPos,
-    monthCarriers,
-    periodCarriers: periodCarriers ?? monthCarriers,
-    monthByDay,
-    periodByDay: periodByDay ?? monthByDay,
+    monthCarriers: carrierTable(sent.month),
+    periodCarriers: carrierTable(sent.period),
+    monthByDay: dailyMatrix(sent.month),
+    periodByDay: dailyMatrix(sent.period),
     saleMonth: {
       packed: saleLine.packed,
       returned: saleLine.returned,
       cancelled: saleLine.cancelledAfter,
     },
-    otherPartners,
+    otherPartners: otherPartnersOf(sent.period),
   };
 }
 
@@ -66,29 +64,10 @@ export type VanDonDayCarrierRow = {
   other: number;
 };
 
-export async function loadVanDonDailyMatrix(db: D1Database, posIds: string[], start: string, end: string): Promise<VanDonDayCarrierRow[]> {
-  if (!posIds.length) return [];
-  const range = vnRangeUtc(start, end);
-  const ph = posIds.map(() => '?').join(',');
-  const rj = rawJsonJoin('o');
-  const net = NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1');
-  const partner = `TRIM(COALESCE(json_extract(${rj.expr},'$.partner.partner_name'), json_extract(${rj.expr},'$.partner_name'), json_extract(${rj.expr},'$.partner.name'), ''))`;
-
-  const rows = await db
-    .prepare(
-      `SELECT substr(datetime(o.first_sent_at, '+7 hours'), 1, 10) AS day,
-              ${partner} AS partner,
-              COUNT(*) AS orders,
-              COALESCE(SUM(${net}),0) AS net
-       FROM raw_pos_orders o ${rj.join}
-       WHERE o.pos_id IN (${ph}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=? AND o.first_sent_at<? AND o.status_code<>7
-       GROUP BY 1, 2`,
-    )
-    .bind(...posIds, range.startUtc, range.endUtc)
-    .all<{ day: string; partner: string; orders: number; net: number }>();
-
+/** Bảng ngày × hãng, ngày mới nhất trước. */
+export function dailyMatrix(groups: readonly SentGroup[]): VanDonDayCarrierRow[] {
   const map = new Map<string, VanDonDayCarrierRow>();
-  for (const r of rows.results) {
+  for (const r of groups) {
     const n = Number(r.orders);
     if (!n || !r.day) continue;
     const row = map.get(r.day) ?? { day: r.day, total: 0, net: 0, vtp: 0, spx: 0, jt: 0, ghn: 0, ghtk: 0, other: 0 };
@@ -106,59 +85,16 @@ export async function loadVanDonDailyMatrix(db: D1Database, posIds: string[], st
   return [...map.values()].sort((a, b) => b.day.localeCompare(a.day));
 }
 
-export async function loadRawOtherPartners(db: D1Database, posIds: string[], start: string, end: string) {
-  const range = vnRangeUtc(start, end);
-  const ph = posIds.map(() => '?').join(',');
-  const rj = rawJsonJoin('o');
-  const partner = `TRIM(COALESCE(json_extract(${rj.expr},'$.partner.partner_name'), json_extract(${rj.expr},'$.partner_name'), json_extract(${rj.expr},'$.partner.name'), ''))`;
-  const rows = await db
-    .prepare(
-      `SELECT ${partner} AS partner, COUNT(*) AS orders
-       FROM raw_pos_orders o ${rj.join}
-       WHERE o.pos_id IN (${ph}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=? AND o.first_sent_at<? AND o.status_code<>7
-       GROUP BY 1`,
-    )
-    .bind(...posIds, range.startUtc, range.endUtc)
-    .all<{ partner: string; orders: number }>();
-
-  return rows.results
-    .filter((r) => carrierKey(r.partner) === 'Khác' && Number(r.orders) > 0)
-    .map((r) => ({ name: r.partner || 'Chưa ghi tên hãng trên Pancake', orders: Number(r.orders) }))
-    .sort((a, b) => b.orders - a.orders);
+/** Hãng ngoài danh sách quen: đúng tên ghi trên Pancake, nhiều đơn trước (bằng nhau thì theo tên). */
+export function otherPartnersOf(groups: readonly SentGroup[]) {
+  const by = new Map<string, number>();
+  for (const g of groups) if (carrierKey(g.partner) === 'Khác') by.set(g.partner, (by.get(g.partner) ?? 0) + Number(g.orders));
+  return [...by.entries()].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))
+    .map(([partner, orders]) => ({ name: partner || 'Chưa ghi tên hãng trên Pancake', orders }));
 }
 
 export async function loadCarrierDetailS3b(db: D1Database, posIds: string[], start: string, end: string, target: CarrierKey) {
-  const range = vnRangeUtc(start, end);
-  const ph = posIds.map(() => '?').join(',');
-  const rj = rawJsonJoin('o');
-  const net = NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1');
-  const partner = `TRIM(COALESCE(json_extract(${rj.expr},'$.partner.partner_name'), json_extract(${rj.expr},'$.partner_name'), json_extract(${rj.expr},'$.partner.name'), ''))`;
-
-  const rows = await db
-    .prepare(
-      `SELECT o.pos_id, substr(datetime(o.first_sent_at, '+7 hours'), 1, 10) AS day, ${partner} AS partner,
-              COUNT(*) AS orders,
-              SUM(CASE WHEN o.status_code=2 THEN 1 ELSE 0 END) AS shipping,
-              SUM(CASE WHEN o.status_code IN (3,16) THEN 1 ELSE 0 END) AS delivered,
-              SUM(CASE WHEN o.status_code IN (4,15,5) THEN 1 ELSE 0 END) AS returned,
-              SUM(CASE WHEN o.status_code=6 THEN 1 ELSE 0 END) AS cancelled,
-              COALESCE(SUM(${net}),0) AS net
-       FROM raw_pos_orders o ${rj.join}
-       WHERE o.pos_id IN (${ph}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=? AND o.first_sent_at<? AND o.status_code<>7
-       GROUP BY 1, 2, 3`,
-    )
-    .bind(...posIds, range.startUtc, range.endUtc)
-    .all<{
-      pos_id: string;
-      day: string;
-      partner: string;
-      orders: number;
-      shipping: number;
-      delivered: number;
-      returned: number;
-      cancelled: number;
-      net: number;
-    }>();
+  const groups = await sentGroups(db, posIds, start, end);
 
   type Agg = { orders: number; shipping: number; delivered: number; returned: number; cancelled: number; net: number };
   const zero = (): Agg => ({ orders: 0, shipping: 0, delivered: 0, returned: 0, cancelled: 0, net: 0 });
@@ -167,7 +103,7 @@ export async function loadCarrierDetailS3b(db: D1Database, posIds: string[], sta
   const byPosMap = new Map<string, Agg>();
   const rawNames = new Map<string, number>();
 
-  for (const r of rows.results) {
+  for (const r of groups) {
     if (carrierKey(r.partner) !== target) continue;
     const n = Number(r.orders);
     if (!n) continue;
@@ -180,9 +116,9 @@ export async function loadCarrierDetailS3b(db: D1Database, posIds: string[], sta
       a.net += Number(r.net);
     };
     add(total);
-    const dAgg = byDayMap.get(r.day) ?? zero();
+    const dAgg = byDayMap.get(r.day ?? '') ?? zero();
     add(dAgg);
-    byDayMap.set(r.day, dAgg);
+    byDayMap.set(r.day ?? '', dAgg);
     const pAgg = byPosMap.get(r.pos_id) ?? zero();
     add(pAgg);
     byPosMap.set(r.pos_id, pAgg);

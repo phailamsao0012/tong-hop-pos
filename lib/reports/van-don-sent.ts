@@ -1,0 +1,76 @@
+// Đơn đã giao cho hãng trong kỳ, gộp theo POS × ngày gửi × tên hãng (22/12/2026, plan 2026-12-22-kiem-so).
+// Tên hãng nằm trong JSON gốc (~10 KB/đơn). Màn Vận đơn của app trước đây mở JSON cả tháng ở nhiều câu cùng lúc nên tải hơn một phút.
+// Ở đây đọc cột thường trước, chỉ mở JSON của đơn chưa biết hãng; tên hãng nhớ theo fetched_at (đơn đổi thì fetched_at đổi, đọc lại).
+import { rawJsonJoin } from '@/lib/pancake/raw-json';
+import { NET } from '@/lib/reports/stats';
+import { vnRangeUtc } from '@/lib/shared/report-time';
+
+export type SentGroup = {
+  pos_id: string; day: string | null; partner: string; orders: number;
+  shipping: number; delivered: number; returned: number; cancelled: number; net: number; tag_vtp: number; tag_spx: number;
+};
+
+/** Kỳ dài hơn thì để SQL gộp sẵn, không kéo từng đơn về. */
+const ROW_MODE_DAYS = 62;
+const CACHE_MAX = 60_000;
+const CHUNK = 500;
+const cache = new Map<string, { at: string; partner: string }>();
+export const clearSentPartnerCache = () => cache.clear();
+
+const net = NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1');
+const rj = rawJsonJoin('o');
+const PARTNER = `TRIM(COALESCE(json_extract(${rj.expr},'$.partner.partner_name'), json_extract(${rj.expr},'$.partner_name'), json_extract(${rj.expr},'$.partner.name'), ''))`;
+const DAY = "substr(datetime(o.first_sent_at, '+7 hours'), 1, 10)";
+const tag = (t: string) => `EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(o.tags_json) THEN o.tags_json ELSE '[]' END) g WHERE UPPER(TRIM(COALESCE(json_extract(g.value,'$.name'), g.value)))='${t}')`;
+const where = (n: number) => `o.pos_id IN (${Array.from({ length: n }, () => '?').join(',')}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=? AND o.first_sent_at<? AND o.status_code<>7`;
+
+async function partnersOf(db: D1Database, rows: readonly { id: string; fetched_at: string | null }[]) {
+  const out = new Map<string, string>(), need: { id: string; fetched_at: string | null }[] = [];
+  for (const r of rows) {
+    const hit = cache.get(r.id);
+    if (hit && r.fetched_at && hit.at === r.fetched_at) out.set(r.id, hit.partner); else need.push(r);
+  }
+  for (let i = 0; i < need.length; i += CHUNK) {
+    const part = need.slice(i, i + CHUNK), at = new Map(part.map((r) => [r.id, r.fetched_at]));
+    const got = (await db.prepare(`SELECT o.id, o.fetched_at, ${PARTNER} AS partner FROM raw_pos_orders o ${rj.join} WHERE o.id IN (SELECT value FROM json_each(?))`)
+      .bind(JSON.stringify(part.map((r) => r.id))).all<{ id: string; fetched_at: string | null; partner: string }>()).results;
+    for (const g of got) {
+      out.set(g.id, g.partner);
+      if (cache.size >= CACHE_MAX) cache.clear();
+      if (g.fetched_at && g.fetched_at === at.get(g.id)) cache.set(g.id, { at: g.fetched_at, partner: g.partner });
+    }
+  }
+  return out;
+}
+
+/** Các nhóm xếp theo POS, ngày, hãng (cùng thứ tự với GROUP BY 1, 2, 3). */
+export async function sentGroups(db: D1Database, posIds: string[], start: string, end: string): Promise<SentGroup[]> {
+  if (!posIds.length) return [];
+  const range = vnRangeUtc(start, end), binds = [...posIds, range.startUtc, range.endUtc];
+  if ((Date.parse(end) - Date.parse(start)) / 86400000 >= ROW_MODE_DAYS) {
+    return (await db.prepare(`SELECT o.pos_id, ${DAY} AS day, ${PARTNER} AS partner, COUNT(*) AS orders,
+        SUM(CASE WHEN o.status_code=2 THEN 1 ELSE 0 END) AS shipping,
+        SUM(CASE WHEN o.status_code IN (3,16) THEN 1 ELSE 0 END) AS delivered,
+        SUM(CASE WHEN o.status_code IN (4,15,5) THEN 1 ELSE 0 END) AS returned,
+        SUM(CASE WHEN o.status_code=6 THEN 1 ELSE 0 END) AS cancelled,
+        COALESCE(SUM(${net}),0) AS net,
+        SUM(CASE WHEN ${tag('VTP')} THEN 1 ELSE 0 END) AS tag_vtp, SUM(CASE WHEN ${tag('SPX')} THEN 1 ELSE 0 END) AS tag_spx
+      FROM raw_pos_orders o ${rj.join} WHERE ${where(posIds.length)} GROUP BY 1, 2, 3 ORDER BY 1, 2, 3`).bind(...binds).all<SentGroup>()).results;
+  }
+  type Row = { id: string; pos_id: string; fetched_at: string | null; day: string | null; status: number; net: number; tag_vtp: number; tag_spx: number };
+  const rows = (await db.prepare(`SELECT o.id, o.pos_id, o.fetched_at, ${DAY} AS day, o.status_code AS status, ${net} AS net, ${tag('VTP')} AS tag_vtp, ${tag('SPX')} AS tag_spx
+    FROM raw_pos_orders o WHERE ${where(posIds.length)}`).bind(...binds).all<Row>()).results;
+  const partners = await partnersOf(db, rows);
+  const by = new Map<string, SentGroup>();
+  for (const r of rows) {
+    const partner = partners.get(r.id) ?? '', key = `${r.pos_id}\u0000${r.day ?? ''}\u0000${partner}`, s = Number(r.status);
+    const g = by.get(key) ?? { pos_id: r.pos_id, day: r.day, partner, orders: 0, shipping: 0, delivered: 0, returned: 0, cancelled: 0, net: 0, tag_vtp: 0, tag_spx: 0 };
+    g.orders++; g.net += Number(r.net ?? 0); g.tag_vtp += Number(r.tag_vtp); g.tag_spx += Number(r.tag_spx);
+    if (s === 2) g.shipping++;
+    else if (s === 3 || s === 16) g.delivered++;
+    else if (s === 4 || s === 15 || s === 5) g.returned++;
+    else if (s === 6) g.cancelled++;
+    by.set(key, g);
+  }
+  return [...by.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, g]) => g);
+}

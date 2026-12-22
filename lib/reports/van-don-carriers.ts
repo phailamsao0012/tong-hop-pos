@@ -40,9 +40,14 @@ export async function vanDonCarriers(posIds: string[], start: string, end: strin
       SUM(CASE WHEN ${tag('SPX')} THEN 1 ELSE 0 END) AS tag_spx
     FROM raw_pos_orders o ${rj.join} WHERE o.pos_id IN (${ph}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=? AND o.first_sent_at<? AND o.status_code<>7
     GROUP BY 1`).bind(...posIds, startUtc, endUtc).all<{ partner: string; orders: number; shipping: number; delivered: number; returned: number; cancelled: number; net: number; tag_vtp: number; tag_spx: number }>();
+  return carrierTable(rows.results);
+}
+
+/** Gộp các dòng theo tên hãng thành bảng theo hãng. */
+export function carrierTable(rows: readonly { partner: string; orders: number; shipping: number; delivered: number; returned: number; cancelled: number; net: number; tag_vtp: number; tag_spx: number }[]): { rows: CarrierRow[]; total: CarrierRow } {
   const by = new Map<CarrierKey, CarrierRow>();
   const zero = (carrier: CarrierKey): CarrierRow => ({ carrier, orders: 0, shipping: 0, delivered: 0, returned: 0, cancelled: 0, net: 0, tagVtp: 0, tagSpx: 0 });
-  for (const r of rows.results) {
+  for (const r of rows) {
     const k = carrierKey(r.partner);
     const a = by.get(k) ?? zero(k);
     a.orders += Number(r.orders); a.shipping += Number(r.shipping); a.delivered += Number(r.delivered); a.returned += Number(r.returned);

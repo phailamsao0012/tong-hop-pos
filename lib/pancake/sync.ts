@@ -6,6 +6,7 @@ import { markDataChanged, trackDataWrites } from '@/lib/ops/data-version';
 import { normalizePhone } from '@/lib/reports/customer-stats';
 import { drainPendingNotes, loadCskhWatch, loadNotesByStaff, noteStatements, notesByStaffOpen, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff } from '@/lib/pancake/customers-sync';
 import { teamSubquery } from '@/lib/teams/team';
+import { doiChieuDon, loadDoiChieu, saveDoiChieu } from '@/lib/pancake/doi-chieu-don';
 import { enqueueNotesGaps, loadNotesPending, saveNotesPending } from '@/lib/pancake/notes-pending';
 // 03/12/2026 (anh Vũ: "quét liên tục") duyệt lại ngay khi xong vòng; 09/12 thu về khung đêm (A5).
 // 10/12/2026: POS nhỏ "xong" hơn 260 lần/đêm và Pancake báo truy cập bất thường → mỗi POS chỉ một vòng mỗi đêm:
@@ -533,6 +534,61 @@ export async function syncBackfill(db: D1Database, shop: ShopRow, apiKey: string
   return { records, pagesFetched: used, cursor: next, completed: !!next.completed, sourceTotalEntries: total, writes };
 }
 
+/** Dựng lại số liệu sau khi ghi đơn: sổ đêm Sản phẩm, số ngày, số khách (cùng thứ tự với syncBackfill). */
+async function rebuildAfter(db: D1Database, dirty: DirtyBuckets, dirtyCustomers: DirtyCustomers) {
+  let writes = await markSanPhamDirty(db, dirty);
+  writes += await rebuildStats(db, dirty);
+  writes += await rebuildCustomerStats(db, dirtyCustomers);
+  return writes + await markKhachKyDirty(db, dirtyCustomers);
+}
+
+/** Đối chiếu đêm chỉ quan tâm đơn lệch thứ đang được đếm. JSON gốc có số đếm của khách đổi liên tục mà đơn không đổi: nếu ghi lại vì
+ *  thế thì đêm nào cũng viết lại cả tháng đơn và dựng lại số của mọi ngày. */
+const SAME_COLUMNS = ['updated_at', 'status_code', 'seller_id', 'marketer_id', 'current_total', 'net_total', 'total_discount', 'phone'];
+const sameOrder = (stored: StoredRow, next: StoredRow | null) => !!next && SAME_COLUMNS.every((c) => (stored[c] ?? null) === (next[c] ?? null));
+
+/** Đối chiếu đêm: ghi các đơn Pancake vừa trả, chỉ đơn có đổi. */
+export async function saveOrders(db: D1Database, shop: ShopRow, orders: SourceOrder[]) {
+  if (slimWriteOn()) await ensureSlimSchema(db);
+  const now = new Date().toISOString();
+  const dirty: DirtyBuckets = new Map(), dirtyCustomers: DirtyCustomers = new Map();
+  const stored = await loadStored(db, shop.id, orders);
+  const statements: D1PreparedStatement[] = [];
+  let changed = 0;
+  for (const order of orders) {
+    const prior = stored.get(`${shop.id}:${order.id}`);
+    if (prior && sameOrder(prior.row, orderRow(shop.id, shop.shop_id!, order, now))) continue;
+    const changes = orderStatements(db, shop.id, shop.shop_id!, order, now, prior, false, stored);
+    if (!changes.length) continue;
+    changed++;
+    statements.push(...changes);
+    if (prior) dirtyStored(dirty, dirtyCustomers, shop.id, prior.row);
+    markDirtyOrder(dirty, shop.id, order);
+    markDirtyCustomer(dirtyCustomers, shop.id, order.bill_phone_number);
+  }
+  const writes = await writeBatched(db, statements);
+  return { changed, writes: changed ? writes + await rebuildAfter(db, dirty, dirtyCustomers) : writes };
+}
+
+/** Đối chiếu đêm: đơn không còn trên Pancake chuyển sang mã 7 "Đã xóa" để mọi báo cáo thôi đếm. Giữ nguyên dòng đơn và món. */
+export async function hideOrders(db: D1Database, shop: ShopRow, ids: string[]) {
+  if (slimWriteOn()) await ensureSlimSchema(db);
+  const now = new Date().toISOString();
+  const dirty: DirtyBuckets = new Map(), dirtyCustomers: DirtyCustomers = new Map();
+  const statements: D1PreparedStatement[] = [];
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const rows = (await db.prepare(`SELECT id,phone,created_at,seller_assigned_at,first_closed_at,first_confirmed_at FROM raw_pos_orders WHERE pos_id=? AND id IN (${chunk.map(() => '?').join(',')})`).bind(shop.id, ...chunk).all<StoredRow>()).results;
+    for (const row of rows) {
+      dirtyStored(dirty, dirtyCustomers, shop.id, row);
+      statements.push(db.prepare('UPDATE raw_pos_orders SET status_code=7,is_removed=1,fetched_at=? WHERE id=?').bind(now, row.id));
+      if (slimWriteOn()) statements.push(...slimStatements(db, String(row.id)));
+    }
+  }
+  const writes = await writeBatched(db, statements);
+  return writes + await rebuildAfter(db, dirty, dirtyCustomers);
+}
+
 /** Khoá người không còn trong danh sách Pancake trả về của POS này (danh sách rỗng thì không gọi, tránh khoá cả POS khi Pancake trả thiếu). */
 export const goneUsersStatement = (db: D1Database, posId: string, seenIds: string[]) =>
   db.prepare('UPDATE pos_users SET is_active=0 WHERE pos_id=? AND is_active=1 AND user_id NOT IN (SELECT value FROM json_each(?))').bind(posId, JSON.stringify(seenIds));
@@ -787,6 +843,28 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
         const share = Math.floor((notesDeadline - t0) / (pendingShops.length - index));
         await guard(shop, 'cron_notes_pending', () => drainPendingNotes(db, shop, apiKey, notesPending, t0 + share,
           (localWrites) => used() + localWrites < budget.backfillCap));
+      }
+    }
+    // 2d) Đối chiếu đơn với Pancake theo ngày tạo (22/12/2026), mỗi POS một vòng mỗi đêm, trong 25% thời gian còn lại; chạy trước
+    // vòng duyệt khách để không bị vòng đó dùng hết quỹ.
+    if (customerWalkOpen(now) && budgetLeft() && !writeLimitHit && used() < budget.backfillCap) {
+      stage = 'doi_chieu';
+      // Lỗi đọc / ghi sổ chỉ bỏ bước này, các bước sau vẫn chạy.
+      const checks = await loadDoiChieu(db).catch((error: unknown) => { console.error('doi chieu: sổ hỏng, bỏ bước', error); return null; });
+      const night = customerWalkNightStart(now);
+      const checkDeadline = Date.now() + Math.floor((budgetMs - (Date.now() - started)) * 0.25);
+      if (checks) {
+        // Lần lượt từng POS: các POS ghi chung một sổ và Pancake không bị gọi dồn.
+        for (const shop of shops) {
+          if (Date.now() >= checkDeadline || writeLimitHit || used() >= budget.backfillCap) break;
+          const last = checks.cursors[shop.id];
+          if (last?.night === night && last.done) continue;
+          const r = await guard(shop, 'cron_doi_chieu', () => doiChieuDon(db, shop, apiKey, checks, night, now, checkDeadline, {
+            save: (orders) => saveOrders(db, shop, orders), hide: (ids) => hideOrders(db, shop, ids),
+          }));
+          if (r) console.log(`doi chieu ${shop.id}: ${r.days} ngày, ${r.calls} lượt gọi, ghi lại ${r.fixed} đơn, thôi đếm ${r.hidden} đơn, chưa rõ ${r.unclear}${r.done ? ' done' : ''}`);
+        }
+        writes += await saveDoiChieu(db, checks);
       }
     }
     // 3) Lịch sử khách hàng: duyệt toàn bộ danh sách khách cho tới khi xong — chạy TRƯỚC lịch sử đơn, có quỹ thời gian riêng
