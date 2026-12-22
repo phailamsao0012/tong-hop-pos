@@ -23,7 +23,8 @@
         "tep": "../3d/anh-studio/sp17-allzyme-nghieng.png",
         "orbit": "-35deg 70deg auto"
       }
-    ]
+    ],
+    "ghi_chu": "Mặt trước là ảnh chụp thật. Mặt sau dựng lại theo nhãn trong sheet, chờ ảnh chụp."
   },
   "slide": [
     {
@@ -64,6 +65,96 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi kg",
+          "chat": [
+            {
+              "ten": "Lactobacillus acidophilus",
+              "luong": "10⁹ CFU",
+              "nhom": "Men vi sinh sinh acid lactic",
+              "loai": "vi-sinh",
+              "bo_phan": [
+                "Ruột"
+              ],
+              "ngan": "Lợi khuẩn làm ruột chua, khó cho E. coli và Salmonella.",
+              "cach": "Lên men đường thành acid lactic, hạ pH ruột và chiếm chỗ bám trên thành ruột.",
+              "luu_y": [
+                "Không có vỏ bào tử nên sợ nóng, sợ nước có clo: pha nước mát, sạch, dùng ngay.",
+                "Cho cách bữa với kháng sinh."
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC8944810: men vi sinh cho vật nuôi",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8944810/"
+                },
+                {
+                  "ten": "PMC8532664: men vi sinh",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8532664/"
+                }
+              ]
+            },
+            {
+              "ten": "Bacillus subtilis",
+              "luong": "10⁹ CFU",
+              "nhom": "Men vi sinh dạng bào tử",
+              "loai": "vi-sinh",
+              "bo_phan": [
+                "Ruột"
+              ],
+              "ngan": "Lợi khuẩn có vỏ bào tử, tiết enzyme giúp tiêu hoá, lấn chỗ vi khuẩn xấu.",
+              "cach": "Nằm trong vỏ bào tử nên chịu được dạ dày và bảo quản tốt. Vào ruột nảy mầm, tiết enzyme cắt nhỏ thức ăn rồi đi ra theo phân, nên phải cho ăn đều.",
+              "luu_y": [
+                "Kháng sinh diệt một phần men: cho cách bữa.",
+                "Hiệu quả tuỳ chủng và tuỳ trại."
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC8944810: men vi sinh cho vật nuôi",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8944810/"
+                },
+                {
+                  "ten": "PMC8532664: men vi sinh",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8532664/"
+                }
+              ]
+            },
+            {
+              "ten": "Saccharomyces cerevisiae",
+              "luong": "10⁹ CFU",
+              "nhom": "Nấm men",
+              "loai": "vi-sinh",
+              "bo_phan": [
+                "Ruột",
+                "Miễn dịch"
+              ],
+              "ngan": "Nấm men giúp tiêu hoá, vỏ men kích thích miễn dịch.",
+              "cach": "Cung cấp enzyme và vitamin nhóm B; vỏ tế bào có beta-glucan nên góp phần đánh thức miễn dịch ruột.",
+              "luu_y": [
+                "Là nấm men nên kháng sinh diệt vi khuẩn ít ảnh hưởng, nhưng nước nóng làm chết men."
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC8944810: men vi sinh cho vật nuôi",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8944810/"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            }
+          ],
+          "ghep": "Lactobacillus làm ruột chua để vi khuẩn xấu khó sống, Bacillus tiết enzyme cắt nhỏ cám, nấm men góp enzyme và đánh thức miễn dịch ruột. Tiêu hoá hết hơn thì phân cũng bớt mùi.",
+          "noi": "Dạ đây là men vi sinh sống. Mình trộn cám hoặc pha nước mát, cho cách bữa với kháng sinh và cho ăn đều thì đường ruột mới ổn định ạ.",
+          "nho": "Không pha nước nóng. Kháng sinh sáng thì men trưa hoặc tối.",
+          "cho_duyet": true,
+          "nguon": [
+            "PMC8532664: men vi sinh",
+            "PMC8944810: men vi sinh cho vật nuôi",
+            "kiến thức chung"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -84,6 +175,12 @@
             1
           ]
         }
+      ],
+      "cho_duyet": true,
+      "nguon": [
+        "PMC8532664: men vi sinh",
+        "PMC8944810: men vi sinh cho vật nuôi",
+        "kiến thức chung"
       ]
     },
     {

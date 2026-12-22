@@ -22,8 +22,17 @@
         "ten": "Góc nghiêng",
         "tep": "../3d/anh-studio/sp07-bogaru-nghieng.png",
         "orbit": "-35deg 70deg auto"
+      },
+      {
+        "ten": "Hông trái",
+        "orbit": "-90deg 84deg auto"
+      },
+      {
+        "ten": "Hông phải",
+        "orbit": "90deg 84deg auto"
       }
-    ]
+    ],
+    "ghi_chu": "Mặt trước chai là ảnh chụp thật. Phần nhãn vòng sau dựng lại theo nhãn trong sheet, chờ ảnh chụp."
   },
   "tinh_lieu_nhan": {
     "nhan": "Gà, vịt, ngan, cút, bồ câu: 1 ml/1–2 lít nước (1 ml/10 kg thể trọng). Trâu, bò, lợn, dê: 1 ml/2–4 lít nước (1 ml/20 kg thể trọng). Dùng được suốt quá trình nuôi; đang mắc bệnh dùng liều gấp đôi",
@@ -83,6 +92,108 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi lít",
+          "chat": [
+            {
+              "ten": "Sorbitol",
+              "luong": "500 g",
+              "nhom": "Đường rượu",
+              "loai": "khac",
+              "bo_phan": [
+                "Gan, mật",
+                "Ruột"
+              ],
+              "ngan": "Kích thích tiết mật, nhuận nhẹ, giúp đẩy chất độc ra theo mật và phân.",
+              "cach": "Vào ruột kéo nước theo nên phân mềm, đồng thời kích mật chảy. Mật chảy đều thì gan thải được chất cặn.",
+              "luu_y": [
+                "Uống quá nhiều có thể đi phân lỏng.",
+                "Ở châu Âu có thuốc uống đã đăng ký cho lợn, bò, cừu, dê ghép sorbitol với methionine và choline."
+              ],
+              "nguon": [
+                {
+                  "ten": "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+                  "url": "https://medicines.health.europa.eu/veterinary/en/600000032123"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Lysine",
+              "luong": "1.000 mg",
+              "nhom": "Acid amin thiết yếu",
+              "loai": "acid-amin",
+              "bo_phan": [
+                "Cơ bắp",
+                "Tăng trưởng"
+              ],
+              "ngan": "Acid amin số một để lên thịt.",
+              "cach": "Cơ thể không tự làm được, phải lấy từ thức ăn. Khẩu phần nhiều ngô, cám thường thiếu lysine trước tiên; thiếu nó thì các acid amin khác cũng không dùng hết được.",
+              "thieu": [
+                "Chậm lớn, tốn cám",
+                "Ít nạc"
+              ],
+              "luu_y": [
+                "Là phần bổ sung, không thay được cám đủ đạm."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhu cầu dinh dưỡng của lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-requirements-of-pigs"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Methionine",
+              "luong": "500 mg",
+              "nhom": "Acid amin thiết yếu",
+              "loai": "acid-amin",
+              "bo_phan": [
+                "Gan",
+                "Lông, da"
+              ],
+              "ngan": "Giúp gan chuyển hoá mỡ và giải độc, dựng lông và thịt.",
+              "cach": "Cho nhóm methyl để gan đẩy mỡ đi, và là nguyên liệu làm cysteine, glutathione: chất chống oxy hoá chính của gan.",
+              "thieu": [
+                "Gan dễ nhiễm mỡ",
+                "Gà chậm mọc lông, chậm lớn"
+              ],
+              "luu_y": [
+                "Hỗ trợ gan làm việc, không phải thuốc chữa bệnh gan."
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC9559486: methionine, choline, betaine",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9559486/"
+                },
+                {
+                  "ten": "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+                  "url": "https://medicines.health.europa.eu/veterinary/en/600000032123"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            }
+          ],
+          "ghep": "Sorbitol kéo mật chảy để đẩy chất độc ra, methionine giúp gan xử lý mỡ và chất độc, lysine giúp con vật ăn lại, lên cân lại.",
+          "noi": "Dạ dùng kháng sinh mấy ngày thì gan thận phải làm việc nhiều. BOGARU giúp mật chảy đều, gan đỡ tải, con vật ăn lại nhanh hơn ạ.",
+          "nho": "Hỗ trợ gan thận, không thay kháng sinh và không \"giải được mọi loại độc\".",
+          "cho_duyet": true,
+          "nguon": [
+            "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+            "Merck: nhu cầu dinh dưỡng của lợn",
+            "PMC9559486: methionine, choline, betaine",
+            "kiến thức chung"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -102,24 +213,13 @@
           "hang": [
             1
           ]
-        },
-        {
-          "kieu": "noi-dung",
-          "tieu_de": "Hoạt chất làm gì",
-          "dong": [
-            "Sorbitol kích thích tiết mật, nhuận tràng nhẹ, giúp thải độc qua mật. Methionine là acid amin cung cấp nhóm methyl, giúp gan chuyển hoá mỡ, chống gan nhiễm mỡ. Lysine là acid amin thiết yếu cho tăng trưởng."
-          ],
-          "cho_duyet": true,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 4,
-          "nguon": [
-            "[Kiến thức chung]"
-          ]
         }
       ],
       "nguon": [
-        "[Kiến thức chung]"
+        "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+        "Merck: nhu cầu dinh dưỡng của lợn",
+        "PMC9559486: methionine, choline, betaine",
+        "kiến thức chung"
       ],
       "cho_duyet": true
     },

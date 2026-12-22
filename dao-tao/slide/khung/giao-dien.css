@@ -303,3 +303,55 @@ textarea { width: 100%; font: inherit; border: 1px solid var(--line); border-rad
 .card-image[data-kind='studio'] img { padding: .4rem; }
 .card-image[data-kind='anh'] img { object-fit: cover; }
 .card-image > figcaption { position: static; padding: .35rem .75rem; font-size: 1rem; overflow-wrap: anywhere; line-height: 1.25; }
+
+.media-note { color: var(--muted); font-size: .92rem; }
+.hoat-chat { display: grid; gap: 1rem; width: 100%; }
+.hoat-chat h4 { margin: 0 0 .3rem; font-size: 1rem; color: var(--accent); }
+.hoat-chat ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .35rem; }
+.hc-danh-sach { display: flex; flex-wrap: wrap; gap: .4rem; align-content: start; }
+.hc-danh-sach > p { width: 100%; color: var(--muted); font-size: .92rem; }
+.hc-nut { display: flex; justify-content: space-between; align-items: baseline; gap: .3rem .8rem; flex-wrap: wrap; min-height: 2.6rem; padding: .45rem .75rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--card); color: var(--ink); font-weight: 650; text-align: start; transition: background-color .15s, border-color .15s; }
+.hc-nut:hover { border-color: var(--accent); }
+.hc-nut[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: white; }
+.hc-luong { font-weight: 500; font-size: .92rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hc-nut[aria-pressed="true"] .hc-luong { color: inherit; }
+.hc-chi-tiet { display: grid; gap: 1.1rem; min-width: 0; }
+.hc-dau p { color: var(--muted); }
+.hc-dau h3 { font-size: 1.5rem; }
+.hc-ngan { font-size: 1.18em; font-weight: 650; line-height: 1.4; }
+.hc-hai-cot, .hc-luoi { display: grid; gap: 1rem 1.6rem; align-items: start; }
+.hc-muc p + h4 { margin-block-start: .8rem; }
+.hc-muc li { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); gap: .35rem; }
+.hc-muc li::before { content: "•"; color: var(--accent); font-weight: 800; }
+.hc-manh li::before { content: "✓"; color: var(--good); }
+.hc-yeu li::before { content: "–"; color: var(--danger); }
+.hc-yeu h4 { color: var(--danger); }
+.hc-luu-y { padding: .8rem 1rem; border-radius: .65rem; background: #fff8df; border: 1px solid #ecd99a; }
+.hc-luu-y h4, .hc-luu-y li::before { color: #6b4e00; }
+.hc-bo-phan ul { display: flex; flex-wrap: wrap; gap: .45rem; }
+.hc-bo-phan li { padding: .4rem .8rem; border-radius: .55rem; background: color-mix(in srgb, var(--accent) 11%, white); color: var(--accent); font-weight: 650; }
+.hc-nho { padding: .7rem 1rem; border-radius: .65rem; background: #fdeff0; border: 1px solid #efc4c8; }
+.hc-nguon { color: var(--muted); font-size: .92rem; }
+.hc-ten { padding: 0; border: 0; background: none; color: var(--accent); font-weight: 700; text-align: start; text-decoration: underline; text-underline-offset: .2em; }
+.vi-khuan { margin: 0; display: grid; gap: .4rem; }
+.vi-khuan svg { width: 100%; max-width: 27rem; }
+.vi-khuan .vo { fill: #f1f6ef; stroke: #b9ccb9; stroke-width: 7; }
+.vi-khuan .adn, .vi-khuan .mui { fill: none; stroke: #9db3a2; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.vi-khuan .khoi { fill: #dbe7d9; stroke: #a8bfab; stroke-width: 2; }
+.vi-khuan .hat { fill: #cfdccc; }
+.vi-khuan text { font-size: 13px; fill: #4c6556; }
+.vi-khuan .trung .khoi { fill: #c8323f; stroke: #8f1f2a; }
+.vi-khuan .trung text { fill: white; font-weight: 700; }
+.vi-khuan .trung .vo { stroke: #c8323f; stroke-dasharray: 22 9; }
+.vi-khuan .trung .mui { stroke: #c8323f; stroke-width: 5; }
+.vi-khuan .trung .mui + text { fill: #a32332; }
+.vi-khuan .trung { animation: hc-nhay 1s ease-in-out 3; }
+.vi-khuan figcaption { font-weight: 650; color: #a32332; }
+@keyframes hc-nhay { 50% { opacity: .35; } }
+@media (min-width: 70rem) {
+  .hoat-chat { grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr); gap: 1.6rem; }
+  .hc-danh-sach { flex-direction: column; flex-wrap: nowrap; }
+  .hc-hai-cot { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); }
+  .hc-luoi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 70rem) { .hc-luoi > .hc-luu-y:nth-child(3), .hc-luoi > :only-child { grid-column: 1 / -1; } .hc-ten { white-space: nowrap; } }

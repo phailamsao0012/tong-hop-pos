@@ -20,3 +20,8 @@
 2. **Mặt nắp trên (`tren.png`)**: Cần chụp thêm 1 ảnh thẳng góc từ trên xuống để chữ phụ trên nắp đạt độ nét tương đương mặt trước (hiện nắn từ góc nhìn xiên ở `1.JPG`).
 3. **Mặt đáy (`duoi.png`)**: Cần chụp thẳng góc mặt đáy hộp để xác nhận đáy trơn gài khóa hay có in thêm ký hiệu.
 4. **Ảnh có thước đo (mm)**: Cần 1 ảnh đặt thước thẳng cạnh hộp (Rộng, Cao, Sâu) để xác nhận kích thước tuyệt đối thay cho số ước lượng.
+
+## Cập nhật 22/12: dựng lại các mặt chưa có ảnh chụp
+- `sau.png` dùng lại mặt trước. `duoi.png` dựng lại.
+- Chữ lấy nguyên từ thẻ nhãn trong sheet công ty, dàn bằng phông chữ (`3d/scripts/mat-con-lai/`), không dùng AI vẽ.
+- Phần này thay cho ghi chú "để mặt trơn" ở trên. Có ảnh chụp thật thì thay file cùng tên.

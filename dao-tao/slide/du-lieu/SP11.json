@@ -55,6 +55,215 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi lít",
+          "chat": [
+            {
+              "ten": "Lysine",
+              "luong": "2.900 mg",
+              "nhom": "Acid amin thiết yếu",
+              "loai": "acid-amin",
+              "bo_phan": [
+                "Cơ bắp",
+                "Tăng trưởng"
+              ],
+              "ngan": "Acid amin số một để lên thịt.",
+              "cach": "Cơ thể không tự làm được, phải lấy từ thức ăn. Khẩu phần nhiều ngô, cám thường thiếu lysine trước tiên; thiếu nó thì các acid amin khác cũng không dùng hết được.",
+              "thieu": [
+                "Chậm lớn, tốn cám",
+                "Ít nạc"
+              ],
+              "luu_y": [
+                "Là phần bổ sung, không thay được cám đủ đạm."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhu cầu dinh dưỡng của lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-requirements-of-pigs"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Methionine",
+              "luong": "1.000 mg",
+              "nhom": "Acid amin thiết yếu",
+              "loai": "acid-amin",
+              "bo_phan": [
+                "Gan",
+                "Lông, da"
+              ],
+              "ngan": "Giúp gan chuyển hoá mỡ và giải độc, dựng lông và thịt.",
+              "cach": "Cho nhóm methyl để gan đẩy mỡ đi, và là nguyên liệu làm cysteine, glutathione: chất chống oxy hoá chính của gan.",
+              "thieu": [
+                "Gan dễ nhiễm mỡ",
+                "Gà chậm mọc lông, chậm lớn"
+              ],
+              "luu_y": [
+                "Hỗ trợ gan làm việc, không phải thuốc chữa bệnh gan."
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC9559486: methionine, choline, betaine",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9559486/"
+                },
+                {
+                  "ten": "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+                  "url": "https://medicines.health.europa.eu/veterinary/en/600000032123"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Cystine",
+              "luong": "2.700 mg",
+              "nhom": "Acid amin chứa lưu huỳnh",
+              "loai": "acid-amin",
+              "bo_phan": [
+                "Lông, da",
+                "Gan"
+              ],
+              "ngan": "Nguyên liệu dựng lông, da, móng; đỡ phần cho methionine.",
+              "cach": "Cơ thể làm được cystine từ methionine. Có sẵn cystine thì methionine được để dành cho gan và cơ.",
+              "thieu": [
+                "Lông xơ, mọc chậm"
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC9559486: methionine, choline, betaine",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9559486/"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin A",
+              "luong": "9.200.000 IU",
+              "nhom": "Vitamin tan trong dầu",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Mắt",
+                "Niêm mạc",
+                "Sinh sản"
+              ],
+              "ngan": "Giữ mắt, niêm mạc và đường sinh sản khoẻ.",
+              "cach": "Giữ lớp niêm mạc mắt, mũi, ruột, tử cung lành lặn. Niêm mạc lành thì mầm bệnh khó vào.",
+              "thieu": [
+                "Gà giảm đẻ, chảy nước mắt",
+                "Nái đẻ con mù, con yếu"
+              ],
+              "luu_y": [
+                "Tích lại trong gan: không dùng chồng nhiều sản phẩm có vitamin A, D quá liều nhãn."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin D3",
+              "luong": "26.000.000 IU",
+              "nhom": "Vitamin tan trong dầu",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Xương",
+                "Vỏ trứng"
+              ],
+              "ngan": "Đưa canxi, phốt pho từ ruột vào xương và vỏ trứng.",
+              "cach": "Không có D3 thì cho ăn nhiều canxi cũng không ngấm được bao nhiêu.",
+              "thieu": [
+                "Còi xương, chân yếu, đi khập khiễng",
+                "Trứng vỏ mềm, vỏ mỏng"
+              ],
+              "luu_y": [
+                "Thừa lâu ngày gây ngộ độc: giữ đúng liều nhãn."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin E",
+              "luong": "1.600 IU",
+              "nhom": "Vitamin tan trong dầu",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Cơ",
+                "Miễn dịch"
+              ],
+              "ngan": "Chống oxy hoá, bảo vệ tế bào, cơ và tim.",
+              "cach": "Đứng ở màng tế bào, chặn các gốc oxy hoá sinh ra khi con vật lớn nhanh, bị bệnh hoặc stress. Làm việc cùng selen.",
+              "thieu": [
+                "Gà con đi xiêu vẹo, ngã, đầu ngoẹo",
+                "Lợn lớn nhanh chết đột ngột do hỏng cơ tim"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Acid citric",
+              "luong": "21.000 mg",
+              "nhom": "Acid hữu cơ",
+              "loai": "khac",
+              "bo_phan": [
+                "Dạ dày, ruột"
+              ],
+              "ngan": "Làm chua đường ruột, kìm vi khuẩn xấu, giúp ngấm khoáng.",
+              "cach": "Làm dạ dày, đầu ruột chua hơn. Acid chui vào trong vi khuẩn làm chúng yếu đi, đồng thời giúp giải phóng canxi, phốt pho, kẽm đang bị cám giữ lại.",
+              "luu_y": [
+                "Tác dụng chủ yếu ở đoạn đầu ruột."
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC8225189: acid hữu cơ",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8225189/"
+                }
+              ]
+            }
+          ],
+          "ghep": "Acid amin dựng cơ và lông, vitamin A D E lo niêm mạc, xương, vỏ trứng, acid citric làm ruột chua để tiêu hoá tốt và ngấm khoáng hơn.",
+          "noi": "Dạ Growth là dạng nước, pha cho uống nhanh ngấm, hợp lúc con vật mới khỏi bệnh, còi, teo lườn cần bồi lại ạ.",
+          "nho": "Đã nhiều vitamin A, D3: không dùng chồng thêm sản phẩm A, D khác quá liều nhãn.",
+          "cho_duyet": true,
+          "nguon": [
+            "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+            "Merck: bệnh dinh dưỡng ở lợn",
+            "Merck: nhu cầu dinh dưỡng của lợn",
+            "Merck: thiếu vitamin ở gia cầm",
+            "PMC8225189: acid hữu cơ",
+            "PMC9559486: methionine, choline, betaine",
+            "kiến thức chung"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -75,6 +284,16 @@
             1
           ]
         }
+      ],
+      "cho_duyet": true,
+      "nguon": [
+        "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+        "Merck: bệnh dinh dưỡng ở lợn",
+        "Merck: nhu cầu dinh dưỡng của lợn",
+        "Merck: thiếu vitamin ở gia cầm",
+        "PMC8225189: acid hữu cơ",
+        "PMC9559486: methionine, choline, betaine",
+        "kiến thức chung"
       ]
     },
     {

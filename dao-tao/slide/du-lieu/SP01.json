@@ -22,8 +22,25 @@
         "ten": "Góc nghiêng",
         "tep": "../3d/anh-studio/sp01-gentadox-nghieng.png",
         "orbit": "-35deg 70deg auto"
+      },
+      {
+        "ten": "Hông trái",
+        "orbit": "-90deg 84deg auto"
+      },
+      {
+        "ten": "Hông phải",
+        "orbit": "90deg 84deg auto"
+      },
+      {
+        "ten": "Nắp",
+        "orbit": "0deg 0deg auto"
+      },
+      {
+        "ten": "Đáy",
+        "orbit": "0deg 180deg auto"
       }
-    ]
+    ],
+    "ghi_chu": "Mặt trước, hai hông và nắp là ảnh chụp hộp thật. Mặt sau và đáy dựng lại theo nhãn, chờ ảnh chụp."
   },
   "slide": [
     {
@@ -69,6 +86,83 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi gam",
+          "chat": [
+            {
+              "ten": "Gentamicin sulphate",
+              "luong": "20 mg",
+              "nhom": "Kháng sinh nhóm aminoglycosid · diệt khuẩn",
+              "loai": "khang-sinh",
+              "dich": "30s",
+              "ngan": "Diệt vi khuẩn Gram âm ngay trong ruột: E. coli, Salmonella.",
+              "cach": "Bám vào ribosome 30S, bộ máy làm protein của vi khuẩn, khiến vi khuẩn làm ra protein hỏng rồi chết.",
+              "manh": [
+                "E. coli, Salmonella, Pasteurella (Gram âm)",
+                "Tụ cầu (Staphylococcus)"
+              ],
+              "yeu": [
+                "Vi khuẩn kỵ khí",
+                "Bệnh do virus"
+              ],
+              "vao": "Uống vào gần như không ngấm qua thành ruột (dưới 10%), nên thuốc nằm lại và làm việc trong ruột. Phần hô hấp, toàn thân phải nhờ hoạt chất đi kèm.",
+              "luu_y": [
+                "Có thể hại thận và tai, nặng hơn khi vật nuôi mất nước: nhắc khách cho uống đủ nước.",
+                "Tồn lại ở thận lâu, phải giữ đúng số ngày ngưng thuốc trên nhãn."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhóm aminoglycosid",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/aminoglycosides-use-in-animals"
+                },
+                {
+                  "ten": "ĐH Minnesota: gentamicin trên lợn",
+                  "url": "https://open.lib.umn.edu/swinedrugs/chapter/aminoglycosides"
+                }
+              ]
+            },
+            {
+              "ten": "Doxycycline hyclate",
+              "luong": "50 mg",
+              "nhom": "Kháng sinh nhóm tetracycline · kìm khuẩn",
+              "loai": "khang-sinh",
+              "dich": "30s",
+              "ngan": "Kìm khuẩn phổ rộng, ngấm sâu vào phổi, có tác dụng với Mycoplasma.",
+              "cach": "Bám vào ribosome 30S, chặn vi khuẩn làm protein nên chúng ngừng sinh sôi, sức đề kháng của con vật dọn nốt. Thuốc phải có mặt đều nên cần uống đủ số ngày.",
+              "manh": [
+                "Mycoplasma: suyễn lợn, CRD gà",
+                "Lawsonia (viêm hồi tràng), Actinobacillus",
+                "Rickettsia, Chlamydia"
+              ],
+              "yeu": [
+                "Nhiều chủng E. coli, Klebsiella, Pseudomonas đã kháng",
+                "Bệnh do virus"
+              ],
+              "vao": "Tan trong mỡ tốt hơn oxytetracycline nên đi khắp các mô và đậm ở phổi. Lên cao nhất sau khoảng 2 đến 4 giờ. Thải chủ yếu qua ruột.",
+              "luu_y": [
+                "Canxi, sắt, magie, nhôm giữ thuốc lại, ngấm kém: cho uống lệch bữa với CANXI KHOÁNG và BỔ ĐẬM ĐẶC.",
+                "Bỏ thuốc giữa chừng thì vi khuẩn sinh sôi lại."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhóm tetracycline",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/tetracyclines-use-in-animals"
+                }
+              ]
+            }
+          ],
+          "ghep": "Một chất ở lại trong ruột lo tiêu chảy, một chất ngấm vào máu lo phổi và toàn thân. Vì vậy hợp với đàn vừa tiêu chảy vừa hen khẹc.",
+          "noi": "Dạ thuốc này có hai chất: một chất ở lại trong ruột diệt E. coli, Salmonella; một chất ngấm lên phổi lo phần hen khẹc. Mình cho uống đủ số ngày và nhớ ngưng đúng ngày trên nhãn trước khi bán ạ.",
+          "nho": "Đã có doxycycline: không dùng chồng với OXYTETRA 50, DOXY TYLO hay FLODOXY.",
+          "cho_duyet": true,
+          "nguon": [
+            "Merck: nhóm aminoglycosid",
+            "Merck: nhóm tetracycline",
+            "ĐH Minnesota: gentamicin trên lợn"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -88,24 +182,12 @@
           "hang": [
             2
           ]
-        },
-        {
-          "kieu": "noi-dung",
-          "tieu_de": "Hoạt chất làm gì",
-          "dong": [
-            "Gentamicin thuộc nhóm aminoglycosid, diệt khuẩn Gram âm đường ruột (E. coli, Salmonella); uống vào hấp thu rất kém qua ruột nên tác dụng chủ yếu tại ruột. Doxycycline thuộc nhóm tetracyclin, kìm khuẩn phổ rộng, hấp thu tốt, vào phổi tốt, có tác dụng với Mycoplasma. Ghép hai chất: một lo đường ruột, một lo hô hấp và toàn thân."
-          ],
-          "cho_duyet": true,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 4,
-          "nguon": [
-            "[Kiến thức chung]"
-          ]
         }
       ],
       "nguon": [
-        "[Kiến thức chung]"
+        "Merck: nhóm aminoglycosid",
+        "Merck: nhóm tetracycline",
+        "ĐH Minnesota: gentamicin trên lợn"
       ],
       "cho_duyet": true
     },

@@ -62,6 +62,74 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "theo nhãn",
+          "chat": [
+            {
+              "ten": "Sulfadimethoxine sodium",
+              "luong": "100 mg",
+              "nhom": "Kháng sinh nhóm sulfamid · kìm khuẩn",
+              "loai": "khang-sinh",
+              "dich": "folat1",
+              "ngan": "Cắt nguồn acid folic của vi khuẩn; có tác dụng với một số cầu trùng.",
+              "cach": "Vi khuẩn phải tự làm acid folic mới sinh sôi được. Sulfamid giả làm nguyên liệu (PABA) nên vi khuẩn làm hỏng acid folic. Vật nuôi lấy acid folic từ thức ăn nên ít bị ảnh hưởng.",
+              "manh": [
+                "Salmonella, Pasteurella, E. coli",
+                "Một số cầu trùng"
+              ],
+              "yeu": [
+                "Mycoplasma, Pseudomonas",
+                "Chỗ có nhiều mủ: thuốc giảm tác dụng"
+              ],
+              "vao": "Ngấm qua ruột, thải qua thận. Thiếu nước thì thuốc dễ đọng thành tinh thể ở thận.",
+              "luu_y": [
+                "Luôn cho uống đủ nước.",
+                "Không kéo dài quá số ngày trên nhãn.",
+                "Có thể làm giảm đẻ: khách nuôi gà đẻ thì chuyển bác sĩ."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: sulfamid và phối hợp",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/sulfonamides-and-sulfonamide-combinations-use-in-animals"
+                }
+              ]
+            },
+            {
+              "ten": "Trimethoprim",
+              "luong": "20 mg",
+              "nhom": "Chất phối hợp với sulfamid",
+              "loai": "khang-sinh",
+              "dich": "folat2",
+              "ngan": "Chặn tiếp bước sau của acid folic, giúp sulfamid từ kìm khuẩn thành diệt khuẩn.",
+              "cach": "Sulfamid chặn bước đầu, trimethoprim chặn bước kế tiếp trên cùng một dây chuyền làm acid folic. Vi khuẩn mất đường vòng nên chết.",
+              "manh": [
+                "Tăng sức cho sulfamid trên cả Gram âm và Gram dương"
+              ],
+              "yeu": [
+                "Dùng một mình thì yếu và nhanh bị kháng"
+              ],
+              "vao": "Đậm ở phổi, gan và thận.",
+              "luu_y": [
+                "Tỷ lệ 1 trimethoprim với 5 sulfamid như trên nhãn là tỷ lệ các chế phẩm thú y hay dùng."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: sulfamid và phối hợp",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/sulfonamides-and-sulfonamide-combinations-use-in-animals"
+                }
+              ]
+            }
+          ],
+          "ghep": "Hai chất chặn hai bước liền nhau của cùng một dây chuyền làm acid folic. Chặn một bước thì vi khuẩn chỉ ngừng lớn, chặn cả hai thì vi khuẩn chết.",
+          "noi": "Dạ thuốc này có hai chất đánh vào hai chỗ liền nhau của vi khuẩn nên mạnh hơn dùng riêng từng chất. Mình nhớ cho uống nhiều nước trong lúc dùng ạ.",
+          "nho": "Khách có gà đẻ: chuyển bác sĩ. Luôn nhắc uống đủ nước.",
+          "cho_duyet": true,
+          "nguon": [
+            "Merck: sulfamid và phối hợp"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -81,24 +149,10 @@
           "hang": [
             1
           ]
-        },
-        {
-          "kieu": "noi-dung",
-          "tieu_de": "Hoạt chất làm gì",
-          "dong": [
-            "sulfadimethoxine (nhóm sulfamid) phối hợp trimethoprim theo tỷ lệ 5:1, chặn hai bước liên tiếp trong quá trình vi khuẩn tạo acid folic nên tác dụng hiệp đồng. Sulfamid còn có tác dụng với cầu trùng và ký sinh trùng đường máu ở gà (tab Bệnh dòng 10 nhắc \"thuốc có thành phần Sulfamono mới trị được\" ký sinh trùng đường máu, đầu đen)."
-          ],
-          "cho_duyet": true,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 4,
-          "nguon": [
-            "[Kiến thức chung]"
-          ]
         }
       ],
       "nguon": [
-        "[Kiến thức chung]"
+        "Merck: sulfamid và phối hợp"
       ],
       "cho_duyet": true
     },

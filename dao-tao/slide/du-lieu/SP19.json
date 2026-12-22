@@ -43,6 +43,79 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi kg",
+          "chat": [
+            {
+              "ten": "Bacillus spp",
+              "luong": "8×10⁷ CFU",
+              "nhom": "Men vi sinh dạng bào tử",
+              "loai": "vi-sinh",
+              "bo_phan": [
+                "Nền chuồng",
+                "Phân"
+              ],
+              "ngan": "Tiết enzyme phân huỷ phân, rác hữu cơ trên nền chuồng.",
+              "cach": "Có vỏ bào tử nên sống được trên nền chuồng. Gặp ẩm thì nảy mầm, tiết enzyme cắt nhỏ chất hữu cơ, nhờ đó bớt mùi.",
+              "luu_y": [
+                "Không rắc cùng lúc phun sát trùng, cách nhau vài ngày.",
+                "Rắc nền, không cho ăn uống."
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC8944810: men vi sinh cho vật nuôi",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8944810/"
+                },
+                {
+                  "ten": "PMC8532664: men vi sinh",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8532664/"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Lactobacillus spp",
+              "luong": "6×10⁷ CFU",
+              "nhom": "Men vi sinh sinh acid lactic",
+              "loai": "vi-sinh",
+              "bo_phan": [
+                "Nền chuồng",
+                "Phân"
+              ],
+              "ngan": "Lên men tạo acid, kìm vi khuẩn gây thối.",
+              "cach": "Làm lớp nền chua hơn, vi khuẩn gây thối và khí amoniac giảm.",
+              "luu_y": [
+                "Sợ nắng gắt, sợ thuốc sát trùng: rắc lúc mát."
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC8944810: men vi sinh cho vật nuôi",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8944810/"
+                },
+                {
+                  "ten": "PMC8532664: men vi sinh",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8532664/"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            }
+          ],
+          "ghep": "Một nhóm cắt nhỏ phân, một nhóm giữ nền chua để bớt thối. Ít amoniac thì đường thở của heo gà đỡ bị cay, đỡ hen.",
+          "noi": "Dạ loại này rắc nền chuồng cho phân nhanh hoai, bớt mùi. Mình đừng rắc cùng ngày phun sát trùng, vì thuốc sát trùng diệt luôn men ạ.",
+          "nho": "Rắc nền chuồng, không cho ăn uống.",
+          "cho_duyet": true,
+          "nguon": [
+            "PMC8532664: men vi sinh",
+            "PMC8944810: men vi sinh cho vật nuôi",
+            "kiến thức chung"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -63,6 +136,12 @@
             1
           ]
         }
+      ],
+      "cho_duyet": true,
+      "nguon": [
+        "PMC8532664: men vi sinh",
+        "PMC8944810: men vi sinh cho vật nuôi",
+        "kiến thức chung"
       ]
     },
     {

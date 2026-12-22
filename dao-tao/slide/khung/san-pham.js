@@ -1,5 +1,6 @@
 import { bang, ghiDoan, node, haiCot } from './ui.js';
 import { chonPhan } from './benh.js';
+import { hienHoatChat } from './hoat-chat.js';
 
 const so = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 });
 const khoang = (min, max) => min === max ? so.format(min) : so.format(min) + '–' + so.format(max);
@@ -37,7 +38,13 @@ function anhSanPham(slide, bai) {
     views.forEach((button, pos) => button.setAttribute('aria-pressed', String(pos === i)));
     const angle = media.anh[i];
     if (model) {
+      model.setAttribute('camera-target', angle.tam ?? 'auto auto auto');
       model.setAttribute('camera-orbit', angle.orbit);
+      return;
+    }
+    // Hông, nắp, đáy chỉ có trên mô hình, không có ảnh studio riêng.
+    if (!angle.tep) {
+      hien3D();
       return;
     }
     image.src = new URL(angle.tep, document.baseURI);
@@ -51,7 +58,7 @@ function anhSanPham(slide, bai) {
     button3d.disabled = false;
     button3d.textContent = 'Xoay 3D';
     button3d.onclick = hien3D;
-    chonGoc(viTri);
+    chonGoc(media.anh[viTri].tep ? viTri : 0);
   }
 
   async function hien3D() {
@@ -63,10 +70,11 @@ function anhSanPham(slide, bai) {
       await import('./thu-vien/model-viewer.min.js');
       if (!stage.isConnected) return;
       const angle = media.anh[viTri];
+      const poster = (angle.tep ? angle : media.anh[0]).tep;
       model = node('model-viewer', {
         alt: 'Mô hình ' + bai.ten + ' có thể xoay', 'camera-controls': '',
         'touch-action': 'pan-y', 'environment-image': 'neutral', 'tone-mapping': 'neutral',
-        'camera-orbit': angle.orbit, poster: angle.tep, loading: 'eager', 'interaction-prompt': 'none',
+        'camera-target': angle.tam ?? 'auto auto auto', 'camera-orbit': angle.orbit, 'min-camera-orbit': 'auto 0deg auto', 'max-camera-orbit': 'auto 180deg auto', poster, loading: 'eager', 'interaction-prompt': 'none',
         onload: () => { status.textContent = ''; },
         onerror: () => hienAnh('Không tải được mô hình. Có thể xem ảnh studio.'),
       });
@@ -82,7 +90,8 @@ function anhSanPham(slide, bai) {
   }
 
   hienAnh();
-  return haiCot(node('div', { class: 'product-media' }, stage, thumb, button3d, status), slide.dong.map(ghiDoan));
+  return haiCot(node('div', { class: 'product-media' }, stage, thumb, button3d, status,
+    media.ghi_chu && node('p', { class: 'media-note' }, media.ghi_chu)), slide.dong.map(ghiDoan));
 }
 
 function nhapLieu(slide, bai) {
@@ -153,6 +162,7 @@ export const slideSanPham = {
   'xem-san-pham': anhSanPham,
   'bang-lieu': slide => chonPhan(slide.phan, 'Nguồn liều', item => item.cot
     ? bang(item.cot, item.dong) : node('p', {}, item.dong[0])),
+  'hoat-chat': hienHoatChat,
   'tinh-lieu': nhapLieu,
   'tinh-lieu-nhan': nhapTheoNhan,
 };

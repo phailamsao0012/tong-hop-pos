@@ -64,6 +64,341 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi kg",
+          "chat": [
+            {
+              "ten": "Canxi",
+              "luong": "500–2.000 mg",
+              "nhom": "Khoáng đa lượng",
+              "loai": "khoang",
+              "bo_phan": [
+                "Xương",
+                "Vỏ trứng",
+                "Cơ"
+              ],
+              "ngan": "Dựng xương, làm vỏ trứng, giúp cơ co được.",
+              "cach": "Khi đẻ và cho con bú, nái rút canxi từ xương ra dùng; gà đẻ rút mỗi ngày để làm vỏ trứng. Cần D3 và phốt pho đi cùng mới dùng được.",
+              "thieu": [
+                "Còi xương, yếu chân",
+                "Nái bại liệt sau đẻ",
+                "Trứng mỏng vỏ, trứng non"
+              ],
+              "luu_y": [
+                "Giữ kháng sinh nhóm tetracycline lại: cho uống lệch bữa với OXYTETRA, DOXY TYLO, FLODOXY, GENTADOX.",
+                "Thừa cũng hại: gà hậu bị dưới 16 tuần ăn quá nhiều canxi dễ hỏng thận."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu khoáng ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/mineral-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Phốt pho",
+              "luong": "180–300 mg",
+              "nhom": "Khoáng đa lượng",
+              "loai": "khoang",
+              "bo_phan": [
+                "Xương",
+                "Năng lượng"
+              ],
+              "ngan": "Đi cùng canxi dựng xương, giữ năng lượng trong tế bào.",
+              "cach": "Canxi và phốt pho phải cân nhau; thừa bên này thì cơ thể không dùng hết bên kia.",
+              "thieu": [
+                "Còi xương, bỏ ăn",
+                "Xương giòn"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu khoáng ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/mineral-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin D3",
+              "luong": "14.000 UI",
+              "nhom": "Vitamin tan trong dầu",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Xương",
+                "Vỏ trứng"
+              ],
+              "ngan": "Đưa canxi, phốt pho từ ruột vào xương và vỏ trứng.",
+              "cach": "Không có D3 thì cho ăn nhiều canxi cũng không ngấm được bao nhiêu.",
+              "thieu": [
+                "Còi xương, chân yếu, đi khập khiễng",
+                "Trứng vỏ mềm, vỏ mỏng"
+              ],
+              "luu_y": [
+                "Thừa lâu ngày gây ngộ độc: giữ đúng liều nhãn."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin A",
+              "luong": "14.000 UI",
+              "nhom": "Vitamin tan trong dầu",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Mắt",
+                "Niêm mạc",
+                "Sinh sản"
+              ],
+              "ngan": "Giữ mắt, niêm mạc và đường sinh sản khoẻ.",
+              "cach": "Giữ lớp niêm mạc mắt, mũi, ruột, tử cung lành lặn. Niêm mạc lành thì mầm bệnh khó vào.",
+              "thieu": [
+                "Gà giảm đẻ, chảy nước mắt",
+                "Nái đẻ con mù, con yếu"
+              ],
+              "luu_y": [
+                "Tích lại trong gan: không dùng chồng nhiều sản phẩm có vitamin A, D quá liều nhãn."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin E",
+              "luong": "2.000 mg",
+              "nhom": "Vitamin tan trong dầu",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Cơ",
+                "Miễn dịch"
+              ],
+              "ngan": "Chống oxy hoá, bảo vệ tế bào, cơ và tim.",
+              "cach": "Đứng ở màng tế bào, chặn các gốc oxy hoá sinh ra khi con vật lớn nhanh, bị bệnh hoặc stress. Làm việc cùng selen.",
+              "thieu": [
+                "Gà con đi xiêu vẹo, ngã, đầu ngoẹo",
+                "Lợn lớn nhanh chết đột ngột do hỏng cơ tim"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin B1",
+              "luong": "50 mg",
+              "nhom": "Vitamin nhóm B",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Thần kinh",
+                "Năng lượng"
+              ],
+              "ngan": "Biến tinh bột thành năng lượng cho thần kinh và cơ, giúp thèm ăn.",
+              "cach": "Là chìa khoá để đốt đường thành năng lượng. Não và thần kinh dùng nhiều đường nhất nên thiếu B1 là lộ ra trước.",
+              "thieu": [
+                "Bỏ ăn, yếu cơ",
+                "Gà ngửa cổ lên trời"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin C",
+              "luong": "10 mg",
+              "nhom": "Vitamin tan trong nước",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Chống stress",
+                "Miễn dịch"
+              ],
+              "ngan": "Đỡ stress nóng, chống oxy hoá.",
+              "cach": "Lợn, gà bình thường tự làm được vitamin C. Khi nắng nóng, vận chuyển, ốm thì nhu cầu tăng vượt phần tự làm nên cần bổ sung.",
+              "thieu": [
+                "Chịu nóng kém, dễ stress"
+              ],
+              "luu_y": [
+                "Không phải càng nhiều càng tốt: ở gà, quá 1 g mỗi kg thức ăn có thể gây hại."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "PMC9047122: vitamin C và stress nhiệt",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9047122/"
+                }
+              ]
+            },
+            {
+              "ten": "Kẽm",
+              "luong": "kẽm gluconate",
+              "nhom": "Khoáng vi lượng",
+              "loai": "khoang",
+              "bo_phan": [
+                "Da, lông",
+                "Móng",
+                "Miễn dịch"
+              ],
+              "ngan": "Giữ da, lông, móng và giúp liền vết thương.",
+              "cach": "Cần cho tế bào da và tế bào miễn dịch phân chia.",
+              "thieu": [
+                "Lợn da dày, đóng vảy",
+                "Gà lông xơ, chân vảy"
+              ],
+              "luu_y": [
+                "Ăn thừa canxi làm con vật dễ thiếu kẽm."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu khoáng ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/mineral-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Magie",
+              "luong": "MgSO₄",
+              "nhom": "Khoáng đa lượng",
+              "loai": "khoang",
+              "bo_phan": [
+                "Thần kinh",
+                "Cơ"
+              ],
+              "ngan": "Giữ thần kinh và cơ hoạt động đều.",
+              "cach": "Cùng canxi điều khiển cơ co và nghỉ.",
+              "thieu": [
+                "Run, co giật"
+              ],
+              "luu_y": [
+                "Cũng giữ kháng sinh tetracycline lại như canxi."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu khoáng ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/mineral-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: nhóm tetracycline",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/tetracyclines-use-in-animals"
+                }
+              ]
+            },
+            {
+              "ten": "Đồng",
+              "luong": "CuSO₄",
+              "nhom": "Khoáng vi lượng",
+              "loai": "khoang",
+              "bo_phan": [
+                "Máu",
+                "Khớp",
+                "Mạch máu"
+              ],
+              "ngan": "Giúp cơ thể dùng được sắt, dựng sụn và mạch máu.",
+              "cach": "Thiếu đồng thì có sắt cũng không đưa vào hồng cầu được.",
+              "thieu": [
+                "Thiếu máu",
+                "Chân yếu, cong"
+              ],
+              "luu_y": [
+                "Quá liều gây ngộ độc."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu khoáng ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/mineral-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Sắt",
+              "luong": "FeSO₄",
+              "nhom": "Khoáng vi lượng",
+              "loai": "khoang",
+              "bo_phan": [
+                "Máu"
+              ],
+              "ngan": "Nguyên liệu làm hồng cầu.",
+              "cach": "Hồng cầu chở oxy nhờ sắt. Lợn con lớn nhanh mà sữa mẹ ít sắt nên thiếu sớm; con bị Mycos vỡ hồng cầu cũng cần làm máu mới.",
+              "thieu": [
+                "Da trắng bệch, thở thót",
+                "Còi, chậm lớn"
+              ],
+              "luu_y": [
+                "Sắt làm tetracycline ngấm kém: cho uống bữa khác với kháng sinh.",
+                "Quá liều gây ngộ độc."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                },
+                {
+                  "ten": "Merck: nhóm tetracycline",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/tetracyclines-use-in-animals"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            }
+          ],
+          "ghep": "Canxi, phốt pho là gạch, D3 là người chở gạch vào xương và vỏ trứng. Kẽm, đồng, magie, sắt lo sụn, da, cơ và máu. Thiếu D3 thì cho nhiều canxi cũng không vào.",
+          "noi": "Dạ nái sắp đẻ, gà đang đẻ rút canxi từ xương ra liên tục. CANXI KHOÁNG có cả D3 để canxi vào được xương và vỏ trứng ạ.",
+          "nho": "Lệch bữa với kháng sinh nhóm tetracycline. Con đã liệt nằm một chỗ thì chuyển bác sĩ.",
+          "cho_duyet": true,
+          "nguon": [
+            "Merck: bệnh dinh dưỡng ở lợn",
+            "Merck: nhóm tetracycline",
+            "Merck: thiếu khoáng ở gia cầm",
+            "Merck: thiếu vitamin ở gia cầm",
+            "PMC9047122: vitamin C và stress nhiệt",
+            "kiến thức chung"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -84,6 +419,15 @@
             1
           ]
         }
+      ],
+      "cho_duyet": true,
+      "nguon": [
+        "Merck: bệnh dinh dưỡng ở lợn",
+        "Merck: nhóm tetracycline",
+        "Merck: thiếu khoáng ở gia cầm",
+        "Merck: thiếu vitamin ở gia cầm",
+        "PMC9047122: vitamin C và stress nhiệt",
+        "kiến thức chung"
       ]
     },
     {

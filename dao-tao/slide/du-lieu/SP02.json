@@ -62,6 +62,83 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi gam",
+          "chat": [
+            {
+              "ten": "Gentamicin sulphate",
+              "luong": "100 mg",
+              "nhom": "Kháng sinh nhóm aminoglycosid · diệt khuẩn",
+              "loai": "khang-sinh",
+              "dich": "30s",
+              "ngan": "Diệt vi khuẩn Gram âm ngay trong ruột: E. coli, Salmonella.",
+              "cach": "Bám vào ribosome 30S, bộ máy làm protein của vi khuẩn, khiến vi khuẩn làm ra protein hỏng rồi chết.",
+              "manh": [
+                "E. coli, Salmonella, Pasteurella (Gram âm)",
+                "Tụ cầu (Staphylococcus)"
+              ],
+              "yeu": [
+                "Vi khuẩn kỵ khí",
+                "Bệnh do virus"
+              ],
+              "vao": "Uống vào gần như không ngấm qua thành ruột (dưới 10%), nên thuốc nằm lại và làm việc trong ruột. Phần hô hấp, toàn thân phải nhờ hoạt chất đi kèm.",
+              "luu_y": [
+                "Có thể hại thận và tai, nặng hơn khi vật nuôi mất nước: nhắc khách cho uống đủ nước.",
+                "Tồn lại ở thận lâu, phải giữ đúng số ngày ngưng thuốc trên nhãn."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhóm aminoglycosid",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/aminoglycosides-use-in-animals"
+                },
+                {
+                  "ten": "ĐH Minnesota: gentamicin trên lợn",
+                  "url": "https://open.lib.umn.edu/swinedrugs/chapter/aminoglycosides"
+                }
+              ]
+            },
+            {
+              "ten": "Doxycycline hyclate",
+              "luong": "50 mg",
+              "nhom": "Kháng sinh nhóm tetracycline · kìm khuẩn",
+              "loai": "khang-sinh",
+              "dich": "30s",
+              "ngan": "Kìm khuẩn phổ rộng, ngấm sâu vào phổi, có tác dụng với Mycoplasma.",
+              "cach": "Bám vào ribosome 30S, chặn vi khuẩn làm protein nên chúng ngừng sinh sôi, sức đề kháng của con vật dọn nốt. Thuốc phải có mặt đều nên cần uống đủ số ngày.",
+              "manh": [
+                "Mycoplasma: suyễn lợn, CRD gà",
+                "Lawsonia (viêm hồi tràng), Actinobacillus",
+                "Rickettsia, Chlamydia"
+              ],
+              "yeu": [
+                "Nhiều chủng E. coli, Klebsiella, Pseudomonas đã kháng",
+                "Bệnh do virus"
+              ],
+              "vao": "Tan trong mỡ tốt hơn oxytetracycline nên đi khắp các mô và đậm ở phổi. Lên cao nhất sau khoảng 2 đến 4 giờ. Thải chủ yếu qua ruột.",
+              "luu_y": [
+                "Canxi, sắt, magie, nhôm giữ thuốc lại, ngấm kém: cho uống lệch bữa với CANXI KHOÁNG và BỔ ĐẬM ĐẶC.",
+                "Bỏ thuốc giữa chừng thì vi khuẩn sinh sôi lại."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhóm tetracycline",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/tetracyclines-use-in-animals"
+                }
+              ]
+            }
+          ],
+          "ghep": "Vẫn cặp ruột và phổi như GENTADOX nhưng gentamicin gấp 5 lần, nên nghiêng hẳn về đường tiêu hoá do vi khuẩn Gram âm.",
+          "noi": "Dạ bản MAX có lượng gentamicin gấp 5 lần bản thường, mạnh hơn về đường ruột. Liều hai loại khác nhau nên mình tính theo đúng nhãn bản MAX ạ.",
+          "nho": "Không lấy liều của GENTADOX áp sang bản MAX. Không dùng cho gà đẻ trứng bán.",
+          "cho_duyet": true,
+          "nguon": [
+            "Merck: nhóm aminoglycosid",
+            "Merck: nhóm tetracycline",
+            "ĐH Minnesota: gentamicin trên lợn"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -93,6 +170,12 @@
           "anh_trieu_chung": false,
           "goc": 5
         }
+      ],
+      "cho_duyet": true,
+      "nguon": [
+        "Merck: nhóm aminoglycosid",
+        "Merck: nhóm tetracycline",
+        "ĐH Minnesota: gentamicin trên lợn"
       ]
     },
     {

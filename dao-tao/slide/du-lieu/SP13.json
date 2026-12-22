@@ -44,6 +44,178 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi kg",
+          "chat": [
+            {
+              "ten": "Beta-glucan",
+              "luong": "10.000 mg",
+              "nhom": "Chất kích thích miễn dịch",
+              "loai": "khac",
+              "bo_phan": [
+                "Miễn dịch"
+              ],
+              "ngan": "Đánh thức miễn dịch tự nhiên.",
+              "cach": "Tế bào miễn dịch (đại thực bào) nhận ra beta-glucan như nhận ra nấm nên chuyển sang trạng thái sẵn sàng, bắt mầm bệnh nhanh hơn.",
+              "luu_y": [
+                "Kết quả thay đổi theo trại: nói \"hỗ trợ đề kháng\", không nói phòng được dịch.",
+                "Không thay vắc xin."
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC6218609: beta-glucan",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6218609/"
+                }
+              ]
+            },
+            {
+              "ten": "Methionine",
+              "luong": "2.000 mg",
+              "nhom": "Acid amin thiết yếu",
+              "loai": "acid-amin",
+              "bo_phan": [
+                "Gan",
+                "Lông, da"
+              ],
+              "ngan": "Giúp gan chuyển hoá mỡ và giải độc, dựng lông và thịt.",
+              "cach": "Cho nhóm methyl để gan đẩy mỡ đi, và là nguyên liệu làm cysteine, glutathione: chất chống oxy hoá chính của gan.",
+              "thieu": [
+                "Gan dễ nhiễm mỡ",
+                "Gà chậm mọc lông, chậm lớn"
+              ],
+              "luu_y": [
+                "Hỗ trợ gan làm việc, không phải thuốc chữa bệnh gan."
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC9559486: methionine, choline, betaine",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9559486/"
+                },
+                {
+                  "ten": "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+                  "url": "https://medicines.health.europa.eu/veterinary/en/600000032123"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin B1",
+              "luong": "2.000 mg",
+              "nhom": "Vitamin nhóm B",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Thần kinh",
+                "Năng lượng"
+              ],
+              "ngan": "Biến tinh bột thành năng lượng cho thần kinh và cơ, giúp thèm ăn.",
+              "cach": "Là chìa khoá để đốt đường thành năng lượng. Não và thần kinh dùng nhiều đường nhất nên thiếu B1 là lộ ra trước.",
+              "thieu": [
+                "Bỏ ăn, yếu cơ",
+                "Gà ngửa cổ lên trời"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin B6",
+              "luong": "2.000 mg",
+              "nhom": "Vitamin nhóm B",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Chuyển hoá đạm",
+                "Thần kinh"
+              ],
+              "ngan": "Giúp cơ thể dùng được chất đạm.",
+              "cach": "Tham gia chuyển đổi acid amin, nên ăn càng nhiều đạm càng cần B6.",
+              "thieu": [
+                "Chậm lớn, viêm da",
+                "Co giật"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin B9 (axit folic)",
+              "luong": "500 mg",
+              "nhom": "Vitamin nhóm B",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Máu",
+                "Phôi thai"
+              ],
+              "ngan": "Tạo máu và nuôi phôi thai.",
+              "cach": "Cần cho tế bào phân chia nhanh: tuỷ xương làm hồng cầu và phôi thai trong bụng nái.",
+              "thieu": [
+                "Thiếu máu, chậm lớn",
+                "Nái đậu thai kém, ít con"
+              ],
+              "luu_y": [
+                "Lợn nái là nhóm được khuyên bổ sung."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: nhu cầu dinh dưỡng của lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-requirements-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Bacillus spp",
+              "luong": "10⁸ CFU",
+              "nhom": "Men vi sinh dạng bào tử",
+              "loai": "vi-sinh",
+              "bo_phan": [
+                "Ruột"
+              ],
+              "ngan": "Lợi khuẩn có vỏ bào tử, tiết enzyme giúp tiêu hoá, lấn chỗ vi khuẩn xấu.",
+              "cach": "Nằm trong vỏ bào tử nên chịu được dạ dày và bảo quản tốt. Vào ruột nảy mầm, tiết enzyme cắt nhỏ thức ăn rồi đi ra theo phân, nên phải cho ăn đều.",
+              "luu_y": [
+                "Kháng sinh diệt một phần men: cho cách bữa.",
+                "Hiệu quả tuỳ chủng và tuỳ trại."
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC8944810: men vi sinh cho vật nuôi",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8944810/"
+                },
+                {
+                  "ten": "PMC8532664: men vi sinh",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8532664/"
+                }
+              ]
+            }
+          ],
+          "ghep": "Beta-glucan đánh thức miễn dịch, methionine và vitamin nhóm B cho tế bào miễn dịch vật liệu và năng lượng, Bacillus giữ đường ruột, nơi có rất nhiều tế bào miễn dịch.",
+          "noi": "Dạ GLUCAN giúp đàn sẵn sàng hơn quanh lúc tiêm vắc xin, giao mùa, chuyển chuồng. Mình vẫn tiêm vắc xin và sát trùng như bình thường ạ.",
+          "nho": "Hỗ trợ đề kháng, không thay vắc xin, không hứa phòng được dịch.",
+          "cho_duyet": true,
+          "nguon": [
+            "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+            "Merck: nhu cầu dinh dưỡng của lợn",
+            "Merck: thiếu vitamin ở gia cầm",
+            "PMC6218609: beta-glucan",
+            "PMC8532664: men vi sinh",
+            "PMC8944810: men vi sinh cho vật nuôi",
+            "PMC9559486: methionine, choline, betaine",
+            "kiến thức chung"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -63,24 +235,17 @@
           "hang": [
             1
           ]
-        },
-        {
-          "kieu": "noi-dung",
-          "tieu_de": "Hoạt chất làm gì",
-          "dong": [
-            "Beta-glucan 1,3-1,6 từ thành tế bào nấm men kích hoạt đại thực bào, giúp miễn dịch bẩm sinh sẵn sàng hơn và đáp ứng vắc xin tốt hơn. Mannan oligosaccharide (MOS) bám vi khuẩn có hại trong ruột."
-          ],
-          "cho_duyet": true,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 4,
-          "nguon": [
-            "[Kiến thức chung]"
-          ]
         }
       ],
       "nguon": [
-        "[Kiến thức chung]"
+        "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+        "Merck: nhu cầu dinh dưỡng của lợn",
+        "Merck: thiếu vitamin ở gia cầm",
+        "PMC6218609: beta-glucan",
+        "PMC8532664: men vi sinh",
+        "PMC8944810: men vi sinh cho vật nuôi",
+        "PMC9559486: methionine, choline, betaine",
+        "kiến thức chung"
       ],
       "cho_duyet": true
     },

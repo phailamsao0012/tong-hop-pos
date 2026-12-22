@@ -13,3 +13,8 @@
 ## 3. Danh sách cần chụp bổ sung / chụp lại
 1. **Mặt thiếu**: Cần chụp mới thẳng góc **Mặt sau** túi thật `DETOX POWER 1Kg` (bảng chỉ tiêu chất lượng, nguyên liệu, hướng dẫn sử dụng, số TCCS/MSTN).
 2. **Ảnh có thước đo (`mm`)**: Cần chụp 1 ảnh đặt thước đo cạnh túi để xác nhận kích thước thật thay cho số ước lượng.
+
+## Cập nhật 22/12: dựng lại các mặt chưa có ảnh chụp
+- `sau.png` dựng lại.
+- Chữ lấy nguyên từ thẻ nhãn trong sheet công ty, dàn bằng phông chữ (`3d/scripts/mat-con-lai/`), không dùng AI vẽ.
+- Phần này thay cho ghi chú "để mặt trơn" ở trên. Có ảnh chụp thật thì thay file cùng tên.

@@ -368,3 +368,24 @@ Từ bản đang chạy `b359d552`. Không có migration, không đổi biến m
 Ảnh chụp: [trang chủ](anh-ban-giao/sua-2212/1-trang-chu.jpg) · [Ngày 1](anh-ban-giao/sua-2212/2-ngay-1.jpg) · [bài sưng phù đầu](anh-ban-giao/sua-2212/3-bai-sung-phu-dau.jpg) · [bài ngoài da](anh-ban-giao/sua-2212/4-bai-ngoai-da.jpg) · [Ngày 5](anh-ban-giao/sua-2212/5-ngay-5.jpg)
 
 XONG SUA 2212
+
+## Sửa 22/12, lần 2
+
+Từ bản đang chạy `bb5752db`. Không có migration, không đổi biến môi trường, không thêm khoá.
+
+- **Bỏ GOOD KILL (SP20)** vì không còn bán. Còn 19 sản phẩm, 55 bài.
+- **3D đủ mặt.** 9 sản phẩm từng có mặt trắng nay có đủ: hộp 6 mặt, gói và túi 2 mặt, chai có nhãn vòng quanh. Mặt chưa có ảnh chụp thì dựng lại theo thẻ nhãn trong sheet và ghi rõ "chờ ảnh chụp" ngay dưới mô hình. Có nút xem từng mặt.
+- **Từng hoạt chất.** Slide "Thành phần" của 19 sản phẩm có thẻ mới: 45 hoạt chất, mỗi chất ghi nó là gì, tác dụng ra sao, mạnh với gì, lưu ý gì, kèm nguồn. Nội dung nằm ở `slide/kiem/hoat_chat_noi_dung.py`, sửa xong chạy `python3 slide/kiem/hoat-chat.py`.
+- Việc cần sếp và bác sĩ thú y xem: [DUYET-HOAT-CHAT.md](slide/DUYET-HOAT-CHAT.md).
+
+### Đã kiểm
+
+| Phép kiểm | Kết quả |
+| --- | --- |
+| `hoat-chat.py --kiem` | 19 sản phẩm, 45 hoạt chất, hàm lượng khớp thẻ nhãn |
+| Bấm hết 111 thẻ hoạt chất trên trình duyệt 1.440 px | 0 lỗi, không tràn chữ |
+| Xoay 6 góc 9 mô hình 3D | Không còn mặt trắng |
+| `cau-hoi-lan-4.py` | 330 câu đạt |
+| `tsc --noEmit`, `vitest run` | 0 lỗi, 29/29 |
+
+XONG SUA 2212 LAN 2

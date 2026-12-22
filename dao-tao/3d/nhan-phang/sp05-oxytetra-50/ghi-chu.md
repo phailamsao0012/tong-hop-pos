@@ -32,3 +32,10 @@
 2. **Hộp 500g — Mặt hông phải (`phai.png`), Mặt sau (`sau.png`), Mặt đáy (`duoi.png`)**: Cần chụp mới thẳng góc trên nền trắng.
 3. **Gói 100g — Mặt sau (`goi-sau.png`)**: Cần chụp mới thẳng góc mặt sau gói thật đặt trên mặt bàn phẳng (không cầm tay che mép hàn).
 4. **Ảnh có thước đo (mm)**: Cần ảnh đặt thước đo cạnh cả Hộp 500g và Gói 100g.
+
+## Cập nhật 22/12: dựng lại các mặt chưa có ảnh chụp
+- Hộp: `phai.png`, `duoi.png` dựng lại; `sau.png` dùng lại mặt trước.
+- `trai.png` dựng lại cho đọc được. Ảnh chụp thật (mờ chữ nhỏ) giữ ở `trai-chup.png`. Liều dùng lấy theo sheet, cần đối chiếu với hộp thật.
+- Gói: `goi-sau.png` dựng lại.
+- Chữ lấy nguyên từ thẻ nhãn trong sheet công ty, dàn bằng phông chữ (`3d/scripts/mat-con-lai/`), không dùng AI vẽ.
+- Phần này thay cho ghi chú "để mặt trơn" ở trên. Có ảnh chụp thật thì thay file cùng tên.

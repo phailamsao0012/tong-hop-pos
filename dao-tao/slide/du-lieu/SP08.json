@@ -23,7 +23,8 @@
         "tep": "../3d/anh-studio/sp08-detox-power-nghieng.png",
         "orbit": "-35deg 70deg auto"
       }
-    ]
+    ],
+    "ghi_chu": "Mặt trước là ảnh chụp thật. Mặt sau dựng lại theo nhãn trong sheet, chờ ảnh chụp."
   },
   "slide": [
     {
@@ -64,6 +65,141 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "theo nhãn",
+          "chat": [
+            {
+              "ten": "Methionine",
+              "luong": "5.000 mg",
+              "nhom": "Acid amin thiết yếu",
+              "loai": "acid-amin",
+              "bo_phan": [
+                "Gan",
+                "Lông, da"
+              ],
+              "ngan": "Giúp gan chuyển hoá mỡ và giải độc, dựng lông và thịt.",
+              "cach": "Cho nhóm methyl để gan đẩy mỡ đi, và là nguyên liệu làm cysteine, glutathione: chất chống oxy hoá chính của gan.",
+              "thieu": [
+                "Gan dễ nhiễm mỡ",
+                "Gà chậm mọc lông, chậm lớn"
+              ],
+              "luu_y": [
+                "Hỗ trợ gan làm việc, không phải thuốc chữa bệnh gan."
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC9559486: methionine, choline, betaine",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9559486/"
+                },
+                {
+                  "ten": "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+                  "url": "https://medicines.health.europa.eu/veterinary/en/600000032123"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Choline",
+              "luong": "550–2.500 mg",
+              "nhom": "Chất gần nhóm vitamin B",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Gan",
+                "Khớp"
+              ],
+              "ngan": "Đưa mỡ ra khỏi gan.",
+              "cach": "Gan cần choline để đóng gói mỡ rồi chuyển đi nơi khác. Cùng methionine tạo thành cặp bảo vệ gan.",
+              "thieu": [
+                "Gan nhiễm mỡ",
+                "Gà con trẹo khớp",
+                "Nái ít con, lợn con choãi chân"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                },
+                {
+                  "ten": "PMC9559486: methionine, choline, betaine",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9559486/"
+                }
+              ]
+            },
+            {
+              "ten": "Sorbitol",
+              "luong": "35.000 mg",
+              "nhom": "Đường rượu",
+              "loai": "khac",
+              "bo_phan": [
+                "Gan, mật",
+                "Ruột"
+              ],
+              "ngan": "Kích thích tiết mật, nhuận nhẹ, giúp đẩy chất độc ra theo mật và phân.",
+              "cach": "Vào ruột kéo nước theo nên phân mềm, đồng thời kích mật chảy. Mật chảy đều thì gan thải được chất cặn.",
+              "luu_y": [
+                "Uống quá nhiều có thể đi phân lỏng.",
+                "Ở châu Âu có thuốc uống đã đăng ký cho lợn, bò, cừu, dê ghép sorbitol với methionine và choline."
+              ],
+              "nguon": [
+                {
+                  "ten": "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+                  "url": "https://medicines.health.europa.eu/veterinary/en/600000032123"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin C",
+              "luong": "85–350 mg",
+              "nhom": "Vitamin tan trong nước",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Chống stress",
+                "Miễn dịch"
+              ],
+              "ngan": "Đỡ stress nóng, chống oxy hoá.",
+              "cach": "Lợn, gà bình thường tự làm được vitamin C. Khi nắng nóng, vận chuyển, ốm thì nhu cầu tăng vượt phần tự làm nên cần bổ sung.",
+              "thieu": [
+                "Chịu nóng kém, dễ stress"
+              ],
+              "luu_y": [
+                "Không phải càng nhiều càng tốt: ở gà, quá 1 g mỗi kg thức ăn có thể gây hại."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "PMC9047122: vitamin C và stress nhiệt",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9047122/"
+                }
+              ]
+            }
+          ],
+          "ghep": "Methionine và choline cùng đưa mỡ ra khỏi gan, sorbitol kéo mật chảy, vitamin C đỡ stress và chống oxy hoá. So với BOGARU thì có thêm choline và vitamin C, dạng bột nên trộn cám được.",
+          "noi": "Dạ DETOX là dạng bột, trộn cám hay pha nước đều được, hợp khi cám để lâu dễ mốc hoặc sau đợt dùng kháng sinh ạ.",
+          "nho": "Cám đã mốc thì phải bỏ cám. Thuốc bổ gan không làm cám mốc thành cám tốt.",
+          "cho_duyet": true,
+          "nguon": [
+            "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+            "Merck: bệnh dinh dưỡng ở lợn",
+            "Merck: thiếu vitamin ở gia cầm",
+            "PMC9047122: vitamin C và stress nhiệt",
+            "PMC9559486: methionine, choline, betaine",
+            "kiến thức chung"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -95,6 +231,15 @@
           "anh_trieu_chung": false,
           "goc": 4
         }
+      ],
+      "cho_duyet": true,
+      "nguon": [
+        "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+        "Merck: bệnh dinh dưỡng ở lợn",
+        "Merck: thiếu vitamin ở gia cầm",
+        "PMC9047122: vitamin C và stress nhiệt",
+        "PMC9559486: methionine, choline, betaine",
+        "kiến thức chung"
       ]
     },
     {

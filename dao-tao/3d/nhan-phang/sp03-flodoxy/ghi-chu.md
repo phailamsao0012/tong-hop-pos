@@ -29,3 +29,9 @@
 2. **Hộp 500g — Chụp lại thẳng góc**: Cần chụp thẳng góc **Mặt trước** và **Mặt hông trái** (thay cho góc xiên 3/4 hiện tại) để chữ nhỏ nét đều 100%.
 3. **Gói 100g — Mặt thiếu**: Cần chụp mới thẳng góc **Mặt sau gói `100g`**.
 4. **Ảnh có thước đo (`mm`)**: Cần chụp ảnh đặt thước đo cạnh Hộp 500g và Gói 100g.
+
+## Cập nhật 22/12: dựng lại các mặt chưa có ảnh chụp
+- Hộp: `phai.png`, `tren.png`, `duoi.png` dựng lại; `sau.png` dùng lại mặt trước.
+- Gói: `goi-sau.png` dựng lại.
+- Chữ lấy nguyên từ thẻ nhãn trong sheet công ty, dàn bằng phông chữ (`3d/scripts/mat-con-lai/`), không dùng AI vẽ.
+- Phần này thay cho ghi chú "để mặt trơn" ở trên. Có ảnh chụp thật thì thay file cùng tên.

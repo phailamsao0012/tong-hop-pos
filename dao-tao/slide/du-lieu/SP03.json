@@ -22,8 +22,29 @@
         "ten": "Góc nghiêng",
         "tep": "../3d/anh-studio/sp03-flodoxy-nghieng.png",
         "orbit": "-35deg 70deg auto"
+      },
+      {
+        "ten": "Hông trái",
+        "orbit": "-90deg 84deg 0.46m",
+        "tam": "-0.07m 0.083m 0m"
+      },
+      {
+        "ten": "Hông phải",
+        "orbit": "90deg 84deg 0.46m",
+        "tam": "-0.07m 0.083m 0m"
+      },
+      {
+        "ten": "Nắp",
+        "orbit": "0deg 0deg 0.46m",
+        "tam": "-0.07m 0.083m 0m"
+      },
+      {
+        "ten": "Đáy",
+        "orbit": "0deg 180deg 0.46m",
+        "tam": "-0.07m 0.083m 0m"
       }
-    ]
+    ],
+    "ghi_chu": "Mặt trước, hông trái và mặt trước gói là ảnh chụp thật. Các mặt còn lại dựng lại theo nhãn trong sheet, chờ ảnh chụp."
   },
   "tinh_lieu_nhan": {
     "nhan": "Gà, vịt, cút: 1 g/8–10 kg thể trọng hoặc 1 g/1,5–2 lít nước (1 g/0,75–1 kg thức ăn). Heo, bê, nghé, cừu, dê: 1 g/10–15 kg thể trọng hoặc 1 g/1–1,5 lít nước (1 g/1 kg thức ăn). Một đợt 3–5 ngày",
@@ -83,6 +104,82 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi gam",
+          "chat": [
+            {
+              "ten": "Doxycycline",
+              "luong": "100 mg",
+              "nhom": "Kháng sinh nhóm tetracycline · kìm khuẩn",
+              "loai": "khang-sinh",
+              "dich": "30s",
+              "ngan": "Kìm khuẩn phổ rộng, ngấm sâu vào phổi, có tác dụng với Mycoplasma.",
+              "cach": "Bám vào ribosome 30S, chặn vi khuẩn làm protein nên chúng ngừng sinh sôi, sức đề kháng của con vật dọn nốt. Thuốc phải có mặt đều nên cần uống đủ số ngày.",
+              "manh": [
+                "Mycoplasma: suyễn lợn, CRD gà",
+                "Lawsonia (viêm hồi tràng), Actinobacillus",
+                "Rickettsia, Chlamydia"
+              ],
+              "yeu": [
+                "Nhiều chủng E. coli, Klebsiella, Pseudomonas đã kháng",
+                "Bệnh do virus"
+              ],
+              "vao": "Tan trong mỡ tốt hơn oxytetracycline nên đi khắp các mô và đậm ở phổi. Lên cao nhất sau khoảng 2 đến 4 giờ. Thải chủ yếu qua ruột.",
+              "luu_y": [
+                "Canxi, sắt, magie, nhôm giữ thuốc lại, ngấm kém: cho uống lệch bữa với CANXI KHOÁNG và BỔ ĐẬM ĐẶC.",
+                "Bỏ thuốc giữa chừng thì vi khuẩn sinh sôi lại."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhóm tetracycline",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/tetracyclines-use-in-animals"
+                }
+              ]
+            },
+            {
+              "ten": "Florfenicol",
+              "luong": "50 mg",
+              "nhom": "Kháng sinh nhóm phenicol · thường kìm khuẩn",
+              "loai": "khang-sinh",
+              "dich": "50s",
+              "ngan": "Phổ rộng, vào phổi tốt, mạnh với vi khuẩn hô hấp và Salmonella.",
+              "cach": "Bám vào ribosome 50S, chặn vi khuẩn nối dài protein. Có gắn thêm nguyên tử flo nên vi khuẩn khó kháng hơn các chất cùng nhóm đời trước.",
+              "manh": [
+                "Pasteurella (tụ huyết trùng)",
+                "Salmonella (phó thương hàn, bạch lỵ)",
+                "Actinobacillus, E. coli"
+              ],
+              "yeu": [
+                "Bệnh do virus, cầu trùng, nấm"
+              ],
+              "vao": "Đi được vào hầu hết các mô, thải qua thận. Sữa làm thuốc ngấm kém.",
+              "luu_y": [
+                "Không dùng cùng lúc với tylosin (DOXY TYLO): hai chất tranh nhau một chỗ bám trên vi khuẩn.",
+                "Khách hay nhầm với chloramphenicol. Chloramphenicol bị cấm cho vật nuôi làm thực phẩm, florfenicol là chất khác và được dùng."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhóm phenicol",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/phenicols-use-in-animals"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            }
+          ],
+          "ghep": "Doxycycline lo Mycoplasma, florfenicol lo vi khuẩn kế phát như tụ huyết trùng, E. coli, Salmonella. Hai chất bám hai chỗ khác nhau trên vi khuẩn nên hợp với hen ghép.",
+          "noi": "Dạ hen ghép thường có hai loại vi khuẩn cùng lúc. FLODOXY có hai chất, mỗi chất lo một loại, nên hợp với đàn vừa khẹc vừa phân xanh, phân trắng ạ.",
+          "nho": "Không dùng cùng lúc với DOXY TYLO: trùng doxycycline, còn florfenicol và tylosin cản nhau.",
+          "cho_duyet": true,
+          "nguon": [
+            "Merck: nhóm phenicol",
+            "Merck: nhóm tetracycline",
+            "kiến thức chung"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -102,24 +199,12 @@
           "hang": [
             1
           ]
-        },
-        {
-          "kieu": "noi-dung",
-          "tieu_de": "Hoạt chất làm gì",
-          "dong": [
-            "Florfenicol thuộc nhóm phenicol, phổ rộng, vào phổi tốt, mạnh với vi khuẩn hô hấp (Pasteurella, Actinobacillus) và Salmonella, E. coli. Doxycycline bổ sung tác dụng với Mycoplasma. Đây là sản phẩm thiên về hô hấp ghép tiêu hoá."
-          ],
-          "cho_duyet": true,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 5,
-          "nguon": [
-            "[Kiến thức chung]"
-          ]
         }
       ],
       "nguon": [
-        "[Kiến thức chung]"
+        "Merck: nhóm phenicol",
+        "Merck: nhóm tetracycline",
+        "kiến thức chung"
       ],
       "cho_duyet": true
     },

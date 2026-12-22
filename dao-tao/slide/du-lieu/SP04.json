@@ -55,6 +55,85 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi gam",
+          "chat": [
+            {
+              "ten": "Doxycycline hyclate",
+              "luong": "200 mg",
+              "nhom": "Kháng sinh nhóm tetracycline · kìm khuẩn",
+              "loai": "khang-sinh",
+              "dich": "30s",
+              "ngan": "Kìm khuẩn phổ rộng, ngấm sâu vào phổi, có tác dụng với Mycoplasma.",
+              "cach": "Bám vào ribosome 30S, chặn vi khuẩn làm protein nên chúng ngừng sinh sôi, sức đề kháng của con vật dọn nốt. Thuốc phải có mặt đều nên cần uống đủ số ngày.",
+              "manh": [
+                "Mycoplasma: suyễn lợn, CRD gà",
+                "Lawsonia (viêm hồi tràng), Actinobacillus",
+                "Rickettsia, Chlamydia"
+              ],
+              "yeu": [
+                "Nhiều chủng E. coli, Klebsiella, Pseudomonas đã kháng",
+                "Bệnh do virus"
+              ],
+              "vao": "Tan trong mỡ tốt hơn oxytetracycline nên đi khắp các mô và đậm ở phổi. Lên cao nhất sau khoảng 2 đến 4 giờ. Thải chủ yếu qua ruột.",
+              "luu_y": [
+                "Canxi, sắt, magie, nhôm giữ thuốc lại, ngấm kém: cho uống lệch bữa với CANXI KHOÁNG và BỔ ĐẬM ĐẶC.",
+                "Bỏ thuốc giữa chừng thì vi khuẩn sinh sôi lại."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhóm tetracycline",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/tetracyclines-use-in-animals"
+                }
+              ]
+            },
+            {
+              "ten": "Tylosin tartrate",
+              "luong": "200 mg",
+              "nhom": "Kháng sinh nhóm macrolid · kìm khuẩn",
+              "loai": "khang-sinh",
+              "dich": "50s",
+              "ngan": "Mạnh với Mycoplasma và vi khuẩn Gram dương, chủ lực đường hô hấp.",
+              "cach": "Bám vào ribosome 50S, chặn vi khuẩn nối dài protein nên chúng ngừng sinh sôi.",
+              "manh": [
+                "Mycoplasma: suyễn lợn, CRD gà",
+                "Vi khuẩn Gram dương",
+                "Brachyspira (hồng lỵ), Lawsonia (viêm hồi tràng)"
+              ],
+              "yeu": [
+                "E. coli, Salmonella (Gram âm)",
+                "Bệnh do virus"
+              ],
+              "vao": "Dạng tartrate như trên nhãn ngấm tốt hơn dạng phosphate (khoảng 35% so với 14%). Lên cao nhất sau 1 đến 2 giờ, thải qua mật.",
+              "luu_y": [
+                "Lợn có thể đỏ, sưng quanh hậu môn, thường hết khi ngưng thuốc: báo trước để khách khỏi hoảng.",
+                "Không dùng cùng lúc với florfenicol (FLODOXY): tranh nhau một chỗ bám.",
+                "Không cho ngựa dùng, có thể gây viêm ruột chết ngựa."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhóm macrolid",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/macrolide-use-in-animals"
+                },
+                {
+                  "ten": "ĐH Minnesota: tylosin trên lợn",
+                  "url": "https://open.lib.umn.edu/swinedrugs/chapter/macrolides/"
+                }
+              ]
+            }
+          ],
+          "ghep": "Cả hai cùng đánh Mycoplasma nhưng bám hai chỗ khác nhau (30S và 50S), nên là cặp chuyên cho suyễn lợn và CRD gà. Mỗi gam có tới 400 mg hoạt chất nên lượng pha rất nhỏ.",
+          "noi": "Dạ loại này chuyên cho suyễn, hen khẹc dai dẳng. Thuốc đậm đặc nên mình cân đúng lượng, đừng áng chừng bằng thìa ạ.",
+          "nho": "Tiêu chảy do E. coli, Salmonella không phải việc của tylosin. Không dùng chung với FLODOXY, không cho ngựa.",
+          "cho_duyet": true,
+          "nguon": [
+            "Merck: nhóm macrolid",
+            "Merck: nhóm tetracycline",
+            "ĐH Minnesota: tylosin trên lợn"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -74,24 +153,12 @@
           "hang": [
             1
           ]
-        },
-        {
-          "kieu": "noi-dung",
-          "tieu_de": "Hoạt chất làm gì",
-          "dong": [
-            "Tylosin thuộc nhóm macrolid, mạnh với Mycoplasma và vi khuẩn Gram dương. Ghép với doxycycline tạo cặp kinh điển cho bệnh hô hấp do Mycoplasma: suyễn lợn, CRD gà. Đây là sản phẩm đậm đặc nhất của công ty (400 mg hoạt chất mỗi g), nên liều tính theo nước rất nhỏ."
-          ],
-          "cho_duyet": true,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 5,
-          "nguon": [
-            "[Kiến thức chung]"
-          ]
         }
       ],
       "nguon": [
-        "[Kiến thức chung]"
+        "Merck: nhóm macrolid",
+        "Merck: nhóm tetracycline",
+        "ĐH Minnesota: tylosin trên lợn"
       ],
       "cho_duyet": true
     },

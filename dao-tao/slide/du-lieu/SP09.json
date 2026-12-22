@@ -22,6 +22,129 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi kg, số tạm trong sheet",
+          "chat": [
+            {
+              "ten": "Sorbitol",
+              "luong": "200.000 mg",
+              "nhom": "Đường rượu",
+              "loai": "khac",
+              "bo_phan": [
+                "Gan, mật",
+                "Ruột"
+              ],
+              "ngan": "Kích thích tiết mật, nhuận nhẹ, giúp đẩy chất độc ra theo mật và phân.",
+              "cach": "Vào ruột kéo nước theo nên phân mềm, đồng thời kích mật chảy. Mật chảy đều thì gan thải được chất cặn.",
+              "luu_y": [
+                "Uống quá nhiều có thể đi phân lỏng.",
+                "Ở châu Âu có thuốc uống đã đăng ký cho lợn, bò, cừu, dê ghép sorbitol với methionine và choline."
+              ],
+              "nguon": [
+                {
+                  "ten": "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+                  "url": "https://medicines.health.europa.eu/veterinary/en/600000032123"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Methionine",
+              "luong": "9.500 mg",
+              "nhom": "Acid amin thiết yếu",
+              "loai": "acid-amin",
+              "bo_phan": [
+                "Gan",
+                "Lông, da"
+              ],
+              "ngan": "Giúp gan chuyển hoá mỡ và giải độc, dựng lông và thịt.",
+              "cach": "Cho nhóm methyl để gan đẩy mỡ đi, và là nguyên liệu làm cysteine, glutathione: chất chống oxy hoá chính của gan.",
+              "thieu": [
+                "Gan dễ nhiễm mỡ",
+                "Gà chậm mọc lông, chậm lớn"
+              ],
+              "luu_y": [
+                "Hỗ trợ gan làm việc, không phải thuốc chữa bệnh gan."
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC9559486: methionine, choline, betaine",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9559486/"
+                },
+                {
+                  "ten": "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+                  "url": "https://medicines.health.europa.eu/veterinary/en/600000032123"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin B1",
+              "luong": "100 mg",
+              "nhom": "Vitamin nhóm B",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Thần kinh",
+                "Năng lượng"
+              ],
+              "ngan": "Biến tinh bột thành năng lượng cho thần kinh và cơ, giúp thèm ăn.",
+              "cach": "Là chìa khoá để đốt đường thành năng lượng. Não và thần kinh dùng nhiều đường nhất nên thiếu B1 là lộ ra trước.",
+              "thieu": [
+                "Bỏ ăn, yếu cơ",
+                "Gà ngửa cổ lên trời"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin B2",
+              "luong": "60 mg",
+              "nhom": "Vitamin nhóm B",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Năng lượng",
+                "Chân",
+                "Sinh sản"
+              ],
+              "ngan": "Chuyển hoá năng lượng, giữ thần kinh chân và sinh sản.",
+              "cach": "Tham gia vào hầu hết các bước lấy năng lượng từ thức ăn.",
+              "thieu": [
+                "Gà con ngón chân co quắp",
+                "Nái không lên giống, đẻ con chết, không lông"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            }
+          ],
+          "ghep": "Sorbitol và methionine lo phần gan, mật; B1 và B2 giúp lấy năng lượng từ cám nên con vật thèm ăn lại.",
+          "nho": "Sheet ghi chưa chốt: học để biết, chưa tư vấn cho khách.",
+          "cho_duyet": true,
+          "nguon": [
+            "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+            "Merck: bệnh dinh dưỡng ở lợn",
+            "Merck: thiếu vitamin ở gia cầm",
+            "PMC9559486: methionine, choline, betaine",
+            "kiến thức chung"
+          ]
+        },
+        {
           "kieu": "noi-dung",
           "tieu_de": "Thông tin tạm có trong sheet",
           "dong": [
@@ -34,7 +157,14 @@
           "doan": 0
         }
       ],
-      "cho_duyet": true
+      "cho_duyet": true,
+      "nguon": [
+        "Hồ sơ thuốc thú y EU: sorbitol + methionine + choline",
+        "Merck: bệnh dinh dưỡng ở lợn",
+        "Merck: thiếu vitamin ở gia cầm",
+        "PMC9559486: methionine, choline, betaine",
+        "kiến thức chung"
+      ]
     },
     {
       "kieu": "huong-xu-ly",

@@ -22,6 +22,382 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi kg",
+          "chat": [
+            {
+              "ten": "Biotin",
+              "luong": "95 mg",
+              "nhom": "Vitamin nhóm B",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Móng",
+                "Da"
+              ],
+              "ngan": "Giúp móng chắc, da lành.",
+              "cach": "Cần để làm ra lớp sừng của móng và da.",
+              "thieu": [
+                "Lợn nứt móng, đau chân",
+                "Gà viêm bàn chân"
+              ],
+              "luu_y": [
+                "Móng mọc chậm nên phải dùng đều mới thấy."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: nhu cầu dinh dưỡng của lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-requirements-of-pigs"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin B9 (axit folic)",
+              "luong": "350 mg",
+              "nhom": "Vitamin nhóm B",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Máu",
+                "Phôi thai"
+              ],
+              "ngan": "Tạo máu và nuôi phôi thai.",
+              "cach": "Cần cho tế bào phân chia nhanh: tuỷ xương làm hồng cầu và phôi thai trong bụng nái.",
+              "thieu": [
+                "Thiếu máu, chậm lớn",
+                "Nái đậu thai kém, ít con"
+              ],
+              "luu_y": [
+                "Lợn nái là nhóm được khuyên bổ sung."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: nhu cầu dinh dưỡng của lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-requirements-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Crom",
+              "luong": "0,01–0,5%",
+              "nhom": "Khoáng vi lượng",
+              "loai": "khoang",
+              "bo_phan": [
+                "Chuyển hoá đường",
+                "Sinh sản"
+              ],
+              "ngan": "Giúp insulin đưa đường vào tế bào.",
+              "cach": "Nái mang thai dùng đường kém hơn; crom hỗ trợ insulin để nái có năng lượng nuôi thai và lên giống lại.",
+              "luu_y": [
+                "Các thử nghiệm có nơi thấy tăng nạc, nái đẻ tốt hơn, có nơi không: nói \"hỗ trợ\", đừng hứa số con."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhu cầu dinh dưỡng của lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-requirements-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Canxi",
+              "luong": "0,12–0,95%",
+              "nhom": "Khoáng đa lượng",
+              "loai": "khoang",
+              "bo_phan": [
+                "Xương",
+                "Vỏ trứng",
+                "Cơ"
+              ],
+              "ngan": "Dựng xương, làm vỏ trứng, giúp cơ co được.",
+              "cach": "Khi đẻ và cho con bú, nái rút canxi từ xương ra dùng; gà đẻ rút mỗi ngày để làm vỏ trứng. Cần D3 và phốt pho đi cùng mới dùng được.",
+              "thieu": [
+                "Còi xương, yếu chân",
+                "Nái bại liệt sau đẻ",
+                "Trứng mỏng vỏ, trứng non"
+              ],
+              "luu_y": [
+                "Giữ kháng sinh nhóm tetracycline lại: cho uống lệch bữa với OXYTETRA, DOXY TYLO, FLODOXY, GENTADOX.",
+                "Thừa cũng hại: gà hậu bị dưới 16 tuần ăn quá nhiều canxi dễ hỏng thận."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu khoáng ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/mineral-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Sắt",
+              "luong": "0,02–0,3%",
+              "nhom": "Khoáng vi lượng",
+              "loai": "khoang",
+              "bo_phan": [
+                "Máu"
+              ],
+              "ngan": "Nguyên liệu làm hồng cầu.",
+              "cach": "Hồng cầu chở oxy nhờ sắt. Lợn con lớn nhanh mà sữa mẹ ít sắt nên thiếu sớm; con bị Mycos vỡ hồng cầu cũng cần làm máu mới.",
+              "thieu": [
+                "Da trắng bệch, thở thót",
+                "Còi, chậm lớn"
+              ],
+              "luu_y": [
+                "Sắt làm tetracycline ngấm kém: cho uống bữa khác với kháng sinh.",
+                "Quá liều gây ngộ độc."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                },
+                {
+                  "ten": "Merck: nhóm tetracycline",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/tetracyclines-use-in-animals"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin A",
+              "luong": "250.000 UI",
+              "nhom": "Vitamin tan trong dầu",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Mắt",
+                "Niêm mạc",
+                "Sinh sản"
+              ],
+              "ngan": "Giữ mắt, niêm mạc và đường sinh sản khoẻ.",
+              "cach": "Giữ lớp niêm mạc mắt, mũi, ruột, tử cung lành lặn. Niêm mạc lành thì mầm bệnh khó vào.",
+              "thieu": [
+                "Gà giảm đẻ, chảy nước mắt",
+                "Nái đẻ con mù, con yếu"
+              ],
+              "luu_y": [
+                "Tích lại trong gan: không dùng chồng nhiều sản phẩm có vitamin A, D quá liều nhãn."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin D3",
+              "luong": "80.000 UI",
+              "nhom": "Vitamin tan trong dầu",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Xương",
+                "Vỏ trứng"
+              ],
+              "ngan": "Đưa canxi, phốt pho từ ruột vào xương và vỏ trứng.",
+              "cach": "Không có D3 thì cho ăn nhiều canxi cũng không ngấm được bao nhiêu.",
+              "thieu": [
+                "Còi xương, chân yếu, đi khập khiễng",
+                "Trứng vỏ mềm, vỏ mỏng"
+              ],
+              "luu_y": [
+                "Thừa lâu ngày gây ngộ độc: giữ đúng liều nhãn."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin E",
+              "luong": "550 mg",
+              "nhom": "Vitamin tan trong dầu",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Cơ",
+                "Miễn dịch"
+              ],
+              "ngan": "Chống oxy hoá, bảo vệ tế bào, cơ và tim.",
+              "cach": "Đứng ở màng tế bào, chặn các gốc oxy hoá sinh ra khi con vật lớn nhanh, bị bệnh hoặc stress. Làm việc cùng selen.",
+              "thieu": [
+                "Gà con đi xiêu vẹo, ngã, đầu ngoẹo",
+                "Lợn lớn nhanh chết đột ngột do hỏng cơ tim"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin B1",
+              "luong": "650 mg",
+              "nhom": "Vitamin nhóm B",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Thần kinh",
+                "Năng lượng"
+              ],
+              "ngan": "Biến tinh bột thành năng lượng cho thần kinh và cơ, giúp thèm ăn.",
+              "cach": "Là chìa khoá để đốt đường thành năng lượng. Não và thần kinh dùng nhiều đường nhất nên thiếu B1 là lộ ra trước.",
+              "thieu": [
+                "Bỏ ăn, yếu cơ",
+                "Gà ngửa cổ lên trời"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin B2",
+              "luong": "250 mg",
+              "nhom": "Vitamin nhóm B",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Năng lượng",
+                "Chân",
+                "Sinh sản"
+              ],
+              "ngan": "Chuyển hoá năng lượng, giữ thần kinh chân và sinh sản.",
+              "cach": "Tham gia vào hầu hết các bước lấy năng lượng từ thức ăn.",
+              "thieu": [
+                "Gà con ngón chân co quắp",
+                "Nái không lên giống, đẻ con chết, không lông"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Lysine",
+              "luong": "950 mg",
+              "nhom": "Acid amin thiết yếu",
+              "loai": "acid-amin",
+              "bo_phan": [
+                "Cơ bắp",
+                "Tăng trưởng"
+              ],
+              "ngan": "Acid amin số một để lên thịt.",
+              "cach": "Cơ thể không tự làm được, phải lấy từ thức ăn. Khẩu phần nhiều ngô, cám thường thiếu lysine trước tiên; thiếu nó thì các acid amin khác cũng không dùng hết được.",
+              "thieu": [
+                "Chậm lớn, tốn cám",
+                "Ít nạc"
+              ],
+              "luu_y": [
+                "Là phần bổ sung, không thay được cám đủ đạm."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhu cầu dinh dưỡng của lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-requirements-of-pigs"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Protein thô",
+              "luong": "11.000 mg",
+              "nhom": "Chất đạm",
+              "loai": "acid-amin",
+              "bo_phan": [
+                "Cơ bắp",
+                "Sữa"
+              ],
+              "ngan": "Nguồn đạm chung để cơ thể lấy acid amin.",
+              "cach": "Vào ruột được cắt nhỏ thành acid amin, dùng để nuôi thai, làm sữa, dựng cơ.",
+              "thieu": [
+                "Nái hao mòn, ít sữa"
+              ],
+              "luu_y": [
+                "Lượng trên nhãn nhỏ, chủ yếu vẫn phải từ cám."
+              ],
+              "nguon": [
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Bacillus",
+              "luong": "10⁶ CFU",
+              "nhom": "Men vi sinh dạng bào tử",
+              "loai": "vi-sinh",
+              "bo_phan": [
+                "Ruột"
+              ],
+              "ngan": "Lợi khuẩn có vỏ bào tử, tiết enzyme giúp tiêu hoá, lấn chỗ vi khuẩn xấu.",
+              "cach": "Nằm trong vỏ bào tử nên chịu được dạ dày và bảo quản tốt. Vào ruột nảy mầm, tiết enzyme cắt nhỏ thức ăn rồi đi ra theo phân, nên phải cho ăn đều.",
+              "luu_y": [
+                "Kháng sinh diệt một phần men: cho cách bữa.",
+                "Hiệu quả tuỳ chủng và tuỳ trại."
+              ],
+              "nguon": [
+                {
+                  "ten": "PMC8944810: men vi sinh cho vật nuôi",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8944810/"
+                },
+                {
+                  "ten": "PMC8532664: men vi sinh",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8532664/"
+                }
+              ]
+            }
+          ],
+          "ghep": "Biotin lo móng, axit folic và vitamin A lo thai, canxi với D3 lo chân và sữa, sắt lo máu, crom giúp nái dùng đường tốt để lên giống lại.",
+          "nho": "Sheet ghi chưa về hàng: học để biết, chưa chào bán.",
+          "cho_duyet": true,
+          "nguon": [
+            "Merck: bệnh dinh dưỡng ở lợn",
+            "Merck: nhu cầu dinh dưỡng của lợn",
+            "Merck: nhóm tetracycline",
+            "Merck: thiếu khoáng ở gia cầm",
+            "Merck: thiếu vitamin ở gia cầm",
+            "PMC8532664: men vi sinh",
+            "PMC8944810: men vi sinh cho vật nuôi",
+            "kiến thức chung"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn (theo sheet)",
           "cot": [
@@ -41,24 +417,17 @@
           "hang": [
             0
           ]
-        },
-        {
-          "kieu": "noi-dung",
-          "tieu_de": "Hoạt chất đáng nhớ",
-          "dong": [
-            "Biotin giúp móng chắc (ngừa nứt móng); axit folic (B9) liên quan số con sống; crom hỗ trợ chuyển hoá đường ở nái."
-          ],
-          "cho_duyet": true,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 4,
-          "nguon": [
-            "[Kiến thức chung]"
-          ]
         }
       ],
       "nguon": [
-        "[Kiến thức chung]"
+        "Merck: bệnh dinh dưỡng ở lợn",
+        "Merck: nhu cầu dinh dưỡng của lợn",
+        "Merck: nhóm tetracycline",
+        "Merck: thiếu khoáng ở gia cầm",
+        "Merck: thiếu vitamin ở gia cầm",
+        "PMC8532664: men vi sinh",
+        "PMC8944810: men vi sinh cho vật nuôi",
+        "kiến thức chung"
       ],
       "cho_duyet": true
     },

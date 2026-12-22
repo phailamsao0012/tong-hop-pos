@@ -13,3 +13,8 @@
 ## 3. Danh sách cần chụp bổ sung / chụp lại
 1. **Chụp bổ sung 3 góc xoay quanh trục chai (`90°`, `180°`, `270°`)**: Để bóc trọn vẹn dải nhãn quấn vòng `360°` (đọc rõ 100% bảng Thành phần, Công dụng, Liều lượng & Cách dùng ở hai bên hông và mặt sau chai).
 2. **Chụp nắp trên, mặt đáy và ảnh đặt thước đo (`mm`)**: Để xác nhận đường kính & chiều cao tuyệt đối thay cho số ước lượng.
+
+## Cập nhật 22/12: dựng lại các mặt chưa có ảnh chụp
+- `vong-360.png` là nhãn vòng quanh chai: giữa là mặt trước chụp thật, phần khuất dựng lại.
+- Chữ lấy nguyên từ thẻ nhãn trong sheet công ty, dàn bằng phông chữ (`3d/scripts/mat-con-lai/`), không dùng AI vẽ.
+- Phần này thay cho ghi chú "để mặt trơn" ở trên. Có ảnh chụp thật thì thay file cùng tên.

@@ -64,6 +64,194 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "theo nhãn",
+          "chat": [
+            {
+              "ten": "Sắt dextran",
+              "luong": "85–350 mg",
+              "nhom": "Khoáng vi lượng",
+              "loai": "khoang",
+              "bo_phan": [
+                "Máu"
+              ],
+              "ngan": "Nguyên liệu làm hồng cầu.",
+              "cach": "Hồng cầu chở oxy nhờ sắt. Lợn con lớn nhanh mà sữa mẹ ít sắt nên thiếu sớm; con bị Mycos vỡ hồng cầu cũng cần làm máu mới.",
+              "thieu": [
+                "Da trắng bệch, thở thót",
+                "Còi, chậm lớn"
+              ],
+              "luu_y": [
+                "Sắt làm tetracycline ngấm kém: cho uống bữa khác với kháng sinh.",
+                "Quá liều gây ngộ độc."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                },
+                {
+                  "ten": "Merck: nhóm tetracycline",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/tetracyclines-use-in-animals"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin B12",
+              "luong": "8.500 mcg",
+              "nhom": "Vitamin nhóm B",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Máu",
+                "Thần kinh"
+              ],
+              "ngan": "Tạo hồng cầu, giữ thần kinh.",
+              "cach": "Đi cùng axit folic trong việc làm hồng cầu và chuyển nhóm methyl.",
+              "thieu": [
+                "Thiếu máu, chậm lớn",
+                "Gà ấp nở kém"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: nhu cầu dinh dưỡng của lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-requirements-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin B9 (axit folic)",
+              "luong": "3.500 mg",
+              "nhom": "Vitamin nhóm B",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Máu",
+                "Phôi thai"
+              ],
+              "ngan": "Tạo máu và nuôi phôi thai.",
+              "cach": "Cần cho tế bào phân chia nhanh: tuỷ xương làm hồng cầu và phôi thai trong bụng nái.",
+              "thieu": [
+                "Thiếu máu, chậm lớn",
+                "Nái đậu thai kém, ít con"
+              ],
+              "luu_y": [
+                "Lợn nái là nhóm được khuyên bổ sung."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: nhu cầu dinh dưỡng của lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-requirements-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "Kẽm",
+              "luong": "550–2.500 mg",
+              "nhom": "Khoáng vi lượng",
+              "loai": "khoang",
+              "bo_phan": [
+                "Da, lông",
+                "Móng",
+                "Miễn dịch"
+              ],
+              "ngan": "Giữ da, lông, móng và giúp liền vết thương.",
+              "cach": "Cần cho tế bào da và tế bào miễn dịch phân chia.",
+              "thieu": [
+                "Lợn da dày, đóng vảy",
+                "Gà lông xơ, chân vảy"
+              ],
+              "luu_y": [
+                "Ăn thừa canxi làm con vật dễ thiếu kẽm."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu khoáng ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/mineral-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "Merck: bệnh dinh dưỡng ở lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-diseases-of-pigs"
+                }
+              ]
+            },
+            {
+              "ten": "L-Lysine",
+              "luong": "5.500 mg",
+              "nhom": "Acid amin thiết yếu",
+              "loai": "acid-amin",
+              "bo_phan": [
+                "Cơ bắp",
+                "Tăng trưởng"
+              ],
+              "ngan": "Acid amin số một để lên thịt.",
+              "cach": "Cơ thể không tự làm được, phải lấy từ thức ăn. Khẩu phần nhiều ngô, cám thường thiếu lysine trước tiên; thiếu nó thì các acid amin khác cũng không dùng hết được.",
+              "thieu": [
+                "Chậm lớn, tốn cám",
+                "Ít nạc"
+              ],
+              "luu_y": [
+                "Là phần bổ sung, không thay được cám đủ đạm."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhu cầu dinh dưỡng của lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-requirements-of-pigs"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "L-Arginine",
+              "luong": "6.500 mg",
+              "nhom": "Acid amin",
+              "loai": "acid-amin",
+              "bo_phan": [
+                "Mạch máu",
+                "Cơ bắp"
+              ],
+              "ngan": "Dựng cơ, giúp mạch máu giãn để máu tới các mô.",
+              "cach": "Là nguyên liệu để cơ thể làm ra chất giúp mạch máu giãn, nhờ đó máu mang dinh dưỡng tới thai và bầu vú tốt hơn.",
+              "thieu": [
+                "Con non chậm lớn"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhu cầu dinh dưỡng của lợn",
+                  "url": "https://www.merckvetmanual.com/management-and-nutrition/nutrition-pigs/nutritional-requirements-of-pigs"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            }
+          ],
+          "ghep": "Sắt là vật liệu, B12 và B9 là thợ xây hồng cầu: thiếu một trong ba thì máu lên chậm. Kẽm lo da lông, lysine và arginine lo cơ và mạch máu. Vì vậy hợp sau Mycos, khi con vật xanh xao, còi.",
+          "noi": "Dạ sau Mycos con heo mất máu nên nhợt nhạt, chậm lớn. BỔ ĐẬM ĐẶC có sắt, B12, axit folic để làm máu mới, mình cho uống buổi trưa, cách bữa với kháng sinh ạ.",
+          "nho": "Có sắt và kẽm nên phải lệch bữa với OXYTETRA, GENTADOX, FLODOXY, DOXY TYLO.",
+          "cho_duyet": true,
+          "nguon": [
+            "Merck: bệnh dinh dưỡng ở lợn",
+            "Merck: nhu cầu dinh dưỡng của lợn",
+            "Merck: nhóm tetracycline",
+            "Merck: thiếu khoáng ở gia cầm",
+            "Merck: thiếu vitamin ở gia cầm",
+            "kiến thức chung"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -84,6 +272,15 @@
             1
           ]
         }
+      ],
+      "cho_duyet": true,
+      "nguon": [
+        "Merck: bệnh dinh dưỡng ở lợn",
+        "Merck: nhu cầu dinh dưỡng của lợn",
+        "Merck: nhóm tetracycline",
+        "Merck: thiếu khoáng ở gia cầm",
+        "Merck: thiếu vitamin ở gia cầm",
+        "kiến thức chung"
       ]
     },
     {

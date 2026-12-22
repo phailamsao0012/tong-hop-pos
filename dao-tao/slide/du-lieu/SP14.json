@@ -23,7 +23,8 @@
         "tep": "../3d/anh-studio/sp14-gluco-k-c-nghieng.png",
         "orbit": "-35deg 70deg auto"
       }
-    ]
+    ],
+    "ghi_chu": "Mặt trước là ảnh chụp thật. Mặt sau dựng lại theo nhãn trong sheet, chờ ảnh chụp."
   },
   "tinh_lieu_nhan": {
     "nhan": "1 g/3–5 kg thể trọng, tương ứng 1 g/1 lít nước",
@@ -76,6 +77,173 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi kg",
+          "chat": [
+            {
+              "ten": "Dextrose",
+              "luong": "chất mang",
+              "nhom": "Đường đơn",
+              "loai": "khac",
+              "bo_phan": [
+                "Năng lượng"
+              ],
+              "ngan": "Cho năng lượng nhanh khi con vật mệt, bỏ ăn.",
+              "cach": "Là đường đơn, ngấm thẳng vào máu, không cần tiêu hoá. Đi cùng natri thì kéo nước vào nhanh hơn.",
+              "luu_y": [
+                "Nước đã pha đường nhanh hỏng: pha đủ dùng trong ngày."
+              ],
+              "nguon": [
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Natri",
+              "luong": "7,5–15%",
+              "nhom": "Chất điện giải",
+              "loai": "khoang",
+              "bo_phan": [
+                "Nước, điện giải"
+              ],
+              "ngan": "Giữ nước trong cơ thể, bù phần mất khi tiêu chảy, thở gấp.",
+              "cach": "Natri kéo nước vào máu và giúp ruột hấp thu đường, nước. Vì vậy đi kèm dextrose thì bù nước nhanh hơn.",
+              "thieu": [
+                "Yếu, chậm lớn",
+                "Mất nước, lờ đờ"
+              ],
+              "luu_y": [
+                "Luôn có nước sạch để uống thoải mái."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu khoáng ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/mineral-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Kali",
+              "luong": "1,5–2,5%",
+              "nhom": "Chất điện giải",
+              "loai": "khoang",
+              "bo_phan": [
+                "Tim",
+                "Cơ"
+              ],
+              "ngan": "Giữ nhịp tim và sức cơ, mất nhiều khi nóng và tiêu chảy.",
+              "cach": "Khi nóng, con vật thở gấp và đi tiểu nhiều nên hụt kali; bù lại giúp cơ và tim làm việc đều.",
+              "thieu": [
+                "Yếu cơ, mệt lả"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu khoáng ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/mineral-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "PMC9047122: vitamin C và stress nhiệt",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9047122/"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin C",
+              "luong": "400 mg",
+              "nhom": "Vitamin tan trong nước",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Chống stress",
+                "Miễn dịch"
+              ],
+              "ngan": "Đỡ stress nóng, chống oxy hoá.",
+              "cach": "Lợn, gà bình thường tự làm được vitamin C. Khi nắng nóng, vận chuyển, ốm thì nhu cầu tăng vượt phần tự làm nên cần bổ sung.",
+              "thieu": [
+                "Chịu nóng kém, dễ stress"
+              ],
+              "luu_y": [
+                "Không phải càng nhiều càng tốt: ở gà, quá 1 g mỗi kg thức ăn có thể gây hại."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "PMC9047122: vitamin C và stress nhiệt",
+                  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9047122/"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin B1",
+              "luong": "250 mg",
+              "nhom": "Vitamin nhóm B",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Thần kinh",
+                "Năng lượng"
+              ],
+              "ngan": "Biến tinh bột thành năng lượng cho thần kinh và cơ, giúp thèm ăn.",
+              "cach": "Là chìa khoá để đốt đường thành năng lượng. Não và thần kinh dùng nhiều đường nhất nên thiếu B1 là lộ ra trước.",
+              "thieu": [
+                "Bỏ ăn, yếu cơ",
+                "Gà ngửa cổ lên trời"
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                }
+              ]
+            },
+            {
+              "ten": "Vitamin K3",
+              "luong": "25 mg",
+              "nhom": "Vitamin tan trong dầu",
+              "loai": "vitamin",
+              "bo_phan": [
+                "Máu"
+              ],
+              "ngan": "Giúp máu đông, bớt chảy máu.",
+              "cach": "Gan cần vitamin K để làm ra các chất đông máu.",
+              "thieu": [
+                "Xuất huyết dưới da, va nhẹ cũng chảy máu"
+              ],
+              "luu_y": [
+                "Vì vậy hay đi kèm khi gà cầu trùng (phân lẫn máu), Gumboro (xuất huyết cơ). Đây là hỗ trợ, không diệt cầu trùng hay virus."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: thiếu vitamin ở gia cầm",
+                  "url": "https://www.merckvetmanual.com/poultry/nutrition-and-management-poultry/vitamin-deficiencies-in-poultry"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            }
+          ],
+          "ghep": "Natri, kali và dextrose bù nước, bù điện giải và cho sức nhanh; vitamin C đỡ nóng; B1 giúp thèm ăn; K3 giúp cầm máu. Vì vậy dùng được cả lúc nắng nóng lẫn lúc đàn đang bệnh.",
+          "noi": "Dạ GLUCO K C là để bù nước, bù sức. Trời nóng hay đàn tiêu chảy, cầu trùng thì mình cho uống kèm để con vật đỡ kiệt, còn thuốc trị vẫn phải dùng ạ.",
+          "nho": "Không diệt mầm bệnh: luôn đi kèm thuốc trị khi đàn đang bệnh.",
+          "cho_duyet": true,
+          "nguon": [
+            "Merck: thiếu khoáng ở gia cầm",
+            "Merck: thiếu vitamin ở gia cầm",
+            "PMC9047122: vitamin C và stress nhiệt",
+            "kiến thức chung"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -95,24 +263,13 @@
           "hang": [
             1
           ]
-        },
-        {
-          "kieu": "noi-dung",
-          "tieu_de": "Hoạt chất làm gì",
-          "dong": [
-            "Natri, kali bù điện giải mất qua tiêu chảy, thở gấp; dextrose cấp năng lượng nhanh; vitamin C chống stress nhiệt; vitamin K3 giúp đông máu, lý do sản phẩm hay đi kèm khi gà bị cầu trùng (phân lẫn máu) và Gumboro (xuất huyết cơ)."
-          ],
-          "cho_duyet": true,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 5,
-          "nguon": [
-            "[Kiến thức chung]"
-          ]
         }
       ],
       "nguon": [
-        "[Kiến thức chung]"
+        "Merck: thiếu khoáng ở gia cầm",
+        "Merck: thiếu vitamin ở gia cầm",
+        "PMC9047122: vitamin C và stress nhiệt",
+        "kiến thức chung"
       ],
       "cho_duyet": true
     },

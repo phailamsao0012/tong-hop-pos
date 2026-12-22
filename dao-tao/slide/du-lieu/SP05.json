@@ -21,8 +21,29 @@
         "ten": "Góc nghiêng",
         "tep": "../3d/anh-studio/sp05-oxytetra-50-nghieng.png",
         "orbit": "-35deg 70deg auto"
+      },
+      {
+        "ten": "Hông trái",
+        "orbit": "-90deg 84deg 0.46m",
+        "tam": "-0.07m 0.083m 0m"
+      },
+      {
+        "ten": "Hông phải",
+        "orbit": "90deg 84deg 0.46m",
+        "tam": "-0.07m 0.083m 0m"
+      },
+      {
+        "ten": "Nắp",
+        "orbit": "0deg 0deg 0.46m",
+        "tam": "-0.07m 0.083m 0m"
+      },
+      {
+        "ten": "Đáy",
+        "orbit": "0deg 180deg 0.46m",
+        "tam": "-0.07m 0.083m 0m"
       }
-    ]
+    ],
+    "ghi_chu": "Mặt trước, nắp và mặt trước gói là ảnh chụp thật. Các mặt còn lại dựng lại theo nhãn trong sheet, chờ ảnh chụp."
   },
   "tinh_lieu": {
     "moc_kg": 100,
@@ -57,10 +78,74 @@
       ]
     },
     {
-      "kieu": "noi-dung",
+      "kieu": "cac-phan",
       "tieu_de": "Thành phần",
-      "dong": [
-        "Mỗi gam có 500 mg Oxytetracycline HCl. Oxytetracycline thuộc nhóm tetracycline, kìm khuẩn bằng cách chặn vi khuẩn tổng hợp protein. Phổ rộng, có tác dụng trên Mycoplasma. \"50\" nghĩa là hàm lượng 50%."
+      "khoi": [
+        {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi gam",
+          "chat": [
+            {
+              "ten": "Oxytetracycline HCl",
+              "luong": "500 mg",
+              "nhom": "Kháng sinh nhóm tetracycline · kìm khuẩn",
+              "loai": "khang-sinh",
+              "dich": "30s",
+              "ngan": "Kìm khuẩn phổ rộng, có tác dụng với Mycoplasma và nhóm gây Mycos.",
+              "cach": "Bám vào ribosome 30S, chặn vi khuẩn làm protein. Vi khuẩn ngừng sinh sôi, sức đề kháng của con vật dọn nốt.",
+              "manh": [
+                "Mycoplasma, trong đó có Mycoplasma suis (Mycos)",
+                "Actinobacillus, Pasteurella",
+                "Rickettsia, Chlamydia"
+              ],
+              "yeu": [
+                "Nhiều chủng E. coli, Klebsiella, Pseudomonas đã kháng",
+                "Bệnh do virus"
+              ],
+              "vao": "Cám, sữa và khoáng đều làm thuốc ngấm kém hơn. Tác dụng ngắn hơn doxycycline; nhãn ghi chia 2 lần mỗi ngày. Thải phần lớn qua thận (50 đến 80% theo nước tiểu).",
+              "luu_y": [
+                "Không dùng cho con yếu thận; nhãn cũng ghi chống chỉ định khi rối loạn gan, thận.",
+                "Canxi, sắt giữ thuốc lại: BỔ ĐẬM ĐẶC, CANXI KHOÁNG cho uống bữa khác.",
+                "Không dùng thuốc quá hạn, thuốc hỏng có thể hại thận."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: nhóm tetracycline",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antibacterial-agents/tetracyclines-use-in-animals"
+                }
+              ]
+            }
+          ],
+          "ghep": "Chỉ có một hoạt chất, hàm lượng 50%. Số \"50\" trong tên là 50% đó.",
+          "noi": "Dạ OXYTETRA 50 là kháng sinh phổ rộng, dùng chính cho Mycos. Buổi sáng mình cho thuốc, trưa mới cho thuốc bổ có sắt, có canxi, vì cho chung thì thuốc ngấm kém ạ.",
+          "nho": "Không dùng chồng với GENTADOX, FLODOXY, DOXY TYLO: cùng nhóm tetracycline.",
+          "cho_duyet": true,
+          "nguon": [
+            "Merck: nhóm tetracycline"
+          ]
+        },
+        {
+          "kieu": "bang-noi-dung",
+          "tieu_de": "Thẻ nhãn",
+          "cot": [
+            "Mục",
+            "Nội dung"
+          ],
+          "dong": [
+            [
+              "Thành phần mỗi g",
+              "Oxytetracycline HCl 500 mg"
+            ]
+          ],
+          "cho_duyet": false,
+          "chuyen_bac_si": false,
+          "anh_trieu_chung": false
+        }
+      ],
+      "cho_duyet": true,
+      "nguon": [
+        "Merck: nhóm tetracycline"
       ]
     },
     {

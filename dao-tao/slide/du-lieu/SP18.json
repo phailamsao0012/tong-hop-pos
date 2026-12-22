@@ -22,8 +22,17 @@
         "ten": "Góc nghiêng",
         "tep": "../3d/anh-studio/sp18-bencid-100-nghieng.png",
         "orbit": "-35deg 70deg auto"
+      },
+      {
+        "ten": "Hông trái",
+        "orbit": "-90deg 84deg auto"
+      },
+      {
+        "ten": "Hông phải",
+        "orbit": "90deg 84deg auto"
       }
-    ]
+    ],
+    "ghi_chu": "Mặt trước chai là ảnh chụp thật. Phần nhãn vòng sau dựng lại theo nhãn trong sheet, chờ ảnh chụp."
   },
   "slide": [
     {
@@ -64,6 +73,82 @@
       "tieu_de": "Thành phần",
       "khoi": [
         {
+          "kieu": "hoat-chat",
+          "tieu_de": "Từng hoạt chất",
+          "don_vi": "mỗi lít",
+          "chat": [
+            {
+              "ten": "Glutaraldehyde",
+              "luong": "150.000 mg",
+              "nhom": "Chất sát trùng nhóm aldehyd",
+              "loai": "sat-trung",
+              "dich": "protein",
+              "ngan": "Diệt được cả phần khó: virus không vỏ và bào tử.",
+              "cach": "Khoá chặt protein của mầm bệnh nên chúng không hoạt động, không nhân lên được.",
+              "manh": [
+                "Vi khuẩn, nấm, virus, cả bào tử",
+                "Virus không vỏ: lở mồm long móng, Gumboro",
+                "Ít bị chất hữu cơ làm yếu hơn benzalkonium"
+              ],
+              "vao": "Phun đủ ướt và để đủ thời gian tiếp xúc. Làm việc mạnh nhất ở môi trường hơi kiềm (pH 7,5 đến 8,5).",
+              "luu_y": [
+                "Kích ứng da, mắt, đường thở của người phun: đeo khẩu trang, kính, găng, mở thoáng chuồng.",
+                "Chỉ dùng ngoài, không cho uống."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: glutaraldehyde",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antiseptics-and-disinfectants/reducing-agents-as-antiseptics-and-disinfectants-in-animal-care"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            },
+            {
+              "ten": "Benzalkonium chloride",
+              "luong": "100.000 mg",
+              "nhom": "Chất sát trùng amoni bậc bốn",
+              "loai": "sat-trung",
+              "dich": "mang",
+              "ngan": "Phá màng tế bào vi khuẩn, nấm và virus có vỏ bọc, có tính tẩy rửa.",
+              "cach": "Mang điện dương nên bám vào màng mầm bệnh, làm màng vỡ và chất bên trong chảy ra.",
+              "manh": [
+                "Vi khuẩn",
+                "Một số loại nấm",
+                "Virus có vỏ bọc: cúm, tai xanh, dịch tả heo châu Phi"
+              ],
+              "yeu": [
+                "Virus không vỏ: lở mồm long móng, Gumboro",
+                "Bào tử vi khuẩn"
+              ],
+              "vao": "Cần tiếp xúc trong vài phút tới khoảng 10 phút. Làm việc tốt trên bề mặt đã rửa sạch.",
+              "luu_y": [
+                "Xà phòng, nước giặt làm mất tác dụng: xả sạch xà phòng rồi mới phun.",
+                "Phân, bụi và nước cứng làm thuốc yếu đi: dọn rửa trước."
+              ],
+              "nguon": [
+                {
+                  "ten": "Merck: chất hoạt động bề mặt",
+                  "url": "https://www.merckvetmanual.com/pharmacology/antiseptics-and-disinfectants/surface-active-compounds-surfactants-as-antiseptics-and-disinfectants-in-animal-care"
+                },
+                {
+                  "ten": "kiến thức chung"
+                }
+              ]
+            }
+          ],
+          "ghep": "Benzalkonium phá màng và tẩy rửa, glutaraldehyde lo phần benzalkonium yếu: virus không vỏ như lở mồm long móng, Gumboro và bào tử. Ghép lại thì phổ rộng hơn từng chất.",
+          "noi": "Dạ mình quét dọn, xịt rửa sạch, để ráo rồi mới phun. Phân và xà phòng còn lại làm thuốc yếu đi. Người phun nhớ đeo khẩu trang, găng tay ạ.",
+          "nho": "Chỉ dùng ngoài. Không pha chung với xà phòng, bột giặt.",
+          "cho_duyet": true,
+          "nguon": [
+            "Merck: chất hoạt động bề mặt",
+            "Merck: glutaraldehyde",
+            "kiến thức chung"
+          ]
+        },
+        {
           "kieu": "bang-noi-dung",
           "tieu_de": "Thẻ nhãn",
           "cot": [
@@ -83,24 +168,12 @@
           "hang": [
             1
           ]
-        },
-        {
-          "kieu": "noi-dung",
-          "tieu_de": "Hoạt chất làm gì",
-          "dong": [
-            "Glutaraldehyde (nhóm aldehyd) diệt vi khuẩn, virus, nấm, bào tử. Benzalkonium chloride (amoni bậc bốn) phá màng tế bào, có tính tẩy rửa. Chất hữu cơ (phân, bụi) làm giảm tác dụng nên phải dọn sạch, rửa trước rồi mới phun."
-          ],
-          "cho_duyet": true,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 6,
-          "nguon": [
-            "[Kiến thức chung]"
-          ]
         }
       ],
       "nguon": [
-        "[Kiến thức chung]"
+        "Merck: chất hoạt động bề mặt",
+        "Merck: glutaraldehyde",
+        "kiến thức chung"
       ],
       "cho_duyet": true
     },
