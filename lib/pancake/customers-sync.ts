@@ -5,8 +5,9 @@
 //   trước đây bắn ~430k câu lệnh/giờ vào D1 làm web chậm và tra phiên đăng nhập lỗi (hiện 401).
 // - Ngoài ra ghi chú còn được lấy từ trường customer.notes trong mỗi đơn hàng khi đồng bộ đơn (lib/sync.ts).
 import { normalizePhone } from '@/lib/reports/customer-stats';
-import { listCustomersPage, loadCustomerNotes, type SourceCustomer, type SourceNote } from '@/lib/pancake/pancake';
+import { listCustomersPage, loadCustomerNotes, PancakeError, type SourceCustomer, type SourceNote } from '@/lib/pancake/pancake';
 import { enqueueNotes, loadNotesPending, removePendingNotes, saveNotesPending, type NotesPending } from '@/lib/pancake/notes-pending';
+import { addDays, todayVn, vnDayStartUtc } from '@/lib/shared/report-time';
 
 const PAGE_SIZE = 100;
 const OVERLAP_MS = 30 * 60000;
@@ -517,5 +518,161 @@ export async function syncCskhNotedWatch(db: D1Database, shop: { id: string; sho
     if (all.length < 100) { cur.after = ''; break; }
   }
   state.cursors[key] = cur as unknown as CskhWatchCursor;
+  return out;
+}
+
+// Ghi chú trong ngày theo từng nhân viên CSKH (plan 2026-12-17-ghi-chu-trong-ngay, anh Vũ duyệt 17/12/2026 15h56, sửa 16h10 và 16h59).
+// Thêm ghi chú thì Pancake KHÔNG đổi updated_at của khách, nên ban ngày web thiếu khoảng 2/3 ghi chú "1 ngày".
+// Ở đây hỏi thẳng danh sách khách theo người được giao (assigned_user_id, 1000 khách/trang): mỗi khách kèm đủ ghi chú.
+// Chỉ chạy 7h30–18h00 giờ VN; mỗi người NOTES_BY_STAFF_EVERY_MIN phút một lần (anh chốt 30 phút, 17/12 16h59); trần riêng 100 lượt/giờ/POS
+// (không cộng trần 150 của vòng duyệt khách); Pancake trả 429 thì POS đó giãn lên 60 phút/lần trong 1 giờ. Chỉ lấy ghi chú viết hôm nay / hôm qua (giờ VN).
+export const NOTES_BY_STAFF_KEY = 'notes_by_staff_v1';
+/** Chu kỳ quét mỗi người (phút). Anh chốt 30 (17/12/2026 16h59); đổi số này nếu anh chọn lại. */
+export const NOTES_BY_STAFF_EVERY_MIN = 30;
+/** Chu kỳ khi Pancake vừa trả 429 (phút), giữ trong NOTES_BY_STAFF_SLOW_MS. */
+export const NOTES_BY_STAFF_SLOW_EVERY_MIN = 60;
+export const NOTES_BY_STAFF_SLOW_MS = 60 * 60000;
+export const NOTES_BY_STAFF_CALLS_PER_HOUR = 100;
+/** Người có ghi chú mới trong khoảng này được quét trước. */
+export const NOTES_BY_STAFF_HOT_MS = 60 * 60000;
+export const NOTES_BY_STAFF_PAGE_SIZE = 1000;
+/** Chặn trang tối đa mỗi người (60 nghìn khách) phòng khi Pancake bỏ qua phân trang. */
+export const NOTES_BY_STAFF_MAX_PAGES = 60;
+/** Khung giờ chạy (phút trong ngày, giờ VN): 7h30–18h00. */
+export const NOTES_BY_STAFF_OPEN_MIN = 7 * 60 + 30;
+export const NOTES_BY_STAFF_CLOSE_MIN = 18 * 60;
+
+/**
+ * at: mốc quét xong gần nhất theo `<pos>:<mã nhân viên POS>`; hot: lần gần nhất quét ra ghi chú mới;
+ * hour: bộ đếm lượt gọi theo POS trong giờ VN đang chạy; slowUntil: POS đang giãn chu kỳ vì 429 tới lúc nào.
+ */
+export type NotesByStaffData = { at: Record<string, string>; hot: Record<string, string>; hour: Record<string, { key: string; calls: number }>; slowUntil: Record<string, string> };
+export type NotesByStaffState = NotesByStaffData & { saved: string };
+export type NotesByStaffResult = { writes: number; staff: number; calls: number; notes: number; newNotes: number; capped: boolean; throttled: boolean; errors: number };
+
+const objOf = <T>(v: unknown): Record<string, T> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, T> : {});
+const notesByStaffJson = (s: NotesByStaffData) => JSON.stringify({ at: s.at, hot: s.hot, hour: s.hour, slowUntil: s.slowUntil });
+
+export async function loadNotesByStaff(db: D1Database): Promise<NotesByStaffState> {
+  const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(NOTES_BY_STAFF_KEY).first<{ value: string }>();
+  let v: Record<string, unknown> = {};
+  try { v = objOf(row ? JSON.parse(row.value) : {}); } catch { /* hỏng thì quét lại từ đầu */ }
+  const data: NotesByStaffData = { at: objOf(v.at), hot: objOf(v.hot), hour: objOf(v.hour), slowUntil: objOf(v.slowUntil) };
+  return { ...data, saved: notesByStaffJson(data) };
+}
+
+export async function saveNotesByStaff(db: D1Database, state: NotesByStaffState) {
+  const value = notesByStaffJson(state);
+  if (value === state.saved) return 0;
+  const r = await db.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at')
+    .bind(NOTES_BY_STAFF_KEY, value, new Date().toISOString()).run();
+  state.saved = value;
+  return Number(r.meta?.rows_written ?? 0);
+}
+
+/** Đang trong khung 7h30–18h00 giờ VN. */
+export function notesByStaffOpen(now = new Date()) {
+  const vn = new Date(now.getTime() + 7 * 3600000);
+  const m = vn.getUTCHours() * 60 + vn.getUTCMinutes();
+  return m >= NOTES_BY_STAFF_OPEN_MIN && m < NOTES_BY_STAFF_CLOSE_MIN;
+}
+
+/** Chu kỳ quét hiện tại của POS (ms): giãn khi vừa gặp 429. */
+export function notesByStaffEveryMs(posId: string, state: NotesByStaffData, now = new Date()) {
+  const slow = Date.parse(state.slowUntil[posId] ?? '');
+  return (Number.isFinite(slow) && slow > now.getTime() ? NOTES_BY_STAFF_SLOW_EVERY_MIN : NOTES_BY_STAFF_EVERY_MIN) * 60000;
+}
+
+/** Nhân viên tới hạn quét: chưa quét bao giờ hoặc quá chu kỳ. Người có ghi chú mới trong 60 phút đứng trước, rồi cũ nhất trước. */
+export function notesByStaffDue(posId: string, staffIds: readonly string[], state: NotesByStaffData, now = new Date()) {
+  const every = notesByStaffEveryMs(posId, state, now);
+  const last = (u: string) => state.at[`${posId}:${u}`] ?? '';
+  const hot = (u: string) => { const t = Date.parse(state.hot[`${posId}:${u}`] ?? ''); return Number.isFinite(t) && now.getTime() - t <= NOTES_BY_STAFF_HOT_MS ? 0 : 1; };
+  return [...new Set(staffIds)]
+    .filter((u) => { const t = Date.parse(last(u)); return !Number.isFinite(t) || now.getTime() - t >= every; })
+    .sort((a, b) => hot(a) - hot(b) || last(a).localeCompare(last(b)) || a.localeCompare(b));
+}
+
+const noteMs = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n ? (n > 1e12 ? n : n * 1000) : null; };
+
+/** Ghi chú viết từ đầu ngày hôm qua (giờ VN) tới nay, chưa bị xoá. Ghi chú đã xoá (removed_at) bỏ qua như các bước khác. */
+export function recentDayNotes(c: SourceCustomer, now = new Date()): SourceNote[] {
+  const since = Date.parse(`${vnDayStartUtc(addDays(todayVn(now.getTime()), -1))}Z`);
+  const raw = c as SourceCustomer & { shop_customer?: { notes?: SourceNote[] | null } | null };
+  const notes = Array.isArray(c.notes) ? c.notes : Array.isArray(raw.shop_customer?.notes) ? raw.shop_customer.notes : [];
+  return notes.filter((n) => !!n?.id && !n.removed_at && (noteMs(n.created_at) ?? 0) >= since);
+}
+
+/**
+ * Một POS: quét các nhân viên CSKH tới hạn (`staffIds` = mã nhân viên POS của bộ phận CSKH), mỗi người đủ các trang assigned_user_id.
+ * Ghi đè / thêm customer_notes theo id ghi chú. Hết trần lượt gọi giờ này, gặp 429 hoặc hết giờ thì người còn lại để lượt sau.
+ * Ngoài 7h30–18h00 không gọi gì (vòng đêm lo phần còn lại).
+ */
+export async function syncNotesByStaff(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: readonly string[], state: NotesByStaffState, now = new Date(), deadline = Infinity, callsPerHour = NOTES_BY_STAFF_CALLS_PER_HOUR): Promise<NotesByStaffResult> {
+  const out: NotesByStaffResult = { writes: 0, staff: 0, calls: 0, notes: 0, newNotes: 0, capped: false, throttled: false, errors: 0 };
+  if (!shop.shop_id || !notesByStaffOpen(now)) return out;
+  const due = notesByStaffDue(shop.id, staffIds, state, now);
+  if (!due.length) return out;
+  const hourKey = customerWalkHour(now.getTime());
+  const hour = state.hour[shop.id]?.key === hourKey ? { ...state.hour[shop.id] } : { key: hourKey, calls: 0 };
+  const nowIso = now.toISOString();
+  const found = new Map<string, { customerId: string | null; phone: string | null; note: SourceNote }>();
+  const foundBy = new Map<string, string[]>();
+  let consecutiveErrors = 0;
+  staffLoop: for (const uid of due) {
+    if (Date.now() >= deadline) break;
+    let done = false;
+    const mine: string[] = [];
+    for (let page = 1; page <= NOTES_BY_STAFF_MAX_PAGES; page++) {
+      if (hour.calls >= callsPerHour) { out.capped = true; console.warn(`notes by staff ${shop.id}: chạm trần ${callsPerHour} lượt/giờ, người còn lại để lượt sau`); break staffLoop; }
+      if (Date.now() >= deadline) break staffLoop;
+      hour.calls++; out.calls++;
+      let rows: SourceCustomer[];
+      try {
+        rows = (await listCustomersPage(shop.shop_id, apiKey, { page_size: String(NOTES_BY_STAFF_PAGE_SIZE), page_number: String(page), assigned_user_id: uid })).data ?? [];
+      } catch (error) {
+        out.errors++;
+        if (error instanceof PancakeError && error.status === 429) {
+          // Pancake báo gọi quá nhiều: POS này giãn chu kỳ lên 60 phút trong 1 giờ, dừng lượt.
+          out.throttled = true;
+          state.slowUntil[shop.id] = new Date(now.getTime() + NOTES_BY_STAFF_SLOW_MS).toISOString();
+          console.warn(`notes by staff ${shop.id}: Pancake trả 429, giãn ${NOTES_BY_STAFF_EVERY_MIN} → ${NOTES_BY_STAFF_SLOW_EVERY_MIN} phút trong 1 giờ`);
+          break staffLoop;
+        }
+        console.warn(`notes by staff ${shop.id}/${uid} trang ${page} lỗi`, error instanceof Error ? error.message : error);
+        // Quá 3 lỗi liền: dừng POS này, người còn lại để lượt sau.
+        if (++consecutiveErrors > 3) break staffLoop;
+        break;
+      }
+      consecutiveErrors = 0;
+      for (const c of rows) {
+        const customerId = str(c.id) ?? str(c.customer_id);
+        const phone = (Array.isArray(c.phone_numbers) ? c.phone_numbers : []).map((p) => normalizePhone(String(p))).find(Boolean) ?? null;
+        for (const note of recentDayNotes(c, now)) { found.set(String(note.id), { customerId, phone, note }); mine.push(String(note.id)); }
+      }
+      // Pancake bỏ qua bộ lọc (đa số khách của người khác): không đọc tiếp cả cửa hàng.
+      const others = rows.filter((c) => { const a = str(c.assigned_user_id); return !!a && a !== uid; }).length;
+      if (rows.length && others * 2 > rows.length) { console.warn(`notes by staff ${shop.id}/${uid}: Pancake trả ${others}/${rows.length} khách của người khác, dừng người này`); done = true; break; }
+      if (rows.length < NOTES_BY_STAFF_PAGE_SIZE) { done = true; break; }
+      if (page === NOTES_BY_STAFF_MAX_PAGES) { console.warn(`notes by staff ${shop.id}/${uid}: quá ${NOTES_BY_STAFF_MAX_PAGES} trang, dừng người này`); done = true; }
+    }
+    foundBy.set(uid, mine);
+    if (done) { state.at[`${shop.id}:${uid}`] = nowIso; out.staff++; }
+  }
+  state.hour[shop.id] = hour;
+  // Ghi chú mới = chưa có trong customer_notes (đếm để ghi log và xếp người "nóng"), rồi upsert theo id như các bước khác.
+  const ids = [...found.keys()];
+  const known = new Set<string>();
+  for (let i = 0; i < ids.length; i += 80) {
+    const chunk = ids.slice(i, i + 80);
+    const rows = await db.prepare(`SELECT id FROM customer_notes WHERE id IN (${chunk.map(() => '?').join(',')})`).bind(...chunk).all<{ id: string }>();
+    for (const r of rows.results) known.add(r.id);
+  }
+  for (const [uid, mine] of foundBy) if (mine.some((id) => !known.has(id))) state.hot[`${shop.id}:${uid}`] = nowIso;
+  const statements: D1PreparedStatement[] = [];
+  for (const { customerId, phone, note } of found.values()) statements.push(...noteStatements(db, shop.id, customerId, phone, [note], nowIso, 'customer'));
+  out.notes = ids.length;
+  out.newNotes = ids.filter((id) => !known.has(id)).length;
+  out.writes = await write(db, statements);
   return out;
 }
