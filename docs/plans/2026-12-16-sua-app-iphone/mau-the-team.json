@@ -1,0 +1,1594 @@
+[
+ {
+  "senderTag": "Bot Sale",
+  "title": "Team mẫu: báo cáo sáng thứ Bảy 17/10",
+  "intro": "Số của ngày 16/10",
+  "rows": [
+   {
+    "label": "Doanh số hôm qua",
+    "value": "26,2 tr (+5%)"
+   },
+   {
+    "label": "Đơn chốt",
+    "value": "28 (+2)"
+   },
+   {
+    "label": "Tỉ lệ chốt",
+    "value": "31% (−6 điểm)",
+    "alert": true
+   },
+   {
+    "label": "TB đơn",
+    "value": "936k (−2%)"
+   },
+   {
+    "label": "KPI tháng 10",
+    "value": "44% (chậm 49,9 tr)"
+   }
+  ],
+  "primaryTitle": "Mở trang Sale",
+  "primaryAction": "app://sale?period=yesterday&ngay=2026-10-16",
+  "baoCao": {
+   "v": 1,
+   "loai": "sale",
+   "ngay": "2026-10-16",
+   "tieuDe": "Team mẫu: báo cáo sáng thứ Bảy 17/10",
+   "phu": "Số của ngày 16/10",
+   "muc": [
+    {
+     "id": "so",
+     "kieu": "o",
+     "ten": "Số chính",
+     "o": [
+      {
+       "nhan": "Doanh số hôm qua",
+       "so": "26,2 tr",
+       "lech": "+5%",
+       "sac": "tot",
+       "den": "app://sale-team?period=yesterday&ngay=2026-10-16&team=wt_mau&dept=sale",
+       "phu": "so hôm trước · +21% so thứ Sáu tuần trước"
+      },
+      {
+       "nhan": "Đơn chốt",
+       "so": "28",
+       "lech": "+2",
+       "sac": "tot",
+       "den": "app://sale-team?period=yesterday&ngay=2026-10-16&team=wt_mau&dept=sale"
+      },
+      {
+       "nhan": "Tỉ lệ chốt",
+       "so": "31%",
+       "lech": "−6 điểm",
+       "sac": "xau",
+       "den": "app://sale-team?period=yesterday&ngay=2026-10-16&team=wt_mau&dept=sale",
+       "phu": "28/90 số đã chốt",
+       "do": true
+      },
+      {
+       "nhan": "TB đơn",
+       "so": "936k",
+       "lech": "−2%",
+       "sac": "xau",
+       "den": "app://sale-team?period=yesterday&ngay=2026-10-16&team=wt_mau&dept=sale"
+      },
+      {
+       "nhan": "KPI tháng 10",
+       "so": "44%",
+       "lech": "chậm 49,9 tr",
+       "sac": "xau",
+       "phu": "288,2 tr/655 tr · cần 36,7 tr/ngày",
+       "den": "app://sale-team?period=month&ngay=2026-10-16&team=wt_mau&dept=sale"
+      }
+     ]
+    },
+    {
+     "id": "chu-y",
+     "kieu": "chu-y",
+     "ten": "Việc quá hạn: 1",
+     "dong": [
+      {
+       "t": "Đinh Thị Phương Thảo SALE · Gọi lại khách cũ",
+       "den": "app://viec?period=yesterday&ngay=2026-10-16"
+      }
+     ]
+    },
+    {
+     "id": "toi-han",
+     "kieu": "dong",
+     "ten": "Tới hạn hôm nay: 1",
+     "dong": [
+      {
+       "ten": "Gửi báo giá",
+       "phu": "Hà Thị Lan Chi SALE",
+       "den": "app://viec?period=yesterday&ngay=2026-10-16"
+      }
+     ]
+    },
+    {
+     "id": "hop",
+     "kieu": "dong",
+     "ten": "Họp hôm nay",
+     "dong": [
+      {
+       "ten": "Họp số 3 Họp team tuần"
+      }
+     ]
+    },
+    {
+     "id": "chi-tieu",
+     "kieu": "dong",
+     "ten": "Chỉ tiêu tháng",
+     "dong": [
+      {
+       "ten": "Số nhận",
+       "so": "720/1.500",
+       "chip": {
+        "t": "48%",
+        "xau": true
+       },
+       "den": "app://sale-team?period=month&ngay=2026-10-16&team=wt_mau&dept=sale"
+      },
+      {
+       "ten": "Số đơn",
+       "so": "310/550",
+       "chip": {
+        "t": "56%"
+       },
+       "den": "app://sale-team?period=month&ngay=2026-10-16&team=wt_mau&dept=sale"
+      }
+     ],
+     "ghiChu": "Đỏ: chậm so với số ngày đã qua của tháng"
+    },
+    {
+     "id": "nguoi",
+     "kieu": "dong",
+     "ten": "Từng nhân viên trong team",
+     "dong": [
+      {
+       "ten": "Nguyễn Đức Mạnh SALE",
+       "so": "4,7 tr",
+       "den": "app://nhan-vien?period=yesterday&ngay=2026-10-16&id=6fd49401-6ed4-426e-add4-90db6cd48f48&dept=sale",
+       "phu": "4 đơn · KPI tháng 52% (51,3 tr/98,2 tr) · thiếu 46,9 tr"
+      },
+      {
+       "ten": "Hà Thị Lan Chi SALE",
+       "so": "3,2 tr",
+       "den": "app://nhan-vien?period=yesterday&ngay=2026-10-16&id=16c1c6ff-15c1-456c-a8c1-ca2517c1c892&dept=sale",
+       "phu": "2 đơn · KPI tháng 51% (35,4 tr/69,4 tr) · thiếu 34 tr"
+      },
+      {
+       "ten": "Dương Thị Hồng Nhung SALE",
+       "so": "3,2 tr",
+       "den": "app://nhan-vien?period=yesterday&ngay=2026-10-16&id=9f8d6488-a08d-461b-a18d-67aea28d6941&dept=sale",
+       "phu": "3 đơn · KPI tháng 51% (34,9 tr/68,4 tr) · thiếu 33,5 tr"
+      },
+      {
+       "ten": "Phạm Thị Kim Oanh SALE",
+       "so": "3 tr",
+       "den": "app://nhan-vien?period=yesterday&ngay=2026-10-16&id=09018741-0801-45ae-a701-841b06018288&dept=sale",
+       "phu": "3 đơn · chưa đặt KPI"
+      },
+      {
+       "ten": "Đinh Thị Phương Thảo SALE",
+       "so": "3 tr",
+       "den": "app://nhan-vien?period=yesterday&ngay=2026-10-16&id=1578bc0d-1478-4a7a-a378-b8e71278b754&dept=sale",
+       "phu": "3 đơn · KPI tháng 51% (32,5 tr/64 tr) · thiếu 31,6 tr"
+      },
+      {
+       "ten": "Vũ Thị Ngọc Ánh SALE",
+       "so": "2,7 tr",
+       "den": "app://nhan-vien?period=yesterday&ngay=2026-10-16&id=b8479295-b747-4102-a647-8f6fb5478ddc&dept=sale",
+       "phu": "3 đơn · chưa đặt KPI"
+      },
+      {
+       "ten": "Bùi Thanh Tùng SALE",
+       "so": "2 tr",
+       "den": "app://nhan-vien?period=yesterday&ngay=2026-10-16&id=3e8719a4-3f87-4b37-a087-1cca41871e5d&dept=sale",
+       "phu": "3 đơn · chưa đặt KPI"
+      },
+      {
+       "ten": "Mai Văn Hậu SALE",
+       "so": "1,6 tr",
+       "den": "app://nhan-vien?period=yesterday&ngay=2026-10-16&id=b7ddeadf-b6dd-494c-a9dd-ee05b8ddec72&dept=sale",
+       "phu": "2 đơn · KPI tháng 48% (17,8 tr/37,4 tr) · thiếu 19,6 tr"
+      },
+      {
+       "ten": "Hoàng Văn Kiên SALE",
+       "so": "1,5 tr",
+       "den": "app://nhan-vien?period=yesterday&ngay=2026-10-16&id=1a6b1c6a-1b6b-4dfd-a86b-1944196b1ad7&dept=sale",
+       "phu": "2 đơn · KPI tháng 47% (16,7 tr/35,4 tr) · thiếu 18,7 tr"
+      },
+      {
+       "ten": "Trần Thị Thu Hằng SALE",
+       "so": "1,1 tr",
+       "den": "app://nhan-vien?period=yesterday&ngay=2026-10-16&id=c2500b38-c350-4ccb-a450-0e5ec5500ff1&dept=sale",
+       "phu": "2 đơn · KPI tháng 45% (11,9 tr/26,6 tr) · thiếu 14,7 tr"
+      },
+      {
+       "ten": "Trịnh Công Sơn SALE",
+       "so": "280k",
+       "den": "app://nhan-vien?period=yesterday&ngay=2026-10-16&id=c422ed56-c522-4ee9-a222-ea30c322ebc3&dept=sale",
+       "phu": "1 đơn · KPI tháng 29% (3,1 tr/10,6 tr) · thiếu 7,5 tr"
+      },
+      {
+       "ten": "Tạ Văn Bình SALE",
+       "so": "0",
+       "den": "app://nhan-vien?period=yesterday&ngay=2026-10-16&id=c8e3ad0b-c7e3-4b78-aae3-b031c9e3ae9e&dept=sale",
+       "phu": "0 đơn · KPI tháng 0% (0/5 tr) · thiếu 5 tr"
+      }
+     ],
+     "hien": 10,
+     "ghiChu": "Tổng team: 26,2 tr · 28 đơn · KPI tháng 288,2 tr/415 tr · thiếu 211,5 tr"
+    },
+    {
+     "id": "tuan",
+     "kieu": "dong",
+     "ten": "7 ngày gần nhất",
+     "dong": [
+      {
+       "ten": "Thứ Sáu 16/10",
+       "so": "26,2 tr",
+       "lech": "+21%",
+       "sac": "tot",
+       "phu": "so 09/10",
+       "den": "app://sale-team?period=yesterday&ngay=2026-10-16&team=wt_mau&dept=sale"
+      },
+      {
+       "ten": "Thứ Năm 15/10",
+       "so": "24,9 tr",
+       "lech": "+36%",
+       "sac": "tot",
+       "phu": "so 08/10",
+       "den": "app://sale-team?period=yesterday&ngay=2026-10-15&team=wt_mau&dept=sale"
+      },
+      {
+       "ten": "Thứ Tư 14/10",
+       "so": "21,6 tr",
+       "lech": "−31%",
+       "sac": "xau",
+       "phu": "so 07/10",
+       "den": "app://sale-team?period=yesterday&ngay=2026-10-14&team=wt_mau&dept=sale"
+      },
+      {
+       "ten": "Thứ Ba 13/10",
+       "so": "18,3 tr",
+       "lech": "−35%",
+       "sac": "xau",
+       "phu": "so 06/10",
+       "den": "app://sale-team?period=yesterday&ngay=2026-10-13&team=wt_mau&dept=sale"
+      },
+      {
+       "ten": "Thứ Hai 12/10",
+       "so": "31,4 tr",
+       "lech": "+26%",
+       "sac": "tot",
+       "phu": "so 05/10",
+       "den": "app://sale-team?period=yesterday&ngay=2026-10-12&team=wt_mau&dept=sale"
+      },
+      {
+       "ten": "Chủ nhật 11/10",
+       "so": "28,2 tr",
+       "lech": "+30%",
+       "sac": "tot",
+       "phu": "so 04/10",
+       "den": "app://sale-team?period=yesterday&ngay=2026-10-11&team=wt_mau&dept=sale"
+      },
+      {
+       "ten": "Thứ Bảy 10/10",
+       "so": "24,9 tr",
+       "lech": "+36%",
+       "sac": "tot",
+       "phu": "so 03/10",
+       "den": "app://sale-team?period=yesterday&ngay=2026-10-10&team=wt_mau&dept=sale"
+      }
+     ],
+     "hien": 3
+    }
+   ],
+   "ghiChu": "Doanh số tính theo người có hậu tố SALE trong team · theo ngày tạo đơn",
+   "nut": [
+    {
+     "ten": "Mở trang Sale",
+     "den": "app://sale?period=yesterday&ngay=2026-10-16"
+    }
+   ]
+  }
+ },
+ {
+  "senderTag": "Bot Sale",
+  "title": "Team mẫu: báo cáo 17h thứ Sáu 16/10",
+  "intro": "Số từ 0h tới 17h",
+  "rows": [
+   {
+    "label": "Doanh số tới 17h",
+    "value": "26,2 tr (+5%)"
+   },
+   {
+    "label": "Đơn chốt",
+    "value": "28 (+2)"
+   },
+   {
+    "label": "Tỉ lệ chốt",
+    "value": "31% (−6 điểm)",
+    "alert": true
+   },
+   {
+    "label": "TB đơn",
+    "value": "936k (−2%)"
+   },
+   {
+    "label": "KPI tháng 10",
+    "value": "44% (chậm 49,9 tr)"
+   }
+  ],
+  "primaryTitle": "Mở trang Sale",
+  "primaryAction": "app://sale?period=today&ngay=2026-10-16",
+  "baoCao": {
+   "v": 1,
+   "loai": "sale",
+   "ngay": "2026-10-16",
+   "tieuDe": "Team mẫu: báo cáo 17h thứ Sáu 16/10",
+   "phu": "Số từ 0h tới 17h",
+   "muc": [
+    {
+     "id": "so",
+     "kieu": "o",
+     "ten": "Số chính",
+     "o": [
+      {
+       "nhan": "Doanh số tới 17h",
+       "so": "26,2 tr",
+       "lech": "+5%",
+       "sac": "tot",
+       "den": "app://sale-team?period=today&ngay=2026-10-16&team=wt_mau&dept=sale",
+       "phu": "so cùng giờ hôm qua · +21% so cùng giờ thứ Sáu tuần trước"
+      },
+      {
+       "nhan": "Đơn chốt",
+       "so": "28",
+       "lech": "+2",
+       "sac": "tot",
+       "den": "app://sale-team?period=today&ngay=2026-10-16&team=wt_mau&dept=sale"
+      },
+      {
+       "nhan": "Tỉ lệ chốt",
+       "so": "31%",
+       "lech": "−6 điểm",
+       "sac": "xau",
+       "den": "app://sale-team?period=today&ngay=2026-10-16&team=wt_mau&dept=sale",
+       "phu": "28/90 số đã chốt",
+       "do": true
+      },
+      {
+       "nhan": "TB đơn",
+       "so": "936k",
+       "lech": "−2%",
+       "sac": "xau",
+       "den": "app://sale-team?period=today&ngay=2026-10-16&team=wt_mau&dept=sale"
+      },
+      {
+       "nhan": "KPI tháng 10",
+       "so": "44%",
+       "lech": "chậm 49,9 tr",
+       "sac": "xau",
+       "phu": "288,2 tr/655 tr · cần 36,7 tr/ngày",
+       "den": "app://sale-team?period=month&ngay=2026-10-16&team=wt_mau&dept=sale"
+      }
+     ]
+    },
+    {
+     "id": "chu-y",
+     "kieu": "chu-y",
+     "ten": "Việc quá hạn: 1",
+     "dong": [
+      {
+       "t": "Đinh Thị Phương Thảo SALE · Gọi lại khách cũ",
+       "den": "app://viec?period=today&ngay=2026-10-16"
+      }
+     ]
+    },
+    {
+     "id": "toi-han",
+     "kieu": "dong",
+     "ten": "Tới hạn hôm nay: 1",
+     "dong": [
+      {
+       "ten": "Gửi báo giá",
+       "phu": "Hà Thị Lan Chi SALE",
+       "den": "app://viec?period=today&ngay=2026-10-16"
+      }
+     ]
+    },
+    {
+     "id": "hop",
+     "kieu": "dong",
+     "ten": "Họp hôm nay",
+     "dong": [
+      {
+       "ten": "Họp số 3 Họp team tuần"
+      }
+     ]
+    },
+    {
+     "id": "chi-tieu",
+     "kieu": "dong",
+     "ten": "Chỉ tiêu tháng",
+     "dong": [
+      {
+       "ten": "Số nhận",
+       "so": "720/1.500",
+       "chip": {
+        "t": "48%",
+        "xau": true
+       },
+       "den": "app://sale-team?period=month&ngay=2026-10-16&team=wt_mau&dept=sale"
+      },
+      {
+       "ten": "Số đơn",
+       "so": "310/550",
+       "chip": {
+        "t": "56%"
+       },
+       "den": "app://sale-team?period=month&ngay=2026-10-16&team=wt_mau&dept=sale"
+      }
+     ],
+     "ghiChu": "Đỏ: chậm so với số ngày đã qua của tháng"
+    },
+    {
+     "id": "nguoi",
+     "kieu": "dong",
+     "ten": "Từng nhân viên trong team",
+     "dong": [
+      {
+       "ten": "Nguyễn Đức Mạnh SALE",
+       "so": "4,7 tr",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=6fd49401-6ed4-426e-add4-90db6cd48f48&dept=sale",
+       "phu": "4 đơn · KPI tháng 52% (51,3 tr/98,2 tr) · thiếu 46,9 tr"
+      },
+      {
+       "ten": "Hà Thị Lan Chi SALE",
+       "so": "3,2 tr",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=16c1c6ff-15c1-456c-a8c1-ca2517c1c892&dept=sale",
+       "phu": "2 đơn · KPI tháng 51% (35,4 tr/69,4 tr) · thiếu 34 tr"
+      },
+      {
+       "ten": "Dương Thị Hồng Nhung SALE",
+       "so": "3,2 tr",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=9f8d6488-a08d-461b-a18d-67aea28d6941&dept=sale",
+       "phu": "3 đơn · KPI tháng 51% (34,9 tr/68,4 tr) · thiếu 33,5 tr"
+      },
+      {
+       "ten": "Phạm Thị Kim Oanh SALE",
+       "so": "3 tr",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=09018741-0801-45ae-a701-841b06018288&dept=sale",
+       "phu": "3 đơn · chưa đặt KPI"
+      },
+      {
+       "ten": "Đinh Thị Phương Thảo SALE",
+       "so": "3 tr",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=1578bc0d-1478-4a7a-a378-b8e71278b754&dept=sale",
+       "phu": "3 đơn · KPI tháng 51% (32,5 tr/64 tr) · thiếu 31,6 tr"
+      },
+      {
+       "ten": "Vũ Thị Ngọc Ánh SALE",
+       "so": "2,7 tr",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=b8479295-b747-4102-a647-8f6fb5478ddc&dept=sale",
+       "phu": "3 đơn · chưa đặt KPI"
+      },
+      {
+       "ten": "Bùi Thanh Tùng SALE",
+       "so": "2 tr",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=3e8719a4-3f87-4b37-a087-1cca41871e5d&dept=sale",
+       "phu": "3 đơn · chưa đặt KPI"
+      },
+      {
+       "ten": "Mai Văn Hậu SALE",
+       "so": "1,6 tr",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=b7ddeadf-b6dd-494c-a9dd-ee05b8ddec72&dept=sale",
+       "phu": "2 đơn · KPI tháng 48% (17,8 tr/37,4 tr) · thiếu 19,6 tr"
+      },
+      {
+       "ten": "Hoàng Văn Kiên SALE",
+       "so": "1,5 tr",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=1a6b1c6a-1b6b-4dfd-a86b-1944196b1ad7&dept=sale",
+       "phu": "2 đơn · KPI tháng 47% (16,7 tr/35,4 tr) · thiếu 18,7 tr"
+      },
+      {
+       "ten": "Trần Thị Thu Hằng SALE",
+       "so": "1,1 tr",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=c2500b38-c350-4ccb-a450-0e5ec5500ff1&dept=sale",
+       "phu": "2 đơn · KPI tháng 45% (11,9 tr/26,6 tr) · thiếu 14,7 tr"
+      },
+      {
+       "ten": "Trịnh Công Sơn SALE",
+       "so": "280k",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=c422ed56-c522-4ee9-a222-ea30c322ebc3&dept=sale",
+       "phu": "1 đơn · KPI tháng 29% (3,1 tr/10,6 tr) · thiếu 7,5 tr"
+      },
+      {
+       "ten": "Tạ Văn Bình SALE",
+       "so": "0",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=c8e3ad0b-c7e3-4b78-aae3-b031c9e3ae9e&dept=sale",
+       "phu": "0 đơn · KPI tháng 0% (0/5 tr) · thiếu 5 tr"
+      }
+     ],
+     "hien": 10,
+     "ghiChu": "Tổng team: 26,2 tr · 28 đơn · KPI tháng 288,2 tr/415 tr · thiếu 211,5 tr"
+    },
+    {
+     "id": "tuan",
+     "kieu": "dong",
+     "ten": "7 ngày gần nhất, cùng tới 17h",
+     "dong": [
+      {
+       "ten": "Thứ Sáu 16/10",
+       "so": "26,2 tr",
+       "lech": "+21%",
+       "sac": "tot",
+       "phu": "so 09/10",
+       "den": "app://sale-team?period=today&ngay=2026-10-16&team=wt_mau&dept=sale"
+      },
+      {
+       "ten": "Thứ Năm 15/10",
+       "so": "24,9 tr",
+       "lech": "+36%",
+       "sac": "tot",
+       "phu": "so 08/10"
+      },
+      {
+       "ten": "Thứ Tư 14/10",
+       "so": "21,6 tr",
+       "lech": "−31%",
+       "sac": "xau",
+       "phu": "so 07/10"
+      },
+      {
+       "ten": "Thứ Ba 13/10",
+       "so": "18,3 tr",
+       "lech": "−35%",
+       "sac": "xau",
+       "phu": "so 06/10"
+      },
+      {
+       "ten": "Thứ Hai 12/10",
+       "so": "31,4 tr",
+       "lech": "+26%",
+       "sac": "tot",
+       "phu": "so 05/10"
+      },
+      {
+       "ten": "Chủ nhật 11/10",
+       "so": "28,2 tr",
+       "lech": "+30%",
+       "sac": "tot",
+       "phu": "so 04/10"
+      },
+      {
+       "ten": "Thứ Bảy 10/10",
+       "so": "24,9 tr",
+       "lech": "+36%",
+       "sac": "tot",
+       "phu": "so 03/10"
+      }
+     ],
+     "hien": 3
+    }
+   ],
+   "ghiChu": "Doanh số tính theo người có hậu tố SALE trong team · theo ngày tạo đơn",
+   "nut": [
+    {
+     "ten": "Mở trang Sale",
+     "den": "app://sale?period=today&ngay=2026-10-16"
+    }
+   ]
+  }
+ },
+ {
+  "senderTag": "Bot Sale",
+  "title": "Báo cáo riêng Sale 17h thứ Sáu 16/10",
+  "intro": "Số từ 0h tới 17h. Phạm vi: cả bộ phận · mọi POS",
+  "rows": [
+   {
+    "label": "Doanh thu Sale",
+    "value": "28 tr (−11 tr)"
+   },
+   {
+    "label": "Đơn chốt",
+    "value": "30"
+   },
+   {
+    "label": "Số được chia",
+    "value": "143"
+   },
+   {
+    "label": "Tỉ lệ chốt",
+    "value": "21,0% (−4,6%)",
+    "alert": true
+   },
+   {
+    "label": "KPI tháng",
+    "value": "–"
+   }
+  ],
+  "primaryTitle": "Mở trang Sale",
+  "primaryAction": "app://sale?period=today&ngay=2026-10-16",
+  "baoCao": {
+   "v": 1,
+   "loai": "sale",
+   "ngay": "2026-10-16",
+   "tieuDe": "Báo cáo riêng Sale 17h thứ Sáu 16/10",
+   "phu": "Số từ 0h tới 17h. Phạm vi: cả bộ phận · mọi POS",
+   "muc": [
+    {
+     "id": "so",
+     "kieu": "o",
+     "ten": "Số chính",
+     "o": [
+      {
+       "nhan": "Doanh thu Sale",
+       "so": "28 tr",
+       "lech": "−11 tr",
+       "sac": "xau",
+       "den": "app://sale?period=today&ngay=2026-10-16"
+      },
+      {
+       "nhan": "Đơn chốt",
+       "so": "30",
+       "den": "app://sale?period=today&ngay=2026-10-16"
+      },
+      {
+       "nhan": "Số được chia",
+       "so": "143",
+       "phu": "đơn lên trong khoảng giờ",
+       "den": "app://sale?period=today&ngay=2026-10-16"
+      },
+      {
+       "nhan": "Tỉ lệ chốt",
+       "so": "21,0%",
+       "lech": "−4,6%",
+       "sac": "xau",
+       "phu": "30/143 số đã chốt",
+       "do": true,
+       "den": "app://sale?period=today&ngay=2026-10-16"
+      },
+      {
+       "nhan": "KPI tháng",
+       "so": "–",
+       "phu": "chưa đặt KPI",
+       "den": "app://sale?period=month&ngay=2026-10-16"
+      }
+     ]
+    },
+    {
+     "id": "so-thang",
+     "kieu": "o",
+     "ten": "Hoàn, hủy từ đầu tháng",
+     "o": [
+      {
+       "nhan": "Hoàn (tháng)",
+       "so": "0,0%",
+       "phu": "0/86 đơn đi · cả bộ phận Sale, từ ngày 1",
+       "den": "app://don?period=month&ngay=2026-10-16&group=di-hoan&basis=confirmed&team=sale"
+      },
+      {
+       "nhan": "Hủy (tháng)",
+       "so": "2,3%",
+       "phu": "2/86 đơn đi · cả bộ phận Sale, từ ngày 1",
+       "den": "app://don?period=month&ngay=2026-10-16&group=di-huy&basis=confirmed&team=sale"
+      }
+     ]
+    },
+    {
+     "id": "chu-y",
+     "kieu": "chu-y",
+     "ten": "Cần chú ý",
+     "dong": [
+      {
+       "t": "Cần kèm: Vũ Thị Ngọc Ánh SALE · chốt 13% / 23 số",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=b8479295-b747-4102-a647-8f6fb5478ddc&dept=sale"
+      },
+      {
+       "t": "Sale MGT - THUỶ SẢN: chốt 21,9% (dưới 40%)",
+       "den": "app://sale?period=today&ngay=2026-10-16&pos=thuy-san"
+      },
+      {
+       "t": "Sale MGT - MYCOS SUIS: chốt 27,3% (dưới 40%)",
+       "den": "app://sale?period=today&ngay=2026-10-16&pos=oxytetra"
+      },
+      {
+       "t": "Sale MGT - DOXY TYLO: chốt 13,6% (dưới 40%)",
+       "den": "app://sale?period=today&ngay=2026-10-16&pos=bio-nano"
+      },
+      {
+       "t": "Sale MGT - GENTADOX: chốt 10,0% (dưới 40%)",
+       "den": "app://sale?period=today&ngay=2026-10-16&pos=sieu-vo-gao"
+      },
+      {
+       "t": "Sale Vũ Thị Ngọc Ánh SALE (Ngoài team): chốt 13% trên 23 số",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=b8479295-b747-4102-a647-8f6fb5478ddc&dept=sale"
+      }
+     ]
+    },
+    {
+     "id": "bang-1",
+     "kieu": "dong",
+     "ten": "Sale theo người",
+     "dong": [
+      {
+       "ten": "Nguyễn Đức Mạnh SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=6fd49401-6ed4-426e-add4-90db6cd48f48&dept=sale",
+       "so": "5 tr",
+       "chip": {
+        "t": "Chốt 57%"
+       },
+       "phu": "Ngoài team · 4 đơn · 7 số chia"
+      },
+      {
+       "ten": "Hà Thị Lan Chi SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=16c1c6ff-15c1-456c-a8c1-ca2517c1c892&dept=sale",
+       "so": "3 tr",
+       "chip": {
+        "t": "Chốt 20%"
+       },
+       "phu": "Ngoài team · 2 đơn · 10 số chia"
+      },
+      {
+       "ten": "Dương Thị Hồng Nhung SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=9f8d6488-a08d-461b-a18d-67aea28d6941&dept=sale",
+       "so": "3 tr",
+       "chip": {
+        "t": "Chốt 27%"
+       },
+       "phu": "Ngoài team · 3 đơn · 11 số chia"
+      },
+      {
+       "ten": "Phạm Thị Kim Oanh SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=09018741-0801-45ae-a701-841b06018288&dept=sale",
+       "so": "3 tr",
+       "chip": {
+        "t": "Chốt 23%"
+       },
+       "phu": "Ngoài team · 3 đơn · 13 số chia"
+      },
+      {
+       "ten": "Đinh Thị Phương Thảo SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=1578bc0d-1478-4a7a-a378-b8e71278b754&dept=sale",
+       "so": "3 tr",
+       "chip": {
+        "t": "Chốt 30%"
+       },
+       "phu": "Ngoài team · 3 đơn · 10 số chia"
+      },
+      {
+       "ten": "Vũ Thị Ngọc Ánh SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=b8479295-b747-4102-a647-8f6fb5478ddc&dept=sale",
+       "so": "3 tr",
+       "chip": {
+        "t": "Chốt 13%",
+        "xau": true
+       },
+       "phu": "Ngoài team · 3 đơn · 23 số chia"
+      },
+      {
+       "ten": "Bùi Thanh Tùng SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=3e8719a4-3f87-4b37-a087-1cca41871e5d&dept=sale",
+       "so": "2 tr",
+       "chip": {
+        "t": "Chốt 43%"
+       },
+       "phu": "Ngoài team · 3 đơn · 7 số chia"
+      },
+      {
+       "ten": "Mai Văn Hậu SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=b7ddeadf-b6dd-494c-a9dd-ee05b8ddec72&dept=sale",
+       "so": "2 tr",
+       "chip": {
+        "t": "Chốt 40%"
+       },
+       "phu": "Ngoài team · 2 đơn · 5 số chia"
+      },
+      {
+       "ten": "Lê Minh Quân SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=efa5e887-eea5-46f4-a1a5-ebadf0a5ea1a&dept=sale",
+       "so": "2 tr",
+       "chip": {
+        "t": "Chốt 14%"
+       },
+       "phu": "Ngoài team · 2 đơn · 14 số chia"
+      },
+      {
+       "ten": "Hoàng Văn Kiên SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=1a6b1c6a-1b6b-4dfd-a86b-1944196b1ad7&dept=sale",
+       "so": "2 tr",
+       "chip": {
+        "t": "Chốt 15%"
+       },
+       "phu": "Ngoài team · 2 đơn · 13 số chia"
+      },
+      {
+       "ten": "Trần Thị Thu Hằng SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=c2500b38-c350-4ccb-a450-0e5ec5500ff1&dept=sale",
+       "so": "1 tr",
+       "chip": {
+        "t": "Chốt 18%"
+       },
+       "phu": "Ngoài team · 2 đơn · 11 số chia"
+      },
+      {
+       "ten": "Trịnh Công Sơn SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=c422ed56-c522-4ee9-a222-ea30c322ebc3&dept=sale",
+       "so": "280k",
+       "chip": {
+        "t": "Chốt 9%"
+       },
+       "phu": "Ngoài team · 1 đơn · 11 số chia"
+      },
+      {
+       "ten": "Tạ Văn Bình SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=c8e3ad0b-c7e3-4b78-aae3-b031c9e3ae9e&dept=sale",
+       "so": "0",
+       "chip": {
+        "t": "Chốt 0%"
+       },
+       "phu": "Ngoài team · 0 đơn · 8 số chia"
+      }
+     ],
+     "hien": 5
+    },
+    {
+     "id": "bang-2",
+     "kieu": "dong",
+     "ten": "Top 5 Sale",
+     "dong": [
+      {
+       "ten": "1. Nguyễn Đức Mạnh SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=6fd49401-6ed4-426e-add4-90db6cd48f48&dept=sale",
+       "so": "5 tr",
+       "chip": {
+        "t": "Chốt 57%"
+       },
+       "phu": "Ngoài team · 4 đơn · 7 số chia"
+      },
+      {
+       "ten": "2. Hà Thị Lan Chi SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=16c1c6ff-15c1-456c-a8c1-ca2517c1c892&dept=sale",
+       "so": "3 tr",
+       "chip": {
+        "t": "Chốt 20%"
+       },
+       "phu": "Ngoài team · 2 đơn · 10 số chia"
+      },
+      {
+       "ten": "3. Dương Thị Hồng Nhung SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=9f8d6488-a08d-461b-a18d-67aea28d6941&dept=sale",
+       "so": "3 tr",
+       "chip": {
+        "t": "Chốt 27%"
+       },
+       "phu": "Ngoài team · 3 đơn · 11 số chia"
+      },
+      {
+       "ten": "4. Phạm Thị Kim Oanh SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=09018741-0801-45ae-a701-841b06018288&dept=sale",
+       "so": "3 tr",
+       "chip": {
+        "t": "Chốt 23%"
+       },
+       "phu": "Ngoài team · 3 đơn · 13 số chia"
+      },
+      {
+       "ten": "5. Đinh Thị Phương Thảo SALE",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=1578bc0d-1478-4a7a-a378-b8e71278b754&dept=sale",
+       "so": "3 tr",
+       "chip": {
+        "t": "Chốt 30%"
+       },
+       "phu": "Ngoài team · 3 đơn · 10 số chia"
+      }
+     ]
+    },
+    {
+     "id": "bang-3",
+     "kieu": "dong",
+     "ten": "Sale theo team",
+     "dong": [
+      {
+       "ten": "Ngoài team",
+       "den": "app://sale?period=today&ngay=2026-10-16",
+       "so": "28 tr",
+       "chip": {
+        "t": "Chốt 21,0%",
+        "xau": true
+       },
+       "phu": "30 đơn · 143 số chia"
+      }
+     ]
+    },
+    {
+     "id": "bang-4",
+     "kieu": "dong",
+     "ten": "Sale theo POS",
+     "dong": [
+      {
+       "ten": "MGT - THUỶ SẢN",
+       "den": "app://sale?period=today&ngay=2026-10-16&pos=thuy-san",
+       "so": "7 tr",
+       "lech": "−7 tr",
+       "sac": "xau",
+       "chip": {
+        "t": "Chốt 21,9%",
+        "xau": true
+       },
+       "phu": "7 đơn"
+      },
+      {
+       "ten": "MGT - MYCOS SUIS",
+       "den": "app://sale?period=today&ngay=2026-10-16&pos=oxytetra",
+       "so": "7 tr",
+       "lech": "+5 tr",
+       "sac": "tot",
+       "chip": {
+        "t": "Chốt 27,3%",
+        "xau": true
+       },
+       "phu": "6 đơn"
+      },
+      {
+       "ten": "MGT - APEX",
+       "den": "app://sale?period=today&ngay=2026-10-16&pos=mgt-apex",
+       "so": "5 tr",
+       "lech": "+3 tr",
+       "sac": "tot",
+       "chip": {
+        "t": "Chốt 31,3%"
+       },
+       "phu": "5 đơn"
+      },
+      {
+       "ten": "MGT - DOXY TYLO",
+       "den": "app://sale?period=today&ngay=2026-10-16&pos=bio-nano",
+       "so": "3 tr",
+       "lech": "−9 tr",
+       "sac": "xau",
+       "chip": {
+        "t": "Chốt 13,6%",
+        "xau": true
+       },
+       "phu": "3 đơn"
+      },
+      {
+       "ten": "MGT - HÔ HẤP & COMBO 2",
+       "den": "app://sale?period=today&ngay=2026-10-16&pos=ho-hap-combo-2",
+       "so": "3 tr",
+       "lech": "−120k",
+       "sac": "xau",
+       "chip": {
+        "t": "Chốt 28,6%"
+       },
+       "phu": "4 đơn"
+      },
+      {
+       "ten": "MGT - MEGAROOT",
+       "den": "app://sale?period=today&ngay=2026-10-16&pos=megaroot",
+       "so": "2 tr",
+       "lech": "+540k",
+       "sac": "tot",
+       "chip": {
+        "t": "Chốt 17,6%"
+       },
+       "phu": "3 đơn"
+      },
+      {
+       "ten": "MGT - GENTADOX",
+       "den": "app://sale?period=today&ngay=2026-10-16&pos=sieu-vo-gao",
+       "so": "960k",
+       "lech": "−2 tr",
+       "sac": "xau",
+       "chip": {
+        "t": "Chốt 10,0%",
+        "xau": true
+       },
+       "phu": "2 đơn"
+      }
+     ],
+     "hien": 5
+    }
+   ],
+   "ghiChu": "TL chốt Sale = đơn lên trong khoảng giờ đã chốt ÷ đơn lên (số được chia). KPI tháng: đã đạt từ ngày 1 ÷ KPI tháng (KPI đặt theo người / team, không chia theo POS). So hôm qua: cùng khoảng giờ hôm qua (báo cáo trọn ngày: trọn ngày trước). Doanh thu theo ngày tạo đơn, đã chốt là chốt.",
+   "nut": [
+    {
+     "ten": "Mở trang Sale",
+     "den": "app://sale?period=today&ngay=2026-10-16"
+    }
+   ]
+  }
+ },
+ {
+  "senderTag": "Bot CSKH",
+  "title": "Báo cáo riêng CSKH 17h thứ Sáu 16/10",
+  "intro": "Số từ 0h tới 17h. Phạm vi: cả bộ phận · mọi POS",
+  "rows": [
+   {
+    "label": "Doanh thu CSKH",
+    "value": "67 tr (+15 tr)"
+   },
+   {
+    "label": "Đơn chốt",
+    "value": "46"
+   },
+   {
+    "label": "TB đơn",
+    "value": "1.455k"
+   },
+   {
+    "label": "KPI tháng",
+    "value": "–"
+   },
+   {
+    "label": "Nguyễn Thị Bích Ngọc CSKH",
+    "value": "14 tr"
+   }
+  ],
+  "primaryTitle": "Mở trang CSKH",
+  "primaryAction": "app://cskh?period=today&ngay=2026-10-16",
+  "baoCao": {
+   "v": 1,
+   "loai": "cskh",
+   "ngay": "2026-10-16",
+   "tieuDe": "Báo cáo riêng CSKH 17h thứ Sáu 16/10",
+   "phu": "Số từ 0h tới 17h. Phạm vi: cả bộ phận · mọi POS",
+   "muc": [
+    {
+     "id": "so",
+     "kieu": "o",
+     "ten": "Số chính",
+     "o": [
+      {
+       "nhan": "Doanh thu CSKH",
+       "so": "67 tr",
+       "lech": "+15 tr",
+       "sac": "tot",
+       "den": "app://cskh?period=today&ngay=2026-10-16"
+      },
+      {
+       "nhan": "Đơn chốt",
+       "so": "46",
+       "den": "app://cskh?period=today&ngay=2026-10-16"
+      },
+      {
+       "nhan": "TB đơn",
+       "so": "1.455k",
+       "phu": "doanh thu ÷ đơn",
+       "den": "app://cskh?period=today&ngay=2026-10-16"
+      },
+      {
+       "nhan": "KPI tháng",
+       "so": "–",
+       "phu": "chưa đặt KPI",
+       "den": "app://cskh?period=month&ngay=2026-10-16"
+      }
+     ]
+    },
+    {
+     "id": "bang-1",
+     "kieu": "dong",
+     "ten": "CSKH theo người",
+     "dong": [
+      {
+       "ten": "Nguyễn Thị Bích Ngọc CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=003b9da9-ff3b-4c16-ae3b-9a83fd3b98f0&dept=cskh",
+       "so": "14 tr",
+       "phu": "Ngoài team · 8 đơn · TB 1.705k/đơn"
+      },
+      {
+       "ten": "Lê Thị Hồng Vân CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=13e8adee-14e8-4f81-a1e8-aac812e8ac5b&dept=cskh",
+       "so": "8 tr",
+       "phu": "Ngoài team · 5 đơn · TB 1.684k/đơn"
+      },
+      {
+       "ten": "Võ Thị Diệu Linh CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=6052bc83-5f52-4af0-a252-bfa96152be16&dept=cskh",
+       "so": "8 tr",
+       "phu": "Ngoài team · 3 đơn · TB 2.700k/đơn"
+      },
+      {
+       "ten": "Đặng Văn Khải CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=6d2933af-6c29-421c-af29-36d56e293542&dept=cskh",
+       "so": "7 tr",
+       "phu": "Ngoài team · 5 đơn · TB 1.358k/đơn"
+      },
+      {
+       "ten": "Phùng Thị Yến CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=756ee110-766e-42a3-a76e-e436786ee5c9&dept=cskh",
+       "so": "6 tr",
+       "phu": "Ngoài team · 5 đơn · TB 1.298k/đơn"
+      },
+      {
+       "ten": "Cao Thị Thanh Tâm CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=e3f31893-e2f3-4700-a5f3-1bb9e4f31a26&dept=cskh",
+       "so": "6 tr",
+       "phu": "Ngoài team · 5 đơn · TB 1.266k/đơn"
+      },
+      {
+       "ten": "Trần Văn Đạt CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=2e2c48ba-2f2c-4a4d-ac2c-45942d2c4727&dept=cskh",
+       "so": "5 tr",
+       "phu": "Ngoài team · 4 đơn · TB 1.288k/đơn"
+      },
+      {
+       "ten": "Hứa Thị Kim Liên CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=fef04dbc-fff0-4f4f-a0f0-50e201f05275&dept=cskh",
+       "so": "5 tr",
+       "phu": "Ngoài team · 4 đơn · TB 1.213k/đơn"
+      },
+      {
+       "ten": "Lò Thị Mỹ Duyên CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=a9f4b26e-aaf4-4401-a7f4-af48a8f4b0db&dept=cskh",
+       "so": "4 tr",
+       "phu": "Ngoài team · 3 đơn · TB 1.397k/đơn"
+      },
+      {
+       "ten": "Âu Văn Trọng CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=3e14cac7-3d14-4934-a014-cded3f14cc5a&dept=cskh",
+       "so": "2 tr",
+       "phu": "Ngoài team · 2 đơn · TB 960k/đơn"
+      },
+      {
+       "ten": "Lại Thị Minh Thư CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=4301a1ee-4401-4381-a101-9ec84201a05b&dept=cskh",
+       "so": "560k",
+       "phu": "Ngoài team · 1 đơn · TB 560k/đơn"
+      },
+      {
+       "ten": "Chu Thị Hoài Thu CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=2e885947-2d88-47b4-a088-5c6d2f885ada&dept=cskh",
+       "so": "490k",
+       "phu": "Ngoài team · 1 đơn · TB 490k/đơn"
+      }
+     ],
+     "hien": 5
+    },
+    {
+     "id": "bang-2",
+     "kieu": "dong",
+     "ten": "Top 5 CSKH",
+     "dong": [
+      {
+       "ten": "1. Nguyễn Thị Bích Ngọc CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=003b9da9-ff3b-4c16-ae3b-9a83fd3b98f0&dept=cskh",
+       "so": "14 tr",
+       "phu": "Ngoài team · 8 đơn · TB 1.705k/đơn"
+      },
+      {
+       "ten": "2. Lê Thị Hồng Vân CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=13e8adee-14e8-4f81-a1e8-aac812e8ac5b&dept=cskh",
+       "so": "8 tr",
+       "phu": "Ngoài team · 5 đơn · TB 1.684k/đơn"
+      },
+      {
+       "ten": "3. Võ Thị Diệu Linh CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=6052bc83-5f52-4af0-a252-bfa96152be16&dept=cskh",
+       "so": "8 tr",
+       "phu": "Ngoài team · 3 đơn · TB 2.700k/đơn"
+      },
+      {
+       "ten": "4. Đặng Văn Khải CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=6d2933af-6c29-421c-af29-36d56e293542&dept=cskh",
+       "so": "7 tr",
+       "phu": "Ngoài team · 5 đơn · TB 1.358k/đơn"
+      },
+      {
+       "ten": "5. Phùng Thị Yến CSKH",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=756ee110-766e-42a3-a76e-e436786ee5c9&dept=cskh",
+       "so": "6 tr",
+       "phu": "Ngoài team · 5 đơn · TB 1.298k/đơn"
+      }
+     ]
+    },
+    {
+     "id": "bang-3",
+     "kieu": "dong",
+     "ten": "CSKH theo team",
+     "dong": [
+      {
+       "ten": "Ngoài team",
+       "den": "app://cskh?period=today&ngay=2026-10-16",
+       "so": "67 tr",
+       "phu": "46 đơn · TB 1.455k/đơn"
+      }
+     ]
+    },
+    {
+     "id": "bang-4",
+     "kieu": "dong",
+     "ten": "CSKH theo POS",
+     "dong": [
+      {
+       "ten": "MGT - THUỶ SẢN",
+       "den": "app://cskh?period=today&ngay=2026-10-16&pos=thuy-san",
+       "so": "26 tr",
+       "lech": "+9 tr",
+       "sac": "tot",
+       "phu": "9 đơn · TB 2.940k/đơn"
+      },
+      {
+       "ten": "MGT - MYCOS SUIS",
+       "den": "app://cskh?period=today&ngay=2026-10-16&pos=oxytetra",
+       "so": "10 tr",
+       "lech": "+7 tr",
+       "sac": "tot",
+       "phu": "8 đơn · TB 1.274k/đơn"
+      },
+      {
+       "ten": "MGT - DOXY TYLO",
+       "den": "app://cskh?period=today&ngay=2026-10-16&pos=bio-nano",
+       "so": "9 tr",
+       "lech": "+670k",
+       "sac": "tot",
+       "phu": "6 đơn · TB 1.505k/đơn"
+      },
+      {
+       "ten": "MGT - APEX",
+       "den": "app://cskh?period=today&ngay=2026-10-16&pos=mgt-apex",
+       "so": "6 tr",
+       "lech": "+1 tr",
+       "sac": "tot",
+       "phu": "6 đơn · TB 1.077k/đơn"
+      },
+      {
+       "ten": "MGT - GENTADOX",
+       "den": "app://cskh?period=today&ngay=2026-10-16&pos=sieu-vo-gao",
+       "so": "6 tr",
+       "lech": "−370k",
+       "sac": "xau",
+       "phu": "8 đơn · TB 790k/đơn"
+      },
+      {
+       "ten": "MGT - HÔ HẤP & COMBO 2",
+       "den": "app://cskh?period=today&ngay=2026-10-16&pos=ho-hap-combo-2",
+       "so": "5 tr",
+       "lech": "−30k",
+       "sac": "xau",
+       "phu": "5 đơn · TB 956k/đơn"
+      },
+      {
+       "ten": "MGT - MEGAROOT",
+       "den": "app://cskh?period=today&ngay=2026-10-16&pos=megaroot",
+       "so": "4 tr",
+       "lech": "−3 tr",
+       "sac": "xau",
+       "phu": "4 đơn · TB 923k/đơn"
+      }
+     ],
+     "hien": 5
+    }
+   ],
+   "ghiChu": "KPI tháng: đã đạt từ ngày 1 ÷ KPI tháng (KPI đặt theo người / team, không chia theo POS). So hôm qua: cùng khoảng giờ hôm qua (báo cáo trọn ngày: trọn ngày trước). Doanh thu theo ngày tạo đơn, đã chốt là chốt.",
+   "nut": [
+    {
+     "ten": "Mở trang CSKH",
+     "den": "app://cskh?period=today&ngay=2026-10-16"
+    }
+   ]
+  }
+ },
+ {
+  "senderTag": "Bot Marketing",
+  "title": "Báo cáo riêng Marketing 17h thứ Sáu 16/10",
+  "intro": "Số từ 0h tới 17h. Phạm vi: cả bộ phận · mọi POS",
+  "rows": [
+   {
+    "label": "DT New",
+    "value": "15 tr (−7 tr)"
+   },
+   {
+    "label": "Số new",
+    "value": "108"
+   },
+   {
+    "label": "TL chốt MKT",
+    "value": "24,1%",
+    "alert": true
+   },
+   {
+    "label": "Chi phí QC",
+    "value": "–"
+   },
+   {
+    "label": "% chi phí / DT New",
+    "value": "–"
+   }
+  ],
+  "primaryTitle": "Mở trang Marketing",
+  "primaryAction": "app://mkt?period=today&ngay=2026-10-16",
+  "baoCao": {
+   "v": 1,
+   "loai": "mkt",
+   "ngay": "2026-10-16",
+   "tieuDe": "Báo cáo riêng Marketing 17h thứ Sáu 16/10",
+   "phu": "Số từ 0h tới 17h. Phạm vi: cả bộ phận · mọi POS",
+   "muc": [
+    {
+     "id": "so",
+     "kieu": "o",
+     "ten": "Số chính",
+     "o": [
+      {
+       "nhan": "DT New",
+       "so": "15 tr",
+       "lech": "−7 tr",
+       "sac": "xau",
+       "den": "app://mkt?period=today&ngay=2026-10-16"
+      },
+      {
+       "nhan": "Số new",
+       "so": "108",
+       "den": "app://mkt?period=today&ngay=2026-10-16"
+      },
+      {
+       "nhan": "TL chốt MKT",
+       "so": "24,1%",
+       "phu": "26 đơn New / 108 số",
+       "do": true,
+       "den": "app://mkt?period=today&ngay=2026-10-16"
+      },
+      {
+       "nhan": "Chi phí QC",
+       "so": "–",
+       "phu": "chưa có chi phí",
+       "den": "app://mkt?period=today&ngay=2026-10-16"
+      },
+      {
+       "nhan": "% chi phí / DT New",
+       "so": "–",
+       "phu": "chi phí QC ÷ DT New",
+       "den": "app://mkt?period=today&ngay=2026-10-16"
+      }
+     ]
+    },
+    {
+     "id": "chu-y",
+     "kieu": "chu-y",
+     "ten": "Cần chú ý",
+     "dong": [
+      {
+       "t": "Cần kèm MKT: Tô Minh Khoa MKT · chốt 22% / 23 số new",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=22c1c7a0-23c1-4933-a4c1-cac625c1cc59&dept=mkt"
+      }
+     ]
+    },
+    {
+     "id": "bang-1",
+     "kieu": "dong",
+     "ten": "Marketing theo team",
+     "dong": [
+      {
+       "ten": "Team MKT 1",
+       "den": "app://mkt?period=today&ngay=2026-10-16",
+       "so": "15 tr",
+       "lech": "−7 tr",
+       "sac": "xau",
+       "chip": {
+        "t": "Chốt 24,1%",
+        "xau": true
+       },
+       "phu": "108 số new"
+      },
+      {
+       "ten": "Team MKT 2",
+       "den": "app://mkt?period=today&ngay=2026-10-16",
+       "so": "0",
+       "phu": "0 số new"
+      }
+     ]
+    },
+    {
+     "id": "bang-2",
+     "kieu": "dong",
+     "ten": "Top 5 marketing",
+     "dong": [
+      {
+       "ten": "1. Lâm Văn Thắng MKT",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=d86ab8f7-d76a-4764-aa6a-bc1dd96aba8a&dept=mkt",
+       "so": "5 tr",
+       "chip": {
+        "t": "Chốt 26%",
+        "xau": true
+       },
+       "phu": "Team MKT 1 · 23 số new"
+      },
+      {
+       "ten": "2. Quách Thị Ngân MKT",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=a97c0d45-a87c-4bb2-a77c-0a1fa67c088c&dept=mkt",
+       "so": "4 tr",
+       "chip": {
+        "t": "Chốt 25%",
+        "xau": true
+       },
+       "phu": "Team MKT 1 · 32 số new"
+      },
+      {
+       "ten": "3. Tô Minh Khoa MKT",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=22c1c7a0-23c1-4933-a4c1-cac625c1cc59&dept=mkt",
+       "so": "4 tr",
+       "chip": {
+        "t": "Chốt 22%",
+        "xau": true
+       },
+       "phu": "Team MKT 1 · 23 số new"
+      },
+      {
+       "ten": "4. Từ Thị Hải Yến MKT",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=f1caaa7d-f0ca-48ea-afca-a757eecaa5c4&dept=mkt",
+       "so": "2 tr",
+       "chip": {
+        "t": "Chốt 23%",
+        "xau": true
+       },
+       "phu": "Team MKT 1 · 30 số new"
+      },
+      {
+       "ten": "5. Khúc Văn Long MTK",
+       "den": "app://nhan-vien?period=today&ngay=2026-10-16&id=52e94688-53e9-481b-a4e9-49ae55e94b41&dept=mkt",
+       "so": "0",
+       "phu": "Team MKT 2 · 0 số new"
+      }
+     ]
+    }
+   ],
+   "ghiChu": "Marketing: số new = SĐT mới chia cho Sale; TL chốt = đơn New chốt ÷ số new. Cộng số new các team có thể lớn hơn tổng (một SĐT về từ nhiều team). So hôm qua: cùng khoảng giờ hôm qua (báo cáo trọn ngày: trọn ngày trước). Doanh thu theo ngày tạo đơn, đã chốt là chốt.",
+   "nut": [
+    {
+     "ten": "Mở trang Marketing",
+     "den": "app://mkt?period=today&ngay=2026-10-16"
+    }
+   ]
+  }
+ },
+ {
+  "senderTag": "Bot Vận đơn",
+  "title": "Báo cáo riêng Vận đơn 17h thứ Sáu 16/10",
+  "intro": "Số từ 0h tới 17h. Phạm vi: mọi dự án",
+  "rows": [
+   {
+    "label": "Đơn chuyển đi",
+    "value": "76"
+   },
+   {
+    "label": "Doanh số chuyển đi",
+    "value": "89 tr"
+   },
+   {
+    "label": "Viettel Post",
+    "value": "32 đơn"
+   },
+   {
+    "label": "Shopee Express",
+    "value": "26 đơn"
+   },
+   {
+    "label": "J&T",
+    "value": "14 đơn"
+   }
+  ],
+  "primaryTitle": "Mở trang Vận đơn",
+  "primaryAction": "app://van-don?period=today&ngay=2026-10-16",
+  "baoCao": {
+   "v": 1,
+   "loai": "vandon",
+   "ngay": "2026-10-16",
+   "tieuDe": "Báo cáo riêng Vận đơn 17h thứ Sáu 16/10",
+   "phu": "Số từ 0h tới 17h. Phạm vi: mọi dự án",
+   "muc": [
+    {
+     "id": "so",
+     "kieu": "o",
+     "ten": "Số chính",
+     "o": [
+      {
+       "nhan": "Đơn chuyển đi",
+       "so": "76",
+       "phu": "số từ 0h tới 17h · mọi dự án",
+       "den": "app://van-don?period=today&ngay=2026-10-16"
+      },
+      {
+       "nhan": "Doanh số chuyển đi",
+       "so": "89 tr",
+       "phu": "số từ 0h tới 17h · mọi dự án",
+       "den": "app://van-don?period=today&ngay=2026-10-16"
+      }
+     ]
+    },
+    {
+     "id": "bang-1",
+     "kieu": "dong",
+     "ten": "Theo hãng vận chuyển",
+     "dong": [
+      {
+       "ten": "Viettel Post",
+       "den": "app://hang?period=today&ngay=2026-10-16&ma=VTP",
+       "so": "32 đơn",
+       "phu": "Doanh số 36 tr"
+      },
+      {
+       "ten": "Shopee Express",
+       "den": "app://hang?period=today&ngay=2026-10-16&ma=SPX",
+       "so": "26 đơn",
+       "phu": "Doanh số 36 tr"
+      },
+      {
+       "ten": "J&T",
+       "den": "app://hang?period=today&ngay=2026-10-16&ma=J%26T",
+       "so": "14 đơn",
+       "phu": "Doanh số 14 tr"
+      },
+      {
+       "ten": "GHN",
+       "den": "app://hang?period=today&ngay=2026-10-16&ma=GHN",
+       "so": "4 đơn",
+       "phu": "Doanh số 3 tr"
+      }
+     ]
+    },
+    {
+     "id": "bang-2",
+     "kieu": "dong",
+     "ten": "Đơn xuất đi theo dự án · từ ngày 1",
+     "dong": [
+      {
+       "ten": "MGT - THUỶ SẢN",
+       "den": "app://van-don?period=month&ngay=2026-10-16&pos=thuy-san",
+       "so": "22 đơn",
+       "phu": "Sale 12 · CSKH 10 · Doanh số 33 tr"
+      },
+      {
+       "ten": "MGT - GENTADOX",
+       "den": "app://van-don?period=month&ngay=2026-10-16&pos=sieu-vo-gao",
+       "so": "15 đơn",
+       "phu": "Sale 7 · CSKH 8 · Doanh số 10 tr"
+      },
+      {
+       "ten": "MGT - DOXY TYLO",
+       "den": "app://van-don?period=month&ngay=2026-10-16&pos=bio-nano",
+       "so": "13 đơn",
+       "phu": "Sale 5 · CSKH 8 · Doanh số 24 tr"
+      },
+      {
+       "ten": "MGT - HÔ HẤP & COMBO 2",
+       "den": "app://van-don?period=month&ngay=2026-10-16&pos=ho-hap-combo-2",
+       "so": "9 đơn",
+       "phu": "Sale 4 · CSKH 5 · Doanh số 7 tr"
+      },
+      {
+       "ten": "MGT - MYCOS SUIS",
+       "den": "app://van-don?period=month&ngay=2026-10-16&pos=oxytetra",
+       "so": "8 đơn",
+       "phu": "Sale 4 · CSKH 4 · Doanh số 6 tr"
+      },
+      {
+       "ten": "MGT - MEGAROOT",
+       "den": "app://van-don?period=month&ngay=2026-10-16&pos=megaroot",
+       "so": "7 đơn",
+       "phu": "Sale 3 · CSKH 4 · Doanh số 6 tr"
+      },
+      {
+       "ten": "MGT - APEX",
+       "den": "app://van-don?period=month&ngay=2026-10-16&pos=mgt-apex",
+       "so": "4 đơn",
+       "phu": "Sale 2 · CSKH 2 · Doanh số 4 tr"
+      }
+     ],
+     "hien": 5
+    }
+   ],
+   "ghiChu": "Đơn chuyển đi, Doanh số chuyển đi: đơn giao cho hãng vận chuyển (theo ngày chuyển đi), số riêng của Vận đơn, không cộng vào doanh thu.",
+   "nut": [
+    {
+     "ten": "Mở trang Vận đơn",
+     "den": "app://van-don?period=today&ngay=2026-10-16"
+    }
+   ]
+  }
+ }
+]
