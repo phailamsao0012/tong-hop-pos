@@ -40,7 +40,7 @@ private struct DeptsListBody: View {
     var body: some View {
         TabPage(
             title: "Phòng ban",
-            greeting: "TRUNG TÂM ĐIỀU HÀNH BỘ PHẬN",
+            greeting: "Trung tâm điều hành bộ phận",
             subtitle: "Chọn phòng ban để theo dõi tiến độ KPI tháng, xếp hạng nhân sự và nghiệp vụ chuyên sâu.",
             actions: []
         ) {

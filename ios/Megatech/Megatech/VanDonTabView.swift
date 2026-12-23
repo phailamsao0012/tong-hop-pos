@@ -505,7 +505,7 @@ struct VanDonTabView: View {
             Text("\(sub) · hoàn \(Fmt.pct(retPct)), huỷ \(Fmt.pct(canPct)) trong tháng").coChu(13).foregroundStyle(.white.opacity(0.86))
             NavigationLink(value: Route.orders(OrderQuery(start: range.0, end: range.1, posIds: posIds, group: "shipped", basis: "sent", title: title))) {
                 TheXanhSo(value: "\(Fmt.int(val)) đơn", money: false, size: 40).loadingPlaceholder(loading)
-            }.buttonStyle(.theBam).accessibilityLabel("\(title) \(Fmt.int(val)) đơn, mở danh sách đơn")
+            }.buttonStyle(.theBam).accessibilityLabel("\(title), \(Fmt.int(val)) đơn, mở danh sách đơn")
             TheXanhChanSo(items: [
                 ChiSoChan(label: isMonth ? "Doanh số chuyển đi" : "DS chuyển đi", value: hideMoney ? "•••" : Fmt.short(ds),
                           route: .orders(OrderQuery(start: range.0, end: range.1, posIds: posIds, group: "shipped", basis: "sent", title: "Doanh số chuyển đi"))),
@@ -612,18 +612,21 @@ struct VanDonTabView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.bam)
+            .accessibilityLabel("\(row.name), mở đơn chuyển đi")
 
             NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi Sale · \(row.name)", team: "sale"))) {
                 Text(Fmt.int(row.sale))
                     .frame(width: hasOther ? 42 : 48, alignment: .trailing)
             }
             .buttonStyle(.bam)
+            .accessibilityLabel("Sale \(Fmt.int(row.sale)) đơn")
 
             NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi CSKH · \(row.name)", team: "cskh"))) {
                 Text(Fmt.int(row.cskh))
                     .frame(width: hasOther ? 42 : 48, alignment: .trailing)
             }
             .buttonStyle(.bam)
+            .accessibilityLabel("CSKH \(Fmt.int(row.cskh)) đơn")
 
             if hasOther {
                 NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi · \(row.name)"))) {
@@ -631,6 +634,7 @@ struct VanDonTabView: View {
                         .frame(width: 38, alignment: .trailing)
                 }
                 .buttonStyle(.bam)
+                .accessibilityLabel("Khác \(Fmt.int(row.other)) đơn")
             }
 
             NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Tổng đơn xuất đi · \(row.name)"))) {
@@ -639,6 +643,7 @@ struct VanDonTabView: View {
                     .frame(width: 60, alignment: .trailing)
             }
             .buttonStyle(.bam)
+            .accessibilityLabel("Tổng \(Fmt.int(row.total)) đơn")
 
             NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "DS chuyển đi · \(row.name)"))) {
                 Text(hideMoney ? "•••" : Fmt.short(row.net))
@@ -646,6 +651,7 @@ struct VanDonTabView: View {
                     .frame(width: 80, alignment: .trailing)
             }
             .buttonStyle(.bam)
+            .accessibilityLabel("DS chuyển đi \(hideMoney ? "đang ẩn" : Fmt.short(row.net))")
         }
         .font(.system(size: 13.5, weight: weight, design: .rounded))
         .monospacedDigit()
@@ -706,16 +712,19 @@ struct VanDonTabView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .buttonStyle(.bam)
+                        .accessibilityLabel("\(sc.fullName), mở trang hãng")
 
                         NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "shipped", basis: "sent", title: "Đơn chuyển đi · \(sc.fullName)", carrier: row.carrier))) {
                             Text(Fmt.int(row.orders)).frame(width: 72, alignment: .trailing)
                         }
+                        .accessibilityLabel("Chuyển đi \(Fmt.int(row.orders)) đơn")
                         .buttonStyle(.bam)
 
                         NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "delivered", basis: "sent", title: "Đã nhận · \(sc.fullName)", carrier: row.carrier))) {
                             Text(Fmt.int(row.delivered)).frame(width: 56, alignment: .trailing)
                         }
                         .buttonStyle(.bam)
+                        .accessibilityLabel("Đã nhận \(Fmt.int(row.delivered)) đơn")
 
                         NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "returned", basis: "sent", title: "Đơn hoàn · \(sc.fullName)", carrier: row.carrier))) {
                             Text(Fmt.int(row.returned))
@@ -724,11 +733,13 @@ struct VanDonTabView: View {
                                 .frame(width: 44, alignment: .trailing)
                         }
                         .buttonStyle(.bam)
+                        .accessibilityLabel("Hoàn \(Fmt.int(row.returned)) đơn")
 
                         NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "cancelled", basis: "sent", title: "Đơn hủy · \(sc.fullName)", carrier: row.carrier))) {
                             Text(Fmt.int(row.cancelled)).frame(width: 40, alignment: .trailing)
                         }
                         .buttonStyle(.bam)
+                        .accessibilityLabel("Huỷ \(Fmt.int(row.cancelled)) đơn")
                     }
                     .font(.system(size: 13.5, weight: .regular, design: .rounded))
                     .monospacedDigit()

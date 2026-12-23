@@ -1334,7 +1334,7 @@ struct MoreHome: View {
         NavigationStack(path: $nav.morePath) {
             TabPage(
                 title: "Khác",
-                greeting: "BÁO CÁO CHUYÊN SÂU & HỆ THỐNG",
+                greeting: "Báo cáo chuyên sâu và hệ thống",
                 actions: [.qr]
             ) {
                 if let me = auth.me {

@@ -355,11 +355,7 @@ struct ProfileView: View {
 
             VStack(spacing: 12) {
                 HStack(spacing: 12) {
-                    Image(systemName: "faceid")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(Palette.accent)
-                        .frame(width: 36, height: 36)
-                        .background(Color.brandSoft, in: .rect(cornerRadius: 14))
+                    OHinh("faceid", size: 36)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Yêu cầu \(AppLock.biometryName) khi mở app")
                             .mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.ink)
@@ -439,11 +435,7 @@ struct ProfileView: View {
 
     private func actionRow(icon: String, tint: Color, title: String, badge: String?) -> some View {
         HStack(spacing: 10) {
-            Ico(icon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 32, height: 32)
-                .background(tint.opacity(0.12), in: .rect(cornerRadius: 14))
+            OHinh(icon, size: 36)
             Text(title)
                 .mtFont(.body)
                 .foregroundStyle(Palette.ink)

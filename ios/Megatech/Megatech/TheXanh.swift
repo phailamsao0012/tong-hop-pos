@@ -228,6 +228,9 @@ struct OHinh: View {
     var body: some View {
         Ico(icon, kieu: .haiMau, size: size * 0.62)
             .soMau(bao ? Palette.baoA : Palette.hinhA, bao ? Palette.baoB : Palette.hinhB)
+            // Hình chưa có trong bộ Solar (vd. faceid) thì vẽ bằng SF cùng màu, cùng cỡ.
+            .font(.system(size: size * 0.46, weight: .semibold))
+            .foregroundStyle(bao ? Palette.baoA : Palette.hinhA)
             .frame(width: size, height: size)
             .background(bao ? Palette.oBao : Palette.oHinh, in: .rect(cornerRadius: size * 0.31, style: .continuous))
             .accessibilityHidden(true)

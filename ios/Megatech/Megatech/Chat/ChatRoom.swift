@@ -966,6 +966,8 @@ struct ChatRoomView: View {
                 Rectangle().fill(Palette.mtBrandPrimary.opacity(0.35)).frame(height: 1)
                 Text("Tin nhắn chưa đọc")
                     .font(.system(size: 11.5, weight: .bold))
+                    .lineLimit(1)
+                    .fixedSize()
                     .foregroundStyle(scheme == .dark ? ZaloTheme.statusPillInk : Palette.mtBrandPrimary)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 3)
@@ -2970,14 +2972,19 @@ private struct ZaloCreateReminderSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Huỷ") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Tạo") {
-                        let whenStr = "\(Fmt.hm(date)) · \(Fmt.chatDay(date))"
-                        onSave(title.trimmingCharacters(in: .whitespaces), whenStr, note.trimmingCharacters(in: .whitespaces))
-                        dismiss()
-                    }
-                    .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            // Bản 23 (E12): "Tạo" là nút chính đầy chiều ngang, không còn chữ mờ trên thanh.
+            .safeAreaInset(edge: .bottom) {
+                Button("Tạo nhắc hẹn") {
+                    let whenStr = "\(Fmt.hm(date)) · \(Fmt.chatDay(date))"
+                    onSave(title.trimmingCharacters(in: .whitespaces), whenStr, note.trimmingCharacters(in: .whitespaces))
+                    dismiss()
                 }
+                .buttonStyle(.nutChinh)
+                .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
+                .padding(.horizontal, MT.gutter)
+                .padding(.vertical, 10)
+                .background(.bar)
             }
         }
         .presentationDetents([.medium, .large])
