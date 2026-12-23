@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { emptyDb } from './support/d1-sqlite';
 import {
   loadNotesByStaff, notesByStaffFast, notesHolders, NOTES_BY_STAFF_FAST_MIN, NOTES_HOLDER_EVERY_MIN, NOTES_BY_STAFF_CALLS_PER_HOUR, NOTES_BY_STAFF_EVERY_MIN, NOTES_BY_STAFF_PAGE_SIZE, NOTES_BY_STAFF_SLOW_EVERY_MIN,
-  notesByStaffDue, notesByStaffOpen, notesByStaffQuota, NOTES_BY_STAFF_CALLS_PER_RUN, recentDayNotes, saveNotesByStaff, syncNotesByStaff, type NotesByStaffState,
+  notesByStaffDue, notesByStaffOpen, notesByStaffQuota, notesFullUntil, NOTES_BY_STAFF_CALLS_PER_RUN, NOTES_BY_STAFF_STEP_MS, recentDayNotes, saveNotesByStaff, syncNotesByStaff, type NotesByStaffState,
 } from '../lib/pancake/customers-sync';
 import { DEFAULT_BUDGET, runScheduledSync } from '../lib/pancake/sync';
 import { setPancakeTransport, type SourceCustomer, type SourceNote } from '../lib/pancake/pancake';
@@ -297,4 +297,43 @@ void test('đồng bộ nền: hết quỹ giờ chung thì bước ghi chú the
   });
   await runScheduledSync({ DB: f.db, PANCAKE_POS_API_KEY: 'k' } as Cloudflare.Env, now, 0, DEFAULT_BUDGET);
   assert.deepEqual(asked, ['a', 'b']);
+});
+
+void test('ghi chú theo người: người giữ khách 26 trang không chặn nhân viên CSKH và vẫn được đọc hết dần', async (t) => {
+  const f = fixture(t);
+  const staff = Array.from({ length: 31 }, (_, i) => `u${String(i).padStart(2, '0')}`), pages = (u: string) => (u === 'giu' ? 26 : Number(u.slice(1)) < 26 ? 2 : 1);
+  let clock = now.getTime();
+  t.mock.method(Date, 'now', () => clock);
+  setPancakeTransport(async (url) => {
+    clock += 6300; // đo thật 23/12: trung bình 6,3 giây một trang
+    const uid = url.searchParams.get('assigned_user_id') ?? '', page = Number(url.searchParams.get('page_number'));
+    return Response.json({ success: true, data: page < pages(uid) ? Array.from({ length: NOTES_BY_STAFF_PAGE_SIZE }, (_, i) => cust(`${uid}-${page}-${i}`, uid, [])) : [] });
+  });
+  const state = emptyState();
+  let worst = 0, holderDone = 0, longest = 0;
+  for (let min = 0; min <= 240; min += 5) {
+    const at = new Date(now.getTime() + min * 60000);
+    clock = at.getTime();
+    // Danh sách người giữ khách cố định trong test.
+    state.holders.p = { at: at.toISOString(), ids: ['giu'] };
+    await syncNotesByStaff(f.db, shop, 'fake', staff, state, at, clock + NOTES_BY_STAFF_STEP_MS, undefined, notesByStaffQuota('p', state, at));
+    longest = Math.max(longest, clock - at.getTime());
+    if (!holderDone && state.at['p:giu']) holderDone = min;
+    if (min >= 60) for (const u of staff) worst = Math.max(worst, (at.getTime() - Date.parse(state.at[`p:${u}`] ?? now.toISOString())) / 60000);
+  }
+  t.diagnostic(`CSKH trễ nhất ${worst} phút, người giữ khách xong sau ${holderDone} phút, lượt dài nhất ${longest} ms`);
+  assert.ok(worst <= 50, `CSKH trễ nhất ${worst} phút`);
+  assert.ok(holderDone > 0 && holderDone <= 150, `người giữ khách đọc hết sau ${holderDone} phút`);
+  assert.ok(longest <= NOTES_BY_STAFF_STEP_MS + 6300, `một lượt chạy ${longest} ms`);
+  // Đọc nhiều lượt: mốc "đủ tới" là lúc bắt đầu, không phải lúc đọc xong.
+  assert.ok(state.from!['p:giu'] < state.at['p:giu']);
+});
+
+void test('ghi chú theo người: "đủ tới" là mốc bắt đầu quét cũ nhất, thiếu một người hoặc mốc hôm trước thì chưa rõ', () => {
+  const s = emptyState();
+  s.from = { 'p:a': '2026-12-17T02:30:00.000Z', 'p:b': '2026-12-17T02:10:00.000Z', 'p:c': '2026-12-16T10:00:00.000Z' };
+  assert.equal(notesFullUntil('p', ['a', 'b'], s, now), '2026-12-17T02:10:00.000Z');
+  assert.equal(notesFullUntil('p', ['a', 'c'], s, now), null);
+  assert.equal(notesFullUntil('p', ['a', 'moi'], s, now), null);
+  assert.equal(notesFullUntil('p', [], s, now), null);
 });

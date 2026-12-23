@@ -554,20 +554,21 @@ export const NOTES_BY_STAFF_CLOSE_MIN = 18 * 60;
  * hour: bộ đếm lượt gọi theo POS trong giờ VN đang chạy; slowUntil: POS đang giãn chu kỳ vì 429 tới lúc nào;
  * pages: số trang của người đó ở lần quét xong gần nhất; next: trang đọc tiếp khi lần trước bị cắt giữa chừng;
  * holders: người ngoài CSKH đang giữ khách CSKH hay ghi chú, theo POS, lập lại mỗi giờ;
- * fail: lần gần nhất đọc người đó bị lỗi (xếp lượt như vừa quét, để một người lỗi mãi không chặn đầu hàng).
+ * fail: lần gần nhất đọc người đó bị lỗi (xếp lượt như vừa quét, để một người lỗi mãi không chặn đầu hàng);
+ * from: lúc BẮT ĐẦU lần quét xong gần nhất: ghi chú trước mốc này chắc chắn đã đọc (quét nhiều lượt thì `at` muộn hơn).
  */
-export type NotesByStaffData = { at: Record<string, string>; hot: Record<string, string>; hour: Record<string, { key: string; calls: number }>; slowUntil: Record<string, string>; pages: Record<string, number>; next: Record<string, { page: number; at: string }>; holders: Record<string, { at: string; ids: string[] }>; fail?: Record<string, string> };
+export type NotesByStaffData = { at: Record<string, string>; hot: Record<string, string>; hour: Record<string, { key: string; calls: number }>; slowUntil: Record<string, string>; pages: Record<string, number>; next: Record<string, { page: number; at: string; from?: string }>; holders: Record<string, { at: string; ids: string[] }>; fail?: Record<string, string>; from?: Record<string, string> };
 export type NotesByStaffState = NotesByStaffData & { saved: string };
 export type NotesByStaffResult = { writes: number; staff: number; calls: number; notes: number; newNotes: number; capped: boolean; throttled: boolean; errors: number; due: number; left: number; oldestMin: number };
 
 const objOf = <T>(v: unknown): Record<string, T> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, T> : {});
-const notesByStaffJson = (s: NotesByStaffData) => JSON.stringify({ at: s.at, hot: s.hot, hour: s.hour, slowUntil: s.slowUntil, pages: s.pages, next: s.next, holders: s.holders, fail: s.fail ?? {} });
+const notesByStaffJson = (s: NotesByStaffData) => JSON.stringify({ at: s.at, hot: s.hot, hour: s.hour, slowUntil: s.slowUntil, pages: s.pages, next: s.next, holders: s.holders, fail: s.fail ?? {}, from: s.from ?? {} });
 
 export async function loadNotesByStaff(db: D1Database): Promise<NotesByStaffState> {
   const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(NOTES_BY_STAFF_KEY).first<{ value: string }>();
   let v: Record<string, unknown> = {};
   try { v = objOf(row ? JSON.parse(row.value) : {}); } catch { /* hỏng thì quét lại từ đầu */ }
-  const data: NotesByStaffData = { at: objOf(v.at), hot: objOf(v.hot), hour: objOf(v.hour), slowUntil: objOf(v.slowUntil), pages: objOf(v.pages), next: objOf(v.next), holders: objOf(v.holders), fail: objOf(v.fail) };
+  const data: NotesByStaffData = { at: objOf(v.at), hot: objOf(v.hot), hour: objOf(v.hour), slowUntil: objOf(v.slowUntil), pages: objOf(v.pages), next: objOf(v.next), holders: objOf(v.holders), fail: objOf(v.fail), from: objOf(v.from) };
   return { ...data, saved: notesByStaffJson(data) };
 }
 
@@ -578,6 +579,22 @@ export async function saveNotesByStaff(db: D1Database, state: NotesByStaffState)
     .bind(NOTES_BY_STAFF_KEY, value, new Date().toISOString()).run();
   state.saved = value;
   return Number(r.meta?.rows_written ?? 0);
+}
+
+/**
+ * Mục Cuộc gọi "đủ tới HH:MM" của các nhân viên đang xem ở một POS: mốc bắt đầu quét cũ nhất trong số họ. Ghi chú trên khách đang giao cho
+ * chính họ trước mốc này đều đã về web; ghi chú trên khách của người khác có thể về muộn hơn. null = có người chưa quét được hôm nay.
+ */
+export function notesFullUntil(posId: string, staffIds: readonly string[], state: NotesByStaffData, now = new Date()): string | null {
+  const day = (ms: number) => Math.floor((ms + 7 * 3600000) / 86400000);
+  let oldest: string | null = null;
+  for (const u of new Set(staffIds)) {
+    // Bản lưu trước 23/12 chưa có `from`: chưa biết lúc bắt đầu thì coi như chưa rõ.
+    const from = state.from?.[`${posId}:${u}`], t = Date.parse(from ?? '');
+    if (!from || !Number.isFinite(t) || day(t) !== day(now.getTime())) return null;
+    if (!oldest || from < oldest) oldest = from;
+  }
+  return oldest;
 }
 
 /** Đang trong khung 7h30–18h00 giờ VN. */
@@ -618,7 +635,16 @@ export function notesByStaffFast(posId: string, staffIds: readonly string[], hol
 
 /** Giờ riêng cho bước ghi chú theo người mỗi lượt đồng bộ. 23/12/2026: trước đây bước này chỉ được 20% phần giờ còn lại nên mỗi lượt kịp
  *  1–2 người, người "có ghi chú mới" lại luôn đứng trước: có nhân viên hơn 4 giờ không được quét, web thiếu 12 cuộc. */
-export const NOTES_BY_STAFF_STEP_MS = 40000;
+export const NOTES_BY_STAFF_STEP_MS = 70000;
+/** Mỗi nhân viên CSKH đọc nhiều nhất chừng này trang một lượt, lượt sau đọc tiếp trang đang dở. */
+export const NOTES_BY_STAFF_PAGES_PER_RUN = 4;
+/** Người giữ khách được giữ chỗ 1 trang mỗi lượt khi nhân viên CSKH còn chờ (23/12/2026: một người giữ khách 26 trang đứng đầu hàng làm
+ *  cả POS chờ 4 lượt). Hết nhân viên CSKH chờ thì phần lượt còn dư dành cho họ. */
+export const NOTES_HOLDER_PAGES_RESERVED = 1;
+/** Chừa giờ cho trang giữ chỗ (một trang đo 23/12: 4–9 giây). */
+const NOTES_HOLDER_RESERVED_MS = 10000;
+/** Bản đọc dở của người giữ khách còn dùng tiếp được trong 4 giờ. */
+const NOTES_HOLDER_RESUME_MS = 4 * 3600000;
 /** Một lượt đồng bộ gọi nhiều nhất chừng này trang mỗi POS, để không dồn dập khi phải đuổi kịp. */
 export const NOTES_BY_STAFF_CALLS_PER_RUN = 12;
 
@@ -629,8 +655,8 @@ export function notesByStaffQuota(posId: string, state: NotesByStaffData, now = 
   return Math.max(0, Math.min(NOTES_BY_STAFF_CALLS_PER_RUN, allowed - used));
 }
 
-/** Tới hạn quét: chưa quét bao giờ hoặc quá chu kỳ. Ai trễ nhiều nhất so với chu kỳ của mình đi trước, nên không ai mất lượt vì người khác;
- *  bằng nhau thì nhân viên CSKH đi trước người giữ khách (`holders`, 60 phút/lần, nghỉ khi POS đang giãn vì 429). */
+/** Tới hạn quét: chưa quét bao giờ hoặc quá chu kỳ. Trong mỗi nhóm ai trễ nhiều nhất so với
+ *  chu kỳ của mình đi trước; nhân viên CSKH đi trước người giữ khách (`holders`, 60 phút/lần, nghỉ khi POS đang giãn vì 429). */
 export function notesByStaffDue(posId: string, staffIds: readonly string[], state: NotesByStaffData, now = new Date(), holders: readonly string[] = [], callsPerHour = NOTES_BY_STAFF_CALLS_PER_HOUR) {
   const every = notesByStaffEveryMs(posId, state, now), slow = every !== NOTES_BY_STAFF_EVERY_MIN * 60000;
   const staff = [...new Set(staffIds)], extra = [...new Set(holders)].filter((u) => !staff.includes(u));
@@ -642,8 +668,8 @@ export function notesByStaffDue(posId: string, staffIds: readonly string[], stat
     ...(slow ? [] : extra.map((u) => [u, NOTES_HOLDER_EVERY_MIN * 60000] as const)),
   ]);
   const late = (u: string) => { const t = Date.parse(last(u)); return Number.isFinite(t) ? (now.getTime() - t) / cycle.get(u)! : Number.MAX_VALUE; };
-  // Sắp xếp ổn định: trễ bằng nhau thì giữ thứ tự nhân viên CSKH trước, rồi theo mã.
-  return [...staff.sort(), ...extra.sort()].filter((u) => cycle.has(u) && past(u, cycle.get(u)!)).sort((a, b) => late(b) - late(a));
+  const line = (l: string[]) => l.filter((u) => cycle.has(u) && past(u, cycle.get(u)!)).sort((a, b) => late(b) - late(a) || a.localeCompare(b));
+  return [...line(staff), ...line(extra)];
 }
 
 /** Người ngoài CSKH đang giữ khách mà nhân viên CSKH ghi chú trong 7 ngày: nhiều khách trước. */
@@ -691,17 +717,24 @@ export async function syncNotesByStaff(db: D1Database, shop: { id: string; shop_
   const found = new Map<string, { customerId: string | null; phone: string | null; note: SourceNote }>();
   const foundBy = new Map<string, string[]>();
   let consecutiveErrors = 0;
+  const staffSet = new Set(staffIds), holdersDue = due.filter((u) => !staffSet.has(u));
+  // Lượt có hạn: chừa chỗ cho người giữ khách, để họ chậm mà không mất lượt hẳn.
+  const reserved = holdersDue.length && Number.isFinite(callsThisRun) ? Math.min(NOTES_HOLDER_PAGES_RESERVED, Math.max(0, callsThisRun - 1)) : 0;
+  const staffCalls = callsThisRun - reserved, staffDeadline = reserved ? deadline - NOTES_HOLDER_RESERVED_MS : deadline;
   staffLoop: for (const uid of due) {
-    if (Date.now() >= deadline || out.calls >= callsThisRun) break;
+    const holder = !staffSet.has(uid);
+    const spent = () => Date.now() >= (holder ? deadline : staffDeadline) || out.calls >= (holder ? callsThisRun : staffCalls);
+    if (spent()) { if (holder) break; continue; }
     let done = false, lastPage = 1;
     const mine: string[] = [], key = `${shop.id}:${uid}`;
     // Lần trước bị cắt giữa chừng (hết trần / hết giờ) trong vòng một chu kỳ: đọc tiếp từ trang đang dở, không đọc lại từ đầu.
     const resume = state.next[key];
-    const first = resume && now.getTime() - Date.parse(resume.at) < NOTES_BY_STAFF_SLOW_EVERY_MIN * 60000 ? resume.page : 1;
-    const cut = (page: number) => { if (page > 1) state.next[key] = { page, at: page === first && resume ? resume.at : nowIso }; foundBy.set(uid, mine); };
+    const first = resume && now.getTime() - Date.parse(resume.at) < (holder ? NOTES_HOLDER_RESUME_MS : NOTES_BY_STAFF_SLOW_EVERY_MIN * 60000) ? resume.page : 1;
+    const from = (first > 1 && (resume?.from ?? resume?.at)) || nowIso;
+    const cut = (page: number) => { if (page > 1) state.next[key] = { page, at: page === first && resume ? resume.at : nowIso, from }; foundBy.set(uid, mine); };
     for (let page = first; page <= NOTES_BY_STAFF_MAX_PAGES; page++) {
       if (hour.calls >= callsPerHour) { out.capped = true; console.warn(`notes by staff ${shop.id}: chạm trần ${callsPerHour} lượt/giờ, người còn lại để lượt sau`); cut(page); break staffLoop; }
-      if (Date.now() >= deadline || out.calls >= callsThisRun) { cut(page); break staffLoop; }
+      if (spent() || (!holder && Number.isFinite(callsThisRun) && page - first >= NOTES_BY_STAFF_PAGES_PER_RUN)) { cut(page); break; }
       hour.calls++; out.calls++;
       let rows: SourceCustomer[];
       try {
@@ -736,7 +769,7 @@ export async function syncNotesByStaff(db: D1Database, shop: { id: string; shop_
       if (page === NOTES_BY_STAFF_MAX_PAGES) { console.warn(`notes by staff ${shop.id}/${uid}: quá ${NOTES_BY_STAFF_MAX_PAGES} trang, dừng người này`); done = true; }
     }
     foundBy.set(uid, mine);
-    if (done) { state.at[key] = nowIso; state.pages[key] = lastPage; delete state.next[key]; delete state.fail?.[key]; out.staff++; }
+    if (done) { state.at[key] = nowIso; (state.from ??= {})[key] = from; state.pages[key] = lastPage; delete state.next[key]; delete state.fail?.[key]; out.staff++; }
   }
   state.hour[shop.id] = hour;
   // Còn lại bao nhiêu người tới hạn mà chưa quét xong, và người trễ nhất đã bao nhiêu phút (để đọc log là biết có ai bị bỏ).
