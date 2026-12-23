@@ -127,8 +127,9 @@ Dữ liệu từ web, app không viết cứng tên, hình, tên mục nữa (b�
 | `POST /api/giao-viec/bot/nguoi` `{bot, nguoi, nhan}` | Thêm, bỏ người nhận, có hiệu lực ngay |
 | `GET /api/giao-viec/bot/xem?id=` | Thẻ của lượt gần nhất (`the`, giờ ở `luc`) hoặc tin chữ (`tin`). Đủ mục, app tự lọc theo `caiDat.phan` |
 | `POST /api/giao-viec/bot/thu` `{id, caiDat}` | Gửi thử bản đang chỉnh, chỉ về chính người bấm |
-| `GET /api/giao-viec/bot/so?id=` | **Đầu não đang làm.** Như `xem` nhưng tính tới lúc bấm. Chưa có (404) thì ẩn hàng phím hỏi số |
-| `POST /api/giao-viec/bot/im` `{den}` | **Đầu não đang làm.** Tạm im mọi bot tới giờ `den` (ISO), `null` là bật lại. `GET /bot` trả thêm `imDen`; không có trường này thì ẩn nút Tạm im |
+| `GET /api/giao-viec/bot/so?id=` | `{the, luc}`: thẻ như `xem` nhưng tính tới lúc bấm (`luc`), chỉ 5 bot báo cáo. Lần đầu có thể mất vài chục giây: hiện khung xương, đặt thời gian chờ 90 giây. Trả 403 hoặc 404 thì ẩn hàng phím hỏi số; 400 thì hiện câu `error` |
+| `POST /api/giao-viec/bot/so` `{id}` | Khi bấm **Chuyển tiếp** ở phiếu số: máy chủ đặt thẻ đó vào phòng bot của chính người bấm, trả `{roomId, msgId}`. Mở màn chuyển tiếp có sẵn với `msgId` này. Máy chủ chat bản cũ thì trả 400, hiện câu `error` |
+| `POST /api/giao-viec/bot/im` `{den}` | Chỉ chủ hệ thống (`owner`). `den`: giờ ISO tối đa 31 ngày tới, `"vo-han"` = tới khi bật lại, `null` = bật lại ngay. `GET /bot` trả thêm `imDen` cùng ba kiểu giá trị đó; không có trường này thì ẩn nút Tạm im. "Tới sáng mai" = 7h ngày mai giờ VN |
 
 - Phòng chat trả thêm `botIcon`, `botMau`; `name` là tên bot đã đặt. Máy chủ chat cũ không trả thì dùng hình mặc định theo `bot`.
 - App vẽ bot bằng hai màu xanh; riêng `mau` = `do` là ô báo động. `mau` là màu trên web: app không cho chọn, khi lưu gửi lại nguyên giá trị cũ.
@@ -137,7 +138,7 @@ Dữ liệu từ web, app không viết cứng tên, hình, tên mục nữa (b�
 - **C2. Cài đặt một bot** (`mau/bot-1`, `bot-2`, `bot-doi-hinh`, `bot-xem-thu`). Thẻ xanh: hình lớn có bút, tên, trạng thái; dải việc: Xem thử, Gửi cho tôi. Dưới: Báo cáo những gì (công tắc từng mục, giữ và kéo để đổi thứ tự); Gửi lúc nào (viên giờ, viên thứ); Gửi cho ai (hàng người, Thêm người, ai chưa nhận được thì ghi vì sao); Gửi kiểu gì (Thẻ bấm được, Ảnh); một câu tóm tắt; Đã gửi gần đây.
 - Có thay đổi thì thanh "Lưu" và "Bỏ" trượt lên từ dưới. Rời màn khi chưa lưu thì hỏi. Lưu hỏng thì giữ nguyên phần đang chỉnh, hiện nguyên câu lỗi của máy chủ.
 - Ràng buộc giống web: giữ ít nhất một mục, một giờ, một ngày. Chọn đủ mọi giờ thì gửi `gio: null`.
-- **C3. Phòng của bot** (`mau/phong.webp`). Đầu phòng: hình, tên, "Gửi 12h hôm nay", nút tìm và bánh răng mở C2. Không có ô gõ tin. Thay vào đó là 4 phím: "Số bây giờ" và ba mục đầu tiên đang bật của bot đó (ví dụ Theo POS). Bấm thì mở phiếu trượt có thẻ số tới lúc bấm, ghi rõ giờ, có nút Chuyển tiếp. Phím này không tạo tin trong phòng.
+- **C3. Phòng của bot** (`mau/phong.webp`). Đầu phòng: hình, tên, "Gửi 12h hôm nay", nút tìm và bánh răng mở C2. Không có ô gõ tin. Thay vào đó là 4 phím: "Số bây giờ" và ba mục đầu tiên đang bật của bot đó (ví dụ Theo POS). Bấm thì mở phiếu trượt có thẻ số tới lúc bấm, ghi rõ giờ, có nút Chuyển tiếp. Hỏi số không tạo tin trong phòng; chỉ khi bấm Chuyển tiếp thì thẻ đó mới vào phòng (xem `POST /bot/so`).
 - **C4. Tuỳ chọn của phòng bot** (`mau/tuy-chon-1`, `tuy-chon-2`). Thẻ xanh: hình, tên, lượt kế tiếp; dải việc: Cài đặt bot, Đã gửi. Hàng nút nhanh: Tìm tin, Ghim, Hình nền, Tắt báo. Dưới: tóm tắt nội dung, giờ, người nhận; Ảnh, tệp, liên kết; Tin đã ghim; Ẩn khỏi danh sách; Xoá lịch sử trên máy này.
 - Không phải chủ hệ thống: xem được C1, C2 ở dạng chỉ đọc nếu máy chủ cho; bị 403 thì ẩn lối vào.
 
