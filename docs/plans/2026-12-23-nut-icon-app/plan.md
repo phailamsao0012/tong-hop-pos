@@ -214,6 +214,17 @@ Lưu ý cho mục D: chữ đỏ, xanh lá nằm trên thẻ xanh không đủ t
 
 Đầu màn trang con đang có hai kiểu: 9 màn dùng `ChildHeader` (tên lệch trái), 33 màn dùng thanh của máy (tên ở giữa). Màn nào có trong `mau/` hoặc có thẻ xanh thì dùng `ChildHeader`. Màn cài đặt nhỏ giữ thanh của máy.
 
+## Chốt: số MKT trên app là DT New
+
+`mkt.net` là "Doanh thu MKT" (khách mới + khách cũ + khác). `mkt.newNet` mới là "DT New". Web tính KPI Marketing bằng DT New (`lib/kpi/kpi-day-report.ts`), bot Marketing và bot Tổng quan cũng báo DT New. Hai số cùng nằm sẵn trong một API, không phải cách tính mới.
+
+- Thẻ "MKT, DT New" ở Tổng quan và thẻ xanh trang MKT: dùng `newNet`. Lấy từ `mktAnalytics`; tài khoản không xem được trang Chi phí thì lấy `sections.mkt.newNet`.
+- Trang MKT, dòng dưới số lớn của thẻ xanh ghi "Doanh thu MKT … (cả khách cũ)" bằng `net`, để không mất số bản 22. Khối "Cơ cấu doanh thu" giữ nguyên.
+- Vòng KPI của MKT trong `DeptProgressCard` đang lấy `net` chia mục tiêu, nên cao hơn web. Đổi sang `newNet`.
+- Máy chủ không trả `newNet` thì hiện `net` và nhãn đổi thành "Doanh thu MKT", bỏ phần trăm KPI. Không bao giờ để nhãn "DT New" trên số `net`.
+- So kỳ trước cũng phải cùng loại số (`previous.newNet`).
+- Thêm test: nhãn và số đi đôi trong ba trường hợp (có `newNet`, chỉ có `sections.mkt.newNet`, không có).
+
 ## Tiêu chí xong
 
 - `grep -rn 'Image(systemName:' ios` chỉ còn các ký hiệu trong danh sách giữ ở A2. `grep -rn 'buttonStyle(.plain)'` còn 0, trừ chỗ có ghi chú lý do. `Color(hex:` ngoài `Palette.swift` chỉ còn màu POS, hãng vận chuyển, biểu đồ.
