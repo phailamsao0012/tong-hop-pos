@@ -192,5 +192,5 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 ### Lần kiểm 9, phần 4 (23/12/2026, app `codex/ios-app-lan-9` 9e5f84c7, bản 22)
 
 - C8 chuyển tiếp: **Đạt**. Gửi hỏng báo đúng và giữ người đã chọn; chọn người qua nhiều lần tìm vẫn đủ; đang tìm thì danh sách chỉ còn người và nhóm khớp. Tổ đã thử tay trên máy ảo với 2 người nhận, Đầu não đọc hết mã sửa.
-- Bản 22 đủ điều kiện lên TestFlight nội bộ, chờ anh Vũ bấm thẻ.
+- Bản 22 (1.0.0 (22), đúng 9e5f84c7): anh Vũ bấm "Tải lên" 9h19, đã lên TestFlight nội bộ 9h26. App Store: chưa cho.
 - Chờ thử trên iPhone thật: chạm đúp ảnh, phóng to trước khi ảnh đủ về, và thẻ báo cáo cùng chuyển tiếp sau khi đổi máy chủ chat.
