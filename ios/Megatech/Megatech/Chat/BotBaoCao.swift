@@ -213,7 +213,9 @@ struct BotDanhSach: Decodable {
     /// Số người nhận được thật (qua app hoặc Zalo).
     func soNhanDuoc(_ bot: String) -> Int { nguoiNhan(bot).filter(\.nhanDuoc).count }
     /// Bot báo cáo mà lịch chung đang tắt. Máy chủ cũ không gửi `guiSep` thì không báo.
-    func lichChungTat(_ bot: String) -> Bool { BotDemo.baoCao.contains(bot) && lich?.guiSep == false }
+    func lichChungTat(_ bot: String) -> Bool { Self.botBaoCao.contains(bot) && lich?.guiSep == false }
+    /// 5 bot báo cáo theo lịch chung (BOT_BAO_CAO ở lib/chat/bot-cai-dat.ts).
+    static let botBaoCao: Set<String> = ["tong", "sale", "cskh", "mkt", "vandon"]
     /// Trạng thái như web (giao-viec-bot-view): bot tắt → tạm im → lịch chung tắt → chưa ai nhận → đang chạy.
     /// Trả nil khi đang chạy (dòng giờ gửi kế tiếp lo phần đó).
     func trangThai(_ b: BotMot) -> (chu: String, cam: Bool)? {
