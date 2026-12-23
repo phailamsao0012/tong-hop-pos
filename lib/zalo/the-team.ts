@@ -46,8 +46,8 @@ export function theTeam(r: MorningReport): BaoCao {
       ...(tl && r.chia.base >= COACH_MIN_BASE && (r.chia.closed / r.chia.base) * 100 < BOSS_CLOSE_RED ? { do: true } : {}) });
   }
   if (co('kpi')) o.push(r.kpi
-    ? { nhan: `KPI tháng ${r.kpi.month}`, so: `${Math.round(r.kpi.percent)}%`, lech: `${r.kpi.paceDiff >= 0 ? 'vượt' : 'chậm'} ${tien(Math.abs(r.kpi.paceDiff))}`, sac: r.kpi.paceDiff >= 0 ? 'tot' : 'xau',
-      phu: noi(`${tien(r.kpi.done)}/${tien(r.kpi.goal)}`, r.kpi.needPerDay != null && `cần ${tien(r.kpi.needPerDay)}/ngày`), den: team('month') }
+    ? { nhan: `KPI tháng ${r.kpi.month}`, so: `${Math.round(r.kpi.percent)}%`, lech: `${r.kpi.paceDiff >= 0 ? '+' : '−'}${tien(Math.abs(r.kpi.paceDiff))}`, sac: r.kpi.paceDiff >= 0 ? 'tot' : 'xau',
+      phu: noi('so tiến độ', `${tien(r.kpi.done)}/${tien(r.kpi.goal)}`, r.kpi.needPerDay != null && `cần ${tien(r.kpi.needPerDay)}/ngày`), den: team('month') }
     : { nhan: 'KPI tháng', so: 'Chưa đặt' });
   if (r.old) o.push({ nhan: 'Chốt đơn cũ', so: `${num(r.old.orders)} đơn`, phu: tien(r.old.net), den: team() });
   muc.push({ id: 'so', kieu: 'o', ten: 'Số chính', o });
@@ -65,7 +65,7 @@ export function theTeam(r: MorningReport): BaoCao {
   if (co('best') && r.staff?.length) {
     const t = r.staffTotal;
     muc.push(...bang('nguoi', 'Từng nhân viên trong team', r.staff.map((p) => ({ ten: p.name, so: tien(p.net), ...cua(p.id),
-      phu: noi(`${num(p.orders)} đơn`, p.old?.orders ? `đơn cũ +${tien(p.old.net)}` : null, p.goal ? `KPI tháng ${Math.round((p.monthNet / p.goal) * 100)}% (${tien(p.monthNet)}/${tien(p.goal)})` : 'chưa đặt KPI', p.missing ? `thiếu ${tien(p.missing)}` : null) })),
+      phu: noi(`${num(p.orders)} đơn`, p.old?.orders ? `đơn cũ +${tien(p.old.net)}` : null, p.goal ? `KPI tháng ${Math.round((p.monthNet / p.goal) * 100)}%` : 'chưa đặt KPI', p.missing ? `thiếu ${tien(p.missing)}` : null) })),
     { hien: 10, ghiChu: t ? noi(`Tổng team: ${tien(t.net)}`, `${num(t.orders)} đơn`, t.goal ? `KPI tháng ${tien(t.monthNet)}/${tien(t.goal)}` : null, t.missing ? `thiếu ${tien(t.missing)}` : null) : '' }));
   } else if (co('best')) muc.push(...bang('nguoi', 'Tốt nhất', r.best.map((p) => ({ ten: p.name, so: tien(p.net), phu: noi(`${num(p.orders)} đơn`, p.old?.orders ? `đơn cũ +${tien(p.old.net)}` : null), ...cua(p.id) }))));
   if (co('coach') && !r.staff) muc.push(...bang('can-kem', 'Cần kèm: chưa có đơn nào', r.coach.map((ten) => ({ ten })), { hien: 6 }));
@@ -116,14 +116,19 @@ function dungTheGoi(d: BossData, scope: GoiScope, metrics: readonly string[], da
   for (const b of r.blocks) { const k = b.dept === 'canhbao' && coSale ? 'sale' : b.dept ?? 'sale'; nhom.set(k, [...nhom.get(k) ?? [], b]); }
   return [...nhom].map(([k, blocks]): BaoCao => {
     const n = NHOM[k], trang = TRANG[n.trang], o: BaoCaoO[] = [], chuY: { t: string; den?: string }[] = [], bangs: BaoCaoMuc[] = [], ghi: string[] = [];
+    // Bảng theo người đã xếp từ cao xuống và hiện sẵn 5 dòng đầu, nên không lặp lại bảng Top 5.
+    const coNguoi = blocks.some((b) => b.kind === 'table' && b.title.endsWith('THEO NGƯỜI'));
     for (const b of blocks) {
       if (b.kind === 'tiles') for (const t of b.tiles) {
-        const so = t.lines.find((l) => l.t.endsWith(soVoi)), v = so?.t.slice(0, -soVoi.length);
+        // Khoảng giờ đã ghi ở đầu thẻ, không lặp trong từng ô.
+        const so = t.lines.find((l) => l.t.endsWith(soVoi)), v = so?.t.slice(0, -soVoi.length), phu = t.lines.filter((l) => l !== so && l.t !== d.range).map((l) => l.t).join(' · ');
         o.push({ nhan: thuong(t.label), so: t.value, ...(v && v !== '–' ? { lech: v, ...(so!.tone === 'good' ? { sac: 'tot' as const } : so!.tone === 'bad' ? { sac: 'xau' as const } : {}) } : {}),
-          ...(t.lines.length > (so ? 1 : 0) ? { phu: t.lines.filter((l) => l !== so).map((l) => l.t).join(' · ').slice(0, 120) } : {}), ...(t.red ? { do: true } : {}), ...mo(t.ref) });
+          ...(phu ? { phu: phu.slice(0, 120) } : {}), ...(t.red ? { do: true } : {}), ...mo(t.ref) });
       } else if (b.kind === 'note') {
-        if (b.bad) chuY.push({ t: b.text.slice(0, 200), ...mo(b.ref) }); else if (!b.head) ghi.push(b.text);
-      } else {
+        // Một người vừa ở "Cần kèm" vừa ở "Cảnh báo" thì ghi một dòng.
+        const x = { t: b.text.slice(0, 200), ...mo(b.ref) };
+        if (!b.bad) { if (!b.head) ghi.push(b.text); } else if (!x.den || !chuY.some((y) => y.den === x.den)) chuY.push(x);
+      } else if (!(coNguoi && b.title.startsWith('TOP '))) {
         const chinh = b.head.findIndex((h) => COT_CHINH.includes(h));
         bangs.push(...bang(`bang-${bangs.length + 1}`, thuong(b.title), b.rows.map((row): BaoCaoDong => {
           const dong: BaoCaoDong = { ten: row[0].t.slice(0, 100), ...mo(row[0].ref) }, phu: string[] = [];

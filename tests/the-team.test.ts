@@ -45,13 +45,14 @@ void test('báo cáo team buổi sáng: đủ mục, đúng số, bấm ra đún
   assert.deepEqual([b.loai, b.ngay, b.tieuDe, b.phu], ['sale', '2026-10-27', 'Team ảo A: báo cáo sáng thứ Tư 28/10', 'Số của ngày 27/10']);
   assert.deepEqual(o(b, 'Doanh số hôm qua'), { nhan: 'Doanh số hôm qua', so: '23 tr', lech: '+5%', sac: 'tot', den: 'app://sale-team?period=yesterday&ngay=2026-10-27&team=wt_a&dept=sale', phu: 'so hôm trước · +44% so thứ Ba tuần trước' });
   assert.deepEqual([o(b, 'Tỉ lệ chốt')!.so, o(b, 'Tỉ lệ chốt')!.do, o(b, 'Tỉ lệ chốt')!.phu, o(b, 'Tỉ lệ chốt')!.lech], ['30%', true, '15/50 số đã chốt', '−30 điểm']);
+  assert.deepEqual([o(b, 'KPI tháng 10')!.so, o(b, 'KPI tháng 10')!.lech, o(b, 'KPI tháng 10')!.sac], ['50%', '−222,6 tr', 'xau']);
   assert.match(o(b, 'KPI tháng 10')!.den!, /^app:\/\/sale-team\?period=month&ngay=2026-10-27&team=wt_a/);
   assert.deepEqual(dong(b, 'nguoi').map((x) => [x.ten, x.so, x.den]), [
     ['NV ảo 1 SALE', '15,4 tr', 'app://nhan-vien?period=yesterday&ngay=2026-10-27&id=nv-1&dept=sale'],
     ['NV ảo 2 SALE', '488k', 'app://nhan-vien?period=yesterday&ngay=2026-10-27&id=nv-2&dept=sale'],
     ['NV ảo 3 SALE', '0', 'app://nhan-vien?period=yesterday&ngay=2026-10-27&id=nv-3&dept=sale'],
   ]);
-  assert.equal(dong(b, 'nguoi')[0].phu, '12 đơn · KPI tháng 80% (200 tr/250 tr) · thiếu 50 tr');
+  assert.equal(dong(b, 'nguoi')[0].phu, '12 đơn · KPI tháng 80% · thiếu 50 tr');
   assert.deepEqual(dong(b, 'tuan').slice(0, 2).map((x) => [x.ten, x.so, x.lech, x.phu, x.den]), [
     ['Thứ Ba 27/10', '23 tr', '+44%', 'so 20/10', 'app://sale-team?period=yesterday&ngay=2026-10-27&team=wt_a&dept=sale'],
     ['Thứ Hai 26/10', '22 tr', '+47%', 'so 19/10', 'app://sale-team?period=yesterday&ngay=2026-10-26&team=wt_a&dept=sale'],
@@ -96,6 +97,10 @@ void test('báo cáo tự chọn từ số thật: mỗi bộ phận một thẻ
     assert.ok(!JSON.stringify(cskh).includes('Marketing') && !vd.phu.includes('cả bộ phận'));
     for (const b of ds) for (const m of b.muc) for (const x of m.kieu === 'o' ? m.o : m.dong) assert.ok(x.den, `${b.loai}/${m.id}: ${'ten' in x ? x.ten : 'nhan' in x ? x.nhan : x.t} chưa có chỗ mở`);
     assert.deepEqual(sale.muc.slice(0, 2).map((m) => [m.id, m.kieu === 'o' && m.o.map((x) => x.nhan)]), [['so', ['Doanh thu Sale', 'Đơn chốt', 'Số được chia', 'Tỉ lệ chốt', 'KPI tháng']], ['so-thang', ['Hoàn (tháng)', 'Hủy (tháng)']]]);
+    // Cùng một người, cùng một khoảng giờ thì không ghi hai lần; có bảng theo người thì bỏ bảng Top 5.
+    for (const b of ds) { const m = b.muc.find((x) => x.kieu === 'chu-y'); if (m?.kieu === 'chu-y') assert.equal(new Set(m.dong.map((x) => x.den)).size, m.dong.length); }
+    assert.ok(!JSON.stringify([sale, cskh]).includes('Top 5') && JSON.stringify(theGoi(d, scope(), ['sale.top'])).includes('Top 5 Sale'));
+    assert.equal(o(vd, 'Đơn chuyển đi')!.phu, 'mọi dự án');
     // Bảng theo người: mở đúng người, dài hơn ảnh.
     const nguoi = sale.muc.find((m) => m.ten === 'Sale theo người')!, anh = buildGoiReport(d, scope(), MA)!.blocks.find((b) => b.kind === 'table' && b.title === 'SALE THEO NGƯỜI')!;
     assert.ok(nguoi.kieu === 'dong' && anh.kind === 'table');
