@@ -179,6 +179,7 @@ void test('trang cài đặt: danh sách bot, người nhận kèm lý do chưa 
   await f.dat('zalo_tat_v1', { on: true }); await f.dat('zalo_kenh_v1', { [f.a.id]: 'app' });
   let t = await trangBot(f.db, true, luc('09:00'));
   assert.deepEqual(t.bots.map((b) => b.id), [...BOT_IDS]);
+  assert.ok(t.bots.every((b) => b.caiDat.phan.every((p) => t.danhMuc.phan[b.id].some((x) => x.id === p.id && x.ten)) && t.danhMuc.hinh.some((h) => h.id === b.caiDat.icon) && t.danhMuc.mau.some((m) => m.id === b.caiDat.mau && m.hex.length === 2)), 'app vẽ được từ danh mục máy chủ trả');
   assert.deepEqual(Object.fromEntries(t.nguoi.map((p) => [p.id, p.qua])), { [f.a.id]: 'app', [f.b.id]: 'chua-mo-app' });
   const goi: string[] = [], chat = (async (p: string) => { goi.push(p); return { status: 200, data: {} }; }) as never;
   const r = await luuBot(f.db, { id: 'sale', caiDat: chinh('sale', { ten: 'Trợ lý Sale', icon: 'cup', gio: ['17:00'] }) }, luc('09:00'), chat);

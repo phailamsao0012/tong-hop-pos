@@ -14,6 +14,8 @@ export const BOT_ICON_TEN: Record<BotIcon, string> = { 'bieu-do': 'Biểu đồ'
 export const BOT_MAUS = ['xanh', 'la', 'lam', 'cam', 'tim', 'duong', 'ngoc', 'do'] as const;
 export type BotMau = (typeof BOT_MAUS)[number];
 export const BOT_MAU_TEN: Record<BotMau, string> = { xanh: 'Xanh Megatech', la: 'Xanh lá', lam: 'Xanh lam', cam: 'Cam', tim: 'Tím', duong: 'Xanh dương', ngoc: 'Xanh ngọc', do: 'Đỏ' };
+/** Hai đầu màu của khối nền (sáng, đậm); web và app dùng chung. */
+export const BOT_MAU_HEX: Record<BotMau, readonly [string, string]> = { xanh: ['#3a9a55', '#155c2b'], la: ['#95c83f', '#4d8a1b'], lam: ['#2aa3c4', '#005a70'], cam: ['#f4ac3c', '#bd6309'], tim: ['#9a7cf0', '#5030ab'], duong: ['#4f8bf0', '#234ead'], ngoc: ['#2db5a5', '#0a6a62'], do: ['#f4647b', '#bf1f3c'] };
 
 export type PhanBot = { id: string; ten: string; moTa: string };
 /** Mục chọn được của từng bot. Bot báo cáo theo giờ: mã mục trùng `id` của mục hoặc `phan` của ô số trong lib/zalo/the-bao-cao.ts. */

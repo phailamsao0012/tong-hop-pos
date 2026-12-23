@@ -2,7 +2,7 @@
 // báo cáo gì"). Cài đặt của bot ở lib/chat/bot-cai-dat.ts; ai nhận vẫn nằm ở gói từng người (lib/zalo/goi), trang này chỉ là cách nhìn theo bot.
 // Xem trước và gửi thử dùng số báo cáo đã lưu gần nhất, không quét đơn gốc ban ngày.
 import { BOT_IDS, isBotId, type BotId } from '@/lib/chat/bot';
-import { BOT_BAO_CAO, BOT_CAI_DAT_KEY, coHomQua, docCaiDat, gioChonDuoc, kiemBot, laBotBaoCao, locPhan, macDinhBot, phanBat, theoLich, type BotBaoCao, type BotCaiDat, type LanGui } from '@/lib/chat/bot-cai-dat';
+import { BOT_BAO_CAO, BOT_CAI_DAT_KEY, BOT_ICONS, BOT_ICON_TEN, BOT_MAUS, BOT_MAU_HEX, BOT_MAU_TEN, PHAN_BOT, coHomQua, docCaiDat, gioChonDuoc, kiemBot, laBotBaoCao, locPhan, macDinhBot, phanBat, theoLich, type BotBaoCao, type BotCaiDat, type LanGui } from '@/lib/chat/bot-cai-dat';
 import { theCua, type BaoCao } from '@/lib/chat/the-bao-cao';
 import { callChat } from '@/lib/chat/noi-bo';
 import { webOrigin } from '@/lib/notify/origin';
@@ -31,6 +31,8 @@ export type BotTrang = {
   lich: { guiSep: boolean; homQua: string | null; gioViec: string; hopTruoc: number; canhTu: string; canhToi: string };
   /** Bot Zalo đang tắt; báo cáo trong app đang bật dạng thẻ. */
   tatZalo: boolean; the: boolean; now: string;
+  /** Tên mục, hình, màu để app vẽ, không viết cứng lại trong app. */
+  danhMuc: { phan: typeof PHAN_BOT; hinh: { id: string; ten: string }[]; mau: { id: string; ten: string; hex: readonly [string, string] }[] };
 };
 
 /** Bot mà gói này nhận. Báo cáo theo giờ tính cả lượt số hôm qua (chỉ Sale, Marketing). */
@@ -77,6 +79,7 @@ export async function trangBot(db: D1Database, owner: boolean, now = Date.now())
     }),
     lich: { guiSep: schedule.boss.send, homQua: schedule.boss.yesterdayTime, gioViec: schedule.overdue.time, hopTruoc: settings.remindBeforeMeetingMin, canhTu: settings.idleFrom, canhToi: settings.idleTo },
     tatZalo, the: the ? theBat(the.value) : true, now: new Date(now).toISOString(),
+    danhMuc: { phan: PHAN_BOT, hinh: BOT_ICONS.map((id) => ({ id, ten: BOT_ICON_TEN[id] })), mau: BOT_MAUS.map((id) => ({ id, ten: BOT_MAU_TEN[id], hex: BOT_MAU_HEX[id] })) },
   };
 }
 
