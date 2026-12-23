@@ -351,6 +351,52 @@ Bảy chỗ của D5 đã đủ. Màn vào, phiếu PIN, thẻ đơn, thẻ khá
 
 Hai chỗ tổ ghi cho mục E (tiêu đề in hoa ở trang Khác, ô màu lam ở thẻ Bảo mật) làm ở E như đã ghi.
 
+## G. Thẻ báo cáo: màu theo mức (làm trước, xong là lên TestFlight)
+
+Anh Vũ 23/12 13h56, sau khi xem thẻ trên bản 22: "giữ như ban đầu, nhưng fix lại giao diện cho dễ nhìn đi, chứ màu sắc phân tầng chán quá, k thấy được cái nào nên chú ý, cái nào tốt, xấu cái nào cần cải thiện". Thẻ **giữ đủ thông tin**, không rút gọn, không đổi thành ảnh. Chỉ làm lại màu và thứ bậc.
+
+Mẫu (số ảo): `mau/the-sale-truoc.webp` là thẻ bản 22, `mau/the-sale-sau.webp` và `mau/the-tong-sau.webp` là thẻ mới, `mau/the-sale-loc-xau.webp` là thẻ khi lọc mức Xấu. Dữ liệu mẫu: `mau-the-mau.json` (`sale`, `tong` có mức; `cu` là thẻ không có mức).
+
+| Trước (bản 22) | Sau | Lọc mức Xấu |
+|---|---|---|
+| ![Thẻ Sale bản 22](mau/the-sale-truoc.webp) | ![Thẻ Sale mới](mau/the-sale-sau.webp) | ![Thẻ Sale lọc Xấu](mau/the-sale-loc-xau.webp) |
+
+### Dữ liệu thêm từ web
+
+Bản web kế tiếp thêm ba trường tuỳ chọn vào `baoCao` (vẫn `v: 1`). App **không tự tính mức**, chỉ vẽ theo trường này. Thẻ cũ, thẻ chuyển tiếp cũ không có trường nào thì vẽ trung tính.
+
+| Trường | Ở đâu | Nghĩa |
+|---|---|---|
+| `tt` | ô số, dòng của mục `dong`, dòng của mục `chu-y` | Mức: `tot`, `theo-doi`, `xau`. Giá trị lạ coi như không có |
+| `ly` | ô số, dòng | Lý do ngắn của mức xấu, ví dụ "dưới 40%", "từ 5% là đỏ", "giảm 24%" |
+| `kpi` | ô số | `{dat, can}`: phần trăm KPI tháng đã đạt và phần trăm phải đạt tới hôm nay |
+
+Luật máy chủ dùng để gán mức, app ghi lại ở dòng chú thích:
+
+- **Tốt (xanh):** tăng so với hôm qua.
+- **Theo dõi (cam):** giảm so với hôm qua, chưa tới mức cảnh báo.
+- **Xấu, cần cải thiện (đỏ):** các ngưỡng đang dùng: chốt dưới 40% (từ 20 số), hoàn từ 7%, hủy từ 5%, doanh thu POS giảm từ 20%, team MKT có chi phí mà chưa ra DT New.
+
+### Vẽ thẻ
+
+- **G1. Đầu thẻ.** Nền xanh chuyển sắc của thẻ xanh (A). Dòng nhỏ: hình bot, tên bot, giờ gửi. Rồi `tieuDe`, `phu` chữ trắng. Thẻ chuyển tiếp: dòng "Chuyển tiếp từ …" nằm trong nền xanh.
+- **G2. Hàng ô đếm** trong đầu thẻ: "Tốt 2", "Theo dõi 1", "Xấu 9", mỗi ô có chấm màu. Đếm các ô số và các dòng của mục `dong` có `tt`; không đếm dòng của mục `chu-y` (trùng với dòng bên dưới). Mức có 0 thì ẩn ô đó; không có `tt` nào thì ẩn cả hàng. Bấm một ô: thẻ chỉ còn ô số và dòng mức đó, mục không còn dòng thì ẩn, "Xem hết" không còn giới hạn; hiện thêm ô "Xem tất cả". Bấm lại ô đang chọn hoặc "Xem tất cả" thì bỏ lọc. Trạng thái lọc giữ theo từng tin như `expanded`.
+- **G3. Mục `chu-y` lên đầu**, ngay dưới đầu thẻ, trước ô số: khối nền đỏ nhạt, vạch trái đỏ 4 pt, tiêu đề "{ten} · {n} mục" có hình cảnh báo. Đang lọc Tốt hoặc Theo dõi thì ẩn khối này.
+- **G4. Ô số.** Nền trắng, viền mảnh, vạch trái 4 pt theo `tt`. Ô `xau`: nền đỏ rất nhạt, số màu đỏ. `lech` thành viên thuốc: `sac` = `tot` là nền xanh nhạt có ▲, `sac` = `xau` là nền cam nhạt có ▼ (bỏ dấu + − ở đầu). `ly` là viên đỏ cạnh số. Có `kpi`: thanh 6 pt tô tới `dat`, vạch đen ở `can`; `dat` ≥ `can` thanh xanh và chữ "Kịp, phải đạt 74%", ngược lại thanh cam và chữ "Chậm, phải đạt 74%"; dòng `phu` nằm dưới thanh.
+- **G5. Dòng.** Mỗi mục `dong` là một khung trắng viền mảnh. Vạch trái theo `tt`; dòng `xau` nền đỏ rất nhạt. `chip.xau`: nền đỏ đặc, chữ trắng, có "!" và nối thêm `ly` ("Chốt 30,0% · dưới 40%"). Dòng có `ly` mà không có `chip.xau`: `ly` là chữ đỏ nhỏ dưới số, viên `lech` màu đỏ. Tiêu đề mục: bên phải có viên đếm "2 xấu", "1 theo dõi", "1 tốt" của riêng mục đó.
+- **G6. Thứ hạng.** Mục có `id` = `nguoi`: trước tên có số thứ hạng theo thứ tự máy chủ gửi, ba người đầu nền xanh chữ trắng. Đang lọc vẫn giữ số thứ hạng gốc.
+- **G7. Chú thích** một dòng trước `ghiChu`: ba chấm màu với "Tốt: tăng so với hôm qua", "Theo dõi: giảm", "Xấu: dưới ngưỡng". Chỉ hiện khi thẻ có `tt`.
+- **G8. Chân thẻ.** Nút chính nền xanh (`NutChinhStyle`) và "Chuyển tiếp" viền xanh (`NutPhuStyle`), cao 46 pt.
+- **G9. Không chỉ dựa vào màu.** Mức nào cũng có ký hiệu (▲ ▼ !) hoặc chữ. VoiceOver đọc mức và lý do ("mức xấu, dưới 40%"). Màu lấy từ token có sẵn (`mtSuccessInk`, `warn`, `warnSoft`, `mtDangerInk`, `mtDangerBg`), đủ cặp sáng tối, tương phản chữ từ 4,5.
+- Giữ nguyên: bấm ô, bấm dòng mở đúng `den`; che số tiền; cỡ chữ rất lớn thì ô số một cột, viên thuốc xuống dòng; bảng chọn mục khi chuyển tiếp; thẻ không có `baoCao` vẫn vẽ 5 dòng.
+
+### Tiêu chí xong của G
+
+- `BaoCaoDemo` có thẻ `sale`, `tong`, `cu` đọc từ `mau-the-mau.json`.
+- Test đơn vị: đếm mức đúng (Sale: 2, 1, 9; Tổng quan: 5, 1, 1); lọc Xấu chỉ còn ô và dòng `xau`, thứ hạng không đổi; thẻ `cu` không có hàng đếm, không có chú thích; `tt` lạ không làm hỏng tin; `kpi.dat` trên 100 thì thanh đầy.
+- Ảnh: thẻ Sale, thẻ Tổng quan, lọc Xấu, thẻ `cu`, nền tối, cỡ chữ lớn nhất, che số tiền; trên SE và 17 Pro Max. Đặt cạnh ảnh mẫu.
+- Xong G thì **gói bản 23 gồm A, D, G và phần C đã đạt**, gửi Đầu não kiểm để lên TestFlight nội bộ ngay. B, E và phần C chưa xong dời sang bản 24.
+
 ## Vận đơn: giờ của số và kéo tải lại
 
 Từ bản web kế tiếp, `GET /api/app/van-don-s3` (cả khi có `carrier=`) trả thêm `luc` (giờ ISO UTC lúc máy chủ bắt đầu tính) và trả ngay số giữ sẵn, cũ nhất 10 phút.
