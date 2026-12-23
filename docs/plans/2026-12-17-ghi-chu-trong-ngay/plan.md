@@ -166,9 +166,20 @@ Bốn người review độc lập soi đợt 2 và đợt 3, mỗi phát hiện
 
 **Lên web:** đổi bản ban đêm, ngoài khung quét và ngoài giờ báo cáo; web ngắt 18 giây (22h23) và 13 giây (23h11); mỗi lần đổi có tệp quay lại bản trước và bản sao sổ `notes_by_staff_v1`. Các lượt cron đầu sau mỗi lần đổi không có dòng lỗi mới.
 
-**Luật đổi bản:** bản chạy thử trên PC phải tắt cron (`THP_CRON=0`), để không có hai tiến trình cùng gọi Pancake. Từ bản trước 23/12 (sổ kiểu cũ) chỉ đổi sang bản mới ngoài 7h30–18h00.
+**Luật đổi bản:** bản chạy thử trên PC không được tự đồng bộ, để không có hai tiến trình cùng gọi Pancake: tắt cron (`THP_CRON=0`), dùng tệp hẹn giờ riêng (`THP_DO_DB` trỏ tới một tệp mới, không dùng chung với web đang chạy) và chỉ mở trang đăng nhập. Chỉ tắt cron là chưa đủ, vì bộ hẹn giờ đồng bộ được lưu trong tệp hẹn giờ và tự chạy lại khi tiến trình khởi động (bổ sung 24/12). Từ bản trước 23/12 (sổ kiểu cũ) chỉ đổi sang bản mới ngoài 7h30–18h00.
 
 **Còn phải làm:**
 1. Sáng 24/12, lúc mở khung 7h30: PC đọc log các lượt đầu (kiểm 5 ở mục 7). Mỗi dòng phải có không quá 8 lượt gọi, 60 phút qua không quá 100, lỗi dưới 8.
 2. Tối 24/12: vòng chốt chạy lần đầu; xem dòng "vòng chốt ngày ... xong" và báo cáo 22h.
-3. Đợt sửa kế tiếp (đã viết xong, đang review, chưa lên): một POS gặp 429 thì mọi POS của bước này cùng nghỉ vì dùng chung khoá; đọc được Pancake mà ghi bảng lỗi thì POS nghỉ 15 phút; ban ngày người đọc lỗi được thử lại sau 10 phút; chỉ bắt đầu lượt gọi khi bước còn ít nhất 10 giây; đổi bản ban ngày từ sổ kiểu cũ không vượt trần; hết 21h30 chưa chốt thì có đúng một dòng báo mỗi POS; `Retry-After` đọc được dạng số giây, dạng lặp và dạng ngày giờ.
+3. Đợt sửa kế tiếp, mã `1f77875e` cùng nhánh: đã review độc lập xong sáng 24/12 (hai vòng, vòng nào cũng có người kiểm lại), không có phát hiện mức chặn hay mức nặng; đã đóng gói; lên web sau 22h15 tối 24/12 nếu ngày đầu của bản đang chạy không có gì lạ. Nội dung:
+   - một POS gặp 429 thì mọi POS của bước này cùng nghỉ vì dùng chung khoá, mốc nghỉ xét trước từng trang;
+   - đọc được Pancake mà ghi bảng lỗi thì POS nghỉ tới giờ bắt đầu bước cộng 14 phút, tức chạy lại ở lượt phút 15;
+   - Pancake lỗi liền nhiều lượt, kể cả lỗi chậm, thì POS bỏ các lượt chạy trong 4 phút kế;
+   - ban ngày người đọc lỗi được thử lại sau 10 phút; nhân viên lỗi liên tiếp không làm người lành tới hạn hay người giữ khách mất lượt;
+   - chỉ bắt đầu lượt gọi khi bước còn ít nhất 10 giây;
+   - web tắt giữa chừng thì các lượt đã gọi vẫn được tính vào trần; đổi bản ban ngày từ sổ kiểu cũ không vượt trần;
+   - hết 21h30 chưa chốt thì có đúng một dòng báo mỗi POS mỗi ngày;
+   - ghi chú có mốc giờ hỏng hoặc phần tử lạ trong trang bị bỏ qua riêng, không làm hỏng cả POS;
+   - `Retry-After` đọc được dạng số giây, dạng lặp và dạng ngày giờ.
+   Kiểm trên `1f77875e`: typecheck và lint sạch, `build`, `build:pc`, `build:chat` đạt, gói chạy thử mở được trang. Đủ bộ 1.544 bài: 1.542 đạt; 2 bài còn lại là bài có sẵn của phần khác, không ghim giờ nên chỉ hỏng khi chạy trong khoảng 0h đến 5h, đổi giờ máy ra ngoài khoảng đó thì đạt. Mô phỏng nhiều ngày với số đo thật: 60 phút dày nhất vẫn đúng 100 lượt, không lượt gọi nào ngoài 7h30–21h30, vòng chốt của POS đông nhất xong sau khoảng 60 phút với 90 lượt gọi.
+4. Sau đợt đó: một commit chỉ thêm bài kiểm cho các ngưỡng chưa có bài giữ (không đổi mã chạy, không cần lên web), và ghim giờ cho 2 bài nói trên.
