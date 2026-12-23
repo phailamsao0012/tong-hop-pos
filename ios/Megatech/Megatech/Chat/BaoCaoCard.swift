@@ -243,7 +243,9 @@ extension BaoCaoMuc {
 extension BaoCao {
     /// Ô đầu của mục `o` (số chính trong khối xanh) và các ô còn lại.
     var oDau: BaoCaoO? { shownMuc.first(where: { $0.kieu == "o" })?.o?.first }
-    var oPhu: [BaoCaoO] { Array((shownMuc.first(where: { $0.kieu == "o" })?.o ?? []).dropFirst()) }
+    /// Plan G3: thẻ có từ hai mục `o` trở lên thì mọi ô còn lại của mục đầu và mọi ô của các mục `o` sau
+    /// vào chung một lưới, giữ thứ tự máy chủ. Không bỏ ô nào; tên mục `o` thứ hai trở đi không hiện.
+    var oPhu: [BaoCaoO] { Array(shownMuc.filter { $0.kieu == "o" }.flatMap { $0.o ?? [] }.dropFirst()) }
     /// Các tab: mục `chu-y` trước, rồi các mục `dong` theo thứ tự máy chủ.
     var tabs: [BaoCaoMuc] {
         let ds = shownMuc.filter { $0.kieu != "o" }
@@ -699,10 +701,11 @@ struct BaoCaoCardView: View {
                             .background(.white.opacity(0.16), in: .rect(cornerRadius: 12, style: .continuous))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
+                            // Tiêu đề dài xuống 2 dòng, không cắt, không co chữ; dòng phụ tối đa 3 dòng.
                             Text(report.tieuDe).coChu(16, .bold).foregroundStyle(.white)
-                                .lineLimit(typeSize.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.85)
+                                .lineLimit(typeSize.isAccessibilitySize ? 3 : 2).fixedSize(horizontal: false, vertical: true)
                             if let phu = report.phu, !phu.isEmpty {
-                                Text(phu).coChu(12).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
+                                Text(phu).coChu(12).foregroundStyle(.white.opacity(0.8)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }

@@ -15,6 +15,22 @@ enum BaoCaoDemo {
             s["muc"] = muc; o["sale"] = s
             return (try? JSONSerialization.data(withJSONObject: s)).flatMap { try? JSONDecoder().decode(BaoCao.self, from: $0) }
         }
+        // "haiO": thẻ tự chọn Sale khuôn cũ có hai mục `o` (5 ô + 2 ô Hoàn, Hủy), tiêu đề và dòng phụ dài.
+        if khoa == "haiO" {
+            guard let o = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any],
+                  var s = o["cu"] as? [String: Any], var muc = s["muc"] as? [[String: Any]],
+                  let i = muc.firstIndex(where: { $0["kieu"] as? String == "o" }),
+                  var cac = muc[i]["o"] as? [[String: Any]], cac.count == 5 else { return nil }
+            let thang = Array(cac[3...4])
+            cac = Array(cac[0...2]) + [["nhan": "Số chia", "so": "200", "phu": "số mới chia trong ngày"],
+                                       ["nhan": "Đơn lên", "so": "84", "phu": "đơn vào Chờ xác nhận"]]
+            muc[i]["o"] = cac
+            muc.insert(["id": "so-thang", "kieu": "o", "ten": "Tháng này", "o": thang], at: i + 1)
+            s["muc"] = muc
+            s["tieuDe"] = "Báo cáo Sale tự chọn 15h thứ Tư 23/12 cho Ban giám đốc"
+            s["phu"] = "Số từ 0h tới 15h. Phạm vi: Team Sale Hà Nội 1, Team Sale Miền Nam · POS Gentadox, Apex, Thuỷ sản, Doxy Tylo, Megaroot, Mycos Suis, Hô hấp 2"
+            return (try? JSONSerialization.data(withJSONObject: s)).flatMap { try? JSONDecoder().decode(BaoCao.self, from: $0) }
+        }
         guard let d = json.data(using: .utf8),
               let all = try? JSONDecoder().decode([String: Lenient<BaoCao>].self, from: d) else { return nil }
         return all[khoa]?.value
@@ -4828,7 +4844,7 @@ enum BaoCaoDumpB {
         let ud = UserDefaults.standard
         let anCu = ud.bool(forKey: "thp_hide_money")
         let ui = BaoCaoUIState.shared
-        for khoa in ["sale", "tong", "cu", "hon", "thatTong", "thatSale", "thatCskh", "thatMkt", "thatVandon"] {
+        for khoa in ["sale", "tong", "cu", "hon", "haiO", "thatTong", "thatSale", "thatCskh", "thatMkt", "thatVandon"] {
             guard let c = BaoCaoDemo.card(khoa), let r = c.baoCao else { lines.append("\(khoa) KHONG_DOC_DUOC"); continue }
             let tabs = r.tabs.isEmpty ? [nil] : r.tabs.map { Optional($0.id) }
             for (ti, tab) in tabs.enumerated() where khoa != "hon" || tab == "nguoi" || tab == "team" {

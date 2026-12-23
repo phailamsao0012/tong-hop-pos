@@ -216,6 +216,16 @@ enum DecodeSelfTest {
             } else { r.check("G_TONG_3_COT", false) }
             let le = [BaoCaoO(nhan: "A", so: "1"), BaoCaoO(nhan: "B", so: "2"), BaoCaoO(nhan: "C", so: "3"), BaoCaoO(nhan: "D", so: "4"), BaoCaoO(nhan: "E", so: "5")]
             r.check("G_LE_1_O", BaoCao.hangO(le, chuLon: false).map(\.count) == [2, 2, 1])
+            // Plan G3 (77700dcd): thẻ có hai mục `o` (5 ô + 2 ô, không tt, kpi, cot) vẽ đủ 7 ô: 1 ô khối xanh + 6 ô lưới, 2 cột 3 hàng.
+            if let h = BaoCaoDemo.the("haiO") {
+                let tong = (h.oDau.map { [$0] } ?? []) + h.oPhu
+                r.check("G_HAI_MUC_O_DU_7", tong.count == 7 && h.oDau?.nhan == "Doanh thu Sale")
+                r.check("G_HAI_MUC_O_THU_TU", h.oPhu.map(\.nhan).suffix(2) == ["Hoàn (tháng)", "Hủy (tháng)"])
+                r.check("G_HAI_MUC_O_LUOI", BaoCao.hangO(h.oPhu, chuLon: false).map(\.count) == [2, 2, 2])
+                r.check("G_HAI_MUC_O_TAB", !h.tabs.contains { $0.kieu == "o" })
+                var mot = h; mot.muc = h.muc.filter { $0.id == "so-thang" }
+                r.check("G_HAI_MUC_O_CHUYEN_1", mot.oDau?.nhan == "Hoàn (tháng)" && mot.oPhu.map(\.nhan) == ["Hủy (tháng)"])
+            } else { r.check("G_HAI_MUC_O_DU_7", false) }
             r.check("G_THAT_DOC_DU", ["thatTong", "thatSale", "thatCskh", "thatMkt", "thatVandon"].allSatisfy { BaoCaoDemo.the($0) != nil })
             r.check("G_MUITEN_TANG", BaoCao.muiTen("+8 tr") == "▲ 8 tr")
             r.check("G_MUITEN_GIAM", BaoCao.muiTen("−23 tr") == "▼ 23 tr")
