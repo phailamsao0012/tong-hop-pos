@@ -237,8 +237,8 @@ struct LoginView: View {
         return VStack(spacing: 16) {
             HStack(spacing: 12) {
                 Ico(isTotp ? "lock.shield.fill" : "envelope.badge.fill")
-                    .font(.system(size: 20, weight: .semibold)).foregroundStyle(Self.limeInk)
-                    .frame(width: 44, height: 44).background(Self.lime, in: .rect(cornerRadius: 14))
+                    .font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.hinhA)
+                    .frame(width: 44, height: 44).background(Palette.oHinh, in: .rect(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(isTotp ? "Ứng dụng xác thực" : "Mã gửi qua email").mtFont(.cardHeader).foregroundStyle(Brand.ink)
                     Text(isTotp ? "Google Authenticator, 1Password… · mã đổi mỗi 30 giây" : "Kiểm tra hộp thư, cả mục Quảng cáo / Spam").mtFont(.caption).foregroundStyle(Self.mint)
@@ -265,9 +265,9 @@ struct LoginView: View {
                         Text(i < digits.count ? String(digits[i]) : "")
                             .font(.title.bold()).monospacedDigit().foregroundStyle(Brand.ink).lineLimit(1).minimumScaleFactor(0.5)
                             .frame(maxWidth: .infinity).frame(minHeight: 60)
-                            .background(Brand.field, in: .rect(cornerRadius: 14))
-                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(active ? Self.lime : Brand.line, lineWidth: active ? 2 : 1))
-                            .thinkingGlow(busy, radius: 14)
+                            .background(Brand.field, in: .rect(cornerRadius: 18, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(active ? Self.lime : Brand.line, lineWidth: active ? 2 : 1))
+                            .thinkingGlow(busy, radius: 18)
                             .animation(.snappy(duration: 0.18), value: digits.count)
                     }
                 }
@@ -333,22 +333,18 @@ struct LoginView: View {
     }
     private func field<C: View>(@ViewBuilder _ c: () -> C) -> some View {
         c().font(.body).foregroundStyle(Brand.ink).tint(Self.lime)
-            .padding(.horizontal, 16).padding(.vertical, 13)
-            .background(Brand.field, in: .rect(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line))
+            .padding(.horizontal, 20).padding(.vertical, 15)
+            .oNhapVao()
     }
     private func primary(_ title: String, disabled: Bool, _ action: @escaping () async -> Void) -> some View {
         Button { Task { await action() } } label: {
             Text(busy ? "Đang xử lý…" : title)
-                .font(.system(size: 16, weight: .bold)).foregroundStyle(Self.limeInk).frame(maxWidth: .infinity).padding(.vertical, 15)
-                .background(Self.lime.opacity(disabled ? 0.45 : 1), in: .rect(cornerRadius: 14)).thinkingGlow(busy, radius: 14)
+                .nutVaoChinh(disabled: disabled, busy: busy)
         }.buttonStyle(.bam).disabled(busy || disabled)
     }
     private func outline(_ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Brand.ink).frame(maxWidth: .infinity).padding(.vertical, 14)
-                .background(Brand.field, in: .rect(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line, lineWidth: 1.2))
+            Text(title).nutVaoPhu()
         }.buttonStyle(.bam).disabled(busy)
     }
 

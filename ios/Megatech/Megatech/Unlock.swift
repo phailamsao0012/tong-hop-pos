@@ -73,10 +73,10 @@ struct UnlockControls: View {
             if !askPassword {
                 Ico(Biometric.icon)
                     .font(.system(size: 46, weight: .light))
-                    .foregroundStyle(Brand.lime)
+                    .foregroundStyle(Palette.hinhA)
                     .frame(width: 92, height: 92)
-                    .background(Brand.field, in: .rect(cornerRadius: 24))
-                    .overlay(RoundedRectangle(cornerRadius: 24).stroke(busy ? .clear : Brand.line))
+                    // Bản 23: ô hình nền xanh nhạt như hình loại nội dung (mau/nut-1).
+                    .background(Palette.oHinh, in: .rect(cornerRadius: 28, style: .continuous))
                     .thinkingGlow(busy, radius: 26)
                     .padding(.vertical, 6)
                     .accessibilityHidden(true)
@@ -119,9 +119,8 @@ struct UnlockControls: View {
                     .buttonStyle(.bam)
                     .accessibilityLabel(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")
                 }
-                .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 4)
-                .background(Brand.field, in: .rect(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line))
+                .padding(.leading, 20).padding(.trailing, 8).padding(.vertical, 5)
+                .oNhapVao(focused)
 
                 limeButton(busy ? "Đang kiểm tra…" : "Xác nhận mật khẩu", icon: "key.fill", disabled: password.isEmpty) { await checkPassword() }
                 if Biometric.available {
@@ -167,15 +166,12 @@ struct UnlockControls: View {
     private func limeButton(_ title: String, icon: String, disabled: Bool, _ action: @escaping () async -> Void) -> some View {
         Button { Task { await action() } } label: {
             HStack(spacing: 8) { Ico(icon); Text(title) }
-                .font(.system(size: 16, weight: .bold)).foregroundStyle(Brand.limeInk).frame(maxWidth: .infinity).padding(.vertical, 15)
-                .background(Brand.lime.opacity(disabled ? 0.45 : 1), in: .rect(cornerRadius: 14)).thinkingGlow(busy, radius: 14)
+                .nutVaoChinh(disabled: disabled, busy: busy)
         }.buttonStyle(.bam).disabled(busy || disabled)
     }
     private func outline(_ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Brand.ink).frame(maxWidth: .infinity).padding(.vertical, 14)
-                .background(Brand.field, in: .rect(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line, lineWidth: 1.2))
+            Text(title).nutVaoPhu()
         }.buttonStyle(.bam).disabled(busy)
     }
     @MainActor private func faceID() async {
@@ -222,5 +218,29 @@ struct UnlockControls: View {
         case .expired: password = ""; showPassword = false; expired()
         }
         busy = false
+    }
+}
+
+// MARK: Bản 23 (D5): ô nhập và nút của màn vào theo mẫu Thẻ xanh (mau/nut-1, nut-3). Nền màn vào giữ nguyên.
+extension View {
+    /// Ô nhập: nền trắng bo tròn hai đầu, viền mảnh; đang gõ thì viền xanh đậm.
+    func oNhapVao(_ dangGo: Bool = false) -> some View {
+        background(Brand.field, in: .capsule)
+            .overlay(Capsule().strokeBorder(dangGo ? Brand.lime : Brand.line, lineWidth: dangGo ? 1.6 : 1))
+            .animation(.snappy(duration: 0.18), value: dangGo)
+    }
+    /// Nút chính: viên xanh đậm chữ trắng, có bóng.
+    func nutVaoChinh(disabled: Bool, busy: Bool) -> some View {
+        font(.system(size: 16, weight: .bold)).foregroundStyle(Brand.limeInk)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(Brand.lime.opacity(disabled ? 0.45 : 1), in: .capsule)
+            .shadow(color: Brand.lime.opacity(disabled ? 0 : 0.28), radius: 10, y: 6)
+            .thinkingGlow(busy, radius: 27)
+    }
+    /// Nút phụ: viên xanh nhạt chữ xanh đậm, không viền.
+    func nutVaoPhu() -> some View {
+        font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Palette.chuPhu)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(Palette.oHinh, in: .capsule)
     }
 }

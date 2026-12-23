@@ -104,7 +104,7 @@ struct SocialLoginButtons: View {
                 Task { await apple(result) }
             }
             .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
-            .frame(height: 48).clipShape(.rect(cornerRadius: 14))
+            .frame(height: 52).clipShape(.capsule)
             .disabled(busy || working)
 
             Button { Task { await googleLogin() } } label: {
@@ -112,9 +112,8 @@ struct SocialLoginButtons: View {
                     Text("G").font(.system(size: 18, weight: .bold)).foregroundStyle(Brand.ink)
                     Text("Đăng nhập bằng Google").font(.system(size: 15, weight: .semibold)).foregroundStyle(Brand.ink)
                 }
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Brand.field, in: .rect(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line, lineWidth: 1.2))
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .oNhapVao()
                 .contentShape(.rect)
             }
             .buttonStyle(.bam).disabled(busy || working)
@@ -205,9 +204,8 @@ struct SignupForm: View {
                 .buttonStyle(.bam)
                 .accessibilityLabel(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")
             }
-            .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 3)
-            .background(Brand.field, in: .rect(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line))
+            .padding(.leading, 20).padding(.trailing, 8).padding(.vertical, 5)
+            .oNhapVao()
             if !password.isEmpty && password.count < 10 {
                 Text("Mật khẩu cần ít nhất 10 ký tự (hiện có \(password.count)/10).")
                     .mtFont(.caption).foregroundStyle(Brand.danger)
@@ -228,9 +226,7 @@ struct SignupForm: View {
             }
             Button { Task { await submit(name.trimmingCharacters(in: .whitespaces), trimmedEmail, password) } } label: {
                 Text(busy ? "Đang gửi…" : "Tạo tài khoản")
-                    .font(.system(size: 16, weight: .bold)).foregroundStyle(Brand.limeInk)
-                    .frame(maxWidth: .infinity).padding(.vertical, 15)
-                    .background(Brand.lime.opacity(ready ? 1 : 0.45), in: .rect(cornerRadius: 14))
+                    .nutVaoChinh(disabled: !ready, busy: false)
             }.buttonStyle(.bam).disabled(!ready).padding(.top, 6)
             Button(action: back) {
                 Text("Đã có tài khoản? Đăng nhập").mtFont(.cardHeader).underline().foregroundStyle(Brand.mint).frame(maxWidth: .infinity, minHeight: 44)
@@ -239,9 +235,8 @@ struct SignupForm: View {
     }
     private func box<C: View>(@ViewBuilder _ c: () -> C) -> some View {
         c().font(.body).foregroundStyle(Brand.ink).tint(Brand.lime)
-            .padding(.horizontal, 16).padding(.vertical, 13)
-            .background(Brand.field, in: .rect(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line))
+            .padding(.horizontal, 20).padding(.vertical, 15)
+            .oNhapVao()
     }
 }
 
