@@ -112,7 +112,7 @@
 - **D2. Bốn trang bộ phận.** Số chính trên thẻ xanh: Sale "Doanh thu Sale"; CSKH "Doanh thu CSKH"; MKT "DT New"; Vận đơn **"Đơn chuyển đi"** (không gọi là doanh thu, bán hàng hay chốt). Dải hai ô: Sale, CSKH là đơn chốt và phần trăm KPI tháng; MKT là Số new và Chi phí; Vận đơn là Doanh số chuyển đi và Tỉ lệ hoàn. Ngưỡng đỏ giữ như cũ.
 - **D3. Hồ sơ khách** (`mau/khach-1`, `khach-2`). Thẻ xanh: tên, số điện thoại che theo quyền, nhãn, Tổng chi tiêu; dải: số lần mua, trung bình mỗi lần. Hàng nút nhanh, ba nút, tên nói đúng việc nó làm: **Gọi khách** (nút chính, theo `canDial`), **Ghi cuộc gọi** (mở hộp ghi cuộc gọi, điền sẵn khách), **Gửi vào chat** (icon chuyển tiếp; chọn phòng bằng `ForwardSheet`, gửi thẻ `.khach`). Không dùng chữ "Nhắn" hay "Ghi chú": dễ tưởng là nhắn cho khách hoặc có sổ ghi chú riêng. Chưa mở Zalo/SMS tới khách. "Tạo việc" ẩn tới khi có màn tạo việc. Bốn ô số. Đơn hàng, Cuộc gọi, Ghi chú bằng `ThanhChon`. Cuộn qua hàng nút thì thanh "Ghi cuộc gọi, Gọi khách" hiện ở đáy; không có quyền gọi thì "Gọi khách" mờ và ghi ai đang cầm khách như bản 22.
 - **D4. Tin nhắn, phòng người với người** (`mau/tin-nhan`). Danh sách theo khuôn; trong phòng đổi nền `#edf4ea`, tin của mình nền xanh đậm chữ trắng, phần còn lại của bản 22 giữ nguyên.
-- **D5. Khoá máy, đăng nhập** (`mau/nut-3`). Màn vào kiểu B giữ nguyên, chỉ đổi ô nhập, nút và bàn phím số.
+- **D5. Khoá máy, đăng nhập** (`mau/nut-3`). Màn vào kiểu B giữ nguyên, chỉ đổi ô nhập, nút và bàn phím số. Chi tiết ở "Việc D5, D6, D7" cuối file.
 - **D6. Rỗng, lỗi, đang tải**: một mẫu chung: hình hai màu 66, một câu, một nút. Khung xám lúc tải giống bố cục thật.
 - **D7. Tiện ích màn chính, thẻ thông báo trên app**: đổi màu và hình theo A1, A2; bố cục giữ.
 
@@ -279,6 +279,48 @@ Chín chỗ của D3 đã đủ, số marketer cộng lại khớp DT New. D4 đ
 8. **Màu lẻ trong phòng**: icon ảnh màu cam đổi sang hai màu xanh của bảng; viên ngày giờ xám lam đổi sang nền nhạt chữ xám đậm như mẫu.
 
 Ảnh cần: phòng người với người sau khi sửa, danh sách ở mục Bot, xem thử hình nền, phòng ở chế độ tối.
+
+## Kiểm lại D4 (f684f4b2) và việc D5, D6, D7
+
+Tám chỗ của D4 đã đủ, danh sách và phòng giống mẫu. **D4 đạt.** Còn ba chỗ nhỏ, làm chung lượt D5:
+
+1. **Tên người trong nhóm ở chế độ tối khó đọc**: tính theo mã màu được 2,8 đến 4,3 với bảy trong tám màu, cần 4,5; chế độ sáng cũng có bốn màu dưới 4,5 (`ZaloTheme.memberHexes`). Dùng cặp sáng, tối theo đúng thứ tự cũ để không ai bị đổi màu:
+   `0D9488`→`0F766E`/`5EEAD4`, `2563EB`→`1D4ED8`/`93C5FD`, `D97706`→`B45309`/`FCD34D`, `DB2777`→`BE185D`/`F9A8D4`, `7C3AED`→`6D28D9`/`C4B5FD`, `059669`→`047857`/`6EE7B7`, `DC2626`→`B91C1C`/`FCA5A5`, `0284C7`→`0369A1`/`7DD3FC`.
+   Chữ trong ảnh đại diện ở chế độ tối (`avatarColors`) dùng cùng tám màu tối này.
+2. **Nhãn "BẢN XEM TRƯỚC PHÒNG CHAT"** (`ChatExtras` dòng 889): chữ trắng trên xám đo 2,1. Dùng `statusPillFill` và `statusPillInk`, viết thường "Xem trước phòng chat".
+3. **Thẻ khách trong chat** (`ChatCards` dòng 28 đến 34): xanh `059669` viết cứng, chữ hoa cỡ 10,5. Hình dùng `hinhA`, `hinhB`; chữ `Palette.chuPhu`, viết thường "Thẻ khách hàng", cỡ 12,5. Bong bóng người khác ở chế độ tối đang ngả lam (`1A2226`, viền `2A363B`): đổi sang `mtSurfaceCard` và `mtCardBorder` cho cùng tông với cả app.
+
+**D5. Khoá máy, đăng nhập**
+
+- **Tia chớp: bỏ hẳn.** Anh Vũ 22/12 đã nói "sét sét cứ sợ" và chọn kiểu B. `LoginBackdrop` (nền đêm, sao, vạch dọc, tia chớp) không còn chỗ nào gọi vì màn vào đang dùng `EntryBackdrop`: xoá cả struct, `boltMain`, `boltBranch`, `bolt(...)`, tham số `themed` (không chỗ nào truyền `true`), và các dòng chú thích còn tả nền đêm, tia chớp ở `LoginShell`, `Security`, `LogoMotion`. Giữ nguyên ba quầng sáng trôi chậm và logo cử động.
+- **Bàn phím số có dùng**: `mau/nut-3` có "Bàn phím khoá app" và `PhimSoStyle` đã viết ở A3 nhưng chưa ai gọi. App có mã PIN 6 số: `PinVerifySheet` và `PinSetupSheet` đang gõ vào ô chữ của hệ thống. Đổi cả hai sang `BanPhimSo`:
+  - Tên phiếu, một câu nói đang nhập gì, sáu chấm tròn, bàn phím 3 cột (1 đến 9, trống, 0, xoá).
+  - Đủ 6 số thì tự kiểm, không cần nút. Sai: chấm rung, rung máy kiểu báo lỗi, xoá chấm, câu đỏ "Mã PIN chưa đúng". Đúng: chấm đầy màu xanh rồi mới đóng.
+  - Đặt mã: từng bước "Mã hiện tại" (nếu đã có), "Mã mới", "Nhập lại mã mới"; nhập lại không khớp thì về bước "Mã mới" và nói rõ.
+  - Giữ phím xoá thì xoá hết. VoiceOver đọc "đã nhập 3 trên 6 số", không đọc số. Không chụp mã vào log hay ảnh.
+  - Cách lưu và kiểm mã (`AppPinStore`) giữ nguyên. Không thêm mở khoá app bằng PIN trong bản này.
+  - Mã 6 số của ứng dụng xác thực và mã gửi email vẫn dùng bàn phím hệ thống để máy tự điền.
+- **Nút trên màn vào**: `limeButton` thành `NutChinhStyle`, `outline` thành `NutPhuStyle`, "Đăng xuất" là nút chữ đỏ cao 44. Ô nhập: bo 18, cao 54, viền mảnh, đang gõ thì viền xanh 2; ô sai viền đỏ kèm một câu dưới ô. Nút con mắt giữ như cũ.
+- Màn khoá: ô Face ID 92 thành hình hai màu trên nền `oHinh`, bấm được để thử lại. Bỏ dải màu chạy quanh ô (`thinkingGlow`), thay bằng vòng tải nhỏ.
+- `PrivacyCover` (màn đa nhiệm) và `BrandSplash` cùng nền `EntryBackdrop`; bỏ `Brand.gradient` nếu không còn ai dùng.
+- Nút "Xem thử giao diện V3" (chỉ bản Debug) dùng `NutPhuStyle`, bỏ màu lam.
+
+**D6. Rỗng, lỗi, đang tải**
+
+- Một chỗ sửa: `MTStateContainerView`, nên 86 chỗ gọi `StateView` đổi theo. Hình hai màu 66 trên ô bo 22 (rỗng `oHinh`; lỗi, mất mạng nền cam nhạt), một câu 16 đậm, một dòng phụ nói làm gì tiếp, một nút `NutPhuStyle` "Thử lại". `compact`: hình 40, chữ và nút cùng hàng.
+- 13 chỗ `ContentUnavailableView` chuyển sang `StateView`. Mỗi chỗ một hình đúng nghĩa (đơn, ảnh, tài liệu, liên kết, ghim, lịch), không dùng chung cái khay.
+- Rỗng do bộ lọc thì nút là "Bỏ lọc", không phải "Thử lại".
+- Khung xám lúc tải: mỗi khuôn một khung (thẻ xanh có dải; danh sách có hình vuông, hai dòng; bảng). Bỏ `ThinkingLoader`, `thinkingGlow` nhiều màu ở mọi màn. Số cũ còn thì giữ số cũ và chỉ hiện vòng nhỏ cạnh "Cập nhật".
+- Câu chữ nói với người dùng, không nhắc tên bảng, tên API, mã lỗi.
+
+**D7. Thẻ sống (Dynamic Island, màn khoá) và thẻ thông báo**
+
+- Không có tiện ích màn chính: phần đó đã bỏ 12/12, nên chỉ sửa `MegatechLiveActivity`. Nếu `ProbeWidgetView` và các tệp `Probe*` không còn ai dùng thì ghi ra, chưa xoá.
+- `IslandColor`: `mint`, `green` thành `#8fd046`; bỏ `cskh` lam và `mkt` vàng (bộ phận phân biệt bằng hình, không bằng màu); `red` giữ cho báo động. Nền màn khoá: dải `#0d4d27` → `#186932` như thẻ xanh, chữ trắng.
+- Hình dùng bộ Solar trong gói tiện ích (chép đúng các hình cần, không chép cả bộ). Chữ gửi sẵn, "Ẩn số tiền" giữ như cũ.
+- `ZbsNotificationCard`: màu lấy từ `Palette`, nút `NutChinhStyle` và `NutPhuStyle`, bỏ kẻ sọc xen kẽ trong bảng, hình bộ phận hai màu. Nội dung và nút giữ nguyên.
+
+Ảnh cần: đăng nhập (trống, đang gõ, sai), màn khoá, phiếu PIN (đang nhập, sai), sáng và tối; ba trạng thái rỗng, lỗi, mất mạng; khung xám của Tổng quan và Tin nhắn; Dynamic Island gọn và mở, thẻ trên màn khoá; phòng nhóm chế độ tối sau khi đổi màu tên.
 
 ## Tiêu chí xong
 
