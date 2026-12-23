@@ -225,6 +225,15 @@ struct BaoCao: Codable, Hashable {
     }
 }
 
+extension BaoCaoMuc {
+    /// Tiêu đề cột khi mục này vẽ bảng theo cột (G6). Xét theo TỪNG MỤC: thẻ quá cỡ thì web bỏ `cot` và `c`
+    /// của bảng nhiều dòng nhất, mục đó vẽ khuôn cũ (G7) còn các mục khác vẫn vẽ cột.
+    var cotBang: [String]? {
+        guard kieu == "dong", let cot, cot.count > 1, (dong ?? []).contains(where: { $0.c != nil }) else { return nil }
+        return cot
+    }
+}
+
 /// Bản 23 (G): các phép đọc dữ liệu để vẽ kiểu B. Chỉ đếm và xếp theo dữ liệu máy chủ gửi, không tự tính mức.
 extension BaoCao {
     /// Ô đầu của mục `o` (số chính trong khối xanh) và các ô còn lại.
@@ -918,7 +927,7 @@ struct BaoCaoCardView: View {
 
     @ViewBuilder private func khoiTab(_ m: BaoCaoMuc) -> some View {
         if m.kieu == "chu-y" { khoiCanhBao(m) }
-        else if let cot = m.cot, cot.count > 1, (m.dong ?? []).contains(where: { $0.c != nil }) { khoiBang(m, cot: cot) }
+        else if let cot = m.cotBang { khoiBang(m, cot: cot) }
         else { khoiBangCu(m) }
     }
 

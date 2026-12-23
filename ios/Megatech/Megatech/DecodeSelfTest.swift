@@ -168,7 +168,21 @@ enum DecodeSelfTest {
                 r.check("G_NHOM", sale.shownMuc.first { $0.kieu == "chu-y" }?.dong?.first?.nhom == "Team 2")
                 r.check("G_DEM_SALE", sale.vienDem == ["2 tốt", "1 theo dõi", "4 cần kèm"])
                 r.check("G_TAB_SALE", sale.tabs.map(\.nhanTab) == ["Cần kèm", "POS", "Team", "Nhân viên"])
+                r.check("G_COT_SALE", sale.shownMuc.filter { $0.cotBang != nil }.map(\.id) == ["pos", "team", "nguoi"])
+                let ng = sale.shownMuc.first { $0.id == "nguoi" }?.cot ?? []
+                r.check("G_COT_TACH", ng.contains("Đơn") && ng.contains("Số chia") && !ng.contains { $0.contains("/") })
             }
+            // Thẻ quá cỡ: web bỏ cot và c ở mục nhiều dòng nhất; mục đó vẽ khuôn cũ, hai mục kia vẫn vẽ cột.
+            if let o = (try? JSONSerialization.jsonObject(with: Data(BaoCaoDemo.json.utf8))) as? [String: Any],
+               var s = o["sale"] as? [String: Any], var muc = s["muc"] as? [[String: Any]],
+               let i = muc.firstIndex(where: { $0["id"] as? String == "nguoi" }) {
+                muc[i]["cot"] = nil
+                muc[i]["dong"] = (muc[i]["dong"] as? [[String: Any]])?.map { var d = $0; d["c"] = nil; return d }
+                s["muc"] = muc
+                let b = (try? JSONSerialization.data(withJSONObject: s)).flatMap { try? JSONDecoder().decode(BaoCao.self, from: $0) }
+                r.check("G_COT_TUNG_MUC", b?.shownMuc.filter { $0.cotBang != nil }.map(\.id) == ["pos", "team"]
+                        && b?.shownMuc.first { $0.id == "nguoi" }.map { $0.cotBang == nil && ($0.dong?.count ?? 0) == 9 } == true)
+            } else { r.check("G_COT_TUNG_MUC", false) }
             if let tong { r.check("G_DEM_TONG", tong.vienDem == ["5 tốt", "1 theo dõi", "6 cần chú ý"]) }
             if let cu {
                 r.check("G_DEM_CU", cu.vienDem == ["4 cần kèm"])

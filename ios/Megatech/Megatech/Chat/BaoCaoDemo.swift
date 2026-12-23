@@ -32,7 +32,7 @@ enum DemoReportBots {
                 ChatMessage(id: "rb-\(id)-t\(j)", senderId: "bot-\(id)", text: "", at: ago(Double(200 + j * 15)), replyTo: nil, attachment: nil, card: .zbs(c), isBot: true)
             }.sorted { $0.at < $1.at }, at: 0)
             // Bản 23 (G): thẻ kiểu B mới nhất của phòng (Sale: thêm một thẻ khuôn cũ trước đó).
-            let mauB: [(String, Double)] = id == "sale" ? [("cu", 12), ("sale", Double(19 + i * 7))] : id == "tong" ? [("tong", Double(19 + i * 7))] : []
+            let mauB: [(String, Double)] = id == "sale" ? [("cu", 30), ("sale", 2)] : id == "tong" ? [("tong", 3)] : []
             for (k, phut) in mauB {
                 if let c = BaoCaoDemo.card(k) {
                     r.messages.append(ChatMessage(id: "rb-\(id)-b-\(k)", senderId: "bot-\(id)", text: "", at: ago(phut), replyTo: nil, attachment: nil, card: .zbs(c), isBot: true))

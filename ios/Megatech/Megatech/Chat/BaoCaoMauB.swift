@@ -5,6 +5,16 @@ import SwiftUI
 // `sale`, `tong` là khuôn mới (có tt, kpi, cot, c, nhom, tab); `cu` là khuôn cũ, không có trường mới nào.
 enum BaoCaoDemo {
     static func the(_ khoa: String) -> BaoCao? {
+        // "hon": thẻ sale đã bị web bỏ cot và c ở mục nguoi (thẻ quá cỡ), để xem một thẻ vừa bảng cột vừa bảng khuôn cũ.
+        if khoa == "hon" {
+            guard var o = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any],
+                  var s = o["sale"] as? [String: Any], var muc = s["muc"] as? [[String: Any]],
+                  let i = muc.firstIndex(where: { $0["id"] as? String == "nguoi" }) else { return nil }
+            muc[i]["cot"] = nil
+            muc[i]["dong"] = (muc[i]["dong"] as? [[String: Any]])?.map { var d = $0; d["c"] = nil; return d }
+            s["muc"] = muc; o["sale"] = s
+            return (try? JSONSerialization.data(withJSONObject: s)).flatMap { try? JSONDecoder().decode(BaoCao.self, from: $0) }
+        }
         guard let d = json.data(using: .utf8),
               let all = try? JSONDecoder().decode([String: Lenient<BaoCao>].self, from: d) else { return nil }
         return all[khoa]?.value
@@ -1052,10 +1062,10 @@ enum BaoCaoDumpB {
         let ud = UserDefaults.standard
         let anCu = ud.bool(forKey: "thp_hide_money")
         let ui = BaoCaoUIState.shared
-        for khoa in ["sale", "tong", "cu"] {
+        for khoa in ["sale", "tong", "cu", "hon"] {
             guard let c = BaoCaoDemo.card(khoa), let r = c.baoCao else { lines.append("\(khoa) KHONG_DOC_DUOC"); continue }
             let tabs = r.tabs.isEmpty ? [nil] : r.tabs.map { Optional($0.id) }
-            for (ti, tab) in tabs.enumerated() {
+            for (ti, tab) in tabs.enumerated() where khoa != "hon" || tab == "nguoi" || tab == "team" {
                 let kieu: [(String, CGFloat, ColorScheme, DynamicTypeSize, Bool, Bool)] = [
                     ("375-sang", 375, .light, .large, false, false),
                     ("440-sang", 440, .light, .large, false, ti == 2 && khoa != "tong"),
