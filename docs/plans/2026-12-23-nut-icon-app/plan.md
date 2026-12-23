@@ -249,6 +249,22 @@ Tám chỗ sửa:
 
 Ảnh cần thêm: trang MKT; Tổng quan kỳ Tháng; tab CSKH cuộn xuống phần doanh thu và xếp hạng; Vận đơn khi hoàn dưới 7%; Sale với cỡ chữ máy lớn nhất.
 
+## Kiểm mục D3 và sửa D2 (5c09c831, 47082ec8, eeee652f)
+
+Tám chỗ của D2 đã đủ. Chặn cỡ chữ ở 1,3 lần: đồng ý. Hồ sơ khách đúng mẫu. Không cần đổi số ảo để chụp Vận đơn dưới ngưỡng: thay bằng test cho hàm ngưỡng (hoàn 6,9 và 7,0; huỷ 4,9 và 5,0).
+
+Chín chỗ sửa:
+
+1. **KPI từng marketer đang lấy `net`.** `MarketingView`, `achieved: p.m.net`: tổng các dòng bằng Doanh thu MKT (cả khách cũ), trong khi thẻ xanh ngay trên là DT New. Đổi sang `p.m.newNet`, xếp theo số đó; máy chủ thiếu `newNet` thì ghi tên "Doanh thu MKT" và không tính phần trăm. Bấm vào người thì danh sách đơn cũng chỉ gồm đơn New (người bán thuộc Sale), để cộng lại ra đúng số.
+2. **Ngày lệch một ngày với đơn từ 0h đến 7h sáng.** Máy chủ trả giờ UTC (`last_success_at` = `created_at` của đơn). `ngayTu` cắt 10 ký tự đầu nên đơn 1h sáng hôm nay thành "1 ngày". Đổi ra giờ Việt Nam trước rồi mới lấy ngày. "Khách từ" dùng `Fmt.day` cũng vậy. Thêm test: `…T18:30:00Z` là ngày hôm sau ở Việt Nam.
+3. **Câu nội bộ lọt ra màn hình** ở mục Cuộc gọi: "Sẵn sàng hiện nhật ký khi bảng call_logs Phần A lên web." Đổi thành "Chưa có cuộc gọi nào. Bấm Ghi cuộc gọi để thêm."
+4. **Ghi cuộc gọi xong phải mở mục Cuộc gọi**, không phải Ghi chú, vì người ghi muốn thấy cuộc vừa ghi.
+5. **Góc vuông lòi ra ngoài thẻ.** Tab CSKH, khối "Khách đang cầm": nền sọc của dòng cuối không bị cắt theo góc bo. Cắt trong `cardSurface` để mọi bảng sọc đều đúng, không sửa từng chỗ.
+6. **Lặp số Doanh thu CSKH.** Thẻ xanh và khối dưới cùng ghi 24,38 tr. Đổi khối dưới thành "KPI tháng CSKH": thanh tiến độ, số đạt trên KPI, dòng "Chốt đơn cũ"; bỏ số lớn.
+7. **Bảng "Theo hãng"**: cột "Đơn chuyển đi" bị xuống hai dòng và lệch cột. Ghi "Chuyển đi", canh phải.
+8. **Dòng thời gian đơn hàng** ghi ngày hai lần ("23/12/2026" rồi "08:10 23/12"). Dòng dưới chỉ để giờ.
+9. **Thông tin khách**: hai dòng Marketing, Nguồn thiếu icon nên lệch lề; nhãn POS lệch dòng với "Khách từ". Thanh đáy hồ sơ khách có mép xám cứng: thay bằng nền trang mờ dần lên trên.
+
 ## Tiêu chí xong
 
 - `grep -rn 'Image(systemName:' ios` chỉ còn các ký hiệu trong danh sách giữ ở A2. `grep -rn 'buttonStyle(.plain)'` còn 0, trừ chỗ có ghi chú lý do. `Color(hex:` ngoài `Palette.swift` chỉ còn màu POS, hãng vận chuyển, biểu đồ.
