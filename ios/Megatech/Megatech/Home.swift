@@ -19,6 +19,8 @@ struct HomeView: View {
     @State private var loading = false
     /// Lần tải mới nhất: lần cũ (đã huỷ hoặc kéo làm mới bộ lọc cũ) xong sau không tắt cờ đang tải của lần mới.
     @State private var gen = 0
+    /// Tăng mỗi lượt kéo xuống tải lại: thẻ xanh tải lại theo.
+    @State private var lamMoi = 0
     /// Kỳ|POS|nhóm đơn của số đang hiện (tải kỳ mới lỗi thì bỏ số cũ).
     @State private var dataKey = ""
     /// POS của số đang hiện (trong lúc tải POS mới, số cũ vẫn là của POS cũ).
@@ -50,10 +52,10 @@ struct HomeView: View {
                         // Bản 23 (D1): thẻ xanh Doanh thu công ty, kỳ, bộ lọc, tám ô hay dùng, bốn bộ phận, cần chú ý, rồi các khối cũ.
                         VStack(alignment: .leading, spacing: 14) {
                             if nav.hrUnit != nil { TeamNotFilteredBanner(text: "Bảng bộ phận chưa lọc theo team") }
-                            TheDoanhThuCongTy(period: period, pos: pos, sections: sections)
+                            TheDoanhThuCongTy(period: period, pos: pos, sections: dataKey == key ? sections : nil, lamMoi: lamMoi)
                             ThanhKy(period: $nav.period)
                             VStack(alignment: .leading, spacing: 6) {
-                                ScopeFilterPill(period: $nav.period, pos: $nav.pos, product: $nav.product, team: true)
+                                ScopeFilterPill(period: $nav.period, pos: $nav.pos, product: $nav.product, team: true, hidePeriod: true)
                                 CapNhatLuc(syncedAt: sections?.syncedAt)
                             }
                             if let me = auth.me { LuoiChucNang(me: me, pos: pos, period: period) }
@@ -61,7 +63,7 @@ struct HomeView: View {
                                 StateView(error: error) { await load(force: true) }
                             } else {
                                 if let s = sections { footnote(s).padding(.horizontal, 4) } else { TenMuc(title: "4 bộ phận") }
-                                BonTheBoPhan(data: sections, mkt: mkt?.current, period: period, pos: pos, product: product, me: auth.me)
+                                BonTheBoPhan(data: dataKey == key ? sections : nil, mkt: dataKey == key ? mkt?.current : nil, period: period, pos: pos, product: product, me: auth.me)
                                     .id("bo-phan")
                             }
                             CanChuY()
@@ -99,7 +101,7 @@ struct HomeView: View {
                     }
                 }
                 .appRoutes()
-                .refreshable { await load(force: true) }
+                .refreshable { lamMoi += 1; await load(force: true) }
                 .task(id: key) { await load() }
             }
         }
@@ -113,17 +115,12 @@ struct HomeView: View {
         default: return "Tổng quan"
         }
     }
-    /// Giờ đồng bộ Pancake và cách tính từng bộ phận (như nút "i" trên web).
-    private func syncFootnote(_ sections: API.Sections) -> String {
-        let synced: String = sections.syncedAt.map { " · số Pancake đồng bộ \(Fmt.time($0))" } ?? ""
-        return "Chạm vào bộ phận để xem chi tiết\(synced)"
-    }
     private func footnote(_ s: API.Sections) -> some View {
         let definitions = CompanyDept.allCases.compactMap { dept -> String? in
             let text = dept == .vandon ? CompanyDept.vanDonDefinition(VdBasis(s.sentBasis)) : s.definitions?[dept.definitionKey]
             return text.map { "\(dept.title)\n\($0)" }
         }.joined(separator: "\n\n")
-        return GroupTitle(title: "4 bộ phận", subtitle: syncFootnote(s), info: InfoText(title: "Cách tính 4 bộ phận", body: definitions))
+        return GroupTitle(title: "4 bộ phận", subtitle: nil, info: InfoText(title: "Cách tính 4 bộ phận", body: definitions))
     }
 
     /// Lần tải đầu (kỳ, POS, nhóm đơn nhớ từ lần mở trước, NavMemory) được tải trước lúc hộp Face ID đang hiện: đổi cách tải thì

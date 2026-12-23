@@ -213,6 +213,8 @@ struct ScopeFilterPill: View {
     var pos: Binding<String>? = nil
     var product: Binding<String>? = nil
     var team = false
+    /// Bỏ tên kỳ khỏi viên (khi thanh chọn kỳ nằm ngay trên).
+    var hidePeriod = false
     /// POS, nhóm đơn cố định của trang (theo bảng vừa bấm): chỉ ghi trong pill, không đổi ở đây.
     var fixedPos: String? = nil
     var fixedProduct: String? = nil
@@ -224,7 +226,7 @@ struct ScopeFilterPill: View {
         team && ["sale-teams", "cskh-teams", "van-don"].contains { auth?.me?.canView($0) == true }
     }
     private var summary: String {
-        var parts: [String] = [period.title]
+        var parts: [String] = hidePeriod ? [] : [period.title]
         if let id = pos?.wrappedValue ?? fixedPos {
             parts.append(id.isEmpty ? "Mọi POS" : (PosBreakdown.short[id] ?? id))
         }

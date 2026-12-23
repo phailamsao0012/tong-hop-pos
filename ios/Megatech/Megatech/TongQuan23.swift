@@ -19,41 +19,79 @@ enum DoanhThuCongTy {
     }
 }
 
+/// Số của thẻ xanh gắn với khoá bộ lọc (kỳ, POS…): đổi bộ lọc thì số cũ không đứng dưới tên bộ lọc mới.
+/// Mọi thẻ xanh dùng chung: khoá khác → khung xương; tải lỗi cùng khoá → giữ số cũ; khác khoá → "—" bấm để thử lại.
+struct SoKhoa<T> {
+    var khoa: String
+    var so: T
+    func cua(_ k: String) -> T? { khoa == k ? so : nil }
+}
+extension Optional {
+    /// Số của đúng khoá này, hoặc nil.
+    func cua<T>(_ k: String) -> T? where Wrapped == SoKhoa<T> { self?.cua(k) }
+}
+
+/// Bộ nhớ tạm của thẻ Doanh thu công ty: mở lại tab trong 60 giây không tải lại; đường hôm qua tải một lần mỗi ngày mỗi POS.
+@MainActor enum BoNhoTheXanh {
+    static var ref: [String: (Date, API.PancakeRef)] = [:]
+    static var qua: [String: [Double]] = [:]
+}
+
 /// Thẻ xanh đầu Tổng quan.
 struct TheDoanhThuCongTy: View {
     let period: Period
     let pos: String
+    /// Số bộ phận của đúng bộ lọc đang xem (nil khi đang tải bộ lọc mới).
     let sections: API.Sections?
+    /// Tăng mỗi lượt kéo xuống tải lại.
+    var lamMoi = 0
     @Environment(AuthModel.self) private var auth
-    @State private var ref: API.PancakeRef?
-    @State private var nay: [Double] = []
-    @State private var qua: [Double] = []
-    @State private var loi = false
+    @State private var ref: SoKhoa<API.PancakeRef>?
+    @State private var duong: SoKhoa<([Double], [Double])>?
+    @State private var loiKhoa: String?
+    @State private var thuLai = 0
+    @State private var daLamMoi = 0
     private var key: String { "\(period.key)|\(pos)" }
     private var hom: Bool { period == .today }
 
     var body: some View {
-        let so = ref.map(DoanhThuCongTy.tinh)
+        let so = ref.cua(key).map(DoanhThuCongTy.tinh)
+        let loi = so == nil && loiKhoa == key
+        let d = duong.cua(key)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 6) {
                     TheXanhNhan(text: "Doanh thu công ty")
-                    NavigationLink(value: Route.overviewRef) {
-                        TheXanhSo(value: so.map { Fmt.shortMoney($0.0) } ?? (loi ? "—" : "000 tr"))
-                            .redacted(reason: so == nil && !loi ? .placeholder : [])
-                    }.buttonStyle(.theBam)
-                        .accessibilityLabel("Doanh thu công ty, \(so.map { Fmt.shortMoney($0.0) } ?? "đang tải"), mở số theo POS")
+                    if loi {
+                        Button { thuLai += 1 } label: {
+                            HStack(spacing: 8) {
+                                TheXanhSo(value: "—", money: false)
+                                Text("Bấm để thử lại").coChu(13.5, .semibold).foregroundStyle(.white)
+                            }
+                        }.buttonStyle(.bam).accessibilityLabel("Chưa tải được Doanh thu công ty, bấm để thử lại")
+                    } else {
+                        NavigationLink(value: Route.overviewRef) {
+                            TheXanhSo(value: so.map { Fmt.shortMoney($0.0) } ?? "000 tr")
+                                .redacted(reason: so == nil ? .placeholder : [])
+                        }.buttonStyle(.theBam).disabled(so == nil)
+                            .accessibilityLabel("Doanh thu công ty, \(so.map { Fmt.shortMoney($0.0) } ?? "đang tải"), mở số theo POS")
+                    }
                 }
                 Spacer(minLength: 0)
-                if hom { TheXanhDuong(nay: nay, qua: qua).frame(width: 130, height: 46).padding(.top, 34) }
+                if hom, let d { TheXanhDuong(nay: d.0, qua: d.1).frame(width: 130, height: 50).padding(.top, 30) }
             }
-            if let d = so?.1 {
-                TheXanhSoSanh(delta: (d >= 0 ? "+" : "−") + Fmt.shortMoney(abs(d)), note: hom ? "so cùng giờ hôm qua" : "so cùng thời điểm kỳ trước", good: d >= 0)
+            if let c = so?.1 {
+                TheXanhSoSanh(delta: (c >= 0 ? "+" : "−") + Fmt.shortMoney(abs(c)), note: hom ? "so cùng giờ hôm qua" : "so cùng thời điểm kỳ trước", good: c >= 0)
+                    .foregroundStyle(.white)
             }
             TheXanhChan(items: chan).padding(.top, 6)
         }
         .theXanh()
-        .task(id: key) { await load() }
+        .task(id: "\(key)|\(lamMoi)|\(thuLai)") {
+            let ep = lamMoi != daLamMoi || thuLai > 0
+            daLamMoi = lamMoi
+            await load(force: ep)
+        }
     }
 
     private var chan: [TheXanhO] {
@@ -67,23 +105,39 @@ struct TheDoanhThuCongTy: View {
         return [o(.sale, s?.sale.net), o(.cskh, s?.cskh.net)]
     }
 
-    @MainActor private func load() async {
-        let r = period.range, ids = pos.isEmpty ? [] : [pos]
-        do { ref = try await API.pancakeRef(start: r.0, end: r.1, posIds: ids); loi = false }
-        catch { if !Task.isCancelled { loi = true } }
-        guard hom, auth.me?.canView("shift") ?? false else { nay = []; qua = []; return }
+    @MainActor private func load(force: Bool) async {
+        let k = key, r = period.range, ids = pos.isEmpty ? [] : [pos]
+        if !force, let (t, v) = BoNhoTheXanh.ref[k], Date.now.timeIntervalSince(t) < Freshness.window {
+            ref = SoKhoa(khoa: k, so: v)
+        } else {
+            do {
+                let v = try await API.pancakeRef(start: r.0, end: r.1, posIds: ids)
+                guard k == key else { return }
+                ref = SoKhoa(khoa: k, so: v); loiKhoa = nil
+                BoNhoTheXanh.ref[k] = (.now, v)
+            } catch {
+                if !Task.isCancelled, k == key { loiKhoa = k }
+            }
+        }
+        guard hom, auth.me?.canView("shift") ?? false else { duong = nil; return }
         let hq = VNDate.string(Date.now.addingTimeInterval(-86_400))
+        let kq = "\(hq)|\(pos)"
         async let a = try? API.shift(date: r.0, shift: "day", posIds: ids)
-        async let b = try? API.shift(date: hq, shift: "day", posIds: ids)
-        let (x, y) = await (a, b)
-        nay = x.map { DoanhThuCongTy.congDon($0.hourly) } ?? []
-        qua = y.map { DoanhThuCongTy.congDon($0.hourly) } ?? []
-        // Hôm nay chỉ vẽ tới giờ hiện tại.
-        if let x, x.isToday {
-            let h = Calendar.current.component(.hour, from: .now)
+        let qua: [Double]
+        if let c = BoNhoTheXanh.qua[kq] { qua = c } else {
+            qua = (try? await API.shift(date: hq, shift: "day", posIds: ids)).map { DoanhThuCongTy.congDon($0.hourly) } ?? []
+            if !qua.isEmpty { BoNhoTheXanh.qua[kq] = qua }
+        }
+        guard let x = await a, k == key else { return }
+        var nay = DoanhThuCongTy.congDon(x.hourly)
+        // Hôm nay chỉ vẽ tới giờ hiện tại, theo giờ Việt Nam.
+        if x.isToday {
+            var cal = Calendar(identifier: .gregorian); cal.timeZone = VNDate.tz
+            let h = cal.component(.hour, from: .now)
             let upto = x.hourly.firstIndex { Int($0.hour.prefix(2)) ?? 0 > h } ?? x.hourly.count
             nay = Array(nay.prefix(max(0, upto)))
         }
+        duong = SoKhoa(khoa: k, so: (nay, qua))
     }
 }
 
@@ -281,7 +335,6 @@ private struct TatCaChucNang: View {
             }
         }
         .presentationDetents([.medium, .large]).presentationCornerRadius(MT.rSheet).presentationDragIndicator(.visible)
-        .sensoryFeedback(.success, trigger: chon) { _, _ in false }
     }
 }
 
@@ -308,10 +361,14 @@ struct BonTheBoPhan: View {
     }
     private func the(_ d: CompanyDept) -> TheBoPhan {
         switch d {
-        case .sale: return TheBoPhan(title: "Sale", value: data.map { Fmt.shortMoney($0.sale.net) } ?? "000 tr", icon: "so_phone_calling_rounded")
-        case .cskh: return TheBoPhan(title: "CSKH", value: data.map { Fmt.shortMoney($0.cskh.net) } ?? "000 tr", icon: "so_headphones_round_sound")
-        case .mkt: return TheBoPhan(title: "MKT, DT New", value: (mkt?.net ?? data?.mkt.net).map { Fmt.shortMoney($0) } ?? "000 tr", icon: "so_megaphone")
-        case .vandon: return TheBoPhan(title: "Đơn chuyển đi", value: data.map { Fmt.int($0.shipping.total.orders) } ?? "00", icon: "so_truck", money: false)
+        case .sale: return TheBoPhan(title: "Sale", value: data.map { Fmt.shortMoney($0.sale.net) } ?? "000 tr", icon: "so_phone_calling_rounded",
+                                     phu: data.flatMap { $0.sale.orders > 0 ? "\(Fmt.int($0.sale.orders)) đơn chốt" : nil })
+        case .cskh: return TheBoPhan(title: "CSKH", value: data.map { Fmt.shortMoney($0.cskh.net) } ?? "000 tr", icon: "so_headphones_round_sound",
+                                     phu: data.flatMap { $0.cskh.orders > 0 ? "\(Fmt.int($0.cskh.orders)) đơn chốt" : nil })
+        case .mkt: return TheBoPhan(title: "MKT, DT New", value: (mkt?.net ?? data?.mkt.net).map { Fmt.shortMoney($0) } ?? "000 tr", icon: "so_megaphone",
+                                    phu: mkt.flatMap { $0.phones > 0 ? "\(Fmt.int($0.phones)) số new" : nil })
+        case .vandon: return TheBoPhan(title: "Đơn chuyển đi", value: data.map { Fmt.int($0.shipping.total.orders) } ?? "00", icon: "so_truck", money: false,
+                                       phu: data.flatMap { $0.shipping.total.net > 0 ? "\(Fmt.shortMoney($0.shipping.total.net)) chuyển đi" : nil }, phuMoney: true)
         }
     }
 }

@@ -1427,9 +1427,12 @@ enum DemoMode {
                     let ord = Double(pClosed.count)
                     let qty = Double(pClosed.reduce(0) { $0 + $1.totalQuantity })
                     let block: [String: Any] = ["orders": ord, "sales": pClosed.reduce(0.0) { $0 + $1.gross }, "revenue": rev, "profit": (rev * 0.34).rounded(), "quantity": qty]
-                    let zero: [String: Any] = ["orders": 0, "sales": 0, "revenue": 0, "profit": 0, "quantity": 0]
+                    // Bán tại quầy (không qua Sale/CSKH): Doanh thu công ty của số ảo khác tổng Sale cộng CSKH, như số thật.
+                    let quay = ((rev * 0.08) / 1000).rounded() * 1000
+                    let counter: [String: Any] = ["orders": quay > 0 ? 1 : 0, "sales": quay, "revenue": quay, "profit": (quay * 0.34).rounded(), "quantity": quay > 0 ? 1 : 0]
+                    let total: [String: Any] = ["orders": ord + (quay > 0 ? 1 : 0), "sales": pClosed.reduce(0.0) { $0 + $1.gross } + quay, "revenue": rev + quay, "profit": ((rev + quay) * 0.34).rounded(), "quantity": qty + (quay > 0 ? 1 : 0)]
                     let ret: [String: Any] = ["orders": Double(pRet.count), "revenue": pRet.reduce(0.0) { $0 + $1.net }, "quantity": Double(pRet.reduce(0) { $0 + $1.totalQuantity })]
-                    let part: [String: Any] = ["total": block, "online": block, "counter": zero, "returned": ret]
+                    let part: [String: Any] = ["total": total, "online": block, "counter": counter, "returned": ret]
                     return ["posId": p.id, "source": "pancake", "web": part, "pancake": part]
                 }
             }
@@ -1438,6 +1441,8 @@ enum DemoMode {
                 "end": end,
                 "prevStart": prev.0,
                 "prevEnd": prev.1,
+                // Kỳ có hôm nay: máy chủ thật cắt kỳ trước cùng giờ (prevCutoff); số ảo coi như đã cắt để chụp được dòng so sánh.
+                "prevCutoff": end >= w.today,
                 "current": makePosList(pStart: start, pEnd: end),
                 "previous": makePosList(pStart: prev.0, pEnd: prev.1)
             ], 200)

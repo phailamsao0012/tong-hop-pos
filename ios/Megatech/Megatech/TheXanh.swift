@@ -193,7 +193,7 @@ struct TheXanhDuong: View {
                 func path(_ v: [Double], n: Int) -> Path {
                     var p = Path()
                     for (i, x) in v.enumerated() {
-                        let pt = CGPoint(x: size.width * CGFloat(i) / CGFloat(max(1, n - 1)), y: size.height * (1 - CGFloat(x / hi)) * 0.9 + 2)
+                        let pt = CGPoint(x: 7 + (size.width - 14) * CGFloat(i) / CGFloat(max(1, n - 1)), y: 7 + (size.height - 14) * (1 - CGFloat(x / hi)))
                         if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
                     }
                     return p
@@ -202,7 +202,7 @@ struct TheXanhDuong: View {
                 if qua.count >= 2 { ctx.stroke(path(qua, n: n), with: .color(.white.opacity(0.45)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 4])) }
                 ctx.stroke(path(nay, n: n), with: .color(.white), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                 if let last = nay.last {
-                    let pt = CGPoint(x: size.width * CGFloat(nay.count - 1) / CGFloat(max(1, n - 1)), y: size.height * (1 - CGFloat(last / hi)) * 0.9 + 2)
+                    let pt = CGPoint(x: 7 + (size.width - 14) * CGFloat(nay.count - 1) / CGFloat(max(1, n - 1)), y: 7 + (size.height - 14) * (1 - CGFloat(last / hi)))
                     ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 5, y: pt.y - 5, width: 10, height: 10)), with: .color(Color(hex: 0xC8F08F)))
                     ctx.stroke(Path(ellipseIn: CGRect(x: pt.x - 5, y: pt.y - 5, width: 10, height: 10)), with: .color(.white), lineWidth: 2)
                 }
@@ -262,6 +262,9 @@ struct TheBoPhan: View {
     let icon: String
     var money = true
     var bao = false
+    /// Dòng phụ dưới số lớn ("8 đơn chốt", "26 tr chuyển đi"); nil thì bỏ dòng. phuMoney: dòng phụ là tiền (ẩn khi ẩn số).
+    var phu: String? = nil
+    var phuMoney = false
     @AppStorage("thp_hide_money") private var hide = false
     private var down: Bool { delta.map { chieuChenh($0) < 0 } ?? false }
     private var phang: Bool { delta.map { chieuChenh($0) == 0 } ?? true }
@@ -270,6 +273,7 @@ struct TheBoPhan: View {
             Text(title).coChu(14, .medium).foregroundStyle(Palette.muted).lineLimit(1)
             Text(money && hide ? "•••••" : value).coChu(25, .bold, design: .rounded).monospacedDigit()
                 .foregroundStyle(bao ? Palette.baoA : Palette.ink).lineLimit(1).minimumScaleFactor(0.6)
+            if let phu { Text(phuMoney && hide ? "•••" : phu).coChu(13.5, .medium).monospacedDigit().foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8) }
             if let delta, !(money && hide) {
                 Text(delta).coChu(13.5, .bold).monospacedDigit()
                     .foregroundStyle(phang ? Palette.muted : (deltaGood ?? !down) ? Palette.accent : Palette.baoA)
@@ -284,7 +288,7 @@ struct TheBoPhan: View {
         .background(Palette.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard, style: .continuous))
         .modifier(BongNhe())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([title, money && hide ? "ẩn số" : value, delta.map { "so với kỳ trước \($0)" }].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel([title, money && hide ? "ẩn số" : value, phu.map { phuMoney && hide ? "ẩn" : $0 }, delta.map { "so với kỳ trước \($0)" }].compactMap { $0 }.joined(separator: ", "))
     }
 }
 
