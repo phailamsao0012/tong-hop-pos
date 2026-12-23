@@ -118,7 +118,7 @@ struct StaffDetailView: View {
                 if auth.me?.role == "owner", !missing { profileContent }
             }.padding(.horizontal, MT.gutter).padding(.top, 8).padding(.bottom, 24)
         }
-        .background(Color.cream).navigationTitle(opened.name).brandNav()
+        .background { NenTren() }.navigationTitle(opened.name).brandNav()
         .childChrome()
         .onChange(of: period) { _, _ in reason = nil; status = nil }
         .onChange(of: pos) { _, _ in reason = nil; status = nil }
@@ -341,19 +341,19 @@ struct StaffDetailView: View {
         return VStack(alignment: .leading, spacing: MT.cellGap) {
             HStack(alignment: .top, spacing: MT.cellGap) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("TỶ LỆ CHỐT").mtFont(.caption).fontWeight(.bold).foregroundStyle(Palette.muted)
+                    Text("TỶ LỆ CHỐT").mtFont(.caption).fontWeight(.bold).foregroundStyle(.white.opacity(0.86))
                     if isSale { MTRateBadge(rate: s?.rate, kind: .saleClose) }
-                    else { Text(Fmt.pct(s?.rate)).mtFont(.cardMetric).foregroundStyle(Palette.ink) }
-                    Text(StaffDetailTerms.fraction(s?.rateTop, s?.rateDen, assigned: d.rateBase == "assigned")).mtFont(.caption).foregroundStyle(Palette.muted)
-                    if let delta = rateDelta(s?.rate, p?.rate) { Text("So kỳ trước \(delta)").mtFont(.caption).foregroundStyle(Palette.muted) }
+                    else { Text(Fmt.pct(s?.rate)).mtFont(.cardMetric).foregroundStyle(.white) }
+                    Text(StaffDetailTerms.fraction(s?.rateTop, s?.rateDen, assigned: d.rateBase == "assigned")).mtFont(.caption).foregroundStyle(.white.opacity(0.86))
+                    if let delta = rateDelta(s?.rate, p?.rate) { Text("So kỳ trước \(delta)").mtFont(.caption).foregroundStyle(.white.opacity(0.86)) }
                 }
                 Spacer(minLength: 6)
                 VStack(alignment: .trailing, spacing: 4) {
-                    Text(StaffDetailTerms.revenue).mtFont(.caption).foregroundStyle(Palette.muted)
-                    Text(s.map { hideMoney ? "••• tr ₫" : Fmt.shortVnd($0.closedNet) } ?? "—").mtFont(.heroNumber).foregroundStyle(Palette.ink)
+                    Text(StaffDetailTerms.revenue).mtFont(.caption).foregroundStyle(.white.opacity(0.86))
+                    Text(s.map { hideMoney ? "••• tr ₫" : Fmt.shortVnd($0.closedNet) } ?? "—").mtFont(.heroNumber).foregroundStyle(.white)
                         .lineLimit(1).minimumScaleFactor(0.6)
                     Text(StaffDetailTerms.aov + (s?.averageOrder.map { hideMoney ? "•••" : Fmt.short($0) } ?? "—") + " · " + StaffDetailTerms.phones(s?.assignedPhones))
-                        .mtFont(.caption).foregroundStyle(Palette.muted).multilineTextAlignment(.trailing)
+                        .mtFont(.caption).foregroundStyle(.white.opacity(0.86)).multilineTextAlignment(.trailing)
                 }
             }
             NavigationLink(value: Route.orders(query.closedOrders)) {

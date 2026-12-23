@@ -170,13 +170,14 @@ struct MarketingView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MT.cardGap) {
-            ScopeFilterPill(period: periodBinding, pos: posBinding)
+            // Khuôn "Có số chính" (bản 23): thẻ xanh trên cùng, rồi kỳ, rồi bộ lọc.
+            if let d = data { hero(d).environment(\.thinking, loading) }
             MTTimeframeBar(period: periodBinding)
+            ScopeFilterPill(period: periodBinding, pos: posBinding, hidePeriod: true)
 
             if let d = data {
                 if let error { StateView(error: error, compact: true) { await load() } }
                 filterLine(d)
-                hero(d).environment(\.thinking, loading)
 
                 let todayYMD = VNDate.string(.now)
                 let kpiYM = String(todayYMD.prefix(7))
@@ -189,7 +190,8 @@ struct MarketingView: View {
                     deptKey: "mkt",
                     deptTitle: "Marketing",
                     pos: pos,
-                    sharedMonthNet: isUnfilteredCurrentMonth ? d.current.net : monthPeopleData?.current.net
+                    // KPI MKT tính bằng DT New (newNet) như web; thiếu newNet thì để khối tự lấy số.
+                    sharedMonthNet: (isUnfilteredCurrentMonth ? d.current : monthPeopleData?.current).flatMap { $0.newNet }
                 )
 
                 if !monthSource.people.isEmpty {
@@ -834,13 +836,13 @@ private struct MktBig: View {
                 HStack(spacing: 6) {
                     MetricIcon(icon, size: 12).foregroundStyle(tint)
                         .frame(width: 26, height: 26).background(tint.opacity(0.14), in: .rect(cornerRadius: 14))
-                    Text(label).mtFont(.body).foregroundStyle(Color.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(label).mtFont(.body).foregroundStyle(.white.opacity(0.86)).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Text(hideMoney ? "••• tr ₫" : value).mtFont(.heroNumber).foregroundStyle(Color.ink).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.6).rolling(hideMoney ? "••• tr ₫" : value)
                     .loadingPlaceholder(thinking)
                 if let delta, !hideMoney { MktDelta(text: delta, good: delta.hasPrefix("-") ? !upIsGood : upIsGood).loadingPlaceholder(thinking) }
-                if !hideMoney { Text(sub).mtFont(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                if !hideMoney { Text(sub).mtFont(.caption).foregroundStyle(.white.opacity(0.86)).fixedSize(horizontal: false, vertical: true) }
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)

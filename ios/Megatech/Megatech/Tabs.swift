@@ -741,16 +741,16 @@ struct AlertsPage: View {
         let active = groups.filter { $0.n > 0 }.count
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("CẦN XỬ LÝ").mtFont(.caption).fontWeight(.bold).foregroundStyle(Palette.muted)
+                Text("CẦN XỬ LÝ").mtFont(.caption).fontWeight(.bold).foregroundStyle(.white.opacity(0.86))
                 Spacer()
-                Text(alerts.updatedAt.map { "Cập nhật \(Fmt.hm($0))" } ?? "Đang kiểm tra…").mtFont(.caption).foregroundStyle(Palette.muted)
+                Text(alerts.updatedAt.map { "Cập nhật \(Fmt.hm($0))" } ?? "Đang kiểm tra…").mtFont(.caption).foregroundStyle(.white.opacity(0.86))
             }
             if !alerts.loaded { Skeleton(height: 72) }
             else {
                 HStack(alignment: .center, spacing: 14) {
                     ShareRing(parts: groups.map { (value: Double($0.n), color: $0.color) }, center: "\(active) nhóm", size: 72)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("\(total) việc").mtFont(.heroNumber).foregroundStyle(Palette.heroInk)
+                        Text("\(total) việc").mtFont(.heroNumber).foregroundStyle(.white)
                         groupGrid(groups)
                     }
                 }

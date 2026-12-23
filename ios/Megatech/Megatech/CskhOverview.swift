@@ -58,6 +58,28 @@ struct CskhOverviewView: View {
         return name.range(of: #"api[_ ]?connection|^api\b|webhook|system"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
+    @ViewBuilder private func heroCard(_ t: API.Metrics, _ p: API.Metrics?) -> some View {
+        let scope = "\(period.title) · \(pos.isEmpty ? "Mọi POS" : (PosBreakdown.names[pos] ?? pos))"
+            + (product == "all" ? "" : " · nhóm \(Fmt.productGroup(product))")
+        let growth = !hideMoney ? MTSignalTier.growthInfo(current: t.closedNet, previous: p?.closedNet) : nil
+        let spark = ((data?.current.series).map(byDay) ?? []).map(\.1)
+
+        MTPortfolioHero(
+            kicker: "Doanh thu CSKH",
+            subtitle: scope,
+            primaryValue: hideMoney ? "••• tr ₫" : Fmt.shortMoney(t.closedNet),
+            growthTier: growth?.tier,
+            growthText: growth?.text,
+            sparkPoints: spark,
+            stats: [
+                MTPortfolioStat(label: "Đơn chốt", value: "\(Fmt.int(t.closedOrders)) đơn"),
+                MTPortfolioStat(label: "Tỷ lệ chốt", value: Fmt.pct(t.shownRate), tier: MTSignalTier.cskhClose(t.shownRate)),
+                MTPortfolioStat(label: "Đã gọi hôm nay", value: badge.map { "\(Fmt.int($0.callsToday)) cuộc" } ?? "—")
+            ]
+        )
+        .environment(\.thinking, loading && data != nil)
+    }
+
     var body: some View {
         Embed(embedded: embedded, title: "Tổng quan CSKH") {
             if !embedded {
@@ -68,8 +90,10 @@ struct CskhOverviewView: View {
                 )
             }
 
-            ScopeFilterPill(period: periodBinding, pos: posBinding, team: true, fixedProduct: product)
+            // Khuôn "Có số chính" (bản 23): thẻ xanh trên cùng, rồi kỳ, rồi bộ lọc.
+            if teamError == nil, let t = data?.current.total { heroCard(t, data?.compare?.total) }
             MTTimeframeBar(period: periodBinding)
+            ScopeFilterPill(period: periodBinding, pos: posBinding, team: true, hidePeriod: true, fixedProduct: product)
             HrTeamNotice(applies: applied != nil, deptLabel: "CSKH")
 
             if let teamError {
@@ -92,25 +116,6 @@ struct CskhOverviewView: View {
                     team: "cskh",
                     product: product
                 )
-                let scope = "\(period.title) · \(pos.isEmpty ? "Mọi POS" : (PosBreakdown.names[pos] ?? pos))"
-                    + (product == "all" ? "" : " · nhóm \(Fmt.productGroup(product))")
-                let growth = !hideMoney ? MTSignalTier.growthInfo(current: t.closedNet, previous: p?.closedNet) : nil
-                let spark = ((data?.current.series).map(byDay) ?? []).map(\.1)
-
-                MTPortfolioHero(
-                    kicker: "Doanh thu CSKH",
-                    subtitle: scope,
-                    primaryValue: hideMoney ? "••• tr ₫" : Fmt.shortMoney(t.closedNet),
-                    growthTier: growth?.tier,
-                    growthText: growth?.text,
-                    sparkPoints: spark,
-                    stats: [
-                        MTPortfolioStat(label: "Đơn chốt", value: "\(Fmt.int(t.closedOrders)) đơn"),
-                        MTPortfolioStat(label: "Tỷ lệ chốt", value: Fmt.pct(t.shownRate), tier: MTSignalTier.cskhClose(t.shownRate)),
-                        MTPortfolioStat(label: "Đã gọi hôm nay", value: badge.map { "\(Fmt.int($0.callsToday)) cuộc" } ?? "—")
-                    ]
-                )
-                .environment(\.thinking, loading && data != nil)
 
                 kpiBannerSection
 

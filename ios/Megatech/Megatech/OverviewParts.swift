@@ -163,22 +163,22 @@ struct DeptProgressCard: View {
     /// Giao diện 2.0: băng rôn xanh, 3 vòng KPI tháng nằm ngang (kiểu Apple Fitness). Vòng = số đã đạt ÷ KPI tháng.
     private func ringColor(_ dept: CompanyDept) -> Color {
         switch dept {
-        case .cskh: return Color(red: 0x7D / 255, green: 0xD3 / 255, blue: 0xFC / 255)
-        case .mkt: return Color(red: 0xFC / 255, green: 0xD3 / 255, blue: 0x4D / 255)
-        default: return Kit20.mint
+        case .cskh: return Palette.mtBrandPrimary
+        case .mkt: return Color(hex: 0x7DBE34)
+        default: return Palette.accent
         }
     }
     private func ringCell(_ dept: CompanyDept, _ key: String, _ count: String, _ net: Double, coKpi: Bool = true) -> some View {
         let k = coKpi ? kpi(key) : nil
         let p = k.map { monthView && $0.goal > 0 ? net / $0.goal : 0 } ?? 0
         return VStack(spacing: 5) {
-            MTActivityRing(progress: p, size: 72, lineWidth: 7.5, color: ringColor(dept), track: .white.opacity(0.16),
+            MTActivityRing(progress: p, size: 72, lineWidth: 7.5, color: ringColor(dept), track: Palette.oHinh,
                            center: k != nil && monthView ? Fmt.pct0(p * 100) : "—", caption: dept.title)
-                .foregroundStyle(.white)
+                .foregroundStyle(Palette.ink)
             Text(monthView ? money(net) : "—").font(.system(size: 13.5, weight: .bold, design: .rounded)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.6).loadingPlaceholder(thinking)
             Text(k.map { "KPI \(money($0.goal))" } ?? (sourcesReady ? "Chưa giao KPI" : " "))
-                .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
+                .font(.system(size: 10.5)).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.7)
             ringStatus(net, k)
         }
         .frame(maxWidth: .infinity)
@@ -189,7 +189,7 @@ struct DeptProgressCard: View {
         if let k, monthView {
             let ok = net >= k.pace
             Text(ok ? "✓ Đúng tiến độ" : "▼ Chậm tiến độ").font(.system(size: 10.5, weight: .bold))
-                .foregroundStyle(ok ? Kit20.mint : Color(red: 0xFC / 255, green: 0xA5 / 255, blue: 0xA5 / 255)).lineLimit(1)
+                .foregroundStyle(ok ? Palette.accent : Palette.baoA).lineLimit(1)
         } else {
             Text(" ").font(.system(size: 10.5))
         }
@@ -199,8 +199,7 @@ struct DeptProgressCard: View {
             if monthView {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 6) {
-                        Circle().fill(Kit20.mint).frame(width: 6, height: 6)
-                        Text("TIẾN ĐỘ THÁNG · BA BỘ PHẬN").font(.system(size: 10.5, weight: .bold)).tracking(0.6).foregroundStyle(.white.opacity(0.82))
+                        Text("Tiến độ tháng, ba bộ phận").coChu(15, .bold).foregroundStyle(Palette.ink)
                     }
                     if let d = data {
                         HStack(alignment: .top, spacing: 8) {
@@ -213,17 +212,18 @@ struct DeptProgressCard: View {
                         if !pos.isEmpty {
                             Text("KPI của \(PosBreakdown.short[pos] ?? pos) = cộng KPI từng người của POS này."
                                  + (multiPos > 0 ? " \(multiPos) người làm nhiều POS: KPI người chưa chia theo POS nên đang tính đủ." : ""))
-                                .mtFont(.caption).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
+                                .mtFont(.caption).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                         }
                         if let failText {
-                            Text("Chưa tải được KPI team: \(failText)").mtFont(.caption).foregroundStyle(.white)
+                            Text("Chưa tải được KPI team: \(failText)").mtFont(.caption).foregroundStyle(Palette.baoA)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     } else {
                         Skeleton(height: 120)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading).brandBanner()
+                // Bản 23: thẻ trắng (Tổng quan chỉ một thẻ xanh).
+                .frame(maxWidth: .infinity, alignment: .leading).padding(16).cardSurface()
             } else {
                 let goalsSummary: String = {
                     let parts = [("Sale", kpi("sale")?.goal), ("CSKH", kpi("cskh")?.goal), ("MKT", kpi("mkt")?.goal)]

@@ -173,6 +173,8 @@ struct CskhHubHome: View {
     @State private var monthOverview: API.Overview?
     @State private var periodOverview: API.Overview?
     @State private var periodSections: API.Sections?
+    /// Khoá bộ lọc của periodSections: thẻ xanh chỉ hiện số đúng kỳ, POS đang chọn.
+    @State private var secKhoa = ""
     @State private var monthSections: API.Sections?
     @State private var targets: API.Targets?
     @State private var teams: [API.HrTeamItem]?
@@ -199,9 +201,10 @@ struct CskhHubHome: View {
             TabPage(
                 title: "CSKH",
                 greeting: "CHĂM SÓC KHÁCH HÀNG & MUA LẠI",
-                actions: [.eye, .bell]
+                actions: [.bell]
             ) {
-                // 1. Nút to "Ghi cuộc gọi" luôn ở đầu màn CSKH
+                // Bản 23 (D2): thẻ xanh Doanh thu CSKH trên cùng, nút chính "Ghi cuộc gọi" ngay dưới.
+                theDoanhThuCskh
                 bigRecordCallButton
 
                 if let undo = undoCall, undoSecondsLeft > 0 {
@@ -419,51 +422,40 @@ struct CskhHubHome: View {
 
     // MARK: - 1. Nút To "Ghi cuộc gọi" Luôn Ở Đầu
 
+    /// Thẻ xanh Doanh thu CSKH: đơn chốt, từ MKT, tự chăm lại ở chân thẻ (số có sẵn ở khối Doanh thu CSKH bên dưới).
+    private var theDoanhThuCskh: some View {
+        let c = SoKhoa(khoa: secKhoa, so: periodSections).cua(loadKey).flatMap { $0 }?.cskh
+        let posText = nav.pos.isEmpty ? "Mọi POS" : (PosBreakdown.names[nav.pos] ?? nav.pos)
+        return VStack(alignment: .leading, spacing: 6) {
+            TheXanhNhan(text: "Doanh thu CSKH")
+            Text("\(period.title) · \(posText)").coChu(13).foregroundStyle(.white.opacity(0.86))
+            NavigationLink(value: Route.dept(.cskh, period: period, pos: nav.pos)) {
+                TheXanhSo(value: c.map { Fmt.shortMoney($0.net) } ?? "000 tr", size: 40)
+                    .redacted(reason: c == nil ? .placeholder : [])
+            }.buttonStyle(.theBam).disabled(c == nil)
+                .accessibilityLabel("Doanh thu CSKH \(c.map { Fmt.shortMoney($0.net) } ?? "đang tải"), mở trang CSKH")
+            TheXanhChanSo(items: [
+                ChiSoChan(label: "Đơn chốt", value: c.map { "\(Fmt.int($0.orders)) đơn" } ?? "—"),
+                ChiSoChan(label: "Tự chăm lại", value: c.map { hideMoney ? "•••" : Fmt.shortMoney($0.own.net) } ?? "—"),
+                ChiSoChan(label: "Từ Marketing", value: c.map { hideMoney ? "•••" : Fmt.shortMoney($0.fromMkt.net) } ?? "—")
+            ])
+            .redacted(reason: c == nil ? .placeholder : [])
+            .padding(.top, 8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .theXanh()
+    }
+
+    /// Nút chính "Ghi cuộc gọi" (viên xanh, một nút chính mỗi màn).
     private var bigRecordCallButton: some View {
         Button {
             openCallLogger(prefill: nil)
         } label: {
-            HStack(spacing: 14) {
-                ZStack {
-                    Circle()
-                        .fill(Color.white.opacity(0.20))
-                        .frame(width: 46, height: 46)
-                    Ico("phone.badge.plus")
-                        .font(.system(size: 21, weight: .bold))
-                        .foregroundStyle(Color.white)
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Ghi cuộc gọi")
-                        .font(.system(size: 18, weight: .heavy))
-                        .foregroundStyle(Color.white)
-                    Text("Chọn khách · Sim / Zalo · kết quả & hẹn gọi lại trong 5 giây")
-                        .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(Color.white.opacity(0.88))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-
-                Spacer(minLength: 4)
-
-                Ico("plus.circle.fill")
-                    .font(.system(size: 24, weight: .bold))
-                    .foregroundStyle(Color.white)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .background(
-                LinearGradient(
-                    colors: [Palette.mtKpiGreen, Palette.mtBrandPrimary],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-            )
-            .shadow(color: Palette.mtKpiGreen.opacity(0.28), radius: 10, y: 5)
+            Label("Ghi cuộc gọi", so: "phone.badge.plus")
         }
-        .buttonStyle(MTPressStyle())
+        .buttonStyle(.nutChinh)
         .accessibilityLabel("Ghi cuộc gọi chăm sóc khách hàng")
+        .accessibilityHint("Chọn khách, Sim hoặc Zalo, kết quả và hẹn gọi lại")
     }
 
     private func undoBanner(_ call: LocalLoggedCall) -> some View {
@@ -580,13 +572,8 @@ struct CskhHubHome: View {
                             ))
                         } label: {
                             Text("Ghi")
-                                .font(.system(size: 12.5, weight: .bold))
-                                .foregroundStyle(Color.white)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 7)
-                                .background(Palette.mtKpiGreen, in: Capsule())
                         }
-                        .buttonStyle(.bam)
+                        .buttonStyle(NutPhuStyle(full: false, nho: true))
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
@@ -1384,6 +1371,7 @@ struct CskhHubHome: View {
     }
 
     @MainActor private func load() async {
+        let khoa = loadKey
         let today = VNDate.string(.now)
         let mStart = VNDate.monthStart()
         let pRange = period.range
@@ -1418,7 +1406,7 @@ struct CskhHubHome: View {
         if let careRes { careData = careRes }
         if let mOv { monthOverview = mOv }
         if let pOv { periodOverview = pOv }
-        if let pSec { periodSections = pSec }
+        if let pSec { periodSections = pSec; secKhoa = khoa }
         if let mSec { monthSections = mSec }
         if let tRes { targets = tRes }
         if let tmRes { teams = tmRes }

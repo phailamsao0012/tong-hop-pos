@@ -355,3 +355,48 @@ struct TenMuc: View {
             .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(.rect)
     }
 }
+
+/// Một ô số ở chân thẻ xanh: tên nhỏ trên, số đậm dưới; bao = dưới ngưỡng (viên oBao chữ baoA); route = bấm mở trang tính ra số.
+struct ChiSoChan: Identifiable {
+    let id = UUID()
+    let label: String
+    let value: String
+    var bao = false
+    var route: Route? = nil
+}
+/// Dải chỉ số ở chân thẻ xanh (2–3 ô), mọi chữ trắng.
+struct TheXanhChanSo: View {
+    let items: [ChiSoChan]
+    var pad: CGFloat = 17
+    @Environment(\.thinking) private var thinking
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { i, st in
+                if i > 0 { Rectangle().fill(.white.opacity(0.22)).frame(width: 1, height: 30) }
+                if let r = st.route {
+                    NavigationLink(value: r) { o(st) }.buttonStyle(.bam)
+                } else { o(st) }
+            }
+        }
+        .frame(minHeight: 58)
+        .background(Color(hex: 0x042813).opacity(0.30))
+        .padding(.horizontal, -pad).padding(.bottom, -pad)
+    }
+    private func o(_ st: ChiSoChan) -> some View {
+        VStack(spacing: 2) {
+            Text(st.label).coChu(12).foregroundStyle(.white.opacity(0.86)).lineLimit(1).minimumScaleFactor(0.75)
+            Group {
+                if st.bao {
+                    Text(st.value).foregroundStyle(Palette.baoA).padding(.horizontal, 7).padding(.vertical, 1)
+                        .background(Palette.oBao, in: .capsule).environment(\.colorScheme, .light)
+                } else {
+                    Text(st.value).foregroundStyle(.white)
+                }
+            }
+            .coChu(15, .bold, design: .rounded).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            .loadingPlaceholder(thinking)
+        }
+        .frame(maxWidth: .infinity, minHeight: 58).padding(.horizontal, 4).contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+}

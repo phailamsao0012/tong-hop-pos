@@ -1221,8 +1221,12 @@ struct CompareView: View {
                     subtitle: "Tỷ lệ chốt = \(MetricPrefs.shared.rateShort) · chấm màu 4 cấp chuẩn Fintech"
                 )
             }
-            ScopeFilterPill(period: periodBinding, pos: posBinding, team: true, fixedProduct: product)
+            // Khuôn "Có số chính" (bản 23): thẻ xanh trên cùng, rồi kỳ, rồi bộ lọc.
+            if mode != .table, teamError == nil, let d = data {
+                portfolioHero(d).environment(\.thinking, loading && data != nil)
+            }
             MTTimeframeBar(period: periodBinding)
+            ScopeFilterPill(period: periodBinding, pos: posBinding, team: true, hidePeriod: true, fixedProduct: product)
             if let header { header }
             if mode == .full, team == "all" && myTeam == "all" {
                 Segmented(selection: $teamPick, options: [("sale", "Sale"), ("cskh", "CSKH"), ("all", "Tất cả")])
@@ -1271,8 +1275,6 @@ struct CompareView: View {
 
         if let d = data {
             let t = d.current.total
-            portfolioHero(d)
-                .environment(\.thinking, loading && data != nil)
 
             if effTeam == "sale" {
                 MTDeptKpiBanner(

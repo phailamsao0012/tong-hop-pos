@@ -328,29 +328,7 @@ struct MTPortfolioHero: View {
     }
 
     private var chan: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(stats.enumerated()), id: \.element.id) { i, st in
-                if i > 0 { Rectangle().fill(.white.opacity(0.22)).frame(width: 1, height: 30) }
-                VStack(spacing: 2) {
-                    Text(st.label).coChu(12).foregroundStyle(.white.opacity(0.86)).lineLimit(1).minimumScaleFactor(0.75)
-                    Group {
-                        if st.tier == .weak {
-                            Text(st.value).foregroundStyle(Palette.baoA).padding(.horizontal, 7).padding(.vertical, 1)
-                                .background(Palette.oBao, in: .capsule).environment(\.colorScheme, .light)
-                        } else {
-                            Text(st.value).foregroundStyle(.white)
-                        }
-                    }
-                    .coChu(15, .bold, design: .rounded).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                    .loadingPlaceholder(thinking)
-                }
-                .frame(maxWidth: .infinity).padding(.horizontal, 4)
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .frame(minHeight: 58)
-        .background(Color(hex: 0x042813).opacity(0.30))
-        .padding(.horizontal, -17).padding(.bottom, -17)
+        TheXanhChanSo(items: stats.map { ChiSoChan(label: $0.label, value: $0.value, bao: $0.tier == .weak) })
     }
 
     /// "TỔNG QUAN MARKETING" → "Tổng quan Marketing": nhãn trên thẻ xanh viết thường, giữ chữ viết tắt.
@@ -669,7 +647,8 @@ struct MTDeptKpiBanner: View {
         if sharedMonthNet == nil {
             if deptKey == "mkt" {
                 let r = try? await API.mktAnalytics(start: mStart, end: endDay, posIds: posIds, marketerId: nil, teamId: nil, product: nil)
-                if !Task.isCancelled { fetchedMonthNet = r?.current.net }
+                // KPI MKT = DT New (newNet), như web; thiếu newNet thì không tính phần trăm.
+                if !Task.isCancelled { fetchedMonthNet = r?.current.newNet }
             } else {
                 let o = try? await API.overview(start: mStart, end: endDay, posIds: posIds, team: deptKey, compare: "none")
                 if !Task.isCancelled { fetchedMonthNet = o?.current.total.closedNet }

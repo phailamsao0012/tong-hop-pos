@@ -61,7 +61,7 @@ struct MTMetricHeroCard: View {
             if let action { Button(action: action) { details }.buttonStyle(MTPressStyle()) }
             else { details }
             if let info { InfoButton(info) }
-        }.foregroundStyle(Palette.mtTextPrimary).heroSurface()
+        }.foregroundStyle(.white).heroSurface()
     }
 }
 
@@ -128,12 +128,12 @@ struct MTDeptHero: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MT.cellGap) {
             HStack(alignment: .top) {
-                Text(label.uppercased()).mtFont(.caption).fontWeight(.bold).foregroundStyle(Palette.muted)
+                Text(label.uppercased()).mtFont(.caption).fontWeight(.bold).foregroundStyle(.white.opacity(0.86))
                 Spacer(minLength: 6)
                 if let delta, !masked { DeltaPill(delta) }
             }
-            Text(masked ? "••• tr ₫" : value).mtFont(.heroNumber).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.6)
-            if let sub { Text(sub).mtFont(.caption).foregroundStyle(Palette.muted) }
+            Text(masked ? "••• tr ₫" : value).mtFont(.heroNumber).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+            if let sub { Text(sub).mtFont(.caption).foregroundStyle(.white.opacity(0.86)) }
             if points.count > 1, !masked { MTTrendChart(points: points, height: 120, value: valueText) }
         }
         .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)

@@ -807,7 +807,7 @@ struct DeptPage<Content: View>: View {
                 }.padding(.horizontal, MT.gutter).padding(.top, 8).padding(.bottom, 24)
             }
                 .refreshHost(outer: nil)
-                .background(Color.cream)
+                .background { NenTren() }
                 .navigationTitle(title).navigationBarTitleDisplayMode(.inline).brandNav()
                 .childChrome()
                 .scrollsToTopOnReselect(proxy, anchor: "trang-dau")
@@ -984,9 +984,13 @@ struct VanDonView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: MT.cardGap) {
                 ChildHeader(title: "Vận đơn")
+                // Khuôn "Có số chính" (bản 23): thẻ xanh trên cùng, rồi kỳ, rồi bộ lọc.
+                if teamError == nil, let d = data {
+                    vdHero(d, VdBasis(d.sentBasis), short: VdBasis.short(d.period, VdBasis(d.sentBasis)))
+                }
                 VStack(alignment: .leading, spacing: 8) {
-                    ScopeFilterPill(period: periodBinding, pos: posBinding, team: true)
                     MTTimeframeBar(period: periodBinding)
+                    ScopeFilterPill(period: periodBinding, pos: posBinding, team: true, hidePeriod: true)
                 }
                 HrTeamNotice(applies: applied != nil, deptLabel: "Tất cả")
                 if let teamError { HrTeamErrorView(message: teamError) { nav?.hrUnit = nil } }
@@ -996,7 +1000,6 @@ struct VanDonView: View {
                     let basis = VdBasis(d.sentBasis)
                     let short = VdBasis.short(d.period, basis)
 
-                    vdHero(d, basis, short: short)
                     deptReturnComparisonCard(d, basis, short: short)
                     drilldownMenu(d)
 
@@ -1011,7 +1014,7 @@ struct VanDonView: View {
             }
             .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
         }
-        .background(Color.cream)
+        .background { NenTren() }
         .environment(\.thinking, loading && data != nil)
         .navigationTitle("Vận đơn").navigationBarTitleDisplayMode(.inline).brandNav()
         .childChrome()

@@ -254,7 +254,7 @@ struct OverviewView: View {
                     let p = data?.compare?.total
                     let rec = reconcile(t, data?.current.reconcile)
                     VStack(alignment: .leading, spacing: 14) {
-                        Text(activePos.map { "Doanh thu · \(PosBreakdown.names[$0] ?? $0)" } ?? "Doanh thu theo POS").font(.headline).foregroundStyle(Palette.heroInk)
+                        Text(activePos.map { "Doanh thu · \(PosBreakdown.names[$0] ?? $0)" } ?? "Doanh thu theo POS").font(.headline).foregroundStyle(.white)
                         OverviewMoney(money: t.closedNet, onHero: true).loadingPlaceholder(loading)
                         if !hideMoney, let delta = Fmt.delta(t.closedNet, p?.closedNet) { DeltaPill(delta, onHero: true) }
                         HStack(alignment: .bottom, spacing: 10) {
@@ -612,7 +612,7 @@ struct CenterBlocks: View {
         return VStack(alignment: .leading, spacing: MT.cellGap) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .top) {
-                    Text("DOANH THU ĐƠN CHỐT").mtFont(.caption).fontWeight(.bold).foregroundStyle(Palette.muted)
+                    Text("DOANH THU ĐƠN CHỐT").mtFont(.caption).fontWeight(.bold).foregroundStyle(.white.opacity(0.86))
                     Spacer(minLength: 6)
                     if !hideMoney, let d = Fmt.delta(t.closedNet, p?.closedNet) { DeltaPill(d) }
                 }
@@ -683,7 +683,7 @@ struct CenterBlocks: View {
         let rows = report.current.byPos.sorted { $0.closedNet > $1.closedNet }
         return VStack(alignment: .leading, spacing: MT.cellGap) {
             HStack(alignment: .top) {
-                Text("DOANH THU THEO POS").mtFont(.caption).fontWeight(.bold).foregroundStyle(Palette.muted)
+                Text("DOANH THU THEO POS").mtFont(.caption).fontWeight(.bold).foregroundStyle(.white.opacity(0.86))
                 Spacer(minLength: 6)
                 if !hideMoney, let d = Fmt.delta(t.closedNet, report.compare?.total.closedNet) { DeltaPill(d) }
             }
@@ -691,7 +691,7 @@ struct CenterBlocks: View {
             ForEach(rows, id: \.posId) { row in
                 PosSumRow(row: row, hidden: hideMoney) { nav?.pos = row.posId }
             }
-            Text(ScopeText.text(period: period, pos: nil) + filterSuffix).mtFont(.caption).foregroundStyle(Palette.muted)
+            Text(ScopeText.text(period: period, pos: nil) + filterSuffix).mtFont(.caption).foregroundStyle(.white.opacity(0.86))
         }
         .heroSurface()
     }

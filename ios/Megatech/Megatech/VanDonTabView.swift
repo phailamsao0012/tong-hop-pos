@@ -419,6 +419,8 @@ struct VanDonTabView: View {
 
     var body: some View {
         Embed(embedded: embedded, title: "Vận đơn") {
+            // Khuôn "Có số chính" (bản 23): thẻ xanh Đơn chuyển đi trên cùng, rồi kỳ, rồi dự án.
+            if let d = bundle { theXanh(d).environment(\.thinking, loading) }
             periodAndPosToolbar
 
             if let error, bundle == nil {
@@ -428,9 +430,6 @@ struct VanDonTabView: View {
             }
 
             if let d = bundle {
-                topFourCards(d)
-                    .environment(\.thinking, loading)
-
                 if period != .month {
                     periodCarrierTable(d)
                         .environment(\.thinking, loading)
@@ -466,31 +465,8 @@ struct VanDonTabView: View {
     private var periodAndPosToolbar: some View {
         // S12: Tách hàng 4 chip kỳ nằm trọn 1 hàng không bao giờ bị cắt mép phải, hàng chọn dự án POS đặt ngay bên dưới.
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                ForEach(Self.s3Periods) { p in
-                    let selected = period == p
-                    Button {
-                        withAnimation(.snappy(duration: 0.2)) { setPeriod(p) }
-                    } label: {
-                        Text(p.title)
-                            .font(.system(size: 13, weight: selected ? .bold : .semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .foregroundStyle(selected ? Color.white : Palette.ink)
-                            .frame(maxWidth: .infinity, minHeight: 36)
-                            .background(
-                                selected ? Palette.mtKpiGreen : Palette.mtSurfaceCard,
-                                in: Capsule()
-                            )
-                            .overlay {
-                                if !selected {
-                                    Capsule().strokeBorder(Palette.mtRowDivider, lineWidth: 1)
-                                }
-                            }
-                    }
-                    .buttonStyle(.bam)
-                }
-            }
+            MTSegmentedControl(selection: Binding(get: { period }, set: { p in setPeriod(p) }),
+                               options: Self.s3Periods.map { ($0, $0.title) })
 
             HStack {
                 PosChipRow(selection: posBinding, allLabel: "Mọi dự án")
@@ -501,128 +477,42 @@ struct VanDonTabView: View {
 
     // MARK: 2. 4 Ô Đầu 2×2 (S3.2 — Đơn xuất đi, DS chuyển đi, Hôm nay 0h–giờ hiện tại, Hoàn / Hủy tháng)
 
-    private func topFourCards(_ d: API.VanDonS3Bundle) -> some View {
+    /// Thẻ xanh Vận đơn (bản 23, D2): số chính Đơn chuyển đi; dải: Doanh số chuyển đi, Hôm nay, Hoàn / Huỷ tháng (đủ 4 số của bản 22).
+    private func theXanh(_ d: API.VanDonS3Bundle) -> some View {
         let firstLabel = "từ 01/\(d.monthStart.dropFirst(5).prefix(2))"
         let untilHour = d.sentToday.until.prefix(2)
         let todayLabel = untilHour.isEmpty ? "Hôm nay" : "Hôm nay 0h–\(untilHour)h"
-
         let isMonth = period == .month
-        let card1Title = isMonth ? "Đơn xuất đi (tháng)" : "Đơn chuyển đi"
-        let card1Val = isMonth ? Fmt.int(d.monthByPos.total.total) : Fmt.int(d.periodCarriers.total.orders)
-        let card1Sub = isMonth ? firstLabel : period.title.lowercased()
-        let card1Range = isMonth ? (d.monthStart, d.today) : period.range
-
-        let card2Title = isMonth ? "DS chuyển đi (tháng)" : "DS chuyển đi"
-        let card2Val = hideMoney ? "•••" : Fmt.short(isMonth ? d.monthByPos.total.net : d.periodCarriers.total.net)
-        let card2Sub = isMonth ? firstLabel : period.title.lowercased()
-
-        // P2 (17/12/2026): Hoàn / Hủy (tháng) tính trực tiếp trên tổng đơn xuất đi của tháng (`monthCarriers.total`, gồm cả Sale + CSKH),
-        // khớp tuyệt đối với ô "Đơn xuất đi (tháng)" và bảng "THEO HÃNG · TỪ 01/MM" (2 đơn hoàn / 5 đơn xuất = 40,0%, không bao giờ chia riêng cho Sale ra 66,7%).
+        let title = isMonth ? "Đơn chuyển đi (tháng)" : "Đơn chuyển đi"
+        let val = isMonth ? d.monthByPos.total.total : d.periodCarriers.total.orders
+        let sub = isMonth ? firstLabel : period.title.lowercased()
+        let range = isMonth ? (d.monthStart, d.today) : period.range
+        let ds = isMonth ? d.monthByPos.total.net : d.periodCarriers.total.net
         let shippedMonth = d.monthCarriers.total.orders > 0 ? d.monthCarriers.total.orders : d.monthByPos.total.total
-        let retCount = d.monthCarriers.total.returned
-        let canCount = d.monthCarriers.total.cancelled
-        let retPct = shippedMonth > 0 ? (retCount / shippedMonth * 100) : 0
-        let canPct = shippedMonth > 0 ? (canCount / shippedMonth * 100) : 0
-        let isRetRed = retPct >= 7.0
-        let isCanRed = canPct >= 5.0
-
-        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            NavigationLink(value: Route.orders(OrderQuery(
-                start: card1Range.0, end: card1Range.1, posIds: posIds,
-                group: "shipped", basis: "sent", title: card1Title
-            ))) {
-                vanDonTopTile(label: card1Title, value: card1Val, sub: card1Sub, isRed: false)
-            }
-            .buttonStyle(.bam)
-
-            NavigationLink(value: Route.orders(OrderQuery(
-                start: card1Range.0, end: card1Range.1, posIds: posIds,
-                group: "shipped", basis: "sent", title: card2Title
-            ))) {
-                vanDonTopTile(label: card2Title, value: card2Val, sub: card2Sub, isRed: false)
-            }
-            .buttonStyle(.bam)
-
-            NavigationLink(value: Route.orders(OrderQuery(
-                start: d.today, end: d.today, posIds: posIds,
-                group: "shipped", basis: "sent", title: "\(todayLabel) · đơn xuất đi"
-            ))) {
-                vanDonTopTile(label: todayLabel, value: Fmt.int(d.sentToday.today), sub: "đơn xuất đi", isRed: false)
-            }
-            .buttonStyle(.bam)
-
-            // S12: Chỉ tô đỏ riêng phần Hoàn khi >= 7%, chỉ tô đỏ riêng phần Hủy khi >= 5% (dưới ngưỡng giữ màu chữ thường).
-            NavigationLink(value: Route.orders(OrderQuery(
-                start: d.monthStart, end: d.today, posIds: posIds,
-                group: "returned", basis: "sent", title: "Đơn hoàn trong tháng"
-            ))) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Hoàn / Hủy (tháng)")
-                        .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(Palette.muted)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-
-                    HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(Fmt.int(retCount))
-                            .foregroundStyle(isRetRed ? Palette.bad : Palette.ink)
-                        Text("/")
-                            .foregroundStyle(Palette.muted)
-                        Text(Fmt.int(canCount))
-                            .foregroundStyle(isCanRed ? Palette.bad : Palette.ink)
-                    }
-                    .font(.system(size: 24, weight: .heavy, design: .rounded))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-
-                    HStack(spacing: 3) {
-                        Text(Fmt.pct(retPct))
-                            .foregroundStyle(isRetRed ? Palette.bad : Palette.muted)
-                            .fontWeight(isRetRed ? .semibold : .regular)
-                        Text("/")
-                            .foregroundStyle(Palette.muted)
-                        Text(Fmt.pct(canPct))
-                            .foregroundStyle(isCanRed ? Palette.bad : Palette.muted)
-                            .fontWeight(isCanRed ? .semibold : .regular)
-                    }
-                    .font(.system(size: 12))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
-                .cardSurface(radius: 18)
-            }
-            .buttonStyle(.bam)
-        }
-    }
-
-    private func vanDonTopTile(label: String, value: String, sub: String, isRed: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(Palette.muted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-
-            Text(value)
-                .font(.system(size: 24, weight: .heavy, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(isRed ? Palette.bad : Palette.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-
-            Text(sub)
-                .font(.system(size: 12, weight: .regular))
-                .monospacedDigit()
-                .foregroundStyle(Palette.muted)
-                .lineLimit(1)
+        let ret = d.monthCarriers.total.returned, can = d.monthCarriers.total.cancelled
+        let retPct = shippedMonth > 0 ? ret / shippedMonth * 100 : 0
+        let canPct = shippedMonth > 0 ? can / shippedMonth * 100 : 0
+        // Ngưỡng đỏ giữ như bản 22: hoàn từ 7%, huỷ từ 5%.
+        let red = retPct >= 7.0 || canPct >= 5.0
+        return VStack(alignment: .leading, spacing: 6) {
+            TheXanhNhan(text: title, eye: false)
+            Text("\(sub) · hoàn \(Fmt.pct(retPct)), huỷ \(Fmt.pct(canPct)) trong tháng").coChu(13).foregroundStyle(.white.opacity(0.86))
+            NavigationLink(value: Route.orders(OrderQuery(start: range.0, end: range.1, posIds: posIds, group: "shipped", basis: "sent", title: title))) {
+                TheXanhSo(value: "\(Fmt.int(val)) đơn", money: false, size: 40).loadingPlaceholder(loading)
+            }.buttonStyle(.theBam).accessibilityLabel("\(title) \(Fmt.int(val)) đơn, mở danh sách đơn")
+            TheXanhChanSo(items: [
+                ChiSoChan(label: isMonth ? "Doanh số chuyển đi" : "DS chuyển đi", value: hideMoney ? "•••" : Fmt.short(ds),
+                          route: .orders(OrderQuery(start: range.0, end: range.1, posIds: posIds, group: "shipped", basis: "sent", title: "Doanh số chuyển đi"))),
+                ChiSoChan(label: todayLabel, value: "\(Fmt.int(d.sentToday.today)) đơn",
+                          route: .orders(OrderQuery(start: d.today, end: d.today, posIds: posIds, group: "shipped", basis: "sent", title: "\(todayLabel) · đơn chuyển đi"))),
+                ChiSoChan(label: "Hoàn / Huỷ (tháng)", value: "\(Fmt.int(ret)) / \(Fmt.int(can))", bao: red,
+                          route: .orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "returned", basis: "sent", title: "Đơn hoàn trong tháng")))
+            ]).padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .cardSurface(radius: 18)
+        .theXanh()
     }
+
 
     // MARK: 3. Bảng THEO DỰ ÁN · TỪ 01/MM (S3.3 — Dự án | Sale | CSKH | (Khác) | Tổng đơn | DS chuyển đi)
 
