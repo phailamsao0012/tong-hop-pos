@@ -122,6 +122,8 @@ private struct Surface: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
         content.background(Palette.mtSurfaceCard, in: .rect(cornerRadius: radius, style: .continuous))
+            // Bản 23: cắt theo góc bo để nền sọc dòng đầu, dòng cuối không lòi góc vuông ra ngoài thẻ.
+            .clipShape(.rect(cornerRadius: radius, style: .continuous))
             .overlay {
                 if hero {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)

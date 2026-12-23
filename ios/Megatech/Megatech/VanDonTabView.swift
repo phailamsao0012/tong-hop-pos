@@ -506,7 +506,7 @@ struct VanDonTabView: View {
                           route: .orders(OrderQuery(start: d.today, end: d.today, posIds: posIds, group: "shipped", basis: "sent", title: "\(todayLabel) · đơn chuyển đi"))),
                 ChiSoChan(label: "Hoàn / Huỷ (tháng)", value: "\(Fmt.int(ret)) / \(Fmt.int(can))",
                           route: .orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "returned", basis: "sent", title: "Đơn hoàn trong tháng")),
-                          phan: [(Fmt.int(ret), retPct >= 7.0), (Fmt.int(can), canPct >= 5.0)])
+                          phan: [(Fmt.int(ret), NguongVanDon.hoanDo(retPct)), (Fmt.int(can), NguongVanDon.huyDo(canPct))])
             ]).padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -663,7 +663,7 @@ struct VanDonTabView: View {
 
             HStack(spacing: 4) {
                 Text("Hãng").frame(maxWidth: .infinity, alignment: .leading)
-                Text("Đơn chuyển đi").frame(width: 72, alignment: .trailing)
+                Text("Chuyển đi").lineLimit(1).minimumScaleFactor(0.8).frame(width: 72, alignment: .trailing)
                 Text("Đã nhận").frame(width: 56, alignment: .trailing)
                 Text("Hoàn").frame(width: 44, alignment: .trailing)
                 Text("Hủy").frame(width: 40, alignment: .trailing)
@@ -712,8 +712,8 @@ struct VanDonTabView: View {
 
                         NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "returned", basis: "sent", title: "Đơn hoàn · \(sc.fullName)", carrier: row.carrier))) {
                             Text(Fmt.int(row.returned))
-                                .foregroundStyle(retPct >= 7.0 ? Palette.bad : Palette.ink)
-                                .fontWeight(retPct >= 7.0 ? .bold : .regular)
+                                .foregroundStyle(NguongVanDon.hoanDo(retPct) ? Palette.bad : Palette.ink)
+                                .fontWeight(NguongVanDon.hoanDo(retPct) ? .bold : .regular)
                                 .frame(width: 44, alignment: .trailing)
                         }
                         .buttonStyle(.bam)
@@ -995,7 +995,7 @@ struct VanDonTabView: View {
                         HStack(spacing: 6) {
                             carrierMiniStat("Đang giao", Fmt.int(row.shipping), isAlert: false)
                             carrierMiniStat("Đã nhận", Fmt.int(row.delivered), isAlert: false)
-                            carrierMiniStat("Hoàn (\(Fmt.pct(retPct)))", Fmt.int(row.returned), isAlert: retPct >= 7.0)
+                            carrierMiniStat("Hoàn (\(Fmt.pct(retPct)))", Fmt.int(row.returned), isAlert: NguongVanDon.hoanDo(retPct))
                             carrierMiniStat("Huỷ", Fmt.int(row.cancelled), isAlert: false)
                         }
 
@@ -1183,8 +1183,8 @@ struct CarrierDetailView: View {
             MTStatCell(
                 label: "Đơn hoàn",
                 value: "\(Fmt.int(s.returned)) (\(Fmt.pct(retPct)))",
-                note: retPct >= 7.0 ? "Vượt ngưỡng 7%" : "Trong ngưỡng an toàn",
-                tone: retPct >= 7.0 ? Palette.bad : Palette.ink
+                note: NguongVanDon.hoanDo(retPct) ? "Vượt ngưỡng 7%" : "Trong ngưỡng an toàn",
+                tone: NguongVanDon.hoanDo(retPct) ? Palette.bad : Palette.ink
             )
             MTStatCell(label: "Đơn huỷ", value: Fmt.int(s.cancelled), note: "Sau khi chuyển đi")
         }
@@ -1245,7 +1245,7 @@ struct CarrierDetailView: View {
                             Text(Fmt.int(r.orders)).frame(width: 78, alignment: .trailing)
                             Text(Fmt.int(r.delivered)).frame(width: 54, alignment: .trailing)
                             Text(Fmt.int(r.returned))
-                                .foregroundStyle(retPct >= 7.0 ? Palette.bad : Palette.ink)
+                                .foregroundStyle(NguongVanDon.hoanDo(retPct) ? Palette.bad : Palette.ink)
                                 .frame(width: 44, alignment: .trailing)
                             Text(hideMoney ? "•••" : Fmt.short(r.net)).frame(width: 78, alignment: .trailing)
                         }
@@ -1377,4 +1377,10 @@ struct CarrierDetailView: View {
             if let text = LoadError.text(error) { self.error = text }
         }
     }
+}
+
+/// Ngưỡng đỏ của Vận đơn (giữ như bản 22): hoàn từ 7%, huỷ từ 5%.
+enum NguongVanDon {
+    static func hoanDo(_ pct: Double) -> Bool { pct >= 7.0 }
+    static func huyDo(_ pct: Double) -> Bool { pct >= 5.0 }
 }

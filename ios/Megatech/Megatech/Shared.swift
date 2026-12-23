@@ -1113,13 +1113,13 @@ struct CustomerDetailView: View {
                         if let p = d.profile, let fullAddr = Fmt.dedupAddress(p.address, province: p.province) {
                             Label(fullAddr, so: "mappin").lineLimit(2)
                         }
-                        MTFlowLayout(spacing: 8) {
-                            Label("Khách từ \(Fmt.day(d.stats?.firstOrderAt ?? d.profile?.customerSince))", so: "calendar")
+                        HStack(alignment: .center, spacing: 8) {
+                            Label("Khách từ \(Fmt.day(Self.ngayVN(d.stats?.firstOrderAt ?? d.profile?.customerSince)))", so: "calendar")
                             PosLabel(id: d.posId ?? posId, name: d.posName, short: false)
                         }
                         Label(d.stats?.sellerName.map { "Người chăm sóc: \($0)" } ?? "Chưa gán người phụ trách", so: "person")
-                        if let p = d.profile, !p.marketers.isEmpty { Text("Marketing: \(p.marketers.joined(separator: ", "))") }
-                        if let p = d.profile, !p.sources.isEmpty { Text("Nguồn: \(p.sources.joined(separator: ", "))") }
+                        if let p = d.profile, !p.marketers.isEmpty { Label("Marketing: \(p.marketers.joined(separator: ", "))", so: "megaphone") }
+                        if let p = d.profile, !p.sources.isEmpty { Label("Nguồn: \(p.sources.joined(separator: ", "))", so: "link") }
                         if let p = d.profile, !p.tags.isEmpty { MTFlowLayout(spacing: 6) { ForEach(p.tags.prefix(5), id: \.self) { Tag(text: $0, tone: .blue) } } }
                     }
                     .coChu(13).foregroundStyle(Palette.muted)
@@ -1184,7 +1184,8 @@ struct CustomerDetailView: View {
                 CallDraftStore.save(list)
                 localCallTick += 1
                 nav?.localCallReloadTrigger += 1
-                tab = "notes"
+                // Người ghi muốn thấy cuộc vừa ghi.
+                tab = "calls"
             }
         }
         .onAppear {
@@ -1223,8 +1224,14 @@ struct CustomerDetailView: View {
             }
         }
         // Chừa chỗ cho nút giữa nhô lên của thanh tab.
-        .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 30)
-        .background(.ultraThinMaterial)
+        .padding(.horizontal, 16).padding(.top, 18).padding(.bottom, 30)
+        // Nền trang mờ dần lên trên, không có mép xám cứng.
+        .background {
+            LinearGradient(stops: [.init(color: Palette.mtBackground.opacity(0), location: 0),
+                                   .init(color: Palette.mtBackground.opacity(0.94), location: 0.35),
+                                   .init(color: Palette.mtBackground, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        }
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
@@ -1239,9 +1246,23 @@ struct CustomerDetailView: View {
         ghiChu = CallLoggerLaunchContext(prefill: hit, posIds: [d.posId ?? posId], callbacksToday: [], recentCustomers: [])
     }
 
+    /// Ngày "yyyy-MM-dd" theo giờ Việt Nam. Máy chủ trả giờ UTC (…T18:30:00Z là ngày hôm sau ở Việt Nam);
+    /// chuỗi chỉ có ngày thì giữ nguyên.
+    static func ngayVN(_ s: String?) -> String? {
+        guard let s, s.count >= 10 else { return nil }
+        if s.count > 10 {
+            let f = ISO8601DateFormatter()
+            f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            let g = ISO8601DateFormatter()
+            if let d = f.date(from: s) ?? g.date(from: s) { return VNDate.string(d) }
+        }
+        let day = String(s.prefix(10))
+        return VNDate.date(day) == nil ? nil : day
+    }
+
     /// "Hôm nay", "N ngày" từ ngày mua gần nhất (giờ Việt Nam); thiếu ngày thì "—".
     static func ngayTu(_ s: String?, now: Date = .now) -> String {
-        guard let s, s.count >= 10, let day = VNDate.date(String(s.prefix(10))), let today = VNDate.date(VNDate.string(now)) else { return "—" }
+        guard let v = ngayVN(s), let day = VNDate.date(v), let today = VNDate.date(VNDate.string(now)) else { return "—" }
         let n = Int((today.timeIntervalSince(day) / 86400).rounded())
         return n <= 0 ? "Hôm nay" : "\(n) ngày"
     }
@@ -1306,7 +1327,7 @@ struct CustomerDetailView: View {
                 Hint(text: "\(calls.count) cuộc")
             }
             if calls.isEmpty {
-                Text(d.callLogsAvailable == true ? "Chưa có cuộc gọi nào được ghi nhận." : "Sẵn sàng hiện nhật ký khi bảng call_logs Phần A lên web.")
+                Text(d.callLogsAvailable == true ? "Chưa có cuộc gọi nào được ghi nhận." : "Chưa có cuộc gọi nào. Bấm Ghi cuộc gọi để thêm.")
                     .mtFont(.caption).foregroundStyle(Color.inkSoft)
             } else {
                 ForEach(calls) { c in
@@ -1368,8 +1389,9 @@ struct OrderTimeline: View {
                             if i < list.count - 1 { Rectangle().fill(Color.good.opacity(0.25)).frame(width: 2).frame(maxHeight: .infinity) }
                         }
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(Fmt.day(o.createdAt)).mtFont(.caption).fontWeight(.semibold).foregroundStyle(Color.ink)
-                            Text(Fmt.time(o.createdAt)).mtFont(.caption).foregroundStyle(Color.inkSoft)
+                            // Ngày theo giờ Việt Nam; dòng dưới chỉ để giờ (không lặp ngày).
+                            Text(Fmt.day(CustomerDetailView.ngayVN(o.createdAt))).mtFont(.caption).fontWeight(.semibold).foregroundStyle(Color.ink)
+                            Text(Fmt.parseISO(o.createdAt ?? "").map { Fmt.hm($0) } ?? "").mtFont(.caption).foregroundStyle(Color.inkSoft)
                         }
                         .frame(minWidth: 78, alignment: .leading)
                         VStack(alignment: .leading, spacing: 2) {

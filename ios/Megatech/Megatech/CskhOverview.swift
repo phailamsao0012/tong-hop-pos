@@ -105,7 +105,6 @@ struct CskhOverviewView: View {
             }
 
             if let t = data?.current.total {
-                let p = data?.compare?.total
                 let closed = OrderQuery(
                     start: range.0,
                     end: range.1,

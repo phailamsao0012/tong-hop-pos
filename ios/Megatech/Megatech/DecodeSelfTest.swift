@@ -137,6 +137,18 @@ enum DecodeSelfTest {
             r.check("B23_NGAYTU_12", CustomerDetailView.ngayTu("2026-12-11", now: t) == "12 ngày")
             r.check("B23_NGAYTU_NIL", CustomerDetailView.ngayTu(nil, now: t) == "—")
             r.check("B23_NGAYTU_SAI", CustomerDetailView.ngayTu("abc", now: t) == "—")
+            // 18:30 UTC ngày 22 là 1:30 sáng ngày 23 ở Việt Nam.
+            r.check("B23_NGAYVN_UTC", CustomerDetailView.ngayVN("2026-12-22T18:30:00Z") == "2026-12-23")
+            r.check("B23_NGAYVN_MS", CustomerDetailView.ngayVN("2026-12-22T16:59:59.500Z") == "2026-12-22")
+            r.check("B23_NGAYTU_UTC_HOMNAY", CustomerDetailView.ngayTu("2026-12-22T18:30:00Z", now: t) == "Hôm nay")
+            r.check("B23_NGAYVN_NGAY", CustomerDetailView.ngayVN("2026-12-01") == "2026-12-01")
+        }
+        // D2: ngưỡng đỏ Vận đơn, tô riêng từng số.
+        do {
+            r.check("B23_HOAN_6_9", !NguongVanDon.hoanDo(6.9))
+            r.check("B23_HOAN_7_0", NguongVanDon.hoanDo(7.0))
+            r.check("B23_HUY_4_9", !NguongVanDon.huyDo(4.9))
+            r.check("B23_HUY_5_0", NguongVanDon.huyDo(5.0))
         }
         for cut in ["true", "false", "null"] {
             let json = "{\"start\":\"2026-12-23\",\"end\":\"2026-12-23\",\"prevStart\":\"2026-12-22\",\"prevEnd\":\"2026-12-22\",\"prevCutoff\":\(cut),\"current\":[\(pos("a", 100)),\(pos("b", 50))],\"previous\":[\(pos("a", 80))]}"

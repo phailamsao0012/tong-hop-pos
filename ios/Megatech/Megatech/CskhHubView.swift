@@ -1044,11 +1044,8 @@ struct CskhHubHome: View {
 
     @ViewBuilder private var revenueAndKpiSection: some View {
         let mTotal = monthOverview?.current.total
-        let pTotal = periodOverview?.current.total
         // S12: Đồng nhất nguồn doanh thu CSKH với thẻ CSKH trên Tổng quan (/api/reports/sections.cskh)
         let monthNet = monthSections?.cskh.net ?? mTotal?.closedNet ?? 0
-        let periodNet = periodSections?.cskh.net ?? pTotal?.closedNet ?? 0
-        let periodOrders = periodSections?.cskh.orders ?? pTotal?.closedOrders ?? 0
 
         let todayStr = VNDate.string(.now)
         let endStr = VNDate.monthEnd(monthYM)
@@ -1082,24 +1079,16 @@ struct CskhHubHome: View {
         let isBehind = teamTarget > 0 && (monthNet + 1 < proRataGoal)
 
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Doanh thu CSKH · \(period.title)")
-                        .coChu(15, .bold)
-                        .foregroundStyle(Palette.ink)
-                    Text(hideMoney ? "••• tr" : Fmt.shortMoney(periodNet))
-                        .mtFont(.heroNumber)
-                        .foregroundStyle(Palette.mtKpiGreen)
-                }
+            // Bản 23: số doanh thu kỳ đã ở thẻ xanh trên cùng; khối này chỉ còn tiến độ KPI tháng.
+            HStack(alignment: .firstTextBaseline) {
+                Text("KPI tháng CSKH")
+                    .coChu(15, .bold)
+                    .foregroundStyle(Palette.ink)
                 Spacer()
-                VStack(alignment: .trailing, spacing: 3) {
-                    Text("\(Fmt.int(periodOrders)) đơn chốt")
-                        .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                        .foregroundStyle(Palette.mtKpiGreen)
-                    Text("Tháng \(Fmt.monthLabel(monthYM)): \(hideMoney ? "•••" : Fmt.short(monthNet))")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Palette.muted)
-                }
+                Text("Đạt \(hideMoney ? "•••" : Fmt.short(monthNet))\(teamTarget > 0 ? " / \(hideMoney ? "•••" : Fmt.short(teamTarget))" : "") · tháng \(Fmt.monthLabel(monthYM))")
+                    .coChu(12.5, .semibold)
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(1).minimumScaleFactor(0.8)
             }
 
             if teamTarget > 0 {

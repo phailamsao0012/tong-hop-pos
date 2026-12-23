@@ -196,26 +196,31 @@ struct MarketingView: View {
 
                 if !monthSource.people.isEmpty {
                     let goalMap = Dictionary(uniqueKeysWithValues: (targets?.items ?? []).filter { $0.scope == "employee" }.map { ($0.refId, $0.revenue) })
-                    let kpiItems = monthSource.people.sorted { $0.m.net > $1.m.net }.map { p in
+                    // KPI từng marketer theo DT New (newNet) cho khớp thẻ xanh; đơn mở ra chỉ gồm đơn New (người bán thuộc Sale).
+                    // Máy chủ thiếu newNet: ghi Doanh thu MKT (cả khách cũ), không tính phần trăm KPI.
+                    let coNew = monthSource.people.allSatisfy { $0.m.newNet != nil }
+                    let so: (API.RoasPerson) -> Double = { coNew ? ($0.m.newNet ?? 0) : $0.m.net }
+                    let kpiItems = monthSource.people.sorted { so($0) > so($1) }.map { p in
                         PersonKpiItem(
                             id: p.id,
                             rawName: p.name,
-                            achieved: p.m.net,
-                            goal: goalMap[p.id],
+                            achieved: so(p),
+                            goal: coNew ? goalMap[p.id] : nil,
                             orderQuery: OrderQuery(
                                 start: monthSource.period.start,
                                 end: monthSource.period.end,
                                 posIds: pos.isEmpty ? [] : [pos],
                                 group: "closed",
                                 basis: "confirmed",
-                                title: "Đơn MKT · \(p.name)",
+                                title: coNew ? "Đơn DT New · \(p.name)" : "Đơn MKT · \(p.name)",
+                                team: coNew ? "sale" : "all",
                                 marketerId: p.id,
                                 mktOnly: true
                             )
                         )
                     }
                     PersonKpiTableCard(
-                        title: "KPI doanh số theo người",
+                        title: coNew ? "KPI DT New theo người" : "Doanh thu MKT theo người",
                         monthYM: kpiYM,
                         items: kpiItems
                     )
