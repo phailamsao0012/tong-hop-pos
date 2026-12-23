@@ -191,6 +191,7 @@ struct OrderListView: View {
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 8)
                                 .contentShape(.rect)
+                                .thaoTacDon(shownRow)
                             }
                             .buttonStyle(.bam)
                             .mtGreenRow(index: idx, showTop: false, showBottom: idx < rows.count - 1 || hasMore)

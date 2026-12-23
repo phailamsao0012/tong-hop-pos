@@ -1365,6 +1365,8 @@ struct CarrierDetailView: View {
                         OrderRowView(o: withCarrier)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
+                            .contentShape(.rect)
+                            .thaoTacDon(withCarrier)
                     }
                     .buttonStyle(.bam)
                     .mtGreenRow(index: idx, showTop: false, showBottom: idx < min(8, recentOrders.count) - 1)

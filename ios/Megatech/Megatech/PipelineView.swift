@@ -370,6 +370,8 @@ struct PipelineView: View {
                         ForEach(found.rows.prefix(8)) { o in
                             NavigationLink(value: Route.order(o.id)) {
                                 OrderRowView(o: o)
+                                    .contentShape(.rect)
+                                    .thaoTacDon(o)
                             }
                             .buttonStyle(.bam)
                         }

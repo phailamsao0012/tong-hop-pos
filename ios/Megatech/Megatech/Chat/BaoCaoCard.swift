@@ -346,6 +346,10 @@ struct BaoCaoCardView: View {
     var timeText: String? = nil
     var onOpen: (String, String) -> Void
     var onForward: (() -> Void)? = nil
+    /// Bản 23 (B): bấm giữ thẻ, chuyển tiếp riêng một mục.
+    var onForwardMuc: ((String) -> Void)? = nil
+    /// Bản 23 (B): bấm giữ thẻ, mở cài đặt bot gửi thẻ này.
+    var onCaiDat: (() -> Void)? = nil
 
     @AppStorage("thp_hide_money") private var hideMoney = false
     /// C11: cỡ chữ máy rất lớn thì ô số xếp một cột, dòng xếp số xuống dưới tên, không cắt chữ.
@@ -403,8 +407,22 @@ struct BaoCaoCardView: View {
         .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(line, lineWidth: 1) }
         .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contextMenu {
+            // Bản 23 (B): chuyển tiếp cả thẻ hoặc từng mục, chép số, cài đặt bot.
             if let onForward {
-                Button { onForward() } label: { Label("Chuyển tiếp", so: "arrowshape.turn.up.right") }
+                Button { onForward() } label: { Label("Chuyển tiếp cả thẻ", so: "arrowshape.turn.up.right") }
+            }
+            if let onForwardMuc, report.shownMuc.count > 1 {
+                Menu {
+                    ForEach(report.shownMuc) { m in
+                        Button(m.ten.isEmpty ? "Số chính" : m.ten) { onForwardMuc(m.id) }
+                    }
+                } label: { Label("Chuyển tiếp một mục", so: "square.and.arrow.up") }
+            }
+            if !hideMoney, let chu = report.vanBanSo {
+                Button { UIPasteboard.general.string = chu } label: { Label("Chép số", so: "doc.on.doc") }
+            }
+            if let onCaiDat {
+                Button { onCaiDat() } label: { Label("Cài đặt bot", so: "gearshape") }
             }
         }
     }
@@ -723,12 +741,14 @@ struct BaoCaoForwardSheet: View {
     @State private var failure: String?
     @Environment(\.dismiss) private var dismiss
 
-    init(roomId: String, message: ChatMessage, report: BaoCao, onDone: @escaping (String?) -> Void) {
+    init(roomId: String, message: ChatMessage, report: BaoCao, chiMuc: String? = nil, onDone: @escaping (String?) -> Void) {
         self.roomId = roomId
         self.message = message
         self.report = report
         self.onDone = onDone
-        _chosenMuc = State(initialValue: Set(report.shownMuc.map(\.id)))
+        // Bản 23 (B): "Chuyển tiếp một mục" chọn sẵn đúng mục đó.
+        let tatCa = Set(report.shownMuc.map(\.id))
+        _chosenMuc = State(initialValue: chiMuc.map { tatCa.contains($0) ? [$0] : tatCa } ?? tatCa)
     }
 
     /// Đủ người và nhóm có thể nhận (không theo ô tìm): người đã chọn ở lần tìm trước vẫn còn khi đổi chữ tìm.
@@ -878,5 +898,14 @@ struct BaoCaoForwardSheet: View {
                 failure = res.notice
             }
         }
+    }
+}
+
+extension BaoCao {
+    /// Bản 23 (B) "Chép số": tiêu đề và các ô số chính, mỗi ô một dòng. Không có ô số thì nil.
+    var vanBanSo: String? {
+        let o = shownMuc.filter { $0.kieu == "o" }.flatMap { $0.o ?? [] }
+        guard !o.isEmpty else { return nil }
+        return ([tieuDe] + o.map { x in "\(x.nhan): \(x.so)" + (x.lech.map { " (\($0))" } ?? "") }).joined(separator: "\n")
     }
 }

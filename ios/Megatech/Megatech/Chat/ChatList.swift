@@ -21,6 +21,8 @@ struct ChatHome: View {
     @State private var contacts = false
     @State private var rules = false
     @State private var moreActionRoom: ChatRoom? = nil
+    /// Bản 23 (B): hàng đang hé lần đầu (gợi ý vuốt).
+    @State private var heId: String?
 
     private func fold(_ s: String) -> String {
         s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "vi_VN"))
@@ -340,19 +342,32 @@ struct ChatHome: View {
                 ForEach(visibleRooms) { r in
                     ZStack {
                         NavigationLink(value: r.id) { EmptyView() }.opacity(0)
+                        if heId == r.id { goiYVuot.frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, -14) }
                         ChatRow(room: r)
+                            .background(heId == r.id ? (r.pinnedRoom ? Palette.mtRowStripe : Color.mtSurfaceCard) : .clear)
+                            .offset(x: heId == r.id ? -164 : 0)
                     }
                     .listRowInsets(EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14))
                     .listRowBackground(r.pinnedRoom ? Palette.mtRowStripe : Color.mtSurfaceCard)
                     .listRowSeparatorTint(Palette.mtRowDivider)
                     .alignmentGuide(.listRowSeparatorLeading) { _ in 66 }
+                    // Bản 23 (B): vuốt trái Ghim, Tắt báo, Thêm (Ẩn nằm trong Thêm và menu bấm giữ).
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button(role: .destructive) {
-                            store.hideRoom(r.id)
+                        Button {
+                            moreActionRoom = r
                         } label: {
-                            Label("Ẩn", so: "trash")
+                            Label("Thêm", so: "ellipsis")
                         }
-                        .tint(Palette.baoA)
+                        .tint(Palette.muted)
+
+                        Button {
+                            store.toggleMute(r.id)
+                            let tat = store.rooms.first { $0.id == r.id }?.muted == true
+                            HoanTac.shared.bao(tat ? "Đã tắt báo \(r.name)" : "Đã bật báo \(r.name)") { store.toggleMute(r.id) }
+                        } label: {
+                            Label(r.muted ? "Bật báo" : "Tắt báo", so: r.muted ? "bell.fill" : "bell.slash.fill")
+                        }
+                        .tint(Palette.warn)
 
                         Button {
                             store.togglePinRoom(r.id)
@@ -360,22 +375,22 @@ struct ChatHome: View {
                             Label(r.pinnedRoom ? "Bỏ ghim" : "Ghim", so: r.pinnedRoom ? "pin.slash.fill" : "pin.fill")
                         }
                         .tint(Palette.mtBrandPrimary)
-
-                        Button {
-                            moreActionRoom = r
-                        } label: {
-                            Label("Thêm", so: "ellipsis")
-                        }
-                        .tint(Palette.muted)
                     }
+                    // Vuốt phải hết cỡ: Đã đọc / Chưa đọc, có Hoàn tác 5 giây.
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
                         if r.unread > 0 {
-                            Button { store.markRead(r.id) } label: {
+                            Button {
+                                store.markRead(r.id)
+                                HoanTac.shared.bao("Đã đánh dấu đã đọc") { store.markUnread(r.id) }
+                            } label: {
                                 Label("Đã đọc", so: "envelope.open.fill")
                             }
                             .tint(Palette.mtBrandPrimary)
                         } else {
-                            Button { store.markUnread(r.id) } label: {
+                            Button {
+                                store.markUnread(r.id)
+                                HoanTac.shared.bao("Đã đánh dấu chưa đọc") { store.markRead(r.id) }
+                            } label: {
                                 Label("Chưa đọc", so: "envelope.badge.fill")
                             }
                             .tint(Palette.mtBrandPrimary)
@@ -412,10 +427,16 @@ struct ChatHome: View {
                         } else {
                             Button { store.markUnread(r.id) } label: { Label("Đánh dấu chưa đọc", so: "envelope.badge") }
                         }
-                        Button { store.hideRoom(r.id) } label: { Label("Ẩn trò chuyện", so: "eye.slash") }
+                        Button {
+                            store.hideRoom(r.id)
+                            HoanTac.shared.bao("Đã ẩn \(r.name)") { store.hiddenRooms.remove(r.id) }
+                        } label: { Label("Ẩn trò chuyện", so: "eye.slash") }
                         if r.kind == .group && !r.teamRoom {
                             Button(role: .destructive) { store.leave(r.id) } label: { Label("Rời nhóm", so: "rectangle.portrait.and.arrow.right") }
                         }
+                    } preview: {
+                        // Bản 23 (B): bấm giữ xem nhanh phòng (vài tin cuối) cùng menu.
+                        XemNhanhPhong(room: r)
                     }
                 }
             }
@@ -456,6 +477,32 @@ struct ChatHome: View {
         .contentMargins(.bottom, 100, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .refreshable { await store.refreshAll() }
+        .task(id: visibleRooms.first?.id) { await heLanDau() }
+    }
+
+    /// Gợi ý vuốt: các nút sẽ lộ khi vuốt trái (chỉ để nhìn, lúc hé hàng đầu).
+    private var goiYVuot: some View {
+        HStack(spacing: 0) {
+            ForEach([("Ghim", "pin.fill", Palette.mtBrandPrimary), ("Tắt báo", "bell.slash.fill", Palette.warn)], id: \.0) { t in
+                VStack(spacing: 4) {
+                    Ico(t.1, kieu: .net).coChu(17)
+                    Text(t.0).coChu(11.5, .semibold)
+                }
+                .foregroundStyle(.white).frame(width: 75).frame(maxHeight: .infinity).background(t.2)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// Lần đầu trên máy này: hé hàng đầu sang trái rồi trả về, một lần.
+    private func heLanDau() async {
+        guard !HeVuot.daHe, let id = visibleRooms.first?.id, !UIAccessibility.isReduceMotionEnabled else { return }
+        try? await Task.sleep(for: .milliseconds(700))
+        guard !Task.isCancelled else { return }
+        HeVuot.daHe = true
+        withAnimation(.spring(duration: 0.45, bounce: 0.2)) { heId = id }
+        try? await Task.sleep(for: .milliseconds(ProcessInfo.processInfo.environment["MEGATECH_HE_VUOT"] == "1" ? 4000 : 1100))
+        withAnimation(.spring(duration: 0.4)) { heId = nil }
     }
 
     // MARK: 4. Giao Diện Tìm Kiếm Toàn Cục Tức Thì Kiểu Zalo (Tìm Liên Hệ, Nhóm & Nội Dung Tin Nhắn)
@@ -786,6 +833,11 @@ struct ChatRow: View {
 
     private var rawPreviewText: String {
         guard let m = room.messages.last else { return "Chưa có tin nhắn" }
+        return ChatRow.tomTat(m, room: room, store: store)
+    }
+
+    /// Một dòng tóm tắt tin (dùng ở dòng chat và xem nhanh phòng).
+    static func tomTat(_ m: ChatMessage, room: ChatRoom, store: ChatStore) -> String {
         let shortSender = (m.senderName ?? store.name(in: room, m.senderId)).split(separator: " ").last.map(String.init) ?? ""
         let who = m.senderId == store.me.id ? "Bạn: " : (room.kind == .group && !m.isBot && !shortSender.isEmpty ? "\(shortSender): " : "")
         if m.recalled { return who + "Tin nhắn đã được thu hồi" }
@@ -801,6 +853,37 @@ struct ChatRow: View {
             }
         }
         return who + m.text
+    }
+}
+
+/// Bản 23 (B): khung xem nhanh khi bấm giữ một dòng chat: tên phòng và năm tin cuối.
+struct XemNhanhPhong: View {
+    let room: ChatRoom
+    @State private var store = ChatStore.shared
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                ZaloRoomAvatarView(room: room, size: 38)
+                Text(room.name).coChu(16.5, .semibold).foregroundStyle(Palette.ink).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            let cuoi = room.messages.filter { !$0.recalled }.suffix(5)
+            if cuoi.isEmpty {
+                Text("Chưa có tin nhắn").coChu(14).foregroundStyle(Palette.muted)
+            }
+            ForEach(Array(cuoi)) { m in
+                let minh = m.senderId == store.me.id
+                Text(ChatRow.tomTat(m, room: room, store: store))
+                    .coChu(14).foregroundStyle(Palette.ink).lineLimit(3)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(minh ? Palette.oHinh : Color.mtSurfaceCard, in: .rect(cornerRadius: 14, style: .continuous))
+                    .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.vien, lineWidth: minh ? 0 : 1) }
+                    .frame(maxWidth: .infinity, alignment: minh ? .trailing : .leading)
+            }
+        }
+        .padding(16)
+        .frame(width: 320)
+        .background(Palette.bg)
     }
 }
 

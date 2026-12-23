@@ -233,6 +233,8 @@ struct RootTabs: View {
             // UIKit không theo safeAreaInset của SwiftUI), nên dòng cuối và ô tìm ở đáy luôn nằm trên thanh. Chỗ cong ôm chấm
             // cao 23 pt nằm trong khoảng đệm đáy 24 pt của trang (TabPage, DeptPage).
             .padding(.bottom, shown ? MainBar.height - MainBar.edge : 0)
+            // Bản 23 (B): thanh Hoàn tác chung, nằm trên thanh mục.
+            .thanhHoanTac(day: shown ? MainBar.height - MainBar.edge + 12 : 24)
             if shown {
                 MainTabBarView(items: items, selected: nav.main) { select($0) }
                     // Thanh nằm yên ở đáy, không bị bàn phím đẩy lên trong lúc ẩn (T9).

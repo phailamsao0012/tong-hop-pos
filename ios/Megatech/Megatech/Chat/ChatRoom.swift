@@ -32,7 +32,7 @@ struct ChatRoomView: View {
     /// Build 21 (C7): tab Tin nhắn đẩy thêm trang chi tiết của thẻ báo cáo.
     @Environment(\.chatPushRoute) private var chatPushRoute
     /// Build 21 (C8): thẻ báo cáo đang mở bảng Chuyển tiếp.
-    @State private var forwardingReport: ChatMessage?
+    @State private var forwardingReport: ChuyenTiepThe?
     /// Bản 23 (C3): bot báo cáo lấy từ web; phím hỏi số đang mở; mở cài đặt bot.
     @State private var bots = BotStore.shared
     @State private var hoiSo: BotPhim?
@@ -295,9 +295,10 @@ struct ChatRoomView: View {
             if let bot = room.bot { BotCaiDatView(id: bot) }
         }
         .task(id: room.bot) { if ReportBot.isReportBot(room.bot) { await bots.tai() } }
-        .sheet(item: $forwardingReport) { m in
+        .sheet(item: $forwardingReport) { ct in
+            let m = ct.m
             if case .zbs(let z)? = m.card, let r = z.baoCao {
-                BaoCaoForwardSheet(roomId: roomId, message: m, report: r) { msg in if let msg { notice = msg } }
+                BaoCaoForwardSheet(roomId: roomId, message: m, report: r, chiMuc: ct.muc) { msg in if let msg { notice = msg } }
                     .presentationDragIndicator(.visible)
             }
         }
@@ -1063,7 +1064,9 @@ struct ChatRoomView: View {
             // Build 21 (E): thẻ báo cáo đủ mục, bấm được, chuyển tiếp được.
             BaoCaoCardView(card: z, report: report, messageId: m.id, timeText: Fmt.hm(min(m.at, .now)),
                            onOpen: { den, title in openReportLink(den, title: title) },
-                           onForward: { forwardingReport = m })
+                           onForward: { forwardingReport = ChuyenTiepThe(m: m) },
+                           onForwardMuc: { id in forwardingReport = ChuyenTiepThe(m: m, muc: id) },
+                           onCaiDat: bots.bot(room.bot) != nil ? { moCaiDatBot = true } : nil)
                 .padding(.vertical, 4)
         } else if case .zbs(var zbsCard) = m.card, !m.recalled {
             let _ = { if zbsCard.timeText == nil { zbsCard.timeText = Fmt.hm(min(m.at, .now)) } }()
@@ -1418,12 +1421,13 @@ struct ChatRoomView: View {
         }
     }
 
-    /// Hỗ trợ cả Vuốt Phải (chuẩn Zalo iOS) lẫn Vuốt Trái co giãn đàn hồi để Trả lời nhanh.
+    /// Vuốt phải để trả lời nhanh (chuẩn Zalo iOS). Bản 23 (B): vuốt trái không làm gì.
     private func replySwipe(_ m: ChatMessage) -> some Gesture {
         let th: CGFloat = 48
         return DragGesture(minimumDistance: 20)
             .onChanged { g in
-                guard !m.recalled, abs(g.translation.width) > abs(g.translation.height) * 1.45 else { return }
+                // Bản 23 (B): chỉ vuốt phải để trả lời; vuốt trái không làm gì.
+                guard !m.recalled, g.translation.width > 0, abs(g.translation.width) > abs(g.translation.height) * 1.45 else { return }
                 let raw = g.translation.width
                 let mag = abs(raw)
                 let damped = mag <= th ? mag : min(96, th + (mag - th) * 0.28)
@@ -3093,4 +3097,11 @@ extension ChatRoomView {
     static func laTinChu(_ m: ChatMessage) -> Bool {
         m.card == nil && m.attachment == nil && ChatRichCard.parse(m.text) == nil
     }
+}
+
+/// Bản 23 (B): thẻ đang chuyển tiếp, cả thẻ (muc nil) hoặc một mục.
+struct ChuyenTiepThe: Identifiable {
+    let m: ChatMessage
+    var muc: String? = nil
+    var id: String { m.id + "|" + (muc ?? "") }
 }
