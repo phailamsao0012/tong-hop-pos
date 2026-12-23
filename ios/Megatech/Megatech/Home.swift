@@ -43,25 +43,34 @@ struct HomeView: View {
                 TabPage(
                     title: segmentTitle,
                     greeting: period == .today ? todayGreeting : period.kicker,
-                    actions: [.sync, .eye, .bell]
+                    actions: [.bell],
+                    chao: (HomeFeed.hello().replacingOccurrences(of: ",", with: ""), cleanUser)
                 ) {
                     ScrollViewReader { proxy in
+                        // Bản 23 (D1): thẻ xanh Doanh thu công ty, kỳ, bộ lọc, tám ô hay dùng, bốn bộ phận, cần chú ý, rồi các khối cũ.
                         VStack(alignment: .leading, spacing: 14) {
-                            // S2.1: Tổng quan mở mặc định kỳ "Hôm nay", đổi kỳ bằng thanh thời gian nhanh ngay đầu màn.
-                            MTTimeframeBar(period: $nav.period)
-                            ScopeFilterPill(period: $nav.period, pos: $nav.pos, product: $nav.product, team: true)
+                            if nav.hrUnit != nil { TeamNotFilteredBanner(text: "Bảng bộ phận chưa lọc theo team") }
+                            TheDoanhThuCongTy(period: period, pos: pos, sections: sections)
+                            ThanhKy(period: $nav.period)
+                            VStack(alignment: .leading, spacing: 6) {
+                                ScopeFilterPill(period: $nav.period, pos: $nav.pos, product: $nav.product, team: true)
+                                CapNhatLuc(syncedAt: sections?.syncedAt)
+                            }
+                            if let me = auth.me { LuoiChucNang(me: me, pos: pos, period: period) }
+                            if let error, sections == nil {
+                                StateView(error: error) { await load(force: true) }
+                            } else {
+                                if let s = sections { footnote(s).padding(.horizontal, 4) } else { TenMuc(title: "4 bộ phận") }
+                                BonTheBoPhan(data: sections, mkt: mkt?.current, period: period, pos: pos, product: product, me: auth.me)
+                                    .id("bo-phan")
+                            }
+                            CanChuY()
+                            TenMuc(title: "Chi tiết")
                             MTSegmentedControl(selection: $overviewSegment, options: [("departments", "Bốn bộ phận"), ("metrics", "Số liệu & KH"), ("pos", "Theo POS")])
                             if overviewSegment == "departments" {
                                 VStack(alignment: .leading, spacing: MT.cardGap) {
-                                    if nav.hrUnit != nil { TeamNotFilteredBanner(text: "Bảng bộ phận chưa lọc theo team") }
-                                    if let error, sections == nil {
-                                        StateView(error: error) { await load(force: true) }
-                                    } else {
-                                        if period == .today {
-                                            TodayOverviewMergedSection(pos: pos, sections: sections)
-                                        }
+                                    if sections != nil || error == nil {
                                         DeptProgressCard(data: sections, mkt: mkt?.current, period: period, pos: pos)
-                                        if let s = sections { footnote(s) }
                                         DeptBoards(data: sections, mkt: mkt?.current, mktRatios: !posLimited, mktNote: product == "all" ? nil : "MKT chưa lọc được theo nhóm đơn: số của mọi sản phẩm.",
                                                    period: period, pos: pos, product: product, me: auth.me, failed: error != nil)
                                             .environment(\.thinking, loading && sections != nil)
