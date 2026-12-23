@@ -206,7 +206,10 @@ struct LoginView: View {
                         if typing { Task { @MainActor in focus = .password } }
                     } label: {
                         Image(systemName: showPassword ? "eye.slash" : "eye").mtFont(.cardHeader).foregroundStyle(Self.mint).frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityLabel(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")
+                    // Vùng bấm vẫn 44×44 nhưng không đẩy ô Mật khẩu cao hơn ô Email (bản 22).
+                    .padding(.vertical, -11)
                 }
             }
             Toggle(isOn: $remember) {

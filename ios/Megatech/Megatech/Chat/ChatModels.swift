@@ -942,20 +942,22 @@ struct ChatRoom: Identifiable, Hashable {
     }
 
     /// C8 (Build 21): chuyển tiếp thẻ báo cáo. Máy chủ chép lại từ tin gốc, chỉ các mục đã chọn (muc nil = cả thẻ), lời nhắn gửi ngay sau.
-    func forwardReport(from sourceRoom: String, message m: ChatMessage, to roomId: String, muc: [String]?, text: String) async {
-        guard index(roomId) != nil, case .zbs(let z)? = m.card else { return }
+    /// Trả true khi máy chủ (hoặc bản demo) nhận tin chuyển tiếp; false khi không gửi được (lỗi ghi vào `problem`).
+    @discardableResult
+    func forwardReport(from sourceRoom: String, message m: ChatMessage, to roomId: String, muc: [String]?, text: String) async -> Bool {
+        guard index(roomId) != nil, case .zbs(let z)? = m.card else { return false }
         let cid = UUID().uuidString
         if demo {
             var copy = z
             if var b = copy.baoCao, let muc { b.muc = b.muc.filter { muc.contains($0.id) }; copy.baoCao = b }
             copy.chuyenTu = copy.chuyenTu ?? BaoCaoChuyenTu(ten: z.senderTag, luc: nil)
             copy.timeText = Fmt.hm(.now)
-            guard let i = index(roomId) else { return }
+            guard let i = index(roomId) else { return false }
             var msg = ChatMessage(id: "fw-" + cid, senderId: me.id, text: "", at: .now, replyTo: nil, attachment: nil, card: .zbs(copy), state: .sent)
             msg.clientId = cid
             rooms[i].messages.append(msg)
             if !text.isEmpty { send(roomId, text: text, replyTo: nil, attachment: nil) }
-            return
+            return true
         }
         do {
             var body: [String: Any] = ["msgId": m.id, "clientId": cid]
@@ -965,8 +967,10 @@ struct ChatRoom: Identifiable, Hashable {
             let out: Out = try await live.call("POST", "/api/phong/\(roomId)/chuyen-tiep", body: body)
             absorbOwn(roomId, out.message)
             if let l = out.loiNhan { absorbOwn(roomId, l) }
+            return true
         } catch {
             problem = error.localizedDescription
+            return false
         }
     }
 

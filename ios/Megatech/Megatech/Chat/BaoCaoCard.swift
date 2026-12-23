@@ -696,6 +696,33 @@ struct BaoCaoForwardTarget: Identifiable, Hashable {
     let roomId: String?
 }
 
+/// C8: kết quả chuyển tiếp. Chỉ đếm nơi gửi được. Gửi được hết thì đóng bảng và báo số nơi đã gửi;
+/// hỏng hết thì giữ nguyên lựa chọn và báo "Chưa chuyển tiếp được, thử lại sau"; hỏng một phần thì báo đã gửi mấy, chưa gửi ai,
+/// chỉ giữ chọn những nơi chưa gửi.
+struct BaoCaoForwardOutcome: Equatable {
+    let close: Bool
+    let notice: String
+    let keep: Set<String>
+
+    init(picks: [(id: String, name: String)], ok: Set<String>) {
+        let failed = picks.filter { !ok.contains($0.id) }
+        let sent = picks.count - failed.count
+        if failed.isEmpty {
+            close = true
+            notice = "Đã chuyển tiếp cho \(sent) người hoặc nhóm"
+            keep = []
+        } else if sent == 0 {
+            close = false
+            notice = "Chưa chuyển tiếp được, thử lại sau"
+            keep = Set(picks.map(\.id))
+        } else {
+            close = false
+            notice = "Đã gửi cho \(sent) người hoặc nhóm. Chưa gửi được cho: \(failed.map(\.name).joined(separator: ", ")). Bấm Gửi để thử lại những nơi này."
+            keep = Set(failed.map(\.id))
+        }
+    }
+}
+
 struct BaoCaoForwardSheet: View {
     let roomId: String
     let message: ChatMessage
@@ -708,6 +735,8 @@ struct BaoCaoForwardSheet: View {
     @State private var search = ""
     @State private var note = ""
     @State private var sending = false
+    /// Câu báo khi chưa chuyển tiếp được hết (bảng vẫn mở).
+    @State private var failure: String?
     @Environment(\.dismiss) private var dismiss
 
     init(roomId: String, message: ChatMessage, report: BaoCao, onDone: @escaping (String?) -> Void) {
@@ -736,6 +765,14 @@ struct BaoCaoForwardSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                if let failure {
+                    Section {
+                        Label(failure, systemImage: "exclamationmark.triangle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(Color(hex: 0xB42318))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 Section("Gửi những mục nào") {
                     ForEach(report.shownMuc) { m in
                         checkRow(m.ten, on: chosenMuc.contains(m.id)) {
@@ -803,24 +840,29 @@ struct BaoCaoForwardSheet: View {
     private func send() {
         guard canSend else { return }
         sending = true
+        failure = nil
         let picks = targets.filter { chosen.contains($0.id) }
         let all = Set(report.shownMuc.map(\.id))
         let muc: [String]? = chosenMuc == all ? nil : report.shownMuc.map(\.id).filter { chosenMuc.contains($0) }
         let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
         Task { @MainActor in
-            var firstRoom: String?
-            var sent = 0
+            var ok: Set<String> = []
             for t in picks {
                 var rid = t.roomId
                 if rid == nil, let p = t.person { rid = await store.directRoom(with: p) }
                 guard let rid, let r = store.rooms.first(where: { $0.id == rid }), r.kind != .bot else { continue }
-                await store.forwardReport(from: roomId, message: message, to: rid, muc: muc, text: text)
-                if firstRoom == nil { firstRoom = rid }
-                sent += 1
+                if await store.forwardReport(from: roomId, message: message, to: rid, muc: muc, text: text) { ok.insert(t.id) }
             }
             sending = false
-            onDone(sent == 0 ? nil : "Đã chuyển tiếp cho \(sent) người hoặc nhóm")
-            dismiss()
+            let res = BaoCaoForwardOutcome(picks: picks.map { ($0.id, $0.name) }, ok: ok)
+            if res.close {
+                onDone(res.notice)
+                dismiss()
+            } else {
+                // Hỏng hết hoặc hỏng một phần: giữ bảng mở, giữ mục; chỉ giữ chọn những nơi chưa gửi để bấm lại không gửi trùng.
+                chosen = res.keep
+                failure = res.notice
+            }
         }
     }
 }

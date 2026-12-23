@@ -1028,6 +1028,13 @@ enum DecodeSelfTest {
                 b.muc.flatMap { m in (m.o ?? []).compactMap(\.den) + (m.dong ?? []).compactMap(\.den) } + (b.nut ?? []).map(\.den)
             }
             r.check("B21_E_ELEVEN_CARDS_LINKS_KNOWN", (cards + team).count == 11 && !allDen.isEmpty && allDen.allSatisfy { known.contains(BaoCaoLink($0)?.host ?? "") })
+            let picks: [(id: String, name: String)] = [("p:a", "NV Mẫu A"), ("p:b", "NV Mẫu B"), ("r:c", "Nhóm C")]
+            let allOk = BaoCaoForwardOutcome(picks: picks, ok: ["p:a", "p:b", "r:c"])
+            r.check("B22_FWD_ALL_OK", allOk.close && allOk.notice == "Đã chuyển tiếp cho 3 người hoặc nhóm" && allOk.keep.isEmpty)
+            let allBad = BaoCaoForwardOutcome(picks: picks, ok: [])
+            r.check("B22_FWD_ALL_FAIL", !allBad.close && allBad.notice == "Chưa chuyển tiếp được, thử lại sau" && allBad.keep == ["p:a", "p:b", "r:c"])
+            let some = BaoCaoForwardOutcome(picks: picks, ok: ["p:a"])
+            r.check("B22_FWD_PARTIAL", !some.close && some.keep == ["p:b", "r:c"] && some.notice.contains("Đã gửi cho 1") && some.notice.contains("NV Mẫu B, Nhóm C") && !some.notice.contains("NV Mẫu A"))
             let bots = DemoReportBots.rooms(me: "me", ago: { Date.now.addingTimeInterval(-$0 * 60) })
             r.check("B21_E_C1_EIGHT_BOTS", bots.count == 8 && Set(bots.compactMap(\.bot)) == Set(ReportBot.ids) && bots.allSatisfy { $0.kind == .bot })
             let json = Data(#"{"id":"r1","kind":"rieng","name":"Bot Sale","members":[{"uid":"me","name":"Tôi"},{"uid":"bot-sale","name":"Bot Sale"}],"bot":"sale"}"#.utf8)
