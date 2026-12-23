@@ -34,8 +34,8 @@ struct GlobalSearchHeaderButton: View {
                     .contentShape(.rect)
             } else if pill {
                 HStack(spacing: 7) {
-                    Ico("magnifyingglass", kieu: .net).font(.system(size: 18))
-                    Text("Tìm").font(.system(size: 16, weight: .medium))
+                    Ico("magnifyingglass", kieu: .net).coChu(18)
+                    Text("Tìm").coChu(16, .medium)
                 }
                 .foregroundStyle(Palette.ink).padding(.horizontal, 16).frame(height: 44)
                 .background(Palette.mtSurfaceCard, in: .capsule).modifier(BongNhe()).contentShape(.capsule)

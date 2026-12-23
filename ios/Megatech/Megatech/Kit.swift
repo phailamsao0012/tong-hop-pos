@@ -135,14 +135,15 @@ private struct Surface: ViewModifier {
                     .allowsHitTesting(false)
             }
             // Thẻ nổi khối 2.0: bóng mềm (sáng) / bóng sâu (tối).
-            // Bản 23: thẻ sáng bỏ viền, bóng 0 10 24 -18 màu #0c321c 40%.
+            // Bản 23: thẻ sáng bỏ viền, bóng 0 10 24 -18 màu #0c321c 40%. compositingGroup: bóng theo viền thẻ, dòng bên trong không đổ bóng riêng.
+            .compositingGroup()
             .shadow(color: scheme == .dark ? .black.opacity(0.45) : Color(red: 0x0C / 255, green: 0x32 / 255, blue: 0x1C / 255).opacity(0.13), radius: scheme == .dark ? 14 : 9, y: scheme == .dark ? 8 : 8)
     }
 }
 private struct CardShadow: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.shadow(color: scheme == .dark ? .black.opacity(0.42) : Color(red: 0x0C / 255, green: 0x32 / 255, blue: 0x1C / 255).opacity(0.13), radius: 9, y: 8)
+        content.compositingGroup().shadow(color: scheme == .dark ? .black.opacity(0.42) : Color(red: 0x0C / 255, green: 0x32 / 255, blue: 0x1C / 255).opacity(0.13), radius: 9, y: 8)
     }
 }
 
@@ -498,8 +499,8 @@ struct TabHeader: View {
                 if let chao {
                     Avatar(name: chao.1, size: 44)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(chao.0).font(.system(size: 14)).foregroundStyle(Palette.muted).lineLimit(1)
-                        Text(chao.1).font(.system(size: 17, weight: .bold)).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(chao.0).coChu(14).foregroundStyle(Palette.muted).lineLimit(1)
+                        Text(chao.1).coChu(17, .bold).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.8)
                             .accessibilityAddTraits(.isHeader)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityElement(children: .combine)
@@ -507,10 +508,10 @@ struct TabHeader: View {
                 } else {
                     VStack(alignment: .leading, spacing: 2) {
                         if let greeting {
-                            Text(greeting).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.muted)
+                            Text(greeting).coChu(14, .medium).foregroundStyle(Palette.muted)
                                 .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
                         }
-                        Text(title).font(.system(size: 30, weight: .bold)).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(title).coChu(30, .bold).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.7)
                             .accessibilityAddTraits(.isHeader)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -960,9 +961,9 @@ struct TabPage<Content: View>: View {
     }
 }
 extension View {
-    /// Màn con dùng thanh điều hướng của máy: nền là vệt xanh của trang (thanh trong suốt), nút quay lại chỉ có mũi tên.
+    /// Màn con dùng thanh điều hướng của máy: ở đầu trang trong suốt trên vệt xanh, cuộn xuống thì có nền mờ; nút quay lại chỉ có mũi tên.
     func brandNav() -> some View {
-        self.navigationBarTitleDisplayMode(.inline).toolbarBackground(.hidden, for: .navigationBar)
+        self.navigationBarTitleDisplayMode(.inline).toolbarBackground(.automatic, for: .navigationBar)
             .background { NenTren() }.scrollContentBackground(.hidden).tint(Palette.accent)
             .scrollDismissesKeyboard(.interactively)
     }

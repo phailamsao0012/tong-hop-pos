@@ -699,7 +699,7 @@ struct VanDonTabView: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 9)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Palette.mtRowStripe)
+                    .background { Rectangle().fill(Palette.mtRowStripe) }
             }
         }
         .cardSurface(radius: 18)

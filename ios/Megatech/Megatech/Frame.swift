@@ -160,12 +160,12 @@ struct ChildHeader: View {
         HStack(alignment: .center, spacing: 6) {
             if back {
                 Button { dismiss() } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.ink)
+                    Image(systemName: "chevron.left").coChu(20, .semibold).foregroundStyle(Palette.ink)
                         .frame(width: 44, height: 44).contentShape(.rect)
                 }
                 .buttonStyle(.bam).accessibilityLabel("Quay lại \(crumb)").padding(.leading, -12)
             }
-            Text(title).font(.system(size: 22, weight: .bold)).foregroundStyle(Palette.ink).lineLimit(2).minimumScaleFactor(0.8)
+            Text(title).coChu(22, .bold).foregroundStyle(Palette.ink).lineLimit(2).minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let info { InfoButton(info).modifier(HeaderSquare()) }

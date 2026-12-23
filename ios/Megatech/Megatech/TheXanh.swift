@@ -44,7 +44,7 @@ struct TheXanhNen: ViewModifier {
                                startPoint: UnitPoint(x: 0, y: 0.68), endPoint: UnitPoint(x: 1, y: 0.32))
                 RadialGradient(colors: [Color(hex: 0x96D642).opacity(scheme == .dark ? 0.25 : 0.55), .clear], center: .topTrailing, startRadius: 0, endRadius: g.size.width * 0.62)
                 LogoField().fill(.white.opacity(0.15)).frame(width: 380, height: 380 * LogoArt.height / LogoArt.width)
-                    .offset(x: 120, y: -70)
+                    .offset(x: 120, y: g.size.height * 0.47 - 178)
             }
         }.accessibilityIgnoresInvertColors().allowsHitTesting(false)
     }
@@ -67,10 +67,10 @@ struct TheXanhNhan: View {
     @AppStorage("thp_hide_money") private var hide = false
     var body: some View {
         HStack(spacing: 6) {
-            Text(text).font(.system(size: 14, weight: .medium)).foregroundStyle(.white.opacity(0.86)).lineLimit(1)
+            Text(text).coChu(14, .medium).foregroundStyle(.white.opacity(0.86)).lineLimit(1)
             if eye {
                 Button { hide.toggle() } label: {
-                    Ico(hide ? "eye.slash" : "eye", kieu: .net).font(.system(size: 15)).foregroundStyle(.white.opacity(0.86))
+                    Ico(hide ? "eye.slash" : "eye", kieu: .net).coChu(15).foregroundStyle(.white.opacity(0.86))
                         .frame(width: 44, height: 32).contentShape(.rect)
                 }.buttonStyle(.bam).padding(.leading, -12).padding(.vertical, -6)
                     .accessibilityLabel(hide ? "Hiện số tiền" : "Ẩn số tiền")
@@ -100,19 +100,20 @@ struct TheXanhSoSanh: View {
     var note: String? = nil
     var good: Bool? = nil
     @AppStorage("thp_hide_money") private var hide = false
-    private var down: Bool { delta.hasPrefix("-") || delta.hasPrefix("−") }
+    private var chieu: Int { chieuChenh(delta) }
+    private var down: Bool { chieu < 0 }
     var body: some View {
         HStack(spacing: 10) {
             HStack(spacing: 4) {
-                Ico(down ? "arrow.down.right" : "arrow.up.right", kieu: .net).font(.system(size: 12, weight: .bold))
-                Text(hide ? "•••" : delta).font(.system(size: 13.5, weight: .bold)).monospacedDigit()
+                if chieu != 0 { Ico(down ? "arrow.down.right" : "arrow.up.right", kieu: .net).coChu(12, .bold) }
+                Text(hide ? "•••" : delta).coChu(13.5, .bold).monospacedDigit()
             }
             .padding(.horizontal, 10).frame(height: 25)
             .background(.white.opacity(0.18), in: .capsule)
-            if let note { Text(note).font(.system(size: 13.5)).foregroundStyle(.white.opacity(0.86)).lineLimit(1).minimumScaleFactor(0.8) }
+            if let note { Text(note).coChu(13.5).foregroundStyle(.white.opacity(0.86)).lineLimit(1).minimumScaleFactor(0.8) }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(down ? "giảm" : "tăng") \(hide ? "ẩn" : delta.trimmingCharacters(in: CharacterSet(charactersIn: "+-−")))\(note.map { ", " + $0 } ?? "")")
+        .accessibilityLabel("\(chieu == 0 ? "không đổi" : down ? "giảm" : "tăng") \(hide ? "ẩn" : delta.trimmingCharacters(in: CharacterSet(charactersIn: "+-−")))\(note.map { ", " + $0 } ?? "")")
     }
 }
 
@@ -120,7 +121,7 @@ struct TheXanhSoSanh: View {
 struct TheXanhTag: View {
     let text: String
     var body: some View {
-        Text(text).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white)
+        Text(text).coChu(12.5, .semibold).foregroundStyle(.white)
             .padding(.horizontal, 10).padding(.vertical, 5)
             .background(Palette.nhanThe, in: .capsule)
     }
@@ -153,8 +154,8 @@ struct TheXanhChan: View {
     }
     @ViewBuilder private func o_(_ o: TheXanhO) -> some View {
         let nhan = HStack(spacing: 8) {
-            Ico(o.icon, kieu: .net).font(.system(size: 17))
-            Text(o.text).font(.system(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+            Ico(o.icon, kieu: .net).coChu(17)
+            Text(o.text).coChu(15, .semibold).lineLimit(1).minimumScaleFactor(0.75)
         }.foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 47).contentShape(.rect)
         if let r = o.route {
             NavigationLink(value: r) { nhan }.buttonStyle(.bam).accessibilityLabel(o.label ?? o.text)
@@ -172,7 +173,7 @@ struct TheXanhCumHinh: View {
     var body: some View {
         HStack(spacing: -12) {
             ForEach(Array(icons.prefix(4).enumerated()), id: \.offset) { _, i in
-                Ico(i, kieu: .haiMau).font(.system(size: 22)).frame(width: 48, height: 48)
+                Ico(i, kieu: .haiMau).coChu(22).frame(width: 48, height: 48)
                     .background(.white, in: .rect(cornerRadius: 15, style: .continuous))
                     .overlay { RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(Color(hex: 0x186932), lineWidth: 2) }
                     .environment(\.colorScheme, .light)
@@ -245,7 +246,7 @@ struct OChucNang: View {
                 }
                 .scaleEffect(an && !reduce ? 0.94 : 1)
                 .animation(reduce ? nil : an ? .easeOut(duration: 0.12) : .spring(duration: 0.35, bounce: 0.4), value: an)
-            Text(title).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Palette.ink)
+            Text(title).coChu(12.5, .medium).foregroundStyle(Palette.ink)
                 .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
         }.frame(maxWidth: .infinity, alignment: .top).contentShape(.rect)
             .accessibilityElement(children: .ignore).accessibilityLabel(title)
@@ -262,15 +263,16 @@ struct TheBoPhan: View {
     var money = true
     var bao = false
     @AppStorage("thp_hide_money") private var hide = false
-    private var down: Bool { delta.map { $0.hasPrefix("-") || $0.hasPrefix("−") } ?? false }
+    private var down: Bool { delta.map { chieuChenh($0) < 0 } ?? false }
+    private var phang: Bool { delta.map { chieuChenh($0) == 0 } ?? true }
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.muted).lineLimit(1)
-            Text(money && hide ? "•••••" : value).font(.system(size: 25, weight: .bold, design: .rounded)).monospacedDigit()
+            Text(title).coChu(14, .medium).foregroundStyle(Palette.muted).lineLimit(1)
+            Text(money && hide ? "•••••" : value).coChu(25, .bold, design: .rounded).monospacedDigit()
                 .foregroundStyle(bao ? Palette.baoA : Palette.ink).lineLimit(1).minimumScaleFactor(0.6)
             if let delta, !(money && hide) {
-                Text(delta).font(.system(size: 13.5, weight: .bold)).monospacedDigit()
-                    .foregroundStyle((deltaGood ?? !down) ? Palette.accent : Palette.baoA)
+                Text(delta).coChu(13.5, .bold).monospacedDigit()
+                    .foregroundStyle(phang ? Palette.muted : (deltaGood ?? !down) ? Palette.accent : Palette.baoA)
             }
             Spacer(minLength: 0)
         }
@@ -296,22 +298,23 @@ struct DongSo: View {
     var delta: String? = nil
     var deltaGood: Bool? = nil
     var chevron = false
-    private var down: Bool { delta.map { $0.hasPrefix("-") || $0.hasPrefix("−") } ?? false }
+    private var down: Bool { delta.map { chieuChenh($0) < 0 } ?? false }
+    private var phang: Bool { delta.map { chieuChenh($0) == 0 } ?? true }
     var body: some View {
         HStack(spacing: 12) {
             if let icon { OHinh(icon, size: 40, bao: bao) }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.ink).lineLimit(2)
-                if let sub { Text(sub).font(.system(size: 13.5)).foregroundStyle(Palette.muted).lineLimit(2) }
+                Text(title).coChu(16, .semibold).foregroundStyle(Palette.ink).lineLimit(2)
+                if let sub { Text(sub).coChu(13.5).foregroundStyle(Palette.muted).lineLimit(2) }
             }
             Spacer(minLength: 8)
             if value != nil || delta != nil {
                 VStack(alignment: .trailing, spacing: 2) {
-                    if let value { Text(value).font(.system(size: 16, weight: .semibold)).monospacedDigit().foregroundStyle(Palette.ink) }
-                    if let delta { Text(delta).font(.system(size: 13.5, weight: .semibold)).monospacedDigit().foregroundStyle((deltaGood ?? !down) ? Palette.accent : Palette.baoA) }
+                    if let value { Text(value).coChu(16, .semibold).monospacedDigit().foregroundStyle(Palette.ink) }
+                    if let delta { Text(delta).coChu(13.5, .semibold).monospacedDigit().foregroundStyle(phang ? Palette.muted : (deltaGood ?? !down) ? Palette.accent : Palette.baoA) }
                 }
             }
-            if chevron { Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted).accessibilityHidden(true) }
+            if chevron { Image(systemName: "chevron.right").coChu(13, .semibold).foregroundStyle(Palette.muted).accessibilityHidden(true) }
         }
         .padding(.vertical, 8).frame(minHeight: 56)
         .accessibilityElement(children: .combine)
@@ -326,19 +329,19 @@ struct TenMuc: View {
     var action: (() -> Void)? = nil
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.muted).accessibilityAddTraits(.isHeader)
+            Text(title).coChu(15, .semibold).foregroundStyle(Palette.muted).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             if let trailing {
                 Group {
                     if let route { NavigationLink(value: route) { tLabel(trailing) } }
                     else if let action { Button(action: action) { tLabel(trailing) } }
-                    else { Text(trailing).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.muted) }
+                    else { Text(trailing).coChu(15, .semibold).foregroundStyle(Palette.muted) }
                 }.buttonStyle(.bam)
             }
         }.padding(.horizontal, 4).padding(.top, 6)
     }
     private func tLabel(_ t: String) -> some View {
-        Text(t).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.accent)
+        Text(t).coChu(15, .semibold).foregroundStyle(Palette.accent)
             .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(.rect)
     }
 }

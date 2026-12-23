@@ -192,7 +192,7 @@ struct MTStickyColumnTable<Row: Identifiable, Column: Identifiable, Name: View, 
             .padding(.leading, 10)
             .padding(.trailing, 6)
             .frame(width: scaledNameWidth, height: height, alignment: .leading)
-            .background(index % 2 == 1 ? Palette.mtRowStripe : Color.clear)
+            .background { Rectangle().fill(index % 2 == 1 ? Palette.mtRowStripe : Color.clear) }
             .overlay(alignment: .bottom) {
                 Rectangle().fill(Palette.mtRowDivider).frame(height: 0.8)
             }
@@ -222,7 +222,7 @@ struct MTStickyColumnTable<Row: Identifiable, Column: Identifiable, Name: View, 
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.leading, 10).padding(.trailing, 6)
                         .frame(width: scaledNameWidth, height: height, alignment: .leading)
-                        .background(Palette.mtRowStripe)
+                        .background { Rectangle().fill(Palette.mtRowStripe) }
                 }
             }
             GeometryReader { viewport in
@@ -247,7 +247,7 @@ struct MTStickyColumnTable<Row: Identifiable, Column: Identifiable, Name: View, 
                                             .mtFont(.body).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
                                             .padding(.trailing, isLastCol ? 10 : 6)
                                             .frame(width: colW, height: height, alignment: .trailing)
-                                            .background(rowIdx % 2 == 1 ? Palette.mtRowStripe : Color.clear)
+                                            .background { Rectangle().fill(rowIdx % 2 == 1 ? Palette.mtRowStripe : Color.clear) }
                                             .overlay(alignment: .bottom) {
                                                 Rectangle().fill(Palette.mtRowDivider).frame(height: 0.8)
                                             }
@@ -258,7 +258,7 @@ struct MTStickyColumnTable<Row: Identifiable, Column: Identifiable, Name: View, 
                                             .mtFont(.body).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
                                             .padding(.trailing, isLastCol ? 10 : 6)
                                             .frame(width: colW, height: height, alignment: .trailing)
-                                            .background(Palette.mtRowStripe)
+                                            .background { Rectangle().fill(Palette.mtRowStripe) }
                                             .accessibilityElement(children: .combine).accessibilityHint("Tổng, " + title(column) + (scope.isEmpty ? "" : ", " + scope))
                                     }
                                 }.id(column.id)

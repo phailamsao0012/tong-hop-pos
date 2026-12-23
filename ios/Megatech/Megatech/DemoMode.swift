@@ -275,7 +275,7 @@ enum DemoMode {
     private struct StaffSpec {
         let id: String
         let code: String
-        let name: String // "NV901 - Lê Thị Thảo"
+        let name: String // "NV901 - NV Mẫu 1"
         let dept: String // "Sale" | "CSKH" | "MKT" | "Vận đơn"
         let teamKey: String // "sale" | "cskh" | "mkt" | "vandon"
         let hrTeamId: String
@@ -422,7 +422,7 @@ enum DemoMode {
 
     private static let staffCatalog: [StaffSpec] = [
         // 4 Sale (Tổng mục tiêu: 60 tr, 40 đơn; team-sale-1 = 33 tr, team-sale-2 = 27 tr)
-        StaffSpec(id: "emp-1", code: "NV901", name: "NV901 - Lê Thị Thảo", dept: "Sale", teamKey: "sale", hrTeamId: "team-sale-1", hrTeamName: "Sale Nông Nghiệp 1", targetRevenue: 18_000_000, targetOrders: 12, adCostMonth: 0, joined: "2025-04-10", tenureMonths: 20, posIds: ["sieu-vo-gao", "mgt-apex", "megaroot"]),
+        StaffSpec(id: "emp-1", code: "NV901", name: "NV901 - NV Mẫu 1", dept: "Sale", teamKey: "sale", hrTeamId: "team-sale-1", hrTeamName: "Sale Nông Nghiệp 1", targetRevenue: 18_000_000, targetOrders: 12, adCostMonth: 0, joined: "2025-04-10", tenureMonths: 20, posIds: ["sieu-vo-gao", "mgt-apex", "megaroot"]),
         StaffSpec(id: "emp-2", code: "NV902", name: "NV902 - Trần Thu Khánh", dept: "Sale", teamKey: "sale", hrTeamId: "team-sale-1", hrTeamName: "Sale Nông Nghiệp 1", targetRevenue: 15_000_000, targetOrders: 10, adCostMonth: 0, joined: "2025-07-15", tenureMonths: 17, posIds: ["sieu-vo-gao", "bio-nano"]),
         StaffSpec(id: "emp-3", code: "NV903", name: "NV903 - Đỗ Minh Quân", dept: "Sale", teamKey: "sale", hrTeamId: "team-sale-2", hrTeamName: "Sale Thủy Sản 2", targetRevenue: 14_000_000, targetOrders: 9, adCostMonth: 0, joined: "2025-09-01", tenureMonths: 15, posIds: ["thuy-san", "oxytetra"]),
         StaffSpec(id: "emp-4", code: "NV904", name: "NV904 - Phạm Thu Ánh", dept: "Sale", teamKey: "sale", hrTeamId: "team-sale-2", hrTeamName: "Sale Thủy Sản 2", targetRevenue: 13_000_000, targetOrders: 9, adCostMonth: 0, joined: "2026-01-12", tenureMonths: 11, posIds: ["thuy-san", "mgt-apex", "oxytetra"]),
@@ -1010,7 +1010,7 @@ enum DemoMode {
                 return ([
                     "userId": "emp-1",
                     "email": "thao.nv901@megatech.test",
-                    "displayName": "NV901 - Lê Thị Thảo",
+                    "displayName": "NV901 - NV Mẫu 1",
                     "role": "staff",
                     "team": "sale",
                     "title": "Nhân viên Kinh doanh (Sale)",
@@ -1055,8 +1055,8 @@ enum DemoMode {
             let isSaleRole = ProcessInfo.processInfo.environment["MEGATECH_ROLE"] == "sale"
             var profile: [String: Any] = isSaleRole ? [
                 "userId": "emp-1",
-                "immutableName": "NV901 - Lê Thị Thảo",
-                "displayName": "NV901 - Lê Thị Thảo",
+                "immutableName": "NV901 - NV Mẫu 1",
+                "displayName": "NV901 - NV Mẫu 1",
                 "employeeCode": "NV901",
                 "role": "staff",
                 "roleLabel": "Nhân viên",
@@ -2767,7 +2767,7 @@ enum DemoMode {
 
         case "/api/teams":
             let teamSpecs: [(id: String, name: String, office: String, dept: String, mentor: String)] = [
-                ("team-sale-1", "Sale Nông Nghiệp 1", "TP.HCM", "sale", "NV901 - Lê Thị Thảo"),
+                ("team-sale-1", "Sale Nông Nghiệp 1", "TP.HCM", "sale", "NV901 - NV Mẫu 1"),
                 ("team-sale-2", "Sale Thủy Sản 2", "Cần Thơ", "sale", "NV903 - Đỗ Minh Quân"),
                 ("team-cskh-1", "CSKH Chăm Khách Cũ", "TP.HCM", "cskh", "NV905 - Nguyễn Minh Tâm"),
                 ("tm-1", "Team MKT Nông nghiệp 1", "TP.HCM", "mkt", "NV014 - Lê Văn Huy"),
@@ -3481,7 +3481,7 @@ enum DemoMode {
         let holderId = transferredId ?? custAssigned
         let holderStaff = w.staffList.first { $0.id == holderId }
         let holderCode = holderStaff?.code ?? "NV901"
-        let holderName = holderStaff?.name ?? "NV901 - Lê Thị Thảo"
+        let holderName = holderStaff?.name ?? "NV901 - NV Mẫu 1"
 
         let isHolder = (actor.userId == holderId)
         let isHolderOrSuperior = isHolder || actor.isSuperior

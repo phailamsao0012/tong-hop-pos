@@ -11,7 +11,7 @@ extension View {
             ? Palette.mtBrandPrimary.opacity(0.11)
             : (index % 2 == 1 ? Palette.mtRowStripe : Color.clear)
         return self
-            .background(fill)
+            .background { Rectangle().fill(fill) }
             .overlay(alignment: .top) {
                 if showTop || isTotal {
                     Rectangle().fill(Palette.mtRowDivider).frame(height: isTotal ? 1.1 : 0.8)

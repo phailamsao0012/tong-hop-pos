@@ -10,11 +10,15 @@ enum SoKieu { case net, dac, haiMau }
 enum Solar {
     /// Tên đang dùng trong app → (hình Solar, kiểu mặc định). Nguồn: bang-icon.json của plan, thêm vài tên plan chưa có.
     static let map: [String: (String, SoKieu)] = [
+        "eye": ("eye", .net),
+        "eye.fill": ("eye", .dac),
+        "mic": ("microphone_3", .net),
+        "phone.badge.waveform.fill": ("phone_calling", .dac),
         "alarm.fill": ("alarm", .dac),
         "arrow.clockwise": ("restart", .net),
         "arrow.counterclockwise": ("restart", .net),
         "arrow.down": ("arrow_down", .net),
-        "arrow.down.right": ("graph_up", .net),
+        "arrow.down.right": ("arrow_right_down", .net),
         "arrow.left": ("arrow_left", .net),
         "arrow.left.arrow.right": ("round_transfer_horizontal", .net),
         "arrow.left.arrow.right.square": ("round_transfer_horizontal", .net),
@@ -24,7 +28,7 @@ enum Solar {
         "arrow.triangle.2.circlepath.circle.fill": ("refresh_circle", .dac),
         "arrow.triangle.2.circlepath.icloud.fill": ("cloud_upload", .dac),
         "arrow.triangle.swap": ("round_transfer_horizontal", .net),
-        "arrow.up": ("arrow_right_up", .net),
+        "arrow.up": ("arrow_up", .net),
         "arrow.up.arrow.down": ("sort_vertical", .net),
         "arrow.up.right": ("arrow_right_up", .net),
         "arrow.up.right.square": ("square_arrow_right_up", .net),
@@ -105,7 +109,6 @@ enum Solar {
         "exclamationmark.shield.fill": ("shield_cross", .dac),
         "exclamationmark.triangle": ("danger_triangle", .net),
         "exclamationmark.triangle.fill": ("danger_triangle", .dac),
-        "eye.fill": ("eye", .dac),
         "eye.slash": ("eye_closed", .net),
         "face.smiling": ("smile_circle", .net),
         "flame.fill": ("fire", .dac),

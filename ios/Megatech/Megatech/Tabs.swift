@@ -1338,6 +1338,7 @@ struct MoreHome: View {
                 }
 
                 PrivacyRow()
+                GiayPhepRow()
 
                 Text(versionLabel)
                     .mtFont(.caption)
@@ -1362,41 +1363,35 @@ struct MoreHome: View {
         }
     }
 
+    /// Thẻ tài khoản (thẻ xanh duy nhất của màn Khác): chữ trắng, ảnh chữ cái nền trắng 18%, tên một dòng, mã NV và chức vụ ở dòng dưới.
     private func profileHero(_ me: API.Me) -> some View {
-        NavigationLink(value: Route.profile) {
+        let parts = me.displayName.components(separatedBy: " · ")
+        let ten = parts.first ?? me.displayName
+        let ma = parts.count > 1 ? parts.dropFirst().joined(separator: " · ") : nil
+        let chuc = me.title?.isEmpty == false ? me.title! : roleTitle(me.role)
+        return NavigationLink(value: Route.profile) {
             HStack(alignment: .center, spacing: 14) {
-                ProfileAvatarCircle(name: me.displayName, size: 54)
-                VStack(alignment: .leading, spacing: 4) {
+                Text(Fmt.initials(ten).isEmpty ? "?" : Fmt.initials(ten))
+                    .coChu(19, .bold, design: .rounded).foregroundStyle(.white)
+                    .frame(width: 54, height: 54).background(.white.opacity(0.18), in: .circle)
+                VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(me.displayName)
-                            .font(.system(size: 16.5, weight: .bold))
-                            .foregroundStyle(Color.mtTextPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        Text(ten).coChu(18, .bold).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
                         #if DEBUG
-                        if DemoMode.isActive {
-                            MTSignalPill(tier: .elite, text: "Demo", showTierName: false)
-                        }
+                        if DemoMode.isActive { TheXanhTag(text: "Demo") }
                         #endif
                     }
-                    Text(me.title?.isEmpty == false ? me.title! : roleTitle(me.role))
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Color.mtTextSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("Trang cá nhân · hồ sơ công việc & bảo mật")
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle(Palette.accent)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text([ma, chuc].compactMap { $0 }.joined(separator: " · ")).coChu(14).foregroundStyle(.white.opacity(0.86)).lineLimit(2)
+                    Text("Trang cá nhân, hồ sơ công việc, bảo mật").coChu(13, .medium).foregroundStyle(.white.opacity(0.86)).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Palette.muted)
+                Image(systemName: "chevron.right").coChu(15, .semibold).foregroundStyle(.white.opacity(0.86))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .heroSurface()
+            .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
+            .theXanh()
             .contentShape(.rect)
         }
-        .buttonStyle(MTPressStyle())
+        .buttonStyle(.theBam)
         .accessibilityLabel("Mở Trang Cá nhân của \(me.displayName)")
     }
 
@@ -1429,6 +1424,7 @@ struct MoreHome: View {
                     .mtGreenRow(index: idx, showTop: false, showBottom: idx < items.count - 1)
                 }
             }
+            .clipShape(.rect(cornerRadius: MT.rCard, style: .continuous))
             .cardSurface()
         }
     }

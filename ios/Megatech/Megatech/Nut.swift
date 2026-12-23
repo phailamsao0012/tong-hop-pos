@@ -21,14 +21,16 @@ private struct NhanNut: View {
     let title: String
     var icon: String?
     var trangThai: NutTrangThai
+    /// Màu vòng quay và dấu tích: trắng trên nút chính, xanh đậm trên nút phụ.
+    var mau: Color = .white
     var body: some View {
         ZStack {
             HStack(spacing: 8) {
                 if let icon { Ico(icon) }
                 Text(title).lineLimit(1).minimumScaleFactor(0.8)
             }.opacity(trangThai == .yen || trangThai == .loi ? 1 : 0)
-            if trangThai == .dangChay { ProgressView().tint(.white) }
-            if trangThai == .xong { Image(systemName: "checkmark").font(.system(size: 17, weight: .bold)).transition(.scale.combined(with: .opacity)) }
+            if trangThai == .dangChay { ProgressView().tint(mau) }
+            if trangThai == .xong { Image(systemName: "checkmark").coChu(17, .bold).transition(.scale.combined(with: .opacity)) }
         }
         .animation(.easeOut(duration: 0.2), value: trangThai)
     }
@@ -41,7 +43,7 @@ struct NutChinhStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
+            .coChu(16, .bold).foregroundStyle(.white)
             .padding(.horizontal, 20)
             .frame(maxWidth: full ? .infinity : nil, minHeight: cao)
             .background(configuration.isPressed ? Palette.chinhAn : Palette.mtBrandPrimary, in: .capsule)
@@ -76,7 +78,7 @@ struct NutXoaStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.baoA)
+            .coChu(16, .semibold).foregroundStyle(Palette.baoA)
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(configuration.isPressed ? Palette.oBao : Palette.mtSurfaceCard, in: .capsule)
@@ -93,7 +95,7 @@ struct NutTronStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 18, weight: .medium)).foregroundStyle(Palette.ink)
+            .coChu(18, .medium).foregroundStyle(Palette.ink)
             .frame(width: co, height: co)
             .background(configuration.isPressed ? Palette.dongAn : Palette.mtSurfaceCard, in: .circle)
             .modifier(BongNhe())
@@ -118,7 +120,7 @@ struct CumNutTron<Content: View>: View {
 struct NutTronTrong: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 18, weight: .medium)).foregroundStyle(Palette.ink)
+            .coChu(18, .medium).foregroundStyle(Palette.ink)
             .frame(width: 44, height: 44)
             .background(configuration.isPressed ? Palette.dongAn : .clear, in: .circle)
             .contentShape(.circle)
@@ -154,12 +156,12 @@ struct NutNhanhNhan: View {
                 if chinh { Ico(icon, kieu: .dac).foregroundStyle(.white) }
                 else { Ico(icon, kieu: .haiMau).soMau(bao ? Palette.baoA : Palette.hinhA, bao ? Palette.baoB : Palette.hinhB) }
             }
-            .font(.system(size: 22))
+            .coChu(22)
             .frame(width: 52, height: 52)
-            .background(chinh ? Palette.mtBrandPrimary : bao ? Palette.oBao : (an ? Palette.phuAn : Palette.oHinh), in: .rect(cornerRadius: 18, style: .continuous))
+            .background(chinh ? (an ? Palette.chinhAn : Palette.mtBrandPrimary) : bao ? Palette.oBao : (an ? Palette.phuAn : Palette.oHinh), in: .rect(cornerRadius: 18, style: .continuous))
             .scaleEffect(an && !reduce ? 0.94 : 1)
             .animation(reduce ? nil : an ? .easeOut(duration: 0.12) : .spring(duration: 0.35, bounce: 0.4), value: an)
-            Text(title).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Palette.ink)
+            Text(title).coChu(12.5, .medium).foregroundStyle(Palette.ink)
                 .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.85)
         }.frame(maxWidth: .infinity).contentShape(.rect)
     }
@@ -197,7 +199,7 @@ struct Vien: View {
 struct PhimHoiStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Palette.chuPhu)
+            .coChu(14.5, .semibold).foregroundStyle(Palette.chuPhu)
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(configuration.isPressed ? Palette.phuAn : Palette.phimHoi, in: .rect(cornerRadius: 18, style: .continuous))
@@ -209,7 +211,7 @@ struct PhimHoiStyle: ButtonStyle {
 struct PhimSoStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 27, weight: .regular, design: .rounded)).foregroundStyle(Palette.ink)
+            .coChu(27, .regular, design: .rounded).foregroundStyle(Palette.ink)
             .frame(maxWidth: .infinity, minHeight: 62)
             .background(configuration.isPressed ? Palette.phuAn : Palette.vien, in: .capsule)
             .contentShape(.capsule)
@@ -271,7 +273,7 @@ struct NutChay: View {
                     tt = ok ? .xong : .loi
                     if ok { try? await Task.sleep(for: .milliseconds(900)); tt = .yen }
                 }
-            } label: { NhanNut(title: title, icon: icon, trangThai: tt) }
+            } label: { NhanNut(title: title, icon: icon, trangThai: tt, mau: kieu == .chinh ? .white : Palette.chuPhu) }
             .modifier(KieuNutChay(kieu: kieu))
             .disabled(lyDoTat != nil)
             .sensoryFeedback(trigger: tt) { _, moi in moi == .xong ? .success : moi == .loi ? .error : nil }
@@ -294,7 +296,7 @@ private struct KieuNutChay: ViewModifier {
 struct BongNhe: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.shadow(color: scheme == .dark ? .clear : Color(red: 0x0C / 255, green: 0x32 / 255, blue: 0x1C / 255).opacity(0.10), radius: 8, y: 4)
+        content.compositingGroup().shadow(color: scheme == .dark ? .clear : Color(red: 0x0C / 255, green: 0x32 / 255, blue: 0x1C / 255).opacity(0.10), radius: 8, y: 4)
     }
 }
 
@@ -303,7 +305,7 @@ struct ONhap: ViewModifier {
     var dangGo: Bool
     func body(content: Content) -> some View {
         content
-            .font(.system(size: 16))
+            .coChu(16)
             .padding(.horizontal, 16).frame(minHeight: 52)
             .background(Palette.mtSurfaceCard, in: .rect(cornerRadius: 18, style: .continuous))
             .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(dangGo ? Palette.mtBrandPrimary : Palette.mtRowDivider, lineWidth: dangGo ? 2 : 1) }
@@ -321,5 +323,49 @@ extension View {
                     .fontWeight(.semibold)
             }
         }
+    }
+}
+
+
+/// Chênh lệch đọc từ chữ ("+18 tr", "−3 tr", "0"): 1 tăng, -1 giảm, 0 không đổi (không vẽ mũi tên, không đọc "tăng").
+func chieuChenh(_ text: String) -> Int {
+    let t = text.trimmingCharacters(in: .whitespaces)
+    let digits = t.filter(\.isNumber)
+    if digits.isEmpty || digits.allSatisfy({ $0 == "0" }) { return 0 }
+    return t.hasPrefix("-") || t.hasPrefix("−") ? -1 : 1
+}
+
+/// Cỡ chữ cứng của bản 23 nhưng vẫn lớn theo cỡ chữ của máy (chặn trên 1,3 lần).
+struct CoChu: ViewModifier {
+    let size: CGFloat
+    var weight: Font.Weight = .regular
+    var design: Font.Design = .default
+    @ScaledMetric(relativeTo: .body) private var k: CGFloat = 1
+    func body(content: Content) -> some View { content.font(.system(size: size * min(k, 1.3), weight: weight, design: design)) }
+}
+extension View {
+    func coChu(_ size: CGFloat, _ weight: Font.Weight = .regular, design: Font.Design = .default) -> some View {
+        modifier(CoChu(size: size, weight: weight, design: design))
+    }
+}
+
+/// Dòng "Giấy phép" cuối màn Khác (bộ icon Solar, CC BY 4.0).
+struct GiayPhepRow: View {
+    var body: some View {
+        NavigationLink { GiayPhepView() } label: {
+            DongSo(icon: "doc.text.fill", title: "Giấy phép", sub: "Nguồn bộ icon và thành phần bên thứ ba", chevron: true).padding(.horizontal, 14)
+        }.buttonStyle(.dongBam).cardSurface()
+    }
+}
+struct GiayPhepView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Bộ icon").coChu(17, .bold)
+                Text("Solar Icon Set của 480 Design, giấy phép CC BY 4.0, https://creativecommons.org/licenses/by/4.0/").coChu(15)
+                Text("App dùng nguyên nét vẽ, chỉ đổi màu theo giao diện và tách kiểu hai màu thành hai lớp.").coChu(14).foregroundStyle(Palette.muted)
+            }.foregroundStyle(Palette.ink).padding(18).frame(maxWidth: .infinity, alignment: .leading).cardSurface().padding(16)
+        }
+        .navigationTitle("Giấy phép").brandNav()
     }
 }

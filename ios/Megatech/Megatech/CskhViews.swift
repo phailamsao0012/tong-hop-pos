@@ -1702,7 +1702,7 @@ struct CompareView: View {
                 .mtGreenRow(index: idx, showTop: idx == 0, showBottom: true)
             }
             compactRow("Tổng (\(list.count) người)", assigned: assigned, closed: closed, rate: den > 0 ? closed / den * 100 : nil, total: true)
-                .background(Palette.mtRowStripe)
+                .background { Rectangle().fill(Palette.mtRowStripe) }
         }
         .clipShape(.rect(cornerRadius: MT.rCell))
         .background(Palette.card, in: .rect(cornerRadius: MT.rCell))
