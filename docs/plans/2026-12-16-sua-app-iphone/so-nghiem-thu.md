@@ -167,7 +167,7 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 - Đầu não đọc hết phần mã thay đổi và xem ảnh nộp (iPhone Air, SE, 17 Pro Max, nền sáng, nền tối, 5 loại tài khoản). Chưa bấm thử trên máy ảo và iPhone thật.
 - T1–T11: Đạt theo mã và ảnh. S1–S3: Đạt theo mã (hai ô Sale, CSKH riêng, không cộng; so hôm qua chỉ khi máy chủ báo cắt cùng giờ; chủ hệ thống nhận theo quyền).
 - V2 ảnh dài và K2, K3: **Chưa đạt** (sửa lại 22h20; lúc đầu ghi Đạt vì chỉ đọc mã). Phim 22h02 cho thấy mở ảnh lần đầu bị to gấp 2,45 lần và không thu nhỏ được; đoạn mã gây lỗi vẫn còn trong 372420c5. Khung ảnh phải theo Zalo, chữ HD về lại góc trên trái. Việc mới: K1–K5.
-- V1 màn vào: chờ anh Vũ chọn A hay B.
+- V1 màn vào: anh Vũ chọn **kiểu B** (logo sống) 8h22 ngày 23/12, vào bản 22. Web đăng nhập làm theo cùng kiểu.
 - Còn lại: E (C1–C11), K1–K5.
 
 ### Lần kiểm 9, phần 2 (23/12/2026, app `codex/ios-app-lan-9` 9cfbdefc, Build 21 phần ảnh)
