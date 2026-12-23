@@ -24,3 +24,8 @@ Anh Vũ chọn "Sửa cả 7" ngày 22/12/2026. File này là phần máy chủ;
 
 ## Quay lại
 Quay về bản web trước. Đơn đã chuyển sang mã 7 đặt lại theo sổ hoàn tác.
+
+## Bổ sung 23/12: màn Vận đơn app, lần mở đầu
+- Đo sáng 23/12: lần mở đầu sau khi web khởi động quá 45 giây (bị ngắt), các lần sau 1–4 giây. Sổ nhớ tên hãng nằm trong bộ nhớ nên mất khi khởi động lại.
+- Sửa: cron mỗi phút đọc sẵn tối đa 1.000 đơn từ đầu tháng, đủ rồi nghỉ 10 phút (`warmSentPartners`). Chỉ đọc, không ghi database.
+- Xong khi: vài chục phút sau khi khởi động lại, lần mở đầu dưới 5 giây. Quay lại: bỏ dòng gọi trong `worker.ts`.

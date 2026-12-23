@@ -5,7 +5,7 @@ import { demoWorld } from './support/d1-sqlite';
 import { loadCarrierDetailS3b as oldDetail, loadRawOtherPartners, loadVanDonDailyMatrix } from './support/van-don-s3-cu';
 import { buildVanDonS3Bundle, loadCarrierDetailS3b } from '../lib/reports/app-s2-s3';
 import { vanDonCarriers, type CarrierKey } from '../lib/reports/van-don-carriers';
-import { clearSentPartnerCache, sentGroups } from '../lib/reports/van-don-sent';
+import { clearSentPartnerCache, resetSentPartnerWarm, sentGroups, warmSentPartners } from '../lib/reports/van-don-sent';
 import { POS } from '../lib/shared/report-model';
 import { addDays } from '../lib/shared/report-time';
 
@@ -70,4 +70,16 @@ void test('Vận đơn app: số bằng cách cũ, đơn chung chỉ mở JSON m
   const before = jsonIds.reduce((a, n) => a + n, 0);
   await check(monthStart, today);
   assert.equal(jsonIds.reduce((a, n) => a + n, 0) - before, 1);
+
+  // Web vừa khởi động lại: cron đọc sẵn, người mở màn sau đó không phải mở JSON lần nữa; đủ rồi thì nghỉ 10 phút.
+  clearSentPartnerCache(); resetSentPartnerWarm();
+  const now = Date.parse('2026-10-12T09:40:00Z');
+  assert.ok(await warmSentPartners(spy, posIds, now) > 0);
+  while (await warmSentPartners(spy, posIds, now)) { /* đọc nốt */ }
+  const warmed = jsonIds.reduce((x, n) => x + n, 0);
+  await check(monthStart, today);
+  assert.equal(jsonIds.reduce((x, n) => x + n, 0), warmed, 'đã đọc sẵn đủ cả tháng');
+  raw.prepare("UPDATE raw_pos_orders SET fetched_at='2026-10-12T09:41:00.000Z' WHERE id=?").run(one);
+  assert.equal(await warmSentPartners(spy, posIds, now + 60_000), 0, 'đang nghỉ');
+  assert.equal(await warmSentPartners(spy, posIds, now + 11 * 60_000), 1);
 });
