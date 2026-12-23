@@ -168,4 +168,13 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 - T1–T11: Đạt theo mã và ảnh. S1–S3: Đạt theo mã (hai ô Sale, CSKH riêng, không cộng; so hôm qua chỉ khi máy chủ báo cắt cùng giờ; chủ hệ thống nhận theo quyền).
 - V2 ảnh dài và K2, K3: **Chưa đạt** (sửa lại 22h20; lúc đầu ghi Đạt vì chỉ đọc mã). Phim 22h02 cho thấy mở ảnh lần đầu bị to gấp 2,45 lần và không thu nhỏ được; đoạn mã gây lỗi vẫn còn trong 372420c5. Khung ảnh phải theo Zalo, chữ HD về lại góc trên trái. Việc mới: K1–K5.
 - V1 màn vào: chờ anh Vũ chọn A hay B.
-- Còn lại: E (C1–C11), K1–K5, rồi mới tải lên TestFlight nội bộ.
+- Còn lại: E (C1–C11), K1–K5.
+
+### Lần kiểm 9, phần 2 (23/12/2026, app `codex/ios-app-lan-9` 9cfbdefc, Build 21 phần ảnh)
+
+- Đầu não đọc hết mã thay đổi, xem 4 ảnh chụp và từng khung của phim 32 giây (ảnh mở lần đầu, số ảo, máy ảo iPhone Air). Chưa thử trên iPhone thật.
+- K1 cỡ ảnh, K2 khung ảnh kèm chữ, K3 nút quanh ảnh, K5 nút không che đầu ảnh: **Đạt** theo mã và ảnh.
+- K4 phóng to thu nhỏ: **Đạt** theo phim (mở lần đầu, phóng to, chụm lại thì ảnh về đúng vừa bề ngang) và 3 kiểm thử tự động đổi ảnh khi đang phóng to. V2 ảnh dài: **Đạt**.
+- Chưa thử tay: chạm đúp, và phóng to trước khi ảnh đủ về. Hai việc này thử trên iPhone thật.
+- Hai chỗ nhỏ làm cùng phần E: nhiều ảnh liền nhau của một người chỉ hiện ảnh đại diện ở ảnh đầu; tin trả lời có kèm ảnh và chữ cũng phải khít khung.
+- Tách bản: 9cfbdefc lên TestFlight nội bộ là Build 21 để anh Vũ dùng được phần sửa zoom ngay; phần E (thẻ báo cáo) sang Build 22.
