@@ -4,5 +4,5 @@ Xoá nhánh này sau khi bản lên xong.
 
 dist-chat-a133630f.tgz: chỉ dist/chat, thay cho dist/chat của gói trên (thêm file cờ tự tắt C:\thp\chat\dung.co).
 
-dist-9c61fbb4.tgz (23/12): nhánh claude/don-chua-ro-2312 = 06090b17 + a133630f + ghi mã đơn Pancake trả lời chưa rõ + thẻ báo cáo team và báo cáo tự chọn.
+dist-7be01b6b.tgz (23/12): nhánh claude/don-chua-ro-2312 = 06090b17 + a133630f + ghi mã đơn Pancake trả lời chưa rõ + thẻ báo cáo team và báo cáo tự chọn.
 Chỉ đổi web. Máy chủ chat giữ dist-chat-a133630f (dist/chat trong gói này cùng cách chạy, chưa cần đổi).
