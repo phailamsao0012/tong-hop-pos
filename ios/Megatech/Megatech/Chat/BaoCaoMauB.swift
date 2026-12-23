@@ -4659,11 +4659,11 @@ enum BaoCaoDemo {
     "ghiChu": "Khác gồm 12 đơn: Kho 12",
     "cot": [
      "Dự án",
-     "Đơn đi",
+     "Chuyển đi",
      "Sale",
      "CSKH",
      "Khác",
-     "Doanh số đi"
+     "DS chuyển đi"
     ],
     "tab": "Dự án"
    },
@@ -4726,9 +4726,9 @@ enum BaoCaoDemo {
     ],
     "cot": [
      "Hãng",
-     "Đơn đi",
+     "Chuyển đi",
      "Tỉ trọng",
-     "Doanh số đi"
+     "DS chuyển đi"
     ],
     "tab": "Hãng"
    },
@@ -4800,7 +4800,7 @@ enum BaoCaoDemo {
     ],
     "cot": [
      "Hãng",
-     "Đơn đi",
+     "Chuyển đi",
      "Đã nhận",
      "Hoàn",
      "Hủy"
