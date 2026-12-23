@@ -807,7 +807,7 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
         writes += await saveCskhWatch(db, watch);
       }
     }
-    // 2b'') Ghi chú hôm nay / hôm qua theo từng nhân viên CSKH (17/12/2026): 7h30–18h00, mỗi người 30 phút một lần, hỏi Pancake theo assigned_user_id.
+    // 2b'') Ghi chú hôm nay / hôm qua theo từng nhân viên CSKH (17/12/2026): 7h30–18h00, mỗi người 30 phút một lần, rồi vòng chốt ngày 18h00–21h30 mỗi người một lần, hỏi Pancake theo assigned_user_id.
     // Bắt ghi chú không làm đổi updated_at của khách (ban ngày web thiếu ~2/3 số "1 ngày"). Các POS song song; bước này có giờ riêng
     // (NOTES_BY_STAFF_STEP_MS), không ăn vào quỹ của bước khác. Trần riêng 100 lượt/giờ/POS, rải đều trong giờ.
     if (notesByStaffOpen(now) && !writeLimitHit && used() < budget.backfillCap) {
