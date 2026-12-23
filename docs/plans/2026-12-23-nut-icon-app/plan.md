@@ -387,6 +387,8 @@ Dữ liệu mẫu: `mau-the-b.json`. `sale` và `tong` là khuôn mới, `cu` l�
 |---|---|---|
 | ![Bảng sản phẩm hai hàng](mau/the-b-that-mkt-san-pham.webp) | ![Bảng CSKH hai hàng](mau/the-b-that-cskh-nguoi.webp) | ![Bảng dự án một hàng](mau/the-b-that-vandon-du-an.webp) |
 
+**Sửa 15h30 23/12, chỉ đổi chữ trong dữ liệu.** Ba bảng của thẻ Vận đơn đổi tên cột: "Đơn đi" thành "Chuyển đi", "Doanh số đi" thành "DS chuyển đi". Lý do: luật gọi tên số của Vận đơn là "Đơn chuyển đi", "Doanh số chuyển đi"; "Đơn đi" là một số khác của Sale. Tên cột do web gửi (`cot`), app không ghi cứng, nên app không phải sửa mã: chỉ lấy lại `mau-the-b.json` (thẻ `thatVandon`) và ảnh `mau/the-b-that-vandon-du-an.webp`. Bảy thẻ còn lại không đổi một byte nào.
+
 ### G0. Dữ liệu thêm từ web
 
 Bản web kế tiếp thêm các trường dưới đây vào `baoCao`. Vẫn `v: 1`, trường nào cũng tuỳ chọn, trường cũ giữ nguyên. App **không tự tính** mức, Kịp hay Chậm, thứ hạng: chỉ vẽ theo dữ liệu và theo thứ tự máy chủ gửi. Giá trị lạ thì coi như không có.
