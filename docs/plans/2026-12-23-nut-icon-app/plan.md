@@ -198,6 +198,22 @@ Thêm 4 chỗ thấy trên ảnh A (sửa luôn khi làm D):
 
 Lưu ý cho mục D: chữ đỏ, xanh lá nằm trên thẻ xanh không đủ tương phản. Trên thẻ xanh mọi chữ là trắng; tốt hay xấu thể hiện bằng mũi tên và chữ. Cần tô đỏ (dưới ngưỡng) thì đặt trong viên nền `oBao` chữ `baoA`.
 
+## Kiểm mục D1 (a81e1e6e, 5c7ad70e)
+
+11 chỗ của mục A đã sửa đủ. Tổng quan đúng mẫu. Số lấy đúng nguồn. Sửa 9 chỗ, ba chỗ đầu là sai số trên màn:
+
+1. **Đổi kỳ thì số cũ vẫn đứng dưới tên kỳ mới.** `TheDoanhThuCongTy.ref` không gắn với `key`: bấm "Tháng" thì số Hôm nay còn nằm đó tới khi tải xong, và nằm luôn nếu tải lỗi. Lưu kèm khoá; khoá khác thì hiện khung xương. Tải lỗi mà cùng khoá thì giữ số cũ, khác khoá thì hiện "—" và bấm để thử lại.
+2. **Kéo xuống để tải lại không tải lại thẻ xanh** (`.refreshable` chỉ gọi `load` của màn). Dòng "Cập nhật" lại nói kéo xuống để tải lại. Cho thẻ và đường nhỏ cùng tải theo lượt kéo. Mở lại tab mà số chưa quá 60 giây thì không tải, như `Freshness` của màn.
+3. **Mất số đơn chốt của Sale và CSKH.** Bản 22 có "8 đơn chốt hôm nay" ở hai ô đầu. Thêm dòng dưới số lớn của `TheBoPhan`: Sale, CSKH "8 đơn chốt"; MKT "12 số new"; Vận đơn "26 tr chuyển đi" (doanh số chuyển đi). Không có số thì bỏ dòng, không ghi 0.
+4. Đường nhỏ: chấm cuối bị cắt nửa ở mép trên (`TheXanhDuong` chừa 2 pt mà chấm bán kính 5). Chừa 7 pt mọi phía.
+5. Giờ hiện tại để cắt đường hôm nay đang lấy theo múi giờ của máy. Dùng giờ Việt Nam như chỗ khác.
+6. Đường hôm qua chỉ cần tải một lần mỗi ngày cho mỗi POS: giữ trong bộ nhớ, không gọi lại mỗi lần mở tab.
+7. Bỏ dòng "Chạm vào bộ phận để xem chi tiết, số Pancake đồng bộ…" dưới "4 bộ phận" vì giờ đồng bộ đã có ở dòng "Cập nhật". Nút "i" giữ. Viên lọc bỏ chữ "Hôm nay" ở đầu vì thanh kỳ nằm ngay trên.
+8. Dữ liệu ảo cần có `prevCutoff` và số hôm qua để chụp được viên "+24 tr, so cùng giờ hôm qua". Cho Doanh thu công ty của số ảo khác tổng Sale cộng CSKH, để ảnh không gây hiểu nhầm là cộng hai bộ phận.
+9. Bỏ `sensoryFeedback` trả `false` trong `TatCaChucNang` (không làm gì).
+
+Đầu màn trang con đang có hai kiểu: 9 màn dùng `ChildHeader` (tên lệch trái), 33 màn dùng thanh của máy (tên ở giữa). Màn nào có trong `mau/` hoặc có thẻ xanh thì dùng `ChildHeader`. Màn cài đặt nhỏ giữ thanh của máy.
+
 ## Tiêu chí xong
 
 - `grep -rn 'Image(systemName:' ios` chỉ còn các ký hiệu trong danh sách giữ ở A2. `grep -rn 'buttonStyle(.plain)'` còn 0, trừ chỗ có ghi chú lý do. `Color(hex:` ngoài `Palette.swift` chỉ còn màu POS, hãng vận chuyển, biểu đồ.
