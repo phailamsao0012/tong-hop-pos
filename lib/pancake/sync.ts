@@ -4,7 +4,7 @@ import { observeD1 } from '@/lib/ops/d1-usage';
 import { marketerStatements } from '@/lib/teams/marketer-ids';
 import { markDataChanged, trackDataWrites } from '@/lib/ops/data-version';
 import { normalizePhone } from '@/lib/reports/customer-stats';
-import { drainPendingNotes, loadCskhWatch, loadNotesByStaff, noteStatements, NOTES_BY_STAFF_STEP_MS, NOTES_BY_STAFF_CALLS_PER_RUN, notesByStaffOpen, notesDayCloseOff, notesDayClosing, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff, warnNotesNotClosed } from '@/lib/pancake/customers-sync';
+import { drainPendingNotes, loadCskhWatch, loadNotesByStaff, noteStatements, NOTES_BY_STAFF_STEP_MS, NOTES_BY_STAFF_CALLS_PER_RUN, notesByStaffOpen, notesAfterClose, notesDayCloseOff, notesDayClosing, notesUnclosed, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff, warnNotesNotClosed, warnNotesUnclosed } from '@/lib/pancake/customers-sync';
 import { teamSubquery } from '@/lib/teams/team';
 import { doiChieuDon, loadDoiChieu, saveDoiChieu } from '@/lib/pancake/doi-chieu-don';
 import { enqueueNotesGaps, loadNotesPending, saveNotesPending } from '@/lib/pancake/notes-pending';
@@ -811,22 +811,25 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
     // 2b'') Ghi chú hôm nay / hôm qua theo từng nhân viên CSKH (17/12/2026): 7h30–18h00, mỗi người 30 phút một lần, rồi vòng chốt ngày 18h00–21h30 mỗi người một lần, hỏi Pancake theo assigned_user_id.
     // Bắt ghi chú không làm đổi updated_at của khách (ban ngày web thiếu ~2/3 số "1 ngày"). Các POS song song; bước này có giờ riêng
     // (NOTES_BY_STAFF_STEP_MS), không ăn vào quỹ của bước khác. Trần riêng 100 lượt HTTP/POS trong 60 phút bất kỳ.
-    // Giờ thật lúc tới bước này (các bước trước có thể đã chạy gần một phút), để không gọi sau giờ đóng.
-    const stepNow = new Date(now.getTime() + Date.now() - begun);
-    if (notesByStaffOpen(stepNow) && !(notesDayClosing(stepNow) && await notesDayCloseOff(db))) {
+    // Giờ thật (các bước trước có thể đã chạy gần một phút). Mỗi POS lấy lại giờ ngay lúc gọi, sau mọi lần đọc bảng, để không gọi sau giờ đóng.
+    const realNow = () => new Date(now.getTime() + Date.now() - begun);
+    const notesStaff = async () => {
       const cskhSub = teamSubquery('cskh', false);
-      const staffRows = cskhSub ? (await db.prepare(`SELECT DISTINCT pos_id, user_id FROM pos_users WHERE user_id IN ${cskhSub} AND COALESCE(is_active,1)=1 ORDER BY pos_id, user_id`).all<{ pos_id: string; user_id: string }>()).results : [];
-      if (staffRows.length) {
+      const rows = cskhSub ? (await db.prepare(`SELECT DISTINCT pos_id, user_id FROM pos_users WHERE user_id IN ${cskhSub} AND COALESCE(is_active,1)=1 ORDER BY pos_id, user_id`).all<{ pos_id: string; user_id: string }>()).results : [];
+      return (posId: string) => rows.filter((r) => r.pos_id === posId).map((r) => r.user_id);
+    };
+    const closeOff = notesByStaffOpen(realNow()) || notesAfterClose(realNow()) ? await notesDayCloseOff(db) : false;
+    if (notesByStaffOpen(realNow()) && !(closeOff && notesDayClosing(realNow()))) {
+      const staffOf = await notesStaff();
+      if (shops.some((shop) => staffOf(shop.id).length)) {
         const byStaff = await loadNotesByStaff(db);
-        const staffOf = (posId: string) => staffRows.filter((r) => r.pos_id === posId).map((r) => r.user_id);
-        const warn = () => { for (const shop of shops) warnNotesNotClosed(shop.id, staffOf(shop.id), byStaff, stepNow); };
+        const warn = () => { if (!closeOff) for (const shop of shops) warnNotesNotClosed(shop.id, staffOf(shop.id), byStaff, realNow()); };
         if (!writeLimitHit && used() < budget.backfillCap) {
           const t0 = Date.now(), staffDeadline = t0 + NOTES_BY_STAFF_STEP_MS;
           await Promise.all(shops.map(async (shop) => {
-            // Giờ thật ngay lúc gọi: đọc bảng ở trên có lúc phải chờ vài giây, dùng stepNow thì mọi mốc lượt gọi và mốc nghỉ 429 bị ghi sớm
-            // đúng bằng thời gian chờ. Vừa sang 18h00 trong lúc chờ thì để lượt sau, vì công tắc vòng chốt mới xét theo stepNow.
-            const staff = staffOf(shop.id), at = new Date(now.getTime() + Date.now() - begun);
-            if (!staff.length || notesDayClosing(at) !== notesDayClosing(stepNow)) return;
+            const staff = staffOf(shop.id), at = realNow();
+            // Công tắc xét trên đúng mốc giờ truyền vào: sang 18h00 khi công tắc tắt thì không gọi.
+            if (!staff.length || (closeOff && notesDayClosing(at))) return;
             const r = await guard(shop, 'cron_notes_by_staff', () => syncNotesByStaff(db, shop, apiKey, staff, byStaff, at, staffDeadline, undefined, NOTES_BY_STAFF_CALLS_PER_RUN));
             if (r?.due) console.log(`notes by staff ${shop.id}: quét xong ${r.staff}/${r.due} người tới hạn, còn ${r.left} người, CSKH trễ nhất ${r.oldestMin} phút, người giữ khách trễ nhất ${r.holderOldestMin} phút${r.holderPages ? ` (đang dở ${r.holderPages} trang)` : ''}, ${r.calls} lượt gọi (60 phút qua ${r.hourCalls}), ${r.newNotes} ghi chú mới${r.errors ? `, ${r.errors} lỗi` : ''}${r.capped ? ' · chạm trần lượt gọi' : ''}${r.throttled ? ' · Pancake trả 429, đang nghỉ' : ''}, ${Date.now() - t0}ms`);
           }));
@@ -834,6 +837,13 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
           writes += await saveNotesByStaff(db, byStaff);
           started += Date.now() - t0; // trả lại quỹ cho các bước sau
         } else warn();
+      }
+    } else if (notesAfterClose(realNow()) && !closeOff) {
+      const byStaff = await loadNotesByStaff(db), at = realNow(), left = notesUnclosed(shops.map((shop) => shop.id), byStaff, at);
+      if (left.length) {
+        const staffOf = await notesStaff();
+        for (const posId of left) warnNotesUnclosed(posId, staffOf(posId), byStaff, at);
+        if (!writeLimitHit) writes += await saveNotesByStaff(db, byStaff);
       }
     }
     // 2c) Lấp thiếu mỗi ngày, rút tối đa 40 khách/POS trong 25% thời gian còn lại;
