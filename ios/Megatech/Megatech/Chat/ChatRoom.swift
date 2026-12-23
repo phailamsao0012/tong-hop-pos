@@ -963,6 +963,13 @@ struct ChatRoomView: View {
         return a.kind == .image
     }
 
+    /// K2 (Build 21): ảnh kèm chữ (không trả lời, không thẻ) vẽ như Zalo: khung rộng bằng ảnh, có nút Chuyển tiếp và tim.
+    static func isPhotoWithText(_ m: ChatMessage) -> Bool {
+        guard !m.recalled, m.replyTo == nil, m.card == nil, let a = m.attachment, a.kind == .image else { return false }
+        if case .some = ChatRichCard.parse(m.text) { return false }
+        return !m.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     static func sameGroup(_ a: ChatMessage?, _ b: ChatMessage?) -> Bool {
         guard let a, let b else { return false }
         if a.card != nil || b.card != nil { return false }
@@ -1003,7 +1010,7 @@ struct ChatRoomView: View {
                 if case .sticker = ChatRichCard.parse(m.text), !m.recalled { return true }
                 return false
             }()
-            let isFramelessPhoto = Self.isPurePhoto(m)
+            let isFramelessPhoto = Self.isPurePhoto(m) || Self.isPhotoWithText(m)
 
             // Avatar người gửi trong Group đặt ở ĐẦU cụm tin nhắn giống hệt Zalo iOS
             HStack(alignment: .top, spacing: 8) {
@@ -1015,6 +1022,15 @@ struct ChatRoomView: View {
                         ChatAvatar(text: initials, seed: m.senderId, size: 32)
                     } else {
                         Color.clear.frame(width: 32, height: 1)
+                    }
+                }
+                if !mine && room.kind != .group && isFramelessPhoto {
+                    // K3 (Build 21): ảnh của người gửi 24 điểm bên trái, ở đầu cụm tin (phòng hai người và phòng bot).
+                    if first {
+                        let name = room.kind == .bot ? room.name : store.name(in: room, m.senderId)
+                        ChatAvatar(text: String(name.replacingOccurrences(of: "Bot ", with: "").prefix(1)).uppercased(), seed: m.senderId, bot: room.kind == .bot, size: 24)
+                    } else {
+                        Color.clear.frame(width: 24, height: 1)
                     }
                 }
 
@@ -1102,35 +1118,26 @@ struct ChatRoomView: View {
         }
     }
 
-    /// Ảnh gửi riêng (không kèm chữ): không bọc khung bong bóng xanh/trắng, bo góc 12pt trực tiếp, có 2 nút tròn nổi (Chuyển tiếp + Thêm) bên cạnh và tim tròn góc dưới phải giống hệt Zalo iOS.
+    /// K1–K3 (Build 21): ảnh như Zalo. Không khung trắng (ảnh riêng) hoặc khung rộng đúng bằng ảnh (ảnh kèm chữ).
+    /// Bên cạnh chỉ một nút tròn Chuyển tiếp 31 điểm, cách ảnh 13 điểm, ngang giữa ảnh; tim 22 điểm đè góc dưới phải ảnh.
+    /// Nhấn giữ ảnh vẫn ra bảng chọn.
     @ViewBuilder private func framelessPhotoView(_ m: ChatMessage, attachment a: ChatAttachment, room: ChatRoom, mine: Bool, showName: Bool) -> some View {
-        let actionColumn = VStack(spacing: 10) {
-            Button {
-                forwarding = [m]
-            } label: {
-                Image(systemName: "arrowshape.turn.up.right.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.mtTextPrimary.opacity(0.85))
-                    .frame(width: 30, height: 30)
-                    .background(Color.mtSurfaceCard, in: Circle())
-                    .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Chuyển tiếp ảnh")
-
-            Button {
-                openPressMenu(m)
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Color.mtTextPrimary.opacity(0.85))
-                    .frame(width: 30, height: 30)
-                    .background(Color.mtSurfaceCard, in: Circle())
-                    .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Tuỳ chọn ảnh")
+        let forwardButton = Button {
+            forwarding = [m]
+        } label: {
+            Image(systemName: "arrowshape.turn.up.right.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.mtTextPrimary.opacity(0.85))
+                .frame(width: 31, height: 31)
+                .background(Color.mtSurfaceCard, in: Circle())
+                .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Chuyển tiếp ảnh")
+        let withText = !m.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let hd = showsHD(m, in: room)
 
         VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
             if showName {
@@ -1140,19 +1147,45 @@ struct ChatRoomView: View {
                     .padding(.horizontal, 4)
             }
 
-            HStack(alignment: .center, spacing: 10) {
-                if mine { actionColumn }
+            HStack(alignment: .center, spacing: 13 - 6.5) {
+                if mine { forwardButton }
 
-                attachmentView(a, message: m, mine: mine)
-                    .overlay(alignment: .bottomTrailing) {
-                        photoReactionBadge(m)
+                Group {
+                    if withText {
+                        photoTextBody(m, attachment: a, mine: mine, showHD: hd)
+                    } else {
+                        attachmentView(a, message: m, mine: mine, showHD: hd)
                     }
-                    .padding(.bottom, 10)
-                    .onLongPressGesture(minimumDuration: 0.28) { openPressMenu(m) }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    photoReactionBadge(m)
+                }
+                .padding(.bottom, 10)
+                .onLongPressGesture(minimumDuration: 0.28) { openPressMenu(m) }
 
-                if !mine { actionColumn }
+                if !mine { forwardButton }
             }
         }
+    }
+
+    /// K2: khung tin có ảnh và chữ rộng đúng bằng ảnh; ảnh sát mép trên, trái, phải; chữ dưới ảnh, lề 12 điểm.
+    @ViewBuilder private func photoTextBody(_ m: ChatMessage, attachment a: ChatAttachment, mine: Bool, showHD: Bool) -> some View {
+        let sz = photoSize(of: a)
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        VStack(alignment: .leading, spacing: 0) {
+            attachmentView(a, message: m, mine: mine, showHD: showHD, rounded: false)
+            Text(Self.linkedText(m.text))
+                .font(.system(size: 15.5))
+                .foregroundStyle(Color.mtTextPrimary)
+                .tint(Palette.mtBrandPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+        }
+        .frame(width: sz.width)
+        .background(mine ? ZaloTheme.myBubbleFill(scheme) : ZaloTheme.peerBubbleFill(scheme))
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(Color.black.opacity(0.08), lineWidth: 0.6) }
     }
 
     @ViewBuilder private func photoReactionBadge(_ m: ChatMessage) -> some View {
@@ -1185,9 +1218,9 @@ struct ChatRoomView: View {
                 store.toggleReaction(roomId, m.id, "❤️")
             } label: {
                 Image(systemName: "heart")
-                    .font(.system(size: 12, weight: .regular))
+                    .font(.system(size: 10.5, weight: .regular))
                     .foregroundStyle(Color.mtTextSecondary)
-                    .frame(width: 27, height: 27)
+                    .frame(width: 22, height: 22)
                     .background(Color.mtSurfaceCard, in: Circle())
                     .overlay(Circle().stroke(Color.mtCardBorder, lineWidth: 0.7))
                     .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
@@ -1471,51 +1504,34 @@ struct ChatRoomView: View {
         }
     }
 
-    private func fittedPhotoSize(for image: UIImage, maxW: CGFloat = 246, maxH: CGFloat = 310) -> CGSize {
-        let iw = max(1, image.size.width)
-        let ih = max(1, image.size.height)
-        let ratio = iw / ih
-        // V2 (Build 21): ảnh rất dài (báo cáo ghép 1080×9076) giữ ô rộng đủ đọc, lấy phần đầu ảnh; bấm vào để xem hết.
-        if ratio < 0.5 { return CGSize(width: maxW, height: maxH) }
-        var w = min(maxW, maxH * ratio)
-        var h = w / ratio
-        if h > maxH {
-            h = maxH
-            w = h * ratio
-        }
-        return CGSize(width: max(136, min(maxW, round(w))), height: max(110, min(maxH, round(h))))
+    /// K1 (Build 21): cỡ ảnh như Zalo, chung một hàm với ảnh tải từ máy chủ.
+    private func fittedPhotoSize(for image: UIImage) -> CGSize {
+        ChatPhotoSize.fit(image.size.width, image.size.height)
+    }
+
+    /// K2: cỡ ảnh khi chưa giải mã ảnh (dựa vào cỡ máy chủ gửi kèm).
+    private func photoSize(of a: ChatAttachment) -> CGSize {
+        if let d = a.localData, let img = UIImage(data: d) { return fittedPhotoSize(for: img) }
+        if let w = a.width, let h = a.height, w > 0, h > 0 { return ChatPhotoSize.fit(CGFloat(w), CGFloat(h)) }
+        return CGSize(width: ChatPhotoSize.portraitWidth, height: 280)
+    }
+
+    /// K3: chữ HD chỉ cho ảnh người gửi, không cho ảnh của bot hay phòng bot.
+    private func showsHD(_ m: ChatMessage, in room: ChatRoom) -> Bool {
+        !m.isBot && room.kind != .bot && !ChatRoom.systemIds.contains(m.senderId)
     }
 
     // MARK: - 7. Đính Kèm Ảnh, Thẻ Tài Liệu Theo Đuôi File & Bong Bóng Sóng Âm Tin Nhắn Thoại Zalo
 
-    @ViewBuilder private func attachmentView(_ a: ChatAttachment, message: ChatMessage, mine: Bool) -> some View {
+    @ViewBuilder private func attachmentView(_ a: ChatAttachment, message: ChatMessage, mine: Bool, showHD: Bool = true, rounded: Bool = true) -> some View {
         switch a.kind {
         case .image:
             if let d = a.localData, let img = UIImage(data: d) {
                 let sz = fittedPhotoSize(for: img)
-                // K3 (Build 21): chữ HD ở góc dưới, không đè dòng đầu của ảnh.
-                ZStack(alignment: .bottomLeading) {
-                    Image(uiImage: img)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: sz.width, height: sz.height, alignment: .top)
-                        .clipped()
-                    Text("HD")
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                        .padding(7)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.6)
-                }
+                ChatPhotoFrame(image: img, size: sz, showHD: showHD, rounded: rounded)
                 .onTapGesture { previewImage = img }
             } else if let fid = a.url {
-                ChatRemoteImage(fileId: fid, hintWidth: a.width, hintHeight: a.height)
+                ChatRemoteImage(fileId: fid, hintWidth: a.width, hintHeight: a.height, showHD: showHD, rounded: rounded)
             } else {
                 Image(systemName: "photo")
                     .font(.system(size: 36))

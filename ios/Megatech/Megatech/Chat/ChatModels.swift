@@ -1276,6 +1276,48 @@ enum ChatRules {
 
 #if DEBUG
 enum DemoChat {
+    /// K4 (Build 21): ảnh demo tải "từ máy chủ": bản nhỏ rộng 440, bản đủ rộng 1080 về chậm 1,5 giây.
+    static func remoteFile(_ fileId: String, small: Bool) async -> Data? {
+        guard fileId.hasPrefix("demo-file-") else { return nil }
+        let full: Data?
+        switch fileId {
+        case "demo-file-bao-cao": full = makeSampleLongReportImage()
+        case "demo-file-ngang": full = makeSampleBlockImage(width: 1200, height: 600, title: "ẢNH NGANG MẪU")
+        case "demo-file-vuong": full = makeSampleBlockImage(width: 900, height: 900, title: "ẢNH VUÔNG MẪU")
+        case "demo-file-doc": full = makeSampleBlockImage(width: 720, height: 1040, title: "ẢNH DỌC MẪU")
+        case "demo-file-cao4": full = makeSampleBlockImage(width: 600, height: 2400, title: "ẢNH CAO GẤP 4")
+        default: full = nil
+        }
+        guard let full, let img = UIImage(data: full) else { return nil }
+        if !small {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            return full
+        }
+        let w: CGFloat = 440
+        let h = (img.size.height * w / max(1, img.size.width)).rounded()
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        let s = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: f).image { _ in img.draw(in: CGRect(x: 0, y: 0, width: w, height: h)) }
+        return s.jpegData(compressionQuality: 0.6)
+    }
+
+    /// Ảnh mẫu một màu có chữ ở đầu ảnh và cuối ảnh, toàn dữ liệu ảo.
+    static func makeSampleBlockImage(width: CGFloat, height: CGFloat, title: String) -> Data? {
+        let size = CGSize(width: width, height: height)
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        let img = UIGraphicsImageRenderer(size: size, format: f).image { ctx in
+            UIColor(red: 0.93, green: 0.96, blue: 0.94, alpha: 1).setFill(); ctx.fill(CGRect(origin: .zero, size: size))
+            UIColor(red: 0.09, green: 0.41, blue: 0.2, alpha: 1).setFill(); ctx.fill(CGRect(x: 0, y: 0, width: width, height: 150))
+            let attrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 52), .foregroundColor: UIColor.white]
+            ("\(title) · DÒNG ĐẦU" as NSString).draw(at: CGPoint(x: 36, y: 44), withAttributes: attrs)
+            UIColor(red: 0.09, green: 0.41, blue: 0.2, alpha: 0.25).setFill()
+            var y: CGFloat = 200
+            while y < height - 200 { ctx.fill(CGRect(x: 36, y: y, width: width - 72, height: 60)); y += 110 }
+            ("DÒNG CUỐI · DỮ LIỆU ẢO" as NSString).draw(at: CGPoint(x: 36, y: height - 110),
+                withAttributes: [.font: UIFont.boldSystemFont(ofSize: 46), .foregroundColor: UIColor.darkGray])
+        }
+        return img.jpegData(compressionQuality: 0.75)
+    }
+
     /// Ảnh báo cáo dài ảo cùng cỡ ảnh hệ thống gửi vào chat (1080×9076, ghép nhiều bảng), toàn số ảo, để thử ô ảnh và màn xem ảnh.
     static func makeSampleLongReportImage() -> Data? {
         let size = CGSize(width: 1080, height: 9076)
@@ -1487,6 +1529,8 @@ enum DemoChat {
                 msg("b2", "bot", "", 35, bot: true, card: zbsCallbackCard),
                 msg("b3", "bot", "", 12, bot: true, pin: true, card: zbsReturnAlertCard),
                 msg("b4", "bot", "", 6, bot: true, att: ChatAttachment(kind: .image, name: "bao-cao-ngay-mau.jpg", bytes: longReport?.count ?? 900_000, localData: longReport, width: 1080, height: 9076)),
+                // K2/K4 (Build 21): ảnh báo cáo tải từ "máy chủ" (ảnh nhỏ trước, ảnh đủ sau) kèm một dòng chữ như bot thật gửi.
+                msg("b5", "bot", "Báo cáo 17h · ảnh mẫu, số ảo", 5, bot: true, att: ChatAttachment(kind: .image, name: "bao-cao-17h.jpg", bytes: 900_000, url: "demo-file-bao-cao", width: 1080, height: 9076)),
             ], unread: 1, pinnedRoom: true),
 
             ChatRoom(id: "g-sale1", kind: .group, name: "Điều hành Sale & MKT 6 POS", memberIds: [me.id, "p1", "p2", "p3", "p5"], adminIds: [me.id, "p1"], messages: [
@@ -1505,6 +1549,12 @@ enum DemoChat {
                 msg("n2", me.id, "", 54, pin: true, att: ChatAttachment(kind: .image, name: "so-do-mau-kho-pos.jpg", bytes: verticalImg?.count ?? 124_000, localData: verticalImg, width: 360, height: 520), state: .seen, seen: 1),
                 msg("n3", me.id, "Sơ đồ mẫu nè anh", 53, state: .seen, seen: 1),
                 msg("n4", me.id, "Hello anh", 1, state: .sent, seen: 0),
+                // K1/K2 (Build 21): ảnh dọc, ngang, vuông, cao gấp 4; ảnh kèm chữ một dòng và năm dòng.
+                msg("n5", "p5", "", 0.95, att: ChatAttachment(kind: .image, name: "ngang.jpg", bytes: 1, url: "demo-file-ngang", width: 1200, height: 600)),
+                msg("n6", "p5", "", 0.9, att: ChatAttachment(kind: .image, name: "vuong.jpg", bytes: 1, url: "demo-file-vuong", width: 900, height: 900)),
+                msg("n7", "p5", "", 0.85, att: ChatAttachment(kind: .image, name: "cao4.jpg", bytes: 1, url: "demo-file-cao4", width: 600, height: 2400)),
+                msg("n8", "p5", "Sơ đồ kho mẫu", 0.8, att: ChatAttachment(kind: .image, name: "doc.jpg", bytes: 1, url: "demo-file-doc", width: 720, height: 1040)),
+                msg("n9", me.id, "Anh xem giúp em ảnh này. Dòng hai của lời nhắn. Dòng ba để thử chữ dài trong khung tin có ảnh. Dòng bốn. Dòng năm hết.", 0.75, att: ChatAttachment(kind: .image, name: "ngang2.jpg", bytes: 1, url: "demo-file-ngang", width: 1200, height: 600), state: .sent),
             ]),
 
             ChatRoom(id: "g-vandon", kind: .group, name: "Tổ Xác nhận & Vận đơn", memberIds: [me.id, "p7", "p1", "p4"], adminIds: [me.id, "p7"], messages: [

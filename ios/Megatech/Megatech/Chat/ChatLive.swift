@@ -162,6 +162,10 @@ enum Wire {
 
     /// Ảnh / tệp trên máy chủ chat (cần Bearer, nên không dùng AsyncImage).
     func fetchFile(_ fileId: String, small: Bool) async -> Data? {
+        #if DEBUG
+        // Bản demo: ảnh "tải từ máy chủ" giả, ảnh nhỏ về ngay, ảnh đủ về sau 1,5 giây (thử K4: đổi ảnh khi đang xem).
+        if let d = await DemoChat.remoteFile(fileId, small: small) { return d }
+        #endif
         guard let t = try? await ensureTicket(), let url = URL(string: "/tep/\(fileId)\(small ? "/nho" : "")", relativeTo: URL(string: t.chatUrl)) else { return nil }
         var req = URLRequest(url: url)
         req.setValue("Bearer \(t.token)", forHTTPHeaderField: "Authorization")

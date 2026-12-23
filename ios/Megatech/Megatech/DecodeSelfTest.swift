@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import UIKit
 
 /// I2: mẫu cố định, chỉ dữ liệu giả; chạy trước giao diện và mạng.
 enum DecodeSelfTest {
@@ -959,6 +960,36 @@ enum DecodeSelfTest {
             nav.main = .sale
             r.check("B21_T10_OLD_SAVED_TAB", ok)
             r.check("B21_T8_SALE_PATH_KEPT_AND_RESELECT_TOP", kept && back && nav.salePath.isEmpty && nav.path(for: .mkt).isEmpty)
+        }
+
+        // Build 21 K4: đổi ảnh khi đang phóng to (cùng cỡ, khác cỡ) thì mức nhỏ nhất vẫn vừa đúng bề ngang màn.
+        // K1: cỡ ảnh như Zalo.
+        MainActor.assumeIsolated {
+            func img(_ w: CGFloat, _ h: CGFloat) -> UIImage {
+                let f = UIGraphicsImageRendererFormat(); f.scale = 1
+                return UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: f).image { c in UIColor.gray.setFill(); c.fill(CGRect(x: 0, y: 0, width: w, height: h)) }
+            }
+            func fitsAfterSwap(_ a: UIImage, _ b: UIImage) -> Bool {
+                let sv = ZoomImage.FitScrollView(frame: CGRect(x: 0, y: 0, width: 440, height: 900))
+                let iv = UIImageView(image: a)
+                let co = ZoomImage.Coordinator()
+                co.imageView = iv
+                sv.delegate = co
+                sv.addSubview(iv)
+                sv.layoutIfNeeded()
+                sv.zoomScale = sv.minimumZoomScale * 2.5
+                sv.replaceImage(b, in: iv)
+                sv.setZoomScale(sv.minimumZoomScale, animated: false)
+                sv.layoutIfNeeded()
+                let ok = abs(iv.frame.width - sv.bounds.width) < 0.5
+                withExtendedLifetime(co) {}
+                return ok
+            }
+            r.check("B21_K4_SWAP_SAME_SIZE", fitsAfterSwap(img(1080, 2000), img(1080, 2000)))
+            r.check("B21_K4_SWAP_SMALL_TO_FULL", fitsAfterSwap(img(440, 3697), img(1080, 9076)))
+            r.check("B21_K4_SWAP_FULL_TO_SMALL", fitsAfterSwap(img(1080, 9076), img(440, 3697)))
+            let p = ChatPhotoSize.fit(720, 1040), l = ChatPhotoSize.fit(1200, 600), q = ChatPhotoSize.fit(900, 900), t = ChatPhotoSize.fit(600, 2400)
+            r.check("B21_K1_SIZES", p.width == 224 && l.width == 246 && l.height == 123 && q == CGSize(width: 224, height: 224) && t == CGSize(width: 224, height: 448))
         }
 
         // 3. #4: `Fmt.reasonableDelta` chặn % nhảy vọt phi lý (+2440%) và kỳ trước của Tháng này trong DemoWorld có số liệu hợp lý.

@@ -1165,24 +1165,17 @@ struct ChatRemoteImage: View {
     var hintHeight: Int? = nil
     var maxSideWidth: CGFloat = 246
     var maxSideHeight: CGFloat = 310
+    /// K3 (Build 21): chữ HD chỉ cho ảnh người gửi; ảnh báo cáo của bot không gắn.
+    var showHD = true
+    /// K2: ảnh nằm trong khung tin có chữ thì khung ngoài bo góc, ảnh không bo riêng.
+    var rounded = true
     @State private var img: UIImage?
     @State private var full: UIImage?
     @State private var fullData: Data?
     @State private var showFull = false
 
     private func computeSize(iw: CGFloat, ih: CGFloat) -> CGSize {
-        let ratio = max(1, iw) / max(1, ih)
-        // V2 (Build 21): ảnh rất dài giữ ô rộng đủ đọc, lấy phần đầu ảnh; bấm vào để xem hết.
-        if ratio < 0.5 { return CGSize(width: maxSideWidth, height: maxSideHeight) }
-        var w = min(maxSideWidth, maxSideHeight * ratio)
-        var h = w / ratio
-        if h > maxSideHeight {
-            h = maxSideHeight
-            w = h * ratio
-        }
-        w = max(136, min(maxSideWidth, round(w)))
-        h = max(110, min(maxSideHeight, round(h)))
-        return CGSize(width: w, height: h)
+        ChatPhotoSize.fit(iw, ih)
     }
 
     private func fittedSize(for image: UIImage) -> CGSize {
@@ -1193,42 +1186,19 @@ struct ChatRemoteImage: View {
         if let hw = hintWidth, let hh = hintHeight, hw > 0, hh > 0 {
             return computeSize(iw: CGFloat(hw), ih: CGFloat(hh))
         }
-        return CGSize(width: 190, height: 220)
+        return CGSize(width: ChatPhotoSize.portraitWidth, height: 280)
     }
 
     var body: some View {
         Group {
             if let img {
                 let sz = fittedSize(for: img)
-                // K3 (Build 21): chữ HD ở góc dưới, không đè dòng đầu của ảnh.
-                ZStack(alignment: .bottomLeading) {
-                    Image(uiImage: img)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: sz.width, height: sz.height, alignment: .top)
-                        .clipped()
-                    Text("HD")
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                        .padding(7)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.6)
-                }
+                ChatPhotoFrame(image: img, size: sz, showHD: showHD, rounded: rounded)
             } else {
                 let psz = placeholderSize
                 ProgressView()
                     .frame(width: psz.width, height: psz.height)
-                    .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.6)
-                    }
+                    .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: rounded ? 12 : 0, style: .continuous))
             }
         }
         .onTapGesture { showFull = true }
@@ -1254,12 +1224,14 @@ struct ChatImageViewer: View {
     let rawData: Data?
     let close: () -> Void
     @State private var shareURL: URL?
+    @State private var chromeHidden = false
 
     var body: some View {
         ZStack(alignment: .top) {
             Color.black.ignoresSafeArea()
             if let image {
-                ZoomImage(image: image).ignoresSafeArea()
+                ZoomImage(image: image, onSingleTap: { withAnimation(.easeOut(duration: 0.18)) { chromeHidden.toggle() } })
+                    .ignoresSafeArea()
             } else {
                 ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -1289,6 +1261,8 @@ struct ChatImageViewer: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 12)
+            .opacity(chromeHidden ? 0 : 1)
+            .allowsHitTesting(!chromeHidden)
         }
         .sheet(isPresented: Binding(get: { shareURL != nil }, set: { if !$0 { shareURL = nil } })) {
             if let u = shareURL { ChatShareSheet(url: u) }
@@ -1378,6 +1352,8 @@ struct ForwardSheet: View {
 
 struct ZoomImage: UIViewRepresentable {
     let image: UIImage
+    /// K5 (Build 21): chạm một lần vào ảnh thì ẩn hoặc hiện nút Lưu / Đóng.
+    var onSingleTap: (() -> Void)? = nil
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeUIView(context: Context) -> UIScrollView {
         let sv = FitScrollView()
@@ -1392,50 +1368,100 @@ struct ZoomImage: UIViewRepresentable {
         let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.doubleTap(_:)))
         tap.numberOfTapsRequired = 2
         sv.addGestureRecognizer(tap)
+        let one = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.singleTap(_:)))
+        one.numberOfTapsRequired = 1
+        one.require(toFail: tap)
+        sv.addGestureRecognizer(one)
+        context.coordinator.onSingleTap = onSingleTap
         return sv
     }
     func updateUIView(_ sv: UIScrollView, context: Context) {
-        if context.coordinator.imageView?.image !== image {
-            context.coordinator.imageView?.image = image
-            context.coordinator.imageView?.frame = CGRect(origin: .zero, size: image.size)
-            (sv as? FitScrollView)?.fitted = false
-            sv.setNeedsLayout()
-        }
+        context.coordinator.onSingleTap = onSingleTap
+        guard let fit = sv as? FitScrollView, let iv = context.coordinator.imageView, iv.image !== image else { return }
+        fit.replaceImage(image, in: iv)
     }
+    /// K4 (Build 21): mức nhỏ nhất luôn là "vừa bề ngang màn". Đổi ảnh (ảnh ô chat → ảnh tải đủ) thì bỏ hẳn mức thu phóng cũ
+    /// trước khi gán khung mới, rồi đưa về đúng tỉ lệ và điểm đang xem.
     final class FitScrollView: UIScrollView {
         var fitted = false
+        private var fittedWidth: CGFloat = 0
+        private var pending: (ratio: CGFloat, center: CGPoint)?
+
+        var imageView: UIImageView? { subviews.compactMap { $0 as? UIImageView }.first }
+
+        func replaceImage(_ image: UIImage, in iv: UIImageView) {
+            var ratio: CGFloat = 1
+            var center = CGPoint(x: 0.5, y: 0)
+            if fitted, minimumZoomScale > 0, iv.frame.width > 0, iv.frame.height > 0 {
+                ratio = zoomScale / minimumZoomScale
+                let mid = CGPoint(x: contentOffset.x + bounds.width / 2, y: contentOffset.y + bounds.height / 2)
+                center = CGPoint(x: min(1, max(0, mid.x / iv.frame.width)), y: min(1, max(0, mid.y / iv.frame.height)))
+            }
+            minimumZoomScale = 1
+            maximumZoomScale = 1
+            zoomScale = 1
+            iv.transform = .identity
+            iv.image = image
+            iv.frame = CGRect(origin: .zero, size: image.size)
+            contentSize = image.size
+            pending = ratio > 1.01 ? (ratio, center) : nil
+            fitted = false
+            setNeedsLayout()
+            layoutIfNeeded()
+        }
+
         override func layoutSubviews() {
             super.layoutSubviews()
-            guard let iv = subviews.compactMap({ $0 as? UIImageView }).first, let img = iv.image, bounds.width > 0 else { return }
-            if !fitted {
+            guard let iv = imageView, let img = iv.image, bounds.width > 0 else { return }
+            if fitted && abs(bounds.width - fittedWidth) > 0.5 {
+                // Xoay máy, chia màn: tính lại mức vừa màn.
+                fitted = false
+                zoomScale = 1
+                iv.transform = .identity
                 iv.frame = CGRect(origin: .zero, size: img.size)
                 contentSize = img.size
+            }
+            if !fitted {
                 let fit = bounds.width / max(1, img.size.width)
                 minimumZoomScale = fit
                 maximumZoomScale = max(fit * 4, 1)
-                zoomScale = fit
+                fittedWidth = bounds.width
                 fitted = true
-                applyInsets(iv)
-                contentOffset = CGPoint(x: 0, y: -contentInset.top)
+                if let p = pending {
+                    pending = nil
+                    zoomScale = min(maximumZoomScale, fit * p.ratio)
+                    applyInsets(iv)
+                    let x = p.center.x * iv.frame.width - bounds.width / 2
+                    let y = p.center.y * iv.frame.height - bounds.height / 2
+                    contentOffset = CGPoint(x: min(max(-contentInset.left, x), max(0, contentSize.width - bounds.width)),
+                                            y: min(max(-contentInset.top, y), max(-contentInset.top, contentSize.height - bounds.height + contentInset.bottom)))
+                } else {
+                    zoomScale = fit
+                    applyInsets(iv)
+                    contentOffset = CGPoint(x: 0, y: -contentInset.top)
+                }
                 return
             }
             applyInsets(iv)
         }
-        /// Ảnh thấp hơn màn: canh giữa. Ảnh dài (V2, Build 21: báo cáo 1080×9076): đầu ảnh nằm dưới nút Lưu / Đóng,
-        /// cuối ảnh cuộn lên trên vạch Home, để đọc được hết từ dòng đầu tới dòng cuối.
+        /// K5: lề trên = số lớn hơn giữa "canh giữa" và "mép an toàn + 56" (nút Lưu / Đóng không che đầu ảnh).
+        /// Cuối ảnh cuộn lên trên vạch Home.
         private func applyInsets(_ iv: UIImageView) {
             let h = iv.frame.height
-            if h < bounds.height {
-                contentInset = UIEdgeInsets(top: (bounds.height - h) / 2, left: 0, bottom: 0, right: 0)
-            } else {
-                contentInset = UIEdgeInsets(top: safeAreaInsets.top + 56, left: 0, bottom: safeAreaInsets.bottom + 12, right: 0)
-            }
+            let safeTop = safeAreaInsets.top + 56
+            let centered = (bounds.height - h) / 2
+            let top = max(centered, safeTop)
+            let bottom = max(centered, safeAreaInsets.bottom + 12)
+            let inset = UIEdgeInsets(top: top, left: 0, bottom: bottom, right: 0)
+            if contentInset != inset { contentInset = inset }
         }
     }
     final class Coordinator: NSObject, UIScrollViewDelegate {
         weak var imageView: UIImageView?
         func viewForZooming(in scrollView: UIScrollView) -> UIView? { imageView }
         func scrollViewDidZoom(_ sv: UIScrollView) { sv.setNeedsLayout() }
+        var onSingleTap: (() -> Void)?
+        @objc func singleTap(_ g: UITapGestureRecognizer) { onSingleTap?() }
         @objc func doubleTap(_ g: UITapGestureRecognizer) {
             guard let sv = g.view as? UIScrollView else { return }
             if sv.zoomScale > sv.minimumZoomScale * 1.01 {
@@ -1447,5 +1473,56 @@ struct ZoomImage: UIViewRepresentable {
                 sv.zoom(to: CGRect(x: p.x - w / 2, y: p.y - h / 2, width: w, height: h), animated: true)
             }
         }
+    }
+}
+
+
+/// K1 (Build 21): cỡ ảnh trong tin nhắn như Zalo, dùng chung cho ảnh trên máy và ảnh tải từ máy chủ.
+/// Ảnh dọc, vuông: rộng 224 điểm, cao theo tỉ lệ, tối đa 448 (dài hơn thì lấy từ đầu ảnh). Ảnh ngang: rộng 246 điểm.
+enum ChatPhotoSize {
+    static let portraitWidth: CGFloat = 224
+    static let landscapeWidth: CGFloat = 246
+    static let maxHeight: CGFloat = 448
+    static let minHeight: CGFloat = 80
+
+    static func fit(_ iw: CGFloat, _ ih: CGFloat) -> CGSize {
+        let ratio = max(1, iw) / max(1, ih)
+        let w = ratio > 1.0001 ? landscapeWidth : portraitWidth
+        let h = min(maxHeight, max(minHeight, (w / ratio).rounded()))
+        return CGSize(width: w, height: h)
+    }
+}
+
+/// K1/K3: ảnh cắt từ đầu, bo góc 12, viền mảnh; chữ HD góc trên trái cách mép 6 điểm, cỡ 25×16, nền đen mờ.
+struct ChatPhotoFrame: View {
+    let image: UIImage
+    let size: CGSize
+    var showHD = true
+    var rounded = true
+
+    var body: some View {
+        Image(uiImage: image)
+            .resizable()
+            .scaledToFill()
+            .frame(width: size.width, height: size.height, alignment: .top)
+            .clipped()
+            .overlay(alignment: .topLeading) {
+                if showHD {
+                    Text("HD")
+                        .font(.system(size: 9.5, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 25, height: 16)
+                        .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        .padding(6)
+                        .accessibilityHidden(true)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: rounded ? 12 : 0, style: .continuous))
+            .overlay {
+                if rounded {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.6)
+                }
+            }
     }
 }
