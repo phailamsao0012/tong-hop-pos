@@ -78,9 +78,8 @@ private struct PoppingMascot: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var popped = false
     var body: some View {
-        // Phương án A: logo đứng yên; phương án B: logo "sống" và phản ứng khi gõ.
-        let alive = EntryStyle.current == .b
-        MegatechMascot(mood: alive ? mood : .idle, gaze: alive ? gaze : .zero, frozen: !alive)
+        // Kiểu B (anh chốt 23/12): logo "sống" và phản ứng khi gõ. Giảm chuyển động: đứng yên.
+        MegatechMascot(mood: mood, gaze: gaze)
             .frame(width: width)
             .shadow(color: Palette.dynamic(0x0A2A15, 0x020E09, lightAlpha: 0.16, darkAlpha: 0.55), radius: 13, y: 12)
             .scaleEffect(popped || still ? 1 : 0.9, anchor: .bottom)

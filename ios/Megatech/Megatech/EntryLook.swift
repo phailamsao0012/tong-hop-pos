@@ -4,16 +4,7 @@ import SwiftUI
 // nông nghiệp, có chuyển động). Dùng chung cho màn logo khi mở app, đăng nhập, "Chào mừng trở lại" và "App đang khóa".
 // Nền trắng xanh rất nhạt có vệt nắng loang chậm; bản tối giữ xanh đêm dịu, không có tia chớp. Bật Giảm chuyển động: nền đứng yên.
 
-/// Hai phương án anh chọn: A = logo tĩnh ở màn đăng nhập; B = logo "sống" (bò gật đầu, gà mổ, heo vẫy đuôi, gõ mật khẩu thì nhắm mắt).
-enum EntryStyle: String {
-    case a, b
-    static var current: EntryStyle {
-        #if DEBUG
-        if let v = ProcessInfo.processInfo.environment["MEGATECH_ENTRY"]?.lowercased(), let s = EntryStyle(rawValue: v) { return s }
-        #endif
-        return .b
-    }
-}
+/// Anh chọn kiểu B (23/12/2026): logo "sống" ở màn vào (bò gật đầu, gà mổ, lợn vẫy đuôi; gõ mật khẩu thì nhắm mắt).
 
 /// Nền màn vào: sáng (trắng xanh rất nhạt, quầng nắng vàng nhạt và quầng xanh lá trôi chậm) hoặc tối (xanh đêm dịu).
 struct EntryBackdrop: View {
