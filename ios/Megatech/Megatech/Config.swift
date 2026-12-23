@@ -80,11 +80,7 @@ struct ConfigView: View {
                                     .foregroundStyle(busy.contains(id) ? Color.inkSoft : Color.brand)
                                     .frame(maxWidth: .infinity, minHeight: 36)
                                     .contentShape(.rect)
-                                    .overlay {
-                                        if busy.contains(id) {
-                                            ThinkingBorder(radius: 8, line: 1.5, glow: false).padding(4)
-                                        }
-                                    }
+                                    .dangTai(busy.contains(id))
                                 }
                                 .buttonStyle(.bam)
                                 .disabled(busy.contains(id) || syncingAll)

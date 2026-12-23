@@ -386,6 +386,8 @@ struct MTStateContainerView<Content: View>: View {
     let state: State
     let text: String
     var compact = false
+    /// Dòng phụ nói làm gì tiếp (lỗi, mất mạng).
+    var mota: String? = nil
     @ViewBuilder let content: Content
     var body: some View {
         VStack(spacing: MT.cardGap) {
@@ -401,16 +403,9 @@ struct MTStateContainerView<Content: View>: View {
                 }.redacted(reason: .placeholder)
                     .accessibilityElement(children: .ignore).accessibilityLabel(text)
             case .failed, .empty, .offline:
-                let symbol: String = state == .empty ? "tray" : state == .offline ? "wifi.slash" : "exclamationmark.triangle"
-                let tint: Color = state == .empty ? Palette.muted : Palette.warn
-                let soft: Color = state == .empty ? Palette.mtSurfaceCell : Palette.warnSoft
-                Ico(symbol)
-                    .font(.title2).foregroundStyle(tint)
-                    .frame(width: 44, height: 44)
-                    .background(soft, in: Circle())
-                    .accessibilityHidden(true)
-                Text(text).mtFont(.body).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                content
+                // Bản 23 (D6): mẫu chung TrangRong: hình hai màu, một câu, một nút.
+                let symbol: String = state == .empty ? "doc.text.magnifyingglass" : state == .offline ? "wifi.slash" : "exclamationmark.triangle"
+                TrangRong(title: text, icon: symbol, mota: mota, bao: state != .empty, gon: compact) { content }
             }
         }.foregroundStyle(Palette.ink).frame(maxWidth: .infinity).padding(MT.cardPad).cardSurface()
     }

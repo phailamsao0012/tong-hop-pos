@@ -1085,7 +1085,7 @@ enum LoadError {
             case 408, 500...599: return "Máy chủ chậm, thử lại sau ít giây"
             case 429: return "Thao tác quá nhanh, thử lại sau ít giây"
             default:
-                return a.message.isEmpty ? "Máy chủ trả lỗi (\(a.status)), thử lại sau" : a.message
+                return a.message.isEmpty ? "Máy chủ đang lỗi, thử lại sau ít giây" : a.message
             }
         }
         if error is DecodingError {
@@ -1118,7 +1118,7 @@ struct StateView: View {
 
     var body: some View {
         MTStateContainerView(state: kind == .loading ? .loading : kind == .empty ? .empty : text == "Mất mạng, kiểm tra kết nối" ? .offline : .failed,
-                             text: text, compact: compact || onDark) {
+                             text: text, compact: compact || onDark, mota: mota) {
             retryButton
         }
         #if DEBUG
@@ -1129,18 +1129,23 @@ struct StateView: View {
         #endif
     }
 
+    /// Bản 23 (D6): một dòng phụ nói làm gì tiếp; không nhắc tên bảng, API hay mã lỗi.
+    private var mota: String? {
+        guard kind == .failed, retry != nil, !(compact || onDark) else { return nil }
+        return text == "Mất mạng, kiểm tra kết nối" ? "Bật Wi-Fi hoặc dữ liệu di động rồi bấm Thử lại." : "Bấm Thử lại sau ít giây."
+    }
+
     @ViewBuilder private var retryButton: some View {
         if kind == .failed, let retry {
+            // Bản 23 (D6): một nút chính dạng viên.
             Button { start(retry) } label: {
                 HStack(spacing: 6) {
-                    if retrying { ProgressView().tint(onDark ? Palette.heroInk : .white) }
-                    Text("Thử lại").font(.headline)
+                    if retrying { ProgressView().controlSize(.small) } else { Ico("arrow.clockwise") }
+                    Text("Thử lại")
                 }
-                .foregroundStyle(onDark ? Palette.heroInk : .white)
-                .padding(.horizontal, 14).frame(minHeight: compact || onDark ? 44 : 50)
-                .frame(maxWidth: compact || onDark ? nil : .infinity)
-                .background(onDark ? Palette.heroInk.opacity(0.12) : Palette.brand, in: .rect(cornerRadius: compact || onDark ? 18 : 16))
-            }.buttonStyle(PressButtonStyle()).disabled(retrying)
+            }
+            .buttonStyle(NutPhuStyle(full: false, nho: compact || onDark))
+            .disabled(retrying)
         }
     }
     private func start(_ retry: @escaping () async -> Void) {

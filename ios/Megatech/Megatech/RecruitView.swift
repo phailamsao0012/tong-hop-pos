@@ -153,7 +153,12 @@ struct RecruitView: View {
                                         .overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
                                 }.buttonStyle(.bam)
                             }
-                            if rows.isEmpty { Panel { Text("Không có ứng viên khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft) } }
+                            if rows.isEmpty {
+                                let dangLoc = !status.isEmpty || !position.isEmpty || !q.isEmpty
+                                TrangRong(title: dangLoc ? "Không có ứng viên khớp bộ lọc" : "Chưa có ứng viên", icon: "person.crop.rectangle.stack", gon: true) {
+                                    if dangLoc { Button("Bỏ lọc") { status = ""; position = ""; q = "" }.buttonStyle(NutPhuStyle(full: false, nho: true)) }
+                                }.cardSurface()
+                            }
                         }
                         if let s = d.sources?.first, let u = URL(string: "https://docs.google.com/spreadsheets/d/\(s.fileId)") {
                             Link(destination: u) { HStack(spacing: 8) { Image(systemName: "plus"); Text("Thêm ứng viên mới (mở Google Sheet)") }.mtFont(.body).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 13).background(Color.brandDeep, in: .rect(cornerRadius: 14)) }
@@ -244,8 +249,8 @@ struct CvPreview: View {
         NavigationStack {
             Group {
                 if let file { QuickLookView(url: file).ignoresSafeArea(edges: .bottom) }
-                else if let error { ContentUnavailableView("Không mở được CV", systemImage: "exclamationmark.triangle", description: Text(error)) }
-                else { ThinkingLoader(captions: ["Đang tải CV…", "Sắp xong…"]).padding(16).frame(maxHeight: .infinity, alignment: .top) }
+                else if let error { TrangRong("Không mở được CV", icon: "exclamationmark.triangle", mota: error, bao: true) }
+                else { Skeleton(height: 320).padding(16).frame(maxHeight: .infinity, alignment: .top) }
             }
             .navigationTitle(name).navigationBarTitleDisplayMode(.inline)
             .toolbar {

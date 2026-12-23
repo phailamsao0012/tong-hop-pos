@@ -767,6 +767,8 @@ struct ChatRoom: Identifiable, Hashable {
         defer { loadingNow = false }
         #if DEBUG
         if !simulate404ForTesting, DemoMode.isActive {
+            // Máy thử: MEGATECH_SLOW_MS làm chậm cả số ảo Tin nhắn để chụp khung đang tải.
+            if let ms = ProcessInfo.processInfo.environment["MEGATECH_SLOW_MS"].flatMap(Int.init), ms > 0 { try? await Task.sleep(for: .milliseconds(ms)) }
             let d = DemoChat.make(me: me)
             people = d.people; rooms = d.rooms; demo = true; problem = nil; loaded = true
             seedDemoTagsIfNeeded()

@@ -605,7 +605,12 @@ struct CareView: View {
                         .buttonStyle(.bam)
                         .mtGreenRow(index: idx, showTop: false, showBottom: idx < shown.count - 1 || hasMore)
                     }
-                    if shown.isEmpty && !hasMore { Text("Không có khách khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft).padding(16) }
+                    if shown.isEmpty && !hasMore {
+                        let dangLoc = !q.isEmpty || !prio.isEmpty || !assigned.isEmpty || minDays != 0
+                        TrangRong(title: dangLoc ? "Không có khách khớp bộ lọc" : "Chưa có khách cần chăm", icon: "person.2", gon: true) {
+                            if dangLoc { Button("Bỏ lọc") { q = ""; prio = ""; assigned = ""; minDays = 0 }.buttonStyle(NutPhuStyle(full: false, nho: true)) }
+                        }
+                    }
                     if hasMore {
                         Button { Task { await load(next: true) } } label: {
                             Text(loadingMore ? "Đang tải thêm…" : "Tải thêm")
@@ -874,7 +879,11 @@ struct DormantView: View {
                         .buttonStyle(.bam)
                         .mtGreenRow(index: idx, showTop: false, showBottom: idx < rows.count - 1 || d.hasMore)
                     }
-                    if rows.isEmpty { Text("Không có khách khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft).padding(16) }
+                    if rows.isEmpty {
+                        TrangRong(title: q.isEmpty ? "Không có khách ngủ đông" : "Không có khách khớp bộ lọc", icon: "person.2", gon: true) {
+                            if !q.isEmpty { Button("Bỏ lọc") { q = "" }.buttonStyle(NutPhuStyle(full: false, nho: true)) }
+                        }
+                    }
                     if d.hasMore {
                         Button { Task { await load(next: true) } } label: {
                             Text(loadingMore ? "Đang tải thêm…" : "Tải thêm")

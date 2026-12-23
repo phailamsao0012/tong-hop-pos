@@ -110,7 +110,7 @@ struct ApprovalSheet: View {
                         Button { Task { await approve() } } label: {
                             HStack(spacing: 8) { Ico(Biometric.icon); Text(busy ? "Đang xác nhận…" : "Xác nhận bằng \(Biometric.name)") }
                                 .font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 14)
-                                .background(pick == nil ? Color.brand.opacity(0.4) : Color.brand, in: .rect(cornerRadius: 14)).thinkingGlow(busy, radius: 14)
+                                .background(pick == nil ? Color.brand.opacity(0.4) : Color.brand, in: .rect(cornerRadius: 14)).dangTai(busy)
                         }.buttonStyle(.bam).disabled(pick == nil || busy)
                         Button { Task { await deny() } } label: {
                             Text("Không phải tôi · chặn").font(.system(size: 14, weight: .bold)).foregroundStyle(Color.bad).frame(maxWidth: .infinity).padding(.vertical, 13)
@@ -319,7 +319,7 @@ struct QRScanScreen: View {
                 Text("Hướng camera vào mã QR trên màn đăng nhập web MEGATECH").font(.system(size: 12)).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center).padding(.horizontal, 40)
                 Spacer()
                 VStack(spacing: 10) {
-                    if busy { Text("Đang mở yêu cầu…").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 16).padding(.vertical, 10).overlay(ThinkingBorder(radius: 12)) }
+                    if busy { Text("Đang mở yêu cầu…").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 16).padding(.vertical, 10) }
                     if let error { Label(error, so: "exclamationmark.triangle.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).padding(12).background(Color.bad.opacity(0.9), in: .rect(cornerRadius: 14)) }
                     #if DEBUG
                     // Bản DEBUG trên máy ảo (không có camera): dán đường dẫn / mã QR để thử.

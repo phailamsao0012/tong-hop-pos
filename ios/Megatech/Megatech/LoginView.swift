@@ -19,6 +19,7 @@ struct LoginView: View {
     @State private var step: API.LoginStep?
     @State private var busy = false
     @State private var error: String?
+    @State private var loaiBao: LoaiBaoVao = .thongTin
     @State private var lastEmail: String? = SessionStore.lastEmail
     @State private var saved: Bool = SessionStore.hasSession
     @State private var pollStatus = "pending"
@@ -43,6 +44,9 @@ struct LoginView: View {
     var body: some View {
         LoginShell(mood: mood, gaze: gaze, shake: shakes) {
             header.padding(.bottom, 4)
+                .onChange(of: email) { _, _ in if loaiBao == .sai { error = nil } }
+                .onChange(of: password) { _, _ in if loaiBao == .sai { error = nil } }
+                .onChange(of: error) { _, v in if v == nil { loaiBao = .thongTin } }
             switch mode {
             case .welcome: welcome
             case .form: form
@@ -51,8 +55,7 @@ struct LoginView: View {
             case .signup: SignupForm(busy: busy, submit: { n, e, p in await signup(name: n, email: e, password: p) }, back: { back() })
             }
             if let error, mode != .code, mode != .form {
-                Label(error, so: "exclamationmark.triangle.fill").mtFont(.cardHeader).foregroundStyle(Self.danger)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                CauBaoVao(text: error, loai: loaiBao)
             }
             if mode == .welcome || mode == .form || mode == .signup {
                 #if DEBUG
@@ -205,10 +208,9 @@ struct LoginView: View {
                     .padding(.vertical, -11)
                 }
             }
-            // Bản 23 (D5): ô sai viền đỏ kèm một câu ngay dưới ô.
+            // Bản 23 (D5): ô sai viền đỏ kèm một câu ngay dưới ô; gõ lại thì tắt.
             if let error {
-                Label(error, so: "exclamationmark.triangle.fill").coChu(13.5, .semibold).foregroundStyle(Palette.baoA)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, -4)
+                CauBaoVao(text: error, loai: loaiBao).padding(.top, -4)
             }
             Toggle(isOn: $remember) {
                 Text("Nhớ máy này").mtFont(.cardHeader).foregroundStyle(Brand.ink)
@@ -331,7 +333,7 @@ struct LoginView: View {
     private func field<C: View>(dangGo: Bool = false, @ViewBuilder _ c: () -> C) -> some View {
         c().font(.body).foregroundStyle(Brand.ink).tint(Palette.mtBrandPrimary)
             .padding(.horizontal, 18)
-            .oNhapVao(dangGo, sai: mode == .form && error != nil && !dangGo)
+            .oNhapVao(dangGo, sai: mode == .form && error != nil && loaiBao == .sai)
     }
     private func primary(_ title: String, disabled: Bool, _ action: @escaping () async -> Void) -> some View {
         Button { Task { await action() } } label: { NhanNutVao(title: busy ? "Đang xử lý…" : title, busy: busy) }
@@ -348,7 +350,7 @@ struct LoginView: View {
         // Như web: bấm đăng nhập thì bỏ chọn ô nhập, linh vật mở mắt chờ kết quả.
         focus = nil
         loginSince = lock.backgrounds
-        busy = true; error = nil
+        busy = true; error = nil; loaiBao = .thongTin
         defer { busy = false }
         do {
             let e = email.trimmingCharacters(in: .whitespaces)
@@ -356,13 +358,13 @@ struct LoginView: View {
             let s = try await API.login(email: e, password: password, remember: remember)
             SessionStore.lastEmail = remember ? e : nil
             await handle(s)
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = error.localizedDescription; loaiBao = LoaiBaoVao.tu(error) }
     }
     @MainActor private func verify() async {
         guard let s = step else { return }
         focus = nil
         loginSince = lock.backgrounds
-        busy = true; error = nil
+        busy = true; error = nil; loaiBao = .thongTin
         defer { busy = false }
         do {
             let digits = code.filter(\.isNumber)
@@ -381,7 +383,7 @@ struct LoginView: View {
     /// B1: gửi form tạo tài khoản; máy chủ gửi mã 6 số về email rồi dùng lại màn nhập mã.
     @MainActor private func signup(name: String, email e: String, password p: String) async {
         loginSince = lock.backgrounds
-        busy = true; error = nil
+        busy = true; error = nil; loaiBao = .thongTin
         defer { busy = false }
         do {
             SessionStore.rememberSession = true
@@ -394,7 +396,7 @@ struct LoginView: View {
     }
     @MainActor private func emailFallback() async {
         guard let id = step?.requestId, let t = step?.pollToken else { return }
-        busy = true; error = nil
+        busy = true; error = nil; loaiBao = .thongTin
         defer { busy = false }
         do { let s = try await API.loginByEmail(id: id, pollToken: t); step = s; code = ""; mode = .code }
         catch { self.error = error.localizedDescription }

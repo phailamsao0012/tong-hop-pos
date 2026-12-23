@@ -154,9 +154,8 @@ struct PipelineView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("BIỂU ĐỒ ĐƠN THEO BƯỚC")
-                        .font(.system(size: 11.5, weight: .bold))
-                        .tracking(0.5)
+                    Text("Biểu đồ đơn theo bước")
+                        .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(Palette.muted)
                     Text("\(Fmt.int(totalInChart)) đơn trong phễu · chạm cột để xem chi tiết")
                         .font(.system(size: 12, weight: .medium))
@@ -272,9 +271,8 @@ struct PipelineView: View {
         let activeBasis = basis == "confirmed" ? "confirmed" : "created"
 
         return VStack(alignment: .leading, spacing: 10) {
-            Text("ĐỀ MỤC TRA CỨU CHI TIẾT")
+            Text("Đề mục tra cứu chi tiết")
                 .font(.system(size: 12, weight: .bold))
-                .tracking(0.5)
                 .foregroundStyle(Palette.muted)
                 .padding(.horizontal, 2)
                 .padding(.top, 2)

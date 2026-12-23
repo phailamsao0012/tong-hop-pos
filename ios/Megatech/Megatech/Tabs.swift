@@ -741,7 +741,7 @@ struct AlertsPage: View {
         let active = groups.filter { $0.n > 0 }.count
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("CẦN XỬ LÝ").mtFont(.caption).fontWeight(.bold).foregroundStyle(.white.opacity(0.86))
+                Text("Cần xử lý").mtFont(.caption).fontWeight(.bold).foregroundStyle(.white.opacity(0.86))
                 Spacer()
                 Text(alerts.updatedAt.map { "Cập nhật \(Fmt.hm($0))" } ?? "Đang kiểm tra…").mtFont(.caption).foregroundStyle(.white.opacity(0.86))
             }
@@ -874,7 +874,7 @@ struct AlertsPage: View {
         }()
 
         return VStack(alignment: .leading, spacing: 12) {
-            Text("THẺ THÔNG BÁO & BÁO CÁO").mtFont(.caption).fontWeight(.bold).foregroundStyle(Palette.muted)
+            Text("Thẻ thông báo & báo cáo").mtFont(.caption).fontWeight(.bold).foregroundStyle(Palette.muted)
             ForEach(cardsToRender) { card in
                 MTZbsNotificationCard(card: card) { act in
                     ZbsActionRouter.handle(act, nav: nav)
@@ -1011,7 +1011,7 @@ struct OrdersHome: View {
                 if (auth.me?.canView("van-don") ?? false) || (auth.me?.canView("pipeline") ?? false) {
                     VanDonTabView(embedded: true, followsShared: true)
                 } else {
-                    ContentUnavailableView("Chưa được cấp quyền", systemImage: "lock.fill", description: Text("Tài khoản này chưa được xem Vận đơn."))
+                    TrangRong("Chưa được cấp quyền", icon: "lock.fill", mota: "Tài khoản này chưa được xem Vận đơn.")
                 }
             }
             .hrNotice(dept: "Tất cả")
@@ -1154,7 +1154,7 @@ struct SubNav: View {
 struct MissingPage: View {
     let title: String; var message = "Xem trang này trên web posmegatech.com bằng máy tính."
     var body: some View {
-        ContentUnavailableView("Trang này chưa có trong app", systemImage: "iphone.slash", description: Text(message))
+        TrangRong("Trang này chưa có trong app", icon: "iphone.slash", mota: message)
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
     }
 }

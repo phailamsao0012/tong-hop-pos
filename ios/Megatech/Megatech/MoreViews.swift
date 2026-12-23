@@ -61,7 +61,12 @@ struct RawOrdersView: View {
                         }.buttonStyle(.bam)
                     }
                     if hasMore { Button { Task { await load(next: true) } } label: { Text("Tải thêm").mtFont(.body).foregroundStyle(Color.brand).frame(maxWidth: .infinity).padding(10) } }
-                    if rows.isEmpty && !loading && error == nil { Panel { Text("Không có đơn khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft) } }
+                    if rows.isEmpty && !loading && error == nil {
+                        let dangLoc = !q.isEmpty || !group.isEmpty
+                        TrangRong(title: dangLoc ? "Không có đơn khớp bộ lọc" : "Chưa có đơn trong kỳ này", icon: "shippingbox", gon: true) {
+                            if dangLoc { Button("Bỏ lọc") { q = ""; group = "" }.buttonStyle(NutPhuStyle(full: false, nho: true)) }
+                        }.cardSurface()
+                    }
                 }
                 HStack(spacing: 8) { Ico("cylinder.split.1x2").foregroundStyle(Color.good); Text("Trường dữ liệu hiển thị theo cấu trúc gốc Pancake POS (Mã đơn, thời gian, POS, khách hàng, sản phẩm, giá trị…).").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(12).background(Color.brandSoft.opacity(0.6), in: .rect(cornerRadius: 14))
             }.padding(16)

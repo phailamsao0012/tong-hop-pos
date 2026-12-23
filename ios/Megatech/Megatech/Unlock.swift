@@ -61,6 +61,7 @@ struct UnlockControls: View {
     @State private var busy = false
     @State private var autoTried = false
     @State private var error: String?
+    @State private var loaiBao: LoaiBaoVao = .thongTin
     @State private var fallback = false
     @State private var askPassword = false
     @State private var password = ""
@@ -87,11 +88,10 @@ struct UnlockControls: View {
                 .accessibilityLabel("Thử lại \(Biometric.name)")
             }
             if let error {
-                Label(error, so: "exclamationmark.triangle.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Brand.danger)
-                    .multilineTextAlignment(.center)
+                CauBaoVao(text: error, loai: loaiBao, giua: true)
             }
+            Color.clear.frame(height: 0)
+                .onChange(of: password) { _, _ in if loaiBao == .sai { error = nil; loaiBao = .thongTin } }
             if askPassword {
                 HStack(spacing: 8) {
                     Group {
@@ -125,7 +125,7 @@ struct UnlockControls: View {
                     .accessibilityLabel(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")
                 }
                 .padding(.leading, 18).padding(.trailing, 6)
-                .oNhapVao(focused, sai: error != nil && !password.isEmpty)
+                .oNhapVao(focused, sai: error != nil && loaiBao == .sai)
 
                 limeButton(busy ? "Đang kiểm tra…" : "Xác nhận mật khẩu", icon: "key.fill", disabled: password.isEmpty) { await checkPassword() }
                 if Biometric.available {
@@ -177,7 +177,7 @@ struct UnlockControls: View {
     }
     @MainActor private func faceID() async {
         guard !busy else { return }
-        busy = true; error = nil
+        busy = true; error = nil; loaiBao = .thongTin
         // Xác thực xong sau khi app đã vào nền (ví dụ rời app lúc đang chờ) thì không tính: quay lại phải xác thực lại.
         let since = lock.backgrounds
         if warmUp && Biometric.available { UnlockPrefetch.shared.begin() }
@@ -198,7 +198,7 @@ struct UnlockControls: View {
         busy = false
     }
     @MainActor private func passcode() async {
-        busy = true; error = nil
+        busy = true; error = nil; loaiBao = .thongTin
         let since = lock.backgrounds
         let ok = await Biometric.passcode(reason)
         // Giữ "đang xác thực" tới khi mở xong, để không tự hỏi thêm Face ID chồng lên.
@@ -207,7 +207,7 @@ struct UnlockControls: View {
     }
     @MainActor private func checkPassword() async {
         guard !password.isEmpty else { return }
-        busy = true; error = nil
+        busy = true; error = nil; loaiBao = .thongTin
         let since = lock.backgrounds
         let r = await API.reauth(password: password)
         switch r {
@@ -215,7 +215,7 @@ struct UnlockControls: View {
             password = ""
             showPassword = false
             if lock.backgrounds == since && UIApplication.shared.applicationState != .background { await unlocked() }
-        case .wrong(let m): error = m; onEvent?(.failed)
+        case .wrong(let m): error = m; loaiBao = .sai; onEvent?(.failed)
         case .expired: password = ""; showPassword = false; expired()
         }
         busy = false
@@ -245,5 +245,32 @@ struct NhanNutVao: View {
             if busy { ProgressView().tint(.white) } else if let icon { Ico(icon) }
             Text(title)
         }
+    }
+}
+
+/// Bản 23 (kiểm D5): ba loại câu báo ở màn vào. Chỉ sai email / mật khẩu mới tô đỏ ô nhập.
+enum LoaiBaoVao {
+    case sai, mang, thongTin
+    static func tu(_ e: Error) -> LoaiBaoVao {
+        if e is URLError { return .mang }
+        if let a = e as? API.APIError {
+            if a.status == 0 { return .mang }
+            if [400, 401, 403, 422].contains(a.status) { return .sai }
+        }
+        return .thongTin
+    }
+}
+
+/// Câu báo dưới ô nhập: sai thì đỏ kèm tam giác; mất mạng màu cảnh báo kèm hình mất mạng; còn lại xám kèm hình thông tin.
+struct CauBaoVao: View {
+    let text: String
+    var loai: LoaiBaoVao = .thongTin
+    var giua = false
+    var body: some View {
+        Label(text, so: loai == .sai ? "exclamationmark.triangle.fill" : loai == .mang ? "wifi.exclamationmark" : "info.circle")
+            .coChu(13.5, .semibold)
+            .foregroundStyle(loai == .sai ? Palette.baoA : loai == .mang ? Palette.warn : Palette.muted)
+            .multilineTextAlignment(giua ? .center : .leading)
+            .frame(maxWidth: .infinity, alignment: giua ? .center : .leading)
     }
 }

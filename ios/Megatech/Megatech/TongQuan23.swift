@@ -407,12 +407,18 @@ struct CanChuY: View {
 /// Dòng "Cập nhật 10:12" cạnh bộ lọc (thay nút đồng bộ ở đầu màn): chấm màu trạng thái đồng bộ, bấm mở Thông báo phần Đồng bộ.
 struct CapNhatLuc: View {
     let syncedAt: String?
+    /// Bản 23 (D6): đang tải lại mà vẫn giữ số cũ thì hiện vòng quay nhỏ thay chấm trạng thái.
+    var dangTai = false
     @Environment(SyncStatus.self) private var sync
     var body: some View {
         NavigationLink(value: Route.alertsSync) {
             HStack(spacing: 6) {
-                Circle().fill(sync.tone).frame(width: 7, height: 7)
-                Text(syncedAt.map { "Cập nhật \(Fmt.time($0))" } ?? sync.subtitle).coChu(13, .medium).foregroundStyle(Palette.muted)
+                if dangTai {
+                    ProgressView().controlSize(.mini).tint(Palette.mtBrandPrimary).frame(width: 12, height: 12)
+                } else {
+                    Circle().fill(sync.tone).frame(width: 7, height: 7)
+                }
+                Text(syncedAt.map { "Cập nhật \(Fmt.time($0))" } ?? (dangTai ? "Đang tải số" : sync.subtitle)).coChu(13, .medium).foregroundStyle(Palette.muted)
                 Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted.opacity(0.8))
             }
             .padding(.horizontal, 6).frame(minHeight: 44, alignment: .leading).contentShape(.rect)

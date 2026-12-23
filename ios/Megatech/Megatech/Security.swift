@@ -366,7 +366,7 @@ struct TotpSetupSheet: View {
                         TextField("Mã 6 số", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode).font(.title2.monospacedDigit())
                     } header: { Text("2. Nhập mã đang hiện trong ứng dụng") }
                     if let error { Text(error).font(.caption).foregroundStyle(Color.bad) }
-                } else if let error { Text(error).foregroundStyle(Color.bad) } else { ThinkingLoader(captions: ["Đang tạo khoá bí mật…"]) }
+                } else if let error { Text(error).foregroundStyle(Color.bad) } else { HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Đang tạo khoá bí mật…").foregroundStyle(Palette.muted) } }
             }
             .navigationTitle("Bật mã ứng dụng").navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -519,6 +519,7 @@ struct PinSetupSheet: View {
             ScrollView {
                 NhapPin(cau: cau, phu: phu, kiem: kiem, tiep: tiep)
                     .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 20)
+                    .modifier(PhieuVuaNoiDung())
             }
             .scrollBounceBehavior(.basedOnSize)
             .background(Palette.mtBackground)
@@ -526,7 +527,6 @@ struct PinSetupSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Hủy") { dismiss() } } }
         }
-        .presentationDetents([.large])
     }
 
     private var cau: String {
@@ -576,6 +576,7 @@ struct PinVerifySheet: View {
                         kiem: { AppPinStore.verify(pin: $0) ? nil : "Mã PIN chưa đúng" },
                         tiep: { _ in dismiss(); verified() })
                     .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 20)
+                    .modifier(PhieuVuaNoiDung())
             }
             .scrollBounceBehavior(.basedOnSize)
             .background(Palette.mtBackground)
@@ -583,6 +584,5 @@ struct PinVerifySheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Hủy") { dismiss() } } }
         }
-        .presentationDetents([.large])
     }
 }

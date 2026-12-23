@@ -343,6 +343,8 @@ enum API {
         if let ms = ProcessInfo.processInfo.environment["MEGATECH_SLOW_MS"].flatMap(Int.init), ms > 0 { try? await Task.sleep(for: .milliseconds(ms)) }
         // S15: Chế độ Demo gọi luồng `/api/demo-app/` trên bộ nhớ RAM (không đụng phiên thật trong Keychain), mất mạng báo "Demo cần có mạng".
         if DemoMode.isActive {
+            // Bản 23 (D6): máy thử chụp màn lỗi bằng số ảo (MEGATECH_FAIL_NET=1 cùng MEGATECH_DEMO=1).
+            if DebugNet.shouldFail(req) { throw URLError(.notConnectedToInternet) }
             let demoReply = try await DemoMode.fetch(req)
             return TransferReply(
                 data: demoReply.data,

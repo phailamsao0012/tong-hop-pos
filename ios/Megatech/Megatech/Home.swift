@@ -56,7 +56,7 @@ struct HomeView: View {
                             ThanhKy(period: $nav.period)
                             VStack(alignment: .leading, spacing: 6) {
                                 ScopeFilterPill(period: $nav.period, pos: $nav.pos, product: $nav.product, team: true, hidePeriod: true)
-                                CapNhatLuc(syncedAt: sections?.syncedAt)
+                                CapNhatLuc(syncedAt: sections?.syncedAt, dangTai: loading)
                             }
                             if let me = auth.me { LuoiChucNang(me: me, pos: pos, period: period) }
                             if let error, sections == nil {
@@ -612,7 +612,7 @@ struct CenterBlocks: View {
         return VStack(alignment: .leading, spacing: MT.cellGap) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .top) {
-                    Text("DOANH THU ĐƠN CHỐT").mtFont(.caption).fontWeight(.bold).foregroundStyle(.white.opacity(0.86))
+                    Text("Doanh thu đơn chốt").mtFont(.caption).fontWeight(.bold).foregroundStyle(.white.opacity(0.86))
                     Spacer(minLength: 6)
                     if !hideMoney, let d = Fmt.delta(t.closedNet, p?.closedNet) { DeltaPill(d) }
                 }
@@ -683,7 +683,7 @@ struct CenterBlocks: View {
         let rows = report.current.byPos.sorted { $0.closedNet > $1.closedNet }
         return VStack(alignment: .leading, spacing: MT.cellGap) {
             HStack(alignment: .top) {
-                Text("DOANH THU THEO POS").mtFont(.caption).fontWeight(.bold).foregroundStyle(.white.opacity(0.86))
+                Text("Doanh thu theo POS").mtFont(.caption).fontWeight(.bold).foregroundStyle(.white.opacity(0.86))
                 Spacer(minLength: 6)
                 if !hideMoney, let d = Fmt.delta(t.closedNet, report.compare?.total.closedNet) { DeltaPill(d) }
             }
@@ -850,7 +850,7 @@ struct TodayOverviewMergedSection: View {
         let card = VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Circle().fill(Color.white).frame(width: 6, height: 6)
-                Text("DOANH THU \(dept.title.uppercased())")
+                Text("Doanh thu \(dept.title)")
                     .font(.system(size: 10.5, weight: .bold))
                     .tracking(0.4)
                     .foregroundStyle(Color.white.opacity(0.88))

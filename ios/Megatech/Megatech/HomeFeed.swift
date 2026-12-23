@@ -243,7 +243,7 @@ struct HomeFeed: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Circle().fill(Kit20.mint).frame(width: 6, height: 6)
-                        Text("DOANH THU HÔM NAY").font(.system(size: 10.5, weight: .bold)).tracking(0.6).foregroundStyle(.white.opacity(0.82))
+                        Text("Doanh thu hôm nay").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.82))
                     }
                     if let cur, let ref { Text(heroSource(ref.current.count, cur.fromWeb)).mtFont(.caption).foregroundStyle(.white.opacity(0.78)) }
                 }

@@ -158,8 +158,14 @@ struct OrderListView: View {
                 if let error, rows.isEmpty {
                     StateView(error: error) { await load(next: false) }
                 } else if rows.isEmpty && !loading && searchNote == nil {
-                    ContentUnavailableView("Không có đơn", systemImage: "tray", description: Text("Không có đơn nào khớp bộ lọc này."))
-                        .padding(.vertical, 24)
+                    // Bản 23 (D6): rỗng do bộ lọc thì nút "Bỏ lọc".
+                    let dangLoc = edited != nil || !search.isEmpty
+                    TrangRong(title: "Không có đơn", icon: "shippingbox", mota: dangLoc ? "Không có đơn nào khớp bộ lọc này." : "Chưa có đơn nào trong phạm vi này.") {
+                        if dangLoc {
+                            Button("Bỏ lọc") { edited = nil; search = "" }.buttonStyle(NutPhuStyle(full: false))
+                        }
+                    }
+                    .padding(.vertical, 24)
                 } else if !rows.isEmpty {
                     LazyVStack(spacing: 0) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { idx, o in
@@ -195,10 +201,9 @@ struct OrderListView: View {
                                 HStack {
                                     Spacer()
                                     if loading {
-                                        Text("Đang tải thêm…")
+                                        HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Đang tải thêm…") }
                                             .padding(.horizontal, 14)
                                             .padding(.vertical, 6)
-                                            .overlay(ThinkingBorder(radius: 10, line: 2, glow: false))
                                     } else {
                                         Text("Tải thêm")
                                             .font(.subheadline.weight(.semibold))
@@ -219,7 +224,7 @@ struct OrderListView: View {
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
-        .overlay { if loading && rows.isEmpty { ThinkingLoader() } }
+        .overlay(alignment: .top) { if loading && rows.isEmpty && error == nil { Skeleton(height: 320).padding(.horizontal, 16).padding(.top, 120) } }
         .navigationTitle(active.title)
         .background(Palette.mtBackground)
         .navigationBarTitleDisplayMode(.inline).brandNav()
@@ -881,7 +886,7 @@ struct OrderDetailView: View {
                     }
                 }
                 if let u = d.pancakeUrl.flatMap(URL.init) { Section { Link(destination: u) { Label("Mở trên Pancake POS", so: "arrow.up.right.square") } } }
-            } else if error == nil && !forbidden { ThinkingLoader().listRowBackground(Color.clear) }
+            } else if error == nil && !forbidden { Skeleton(height: 260).listRowBackground(Color.clear) }
         }
         .navigationTitle("Chi tiết đơn hàng")
         .scrollContentBackground(.hidden)
@@ -1476,7 +1481,7 @@ struct CustomerSearchView: View {
             Label("Gõ SĐT đủ 9–11 số hoặc tên khách từ 3 chữ cái.", so: "info.circle")
                 .mtFont(.caption).fontWeight(.medium).foregroundStyle(Color.inkSoft)
         case .term(let t):
-            if found.loading { ThinkingLoader(captions: ["Đang tìm khách…", "Đang đối chiếu 6 POS…", "Sắp xong…"]) }
+            if found.loading { Skeleton(height: 180) }
             else if let e = found.error { StateView(error: e, compact: true) { await retry() } }
             else if found.done {
                 if found.rows.isEmpty {

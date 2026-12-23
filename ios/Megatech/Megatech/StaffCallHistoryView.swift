@@ -592,8 +592,8 @@ struct StaffCallHistoryView: View {
 
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("TỔNG CUỘC GỌI")
-                        .font(.system(size: 11, weight: .bold))
+                    Text("Tổng cuộc gọi")
+                        .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(Color(hex: 0x166534))
                     Text("\(Fmt.int(Double(totalCalls))) cuộc gọi")
                         .font(.system(size: 20, weight: .heavy, design: .rounded))
@@ -609,8 +609,8 @@ struct StaffCallHistoryView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("KHÁCH KHÁC NHAU")
-                        .font(.system(size: 11, weight: .bold))
+                    Text("Khách khác nhau")
+                        .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(Color(hex: 0x075985))
                     Text("\(Fmt.int(Double(uniqueCust))) khách")
                         .font(.system(size: 20, weight: .heavy, design: .rounded))

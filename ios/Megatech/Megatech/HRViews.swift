@@ -651,7 +651,10 @@ struct HRPeopleList: View {
                     MTMetricHeroCard(label: "Danh sách nhân sự", value: Fmt.int(Double(list.count)) + " người",
                         scope: "Theo bộ lọc chi nhánh · Trạng thái · Phòng ban đang chọn")
                     if list.isEmpty {
-                        Panel { Text("Không có ai khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft) }
+                        let dangLoc = !store.q.isEmpty || !store.office.isEmpty || store.status != "working" || !store.dept.isEmpty
+                        TrangRong(title: dangLoc ? "Không có ai khớp bộ lọc" : "Chưa có nhân sự", icon: "person.3", gon: true) {
+                            if dangLoc { Button("Bỏ lọc") { store.q = ""; store.office = ""; store.status = "working"; store.dept = "" }.buttonStyle(NutPhuStyle(full: false, nho: true)) }
+                        }.cardSurface()
                     } else {
                         LazyVStack(spacing: 0) {
                             ForEach(Array(list.enumerated()), id: \.element.id) { idx, p in
@@ -1384,7 +1387,7 @@ struct HRApprovalsView: View {
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
-        .thinkingGlow(working, radius: 14)
+        .dangTai(working)
     }
     /// Gửi duyệt / từ chối, rồi tải lại danh sách chờ và số trên huy hiệu.
     @MainActor private func decide(_ ids: [String], approve: Bool, note: String? = nil) async {

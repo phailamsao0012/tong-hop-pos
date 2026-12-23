@@ -302,7 +302,7 @@ struct BaoCaoDestination: View {
             if let room = ChatStore.shared.rooms.first(where: { $0.bot == "viec" }) {
                 ChatRoomView(roomId: room.id)
             } else {
-                ContentUnavailableView("Xem việc quá hạn ở mục Giao việc trên web", systemImage: "checklist")
+                TrangRong("Xem việc quá hạn ở mục Giao việc trên web", icon: "checklist")
                     .navigationTitle("Giao việc")
                     .navigationBarTitleDisplayMode(.inline)
             }
@@ -834,7 +834,7 @@ struct BaoCaoForwardSheet: View {
                     // Câu báo chưa gửi được nằm ngay trên nút Gửi, luôn thấy dù danh sách đã cuộn; VoiceOver đọc ngay khi hiện.
                     Label(failure, so: "exclamationmark.triangle.fill")
                         .font(.subheadline)
-                        .foregroundStyle(Color(hex: 0xB42318))
+                        .foregroundStyle(Palette.baoA)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 16)

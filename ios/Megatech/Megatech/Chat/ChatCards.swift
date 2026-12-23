@@ -25,16 +25,23 @@ struct CustomerCardBubble: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Ico((info?.authorized == false) ? "lock.shield.fill" : "person.crop.rectangle.stack.fill", kieu: .haiMau)
-                    .soMau((info?.authorized == false) ? Palette.baoA : Palette.hinhA, (info?.authorized == false) ? Palette.baoB : Palette.hinhB)
+                // Kiểm D5: hạn chế quyền không phải báo động: ổ khoá xám, nhãn xám một dòng.
+                let han = info?.authorized == false
+                Ico(han ? "lock.fill" : "person.crop.rectangle.stack.fill", kieu: .haiMau)
+                    .soMau(han ? Palette.muted : Palette.hinhA, han ? Palette.muted.opacity(0.45) : Palette.hinhB)
                     .font(.system(size: 14, weight: .bold))
                 Text("Thẻ khách hàng")
                     .coChu(12.5, .semibold)
                     .lineLimit(1).fixedSize()
-                    .foregroundStyle((info?.authorized == false) ? Palette.baoA : Palette.chuPhu)
+                    .foregroundStyle(Palette.chuPhu)
                 Spacer(minLength: 4)
-                PosLabel(id: info?.posId ?? payload.posId, name: info?.posName ?? payload.posName, size: 13)
-                    .font(.system(size: 11, weight: .semibold))
+                if han {
+                    TheHanChe()
+                } else {
+                    PosLabel(id: info?.posId ?? payload.posId, name: info?.posName ?? payload.posName, size: 13)
+                        .font(.system(size: 11, weight: .semibold))
+                        .lineLimit(1)
+                }
             }
 
             Divider()
@@ -79,7 +86,7 @@ struct CustomerCardBubble: View {
                             Text(hideMoney ? "••• tr" : Fmt.shortMoney(net))
                                 .font(.system(size: 12.5, weight: .heavy, design: .rounded))
                                 .monospacedDigit()
-                                .foregroundStyle(Color(hex: 0x059669))
+                                .foregroundStyle(Palette.mtBrandPrimary)
                             if let stamp = Fmt.recentOrderStamp(info?.lastOrderAt) {
                                 Text("· \(stamp)")
                                     .font(.system(size: 11))
@@ -124,15 +131,11 @@ struct CustomerCardBubble: View {
                 } label: {
                     HStack(spacing: 4) {
                         Text("Mở hồ sơ khách")
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
+                        Ico("chevron.right").font(.system(size: 11, weight: .bold))
                     }
-                    .font(.system(size: 12.5, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 32)
-                    .background(Color(hex: 0x059669), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .font(.system(size: 13.5, weight: .bold))
                 }
-                .buttonStyle(.bam)
+                .buttonStyle(NutChinhStyle(cao: 40))
                 .disabled(loading && info == nil && !ChatStore.shared.demo)
             }
         }
@@ -141,7 +144,7 @@ struct CustomerCardBubble: View {
         .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder((info?.authorized == false) ? Color.warn.opacity(0.45) : Color(hex: 0x059669).opacity(0.28), lineWidth: 1)
+                .strokeBorder(Palette.mtCardBorder, lineWidth: 1)
         }
         .task(id: payload.ref) {
             loading = true
@@ -170,15 +173,16 @@ struct OrderCardBubble: View {
 
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Ico((info?.authorized == false) ? "lock.doc.fill" : "shippingbox.fill")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle((info?.authorized == false) ? Color.warn : Palette.mtKpiGreen)
-                Text("THẺ ĐƠN HÀNG")
-                    .font(.system(size: 10.5, weight: .bold))
-                    .tracking(0.5)
-                    .foregroundStyle((info?.authorized == false) ? Color.warn : Palette.mtKpiGreen)
+                let han = info?.authorized == false
+                Ico(han ? "lock.fill" : "shippingbox.fill", kieu: .haiMau)
+                    .soMau(han ? Palette.muted : Palette.hinhA, han ? Palette.muted.opacity(0.45) : Palette.hinhB)
+                    .font(.system(size: 14, weight: .bold))
+                Text("Thẻ đơn hàng")
+                    .coChu(12.5, .semibold)
+                    .lineLimit(1).fixedSize()
+                    .foregroundStyle(Palette.chuPhu)
                 Spacer(minLength: 4)
-                StatusPill(name: status, code: statusCode)
+                if han { TheHanChe() } else { StatusPill(name: status, code: statusCode).lineLimit(1) }
             }
 
             Divider()
@@ -207,7 +211,7 @@ struct OrderCardBubble: View {
                             Text(hideMoney ? "••• tr" : Fmt.shortMoney(net))
                                 .font(.system(size: 14.5, weight: .heavy, design: .rounded))
                                 .monospacedDigit()
-                                .foregroundStyle(Palette.mtKpiGreen)
+                                .foregroundStyle(Palette.mtBrandPrimary)
                         }
                     }
 
@@ -242,15 +246,11 @@ struct OrderCardBubble: View {
                 } label: {
                     HStack(spacing: 4) {
                         Text("Mở chi tiết đơn")
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
+                        Ico("chevron.right").font(.system(size: 11, weight: .bold))
                     }
-                    .font(.system(size: 12.5, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 32)
-                    .background(Palette.mtKpiGreen, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .font(.system(size: 13.5, weight: .bold))
                 }
-                .buttonStyle(.bam)
+                .buttonStyle(NutChinhStyle(cao: 40))
             }
         }
         .padding(10)
@@ -258,7 +258,7 @@ struct OrderCardBubble: View {
         .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder((info?.authorized == false) ? Color.warn.opacity(0.45) : Palette.mtKpiGreen.opacity(0.28), lineWidth: 1)
+                .strokeBorder(Palette.mtCardBorder, lineWidth: 1)
         }
         .task(id: "\(payload.posId):\(payload.orderId)") {
             loading = true
@@ -520,7 +520,7 @@ struct ZaloUnifiedCardPickerSheet: View {
                                         Text(hideMoney ? "•••" : Fmt.shortMoney(o.net))
                                             .font(.system(size: 13.5, weight: .heavy, design: .rounded))
                                             .monospacedDigit()
-                                            .foregroundStyle(Color(hex: 0x0284C7))
+                                            .foregroundStyle(Palette.mtBrandPrimary)
                                     }
                                     HStack(spacing: 5) {
                                         PosLabel(id: o.posId, name: o.posName, size: 13)
@@ -537,13 +537,13 @@ struct ZaloUnifiedCardPickerSheet: View {
                                 }
                                 Ico(selected ? "checkmark.circle.fill" : "circle")
                                     .font(.system(size: 18))
-                                    .foregroundStyle(selected ? Color(hex: 0x0284C7) : Palette.muted)
+                                    .foregroundStyle(selected ? Palette.mtBrandPrimary : Palette.muted)
                             }
                             .padding(11)
                             .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 14))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 14)
-                                    .strokeBorder(selected ? Color(hex: 0x0284C7) : Palette.mtCardBorder, lineWidth: selected ? 1.5 : 1)
+                                    .strokeBorder(selected ? Palette.mtBrandPrimary : Palette.mtCardBorder, lineWidth: selected ? 1.5 : 1)
                             }
                         }
                         .buttonStyle(.bam)
@@ -701,5 +701,16 @@ struct SendOrderToChatSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+/// Nhãn xám một dòng cho thẻ bị hạn chế quyền xem (không phải báo động).
+private struct TheHanChe: View {
+    var body: some View {
+        Text("Hạn chế xem")
+            .coChu(11.5, .semibold).foregroundStyle(Palette.muted)
+            .lineLimit(1).fixedSize()
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(Palette.vien, in: .capsule)
     }
 }

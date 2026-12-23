@@ -43,12 +43,12 @@ struct NutChinhStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .coChu(16, .bold).foregroundStyle(.white)
+            .coChu(16, .bold).foregroundStyle(enabled ? Color.white : Palette.muted)
             .padding(.horizontal, 20)
             .frame(maxWidth: full ? .infinity : nil, minHeight: cao)
-            .background(configuration.isPressed ? Palette.chinhAn : Palette.mtBrandPrimary, in: .capsule)
+            // Kiểm D5: nút tắt nền vien, chữ muted, không bóng (không làm mờ cả nút để chữ vẫn đọc được).
+            .background(!enabled ? Palette.vien : configuration.isPressed ? Palette.chinhAn : Palette.mtBrandPrimary, in: .capsule)
             .shadow(color: Palette.mtBrandPrimary.opacity(enabled ? 0.28 : 0), radius: 10, y: 6)
-            .opacity(enabled ? 1 : 0.42)
             .contentShape(.capsule)
             .modifier(CoKhiAn(an: configuration.isPressed))
             .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, p in p }
@@ -62,11 +62,10 @@ struct NutPhuStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: nho ? 14 : 16, weight: .semibold)).foregroundStyle(Palette.chuPhu)
+            .font(.system(size: nho ? 14 : 16, weight: .semibold)).foregroundStyle(enabled ? Palette.chuPhu : Palette.muted)
             .padding(.horizontal, nho ? 14 : 20)
             .frame(maxWidth: full ? .infinity : nil, minHeight: nho ? 38 : 50)
-            .background(configuration.isPressed ? Palette.phuAn : Palette.oHinh, in: .capsule)
-            .opacity(enabled ? 1 : 0.42)
+            .background(!enabled ? Palette.vien : configuration.isPressed ? Palette.phuAn : Palette.oHinh, in: .capsule)
             .frame(minHeight: 44)
             .contentShape(.capsule)
             .modifier(CoKhiAn(an: configuration.isPressed))
@@ -370,6 +369,60 @@ struct GiayPhepView: View {
     }
 }
 
+/// Bản 23 (D6): mẫu chung cho trang rỗng, lỗi: hình hai màu 66 trên ô bo 22 (rỗng nền xanh nhạt; lỗi, mất mạng nền cam nhạt),
+/// một câu 16 đậm, một dòng phụ nói làm gì tiếp, một nút. Gọn (`gon`): hình 40, chữ và nút cùng hàng.
+struct TrangRong<Nut: View>: View {
+    let title: String
+    var icon: String = "doc.text.magnifyingglass"
+    var mota: String? = nil
+    /// Lỗi, mất mạng: ô hình màu cam nhạt (đỏ chỉ dành cho báo động).
+    var bao = false
+    var gon = false
+    @ViewBuilder var nut: Nut
+    private var hinh: some View {
+        Ico(icon, kieu: .haiMau).soMau(bao ? Palette.warn : Palette.hinhA, bao ? Palette.warn.opacity(0.45) : Palette.hinhB)
+            .font(.system(size: gon ? 18 : 30))
+            .frame(width: gon ? 40 : 66, height: gon ? 40 : 66)
+            .background(bao ? Palette.warnSoft : Palette.oHinh, in: .rect(cornerRadius: gon ? 13 : 22, style: .continuous))
+            .accessibilityHidden(true)
+    }
+    var body: some View {
+        if gon {
+            HStack(spacing: 12) {
+                hinh
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).coChu(14.5, .semibold).foregroundStyle(Palette.ink)
+                    if let mota, !mota.isEmpty { Text(mota).coChu(12.5).foregroundStyle(Palette.muted) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 6)
+                nut
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 6)
+        } else {
+            VStack(spacing: 14) {
+                hinh
+                VStack(spacing: 5) {
+                    Text(title).coChu(16, .bold).foregroundStyle(Palette.ink)
+                    if let mota, !mota.isEmpty { Text(mota).coChu(14).foregroundStyle(Palette.muted) }
+                }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                nut
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 20)
+        }
+    }
+}
+extension TrangRong where Nut == EmptyView {
+    init(_ title: String, icon: String = "doc.text.magnifyingglass", mota: String? = nil, bao: Bool = false, gon: Bool = false) {
+        self.init(title: title, icon: icon, mota: mota, bao: bao, gon: gon) { EmptyView() }
+    }
+}
+
 // MARK: Bản 23 (D5): nhập mã PIN 6 số bằng bàn phím khoá app (mau/nut-3)
 
 /// Sáu chấm tròn, bàn phím 3 cột (1–9, trống, 0, xoá). Đủ 6 số thì tự gọi `kiem`:
@@ -437,8 +490,10 @@ struct NhapPin: View {
             .padding(.horizontal, 4)
             }
             .padding(.vertical, 22).padding(.horizontal, 18)
-            .background(Palette.mtSurfaceCard, in: .rect(cornerRadius: 28, style: .continuous))
-            .shadow(color: .black.opacity(0.05), radius: 14, y: 6)
+            .background {
+                RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Palette.mtSurfaceCard)
+                    .shadow(color: .black.opacity(0.05), radius: 14, y: 6)
+            }
         }
     }
 
@@ -472,5 +527,16 @@ struct NhapPin: View {
                 ma = ""; dung = false; ban = false
             }
         }
+    }
+}
+
+/// Phiếu cao vừa nội dung (kiểm D5): phím nằm gần đáy cho ngón cái. Cỡ chữ lớn thì mở hết cỡ.
+struct PhieuVuaNoiDung: ViewModifier {
+    @State private var cao: CGFloat = 560
+    @Environment(\.dynamicTypeSize) private var co
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cao = $0 }
+            .presentationDetents(co.isAccessibilitySize ? [.large] : [.height(cao + 70)])
     }
 }

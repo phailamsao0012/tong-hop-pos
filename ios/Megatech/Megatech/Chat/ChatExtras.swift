@@ -159,7 +159,7 @@ struct ChatContacts: View {
                                     if store.blocked.contains(p.id) {
                                         Text("Đã chặn")
                                             .font(.system(size: 11.5, weight: .semibold))
-                                            .foregroundStyle(Color(hex: 0xEF4444))
+                                            .foregroundStyle(Palette.baoA)
                                     } else {
                                         Ico("message.fill")
                                             .font(.system(size: 14))
@@ -744,7 +744,7 @@ struct ChatMediaVaultView: View {
 
                 if tab == 0 {
                     if summary.images.isEmpty {
-                        ContentUnavailableView("Chưa có hình ảnh", systemImage: "photo.on.rectangle", description: Text("Hình ảnh gửi trong cuộc trò chuyện sẽ tự động lưu tại đây."))
+                        TrangRong("Chưa có hình ảnh", icon: "photo.on.rectangle", mota: "Hình ảnh gửi trong cuộc trò chuyện sẽ tự động lưu tại đây.")
                     } else {
                         ScrollView {
                             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
@@ -771,7 +771,7 @@ struct ChatMediaVaultView: View {
                     }
                 } else if tab == 1 {
                     if summary.files.isEmpty {
-                        ContentUnavailableView("Chưa có tài liệu / ghi âm", systemImage: "doc", description: Text("Các tệp Excel, PDF, Word và tin nhắn thoại sẽ xuất hiện tại đây."))
+                        TrangRong("Chưa có tài liệu / ghi âm", icon: "doc", mota: "Các tệp Excel, PDF, Word và tin nhắn thoại sẽ xuất hiện tại đây.")
                     } else {
                         List(summary.files) { m in
                             if let a = m.attachment {
@@ -812,7 +812,7 @@ struct ChatMediaVaultView: View {
                     }
                 } else {
                     if summary.links.isEmpty {
-                        ContentUnavailableView("Chưa có liên kết", systemImage: "link", description: Text("Mọi đường dẫn web chia sẻ trong phòng sẽ được tổng hợp tại đây."))
+                        TrangRong("Chưa có liên kết", icon: "link", mota: "Mọi đường dẫn web chia sẻ trong phòng sẽ được tổng hợp tại đây.")
                     } else {
                         List(summary.links) { item in
                             Link(destination: item.url) {
@@ -974,7 +974,7 @@ private struct ZaloPinnedMessagesScreen: View {
 
         Group {
             if pins.isEmpty {
-                ContentUnavailableView("Chưa có tin nhắn ghim", systemImage: "pin.slash", description: Text("Nhấn giữ bất kỳ tin nhắn nào trong phòng rồi chọn 'Ghim tin' để lưu lên đầu phòng."))
+                TrangRong("Chưa có tin nhắn ghim", icon: "pin.slash", mota: "Nhấn giữ bất kỳ tin nhắn nào trong phòng rồi chọn 'Ghim tin' để lưu lên đầu phòng.")
             } else {
                 List(Array(pins)) { m in
                     VStack(alignment: .leading, spacing: 5) {
@@ -1021,7 +1021,7 @@ private struct ZaloGroupBoardScreen: View {
 
         Group {
             if items.isEmpty {
-                ContentUnavailableView("Chưa có nhắc hẹn hoặc bình chọn", systemImage: "calendar.badge.clock", description: Text("Mở nút (+) trong phòng chat để tạo Nhắc hẹn hoặc Bình chọn nhóm."))
+                TrangRong("Chưa có nhắc hẹn hoặc bình chọn", icon: "calendar.badge.clock", mota: "Mở nút (+) trong phòng chat để tạo Nhắc hẹn hoặc Bình chọn nhóm.")
             } else {
                 List(Array(items)) { m in
                     if let card = ChatRichCard.parse(m.text) {
@@ -1030,7 +1030,7 @@ private struct ZaloGroupBoardScreen: View {
                             case .reminder(let title, let whenText, let note):
                                 Label("NHẮC HẸN · \(whenText)", so: "alarm.fill")
                                     .font(.system(size: 11.5, weight: .bold))
-                                    .foregroundStyle(Color(hex: 0xE11D48))
+                                    .foregroundStyle(Palette.baoA)
                                 Text(title).font(.system(size: 15.5, weight: .bold))
                                 if !note.isEmpty {
                                     Text(note).font(.system(size: 13)).foregroundStyle(Color.mtTextSecondary)

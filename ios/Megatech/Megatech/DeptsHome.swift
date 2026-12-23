@@ -56,11 +56,7 @@ private struct DeptsCardsContent: View {
     var body: some View {
         let list = auth.me.map { DeptEntry.all(for: $0, hrBadge: satellites.hrBadge, hrDown: satellites.hrDown) } ?? []
         if list.isEmpty {
-            ContentUnavailableView(
-                "Chưa được cấp quyền",
-                systemImage: "lock.fill",
-                description: Text("Tài khoản này chưa được cấp quyền xem phòng ban nào.")
-            )
+            TrangRong("Chưa được cấp quyền", icon: "lock.fill", mota: "Tài khoản này chưa được cấp quyền xem phòng ban nào.")
         } else {
             ForEach(Array(list.enumerated()), id: \.element.id) { i, entry in
                 DeptCard(entry: entry)

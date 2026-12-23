@@ -341,7 +341,7 @@ struct StaffDetailView: View {
         return VStack(alignment: .leading, spacing: MT.cellGap) {
             HStack(alignment: .top, spacing: MT.cellGap) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("TỶ LỆ CHỐT").mtFont(.caption).fontWeight(.bold).foregroundStyle(.white.opacity(0.86))
+                    Text("Tỷ lệ chốt").mtFont(.caption).fontWeight(.bold).foregroundStyle(.white.opacity(0.86))
                     if isSale { MTRateBadge(rate: s?.rate, kind: .saleClose) }
                     else { Text(Fmt.pct(s?.rate)).mtFont(.cardMetric).foregroundStyle(.white) }
                     Text(StaffDetailTerms.fraction(s?.rateTop, s?.rateDen, assigned: d.rateBase == "assigned")).mtFont(.caption).foregroundStyle(.white.opacity(0.86))

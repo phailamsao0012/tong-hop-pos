@@ -305,52 +305,32 @@ struct ChatHome: View {
     private var conversationList: some View {
         List {
             if visibleRooms.isEmpty {
-                VStack(spacing: 12) {
-                    if let p = store.problem, store.rooms.isEmpty {
-                        Ico("bubble.left.and.exclamationmark.bubble.right")
-                            .font(.system(size: 38))
-                            .foregroundStyle(Palette.mtBrandPrimary.opacity(0.75))
-                        Text("Chưa mở kết nối Tin nhắn nội bộ")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(Palette.ink)
-                        Text(p)
-                            .font(.system(size: 13))
-                            .foregroundStyle(Color.mtTextSecondary)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 28)
-                        Button {
-                            Task {
-                                store.loaded = false
-                                await store.load(me: auth.me)
-                            }
-                        } label: {
-                            Label("Thử kết nối lại", so: "arrow.clockwise")
-                                .font(.system(size: 13.5, weight: .bold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 9)
-                                .background(Palette.mtBrandPrimary, in: Capsule())
+                Group {
+                    // Bản 23 (D6): mẫu chung TrangRong cho mất kết nối và danh sách rỗng.
+                    if !store.loaded && store.problem == nil && store.rooms.isEmpty {
+                        DongChatCho()
+                    } else if let p = store.problem, store.rooms.isEmpty {
+                        TrangRong(title: "Chưa mở được Tin nhắn", icon: "bubble.left.and.exclamationmark.bubble.right", mota: p, bao: true) {
+                            Button {
+                                Task {
+                                    store.loaded = false
+                                    await store.load(me: auth.me)
+                                }
+                            } label: { Label("Thử lại", so: "arrow.clockwise") }
+                            .buttonStyle(NutPhuStyle(full: false))
                         }
-                        .buttonStyle(.bam)
-                        .padding(.top, 2)
+                    } else if activeFolder == .other {
+                        TrangRong("Chưa có hội thoại nào trong mục Khác", icon: "archivebox",
+                                  mota: "Vuốt trái một cuộc trò chuyện ở mục Ưu tiên, chọn Thêm rồi Chuyển sang Khác để tách nhóm ít quan trọng.")
                     } else {
-                        Ico(activeFolder == .other ? "tray" : "bubble.left.and.bubble.right")
-                            .font(.system(size: 36))
-                            .foregroundStyle(Color.mtTextSecondary.opacity(0.5))
-                        Text(activeFolder == .other ? "Chưa có hội thoại nào trong mục Khác" : "Không có cuộc trò chuyện khớp bộ lọc")
-                            .font(.system(size: 14.5, weight: .medium))
-                            .foregroundStyle(Color.mtTextSecondary)
-                        if activeFolder == .other {
-                            Text("Vuốt trái một cuộc trò chuyện ở mục Ưu tiên › chọn Thêm › Chuyển sang Khác để tách nhóm ít quan trọng.")
-                                .font(.system(size: 12.5))
-                                .foregroundStyle(Color.mtTextSecondary.opacity(0.8))
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 28)
+                        TrangRong(title: "Không có cuộc trò chuyện khớp bộ lọc", icon: "bubble.left.and.bubble.right") {
+                            Button("Bỏ lọc") { loc = .all; selectedTag = nil }.buttonStyle(NutPhuStyle(full: false))
                         }
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 64)
+                .padding(.vertical, !store.loaded && store.problem == nil && store.rooms.isEmpty ? 4 : 64)
+                .listRowInsets(EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             } else {
@@ -369,7 +349,7 @@ struct ChatHome: View {
                         } label: {
                             Label("Ẩn", so: "trash")
                         }
-                        .tint(Color(hex: 0xEF4444))
+                        .tint(Palette.baoA)
 
                         Button {
                             store.togglePinRoom(r.id)
@@ -383,19 +363,19 @@ struct ChatHome: View {
                         } label: {
                             Label("Thêm", so: "ellipsis")
                         }
-                        .tint(Color(hex: 0x64748B))
+                        .tint(Palette.muted)
                     }
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
                         if r.unread > 0 {
                             Button { store.markRead(r.id) } label: {
                                 Label("Đã đọc", so: "envelope.open.fill")
                             }
-                            .tint(Color(hex: 0x0284C7))
+                            .tint(Palette.mtBrandPrimary)
                         } else {
                             Button { store.markUnread(r.id) } label: {
                                 Label("Chưa đọc", so: "envelope.badge.fill")
                             }
-                            .tint(Color(hex: 0x0284C7))
+                            .tint(Palette.mtBrandPrimary)
                         }
                     }
                     .contextMenu {
@@ -563,7 +543,7 @@ struct ChatHome: View {
             }
 
             if !k.isEmpty && matchedRooms.isEmpty && matchedPeople.isEmpty && matchedMessages.isEmpty {
-                ContentUnavailableView("Không tìm thấy kết quả", systemImage: "magnifyingglass", description: Text("Thử tìm bằng từ khoá khác hoặc tên đồng nghiệp không dấu."))
+                TrangRong("Không tìm thấy kết quả", icon: "magnifyingglass", mota: "Thử tìm bằng từ khoá khác hoặc tên đồng nghiệp không dấu.")
                     .listRowSeparator(.hidden)
             }
         }
@@ -602,7 +582,7 @@ struct ChatAvatar: View {
                         Circle()
                             .fill(
                                 LinearGradient(
-                                    colors: [Color(hex: 0x0C6349), Color(hex: 0x16936E)],
+                                    colors: [Palette.mtBrandPrimary, Palette.chinhAn],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 )
@@ -626,11 +606,11 @@ struct ChatAvatar: View {
             if bot {
                 Ico("checkmark.seal.fill")
                     .font(.system(size: max(12, size * 0.30)))
-                    .foregroundStyle(Color(hex: 0xF59E0B), .white)
+                    .foregroundStyle(Palette.hinhA, .white)
                     .offset(x: 2, y: 2)
             } else if showOnline {
                 Circle()
-                    .fill(Color(hex: 0x10B981))
+                    .fill(Palette.mtBrandPrimary)
                     .frame(width: max(10, size * 0.23), height: max(10, size * 0.23))
                     .overlay { Circle().stroke(Color.mtSurfaceCard, lineWidth: 2) }
                     .offset(x: 1, y: 1)
@@ -765,11 +745,11 @@ struct ChatRow: View {
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(Palette.mtBrandPrimary)
         } else if let d = draft, !d.isEmpty {
-            (Text("[Bản nháp] ").foregroundStyle(Color(hex: 0xEF4444)).fontWeight(.semibold)
+            (Text("[Bản nháp] ").foregroundStyle(Palette.baoA).fontWeight(.semibold)
              + Text(d).foregroundStyle(Color.mtTextSecondary))
                 .font(.system(size: 14))
         } else if mention {
-            (Text("[Có nhắc bạn] ").foregroundStyle(Color(hex: 0xEF4444)).fontWeight(.semibold)
+            (Text("[Có nhắc bạn] ").foregroundStyle(Palette.baoA).fontWeight(.semibold)
              + Text(rawPreviewText).foregroundStyle(Color.mtTextPrimary).fontWeight(.medium))
                 .font(.system(size: 14))
         } else {
@@ -783,7 +763,7 @@ struct ChatRow: View {
         if room.unread > 0 {
             if room.muted {
                 Circle()
-                    .fill(Color(hex: 0x94A3B8))
+                    .fill(Palette.muted)
                     .frame(width: 9, height: 9)
             } else {
                 Text(room.unread > 5 ? "5+" : "\(room.unread)")
@@ -792,12 +772,12 @@ struct ChatRow: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 6)
                     .frame(minWidth: 20, minHeight: 20)
-                    .background(Color(hex: 0xEF4444), in: Capsule())
+                    .background(Palette.baoA, in: Capsule())
             }
         } else if let last = room.messages.last, last.senderId == store.me.id, !last.recalled {
             Text(last.state == .seen ? "✓✓" : last.state == .sent ? "✓" : last.state == .failed ? "!" : "…")
                 .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(last.state == .failed ? Color(hex: 0xEF4444) : last.state == .seen ? Palette.mtBrandPrimary : Color.mtTextSecondary)
+                .foregroundStyle(last.state == .failed ? Palette.baoA : last.state == .seen ? Palette.mtBrandPrimary : Color.mtTextSecondary)
         }
     }
 
@@ -902,7 +882,7 @@ struct ZaloRoomMoreSheet: View {
                         dismiss()
                     } label: {
                         Label("Ẩn cuộc trò chuyện", so: "eye.slash")
-                            .foregroundStyle(Color(hex: 0xEF4444))
+                            .foregroundStyle(Palette.baoA)
                     }
                 }
             }
@@ -958,5 +938,36 @@ enum ChatLoc: Hashable {
         case .people: r.kind != .bot
         case .bots: r.kind == .bot
         }
+    }
+}
+
+/// Bản 23 (D6): khung đang tải của danh sách Tin nhắn, đúng dáng dòng thật (ô hình tròn, tên, dòng tin, giờ bên phải).
+struct DongChatCho: View {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduce)) { t in
+            let o = reduce ? 0.5 : (sin(t.date.timeIntervalSinceReferenceDate * 3.2) + 1) / 2
+            VStack(spacing: 0) {
+                ForEach(0..<7, id: \.self) { i in
+                    HStack(spacing: 12) {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.oHinh).frame(width: 52, height: 52)
+                        VStack(alignment: .leading, spacing: 9) {
+                            Capsule().fill(Palette.muted.opacity(0.22)).frame(width: [150, 120, 170, 110, 140, 160, 130][i], height: 13)
+                            Capsule().fill(Palette.muted.opacity(0.14)).frame(maxWidth: .infinity).frame(height: 11).padding(.trailing, 30)
+                        }
+                        Capsule().fill(Palette.muted.opacity(0.14)).frame(width: 40, height: 10)
+                    }
+                    .padding(.vertical, 11)
+                    .overlay(alignment: .bottom) {
+                        if i < 6 { Rectangle().fill(Palette.mtRowDivider).frame(height: 0.5).padding(.leading, 64) }
+                    }
+                }
+            }
+            .padding(.horizontal, 14)
+            .background(Palette.mtSurfaceCard, in: .rect(cornerRadius: 24, style: .continuous))
+            .opacity(0.7 + 0.3 * o)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Đang tải tin nhắn")
     }
 }
