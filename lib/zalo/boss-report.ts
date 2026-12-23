@@ -147,24 +147,31 @@ export function coach(people: PersonRow[]) {
 /** Dòng "Cần chú ý" ở ảnh 2 (tối đa 8), theo thứ tự nặng trước. Mẫu rút gọn 17/11/2026: cảnh báo tỉ lệ chốt theo POS (không theo team),
  *  bỏ dòng thiếu KPI tháng / KPI số vì tin gửi sếp không còn KPI. */
 export const warnings = (d: BossData): string[] => warningList(d).map((x) => x.t);
+/** Doanh thu POS giảm từ ngần này phần trăm so kỳ trước (kỳ trước từ 5 triệu) thì cảnh báo. */
+export const POS_DROP_RED = 20;
+/** Phần trăm doanh thu POS đã giảm khi tới mức cảnh báo, null = chưa tới. Dòng "Cần chú ý" và mức xấu của thẻ kiểu B dùng chung một luật. */
+export const posGiam = (p: Pick<PosRow, 'net' | 'yesterday'>) => { const ch = pct(p.net - p.yesterday, p.yesterday); return ch != null && ch <= -POS_DROP_RED && p.yesterday >= 5e6 ? -ch : null; };
 /** Như warnings, kèm chỗ cần mở khi bấm vào dòng (thẻ báo cáo trong app, 22/12/2026). */
 export type WarningAt = { trang: 'sale' | 'mkt' | 'tong' | 'viec'; pos?: string; id?: string; don?: 'returned' | 'cancelled' };
-export function warningList(d: BossData): ({ t: string } & WarningAt)[] {
-  const out: ({ t: string } & WarningAt)[] = [];
+/** t: câu đủ (ảnh, app cũ). ten, so, nhom: cùng nội dung tách sẵn cho thẻ kiểu B (23/12/2026): tên việc bên trái, số bên phải, nhom = team.
+ *  Dòng của một POS có pos = tên đủ nằm trong ten, để thẻ đổi sang tên ngắn. */
+export type WarningRow = { t: string; ten: string; so: string; nhom?: string } & WarningAt;
+export function warningList(d: BossData): WarningRow[] {
+  const out: WarningRow[] = [];
   for (const p of d.sale.byPos ?? []) {
     const r = closeRate(p);
-    if (r != null && p.base >= COACH_MIN_BASE && r < BOSS_CLOSE_RED) out.push({ t: `Sale ${p.name}: tỉ lệ chốt ${rateText(r)} (dưới ${BOSS_CLOSE_RED}%)`, trang: 'sale', pos: p.name });
+    if (r != null && p.base >= COACH_MIN_BASE && r < BOSS_CLOSE_RED) out.push({ t: `Sale ${p.name}: tỉ lệ chốt ${rateText(r)} (dưới ${BOSS_CLOSE_RED}%)`, ten: `Sale · ${p.name}`, so: `chốt ${rateText(r)}`, trang: 'sale', pos: p.name });
   }
-  for (const p of coach(d.sale.people).slice(0, 3)) out.push({ t: `Sale ${p.name} (${p.team}): chốt ${rateText(p.rate, 0)} trên ${num(p.base)} số`, trang: 'sale', id: p.id });
+  for (const p of coach(d.sale.people).slice(0, 3)) out.push({ t: `Sale ${p.name} (${p.team}): chốt ${rateText(p.rate, 0)} trên ${num(p.base)} số`, ten: p.name, ...(p.team ? { nhom: p.team } : {}), so: `chốt ${rateText(p.rate, 0)} / ${num(p.base)} số`, trang: 'sale', id: p.id });
   const ret = pct(d.sale.returned, d.sale.packed), can = pct(d.sale.cancelled, d.sale.packed);
-  if (ret != null && ret >= BOSS_RETURN_RED) out.push({ t: `Sale: tỉ lệ hoàn ${rateText(ret)} trên đơn đi (từ ${BOSS_RETURN_RED}% là đỏ)`, trang: 'sale', don: 'returned' });
-  if (can != null && can >= BOSS_CANCEL_RED) out.push({ t: `Sale: tỉ lệ hủy ${rateText(can)} trên đơn đi (từ ${BOSS_CANCEL_RED}% là đỏ)`, trang: 'sale', don: 'cancelled' });
-  for (const t of d.mkt.teams) if (t.cost > 0 && t.newNet === 0) out.push({ t: `${t.name}: chi ${money(t.cost)} mà chưa ra doanh thu New`, trang: 'mkt' });
+  if (ret != null && ret >= BOSS_RETURN_RED) out.push({ t: `Sale: tỉ lệ hoàn ${rateText(ret)} trên đơn đi (từ ${BOSS_RETURN_RED}% là đỏ)`, ten: 'Sale · tỉ lệ hoàn', so: rateText(ret), trang: 'sale', don: 'returned' });
+  if (can != null && can >= BOSS_CANCEL_RED) out.push({ t: `Sale: tỉ lệ hủy ${rateText(can)} trên đơn đi (từ ${BOSS_CANCEL_RED}% là đỏ)`, ten: 'Sale · tỉ lệ hủy', so: rateText(can), trang: 'sale', don: 'cancelled' });
+  for (const t of d.mkt.teams) if (t.cost > 0 && t.newNet === 0) out.push({ t: `${t.name}: chi ${money(t.cost)} mà chưa ra doanh thu New`, ten: t.name, so: `chi ${money(t.cost)}, chưa ra DT New`, trang: 'mkt' });
   for (const p of d.pos) {
-    const ch = pct(p.net - p.yesterday, p.yesterday);
-    if (ch != null && ch <= -20 && p.yesterday >= 5e6) out.push({ t: `${p.name}: doanh thu giảm ${Math.round(-ch)}% so ${d.until ? 'cùng giờ hôm qua' : `ngày ${prevDay(d.day)}`}`, trang: 'tong', pos: p.name });
+    const g = posGiam(p);
+    if (g != null) out.push({ t: `${p.name}: doanh thu giảm ${Math.round(g)}% so ${d.until ? 'cùng giờ hôm qua' : `ngày ${prevDay(d.day)}`}`, ten: `${p.name} · doanh thu`, so: `▼ ${Math.round(g)}%`, trang: 'tong', pos: p.name });
   }
-  if (d.overdueTasks) out.push({ t: `${num(d.overdueTasks)} việc quá hạn (Giao việc)`, trang: 'viec' });
+  if (d.overdueTasks) out.push({ t: `${num(d.overdueTasks)} việc quá hạn (Giao việc)`, ten: 'Giao việc', so: `${num(d.overdueTasks)} việc quá hạn`, trang: 'viec' });
   return out.slice(0, 8);
 }
 
