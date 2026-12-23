@@ -758,6 +758,8 @@ struct BaoCaoForwardSheet: View {
         return people + groups
     }
 
+    private var searching: Bool { !search.trimmingCharacters(in: .whitespaces).isEmpty }
+
     /// Danh sách đang hiện, lọc theo ô tìm.
     private var targets: [BaoCaoForwardTarget] { Self.visible(allTargets, search: search) }
 
@@ -777,25 +779,34 @@ struct BaoCaoForwardSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Gửi những mục nào") {
-                    ForEach(report.shownMuc) { m in
-                        checkRow(m.ten, on: chosenMuc.contains(m.id)) {
-                            if chosenMuc.contains(m.id) { chosenMuc.remove(m.id) } else { chosenMuc.insert(m.id) }
+                // Đang tìm: chỉ hiện người/nhóm khớp ngay dưới ô tìm (mục và lời nhắn ẩn tạm, lựa chọn giữ nguyên).
+                if !searching {
+                    Section("Gửi những mục nào") {
+                        ForEach(report.shownMuc) { m in
+                            checkRow(m.ten, on: chosenMuc.contains(m.id)) {
+                                if chosenMuc.contains(m.id) { chosenMuc.remove(m.id) } else { chosenMuc.insert(m.id) }
+                            }
                         }
                     }
                 }
-                Section("Gửi cho ai") {
+                Section(searching ? "Kết quả tìm" : "Gửi cho ai") {
+                    if searching && targets.isEmpty {
+                        Text("Không tìm thấy ai").foregroundStyle(Color.mtTextSecondary)
+                    }
                     ForEach(targets) { t in
                         checkRow(t.name, sub: t.sub, on: chosen.contains(t.id), round: true) {
                             if chosen.contains(t.id) { chosen.remove(t.id) } else { chosen.insert(t.id) }
                         }
                     }
                 }
-                Section("Lời nhắn") {
-                    TextField("Lời nhắn (không bắt buộc)", text: $note, axis: .vertical)
-                        .lineLimit(1...4)
+                if !searching {
+                    Section("Lời nhắn") {
+                        TextField("Lời nhắn (không bắt buộc)", text: $note, axis: .vertical)
+                            .lineLimit(1...4)
+                    }
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Tìm tên người hoặc nhóm")
             .navigationTitle("Chuyển tiếp báo cáo")
             .navigationBarTitleDisplayMode(.inline)
