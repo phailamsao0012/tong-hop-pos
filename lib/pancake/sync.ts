@@ -820,7 +820,7 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
           const staff = staffRows.filter((r) => r.pos_id === shop.id).map((r) => r.user_id);
           if (!staff.length) return;
           const r = await guard(shop, 'cron_notes_by_staff', () => syncNotesByStaff(db, shop, apiKey, staff, byStaff, now, staffDeadline, undefined, notesByStaffQuota(shop.id, byStaff, now)));
-          if (r?.due) console.log(`notes by staff ${shop.id}: quét xong ${r.staff}/${r.due} người tới hạn, còn ${r.left} người, trễ nhất ${r.oldestMin} phút, ${r.calls} lượt gọi (giờ này ${byStaff.hour[shop.id]?.calls ?? 0}), ${r.newNotes} ghi chú mới${r.errors ? `, ${r.errors} lỗi` : ''}${r.capped ? ' · chạm trần lượt gọi giờ này' : ''}${r.throttled ? ' · Pancake trả 429, giãn chu kỳ' : ''}, ${Date.now() - t0}ms`);
+          if (r?.due) console.log(`notes by staff ${shop.id}: quét xong ${r.staff}/${r.due} người tới hạn, còn ${r.left} người, CSKH trễ nhất ${r.oldestMin} phút, người giữ khách trễ nhất ${r.holderOldestMin} phút${r.holderPages ? ` (đang dở ${r.holderPages} trang)` : ''}, ${r.calls} lượt gọi (giờ này ${byStaff.hour[shop.id]?.calls ?? 0}), ${r.newNotes} ghi chú mới${r.errors ? `, ${r.errors} lỗi` : ''}${r.capped ? ' · chạm trần lượt gọi giờ này' : ''}${r.throttled ? ' · Pancake trả 429, giãn chu kỳ' : ''}, ${Date.now() - t0}ms`);
         }));
         writes += await saveNotesByStaff(db, byStaff);
         started += Date.now() - t0; // trả lại quỹ cho các bước sau

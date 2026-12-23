@@ -307,16 +307,19 @@ void test('ghi chú theo người: người giữ khách 26 trang không chặn 
   setPancakeTransport(async (url) => {
     clock += 6300; // đo thật 23/12: trung bình 6,3 giây một trang
     const uid = url.searchParams.get('assigned_user_id') ?? '', page = Number(url.searchParams.get('page_number'));
-    return Response.json({ success: true, data: page < pages(uid) ? Array.from({ length: NOTES_BY_STAFF_PAGE_SIZE }, (_, i) => cust(`${uid}-${page}-${i}`, uid, [])) : [] });
+    return Response.json({ success: true, data: page < pages(uid) ? Array.from({ length: NOTES_BY_STAFF_PAGE_SIZE }, (_, i) => cust(`${uid}-${page}-${i}`, uid, uid === 'giu' && page === 25 && i < 3 ? [note(`giu-${i}`, now.toISOString())] : [])) : [] });
   });
   const state = emptyState();
-  let worst = 0, holderDone = 0, longest = 0;
+  const logs = t.mock.method(console, 'log', () => {});
+  let worst = 0, holderDone = 0, longest = 0, half = '';
   for (let min = 0; min <= 240; min += 5) {
     const at = new Date(now.getTime() + min * 60000);
     clock = at.getTime();
     // Danh sách người giữ khách cố định trong test.
     state.holders.p = { at: at.toISOString(), ids: ['giu'] };
-    await syncNotesByStaff(f.db, shop, 'fake', staff, state, at, clock + NOTES_BY_STAFF_STEP_MS, undefined, notesByStaffQuota('p', state, at));
+    const r = await syncNotesByStaff(f.db, shop, 'fake', staff, state, at, clock + NOTES_BY_STAFF_STEP_MS, undefined, notesByStaffQuota('p', state, at));
+    if (!half && r.holderPages) half = r.holderPages;
+    if (state.at['p:giu']) assert.ok(r.oldestMin <= 50, 'số trễ của CSKH không lẫn người giữ khách');
     longest = Math.max(longest, clock - at.getTime());
     if (!holderDone && state.at['p:giu']) holderDone = min;
     if (min >= 60) for (const u of staff) worst = Math.max(worst, (at.getTime() - Date.parse(state.at[`p:${u}`] ?? now.toISOString())) / 60000);
@@ -325,6 +328,10 @@ void test('ghi chú theo người: người giữ khách 26 trang không chặn 
   assert.ok(worst <= 50, `CSKH trễ nhất ${worst} phút`);
   assert.ok(holderDone > 0 && holderDone <= 150, `người giữ khách đọc hết sau ${holderDone} phút`);
   assert.ok(longest <= NOTES_BY_STAFF_STEP_MS + 6300, `một lượt chạy ${longest} ms`);
+  assert.match(half, /^\d+\/\?$/); // lần đầu chưa biết người đó có mấy trang
+  // Đọc xong 26 trang: một dòng số ghi chú theo trang, đủ 26 số dù đọc qua nhiều lượt.
+  const line = logs.mock.calls.map((c) => String(c.arguments[0])).find((x) => x.includes('/giu: 26 trang'));
+  assert.equal(line?.split('theo trang ')[1], Array.from({ length: 26 }, (_, i) => (i === 24 ? 3 : 0)).join(' '));
   // Đọc nhiều lượt: mốc "đủ tới" là lúc bắt đầu, không phải lúc đọc xong.
   assert.ok(state.from!['p:giu'] < state.at['p:giu']);
 });
