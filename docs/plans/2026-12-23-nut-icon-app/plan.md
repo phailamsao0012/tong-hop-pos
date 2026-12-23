@@ -334,6 +334,15 @@ Tia chớp đã sạch, phiếu PIN đúng mẫu, ô nhập và nút màn vào t
 6. **Quét màu viết cứng trong `Chat/`** (hơn 40 chỗ): menu bấm giữ tin nhắn và ngăn công cụ (Khách, Đơn hàng, Ảnh, Tài liệu, Nhắc hẹn, Bình chọn, Danh thiếp) đang mỗi nút một màu. Đổi hết sang hình hai màu trên ô `oHinh`; chỉ "Xoá", "Thu hồi", "Báo cáo" dùng `baoA`. Nhãn loại tệp (XLS, PDF, DOC) giữ màu riêng vì đó là màu nhận ra loại tệp.
 7. Tên mục viết hoa cả chữ còn ở `StaffCallHistoryView`, `Home`, `HomeFeed`, `Tabs`, `StaffDetail`, `PipelineView`, `ChatRoom` (Nhắc hẹn nhóm, Bình chọn nhóm): đổi sang chữ thường như các màn đã đạt.
 
+## Vận đơn: giờ của số và kéo tải lại
+
+Từ bản web kế tiếp, `GET /api/app/van-don-s3` (cả khi có `carrier=`) trả thêm `luc` (giờ ISO UTC lúc máy chủ bắt đầu tính) và trả ngay số giữ sẵn, cũ nhất 10 phút.
+
+- Dòng cạnh bộ lọc ghi "Cập nhật HH:MM" theo `luc`, giờ Việt Nam, không theo giờ app tải xong. Trang riêng của từng hãng cũng vậy. Không có `luc` (web cũ) thì ghi như hiện nay.
+- Kéo xuống tải lại, bấm "Thử lại": thêm `moi=1` vào địa chỉ, máy chủ chờ số mới tối đa 8 giây. Mở màn, đổi kỳ, đổi POS thì **không** gửi `moi=1`.
+- `luc` cũ quá 10 phút (đang xem số giữ trên máy): chữ giờ đổi màu cảnh báo.
+- Test đọc gói có và không có `luc`.
+
 ## Tiêu chí xong
 
 - `grep -rn 'Image(systemName:' ios` chỉ còn các ký hiệu trong danh sách giữ ở A2. `grep -rn 'buttonStyle(.plain)'` còn 0, trừ chỗ có ghi chú lý do. `Color(hex:` ngoài `Palette.swift` chỉ còn màu POS, hãng vận chuyển, biểu đồ.
