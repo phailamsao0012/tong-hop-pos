@@ -4847,8 +4847,9 @@ enum BaoCaoDumpB {
                     let v = BaoCaoCardView(card: c, report: r, messageId: mid, timeText: "15:00", onOpen: { _, _ in }, onForward: {})
                         .environment(\.dynamicTypeSize, size)
                         .environment(\.colorScheme, scheme)
-                        .frame(width: w - 24)
-                        .padding(12)
+                        // Đúng bề rộng thẻ trong phòng chat: màn hình trừ 14 pt mỗi bên (đo trên máy ảo).
+                        .frame(width: w - 28)
+                        .padding(14)
                         .background(scheme == .dark ? Color(hex: 0x08120F) : Color(hex: 0xF2F6F3))
                     let ren = ImageRenderer(content: v)
                     ren.scale = size.isAccessibilitySize ? 1.5 : 2

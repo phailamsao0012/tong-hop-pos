@@ -1212,9 +1212,9 @@ struct BaoCaoCardView: View {
         return VStack(spacing: 0) {
             dauBang(m)
             ViewThatFits(in: .horizontal) {
+                // Plan G6: thu khoảng cột từ 6 xuống 4 pt; vẫn thiếu thì sang hai hàng. Không thu thêm, không thu chữ.
                 motHang(6)
                 motHang(4)
-                motHang(3, le: 8)
                 haiHang(10, dauDu: true)
                 haiHang(6, dauDu: true)
                 haiHang(4, dauDu: false)
