@@ -130,6 +130,14 @@ enum DecodeSelfTest {
             let part = "{\"total\":\(b),\"online\":\(b),\"counter\":\(b),\"returned\":{\"orders\":0,\"revenue\":0,\"quantity\":0}}"
             return "{\"posId\":\"\(id)\",\"source\":\"pancake\",\"web\":\(part),\"pancake\":\(part)}"
         }
+        // D3: "Mua gần nhất" tính theo ngày giờ Việt Nam.
+        if let now = VNDate.date("2026-12-23") {
+            let t = now.addingTimeInterval(15 * 3600)
+            r.check("B23_NGAYTU_HOMNAY", CustomerDetailView.ngayTu("2026-12-23T01:00:00Z", now: t) == "Hôm nay")
+            r.check("B23_NGAYTU_12", CustomerDetailView.ngayTu("2026-12-11", now: t) == "12 ngày")
+            r.check("B23_NGAYTU_NIL", CustomerDetailView.ngayTu(nil, now: t) == "—")
+            r.check("B23_NGAYTU_SAI", CustomerDetailView.ngayTu("abc", now: t) == "—")
+        }
         for cut in ["true", "false", "null"] {
             let json = "{\"start\":\"2026-12-23\",\"end\":\"2026-12-23\",\"prevStart\":\"2026-12-22\",\"prevEnd\":\"2026-12-22\",\"prevCutoff\":\(cut),\"current\":[\(pos("a", 100)),\(pos("b", 50))],\"previous\":[\(pos("a", 80))]}"
             if let d = r.decode("B23_REF_\(cut)", API.PancakeRef.self, json) {

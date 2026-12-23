@@ -951,19 +951,30 @@ struct CustomerDetailView: View {
     let posId: String; let phone: String
     var ref: String? = nil
     var fromChat: Bool = false
-    var initialTab: String = "overview"
+    /// Mục mở sẵn: "orders" (Đơn hàng), "calls" (Cuộc gọi), "notes" (Ghi chú); tên cũ history/care/overview vẫn nhận.
+    var initialTab: String = "orders"
     @State private var d: API.CustomerDetail?
     @State private var error: String?
     @State private var forbidden = false
     @State private var serverOutdated = false
     @State private var dialing = false
     @State private var dialError: String?
-    @State private var tab = "overview"
+    @State private var tab = "orders"
     @State private var localCallTick = 0
+    /// Đã cuộn qua hàng nút nhanh: hiện thanh "Nhắn, Gọi khách" ở đáy.
+    @State private var quaNut = false
+    @State private var guiThe = false
+    @State private var ghiChu: CallLoggerLaunchContext?
+    @State private var baoGui: String?
+
+    private static func tabMoi(_ t: String) -> String {
+        switch t { case "care", "calls": return "calls"; case "notes": return "notes"; default: return "orders" }
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                ChildHeader(title: "Hồ sơ khách", parent: "Khách hàng", eye: false)
                 if serverOutdated {
                     Panel {
                         VStack(alignment: .leading, spacing: 10) {
@@ -1016,40 +1027,104 @@ struct CustomerDetailView: View {
                         ? deliveredOrders.reduce(0.0) { $0 + $1.net }
                         : ((d.stats?.successOrders ?? 0) > 0 ? (d.stats?.successNet ?? 0) : 0)
                     let deliveredAvg: Double = deliveredCount > 0 ? (deliveredNet / deliveredCount) : 0
-                    if d.stats != nil || !d.orders.isEmpty {
-                        MTMetricHeroCard(label: name + " · Tổng chi tiêu", value: Fmt.shortMoney(deliveredNet),
-                                         scope: "\(d.posName ?? PosBreakdown.names[posId] ?? posId) · Toàn bộ lịch sử · \(Fmt.int(deliveredCount)) lần mua", isPrivacyMasked: hideMoney)
-                    }
-                    Panel {
+                    let tag = deliveredCount >= 3 ? "Thân thiết" : deliveredCount > 0 ? "Đã mua hàng" : "Chưa mua"
+
+                    // 1. Thẻ xanh: tên, số che, nhãn, Tổng chi tiêu; dải: số lần mua, trung bình mỗi lần.
+                    VStack(alignment: .leading, spacing: 10) {
                         HStack(alignment: .top, spacing: 12) {
-                            Avatar(name: name, size: 56)
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(name).mtFont(.cardHeader).foregroundStyle(Color.ink)
-                                Tag(text: deliveredCount >= 3 ? "Khách hàng thân thiết" : deliveredCount > 0 ? "Đã mua hàng" : "Chưa mua", tone: deliveredCount > 0 ? .green : .gray)
-                                HStack(spacing: 5) {
-                                    Ico("phone").font(.caption)
-                                    Text(shownPhone)
+                            Text(Fmt.initials(name)).coChu(20, .bold).foregroundStyle(.white)
+                                .frame(width: 56, height: 56).background(.white.opacity(0.18), in: .circle)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(name).coChu(20, .bold).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
+                                if !shownPhone.isEmpty {
+                                    Text(shownPhone).coChu(14).monospacedDigit().foregroundStyle(.white.opacity(0.86))
                                 }
-                                .mtFont(.caption).foregroundStyle(Color.inkSoft)
-                                if let p = d.profile, let fullAddr = Fmt.dedupAddress(p.address, province: p.province) {
-                                    HStack(alignment: .top, spacing: 5) {
-                                        Ico("mappin").font(.caption)
-                                        Text(fullAddr).lineLimit(2)
-                                    }
-                                    .mtFont(.caption).foregroundStyle(Color.inkSoft)
-                                }
-                                MTFlowLayout(spacing: 5) {
-                                    HStack(spacing: 4) {
-                                        Ico("calendar").font(.caption)
-                                        Text("Khách từ \(Fmt.day(d.stats?.firstOrderAt ?? d.profile?.customerSince))")
-                                    }
-                                    PosLabel(id: d.posId ?? posId, name: d.posName, short: false)
-                                }
-                                .mtFont(.caption).foregroundStyle(Color.inkSoft)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            Spacer(minLength: 4)
+                            TheXanhTag(text: tag)
+                        }
+                        TheXanhNhan(text: "Tổng chi tiêu").padding(.top, 4)
+                        TheXanhSo(value: Fmt.shortMoney(deliveredNet), size: 40)
+                        TheXanhChan(items: [
+                            TheXanhO(icon: "cart", text: "\(Fmt.int(deliveredCount)) lần mua"),
+                            TheXanhO(icon: "wallet.pass.fill", text: "Trung bình \(hideMoney ? "•••" : Fmt.shortMoney(deliveredAvg))",
+                                     label: "Trung bình mỗi lần mua \(hideMoney ? "ẩn" : Fmt.shortMoney(deliveredAvg))")
+                        ])
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .theXanh()
+
+                    // 2. Hàng nút nhanh. Gọi là nút chính (khoá khi khách do người khác cầm).
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 4) {
+                            if !shownPhone.isEmpty {
+                                NutNhanh(title: dialing ? "Đang gọi…" : "Gọi", icon: canDial ? "phone.fill" : "phone.down.fill", chinh: canDial) {
+                                    guard canDial, !dialing else { return }
+                                    Task { await dialCustomer(d) }
+                                }
+                                .disabled(dialing || !canDial).opacity(canDial ? 1 : 0.55)
+                            }
+                            NutNhanh(title: "Gửi vào chat", icon: "arrowshape.turn.up.right.fill") { guiThe = true }
+                                .accessibilityHint("Gửi thẻ khách vào tin nhắn nội bộ, không nhắn tới khách")
+                            NutNhanh(title: "Ghi cuộc gọi", icon: "phone.badge.plus") { moGhiChu(d, name: name, phone: shownPhone) }
+                                .accessibilityHint("Mở hộp ghi cuộc gọi cho khách này")
+                        }
+                        if !canDial {
+                            Label("Khách do \(holderLabel) đang cầm", so: "lock.fill")
+                                .coChu(12.5, .semibold).foregroundStyle(Palette.muted)
+                        } else if d.grantedUntil != nil {
+                            Label("Đang được cấp quyền gọi tạm thời", so: "checkmark.shield.fill")
+                                .coChu(12.5, .medium).foregroundStyle(Palette.good)
+                        }
+                        if let dialError { Text(dialError).coChu(12.5).foregroundStyle(Color.bad) }
+                        if let baoGui { Text(baoGui).coChu(12.5, .medium).foregroundStyle(Palette.good) }
+                        if d.goiCapQuyenEnabled == true, !shownPhone.isEmpty {
+                            CallDelegationActionBar(
+                                posId: d.posId ?? posId,
+                                customerRef: d.phoneRef ?? ref,
+                                orderPk: d.orders.first?.id,
+                                customerName: name,
+                                maskedPhone: shownPhone,
+                                canManage: d.canManageCallGrant == true,
+                                onChanged: { await reloadCustomer() }
+                            )
                         }
                     }
+                    .padding(14).frame(maxWidth: .infinity, alignment: .leading).cardSurface()
+                    .onGeometryChange(for: Bool.self) { g in g.frame(in: .global).maxY < 120 } action: { v in
+                        withAnimation(.easeOut(duration: 0.2)) { quaNut = v }
+                    }
+
+                    // 3. Bốn ô số.
+                    if let s = d.stats {
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                            OSoKhach(icon: "ic_m_orders", label: "Đơn tạo / chốt", value: "\(Fmt.int(s.orders)) / \(Fmt.int(s.closedOrders))")
+                            OSoKhach(icon: "checkmark.seal.fill", label: "Giao xong", value: Fmt.int(deliveredCount))
+                            OSoKhach(icon: "calendar", label: "Mua gần nhất", value: Self.ngayTu(s.lastSuccessAt ?? s.lastOrderAt))
+                            OSoKhach(icon: "ic_m_returned", label: "Hoàn / huỷ", value: "\(Fmt.int(s.returnedOrders)) / \(Fmt.int(s.cancelledOrders))")
+                        }
+                        .padding(12).cardSurface()
+                    }
+
+                    // 4. Thông tin khách: địa chỉ, khách từ, POS, người chăm sóc, Marketing, nguồn, nhãn.
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Thông tin khách").coChu(15, .bold).foregroundStyle(Palette.ink)
+                        if let p = d.profile, let fullAddr = Fmt.dedupAddress(p.address, province: p.province) {
+                            Label(fullAddr, so: "mappin").lineLimit(2)
+                        }
+                        MTFlowLayout(spacing: 8) {
+                            Label("Khách từ \(Fmt.day(d.stats?.firstOrderAt ?? d.profile?.customerSince))", so: "calendar")
+                            PosLabel(id: d.posId ?? posId, name: d.posName, short: false)
+                        }
+                        Label(d.stats?.sellerName.map { "Người chăm sóc: \($0)" } ?? "Chưa gán người phụ trách", so: "person")
+                        if let p = d.profile, !p.marketers.isEmpty { Text("Marketing: \(p.marketers.joined(separator: ", "))") }
+                        if let p = d.profile, !p.sources.isEmpty { Text("Nguồn: \(p.sources.joined(separator: ", "))") }
+                        if let p = d.profile, !p.tags.isEmpty { MTFlowLayout(spacing: 6) { ForEach(p.tags.prefix(5), id: \.self) { Tag(text: $0, tone: .blue) } } }
+                    }
+                    .coChu(13).foregroundStyle(Palette.muted)
+                    .padding(14).frame(maxWidth: .infinity, alignment: .leading).cardSurface()
+
                     let _ = localCallTick
                     let mergedCalls = LocalCallLedger.mergedCustomerCallLogs(
                         serverCalls: d.calls,
@@ -1062,29 +1137,10 @@ struct CustomerDetailView: View {
                         posId: d.posId ?? posId,
                         maskedPhone: shownPhone
                     )
-                    Segmented(selection: $tab, options: [("overview", "Tổng quan"), ("history", "Lịch sử mua"), ("care", "CSKH"), ("notes", "Ghi chú")])
+                    // 5. ThanhChon: Đơn hàng / Cuộc gọi / Ghi chú.
+                    MTSegmentedControl(selection: $tab, options: [("orders", "Đơn hàng"), ("calls", "Cuộc gọi"), ("notes", "Ghi chú")])
                     switch tab {
-                    case "history":
-                        Panel { OrderTimeline(orders: d.orders) }
-                    case "care":
-                        Panel {
-                            Text("Nhân viên chăm sóc").mtFont(.cardHeader)
-                            if let s = d.stats?.sellerName {
-                                HStack(spacing: 10) {
-                                    Avatar(name: s, size: 40)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(s).mtFont(.body).fontWeight(.semibold)
-                                        Text("Người phụ trách hiện tại").mtFont(.caption).foregroundStyle(Color.inkSoft)
-                                    }
-                                    Spacer()
-                                }
-                            } else {
-                                Text("Chưa gán người phụ trách.").mtFont(.body).foregroundStyle(Color.inkSoft)
-                            }
-                            if let p = d.profile, !p.marketers.isEmpty { Text("Marketing: \(p.marketers.joined(separator: ", "))").mtFont(.caption).foregroundStyle(Color.inkSoft) }
-                            if let p = d.profile, !p.sources.isEmpty { Text("Nguồn: \(p.sources.joined(separator: ", "))").mtFont(.caption).foregroundStyle(Color.inkSoft) }
-                            if let p = d.profile, !p.tags.isEmpty { MTFlowLayout(spacing: 6) { ForEach(p.tags.prefix(5), id: \.self) { Tag(text: $0, tone: .blue) } } }
-                        }
+                    case "calls":
                         customerCallsPanel(d, calls: mergedCalls)
                     case "notes":
                         Panel {
@@ -1100,101 +1156,39 @@ struct CustomerDetailView: View {
                             }
                         }
                     default:
-                        if let s = d.stats {
-                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                                KpiCard(icon: "ic_m_orders", tint: .good, label: "Đơn tạo / chốt", value: "\(Fmt.int(s.orders)) / \(Fmt.int(s.closedOrders))")
-                                KpiCard(icon: "checkmark.seal.fill", tint: .good, label: "Mua thành công", value: Fmt.int(deliveredCount))
-                                KpiCard(icon: "ic_m_aov", tint: Palette.teal, label: "Giá trị TB đơn", value: hideMoney ? "••• tr ₫" : Fmt.shortMoney(deliveredAvg), money: deliveredAvg)
-                                KpiCard(icon: "ic_m_returned", tint: Palette.mtWarningInk, label: "Hoàn / hủy", value: "\(Fmt.int(s.returnedOrders)) / \(Fmt.int(s.cancelledOrders))")
-                            }
-                        }
-                        if !mergedCalls.isEmpty || d.callLogsAvailable == true {
-                            customerCallsPanel(d, calls: mergedCalls)
-                        }
-                        Panel { SectionHead(title: "Lịch sử mua hàng", action: "Xem tất cả").onTapGesture { tab = "history" }; OrderTimeline(orders: Array(d.orders.prefix(4))) }
-                        if let s = d.stats?.sellerName {
-                            Panel {
-                                Text("Nhân viên chăm sóc").mtFont(.cardHeader)
-                                HStack(spacing: 10) {
-                                    Avatar(name: s, size: 40)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(s).mtFont(.body).fontWeight(.semibold)
-                                        Text("Chuyên viên phụ trách").mtFont(.caption).foregroundStyle(Color.inkSoft)
-                                    }
-                                    Spacer()
-                                }
-                            }
-                        }
-                        if let n = (extraLocalNotes.first ?? d.profile?.notes.first ?? d.orders.first { !($0.note ?? "").isEmpty }?.note) {
-                            Panel {
-                                HStack { Text("Ghi chú gần nhất").mtFont(.cardHeader); Spacer() }
-                                HStack(alignment: .top, spacing: 8) {
-                                    Ico("quote.opening").font(.caption).foregroundStyle(Color.good)
-                                    Text(n).mtFont(.body)
-                                }
-                            }
-                        }
+                        Panel { OrderTimeline(orders: d.orders) }
                     }
-                    if !shownPhone.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Button {
-                                guard canDial else { return }
-                                Task { await dialCustomer(d) }
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Ico(canDial ? "phone.fill" : "phone.down.fill")
-                                    Text(dialing ? "Đang gọi…" : "Gọi \(shownPhone)")
-                                }
-                                .mtFont(.body).fontWeight(.bold)
-                                .foregroundStyle(canDial ? Color.white : Palette.muted)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(
-                                    canDial ? Palette.mtBrandPrimary : Palette.mtRowStripe,
-                                    in: .rect(cornerRadius: 14)
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 14)
-                                        .strokeBorder(canDial ? Color.clear : Palette.line, lineWidth: 1)
-                                )
-                                .opacity(canDial ? 1.0 : 0.62)
-                            }
-                            .buttonStyle(.bam)
-                            .disabled(dialing || !canDial)
-
-                            if !canDial {
-                                Label("Khách do \(holderLabel) đang cầm", so: "lock.fill")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(Palette.muted)
-                            } else if d.grantedUntil != nil {
-                                Label("Đang được cấp quyền gọi tạm thời", so: "checkmark.shield.fill")
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(Palette.good)
-                            }
-
-                            if let dialError {
-                                Text(dialError).font(.caption).foregroundStyle(Color.bad)
-                            }
-
-                            if d.goiCapQuyenEnabled == true {
-                                CallDelegationActionBar(
-                                    posId: d.posId ?? posId,
-                                    customerRef: d.phoneRef ?? ref,
-                                    orderPk: d.orders.first?.id,
-                                    customerName: name,
-                                    maskedPhone: shownPhone,
-                                    canManage: d.canManageCallGrant == true,
-                                    onChanged: { await reloadCustomer() }
-                                )
-                            }
-                        }
-                    }
-                } else if error == nil && !forbidden && !serverOutdated { Skeleton(height: 120); SkeletonGrid(tiles: 4) }
+                } else if error == nil && !forbidden && !serverOutdated { Skeleton(height: 190); Skeleton(height: 110); SkeletonGrid(tiles: 4) }
             }.padding(16).padding(.bottom, 84)
         }
-        .navigationTitle("Hồ sơ khách hàng").navigationBarTitleDisplayMode(.inline).brandNav()
-        .background(Palette.mtBackground)
+        .background { NenTren() }
+        .childChrome()
+        .safeAreaInset(edge: .bottom) {
+            if quaNut, let d { thanhDay(d) }
+        }
+        .sheet(isPresented: $guiThe) {
+            if let d {
+                ForwardSheet(count: 1) { ids in
+                    let card = ChatAttachedCard.khach(ChatCustomerCardPayload(
+                        ref: d.phoneRef ?? d.customerId ?? ref ?? "", posId: d.posId ?? posId, posName: d.posName,
+                        name: d.stats?.name ?? "Khách hàng", maskedPhone: Fmt.maskedPhone(d.maskedPhone ?? d.phone ?? phone), summary: nil))
+                    for id in ids { ChatStore.shared.send(id, text: "", replyTo: nil, attachment: nil, card: card) }
+                    baoGui = "Đã gửi thẻ khách tới \(ids.count) cuộc trò chuyện."
+                }
+            }
+        }
+        .sheet(item: $ghiChu) { ctx in
+            QuickCallLogSheet(context: ctx) { saved in
+                var list = CallDraftStore.load()
+                list.insert(saved, at: 0)
+                CallDraftStore.save(list)
+                localCallTick += 1
+                nav?.localCallReloadTrigger += 1
+                tab = "notes"
+            }
+        }
         .onAppear {
-            if initialTab != "overview" { tab = initialTab }
+            tab = Self.tabMoi(initialTab)
             localCallTick += 1
         }
         .onChange(of: nav?.localCallReloadTrigger) { _, _ in
@@ -1204,10 +1198,52 @@ struct CustomerDetailView: View {
         #if DEBUG
         .onChange(of: DebugTap.shared.tick) { _, _ in
             if DebugTap.shared.target == "cust-history-tab" {
-                tab = "history"
+                tab = "orders"
             }
         }
         #endif
+    }
+
+    /// Thanh đáy khi đã cuộn qua hàng nút: Ghi cuộc gọi (nút phụ) + Gọi khách (nút chính); không có quyền gọi thì nút mờ, ghi ai đang cầm.
+    @ViewBuilder private func thanhDay(_ d: API.CustomerDetail) -> some View {
+        let canDial = d.canDial ?? true
+        let shownPhone = Fmt.maskedPhone(d.maskedPhone ?? d.phone ?? phone)
+        VStack(spacing: 4) {
+            HStack(spacing: 10) {
+                Button { moGhiChu(d, name: d.stats?.name ?? "Khách hàng", phone: shownPhone) } label: { Label("Ghi cuộc gọi", so: "phone.badge.plus") }
+                    .buttonStyle(NutPhuStyle(full: false))
+                if !shownPhone.isEmpty {
+                    Button { Task { await dialCustomer(d) } } label: { Label(dialing ? "Đang gọi…" : "Gọi khách", so: canDial ? "phone.fill" : "phone.down.fill") }
+                        .buttonStyle(.nutChinh).disabled(dialing || !canDial)
+                }
+            }
+            if !canDial, !shownPhone.isEmpty {
+                Label("Khách do \(d.holderCode ?? d.holderName ?? "NV khác") đang cầm", so: "lock.fill")
+                    .coChu(12, .semibold).foregroundStyle(Palette.muted)
+            }
+        }
+        // Chừa chỗ cho nút giữa nhô lên của thanh tab.
+        .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 30)
+        .background(.ultraThinMaterial)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    private func moGhiChu(_ d: API.CustomerDetail, name: String, phone shown: String) {
+        let hit = API.CustomerSearchHit(
+            ref: d.phoneRef ?? d.customerId ?? ref ?? "", posId: d.posId ?? posId,
+            posName: d.posName ?? PosBreakdown.names[d.posId ?? posId] ?? (d.posId ?? posId),
+            name: name, maskedPhone: shown, assignedName: d.stats?.sellerName,
+            orderCount: d.stats?.orders ?? Double(d.orders.count), totalNet: d.stats?.successNet ?? 0,
+            lastOrderId: d.orders.first?.sourceOrderId, lastOrderAt: d.stats?.lastOrderAt
+        )
+        ghiChu = CallLoggerLaunchContext(prefill: hit, posIds: [d.posId ?? posId], callbacksToday: [], recentCustomers: [])
+    }
+
+    /// "Hôm nay", "N ngày" từ ngày mua gần nhất (giờ Việt Nam); thiếu ngày thì "—".
+    static func ngayTu(_ s: String?, now: Date = .now) -> String {
+        guard let s, s.count >= 10, let day = VNDate.date(String(s.prefix(10))), let today = VNDate.date(VNDate.string(now)) else { return "—" }
+        let n = Int((today.timeIntervalSince(day) / 86400).rounded())
+        return n <= 0 ? "Hôm nay" : "\(n) ngày"
     }
 
     @MainActor private func reloadCustomer() async {
@@ -1294,6 +1330,24 @@ struct CustomerDetailView: View {
 }
 
 /// Dòng thời gian đơn hàng như ảnh: chấm xanh, ngày giờ, mã đơn, tiền, trạng thái.
+/// Ô số trong thẻ trắng của hồ sơ khách: nền xanh nhạt, icon hai màu, tên nhỏ, số đậm.
+struct OSoKhach: View {
+    let icon: String; let label: String; let value: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 7) {
+                Ico(icon, kieu: .haiMau).soMau(Palette.hinhA, Palette.hinhB).coChu(16)
+                Text(label).coChu(13).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            Text(value).coChu(22, .bold, design: .rounded).monospacedDigit().foregroundStyle(Palette.ink)
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.oHinh.opacity(0.45), in: .rect(cornerRadius: 18, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct OrderTimeline: View {
     @AppStorage("thp_hide_money") private var hideMoney = false
     let orders: [API.CustomerOrder]
