@@ -8,3 +8,5 @@ dist-7be01b6b.tgz (23/12): nhánh claude/don-chua-ro-2312 = 06090b17 + a133630f 
 Chỉ đổi web. Máy chủ chat giữ dist-chat-a133630f (dist/chat trong gói này cùng cách chạy, chưa cần đổi).
 
 dist-a058750b.tgz (23/12): nhánh claude/dang-nhap-kieu-b-2312 = 7be01b6b + màn đăng nhập sáng kiểu B. Chỉ đổi giao diện đăng nhập.
+
+dist-75f081a6.tgz (23/12): nhánh claude/van-don-va-dang-nhap-2312 = a058750b + đọc sẵn tên hãng vận chuyển sau khi web khởi động lại (màn Vận đơn của app). Chỉ đọc, không đổi database.
