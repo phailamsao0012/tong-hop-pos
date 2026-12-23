@@ -373,6 +373,20 @@ Mẫu (số ảo, tên ảo). `mau/the-sale-truoc.webp` là thẻ bản 22.
 
 Dữ liệu mẫu: `mau-the-b.json`. `sale` và `tong` là khuôn mới, `cu` là khuôn cũ (không có trường mới nào).
 
+**Sửa 15h 23/12, sau khi thử với tên dài như thật.** Ảnh trên dùng tên ngắn ("POS A", "Nhân viên D"). Tên thật dài hơn nhiều (đủ họ tên kèm đuôi SALE, tên POS đủ), bảng một hàng sẽ cắt tên tới mức không phân biệt được người. Luật mới: **thử một hàng trước, không vừa thì tên lên hàng riêng; không cắt tên khi còn cách xuống hàng** (G3, G5, G6, G8 đã ghi lại). `mau-the-b.json` thêm 5 thẻ dựng từ đúng mã máy chủ, tên người vẫn là tên ảo nhưng dài như thật: `thatTong`, `thatSale`, `thatCskh`, `thatMkt`, `thatVandon`.
+
+| Sale, tab Nhân viên: hai hàng | Sale, tab Team: hai hàng | Sale, tab POS: một hàng, tên ngắn |
+|---|---|---|
+| ![Bảng hai hàng có team](mau/the-b-that-sale-nguoi.webp) | ![Bảng hai hàng không có team](mau/the-b-that-sale-team.webp) | ![Bảng một hàng với tên ngắn của POS](mau/the-b-that-sale-pos.webp) |
+
+| Sale, tab Cần kèm: tên và team xếp chồng | Tổng quan, tab Cần chú ý | Marketing: ô "Số new" rộng cả hàng |
+|---|---|---|
+| ![Khối cảnh báo xếp chồng](mau/the-b-that-sale-can-kem.webp) | ![Cần chú ý với tên dài](mau/the-b-that-tong-chu-y.webp) | ![Ô rộng và bảng team](mau/the-b-that-mkt-team.webp) |
+
+| Marketing, tab Sản phẩm | CSKH, tab Nhân viên | Vận đơn, tab Dự án |
+|---|---|---|
+| ![Bảng sản phẩm hai hàng](mau/the-b-that-mkt-san-pham.webp) | ![Bảng CSKH hai hàng](mau/the-b-that-cskh-nguoi.webp) | ![Bảng dự án một hàng](mau/the-b-that-vandon-du-an.webp) |
+
 ### G0. Dữ liệu thêm từ web
 
 Bản web kế tiếp thêm các trường dưới đây vào `baoCao`. Vẫn `v: 1`, trường nào cũng tuỳ chọn, trường cũ giữ nguyên. App **không tự tính** mức, Kịp hay Chậm, thứ hạng: chỉ vẽ theo dữ liệu và theo thứ tự máy chủ gửi. Giá trị lạ thì coi như không có.
@@ -385,6 +399,7 @@ Bản web kế tiếp thêm các trường dưới đây vào `baoCao`. Vẫn `v
 | `cot` | mục `dong` | Tiêu đề các cột. Cột đầu là cột tên |
 | `c` | dòng của mục `dong` | Các ô, theo thứ tự `cot` bỏ cột đầu. Mỗi ô `{t, sac, nen}`: `t` là chữ, `sac` là màu chữ theo mức, `nen: true` là ô xấu tô nền đỏ |
 | `nhom` | dòng của mục `dong`, dòng của mục `chu-y` | Tên team, chữ nhỏ đi kèm tên |
+| `ngan` | dòng của mục `dong` | Tên ngắn để hiện ở cột tên của bảng theo cột, ví dụ "Gentadox" thay cho tên POS đủ. `ten` vẫn là tên đủ |
 | `tab` | mục `dong` | Nhãn tab ngắn |
 | `ten`, `so` | dòng của mục `chu-y` | Tên việc bên trái, số bên phải. Không có thì vẽ `t` |
 
@@ -410,7 +425,9 @@ Thẻ khuôn cũ vẫn gặp dài dài: web chưa lên bản mới, thẻ đã l
   - Hàng 3, khi ô có `kpi`: thanh 7 pt nền trắng 22%, tô tới `dat` (trắng; `cham` thì `#FFC04D`), vạch trắng 2 pt ở `can`. Dưới thanh, bên trái "KPI tháng {dat}% · {t}", bên phải "Chậm, phải đạt {can}%" màu `#FFD88A`, hoặc "Kịp, phải đạt {can}%" màu trắng. Phần trăm làm tròn số nguyên.
   - Hàng 4, các viên đếm (nền trắng 15%): "{n} tốt" chấm xanh, "{n} theo dõi" chấm cam, đếm ô số (cả ô đầu) và dòng của mọi mục `dong` có `tt` đó. Viên chấm đỏ là "{số dòng} {`ten` của mục `chu-y` viết thường}", ví dụ "4 cần kèm". Số 0 thì ẩn viên. Bấm viên đỏ thì chuyển sang tab cảnh báo.
   - Bấm khối xanh mở `den` của ô đầu. Thẻ không có mục `o` (thẻ chuyển tiếp chỉ chọn vài mục): khối xanh chỉ còn hàng 1 và hàng 4.
-- **G3. Ô số** là các ô còn lại của mục `o`. Lưới 2 cột; đúng 3 ô thì 3 cột; cỡ chữ rất lớn thì 1 cột. Mỗi ô là một khối trắng bo 16, đệm 10 tới 12 pt.
+- **G3. Ô số** là các ô còn lại của mục `o`. Lưới 2 cột; đúng 3 ô thường thì 3 cột; cỡ chữ rất lớn thì 1 cột. Mỗi ô là một khối trắng bo 16, đệm 10 tới 12 pt.
+  - **Ô rộng cả hàng:** ô không có `kpi` mà `phu` dài hơn 36 ký tự (số new chia theo POS); và ô thường cuối cùng khi lưới 2 cột còn lẻ một ô. Ô rộng xếp ngang: bên trái là `nhan`, `so` và các viên; bên phải là `phu` canh phải (tối đa 3 dòng) hoặc thanh KPI. Số cột của lưới tính theo số ô thường, không đếm ô rộng. Thứ tự ô giữ như máy chủ gửi. Xem `mau/the-b-that-mkt-team.webp`.
+  - `phu` trong ô thường tối đa 3 dòng.
   - Trên: chấm màu theo `tt`, rồi `nhan` 12 pt xám, một dòng (co chữ tới 0,8).
   - `so` 22 pt đậm.
   - Viên: `lech` (`sac` = `tot` nền xanh nhạt có ▲; `sac` = `xau` nền cam nhạt có ▼), `ly` viên nền đỏ nhạt chữ đỏ.
@@ -422,21 +439,25 @@ Thẻ khuôn cũ vẫn gặp dài dài: web chưa lên bản mới, thẻ đã l
   - Mặc định chọn tab đầu. Nhớ tab đang chọn theo từng tin trong `BaoCaoUIState` (khoá "messageId|tab") để cuộn đi cuộn lại không mất.
   - Chỉ có một mục thì không vẽ thanh tab. Nhiều tab không vừa thì thanh tab cuộn ngang.
   - Dưới thanh tab chỉ vẽ **một** khối, của tab đang chọn.
-- **G5. Khối cảnh báo** (mục `chu-y`). Khối trắng có vạch trái đỏ 4 pt. Đầu khối nền đỏ nhạt (`mtDangerBg`): ô hình cảnh báo 30 pt nền đỏ hình trắng, `ten` 15 pt đậm màu đỏ, huy hiệu đỏ ghi số dòng. Mỗi dòng cao ít nhất 44 pt, **một hàng**: bên trái `ten` 14 pt đậm rồi `nhom` 12 pt xám; bên phải `so` 13,5 pt đậm màu đỏ; cuối là mũi tên ›. Dòng không có `ten` (khuôn cũ): vẽ `t`, cho xuống hai dòng. Bấm mở `den`.
+- **G5. Khối cảnh báo** (mục `chu-y`). Khối trắng có vạch trái đỏ 4 pt. Đầu khối nền đỏ nhạt (`mtDangerBg`): ô hình cảnh báo 30 pt nền đỏ hình trắng, `ten` 15 pt đậm màu đỏ, huy hiệu đỏ ghi số dòng. Mỗi dòng cao ít nhất 44 pt: bên trái `ten` 14 pt đậm rồi `nhom` 12 pt xám; bên phải `so` 13,5 pt đậm màu đỏ, một dòng, không cắt; cuối là mũi tên ›. Dòng không có `ten` (khuôn cũ): vẽ `t`, cho xuống hai dòng. Bấm mở `den`.
+  - Thử **một hàng** trước: `ten` rồi `nhom` cùng hàng, không cắt chữ nào. Có dòng nào không vừa thì **cả khối xếp chồng**: `ten` tối đa hai dòng, `nhom` nằm dòng dưới; `so` và mũi tên canh giữa theo chiều dọc. Xem `mau/the-b-that-sale-can-kem.webp`, `mau/the-b-that-tong-chu-y.webp`.
 - **G6. Khối bảng** (mục `dong` có `cot`).
-  - Đầu khối: ô hình 30 pt nền xanh nhạt (`pos` hình cửa hàng, `team` hình nhóm người, `nguoi` hình người, còn lại hình danh sách), `ten` 15 pt đậm. Bên phải là các viên đếm theo `tt` của dòng: "{n} xấu" đỏ nhạt, "{n} theo dõi" cam nhạt, "{n} tốt" xanh nhạt. Số 0 thì ẩn.
+  - Đầu khối: ô hình 30 pt nền xanh nhạt (`pos` hình cửa hàng, `team` hình nhóm người, `nguoi` hình người, còn lại hình danh sách), `ten` 15 pt đậm, một dòng. Bên phải là các viên đếm theo `tt` của dòng: "{n} xấu" đỏ nhạt, "{n} theo dõi" cam nhạt, "{n} tốt" xanh nhạt. Số 0 thì ẩn. Viên không vừa cùng hàng với tên mục thì xuống hàng dưới, canh phải.
   - Hàng tiêu đề cột: nền `#F1F6F2`, chữ 10,5 tới 11 pt xám. Cột đầu canh trái, các cột sau canh phải.
-  - Mỗi dòng cao ít nhất 44 pt và chỉ **một hàng số**. Tên 14 pt đậm, một dòng, dài thì cắt "…". `nhom` 11 pt xám nằm ngay dưới tên, trong cùng dòng.
+  - Mỗi dòng cao ít nhất 44 pt và chỉ **một hàng số**. Tên 14 pt đậm, một dòng. Tên hiện ở cột tên là `ngan` nếu có, không thì `ten`; VoiceOver vẫn đọc `ten`.
+  - **Bảng một hàng** (thử trước): tên không cắt, `nhom` 11 pt xám ngay dưới tên, các ô số cùng hàng.
+  - **Bảng hai hàng:** tên dài nhất của mục (hoặc `nhom` dài nhất) không vừa thì **cả mục** vẽ hai hàng, không theo từng dòng. Hàng trên: số thứ hạng (nếu có) và tên, chạy hết bề ngang khối. Hàng dưới: `nhom` 11,5 pt xám ở cột đầu, bắt đầu từ mép trái của dòng, rồi các ô `c` thẳng cột với tiêu đề; khoảng cách cột 10 pt. Dòng cao khoảng 56 pt. Gợi ý: `ViewThatFits(in: .horizontal)` bọc cả bảng, bản một hàng đặt tên `fixedSize`. Xem `mau/the-b-that-sale-nguoi.webp`, `mau/the-b-that-sale-team.webp`.
+  - Tên chỉ được cắt "…" khi dài hơn cả bề ngang khối. `nhom` ở hàng dưới dài quá cột đầu thì cắt "…".
   - Các ô `c` canh phải, chữ số đều nét (`monospacedDigit`). Ô đầu đậm. Ô có `sac`: màu chữ theo mức (`tot` xanh, `theo-doi` cam đậm, `xau` đỏ); chữ bắt đầu bằng + hoặc − thì đổi thành ▲ hoặc ▼. Ô có `nen`: viên nền đỏ đặc, chữ trắng.
   - Vạch trái 4 pt theo `tt` của dòng. Dòng `xau` nền `#FFF6F5`.
   - Mục `id` = `nguoi`: trước tên có số thứ hạng trong vòng tròn 22 pt, ba người đầu nền xanh chữ trắng, còn lại nền xám nhạt.
-  - Bề rộng: cột số rộng theo nội dung (Grid), cột tên nhận phần còn lại và không hẹp hơn 72 pt. Thiếu chỗ thì thu khoảng cách cột từ 6 xuống 4 pt trước, rồi mới cắt tên. Không cuộn ngang.
+  - Bề rộng: cột số rộng theo nội dung (Grid), cột tên nhận phần còn lại. Bảng một hàng thiếu chỗ thì thu khoảng cách cột từ 6 xuống 4 pt trước, vẫn thiếu thì chuyển sang bảng hai hàng. Không cuộn ngang.
   - Quá 10 dòng: hiện 8 dòng đầu và nút "Xem hết {n} dòng". Kiểu B không dùng `hien` của máy chủ.
   - Bấm dòng mở `den`.
 - **G7. Khối bảng khuôn cũ** (mục `dong` không có `cot`). Đầu khối như G6. Mỗi dòng: bên trái `ten` và `phu` nhỏ; bên phải `so`, dưới là `lech` (màu theo `sac`) và `chip` (`chip.xau` là viên đỏ đặc). Xem `mau/the-b-cu-nguoi.webp`.
 - **G8. Chân thẻ.** Một hàng ba nút cao 46 pt.
   - Nút "i" 44 pt, khối trắng bo 14: bật tắt khối chú thích. Khối chú thích là khối trắng, chữ 12 pt xám, gồm `ghiChu` của mục đang chọn rồi `ghiChu` của thẻ. Mặc định đóng.
-  - Nút chính là `nut[0]` (`NutChinhStyle`). `nut[1]` không vẽ nữa: ô Sale ở thẻ Tổng quan đã mở trang Sale.
+  - Nút chính là `nut[0]` (`NutChinhStyle`), chữ một dòng, co tới 0,8 (ví dụ "Mở trang Marketing"). `nut[1]` không vẽ nữa: ô Sale ở thẻ Tổng quan đã mở trang Sale.
   - "Chuyển tiếp" (`NutPhuStyle`) mở bảng chuyển tiếp như bản 22. Thẻ không chuyển tiếp được thì nút chính giãn hết hàng.
 - **G9. Không chỉ dựa vào màu.** Mức nào cũng có ký hiệu (▲ ▼) hoặc chữ ("Chậm", "Kịp", "dưới 40%"). VoiceOver đọc ô số: "{nhan} {so}, tăng hoặc giảm {lech}, mức {tốt, theo dõi, xấu}, {ly}"; đọc dòng bảng: tên rồi từng cặp "{tiêu đề cột} {ô}". Màu lấy từ token có sẵn (`mtSuccessInk`, `warn`, `warnSoft`, `mtDangerInk`, `mtDangerBg`), đủ cặp sáng tối, tương phản chữ từ 4,5.
 - **G10. Giữ nguyên.** Che số tiền (`BaoCaoMask`) cho mọi chữ trong khối xanh, ô số, ô bảng, dòng cảnh báo. Bấm ô, bấm dòng mở đúng `den`. Bảng chọn mục khi chuyển tiếp. Thẻ không có `baoCao` vẫn vẽ 5 dòng.
@@ -451,7 +472,11 @@ Thẻ khuôn cũ vẫn gặp dài dài: web chưa lên bản mới, thẻ đã l
   - Ô "+8 tr" có `sac` vẽ thành "▲ 8 tr"; ô "−23 tr" vẽ thành "▼ 23 tr".
   - `kpi.dat` trên 100 thì thanh đầy, không tràn.
   - 12 dòng thì hiện 8 và nút "Xem hết 12 dòng"; 10 dòng thì hiện đủ.
+  - `ngan` có thì cột tên vẽ `ngan`; thẻ `thatSale` mục `pos` vẽ "Gentadox", "Apex".
+  - Ô "Số new" của `thatMkt` là ô rộng, hai ô còn lại xếp 2 cột; ba ô của `thatTong` xếp 3 cột.
+  - Thẻ `thatSale` xoá `cot` và `c` ở riêng mục `nguoi`: mục đó vẽ khuôn cũ (G7), hai bảng kia vẫn vẽ cột. Máy chủ tự bỏ `cot`, `c`, `ngan` của bảng nhiều dòng nhất khi thẻ quá cỡ.
 - Ảnh từng tab của ba thẻ, thêm nền tối, cỡ chữ lớn nhất, che số tiền; trên máy 375 pt và 17 Pro Max. Đặt cạnh ảnh mẫu.
+- Ảnh từng tab của 5 thẻ `that…` trên máy 375 pt, đặt cạnh ảnh `mau/the-b-that-*.webp`. Không tên người, tên team, tên sản phẩm nào bị cắt ở bảng Nhân viên, Team, Sản phẩm; bảng POS và Dự án một hàng với tên ngắn; khối Cần kèm đủ tên và team.
 - Xong G thì **gói bản 23 gồm A, D, G và phần C đã đạt**, gửi Đầu não kiểm để lên TestFlight nội bộ ngay. B, E và phần C chưa xong dời sang bản 24.
 
 ## Vận đơn: giờ của số và kéo tải lại
