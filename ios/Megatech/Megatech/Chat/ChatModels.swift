@@ -556,6 +556,9 @@ struct ChatRoom: Identifiable, Hashable {
     var more = false
     /// Build 21 (C1): mã bot báo cáo của phòng (nil = phòng thường).
     var bot: String? = nil
+    /// Bản 23 (C): mã hình, mã màu của bot trên web.
+    var botIcon: String? = nil
+    var botMau: String? = nil
     var lastAt: Date { messages.last?.at ?? .distantPast }
     var initials: String {
         let w = name.split(separator: " ")

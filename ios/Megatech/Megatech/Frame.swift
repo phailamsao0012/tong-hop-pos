@@ -204,8 +204,13 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
         interactivePopGestureRecognizer?.delegate = self
     }
     public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        viewControllers.count > 1 && transitionCoordinator == nil
+        viewControllers.count > 1 && transitionCoordinator == nil && !ChanVuotLui.khoa
     }
+}
+
+/// Bản 23 (C2): màn đang có thay đổi chưa lưu thì tắt vuốt quay lại, để nút quay lại hỏi trước.
+enum ChanVuotLui {
+    @MainActor static var khoa = false
 }
 
 // MARK: Lọc: một pill rộng hết màn, bấm mở bottom sheet

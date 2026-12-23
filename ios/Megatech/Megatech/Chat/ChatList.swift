@@ -630,7 +630,7 @@ struct ZaloRoomAvatarView: View {
 
     var body: some View {
         if room.kind == .bot, ReportBot.isReportBot(room.bot) {
-            ReportBotAvatar(bot: room.bot, size: size)
+            ReportBotAvatar(room: room, size: size)
         } else if room.kind == .bot {
             ChatAvatar(text: "HT", seed: room.id, bot: true, size: size)
         } else if room.kind == .group && room.memberIds.count >= 3 {

@@ -33,6 +33,10 @@ struct ChatRoomView: View {
     @Environment(\.chatPushRoute) private var chatPushRoute
     /// Build 21 (C8): thẻ báo cáo đang mở bảng Chuyển tiếp.
     @State private var forwardingReport: ChatMessage?
+    /// Bản 23 (C3): bot báo cáo lấy từ web; phím hỏi số đang mở; mở cài đặt bot.
+    @State private var bots = BotStore.shared
+    @State private var hoiSo: BotPhim?
+    @State private var moCaiDatBot = false
     @Environment(AuthModel.self) private var auth: AuthModel?
 
     @State private var store = ChatStore.shared
@@ -210,6 +214,9 @@ struct ChatRoomView: View {
                         .foregroundStyle(Color.mtTextSecondary)
                 }
                 .frame(maxWidth: .infinity).padding(14).background(Color.mtSurfaceCard)
+            } else if room.kind == .bot, !BotPhimHoi.phim(bots.bot(room.bot), ds: bots.ds, khong: bots.khongHoiSo).isEmpty {
+                // C3: phòng bot không có ô gõ tin; thay bằng phím hỏi số.
+                BotPhimHoi(room: room) { hoiSo = $0 }
             } else if room.kind == .bot {
                 HStack(spacing: 8) {
                     Ico("checkmark.seal.fill").foregroundStyle(Palette.mtBrandPrimary)
@@ -278,6 +285,16 @@ struct ChatRoomView: View {
                 drawer = .none
             }
         }
+        .sheet(item: $hoiSo) { p in
+            if let bot = room.bot {
+                BotSoSheet(roomId: roomId, botId: bot, phim: p) { den, title in openReportLink(den, title: title) }
+                    .presentationDetents([.large]).presentationDragIndicator(.visible)
+            }
+        }
+        .navigationDestination(isPresented: $moCaiDatBot) {
+            if let bot = room.bot { BotCaiDatView(id: bot) }
+        }
+        .task(id: room.bot) { if ReportBot.isReportBot(room.bot) { await bots.tai() } }
         .sheet(item: $forwardingReport) { m in
             if case .zbs(let z)? = m.card, let r = z.baoCao {
                 BaoCaoForwardSheet(roomId: roomId, message: m, report: r) { msg in if let msg { notice = msg } }
@@ -571,6 +588,18 @@ struct ChatRoomView: View {
                 .buttonStyle(.bam)
                 .accessibilityLabel("Tìm tin nhắn")
 
+                if room.kind == .bot, bots.bot(room.bot) != nil {
+                    // C3: bánh răng mở cài đặt bot; bấm tên phòng vẫn mở Tuỳ chọn.
+                    Button { moCaiDatBot = true } label: {
+                        Ico("gearshape.fill")
+                            .font(.system(size: 19, weight: .medium))
+                            .foregroundStyle(Palette.ink)
+                            .frame(width: 40, height: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.bam)
+                    .accessibilityLabel("Cài đặt bot")
+                } else {
                 Button {
                     typing = false
                     info = true
@@ -583,6 +612,7 @@ struct ChatRoomView: View {
                 }
                 .buttonStyle(.bam)
                 .accessibilityLabel("Tuỳ chọn cuộc trò chuyện")
+                }
                 }
                 // Bản 23 (D4): các nút đầu phòng nằm chung một viên trắng như mau/phong.
                 .padding(.horizontal, 4)
@@ -612,9 +642,10 @@ struct ChatRoomView: View {
             }
             .foregroundStyle(Palette.muted)
         } else if room.kind == .bot {
-            Text("Báo cáo tự động")
+            Text(bots.bot(room.bot).map { BotGio.moTa($0, lich: bots.ds?.lich) } ?? "Báo cáo tự động")
                 .font(.system(size: 12))
                 .foregroundStyle(Palette.muted)
+                .lineLimit(1)
         } else if let presence = store.peerPresence(in: room) {
             HStack(spacing: 5) {
                 if presence.isOnline {

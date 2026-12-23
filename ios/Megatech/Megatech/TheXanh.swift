@@ -32,6 +32,8 @@ private struct VetXanh: View {
 /// Nền thẻ xanh: dải xanh 110°, vệt tròn xanh lá ở góc trên phải, hình ruộng của logo trắng 15%, bo 24, bóng xanh.
 struct TheXanhNen: ViewModifier {
     var pad: CGFloat = 17
+    /// Trong List (ô bị cắt mép) thì bỏ bóng, tránh vệt sáng hình chữ nhật.
+    var bong = true
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
         content
@@ -41,7 +43,7 @@ struct TheXanhNen: ViewModifier {
             .environment(\.colorScheme, .dark)
             .background { nen }
             .clipShape(.rect(cornerRadius: MT.rHero, style: .continuous))
-            .shadow(color: Color(hex: 0x186932).opacity(scheme == .dark ? 0.0 : 0.30), radius: 14, y: 9)
+            .shadow(color: Color(hex: 0x186932).opacity(scheme == .dark || !bong ? 0.0 : 0.30), radius: 14, y: 9)
     }
     private var nen: some View {
         GeometryReader { g in
@@ -63,7 +65,7 @@ private struct LogoField: Shape {
 }
 extension View {
     /// Nền thẻ xanh (bo 24, lề 17). Chân thẻ dùng TheXanhChan đặt cuối cùng trong VStack với lề âm.
-    func theXanh(pad: CGFloat = 17) -> some View { modifier(TheXanhNen(pad: pad)) }
+    func theXanh(pad: CGFloat = 17, bong: Bool = true) -> some View { modifier(TheXanhNen(pad: pad, bong: bong)) }
 }
 
 /// Nhãn 14 kèm con mắt (che số tiền bằng khoá thp_hide_money).

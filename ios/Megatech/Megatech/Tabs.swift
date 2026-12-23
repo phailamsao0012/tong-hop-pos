@@ -1087,6 +1087,7 @@ struct PageDestination: View {
             case "customers": CustomerSearchView()
             case "app-settings": AppSettingsView()
             case "shift": DeptPage(title: "Điều hành trong ca") { ShiftView() }
+            case "bot-bao-cao": BotDanhSachView()
             default: MissingPage(title: p.title)
             }
         }
@@ -1165,6 +1166,7 @@ struct MoreHome: View {
     @Environment(AuthModel.self) private var auth
     @Environment(SatelliteCenter.self) private var satellites
     @Environment(AppNav.self) private var nav
+    @State private var bots = BotStore.shared
 
     private struct MenuEntry: Identifiable {
         enum Action {
@@ -1259,6 +1261,17 @@ struct MoreHome: View {
 
     private func systemEntries(for me: API.Me) -> [MenuEntry] {
         var items: [MenuEntry] = []
+        // Bản 23 (C1): máy chủ trả 403 thì ẩn lối vào.
+        if !bots.khongQuyen {
+            items.append(MenuEntry(
+                id: "bot-bao-cao",
+                icon: "chart.bar.fill",
+                tint: Palette.mtBrandPrimary,
+                title: "Bot báo cáo",
+                subtitle: "Báo cáo tự động gửi vào Tin nhắn: mục, giờ, người nhận",
+                action: .route(.page("bot-bao-cao"))
+            ))
+        }
         if me.canView("config") {
             items.append(MenuEntry(
                 id: "config",
@@ -1360,6 +1373,7 @@ struct MoreHome: View {
             #endif
             .refreshable { await satellites.refresh(maxAge: 0) }
             .task { await satellites.refresh(maxAge: 10) }
+            .task { await bots.tai() }
         }
     }
 

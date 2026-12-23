@@ -71,6 +71,9 @@ enum Wire {
         let peerOnline: Bool?; let peerLastSeenAt: String?
         /// Build 21 (C1): phòng của bot báo cáo (tong, sale, cskh, mkt, vandon, viec, hop, canh-bao, he-thong).
         let bot: String?
+        /// Bản 23 (C): hình, màu bot đặt trên web (máy chủ chat cũ không trả).
+        let botIcon: String?
+        let botMau: String?
     }
     struct Rooms: Decodable { let rooms: [Room]; let more: Bool? }
     struct Messages: Decodable { let messages: [Message]; let more: Bool? }
@@ -322,6 +325,8 @@ extension ChatRoom {
                   unread: r.unread ?? 0, muted: r.muted ?? false, pinnedRoom: r.pinned ?? false)
         teamRoom = r.kind == "team"
         bot = r.bot
+        botIcon = r.botIcon
+        botMau = r.botMau
         readUpTo = r.readUpTo ?? [:]
         pinnedMessages = (r.pinnedMessages ?? []).map { ChatMessage(wire: $0, pinnedIds: pins) }
         memberNames = Dictionary(r.members.map { ($0.uid, $0.name) }, uniquingKeysWith: { a, _ in a })

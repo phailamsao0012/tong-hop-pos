@@ -23,7 +23,7 @@ enum DemoReportBots {
         var out: [ChatRoom] = []
         for (i, id) in order.enumerated() {
             guard let c = cards.first(where: { $0.baoCao?.loai == id }) else { continue }
-            var r = ChatRoom(id: "bot-\(id)", kind: .bot, name: ReportBot.name(id), memberIds: [me, "bot-\(id)"], messages: [
+            var r = ChatRoom(id: "bot-\(id)", kind: .bot, name: BotDemo.ten(id), memberIds: [me, "bot-\(id)"], messages: [
                 ChatMessage(id: "rb-\(id)", senderId: "bot-\(id)", text: "", at: ago(Double(20 + i * 7)), replyTo: nil, attachment: nil, card: .zbs(c), isBot: true),
             ], unread: 1)
             // Thẻ team và báo cáo tự chọn của cùng bot, gửi trước thẻ chính.
@@ -32,6 +32,7 @@ enum DemoReportBots {
                 ChatMessage(id: "rb-\(id)-t\(j)", senderId: "bot-\(id)", text: "", at: ago(Double(200 + j * 15)), replyTo: nil, attachment: nil, card: .zbs(c), isBot: true)
             }.sorted { $0.at < $1.at }, at: 0)
             r.bot = id
+            (r.botIcon, r.botMau) = BotDemo.hinh(id)
             out.append(r)
         }
         let simple: [(String, String, [ZbsCardRowItem], String, String)] = [
@@ -40,11 +41,12 @@ enum DemoReportBots {
             ("canh-bao", "1 nhân viên 45 phút chưa có đơn", [.init(label: "NV Mẫu 05 SALE", value: "45 phút", alert: true), .init(label: "Số đang chờ chia", value: "6 số")], "Mở trang Sale", "app://sale?period=today"),
         ]
         for (i, s) in simple.enumerated() {
-            let card = ZbsCardData(senderTag: ReportBot.name(s.0), title: s.1, intro: "Tin tự động, số ảo", rows: s.2, primaryTitle: s.3, primaryAction: s.4)
-            var r = ChatRoom(id: "bot-\(s.0)", kind: .bot, name: ReportBot.name(s.0), memberIds: [me, "bot-\(s.0)"], messages: [
+            let card = ZbsCardData(senderTag: BotDemo.ten(s.0), title: s.1, intro: "Tin tự động, số ảo", rows: s.2, primaryTitle: s.3, primaryAction: s.4)
+            var r = ChatRoom(id: "bot-\(s.0)", kind: .bot, name: BotDemo.ten(s.0), memberIds: [me, "bot-\(s.0)"], messages: [
                 ChatMessage(id: "rb-\(s.0)", senderId: "bot-\(s.0)", text: "", at: ago(Double(60 + i * 30)), replyTo: nil, attachment: nil, card: .zbs(card), isBot: true),
             ], unread: i == 2 ? 1 : 0)
             r.bot = s.0
+            (r.botIcon, r.botMau) = BotDemo.hinh(s.0)
             out.append(r)
         }
         return out

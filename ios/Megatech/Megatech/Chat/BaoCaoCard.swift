@@ -23,6 +23,8 @@ struct BaoCaoO: Codable, Hashable {
     var phu: String? = nil
     var `do`: Bool? = nil
     var den: String? = nil
+    /// Bản 23 (C): ô thuộc mục nào của bot (app lọc theo mục đang bật).
+    var phan: String? = nil
 }
 
 /// Một dòng của mục `dong` (ten, so…) hoặc `chu-y` (t).
@@ -122,51 +124,18 @@ struct BaoCaoChuyenTu: Codable, Hashable { let ten: String; var luc: String? = n
 // MARK: - Bot báo cáo (C1)
 
 enum ReportBot {
-    /// Mã bot (lib/chat/bot.ts). "he-thong" và mã lạ là phòng Hệ thống cũ.
-    static let ids = ["tong", "sale", "cskh", "mkt", "vandon", "viec", "hop", "canh-bao"]
-    static func isReportBot(_ id: String?) -> Bool { id.map { ids.contains($0) } ?? false }
-    static func icon(_ id: String?) -> String {
-        switch id {
-        case "tong": return "chart.bar"
-        case "sale": return "phone"
-        case "cskh": return "headphones"
-        case "mkt": return "megaphone"
-        case "vandon": return "truck.box"
-        case "viec": return "checklist"
-        case "hop": return "calendar"
-        case "canh-bao": return "bell"
-        default: return "bell.badge"
-        }
-    }
-    static func name(_ id: String?) -> String {
-        switch id {
-        case "tong": return "Bot Tổng quan"
-        case "sale": return "Bot Sale"
-        case "cskh": return "Bot CSKH"
-        case "mkt": return "Bot Marketing"
-        case "vandon": return "Bot Vận đơn"
-        case "viec": return "Bot Nhắc việc"
-        case "hop": return "Bot Nhắc họp"
-        case "canh-bao": return "Bot Cảnh báo"
-        default: return "Hệ thống"
-        }
-    }
+    /// Phòng của một bot báo cáo (máy chủ chat trả `bot`). "he-thong" là phòng Hệ thống cũ.
+    /// Bản 23 (C): tên, hình lấy từ máy chủ, app không đặt cứng nữa.
+    static func isReportBot(_ id: String?) -> Bool { id.map { !$0.isEmpty && $0 != "he-thong" } ?? false }
 }
 
-/// Hình tròn của bot: biểu tượng nét, một màu xanh.
+/// Ô hình của bot: hình hai màu trên nền xanh nhạt; bot màu "do" trên web là ô báo động.
 struct ReportBotAvatar: View {
-    let bot: String?
+    let room: ChatRoom
     var size: CGFloat = 52
+    @State private var bots = BotStore.shared
     var body: some View {
-        // Bản 23: ô bo 18/52 nền xanh nhạt, hình hai màu (khuôn Danh sách, mau/tin-nhan).
-        ZStack {
-            RoundedRectangle(cornerRadius: size * 0.35, style: .continuous).fill(Palette.oHinh)
-            Ico(ReportBot.icon(bot), kieu: .haiMau)
-                .soMau(Palette.hinhA, Palette.hinhB)
-                .font(.system(size: size * 0.42))
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        OHinh(bots.hinh(room), size: size, bao: bots.bao(room))
     }
 }
 

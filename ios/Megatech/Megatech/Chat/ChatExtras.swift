@@ -211,6 +211,15 @@ struct RoomInfoView: View {
     private var room: ChatRoom? { store.rooms.first { $0.id == roomId } }
 
     var body: some View {
+        if let room, room.kind == .bot, ReportBot.isReportBot(room.bot) {
+            // Bản 23 (C4): phòng bot báo cáo có màn Tuỳ chọn riêng.
+            NavigationStack { BotTuyChonView(roomId: roomId, onStartSearch: onStartSearch) }
+        } else {
+            thuong
+        }
+    }
+
+    private var thuong: some View {
         NavigationStack {
             if let room {
                 let mediaSummary = ChatMediaHelper.collect(from: room, hidden: store.hidden)
@@ -649,7 +658,7 @@ struct RoomInfoView: View {
 
 // MARK: - Kho Lưu Trữ 3 Tab "Ảnh · File · Link" Chuẩn Zalo iOS
 
-private enum ChatMediaHelper {
+enum ChatMediaHelper {
     enum PreviewTile {
         case localImage(UIImage)
         case fileBadge(String, Color)
@@ -964,7 +973,7 @@ struct ZaloWallpaperPickerSheet: View {
     }
 }
 
-private struct ZaloPinnedMessagesScreen: View {
+struct ZaloPinnedMessagesScreen: View {
     let roomId: String
     @State private var store = ChatStore.shared
 
@@ -1006,7 +1015,7 @@ private struct ZaloPinnedMessagesScreen: View {
     }
 }
 
-private struct ZaloGroupBoardScreen: View {
+struct ZaloGroupBoardScreen: View {
     let roomId: String
     @State private var store = ChatStore.shared
 

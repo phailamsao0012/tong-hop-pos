@@ -55,6 +55,16 @@ enum API {
         c.timeoutIntervalForRequest = requestTimeout
         return URLSession(configuration: c, delegate: noRedirectDelegate, delegateQueue: nil)
     }()
+    /// Như `session` nhưng chờ tới 90 giây (bot hỏi số lần đầu có thể mất vài chục giây).
+    static let slowSession: URLSession = {
+        let c = URLSessionConfiguration.default
+        c.httpCookieStorage = nil
+        c.httpShouldSetCookies = false
+        c.urlCache = nil
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        c.timeoutIntervalForRequest = max(90, requestTimeout)
+        return URLSession(configuration: c, delegate: noRedirectDelegate, delegateQueue: nil)
+    }()
     /// Như `session` nhưng không có bộ nhớ đệm phản hồi (không ghi gì xuống máy, kể cả Cache.db): phần tải trước lúc hộp Face ID
     /// đang hiện (UnlockPrefetch) dùng, để số tải trước khi mở khóa chỉ nằm trong bộ nhớ, kể cả với đường dẫn máy chủ chưa gửi no-store.
     static let memoryOnlySession: URLSession = {
@@ -261,13 +271,16 @@ enum API {
         method: String = "GET",
         body: [String: Any]? = nil,
         as: T.Type = T.self,
-        hasFallback: Bool = false
+        hasFallback: Bool = false,
+        timeout: TimeInterval? = nil
     ) async throws -> T {
         let sent = SessionStore.token
-        let req = try makeRequest(path, method: method, body: body)
+        var req = try makeRequest(path, method: method, body: body)
+        if let timeout { req.timeoutInterval = timeout }
         // GET đã tải trước lúc hộp Face ID đang hiện (UnlockPrefetch, chỉ lấy được sau khi Face ID đúng): dùng luôn kết quả đó.
         let reply: TransferReply
-        if let warm = UnlockPrefetch.shared.take(req) { reply = try await warm.value } else { reply = try await transfer(req, sent: sent) }
+        if let warm = UnlockPrefetch.shared.take(req) { reply = try await warm.value }
+        else { reply = try await transfer(req, sent: sent, via: timeout.map { $0 > requestTimeout ? slowSession : session } ?? session) }
         let data = reply.data, code = reply.status
         #if DEBUG
         let inDemo = DemoMode.isActive

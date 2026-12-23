@@ -222,7 +222,7 @@ struct LuoiChucNang: View {
         static func == (a: O, b: O) -> Bool { a.id == b.id }
     }
     /// Mọi ô tài khoản này được mở, theo thứ tự mặc định.
-    static func tatCa(_ me: API.Me, pos: String, period: Period) -> [O] {
+    static func tatCa(_ me: API.Me, pos: String, period: Period, coBot: Bool = true) -> [O] {
         let r = period.range
         var out: [O] = []
         if me.canView("customers") { out.append(O(id: "khach", title: "Khách hàng", icon: "person.2.fill", route: .page("customers"))) }
@@ -231,7 +231,8 @@ struct LuoiChucNang: View {
         if me.canView("compare") { out.append(O(id: "nv", title: "Nhân viên", icon: "person.text.rectangle.fill", route: .page("compare"))) }
         if me.canView("shift") { out.append(O(id: "ca", title: "Trong ca", icon: "clock.fill", route: .page("shift"))) }
         if me.canView("monthly") { out.append(O(id: "thang", title: "Cuối tháng", icon: "calendar", route: .page("monthly"))) }
-        if me.role == "owner" || me.canView("config") { out.append(O(id: "bot", title: "Bot báo cáo", icon: "chart.bar.fill", route: .page("bot-bao-cao"))) }
+        // Bản 23 (C1): ô Bot báo cáo ẩn khi máy chủ trả 403.
+        if coBot { out.append(O(id: "bot", title: "Bot báo cáo", icon: "chart.bar.fill", route: .page("bot-bao-cao"))) }
         if me.canView("batches") { out.append(O(id: "data", title: "Data Sale", icon: "tray.full.fill", route: .dept(.sale, page: "batches"))) }
         if me.canView("people") { out.append(O(id: "duyet", title: "Duyệt nhân sự", icon: "checkmark.seal.fill", route: .hr("approvals"))) }
         if me.canView("custom") { out.append(O(id: "tuy", title: "Báo cáo tuỳ chỉnh", icon: "slider.horizontal.3", route: .page("custom"))) }
@@ -252,7 +253,7 @@ struct LuoiChucNang: View {
         return p.count == 2 && p[0] == khoa ? p[1] : ""
     }
     var body: some View {
-        let all = Self.tatCa(me, pos: pos, period: period)
+        let all = Self.tatCa(me, pos: pos, period: period, coBot: !BotStore.shared.khongQuyen)
         let o = Self.dangDung(all, luu: daLuu)
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6, alignment: .top), count: 4), spacing: 14) {
             ForEach(o) { x in

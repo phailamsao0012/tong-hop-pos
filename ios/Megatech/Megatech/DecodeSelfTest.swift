@@ -562,6 +562,36 @@ enum DecodeSelfTest {
             }
         }
 
+        // Bản 23 (C): bot báo cáo đọc từ web.
+        do {
+            let ds = try? JSONDecoder().decode(BotDanhSach.self, from: Data(BotDemo.mauGet.utf8))
+            r.check("C_BOT_DOC", ds?.bots.count == 8 && ds?.coIm == false && ds?.imDen == nil && (ds?.danhMuc?.hinh.isEmpty == false))
+            var obj = (try? JSONSerialization.jsonObject(with: Data(BotDemo.mauGet.utf8))) as? [String: Any] ?? [:]
+            obj["imDen"] = NSNull()
+            let coIm = (try? JSONSerialization.data(withJSONObject: obj)).flatMap { try? JSONDecoder().decode(BotDanhSach.self, from: $0) }
+            r.check("C_BOT_IM_KHOA", coIm?.coIm == true && coIm?.imDen == nil)
+            if let b = ds?.bots.first(where: { $0.id == "sale" }) {
+                var c = b.caiDat
+                c.gio = nil
+                let j = c.json
+                r.check("C_BOT_JSON", j["gio"] is NSNull && (j["mau"] as? String) == b.caiDat.mau && j.keys.count >= b.caiDat.raw.count)
+                c.gio = ["08:00", "15:00"]
+                r.check("C_BOT_JSON_GIO", (c.json["gio"] as? [String]) == ["08:00", "15:00"])
+            } else { r.check("C_BOT_JSON", false) }
+            r.check("C_BOT_GON", BotGio.gon("08:00") == "8h" && BotGio.gon("09:30") == "9h30" && BotGio.gon("15:00") == "15h")
+            let the = #"{"loai":"sale","tieuDe":"T","muc":[{"id":"so","kieu":"o","ten":"","o":[{"nhan":"A","so":"1","phan":"a"},{"nhan":"B","so":"2","phan":"b"},{"nhan":"C","so":"3"}]},{"id":"x","kieu":"dong","ten":"X","dong":[]},{"id":"y","kieu":"dong","ten":"Y","dong":[]},{"id":"la","kieu":"dong","ten":"L","dong":[]}]}"#
+            if let bc = try? JSONDecoder().decode(BaoCao.self, from: Data(the.utf8)) {
+                let loc = BotLoc.the(bc, bat: ["y", "a", "x"], danhMuc: ["a", "b", "x", "y"])
+                r.check("C_BOT_LOC", loc.muc.map(\.id) == ["so", "y", "x", "la"] && loc.muc.first?.o?.map(\.nhan) == ["A", "C"])
+                r.check("C_BOT_LOC_MOT", BotLoc.motMuc(bc, "b").muc.first?.o?.map(\.nhan) == ["B"] && BotLoc.motMuc(bc, "x").muc.map(\.id) == ["x"])
+            } else { r.check("C_BOT_LOC", false) }
+            if let b = ds?.bots.first(where: { $0.id == "sale" }) {
+                var x = b
+                x.caiDat.bat = false
+                r.check("C_BOT_KE_TIEP", BotGio.keTiep(b, lich: ds?.lich) != nil && BotGio.keTiep(x, lich: ds?.lich) == nil)
+            }
+        }
+
         // 3. S9.2, S9.3: Bảng Ngày × Hãng + khớp 100% thẻ ĐVVC == chi tiết == danh sách đơn
         // Bản 23: gói Vận đơn có và không có `luc` (web cũ) đều đọc được; `moi=1` cho giờ mới.
         do {
@@ -1122,7 +1152,7 @@ enum DecodeSelfTest {
             let fwPicks = BaoCaoForwardSheet.picks(tg, chosen: chosenFw)
             r.check("B22_FWD_PICKS_ACROSS_SEARCHES", BaoCaoForwardSheet.visible(tg, search: "Minh").count == 1 && fwPicks.map(\.id) == ["p:lan", "p:minh"])
             let bots = DemoReportBots.rooms(me: "me", ago: { Date.now.addingTimeInterval(-$0 * 60) })
-            r.check("B21_E_C1_EIGHT_BOTS", bots.count == 8 && Set(bots.compactMap(\.bot)) == Set(ReportBot.ids) && bots.allSatisfy { $0.kind == .bot })
+            r.check("B21_E_C1_EIGHT_BOTS", bots.count == 8 && Set(bots.compactMap(\.bot)) == Set(BotDemo.ids) && bots.allSatisfy { $0.kind == .bot })
             let json = Data(#"{"id":"r1","kind":"rieng","name":"Bot Sale","members":[{"uid":"me","name":"Tôi"},{"uid":"bot-sale","name":"Bot Sale"}],"bot":"sale"}"#.utf8)
             let room = (try? JSONDecoder().decode(Wire.Room.self, from: json)).map { ChatRoom(wire: $0, me: "me") }
             r.check("B21_E_C1_ROOM_WIRE_BOT", room?.kind == .bot && room?.bot == "sale" && room?.name == "Bot Sale")
