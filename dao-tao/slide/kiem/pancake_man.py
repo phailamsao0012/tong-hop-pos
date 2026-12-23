@@ -8,7 +8,6 @@ WEB, POS = (1440, 900), (1440, 799)
 
 MAN = {
     'web-pos': dict(ten='Trang pos.pancake.vn', kho=WEB, o=dict(dang_nhap=(1118, 26, 110, 40))),
-    'web-chat': dict(ten='Trang pancake.vn', kho=WEB, o=dict(dang_nhap=(1191, 16, 133, 48))),
     'dang-nhap': dict(ten='Trang đăng nhập Pancake', kho=WEB, o=dict(
         tab_dang_ky=(898, 241, 84, 38), tai_khoan=(779, 319, 480, 48), mat_khau=(779, 387, 480, 48),
         quen=(773, 448, 110, 26), nut=(779, 520, 480, 40), cach_khac=(779, 671, 480, 43))),

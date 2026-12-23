@@ -295,7 +295,7 @@
               ],
               "nut": "Bấm vào khoảng trống trên dòng của khách",
               "lam": "Mở hồ sơ khách.",
-              "de_y": "Bấm vào tên màu xanh thì sang trang tin nhắn của khách, không phải hồ sơ."
+              "de_y": "Đừng bấm vào tên màu xanh. Chỗ đó mở sang trang khác, không phải hồ sơ."
             },
             {
               "anh": "khach-tren",
@@ -422,57 +422,13 @@
       "cho_duyet": false
     },
     {
-      "kieu": "cac-phan",
-      "tieu_de": "Màn tin nhắn ở pancake.vn",
-      "khoi": [
-        {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Những chỗ dùng mỗi ngày",
-          "cot": [
-            "Chỗ",
-            "Dùng để"
-          ],
-          "dong": [
-            [
-              "Bộ lọc hội thoại",
-              "Chỉ xem khách chưa đọc, theo thẻ, theo người phụ trách"
-            ],
-            [
-              "Danh sách hội thoại",
-              "Bình luận và tin nhắn của mọi trang gom về một chỗ. Dòng đậm là chưa đọc"
-            ],
-            [
-              "Đánh dấu chưa đọc",
-              "Lỡ mở mà chưa trả lời được thì bấm để hội thoại nổi lại như khách mới"
-            ],
-            [
-              "Ô trả lời",
-              "Gõ tin, chọn mẫu trả lời nhanh, gửi ảnh sản phẩm"
-            ],
-            [
-              "Ghi chú khách",
-              "Gõ rồi nhấn Enter để lưu"
-            ]
-          ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 4
-        }
-      ],
-      "nguon": [
-        "[Tài liệu Pancake phần hội thoại, docs.pancake.vn]"
-      ],
-      "cho_duyet": false
-    },
-    {
       "kieu": "kiem-tra",
       "tieu_de": "Câu hỏi tương tác",
       "khoi": [
         {
           "kieu": "kiem-tra",
           "tieu_de": "Câu hỏi tương tác",
-          "goc": 5
+          "goc": 4
         }
       ]
     }
@@ -770,15 +726,15 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Ở danh sách khách, bấm vào tên màu xanh thì chuyện gì xảy ra?",
+      "de": "Ở danh sách khách, bấm vào đâu để mở hồ sơ của khách?",
       "slide_lien_quan": 3,
-      "giai_thich": "Muốn mở hồ sơ thì bấm vào khoảng trống trên dòng của khách.",
-      "de_rieng": "Ở danh sách khách hàng trên Pancake POS, bấm vào tên màu xanh thì chuyện gì xảy ra?",
+      "giai_thich": "Bấm tên màu xanh là sang trang khác. Bấm khoảng trống trên dòng thì hồ sơ mở ra.",
+      "de_rieng": "Ở danh sách khách hàng trên Pancake POS, bấm vào đâu để mở hồ sơ của khách?",
       "lua_chon": [
-        "Mở hồ sơ khách",
-        "Sang trang tin nhắn của khách",
-        "Tạo đơn mới cho khách",
-        "Chép số điện thoại"
+        "Tên màu xanh của khách",
+        "Khoảng trống trên dòng của khách",
+        "Nút \"Tạo khách hàng\" ở góc trên",
+        "Ô tích đầu dòng"
       ],
       "dap_an": [
         1

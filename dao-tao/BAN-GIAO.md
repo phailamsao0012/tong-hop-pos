@@ -445,3 +445,29 @@ Từ bản đang chạy `d57064e8`. Không có migration, không đổi biến m
 | `tsc --noEmit`, `vitest run` | 0 lỗi, 42/42 |
 
 XONG SUA 2212 LAN 4
+
+## Sửa 23/12: bài Pancake chỉ dạy Pancake POS
+
+Từ bản đang chạy `c5e84e99`. Không có migration, không đổi biến môi trường, không thêm khoá.
+
+Anh Vũ 23/12: "bài học thì dạy cách dùng pancake pos thôi nha, pancake chat khách không cần".
+
+| Chỗ | Trước | Sau |
+| --- | --- | --- |
+| PK03 Trả lời hội thoại | 5 mục về chat khách | Bỏ cả bài. Mã các bài sau giữ nguyên để khớp phần sếp đang duyệt |
+| PK01 Vào Pancake | Có mục đăng nhập pancake.vn và 1 câu hỏi về nơi đọc tin nhắn | Chỉ còn pos.pancake.vn |
+| PK02 Các màn hình dùng mỗi ngày | Có mục màn tin nhắn | Bỏ mục đó, thay 1 câu hỏi |
+| PS01 Sale nhận khách mới | "Vừa nhắn, đang chờ trả lời" gọi trước; muốn được chia thì cần quyền trang Facebook | "Vừa để lại số" gọi trước; không được chia thì báo quản lý kiểm quyền tài khoản |
+| PS02 Sale đến đơn chốt | Bắt đầu từ trả lời tin nhắn, xin số | Bắt đầu từ mở đơn "Mới" của khách trên POS |
+
+Ngày 4 còn 16 bài. Cả web còn 80 bài.
+
+### Đã kiểm
+
+| Phép kiểm | Kết quả |
+| --- | --- |
+| `pancake.py --kiem` | 16 bài, 128 câu đạt |
+| Mở hết các màn của 16 bài, 1.440 và 390 px | 0 lỗi, không tràn ngang, không còn chữ nào về chat khách |
+| `tsc --noEmit`, `vitest run` | 0 lỗi, 42/42 |
+
+XONG SUA 2312

@@ -1,4 +1,4 @@
-"""Cắt ảnh bìa nhỏ của 17 bài Pancake từ ảnh màn hình thật, khoanh đỏ nút chính của bài.
+"""Cắt ảnh bìa nhỏ của 16 bài Pancake từ ảnh màn hình thật, khoanh đỏ nút chính của bài.
 
 /đường/dẫn/python-có-Pillow slide/kiem/bia_pancake.py   ghi slide/hinh/bia/P*.webp
 """
@@ -14,7 +14,7 @@ from pancake_man import MAN  # noqa: E402
 
 HINH = Path(__file__).resolve().parents[1] / 'hinh'
 BIA = {
-    'PK01': 'cua-hang.truy_cap', 'PK02': 'ds-don.muc', 'PK03': 'web-chat.dang_nhap', 'PK04': 'ds-khach.ten', 'PK05': 'khach-duoi.o_viet',
+    'PK01': 'cua-hang.truy_cap', 'PK02': 'ds-don.muc', 'PK04': 'ds-khach.ten', 'PK05': 'khach-duoi.o_viet',
     'PK06': 'don-luu.luu', 'PK07': 'don-luu.xac_nhan', 'PK08': 'ds-trang-thai.dang_hoan', 'PK09': 'ds-moi.o_tt', 'PK10': 'khach-tren.goi',
     'PS01': 'ds-loc.nhan_vien', 'PS02': 'don-moi.trang_thai', 'PS03': 'hen-goi.tao',
     'PC01': 'ds-khach-loc.nhan_vien', 'PC02': 'khach-tren.mua_hang', 'PC03': 'khach-tren.tao_don', 'PC04': 'tra-hang.tra_cho',

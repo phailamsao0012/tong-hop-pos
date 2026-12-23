@@ -28,7 +28,7 @@
             ],
             [
               "Theo nguồn hoặc theo thẻ",
-              "Khách của một trang vào đúng người phụ trách trang đó"
+              "Khách từ nguồn nào vào người phụ trách nguồn đó"
             ],
             [
               "Chia lại sau một khoảng thời gian",
@@ -42,9 +42,9 @@
         },
         {
           "kieu": "noi-dung",
-          "tieu_de": "Muốn được chia thì cần",
+          "tieu_de": "Cả ngày không được chia khách nào",
           "dong": [
-            "Tài khoản phải có quyền trên trang Facebook của khách. Không có quyền thì không được chia."
+            "Báo quản lý kiểm quyền tài khoản của bạn trên Pancake. Đừng tự lấy khách của người khác."
           ],
           "cho_duyet": false,
           "chuyen_bac_si": false,
@@ -156,18 +156,18 @@
           "dong": [
             [
               "1",
-              "Vừa nhắn, đang chờ trả lời",
+              "Vừa để lại số, đơn \"Mới\" lên đầu danh sách",
               "Đang quan tâm nhất"
             ],
             [
               "2",
-              "Để lại số điện thoại trong hôm nay",
-              "Chờ lâu là gọi bên khác"
+              "Tới giờ hẹn gọi lại",
+              "Đã hứa thì phải đúng giờ"
             ],
             [
               "3",
-              "Tới giờ hẹn gọi lại",
-              "Đã hứa thì phải đúng giờ"
+              "Để lại số từ đầu ngày mà chưa ai gọi",
+              "Chờ lâu là gọi bên khác"
             ],
             [
               "4",
@@ -335,14 +335,14 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Không được chia khách của một trang, nguyên nhân thường gặp?",
+      "de": "Cả ngày bạn không được chia khách nào. Làm gì trước?",
       "slide_lien_quan": 1,
-      "giai_thich": "Phải có quyền trên trang mới được chia.",
+      "giai_thich": "Thường do tài khoản chưa được bật quyền nhận khách.",
       "lua_chon": [
-        "Trang đó đang tắt hết quảng cáo trong tuần",
-        "Bạn có quá nhiều ghi chú",
-        "Tài khoản chưa có quyền trên trang đó",
-        "Khách không để lại tên"
+        "Tự gọi khách đang giao cho đồng nghiệp",
+        "Đăng ký thêm một tài khoản Pancake",
+        "Báo quản lý kiểm quyền tài khoản",
+        "Chờ sang tuần xem sao"
       ],
       "dap_an": [
         2
@@ -501,14 +501,14 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Có bốn khách cùng lúc. Trả lời ai trước?",
+      "de": "Có bốn khách cùng lúc. Gọi ai trước?",
       "slide_lien_quan": 3,
       "giai_thich": "Khách đang cầm điện thoại dễ nói chuyện nhất.",
       "lua_chon": [
         "Khách được chia hôm qua chưa gọi được",
         "Khách hẹn gọi vào chiều mai",
         "Khách đã mua tuần trước",
-        "Khách vừa nhắn, đang chờ"
+        "Khách vừa để lại số"
       ],
       "dap_an": [
         3
@@ -556,7 +556,7 @@
         ],
         [
           "Theo nguồn",
-          "Khách trang nào vào người phụ trách trang đó"
+          "Nguồn nào có người phụ trách nguồn đó"
         ]
       ],
       "giai_thich": "Cửa hàng chọn một trong các cách này.",

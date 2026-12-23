@@ -1,6 +1,6 @@
 {
   "ma": "PS02",
-  "ten": "Sale: từ tin nhắn đến đơn chốt",
+  "ten": "Sale: từ khách mới đến đơn chốt",
   "loai": "pancake",
   "nhom_mau": "pancake",
   "phut": 9,
@@ -20,19 +20,19 @@
           ],
           "dong": [
             [
-              "1. Trả lời",
-              "Hỏi con gì, bao nhiêu con, bị mấy ngày",
-              "Nhắn lại trong cuộc trò chuyện"
+              "1. Xem trước",
+              "Chưa gọi vội, xem khách là ai",
+              "Mở đơn \"Mới\" của khách, đọc khung \"Trao đổi\""
             ],
             [
-              "2. Xin số",
-              "\"Anh cho em số, em gọi tư vấn kỹ hơn\"",
-              "Gõ số vào ô \"Số điện thoại\" của khách"
-            ],
-            [
-              "3. Gọi",
+              "2. Gọi",
               "Đủ sáu câu hỏi của bài N4",
               "Ghi ở khung \"Trao đổi\" ngay sau khi gọi"
+            ],
+            [
+              "3. Tư vấn",
+              "Sản phẩm theo bài bệnh, chương trình theo Ngày 3",
+              "Gõ tên thuốc ở ô tìm sản phẩm, chọn đúng loại"
             ]
           ],
           "cho_duyet": true,
@@ -50,14 +50,14 @@
           ],
           "dong": [
             [
-              "4. Tư vấn",
-              "Sản phẩm theo bài bệnh, chương trình theo Ngày 3",
-              "Gửi ảnh sản phẩm cho khách"
+              "4. Lên đơn",
+              "Hỏi địa chỉ và giờ nhận hàng",
+              "Điền số lượng, địa chỉ vào chính đơn \"Mới\" đó"
             ],
             [
-              "5. Lên đơn",
-              "Đọc lại sản phẩm, tổng tiền, địa chỉ cho khách nghe",
-              "Mở đơn \"Mới\" của khách, điền tiếp"
+              "5. Đọc lại",
+              "Đọc sản phẩm, tổng tiền, địa chỉ cho khách nghe",
+              "Khách nói khác thì sửa ngay trên đơn"
             ],
             [
               "6. Chốt",
@@ -480,7 +480,7 @@
     },
     {
       "kieu": "tinh-huong",
-      "de": "Đơn đã xác nhận, khách nhắn bạn đổi số lượng. Làm gì?",
+      "de": "Đơn đã xác nhận, khách gọi lại đổi số lượng. Làm gì?",
       "slide_lien_quan": 4,
       "giai_thich": "Kho có thể đang đóng gói, tự sửa dễ lệch hàng.",
       "lua_chon": [

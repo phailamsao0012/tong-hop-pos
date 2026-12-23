@@ -1,9 +1,8 @@
-"""Nội dung 17 bài Ngày 4: dùng Pancake. Sửa chữ ở đây rồi chạy `python3 slide/kiem/pancake.py`.
+"""Nội dung 16 bài Ngày 4: dùng Pancake POS (pos.pancake.vn). Không dạy phần chat khách, anh Vũ 23/12/2026. Sửa chữ ở đây rồi chạy `python3 slide/kiem/pancake.py`.
 
 Nguồn ghi ở từng slide:
   [MÀN]  ảnh chụp Pancake của công ty ngày 22/12/2026 (ảnh và vị trí ô ở pancake_man.py)
   [POS]  tài liệu Pancake POS, docs.pos.pages.fm (đọc 22/12/2026)
-  [CHAT] tài liệu Pancake phần hội thoại, docs.pancake.vn (đọc 22/12/2026)
   [WEB]  cách web tổng đang đếm (mã nguồn trong repo này) và lịch sử đổi trạng thái của đơn thật
   [CTY]  cách làm của công ty do người soạn đề xuất: slide đó để cho_duyet=True
 Tên nút lấy đúng chữ trên màn hình. Pancake của công ty KHÔNG dùng trạng thái "Chờ xác nhận".
@@ -12,7 +11,6 @@ from pancake_man import MAN, vung
 
 MAN_HINH = '[Ảnh chụp Pancake của công ty, 22/12/2026]'
 POS = '[Tài liệu Pancake POS, docs.pos.pages.fm]'
-CHAT = '[Tài liệu Pancake phần hội thoại, docs.pancake.vn]'
 WEB = '[Cách web tổng đang đếm]'
 CTY = '[Cách làm đề xuất, chờ sếp duyệt]'
 
@@ -62,7 +60,7 @@ def H(slide, de, anh, o, dung, gt):
 
 
 BAI = [
-    dict(ma='PK01', ten='Vào Pancake và giữ tài khoản của mình', phut=7, bo_phan='chung', anh='cua-hang', slide=[
+    dict(ma='PK01', ten='Vào Pancake POS và giữ tài khoản của mình', phut=7, bo_phan='chung', anh='cua-hang', slide=[
         S('Đăng nhập trên máy tính',
           C('Đăng nhập trên máy tính',
             ('web-pos.dang_nhap', 'Bấm "Đăng nhập"', 'Mở Chrome, vào địa chỉ pos.pancake.vn. Nút này mở trang đăng nhập.'),
@@ -82,14 +80,6 @@ BAI = [
           C('Quên mật khẩu',
             ('dang-nhap.quen', 'Bấm "Quên mật khẩu"', 'Pancake gửi mã về số điện thoại hoặc email đã đăng ký để đặt mật khẩu mới.', 'Đừng tạo tài khoản mới. Tài khoản mới không có đơn và khách cũ của bạn.')),
           nguon=[MAN_HINH, POS]),
-        S('Hai trang, cùng một tài khoản',
-          B('Hai trang, cùng một tài khoản', ['Trang', 'Dùng để'], [
-              ['pos.pancake.vn', 'Đơn hàng, khách hàng, ghi chú cuộc gọi, hẹn gọi'],
-              ['pancake.vn', 'Tin nhắn và bình luận của các trang Facebook'],
-              ['Ứng dụng Pancake trên điện thoại', 'Trả lời tin nhắn khi rời bàn. Lên đơn thì làm trên máy tính cho dễ kiểm lại']]),
-          C('Hai trang, cùng một tài khoản',
-            ('web-chat.dang_nhap', 'Bấm "Đăng nhập"', 'Vào địa chỉ pancake.vn khi cần đọc tin nhắn khách. Dùng đúng tài khoản vừa tạo.')),
-          nguon=[MAN_HINH, CHAT]),
         S('Vì sao mỗi người một tài khoản',
           B('Pancake ghi tên ai', ['Việc bạn làm', 'Pancake ghi', 'Dùng chung tài khoản thì'], [
               ['Lên đơn', 'Tên người tạo và người xử lý đơn', 'Doanh số của bạn tính sang người khác'],
@@ -106,7 +96,6 @@ BAI = [
         S('Vào rồi mà không thấy gì',
           B('Tự kiểm', ['Bạn gặp', 'Thường do', 'Làm gì'], [
               ['Đăng nhập được nhưng không có cửa hàng nào', 'Chưa được thêm vào cửa hàng', 'Gửi quản lý tên tài khoản'],
-              ['Không thấy hội thoại của một trang', 'Tài khoản chưa có quyền trên trang Facebook đó', 'Báo quản lý cấp quyền trang'],
               ['Không thấy đơn của đồng nghiệp', 'Cửa hàng đang giới hạn quyền xem đơn, mỗi người chỉ thấy đơn được phân công', 'Đây là cài đặt đúng, không phải lỗi'],
               ['Không sửa được một đơn', 'Đơn đang bị khoá', 'Nhờ quản lý mở khoá']]),
           nguon=[POS]),
@@ -116,20 +105,18 @@ BAI = [
         H(2, 'Bạn quên mật khẩu. Bấm vào chỗ cần bấm.', 'dang-nhap',
           {'tab_dang_ky': 'Đăng ký', 'tai_khoan': 'Ô tài khoản', 'mat_khau': 'Ô mật khẩu', 'quen': 'Quên mật khẩu', 'nut': 'Đăng nhập', 'cach_khac': 'Facebook, Google, Apple'}, 'quen',
           'Đặt lại mật khẩu của tài khoản cũ. Tạo tài khoản mới là mất đơn và khách cũ.'),
-        T(6, 'Bạn đăng nhập được nhưng không thấy cửa hàng nào. Làm gì trước?', 'Gửi quản lý tên tài khoản để được thêm vào cửa hàng', 'Mượn tài khoản đồng nghiệp dùng tạm', 'Tự tạo một cửa hàng mới trùng tên với cửa hàng công ty', 'Đăng ký thêm một tài khoản khác',
+        T(5, 'Bạn đăng nhập được nhưng không thấy cửa hàng nào. Làm gì trước?', 'Gửi quản lý tên tài khoản để được thêm vào cửa hàng', 'Mượn tài khoản đồng nghiệp dùng tạm', 'Tự tạo một cửa hàng mới trùng tên với cửa hàng công ty', 'Đăng ký thêm một tài khoản khác',
           gt='Tài khoản phải được quản lý thêm vào cửa hàng thì mới thấy.'),
         T(1, 'Đang ở cửa hàng này, muốn sang cửa hàng khác thì bấm gì?', 'Bảng điều khiển', 'Tổng quan', 'Cấu hình', 'Thu gọn',
           gt='"Bảng điều khiển" ở góc dưới bên trái đưa về danh sách cửa hàng.', rieng='Trên Pancake POS, muốn chuyển sang cửa hàng khác thì bấm mục nào?'),
-        D(4, 'Bạn mượn tài khoản của đồng nghiệp để lên đơn thì đơn vẫn tính doanh số cho bạn.', False,
+        D(3, 'Bạn mượn tài khoản của đồng nghiệp để lên đơn thì đơn vẫn tính doanh số cho bạn.', False,
           'Đơn gắn với tài khoản đang đăng nhập, nên doanh số tính cho đồng nghiệp.'),
-        T(4, 'Bạn gọi 40 khách nhưng ghi chú bằng tài khoản của người khác. Báo cáo cuộc gọi của bạn hiện gì?', '0 cuộc',
+        T(3, 'Bạn gọi 40 khách nhưng ghi chú bằng tài khoản của người khác. Báo cáo cuộc gọi của bạn hiện gì?', '0 cuộc',
           '40 cuộc', '20 cuộc, chia đôi hai người', '40 cuộc cho cả hai người',
           gt='Web đếm cuộc gọi theo tên người viết ghi chú.'),
-        T(5, 'Có người nhắn tự xưng là nhân viên Pancake, xin mã xác thực để "nâng cấp tài khoản". Bạn làm gì?',
+        T(4, 'Có người nhắn tự xưng là nhân viên Pancake, xin mã xác thực để "nâng cấp tài khoản". Bạn làm gì?',
           'Không gửi, báo quản lý ngay', 'Gửi mã vì là nhân viên Pancake', 'Gửi mã rồi đổi mật khẩu sau', 'Hỏi thêm tên và số điện thoại rồi gửi',
           gt='Mã này mở được tài khoản của bạn. Không ai có quyền xin.'),
-        T(3, 'Khách nhắn tin vào trang Facebook của công ty. Bạn đọc tin đó ở đâu?', 'pancake.vn', 'pos.pancake.vn, mục Đơn hàng', 'Facebook cá nhân của bạn', 'Zalo công ty',
-          gt='Tin nhắn và bình luận nằm ở pancake.vn. Đơn và khách nằm ở pos.pancake.vn.', rieng='Muốn đọc tin nhắn khách gửi vào trang Facebook của công ty thì mở trang nào?'),
     ]),
 
     dict(ma='PK02', ten='Các màn hình dùng mỗi ngày', phut=9, bo_phan='chung', anh='ds-don', slide=[
@@ -155,7 +142,7 @@ BAI = [
           nguon=[MAN_HINH]),
         S('Màn Hồ sơ khách',
           C('Màn Hồ sơ khách',
-            ('ds-khach.hang', 'Bấm vào khoảng trống trên dòng của khách', 'Mở hồ sơ khách.', 'Bấm vào tên màu xanh thì sang trang tin nhắn của khách, không phải hồ sơ.'),
+            ('ds-khach.hang', 'Bấm vào khoảng trống trên dòng của khách', 'Mở hồ sơ khách.', 'Đừng bấm vào tên màu xanh. Chỗ đó mở sang trang khác, không phải hồ sơ.'),
             ('khach-tren.phan_cong', 'Ô "Phân công cho"', 'Nhân viên đang chăm khách này.'),
             ('khach-tren.ca_nhan', 'Khung "Thông tin cá nhân"', 'Số điện thoại, ngày sinh, email của khách.'),
             ('khach-tren.mua_hang', 'Mục "Mua hàng"', 'Mọi đơn khách đã mua, kèm sản phẩm và trạng thái.'),
@@ -164,14 +151,6 @@ BAI = [
             ('khach-duoi.dia_chi', 'Khung "Địa chỉ"', 'Các địa chỉ khách đã nhận hàng.'),
             ('khach-tren.tao_don', 'Nút "Tạo đơn"', 'Lên đơn cho khách này, tên và số điện thoại điền sẵn.')),
           nguon=[MAN_HINH]),
-        S('Màn tin nhắn ở pancake.vn',
-          B('Những chỗ dùng mỗi ngày', ['Chỗ', 'Dùng để'], [
-              ['Bộ lọc hội thoại', 'Chỉ xem khách chưa đọc, theo thẻ, theo người phụ trách'],
-              ['Danh sách hội thoại', 'Bình luận và tin nhắn của mọi trang gom về một chỗ. Dòng đậm là chưa đọc'],
-              ['Đánh dấu chưa đọc', 'Lỡ mở mà chưa trả lời được thì bấm để hội thoại nổi lại như khách mới'],
-              ['Ô trả lời', 'Gõ tin, chọn mẫu trả lời nhanh, gửi ảnh sản phẩm'],
-              ['Ghi chú khách', 'Gõ rồi nhấn Enter để lưu']]),
-          nguon=[CHAT]),
     ], cau=[
         H(1, 'Khách hẹn chiều nay gọi lại. Bấm vào mục để xem lịch gọi lại.', 'ds-don',
           {'muc': 'Đơn hàng', 'doi_tra': 'Đổi trả', 'hen_goi': 'Hẹn gọi', 'menu_khach': 'Khách hàng', 'bang_dk': 'Bảng điều khiển'}, 'hen_goi', 'Mọi lịch gọi lại nằm ở Đơn hàng → Hẹn gọi.'),
@@ -181,61 +160,12 @@ BAI = [
           {'phan_cong': 'Phân công cho', 'ca_nhan': 'Thông tin cá nhân', 'mua_hang': 'Mua hàng', 'lich_su': 'Lịch sử', 'trao_doi': 'Trao đổi', 'tao_don': 'Tạo đơn'}, 'trao_doi', 'Ghi chú cuộc gọi nằm ở khung Trao đổi.'),
         H(2, 'Bạn chỉ muốn xem các đơn do mình phụ trách. Bấm vào nút cần dùng.', 'ds-don',
           {'tim': 'Tìm đơn hàng', 'tab_tt': 'Hàng trạng thái', 'loc': 'Nút Lọc', 'tao_don': 'Tạo đơn', 'o_tt': 'Ô trạng thái'}, 'loc', 'Bấm nút Lọc, chọn "Nhân viên" rồi chọn tên mình.'),
-        T(3, 'Ở danh sách khách, bấm vào tên màu xanh thì chuyện gì xảy ra?', 'Sang trang tin nhắn của khách', 'Mở hồ sơ khách', 'Tạo đơn mới cho khách', 'Chép số điện thoại', gt='Muốn mở hồ sơ thì bấm vào khoảng trống trên dòng của khách.', rieng='Ở danh sách khách hàng trên Pancake POS, bấm vào tên màu xanh thì chuyện gì xảy ra?'),
+        T(3, 'Ở danh sách khách, bấm vào đâu để mở hồ sơ của khách?', 'Khoảng trống trên dòng của khách', 'Tên màu xanh của khách', 'Nút "Tạo khách hàng" ở góc trên', 'Ô tích đầu dòng',
+          gt='Bấm tên màu xanh là sang trang khác. Bấm khoảng trống trên dòng thì hồ sơ mở ra.', rieng='Ở danh sách khách hàng trên Pancake POS, bấm vào đâu để mở hồ sơ của khách?'),
         G(1, 'Ghép việc cần làm với chỗ cần vào.', [('Lên đơn mới', 'Bán hàng'), ('Làm đơn trả hàng', 'Đổi trả'), ('Xem lịch gọi lại', 'Hẹn gọi'), ('Ghi chú cuộc gọi', 'Hồ sơ khách')],
           'Bốn chỗ này dùng mỗi ngày, nên nhớ đường đi.'),
         D(2, 'Bấm vào mã đơn trong danh sách là đơn mở ra.', False, 'Bấm mã đơn chỉ chép mã. Bấm biểu tượng ghi chú để mở đơn.'),
         T(2, 'Doanh số của một đơn tính cho ai?', 'Người ở cột "Phân công cho"', 'Người đóng gói hàng trong kho', 'Người ở cột "Marketer"', 'Người mở đơn ra xem', gt='Web tổng tính doanh số theo người phụ trách đơn.', rieng='Trong danh sách đơn Pancake, doanh số của một đơn tính cho ai?'),
-    ]),
-
-    dict(ma='PK03', ten='Trả lời hội thoại, không bỏ sót khách', phut=8, bo_phan='chung', anh='web-chat', slide=[
-        S('Đầu ca làm gì',
-          B('Bốn việc theo thứ tự', ['#', 'Việc', 'Vì sao'], [
-              ['1', 'Trong cài đặt, bật hiện hội thoại chưa đọc lên đầu (làm một lần).', 'Khách mới không bị trôi xuống dưới'],
-              ['2', 'Lọc hội thoại chưa đọc, trả lời từ khách nhắn mới nhất.', 'Khách đang cầm điện thoại dễ trả lời lại nhất'],
-              ['3', 'Lọc hội thoại đã trả lời mà khách chưa phản hồi từ hôm trước.', 'Nhắc lại đúng lúc'],
-              ['4', 'Mở Đơn hàng → Hẹn gọi, xem mục "Hôm nay".', 'Không lỡ giờ đã hẹn với khách']]),
-          nguon=[CHAT, CTY], duyet=True),
-        S('Khách bình luận dưới bài',
-          B('Mỗi nút dùng khi nào', ['Nút', 'Dùng khi'], [
-              ['Nhắn tin riêng', 'Khách hỏi giá, hỏi bệnh. Kéo khách vào tin nhắn để hỏi số điện thoại. Chỉ dùng được với trang đã bật nhắn tin cho khách.'],
-              ['Ẩn', 'Bình luận lộ số điện thoại của khách, hoặc nói xấu. Ẩn xong người lạ không thấy nữa.'],
-              ['Xoá', 'Hạn chế. Bình luận đã xoá trên Facebook thì nội dung vẫn còn lưu trong Pancake.'],
-              ['Chặn', 'Chỉ khi spam hoặc quấy rối. Chặn là chặn cả tài khoản Facebook của người đó.']]),
-          N('Số điện thoại trong bình luận',
-            'Khách để số ngay dưới bài thì ẩn bình luận trước, rồi nhắn tin riêng hoặc gọi ngay.',
-            'Để số nằm công khai, bên khác thấy là gọi mất khách.'),
-          nguon=[CHAT]),
-        S('Mở rồi nhưng chưa trả lời được',
-          N('Mở rồi nhưng chưa trả lời được',
-            'Bấm biểu tượng đánh dấu chưa đọc. Hội thoại quay về trạng thái có thông báo mới.',
-            'Không bấm thì hội thoại nằm lẫn với khách đã trả lời xong, coi như mất khách.'),
-          nguon=[CHAT]),
-        S('Mẫu trả lời nhanh',
-          B('Dùng cho đúng', ['Nên', 'Đừng'], [
-              ['Dùng mẫu cho câu lặp lại: hỏi địa chỉ, gửi cách dùng, xin số điện thoại', 'Dán mẫu chào hàng khi khách vừa hỏi một câu khác'],
-              ['Sửa tên khách, con vật, số lượng trong mẫu trước khi gửi', 'Gửi nguyên mẫu còn chỗ trống chưa điền'],
-              ['Gửi kèm ảnh đúng sản phẩm đang nói', 'Gửi một loạt ảnh sản phẩm không liên quan']]),
-          nguon=[CHAT, CTY], duyet=True),
-        S('Phải chuyển cho người khác',
-          N('Cách chuyển',
-            'Ghi chú ngắn trước khi chuyển: khách nuôi gì, bao nhiêu con, đang bị gì, đã nói gì với khách.',
-            'Nhắn khách một câu: ai sẽ gọi lại và khoảng mấy giờ.',
-            'Đổi người phụ trách rồi mới chuyển, để người mới thấy hội thoại.'),
-          N('Khi nào chuyển bác sĩ thú y', 'Gặp bất kỳ dấu hiệu "đèn đỏ" nào của bài N4: chết nhiều, co giật, phân máu, nái chửa, dùng thuốc 3 ngày không đỡ.'),
-          nguon=[CTY], duyet=True),
-    ], cau=[
-        T(3, 'Bạn mở nhầm hội thoại lúc đang bận gọi điện. Làm gì?', 'Đánh dấu chưa đọc để quay lại sau', 'Để đó, lát nữa nhớ ra thì trả lời sau', 'Gửi tạm một mẫu chào hàng', 'Ẩn hội thoại đi cho gọn',
-          gt='Đánh dấu chưa đọc thì hội thoại nổi lên lại như khách mới.'),
-        T(2, 'Khách để số điện thoại ngay trong bình luận. Việc đầu tiên?', 'Ẩn bình luận, rồi nhắn riêng hoặc gọi ngay', 'Thích bình luận, trả lời công khai cho nhiều người thấy', 'Chặn tài khoản của khách', 'Chờ khách nhắn tin riêng',
-          gt='Số nằm công khai thì bên khác cũng thấy.'),
-        D(2, 'Xoá bình luận trên Facebook thì Pancake cũng mất luôn nội dung đó.', False, 'Nội dung bình luận vẫn còn trong Pancake.'),
-        T(2, 'Khi nào mới dùng nút Chặn?', 'Người đó spam hoặc quấy rối', 'Khách chê giá cao', 'Khách không trả lời hai ngày', 'Khách hỏi mua hàng của bên khác',
-          gt='Chặn là chặn cả tài khoản Facebook, khách không nhắn lại được.'),
-        T(4, 'Trước khi gửi một mẫu trả lời nhanh, phải làm gì?', 'Sửa tên khách, con vật, số lượng cho đúng', 'Gửi luôn cho nhanh', 'Gửi kèm ảnh của tất cả sản phẩm công ty có', 'Xoá tin khách vừa hỏi',
-          gt='Mẫu còn chỗ trống hoặc sai con vật làm khách mất tin.'),
-        G(2, 'Ghép nút với lúc dùng.', [('Nhắn tin riêng', 'Khách hỏi giá dưới bài'), ('Ẩn', 'Bình luận lộ số điện thoại'), ('Chặn', 'Spam, quấy rối')], 'Xoá thì hạn chế dùng.'),
-        D(2, 'Nút nhắn tin riêng dưới bình luận dùng được với mọi trang.', False, 'Chỉ dùng được với trang đã được bật tính năng nhắn tin cho khách.'),
     ]),
 
     dict(ma='PK04', ten='Hồ sơ khách: tìm trước, tạo sau', phut=9, bo_phan='chung', anh='ds-khach', slide=[
@@ -244,7 +174,7 @@ BAI = [
             ('ds-khach.menu', 'Bấm "Khách hàng"', 'Mở nhóm khách hàng ở menu bên trái.'),
             ('ds-khach.muc', 'Bấm "Khách hàng" ở dòng dưới', 'Hiện danh sách khách của cửa hàng.'),
             ('ds-khach.tim', 'Gõ số điện thoại vào ô "Tìm khách hàng"', 'Danh sách chỉ còn đúng khách đó.', 'Tìm bằng số, đừng tìm bằng tên. Một tên có cả trăm người.'),
-            ('ds-khach.hang', 'Bấm vào khoảng trống trên dòng của khách', 'Mở hồ sơ khách.', 'Đừng bấm vào tên màu xanh. Chỗ đó mở trang tin nhắn.'),
+            ('ds-khach.hang', 'Bấm vào khoảng trống trên dòng của khách', 'Mở hồ sơ khách.', 'Đừng bấm vào tên màu xanh. Chỗ đó mở sang trang khác.'),
             ('khach-tren.don', 'Xem đơn khách đã mua', 'Biết khách từng mua gì, đơn đang ở bước nào.'),
             ('khach-duoi.trao_doi', 'Kéo xuống, đọc khung "Trao đổi"', 'Biết lần trước đã nói gì, hẹn gì. Đọc xong rồi mới gọi.')),
           nguon=[MAN_HINH, CTY]),
@@ -284,7 +214,7 @@ BAI = [
     ], cau=[
         T(1, 'Tìm khách cũ nên dùng gì?', 'Số điện thoại', 'Tên khách', 'Tên tỉnh', 'Tên sản phẩm đã mua', gt='Tên trùng rất nhiều, số điện thoại gần như không trùng.', rieng='Tìm một khách cũ trên Pancake nên dùng thông tin nào?'),
         H(1, 'Bấm vào chỗ mở hồ sơ của khách ở dòng thứ hai.', 'ds-khach', {'tim': 'Tìm khách hàng', 'ten': 'Tên khách', 'sdt': 'Số điện thoại', 'hang': 'Khoảng trống trên dòng', 'tao': 'Tạo khách hàng'}, 'hang',
-          'Bấm khoảng trống trên dòng thì hồ sơ mở ra. Bấm tên thì sang trang tin nhắn.'),
+          'Bấm khoảng trống trên dòng thì hồ sơ mở ra. Bấm tên thì sang trang khác.'),
         T(2, 'Đang lên đơn, gõ số điện thoại thì hiện ra tên khách cũ. Làm gì?', 'Bấm chọn khách đó', 'Bỏ qua, gõ tiếp tên khách', 'Đóng đơn, tạo khách hàng mới', 'Đổi sang số điện thoại khác',
           gt='Chọn khách cũ thì đơn mới nối vào đúng lịch sử mua.'),
         D(2, 'Khách cũ mà lên đơn như khách mới thì không ảnh hưởng gì.', False, 'Lịch sử mua bị chia đôi và khách cũ bị tính là khách mới.'),
@@ -570,7 +500,7 @@ BAI = [
     ], cau=[
         T(1, 'Cả ngày gọi 30 khách, không ghi chú khách nào. Báo cáo hiện mấy cuộc?', '0 cuộc', '30 cuộc', '15 cuộc', 'Tuỳ số phút gọi', gt='Web đếm theo ghi chú, không có nhật ký cuộc gọi.'),
         T(1, 'Vì sao chọn sai nguồn đơn lại gây hại?', 'Quảng cáo tốt bị tính là kém', 'Khách không nhận được hàng đã đặt', 'Đơn không lưu được', 'Kho xuất nhầm hàng', gt='Báo cáo quảng cáo dựa vào nguồn đơn.'),
-        T(1, 'Khách cũ bị tạo thành hồ sơ mới thì báo cáo nào sai?', 'Tỉ lệ khách mua lại', 'Số hàng tồn trong từng kho', 'Giờ làm việc', 'Số tin nhắn', gt='Khách cũ thành khách mới nên tỉ lệ mua lại giảm.'),
+        T(1, 'Khách cũ bị tạo thành hồ sơ mới thì báo cáo nào sai?', 'Tỉ lệ khách mua lại', 'Số hàng tồn trong từng kho', 'Giờ làm việc', 'Số người trong ca', gt='Khách cũ thành khách mới nên tỉ lệ mua lại giảm.'),
         D(3, 'Thấy số cuộc gọi thiếu thì ghi lại các ghi chú một lần nữa cho đủ.', False, 'Ghi chú trùng sẽ bị đánh dấu. Báo quản lý kèm ví dụ cụ thể.'),
         H(2, 'Cuối ngày, bấm vào chỗ xem còn đơn nào khách đã đồng ý mà quên xác nhận.', 'ds-moi', {'tab_moi': 'Mới', 'xac_nhan': 'Đã xác nhận', 'loc': 'Lọc', 'tao_don': 'Tạo đơn', 'ghi_chu': 'Ghi chú'}, 'tab_moi',
           'Đơn quên đổi trạng thái luôn nằm ở "Mới".'),
@@ -614,9 +544,9 @@ BAI = [
           B('Cách Pancake chia khách', ['Cách', 'Nghĩa là'], [
               ['Chia lần lượt', 'Mỗi khách mới giao cho người kế tiếp trong danh sách'],
               ['Ưu tiên người đang ít đơn', 'Ai xử lý xong nhanh thì được chia thêm'],
-              ['Theo nguồn hoặc theo thẻ', 'Khách của một trang vào đúng người phụ trách trang đó'],
+              ['Theo nguồn hoặc theo thẻ', 'Khách từ nguồn nào vào người phụ trách nguồn đó'],
               ['Chia lại sau một khoảng thời gian', 'Để lâu không xử lý thì khách chuyển cho người khác']]),
-          N('Muốn được chia thì cần', 'Tài khoản phải có quyền trên trang Facebook của khách. Không có quyền thì không được chia.'),
+          N('Cả ngày không được chia khách nào', 'Báo quản lý kiểm quyền tài khoản của bạn trên Pancake. Đừng tự lấy khách của người khác.'),
           nguon=[POS]),
         S('Mở ra đúng khách của mình',
           C('Mở ra đúng khách của mình',
@@ -627,9 +557,9 @@ BAI = [
           nguon=[MAN_HINH]),
         S('Gọi ai trước',
           B('Thứ tự ưu tiên', ['Thứ tự', 'Khách', 'Vì sao'], [
-              ['1', 'Vừa nhắn, đang chờ trả lời', 'Đang quan tâm nhất'],
-              ['2', 'Để lại số điện thoại trong hôm nay', 'Chờ lâu là gọi bên khác'],
-              ['3', 'Tới giờ hẹn gọi lại', 'Đã hứa thì phải đúng giờ'],
+              ['1', 'Vừa để lại số, đơn "Mới" lên đầu danh sách', 'Đang quan tâm nhất'],
+              ['2', 'Tới giờ hẹn gọi lại', 'Đã hứa thì phải đúng giờ'],
+              ['3', 'Để lại số từ đầu ngày mà chưa ai gọi', 'Chờ lâu là gọi bên khác'],
               ['4', 'Được chia hôm qua mà chưa gọi được', 'Gọi vào giờ khác hôm qua']]),
           nguon=[CTY], duyet=True),
         S('Trước khi bấm gọi, xem nhanh bốn chỗ',
@@ -643,26 +573,26 @@ BAI = [
     ], cau=[
         T(1, 'Bạn để khách được chia quá lâu không xử lý thì sao?', 'Khách có thể tự chuyển sang người khác', 'Khách vẫn giữ mãi cho bạn tới khi bạn gọi', 'Đơn tự chuyển sang Đã huỷ', 'Khách bị xoá khỏi Pancake', gt='Pancake có cài đặt chia lại sau một khoảng thời gian.'),
         T(4, 'Trên đơn ghi "Thành công: 0/2 đơn". Nghĩa là gì?', 'Khách có 2 đơn, chưa nhận đơn nào', 'Khách mới tinh, chưa từng đặt hàng bao giờ', 'Khách đã nhận 2 đơn', 'Khách được giảm giá 2 đơn', gt='Số đầu là đơn đã nhận, số sau là tổng số đơn.'),
-        T(1, 'Không được chia khách của một trang, nguyên nhân thường gặp?', 'Tài khoản chưa có quyền trên trang đó', 'Trang đó đang tắt hết quảng cáo trong tuần', 'Bạn có quá nhiều ghi chú', 'Khách không để lại tên', gt='Phải có quyền trên trang mới được chia.'),
+        T(1, 'Cả ngày bạn không được chia khách nào. Làm gì trước?', 'Báo quản lý kiểm quyền tài khoản', 'Tự gọi khách đang giao cho đồng nghiệp', 'Đăng ký thêm một tài khoản Pancake', 'Chờ sang tuần xem sao', gt='Thường do tài khoản chưa được bật quyền nhận khách.'),
         H(2, 'Bấm vào chỗ để chỉ xem khách được chia cho mình.', 'ds-loc', {'the': 'Thẻ', 'dvvc': 'Đơn vị vận chuyển', 'nhan_vien': 'Nhân viên', 'nguon': 'Nguồn đơn', 'trang_thai': 'Trạng thái'}, 'nhan_vien',
           'Chọn "Nhân viên" rồi chọn tên mình.'),
         H(4, 'Bấm vào chỗ cho biết khách tới từ bài quảng cáo nào.', 'don-moi', {'phan_cong': 'Phân công cho', 'nguon': 'Nguồn đơn', 'quang_cao': 'Dòng Ads', 'the': 'Thẻ', 'trao_doi': 'Trao đổi', 'khach_sdt': 'Số điện thoại'}, 'quang_cao',
           'Dòng "Ads" có mã quảng cáo khách đã bấm vào.'),
-        T(3, 'Có bốn khách cùng lúc. Trả lời ai trước?', 'Khách vừa nhắn, đang chờ', 'Khách được chia hôm qua chưa gọi được', 'Khách hẹn gọi vào chiều mai', 'Khách đã mua tuần trước', gt='Khách đang cầm điện thoại dễ nói chuyện nhất.'),
+        T(3, 'Có bốn khách cùng lúc. Gọi ai trước?', 'Khách vừa để lại số', 'Khách được chia hôm qua chưa gọi được', 'Khách hẹn gọi vào chiều mai', 'Khách đã mua tuần trước', gt='Khách đang cầm điện thoại dễ nói chuyện nhất.'),
         T(4, 'Hỏi Marketer về bài quảng cáo khách đã bấm vào để làm gì?', 'Biết khách quan tâm bệnh gì, con gì', 'Biết khách tên gì', 'Biết khách có đủ tiền mua hàng không', 'Biết khách ở tỉnh nào', gt='Mở lời đúng chuyện khách đang lo.'),
         D(4, 'Mở hồ sơ thấy khách đã có đơn cũ với đồng nghiệp thì cứ gọi chào như khách mới.', False, 'Báo đồng nghiệp trước, tránh hai người cùng gọi một khách.'),
-        G(1, 'Ghép cách chia với ý nghĩa.', [('Chia lần lượt', 'Giao cho người kế tiếp'), ('Ưu tiên ít đơn', 'Ai xong nhanh được chia thêm'), ('Theo nguồn', 'Khách trang nào vào người phụ trách trang đó')], 'Cửa hàng chọn một trong các cách này.'),
+        G(1, 'Ghép cách chia với ý nghĩa.', [('Chia lần lượt', 'Giao cho người kế tiếp'), ('Ưu tiên ít đơn', 'Ai xong nhanh được chia thêm'), ('Theo nguồn', 'Nguồn nào có người phụ trách nguồn đó')], 'Cửa hàng chọn một trong các cách này.'),
     ]),
 
-    dict(ma='PS02', ten='Sale: từ tin nhắn đến đơn chốt', phut=9, bo_phan='sale', anh='don-luu', slide=[
+    dict(ma='PS02', ten='Sale: từ khách mới đến đơn chốt', phut=9, bo_phan='sale', anh='don-luu', slide=[
         S('Sáu bước, bấm gì ở mỗi bước',
           B('Ba bước đầu', ['Bước', 'Nói gì', 'Làm gì trên Pancake'], [
-              ['1. Trả lời', 'Hỏi con gì, bao nhiêu con, bị mấy ngày', 'Nhắn lại trong cuộc trò chuyện'],
-              ['2. Xin số', '"Anh cho em số, em gọi tư vấn kỹ hơn"', 'Gõ số vào ô "Số điện thoại" của khách'],
-              ['3. Gọi', 'Đủ sáu câu hỏi của bài N4', 'Ghi ở khung "Trao đổi" ngay sau khi gọi']]),
+              ['1. Xem trước', 'Chưa gọi vội, xem khách là ai', 'Mở đơn "Mới" của khách, đọc khung "Trao đổi"'],
+              ['2. Gọi', 'Đủ sáu câu hỏi của bài N4', 'Ghi ở khung "Trao đổi" ngay sau khi gọi'],
+              ['3. Tư vấn', 'Sản phẩm theo bài bệnh, chương trình theo Ngày 3', 'Gõ tên thuốc ở ô tìm sản phẩm, chọn đúng loại']]),
           B('Ba bước sau', ['Bước', 'Nói gì', 'Làm gì trên Pancake'], [
-              ['4. Tư vấn', 'Sản phẩm theo bài bệnh, chương trình theo Ngày 3', 'Gửi ảnh sản phẩm cho khách'],
-              ['5. Lên đơn', 'Đọc lại sản phẩm, tổng tiền, địa chỉ cho khách nghe', 'Mở đơn "Mới" của khách, điền tiếp'],
+              ['4. Lên đơn', 'Hỏi địa chỉ và giờ nhận hàng', 'Điền số lượng, địa chỉ vào chính đơn "Mới" đó'],
+              ['5. Đọc lại', 'Đọc sản phẩm, tổng tiền, địa chỉ cho khách nghe', 'Khách nói khác thì sửa ngay trên đơn'],
               ['6. Chốt', '"Anh để ý điện thoại, có người gọi giao hàng nhé"', 'Rê chuột vào Lưu, bấm "Xác nhận đơn hàng"']]),
           nguon=[MAN_HINH, CTY], duyet=True),
         S('Từ đơn "Mới" tới đơn chốt',
@@ -696,7 +626,7 @@ BAI = [
         T(3, 'Khách nói "để anh nghĩ thêm". Đơn để ở đâu?', 'Mới, và hẹn giờ gọi lại', 'Đã xác nhận, để giữ chỗ trước cho khách', 'Chờ chuyển hàng', 'Đã hủy', gt='Khách chưa đồng ý thì chưa xác nhận đơn.'),
         T(4, 'Vì sao phải dặn khách nghe máy số lạ sau khi chốt?', 'Người giao gọi không được thì đơn bị hoàn', 'Để khách khỏi giận vì bị nhiều người gọi', 'Để bên khác không gọi được cho khách', 'Để khách nghe quảng cáo và mua thêm hàng', gt='Người giao hàng gọi bằng số lạ.'),
         T(3, 'Trước khi xác nhận đơn, đọc lại cho khách những gì?', 'Sản phẩm, tổng tiền, địa chỉ', 'Mã đơn, mã kho và nguồn đơn hàng', 'Tên người bán, ca làm việc', 'Trạng thái đơn, thẻ đơn', gt='Khách nghe lại và gật thì ít đổi ý, ít sai địa chỉ.'),
-        T(4, 'Đơn đã xác nhận, khách nhắn bạn đổi số lượng. Làm gì?', 'Báo Vận đơn sửa', 'Tự sửa đơn', 'Lên thêm một đơn mới', 'Bảo khách nhận hàng rồi tính', gt='Kho có thể đang đóng gói, tự sửa dễ lệch hàng.'),
+        T(4, 'Đơn đã xác nhận, khách gọi lại đổi số lượng. Làm gì?', 'Báo Vận đơn sửa', 'Tự sửa đơn', 'Lên thêm một đơn mới', 'Bảo khách nhận hàng rồi tính', gt='Kho có thể đang đóng gói, tự sửa dễ lệch hàng.'),
         D(1, 'Chưa hỏi con gì, bao nhiêu con thì chưa nên báo sản phẩm.', True, 'Sáu câu hỏi của bài N4 đi trước, tư vấn đi sau.'),
         T(2, 'Khách tới từ quảng cáo đã có sẵn một đơn "Mới". Lên đơn thế nào?', 'Mở đơn đó ra điền tiếp', 'Bấm Tạo đơn, làm một đơn khác cho rõ ràng', 'Xóa đơn cũ rồi làm lại', 'Sửa ô Marketer thành tên mình', gt='Tạo thêm đơn thì một khách thành hai đơn, tỉ lệ chốt sai.'),
         T(4, 'Ghi chú gì để CSKH gọi chăm sóc được ngay?', 'Khách mua cho con gì, đang bị gì', 'Khách trả giá bao nhiêu lần, nói gì', 'Bạn gọi mấy cuộc', 'Khách dùng điện thoại gì', gt='CSKH cần biết đàn vật nuôi và tình trạng bệnh.'),
@@ -745,7 +675,7 @@ BAI = [
         S('Khách đã mua: bàn giao cho CSKH',
           N('Khách đã mua: bàn giao cho CSKH',
             'Ghi chú đủ: con gì, bao nhiêu con, bệnh gì, đã dặn dùng thế nào.',
-            'Khách đã nhận hàng thì CSKH gọi chăm sóc. Khách nhắn lại cuộc trò chuyện cũ thì báo người đang chăm.'),
+            'Khách đã nhận hàng thì CSKH gọi chăm sóc. Khách gọi lại cho bạn thì báo người đang chăm.'),
           nguon=[CTY], duyet=True),
     ], cau=[
         H(1, 'Bấm vào chỗ gắn thẻ cho đơn này.', 'don-moi', {'nv_cham_soc': 'Nhân viên chăm sóc', 'marketer': 'Marketer', 'the': 'Thêm thẻ', 'trao_doi': 'Trao đổi', 'trang_thai': 'Trạng thái: Mới'}, 'the',
@@ -875,7 +805,7 @@ BAI = [
         D(2, 'Khách cũ thì địa chỉ có sẵn, không cần đọc lại.', False, 'Khách có thể đã chuyển trại. Đọc lại mất 10 giây, đơn hoàn mất cả tuần.'),
         T(3, 'Khách đang phàn nàn thuốc chưa hiệu quả. Có nên gợi ý mua thêm?', 'Không, xử lý phàn nàn trước', 'Có, giới thiệu loại khác cho khách thử', 'Có, giảm giá cho khách', 'Không, và cúp máy nhanh', gt='Bán thêm lúc khách đang bực là mất khách.'),
         T(2, 'Khách mua lại hỏi giá ưu đãi. Áp chương trình nào?', 'Bảng chương trình CSKH ở Ngày 3', 'Chương trình dành cho khách mới ở Ngày 3', 'Tự giảm cho khách quen', 'Giá của lần mua trước', gt='CSKH có bảng chương trình riêng.'),
-        T(2, 'Trước khi tạo đơn mới cho khách cũ, xem gì để tránh trùng?', 'Khách còn đơn chưa giao không', 'Khách có bao nhiêu thẻ', 'Khách nhắn mấy tin', 'Khách dùng trang nào', gt='Còn đơn đang đi thì hỏi khách trước khi lên thêm.'),
+        T(2, 'Trước khi tạo đơn mới cho khách cũ, xem gì để tránh trùng?', 'Khách còn đơn chưa giao không', 'Khách có bao nhiêu thẻ', 'Khách sinh năm nào', 'Khách ở tỉnh nào', gt='Còn đơn đang đi thì hỏi khách trước khi lên thêm.'),
     ]),
 
     dict(ma='PC04', ten='CSKH: khách phàn nàn, hàng lỗi, đổi trả', phut=8, bo_phan='cskh', anh='tra-hang', slide=[

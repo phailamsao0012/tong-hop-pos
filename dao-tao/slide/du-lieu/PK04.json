@@ -78,7 +78,7 @@
               ],
               "nut": "Bấm vào khoảng trống trên dòng của khách",
               "lam": "Mở hồ sơ khách.",
-              "de_y": "Đừng bấm vào tên màu xanh. Chỗ đó mở trang tin nhắn."
+              "de_y": "Đừng bấm vào tên màu xanh. Chỗ đó mở sang trang khác."
             },
             {
               "anh": "khach-tren",
@@ -585,7 +585,7 @@
       "dap_an": [
         "hang"
       ],
-      "giai_thich": "Bấm khoảng trống trên dòng thì hồ sơ mở ra. Bấm tên thì sang trang tin nhắn.",
+      "giai_thich": "Bấm khoảng trống trên dòng thì hồ sơ mở ra. Bấm tên thì sang trang khác.",
       "cho_duyet": false
     },
     {

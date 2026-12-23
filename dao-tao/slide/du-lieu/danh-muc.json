@@ -321,18 +321,13 @@
   },
   {
     "ma": "PK01",
-    "ten": "Vào Pancake và giữ tài khoản của mình",
+    "ten": "Vào Pancake POS và giữ tài khoản của mình",
     "phut": 7
   },
   {
     "ma": "PK02",
     "ten": "Các màn hình dùng mỗi ngày",
     "phut": 9
-  },
-  {
-    "ma": "PK03",
-    "ten": "Trả lời hội thoại, không bỏ sót khách",
-    "phut": 8
   },
   {
     "ma": "PK04",
@@ -376,7 +371,7 @@
   },
   {
     "ma": "PS02",
-    "ten": "Sale: từ tin nhắn đến đơn chốt",
+    "ten": "Sale: từ khách mới đến đơn chốt",
     "phut": 9
   },
   {

@@ -1,4 +1,4 @@
-"""Dựng 17 bài Ngày 4 (Pancake) từ pancake_noi_dung.py.
+"""Dựng 16 bài Ngày 4 (Pancake) từ pancake_noi_dung.py.
 
 python3 slide/kiem/pancake.py          ghi JSON bài, danh mục, ảnh đại diện, lộ trình
 python3 slide/kiem/pancake.py --kiem   chỉ kiểm: tệp đã ghi khớp nội dung, câu hỏi hợp lệ

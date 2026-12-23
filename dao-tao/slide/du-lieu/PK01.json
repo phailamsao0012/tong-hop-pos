@@ -1,6 +1,6 @@
 {
   "ma": "PK01",
-  "ten": "Vào Pancake và giữ tài khoản của mình",
+  "ten": "Vào Pancake POS và giữ tài khoản của mình",
   "loai": "pancake",
   "nhom_mau": "pancake",
   "phut": 7,
@@ -256,69 +256,6 @@
     },
     {
       "kieu": "cac-phan",
-      "tieu_de": "Hai trang, cùng một tài khoản",
-      "khoi": [
-        {
-          "kieu": "bang-noi-dung",
-          "tieu_de": "Hai trang, cùng một tài khoản",
-          "cot": [
-            "Trang",
-            "Dùng để"
-          ],
-          "dong": [
-            [
-              "pos.pancake.vn",
-              "Đơn hàng, khách hàng, ghi chú cuộc gọi, hẹn gọi"
-            ],
-            [
-              "pancake.vn",
-              "Tin nhắn và bình luận của các trang Facebook"
-            ],
-            [
-              "Ứng dụng Pancake trên điện thoại",
-              "Trả lời tin nhắn khi rời bàn. Lên đơn thì làm trên máy tính cho dễ kiểm lại"
-            ]
-          ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 4
-        },
-        {
-          "kieu": "chup-man",
-          "tieu_de": "Hai trang, cùng một tài khoản",
-          "buoc": [
-            {
-              "anh": "web-chat",
-              "man": "Trang pancake.vn",
-              "kho": [
-                1440,
-                900
-              ],
-              "o": [
-                1191,
-                16,
-                133,
-                48
-              ],
-              "nut": "Bấm \"Đăng nhập\"",
-              "lam": "Vào địa chỉ pancake.vn khi cần đọc tin nhắn khách. Dùng đúng tài khoản vừa tạo."
-            }
-          ],
-          "cho_duyet": false,
-          "chuyen_bac_si": false,
-          "anh_trieu_chung": false,
-          "goc": 5
-        }
-      ],
-      "nguon": [
-        "[Ảnh chụp Pancake của công ty, 22/12/2026]",
-        "[Tài liệu Pancake phần hội thoại, docs.pancake.vn]"
-      ],
-      "cho_duyet": false
-    },
-    {
-      "kieu": "cac-phan",
       "tieu_de": "Vì sao mỗi người một tài khoản",
       "khoi": [
         {
@@ -349,7 +286,7 @@
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 6
+          "goc": 4
         }
       ],
       "nguon": [
@@ -373,7 +310,7 @@
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 7
+          "goc": 5
         }
       ],
       "nguon": [
@@ -401,11 +338,6 @@
               "Gửi quản lý tên tài khoản"
             ],
             [
-              "Không thấy hội thoại của một trang",
-              "Tài khoản chưa có quyền trên trang Facebook đó",
-              "Báo quản lý cấp quyền trang"
-            ],
-            [
               "Không thấy đơn của đồng nghiệp",
               "Cửa hàng đang giới hạn quyền xem đơn, mỗi người chỉ thấy đơn được phân công",
               "Đây là cài đặt đúng, không phải lỗi"
@@ -419,7 +351,7 @@
           "cho_duyet": false,
           "chuyen_bac_si": false,
           "anh_trieu_chung": false,
-          "goc": 8
+          "goc": 6
         }
       ],
       "nguon": [
@@ -434,7 +366,7 @@
         {
           "kieu": "kiem-tra",
           "tieu_de": "Câu hỏi tương tác",
-          "goc": 9
+          "goc": 7
         }
       ]
     }
@@ -573,7 +505,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Bạn đăng nhập được nhưng không thấy cửa hàng nào. Làm gì trước?",
-      "slide_lien_quan": 6,
+      "slide_lien_quan": 5,
       "giai_thich": "Tài khoản phải được quản lý thêm vào cửa hàng thì mới thấy.",
       "lua_chon": [
         "Mượn tài khoản đồng nghiệp dùng tạm",
@@ -606,7 +538,7 @@
     {
       "kieu": "dung-sai",
       "de": "Bạn mượn tài khoản của đồng nghiệp để lên đơn thì đơn vẫn tính doanh số cho bạn.",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 3,
       "dap_an": [
         1
       ],
@@ -616,7 +548,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Bạn gọi 40 khách nhưng ghi chú bằng tài khoản của người khác. Báo cáo cuộc gọi của bạn hiện gì?",
-      "slide_lien_quan": 4,
+      "slide_lien_quan": 3,
       "giai_thich": "Web đếm cuộc gọi theo tên người viết ghi chú.",
       "lua_chon": [
         "40 cuộc",
@@ -632,7 +564,7 @@
     {
       "kieu": "tinh-huong",
       "de": "Có người nhắn tự xưng là nhân viên Pancake, xin mã xác thực để \"nâng cấp tài khoản\". Bạn làm gì?",
-      "slide_lien_quan": 5,
+      "slide_lien_quan": 4,
       "giai_thich": "Mã này mở được tài khoản của bạn. Không ai có quyền xin.",
       "lua_chon": [
         "Gửi mã vì là nhân viên Pancake",
@@ -642,23 +574,6 @@
       ],
       "dap_an": [
         2
-      ],
-      "cho_duyet": false
-    },
-    {
-      "kieu": "tinh-huong",
-      "de": "Khách nhắn tin vào trang Facebook của công ty. Bạn đọc tin đó ở đâu?",
-      "slide_lien_quan": 3,
-      "giai_thich": "Tin nhắn và bình luận nằm ở pancake.vn. Đơn và khách nằm ở pos.pancake.vn.",
-      "de_rieng": "Muốn đọc tin nhắn khách gửi vào trang Facebook của công ty thì mở trang nào?",
-      "lua_chon": [
-        "pos.pancake.vn, mục Đơn hàng",
-        "pancake.vn",
-        "Facebook cá nhân của bạn",
-        "Zalo công ty"
-      ],
-      "dap_an": [
-        1
       ],
       "cho_duyet": false
     }

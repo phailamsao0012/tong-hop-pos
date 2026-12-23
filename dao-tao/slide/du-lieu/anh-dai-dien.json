@@ -363,11 +363,6 @@
     "loai": "hinh",
     "nhom": "pancake"
   },
-  "PK03": {
-    "tep": "./hinh/pancake/web-chat.webp",
-    "loai": "hinh",
-    "nhom": "pancake"
-  },
   "PK04": {
     "tep": "./hinh/pancake/ds-khach.webp",
     "loai": "hinh",

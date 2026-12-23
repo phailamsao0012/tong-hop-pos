@@ -13,33 +13,6 @@ Sếp thấy chỗ nào khác thực tế thì ghi: mã bài, tên mục, sửa 
 
 ## Nội dung cần đọc
 
-### PK03. Trả lời hội thoại, không bỏ sót khách
-
-**Đầu ca làm gì**
-
-| # | Việc | Vì sao |
-| --- | --- | --- |
-| 1 | Trong cài đặt, bật hiện hội thoại chưa đọc lên đầu (làm một lần). | Khách mới không bị trôi xuống dưới |
-| 2 | Lọc hội thoại chưa đọc, trả lời từ khách nhắn mới nhất. | Khách đang cầm điện thoại dễ trả lời lại nhất |
-| 3 | Lọc hội thoại đã trả lời mà khách chưa phản hồi từ hôm trước. | Nhắc lại đúng lúc |
-| 4 | Mở Đơn hàng → Hẹn gọi, xem mục "Hôm nay". | Không lỡ giờ đã hẹn với khách |
-
-**Mẫu trả lời nhanh**
-
-| Nên | Đừng |
-| --- | --- |
-| Dùng mẫu cho câu lặp lại: hỏi địa chỉ, gửi cách dùng, xin số điện thoại | Dán mẫu chào hàng khi khách vừa hỏi một câu khác |
-| Sửa tên khách, con vật, số lượng trong mẫu trước khi gửi | Gửi nguyên mẫu còn chỗ trống chưa điền |
-| Gửi kèm ảnh đúng sản phẩm đang nói | Gửi một loạt ảnh sản phẩm không liên quan |
-
-**Phải chuyển cho người khác**
-
-- Ghi chú ngắn trước khi chuyển: khách nuôi gì, bao nhiêu con, đang bị gì, đã nói gì với khách.
-- Nhắn khách một câu: ai sẽ gọi lại và khoảng mấy giờ.
-- Đổi người phụ trách rồi mới chuyển, để người mới thấy hội thoại.
-
-- Gặp bất kỳ dấu hiệu "đèn đỏ" nào của bài N4: chết nhiều, co giật, phân máu, nái chửa, dùng thuốc 3 ngày không đỡ.
-
 ### PK04. Hồ sơ khách: tìm trước, tạo sau
 
 **Điền địa chỉ để hàng tới nơi**
@@ -143,28 +116,28 @@ Sếp thấy chỗ nào khác thực tế thì ghi: mã bài, tên mục, sửa 
 
 | Thứ tự | Khách | Vì sao |
 | --- | --- | --- |
-| 1 | Vừa nhắn, đang chờ trả lời | Đang quan tâm nhất |
-| 2 | Để lại số điện thoại trong hôm nay | Chờ lâu là gọi bên khác |
-| 3 | Tới giờ hẹn gọi lại | Đã hứa thì phải đúng giờ |
+| 1 | Vừa để lại số, đơn "Mới" lên đầu danh sách | Đang quan tâm nhất |
+| 2 | Tới giờ hẹn gọi lại | Đã hứa thì phải đúng giờ |
+| 3 | Để lại số từ đầu ngày mà chưa ai gọi | Chờ lâu là gọi bên khác |
 | 4 | Được chia hôm qua mà chưa gọi được | Gọi vào giờ khác hôm qua |
 
 **Trước khi bấm gọi, xem nhanh bốn chỗ**
 
 
-### PS02. Sale: từ tin nhắn đến đơn chốt
+### PS02. Sale: từ khách mới đến đơn chốt
 
 **Sáu bước, bấm gì ở mỗi bước**
 
 | Bước | Nói gì | Làm gì trên Pancake |
 | --- | --- | --- |
-| 1. Trả lời | Hỏi con gì, bao nhiêu con, bị mấy ngày | Nhắn lại trong cuộc trò chuyện |
-| 2. Xin số | "Anh cho em số, em gọi tư vấn kỹ hơn" | Gõ số vào ô "Số điện thoại" của khách |
-| 3. Gọi | Đủ sáu câu hỏi của bài N4 | Ghi ở khung "Trao đổi" ngay sau khi gọi |
+| 1. Xem trước | Chưa gọi vội, xem khách là ai | Mở đơn "Mới" của khách, đọc khung "Trao đổi" |
+| 2. Gọi | Đủ sáu câu hỏi của bài N4 | Ghi ở khung "Trao đổi" ngay sau khi gọi |
+| 3. Tư vấn | Sản phẩm theo bài bệnh, chương trình theo Ngày 3 | Gõ tên thuốc ở ô tìm sản phẩm, chọn đúng loại |
 
 | Bước | Nói gì | Làm gì trên Pancake |
 | --- | --- | --- |
-| 4. Tư vấn | Sản phẩm theo bài bệnh, chương trình theo Ngày 3 | Gửi ảnh sản phẩm cho khách |
-| 5. Lên đơn | Đọc lại sản phẩm, tổng tiền, địa chỉ cho khách nghe | Mở đơn "Mới" của khách, điền tiếp |
+| 4. Lên đơn | Hỏi địa chỉ và giờ nhận hàng | Điền số lượng, địa chỉ vào chính đơn "Mới" đó |
+| 5. Đọc lại | Đọc sản phẩm, tổng tiền, địa chỉ cho khách nghe | Khách nói khác thì sửa ngay trên đơn |
 | 6. Chốt | "Anh để ý điện thoại, có người gọi giao hàng nhé" | Rê chuột vào Lưu, bấm "Xác nhận đơn hàng" |
 
 **Vừa nói chuyện vừa lên đơn**
@@ -198,7 +171,7 @@ Sếp thấy chỗ nào khác thực tế thì ghi: mã bài, tên mục, sửa 
 **Khách đã mua: bàn giao cho CSKH**
 
 - Ghi chú đủ: con gì, bao nhiêu con, bệnh gì, đã dặn dùng thế nào.
-- Khách đã nhận hàng thì CSKH gọi chăm sóc. Khách nhắn lại cuộc trò chuyện cũ thì báo người đang chăm.
+- Khách đã nhận hàng thì CSKH gọi chăm sóc. Khách gọi lại cho bạn thì báo người đang chăm.
 
 ### PC01. CSKH: tìm khách cần chăm sóc hôm nay
 
