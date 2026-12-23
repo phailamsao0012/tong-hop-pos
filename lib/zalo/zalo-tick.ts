@@ -6,7 +6,7 @@ import { countedFilter, teamFilter } from '@/lib/teams/team';
 import { todayVn, addDays, vnDayStartUtc, vnRangeUtc } from '@/lib/shared/report-time';
 import { chiNhanApp, kenhPhotoSender, kenhTextSender, kenhTheSender, nguoiNhanDuoc, sendToApp } from '@/lib/zalo/kenh';
 import type { BotId } from '@/lib/chat/bot';
-import { botGui, botGuiNgay, phanBat, theoLich, type LuotGui } from '@/lib/chat/bot-cai-dat';
+import { BOT_IM_KEY, botGui, botGuiNgay, botIm, docIm, phanBat, theoLich, type LuotGui } from '@/lib/chat/bot-cai-dat';
 import { ghiDaGui, loadBotCaiDat, loadBotChay, loadIm } from '@/lib/zalo/bot-kho';
 import { baoHanMuc, botCua, chuThich, gomAnh, loadGop, type KetQua } from '@/lib/zalo/gop-gui';
 import { parseGop, type GopSettings } from '@/lib/zalo/gop';
@@ -215,8 +215,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   if (!options.db) await maybeBossNow(db);
   // Ảnh báo cáo sếp đang chờ gửi lại (2 phút một lần, tối đa 60 phút). Chạy mỗi phút, trước mọi điều kiện thoát sớm.
   // Đang tạm im (nút Tạm im tất cả bot) thì không gửi lại; bấm im đã bỏ các ảnh đang chờ.
-  const im = await loadIm(db, now);
-  if (!im && (!options.db || options.photoWait)) {
+  if ((!options.db || options.photoWait) && !(await loadIm(db, now))) {
     const retryPhoto = options.sendPhoto ?? kenhPhotoSender({ db }, now);
     const textSender = options.send ?? kenhTextSender({ db }, now);
     await retryWaitingPhotos(db, now, retryPhoto, (chatId, t, bot) => textSender(chatId, t, bot), (id) => `${webOrigin()}/api/zalo/anh/${id}`).catch((e) => console.error('zalo photo wait failed', e));
@@ -230,9 +229,12 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   const row = await db.prepare(`WITH config AS (SELECT
     (SELECT value FROM app_settings WHERE key='zalo_settings_v1') AS settings,
     (SELECT value FROM app_settings WHERE key='zalo_tick_v1') AS tick,
-    (SELECT value FROM app_settings WHERE key='${REPORT_SCHEDULE_KEY}') AS report) SELECT settings,tick,report,
+    (SELECT value FROM app_settings WHERE key='${REPORT_SCHEDULE_KEY}') AS report,
+    (SELECT value FROM app_settings WHERE key='${BOT_IM_KEY}') AS im) SELECT settings,tick,report,im,
     EXISTS(SELECT 1 FROM zalo_meetings m WHERE m.cancelled_at IS NULL AND m.start_at>? AND m.start_at<=strftime('%Y-%m-%dT%H:%M:%fZ', ?, '+' || COALESCE(json_extract(CASE WHEN json_valid(settings) THEN settings ELSE '{}' END,'$.remindBeforeMeetingMin'),60) || ' minutes') AND EXISTS(SELECT 1 FROM zalo_meeting_invites i WHERE i.meeting_id=m.id AND i.reminded_at IS NULL AND (i.answer IS NULL OR i.answer='co'))) AS meeting FROM config`)
-    .bind(new Date(now).toISOString(), new Date(now).toISOString()).first<{ settings: string | null; tick: string | null; report: string | null; meeting: number }>();
+    .bind(new Date(now).toISOString(), new Date(now).toISOString()).first<{ settings: string | null; tick: string | null; report: string | null; im: string | null; meeting: number }>();
+  /** Đang tạm im tới lúc nào. Đọc chung một câu với cài đặt nên phút không có việc vẫn chỉ một lần đọc. */
+  const im = docIm(row?.im, now);
   const parse = <T,>(s: string | null | undefined, fallback: T): T => { try { return s ? JSON.parse(s) as T : fallback; } catch { return fallback; } };
   const settings = { ...DEFAULT_ZALO_SETTINGS, ...parse(row?.settings, {}) };
   const state = parse<TickState>(row?.tick, {});
@@ -268,7 +270,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   if (!morning && !overdue && !slot && !idle && !meeting && !prune && !morningTest && !lowRate && !bossTime && !bossYesterday && !goiTime) return;
   // Cài đặt từng bot (Giao việc → Cài đặt báo cáo, 23/12/2026): bật tắt, giờ, thứ, mục, kiểu gửi. Chưa chỉnh thì mọi bot chạy như trước.
   // Đang tạm im: mọi bot coi như tắt, mốc đã qua không gửi bù; số của team vẫn chụp để ca sau so sánh đúng.
-  const bots = theoLich(await loadBotChay(db, now), schedule.boss);
+  const caiDat = await loadBotCaiDat(db), bots = theoLich(im ? botIm(caiDat) : caiDat, schedule.boss);
   const luot: LuotGui[] = [];
   // Bot Zalo đang tắt: người không nhận trong app coi như chưa nối, không gửi và không ghi tin cho họ (lib/zalo/tat-bot.ts).
   const contacts = (await nguoiNhanDuoc(db, await listContacts(db))).filter(c => c.active), leaders = contacts.filter(c => c.kind === 'leader');
