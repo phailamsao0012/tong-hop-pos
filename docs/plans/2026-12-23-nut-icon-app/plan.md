@@ -177,6 +177,20 @@ Dữ liệu từ web, app không viết cứng tên, hình, tên mục nữa (b�
 16. Hai nút 27 pt ở Tổng quan nhỏ hơn 44 pt.
 17. `DemoMode.swift`: đơn MT90101 có tên giống người thật, đổi thành "NV Mẫu 1".
 
+## Kiểm mục A (09572c70)
+
+Nền, icon, nút, đầu màn đạt. Không mất chỗ gọi nào. Sửa 7 chỗ:
+
+1. **Mũi tên giảm đang vẽ thành biểu đồ đi lên.** `arrow.down.right` nối vào `graph_up`, nên số giảm ở `Kit.swift`, `DashboardView.swift`, `TheXanh.swift` hiện hình tăng. Đã thêm `arrow-right-down` và `arrow-up` vào `icon-solar.json`, `bang-icon.json`: chạy lại `dung-icon.py` (588 hình) và sửa hai dòng trong `Solar.swift` (`arrow.down.right` → `arrow_right_down`, `arrow.up` → `arrow_up`).
+2. **Trang con dùng thanh điều hướng của máy** (`Kit.swift`, `.toolbarBackground(.hidden…)`): cuộn xuống thì nội dung chạy đè dưới tên màn vì nền thanh bị tắt hẳn. Đổi thành `.automatic` để lúc ở đầu trang trong suốt, lúc cuộn có nền mờ như `MegatechApp` đã đặt. Chụp một trang con đang cuộn giữa chừng.
+3. `NhanNut`: vòng quay luôn màu trắng, nên không thấy trên nút phụ nền nhạt. Lấy màu theo kiểu nút.
+4. `TheXanhSoSanh`, `TheBoPhan`, `DongSo`: chênh lệch 0 thì không vẽ mũi tên, không đọc "tăng", chữ màu thường.
+5. `NutNhanh` việc chính (nền xanh): khi ấn đổi nền sang `chinhAn`. Bật "Giảm chuyển động" thì đang không có dấu hiệu gì khi ấn.
+6. Chữ trong `Nut.swift`, `TheXanh.swift`, `TabHeader`, `ChildHeader` là cỡ cứng, không lớn theo cỡ chữ của máy (trước đây có, nhờ `mtFont`). Dùng một modifier chung có `@ScaledMetric`, chặn trên 1,3 lần.
+7. App chưa có chỗ ghi nguồn bộ icon (CC BY 4.0 bắt buộc). Thêm dòng "Giấy phép" cuối màn Khác, mở trang chữ có câu ở A2.
+
+Lưu ý cho mục D: chữ đỏ, xanh lá nằm trên thẻ xanh không đủ tương phản. Trên thẻ xanh mọi chữ là trắng; tốt hay xấu thể hiện bằng mũi tên và chữ. Cần tô đỏ (dưới ngưỡng) thì đặt trong viên nền `oBao` chữ `baoA`.
+
 ## Tiêu chí xong
 
 - `grep -rn 'Image(systemName:' ios` chỉ còn các ký hiệu trong danh sách giữ ở A2. `grep -rn 'buttonStyle(.plain)'` còn 0, trừ chỗ có ghi chú lý do. `Color(hex:` ngoài `Palette.swift` chỉ còn màu POS, hãng vận chuyển, biểu đồ.

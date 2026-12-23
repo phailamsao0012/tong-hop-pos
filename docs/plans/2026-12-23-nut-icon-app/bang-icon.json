@@ -1,4 +1,12 @@
 {
+"arrow.down.right": {
+"hinh": "arrow-right-down",
+"kieu": "net"
+},
+"arrow.up": {
+"hinh": "arrow-up",
+"kieu": "net"
+},
 "magnifyingglass": {
 "hinh": "magnifer",
 "kieu": "net"
