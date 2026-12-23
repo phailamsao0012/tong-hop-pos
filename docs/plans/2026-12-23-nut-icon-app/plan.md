@@ -351,50 +351,107 @@ Bảy chỗ của D5 đã đủ. Màn vào, phiếu PIN, thẻ đơn, thẻ khá
 
 Hai chỗ tổ ghi cho mục E (tiêu đề in hoa ở trang Khác, ô màu lam ở thẻ Bảo mật) làm ở E như đã ghi.
 
-## G. Thẻ báo cáo: màu theo mức (làm trước, xong là lên TestFlight)
+## G. Thẻ báo cáo kiểu B: khối có tab (làm trước, xong là lên TestFlight)
 
-Anh Vũ 23/12 13h56, sau khi xem thẻ trên bản 22: "giữ như ban đầu, nhưng fix lại giao diện cho dễ nhìn đi, chứ màu sắc phân tầng chán quá, k thấy được cái nào nên chú ý, cái nào tốt, xấu cái nào cần cải thiện". Thẻ **giữ đủ thông tin**, không rút gọn, không đổi thành ảnh. Chỉ làm lại màu và thứ bậc.
+Anh Vũ 23/12, sau khi xem thẻ trên bản 22:
 
-Mẫu (số ảo): `mau/the-sale-truoc.webp` là thẻ bản 22, `mau/the-sale-sau.webp` và `mau/the-tong-sau.webp` là thẻ mới, `mau/the-sale-loc-xau.webp` là thẻ khi lọc mức Xấu. Dữ liệu mẫu: `mau-the-mau.json` (`sale`, `tong` có mức; `cu` là thẻ không có mức).
+- 13h56: "giữ như ban đầu, nhưng fix lại giao diện cho dễ nhìn đi, chứ màu sắc phân tầng chán quá, k thấy được cái nào nên chú ý, cái nào tốt, xấu cái nào cần cải thiện".
+- 14h10, về mẫu đầu: "chưa cảm giác nổi khối hoặc chia khối, chưa thấy sự tách bạch, dài dòng quá".
+- 14h25: anh chọn **Kiểu B, khối có tab**.
 
-| Trước (bản 22) | Sau | Lọc mức Xấu |
+Thẻ **giữ đủ thông tin**, không rút gọn, không đổi thành ảnh. Mỗi phần là một khối nổi riêng. Bảng nằm trong tab nên cả thẻ vừa khoảng một màn hình.
+
+Mẫu (số ảo, tên ảo). `mau/the-sale-truoc.webp` là thẻ bản 22.
+
+| Tab Cần kèm | Tab POS | Tab Nhân viên, đang mở cách tính |
 |---|---|---|
-| ![Thẻ Sale bản 22](mau/the-sale-truoc.webp) | ![Thẻ Sale mới](mau/the-sale-sau.webp) | ![Thẻ Sale lọc Xấu](mau/the-sale-loc-xau.webp) |
+| ![Thẻ Sale, tab Cần kèm](mau/the-b-sale-can-kem.webp) | ![Thẻ Sale, tab POS](mau/the-b-sale-pos.webp) | ![Thẻ Sale, tab Nhân viên](mau/the-b-sale-nguoi.webp) |
 
-### Dữ liệu thêm từ web
+| Tab Team | Tổng quan, tab Cần chú ý | Tổng quan, tab POS |
+|---|---|---|
+| ![Thẻ Sale, tab Team](mau/the-b-sale-team.webp) | ![Thẻ Tổng quan, tab Cần chú ý](mau/the-b-tong-chu-y.webp) | ![Thẻ Tổng quan, tab POS](mau/the-b-tong-pos.webp) |
 
-Bản web kế tiếp thêm ba trường tuỳ chọn vào `baoCao` (vẫn `v: 1`). App **không tự tính mức**, chỉ vẽ theo trường này. Thẻ cũ, thẻ chuyển tiếp cũ không có trường nào thì vẽ trung tính.
+Dữ liệu mẫu: `mau-the-b.json`. `sale` và `tong` là khuôn mới, `cu` là khuôn cũ (không có trường mới nào).
+
+### G0. Dữ liệu thêm từ web
+
+Bản web kế tiếp thêm các trường dưới đây vào `baoCao`. Vẫn `v: 1`, trường nào cũng tuỳ chọn, trường cũ giữ nguyên. App **không tự tính** mức, Kịp hay Chậm, thứ hạng: chỉ vẽ theo dữ liệu và theo thứ tự máy chủ gửi. Giá trị lạ thì coi như không có.
 
 | Trường | Ở đâu | Nghĩa |
 |---|---|---|
-| `tt` | ô số, dòng của mục `dong`, dòng của mục `chu-y` | Mức: `tot`, `theo-doi`, `xau`. Giá trị lạ coi như không có |
-| `ly` | ô số, dòng | Lý do ngắn của mức xấu, ví dụ "dưới 40%", "từ 5% là đỏ", "giảm 24%" |
-| `kpi` | ô số | `{dat, can}`: phần trăm KPI tháng đã đạt và phần trăm phải đạt tới hôm nay |
+| `tt` | ô số, dòng của mục `dong` | Mức: `tot`, `theo-doi`, `xau` |
+| `ly` | ô số | Lý do ngắn của mức xấu, ví dụ "dưới 40%", "từ 5% là đỏ" |
+| `kpi` | ô số | `{dat, can, cham, t}`. `dat`: phần trăm KPI tháng đã đạt. `can`: phần trăm phải đạt tính cả hôm nay. `cham: true`: đang chậm. `t`: "đã đạt/KPI" bằng tiền |
+| `cot` | mục `dong` | Tiêu đề các cột. Cột đầu là cột tên |
+| `c` | dòng của mục `dong` | Các ô, theo thứ tự `cot` bỏ cột đầu. Mỗi ô `{t, sac, nen}`: `t` là chữ, `sac` là màu chữ theo mức, `nen: true` là ô xấu tô nền đỏ |
+| `nhom` | dòng của mục `dong`, dòng của mục `chu-y` | Tên team, chữ nhỏ đi kèm tên |
+| `tab` | mục `dong` | Nhãn tab ngắn |
+| `ten`, `so` | dòng của mục `chu-y` | Tên việc bên trái, số bên phải. Không có thì vẽ `t` |
 
-Luật máy chủ dùng để gán mức, app ghi lại ở dòng chú thích:
+Luật máy chủ dùng để gán mức:
 
 - **Tốt (xanh):** tăng so với hôm qua.
 - **Theo dõi (cam):** giảm so với hôm qua, chưa tới mức cảnh báo.
-- **Xấu, cần cải thiện (đỏ):** các ngưỡng đang dùng: chốt dưới 40% (từ 20 số), hoàn từ 7%, hủy từ 5%, doanh thu POS giảm từ 20%, team MKT có chi phí mà chưa ra DT New.
+- **Xấu (đỏ):** chốt dưới 40% (từ 20 số), hoàn từ 7%, hủy từ 5%, doanh thu POS giảm từ 20%, team MKT có chi phí mà chưa ra DT New.
+
+Thẻ khuôn cũ vẫn gặp dài dài: web chưa lên bản mới, thẻ đã lưu, thẻ chuyển tiếp cũ, bot Nhắc việc, Lịch họp, Cảnh báo. Thẻ khuôn cũ **vẫn vẽ kiểu B**, chỉ khác phần dòng (G7):
+
+| Khuôn cũ, tab Cần kèm | Khuôn cũ, tab Nhân viên |
+|---|---|
+| ![Thẻ khuôn cũ](mau/the-b-cu-can-kem.webp) | ![Thẻ khuôn cũ, bảng](mau/the-b-cu-nguoi.webp) |
 
 ### Vẽ thẻ
 
-- **G1. Đầu thẻ.** Nền xanh chuyển sắc của thẻ xanh (A). Dòng nhỏ: hình bot, tên bot, giờ gửi. Rồi `tieuDe`, `phu` chữ trắng. Thẻ chuyển tiếp: dòng "Chuyển tiếp từ …" nằm trong nền xanh.
-- **G2. Hàng ô đếm** trong đầu thẻ: "Tốt 2", "Theo dõi 1", "Xấu 9", mỗi ô có chấm màu. Đếm các ô số và các dòng của mục `dong` có `tt`; không đếm dòng của mục `chu-y` (trùng với dòng bên dưới). Mức có 0 thì ẩn ô đó; không có `tt` nào thì ẩn cả hàng. Bấm một ô: thẻ chỉ còn ô số và dòng mức đó, mục không còn dòng thì ẩn, "Xem hết" không còn giới hạn; hiện thêm ô "Xem tất cả". Bấm lại ô đang chọn hoặc "Xem tất cả" thì bỏ lọc. Trạng thái lọc giữ theo từng tin như `expanded`.
-- **G3. Mục `chu-y` lên đầu**, ngay dưới đầu thẻ, trước ô số: khối nền đỏ nhạt, vạch trái đỏ 4 pt, tiêu đề "{ten} · {n} mục" có hình cảnh báo. Đang lọc Tốt hoặc Theo dõi thì ẩn khối này.
-- **G4. Ô số.** Nền trắng, viền mảnh, vạch trái 4 pt theo `tt`. Ô `xau`: nền đỏ rất nhạt, số màu đỏ. `lech` thành viên thuốc: `sac` = `tot` là nền xanh nhạt có ▲, `sac` = `xau` là nền cam nhạt có ▼ (bỏ dấu + − ở đầu). `ly` là viên đỏ cạnh số. Có `kpi`: thanh 6 pt tô tới `dat`, vạch đen ở `can`; `dat` ≥ `can` thanh xanh và chữ "Kịp, phải đạt 74%", ngược lại thanh cam và chữ "Chậm, phải đạt 74%"; dòng `phu` nằm dưới thanh.
-- **G5. Dòng.** Mỗi mục `dong` là một khung trắng viền mảnh. Vạch trái theo `tt`; dòng `xau` nền đỏ rất nhạt. `chip.xau`: nền đỏ đặc, chữ trắng, có "!" và nối thêm `ly` ("Chốt 30,0% · dưới 40%"). Dòng có `ly` mà không có `chip.xau`: `ly` là chữ đỏ nhỏ dưới số, viên `lech` màu đỏ. Tiêu đề mục: bên phải có viên đếm "2 xấu", "1 theo dõi", "1 tốt" của riêng mục đó.
-- **G6. Thứ hạng.** Mục có `id` = `nguoi`: trước tên có số thứ hạng theo thứ tự máy chủ gửi, ba người đầu nền xanh chữ trắng. Đang lọc vẫn giữ số thứ hạng gốc.
-- **G7. Chú thích** một dòng trước `ghiChu`: ba chấm màu với "Tốt: tăng so với hôm qua", "Theo dõi: giảm", "Xấu: dưới ngưỡng". Chỉ hiện khi thẻ có `tt`.
-- **G8. Chân thẻ.** Nút chính nền xanh (`NutChinhStyle`) và "Chuyển tiếp" viền xanh (`NutPhuStyle`), cao 46 pt.
-- **G9. Không chỉ dựa vào màu.** Mức nào cũng có ký hiệu (▲ ▼ !) hoặc chữ. VoiceOver đọc mức và lý do ("mức xấu, dưới 40%"). Màu lấy từ token có sẵn (`mtSuccessInk`, `warn`, `warnSoft`, `mtDangerInk`, `mtDangerBg`), đủ cặp sáng tối, tương phản chữ từ 4,5.
-- Giữ nguyên: bấm ô, bấm dòng mở đúng `den`; che số tiền; cỡ chữ rất lớn thì ô số một cột, viên thuốc xuống dòng; bảng chọn mục khi chuyển tiếp; thẻ không có `baoCao` vẫn vẽ 5 dòng.
+- **G1. Khay và khối.** Thẻ không còn là một nền trắng liền. Thẻ là một khay nền xanh xám nhạt (sáng `#E3ECE5`, tối `#1B2620`), bo 22 pt, đệm 8 pt. Trong khay là các khối xếp dọc, cách nhau 10 pt. Khối trắng (`mtSurfaceCard`) bo 16 pt, không viền, có bóng hai lớp: y 1 mờ 2 đậm 8% và y 8 mờ 18 đậm 10%, màu `#14321E`. Thứ tự: khối xanh, ô số, thanh tab, một khối của tab đang chọn, chú thích (khi mở), chân thẻ.
+- **G2. Khối xanh.** Nền chuyển sắc của thẻ xanh mục A (`#0D4D27` → `#186932` 48% → `#26803B`, quầng sáng xanh mạ ở góc phải trên), bo 20 pt, đệm 14 pt, chữ trắng. Giữ nguyên ở nền tối.
+  - Thẻ chuyển tiếp: dòng "Chuyển tiếp từ …" 12 pt đậm, trắng 85%, nằm trên cùng trong khối xanh.
+  - Hàng 1: ô hình bot 36 pt (nền trắng 16%, bo 12), `tieuDe` 16 pt đậm một dòng (co chữ tới 0,85 rồi mới cắt), dưới là `phu` 12 pt trắng 80%.
+  - Hàng 2 lấy từ **ô đầu tiên của mục `o`**: `nhan` 12 pt; `so` 38 pt rất đậm; viên trắng chứa `lech` (bỏ dấu + − ở đầu, thêm ▲ hoặc ▼; `sac` = `tot` chữ `mtSuccessInk`, còn lại chữ cam đậm). Ô không có `kpi` thì `phu` 12,5 pt nằm cạnh số.
+  - Hàng 3, khi ô có `kpi`: thanh 7 pt nền trắng 22%, tô tới `dat` (trắng; `cham` thì `#FFC04D`), vạch trắng 2 pt ở `can`. Dưới thanh, bên trái "KPI tháng {dat}% · {t}", bên phải "Chậm, phải đạt {can}%" màu `#FFD88A`, hoặc "Kịp, phải đạt {can}%" màu trắng. Phần trăm làm tròn số nguyên.
+  - Hàng 4, các viên đếm (nền trắng 15%): "{n} tốt" chấm xanh, "{n} theo dõi" chấm cam, đếm ô số (cả ô đầu) và dòng của mọi mục `dong` có `tt` đó. Viên chấm đỏ là "{số dòng} {`ten` của mục `chu-y` viết thường}", ví dụ "4 cần kèm". Số 0 thì ẩn viên. Bấm viên đỏ thì chuyển sang tab cảnh báo.
+  - Bấm khối xanh mở `den` của ô đầu. Thẻ không có mục `o` (thẻ chuyển tiếp chỉ chọn vài mục): khối xanh chỉ còn hàng 1 và hàng 4.
+- **G3. Ô số** là các ô còn lại của mục `o`. Lưới 2 cột; đúng 3 ô thì 3 cột; cỡ chữ rất lớn thì 1 cột. Mỗi ô là một khối trắng bo 16, đệm 10 tới 12 pt.
+  - Trên: chấm màu theo `tt`, rồi `nhan` 12 pt xám, một dòng (co chữ tới 0,8).
+  - `so` 22 pt đậm.
+  - Viên: `lech` (`sac` = `tot` nền xanh nhạt có ▲; `sac` = `xau` nền cam nhạt có ▼), `ly` viên nền đỏ nhạt chữ đỏ.
+  - Chân ô: có `kpi` thì thanh 5 pt (xanh; `cham` thì cam; vạch đen ở `can`), dưới là "KPI {dat}%" và "Kịp" hoặc "Chậm". Không có `kpi` thì `phu` 11,5 pt xám.
+  - Ô `tt` = `xau`: nền `#FFF6F5`, viền đỏ nhạt 1,5 pt, số màu đỏ. Thẻ khuôn cũ có `do: true` mà không có `tt`: vẽ như `xau`.
+- **G4. Thanh tab.** Nền `#D3E0D6` bo 14, đệm 3 pt. Tab cao 38 tới 40 pt, chữ 13 pt đậm xám. Tab đang chọn nền trắng bo 11, chữ đậm màu chính, có bóng nhẹ.
+  - Thứ tự: mục `chu-y` trước (nhãn là `ten`, kèm huy hiệu đỏ ghi số dòng), rồi các mục `dong` theo thứ tự máy chủ.
+  - Nhãn mục `dong`: lấy `tab`. Không có thì theo `id`: `pos` là "POS", `team` là "Team", `nguoi` là "Nhân viên", `san-pham` là "Sản phẩm", `du-an` là "Dự án", `hang` là "Hãng", `hang-thang` là "Hãng tháng". Còn lại lấy `ten`.
+  - Mặc định chọn tab đầu. Nhớ tab đang chọn theo từng tin trong `BaoCaoUIState` (khoá "messageId|tab") để cuộn đi cuộn lại không mất.
+  - Chỉ có một mục thì không vẽ thanh tab. Nhiều tab không vừa thì thanh tab cuộn ngang.
+  - Dưới thanh tab chỉ vẽ **một** khối, của tab đang chọn.
+- **G5. Khối cảnh báo** (mục `chu-y`). Khối trắng có vạch trái đỏ 4 pt. Đầu khối nền đỏ nhạt (`mtDangerBg`): ô hình cảnh báo 30 pt nền đỏ hình trắng, `ten` 15 pt đậm màu đỏ, huy hiệu đỏ ghi số dòng. Mỗi dòng cao ít nhất 44 pt, **một hàng**: bên trái `ten` 14 pt đậm rồi `nhom` 12 pt xám; bên phải `so` 13,5 pt đậm màu đỏ; cuối là mũi tên ›. Dòng không có `ten` (khuôn cũ): vẽ `t`, cho xuống hai dòng. Bấm mở `den`.
+- **G6. Khối bảng** (mục `dong` có `cot`).
+  - Đầu khối: ô hình 30 pt nền xanh nhạt (`pos` hình cửa hàng, `team` hình nhóm người, `nguoi` hình người, còn lại hình danh sách), `ten` 15 pt đậm. Bên phải là các viên đếm theo `tt` của dòng: "{n} xấu" đỏ nhạt, "{n} theo dõi" cam nhạt, "{n} tốt" xanh nhạt. Số 0 thì ẩn.
+  - Hàng tiêu đề cột: nền `#F1F6F2`, chữ 10,5 tới 11 pt xám. Cột đầu canh trái, các cột sau canh phải.
+  - Mỗi dòng cao ít nhất 44 pt và chỉ **một hàng số**. Tên 14 pt đậm, một dòng, dài thì cắt "…". `nhom` 11 pt xám nằm ngay dưới tên, trong cùng dòng.
+  - Các ô `c` canh phải, chữ số đều nét (`monospacedDigit`). Ô đầu đậm. Ô có `sac`: màu chữ theo mức (`tot` xanh, `theo-doi` cam đậm, `xau` đỏ); chữ bắt đầu bằng + hoặc − thì đổi thành ▲ hoặc ▼. Ô có `nen`: viên nền đỏ đặc, chữ trắng.
+  - Vạch trái 4 pt theo `tt` của dòng. Dòng `xau` nền `#FFF6F5`.
+  - Mục `id` = `nguoi`: trước tên có số thứ hạng trong vòng tròn 22 pt, ba người đầu nền xanh chữ trắng, còn lại nền xám nhạt.
+  - Bề rộng: cột số rộng theo nội dung (Grid), cột tên nhận phần còn lại và không hẹp hơn 72 pt. Thiếu chỗ thì thu khoảng cách cột từ 6 xuống 4 pt trước, rồi mới cắt tên. Không cuộn ngang.
+  - Quá 10 dòng: hiện 8 dòng đầu và nút "Xem hết {n} dòng". Kiểu B không dùng `hien` của máy chủ.
+  - Bấm dòng mở `den`.
+- **G7. Khối bảng khuôn cũ** (mục `dong` không có `cot`). Đầu khối như G6. Mỗi dòng: bên trái `ten` và `phu` nhỏ; bên phải `so`, dưới là `lech` (màu theo `sac`) và `chip` (`chip.xau` là viên đỏ đặc). Xem `mau/the-b-cu-nguoi.webp`.
+- **G8. Chân thẻ.** Một hàng ba nút cao 46 pt.
+  - Nút "i" 44 pt, khối trắng bo 14: bật tắt khối chú thích. Khối chú thích là khối trắng, chữ 12 pt xám, gồm `ghiChu` của mục đang chọn rồi `ghiChu` của thẻ. Mặc định đóng.
+  - Nút chính là `nut[0]` (`NutChinhStyle`). `nut[1]` không vẽ nữa: ô Sale ở thẻ Tổng quan đã mở trang Sale.
+  - "Chuyển tiếp" (`NutPhuStyle`) mở bảng chuyển tiếp như bản 22. Thẻ không chuyển tiếp được thì nút chính giãn hết hàng.
+- **G9. Không chỉ dựa vào màu.** Mức nào cũng có ký hiệu (▲ ▼) hoặc chữ ("Chậm", "Kịp", "dưới 40%"). VoiceOver đọc ô số: "{nhan} {so}, tăng hoặc giảm {lech}, mức {tốt, theo dõi, xấu}, {ly}"; đọc dòng bảng: tên rồi từng cặp "{tiêu đề cột} {ô}". Màu lấy từ token có sẵn (`mtSuccessInk`, `warn`, `warnSoft`, `mtDangerInk`, `mtDangerBg`), đủ cặp sáng tối, tương phản chữ từ 4,5.
+- **G10. Giữ nguyên.** Che số tiền (`BaoCaoMask`) cho mọi chữ trong khối xanh, ô số, ô bảng, dòng cảnh báo. Bấm ô, bấm dòng mở đúng `den`. Bảng chọn mục khi chuyển tiếp. Thẻ không có `baoCao` vẫn vẽ 5 dòng.
 
 ### Tiêu chí xong của G
 
-- `BaoCaoDemo` có thẻ `sale`, `tong`, `cu` đọc từ `mau-the-mau.json`.
-- Test đơn vị: đếm mức đúng (Sale: 2, 1, 9; Tổng quan: 5, 1, 1); lọc Xấu chỉ còn ô và dòng `xau`, thứ hạng không đổi; thẻ `cu` không có hàng đếm, không có chú thích; `tt` lạ không làm hỏng tin; `kpi.dat` trên 100 thì thanh đầy.
-- Ảnh: thẻ Sale, thẻ Tổng quan, lọc Xấu, thẻ `cu`, nền tối, cỡ chữ lớn nhất, che số tiền; trên SE và 17 Pro Max. Đặt cạnh ảnh mẫu.
+- `BaoCaoDemo` có ba thẻ `sale`, `tong`, `cu` đọc từ `mau-the-b.json`.
+- Test đơn vị:
+  - Đọc đủ trường mới; `tt` lạ, ô `c` thiếu, `kpi` thiếu `can` không làm hỏng tin.
+  - Viên đếm: Sale là 2 tốt, 1 theo dõi, 4 cần kèm. Tổng quan là 5 tốt, 1 theo dõi, 6 cần chú ý. Thẻ `cu` chỉ có viên "4 cần kèm".
+  - Nhãn tab của `cu`: Cần kèm, POS, Team, Nhân viên.
+  - Ô "+8 tr" có `sac` vẽ thành "▲ 8 tr"; ô "−23 tr" vẽ thành "▼ 23 tr".
+  - `kpi.dat` trên 100 thì thanh đầy, không tràn.
+  - 12 dòng thì hiện 8 và nút "Xem hết 12 dòng"; 10 dòng thì hiện đủ.
+- Ảnh từng tab của ba thẻ, thêm nền tối, cỡ chữ lớn nhất, che số tiền; trên máy 375 pt và 17 Pro Max. Đặt cạnh ảnh mẫu.
 - Xong G thì **gói bản 23 gồm A, D, G và phần C đã đạt**, gửi Đầu não kiểm để lên TestFlight nội bộ ngay. B, E và phần C chưa xong dời sang bản 24.
 
 ## Vận đơn: giờ của số và kéo tải lại
