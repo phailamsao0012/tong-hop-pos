@@ -5,6 +5,7 @@ import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { ensureChatSchema } from '../schema';
 import { zbsActionLinkProblem } from './kiem-duyet';
 import { BOTS, BOT_IDS, botOfUid, type BotId } from '../../lib/chat/bot';
+import { docBotVe, macDinhBot, type BotVe } from '../../lib/chat/bot-cai-dat';
 import { chonMuc, theCua, type BaoCao } from '../../lib/chat/the-bao-cao';
 import { docBaoCao } from './the-bao-cao';
 
@@ -190,6 +191,8 @@ export type Room = {
   lastMessage?: Message; unread: number; muted: boolean; pinned: boolean; pinnedMessages: Message[]; readUpTo: Record<string, string>;
   /** Phòng của người gửi tự động: 'he-thong' hoặc mã bot (lib/chat/bot.ts). App dùng để vẽ hình riêng và bỏ ô nhập. */
   bot?: BotId | typeof SYSTEM_UID;
+  /** Hình và màu của bot do chủ hệ thống chọn (lib/chat/bot-cai-dat.ts). */
+  botIcon?: string; botMau?: string;
 };
 /** Ảnh hoặc video: đi qua máy quét (mục 9a). */
 export const isVisual = (mime: string) => mime.startsWith('image/') || mime.startsWith('video/');
@@ -219,8 +222,20 @@ export class Kho {
     const add = (uid: string, name: string, title: string) => this.run(`INSERT INTO people (uid,name,title,space,active,updated_at) VALUES (?,?,?,'that',1,?)
       ON CONFLICT(uid) DO UPDATE SET name=excluded.name, title=excluded.title, active=1, deleted=0`, uid, name, title, this.now());
     add(SYSTEM_UID, SYSTEM_NAME, 'Báo cáo tự động');
-    for (const id of BOT_IDS) add(BOTS[id].uid, BOTS[id].name, BOTS[id].title);
+    for (const id of BOT_IDS) add(BOTS[id].uid, this.botVe(id).ten, BOTS[id].title);
   }
+  /** Tên, hình, màu bot lấy từ web tổng (đồng bộ danh bạ); chưa có thì mặc định. */
+  private botVe(id: BotId): BotVe { const d = macDinhBot(id); return this.get<BotVe>('SELECT id,ten,icon,mau FROM bot_ve WHERE id=?', id) ?? { id, ten: d.ten, icon: d.icon, mau: d.mau }; }
+  /** Lưu tên, hình, màu bot; trả các bot vừa đổi để báo app vẽ lại phòng. */
+  syncBots(raw: unknown): BotId[] {
+    const doi = docBotVe(raw).filter((v) => { const cu = this.botVe(v.id); return cu.ten !== v.ten || cu.icon !== v.icon || cu.mau !== v.mau; });
+    for (const v of doi) {
+      this.run('INSERT INTO bot_ve (id,ten,icon,mau) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET ten=excluded.ten,icon=excluded.icon,mau=excluded.mau', v.id, v.ten, v.icon, v.mau);
+      this.run('UPDATE people SET name=?, updated_at=? WHERE uid=?', v.ten, this.now(), BOTS[v.id].uid);
+    }
+    return doi.map((v) => v.id);
+  }
+  roomIdsOf(uid: string) { return this.all<{ room_id: string }>('SELECT room_id FROM room_members WHERE uid=?', uid).map((r) => r.room_id); }
   private now() { return new Date(this.clock()).toISOString(); }
   private get<T>(sql: string, ...args: SQLInputValue[]) { return this.db.prepare(sql).get(...args) as T | undefined; }
   private all<T>(sql: string, ...args: SQLInputValue[]) { return this.db.prepare(sql).all(...args) as T[]; }
@@ -556,7 +571,7 @@ export class Kho {
     if (baoCao) {
       const phan = chonMuc(baoCao, muc);
       if (!phan) throw new ChatError(400, 'Chọn ít nhất một mục để gửi.');
-      payload = theCua(phan);
+      payload = theCua(phan, this.nameOf(BOTS[phan.loai].uid));
     }
     return this.postMessage(roomId, uid, { clientId, kind: 'zbs', payload }, [], linkAllow, { chuyenTu: chuyenTu ?? { ten: m.from.name, luc: m.at } });
   }
@@ -633,7 +648,8 @@ export class Kho {
     const last = room.last_msg_id ? this.message(room.last_msg_id) : null;
     const pinnedMessages = this.all<{ msg_id: string }>('SELECT msg_id FROM pins WHERE room_id=? ORDER BY at DESC', roomId).map((p) => this.message(p.msg_id)).filter((x): x is Message => !!x);
     const auto = room.kind === 'rieng' ? members.find((x) => x.uid !== uid && isAuto(x.uid)) : undefined;
-    return { id: room.id, kind: room.kind, name, members, ...(auto ? { bot: botOfUid(auto.uid) ?? SYSTEM_UID } : {}), ...(last ? { lastMessage: last } : {}), unread: this.unread(roomId, uid), muted: !!m.muted, pinned: !!m.pinned, pinnedMessages, readUpTo };
+    const botId = auto ? botOfUid(auto.uid) : null, ve = botId ? this.botVe(botId) : null;
+    return { id: room.id, kind: room.kind, name, members, ...(auto ? { bot: botId ?? SYSTEM_UID } : {}), ...(ve ? { botIcon: ve.icon, botMau: ve.mau } : {}), ...(last ? { lastMessage: last } : {}), unread: this.unread(roomId, uid), muted: !!m.muted, pinned: !!m.pinned, pinnedMessages, readUpTo };
   }
 
   /** Phòng của mình, sắp theo tin mới nhất (phòng ghim lên đầu trang đầu), 50 / lần; `before` = thời điểm tin cuối của trang trước. */

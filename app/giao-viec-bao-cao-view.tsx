@@ -16,6 +16,8 @@ import {
 import { ChartCard, Definitions, ErrorBox, SegmentedControl, SkeletonTable, StatusChip, toast } from './ui-kit';
 import { workApi } from './giao-viec-view';
 import { GiaoViecGoi } from './giao-viec-goi-view';
+import { GiaoViecBot } from './giao-viec-bot-view';
+import { baoLichDoi, ngheLichDoi } from './goi-doi';
 
 type Data = { schedule: ReportSchedule; customized: boolean; morningBrief: boolean; slotReports: boolean; remindBeforeMeetingMin: number; owner: boolean };
 /** Phút nhắc trước giờ họp; giá trị đang lưu lạ (đặt ở Danh bạ Zalo) vẫn hiện được. */
@@ -133,6 +135,12 @@ export function GiaoViecBaoCaoView() {
   useEffect(() => {
     void workApi<Data>('/api/giao-viec/bao-cao').then((d) => { setData(d); setSchedule(d.schedule); setOn({ morning: d.morningBrief, slots: d.slotReports }); setRemind(d.remindBeforeMeetingMin); }).catch((e: Error) => setError(e.message));
   }, []);
+  // Khung Bot báo cáo vừa đổi giờ nhắc việc / phút nhắc họp: chép sang, giữ các ô đang sửa dở.
+  useEffect(() => ngheLichDoi((x) => {
+    if (x.tu === 'chung') return;
+    setRemind(x.hopTruoc); setSchedule((v) => ({ ...v, overdue: { ...v.overdue, time: x.gioViec } }));
+    setData((d) => d && ({ ...d, remindBeforeMeetingMin: x.hopTruoc, schedule: { ...d.schedule, overdue: { ...d.schedule.overdue, time: x.gioViec } } }));
+  }), []);
   if (!data) return error ? <ErrorBox error={error} /> : <SkeletonTable rows={6} />;
 
   const m = schedule.morning, s = schedule.slots;
@@ -147,6 +155,7 @@ export function GiaoViecBaoCaoView() {
     try {
       const saved = await workApi<{ schedule: ReportSchedule }>('/api/giao-viec/bao-cao', 'PUT', { schedule: { morning: m, slots: { ...s, times: [...s.times].sort() }, boss: b, overdue: od }, morningBrief: on.morning, slotReports: on.slots, remindBeforeMeetingMin: remind });
       setSchedule(saved.schedule); setData({ ...data, schedule: saved.schedule, customized: true, morningBrief: on.morning, slotReports: on.slots, remindBeforeMeetingMin: remind });
+      baoLichDoi({ gioViec: saved.schedule.overdue.time, hopTruoc: remind, tu: 'chung' });
       toast('Đã lưu cài đặt báo cáo. Lượt gửi kế tiếp dùng lịch mới.');
     } catch (e) { toast((e as Error).message, { kind: 'error' }); } finally { setBusy(false); }
   };
@@ -155,6 +164,8 @@ export function GiaoViecBaoCaoView() {
 
   return (
     <section className="min-w-0 space-y-4">
+      <GiaoViecBot />
+
       <ChartCard icon={CalendarClock} title="Tổng quan lịch gửi" subtitle={data.customized ? 'Theo cài đặt đã lưu' : 'Chưa chỉnh: đang dùng lịch mặc định'}>
         <dl className="grid gap-2 text-[13px] sm:grid-cols-2">
           <div className="rounded-lg bg-surface-2 p-3">
@@ -233,7 +244,7 @@ export function GiaoViecBaoCaoView() {
             </label>
             {/* Lịch sếp (anh Vũ 04/12/2026): mỗi giờ gửi đủ ảnh, số từ 0h tới giờ đó so cùng giờ hôm qua. */}
             <div className="space-y-2">
-              <p className="text-sm text-ink-2">Giờ gửi đủ ảnh (số từ 0h tới giờ gửi, so cùng giờ hôm qua)</p>
+              <p className="text-sm text-ink-2">Giờ gửi (số từ 0h tới giờ gửi, so cùng giờ hôm qua)</p>
               <div className="flex flex-wrap items-center gap-2">
                 {b.times.map((t, i) => (
                   <span key={`${i}-${t}`} className="inline-flex items-center gap-1">
@@ -254,7 +265,7 @@ export function GiaoViecBaoCaoView() {
               </div>
             </div>
             <label htmlFor="bc-boss-y" className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
-              Ảnh Sale và MKT trọn ngày hôm qua lúc
+              Số Sale và MKT trọn ngày hôm qua lúc
               <NativeSelect id="bc-boss-y" className="w-28" value={b.yesterdayTime ?? ''} disabled={!b.send}
                 onChange={(e) => setBoss({ yesterdayTime: e.target.value || null })}>
                 <option value="">Không gửi</option>
@@ -294,6 +305,7 @@ export function GiaoViecBaoCaoView() {
       {data.owner && <KhongBaoCao />}
 
       <Definitions items={[
+        'Bot báo cáo (23/12/2026): mỗi bot có tên, hình, giờ gửi, nội dung và người nhận riêng, là một phòng riêng trong app. Người nhận ở khung bot và ở "Gói báo cáo từng người" là một: sửa một nơi, nơi kia đổi theo. Ai nhận lúc nào = giờ của bot và giờ trong gói của người đó. Bot tắt thì không gửi ai, kể cả khi có trong gói.',
         'Mặc định (chưa chỉnh): báo cáo sáng 08:00, báo cáo ca 12:00, 17:00, 22:00, hằng ngày, đủ mọi mục; sếp nhận bản gộp có luỹ kế; nhắc việc quá hạn 08:00; nhắc họp trước 60 phút — đúng như trước khi có trang này.',
         'Máy chủ xét lịch mỗi phút và gửi đúng phút đã chọn; mỗi báo cáo gửi tối đa một lần mỗi ngày. Đổi giờ có hiệu lực từ lượt gửi kế tiếp.',
         'Báo cáo sáng: số của ngày hôm qua. Báo cáo ca: số từ 0h tới giờ gửi, so với cùng giờ hôm qua và cùng giờ tuần trước. Bản gộp cho sếp tính khung từ giờ báo cáo liền trước (báo cáo sáng hoặc ca trước).',

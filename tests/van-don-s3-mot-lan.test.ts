@@ -74,8 +74,10 @@ void test('Vận đơn app: số bằng cách cũ, đơn chung chỉ mở JSON m
   // Web vừa khởi động lại: cron đọc sẵn, người mở màn sau đó không phải mở JSON lần nữa; đủ rồi thì nghỉ 10 phút.
   clearSentPartnerCache(); resetSentPartnerWarm();
   const now = Date.parse('2026-10-12T09:40:00Z');
-  assert.ok(await warmSentPartners(spy, posIds, now) > 0);
-  while (await warmSentPartners(spy, posIds, now)) { /* đọc nốt */ }
+  const truoc = jsonIds.length;
+  assert.ok(await warmSentPartners(spy, posIds, now, 1) > 0);
+  assert.ok(jsonIds.slice(truoc).length > 0 && jsonIds.slice(truoc).every((n) => n <= 100), 'đọc từng ít, không giữ luồng cron lâu');
+  while (await warmSentPartners(spy, posIds, now, 1)) { /* đọc nốt */ }
   const warmed = jsonIds.reduce((x, n) => x + n, 0);
   await check(monthStart, today);
   assert.equal(jsonIds.reduce((x, n) => x + n, 0), warmed, 'đã đọc sẵn đủ cả tháng');

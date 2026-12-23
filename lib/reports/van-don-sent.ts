@@ -24,14 +24,15 @@ const DAY = "substr(datetime(o.first_sent_at, '+7 hours'), 1, 10)";
 const tag = (t: string) => `EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(o.tags_json) THEN o.tags_json ELSE '[]' END) g WHERE UPPER(TRIM(COALESCE(json_extract(g.value,'$.name'), g.value)))='${t}')`;
 const where = (n: number) => `o.pos_id IN (${Array.from({ length: n }, () => '?').join(',')}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=? AND o.first_sent_at<? AND o.status_code<>7`;
 
-async function partnersOf(db: D1Database, rows: readonly { id: string; fetched_at: string | null }[]) {
+async function partnersOf(db: D1Database, rows: readonly { id: string; fetched_at: string | null }[], chunk = CHUNK, nghiMs = 0) {
   const out = new Map<string, string>(), need: { id: string; fetched_at: string | null }[] = [];
   for (const r of rows) {
     const hit = cache.get(r.id);
     if (hit && r.fetched_at && hit.at === r.fetched_at) out.set(r.id, hit.partner); else need.push(r);
   }
-  for (let i = 0; i < need.length; i += CHUNK) {
-    const part = need.slice(i, i + CHUNK), at = new Map(part.map((r) => [r.id, r.fetched_at]));
+  for (let i = 0; i < need.length; i += chunk) {
+    if (i && nghiMs) await new Promise((r) => setTimeout(r, nghiMs));
+    const part = need.slice(i, i + chunk), at = new Map(part.map((r) => [r.id, r.fetched_at]));
     const got = (await db.prepare(`SELECT o.id, o.fetched_at, ${PARTNER} AS partner FROM raw_pos_orders o ${rj.join} WHERE o.id IN (SELECT value FROM json_each(?))`)
       .bind(JSON.stringify(part.map((r) => r.id))).all<{ id: string; fetched_at: string | null; partner: string }>()).results;
     for (const g of got) {
@@ -77,6 +78,8 @@ export async function sentGroups(db: D1Database, posIds: string[], start: string
 
 /** Mỗi phút đọc sẵn tối đa chừng này tên hãng, làm từng ít để không giành ổ đĩa với người đang xem. */
 export const WARM_PER_RUN = 1000;
+/** Mỗi câu chỉ 100 đơn rồi nghỉ: câu 500 đơn giữ luồng đọc của cron tới 8 giây, các câu báo cáo theo phút phải xếp hàng (đo 23/12/2026 10h46). */
+const WARM_CHUNK = 100, WARM_NGHI_MS = 250;
 const WARM_REST_MS = 10 * 60_000;
 let warmRestUntil = 0, warming = false;
 export const resetSentPartnerWarm = () => { warmRestUntil = 0; };
@@ -85,7 +88,7 @@ export const resetSentPartnerWarm = () => { warmRestUntil = 0; };
  * Đọc sẵn tên hãng của đơn từ đầu tháng (ít nhất 7 ngày). Sổ nhớ mất mỗi lần web khởi động lại, nên người mở màn Vận đơn đầu tiên
  * phải chờ đọc lại cả tháng: sáng 23/12/2026 đo quá 45 giây. Cron mỗi phút gọi; đủ rồi thì nghỉ 10 phút. Trả về số đơn vừa đọc.
  */
-export async function warmSentPartners(db: D1Database, posIds: string[], now = Date.now()): Promise<number> {
+export async function warmSentPartners(db: D1Database, posIds: string[], now = Date.now(), nghiMs = WARM_NGHI_MS): Promise<number> {
   if (warming || now < warmRestUntil || !posIds.length) return 0;
   warming = true;
   try {
@@ -94,7 +97,7 @@ export async function warmSentPartners(db: D1Database, posIds: string[], now = D
     const rows = (await db.prepare(`SELECT o.id, o.fetched_at FROM raw_pos_orders o WHERE ${where(posIds.length)} ORDER BY o.first_sent_at DESC`)
       .bind(...posIds, range.startUtc, range.endUtc).all<{ id: string; fetched_at: string | null }>()).results;
     const need = rows.filter((r) => r.fetched_at && cache.get(r.id)?.at !== r.fetched_at);
-    await partnersOf(db, need.slice(0, WARM_PER_RUN));
+    await partnersOf(db, need.slice(0, WARM_PER_RUN), WARM_CHUNK, nghiMs);
     if (need.length <= WARM_PER_RUN) warmRestUntil = now + WARM_REST_MS;
     return Math.min(need.length, WARM_PER_RUN);
   } finally { warming = false; }

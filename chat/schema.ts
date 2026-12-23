@@ -40,7 +40,8 @@ export function ensureChatSchema(db: DatabaseSync) {
     reason TEXT NOT NULL, snapshot TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'mo', at TEXT NOT NULL, handled_at TEXT, handled_by TEXT,
     UNIQUE (msg_id, reporter_uid));
   CREATE TABLE IF NOT EXISTS rules_accepts (uid TEXT NOT NULL, version TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (uid, version));
-  CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);`);
+  CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS bot_ve (id TEXT PRIMARY KEY NOT NULL, ten TEXT NOT NULL, icon TEXT NOT NULL, mau TEXT NOT NULL);`);
   const msgCols = new Set((db.prepare('PRAGMA table_info(messages)').all() as { name: string }[]).map((c) => c.name));
   if (!msgCols.has('kind')) db.exec("ALTER TABLE messages ADD COLUMN kind TEXT NOT NULL DEFAULT 'text'");
   if (!msgCols.has('payload')) db.exec('ALTER TABLE messages ADD COLUMN payload TEXT');

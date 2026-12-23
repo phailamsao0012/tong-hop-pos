@@ -122,6 +122,9 @@ export const PAGE_WORDS: Record<string, string[]> = {
     'ai nhận báo cáo',
     'giờ gửi',
     'ảnh sếp',
+    'bot báo cáo',
+    'cài đặt bot',
+    'tên bot',
   ],
   config: [
     'cài đặt',

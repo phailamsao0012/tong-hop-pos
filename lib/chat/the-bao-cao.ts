@@ -9,8 +9,8 @@ export const SDT = /(?<![\d+])(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)/;
 export const cheSdt = (t: string) => t.replace(new RegExp(SDT.source, 'g'), 'số đã ẩn');
 
 export type Sac = 'tot' | 'xau';
-/** Ô số lớn đầu thẻ. */
-export type BaoCaoO = { nhan: string; so: string; lech?: string; sac?: Sac; phu?: string; do?: boolean; den?: string };
+/** Ô số lớn đầu thẻ. phan: mã mục để bật tắt ở cài đặt bot (lib/chat/bot-cai-dat.ts), bỏ trước khi gửi. */
+export type BaoCaoO = { phan?: string; nhan: string; so: string; lech?: string; sac?: Sac; phu?: string; do?: boolean; den?: string };
 /** Một dòng: tên bên trái, số chính bên phải; phu = dòng nhỏ dưới tên, lech = số nhỏ dưới số chính, chip = nhãn (vd "Chốt 35,3%", xau = đỏ). */
 export type BaoCaoDong = { ten: string; so?: string; phu?: string; lech?: string; sac?: Sac; chip?: { t: string; xau?: boolean }; den?: string };
 export type BaoCaoMuc =
@@ -31,13 +31,13 @@ export function dongGon(b: BaoCao): Dong5[] {
   return out.length ? out : [{ label: b.tieuDe, value: 'Mở để xem' }];
 }
 
-/** Payload thẻ gửi máy chủ chat: phần gọn cho app cũ + baoCao đủ mục. */
-export function theCua(b: BaoCao) {
+/** Payload thẻ gửi máy chủ chat: phần gọn cho app cũ + baoCao đủ mục. ten: tên bot đã đặt ở cài đặt bot. */
+export function theCua(b: BaoCao, ten = BOTS[b.loai].name) {
   const [chinh, phu] = b.nut;
   return {
-    senderTag: BOTS[b.loai].name, title: b.tieuDe, intro: b.phu, rows: dongGon(b),
+    senderTag: ten, title: b.tieuDe, intro: b.phu, rows: dongGon(b),
     primaryTitle: chinh.ten, primaryAction: chinh.den, ...(phu ? { secondaryTitle: phu.ten, secondaryAction: phu.den } : {}),
-    baoCao: b,
+    baoCao: { ...b, muc: b.muc.map((m) => (m.kieu === 'o' ? { ...m, o: m.o.map(({ phan: _phan, ...o }): BaoCaoO => o) } : m)) },
   };
 }
 

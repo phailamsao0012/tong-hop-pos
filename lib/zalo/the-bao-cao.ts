@@ -64,8 +64,8 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
   const teams = (list: TeamRow[]) => [...list.filter((t) => t.name !== OUTSIDE_TEAM), ...list.filter((t) => t.name === OUTSIDE_TEAM)].filter((t) => t.net || t.base || t.orders);
   const theoTien = <T extends { net: number; orders: number; base: number }>(list: T[]) => list.filter((p) => p.net || p.orders || p.base).sort((a, b) => b.net - a.net);
   const ret = pct(d.sale.returned, d.sale.packed), can = pct(d.sale.cancelled, d.sale.packed);
-  const hoan = (nhan: string): BaoCaoO => o(nhan, num(d.sale.returned), { phu: `${rateText(ret)} đơn đi của Sale`, ...(ret != null && ret >= BOSS_RETURN_RED ? { do: true } : {}), den: donDi('di-hoan') });
-  const huy = (nhan: string): BaoCaoO => o(nhan, num(d.sale.cancelled), { phu: `${rateText(can)} đơn đi của Sale`, ...(can != null && can >= BOSS_CANCEL_RED ? { do: true } : {}), den: donDi('di-huy') });
+  const hoan = (nhan: string, phan: string): BaoCaoO => o(nhan, num(d.sale.returned), { phan, phu: `${rateText(ret)} đơn đi của Sale`, ...(ret != null && ret >= BOSS_RETURN_RED ? { do: true } : {}), den: donDi('di-hoan') });
+  const huy = (nhan: string, phan: string): BaoCaoO => o(nhan, num(d.sale.cancelled), { phan, phu: `${rateText(can)} đơn đi của Sale`, ...(can != null && can >= BOSS_CANCEL_RED ? { do: true } : {}), den: donDi('di-huy') });
   // Thẻ Vận đơn không có số so sánh, chỉ có số trong khoảng giờ và số từ ngày 1.
   const so = page === 'vandon' ? `số tháng tính từ 01/${d.day.slice(5, 7)}` : d.until ? 'so cùng giờ hôm qua' : `so ngày ${prevWordOf(d)}`;
 
@@ -73,10 +73,10 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
   let ghiChu = '', nut2: { ten: string; den: string } | null = null;
   if (page === 'tong') {
     muc.push({ id: 'so', kieu: 'o', ten: 'Số chính', o: [
-      o('Doanh thu công ty', money(d.company.net), { ...lech(vsPrev(d.company.net, d.company.yesterday)), phu: `${num(d.company.orders)} đơn chốt`, den: lien('tong-quan') }),
-      o('Sale', money(d.sale.kpi.todayNet), { ...lech(vsPrev(d.sale.kpi.todayNet, d.sale.prevNet)), phu: kpi(d.sale.kpi), den: lien('sale') }),
-      o('CSKH', money(d.cskh.kpi.todayNet), { ...lech(vsPrev(d.cskh.kpi.todayNet, d.cskh.prevNet)), phu: kpi(d.cskh.kpi), den: lien('cskh') }),
-      o('MKT (DT New)', money(d.mkt.kpi.todayNet), { ...lech(vsPrev(d.mkt.kpi.todayNet, d.mkt.prevNewNet)), phu: kpi(d.mkt.kpi), den: lien('mkt') }),
+      o('Doanh thu công ty', money(d.company.net), { phan: 'cong-ty', ...lech(vsPrev(d.company.net, d.company.yesterday)), phu: `${num(d.company.orders)} đơn chốt`, den: lien('tong-quan') }),
+      o('Sale', money(d.sale.kpi.todayNet), { phan: 'bo-phan', ...lech(vsPrev(d.sale.kpi.todayNet, d.sale.prevNet)), phu: kpi(d.sale.kpi), den: lien('sale') }),
+      o('CSKH', money(d.cskh.kpi.todayNet), { phan: 'bo-phan', ...lech(vsPrev(d.cskh.kpi.todayNet, d.cskh.prevNet)), phu: kpi(d.cskh.kpi), den: lien('cskh') }),
+      o('MKT (DT New)', money(d.mkt.kpi.todayNet), { phan: 'bo-phan', ...lech(vsPrev(d.mkt.kpi.todayNet, d.mkt.prevNewNet)), phu: kpi(d.mkt.kpi), den: lien('mkt') }),
     ] });
     muc.push(...chuY('Cần chú ý', warningList(d).map((w) => ({ t: w.t, den: canh(w) }))));
     muc.push(...dongMuc('pos', 'Doanh thu theo POS', d.pos.map((p) => ({ ten: p.name, so: money(p.net), ...lech(vsPrev(p.net, p.yesterday)), phu: noi(`${num(p.orders)} đơn`, tb(p.net, p.orders)), den: lien('tong-quan', { pos: posIdOf(p.name) }) }))));
@@ -85,9 +85,9 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
   } else if (page === 'sale') {
     const rate = closeRate(d.sale);
     muc.push({ id: 'so', kieu: 'o', ten: 'Số chính', o: [
-      o('Doanh thu Sale', money(d.sale.kpi.todayNet), { ...lech(vsPrev(d.sale.kpi.todayNet, d.sale.prevNet)), phu: kpi(d.sale.kpi), den: lien('sale') }),
-      o('Tỉ lệ chốt', rateText(rate), { ...lechTl(rateVsPrev(d.sale)), phu: `${num(Math.min(d.sale.base, d.sale.closed))}/${num(d.sale.base)} số đã chốt`, ...(doTl(rate, d.sale.base) ? { do: true } : {}), den: lien('sale') }),
-      o('Đơn đi (tháng)', num(d.sale.packed), { phu: 'từ ngày 1 tới giờ này', den: donDi('di') }), hoan('Hoàn (tháng)'), huy('Hủy (tháng)'),
+      o('Doanh thu Sale', money(d.sale.kpi.todayNet), { phan: 'doanh-thu', ...lech(vsPrev(d.sale.kpi.todayNet, d.sale.prevNet)), phu: kpi(d.sale.kpi), den: lien('sale') }),
+      o('Tỉ lệ chốt', rateText(rate), { phan: 'chot', ...lechTl(rateVsPrev(d.sale)), phu: `${num(Math.min(d.sale.base, d.sale.closed))}/${num(d.sale.base)} số đã chốt`, ...(doTl(rate, d.sale.base) ? { do: true } : {}), den: lien('sale') }),
+      o('Đơn đi (tháng)', num(d.sale.packed), { phan: 'di-hoan-huy', phu: 'từ ngày 1 tới giờ này', den: donDi('di') }), hoan('Hoàn (tháng)', 'di-hoan-huy'), huy('Hủy (tháng)', 'di-hoan-huy'),
     ] });
     muc.push(...chuY('Cần kèm', coach(d.sale.people).slice(0, 5).map((p) => ({ t: `${p.name} (${p.team}): chốt ${rateText(p.rate, 0)} trên ${num(p.base)} số`, ...nguoi(p.id, 'sale') }))));
     muc.push(...dongMuc('pos', 'Sale theo POS', (d.sale.byPos ?? []).map((p) => { const r = closeRate(p); return { ten: p.name, so: money(p.net), ...lech(vsPrev(p.net, p.prevNet)), phu: noi(`${num(p.orders)} đơn`, `${num(p.base)} số chia`), ...chot(r, p.base), den: lien('sale', { pos: posIdOf(p.name) }) }; })));
@@ -97,9 +97,9 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
   } else if (page === 'cskh') {
     const old = d.cskh.old?.orders ? d.cskh.old : null;
     muc.push({ id: 'so', kieu: 'o', ten: 'Số chính', o: [
-      o('Doanh thu CSKH', money(d.cskh.kpi.todayNet), { ...lech(vsPrev(d.cskh.kpi.todayNet, d.cskh.prevNet)), phu: kpi(d.cskh.kpi), den: lien('cskh') }),
-      o('Đơn chốt', num(d.cskh.orders), { ...lech(vsPrev(d.cskh.orders, d.cskh.prevOrders), num), phu: tb(d.cskh.kpi.todayNet, d.cskh.orders), den: lien('cskh') }),
-      ...(old ? [o('Chốt đơn cũ', `${num(old.orders)} đơn`, { phu: money(old.net), den: lien('cskh') })] : []),
+      o('Doanh thu CSKH', money(d.cskh.kpi.todayNet), { phan: 'doanh-thu', ...lech(vsPrev(d.cskh.kpi.todayNet, d.cskh.prevNet)), phu: kpi(d.cskh.kpi), den: lien('cskh') }),
+      o('Đơn chốt', num(d.cskh.orders), { phan: 'don-chot', ...lech(vsPrev(d.cskh.orders, d.cskh.prevOrders), num), phu: tb(d.cskh.kpi.todayNet, d.cskh.orders), den: lien('cskh') }),
+      ...(old ? [o('Chốt đơn cũ', `${num(old.orders)} đơn`, { phan: 'don-cu', phu: money(old.net), den: lien('cskh') })] : []),
     ] });
     muc.push(...dongMuc('pos', 'CSKH theo POS', (d.cskh.byPos ?? []).map((p) => ({ ten: p.name, so: money(p.net), ...lech(vsPrev(p.net, p.prevNet)), phu: noi(`${num(p.orders)} đơn`, tb(p.net, p.orders)), den: lien('cskh', { pos: posIdOf(p.name) }) }))));
     muc.push(...dongMuc('team', 'CSKH theo team', teams(d.cskh.teams).map((t) => teamDong('cskh', t))));
@@ -108,10 +108,10 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
   } else if (page === 'mkt') {
     const rate = closeRate({ base: d.mkt.leads, closed: d.mkt.teams.reduce((a, t) => a + t.closed, 0) });
     muc.push({ id: 'so', kieu: 'o', ten: 'Số chính', o: [
-      o('DT New', money(d.mkt.kpi.todayNet), { ...lech(vsPrev(d.mkt.kpi.todayNet, d.mkt.prevNewNet)), phu: kpi(d.mkt.kpi), den: lien('mkt') }),
-      o('Số new', num(d.mkt.leads), { ...lech(vsPrev(d.mkt.leads, d.mkt.prevLeads), num), phu: leadsSplitText(d.mkt.leadsByPos).slice(0, 120), den: lien('mkt') }),
-      o('Tỉ lệ chốt', rateText(rate), { phu: 'đơn New chốt ÷ số new', ...(doTl(rate, d.mkt.leads) ? { do: true } : {}), den: lien('mkt') }),
-      o('Chi phí QC', d.mkt.cost ? money(d.mkt.cost) : '–', { phu: d.mkt.cost && d.mkt.kpi.todayNet ? `${rateText(pct(d.mkt.cost, d.mkt.kpi.todayNet), 0)} DT New` : 'chưa có chi phí', den: lien('mkt') }),
+      o('DT New', money(d.mkt.kpi.todayNet), { phan: 'dt-new', ...lech(vsPrev(d.mkt.kpi.todayNet, d.mkt.prevNewNet)), phu: kpi(d.mkt.kpi), den: lien('mkt') }),
+      o('Số new', num(d.mkt.leads), { phan: 'so-new', ...lech(vsPrev(d.mkt.leads, d.mkt.prevLeads), num), phu: leadsSplitText(d.mkt.leadsByPos).slice(0, 120), den: lien('mkt') }),
+      o('Tỉ lệ chốt', rateText(rate), { phan: 'chot', phu: 'đơn New chốt ÷ số new', ...(doTl(rate, d.mkt.leads) ? { do: true } : {}), den: lien('mkt') }),
+      o('Chi phí QC', d.mkt.cost ? money(d.mkt.cost) : '–', { phan: 'chi-phi', phu: d.mkt.cost && d.mkt.kpi.todayNet ? `${rateText(pct(d.mkt.cost, d.mkt.kpi.todayNet), 0)} DT New` : 'chưa có chi phí', den: lien('mkt') }),
     ] });
     muc.push(...chuY('Cần kèm', coachMkt(d.mkt.people).slice(0, 5).map((p) => ({ t: `${p.name} (${p.team}): chốt ${rateText(p.rate, 0)} trên ${num(p.leads)} số new`, ...nguoi(p.id, 'mkt') }))));
     muc.push(...dongMuc('team', 'Marketing theo team', d.mkt.teams.map((t) => {
@@ -127,9 +127,9 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
   } else {
     const b = d.ship.byPos, tu = `từ 01/${d.day.slice(5, 7)}`;
     muc.push({ id: 'so', kieu: 'o', ten: 'Số chính', o: [
-      o(d.until ? 'Đơn chuyển đi hôm nay' : 'Đơn chuyển đi trong ngày', num(d.ship.packed), { ...(d.ship.net != null ? { phu: `Doanh số chuyển đi ${money(d.ship.net)}` } : {}), den: lien('van-don') }),
-      ...(b ? [o('Đơn chuyển đi (tháng)', num(b.total.total), { phu: tu, den: thang('van-don') }), o('Doanh số chuyển đi (tháng)', money(b.total.net), { phu: tu, den: thang('van-don') })] : []),
-      hoan('Hoàn (tháng)'), huy('Hủy (tháng)'),
+      o(d.until ? 'Đơn chuyển đi hôm nay' : 'Đơn chuyển đi trong ngày', num(d.ship.packed), { phan: 'chuyen-di', ...(d.ship.net != null ? { phu: `Doanh số chuyển đi ${money(d.ship.net)}` } : {}), den: lien('van-don') }),
+      ...(b ? [o('Đơn chuyển đi (tháng)', num(b.total.total), { phan: 'chuyen-di', phu: tu, den: thang('van-don') }), o('Doanh số chuyển đi (tháng)', money(b.total.net), { phan: 'chuyen-di', phu: tu, den: thang('van-don') })] : []),
+      hoan('Hoàn (tháng)', 'hoan-huy'), huy('Hủy (tháng)', 'hoan-huy'),
     ] });
     if (b) {
       muc.push(...dongMuc('du-an', `Theo dự án, ${tu}`, b.rows.map((r) => ({ ten: r.name, so: `${num(r.total)} đơn`, phu: noi(`Sale ${num(r.sale)}`, `CSKH ${num(r.cskh)}`, r.other ? `Khác ${num(r.other)}` : null, money(r.net)), den: thang('van-don', { pos: posIdOf(r.name) }) })),

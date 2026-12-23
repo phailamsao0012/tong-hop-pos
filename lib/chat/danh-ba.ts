@@ -4,6 +4,7 @@
 import { env } from 'cloudflare:workers';
 import { ensureAuthSchema } from '@/lib/auth/auth-schema';
 import { parseWebTeams, WEB_TEAMS_KEY, type WebTeam } from '@/lib/teams/web-teams';
+import { BOT_CAI_DAT_KEY, botVe, docCaiDat } from '@/lib/chat/bot-cai-dat';
 
 export type ChatPerson = { uid: string; name: string; title: string | null; team: string | null };
 export type ChatTeam = { key: string; name: string; uids: string[]; leaderUids: string[] };
@@ -53,12 +54,13 @@ export function buildChatDirectory(input: { users: UserIn[]; posTeam: PosTeamIn[
 export async function loadChatDirectory() {
   await ensureAuthSchema();
   const db = env.DB;
-  const [users, posTeam, webTeams] = await Promise.all([
+  const [users, posTeam, webTeams, bots] = await Promise.all([
     db.prepare(`SELECT u.id, u.name, u.title, COALESCE((SELECT e.id FROM hr_employees e WHERE e.main_user_id=u.id LIMIT 1),(SELECT value FROM app_settings WHERE key='user_employee:'||u.id)) AS employee_id
       FROM users u WHERE u.disabled=0 AND u.status<>'cho_duyet' AND COALESCE(u.is_demo,0)=0`).all<UserIn>(),
     db.prepare("SELECT pos_user_id, employee_id, team, title, leader_employee_id FROM hr_pos_team WHERE status<>'da_nghi'").all<PosTeamIn>().catch(() => ({ results: [] as PosTeamIn[] })),
     db.prepare('SELECT value FROM app_settings WHERE key=?').bind(WEB_TEAMS_KEY).first<{ value: string }>(),
+    db.prepare('SELECT value FROM app_settings WHERE key=?').bind(BOT_CAI_DAT_KEY).first<{ value: string }>(),
   ]);
   const dir = buildChatDirectory({ users: users.results, posTeam: posTeam.results, webTeams: parseWebTeams(webTeams?.value) });
-  return { ...dir, updatedAt: new Date().toISOString() };
+  return { ...dir, bots: botVe(docCaiDat(bots?.value)), updatedAt: new Date().toISOString() };
 }

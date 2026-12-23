@@ -12,6 +12,7 @@ import type { BossSlotReport } from '@/lib/zalo/slot-report';
 import type { BossImage } from '@/lib/zalo/boss-report';
 import type { GoiReport } from '@/lib/zalo/goi/danh-muc';
 import type { BaoCao } from '@/lib/chat/the-bao-cao';
+import { locPhan, type BotCaiDatMap, type LanGui } from '@/lib/chat/bot-cai-dat';
 import { THE_KEY, theBat, theBaoCao } from '@/lib/zalo/the-bao-cao';
 import { theTeam } from '@/lib/zalo/the-team';
 import type { Contact } from '@/lib/zalo/zalo-work';
@@ -32,7 +33,8 @@ export function botCua(r: PhanReport): BotId {
   return 'tong';
 }
 type Photo = (chatId: string, photoUrl: string, caption: string, bot?: BotId) => Promise<boolean>;
-export type KetQua = { contact: Contact; labels: string[]; photo: boolean };
+/** bots, kieu: bot của từng phần và cách đã gửi, để ghi sổ "đã gửi" của trang cài đặt bot. */
+export type KetQua = { contact: Contact; labels: string[]; photo: boolean; bots: BotId[]; kieu: LanGui['kieu'] };
 
 export async function loadGop(db: D1Database): Promise<GopSettings> {
   const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(GOP_KEY).first<{ value: string }>().catch(() => null);
@@ -45,6 +47,8 @@ export const chuThich = (gio: string, day: string) => `Báo cáo ${gio} · ${day
 export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; chuThich: string; photo: Photo; sendText: (c: Contact, text: string, bot?: BotId) => Promise<unknown>;
   /** Người chỉ nhận trong app (lib/zalo/kenh.ts chiNhanApp): không ghép, mỗi phần một tin từ bot của phần đó, chú thích 1 dòng, không tính vào trần lượt gửi Zalo. */
   tach?: (c: Contact) => boolean;
+  /** Cài đặt từng bot (lib/chat/bot-cai-dat.ts): bot tắt thì bỏ phần của nó, mục tắt không vào thẻ, kiểu 'anh' thì gửi ảnh. Thiếu = như mặc định. */
+  bots?: BotCaiDatMap;
   /** Gửi báo cáo sếp dạng thẻ số thay ảnh cho người của `tach` (22/12/2026); false hoặc lỗi thì gửi ảnh như cũ. */ the?: (chatId: string, b: BaoCao) => Promise<boolean>;
   /** Trần số lần gửi của lượt (tick: 30): conLuot = còn được gửi không, dem = vừa gửi được 1 ảnh. */ conLuot?: () => boolean; dem?: () => void }) {
   const { db, now, settings, photo } = o;
@@ -67,7 +71,14 @@ export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; 
   const guiThe = async (chatId: string, { report: r, the: goi }: Phan, daGui: Map<object, boolean>): Promise<'gui' | 'bo' | false> => {
     if (!o.the) return false;
     if (goi && daGui.has(goi)) return daGui.get(goi) ? 'bo' : false;
-    const ds = () => goi ?? (!('kind' in r) ? [theTeam(r)] : r.kind === 'bossReport' && r.page ? [theBaoCao(r.data, r.page)] : []);
+    if (o.bots?.[botCua(r)].kieu === 'anh') return false;
+    const ds = () => {
+      if (goi) return o.bots ? goi.filter((b) => o.bots![b.loai].bat) : goi;
+      if (!('kind' in r)) return [theTeam(r)];
+      if (r.kind !== 'bossReport' || !r.page) return [];
+      const b = theBaoCao(r.data, r.page), gon = o.bots ? locPhan(b, o.bots[r.page]) : b;
+      return gon ? [gon] : [];
+    };
     the ??= db.prepare('SELECT value FROM app_settings WHERE key=?').bind(THE_KEY).first<{ value: string }>().then((x) => (x ? theBat(x.value) : true), () => true);
     if (!(await the)) return false;
     let ok = false;
@@ -78,6 +89,8 @@ export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; 
   return {
     them(c: Contact, phan: Phan) {
       if (!c.chat_id) return;
+      // Bot tắt: bỏ phần của bot đó. Báo cáo tự chọn nhiều bộ phận thì từng thẻ xét riêng ở guiThe.
+      if (o.bots && !(phan.the ? phan.the.some((b) => o.bots![b.loai].bat) : o.bots[botCua(phan.report)].bat)) return;
       const x = list.get(c.chat_id) ?? { c, phan: [] };
       // Hai dòng danh bạ chung một Zalo: gộp một ảnh, có dòng sếp thì tính là sếp.
       if (c.kind === 'boss') x.c = c;
@@ -96,7 +109,7 @@ export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; 
               if (xong) {
                 if (xong === 'bo') continue;
                 if (c.kind !== 'boss') await logMessage(db, { contactId: c.id, dir: 'out', kind: 'text', body: `[Thẻ ${p.label}]\n${p.text}`.slice(0, 2000), delivered: true, now });
-                out.push({ contact: c, labels: [p.label], photo: true }); continue;
+                out.push({ contact: c, labels: [p.label], photo: true, bots: [p.bot], kieu: 'the' }); continue;
               }
               const id = await save(p.report);
               const caption = [`${o.chuThich}${duoi}`, ...(p.kemChu ? [p.text] : [])].join('\n').slice(0, 2000);
@@ -104,7 +117,7 @@ export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; 
               if (ok) { if (c.kind !== 'boss') await logMessage(db, { contactId: c.id, dir: 'out', kind: 'text', body: `[Ảnh ${p.label}]\n${caption}`, delivered: true, now }); }
               else if (c.kind === 'boss') await queuePhoto(db, { imageId: id, chatId: c.chat_id!, caption, label: p.label, first: now, bot: p.bot }, now);
               else for (const t of noiChu([p.text])) await o.sendText(c, t, p.bot);
-              out.push({ contact: c, labels: [p.label], photo: ok });
+              out.push({ contact: c, labels: [p.label], photo: ok, bots: [p.bot], kieu: 'anh' });
             } catch (e) { console.error('zalo gop: gửi ảnh vào app lỗi', e instanceof Error ? e.message : e); }
           }
           continue;
@@ -121,7 +134,7 @@ export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; 
             // Sếp: giữ ảnh gửi lại (lib/zalo/photo-wait.ts). Leader / nhân viên: gửi bản chữ như trước.
             else if (c.kind === 'boss') await queuePhoto(db, { imageId: id, chatId: c.chat_id!, caption, label, first: now }, now);
             else for (const t of noiChu(nhom.map((p) => p.text))) await o.sendText(c, t);
-            out.push({ contact: c, labels, photo: ok });
+            out.push({ contact: c, labels, photo: ok, bots: [...new Set(nhom.map((p) => botCua(p.report)))], kieu: 'anh' });
           } catch (e) { console.error('zalo gop: gửi ảnh ghép lỗi', e instanceof Error ? e.message : e); }
         }
       }

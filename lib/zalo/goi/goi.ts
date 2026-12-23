@@ -6,6 +6,7 @@
 // Phần này thuần (không đọc D1, không import env) để trình duyệt và test dùng chung.
 import type { ReportSchedule } from '@/lib/zalo/report-schedule';
 import { METRIC_CODES } from '@/lib/zalo/goi/danh-muc';
+import { BOT_BAO_CAO, laBotBaoCao, type BotBaoCao } from '@/lib/chat/bot-cai-dat';
 
 export const GOI_KEY = 'zalo_report_goi_v1';
 export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -28,6 +29,8 @@ export type Goi = {
   /** Bộ ảnh sếp theo giờ (2 hoặc 5 ảnh như đang gửi) và ảnh Sale + MKT trọn ngày hôm qua. */
   boss: GoiSched;
   bossYesterday: GoiSched;
+  /** Nhận những bot nào trong 5 bot báo cáo theo giờ (cài đặt bot 23/12/2026). Không có = đủ 5 bot như trước. */
+  bossBots?: BotBaoCao[];
   /** Nhắc việc quá hạn, nhắc họp, báo nhân viên lâu không nhận số, cảnh báo chốt thấp / chốt theo nguồn. */
   overdue: boolean;
   meeting: boolean;
@@ -127,9 +130,14 @@ export function cleanGoi(v: unknown, schedule: ReportSchedule, strict = false): 
     const c = (o.custom && typeof o.custom === 'object' ? o.custom : null) as Record<string, unknown> | null;
     custom = c ? cleanCustom({ ...c, times: Array.isArray(c.times) ? c.times.filter((t) => typeof t === 'string' && opt.custom.includes(t)) : [] }, opt.custom, false) : null;
   }
+  if (strict && o.bossBots !== undefined && (!Array.isArray(o.bossBots) || o.bossBots.some((b) => !laBotBaoCao(b)))) throw new Error('Danh sách bot người này nhận không hợp lệ.');
+  const bots = Array.isArray(o.bossBots) ? BOT_BAO_CAO.filter((b) => (o.bossBots as unknown[]).includes(b)) : null;
+  // Bỏ hết 5 bot = không nhận báo cáo theo giờ.
+  const khong = bots?.length === 0;
   return {
     teams: cleanTeams(o.teams, strict),
-    morning: keep(o.morning, opt.morning), slots: keep(o.slots, opt.slots), boss: keep(o.boss, opt.boss), bossYesterday: keep(o.bossYesterday, opt.bossYesterday),
+    morning: keep(o.morning, opt.morning), slots: keep(o.slots, opt.slots), boss: khong ? none() : keep(o.boss, opt.boss), bossYesterday: khong ? none() : keep(o.bossYesterday, opt.bossYesterday),
+    ...(bots && !khong && bots.length < BOT_BAO_CAO.length ? { bossBots: bots } : {}),
     overdue: flag('overdue'), meeting: flag('meeting'), idle: flag('idle'), alerts: flag('alerts'), custom,
   };
 }
@@ -149,13 +157,16 @@ export function parseGoiStore(raw: unknown, schedule: ReportSchedule): GoiStore 
 /** Gói của một người; không có trong kho = không nhận gì (luật sửa cứng). */
 export const goiOf = (store: GoiStore | null, id: string): Goi => store?.people[id] ?? emptyGoi();
 
+/** Người này có nhận báo cáo theo giờ của bot này không (chưa xét giờ, thứ). */
+export const nhanBot = (g: Goi, bot: string) => !g.bossBots || (g.bossBots as string[]).includes(bot);
+
 /** Tóm tắt một câu cho trang cài đặt: "Báo cáo team X lúc 8h, 12h · Ảnh sếp 6 giờ · Nhắc việc". */
 export function goiSummary(g: Goi, label = (t: string) => `${Number(t.slice(0, 2))}h${t.endsWith(':00') ? '' : t.slice(3)}`) {
   const parts: string[] = [];
   const when = (s: GoiSched) => `${s.times.map(label).join(', ')}${s.days.length < 7 ? ` (${s.days.length} ngày/tuần)` : ''}`;
   if (g.teams.length && (sendsAny(g.morning) || sendsAny(g.slots))) parts.push(`Báo cáo ${g.teams.map((t) => t.name).join(', ')} lúc ${when({ times: [...g.morning.times, ...g.slots.times].sort(), days: g.morning.times.length ? g.morning.days : g.slots.days })}`);
-  if (sendsAny(g.boss)) parts.push(`Ảnh sếp lúc ${when(g.boss)}`);
-  if (sendsAny(g.bossYesterday)) parts.push(`Ảnh hôm qua lúc ${when(g.bossYesterday)}`);
+  if (sendsAny(g.boss)) parts.push(`Báo cáo sếp${g.bossBots ? ` (${g.bossBots.length} bot)` : ''} lúc ${when(g.boss)}`);
+  if (sendsAny(g.bossYesterday)) parts.push(`Số hôm qua lúc ${when(g.bossYesterday)}`);
   if (g.custom && g.custom.metrics.length && g.custom.times.length) parts.push(`Ảnh tự chọn ${g.custom.metrics.length} con số lúc ${when(g.custom)}`);
   if (g.overdue) parts.push('Nhắc việc');
   if (g.meeting) parts.push('Nhắc họp');

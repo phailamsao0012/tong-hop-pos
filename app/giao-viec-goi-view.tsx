@@ -7,9 +7,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Copy, Eye, PackageCheck, Save, Search, Send } from 'lucide-react';
 import { GOI_GROUPS, GOI_METRICS, GOI_TEMPLATES } from '@/lib/zalo/goi/danh-muc';
-import { ALL_DAYS, emptyGoi, goiSummary, type Goi, type GoiCustom, type GoiDept, type GoiKind, type GoiSched, type GoiStore } from '@/lib/zalo/goi/goi';
+import { ALL_DAYS, emptyGoi, goiSummary, nhanBot, sendsAny, type Goi, type GoiCustom, type GoiDept, type GoiKind, type GoiSched, type GoiStore } from '@/lib/zalo/goi/goi';
 import { Avatar, ChartCard, EmptyState, ErrorBox, SegmentedControl, SkeletonTable, StatusChip, toast } from './ui-kit';
 import { workApi } from './giao-viec-view';
+import { baoGoiDoi, ngheGoiDoi } from './goi-doi';
+import { BOT_BAO_CAO } from '@/lib/chat/bot-cai-dat';
+import { BOTS } from '@/lib/chat/bot';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { XemKind } from '@/lib/zalo/goi/may-chu';
 
@@ -143,6 +146,13 @@ export function GiaoViecGoi() {
       if (first) { setSel(first.id); setGoi(d.store.people[first.id] ?? emptyGoi()); }
     }).catch((e: Error) => setError(e.message));
   }, []);
+  // Khung Bot báo cáo vừa thêm / bớt người: chép phần bot sang, giữ nguyên các ô khác đang sửa dở.
+  useEffect(() => ngheGoiDoi((x) => {
+    if (x.tu === 'goi') return;
+    setData((d) => d && ({ ...d, store: { ...d.store, people: { ...d.store.people, [x.id]: x.goi } } }));
+    const { bossBots, boss, bossYesterday, overdue, meeting, alerts, idle } = x.goi;
+    if (x.id === sel) setGoi((g) => ({ ...g, bossBots, boss, bossYesterday, overdue, meeting, alerts, idle }));
+  }), [sel]);
   const saved = data && sel ? data.store.people[sel] ?? emptyGoi() : null;
   const changed = !!saved && JSON.stringify(saved) !== JSON.stringify(goi);
   const people = useMemo(() => {
@@ -176,6 +186,7 @@ export function GiaoViecGoi() {
   const save = async (id = sel, value = goi) => {
     const out = await workApi<{ goi: Goi }>('/api/giao-viec/goi', 'PUT', { id, goi: value });
     setData((d) => d && ({ ...d, store: { ...d.store, people: { ...d.store.people, [id]: out.goi } } }));
+    baoGoiDoi({ id, goi: out.goi, tu: 'goi' });
     return out.goi;
   };
   const run = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); } catch (e) { toast((e as Error).message, { kind: 'error' }); } finally { setBusy(false); } };
@@ -257,9 +268,20 @@ export function GiaoViecGoi() {
                 {!goi.teams.length && (goi.morning.times.length > 0 || goi.slots.times.length > 0) && <p className="text-xs text-bad">Chưa chọn team nào nên chưa có báo cáo team để gửi.</p>}
               </Section>
 
-              <Section title="Ảnh sếp">
-                <Sched label="Ảnh sếp theo giờ" value={goi.boss} options={data.times.boss} disabled={ro} onChange={(boss) => set({ boss })} xem={xemBtn('boss')} />
-                <Sched label="Ảnh trọn ngày hôm qua" value={goi.bossYesterday} options={data.times.bossYesterday} disabled={ro} onChange={(bossYesterday) => set({ bossYesterday })} xem={xemBtn('bossYesterday')} />
+              <Section title="Báo cáo sếp">
+                {(sendsAny(goi.boss) || sendsAny(goi.bossYesterday)) && (
+                  <Row label="Bot" hint="mỗi bot một loại">
+                    {BOT_BAO_CAO.map((b) => (
+                      <Pill key={b} disabled={ro} on={nhanBot(goi, b)} onClick={() => {
+                        const sau = BOT_BAO_CAO.filter((x) => nhanBot(goi, x) !== (x === b));
+                        // Bỏ hết bot = không nhận báo cáo sếp nữa.
+                        set(sau.length ? { bossBots: sau.length < BOT_BAO_CAO.length ? sau : undefined } : { bossBots: undefined, boss: { ...goi.boss, times: [] }, bossYesterday: { ...goi.bossYesterday, times: [] } });
+                      }}>{BOTS[b].name.replace(/^Bot /, '')}</Pill>
+                    ))}
+                  </Row>
+                )}
+                <Sched label="Theo giờ" value={goi.boss} options={data.times.boss} disabled={ro} onChange={(boss) => set({ boss })} xem={xemBtn('boss')} />
+                <Sched label="Trọn ngày hôm qua" value={goi.bossYesterday} options={data.times.bossYesterday} disabled={ro} onChange={(bossYesterday) => set({ bossYesterday })} xem={xemBtn('bossYesterday')} />
                 {shown(['boss', 'bossYesterday'])}
               </Section>
 

@@ -335,13 +335,14 @@ export function createChatApp(cfg: ChatConfig) {
     try {
       const res = await fetch(`${webUrl}/api/chat-noi-bo/danh-ba`, { headers: { [CHAT_SECRET_HEADER]: cfg.secret }, signal: AbortSignal.timeout(20000) });
       if (!res.ok) throw new Error(`web trả ${res.status}`);
-      const data = await res.json() as { people?: { uid: string; name: string; title: string | null; team: string | null }[]; teams?: TeamInput[] };
+      const data = await res.json() as { people?: { uid: string; name: string; title: string | null; team: string | null }[]; teams?: TeamInput[]; bots?: unknown };
       applyDirectory(data);
       lastSync = { at: new Date(clock()).toISOString() };
     } catch (e) { lastSync = { at: new Date(clock()).toISOString(), error: String(e instanceof Error ? e.message : e) }; }
     return lastSync;
   }
-  function applyDirectory(data: { people?: { uid: string; name: string; title: string | null; team: string | null }[]; teams?: TeamInput[] }) {
+  function applyDirectory(data: { people?: { uid: string; name: string; title: string | null; team: string | null }[]; teams?: TeamInput[]; /** Tên, hình, màu bot (lib/chat/bot-cai-dat.ts). */ bots?: unknown }) {
+    for (const id of kho.syncBots(data.bots)) for (const r of kho.roomIdsOf(BOTS[id].uid)) roomChanged(r);
     if (Array.isArray(data.people)) kho.syncPeople(data.people.filter((p) => p && typeof p.uid === 'string' && typeof p.name === 'string'));
     if (Array.isArray(data.teams)) {
       for (const ch of kho.syncTeams(data.teams)) {

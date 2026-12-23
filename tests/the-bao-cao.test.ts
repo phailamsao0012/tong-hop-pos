@@ -10,6 +10,7 @@ import { createChatApp } from '../chat/app';
 import { RULES_VERSION, validateCardPayload, type ZbsCardPayload } from '../chat/lib/kho';
 import { docBaoCao, MAX_BAO_CAO } from '../chat/lib/the-bao-cao';
 import { chonMuc, dongGon, theCua, type BaoCao } from '../lib/chat/the-bao-cao';
+import { PHAN_BOT, locPhan, macDinhBot } from '../lib/chat/bot-cai-dat';
 import { signChatTicket } from '../lib/chat/ve';
 import { theBat, theBaoCao } from '../lib/zalo/the-bao-cao';
 import { BOSS_PAGES, money, num, warnings, type BossData, type BossPage, type PersonRow } from '../lib/zalo/boss-report';
@@ -35,7 +36,9 @@ void test('thẻ 5 loại từ số thật của báo cáo: đủ mục, đúng 
     const the = Object.fromEntries(BOSS_PAGES.map(({ page }) => [page, theBaoCao(d, page)])) as Record<BossPage, BaoCao>;
     for (const { page } of BOSS_PAGES) {
       const b = the[page], p = qua(b);
-      assert.deepEqual(p.baoCao, JSON.parse(JSON.stringify(b)), `${page}: máy chủ giữ nguyên thẻ`);
+      // Cài đặt bot chưa chỉnh: thẻ y như trước, chỉ bỏ mã mục nội bộ của ô số.
+      assert.deepEqual(p.baoCao, JSON.parse(JSON.stringify(locPhan(b, macDinhBot(page)))), `${page}: máy chủ giữ nguyên thẻ`);
+      assert.deepEqual(new Set(b.muc.flatMap((m) => (m.kieu === 'o' ? m.o.map((x) => x.phan!) : [m.id]))).size > 0 && b.muc.flatMap((m) => (m.kieu === 'o' ? m.o.map((x) => x.phan!) : [m.id])).filter((x) => !PHAN_BOT[page].some((y) => y.id === x)), [], `${page}: mục nào cũng tắt được ở cài đặt bot`);
       assert.ok(Buffer.byteLength(JSON.stringify(b)) < MAX_BAO_CAO, page);
       assert.ok(p.rows.length >= 3 && p.rows.length <= 5, `${page}: thẻ gọn cho app cũ`);
       assert.ok(b.muc.length >= 3, `${page}: ${b.muc.length} mục`);

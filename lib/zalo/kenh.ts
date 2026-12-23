@@ -11,6 +11,8 @@ import { createZaloSender, sendZaloPhoto } from '@/lib/zalo/zalo';
 import { duocGuiChuDong } from '@/lib/zalo/han-muc';
 import { env } from 'cloudflare:workers';
 import { loadTat, locNhanDuoc } from '@/lib/zalo/tat-bot';
+import { loadBotCaiDat } from '@/lib/zalo/bot-kho';
+import type { BotCaiDatMap } from '@/lib/chat/bot-cai-dat';
 import { deliverByKenh, kenhOf, parseKenhMap, toBase64, tomTatOf, KENH_KEY, type Kenh, type KenhMap } from '@/lib/zalo/kenh-ten';
 
 export * from '@/lib/zalo/kenh-ten';
@@ -84,9 +86,12 @@ export function kenhPhotoSender(deps: Deps & { zalo?: (chatId: string, url: stri
 /** Gửi báo cáo dạng thẻ số (lib/chat/the-bao-cao.ts) cho người chỉ nhận trong app. false: chưa gắn tài khoản, hoặc máy chủ chat không nhận → người gọi gửi ảnh như cũ. */
 export function kenhTheSender(deps: Deps) {
   const app = deps.app ?? sendToApp, pick = resolver(deps);
+  // Tên bot anh đặt ở trang cài đặt (chữ dưới thẻ, thông báo). Đọc một lần khi gửi thẻ đầu tiên.
+  let bots: Promise<BotCaiDatMap> | null = null;
   return async (chatId: string, b: BaoCao) => {
     const { kenh, who } = await pick(chatId);
     if (kenh !== 'app' || !who?.user_id) return false;
-    return app(who.user_id, { zbs: theCua(b), bot: b.loai }).catch(() => false);
+    const ten = (await (bots ??= loadBotCaiDat(deps.db)))[b.loai].ten;
+    return app(who.user_id, { zbs: theCua(b, ten), bot: b.loai }).catch(() => false);
   };
 }
