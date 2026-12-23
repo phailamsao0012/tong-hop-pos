@@ -298,6 +298,18 @@ void test('đồng bộ nền: hết quỹ giờ chung thì bước ghi chú the
   });
   await runScheduledSync({ DB: f.db, PANCAKE_POS_API_KEY: 'k' } as Cloudflare.Env, now, 0, DEFAULT_BUDGET);
   assert.deepEqual(asked, ['a', 'b']);
+  // Công tắc tắt vòng chốt ngày: chỉ tắt phần sau 18h00.
+  const evening = new Date('2026-12-17T11:05:00Z'), run = (at: Date) => runScheduledSync({ DB: f.db, PANCAKE_POS_API_KEY: 'k' } as Cloudflare.Env, at, 0, DEFAULT_BUDGET);
+  asked.length = 0;
+  f.raw.exec("INSERT INTO app_settings(key,value,updated_at) VALUES ('notes_day_close_off','1','2026-12-17')");
+  await run(evening);
+  assert.deepEqual(asked, []);
+  await run(new Date('2026-12-17T10:00:00Z'));
+  assert.deepEqual(asked, ['a', 'b']);
+  asked.length = 0;
+  f.raw.exec("UPDATE app_settings SET value='0' WHERE key='notes_day_close_off'");
+  await run(evening);
+  assert.deepEqual(asked, ['a', 'b']);
 });
 
 void test('ghi chú theo người: người giữ khách 26 trang không chặn nhân viên CSKH và vẫn được đọc hết dần', async (t) => {

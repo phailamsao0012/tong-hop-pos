@@ -4,7 +4,7 @@ import { observeD1 } from '@/lib/ops/d1-usage';
 import { marketerStatements } from '@/lib/teams/marketer-ids';
 import { markDataChanged, trackDataWrites } from '@/lib/ops/data-version';
 import { normalizePhone } from '@/lib/reports/customer-stats';
-import { drainPendingNotes, loadCskhWatch, loadNotesByStaff, noteStatements, NOTES_BY_STAFF_STEP_MS, notesByStaffOpen, notesByStaffQuota, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff } from '@/lib/pancake/customers-sync';
+import { drainPendingNotes, loadCskhWatch, loadNotesByStaff, noteStatements, NOTES_BY_STAFF_STEP_MS, notesByStaffOpen, notesByStaffQuota, notesDayCloseOff, notesDayClosing, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff } from '@/lib/pancake/customers-sync';
 import { teamSubquery } from '@/lib/teams/team';
 import { doiChieuDon, loadDoiChieu, saveDoiChieu } from '@/lib/pancake/doi-chieu-don';
 import { enqueueNotesGaps, loadNotesPending, saveNotesPending } from '@/lib/pancake/notes-pending';
@@ -810,7 +810,7 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
     // 2b'') Ghi chú hôm nay / hôm qua theo từng nhân viên CSKH (17/12/2026): 7h30–18h00, mỗi người 30 phút một lần, rồi vòng chốt ngày 18h00–21h30 mỗi người một lần, hỏi Pancake theo assigned_user_id.
     // Bắt ghi chú không làm đổi updated_at của khách (ban ngày web thiếu ~2/3 số "1 ngày"). Các POS song song; bước này có giờ riêng
     // (NOTES_BY_STAFF_STEP_MS), không ăn vào quỹ của bước khác. Trần riêng 100 lượt/giờ/POS, rải đều trong giờ.
-    if (notesByStaffOpen(now) && !writeLimitHit && used() < budget.backfillCap) {
+    if (notesByStaffOpen(now) && !writeLimitHit && used() < budget.backfillCap && !(notesDayClosing(now) && await notesDayCloseOff(db))) {
       const cskhSub = teamSubquery('cskh', false);
       const staffRows = cskhSub ? (await db.prepare(`SELECT DISTINCT pos_id, user_id FROM pos_users WHERE user_id IN ${cskhSub} AND COALESCE(is_active,1)=1 ORDER BY pos_id, user_id`).all<{ pos_id: string; user_id: string }>()).results : [];
       if (staffRows.length) {

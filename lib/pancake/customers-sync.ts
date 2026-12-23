@@ -605,6 +605,12 @@ export function notesFullUntil(posId: string, staffIds: readonly string[], state
 }
 
 const vnMinute = (now: Date) => { const vn = new Date(now.getTime() + 7 * 3600000); return vn.getUTCHours() * 60 + vn.getUTCMinutes(); };
+/** Công tắc tắt nhanh vòng chốt ngày: app_settings `notes_day_close_off` = 1 thì sau 18h00 không gọi gì. */
+export const NOTES_DAY_CLOSE_OFF_KEY = 'notes_day_close_off';
+export async function notesDayCloseOff(db: D1Database) {
+  const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(NOTES_DAY_CLOSE_OFF_KEY).first<{ value: string }>();
+  return row?.value?.trim() === '1';
+}
 /** Đang trong khung vòng chốt ngày 18h00–21h30 giờ VN. */
 export const notesDayClosing = (now = new Date()) => vnMinute(now) >= NOTES_BY_STAFF_CLOSE_MIN && vnMinute(now) < NOTES_DAY_CLOSE_END_MIN;
 /** 18h00 giờ VN của ngày đang chạy. */
