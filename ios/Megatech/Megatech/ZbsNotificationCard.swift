@@ -5,8 +5,8 @@ import UIKit
 // Trích xuất chuẩn 1:1 từ video Zalo ZBS anh Vũ đính kèm + hình s6-the-thong-bao.png:
 // - Dòng mũ trên đỉnh thẻ: icon vuông bo góc xanh lá + "MEGATECH <loại tin>" + dấu mũi tên ›
 // - Hàng thương hiệu trong thân thẻ: logo chữ M xanh lá + MEGATECH + nút ••• tròn góc phải
-// - Tiêu đề IN HOA đậm (tối đa 2 dòng) + 1 câu giải thích phạm vi
-// - Bảng tối đa 5 dòng: nhãn bên trái, giá trị đậm bên phải (kẻ mảnh xanh nhạt + hàng lẻ xanh mờ ~7%, đỏ chỉ cho số vượt ngưỡng)
+// - Tiêu đề chữ thường đậm (tối đa 2 dòng) + 1 câu giải thích phạm vi
+// - Bảng tối đa 5 dòng: nhãn bên trái, giá trị đậm bên phải (kẻ mảnh, không sọc xen kẽ; đỏ chỉ cho số vượt ngưỡng)
 // - 1 nút chính full-width nền xanh lá (mở đúng màn trong app, giữ bộ lọc) + 1 nút phụ ("Xem chi tiết" / "Ghi cuộc gọi")
 // - Giờ gửi nhỏ ở góc dưới phải; ngắn gọn, nhìn thấy trọn vẹn không cần bấm bung mở.
 
@@ -45,24 +45,18 @@ struct MTZbsNotificationCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicType
     @AppStorage("thp_hide_money") private var hideMoney = false
 
-    private var brandGreen: Color {
-        scheme == .dark ? Color(hex: 0x7DBE34) : Color(hex: 0x186932)
-    }
-
-    private var primaryBtnBg: Color {
-        scheme == .dark ? Color(hex: 0x237B3F) : Color(hex: 0x186932)
-    }
-
-    private var capBg: Color {
-        scheme == .dark ? Color(hex: 0x1A2921) : Color(hex: 0xF6FAF7)
-    }
-
-    private var secondaryBtnBg: Color {
-        scheme == .dark ? Color(hex: 0x1F2F26) : Color(hex: 0xF1F6F3)
-    }
-
-    private var cardBorder: Color {
-        scheme == .dark ? Color(hex: 0x7DBE34).opacity(0.28) : Color(hex: 0x186932).opacity(0.16)
+    // Bản 23 (D7): màu lấy từ Palette; hình bộ phận hai màu; nút chung NutChinhStyle / NutPhuStyle; bảng không kẻ sọc xen kẽ.
+    private var brandGreen: Color { Palette.mtBrandPrimary }
+    private var cardBorder: Color { Palette.mtCardBorder }
+    private var hinhBoPhan: String {
+        let t = card.senderTag.lowercased()
+        if t.contains("sale") { return "phone.fill" }
+        if t.contains("cskh") { return "headphones" }
+        if t.contains("marketing") || t.contains("mkt") { return "megaphone.fill" }
+        if t.contains("vận đơn") || t.contains("van don") { return "shippingbox.fill" }
+        if t.contains("nhắc") || t.contains("việc") { return "checklist" }
+        if t.contains("cảnh báo") { return "bell.fill" }
+        return "chart.bar.fill"
     }
 
     var body: some View {
@@ -85,14 +79,11 @@ struct MTZbsNotificationCard: View {
                     onAction(card.primaryAction)
                 } label: {
                     HStack(spacing: 9) {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .fill(brandGreen)
-                            .frame(width: 24, height: 24)
-                            .overlay {
-                                Ico("text.justify.left")
-                                    .font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(.white)
-                            }
+                        Ico(hinhBoPhan, kieu: .haiMau)
+                            .soMau(Palette.hinhA, Palette.hinhB)
+                            .font(.system(size: 13, weight: .bold))
+                            .frame(width: 28, height: 28)
+                            .background(Palette.oHinh, in: .rect(cornerRadius: 9, style: .continuous))
                         (Text("MEGATECH ").fontWeight(.bold) + Text(card.senderTag).fontWeight(.medium))
                             .font(.system(size: 13))
                             .foregroundStyle(Palette.ink)
@@ -104,7 +95,7 @@ struct MTZbsNotificationCard: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(capBg)
+                    .contentShape(.rect)
                 }
                 .buttonStyle(.bam)
 
@@ -143,7 +134,7 @@ struct MTZbsNotificationCard: View {
                             }
                         } label: {
                             Circle()
-                                .fill(secondaryBtnBg)
+                                .fill(Palette.vien)
                                 .frame(width: 28, height: 28)
                                 .overlay {
                                     Image(systemName: "ellipsis")
@@ -153,9 +144,9 @@ struct MTZbsNotificationCard: View {
                         }
                     }
 
-                    // Tiêu đề IN HOA, tối đa 2 dòng
-                    Text(card.title.uppercased())
-                        .font(.subheadline.weight(.heavy))
+                    // Tiêu đề chữ thường, tối đa 2 dòng
+                    Text(card.title)
+                        .coChu(16, .bold)
                         .foregroundStyle(Palette.ink)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -180,7 +171,7 @@ struct MTZbsNotificationCard: View {
                                             .foregroundStyle(Palette.muted)
                                         Text(valText)
                                             .font(.footnote.weight(.bold))
-                                            .foregroundStyle(row.alert == true ? Palette.bad : Palette.ink)
+                                            .foregroundStyle(row.alert == true ? Palette.baoA : Palette.ink)
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 } else {
@@ -192,16 +183,18 @@ struct MTZbsNotificationCard: View {
                                         Text(valText)
                                             .font(.system(.footnote, design: .rounded).weight(.bold))
                                             .monospacedDigit()
-                                            .foregroundStyle(row.alert == true ? Palette.bad : Palette.ink)
+                                            .foregroundStyle(row.alert == true ? Palette.baoA : Palette.ink)
                                             .frame(maxWidth: .infinity, alignment: .trailing)
                                             .multilineTextAlignment(.trailing)
                                             .fixedSize(horizontal: false, vertical: true)
                                     }
                                 }
                             }
-                            .padding(.horizontal, 8)
+                            .padding(.horizontal, 2)
                             .padding(.vertical, 7.5)
-                            .mtGreenRow(index: idx, showTop: idx == 0, showBottom: idx == shownRows.count - 1)
+                            .overlay(alignment: .bottom) {
+                                if idx < shownRows.count - 1 { Rectangle().fill(Palette.mtCardBorder).frame(height: 0.7) }
+                            }
                         }
                     }
 
@@ -211,31 +204,22 @@ struct MTZbsNotificationCard: View {
                             onAction(card.primaryAction)
                         } label: {
                             Text(card.primaryTitle)
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle(.white)
-                                .frame(maxWidth: .infinity, minHeight: 40)
-                                .background(primaryBtnBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
-                        .buttonStyle(.bam)
+                        .buttonStyle(NutChinhStyle(cao: 44))
 
                         let secLabel = (card.secondaryTitle?.isEmpty == false) ? card.secondaryTitle! : "Xem chi tiết"
                         Button {
                             onAction(card.secondaryAction ?? card.primaryAction)
                         } label: {
                             Text(secLabel)
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Palette.ink)
-                                .frame(maxWidth: .infinity, minHeight: 33)
-                                .background(secondaryBtnBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
-                        .buttonStyle(.bam)
+                        .buttonStyle(NutPhuStyle(nho: true))
                     }
                     .padding(.top, 2)
                 }
                 .padding(14)
-                .background(Palette.card)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(cardBorder, lineWidth: 1)
@@ -288,13 +272,8 @@ struct NotificationFilterNoticeBanner: View {
                     withAnimation(.snappy(duration: 0.2)) { nav.revertFilterNotice() }
                 } label: {
                     Text("Về bộ lọc cũ")
-                        .font(.system(size: 11.5, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Palette.mtKpiGreen, in: Capsule())
                 }
-                .buttonStyle(.bam)
+                .buttonStyle(NutPhuStyle(full: false, nho: true))
                 Button {
                     withAnimation(.snappy(duration: 0.18)) { nav.filterNotice = nil }
                 } label: {
