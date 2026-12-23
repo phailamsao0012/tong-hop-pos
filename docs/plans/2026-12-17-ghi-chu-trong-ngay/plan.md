@@ -43,3 +43,38 @@ Vì vậy:
 ## 4. Lên web
 
 Lên theo luật cũ: thư mục mới, ngoài giờ báo cáo, có đường quay lại bản đang chạy.
+
+## 5. Sửa 23/12: xếp lượt quét (đợt 1 và đợt 2)
+
+**Triệu chứng (23/12):** so thẳng Pancake, vài nhân viên CSKH của POS đông người thiếu hơn 10 cuộc; có người hơn 3 giờ chưa được quét. Không chạm trần, không có 429.
+
+**Nguyên nhân 1 (bản 17/12):** bước quét chỉ được 20% phần giờ còn lại của lượt đồng bộ, lại ưu tiên người vừa có ghi chú mới. Mỗi lượt 5 phút chỉ xong 0–2 người, nên một vòng của POS đông người dài hơn 2 giờ.
+
+**Đợt 1** (`68dfa700`, lên web 15h47 23/12): bước quét có 40 giây riêng; ai trễ nhiều nhất so với chu kỳ của mình đi trước; trần giờ rải đều theo phút; tối đa 12 trang mỗi lượt mỗi POS; mỗi lượt một dòng log có số người còn chờ và người trễ nhất.
+
+**Nguyên nhân 2 (lộ ra sau đợt 1):** người giữ khách (người ngoài CSKH đang giữ khách mà CSKH hay ghi chú, chu kỳ 60 phút) trước đó luôn đứng cuối nên bị bỏ rất lâu. Khi xếp chung một hàng theo độ trễ, họ đứng đầu. Một người giữ khách hơn 20 trang chiếm trọn 4 lượt liền, cả POS không ai được quét.
+
+**Đợt 2** (`5362f34b`, `d4a91807`):
+1. Nhân viên CSKH luôn đi trước người giữ khách. Trong mỗi nhóm, ai trễ nhiều nhất so với chu kỳ đi trước.
+2. Mỗi nhân viên CSKH đọc tối đa 4 trang một lượt, lượt sau đọc tiếp trang đang dở.
+3. Người giữ khách được giữ chỗ 1 trang mỗi lượt. Hết nhân viên CSKH chờ thì họ dùng phần lượt còn dư. Bản đọc dở của họ dùng tiếp được trong 4 giờ.
+4. Bước quét 70 giây (trước 40) để dùng hết trần.
+5. Lưu mốc **bắt đầu** của lần quét xong gần nhất (`from`) và hàm `notesFullUntil`: ghi chú trước mốc này trên khách của chính người đó chắc chắn đã về web.
+6. Log tách hai độ trễ (CSKH, người giữ khách), số trang đang dở, và với người từ 5 trang thì số ghi chú theo từng trang mỗi lần quét xong.
+
+**Số đo 23/12 (POS đông nhất):** khoảng 30 nhân viên CSKH, gần 60 trang một vòng, thêm hơn 30 trang của 3 người giữ khách; mỗi trang 4–9 giây. Ghi chú trọn một ngày của CSKH: khoảng 94% nằm trên khách của chính người viết, khoảng 5% trên khách của một người giữ khách, phần còn lại dưới 0,5%.
+
+**Trần:** giữ 100 lượt/giờ/POS như anh chọn 17/12. Ở trần này mô phỏng cho nhân viên CSKH trễ tối đa 35–40 phút (ước ban đầu của plan là 30 phút vì tính 45 trang một vòng, thật là gần 60), người giữ khách khoảng 3 giờ. Muốn CSKH đúng 30 phút thì POS đông nhất cần khoảng 130 lượt/giờ. Cho đợt 2 chạy một ngày, đo bằng log, rồi mới đưa anh chọn có nâng trần không.
+
+**Điều phải nói rõ với người xem số:** quét theo vòng thì số hôm nay trên web luôn là số tính tới lần quét gần nhất của từng người, không trùng Pancake từng phút. Số của ngày đã qua thì đủ sau vòng đêm.
+
+**Kiểm đợt 2:**
+1. Test `tests/ghi-chu-theo-nguoi.test.ts`: POS 31 nhân viên và một người giữ khách 26 trang, chạy 4 giờ: CSKH trễ nhất không quá 50 phút, người giữ khách đọc hết trong 150 phút, một lượt không dài quá 70 giây cộng một trang.
+2. Sau khi lên: đọc log 5 lượt liền của POS đông nhất, dòng "CSKH trễ nhất" phải giảm dần về dưới 45 phút, không có lỗi.
+3. Sáng hôm sau: so thẳng Pancake 13 nhân viên CSKH, ghi kèm mốc quét của từng người. Lệch tối đa bằng số ghi chú viết sau mốc quét.
+
+**Việc tiếp theo (chưa làm):**
+- Ghi "cập nhật tới HH:MM" cạnh số cuộc gọi hôm nay: API `/api/reports/calls` thêm `coverage.fullUntil`, trang Cuộc gọi trên web, app bản sau.
+- Web tự báo chủ hệ thống khi nhân viên CSKH trễ quá 60 phút trong 3 lượt liền (thay cho việc người phải đếm lại).
+- Nếu log theo trang cho thấy ghi chú dồn vào một số trang của người giữ khách nhiều trang: đọc dày các trang đó, đọc thưa phần còn lại.
+- Ghi chú bị xoá trên Pancake sau khi web đã lấy: kiểm xem có làm web đếm dư không.
