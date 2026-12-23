@@ -104,10 +104,10 @@ export class PancakeError extends Error {
   }
 }
 
-/** Header Retry-After: số giây hoặc ngày giờ HTTP. */
+/** Header Retry-After: số giây (có khi lặp "7200, 7200") hoặc ngày giờ HTTP. */
 function retryAfterSeconds(value: string | null) {
   if (!value?.trim()) return undefined;
-  const seconds = Number(value), s = Number.isFinite(seconds) ? seconds : (Date.parse(value) - Date.now()) / 1000;
+  const seconds = /^\s*(\d+(?:\.\d+)?)\s*(?:,|$)/.exec(value)?.[1], s = seconds ? Number(seconds) : (Date.parse(value) - Date.now()) / 1000;
   return s > 0 ? Math.ceil(s) : undefined;
 }
 
@@ -137,7 +137,7 @@ export async function pancakeGet<T>(path: string, apiKey: string, params: Record
       lastError = new PancakeError(`Pancake POS trả về HTTP ${response.status}.`, response.status, response.status === 429 ? retryAfterSeconds(response.headers.get('retry-after')) : undefined);
       if (attempts === 1) throw lastError;
       if (response.status === 429) {
-        const retryAfter = Number(response.headers.get('retry-after') ?? 0);
+        const retryAfter = retryAfterSeconds(response.headers.get('retry-after')) ?? 0;
         await pause(Math.min(5000, Math.max(1000, retryAfter * 1000)));
         continue;
       }
