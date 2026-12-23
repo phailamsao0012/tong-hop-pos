@@ -17,3 +17,6 @@ dist-chat-95af59d0.tgz: chỉ dist/chat, thay dist-chat-a133630f (thêm tên, h�
 dist-41899b56.tgz (23/12): nhánh claude/bot-so-im-2312 = 95af59d0 + nút "Số lúc này", "Tạm im tất cả" cho bot báo cáo + danh sách đơn đọc sẵn tên hãng chỉ dùng chỉ mục (hết câu gần 10 giây lúc mới khởi động). Không đổi bảng của web. Máy chủ chat không đổi, vẫn dùng dist-chat-95af59d0.
 
 dist-65bf0263.tgz (23/12): nhánh claude/van-don-san-2312 = 41899b56 + giữ sẵn số màn Vận đơn của app và huy hiệu CSKH, trả ngay rồi tính lại ở nền. Chỉ đọc, không đổi bảng của web. Máy chủ chat không đổi.
+
+dist-b198284b.tgz (23/12): nhánh claude/the-b-2312 = 65bf0263 + thẻ báo cáo kiểu B (mức tốt / theo dõi / xấu, thanh KPI, bảng theo cột, tên ngắn POS) + sửa quét ghi chú CSKH theo người (68dfa700: bước quét có 40 giây riêng, ai trễ nhất đi trước, rải đều trần 100 lượt mỗi giờ mỗi POS, dòng log mới "notes by staff ... trễ nhất N phút"). Thay cho dist-65bf0263 (chưa lên web). Không đổi bảng của web.
+dist-chat-b198284b.tgz: chỉ dist/chat, thay dist-chat-95af59d0. PHẢI đổi máy chủ chat TRƯỚC rồi mới đổi web: bản chat cũ bỏ các trường mới của thẻ và từ chối thẻ trên 24 KB, bản mới nhận thẻ tới 40 KB. Không đổi bảng của chat.sqlite.
