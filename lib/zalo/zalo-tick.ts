@@ -16,7 +16,7 @@ import { webOrigin } from '@/lib/notify/origin';
 import { logMessage, pruneMessages, type ChatKind } from '@/lib/zalo/zalo-chat';
 import { loadGoiStore } from '@/lib/zalo/goi/chep';
 import { goiOf, goiTimeOptions, nhanBot, sendsAny, sendsAt, type Goi, type GoiStore } from '@/lib/zalo/goi/goi';
-import { buildGoiReport, goiText, type GoiReport } from '@/lib/zalo/goi/danh-muc';
+import { buildGoiReport, caCongTy, goiText, type GoiReport } from '@/lib/zalo/goi/danh-muc';
 import { theGoi } from '@/lib/zalo/the-team';
 import type { BaoCao } from '@/lib/chat/the-bao-cao';
 import { goiPages } from '@/lib/zalo/goi/trang';
@@ -407,7 +407,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
           const report = buildGoiReport(data, custom.scope, custom.metrics);
           if (!report) continue;
           if (custom.kind === 'chu') { if (bots[botCua(report)].bat) for (const c of list) await send(c, goiText(report), botCua(report)); }
-          else themGoi(gop, list, report, custom.kind, `ảnh tự chọn ${timeLabel(goiTime)}`, theGoi(data, custom.scope, custom.metrics));
+          else themGoi(gop, list, report, custom.kind, `ảnh tự chọn ${timeLabel(goiTime)}`, theGoi(data, custom.scope, custom.metrics), caCongTy(custom.scope));
         }
       } catch (e) { console.error('zalo goi report failed', e); }
     }
@@ -541,12 +541,13 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
 }
 
 /** Thêm ảnh tự chọn của một gói vào lượt gửi (ảnh dài đã chia trang, mỗi trang lưu một lần dùng chung). Người chọn "ảnh + chữ" thì bản chữ đi kèm chú thích.
- *  the: cùng báo cáo dạng thẻ, người nhận trong app được thẻ thay ảnh (mỗi bộ phận một thẻ). */
-export function themGoi(gop: ReturnType<typeof gomAnh>, list: Contact[], report: GoiReport, kind: 'anh' | 'ca-hai', label: string, the: BaoCao[] = []) {
+ *  the: cùng báo cáo dạng thẻ, người nhận trong app được thẻ thay ảnh (mỗi bộ phận một thẻ).
+ *  ca: gói xem cả công ty (caCongTy của phạm vi gói): bot nào đã gửi thẻ theo giờ trong lượt thì người nhận trong app không nhận thêm thẻ tự chọn cùng bot. */
+export function themGoi(gop: ReturnType<typeof gomAnh>, list: Contact[], report: GoiReport, kind: 'anh' | 'ca-hai', label: string, the: BaoCao[] = [], ca = false) {
   const text = goiText(report);
   for (const [i, page] of goiPages(report).entries())
     // Bản chữ chỉ gắn ở trang đầu, để Zalo không nhận ảnh thì người nhận không đọc lặp.
-    for (const c of list) gop.them(c, { report: page, text: i ? '' : text, label, kemChu: kind === 'ca-hai' && i === 0, ...(the.length ? { the } : {}),
+    for (const c of list) gop.them(c, { report: page, text: i ? '' : text, label, kemChu: kind === 'ca-hai' && i === 0, ...(the.length ? { the, ...(ca ? { caCongTy: true } : {}) } : {}),
       roi: kind === 'ca-hai' && i === 0 ? text : `${report.title}${page.page ? ` · ${page.page}` : ''}\n${report.sub}` });
 }
 /** Gửi ngay ảnh tự chọn (nút "Gửi thử"): 1 ảnh ghép mỗi người. 'chu': chỉ bản chữ. */

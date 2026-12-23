@@ -5,7 +5,7 @@
 // lưu một lần ở app_settings GOI_KEY; từ đó chỉ đổi khi anh sửa ở Giao việc → Cài đặt báo cáo.
 // Phần này thuần (không đọc D1, không import env) để trình duyệt và test dùng chung.
 import type { ReportSchedule } from '@/lib/zalo/report-schedule';
-import { METRIC_CODES } from '@/lib/zalo/goi/danh-muc';
+import { METRIC_CODES, caCongTy } from '@/lib/zalo/goi/danh-muc';
 import { BOT_BAO_CAO, laBotBaoCao, type BotBaoCao } from '@/lib/chat/bot-cai-dat';
 
 export const GOI_KEY = 'zalo_report_goi_v1';
@@ -49,6 +49,14 @@ export const emptyGoi = (): Goi => ({ teams: [], morning: none(), slots: none(),
 export const sendsAt = (s: GoiSched | null | undefined, time: string, day: string) =>
   !!s && s.times.includes(time) && s.days.includes(new Date(`${day}T00:00:00Z`).getUTCDay());
 export const sendsAny = (s: GoiSched | null | undefined) => !!s && s.times.length > 0 && s.days.length > 0;
+/** Các mốc mà thẻ tự chọn của gói trùng thẻ báo cáo theo giờ (hoặc thẻ trọn ngày hôm qua): gói xem cả công ty, không phải kiểu chỉ chữ, cùng giờ và
+ *  chung ít nhất một thứ. Ở các mốc này người nhận trong app chỉ nhận thẻ theo giờ của bot đó (lib/zalo/gop-gui.ts); trang cài đặt gói ghi rõ. */
+export function gioTrungChung(g: Pick<Goi, 'boss' | 'bossYesterday' | 'custom'>): string[] {
+  const c = g.custom;
+  if (!c || c.kind === 'chu' || !c.metrics.length || !caCongTy(c.scope)) return [];
+  const trung = (s: GoiSched, t: string) => s.times.includes(t) && c.days.some((d) => s.days.includes(d));
+  return c.times.filter((t) => trung(g.boss, t) || trung(g.bossYesterday, t)).sort();
+}
 
 /** Giờ chọn được cho từng loại tin: chỉ các mốc đang có trong lịch chung (không thêm mốc mới, plan bước 3). */
 export function goiTimeOptions(schedule: ReportSchedule) {
