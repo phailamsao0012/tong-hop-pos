@@ -110,11 +110,11 @@ export function sourceUrl(path: string, apiKey: string, params: Record<string, s
   return url;
 }
 
-/** Gọi Pancake, tự thử lại khi lỗi mạng / 5xx / 429 (tối đa 3 lần). */
-export async function pancakeGet<T>(path: string, apiKey: string, params: Record<string, string> = {}, timeoutMs = 20000, deadline = Infinity): Promise<T> {
+/** Gọi Pancake, tự thử lại khi lỗi mạng / 5xx / 429 (tối đa `attempts` lần). `attempts` = 1: đúng một lượt HTTP, lỗi thì ném ngay. */
+export async function pancakeGet<T>(path: string, apiKey: string, params: Record<string, string> = {}, timeoutMs = 20000, deadline = Infinity, attempts = 3): Promise<T> {
   let lastError: unknown = null;
   const pause = (ms: number) => sleep(Math.max(0, Math.min(ms, deadline - Date.now())));
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     const remaining = deadline - Date.now();
     if (remaining <= 0) throw new PancakeError('Đã hết quỹ thời gian lấy ghi chú.');
     try {
@@ -127,6 +127,7 @@ export async function pancakeGet<T>(path: string, apiKey: string, params: Record
       if (response.status < 500 && response.status !== 429)
         throw new PancakeError(`Pancake POS trả về HTTP ${response.status}.`, response.status);
       lastError = new PancakeError(`Pancake POS trả về HTTP ${response.status}.`, response.status);
+      if (attempts === 1) throw lastError;
       if (response.status === 429) {
         const retryAfter = Number(response.headers.get('retry-after') ?? 0);
         await pause(Math.min(5000, Math.max(1000, retryAfter * 1000)));
@@ -136,6 +137,7 @@ export async function pancakeGet<T>(path: string, apiKey: string, params: Record
       if (error instanceof PancakeError && error.status && error.status < 500 && error.status !== 429) throw error;
       lastError = error;
     }
+    if (attempts === 1) break;
     await pause(300 * (attempt + 1));
   }
   throw lastError instanceof Error ? lastError : new PancakeError('Không gọi được Pancake POS.');
@@ -178,8 +180,8 @@ export type SourceCustomer = {
   tags?: unknown[] | null; notes?: SourceNote[] | null;
 };
 /** Danh sách khách hàng (mục Khách hàng), có lọc theo thời gian cập nhật (unix giây). */
-export async function listCustomersPage(shopId: string, apiKey: string, params: Record<string, string>) {
-  const result = await pancakeGet<{ success?: boolean; data?: SourceCustomer[]; page_number?: number; page_size?: number; total_entries?: number }>(`/shops/${shopId}/customers`, apiKey, params, 30000);
+export async function listCustomersPage(shopId: string, apiKey: string, params: Record<string, string>, opts: { attempts?: number; timeoutMs?: number } = {}) {
+  const result = await pancakeGet<{ success?: boolean; data?: SourceCustomer[]; page_number?: number; page_size?: number; total_entries?: number }>(`/shops/${shopId}/customers`, apiKey, params, opts.timeoutMs ?? 30000, Infinity, opts.attempts ?? 3);
   if (!Array.isArray(result?.data)) throw new PancakeError('Pancake POS không trả danh sách khách hàng.');
   return result;
 }
