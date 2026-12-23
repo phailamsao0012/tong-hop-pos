@@ -78,3 +78,36 @@ Lên theo luật cũ: thư mục mới, ngoài giờ báo cáo, có đường qu
 - Web tự báo chủ hệ thống khi nhân viên CSKH trễ quá 60 phút trong 3 lượt liền (thay cho việc người phải đếm lại).
 - Nếu log theo trang cho thấy ghi chú dồn vào một số trang của người giữ khách nhiều trang: đọc dày các trang đó, đọc thưa phần còn lại.
 - Ghi chú bị xoá trên Pancake sau khi web đã lấy: kiểm xem có làm web đếm dư không.
+
+## 6. Đợt 3 (soạn 23/12): vòng chốt ngày và mốc "tính tới"
+
+**Số đo (23/12, đo bằng `customer_notes.fetched_at` = lúc ghi chú lần đầu về web, 5 ngày gần nhất, POS đông nhất, chỉ ghi chú của nhân viên CSKH):**
+- Khoảng 70% ghi chú về web trong 10 phút; ngày đông có 8–15% về trễ 2–4 giờ.
+- Hai ngày làm việc gần nhất, khoảng 6% ghi chú của ngày về web sau 22h, hầu hết viết trước 17h30. Hai ngày cuối tuần con số này dưới 1%.
+- Báo cáo 17h thiếu 5–11% ghi chú của ngày (viết trước 16h30, về sau 17h).
+- Sau 18h gần như không ai ghi (dưới 1,5% ghi chú của ngày).
+
+**Vì sao báo cáo 22h thiếu:** vòng quét theo người nghỉ lúc 18h, vòng đêm đọc cả danh sách khách bắt đầu 22h30. Ai được quét lần cuối lúc 17h20 thì ghi chú 17h20–17h30 của người đó nằm ngoài báo cáo 22h. Ghi chú trên khách của người giữ khách còn trễ hơn.
+
+**Cách sửa:**
+1. **Vòng chốt ngày.** Từ 18h00, mỗi nhân viên CSKH và mỗi người giữ khách được quét thêm đúng một lần có mốc bắt đầu sau 18h00. CSKH đi trước. Hết CSKH thì người giữ khách dùng hết phần lượt còn lại của lượt đó (không còn chỉ 1 trang). Trần vẫn 100 lượt/giờ/POS. Xong cả POS thì lưu `closed[pos]` = giờ xong và log `vòng chốt ngày <pos> xong HH:MM, N người, M lượt`. Tới 21h30 chưa xong thì dừng, log rõ còn ai. Ghi chú viết sau mốc chốt do vòng đêm lo.
+   - Ước lượt gọi: POS đông nhất khoảng 90 trang, vừa một giờ ở trần 100. Các POS khác dưới 20 trang.
+2. **Mốc trong API.** `/api/reports/calls`, khi kỳ xem có hôm nay:
+   - `staff[].scanFrom`: mốc bắt đầu lần quét xong gần nhất của người đó hôm nay, `null` nếu chưa có.
+   - `coverage.fullUntil`: mốc cũ nhất của các nhân viên CSKH trong bảng, `null` nếu có người chưa rõ.
+   - `coverage.holdersFrom`: mốc cũ nhất của người giữ khách ở các POS đang xem.
+   - `coverage.closedAt`: giờ chốt ngày, khi mọi POS đang xem đã chốt.
+3. **Hiện trên màn hình** (web trang Cuộc gọi, app thẻ "Cuộc gọi · Hôm nay", thẻ CSKH của bot): một dòng dưới tiêu đề, ba trạng thái:
+   - `Tính tới HH:MM` (chữ xám): bình thường trong ngày.
+   - `N người chậm hơn 60 phút` (màu theo dõi): cần để ý, dòng của người đó ghi `tới HH:MM`.
+   - `Đã chốt ngày HH:MM` (xanh): số đủ của ngày, đếm lại được.
+4. **Không đổi:** bảng dữ liệu, cách đếm cuộc, trần lượt gọi, khung quét ban ngày.
+
+**Kiểm:**
+1. Test: sau 18h00 mỗi người được quét đúng một lần; người giữ khách nhiều trang đọc hết trong một giờ ở trần 100; ngoài 18h00–21h30 và ngoài khung ngày không gọi gì; `closed[pos]` chỉ có khi mọi người đã xong.
+2. Sau khi lên: đêm đầu đọc log dòng "vòng chốt ngày"; sáng hôm sau đếm lại số ghi chú của ngày hôm trước về web sau 22h, phải dưới 1,5% (chỉ còn ghi chú viết buổi tối).
+3. So thẳng Pancake 13 nhân viên CSKH lúc đã chốt ngày: phải bằng nhau, trừ ghi chú viết sau mốc chốt.
+
+**Việc tiếp sau đợt 3:**
+- Vòng chốt lần 2 lúc 21h cho nhân viên CSKH nếu số ghi chú buổi tối tăng.
+- Mỗi sáng web tự đo lại hai con số trên của hôm qua và hiện ở thẻ "Dữ liệu ghi chú đã gom", để không phải đếm tay.
