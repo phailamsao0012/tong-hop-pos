@@ -855,8 +855,8 @@ struct AlertsPage: View {
             if let r = shiftRate {
                 let low = r < 40
                 list.append(ZbsCardData(
-                    senderTag: low ? "gửi cảnh báo ngưỡng" : "gửi báo cáo ca",
-                    title: low ? "TỈ LỆ CHỐT SALE DƯỚI 40%" : "BÁO CÁO ĐIỀU HÀNH TRONG CA",
+                    senderTag: low ? "Bot Cảnh báo" : "Bot Báo cáo ca",
+                    title: low ? "Tỉ lệ chốt Sale dưới 40%" : "Báo cáo điều hành trong ca",
                     intro: low ? "Tỉ lệ chốt trong ca đang thấp hơn ngưỡng chuẩn 40%." : "Tổng hợp nhịp chốt đơn từ đầu ca hôm nay.",
                     rows: [
                         ZbsCardRowItem(label: "Tỉ lệ chốt", value: Fmt.pct(r), alert: low),

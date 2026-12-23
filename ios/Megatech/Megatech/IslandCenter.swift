@@ -125,7 +125,7 @@ import ActivityKit
         var delta = ""
         if !hideMoney, let now = n.nowSame, let d = Fmt.delta(now, n.prevSame) { delta = (d.hasPrefix("-") || d.hasPrefix("−") ? "↘ " : "↗ ") + d }
         return .init(mode: .revenue,
-                     headlineValue: hideMoney ? "•••\u{00A0}tr\u{00A0}₫" : n.revenue.map { Fmt.shortMoney($0) } ?? "—",
+                     headlineValue: hideMoney ? "•••\u{00A0}tr" : n.revenue.map { Fmt.shortMoney($0) } ?? "—",
                      compactValue: hideMoney ? "•••" : n.revenue.map { Fmt.short($0) } ?? "—",
                      deltaText: delta,
                      primaryProgress: (sale ?? 0) / 100, primaryLabel: "chốt Sale",

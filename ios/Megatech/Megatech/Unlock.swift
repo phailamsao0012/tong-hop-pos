@@ -255,7 +255,7 @@ enum LoaiBaoVao {
         if e is URLError { return .mang }
         if let a = e as? API.APIError {
             if a.status == 0 { return .mang }
-            if [400, 401, 403, 422].contains(a.status) { return .sai }
+            if [400, 401, 422].contains(a.status) { return .sai }  // 403 (khoá, chưa có), 429: thongTin
         }
         return .thongTin
     }

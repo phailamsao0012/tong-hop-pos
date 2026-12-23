@@ -41,6 +41,9 @@ enum Palette {
     /// Hai màu của icon: a là lớp chính, b là lớp phụ.
     static let hinhA = dynamic(0x186932, 0xA9DD6A)
     static let hinhB = dynamic(0x8FD048, 0x4F8F3D)
+    /// Hình hai màu cho lỗi, mất mạng (cam, không nâu đục).
+    static let loiA = dynamic(0xB45309, 0xFCD34D)
+    static let loiB = dynamic(0xF6B04D, 0x8A5A1E)
     /// Chữ trên nút phụ.
     static let chuPhu = dynamic(0x125028, 0xCDEFA0)
     /// Ô báo động: nền, hình chính, hình phụ.

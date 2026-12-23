@@ -302,12 +302,14 @@ struct ChatHome: View {
 
     // MARK: 3. Danh Sách Hội Thoại Với Thao Tác Vuốt 3 Ô Chuẩn Zalo ("Thêm · Ghim · Ẩn")
 
+    private var dangTaiDau: Bool { !store.loaded && store.problem == nil && store.rooms.isEmpty }
+
     private var conversationList: some View {
         List {
             if visibleRooms.isEmpty {
                 Group {
                     // Bản 23 (D6): mẫu chung TrangRong cho mất kết nối và danh sách rỗng.
-                    if !store.loaded && store.problem == nil && store.rooms.isEmpty {
+                    if dangTaiDau {
                         DongChatCho()
                     } else if let p = store.problem, store.rooms.isEmpty {
                         TrangRong(title: "Chưa mở được Tin nhắn", icon: "bubble.left.and.exclamationmark.bubble.right", mota: p, bao: true) {
@@ -320,7 +322,7 @@ struct ChatHome: View {
                             .buttonStyle(NutPhuStyle(full: false))
                         }
                     } else if activeFolder == .other {
-                        TrangRong("Chưa có hội thoại nào trong mục Khác", icon: "archivebox",
+                        TrangRong("Chưa có hội thoại nào trong mục Khác", icon: "tray.full.fill",
                                   mota: "Vuốt trái một cuộc trò chuyện ở mục Ưu tiên, chọn Thêm rồi Chuyển sang Khác để tách nhóm ít quan trọng.")
                     } else {
                         TrangRong(title: "Không có cuộc trò chuyện khớp bộ lọc", icon: "bubble.left.and.bubble.right") {
@@ -329,10 +331,11 @@ struct ChatHome: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, !store.loaded && store.problem == nil && store.rooms.isEmpty ? 4 : 64)
+                .padding(.vertical, dangTaiDau ? 0 : 64)
                 .listRowInsets(EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14))
                 .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
+                // Khung tải: nền thẻ đặc như dòng thật để lúc có dữ liệu không nhảy lề.
+                .listRowBackground(dangTaiDau ? Color.mtSurfaceCard : Color.clear)
             } else {
                 ForEach(visibleRooms) { r in
                     ZStack {
@@ -963,8 +966,6 @@ struct DongChatCho: View {
                     }
                 }
             }
-            .padding(.horizontal, 14)
-            .background(Palette.mtSurfaceCard, in: .rect(cornerRadius: 24, style: .continuous))
             .opacity(0.7 + 0.3 * o)
         }
         .accessibilityElement(children: .ignore)

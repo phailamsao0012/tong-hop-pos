@@ -272,6 +272,7 @@ struct TheBoPhan: View {
     var phu: String? = nil
     var phuMoney = false
     @AppStorage("thp_hide_money") private var hide = false
+    @Environment(\.redactionReasons) private var redaction
     private var down: Bool { delta.map { chieuChenh($0) < 0 } ?? false }
     private var phang: Bool { delta.map { chieuChenh($0) == 0 } ?? true }
     var body: some View {
@@ -288,7 +289,10 @@ struct TheBoPhan: View {
         }
         .padding(14).frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
         .background(alignment: .bottomTrailing) {
-            Ico(icon, kieu: .haiMau, size: 72).offset(x: 14, y: 14).opacity(0.95).accessibilityHidden(true)
+            // Lúc tải (khung xám) ẩn hình góc: hình bị che thành mảng xanh vuông.
+            if !redaction.contains(.placeholder) {
+                Ico(icon, kieu: .haiMau, size: 72).offset(x: 14, y: 14).opacity(0.95).accessibilityHidden(true)
+            }
         }
         .clipShape(.rect(cornerRadius: MT.rCard, style: .continuous))
         .background(Palette.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard, style: .continuous))

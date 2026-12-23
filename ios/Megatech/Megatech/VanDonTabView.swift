@@ -127,6 +127,8 @@ extension API {
         let periodByDay: ShipByDayMatrix?
         let saleMonth: SaleMonthShipBox
         let otherPartners: [RawOtherPartnerRow]
+        /// Giờ ISO (UTC) máy chủ bắt đầu tính số này (số giữ sẵn, cũ nhất 10 phút). Web cũ không có.
+        var luc: String? = nil
     }
 
     struct CarrierDayBreakdown: Decodable, Identifiable, Hashable {
@@ -159,6 +161,7 @@ extension API {
         let byDay: [CarrierDayBreakdown]
         let byPos: [CarrierPosBreakdown]
         let otherPartners: [RawOtherPartnerRow]
+        var luc: String? = nil
     }
 
     static func vanDonCarriers(start: String, end: String, posIds: [String] = []) async throws -> VanDonCarriersResponse {
@@ -170,10 +173,11 @@ extension API {
     }
 
     /// Tải gói dữ liệu tab Vận đơn S3: ưu tiên `/api/app/van-don-s3`, tự rơi êm về 3 API có sẵn trên web thật (`/api/reports/van-don-carriers`, `/api/reports/chuyen-hom-nay`, `/api/reports/van-don`) khi nhánh máy chủ chưa lên web.
-    static func vanDonS3(start: String, end: String, posIds: [String], permittedPosIds: [String]) async throws -> VanDonS3Bundle {
+    /// `moi`: chỉ khi kéo tải lại hoặc bấm Thử lại; máy chủ chờ số mới tối đa 8 giây (hạn request 45 giây vẫn đủ).
+    static func vanDonS3(start: String, end: String, posIds: [String], permittedPosIds: [String], moi: Bool = false) async throws -> VanDonS3Bundle {
         let posParam = posIds.map(encodeParam).joined(separator: ",")
         do {
-            return try await request("/api/app/van-don-s3?start=\(encodeParam(start))&end=\(encodeParam(end))&posIds=\(posParam)", hasFallback: true)
+            return try await request("/api/app/van-don-s3?start=\(encodeParam(start))&end=\(encodeParam(end))&posIds=\(posParam)\(moi ? "&moi=1" : "")", hasFallback: true)
         } catch where isEndpointUnavailable(error) {
             return try await vanDonS3LiveFallback(start: start, end: end, posIds: posIds, permittedPosIds: permittedPosIds)
         }
@@ -311,10 +315,10 @@ extension API {
     }
 
     /// Tải trang riêng 1 ĐVVC (S3b.1): ưu tiên `/api/app/van-don-s3?carrier=...`, rơi êm về `/api/reports/van-don-carriers` theo từng POS & từng ngày khi web chưa lên nhánh mới.
-    static func carrierDetail(query q: CarrierDetailQuery, permittedPosIds: [String]) async throws -> CarrierDetailResponse {
+    static func carrierDetail(query q: CarrierDetailQuery, permittedPosIds: [String], moi: Bool = false) async throws -> CarrierDetailResponse {
         let posParam = q.posIds.map(encodeParam).joined(separator: ",")
         do {
-            return try await request("/api/app/van-don-s3?start=\(encodeParam(q.start))&end=\(encodeParam(q.end))&posIds=\(posParam)&carrier=\(encodeParam(q.carrier))", hasFallback: true)
+            return try await request("/api/app/van-don-s3?start=\(encodeParam(q.start))&end=\(encodeParam(q.end))&posIds=\(posParam)&carrier=\(encodeParam(q.carrier))\(moi ? "&moi=1" : "")", hasFallback: true)
         } catch where isEndpointUnavailable(error) {
             let all = try await vanDonCarriers(start: q.start, end: q.end, posIds: q.posIds)
             let sum = all.rows.first(where: { $0.carrier == q.carrier })
@@ -424,9 +428,9 @@ struct VanDonTabView: View {
             periodAndPosToolbar
 
             if let error, bundle == nil {
-                StateView(error: error) { await load() }
+                StateView(error: error) { await load(moi: true) }
             } else if let error, bundle != nil {
-                StateView(error: error, compact: true) { await load() }
+                StateView(error: error, compact: true) { await load(moi: true) }
             }
 
             if let d = bundle {
@@ -457,7 +461,7 @@ struct VanDonTabView: View {
             }
         }
         .task(id: loadKey) { await load() }
-        .pullToReload { await load() }
+        .pullToReload { await load(moi: true) }
     }
 
     // MARK: 1. Thanh Kỳ: Hôm nay · Hôm qua · 7 ngày · Tháng này (S3.1 — pill xanh đậm #186932 như mẫu)
@@ -471,6 +475,9 @@ struct VanDonTabView: View {
             HStack {
                 PosChipRow(selection: posBinding, allLabel: "Mọi dự án")
                 Spacer(minLength: 0)
+            }
+            if let luc = bundle?.luc, GioSo.ngay(luc) != nil {
+                GioSoDong(luc: luc, dangTai: loading)
             }
         }
     }
@@ -1072,13 +1079,14 @@ struct VanDonTabView: View {
         }
     }
 
-    @MainActor private func load() async {
+    /// `moi`: kéo tải lại, bấm Thử lại. Mở màn, đổi kỳ, đổi POS thì không.
+    @MainActor private func load(moi: Bool = false) async {
         let r = period.range
         let permitted = auth?.me?.posIds ?? []
         loading = true
         defer { loading = false }
         do {
-            bundle = try await API.vanDonS3(start: r.0, end: r.1, posIds: posIds, permittedPosIds: permitted)
+            bundle = try await API.vanDonS3(start: r.0, end: r.1, posIds: posIds, permittedPosIds: permitted, moi: moi)
             error = nil
         } catch {
             if let text = LoadError.text(error) { self.error = text }
@@ -1119,7 +1127,10 @@ struct CarrierDetailView: View {
                 headerBanner
 
                 if let error, detail == nil {
-                    StateView(error: error) { await load() }
+                    StateView(error: error) { await load(moi: true) }
+                }
+                if let luc = detail?.luc, GioSo.ngay(luc) != nil {
+                    GioSoDong(luc: luc, dangTai: loading)
                 }
 
                 if let d = detail {
@@ -1146,7 +1157,7 @@ struct CarrierDetailView: View {
         .brandNav()
         .childChrome()
         .task(id: query) { await load() }
-        .refreshable { await load() }
+        .refreshable { await load(moi: true) }
     }
 
     private var headerBanner: some View {
@@ -1363,11 +1374,11 @@ struct CarrierDetailView: View {
         .cardSurface(radius: 18)
     }
 
-    @MainActor private func load() async {
+    @MainActor private func load(moi: Bool = false) async {
         let permitted = auth?.me?.posIds ?? []
         loading = true
         defer { loading = false }
-        async let dReq = API.carrierDetail(query: query, permittedPosIds: permitted)
+        async let dReq = API.carrierDetail(query: query, permittedPosIds: permitted, moi: moi)
         async let oReq = try? API.orders(allOrdersQuery, page: 1)
         do {
             detail = try await dReq
@@ -1383,4 +1394,41 @@ struct CarrierDetailView: View {
 enum NguongVanDon {
     static func hoanDo(_ pct: Double) -> Bool { pct >= 7.0 }
     static func huyDo(_ pct: Double) -> Bool { pct >= 5.0 }
+}
+
+/// Giờ của số Vận đơn (`luc` từ máy chủ, ISO UTC).
+enum GioSo {
+    static func ngay(_ iso: String?) -> Date? {
+        guard let iso, !iso.isEmpty else { return nil }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = f.date(from: iso) { return d }
+        f.formatOptions = [.withInternetDateTime]
+        return f.date(from: iso)
+    }
+    /// Số giữ sẵn cũ hơn 10 phút.
+    static func cu(_ iso: String?, now: Date = .now) -> Bool {
+        guard let d = ngay(iso) else { return false }
+        return now.timeIntervalSince(d) > 600
+    }
+}
+
+/// Dòng "Cập nhật HH:MM" (giờ Việt Nam) theo giờ máy chủ tính số; cũ quá 10 phút thì màu cảnh báo.
+struct GioSoDong: View {
+    let luc: String
+    var dangTai = false
+    var body: some View {
+        let cu = GioSo.cu(luc)
+        HStack(spacing: 6) {
+            if dangTai {
+                ProgressView().controlSize(.mini).tint(Palette.mtBrandPrimary).frame(width: 12, height: 12)
+            } else {
+                Circle().fill(cu ? Palette.warn : Palette.mtBrandPrimary).frame(width: 7, height: 7)
+            }
+            Text("Cập nhật \(GioSo.ngay(luc).map { Fmt.hm($0) } ?? "")").coChu(13, .medium).foregroundStyle(cu ? Palette.warn : Palette.muted)
+            Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted.opacity(0.8))
+        }
+        .padding(.horizontal, 6)
+        .accessibilityElement(children: .combine)
+    }
 }

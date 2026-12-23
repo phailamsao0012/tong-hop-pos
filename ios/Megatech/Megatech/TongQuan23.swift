@@ -410,6 +410,8 @@ struct CapNhatLuc: View {
     /// Bản 23 (D6): đang tải lại mà vẫn giữ số cũ thì hiện vòng quay nhỏ thay chấm trạng thái.
     var dangTai = false
     @Environment(SyncStatus.self) private var sync
+    /// Tải lần đầu (chưa có giờ số): chỉ ghi "Đang tải số".
+    private var dauTai: Bool { syncedAt == nil && (dangTai || sync.subtitle == "…") }
     var body: some View {
         NavigationLink(value: Route.alertsSync) {
             HStack(spacing: 6) {
@@ -418,8 +420,10 @@ struct CapNhatLuc: View {
                 } else {
                     Circle().fill(sync.tone).frame(width: 7, height: 7)
                 }
-                Text(syncedAt.map { "Cập nhật \(Fmt.time($0))" } ?? (dangTai ? "Đang tải số" : sync.subtitle)).coChu(13, .medium).foregroundStyle(Palette.muted)
-                Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted.opacity(0.8))
+                Text(syncedAt.map { "Cập nhật \(Fmt.time($0))" } ?? (dauTai ? "Đang tải số" : sync.subtitle)).coChu(13, .medium).foregroundStyle(Palette.muted)
+                if !dauTai {
+                    Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted.opacity(0.8))
+                }
             }
             .padding(.horizontal, 6).frame(minHeight: 44, alignment: .leading).contentShape(.rect)
         }.buttonStyle(.bam)

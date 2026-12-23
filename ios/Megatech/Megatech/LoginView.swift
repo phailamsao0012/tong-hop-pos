@@ -214,7 +214,7 @@ struct LoginView: View {
             }
             Toggle(isOn: $remember) {
                 Text("Nhớ máy này").mtFont(.cardHeader).foregroundStyle(Brand.ink)
-            }.tint(Self.lime).padding(.top, 2)
+            }.tint(Palette.accent).padding(.top, 2)
             .accessibilityHint("Lần sau mở bằng \(Biometric.name), không cần mật khẩu")
             if !remember {
                 Text("Chỉ giữ phiên trong lần mở app này; đóng hẳn app sẽ cần đăng nhập lại.")

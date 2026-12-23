@@ -872,6 +872,14 @@ enum DemoMode {
             .lowercased()
     }
 
+    /// `luc` ảo của Vận đơn: có `moi=1` thì là bây giờ; MEGATECH_LUC_CU=1 thì cũ 15 phút (thử màu cảnh báo); còn lại cũ 3 phút.
+    private static func demoLuc(_ q: [String: String]) -> String {
+        let f = ISO8601DateFormatter()
+        if q["moi"] == "1" { return f.string(from: .now) }
+        let cu = ProcessInfo.processInfo.environment["MEGATECH_LUC_CU"] == "1"
+        return f.string(from: Date.now.addingTimeInterval(cu ? -900 : -180))
+    }
+
     private static func parsePosIds(_ q: [String: String]) -> [String] {
         (q["posIds"] ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
@@ -1494,6 +1502,7 @@ enum DemoMode {
                 }
                 let otherPartners: [[String: Any]] = cKey == "Khác" ? makeOtherPartners(shipped) : []
                 return ([
+                    "luc": demoLuc(q),
                     "carrier": cKey,
                     "period": ["start": pStart, "end": pEnd],
                     "summary": summary,
@@ -1531,6 +1540,7 @@ enum DemoMode {
             ]
             let saleMonthOrders = filterOrders(w.orders, posIds: posIds, start: w.monthStart, end: w.today, team: "sale")
             return ([
+                "luc": demoLuc(q),
                 "today": w.today,
                 "monthStart": w.monthStart,
                 "period": ["start": pStart, "end": pEnd],

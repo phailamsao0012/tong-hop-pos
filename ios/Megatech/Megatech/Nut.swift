@@ -380,7 +380,7 @@ struct TrangRong<Nut: View>: View {
     var gon = false
     @ViewBuilder var nut: Nut
     private var hinh: some View {
-        Ico(icon, kieu: .haiMau).soMau(bao ? Palette.warn : Palette.hinhA, bao ? Palette.warn.opacity(0.45) : Palette.hinhB)
+        Ico(icon, kieu: .haiMau).soMau(bao ? Palette.loiA : Palette.hinhA, bao ? Palette.loiB : Palette.hinhB)
             .font(.system(size: gon ? 18 : 30))
             .frame(width: gon ? 40 : 66, height: gon ? 40 : 66)
             .background(bao ? Palette.warnSoft : Palette.oHinh, in: .rect(cornerRadius: gon ? 13 : 22, style: .continuous))

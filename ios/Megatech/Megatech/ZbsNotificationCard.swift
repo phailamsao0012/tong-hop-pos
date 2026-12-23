@@ -46,7 +46,8 @@ struct MTZbsNotificationCard: View {
     @AppStorage("thp_hide_money") private var hideMoney = false
 
     // Bản 23 (D7): màu lấy từ Palette; hình bộ phận hai màu; nút chung NutChinhStyle / NutPhuStyle; bảng không kẻ sọc xen kẽ.
-    private var brandGreen: Color { Palette.mtBrandPrimary }
+    /// Hàng đầu ghi tên bot; tin kiểu cũ ("gửi …") thì ghép tên hệ thống ở trước.
+    private var tenBot: String { card.senderTag.hasPrefix("gửi ") ? "MEGATECH \(card.senderTag)" : card.senderTag }
     private var cardBorder: Color { Palette.mtCardBorder }
     private var hinhBoPhan: String {
         let t = card.senderTag.lowercased()
@@ -74,30 +75,55 @@ struct MTZbsNotificationCard: View {
             }
 
             VStack(alignment: .leading, spacing: 0) {
-                // 1. Dòng mũ trên: "MEGATECH gửi <loại tin>" + dấu mũi tên ›
-                Button {
-                    onAction(card.primaryAction)
-                } label: {
-                    HStack(spacing: 9) {
-                        Ico(hinhBoPhan, kieu: .haiMau)
-                            .soMau(Palette.hinhA, Palette.hinhB)
-                            .font(.system(size: 13, weight: .bold))
-                            .frame(width: 28, height: 28)
-                            .background(Palette.oHinh, in: .rect(cornerRadius: 9, style: .continuous))
-                        (Text("MEGATECH ").fontWeight(.bold) + Text(card.senderTag).fontWeight(.medium))
-                            .font(.system(size: 13))
-                            .foregroundStyle(Palette.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 6)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Palette.muted)
+                // 1. Hàng đầu: hình bộ phận + tên bot (bấm mở như nút chính) + nút ••• (bản 23: bỏ hàng chữ M lặp tên).
+                HStack(spacing: 9) {
+                    Button {
+                        onAction(card.primaryAction)
+                    } label: {
+                        HStack(spacing: 9) {
+                            Ico(hinhBoPhan, kieu: .haiMau)
+                                .soMau(Palette.hinhA, Palette.hinhB)
+                                .font(.system(size: 13, weight: .bold))
+                                .frame(width: 28, height: 28)
+                                .background(Palette.oHinh, in: .rect(cornerRadius: 9, style: .continuous))
+                            Text(tenBot)
+                                .coChu(14, .semibold)
+                                .foregroundStyle(Palette.ink)
+                                .lineLimit(1)
+                            Spacer(minLength: 6)
+                        }
+                        .contentShape(.rect)
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .contentShape(.rect)
+                    .buttonStyle(.bam)
+                    Menu {
+                        Button {
+                            onAction(card.primaryAction)
+                        } label: {
+                            Label(card.primaryTitle, so: "arrow.up.right.square")
+                        }
+                        if let secTitle = card.secondaryTitle, !secTitle.isEmpty {
+                            Button {
+                                onAction(card.secondaryAction ?? card.primaryAction)
+                            } label: {
+                                Label(secTitle, so: "list.bullet.rectangle")
+                            }
+                        }
+                    } label: {
+                        Circle()
+                            .fill(Palette.vien)
+                            .frame(width: 28, height: 28)
+                            .overlay {
+                                Image(systemName: "ellipsis")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundStyle(Palette.muted)
+                            }
+                            .frame(width: 44, height: 44)
+                            .contentShape(.rect)
+                    }
+                    .accessibilityLabel("Thêm thao tác")
                 }
-                .buttonStyle(.bam)
+                .padding(.leading, 14).padding(.trailing, 6)
+                .padding(.vertical, 2)
 
                 Rectangle()
                     .fill(cardBorder)
@@ -105,45 +131,6 @@ struct MTZbsNotificationCard: View {
 
                 // 2. Thân thẻ chính
                 VStack(alignment: .leading, spacing: 10) {
-                    // Logo M MEGATECH + nút •••
-                    HStack(spacing: 8) {
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(brandGreen)
-                            .frame(width: 26, height: 26)
-                            .overlay {
-                                Text("M")
-                                    .font(.system(size: 14, weight: .heavy, design: .rounded))
-                                    .foregroundStyle(.white)
-                            }
-                        Text("MEGATECH")
-                            .font(.system(size: 14, weight: .heavy, design: .rounded))
-                            .foregroundStyle(brandGreen)
-                        Spacer(minLength: 6)
-                        Menu {
-                            Button {
-                                onAction(card.primaryAction)
-                            } label: {
-                                Label(card.primaryTitle, so: "arrow.up.right.square")
-                            }
-                            if let secTitle = card.secondaryTitle, !secTitle.isEmpty {
-                                Button {
-                                    onAction(card.secondaryAction ?? card.primaryAction)
-                                } label: {
-                                    Label(secTitle, so: "list.bullet.rectangle")
-                                }
-                            }
-                        } label: {
-                            Circle()
-                                .fill(Palette.vien)
-                                .frame(width: 28, height: 28)
-                                .overlay {
-                                    Image(systemName: "ellipsis")
-                                        .font(.system(size: 12, weight: .bold))
-                                        .foregroundStyle(Palette.muted)
-                                }
-                        }
-                    }
-
                     // Tiêu đề chữ thường, tối đa 2 dòng
                     Text(card.title)
                         .coChu(16, .bold)

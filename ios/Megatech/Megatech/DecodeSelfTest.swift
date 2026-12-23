@@ -563,6 +563,22 @@ enum DecodeSelfTest {
         }
 
         // 3. S9.2, S9.3: Bảng Ngày × Hãng + khớp 100% thẻ ĐVVC == chi tiết == danh sách đơn
+        // Bản 23: gói Vận đơn có và không có `luc` (web cũ) đều đọc được; `moi=1` cho giờ mới.
+        do {
+            let path = "/api/app/van-don-s3?start=\(monthStart)&end=\(today)&posIds="
+            let reply = DemoMode.offlineSeedReply(for: URLRequest(url: URL(string: path, relativeTo: URL(string: "https://posmegatech.com")!)!))
+            let co = try? JSONDecoder().decode(API.VanDonS3Bundle.self, from: reply.data)
+            r.check("L2_VD_LUC_CO", co?.luc != nil && GioSo.ngay(co?.luc) != nil && !GioSo.cu(co?.luc))
+            if var obj = (try? JSONSerialization.jsonObject(with: reply.data)) as? [String: Any] {
+                obj.removeValue(forKey: "luc")
+                let khong = (try? JSONSerialization.data(withJSONObject: obj)).flatMap { try? JSONDecoder().decode(API.VanDonS3Bundle.self, from: $0) }
+                r.check("L2_VD_LUC_KHONG", khong != nil && khong?.luc == nil)
+            } else { r.check("L2_VD_LUC_KHONG", false) }
+            let moi = DemoMode.offlineSeedReply(for: URLRequest(url: URL(string: path + "&moi=1", relativeTo: URL(string: "https://posmegatech.com")!)!))
+            let moiB = try? JSONDecoder().decode(API.VanDonS3Bundle.self, from: moi.data)
+            r.check("L2_VD_LUC_MOI", (GioSo.ngay(moiB?.luc).map { abs($0.timeIntervalSinceNow) < 60 }) == true)
+            r.check("L2_VD_LUC_CU", GioSo.cu(ISO8601DateFormatter().string(from: Date.now.addingTimeInterval(-900))) && !GioSo.cu("2026-12-23T06:00:00.123Z", now: GioSo.ngay("2026-12-23T06:05:00Z")!))
+        }
         if let vd = demoGet(&r, "L2_VD_S3", "/api/app/van-don-s3?start=\(monthStart)&end=\(today)&posIds=", as: API.VanDonS3Bundle.self) {
             r.check("L2_VD_MATRIX", (vd.periodByDay?.rows.isEmpty == false) && (vd.monthByDay?.rows.isEmpty == false))
             let distinctCounts = Set(vd.periodCarriers.rows.map { Int($0.orders) })

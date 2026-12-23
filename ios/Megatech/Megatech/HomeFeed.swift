@@ -168,7 +168,7 @@ struct HomeFeed: View {
     }
     private var mktTile: some View {
         let c = mkt?.current
-        let roas = c.flatMap { m in m.cost > 0 && !posLimited ? m.net / m.cost : nil }
+        let roas = c.flatMap { m in !posLimited ? m.roas : nil }  // ROAS đúng số máy chủ trả, không tự chia
         return deptTile(.mkt, amount: c?.net, prev: mkt?.prev.net,
                         sub: c.map { "\(Fmt.int($0.phones)) số về · \(Fmt.int($0.closed)) đơn XN" },
                         ring: TileRing(progress: (roas ?? 0) / 8, text: roas == nil ? "—" : Fmt.roas(roas), color: CompanyDept.mkt.tint))
@@ -547,7 +547,7 @@ struct HomeFeed: View {
                                      nowSame: prevCut == nil ? nil : cur,
                                      prevSame: prevCut,
                                      saleRate: st.flatMap { $0.rate ?? $0.closeRate }, cskhRate: ct.flatMap { $0.rate ?? $0.closeRate },
-                                     roas: m.flatMap { $0.cost > 0 && !posLimited ? $0.net / $0.cost : nil },
+                                     roas: m.flatMap { !posLimited ? $0.roas : nil },
                                      scope: nav.pos.isEmpty ? "Mọi POS" : (PosBreakdown.short[nav.pos] ?? nav.pos))
         await IslandCenter.shared.update(n, hideMoney: hideMoney)
     }

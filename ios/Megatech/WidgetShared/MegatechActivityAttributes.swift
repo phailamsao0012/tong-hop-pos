@@ -35,7 +35,7 @@ struct MegatechActivityAttributes: ActivityAttributes {
 #if DEBUG
 extension MegatechActivityAttributes.ContentState {
     /// Số ảo cho bản xem thử và ảnh trước/sau (chỉ bản Debug, không đưa vào nhị phân Release).
-    static let sample = Self(mode: .revenue, headlineValue: "126 tr\u{00A0}₫", compactValue: "126tr", deltaText: "↗ +18%",
+    static let sample = Self(mode: .revenue, headlineValue: "126 tr", compactValue: "126tr", deltaText: "↗ +18%",
                              primaryProgress: 0.68, primaryLabel: "mục tiêu", secondaryProgress: 0.46, isWarning: false,
                              saleText: "46%", cskhText: "38%", mktText: "3,2×", alertTitle: nil, alertDetail: nil, updatedAt: .now)
 }

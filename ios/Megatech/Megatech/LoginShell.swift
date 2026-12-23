@@ -52,9 +52,9 @@ struct LoginShell<Content: View>: View {
     }
 
     @ViewBuilder private var card: some View {
-        // Build 21: thẻ gọn kiểu app ngân hàng. Nền sáng: trắng gần đặc, viền xanh rất nhạt, bóng mềm; nền tối: xanh đêm như cũ.
+        // Build 21: thẻ gọn kiểu app ngân hàng. Nền sáng: trắng gần đặc, viền xanh rất nhạt, bóng mềm; nền tối: cùng tông thẻ của app.
         RoundedRectangle(cornerRadius: 24, style: .continuous)
-            .fill(Palette.dynamic(0xFFFFFF, 0x13302A, lightAlpha: 0.9, darkAlpha: 0.97))
+            .fill(Palette.dynamic(0xFFFFFF, 0x12211B, lightAlpha: 0.9, darkAlpha: 0.97))  // tối: cùng tông mtSurfaceCard
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Palette.dynamic(0x186932, 0xA7C6B3, lightAlpha: 0.12, darkAlpha: 0.2)))
             .shadow(color: Palette.dynamic(0x0A2A15, 0x020E09, lightAlpha: 0.12, darkAlpha: 0.9), radius: 24, y: 14)
     }

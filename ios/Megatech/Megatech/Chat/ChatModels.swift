@@ -1515,8 +1515,8 @@ enum DemoChat {
         let customer01LastOrderText = demoSnap.customer01LastOrderText
 
         let zbsVanDonCard = ChatAttachedCard.zbs(ZbsCardData(
-            senderTag: "gửi báo cáo theo giờ",
-            title: "BÁO CÁO BỘ PHẬN VẬN ĐƠN",
+            senderTag: "Bot Vận đơn",
+            title: "Báo cáo bộ phận Vận đơn",
             intro: "Số tính trong ngày hôm nay theo ngày chuyển đi (số liệu ảo).",
             rows: [
                 ZbsCardRowItem(label: "Đơn chuyển đi", value: todayShipCountText),
@@ -1532,8 +1532,8 @@ enum DemoChat {
         ))
 
         let zbsCallbackCard = ChatAttachedCard.zbs(ZbsCardData(
-            senderTag: "nhắc hẹn gọi lại",
-            title: "ĐẾN GIỜ GỌI LẠI KHÁCH HÀNG",
+            senderTag: "Bot Nhắc việc",
+            title: "Đến giờ gọi lại khách hàng",
             intro: "Lịch hẹn chăm sóc khách tại Siêu Vô Gạo hôm nay.",
             rows: [
                 ZbsCardRowItem(label: "Khách hàng", value: "Khách Mẫu Đồng Tháp 01", sensitive: true),
@@ -1549,8 +1549,8 @@ enum DemoChat {
         ))
 
         let zbsReturnAlertCard = ChatAttachedCard.zbs(ZbsCardData(
-            senderTag: "gửi cảnh báo ngưỡng",
-            title: "CẢNH BÁO TỈ LỆ HOÀN OXYTETRA \(oxyReturnPctText)",
+            senderTag: "Bot Cảnh báo",
+            title: "Cảnh báo tỉ lệ hoàn Oxytetra \(oxyReturnPctText)",
             intro: "Shop Oxytetra đang vượt ngưỡng hoàn 7% trong tháng này.",
             rows: [
                 ZbsCardRowItem(label: "Tỉ lệ hoàn", value: "\(oxyReturnPctText) (ngưỡng 7%)", alert: true),

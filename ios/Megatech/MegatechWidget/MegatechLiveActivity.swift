@@ -118,7 +118,7 @@ enum IslandText {
         case .shift: "Ca đang chạy"
         case .chat: "@Sếp · Tin khẩn"
         case .alert: "Cảnh báo"
-        case .revenue: "MEGATECH · Hôm nay"
+        case .revenue: "Doanh thu công ty · Hôm nay"
         }
     }
     static func pct(_ p: Double) -> String { "\(Int((min(1, max(0, p)) * 100).rounded()))%" }
@@ -146,16 +146,16 @@ struct IslandPills: View {
     let s: MegatechActivityAttributes.ContentState
     var body: some View {
         HStack(spacing: 8) {
-            pill("Sale", "so_phone_dac", s.saleText, s.isWarning ? IslandColor.red : .white)
-            pill("CSKH", "so_headphones_round_sound_dac", s.cskhText, .white)
-            pill("MKT", "so_megaphone_dac", s.mktText, .white)
+            pill("Chốt Sale", "so_phone_dac", s.saleText, s.isWarning ? IslandColor.red : .white)
+            pill("Chốt CSKH", "so_headphones_round_sound_dac", s.cskhText, .white)
+            pill("ROAS", "so_megaphone_dac", s.mktText, .white)
         }
     }
     private func pill(_ label: String, _ hinh: String, _ value: String, _ color: Color) -> some View {
         VStack(spacing: 2) {
             HStack(spacing: 3) {
                 Image(hinh).resizable().scaledToFit().frame(width: 10, height: 10).foregroundStyle(IslandColor.green)
-                Text(label).font(.system(size: 9.5, weight: .semibold)).foregroundStyle(.white.opacity(0.72))
+                Text(label).font(.system(size: 9.5, weight: .semibold)).foregroundStyle(.white.opacity(0.72)).lineLimit(1).minimumScaleFactor(0.8)
             }
             Text(value).font(.system(size: 12, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(color)
         }

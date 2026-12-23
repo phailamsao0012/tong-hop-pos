@@ -415,7 +415,7 @@ struct MTStateContainerView<Content: View>: View {
 struct MTRootTabView: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.tint(scheme == .dark ? Palette.mtSuccessInk : Palette.mtBrandPrimary)
+        content.tint(Palette.accent)
             .toolbarBackground(Palette.mtSurfaceCard, for: .tabBar).toolbarBackground(.visible, for: .tabBar)
     }
 }
