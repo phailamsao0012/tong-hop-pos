@@ -713,8 +713,9 @@ for (const late of [3000, 4000, 4900]) {
   });
 }
 
-/** Đồng bộ nền với một POS ảo; `c.wait`: câu đọc danh sách nhân viên phải chờ bao lâu. */
-function slowBackground(t: Parameters<typeof timed>[0], n: number, startMs: number, reply: () => Response = empty) {
+type SlowRead = 'câu đọc nhân viên' | 'câu đọc công tắc' | 'câu đọc sổ';
+/** Đồng bộ nền với một POS ảo; `c.wait`: câu đọc `slow` phải chờ bao lâu. */
+function slowBackground(t: Parameters<typeof timed>[0], n: number, startMs: number, reply: () => Response = empty, slow: SlowRead = 'câu đọc nhân viên') {
   const f = fixture(t), c = { t: startMs, wait: 0, http: [] as number[] };
   f.raw.exec(`INSERT INTO pos_shops(id,name,shop_id,status,enabled) VALUES ('sieu-vo-gao','POS ảo','1','connected',1)`);
   for (const u of people(n)) f.raw.exec(`INSERT INTO pos_users(id,pos_id,user_id,name,department,is_active,fetched_at) VALUES ('s:${u}','sieu-vo-gao','${u}','Người ảo ${u} CSKH','CSKH',1,'2026-12-17')`);
@@ -724,14 +725,24 @@ function slowBackground(t: Parameters<typeof timed>[0], n: number, startMs: numb
     return Response.json({ success: true, data: [], shops: [], total_entries: 0 });
   });
   const prepare = f.db.prepare.bind(f.db);
-  t.mock.method(f.db, 'prepare', (sql: string) => { if (sql.includes('SELECT DISTINCT pos_id, user_id')) c.t += c.wait; return prepare(sql); });
+  t.mock.method(f.db, 'prepare', (sql: string) => {
+    if (slow === 'câu đọc nhân viên' && sql.includes('SELECT DISTINCT pos_id, user_id')) c.t += c.wait;
+    const st = prepare(sql);
+    if (slow === 'câu đọc nhân viên' || !sql.startsWith('SELECT value FROM app_settings')) return st;
+    const bind = st.bind.bind(st), key = slow === 'câu đọc sổ' ? 'notes_by_staff_v1' : 'notes_day_close_off';
+    st.bind = (...args) => { if (args[0] === key) c.t += c.wait; return bind(...args); };
+    return st;
+  });
   const run = async (at: number, wait: number) => { c.t = at; c.wait = wait; await runScheduledSync({ DB: f.db, PANCAKE_POS_API_KEY: 'k' } as Cloudflare.Env, new Date(at), 0, DEFAULT_BUDGET); };
   return { c, f, run };
 }
 
-for (const wait of [3000, 5000, 5001, 7000, 8000, 10000]) {
-  void test(`đồng bộ nền: câu đọc nhân viên chờ ${wait} ms thì sổ vẫn ghi đúng giờ gọi thật, 60 phút dày nhất không quá trần`, async (t) => {
-    const start = now.getTime(), { c, f, run } = slowBackground(t, 200, start);
+for (const [slow, wait] of [
+  ...[3000, 5000, 5001, 7000, 8000, 10000].map((w) => ['câu đọc nhân viên', w] as const),
+  ...(['câu đọc công tắc', 'câu đọc sổ'] as const).flatMap((s) => [5001, 7000, 8000, 10000].map((w) => [s, w] as const)),
+]) {
+  void test(`đồng bộ nền: ${slow} chờ ${wait} ms thì sổ vẫn ghi đúng giờ gọi thật, 60 phút dày nhất không quá trần`, async (t) => {
+    const start = now.getTime(), { c, f, run } = slowBackground(t, 200, start, empty, slow);
     await run(start, wait);
     assert.equal(c.http[0], start + wait);
     assert.deepEqual((await loadNotesByStaff(f.db)).calls?.['sieu-vo-gao'], c.http.map((x) => Math.ceil(x / 1000)));
@@ -757,6 +768,27 @@ void test('đồng bộ nền: sang 18h00 trong lúc chờ đọc bảng thì l�
   await run(six - 2000, 7000);
   assert.deepEqual(c.http, []);
   await run(six - 60000, 7000);
+  assert.equal(c.http.length, 3);
+  // Sau 18h00, công tắc tắt vòng chốt đang bật: vẫn không gọi.
+  c.http.length = 0;
+  await run(six + 300000, 0);
+  assert.deepEqual(c.http, []);
+  // Gỡ công tắc: vào vòng chốt, đủ người.
+  f.raw.exec("UPDATE app_settings SET value='0' WHERE key='notes_day_close_off'");
+  await run(six + 600000, 0);
+  const state = await loadNotesByStaff(f.db), start = new Date(six).toISOString();
+  assert.equal(c.http.length, 3);
+  assert.deepEqual(state.closeCalls?.['sieu-vo-gao'], { from: start, calls: 3 });
+  assert.equal(Object.keys(state.from ?? {}).length, 3);
+  assert.ok(Object.values(state.from ?? {}).every((x) => x >= start) && (state.closed?.['sieu-vo-gao'] ?? '') >= start);
+});
+
+void test('đồng bộ nền: sang 21h30 trong lúc chờ đọc bảng thì không gọi', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const end = Date.parse('2026-12-17T14:30:00Z'), { c, run } = slowBackground(t, 3, end);
+  await run(end - 2000, 7000);
+  assert.deepEqual(c.http, []);
+  await run(end - 60000, 7000);
   assert.equal(c.http.length, 3);
 });
 
