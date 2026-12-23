@@ -211,7 +211,7 @@ extension Route: Codable {
     /// từ khóa tìm (có thể là SĐT) hoặc của một nhân viên (tiêu đề là tên nhân viên), Hồ sơ khách mở sẵn từ khóa (tên khách).
     var restorable: Bool {
         switch self {
-        case .order, .customer, .customerRef, .customerSearch, .hrPerson, .staffOrders, .staffDetail, .staffCalls: return false
+        case .order, .customer, .customerRef, .customerSearch, .hrPerson, .staffOrders, .staffDetail, .staffCalls, .baoCao: return false
         case .orders(let q): return q.q.isEmpty && q.sellerId.isEmpty
         case .web, .calls, .compare, .overview, .overviewRef, .overviewPos, .alerts, .alertsSync, .page, .satellite, .dept, .hr, .profile, .carrierDetail, .deptsList: return true
         }
@@ -263,7 +263,7 @@ extension Route: Codable {
         }
         var c = encoder.container(keyedBy: RouteKey.self)
         switch self {
-        case .order, .customer, .customerRef, .customerSearch, .hrPerson, .staffOrders, .staffDetail, .staffCalls: break   // đã chặn ở trên
+        case .order, .customer, .customerRef, .customerSearch, .hrPerson, .staffOrders, .staffDetail, .staffCalls, .baoCao: break   // đã chặn ở trên
         case .orders(var q):
             // Không lưu tiêu đề (chữ tự do, sau này có thể mang tên người); khi mở lại lấy tên theo nhóm trạng thái.
             q.title = ""

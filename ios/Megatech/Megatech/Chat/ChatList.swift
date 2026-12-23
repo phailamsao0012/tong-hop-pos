@@ -7,7 +7,8 @@ struct ChatHome: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
     @State private var store = ChatStore.shared
-    @State private var path: [String] = []
+    /// Build 21 (C7): đường đi chứa cả phòng chat (String) lẫn trang mở từ thẻ báo cáo (Route).
+    @State private var path = NavigationPath()
     @State private var query = ""
     @FocusState private var searchFocused: Bool
 
@@ -75,9 +76,10 @@ struct ChatHome: View {
             .background(Color.mtSurfaceCard)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { ChatRoomView(roomId: $0) }
+            .appRoutes()
             .sheet(isPresented: $contacts) { ChatContacts() }
             .sheet(isPresented: $newGroup) {
-                NewGroupView { id in newGroup = false; if let id { path = [id] } }
+                NewGroupView { id in newGroup = false; if let id { path = NavigationPath([id]) } }
             }
             .sheet(isPresented: $rules) {
                 ChatRulesSheet {
@@ -89,6 +91,8 @@ struct ChatHome: View {
                 ZaloRoomMoreSheet(room: room)
             }
         }
+        // C7: gắn ở NavigationStack để phòng chat đã đẩy vào vẫn đẩy thêm được trang chi tiết.
+        .environment(\.chatPushRoute, { route in path.append(route) })
         .onAppear {
             #if DEBUG
             store.refreshDemoSnapshotMessagesIfNeeded()
@@ -502,7 +506,7 @@ struct ChatHome: View {
                         Button {
                             searchFocused = false
                             query = ""
-                            path = [r.id]
+                            path = NavigationPath([r.id])
                         } label: {
                             HStack(spacing: 12) {
                                 ZaloRoomAvatarView(room: r, size: 42)
@@ -530,7 +534,7 @@ struct ChatHome: View {
                                 if let rid = await store.directRoom(with: p) {
                                     searchFocused = false
                                     query = ""
-                                    path = [rid]
+                                    path = NavigationPath([rid])
                                 }
                             }
                         } label: {
@@ -547,7 +551,7 @@ struct ChatHome: View {
                         Button {
                             searchFocused = false
                             query = ""
-                            path = [hit.room.id]
+                            path = NavigationPath([hit.room.id])
                         } label: {
                             HStack(alignment: .top, spacing: 11) {
                                 ZaloRoomAvatarView(room: hit.room, size: 40)
@@ -584,13 +588,13 @@ struct ChatHome: View {
 
     private func openPendingRoom() {
         if store.openRoomId == "__root__" {
-            path = []
+            path = NavigationPath()
             store.openRoomId = nil
             return
         }
         if let id = store.openRoomId, store.index(id) != nil {
             store.hiddenRooms.remove(id)
-            path = [id]
+            path = NavigationPath([id])
             store.openRoomId = nil
         }
     }
@@ -658,7 +662,9 @@ struct ZaloRoomAvatarView: View {
     @State private var store = ChatStore.shared
 
     var body: some View {
-        if room.kind == .bot {
+        if room.kind == .bot, ReportBot.isReportBot(room.bot) {
+            ReportBotAvatar(bot: room.bot, size: size)
+        } else if room.kind == .bot {
             ChatAvatar(text: "HT", seed: room.id, bot: true, size: size)
         } else if room.kind == .group && room.memberIds.count >= 3 {
             let mini = size * 0.47

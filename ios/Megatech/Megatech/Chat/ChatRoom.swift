@@ -29,6 +29,10 @@ struct ChatRoomView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(AppNav.self) private var nav: AppNav?
+    /// Build 21 (C7): tab Tin nhắn đẩy thêm trang chi tiết của thẻ báo cáo.
+    @Environment(\.chatPushRoute) private var chatPushRoute
+    /// Build 21 (C8): thẻ báo cáo đang mở bảng Chuyển tiếp.
+    @State private var forwardingReport: ChatMessage?
     @Environment(AuthModel.self) private var auth: AuthModel?
 
     @State private var store = ChatStore.shared
@@ -209,7 +213,7 @@ struct ChatRoomView: View {
             } else if room.kind == .bot {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.seal.fill").foregroundStyle(Palette.mtBrandPrimary)
-                    Text("Kênh Official Account tự động gửi cảnh báo & báo cáo POS.")
+                    Text("Bot chỉ gửi báo cáo, không nhận tin trả lời.")
                         .font(.system(size: 13))
                         .foregroundStyle(Color.mtTextSecondary)
                 }
@@ -272,6 +276,12 @@ struct ChatRoomView: View {
                 store.send(roomId, text: note, replyTo: replyTo?.id, attachment: nil, card: attachedCard)
                 replyTo = nil
                 drawer = .none
+            }
+        }
+        .sheet(item: $forwardingReport) { m in
+            if case .zbs(let z)? = m.card, let r = z.baoCao {
+                BaoCaoForwardSheet(roomId: roomId, message: m, report: r) { msg in if let msg { notice = msg } }
+                    .presentationDragIndicator(.visible)
             }
         }
         .sheet(item: $openedCardTarget) { target in
@@ -591,7 +601,7 @@ struct ChatRoomView: View {
             }
             .foregroundStyle(.white.opacity(0.84))
         } else if room.kind == .bot {
-            Text("Tài khoản OA nội bộ · Tự động 24/7")
+            Text("Báo cáo tự động")
                 .font(.system(size: 12))
                 .foregroundStyle(.white.opacity(0.84))
         } else if let presence = store.peerPresence(in: room) {
@@ -963,11 +973,22 @@ struct ChatRoomView: View {
         return a.kind == .image
     }
 
-    /// K2 (Build 21): ảnh kèm chữ (không trả lời, không thẻ) vẽ như Zalo: khung rộng bằng ảnh, có nút Chuyển tiếp và tim.
+    /// K2 (Build 21): ảnh kèm chữ (kể cả tin trả lời, không thẻ) vẽ như Zalo: khung rộng bằng ảnh, có nút Chuyển tiếp và tim.
     static func isPhotoWithText(_ m: ChatMessage) -> Bool {
-        guard !m.recalled, m.replyTo == nil, m.card == nil, let a = m.attachment, a.kind == .image else { return false }
+        guard !m.recalled, m.card == nil, let a = m.attachment, a.kind == .image else { return false }
         if case .some = ChatRichCard.parse(m.text) { return false }
         return !m.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Bản 22: tin trước cùng người gửi, không phải thẻ, cách dưới 5 phút trong cùng ngày thì ảnh này không phải đầu cụm.
+    static func startsPhotoCluster(_ m: ChatMessage, previous p: ChatMessage?) -> Bool {
+        guard let p, !p.recalled, p.card == nil, p.senderId == m.senderId else { return true }
+        return !(abs(m.at.timeIntervalSince(p.at)) < 300 && VNDate.string(p.at) == VNDate.string(m.at))
+    }
+
+    private func previousMessage(before m: ChatMessage, in room: ChatRoom) -> ChatMessage? {
+        guard let i = room.messages.firstIndex(where: { $0.id == m.id }), i > 0 else { return nil }
+        return room.messages[i - 1]
     }
 
     static func sameGroup(_ a: ChatMessage?, _ b: ChatMessage?) -> Bool {
@@ -995,6 +1016,12 @@ struct ChatRoomView: View {
                 .padding(.vertical, 4)
                 .background(Color.black.opacity(scheme == .dark ? 0.38 : 0.20), in: Capsule())
                 .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+        } else if case .zbs(let z) = m.card, !m.recalled, let report = z.baoCao {
+            // Build 21 (E): thẻ báo cáo đủ mục, bấm được, chuyển tiếp được.
+            BaoCaoCardView(card: z, report: report, messageId: m.id, timeText: Fmt.hm(min(m.at, .now)),
+                           onOpen: { den, title in openReportLink(den, title: title) },
+                           onForward: { forwardingReport = m })
                 .padding(.vertical, 4)
         } else if case .zbs(var zbsCard) = m.card, !m.recalled {
             let _ = { if zbsCard.timeText == nil { zbsCard.timeText = Fmt.hm(min(m.at, .now)) } }()
@@ -1026,7 +1053,8 @@ struct ChatRoomView: View {
                 }
                 if !mine && room.kind != .group && isFramelessPhoto {
                     // K3 (Build 21): ảnh của người gửi 24 điểm bên trái, ở đầu cụm tin (phòng hai người và phòng bot).
-                    if first {
+                    // Bản 22: nhiều ảnh liền nhau của một người trong 5 phút chỉ hiện ảnh đại diện ở ảnh đầu.
+                    if Self.startsPhotoCluster(m, previous: previousMessage(before: m, in: room)) {
                         let name = room.kind == .bot ? room.name : store.name(in: room, m.senderId)
                         ChatAvatar(text: String(name.replacingOccurrences(of: "Bot ", with: "").prefix(1)).uppercased(), seed: m.senderId, bot: room.kind == .bot, size: 24)
                     } else {
@@ -1152,7 +1180,7 @@ struct ChatRoomView: View {
 
                 Group {
                     if withText {
-                        photoTextBody(m, attachment: a, mine: mine, showHD: hd)
+                        photoTextBody(m, attachment: a, room: room, mine: mine, showHD: hd)
                     } else {
                         attachmentView(a, message: m, mine: mine, showHD: hd)
                     }
@@ -1169,10 +1197,52 @@ struct ChatRoomView: View {
     }
 
     /// K2: khung tin có ảnh và chữ rộng đúng bằng ảnh; ảnh sát mép trên, trái, phải; chữ dưới ảnh, lề 12 điểm.
-    @ViewBuilder private func photoTextBody(_ m: ChatMessage, attachment a: ChatAttachment, mine: Bool, showHD: Bool) -> some View {
+    /// Khung trích dẫn tin được trả lời kiểu Zalo (thanh đứng 3pt + ảnh nhỏ nếu có). Dùng chung cho tin chữ và tin ảnh kèm chữ.
+    @ViewBuilder private func replyQuote(_ m: ChatMessage, room: ChatRoom, maxWidth: CGFloat) -> some View {
+        if let r = m.replyTo, let q = room.messages.first(where: { $0.id == r }) {
+            Button { jump = q.id } label: {
+                HStack(spacing: 8) {
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(Palette.mtBrandPrimary)
+                        .frame(width: 3, height: 34)
+
+                    if !q.recalled, let att = q.attachment, att.kind == .image,
+                       let d = att.localData, let uiImg = UIImage(data: d) {
+                        Image(uiImage: uiImg)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 34, height: 34)
+                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    }
+
+                    VStack(alignment: .leading, spacing: 1.5) {
+                        Text(store.name(in: room, q.senderId))
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(Color.mtTextPrimary)
+                        Text(quotedSnippet(q))
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color.mtTextSecondary)
+                            .lineLimit(2)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .frame(maxWidth: maxWidth, alignment: .leading)
+                .background(Color.black.opacity(scheme == .dark ? 0.22 : 0.045), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder private func photoTextBody(_ m: ChatMessage, attachment a: ChatAttachment, room: ChatRoom, mine: Bool, showHD: Bool) -> some View {
         let sz = photoSize(of: a)
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
+            if m.replyTo != nil {
+                // Tin trả lời có ảnh kèm chữ: trích dẫn ở đầu khung, khung vẫn rộng đúng bằng ảnh.
+                replyQuote(m, room: room, maxWidth: .infinity)
+                    .padding(8)
+            }
             attachmentView(a, message: m, mine: mine, showHD: showHD, rounded: false)
             Text(Self.linkedText(m.text))
                 .font(.system(size: 15.5))
@@ -1344,39 +1414,7 @@ struct ChatRoomView: View {
                     .foregroundStyle(Color.mtTextSecondary)
             } else {
                 // Khung trích dẫn tin được trả lời kiểu Zalo (thanh đứng 3pt + thumbnail ảnh nếu có)
-                if let r = m.replyTo, let q = room.messages.first(where: { $0.id == r }) {
-                    Button { jump = q.id } label: {
-                        HStack(spacing: 8) {
-                            RoundedRectangle(cornerRadius: 1.5)
-                                .fill(Palette.mtBrandPrimary)
-                                .frame(width: 3, height: 34)
-
-                            if !q.recalled, let att = q.attachment, att.kind == .image,
-                               let d = att.localData, let uiImg = UIImage(data: d) {
-                                Image(uiImage: uiImg)
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: 34, height: 34)
-                                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            }
-
-                            VStack(alignment: .leading, spacing: 1.5) {
-                                Text(store.name(in: room, q.senderId))
-                                    .font(.system(size: 12, weight: .bold))
-                                    .foregroundStyle(Color.mtTextPrimary)
-                                Text(quotedSnippet(q))
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(Color.mtTextSecondary)
-                                    .lineLimit(2)
-                            }
-                        }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 6)
-                        .frame(maxWidth: 250, alignment: .leading)
-                        .background(Color.black.opacity(scheme == .dark ? 0.22 : 0.045), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                }
+                replyQuote(m, room: room, maxWidth: 250)
 
                 if let a = m.attachment {
                     attachmentView(a, message: m, mine: mine)
@@ -1429,6 +1467,15 @@ struct ChatRoomView: View {
         }
         .padding(.horizontal, 13)
         .padding(.vertical, 9.5)
+    }
+
+    /// C7: mở trang chi tiết ngay trong tab Tin nhắn (Quay lại về đúng chỗ trong thẻ); ngoài tab Tin nhắn thì dùng bộ mở đường dẫn cũ.
+    private func openReportLink(_ den: String, title: String) {
+        if let chatPushRoute {
+            chatPushRoute(.baoCao(den: den, title: title))
+        } else if let nav {
+            ZbsActionRouter.handle(den, nav: nav)
+        }
     }
 
     private func quotedSnippet(_ q: ChatMessage) -> String {

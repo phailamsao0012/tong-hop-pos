@@ -235,7 +235,7 @@ struct RoomInfoView: View {
                                     .multilineTextAlignment(.center)
 
                                 HStack(spacing: 6) {
-                                    Text(room.kind == .group ? "Nhóm nội bộ · \(room.memberIds.count) thành viên" : room.kind == .bot ? "Tài khoản OA Hệ thống" : "Trò chuyện cá nhân")
+                                    Text(room.kind == .group ? "Nhóm nội bộ · \(room.memberIds.count) thành viên" : room.kind == .bot ? "Báo cáo tự động" : "Trò chuyện cá nhân")
                                         .font(.system(size: 12.5))
                                         .foregroundStyle(Color.mtTextSecondary)
 

@@ -30,6 +30,10 @@ struct ZbsCardData: Codable, Hashable, Identifiable {
     var secondaryAction: String? = nil
     var pushSummary: String? = nil
     var timeText: String? = nil
+    /// Build 21 (E): thẻ báo cáo đủ mục; không có thì vẽ thẻ 5 dòng như Build 20.
+    var baoCao: BaoCao? = nil
+    /// Build 21 (C9): thẻ được chuyển tiếp từ bot nào.
+    var chuyenTu: BaoCaoChuyenTu? = nil
 }
 
 struct MTZbsNotificationCard: View {
@@ -359,7 +363,8 @@ enum ZbsActionRouter {
             (comps.queryItems ?? []).map { ($0.name, $0.value ?? "") },
             uniquingKeysWith: { _, b in b }
         )
-        let requestedPeriod = parsePeriod(q["period"])
+        // C5 (Build 21): có `ngay` thì kỳ là đúng ngày đó (tháng: từ ngày 1 tới `ngay`).
+        let requestedPeriod: Period? = q["ngay"].map { BaoCaoLink.period(raw: q["period"], ngay: $0) } ?? parsePeriod(q["period"])
         let requestedPos: String? = {
             guard let pos = q["pos"], !pos.isEmpty else { return nil }
             return pos == "all" ? "" : pos
@@ -401,6 +406,10 @@ enum ZbsActionRouter {
             let pos = requestedPos ?? nav.pos
             nav.main = .overview
             nav.overviewPath = [.dept(.sale, period: p, pos: pos, product: nav.product)]
+        case "sale-team" where !(q["team"] ?? "").isEmpty:
+            // C6 (chốt 22/12): có mã team thì mở bảng nhân viên lọc đúng team.
+            nav.main = .overview
+            nav.overviewPath = [.baoCao(den: trimmed, title: q["title"] ?? "Bảng nhân viên")]
         case "sale-team":
             let p = requestedPeriod ?? nav.period
             let pos = requestedPos ?? nav.pos
@@ -410,6 +419,19 @@ enum ZbsActionRouter {
             applyRootTabFilterIfNeeded(targetPeriod: requestedPeriod, targetPos: requestedPos, nav: nav)
             nav.main = .overview
             nav.overviewPath = [.dept(.mkt, period: nav.period, pos: nav.pos, product: nav.product)]
+        case "viec":
+            // C6: mở phòng Bot Nhắc việc trong tab Tin nhắn; chưa có phòng thì trang báo một câu.
+            if let room = ChatStore.shared.rooms.first(where: { $0.bot == "viec" }) {
+                nav.main = .chat
+                ChatStore.shared.openRoomId = room.id
+            } else {
+                nav.main = .overview
+                nav.overviewPath = [.baoCao(den: trimmed, title: "")]
+            }
+        case "tong-quan", "nhan-vien", "don", "hang":
+            // C6 (Build 21): trang chi tiết mang ngày và POS của thẻ, không đổi bộ lọc chung.
+            nav.main = .overview
+            nav.overviewPath = [.baoCao(den: trimmed, title: q["title"] ?? "")]
         case "unconfirmed":
             // P9: Mở thẳng danh sách đơn chờ xác nhận theo phạm vi của thẻ, giữ nguyên bộ lọc chung của app.
             let p = requestedPeriod ?? .month

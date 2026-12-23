@@ -991,6 +991,49 @@ enum DecodeSelfTest {
             let p = ChatPhotoSize.fit(720, 1040), l = ChatPhotoSize.fit(1200, 600), q = ChatPhotoSize.fit(900, 900), t = ChatPhotoSize.fit(600, 2400)
             r.check("B21_K1_SIZES", p.width == 224 && l.width == 246 && l.height == 123 && q == CGSize(width: 224, height: 224) && t == CGSize(width: 224, height: 448))
         }
+        // Build 21 phần E: thẻ báo cáo bấm được (payload.baoCao), đọc mềm, ngày của thẻ, che số tiền, 8 bot demo.
+        do {
+            let cards = DemoReportBots.cards()
+            r.check("B21_E_C2_FIVE_SAMPLE_CARDS", cards.count == 5 && cards.allSatisfy { ($0.baoCao?.shownMuc.count ?? 0) >= 3 })
+            r.check("B21_E_C2_SAMPLE_ROW_COUNTS", cards.first { $0.baoCao?.loai == "sale" }?.baoCao?.muc.first { $0.id == "nguoi" }.map { ($0.dong?.count ?? 0) == 13 && $0.hien == 5 } == true)
+            r.check("B21_E_C2_OLD_FIVE_ROWS_KEPT", cards.allSatisfy { !$0.rows.isEmpty && $0.rows.count <= 5 })
+            let old = "{\"senderTag\":\"Bot\",\"title\":\"T\",\"intro\":\"i\",\"rows\":[{\"label\":\"a\",\"value\":\"1\"}],\"primaryTitle\":\"Mở\",\"primaryAction\":\"app://tong-quan\"}"
+            let bad = "{\"senderTag\":\"Bot\",\"title\":\"T\",\"rows\":[],\"primaryTitle\":\"Mở\",\"primaryAction\":\"app://x\",\"baoCao\":{\"v\":2,\"tieuDe\":5}}"
+            let odd = "{\"senderTag\":\"Bot\",\"title\":\"T\",\"rows\":[],\"primaryTitle\":\"Mở\",\"primaryAction\":\"app://x\",\"la\":1,\"baoCao\":{\"v\":1,\"loai\":\"sale\",\"tieuDe\":\"B\",\"moi\":true,\"muc\":[{\"id\":\"x\",\"kieu\":\"bieu-do\",\"ten\":\"?\"},{\"id\":\"d\",\"kieu\":\"dong\",\"ten\":\"D\",\"dong\":[{\"ten\":\"A\",\"so\":\"1 tr\",\"la\":[1]},{\"ten\":5}]}]},\"chuyenTu\":{\"ten\":\"Bot Sale\",\"luc\":\"2026-10-16T10:00:00Z\"}}"
+            func dec(_ j: String) -> ZbsCardData? { (try? JSONDecoder().decode(Wire.CardWirePayload.self, from: Data(j.utf8))).flatMap { ZbsCardData(wire: $0, time: nil) } }
+            r.check("B21_E_C2_OLD_CARD_NO_BAOCAO", dec(old).map { $0.baoCao == nil && $0.rows.count == 1 } == true)
+            r.check("B21_E_C2_BROKEN_BAOCAO_FALLS_BACK", dec(bad).map { $0.baoCao == nil } == true)
+            r.check("B21_E_C2_UNKNOWN_FIELDS_SKIPPED", dec(odd).map { $0.baoCao?.shownMuc.map(\.id) == ["d"] && $0.baoCao?.muc.last?.dong?.count == 1 } == true)
+            r.check("B21_E_C9_CHUYEN_TU", dec(odd)?.chuyenTu?.ten == "Bot Sale")
+            let p1 = BaoCaoLink("app://sale?period=today&ngay=2026-10-16")?.period
+            let p2 = BaoCaoLink("app://van-don?period=month&ngay=2026-10-16")?.period
+            let p3 = BaoCaoLink("app://cskh?period=yesterday&ngay=2026-10-15")?.period
+            func rng(_ p: Period?) -> String { p.map { "\($0.range.0)|\($0.range.1)" } ?? "" }
+            r.check("B21_E_C5_NGAY_TODAY", rng(p1) == "2026-10-16|2026-10-16")
+            r.check("B21_E_C5_NGAY_MONTH", rng(p2) == "2026-10-01|2026-10-16")
+            r.check("B21_E_C5_NGAY_YESTERDAY", rng(p3) == "2026-10-15|2026-10-15")
+            r.check("B21_E_C5_NO_NGAY", BaoCaoLink("app://sale?period=month")?.period == .month)
+            r.check("B21_E_C6_HOSTS", ["tong-quan", "sale", "sale-team", "cskh", "mkt", "van-don", "nhan-vien", "don", "hang", "viec", "la"].compactMap { BaoCaoLink("app://\($0)?period=today")?.pageName }.count == 11)
+            r.check("B21_E_C6_ORDER_GROUPS", BaoCaoLink.orderTitle(group: "di", fallback: "") == "Đơn đi" && BaoCaoLink.orderTitle(group: "di-hoan", fallback: "") == "Đơn hoàn" && BaoCaoLink.orderTitle(group: "di-huy", fallback: "") == "Đơn hủy")
+            r.check("B21_E_C10_MASK_MONEY", BaoCaoMask.apply("28 tr (−11 tr) · 16 đơn · TB 2.075k/đơn · 21,0%", hide: true) == "••• (•••) · 16 đơn · TB •••/đơn · 21,0%")
+            r.check("B21_E_C10_NO_MASK_WHEN_OFF", BaoCaoMask.apply("28 tr", hide: false) == "28 tr")
+            let team = DemoReportBots.teamCards()
+            r.check("B21_E_TEAM_SIX_CARDS", team.count == 6 && team.allSatisfy { ($0.baoCao?.shownMuc.count ?? 0) >= 2 })
+            r.check("B21_E_C6_TEAM_NAME_FROM_TIEUDE", BaoCaoCardView.linkTitle("app://sale-team?period=today&team=wt_mau&dept=sale", title: "Doanh số", tieuDe: "Team mẫu: báo cáo 17h") == "Team mẫu"
+                    && BaoCaoCardView.linkTitle("app://sale-team?team=t1", title: "Sale Nông Nghiệp 1", tieuDe: "Báo cáo Sale 17h") == "Sale Nông Nghiệp 1"
+                    && BaoCaoCardView.linkTitle("app://sale?period=today", title: "Doanh số", tieuDe: "Team mẫu: báo cáo") == "Doanh số")
+            r.check("B21_E_C6_POS_ON_TEAM_AND_STAFF", BaoCaoLink("app://sale-team?team=t1&pos=bio-nano")?.pos == "bio-nano" && BaoCaoLink("app://nhan-vien?id=x&pos=megaroot")?.pos == "megaroot")
+            let known: Set<String> = ["tong-quan", "sale", "sale-team", "cskh", "mkt", "van-don", "nhan-vien", "don", "hang", "viec"]
+            let allDen = (cards + team).compactMap(\.baoCao).flatMap { b in
+                b.muc.flatMap { m in (m.o ?? []).compactMap(\.den) + (m.dong ?? []).compactMap(\.den) } + (b.nut ?? []).map(\.den)
+            }
+            r.check("B21_E_ELEVEN_CARDS_LINKS_KNOWN", (cards + team).count == 11 && !allDen.isEmpty && allDen.allSatisfy { known.contains(BaoCaoLink($0)?.host ?? "") })
+            let bots = DemoReportBots.rooms(me: "me", ago: { Date.now.addingTimeInterval(-$0 * 60) })
+            r.check("B21_E_C1_EIGHT_BOTS", bots.count == 8 && Set(bots.compactMap(\.bot)) == Set(ReportBot.ids) && bots.allSatisfy { $0.kind == .bot })
+            let json = Data(#"{"id":"r1","kind":"rieng","name":"Bot Sale","members":[{"uid":"me","name":"Tôi"},{"uid":"bot-sale","name":"Bot Sale"}],"bot":"sale"}"#.utf8)
+            let room = (try? JSONDecoder().decode(Wire.Room.self, from: json)).map { ChatRoom(wire: $0, me: "me") }
+            r.check("B21_E_C1_ROOM_WIRE_BOT", room?.kind == .bot && room?.bot == "sale" && room?.name == "Bot Sale")
+        }
 
         // 3. #4: `Fmt.reasonableDelta` chặn % nhảy vọt phi lý (+2440%) và kỳ trước của Tháng này trong DemoWorld có số liệu hợp lý.
         r.check("L6_4_SUPPRESS_SPIKE_PCT", Fmt.reasonableDelta(45_000_000, 1_770_000) == nil)

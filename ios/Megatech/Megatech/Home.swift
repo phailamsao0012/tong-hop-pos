@@ -194,10 +194,11 @@ struct OverviewView: View {
     /// Mở từ số Doanh thu hôm nay ở Trang chủ: khối Số tham chiếu Pancake (cùng số đó) lên đầu.
     var refFirst = false
     @State private var ownPos: String?
-    init(initialPos: String? = nil, refFirst: Bool = false) {
+    init(initialPos: String? = nil, refFirst: Bool = false, initialPeriod: Period? = nil) {
         self.initialPos = initialPos
         self.refFirst = refFirst
-        _preset = State(initialValue: refFirst ? .today : NavMemory.period)
+        // C5 (Build 21): mở từ thẻ báo cáo thì đúng ngày của thẻ.
+        _preset = State(initialValue: initialPeriod ?? (refFirst ? .today : NavMemory.period))
         let shared = NavMemory.pos
         _ownPos = State(initialValue: initialPos ?? (shared.isEmpty ? nil : shared))
     }

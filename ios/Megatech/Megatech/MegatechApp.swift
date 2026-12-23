@@ -18,6 +18,7 @@ struct MegatechApp: App {
         // Kiểm thử chuỗi Format.swift (CI ios-preview.yml): chạy trước giao diện và trước mạng, in kết quả rồi thoát app.
         if ProcessInfo.processInfo.environment["MEGATECH_FORMAT_TEST"] == "1" { FormatSelfTest.runAndExit() }
         if ProcessInfo.processInfo.environment["MEGATECH_DECODE_TEST"] == "1" { DecodeSelfTest.runAndExit() }
+        if let dir = ProcessInfo.processInfo.environment["MEGATECH_CARD_DUMP"] { MainActor.assumeIsolated { BaoCaoCardDump.runAndExit(dir) } }
         if let dumpPath = ProcessInfo.processInfo.environment["MEGATECH_DUMP_FIXTURES"], !dumpPath.isEmpty {
             DemoMode.dumpFixturesAndExit(to: dumpPath)
         }

@@ -54,6 +54,9 @@ enum Wire {
         let secondaryTitle: String?
         let secondaryAction: String?
         let pushSummary: String?
+        // Build 21 (E): đọc mềm, trường hỏng thì bỏ, vẫn còn thẻ 5 dòng.
+        let baoCao: Lenient<BaoCao>?
+        let chuyenTu: Lenient<BaoCaoChuyenTu>?
     }
     struct Message: Decodable {
         let id: String; let roomId: String?; let clientId: String?; let from: From; let at: String
@@ -66,6 +69,8 @@ enum Wire {
         let pinnedMessages: [Message]?; let readUpTo: [String: String]?
         let online: Bool?; let lastSeenAt: String?
         let peerOnline: Bool?; let peerLastSeenAt: String?
+        /// Build 21 (C1): phòng của bot báo cáo (tong, sale, cskh, mkt, vandon, viec, hop, canh-bao, he-thong).
+        let bot: String?
     }
     struct Rooms: Decodable { let rooms: [Room]; let more: Bool? }
     struct Messages: Decodable { let messages: [Message]; let more: Bool? }
@@ -286,19 +291,8 @@ extension ChatMessage {
                 parsedCard = .khach(ChatCustomerCardPayload(ref: ref, posId: posId, posName: p.posName, name: name, maskedPhone: masked, summary: p.summary))
             } else if m.kind == "don", let orderId = p.orderId, let posId = p.posId {
                 parsedCard = .don(ChatOrderCardPayload(id: p.id, orderId: orderId, posId: posId, posName: p.posName, statusName: p.statusName))
-            } else if m.kind == "zbs", let tag = p.senderTag, let title = p.title, let rows = p.rows, let pTitle = p.primaryTitle, let pAct = p.primaryAction {
-                parsedCard = .zbs(ZbsCardData(
-                    senderTag: tag,
-                    title: title,
-                    intro: p.intro ?? "",
-                    rows: rows,
-                    primaryTitle: pTitle,
-                    primaryAction: pAct,
-                    secondaryTitle: p.secondaryTitle,
-                    secondaryAction: p.secondaryAction,
-                    pushSummary: p.pushSummary,
-                    timeText: Fmt.hm(Fmt.parseISO(m.at) ?? .now)
-                ))
+            } else if m.kind == "zbs", let z = ZbsCardData(wire: p, time: Fmt.hm(Fmt.parseISO(m.at) ?? .now)) {
+                parsedCard = .zbs(z)
             }
         }
         self.init(id: m.id, senderId: m.from.uid, text: m.text ?? "", at: Fmt.parseISO(m.at) ?? .now, replyTo: m.replyTo?.id,
@@ -318,12 +312,16 @@ extension ChatRoom {
         // app coi như phòng bot: ghim đầu, biểu tượng riêng, không có ô nhập.
         let system = ["he-thong", "he_thong", "system", "bot"].contains(r.kind)
             || (r.kind == "rieng" && r.members.contains { ChatRoom.systemIds.contains($0.uid) || $0.name == "Hệ thống" })
-        self.init(id: r.id, kind: system ? .bot : r.kind == "rieng" ? .direct : .group, name: system ? "Hệ thống" : r.name,
+            || (r.bot.map { !$0.isEmpty } ?? false)
+        // C1 (Build 21): bot báo cáo lấy tên từ máy chủ ("Bot Sale"…); phòng Hệ thống cũ giữ tên "Hệ thống".
+        let botName = ReportBot.isReportBot(r.bot) && !r.name.isEmpty ? r.name : "Hệ thống"
+        self.init(id: r.id, kind: system ? .bot : r.kind == "rieng" ? .direct : .group, name: system ? botName : r.name,
                   memberIds: r.members.map(\.uid),
                   adminIds: r.members.filter { $0.role == "truong" }.map(\.uid),
                   messages: r.lastMessage.map { [ChatMessage(wire: $0, pinnedIds: pins)] } ?? [],
                   unread: r.unread ?? 0, muted: r.muted ?? false, pinnedRoom: r.pinned ?? false)
         teamRoom = r.kind == "team"
+        bot = r.bot
         readUpTo = r.readUpTo ?? [:]
         pinnedMessages = (r.pinnedMessages ?? []).map { ChatMessage(wire: $0, pinnedIds: pins) }
         memberNames = Dictionary(r.members.map { ($0.uid, $0.name) }, uniquingKeysWith: { a, _ in a })
@@ -334,5 +332,15 @@ extension ChatRoom {
             if let ls = m.lastSeenAt, !ls.isEmpty { memberLastSeenAt[m.uid] = ls }
         }
         _ = me
+    }
+}
+
+extension ZbsCardData {
+    /// Thẻ từ payload máy chủ. Thiếu phần gọn 5 dòng thì không có thẻ (như Build 20).
+    init?(wire p: Wire.CardWirePayload, time: String?) {
+        guard let tag = p.senderTag, let title = p.title, let rows = p.rows, let pTitle = p.primaryTitle, let pAct = p.primaryAction else { return nil }
+        self.init(senderTag: tag, title: title, intro: p.intro ?? "", rows: rows, primaryTitle: pTitle, primaryAction: pAct,
+                  secondaryTitle: p.secondaryTitle, secondaryAction: p.secondaryAction, pushSummary: p.pushSummary, timeText: time,
+                  baoCao: p.baoCao?.value.flatMap { $0.shownMuc.isEmpty ? nil : $0 }, chuyenTu: p.chuyenTu?.value)
     }
 }

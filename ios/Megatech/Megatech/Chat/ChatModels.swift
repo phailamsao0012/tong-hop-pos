@@ -549,6 +549,8 @@ struct ChatRoom: Identifiable, Hashable {
     var memberLastSeenAt: [String: String] = [:]
     var loaded = false
     var more = false
+    /// Build 21 (C1): mã bot báo cáo của phòng (nil = phòng thường).
+    var bot: String? = nil
     var lastAt: Date { messages.last?.at ?? .distantPast }
     var initials: String {
         let w = name.split(separator: " ")
@@ -936,6 +938,35 @@ struct ChatRoom: Identifiable, Hashable {
                 send(r, text: m.text, replyTo: nil, attachment: a, card: m.card)
                 drafts[r] = keep
             }
+        }
+    }
+
+    /// C8 (Build 21): chuyển tiếp thẻ báo cáo. Máy chủ chép lại từ tin gốc, chỉ các mục đã chọn (muc nil = cả thẻ), lời nhắn gửi ngay sau.
+    func forwardReport(from sourceRoom: String, message m: ChatMessage, to roomId: String, muc: [String]?, text: String) async {
+        guard index(roomId) != nil, case .zbs(let z)? = m.card else { return }
+        let cid = UUID().uuidString
+        if demo {
+            var copy = z
+            if var b = copy.baoCao, let muc { b.muc = b.muc.filter { muc.contains($0.id) }; copy.baoCao = b }
+            copy.chuyenTu = copy.chuyenTu ?? BaoCaoChuyenTu(ten: z.senderTag, luc: nil)
+            copy.timeText = Fmt.hm(.now)
+            guard let i = index(roomId) else { return }
+            var msg = ChatMessage(id: "fw-" + cid, senderId: me.id, text: "", at: .now, replyTo: nil, attachment: nil, card: .zbs(copy), state: .sent)
+            msg.clientId = cid
+            rooms[i].messages.append(msg)
+            if !text.isEmpty { send(roomId, text: text, replyTo: nil, attachment: nil) }
+            return
+        }
+        do {
+            var body: [String: Any] = ["msgId": m.id, "clientId": cid]
+            if let muc { body["muc"] = muc }
+            if !text.isEmpty { body["text"] = text }
+            struct Out: Decodable { let message: Wire.Message; let loiNhan: Wire.Message? }
+            let out: Out = try await live.call("POST", "/api/phong/\(roomId)/chuyen-tiep", body: body)
+            absorbOwn(roomId, out.message)
+            if let l = out.loiNhan { absorbOwn(roomId, l) }
+        } catch {
+            problem = error.localizedDescription
         }
     }
 
@@ -1555,6 +1586,7 @@ enum DemoChat {
                 msg("n7", "p5", "", 0.85, att: ChatAttachment(kind: .image, name: "cao4.jpg", bytes: 1, url: "demo-file-cao4", width: 600, height: 2400)),
                 msg("n8", "p5", "Sơ đồ kho mẫu", 0.8, att: ChatAttachment(kind: .image, name: "doc.jpg", bytes: 1, url: "demo-file-doc", width: 720, height: 1040)),
                 msg("n9", me.id, "Anh xem giúp em ảnh này. Dòng hai của lời nhắn. Dòng ba để thử chữ dài trong khung tin có ảnh. Dòng bốn. Dòng năm hết.", 0.75, att: ChatAttachment(kind: .image, name: "ngang2.jpg", bytes: 1, url: "demo-file-ngang", width: 1200, height: 600), state: .sent),
+                msg("n10", "p5", "Em xem rồi, ảnh này bản mới nhé.", 0.7, reply: "n9", att: ChatAttachment(kind: .image, name: "vuong2.jpg", bytes: 1, url: "demo-file-vuong", width: 900, height: 900)),
             ]),
 
             ChatRoom(id: "g-vandon", kind: .group, name: "Tổ Xác nhận & Vận đơn", memberIds: [me.id, "p7", "p1", "p4"], adminIds: [me.id, "p7"], messages: [
@@ -1571,7 +1603,7 @@ enum DemoChat {
                 msg("m1", "p3", "ROAS toàn hệ thống hôm nay lên \(todayRoasMsgText) rồi anh ơi!", 320, react: ["🔥": [me.id]]),
             ]),
         ]
-        return (ppl, rooms)
+        return (ppl, rooms + DemoReportBots.rooms(me: me.id, ago: ago))
     }
 }
 #endif

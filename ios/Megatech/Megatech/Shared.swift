@@ -432,6 +432,8 @@ enum Route: Hashable {
     case carrierDetail(CarrierDetailQuery)
     /// Danh bạ 5 phòng ban.
     case deptsList
+    /// Build 21 (C6): trang mở từ một ô, một dòng của thẻ báo cáo (đường dẫn app://… có ngày và POS riêng). Không lưu để mở lại.
+    case baoCao(den: String, title: String)
 }
 
 extension View {
@@ -466,6 +468,7 @@ extension View {
             case .profile: ProfileView()
             case .carrierDetail(let q): CarrierDetailView(query: q)
             case .deptsList: DeptsPushedView()
+            case .baoCao(let den, let title): BaoCaoDestination(den: den, title: title)
             }
         }
     }
