@@ -188,3 +188,9 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 - Hai việc nhỏ về ảnh (ảnh đại diện chỉ ở ảnh đầu cụm, tin trả lời có ảnh kèm chữ khít ảnh): **Đạt**.
 - Web đăng nhập kiểu B: lên web thật 8h54 ngày 23/12 (bản a058750b), kiểm trang và nhật ký sau khi lên không có lỗi. **Đạt**.
 - Đọc lại d4c93264: gửi hỏng đã báo đúng, hai ô đăng nhập đã cao bằng nhau. Thấy thêm một lỗi mà lần đầu Đầu não bỏ sót: chọn người bằng hai lần tìm khác nhau thì chỉ người khớp lần tìm cuối nhận được. Đã trả tổ sửa tiếp.
+
+### Lần kiểm 9, phần 4 (23/12/2026, app `codex/ios-app-lan-9` 9e5f84c7, bản 22)
+
+- C8 chuyển tiếp: **Đạt**. Gửi hỏng báo đúng và giữ người đã chọn; chọn người qua nhiều lần tìm vẫn đủ; đang tìm thì danh sách chỉ còn người và nhóm khớp. Tổ đã thử tay trên máy ảo với 2 người nhận, Đầu não đọc hết mã sửa.
+- Bản 22 đủ điều kiện lên TestFlight nội bộ, chờ anh Vũ bấm thẻ.
+- Chờ thử trên iPhone thật: chạm đúp ảnh, phóng to trước khi ảnh đủ về, và thẻ báo cáo cùng chuyển tiếp sau khi đổi máy chủ chat.
