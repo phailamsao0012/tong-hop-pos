@@ -3,7 +3,8 @@
 // Màn mở đầu logo MEGATECH (09/10/2026, làm theo video mẫu anh Vũ gửi, dùng logo chính thức của công ty anh gửi cùng ngày):
 // nền bản vẽ kỹ thuật, ngòi bút sáng lần lượt vẽ viền cánh đồng, con bò, con lợn, con gà, hai cây thông (có điểm neo như phần mềm
 // vẽ); rồi màu xanh lá dâng lên như nước, vệt sáng lướt qua; logo thu nhỏ lên trên, chữ MEGATECH hiện từ mờ sang rõ cùng dòng
-// mô tả; cuối cùng logo phóng to xuyên qua màn hình để lộ trang đăng nhập, nơi chính logo đó thành linh vật sống (megatech-mascot.tsx).
+// mô tả; cuối cùng logo bay lên đậu đúng chỗ linh vật trên thẻ đăng nhập đang trồi lên, rồi sống dậy (megatech-mascot.tsx).
+// 23/12/2026: nền sáng, 3,4 giây thay cho nền đêm 6,35 giây, cùng nhịp và màu với app iPhone (LogoIntro.swift, anh Vũ chọn kiểu B).
 // Chạy bằng một dòng thời gian (requestAnimationFrame) để mọi bước ăn khớp; bấm chuột hoặc phím bất kỳ để bỏ qua.
 import { useEffect, useRef, useState } from 'react';
 import { EMBLEM_H, EMBLEM_W, LOGO } from './logo-megatech-hinh';
@@ -12,11 +13,11 @@ import './logo-intro.css';
 
 // Các nét vẽ lần lượt: [tên lớp, đoạn thời gian vẽ (giây), màu nét].
 const STROKES = [
-  { key: 'field', d: LOGO.field, win: [0.25, 1.25], color: '#d9f0b0' },
-  { key: 'cow', d: LOGO.cowBody + LOGO.cowHead, win: [0.55, 1.65], color: '#e8f5ec' },
-  { key: 'pig', d: LOGO.pig, win: [0.95, 1.85], color: '#ffffff' },
-  { key: 'chick', d: LOGO.chickBody + LOGO.chickHead, win: [1.25, 2.0], color: '#c9ec7a' },
-  { key: 'tree', d: LOGO.tree1 + LOGO.tree2, win: [1.55, 2.05], color: '#c9ec7a' },
+  { key: 'field', d: LOGO.field, win: [0.08, 0.58], color: '#5f9642' },
+  { key: 'cow', d: LOGO.cowBody + LOGO.cowHead, win: [0.23, 0.78], color: '#186932' },
+  { key: 'pig', d: LOGO.pig, win: [0.43, 0.88], color: '#2e6a37' },
+  { key: 'chick', d: LOGO.chickBody + LOGO.chickHead, win: [0.58, 0.955], color: '#6fa03c' },
+  { key: 'tree', d: LOGO.tree1 + LOGO.tree2, win: [0.73, 0.98], color: '#6fa03c' },
 ] as const;
 const ANCHORS = 22;
 /** Các phần màu xanh của logo (lợn là phần trắng, tô riêng). */
@@ -24,8 +25,8 @@ const ART = [LOGO.field, LOGO.cowBody, LOGO.cowHead, LOGO.chickBody, LOGO.chickH
 
 // Dòng thời gian (giây).
 const T = {
-  grid: [0, 0.35], liquid: [1.95, 2.7], pig: [2.25, 2.75], guidesOut: [2.6, 3.0], shine: [2.95, 3.5], pop: [2.7, 3.15],
-  lift: [3.45, 4.05], word: [3.7, 4.35], tag: [4.15, 4.6], wordOut: [5.35, 5.65], zoom: [5.5, 6.15], fade: [5.85, 6.3], reveal: 5.9, end: 6.35,
+  grid: [0, 0.25], liquid: [0.85, 1.4], pig: [0.95, 1.35], guidesOut: [1.15, 1.45], shine: [1.35, 1.8], pop: [1.3, 1.65],
+  lift: [1.75, 2.3], word: [1.85, 2.4], tag: [2.15, 2.55], wordOut: [2.75, 3.0], leave: [2.75, 3.35], reveal: 2.8, end: 3.4,
 } as const;
 const WORD = 'MEGATECH';
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -34,16 +35,16 @@ const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const span = (t: number, [a, b]: readonly [number, number]) => clamp((t - a) / (b - a));
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
 const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-const easeIn = (x: number) => x * x * x;
 const backOut = (x: number) => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
 type Stage = 'play' | 'reveal' | 'done';
 
-/** Màn mở đầu chỉ chạy một lần trong 12 giờ trên mỗi máy, mọi tab chung (QA 09/10: đăng xuất ra lại hay mở tab mới phải chờ 6 giây). */
+/** onDone(true): logo vừa bay vào chỗ linh vật, trang chỉ việc hiện linh vật lên. false: bỏ qua màn mở đầu.
+    Màn mở đầu chỉ chạy một lần trong 12 giờ trên mỗi máy, mọi tab chung (QA 09/10: đăng xuất ra lại hay mở tab mới phải chờ 6 giây). */
 const SEEN_KEY = 'mg-logo-intro';
 const SEEN_FOR_MS = 12 * 3600_000;
 
-export function LogoIntro({ onReveal, onDone }: { onReveal: () => void; onDone: () => void }) {
+export function LogoIntro({ onReveal, onDone }: { onReveal: () => void; onDone: (daBay: boolean) => void }) {
   const [stage, setStage] = useState<Stage>('play');
   const root = useRef<HTMLDivElement>(null);
   const cbs = useRef({ onReveal, onDone });
@@ -56,7 +57,7 @@ export function LogoIntro({ onReveal, onDone }: { onReveal: () => void; onDone: 
     // Không thích chuyển động, hoặc đã xem trong lần mở trình duyệt này (vd vừa đăng xuất): bỏ qua, vào thẳng trang đăng nhập.
     let seen = false;
     try { const at = Number(localStorage.getItem(SEEN_KEY)); seen = at > 0 && Date.now() - at < SEEN_FOR_MS; if (!seen) localStorage.setItem(SEEN_KEY, String(Date.now())); } catch { /* trình duyệt chặn lưu: cứ chạy */ }
-    if (seen || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { cbs.current.onReveal(); cbs.current.onDone(); setStage('done'); return; }
+    if (seen || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { cbs.current.onReveal(); cbs.current.onDone(false); setStage('done'); return; }
 
     // Mỗi nét: độ dài, ngòi bút, các điểm neo rải đều trên nét (tạo bằng JS vì cần độ dài thật của đường).
     const anchorLayer = $<SVGGElement>('.li-anchors');
@@ -74,21 +75,29 @@ export function LogoIntro({ onReveal, onDone }: { onReveal: () => void; onDone: 
       return { path, len, win: s.win, pen: $<SVGGElement>(`.li-pen-${s.key}`), dots };
     });
     const grid = $<HTMLDivElement>('.li-grid'), guides = $<SVGGElement>('.li-guides'), outlines = $<SVGGElement>('.li-outlines');
-    const liquid = $<SVGGElement>('.li-liquid'), wave = $<SVGPathElement>('.li-wave'), pigFill = $<SVGGElement>('.li-pigfill');
+    const liquid = $<SVGGElement>('.li-liquid'), wave = $<SVGPathElement>('.li-wave'), mau = $<SVGLinearGradientElement>('#li-g'), pigFill = $<SVGGElement>('.li-pigfill');
     const shine = $<SVGRectElement>('.li-shine'), glow = $<HTMLDivElement>('.li-glow'), mark = $<HTMLDivElement>('.li-mark'), art = $<SVGGElement>('.li-art');
     const letters = $$<HTMLSpanElement>('.li-word span'), rule = $<HTMLDivElement>('.li-rule'), tag = $<HTMLParagraphElement>('.li-tag'), lockup = $<HTMLDivElement>('.li-lockup');
 
     let raf = 0, t0 = 0, revealed = false, finished = false, skipAt = -1;
-    const finish = () => { if (finished) return; finished = true; cancelAnimationFrame(raf); setStage('done'); cbs.current.onDone(); };
+    // Chỗ đậu: linh vật trên thẻ đăng nhập (đang ẩn). Hai hình cùng một logo, khung vẽ khác lề nên quy về cùng tỉ lệ.
+    let dich: { x: number; y: number; k: number } | null = null;
+    const doDich = () => {
+      const linhVat = document.querySelector('.den-mascot svg'); if (!linhVat) return { x: 0, y: -30 - window.innerHeight * 0.17, k: 0.45 };
+      mark.style.transform = 'none';
+      const a = mark.getBoundingClientRect(), b = linhVat.getBoundingClientRect(), tl = b.width / (EMBLEM_W + 40);
+      return { x: b.x + b.width / 2 - (a.x + a.width / 2), y: b.y + b.height / 2 + 5 * tl - (a.y + a.height / 2), k: tl / (a.width / (EMBLEM_W + 120)) };
+    };
+    const finish = () => { if (finished) return; finished = true; cancelAnimationFrame(raf); setStage('done'); cbs.current.onDone(true); };
     const reveal = () => { if (revealed) return; revealed = true; setStage('reveal'); cbs.current.onReveal(); };
 
     const frame = (now: number) => {
       if (!t0) t0 = now;
       let t = (now - t0) / 1000;
-      // Bỏ qua: nhảy tới đoạn phóng to cuối.
+      // Bỏ qua: nhảy tới đoạn logo trượt lên cuối.
       if (skipAt >= 0) t = Math.max(t, T.wordOut[0] + (now - skipAt) / 1000);
 
-      grid.style.opacity = String(easeOut(span(t, T.grid)) * (1 - span(t, T.guidesOut) * 0.75) * (1 - span(t, T.fade)));
+      grid.style.opacity = String(easeOut(span(t, T.grid)) * (1 - span(t, T.guidesOut)));
       guides.style.opacity = String(0.9 * easeOut(span(t, T.grid)) * (1 - easeOut(span(t, T.guidesOut))));
       outlines.style.opacity = String(1 - easeOut(span(t, T.guidesOut)));
 
@@ -105,29 +114,32 @@ export function LogoIntro({ onReveal, onDone }: { onReveal: () => void; onDone: 
       // Màu xanh dâng lên như nước (sóng chạy ngang), lợn trắng hiện dần, rồi cả logo nảy nhẹ.
       const lq = easeInOut(span(t, T.liquid));
       liquid.style.opacity = lq > 0 ? '1' : '0';
-      wave.setAttribute('transform', `translate(${-700 + ((t * 760) % 700)} ${EMBLEM_H + 60 - (EMBLEM_H + 140) * lq})`);
+      const songX = -700 + ((t * 760) % 700);
+      wave.setAttribute('transform', `translate(${songX} ${EMBLEM_H + 60 - (EMBLEM_H + 140) * lq})`);
+      mau.setAttribute('gradientTransform', `translate(${-songX} 0)`); // sóng chạy nhưng màu đứng yên, đúng màu linh vật khi đậu xuống
       pigFill.style.opacity = String(easeOut(span(t, T.pig)));
       const pop = span(t, T.pop);
       art.style.transform = `scale(${1 + 0.05 * Math.sin(Math.PI * pop)})`;
       // Vệt sáng lướt chéo qua logo.
       const sh = easeInOut(span(t, T.shine));
       shine.setAttribute('x', String(-500 + 1400 * sh)); shine.style.opacity = sh > 0 && sh < 1 ? '1' : '0';
-      glow.style.opacity = String(0.8 * easeOut(span(t, [T.liquid[1] - 0.3, T.shine[1]])) * (1 - span(t, T.zoom)));
+      glow.style.opacity = String(0.8 * easeOut(span(t, [T.liquid[1] - 0.3, T.shine[1]])) * (1 - span(t, T.leave)));
 
       // Logo thu nhỏ, đi lên; chữ MEGATECH hiện từng chữ từ mờ sang rõ; vạch nhỏ và dòng mô tả theo sau.
-      const lift = easeInOut(span(t, T.lift)), zoom = easeIn(span(t, T.zoom));
-      mark.style.transform = `translateY(${-30 * lift * (1 - zoom)}px) scale(${(1 - 0.36 * lift) * (1 + 11 * zoom)})`;
-      mark.style.opacity = String(1 - span(t, [T.zoom[0] + 0.3, T.zoom[1]]));
+      const lift = easeInOut(span(t, T.lift)), leave = easeInOut(span(t, T.leave));
+      if (t >= T.leave[0]) dich ??= doDich();
+      const tuY = -30 * lift, tuK = 1 - 0.36 * lift, d = dich ?? { x: 0, y: tuY, k: tuK };
+      mark.style.transform = `translate(${d.x * leave}px, ${tuY + (d.y - tuY) * leave}px) scale(${tuK + (d.k - tuK) * leave})`;
       const wo = easeOut(span(t, T.wordOut));
       letters.forEach((s, i) => {
-        const k = easeOut(span(t, [T.word[0] + i * 0.05, T.word[0] + i * 0.05 + 0.4]));
+        const k = easeOut(span(t, [T.word[0] + i * 0.03, T.word[0] + i * 0.03 + 0.34]));
         s.style.opacity = String(k * (1 - wo)); s.style.filter = `blur(${(1 - k) * 10 + wo * 8}px)`; s.style.transform = `translateY(${(1 - k) * 10}px)`;
       });
       const tg = easeOut(span(t, T.tag));
       rule.style.transform = `scaleX(${easeOut(span(t, [T.word[1] - 0.25, T.word[1] + 0.2]))})`; rule.style.opacity = String(1 - wo);
       tag.style.opacity = String(tg * (1 - wo)); tag.style.transform = `translateY(${(1 - tg) * 6}px)`;
       lockup.style.transform = `translateY(${(1 - lift) * 40}px)`;
-      el.style.setProperty('--li-fade', String(1 - easeInOut(span(t, T.fade))));
+      el.style.setProperty('--li-fade', String(1 - wo));
 
       if (t >= T.reveal) reveal();
       if (t >= T.end) { finish(); return; }
@@ -187,15 +199,4 @@ export function LogoIntro({ onReveal, onDone }: { onReveal: () => void; onDone: 
       <p className="li-skip">Bấm để bỏ qua</p>
     </div>
   );
-}
-
-/** Tia chớp lóe sau thẻ đăng nhập (như video mẫu), màu xanh chanh của logo. */
-export function LoginBolts() {
-  const bolt = (cls: string) => (
-    <svg className={`li-bolt ${cls}`} viewBox="0 0 60 300" aria-hidden="true">
-      <path pathLength={1} d="M38 0L30 46L41 58L22 112L34 122L14 186L27 196L8 300" />
-      <path pathLength={1} d="M30 46L12 70M22 112L44 150M14 186L2 214" />
-    </svg>
-  );
-  return <div className="li-bolts">{bolt('is-a')}{bolt('is-b')}</div>;
 }

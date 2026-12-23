@@ -1,15 +1,16 @@
 'use client';
 
-// Đăng nhập (giao diện 06/10/2026, làm theo video anh Vũ gửi): thẻ tối có chú husky canh cửa. Gõ email thì husky nhìn theo chữ,
+// Đăng nhập (giao diện 06/10/2026, làm theo video anh Vũ gửi): thẻ có chú husky canh cửa. Gõ email thì husky nhìn theo chữ,
 // gõ mật khẩu thì che mắt, bấm hiện mật khẩu thì hé nhìn; bấm Đăng nhập thì người que đi vào cửa trên nút, xong husky cười.
 // Cách vào: email + mật khẩu, Google (khi đã có GOOGLE_CLIENT_ID), Face ID / vân tay (passkey), quét QR bằng app MEGATECH.
+// 23/12/2026: nền sáng, thẻ trắng, logo MEGATECH cử động (anh Vũ chọn kiểu B), giống màn vào app iPhone (EntryLook.swift).
 // Bước hai sau mật khẩu giữ như cũ: duyệt trên app (chọn đúng số), mã ứng dụng, mã email.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { AlertCircle, CheckCircle2, Eye, EyeOff, LogIn, Mail, QrCode, RefreshCw, ScanFace } from 'lucide-react';
 import { safeNext } from '@/lib/teams/hr-link';
 import { Husky, type HuskyMood } from './husky';
-import { LoginBolts, LogoIntro } from './logo-intro';
+import { LogoIntro } from './logo-intro';
 import { MegatechMascot } from './megatech-mascot';
 
 type Step = { step: 'form'; notice?: string } | { step: 'qr' }
@@ -48,7 +49,7 @@ const Walker = () => (
 /** intro: chạy màn mở đầu logo MEGATECH trước khi hiện thẻ đăng nhập (app/logo-intro.tsx; bật ở trang đăng nhập cả demo và web thật từ 09/10). */
 /** notice: thông báo ở trang đăng nhập (THP_LOGIN_NOTICE, anh Vũ 10/11/2026: báo web cũ bảo trì, mời đặt mật khẩu ở web mới). */
 export function AuthForm({ mode, demo, google, intro, notice }: { mode: 'login' | 'setup'; demo?: DemoLogin; google?: boolean; intro?: boolean; notice?: string }) {
-  const [introStage, setIntroStage] = useState<'play' | 'reveal' | 'done'>(intro ? 'play' : 'done');
+  const [introStage, setIntroStage] = useState<'play' | 'reveal' | 'landed' | 'done'>(intro ? 'play' : 'done');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -240,7 +241,7 @@ export function AuthForm({ mode, demo, google, intro, notice }: { mode: 'login' 
     : step.step === 'reset-code' ? `Đã gửi mã 6 số tới ${step.to}. Mã có hiệu lực ${step.minutes} phút.`
     : step.step === 'approve' ? 'Máy này chưa quen. Mở app MEGATECH trên điện thoại và chọn đúng số dưới đây.'
     : step.step === 'qr' ? 'Mở app MEGATECH → Thêm → Quét đăng nhập máy tính.'
-    : intro ? 'Chào mừng trở lại. Cả nông trại Megatech đang chờ bạn.' : 'Chào mừng trở lại. Husky đang canh cửa cho bạn.';
+    : intro ? 'Hệ thống điều hành MEGATECH' : 'Chào mừng trở lại. Husky đang canh cửa cho bạn.';
   const errorBox = error ? <p role="alert" className="den-msg err"><AlertCircle size={15} className="mt-0.5 shrink-0" /><span>{error}</span></p> : null;
   const field = (id: string, label: string, input: React.InputHTMLAttributes<HTMLInputElement>, extra?: React.ReactNode, cls = '') => (
     <div className={`den-field ${cls}`}>
@@ -273,9 +274,8 @@ export function AuthForm({ mode, demo, google, intro, notice }: { mode: 'login' 
     : step.step === 'otp' || step.step === 'totp' ? submitCode : (e: React.FormEvent) => e.preventDefault();
 
   return (
-    <main className={`den-page ${intro ? 'has-bolts' : ''} ${!intro ? '' : introStage === 'play' ? 'is-intro' : 'is-intro-reveal'}`}>
-      {intro && <LoginBolts />}
-      {intro && introStage !== 'done' && <LogoIntro onReveal={() => setIntroStage('reveal')} onDone={() => setIntroStage('done')} />}
+    <main className={`den-page ${intro ? 'has-live' : ''} ${!intro ? '' : introStage === 'play' ? 'is-intro' : introStage === 'done' ? 'is-intro-reveal' : `is-intro-reveal is-bay ${introStage === 'landed' ? 'is-dau' : ''}`}`}>
+      {intro && (introStage === 'play' || introStage === 'reveal') && <LogoIntro onReveal={() => setIntroStage('reveal')} onDone={(daBay) => setIntroStage(daBay ? 'landed' : 'done')} />}
       <form onSubmit={onSubmit} className={`den-card ${shake ? 'is-shake' : ''}`} aria-busy={busy || undefined}>
         <div className={`den-husky ${intro ? 'den-mascot' : ''}`} ref={huskyRef}>{intro ? <MegatechMascot mood={mood} gaze={gaze} /> : <Husky mood={mood} gaze={gaze} />}</div>
         <div className="den-head">
@@ -285,13 +285,13 @@ export function AuthForm({ mode, demo, google, intro, notice }: { mode: 'login' 
         {demo && step.step === 'form' && (
           <div className="demo-login">
             {demo.password === null
-              ? <p className="text-[13px] leading-snug"><b className="text-white">{demo.xemThu ? 'Bản xem thử:' : 'Bản demo:'}</b> người và số liệu đều là ảo, công thức tính giống hệt web thật, không chạm số thật. Bấm một vai trò để điền email, rồi gõ mật khẩu được cấp.</p>
-              : <p className="text-[13px] leading-snug"><b className="text-white">Bản demo:</b> người và số liệu đều là ảo, công thức tính giống hệt web thật. Bấm một vai trò để vào ngay, hoặc gõ email bên dưới với mật khẩu <b className="text-white">{demo.password}</b>.</p>}
+              ? <p className="text-[13px] leading-snug"><b className="text-[#13261a]">{demo.xemThu ? 'Bản xem thử:' : 'Bản demo:'}</b> người và số liệu đều là ảo, công thức tính giống hệt web thật, không chạm số thật. Bấm một vai trò để điền email, rồi gõ mật khẩu được cấp.</p>
+              : <p className="text-[13px] leading-snug"><b className="text-[#13261a]">Bản demo:</b> người và số liệu đều là ảo, công thức tính giống hệt web thật. Bấm một vai trò để vào ngay, hoặc gõ email bên dưới với mật khẩu <b className="text-[#13261a]">{demo.password}</b>.</p>}
             <div className="mt-2 grid gap-1.5">
               {demo.accounts.map((a) => (
                 <button key={a.email} type="button" disabled={busy} onClick={() => demoLogin(a.email)} className="demo-account">
-                  <span className="min-w-0"><b className="block truncate text-[13.5px]">{a.title}</b><small className="block truncate text-[11.5px] text-slate-400">{a.name} · {a.note}</small></span>
-                  <LogIn size={15} className="shrink-0 text-blue-400" />
+                  <span className="min-w-0"><b className="block truncate text-[13.5px]">{a.title}</b><small className="block truncate text-[11.5px] text-[#4e685d]">{a.name} · {a.note}</small></span>
+                  <LogIn size={15} className="shrink-0 text-[#186932]" />
                 </button>
               ))}
             </div>
@@ -332,12 +332,12 @@ export function AuthForm({ mode, demo, google, intro, notice }: { mode: 'login' 
             <div className="den-qr">
               <div className="den-qr-img">
                 {qrState === 'ready' && qr ? <img src={qr.img} alt="Mã QR đăng nhập MEGATECH" width={168} height={168} />
-                  : <button type="button" className="grid size-full place-items-center text-[12px] text-slate-500" onClick={() => { renewals.current = 0; void newQr(); }} disabled={qrState === 'loading'}>
+                  : <button type="button" className="grid size-full place-items-center text-[12px] text-[#4e685d]" onClick={() => { renewals.current = 0; void newQr(); }} disabled={qrState === 'loading'}>
                       {qrState === 'loading' ? 'Đang tạo mã…' : <span className="grid place-items-center gap-1"><RefreshCw size={18} />{qrState === 'error' ? 'Lỗi, bấm để thử lại' : 'Bấm để hiện mã'}</span>}
                     </button>}
               </div>
-              <p className="max-w-[30ch] text-[13px] text-slate-400">Xác nhận bằng Face ID trên điện thoại, máy tính tự vào. Không phải gõ mật khẩu trên máy dùng chung.</p>
-              {qrState === 'ready' && <p className="text-[12px] font-semibold text-blue-300">Mã đổi sau {qrLeft} giây</p>}
+              <p className="max-w-[30ch] text-[13px] text-[#4e685d]">Xác nhận bằng Face ID trên điện thoại, máy tính tự vào. Không phải gõ mật khẩu trên máy dùng chung.</p>
+              {qrState === 'ready' && <p className="text-[12px] font-semibold text-[#186932]">Mã đổi sau {qrLeft} giây</p>}
             </div>
             {errorBox}
             {status && <p className="den-status" role="status">{status}</p>}
@@ -346,7 +346,7 @@ export function AuthForm({ mode, demo, google, intro, notice }: { mode: 'login' 
         ) : step.step === 'approve' ? (
           <>
             <div className="den-number" aria-live="polite">{step.number}</div>
-            <p className="text-center text-[13px] font-semibold text-blue-300">Đang chờ bạn duyệt trên điện thoại…</p>
+            <p className="text-center text-[13px] font-semibold text-[#186932]">Đang chờ bạn duyệt trên điện thoại…</p>
             {errorBox}
             {status && <p className="den-status" role="status">{status}</p>}
             <div className="grid gap-2">

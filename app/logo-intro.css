@@ -1,88 +1,70 @@
-/* Màn mở đầu logo MEGATECH (app/logo-intro.tsx, 09/10/2026 theo video mẫu anh Vũ gửi). Mọi chuyển động do dòng thời gian JS điều khiển;
-   ở đây chỉ có hình dáng, màu và vị trí. Màu theo logo công ty: xanh lá nhạt #93c24c → đậm #2e6a37, lợn trắng #f4f9ef. */
+/* Màn mở đầu logo MEGATECH (app/logo-intro.tsx). Mọi chuyển động do dòng thời gian JS điều khiển; ở đây chỉ có hình dáng, màu và vị trí.
+   Nền trong suốt: dùng luôn nền sáng của .den-page phía sau. Màu theo logo công ty: xanh lá nhạt #93c24c → đậm #2e6a37, lợn trắng #f4f9ef. */
 .li-root { --li-fade: 1; position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: hidden; cursor: pointer; user-select: none;
-  color: #e8f5ec; font-family: var(--font-ui); color-scheme: dark;
-  background: radial-gradient(700px 520px at 50% 42%, rgb(25 70 53 / calc(.55 * var(--li-fade))) 0%, transparent 70%), rgb(6 16 12 / var(--li-fade)); }
+  color: #13261a; font-family: var(--font-ui); color-scheme: light; }
 .li-root.is-reveal { pointer-events: none; }
 /* Lưới bản vẽ mờ, đậm dần về giữa màn hình. */
 .li-grid { position: absolute; inset: -2px; opacity: 0; pointer-events: none;
-  background-image: linear-gradient(rgb(217 243 109 / .055) 1px, transparent 1px), linear-gradient(90deg, rgb(217 243 109 / .055) 1px, transparent 1px),
-    linear-gradient(rgb(217 243 109 / .025) 1px, transparent 1px), linear-gradient(90deg, rgb(217 243 109 / .025) 1px, transparent 1px);
+  background-image: linear-gradient(rgb(24 105 50 / .07) 1px, transparent 1px), linear-gradient(90deg, rgb(24 105 50 / .07) 1px, transparent 1px),
+    linear-gradient(rgb(24 105 50 / .03) 1px, transparent 1px), linear-gradient(90deg, rgb(24 105 50 / .03) 1px, transparent 1px);
   background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px; background-position: center;
   mask-image: radial-gradient(closest-side at 50% 45%, #000 0%, rgb(0 0 0 / .5) 55%, transparent 100%); }
 .li-stage { position: relative; display: flex; flex-direction: column; align-items: center; }
 .li-mark { position: relative; width: clamp(170px, min(56vw, 38vh), 340px); aspect-ratio: 1; will-change: transform, opacity; }
 .li-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .li-glow { position: absolute; inset: 14%; border-radius: 30%; opacity: 0; filter: blur(34px);
-  background: radial-gradient(circle at 45% 45%, rgb(147 194 76 / .55), rgb(31 106 81 / .45) 55%, transparent 75%); }
+  background: radial-gradient(circle at 45% 45%, rgb(147 194 76 / .4), rgb(125 190 52 / .22) 55%, transparent 75%); }
 .li-guides { opacity: 0; }
-.li-guides line, .li-guides circle, .li-guides path { fill: none; stroke: rgb(205 227 212 / .14); stroke-width: 2; }
+.li-guides line, .li-guides circle, .li-guides path { fill: none; stroke: rgb(24 105 50 / .16); stroke-width: 2; }
 .li-guides circle, .li-guides path { stroke-dasharray: 9 12; }
 .li-o { stroke-dasharray: 9000; stroke-dashoffset: 9000; fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
-.li-a { fill: #06100c; stroke-width: 2.5; opacity: 0; transform-box: view-box; }
+.li-a { fill: #fff; stroke-width: 2.5; opacity: 0; transform-box: view-box; }
 .li-art { transform-box: view-box; transform-origin: 335px 330px; }
 .li-pigfill { opacity: 0; }
 .li-pen { opacity: 0; }
 .li-pen .li-pen-core { fill: #fff; }
 .li-liquid { opacity: 0; }
 .li-shine { opacity: 0; mix-blend-mode: soft-light; }
-/* Chữ MEGATECH màu xanh lá chuyển như chữ trong logo (sáng hơn cho nền tối); vạch nhỏ và dòng mô tả. */
+/* Chữ MEGATECH xanh lá đậm dần như trên thẻ đăng nhập; vạch nhỏ và dòng mô tả. */
 .li-lockup { margin-top: -38px; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 16px; }
 .li-word { display: flex; font-family: var(--font-display); font-weight: 800; font-size: clamp(30px, min(8.5vw, 5.6vh), 54px); letter-spacing: .04em; line-height: 1; }
-.li-word span { display: inline-block; opacity: 0; background: linear-gradient(180deg, #d4f58f, #8cc957); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.li-word span:nth-child(n+5) { background-image: linear-gradient(180deg, #b3e06e, #6fae47); }
+.li-word span { display: inline-block; opacity: 0; background: linear-gradient(180deg, #1d7a3a, #0f4a24); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .li-rule { width: 44px; height: 2px; margin-top: 12px; border-radius: 2px; transform: scaleX(0);
-  background: linear-gradient(90deg, transparent, #b3e06e, #5f9642, transparent); }
-.li-tag { margin-top: 12px; font-size: clamp(13px, 1.7vh, 15px); letter-spacing: .02em; color: #a7c6b3; opacity: 0; }
-.li-skip { position: absolute; bottom: max(22px, env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font-size: 11.5px; color: rgb(167 198 179 / .45);
+  background: linear-gradient(90deg, transparent, #7dbe34, #186932, transparent); }
+.li-tag { margin-top: 12px; font-size: clamp(13px, 1.7vh, 15px); letter-spacing: .02em; color: #4e685d; opacity: 0; }
+.li-skip { position: absolute; bottom: max(22px, env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font-size: 12px; color: #4e685d;
   opacity: calc(var(--li-fade)); }
 
 /* Trang đăng nhập phía sau: chờ màn mở đầu, rồi thẻ trồi lên từ dưới như video. */
-.den-page.is-intro .den-card, .den-page.is-intro .den-husky { animation: none; opacity: 0; }
+.den-page.is-intro .den-card, .den-page.is-intro .den-husky, .den-page.is-intro .den-below { animation: none; opacity: 0; }
+/* Logo đang bay tới thì linh vật thật còn ẩn; logo đậu xuống là linh vật hiện đúng chỗ đó. */
+.den-page.is-bay .den-husky { animation: none; opacity: 0; }
+.den-page.is-dau .den-husky { opacity: 1; }
+.den-page.is-intro-reveal .den-below { animation: li-hien .5s .5s ease-out both; }
+@keyframes li-hien { from { opacity: 0; } to { opacity: 1; } }
 .den-page.is-intro-reveal .den-card { animation: li-card-rise 1s cubic-bezier(.16, 1, .3, 1) both; }
 @keyframes li-card-rise { 0% { opacity: 0; transform: translateY(90px) scale(.96); filter: blur(6px); } 60% { filter: blur(0); } 100% { opacity: 1; transform: none; } }
 
-/* Tia chớp xanh lá nhạt sau thẻ đăng nhập (như video mẫu): mỗi tia giáng trọn từ trên xuống, chập chờn rồi tắt dần;
-   hai tia thay phiên nhau nên lúc nào cũng có một tia đang chạy (anh Vũ 09/10: "cho nó chạy hết đi, cứ chạy tí ngắt"). */
-.li-bolts { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.li-bolt { position: absolute; top: 0; height: 88%; width: auto; filter: drop-shadow(0 0 6px rgb(212 245 143 / .85)) drop-shadow(0 0 20px rgb(147 194 76 / .5)); }
-.li-bolt path { fill: none; stroke: #f2ffd6; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.li-bolt path + path { stroke-width: .8; }
-.li-bolt.is-a { left: 14%; }
-.li-bolt.is-b { right: 10%; height: 80%; transform: scaleX(-1); }
-.li-bolt.is-a path { animation: li-strike 4s .6s cubic-bezier(.3, .6, .4, 1) infinite; }
-.li-bolt.is-b path { animation: li-strike 4s 2.6s cubic-bezier(.3, .6, .4, 1) infinite; }
-.li-bolt.is-a path + path { animation-delay: .75s; }
-.li-bolt.is-b path + path { animation-delay: 2.75s; }
-@keyframes li-strike {
-  0% { stroke-dashoffset: 1; opacity: 1; }
-  18% { stroke-dashoffset: 0; opacity: 1; }
-  24% { opacity: .35; } 30% { opacity: 1; } 36% { opacity: .55; } 44% { opacity: 1; }
-  75% { stroke-dashoffset: 0; opacity: 0; }
-  100% { stroke-dashoffset: 0; opacity: 0; }
-}
-.den-page.has-bolts::after { animation: li-sky 2s .6s ease-out infinite; }
-@keyframes li-sky { 0%, 100% { opacity: .5; } 12% { opacity: .85; } 40% { opacity: .55; } }
-
 @media (prefers-reduced-motion: reduce) {
-  .li-bolt path, .den-page.has-bolts::after { animation: none; }
-  .den-page.is-intro-reveal .den-card { animation: none; }
+  .den-page.is-intro-reveal .den-card, .den-page.is-intro-reveal .den-below { animation: none; }
 }
 
 /* Linh vật MEGATECH (app/megatech-mascot.tsx) thay husky trên trang đăng nhập. Gốc xoay tính theo khung logo 670×640. */
-.den-husky.den-mascot { top: -176px; width: 230px; margin-left: -115px; filter: drop-shadow(0 18px 26px rgb(2 14 9 / .55)); }
-/* Điện thoại (QA 09/10): thẻ đăng nhập gần như đặc để tia chớp phía sau không cắt ngang ô Email và nút Đăng nhập. */
-@media (max-width: 640px) {
-  .den-page.has-bolts .den-card { background: linear-gradient(180deg, rgb(22 62 48 / .97), rgb(11 37 29 / .98)); }
+.den-husky.den-mascot { top: -176px; width: 230px; margin-left: -115px; filter: drop-shadow(0 12px 18px rgb(24 74 38 / .2)); }
+/* Màn thấp (laptop nhỏ, iPhone SE): linh vật nhỏ lại để thấy đủ nút đăng nhập. */
+@media (max-height: 760px) {
+  .den-page.has-live { padding-top: 118px; padding-bottom: 14px; }
+  .den-page.has-live .den-card { padding-top: 44px; gap: 10px; }
+  .den-husky.den-mascot { top: -108px; width: 142px; margin-left: -71px; }
 }
 /* Điện thoại xoay ngang (QA 09/10, 844×390 phải cuộn mới thấy nút Google): linh vật sang bên trái thẻ, thẻ gọn lại cho vừa một màn. */
 @media (max-height: 500px) and (orientation: landscape) {
-  .den-page.has-bolts { padding-top: 12px; padding-bottom: 12px; }
-  .den-page.has-bolts .den-card { padding: 12px 18px 10px; gap: 6px; }
-  .den-page.has-bolts .den-title { font-size: 24px; }
-  .den-page.has-bolts .den-sub { display: none; }
-  .den-page.has-bolts .den-field input { height: 42px; padding-top: 17px; }
-  .den-page.has-bolts .den-field input:focus + label, .den-page.has-bolts .den-field input:not(:placeholder-shown) + label { top: 5px; }
+  .den-page.has-live { padding-top: 12px; padding-bottom: 12px; }
+  .den-page.has-live .den-card { padding: 12px 18px 10px; gap: 6px; }
+  .den-page.has-live .den-title { font-size: 24px; }
+  .den-page.has-live .den-sub { display: none; }
+  .den-page.has-live .den-field input { height: 42px; padding-top: 17px; }
+  .den-page.has-live .den-field input:focus + label, .den-page.has-live .den-field input:not(:placeholder-shown) + label { top: 5px; }
   .den-husky.den-mascot { --mw: min(200px, calc((100vw - 420px) / 2 - 24px)); top: 50%; left: auto; right: calc(100% + 18px); width: var(--mw); margin: calc(var(--mw) * -.49) 0 0; }
 }
 .mgm { display: block; width: 100%; height: auto; overflow: visible; }
