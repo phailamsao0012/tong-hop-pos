@@ -177,4 +177,4 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 - K4 phóng to thu nhỏ: **Đạt** theo phim (mở lần đầu, phóng to, chụm lại thì ảnh về đúng vừa bề ngang) và 3 kiểm thử tự động đổi ảnh khi đang phóng to. V2 ảnh dài: **Đạt**.
 - Chưa thử tay: chạm đúp, và phóng to trước khi ảnh đủ về. Hai việc này thử trên iPhone thật.
 - Hai chỗ nhỏ làm cùng phần E: nhiều ảnh liền nhau của một người chỉ hiện ảnh đại diện ở ảnh đầu; tin trả lời có kèm ảnh và chữ cũng phải khít khung.
-- Tách bản: 9cfbdefc lên TestFlight nội bộ là Build 21 để anh Vũ dùng được phần sửa zoom ngay; phần E (thẻ báo cáo) sang Build 22.
+- 8h06 anh Vũ chọn "Chờ bản 22": không tải bản 21. Phần ảnh (K1–K5) đi chung với phần E (thẻ báo cáo) trong Build 22, kiểm đạt mới tải lên TestFlight nội bộ.
