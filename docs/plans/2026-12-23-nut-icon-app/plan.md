@@ -334,6 +334,23 @@ Tia chớp đã sạch, phiếu PIN đúng mẫu, ô nhập và nút màn vào t
 6. **Quét màu viết cứng trong `Chat/`** (hơn 40 chỗ): menu bấm giữ tin nhắn và ngăn công cụ (Khách, Đơn hàng, Ảnh, Tài liệu, Nhắc hẹn, Bình chọn, Danh thiếp) đang mỗi nút một màu. Đổi hết sang hình hai màu trên ô `oHinh`; chỉ "Xoá", "Thu hồi", "Báo cáo" dùng `baoA`. Nhãn loại tệp (XLS, PDF, DOC) giữ màu riêng vì đó là màu nhận ra loại tệp.
 7. Tên mục viết hoa cả chữ còn ở `StaffCallHistoryView`, `Home`, `HomeFeed`, `Tabs`, `StaffDetail`, `PipelineView`, `ChatRoom` (Nhắc hẹn nhóm, Bình chọn nhóm): đổi sang chữ thường như các màn đã đạt.
 
+## Kiểm mục D6, D7 (7742fc94, 5402206e)
+
+Bảy chỗ của D5 đã đủ. Màn vào, phiếu PIN, thẻ đơn, thẻ khách, menu bấm giữ, ngăn công cụ, rỗng, lỗi, thẻ thông báo cùng một kiểu. **D đạt.** Mười chỗ nhỏ, làm chung lượt C:
+
+1. **403 không phải sai mật khẩu.** Máy chủ trả 403 khi tài khoản bị khoá hoặc chưa có. `LoaiBaoVao.tu`: chỉ 400, 401, 422 là `sai`; 403, 429 là `thongTin`.
+2. **Màu nhấn ở chế độ tối còn xanh ngọc** `34D399`: nút "Hủy", các nút thanh trên của hệ thống (`MTRootTabView` đang `tint(mtSuccessInk)`). Dùng `Palette.accent` (`8FD048`). `mtSuccessInk` chỉ dành cho nghĩa "tăng, đạt". Công tắc ở màn vào bản tối cũng dùng `accent`, không dùng vàng chanh; nền thẻ màn vào bản tối `13302A` ngả lam, đổi sang `mtSurfaceCard`.
+3. **Hình lỗi bị nâu đục** vì lớp phụ là nâu mờ 45%. Thêm cặp cam: chính `B45309`/`FCD34D`, phụ `F6B04D`/`8A5A1E`, dùng cho lỗi và mất mạng.
+4. **Khung tải Tin nhắn hẹp hơn danh sách thật** 14 mỗi bên nên lúc có dữ liệu thì nhảy. Cùng lề, cùng nền thẻ đặc.
+5. **Khung tải 4 bộ phận** hiện mảng xanh vuông ở góc (đường nhỏ bị che thành khối). Lúc tải ẩn đường nhỏ.
+6. Dòng cập nhật lúc tải lần đầu ghi "… · kéo xuống để tải lại": ghi "Đang tải số", ẩn vế sau.
+7. **Thẻ thông báo nhắc tên hai lần** ("MEGATECH Bot Cảnh báo" rồi "M MEGATECH"). Bỏ hàng chữ M, nút ••• lên hàng đầu thay mũi tên; hàng đầu ghi tên bot.
+8. **Thẻ sống**: số phải nói là số gì. Nhãn "Sale", "CSKH", "MKT" đổi thành "Chốt Sale", "Chốt CSKH", "ROAS"; dòng đầu ghi "Doanh thu công ty · Hôm nay". Đơn vị "tr", bỏ "₫" (cả bản số ảo và lúc ẩn tiền). ROAS lấy đúng số máy chủ trả, không tự chia lại (`HomeFeed` dòng 171 và 550).
+9. Icon `archivebox` ở mục Khác không có trong bảng Solar nên rơi về hình hệ thống. Dùng tên đã có hình (hộp, `tray`).
+10. Ảnh `D7-dao-gon` không thấy đảo. Chụp lại đảo thu gọn và thẻ màn khoá trên iPhone thật ở lượt ảnh cuối, chỉ số ảo.
+
+Hai chỗ tổ ghi cho mục E (tiêu đề in hoa ở trang Khác, ô màu lam ở thẻ Bảo mật) làm ở E như đã ghi.
+
 ## Vận đơn: giờ của số và kéo tải lại
 
 Từ bản web kế tiếp, `GET /api/app/van-don-s3` (cả khi có `carrier=`) trả thêm `luc` (giờ ISO UTC lúc máy chủ bắt đầu tính) và trả ngay số giữ sẵn, cũ nhất 10 phút.
