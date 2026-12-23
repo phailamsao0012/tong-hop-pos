@@ -615,7 +615,12 @@ export function notesByStaffFast(posId: string, staffIds: readonly string[], hol
   return fast;
 }
 
-/** Tới hạn quét: chưa quét bao giờ hoặc quá chu kỳ. Nhân viên CSKH có ghi chú mới trong 60 phút đứng trước, rồi cũ nhất trước;
+/** Trễ từ chừng này chu kỳ thì được quét trước mọi người. 23/12/2026: mỗi lượt 5 phút chỉ đủ giờ đọc vài trang mà người "có ghi chú mới"
+ *  luôn đứng trước, nên người còn lại có thể mất lượt nhiều giờ. */
+export const NOTES_BY_STAFF_TRE = 1.5;
+
+/** Tới hạn quét: chưa quét bao giờ hoặc quá chu kỳ. Người trễ từ NOTES_BY_STAFF_TRE chu kỳ đứng đầu (trễ lâu nhất trước), rồi tới
+ *  nhân viên CSKH có ghi chú mới trong 60 phút, rồi cũ nhất trước;
  *  người giữ khách (`holders`, 60 phút/lần) xếp sau cùng, nghỉ khi POS đang giãn vì 429. */
 export function notesByStaffDue(posId: string, staffIds: readonly string[], state: NotesByStaffData, now = new Date(), holders: readonly string[] = [], callsPerHour = NOTES_BY_STAFF_CALLS_PER_HOUR) {
   const every = notesByStaffEveryMs(posId, state, now), slow = every !== NOTES_BY_STAFF_EVERY_MIN * 60000;
@@ -623,7 +628,7 @@ export function notesByStaffDue(posId: string, staffIds: readonly string[], stat
   const fast = notesByStaffFast(posId, staff, extra, state, now, callsPerHour);
   const last = (u: string) => state.at[`${posId}:${u}`] ?? '';
   const past = (u: string, ms: number) => { const t = Date.parse(last(u)); return !Number.isFinite(t) || now.getTime() - t >= ms; };
-  const hot = (u: string) => (isHot(posId, u, state, now) ? 0 : 1);
+  const hot = (u: string) => (past(u, every * NOTES_BY_STAFF_TRE) ? 0 : isHot(posId, u, state, now) ? 1 : 2);
   return [
     ...staff.filter((u) => past(u, fast.has(u) ? NOTES_BY_STAFF_FAST_MIN * 60000 : every)).sort((a, b) => hot(a) - hot(b) || last(a).localeCompare(last(b)) || a.localeCompare(b)),
     ...(slow ? [] : extra.filter((u) => past(u, NOTES_HOLDER_EVERY_MIN * 60000)).sort((a, b) => last(a).localeCompare(last(b)) || a.localeCompare(b))),
