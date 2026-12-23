@@ -3,7 +3,7 @@
 // Ở đây đọc cột thường trước, chỉ mở JSON của đơn chưa biết hãng; tên hãng nhớ theo fetched_at (đơn đổi thì fetched_at đổi, đọc lại).
 import { rawJsonJoin } from '@/lib/pancake/raw-json';
 import { NET } from '@/lib/reports/stats';
-import { vnRangeUtc } from '@/lib/shared/report-time';
+import { addDays, todayVn, vnRangeUtc } from '@/lib/shared/report-time';
 
 export type SentGroup = {
   pos_id: string; day: string | null; partner: string; orders: number;
@@ -73,4 +73,29 @@ export async function sentGroups(db: D1Database, posIds: string[], start: string
     by.set(key, g);
   }
   return [...by.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, g]) => g);
+}
+
+/** Mỗi phút đọc sẵn tối đa chừng này tên hãng, làm từng ít để không giành ổ đĩa với người đang xem. */
+export const WARM_PER_RUN = 1000;
+const WARM_REST_MS = 10 * 60_000;
+let warmRestUntil = 0, warming = false;
+export const resetSentPartnerWarm = () => { warmRestUntil = 0; };
+
+/**
+ * Đọc sẵn tên hãng của đơn từ đầu tháng (ít nhất 7 ngày). Sổ nhớ mất mỗi lần web khởi động lại, nên người mở màn Vận đơn đầu tiên
+ * phải chờ đọc lại cả tháng: sáng 23/12/2026 đo quá 45 giây. Cron mỗi phút gọi; đủ rồi thì nghỉ 10 phút. Trả về số đơn vừa đọc.
+ */
+export async function warmSentPartners(db: D1Database, posIds: string[], now = Date.now()): Promise<number> {
+  if (warming || now < warmRestUntil || !posIds.length) return 0;
+  warming = true;
+  try {
+    const today = todayVn(now), month = `${today.slice(0, 7)}-01`, week = addDays(today, -7);
+    const range = vnRangeUtc(week < month ? week : month, today);
+    const rows = (await db.prepare(`SELECT o.id, o.fetched_at FROM raw_pos_orders o WHERE ${where(posIds.length)} ORDER BY o.first_sent_at DESC`)
+      .bind(...posIds, range.startUtc, range.endUtc).all<{ id: string; fetched_at: string | null }>()).results;
+    const need = rows.filter((r) => r.fetched_at && cache.get(r.id)?.at !== r.fetched_at);
+    await partnersOf(db, need.slice(0, WARM_PER_RUN));
+    if (need.length <= WARM_PER_RUN) warmRestUntil = now + WARM_REST_MS;
+    return Math.min(need.length, WARM_PER_RUN);
+  } finally { warming = false; }
 }

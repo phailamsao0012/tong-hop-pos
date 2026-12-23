@@ -1,4 +1,5 @@
 import { logReviewError, maybeReviewTick } from '@/lib/kpi/forecast-review';
+import { POS } from '@/lib/shared/report-model';
 import handler from 'vinext/server/fetch-handler';
 import { deviceRoute } from '@/lib/auth/device-pair';
 import { maybeDailySummary } from '@/lib/ai/ai-summary';
@@ -471,6 +472,8 @@ export default {
     // Làm nóng sau đồng bộ (A2, anh Vũ duyệt 09/12/2026 "ok plan nhanh như pancake"): chạy trên PC và bản chỉ xem. Trên Cloudflare
     // vẫn tắt (vá nóng 09/11/2026, bớt tải D1). Mỗi phút chỉ đọc mốc phiên bản dữ liệu; chỉ tính khi đồng bộ vừa đổi dữ liệu.
     if (isReadOnly() || onPc()) ctx.waitUntil(warmRecentReports(env, ctx).catch((error) => console.error('warm reports failed', error)));
+    // Màn Vận đơn của app: đọc sẵn tên hãng, để lần mở đầu sau khi web khởi động lại không phải chờ (23/12/2026).
+    if (onPc()) ctx.waitUntil(import('@/lib/reports/van-don-sent').then((m) => m.warmSentPartners(env.DB, POS.map((p) => p.id))).catch((error) => console.error('warm carriers failed', error)));
     // Bản PC chỉ xem: chỉ đồng bộ Pancake, kéo web nhân sự và làm nóng báo cáo. Nhắn tin, AI, sao lưu R2 để web chính làm (tránh trùng).
     if (isReadOnly()) {
       if (new Date(controller.scheduledTime).getUTCMinutes() % 5 !== 0) return;
