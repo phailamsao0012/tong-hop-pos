@@ -42,7 +42,9 @@ export function outsideWindow(rows: readonly SourceCustomer[], start: number, en
 const WALK_STOP_SEC = Math.floor(Date.UTC(2023, 0, 1) / 1000);
 const str = (v: unknown) => v === null || v === undefined ? null : String(v as string | number | boolean);
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
-const isoFromMs = (v: unknown) => { const n = Number(v); if (!Number.isFinite(n) || !n) return null; return new Date(n > 1e12 ? n : n * 1000).toISOString().slice(0, 19); };
+/** Số giây hoặc mili giây Unix → mili giây; null khi trống, không phải số hoặc ngoài khoảng ngày hợp lệ. */
+const noteMs = (v: unknown) => { const n = Number(v), ms = n > 1e12 ? n : n * 1000; return n && Math.abs(ms) <= 8.64e15 ? ms : null; };
+const isoFromMs = (v: unknown) => { const ms = noteMs(v); return ms === null ? null : new Date(ms).toISOString().slice(0, 19); };
 const isoOf = (v: unknown) => typeof v === 'number' ? isoFromMs(v) : typeof v === 'string' && v ? v.replace(/Z$/, '').slice(0, 19) : null;
 
 export function parseCustomerCursor(raw: string | null): CustomerCursor | null {
@@ -628,9 +630,9 @@ export const notesClosedAt = (posId: string, state: NotesByStaffData, now = new 
 const NOTES_CLOSE_RETRY_MS = 15 * 60000;
 /** Ban ngày: người đọc lỗi được thử lại sau chừng này, xếp sau người chưa lỗi cho tới khi đủ một chu kỳ. */
 const NOTES_DAY_RETRY_MS = 10 * 60000;
-/** Ghi bảng lỗi (D1 bị khoá, hết hạn mức): POS nghỉ chừng này rồi mới đọc lại. */
-const NOTES_WRITE_REST_MS = 15 * 60000;
-/** Lỗi liền quá 3 lượt: các lượt chạy trong chừng này sau đó bỏ qua POS (lịch 5 phút không bị ảnh hưởng, lịch 1 phút không dồn lỗi). */
+/** Ghi bảng lỗi (D1 bị khoá, hết hạn mức): POS nghỉ chừng này tính từ lúc lượt bắt đầu, để lịch 5 phút chạy lại đúng ở phút 15. */
+const NOTES_WRITE_REST_MS = 14 * 60000;
+/** Lỗi liền quá 3 lượt, hoặc cả lượt chạy không đọc được trang nào: các lượt chạy trong chừng này sau đó bỏ qua POS (lịch 5 phút không bị ảnh hưởng, lịch 1 phút không dồn lỗi). */
 const NOTES_TRIP_REST_MS = 4 * 60000;
 /** Những người chưa có lần quét đủ nào bắt đầu sau 18h00 hôm nay. */
 export const notesCloseLeft = (posId: string, people: readonly string[], state: NotesByStaffData, now = new Date()) =>
@@ -762,8 +764,6 @@ export async function notesHolders(db: D1Database, posId: string, staffIds: read
   return state.holders[posId].ids;
 }
 
-const noteMs = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n ? (n > 1e12 ? n : n * 1000) : null; };
-
 /** Ghi chú viết từ đầu ngày hôm qua (giờ VN) tới nay, chưa bị xoá. Ghi chú đã xoá (removed_at) bỏ qua như các bước khác. */
 export function recentDayNotes(c: SourceCustomer, now = new Date()): SourceNote[] {
   const since = Date.parse(`${vnDayStartUtc(addDays(todayVn(now.getTime()), -1))}Z`);
@@ -778,20 +778,22 @@ export function recentDayNotes(c: SourceCustomer, now = new Date()): SourceNote[
  * Ngoài 7h30–18h00 không gọi gì (vòng đêm lo phần còn lại).
  */
 export async function syncNotesByStaff(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: readonly string[], state: NotesByStaffState, now = new Date(), deadline = Infinity, callsPerHour = NOTES_BY_STAFF_CALLS_PER_HOUR, callsThisRun = NOTES_BY_STAFF_CALLS_PER_RUN): Promise<NotesByStaffResult> {
-  const t0 = Date.now(), read = { any: false };
+  const read = { any: false, held: false };
   try {
     return await scanNotesByStaff(db, shop, apiKey, staffIds, state, now, deadline, callsPerHour, callsThisRun, read);
   } catch (error) {
     // Đã đọc Pancake mà không ghi được vào bảng: nghỉ, không đọc lại đúng nhóm này ở từng lượt cho tới khi bảng ghi được.
-    if (read.any) (state.rest ??= {})[shop.id] = new Date(now.getTime() + Date.now() - t0 + NOTES_WRITE_REST_MS).toISOString();
+    if (read.any) (state.rest ??= {})[shop.id] = new Date(now.getTime() + NOTES_WRITE_REST_MS).toISOString();
     throw error;
   } finally {
-    // Lượt gọi thật đã nằm trong `calls`; chỗ giữ còn sót thì lượt sau tính dư.
+    // Lượt này đã đặt chỗ giữ thì mọi lượt gọi thật đã nằm trong `calls`. Trả về sớm mà sổ còn chỗ giữ của lượt trước (web tắt giữa chừng)
+    // thì đổi nó thành mốc gọi rồi mới xoá, không thì mất tới 8 lượt đã gọi thật.
+    if (!read.held && state.hold?.[shop.id]) (state.calls ??= {})[shop.id] = recentCalls(shop.id, state, now, callsPerHour);
     delete state.hold?.[shop.id];
   }
 }
 
-async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: readonly string[], state: NotesByStaffState, now: Date, deadline: number, callsPerHour: number, callsThisRun: number, read: { any: boolean }): Promise<NotesByStaffResult> {
+async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: readonly string[], state: NotesByStaffState, now: Date, deadline: number, callsPerHour: number, callsThisRun: number, read: { any: boolean; held: boolean }): Promise<NotesByStaffResult> {
   const out: NotesByStaffResult = { writes: 0, staff: 0, calls: 0, hourCalls: 0, notes: 0, newNotes: 0, capped: false, throttled: false, errors: 0, due: 0, left: 0, oldestMin: 0, holderOldestMin: 0, holderPages: '', closed: null };
   if (!shop.shop_id || !notesByStaffOpen(now)) return out;
   // Giờ thật trong lúc chạy: `now` là lúc bước này bắt đầu.
@@ -819,12 +821,13 @@ async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: str
   // Giữ chỗ và lưu trước khi gọi. Lưu lỗi thì ném ra, chưa gọi lượt nào.
   (state.calls ??= {})[shop.id] = calls;
   (state.hold ??= {})[shop.id] = { at: Math.ceil(nowS), n: room };
+  read.held = true;
   if (room) out.writes += await saveNotesByStaff(db, state);
   const found = new Map<string, { customerId: string | null; phone: string | null; note: SourceNote }>();
   const foundBy = new Map<string, string[]>();
   // Mốc quét của từng người chỉ ghi vào sổ sau khi ghi chú đã vào bảng.
   const settle: (() => void)[] = [];
-  let consecutiveErrors = 0, staffTripped = false;
+  let consecutiveErrors = 0, staffTripped = false, anyPage = false;
   const staffSet = new Set(staffIds), holdersDue = due.filter((u) => !staffSet.has(u));
   // Lượt có hạn: chừa chỗ cho người giữ khách, để họ chậm mà không mất lượt hẳn.
   const reserved = !closing && holdersDue.length && Number.isFinite(perRun) ? Math.min(NOTES_HOLDER_PAGES_RESERVED, Math.max(0, room - 1)) : 0;
@@ -833,7 +836,8 @@ async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: str
   const shut = () => { const t = clock(); return !notesByStaffOpen(t) || notesDayClosing(t) !== closing; };
   staffLoop: for (const uid of due) {
     const holder = !staffSet.has(uid);
-    if (staffTripped && !holder) continue;
+    // Nhân viên lỗi liền: bỏ qua những người đang mang dấu lỗi, người lành tới hạn vẫn được đọc.
+    if (staffTripped && !holder && (state.fail?.[`${shop.id}:${uid}`] ?? '') > (state.at[`${shop.id}:${uid}`] ?? '')) continue;
     const spent = () => Date.now() > (holder ? deadline : staffDeadline) - NOTES_CALL_MIN_MS || out.calls >= (holder ? room : room - reserved) || notesByStaffPaused(state, clock()) || shut();
     if (spent()) { if (reserved && !holder) continue; break; }
     let done = false, full = false, lastPage = 1;
@@ -872,13 +876,13 @@ async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: str
         out.errors++;
         console.warn(`notes by staff ${shop.id}/${uid} trang ${page} lỗi`, error instanceof Error ? error.message : error);
         (state.fail ??= {})[key] = nowIso;
-        // Quá 3 lượt lỗi liền: dừng POS này, người còn lại để lượt sau. Có trang giữ chỗ thì nhân viên dừng ở lượt lỗi thứ 3, lượt thứ 4 dành
-        // cho người giữ khách: nhân viên lỗi mãi không làm họ mất lượt, mà Pancake lỗi toàn bộ vẫn chỉ 4 lượt.
+        // Quá 3 lượt lỗi liền: dừng POS này, người còn lại để lượt sau. Có trang giữ chỗ thì từ lượt lỗi thứ 3 bỏ qua các nhân viên
+        // đang mang dấu lỗi, lượt thứ 4 dành cho người lành hoặc người giữ khách: nhân viên lỗi mãi không làm họ mất lượt, mà Pancake lỗi toàn bộ vẫn chỉ 4 lượt.
         if (++consecutiveErrors > 3) { (state.rest ??= {})[shop.id] = new Date(now.getTime() + NOTES_TRIP_REST_MS).toISOString(); break staffLoop; }
         if (reserved && !holder && consecutiveErrors === 3) staffTripped = true;
         break;
       }
-      consecutiveErrors = 0;
+      consecutiveErrors = 0; anyPage = true;
       lastPage = page;
       const before = mine.length;
       // Phần tử lạ (null, chuỗi) thì bỏ qua; độ dài gốc của trang vẫn dùng để biết đã tới trang cuối.
@@ -906,6 +910,8 @@ async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: str
       if (full) { if (from) (state.from ??= {})[key] = from; delete state.fail?.[key]; } else if (closing) (state.fail ??= {})[key] = nowIso;
     });
   }
+  // Lỗi chậm thì bước hết giờ trước khi đủ 4 lượt lỗi liền: từ 2 lượt gọi mà không đọc được trang nào cũng nghỉ như vậy.
+  if (!anyPage && out.calls >= 2 && !out.throttled) (state.rest ??= {})[shop.id] = new Date(now.getTime() + NOTES_TRIP_REST_MS).toISOString();
   out.capped = out.calls >= hourLeft;
   if (out.capped) console.warn(`notes by staff ${shop.id}: chạm trần ${callsPerHour} lượt trong 60 phút, người còn lại để lượt sau`);
   out.hourCalls = calls.length;

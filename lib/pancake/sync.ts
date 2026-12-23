@@ -838,12 +838,17 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
           started += Date.now() - t0; // trả lại quỹ cho các bước sau
         } else warn();
       }
-    } else if (notesAfterClose(realNow()) && !closeOff) {
-      const byStaff = await loadNotesByStaff(db), at = realNow(), left = notesUnclosed(shops.map((shop) => shop.id), byStaff, at);
-      if (left.length) {
-        const staffOf = await notesStaff();
-        for (const posId of left) warnNotesUnclosed(posId, staffOf(posId), byStaff, at);
-        if (!writeLimitHit) writes += await saveNotesByStaff(db, byStaff);
+    } else {
+      // Một mốc giờ cho cả nhánh: câu đọc sổ vắt qua 0h00 thì vẫn xét ngày vừa hết.
+      const at = realNow();
+      if (notesAfterClose(at) && !closeOff) {
+        const byStaff = await loadNotesByStaff(db), left = notesUnclosed(shops.map((shop) => shop.id), byStaff, at);
+        if (left.length) {
+          const staffOf = await notesStaff();
+          for (const posId of left) warnNotesUnclosed(posId, staffOf(posId), byStaff, at);
+          // Chỉ là mốc để không báo lặp: ghi lỗi thì các bước sau vẫn chạy.
+          try { if (!writeLimitHit) writes += await saveNotesByStaff(db, byStaff); } catch (error) { console.error('notes by staff: chưa lưu được mốc đã báo sau 21h30', error); }
+        }
       }
     }
     // 2c) Lấp thiếu mỗi ngày, rút tối đa 40 khách/POS trong 25% thời gian còn lại;
