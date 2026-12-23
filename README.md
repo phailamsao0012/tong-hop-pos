@@ -10,3 +10,6 @@ Chỉ đổi web. Máy chủ chat giữ dist-chat-a133630f (dist/chat trong gói
 dist-a058750b.tgz (23/12): nhánh claude/dang-nhap-kieu-b-2312 = 7be01b6b + màn đăng nhập sáng kiểu B. Chỉ đổi giao diện đăng nhập.
 
 dist-75f081a6.tgz (23/12): nhánh claude/van-don-va-dang-nhap-2312 = a058750b + đọc sẵn tên hãng vận chuyển sau khi web khởi động lại (màn Vận đơn của app). Chỉ đọc, không đổi database.
+
+dist-c0b168f6.tgz (23/12): nhánh claude/bot-cai-dat-2312 = 75f081a6 + trang cài đặt từng bot báo cáo + đọc sẵn tên hãng mỗi câu 100 đơn (đỡ giữ luồng cron). Không đổi bảng của web.
+dist-chat-c0b168f6.tgz: chỉ dist/chat, thay dist-chat-a133630f (thêm tên, hình bot theo cài đặt; tự thêm bảng bot_ve vào chat.sqlite khi mở).
