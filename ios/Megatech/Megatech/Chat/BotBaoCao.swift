@@ -147,7 +147,7 @@ struct BotNguoi: Decodable, Hashable, Identifiable {
     let ten: String
     var nhom: String? = nil
     var phu: String? = nil
-    /// "app" | "chua-mo-app" | "chua-tai-khoan"
+    /// "app" | "zalo" | "chua-mo-app" | "chua-tai-khoan"
     var qua: String? = nil
     var bots: [String] = []
     private enum K: String, CodingKey { case id, ten, nhom, phu, qua, bots }
@@ -160,6 +160,8 @@ struct BotNguoi: Decodable, Hashable, Identifiable {
         qua = try? c.decode(String.self, forKey: .qua)
         bots = (try? c.decode([String].self, forKey: .bots)) ?? []
     }
+    /// Nhận được thật: qua app hoặc Zalo (như web).
+    var nhanDuoc: Bool { qua == "app" || qua == "zalo" }
     /// Vì sao người này chưa nhận được (nil = nhận được).
     var viSaoChuaNhan: String? {
         switch qua {
@@ -171,6 +173,7 @@ struct BotNguoi: Decodable, Hashable, Identifiable {
 }
 
 struct BotLich: Decodable, Hashable {
+    /// Công tắc "lịch chung gửi báo cáo theo giờ" (schedule.boss.send trên máy chủ). Tắt thì 5 bot báo cáo không gửi theo giờ.
     var guiSep: Bool? = nil
     var homQua: String? = nil
     var gioViec: String? = nil
@@ -205,8 +208,21 @@ struct BotDanhSach: Decodable {
     }
 
     func nguoiNhan(_ bot: String) -> [BotNguoi] { nguoi.filter { $0.bots.contains(bot) } }
-    /// Số người nhận, tính cả chủ hệ thống khi web bật gửi sếp.
-    func soNguoi(_ bot: String) -> Int { nguoiNhan(bot).count + (lich?.guiSep == true ? 1 : 0) }
+    /// Số người nhận: đúng những người trong `nguoi` có bot này (chủ hệ thống cũng có một dòng như mọi người).
+    func soNguoi(_ bot: String) -> Int { nguoiNhan(bot).count }
+    /// Số người nhận được thật (qua app hoặc Zalo).
+    func soNhanDuoc(_ bot: String) -> Int { nguoiNhan(bot).filter(\.nhanDuoc).count }
+    /// Bot báo cáo mà lịch chung đang tắt. Máy chủ cũ không gửi `guiSep` thì không báo.
+    func lichChungTat(_ bot: String) -> Bool { BotDemo.baoCao.contains(bot) && lich?.guiSep == false }
+    /// Trạng thái như web (giao-viec-bot-view): bot tắt → tạm im → lịch chung tắt → chưa ai nhận → đang chạy.
+    /// Trả nil khi đang chạy (dòng giờ gửi kế tiếp lo phần đó).
+    func trangThai(_ b: BotMot) -> (chu: String, cam: Bool)? {
+        if !b.caiDat.bat { return ("Đang tắt", false) }
+        if let im = BotGio.im(imDen) { return (im, true) }
+        if lichChungTat(b.id) { return ("Lịch chung đang tắt", true) }
+        if soNhanDuoc(b.id) == 0 { return ("Chưa ai nhận", true) }
+        return nil
+    }
     func muc(_ bot: String) -> [BotMuc] { danhMuc?.phan[bot] ?? [] }
     func tenMuc(_ bot: String, _ id: String) -> String { muc(bot).first { $0.id == id }?.ten ?? id }
 }

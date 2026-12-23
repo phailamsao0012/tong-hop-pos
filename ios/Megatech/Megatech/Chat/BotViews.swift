@@ -131,14 +131,16 @@ struct BotDanhSachView: View {
 
     /// Lượt kế tiếp: giờ sớm nhất của các bot đang chạy, và các bot gửi cùng giờ đó.
     private func luotKeTiep(_ ds: BotDanhSach) -> (Date, [BotMot])? {
-        let cap = ds.bots.compactMap { b in BotGio.keTiep(b, lich: ds.lich).map { ($0, b) } }
+        // Lịch chung gửi báo cáo đang tắt thì 5 bot báo cáo không gửi theo giờ: không tính vào lượt kế tiếp.
+        let cap = ds.bots.filter { !ds.lichChungTat($0.id) }.compactMap { b in BotGio.keTiep(b, lich: ds.lich).map { ($0, b) } }
         guard let som = cap.map(\.0).min() else { return nil }
         return (som, cap.filter { abs($0.0.timeIntervalSince(som)) < 60 }.map(\.1))
     }
 
     private func theXanh(_ ds: BotDanhSach) -> some View {
         let luot = luotKeTiep(ds)
-        let chay = ds.bots.filter(\.caiDat.bat).count
+        let chay = ds.bots.filter { $0.caiDat.bat && !ds.lichChungTat($0.id) }.count
+        let lichTat = ds.bots.contains { ds.lichChungTat($0.id) }
         let imChu = BotGio.im(ds.imDen)
         var chan: [TheXanhO] = []
         if let b = luot?.1.first ?? ds.bots.first(where: \.caiDat.bat) {
@@ -165,7 +167,7 @@ struct BotDanhSachView: View {
                 Spacer(minLength: 8)
                 if imChu == nil, let luot { TheXanhCumHinh(icons: luot.1.map { BotHinh.hinh(icon: $0.caiDat.icon, bot: $0.id) }) }
             }
-            Text(imChu != nil ? "\(chay) bot đang chạy sẽ gửi lại sau khi hết im" : "\(chay) trên \(ds.bots.count) bot đang chạy\(luot.map { BotGio.nhan($0.0).hasSuffix("hôm nay") ? "" : " · \(BotGio.nhan($0.0))" } ?? "")")
+            Text(imChu != nil ? "\(chay) bot đang chạy sẽ gửi lại sau khi hết im" : "\(chay) trên \(ds.bots.count) bot đang chạy\(lichTat ? " · lịch chung gửi báo cáo đang tắt" : luot.map { BotGio.nhan($0.0).hasSuffix("hôm nay") ? "" : " · \(BotGio.nhan($0.0))" } ?? "")")
                 .coChu(14).foregroundStyle(.white.opacity(0.86)).padding(.bottom, chan.isEmpty ? 0 : 10)
             if !chan.isEmpty { TheXanhChan(items: chan) }
         }
@@ -185,7 +187,7 @@ struct BotDanhSachView: View {
 
     private func dong(_ b: BotMot, ds: BotDanhSach) -> some View {
         let muc = b.caiDat.phan.filter(\.bat).map { ds.tenMuc(b.id, $0.id) }.joined(separator: ", ")
-        let nguoi = ds.soNguoi(b.id)
+        let tt = ds.trangThai(b)
         return HStack(spacing: 12) {
             NavigationLink {
                 BotCaiDatView(id: b.id)
@@ -195,10 +197,8 @@ struct BotDanhSachView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(b.caiDat.ten).coChu(16.5, .semibold).foregroundStyle(Palette.ink).lineLimit(1)
                         if !muc.isEmpty { Text(muc).coChu(14).foregroundStyle(Palette.muted).lineLimit(1) }
-                        if nguoi == 0 {
-                            Text("Chưa ai nhận").coChu(14, .semibold).foregroundStyle(Palette.warn)
-                        } else if b.caiDat.bat, let im = BotGio.im(ds.imDen) {
-                            Text(im).coChu(14, .semibold).foregroundStyle(Palette.muted).lineLimit(1)
+                        if let tt {
+                            Text(tt.chu).coChu(14, .semibold).foregroundStyle(tt.cam ? Palette.warn : Palette.muted).lineLimit(1)
                         } else {
                             Text(BotGio.moTa(b, lich: ds.lich)).coChu(14, .semibold)
                                 .foregroundStyle(b.caiDat.bat ? Palette.mtBrandPrimary : Palette.muted).lineLimit(1)
@@ -477,16 +477,6 @@ struct BotCaiDatView: View {
     @ViewBuilder private func nguoiSection(_ b: BotMot, ds: BotDanhSach) -> some View {
         let nhan = ds.nguoiNhan(b.id)
         Section {
-            if ds.lich?.guiSep == true {
-                HStack(spacing: 12) {
-                    botAvatar("Ban")
-                    Text("Bạn (chủ hệ thống)").coChu(16, .semibold).foregroundStyle(Palette.ink)
-                    Spacer()
-                    Text("luôn nhận").coChu(14).foregroundStyle(Palette.muted)
-                }
-                .padding(.vertical, 4)
-                .listRowBackground(Palette.mtSurfaceCard)
-            }
             ForEach(nhan) { p in
                 HStack(spacing: 12) {
                     botAvatar(p.ten)
@@ -510,7 +500,7 @@ struct BotCaiDatView: View {
                 .padding(.vertical, 2)
                 .listRowBackground(Palette.mtSurfaceCard)
             }
-            if nhan.isEmpty && ds.lich?.guiSep != true {
+            if nhan.isEmpty {
                 Text("Chưa ai nhận bot này").coChu(15, .semibold).foregroundStyle(Palette.warn)
                     .listRowBackground(Palette.mtSurfaceCard)
             }
@@ -1125,7 +1115,7 @@ struct BotTuyChonView: View {
         let muc = b.caiDat.phan.filter(\.bat)
         let gio = BotGio.gioGui(b, lich: ds.lich)
         let nhan = ds.nguoiNhan(b.id)
-        let so = ds.soNguoi(b.id)
+        let so = ds.soNguoi(b.id), duoc = ds.soNhanDuoc(b.id)
         return VStack(spacing: 0) {
             NavigationLink { BotCaiDatView(id: b.id, trongPhieu: true) } label: {
                 DongSo(icon: "checklist", title: "Báo cáo \(muc.count) mục", sub: muc.map { ds.tenMuc(b.id, $0.id) }.joined(separator: ", "), chevron: true)
@@ -1133,12 +1123,13 @@ struct BotTuyChonView: View {
             Rectangle().fill(Palette.mtRowDivider).frame(height: 1).padding(.leading, 66)
             NavigationLink { BotCaiDatView(id: b.id, trongPhieu: true) } label: {
                 DongSo(icon: "clock.fill", title: gio.isEmpty ? BotGio.moTa(b, lich: ds.lich) : gio.map(BotGio.gon).joined(separator: ", "),
-                       sub: BotGio.keTiep(b, lich: ds.lich).map { "Kế tiếp \(BotGio.nhan($0))" } ?? (b.caiDat.bat ? nil : "Đang tắt"), chevron: true)
+                       sub: ds.trangThai(b).map(\.chu) ?? BotGio.keTiep(b, lich: ds.lich).map { "Kế tiếp \(BotGio.nhan($0))" }, chevron: true)
             }.buttonStyle(.dongBam)
             Rectangle().fill(Palette.mtRowDivider).frame(height: 1).padding(.leading, 66)
             NavigationLink { BotCaiDatView(id: b.id, trongPhieu: true) } label: {
                 HStack(spacing: 0) {
-                    DongSo(icon: "person.2.fill", title: so == 0 ? "Chưa ai nhận" : "Gửi cho \(so) người", sub: nil, chevron: false)
+                    DongSo(icon: "person.2.fill", title: duoc == 0 ? "Chưa ai nhận" : "Gửi cho \(so) người",
+                           sub: so > duoc && duoc > 0 ? "\(so - duoc) người chưa nhận được" : nil, chevron: false)
                     HStack(spacing: -8) {
                         ForEach(nhan.prefix(3)) { p in botAvatar(p.ten, size: 32).overlay { Circle().strokeBorder(Palette.mtSurfaceCard, lineWidth: 2) } }
                     }

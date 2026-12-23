@@ -626,6 +626,22 @@ enum DecodeSelfTest {
                 x.caiDat.bat = false
                 r.check("C_BOT_KE_TIEP", BotGio.keTiep(b, lich: ds?.lich) != nil && BotGio.keTiep(x, lich: ds?.lich) == nil)
             }
+            // guiSep là công tắc lịch chung gửi báo cáo, không phải "chủ hệ thống luôn nhận": không cộng thêm người.
+            if var d = ds, let sale = d.bots.first(where: { $0.id == "sale" }), let viec = d.bots.first(where: { $0.id == "viec" }) {
+                r.check("C_BOT_SO_NGUOI", d.soNguoi("sale") == 2 && d.soNhanDuoc("viec") == 2 && d.soNguoi("viec") == 3)
+                r.check("C_BOT_DANG_CHAY", d.trangThai(sale) == nil)
+                d.lich?.guiSep = false
+                r.check("C_BOT_LICH_TAT", d.trangThai(sale)?.chu == "Lịch chung đang tắt" && d.trangThai(viec) == nil && d.soNguoi("sale") == 2)
+                var tat = sale
+                tat.caiDat.bat = false
+                r.check("C_BOT_TAT_TRUOC", d.trangThai(tat)?.chu == "Đang tắt")
+                d.lich?.guiSep = true
+                d.nguoi = d.nguoi.map { var p = $0; if p.bots.contains("sale") { p.qua = "chua-mo-app" }; return p }
+                r.check("C_BOT_CHUA_AI", d.trangThai(sale)?.chu == "Chưa ai nhận" && d.soNguoi("sale") == 2)
+                d.lich?.guiSep = nil
+                d.nguoi = d.nguoi.map { var p = $0; if p.bots.contains("sale") { p.qua = "zalo" }; return p }
+                r.check("C_BOT_ZALO_NHAN", d.trangThai(sale) == nil)
+            } else { r.check("C_BOT_SO_NGUOI", false) }
         }
 
         // 3. S9.2, S9.3: Bảng Ngày × Hãng + khớp 100% thẻ ĐVVC == chi tiết == danh sách đơn

@@ -4,7 +4,8 @@ import Foundation
 // Bản 23 (C): máy chủ bot ảo cho chế độ demo (docs/plans/2026-12-23-nut-icon-app/mau-api-bot.json, số ảo).
 // Chỉ sống trong bộ nhớ của app thử: không gọi web, không đổi lịch báo cáo thật.
 // Biến thử: MEGATECH_BOT_LUU_LOI=1 (lưu hỏng), MEGATECH_BOT_SO_CU=1 (máy chủ chat cũ, chuyển tiếp số trả 400),
-// MEGATECH_BOT_CHO_MS (hỏi số chờ bao lâu, mặc định 1500), MEGATECH_BOT_KHONG_QUYEN=1 (GET trả 403).
+// MEGATECH_BOT_CHO_MS (hỏi số chờ bao lâu, mặc định 1500), MEGATECH_BOT_KHONG_QUYEN=1 (GET trả 403),
+// MEGATECH_BOT_LICH_TAT=1 (lịch chung gửi báo cáo đang tắt).
 enum BotDemo {
     static let ids = ["tong", "sale", "cskh", "mkt", "vandon", "viec", "hop", "canh-bao"]
     static let baoCao: Set<String> = ["tong", "sale", "cskh", "mkt", "vandon"]
@@ -47,6 +48,7 @@ enum BotDemo {
             var s = state
             s["now"] = ISO8601DateFormatter().string(from: .now)
             s["imDen"] = imDen
+            if env["MEGATECH_BOT_LICH_TAT"] == "1", var l = s["lich"] as? [String: Any] { l["guiSep"] = false; s["lich"] = l }
             return (s, 200)
         case ("PUT", "/api/giao-viec/bot"):
             if env["MEGATECH_BOT_LUU_LOI"] == "1" { return (["error": "Máy chủ đang bận, chưa lưu được cài đặt (số ảo)"], 400) }
