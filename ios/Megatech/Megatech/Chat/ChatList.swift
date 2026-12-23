@@ -73,7 +73,7 @@ struct ChatHome: View {
                     conversationList
                 }
             }
-            .background(Color.mtSurfaceCard)
+            .background { NenTren() }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { ChatRoomView(roomId: $0) }
             .appRoutes()
@@ -126,51 +126,50 @@ struct ChatHome: View {
             if isSearching {
                 HStack(spacing: 8) {
                     Ico("magnifyingglass")
-                        .font(.system(size: 15.5, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.92))
+                        .coChu(15.5, .semibold)
+                        .foregroundStyle(Palette.muted)
 
-                    TextField("", text: $query, prompt: Text("Tìm hội thoại, tin nhắn…").foregroundStyle(.white.opacity(0.75)))
-                        .font(.system(size: 15.5))
-                        .foregroundStyle(.white)
-                        .tint(.white)
+                    TextField("", text: $query, prompt: Text("Tìm hội thoại, tin nhắn…").foregroundStyle(Palette.muted))
+                        .coChu(15.5)
+                        .foregroundStyle(Palette.ink)
+                        .tint(Palette.mtBrandPrimary)
                         .focused($searchFocused)
                         .submitLabel(.search)
 
                     if !query.isEmpty {
                         Button { query = "" } label: {
                             Ico("xmark.circle.fill")
-                                .font(.system(size: 15))
-                                .foregroundStyle(.white.opacity(0.8))
+                                .coChu(15)
+                                .foregroundStyle(Palette.muted)
                         }
                         .buttonStyle(.bam)
                     }
                 }
                 .padding(.horizontal, 11)
-                .frame(height: 36)
-                .background(Color.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .frame(height: 44)
+                .background(Palette.mtSurfaceCard, in: .capsule)
 
                 Button("Đóng") {
                     query = ""
                     searchFocused = false
                 }
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
+                .coChu(15, .semibold)
+                .foregroundStyle(Palette.mtBrandPrimary)
             } else {
+                // Bản 23 khuôn "Danh sách": tên trang 30 chữ mực, nút tròn trắng bên phải.
                 Text("Tin nhắn")
-                    .font(.system(size: 21, weight: .bold))
-                    .foregroundStyle(.white)
+                    .coChu(30, .bold)
+                    .foregroundStyle(Palette.ink)
+                    .accessibilityAddTraits(.isHeader)
 
                 Spacer(minLength: 8)
 
                 // S2.3 & S11.8: Chỉ giữ 1 biểu tượng kính lúp duy nhất ở thanh trên cùng (bỏ ô Tìm kiếm trùng nhau).
-                GlobalSearchHeaderButton(onDarkBar: true)
+                GlobalSearchHeaderButton()
 
                 Button { contacts = true } label: {
-                    Ico("person.crop.rectangle.stack")
-                        .font(.system(size: 19, weight: .medium))
-                        .foregroundStyle(.white)
-                        .frame(width: 36, height: 36)
-                        .contentShape(.rect)
+                    Ico("person.crop.rectangle.stack", kieu: .net)
+                        .modifier(HeaderSquare())
                 }
                 .buttonStyle(.bam)
                 .accessibilityLabel("Danh bạ công ty")
@@ -199,29 +198,26 @@ struct ChatHome: View {
                     }
                 } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 21, weight: .medium))
-                        .foregroundStyle(.white)
-                        .frame(width: 36, height: 36)
-                        .contentShape(.rect)
+                        .modifier(HeaderSquare())
                 }
                 .accessibilityLabel("Tiện ích mở rộng")
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 10)
-        .background(ZaloTheme.headerGradient(scheme).ignoresSafeArea(edges: .top))
     }
 
     // MARK: 2. Thanh Sub-Tab "Ưu Tiên | Khác" & Bộ Lọc "Chưa Đọc / Phân Loại Thẻ Màu" Kiểu Zalo
 
     private var zaloFolderFilterBar: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 20) {
-                folderTabButton(.priority, badgeCount: priorityUnread, showDot: false)
-                folderTabButton(.other, badgeCount: 0, showDot: otherHasUnread)
-
-                Spacer()
+            HStack(spacing: 8) {
+                // Bản 23: Ưu tiên / Khác bằng ThanhChon; số chưa đọc ghi trong tên.
+                MTSegmentedControl(selection: $activeFolder, options: [
+                    (.priority, priorityUnread > 0 ? "Ưu tiên (\(priorityUnread > 99 ? "99+" : "\(priorityUnread)"))" : "Ưu tiên"),
+                    (.other, otherHasUnread ? "Khác •" : "Khác")
+                ])
 
                 if unreadOnly || selectedTag != nil {
                     Button {
@@ -292,47 +288,8 @@ struct ChatHome: View {
                 .accessibilityLabel("Phân loại và lọc tin nhắn")
             }
             .padding(.horizontal, 16)
-            .frame(height: 43)
-            .background(Color.mtSurfaceCard)
-
-            Divider()
+            .padding(.bottom, 8)
         }
-    }
-
-    private func folderTabButton(_ folder: ChatFolder, badgeCount: Int, showDot: Bool) -> some View {
-        let active = activeFolder == folder
-        return Button {
-            withAnimation(.snappy(duration: 0.22)) { activeFolder = folder }
-        } label: {
-            VStack(spacing: 0) {
-                Spacer()
-                HStack(spacing: 5) {
-                    Text(folder.rawValue)
-                        .font(.system(size: 15, weight: active ? .bold : .medium))
-                        .foregroundStyle(active ? Palette.mtBrandPrimary : Color.mtTextSecondary)
-
-                    if badgeCount > 0 {
-                        Text(badgeCount > 99 ? "99+" : "\(badgeCount)")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 5)
-                            .frame(minWidth: 17, minHeight: 17)
-                            .background(Color(hex: 0xEF4444), in: Capsule())
-                    } else if showDot {
-                        Circle()
-                            .fill(Color(hex: 0xEF4444))
-                            .frame(width: 7, height: 7)
-                    }
-                }
-                Spacer()
-                Capsule()
-                    .fill(active ? Palette.mtBrandPrimary : .clear)
-                    .frame(height: 2.5)
-            }
-            .frame(height: 43)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.bam)
     }
 
     @ViewBuilder private var statusBanners: some View {
@@ -410,7 +367,8 @@ struct ChatHome: View {
                         ChatRow(room: r)
                     }
                     .listRowInsets(EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14))
-                    .listRowBackground(r.pinnedRoom ? ZaloTheme.pinnedRowFill(scheme) : Color.mtSurfaceCard)
+                    .listRowBackground(r.pinnedRoom ? Palette.mtRowStripe : Color.mtSurfaceCard)
+                    .listRowSeparatorTint(Palette.mtRowDivider)
                     .alignmentGuide(.listRowSeparatorLeading) { _ in 66 }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) {
@@ -486,7 +444,10 @@ struct ChatHome: View {
                 }
             }
         }
-        .listStyle(.plain)
+        // Bản 23: danh sách nằm trong một thẻ trắng bo góc (khuôn Danh sách).
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(.compact)
+        .contentMargins(.top, 4, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .refreshable { await store.refreshAll() }
     }

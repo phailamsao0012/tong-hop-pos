@@ -13,12 +13,13 @@ enum ZaloTheme {
     }
 
     /// Bong bóng tin của mình gửi đi: xanh ngọc phấn sáng dịu chữ tối (Light) / xanh ngọc trầm chữ sáng (Dark) — tương đương xanh phấn #D5F1FF của Zalo.
+    /// Bản 23 (D4): tin của mình nền xanh đậm, chữ trắng (nội dung bong bóng đọc theo nền tối).
     static func myBubbleFill(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: 0x13382C) : Color(hex: 0xD7F4E6)
+        Palette.mtBrandPrimary
     }
 
     static func myBubbleStroke(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: 0x1E5240) : Color(hex: 0xB2DEC8)
+        .clear
     }
 
     /// Bong bóng tin người khác gửi đến: trắng tinh viền mảnh trên nền canvas xám-lam dịu như Zalo.
@@ -107,7 +108,7 @@ enum ChatWallpaper: String, CaseIterable, Codable, Identifiable {
     }
     func color(_ scheme: ColorScheme) -> Color {
         switch (self, scheme == .dark) {
-        case (.defaultMint, false): return Color(hex: 0xE4E8EE)
+        case (.defaultMint, false): return Color(hex: 0xEDF4EA) // Bản 23 (D4): nền phòng #edf4ea
         case (.defaultMint, true):  return Color(hex: 0x0D1216)
         case (.skyMist, false):     return Color(hex: 0xE2E8F0)
         case (.skyMist, true):      return Color(hex: 0x0C121A)

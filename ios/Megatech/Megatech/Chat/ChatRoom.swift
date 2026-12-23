@@ -1081,12 +1081,15 @@ struct ChatRoomView: View {
                             framelessPhotoView(m, attachment: att, room: room, mine: mine, showName: showName)
                         } else {
                             let bubbleShape = shape(mine: mine, first: first, last: last)
-                            let fill = mine ? ZaloTheme.myBubbleFill(scheme) : ZaloTheme.peerBubbleFill(scheme)
+                            // Bản 23 (D4): tin chữ của mình nền xanh đậm chữ trắng; tin có thẻ, tệp giữ nền sáng để thẻ đọc đúng màu.
+                            let xanh = mine && Self.laTinChu(m)
+                            let fill = xanh ? ZaloTheme.myBubbleFill(scheme) : (mine ? Palette.mtSurfaceCard : ZaloTheme.peerBubbleFill(scheme))
                             let stroke = jump == m.id
                                 ? Palette.mtBrandPrimary
-                                : (mine ? ZaloTheme.myBubbleStroke(scheme) : ZaloTheme.peerBubbleStroke(scheme))
+                                : (mine && Self.laTinChu(m) ? ZaloTheme.myBubbleStroke(scheme) : ZaloTheme.peerBubbleStroke(scheme))
 
                             bubbleBody(m, in: room, mine: mine, showName: showName, last: last)
+                                .environment(\.colorScheme, xanh ? .dark : scheme)
                                 .background(fill, in: bubbleShape)
                                 .overlay { bubbleShape.stroke(stroke, lineWidth: jump == m.id ? 2 : 0.75) }
                                 .overlay(alignment: .bottomTrailing) {
@@ -1253,7 +1256,7 @@ struct ChatRoomView: View {
                 .padding(12)
         }
         .frame(width: sz.width)
-        .background(mine ? ZaloTheme.myBubbleFill(scheme) : ZaloTheme.peerBubbleFill(scheme))
+        .background(ZaloTheme.peerBubbleFill(scheme))
         .clipShape(shape)
         .overlay { shape.strokeBorder(Color.black.opacity(0.08), lineWidth: 0.6) }
     }
@@ -1425,7 +1428,7 @@ struct ChatRoomView: View {
                         Text(Self.linkedText(m.text))
                             .font(.system(size: 15))
                             .foregroundStyle(Color.mtTextPrimary)
-                            .tint(Palette.mtBrandPrimary)
+                            .tint(mine ? Color.white : Palette.mtBrandPrimary)
                             .frame(maxWidth: 248, alignment: .leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1452,14 +1455,14 @@ struct ChatRoomView: View {
                         Text(Self.linkedText(m.text))
                             .font(.system(size: 15.5))
                             .foregroundStyle(Color.mtTextPrimary)
-                            .tint(Palette.mtBrandPrimary)
+                            .tint(mine ? Color.white : Palette.mtBrandPrimary)
                             .frame(maxWidth: 246, alignment: .leading)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
                         Text(Self.linkedText(m.text))
                             .font(.system(size: 16))
                             .foregroundStyle(Color.mtTextPrimary)
-                            .tint(Palette.mtBrandPrimary)
+                            .tint(mine ? Color.white : Palette.mtBrandPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -2049,13 +2052,15 @@ struct ChatRoomView: View {
             VStack(alignment: mine ? .trailing : .leading, spacing: 12) {
                 ViewThatFits(in: .vertical) {
                     bubbleBody(m, in: room, mine: mine, showName: room.kind == .group && !mine)
+                        .environment(\.colorScheme, mine && Self.laTinChu(m) ? .dark : scheme)
                     ScrollView {
                         bubbleBody(m, in: room, mine: mine, showName: room.kind == .group && !mine)
+                            .environment(\.colorScheme, mine && Self.laTinChu(m) ? .dark : scheme)
                     }
                 }
                 .frame(maxHeight: 240)
                 .background(
-                    mine ? ZaloTheme.myBubbleFill(scheme) : ZaloTheme.peerBubbleFill(scheme),
+                    mine && Self.laTinChu(m) ? ZaloTheme.myBubbleFill(scheme) : ZaloTheme.peerBubbleFill(scheme),
                     in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -3039,5 +3044,12 @@ private struct ZaloQuickCallSheet: View {
             }
         }
         .presentationDetents([.medium])
+    }
+}
+
+extension ChatRoomView {
+    /// Tin chỉ có chữ (không thẻ, không tệp, không thẻ dựng từ chữ): bong bóng của mình nền xanh đậm chữ trắng.
+    static func laTinChu(_ m: ChatMessage) -> Bool {
+        m.card == nil && m.attachment == nil && ChatRichCard.parse(m.text) == nil
     }
 }

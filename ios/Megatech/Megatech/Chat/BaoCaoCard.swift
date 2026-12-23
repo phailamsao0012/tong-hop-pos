@@ -144,11 +144,12 @@ struct ReportBotAvatar: View {
     let bot: String?
     var size: CGFloat = 52
     var body: some View {
+        // Bản 23: ô bo 18/52 nền xanh nhạt, hình hai màu (khuôn Danh sách, mau/tin-nhan).
         ZStack {
-            Circle().fill(Palette.mtRowStripe)
-            Ico(ReportBot.icon(bot))
-                .font(.system(size: size * 0.40, weight: .regular))
-                .foregroundStyle(Palette.mtKpiGreen)
+            RoundedRectangle(cornerRadius: size * 0.35, style: .continuous).fill(Palette.oHinh)
+            Ico(ReportBot.icon(bot), kieu: .haiMau)
+                .soMau(Palette.hinhA, Palette.hinhB)
+                .font(.system(size: size * 0.42))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
