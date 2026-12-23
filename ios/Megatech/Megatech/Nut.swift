@@ -59,12 +59,14 @@ struct NutChinhStyle: ButtonStyle {
 struct NutPhuStyle: ButtonStyle {
     var full = true
     var nho = false
+    /// Cao riêng (vd. 46 ở chân thẻ báo cáo); không đặt thì 50, nhỏ 38.
+    var cao: CGFloat? = nil
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: nho ? 14 : 16, weight: .semibold)).foregroundStyle(enabled ? Palette.chuPhu : Palette.muted)
             .padding(.horizontal, nho ? 14 : 20)
-            .frame(maxWidth: full ? .infinity : nil, minHeight: nho ? 38 : 50)
+            .frame(maxWidth: full ? .infinity : nil, minHeight: cao ?? (nho ? 38 : 50))
             .background(!enabled ? Palette.vien : configuration.isPressed ? Palette.phuAn : Palette.oHinh, in: .capsule)
             .frame(minHeight: 44)
             .contentShape(.capsule)

@@ -14,6 +14,45 @@ struct Lenient<T: Decodable>: Decodable {
 
 struct BaoCaoChip: Codable, Hashable { let t: String; var xau: Bool? = nil }
 
+/// Bản 23 (G0): mức máy chủ gán. App không tự tính; giá trị lạ coi như không có.
+enum BaoCaoMuc3: String { case tot, theoDoi = "theo-doi", xau
+    static func doc(_ s: String?) -> String? { s.flatMap { BaoCaoMuc3(rawValue: $0) != nil ? $0 : nil } }
+}
+
+/// Bản 23 (G0): tiến độ KPI tháng của ô số. Trường nào thiếu hay hỏng thì bỏ riêng trường đó.
+struct BaoCaoKpi: Codable, Hashable {
+    var dat: Double? = nil
+    var can: Double? = nil
+    var cham: Bool? = nil
+    var t: String? = nil
+    private enum K: String, CodingKey { case dat, can, cham, t }
+    init(dat: Double? = nil, can: Double? = nil, cham: Bool? = nil, t: String? = nil) { self.dat = dat; self.can = can; self.cham = cham; self.t = t }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        dat = try? c.decode(Double.self, forKey: .dat)
+        can = try? c.decode(Double.self, forKey: .can)
+        cham = try? c.decode(Bool.self, forKey: .cham)
+        t = try? c.decode(String.self, forKey: .t)
+    }
+    /// Phần thanh được tô, 0…1 (đạt trên 100% thì thanh đầy, không tràn).
+    static func phan(_ v: Double?) -> Double { min(max((v ?? 0) / 100, 0), 1) }
+}
+
+/// Bản 23 (G0): một ô của dòng bảng (theo `cot` của mục).
+struct BaoCaoCell: Codable, Hashable {
+    var t: String
+    var sac: String? = nil
+    var nen: Bool? = nil
+    private enum K: String, CodingKey { case t, sac, nen }
+    init(t: String, sac: String? = nil, nen: Bool? = nil) { self.t = t; self.sac = sac; self.nen = nen }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        t = (try? c.decode(String.self, forKey: .t)) ?? ""
+        sac = BaoCaoMuc3.doc(try? c.decode(String.self, forKey: .sac))
+        nen = try? c.decode(Bool.self, forKey: .nen)
+    }
+}
+
 /// Ô số lớn đầu thẻ (`kieu: "o"`).
 struct BaoCaoO: Codable, Hashable {
     let nhan: String
@@ -25,6 +64,30 @@ struct BaoCaoO: Codable, Hashable {
     var den: String? = nil
     /// Bản 23 (C): ô thuộc mục nào của bot (app lọc theo mục đang bật).
     var phan: String? = nil
+    /// Bản 23 (G0): mức, lý do mức xấu, tiến độ KPI.
+    var tt: String? = nil
+    var ly: String? = nil
+    var kpi: BaoCaoKpi? = nil
+    /// Ô xấu: máy chủ gán `tt` = `xau`, hoặc thẻ khuôn cũ có `do` mà không có `tt`.
+    var xau: Bool { tt == "xau" || (tt == nil && self.do == true) }
+}
+
+extension BaoCaoO {
+    private enum K: String, CodingKey { case nhan, so, lech, sac, phu, `do`, den, phan, tt, ly, kpi }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        nhan = try c.decode(String.self, forKey: .nhan)
+        so = try c.decode(String.self, forKey: .so)
+        lech = try c.decodeIfPresent(String.self, forKey: .lech)
+        sac = try c.decodeIfPresent(String.self, forKey: .sac)
+        phu = try c.decodeIfPresent(String.self, forKey: .phu)
+        self.do = try c.decodeIfPresent(Bool.self, forKey: .`do`)
+        den = try c.decodeIfPresent(String.self, forKey: .den)
+        phan = try c.decodeIfPresent(String.self, forKey: .phan)
+        tt = BaoCaoMuc3.doc(try? c.decode(String.self, forKey: .tt))
+        ly = try? c.decode(String.self, forKey: .ly)
+        kpi = try? c.decode(BaoCaoKpi.self, forKey: .kpi)
+    }
 }
 
 /// Một dòng của mục `dong` (ten, so…) hoặc `chu-y` (t).
@@ -37,7 +100,30 @@ struct BaoCaoDong: Codable, Hashable {
     var sac: String? = nil
     var chip: BaoCaoChip? = nil
     var den: String? = nil
+    /// Bản 23 (G0): mức của dòng, tên team, các ô theo `cot`.
+    var tt: String? = nil
+    var nhom: String? = nil
+    var c: [BaoCaoCell]? = nil
     var title: String { ten ?? t ?? "" }
+}
+
+extension BaoCaoDong {
+    // Trường cũ đọc chặt như trước (sai kiểu thì bỏ cả dòng); trường mới của bản 23 đọc mềm.
+    private enum K: String, CodingKey { case ten, t, so, phu, lech, sac, chip, den, tt, nhom, c }
+    init(from decoder: Decoder) throws {
+        let k = try decoder.container(keyedBy: K.self)
+        ten = try k.decodeIfPresent(String.self, forKey: .ten)
+        t = try k.decodeIfPresent(String.self, forKey: .t)
+        so = try k.decodeIfPresent(String.self, forKey: .so)
+        phu = try k.decodeIfPresent(String.self, forKey: .phu)
+        lech = try k.decodeIfPresent(String.self, forKey: .lech)
+        sac = try k.decodeIfPresent(String.self, forKey: .sac)
+        chip = try k.decodeIfPresent(BaoCaoChip.self, forKey: .chip)
+        den = try k.decodeIfPresent(String.self, forKey: .den)
+        tt = BaoCaoMuc3.doc(try? k.decode(String.self, forKey: .tt))
+        nhom = try? k.decode(String.self, forKey: .nhom)
+        c = (try? k.decode([Lenient<BaoCaoCell>].self, forKey: .c))?.compactMap(\.value)
+    }
 }
 
 struct BaoCaoMuc: Codable, Hashable, Identifiable {
@@ -48,8 +134,11 @@ struct BaoCaoMuc: Codable, Hashable, Identifiable {
     var dong: [BaoCaoDong]? = nil
     var hien: Int? = nil
     var ghiChu: String? = nil
+    /// Bản 23 (G0): tiêu đề cột (cột đầu là cột tên), nhãn tab ngắn.
+    var cot: [String]? = nil
+    var tab: String? = nil
 
-    private enum K: String, CodingKey { case id, kieu, ten, o, dong, hien, ghiChu }
+    private enum K: String, CodingKey { case id, kieu, ten, o, dong, hien, ghiChu, cot, tab }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         id = try c.decode(String.self, forKey: .id)
@@ -60,9 +149,11 @@ struct BaoCaoMuc: Codable, Hashable, Identifiable {
         dong = (try? c.decode([Lenient<BaoCaoDong>].self, forKey: .dong))?.compactMap(\.value)
         hien = try? c.decode(Int.self, forKey: .hien)
         ghiChu = try? c.decode(String.self, forKey: .ghiChu)
+        cot = try? c.decode([String].self, forKey: .cot)
+        tab = try? c.decode(String.self, forKey: .tab)
     }
-    init(id: String, kieu: String, ten: String, o: [BaoCaoO]? = nil, dong: [BaoCaoDong]? = nil, hien: Int? = nil, ghiChu: String? = nil) {
-        self.id = id; self.kieu = kieu; self.ten = ten; self.o = o; self.dong = dong; self.hien = hien; self.ghiChu = ghiChu
+    init(id: String, kieu: String, ten: String, o: [BaoCaoO]? = nil, dong: [BaoCaoDong]? = nil, hien: Int? = nil, ghiChu: String? = nil, cot: [String]? = nil, tab: String? = nil) {
+        self.id = id; self.kieu = kieu; self.ten = ten; self.o = o; self.dong = dong; self.hien = hien; self.ghiChu = ghiChu; self.cot = cot; self.tab = tab
     }
     /// App biết vẽ kiểu này (kiểu lạ thì bỏ qua).
     var known: Bool {
@@ -70,6 +161,21 @@ struct BaoCaoMuc: Codable, Hashable, Identifiable {
         case "o": return !(o ?? []).isEmpty
         case "dong", "chu-y": return !(dong ?? []).isEmpty
         default: return false
+        }
+    }
+    /// Bản 23 (G4): nhãn tab. `chu-y` lấy `ten`; `dong` lấy `tab`, không có thì theo `id`, còn lại lấy `ten`.
+    var nhanTab: String {
+        if kieu == "chu-y" { return ten }
+        if let tab, !tab.isEmpty { return tab }
+        switch id {
+        case "pos": return "POS"
+        case "team": return "Team"
+        case "nguoi": return "Nhân viên"
+        case "san-pham": return "Sản phẩm"
+        case "du-an": return "Dự án"
+        case "hang": return "Hãng"
+        case "hang-thang": return "Hãng tháng"
+        default: return ten
         }
     }
 }
@@ -117,6 +223,54 @@ struct BaoCao: Codable, Hashable {
         }
         return t
     }
+}
+
+/// Bản 23 (G): các phép đọc dữ liệu để vẽ kiểu B. Chỉ đếm và xếp theo dữ liệu máy chủ gửi, không tự tính mức.
+extension BaoCao {
+    /// Ô đầu của mục `o` (số chính trong khối xanh) và các ô còn lại.
+    var oDau: BaoCaoO? { shownMuc.first(where: { $0.kieu == "o" })?.o?.first }
+    var oPhu: [BaoCaoO] { Array((shownMuc.first(where: { $0.kieu == "o" })?.o ?? []).dropFirst()) }
+    /// Các tab: mục `chu-y` trước, rồi các mục `dong` theo thứ tự máy chủ.
+    var tabs: [BaoCaoMuc] {
+        let ds = shownMuc.filter { $0.kieu != "o" }
+        return ds.filter { $0.kieu == "chu-y" } + ds.filter { $0.kieu != "chu-y" }
+    }
+    /// Đếm theo `tt` trên mọi ô số (cả ô đầu) và mọi dòng của mục `dong`.
+    func dem(_ tt: String) -> Int {
+        var n = 0
+        for m in shownMuc {
+            if m.kieu == "o" { n += (m.o ?? []).filter { $0.tt == tt }.count }
+            if m.kieu == "dong" { n += (m.dong ?? []).filter { $0.tt == tt }.count }
+        }
+        return n
+    }
+    /// Viên đỏ: số dòng của mục `chu-y` và tên viết thường, ví dụ "4 cần kèm".
+    var vienDo: (muc: String, chu: String)? {
+        guard let m = shownMuc.first(where: { $0.kieu == "chu-y" }), let n = m.dong?.count, n > 0 else { return nil }
+        return (m.id, "\(n) \(m.ten.lowercased())")
+    }
+    /// Các viên đếm ở khối xanh, theo thứ tự tốt, theo dõi, cần kèm. Số 0 thì không có viên.
+    var vienDem: [String] {
+        var out: [String] = []
+        let tot = dem("tot"), td = dem("theo-doi")
+        if tot > 0 { out.append("\(tot) tốt") }
+        if td > 0 { out.append("\(td) theo dõi") }
+        if let d = vienDo { out.append(d.chu) }
+        return out
+    }
+    /// Chữ bắt đầu bằng + hay − đổi thành ▲ hay ▼ ("+8 tr" → "▲ 8 tr").
+    static func muiTen(_ s: String) -> String {
+        let t = s.trimmingCharacters(in: .whitespaces)
+        guard let f = t.first else { return t }
+        let bo = t.dropFirst().trimmingCharacters(in: .whitespaces)
+        switch f {
+        case "+": return "▲ " + bo
+        case "−", "-": return "▼ " + bo
+        default: return t
+        }
+    }
+    /// Quá 10 dòng thì hiện 8 dòng và nút "Xem hết"; từ 10 dòng trở xuống hiện đủ.
+    static func soDongHien(_ n: Int, moHet: Bool) -> Int { n > 10 && !moHet ? 8 : n }
 }
 
 struct BaoCaoChuyenTu: Codable, Hashable { let ten: String; var luc: String? = nil }
@@ -331,13 +485,85 @@ enum BaoCaoMask {
     }
 }
 
-/// Mục đã mở "Xem hết" (giữ khi ô tin được vẽ lại lúc cuộn).
+/// Mục đã mở "Xem hết", tab đang chọn, chú thích đang mở (giữ khi ô tin được vẽ lại lúc cuộn).
 @MainActor @Observable final class BaoCaoUIState {
     static let shared = BaoCaoUIState()
     var expanded: Set<String> = []
+    /// Bản 23 (G4): khoá "messageId|tab" → id mục đang chọn.
+    var tab: [String: String] = [:]
+    var chuThich: Set<String> = []
 }
 
-// MARK: - Thẻ (C2–C4, C9–C11)
+// MARK: - Thẻ kiểu B: khay và khối có tab (Bản 23, mục G)
+
+/// Màu riêng của thẻ kiểu B, đủ cặp sáng tối.
+enum BaoCaoMau {
+    static let khay = Palette.dynamic(0xE3ECE5, 0x1B2620)
+    static let thanhTab = Palette.dynamic(0xD3E0D6, 0x26352B)
+    static let dauCot = Palette.dynamic(0xF1F6F2, 0x1A2B22)
+    static let nenXau = Palette.dynamic(0xFFF6F5, 0x2A1519)
+    static let vienXau = Palette.dynamic(0xF4B9BE, 0x6B2A33)
+    static let bong = Color(hex: 0x14321E)
+    static let chamTot = Color(hex: 0x34C38F)
+    static let chamTheoDoi = Color(hex: 0xF5A524)
+    static let chamXau = Color(hex: 0xF0475C)
+    static let chamKpi = Color(hex: 0xE8890C)
+    static func chu(_ sac: String?) -> Color {
+        switch sac {
+        case "tot": return Color.mtSuccessInk
+        case "theo-doi": return Color.mtWarningInk
+        case "xau": return Color.mtDangerInk
+        default: return Color.mtTextPrimary
+        }
+    }
+    static func cham(_ tt: String?) -> Color {
+        switch tt {
+        case "tot": return chamTot
+        case "theo-doi": return chamTheoDoi
+        case "xau": return chamXau
+        default: return .clear
+        }
+    }
+    static func doc(_ tt: String?) -> String? {
+        switch tt {
+        case "tot": return "mức tốt"
+        case "theo-doi": return "mức theo dõi"
+        case "xau": return "mức xấu"
+        default: return nil
+        }
+    }
+}
+
+/// Khối trắng nổi trong khay: bo 16, không viền, bóng hai lớp.
+private struct KhoiNoi: ViewModifier {
+    var nen: Color = Color.mtSurfaceCard
+    var bo: CGFloat = 16
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content
+            .background(nen, in: RoundedRectangle(cornerRadius: bo, style: .continuous))
+            .shadow(color: BaoCaoMau.bong.opacity(scheme == .dark ? 0 : 0.08), radius: 2, y: 1)
+            .shadow(color: BaoCaoMau.bong.opacity(scheme == .dark ? 0 : 0.10), radius: 18, y: 8)
+    }
+}
+
+private extension View {
+    func khoiNoi(nen: Color = Color.mtSurfaceCard, bo: CGFloat = 16) -> some View { modifier(KhoiNoi(nen: nen, bo: bo)) }
+}
+
+/// Bề rộng lớn nhất của từng cột số trong một bảng (đo chữ thật, rồi mọi dòng dùng chung).
+private struct CotRongKey: PreferenceKey {
+    static let defaultValue: [Int: CGFloat] = [:]
+    static func reduce(value: inout [Int: CGFloat], nextValue: () -> [Int: CGFloat]) {
+        value.merge(nextValue()) { max($0, $1) }
+    }
+}
+
+private extension View {
+    func doCot(_ i: Int) -> some View {
+        background(GeometryReader { g in Color.clear.preference(key: CotRongKey.self, value: [i: g.size.width]) })
+    }
+}
 
 struct BaoCaoCardView: View {
     let card: ZbsCardData
@@ -352,60 +578,37 @@ struct BaoCaoCardView: View {
     var onCaiDat: (() -> Void)? = nil
 
     @AppStorage("thp_hide_money") private var hideMoney = false
-    /// C11: cỡ chữ máy rất lớn thì ô số xếp một cột, dòng xếp số xuống dưới tên, không cắt chữ.
+    /// C11: cỡ chữ máy rất lớn thì ô số xếp một cột.
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var ui = BaoCaoUIState.shared
+    @State private var cotRong: [String: [Int: CGFloat]] = [:]
 
-    private var green: Color { Palette.mtKpiGreen }
-    private var line: Color { Palette.mtCardBorder }
+    private var tabs: [BaoCaoMuc] { report.tabs }
+    private var tabKey: String { "\(messageId)|tab" }
+    private var tabChon: BaoCaoMuc? {
+        let id = ui.tab[tabKey]
+        return tabs.first(where: { $0.id == id }) ?? tabs.first
+    }
+    private func an(_ s: String) -> String { BaoCaoMask.apply(s, hide: hideMoney) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let from = card.chuyenTu {
-                Text("Chuyển tiếp từ \(from.ten)")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(green)
-                    .padding(.horizontal, 14)
-                    .padding(.top, 12)
+        VStack(alignment: .leading, spacing: 10) {
+            dauKhay
+            khoiXanh
+            if !report.oPhu.isEmpty { luoiO }
+            if tabs.count > 1 { thanhTab }
+            if let m = tabChon { khoiTab(m) }
+            if ui.chuThich.contains(messageId), let ct = chuThich { khoiChuThich(ct) }
+            chanThe
+            if let timeText {
+                Text(timeText).coChu(11.5).foregroundStyle(Color.mtTextSecondary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.horizontal, 6)
             }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(report.tieuDe)
-                    .font(.headline)
-                    .foregroundStyle(Color.mtTextPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let phu = report.phu, !phu.isEmpty {
-                    Text(phu)
-                        .font(.footnote)
-                        .foregroundStyle(Color.mtTextSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.top, card.chuyenTu == nil ? 14 : 4)
-            .padding(.bottom, 10)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-
-            ForEach(report.shownMuc) { m in
-                mucView(m)
-            }
-
-            if let g = report.ghiChu, !g.isEmpty {
-                Text(g)
-                    .font(.footnote)
-                    .foregroundStyle(Color.mtTextSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .top) { Rectangle().fill(line).frame(height: 1) }
-            }
-
-            footer
         }
-        .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(line, lineWidth: 1) }
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(8)
+        .background(BaoCaoMau.khay, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .contextMenu {
             // Bản 23 (B): chuyển tiếp cả thẻ hoặc từng mục, chép số, cài đặt bot.
             if let onForward {
@@ -427,240 +630,662 @@ struct BaoCaoCardView: View {
         }
     }
 
-    // MARK: Mục
+    // MARK: Đầu khay
 
-    @ViewBuilder private func mucView(_ m: BaoCaoMuc) -> some View {
-        switch m.kieu {
-        case "o": oGrid(m.o ?? [])
-        default: dongList(m)
+    private var hinhBot: String { BotHinh.macDinh(report.loai) }
+
+    @ViewBuilder private var dauKhay: some View {
+        let ten = card.senderTag.hasPrefix("gửi ") ? "" : card.senderTag
+        if !ten.isEmpty {
+            HStack(spacing: 10) {
+                OHinh(hinhBot, size: 30)
+                Text(ten).coChu(15, .semibold).foregroundStyle(Color.mtTextPrimary).lineLimit(1)
+            }
+            .padding(.horizontal, 6)
+            .padding(.top, 4)
+            .accessibilityElement(children: .combine)
         }
     }
 
-    private func oGrid(_ items: [BaoCaoO]) -> some View {
-        // Hai ô một hàng, hai ô cùng chiều cao; chữ rất lớn thì một ô một hàng.
-        let rest = Array(items.dropFirst())
-        let per = typeSize.isAccessibilitySize ? 1 : 2
-        let rows = stride(from: 0, to: rest.count, by: per).map { Array(rest[$0..<min($0 + per, rest.count)]) }
-        return VStack(spacing: 8) {
-            if let first = items.first { oCell(first, big: true) }
+    // MARK: G2. Khối xanh
+
+    private var khoiXanh: some View {
+        let o = report.oDau
+        return VStack(alignment: .leading, spacing: 12) {
+            tappable(o?.den, title: o?.nhan ?? report.tieuDe) {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let from = card.chuyenTu {
+                        Text("Chuyển tiếp từ \(from.ten)").coChu(12, .bold).foregroundStyle(.white.opacity(0.85))
+                    }
+                    HStack(spacing: 10) {
+                        Ico(hinhBot, size: 20).foregroundStyle(.white)
+                            .frame(width: 36, height: 36)
+                            .background(.white.opacity(0.16), in: .rect(cornerRadius: 12, style: .continuous))
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(report.tieuDe).coChu(16, .bold).foregroundStyle(.white)
+                                .lineLimit(typeSize.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.85)
+                            if let phu = report.phu, !phu.isEmpty {
+                                Text(phu).coChu(12).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                    if let o { soChinh(o) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            if !report.vienDem.isEmpty { vienDemXanh }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { TheXanhNenKhoi() }
+        .clipShape(.rect(cornerRadius: 20, style: .continuous))
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func soChinh(_ o: BaoCaoO) -> some View {
+        let so = an(o.so)
+        let lech = o.lech.map { an(BaoCao.muiTen($0)) }
+        let phu = o.phu.map(an)
+        return VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(o.nhan).coChu(12).foregroundStyle(.white.opacity(0.9))
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 10) {
+                        Text(so).coChu(38, .heavy).monospacedDigit().foregroundStyle(.white).lineLimit(1).fixedSize()
+                        if let lech { vienLechTrang(lech, sac: o.sac).fixedSize() }
+                        if o.kpi == nil, let phu, !phu.isEmpty { Text(phu).coChu(12.5).foregroundStyle(.white.opacity(0.85)).lineLimit(1).fixedSize() }
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(alignment: .center, spacing: 10) {
+                            Text(so).coChu(38, .heavy).monospacedDigit().foregroundStyle(.white).lineLimit(1).fixedSize()
+                            if let lech { vienLechTrang(lech, sac: o.sac).fixedSize() }
+                        }
+                        if o.kpi == nil, let phu, !phu.isEmpty { Text(phu).coChu(12.5).foregroundStyle(.white.opacity(0.92)).fixedSize(horizontal: false, vertical: true) }
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(so).coChu(38, .heavy).monospacedDigit().foregroundStyle(.white).minimumScaleFactor(0.6).lineLimit(1)
+                        if let lech { vienLechTrang(lech, sac: o.sac) }
+                        if o.kpi == nil, let phu, !phu.isEmpty { Text(phu).coChu(12.5).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true) }
+                    }
+                }
+            }
+            if let k = o.kpi { kpiLon(k) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(nhanDoc(o))
+    }
+
+    private func vienLechTrang(_ s: String, sac: String?) -> some View {
+        Text(s).coChu(13, .bold).monospacedDigit()
+            .foregroundStyle(sac == "tot" ? Color(hex: 0x0E8258) : Color(hex: 0xA14A00))
+            .padding(.horizontal, 9).padding(.vertical, 3)
+            .background(.white, in: Capsule())
+            .environment(\.colorScheme, .light)
+    }
+
+    private func kpiLon(_ k: BaoCaoKpi) -> some View {
+        let cham = k.cham == true
+        let dat = k.dat.map { "\(Int($0.rounded()))%" } ?? "—"
+        let phai: String? = k.can.map { (cham ? "Chậm, phải đạt " : "Kịp, phải đạt ") + "\(Int($0.rounded()))%" } ?? (cham ? "Chậm" : nil)
+        return VStack(alignment: .leading, spacing: 6) {
+            ThanhKpi(dat: k.dat, can: k.can, cao: 7, nen: .white.opacity(0.22), to: cham ? Color(hex: 0xFFC04D) : .white, vach: .white)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text("KPI tháng \(dat)\(k.t.map { " · " + an($0) } ?? "")").coChu(12).foregroundStyle(.white.opacity(0.92)).lineLimit(1).fixedSize()
+                    Spacer(minLength: 8)
+                    if let phai { Text(phai).coChu(12, .semibold).foregroundStyle(cham ? Color(hex: 0xFFD88A) : .white).lineLimit(1).fixedSize() }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("KPI tháng \(dat)\(k.t.map { " · " + an($0) } ?? "")").coChu(12).foregroundStyle(.white.opacity(0.92))
+                    if let phai { Text(phai).coChu(12, .semibold).foregroundStyle(cham ? Color(hex: 0xFFD88A) : .white) }
+                }
+            }
+        }
+    }
+
+    private var vienDemXanh: some View {
+        let tot = report.dem("tot"), td = report.dem("theo-doi")
+        return FlowHang(spacing: 8) {
+            if tot > 0 { vienDem("\(tot) tốt", cham: BaoCaoMau.chamTot) }
+            if td > 0 { vienDem("\(td) theo dõi", cham: BaoCaoMau.chamTheoDoi) }
+            if let d = report.vienDo {
+                Button { withAnimation(.snappy(duration: 0.2)) { ui.tab[tabKey] = d.muc } } label: {
+                    vienDem(d.chu, cham: BaoCaoMau.chamXau)
+                }
+                .buttonStyle(.bam)
+                .accessibilityHint("Mở tab \(tabs.first(where: { $0.id == d.muc })?.nhanTab ?? "")")
+            }
+        }
+    }
+
+    private func vienDem(_ t: String, cham: Color) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(cham).frame(width: 8, height: 8).accessibilityHidden(true)
+            Text(t).coChu(13, .semibold).foregroundStyle(.white)
+        }
+        .padding(.horizontal, 11).frame(minHeight: 32)
+        .background(.white.opacity(0.15), in: Capsule())
+        .frame(minHeight: 44)
+        .contentShape(.rect)
+    }
+
+    // MARK: G3. Ô số
+
+    private var luoiO: some View {
+        let items = report.oPhu
+        let per = typeSize.isAccessibilitySize ? 1 : (items.count == 3 ? 3 : 2)
+        let rows = stride(from: 0, to: items.count, by: per).map { Array(items[$0..<min($0 + per, items.count)]) }
+        return VStack(spacing: 10) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                HStack(alignment: .top, spacing: 8) {
-                    ForEach(Array(row.enumerated()), id: \.offset) { _, o in oCell(o, big: false, fill: true) }
-                    if row.count < per { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                HStack(alignment: .top, spacing: 10) {
+                    ForEach(Array(row.enumerated()), id: \.offset) { _, o in oSo(o, hep: per == 3) }
+                    if row.count < per { ForEach(0..<(per - row.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) } }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.bottom, 12)
     }
 
-    private func oCell(_ o: BaoCaoO, big: Bool, fill: Bool = false) -> some View {
-        let so = BaoCaoMask.apply(o.so, hide: hideMoney)
-        let lech = o.lech.map { BaoCaoMask.apply($0, hide: hideMoney) }
-        let phu = o.phu.map { BaoCaoMask.apply($0, hide: hideMoney) }
-        let label = [o.nhan, so, lech.map { "chênh lệch \($0)" }, phu].compactMap { $0 }.joined(separator: ", ")
+    private func oSo(_ o: BaoCaoO, hep: Bool) -> some View {
+        let so = an(o.so)
+        let lech = o.lech.map { an(BaoCao.muiTen($0)) }
+        let xau = o.xau
+        let tt = o.tt ?? (xau ? "xau" : nil)
         return tappable(o.den, title: o.nhan) {
-            HStack(alignment: .top, spacing: 6) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(o.nhan).font(.footnote).foregroundStyle(Color.mtTextSecondary)
-                    let value = Text(so)
-                        .font(big ? .largeTitle.weight(.bold) : .title3.weight(.bold))
-                        .monospacedDigit()
-                        .foregroundStyle(o.do == true ? Color.mtDangerInk : Color.mtTextPrimary)
-                    let delta = lech.map { Text($0).font(.footnote.weight(.semibold)).foregroundStyle(sacColor(o.sac)) }
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            value.lineLimit(1).fixedSize()
-                            if let delta { delta.lineLimit(1).fixedSize() }
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 5) {
+                    if tt != nil { Circle().fill(BaoCaoMau.cham(tt)).frame(width: 7, height: 7) }
+                    Text(o.nhan).coChu(12).foregroundStyle(Color.mtTextSecondary).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                Text(so).coChu(22, .bold).monospacedDigit()
+                    .foregroundStyle(xau ? Color.mtDangerInk : Color.mtTextPrimary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                if lech != nil || o.ly != nil {
+                    FlowHang(spacing: 5) {
+                        if let lech { vienLech(lech, sac: o.sac) }
+                        if let ly = o.ly, !ly.isEmpty {
+                            Text(ly).coChu(11.5, .semibold).foregroundStyle(Color.mtDangerInk)
+                                .padding(.horizontal, 7).padding(.vertical, 2)
+                                .background(Color.mtDangerBg, in: Capsule())
                         }
-                        VStack(alignment: .leading, spacing: 2) {
-                            value.fixedSize(horizontal: false, vertical: true)
-                            if let delta { delta.fixedSize(horizontal: false, vertical: true) }
-                        }
-                    }
-                    if let phu, !phu.isEmpty {
-                        Text(phu).font(.footnote).foregroundStyle(Color.mtTextSecondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer(minLength: 0)
-                if o.den != nil { chevron }
+                if let k = o.kpi {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ThanhKpi(dat: k.dat, can: k.can, cao: 5, nen: Palette.vien, to: k.cham == true ? BaoCaoMau.chamKpi : Color.mtSuccessInk, vach: Color.mtTextPrimary)
+                        HStack(spacing: 3) {
+                            Text("KPI \(k.dat.map { "\(Int($0.rounded()))%" } ?? "—")").coChu(hep ? 11 : 11.5).foregroundStyle(Color.mtTextSecondary)
+                                .lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
+                            Spacer(minLength: 1)
+                            if k.cham == true {
+                                Text("Chậm").coChu(hep ? 11 : 11.5, .bold).foregroundStyle(Color.mtWarningInk).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
+                            } else if k.can != nil {
+                                Text("Kịp").coChu(hep ? 11 : 11.5, .bold).foregroundStyle(Color.mtSuccessInk).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
+                            }
+                        }
+                    }
+                } else if let phu = o.phu, !phu.isEmpty {
+                    Text(an(phu)).coChu(11.5).foregroundStyle(Color.mtTextSecondary).fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 44, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
-            .background(Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.horizontal, hep ? 10 : 12).padding(.vertical, 11)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .khoiNoi(nen: xau ? BaoCaoMau.nenXau : Color.mtSurfaceCard)
+            .overlay {
+                if xau { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(BaoCaoMau.vienXau, lineWidth: 1.5) }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .frame(maxHeight: fill ? .infinity : nil)
+        .frame(maxHeight: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
+        .accessibilityLabel(nhanDoc(o))
         .accessibilityAddTraits(o.den != nil ? .isButton : [])
     }
 
-    private func dongList(_ m: BaoCaoMuc) -> some View {
-        let rows = m.dong ?? []
-        let key = "\(messageId)|\(m.id)"
-        let open = ui.expanded.contains(key)
-        let limit = (m.hien ?? 0) > 0 && !open ? min(m.hien ?? rows.count, rows.count) : rows.count
-        return VStack(alignment: .leading, spacing: 0) {
-            Text(m.ten)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.mtTextSecondary)
-                .padding(.horizontal, 14)
-                .padding(.bottom, 4)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(Array(rows.prefix(limit).enumerated()), id: \.offset) { _, d in
-                if m.kieu == "chu-y" { chuYRow(d) } else { dongRow(d) }
-            }
-            if limit < rows.count {
-                Button {
-                    ui.expanded.insert(key)
-                } label: {
-                    Text("Xem hết \(rows.count) dòng")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(green)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .padding(.horizontal, 14)
-                        .contentShape(Rectangle())
+    private func vienLech(_ s: String, sac: String?) -> some View {
+        Text(s).coChu(12, .bold).monospacedDigit()
+            .foregroundStyle(sac == "tot" ? Color.mtSuccessInk : sac == nil ? Color.mtTextSecondary : Color.mtWarningInk)
+            .padding(.horizontal, 7).padding(.vertical, 2)
+            .background(sac == "tot" ? Color.mtSuccessBg : sac == nil ? Palette.vien : Color.mtWarningBg, in: Capsule())
+    }
+
+    /// G9: "{nhan} {so}, tăng hoặc giảm {lech}, mức …, {ly}".
+    private func nhanDoc(_ o: BaoCaoO) -> String {
+        var p = ["\(o.nhan) \(an(o.so))"]
+        if let l = o.lech?.trimmingCharacters(in: .whitespaces), let f = l.first {
+            let bo = an(String(l.dropFirst()).trimmingCharacters(in: .whitespaces))
+            p.append(f == "+" ? "tăng \(bo)" : (f == "−" || f == "-") ? "giảm \(bo)" : an(l))
+        }
+        if let m = BaoCaoMau.doc(o.tt ?? (o.xau ? "xau" : nil)) { p.append(m) }
+        if let ly = o.ly { p.append(ly) }
+        if let k = o.kpi {
+            if let d = k.dat { p.append("KPI tháng \(Int(d.rounded())) phần trăm") }
+            if k.cham == true { p.append("chậm") } else if k.can != nil { p.append("kịp") }
+            if let c = k.can { p.append("phải đạt \(Int(c.rounded())) phần trăm") }
+        } else if let phu = o.phu { p.append(an(phu)) }
+        return p.joined(separator: ", ")
+    }
+
+    // MARK: G4. Thanh tab
+
+    private var thanhTab: some View {
+        let chon = tabChon?.id
+        let hang = HStack(spacing: 2) {
+            ForEach(tabs) { m in
+                let on = m.id == chon
+                Button { withAnimation(.snappy(duration: 0.2)) { ui.tab[tabKey] = m.id } } label: {
+                    HStack(spacing: 5) {
+                        Text(m.nhanTab).coChu(13, on ? .bold : .semibold).lineLimit(1).fixedSize()
+                        if m.kieu == "chu-y", let n = m.dong?.count, n > 0 { huyHieu(n) }
+                    }
+                    .foregroundStyle(on ? Palette.mtBrandPrimary : Color.mtTextSecondary)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background {
+                        if on {
+                            RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.mtSurfaceCard)
+                                .shadow(color: BaoCaoMau.bong.opacity(0.12), radius: 4, y: 2)
+                        }
+                    }
+                    .contentShape(.rect)
                 }
                 .buttonStyle(.bam)
-            }
-            if let g = m.ghiChu, !g.isEmpty {
-                Text(g).font(.footnote).foregroundStyle(Color.mtTextSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 14).padding(.bottom, 8)
+                .accessibilityLabel(m.kieu == "chu-y" ? "\(m.nhanTab), \(m.dong?.count ?? 0) dòng" : m.nhanTab)
+                .accessibilityAddTraits(on ? [.isSelected] : [])
             }
         }
-        .padding(.top, 12)
-        .padding(.bottom, 4)
-        .overlay(alignment: .top) { Rectangle().fill(line).frame(height: 1) }
-    }
-
-    private func chuYRow(_ d: BaoCaoDong) -> some View {
-        let t = BaoCaoMask.apply(d.title, hide: hideMoney)
-        return tappable(d.den, title: d.title) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Ico("exclamationmark.triangle")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.mtDangerInk)
-                Text(t).font(.subheadline).foregroundStyle(Color.mtTextPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if d.den != nil { chevron }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
+        .padding(3)
+        return ViewThatFits(in: .horizontal) {
+            hang
+            ScrollView(.horizontal, showsIndicators: false) { hang.fixedSize() }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Cần chú ý: \(t)")
-        .accessibilityAddTraits(d.den != nil ? .isButton : [])
+        .background(BaoCaoMau.thanhTab, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    private func dongRow(_ d: BaoCaoDong) -> some View {
-        let so = d.so.map { BaoCaoMask.apply($0, hide: hideMoney) }
-        let lech = d.lech.map { BaoCaoMask.apply($0, hide: hideMoney) }
-        let phu = d.phu.map { BaoCaoMask.apply($0, hide: hideMoney) }
-        let label = [d.title, so, lech.map { "chênh lệch \($0)" }, d.chip?.t, phu].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
-        return tappable(d.den, title: d.title) {
-            HStack(alignment: .center, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(d.title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.mtTextPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if typeSize.isAccessibilitySize, so != nil || lech != nil {
-                        Text([so, lech].compactMap { $0 }.joined(separator: "  "))
-                            .font(.subheadline.weight(.bold)).monospacedDigit()
-                            .foregroundStyle(lech != nil && so == nil ? sacColor(d.sac) : Color.mtTextPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if let phu, !phu.isEmpty {
-                        Text(phu).font(.footnote).foregroundStyle(Color.mtTextSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if let chip = d.chip {
-                        Text(chip.t)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(chip.xau == true ? Color.mtDangerInk : Color.mtTextSecondary)
-                            .padding(.horizontal, 7).padding(.vertical, 1)
-                            .background(chip.xau == true ? Color.mtDangerBg : Palette.mtRowStripe,
-                                        in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if !typeSize.isAccessibilitySize {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        if let so { Text(so).font(.subheadline.weight(.bold)).monospacedDigit().foregroundStyle(Color.mtTextPrimary) }
-                        if let lech { Text(lech).font(.footnote.weight(.semibold)).foregroundStyle(sacColor(d.sac)) }
-                    }
-                    .layoutPriority(1)
-                }
-                if d.den != nil { chevron }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
+    private func huyHieu(_ n: Int) -> some View {
+        Text("\(n)").coChu(11.5, .bold).foregroundStyle(.white).monospacedDigit()
+            .padding(.horizontal, 6).frame(minWidth: 20, minHeight: 20)
+            .background(Color(hex: 0xE5374C), in: Capsule())
+            .accessibilityHidden(true)
+    }
+
+    // MARK: Khối của tab đang chọn
+
+    @ViewBuilder private func khoiTab(_ m: BaoCaoMuc) -> some View {
+        if m.kieu == "chu-y" { khoiCanhBao(m) }
+        else if let cot = m.cot, cot.count > 1, (m.dong ?? []).contains(where: { $0.c != nil }) { khoiBang(m, cot: cot) }
+        else { khoiBangCu(m) }
+    }
+
+    private func dongHien(_ m: BaoCaoMuc) -> (ds: [BaoCaoDong], het: Int?) {
+        let rows = m.dong ?? []
+        let n = BaoCao.soDongHien(rows.count, moHet: ui.expanded.contains("\(messageId)|\(m.id)"))
+        return (Array(rows.prefix(n)), n < rows.count ? rows.count : nil)
+    }
+
+    private func nutXemHet(_ m: BaoCaoMuc, _ n: Int) -> some View {
+        Button { withAnimation(.snappy(duration: 0.2)) { _ = ui.expanded.insert("\(messageId)|\(m.id)") } } label: {
+            Text("Xem hết \(n) dòng").coChu(14, .semibold).foregroundStyle(Palette.mtBrandPrimary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(.rect)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(d.den != nil ? .isButton : [])
+        .buttonStyle(.bam)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
     }
 
-    // MARK: Chân thẻ
+    // MARK: G5. Khối cảnh báo
 
-    private var footer: some View {
-        let first = report.nut?.first
+    private func khoiCanhBao(_ m: BaoCaoMuc) -> some View {
+        let (ds, het) = dongHien(m)
         return VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                if let first {
-                    Button { onOpen(first.den, first.ten) } label: {
-                        Text(first.ten).font(.subheadline.weight(.semibold)).foregroundStyle(green)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.bam)
-                }
-                if let onForward {
-                    if first != nil { Rectangle().fill(line).frame(width: 1) }
-                    Button(action: onForward) {
-                        Label("Chuyển tiếp", so: "arrowshape.turn.up.right")
-                            .font(.subheadline.weight(.semibold)).foregroundStyle(green)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.bam)
-                }
+            HStack(spacing: 10) {
+                Ico("exclamationmark.triangle", size: 17).foregroundStyle(.white)
+                    .frame(width: 30, height: 30)
+                    .background(Color(hex: 0xE5374C), in: .rect(cornerRadius: 9, style: .continuous))
+                    .accessibilityHidden(true)
+                Text(m.ten).coChu(15, .bold).foregroundStyle(Color.mtDangerInk)
+                if let n = m.dong?.count { huyHieu(n) }
+                Spacer(minLength: 0)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .overlay(alignment: .top) { Rectangle().fill(line).frame(height: 1) }
-            if let timeText {
-                Text(timeText)
-                    .font(.caption2)
-                    .foregroundStyle(Color.mtTextSecondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 8)
+            .padding(.horizontal, 12).padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.mtDangerBg)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            ForEach(Array(ds.enumerated()), id: \.offset) { i, d in
+                if i > 0 || true { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
+                dongCanhBao(d)
+            }
+            if let het { nutXemHet(m, het) }
+        }
+        .overlay(alignment: .leading) { Rectangle().fill(Color(hex: 0xE5374C)).frame(width: 4) }
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .khoiNoi()
+    }
+
+    private func dongCanhBao(_ d: BaoCaoDong) -> some View {
+        let so = d.so.map { an($0) }
+        let coTen = (d.ten ?? "").isEmpty == false
+        let doc = coTen ? [d.ten, d.nhom, so].compactMap { $0 }.joined(separator: ", ") : an(d.t ?? "")
+        return tappable(d.den, title: d.title) {
+            HStack(spacing: 8) {
+                if coTen {
+                    // Tên và team trên một hàng; không đủ chỗ thì team xuống dưới tên, không cắt tên.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(d.ten ?? "").coChu(14, .semibold).foregroundStyle(Color.mtTextPrimary).lineLimit(1).fixedSize()
+                            if let nhom = d.nhom { Text(nhom).coChu(12).foregroundStyle(Color.mtTextSecondary).lineLimit(1).fixedSize() }
+                        }
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(d.ten ?? "").coChu(14, .semibold).foregroundStyle(Color.mtTextPrimary).fixedSize(horizontal: false, vertical: true)
+                            if let nhom = d.nhom { Text(nhom).coChu(12).foregroundStyle(Color.mtTextSecondary).lineLimit(1) }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if let so { Text(BaoCao.muiTen(so)).coChu(13.5, .bold).monospacedDigit().foregroundStyle(Color.mtDangerInk).lineLimit(1).layoutPriority(1) }
+                } else {
+                    Text(an(d.t ?? "")).coChu(14).foregroundStyle(Color.mtTextPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if d.den != nil { muiPhai }
+            }
+            .padding(.leading, 16).padding(.trailing, 12).padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Cần chú ý: \(doc)")
+        .accessibilityAddTraits(d.den != nil ? .isButton : [])
+    }
+
+    // MARK: G6. Khối bảng
+
+    private func dauBang(_ m: BaoCaoMuc) -> some View {
+        let ds = m.dong ?? []
+        let xau = ds.filter { $0.tt == "xau" }.count, td = ds.filter { $0.tt == "theo-doi" }.count, tot = ds.filter { $0.tt == "tot" }.count
+        let hinh: String = switch m.id {
+        case "pos": "storefront"
+        case "team": "person.3"
+        case "nguoi": "person"
+        default: "list.bullet"
+        }
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                OHinh(hinh, size: 30)
+                Text(m.ten).coChu(15, .bold).foregroundStyle(Color.mtTextPrimary).lineLimit(1).fixedSize()
+                Spacer(minLength: 6)
+                vienMuc(xau: xau, td: td, tot: tot)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 10) {
+                    OHinh(hinh, size: 30)
+                    Text(m.ten).coChu(15, .bold).foregroundStyle(Color.mtTextPrimary).fixedSize(horizontal: false, vertical: true)
+                }
+                vienMuc(xau: xau, td: td, tot: tot)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12).padding(.vertical, 11)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func vienMuc(xau: Int, td: Int, tot: Int) -> some View {
+        HStack(spacing: 5) {
+            if xau > 0 { vienNho("\(xau) xấu", chu: Color.mtDangerInk, nen: Color.mtDangerBg) }
+            if td > 0 { vienNho("\(td) theo dõi", chu: Color.mtWarningInk, nen: Color.mtWarningBg) }
+            if tot > 0 { vienNho("\(tot) tốt", chu: Color.mtSuccessInk, nen: Color.mtSuccessBg) }
+        }
+    }
+
+    private func vienNho(_ t: String, chu: Color, nen: Color) -> some View {
+        Text(t).coChu(11.5, .semibold).foregroundStyle(chu).lineLimit(1).fixedSize()
+            .padding(.horizontal, 7).padding(.vertical, 3)
+            .background(nen, in: Capsule())
+    }
+
+    private func khoiBang(_ m: BaoCaoMuc, cot: [String]) -> some View {
+        let (ds, het) = dongHien(m)
+        let r = cotRong[m.id] ?? [:]
+        let soCot = cot.count - 1
+        let xepHang = m.id == "nguoi"
+        // Bề rộng cột: kiểu A tính cả chữ tiêu đề; kiểu B chỉ tính số, tiêu đề dài thì xuống dòng.
+        func rong(_ dau: Bool) -> [Int: CGFloat] {
+            var o: [Int: CGFloat] = [:]
+            for i in 0..<soCot { o[i] = dau ? max(r[i] ?? 0, r[100 + i] ?? 0) : max(r[i] ?? 0, r[200 + i] ?? 0) }
+            return o
+        }
+        func bang(_ gian: CGFloat, dauDu: Bool, le: CGFloat = 10) -> some View {
+            let w = rong(dauDu)
+            return VStack(spacing: 0) {
+                // Hàng tiêu đề cột.
+                HStack(alignment: .bottom, spacing: gian) {
+                    Text(cot[0]).coChu(10.5, .medium).foregroundStyle(Color.mtTextSecondary).lineLimit(1)
+                        .padding(.leading, xepHang ? 28 : 0)
+                        .frame(minWidth: 72, maxWidth: .infinity, alignment: .leading)
+                    ForEach(1..<cot.count, id: \.self) { i in
+                        Text(cot[i]).coChu(10.5, .medium).foregroundStyle(Color.mtTextSecondary)
+                            .multilineTextAlignment(.trailing).lineLimit(dauDu ? 1 : 3)
+                            .fixedSize(horizontal: dauDu, vertical: true)
+                            .frame(width: w[i - 1], alignment: .trailing)
+                    }
+                }
+                .padding(.horizontal, le).padding(.vertical, 7)
+                .background(BaoCaoMau.dauCot)
+                .accessibilityHidden(true)
+                ForEach(Array(ds.enumerated()), id: \.offset) { i, d in
+                    if i > 0 { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
+                    dongBang(d, hang: i + 1, xepHang: xepHang, cot: cot, soCot: soCot, rong: w, gian: gian, le: le)
+                }
+            }
+        }
+        return VStack(spacing: 0) {
+            dauBang(m)
+            ViewThatFits(in: .horizontal) {
+                bang(6, dauDu: true)
+                bang(4, dauDu: true)
+                bang(3, dauDu: true, le: 8)
+                bang(4, dauDu: false)
+            }
+            // Đo chữ tiêu đề cột ở một lớp ẩn, luôn có, để bề rộng không nhảy qua lại giữa các kiểu.
+            .background {
+                HStack(spacing: 0) {
+                    ForEach(1..<cot.count, id: \.self) { i in
+                        Text(cot[i]).coChu(10.5, .medium).lineLimit(1).fixedSize().doCot(100 + i - 1)
+                        // Chữ dài nhất của tiêu đề: tiêu đề chỉ xuống dòng giữa hai chữ, không cắt giữa chữ.
+                        ForEach(cot[i].split(separator: " ").map(String.init), id: \.self) { w in
+                            Text(w).coChu(10.5, .medium).lineLimit(1).fixedSize().doCot(200 + i - 1)
+                        }
+                    }
+                }
+                .hidden()
+            }
+            .onPreferenceChange(CotRongKey.self) { v in if cotRong[m.id] != v { cotRong[m.id] = v } }
+            if let het { nutXemHet(m, het) }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .khoiNoi()
+    }
+
+    private func dongBang(_ d: BaoCaoDong, hang: Int, xepHang: Bool, cot: [String], soCot: Int, rong: [Int: CGFloat], gian: CGFloat, le: CGFloat) -> some View {
+        let o = d.c ?? []
+        let doc = ([d.title, d.nhom].compactMap { $0 } + (0..<soCot).compactMap { i in
+            i < o.count ? "\(cot[i + 1]) \(an(BaoCao.muiTen(o[i].t)))" : nil
+        } + [BaoCaoMau.doc(d.tt)].compactMap { $0 }).joined(separator: ", ")
+        return tappable(d.den, title: d.title) {
+            HStack(spacing: gian) {
+                HStack(spacing: 6) {
+                    if xepHang {
+                        Text("\(hang)").coChu(11.5, .bold).monospacedDigit()
+                            .foregroundStyle(hang <= 3 ? .white : Color.mtTextSecondary)
+                            .frame(width: 22, height: 22)
+                            .background(hang <= 3 ? Palette.mtBrandPrimary : Palette.vien, in: Circle())
+                    }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(d.title).coChu(14, .semibold).foregroundStyle(Color.mtTextPrimary).lineLimit(1).truncationMode(.tail)
+                        if let nhom = d.nhom { Text(nhom).coChu(11).foregroundStyle(Color.mtTextSecondary).lineLimit(1) }
+                    }
+                }
+                .frame(minWidth: 72, maxWidth: .infinity, alignment: .leading)
+                ForEach(0..<soCot, id: \.self) { i in
+                    Group {
+                        if i < o.count { oBang(o[i], dau: i == 0) } else { Text(" ") }
+                    }
+                    .doCot(i)
+                    .frame(width: rong[i], alignment: .trailing)
+                }
+            }
+            .padding(.horizontal, le).padding(.vertical, 7)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .background(d.tt == "xau" ? BaoCaoMau.nenXau : Color.clear)
+            .overlay(alignment: .leading) {
+                if d.tt != nil { Rectangle().fill(BaoCaoMau.cham(d.tt)).frame(width: 4) }
+            }
+            .contentShape(.rect)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(doc)
+        .accessibilityAddTraits(d.den != nil ? .isButton : [])
+    }
+
+    @ViewBuilder private func oBang(_ c: BaoCaoCell, dau: Bool) -> some View {
+        let t = an(c.sac != nil ? BaoCao.muiTen(c.t) : c.t)
+        if c.nen == true {
+            Text(t).coChu(12.5, .bold).monospacedDigit().foregroundStyle(.white).lineLimit(1).fixedSize()
+                .padding(.horizontal, 5).padding(.vertical, 2)
+                .background(Color(hex: 0xE5374C), in: Capsule())
+        } else {
+            Text(t).coChu(13.5, dau || c.sac != nil ? .bold : .regular).monospacedDigit()
+                .foregroundStyle(BaoCaoMau.chu(c.sac)).lineLimit(1).fixedSize()
+        }
+    }
+
+    // MARK: G7. Khối bảng khuôn cũ
+
+    private func khoiBangCu(_ m: BaoCaoMuc) -> some View {
+        let (ds, het) = dongHien(m)
+        return VStack(spacing: 0) {
+            dauBang(m)
+            ForEach(Array(ds.enumerated()), id: \.offset) { _, d in
+                Rectangle().fill(Palette.mtRowDivider).frame(height: 1)
+                dongCu(d)
+            }
+            if let het { nutXemHet(m, het) }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .khoiNoi()
+    }
+
+    private func dongCu(_ d: BaoCaoDong) -> some View {
+        let so = d.so.map(an)
+        let lech = d.lech.map { an(BaoCao.muiTen($0)) }
+        let phu = d.phu.map(an)
+        let doc = [d.title, so, lech, d.chip?.t, phu].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+        let trai = VStack(alignment: .leading, spacing: 2) {
+            Text(d.title).coChu(14, .semibold).foregroundStyle(Color.mtTextPrimary).fixedSize(horizontal: false, vertical: true)
+            if let phu, !phu.isEmpty { Text(phu).coChu(12).foregroundStyle(Color.mtTextSecondary).fixedSize(horizontal: false, vertical: true) }
+        }
+        let phai = VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 3) {
+            if let so { Text(so).coChu(14, .bold).monospacedDigit().foregroundStyle(Color.mtTextPrimary) }
+            HStack(spacing: 6) {
+                if let lech { Text(lech).coChu(12.5, .semibold).monospacedDigit().foregroundStyle(BaoCaoMau.chu(d.sac == nil ? nil : d.sac == "tot" ? "tot" : "theo-doi")) }
+                if let chip = d.chip {
+                    if chip.xau == true {
+                        Text(chip.t).coChu(12.5, .bold).foregroundStyle(.white)
+                            .padding(.horizontal, 7).padding(.vertical, 2)
+                            .background(Color(hex: 0xE5374C), in: Capsule())
+                    } else {
+                        Text(chip.t).coChu(12.5, .medium).foregroundStyle(Color.mtTextPrimary)
+                    }
+                }
+            }
+        }
+        return tappable(d.den, title: d.title) {
+            Group {
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 4) { trai; phai }
+                } else {
+                    HStack(alignment: .center, spacing: 10) { trai.frame(maxWidth: .infinity, alignment: .leading); phai.layoutPriority(1) }
+                }
+            }
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(doc)
+        .accessibilityAddTraits(d.den != nil ? .isButton : [])
+    }
+
+    // MARK: G8. Chú thích và chân thẻ
+
+    private var chuThich: String? {
+        let t = [tabChon?.ghiChu, report.ghiChu].compactMap { $0 }.filter { !$0.isEmpty }
+        return t.isEmpty ? nil : t.joined(separator: "\n")
+    }
+
+    private func khoiChuThich(_ t: String) -> some View {
+        Text(an(t)).coChu(12).foregroundStyle(Color.mtTextSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .khoiNoi()
+    }
+
+    private var chanThe: some View {
+        let dau = report.nut?.first
+        let mo = ui.chuThich.contains(messageId)
+        return HStack(spacing: 8) {
+            if chuThich != nil {
+                Button {
+                    withAnimation(.snappy(duration: 0.2)) {
+                        if mo { ui.chuThich.remove(messageId) } else { ui.chuThich.insert(messageId) }
+                    }
+                } label: {
+                    Ico(mo ? "info.circle.fill" : "info.circle", size: 20)
+                        .foregroundStyle(mo ? Palette.mtBrandPrimary : Color.mtTextSecondary)
+                        .frame(width: 44, height: 46)
+                        .khoiNoi(bo: 14)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.bam)
+                .accessibilityLabel(mo ? "Ẩn cách tính" : "Xem cách tính")
+            }
+            if let dau {
+                Button { onOpen(dau.den, dau.ten) } label: {
+                    Text(dau.ten).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, -8)
+                }
+                .buttonStyle(NutChinhStyle(cao: 46))
+            }
+            if let onForward {
+                Button(action: onForward) {
+                    ViewThatFits(in: .horizontal) {
+                        Label("Chuyển tiếp", so: "arrowshape.turn.up.right").lineLimit(1)
+                        Text("Chuyển tiếp").lineLimit(1)
+                        Text("Chuyển tiếp").lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .padding(.horizontal, -8)
+                }
+                .buttonStyle(NutPhuStyle(cao: 46))
+                .accessibilityLabel("Chuyển tiếp")
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Phụ
 
-    private var chevron: some View {
+    private var muiPhai: some View {
         Image(systemName: "chevron.right")
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Color.mtTextSecondary)
             .accessibilityHidden(true)
-    }
-
-    private func sacColor(_ sac: String?) -> Color {
-        switch sac {
-        case "tot": return Color.mtSuccessInk
-        case "xau": return Color.mtDangerInk
-        default: return Color.mtTextSecondary
-        }
     }
 
     /// C6 (23/12): thẻ team ("Team mẫu: báo cáo …") mở bảng team từ ô số hoặc dòng ngày thì tên team là phần trước dấu hai chấm của `tieuDe`.
@@ -681,14 +1306,76 @@ struct BaoCaoCardView: View {
     }
 }
 
-private struct BaoCaoPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(configuration.isPressed ? Palette.mtRowStripe : Color.clear)
+/// Thanh tiến độ KPI: tô tới `dat`, vạch ở `can`. Đạt trên 100% thì đầy, không tràn.
+private struct ThanhKpi: View {
+    let dat: Double?
+    let can: Double?
+    let cao: CGFloat
+    let nen: Color
+    let to: Color
+    let vach: Color
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(nen)
+                Capsule().fill(to).frame(width: g.size.width * BaoCaoKpi.phan(dat))
+                if let can {
+                    Rectangle().fill(vach).frame(width: 2, height: cao + 6)
+                        .offset(x: g.size.width * BaoCaoKpi.phan(can) - 1)
+                }
+            }
+        }
+        .frame(height: cao)
+        .padding(.vertical, 3)
+        .accessibilityHidden(true)
     }
 }
 
-// MARK: - Chuyển tiếp (C8)
+/// Nền khối xanh: như thẻ xanh mục A, bo 20.
+private struct TheXanhNenKhoi: View {
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .topTrailing) {
+                LinearGradient(stops: [.init(color: Color(hex: 0x0D4D27), location: 0), .init(color: Color(hex: 0x186932), location: 0.48), .init(color: Color(hex: 0x26803B), location: 1)],
+                               startPoint: UnitPoint(x: 0, y: 0.68), endPoint: UnitPoint(x: 1, y: 0.32))
+                RadialGradient(colors: [Color(hex: 0x96D642).opacity(0.45), .clear], center: .topTrailing, startRadius: 0, endRadius: g.size.width * 0.62)
+            }
+        }
+        .accessibilityIgnoresInvertColors()
+        .allowsHitTesting(false)
+    }
+}
+
+/// Xếp các viên theo hàng, hết chỗ thì xuống hàng.
+struct FlowHang: Layout {
+    var spacing: CGFloat = 8
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let w = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, hang: CGFloat = 0, rong: CGFloat = 0
+        for s in subviews {
+            let z = s.sizeThatFits(.unspecified)
+            if x > 0 && x + z.width > w { y += hang + spacing; x = 0; hang = 0 }
+            x += z.width + spacing; hang = max(hang, z.height); rong = max(rong, x - spacing)
+        }
+        return CGSize(width: proposal.width ?? rong, height: y + hang)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, hang: CGFloat = 0
+        for s in subviews {
+            let z = s.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + z.width > bounds.maxX { y += hang + spacing; x = bounds.minX; hang = 0 }
+            s.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(z))
+            x += z.width + spacing; hang = max(hang, z.height)
+        }
+    }
+}
+
+private struct BaoCaoPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
 
 struct BaoCaoForwardTarget: Identifiable, Hashable {
     let id: String          // "p:<uid>" hoặc "r:<roomId>"

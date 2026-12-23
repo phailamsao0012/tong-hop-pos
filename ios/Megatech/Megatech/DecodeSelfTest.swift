@@ -155,6 +155,42 @@ enum DecodeSelfTest {
             let rong = BaoCao(loai: "x", ngay: nil, tieuDe: "Nhắc việc", phu: nil, muc: [])
             r.check("B23_XEMTRUOC_RONG", rong.xemTruoc(anSo: false) == "Nhắc việc")
         }
+        // G: thẻ báo cáo kiểu B (mau-the-b.json), trường mới đọc mềm, viên đếm, nhãn tab, mũi tên, thanh KPI, số dòng.
+        do {
+            let sale = BaoCaoDemo.the("sale"), tong = BaoCaoDemo.the("tong"), cu = BaoCaoDemo.the("cu")
+            r.check("G_DOC_3_THE", sale != nil && tong != nil && cu != nil)
+            if let sale {
+                let o = sale.oDau
+                r.check("G_KPI", o?.kpi?.dat == 58.2 && o?.kpi?.can == 74.2 && o?.kpi?.cham == true && o?.kpi?.t == "890 tr/1,53 tỷ")
+                r.check("G_TT_LY", sale.oPhu.first?.tt == "xau" && sale.oPhu.first?.ly == "dưới 40%")
+                let pos = sale.shownMuc.first { $0.id == "pos" }
+                r.check("G_COT_C", pos?.cot?.count == 6 && pos?.dong?.first?.c?.count == 5 && pos?.dong?.first?.c?[1].sac == "tot")
+                r.check("G_NHOM", sale.shownMuc.first { $0.kieu == "chu-y" }?.dong?.first?.nhom == "Team 2")
+                r.check("G_DEM_SALE", sale.vienDem == ["2 tốt", "1 theo dõi", "4 cần kèm"])
+                r.check("G_TAB_SALE", sale.tabs.map(\.nhanTab) == ["Cần kèm", "POS", "Team", "Nhân viên"])
+            }
+            if let tong { r.check("G_DEM_TONG", tong.vienDem == ["5 tốt", "1 theo dõi", "6 cần chú ý"]) }
+            if let cu {
+                r.check("G_DEM_CU", cu.vienDem == ["4 cần kèm"])
+                r.check("G_TAB_CU", cu.tabs.map(\.nhanTab) == ["Cần kèm", "POS", "Team", "Nhân viên"])
+                r.check("G_CU_DO_XAU", cu.oPhu.first?.xau == true && cu.oPhu.first?.tt == nil)
+            }
+            // tt lạ, ô c thiếu t hay hỏng, kpi thiếu can: không làm hỏng tin.
+            let la = #"{"tieuDe":"T","muc":[{"id":"so","kieu":"o","ten":"","o":[{"nhan":"A","so":"1","tt":"la","kpi":{"dat":120,"cham":"x"}}]},{"id":"pos","kieu":"dong","ten":"P","cot":["POS","DT"],"dong":[{"ten":"X","tt":"tot","c":[{"sac":"tot"},5,{"t":"9 tr","sac":"??"}]}]}]}"#
+            if let b = r.decode("G_LA", BaoCao.self, la) {
+                let o = b.oDau
+                r.check("G_TT_LA_NIL", o?.tt == nil && b.vienDem == ["1 tốt"])
+                r.check("G_KPI_THIEU_CAN", o?.kpi?.dat == 120 && o?.kpi?.can == nil && o?.kpi?.cham == nil)
+                let c = b.shownMuc.first { $0.id == "pos" }?.dong?.first?.c
+                r.check("G_O_C_HONG", c?.count == 2 && c?[0].t == "" && c?[1].t == "9 tr" && c?[1].sac == nil)
+            }
+            r.check("G_MUITEN_TANG", BaoCao.muiTen("+8 tr") == "▲ 8 tr")
+            r.check("G_MUITEN_GIAM", BaoCao.muiTen("−23 tr") == "▼ 23 tr")
+            r.check("G_MUITEN_KHAC", BaoCao.muiTen("45,6%") == "45,6%")
+            r.check("G_KPI_TRAN", BaoCaoKpi.phan(130) == 1 && abs(BaoCaoKpi.phan(58.2) - 0.582) < 1e-9 && BaoCaoKpi.phan(-5) == 0 && BaoCaoKpi.phan(nil) == 0)
+            r.check("G_DONG_12", BaoCao.soDongHien(12, moHet: false) == 8 && BaoCao.soDongHien(12, moHet: true) == 12)
+            r.check("G_DONG_10", BaoCao.soDongHien(10, moHet: false) == 10)
+        }
         // D2: ngưỡng đỏ Vận đơn, tô riêng từng số.
         do {
             r.check("B23_HOAN_6_9", !NguongVanDon.hoanDo(6.9))

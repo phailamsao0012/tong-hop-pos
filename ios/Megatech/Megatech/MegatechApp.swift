@@ -19,6 +19,7 @@ struct MegatechApp: App {
         if ProcessInfo.processInfo.environment["MEGATECH_FORMAT_TEST"] == "1" { FormatSelfTest.runAndExit() }
         if ProcessInfo.processInfo.environment["MEGATECH_DECODE_TEST"] == "1" { DecodeSelfTest.runAndExit() }
         if let dir = ProcessInfo.processInfo.environment["MEGATECH_CARD_DUMP"] { MainActor.assumeIsolated { BaoCaoCardDump.runAndExit(dir) } }
+        if let dir = ProcessInfo.processInfo.environment["MEGATECH_CARD_DUMP_B"] { MainActor.assumeIsolated { BaoCaoDumpB.runAndExit(dir) } }
         if let dumpPath = ProcessInfo.processInfo.environment["MEGATECH_DUMP_FIXTURES"], !dumpPath.isEmpty {
             DemoMode.dumpFixturesAndExit(to: dumpPath)
         }
