@@ -5,7 +5,7 @@ Anh Vũ 23/12/2026 10h07: "Các con bot để báo cáo, thì phải có phần 
 Anh Vũ 10h59, sau khi xem 3 kiểu: "kiểu 3 ok, nhưng chưa tốt nhất, t thấy mấy app ngân hàng làm cũng đẹp, bắt chước thử xem."
 
 - Mẫu bấm được, 8 màn: https://claude.ai/artifact/QHvrA1UhMmhrBFzaVfT2GA
-- **CHƯA LÀM. Chờ anh chọn kiểu.** Hai kiểu đang chờ: Kiểu 4 (Đầu trang xanh) và Kiểu 5 (Thẻ xanh). Phần nào hai kiểu khác nhau thì ghi ở bảng "Giá trị theo kiểu"; còn lại dùng chung.
+- **CHƯA LÀM. Chờ anh chọn kiểu.** Ba kiểu đang chờ: Kiểu 4 (Đầu trang xanh), Kiểu 5 (Thẻ xanh) và Kiểu 6 (đầu trang, nút của Kiểu 4; hình hai màu và ô chứa hình của Kiểu 5). Phần nào các kiểu khác nhau thì ghi ở bảng "Giá trị theo kiểu"; còn lại dùng chung.
 - Mọi giá trị của kiểu nằm ở một tệp `Kieu.swift`. Màn hình không viết cứng màu, bo góc, bóng.
 - Chỉ học cách bày của app ngân hàng. Không dùng logo, tên, hình của ngân hàng nào.
 - Nhánh: `codex/ios-app-lan-10`, tách từ `codex/ios-app-lan-9` 9e5f84c7. Phần máy chủ: `claude/bot-cai-dat-2312` 95af59d0.
@@ -44,7 +44,9 @@ Anh Vũ 10h59, sau khi xem 3 kiểu: "kiểu 3 ok, nhưng chưa tốt nhất, t 
 | Viên chọn, đang chọn | nền `#eef8e3`, viền xanh 1,6, bo 12 | nền `#186932`, chữ trắng, viên thuốc |
 | Nút nhanh | tròn 54 | vuông bo 18, cạnh 52 |
 
-Nền tối (cả hai kiểu): nền `#0f1613`, thẻ `#18211c`, xanh đầu trang giữ nguyên nhưng bớt vệt sáng còn 25%, ô chứa hình `#1f3327` với hình `#a9dd6a` và `#4f8f3d`, chữ xanh `#8fd048`.
+Kiểu 6 lấy cột Kiểu 5 ở ba dòng "Hình hai màu", "Ô chứa hình", "Ô báo động" và nút nhanh vuông bo 18; mọi dòng khác lấy cột Kiểu 4. Hình đặc nằm trên nền xanh: trắng và `#c4ee75`.
+
+Nền tối (mọi kiểu): nền `#0f1613`, thẻ `#18211c`, xanh đầu trang giữ nguyên nhưng bớt vệt sáng còn 25%, ô chứa hình `#1f3327` với hình `#a9dd6a` và `#4f8f3d`, chữ xanh `#8fd048`.
 
 ## A. Nền: nút, icon, màu
 
