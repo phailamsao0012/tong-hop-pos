@@ -1123,3 +1123,32 @@ void test('ghi chú theo người: nhân viên lỗi liền đứng đầu hàng
   await syncNotesDefault(f.db, shop, 'fake', ['loi1', 'loi2', 'loi3', 'loi4', 'loi5', 'z'], state, now, now.getTime() + NOTES_BY_STAFF_STEP_MS);
   assert.deepEqual(c.asked, ['loi1:1', 'loi2:1', 'loi3:1', 'giu:1']);
 });
+
+for (const lag of [0, 3000, 4900]) {
+  void test(`ghi chú theo người: nhiều lượt chạy với đồng hồ của bước chậm ${lag} ms thì 60 phút dày nhất vẫn không quá trần`, async (t) => {
+    const f = fixture(t), start = now.getTime(), c = timed(t, start, 1000, () => empty()), state = emptyState(), runs = 15, people = many(300);
+    // Mỗi lượt 8 người mới, để lượt nào cũng còn người tới hạn.
+    const run = async (at: number, late: number, i: number) => { c.t = at; const n = c.http.length; await syncNotesDefault(f.db, shop, 'fake', people.slice(i * 8, i * 8 + 8), state, new Date(at - late)); return c.http.length - n; };
+    for (let i = 0; i < runs; i++) await run(start + i * 240000, lag, i);
+    assert.equal(c.http.length, 100);
+    assert.equal(await run(start + 3599000, 0, runs), 0);
+    assert.ok(busiestHour(c.http) <= 100, `60 phút dày nhất ${busiestHour(c.http)} lượt`);
+  });
+}
+
+void test('đồng bộ nền: đọc bảng chậm 8 giây thì sổ vẫn ghi đúng giờ gọi thật và mốc nghỉ 429 đủ lâu', async (t) => {
+  const f = fixture(t), run = backgroundPos(f, 3);
+  t.mock.method(console, 'warn', () => {});
+  let c = background(t, now.getTime(), 0);
+  const prepare = f.db.prepare.bind(f.db);
+  // Cả ba lần đọc của bước này đều chậm: công tắc, danh sách nhân viên, sổ quét.
+  t.mock.method(f.db, 'prepare', (sql: string) => { if (sql.includes('SELECT DISTINCT pos_id, user_id') || sql.includes('app_settings') && sql.startsWith('SELECT')) c.t += 8000; return prepare(sql); });
+  await run(c.t);
+  const saved = async () => { const row = f.raw.prepare("SELECT value FROM app_settings WHERE key='notes_by_staff_v1'").get() as { value: string }; return JSON.parse(row.value) as NotesByStaffState; };
+  assert.equal(c.http.length, 3);
+  assert.deepEqual((await saved()).calls?.['sieu-vo-gao'], c.http.map((x) => Math.ceil(x / 1000)));
+  c = background(t, now.getTime() + 3600000, 0, () => denied(429));
+  await run(c.t);
+  assert.equal(c.http.length, 1);
+  assert.ok(Date.parse((await saved()).slowUntil['sieu-vo-gao']) >= c.http[0] + 60 * 60000);
+});
