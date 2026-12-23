@@ -29,3 +29,13 @@ Quay về bản web trước. Đơn đã chuyển sang mã 7 đặt lại theo s
 - Đo sáng 23/12: lần mở đầu sau khi web khởi động quá 45 giây (bị ngắt), các lần sau 1–4 giây. Sổ nhớ tên hãng nằm trong bộ nhớ nên mất khi khởi động lại.
 - Sửa: cron mỗi phút đọc sẵn tối đa 1.000 đơn từ đầu tháng, đủ rồi nghỉ 10 phút (`warmSentPartners`). Chỉ đọc, không ghi database.
 - Xong khi: vài chục phút sau khi khởi động lại, lần mở đầu dưới 5 giây. Quay lại: bỏ dòng gọi trong `worker.ts`.
+
+## Bổ sung 23/12 chiều: giữ sẵn số, trả ngay rồi tính lại ở nền
+- Đo 12h38 (bản 41899b56): lần mở đầu 38,7 giây. Tên hãng đã đọc sẵn (0,6 giây); chậm vì đọc dòng thường của cả tháng lúc ổ đĩa nguội (câu lấy đơn 11,6 giây, theo dự án 4 giây) và phải xếp hàng. Cùng lúc `cskh-badge` chạy 24,6 giây.
+- `giuSan` (`lib/shared/heavy-query.ts`): số dưới 60 giây trả luôn; tới 10 phút trả luôn và tính lại một lượt ở luồng nền; quá 10 phút hoặc sang ngày mới thì chờ tính. Luôn trả kèm `luc` (giờ tính).
+- `/api/app/van-don-s3`: giữ phần tháng theo đúng bộ POS của người xem, quyền kiểm trước. Kỳ và chi tiết hãng nằm trong tháng thì lọc từ đó.
+- Cron: đi hết tên hãng một lần thì cứ 3 phút tính sẵn bản tất cả POS.
+- `cskh-badge`: giữ tối đa 30 phút, tên mục trên menu ghi "cập nhật HH:MM". Tầng cache báo cáo không nhớ bản đang cũ (`x-thp-cu`).
+- Cách tính không đổi, không thêm bảng hay chỉ mục, chỉ đọc. Test: `tests/giu-san.test.ts`, `tests/van-don-s3-mot-lan.test.ts`.
+- Còn chờ như cũ: người mở trước khi cron đi hết danh sách tên hãng sau khi khởi động lại; bộ POS khác "tất cả" ở lần mở đầu; kỳ ra ngoài tháng này.
+- Xong khi: sau khi cron tính sẵn, lần mở đầu dưới 5 giây. Quay lại: bản web trước.

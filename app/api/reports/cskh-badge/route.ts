@@ -2,10 +2,10 @@ import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { POS } from '@/lib/shared/report-model';
 import { env } from 'cloudflare:workers';
 import { cskhBadge } from '@/lib/reports/cskh-badge';
-import { versionedMemo } from '@/lib/shared/heavy-query';
+import { giuSan } from '@/lib/shared/heavy-query';
 
-// Lưu sẵn 5 phút, tính lại khi có lượt đồng bộ ghi dữ liệu mới; cùng lúc nhiều người mở thì tính một lần (tốc độ bước 1, 08/12/2026).
-const memo = versionedMemo<Awaited<ReturnType<typeof cskhBadge>>>(5 * 60000);
+// Giữ sẵn tối đa 30 phút, trả ngay rồi tính lại ở luồng nền (23/12/2026: câu đếm khách 24,6 s chiếm luồng của trang khác). `luc` = giờ của số.
+const san = giuSan<Awaited<ReturnType<typeof cskhBadge>>>('huy hiệu CSKH', 30 * 60_000);
 
 // Hai con số nhỏ hiện dưới nhóm CSKH trên menu: cuộc gọi (ghi chú) hôm nay và khách quá 20 ngày chưa note (của nhân viên CSKH).
 // Theo POS đang chọn (quy tắc POS, anh Vũ 12/11/2026); thiếu posIds = mọi POS.
@@ -18,5 +18,6 @@ export async function GET(request: Request) {
   // Khoá gồm cả seg / wscope (đổi phạm vi team của teamFilter).
   const u = new URL(request.url).searchParams;
   const key = `${pos.join(',')}|${u.get('seg') ?? ''}|${u.get('wscope') ?? ''}`;
-  return Response.json(await memo(env.DB, key, () => cskhBadge(pos)), { headers: { 'Cache-Control': 'private, max-age=60' } });
+  const r = await san.lay(env.DB, key, () => cskhBadge(pos));
+  return Response.json(r.value, { headers: { 'Cache-Control': 'private, max-age=60', ...(r.cu ? { 'x-thp-cu': '1' } : {}) } });
 }

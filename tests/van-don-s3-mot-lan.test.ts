@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { demoWorld } from './support/d1-sqlite';
 import { loadCarrierDetailS3b as oldDetail, loadRawOtherPartners, loadVanDonDailyMatrix } from './support/van-don-s3-cu';
-import { buildVanDonS3Bundle, loadCarrierDetailS3b } from '../lib/reports/app-s2-s3';
+import { buildVanDonS3Bundle, loadCarrierDetailS3b, xoaVanDonS3San } from '../lib/reports/app-s2-s3';
 import { vanDonCarriers, type CarrierKey } from '../lib/reports/van-don-carriers';
 import { clearSentPartnerCache, resetSentPartnerWarm, sentGroups, warmSentPartners } from '../lib/reports/van-don-sent';
 import { POS } from '../lib/shared/report-model';
@@ -37,6 +37,7 @@ void test('Vận đơn app: số bằng cách cũ, đơn chung chỉ mở JSON m
   } : Reflect.get(t, k) as unknown) });
 
   const check = async (start: string, end: string) => {
+    xoaVanDonS3San(spy); // so cách tính, không so bản giữ sẵn (tests/giu-san.test.ts)
     const b = await buildVanDonS3Bundle(spy, posIds, today, monthStart, start, end);
     assert.deepEqual(plain(b.monthCarriers), plain(await vanDonCarriers(posIds, monthStart, today, undefined, db)));
     assert.deepEqual(plain(b.periodCarriers), plain(await vanDonCarriers(posIds, start, end, undefined, db)));
@@ -59,6 +60,7 @@ void test('Vận đơn app: số bằng cách cũ, đơn chung chỉ mở JSON m
 
   for (const c of ['VTP', 'Khác'] as CarrierKey[]) for (const [s, e] of [[monthStart, today], ['2026-08-01', today]]) {
     const [x, y] = [plain(await loadCarrierDetailS3b(db, posIds, s, e, c)), plain(await oldDetail(db, posIds, s, e, c))];
+    assert.ok(Math.abs(Date.now() - Date.parse(x.luc)) < 60_000); Reflect.deleteProperty(x, 'luc'); // trường mới: giờ tính
     for (const d of [x, y]) { d.otherPartners.sort(byName); d.byPos.sort((p, q) => p.posId.localeCompare(q.posId)); }
     assert.deepEqual(x, y);
   }

@@ -29,6 +29,10 @@ export function callsTodayShared(db: D1Database, posIds: string[], now = Date.no
   return value;
 }
 
+/** Giờ của số cuộc đang nhớ (callsTodayShared nhớ tối đa 2 phút), để huy hiệu ghi đúng giờ của số cũ hơn. */
+const callsAt = (db: D1Database, posIds: string[], now: number) =>
+  callsMemo.get(db)?.get(`${(posIds.length ? [...new Set(posIds)].sort() : POS.map((p) => p.id)).join(',')}|${todayVn(now)}`)?.at ?? now;
+
 /** posIds: POS đang chọn (quy tắc POS 12/11/2026); rỗng = mọi POS. */
 export async function cskhBadge(posIds: string[] = []) {
   const pos = posIds.length ? ` AND pos_id IN (${posIds.map(() => '?').join(',')})` : '';
@@ -36,9 +40,10 @@ export async function cskhBadge(posIds: string[] = []) {
   // Đếm khách quá 20 ngày trên chỉ mục idx_pos_customers_care (đủ cột, không đọc bảng khách). PC đo 09/12/2026: câu đếm 18 s khi bộ
   // chọn chỉ mục đi đường khác. Tạo chỉ mục lỗi thì đếm như cũ.
   const careIndex = (await ensureCareIndex(env.DB)) ? ' INDEXED BY idx_pos_customers_care' : '';
+  const now = Date.now(), calls = callsTodayShared(env.DB, posIds, now), luc = Math.min(now, callsAt(env.DB, posIds, now));
   const [callsToday, over] = await Promise.all([
-    callsTodayShared(env.DB, posIds),
+    calls,
     env.DB.prepare(`SELECT COUNT(*) AS n FROM pos_customers${careIndex} WHERE assigned_user_id IS NOT NULL${pos}${teamFilter('assigned_user_id', 'cskh', false)} AND (last_note_at IS NULL OR last_note_at<?)`).bind(...posIds, cutoff).first<{ n: number }>(),
   ]);
-  return { callsToday, over20: Number(over?.n ?? 0) };
+  return { callsToday, over20: Number(over?.n ?? 0), luc: new Date(luc).toISOString() };
 }

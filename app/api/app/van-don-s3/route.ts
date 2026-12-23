@@ -61,7 +61,7 @@ export async function GET(request: Request) {
   const carrierFilter = CARRIER_KEYS.find((c) => c === p.get('carrier')) ?? null;
 
   if (carrierFilter) {
-    const detail = await loadCarrierDetailS3b(env.DB, posIds, start, end, carrierFilter);
+    const detail = await loadCarrierDetailS3b(env.DB, posIds, start, end, carrierFilter, { today, monthStart });
     await audit({
       action: 'carrier.orders.view',
       target: `carrier:${carrierFilter}`,

@@ -1,5 +1,4 @@
 import { logReviewError, maybeReviewTick } from '@/lib/kpi/forecast-review';
-import { POS } from '@/lib/shared/report-model';
 import handler from 'vinext/server/fetch-handler';
 import { deviceRoute } from '@/lib/auth/device-pair';
 import { maybeDailySummary } from '@/lib/ai/ai-summary';
@@ -104,6 +103,8 @@ function remember(key: string, staleKey: string, entry: CachedResponse) {
 async function capture(response: Response): Promise<CachedResponse | null> {
   // Báo cáo kỳ dài đang tính nền (202, lib/ops/long-response.ts): không nhớ vào tầng nào, lần hỏi sau phải chạy lại route.
   if (isLongPending(response)) return null;
+  // Số cũ đang được tính lại ở nền (lib/shared/heavy-query.ts giuSan): không nhớ, lần hỏi sau lấy số mới.
+  if (response.headers.get('x-thp-cu') === '1') return null;
   if (!response.ok || !(response.headers.get('content-type') ?? '').includes('application/json')) return null;
   const body = await response.clone().arrayBuffer();
   if (body.byteLength > REPORT_CACHE_MAX_BYTES) return null;
@@ -472,8 +473,8 @@ export default {
     // Làm nóng sau đồng bộ (A2, anh Vũ duyệt 09/12/2026 "ok plan nhanh như pancake"): chạy trên PC và bản chỉ xem. Trên Cloudflare
     // vẫn tắt (vá nóng 09/11/2026, bớt tải D1). Mỗi phút chỉ đọc mốc phiên bản dữ liệu; chỉ tính khi đồng bộ vừa đổi dữ liệu.
     if (isReadOnly() || onPc()) ctx.waitUntil(warmRecentReports(env, ctx).catch((error) => console.error('warm reports failed', error)));
-    // Màn Vận đơn của app: đọc sẵn tên hãng, để lần mở đầu sau khi web khởi động lại không phải chờ (23/12/2026).
-    if (onPc()) ctx.waitUntil(import('@/lib/reports/van-don-sent').then((m) => m.warmSentPartners(env.DB, POS.map((p) => p.id))).catch((error) => console.error('warm carriers failed', error)));
+    // Màn Vận đơn của app: đọc sẵn tên hãng, đủ rồi thì 3 phút tính sẵn một lần, để lần mở đầu sau khi web khởi động lại không phải chờ (23/12/2026).
+    if (onPc()) ctx.waitUntil(import('@/lib/reports/app-s2-s3').then((m) => m.hamVanDonS3(env.DB)).catch((error) => console.error('warm carriers failed', error)));
     // Bản PC chỉ xem: chỉ đồng bộ Pancake, kéo web nhân sự và làm nóng báo cáo. Nhắn tin, AI, sao lưu R2 để web chính làm (tránh trùng).
     if (isReadOnly()) {
       if (new Date(controller.scheduledTime).getUTCMinutes() % 5 !== 0) return;

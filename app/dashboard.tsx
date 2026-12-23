@@ -1031,14 +1031,14 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
-  const [cskhBadge, setCskhBadge] = useState<{ callsToday: number; over20: number } | null>(null);
+  const [cskhBadge, setCskhBadge] = useState<{ callsToday: number; over20: number; luc?: string } | null>(null);
   // Số trên menu CSKH theo POS đang chọn (quy tắc POS, anh Vũ 12/11/2026).
   const [badgePos] = usePosIds();
   const badgePosKey = badgePos.join(',');
   useEffect(() => {
     if (user.role === 'mentor' && !user.teamScope) return;
     const tick = () => {
-      void fetch(`/api/reports/cskh-badge?posIds=${encodeURIComponent(badgePosKey)}`, { cache: 'no-store' }).then((r) => r.ok ? r.json() as Promise<{ callsToday: number; over20: number }> : null).then((b) => { if (b) setCskhBadge(b); }).catch(() => undefined); };
+      void fetch(`/api/reports/cskh-badge?posIds=${encodeURIComponent(badgePosKey)}`, { cache: 'no-store' }).then((r) => r.ok ? r.json() as Promise<{ callsToday: number; over20: number; luc?: string }> : null).then((b) => { if (b) setCskhBadge(b); }).catch(() => undefined); };
     // Tab ẩn thì không hỏi (A4, 09/12/2026); hiện lại sau hơn 2 phút thì hỏi ngay một lần.
     let last = Date.now();
     const visibleTick = () => { if (document.visibilityState === 'visible' && Date.now() - last >= 120000) { last = Date.now(); tick(); } };
@@ -1590,8 +1590,9 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
     if (g.solo && g.items.length > 1) return { ...g, items: [{ ...g.items[0], label: g.title, match: g.items.flatMap((n: NavItem) => n.match ?? [n.id]) }] as NavItem[] };
     return { ...g, items: g.items as NavItem[], solo: g.solo || (g.items.length === 1 && !g.accent) };
   }), [canNavigate, visibleDepts]);
+  const badgeLuc = cskhBadge?.luc ? ` · cập nhật ${new Date(Date.parse(cskhBadge.luc) + 7 * 3600000).toISOString().slice(11, 16)}` : '';
   const navCounts: NavCounts = {
-    ...(cskhBadge && canView(user, 'calls') ? { calls: { value: cskhBadge.callsToday, title: 'Cuộc gọi CSKH hôm nay' }, care: { value: cskhBadge.over20, hot: true, title: 'Khách quá 20 ngày chưa note' } } : {}),
+    ...(cskhBadge && canView(user, 'calls') ? { calls: { value: cskhBadge.callsToday, title: `Cuộc gọi CSKH hôm nay${badgeLuc}` }, care: { value: cskhBadge.over20, hot: true, title: `Khách quá 20 ngày chưa note${badgeLuc}` } } : {}),
   };
   const goTo = (id: View, deptKey?: string) => {
     if (!canView(user, id)) return;

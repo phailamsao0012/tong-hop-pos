@@ -80,8 +80,10 @@ export const WARM_PER_RUN = 1000;
 /** Mỗi câu chỉ 100 đơn rồi nghỉ: câu 500 đơn giữ luồng đọc của cron tới 8 giây, các câu báo cáo theo phút phải xếp hàng (đo 23/12/2026 10h46). */
 const WARM_CHUNK = 100, WARM_NGHI_MS = 250;
 const WARM_REST_MS = 10 * 60_000;
-let warmRestUntil = 0, warming = false, viTri = 0;
-export const resetSentPartnerWarm = () => { warmRestUntil = 0; viTri = 0; };
+let warmRestUntil = 0, warming = false, viTri = 0, batDau = 0, daDiHet = false;
+export const resetSentPartnerWarm = () => { warmRestUntil = 0; viTri = 0; daDiHet = false; };
+/** Đã đi hết danh sách ít nhất một lần từ lúc web khởi động. */
+export const sentPartnersReady = () => daDiHet;
 
 /**
  * Đọc sẵn tên hãng của đơn từ đầu tháng (ít nhất 7 ngày). Sổ nhớ mất mỗi lần web khởi động lại, nên người mở màn Vận đơn đầu tiên
@@ -97,6 +99,7 @@ export async function warmSentPartners(db: D1Database, posIds: string[], now = D
     const range = vnRangeUtc(week < month ? week : month, today);
     const list = (await db.prepare(`SELECT o.rowid AS r FROM raw_pos_orders o WHERE ${where(posIds.length)} ORDER BY o.first_sent_at DESC`)
       .bind(...posIds, range.startUtc, range.endUtc).all<{ r: number }>()).results.map((x) => x.r);
+    if (!viTri) batDau = Date.now();
     const den = Math.min(viTri + WARM_PER_RUN, list.length);
     let doc = 0;
     for (let i = viTri; i < den; i += WARM_CHUNK) {
@@ -109,7 +112,10 @@ export async function warmSentPartners(db: D1Database, posIds: string[], now = D
     }
     const xong = den >= list.length;
     viTri = xong ? 0 : den;
-    if (xong) warmRestUntil = now + WARM_REST_MS;
+    if (xong) {
+      warmRestUntil = now + WARM_REST_MS; daDiHet = true;
+      console.log(`đọc sẵn tên hãng: đi hết ${list.length} đơn trong ${((Date.now() - batDau) / 1000).toFixed(1)} giây`);
+    }
     return { doc, xong };
   } finally { warming = false; }
 }

@@ -2,6 +2,7 @@
 // 6 luồng đọc trên PC, mọi trang và đồng bộ xếp hàng). Đánh dấu theo từng request bằng AsyncLocalStorage: D1 trên PC (pc/d1.ts)
 // chỉ cho câu nặng chạy trên 2 luồng đọc riêng và cắt câu quá HEAVY_TIMEOUT_MS. Trên Cloudflare chỉ có tác dụng gộp lượt trùng.
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { todayVn } from '@/lib/shared/report-time';
 
 /** Giới hạn một câu nặng trên PC; quá thì luồng đọc đó bị dừng và dựng lại. */
 export const HEAVY_TIMEOUT_MS = 60_000;
@@ -64,5 +65,49 @@ export function versionedMemo<T>(ttlMs: number) {
       if (map.size > 300) map.delete(map.keys().next().value!);
       return value;
     });
+  };
+}
+
+/** Dưới mốc này coi là số mới, không tính lại. */
+export const SAN_MOI_MS = 60_000;
+/** luc: lúc bắt đầu tính (ms), nơi trả số phải ghi kèm giờ này; cu: đang trả số cũ trong khi tính lại ở nền. */
+export type CoSan<T> = { value: T; luc: number; cu: boolean };
+
+/** Giữ sẵn kết quả, trả ngay rồi tính lại ở nền (23/12/2026: màn Vận đơn app 38,7 s lúc ổ đĩa nguội, huy hiệu CSKH 24,6 s chiếm luồng).
+ *  Theo khoá, theo từng DB: dưới SAN_MOI_MS trả luôn; tới hết giuMs trả luôn và tính lại một lượt ở luồng nền; quá giuMs hoặc sang ngày
+ *  VN khác thì chờ tính. Khác versionedMemo: không tính lại ngay khi dữ liệu đổi, nên luôn trả kèm giờ tính.
+ *  Lượt nền không qua waitUntil: chỉ dùng cho bản chạy trên PC (tiến trình sống lâu). */
+export function giuSan<T>(ten: string, giuMs = 10 * 60_000) {
+  type Muc = { value: T; luc: number };
+  const kho = new WeakMap<D1Database, { map: Map<string, Muc>; dang: ReturnType<typeof singleFlight<Muc>> }>();
+  const cua = (db: D1Database) => {
+    let k = kho.get(db);
+    if (!k) kho.set(db, k = { map: new Map(), dang: singleFlight<Muc>() });
+    return k;
+  };
+  // Khoá đang tính có ngày: lượt bắt đầu hôm qua không được trả cho người hỏi hôm nay.
+  const tinh = (db: D1Database, key: string, compute: () => Promise<T>) => {
+    const { map, dang } = cua(db);
+    return dang.run(`${key}|${todayVn(Date.now())}`, async () => {
+      const luc = Date.now(), muc = { value: await compute(), luc };
+      if ((map.get(key)?.luc ?? 0) <= luc) { map.delete(key); map.set(key, muc); }
+      if (map.size > 300) map.delete(map.keys().next().value!);
+      return muc;
+    });
+  };
+  return {
+    async lay(db: D1Database, key: string, compute: () => Promise<T>): Promise<CoSan<T>> {
+      const co = cua(db).map.get(key), now = Date.now(), tuoi = co ? now - co.luc : Infinity;
+      if (co && tuoi <= giuMs && todayVn(co.luc) === todayVn(now)) {
+        if (tuoi < SAN_MOI_MS) return { ...co, cu: false };
+        void backgroundQuery(() => tinh(db, key, compute)).catch((e) => console.error(`tính lại ${ten} lỗi, giữ số cũ`, e));
+        return { ...co, cu: true };
+      }
+      return { ...await tinh(db, key, compute), cu: false };
+    },
+    /** Tính lại ngay ở luồng nền (cron). */
+    tinhLai: (db: D1Database, key: string, compute: () => Promise<T>): Promise<CoSan<T>> =>
+      backgroundQuery(() => tinh(db, key, compute)).then((m) => ({ ...m, cu: false })),
+    xoa: (db: D1Database) => { kho.delete(db); },
   };
 }
