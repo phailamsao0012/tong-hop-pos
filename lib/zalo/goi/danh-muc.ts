@@ -112,6 +112,9 @@ export function scopeCells(cells: GoiCell[], scope: Pick<GoiScope, 'pos' | 'team
 }
 const narrowed = (s: Pick<GoiScope, 'pos' | 'teams' | 'people'>) => !!(s.pos.length || s.teams.length || s.people.length);
 const whoNarrowed = (s: Pick<GoiScope, 'teams' | 'people'>) => !!(s.teams.length || s.people.length);
+/** Gói xem cả công ty: không lọc team, không lọc người, POS để trống hoặc chọn đủ mọi POS. Thẻ riêng của gói như vậy cùng số với thẻ báo cáo theo giờ
+ *  của cùng bot, nên người nhận trong app không nhận hai thẻ một lượt (lib/zalo/gop-gui.ts, 23/12/2026). */
+export const caCongTy = (s: Pick<GoiScope, 'pos' | 'teams' | 'people'>) => !whoNarrowed(s) && (!s.pos.length || POS.every((p) => s.pos.includes(p.id)));
 
 /** Chữ phạm vi trên ảnh: "Team X, Sale 01 · POS MGT - DOXY TYLO" / "cả bộ phận · mọi POS". */
 export function scopeLabel(s: Pick<GoiScope, 'pos' | 'teams' | 'people'>) {

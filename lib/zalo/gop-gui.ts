@@ -20,8 +20,9 @@ import type { Contact } from '@/lib/zalo/zalo-work';
 export type PhanReport = MorningReport | BossSlotReport | BossImage | GoiReport;
 /** Một ảnh con. text: bản chữ đầy đủ (thay ảnh khi Zalo không nhận ảnh); kemChu: người nhận chọn "ảnh + chữ" thì chữ đi kèm chú thích.
  *  roi: chú thích khi tắt ghép (thiếu thì dùng text). the: báo cáo tự chọn dạng thẻ cho người nhận trong app (lib/zalo/the-team.ts), các trang ảnh của
- *  cùng một báo cáo dùng chung một mảng nên chỉ gửi một lần. Báo cáo sếp và báo cáo team tự dựng thẻ từ report. */
-export type Phan = { report: PhanReport; text: string; label: string; kemChu?: boolean; roi?: string; the?: BaoCao[] };
+ *  cùng một báo cáo dùng chung một mảng nên chỉ gửi một lần. Báo cáo sếp và báo cáo team tự dựng thẻ từ report.
+ *  caCongTy: báo cáo tự chọn của gói xem cả công ty (lib/zalo/goi/danh-muc.ts caCongTy); thẻ của nó trùng số với thẻ báo cáo theo giờ cùng bot. */
+export type Phan = { report: PhanReport; text: string; label: string; kemChu?: boolean; roi?: string; the?: BaoCao[]; caCongTy?: boolean };
 /** Bot gửi một ảnh trong app: ảnh sếp theo trang, ảnh team theo bộ phận, ảnh tự chọn theo bộ phận duy nhất của nó (nhiều bộ phận → Tổng quan). */
 export function botCua(r: PhanReport): BotId {
   if (!('kind' in r)) return r.dept === 'cskh' ? 'cskh' : 'sale';
@@ -65,10 +66,12 @@ export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; 
     if (!id) { id = await saveMorningImage(db, { kind: 'gop', cols: settings.cols, ids } satisfies GopImage, now); gops.set(key, id); }
     return id;
   };
-  /** 'gui' = đã gửi thẻ; 'bo' = trang ảnh sau của báo cáo đã gửi thẻ; false = không dựng được thẻ hay gửi thẻ lỗi, gửi ảnh như cũ.
-   *  daGui: kết quả gửi thẻ của từng mảng `the`, riêng từng người. */
+  /** 'gui' = đã gửi thẻ; 'bo' = trang ảnh sau của báo cáo đã gửi thẻ, hoặc thẻ tự chọn trùng hết với thẻ theo giờ vừa gửi; false = không dựng được thẻ
+   *  hay gửi thẻ lỗi, gửi ảnh như cũ. daGui: kết quả gửi thẻ của từng mảng `the`, riêng từng người.
+   *  chung: các bot vừa gửi thẻ báo cáo theo giờ đủ mọi mục cho người này trong lượt. Gói xem cả công ty thì thẻ tự chọn của bot đó cùng số, khác cách
+   *  trình bày, nên không gửi thêm (sếp nhận 2 thẻ mỗi bot cùng phút, 23/12/2026). Bot nào chưa có thẻ theo giờ trong lượt thì thẻ tự chọn vẫn gửi. */
   let the: Promise<boolean> | null = null;
-  const guiThe = async (chatId: string, { report: r, the: goi }: Phan, daGui: Map<object, boolean>): Promise<'gui' | 'bo' | false> => {
+  const guiThe = async (chatId: string, { report: r, the: goi, caCongTy }: Phan, daGui: Map<object, boolean>, chung: Set<BotId>): Promise<'gui' | 'bo' | false> => {
     if (!o.the) return false;
     if (goi && daGui.has(goi)) return daGui.get(goi) ? 'bo' : false;
     if (o.bots?.[botCua(r)].kieu === 'anh') return false;
@@ -81,10 +84,17 @@ export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; 
     };
     the ??= db.prepare('SELECT value FROM app_settings WHERE key=?').bind(THE_KEY).first<{ value: string }>().then((x) => (x ? theBat(x.value) : true), () => true);
     if (!(await the)) return false;
-    let ok = false;
-    try { const list = ds(); ok = list.length > 0; for (const b of list) if (!(await o.the(chatId, b))) { ok = false; break; } } catch (e) { ok = false; console.error('zalo gop: gửi thẻ báo cáo lỗi, gửi ảnh thay', e instanceof Error ? e.message : e); }
+    let ok = false, trung = false;
+    try {
+      let list = ds();
+      if (goi && caCongTy && list.length) { const con = list.filter((b) => !chung.has(b.loai)); trung = !con.length; list = con; }
+      ok = trung || list.length > 0;
+      for (const b of list) if (!(await o.the(chatId, b))) { ok = false; break; }
+    } catch (e) { ok = false; console.error('zalo gop: gửi thẻ báo cáo lỗi, gửi ảnh thay', e instanceof Error ? e.message : e); }
     if (goi) daGui.set(goi, ok);
-    return ok ? 'gui' : false;
+    // Thẻ theo giờ bị tắt bớt mục ở cài đặt bot thì không còn đủ số của thẻ tự chọn: không tính là trùng.
+    else if (ok && 'kind' in r && r.kind === 'bossReport' && r.page && (o.bots?.[r.page].phan.every((p) => p.bat) ?? true)) chung.add(r.page);
+    return ok ? (trung ? 'bo' : 'gui') : false;
   };
   return {
     them(c: Contact, phan: Phan) {
@@ -102,10 +112,12 @@ export function gomAnh(o: { db: D1Database; now: number; settings: GopSettings; 
         // Ảnh lớn (sếp, tự chọn) lên trước, ảnh team nằm dưới như ảnh mẫu.
         const co = phan.map((p) => ({ ...p, nho: !('kind' in p.report) }));
         if (o.tach?.(c)) {
-          const daGui = new Map<object, boolean>();
-          for (const { phan: p, duoi } of tachBot(co.map((x) => ({ ...x, bot: botCua(x.report), team: 'kind' in x.report ? '' : x.report.team })))) {
+          const daGui = new Map<object, boolean>(), chung = new Set<BotId>();
+          // Báo cáo tự chọn của gói xem cả công ty xét sau cùng (tick vốn thêm nó sau cùng), để biết bot nào đã có thẻ theo giờ trong lượt.
+          const sau = (x: Phan) => !!x.the && !!x.caCongTy, xep = [...co.filter((x) => !sau(x)), ...co.filter(sau)];
+          for (const { phan: p, duoi } of tachBot(xep.map((x) => ({ ...x, bot: botCua(x.report), team: 'kind' in x.report ? '' : x.report.team })))) {
             try {
-              const xong = await guiThe(c.chat_id!, p, daGui);
+              const xong = await guiThe(c.chat_id!, p, daGui, chung);
               if (xong) {
                 if (xong === 'bo') continue;
                 if (c.kind !== 'boss') await logMessage(db, { contactId: c.id, dir: 'out', kind: 'text', body: `[Thẻ ${p.label}]\n${p.text}`.slice(0, 2000), delivered: true, now });
