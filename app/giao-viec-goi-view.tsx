@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Copy, Eye, PackageCheck, Save, Search, Send } from 'lucide-react';
 import { GOI_GROUPS, GOI_METRICS, GOI_TEMPLATES } from '@/lib/zalo/goi/danh-muc';
-import { ALL_DAYS, emptyGoi, goiSummary, nhanBot, sendsAny, type Goi, type GoiCustom, type GoiDept, type GoiKind, type GoiSched, type GoiStore } from '@/lib/zalo/goi/goi';
+import { ALL_DAYS, emptyGoi, gioTrungChung, goiSummary, nhanBot, sendsAny, type Goi, type GoiCustom, type GoiDept, type GoiKind, type GoiSched, type GoiStore } from '@/lib/zalo/goi/goi';
 import { Avatar, ChartCard, EmptyState, ErrorBox, SegmentedControl, SkeletonTable, StatusChip, toast } from './ui-kit';
 import { workApi } from './giao-viec-view';
 import { baoGoiDoi, ngheGoiDoi } from './goi-doi';
@@ -172,6 +172,7 @@ export function GiaoViecGoi() {
   };
   const set = (patch: Partial<Goi>) => setGoi((g) => ({ ...g, ...patch }));
   const custom = goi.custom ?? newCustom();
+  const trungGio = gioTrungChung(goi);
   const setCustom = (patch: Partial<GoiCustom>) => { setPreview(null); setGoi((g) => ({ ...g, custom: { ...(g.custom ?? newCustom()), ...patch } })); };
   const setScope = (patch: Partial<GoiCustom['scope']>) => setCustom({ scope: { ...custom.scope, ...patch } });
   const reportTeams = data.teams.filter((t) => t.dept === 'sale' || t.dept === 'cskh');
@@ -344,6 +345,12 @@ export function GiaoViecGoi() {
                   );
                 })}
                 <Sched label="Giờ nhận ảnh" value={custom} options={data.times.custom} disabled={ro} onChange={(s) => setCustom({ times: s.times, days: s.days })} />
+                {trungGio.length > 0 && (
+                  <p className="text-xs text-ink-3">
+                    Mốc {trungGio.map(hourLabel).join(', ')} trùng báo cáo theo giờ, và gói này xem cả công ty nên số giống nhau: người nhận trong app chỉ nhận thẻ
+                    theo giờ của bot đó, không nhận thêm thẻ tự chọn cùng bot. Bot nào không gửi thẻ theo giờ ở mốc đó thì thẻ tự chọn vẫn gửi.
+                  </p>
+                )}
                 <Row label="Kiểu gửi">
                   <SegmentedControl<GoiKind> size="sm" ariaLabel="Kiểu gửi" value={custom.kind} onChange={(kind) => !ro && setCustom({ kind })}
                     options={[{ value: 'anh', label: 'Ảnh' }, { value: 'chu', label: 'Chữ' }, { value: 'ca-hai', label: 'Cả hai' }]} />
