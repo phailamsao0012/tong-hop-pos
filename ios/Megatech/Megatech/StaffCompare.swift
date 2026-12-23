@@ -243,7 +243,7 @@ struct CompareControls: View {
                 Text(StaffTerms.compare).font(.subheadline.weight(.semibold))
                 Menu {
                     ForEach(CmpMode.allCases, id: \.self) { choice in Button(choice.label) { mode = choice } }
-                } label: { Label(mode.label, systemImage: "chevron.down") }
+                } label: { Label(mode.label, so: "chevron.down") }
                 if mode.steps.count > 1 {
                     Menu {
                         ForEach(mode.steps, id: \.self) { n in
@@ -300,14 +300,14 @@ struct CompareControls: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Button(action: clearFocus) {
                         HStack(spacing: 4) {
-                            Image(systemName: "arrow.left")
+                            Ico("arrow.left")
                             Text(StaffTerms.allStaff)
                         }
                     }.font(.caption.weight(.semibold)).buttonStyle(.borderedProminent).tint(.brand)
                     focusText
                         .font(.caption).fixedSize(horizontal: false, vertical: true)
                 }.padding(8).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.brandSoft, in: RoundedRectangle(cornerRadius: 8))
+                    .background(Color.brandSoft, in: RoundedRectangle(cornerRadius: 14))
             } else {
                 Text(StaffTerms.allStaffHint).font(.caption2).foregroundStyle(Color.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
@@ -539,8 +539,8 @@ struct CompareChart: View {
             }
         }
         .font(.caption2).monospacedDigit().padding(8)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.inkSoft.opacity(0.2)))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.inkSoft.opacity(0.2)))
         .fixedSize(horizontal: false, vertical: true)
     }
     private func tipLine(_ label: String, value: String, color: Color) -> some View {

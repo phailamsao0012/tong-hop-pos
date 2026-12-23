@@ -7,7 +7,7 @@ struct TeamNotFilteredBanner: View {
     let text: String
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.warn)
+            Ico("exclamationmark.triangle.fill").foregroundStyle(Palette.warn)
             Text(text).mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.mtWarningInk)
             Spacer(minLength: 0)
         }
@@ -129,9 +129,9 @@ struct DeptProgressCard: View {
     @ViewBuilder private func status(_ net: Double, _ k: DeptKpi?) -> some View {
         if let k, monthView {
             if net >= k.pace {
-                Label("Đúng tiến độ", systemImage: "checkmark").labelStyle(.titleAndIcon).foregroundStyle(Palette.good)
+                Label("Đúng tiến độ", so: "checkmark").labelStyle(.titleAndIcon).foregroundStyle(Palette.good)
             } else {
-                Label("Chậm tiến độ", systemImage: "arrowtriangle.down.fill").labelStyle(.titleAndIcon).foregroundStyle(Palette.bad)
+                Label("Chậm tiến độ", so: "arrowtriangle.down.fill").labelStyle(.titleAndIcon).foregroundStyle(Palette.bad)
             }
         } else if k == nil, sourcesReady {
             Text("Chưa giao KPI").foregroundStyle(Palette.muted)
@@ -231,7 +231,7 @@ struct DeptProgressCard: View {
                         : "KPI tháng (\(parts.joined(separator: " · "))) · Chọn Tháng này để so tiến độ"
                 }()
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "target")
+                    Ico("target")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(Palette.accent)
                         .padding(.top, 1)
@@ -242,8 +242,8 @@ struct DeptProgressCard: View {
                 }
                 .padding(.horizontal, 12).padding(.vertical, 9)
                 .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
-                .background(Palette.card, in: .rect(cornerRadius: 10))
-                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.line, lineWidth: 1) }
+                .background(Palette.card, in: .rect(cornerRadius: 14))
+                .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.line, lineWidth: 1) }
             }
         }
         .task(id: "\(ym)|\(pos)") { await load() }

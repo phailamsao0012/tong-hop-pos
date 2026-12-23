@@ -56,9 +56,9 @@ struct PeriodMenu: View {
     @State private var custom = false
     var body: some View {
         Menu {
-            ForEach(options) { p in Button { period = p } label: { if period == p { Label(p.title, systemImage: "checkmark") } else { Text(p.title) } } }
+            ForEach(options) { p in Button { period = p } label: { if period == p { Label(p.title, so: "checkmark") } else { Text(p.title) } } }
             Divider()
-            Button { custom = true } label: { Label("Khoảng tuỳ chọn…", systemImage: "calendar.badge.plus") }
+            Button { custom = true } label: { Label("Khoảng tuỳ chọn…", so: "calendar.badge.plus") }
         } label: { DatePill(text: prefix + period.title) }
         .sheet(isPresented: $custom) { MTFilterSheet(title: "Khoảng tuỳ chọn", existingNavigation: true) { CustomRangeSheet(initial: period.range) { period = .custom($0, $1) } } }
     }
@@ -225,11 +225,11 @@ struct CallsView: View {
                 HStack(spacing: 10) {
                     Panel(padding: 12) {
                         HStack(spacing: 10) {
-                            Image(systemName: "phone.fill").mtFont(.cardHeader).foregroundStyle(Color.good).frame(width: 32, height: 32).background(Color.brandSoft, in: .rect(cornerRadius: 9))
+                            Ico("phone.fill").mtFont(.cardHeader).foregroundStyle(Color.good).frame(width: 32, height: 32).background(Color.brandSoft, in: .rect(cornerRadius: 14))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Tổng ghi chú \(period == .today ? "hôm nay" : period.rawValue.lowercased())").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
                                 Text(Fmt.int(notes)).mtFont(.heroNumber).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(Color.ink).rolling(Fmt.int(notes))
-                                if let dl = Fmt.delta(notes, pn) { HStack(spacing: 3) { Image(systemName: dl.hasPrefix("-") ? "arrowtriangle.down.fill" : "arrowtriangle.up.fill").font(.system(size: 7)); Text(dl).mtFont(.caption) }.foregroundStyle(dl.hasPrefix("-") ? Color.bad : Color.good) }
+                                if let dl = Fmt.delta(notes, pn) { HStack(spacing: 3) { Ico(dl.hasPrefix("-") ? "arrowtriangle.down.fill" : "arrowtriangle.up.fill").font(.system(size: 7)); Text(dl).mtFont(.caption) }.foregroundStyle(dl.hasPrefix("-") ? Color.bad : Color.good) }
                                 Text(period == .today ? "So với hôm qua" : "So với kỳ trước").mtFont(.caption).foregroundStyle(Color.inkSoft)
                             }
                         }
@@ -252,7 +252,7 @@ struct CallsView: View {
                     NavigationLink(value: Route.orders(OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: "closed", basis: "confirmed", title: "Đơn chốt \(isCskh ? "CSKH" : "Sale")", team: drillTeam))) {
                         let netNote = hideMoney ? "••• tr ₫ · AOV •••" : "\(Fmt.shortMoney(net)) · AOV \(Fmt.shortMoney(orders > 0 ? net / orders : 0))"
                         KpiCard(icon: "ic_m_closed", tint: .bad, label: "Đơn chốt (theo người bán)", value: Fmt.int(orders), note: netNote)
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.bam)
                     if let cv = d.coverage { KpiCard(icon: "cylinder.split.1x2.fill", tint: Palette.gray, label: "Dữ liệu ghi chú đã gom", value: Fmt.int(cv.notes), note: "\(Fmt.int(cv.customers)) khách · cập nhật \(cv.lastFetch.map { Fmt.dateTime($0) } ?? "—")") }
                 }
                 // S12: Dàn chip lọc bằng MTFlowLayout tự xuống dòng, không bao giờ cắt ở mép phải.
@@ -313,7 +313,7 @@ struct CallsView: View {
                                         nav?.push(callRoute)
                                     } label: {
                                         HStack(spacing: 6) {
-                                            Image(systemName: "phone.fill")
+                                            Ico("phone.fill")
                                                 .font(.system(size: 11.5, weight: .bold))
                                             Text("\(Fmt.int(s.callCount)) cuộc gọi · \(Fmt.int(s.customers)) khách")
                                                 .font(.system(size: 12.5, weight: .bold, design: .rounded))
@@ -326,20 +326,20 @@ struct CallsView: View {
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 8)
                                         .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
-                                        .background(Palette.mtBrandPrimary.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .background(Palette.mtBrandPrimary.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                         .overlay {
-                                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
                                                 .strokeBorder(Palette.mtRowDivider, lineWidth: 1)
                                         }
                                         .contentShape(Rectangle())
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(.bam)
 
                                     Button {
                                         nav?.push(orderRoute)
                                     } label: {
                                         HStack(spacing: 6) {
-                                            Image(systemName: "bag.fill")
+                                            Ico("bag.fill")
                                                 .font(.system(size: 11.5, weight: .bold))
                                             Text("\(Fmt.int(s.orders)) đơn · \(hideMoney ? "•••" : Fmt.shortVnd(s.net))")
                                                 .font(.system(size: 12.5, weight: .bold, design: .rounded))
@@ -352,14 +352,14 @@ struct CallsView: View {
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 8)
                                         .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
-                                        .background(Color(hex: 0x0284C7).opacity(s.orders > 0 ? 0.10 : 0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .background(Color(hex: 0x0284C7).opacity(s.orders > 0 ? 0.10 : 0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                         .overlay {
-                                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
                                                 .strokeBorder(s.orders > 0 ? Color(hex: 0x0284C7).opacity(0.25) : Palette.mtRowDivider, lineWidth: 1)
                                         }
                                         .contentShape(Rectangle())
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(.bam)
                                 }
                             }
                             .padding(12)
@@ -428,7 +428,7 @@ struct CustomerCallList: View {
                         Avatar(name: (r.name?.isEmpty == false) ? r.name! : "KH", size: 40, tint: done ? .brand : Palette.info)
                         VStack(alignment: .leading, spacing: 4) {
                             HStack { Text(r.name ?? (r.phone.map { Fmt.maskedPhone($0) }) ?? "Khách").mtFont(.body).foregroundStyle(Color.ink).lineLimit(1); Spacer(); Text(r.lastNoteAt.map { Fmt.time($0) } ?? "").mtFont(.caption).foregroundStyle(Color.inkSoft) }
-                            HStack(spacing: 8) { HStack(spacing: 4) { Image(systemName: "phone").mtFont(.caption); Text(Fmt.maskedPhone(r.phone)) }.mtFont(.caption).foregroundStyle(Color.inkSoft); Tag(text: r.lastNoteAt == nil ? "Chưa liên hệ" : "Đã liên hệ", tone: r.lastNoteAt == nil ? .red : .green) }
+                            HStack(spacing: 8) { HStack(spacing: 4) { Ico("phone").mtFont(.caption); Text(Fmt.maskedPhone(r.phone)) }.mtFont(.caption).foregroundStyle(Color.inkSoft); Tag(text: r.lastNoteAt == nil ? "Chưa liên hệ" : "Đã liên hệ", tone: r.lastNoteAt == nil ? .red : .green) }
                             if let n = r.notes.first?.message, !n.isEmpty { Text(n).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(2) }
                             else { HStack(spacing: 4) { PosLabel(id: r.posId, name: r.posName); if let a = r.assignedName { Text("· \(a)").lineLimit(1) } }.mtFont(.caption).foregroundStyle(Color.inkSoft) }
                         }
@@ -437,7 +437,7 @@ struct CustomerCallList: View {
                     .padding(12)
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .mtGreenRow(index: idx, showTop: false, showBottom: idx < shown.count - 1)
             }
         }
@@ -500,11 +500,11 @@ struct CareView: View {
                             Spacer(); Image(systemName: "chevron.down").mtFont(.body).foregroundStyle(Color.inkSoft)
                         }
                     }
-                }.buttonStyle(.plain)
+                }.buttonStyle(.bam)
                 let total = cur.map { $0.assigned } ?? d.summary.total
                 Panel(padding: 12) {
                     HStack(spacing: 10) {
-                        Image(systemName: "person.2.fill").mtFont(.cardHeader).foregroundStyle(Color.good).frame(width: 36, height: 36).background(Color.brandSoft, in: .rect(cornerRadius: 10))
+                        Ico("person.2.fill").mtFont(.cardHeader).foregroundStyle(Color.good).frame(width: 36, height: 36).background(Color.brandSoft, in: .rect(cornerRadius: 14))
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Khách được phân công").mtFont(.caption).foregroundStyle(Color.inkSoft)
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -519,7 +519,7 @@ struct CareView: View {
                             }
                         }
                         Spacer()
-                        NavigationLink(value: Route.calls(team: "cskh")) { HStack(spacing: 3) { Text("Xem chi tiết"); Image(systemName: "chevron.right").mtFont(.caption) }.mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.line)) }.buttonStyle(.plain)
+                        NavigationLink(value: Route.calls(team: "cskh")) { HStack(spacing: 3) { Text("Xem chi tiết"); Image(systemName: "chevron.right").mtFont(.caption) }.mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line)) }.buttonStyle(.bam)
                     }
                 }
                 Text("Phân loại theo mức độ ưu tiên").mtFont(.body).foregroundStyle(Color.ink)
@@ -542,9 +542,9 @@ struct CareView: View {
                         Button("Đặt gần đây") { sort = "last_order" }
                         Button("Tên A–Z") { sort = "name" }
                     } label: {
-                        Image(systemName: "line.3.horizontal.decrease").mtFont(.cardHeader).foregroundStyle(Color.ink)
-                            .frame(width: 40, height: 40).background(Color.card, in: .rect(cornerRadius: 10))
-                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.line))
+                        Ico("line.3.horizontal.decrease").mtFont(.cardHeader).foregroundStyle(Color.ink)
+                            .frame(width: 40, height: 40).background(Color.card, in: .rect(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line))
                     }
                 }
                 let shown = displayedRows
@@ -565,7 +565,7 @@ struct CareView: View {
                                         Spacer(minLength: 0)
                                     }
                                     HStack(alignment: .top, spacing: 4) {
-                                        Image(systemName: "phone").mtFont(.caption).padding(.top, 2)
+                                        Ico("phone").mtFont(.caption).padding(.top, 2)
                                         Text("\(Fmt.maskedPhone(r.phone)) ·")
                                         PosLabel(id: r.posId, name: r.posName, short: false, allowWrap: true)
                                     }
@@ -574,7 +574,7 @@ struct CareView: View {
                                         let p = Fmt.cleanPerson(who)
                                         let whoText = p.code.map { "\($0) · \(p.name)" } ?? p.name
                                         HStack(alignment: .top, spacing: 4) {
-                                            Image(systemName: "person.crop.circle").mtFont(.caption).padding(.top, 1)
+                                            Ico("person.crop.circle").mtFont(.caption).padding(.top, 1)
                                             Text(whoText).fixedSize(horizontal: false, vertical: true)
                                         }
                                         .mtFont(.caption).foregroundStyle(Color.inkSoft)
@@ -602,7 +602,7 @@ struct CareView: View {
                             .padding(12)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .mtGreenRow(index: idx, showTop: false, showBottom: idx < shown.count - 1 || hasMore)
                     }
                     if shown.isEmpty && !hasMore { Text("Không có khách khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft).padding(16) }
@@ -612,7 +612,7 @@ struct CareView: View {
                                 .mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.accent)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .disabled(loadingMore)
                     }
                 }
@@ -657,9 +657,9 @@ struct PrioTile: View {
     var body: some View {
         Button(action: tap) {
             VStack(spacing: 3) { Text(label).mtFont(.caption).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.7); Text(Fmt.int(n)).font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(tint).rolling(Fmt.int(n)) }
-                .frame(maxWidth: .infinity).padding(.vertical, 10).background(tint.opacity(on ? 0.25 : 0.11), in: .rect(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? tint : .clear, lineWidth: 1.5))
-        }.buttonStyle(.plain)
+                .frame(maxWidth: .infinity).padding(.vertical, 10).background(tint.opacity(on ? 0.25 : 0.11), in: .rect(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(on ? tint : .clear, lineWidth: 1.5))
+        }.buttonStyle(.bam)
     }
 }
 
@@ -713,7 +713,7 @@ struct RepurchaseView: View {
                         ForEach(d.byTag.sorted { $0.resaleOrders > $1.resaleOrders }.prefix(2), id: \.tag) { t in
                             Panel(padding: 12) {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Image(systemName: "leaf.fill").mtFont(.cardHeader).foregroundStyle(Color.good).frame(width: 30, height: 30).background(Color.brandSoft, in: .rect(cornerRadius: 8))
+                                    Ico("leaf.fill").mtFont(.cardHeader).foregroundStyle(Color.good).frame(width: 30, height: 30).background(Color.brandSoft, in: .rect(cornerRadius: 14))
                                     Text(t.tag).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1)
                                     Text("\(Fmt.int(t.resaleOrders)) đơn mua lại / \(Fmt.int(t.orders))").mtFont(.caption).foregroundStyle(Color.inkSoft)
                                     Tag(text: "Tỷ lệ mua lại \(Fmt.pct(t.resaleRate))", tone: .green)
@@ -733,7 +733,7 @@ struct RepurchaseView: View {
                                 Text("\(Fmt.int(e.repurchase.orders)) đơn · \(hideMoney ? "•••" : Fmt.shortMoney(e.repurchase.net))").mtFont(.caption).foregroundStyle(Color.inkSoft).monospacedDigit()
                             }.padding(10).contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .mtGreenRow(index: i, showTop: false, showBottom: i < list.count - 1)
                     }
                 }.cardSurface(radius: MT.rCard)
@@ -752,7 +752,7 @@ struct RepurchaseView: View {
                             HStack(spacing: 8) {
                                 if let u = cskhPhoneURL(scheme: "tel", r.phone) { Link(destination: u) { ActionPill(icon: "phone.fill", text: "Gọi ngay", tint: .good) } }
                                 if let u = cskhPhoneURL(scheme: "sms", r.phone) { Link(destination: u) { ActionPill(icon: "message.fill", text: "Nhắn tin", tint: Palette.accent) } }
-                                NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone)) { ActionPill(icon: "person.text.rectangle", text: "Hồ sơ", tint: Palette.mtRolePurpleInk) }.buttonStyle(.plain)
+                                NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone)) { ActionPill(icon: "person.text.rectangle", text: "Hồ sơ", tint: Palette.mtRolePurpleInk) }.buttonStyle(.bam)
                             }.padding(.top, 8)
                         }
                     }
@@ -783,8 +783,8 @@ struct RepurchaseView: View {
 struct ActionPill: View {
     let icon: String; let text: String; let tint: Color
     var body: some View {
-        HStack(spacing: 5) { Image(systemName: icon).mtFont(.caption); Text(text).mtFont(.caption) }
-            .foregroundStyle(tint).frame(maxWidth: .infinity).padding(.vertical, 8).overlay(RoundedRectangle(cornerRadius: 9).stroke(tint.opacity(0.5)))
+        HStack(spacing: 5) { Ico(icon).mtFont(.caption); Text(text).mtFont(.caption) }
+            .foregroundStyle(tint).frame(maxWidth: .infinity).padding(.vertical, 8).overlay(RoundedRectangle(cornerRadius: 14).stroke(tint.opacity(0.5)))
     }
 }
 
@@ -817,14 +817,14 @@ struct DormantView: View {
                 trailing: AnyView(
                     Menu {
                         Button { sort = "dormant" } label: {
-                            if sort == "dormant" { Label("Lâu chưa mua nhất", systemImage: "checkmark") } else { Text("Lâu chưa mua nhất") }
+                            if sort == "dormant" { Label("Lâu chưa mua nhất", so: "checkmark") } else { Text("Lâu chưa mua nhất") }
                         }
                         Button { sort = "spend" } label: {
-                            if sort == "spend" { Label("Mua nhiều tiền", systemImage: "checkmark") } else { Text("Mua nhiều tiền") }
+                            if sort == "spend" { Label("Mua nhiều tiền", so: "checkmark") } else { Text("Mua nhiều tiền") }
                         }
                     } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: "arrow.up.arrow.down")
+                            Ico("arrow.up.arrow.down")
                             Text(sort == "spend" ? "Chi tiêu" : "Lâu nhất")
                         }
                         .mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.ink)
@@ -842,7 +842,7 @@ struct DormantView: View {
             if let error, rows.isEmpty { StateView(error: error) { await load(next: false) } }
             if let d = data {
                 HStack(spacing: 12) {
-                    Image(systemName: "bell.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.bad, in: .circle)
+                    Ico("bell.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.bad, in: .circle)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(days == 30 ? "Mua 1 lần, 31–90 ngày chưa quay lại" : days == 60 ? "Từng mua ≥2 lần, quá 60 ngày chưa mua" : "Ngủ đông: quá 90 ngày chưa mua").mtFont(.caption).foregroundStyle(Color.inkSoft)
                         HStack(alignment: .firstTextBaseline, spacing: 4) { Text(Fmt.int(d.total)).mtFont(.heroNumber).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(Color.ink).rolling(Fmt.int(d.total)); Text("khách hàng").mtFont(.body).foregroundStyle(Color.ink) }
@@ -871,7 +871,7 @@ struct DormantView: View {
                             .padding(12)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .mtGreenRow(index: idx, showTop: false, showBottom: idx < rows.count - 1 || d.hasMore)
                     }
                     if rows.isEmpty { Text("Không có khách khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft).padding(16) }
@@ -881,7 +881,7 @@ struct DormantView: View {
                                 .mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.accent)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .disabled(loadingMore)
                     }
                 }
@@ -956,10 +956,10 @@ struct KpiView: View {
                         HStack(spacing: 10) {
                             Avatar(name: cur?.name ?? "?", size: 40)
                             VStack(alignment: .leading, spacing: 2) { Text(cur?.name ?? "Chọn nhân viên").mtFont(.cardHeader).foregroundStyle(Color.ink); Text(cur?.department ?? "Nhân viên CSKH").mtFont(.caption).foregroundStyle(Color.inkSoft) }
-                            Spacer(); Text("Đổi nhân viên").mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.line))
+                            Spacer(); Text("Đổi nhân viên").mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line))
                         }
                     }
-                }.buttonStyle(.plain)
+                }.buttonStyle(.bam)
             }
             if let t = targets, let actual, !staff.isEmpty {
                 if let failText { StateView(error: failText, compact: true) { await load() } }
@@ -983,7 +983,7 @@ struct KpiView: View {
                     KpiRing(label: "Doanh thu từ KH CSKH", value: hideMoney ? "••• tr ₫" : Fmt.shortMoney(actRev), sub: goalRev > 0 ? Fmt.pct0(actRev / goalRev * 100) + " đạt mục tiêu" : "chưa đặt mục tiêu", ring: goalRev > 0 ? actRev / goalRev : 0, icon: nil)
                 }
                 Panel {
-                    HStack { Text("Mục tiêu tháng").mtFont(.cardHeader); Hint(text: mode == "person" ? "Cá nhân" : "Cả đội"); Spacer(); if isOwner && mode == "person", let cur { Button { editing = cur } label: { HStack(spacing: 4) { Image(systemName: "pencil"); Text("Sửa") }.mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 6).overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.line)) } } }
+                    HStack { Text("Mục tiêu tháng").mtFont(.cardHeader); Hint(text: mode == "person" ? "Cá nhân" : "Cả đội"); Spacer(); if isOwner && mode == "person", let cur { Button { editing = cur } label: { HStack(spacing: 4) { Ico("pencil"); Text("Sửa") }.mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 6).overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line)) } } }
                     GoalRow(label: "Số khách cần chăm sóc", value: Fmt.int(assigned))
                     GoalRow(label: "Số đơn chốt", value: goalOrders > 0 ? Fmt.int(goalOrders) : "—")
                     GoalRow(label: "Doanh thu (triệu đồng)", value: goalRev > 0 ? (hideMoney ? "•••" : Fmt.int(goalRev / 1e6)) : "—")
@@ -1103,7 +1103,7 @@ struct KpiRing: View {
                 }
                 Spacer()
                 if let ring { Ring(value: ring, size: 44, line: 5, tint: ring >= 1 ? .good : ring >= 0.7 ? .good : .warn, label: "") }
-                else if let icon { Image(systemName: icon).font(.system(size: 18)).foregroundStyle(Color.good) }
+                else if let icon { Ico(icon).font(.system(size: 18)).foregroundStyle(Color.good) }
             }
         }
     }
@@ -1111,7 +1111,7 @@ struct KpiRing: View {
 struct GoalRow: View {
     let label: String; let value: String
     var body: some View {
-        HStack { Text(label).mtFont(.body).foregroundStyle(Color.ink); Spacer(); Text(value).mtFont(.body).monospacedDigit().padding(.horizontal, 12).padding(.vertical, 6).frame(minWidth: 80).background(Color.card, in: .rect(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.line)) }
+        HStack { Text(label).mtFont(.body).foregroundStyle(Color.ink); Spacer(); Text(value).mtFont(.body).monospacedDigit().padding(.horizontal, 12).padding(.vertical, 6).frame(minWidth: 80).background(Color.card, in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line)) }
     }
 }
 
@@ -1364,7 +1364,7 @@ struct CompareView: View {
                     .font(.system(size: 12.5, weight: .bold))
                     .foregroundStyle(Palette.accent)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
 
             VStack(spacing: 0) {
@@ -1401,7 +1401,7 @@ struct CompareView: View {
                         .padding(.vertical, 11)
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .mtGreenRow(index: idx, showTop: idx == 0, showBottom: idx < top3.count - 1)
                 }
             }
@@ -1522,19 +1522,19 @@ struct CompareView: View {
                 }
             }
             HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                Ico("magnifyingglass").mtFont(.caption).foregroundStyle(Color.inkSoft)
                 TextField("Tìm tên nhân viên", text: $q).mtFont(.body)
                 if !q.isEmpty {
                     Button { q = "" } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(Color.inkSoft)
+                        Ico("xmark.circle.fill").foregroundStyle(Color.inkSoft)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                 }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 9)
-            .background(Color.card, in: .rect(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.mtCardBorder))
+            .background(Color.card, in: .rect(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.mtCardBorder))
         }
     }
 
@@ -1625,11 +1625,11 @@ struct CompareView: View {
                                     .mtFont(.body)
                                     .lineLimit(2)
                                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.bam)
                         } cell: { employee, column in
                             NavigationLink(value: Route.staffDetail(.of(employee, in: filters, period: period, hrTeam: applied?.id))) {
                                 scoreCell(employee, column: column)
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.bam)
                         }
                         .clipShape(.rect(cornerRadius: MT.rCard))
                         .cardSurface()
@@ -1698,7 +1698,7 @@ struct CompareView: View {
                 NavigationLink(value: Route.staffDetail(.of(e, in: filters, period: period, hrTeam: applied?.id))) {
                     compactRow(e.name ?? "NV", assigned: e.assignedOrders, closed: e.closedOrders, rate: e.shownRate)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .mtGreenRow(index: idx, showTop: idx == 0, showBottom: true)
             }
             compactRow("Tổng (\(list.count) người)", assigned: assigned, closed: closed, rate: den > 0 ? closed / den * 100 : nil, total: true)
@@ -1710,8 +1710,8 @@ struct CompareView: View {
     }
     private func headerCell(_ title: String, key: String) -> some View {
         Button { sort = key } label: {
-            HStack(spacing: 2) { Text(title); if sort == key { Image(systemName: "arrow.down").font(.system(size: 9, weight: .bold)) } }
-        }.buttonStyle(.plain)
+            HStack(spacing: 2) { Text(title); if sort == key { Ico("arrow.down").font(.system(size: 9, weight: .bold)) } }
+        }.buttonStyle(.bam)
     }
     private func compactRow(_ name: String, assigned: Double, closed: Double, rate: Double?, total: Bool = false) -> some View {
         HStack(spacing: MT.cellGap) {
@@ -1801,7 +1801,7 @@ struct CompareView: View {
                                     explain(group.label, closed: group.closed, net: group.closedNet, report: report)
                                 } label: {
                                     Text(hideMoney ? "••• tr ₫" : Fmt.shortVnd(group.closedNet)).mtFont(.cardMetric).lineLimit(1).minimumScaleFactor(0.6).frame(minHeight: 44)
-                                }.buttonStyle(.plain)
+                                }.buttonStyle(.bam)
                             }
                             VStack(spacing: 0) {
                                 tableRow("Nhân viên", "Đơn chốt", "Doanh thu", header: true)
@@ -1809,7 +1809,7 @@ struct CompareView: View {
                                     if let value = person.groups[group.label] {
                                         Button { explain(person.name + " · " + group.label, closed: value.closed, net: value.closedNet, report: report) } label: {
                                             tableRow(person.name, Fmt.int(value.closed), hideMoney ? "•••" : Fmt.shortVnd(value.closedNet))
-                                        }.buttonStyle(.plain)
+                                        }.buttonStyle(.bam)
                                     }
                                 }
                                 if matched.count > 5 {
@@ -1823,7 +1823,7 @@ struct CompareView: View {
                                             .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
                                             .contentShape(.rect)
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(.bam)
                                 }
                                 tableRow("Tổng", Fmt.int(group.closed), hideMoney ? "•••" : Fmt.shortVnd(group.closedNet), total: true)
                             }
@@ -1921,7 +1921,7 @@ struct RankBlock: View {
     let period: Period; let hrTeam: String?
     var body: some View {
         Panel {
-            HStack(spacing: 6) { Image(systemName: icon).foregroundStyle(tone); Text(title).mtFont(.cardHeader).foregroundStyle(Color.ink); Spacer() }
+            HStack(spacing: 6) { Ico(icon).foregroundStyle(tone); Text(title).mtFont(.cardHeader).foregroundStyle(Color.ink); Spacer() }
             Text(sub).mtFont(.caption).foregroundStyle(Color.inkSoft)
             if rows.isEmpty { Text("Chưa đủ dữ liệu.").mtFont(.caption).foregroundStyle(Color.inkSoft) }
             ForEach(Array(rows.enumerated()), id: \.element.id) { i, e in
@@ -1941,7 +1941,7 @@ struct RankBlock: View {
                     .padding(.vertical, 6)
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .mtGreenRow(index: i, showTop: i == 0, showBottom: true)
             }
         }
@@ -2048,9 +2048,9 @@ struct BatchesView: View {
                                         Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.muted)
                                     }
                                     HStack(spacing: MT.cardGap) {
-                                        HStack(spacing: 5) { Image(systemName: "iphone").mtFont(.caption); VStack(alignment: .leading, spacing: 0) { Text(Fmt.int(r)).mtFont(.body); Text("điện thoại").mtFont(.caption) } }
-                                        HStack(spacing: 5) { Image(systemName: "person.2").mtFont(.caption); VStack(alignment: .leading, spacing: 0) { Text("\(rows.count) nhân viên").mtFont(.body); Text("được giao").mtFont(.caption) } }
-                                        HStack(spacing: 5) { Image(systemName: "calendar").mtFont(.caption); VStack(alignment: .leading, spacing: 0) { Text("\(m.suffix(2))/\(m.prefix(4))").mtFont(.body); Text("tháng giao").mtFont(.caption) } }
+                                        HStack(spacing: 5) { Ico("iphone").mtFont(.caption); VStack(alignment: .leading, spacing: 0) { Text(Fmt.int(r)).mtFont(.body); Text("điện thoại").mtFont(.caption) } }
+                                        HStack(spacing: 5) { Ico("person.2").mtFont(.caption); VStack(alignment: .leading, spacing: 0) { Text("\(rows.count) nhân viên").mtFont(.body); Text("được giao").mtFont(.caption) } }
+                                        HStack(spacing: 5) { Ico("calendar").mtFont(.caption); VStack(alignment: .leading, spacing: 0) { Text("\(m.suffix(2))/\(m.prefix(4))").mtFont(.body); Text("tháng giao").mtFont(.caption) } }
                                     }.foregroundStyle(Color.inkSoft).padding(.top, 6)
                                     HStack {
                                         HStack(spacing: -6) { ForEach(rows.prefix(3)) { x in Avatar(name: x.sellerName, size: 24).overlay(Circle().stroke(Color.card, lineWidth: 2)) }; if rows.count > 3 { Text("+\(rows.count - 3)").mtFont(.caption).foregroundStyle(Color.inkSoft).frame(width: 24, height: 24).background(Palette.mtCardBorder, in: .circle).overlay(Circle().stroke(Color.card, lineWidth: 2)) } }
@@ -2059,7 +2059,7 @@ struct BatchesView: View {
                                     }.padding(.top, 8)
                                 }
                                 .contentShape(.rect)
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.bam)
 
                             ForEach(rows) { row in
                                 let rowPosIds = PosInfo.id(forName: row.posName).map { [$0] } ?? posIds
@@ -2081,7 +2081,7 @@ struct BatchesView: View {
                                     .frame(minHeight: 44).padding(MT.cellGap).tileSurface()
                                     .contentShape(.rect)
                                     .accessibilityElement(children: .combine)
-                                }.buttonStyle(.plain)
+                                }.buttonStyle(.bam)
                             }
                         }
                     }

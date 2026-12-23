@@ -1,0 +1,344 @@
+import SwiftUI
+
+// Khối dùng lại bản 23 "Thẻ xanh" (plan 2026-12-23-nut-icon-app, mục A1, A3).
+
+/// Vệt xanh nhạt ở đầu mọi màn, đứng yên khi cuộn (đặt làm nền của màn).
+struct NenTren: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        // Vệt nằm trong overlay để không làm khung lớn ra (dùng được làm nền của đầu màn thấp).
+        Palette.mtBackground
+            .overlay(alignment: .top) {
+                if scheme == .dark {
+                    LinearGradient(stops: [.init(color: Color(hex: 0x123321), location: 0), .init(color: Palette.mtBackground, location: 1)],
+                                   startPoint: .top, endPoint: .bottom).frame(height: 260)
+                } else {
+                    LinearGradient(stops: [.init(color: Color(hex: 0xCFEEB0), location: 0), .init(color: Color(hex: 0xE4F5D3), location: 110 / 340),
+                                           .init(color: Color(hex: 0xEEF6EC), location: 210 / 340), .init(color: Palette.mtBackground, location: 1)],
+                                   startPoint: .top, endPoint: .bottom).frame(height: 340)
+                }
+            }
+            .clipped()
+            .ignoresSafeArea().accessibilityHidden(true)
+    }
+}
+
+/// Nền thẻ xanh: dải xanh 110°, vệt tròn xanh lá ở góc trên phải, hình ruộng của logo trắng 15%, bo 24, bóng xanh.
+struct TheXanhNen: ViewModifier {
+    var pad: CGFloat = 17
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content
+            .padding(pad)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(.white)
+            .environment(\.colorScheme, .dark)
+            .background { nen }
+            .clipShape(.rect(cornerRadius: MT.rHero, style: .continuous))
+            .shadow(color: Color(hex: 0x186932).opacity(scheme == .dark ? 0.0 : 0.30), radius: 14, y: 9)
+    }
+    private var nen: some View {
+        GeometryReader { g in
+            ZStack(alignment: .topTrailing) {
+                LinearGradient(stops: [.init(color: Color(hex: 0x0D4D27), location: 0), .init(color: Color(hex: 0x186932), location: 0.48), .init(color: Color(hex: 0x26803B), location: 1)],
+                               startPoint: UnitPoint(x: 0, y: 0.68), endPoint: UnitPoint(x: 1, y: 0.32))
+                RadialGradient(colors: [Color(hex: 0x96D642).opacity(scheme == .dark ? 0.25 : 0.55), .clear], center: .topTrailing, startRadius: 0, endRadius: g.size.width * 0.62)
+                LogoField().fill(.white.opacity(0.15)).frame(width: 380, height: 380 * LogoArt.height / LogoArt.width)
+                    .offset(x: 120, y: -70)
+            }
+        }.accessibilityIgnoresInvertColors().allowsHitTesting(false)
+    }
+}
+/// Hình ruộng của logo, co theo khung.
+private struct LogoField: Shape {
+    func path(in rect: CGRect) -> Path {
+        LogoArt.field.applying(CGAffineTransform(scaleX: rect.width / LogoArt.width, y: rect.height / LogoArt.height))
+    }
+}
+extension View {
+    /// Nền thẻ xanh (bo 24, lề 17). Chân thẻ dùng TheXanhChan đặt cuối cùng trong VStack với lề âm.
+    func theXanh(pad: CGFloat = 17) -> some View { modifier(TheXanhNen(pad: pad)) }
+}
+
+/// Nhãn 14 kèm con mắt (che số tiền bằng khoá thp_hide_money).
+struct TheXanhNhan: View {
+    let text: String
+    var eye = true
+    @AppStorage("thp_hide_money") private var hide = false
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(text).font(.system(size: 14, weight: .medium)).foregroundStyle(.white.opacity(0.86)).lineLimit(1)
+            if eye {
+                Button { hide.toggle() } label: {
+                    Ico(hide ? "eye.slash" : "eye", kieu: .net).font(.system(size: 15)).foregroundStyle(.white.opacity(0.86))
+                        .frame(width: 44, height: 32).contentShape(.rect)
+                }.buttonStyle(.bam).padding(.leading, -12).padding(.vertical, -6)
+                    .accessibilityLabel(hide ? "Hiện số tiền" : "Ẩn số tiền")
+            }
+        }
+    }
+}
+
+/// Số lớn của thẻ xanh: 46 đậm, co còn 60% khi dài.
+struct TheXanhSo: View {
+    let value: String
+    var money = true
+    var size: CGFloat = 46
+    @AppStorage("thp_hide_money") private var hide = false
+    @ScaledMetric(relativeTo: .largeTitle) private var scale: CGFloat = 1
+    var body: some View {
+        Text(money && hide ? "•••••" : value)
+            .font(.system(size: size * min(scale, 1.3), weight: .bold, design: .rounded)).monospacedDigit()
+            .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+            .contentTransition(.numericText())
+    }
+}
+
+/// Dòng so sánh: viên trắng 18% cao 25 kèm chữ 13,5.
+struct TheXanhSoSanh: View {
+    let delta: String
+    var note: String? = nil
+    var good: Bool? = nil
+    @AppStorage("thp_hide_money") private var hide = false
+    private var down: Bool { delta.hasPrefix("-") || delta.hasPrefix("−") }
+    var body: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 4) {
+                Ico(down ? "arrow.down.right" : "arrow.up.right", kieu: .net).font(.system(size: 12, weight: .bold))
+                Text(hide ? "•••" : delta).font(.system(size: 13.5, weight: .bold)).monospacedDigit()
+            }
+            .padding(.horizontal, 10).frame(height: 25)
+            .background(.white.opacity(0.18), in: .capsule)
+            if let note { Text(note).font(.system(size: 13.5)).foregroundStyle(.white.opacity(0.86)).lineLimit(1).minimumScaleFactor(0.8) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(down ? "giảm" : "tăng") \(hide ? "ẩn" : delta.trimmingCharacters(in: CharacterSet(charactersIn: "+-−")))\(note.map { ", " + $0 } ?? "")")
+    }
+}
+
+/// Nhãn nhỏ trên góc sáng của thẻ xanh (ví dụ "Thân thiết").
+struct TheXanhTag: View {
+    let text: String
+    var body: some View {
+        Text(text).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(Palette.nhanThe, in: .capsule)
+    }
+}
+
+/// Một ô ở chân thẻ xanh.
+struct TheXanhO: Identifiable {
+    let id = UUID()
+    let icon: String
+    let text: String
+    var action: (() -> Void)? = nil
+    var route: Route? = nil
+    var label: String? = nil
+}
+
+/// Chân thẻ: dải cao 47, nền xanh rất đậm 30%, hai ô bằng nhau có vạch ngăn. Đặt cuối thẻ, lề -17 để tràn mép.
+struct TheXanhChan: View {
+    let items: [TheXanhO]
+    var pad: CGFloat = 17
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { i, o in
+                if i > 0 { Rectangle().fill(.white.opacity(0.22)).frame(width: 1, height: 22) }
+                o_(o)
+            }
+        }
+        .frame(height: 47)
+        .background(Color(hex: 0x042813).opacity(0.30))
+        .padding(.horizontal, -pad).padding(.bottom, -pad)
+    }
+    @ViewBuilder private func o_(_ o: TheXanhO) -> some View {
+        let nhan = HStack(spacing: 8) {
+            Ico(o.icon, kieu: .net).font(.system(size: 17))
+            Text(o.text).font(.system(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+        }.foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 47).contentShape(.rect)
+        if let r = o.route {
+            NavigationLink(value: r) { nhan }.buttonStyle(.bam).accessibilityLabel(o.label ?? o.text)
+        } else if let a = o.action {
+            Button(action: a) { nhan }.buttonStyle(.bam).accessibilityLabel(o.label ?? o.text)
+        } else {
+            nhan.accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// Cụm hình ở góc phải thẻ xanh (ví dụ các bot sẽ gửi lượt kế tiếp).
+struct TheXanhCumHinh: View {
+    let icons: [String]
+    var body: some View {
+        HStack(spacing: -12) {
+            ForEach(Array(icons.prefix(4).enumerated()), id: \.offset) { _, i in
+                Ico(i, kieu: .haiMau).font(.system(size: 22)).frame(width: 48, height: 48)
+                    .background(.white, in: .rect(cornerRadius: 15, style: .continuous))
+                    .overlay { RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(Color(hex: 0x186932), lineWidth: 2) }
+                    .environment(\.colorScheme, .light)
+            }
+        }.accessibilityHidden(true)
+    }
+}
+
+/// Đường nhỏ ở góc thẻ xanh: hôm nay nét liền, hôm qua nét đứt. Thiếu số thì không vẽ.
+struct TheXanhDuong: View {
+    let nay: [Double]
+    var qua: [Double] = []
+    var body: some View {
+        let all = nay + qua
+        if nay.count >= 2, let hi = all.max(), hi > 0 {
+            Canvas { ctx, size in
+                func path(_ v: [Double], n: Int) -> Path {
+                    var p = Path()
+                    for (i, x) in v.enumerated() {
+                        let pt = CGPoint(x: size.width * CGFloat(i) / CGFloat(max(1, n - 1)), y: size.height * (1 - CGFloat(x / hi)) * 0.9 + 2)
+                        if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+                    }
+                    return p
+                }
+                let n = max(nay.count, qua.count)
+                if qua.count >= 2 { ctx.stroke(path(qua, n: n), with: .color(.white.opacity(0.45)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 4])) }
+                ctx.stroke(path(nay, n: n), with: .color(.white), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                if let last = nay.last {
+                    let pt = CGPoint(x: size.width * CGFloat(nay.count - 1) / CGFloat(max(1, n - 1)), y: size.height * (1 - CGFloat(last / hi)) * 0.9 + 2)
+                    ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 5, y: pt.y - 5, width: 10, height: 10)), with: .color(Color(hex: 0xC8F08F)))
+                    ctx.stroke(Path(ellipseIn: CGRect(x: pt.x - 5, y: pt.y - 5, width: 10, height: 10)), with: .color(.white), lineWidth: 2)
+                }
+            }.accessibilityHidden(true)
+        }
+    }
+}
+
+/// Ô chứa hình: bo 31% cạnh, hình hai màu chiếm 62%. Cỡ 40, 44, 50, 66. bao = ô báo động đỏ.
+struct OHinh: View {
+    let icon: String
+    var size: CGFloat = 44
+    var bao = false
+    init(_ icon: String, size: CGFloat = 44, bao: Bool = false) { self.icon = icon; self.size = size; self.bao = bao }
+    var body: some View {
+        Ico(icon, kieu: .haiMau, size: size * 0.62)
+            .soMau(bao ? Palette.baoA : Palette.hinhA, bao ? Palette.baoB : Palette.hinhB)
+            .frame(width: size, height: size)
+            .background(bao ? Palette.oBao : Palette.oHinh, in: .rect(cornerRadius: size * 0.31, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Một ô của lưới chức năng: hình 50 bo 17, chữ 12,5 tối đa hai dòng.
+struct OChucNang: View {
+    let title: String
+    let icon: String
+    var badge: Int = 0
+    @Environment(\.nutDangAn) private var an
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    var body: some View {
+        VStack(spacing: 7) {
+            Ico(icon, kieu: .haiMau, size: 31)
+                .frame(width: 50, height: 50)
+                .background(an ? Palette.phuAn : Palette.oHinh, in: .rect(cornerRadius: 18, style: .continuous))
+                .overlay(alignment: .topTrailing) {
+                    if badge > 0 {
+                        Text("\(badge)").font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(.white)
+                            .padding(.horizontal, 5).padding(.vertical, 1.5).background(Palette.badge, in: .capsule).offset(x: 6, y: -4)
+                    }
+                }
+                .scaleEffect(an && !reduce ? 0.94 : 1)
+                .animation(reduce ? nil : an ? .easeOut(duration: 0.12) : .spring(duration: 0.35, bounce: 0.4), value: an)
+            Text(title).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Palette.ink)
+                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+        }.frame(maxWidth: .infinity, alignment: .top).contentShape(.rect)
+            .accessibilityElement(children: .ignore).accessibilityLabel(title)
+    }
+}
+
+/// Thẻ bộ phận: hai cột, cao 112: tên, số 25 đậm, chênh lệch; hình 72 cắt ở góc dưới phải.
+struct TheBoPhan: View {
+    let title: String
+    let value: String
+    var delta: String? = nil
+    var deltaGood: Bool? = nil
+    let icon: String
+    var money = true
+    var bao = false
+    @AppStorage("thp_hide_money") private var hide = false
+    private var down: Bool { delta.map { $0.hasPrefix("-") || $0.hasPrefix("−") } ?? false }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.muted).lineLimit(1)
+            Text(money && hide ? "•••••" : value).font(.system(size: 25, weight: .bold, design: .rounded)).monospacedDigit()
+                .foregroundStyle(bao ? Palette.baoA : Palette.ink).lineLimit(1).minimumScaleFactor(0.6)
+            if let delta, !(money && hide) {
+                Text(delta).font(.system(size: 13.5, weight: .bold)).monospacedDigit()
+                    .foregroundStyle((deltaGood ?? !down) ? Palette.accent : Palette.baoA)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14).frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+        .background(alignment: .bottomTrailing) {
+            Ico(icon, kieu: .haiMau, size: 72).offset(x: 14, y: 14).opacity(0.95).accessibilityHidden(true)
+        }
+        .clipShape(.rect(cornerRadius: MT.rCard, style: .continuous))
+        .background(Palette.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard, style: .continuous))
+        .modifier(BongNhe())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([title, money && hide ? "ẩn số" : value, delta.map { "so với kỳ trước \($0)" }].compactMap { $0 }.joined(separator: ", "))
+    }
+}
+
+/// Dòng số: hình 40, tên và dòng phụ, số thẳng cột bên phải (chữ số đều nhau), chênh lệch dưới số.
+struct DongSo: View {
+    var icon: String? = nil
+    var bao = false
+    let title: String
+    var sub: String? = nil
+    var value: String? = nil
+    var delta: String? = nil
+    var deltaGood: Bool? = nil
+    var chevron = false
+    private var down: Bool { delta.map { $0.hasPrefix("-") || $0.hasPrefix("−") } ?? false }
+    var body: some View {
+        HStack(spacing: 12) {
+            if let icon { OHinh(icon, size: 40, bao: bao) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.ink).lineLimit(2)
+                if let sub { Text(sub).font(.system(size: 13.5)).foregroundStyle(Palette.muted).lineLimit(2) }
+            }
+            Spacer(minLength: 8)
+            if value != nil || delta != nil {
+                VStack(alignment: .trailing, spacing: 2) {
+                    if let value { Text(value).font(.system(size: 16, weight: .semibold)).monospacedDigit().foregroundStyle(Palette.ink) }
+                    if let delta { Text(delta).font(.system(size: 13.5, weight: .semibold)).monospacedDigit().foregroundStyle((deltaGood ?? !down) ? Palette.accent : Palette.baoA) }
+                }
+            }
+            if chevron { Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.muted).accessibilityHidden(true) }
+        }
+        .padding(.vertical, 8).frame(minHeight: 56)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Tên mục giữa các thẻ ("4 bộ phận", "Cần chú ý" + "Tất cả").
+struct TenMuc: View {
+    let title: String
+    var trailing: String? = nil
+    var route: Route? = nil
+    var action: (() -> Void)? = nil
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.muted).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            if let trailing {
+                Group {
+                    if let route { NavigationLink(value: route) { tLabel(trailing) } }
+                    else if let action { Button(action: action) { tLabel(trailing) } }
+                    else { Text(trailing).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.muted) }
+                }.buttonStyle(.bam)
+            }
+        }.padding(.horizontal, 4).padding(.top, 6)
+    }
+    private func tLabel(_ t: String) -> some View {
+        Text(t).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.accent)
+            .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(.rect)
+    }
+}

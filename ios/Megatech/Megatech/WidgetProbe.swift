@@ -55,12 +55,12 @@ struct WidgetDiagnosticsRow: View {
     var body: some View {
         NavigationLink { WidgetDiagnosticsView() } label: {
             HStack(spacing: 12) {
-                MetricIcon("square.grid.2x2.fill", size: 14).foregroundStyle(Color.brand).frame(width: 34, height: 34).background(Color.brandSoft, in: .rect(cornerRadius: 9))
+                MetricIcon("square.grid.2x2.fill", size: 14).foregroundStyle(Color.brand).frame(width: 34, height: 34).background(Color.brandSoft, in: .rect(cornerRadius: 14))
                 Text("Chẩn đoán widget").font(.system(size: 14, weight: .medium)).foregroundStyle(Color.ink)
                 Spacer(); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Color.inkSoft)
             }.padding(12).contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bam)
         .background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
     }
 }
@@ -319,9 +319,9 @@ struct WidgetDiagnosticsView: View {
 
     @ViewBuilder private func mark(_ ok: Bool?) -> some View {
         switch ok {
-        case .some(true): Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.good)
-        case .some(false): Image(systemName: "xmark.circle.fill").foregroundStyle(Color.bad)
-        case .none: Image(systemName: "info.circle").foregroundStyle(Color.inkSoft)
+        case .some(true): Ico("checkmark.circle.fill").foregroundStyle(Color.good)
+        case .some(false): Ico("xmark.circle.fill").foregroundStyle(Color.bad)
+        case .none: Ico("info.circle").foregroundStyle(Color.inkSoft)
         }
     }
 }

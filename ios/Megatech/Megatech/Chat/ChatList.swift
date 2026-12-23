@@ -125,7 +125,7 @@ struct ChatHome: View {
         HStack(spacing: 10) {
             if isSearching {
                 HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
+                    Ico("magnifyingglass")
                         .font(.system(size: 15.5, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.92))
 
@@ -138,16 +138,16 @@ struct ChatHome: View {
 
                     if !query.isEmpty {
                         Button { query = "" } label: {
-                            Image(systemName: "xmark.circle.fill")
+                            Ico("xmark.circle.fill")
                                 .font(.system(size: 15))
                                 .foregroundStyle(.white.opacity(0.8))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                 }
                 .padding(.horizontal, 11)
                 .frame(height: 36)
-                .background(Color.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Color.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 Button("Đóng") {
                     query = ""
@@ -166,35 +166,35 @@ struct ChatHome: View {
                 GlobalSearchHeaderButton(onDarkBar: true)
 
                 Button { contacts = true } label: {
-                    Image(systemName: "person.crop.rectangle.stack")
+                    Ico("person.crop.rectangle.stack")
                         .font(.system(size: 19, weight: .medium))
                         .foregroundStyle(.white)
                         .frame(width: 36, height: 36)
                         .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .accessibilityLabel("Danh bạ công ty")
 
                 Menu {
                     Button { newGroup = true } label: {
-                        Label("Tạo nhóm mới", systemImage: "person.3.fill")
+                        Label("Tạo nhóm mới", so: "person.3.fill")
                     }
                     Button { contacts = true } label: {
-                        Label("Danh bạ nội bộ", systemImage: "person.crop.circle.badge.checkmark")
+                        Label("Danh bạ nội bộ", so: "person.crop.circle.badge.checkmark")
                     }
                     Button { searchFocused = true } label: {
-                        Label("Lọc hội thoại & tin nhắn", systemImage: "line.3.horizontal.decrease.circle")
+                        Label("Lọc hội thoại & tin nhắn", so: "line.3.horizontal.decrease.circle")
                     }
                     if store.unreadTotal > 0 {
                         Divider()
                         Button { store.markAllRead() } label: {
-                            Label("Đánh dấu đã đọc tất cả", systemImage: "checkmark.message.fill")
+                            Label("Đánh dấu đã đọc tất cả", so: "checkmark.message.fill")
                         }
                     }
                     if !store.hiddenRooms.isEmpty {
                         Divider()
                         Button { store.hiddenRooms = [] } label: {
-                            Label("Hiện \(store.hiddenRooms.count) trò chuyện đã ẩn", systemImage: "eye.fill")
+                            Label("Hiện \(store.hiddenRooms.count) trò chuyện đã ẩn", so: "eye.fill")
                         }
                     }
                 } label: {
@@ -246,7 +246,7 @@ struct ChatHome: View {
                         .padding(.vertical, 4)
                         .background(Palette.mtBrandPrimary.opacity(0.12), in: Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                 }
 
                 Menu {
@@ -255,9 +255,9 @@ struct ChatHome: View {
                         selectedTag = nil
                     } label: {
                         if !unreadOnly && selectedTag == nil {
-                            Label("Tất cả tin nhắn", systemImage: "checkmark")
+                            Label("Tất cả tin nhắn", so: "checkmark")
                         } else {
-                            Label("Tất cả tin nhắn", systemImage: "tray.full")
+                            Label("Tất cả tin nhắn", so: "tray.full")
                         }
                     }
 
@@ -265,9 +265,9 @@ struct ChatHome: View {
                         unreadOnly.toggle()
                     } label: {
                         if unreadOnly {
-                            Label("Tin nhắn chưa đọc", systemImage: "checkmark")
+                            Label("Tin nhắn chưa đọc", so: "checkmark")
                         } else {
-                            Label("Tin nhắn chưa đọc", systemImage: "envelope.badge")
+                            Label("Tin nhắn chưa đọc", so: "envelope.badge")
                         }
                     }
 
@@ -278,12 +278,12 @@ struct ChatHome: View {
                             Button {
                                 selectedTag = (selectedTag == tag) ? nil : tag
                             } label: {
-                                Label(tag.title, systemImage: selectedTag == tag ? "checkmark.circle.fill" : "bookmark.fill")
+                                Label(tag.title, so: selectedTag == tag ? "checkmark.circle.fill" : "bookmark.fill")
                             }
                         }
                     }
                 } label: {
-                    Image(systemName: (unreadOnly || selectedTag != nil) ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
+                    Ico((unreadOnly || selectedTag != nil) ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle((unreadOnly || selectedTag != nil) ? Palette.mtBrandPrimary : Color.mtTextSecondary)
                         .frame(width: 36, height: 36)
@@ -332,13 +332,13 @@ struct ChatHome: View {
             .frame(height: 43)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bam)
     }
 
     @ViewBuilder private var statusBanners: some View {
         if let p = store.problem {
             HStack(spacing: 8) {
-                Image(systemName: "wifi.exclamationmark")
+                Ico("wifi.exclamationmark")
                 Text(p).lineLimit(1)
                 Spacer()
             }
@@ -357,7 +357,7 @@ struct ChatHome: View {
             if visibleRooms.isEmpty {
                 VStack(spacing: 12) {
                     if let p = store.problem, store.rooms.isEmpty {
-                        Image(systemName: "bubble.left.and.exclamationmark.bubble.right")
+                        Ico("bubble.left.and.exclamationmark.bubble.right")
                             .font(.system(size: 38))
                             .foregroundStyle(Palette.mtBrandPrimary.opacity(0.75))
                         Text("Chưa mở kết nối Tin nhắn nội bộ")
@@ -374,17 +374,17 @@ struct ChatHome: View {
                                 await store.load(me: auth.me)
                             }
                         } label: {
-                            Label("Thử kết nối lại", systemImage: "arrow.clockwise")
+                            Label("Thử kết nối lại", so: "arrow.clockwise")
                                 .font(.system(size: 13.5, weight: .bold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 9)
                                 .background(Palette.mtBrandPrimary, in: Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .padding(.top, 2)
                     } else {
-                        Image(systemName: activeFolder == .other ? "tray" : "bubble.left.and.bubble.right")
+                        Ico(activeFolder == .other ? "tray" : "bubble.left.and.bubble.right")
                             .font(.system(size: 36))
                             .foregroundStyle(Color.mtTextSecondary.opacity(0.5))
                         Text(activeFolder == .other ? "Chưa có hội thoại nào trong mục Khác" : "Không có cuộc trò chuyện khớp bộ lọc")
@@ -416,71 +416,71 @@ struct ChatHome: View {
                         Button(role: .destructive) {
                             store.hideRoom(r.id)
                         } label: {
-                            Label("Ẩn", systemImage: "trash")
+                            Label("Ẩn", so: "trash")
                         }
                         .tint(Color(hex: 0xEF4444))
 
                         Button {
                             store.togglePinRoom(r.id)
                         } label: {
-                            Label(r.pinnedRoom ? "Bỏ ghim" : "Ghim", systemImage: r.pinnedRoom ? "pin.slash.fill" : "pin.fill")
+                            Label(r.pinnedRoom ? "Bỏ ghim" : "Ghim", so: r.pinnedRoom ? "pin.slash.fill" : "pin.fill")
                         }
                         .tint(Palette.mtBrandPrimary)
 
                         Button {
                             moreActionRoom = r
                         } label: {
-                            Label("Thêm", systemImage: "ellipsis")
+                            Label("Thêm", so: "ellipsis")
                         }
                         .tint(Color(hex: 0x64748B))
                     }
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
                         if r.unread > 0 {
                             Button { store.markRead(r.id) } label: {
-                                Label("Đã đọc", systemImage: "envelope.open.fill")
+                                Label("Đã đọc", so: "envelope.open.fill")
                             }
                             .tint(Color(hex: 0x0284C7))
                         } else {
                             Button { store.markUnread(r.id) } label: {
-                                Label("Chưa đọc", systemImage: "envelope.badge.fill")
+                                Label("Chưa đọc", so: "envelope.badge.fill")
                             }
                             .tint(Color(hex: 0x0284C7))
                         }
                     }
                     .contextMenu {
                         Button { store.togglePinRoom(r.id) } label: {
-                            Label(r.pinnedRoom ? "Bỏ ghim trò chuyện" : "Ghim trò chuyện", systemImage: r.pinnedRoom ? "pin.slash" : "pin")
+                            Label(r.pinnedRoom ? "Bỏ ghim trò chuyện" : "Ghim trò chuyện", so: r.pinnedRoom ? "pin.slash" : "pin")
                         }
                         Button { store.toggleMute(r.id) } label: {
-                            Label(r.muted ? "Bật thông báo" : "Tắt thông báo", systemImage: r.muted ? "bell" : "bell.slash")
+                            Label(r.muted ? "Bật thông báo" : "Tắt thông báo", so: r.muted ? "bell" : "bell.slash")
                         }
                         Button {
                             let next: ChatFolder = store.folder(for: r.id) == .priority ? .other : .priority
                             store.setFolder(next, for: r.id)
                         } label: {
-                            Label(store.folder(for: r.id) == .priority ? "Chuyển sang mục Khác" : "Chuyển về Ưu tiên", systemImage: "folder")
+                            Label(store.folder(for: r.id) == .priority ? "Chuyển sang mục Khác" : "Chuyển về Ưu tiên", so: "folder")
                         }
                         Menu("Phân loại thẻ màu") {
                             ForEach(ChatTag.allCases) { tag in
                                 Button { store.setTag(tag, for: r.id) } label: {
-                                    Label(tag.title, systemImage: store.tag(for: r.id) == tag ? "checkmark" : "bookmark.fill")
+                                    Label(tag.title, so: store.tag(for: r.id) == tag ? "checkmark" : "bookmark.fill")
                                 }
                             }
                             if store.tag(for: r.id) != nil {
                                 Divider()
                                 Button(role: .destructive) { store.setTag(nil, for: r.id) } label: {
-                                    Label("Bỏ thẻ phân loại", systemImage: "xmark.circle")
+                                    Label("Bỏ thẻ phân loại", so: "xmark.circle")
                                 }
                             }
                         }
                         if r.unread > 0 {
-                            Button { store.markRead(r.id) } label: { Label("Đánh dấu đã đọc", systemImage: "envelope.open") }
+                            Button { store.markRead(r.id) } label: { Label("Đánh dấu đã đọc", so: "envelope.open") }
                         } else {
-                            Button { store.markUnread(r.id) } label: { Label("Đánh dấu chưa đọc", systemImage: "envelope.badge") }
+                            Button { store.markUnread(r.id) } label: { Label("Đánh dấu chưa đọc", so: "envelope.badge") }
                         }
-                        Button { store.hideRoom(r.id) } label: { Label("Ẩn trò chuyện", systemImage: "eye.slash") }
+                        Button { store.hideRoom(r.id) } label: { Label("Ẩn trò chuyện", so: "eye.slash") }
                         if r.kind == .group && !r.teamRoom {
-                            Button(role: .destructive) { store.leave(r.id) } label: { Label("Rời nhóm", systemImage: "rectangle.portrait.and.arrow.right") }
+                            Button(role: .destructive) { store.leave(r.id) } label: { Label("Rời nhóm", so: "rectangle.portrait.and.arrow.right") }
                         }
                     }
                 }
@@ -521,7 +521,7 @@ struct ChatHome: View {
                                 Spacer()
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                 }
             }
@@ -540,7 +540,7 @@ struct ChatHome: View {
                         } label: {
                             PersonRow(p: p)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                 }
             }
@@ -573,7 +573,7 @@ struct ChatHome: View {
                                 }
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                 }
             }
@@ -623,7 +623,7 @@ struct ChatAvatar: View {
                                     endPoint: .bottomTrailing
                                 )
                             )
-                        Image(systemName: "chart.bar.doc.horizontal.fill")
+                        Ico("chart.bar.doc.horizontal.fill")
                             .font(.system(size: size * 0.40, weight: .semibold))
                             .foregroundStyle(.white)
                     }
@@ -640,7 +640,7 @@ struct ChatAvatar: View {
             .frame(width: size, height: size)
 
             if bot {
-                Image(systemName: "checkmark.seal.fill")
+                Ico("checkmark.seal.fill")
                     .font(.system(size: max(12, size * 0.30)))
                     .foregroundStyle(Color(hex: 0xF59E0B), .white)
                     .offset(x: 2, y: 2)
@@ -729,7 +729,7 @@ struct ChatRow: View {
                 // Dòng 1: Thẻ phân loại màu + Tên phòng + Icon tắt chuông + Giờ tin cuối
                 HStack(alignment: .center, spacing: 5) {
                     if let tag {
-                        Image(systemName: "bookmark.fill")
+                        Ico("bookmark.fill")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(tag.color)
                     }
@@ -739,7 +739,7 @@ struct ChatRow: View {
                         .lineLimit(1)
 
                     if room.muted {
-                        Image(systemName: "bell.slash.fill")
+                        Ico("bell.slash.fill")
                             .font(.system(size: 11))
                             .foregroundStyle(Color.mtTextSecondary.opacity(0.75))
                     }
@@ -747,7 +747,7 @@ struct ChatRow: View {
                     Spacer(minLength: 6)
 
                     if room.pinnedRoom {
-                        Image(systemName: "pin.fill")
+                        Ico("pin.fill")
                             .font(.system(size: 10))
                             .rotationEffect(.degrees(45))
                             .foregroundStyle(Color.mtTextSecondary.opacity(0.7))
@@ -865,7 +865,7 @@ struct ZaloRoomMoreSheet: View {
                             store.muteWithLabel(room.id, label: nil)
                             dismiss()
                         } label: {
-                            Label("Bật lại thông báo", systemImage: "bell.fill")
+                            Label("Bật lại thông báo", so: "bell.fill")
                         }
                     } else {
                         ForEach(["Trong 1 giờ", "Trong 4 giờ", "Cho đến 8:00 sáng", "Cho đến khi mở lại"], id: \.self) { opt in
@@ -873,7 +873,7 @@ struct ZaloRoomMoreSheet: View {
                                 store.muteWithLabel(room.id, label: opt)
                                 dismiss()
                             } label: {
-                                Label("Tắt thông báo · \(opt)", systemImage: "bell.slash")
+                                Label("Tắt thông báo · \(opt)", so: "bell.slash")
                             }
                         }
                     }
@@ -886,7 +886,7 @@ struct ZaloRoomMoreSheet: View {
                             dismiss()
                         } label: {
                             HStack {
-                                Image(systemName: "bookmark.fill").foregroundStyle(tag.color)
+                                Ico("bookmark.fill").foregroundStyle(tag.color)
                                 Text(tag.title).foregroundStyle(Color.mtTextPrimary)
                                 Spacer()
                                 if store.tag(for: room.id) == tag {
@@ -903,21 +903,21 @@ struct ZaloRoomMoreSheet: View {
                         store.setFolder(next, for: room.id)
                         dismiss()
                     } label: {
-                        Label(store.folder(for: room.id) == .priority ? "Chuyển sang tab Khác" : "Chuyển về tab Ưu tiên", systemImage: "arrow.left.arrow.right.square")
+                        Label(store.folder(for: room.id) == .priority ? "Chuyển sang tab Khác" : "Chuyển về tab Ưu tiên", so: "arrow.left.arrow.right.square")
                     }
 
                     Button {
                         store.togglePinRoom(room.id)
                         dismiss()
                     } label: {
-                        Label(room.pinnedRoom ? "Bỏ ghim hội thoại" : "Ghim lên đầu danh sách", systemImage: room.pinnedRoom ? "pin.slash" : "pin")
+                        Label(room.pinnedRoom ? "Bỏ ghim hội thoại" : "Ghim lên đầu danh sách", so: room.pinnedRoom ? "pin.slash" : "pin")
                     }
 
                     Button {
                         store.hideRoom(room.id)
                         dismiss()
                     } label: {
-                        Label("Ẩn cuộc trò chuyện", systemImage: "eye.slash")
+                        Label("Ẩn cuộc trò chuyện", so: "eye.slash")
                             .foregroundStyle(Color(hex: 0xEF4444))
                     }
                 }
@@ -957,7 +957,7 @@ struct ChatRulesSheet: View {
                 Button { ChatRules.accepted = true; agree() } label: {
                     Text("Tôi đồng ý").font(.headline).foregroundStyle(Palette.onFill).frame(maxWidth: .infinity).padding(.vertical, 15)
                         .background(Color.mtBrandPrimary, in: .rect(cornerRadius: 14))
-                }.buttonStyle(.plain).padding(16).background(.bar)
+                }.buttonStyle(.bam).padding(16).background(.bar)
             }
         }
         .interactiveDismissDisabled()

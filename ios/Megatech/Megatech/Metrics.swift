@@ -121,16 +121,16 @@ extension Fmt {
     }
 }
 
-/// Biểu tượng chỉ số: "ic_m_*" là bộ biểu tượng trong Assets, khác là SF Symbol; khi bật Reicon (Reicon.enabled) tên có trong bảng Reicon vẽ bằng Reicon.
-/// Tất cả là ảnh template, nhuộm theo foregroundStyle. fill = kiểu đặc của Reicon (mặc định), false = kiểu nét.
+/// Biểu tượng chỉ số: tên SF Symbol hoặc "ic_m_*" của app, vẽ bằng bộ Solar (Solar.swift); tên không có trong bảng giữ SF Symbol.
+/// Tất cả là ảnh template, nhuộm theo foregroundStyle. fill = kiểu theo bảng Solar (mặc định), false = kiểu nét.
 struct MetricIcon: View {
     let name: String; var size: CGFloat = 15; var weight: Font.Weight = .semibold; var fill = true
     init(_ name: String, size: CGFloat = 15, weight: Font.Weight = .semibold, fill: Bool = true) { self.name = name; self.size = size; self.weight = weight; self.fill = fill }
     var body: some View {
         // Ảnh trang trí: VoiceOver đọc chữ bên cạnh, không đọc tên file ảnh.
-        if let asset = Reicon.asset(name, fill: fill) { Image(decorative: asset).renderingMode(.template).resizable().scaledToFit().frame(width: size * 1.3, height: size * 1.3) }
-        else if name.hasPrefix("ic_m_") { Image(decorative: name).renderingMode(.template).resizable().scaledToFit().frame(width: size * 1.15, height: size * 1.15) }
-        else { Image(systemName: name).font(.system(size: size, weight: weight)) }
+        // Bản 23: bộ Solar một nguồn (Solar.swift); fill = kiểu theo bảng, false = nét.
+        if Solar.lookup(name) != nil { Ico(name, kieu: fill ? nil : .net, size: size * 1.3) }
+        else { Ico(name).font(.system(size: size, weight: weight)) }
     }
 }
 
@@ -155,22 +155,22 @@ struct MetricSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 PageTitle(title: "Cách tính", subtitle: "Một cách tính cho mọi trang báo cáo")
-                if let e = prefs.error { Label(e, systemImage: "wifi.exclamationmark").foregroundStyle(Color.bad).mtFont(.body) }
+                if let e = prefs.error { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).mtFont(.body) }
                 group("Tỷ lệ chốt so với", icon: "ic_m_rate", keys: Self.rateKeys, bases: l.rateBases, selected: s.rateBase) { var n = s; n.rateBase = $0; return n }
                 group("Tỷ lệ hoàn chia cho", icon: "ic_m_returned", keys: Self.returnKeys, bases: l.returnBases, selected: s.returnBase) { var n = s; n.returnBase = $0; return n }
                 group("Mua thành công gồm", icon: "checkmark.seal", keys: Self.successKeys, bases: l.successBases, selected: s.success) { var n = s; n.success = $0; return n }
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "info.circle.fill").font(.system(size: 15)).foregroundStyle(Color.good)
+                    Ico("info.circle.fill").font(.system(size: 15)).foregroundStyle(Color.good)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Lưu theo tài khoản: web và app dùng chung. Khối Số tham chiếu Pancake luôn giữ cách Pancake tính.").mtFont(.caption).foregroundStyle(Color.ink)
                         Text(prefs.own ? "Bạn đang dùng cách tính riêng." : "Bạn đang dùng mặc định công ty.").mtFont(.caption).foregroundStyle(Color.inkSoft)
                     }
-                }.padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Color.brandSoft, in: .rect(cornerRadius: 12))
+                }.padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Color.brandSoft, in: .rect(cornerRadius: 14))
                 if prefs.own {
                     Button { Task { await prefs.reset() } } label: {
-                        HStack(spacing: 8) { Image(systemName: "arrow.counterclockwise"); Text("Về mặc định công ty") }.mtFont(.body).foregroundStyle(Color.ink)
-                            .frame(maxWidth: .infinity).padding(.vertical, 12).background(Color.card, in: .rect(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.mtCardBorder))
-                    }.buttonStyle(.plain).disabled(prefs.saving)
+                        HStack(spacing: 8) { Ico("arrow.counterclockwise"); Text("Về mặc định công ty") }.mtFont(.body).foregroundStyle(Color.ink)
+                            .frame(maxWidth: .infinity).padding(.vertical, 12).background(Color.card, in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.mtCardBorder))
+                    }.buttonStyle(.bam).disabled(prefs.saving)
                 }
             }.padding(16).padding(.bottom, 90)
         }
@@ -193,9 +193,9 @@ struct MetricSettingsView: View {
                             Text(b.hint).mtFont(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer()
-                        Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 18)).foregroundStyle(on ? Color.good : Color.inkSoft.opacity(0.5))
+                        Ico(on ? "checkmark.circle.fill" : "circle").font(.system(size: 18)).foregroundStyle(on ? Color.good : Color.inkSoft.opacity(0.5))
                     }.padding(12).contentShape(.rect)
-                }.buttonStyle(.plain).disabled(prefs.saving)
+                }.buttonStyle(.bam).disabled(prefs.saving)
                 if i < shown.count - 1 { Divider().padding(.leading, 12) }
             }
         }.background(Color.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke(Color.mtCardBorder)).cardShadow()

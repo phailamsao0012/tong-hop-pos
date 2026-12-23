@@ -117,7 +117,7 @@ struct SocialLoginButtons: View {
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line, lineWidth: 1.2))
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain).disabled(busy || working)
+            .buttonStyle(.bam).disabled(busy || working)
         }
     }
 
@@ -199,10 +199,10 @@ struct SignupForm: View {
                 .textContentType(.newPassword)
                 .font(.body).foregroundStyle(Brand.ink).tint(Brand.lime)
                 Button { showPassword.toggle() } label: {
-                    Image(systemName: showPassword ? "eye.slash" : "eye")
+                    Ico(showPassword ? "eye.slash" : "eye")
                         .mtFont(.cardHeader).foregroundStyle(Brand.mint).frame(width: 44, height: 44)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .accessibilityLabel(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 3)
@@ -231,10 +231,10 @@ struct SignupForm: View {
                     .font(.system(size: 16, weight: .bold)).foregroundStyle(Brand.limeInk)
                     .frame(maxWidth: .infinity).padding(.vertical, 15)
                     .background(Brand.lime.opacity(ready ? 1 : 0.45), in: .rect(cornerRadius: 14))
-            }.buttonStyle(.plain).disabled(!ready).padding(.top, 6)
+            }.buttonStyle(.bam).disabled(!ready).padding(.top, 6)
             Button(action: back) {
                 Text("Đã có tài khoản? Đăng nhập").mtFont(.cardHeader).underline().foregroundStyle(Brand.mint).frame(maxWidth: .infinity, minHeight: 44)
-            }.buttonStyle(.plain)
+            }.buttonStyle(.bam)
         }
     }
     private func box<C: View>(@ViewBuilder _ c: () -> C) -> some View {
@@ -257,7 +257,7 @@ struct PendingApprovalView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
-                    Image(systemName: "hourglass").font(.system(size: 40, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary)
+                    Ico("hourglass").font(.system(size: 40, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary)
                         .frame(width: 88, height: 88).background(Color.mtSurfaceCell, in: .circle).padding(.top, 40)
                     Text("Tài khoản đang chờ duyệt").font(.title2.bold()).foregroundStyle(Color.mtTextPrimary)
                     Text("Chủ hệ thống MEGATECH sẽ duyệt và cấp quyền cho tài khoản của bạn. Khi được duyệt, app tự mở, không cần đăng nhập lại.")
@@ -266,7 +266,7 @@ struct PendingApprovalView: View {
                         Text(SessionStore.mask(m.email)).mtFont(.caption).foregroundStyle(Color.mtTextSecondary)
                     }
                     if let error {
-                        Label(error, systemImage: "wifi.exclamationmark")
+                        Label(error, so: "wifi.exclamationmark")
                             .mtFont(.caption).foregroundStyle(Color.bad).multilineTextAlignment(.center)
                     } else if let statusNote {
                         Text(statusNote).mtFont(.caption).foregroundStyle(Color.mtTextSecondary).multilineTextAlignment(.center)

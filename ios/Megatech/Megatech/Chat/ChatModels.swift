@@ -1397,7 +1397,7 @@ enum DemoChat {
             let cg = ctx.cgContext
             UIColor(red: 0.93, green: 0.95, blue: 0.94, alpha: 1).setFill()
             cg.fill(CGRect(origin: .zero, size: size))
-            let cabinet = UIBezierPath(roundedRect: CGRect(x: 24, y: 22, width: 312, height: 476), cornerRadius: 16)
+            let cabinet = UIBezierPath(roundedRect: CGRect(x: 24, y: 22, width: 312, height: 476), cornerRadius: 18)
             UIColor(red: 0.98, green: 0.98, blue: 0.97, alpha: 1).setFill()
             cabinet.fill()
             UIColor(red: 0.78, green: 0.82, blue: 0.80, alpha: 1).setStroke()
@@ -1412,7 +1412,7 @@ enum DemoChat {
 
             for row in 0..<3 {
                 let y = CGFloat(98 + row * 124)
-                let rail = UIBezierPath(roundedRect: CGRect(x: 46, y: y, width: 268, height: 88), cornerRadius: 10)
+                let rail = UIBezierPath(roundedRect: CGRect(x: 46, y: y, width: 268, height: 88), cornerRadius: 14)
                 UIColor(red: 0.90, green: 0.93, blue: 0.92, alpha: 1).setFill()
                 rail.fill()
                 for col in 0..<6 {

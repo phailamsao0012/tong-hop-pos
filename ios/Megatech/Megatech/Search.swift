@@ -158,7 +158,7 @@ struct SearchField: View {
     var submit: () -> Void = {}
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Color.inkSoft)
+            Ico("magnifyingglass").foregroundStyle(Color.inkSoft)
             TextField(prompt, text: $text)
                 .mtFont(.body)
                 .submitLabel(.search)
@@ -168,9 +168,9 @@ struct SearchField: View {
                 .padding(.vertical, 10)
             if !text.isEmpty {
                 Button { text = "" } label: {
-                    Image(systemName: "xmark.circle.fill").font(.body).foregroundStyle(Palette.muted).frame(width: 44, height: 44).contentShape(.rect)
+                    Ico("xmark.circle.fill").font(.body).foregroundStyle(Palette.muted).frame(width: 44, height: 44).contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .accessibilityLabel("Xóa chữ đã gõ")
             }
         }

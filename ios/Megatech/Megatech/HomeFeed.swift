@@ -109,8 +109,8 @@ struct HomeFeed: View {
             Text(sync.title).mtFont(.caption).fontWeight(.semibold).foregroundStyle(sync.tone).lineLimit(1)
         }
         .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(Palette.card, in: .rect(cornerRadius: 10))
-        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.line, lineWidth: 1) }
+        .background(Palette.card, in: .rect(cornerRadius: 14))
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.line, lineWidth: 1) }
         .accessibilityElement(children: .combine)
     }
 
@@ -202,7 +202,7 @@ struct HomeFeed: View {
             MTActivityRing(progress: ring.progress, size: 40, lineWidth: 4.8, color: ring.color, center: ring.text)
                 .foregroundStyle(Palette.ink)
         } else {
-            Image(systemName: dept.icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(dept.tint)
+            Ico(dept.icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(dept.tint)
                 .frame(width: 32, height: 32).background(dept.tint.opacity(0.12), in: .circle)
         }
     }
@@ -257,11 +257,11 @@ struct HomeFeed: View {
                 posTiles(ref.current)
                 if cur.fromWeb > 0 {
                     let n = ref.current.count, w = cur.fromWeb
-                    Label(w == n ? "Chưa đọc được thống kê Pancake; số web tính có thể cao hơn Pancake" : "\(w) POS chưa đọc được Pancake; phần web tính có thể cao hơn", systemImage: "exclamationmark.triangle.fill")
+                    Label(w == n ? "Chưa đọc được thống kê Pancake; số web tính có thể cao hơn Pancake" : "\(w) POS chưa đọc được Pancake; phần web tính có thể cao hơn", so: "exclamationmark.triangle.fill")
                         .font(.footnote).foregroundStyle(Palette.warn)
                 }
             } else if refLoaded {
-                Label("Chưa đọc được số Tổng cộng của Pancake. Doanh thu từng bộ phận ở dưới.", systemImage: "exclamationmark.triangle.fill")
+                Label("Chưa đọc được số Tổng cộng của Pancake. Doanh thu từng bộ phận ở dưới.", so: "exclamationmark.triangle.fill")
                     .font(.footnote).foregroundStyle(Palette.warn)
                     .fixedSize(horizontal: false, vertical: true)
             } else { Skeleton(height: 180) }
@@ -289,10 +289,10 @@ struct HomeFeed: View {
                         }
                     }
                     .contentShape(.rect)
-                }.buttonStyle(.plain)
+                }.buttonStyle(.bam)
             }.frame(maxWidth: .infinity, alignment: .leading)
             if auth.me?.canView("overview") ?? false {
-                Button { nav.homePath.append(.overviewRef) } label: { ring }.buttonStyle(.plain)
+                Button { nav.homePath.append(.overviewRef) } label: { ring }.buttonStyle(.bam)
             } else { ring }
         }
     }
@@ -325,8 +325,8 @@ struct HomeFeed: View {
 
     private func metricInfo(_ title: String, make: @escaping () -> MetricExplain) -> some View {
         Button { explain = make() } label: {
-            Image(systemName: "info.circle").modifier(HeaderSquare())
-        }.buttonStyle(.plain).accessibilityLabel(title)
+            Ico("info.circle").modifier(HeaderSquare())
+        }.buttonStyle(.bam).accessibilityLabel(title)
     }
 
     private func compactAmount(_ value: Double, size: CGFloat = 40, onHero: Bool = false) -> some View {
@@ -350,7 +350,7 @@ struct HomeFeed: View {
     /// Chạm mở trang bộ phận với kỳ Hôm nay + đúng POS đang lọc.
     @ViewBuilder private func opener<Content: View>(_ dept: CompanyDept, @ViewBuilder _ content: () -> Content) -> some View {
         if dept.canOpen(auth.me) {
-            Button { nav.homePath.append(.dept(dept, period: .today, pos: nav.pos)) } label: { content().contentShape(.rect) }.buttonStyle(.plain)
+            Button { nav.homePath.append(.dept(dept, period: .today, pos: nav.pos)) } label: { content().contentShape(.rect) }.buttonStyle(.bam)
         } else {
             content()
         }
@@ -398,7 +398,7 @@ struct HomeFeed: View {
         NavigationLink(value: route) {
             HStack(spacing: 2) { Text(title); Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)) }
                 .mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.accent).frame(minHeight: 32)
-        }.buttonStyle(.plain)
+        }.buttonStyle(.bam)
     }
 
     private var todo: some View {
@@ -565,7 +565,7 @@ struct HomeFeed: View {
 struct AlertLink: View {
     let item: AlertCenter.Item
     var body: some View {
-        if let r = item.route { NavigationLink(value: r) { AlertRow(item: item) }.buttonStyle(.plain) }
+        if let r = item.route { NavigationLink(value: r) { AlertRow(item: item) }.buttonStyle(.bam) }
         else { AlertRow(item: item) }
     }
 }
@@ -585,7 +585,7 @@ struct AlertCompactLink: View {
         .accessibilityElement(children: .combine).accessibilityHint(item.sub)
     }
     var body: some View {
-        if let r = item.route { NavigationLink(value: r) { row }.buttonStyle(.plain) }
+        if let r = item.route { NavigationLink(value: r) { row }.buttonStyle(.bam) }
         else { row }
     }
 }
@@ -652,7 +652,7 @@ struct HomeShortcuts: View {
             .background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
             .overlay { RoundedRectangle(cornerRadius: MT.rCell).strokeBorder(Palette.line, lineWidth: 1) }
             .contentShape(.rect)
-        }.buttonStyle(.plain)
+        }.buttonStyle(.bam)
     }
     var body: some View {
         let list = items

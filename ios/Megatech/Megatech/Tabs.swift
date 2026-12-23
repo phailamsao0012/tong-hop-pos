@@ -162,15 +162,15 @@ struct RootTabs: View {
     /// Vận đơn = điều kiện của trang Vận đơn (van-don hoặc pipeline). Chưa tải xong tài khoản thì hiện đủ như Build 20.
     private var barItems: [MainTabItem] {
         let me = auth.me
-        var out = [MainTabItem(tab: .overview, title: "Tổng quan", icon: "chart.pie")]
-        if me == nil || CompanyDept.sale.canOpen(me) { out.append(MainTabItem(tab: .sale, title: "Sale", icon: "cart")) }
-        if me?.canSeeCskhTab ?? true { out.append(MainTabItem(tab: .cskh, title: "CSKH", icon: "headphones")) }
-        if me == nil || CompanyDept.mkt.canOpen(me) { out.append(MainTabItem(tab: .mkt, title: "MKT", icon: "megaphone")) }
+        var out = [MainTabItem(tab: .overview, title: "Tổng quan", icon: "so_chart_2")]
+        if me == nil || CompanyDept.sale.canOpen(me) { out.append(MainTabItem(tab: .sale, title: "Sale", icon: "so_phone_calling_rounded")) }
+        if me?.canSeeCskhTab ?? true { out.append(MainTabItem(tab: .cskh, title: "CSKH", icon: "so_headphones_round_sound")) }
+        if me == nil || CompanyDept.mkt.canOpen(me) { out.append(MainTabItem(tab: .mkt, title: "MKT", icon: "so_megaphone")) }
         if me == nil || (me?.canView("van-don") ?? false) || (me?.canView("pipeline") ?? false) {
-            out.append(MainTabItem(tab: .ops, title: "Vận đơn", icon: "truck.box"))
+            out.append(MainTabItem(tab: .ops, title: "Vận đơn", icon: "so_truck"))
         }
-        out.append(MainTabItem(tab: .chat, title: "Tin nhắn", icon: "bubble.left.and.bubble.right", badge: ChatStore.shared.unreadTotal))
-        out.append(MainTabItem(tab: .more, title: "Khác", icon: "square.grid.2x2"))
+        out.append(MainTabItem(tab: .chat, title: "Tin nhắn", icon: "so_chat_round_dots", badge: ChatStore.shared.unreadTotal))
+        out.append(MainTabItem(tab: .more, title: "Khác", icon: "so_widget"))
         return out
     }
 
@@ -807,7 +807,7 @@ struct AlertsPage: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
                         .overlay { RoundedRectangle(cornerRadius: MT.rCell).strokeBorder(Palette.line, lineWidth: 1) }
-                }.buttonStyle(.plain)
+                }.buttonStyle(.bam)
             }
         }
         .padding(MT.cardPad).frame(maxWidth: .infinity, alignment: .leading).cardSurface()
@@ -935,7 +935,7 @@ private struct ShiftAlertRow: View {
         let tint: Color = high ? .bad : .warn
         let soft: Color = high ? Palette.badSoft : Palette.warnSoft
         HStack(alignment: .top, spacing: MT.cellGap) {
-            Image(systemName: "exclamationmark.triangle.fill")
+            Ico("exclamationmark.triangle.fill")
                 .foregroundStyle(tint)
                 .frame(width: 44, height: 44)
                 .background(soft, in: Circle())
@@ -995,7 +995,7 @@ private struct PriorityLink: View {
         .accessibilityElement(children: .combine)
     }
     var body: some View {
-        if let r = item.route { NavigationLink(value: r) { row }.buttonStyle(.plain) }
+        if let r = item.route { NavigationLink(value: r) { row }.buttonStyle(.bam) }
         else { row }
     }
 }
@@ -1120,7 +1120,7 @@ struct SubNav: View {
                                     .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.08), radius: 3, y: 1)
                             }
                         }
-                    }.buttonStyle(.plain).accessibilityAddTraits(selection == p.id ? .isSelected : []).id(p.id)
+                    }.buttonStyle(.bam).accessibilityAddTraits(selection == p.id ? .isSelected : []).id(p.id)
                 }
             }.padding(3).background(Palette.wash, in: .rect(cornerRadius: MT.rSeg))
             .overlay { RoundedRectangle(cornerRadius: MT.rSeg).strokeBorder(Palette.line, lineWidth: 1) }
@@ -1139,7 +1139,7 @@ struct SubNav: View {
                                             .padding(3).background(Palette.badge, in: .capsule)
                                     }
                                 }
-                            }.buttonStyle(.plain).id(p.id)
+                            }.buttonStyle(.bam).id(p.id)
                         }
                     }
                 }
@@ -1416,14 +1416,14 @@ struct MoreHome: View {
                             NavigationLink(value: route) {
                                 MoreSettingsRowLabel(icon: item.icon, tint: item.tint, title: item.title, subtitle: item.subtitle)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                         case .saleKpi:
                             NavigationLink {
                                 SaleKpiReadView()
                             } label: {
                                 MoreSettingsRowLabel(icon: item.icon, tint: item.tint, title: item.title, subtitle: item.subtitle)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                         }
                     }
                     .mtGreenRow(index: idx, showTop: false, showBottom: idx < items.count - 1)
@@ -1460,7 +1460,7 @@ struct MoreHome: View {
                         danger: true
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
 
                 Divider().padding(.leading, 62)
 
@@ -1475,7 +1475,7 @@ struct MoreHome: View {
                         danger: true
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
             .cardSurface()
         }
@@ -1554,7 +1554,7 @@ struct PrivacyRow: View {
                         .foregroundStyle(Palette.muted)
                 }
                 Spacer(minLength: 6)
-                Image(systemName: "arrow.up.right")
+                Ico("arrow.up.right")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Palette.muted)
             }
@@ -1562,7 +1562,7 @@ struct PrivacyRow: View {
             .padding(.vertical, 12)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bam)
         .cardSurface()
     }
 }
@@ -1581,7 +1581,7 @@ struct SatelliteSection: View {
             VStack(spacing: 0) {
                 ForEach(Array(list.enumerated()), id: \.element.id) { i, m in
                     if SatelliteCenter.known.contains(m.id) {
-                        NavigationLink(value: Route.satellite(m.id)) { row(m, known: true) }.buttonStyle(.plain)
+                        NavigationLink(value: Route.satellite(m.id)) { row(m, known: true) }.buttonStyle(.bam)
                     } else {
                         row(m, known: false)
                     }

@@ -46,10 +46,10 @@ struct AppSettingsView: View {
                                     Text(m.hint).mtFont(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)
                                 }
                                 Spacer()
-                                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 18)).foregroundStyle(on ? Color.good : Color.inkSoft.opacity(0.5))
+                                Ico(on ? "checkmark.circle.fill" : "circle").font(.system(size: 18)).foregroundStyle(on ? Color.good : Color.inkSoft.opacity(0.5))
                             }.padding(12).contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .accessibilityAddTraits(on ? .isSelected : [])
                         if i < IntroMode.allCases.count - 1 { Divider().padding(.leading, 12) }
                     }
@@ -68,17 +68,17 @@ struct AppSettingsView: View {
                                     Text(t.hint).mtFont(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)
                                 }
                                 Spacer()
-                                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 18)).foregroundStyle(on ? Color.good : Color.inkSoft.opacity(0.5))
+                                Ico(on ? "checkmark.circle.fill" : "circle").font(.system(size: 18)).foregroundStyle(on ? Color.good : Color.inkSoft.opacity(0.5))
                             }.padding(12).contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .accessibilityAddTraits(on ? .isSelected : [])
                         if i < OpenTab.allCases.count - 1 { Divider().padding(.leading, 12) }
                     }
                 }.background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
                 islandSection
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "bolt.fill").font(.system(size: 15)).foregroundStyle(Color.good)
+                    Ico("bolt.fill").font(.system(size: 15)).foregroundStyle(Color.good)
                     VStack(alignment: .leading, spacing: 3) {
                         if let ms = LaunchClock.enteredAppMs ?? LaunchClock.firstFrameMs {
                             Text("Tốc độ mở app lần này: \(ms) ms (< 2 giây)").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Color.ink)
@@ -88,7 +88,7 @@ struct AppSettingsView: View {
                              : "Đang tắt yêu cầu \(Biometric.name) khi mở app: mở app vào thẳng tức thì; các thao tác nhạy cảm (đổi SĐT/email, đăng xuất máy khác) vẫn xác thực \(Biometric.name).")
                             .mtFont(.caption).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
                     }
-                }.padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Color.brandSoft, in: .rect(cornerRadius: 12))
+                }.padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Color.brandSoft, in: .rect(cornerRadius: 14))
             }.padding(16).padding(.bottom, 90)
         }
         .navigationTitle("Cài đặt trên máy này").navigationBarTitleDisplayMode(.inline).brandNav()

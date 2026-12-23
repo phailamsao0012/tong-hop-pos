@@ -192,7 +192,7 @@ struct DeptBoards: View {
                 ForEach(Array(CompanyDept.allCases.enumerated()), id: \.element) { i, dept in
                     Group {
                         if dept.canOpen(me) {
-                            NavigationLink(value: Route.dept(dept, period: period, pos: pos, product: product)) { board(dept, d) }.buttonStyle(.plain)
+                            NavigationLink(value: Route.dept(dept, period: period, pos: pos, product: product)) { board(dept, d) }.buttonStyle(.bam)
                         } else {
                             board(dept, d).environment(\.boardLinked, false)
                         }
@@ -1100,11 +1100,11 @@ struct VanDonView: View {
                     Button {
                         explain = Self.vdExplain(.returned, d.total, basis, short: short, scope: dataScope, hideMoney: hideMoney)
                     } label: {
-                        Image(systemName: "info.circle")
+                        Ico("info.circle")
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(Palette.muted)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .accessibilityLabel("Giải thích tỷ lệ hoàn")
                 }
 
@@ -1167,7 +1167,7 @@ struct VanDonView: View {
                 }
 
                 if short {
-                    Label(VdBasis.shortNote, systemImage: "info.circle")
+                    Label(VdBasis.shortNote, so: "info.circle")
                         .font(.system(size: 12, weight: .regular))
                         .foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1198,7 +1198,7 @@ struct VanDonView: View {
                     badgeText: d.total.confirmRate.map { "XN \(Fmt.pct0($0))" } ?? "\(d.confirmers.count) NV"
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
 
             Button { activeSection = .sellers } label: {
                 MTDrilldownRow(
@@ -1210,7 +1210,7 @@ struct VanDonView: View {
                     tier: MTSignalTier.refund(d.total.returnRate)
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
 
             Button { activeSection = .reasons } label: {
                 MTDrilldownRow(
@@ -1222,7 +1222,7 @@ struct VanDonView: View {
                     alertCount: Int(d.total.failed)
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
 
             NavigationLink(value: Route.orders(vdOrdersQuery)) {
                 MTDrilldownRow(
@@ -1233,7 +1233,7 @@ struct VanDonView: View {
                     badgeText: "\(Fmt.int(d.total.closed)) đơn"
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
         }
     }
 

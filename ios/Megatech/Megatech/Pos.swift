@@ -46,7 +46,7 @@ struct PosBadge: View {
                 Image(PosInfo.asset(id)).renderingMode(.template).resizable().scaledToFit()
                     .foregroundStyle(c).frame(width: size * 0.62, height: size * 0.62)
             } else {
-                Image(systemName: "storefront").font(.system(size: size * 0.45, weight: .semibold)).foregroundStyle(c)
+                Ico("storefront").font(.system(size: size * 0.45, weight: .semibold)).foregroundStyle(c)
             }
         }
         .frame(width: size, height: size)
@@ -93,7 +93,7 @@ struct PosChip: View {
             .background(on ? c.opacity(0.08) : Color.mtSurfaceCell, in: .capsule)
             .overlay(Capsule().strokeBorder(on ? c.opacity(0.55) : Color.mtCardBorder, lineWidth: on ? 1.5 : 1))
             .animation(.snappy(duration: 0.25), value: on)
-        }.buttonStyle(.plain)
+        }.buttonStyle(.bam)
     }
 }
 
@@ -114,13 +114,13 @@ struct PosChipRow: View {
     var body: some View {
         Menu {
             Button { selection = "" } label: {
-                if selection.isEmpty { Label(allLabel, systemImage: "checkmark") } else { Text(allLabel) }
+                if selection.isEmpty { Label(allLabel, so: "checkmark") } else { Text(allLabel) }
             }
             Divider()
             ForEach(allowedOrder, id: \.self) { id in
                 let name = (PosBreakdown.names[id] ?? id) + (sync.pos.first { $0.posId == id }?.lastError != nil ? " · lỗi đồng bộ" : "")
                 Button { selection = id } label: {
-                    if selection == id { Label(name, systemImage: "checkmark") } else { Text(name) }
+                    if selection == id { Label(name, so: "checkmark") } else { Text(name) }
                 }
             }
         } label: {
@@ -158,7 +158,7 @@ struct PosMiniChip: View {
             .overlay(Capsule().strokeBorder(on ? c.opacity(0.6) : Color.mtCardBorder, lineWidth: on ? 1.5 : 1))
             .animation(.snappy(duration: 0.25), value: on)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bam)
         .accessibilityLabel(PosBreakdown.names[id] ?? id)
         .accessibilityAddTraits(on ? .isSelected : [])
     }

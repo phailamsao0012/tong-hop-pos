@@ -88,7 +88,7 @@ struct ShiftView: View {
                         Text("hôm qua \(Fmt.pct(d.yesterday.rate))").mtFont(.caption).foregroundStyle(Palette.muted)
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(MT.cardPad).tileSurface()
                     NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, posIds: posIds, group: "closed", basis: "confirmed", title: "Đơn chốt"))) { KpiCard(icon: "ic_m_revenue", tint: Palette.teal, label: "Giá trị đơn chốt", value: hideMoney ? "•••" : Fmt.shortMoney(d.staff.reduce(0) { $0 + $1.hotValue }), note: "so cùng ca hôm qua") }
-                }.buttonStyle(.plain)
+                }.buttonStyle(.bam)
                 // Hiệu suất nhân viên
                 SectionHead(title: "Hiệu suất nhân viên", action: showAll ? "Thu gọn" : "Xem tất cả")
                     .onTapGesture { withAnimation { showAll.toggle() } }
@@ -113,7 +113,7 @@ struct ShiftView: View {
                                 }
                                 Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft)
                             }.padding(12).contentShape(.rect)
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.bam)
                         if i < min(d.staff.count, showAll ? d.staff.count : 5) - 1 { Divider().padding(.leading, 60) }
                     }
                 }.background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
@@ -121,11 +121,11 @@ struct ShiftView: View {
                 ForEach(Array(d.alerts.enumerated()), id: \.offset) { _, a in
                     NavigationLink(value: alertRoute(a, in: d)) {
                         HStack(spacing: 12) {
-                            Image(systemName: "exclamationmark.triangle.fill").mtFont(.cardHeader).foregroundStyle(.white).frame(width: 34, height: 34).background(a.level == "high" ? Color.bad : Color.warn, in: .circle)
+                            Ico("exclamationmark.triangle.fill").mtFont(.cardHeader).foregroundStyle(.white).frame(width: 34, height: 34).background(a.level == "high" ? Color.bad : Color.warn, in: .circle)
                             VStack(alignment: .leading, spacing: 2) { Text(a.title).mtFont(.body).foregroundStyle(a.level == "high" ? Color.bad : Color.warn); Text(a.detail).mtFont(.caption).foregroundStyle(Color.inkSoft) }
                             Spacer(); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(a.level == "high" ? Color.bad : Color.warn)
                         }.padding(12).background((a.level == "high" ? Color.bad : Color.warn).opacity(0.08), in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke((a.level == "high" ? Color.bad : Color.warn).opacity(0.25)))
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.bam)
                 }
                 // Theo giờ
                 Panel {
@@ -141,7 +141,7 @@ struct ShiftView: View {
                                     }.frame(height: 80, alignment: .bottom)
                                     Text(String(Int(h.hour.prefix(2)) ?? 0) + "h").mtFont(.caption).monospacedDigit().foregroundStyle(Color.inkSoft)
                                 }.frame(maxWidth: .infinity).contentShape(.rect)
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.bam)
                         }
                     }
                 }
@@ -163,7 +163,7 @@ struct ShiftView: View {
                                 Text(Fmt.parseISO(f.at).map(Fmt.hm) ?? String(f.at.dropFirst(11).prefix(5)))
                                     .mtFont(.caption).monospacedDigit().foregroundStyle(Color.inkSoft)
                             }.padding(.vertical, 4).contentShape(.rect)
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.bam)
                     }
                 }
                 if let s = d.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(s))").font(.caption).foregroundStyle(Color.inkSoft) }

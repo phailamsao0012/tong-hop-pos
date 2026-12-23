@@ -24,9 +24,9 @@ struct RawOrdersView: View {
             VStack(alignment: .leading, spacing: 12) {
                 PageTitle(title: "Đơn nguồn Pancake POS", subtitle: "Minh bạch dữ liệu gốc. Vững vàng vận hành.")
                 HStack(spacing: 10) {
-                    Image(systemName: "cylinder.split.1x2.fill").mtFont(.cardHeader).foregroundStyle(Color.good).frame(width: 36, height: 36).background(Color.good.opacity(0.15), in: .rect(cornerRadius: MT.rCell))
+                    Ico("cylinder.split.1x2.fill").mtFont(.cardHeader).foregroundStyle(Color.good).frame(width: 36, height: 36).background(Color.good.opacity(0.15), in: .rect(cornerRadius: MT.rCell))
                     Text("Đây là dữ liệu đơn hàng nguồn được đồng bộ trực tiếp từ Pancake POS. Phục vụ đối soát, CSKH và vận hành nội bộ.").mtFont(.caption).foregroundStyle(Color.ink)
-                }.padding(12).background(Color.brandSoft, in: .rect(cornerRadius: 12))
+                }.padding(12).background(Color.brandSoft, in: .rect(cornerRadius: 14))
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 4) { Text("POS").mtFont(.caption).foregroundStyle(Color.inkSoft)
                         Menu { Button("Tất cả POS") { setPos("") }; ForEach(PosBreakdown.order, id: \.self) { id in Button(PosBreakdown.names[id] ?? id) { setPos(id) } } } label: { SelectBox(text: pos.isEmpty ? "Tất cả POS" : (PosBreakdown.short[pos] ?? pos)) } }
@@ -52,18 +52,18 @@ struct RawOrdersView: View {
                                 HStack { Text("#\(o.orderId)").mtFont(.body).foregroundStyle(Color.ink); Tag(text: o.statusName, tone: tone(o.statusCode)); Spacer(); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) }
                                 Text(Fmt.dateTime(o.createdAt)).mtFont(.caption).foregroundStyle(Color.inkSoft)
                                 HStack(spacing: 14) {
-                                    HStack(spacing: 4) { Image(systemName: "person").mtFont(.caption); Text(o.customer ?? (o.phone.map { Fmt.maskedPhone($0) }) ?? "Khách lẻ").lineLimit(1) }
+                                    HStack(spacing: 4) { Ico("person").mtFont(.caption); Text(o.customer ?? (o.phone.map { Fmt.maskedPhone($0) }) ?? "Khách lẻ").lineLimit(1) }
                                     PosLabel(id: o.posId, name: o.posName)
                                     Spacer()
-                                    HStack(spacing: 4) { Image(systemName: "banknote").mtFont(.caption); CompactMoneyText(amount: o.net ?? o.currentTotal ?? 0, withCurrency: true).mtFont(.caption).foregroundStyle(Color.ink) }
+                                    HStack(spacing: 4) { Ico("banknote").mtFont(.caption); CompactMoneyText(amount: o.net ?? o.currentTotal ?? 0, withCurrency: true).mtFont(.caption).foregroundStyle(Color.ink) }
                                 }.mtFont(.caption).foregroundStyle(Color.inkSoft).padding(.top, 4)
                             }
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.bam)
                     }
                     if hasMore { Button { Task { await load(next: true) } } label: { Text("Tải thêm").mtFont(.body).foregroundStyle(Color.brand).frame(maxWidth: .infinity).padding(10) } }
                     if rows.isEmpty && !loading && error == nil { Panel { Text("Không có đơn khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft) } }
                 }
-                HStack(spacing: 8) { Image(systemName: "cylinder.split.1x2").foregroundStyle(Color.good); Text("Trường dữ liệu hiển thị theo cấu trúc gốc Pancake POS (Mã đơn, thời gian, POS, khách hàng, sản phẩm, giá trị…).").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(12).background(Color.brandSoft.opacity(0.6), in: .rect(cornerRadius: 12))
+                HStack(spacing: 8) { Ico("cylinder.split.1x2").foregroundStyle(Color.good); Text("Trường dữ liệu hiển thị theo cấu trúc gốc Pancake POS (Mã đơn, thời gian, POS, khách hàng, sản phẩm, giá trị…).").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(12).background(Color.brandSoft.opacity(0.6), in: .rect(cornerRadius: 14))
             }.padding(16)
         }
         .navigationTitle("Đơn nguồn Pancake POS").navigationBarTitleDisplayMode(.inline).brandNav()
@@ -94,7 +94,7 @@ struct RawOrdersView: View {
 struct SelectBox: View {
     let text: String; var icon: String? = nil
     var body: some View {
-        HStack(spacing: 6) { if let icon { Image(systemName: icon).mtFont(.caption).foregroundStyle(Color.inkSoft) }; Text(text).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1); Spacer(); Image(systemName: "chevron.down").mtFont(.caption).foregroundStyle(Color.inkSoft) }
+        HStack(spacing: 6) { if let icon { Ico(icon).mtFont(.caption).foregroundStyle(Color.inkSoft) }; Text(text).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1); Spacer(); Image(systemName: "chevron.down").mtFont(.caption).foregroundStyle(Color.inkSoft) }
             .padding(.horizontal, 10).padding(.vertical, 9).background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
     }
 }
@@ -161,13 +161,13 @@ struct MonthlyView: View {
                     Menu {
                         ForEach(0..<12, id: \.self) { i in
                             Button { offset = i } label: {
-                                if offset == i { Label(monthTitle(for: i), systemImage: "checkmark") }
+                                if offset == i { Label(monthTitle(for: i), so: "checkmark") }
                                 else { Text(monthTitle(for: i)) }
                             }
                         }
                     } label: {
                         HStack {
-                            Image(systemName: "calendar").foregroundStyle(Color.inkSoft)
+                            Ico("calendar").foregroundStyle(Color.inkSoft)
                             Text(month.2).mtFont(.body).foregroundStyle(Color.ink).rolling(month.2)
                             Spacer()
                             Image(systemName: "chevron.down").mtFont(.caption).foregroundStyle(Color.inkSoft)
@@ -207,7 +207,7 @@ struct MonthlyView: View {
                         NavigationLink(value: q("confirmed", "created", "Đơn đang xử lý")) { SmallStat(icon: "clock.fill", tint: .warn, label: "Đơn đang xử lý", value: Fmt.int(pr), pct: pcts?[1]) }
                         NavigationLink(value: q("returned", "created", "Đơn hoàn")) { SmallStat(icon: "arrow.uturn.backward.circle.fill", tint: Palette.mtRolePurpleInk, label: "Đơn hoàn", value: Fmt.int(rt), pct: pcts?[2]) }
                         NavigationLink(value: q("cancelled", "created", "Đơn hủy")) { SmallStat(icon: "ic_m_cancelled", tint: .bad, label: "Đơn hủy", value: Fmt.int(cn), pct: pcts?[3]) }
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.bam)
                     Panel {
                         HStack { Text("Xu hướng doanh thu").mtFont(.cardHeader); Spacer(); HStack(spacing: 10) { HStack(spacing: 3) { Circle().fill(Color.good.opacity(0.35)).frame(width: 7, height: 7); Text(month.3) }; HStack(spacing: 3) { Circle().fill(Color.good).frame(width: 7, height: 7); Text(month.2) } }.mtFont(.caption).foregroundStyle(Color.inkSoft) }
                         MTTrendChart(points: cumulative(data?.current.series ?? [], targetTotal: t.closedNet),
@@ -223,7 +223,7 @@ struct MonthlyView: View {
                         PosBreakdown(rows: data?.current.byPos ?? [], total: t.closedNet, pick: { posBinding.wrappedValue = $0 }, prev: data?.compare?.byPos ?? [])
                     }
                     PrimaryButton(title: "Xuất báo cáo", icon: "square.and.arrow.down") { share = true; API.logExport(view: "monthly", file: "Báo cáo \(month.2) (chữ)", rows: (data?.current.byPos ?? []).count) }
-                    HStack(alignment: .top, spacing: 8) { Image(systemName: "info.circle.fill").foregroundStyle(Color.mtBrandPrimary); VStack(alignment: .leading, spacing: 3) { Text("Ghi chú & Định nghĩa số liệu").mtFont(.body).foregroundStyle(Color.ink); Text("Doanh thu: tổng tiền hàng sau chiết khấu, chưa gồm phí vận chuyển. Đơn chốt tính theo giờ xác nhận lần đầu (như Pancake); đơn đã giao, đang xử lý, hoàn, hủy tính theo ngày tạo đơn trong tháng.").mtFont(.caption).foregroundStyle(Color.inkSoft) } }.padding(12).background(Color.mtBrandPrimary.opacity(0.08), in: .rect(cornerRadius: 12))
+                    HStack(alignment: .top, spacing: 8) { Ico("info.circle.fill").foregroundStyle(Color.mtBrandPrimary); VStack(alignment: .leading, spacing: 3) { Text("Ghi chú & Định nghĩa số liệu").mtFont(.body).foregroundStyle(Color.ink); Text("Doanh thu: tổng tiền hàng sau chiết khấu, chưa gồm phí vận chuyển. Đơn chốt tính theo giờ xác nhận lần đầu (như Pancake); đơn đã giao, đang xử lý, hoàn, hủy tính theo ngày tạo đơn trong tháng.").mtFont(.caption).foregroundStyle(Color.inkSoft) } }.padding(12).background(Color.mtBrandPrimary.opacity(0.08), in: .rect(cornerRadius: 14))
                     if let synced = data?.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(synced))").font(.caption).foregroundStyle(Color.inkSoft) }
                 } else if error == nil { SkeletonGrid(tiles: 2); Skeleton(height: 200) }
             }.padding(16)
@@ -275,7 +275,7 @@ struct SmallStat: View {
             Text(label).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
             Text(value).mtFont(.cardMetric).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.6).rolling(value)
             if let pct { Text("(\(Fmt.pct0(pct)))").mtFont(.caption).foregroundStyle(Color.inkSoft) }
-        }.frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Color.card, in: .rect(cornerRadius: 12)).cardShadow()
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
     }
 }
 
@@ -361,7 +361,7 @@ struct CustomReportView: View {
             VStack(alignment: .leading, spacing: 12) {
                 PageTitle(title: "Báo cáo tùy chỉnh", subtitle: "Tự chọn chỉ số, cách nhóm và kiểu hiển thị", trailing: AnyView(Button {
                     metrics = [.closedNet, .closedOrders]; groupBy = "day"; dim = "time"; chart = "bar"; period = .month; pos = nil
-                } label: { HStack(spacing: 4) { Image(systemName: "arrow.counterclockwise"); Text("Đặt lại") }.mtFont(.caption).foregroundStyle(Color.ink) }))
+                } label: { HStack(spacing: 4) { Ico("arrow.counterclockwise"); Text("Đặt lại") }.mtFont(.caption).foregroundStyle(Color.ink) }))
                 Panel {
                     StepTitle(n: 1, text: "Chọn chỉ số (Tối đa 3 chỉ số)")
                     FlowChips {
@@ -374,7 +374,7 @@ struct CustomReportView: View {
                                     if metrics.count > 1 { Image(systemName: "xmark").mtFont(.caption) }
                                 }
                                 .mtFont(.caption).foregroundStyle(Color.good).padding(.horizontal, 10).padding(.vertical, 6).background(Color.brandSoft, in: .capsule)
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.bam)
                         }
                         if metrics.count < 3 { Menu { ForEach(SeriesMetric.allCases.filter { !metrics.contains($0) }) { m in Button(m.rawValue) { metrics.append(m) } } } label: { HStack(spacing: 4) { Image(systemName: "plus"); Text("Thêm chỉ số") }.mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 6).overlay(Capsule().stroke(Color.mtCardBorder)) } }
                     }
@@ -442,7 +442,7 @@ struct CustomReportView: View {
                     savedSignature = currentSignature
                     withAnimation { saved = true }
                 }
-                HStack(alignment: .top, spacing: 8) { Image(systemName: "lightbulb.fill").foregroundStyle(Color.warn); Text("Báo cáo tùy chỉnh sẽ được lưu trên máy này và mở lại đúng bộ lọc lần sau. Chạm một cột để xem đơn cấu thành.").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(12).background(Color.warn.opacity(0.1), in: .rect(cornerRadius: 12))
+                HStack(alignment: .top, spacing: 8) { Ico("lightbulb.fill").foregroundStyle(Color.warn); Text("Báo cáo tùy chỉnh sẽ được lưu trên máy này và mở lại đúng bộ lọc lần sau. Chạm một cột để xem đơn cấu thành.").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(12).background(Color.warn.opacity(0.1), in: .rect(cornerRadius: 14))
             }.padding(16)
         }
         .navigationTitle("Báo cáo tùy chỉnh").navigationBarTitleDisplayMode(.inline).brandNav()
@@ -536,7 +536,7 @@ struct CustomReportView: View {
 struct StepTitle: View { let n: Int; let text: String; var body: some View { HStack(spacing: 8) { Text("\(n)").mtFont(.caption).foregroundStyle(.white).frame(width: 18, height: 18).background(Color.brandDeep, in: .circle); Text(text).mtFont(.body).foregroundStyle(Color.ink) } } }
 struct ChartTypeTile: View {
     let icon: String; let label: String; let on: Bool; let tap: () -> Void
-    var body: some View { Button(action: tap) { VStack(spacing: 4) { Image(systemName: icon).mtFont(.cardHeader); Text(label).mtFont(.caption).lineLimit(1).minimumScaleFactor(0.7) }.foregroundStyle(on ? .white : Color.ink).frame(maxWidth: .infinity).padding(.vertical, 10).background(on ? Color.brandDeep : Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(on ? .clear : Color.mtCardBorder)) }.buttonStyle(.plain) }
+    var body: some View { Button(action: tap) { VStack(spacing: 4) { Ico(icon).mtFont(.cardHeader); Text(label).mtFont(.caption).lineLimit(1).minimumScaleFactor(0.7) }.foregroundStyle(on ? .white : Color.ink).frame(maxWidth: .infinity).padding(.vertical, 10).background(on ? Color.brandDeep : Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(on ? .clear : Color.mtCardBorder)) }.buttonStyle(.bam) }
 }
 /// Xếp chip xuống dòng.
 struct FlowChips<Content: View>: View { @ViewBuilder let content: Content; var body: some View { ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 8) { content } } } }
@@ -567,7 +567,7 @@ struct BarChart: View {
                             .minimumScaleFactor(0.65)
                     }
                     .frame(maxWidth: .infinity, minHeight: 142, alignment: .bottom)
-                    if let r = route(p.0) { NavigationLink(value: r) { bar }.buttonStyle(.plain) } else { bar }
+                    if let r = route(p.0) { NavigationLink(value: r) { bar }.buttonStyle(.bam) } else { bar }
                 }
             }
         } else {
@@ -579,7 +579,7 @@ struct BarChart: View {
                             GrowBar(height: max(3, 120 * p.1 / maxV), color: .good).frame(width: 24)
                             Text(p.0).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1).frame(width: 38)
                         }.frame(height: 160, alignment: .bottom)
-                        if let r = route(p.0) { NavigationLink(value: r) { bar }.buttonStyle(.plain) } else { bar }
+                        if let r = route(p.0) { NavigationLink(value: r) { bar }.buttonStyle(.bam) } else { bar }
                     }
                 }
             }
@@ -656,7 +656,7 @@ struct AuditView: View {
                             Button { selectedItem = a } label: {
                                 HStack(alignment: .top, spacing: 10) {
                                     VStack(spacing: 0) {
-                                        Image(systemName: icon(a.action)).mtFont(.caption).foregroundStyle(.white).frame(width: 26, height: 26).background(tint(a.action, a.status), in: .circle)
+                                        Ico(icon(a.action)).mtFont(.caption).foregroundStyle(.white).frame(width: 26, height: 26).background(tint(a.action, a.status), in: .circle)
                                         if i < items.count - 1 { Rectangle().fill(Color.mtCardBorder).frame(width: 2).frame(maxHeight: .infinity) }
                                     }
                                     Text(String(Fmt.dateTime(a.at).prefix(5))).mtFont(.caption).foregroundStyle(Color.ink).frame(width: 40, alignment: .leading).padding(.top, 5)
@@ -671,11 +671,11 @@ struct AuditView: View {
                                         if let s = a.status, s >= 400 { Tag(text: "Lỗi \(s)", tone: .red) }
                                     }.padding(.top, 4)
                                     Spacer()
-                                    Image(systemName: "info.circle").mtFont(.caption).foregroundStyle(Color.inkSoft).padding(.top, 8)
+                                    Ico("info.circle").mtFont(.caption).foregroundStyle(Color.inkSoft).padding(.top, 8)
                                 }
                                 .padding(.bottom, 10)
                                 .contentShape(.rect)
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.bam)
                         }
                         if let d = data, Double(items.count) < d.total { Button { Task { await load(next: true) } } label: { Text("Tải thêm").mtFont(.body).foregroundStyle(Color.brand).frame(maxWidth: .infinity) } }
                     }
@@ -859,12 +859,12 @@ struct SaleKpiReadView: View {
                         ForEach(monthChoices, id: \.self) { ym in
                             Button { month = ym } label: {
                                 let label = "Tháng " + Fmt.monthLabel(ym)
-                                if month == ym { Label(label, systemImage: "checkmark") } else { Text(label) }
+                                if month == ym { Label(label, so: "checkmark") } else { Text(label) }
                             }
                         }
                     } label: {
                         HStack {
-                            Image(systemName: "calendar").foregroundStyle(Color.inkSoft)
+                            Ico("calendar").foregroundStyle(Color.inkSoft)
                             Text("Tháng " + Fmt.monthLabel(month)).mtFont(.body).foregroundStyle(Color.ink)
                             Spacer()
                             Image(systemName: "chevron.down").mtFont(.caption).foregroundStyle(Color.inkSoft)

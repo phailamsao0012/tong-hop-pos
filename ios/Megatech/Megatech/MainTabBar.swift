@@ -26,10 +26,13 @@ enum MainBar {
     /// Lò xo của mẫu (v = (v + (đích − x)·0,16)·0,7 mỗi khung 60 hình/giây): độ cứng 0,16·60² ≈ 576, giảm chấn −ln(0,7)·60 ≈ 21,4.
     static let spring = Animation.interpolatingSpring(mass: 1, stiffness: 576, damping: 21.4)
     /// Màu chấm: nền sáng #186932, nền tối #7dbe34.
-    static let dotColor = Palette.dynamic(0x186932, 0x7DBE34)
+    static let dotColor = Palette.dynamic(0x186932, 0x26803B)
     /// Biểu tượng trong chấm: nền sáng trắng, nền tối xanh đen.
-    static let onDot = Palette.dynamic(0xFFFFFF, 0x0B1A0F)
-    static let badgeColor = Color(hex: 0xC92A37)
+    static let onDot = Palette.dynamic(0xFFFFFF, 0xFFFFFF)
+    static let badgeColor = Palette.badge
+    /// Hai màu hình của mục chưa mở.
+    static let offA = Palette.dynamic(0x4D7A60, 0x93B3A5)
+    static let offB = Palette.dynamic(0xB9DC93, 0x3F6B4E)
 }
 
 /// Dải thanh: mép trên phẳng ở `edge`, cong lên tới `bump` quanh tâm chấm `cx` (đường cong theo mẫu kiểu 2).
@@ -130,10 +133,10 @@ private struct MainTabButton: View {
         Button(action: action) {
             ZStack(alignment: .top) {
                 Color.clear
-                Image(systemName: item.icon)
-                    .font(.system(size: 19, weight: isOn ? .semibold : .medium))
-                    .foregroundStyle(isOn ? MainBar.onDot : Palette.muted)
-                    .frame(width: 26, height: 23)
+                // Bản 23: hình hai màu Solar; mục đang mở trắng trong chấm xanh.
+                Ico(item.icon, kieu: .haiMau, size: 24)
+                    .soMau(isOn ? MainBar.onDot : MainBar.offA, isOn ? MainBar.onDot.opacity(0.62) : MainBar.offB)
+                    .frame(width: 26, height: 24)
                     .overlay(alignment: .topTrailing) {
                         if item.badge > 0 {
                             Text(item.badge > 99 ? "99+" : "\(item.badge)")
@@ -162,7 +165,7 @@ private struct MainTabButton: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle().offset(y: isOn ? MainBar.dotTop : MainBar.edge))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bam)
         .frame(height: MainBar.height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.title)
@@ -170,7 +173,7 @@ private struct MainTabButton: View {
         .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
         .accessibilityHint(isOn ? "Đang mở. Chạm lại để về đầu trang." : "")
         .accessibilityShowsLargeContentViewer {
-            Label(item.title, systemImage: item.icon)
+            Label(item.title, so: item.icon)
         }
     }
 }

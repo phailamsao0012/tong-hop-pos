@@ -145,7 +145,7 @@ struct PersonKpiTableCard: View {
                         NavigationLink(value: Route.orders(q)) {
                             kpiRow(item: item, index: idx)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     } else {
                         kpiRow(item: item, index: idx)
                     }
@@ -161,7 +161,7 @@ struct PersonKpiTableCard: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 11)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .overlay(alignment: .bottom) {
                         if hasUnassigned || footnote != nil {
                             Rectangle().fill(Palette.mtRowDivider).frame(height: 0.8)

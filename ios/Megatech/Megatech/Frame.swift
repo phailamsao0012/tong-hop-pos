@@ -40,11 +40,12 @@ extension Period {
 /// Nút ở đầu trang: vuông bo 12pt, có nền, vùng chạm 44pt.
 struct HeaderSquare: ViewModifier {
     func body(content: Content) -> some View {
-        content.font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.ink)
+        // Bản 23: nút tròn trắng 44, bóng nhẹ.
+        content.font(.system(size: 19, weight: .regular)).foregroundStyle(Palette.ink)
             .frame(width: 44, height: 44)
-            .background(Palette.wash, in: .rect(cornerRadius: 12))
-            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.line, lineWidth: 1) }
-            .contentShape(.rect)
+            .background(Palette.mtSurfaceCard, in: .circle)
+            .modifier(BongNhe())
+            .contentShape(.circle)
     }
 }
 
@@ -53,7 +54,7 @@ struct EyeButton: View {
     @AppStorage("thp_hide_money") private var hideMoney = false
     var body: some View {
         Button { hideMoney.toggle() } label: {
-            Image(systemName: hideMoney ? "eye.slash" : "eye").modifier(HeaderSquare())
+            Ico(hideMoney ? "eye.slash" : "eye").modifier(HeaderSquare())
         }
         .buttonStyle(MTPressStyle())
         .accessibilityLabel(hideMoney ? "Hiện số tiền" : "Ẩn số tiền")
@@ -74,7 +75,7 @@ struct QRHeaderButton: View {
     @State private var scanning = false
     var body: some View {
         Button { scanning = true } label: {
-            Image(systemName: "qrcode.viewfinder").modifier(HeaderSquare())
+            Ico("qrcode.viewfinder").modifier(HeaderSquare())
         }
         .buttonStyle(MTPressStyle())
         .accessibilityLabel("Quét mã QR đăng nhập máy tính")
@@ -91,8 +92,9 @@ struct StatusBarBackdrop: ViewModifier {
         return window?.safeAreaInsets.top ?? 0
     }
     func body(content: Content) -> some View {
-        content.overlay {
-            Palette.bg.frame(height: topInset)
+        // Bản 23: dải che vùng giờ cùng màu vệt xanh đầu trang (NenTren), nền trang cũng là NenTren.
+        content.background { NenTren() }.overlay {
+            Palette.dynamic(0xD1EFB4, 0x123321).frame(height: topInset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .ignoresSafeArea(edges: .top)
                 .allowsHitTesting(false).accessibilityHidden(true)
@@ -154,22 +156,18 @@ struct ChildHeader: View {
     @Environment(AppNav.self) private var nav: AppNav?
     private var crumb: String { parent ?? nav?.tab.crumb ?? "Quay lại" }
     var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                if back {
-                    Button { dismiss() } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold))
-                            Text(crumb).mtFont(.caption).fontWeight(.semibold)
-                        }
-                        .foregroundStyle(Palette.accent).frame(minHeight: 40).contentShape(.rect)
-                    }
-                    .buttonStyle(.plain).accessibilityLabel("Quay lại \(crumb)")
+        // Bản 23 "DauMan" trang con: mũi tên trần, tên màn 22 đậm lệch trái, nút tròn trắng bên phải.
+        HStack(alignment: .center, spacing: 6) {
+            if back {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.ink)
+                        .frame(width: 44, height: 44).contentShape(.rect)
                 }
-                Text(title).font(MT.screenTitle).foregroundStyle(Palette.ink).lineLimit(2).minimumScaleFactor(0.8)
-                    .accessibilityAddTraits(.isHeader)
+                .buttonStyle(.bam).accessibilityLabel("Quay lại \(crumb)").padding(.leading, -12)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(title).font(.system(size: 22, weight: .bold)).foregroundStyle(Palette.ink).lineLimit(2).minimumScaleFactor(0.8)
+                .accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity, alignment: .leading)
             if let info { InfoButton(info).modifier(HeaderSquare()) }
             GlobalSearchHeaderButton()
             if let refresh {
@@ -178,7 +176,7 @@ struct ChildHeader: View {
                     refreshing = true
                     Task { await refresh(); refreshing = false }
                 } label: {
-                    Image(systemName: "arrow.clockwise").modifier(HeaderSquare()).opacity(refreshing ? 0.5 : 1)
+                    Ico("arrow.clockwise", kieu: .net).modifier(HeaderSquare()).opacity(refreshing ? 0.5 : 1)
                 }
                 .buttonStyle(MTPressStyle()).accessibilityLabel("Làm mới")
             }
@@ -238,15 +236,15 @@ struct ScopeFilterPill: View {
     }
     private var pillLabel: some View {
         HStack(spacing: 8) {
-            Image(systemName: "line.3.horizontal.decrease").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.muted)
+            Ico("line.3.horizontal.decrease").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.muted)
             Text(summary).mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.ink)
                 .lineLimit(1).minimumScaleFactor(0.75)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.muted)
         }
         .padding(.horizontal, 14).frame(minHeight: 44)
-        .background(Palette.card, in: .rect(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.line, lineWidth: 1) }
+        .background(Palette.card, in: .rect(cornerRadius: 14))
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.line, lineWidth: 1) }
         .contentShape(.rect)
     }
     var body: some View {

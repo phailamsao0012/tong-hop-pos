@@ -13,9 +13,9 @@ struct InfoButton: View {
     init(_ info: InfoText) { self.info = info }
     var body: some View {
         Button { open = true } label: {
-            Image(systemName: "info.circle").font(.system(size: 18)).foregroundStyle(Palette.muted)
+            Ico("info.circle").font(.system(size: 18)).foregroundStyle(Palette.muted)
                 .frame(width: 44, height: 44).contentShape(.rect)
-        }.buttonStyle(.plain).accessibilityLabel("Giải thích: \(info.title)")
+        }.buttonStyle(.bam).accessibilityLabel("Giải thích: \(info.title)")
         .sheet(isPresented: $open) { InfoSheet(info: info) }
     }
 }
@@ -55,13 +55,14 @@ struct Pill: View {
     var body: some View {
         HStack(spacing: 8) {
             if let leading { leading }
-            else if let icon { Image(systemName: icon).font(.system(size: 15)).foregroundStyle(Palette.muted) }
+            else if let icon { Ico(icon).font(.system(size: 15)).foregroundStyle(Palette.muted) }
             Text(title).mtFont(.body).fixedSize(horizontal: false, vertical: true)
             if chevron { Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.muted) }
         }.foregroundStyle(on ? Palette.accent : Palette.ink)
-        .padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 44)
-        .background(Palette.wash, in: .capsule)
-        .overlay { Capsule().strokeBorder(on ? Palette.accent : .clear, lineWidth: 1.5) }
+        .padding(.horizontal, 14).frame(minHeight: 40)
+        .background(on ? Palette.oHinh : Palette.mtSurfaceCard, in: .capsule)
+        .overlay { Capsule().strokeBorder(on ? Palette.accent.opacity(0.6) : .clear, lineWidth: 1.5) }
+        .frame(minHeight: 44)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -79,7 +80,7 @@ struct ProductPill: View {
     var body: some View {
         Menu {
             ForEach([("all", "Tất cả nhóm"), ("gentadox", "Gentadox"), ("skgk", "SK + GK")], id: \.0) { key, name in
-                Button { selection = key } label: { if selection == key { Label(name, systemImage: "checkmark") } else { Text(name) } }
+                Button { selection = key } label: { if selection == key { Label(name, so: "checkmark") } else { Text(name) } }
             }
         } label: { Pill(title: title, icon: "shippingbox", on: selection != "all") }
         .accessibilityLabel("Nhóm đơn: \(title)").sensoryFeedback(.selection, trigger: selection)
@@ -134,21 +135,21 @@ private struct Surface: ViewModifier {
                     .allowsHitTesting(false)
             }
             // Thẻ nổi khối 2.0: bóng mềm (sáng) / bóng sâu (tối).
-            .shadow(color: scheme == .dark ? .black.opacity(0.45) : Color(red: 0.05, green: 0.16, blue: 0.12).opacity(0.07), radius: scheme == .dark ? 14 : 12, y: scheme == .dark ? 8 : 6)
+            // Bản 23: thẻ sáng bỏ viền, bóng 0 10 24 -18 màu #0c321c 40%.
+            .shadow(color: scheme == .dark ? .black.opacity(0.45) : Color(red: 0x0C / 255, green: 0x32 / 255, blue: 0x1C / 255).opacity(0.13), radius: scheme == .dark ? 14 : 9, y: scheme == .dark ? 8 : 8)
     }
 }
 private struct CardShadow: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.shadow(color: scheme == .dark ? .black.opacity(0.42) : Color(red: 0.05, green: 0.16, blue: 0.12).opacity(0.07), radius: 12, y: 6)
+        content.shadow(color: scheme == .dark ? .black.opacity(0.42) : Color(red: 0x0C / 255, green: 0x32 / 255, blue: 0x1C / 255).opacity(0.13), radius: 9, y: 8)
     }
 }
 
 extension View {
     func cardSurface(radius: CGFloat = MT.rCard) -> some View { modifier(Surface(radius: radius)) }
-    func heroSurface(tint: Color = Palette.accent) -> some View {
-        padding(MT.cardPad).foregroundStyle(Palette.heroInk).modifier(Surface(hero: true, tint: tint))
-    }
+    /// Bản 23: thẻ đầu màn là thẻ xanh (chữ trắng, màu bên trong đọc theo nền tối).
+    func heroSurface(tint: Color = Palette.accent) -> some View { theXanh() }
     func tileSurface() -> some View { padding(MT.cardPad).background(Palette.wash, in: .rect(cornerRadius: MT.rCell)) }
 }
 
@@ -160,7 +161,7 @@ struct DeltaPill: View {
     private var down: Bool { text.hasPrefix("-") || text.hasPrefix("−") }
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: down ? "arrow.down.right" : "arrow.up.right").font(.footnote.weight(.bold))
+            Ico(down ? "arrow.down.right" : "arrow.up.right").font(.footnote.weight(.bold))
             Text(text).font(.footnote.weight(.bold)).monospacedDigit().lineLimit(1)
         }
         .fixedSize(horizontal: true, vertical: false)
@@ -179,10 +180,15 @@ struct IconSquare: View {
     var filled = false
     init(_ icon: String, tint: Color, size: CGFloat = 32, filled: Bool = false) { self.icon = icon; self.tint = tint; self.size = size; self.filled = filled }
     var body: some View {
-        let fillTint = filled && tint == Color.brand ? Palette.mtBrandPrimary : tint
-        MetricIcon(icon, size: size * 0.48).foregroundStyle(filled ? .white : tint)
-            .frame(width: size, height: size).background(filled ? fillTint : Palette.wash, in: .rect(cornerRadius: size * 0.28))
-            .accessibilityHidden(true)
+        // Bản 23: ô bo 31%, hình hai màu 62%; tint chỉ còn để phân biệt ô báo động (đỏ).
+        let bao = tint == Palette.bad || tint == Palette.badge || tint == Palette.mtDangerInk
+        if filled {
+            Ico(icon, kieu: .dac, size: size * 0.62).foregroundStyle(.white)
+                .frame(width: size, height: size).background(bao ? Palette.baoA : Palette.mtBrandPrimary, in: .rect(cornerRadius: size * 0.31, style: .continuous))
+                .accessibilityHidden(true)
+        } else {
+            OHinh(icon, size: size, bao: bao)
+        }
     }
 }
 
@@ -478,38 +484,67 @@ extension RankRow where Trailing == EmptyView {
 
 // Bộ thành phần giao diện theo bộ ảnh thiết kế MEGATECH. Mọi màn dùng chung để đồng bộ.
 
-/// Đầu tab gốc (khung Gemini): dòng nhỏ ("Chào buổi sáng, … · Thứ Hai 09/11", "Tháng 11/2026"), tiêu đề lớn,
-/// bên phải các nút vuông bo 12pt (làm mới / đồng bộ, mắt che số, chuông có số đỏ).
+/// Đầu tab gốc (bản 23 "DauMan"): tiêu đề lớn lệch trái, bên phải cụm nút tròn trắng (tìm, đồng bộ, mắt, chuông, QR).
+/// chao (lời chào, tên): kiểu Tổng quan, ảnh đại diện + lời chào + viên "Tìm" + chuông.
 struct TabHeader: View {
     let title: String
     var greeting: String? = nil
     var subtitle: String? = nil
     var actions: HeaderActions = [.eye]
+    var chao: (String, String)? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .bottom, spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    if let greeting {
-                        Text(greeting).mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.muted)
-                            .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
-                    }
-                    Text(title).font(MT.screenTitle).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-                }.frame(maxWidth: .infinity, alignment: .leading)
-                GlobalSearchHeaderButton()
-                if actions.contains(.sync) { SyncButton() }
-                if actions.contains(.eye) { EyeButton() }
-                if actions.contains(.bell) { BellButton() }
-                if actions.contains(.qr) { QRHeaderButton() }
+            HStack(alignment: .center, spacing: 10) {
+                if let chao {
+                    Avatar(name: chao.1, size: 44)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(chao.0).font(.system(size: 14)).foregroundStyle(Palette.muted).lineLimit(1)
+                        Text(chao.1).font(.system(size: 17, weight: .bold)).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.8)
+                            .accessibilityAddTraits(.isHeader)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
+                    GlobalSearchHeaderButton(pill: true)
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let greeting {
+                            Text(greeting).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.muted)
+                                .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Text(title).font(.system(size: 30, weight: .bold)).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.7)
+                            .accessibilityAddTraits(.isHeader)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                HStack(spacing: 8) {
+                    if chao == nil { GlobalSearchHeaderButton() }
+                    if actions.contains(.sync) { SyncButton() }
+                    if actions.contains(.eye) { EyeButton() }
+                    if actions.contains(.bell) { BellButton() }
+                    if actions.contains(.qr) { QRHeaderButton() }
+                }
             }
             if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
         }
+    }
+}
+/// Nền của đầu màn đứng yên: cùng vệt xanh với nền trang, mờ dần 14 pt ở mép dưới để nội dung cuộn qua không bị cắt cứng.
+struct DauManNen: View {
+    var body: some View {
+        NenTren()
+            .mask {
+                VStack(spacing: 0) {
+                    Rectangle()
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
+                }.padding(.bottom, -14).ignoresSafeArea(edges: .top)
+            }
+            .padding(.bottom, -14)
+            .allowsHitTesting(false)
     }
 }
 /// Ô đồng bộ ở đầu trang: mở Thông báo ngay trong tab đang xem và cuộn tới Đồng bộ Pancake.
 struct SyncButton: View {
     @Environment(SyncStatus.self) private var sync
     private var icon: some View {
-        Image(systemName: "arrow.triangle.2.circlepath").modifier(HeaderSquare())
+        Ico("arrow.triangle.2.circlepath").modifier(HeaderSquare())
             .overlay(alignment: .topTrailing) {
                 Circle().fill(sync.tone).frame(width: 9, height: 9)
                     .overlay { Circle().strokeBorder(Palette.bg, lineWidth: 2) }
@@ -518,7 +553,7 @@ struct SyncButton: View {
     }
     var body: some View {
         NavigationLink(value: Route.alertsSync) { icon }
-            .buttonStyle(.plain).accessibilityLabel("\(sync.title), \(sync.subtitle)")
+            .buttonStyle(.bam).accessibilityLabel("\(sync.title), \(sync.subtitle)")
             .accessibilityHint("Mở Thông báo, phần Đồng bộ Pancake từng POS")
             .task { await sync.refresh(maxAge: Freshness.window) }
     }
@@ -528,7 +563,7 @@ struct BellButton: View {
     @Environment(SyncStatus.self) private var sync
     @Environment(AlertCenter.self) private var alerts: AlertCenter?
     private func icon(_ n: Int) -> some View {
-        Image(systemName: "bell").modifier(HeaderSquare())
+        Ico("bell").modifier(HeaderSquare())
             .overlay(alignment: .topTrailing) {
                 if n > 0 { Text("\(n)").font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(.white).padding(.horizontal, 5).padding(.vertical, 2).background(Palette.badge, in: .capsule).offset(x: 4, y: -4) }
             }
@@ -536,7 +571,7 @@ struct BellButton: View {
     var body: some View {
         let n = alerts?.count(sync: sync) ?? sync.alertCount
         NavigationLink(value: Route.alerts) { icon(n) }
-            .buttonStyle(.plain).accessibilityLabel("Thông báo").accessibilityValue("\(n) việc cần xử lý")
+            .buttonStyle(.bam).accessibilityLabel("Thông báo").accessibilityValue("\(n) việc cần xử lý")
     }
 }
 /// Trạng thái đồng bộ dùng cho thanh đầu và trang chủ.
@@ -614,12 +649,12 @@ struct DatePill: View {
     let text: String; var chevron = true
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "calendar").font(.footnote.weight(.semibold))
+            Ico("calendar").font(.footnote.weight(.semibold))
             Text(text).font(.footnote.weight(.semibold))
             if chevron { Image(systemName: "chevron.down").font(.caption2.weight(.bold)) }
         }
         .foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7)
-        .background(Color.card, in: .rect(cornerRadius: 9)).overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.line))
+        .background(Color.card, in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line))
     }
 }
 
@@ -684,7 +719,7 @@ struct StatCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                MetricIcon(icon, size: 13).foregroundStyle(tint).frame(width: 28, height: 28).background(tint.opacity(0.13), in: .rect(cornerRadius: 8))
+                MetricIcon(icon, size: 13).foregroundStyle(tint).frame(width: 28, height: 28).background(tint.opacity(0.13), in: .rect(cornerRadius: 14))
                 Text(label).font(.footnote).foregroundStyle(Color.inkSoft).lineLimit(1)
             }
             Text(value).mtFont(.heroNumber).foregroundStyle(Color.ink).minimumScaleFactor(0.6).lineLimit(1).rolling(value)
@@ -731,13 +766,13 @@ struct FilterChip: View {
                 if let badge, badge > 0 { Text("\(badge)").font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(.white).padding(.horizontal, 5).padding(.vertical, 2).background(Palette.badge, in: .capsule) }
                 if chevron { Image(systemName: "chevron.down").font(.caption2.weight(.bold)) }
             }
-            .foregroundStyle(on ? Color.white : Palette.ink).padding(.horizontal, 13).padding(.vertical, 9)
+            .foregroundStyle(on ? Color.white : Palette.ink).padding(.horizontal, 15)
             .frame(minHeight: 40)
-            .background(on ? Palette.mtBrandPrimary : Palette.wash, in: .capsule)
-            .overlay { Capsule().strokeBorder(on ? .clear : Palette.line, lineWidth: 1) }
+            .background(on ? Palette.mtBrandPrimary : Palette.vien, in: .capsule)
+            .frame(minHeight: 44)
             .contentShape(.rect)
             .animation(reduce ? nil : .snappy(duration: 0.25), value: on)
-        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+        }.buttonStyle(TheBamStyle()).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -830,7 +865,7 @@ struct LineChart: View {
                 RuleMark(x: .value("Mốc", chon)).foregroundStyle(Palette.muted).lineStyle(StrokeStyle(lineWidth: 1))
                 PointMark(x: .value("Mốc", chon), y: .value("Số", points[chon].1)).foregroundStyle(tint).symbolSize(50)
                     .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                        Text("\(points[chon].0) · \(value(points[chon].1))").font(.caption.weight(.bold)).monospacedDigit().foregroundStyle(Palette.ink).padding(8).background(Palette.card, in: .rect(cornerRadius: 10))
+                        Text("\(points[chon].0) · \(value(points[chon].1))").font(.caption.weight(.bold)).monospacedDigit().foregroundStyle(Palette.ink).padding(8).background(Palette.card, in: .rect(cornerRadius: 14))
                     }
             }
         }
@@ -855,7 +890,7 @@ struct IconButton: View {
             if let url { Link(destination: url) { body0 } } else { body0 }
         }
     }
-    private var body0: some View { Image(systemName: icon).font(.subheadline.weight(.semibold)).foregroundStyle(tint).frame(width: 36, height: 36).background(tint.opacity(0.12), in: .circle) }
+    private var body0: some View { Ico(icon).font(.system(size: 17, weight: .medium)).foregroundStyle(Palette.accent).frame(width: 44, height: 44).background(Palette.oHinh, in: .circle).contentShape(.circle) }
 }
 
 /// Nút chính xanh đậm full chiều ngang.
@@ -864,17 +899,13 @@ struct PrimaryButton: View {
     var role: ButtonRole? = nil
     let action: () -> Void
     var body: some View {
-        Button(role: role, action: action) {
-            HStack(spacing: 8) { if let icon { Image(systemName: icon) }; Text(title) }.font(.headline).foregroundStyle(role == .destructive ? Palette.bad : .white)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .background {
-                    if role != .destructive {
-                        RoundedRectangle(cornerRadius: 16).fill(LinearGradient(colors: tint == Color.brandDeep ? [Palette.brandTop, Palette.brand] : [tint, tint], startPoint: .top, endPoint: .bottom))
-                    }
-                }
-                .overlay { if role == .destructive { RoundedRectangle(cornerRadius: 16).strokeBorder(Palette.bad, lineWidth: 1) } }
-                .shadow(color: role == .destructive ? .clear : Palette.brand.opacity(0.21), radius: 8, y: 6)
-        }.buttonStyle(PressButtonStyle())
+        // Bản 23: nút chính viên thuốc xanh logo; nút xoá viền đỏ.
+        let nhan = HStack(spacing: 8) { if let icon { Ico(icon) }; Text(title) }
+        if role == .destructive {
+            Button(role: role, action: action) { nhan }.buttonStyle(.nutXoa)
+        } else {
+            Button(role: role, action: action) { nhan }.buttonStyle(.nutChinh)
+        }
     }
 }
 
@@ -894,16 +925,24 @@ struct TabPage<Content: View>: View {
     var greeting: String? = nil
     var subtitle: String? = nil
     var actions: HeaderActions = [.eye]
+    var chao: (String, String)? = nil
     @ViewBuilder let content: Content
     @Environment(\.refresh) private var outer
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: MT.cardGap) {
-                    TabHeader(title: title, greeting: greeting, subtitle: subtitle, actions: actions).id("tab-dau")
+                    Color.clear.frame(height: 0).id("tab-dau")
                     NotificationFilterNoticeBanner()
                     content
-                }.padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
+                }.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            // Bản 23: đầu màn đứng yên khi cuộn, nền là vệt xanh của trang, mờ dần 14 pt ở dưới.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                TabHeader(title: title, greeting: greeting, subtitle: subtitle, actions: actions, chao: chao)
+                    .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 10)
+                    .background { DauManNen() }
             }
             #if DEBUG
             // Lượt chụp giao diện (MEGATECH_TOUR=giaodien hoặc MEGATECH_SHOT) "cuộn" tới một khối có id (máy ảo không vuốt được).
@@ -916,15 +955,16 @@ struct TabPage<Content: View>: View {
             }
             #endif
             .scrollsToTopOnReselect(proxy, anchor: "tab-dau")
-        }.refreshHost(outer: outer).background(Palette.bg)
+        }.refreshHost(outer: outer).background { NenTren() }
         .navigationTitle(title).toolbar(.hidden, for: .navigationBar)
-        .modifier(StatusBarBackdrop())
     }
 }
 extension View {
+    /// Màn con dùng thanh điều hướng của máy: nền là vệt xanh của trang (thanh trong suốt), nút quay lại chỉ có mũi tên.
     func brandNav() -> some View {
-        self.navigationBarTitleDisplayMode(.inline).toolbarBackground(Palette.nav, for: .navigationBar)
-            .background(Palette.bg).scrollContentBackground(.hidden).tint(Palette.accent)
+        self.navigationBarTitleDisplayMode(.inline).toolbarBackground(.hidden, for: .navigationBar)
+            .background { NenTren() }.scrollContentBackground(.hidden).tint(Palette.accent)
+            .scrollDismissesKeyboard(.interactively)
     }
     func cardShadow() -> some View { modifier(CardShadow()) }
 }
@@ -970,8 +1010,8 @@ struct ExportButton: View {
             let f = FileManager.default.temporaryDirectory.appendingPathComponent(filename + ".csv")
             try? csv.data(using: .utf8)?.write(to: f); url = f
             API.logExport(view: view, file: f.lastPathComponent, rows: data.count)
-        } label: { HStack(spacing: 5) { Image(systemName: "square.and.arrow.down"); Text("Xuất Excel") }.font(.footnote.weight(.semibold)).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).background(Color.card, in: .rect(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.line)) }
-        .buttonStyle(.plain)
+        } label: { HStack(spacing: 5) { Ico("square.and.arrow.down"); Text("Xuất Excel") }.font(.footnote.weight(.semibold)).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).background(Color.card, in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line)) }
+        .buttonStyle(.bam)
         .sheet(item: $url) { u in ShareFile(url: u) }
     }
 }

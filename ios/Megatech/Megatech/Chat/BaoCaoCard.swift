@@ -146,7 +146,7 @@ struct ReportBotAvatar: View {
     var body: some View {
         ZStack {
             Circle().fill(Palette.mtRowStripe)
-            Image(systemName: ReportBot.icon(bot))
+            Ico(ReportBot.icon(bot))
                 .font(.system(size: size * 0.40, weight: .regular))
                 .foregroundStyle(Palette.mtKpiGreen)
         }
@@ -420,7 +420,7 @@ struct BaoCaoCardView: View {
         .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contextMenu {
             if let onForward {
-                Button { onForward() } label: { Label("Chuyển tiếp", systemImage: "arrowshape.turn.up.right") }
+                Button { onForward() } label: { Label("Chuyển tiếp", so: "arrowshape.turn.up.right") }
             }
         }
     }
@@ -487,7 +487,7 @@ struct BaoCaoCardView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 44, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
-            .background(Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .frame(maxHeight: fill ? .infinity : nil)
         .accessibilityElement(children: .ignore)
@@ -521,7 +521,7 @@ struct BaoCaoCardView: View {
                         .padding(.horizontal, 14)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
             if let g = m.ghiChu, !g.isEmpty {
                 Text(g).font(.footnote).foregroundStyle(Color.mtTextSecondary)
@@ -538,7 +538,7 @@ struct BaoCaoCardView: View {
         let t = BaoCaoMask.apply(d.title, hide: hideMoney)
         return tappable(d.den, title: d.title) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: "exclamationmark.triangle")
+                Ico("exclamationmark.triangle")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Color.mtDangerInk)
                 Text(t).font(.subheadline).foregroundStyle(Color.mtTextPrimary)
@@ -618,17 +618,17 @@ struct BaoCaoCardView: View {
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                 }
                 if let onForward {
                     if first != nil { Rectangle().fill(line).frame(width: 1) }
                     Button(action: onForward) {
-                        Label("Chuyển tiếp", systemImage: "arrowshape.turn.up.right")
+                        Label("Chuyển tiếp", so: "arrowshape.turn.up.right")
                             .font(.subheadline.weight(.semibold)).foregroundStyle(green)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -817,7 +817,7 @@ struct BaoCaoForwardSheet: View {
                 VStack(spacing: 8) {
                 if let failure {
                     // Câu báo chưa gửi được nằm ngay trên nút Gửi, luôn thấy dù danh sách đã cuộn; VoiceOver đọc ngay khi hiện.
-                    Label(failure, systemImage: "exclamationmark.triangle.fill")
+                    Label(failure, so: "exclamationmark.triangle.fill")
                         .font(.subheadline)
                         .foregroundStyle(Color(hex: 0xB42318))
                         .fixedSize(horizontal: false, vertical: true)
@@ -837,7 +837,7 @@ struct BaoCaoForwardSheet: View {
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .background(Palette.mtKpiGreen, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .disabled(!canSend)
                 .opacity(canSend ? 1 : 0.4)
                 .padding(.horizontal, 16)
@@ -851,7 +851,7 @@ struct BaoCaoForwardSheet: View {
     private func checkRow(_ title: String, sub: String? = nil, on: Bool, round: Bool = false, toggle: @escaping () -> Void) -> some View {
         Button(action: toggle) {
             HStack(spacing: 12) {
-                Image(systemName: on ? (round ? "checkmark.circle.fill" : "checkmark.square.fill") : (round ? "circle" : "square"))
+                Ico(on ? (round ? "checkmark.circle.fill" : "checkmark.square.fill") : (round ? "circle" : "square"))
                     .font(.title3)
                     .foregroundStyle(on ? Palette.mtKpiGreen : Color.mtTextSecondary)
                 VStack(alignment: .leading, spacing: 1) {
@@ -863,7 +863,7 @@ struct BaoCaoForwardSheet: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bam)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 

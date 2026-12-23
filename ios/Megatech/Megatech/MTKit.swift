@@ -3,7 +3,7 @@ import Charts
 
 enum MT {
     static let gutter: CGFloat = 16, cardGap: CGFloat = 12, cardPad: CGFloat = 16, cellGap: CGFloat = 8
-    static let rCard: CGFloat = 22, rCell: CGFloat = 14, rSeg: CGFloat = 11, rSheet: CGFloat = 24
+    static let rCard: CGFloat = 20, rCell: CGFloat = 14, rSeg: CGFloat = 14, rSheet: CGFloat = 28, rHero: CGFloat = 24, rNum: CGFloat = 18
     static let screenTitle: Font = .title2.bold()
     enum TextStyle { case heroNumber, cardMetric, cardHeader, body, caption }
     static let heroNumber: TextStyle = .heroNumber
@@ -357,29 +357,29 @@ struct MTSegmentedControl<Value: Hashable>: View {
     let options: [(Value, String)]
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.colorScheme) private var scheme
-    /// Khung Gemini: phần đang chọn tô đặc, xanh ở nền tối, trắng ở nền sáng; các phần rộng bằng nhau.
-    private var selectedFill: Color { scheme == .dark ? Palette.mtBrandPrimary : Palette.mtSurfaceCard }
-    private var selectedInk: Color { scheme == .dark ? Color.white : Palette.ink }
+    /// Bản 23 "ThanhChon": nền trắng, nút đang chọn xanh đậm chữ trắng, trượt 0,38 giây.
+    @Namespace private var ns
+    private var selectedFill: Color { Palette.mtBrandPrimary }
+    private var selectedInk: Color { Color.white }
     private func segment(_ value: Value, _ title: String) -> some View {
         let on = selection == value
-        return Button { withAnimation(reduce ? nil : .easeOut(duration: 0.2)) { selection = value } } label: {
-            Text(title).mtFont(.body).fontWeight(.semibold).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: 38).padding(.horizontal, 4)
+        return Button { withAnimation(reduce ? nil : .spring(duration: 0.38, bounce: 0.18)) { selection = value } } label: {
+            Text(title).font(.system(size: 15.5, weight: on ? .semibold : .medium)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44).padding(.horizontal, 4)
                 .foregroundStyle(on ? selectedInk : Palette.muted)
                 .background {
                     if on {
-                        RoundedRectangle(cornerRadius: MT.rSeg - 3).fill(selectedFill)
-                            .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.08), radius: 3, y: 1)
+                        Capsule().fill(selectedFill).matchedGeometryEffect(id: "chon", in: ns)
                     }
                 }
                 .contentShape(.rect)
-        }.buttonStyle(MTPressStyle()).accessibilityAddTraits(on ? .isSelected : [])
+        }.buttonStyle(BamStyle()).accessibilityAddTraits(on ? .isSelected : [])
     }
     var body: some View {
         HStack(spacing: 3) {
             ForEach(options, id: \.0) { value, title in segment(value, title) }
-        }.padding(3).background(Palette.wash, in: .rect(cornerRadius: MT.rSeg))
-            .overlay { RoundedRectangle(cornerRadius: MT.rSeg).strokeBorder(Palette.line, lineWidth: 1) }
+        }.padding(4).background(Palette.mtSurfaceCard, in: .capsule)
+            .modifier(BongNhe())
             .sensoryFeedback(.selection, trigger: selection)
     }
 }
@@ -407,7 +407,7 @@ struct MTStateContainerView<Content: View>: View {
                 let symbol: String = state == .empty ? "tray" : state == .offline ? "wifi.slash" : "exclamationmark.triangle"
                 let tint: Color = state == .empty ? Palette.muted : Palette.warn
                 let soft: Color = state == .empty ? Palette.mtSurfaceCell : Palette.warnSoft
-                Image(systemName: symbol)
+                Ico(symbol)
                     .font(.title2).foregroundStyle(tint)
                     .frame(width: 44, height: 44)
                     .background(soft, in: Circle())

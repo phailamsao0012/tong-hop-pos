@@ -185,7 +185,7 @@ struct CskhOverviewView: View {
                     .font(.system(size: 12.5, weight: .bold))
                     .foregroundStyle(Palette.accent)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
 
             VStack(spacing: 0) {
@@ -229,7 +229,7 @@ struct CskhOverviewView: View {
                         .padding(.vertical, 11)
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .mtGreenRow(index: i, showTop: i == 0, showBottom: i < top3.count - 1)
                 }
             }
@@ -447,7 +447,7 @@ struct CskhKpiProgress: View {
             NavigationLink(value: Route.page("cskh-kpi")) {
                 Panel {
                     HStack {
-                        Image(systemName: "target").mtFont(.cardHeader).foregroundStyle(Color.good)
+                        Ico("target").mtFont(.cardHeader).foregroundStyle(Color.good)
                         Text("KPI CSKH tháng \(Int(ym.suffix(2)) ?? 0)/\(ym.prefix(4))").mtFont(.cardHeader).foregroundStyle(Color.ink)
                         Spacer()
                         HStack(spacing: 2) { Text("Từng người"); Image(systemName: "chevron.right").mtFont(.caption) }.mtFont(.body).foregroundStyle(Color.brand)
@@ -457,7 +457,7 @@ struct CskhKpiProgress: View {
                     else { Skeleton(height: 120) }
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
             if let failText, summary == nil { StateView(error: failText, compact: true) { await load() } }
         }
         .task(id: "\(sharesMonth)|\(pos)") { await load() }
@@ -598,6 +598,6 @@ private struct MiniKpi: View {
             Text(sub).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
         }
         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.mtSurfaceCell, in: .rect(cornerRadius: 10))
+        .background(Color.mtSurfaceCell, in: .rect(cornerRadius: 14))
     }
 }

@@ -13,17 +13,17 @@ struct Chip: View {
                 .overlay { Capsule().strokeBorder(on ? Color.clear : Palette.line, lineWidth: 1) }
                 .foregroundStyle(on ? .white : Palette.ink)
                 .animation(.snappy(duration: 0.25), value: on)
-        }.buttonStyle(.plain)
+        }.buttonStyle(.bam)
     }
 }
 
 struct ReconcileLine: View {
     let state: (ok: Bool, text: String)
     var body: some View {
-        Label(state.text, systemImage: state.ok ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+        Label(state.text, so: state.ok ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
             .font(.caption).foregroundStyle(state.ok ? Color.good : Palette.mtWarningInk)
             .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-            .background((state.ok ? Color.good : Color.warn).opacity(0.1), in: .rect(cornerRadius: 10))
+            .background((state.ok ? Color.good : Color.warn).opacity(0.1), in: .rect(cornerRadius: 14))
     }
 }
 
@@ -52,13 +52,13 @@ struct StatusStrip: View {
                             Text(Fmt.int(groups[k]?.orders ?? 0)).font(.caption.weight(.semibold)).foregroundStyle(Palette.ink).monospacedDigit()
                         }
                         .frame(minHeight: 32)
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.bam)
                 }
             }
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.card, in: .rect(cornerRadius: 16))
-        .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Palette.line, lineWidth: 1) }
+        .background(Palette.card, in: .rect(cornerRadius: 18))
+        .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Palette.line, lineWidth: 1) }
     }
 }
 
@@ -67,8 +67,8 @@ struct KpiTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Image(systemName: icon).font(.subheadline.weight(.semibold)).foregroundStyle(tint).symbolEffect(.bounce, value: value)
-                    .frame(width: 30, height: 30).background(tint.opacity(0.14), in: .rect(cornerRadius: 8))
+                Ico(icon).font(.subheadline.weight(.semibold)).foregroundStyle(tint).symbolEffect(.bounce, value: value)
+                    .frame(width: 30, height: 30).background(tint.opacity(0.14), in: .rect(cornerRadius: 14))
                 Spacer()
                 Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.quaternary)
             }
@@ -79,14 +79,14 @@ struct KpiTile: View {
             }
             if let prev, prev > 0 {
                 let d = (now - prev) / prev * 100
-                Label(Fmt.pct(abs(d)), systemImage: d >= 0 ? "arrow.up.right" : "arrow.down.right")
+                Label(Fmt.pct(abs(d)), so: d >= 0 ? "arrow.up.right" : "arrow.down.right")
                     .font(.caption.weight(.semibold)).foregroundStyle(d >= 0 ? Color.good : Color.bad)
             } else { Text("—").font(.caption).foregroundStyle(.tertiary) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Palette.card, in: .rect(cornerRadius: 16))
-        .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Palette.line, lineWidth: 1) }
+        .background(Palette.card, in: .rect(cornerRadius: 18))
+        .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Palette.line, lineWidth: 1) }
         .contentShape(.rect)
     }
 }
@@ -106,7 +106,7 @@ struct PosBreakdown: View {
                     Button { pick(r.posId) } label: {
                         PosTile(id: r.posId, row: r, prev: prev.first { $0.posId == r.posId }, total: total,
                                 spark: series.filter { $0.posId == r.posId }.sorted { $0.bucket < $1.bucket }.map(\.closedNet))
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.bam)
                 }
             }
         }

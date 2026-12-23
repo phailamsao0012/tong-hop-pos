@@ -20,7 +20,7 @@ struct NewGroupView: View {
                             Circle()
                                 .fill(Palette.mtBrandPrimary.opacity(0.14))
                                 .frame(width: 46, height: 46)
-                            Image(systemName: "camera.fill")
+                            Ico("camera.fill")
                                 .font(.system(size: 18))
                                 .foregroundStyle(Palette.mtBrandPrimary)
                         }
@@ -38,12 +38,12 @@ struct NewGroupView: View {
                             HStack {
                                 PersonRow(p: p)
                                 Spacer()
-                                Image(systemName: picked.contains(p.id) ? "checkmark.circle.fill" : "circle")
+                                Ico(picked.contains(p.id) ? "checkmark.circle.fill" : "circle")
                                     .font(.system(size: 22))
                                     .foregroundStyle(picked.contains(p.id) ? Palette.mtBrandPrimary : Color.mtTextSecondary)
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                 }
             }
@@ -121,10 +121,10 @@ struct ChatContacts: View {
                         } label: {
                             HStack(spacing: 12) {
                                 ZStack {
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
                                         .fill(Palette.mtBrandPrimary.opacity(0.14))
                                         .frame(width: 38, height: 38)
-                                    Image(systemName: "building.2.fill")
+                                    Ico("building.2.fill")
                                         .foregroundStyle(Palette.mtBrandPrimary)
                                 }
                                 VStack(alignment: .leading, spacing: 1) {
@@ -137,7 +137,7 @@ struct ChatContacts: View {
                                 }
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                 }
 
@@ -161,13 +161,13 @@ struct ChatContacts: View {
                                             .font(.system(size: 11.5, weight: .semibold))
                                             .foregroundStyle(Color(hex: 0xEF4444))
                                     } else {
-                                        Image(systemName: "message.fill")
+                                        Ico("message.fill")
                                             .font(.system(size: 14))
                                             .foregroundStyle(Palette.mtBrandPrimary.opacity(0.8))
                                     }
                                 }
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                         }
                     }
                 }
@@ -316,7 +316,7 @@ struct RoomInfoView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 10) {
                                 HStack {
-                                    Label("Ảnh, file, link đã gửi", systemImage: "photo.on.rectangle.angled")
+                                    Label("Ảnh, file, link đã gửi", so: "photo.on.rectangle.angled")
                                         .font(.system(size: 15.5, weight: .medium))
                                         .foregroundStyle(Color.mtTextPrimary)
                                     Spacer()
@@ -348,7 +348,7 @@ struct RoomInfoView: View {
                             ZaloPinnedMessagesScreen(roomId: roomId)
                         } label: {
                             HStack {
-                                Label("Tin nhắn đã ghim", systemImage: "pin.fill")
+                                Label("Tin nhắn đã ghim", so: "pin.fill")
                                 Spacer()
                                 Text("\(pinnedCount)")
                                     .font(.system(size: 13.5))
@@ -360,7 +360,7 @@ struct RoomInfoView: View {
                             ZaloGroupBoardScreen(roomId: roomId)
                         } label: {
                             HStack {
-                                Label("Lịch nhắc hẹn & Bình chọn", systemImage: "calendar.badge.clock")
+                                Label("Lịch nhắc hẹn & Bình chọn", so: "calendar.badge.clock")
                                 Spacer()
                                 Text("\(boardItems.count)")
                                     .font(.system(size: 13.5))
@@ -376,7 +376,7 @@ struct RoomInfoView: View {
                                 ZaloGroupMembersScreen(roomId: roomId)
                             } label: {
                                 HStack {
-                                    Label("Xem thành viên", systemImage: "person.3.fill")
+                                    Label("Xem thành viên", so: "person.3.fill")
                                     Spacer()
                                     Text("\(room.memberIds.count) người")
                                         .font(.system(size: 13.5))
@@ -387,7 +387,7 @@ struct RoomInfoView: View {
                             Button {
                                 adding = true
                             } label: {
-                                Label("Thêm thành viên vào nhóm", systemImage: "person.badge.plus")
+                                Label("Thêm thành viên vào nhóm", so: "person.badge.plus")
                                     .foregroundStyle(Palette.mtBrandPrimary)
                             }
                         }
@@ -400,7 +400,7 @@ struct RoomInfoView: View {
                                 Button {
                                     store.setTag(tag, for: roomId)
                                 } label: {
-                                    Label(tag.title, systemImage: store.tag(for: roomId) == tag ? "checkmark" : "bookmark.fill")
+                                    Label(tag.title, so: store.tag(for: roomId) == tag ? "checkmark" : "bookmark.fill")
                                 }
                             }
                             if store.tag(for: roomId) != nil {
@@ -408,12 +408,12 @@ struct RoomInfoView: View {
                                 Button(role: .destructive) {
                                     store.setTag(nil, for: roomId)
                                 } label: {
-                                    Label("Bỏ thẻ phân loại", systemImage: "xmark.circle")
+                                    Label("Bỏ thẻ phân loại", so: "xmark.circle")
                                 }
                             }
                         } label: {
                             HStack {
-                                Label("Thẻ phân loại", systemImage: "bookmark.fill")
+                                Label("Thẻ phân loại", so: "bookmark.fill")
                                     .foregroundStyle(Color.mtTextPrimary)
                                 Spacer()
                                 if let tag = store.tag(for: roomId) {
@@ -433,7 +433,7 @@ struct RoomInfoView: View {
                             store.setFolder(next, for: roomId)
                         } label: {
                             HStack {
-                                Label("Hiển thị tại mục", systemImage: "tray.full.fill")
+                                Label("Hiển thị tại mục", so: "tray.full.fill")
                                     .foregroundStyle(Color.mtTextPrimary)
                                 Spacer()
                                 Text(store.folder(for: roomId).rawValue)
@@ -446,7 +446,7 @@ struct RoomInfoView: View {
                             showWallpaperPicker = true
                         } label: {
                             HStack {
-                                Label("Hình nền cuộc trò chuyện", systemImage: "paintbrush")
+                                Label("Hình nền cuộc trò chuyện", so: "paintbrush")
                                     .foregroundStyle(Color.mtTextPrimary)
                                 Spacer()
                                 Text(store.wallpaper(for: roomId).title)
@@ -474,7 +474,7 @@ struct RoomInfoView: View {
                         Button(role: .destructive) {
                             confirmClearHistory = true
                         } label: {
-                            Label("Xoá lịch sử trò chuyện (chỉ trên máy này)", systemImage: "trash")
+                            Label("Xoá lịch sử trò chuyện (chỉ trên máy này)", so: "trash")
                         }
 
                         if room.kind == .direct, let other = room.memberIds.first(where: { $0 != store.me.id }) {
@@ -482,14 +482,14 @@ struct RoomInfoView: View {
                                 Button {
                                     store.unblock(other)
                                 } label: {
-                                    Label("Bỏ chặn \(store.name(other))", systemImage: "hand.raised")
+                                    Label("Bỏ chặn \(store.name(other))", so: "hand.raised")
                                 }
                             } else {
                                 Button(role: .destructive) {
                                     store.block(other)
                                     notice = "Đã chặn. Người này không thể gửi tin cho bạn."
                                 } label: {
-                                    Label("Chặn tin nhắn từ \(store.name(other))", systemImage: "hand.raised.slash")
+                                    Label("Chặn tin nhắn từ \(store.name(other))", so: "hand.raised.slash")
                                 }
                             }
                         }
@@ -498,7 +498,7 @@ struct RoomInfoView: View {
                             Button(role: .destructive) {
                                 reporting = true
                             } label: {
-                                Label("Báo cáo vi phạm", systemImage: "exclamationmark.triangle")
+                                Label("Báo cáo vi phạm", so: "exclamationmark.triangle")
                             }
                         }
 
@@ -506,7 +506,7 @@ struct RoomInfoView: View {
                             Button(role: .destructive) {
                                 leaving = true
                             } label: {
-                                Label("Rời khỏi nhóm", systemImage: "rectangle.portrait.and.arrow.right")
+                                Label("Rời khỏi nhóm", so: "rectangle.portrait.and.arrow.right")
                             }
                         }
                     }
@@ -544,12 +544,12 @@ struct RoomInfoView: View {
                                 HStack {
                                     PersonRow(p: p)
                                     Spacer()
-                                    Image(systemName: picked.contains(p.id) ? "checkmark.circle.fill" : "circle")
+                                    Ico(picked.contains(p.id) ? "checkmark.circle.fill" : "circle")
                                         .font(.system(size: 22))
                                         .foregroundStyle(picked.contains(p.id) ? Palette.mtBrandPrimary : Color.mtTextSecondary)
                                 }
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                         }
                         .navigationTitle("Thêm thành viên")
                         .navigationBarTitleDisplayMode(.inline)
@@ -589,7 +589,7 @@ struct RoomInfoView: View {
                     Circle()
                         .fill(active ? Palette.mtBrandPrimary.opacity(0.16) : Color.mtSurfaceCell)
                         .frame(width: 44, height: 44)
-                    Image(systemName: icon)
+                    Ico(icon)
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(active ? Palette.mtBrandPrimary : Color.mtTextPrimary)
                 }
@@ -602,7 +602,7 @@ struct RoomInfoView: View {
             }
             .frame(width: 68)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bam)
     }
 
     @ViewBuilder private func mediaPreviewTile(_ tile: ChatMediaHelper.PreviewTile) -> some View {
@@ -612,14 +612,14 @@ struct RoomInfoView: View {
                 .resizable()
                 .scaledToFill()
                 .frame(width: 58, height: 58)
-                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         case .fileBadge(let ext, let color):
             ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(color.opacity(0.14))
                     .frame(width: 58, height: 58)
                 VStack(spacing: 2) {
-                    Image(systemName: "doc.fill")
+                    Ico("doc.fill")
                         .font(.system(size: 16))
                         .foregroundStyle(color)
                     Text(ext)
@@ -629,11 +629,11 @@ struct RoomInfoView: View {
             }
         case .linkBadge(let host):
             ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(Palette.mtBrandPrimary.opacity(0.12))
                     .frame(width: 58, height: 58)
                 VStack(spacing: 3) {
-                    Image(systemName: "link")
+                    Ico("link")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(Palette.mtBrandPrimary)
                     Text(host)
@@ -758,7 +758,7 @@ struct ChatMediaVaultView: View {
                                                 .frame(height: 118)
                                                 .clipped()
                                         }
-                                        .buttonStyle(.plain)
+                                        .buttonStyle(.bam)
                                     } else if let fid = m.attachment?.url {
                                         ChatRemoteImage(fileId: fid)
                                             .frame(height: 118)
@@ -783,7 +783,7 @@ struct ChatMediaVaultView: View {
                                         let ext = isVoice ? "M4A" : (a.name as NSString).pathExtension.uppercased()
                                         let badgeColor = isVoice ? Palette.mtBrandPrimary : (ext == "PDF" ? Color(hex: 0xDC2626) : Color(hex: 0x16A34A))
                                         ZStack {
-                                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
                                                 .fill(badgeColor)
                                                 .frame(width: 42, height: 44)
                                             Text(ext.isEmpty ? "FILE" : String(ext.prefix(4)))
@@ -800,12 +800,12 @@ struct ChatMediaVaultView: View {
                                                 .foregroundStyle(Color.mtTextSecondary)
                                         }
                                         Spacer()
-                                        Image(systemName: "square.and.arrow.up")
+                                        Ico("square.and.arrow.up")
                                             .font(.system(size: 14))
                                             .foregroundStyle(Palette.mtBrandPrimary)
                                     }
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.bam)
                             }
                         }
                         .listStyle(.plain)
@@ -818,10 +818,10 @@ struct ChatMediaVaultView: View {
                             Link(destination: item.url) {
                                 HStack(alignment: .top, spacing: 12) {
                                     ZStack {
-                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
                                             .fill(Palette.mtBrandPrimary.opacity(0.14))
                                             .frame(width: 42, height: 42)
-                                        Image(systemName: "safari.fill")
+                                        Ico("safari.fill")
                                             .font(.system(size: 18))
                                             .foregroundStyle(Palette.mtBrandPrimary)
                                     }
@@ -931,7 +931,7 @@ struct ZaloWallpaperPickerSheet: View {
                                         .frame(height: 76)
                                         .overlay {
                                             if selected {
-                                                Image(systemName: "checkmark.circle.fill")
+                                                Ico("checkmark.circle.fill")
                                                     .font(.system(size: 24))
                                                     .foregroundStyle(Palette.mtBrandPrimary)
                                             }
@@ -945,7 +945,7 @@ struct ZaloWallpaperPickerSheet: View {
                                         .foregroundStyle(selected ? Palette.mtBrandPrimary : Color.mtTextPrimary)
                                 }
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                         }
                     }
                 }
@@ -995,7 +995,7 @@ private struct ZaloPinnedMessagesScreen: View {
                         Button(role: .destructive) {
                             store.togglePin(roomId, m.id)
                         } label: {
-                            Label("Bỏ ghim", systemImage: "pin.slash")
+                            Label("Bỏ ghim", so: "pin.slash")
                         }
                     }
                 }
@@ -1028,7 +1028,7 @@ private struct ZaloGroupBoardScreen: View {
                         VStack(alignment: .leading, spacing: 6) {
                             switch card {
                             case .reminder(let title, let whenText, let note):
-                                Label("NHẮC HẸN · \(whenText)", systemImage: "alarm.fill")
+                                Label("NHẮC HẸN · \(whenText)", so: "alarm.fill")
                                     .font(.system(size: 11.5, weight: .bold))
                                     .foregroundStyle(Color(hex: 0xE11D48))
                                 Text(title).font(.system(size: 15.5, weight: .bold))
@@ -1036,7 +1036,7 @@ private struct ZaloGroupBoardScreen: View {
                                     Text(note).font(.system(size: 13)).foregroundStyle(Color.mtTextSecondary)
                                 }
                             case .poll(_, let question, let options):
-                                Label("BÌNH CHỌN NHÓM", systemImage: "chart.bar.xaxis")
+                                Label("BÌNH CHỌN NHÓM", so: "chart.bar.xaxis")
                                     .font(.system(size: 11.5, weight: .bold))
                                     .foregroundStyle(Palette.mtBrandPrimary)
                                 Text(question).font(.system(size: 15.5, weight: .bold))
@@ -1088,7 +1088,7 @@ private struct ZaloGroupMembersScreen: View {
                             Button(role: .destructive) {
                                 store.removeMember(roomId, id)
                             } label: {
-                                Label("Mời ra", systemImage: "person.fill.xmark")
+                                Label("Mời ra", so: "person.fill.xmark")
                             }
                         }
                     }
@@ -1238,25 +1238,25 @@ struct ChatImageViewer: View {
             HStack {
                 if let image {
                     Button { prepareShare(image) } label: {
-                        Label("Lưu / Chia sẻ", systemImage: "square.and.arrow.up")
+                        Label("Lưu / Chia sẻ", so: "square.and.arrow.up")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 14)
                             .frame(minHeight: 44)
                             .background(.black.opacity(0.6), in: Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .accessibilityLabel("Chia sẻ hoặc lưu ảnh")
                 }
                 Spacer()
                 Button(action: close) {
-                    Image(systemName: "xmark.circle.fill")
+                    Ico("xmark.circle.fill")
                         .font(.system(size: 30))
                         .foregroundStyle(.white, .black.opacity(0.6))
                         .frame(width: 44, height: 44)
                         .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .accessibilityLabel("Đóng")
             }
             .padding(.horizontal, 16)
@@ -1324,12 +1324,12 @@ struct ForwardSheet: View {
                                 .foregroundStyle(Color.mtTextSecondary)
                         }
                         Spacer()
-                        Image(systemName: picked.contains(r.id) ? "checkmark.circle.fill" : "circle")
+                        Ico(picked.contains(r.id) ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: 22))
                             .foregroundStyle(picked.contains(r.id) ? Palette.mtBrandPrimary : Color.mtTextSecondary)
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
             .listStyle(.plain)
             .searchable(text: $query, prompt: "Tìm người, nhóm nhận")
@@ -1520,7 +1520,7 @@ struct ChatPhotoFrame: View {
             .clipShape(RoundedRectangle(cornerRadius: rounded ? 12 : 0, style: .continuous))
             .overlay {
                 if rounded {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.6)
                 }
             }

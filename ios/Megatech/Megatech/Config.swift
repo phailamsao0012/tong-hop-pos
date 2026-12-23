@@ -19,7 +19,7 @@ struct ConfigView: View {
             VStack(alignment: .leading, spacing: 12) {
                 PageTitle(title: "Cấu hình & kết nối", subtitle: "Kết nối ổn định. Làm chủ hệ thống.", trailing: AnyView(Tag(text: isOwner ? "Chỉ dành cho Admin" : "Chỉ xem", tone: .green, dot: true)))
                 if let loadError {
-                    Label(loadError, systemImage: "wifi.exclamationmark")
+                    Label(loadError, so: "wifi.exclamationmark")
                         .mtFont(.caption).foregroundStyle(Color.bad)
                         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.bad.opacity(0.08), in: .rect(cornerRadius: MT.rCell))
@@ -49,7 +49,7 @@ struct ConfigView: View {
                                         Text(PosBreakdown.short[id] ?? id).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1)
                                         Spacer(minLength: 0)
                                         if isOwner {
-                                            Image(systemName: "slider.horizontal.3").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                            Ico("slider.horizontal.3").mtFont(.caption).foregroundStyle(Color.inkSoft)
                                         }
                                     }
                                     HStack(spacing: 5) {
@@ -65,7 +65,7 @@ struct ConfigView: View {
                                 .padding(12)
                                 .contentShape(.rect)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                             .disabled(!isOwner)
 
                             if isOwner {
@@ -74,7 +74,7 @@ struct ConfigView: View {
                                     Task { await syncNow(id) }
                                 } label: {
                                     HStack(spacing: 5) {
-                                        Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 11, weight: .semibold))
+                                        Ico("arrow.triangle.2.circlepath").font(.system(size: 11, weight: .semibold))
                                         Text(busy.contains(id) ? "Đang đồng bộ…" : "Đồng bộ ngay").mtFont(.caption)
                                     }
                                     .foregroundStyle(busy.contains(id) ? Color.inkSoft : Color.brand)
@@ -86,19 +86,19 @@ struct ConfigView: View {
                                         }
                                     }
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.bam)
                                 .disabled(busy.contains(id) || syncingAll)
                             }
                         }
-                        .background(err ? Color.bad.opacity(0.06) : Color.card, in: .rect(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(err ? Color.bad.opacity(0.3) : Color.mtCardBorder))
+                        .background(err ? Color.bad.opacity(0.06) : Color.card, in: .rect(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(err ? Color.bad.opacity(0.3) : Color.mtCardBorder))
                         .cardShadow()
                     }
                 }
                 if let e = sync.pos.first(where: { $0.lastError != nil })?.lastError { Text("Lỗi gần nhất: \(e)").mtFont(.caption).foregroundStyle(Color.bad) }
                 Panel(padding: 12) {
                     HStack(spacing: 10) {
-                        Image(systemName: "clock.fill").mtFont(.body).foregroundStyle(Color.good).frame(width: 44, height: 44).background(Color.brandSoft, in: .rect(cornerRadius: MT.rCell))
+                        Ico("clock.fill").mtFont(.body).foregroundStyle(Color.good).frame(width: 44, height: 44).background(Color.brandSoft, in: .rect(cornerRadius: MT.rCell))
                         VStack(alignment: .leading, spacing: 2) { Text("Lịch đồng bộ dữ liệu").mtFont(.body).foregroundStyle(Color.ink); Text("Tự động mỗi 5 phút (Cloudflare) · khách hàng và ghi chú vài phút một lần").mtFont(.caption).foregroundStyle(Color.inkSoft); Text("Lần đồng bộ gần nhất: \(sync.pos.compactMap(\.lastSyncAt).max().map { Fmt.dateTime($0) } ?? "—")").mtFont(.caption).foregroundStyle(Color.inkSoft) }
                         Spacer()
                         if isOwner {
@@ -116,41 +116,41 @@ struct ConfigView: View {
                                     .mtFont(.caption)
                                     .foregroundStyle(isSyncing ? Color.inkSoft : Color.ink)
                                     .padding(.horizontal, 10).padding(.vertical, 7)
-                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.mtCardBorder))
+                                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.mtCardBorder))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                             .disabled(isSyncing)
                         }
                     }
                 }
                 HStack(alignment: .top, spacing: 10) {
-                    Button { sheet = .teams } label: { Panel(padding: 12) { HStack(spacing: 6) { Image(systemName: "person.2.fill").foregroundStyle(Color.good); Text("Phân công theo team").mtFont(.body).foregroundStyle(Color.ink) }; Text("Team Marketing và marketer phụ trách từng nhân viên.").mtFont(.caption).foregroundStyle(Color.inkSoft); Text("Mở thiết lập ›").mtFont(.caption).foregroundStyle(Color.brand).padding(.top, 4) } }.buttonStyle(.plain)
-                    Button { if isOwner { sheet = .users } } label: { Panel(padding: 12) { HStack(spacing: 6) { Image(systemName: "checklist").foregroundStyle(Color.good); Text("Thiết lập quyền truy cập").mtFont(.body).foregroundStyle(Color.ink) }; VStack(alignment: .leading, spacing: 3) { ForEach(["Tài khoản & vai trò", "Trang được xem", "POS được xem", "Đội Sale / CSKH"], id: \.self) { t in HStack(spacing: 5) { Image(systemName: "checkmark.square.fill").mtFont(.caption).foregroundStyle(Color.good); Text(t).mtFont(.caption).foregroundStyle(Color.inkSoft) } } }; Text(isOwner ? "Quản lý người dùng ›" : "Chỉ chủ hệ thống").mtFont(.caption).foregroundStyle(isOwner ? Color.brand : Color.inkSoft).padding(.top, 4) } }.buttonStyle(.plain)
+                    Button { sheet = .teams } label: { Panel(padding: 12) { HStack(spacing: 6) { Ico("person.2.fill").foregroundStyle(Color.good); Text("Phân công theo team").mtFont(.body).foregroundStyle(Color.ink) }; Text("Team Marketing và marketer phụ trách từng nhân viên.").mtFont(.caption).foregroundStyle(Color.inkSoft); Text("Mở thiết lập ›").mtFont(.caption).foregroundStyle(Color.brand).padding(.top, 4) } }.buttonStyle(.bam)
+                    Button { if isOwner { sheet = .users } } label: { Panel(padding: 12) { HStack(spacing: 6) { Ico("checklist").foregroundStyle(Color.good); Text("Thiết lập quyền truy cập").mtFont(.body).foregroundStyle(Color.ink) }; VStack(alignment: .leading, spacing: 3) { ForEach(["Tài khoản & vai trò", "Trang được xem", "POS được xem", "Đội Sale / CSKH"], id: \.self) { t in HStack(spacing: 5) { Ico("checkmark.square.fill").mtFont(.caption).foregroundStyle(Color.good); Text(t).mtFont(.caption).foregroundStyle(Color.inkSoft) } } }; Text(isOwner ? "Quản lý người dùng ›" : "Chỉ chủ hệ thống").mtFont(.caption).foregroundStyle(isOwner ? Color.brand : Color.inkSoft).padding(.top, 4) } }.buttonStyle(.bam)
                 }
                 Button { if isOwner { sheet = .alert } } label: {
                     Panel(padding: 12) {
                         HStack(spacing: 10) {
-                            Image(systemName: "bell.badge.fill").mtFont(.body).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.warn, in: .circle)
+                            Ico("bell.badge.fill").mtFont(.body).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.warn, in: .circle)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Cảnh báo tỷ lệ chốt thấp").mtFont(.body).foregroundStyle(Color.ink)
                                 if let a = config?.alert { Text(a.enabled ? "Đang bật · dưới \(Fmt.pct0(Double(a.threshold))) khi ≥ \(a.minReceived) số · ca \(a.shiftStart)–\(a.shiftEnd) · \(a.employeeIds.isEmpty ? "mọi nhân viên" : "\(a.employeeIds.count) nhân viên")" : "Đang tắt").mtFont(.caption).foregroundStyle(a.enabled ? Color.good : Color.inkSoft) } else { Text("—").mtFont(.caption) }
                             }
-                            Spacer(); if isOwner { Text("Cấu hình").mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 12).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.mtCardBorder)) }
+                            Spacer(); if isOwner { Text("Cấu hình").mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 12).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.mtCardBorder)) }
                         }
                     }
-                }.buttonStyle(.plain)
+                }.buttonStyle(.bam)
                 Button { sheet = .telegram } label: {
                     Panel(padding: 12) {
                         HStack(spacing: 10) {
-                            Image(systemName: "paperplane.fill").mtFont(.body).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.mtBrandPrimary, in: .circle)
+                            Ico("paperplane.fill").mtFont(.body).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.mtBrandPrimary, in: .circle)
                             VStack(alignment: .leading, spacing: 2) { Text("Kết nối Telegram").mtFont(.body).foregroundStyle(Color.ink); HStack(spacing: 4) { Text("Trạng thái:").mtFont(.caption).foregroundStyle(Color.inkSoft); Text(tg == nil ? "—" : tg!.hasToken && tg!.botError == nil ? "Hoạt động" : "Chưa sẵn sàng").mtFont(.caption).foregroundStyle(tg?.hasToken == true && tg?.botError == nil ? Color.good : Color.warn) }; Text(tg?.bot?.username.map { "Bot @\($0) · \(tg?.allowed.count ?? 0) chat được phép" } ?? "Nhận cảnh báo hệ thống, lỗi đồng bộ, tuyển dụng, báo cáo nhanh.").mtFont(.caption).foregroundStyle(Color.inkSoft) }
-                            Spacer(); Text("Kiểm tra").mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 12).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.mtCardBorder))
+                            Spacer(); Text("Kiểm tra").mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 12).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.mtCardBorder))
                         }
                     }
-                }.buttonStyle(.plain)
+                }.buttonStyle(.bam)
                 Button { sheet = .shifts } label: {
-                    Panel(padding: 12) { HStack(spacing: 10) { Image(systemName: "clock.badge.checkmark.fill").mtFont(.body).foregroundStyle(Color.mtRolePurpleInk).frame(width: 44, height: 44).background(Color.mtRolePurpleInk.opacity(0.13), in: .rect(cornerRadius: MT.rCell)); VStack(alignment: .leading, spacing: 2) { Text("Ca làm cá nhân").mtFont(.body).foregroundStyle(Color.ink); Text("Giờ bắt đầu / kết thúc của từng nhân viên cho chế độ Ca cá nhân trong Điều hành trong ca.").mtFont(.caption).foregroundStyle(Color.inkSoft) }; Spacer(); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) } }
-                }.buttonStyle(.plain)
+                    Panel(padding: 12) { HStack(spacing: 10) { Ico("clock.badge.checkmark.fill").mtFont(.body).foregroundStyle(Color.mtRolePurpleInk).frame(width: 44, height: 44).background(Color.mtRolePurpleInk.opacity(0.13), in: .rect(cornerRadius: MT.rCell)); VStack(alignment: .leading, spacing: 2) { Text("Ca làm cá nhân").mtFont(.body).foregroundStyle(Color.ink); Text("Giờ bắt đầu / kết thúc của từng nhân viên cho chế độ Ca cá nhân trong Điều hành trong ca.").mtFont(.caption).foregroundStyle(Color.inkSoft) }; Spacer(); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) } }
+                }.buttonStyle(.bam)
             }.padding(16)
         }
         .navigationTitle("Cấu hình & kết nối").navigationBarTitleDisplayMode(.inline).brandNav()
@@ -335,11 +335,11 @@ struct TeamsSheet: View {
                     Section {
                         if isOwner { TextField("Tên team", text: $t.name).font(.headline) } else { Text(t.name).font(.headline) }
                         ForEach(t.memberIds, id: \.self) { m in
-                            HStack { Text(data?.people.first { $0.id == m }?.name ?? m); Spacer(); if isOwner { Button { t.memberIds.removeAll { $0 == m } } label: { Image(systemName: "minus.circle.fill").foregroundStyle(Color.bad) }.buttonStyle(.plain) } }
+                            HStack { Text(data?.people.first { $0.id == m }?.name ?? m); Spacer(); if isOwner { Button { t.memberIds.removeAll { $0 == m } } label: { Ico("minus.circle.fill").foregroundStyle(Color.bad) }.buttonStyle(.bam) } }
                         }
                         if isOwner {
-                            Menu { ForEach((data?.people ?? []).filter { ($0.marketer ?? false) && !teams.flatMap(\.memberIds).contains($0.id) }) { p in Button(p.name) { t.memberIds.append(p.id) } } } label: { Label("Thêm marketer", systemImage: "plus") }
-                            Button(role: .destructive) { teams.removeAll { $0.id == t.id } } label: { Label("Xoá team", systemImage: "trash") }
+                            Menu { ForEach((data?.people ?? []).filter { ($0.marketer ?? false) && !teams.flatMap(\.memberIds).contains($0.id) }) { p in Button(p.name) { t.memberIds.append(p.id) } } } label: { Label("Thêm marketer", so: "plus") }
+                            Button(role: .destructive) { teams.removeAll { $0.id == t.id } } label: { Label("Xoá team", so: "trash") }
                         }
                     }
                 }
@@ -397,9 +397,9 @@ struct TelegramSheet: View {
                                 Button(role: .destructive) {
                                     Task { await runAction(["action": "disallow", "chatId": c.chat_id], success: "Đã gỡ \(c.chat_id).") }
                                 } label: {
-                                    Image(systemName: "minus.circle").foregroundStyle(Color.bad)
+                                    Ico("minus.circle").foregroundStyle(Color.bad)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.bam)
                                 .disabled(busy)
                             }
                         }

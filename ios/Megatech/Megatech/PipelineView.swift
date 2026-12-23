@@ -167,16 +167,16 @@ struct PipelineView: View {
                 Spacer(minLength: 6)
                 Menu {
                     Button { basis = "confirmed" } label: {
-                        if basis == "confirmed" { Label("Theo giờ chốt", systemImage: "checkmark") }
+                        if basis == "confirmed" { Label("Theo giờ chốt", so: "checkmark") }
                         else { Text("Theo giờ chốt") }
                     }
                     Button { basis = "created" } label: {
-                        if basis == "created" { Label("Theo ngày tạo", systemImage: "checkmark") }
+                        if basis == "created" { Label("Theo ngày tạo", so: "checkmark") }
                         else { Text("Theo ngày tạo") }
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Image(systemName: "clock.arrow.circlepath")
+                        Ico("clock.arrow.circlepath")
                             .font(.system(size: 11, weight: .semibold))
                         Text(basis == "confirmed" ? "Theo giờ chốt" : "Theo ngày tạo")
                             .font(.system(size: 12, weight: .bold))
@@ -332,13 +332,13 @@ struct PipelineView: View {
         case .empty:
             EmptyView()
         case .incomplete:
-            Label("Gõ SĐT đủ 9–11 số, mã đơn (4–8 số hoặc #mã) hoặc tên khách từ 3 chữ cái.", systemImage: "info.circle")
+            Label("Gõ SĐT đủ 9–11 số, mã đơn (4–8 số hoặc #mã) hoặc tên khách từ 3 chữ cái.", so: "info.circle")
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(Palette.muted)
         case .term(let t):
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Image(systemName: "scope").font(.system(size: 10, weight: .semibold))
+                    Ico("scope").font(.system(size: 10, weight: .semibold))
                     Text(searchScope(t)).font(.system(size: 11, weight: .medium)).fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(Palette.muted)
@@ -366,14 +366,14 @@ struct PipelineView: View {
                                     .font(.system(size: 12.5, weight: .semibold))
                                     .foregroundStyle(Palette.accent)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                         }
 
                         ForEach(found.rows.prefix(8)) { o in
                             NavigationLink(value: Route.order(o.id)) {
                                 OrderRowView(o: o)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                         }
 
                         if found.rows.count > 8 || found.hasMore {
@@ -386,7 +386,7 @@ struct PipelineView: View {
                                 .frame(maxWidth: .infinity, minHeight: 38)
                                 .background(Palette.wash, in: RoundedRectangle(cornerRadius: MT.rCell, style: .continuous))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                         }
                     }
                 }
@@ -394,7 +394,7 @@ struct PipelineView: View {
                 if t.kind == .name, auth?.me?.canView("customers") == true {
                     NavigationLink(value: Route.customerSearch(t.value)) {
                         HStack(spacing: 6) {
-                            Image(systemName: "person.text.rectangle").font(.system(size: 12, weight: .semibold))
+                            Ico("person.text.rectangle").font(.system(size: 12, weight: .semibold))
                             Text("Tìm trong Hồ sơ khách").font(.system(size: 12, weight: .semibold))
                             Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
                         }
@@ -402,7 +402,7 @@ struct PipelineView: View {
                         .padding(.vertical, 4)
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                 }
             }
         }
@@ -519,6 +519,6 @@ struct AttentionRow: View {
     var body: some View {
         NavigationLink(value: route) {
             HStack(spacing: 8) { MetricIcon(icon, size: 12).foregroundStyle(tone.color).frame(width: 22); Text(title).font(.system(size: 12)).foregroundStyle(Color.ink).lineLimit(1); Spacer(); Text("\(Fmt.int(n)) đơn").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.ink); Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(Color.inkSoft) }.padding(.vertical, 6).contentShape(.rect)
-        }.buttonStyle(.plain)
+        }.buttonStyle(.bam)
     }
 }

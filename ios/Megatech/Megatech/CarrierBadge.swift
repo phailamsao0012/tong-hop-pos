@@ -182,7 +182,7 @@ struct TrackingCopyBadge: View {
                 Text(code)
                     .font(.system(size: compact ? 11 : 12.5, weight: .semibold, design: .monospaced))
                     .lineLimit(1)
-                Image(systemName: copied ? "checkmark.circle.fill" : "doc.on.doc")
+                Ico(copied ? "checkmark.circle.fill" : "doc.on.doc")
                     .font(.system(size: compact ? 10 : 11, weight: .semibold))
             }
             .foregroundStyle(copied ? Palette.good : Palette.accent)
@@ -190,7 +190,7 @@ struct TrackingCopyBadge: View {
             .padding(.vertical, compact ? 2 : 3.5)
             .background(Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bam)
         .accessibilityLabel("Mã vận đơn \(code), chạm để sao chép")
     }
 }

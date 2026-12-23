@@ -259,7 +259,7 @@ struct OverviewView: View {
                                         ColumnBar(height: 100 * row.closedNet / max(1, data?.current.byPos.map(\.closedNet).max() ?? 1), tint: PosInfo.color(row.posId))
                                         Text(PosBreakdown.short[row.posId] ?? row.posId).font(.caption).foregroundStyle(Palette.heroMuted)
                                     }.frame(maxWidth: .infinity)
-                                }.buttonStyle(.plain)
+                                }.buttonStyle(.bam)
                             }
                         }
                     }.heroSurface()
@@ -272,7 +272,7 @@ struct OverviewView: View {
                             KpiCard(icon: "ic_m_rate", tint: Palette.mtRolePurpleInk, label: "Tỷ lệ chốt", value: Fmt.pct(t.shownRate), delta: (t.shownRate != nil && p?.shownRate != nil) ? Fmt.points(t.shownRate! - p!.shownRate!) : nil, deltaGood: (t.shownRate ?? 0) >= (p?.shownRate ?? 0), note: t.rateFrac) }
                         Button { explain = MetricExplain(title: "Khách mua hàng", value: Fmt.int(t.customers ?? 0), definition: "Số SĐT khác nhau có đơn tạo trong kỳ. Trong đó \(Fmt.int(t.closedCustomers ?? 0)) SĐT có đơn chốt.", period: periodLabel, previous: p.map { ("Kỳ trước", Fmt.int($0.customers ?? 0)) }, count: canList ? Int(t.orders) : nil, query: canList ? q("", "created", "Đơn tạo") : nil) } label: {
                             KpiCard(icon: "ic_m_customers", tint: Palette.info, label: "Khách mua hàng", value: Fmt.int(t.customers ?? 0), delta: Fmt.delta(t.customers ?? 0, p?.customers)) }
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.bam)
                     .environment(\.thinking, loading)
                     if let rec { ScopeStrip(text: rec.text, trailing: rec.ok ? "✓" : "⚠", tone: rec.ok ? Palette.good : Palette.warn).reveal() }
                     if !refFirst { PancakeRefCard(start: range.0, end: range.1, posIds: posIds) }
@@ -295,7 +295,7 @@ struct OverviewView: View {
                                     Spacer()
                                     Text(Fmt.int(t.groups[k]?.orders ?? 0)).font(.callout.weight(.bold)).monospacedDigit().foregroundStyle(c)
                                 }
-                                if canList { NavigationLink(value: Route.orders(q(k, "created", title))) { cell }.buttonStyle(.plain) } else { cell }
+                                if canList { NavigationLink(value: Route.orders(q(k, "created", title))) { cell }.buttonStyle(.bam) } else { cell }
                             }
                         }.padding(.top, 4)
                     }
@@ -465,7 +465,7 @@ struct CenterBlocks: View {
 
             // Xu hướng 30 ngày
             Panel {
-                HStack { Text("Xu hướng 30 ngày").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.overview) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.plain) }
+                HStack { Text("Xu hướng 30 ngày").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.overview) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
                 Text("Doanh thu đơn chốt từng ngày (triệu ₫) · 30 ngày gần nhất, không theo kỳ đã chọn\(filterSuffix)").font(.footnote).foregroundStyle(Color.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 if let s = trend?.current.series, !s.isEmpty {
@@ -493,7 +493,7 @@ struct CenterBlocks: View {
                             ForEach(StatusStrip.items, id: \.0) { k, title, c in
                                 NavigationLink(value: q(k, "created", title)) {
                                     HStack(spacing: 6) { Circle().fill(c).frame(width: 8, height: 8); Text(title).font(.footnote).foregroundStyle(Color.ink).lineLimit(1); Spacer(); Text(Fmt.int(t.groups[k]?.orders ?? 0)).font(.footnote.weight(.bold)).monospacedDigit(); Text(Fmt.pct0(t.orders > 0 ? (t.groups[k]?.orders ?? 0) / t.orders * 100 : nil)).font(.footnote).foregroundStyle(Color.inkSoft).frame(width: 34, alignment: .trailing) }
-                                }.buttonStyle(.plain)
+                                }.buttonStyle(.bam)
                             }
                         }
                     }
@@ -503,16 +503,16 @@ struct CenterBlocks: View {
             if let d = pipeline {
                 let T = d.total, closed = T["closed"]?.orders ?? 0, shipped = T["shipped"]?.orders ?? 0, dl = T["delivered"]?.orders ?? 0
                 Panel {
-                    HStack { Text("Vận đơn").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("pipeline")) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.plain) }
+                    HStack { Text("Vận đơn").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("pipeline")) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
                     if applied != nil { Text("Vận đơn chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
                     Text("Chốt → xuất đi → đã nhận · theo giờ chốt trong kỳ").font(.footnote).foregroundStyle(Color.inkSoft)
-                    NavigationLink(value: q("closed", "confirmed", "Đơn chốt")) { FunnelLine(label: "Đơn chốt", n: closed, of: closed, tint: .good) }.buttonStyle(.plain)
-                    NavigationLink(value: q("shipped", "confirmed", "Đã xuất đi")) { FunnelLine(label: "Đã xuất đi", n: shipped, of: closed, tint: Palette.info) }.buttonStyle(.plain)
-                    NavigationLink(value: q("delivered", "confirmed", "Đã nhận")) { FunnelLine(label: "Đã nhận", n: dl, of: closed, tint: .good) }.buttonStyle(.plain)
+                    NavigationLink(value: q("closed", "confirmed", "Đơn chốt")) { FunnelLine(label: "Đơn chốt", n: closed, of: closed, tint: .good) }.buttonStyle(.bam)
+                    NavigationLink(value: q("shipped", "confirmed", "Đã xuất đi")) { FunnelLine(label: "Đã xuất đi", n: shipped, of: closed, tint: Palette.info) }.buttonStyle(.bam)
+                    NavigationLink(value: q("delivered", "confirmed", "Đã nhận")) { FunnelLine(label: "Đã nhận", n: dl, of: closed, tint: .good) }.buttonStyle(.bam)
                     ViewThatFits(in: .horizontal) {
                         HStack { pipelinePills(T) }
                         VStack(alignment: .leading, spacing: 8) { pipelinePills(T) }
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.bam)
                 }
             }
 
@@ -522,7 +522,7 @@ struct CenterBlocks: View {
                 let top = staff.sorted { ($0.shownRate ?? -1) > ($1.shownRate ?? -1) }.prefix(5)
                 let low = staff.sorted { ($0.shownRate ?? 999) < ($1.shownRate ?? 999) }.prefix(5)
                 Panel {
-                    HStack { Text("Nhân viên").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.compare(team: "all")) { HStack(spacing: 2) { Text("So sánh nhân viên"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.plain) }
+                    HStack { Text("Nhân viên").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.compare(team: "all")) { HStack(spacing: 2) { Text("So sánh nhân viên"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
                     Text("Tỷ lệ chốt (\(MetricPrefs.shared.rateShort)) · từ 10 đơn chia · Sale và CSKH").font(.footnote).foregroundStyle(Color.inkSoft)
                     Segmented(selection: $staffGroup, options: [("top", "TOP 5"), ("low", "Cần hỗ trợ")])
                     EmpRows(rows: staffGroup == "top" ? Array(top) : Array(low), tone: Palette.accent, filters: filters, period: period, hrTeam: applied?.id)
@@ -540,7 +540,7 @@ struct CenterBlocks: View {
             if applied != nil { Color.clear.frame(height: 0).id("mua-lai-team") }
             // Mua lại & data
             Panel {
-                HStack { Text("Mua lại & data").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("repurchase")) { Text("Mua lại ›").font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.plain); NavigationLink(value: Route.page("batches")) { Text("Data ›").font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.plain) }
+                HStack { Text("Mua lại & data").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("repurchase")) { Text("Mua lại ›").font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam); NavigationLink(value: Route.page("batches")) { Text("Data ›").font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
                 if applied != nil { Text("Mua lại & data chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                     MiniCell(label: "Tỷ lệ mua lại (trọn đời)", value: repurchaseRate)
@@ -557,7 +557,7 @@ struct CenterBlocks: View {
             // Khách hàng
             if let c = customers, let g = c.groups, let seg = c.segments {
                 Panel {
-                    HStack { Text("Khách hàng").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("customers")) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.plain) }
+                    HStack { Text("Khách hàng").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("customers")) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
                     if applied != nil { Text("Khách hàng chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
                     Text("Toàn bộ lịch sử · bấm một ô để mở trang tương ứng").font(.footnote).foregroundStyle(Color.inkSoft)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
@@ -567,10 +567,10 @@ struct CenterBlocks: View {
                         NavigationLink(value: Route.page("dormant")) { MiniCell(label: "Nguy cơ rời bỏ", value: Fmt.int(seg["risk"] ?? 0)) }
                         NavigationLink(value: Route.page("dormant")) { MiniCell(label: "Lâu chưa mua (>90)", value: Fmt.int(seg["dormant"] ?? 0)) }
                         NavigationLink(value: Route.page("customers")) { MiniCell(label: "Tổng chi tiêu", value: hideMoney ? "•••" : Fmt.shortMoney(seg["ltvTotal"] ?? 0)) }
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.bam)
                 }
                 Panel {
-                    HStack { Text("Khách lâu chưa mua").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("dormant")) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.plain) }
+                    HStack { Text("Khách lâu chưa mua").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("dormant")) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
                     if applied != nil { Text("Khách hàng chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
                     Text("Theo số ngày từ lần mua thành công gần nhất tới hôm nay").font(.footnote).foregroundStyle(Color.inkSoft)
                     let buckets = [("30-45", "30–45 ngày"), ("46-60", "46–60 ngày"), ("61-90", "61–90 ngày"), ("90+", "Trên 90 ngày")]
@@ -584,7 +584,7 @@ struct CenterBlocks: View {
                                 Bar(value: n / maxV, tint: dormantTone(k), height: 5)
                                 Text(purchasedSummary(net: net, count: n)).font(.caption).foregroundStyle(Color.inkSoft)
                             }.padding(.vertical, 4).contentShape(.rect)
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.bam)
                     }
                 }
             }
@@ -626,11 +626,11 @@ struct CenterBlocks: View {
                 NavigationLink(value: q("delivered", "created", "Giao thành công")) {
                     BoardCell(label: "Giao thành công", value: money(delivered?.net ?? 0), note: "\(Fmt.int(delivered?.orders ?? 0)) đơn đã giao · theo ngày tạo")
                 }
-            }.buttonStyle(.plain)
+            }.buttonStyle(.bam)
             NavigationLink(value: Route.page("shift")) {
                 BoardCell(label: "Chốt nóng \(shiftName) hôm nay", value: Fmt.pct(shift?.total.rate),
                           note: shift.map { "\(Fmt.int($0.total.closed)) chốt / \(Fmt.int($0.total.received)) số nhận" } ?? "—")
-            }.buttonStyle(.plain)
+            }.buttonStyle(.bam)
         }
         .environment(\.thinking, loading)
         .heroSurface()
@@ -668,7 +668,7 @@ struct CenterBlocks: View {
                 .padding(10).background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
             }
             .padding(MT.cardPad).frame(maxWidth: .infinity, alignment: .leading).cardSurface()
-        }.buttonStyle(.plain)
+        }.buttonStyle(.bam)
     }
 
     /// Khung 04: hero "DOANH THU THEO POS": badge so kỳ trước, số lớn, mỗi POS một hàng "POS · chốt / đơn … tiền".
@@ -791,7 +791,7 @@ struct EmpRows: View {
                         .padding(.vertical, 8)
                         .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .mtGreenRow(index: i, showTop: i == 0, showBottom: true)
             }
             if rows.isEmpty { Text("Chưa đủ dữ liệu (từ 10 đơn chia).").font(.footnote).foregroundStyle(Color.inkSoft) }
@@ -836,7 +836,7 @@ struct TodayOverviewMergedSection: View {
                 .foregroundStyle(Palette.mtKpiGreen)
                 .padding(.horizontal, 4)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
         }
     }
 
@@ -870,7 +870,7 @@ struct TodayOverviewMergedSection: View {
         .brandBanner(radius: 20)
         .accessibilityElement(children: .combine)
         if dept.canOpen(auth.me) {
-            NavigationLink(value: Route.dept(dept, period: .today, pos: pos)) { card }.buttonStyle(.plain)
+            NavigationLink(value: Route.dept(dept, period: .today, pos: pos)) { card }.buttonStyle(.bam)
         } else {
             card
         }
@@ -882,7 +882,7 @@ struct TodayOverviewMergedSection: View {
         if !shown.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Label("Cảnh báo khẩn hôm nay · \(shown.count)", systemImage: "exclamationmark.triangle.fill")
+                    Label("Cảnh báo khẩn hôm nay · \(shown.count)", so: "exclamationmark.triangle.fill")
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(Palette.bad)
                     Spacer()
@@ -891,7 +891,7 @@ struct TodayOverviewMergedSection: View {
                             .font(.system(size: 12.5, weight: .semibold))
                             .foregroundStyle(Palette.mtKpiGreen)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                 }
                 ForEach(Array(shown.enumerated()), id: \.element.id) { idx, item in
                     AlertCompactLink(item: item)

@@ -199,7 +199,7 @@ struct DeptCard: View {
 
                             if entry.down {
                                 HStack(spacing: 3.5) {
-                                    Image(systemName: "exclamationmark.triangle.fill")
+                                    Ico("exclamationmark.triangle.fill")
                                         .font(.system(size: 9.5, weight: .bold))
                                     Text("Mất kết nối")
                                         .font(.system(size: 11, weight: .bold, design: .rounded))

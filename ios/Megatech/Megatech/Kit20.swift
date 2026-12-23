@@ -5,11 +5,11 @@ import SwiftUI
 // (anh chốt 6/12), không dùng 42 của bộ mẫu.
 
 enum Kit20 {
-    static let brand = Color(red: 0x17 / 255, green: 0x68 / 255, blue: 0x4B / 255)
-    static let brandLight = Color(red: 0x1D / 255, green: 0x7E / 255, blue: 0x5B / 255)
-    static let brandDeep = Color(red: 0x0E / 255, green: 0x4A / 255, blue: 0x35 / 255)
+    static let brand = Color(red: 0x18 / 255, green: 0x69 / 255, blue: 0x32 / 255)
+    static let brandLight = Color(red: 0x26 / 255, green: 0x80 / 255, blue: 0x3B / 255)
+    static let brandDeep = Color(red: 0x0D / 255, green: 0x4D / 255, blue: 0x27 / 255)
     /// Xanh bạc hà sáng trên nền băng rôn.
-    static let mint = Color(red: 0.43, green: 0.91, blue: 0.72)
+    static let mint = Color(red: 0x96 / 255, green: 0xD6 / 255, blue: 0x42 / 255)
     static let ringTrack = Palette.mtTextPrimary.opacity(0.09)
     /// Ngưỡng đỏ tỷ lệ chốt Sale (%): dưới 40 là đỏ.
     static let saleRedBelow: Double = 40

@@ -15,12 +15,12 @@ struct QuickChip: View {
         Button(action: tap) {
             Text(label).font(.subheadline.weight(.semibold)).lineLimit(1)
                 .foregroundStyle(on ? Color.white : Palette.ink)
-                .padding(.horizontal, compact ? 8 : 13).padding(.vertical, 9)
+                .padding(.horizontal, compact ? 9 : 15)
                 .frame(minHeight: 40)
-                .background(on ? Palette.mtBrandPrimary : Palette.wash, in: .capsule)
-                .overlay { Capsule().strokeBorder(on ? .clear : Palette.line, lineWidth: 1) }
+                .background(on ? Palette.mtBrandPrimary : Palette.vien, in: .capsule)
+                .frame(minHeight: 44)
                 .contentShape(.rect)
-        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+        }.buttonStyle(TheBamStyle()).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -36,12 +36,12 @@ struct PeriodChips: View {
         Menu {
             ForEach(options) { p in
                 Button { period = p } label: {
-                    if period == p { Label(p.title, systemImage: "checkmark") } else { Text(p.title) }
+                    if period == p { Label(p.title, so: "checkmark") } else { Text(p.title) }
                 }.id(p.key)
             }
             Divider()
             Button { custom = true } label: {
-                if other { Label("Khác…", systemImage: "checkmark") } else { Text("Khác…") }
+                if other { Label("Khác…", so: "checkmark") } else { Text("Khác…") }
             }.id("other").accessibilityHint("Chọn khoảng ngày")
         } label: { Pill(title: period.title, icon: "calendar") }
         .accessibilityLabel("Kỳ: \(period.title)").sensoryFeedback(.selection, trigger: period)

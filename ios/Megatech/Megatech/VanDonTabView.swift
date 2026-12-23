@@ -488,7 +488,7 @@ struct VanDonTabView: View {
                                 }
                             }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                 }
             }
 
@@ -533,7 +533,7 @@ struct VanDonTabView: View {
             ))) {
                 vanDonTopTile(label: card1Title, value: card1Val, sub: card1Sub, isRed: false)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
 
             NavigationLink(value: Route.orders(OrderQuery(
                 start: card1Range.0, end: card1Range.1, posIds: posIds,
@@ -541,7 +541,7 @@ struct VanDonTabView: View {
             ))) {
                 vanDonTopTile(label: card2Title, value: card2Val, sub: card2Sub, isRed: false)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
 
             NavigationLink(value: Route.orders(OrderQuery(
                 start: d.today, end: d.today, posIds: posIds,
@@ -549,7 +549,7 @@ struct VanDonTabView: View {
             ))) {
                 vanDonTopTile(label: todayLabel, value: Fmt.int(d.sentToday.today), sub: "đơn xuất đi", isRed: false)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
 
             // S12: Chỉ tô đỏ riêng phần Hoàn khi >= 7%, chỉ tô đỏ riêng phần Hủy khi >= 5% (dưới ngưỡng giữ màu chữ thường).
             NavigationLink(value: Route.orders(OrderQuery(
@@ -594,7 +594,7 @@ struct VanDonTabView: View {
                 .padding(14)
                 .cardSurface(radius: 18)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
         }
     }
 
@@ -715,26 +715,26 @@ struct VanDonTabView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
 
             NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn xuất đi Sale · \(row.name)", team: "sale"))) {
                 Text(Fmt.int(row.sale))
                     .frame(width: hasOther ? 42 : 48, alignment: .trailing)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
 
             NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn xuất đi CSKH · \(row.name)", team: "cskh"))) {
                 Text(Fmt.int(row.cskh))
                     .frame(width: hasOther ? 42 : 48, alignment: .trailing)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
 
             if hasOther {
                 NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn xuất đi · \(row.name)"))) {
                     Text(Fmt.int(row.other))
                         .frame(width: 38, alignment: .trailing)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
 
             NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Tổng đơn xuất đi · \(row.name)"))) {
@@ -742,14 +742,14 @@ struct VanDonTabView: View {
                     .font(.system(size: 13.5, weight: .bold, design: .rounded))
                     .frame(width: 60, alignment: .trailing)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
 
             NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "DS chuyển đi · \(row.name)"))) {
                 Text(hideMoney ? "•••" : Fmt.short(row.net))
                     .font(.system(size: 13.5, weight: isTotal ? .bold : .medium, design: .rounded))
                     .frame(width: 80, alignment: .trailing)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
         }
         .font(.system(size: 13.5, weight: weight, design: .rounded))
         .monospacedDigit()
@@ -810,17 +810,17 @@ struct VanDonTabView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
 
                         NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "shipped", basis: "sent", title: "Đơn xuất đi · \(sc.fullName)", carrier: row.carrier))) {
                             Text(Fmt.int(row.orders)).frame(width: 72, alignment: .trailing)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
 
                         NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "delivered", basis: "sent", title: "Đã nhận · \(sc.fullName)", carrier: row.carrier))) {
                             Text(Fmt.int(row.delivered)).frame(width: 56, alignment: .trailing)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
 
                         NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "returned", basis: "sent", title: "Đơn hoàn · \(sc.fullName)", carrier: row.carrier))) {
                             Text(Fmt.int(row.returned))
@@ -828,12 +828,12 @@ struct VanDonTabView: View {
                                 .fontWeight(retPct >= 7.0 ? .bold : .regular)
                                 .frame(width: 44, alignment: .trailing)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
 
                         NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "cancelled", basis: "sent", title: "Đơn hủy · \(sc.fullName)", carrier: row.carrier))) {
                             Text(Fmt.int(row.cancelled)).frame(width: 40, alignment: .trailing)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                     .font(.system(size: 13.5, weight: .regular, design: .rounded))
                     .monospacedDigit()
@@ -911,7 +911,7 @@ struct VanDonTabView: View {
                         .padding(.horizontal, 14)
                         .frame(minHeight: 42)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .mtGreenRow(index: idx, showTop: false, showBottom: idx < rows.count - 1)
                 }
             }
@@ -995,7 +995,7 @@ struct VanDonTabView: View {
                     .foregroundStyle(Palette.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
 
             ForEach(activeCarriers, id: \.id) { sc in
                 let cnt = row.count(for: sc)
@@ -1007,7 +1007,7 @@ struct VanDonTabView: View {
                         .foregroundStyle(cnt > 0 ? Palette.ink : Palette.muted.opacity(0.6))
                         .frame(width: 40, alignment: .trailing)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
 
             NavigationLink(value: Route.orders(OrderQuery(
@@ -1019,7 +1019,7 @@ struct VanDonTabView: View {
                     .foregroundStyle(Palette.mtKpiGreen)
                     .frame(width: 46, alignment: .trailing)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
         }
         .font(.system(size: 12.5, weight: isTotal ? .bold : .regular, design: .rounded))
         .monospacedDigit()
@@ -1126,13 +1126,13 @@ struct VanDonTabView: View {
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
                     }
                     .padding(14)
                     .cardSurface(radius: 18)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
         }
     }
@@ -1152,7 +1152,7 @@ struct VanDonTabView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background(isAlert ? Palette.badSoft : Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(isAlert ? Palette.badSoft : Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     // MARK: 8. Đề Mục Đối Soát & Dải Bước Đơn Xếp Phía Dưới (S3 dòng 41)
@@ -1174,7 +1174,7 @@ struct VanDonTabView: View {
                     subtitle: "Đối soát tỷ lệ xác nhận, hoàn theo người lên đơn và thẻ lý do trên Pancake"
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
 
             NavigationLink(value: Route.orders(OrderQuery(start: r.0, end: r.1, posIds: posIds, group: "unconfirmed", basis: "created", title: "Đơn chờ xác nhận"))) {
                 MTDrilldownRow(
@@ -1184,7 +1184,7 @@ struct VanDonTabView: View {
                     subtitle: "Danh sách đơn chưa có người bấm xác nhận trong kỳ"
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
         }
     }
 
@@ -1285,7 +1285,7 @@ struct CarrierDetailView: View {
                     .padding(.vertical, 7)
                     .background(Palette.mtKpiGreen, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
         }
         .padding(14)
         .cardSurface(radius: 18)
@@ -1371,7 +1371,7 @@ struct CarrierDetailView: View {
                         .padding(.horizontal, 14)
                         .frame(minHeight: 42)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .mtGreenRow(index: idx, showTop: false, showBottom: idx < rows.count - 1)
                 }
             }
@@ -1426,7 +1426,7 @@ struct CarrierDetailView: View {
                         .padding(.horizontal, 14)
                         .frame(minHeight: 42)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .mtGreenRow(index: idx, showTop: false, showBottom: idx < rows.count - 1)
                 }
             }
@@ -1446,7 +1446,7 @@ struct CarrierDetailView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Palette.mtKpiGreen)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
             .padding(14)
             .overlay(alignment: .bottom) { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
@@ -1471,7 +1471,7 @@ struct CarrierDetailView: View {
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .mtGreenRow(index: idx, showTop: false, showBottom: idx < min(8, recentOrders.count) - 1)
                 }
             }

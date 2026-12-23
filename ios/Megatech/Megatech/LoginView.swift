@@ -51,7 +51,7 @@ struct LoginView: View {
             case .signup: SignupForm(busy: busy, submit: { n, e, p in await signup(name: n, email: e, password: p) }, back: { back() })
             }
             if let error, mode != .code {
-                Label(error, systemImage: "exclamationmark.triangle.fill").mtFont(.cardHeader).foregroundStyle(Self.danger)
+                Label(error, so: "exclamationmark.triangle.fill").mtFont(.cardHeader).foregroundStyle(Self.danger)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if mode == .welcome || mode == .form || mode == .signup {
@@ -60,7 +60,7 @@ struct LoginView: View {
                     Task { await DemoMode.enter(auth: auth, intro: intro, appLock: lock) }
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "sparkles")
+                        Ico("sparkles")
                         Text("Xem thử giao diện V3 (Dữ liệu mẫu)")
                     }
                     .font(.system(size: 13.5, weight: .bold))
@@ -68,10 +68,10 @@ struct LoginView: View {
                     .padding(.vertical, 11)
                     .padding(.horizontal, 14)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(Color(hex: 0x22D3EE).opacity(0.14), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color(hex: 0x22D3EE).opacity(0.45), lineWidth: 1) }
+                    .background(Color(hex: 0x22D3EE).opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color(hex: 0x22D3EE).opacity(0.45), lineWidth: 1) }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 #endif
                 Link("Chính sách bảo mật", destination: API.privacyURL).mtFont(.caption).underline().foregroundStyle(Self.mint).frame(maxWidth: .infinity)
             }
@@ -205,9 +205,9 @@ struct LoginView: View {
                         showPassword.toggle()
                         if typing { Task { @MainActor in focus = .password } }
                     } label: {
-                        Image(systemName: showPassword ? "eye.slash" : "eye").mtFont(.cardHeader).foregroundStyle(Self.mint).frame(width: 44, height: 44)
+                        Ico(showPassword ? "eye.slash" : "eye").mtFont(.cardHeader).foregroundStyle(Self.mint).frame(width: 44, height: 44)
                             .contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityLabel(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")
+                    }.buttonStyle(.bam).accessibilityLabel(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")
                     // Vùng bấm vẫn 44×44 nhưng không đẩy ô Mật khẩu cao hơn ô Email (bản 22).
                     .padding(.vertical, -11)
                 }
@@ -226,7 +226,7 @@ struct LoginView: View {
                 .padding(.top, 4)
             Button { error = nil; focus = nil; mode = .signup } label: {
                 Text("Chưa có tài khoản? Tạo tài khoản mới").mtFont(.cardHeader).underline().foregroundStyle(Brand.ink).frame(maxWidth: .infinity, minHeight: 44)
-            }.buttonStyle(.plain).disabled(busy)
+            }.buttonStyle(.bam).disabled(busy)
         }
     }
 
@@ -236,17 +236,17 @@ struct LoginView: View {
         let isTotp = step?.step == "totp"
         return VStack(spacing: 16) {
             HStack(spacing: 12) {
-                Image(systemName: isTotp ? "lock.shield.fill" : "envelope.badge.fill")
+                Ico(isTotp ? "lock.shield.fill" : "envelope.badge.fill")
                     .font(.system(size: 20, weight: .semibold)).foregroundStyle(Self.limeInk)
-                    .frame(width: 44, height: 44).background(Self.lime, in: .rect(cornerRadius: 13))
+                    .frame(width: 44, height: 44).background(Self.lime, in: .rect(cornerRadius: 14))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(isTotp ? "Ứng dụng xác thực" : "Mã gửi qua email").mtFont(.cardHeader).foregroundStyle(Brand.ink)
                     Text(isTotp ? "Google Authenticator, 1Password… · mã đổi mỗi 30 giây" : "Kiểm tra hộp thư, cả mục Quảng cáo / Spam").mtFont(.caption).foregroundStyle(Self.mint)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(14).background(Brand.field, in: .rect(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Brand.line))
+            .padding(14).background(Brand.field, in: .rect(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Brand.line))
 
             ZStack {
                 // Ô nhập thật (trong suốt) nằm dưới 6 ô hiển thị: giữ được tự điền mã từ tin nhắn / email và bàn phím số.
@@ -276,7 +276,7 @@ struct LoginView: View {
             }
 
             if let error {
-                Label(error, systemImage: "exclamationmark.triangle.fill").mtFont(.cardHeader).foregroundStyle(Self.danger)
+                Label(error, so: "exclamationmark.triangle.fill").mtFont(.cardHeader).foregroundStyle(Self.danger)
                     .frame(maxWidth: .infinity, alignment: .leading).transition(.opacity)
             }
             responsiveLayout {
@@ -295,8 +295,8 @@ struct LoginView: View {
                 primary(busy ? "Đang kiểm tra…" : "Xác minh", disabled: digits.count < 6) { await verify() }
             }
             Button { back() } label: {
-                Label("Đăng nhập lại", systemImage: "arrow.uturn.backward").mtFont(.cardHeader).foregroundStyle(Self.mint)
-            }.buttonStyle(.plain).padding(.top, 2)
+                Label("Đăng nhập lại", so: "arrow.uturn.backward").mtFont(.cardHeader).foregroundStyle(Self.mint)
+            }.buttonStyle(.bam).padding(.top, 2)
         }
         .onAppear { focus = .code }
     }
@@ -307,7 +307,7 @@ struct LoginView: View {
             if let n = step?.number {
                 VStack(spacing: 10) {
                     Text("\(n)").mtFont(.heroNumber).monospacedDigit().foregroundStyle(Self.limeInk).lineLimit(1).minimumScaleFactor(0.6)
-                        .frame(width: 128, height: 128).background(Self.lime, in: .rect(cornerRadius: 30))
+                        .frame(width: 128, height: 128).background(Self.lime, in: .rect(cornerRadius: 28))
                         .thinkingGlow(pollStatus == "pending", radius: 30).padding(.vertical, 6)
                     if pollStatus == "pending" {
                         Text(remaining > 0 ? "Đang chờ duyệt · còn \(remaining / 60):\(String(format: "%02d", remaining % 60))" : "Đang chờ duyệt…")
@@ -342,14 +342,14 @@ struct LoginView: View {
             Text(busy ? "Đang xử lý…" : title)
                 .font(.system(size: 16, weight: .bold)).foregroundStyle(Self.limeInk).frame(maxWidth: .infinity).padding(.vertical, 15)
                 .background(Self.lime.opacity(disabled ? 0.45 : 1), in: .rect(cornerRadius: 14)).thinkingGlow(busy, radius: 14)
-        }.buttonStyle(.plain).disabled(busy || disabled)
+        }.buttonStyle(.bam).disabled(busy || disabled)
     }
     private func outline(_ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Brand.ink).frame(maxWidth: .infinity).padding(.vertical, 14)
                 .background(Brand.field, in: .rect(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line, lineWidth: 1.2))
-        }.buttonStyle(.plain).disabled(busy)
+        }.buttonStyle(.bam).disabled(busy)
     }
 
     // MARK: Hành động

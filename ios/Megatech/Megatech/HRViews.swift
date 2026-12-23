@@ -240,7 +240,7 @@ struct HROverviewView: View {
                 // Tải kỳ mới lỗi: chỉ báo lỗi, không để số của kỳ trước hiện dưới tên và ngày của kỳ mới.
                 let stale = store.overviewError != nil && store.overviewKey != store.periodKey
                 if let e = store.overviewError, store.overview == nil || stale {
-                    Label(stale ? "Không tải được số \(store.period.title.lowercased()). \(e)" : e, systemImage: "wifi.exclamationmark")
+                    Label(stale ? "Không tải được số \(store.period.title.lowercased()). \(e)" : e, so: "wifi.exclamationmark")
                         .foregroundStyle(Color.bad)
                         .font(.subheadline)
                 }
@@ -288,7 +288,7 @@ struct HROverviewView: View {
         Menu {
             ForEach(HRPeriod.allCases, id: \.self) { p in
                 Button { store.period = p } label: {
-                    if store.period == p { Label(p.title, systemImage: "checkmark") }
+                    if store.period == p { Label(p.title, so: "checkmark") }
                     else { Text(p.title) }
                 }
             }
@@ -346,14 +346,14 @@ struct HROverviewView: View {
                 ]
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bam)
         .environment(\.thinking, store.overviewLoading)
     }
 
     private func unplaced(_ n: Int) -> some View {
         Button { store.filter(dept: "__none"); go("list") } label: {
             HStack(spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill")
+                Ico("exclamationmark.triangle.fill")
                     .mtFont(.cardHeader)
                     .foregroundStyle(.white)
                     .frame(width: 40, height: 40)
@@ -374,7 +374,7 @@ struct HROverviewView: View {
             .background(Color.warn.opacity(0.08), in: .rect(cornerRadius: MT.rCard))
             .overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke(Color.warn.opacity(0.25)))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bam)
     }
 
     /// Thẻ phân bổ gọn theo Chi nhánh & Khối phòng ban (chạm dòng nào lọc ngay Danh bạ theo dòng đó).
@@ -403,7 +403,7 @@ struct HROverviewView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 4) {
-                                    Image(systemName: "building.2.fill")
+                                    Ico("building.2.fill")
                                         .font(.system(size: 11, weight: .semibold))
                                         .foregroundStyle(o.id == "__none" ? Color.warn : Palette.mtBrandPrimary)
                                     Text(o.name)
@@ -426,7 +426,7 @@ struct HROverviewView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                 }
             }
@@ -468,7 +468,7 @@ struct HROverviewView: View {
             .background(Palette.wash, in: .rect(cornerRadius: MT.rCell))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bam)
     }
 
     /// 4 thẻ điều hướng Progressive Disclosure rõ chức năng cho từng phân hệ Nhân sự.
@@ -551,7 +551,7 @@ struct HROverviewView: View {
                         Text(HRText.num(x.headcount)).mtFont(.body).foregroundStyle(Color.ink).monospacedDigit().frame(width: 32, alignment: .trailing)
                         Text(flow).mtFont(.caption).foregroundStyle(Color.inkSoft).monospacedDigit().frame(width: 44, alignment: .trailing)
                     }.padding(.vertical, 3).contentShape(.rect)
-                }.buttonStyle(.plain)
+                }.buttonStyle(.bam)
             }
         }
     }
@@ -610,7 +610,7 @@ struct HROverviewView: View {
                     .padding(.vertical, 8)
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .mtGreenRow(index: idx, showTop: idx == 0, showBottom: true)
             }
         }
@@ -626,23 +626,23 @@ struct HRPeopleList: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 6) {
-                    Image(systemName: "magnifyingglass").mtFont(.body).foregroundStyle(Color.inkSoft)
+                    Ico("magnifyingglass").mtFont(.body).foregroundStyle(Color.inkSoft)
                     TextField("Tìm theo tên, mã nhân sự, số điện thoại", text: $store.q)
                         .mtFont(.body).textInputAutocapitalization(.never).autocorrectionDisabled()
                         .padding(.vertical, 10)
                     if !store.q.isEmpty {
                         Button { store.q = "" } label: {
-                            Image(systemName: "xmark.circle.fill").foregroundStyle(Color.inkSoft)
+                            Ico("xmark.circle.fill").foregroundStyle(Color.inkSoft)
                                 .frame(width: 44, height: 44).contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .accessibilityLabel("Xóa chữ đã gõ")
                     }
                 }
                 .padding(.leading, 12).padding(.trailing, store.q.isEmpty ? 12 : 2)
                 .frame(minHeight: 44)
                 .background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
-                if let e = store.peopleError, store.people == nil { Label(e, systemImage: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline) }
+                if let e = store.peopleError, store.people == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline) }
                 if let d = store.people {
                     filters(d)
                     let list = rows(d)
@@ -762,7 +762,7 @@ struct HRPeopleList: View {
                 }
                 Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft)
             }.padding(MT.cardPad).contentShape(.rect)
-        }.buttonStyle(.plain)
+        }.buttonStyle(.bam)
     }
 }
 
@@ -782,7 +782,7 @@ struct PersonView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                if let error, d == nil { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Color.bad) }
+                if let error, d == nil { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad) }
                 if let d {
                     header(d.employee)
                     if auth.me?.role == "owner", d.performance?.posUserId != nil { profileContent }
@@ -834,7 +834,7 @@ struct PersonView: View {
                     Text("Huy hiệu tính trên mọi POS · Tài khoản POS đang xem").mtFont(.caption).foregroundStyle(Color.mtTextSecondary)
                     ForEach(profile.badges) { badge in
                         HStack(alignment: .top, spacing: MT.cellGap) {
-                            Image(systemName: "medal.fill").foregroundStyle(Color.mtWarningInk)
+                            Ico("medal.fill").foregroundStyle(Color.mtWarningInk)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(badge.label).mtFont(.cardHeader)
                                 Text(badge.note).mtFont(.caption)
@@ -978,7 +978,7 @@ struct PersonView: View {
                 let title = [a.level_name, a.title_name].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
                 let tag: (String, Tone) = !open ? ("Đã kết thúc", .gray) : primary ? ("Chính", .green) : ("Kiêm nhiệm", .blue)
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: open ? (primary ? "star.circle.fill" : "plus.circle.fill") : "clock.arrow.circlepath").font(.system(size: 15)).foregroundStyle(open ? Color.good : Color.inkSoft).frame(width: 20)
+                    Ico(open ? (primary ? "star.circle.fill" : "plus.circle.fill") : "clock.arrow.circlepath").font(.system(size: 15)).foregroundStyle(open ? Color.good : Color.inkSoft).frame(width: 20)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title.isEmpty ? "Chưa ghi chức danh" : title).mtFont(.body).foregroundStyle(open ? HRText.roleInk(title) : Color.inkSoft)
                         if let dn = a.department_name, !dn.isEmpty { Text(dn).mtFont(.caption).foregroundStyle(Color.inkSoft) }
@@ -1016,7 +1016,7 @@ struct PersonView: View {
                 Spacer()
                 Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft)
             }.padding(.vertical, 4).contentShape(.rect)
-        }.buttonStyle(.plain)
+        }.buttonStyle(.bam)
     }
     private func history(_ list: [API.HR.StatusEntry]) -> some View {
         Panel {
@@ -1072,23 +1072,23 @@ struct HROrgView: View {
             VStack(alignment: .leading, spacing: 12) {
                 PageTitle(title: "Sơ đồ tổ chức", subtitle: "Chạm một phòng để xem người trong đó", trailing: AnyView(toggleAll))
                 HStack(spacing: 6) {
-                    Image(systemName: "magnifyingglass").mtFont(.body).foregroundStyle(Color.inkSoft)
+                    Ico("magnifyingglass").mtFont(.body).foregroundStyle(Color.inkSoft)
                     TextField("Tìm người hoặc phòng ban", text: $q)
                         .mtFont(.body).textInputAutocapitalization(.never).autocorrectionDisabled()
                         .padding(.vertical, 10)
                     if !q.isEmpty {
                         Button { q = "" } label: {
-                            Image(systemName: "xmark.circle.fill").foregroundStyle(Color.inkSoft)
+                            Ico("xmark.circle.fill").foregroundStyle(Color.inkSoft)
                                 .frame(width: 44, height: 44).contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .accessibilityLabel("Xóa chữ đã gõ")
                     }
                 }
                 .padding(.leading, 12).padding(.trailing, q.isEmpty ? 12 : 2)
                 .frame(minHeight: 44)
                 .background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
-                if let e = store.orgError, store.org == nil { Label(e, systemImage: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline) }
+                if let e = store.orgError, store.org == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline) }
                 if let d = store.org {
                     if q.trimmingCharacters(in: .whitespaces).isEmpty {
                         let totals = headcounts(d.units)
@@ -1106,8 +1106,8 @@ struct HROrgView: View {
             withAnimation(.snappy(duration: 0.25)) { open = open.isEmpty ? Set((store.org?.units ?? []).map(\.id)) : [] }
         } label: {
             Text(open.isEmpty ? "Mở hết" : "Thu gọn").mtFont(.caption).foregroundStyle(Color.ink)
-                .padding(.horizontal, 10).padding(.vertical, 7).background(Color.card, in: .rect(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.mtCardBorder))
-        }.buttonStyle(.plain)
+                .padding(.horizontal, 10).padding(.vertical, 7).background(Color.card, in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.mtCardBorder))
+        }.buttonStyle(.bam)
     }
     /// Nhóm theo chi nhánh: phòng chưa gắn chi nhánh (thường là Ban Giám đốc) lên đầu, rồi theo thứ tự xuất hiện.
     private func branches(_ units: [API.HR.OrgUnit]) -> [Branch] {
@@ -1163,7 +1163,7 @@ struct HROrgView: View {
         let rows = lines(b.units)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: b.id == "__none" ? "building.columns.fill" : "building.2.fill").mtFont(.body).foregroundStyle(Color.brand)
+                Ico(b.id == "__none" ? "building.columns.fill" : "building.2.fill").mtFont(.body).foregroundStyle(Color.brand)
                 Text(b.name).mtFont(.body).foregroundStyle(Color.ink)
                 Spacer()
                 Text("\(b.units.count) phòng / team").mtFont(.caption).foregroundStyle(Color.inkSoft)
@@ -1183,8 +1183,8 @@ struct HROrgView: View {
             withAnimation(.snappy(duration: 0.25)) { toggle(u.id) }
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: isOpen ? "chevron.down" : "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft).frame(width: 12)
-                Image(systemName: HRText.kindIcon(u.kind)).mtFont(.body).foregroundStyle(Color.brand).frame(width: 28, height: 28).background(Color.brandSoft, in: .rect(cornerRadius: 8))
+                Ico(isOpen ? "chevron.down" : "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft).frame(width: 12)
+                Ico(HRText.kindIcon(u.kind)).mtFont(.body).foregroundStyle(Color.brand).frame(width: 28, height: 28).background(Color.brandSoft, in: .rect(cornerRadius: 14))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(u.name).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1)
                     Text(u.head.map { "Phụ trách: \(API.HR.displayName($0.full_name))" } ?? "Chưa có người phụ trách").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
@@ -1193,7 +1193,7 @@ struct HROrgView: View {
                 Text("\(total) người").mtFont(.caption).foregroundStyle(Color.ink).monospacedDigit()
             }
             .padding(.vertical, 9).padding(.trailing, 12).padding(.leading, 10 + CGFloat(depth) * 14).contentShape(.rect)
-        }.buttonStyle(.plain)
+        }.buttonStyle(.bam)
     }
     private func toggle(_ id: String) {
         if open.contains(id) { _ = open.remove(id) } else { _ = open.insert(id) }
@@ -1213,7 +1213,7 @@ struct HROrgView: View {
                 Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft)
             }
             .padding(.vertical, 6).padding(.trailing, 12).padding(.leading, 10 + CGFloat(depth) * 14 + 20).contentShape(.rect)
-        }.buttonStyle(.plain)
+        }.buttonStyle(.bam)
     }
     /// Kết quả tìm: phòng khớp tên (chạm để mở trong cây) và người khớp tên (chạm để xem hồ sơ).
     private func matches(_ d: API.HR.Org) -> some View {
@@ -1241,7 +1241,7 @@ struct HROrgView: View {
                             open.formUnion(path); q = ""
                         } label: {
                             HStack(spacing: 8) {
-                                Image(systemName: HRText.kindIcon(u.kind)).mtFont(.body).foregroundStyle(Color.brand).frame(width: 28, height: 28).background(Color.brandSoft, in: .rect(cornerRadius: 8))
+                                Ico(HRText.kindIcon(u.kind)).mtFont(.body).foregroundStyle(Color.brand).frame(width: 28, height: 28).background(Color.brandSoft, in: .rect(cornerRadius: 14))
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(u.name).mtFont(.body).foregroundStyle(Color.ink)
                                     Text([u.office_name, "\(u.members.count) người"].compactMap { $0 }.joined(separator: " · ")).mtFont(.caption).foregroundStyle(Color.inkSoft)
@@ -1249,7 +1249,7 @@ struct HROrgView: View {
                                 Spacer()
                                 Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft)
                             }.padding(10).contentShape(.rect)
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.bam)
                     }
                 }.background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
             }
@@ -1267,7 +1267,7 @@ struct HROrgView: View {
                                 Spacer()
                                 Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft)
                             }.padding(10).contentShape(.rect)
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.bam)
                     }
                 }.background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
             }
@@ -1303,7 +1303,7 @@ struct HRApprovalsView: View {
                 Segmented(selection: $tab, options: [("pending", "Chờ duyệt"), ("done", "Đã xử lý")])
                 if let t = toast {
                     HStack(spacing: 8) {
-                        Label(t.text, systemImage: t.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        Label(t.text, so: t.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                             .mtFont(.body).foregroundStyle(t.ok ? Color.good : Color.bad)
                         Spacer(minLength: 4)
                         Button { withAnimation { toast = nil } } label: {
@@ -1311,14 +1311,14 @@ struct HRApprovalsView: View {
                                 .foregroundStyle(t.ok ? Color.good : Color.bad)
                                 .frame(width: 44, height: 44).contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .accessibilityLabel("Đóng thông báo")
                     }
                     .padding(.leading, 12).padding(.trailing, 2).padding(.vertical, 2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background((t.ok ? Color.good : Color.bad).opacity(0.1), in: .rect(cornerRadius: MT.rCell))
                 }
-                if let e = store.approvalsError, list == nil { Label(e, systemImage: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline) }
+                if let e = store.approvalsError, list == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline) }
                 if tab == "pending" && !mine.isEmpty {
                     PrimaryButton(title: "Duyệt tất cả (\(mine.count))", icon: "checkmark.circle.fill", tint: .good) { confirmIds = mine.map(\.id); confirming = true }
                         .disabled(!busy.isEmpty).opacity(busy.isEmpty ? 1 : 0.5)
@@ -1359,7 +1359,7 @@ struct HRApprovalsView: View {
                         Text(Ago.text(r.requested_at) ?? "").mtFont(.caption).foregroundStyle(Color.inkSoft)
                     }
                 }.contentShape(.rect)
-            }.buttonStyle(.plain).disabled(r.employee_id == nil)
+            }.buttonStyle(.bam).disabled(r.employee_id == nil)
             Text(r.summary ?? "—").mtFont(.body).foregroundStyle(Color.ink)
             Text("Gửi bởi \(r.requested_by_name ?? "—") · \(Fmt.dateTime(r.requested_at))").mtFont(.caption).foregroundStyle(Color.inkSoft)
             if r.state == "pending" {
@@ -1368,11 +1368,11 @@ struct HRApprovalsView: View {
                         Button { confirmIds = [r.id]; confirming = true } label: {
                             HStack(spacing: 5) { Image(systemName: "checkmark"); Text("Duyệt") }.mtFont(.body).foregroundStyle(.white)
                                 .frame(maxWidth: .infinity).padding(.vertical, 10).background(Color.good, in: .rect(cornerRadius: MT.rCell))
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.bam)
                         Button { rejecting = HRReject(ids: [r.id], title: r.summary ?? HRText.kind(r.kind)) } label: {
                             HStack(spacing: 5) { Image(systemName: "xmark"); Text("Từ chối") }.mtFont(.body).foregroundStyle(Color.bad)
                                 .frame(maxWidth: .infinity).padding(.vertical, 10).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.bad.opacity(0.5), lineWidth: 1.5))
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.bam)
                     }.disabled(working).opacity(working ? 0.5 : 1)
                 } else {
                     Text("Chờ \(r.approver_name ?? "người có quyền") duyệt").mtFont(.caption).foregroundStyle(Color.inkSoft)

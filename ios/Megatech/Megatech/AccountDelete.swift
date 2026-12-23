@@ -81,7 +81,7 @@ struct DeleteAccountView: View {
                         Button {
                             Task { await reauthGoogle() }
                         } label: {
-                            Label("Đăng nhập lại Google để xác nhận xoá", systemImage: "person.badge.key.fill")
+                            Label("Đăng nhập lại Google để xác nhận xoá", so: "person.badge.key.fill")
                                 .frame(maxWidth: .infinity, alignment: .center)
                         }
                         .disabled(busy)

@@ -89,7 +89,7 @@ struct MTZbsNotificationCard: View {
                             .fill(brandGreen)
                             .frame(width: 24, height: 24)
                             .overlay {
-                                Image(systemName: "text.justify.left")
+                                Ico("text.justify.left")
                                     .font(.system(size: 11, weight: .bold))
                                     .foregroundStyle(.white)
                             }
@@ -106,7 +106,7 @@ struct MTZbsNotificationCard: View {
                     .padding(.vertical, 10)
                     .background(capBg)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
 
                 Rectangle()
                     .fill(cardBorder)
@@ -132,13 +132,13 @@ struct MTZbsNotificationCard: View {
                             Button {
                                 onAction(card.primaryAction)
                             } label: {
-                                Label(card.primaryTitle, systemImage: "arrow.up.right.square")
+                                Label(card.primaryTitle, so: "arrow.up.right.square")
                             }
                             if let secTitle = card.secondaryTitle, !secTitle.isEmpty {
                                 Button {
                                     onAction(card.secondaryAction ?? card.primaryAction)
                                 } label: {
-                                    Label(secTitle, systemImage: "list.bullet.rectangle")
+                                    Label(secTitle, so: "list.bullet.rectangle")
                                 }
                             }
                         } label: {
@@ -214,9 +214,9 @@ struct MTZbsNotificationCard: View {
                                 .font(.subheadline.weight(.bold))
                                 .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity, minHeight: 40)
-                                .background(primaryBtnBg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .background(primaryBtnBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
 
                         let secLabel = (card.secondaryTitle?.isEmpty == false) ? card.secondaryTitle! : "Xem chi tiết"
                         Button {
@@ -226,18 +226,18 @@ struct MTZbsNotificationCard: View {
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(Palette.ink)
                                 .frame(maxWidth: .infinity, minHeight: 33)
-                                .background(secondaryBtnBg, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .background(secondaryBtnBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                     .padding(.top, 2)
                 }
                 .padding(14)
                 .background(Palette.card)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(cardBorder, lineWidth: 1)
             }
 
@@ -271,7 +271,7 @@ struct NotificationFilterNoticeBanner: View {
     var body: some View {
         if let nav, let notice = nav.filterNotice {
             HStack(spacing: 8) {
-                Image(systemName: "line.3.horizontal.decrease.circle.fill")
+                Ico("line.3.horizontal.decrease.circle.fill")
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(Palette.mtKpiGreen)
                 VStack(alignment: .leading, spacing: 2) {
@@ -294,7 +294,7 @@ struct NotificationFilterNoticeBanner: View {
                         .padding(.vertical, 6)
                         .background(Palette.mtKpiGreen, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 Button {
                     withAnimation(.snappy(duration: 0.18)) { nav.filterNotice = nil }
                 } label: {
@@ -303,13 +303,13 @@ struct NotificationFilterNoticeBanner: View {
                         .foregroundStyle(Palette.muted)
                         .frame(width: 26, height: 26)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .background(Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(Palette.mtKpiGreen.opacity(0.35), lineWidth: 1)
             }
         }

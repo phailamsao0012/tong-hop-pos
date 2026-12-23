@@ -18,20 +18,29 @@ import SwiftUI
 /// Nút kính lúp ở thanh trên cùng của mọi tab (S2).
 struct GlobalSearchHeaderButton: View {
     var onDarkBar = false
+    /// Viên trắng "Tìm" (đầu Tổng quan).
+    var pill = false
 
     var body: some View {
         Button {
             GlobalSearchCenter.shared.open()
         } label: {
             if onDarkBar {
-                Image(systemName: "magnifyingglass")
+                Ico("magnifyingglass")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Color.white)
                     .frame(width: 36, height: 36)
-                    .background(Color.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(Color.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .contentShape(.rect)
+            } else if pill {
+                HStack(spacing: 7) {
+                    Ico("magnifyingglass", kieu: .net).font(.system(size: 18))
+                    Text("Tìm").font(.system(size: 16, weight: .medium))
+                }
+                .foregroundStyle(Palette.ink).padding(.horizontal, 16).frame(height: 44)
+                .background(Palette.mtSurfaceCard, in: .capsule).modifier(BongNhe()).contentShape(.capsule)
             } else {
-                Image(systemName: "magnifyingglass")
+                Ico("magnifyingglass", kieu: .net)
                     .modifier(HeaderSquare())
             }
         }
@@ -91,7 +100,7 @@ struct GlobalUnifiedSearchSheet: View {
         VStack(spacing: 10) {
             HStack(spacing: 10) {
                 HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
+                    Ico("magnifyingglass")
                         .font(.system(size: 15.5, weight: .semibold))
                         .foregroundStyle(Palette.mtKpiGreen)
 
@@ -114,18 +123,18 @@ struct GlobalUnifiedSearchSheet: View {
                             orders = []
                             error = nil
                         } label: {
-                            Image(systemName: "xmark.circle.fill")
+                            Ico("xmark.circle.fill")
                                 .font(.system(size: 16))
                                 .foregroundStyle(Palette.muted)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                 }
                 .padding(.horizontal, 12)
                 .frame(height: 44)
-                .background(Palette.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .background(Palette.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .strokeBorder(Palette.mtKpiGreen.opacity(0.45), lineWidth: 1.2)
                 }
 
@@ -154,7 +163,7 @@ struct GlobalUnifiedSearchSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 if trimmed.count < 2 {
                     VStack(alignment: .leading, spacing: 10) {
-                        Label("Tìm nhanh toàn hệ thống theo quyền tài khoản", systemImage: "sparkle.magnifyingglass")
+                        Label("Tìm nhanh toàn hệ thống theo quyền tài khoản", so: "sparkle.magnifyingglass")
                             .font(.system(size: 14.5, weight: .bold))
                             .foregroundStyle(Palette.ink)
                         Text("• Gõ 3–10 số điện thoại để tìm hồ sơ khách & đơn gần nhất\n• Gõ họ tên khách hàng (có dấu hoặc không dấu)\n• Gõ mã đơn hàng hoặc mã vận đơn (VTP, SPX, J&T, GHN, GHTK)")
@@ -169,7 +178,7 @@ struct GlobalUnifiedSearchSheet: View {
                     StateView(error: error, compact: true) { await performSearch(trimmed) }
                 } else if !loading && customers.isEmpty && orders.isEmpty {
                     VStack(spacing: 8) {
-                        Image(systemName: "magnifyingglass")
+                        Ico("magnifyingglass")
                             .font(.system(size: 28, weight: .medium))
                             .foregroundStyle(Palette.muted)
                         Text("Không tìm thấy khách hoặc đơn hàng khớp \"\(trimmed)\"")
@@ -252,7 +261,7 @@ struct GlobalUnifiedSearchSheet: View {
                     .padding(.vertical, 10)
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .mtGreenRow(index: idx, showTop: false, showBottom: idx < customers.count - 1)
             }
         }
@@ -312,7 +321,7 @@ struct GlobalUnifiedSearchSheet: View {
                     .padding(.vertical, 10)
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .mtGreenRow(index: idx, showTop: false, showBottom: idx < orders.count - 1)
             }
         }

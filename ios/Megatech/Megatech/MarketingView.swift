@@ -259,17 +259,17 @@ struct MarketingView: View {
                     if let id = marketerId { chip("person.fill", d.filters.marketerName ?? d.people.first { $0.id == id }?.name ?? "Marketer") { marketerId = nil } }
                     else if let id = teamId { chip("person.2.fill", d.filters.teamName ?? d.teams.first { $0.id == id }?.name ?? "Team") { teamId = nil } }
                     if let p = product { chip("shippingbox.fill", Self.productName(p)) { product = nil } }
-                    Button { marketerId = nil; teamId = nil; product = nil; posBinding.wrappedValue = "" } label: { Text("Bỏ lọc").mtFont(.body).foregroundStyle(Color.inkSoft).underline() }.buttonStyle(.plain)
+                    Button { marketerId = nil; teamId = nil; product = nil; posBinding.wrappedValue = "" } label: { Text("Bỏ lọc").mtFont(.body).foregroundStyle(Color.inkSoft).underline() }.buttonStyle(.bam)
                 }
             }
         }
     }
     private func chip(_ icon: String, _ text: String, clear: @escaping () -> Void) -> some View {
         Button(action: clear) {
-            HStack(spacing: 4) { Image(systemName: icon).mtFont(.caption); Text(text).lineLimit(1); Image(systemName: "xmark").mtFont(.caption) }
+            HStack(spacing: 4) { Ico(icon).mtFont(.caption); Text(text).lineLimit(1); Image(systemName: "xmark").mtFont(.caption) }
                 .mtFont(.body).foregroundStyle(Color.brand)
                 .padding(.horizontal, 10).padding(.vertical, 6).background(Color.brandSoft, in: .capsule)
-        }.buttonStyle(.plain).accessibilityHint("Bỏ lọc")
+        }.buttonStyle(.bam).accessibilityHint("Bỏ lọc")
     }
 
     // MARK: Số chính
@@ -509,7 +509,7 @@ struct MarketingView: View {
                     Menu {
                         ForEach(MktSort.allCases, id: \.self) { sort in
                             Button { savedSort = sort.rawValue } label: {
-                                if sort == effectiveSort { Label(sort.label, systemImage: "checkmark") }
+                                if sort == effectiveSort { Label(sort.label, so: "checkmark") }
                                 else { Text(sort.label) }
                             }.disabled(posLimited && sort.needsAllPos)
                         }
@@ -597,7 +597,7 @@ struct MarketingView: View {
                             .padding(.vertical, 11)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .opacity(row.dim ? 0.55 : 1)
                         .mtGreenRow(index: idx, showTop: false, showBottom: true)
                     }
@@ -632,7 +632,7 @@ struct MarketingView: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 11)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: MT.rCard, style: .continuous))
@@ -657,7 +657,7 @@ struct MarketingView: View {
                                 Text(row.name).mtFont(.body).fixedSize(horizontal: false, vertical: true)
                                 if let sub = row.sub { Text(sub).mtFont(.caption).foregroundStyle(Palette.muted) }
                             }.foregroundStyle(row.active ? Palette.brand : Palette.ink)
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.bam)
                     }
                 } cell: { row, column in Text(column.text(row.m, blocked: posLimited, hideMoney: hideMoney)) }
                 .clipShape(.rect(cornerRadius: MT.rCard))
@@ -665,7 +665,7 @@ struct MarketingView: View {
                 if rows.count > 12 {
                     Button { withAnimation(.snappy) { showAll.toggle() } } label: {
                         Text(showAll ? "Thu gọn" : "Xem tất cả \(rows.count) dòng").mtFont(.body).foregroundStyle(Color.brand).frame(maxWidth: .infinity)
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.bam)
                 }
             }
         }
@@ -830,7 +830,7 @@ private struct MktBig: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     MetricIcon(icon, size: 12).foregroundStyle(tint)
-                        .frame(width: 26, height: 26).background(tint.opacity(0.14), in: .rect(cornerRadius: 8))
+                        .frame(width: 26, height: 26).background(tint.opacity(0.14), in: .rect(cornerRadius: 14))
                     Text(label).mtFont(.body).foregroundStyle(Color.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Text(hideMoney ? "••• tr ₫" : value).mtFont(.heroNumber).foregroundStyle(Color.ink).monospacedDigit()
@@ -843,7 +843,7 @@ private struct MktBig: View {
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .heroSurface()
             .contentShape(.rect)
-        }.buttonStyle(.plain)
+        }.buttonStyle(.bam)
     }
 }
 
@@ -868,7 +868,7 @@ private struct CostCard: View {
                         .mtFont(.caption).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
-            }.buttonStyle(.plain)
+            }.buttonStyle(.bam)
             Rectangle().fill(Palette.line).frame(width: 1).padding(.horizontal, 12)
             Button(action: closed) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -880,14 +880,14 @@ private struct CostCard: View {
                     Text("\(Fmt.int(now.closed)) đơn chốt").mtFont(.caption).foregroundStyle(Palette.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
-            }.buttonStyle(.plain)
+            }.buttonStyle(.bam)
         }
         .padding(MT.cardPad).cardSurface()
     }
     private func head(_ t: String) -> some View {
         HStack(spacing: 4) {
             Text(t).mtFont(.body).lineLimit(1).minimumScaleFactor(0.8)
-            Image(systemName: "info.circle").mtFont(.caption)
+            Ico("info.circle").mtFont(.caption)
         }.foregroundStyle(Palette.muted)
     }
 }
@@ -899,7 +899,7 @@ private struct MktDelta: View {
         let up = !text.hasPrefix("-")
         let color: Color = onDark ? (good ? Color.lime : Color.mtDangerInk) : (good ? .good : .bad)
         HStack(spacing: 3) {
-            Image(systemName: up ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill").font(.system(size: 8))
+            Ico(up ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill").font(.system(size: 8))
             Text(text).mtFont(.caption)
         }
         .foregroundStyle(color).padding(.horizontal, 7).padding(.vertical, 3)
@@ -934,7 +934,7 @@ private struct MktRowView: View {
             if let rank { Medal(rank: rank) }
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    if active { Image(systemName: "checkmark.circle.fill").mtFont(.body).foregroundStyle(Color.brand) }
+                    if active { Ico("checkmark.circle.fill").mtFont(.body).foregroundStyle(Color.brand) }
                     VStack(alignment: .leading, spacing: 1) {
                         Text(row).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1)
                         if let sub { Text(sub).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1) }

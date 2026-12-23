@@ -25,7 +25,7 @@ struct CustomerCardBubble: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: (info?.authorized == false) ? "lock.shield.fill" : "person.crop.rectangle.stack.fill")
+                Ico((info?.authorized == false) ? "lock.shield.fill" : "person.crop.rectangle.stack.fill")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle((info?.authorized == false) ? Color.warn : Color(hex: 0x059669))
                 Text("THẺ KHÁCH HÀNG")
@@ -60,7 +60,7 @@ struct CustomerCardBubble: View {
                         .lineLimit(1)
 
                     HStack(spacing: 5) {
-                        Image(systemName: "phone.fill")
+                        Ico("phone.fill")
                             .font(.system(size: 10.5))
                             .foregroundStyle(Color.mtTextSecondary)
                         Text(shownPhone)
@@ -107,7 +107,7 @@ struct CustomerCardBubble: View {
 
                     if let call = info?.lastCallOutcome, !call.isEmpty {
                         HStack(spacing: 4) {
-                            Image(systemName: "phone.arrow.up.right")
+                            Ico("phone.arrow.up.right")
                                 .font(.system(size: 10, weight: .semibold))
                             Text(call)
                                 .lineLimit(1)
@@ -130,17 +130,17 @@ struct CustomerCardBubble: View {
                     .font(.system(size: 12.5, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 32)
-                    .background(Color(hex: 0x059669), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(Color(hex: 0x059669), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .disabled(loading && info == nil && !ChatStore.shared.demo)
             }
         }
         .padding(10)
         .frame(width: 248, alignment: .leading)
-        .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder((info?.authorized == false) ? Color.warn.opacity(0.45) : Color(hex: 0x059669).opacity(0.28), lineWidth: 1)
         }
         .task(id: payload.ref) {
@@ -170,7 +170,7 @@ struct OrderCardBubble: View {
 
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: (info?.authorized == false) ? "lock.doc.fill" : "shippingbox.fill")
+                Ico((info?.authorized == false) ? "lock.doc.fill" : "shippingbox.fill")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle((info?.authorized == false) ? Color.warn : Palette.mtKpiGreen)
                 Text("THẺ ĐƠN HÀNG")
@@ -248,16 +248,16 @@ struct OrderCardBubble: View {
                     .font(.system(size: 12.5, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 32)
-                    .background(Palette.mtKpiGreen, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(Palette.mtKpiGreen, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
         }
         .padding(10)
         .frame(width: 248, alignment: .leading)
-        .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder((info?.authorized == false) ? Color.warn.opacity(0.45) : Palette.mtKpiGreen.opacity(0.28), lineWidth: 1)
         }
         .task(id: "\(payload.posId):\(payload.orderId)") {
@@ -310,7 +310,7 @@ struct ZaloUnifiedCardPickerSheet: View {
             VStack(spacing: 12) {
                 // Một ô tìm duy nhất cho cả Khách & Đơn (E2.1 + E3.4)
                 HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
+                    Ico("magnifyingglass")
                         .foregroundStyle(Palette.muted)
                     TextField("Tìm SĐT (đủ/vài số cuối), tên khách, mã đơn, vận đơn, SP…", text: $query)
                         .font(.system(size: 14.5))
@@ -318,15 +318,15 @@ struct ZaloUnifiedCardPickerSheet: View {
                         .autocorrectionDisabled()
                     if !query.isEmpty {
                         Button { query = "" } label: {
-                            Image(systemName: "xmark.circle.fill").foregroundStyle(Palette.muted)
+                            Ico("xmark.circle.fill").foregroundStyle(Palette.muted)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                 }
                 .padding(.horizontal, 12)
                 .frame(height: 42)
-                .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Palette.mtCardBorder, lineWidth: 1) }
+                .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.mtCardBorder, lineWidth: 1) }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
 
@@ -444,8 +444,8 @@ struct ZaloUnifiedCardPickerSheet: View {
                 .font(.system(size: 13.5))
                 .padding(.horizontal, 10)
                 .frame(height: 36)
-                .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 9))
-                .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(Palette.mtCardBorder, lineWidth: 1) }
+                .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 14))
+                .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.mtCardBorder, lineWidth: 1) }
 
             if noteHasRawPhone {
                 Text("Không được gõ số điện thoại đầy đủ vào ghi chú thẻ.")
@@ -454,7 +454,7 @@ struct ZaloUnifiedCardPickerSheet: View {
             }
         }
         .padding(12)
-        .background(Palette.wash, in: RoundedRectangle(cornerRadius: 12))
+        .background(Palette.wash, in: RoundedRectangle(cornerRadius: 14))
         .padding(.horizontal, 16)
     }
 
@@ -486,18 +486,18 @@ struct ZaloUnifiedCardPickerSheet: View {
                                         .foregroundStyle(Palette.muted)
                                         .lineLimit(1)
                                 }
-                                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                                Ico(selected ? "checkmark.circle.fill" : "circle")
                                     .font(.system(size: 18))
                                     .foregroundStyle(selected ? Palette.good : Palette.muted)
                             }
                             .padding(11)
-                            .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 12))
+                            .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 14))
                             .overlay {
-                                RoundedRectangle(cornerRadius: 12)
+                                RoundedRectangle(cornerRadius: 14)
                                     .strokeBorder(selected ? Palette.good : Palette.mtCardBorder, lineWidth: selected ? 1.5 : 1)
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                 } else {
                     if orders.isEmpty {
@@ -535,18 +535,18 @@ struct ZaloUnifiedCardPickerSheet: View {
                                         .foregroundStyle(Palette.muted)
                                         .lineLimit(1)
                                 }
-                                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                                Ico(selected ? "checkmark.circle.fill" : "circle")
                                     .font(.system(size: 18))
                                     .foregroundStyle(selected ? Color(hex: 0x0284C7) : Palette.muted)
                             }
                             .padding(11)
-                            .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 12))
+                            .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 14))
                             .overlay {
-                                RoundedRectangle(cornerRadius: 12)
+                                RoundedRectangle(cornerRadius: 14)
                                     .strokeBorder(selected ? Color(hex: 0x0284C7) : Palette.mtCardBorder, lineWidth: selected ? 1.5 : 1)
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                 }
             }
@@ -620,8 +620,8 @@ struct SendOrderToChatSheet: View {
                         .font(.system(size: 14))
                         .padding(.horizontal, 12)
                         .frame(height: 38)
-                        .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 10))
-                        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.mtCardBorder, lineWidth: 1) }
+                        .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 14))
+                        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.mtCardBorder, lineWidth: 1) }
 
                     if noteHasRawPhone {
                         Text("Không được gõ số điện thoại đầy đủ vào ghi chú thẻ đơn.")
@@ -632,14 +632,14 @@ struct SendOrderToChatSheet: View {
                 .padding(.horizontal, 16)
 
                 HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(Palette.muted)
+                    Ico("magnifyingglass").foregroundStyle(Palette.muted)
                     TextField("Tìm cuộc trò chuyện để gửi…", text: $roomFilter)
                         .font(.system(size: 14))
                 }
                 .padding(.horizontal, 12)
                 .frame(height: 38)
-                .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 10))
-                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.mtCardBorder, lineWidth: 1) }
+                .background(Color.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 14))
+                .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.mtCardBorder, lineWidth: 1) }
                 .padding(.horizontal, 16)
 
                 List(availableRooms) { r in
@@ -658,12 +658,12 @@ struct SendOrderToChatSheet: View {
                                     .foregroundStyle(Palette.muted)
                             }
                             Spacer()
-                            Image(systemName: selectedRoomId == r.id ? "checkmark.circle.fill" : "circle")
+                            Ico(selectedRoomId == r.id ? "checkmark.circle.fill" : "circle")
                                 .font(.system(size: 19))
                                 .foregroundStyle(selectedRoomId == r.id ? Palette.good : Palette.muted)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                 }
                 .listStyle(.plain)
             }

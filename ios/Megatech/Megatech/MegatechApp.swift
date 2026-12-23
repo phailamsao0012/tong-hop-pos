@@ -28,6 +28,25 @@ struct MegatechApp: App {
         #endif
         // Mốc thời gian lúc mở app (chỉ bản Debug ghi log "[MOC] …", kế hoạch 1.2): code của app bắt đầu chạy.
         LaunchClock.mark("bat-dau")
+        Self.kieuThanhDieuHuong()
+    }
+    /// Bản 23 "DauMan": thanh điều hướng của máy trong suốt ở đầu trang (nền là vệt xanh), tên màn đậm, nút quay lại chỉ có mũi tên.
+    private static func kieuThanhDieuHuong() {
+        let back = UIBarButtonItemAppearance(style: .plain)
+        back.normal.titleTextAttributes = [.foregroundColor: UIColor.clear]
+        back.highlighted.titleTextAttributes = [.foregroundColor: UIColor.clear]
+        let title: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 18, weight: .bold)]
+        let edge = UINavigationBarAppearance()
+        edge.configureWithTransparentBackground()
+        edge.titleTextAttributes = title
+        edge.backButtonAppearance = back
+        let std = UINavigationBarAppearance()
+        std.configureWithDefaultBackground()
+        std.titleTextAttributes = title
+        std.backButtonAppearance = back
+        UINavigationBar.appearance().standardAppearance = std
+        UINavigationBar.appearance().scrollEdgeAppearance = edge
+        UINavigationBar.appearance().compactAppearance = std
     }
     var body: some Scene {
         WindowGroup {

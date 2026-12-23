@@ -428,7 +428,7 @@ struct CskhHubHome: View {
                     Circle()
                         .fill(Color.white.opacity(0.20))
                         .frame(width: 46, height: 46)
-                    Image(systemName: "phone.badge.plus")
+                    Ico("phone.badge.plus")
                         .font(.system(size: 21, weight: .bold))
                         .foregroundStyle(Color.white)
                 }
@@ -446,7 +446,7 @@ struct CskhHubHome: View {
 
                 Spacer(minLength: 4)
 
-                Image(systemName: "plus.circle.fill")
+                Ico("plus.circle.fill")
                     .font(.system(size: 24, weight: .bold))
                     .foregroundStyle(Color.white)
             }
@@ -468,7 +468,7 @@ struct CskhHubHome: View {
 
     private func undoBanner(_ call: LocalLoggedCall) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: "checkmark.circle.fill")
+            Ico("checkmark.circle.fill")
                 .foregroundStyle(Palette.mtKpiGreen)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Đã ghi cuộc gọi · \(call.customerName)")
@@ -497,7 +497,7 @@ struct CskhHubHome: View {
                     .padding(.vertical, 6)
                     .background(Palette.badSoft, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
         }
         .padding(12)
         .cardSurface(radius: 16)
@@ -511,7 +511,7 @@ struct CskhHubHome: View {
 
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Label(hasFutureDay ? "HẸN GỌI LẠI SẮP TỚI" : "HẸN GỌI LẠI HÔM NAY", systemImage: "bell.badge.fill")
+                Label(hasFutureDay ? "HẸN GỌI LẠI SẮP TỚI" : "HẸN GỌI LẠI HÔM NAY", so: "bell.badge.fill")
                     .font(.system(size: 12.5, weight: .bold))
                     .foregroundStyle(combined.isEmpty ? Palette.muted : Palette.mtWarningInk)
                 Spacer()
@@ -561,7 +561,7 @@ struct CskhHubHome: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
 
                         Spacer(minLength: 6)
 
@@ -586,7 +586,7 @@ struct CskhHubHome: View {
                                 .padding(.vertical, 7)
                                 .background(Palette.mtKpiGreen, in: Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
@@ -709,7 +709,7 @@ struct CskhHubHome: View {
                         .padding(.vertical, 4)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
             .padding(.horizontal, 14)
             .padding(.top, 14)
@@ -809,7 +809,7 @@ struct CskhHubHome: View {
                                 .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading)
                                 .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
 
                             if row.isLocalDeviceRow {
                                 Text("—")
@@ -827,7 +827,7 @@ struct CskhHubHome: View {
                                         .frame(minHeight: 42)
                                         .contentShape(Rectangle())
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.bam)
                             }
                         }
                         .font(.system(size: 13.5, design: .rounded))
@@ -855,7 +855,7 @@ struct CskhHubHome: View {
                             .frame(minHeight: 34)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .font(.system(size: 13.5, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(Palette.ink)
@@ -889,7 +889,7 @@ struct CskhHubHome: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     // MARK: - 4. Khách Đang Cầm (Lâu Chưa Chăm Lên Đầu, Bấm Ra Chi Tiết Khách)
@@ -937,7 +937,7 @@ struct CskhHubHome: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Palette.mtKpiGreen)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
             .padding(.horizontal, 14)
             .padding(.top, 14)
@@ -986,7 +986,7 @@ struct CskhHubHome: View {
                                     let p = Fmt.cleanPerson(who)
                                     let whoText = p.code.map { "\($0) · \(p.name)" } ?? p.name
                                     HStack(alignment: .top, spacing: 4) {
-                                        Image(systemName: "person.crop.circle")
+                                        Ico("person.crop.circle")
                                             .font(.system(size: 11))
                                             .padding(.top, 1.5)
                                         // P3 (S7.3): Tên nhân viên đang cầm khách hiển thị trọn vẹn, không cắt "…".
@@ -1031,7 +1031,7 @@ struct CskhHubHome: View {
                         .padding(.vertical, 10)
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .mtGreenRow(index: idx, showTop: false, showBottom: idx < rows.count - 1)
                 }
             }
@@ -1139,7 +1139,7 @@ struct CskhHubHome: View {
             // Dòng "Chốt đơn cũ" (lib/zalo/don-cu.ts, 15/12/2026)
             if let old = addon?.oldClosed, old.orders > 0 {
                 HStack(spacing: 6) {
-                    Image(systemName: "clock.arrow.circlepath")
+                    Ico("clock.arrow.circlepath")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Palette.cskh)
                     Text("Chốt đơn cũ: \(Fmt.int(old.orders)) đơn · \(hideMoney ? "•••" : Fmt.short(old.net)) (đơn tạo trước hôm nay, chốt trong ngày)")
@@ -1150,7 +1150,7 @@ struct CskhHubHome: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Palette.mtRowStripe, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
         }
         .padding(16)
@@ -1207,7 +1207,7 @@ struct CskhHubHome: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Palette.mtKpiGreen)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
             .padding(.horizontal, 14)
             .padding(.top, 14)
@@ -1252,7 +1252,7 @@ struct CskhHubHome: View {
                         .padding(.vertical, 9)
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .mtGreenRow(index: idx, showTop: false, showBottom: idx < min(10, ranked.count) - 1)
                 }
             }
@@ -1328,7 +1328,7 @@ struct CskhHubHome: View {
                     subtitle: "Tỷ lệ quay lại lần 2, lần 3 và nhóm sản phẩm khách mua lại nhiều"
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
 
             NavigationLink(value: Route.page("dormant")) {
                 MTDrilldownRow(
@@ -1338,7 +1338,7 @@ struct CskhHubHome: View {
                     subtitle: "Khai thác tệp khách từng mua thành công quá 30 / 60 / 90 ngày"
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
 
             if auth.me?.canView("cskh-kpi") == true {
                 NavigationLink(value: Route.page("cskh-kpi")) {
@@ -1349,7 +1349,7 @@ struct CskhHubHome: View {
                         subtitle: "Điều chỉnh chỉ tiêu cá nhân và theo dõi biểu đồ 6 tháng"
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
         }
     }
@@ -1521,7 +1521,7 @@ struct QuickCallLogSheet: View {
             .safeAreaInset(edge: .bottom) {
                 Button { save() } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: canSave ? "checkmark.circle.fill" : "hand.tap.fill")
+                        Ico(canSave ? "checkmark.circle.fill" : "hand.tap.fill")
                         Text(bottomButtonTitle)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -1529,9 +1529,9 @@ struct QuickCallLogSheet: View {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(Color.white)
                     .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(canSave ? Palette.mtKpiGreen : Palette.muted.opacity(0.45), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(canSave ? Palette.mtKpiGreen : Palette.muted.opacity(0.45), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .disabled(!canSave)
                 .padding(16)
                 .background(Palette.mtSurfaceCard)
@@ -1602,19 +1602,19 @@ struct QuickCallLogSheet: View {
                         selectedCustomer = nil
                         customerFieldFocused = true
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Ico("xmark.circle.fill")
                             .font(.system(size: 22))
                             .foregroundStyle(Palette.muted)
                             .accessibilityLabel("Chọn lại khách hàng")
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                 }
                 .padding(12)
                 .cardSurface(radius: 14)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 8) {
-                        Image(systemName: "magnifyingglass")
+                        Ico("magnifyingglass")
                             .foregroundStyle(customerFieldFocused ? Palette.mtKpiGreen : Palette.muted)
                         DualKeyboardCustomerSearchField(
                             text: $searchText,
@@ -1633,10 +1633,10 @@ struct QuickCallLogSheet: View {
                                 hasSearched = false
                                 searchError = nil
                             } label: {
-                                Image(systemName: "xmark.circle.fill")
+                                Ico("xmark.circle.fill")
                                     .foregroundStyle(Palette.muted)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                         }
                         // Q2 + Lần 6 #3: Nút đổi nhanh Bàn phím Số <-> Bàn phím Chữ, chỉ để một nhãn gọn (không ghép icon "Abc" với chữ "ABC").
                         Button {
@@ -1644,7 +1644,7 @@ struct QuickCallLogSheet: View {
                             customerFieldFocused = true
                         } label: {
                             HStack(spacing: 4) {
-                                Image(systemName: "keyboard")
+                                Ico("keyboard")
                                     .font(.system(size: 11, weight: .semibold))
                                 Text(useNumericKeyboard ? "Gõ chữ" : "Gõ số")
                                     .font(.system(size: 11.5, weight: .bold))
@@ -1657,7 +1657,7 @@ struct QuickCallLogSheet: View {
                                 Capsule().strokeBorder(Palette.mtKpiGreen.opacity(0.35), lineWidth: 1)
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .accessibilityLabel(useNumericKeyboard ? "Đổi sang bàn phím chữ" : "Đổi sang bàn phím số")
                     }
                     .padding(.horizontal, 12)
@@ -1670,7 +1670,7 @@ struct QuickCallLogSheet: View {
                         emptyFieldQuickPickList
                     } else if trimmed.count < 3 {
                         HStack(spacing: 6) {
-                            Image(systemName: "keyboard")
+                            Ico("keyboard")
                                 .font(.system(size: 12))
                             Text("Gõ từ 3 ký tự (3 số đầu, 4 số cuối, tên khách hoặc mã đơn) để hiện gợi ý ngay.")
                                 .font(.system(size: 12))
@@ -1681,7 +1681,7 @@ struct QuickCallLogSheet: View {
                     } else if let err = searchError {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(spacing: 8) {
-                                Image(systemName: "wifi.exclamationmark")
+                                Ico("wifi.exclamationmark")
                                     .foregroundStyle(Palette.bad)
                                 Text(err)
                                     .font(.system(size: 13, weight: .medium))
@@ -1691,14 +1691,14 @@ struct QuickCallLogSheet: View {
                             Button {
                                 triggerSearch(immediate: true)
                             } label: {
-                                Label("Thử lại", systemImage: "arrow.clockwise")
+                                Label("Thử lại", so: "arrow.clockwise")
                                     .font(.system(size: 12.5, weight: .bold))
                                     .foregroundStyle(Color.white)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 6)
                                     .background(Palette.mtKpiGreen, in: Capsule())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                         }
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1710,7 +1710,7 @@ struct QuickCallLogSheet: View {
                     } else if hasSearched && !searching {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(spacing: 6) {
-                                Image(systemName: "magnifyingglass.circle")
+                                Ico("magnifyingglass.circle")
                                     .foregroundStyle(Palette.warn)
                                 Text("Không thấy khách nào khớp")
                                     .font(.system(size: 13.5, weight: .bold))
@@ -1781,14 +1781,14 @@ struct QuickCallLogSheet: View {
                                         .foregroundStyle(Palette.muted)
                                 }
                                 Spacer()
-                                Image(systemName: "plus.circle.fill")
+                                Ico("plus.circle.fill")
                                     .foregroundStyle(Palette.mtKpiGreen)
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .mtGreenRow(index: idx, showTop: true, showBottom: false)
                     }
                 }
@@ -1829,14 +1829,14 @@ struct QuickCallLogSheet: View {
                                         .foregroundStyle(Palette.muted)
                                 }
                                 Spacer()
-                                Image(systemName: "plus.circle.fill")
+                                Ico("plus.circle.fill")
                                     .foregroundStyle(Palette.mtKpiGreen)
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .mtGreenRow(index: idx, showTop: true, showBottom: false)
                     }
                 }
@@ -1879,7 +1879,7 @@ struct QuickCallLogSheet: View {
                     }
                 }
                 Spacer(minLength: 6)
-                Image(systemName: "plus.circle.fill")
+                Ico("plus.circle.fill")
                     .font(.system(size: 18))
                     .foregroundStyle(Palette.mtKpiGreen)
             }
@@ -1887,7 +1887,7 @@ struct QuickCallLogSheet: View {
             .padding(.vertical, 9)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bam)
         .mtGreenRow(index: index, showTop: true, showBottom: false)
     }
 
@@ -2062,14 +2062,14 @@ struct QuickCallLogSheet: View {
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity, minHeight: 42)
                             .padding(.horizontal, 8)
-                            .background(on ? Palette.mtKpiGreen : Palette.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(on ? Palette.mtKpiGreen : Palette.mtSurfaceCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay {
                                 if !on {
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.mtRowDivider, lineWidth: 1)
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.mtRowDivider, lineWidth: 1)
                                 }
                             }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                 }
             }
         }
@@ -2077,7 +2077,7 @@ struct QuickCallLogSheet: View {
 
     private var callbackPickerBlock: some View {
         HStack {
-            Label("Giờ hẹn gọi lại hôm nay", systemImage: "clock.fill")
+            Label("Giờ hẹn gọi lại hôm nay", so: "clock.fill")
                 .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(Palette.ink)
             Spacer()
@@ -2113,7 +2113,7 @@ struct QuickCallLogSheet: View {
                                 }
                             }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                 }
             }
 
@@ -2275,7 +2275,7 @@ private struct DualKeyboardCustomerSearchField: UIViewRepresentable {
                 title,
                 attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: 13, weight: .bold)])
             )
-            cfg.image = UIImage(systemName: "keyboard")
+            cfg.image = UIImage(named: "so_keyboard")?.withRenderingMode(.alwaysTemplate)
             btn.configuration = cfg
         }
 

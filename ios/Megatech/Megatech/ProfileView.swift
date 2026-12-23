@@ -66,12 +66,12 @@ struct ProfileView: View {
 
                 if let notice {
                     HStack(spacing: 8) {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.good)
+                        Ico("checkmark.circle.fill").foregroundStyle(Palette.good)
                         Text(notice).mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.ink)
                         Spacer()
                     }
                     .padding(12)
-                    .background(Palette.goodSoft, in: .rect(cornerRadius: 12))
+                    .background(Palette.goodSoft, in: .rect(cornerRadius: 14))
                 }
 
                 if let error, profile == nil {
@@ -177,14 +177,14 @@ struct ProfileView: View {
                         size: 86
                     )
                     PhotosPicker(selection: $pickedPhoto, matching: .images) {
-                        Image(systemName: "camera.fill")
+                        Ico("camera.fill")
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(.white)
                             .frame(width: 30, height: 30)
                             .background(Palette.accent, in: Circle())
                             .overlay { Circle().strokeBorder(Palette.card, lineWidth: 2) }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .disabled(savingAvatar)
                 }
 
@@ -193,7 +193,7 @@ struct ProfileView: View {
                         Text(lockedName)
                             .font(.system(size: 19, weight: .bold))
                             .foregroundStyle(Palette.ink)
-                        Image(systemName: "lock.fill")
+                        Ico("lock.fill")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Palette.muted)
                     }
@@ -205,28 +205,28 @@ struct ProfileView: View {
 
                 HStack(spacing: 10) {
                     PhotosPicker(selection: $pickedPhoto, matching: .images) {
-                        Label(savingAvatar ? "Đang lưu ảnh…" : "Chọn ảnh", systemImage: "photo.on.rectangle")
+                        Label(savingAvatar ? "Đang lưu ảnh…" : "Chọn ảnh", so: "photo.on.rectangle")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Palette.accent)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .background(Color.brandSoft, in: .capsule)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .disabled(savingAvatar)
 
                     if UIImagePickerController.isSourceTypeAvailable(.camera) {
                         Button {
                             showCamera = true
                         } label: {
-                            Label("Chụp ảnh", systemImage: "camera")
+                            Label("Chụp ảnh", so: "camera")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(Palette.ink)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
                                 .background(Palette.wash, in: .capsule)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .disabled(savingAvatar)
                     }
 
@@ -234,13 +234,13 @@ struct ProfileView: View {
                         Button {
                             Task { await uploadAvatar(nil) }
                         } label: {
-                            Image(systemName: "trash")
+                            Ico("trash")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(Color.bad)
                                 .padding(8)
                                 .background(Palette.badSoft, in: Circle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bam)
                         .disabled(savingAvatar)
                         .accessibilityLabel("Xoá ảnh đại diện")
                     }
@@ -307,7 +307,7 @@ struct ProfileView: View {
             if let req = p.pendingRequest {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
-                        Image(systemName: "clock.badge.exclamationmark")
+                        Ico("clock.badge.exclamationmark")
                             .foregroundStyle(Color.warn)
                         Text("Yêu cầu thay đổi đang chờ Chủ hệ thống / HR duyệt")
                             .font(.system(size: 13, weight: .bold))
@@ -326,23 +326,23 @@ struct ProfileView: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Palette.warnSoft, in: .rect(cornerRadius: 10))
-                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.warn.opacity(0.35), lineWidth: 1) }
+                .background(Palette.warnSoft, in: .rect(cornerRadius: 14))
+                .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.warn.opacity(0.35), lineWidth: 1) }
             }
 
             Button {
                 Task { await openContactRequestWithVerification() }
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "square.and.pencil")
+                    Ico("square.and.pencil")
                     Text(p.pendingRequest == nil ? "Gửi yêu cầu đổi SĐT / Email" : "Cập nhật yêu cầu đang chờ duyệt")
                 }
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(Palette.accent)
                 .frame(maxWidth: .infinity, minHeight: 42)
-                .background(Color.brandSoft, in: .rect(cornerRadius: 10))
+                .background(Color.brandSoft, in: .rect(cornerRadius: 14))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
             .padding(.top, 4)
         }
     }
@@ -359,7 +359,7 @@ struct ProfileView: View {
                         .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(Palette.accent)
                         .frame(width: 36, height: 36)
-                        .background(Color.brandSoft, in: .rect(cornerRadius: 9))
+                        .background(Color.brandSoft, in: .rect(cornerRadius: 14))
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Yêu cầu \(AppLock.biometryName) khi mở app")
                             .mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.ink)
@@ -391,7 +391,7 @@ struct ProfileView: View {
                 } label: {
                     actionRow(icon: "key.fill", tint: Palette.ink, title: "Đổi mật khẩu đăng nhập", badge: nil)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
 
                 Divider()
 
@@ -405,14 +405,14 @@ struct ProfileView: View {
                         badge: AppPinStore.hasPin ? "Đã cài" : "Chưa cài"
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
 
                 Divider()
 
                 NavigationLink(value: Route.page("security")) {
                     actionRow(icon: "lock.shield.fill", tint: Palette.good, title: "Xác thực 2 lớp & Phiên đăng nhập", badge: nil)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
             }
             .padding(.top, 4)
         }
@@ -420,7 +420,7 @@ struct ProfileView: View {
 
     private func readOnlyRow(icon: String, label: String, value: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icon)
+            Ico(icon)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Palette.muted)
                 .frame(width: 20, alignment: .center)
@@ -439,11 +439,11 @@ struct ProfileView: View {
 
     private func actionRow(icon: String, tint: Color, title: String, badge: String?) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: icon)
+            Ico(icon)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(tint)
                 .frame(width: 32, height: 32)
-                .background(tint.opacity(0.12), in: .rect(cornerRadius: 8))
+                .background(tint.opacity(0.12), in: .rect(cornerRadius: 14))
             Text(title)
                 .mtFont(.body)
                 .foregroundStyle(Palette.ink)
@@ -548,10 +548,10 @@ private struct CircularAvatarCropSheet: View {
                 }
 
                 HStack(spacing: 12) {
-                    Image(systemName: "minus.magnifyingglass").foregroundStyle(Palette.muted)
+                    Ico("minus.magnifyingglass").foregroundStyle(Palette.muted)
                     Slider(value: $scale, in: 1.0...2.6)
                         .tint(Palette.accent)
-                    Image(systemName: "plus.magnifyingglass").foregroundStyle(Palette.muted)
+                    Ico("plus.magnifyingglass").foregroundStyle(Palette.muted)
                 }
                 .padding(.horizontal, 32)
 

@@ -618,7 +618,7 @@ struct StaffRowsTable: View {
                 }
                 #endif
         .onChange(of: column) { _, _ in scrollColumn = nil }
-        .monospacedDigit().buttonStyle(.plain)
+        .monospacedDigit().buttonStyle(.bam)
         if !tenureMissing, let tenureError { StateView(error: tenureError) { await loadTenure() } }
         }.task { await loadTenure() }
     }
@@ -658,7 +658,7 @@ struct StaffRowsTable: View {
                     Text(c.title).lineLimit(2)
                     if c == .packedRate { Text(StaffTerms.packedHint).font(.caption2).fontWeight(.regular).lineLimit(2) }
                 }
-                if column == c { Image(systemName: descending ? "arrow.down" : "arrow.up").font(.caption2) }
+                if column == c { Ico(descending ? "arrow.down" : "arrow.up").font(.caption2) }
             }.fontWeight(.semibold).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(.rect)
         }
@@ -718,7 +718,7 @@ struct StaffRowsTable: View {
                     }
                 }
                 Button { explain(c, row) } label: {
-                    Image(systemName: "info.circle")
+                    Ico("info.circle")
                         .frame(width: 36, height: 44).contentShape(.rect)
                 }
                 .accessibilityLabel("Giải thích \(StaffTerms.closed)")

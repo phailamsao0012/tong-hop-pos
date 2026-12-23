@@ -174,17 +174,17 @@ struct SecurityView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 PageTitle(title: "Bảo mật tài khoản", subtitle: "Tài khoản an toàn – Công việc luôn thông suốt")
-                if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Color.bad) }
-                if let notice { Label(notice, systemImage: "checkmark.circle.fill").foregroundStyle(Color.good).mtFont(.body).padding(10).background(Color.brandSoft, in: .rect(cornerRadius: 10)) }
+                if let error { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad) }
+                if let notice { Label(notice, so: "checkmark.circle.fill").foregroundStyle(Color.good).mtFont(.body).padding(10).background(Color.brandSoft, in: .rect(cornerRadius: 14)) }
                 if let d {
                     let ok = d.mfaEnabled
                     HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: ok ? "checkmark.shield.fill" : "exclamationmark.shield.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 40, height: 40).background(ok ? Color.good : Color.warn, in: .circle)
+                        Ico(ok ? "checkmark.shield.fill" : "exclamationmark.shield.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 40, height: 40).background(ok ? Color.good : Color.warn, in: .circle)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(ok ? "Tài khoản của bạn đang được bảo vệ tốt" : d.mfaRequired ? "Vai trò của bạn bắt buộc bật xác thực 2 bước" : "Tài khoản chưa bật xác thực 2 bước").mtFont(.body).foregroundStyle(Color.ink)
                             Text(ok ? "Tiếp tục duy trì các cài đặt bảo mật để giữ an toàn dữ liệu của doanh nghiệp." : "Bật mã ứng dụng bên dưới; mỗi lần đăng nhập máy mới cần thêm mã 6 số.").mtFont(.caption).foregroundStyle(Color.inkSoft)
                         }
-                    }.padding(12).background((ok ? Color.good : Color.warn).opacity(0.1), in: .rect(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke((ok ? Color.good : Color.warn).opacity(0.25)))
+                    }.padding(12).background((ok ? Color.good : Color.warn).opacity(0.1), in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke((ok ? Color.good : Color.warn).opacity(0.25)))
 
                     Text("Bảo vệ trên máy này").mtFont(.body).foregroundStyle(Color.ink)
                     Panel(padding: 12) {
@@ -201,7 +201,7 @@ struct SecurityView: View {
                             }
                         )) {
                             HStack(spacing: 10) {
-                                Image(systemName: Biometric.icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.info).frame(width: 44, height: 44).background(Palette.info.opacity(0.12), in: .rect(cornerRadius: MT.rCell))
+                                Ico(Biometric.icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.info).frame(width: 44, height: 44).background(Palette.info.opacity(0.12), in: .rect(cornerRadius: MT.rCell))
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Yêu cầu \(AppLock.biometryName) khi mở app").mtFont(.body).foregroundStyle(Color.ink)
                                     Text(requireFaceIDOnLaunch
@@ -218,12 +218,12 @@ struct SecurityView: View {
                     VStack(spacing: 0) {
                         MethodRow(icon: "faceid", tint: Palette.info, title: "Passkey (Face ID)", sub: d.passkeys.isEmpty ? "Chưa có passkey nào" : "\(d.passkeys.count) passkey · gỡ ở mục dưới", on: !d.passkeys.isEmpty)
                         Divider().padding(.leading, 56)
-                        Button { sheet = d.totpEnabled ? .totpDisable : .totpSetup } label: { MethodRow(icon: "lock.fill", tint: .good, title: "Xác thực 2 bước (2FA)", sub: d.totpEnabled ? "Mã ứng dụng đang bật · chạm để tắt" : "Bảo vệ tài khoản bằng mã xác thực · chạm để bật", on: d.totpEnabled) }.buttonStyle(.plain)
+                        Button { sheet = d.totpEnabled ? .totpDisable : .totpSetup } label: { MethodRow(icon: "lock.fill", tint: .good, title: "Xác thực 2 bước (2FA)", sub: d.totpEnabled ? "Mã ứng dụng đang bật · chạm để tắt" : "Bảo vệ tài khoản bằng mã xác thực · chạm để bật", on: d.totpEnabled) }.buttonStyle(.bam)
                     }.background(Color.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke(Color.mtCardBorder)).cardShadow()
                     if !d.passkeys.isEmpty {
                         Panel(padding: 12) {
                             Text("Passkey đã đăng ký").mtFont(.body).foregroundStyle(Color.ink)
-                            ForEach(d.passkeys) { k in HStack { VStack(alignment: .leading, spacing: 1) { Text(k.name ?? "Passkey").mtFont(.body); Text("Tạo \(Fmt.dateTime(k.created_at))").mtFont(.caption).foregroundStyle(Color.inkSoft) }; Spacer(); Button(role: .destructive) { Task { try? await API.removePasskey(id: k.id); await load() } } label: { Image(systemName: "trash").mtFont(.body).foregroundStyle(Color.bad) } }.padding(.vertical, 4) }
+                            ForEach(d.passkeys) { k in HStack { VStack(alignment: .leading, spacing: 1) { Text(k.name ?? "Passkey").mtFont(.body); Text("Tạo \(Fmt.dateTime(k.created_at))").mtFont(.caption).foregroundStyle(Color.inkSoft) }; Spacer(); Button(role: .destructive) { Task { try? await API.removePasskey(id: k.id); await load() } } label: { Ico("trash").mtFont(.body).foregroundStyle(Color.bad) } }.padding(.vertical, 4) }
                             Text("Tạo passkey mới trong app cần tài khoản Apple Developer (liên kết tên miền).").mtFont(.caption).foregroundStyle(Color.inkSoft)
                         }
                     }
@@ -235,24 +235,24 @@ struct SecurityView: View {
                         VStack(spacing: 0) {
                             ForEach(Array(d.devices.prefix(8).enumerated()), id: \.element.id) { i, dev in
                                 HStack(spacing: 10) {
-                                    Image(systemName: devIcon(dev.user_agent)).mtFont(.body).foregroundStyle(Color.ink).frame(width: 32, height: 32).background(Color.mtSurfaceCell, in: .rect(cornerRadius: MT.rCell))
+                                    Ico(devIcon(dev.user_agent)).mtFont(.body).foregroundStyle(Color.ink).frame(width: 32, height: 32).background(Color.mtSurfaceCell, in: .rect(cornerRadius: MT.rCell))
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(short(dev.user_agent) + (dev.current ? " (máy này)" : "")).font(.system(size: 12, weight: dev.current ? .bold : .semibold)).foregroundStyle(Color.ink).lineLimit(1)
                                         Text("Dùng gần nhất \(Fmt.ago(dev.last_used_at)) · hết hạn \(Fmt.day(dev.expires_at))").mtFont(.caption).foregroundStyle(Color.inkSoft)
                                     }
                                     Spacer()
-                                    Button { Task { try? await API.removeDevice(id: dev.id); await load() } } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 16)).foregroundStyle(Color.inkSoft) }.buttonStyle(.plain)
+                                    Button { Task { try? await API.removeDevice(id: dev.id); await load() } } label: { Ico("xmark.circle.fill").font(.system(size: 16)).foregroundStyle(Color.inkSoft) }.buttonStyle(.bam)
                                 }.padding(10)
                                 if i < min(8, d.devices.count) - 1 { Divider().padding(.leading, 52) }
                             }
                         }.background(Color.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke(Color.mtCardBorder)).cardShadow()
                     }
                     VStack(spacing: 0) {
-                        Button { sheet = .password } label: { HStack(spacing: 10) { Image(systemName: "key.fill").mtFont(.body).foregroundStyle(Color.ink).frame(width: 26); Text("Đổi mật khẩu").mtFont(.body).foregroundStyle(Color.ink); Spacer(); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(12).contentShape(.rect) }.buttonStyle(.plain)
+                        Button { sheet = .password } label: { HStack(spacing: 10) { Ico("key.fill").mtFont(.body).foregroundStyle(Color.ink).frame(width: 26); Text("Đổi mật khẩu").mtFont(.body).foregroundStyle(Color.ink); Spacer(); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(12).contentShape(.rect) }.buttonStyle(.bam)
                         Divider().padding(.leading, 48)
-                        Button { sheet = .pin } label: { HStack(spacing: 10) { Image(systemName: "number.square.fill").mtFont(.body).foregroundStyle(Palette.info).frame(width: 26); Text(AppPinStore.hasPin ? "Đổi mã PIN ứng dụng (6 số)" : "Thiết lập mã PIN ứng dụng (6 số)").mtFont(.body).foregroundStyle(Color.ink); Spacer(); Tag(text: AppPinStore.hasPin ? "Đã cài" : "Chưa cài", tone: AppPinStore.hasPin ? .green : .gray); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(12).contentShape(.rect) }.buttonStyle(.plain)
+                        Button { sheet = .pin } label: { HStack(spacing: 10) { Ico("number.square.fill").mtFont(.body).foregroundStyle(Palette.info).frame(width: 26); Text(AppPinStore.hasPin ? "Đổi mã PIN ứng dụng (6 số)" : "Thiết lập mã PIN ứng dụng (6 số)").mtFont(.body).foregroundStyle(Color.ink); Spacer(); Tag(text: AppPinStore.hasPin ? "Đã cài" : "Chưa cài", tone: AppPinStore.hasPin ? .green : .gray); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(12).contentShape(.rect) }.buttonStyle(.bam)
                     }.background(Color.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke(Color.mtCardBorder)).cardShadow()
-                    HStack(alignment: .top, spacing: 10) { Image(systemName: "checkmark.shield.fill").font(.system(size: 16)).foregroundStyle(Color.good); VStack(alignment: .leading, spacing: 2) { Text("Dữ liệu của bạn được mã hóa và bảo vệ theo tiêu chuẩn quốc tế.").mtFont(.caption).foregroundStyle(Color.ink); Text("MEGATECH – An tâm để phát triển bền vững.").mtFont(.caption).foregroundStyle(Color.inkSoft) } }.padding(12).background(Color.brandSoft, in: .rect(cornerRadius: 12))
+                    HStack(alignment: .top, spacing: 10) { Ico("checkmark.shield.fill").font(.system(size: 16)).foregroundStyle(Color.good); VStack(alignment: .leading, spacing: 2) { Text("Dữ liệu của bạn được mã hóa và bảo vệ theo tiêu chuẩn quốc tế.").mtFont(.caption).foregroundStyle(Color.ink); Text("MEGATECH – An tâm để phát triển bền vững.").mtFont(.caption).foregroundStyle(Color.inkSoft) } }.padding(12).background(Color.brandSoft, in: .rect(cornerRadius: 14))
                 } else if error == nil { Skeleton(height: 70); Skeleton(height: 120); Skeleton(height: 200) }
             }.padding(16)
         }
@@ -303,7 +303,7 @@ struct MethodRow: View {
     let icon: String; let tint: Color; let title: String; let sub: String; let on: Bool
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(tint).frame(width: 44, height: 44).background(tint.opacity(0.12), in: .rect(cornerRadius: MT.rCell))
+            Ico(icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(tint).frame(width: 44, height: 44).background(tint.opacity(0.12), in: .rect(cornerRadius: MT.rCell))
             VStack(alignment: .leading, spacing: 2) { Text(title).mtFont(.body).foregroundStyle(Color.ink); Text(sub).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1) }
             Spacer(); Tag(text: on ? "Đã bật" : "Chưa bật", tone: on ? .green : .gray); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft)
         }.padding(12).contentShape(.rect)
@@ -348,7 +348,7 @@ struct TotpSetupSheet: View {
                 if let s = setup {
                     Section {
                         Text("1. Mở ứng dụng xác thực (Google Authenticator, Microsoft Authenticator, 1Password…) và thêm tài khoản bằng nút bên dưới hoặc nhập khoá thủ công.").font(.subheadline)
-                        if let u = URL(string: s.uri) { Link(destination: u) { Label("Thêm vào ứng dụng xác thực", systemImage: "plus.app.fill") } }
+                        if let u = URL(string: s.uri) { Link(destination: u) { Label("Thêm vào ứng dụng xác thực", so: "plus.app.fill") } }
                         HStack {
                             Text(s.secret).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
                             Spacer()
@@ -358,7 +358,7 @@ struct TotpSetupSheet: View {
                                     options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)]
                                 )
                             } label: {
-                                Image(systemName: "doc.on.doc")
+                                Ico("doc.on.doc")
                             }
                         }
                     } header: { Text("Khoá bí mật") }
@@ -423,7 +423,7 @@ struct SessionsSection: View {
             Spacer()
             if isOwner { Toggle(isOn: $all) { Text("Mọi tài khoản").mtFont(.caption).foregroundStyle(Color.inkSoft) }.toggleStyle(.switch).tint(.good).fixedSize() }
         }
-        if let error { Label(error, systemImage: "wifi.exclamationmark").mtFont(.body).foregroundStyle(Color.bad) }
+        if let error { Label(error, so: "wifi.exclamationmark").mtFont(.body).foregroundStyle(Color.bad) }
         if let rows {
             if all {
                 let groups = Dictionary(grouping: rows, by: \.userId).map { ($0.key, $0.value) }.sorted { ($0.1.first?.name ?? "") < ($1.1.first?.name ?? "") }
@@ -440,10 +440,10 @@ struct SessionsSection: View {
                 card(rows)
                 if rows.contains(where: { !$0.current }) {
                     Button { confirmOthers = true } label: {
-                        HStack(spacing: 8) { Image(systemName: "rectangle.portrait.and.arrow.right"); Text("Đăng xuất mọi máy khác") }
+                        HStack(spacing: 8) { Ico("rectangle.portrait.and.arrow.right"); Text("Đăng xuất mọi máy khác") }
                             .mtFont(.body).foregroundStyle(Color.bad).frame(maxWidth: .infinity).padding(.vertical, 11)
-                            .background(Color.card, in: .rect(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.bad.opacity(0.35)))
-                    }.buttonStyle(.plain)
+                            .background(Color.card, in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.bad.opacity(0.35)))
+                    }.buttonStyle(.bam)
                 }
             }
         } else if error == nil { Skeleton(height: 150) }
@@ -466,8 +466,8 @@ struct SessionsSection: View {
         VStack(spacing: 0) {
             ForEach(Array(list.enumerated()), id: \.element.id) { i, s in
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: icon(s)).font(.system(size: 15, weight: .semibold)).foregroundStyle(s.current ? Color.good : Color.ink).frame(width: 36, height: 36)
-                        .background(s.current ? Color.mtSuccessBg : Color.mtSurfaceCell, in: .rect(cornerRadius: 10))
+                    Ico(icon(s)).font(.system(size: 15, weight: .semibold)).foregroundStyle(s.current ? Color.good : Color.ink).frame(width: 36, height: 36)
+                        .background(s.current ? Color.mtSuccessBg : Color.mtSurfaceCell, in: .rect(cornerRadius: 14))
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
                             Text(s.device).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1)
@@ -478,7 +478,7 @@ struct SessionsSection: View {
                     }
                     Spacer(minLength: 4)
                     if !s.current {
-                        Button { revoking = s } label: { Text("Đăng xuất").mtFont(.caption).foregroundStyle(Color.bad).padding(.horizontal, 9).padding(.vertical, 6).background(Color.bad.opacity(0.08), in: .capsule) }.buttonStyle(.plain)
+                        Button { revoking = s } label: { Text("Đăng xuất").mtFont(.caption).foregroundStyle(Color.bad).padding(.horizontal, 9).padding(.vertical, 6).background(Color.bad.opacity(0.08), in: .capsule) }.buttonStyle(.bam)
                     }
                 }.padding(12)
                 if i < list.count - 1 { Divider().padding(.leading, 58) }

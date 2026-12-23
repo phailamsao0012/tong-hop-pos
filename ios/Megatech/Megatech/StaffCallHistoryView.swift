@@ -529,7 +529,7 @@ struct StaffCallHistoryView: View {
                 if forbidden {
                     Panel {
                         HStack(spacing: 10) {
-                            Image(systemName: "lock.shield.fill")
+                            Ico("lock.shield.fill")
                                 .font(.title3)
                                 .foregroundStyle(Palette.warn)
                             VStack(alignment: .leading, spacing: 4) {
@@ -602,9 +602,9 @@ struct StaffCallHistoryView: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Palette.mtBrandPrimary.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Palette.mtBrandPrimary.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .strokeBorder(Palette.mtRowDivider, lineWidth: 1)
                 }
 
@@ -619,9 +619,9 @@ struct StaffCallHistoryView: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(hex: 0x0284C7).opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Color(hex: 0x0284C7).opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .strokeBorder(Color(hex: 0x0284C7).opacity(0.24), lineWidth: 1)
                 }
             }
@@ -671,7 +671,7 @@ struct StaffCallHistoryView: View {
                                 .foregroundStyle(Palette.muted)
                         }
 
-                        let phoneLabel = Label(Fmt.maskedPhone(item.maskedPhone), systemImage: "phone.fill")
+                        let phoneLabel = Label(Fmt.maskedPhone(item.maskedPhone), so: "phone.fill")
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
                             .monospacedDigit()
                             .lineLimit(1)
@@ -728,7 +728,7 @@ struct StaffCallHistoryView: View {
                     .padding(.vertical, 11)
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .mtGreenRow(index: idx, showTop: false, showBottom: idx < items.count - 1)
             }
         }

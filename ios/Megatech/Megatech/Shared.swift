@@ -143,12 +143,12 @@ struct OrderListView: View {
                         .font(.caption.weight(.medium))
                         .foregroundStyle(Palette.muted)
                     if confirmedNote {
-                        Label("Số trên thẻ đếm theo ngày vào Chờ xác nhận; danh sách dưới lọc theo ngày xác nhận đơn.", systemImage: "info.circle")
+                        Label("Số trên thẻ đếm theo ngày vào Chờ xác nhận; danh sách dưới lọc theo ngày xác nhận đơn.", so: "info.circle")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Palette.warn)
                     }
                     if let searchNote {
-                        Label(searchNote, systemImage: "info.circle")
+                        Label(searchNote, so: "info.circle")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Palette.warn)
                     }
@@ -186,7 +186,7 @@ struct OrderListView: View {
                                 .padding(.vertical, 8)
                                 .contentShape(.rect)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                             .mtGreenRow(index: idx, showTop: false, showBottom: idx < rows.count - 1 || hasMore)
                         }
 
@@ -208,7 +208,7 @@ struct OrderListView: View {
                                 }
                                 .frame(minHeight: 44)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                         }
                     }
                     .clipShape(RoundedRectangle(cornerRadius: MT.rCard, style: .continuous))
@@ -223,7 +223,7 @@ struct OrderListView: View {
         .navigationTitle(active.title)
         .background(Palette.mtBackground)
         .navigationBarTitleDisplayMode(.inline).brandNav()
-        .toolbar { if filterable { ToolbarItem(placement: .primaryAction) { Button { showFilter = true } label: { Label("Lọc", systemImage: "line.3.horizontal.decrease.circle") } } } }
+        .toolbar { if filterable { ToolbarItem(placement: .primaryAction) { Button { showFilter = true } label: { Label("Lọc", so: "line.3.horizontal.decrease.circle") } } } }
         .sheet(isPresented: $showFilter) { MTFilterSheet(title: "Lọc đơn", existingNavigation: true) { OrderFilterSheet(query: active) { edited = $0 } } }
         .searchable(text: $search, prompt: "Mã đơn, SĐT, tên khách")
         .onSubmit(of: .search) { Task { await load(next: false) } }
@@ -599,7 +599,7 @@ struct OrderDetailView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 10) {
-                            Image(systemName: "lock.shield.fill")
+                            Ico("lock.shield.fill")
                                 .font(.system(size: 24, weight: .bold))
                                 .foregroundStyle(Color.warn)
                             Text("Không có quyền xem đơn hàng này")
@@ -613,7 +613,7 @@ struct OrderDetailView: View {
                     .padding(.vertical, 8)
                 }
             } else if let error {
-                Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Color.bad)
+                Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad)
             }
             if let d {
                 let shownPhone = d.maskedPhone ?? Fmt.maskedPhone(d.phone)
@@ -673,7 +673,7 @@ struct OrderDetailView: View {
                                     Task { await dialCustomer(d) }
                                 } label: {
                                     HStack(spacing: 6) {
-                                        Image(systemName: canDial ? "phone.fill" : "phone.down.fill")
+                                        Ico(canDial ? "phone.fill" : "phone.down.fill")
                                         Text(dialing ? "Đang gọi…" : "Gọi \(shownPhone)")
                                             .lineLimit(1)
                                             .minimumScaleFactor(0.8)
@@ -683,39 +683,39 @@ struct OrderDetailView: View {
                                     .frame(maxWidth: .infinity, minHeight: 40)
                                     .background(
                                         canDial ? Palette.good : Palette.mtRowStripe,
-                                        in: .rect(cornerRadius: 10)
+                                        in: .rect(cornerRadius: 14)
                                     )
                                     .overlay(
-                                        RoundedRectangle(cornerRadius: 10)
+                                        RoundedRectangle(cornerRadius: 14)
                                             .strokeBorder(canDial ? Color.clear : Palette.line, lineWidth: 1)
                                     )
                                     .opacity(canDial ? 1.0 : 0.62)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.bam)
                                 .disabled(dialing || !canDial)
                             }
                             Button {
                                 showSendToChat = true
                             } label: {
                                 HStack(spacing: 6) {
-                                    Image(systemName: "paperplane.fill")
+                                    Ico("paperplane.fill")
                                     Text("Gửi vào chat")
                                         .lineLimit(1)
                                 }
                                 .font(.subheadline.weight(.bold))
                                 .foregroundStyle(Palette.accent)
                                 .frame(maxWidth: .infinity, minHeight: 40)
-                                .background(Color.brandSoft, in: .rect(cornerRadius: 10))
+                                .background(Color.brandSoft, in: .rect(cornerRadius: 14))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                         }
 
                         if !shownPhone.isEmpty && !canDial {
-                            Label("Khách do \(holderLabel) đang cầm", systemImage: "lock.fill")
+                            Label("Khách do \(holderLabel) đang cầm", so: "lock.fill")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(Palette.muted)
                         } else if canDial, d.grantedUntil != nil {
-                            Label("Đang được cấp quyền gọi tạm thời", systemImage: "checkmark.shield.fill")
+                            Label("Đang được cấp quyền gọi tạm thời", so: "checkmark.shield.fill")
                                 .font(.caption.weight(.medium))
                                 .foregroundStyle(Palette.good)
                         }
@@ -822,7 +822,7 @@ struct OrderDetailView: View {
                         row("Mã vận đơn", "Chưa cấp mã vận đơn")
                     }
                     if let link = d.trackingLink.flatMap(URL.init) {
-                        Link(destination: link) { Label("Tra cứu hành trình vận đơn", systemImage: "shippingbox.and.arrow.backward") }
+                        Link(destination: link) { Label("Tra cứu hành trình vận đơn", so: "shippingbox.and.arrow.backward") }
                     }
                     if let w = d.warehouse, !w.isEmpty { row("Kho xuất", w) }
                     if let a = d.address, !a.isEmpty { row("Địa chỉ nhận", [d.receiver, a, d.province].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")) }
@@ -880,7 +880,7 @@ struct OrderDetailView: View {
                         }
                     }
                 }
-                if let u = d.pancakeUrl.flatMap(URL.init) { Section { Link(destination: u) { Label("Mở trên Pancake POS", systemImage: "arrow.up.right.square") } } }
+                if let u = d.pancakeUrl.flatMap(URL.init) { Section { Link(destination: u) { Label("Mở trên Pancake POS", so: "arrow.up.right.square") } } }
             } else if error == nil && !forbidden { ThinkingLoader().listRowBackground(Color.clear) }
         }
         .navigationTitle("Chi tiết đơn hàng")
@@ -894,7 +894,7 @@ struct OrderDetailView: View {
                     Button {
                         showSendToChat = true
                     } label: {
-                        Image(systemName: "paperplane.fill")
+                        Ico("paperplane.fill")
                     }
                     .accessibilityLabel("Gửi đơn vào chat")
                 }
@@ -968,7 +968,7 @@ struct CustomerDetailView: View {
                     Panel {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 10) {
-                                Image(systemName: "arrow.triangle.2.circlepath.icloud.fill")
+                                Ico("arrow.triangle.2.circlepath.icloud.fill")
                                     .font(.title3)
                                     .foregroundStyle(Palette.accent)
                                 VStack(alignment: .leading, spacing: 3) {
@@ -982,20 +982,20 @@ struct CustomerDetailView: View {
                             Button {
                                 Task { await reloadCustomer() }
                             } label: {
-                                Label("Thử lại", systemImage: "arrow.clockwise")
+                                Label("Thử lại", so: "arrow.clockwise")
                                     .font(.caption.weight(.bold))
                                     .foregroundStyle(.white)
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 8)
                                     .background(Palette.mtKpiGreen, in: Capsule())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                         }
                     }
                 } else if forbidden {
                     Panel {
                         HStack(spacing: 10) {
-                            Image(systemName: "lock.shield.fill").font(.title3).foregroundStyle(Color.warn)
+                            Ico("lock.shield.fill").font(.title3).foregroundStyle(Color.warn)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Không có quyền xem hồ sơ khách này").mtFont(.cardHeader).foregroundStyle(Color.ink)
                                 Text(error ?? "Bạn không có quyền xem khách ngoài phạm vi POS hoặc team được giao.").mtFont(.caption).foregroundStyle(Color.inkSoft)
@@ -1027,20 +1027,20 @@ struct CustomerDetailView: View {
                                 Text(name).mtFont(.cardHeader).foregroundStyle(Color.ink)
                                 Tag(text: deliveredCount >= 3 ? "Khách hàng thân thiết" : deliveredCount > 0 ? "Đã mua hàng" : "Chưa mua", tone: deliveredCount > 0 ? .green : .gray)
                                 HStack(spacing: 5) {
-                                    Image(systemName: "phone").font(.caption)
+                                    Ico("phone").font(.caption)
                                     Text(shownPhone)
                                 }
                                 .mtFont(.caption).foregroundStyle(Color.inkSoft)
                                 if let p = d.profile, let fullAddr = Fmt.dedupAddress(p.address, province: p.province) {
                                     HStack(alignment: .top, spacing: 5) {
-                                        Image(systemName: "mappin").font(.caption)
+                                        Ico("mappin").font(.caption)
                                         Text(fullAddr).lineLimit(2)
                                     }
                                     .mtFont(.caption).foregroundStyle(Color.inkSoft)
                                 }
                                 MTFlowLayout(spacing: 5) {
                                     HStack(spacing: 4) {
-                                        Image(systemName: "calendar").font(.caption)
+                                        Ico("calendar").font(.caption)
                                         Text("Khách từ \(Fmt.day(d.stats?.firstOrderAt ?? d.profile?.customerSince))")
                                     }
                                     PosLabel(id: d.posId ?? posId, name: d.posName, short: false)
@@ -1093,7 +1093,7 @@ struct CustomerDetailView: View {
                             if notes.isEmpty { Text("Chưa có ghi chú.").mtFont(.body).foregroundStyle(Color.inkSoft) }
                             ForEach(Array(notes.enumerated()), id: \.offset) { _, n in
                                 HStack(alignment: .top, spacing: 8) {
-                                    Image(systemName: "quote.opening").font(.caption).foregroundStyle(Color.good)
+                                    Ico("quote.opening").font(.caption).foregroundStyle(Color.good)
                                     Text(n).mtFont(.body).foregroundStyle(Color.ink)
                                 }
                                 .padding(.vertical, 3)
@@ -1129,7 +1129,7 @@ struct CustomerDetailView: View {
                             Panel {
                                 HStack { Text("Ghi chú gần nhất").mtFont(.cardHeader); Spacer() }
                                 HStack(alignment: .top, spacing: 8) {
-                                    Image(systemName: "quote.opening").font(.caption).foregroundStyle(Color.good)
+                                    Ico("quote.opening").font(.caption).foregroundStyle(Color.good)
                                     Text(n).mtFont(.body)
                                 }
                             }
@@ -1142,7 +1142,7 @@ struct CustomerDetailView: View {
                                 Task { await dialCustomer(d) }
                             } label: {
                                 HStack(spacing: 6) {
-                                    Image(systemName: canDial ? "phone.fill" : "phone.down.fill")
+                                    Ico(canDial ? "phone.fill" : "phone.down.fill")
                                     Text(dialing ? "Đang gọi…" : "Gọi \(shownPhone)")
                                 }
                                 .mtFont(.body).fontWeight(.bold)
@@ -1150,23 +1150,23 @@ struct CustomerDetailView: View {
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .background(
                                     canDial ? Palette.mtBrandPrimary : Palette.mtRowStripe,
-                                    in: .rect(cornerRadius: 10)
+                                    in: .rect(cornerRadius: 14)
                                 )
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 10)
+                                    RoundedRectangle(cornerRadius: 14)
                                         .strokeBorder(canDial ? Color.clear : Palette.line, lineWidth: 1)
                                 )
                                 .opacity(canDial ? 1.0 : 0.62)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bam)
                             .disabled(dialing || !canDial)
 
                             if !canDial {
-                                Label("Khách do \(holderLabel) đang cầm", systemImage: "lock.fill")
+                                Label("Khách do \(holderLabel) đang cầm", so: "lock.fill")
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(Palette.muted)
                             } else if d.grantedUntil != nil {
-                                Label("Đang được cấp quyền gọi tạm thời", systemImage: "checkmark.shield.fill")
+                                Label("Đang được cấp quyền gọi tạm thời", so: "checkmark.shield.fill")
                                     .font(.caption.weight(.medium))
                                     .foregroundStyle(Palette.good)
                             }
@@ -1332,7 +1332,7 @@ struct OrderTimeline: View {
                             Tag(text: o.statusName, tint: StatusChip.tint(code: o.statusCode))
                         }
                     }.padding(.vertical, 6).contentShape(.rect)
-                }.buttonStyle(.plain)
+                }.buttonStyle(.bam)
             }
         }
     }
@@ -1371,11 +1371,11 @@ struct CustomerSearchView: View {
                             Button(PosBreakdown.names[id] ?? id) { setPos(id) }
                         }
                     } label: {
-                        Image(systemName: "line.3.horizontal.decrease")
+                        Ico("line.3.horizontal.decrease")
                             .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                             .frame(width: 40, height: 40)
-                            .background(Color.card, in: .rect(cornerRadius: 10))
-                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.mtCardBorder))
+                            .background(Color.card, in: .rect(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.mtCardBorder))
                     }
                 }
                 if !pos.isEmpty { Tag(text: "Chỉ tìm trong \(PosBreakdown.names[pos] ?? pos)", tone: .blue) }
@@ -1397,7 +1397,7 @@ struct CustomerSearchView: View {
         case .empty:
             EmptyView()
         case .incomplete:
-            Label("Gõ SĐT đủ 9–11 số hoặc tên khách từ 3 chữ cái.", systemImage: "info.circle")
+            Label("Gõ SĐT đủ 9–11 số hoặc tên khách từ 3 chữ cái.", so: "info.circle")
                 .mtFont(.caption).fontWeight(.medium).foregroundStyle(Color.inkSoft)
         case .term(let t):
             if found.loading { ThinkingLoader(captions: ["Đang tìm khách…", "Đang đối chiếu 6 POS…", "Sắp xong…"]) }
@@ -1425,7 +1425,7 @@ struct CustomerSearchView: View {
                                     Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.inkSoft)
                                 }
                                 .padding(12).background(Color.card, in: .rect(cornerRadius: 14)).cardShadow()
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.bam)
                         }
                     }
                 }
@@ -1497,13 +1497,13 @@ struct ExplainSheet: View {
                 Section("Cách tính") { Text(m.definition).font(.subheadline) }
                 if let r = m.reconcile {
                     Section("Đối chiếu") {
-                        Label(r.text, systemImage: r.ok ? "checkmark.seal.fill" : "exclamationmark.triangle.fill").foregroundStyle(r.ok ? Color.good : Palette.mtWarningInk).font(.subheadline)
+                        Label(r.text, so: r.ok ? "checkmark.seal.fill" : "exclamationmark.triangle.fill").foregroundStyle(r.ok ? Color.good : Palette.mtWarningInk).font(.subheadline)
                     }
                 }
                 if let q = m.query {
                     Section {
                         Button { dismiss(); open(q) } label: {
-                            Label(m.count.map { "Xem \(Fmt.int(Double($0))) đơn cấu thành" } ?? "Xem đơn cấu thành", systemImage: "list.bullet.rectangle")
+                            Label(m.count.map { "Xem \(Fmt.int(Double($0))) đơn cấu thành" } ?? "Xem đơn cấu thành", so: "list.bullet.rectangle")
                         }
                     }
                 }
@@ -1583,28 +1583,28 @@ struct CallDelegationActionBar: View {
                     Button {
                         activeSheet = .grant
                     } label: {
-                        Label("Cho người khác gọi", systemImage: "person.badge.key.fill")
+                        Label("Cho người khác gọi", so: "person.badge.key.fill")
                             .font(.caption.weight(.bold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.82)
                             .foregroundStyle(Palette.accent)
                             .frame(maxWidth: .infinity, minHeight: 34)
-                            .background(Color.brandSoft, in: .rect(cornerRadius: 8))
+                            .background(Color.brandSoft, in: .rect(cornerRadius: 14))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
 
                     Button {
                         activeSheet = .transfer
                     } label: {
-                        Label("Chuyển khách", systemImage: "arrow.triangle.swap")
+                        Label("Chuyển khách", so: "arrow.triangle.swap")
                             .font(.caption.weight(.bold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.82)
                             .foregroundStyle(Palette.mtWarningInk)
                             .frame(maxWidth: .infinity, minHeight: 34)
-                            .background(Palette.warn.opacity(0.14), in: .rect(cornerRadius: 8))
+                            .background(Palette.warn.opacity(0.14), in: .rect(cornerRadius: 14))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                 }
             }
 
@@ -1612,7 +1612,7 @@ struct CallDelegationActionBar: View {
                 activeSheet = .lists
             } label: {
                 HStack(spacing: 5) {
-                    Image(systemName: "list.bullet.clipboard")
+                    Ico("list.bullet.clipboard")
                     Text("Tôi đã cho ai gọi · Tôi được cho gọi khách nào")
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -1624,9 +1624,9 @@ struct CallDelegationActionBar: View {
                 .foregroundStyle(Color.inkSoft)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .background(Palette.mtRowStripe, in: .rect(cornerRadius: 8))
+                .background(Palette.mtRowStripe, in: .rect(cornerRadius: 14))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
         }
         .sheet(item: $activeSheet) { mode in
             CallDelegationSheet(
@@ -1716,7 +1716,7 @@ struct CallDelegationSheet: View {
 
                 if let statusBanner {
                     Section {
-                        Label(statusBanner, systemImage: "checkmark.circle.fill")
+                        Label(statusBanner, so: "checkmark.circle.fill")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Palette.good)
                     }
@@ -1724,7 +1724,7 @@ struct CallDelegationSheet: View {
 
                 if let errorText {
                     Section {
-                        Label(errorText, systemImage: "exclamationmark.triangle.fill")
+                        Label(errorText, so: "exclamationmark.triangle.fill")
                             .font(.subheadline)
                             .foregroundStyle(Color.bad)
                     }
@@ -1830,7 +1830,7 @@ struct CallDelegationSheet: View {
                                     Button(role: .destructive) {
                                         Task { await submitRevoke(item.id) }
                                     } label: {
-                                        Label("Thu lại quyền", systemImage: "xmark.shield.fill")
+                                        Label("Thu lại quyền", so: "xmark.shield.fill")
                                             .font(.caption.weight(.bold))
                                     }
                                     .disabled(submitting)

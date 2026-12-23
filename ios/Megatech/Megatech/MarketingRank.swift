@@ -152,12 +152,12 @@ struct MarketingRank: View {
                     VStack(spacing: 0) {
                         ForEach(Array(rows.prefix(showAll ? rows.count : 12).enumerated()), id: \.element.id) { i, row in
                             Button { selected = row } label: { rankRow(row, index: i, maxVal: maxVal) }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.bam)
                                 .mtGreenRow(index: i, showTop: i == 0, showBottom: true)
                         }
                     }
-                    .clipShape(.rect(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.mtRowDivider, lineWidth: 0.8))
+                    .clipShape(.rect(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.mtRowDivider, lineWidth: 0.8))
                 }
                 if rows.count > 12 { Button(showAll ? "Thu gọn" : "Xem tất cả \(Fmt.int(Double(rows.count))) dòng") { showAll.toggle() } }
                 if effectiveSort != .name && effectiveSort != .team {

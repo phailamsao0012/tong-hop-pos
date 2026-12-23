@@ -71,18 +71,18 @@ struct UnlockControls: View {
     var body: some View {
         VStack(spacing: 14) {
             if !askPassword {
-                Image(systemName: Biometric.icon)
+                Ico(Biometric.icon)
                     .font(.system(size: 46, weight: .light))
                     .foregroundStyle(Brand.lime)
                     .frame(width: 92, height: 92)
-                    .background(Brand.field, in: .rect(cornerRadius: 26))
-                    .overlay(RoundedRectangle(cornerRadius: 26).stroke(busy ? .clear : Brand.line))
+                    .background(Brand.field, in: .rect(cornerRadius: 24))
+                    .overlay(RoundedRectangle(cornerRadius: 24).stroke(busy ? .clear : Brand.line))
                     .thinkingGlow(busy, radius: 26)
                     .padding(.vertical, 6)
                     .accessibilityHidden(true)
             }
             if let error {
-                Label(error, systemImage: "exclamationmark.triangle.fill")
+                Label(error, so: "exclamationmark.triangle.fill")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Brand.danger)
                     .multilineTextAlignment(.center)
@@ -111,12 +111,12 @@ struct UnlockControls: View {
                         showPassword.toggle()
                         if wasFocused { Task { @MainActor in focused = true } }
                     } label: {
-                        Image(systemName: showPassword ? "eye.slash" : "eye")
+                        Ico(showPassword ? "eye.slash" : "eye")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(Brand.mint)
                             .frame(width: 44, height: 44)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .accessibilityLabel(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")
                 }
                 .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 4)
@@ -166,17 +166,17 @@ struct UnlockControls: View {
     }
     private func limeButton(_ title: String, icon: String, disabled: Bool, _ action: @escaping () async -> Void) -> some View {
         Button { Task { await action() } } label: {
-            HStack(spacing: 8) { Image(systemName: icon); Text(title) }
+            HStack(spacing: 8) { Ico(icon); Text(title) }
                 .font(.system(size: 16, weight: .bold)).foregroundStyle(Brand.limeInk).frame(maxWidth: .infinity).padding(.vertical, 15)
                 .background(Brand.lime.opacity(disabled ? 0.45 : 1), in: .rect(cornerRadius: 14)).thinkingGlow(busy, radius: 14)
-        }.buttonStyle(.plain).disabled(busy || disabled)
+        }.buttonStyle(.bam).disabled(busy || disabled)
     }
     private func outline(_ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Brand.ink).frame(maxWidth: .infinity).padding(.vertical, 14)
                 .background(Brand.field, in: .rect(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(Brand.line, lineWidth: 1.2))
-        }.buttonStyle(.plain).disabled(busy)
+        }.buttonStyle(.bam).disabled(busy)
     }
     @MainActor private func faceID() async {
         guard !busy else { return }

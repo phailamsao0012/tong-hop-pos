@@ -173,7 +173,7 @@ struct StaffDetailView: View {
                                 Text(badge.label).mtFont(.cardHeader)
                                 Text(badge.note).mtFont(.caption)
                             }
-                        } icon: { Image(systemName: "medal.fill").foregroundStyle(Palette.warn) }
+                        } icon: { Ico("medal.fill").foregroundStyle(Palette.warn) }
                         .frame(maxWidth: .infinity, alignment: .leading).padding(MT.cellGap).tileSurface()
                     }
                 }
@@ -264,7 +264,7 @@ struct StaffDetailView: View {
             .overlay { RoundedRectangle(cornerRadius: MT.rCell).strokeBorder(on ? Palette.accent : Palette.line, lineWidth: on ? 2 : 1) }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain).disabled(!tappable)
+        .buttonStyle(.bam).disabled(!tappable)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
     /// "Lý do chưa chốt": hàng lý do kèm số Mới / Hủy (chạm để lọc), thẻ khác trên đơn, rồi các đơn chưa chốt.
@@ -283,7 +283,7 @@ struct StaffDetailView: View {
                     }
                     .padding(10).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .background(Palette.wash, in: .rect(cornerRadius: MT.rCell)).contentShape(.rect)
-                }.buttonStyle(.plain)
+                }.buttonStyle(.bam)
             }
             if let tags = d.otherTags, !tags.isEmpty {
                 HStack(alignment: .top, spacing: 6) {
@@ -327,7 +327,7 @@ struct StaffDetailView: View {
             .padding(10).frame(maxWidth: .infinity, alignment: .leading)
             .background(Palette.wash, in: .rect(cornerRadius: MT.rCell)).contentShape(.rect)
             .accessibilityElement(children: .combine)
-        }.buttonStyle(.plain)
+        }.buttonStyle(.bam)
     }
     private func rateDelta(_ now: Double?, _ previous: Double?) -> String? {
         guard let now, let previous else { return nil }
@@ -368,11 +368,11 @@ struct StaffDetailView: View {
                 } else {
                     NavigationLink(value: Route.orders(query.orders("assigned", title: StaffDetailTerms.assignedOrders))) {
                         BoardCell(label: StaffDetailTerms.assigned, value: number(s?.assignedOrders), note: StaffDetailTerms.phones(s?.assignedPhones))
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.bam)
                 }
                 NavigationLink(value: Route.orders(query.orders("created", title: StaffDetailTerms.created))) {
                     BoardCell(label: StaffDetailTerms.created, value: number(s?.orders), note: StaffDetailTerms.phones(s?.createdPhones))
-                }.buttonStyle(.plain)
+                }.buttonStyle(.bam)
             }
         }
         .heroSurface()

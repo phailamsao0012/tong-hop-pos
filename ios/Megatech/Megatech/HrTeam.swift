@@ -34,7 +34,7 @@ struct HrTeamChip: View {
     var body: some View {
         if allowed {
             MTFilterBarPill(title: nav?.hrUnit?.shortName ?? "Team", icon: "person.2", selected: nav?.hrUnit != nil) { open = true }
-                .buttonStyle(.plain).accessibilityLabel("Team: \(nav?.hrUnit?.shortName ?? "Team")")
+                .buttonStyle(.bam).accessibilityLabel("Team: \(nav?.hrUnit?.shortName ?? "Team")")
                 .sheet(isPresented: $open) { HrTeamSheet() }
                 #if DEBUG
                 .onChange(of: DebugTap.shared.tick) { _, _ in
@@ -199,7 +199,7 @@ struct HrTeamNotice: View {
         if let unit = nav?.hrUnit {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "person.2.fill").foregroundStyle(Palette.hr)
+                    Ico("person.2.fill").foregroundStyle(Palette.hr)
                     Text(applies ? "Đang xem riêng team \(unit.name)" : "Trang này chưa lọc theo team \(unit.name)")
                         .font(.footnote.weight(.semibold)).foregroundStyle(Palette.ink)
                     InfoButton(InfoText(title: "Team", body: applies
@@ -208,9 +208,9 @@ struct HrTeamNotice: View {
                 }
                 Button("Bỏ chọn team") { nav?.hrUnit = nil }
                     .font(.footnote.weight(.semibold)).foregroundStyle(Palette.ink).padding(.horizontal, 10).padding(.vertical, 7)
-                    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.line) }
+                    .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.line) }
             }.fixedSize(horizontal: false, vertical: true).padding(12)
-                .background(Palette.wash, in: .rect(cornerRadius: 16))
+                .background(Palette.wash, in: .rect(cornerRadius: 18))
                 .overlay(alignment: .leading) { UnevenRoundedRectangle(topLeadingRadius: 2, bottomLeadingRadius: 2).fill(Palette.hr).frame(width: 3).padding(.vertical, 12) }
                 #if DEBUG
                 .onChange(of: DebugTap.shared.tick) { _, _ in
@@ -229,7 +229,7 @@ struct HrTeamErrorView: View {
             Text(message).foregroundStyle(Palette.bad)
             Button("Bỏ chọn team", action: clear)
                 .font(.footnote.weight(.semibold)).foregroundStyle(Palette.ink).padding(.horizontal, 10).padding(.vertical, 7)
-                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.line) }
+                .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.line) }
         }.font(.subheadline).fixedSize(horizontal: false, vertical: true)
     }
 }

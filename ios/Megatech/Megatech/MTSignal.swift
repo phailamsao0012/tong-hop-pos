@@ -289,20 +289,20 @@ struct MTTimeframeBar: View {
                         .frame(maxWidth: .infinity, minHeight: 34)
                         .background {
                             if active {
-                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
                                     .fill(Palette.mtBrandPrimary)
                             }
                         }
                         .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bam)
                 .accessibilityLabel(item.title)
                 .accessibilityAddTraits(active ? .isSelected : [])
             }
 
             Button { showCustom = true } label: {
                 HStack(spacing: 3) {
-                    Image(systemName: "calendar")
+                    Ico("calendar")
                         .font(.system(size: 11.5, weight: .bold))
                     if isCustom {
                         Text("Khác")
@@ -314,19 +314,19 @@ struct MTTimeframeBar: View {
                 .frame(minHeight: 34)
                 .background {
                     if isCustom {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .fill(Palette.mtBrandPrimary)
                     }
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bam)
             .accessibilityLabel(isCustom ? "Đang chọn khoảng ngày tuỳ chỉnh: \(period.title)" : "Chọn khoảng ngày tuỳ chỉnh")
         }
         .padding(3.5)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(Palette.mtCardBorder, lineWidth: 1)
         }
         .sensoryFeedback(.selection, trigger: period)
@@ -391,13 +391,13 @@ struct MTPortfolioHero: View {
                 }
                 if let onInfo {
                     Button(action: onInfo) {
-                        Image(systemName: "info.circle")
+                        Ico("info.circle")
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(Color.white.opacity(0.78))
                             .frame(width: 30, height: 30)
                             .background(Color.white.opacity(0.10), in: Circle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bam)
                     .accessibilityLabel("Giải thích cách tính")
                 }
             }
@@ -670,7 +670,7 @@ struct MTDeptKpiBanner: View {
 
                 VStack(alignment: .leading, spacing: 9) {
                     HStack(alignment: .center, spacing: 8) {
-                        Image(systemName: "target")
+                        Ico("target")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(barColor)
                         Text("Tiến độ KPI tháng \(Fmt.monthLabel(ym)) · \(deptTitle)")
@@ -720,7 +720,7 @@ struct MTDeptKpiBanner: View {
                 .cardSurface()
             } else if loaded {
                 HStack(spacing: 8) {
-                    Image(systemName: "target")
+                    Ico("target")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Palette.muted)
                     Text("KPI tháng \(Fmt.monthLabel(ym)) · \(deptTitle): chưa thiết lập chỉ tiêu trên web")

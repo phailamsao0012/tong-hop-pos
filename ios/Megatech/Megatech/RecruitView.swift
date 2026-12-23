@@ -55,7 +55,7 @@ struct RecruitView: View {
                     Menu {
                         ForEach(data?.sources ?? []) { s in
                             if let url = URL(string: "https://docs.google.com/spreadsheets/d/\(s.fileId)") {
-                                Link(destination: url) { Label(s.fileName, systemImage: "tablecells") }
+                                Link(destination: url) { Label(s.fileName, so: "tablecells") }
                             }
                         }
                     } label: {
@@ -69,7 +69,7 @@ struct RecruitView: View {
                         FilterChip(label: "Lịch phỏng vấn", on: tab == "interviews") { tab = "interviews"; status = "booked" }
                     }
                 }
-                if let error, data == nil { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Color.bad) }
+                if let error, data == nil { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad) }
                 if let d = data {
                     if tab == "overview" || tab == "positions" {
                         MTMetricHeroCard(label: "Tổng ứng viên", value: Fmt.int(Double(d.candidates.count)) + " ứng viên",
@@ -81,10 +81,10 @@ struct RecruitView: View {
                             Button { status = "new,review"; tab = "list" } label: { StatCard(icon: "hourglass", tint: .warn, label: "Đang xét duyệt", value: Fmt.int(Double(count(["new", "review"]))), sub: "Mới nhận + đang xem") }
                             Button { status = "booked,interviewed"; tab = "list" } label: { StatCard(icon: "person.wave.2.fill", tint: Palette.info, label: "Phỏng vấn", value: Fmt.int(Double(count(["booked", "interviewed"]))), sub: "Đã book + đã đến PV") }
                             Button { status = "passed,trial"; tab = "list" } label: { StatCard(icon: "checkmark.circle.fill", tint: .good, label: "Đã tuyển", value: Fmt.int(Double(count(["passed", "trial"]))), sub: "Pass PV + thử việc") }
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.bam)
                     }
                     if tab == "positions" {
-                        Panel { Text("Vị trí tuyển dụng").mtFont(.body); ForEach(positions, id: \.self) { p in let n = d.candidates.filter { $0.position == p }.count; Button { position = p; tab = "list" } label: { HStack { Text(p).mtFont(.body).foregroundStyle(Color.ink); Spacer(); Text("\(n) ứng viên").mtFont(.body); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(.vertical, 6).contentShape(.rect) }.buttonStyle(.plain); Divider() } }
+                        Panel { Text("Vị trí tuyển dụng").mtFont(.body); ForEach(positions, id: \.self) { p in let n = d.candidates.filter { $0.position == p }.count; Button { position = p; tab = "list" } label: { HStack { Text(p).mtFont(.body).foregroundStyle(Color.ink); Spacer(); Text("\(n) ứng viên").mtFont(.body); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(.vertical, 6).contentShape(.rect) }.buttonStyle(.bam); Divider() } }
                     } else {
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 4) { Text("Vị trí tuyển dụng").mtFont(.caption).foregroundStyle(Color.inkSoft); Menu { Button("Tất cả vị trí") { position = "" }; ForEach(positions, id: \.self) { p in Button(p) { position = p } } } label: { SelectBox(text: position.isEmpty ? "Tất cả vị trí" : position) } }
@@ -103,23 +103,23 @@ struct RecruitView: View {
                         }
                         HStack(spacing: 8) {
                             HStack(spacing: 6) {
-                                Image(systemName: "magnifyingglass").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                Ico("magnifyingglass").mtFont(.caption).foregroundStyle(Color.inkSoft)
                                 TextField("Tìm theo tên, SĐT, vị trí, người phụ trách", text: $q)
                                     .mtFont(.body).textInputAutocapitalization(.never).autocorrectionDisabled()
                                     .padding(.vertical, 9)
                                 if !q.isEmpty {
                                     Button { q = "" } label: {
-                                        Image(systemName: "xmark.circle.fill").foregroundStyle(Color.inkSoft)
+                                        Ico("xmark.circle.fill").foregroundStyle(Color.inkSoft)
                                             .frame(width: 44, height: 44).contentShape(.rect)
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(.bam)
                                     .accessibilityLabel("Xóa chữ đã gõ")
                                 }
                             }
                             .padding(.leading, 10).padding(.trailing, q.isEmpty ? 10 : 2)
                             .frame(minHeight: 44)
                             .background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
-                            Button { sort = sort == "new" ? "name" : "new" } label: { HStack(spacing: 4) { Image(systemName: "arrow.up.arrow.down").mtFont(.caption); Text(sort == "new" ? "Mới nhất" : "Tên A–Z").mtFont(.caption) }.foregroundStyle(Color.ink).padding(.horizontal, 10).frame(minHeight: 44).background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder)) }.buttonStyle(.plain)
+                            Button { sort = sort == "new" ? "name" : "new" } label: { HStack(spacing: 4) { Ico("arrow.up.arrow.down").mtFont(.caption); Text(sort == "new" ? "Mới nhất" : "Tên A–Z").mtFont(.caption) }.foregroundStyle(Color.ink).padding(.horizontal, 10).frame(minHeight: 44).background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder)) }.buttonStyle(.bam)
                         }
                         SectionHead(title: "Danh sách ứng viên", action: "\(rows.count) người")
                         VStack(spacing: 10) {
@@ -138,11 +138,11 @@ struct RecruitView: View {
                                         VStack(alignment: .trailing, spacing: 4) {
                                             Tag(text: d.statusLabels[c.status] ?? c.status, tone: Self.tone(c.status))
                                             Text("Cập nhật \(Fmt.ago(c.updatedAt))").mtFont(.caption).foregroundStyle(Color.inkSoft)
-                                            if c.cvViewable == true { HStack(spacing: 3) { Image(systemName: "doc.fill").mtFont(.caption); Text("Có CV") }.mtFont(.caption).foregroundStyle(Color.brand) }
+                                            if c.cvViewable == true { HStack(spacing: 3) { Ico("doc.fill").mtFont(.caption); Text("Có CV") }.mtFont(.caption).foregroundStyle(Color.brand) }
                                         }
                                         Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft)
                                     }.padding(MT.cardPad).background(Color.mtSurfaceCard, in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke(Color.mtCardBorder)).cardShadow()
-                                }.buttonStyle(.plain)
+                                }.buttonStyle(.bam)
                             }
                             if rows.count > limit {
                                 Button { limit += 80 } label: {
@@ -151,12 +151,12 @@ struct RecruitView: View {
                                         .frame(maxWidth: .infinity, minHeight: 44)
                                         .background(Color.card, in: .rect(cornerRadius: MT.rCell))
                                         .overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
-                                }.buttonStyle(.plain)
+                                }.buttonStyle(.bam)
                             }
                             if rows.isEmpty { Panel { Text("Không có ứng viên khớp bộ lọc.").mtFont(.body).foregroundStyle(Color.inkSoft) } }
                         }
                         if let s = d.sources?.first, let u = URL(string: "https://docs.google.com/spreadsheets/d/\(s.fileId)") {
-                            Link(destination: u) { HStack(spacing: 8) { Image(systemName: "plus"); Text("Thêm ứng viên mới (mở Google Sheet)") }.mtFont(.body).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 13).background(Color.brandDeep, in: .rect(cornerRadius: 12)) }
+                            Link(destination: u) { HStack(spacing: 8) { Image(systemName: "plus"); Text("Thêm ứng viên mới (mở Google Sheet)") }.mtFont(.body).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 13).background(Color.brandDeep, in: .rect(cornerRadius: 14)) }
                         }
                     }
                 } else if error == nil { SkeletonGrid(tiles: 4); Skeleton(height: 200) }
@@ -177,7 +177,7 @@ struct CandidateView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                if let error { Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Color.bad) }
+                if let error { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad) }
                 if let d {
                     let c = d.candidate
                     Panel {
@@ -192,7 +192,7 @@ struct CandidateView: View {
                         }
                         HStack(spacing: 8) {
                             if let p = c.phone, !p.isEmpty, let u = URL(string: "tel:\(p.filter(\.isNumber))") { Link(destination: u) { ActionPill(icon: "phone.fill", text: "Gọi", tint: .good) } }
-                            if d.cv?.viewable == true { Button { showCv = true } label: { ActionPill(icon: "doc.text.fill", text: "Xem CV", tint: .brand) }.buttonStyle(.plain) }
+                            if d.cv?.viewable == true { Button { showCv = true } label: { ActionPill(icon: "doc.text.fill", text: "Xem CV", tint: .brand) }.buttonStyle(.bam) }
                             else if let u = c.cvUrl.flatMap(URL.init) { Link(destination: u) { ActionPill(icon: "link", text: "Link CV", tint: .brand) } }
                         }.padding(.top, 8)
                     }
@@ -250,7 +250,7 @@ struct CvPreview: View {
             .navigationTitle(name).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } }
-                if let file { ToolbarItem(placement: .primaryAction) { Button { sharing = file; API.logExport(view: "recruit", file: file.pathExtension.isEmpty ? logName : logName + "." + file.pathExtension, rows: 1) } label: { Image(systemName: "square.and.arrow.up") }.accessibilityLabel("Chia sẻ CV") } }
+                if let file { ToolbarItem(placement: .primaryAction) { Button { sharing = file; API.logExport(view: "recruit", file: file.pathExtension.isEmpty ? logName : logName + "." + file.pathExtension, rows: 1) } label: { Ico("square.and.arrow.up") }.accessibilityLabel("Chia sẻ CV") } }
             }
         }
         .sheet(item: $sharing) { u in ShareFile(url: u) }

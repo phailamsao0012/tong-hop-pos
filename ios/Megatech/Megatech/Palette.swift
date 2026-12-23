@@ -12,7 +12,7 @@ enum Palette {
             return UIColor(rgb: isDark ? dark : light, alpha: alpha)
         })
     }
-    static let mtBrandPrimary = dynamic(0x17684B, 0x17684B)
+    static let mtBrandPrimary = dynamic(0x186932, 0x26803B)
     // S1 (anh Vũ chốt 16/12 16h51): ranh giới giữa các hàng trong MỌI bảng/danh sách dùng xanh logo #186932 (nền tối #7dbe34),
     // hàng lẻ tô xanh lá mờ trong suốt (~7%), đường kẻ mảnh xanh lá nhạt, TUYỆT ĐỐI KHÔNG dùng xám.
     static let mtRowStripe = dynamic(0x186932, 0x7DBE34, lightAlpha: 0.07, darkAlpha: 0.09)
@@ -20,9 +20,9 @@ enum Palette {
     static let mtKpiGreen = dynamic(0x186932, 0x7DBE34)
     static let mtKpiTrack = dynamic(0x186932, 0x7DBE34, lightAlpha: 0.11, darkAlpha: 0.18)
     // Bản 2.0 "Tactile" (gói giao diện anh Vũ 12/12/2026): nền sáng dịu / tối ánh ngọc, thẻ nổi khối, chữ xanh rêu.
-    static let mtBackground = dynamic(0xECF1EE, 0x08120F)
+    static let mtBackground = dynamic(0xF2F6F3, 0x08120F)
     static let mtSurfaceCard = dynamic(0xFFFFFF, 0x12211B)
-    static let mtCardBorder = dynamic(0x0C2A1E, 0x6EE7B7, lightAlpha: 0.14, darkAlpha: 0.18)
+    static let mtCardBorder = dynamic(0x0C2A1E, 0x6EE7B7, lightAlpha: 0, darkAlpha: 0.18)
     static let mtSurfaceCell = dynamic(0xF4F7F5, 0x18291F)
     static let mtTextPrimary = dynamic(0x0C2219, 0xF2FAF6)
     static let mtTextSecondary = dynamic(0x4E685D, 0x93B3A5)
@@ -34,6 +34,29 @@ enum Palette {
     static let mtDangerBg = dynamic(0xFFE4E6, 0xF43F5E, darkAlpha: 0.20)
     static let mtRolePurpleInk = dynamic(0x4C1D95, 0xDDD6FE)
     static let mtRolePurpleBg = dynamic(0xF3E8FF, 0x8B5CF6, darkAlpha: 0.25)
+
+    // Bản 23 "Thẻ xanh" (plan 2026-12-23-nut-icon-app, mục A1).
+    /// Nền ô chứa hình, nền nút phụ.
+    static let oHinh = dynamic(0xE4F5D5, 0x1F3327)
+    /// Hai màu của icon: a là lớp chính, b là lớp phụ.
+    static let hinhA = dynamic(0x186932, 0xA9DD6A)
+    static let hinhB = dynamic(0x8FD048, 0x4F8F3D)
+    /// Chữ trên nút phụ.
+    static let chuPhu = dynamic(0x125028, 0xCDEFA0)
+    /// Ô báo động: nền, hình chính, hình phụ.
+    static let oBao = dynamic(0xFFECED, 0x3A1A20)
+    static let baoA = dynamic(0xC2253F, 0xFF9AA8)
+    static let baoB = dynamic(0xF58D9D, 0xA3465A)
+    /// Nút chính lúc ấn, nút phụ lúc ấn, nền viên, nền phím hỏi, nền dòng lúc ấn.
+    static let chinhAn = dynamic(0x11502A, 0x1E6B31)
+    static let phuAn = dynamic(0xCFEAB8, 0x2A4634)
+    static let vien = dynamic(0xF1F6F2, 0x1A2B22)
+    static let phimHoi = dynamic(0xE9F6DD, 0x1F3327)
+    static let dongAn = dynamic(0xEEF4F0, 0x1A2B22)
+    /// Nền phiếu trượt.
+    static let phieu = dynamic(0xF5F9F5, 0x0E1A15)
+    /// Nhãn trên góc sáng của thẻ xanh.
+    static let nhanThe = Color(red: 0x04 / 255, green: 0x28 / 255, blue: 0x13 / 255).opacity(0.45)
     static let bg = mtBackground
     static let card = mtSurfaceCard
     static let cardEnd = mtSurfaceCard
@@ -45,12 +68,12 @@ enum Palette {
     static let hero = mtSurfaceCard
     static let heroStart = mtSurfaceCard
     static let heroEnd = mtSurfaceCard
-    static let heroGlow = dynamic(0x17684B, 0x17684B, lightAlpha: 0.12, darkAlpha: 0.12)
+    static let heroGlow = dynamic(0x186932, 0x26803B, lightAlpha: 0.12, darkAlpha: 0.12)
     static let heroInk = mtTextPrimary
     static let heroMuted = mtTextSecondary
-    static let accent = dynamic(0x17684B, 0x6EE7B7)
+    static let accent = dynamic(0x186932, 0x8FD048)
     static let brand = mtBrandPrimary
-    static let brandTop = dynamic(0x1B7554, 0x1B7554)
+    static let brandTop = dynamic(0x186932, 0x26803B)
     static let good = mtSuccessInk
     static let bad = mtDangerInk
     static let sale = mtSuccessInk

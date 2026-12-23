@@ -215,7 +215,7 @@ private struct PlanTeams: View {
 private struct PlanVanDon: View {
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "shippingbox.fill").font(.system(size: 10, weight: .semibold)).foregroundStyle(ProbeColors.green)
+            Ico("shippingbox.fill").font(.system(size: 10, weight: .semibold)).foregroundStyle(ProbeColors.green)
             Text(PlanDemo.vanDon).font(.system(size: 10, weight: .medium)).foregroundStyle(ProbeColors.ink).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
@@ -267,7 +267,7 @@ private struct PlanLarge: View {
             }
             Spacer(minLength: 0)
             HStack(spacing: 6) {
-                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 11)).foregroundStyle(ProbeColors.warn)
+                Ico("exclamationmark.triangle.fill").font(.system(size: 11)).foregroundStyle(ProbeColors.warn)
                 Text("Cần xử lý: \(PlanDemo.todo) việc").font(.system(size: 12, weight: .bold)).foregroundStyle(ProbeColors.ink)
                 Spacer()
                 Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(ProbeColors.inkSoft)
@@ -281,7 +281,7 @@ private struct PlanLarge: View {
 private struct PlanLockHidden: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Image(systemName: "lock.fill").font(.system(size: 14, weight: .semibold))
+            Ico("lock.fill").font(.system(size: 14, weight: .semibold))
             Text("MEGATECH · mở để xem").font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .foregroundStyle(.primary)
