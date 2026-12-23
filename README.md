@@ -14,4 +14,4 @@ dist-75f081a6.tgz (23/12): nhánh claude/van-don-va-dang-nhap-2312 = a058750b + 
 dist-95af59d0.tgz (23/12): nhánh claude/bot-cai-dat-2312 = 75f081a6 + trang cài đặt từng bot báo cáo + đọc sẵn tên hãng mỗi câu 100 đơn (đỡ giữ luồng cron). Không đổi bảng của web.
 dist-chat-95af59d0.tgz: chỉ dist/chat, thay dist-chat-a133630f (thêm tên, hình bot theo cài đặt; tự thêm bảng bot_ve vào chat.sqlite khi mở).
 
-dist-daee5f44.tgz (23/12): nhánh claude/bot-so-im-2312 = 95af59d0 + nút "Số lúc này", "Tạm im tất cả" cho bot báo cáo + danh sách đơn đọc sẵn tên hãng chỉ dùng chỉ mục (hết câu gần 10 giây lúc mới khởi động). Không đổi bảng của web. Máy chủ chat không đổi, vẫn dùng dist-chat-95af59d0.
+dist-41899b56.tgz (23/12): nhánh claude/bot-so-im-2312 = 95af59d0 + nút "Số lúc này", "Tạm im tất cả" cho bot báo cáo + danh sách đơn đọc sẵn tên hãng chỉ dùng chỉ mục (hết câu gần 10 giây lúc mới khởi động). Không đổi bảng của web. Máy chủ chat không đổi, vẫn dùng dist-chat-95af59d0.
