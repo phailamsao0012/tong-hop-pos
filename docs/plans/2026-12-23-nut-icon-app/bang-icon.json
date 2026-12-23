@@ -1,0 +1,918 @@
+{
+"magnifyingglass": {
+"hinh": "magnifer",
+"kieu": "net"
+},
+"exclamationmark.triangle.fill": {
+"hinh": "danger-triangle",
+"kieu": "dac"
+},
+"exclamationmark.triangle": {
+"hinh": "danger-triangle",
+"kieu": "net"
+},
+"exclamationmark.circle.fill": {
+"hinh": "danger-circle",
+"kieu": "dac"
+},
+"exclamationmark.bubble.fill": {
+"hinh": "chat-round-unread",
+"kieu": "dac"
+},
+"xmark.circle.fill": {
+"hinh": "close-circle",
+"kieu": "dac"
+},
+"xmark.circle": {
+"hinh": "close-circle",
+"kieu": "net"
+},
+"wifi.exclamationmark": {
+"hinh": "cloud-cross",
+"kieu": "net"
+},
+"phone.fill": {
+"hinh": "phone",
+"kieu": "dac"
+},
+"phone": {
+"hinh": "phone",
+"kieu": "net"
+},
+"phone.badge.plus": {
+"hinh": "phone-calling",
+"kieu": "net"
+},
+"phone.arrow.up.right.fill": {
+"hinh": "outgoing-call",
+"kieu": "dac"
+},
+"phone.arrow.up.right": {
+"hinh": "outgoing-call",
+"kieu": "net"
+},
+"phone.arrow.down.left.fill": {
+"hinh": "incoming-call",
+"kieu": "dac"
+},
+"phone.down.waves.left.and.right": {
+"hinh": "end-call",
+"kieu": "net"
+},
+"info.circle": {
+"hinh": "info-circle",
+"kieu": "net"
+},
+"info.circle.fill": {
+"hinh": "info-circle",
+"kieu": "dac"
+},
+"target": {
+"hinh": "target",
+"kieu": "net"
+},
+"scope": {
+"hinh": "target",
+"kieu": "net"
+},
+"checkmark.seal.fill": {
+"hinh": "verified-check",
+"kieu": "dac"
+},
+"checkmark.seal": {
+"hinh": "verified-check",
+"kieu": "net"
+},
+"checkmark.circle.fill": {
+"hinh": "check-circle",
+"kieu": "dac"
+},
+"checkmark.square.fill": {
+"hinh": "check-square",
+"kieu": "dac"
+},
+"checkmark.shield.fill": {
+"hinh": "shield-check",
+"kieu": "dac"
+},
+"checkmark.message.fill": {
+"hinh": "chat-round-check",
+"kieu": "dac"
+},
+"calendar": {
+"hinh": "calendar",
+"kieu": "net"
+},
+"calendar.badge.clock": {
+"hinh": "calendar-date",
+"kieu": "net"
+},
+"calendar.badge.plus": {
+"hinh": "calendar-add",
+"kieu": "net"
+},
+"calendar.day.timeline.left": {
+"hinh": "calendar-mark",
+"kieu": "net"
+},
+"person.2.fill": {
+"hinh": "users-group-rounded",
+"kieu": "dac"
+},
+"person.2": {
+"hinh": "users-group-rounded",
+"kieu": "net"
+},
+"person.3.fill": {
+"hinh": "users-group-two-rounded",
+"kieu": "dac"
+},
+"person.3": {
+"hinh": "users-group-two-rounded",
+"kieu": "net"
+},
+"person.3.sequence.fill": {
+"hinh": "users-group-two-rounded",
+"kieu": "dac"
+},
+"person": {
+"hinh": "user-rounded",
+"kieu": "net"
+},
+"person.crop.circle": {
+"hinh": "user-circle",
+"kieu": "net"
+},
+"person.badge.plus": {
+"hinh": "user-plus-rounded",
+"kieu": "net"
+},
+"person.fill.xmark": {
+"hinh": "user-cross-rounded",
+"kieu": "net"
+},
+"person.crop.circle.badge.minus": {
+"hinh": "user-minus-rounded",
+"kieu": "net"
+},
+"person.crop.circle.badge.checkmark": {
+"hinh": "user-check-rounded",
+"kieu": "net"
+},
+"person.crop.circle.badge.exclamationmark": {
+"hinh": "user-block-rounded",
+"kieu": "net"
+},
+"person.badge.key.fill": {
+"hinh": "key-square-2",
+"kieu": "dac"
+},
+"person.badge.shield.checkmark.fill": {
+"hinh": "shield-user",
+"kieu": "dac"
+},
+"person.badge.shield.checkmark": {
+"hinh": "shield-user",
+"kieu": "net"
+},
+"person.2.badge.gearshape.fill": {
+"hinh": "user-id",
+"kieu": "dac"
+},
+"person.text.rectangle.fill": {
+"hinh": "user-id",
+"kieu": "dac"
+},
+"person.text.rectangle": {
+"hinh": "user-id",
+"kieu": "net"
+},
+"person.crop.rectangle.stack.fill": {
+"hinh": "user-id",
+"kieu": "dac"
+},
+"person.crop.rectangle.stack": {
+"hinh": "user-id",
+"kieu": "net"
+},
+"person.crop.rectangle.fill": {
+"hinh": "user-id",
+"kieu": "dac"
+},
+"person.2.crop.square.stack.fill": {
+"hinh": "users-group-rounded",
+"kieu": "dac"
+},
+"person.wave.2.fill": {
+"hinh": "user-speak-rounded",
+"kieu": "dac"
+},
+"lock.fill": {
+"hinh": "lock-keyhole",
+"kieu": "dac"
+},
+"lock.shield.fill": {
+"hinh": "shield-keyhole",
+"kieu": "dac"
+},
+"trash": {
+"hinh": "trash-bin-trash",
+"kieu": "net"
+},
+"trash.fill": {
+"hinh": "trash-bin-trash",
+"kieu": "dac"
+},
+"shippingbox.fill": {
+"hinh": "box",
+"kieu": "dac"
+},
+"shippingbox": {
+"hinh": "box",
+"kieu": "net"
+},
+"shippingbox.and.arrow.backward": {
+"hinh": "box",
+"kieu": "net"
+},
+"paperplane.fill": {
+"hinh": "plain-2",
+"kieu": "dac"
+},
+"clock.fill": {
+"hinh": "clock-circle",
+"kieu": "dac"
+},
+"clock.badge.exclamationmark": {
+"hinh": "alarm",
+"kieu": "net"
+},
+"clock.badge.exclamationmark.fill": {
+"hinh": "alarm",
+"kieu": "dac"
+},
+"clock.badge.checkmark.fill": {
+"hinh": "clock-circle",
+"kieu": "dac"
+},
+"clock.arrow.circlepath": {
+"hinh": "history",
+"kieu": "net"
+},
+"tray.full.fill": {
+"hinh": "inbox",
+"kieu": "dac"
+},
+"tray.full": {
+"hinh": "inbox",
+"kieu": "net"
+},
+"tray": {
+"hinh": "inbox",
+"kieu": "net"
+},
+"rectangle.portrait.and.arrow.right": {
+"hinh": "logout-2",
+"kieu": "net"
+},
+"plus.circle.fill": {
+"hinh": "add-circle",
+"kieu": "dac"
+},
+"plus.app.fill": {
+"hinh": "add-square",
+"kieu": "dac"
+},
+"moon.zzz.fill": {
+"hinh": "moon-sleep",
+"kieu": "dac"
+},
+"cylinder.split.1x2.fill": {
+"hinh": "database",
+"kieu": "dac"
+},
+"cylinder.split.1x2": {
+"hinh": "database",
+"kieu": "net"
+},
+"chart.bar.xaxis": {
+"hinh": "chart-2",
+"kieu": "net"
+},
+"chart.bar.fill": {
+"hinh": "chart-2",
+"kieu": "dac"
+},
+"chart.bar": {
+"hinh": "chart-2",
+"kieu": "net"
+},
+"chart.xyaxis.line": {
+"hinh": "graph-up",
+"kieu": "net"
+},
+"chart.line.uptrend.xyaxis": {
+"hinh": "graph-up",
+"kieu": "net"
+},
+"chart.pie.fill": {
+"hinh": "pie-chart-2",
+"kieu": "dac"
+},
+"chart.pie": {
+"hinh": "pie-chart-2",
+"kieu": "net"
+},
+"chart.bar.doc.horizontal.fill": {
+"hinh": "document-text",
+"kieu": "dac"
+},
+"bookmark.fill": {
+"hinh": "bookmark",
+"kieu": "dac"
+},
+"arrow.triangle.2.circlepath": {
+"hinh": "refresh",
+"kieu": "net"
+},
+"arrow.triangle.2.circlepath.circle.fill": {
+"hinh": "refresh-circle",
+"kieu": "dac"
+},
+"arrow.triangle.2.circlepath.icloud.fill": {
+"hinh": "cloud-upload",
+"kieu": "dac"
+},
+"arrow.clockwise": {
+"hinh": "restart",
+"kieu": "net"
+},
+"arrow.counterclockwise": {
+"hinh": "restart",
+"kieu": "net"
+},
+"alarm.fill": {
+"hinh": "alarm",
+"kieu": "dac"
+},
+"storefront": {
+"hinh": "shop-2",
+"kieu": "net"
+},
+"square.and.arrow.up": {
+"hinh": "share",
+"kieu": "net"
+},
+"square.and.arrow.down": {
+"hinh": "download-minimalistic",
+"kieu": "net"
+},
+"slider.horizontal.3": {
+"hinh": "tuning-2",
+"kieu": "net"
+},
+"qrcode.viewfinder": {
+"hinh": "qr-code",
+"kieu": "net"
+},
+"message.fill": {
+"hinh": "chat-round-dots",
+"kieu": "dac"
+},
+"link": {
+"hinh": "link-minimalistic-2",
+"kieu": "net"
+},
+"line.3.horizontal.decrease": {
+"hinh": "sort-vertical",
+"kieu": "net"
+},
+"line.3.horizontal.decrease.circle": {
+"hinh": "filter",
+"kieu": "net"
+},
+"line.3.horizontal.decrease.circle.fill": {
+"hinh": "filter",
+"kieu": "dac"
+},
+"line.3.horizontal": {
+"hinh": "hamburger-menu",
+"kieu": "net"
+},
+"keyboard": {
+"hinh": "keyboard",
+"kieu": "net"
+},
+"key.fill": {
+"hinh": "key-minimalistic-square",
+"kieu": "dac"
+},
+"hourglass": {
+"hinh": "hourglass",
+"kieu": "net"
+},
+"doc.text.magnifyingglass": {
+"hinh": "document-text",
+"kieu": "net"
+},
+"doc.text.fill": {
+"hinh": "document-text",
+"kieu": "dac"
+},
+"doc.fill": {
+"hinh": "document",
+"kieu": "dac"
+},
+"doc": {
+"hinh": "document",
+"kieu": "net"
+},
+"doc.on.doc": {
+"hinh": "copy",
+"kieu": "net"
+},
+"doc.on.doc.fill": {
+"hinh": "copy",
+"kieu": "dac"
+},
+"checklist": {
+"hinh": "clipboard-check",
+"kieu": "net"
+},
+"list.bullet.clipboard.fill": {
+"hinh": "clipboard-list",
+"kieu": "dac"
+},
+"list.bullet.clipboard": {
+"hinh": "clipboard-list",
+"kieu": "net"
+},
+"list.bullet.rectangle": {
+"hinh": "clipboard-text",
+"kieu": "net"
+},
+"list.number": {
+"hinh": "clipboard-list",
+"kieu": "net"
+},
+"list.bullet": {
+"hinh": "list",
+"kieu": "net"
+},
+"camera.fill": {
+"hinh": "camera",
+"kieu": "dac"
+},
+"camera": {
+"hinh": "camera",
+"kieu": "net"
+},
+"camera.badge.ellipsis": {
+"hinh": "camera",
+"kieu": "net"
+},
+"building.2.fill": {
+"hinh": "buildings-2",
+"kieu": "dac"
+},
+"building.2": {
+"hinh": "buildings-2",
+"kieu": "net"
+},
+"building.2.crop.circle.fill": {
+"hinh": "buildings-2",
+"kieu": "dac"
+},
+"arrowshape.turn.up.right": {
+"hinh": "forward",
+"kieu": "net"
+},
+"arrowshape.turn.up.right.fill": {
+"hinh": "forward",
+"kieu": "dac"
+},
+"arrowshape.turn.up.left.fill": {
+"hinh": "reply",
+"kieu": "dac"
+},
+"arrow.uturn.backward.circle.fill": {
+"hinh": "undo-left-round",
+"kieu": "dac"
+},
+"arrow.uturn.backward": {
+"hinh": "undo-left-round",
+"kieu": "net"
+},
+"truck.box.fill": {
+"hinh": "truck",
+"kieu": "dac"
+},
+"truck.box": {
+"hinh": "truck",
+"kieu": "net"
+},
+"sparkles": {
+"hinh": "stars-minimalistic",
+"kieu": "net"
+},
+"sparkle.magnifyingglass": {
+"hinh": "magnifer-zoom-in",
+"kieu": "net"
+},
+"plus.magnifyingglass": {
+"hinh": "magnifer-zoom-in",
+"kieu": "net"
+},
+"minus.magnifyingglass": {
+"hinh": "magnifer-zoom-out",
+"kieu": "net"
+},
+"magnifyingglass.circle": {
+"hinh": "magnifer",
+"kieu": "net"
+},
+"quote.opening": {
+"hinh": "chat-square",
+"kieu": "net"
+},
+"point.3.connected.trianglepath.dotted": {
+"hinh": "share-circle",
+"kieu": "net"
+},
+"pin.fill": {
+"hinh": "pin",
+"kieu": "dac"
+},
+"pin": {
+"hinh": "pin",
+"kieu": "net"
+},
+"pin.slash": {
+"hinh": "pin-off",
+"kieu": "net"
+},
+"photo.on.rectangle.angled": {
+"hinh": "gallery-wide",
+"kieu": "net"
+},
+"photo.on.rectangle": {
+"hinh": "gallery-wide",
+"kieu": "net"
+},
+"photo.fill": {
+"hinh": "gallery",
+"kieu": "dac"
+},
+"photo": {
+"hinh": "gallery",
+"kieu": "net"
+},
+"number.square.fill": {
+"hinh": "hashtag-square",
+"kieu": "dac"
+},
+"number": {
+"hinh": "hashtag",
+"kieu": "net"
+},
+"medal.fill": {
+"hinh": "medal-ribbon-star",
+"kieu": "dac"
+},
+"iphone": {
+"hinh": "smartphone",
+"kieu": "net"
+},
+"iphone.slash": {
+"hinh": "smartphone",
+"kieu": "net"
+},
+"heart": {
+"hinh": "heart",
+"kieu": "net"
+},
+"headphones": {
+"hinh": "headphones-round-sound",
+"kieu": "net"
+},
+"gearshape.2.fill": {
+"hinh": "settings",
+"kieu": "dac"
+},
+"gearshape.fill": {
+"hinh": "settings",
+"kieu": "dac"
+},
+"envelope.fill": {
+"hinh": "letter",
+"kieu": "dac"
+},
+"envelope.badge": {
+"hinh": "letter-unread",
+"kieu": "net"
+},
+"envelope.badge.fill": {
+"hinh": "letter-unread",
+"kieu": "dac"
+},
+"envelope.open.fill": {
+"hinh": "letter-opened",
+"kieu": "dac"
+},
+"envelope.open": {
+"hinh": "letter-opened",
+"kieu": "net"
+},
+"eye.fill": {
+"hinh": "eye",
+"kieu": "dac"
+},
+"eye.slash": {
+"hinh": "eye-closed",
+"kieu": "net"
+},
+"bubble.left.and.exclamationmark.bubble.right": {
+"hinh": "chat-round-unread",
+"kieu": "net"
+},
+"bubble.left.and.bubble.right": {
+"hinh": "chat-round-line",
+"kieu": "net"
+},
+"ellipsis.bubble": {
+"hinh": "chat-round-dots",
+"kieu": "net"
+},
+"bolt.horizontal.circle.fill": {
+"hinh": "bolt-circle",
+"kieu": "dac"
+},
+"bolt.fill": {
+"hinh": "bolt",
+"kieu": "dac"
+},
+"bell.slash.fill": {
+"hinh": "bell-off",
+"kieu": "dac"
+},
+"bell.slash": {
+"hinh": "bell-off",
+"kieu": "net"
+},
+"bell.fill": {
+"hinh": "bell",
+"kieu": "dac"
+},
+"bell": {
+"hinh": "bell",
+"kieu": "net"
+},
+"bell.badge.fill": {
+"hinh": "bell-bing",
+"kieu": "dac"
+},
+"bell.badge": {
+"hinh": "bell-bing",
+"kieu": "net"
+},
+"banknote": {
+"hinh": "wad-of-money",
+"kieu": "net"
+},
+"arrow.up.right.square": {
+"hinh": "square-arrow-right-up",
+"kieu": "net"
+},
+"arrow.up.right": {
+"hinh": "arrow-right-up",
+"kieu": "net"
+},
+"arrow.up.arrow.down": {
+"hinh": "sort-vertical",
+"kieu": "net"
+},
+"arrow.left": {
+"hinh": "arrow-left",
+"kieu": "net"
+},
+"arrow.down": {
+"hinh": "arrow-down",
+"kieu": "net"
+},
+"arrow.triangle.swap": {
+"hinh": "round-transfer-horizontal",
+"kieu": "net"
+},
+"arrow.left.arrow.right": {
+"hinh": "round-transfer-horizontal",
+"kieu": "net"
+},
+"arrow.left.arrow.right.square": {
+"hinh": "round-transfer-horizontal",
+"kieu": "net"
+},
+"xmark.shield.fill": {
+"hinh": "shield-cross",
+"kieu": "dac"
+},
+"trophy.fill": {
+"hinh": "cup-star",
+"kieu": "dac"
+},
+"text.justify.left": {
+"hinh": "text",
+"kieu": "net"
+},
+"tablecells.fill": {
+"hinh": "window-frame",
+"kieu": "dac"
+},
+"tablecells": {
+"hinh": "window-frame",
+"kieu": "net"
+},
+"sum": {
+"hinh": "calculator",
+"kieu": "net"
+},
+"star.circle": {
+"hinh": "star-circle",
+"kieu": "net"
+},
+"square.grid.2x2": {
+"hinh": "widget",
+"kieu": "net"
+},
+"square.and.pencil": {
+"hinh": "pen-new-square",
+"kieu": "net"
+},
+"pencil": {
+"hinh": "pen",
+"kieu": "net"
+},
+"safari.fill": {
+"hinh": "compass",
+"kieu": "dac"
+},
+"rectangle.3.group.fill": {
+"hinh": "widget",
+"kieu": "dac"
+},
+"paintbrush.fill": {
+"hinh": "palette",
+"kieu": "dac"
+},
+"paintbrush": {
+"hinh": "palette",
+"kieu": "net"
+},
+"mic.fill": {
+"hinh": "microphone-3",
+"kieu": "dac"
+},
+"megaphone": {
+"hinh": "megaphone",
+"kieu": "net"
+},
+"mappin": {
+"hinh": "map-point",
+"kieu": "net"
+},
+"lightbulb.fill": {
+"hinh": "lightbulb-minimalistic",
+"kieu": "dac"
+},
+"leaf.fill": {
+"hinh": "leaf",
+"kieu": "dac"
+},
+"hand.raised.slash.fill": {
+"hinh": "forbidden-circle",
+"kieu": "dac"
+},
+"hand.raised.slash": {
+"hinh": "forbidden-circle",
+"kieu": "net"
+},
+"hand.raised": {
+"hinh": "forbidden-circle",
+"kieu": "net"
+},
+"folder": {
+"hinh": "folder",
+"kieu": "net"
+},
+"face.smiling": {
+"hinh": "smile-circle",
+"kieu": "net"
+},
+"delete.left": {
+"hinh": "backspace",
+"kieu": "net"
+},
+"crown.fill": {
+"hinh": "crown",
+"kieu": "dac"
+},
+"cart": {
+"hinh": "cart-large-2",
+"kieu": "net"
+},
+"bag.fill": {
+"hinh": "bag-4",
+"kieu": "dac"
+},
+"house.fill": {
+"hinh": "home-2",
+"kieu": "dac"
+},
+"flame.fill": {
+"hinh": "fire",
+"kieu": "dac"
+},
+"creditcard.fill": {
+"hinh": "card",
+"kieu": "dac"
+},
+"banknote.fill": {
+"hinh": "wad-of-money",
+"kieu": "dac"
+},
+"ic_m_aov": {
+"hinh": "tag-price",
+"kieu": "dac"
+},
+"ic_m_calls": {
+"hinh": "phone-calling-rounded",
+"kieu": "dac"
+},
+"ic_m_cancelled": {
+"hinh": "close-circle",
+"kieu": "dac"
+},
+"ic_m_closed": {
+"hinh": "check-circle",
+"kieu": "dac"
+},
+"ic_m_customers": {
+"hinh": "users-group-rounded",
+"kieu": "dac"
+},
+"ic_m_kpi": {
+"hinh": "target",
+"kieu": "dac"
+},
+"ic_m_marketing": {
+"hinh": "megaphone",
+"kieu": "dac"
+},
+"ic_m_orders": {
+"hinh": "bag-4",
+"kieu": "dac"
+},
+"ic_m_products": {
+"hinh": "box",
+"kieu": "dac"
+},
+"ic_m_rate": {
+"hinh": "pie-chart-2",
+"kieu": "dac"
+},
+"ic_m_returned": {
+"hinh": "undo-left-round",
+"kieu": "dac"
+},
+"ic_m_revenue": {
+"hinh": "wad-of-money",
+"kieu": "dac"
+},
+"ic_m_shipping": {
+"hinh": "truck",
+"kieu": "dac"
+},
+"ic_m_staff": {
+"hinh": "user-check-rounded",
+"kieu": "dac"
+},
+"ic_m_time": {
+"hinh": "clock-circle",
+"kieu": "dac"
+},
+"ic_m_upsell": {
+"hinh": "graph-up",
+"kieu": "dac"
+},
+"bot_viec": {
+"hinh": "clipboard-check",
+"kieu": "net"
+},
+"bot_hop": {
+"hinh": "calendar",
+"kieu": "net"
+},
+"bot_canh": {
+"hinh": "siren-rounded",
+"kieu": "net"
+}
+}
