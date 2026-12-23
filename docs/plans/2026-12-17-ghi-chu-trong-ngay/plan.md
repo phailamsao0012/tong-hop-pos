@@ -100,8 +100,9 @@ Lên theo luật cũ: thư mục mới, ngoài giờ báo cáo, có đường qu
 3. **Hiện trên màn hình** (web trang Cuộc gọi, app thẻ "Cuộc gọi · Hôm nay", thẻ CSKH của bot): một dòng dưới tiêu đề, ba trạng thái:
    - `Tính tới HH:MM` (chữ xám): bình thường trong ngày.
    - `N người chậm hơn 60 phút` (màu theo dõi): cần để ý, dòng của người đó ghi `tới HH:MM`.
-   - `Đã chốt ngày HH:MM` (xanh): số đủ của ngày, đếm lại được.
+   - `Đủ tới 18:00` (xanh): mọi người đã được đọc lại sau 18h00, số tới 18h00 đã đủ, đếm lại được. Không ghi "đã chốt ngày" vì ghi chú viết buổi tối vẫn về sau.
 4. **Không đổi:** bảng dữ liệu, cách đếm cuộc, trần lượt gọi, khung quét ban ngày.
+5. **Công tắc tắt nhanh:** đặt `notes_day_close_off = 1` trong `app_settings` thì vòng chốt ngày không chạy, không cần đổi bản. Plan 17/12 anh duyệt khung quét 7h30–18h00; vòng chốt thêm lượt gọi Pancake sau 18h00 (một lần mỗi tối, trong cùng trần). Đầu não báo anh khi lên; anh nhắn "bỏ vòng tối" thì bật công tắc này.
 
 **Kiểm:**
 1. Test: sau 18h00 mỗi người được quét đúng một lần; người giữ khách nhiều trang đọc hết trong một giờ ở trần 100; ngoài 18h00–21h30 và ngoài khung ngày không gọi gì; `closed[pos]` chỉ có khi mọi người đã xong.
@@ -111,3 +112,36 @@ Lên theo luật cũ: thư mục mới, ngoài giờ báo cáo, có đường qu
 **Việc tiếp sau đợt 3:**
 - Vòng chốt lần 2 lúc 21h cho nhân viên CSKH nếu số ghi chú buổi tối tăng.
 - Mỗi sáng web tự đo lại hai con số trên của hôm qua và hiện ở thẻ "Dữ liệu ghi chú đã gom", để không phải đếm tay.
+
+## 7. Yêu cầu bổ sung sau review độc lập (23/12): phải đủ trước khi đợt 2 và đợt 3 lên web
+
+Bốn người review độc lập soi đợt 2 và đợt 3, mỗi phát hiện có người khác dựng lại bằng mô phỏng. Kết luận: chưa lên. Các yêu cầu dưới đây là điều kiện lên web.
+
+**Trần lượt gọi (làm rõ nghĩa của "100 lượt/giờ/POS"):**
+1. Trong 60 phút **bất kỳ**, số lượt HTTP thật mà bước quét theo người gửi tới Pancake cho một POS không quá 100. Đếm theo lúc gọi thật, kể cả lượt lỗi, không theo mốc bắt đầu lượt cron và không theo giờ đồng hồ.
+2. Mỗi lượt cron tối đa 8 lượt gọi mỗi POS. Giữ chỗ số lượt và lưu bộ đếm **trước** khi gọi, để web khởi động lại giữa chừng không làm mất số đã gọi. Kết quả không phụ thuộc nhịp cron (5 phút hay 1 phút).
+3. Bước này không tự thử lại khi lỗi: lượt cron sau chính là lần thử lại.
+
+**Gặp 429:**
+4. Nghỉ hẳn cho POS đó tới hết mốc giãn, ban ngày cũng như vòng chốt. Pancake trả thời gian chờ dài hơn thì theo thời gian đó.
+5. Hết nghỉ thì 60 phút kế mỗi lượt cron tối đa 4 lượt gọi.
+
+**Khung giờ:**
+6. Kiểm khung giờ theo đồng hồ thật trước **từng** lượt gọi. Không lượt gọi nào bắt đầu sau 18h00 (ban ngày) hoặc sau 21h30 (vòng chốt).
+
+**Mốc "đã đọc":**
+7. Chỉ ghi mốc đã đọc của một người (`at`, `from`) sau khi ghi chú của lượt đó đã vào bảng.
+8. Người bị dừng vì Pancake bỏ qua bộ lọc, hoặc vì chạm trần số trang, không được tính là đã đọc đủ.
+
+**Vòng chốt ngày:**
+9. Người đọc lỗi xếp sau mọi người chưa lỗi của cả hai nhóm, thử lại nhiều nhất 15 phút một lần.
+10. Vòng chốt không xong thì luôn có một dòng cảnh báo nêu còn ai, ở mọi nhánh.
+
+**Hệ quả chấp nhận:** nhịp tối đa khoảng 96 lượt/giờ, nên nhân viên CSKH của POS đông nhất trễ tối đa khoảng 45 phút (mục 5 ước 35–40). Người giữ khách nhiều trang ban ngày vẫn khoảng 3 giờ một vòng; vòng chốt đọc lại đủ.
+
+**Kiểm (thêm vào `tests/ghi-chu-theo-nguoi.test.ts`):**
+1. Đếm lượt HTTP thật ở transport giả khi Pancake trả 503 và 429: không cửa sổ 60 phút nào quá 100.
+2. Trần cửa sổ trượt với đồng hồ chạy trong lượt: bắt đầu 7h30, sau một quãng nghỉ, và ở nhịp cron 1 phút.
+3. Mép khung: lượt cron bắt đầu 17h59 và 21h29 không gọi sau giờ đóng.
+4. Vòng chốt: một người lỗi tới hết 21h30; ghi bảng lỗi một lượt; chuyển từ ban ngày sang.
+5. Sau khi lên: PC đếm theo log 3 giờ đầu và sáng hôm sau lúc mở khung 7h30, không cửa sổ 60 phút nào quá 100; không có dòng lỗi.
