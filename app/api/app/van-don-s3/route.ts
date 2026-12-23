@@ -58,10 +58,12 @@ export async function GET(request: Request) {
     return Response.json({ error: 'Bạn không có quyền xem POS này.' }, { status: 403 });
   }
   const posIds = requested.length ? requested : permitted;
+  // App gửi moi=1 khi người xem kéo tải lại: chờ số mới thay vì trả số giữ sẵn.
+  const moi = p.get('moi') === '1';
   const carrierFilter = CARRIER_KEYS.find((c) => c === p.get('carrier')) ?? null;
 
   if (carrierFilter) {
-    const detail = await loadCarrierDetailS3b(env.DB, posIds, start, end, carrierFilter, { today, monthStart });
+    const detail = await loadCarrierDetailS3b(env.DB, posIds, start, end, carrierFilter, { today, monthStart, moi });
     await audit({
       action: 'carrier.orders.view',
       target: `carrier:${carrierFilter}`,
@@ -75,6 +77,6 @@ export async function GET(request: Request) {
     return Response.json(detail, { headers: { 'Cache-Control': 'private, no-store' } });
   }
 
-  const bundle = await buildVanDonS3Bundle(env.DB, posIds, today, monthStart, start, end);
+  const bundle = await buildVanDonS3Bundle(env.DB, posIds, today, monthStart, start, end, moi);
   return Response.json(bundle, { headers: { 'Cache-Control': 'private, no-store' } });
 }

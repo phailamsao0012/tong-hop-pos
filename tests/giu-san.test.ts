@@ -74,6 +74,30 @@ void test('giuSan: tính nền lỗi thì giữ số cũ kèm giờ cũ; lượt
   } finally { err.mock.restore(); mock.timers.reset(); }
 });
 
+void test('giuSan: kéo tải lại thì chờ số mới, quá giờ chờ hoặc tính lỗi thì vẫn có số cũ; moiMs riêng cho câu nặng', async () => {
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  const err = mock.method(console, 'error', () => undefined);
+  try {
+    const { db } = emptyDb(), san = giuSan<number>('thử', 30 * 60_000, 5 * 60_000);
+    await san.lay(db, 'k', async () => 1);
+    mock.timers.tick(299_999);
+    let runs = 0;
+    const job = async () => { runs++; return 2; };
+    assert.equal((await san.lay(db, 'k', job, 1000)).value, 1);
+    assert.equal(runs, 0, 'dưới moiMs: không tính lại dù kéo tải lại');
+    mock.timers.tick(1);
+    assert.deepEqual(await san.lay(db, 'k', job, 1000), { value: 2, luc: NOW + 300_000, cu: false }, 'chờ kịp: trả số mới');
+    mock.timers.tick(300_000);
+    let xong!: (n: number) => void;
+    assert.deepEqual(await san.lay(db, 'k', () => new Promise<number>((r) => { xong = r; }), 20), { value: 2, luc: NOW + 300_000, cu: true }, 'quá giờ chờ: trả số cũ');
+    xong(3); await tick();
+    assert.equal((await san.lay(db, 'k', job)).value, 3, 'lượt tính chậm vẫn được giữ lại');
+    mock.timers.tick(300_000);
+    assert.deepEqual(await san.lay(db, 'k', async () => { throw new Error('hỏng'); }, 1000), { value: 3, luc: NOW + 600_000, cu: true });
+    assert.equal(err.mock.callCount(), 1);
+  } finally { err.mock.restore(); mock.timers.reset(); }
+});
+
 void test('Vận đơn app: kỳ trong tháng không đọc DB, khác bộ POS tính riêng, số bằng tính thẳng, cron tính sẵn', async () => {
   mock.timers.enable({ apis: ['Date'], now: NOW });
   try {

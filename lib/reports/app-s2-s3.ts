@@ -40,9 +40,11 @@ const thangCua = (posIds: readonly string[], today: string, monthStart: string) 
   const ids = xepPos(posIds);
   return [`${ids.join(',')}|${monthStart}|${today}`, (db: D1Database) => () => vanDonS3Month(db, ids, today, monthStart)] as const;
 };
-const layThang = (db: D1Database, posIds: string[], today: string, monthStart: string) => {
+/** Kéo tải lại trên app (moi=1): chờ số mới tối đa chừng này rồi mới trả số cũ. */
+export const VAN_DON_CHO_MS = 8000;
+const layThang = (db: D1Database, posIds: string[], today: string, monthStart: string, moi = false) => {
   const [key, tinh] = thangCua(posIds, today, monthStart);
-  return thangSan.lay(db, key, tinh(db));
+  return thangSan.lay(db, key, tinh(db), moi ? VAN_DON_CHO_MS : 0);
 };
 export const xoaVanDonS3San = (db: D1Database) => thangSan.xoa(db);
 const trongKy = (groups: readonly SentGroup[], start: string, end: string) => groups.filter((g) => !!g.day && g.day >= start && g.day <= end);
@@ -65,8 +67,8 @@ export async function hamVanDonS3(db: D1Database, now = Date.now(), nghiMs?: num
 }
 
 /** luc: giờ tính phần tháng (ISO), để app ghi "cập nhật lúc". */
-export async function buildVanDonS3Bundle(db: D1Database, posIds: string[], today: string, monthStart: string, start: string, end: string) {
-  const { value: month, luc } = await layThang(db, posIds, today, monthStart);
+export async function buildVanDonS3Bundle(db: D1Database, posIds: string[], today: string, monthStart: string, start: string, end: string, moi = false) {
+  const { value: month, luc } = await layThang(db, posIds, today, monthStart, moi);
   // Kỳ nằm trong tháng này thì lấy từ chính các dòng của tháng, không đọc lại.
   const inMonth = start >= monthStart && end <= today;
   const period = inMonth ? trongKy(month.groups, start, end) : await sentGroups(db, posIds, start, end);
@@ -127,9 +129,9 @@ export function otherPartnersOf(groups: readonly SentGroup[]) {
     .map(([partner, orders]) => ({ name: partner || 'Chưa ghi tên hãng trên Pancake', orders }));
 }
 
-export async function loadCarrierDetailS3b(db: D1Database, posIds: string[], start: string, end: string, target: CarrierKey, thang?: { today: string; monthStart: string }) {
+export async function loadCarrierDetailS3b(db: D1Database, posIds: string[], start: string, end: string, target: CarrierKey, thang?: { today: string; monthStart: string; moi?: boolean }) {
   // Kỳ trong tháng này: lọc từ cùng phần tháng với màn chính, để bấm vào hãng ra đúng số vừa thấy.
-  const san = thang && start >= thang.monthStart && end <= thang.today ? await layThang(db, posIds, thang.today, thang.monthStart) : null;
+  const san = thang && start >= thang.monthStart && end <= thang.today ? await layThang(db, posIds, thang.today, thang.monthStart, thang.moi) : null;
   const groups = san ? trongKy(san.value.groups, start, end) : await sentGroups(db, posIds, start, end);
 
   type Agg = { orders: number; shipping: number; delivered: number; returned: number; cancelled: number; net: number };

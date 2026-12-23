@@ -74,10 +74,11 @@ export const SAN_MOI_MS = 60_000;
 export type CoSan<T> = { value: T; luc: number; cu: boolean };
 
 /** Giữ sẵn kết quả, trả ngay rồi tính lại ở nền (23/12/2026: màn Vận đơn app 38,7 s lúc ổ đĩa nguội, huy hiệu CSKH 24,6 s chiếm luồng).
- *  Theo khoá, theo từng DB: dưới SAN_MOI_MS trả luôn; tới hết giuMs trả luôn và tính lại một lượt ở luồng nền; quá giuMs hoặc sang ngày
- *  VN khác thì chờ tính. Khác versionedMemo: không tính lại ngay khi dữ liệu đổi, nên luôn trả kèm giờ tính.
+ *  Theo khoá, theo từng DB: dưới moiMs trả luôn; tới hết giuMs trả luôn và tính lại một lượt ở luồng nền; quá giuMs hoặc sang ngày
+ *  VN khác thì chờ tính. Luồng nền chỉ có một (cron dùng chung), nên câu nặng phải đặt moiMs dài để không tính lại mỗi phút.
+ *  lay(..., choMs): người xem kéo tải lại thì chờ số mới tối đa choMs, quá thì vẫn trả số cũ. Khác versionedMemo: không tính lại ngay khi dữ liệu đổi, nên luôn trả kèm giờ tính.
  *  Lượt nền không qua waitUntil: chỉ dùng cho bản chạy trên PC (tiến trình sống lâu). */
-export function giuSan<T>(ten: string, giuMs = 10 * 60_000) {
+export function giuSan<T>(ten: string, giuMs = 10 * 60_000, moiMs = SAN_MOI_MS) {
   type Muc = { value: T; luc: number };
   const kho = new WeakMap<D1Database, { map: Map<string, Muc>; dang: ReturnType<typeof singleFlight<Muc>> }>();
   const cua = (db: D1Database) => {
@@ -96,12 +97,18 @@ export function giuSan<T>(ten: string, giuMs = 10 * 60_000) {
     });
   };
   return {
-    async lay(db: D1Database, key: string, compute: () => Promise<T>): Promise<CoSan<T>> {
+    async lay(db: D1Database, key: string, compute: () => Promise<T>, choMs = 0): Promise<CoSan<T>> {
       const co = cua(db).map.get(key), now = Date.now(), tuoi = co ? now - co.luc : Infinity;
       if (co && tuoi <= giuMs && todayVn(co.luc) === todayVn(now)) {
-        if (tuoi < SAN_MOI_MS) return { ...co, cu: false };
-        void backgroundQuery(() => tinh(db, key, compute)).catch((e) => console.error(`tính lại ${ten} lỗi, giữ số cũ`, e));
-        return { ...co, cu: true };
+        if (tuoi < moiMs) return { ...co, cu: false };
+        const cu = { ...co, cu: true };
+        const moi = backgroundQuery(() => tinh(db, key, compute)).then((m) => ({ ...m, cu: false }), (e) => {
+          console.error(`tính lại ${ten} lỗi, giữ số cũ`, e);
+          return cu;
+        });
+        if (choMs <= 0) return cu;
+        let hen: ReturnType<typeof setTimeout> | undefined;
+        return Promise.race([moi, new Promise<CoSan<T>>((r) => { hen = setTimeout(() => r(cu), choMs); })]).finally(() => clearTimeout(hen));
       }
       return { ...await tinh(db, key, compute), cu: false };
     },
