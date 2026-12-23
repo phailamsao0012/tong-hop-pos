@@ -689,3 +689,66 @@ for (const [label, iso] of [['ban ngày', '2026-12-17T03:00:00Z'], ['vòng chố
     assert.deepEqual(state.slowUntil, {});
   });
 }
+
+const people = (n: number) => Array.from({ length: n }, (_, i) => `u${String(i).padStart(3, '0')}`);
+/** Nhiều lượt nhất trong 60 phút, tính cả hai đầu. */
+const busiestHourClosed = (http: number[]) => Math.max(0, ...http.map((a) => http.filter((b) => b >= a && b <= a + 3600000).length));
+for (const late of [3000, 4000, 4900]) {
+  void test(`ghi chú theo người: giờ truyền vào chậm ${late} ms so với giờ gọi thật thì 60 phút dày nhất vẫn không quá trần`, async (t) => {
+    const f = fixture(t), start = now.getTime(), c = timed(t, start, 1000, () => empty()), state = emptyState(), all = people(200);
+    // Mỗi lượt 8 người mới, để lượt nào cũng còn người tới hạn.
+    const run = async (i: number, at: number, lag: number) => { c.t = at; await syncNotesByStaff(f.db, shop, 'fake', all.slice(i * 8, i * 8 + 8), state, new Date(at - lag), Infinity, undefined, 8); };
+    for (let i = 0; i < 15; i++) await run(i, start + i * 240000, late);
+    assert.equal(c.http.length, 100);
+    await run(15, start + 3600000, 0);
+    assert.equal(c.http.length, 100);
+    assert.ok(busiestHourClosed(c.http) <= 100);
+  });
+}
+
+/** Đồng bộ nền với một POS ảo; `c.wait`: câu đọc danh sách nhân viên phải chờ bao lâu. */
+function slowBackground(t: Parameters<typeof timed>[0], n: number, startMs: number, reply: () => Response = empty) {
+  const f = fixture(t), c = { t: startMs, wait: 0, http: [] as number[] };
+  f.raw.exec(`INSERT INTO pos_shops(id,name,shop_id,status,enabled) VALUES ('sieu-vo-gao','POS ảo','1','connected',1)`);
+  for (const u of people(n)) f.raw.exec(`INSERT INTO pos_users(id,pos_id,user_id,name,department,is_active,fetched_at) VALUES ('s:${u}','sieu-vo-gao','${u}','Người ảo ${u} CSKH','CSKH',1,'2026-12-17')`);
+  t.mock.method(Date, 'now', () => c.t);
+  setPancakeTransport(async (url) => {
+    if (url.searchParams.get('assigned_user_id')) { c.http.push(c.t); c.t += 1000; return reply(); }
+    return Response.json({ success: true, data: [], shops: [], total_entries: 0 });
+  });
+  const prepare = f.db.prepare.bind(f.db);
+  t.mock.method(f.db, 'prepare', (sql: string) => { if (sql.includes('SELECT DISTINCT pos_id, user_id')) c.t += c.wait; return prepare(sql); });
+  const run = async (at: number, wait: number) => { c.t = at; c.wait = wait; await runScheduledSync({ DB: f.db, PANCAKE_POS_API_KEY: 'k' } as Cloudflare.Env, new Date(at), 0, DEFAULT_BUDGET); };
+  return { c, f, run };
+}
+
+for (const wait of [3000, 5000, 5001, 7000, 8000, 10000]) {
+  void test(`đồng bộ nền: câu đọc nhân viên chờ ${wait} ms thì sổ vẫn ghi đúng giờ gọi thật, 60 phút dày nhất không quá trần`, async (t) => {
+    const start = now.getTime(), { c, f, run } = slowBackground(t, 200, start);
+    await run(start, wait);
+    assert.equal(c.http[0], start + wait);
+    assert.deepEqual((await loadNotesByStaff(f.db)).calls?.['sieu-vo-gao'], c.http.map((x) => Math.ceil(x / 1000)));
+    for (let i = 1; i < 15; i++) await run(start + i * 240000, 0);
+    assert.equal(c.http.length, 100);
+    await run(c.http[0] + 3600000, 0);
+    assert.ok(busiestHourClosed(c.http) <= 100, `60 phút dày nhất ${busiestHourClosed(c.http)} lượt`);
+    assert.equal(c.http.length, 100);
+  });
+}
+
+void test('đồng bộ nền: câu đọc nhân viên chờ 10 giây thì mốc nghỉ 429 vẫn đủ 60 phút tính từ lúc bị 429', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const start = now.getTime(), { c, f, run } = slowBackground(t, 3, start, () => new Response('nhiều quá', { status: 429 }));
+  await run(start, 10000);
+  assert.equal(c.http.length, 1);
+  assert.ok(Date.parse((await loadNotesByStaff(f.db)).slowUntil['sieu-vo-gao']) >= c.http[0] + 3600000);
+});
+
+void test('đồng bộ nền: sang 18h00 trong lúc chờ đọc bảng thì lượt đó không gọi, để lượt sau xét công tắc', async (t) => {
+  const six = Date.parse('2026-12-17T11:00:00Z'), { c, f, run } = slowBackground(t, 3, six);
+  f.raw.exec("INSERT INTO app_settings(key,value,updated_at) VALUES ('notes_day_close_off','1','2026-12-17')");
+  await run(six - 2000, 7000);
+  assert.deepEqual(c.http, []);
+  await run(six - 60000, 7000);
+  assert.equal(c.http.length, 3);
+});
