@@ -265,6 +265,21 @@ Chín chỗ sửa:
 8. **Dòng thời gian đơn hàng** ghi ngày hai lần ("23/12/2026" rồi "08:10 23/12"). Dòng dưới chỉ để giờ.
 9. **Thông tin khách**: hai dòng Marketing, Nguồn thiếu icon nên lệch lề; nhãn POS lệch dòng với "Khách từ". Thanh đáy hồ sơ khách có mép xám cứng: thay bằng nền trang mờ dần lên trên.
 
+## Kiểm mục D4 (4652e75a, dbc63a67)
+
+Chín chỗ của D3 đã đủ, số marketer cộng lại khớp DT New. D4 đúng hướng nhưng danh sách và phòng còn lệch mẫu đã được chọn (`mau/tin-nhan`, `mau/phong`). Câu "phần còn lại của bản 22 giữ nguyên" ở D4 chỉ nói về chức năng, không nói về màu đầu phòng.
+
+1. **Đầu phòng còn nền xanh cũ.** Từ danh sách sáng bước vào phòng thì đổi sang mảng xanh ngả lam. Mọi phòng dùng đầu trang sáng như `mau/phong`: nền trang nhạt dần, nút quay lại và tên chữ mực, dòng phụ xám, các nút (gọi, tìm, tuỳ chọn) nằm chung một viên trắng, thanh trạng thái chữ đen. Bỏ `headerGradient`.
+2. **Thanh lọc theo mẫu: Tất cả, Chưa đọc, Người, Bot.** Giờ có tám bot nên tách Người với Bot có ích hơn "Ưu tiên, Khác". Không bỏ mục Khác: khi có hội thoại đã chuyển sang Khác thì hiện một dòng "Mục Khác" ở cuối danh sách, bấm vào xem; nút ⇅ giữ phần lọc theo thẻ phân loại. "Chưa đọc" lên thanh nên bỏ khỏi menu.
+3. **Nút soạn tin theo mẫu:** viên "Soạn tin" nổi góc dưới phải, mở đúng menu của nút "+" hiện nay; đầu trang còn Tìm và Danh bạ trong một viên trắng. Viên nổi không che dòng cuối (chừa lề đáy).
+4. **Dòng xem trước của bot nói số, không nói tên báo cáo.** "[Thông báo] Báo cáo Sale 17h thứ Sá…" đổi thành số chính của thẻ, ví dụ "Doanh thu 128 tr, tăng 18 tr so hôm qua". Bỏ chữ "[Thông báo]" ở mọi thẻ. Đang ẩn số thì ghi "Báo cáo Sale 17h".
+5. **Chữ trích trả lời trong tin xanh quá mờ**: đo 3,2, cần 4,5. Dùng trắng 86%, vạch bên trái trắng.
+6. **Xem thử hình nền phòng** (`ChatExtras`, quanh dòng 905): bong bóng của mình đã xanh đậm nhưng chữ vẫn màu mực, không đọc được. Đổi chữ trắng.
+7. **Thẻ "BÁO CÁO NHANH POS"** còn nền xanh ngả lam và hình tia sét. Dùng `.theXanh()`, tên viết thường "Báo cáo nhanh POS", icon biểu đồ cột. Toàn app không dùng hình tia sét; tìm hết `bolt` và thay.
+8. **Màu lẻ trong phòng**: icon ảnh màu cam đổi sang hai màu xanh của bảng; viên ngày giờ xám lam đổi sang nền nhạt chữ xám đậm như mẫu.
+
+Ảnh cần: phòng người với người sau khi sửa, danh sách ở mục Bot, xem thử hình nền, phòng ở chế độ tối.
+
 ## Tiêu chí xong
 
 - `grep -rn 'Image(systemName:' ios` chỉ còn các ký hiệu trong danh sách giữ ở A2. `grep -rn 'buttonStyle(.plain)'` còn 0, trừ chỗ có ghi chú lý do. `Color(hex:` ngoài `Palette.swift` chỉ còn màu POS, hãng vận chuyển, biểu đồ.
