@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import { emptyDb } from './support/d1-sqlite';
 import {
   loadNotesByStaff, notesByStaffFast, notesHolders, NOTES_BY_STAFF_FAST_MIN, NOTES_HOLDER_EVERY_MIN, NOTES_BY_STAFF_CALLS_PER_HOUR, NOTES_BY_STAFF_EVERY_MIN, NOTES_BY_STAFF_PAGE_SIZE, NOTES_BY_STAFF_SLOW_EVERY_MIN,
-  notesByStaffDue, notesByStaffOpen, recentDayNotes, saveNotesByStaff, syncNotesByStaff, type NotesByStaffState,
+  notesByStaffDue, notesByStaffOpen, notesByStaffQuota, NOTES_BY_STAFF_CALLS_PER_RUN, recentDayNotes, saveNotesByStaff, syncNotesByStaff, type NotesByStaffState,
 } from '../lib/pancake/customers-sync';
+import { DEFAULT_BUDGET, runScheduledSync } from '../lib/pancake/sync';
 import { setPancakeTransport, type SourceCustomer, type SourceNote } from '../lib/pancake/pancake';
 
 // 17/12/2026 10h00 giờ VN (03:00Z): trong khung 7h30–18h00.
@@ -36,12 +37,12 @@ void test('ghi chú theo người: chỉ lấy ghi chú hôm nay/hôm qua giờ 
   assert.deepEqual(recentDayNotes(nested, now).map((n) => n.id), ['long']);
 });
 
-void test('ghi chú theo người: chọn người quá chu kỳ, người có ghi chú mới trong 60 phút trước, rồi cũ nhất trước', () => {
+void test('ghi chú theo người: chọn người quá chu kỳ, ai trễ nhiều nhất so với chu kỳ của mình đi trước', () => {
   const s = emptyState();
   const ago = (min: number) => new Date(now.getTime() - min * 60000).toISOString();
   s.at = { 'p:a': ago(NOTES_BY_STAFF_EVERY_MIN + 50), 'p:b': ago(NOTES_BY_STAFF_EVERY_MIN + 5), 'p:c': ago(NOTES_BY_STAFF_EVERY_MIN - 1), 'p:d': ago(NOTES_BY_STAFF_EVERY_MIN + 1) };
   s.hot = { 'p:d': ago(20), 'p:a': ago(120) };
-  assert.deepEqual(notesByStaffDue('p', ['a', 'b', 'c', 'd', 'e', 'e'], s, now), ['d', 'e', 'a', 'b']);
+  assert.deepEqual(notesByStaffDue('p', ['a', 'b', 'c', 'd', 'e', 'e'], s, now), ['e', 'a', 'd', 'b']);
   // Vừa gặp 429: chu kỳ giãn, người quá chu kỳ thường nhưng chưa quá chu kỳ giãn thì chưa tới hạn.
   s.slowUntil = { p: new Date(now.getTime() + 10 * 60000).toISOString() };
   assert.ok(NOTES_BY_STAFF_SLOW_EVERY_MIN > NOTES_BY_STAFF_EVERY_MIN + 5 && NOTES_BY_STAFF_SLOW_EVERY_MIN <= NOTES_BY_STAFF_EVERY_MIN + 50);
@@ -192,4 +193,108 @@ void test('ghi chú theo người: bị cắt giữa chừng thì lượt sau đ
   assert.deepEqual(noteIds(f), ['n1', 'n2', 'n3', 'n4']);
   assert.equal(again.pages['p:cs1'], 4);
   assert.equal(again.next['p:cs1'], undefined);
+});
+
+// 23/12/2026: mỗi lượt 5 phút chỉ đủ giờ đọc vài trang, người đang gọi luôn đứng trước nên người ít ghi chú có thể mất lượt mãi.
+void test('ghi chú theo người: mỗi lượt chỉ kịp vài trang thì vẫn không ai mất lượt', async (t) => {
+  const f = fixture(t);
+  // 30 người × 2 trang = 60 trang một vòng; mỗi lượt 10 giây, mỗi trang 2 giây = 5 trang. Chỉ người cuối danh sách không có ghi chú mới.
+  const staff = Array.from({ length: 30 }, (_, i) => `u${String(i).padStart(2, '0')}`), quiet = 'u29';
+  let clock = now.getTime();
+  t.mock.method(Date, 'now', () => clock);
+  setPancakeTransport(async (url) => {
+    clock += 2000;
+    const uid = url.searchParams.get('assigned_user_id') ?? '';
+    if (Number(url.searchParams.get('page_number')) > 1) return Response.json({ success: true, data: [] });
+    const fresh = uid === quiet ? [] : [note(`${uid}-${clock}`, new Date(clock).toISOString())];
+    return Response.json({ success: true, data: Array.from({ length: NOTES_BY_STAFF_PAGE_SIZE }, (_, i) => cust(`${uid}-${i}`, uid, i ? [] : fresh)) });
+  });
+  const state = emptyState();
+  let worst = 0;
+  for (let min = 0; min <= 240; min += 5) {
+    const at = new Date(now.getTime() + min * 60000);
+    clock = at.getTime();
+    await syncNotesByStaff(f.db, shop, 'fake', staff, state, at, clock + 10000);
+    for (const u of staff) worst = Math.max(worst, (at.getTime() - Date.parse(state.at[`p:${u}`] ?? now.toISOString())) / 60000);
+  }
+  assert.ok(worst <= 75, `trễ nhất ${worst} phút`);
+});
+
+void test('ghi chú theo người: một vòng tốn nhiều lượt gọi hơn trần thì giờ sau chạy tiếp từ người bị bỏ', async (t) => {
+  const f = fixture(t);
+  // 60 người × 2 trang = 120 lượt một vòng, trần 100. Người cuối danh sách không có ghi chú mới.
+  const staff = Array.from({ length: 60 }, (_, i) => `u${String(i).padStart(2, '0')}`), quiet = 'u59';
+  let clock = now, asked: string[] = [];
+  setPancakeTransport(async (url) => {
+    const uid = url.searchParams.get('assigned_user_id') ?? '';
+    if (Number(url.searchParams.get('page_number')) > 1) return Response.json({ success: true, data: [] });
+    asked.push(uid);
+    const fresh = uid === quiet ? [] : [note(`${uid}-${clock.getTime()}`, clock.toISOString())];
+    return Response.json({ success: true, data: Array.from({ length: NOTES_BY_STAFF_PAGE_SIZE }, (_, i) => cust(`${uid}-${i}`, uid, i ? [] : fresh)) });
+  });
+  const state = emptyState();
+  const r1 = await syncNotesByStaff(f.db, shop, 'fake', staff, state, clock);
+  assert.ok(r1.capped && r1.calls === NOTES_BY_STAFF_CALLS_PER_HOUR && asked.length === 50);
+  // Giờ sau: 10 người bị bỏ đi trước, rồi mới quay lại đầu danh sách.
+  asked = [];
+  clock = new Date(now.getTime() + 3600000);
+  await syncNotesByStaff(f.db, shop, 'fake', staff, state, clock);
+  assert.deepEqual(asked.slice(0, 11), [...staff.slice(50), 'u00']);
+  // Giờ thứ ba: người đang gọi không được chen trước người chưa kịp quét ở giờ thứ hai.
+  asked = [];
+  clock = new Date(now.getTime() + 2 * 3600000);
+  await syncNotesByStaff(f.db, shop, 'fake', staff, state, clock);
+  assert.deepEqual(asked.slice(0, 10), staff.slice(40, 50));
+});
+
+void test('ghi chú theo người: 32 người, 59 trang, trần 100: sau giờ đầu không ai trễ quá 40 phút', async (t) => {
+  const f = fixture(t);
+  const staff = Array.from({ length: 32 }, (_, i) => `u${String(i).padStart(2, '0')}`), pages = (u: string) => (Number(u.slice(1)) < 27 ? 2 : 1);
+  let clock = now;
+  const perHour: Record<string, number> = {};
+  setPancakeTransport(async (url) => {
+    const uid = url.searchParams.get('assigned_user_id') ?? '', page = Number(url.searchParams.get('page_number'));
+    const key = clock.toISOString().slice(0, 13);
+    perHour[key] = (perHour[key] ?? 0) + 1;
+    // Người cuối danh sách không có ghi chú mới, trang cuối trả danh sách trống.
+    const fresh = uid === 'u31' ? [] : [note(`${uid}-${clock.getTime()}`, clock.toISOString())];
+    return Response.json({ success: true, data: page < pages(uid) ? Array.from({ length: NOTES_BY_STAFF_PAGE_SIZE }, (_, i) => cust(`${uid}-${i}`, uid, i ? [] : fresh)) : [] });
+  });
+  const state = emptyState();
+  let worst = 0, most = 0;
+  for (let min = 0; min <= 240; min += 5) {
+    clock = new Date(now.getTime() + min * 60000);
+    const r = await syncNotesByStaff(f.db, shop, 'fake', staff, state, clock, Infinity, undefined, notesByStaffQuota('p', state, clock));
+    most = Math.max(most, r.calls);
+    if (min >= 60) for (const u of staff) worst = Math.max(worst, (clock.getTime() - Date.parse(state.at[`p:${u}`] ?? now.toISOString())) / 60000);
+  }
+  assert.ok(worst <= 40, `trễ nhất ${worst} phút`);
+  assert.ok(most <= NOTES_BY_STAFF_CALLS_PER_RUN, `một lượt gọi ${most} trang`);
+  assert.ok(Math.max(...Object.values(perHour)) <= NOTES_BY_STAFF_CALLS_PER_HOUR);
+});
+
+void test('ghi chú theo người: người đọc lỗi mãi không chặn đầu hàng', async (t) => {
+  const f = fixture(t);
+  setPancakeTransport(async (url) => url.searchParams.get('assigned_user_id') === 'loi'
+    ? new Response('không', { status: 403 }) : Response.json({ success: true, data: [] }));
+  const state = emptyState();
+  const r = await syncNotesByStaff(f.db, shop, 'fake', ['a', 'loi', 'z'], state, now);
+  assert.equal(r.errors, 1);
+  assert.deepEqual([r.due, r.staff, r.left], [3, 2, 1]);
+  assert.deepEqual(notesByStaffDue('p', ['a', 'loi', 'z'], state, new Date(now.getTime() + 5 * 60000)), []);
+  assert.ok(notesByStaffDue('p', ['a', 'loi', 'z'], state, new Date(now.getTime() + NOTES_BY_STAFF_EVERY_MIN * 60000)).includes('loi'));
+});
+
+void test('đồng bộ nền: hết quỹ giờ chung thì bước ghi chú theo người vẫn chạy bằng giờ riêng', async (t) => {
+  const f = fixture(t);
+  f.raw.exec(`INSERT INTO pos_shops(id,name,shop_id,status,enabled) VALUES ('sieu-vo-gao','POS ảo','1','connected',1);
+    INSERT INTO pos_users(id,pos_id,user_id,name,department,is_active,fetched_at) VALUES ('s:a','sieu-vo-gao','a','Người ảo CSKH','CSKH',1,'2026-12-17'),('s:b','sieu-vo-gao','b','Người ảo 2 CSKH','CSKH',1,'2026-12-17')`);
+  const asked: string[] = [];
+  setPancakeTransport(async (url) => {
+    const uid = url.searchParams.get('assigned_user_id');
+    if (uid) asked.push(uid);
+    return Response.json({ success: true, data: [], shops: [], total_entries: 0 });
+  });
+  await runScheduledSync({ DB: f.db, PANCAKE_POS_API_KEY: 'k' } as Cloudflare.Env, now, 0, DEFAULT_BUDGET);
+  assert.deepEqual(asked, ['a', 'b']);
 });

@@ -4,7 +4,7 @@ import { observeD1 } from '@/lib/ops/d1-usage';
 import { marketerStatements } from '@/lib/teams/marketer-ids';
 import { markDataChanged, trackDataWrites } from '@/lib/ops/data-version';
 import { normalizePhone } from '@/lib/reports/customer-stats';
-import { drainPendingNotes, loadCskhWatch, loadNotesByStaff, noteStatements, notesByStaffOpen, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff } from '@/lib/pancake/customers-sync';
+import { drainPendingNotes, loadCskhWatch, loadNotesByStaff, noteStatements, NOTES_BY_STAFF_STEP_MS, notesByStaffOpen, notesByStaffQuota, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff } from '@/lib/pancake/customers-sync';
 import { teamSubquery } from '@/lib/teams/team';
 import { doiChieuDon, loadDoiChieu, saveDoiChieu } from '@/lib/pancake/doi-chieu-don';
 import { enqueueNotesGaps, loadNotesPending, saveNotesPending } from '@/lib/pancake/notes-pending';
@@ -737,7 +737,7 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
   const shops = (await db.prepare(
     'SELECT id,shop_id,enabled,cursor,last_sync_at,users_synced_at,products_synced_at,customers_synced_at,customer_cursor,recent_watermark,recent_cursor FROM pos_shops WHERE enabled=1 AND shop_id IS NOT NULL',
   ).all<ShopRow>()).results.filter((shop) => POS.some((p) => p.id === shop.id) && /^\d+$/.test(shop.shop_id ?? ''));
-  const started = Date.now();
+  let started = Date.now();
   const budgetLeft = () => Date.now() - started < budgetMs;
   const cursors = new Map(shops.map((shop) => [shop.id, parseCursor(shop.cursor)]));
   pendingLeft = () => shops.some((shop) => !cursors.get(shop.id)?.completed);
@@ -808,21 +808,22 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
       }
     }
     // 2b'') Ghi chú hôm nay / hôm qua theo từng nhân viên CSKH (17/12/2026): 7h30–18h00, mỗi người 30 phút một lần, hỏi Pancake theo assigned_user_id.
-    // Bắt ghi chú không làm đổi updated_at của khách (ban ngày web thiếu ~2/3 số "1 ngày"). Các POS song song, 20% thời gian còn lại;
-    // trần riêng 100 lượt/giờ/POS. Chỉ thêm, giữ nguyên các bước canh ở trên.
-    if (notesByStaffOpen(now) && budgetLeft() && !writeLimitHit && used() < budget.backfillCap) {
+    // Bắt ghi chú không làm đổi updated_at của khách (ban ngày web thiếu ~2/3 số "1 ngày"). Các POS song song; bước này có giờ riêng
+    // (NOTES_BY_STAFF_STEP_MS), không ăn vào quỹ của bước khác. Trần riêng 100 lượt/giờ/POS, rải đều trong giờ.
+    if (notesByStaffOpen(now) && !writeLimitHit && used() < budget.backfillCap) {
       const cskhSub = teamSubquery('cskh', false);
       const staffRows = cskhSub ? (await db.prepare(`SELECT DISTINCT pos_id, user_id FROM pos_users WHERE user_id IN ${cskhSub} AND COALESCE(is_active,1)=1 ORDER BY pos_id, user_id`).all<{ pos_id: string; user_id: string }>()).results : [];
       if (staffRows.length) {
         const byStaff = await loadNotesByStaff(db);
-        const staffDeadline = Date.now() + Math.floor((budgetMs - (Date.now() - started)) * 0.2);
+        const t0 = Date.now(), staffDeadline = t0 + NOTES_BY_STAFF_STEP_MS;
         await Promise.all(shops.map(async (shop) => {
           const staff = staffRows.filter((r) => r.pos_id === shop.id).map((r) => r.user_id);
           if (!staff.length) return;
-          const r = await guard(shop, 'cron_notes_by_staff', () => syncNotesByStaff(db, shop, apiKey, staff, byStaff, now, staffDeadline));
-          if (r?.calls) console.log(`notes by staff ${shop.id}: ${r.staff} người, ${r.calls} lượt gọi, ${r.newNotes} ghi chú mới${r.capped ? ' · chạm trần lượt gọi giờ này' : ''}${r.throttled ? ' · Pancake trả 429, giãn chu kỳ' : ''}`);
+          const r = await guard(shop, 'cron_notes_by_staff', () => syncNotesByStaff(db, shop, apiKey, staff, byStaff, now, staffDeadline, undefined, notesByStaffQuota(shop.id, byStaff, now)));
+          if (r?.due) console.log(`notes by staff ${shop.id}: quét xong ${r.staff}/${r.due} người tới hạn, còn ${r.left} người, trễ nhất ${r.oldestMin} phút, ${r.calls} lượt gọi (giờ này ${byStaff.hour[shop.id]?.calls ?? 0}), ${r.newNotes} ghi chú mới${r.errors ? `, ${r.errors} lỗi` : ''}${r.capped ? ' · chạm trần lượt gọi giờ này' : ''}${r.throttled ? ' · Pancake trả 429, giãn chu kỳ' : ''}, ${Date.now() - t0}ms`);
         }));
         writes += await saveNotesByStaff(db, byStaff);
+        started += Date.now() - t0; // trả lại quỹ cho các bước sau
       }
     }
     // 2c) Lấp thiếu mỗi ngày, rút tối đa 40 khách/POS trong 25% thời gian còn lại;
