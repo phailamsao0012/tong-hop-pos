@@ -322,6 +322,18 @@ Tám chỗ của D4 đã đủ, danh sách và phòng giống mẫu. **D4 đạt
 
 Ảnh cần: đăng nhập (trống, đang gõ, sai), màn khoá, phiếu PIN (đang nhập, sai), sáng và tối; ba trạng thái rỗng, lỗi, mất mạng; khung xám của Tổng quan và Tin nhắn; Dynamic Island gọn và mở, thẻ trên màn khoá; phòng nhóm chế độ tối sau khi đổi màu tên.
 
+## Kiểm mục D5 (c09b8972)
+
+Tia chớp đã sạch, phiếu PIN đúng mẫu, ô nhập và nút màn vào thống nhất. Sửa chung với lượt D6, D7:
+
+1. **Viền đỏ báo sai chỗ.** `field(...)` tô đỏ cả hai ô mỗi khi có `error`, kể cả "Không thể kết nối máy chủ" và "Phiên đã hết hạn, nhập mật khẩu một lần" (vừa mở app, chưa gõ gì đã thấy hai ô đỏ). Chỉ tô đỏ khi máy chủ trả sai email hoặc mật khẩu, và tắt ngay khi người dùng gõ lại. Lỗi mạng: câu chữ thường cùng hình mất mạng, màu cảnh báo, không tô ô. Phiên hết hạn, máy không có Face ID: câu xám kèm hình thông tin, không đỏ. Áp cả `Unlock` và `SignupForm`.
+2. **Nút đang tắt không đọc được.** Trắng trên xanh mờ 42% đo khoảng 1,6. Sửa ở `NutChinhStyle` và `NutPhuStyle`: tắt thì nền `vien`, chữ `muted`, không bóng, không giảm độ đậm cả nút.
+3. **Bàn phím PIN nằm trên cao**, nửa dưới phiếu trống, ngón cái khó với. Phiếu cao vừa nội dung (`.height` theo nội dung, cỡ chữ lớn thì `.large`) để phím nằm gần đáy. Phím đang có bóng mờ riêng: đặt bóng vào hình nền của thẻ (hoặc `compositingGroup()`), phím phẳng như mẫu.
+4. **Thẻ đơn hàng trong chat** phải cùng kiểu với thẻ khách: "Thẻ đơn hàng" chữ thường, `hinhA`, `hinhB`, `chuPhu`; nút "Mở chi tiết đơn" và nút ở thẻ khách (dòng 133) dùng `NutChinhStyle` (chữ trắng trên `7dbe34` đo khoảng 2,2). Thẻ bị hạn chế quyền không phải báo động: ổ khoá xám, nhãn xám một dòng "Hạn chế xem", không đỏ, vàng, lam. Tên thẻ không xuống dòng.
+5. "Tin nhắn chưa đọc" ở chế độ tối dùng `statusPillFill`, `statusPillInk`.
+6. **Quét màu viết cứng trong `Chat/`** (hơn 40 chỗ): menu bấm giữ tin nhắn và ngăn công cụ (Khách, Đơn hàng, Ảnh, Tài liệu, Nhắc hẹn, Bình chọn, Danh thiếp) đang mỗi nút một màu. Đổi hết sang hình hai màu trên ô `oHinh`; chỉ "Xoá", "Thu hồi", "Báo cáo" dùng `baoA`. Nhãn loại tệp (XLS, PDF, DOC) giữ màu riêng vì đó là màu nhận ra loại tệp.
+7. Tên mục viết hoa cả chữ còn ở `StaffCallHistoryView`, `Home`, `HomeFeed`, `Tabs`, `StaffDetail`, `PipelineView`, `ChatRoom` (Nhắc hẹn nhóm, Bình chọn nhóm): đổi sang chữ thường như các màn đã đạt.
+
 ## Tiêu chí xong
 
 - `grep -rn 'Image(systemName:' ios` chỉ còn các ký hiệu trong danh sách giữ ở A2. `grep -rn 'buttonStyle(.plain)'` còn 0, trừ chỗ có ghi chú lý do. `Color(hex:` ngoài `Palette.swift` chỉ còn màu POS, hãng vận chuyển, biểu đồ.
