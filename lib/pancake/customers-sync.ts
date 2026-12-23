@@ -532,6 +532,8 @@ export const NOTES_BY_STAFF_EVERY_MIN = 30;
 /** Chu kỳ khi Pancake vừa trả 429 (phút), giữ trong NOTES_BY_STAFF_SLOW_MS. */
 export const NOTES_BY_STAFF_SLOW_EVERY_MIN = 60;
 export const NOTES_BY_STAFF_SLOW_MS = 60 * 60000;
+/** Pancake gửi Retry-After dài hơn thì theo Pancake, tối đa chừng này. */
+const NOTES_BY_STAFF_SLOW_MAX_MS = 6 * 3600000;
 export const NOTES_BY_STAFF_CALLS_PER_HOUR = 100;
 /** Người có ghi chú mới trong khoảng này được quét trước. */
 export const NOTES_BY_STAFF_HOT_MS = 60 * 60000;
@@ -692,7 +694,8 @@ function recentCalls(posId: string, state: NotesByStaffData, now: Date): number[
     list = Number.isFinite(end) ? Array.from({ length: hour.calls }, () => Math.min(nowS, end)) : [];
   }
   if (hold) list = [...list, ...Array.from({ length: hold.n }, () => nowS)];
-  return list.filter((t) => t > nowS - 3600);
+  // Mốc gọi làm tròn lên, mốc lọc làm tròn xuống, thêm biên 5 giây: không lượt nào bị bỏ khỏi sổ trước khi đủ 60 phút thật.
+  return list.filter((t) => t > Math.floor(now.getTime() / 1000) - 3600 - 5);
 }
 
 /** Tới hạn quét: chưa quét bao giờ hoặc quá chu kỳ. Trong mỗi nhóm ai trễ nhiều nhất so với
@@ -799,7 +802,7 @@ export async function syncNotesByStaff(db: D1Database, shop: { id: string; shop_
     const spent = () => Date.now() >= (holder ? deadline : staffDeadline) || out.calls >= (holder ? room : room - reserved) || shut();
     if (spent()) { if (reserved && !holder) continue; break; }
     let done = false, full = false, lastPage = 1;
-    const mine: string[] = [], key = `${shop.id}:${uid}`, failedBefore = !!state.fail?.[key];
+    const mine: string[] = [], key = `${shop.id}:${uid}`;
     // Lần trước bị cắt giữa chừng (hết trần / hết giờ) trong vòng một chu kỳ: đọc tiếp từ trang đang dở, không đọc lại từ đầu.
     const resume = state.next[key];
     // Vòng chốt ngày phải đọc lại từ trang 1 nếu bản dở bắt đầu trước 18h00.
@@ -818,12 +821,14 @@ export async function syncNotesByStaff(db: D1Database, shop: { id: string; shop_
         rows = (await listCustomersPage(shop.shop_id, apiKey, { page_size: String(NOTES_BY_STAFF_PAGE_SIZE), page_number: String(page), assigned_user_id: uid }, { attempts: 1, timeoutMs: Math.max(1, Math.min(30000, deadline - Date.now())) })).data ?? [];
       } catch (error) {
         if (error instanceof PancakeError && error.status === 429) {
-          // Pancake báo gọi quá nhiều: POS này nghỉ hẳn 1 giờ, dừng lượt.
+          // Pancake báo gọi quá nhiều: POS này nghỉ hẳn 1 giờ, hoặc lâu hơn nếu Pancake bảo chờ lâu hơn (tối đa 6 giờ), dừng lượt.
           out.errors++;
           out.throttled = true;
-          state.slowUntil[shop.id] = new Date(clock().getTime() + NOTES_BY_STAFF_SLOW_MS).toISOString();
+          state.slowUntil[shop.id] = new Date(clock().getTime() + Math.min(NOTES_BY_STAFF_SLOW_MAX_MS, Math.max(NOTES_BY_STAFF_SLOW_MS, (error.retryAfter ?? 0) * 1000))).toISOString();
           console.warn(`notes by staff ${shop.id}: Pancake trả 429, nghỉ tới ${vnClock(state.slowUntil[shop.id])}`);
           cut(page);
+          // Lưu ngay: web tắt trước cuối bước thì vẫn còn mốc nghỉ.
+          try { await saveNotesByStaff(db, state); } catch (e) { console.error(`notes by staff ${shop.id}: chưa lưu được mốc nghỉ 429`, e); }
           break staffLoop;
         }
         // Hết giờ của bước chứ không phải người này lỗi: lượt sau đọc tiếp.
@@ -831,8 +836,8 @@ export async function syncNotesByStaff(db: D1Database, shop: { id: string; shop_
         out.errors++;
         console.warn(`notes by staff ${shop.id}/${uid} trang ${page} lỗi`, error instanceof Error ? error.message : error);
         (state.fail ??= {})[key] = nowIso;
-        // Quá 3 người mới lỗi liền: dừng POS này, người còn lại để lượt sau. Người đã lỗi từ trước không tính.
-        if (!failedBefore && ++consecutiveErrors > 3) break staffLoop;
+        // Quá 3 lượt lỗi liền: dừng POS này, người còn lại để lượt sau.
+        if (++consecutiveErrors > 3) break staffLoop;
         break;
       }
       consecutiveErrors = 0;

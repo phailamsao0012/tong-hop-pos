@@ -98,9 +98,17 @@ export const setPancakeTransport = (t: Transport) => { transport = t; };
 export const pancakeFetch: Transport = (url, init) => transport(url, init);
 
 export class PancakeError extends Error {
-  constructor(message: string, readonly status?: number) {
+  /** `retryAfter`: số giây Pancake bảo chờ (429), khi có. */
+  constructor(message: string, readonly status?: number, readonly retryAfter?: number) {
     super(message);
   }
+}
+
+/** Header Retry-After: số giây hoặc ngày giờ HTTP. */
+function retryAfterSeconds(value: string | null) {
+  if (!value?.trim()) return undefined;
+  const seconds = Number(value), s = Number.isFinite(seconds) ? seconds : (Date.parse(value) - Date.now()) / 1000;
+  return s > 0 ? Math.ceil(s) : undefined;
 }
 
 export function sourceUrl(path: string, apiKey: string, params: Record<string, string> = {}) {
@@ -126,7 +134,7 @@ export async function pancakeGet<T>(path: string, apiKey: string, params: Record
       if (response.ok) return await response.json() as T;
       if (response.status < 500 && response.status !== 429)
         throw new PancakeError(`Pancake POS trả về HTTP ${response.status}.`, response.status);
-      lastError = new PancakeError(`Pancake POS trả về HTTP ${response.status}.`, response.status);
+      lastError = new PancakeError(`Pancake POS trả về HTTP ${response.status}.`, response.status, response.status === 429 ? retryAfterSeconds(response.headers.get('retry-after')) : undefined);
       if (attempts === 1) throw lastError;
       if (response.status === 429) {
         const retryAfter = Number(response.headers.get('retry-after') ?? 0);
