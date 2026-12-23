@@ -907,7 +907,7 @@ struct ZaloWallpaperPickerSheet: View {
                             Spacer()
                             Text("Tuyệt vời, giữ nhịp này cho ca chiều nhé!")
                                 .font(.system(size: 14.5))
-                                .foregroundStyle(Color.mtTextPrimary)
+                                .foregroundStyle(.white)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 9)
                                 .background(ZaloTheme.myBubbleFill(scheme), in: RoundedRectangle(cornerRadius: 14, style: .continuous))

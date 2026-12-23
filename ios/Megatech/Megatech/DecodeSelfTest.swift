@@ -143,6 +143,18 @@ enum DecodeSelfTest {
             r.check("B23_NGAYTU_UTC_HOMNAY", CustomerDetailView.ngayTu("2026-12-22T18:30:00Z", now: t) == "Hôm nay")
             r.check("B23_NGAYVN_NGAY", CustomerDetailView.ngayVN("2026-12-01") == "2026-12-01")
         }
+        // D4: dòng xem trước của bot nói số chính.
+        do {
+            let bc = BaoCao(loai: "sale", ngay: nil, tieuDe: "Báo cáo Sale 17h", phu: "so cùng giờ hôm qua",
+                            muc: [BaoCaoMuc(id: "so", kieu: "o", ten: "Số chính", o: [BaoCaoO(nhan: "Doanh thu", so: "128 tr", lech: "+18 tr")])])
+            r.check("B23_XEMTRUOC_TANG", bc.xemTruoc(anSo: false) == "Doanh thu 128 tr, tăng 18 tr so hôm qua")
+            r.check("B23_XEMTRUOC_AN", bc.xemTruoc(anSo: true) == "Báo cáo Sale 17h")
+            let giam = BaoCao(loai: "sale", ngay: nil, tieuDe: "T", phu: nil,
+                              muc: [BaoCaoMuc(id: "so", kieu: "o", ten: "", o: [BaoCaoO(nhan: "Sale", so: "28 tr", lech: "−11 tr")])])
+            r.check("B23_XEMTRUOC_GIAM", giam.xemTruoc(anSo: false) == "Sale 28 tr, giảm 11 tr")
+            let rong = BaoCao(loai: "x", ngay: nil, tieuDe: "Nhắc việc", phu: nil, muc: [])
+            r.check("B23_XEMTRUOC_RONG", rong.xemTruoc(anSo: false) == "Nhắc việc")
+        }
         // D2: ngưỡng đỏ Vận đơn, tô riêng từng số.
         do {
             r.check("B23_HOAN_6_9", !NguongVanDon.hoanDo(6.9))

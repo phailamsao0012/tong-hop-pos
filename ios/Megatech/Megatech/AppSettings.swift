@@ -78,7 +78,7 @@ struct AppSettingsView: View {
                 }.background(Color.card, in: .rect(cornerRadius: MT.rCard)).cardShadow()
                 islandSection
                 HStack(alignment: .top, spacing: 10) {
-                    Ico("bolt.fill").font(.system(size: 15)).foregroundStyle(Color.good)
+                    Ico("clock.fill").font(.system(size: 15)).foregroundStyle(Color.good)
                     VStack(alignment: .leading, spacing: 3) {
                         if let ms = LaunchClock.enteredAppMs ?? LaunchClock.firstFrameMs {
                             Text("Tốc độ mở app lần này: \(ms) ms (< 2 giây)").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Color.ink)

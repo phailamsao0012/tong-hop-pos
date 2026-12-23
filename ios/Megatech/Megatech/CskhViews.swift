@@ -1452,7 +1452,7 @@ struct CompareView: View {
             if effTeam == "sale" && me?.canView("shift") != false {
                 NavigationLink(value: Route.page("shift")) {
                     MTDrilldownRow(
-                        icon: "bolt.horizontal.circle.fill",
+                        icon: "chart.line.uptrend.xyaxis",
                         tint: Color(hex: 0xD97706),
                         title: "Điều hành nhịp chốt trong ca",
                         subtitle: "Theo dõi tốc độ nhận số và chốt đơn trực tiếp theo từng khung giờ ca"

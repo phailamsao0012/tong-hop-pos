@@ -5,17 +5,10 @@ import AVFoundation
 // MARK: - Giao Diện & Hệ Màu Chuẩn Zalo iOS (Chuyển Đổi Sang Sắc Xanh Lục Bảo MEGATECH)
 
 enum ZaloTheme {
-    /// Thanh Header đặc tràn đỉnh đặc trưng của Zalo (đổi từ xanh dương Zalo sang xanh lục bảo MEGATECH).
-    static func headerGradient(_ scheme: ColorScheme) -> LinearGradient {
-        scheme == .dark
-            ? LinearGradient(colors: [Color(hex: 0x093B2C), Color(hex: 0x0E5741)], startPoint: .leading, endPoint: .trailing)
-            : LinearGradient(colors: [Color(hex: 0x0C5E46), Color(hex: 0x158060)], startPoint: .leading, endPoint: .trailing)
-    }
-
-    /// Bong bóng tin của mình gửi đi: xanh ngọc phấn sáng dịu chữ tối (Light) / xanh ngọc trầm chữ sáng (Dark) — tương đương xanh phấn #D5F1FF của Zalo.
     /// Bản 23 (D4): tin của mình nền xanh đậm, chữ trắng (nội dung bong bóng đọc theo nền tối).
     static func myBubbleFill(_ scheme: ColorScheme) -> Color {
-        Palette.mtBrandPrimary
+        // Cùng một màu xanh đậm ở cả hai chế độ để chữ trắng luôn đủ tương phản.
+        Color(hex: 0x186932)
     }
 
     static func myBubbleStroke(_ scheme: ColorScheme) -> Color {
@@ -33,8 +26,11 @@ enum ZaloTheme {
 
     /// Nền viên thời gian cụm tin & nhãn Đã gửi / Đã xem màu xám-lam chuẩn Zalo.
     static func statusPillFill(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.white.opacity(0.20) : Color(hex: 0x99A4B3).opacity(0.88)
+        // Bản 23 (D4): viên ngày giờ nền nhạt, chữ xám đậm như mau/phong.
+        Palette.dynamic(0xE0E9E2, 0xFFFFFF, lightAlpha: 0.95, darkAlpha: 0.12)
     }
+
+    static let statusPillInk = Palette.dynamic(0x3F5247, 0xD3DED7)
 
     /// Nền dòng hội thoại đã ghim trên danh sách tin nhắn.
     static func pinnedRowFill(_ scheme: ColorScheme) -> Color {
@@ -497,7 +493,10 @@ enum ChatAttachedCard: Hashable, Codable {
         switch self {
         case .khach(let p): return "[Khách] \(p.name) · \(Fmt.maskedPhone(p.maskedPhone))"
         case .don(let p): return "[Đơn] #\(p.orderId)\(p.statusName.map { " · \($0)" } ?? "")"
-        case .zbs(let z): return "[Thông báo] \(z.title)"
+        // Bản 23 (D4): bỏ chữ "[Thông báo]"; thẻ báo cáo ghi số chính.
+        case .zbs(let z):
+            if let bc = z.baoCao { return bc.xemTruoc(anSo: UserDefaults.standard.bool(forKey: "thp_hide_money")) }
+            return z.title
         }
     }
 

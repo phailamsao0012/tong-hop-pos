@@ -487,10 +487,11 @@ struct ChatRoomView: View {
                             .font(.system(size: 11.5, weight: .bold, design: .rounded))
                             .padding(.horizontal, 5)
                             .frame(minWidth: 18, minHeight: 18)
-                            .background(Color.white.opacity(0.22), in: Capsule())
+                            .foregroundStyle(.white)
+                            .background(Palette.mtBrandPrimary, in: Capsule())
                     }
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(Palette.ink)
                 .frame(minWidth: 36, minHeight: 40)
                 .contentShape(.rect)
             }
@@ -501,27 +502,30 @@ struct ChatRoomView: View {
                 typing = false
                 info = true
             } label: {
+                HStack(spacing: 10) {
+                ZaloRoomAvatarView(room: room, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 5) {
                         Text(room.name)
-                            .font(.system(size: 16.5, weight: .bold))
-                            .foregroundStyle(.white)
+                            .coChu(17, .bold)
+                            .foregroundStyle(Palette.ink)
                             .lineLimit(1)
                         if let tag {
                             Ico("bookmark.fill")
                                 .font(.system(size: 10.5))
                                 .foregroundStyle(tag.color)
                                 .padding(3)
-                                .background(Color.white.opacity(0.92), in: Circle())
+                                .background(Palette.mtSurfaceCard, in: Circle())
                         }
                         if room.muted {
                             Ico("bell.slash.fill")
                                 .font(.system(size: 11))
-                                .foregroundStyle(.white.opacity(0.75))
+                                .foregroundStyle(Palette.muted)
                         }
                     }
 
                     headerSubtitle(room)
+                }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
@@ -536,15 +540,16 @@ struct ChatRoomView: View {
                     }
                 }
                 .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Palette.mtBrandPrimary)
                 .padding(.horizontal, 8)
             } else {
+                HStack(spacing: 0) {
                 if room.kind != .bot {
                     Button { showQuickCall = true } label: {
                         Ico("phone")
                             .font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(.white)
-                            .frame(width: 36, height: 38)
+                            .foregroundStyle(Palette.ink)
+                            .frame(width: 40, height: 44)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.bam)
@@ -559,8 +564,8 @@ struct ChatRoomView: View {
                 } label: {
                     Ico("magnifyingglass")
                         .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(.white)
-                        .frame(width: 36, height: 38)
+                        .foregroundStyle(Palette.ink)
+                        .frame(width: 40, height: 44)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.bam)
@@ -572,18 +577,24 @@ struct ChatRoomView: View {
                 } label: {
                     Ico("list.bullet")
                         .font(.system(size: 19, weight: .medium))
-                        .foregroundStyle(.white)
-                        .frame(width: 36, height: 38)
+                        .foregroundStyle(Palette.ink)
+                        .frame(width: 40, height: 44)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.bam)
                 .accessibilityLabel("Tuỳ chọn cuộc trò chuyện")
+                }
+                // Bản 23 (D4): các nút đầu phòng nằm chung một viên trắng như mau/phong.
+                .padding(.horizontal, 4)
+                .background(Palette.mtSurfaceCard, in: .capsule)
+                .modifier(BongNhe())
             }
         }
         .padding(.horizontal, 10)
         .padding(.top, 6)
         .padding(.bottom, 9)
-        .background(ZaloTheme.headerGradient(scheme).ignoresSafeArea(edges: .top))
+        // Bản 23 (D4): đầu phòng sáng, nền trang nhạt dần như mau/phong (bỏ mảng xanh cũ).
+        .background { NenTren().ignoresSafeArea(edges: .top) }
     }
 
     @ViewBuilder private func headerSubtitle(_ room: ChatRoom) -> some View {
@@ -591,7 +602,7 @@ struct ChatRoomView: View {
             let who = room.typing.map { store.name($0).split(separator: " ").last.map(String.init) ?? "" }.joined(separator: ", ")
             Text("\(who) đang nhập...")
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Color(hex: 0xA7F3D0))
+                .foregroundStyle(Palette.mtBrandPrimary)
                 .lineLimit(1)
         } else if room.kind == .group {
             HStack(spacing: 4) {
@@ -599,11 +610,11 @@ struct ChatRoomView: View {
                 Text("\(room.memberIds.count) thành viên")
                     .font(.system(size: 12))
             }
-            .foregroundStyle(.white.opacity(0.84))
+            .foregroundStyle(Palette.muted)
         } else if room.kind == .bot {
             Text("Báo cáo tự động")
                 .font(.system(size: 12))
-                .foregroundStyle(.white.opacity(0.84))
+                .foregroundStyle(Palette.muted)
         } else if let presence = store.peerPresence(in: room) {
             HStack(spacing: 5) {
                 if presence.isOnline {
@@ -611,7 +622,7 @@ struct ChatRoomView: View {
                 }
                 Text(presence.text)
                     .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.86))
+                    .foregroundStyle(Palette.muted)
                     .lineLimit(1)
             }
         }
@@ -908,7 +919,7 @@ struct ChatRoomView: View {
                 let dayLabel = VNDate.string(m.at) == VNDate.string(.now) ? "Hôm nay" : Fmt.day(VNDate.string(m.at))
                 Text("\(Fmt.hm(m.at)) \(dayLabel)")
                     .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(ZaloTheme.statusPillInk)
                     .padding(.horizontal, 11)
                     .padding(.vertical, 3.5)
                     .background(ZaloTheme.statusPillFill(scheme), in: Capsule())
@@ -1117,7 +1128,7 @@ struct ChatRoomView: View {
                     if tappedTimeId == m.id {
                         Text(Fmt.hm(min(m.at, .now)))
                             .font(.system(size: 10.5, weight: .medium))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(ZaloTheme.statusPillInk)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
                             .background(ZaloTheme.statusPillFill(scheme), in: Capsule())
@@ -1203,10 +1214,12 @@ struct ChatRoomView: View {
     /// Khung trích dẫn tin được trả lời kiểu Zalo (thanh đứng 3pt + ảnh nhỏ nếu có). Dùng chung cho tin chữ và tin ảnh kèm chữ.
     @ViewBuilder private func replyQuote(_ m: ChatMessage, room: ChatRoom, maxWidth: CGFloat) -> some View {
         if let r = m.replyTo, let q = room.messages.first(where: { $0.id == r }) {
+            // Bản 23 (D4): trong tin xanh đậm, chữ trích trắng 86%, vạch trắng (đủ tương phản 4,5).
+            let xanh = m.senderId == store.me.id && Self.laTinChu(m)
             Button { jump = q.id } label: {
                 HStack(spacing: 8) {
                     RoundedRectangle(cornerRadius: 1.5)
-                        .fill(Palette.mtBrandPrimary)
+                        .fill(xanh ? Color.white : Palette.mtBrandPrimary)
                         .frame(width: 3, height: 34)
 
                     if !q.recalled, let att = q.attachment, att.kind == .image,
@@ -1221,17 +1234,17 @@ struct ChatRoomView: View {
                     VStack(alignment: .leading, spacing: 1.5) {
                         Text(store.name(in: room, q.senderId))
                             .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(Color.mtTextPrimary)
+                            .foregroundStyle(xanh ? Color.white : Color.mtTextPrimary)
                         Text(quotedSnippet(q))
                             .font(.system(size: 12))
-                            .foregroundStyle(Color.mtTextSecondary)
+                            .foregroundStyle(xanh ? Color.white.opacity(0.86) : Color.mtTextSecondary)
                             .lineLimit(2)
                     }
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
                 .frame(maxWidth: maxWidth, alignment: .leading)
-                .background(Color.black.opacity(scheme == .dark ? 0.22 : 0.045), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(xanh ? Color.black.opacity(0.16) : Color.black.opacity(scheme == .dark ? 0.22 : 0.045), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             .buttonStyle(.bam)
         }
@@ -1356,7 +1369,7 @@ struct ChatRoomView: View {
                 Text(stateText(m, room))
                     .font(.system(size: 10.5, weight: .medium))
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(ZaloTheme.statusPillInk)
             .padding(.horizontal, 8)
             .padding(.vertical, 2.5)
             .background(ZaloTheme.statusPillFill(scheme), in: Capsule())
@@ -1857,18 +1870,16 @@ struct ChatRoomView: View {
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.mtCardBorder, lineWidth: 1))
 
         case .posSnapshot(let title, let revenue, let orders, let delta):
+            // Bản 23 (D4): thẻ xanh chung của app, icon biểu đồ cột (không dùng hình tia sét).
             VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Label("BÁO CÁO NHANH POS", so: "bolt.horizontal.circle.fill")
-                        .font(.system(size: 11, weight: .heavy))
-                        .foregroundStyle(Color(hex: 0xA7F3D0))
-                    Spacer()
-                }
+                Label("Báo cáo nhanh POS", so: "chart.bar.fill")
+                    .coChu(13, .semibold)
+                    .foregroundStyle(.white.opacity(0.86))
                 Text(title)
-                    .font(.system(size: 13.5, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.9))
+                    .coChu(13.5, .semibold)
+                    .foregroundStyle(.white.opacity(0.86))
                 Text(revenue)
-                    .font(.system(size: 24, weight: .heavy, design: .rounded))
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(.white)
                 HStack(spacing: 8) {
@@ -1877,20 +1888,16 @@ struct ChatRoomView: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3.5)
-                        .background(Color.white.opacity(0.16), in: Capsule())
+                        .background(Color.white.opacity(0.18), in: Capsule())
                     if !delta.isEmpty {
                         Text(delta)
                             .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(Color(hex: 0x6EE7B7))
+                            .foregroundStyle(.white)
                     }
                 }
             }
-            .padding(12)
-            .frame(width: 248, alignment: .leading)
-            .background(
-                LinearGradient(colors: [Color(hex: 0x093B2C), Color(hex: 0x11694E)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-            )
+            .frame(width: 222, alignment: .leading)
+            .theXanh(pad: 13)
         }
     }
 
@@ -2280,9 +2287,8 @@ struct ChatRoomView: View {
                     .accessibilityLabel("Ghi âm tin nhắn thoại")
 
                     PhotosPicker(selection: $photo, matching: .images) {
-                        Ico("photo.fill")
+                        Ico("photo.fill", kieu: .haiMau).soMau(Palette.hinhA, Palette.hinhB)
                             .font(.system(size: 21, weight: .regular))
-                            .foregroundStyle(Color(hex: 0xF97316))
                             .frame(width: 38, height: 44)
                             .contentShape(.rect)
                     }

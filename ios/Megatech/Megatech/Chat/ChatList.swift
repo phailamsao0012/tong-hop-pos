@@ -13,7 +13,8 @@ struct ChatHome: View {
     @FocusState private var searchFocused: Bool
 
     @State private var activeFolder: ChatFolder = .priority
-    @State private var unreadOnly = false
+    /// Bản 23 (D4): thanh lọc Tất cả / Chưa đọc / Người / Bot (thay Ưu tiên / Khác; mục Khác thành dòng cuối danh sách).
+    @State private var loc: ChatLoc = .all
     @State private var selectedTag: ChatTag? = nil
 
     @State private var newGroup = false
@@ -37,7 +38,7 @@ struct ChatHome: View {
         let base = sortedRooms.filter { !store.hiddenRooms.contains($0.id) }
         return base.filter { r in
             guard store.folder(for: r.id) == activeFolder else { return false }
-            if unreadOnly && r.unread == 0 { return false }
+            if !loc.chua(r) { return false }
             if let tag = selectedTag, store.tag(for: r.id) != tag { return false }
             return true
         }
@@ -47,6 +48,11 @@ struct ChatHome: View {
         store.rooms
             .filter { !store.hiddenRooms.contains($0.id) && store.folder(for: $0.id) == .priority && !$0.muted }
             .reduce(0) { $0 + $1.unread }
+    }
+
+    /// Số hội thoại đang nằm ở mục Khác (không tính đã ẩn).
+    private var otherCount: Int {
+        store.rooms.filter { !store.hiddenRooms.contains($0.id) && store.folder(for: $0.id) == .other }.count
     }
 
     private var otherHasUnread: Bool {
@@ -71,6 +77,7 @@ struct ChatHome: View {
                     zaloSearchOverlay
                 } else {
                     conversationList
+                        .overlay(alignment: .bottomTrailing) { soanTinButton }
                 }
             }
             .background { NenTren() }
@@ -164,43 +171,23 @@ struct ChatHome: View {
 
                 Spacer(minLength: 8)
 
-                // S2.3 & S11.8: Chỉ giữ 1 biểu tượng kính lúp duy nhất ở thanh trên cùng (bỏ ô Tìm kiếm trùng nhau).
-                GlobalSearchHeaderButton()
-
-                Button { contacts = true } label: {
-                    Ico("person.crop.rectangle.stack", kieu: .net)
-                        .modifier(HeaderSquare())
-                }
-                .buttonStyle(.bam)
-                .accessibilityLabel("Danh bạ công ty")
-
-                Menu {
-                    Button { newGroup = true } label: {
-                        Label("Tạo nhóm mới", so: "person.3.fill")
+                // Bản 23 (D4): Tìm và Danh bạ chung một viên trắng như mau/tin-nhan; nút soạn tin là viên nổi góc dưới.
+                HStack(spacing: 0) {
+                    Button { GlobalSearchCenter.shared.open() } label: {
+                        Ico("magnifyingglass", kieu: .net).coChu(19).frame(width: 46, height: 44).contentShape(.rect)
                     }
+                    .buttonStyle(.bam)
+                    .accessibilityLabel("Tìm kiếm")
                     Button { contacts = true } label: {
-                        Label("Danh bạ nội bộ", so: "person.crop.circle.badge.checkmark")
+                        Ico("person.crop.rectangle.stack", kieu: .net).coChu(19).frame(width: 46, height: 44).contentShape(.rect)
                     }
-                    Button { searchFocused = true } label: {
-                        Label("Lọc hội thoại & tin nhắn", so: "line.3.horizontal.decrease.circle")
-                    }
-                    if store.unreadTotal > 0 {
-                        Divider()
-                        Button { store.markAllRead() } label: {
-                            Label("Đánh dấu đã đọc tất cả", so: "checkmark.message.fill")
-                        }
-                    }
-                    if !store.hiddenRooms.isEmpty {
-                        Divider()
-                        Button { store.hiddenRooms = [] } label: {
-                            Label("Hiện \(store.hiddenRooms.count) trò chuyện đã ẩn", so: "eye.fill")
-                        }
-                    }
-                } label: {
-                    Image(systemName: "plus")
-                        .modifier(HeaderSquare())
+                    .buttonStyle(.bam)
+                    .accessibilityLabel("Danh bạ công ty")
                 }
-                .accessibilityLabel("Tiện ích mở rộng")
+                .foregroundStyle(Palette.ink)
+                .padding(.horizontal, 4)
+                .background(Palette.mtSurfaceCard, in: .capsule)
+                .modifier(BongNhe())
             }
         }
         .padding(.horizontal, 16)
@@ -211,85 +198,91 @@ struct ChatHome: View {
     // MARK: 2. Thanh Sub-Tab "Ưu Tiên | Khác" & Bộ Lọc "Chưa Đọc / Phân Loại Thẻ Màu" Kiểu Zalo
 
     private var zaloFolderFilterBar: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                // Bản 23: Ưu tiên / Khác bằng ThanhChon; số chưa đọc ghi trong tên.
-                MTSegmentedControl(selection: $activeFolder, options: [
-                    (.priority, priorityUnread > 0 ? "Ưu tiên (\(priorityUnread > 99 ? "99+" : "\(priorityUnread)"))" : "Ưu tiên"),
-                    (.other, otherHasUnread ? "Khác •" : "Khác")
-                ])
-
-                if unreadOnly || selectedTag != nil {
-                    Button {
-                        withAnimation(.snappy(duration: 0.2)) {
-                            unreadOnly = false
-                            selectedTag = nil
-                        }
-                    } label: {
-                        HStack(spacing: 4) {
-                            if let tag = selectedTag {
-                                Circle().fill(tag.color).frame(width: 7, height: 7)
-                                Text(tag.title)
-                            } else {
-                                Text("Chưa đọc")
-                            }
-                            Image(systemName: "xmark")
-                                .font(.system(size: 9, weight: .bold))
-                        }
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Palette.mtBrandPrimary)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(Palette.mtBrandPrimary.opacity(0.12), in: Capsule())
-                    }
-                    .buttonStyle(.bam)
-                }
-
-                Menu {
-                    Button {
-                        unreadOnly = false
-                        selectedTag = nil
-                    } label: {
-                        if !unreadOnly && selectedTag == nil {
-                            Label("Tất cả tin nhắn", so: "checkmark")
-                        } else {
-                            Label("Tất cả tin nhắn", so: "tray.full")
-                        }
-                    }
-
-                    Button {
-                        unreadOnly.toggle()
-                    } label: {
-                        if unreadOnly {
-                            Label("Tin nhắn chưa đọc", so: "checkmark")
-                        } else {
-                            Label("Tin nhắn chưa đọc", so: "envelope.badge")
-                        }
-                    }
-
-                    Divider()
-
-                    Section("Theo thẻ phân loại") {
-                        ForEach(ChatTag.allCases) { tag in
-                            Button {
-                                selectedTag = (selectedTag == tag) ? nil : tag
-                            } label: {
-                                Label(tag.title, so: selectedTag == tag ? "checkmark.circle.fill" : "bookmark.fill")
-                            }
-                        }
-                    }
+        HStack(spacing: 8) {
+            if activeFolder == .other {
+                Button {
+                    withAnimation(.snappy(duration: 0.2)) { activeFolder = .priority }
                 } label: {
-                    Ico((unreadOnly || selectedTag != nil) ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle((unreadOnly || selectedTag != nil) ? Palette.mtBrandPrimary : Color.mtTextSecondary)
-                        .frame(width: 36, height: 36)
-                        .contentShape(.rect)
+                    Label("Mục Khác", so: "chevron.left")
                 }
-                .accessibilityLabel("Phân loại và lọc tin nhắn")
+                .buttonStyle(NutPhuStyle(full: false, nho: true))
+                .accessibilityHint("Quay lại danh sách chính")
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 8)
+            MTSegmentedControl(selection: $loc, options: [
+                (.all, "Tất cả"), (.unread, "Chưa đọc"), (.people, "Người"), (.bots, "Bot")
+            ])
+
+            // Nút ⇅ giữ phần lọc theo thẻ phân loại.
+            Menu {
+                Button { selectedTag = nil } label: {
+                    Label("Mọi thẻ", so: selectedTag == nil ? "checkmark" : "tray.full")
+                }
+                Section("Theo thẻ phân loại") {
+                    ForEach(ChatTag.allCases) { tag in
+                        Button {
+                            selectedTag = (selectedTag == tag) ? nil : tag
+                        } label: {
+                            Label(tag.title, so: selectedTag == tag ? "checkmark.circle.fill" : "bookmark.fill")
+                        }
+                    }
+                }
+            } label: {
+                ZStack(alignment: .topTrailing) {
+                    Ico("arrow.up.arrow.down")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(selectedTag != nil ? Palette.mtBrandPrimary : Color.mtTextSecondary)
+                        .frame(width: 36, height: 44)
+                    if let tag = selectedTag {
+                        Circle().fill(tag.color).frame(width: 8, height: 8).offset(x: -4, y: 8)
+                    }
+                }
+                .contentShape(.rect)
+            }
+            .accessibilityLabel(selectedTag.map { "Lọc theo thẻ \($0.title)" } ?? "Lọc theo thẻ phân loại")
         }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    /// Menu của nút soạn tin (giữ đúng các mục của nút "+" bản 22).
+    @ViewBuilder private var soanTinMenu: some View {
+        Button { newGroup = true } label: {
+            Label("Tạo nhóm mới", so: "person.3.fill")
+        }
+        Button { contacts = true } label: {
+            Label("Danh bạ nội bộ", so: "person.crop.circle.badge.checkmark")
+        }
+        Button { searchFocused = true } label: {
+            Label("Lọc hội thoại & tin nhắn", so: "line.3.horizontal.decrease.circle")
+        }
+        if store.unreadTotal > 0 {
+            Divider()
+            Button { store.markAllRead() } label: {
+                Label("Đánh dấu đã đọc tất cả", so: "checkmark.message.fill")
+            }
+        }
+        if !store.hiddenRooms.isEmpty {
+            Divider()
+            Button { store.hiddenRooms = [] } label: {
+                Label("Hiện \(store.hiddenRooms.count) trò chuyện đã ẩn", so: "eye.fill")
+            }
+        }
+    }
+
+    private var soanTinButton: some View {
+        Menu { soanTinMenu } label: {
+            Label("Soạn tin", so: "pencil")
+                .coChu(17, .bold)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 22)
+                .frame(height: 56)
+                .background(Palette.mtBrandPrimary, in: .capsule)
+                .shadow(color: Palette.mtBrandPrimary.opacity(0.32), radius: 12, y: 6)
+                .contentShape(.capsule)
+        }
+        .accessibilityLabel("Soạn tin")
+        .padding(.trailing, 16)
+        .padding(.bottom, 30)
     }
 
     @ViewBuilder private var statusBanners: some View {
@@ -443,11 +436,41 @@ struct ChatHome: View {
                     }
                 }
             }
+            // Bản 23 (D4): mục Khác thành một dòng cuối danh sách, bấm vào xem.
+            if activeFolder == .priority && otherCount > 0 {
+                Section {
+                    Button {
+                        withAnimation(.snappy(duration: 0.2)) { activeFolder = .other }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Ico("tray", kieu: .haiMau).soMau(Palette.hinhA, Palette.hinhB)
+                                .coChu(20)
+                                .frame(width: 44, height: 44)
+                                .background(Palette.oHinh, in: .rect(cornerRadius: 15, style: .continuous))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Mục Khác").coChu(16, .semibold).foregroundStyle(Palette.ink)
+                                Text("\(otherCount) hội thoại đã chuyển sang Khác").coChu(13.5).foregroundStyle(Palette.muted)
+                            }
+                            Spacer(minLength: 4)
+                            if otherHasUnread {
+                                Circle().fill(Palette.baoA).frame(width: 9, height: 9).accessibilityLabel("Có tin chưa đọc")
+                            }
+                            Ico("chevron.right").coChu(13, .semibold).foregroundStyle(Palette.muted)
+                        }
+                        .padding(.vertical, 6)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.bam)
+                    .listRowBackground(Color.mtSurfaceCard)
+                }
+            }
         }
         // Bản 23: danh sách nằm trong một thẻ trắng bo góc (khuôn Danh sách).
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
         .contentMargins(.top, 4, for: .scrollContent)
+        // Chừa lề đáy cho viên "Soạn tin" nổi, không che dòng cuối.
+        .contentMargins(.bottom, 100, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .refreshable { await store.refreshAll() }
     }
@@ -922,5 +945,18 @@ struct ChatRulesSheet: View {
             }
         }
         .interactiveDismissDisabled()
+    }
+}
+
+/// Bản 23 (D4): bộ lọc trên thanh danh sách tin nhắn.
+enum ChatLoc: Hashable {
+    case all, unread, people, bots
+    func chua(_ r: ChatRoom) -> Bool {
+        switch self {
+        case .all: true
+        case .unread: r.unread > 0
+        case .people: r.kind != .bot
+        case .bots: r.kind == .bot
+        }
     }
 }

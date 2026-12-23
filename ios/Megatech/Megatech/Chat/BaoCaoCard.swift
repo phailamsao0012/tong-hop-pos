@@ -101,6 +101,20 @@ struct BaoCao: Codable, Hashable {
     }
     /// Chỉ các mục app vẽ được.
     var shownMuc: [BaoCaoMuc] { muc.filter(\.known) }
+
+    /// Bản 23 (D4): dòng xem trước trên danh sách nói số chính, không nói tên báo cáo.
+    /// Ví dụ "Doanh thu công ty 95 tr, tăng 4 tr so hôm qua". Đang ẩn số tiền thì chỉ ghi tên báo cáo.
+    func xemTruoc(anSo: Bool) -> String {
+        guard !anSo, let o = shownMuc.first(where: { $0.kieu == "o" })?.o?.first else { return tieuDe }
+        var t = "\(o.nhan) \(o.so)"
+        if let l = o.lech?.trimmingCharacters(in: .whitespaces), !l.isEmpty {
+            let soHomQua = (phu ?? "").contains("hôm qua") ? " so hôm qua" : ""
+            if l.hasPrefix("+") { t += ", tăng \(l.dropFirst().trimmingCharacters(in: .whitespaces))\(soHomQua)" }
+            else if l.hasPrefix("−") || l.hasPrefix("-") { t += ", giảm \(l.dropFirst().trimmingCharacters(in: .whitespaces))\(soHomQua)" }
+            else { t += ", \(l)" }
+        }
+        return t
+    }
 }
 
 struct BaoCaoChuyenTu: Codable, Hashable { let ten: String; var luc: String? = nil }

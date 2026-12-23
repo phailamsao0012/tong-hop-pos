@@ -46,8 +46,6 @@ enum Solar {
         "bell.fill": ("bell", .dac),
         "bell.slash": ("bell_off", .net),
         "bell.slash.fill": ("bell_off", .dac),
-        "bolt.fill": ("bolt", .dac),
-        "bolt.horizontal.circle.fill": ("bolt_circle", .dac),
         "bookmark.fill": ("bookmark", .dac),
         "bot_canh": ("siren_rounded", .net),
         "bot_hop": ("calendar", .net),
