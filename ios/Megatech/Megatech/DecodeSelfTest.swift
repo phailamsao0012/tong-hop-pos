@@ -1035,6 +1035,14 @@ enum DecodeSelfTest {
             r.check("B22_FWD_ALL_FAIL", !allBad.close && allBad.notice == "Chưa chuyển tiếp được, thử lại sau" && allBad.keep == ["p:a", "p:b", "r:c"])
             let some = BaoCaoForwardOutcome(picks: picks, ok: ["p:a"])
             r.check("B22_FWD_PARTIAL", !some.close && some.keep == ["p:b", "r:c"] && some.notice.contains("Đã gửi cho 1") && some.notice.contains("NV Mẫu B, Nhóm C") && !some.notice.contains("NV Mẫu A"))
+            let tg = [BaoCaoForwardTarget(id: "p:lan", name: "NV Mẫu Lan", sub: "Sale", person: nil, roomId: "d1"),
+                      BaoCaoForwardTarget(id: "p:minh", name: "NV Mẫu Minh", sub: "CSKH", person: nil, roomId: "d2"),
+                      BaoCaoForwardTarget(id: "r:g", name: "Nhóm Mẫu", sub: "Nhóm", person: nil, roomId: "g1")]
+            var chosenFw: Set<String> = []
+            if let a = BaoCaoForwardSheet.visible(tg, search: "Lan").first { chosenFw.insert(a.id) }
+            if let b = BaoCaoForwardSheet.visible(tg, search: "Minh").first { chosenFw.insert(b.id) }
+            let fwPicks = BaoCaoForwardSheet.picks(tg, chosen: chosenFw)
+            r.check("B22_FWD_PICKS_ACROSS_SEARCHES", BaoCaoForwardSheet.visible(tg, search: "Minh").count == 1 && fwPicks.map(\.id) == ["p:lan", "p:minh"])
             let bots = DemoReportBots.rooms(me: "me", ago: { Date.now.addingTimeInterval(-$0 * 60) })
             r.check("B21_E_C1_EIGHT_BOTS", bots.count == 8 && Set(bots.compactMap(\.bot)) == Set(ReportBot.ids) && bots.allSatisfy { $0.kind == .bot })
             let json = Data(#"{"id":"r1","kind":"rieng","name":"Bot Sale","members":[{"uid":"me","name":"Tôi"},{"uid":"bot-sale","name":"Bot Sale"}],"bot":"sale"}"#.utf8)

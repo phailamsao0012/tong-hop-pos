@@ -747,17 +747,29 @@ struct BaoCaoForwardSheet: View {
         _chosenMuc = State(initialValue: Set(report.shownMuc.map(\.id)))
     }
 
-    private var targets: [BaoCaoForwardTarget] {
+    /// Đủ người và nhóm có thể nhận (không theo ô tìm): người đã chọn ở lần tìm trước vẫn còn khi đổi chữ tìm.
+    private var allTargets: [BaoCaoForwardTarget] {
         let groups = store.rooms
             .filter { $0.kind == .group }
             .map { BaoCaoForwardTarget(id: "r:\($0.id)", name: $0.name, sub: "Nhóm · \($0.memberIds.count) thành viên", person: nil, roomId: $0.id) }
         let people = store.people
             .filter { $0.id != store.me.id && !ChatRoom.systemIds.contains($0.id) && !$0.id.hasPrefix("bot-") }
             .map { BaoCaoForwardTarget(id: "p:\($0.id)", name: $0.name, sub: $0.title ?? $0.team, person: $0, roomId: nil) }
-        let all = people + groups
+        return people + groups
+    }
+
+    /// Danh sách đang hiện, lọc theo ô tìm.
+    private var targets: [BaoCaoForwardTarget] { Self.visible(allTargets, search: search) }
+
+    static func visible(_ all: [BaoCaoForwardTarget], search: String) -> [BaoCaoForwardTarget] {
         let k = SearchText.fold(search.trimmingCharacters(in: .whitespaces))
         guard !k.isEmpty else { return all }
         return all.filter { SearchText.fold($0.name).contains(k) || SearchText.fold($0.sub).contains(k) }
+    }
+
+    /// Nơi sẽ gửi: lấy từ danh sách đủ, không từ danh sách đang lọc.
+    static func picks(_ all: [BaoCaoForwardTarget], chosen: Set<String>) -> [BaoCaoForwardTarget] {
+        all.filter { chosen.contains($0.id) }
     }
 
     private var canSend: Bool { !chosen.isEmpty && !chosenMuc.isEmpty && !sending }
@@ -765,14 +777,6 @@ struct BaoCaoForwardSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                if let failure {
-                    Section {
-                        Label(failure, systemImage: "exclamationmark.triangle.fill")
-                            .font(.subheadline)
-                            .foregroundStyle(Color(hex: 0xB42318))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
                 Section("Gửi những mục nào") {
                     ForEach(report.shownMuc) { m in
                         checkRow(m.ten, on: chosenMuc.contains(m.id)) {
@@ -799,6 +803,20 @@ struct BaoCaoForwardSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Huỷ") { dismiss() } }
             }
             .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 8) {
+                if let failure {
+                    // Câu báo chưa gửi được nằm ngay trên nút Gửi, luôn thấy dù danh sách đã cuộn; VoiceOver đọc ngay khi hiện.
+                    Label(failure, systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(Color(hex: 0xB42318))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 10)
+                        .accessibilityElement(children: .combine)
+                        .onAppear { UIAccessibility.post(notification: .announcement, argument: failure) }
+                        .onChange(of: failure) { _, v in UIAccessibility.post(notification: .announcement, argument: v) }
+                }
                 Button {
                     send()
                 } label: {
@@ -813,6 +831,7 @@ struct BaoCaoForwardSheet: View {
                 .opacity(canSend ? 1 : 0.4)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
+                }
                 .background(.bar)
             }
         }
@@ -841,7 +860,7 @@ struct BaoCaoForwardSheet: View {
         guard canSend else { return }
         sending = true
         failure = nil
-        let picks = targets.filter { chosen.contains($0.id) }
+        let picks = Self.picks(allTargets, chosen: chosen)
         let all = Set(report.shownMuc.map(\.id))
         let muc: [String]? = chosenMuc == all ? nil : report.shownMuc.map(\.id).filter { chosenMuc.contains($0) }
         let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
