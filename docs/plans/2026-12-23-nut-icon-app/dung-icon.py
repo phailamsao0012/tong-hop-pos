@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Dựng bộ icon Solar cho app: icon-solar.json -> <Assets.xcassets>/Solar/so_*.imageset. Chạy: python3 dung-icon.py <đường dẫn Assets.xcassets>
 so_<tên> = nét một màu, so_<tên>_dac = đặc một màu.
-Hai màu tách hai lớp để tô riêng: so_<tên>_net_a, _net_b (nét), so_<tên>_dac_a, _dac_b (đặc). Vẽ b trước, a đè lên. Hình nào không có lớp b thì không có tệp _b."""
+Hai màu tách hai lớp để tô riêng: so_<tên>_dac_b (vẽ trước, màu phụ), so_<tên>_dac_a (đè lên, màu chính). Hình nào không có lớp b thì không có tệp _b."""
 import copy, json, os, sys
 import xml.etree.ElementTree as ET
 
@@ -33,11 +33,10 @@ def moi_hinh(bo):
         ma = 'so_' + ten.replace('-', '_')
         yield ma, h['net']
         yield ma + '_dac', h['dac']
-        for k, d in (('net-hai-mau', '_net'), ('dac-hai-mau', '_dac')):
-            for phu, x in ((False, '_a'), (True, '_b')):
-                v = lop(h[k], phu)
-                if v:
-                    yield ma + d + x, v
+        for phu, x in ((False, '_dac_a'), (True, '_dac_b')):
+            v = lop(h['dac-hai-mau'], phu)
+            if v:
+                yield ma + x, v
 
 
 def main():
