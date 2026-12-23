@@ -566,7 +566,7 @@ struct BellButton: View {
     private func icon(_ n: Int) -> some View {
         Ico("bell").modifier(HeaderSquare())
             .overlay(alignment: .topTrailing) {
-                if n > 0 { Text("\(n)").font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(.white).padding(.horizontal, 5).padding(.vertical, 2).background(Palette.badge, in: .capsule).offset(x: 4, y: -4) }
+                if n > 0 { Text("\(n)").coChu(11, .bold).monospacedDigit().foregroundStyle(.white).padding(.horizontal, 5).padding(.vertical, 2).background(Palette.badge, in: .capsule).offset(x: 4, y: -4) }
             }
     }
     var body: some View {

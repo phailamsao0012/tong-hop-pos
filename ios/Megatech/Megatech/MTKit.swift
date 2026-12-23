@@ -13,21 +13,18 @@ enum MT {
     static let caption: TextStyle = .caption
 }
 
-/// Each size follows its semantic Dynamic Type curve on iOS 17.
+/// Cỡ chữ theo cỡ máy nhưng chặn ở 1,3 lần (cùng luật coChu, bản 23), để cỡ lớn nhất không vỡ dòng.
 private struct MTFont: ViewModifier {
     let style: MT.TextStyle
-    @ScaledMetric(relativeTo: .largeTitle) private var hero: CGFloat = 30
-    @ScaledMetric(relativeTo: .headline) private var metric: CGFloat = 17.5
-    @ScaledMetric(relativeTo: .subheadline) private var header: CGFloat = 15
-    @ScaledMetric(relativeTo: .footnote) private var bodySize: CGFloat = 13.5
-    @ScaledMetric(relativeTo: .caption) private var caption: CGFloat = 11.5
+    @ScaledMetric(relativeTo: .body) private var k: CGFloat = 1
     private var font: Font {
+        let m = min(k, 1.3)
         switch style {
-        case .heroNumber: return .system(size: hero, weight: .heavy, design: .rounded).monospacedDigit()
-        case .cardMetric: return .system(size: metric, weight: .bold, design: .rounded).monospacedDigit()
-        case .cardHeader: return .system(size: header, weight: .bold)
-        case .body: return .system(size: bodySize, weight: .medium)
-        case .caption: return .system(size: caption, weight: .medium)
+        case .heroNumber: return .system(size: 30 * m, weight: .heavy, design: .rounded).monospacedDigit()
+        case .cardMetric: return .system(size: 17.5 * m, weight: .bold, design: .rounded).monospacedDigit()
+        case .cardHeader: return .system(size: 15 * m, weight: .bold)
+        case .body: return .system(size: 13.5 * m, weight: .medium)
+        case .caption: return .system(size: 11.5 * m, weight: .medium)
         }
     }
     func body(content: Content) -> some View { content.font(font) }

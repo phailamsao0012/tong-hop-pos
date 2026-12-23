@@ -244,7 +244,7 @@ struct ScopeFilterPill: View {
     private var pillLabel: some View {
         HStack(spacing: 8) {
             Ico("line.3.horizontal.decrease").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.muted)
-            Text(summary).mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.ink)
+            Text(summary).coChu(16, .semibold).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.8)
                 .lineLimit(1).minimumScaleFactor(0.75)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.muted)
