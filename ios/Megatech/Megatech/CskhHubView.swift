@@ -175,6 +175,10 @@ struct CskhHubHome: View {
     @State private var periodSections: API.Sections?
     /// Khoá bộ lọc của periodSections: thẻ xanh chỉ hiện số đúng kỳ, POS đang chọn.
     @State private var secKhoa = ""
+    /// Khoá lần tải sections bị lỗi (thẻ xanh hiện "—" và "Bấm để thử lại" khi khác khoá với số đang có).
+    @State private var secLoi: String?
+    /// Khoá kỳ, POS của callsToday / periodOverview / periodSections đang hiện: khác loadKey thì các khối "· <kỳ>" hiện khung chờ.
+    @State private var kyDaTai = ""
     @State private var monthSections: API.Sections?
     @State private var targets: API.Targets?
     @State private var teams: [API.HrTeamItem]?
@@ -200,7 +204,6 @@ struct CskhHubHome: View {
         NavigationStack(path: $nav.cskhPath) {
             TabPage(
                 title: "CSKH",
-                greeting: "CHĂM SÓC KHÁCH HÀNG & MUA LẠI",
                 actions: [.bell]
             ) {
                 // Bản 23 (D2): thẻ xanh Doanh thu CSKH trên cùng, nút chính "Ghi cuộc gọi" ngay dưới.
@@ -212,9 +215,8 @@ struct CskhHubHome: View {
                 }
 
                 // Thanh kỳ + POS gọn (S10.4: dùng chung 1 bộ chọn POS toàn app)
-                HStack(spacing: 8) {
-                    ScopeFilterPill(period: $nav.period, pos: $nav.pos)
-                }
+                ThanhKy(period: $nav.period)
+                ScopeFilterPill(period: $nav.period, pos: $nav.pos, hidePeriod: true)
 
                 if let error, callsToday == nil && careData == nil && monthOverview == nil && periodSections == nil {
                     // P8: Mất mạng thì chỉ hiện khung báo lỗi + nút Thử lại, TUYỆT ĐỐI không hiện các ô 0 khách / 0 cuộc gọi / 0 đ bên dưới.
@@ -232,15 +234,18 @@ struct CskhHubHome: View {
 
                     // 3. Cuộc gọi hôm nay (tổng số, nghe/không nghe, Sim/Zalo, dải giờ, theo từng người)
                     callsTodaySection.id("cskh-calls-today")
+                        .redacted(reason: kyDaTai == loadKey ? [] : .placeholder).environment(\.thinking, kyDaTai != loadKey)
 
                     // 4. Khách đang cầm (lâu chưa chăm lên đầu, bấm ra chi tiết khách)
                     assignedCustomersSection
 
                     // 5. Doanh thu CSKH + KPI (KPI tháng, KPI thực tế, tiến độ, dòng "Chốt đơn cũ" + bảng KPI 2 tầng S5)
                     revenueAndKpiSection
+                        .redacted(reason: kyDaTai == loadKey ? [] : .placeholder).environment(\.thinking, kyDaTai != loadKey)
 
                     // 6. Xếp hạng CSKH & Bảng "Mua lần đầu gì"
                     rankingAndFirstPurchaseSection
+                        .redacted(reason: kyDaTai == loadKey ? [] : .placeholder).environment(\.thinking, kyDaTai != loadKey)
 
                     // 7. Các công cụ chuyên sâu CSKH chuyển từ Phòng ban về đây
                     deepToolsSection
@@ -425,21 +430,28 @@ struct CskhHubHome: View {
     /// Thẻ xanh Doanh thu CSKH: đơn chốt, từ MKT, tự chăm lại ở chân thẻ (số có sẵn ở khối Doanh thu CSKH bên dưới).
     private var theDoanhThuCskh: some View {
         let c = SoKhoa(khoa: secKhoa, so: periodSections).cua(loadKey).flatMap { $0 }?.cskh
+        let loi = c == nil && secLoi == loadKey
         let posText = nav.pos.isEmpty ? "Mọi POS" : (PosBreakdown.names[nav.pos] ?? nav.pos)
         return VStack(alignment: .leading, spacing: 6) {
             TheXanhNhan(text: "Doanh thu CSKH")
             Text("\(period.title) · \(posText)").coChu(13).foregroundStyle(.white.opacity(0.86))
             NavigationLink(value: Route.dept(.cskh, period: period, pos: nav.pos)) {
-                TheXanhSo(value: c.map { Fmt.shortMoney($0.net) } ?? "000 tr", size: 40)
-                    .redacted(reason: c == nil ? .placeholder : [])
+                TheXanhSo(value: c.map { Fmt.shortMoney($0.net) } ?? (loi ? "—" : "000 tr"), size: 40)
+                    .redacted(reason: c == nil && !loi ? .placeholder : [])
             }.buttonStyle(.theBam).disabled(c == nil)
-                .accessibilityLabel("Doanh thu CSKH \(c.map { Fmt.shortMoney($0.net) } ?? "đang tải"), mở trang CSKH")
+                .accessibilityLabel("Doanh thu CSKH \(c.map { Fmt.shortMoney($0.net) } ?? (loi ? "chưa tải được" : "đang tải")), mở trang CSKH")
+            if loi {
+                Button { Task { await load() } } label: {
+                    Text("Bấm để thử lại").coChu(13, .semibold).foregroundStyle(.white).underline()
+                        .frame(minHeight: 44).contentShape(.rect)
+                }.buttonStyle(.bam)
+            }
             TheXanhChanSo(items: [
                 ChiSoChan(label: "Đơn chốt", value: c.map { "\(Fmt.int($0.orders)) đơn" } ?? "—"),
                 ChiSoChan(label: "Tự chăm lại", value: c.map { hideMoney ? "•••" : Fmt.shortMoney($0.own.net) } ?? "—"),
                 ChiSoChan(label: "Từ Marketing", value: c.map { hideMoney ? "•••" : Fmt.shortMoney($0.fromMkt.net) } ?? "—")
             ])
-            .redacted(reason: c == nil ? .placeholder : [])
+            .redacted(reason: c == nil && !loi ? .placeholder : [])
             .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -503,9 +515,13 @@ struct CskhHubHome: View {
 
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Label(hasFutureDay ? "HẸN GỌI LẠI SẮP TỚI" : "HẸN GỌI LẠI HÔM NAY", so: "bell.badge.fill")
-                    .font(.system(size: 12.5, weight: .bold))
-                    .foregroundStyle(combined.isEmpty ? Palette.muted : Palette.mtWarningInk)
+                // Tên mục chữ mực; chỉ icon mang màu cảnh báo.
+                Label {
+                    Text(hasFutureDay ? "Hẹn gọi lại sắp tới" : "Hẹn gọi lại hôm nay").foregroundStyle(Palette.ink)
+                } icon: {
+                    Ico("bell.badge.fill").foregroundStyle(combined.isEmpty ? Palette.muted : Palette.mtWarningInk)
+                }
+                .coChu(15, .bold)
                 Spacer()
                 Text("\(Fmt.int(Double(combined.count))) khách")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
@@ -682,10 +698,9 @@ struct CskhHubHome: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
                 // Q8 #12 (17/12/2026): Tên thẻ đi đúng theo kỳ đang lọc ("CUỘC GỌI · HÔM NAY", "CUỘC GỌI · THÁNG NÀY"...).
-                Text("CUỘC GỌI · \(period.title.uppercased())")
-                    .font(.system(size: 12.5, weight: .bold))
-                    .tracking(0.4)
-                    .foregroundStyle(Palette.muted)
+                Text("Cuộc gọi · \(period.title)")
+                    .coChu(15, .bold)
+                    .foregroundStyle(Palette.ink)
                 Spacer()
                 Button {
                     nav.push(.calls(team: "cskh"))
@@ -910,10 +925,9 @@ struct CskhHubHome: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("KHÁCH ĐANG CẦM (\(Fmt.int(total)))")
-                        .font(.system(size: 12.5, weight: .bold))
-                        .tracking(0.4)
-                        .foregroundStyle(Palette.muted)
+                    Text("Khách đang cầm (\(Fmt.int(total)))")
+                        .coChu(15, .bold)
+                        .foregroundStyle(Palette.ink)
                     Text(over20 > 0 ? "Ưu tiên lâu chưa chăm lên đầu · \(Fmt.int(over20)) khách quá 20 ngày" : "Xếp theo lâu chưa chăm lên đầu")
                         .font(.system(size: 11.5))
                         .foregroundStyle(over20 > 0 ? Palette.bad : Palette.muted)
@@ -1070,10 +1084,9 @@ struct CskhHubHome: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("DOANH THU CSKH · \(period.title.uppercased())")
-                        .font(.system(size: 12, weight: .bold))
-                        .tracking(0.4)
-                        .foregroundStyle(Palette.muted)
+                    Text("Doanh thu CSKH · \(period.title)")
+                        .coChu(15, .bold)
+                        .foregroundStyle(Palette.ink)
                     Text(hideMoney ? "••• tr" : Fmt.shortMoney(periodNet))
                         .mtFont(.heroNumber)
                         .foregroundStyle(Palette.mtKpiGreen)
@@ -1184,10 +1197,9 @@ struct CskhHubHome: View {
 
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("XẾP HẠNG CSKH · \(period.title.uppercased())")
-                    .font(.system(size: 12.5, weight: .bold))
-                    .tracking(0.4)
-                    .foregroundStyle(Palette.muted)
+                Text("Xếp hạng CSKH · \(period.title)")
+                    .coChu(15, .bold)
+                    .foregroundStyle(Palette.ink)
                 Spacer()
                 NavigationLink(value: Route.compare(team: "cskh")) {
                     Text("So sánh ›")
@@ -1253,10 +1265,9 @@ struct CskhHubHome: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("KHÁCH CSKH MUA LẦN ĐẦU GÌ")
-                            .font(.system(size: 12.5, weight: .bold))
-                            .tracking(0.4)
-                            .foregroundStyle(Palette.muted)
+                        Text("Khách CSKH mua lần đầu gì")
+                            .coChu(15, .bold)
+                            .foregroundStyle(Palette.ink)
                         Text("Đơn đầu tiên trong đời của \(Fmt.int(origin.totalCustomers)) khách mua lại trong kỳ")
                             .font(.system(size: 11.5))
                             .foregroundStyle(Palette.muted)
@@ -1301,10 +1312,9 @@ struct CskhHubHome: View {
 
     private var deepToolsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("QUẢN LÝ CHUYÊN SÂU CSKH")
-                .font(.system(size: 12.5, weight: .bold))
-                .tracking(0.4)
-                .foregroundStyle(Palette.muted)
+            Text("Quản lý chuyên sâu CSKH")
+                .coChu(15, .bold)
+                .foregroundStyle(Palette.ink)
                 .padding(.top, 4)
 
             NavigationLink(value: Route.page("repurchase")) {
@@ -1394,19 +1404,30 @@ struct CskhHubHome: View {
         async let origReq = try? API.cskhOrigin(start: mStart, end: today, posIds: ids)
         async let addonReq = try? API.cskhS2Addon(day: today, posIds: ids)
 
-        let (cResR, careResR, mOvR, pOv, pSecR, mSec, tRes, tmRes, stRes, oRes, aRes) = await (
-            callsReq, careReq, mOvReq, pOvReq, pSecReq, mSecReq, tReq, teamsReq, staffReq, origReq, addonReq
+        // Thẻ xanh hiện trước: gán sections ngay khi về, không chờ 10 lượt gọi kia.
+        let pSecR = await pSecReq
+        guard !Task.isCancelled else { return }
+        switch pSecR {
+        case .success(let v): periodSections = v; secKhoa = khoa; secLoi = nil
+        case .failure: secLoi = khoa
+        }
+        let (cResR, careResR, mOvR, pOv, mSec, tRes, tmRes, stRes, oRes, aRes) = await (
+            callsReq, careReq, mOvReq, pOvReq, mSecReq, tReq, teamsReq, staffReq, origReq, addonReq
         )
         guard !Task.isCancelled else { return }
         let cRes = try? cResR.get(); if case .failure(let e) = cResR { firstLoadErr = firstLoadErr ?? e }
         let careRes = try? careResR.get(); if case .failure(let e) = careResR { firstLoadErr = firstLoadErr ?? e }
         let mOv = try? mOvR.get(); if case .failure(let e) = mOvR { firstLoadErr = firstLoadErr ?? e }
         let pSec = try? pSecR.get(); if case .failure(let e) = pSecR { firstLoadErr = firstLoadErr ?? e }
-        if let cRes { callsToday = cRes }
+        // Đổi kỳ / POS mà lượt này lỗi: bỏ số kỳ cũ (khối tự hiện trống), không để số cũ dưới tên kỳ mới.
+        let doiKy = kyDaTai != khoa
+        if let cRes { callsToday = cRes } else if doiKy { callsToday = nil }
+        if pOv == nil && doiKy { periodOverview = nil }
+        if pSec == nil && doiKy { periodSections = nil }
         if let careRes { careData = careRes }
         if let mOv { monthOverview = mOv }
         if let pOv { periodOverview = pOv }
-        if let pSec { periodSections = pSec; secKhoa = khoa }
+        kyDaTai = khoa
         if let mSec { monthSections = mSec }
         if let tRes { targets = tRes }
         if let tmRes { teams = tmRes }
@@ -1729,10 +1750,9 @@ struct QuickCallLogSheet: View {
         if !callbacks.isEmpty || !recents.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 if !callbacks.isEmpty {
-                    Text("HẸN GỌI LẠI HÔM NAY")
-                        .font(.system(size: 10.5, weight: .bold))
-                        .tracking(0.4)
-                        .foregroundStyle(Palette.mtWarningInk)
+                    Text("Hẹn gọi lại hôm nay")
+                        .coChu(15, .bold)
+                        .foregroundStyle(Palette.ink)
                         .padding(.horizontal, 12)
                         .padding(.top, 9)
                         .padding(.bottom, 5)
@@ -1782,10 +1802,9 @@ struct QuickCallLogSheet: View {
                 }
 
                 if !recents.isEmpty {
-                    Text("KHÁCH VỪA GỌI GẦN ĐÂY")
-                        .font(.system(size: 10.5, weight: .bold))
-                        .tracking(0.4)
-                        .foregroundStyle(Palette.muted)
+                    Text("Khách vừa gọi gần đây")
+                        .coChu(15, .bold)
+                        .foregroundStyle(Palette.ink)
                         .padding(.horizontal, 12)
                         .padding(.top, 9)
                         .padding(.bottom, 5)

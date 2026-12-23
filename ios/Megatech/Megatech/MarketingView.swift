@@ -171,7 +171,7 @@ struct MarketingView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MT.cardGap) {
             // Khuôn "Có số chính" (bản 23): thẻ xanh trên cùng, rồi kỳ, rồi bộ lọc.
-            if let d = data { hero(d).environment(\.thinking, loading) }
+            if let d = data { hero(d).environment(\.thinking, loading) } else if error == nil { TheXanhCho() }
             MTTimeframeBar(period: periodBinding)
             ScopeFilterPill(period: periodBinding, pos: posBinding, hidePeriod: true)
 
@@ -299,7 +299,10 @@ struct MarketingView: View {
             primaryValue: hideMoney ? "••• tr" : Fmt.shortVnd(k.so ?? c.net),
             growthTier: roasTier,
             growthText: roasBadge,
-            sparkPoints: d.timeline.map { k.laNew ? ($0.m.newNet ?? 0) : $0.m.net },
+            // DT New: có ngày thiếu newNet thì bỏ đường (không rơi về 0).
+            sparkPoints: k.laNew
+                ? (d.timeline.contains { $0.m.newNet == nil } ? [] : d.timeline.compactMap { $0.m.newNet })
+                : d.timeline.map { $0.m.net },
             stats: [
                 MTPortfolioStat(label: "Chi phí quảng cáo", value: costText),
                 MTPortfolioStat(label: "Số ĐT về", value: "\(Fmt.int(c.phones)) số"),
@@ -307,7 +310,7 @@ struct MarketingView: View {
             ],
             onInfo: {
                 explain = MetricExplain(
-                    title: "Doanh thu MKT",
+                    title: k.nhan,
                     value: fullMoney(c.net),
                     definition: (k.laNew ? "Số lớn trên thẻ là DT New: doanh thu MKT từ khách mới, \(fullMoney(c.newNet ?? 0)) (kỳ trước \(fullMoney(p.newNet ?? 0))), là số tính KPI Marketing như web và bot. Doanh thu MKT dưới đây gồm cả khách cũ.\n" : "") + "Tiền các đơn có Marketer đã xác nhận trên Pancake trong kỳ (theo ngày xác nhận lần đầu), sau giảm giá và quà tặng, không cộng phí ship. Không tính đơn mới, chờ xác nhận, huỷ, xoá. \(scopeText).\nĐơn MKT do Sale hoặc CSKH gọi chốt nên cũng có trong doanh thu bộ phận đó; doanh thu Sale, CSKH, MKT xem riêng, không cộng lại.\n" + (posLimited ? "Không tính ROAS khi đang lọc 1 POS vì chi phí quảng cáo chưa tách riêng từng POS." : "ROAS = doanh thu ÷ chi phí quảng cáo, chỉ tính marketer có chi phí\(c.partial ? " (kỳ này \(fullMoney(c.coveredNet ?? 0)) trên \(fullMoney(c.net)))" : ""): kỳ này \(Fmt.roas(c.roas)), kỳ trước \(Fmt.roas(p.roas))."),
                     period: periodLabel(d),

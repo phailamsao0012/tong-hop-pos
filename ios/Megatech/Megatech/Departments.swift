@@ -987,6 +987,8 @@ struct VanDonView: View {
                 // Khuôn "Có số chính" (bản 23): thẻ xanh trên cùng, rồi kỳ, rồi bộ lọc.
                 if teamError == nil, let d = data {
                     vdHero(d, VdBasis(d.sentBasis), short: VdBasis.short(d.period, VdBasis(d.sentBasis)))
+                } else if teamError == nil, data == nil, error == nil {
+                    TheXanhCho()
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     MTTimeframeBar(period: periodBinding)
@@ -1187,10 +1189,9 @@ struct VanDonView: View {
 
     private func drilldownMenu(_ d: API.VanDon) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("PHÂN TÍCH & TRA CỨU CHUYÊN SÂU")
-                .font(.system(size: 12, weight: .heavy))
-                .tracking(0.5)
-                .foregroundStyle(Palette.muted)
+            Text("Phân tích & tra cứu chuyên sâu")
+                .coChu(15, .bold)
+                .foregroundStyle(Palette.ink)
                 .padding(.top, 2)
 
             Button { activeSection = .confirmers } label: {

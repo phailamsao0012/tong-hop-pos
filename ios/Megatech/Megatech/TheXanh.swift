@@ -363,6 +363,8 @@ struct ChiSoChan: Identifiable {
     let value: String
     var bao = false
     var route: Route? = nil
+    /// Nhiều số nối bằng " / ", mỗi số tự mang cờ dưới ngưỡng (ví dụ Hoàn / Huỷ: chỉ số vượt ngưỡng nằm trong viên đỏ).
+    var phan: [(so: String, bao: Bool)]? = nil
 }
 /// Dải chỉ số ở chân thẻ xanh (2–3 ô), mọi chữ trắng.
 struct TheXanhChanSo: View {
@@ -386,11 +388,15 @@ struct TheXanhChanSo: View {
         VStack(spacing: 2) {
             Text(st.label).coChu(12).foregroundStyle(.white.opacity(0.86)).lineLimit(1).minimumScaleFactor(0.75)
             Group {
-                if st.bao {
-                    Text(st.value).foregroundStyle(Palette.baoA).padding(.horizontal, 7).padding(.vertical, 1)
-                        .background(Palette.oBao, in: .capsule).environment(\.colorScheme, .light)
+                if let phan = st.phan {
+                    HStack(spacing: 3) {
+                        ForEach(Array(phan.enumerated()), id: \.offset) { i, p in
+                            if i > 0 { Text("/").foregroundStyle(.white) }
+                            so(p.so, bao: p.bao)
+                        }
+                    }
                 } else {
-                    Text(st.value).foregroundStyle(.white)
+                    so(st.value, bao: st.bao)
                 }
             }
             .coChu(15, .bold, design: .rounded).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
@@ -398,5 +404,29 @@ struct TheXanhChanSo: View {
         }
         .frame(maxWidth: .infinity, minHeight: 58).padding(.horizontal, 4).contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+    @ViewBuilder private func so(_ v: String, bao: Bool) -> some View {
+        if bao {
+            Text(v).foregroundStyle(Palette.baoA).padding(.horizontal, 7).padding(.vertical, 1)
+                .background(Palette.oBao, in: .capsule).environment(\.colorScheme, .light)
+                .accessibilityLabel("\(v), vượt ngưỡng")
+        } else {
+            Text(v).foregroundStyle(.white)
+        }
+    }
+}
+
+/// Khung chờ của thẻ xanh khi trang chưa có số lần đầu: giữ chỗ để thanh kỳ, bộ lọc không nhảy lên rồi tụt xuống.
+struct TheXanhCho: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            RoundedRectangle(cornerRadius: 6).fill(.white.opacity(0.22)).frame(width: 130, height: 14)
+            RoundedRectangle(cornerRadius: 6).fill(.white.opacity(0.16)).frame(width: 200, height: 12)
+            RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.22)).frame(width: 180, height: 40).padding(.top, 6)
+            Spacer(minLength: 0).frame(height: 70)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .theXanh()
+        .accessibilityLabel("Đang tải số")
     }
 }

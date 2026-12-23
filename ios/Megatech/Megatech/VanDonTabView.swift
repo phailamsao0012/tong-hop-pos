@@ -420,7 +420,7 @@ struct VanDonTabView: View {
     var body: some View {
         Embed(embedded: embedded, title: "Vận đơn") {
             // Khuôn "Có số chính" (bản 23): thẻ xanh Đơn chuyển đi trên cùng, rồi kỳ, rồi dự án.
-            if let d = bundle { theXanh(d).environment(\.thinking, loading) }
+            if let d = bundle { theXanh(d).environment(\.thinking, loading) } else if error == nil { TheXanhCho() }
             periodAndPosToolbar
 
             if let error, bundle == nil {
@@ -475,7 +475,7 @@ struct VanDonTabView: View {
         }
     }
 
-    // MARK: 2. 4 Ô Đầu 2×2 (S3.2 — Đơn xuất đi, DS chuyển đi, Hôm nay 0h–giờ hiện tại, Hoàn / Hủy tháng)
+    // MARK: 2. 4 Ô Đầu 2×2 (S3.2 — Đơn chuyển đi, DS chuyển đi, Hôm nay 0h–giờ hiện tại, Hoàn / Hủy tháng)
 
     /// Thẻ xanh Vận đơn (bản 23, D2): số chính Đơn chuyển đi; dải: Doanh số chuyển đi, Hôm nay, Hoàn / Huỷ tháng (đủ 4 số của bản 22).
     private func theXanh(_ d: API.VanDonS3Bundle) -> some View {
@@ -492,10 +492,9 @@ struct VanDonTabView: View {
         let ret = d.monthCarriers.total.returned, can = d.monthCarriers.total.cancelled
         let retPct = shippedMonth > 0 ? ret / shippedMonth * 100 : 0
         let canPct = shippedMonth > 0 ? can / shippedMonth * 100 : 0
-        // Ngưỡng đỏ giữ như bản 22: hoàn từ 7%, huỷ từ 5%.
-        let red = retPct >= 7.0 || canPct >= 5.0
+        // Ngưỡng đỏ giữ như bản 22, tô riêng từng số: hoàn từ 7%, huỷ từ 5%.
         return VStack(alignment: .leading, spacing: 6) {
-            TheXanhNhan(text: title, eye: false)
+            TheXanhNhan(text: title)
             Text("\(sub) · hoàn \(Fmt.pct(retPct)), huỷ \(Fmt.pct(canPct)) trong tháng").coChu(13).foregroundStyle(.white.opacity(0.86))
             NavigationLink(value: Route.orders(OrderQuery(start: range.0, end: range.1, posIds: posIds, group: "shipped", basis: "sent", title: title))) {
                 TheXanhSo(value: "\(Fmt.int(val)) đơn", money: false, size: 40).loadingPlaceholder(loading)
@@ -505,8 +504,9 @@ struct VanDonTabView: View {
                           route: .orders(OrderQuery(start: range.0, end: range.1, posIds: posIds, group: "shipped", basis: "sent", title: "Doanh số chuyển đi"))),
                 ChiSoChan(label: todayLabel, value: "\(Fmt.int(d.sentToday.today)) đơn",
                           route: .orders(OrderQuery(start: d.today, end: d.today, posIds: posIds, group: "shipped", basis: "sent", title: "\(todayLabel) · đơn chuyển đi"))),
-                ChiSoChan(label: "Hoàn / Huỷ (tháng)", value: "\(Fmt.int(ret)) / \(Fmt.int(can))", bao: red,
-                          route: .orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "returned", basis: "sent", title: "Đơn hoàn trong tháng")))
+                ChiSoChan(label: "Hoàn / Huỷ (tháng)", value: "\(Fmt.int(ret)) / \(Fmt.int(can))",
+                          route: .orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "returned", basis: "sent", title: "Đơn hoàn trong tháng")),
+                          phan: [(Fmt.int(ret), retPct >= 7.0), (Fmt.int(can), canPct >= 5.0)])
             ]).padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -522,10 +522,9 @@ struct VanDonTabView: View {
         let rows = d.monthByPos.rows
 
         return VStack(alignment: .leading, spacing: 0) {
-            Text("THEO DỰ ÁN · TỪ \(first)")
-                .font(.system(size: 12.5, weight: .bold))
-                .tracking(0.4)
-                .foregroundStyle(Palette.muted)
+            Text("Theo dự án · từ \(first)")
+                .coChu(15, .bold)
+                .foregroundStyle(Palette.ink)
                 .padding(.horizontal, 14)
                 .padding(.top, 14)
                 .padding(.bottom, 10)
@@ -598,7 +597,7 @@ struct VanDonTabView: View {
     private func projectLine(row: API.ShipPosRow, posScope: [String], start: String, end: String, hasOther: Bool, isTotal: Bool) -> some View {
         let weight: Font.Weight = isTotal ? .bold : .regular
         return HStack(spacing: 4) {
-            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn xuất đi · \(row.name)"))) {
+            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi · \(row.name)"))) {
                 Text(row.name)
                     .font(.system(size: 13.5, weight: isTotal ? .bold : .medium))
                     .foregroundStyle(Palette.ink)
@@ -607,20 +606,20 @@ struct VanDonTabView: View {
             }
             .buttonStyle(.bam)
 
-            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn xuất đi Sale · \(row.name)", team: "sale"))) {
+            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi Sale · \(row.name)", team: "sale"))) {
                 Text(Fmt.int(row.sale))
                     .frame(width: hasOther ? 42 : 48, alignment: .trailing)
             }
             .buttonStyle(.bam)
 
-            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn xuất đi CSKH · \(row.name)", team: "cskh"))) {
+            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi CSKH · \(row.name)", team: "cskh"))) {
                 Text(Fmt.int(row.cskh))
                     .frame(width: hasOther ? 42 : 48, alignment: .trailing)
             }
             .buttonStyle(.bam)
 
             if hasOther {
-                NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn xuất đi · \(row.name)"))) {
+                NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi · \(row.name)"))) {
                     Text(Fmt.int(row.other))
                         .frame(width: 38, alignment: .trailing)
                 }
@@ -648,24 +647,23 @@ struct VanDonTabView: View {
         .frame(minHeight: 42)
     }
 
-    // MARK: 4. Bảng THEO HÃNG · TỪ 01/MM (S3.4 — Hãng | Đơn xuất đi | Đã nhận | Hoàn | Hủy)
+    // MARK: 4. Bảng THEO HÃNG · TỪ 01/MM (S3.4 — Hãng | Đơn chuyển đi | Đã nhận | Hoàn | Hủy)
 
     private func carrierMonthTable(_ d: API.VanDonS3Bundle) -> some View {
         let first = "01/\(d.monthStart.dropFirst(5).prefix(2))"
         let rows = d.monthCarriers.rows
 
         return VStack(alignment: .leading, spacing: 0) {
-            Text("THEO HÃNG · TỪ \(first)")
-                .font(.system(size: 12.5, weight: .bold))
-                .tracking(0.4)
-                .foregroundStyle(Palette.muted)
+            Text("Theo hãng · từ \(first)")
+                .coChu(15, .bold)
+                .foregroundStyle(Palette.ink)
                 .padding(.horizontal, 14)
                 .padding(.top, 14)
                 .padding(.bottom, 10)
 
             HStack(spacing: 4) {
                 Text("Hãng").frame(maxWidth: .infinity, alignment: .leading)
-                Text("Đơn xuất đi").frame(width: 72, alignment: .trailing)
+                Text("Đơn chuyển đi").frame(width: 72, alignment: .trailing)
                 Text("Đã nhận").frame(width: 56, alignment: .trailing)
                 Text("Hoàn").frame(width: 44, alignment: .trailing)
                 Text("Hủy").frame(width: 40, alignment: .trailing)
@@ -702,7 +700,7 @@ struct VanDonTabView: View {
                         }
                         .buttonStyle(.bam)
 
-                        NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "shipped", basis: "sent", title: "Đơn xuất đi · \(sc.fullName)", carrier: row.carrier))) {
+                        NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "shipped", basis: "sent", title: "Đơn chuyển đi · \(sc.fullName)", carrier: row.carrier))) {
                             Text(Fmt.int(row.orders)).frame(width: 72, alignment: .trailing)
                         }
                         .buttonStyle(.bam)
@@ -746,10 +744,9 @@ struct VanDonTabView: View {
 
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("THEO HÃNG VẬN CHUYỂN · \(period.title.uppercased())")
-                    .font(.system(size: 12.5, weight: .bold))
-                    .tracking(0.4)
-                    .foregroundStyle(Palette.muted)
+                Text("Theo hãng vận chuyển · \(period.title)")
+                    .coChu(15, .bold)
+                    .foregroundStyle(Palette.ink)
                 Spacer()
                 Text(period.label)
                     .mtFont(.caption)
@@ -820,14 +817,13 @@ struct VanDonTabView: View {
                 return withOrders.isEmpty ? [.vtp, .spx, .jt, .ghn, .ghtk] : withOrders
             }()
             let first = "01/\(d.monthStart.dropFirst(5).prefix(2))"
-            let headerTitle = period == .month ? "THEO NGÀY · TỪ \(first)" : "THEO NGÀY · \(period.title.uppercased())"
+            let headerTitle = period == .month ? "Theo ngày · từ \(first)" : "Theo ngày · \(period.title)"
 
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     Text(headerTitle)
-                        .font(.system(size: 12.5, weight: .bold))
-                        .tracking(0.4)
-                        .foregroundStyle(Palette.muted)
+                        .coChu(15, .bold)
+                        .foregroundStyle(Palette.ink)
                     Spacer()
                     Text("Đơn chuyển đi theo hãng")
                         .font(.system(size: 11.5, weight: .medium))
@@ -920,7 +916,7 @@ struct VanDonTabView: View {
     // MARK: 6. Dòng Chú Thích Cuối Đúng Nguyên Văn Hình Mẫu S3.7
 
     private var footnoteText: some View {
-        Text("Đơn xuất đi là đơn giao cho hãng vận chuyển lần đầu trong tháng, tính theo ngày chuyển đi. Đây là số riêng của Vận đơn, không cộng vào doanh thu. Sale và CSKH tính theo người lên đơn. Bấm vào số nào thì ra danh sách đơn của số đó.")
+        Text("Đơn chuyển đi là đơn giao cho hãng vận chuyển lần đầu trong tháng, tính theo ngày chuyển đi. Đây là số riêng của Vận đơn, không cộng vào doanh thu. Sale và CSKH tính theo người lên đơn. Bấm vào số nào thì ra danh sách đơn của số đó.")
             .font(.system(size: 12, weight: .regular))
             .foregroundStyle(Palette.muted)
             .fixedSize(horizontal: false, vertical: true)
@@ -944,10 +940,9 @@ struct VanDonTabView: View {
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text("THEO TỪNG ĐƠN VỊ VẬN CHUYỂN (\(period.title.uppercased()))")
-                    .font(.system(size: 12.5, weight: .bold))
-                    .tracking(0.4)
-                    .foregroundStyle(Palette.muted)
+                Text("Theo từng đơn vị vận chuyển (\(period.title))")
+                    .coChu(15, .bold)
+                    .foregroundStyle(Palette.ink)
                 Spacer()
                 Text("Chạm thẻ mở trang riêng")
                     .mtFont(.caption)
@@ -1050,10 +1045,9 @@ struct VanDonTabView: View {
     private func secondaryOperationsSection(_ d: API.VanDonS3Bundle) -> some View {
         let r = period == .month ? (d.monthStart, d.today) : period.range
         return VStack(alignment: .leading, spacing: 10) {
-            Text("ĐỐI SOÁT XÁC NHẬN & BƯỚC ĐƠN")
-                .font(.system(size: 12.5, weight: .bold))
-                .tracking(0.4)
-                .foregroundStyle(Palette.muted)
+            Text("Đối soát xác nhận & bước đơn")
+                .coChu(15, .bold)
+                .foregroundStyle(Palette.ink)
                 .padding(.top, 6)
 
             NavigationLink(value: Route.dept(.vandon)) {
@@ -1198,9 +1192,9 @@ struct CarrierDetailView: View {
 
     private func rawPartnersCard(_ rows: [API.RawOtherPartnerRow]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("TÊN ĐỐI TÁC GỐC TRÊN PANCAKE (S3B.3)")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Palette.muted)
+            Text("Tên đối tác gốc trên Pancake")
+                .coChu(15, .bold)
+                .foregroundStyle(Palette.ink)
                 .padding(14)
                 .overlay(alignment: .bottom) { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
 
@@ -1220,9 +1214,9 @@ struct CarrierDetailView: View {
 
     private func byPosCard(_ rows: [API.CarrierPosBreakdown]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("THEO DỰ ÁN")
-                .font(.system(size: 12.5, weight: .bold))
-                .foregroundStyle(Palette.muted)
+            Text("Theo dự án")
+                .coChu(15, .bold)
+                .foregroundStyle(Palette.ink)
                 .padding(.horizontal, 14)
                 .padding(.top, 14)
                 .padding(.bottom, 10)
@@ -1271,9 +1265,9 @@ struct CarrierDetailView: View {
 
     private func byDayCard(_ rows: [API.CarrierDayBreakdown]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("THEO NGÀY")
-                .font(.system(size: 12.5, weight: .bold))
-                .foregroundStyle(Palette.muted)
+            Text("Theo ngày")
+                .coChu(15, .bold)
+                .foregroundStyle(Palette.ink)
                 .padding(.horizontal, 14)
                 .padding(.top, 14)
                 .padding(.bottom, 10)
@@ -1327,9 +1321,9 @@ struct CarrierDetailView: View {
     private var recentOrdersCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("DANH SÁCH ĐƠN \(carrier.codeLabel)")
-                    .font(.system(size: 12.5, weight: .bold))
-                    .foregroundStyle(Palette.muted)
+                Text("Danh sách đơn \(carrier.codeLabel)")
+                    .coChu(15, .bold)
+                    .foregroundStyle(Palette.ink)
                 Spacer()
                 NavigationLink(value: Route.orders(allOrdersQuery)) {
                     Text("Xem tất cả ›")

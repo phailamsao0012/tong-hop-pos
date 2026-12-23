@@ -1007,7 +1007,7 @@ struct OrdersHome: View {
     var body: some View {
         @Bindable var nav = nav
         NavigationStack(path: $nav.ordersPath) {
-            TabPage(title: "Vận đơn", greeting: "XUẤT ĐI & ĐƠN VỊ VẬN CHUYỂN", actions: [.sync, .eye, .bell]) {
+            TabPage(title: "Vận đơn", actions: [.sync, .bell]) {
                 if (auth.me?.canView("van-don") ?? false) || (auth.me?.canView("pipeline") ?? false) {
                     VanDonTabView(embedded: true, followsShared: true)
                 } else {

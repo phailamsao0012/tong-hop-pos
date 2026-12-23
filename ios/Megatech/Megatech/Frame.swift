@@ -168,7 +168,8 @@ struct ChildHeader: View {
                 }
                 .buttonStyle(.bam).accessibilityLabel("Quay lại \(crumb)").padding(.leading, -12)
             }
-            Text(title).coChu(22, .bold).foregroundStyle(Palette.ink).lineLimit(2).minimumScaleFactor(0.8)
+            // Trang gốc của một mục ở thanh dưới: cùng cỡ 30 với TabHeader (bốn trang bộ phận một kiểu đầu).
+            Text(title).coChu(back ? 22 : 30, .bold).foregroundStyle(Palette.ink).lineLimit(back ? 2 : 1).minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let info { InfoButton(info).modifier(HeaderSquare()) }
@@ -183,7 +184,8 @@ struct ChildHeader: View {
                 }
                 .buttonStyle(MTPressStyle()).accessibilityLabel("Làm mới")
             }
-            if eye { EyeButton() }
+            if eye && back { EyeButton() }
+            if !back { BellButton() }
         }
     }
 }

@@ -74,8 +74,8 @@ struct PipelineView: View {
             }
 
             // Điều khiển phạm vi & khung thời gian 1 chạm chuẩn Fintech V3
-            ScopeFilterPill(period: periodBinding, pos: Binding(get: { pos }, set: { setPos($0) }))
             MTTimeframeBar(period: periodBinding)
+            ScopeFilterPill(period: periodBinding, pos: Binding(get: { pos }, set: { setPos($0) }), hidePeriod: true)
 
             if let error, data == nil {
                 StateView(error: error) { await reloadAll() }

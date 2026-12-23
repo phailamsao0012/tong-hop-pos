@@ -1224,6 +1224,8 @@ struct CompareView: View {
             // Khuôn "Có số chính" (bản 23): thẻ xanh trên cùng, rồi kỳ, rồi bộ lọc.
             if mode != .table, teamError == nil, let d = data {
                 portfolioHero(d).environment(\.thinking, loading && data != nil)
+            } else if mode != .table, teamError == nil, data == nil, error == nil {
+                TheXanhCho()
             }
             MTTimeframeBar(period: periodBinding)
             ScopeFilterPill(period: periodBinding, pos: posBinding, team: true, hidePeriod: true, fixedProduct: product)

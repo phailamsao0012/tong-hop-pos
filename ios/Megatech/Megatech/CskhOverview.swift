@@ -91,7 +91,7 @@ struct CskhOverviewView: View {
             }
 
             // Khuôn "Có số chính" (bản 23): thẻ xanh trên cùng, rồi kỳ, rồi bộ lọc.
-            if teamError == nil, let t = data?.current.total { heroCard(t, data?.compare?.total) }
+            if teamError == nil, let t = data?.current.total { heroCard(t, data?.compare?.total) } else if teamError == nil, data == nil, error == nil { TheXanhCho() }
             MTTimeframeBar(period: periodBinding)
             ScopeFilterPill(period: periodBinding, pos: posBinding, team: true, hidePeriod: true, fixedProduct: product)
             HrTeamNotice(applies: applied != nil, deptLabel: "CSKH")
