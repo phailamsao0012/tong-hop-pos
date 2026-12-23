@@ -198,6 +198,25 @@ enum DecodeSelfTest {
                 let c = b.shownMuc.first { $0.id == "pos" }?.dong?.first?.c
                 r.check("G_O_C_HONG", c?.count == 2 && c?[0].t == "" && c?[1].t == "9 tr" && c?[1].sac == nil)
             }
+            // Sửa 15h: tên ngắn, ô rộng, số cột theo ô thường.
+            if let ts = BaoCaoDemo.the("thatSale") {
+                let pos = ts.shownMuc.first { $0.id == "pos" }?.dong ?? []
+                r.check("G_NGAN", pos.first?.tenCot == "Gentadox" && pos.first?.title == "MGT - GENTADOX" && pos.dropFirst().first?.tenCot == "Apex")
+                let ng = ts.shownMuc.first { $0.id == "nguoi" }?.dong?.first
+                r.check("G_NGAN_KHONG", ng?.ngan == nil && ng?.tenCot == ng?.ten)
+                r.check("G_SALE_2_COT", BaoCao.hangO(ts.oPhu, chuLon: false).map(\.count) == [2, 2])
+            } else { r.check("G_NGAN", false) }
+            if let tm = BaoCaoDemo.the("thatMkt") {
+                let h = BaoCao.hangO(tm.oPhu, chuLon: false)
+                r.check("G_O_RONG", h.map(\.count) == [1, 2] && BaoCao.oRong(h[0][0]) && h[0][0].nhan == "Số new")
+            } else { r.check("G_O_RONG", false) }
+            if let tt = BaoCaoDemo.the("thatTong") {
+                r.check("G_TONG_3_COT", BaoCao.hangO(tt.oPhu, chuLon: false).map(\.count) == [3])
+                r.check("G_CHU_LON_1_COT", BaoCao.hangO(tt.oPhu, chuLon: true).map(\.count) == [1, 1, 1])
+            } else { r.check("G_TONG_3_COT", false) }
+            let le = [BaoCaoO(nhan: "A", so: "1"), BaoCaoO(nhan: "B", so: "2"), BaoCaoO(nhan: "C", so: "3"), BaoCaoO(nhan: "D", so: "4"), BaoCaoO(nhan: "E", so: "5")]
+            r.check("G_LE_1_O", BaoCao.hangO(le, chuLon: false).map(\.count) == [2, 2, 1])
+            r.check("G_THAT_DOC_DU", ["thatTong", "thatSale", "thatCskh", "thatMkt", "thatVandon"].allSatisfy { BaoCaoDemo.the($0) != nil })
             r.check("G_MUITEN_TANG", BaoCao.muiTen("+8 tr") == "▲ 8 tr")
             r.check("G_MUITEN_GIAM", BaoCao.muiTen("−23 tr") == "▼ 23 tr")
             r.check("G_MUITEN_KHAC", BaoCao.muiTen("45,6%") == "45,6%")

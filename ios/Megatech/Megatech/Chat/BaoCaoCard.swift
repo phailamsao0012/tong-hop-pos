@@ -104,12 +104,16 @@ struct BaoCaoDong: Codable, Hashable {
     var tt: String? = nil
     var nhom: String? = nil
     var c: [BaoCaoCell]? = nil
+    /// Sửa 15h 23/12: tên ngắn cho cột tên của bảng theo cột ("Gentadox" thay tên POS đủ). VoiceOver vẫn đọc `ten`.
+    var ngan: String? = nil
     var title: String { ten ?? t ?? "" }
+    /// Tên hiện ở cột tên của bảng theo cột.
+    var tenCot: String { (ngan?.isEmpty == false ? ngan : nil) ?? title }
 }
 
 extension BaoCaoDong {
     // Trường cũ đọc chặt như trước (sai kiểu thì bỏ cả dòng); trường mới của bản 23 đọc mềm.
-    private enum K: String, CodingKey { case ten, t, so, phu, lech, sac, chip, den, tt, nhom, c }
+    private enum K: String, CodingKey { case ten, t, so, phu, lech, sac, chip, den, tt, nhom, c, ngan }
     init(from decoder: Decoder) throws {
         let k = try decoder.container(keyedBy: K.self)
         ten = try k.decodeIfPresent(String.self, forKey: .ten)
@@ -122,6 +126,7 @@ extension BaoCaoDong {
         den = try k.decodeIfPresent(String.self, forKey: .den)
         tt = BaoCaoMuc3.doc(try? k.decode(String.self, forKey: .tt))
         nhom = try? k.decode(String.self, forKey: .nhom)
+        ngan = try? k.decode(String.self, forKey: .ngan)
         c = (try? k.decode([Lenient<BaoCaoCell>].self, forKey: .c))?.compactMap(\.value)
     }
 }
@@ -279,6 +284,28 @@ extension BaoCao {
         }
     }
     /// Quá 10 dòng thì hiện 8 dòng và nút "Xem hết"; từ 10 dòng trở xuống hiện đủ.
+    /// Ô rộng cả hàng (G3, sửa 15h): ô không có `kpi` mà `phu` dài hơn 36 ký tự.
+    static func oRong(_ o: BaoCaoO) -> Bool { o.kpi == nil && (o.phu?.count ?? 0) > 36 }
+
+    /// Xếp các ô số thành hàng, giữ thứ tự máy chủ gửi. Ô rộng nằm một hàng riêng. Số cột tính theo số ô thường:
+    /// đúng 3 ô thường thì 3 cột, còn lại 2 cột, chữ rất lớn 1 cột. Hàng chỉ còn một ô ở lưới nhiều cột thì ô đó rộng cả hàng.
+    static func hangO(_ ds: [BaoCaoO], chuLon: Bool) -> [[BaoCaoO]] {
+        let thuong = ds.filter { !oRong($0) }.count
+        let per = chuLon ? 1 : (thuong == 3 ? 3 : 2)
+        var out: [[BaoCaoO]] = [], cho: [BaoCaoO] = []
+        for o in ds {
+            if oRong(o) {
+                if !cho.isEmpty { out.append(cho); cho = [] }
+                out.append([o])
+            } else {
+                cho.append(o)
+                if cho.count == per { out.append(cho); cho = [] }
+            }
+        }
+        if !cho.isEmpty { out.append(cho) }
+        return out
+    }
+
     static func soDongHien(_ n: Int, moHet: Bool) -> Int { n > 10 && !moHet ? 8 : n }
 }
 
@@ -785,16 +812,85 @@ struct BaoCaoCardView: View {
     // MARK: G3. Ô số
 
     private var luoiO: some View {
-        let items = report.oPhu
-        let per = typeSize.isAccessibilitySize ? 1 : (items.count == 3 ? 3 : 2)
-        let rows = stride(from: 0, to: items.count, by: per).map { Array(items[$0..<min($0 + per, items.count)]) }
+        let hang = BaoCao.hangO(report.oPhu, chuLon: typeSize.isAccessibilitySize)
+        let per = hang.map(\.count).max() ?? 1
         return VStack(spacing: 10) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                HStack(alignment: .top, spacing: 10) {
-                    ForEach(Array(row.enumerated()), id: \.offset) { _, o in oSo(o, hep: per == 3) }
-                    if row.count < per { ForEach(0..<(per - row.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) } }
+            ForEach(Array(hang.enumerated()), id: \.offset) { _, row in
+                if row.count == 1 && (per > 1 || BaoCao.oRong(row[0])) {
+                    oRong(row[0])
+                } else {
+                    HStack(alignment: .top, spacing: 10) {
+                        ForEach(Array(row.enumerated()), id: \.offset) { _, o in oSo(o, hep: per == 3) }
+                        if row.count < per { ForEach(0..<(per - row.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) } }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Ô rộng cả hàng (G3): trái `nhan`, `so`, các viên; phải `phu` canh phải (tối đa 3 dòng) hoặc thanh KPI.
+    private func oRong(_ o: BaoCaoO) -> some View {
+        let so = an(o.so)
+        let lech = o.lech.map { an(BaoCao.muiTen($0)) }
+        let xau = o.xau
+        let tt = o.tt ?? (xau ? "xau" : nil)
+        return tappable(o.den, title: o.nhan) {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 5) {
+                        if tt != nil { Circle().fill(BaoCaoMau.cham(tt)).frame(width: 7, height: 7) }
+                        Text(o.nhan).coChu(12).foregroundStyle(Color.mtTextSecondary).lineLimit(1)
+                    }
+                    Text(so).coChu(22, .bold).monospacedDigit()
+                        .foregroundStyle(xau ? Color.mtDangerInk : Color.mtTextPrimary)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    if lech != nil || o.ly != nil {
+                        FlowHang(spacing: 5) {
+                            if let lech { vienLech(lech, sac: o.sac) }
+                            if let ly = o.ly, !ly.isEmpty {
+                                Text(ly).coChu(11.5, .semibold).foregroundStyle(Color.mtDangerInk)
+                                    .padding(.horizontal, 7).padding(.vertical, 2)
+                                    .background(Color.mtDangerBg, in: Capsule())
+                            }
+                        }
+                    }
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 0)
+                if let k = o.kpi {
+                    kpiNho(k, hep: false).frame(maxWidth: 200)
+                } else if let phu = o.phu, !phu.isEmpty {
+                    Text(an(phu)).coChu(11.5).foregroundStyle(Color.mtTextSecondary)
+                        .multilineTextAlignment(.trailing).lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.horizontal, 12).padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .khoiNoi(nen: xau ? BaoCaoMau.nenXau : Color.mtSurfaceCard)
+            .overlay {
+                if xau { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(BaoCaoMau.vienXau, lineWidth: 1.5) }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(nhanDoc(o))
+        .accessibilityAddTraits(o.den != nil ? .isButton : [])
+    }
+
+    private func kpiNho(_ k: BaoCaoKpi, hep: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ThanhKpi(dat: k.dat, can: k.can, cao: 5, nen: Palette.vien, to: k.cham == true ? BaoCaoMau.chamKpi : Color.mtSuccessInk, vach: Color.mtTextPrimary)
+            HStack(spacing: 3) {
+                Text("KPI \(k.dat.map { "\(Int($0.rounded()))%" } ?? "—")").coChu(hep ? 11 : 11.5).foregroundStyle(Color.mtTextSecondary)
+                    .lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
+                Spacer(minLength: 1)
+                if k.cham == true {
+                    Text("Chậm").coChu(hep ? 11 : 11.5, .bold).foregroundStyle(Color.mtWarningInk).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
+                } else if k.can != nil {
+                    Text("Kịp").coChu(hep ? 11 : 11.5, .bold).foregroundStyle(Color.mtSuccessInk).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
+                }
             }
         }
     }
@@ -825,21 +921,9 @@ struct BaoCaoCardView: View {
                 }
                 Spacer(minLength: 0)
                 if let k = o.kpi {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ThanhKpi(dat: k.dat, can: k.can, cao: 5, nen: Palette.vien, to: k.cham == true ? BaoCaoMau.chamKpi : Color.mtSuccessInk, vach: Color.mtTextPrimary)
-                        HStack(spacing: 3) {
-                            Text("KPI \(k.dat.map { "\(Int($0.rounded()))%" } ?? "—")").coChu(hep ? 11 : 11.5).foregroundStyle(Color.mtTextSecondary)
-                                .lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
-                            Spacer(minLength: 1)
-                            if k.cham == true {
-                                Text("Chậm").coChu(hep ? 11 : 11.5, .bold).foregroundStyle(Color.mtWarningInk).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
-                            } else if k.can != nil {
-                                Text("Kịp").coChu(hep ? 11 : 11.5, .bold).foregroundStyle(Color.mtSuccessInk).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
-                            }
-                        }
-                    }
+                    kpiNho(k, hep: hep)
                 } else if let phu = o.phu, !phu.isEmpty {
-                    Text(an(phu)).coChu(11.5).foregroundStyle(Color.mtTextSecondary).fixedSize(horizontal: false, vertical: true)
+                    Text(an(phu)).coChu(11.5).foregroundStyle(Color.mtTextSecondary).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(.horizontal, hep ? 10 : 12).padding(.vertical, 11)
@@ -884,7 +968,7 @@ struct BaoCaoCardView: View {
 
     private var thanhTab: some View {
         let chon = tabChon?.id
-        let hang = HStack(spacing: 2) {
+        func hang(_ dem: CGFloat) -> some View { HStack(spacing: 2) {
             ForEach(tabs) { m in
                 let on = m.id == chon
                 Button { withAnimation(.snappy(duration: 0.2)) { ui.tab[tabKey] = m.id } } label: {
@@ -893,7 +977,7 @@ struct BaoCaoCardView: View {
                         if m.kieu == "chu-y", let n = m.dong?.count, n > 0 { huyHieu(n) }
                     }
                     .foregroundStyle(on ? Palette.mtBrandPrimary : Color.mtTextSecondary)
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, dem)
                     .frame(maxWidth: .infinity, minHeight: 40)
                     .background {
                         if on {
@@ -908,10 +992,13 @@ struct BaoCaoCardView: View {
                 .accessibilityAddTraits(on ? [.isSelected] : [])
             }
         }
-        .padding(3)
+        .padding(3) }
+        // Thử đệm 12, rồi 8, rồi 5; vẫn không vừa mới cuộn ngang.
         return ViewThatFits(in: .horizontal) {
-            hang
-            ScrollView(.horizontal, showsIndicators: false) { hang.fixedSize() }
+            hang(12)
+            hang(8)
+            hang(5)
+            ScrollView(.horizontal, showsIndicators: false) { hang(10).fixedSize() }
         }
         .background(BaoCaoMau.thanhTab, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
@@ -951,6 +1038,15 @@ struct BaoCaoCardView: View {
 
     private func khoiCanhBao(_ m: BaoCaoMuc) -> some View {
         let (ds, het) = dongHien(m)
+        // Thử một hàng (tên rồi team) cho cả khối; có dòng nào không vừa thì cả khối xếp chồng.
+        func cacDong(_ motHang: Bool) -> some View {
+            VStack(spacing: 0) {
+                ForEach(Array(ds.enumerated()), id: \.offset) { _, d in
+                    Rectangle().fill(Palette.mtRowDivider).frame(height: 1)
+                    dongCanhBao(d, motHang: motHang)
+                }
+            }
+        }
         return VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Ico("exclamationmark.triangle", size: 17).foregroundStyle(.white)
@@ -966,9 +1062,9 @@ struct BaoCaoCardView: View {
             .background(Color.mtDangerBg)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            ForEach(Array(ds.enumerated()), id: \.offset) { i, d in
-                if i > 0 || true { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
-                dongCanhBao(d)
+            ViewThatFits(in: .horizontal) {
+                cacDong(true)
+                cacDong(false)
             }
             if let het { nutXemHet(m, het) }
         }
@@ -977,30 +1073,34 @@ struct BaoCaoCardView: View {
         .khoiNoi()
     }
 
-    private func dongCanhBao(_ d: BaoCaoDong) -> some View {
+    private func dongCanhBao(_ d: BaoCaoDong, motHang: Bool) -> some View {
         let so = d.so.map { an($0) }
         let coTen = (d.ten ?? "").isEmpty == false
         let doc = coTen ? [d.ten, d.nhom, so].compactMap { $0 }.joined(separator: ", ") : an(d.t ?? "")
         return tappable(d.den, title: d.title) {
             HStack(spacing: 8) {
                 if coTen {
-                    // Tên và team trên một hàng; không đủ chỗ thì team xuống dưới tên, không cắt tên.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(d.ten ?? "").coChu(14, .semibold).foregroundStyle(Color.mtTextPrimary).lineLimit(1).fixedSize()
-                            if let nhom = d.nhom { Text(nhom).coChu(12).foregroundStyle(Color.mtTextSecondary).lineLimit(1).fixedSize() }
-                        }
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(d.ten ?? "").coChu(14, .semibold).foregroundStyle(Color.mtTextPrimary).fixedSize(horizontal: false, vertical: true)
-                            if let nhom = d.nhom { Text(nhom).coChu(12).foregroundStyle(Color.mtTextSecondary).lineLimit(1) }
+                    Group {
+                        if motHang {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text(d.ten ?? "").coChu(14, .semibold).foregroundStyle(Color.mtTextPrimary).lineLimit(1).fixedSize()
+                                if let nhom = d.nhom { Text(nhom).coChu(12).foregroundStyle(Color.mtTextSecondary).lineLimit(1).fixedSize() }
+                            }
+                        } else {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(d.ten ?? "").coChu(14, .semibold).foregroundStyle(Color.mtTextPrimary).lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                if let nhom = d.nhom { Text(nhom).coChu(12).foregroundStyle(Color.mtTextSecondary).lineLimit(1) }
+                            }
+                            .frame(minWidth: 0, idealWidth: 0)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    if let so { Text(BaoCao.muiTen(so)).coChu(13.5, .bold).monospacedDigit().foregroundStyle(Color.mtDangerInk).lineLimit(1).layoutPriority(1) }
+                    if let so { Text(BaoCao.muiTen(so)).coChu(13.5, .bold).monospacedDigit().foregroundStyle(Color.mtDangerInk).lineLimit(1).fixedSize() }
                 } else {
                     Text(an(d.t ?? "")).coChu(14).foregroundStyle(Color.mtTextPrimary)
                         .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
                 }
                 if d.den != nil { muiPhai }
             }
@@ -1031,10 +1131,11 @@ struct BaoCaoCardView: View {
                 Spacer(minLength: 6)
                 vienMuc(xau: xau, td: td, tot: tot)
             }
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .trailing, spacing: 6) {
                 HStack(spacing: 10) {
                     OHinh(hinh, size: 30)
-                    Text(m.ten).coChu(15, .bold).foregroundStyle(Color.mtTextPrimary).fixedSize(horizontal: false, vertical: true)
+                    Text(m.ten).coChu(15, .bold).foregroundStyle(Color.mtTextPrimary).lineLimit(1).minimumScaleFactor(0.85)
+                    Spacer(minLength: 0)
                 }
                 vienMuc(xau: xau, td: td, tot: tot)
             }
@@ -1064,43 +1165,59 @@ struct BaoCaoCardView: View {
         let r = cotRong[m.id] ?? [:]
         let soCot = cot.count - 1
         let xepHang = m.id == "nguoi"
-        // Bề rộng cột: kiểu A tính cả chữ tiêu đề; kiểu B chỉ tính số, tiêu đề dài thì xuống dòng.
+        // Bề rộng cột: tính cả chữ tiêu đề (dauDu); hoặc chỉ chữ dài nhất của tiêu đề, tiêu đề xuống dòng giữa hai chữ.
         func rong(_ dau: Bool) -> [Int: CGFloat] {
             var o: [Int: CGFloat] = [:]
             for i in 0..<soCot { o[i] = dau ? max(r[i] ?? 0, r[100 + i] ?? 0) : max(r[i] ?? 0, r[200 + i] ?? 0) }
             return o
         }
-        func bang(_ gian: CGFloat, dauDu: Bool, le: CGFloat = 10) -> some View {
-            let w = rong(dauDu)
-            return VStack(spacing: 0) {
-                // Hàng tiêu đề cột.
-                HStack(alignment: .bottom, spacing: gian) {
-                    Text(cot[0]).coChu(10.5, .medium).foregroundStyle(Color.mtTextSecondary).lineLimit(1)
-                        .padding(.leading, xepHang ? 28 : 0)
-                        .frame(minWidth: 72, maxWidth: .infinity, alignment: .leading)
-                    ForEach(1..<cot.count, id: \.self) { i in
-                        Text(cot[i]).coChu(10.5, .medium).foregroundStyle(Color.mtTextSecondary)
-                            .multilineTextAlignment(.trailing).lineLimit(dauDu ? 1 : 3)
-                            .fixedSize(horizontal: dauDu, vertical: true)
-                            .frame(width: w[i - 1], alignment: .trailing)
-                    }
+        func dauCot(_ w: [Int: CGFloat], gian: CGFloat, dauDu: Bool, le: CGFloat, lui: CGFloat) -> some View {
+            HStack(alignment: .bottom, spacing: gian) {
+                Text(cot[0]).coChu(10.5, .medium).foregroundStyle(Color.mtTextSecondary).lineLimit(1)
+                    .padding(.leading, lui)
+                    .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+                ForEach(1..<cot.count, id: \.self) { i in
+                    Text(cot[i]).coChu(10.5, .medium).foregroundStyle(Color.mtTextSecondary)
+                        .multilineTextAlignment(.trailing).lineLimit(dauDu ? 1 : 3)
+                        .fixedSize(horizontal: dauDu, vertical: true)
+                        .frame(width: w[i - 1], alignment: .trailing)
                 }
-                .padding(.horizontal, le).padding(.vertical, 7)
-                .background(BaoCaoMau.dauCot)
-                .accessibilityHidden(true)
+            }
+            .padding(.horizontal, le).padding(.vertical, 7)
+            .background(BaoCaoMau.dauCot)
+            .accessibilityHidden(true)
+        }
+        // Bảng một hàng: tên không cắt (fixedSize), không vừa thì ViewThatFits bỏ qua bản này.
+        func motHang(_ gian: CGFloat, le: CGFloat = 10) -> some View {
+            let w = rong(true)
+            return VStack(spacing: 0) {
+                dauCot(w, gian: gian, dauDu: true, le: le, lui: xepHang ? 28 : 0)
                 ForEach(Array(ds.enumerated()), id: \.offset) { i, d in
                     if i > 0 { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
                     dongBang(d, hang: i + 1, xepHang: xepHang, cot: cot, soCot: soCot, rong: w, gian: gian, le: le)
                 }
             }
         }
+        // Bảng hai hàng (sửa 15h): cả mục cùng kiểu. Trên: thứ hạng và tên hết bề ngang; dưới: team ở cột đầu, rồi các ô số.
+        func haiHang(_ gian: CGFloat, dauDu: Bool) -> some View {
+            let w = rong(dauDu)
+            return VStack(spacing: 0) {
+                dauCot(w, gian: gian, dauDu: dauDu, le: 10, lui: 0)
+                ForEach(Array(ds.enumerated()), id: \.offset) { i, d in
+                    if i > 0 { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
+                    dongHaiHang(d, hang: i + 1, xepHang: xepHang, cot: cot, soCot: soCot, rong: w, gian: gian)
+                }
+            }
+        }
         return VStack(spacing: 0) {
             dauBang(m)
             ViewThatFits(in: .horizontal) {
-                bang(6, dauDu: true)
-                bang(4, dauDu: true)
-                bang(3, dauDu: true, le: 8)
-                bang(4, dauDu: false)
+                motHang(6)
+                motHang(4)
+                motHang(3, le: 8)
+                haiHang(10, dauDu: true)
+                haiHang(6, dauDu: true)
+                haiHang(4, dauDu: false)
             }
             // Đo chữ tiêu đề cột ở một lớp ẩn, luôn có, để bề rộng không nhảy qua lại giữa các kiểu.
             .background {
@@ -1112,6 +1229,10 @@ struct BaoCaoCardView: View {
                             Text(w).coChu(10.5, .medium).lineLimit(1).fixedSize().doCot(200 + i - 1)
                         }
                     }
+                    // Bề rộng ô số đo riêng, không phụ thuộc kiểu bảng đang hiện.
+                    ForEach(Array(ds.enumerated()), id: \.offset) { _, d in
+                        ForEach(0..<min(soCot, d.c?.count ?? 0), id: \.self) { i in oBang(d.c![i], dau: i == 0).doCot(i) }
+                    }
                 }
                 .hidden()
             }
@@ -1122,44 +1243,85 @@ struct BaoCaoCardView: View {
         .khoiNoi()
     }
 
-    private func dongBang(_ d: BaoCaoDong, hang: Int, xepHang: Bool, cot: [String], soCot: Int, rong: [Int: CGFloat], gian: CGFloat, le: CGFloat) -> some View {
+    private func docDong(_ d: BaoCaoDong, cot: [String], soCot: Int) -> String {
         let o = d.c ?? []
-        let doc = ([d.title, d.nhom].compactMap { $0 } + (0..<soCot).compactMap { i in
+        return ([d.title, d.nhom].compactMap { $0 } + (0..<soCot).compactMap { i in
             i < o.count ? "\(cot[i + 1]) \(an(BaoCao.muiTen(o[i].t)))" : nil
         } + [BaoCaoMau.doc(d.tt)].compactMap { $0 }).joined(separator: ", ")
-        return tappable(d.den, title: d.title) {
-            HStack(spacing: gian) {
-                HStack(spacing: 6) {
-                    if xepHang {
-                        Text("\(hang)").coChu(11.5, .bold).monospacedDigit()
-                            .foregroundStyle(hang <= 3 ? .white : Color.mtTextSecondary)
-                            .frame(width: 22, height: 22)
-                            .background(hang <= 3 ? Palette.mtBrandPrimary : Palette.vien, in: Circle())
-                    }
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(d.title).coChu(14, .semibold).foregroundStyle(Color.mtTextPrimary).lineLimit(1).truncationMode(.tail)
-                        if let nhom = d.nhom { Text(nhom).coChu(11).foregroundStyle(Color.mtTextSecondary).lineLimit(1) }
-                    }
-                }
-                .frame(minWidth: 72, maxWidth: .infinity, alignment: .leading)
-                ForEach(0..<soCot, id: \.self) { i in
-                    Group {
-                        if i < o.count { oBang(o[i], dau: i == 0) } else { Text(" ") }
-                    }
-                    .doCot(i)
-                    .frame(width: rong[i], alignment: .trailing)
-                }
+    }
+
+    private func soHang(_ hang: Int) -> some View {
+        Text("\(hang)").coChu(11.5, .bold).monospacedDigit()
+            .foregroundStyle(hang <= 3 ? .white : Color.mtTextSecondary)
+            .frame(width: 22, height: 22)
+            .background(hang <= 3 ? Palette.mtBrandPrimary : Palette.vien, in: Circle())
+    }
+
+    private func oCacCot(_ d: BaoCaoDong, soCot: Int, rong: [Int: CGFloat]) -> some View {
+        let o = d.c ?? []
+        return ForEach(0..<soCot, id: \.self) { i in
+            Group {
+                if i < o.count { oBang(o[i], dau: i == 0) } else { Text(" ") }
             }
-            .padding(.horizontal, le).padding(.vertical, 7)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(width: rong[i], alignment: .trailing)
+        }
+    }
+
+    private func nenDong<V: View>(_ d: BaoCaoDong, @ViewBuilder _ v: () -> V) -> some View {
+        v()
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(d.tt == "xau" ? BaoCaoMau.nenXau : Color.clear)
             .overlay(alignment: .leading) {
                 if d.tt != nil { Rectangle().fill(BaoCaoMau.cham(d.tt)).frame(width: 4) }
             }
             .contentShape(.rect)
+    }
+
+    private func dongBang(_ d: BaoCaoDong, hang: Int, xepHang: Bool, cot: [String], soCot: Int, rong: [Int: CGFloat], gian: CGFloat, le: CGFloat) -> some View {
+        tappable(d.den, title: d.title) {
+            nenDong(d) {
+                HStack(spacing: gian) {
+                    HStack(spacing: 6) {
+                        if xepHang { soHang(hang) }
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(d.tenCot).coChu(14, .semibold).foregroundStyle(Color.mtTextPrimary).lineLimit(1).fixedSize()
+                            if let nhom = d.nhom { Text(nhom).coChu(11).foregroundStyle(Color.mtTextSecondary).lineLimit(1).fixedSize() }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    oCacCot(d, soCot: soCot, rong: rong)
+                }
+                .padding(.horizontal, le).padding(.vertical, 7)
+                .frame(minHeight: 44)
+            }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(doc)
+        .accessibilityLabel(docDong(d, cot: cot, soCot: soCot))
+        .accessibilityAddTraits(d.den != nil ? .isButton : [])
+    }
+
+    private func dongHaiHang(_ d: BaoCaoDong, hang: Int, xepHang: Bool, cot: [String], soCot: Int, rong: [Int: CGFloat], gian: CGFloat) -> some View {
+        tappable(d.den, title: d.title) {
+            nenDong(d) {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 8) {
+                        if xepHang { soHang(hang) }
+                        // Tên chỉ cắt khi dài hơn cả bề ngang khối.
+                        Text(d.tenCot).coChu(14, .semibold).foregroundStyle(Color.mtTextPrimary).lineLimit(1)
+                    }
+                    .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+                    HStack(alignment: .firstTextBaseline, spacing: gian) {
+                        Text(d.nhom ?? " ").coChu(11.5).foregroundStyle(Color.mtTextSecondary).lineLimit(1)
+                            .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+                        oCacCot(d, soCot: soCot, rong: rong)
+                    }
+                }
+                .padding(.horizontal, 10).padding(.vertical, 7)
+                .frame(minHeight: 56)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(docDong(d, cot: cot, soCot: soCot))
         .accessibilityAddTraits(d.den != nil ? .isButton : [])
     }
 
@@ -1266,13 +1428,21 @@ struct BaoCaoCardView: View {
                 .buttonStyle(.bam)
                 .accessibilityLabel(mo ? "Ẩn cách tính" : "Xem cách tính")
             }
+            // Chữ nút chính dài ("Mở trang Marketing"): nút Chuyển tiếp gọn theo chữ, nút chính lấy phần còn lại.
+            let dai = (dau?.ten.count ?? 0) > 14 && onForward != nil
             if let dau {
                 Button { onOpen(dau.den, dau.ten) } label: {
-                    Text(dau.ten).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, -8)
+                    Text(dau.ten).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, dai ? -12 : -8)
                 }
                 .buttonStyle(NutChinhStyle(cao: 46))
+                .layoutPriority(dai ? 1 : 0)
             }
-            if let onForward {
+            if dai, let onForward {
+                Button(action: onForward) { Text("Chuyển tiếp").lineLimit(1).fixedSize().padding(.horizontal, -6) }
+                    .buttonStyle(NutPhuStyle(full: false, cao: 46))
+                    .fixedSize()
+                    .accessibilityLabel("Chuyển tiếp")
+            } else if let onForward {
                 Button(action: onForward) {
                     ViewThatFits(in: .horizontal) {
                         Label("Chuyển tiếp", so: "arrowshape.turn.up.right").lineLimit(1)
