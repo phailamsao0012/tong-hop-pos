@@ -12,7 +12,6 @@ enum Brand {
     /// Nền ô nhập / nút viền và đường viền trên màn vào.
     static let field = Palette.dynamic(0xFFFFFF, 0xFFFFFF, lightAlpha: 0.92, darkAlpha: 0.08)
     static let line = Palette.dynamic(0x186932, 0xFFFFFF, lightAlpha: 0.22, darkAlpha: 0.18)
-    static let gradient = LinearGradient(colors: [Color(hex: 0x1b5a45), Color(hex: 0x113c30), Color(hex: 0x0c2e25)], startPoint: .top, endPoint: .bottom)
 }
 
 /// Logo + chữ MEGATECH dùng ở đầu các màn nền xanh.
@@ -71,15 +70,21 @@ struct UnlockControls: View {
     var body: some View {
         VStack(spacing: 14) {
             if !askPassword {
-                Ico(Biometric.icon)
-                    .font(.system(size: 46, weight: .light))
-                    .foregroundStyle(Palette.hinhA)
+                // Bản 23 (D5): ô Face ID hình hai màu trên nền xanh nhạt, bấm để thử lại; đang chờ thì vòng tải nhỏ.
+                Button { Task { await faceID() } } label: {
+                    ZStack {
+                        Ico(Biometric.icon, kieu: .haiMau).soMau(Palette.hinhA, Palette.hinhB)
+                            .font(.system(size: 44, weight: .light))
+                            .opacity(busy ? 0.35 : 1)
+                        if busy { ProgressView().controlSize(.regular).tint(Palette.mtBrandPrimary) }
+                    }
                     .frame(width: 92, height: 92)
-                    // Bản 23: ô hình nền xanh nhạt như hình loại nội dung (mau/nut-1).
                     .background(Palette.oHinh, in: .rect(cornerRadius: 28, style: .continuous))
-                    .thinkingGlow(busy, radius: 26)
-                    .padding(.vertical, 6)
-                    .accessibilityHidden(true)
+                }
+                .buttonStyle(.bam)
+                .disabled(busy || !Biometric.available)
+                .padding(.vertical, 6)
+                .accessibilityLabel("Thử lại \(Biometric.name)")
             }
             if let error {
                 Label(error, so: "exclamationmark.triangle.fill")
@@ -119,8 +124,8 @@ struct UnlockControls: View {
                     .buttonStyle(.bam)
                     .accessibilityLabel(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu")
                 }
-                .padding(.leading, 20).padding(.trailing, 8).padding(.vertical, 5)
-                .oNhapVao(focused)
+                .padding(.leading, 18).padding(.trailing, 6)
+                .oNhapVao(focused, sai: error != nil && !password.isEmpty)
 
                 limeButton(busy ? "Đang kiểm tra…" : "Xác nhận mật khẩu", icon: "key.fill", disabled: password.isEmpty) { await checkPassword() }
                 if Biometric.available {
@@ -164,15 +169,11 @@ struct UnlockControls: View {
         .onChange(of: focused) { _, f in onEvent?(.typing(f)) }
     }
     private func limeButton(_ title: String, icon: String, disabled: Bool, _ action: @escaping () async -> Void) -> some View {
-        Button { Task { await action() } } label: {
-            HStack(spacing: 8) { Ico(icon); Text(title) }
-                .nutVaoChinh(disabled: disabled, busy: busy)
-        }.buttonStyle(.bam).disabled(busy || disabled)
+        Button { Task { await action() } } label: { NhanNutVao(title: title, icon: icon, busy: busy) }
+            .buttonStyle(NutChinhStyle(cao: 54)).disabled(busy || disabled)
     }
     private func outline(_ title: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).nutVaoPhu()
-        }.buttonStyle(.bam).disabled(busy)
+        Button(action: action) { Text(title) }.buttonStyle(NutPhuStyle()).disabled(busy)
     }
     @MainActor private func faceID() async {
         guard !busy else { return }
@@ -221,26 +222,28 @@ struct UnlockControls: View {
     }
 }
 
-// MARK: Bản 23 (D5): ô nhập và nút của màn vào theo mẫu Thẻ xanh (mau/nut-1, nut-3). Nền màn vào giữ nguyên.
+// MARK: Bản 23 (D5): ô nhập của màn vào theo mẫu Thẻ xanh (mau/nut-3). Nút dùng NutChinhStyle / NutPhuStyle chung. Nền màn vào giữ nguyên.
 extension View {
-    /// Ô nhập: nền trắng bo tròn hai đầu, viền mảnh; đang gõ thì viền xanh đậm.
-    func oNhapVao(_ dangGo: Bool = false) -> some View {
-        background(Brand.field, in: .capsule)
-            .overlay(Capsule().strokeBorder(dangGo ? Brand.lime : Brand.line, lineWidth: dangGo ? 1.6 : 1))
+    /// Ô nhập: nền trắng bo 18, cao 54, viền mảnh; đang gõ viền xanh 2; sai viền đỏ (câu báo nằm dưới ô).
+    func oNhapVao(_ dangGo: Bool = false, sai: Bool = false) -> some View {
+        frame(minHeight: 54)
+            .background(Brand.field, in: .rect(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(sai ? Palette.baoA : dangGo ? Palette.mtBrandPrimary : Brand.line, lineWidth: sai || dangGo ? 2 : 1))
             .animation(.snappy(duration: 0.18), value: dangGo)
+            .animation(.snappy(duration: 0.18), value: sai)
     }
-    /// Nút chính: viên xanh đậm chữ trắng, có bóng.
-    func nutVaoChinh(disabled: Bool, busy: Bool) -> some View {
-        font(.system(size: 16, weight: .bold)).foregroundStyle(Brand.limeInk)
-            .frame(maxWidth: .infinity, minHeight: 54)
-            .background(Brand.lime.opacity(disabled ? 0.45 : 1), in: .capsule)
-            .shadow(color: Brand.lime.opacity(disabled ? 0 : 0.28), radius: 10, y: 6)
-            .thinkingGlow(busy, radius: 27)
-    }
-    /// Nút phụ: viên xanh nhạt chữ xanh đậm, không viền.
-    func nutVaoPhu() -> some View {
-        font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Palette.chuPhu)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(Palette.oHinh, in: .capsule)
+}
+
+/// Nhãn nút chính của màn vào: vòng tải nhỏ khi đang chờ (không dùng dải màu chạy quanh nút).
+struct NhanNutVao: View {
+    let title: String
+    var icon: String? = nil
+    var busy = false
+    var body: some View {
+        HStack(spacing: 8) {
+            if busy { ProgressView().tint(.white) } else if let icon { Ico(icon) }
+            Text(title)
+        }
     }
 }

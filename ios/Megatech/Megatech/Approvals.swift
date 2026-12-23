@@ -203,17 +203,9 @@ struct ApprovalSheet: View {
     }
 }
 
-/// Che nội dung khi app không active (màn đa nhiệm / chuyển app): nền xanh thương hiệu + logo.
+/// Che nội dung khi app không active (màn đa nhiệm / chuyển app): cùng nền màn vào (EntryBackdrop) + logo, như BrandSplash.
 struct PrivacyCover: View {
-    var body: some View {
-        ZStack {
-            Brand.gradient.opacity(0.97).ignoresSafeArea()
-            VStack(spacing: 12) {
-                MegatechLogo(size: 72)
-                Text("MEGATECH").font(.system(size: 20, weight: .heavy, design: .rounded)).foregroundStyle(.white)
-            }
-        }
-    }
+    var body: some View { BrandSplash() }
 }
 
 /// Logo chữ M (hai cột + chữ V) màu vàng chanh trên nền xanh đậm.

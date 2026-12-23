@@ -17,11 +17,11 @@ enum ZaloTheme {
 
     /// Bong bóng tin người khác gửi đến: trắng tinh viền mảnh trên nền canvas xám-lam dịu như Zalo.
     static func peerBubbleFill(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: 0x1A2226) : Color.white
+        Palette.mtSurfaceCard
     }
 
     static func peerBubbleStroke(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: 0x2A363B) : Color(hex: 0xD5DCE4)
+        Palette.mtCardBorder
     }
 
     /// Nền viên thời gian cụm tin & nhãn Đã gửi / Đã xem màu xám-lam chuẩn Zalo.
@@ -38,12 +38,15 @@ enum ZaloTheme {
     }
 
     /// Màu tên thành viên trong nhóm (mỗi người một màu riêng dễ phân biệt như Zalo Group).
-    private static let memberHexes: [UInt32] = [
-        0x0D9488, 0x2563EB, 0xD97706, 0xDB2777, 0x7C3AED, 0x059669, 0xDC2626, 0x0284C7
+    /// Bản 23: cặp sáng / tối cùng thứ tự cũ (không ai bị đổi màu), đủ tương phản 4,5 ở cả hai chế độ.
+    private static let memberHexes: [(UInt32, UInt32)] = [
+        (0x0F766E, 0x5EEAD4), (0x1D4ED8, 0x93C5FD), (0xB45309, 0xFCD34D), (0xBE185D, 0xF9A8D4),
+        (0x6D28D9, 0xC4B5FD), (0x047857, 0x6EE7B7), (0xB91C1C, 0xFCA5A5), (0x0369A1, 0x7DD3FC)
     ]
     static func senderColor(for id: String) -> Color {
         let hash = abs(id.unicodeScalars.reduce(0) { ($0 &* 31) &+ Int($1.value) })
-        return Color(hex: memberHexes[hash % memberHexes.count])
+        let p = memberHexes[hash % memberHexes.count]
+        return Palette.dynamic(p.0, p.1)
     }
 
     /// Bảng màu nền Avatar tròn đa sắc theo tên (như danh bạ Zalo).
@@ -55,7 +58,9 @@ enum ZaloTheme {
     static func avatarColors(for seed: String) -> (bg: Color, fg: Color) {
         let hash = abs(seed.unicodeScalars.reduce(0) { ($0 &* 33) &+ Int($1.value) })
         let p = avatarPairs[hash % avatarPairs.count]
-        return (Color(hex: p.0), Color(hex: p.1))
+        // Chế độ tối: chữ trong ảnh đại diện dùng tám màu tối của tên người.
+        let toi = memberHexes[hash % memberHexes.count].1
+        return (Palette.dynamic(p.0, toi), Color(hex: p.1))
     }
 }
 

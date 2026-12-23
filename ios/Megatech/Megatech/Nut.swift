@@ -212,7 +212,7 @@ struct PhimSoStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .coChu(27, .regular, design: .rounded).foregroundStyle(Palette.ink)
-            .frame(maxWidth: .infinity, minHeight: 62)
+            .frame(maxWidth: 120, minHeight: 62)
             .background(configuration.isPressed ? Palette.phuAn : Palette.vien, in: .capsule)
             .contentShape(.capsule)
             .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, p in p }
@@ -367,5 +367,110 @@ struct GiayPhepView: View {
             }.foregroundStyle(Palette.ink).padding(18).frame(maxWidth: .infinity, alignment: .leading).cardSurface().padding(16)
         }
         .navigationTitle("Giấy phép").brandNav()
+    }
+}
+
+// MARK: Bản 23 (D5): nhập mã PIN 6 số bằng bàn phím khoá app (mau/nut-3)
+
+/// Sáu chấm tròn, bàn phím 3 cột (1–9, trống, 0, xoá). Đủ 6 số thì tự gọi `kiem`:
+/// trả về nil là đúng (chấm đầy xanh rồi mới gọi `tiep`), trả về câu báo là sai (chấm rung, rung máy, xoá, câu đỏ).
+/// Giữ phím xoá thì xoá hết. VoiceOver chỉ đọc số lượng đã nhập, không đọc mã. Không ghi mã ra log.
+struct NhapPin: View {
+    var cau: String
+    var phu: String? = nil
+    let kiem: (String) -> String?
+    let tiep: (String) -> Void
+    private let dai = 6
+    @State private var ma = ""
+    @State private var loi: String?
+    @State private var dung = false
+    @State private var sai = 0
+    @State private var ban = false
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        VStack(spacing: 18) {
+            VStack(spacing: 6) {
+                Text(cau).coChu(17, .semibold).foregroundStyle(Palette.ink)
+                if let phu { Text(phu).coChu(13.5).foregroundStyle(Palette.muted).multilineTextAlignment(.center) }
+            }
+            .padding(.horizontal, 8)
+            // Mẫu nut-3: chấm và bàn phím nằm trên một thẻ trắng.
+            VStack(spacing: 16) {
+            HStack(spacing: 16) {
+                ForEach(0..<dai, id: \.self) { i in
+                    let day = i < ma.count || dung
+                    Circle()
+                        .fill(day ? (dung ? Palette.mtBrandPrimary : Palette.ink) : .clear)
+                        .overlay(Circle().strokeBorder(loi != nil && !day ? Palette.baoA : dung ? Palette.mtBrandPrimary : Palette.chuPhu.opacity(0.55), lineWidth: 1.6))
+                        .frame(width: 15, height: 15)
+                        .scaleEffect(i == ma.count - 1 && !still ? 1.12 : 1)
+                        .animation(.snappy(duration: 0.15), value: ma.count)
+                }
+            }
+            .modifier(CardShake(phase: CGFloat(sai)))
+            .animation(still ? nil : .linear(duration: 0.45), value: sai)
+            .sensoryFeedback(.error, trigger: sai)
+            .sensoryFeedback(.success, trigger: dung) { _, v in v }
+            .accessibilityElement()
+            .accessibilityLabel("Mã PIN")
+            .accessibilityValue("Đã nhập \(ma.count) trên \(dai) số")
+            Text(loi ?? " ")
+                .coChu(13.5, .semibold).foregroundStyle(Palette.baoA)
+                .multilineTextAlignment(.center)
+                .frame(minHeight: 18)
+                .accessibilityHidden(loi == nil)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 12) {
+                ForEach(1...9, id: \.self) { n in phim("\(n)") }
+                Color.clear.frame(height: 62).accessibilityHidden(true)
+                phim("0")
+                Button { xoa() } label: {
+                    Ico("delete.left").font(.system(size: 22, weight: .medium)).foregroundStyle(Palette.ink)
+                        .frame(maxWidth: .infinity, minHeight: 62).contentShape(.rect)
+                }
+                    .buttonStyle(.bam)
+                    .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in xoaHet() })
+                    .disabled(ma.isEmpty || ban)
+                    .accessibilityLabel("Xoá")
+                    .accessibilityHint("Giữ để xoá hết")
+            }
+            .padding(.horizontal, 4)
+            }
+            .padding(.vertical, 22).padding(.horizontal, 18)
+            .background(Palette.mtSurfaceCard, in: .rect(cornerRadius: 28, style: .continuous))
+            .shadow(color: .black.opacity(0.05), radius: 14, y: 6)
+        }
+    }
+
+    private func phim(_ so: String) -> some View {
+        Button { go(so) } label: { Text(so) }
+            .buttonStyle(PhimSoStyle())
+            .disabled(ban)
+    }
+    private func go(_ so: String) {
+        guard ma.count < dai, !ban else { return }
+        loi = nil
+        ma += so
+        AccessibilityNotification.Announcement("Đã nhập \(ma.count) trên \(dai) số").post()
+        if ma.count == dai { du() }
+    }
+    private func xoa() { if !ma.isEmpty { ma.removeLast() } }
+    private func xoaHet() { ma = "" }
+    private func du() {
+        ban = true
+        let nhap = ma
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(120))
+            if let l = kiem(nhap) {
+                loi = l; sai += 1
+                try? await Task.sleep(for: .milliseconds(260))
+                ma = ""; ban = false
+            } else {
+                withAnimation(.snappy(duration: 0.2)) { dung = true }
+                try? await Task.sleep(for: .milliseconds(380))
+                tiep(nhap)
+                ma = ""; dung = false; ban = false
+            }
+        }
     }
 }

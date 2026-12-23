@@ -41,7 +41,7 @@ struct LoginView: View {
     }
 
     var body: some View {
-        LoginShell(mood: mood, gaze: gaze, shake: shakes, themed: false) {
+        LoginShell(mood: mood, gaze: gaze, shake: shakes) {
             header.padding(.bottom, 4)
             switch mode {
             case .welcome: welcome
@@ -50,7 +50,7 @@ struct LoginView: View {
             case .approve: approveStep
             case .signup: SignupForm(busy: busy, submit: { n, e, p in await signup(name: n, email: e, password: p) }, back: { back() })
             }
-            if let error, mode != .code {
+            if let error, mode != .code, mode != .form {
                 Label(error, so: "exclamationmark.triangle.fill").mtFont(.cardHeader).foregroundStyle(Self.danger)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -63,15 +63,8 @@ struct LoginView: View {
                         Ico("sparkles")
                         Text("Xem thử giao diện V3 (Dữ liệu mẫu)")
                     }
-                    .font(.system(size: 13.5, weight: .bold))
-                    .foregroundStyle(Color(hex: 0x22D3EE))
-                    .padding(.vertical, 11)
-                    .padding(.horizontal, 14)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(Color(hex: 0x22D3EE).opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color(hex: 0x22D3EE).opacity(0.45), lineWidth: 1) }
                 }
-                .buttonStyle(.bam)
+                .buttonStyle(NutPhuStyle(nho: true))
                 #endif
                 Link("Chính sách bảo mật", destination: API.privacyURL).mtFont(.caption).underline().foregroundStyle(Self.mint).frame(maxWidth: .infinity)
             }
@@ -177,7 +170,7 @@ struct LoginView: View {
         // Khung 19A: nhãn Email / Mật khẩu trên ô, "Nhớ máy này" một dòng, nút Đăng nhập; linh vật và Face ID giữ như cũ.
         VStack(alignment: .leading, spacing: 12) {
             label("Email")
-            field {
+            field(dangGo: focus == .email) {
                 TextField("", text: $email, prompt: Text("Email công ty").foregroundStyle(Brand.ink.opacity(0.45)))
                     .textContentType(.username).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($focus, equals: .email).submitLabel(.next).onSubmit { focus = .password }
@@ -188,7 +181,7 @@ struct LoginView: View {
                 Button("Quên mật khẩu?") { focus = nil; showForgotPassword = true }
                     .mtFont(.caption).underline().foregroundStyle(Self.mint)
             }
-            field {
+            field(dangGo: focus == .password) {
                 HStack(spacing: 8) {
                     Group {
                         if showPassword {
@@ -211,6 +204,11 @@ struct LoginView: View {
                     // Vùng bấm vẫn 44×44 nhưng không đẩy ô Mật khẩu cao hơn ô Email (bản 22).
                     .padding(.vertical, -11)
                 }
+            }
+            // Bản 23 (D5): ô sai viền đỏ kèm một câu ngay dưới ô.
+            if let error {
+                Label(error, so: "exclamationmark.triangle.fill").coChu(13.5, .semibold).foregroundStyle(Palette.baoA)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, -4)
             }
             Toggle(isOn: $remember) {
                 Text("Nhớ máy này").mtFont(.cardHeader).foregroundStyle(Brand.ink)
@@ -267,7 +265,6 @@ struct LoginView: View {
                             .frame(maxWidth: .infinity).frame(minHeight: 60)
                             .background(Brand.field, in: .rect(cornerRadius: 18, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(active ? Self.lime : Brand.line, lineWidth: active ? 2 : 1))
-                            .thinkingGlow(busy, radius: 18)
                             .animation(.snappy(duration: 0.18), value: digits.count)
                     }
                 }
@@ -308,7 +305,7 @@ struct LoginView: View {
                 VStack(spacing: 10) {
                     Text("\(n)").mtFont(.heroNumber).monospacedDigit().foregroundStyle(Self.limeInk).lineLimit(1).minimumScaleFactor(0.6)
                         .frame(width: 128, height: 128).background(Self.lime, in: .rect(cornerRadius: 28))
-                        .thinkingGlow(pollStatus == "pending", radius: 30).padding(.vertical, 6)
+                        .padding(.vertical, 6)
                     if pollStatus == "pending" {
                         Text(remaining > 0 ? "Đang chờ duyệt · còn \(remaining / 60):\(String(format: "%02d", remaining % 60))" : "Đang chờ duyệt…")
                             .mtFont(.body).foregroundStyle(Self.mint).monospacedDigit()
@@ -331,21 +328,17 @@ struct LoginView: View {
     private func label(_ text: String) -> some View {
         Text(text).mtFont(.cardHeader).foregroundStyle(Brand.ink).padding(.bottom, -6)
     }
-    private func field<C: View>(@ViewBuilder _ c: () -> C) -> some View {
-        c().font(.body).foregroundStyle(Brand.ink).tint(Self.lime)
-            .padding(.horizontal, 20).padding(.vertical, 15)
-            .oNhapVao()
+    private func field<C: View>(dangGo: Bool = false, @ViewBuilder _ c: () -> C) -> some View {
+        c().font(.body).foregroundStyle(Brand.ink).tint(Palette.mtBrandPrimary)
+            .padding(.horizontal, 18)
+            .oNhapVao(dangGo, sai: mode == .form && error != nil && !dangGo)
     }
     private func primary(_ title: String, disabled: Bool, _ action: @escaping () async -> Void) -> some View {
-        Button { Task { await action() } } label: {
-            Text(busy ? "Đang xử lý…" : title)
-                .nutVaoChinh(disabled: disabled, busy: busy)
-        }.buttonStyle(.bam).disabled(busy || disabled)
+        Button { Task { await action() } } label: { NhanNutVao(title: busy ? "Đang xử lý…" : title, busy: busy) }
+            .buttonStyle(NutChinhStyle(cao: 54)).disabled(busy || disabled)
     }
     private func outline(_ title: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).nutVaoPhu()
-        }.buttonStyle(.bam).disabled(busy)
+        Button(action: action) { Text(title) }.buttonStyle(NutPhuStyle()).disabled(busy)
     }
 
     // MARK: Hành động

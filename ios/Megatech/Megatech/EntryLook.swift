@@ -1,8 +1,8 @@
 import SwiftUI
 
-// Màn vào app nền sáng (Build 21, anh Vũ 22/12/2026: màn vào cũ nền đêm có tia chớp "ghê", đổi sang tươi sáng, thân thiện với
+// Màn vào app nền sáng (Build 21, anh Vũ 22/12/2026: màn vào cũ nền đêm "ghê", đổi sang tươi sáng, thân thiện với
 // nông nghiệp, có chuyển động). Dùng chung cho màn logo khi mở app, đăng nhập, "Chào mừng trở lại" và "App đang khóa".
-// Nền trắng xanh rất nhạt có vệt nắng loang chậm; bản tối giữ xanh đêm dịu, không có tia chớp. Bật Giảm chuyển động: nền đứng yên.
+// Nền trắng xanh rất nhạt có vệt nắng loang chậm; bản tối giữ xanh đêm dịu. Bật Giảm chuyển động: nền đứng yên.
 
 /// Anh chọn kiểu B (23/12/2026): logo "sống" ở màn vào (bò gật đầu, gà mổ, lợn vẫy đuôi; gõ mật khẩu thì nhắm mắt).
 

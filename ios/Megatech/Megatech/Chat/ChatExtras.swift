@@ -886,12 +886,12 @@ struct ZaloWallpaperPickerSheet: View {
                     // Bản xem trước trực tiếp bong bóng chat trên nền đang chọn
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text("BẢN XEM TRƯỚC PHÒNG CHAT")
-                                .font(.system(size: 11, weight: .heavy))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 3)
-                                .background(Color.black.opacity(0.26), in: Capsule())
+                            Text("Xem trước phòng chat")
+                                .coChu(12.5, .semibold)
+                                .foregroundStyle(ZaloTheme.statusPillInk)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(ZaloTheme.statusPillFill(scheme), in: Capsule())
                             Spacer()
                         }
 

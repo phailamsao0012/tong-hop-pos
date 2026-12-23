@@ -117,7 +117,7 @@ struct CoverRoot: View {
 
 /// Màn khoá: nền xanh thương hiệu phủ lên nội dung đã làm mờ, "App đang khóa", mở bằng Face ID
 /// (dự phòng: mật khẩu MEGATECH hoặc mật mã iPhone). Không bao giờ để lộ màn xám của hệ thống phía sau.
-/// Màn khoá: cùng giao diện màn đăng nhập (nền đêm, tia chớp, linh vật logo trên thẻ) phủ kín nội dung, "App đang khóa",
+/// Màn khoá: cùng giao diện màn đăng nhập (nền sáng, linh vật logo trên thẻ) phủ kín nội dung, "App đang khóa",
 /// mở bằng Face ID (dự phòng: mật khẩu MEGATECH hoặc mật mã iPhone). Tự hỏi Face ID khi quay lại app.
 struct LockScreen: View {
     @Environment(AppLock.self) private var lock
@@ -148,7 +148,7 @@ struct LockScreen: View {
                 }
             })
             Button("Đăng xuất") { Task { await auth.logout(); lock.locked = false } }
-                .font(.system(size: 13, weight: .semibold)).foregroundStyle(Brand.danger).frame(maxWidth: .infinity)
+                .coChu(15, .semibold).foregroundStyle(Palette.baoA).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
         }
         .onAppear { initialBg = lock.backgrounds }
         .onChange(of: lock.phase) { _, p in
@@ -505,65 +505,62 @@ struct SessionsSection: View {
 }
 
 /// Sheet cài đặt / đổi mã PIN 6 số riêng của app (lưu băm PBKDF2-HMAC-SHA256 trong Keychain).
+/// Bản 23 (D5): bàn phím khoá app, từng bước "Mã hiện tại" (nếu đã có), "Mã mới", "Nhập lại mã mới".
 struct PinSetupSheet: View {
     let done: (String) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var current = ""
-    @State private var next = ""
-    @State private var again = ""
-    @State private var error: String?
+    private enum Buoc { case hienTai, moi, nhapLai }
     private let hadPin = AppPinStore.hasPin
+    @State private var buoc: Buoc = AppPinStore.hasPin ? .hienTai : .moi
+    @State private var moi = ""
 
     var body: some View {
         NavigationStack {
-            Form {
-                if hadPin {
-                    Section("Mã PIN hiện tại") {
-                        SecureField("Nhập 6 chữ số hiện tại", text: $current)
-                            .keyboardType(.numberPad)
-                            .onChange(of: current) { _, v in current = String(v.filter(\.isNumber).prefix(6)) }
-                    }
-                }
-                Section(hadPin ? "Mã PIN mới (6 chữ số)" : "Tạo mã PIN mới (6 chữ số)") {
-                    SecureField("Mã PIN 6 số", text: $next)
-                        .keyboardType(.numberPad)
-                        .onChange(of: next) { _, v in next = String(v.filter(\.isNumber).prefix(6)) }
-                    SecureField("Nhập lại mã PIN 6 số", text: $again)
-                        .keyboardType(.numberPad)
-                        .onChange(of: again) { _, v in again = String(v.filter(\.isNumber).prefix(6)) }
-                }
-                if let error {
-                    Text(error).font(.caption).foregroundStyle(Color.bad)
-                }
-                Section {
-                    Text("Mã PIN dùng để xác nhận nhanh khi tắt yêu cầu \(AppLock.biometryName) hoặc gửi yêu cầu đổi SĐT / Email. Mã PIN được mã hoá an toàn trong Keychain trên thiết bị này.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+            ScrollView {
+                NhapPin(cau: cau, phu: phu, kiem: kiem, tiep: tiep)
+                    .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 20)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .background(Palette.mtBackground)
             .navigationTitle(hadPin ? "Đổi mã PIN" : "Thiết lập mã PIN")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Hủy") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Lưu") { save() }
-                        .disabled(next.count != 6 || next != again || (hadPin && current.count != 6))
-                }
-            }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Hủy") { dismiss() } } }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.large])
     }
 
-    private func save() {
-        if hadPin && !AppPinStore.verify(pin: current) {
-            error = "Mã PIN hiện tại chưa đúng."
-            return
+    private var cau: String {
+        switch buoc {
+        case .hienTai: "Mã hiện tại"
+        case .moi: "Mã mới"
+        case .nhapLai: "Nhập lại mã mới"
         }
-        guard AppPinStore.save(pin: next) else {
-            error = "Không lưu được mã PIN. Thử lại."
-            return
+    }
+    private var phu: String {
+        switch buoc {
+        case .hienTai: "Nhập mã PIN đang dùng để đổi sang mã mới."
+        case .moi: "Mã PIN dùng để xác nhận nhanh khi tắt yêu cầu \(AppLock.biometryName) hoặc gửi yêu cầu đổi SĐT / Email."
+        case .nhapLai: "Nhập lại đúng sáu số vừa chọn."
         }
-        dismiss()
-        done(hadPin ? "Đã đổi mã PIN ứng dụng." : "Đã thiết lập mã PIN ứng dụng.")
+    }
+    private func kiem(_ ma: String) -> String? {
+        switch buoc {
+        case .hienTai: return AppPinStore.verify(pin: ma) ? nil : "Mã PIN chưa đúng"
+        case .moi: return nil
+        case .nhapLai:
+            if ma != moi { moi = ""; buoc = .moi; return "Hai lần nhập chưa khớp. Chọn lại mã mới." }
+            return AppPinStore.save(pin: ma) ? nil : "Không lưu được mã PIN. Thử lại."
+        }
+    }
+    private func tiep(_ ma: String) {
+        switch buoc {
+        case .hienTai: buoc = .moi
+        case .moi: moi = ma; buoc = .nhapLai
+        case .nhapLai:
+            moi = ""
+            dismiss()
+            done(hadPin ? "Đã đổi mã PIN ứng dụng." : "Đã thiết lập mã PIN ứng dụng.")
+        }
     }
 }
 
@@ -571,41 +568,21 @@ struct PinVerifySheet: View {
     let title: String
     let verified: () -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var pin = ""
-    @State private var error: String?
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Nhập mã PIN ứng dụng (6 số)") {
-                    SecureField("6 chữ số", text: $pin)
-                        .keyboardType(.numberPad)
-                        .onChange(of: pin) { _, v in
-                            pin = String(v.filter(\.isNumber).prefix(6))
-                            error = nil
-                        }
-                }
-                if let error {
-                    Text(error).font(.caption).foregroundStyle(Color.bad)
-                }
+            ScrollView {
+                NhapPin(cau: "Nhập mã PIN ứng dụng", phu: "Sáu số bạn đã đặt trong Bảo mật.",
+                        kiem: { AppPinStore.verify(pin: $0) ? nil : "Mã PIN chưa đúng" },
+                        tiep: { _ in dismiss(); verified() })
+                    .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 20)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .background(Palette.mtBackground)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Hủy") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Xác nhận") {
-                        if AppPinStore.verify(pin: pin) {
-                            dismiss()
-                            verified()
-                        } else {
-                            error = "Mã PIN chưa đúng."
-                        }
-                    }
-                    .disabled(pin.count != 6)
-                }
-            }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Hủy") { dismiss() } } }
         }
-        .presentationDetents([.height(260)])
+        .presentationDetents([.large])
     }
 }

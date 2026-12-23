@@ -25,13 +25,13 @@ struct CustomerCardBubble: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Ico((info?.authorized == false) ? "lock.shield.fill" : "person.crop.rectangle.stack.fill")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle((info?.authorized == false) ? Color.warn : Color(hex: 0x059669))
-                Text("THẺ KHÁCH HÀNG")
-                    .font(.system(size: 10.5, weight: .bold))
-                    .tracking(0.5)
-                    .foregroundStyle((info?.authorized == false) ? Color.warn : Color(hex: 0x059669))
+                Ico((info?.authorized == false) ? "lock.shield.fill" : "person.crop.rectangle.stack.fill", kieu: .haiMau)
+                    .soMau((info?.authorized == false) ? Palette.baoA : Palette.hinhA, (info?.authorized == false) ? Palette.baoB : Palette.hinhB)
+                    .font(.system(size: 14, weight: .bold))
+                Text("Thẻ khách hàng")
+                    .coChu(12.5, .semibold)
+                    .lineLimit(1).fixedSize()
+                    .foregroundStyle((info?.authorized == false) ? Palette.baoA : Palette.chuPhu)
                 Spacer(minLength: 4)
                 PosLabel(id: info?.posId ?? payload.posId, name: info?.posName ?? payload.posName, size: 13)
                     .font(.system(size: 11, weight: .semibold))
