@@ -225,6 +225,30 @@ Lưu ý cho mục D: chữ đỏ, xanh lá nằm trên thẻ xanh không đủ t
 - So kỳ trước cũng phải cùng loại số (`previous.newNet`).
 - Thêm test: nhãn và số đi đôi trong ba trường hợp (có `newNet`, chỉ có `sections.mkt.newNet`, không có).
 
+## Kiểm mục D2 (87063d1e)
+
+Đã đọc mã và xem ảnh Sale, CSKH, Vận đơn, bốn ô Tổng quan. Khuôn đúng mẫu, số đúng nguồn.
+
+Bốn chỗ làm khác plan, chốt:
+
+- (a) Dải Sale/CSKH giữ ba ô của bản 22: **đồng ý**.
+- (b) Tab CSKH thêm thẻ Doanh thu CSKH, "Ghi cuộc gọi" là nút chính: **đồng ý**.
+- (c) Tab Vận đơn lấy Đơn chuyển đi làm số chính: **đồng ý**, sửa điểm 1 dưới đây.
+- (d) Bảng bốn bộ phận kiểu "2A có màu": **giữ nguyên**, vì đã được chọn trước đó.
+
+Tám chỗ sửa:
+
+1. **Hoàn / Huỷ tô đỏ cả hai.** Ảnh hiện "8 / 0" đỏ hết trong khi huỷ là 0%. Bản 22 tô riêng: hoàn từ 7% chỉ đỏ số hoàn, huỷ từ 5% chỉ đỏ số huỷ. Làm lại như vậy: viên đỏ chỉ ôm số vượt ngưỡng, dấu "/" và số kia trắng.
+2. **Thẻ xanh tab CSKH kẹt khung xương khi lỗi.** `load()` chỉ đặt `secKhoa` khi `sections` tải được. Nếu riêng `sections` lỗi mà phần khác tải được thì `error = nil` và thẻ đứng khung xương mãi. Làm theo luật chung của thẻ xanh: lỗi cùng khoá thì giữ số cũ, khác khoá thì "—" và "Bấm để thử lại".
+3. **Thẻ xanh tab CSKH chờ cả 11 lượt gọi.** `load()` đợi tất cả mới gán. Gán `periodSections` ngay khi nó về để số chính hiện trước.
+4. **Số kỳ cũ dưới tên kỳ mới ở tab CSKH.** "Cuộc gọi · <kỳ>", "Doanh thu CSKH · <kỳ>", "Xếp hạng CSKH · <kỳ>" đổi tên kỳ ngay lúc bấm nhưng số vẫn của kỳ trước tới khi tải xong. Cùng lỗi với D1: gắn khoá cho `callsToday`, `periodSections`, `periodOverview`.
+5. **Tab CSKH thiếu thanh kỳ.** Ba trang kia có `ThanhKy`, tab CSKH chỉ có viên lọc. Thêm `ThanhKy` dưới nút "Ghi cuộc gọi", viên lọc dùng `hidePeriod: true`. `PipelineView` đang để viên lọc trên thanh kỳ: đổi lại cho cùng thứ tự.
+6. **Đầu trang bốn bộ phận chưa giống nhau.** Sale chữ nhỏ không dòng phụ; CSKH, Vận đơn chữ to, có dòng phụ viết hoa, Vận đơn bị xuống hai dòng. Bỏ hai dòng phụ, một cỡ tên trang. Mắt ẩn số chỉ có một chỗ là trên thẻ xanh (Sale đang có hai, Vận đơn để ở đầu trang). Bên phải đầu trang: Tìm, Chuông; Vận đơn giữ thêm nút đồng bộ.
+7. **Tên mục viết hoa toàn bộ.** "HẸN GỌI LẠI HÔM NAY", "THEO DỰ ÁN · TỪ 01/12", "KHÁCH ĐANG CẦM", "THEO HÃNG", "DANH SÁCH CUỘC GỌI", "QUẢN LÝ CHUYÊN SÂU CSKH"… còn bên Sale là "KPI doanh số theo người". Đổi hết sang viết thường kiểu `TenMuc`, chữ màu mực; chỉ icon mang màu cảnh báo. Bỏ mã nội bộ lọt ra màn hình: "TÊN ĐỐI TÁC GỐC TRÊN PANCAKE (S3B.3)". Trong Vận đơn, "Đơn xuất đi" đổi thành "Đơn chuyển đi" cho cùng một tên với thẻ xanh.
+8. **Trang MKT.** Tên bảng giải thích đang là "Doanh thu MKT" trong khi thẻ ghi "DT New": dùng `k.nhan`. Đường nhỏ lấy `newNet ?? 0`, thiếu số thì rơi về 0: có ngày thiếu `newNet` thì bỏ đường.
+
+Ảnh cần thêm: trang MKT; Tổng quan kỳ Tháng; tab CSKH cuộn xuống phần doanh thu và xếp hạng; Vận đơn khi hoàn dưới 7%; Sale với cỡ chữ máy lớn nhất.
+
 ## Tiêu chí xong
 
 - `grep -rn 'Image(systemName:' ios` chỉ còn các ký hiệu trong danh sách giữ ở A2. `grep -rn 'buttonStyle(.plain)'` còn 0, trừ chỗ có ghi chú lý do. `Color(hex:` ngoài `Palette.swift` chỉ còn màu POS, hãng vận chuyển, biểu đồ.
