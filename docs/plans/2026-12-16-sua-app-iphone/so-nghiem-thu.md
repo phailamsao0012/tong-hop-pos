@@ -186,3 +186,5 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 - C8 chuyển tiếp: **Chưa đạt**. Gửi hỏng vẫn báo "Đã chuyển tiếp". Đã trả tổ sửa.
 - V1 màn vào kiểu B: **Đạt**. Việc nhỏ kèm theo: ô Mật khẩu cao hơn ô Email.
 - Hai việc nhỏ về ảnh (ảnh đại diện chỉ ở ảnh đầu cụm, tin trả lời có ảnh kèm chữ khít ảnh): **Đạt**.
+- Web đăng nhập kiểu B: lên web thật 8h54 ngày 23/12 (bản a058750b), kiểm trang và nhật ký sau khi lên không có lỗi. **Đạt**.
+- Đọc lại d4c93264: gửi hỏng đã báo đúng, hai ô đăng nhập đã cao bằng nhau. Thấy thêm một lỗi mà lần đầu Đầu não bỏ sót: chọn người bằng hai lần tìm khác nhau thì chỉ người khớp lần tìm cuối nhận được. Đã trả tổ sửa tiếp.
