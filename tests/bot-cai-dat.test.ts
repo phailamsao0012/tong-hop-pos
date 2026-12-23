@@ -5,10 +5,10 @@ import { test } from 'node:test';
 import { Kho } from '../chat/lib/kho';
 import { BOTS, BOT_IDS, type BotId } from '../lib/chat/bot';
 import {
-  BOT_CAI_DAT_KEY, BOT_DA_GUI_KEY, PHAN_BOT, botGui, botVe, docBotVe, docCaiDat, docDaGui, gioChonDuoc, kiemBot, lanToi, locPhan, macDinhBot, macDinhMap, phanBat, theoLich, type BotCaiDat,
+  BOT_CAI_DAT_KEY, BOT_DA_GUI_KEY, BOT_IM_KEY, IM_VO_HAN, PHAN_BOT, botGui, botVe, docBotVe, docCaiDat, docDaGui, docIm, gioChonDuoc, kiemBot, lanToi, locPhan, macDinhBot, macDinhMap, phanBat, theoLich, type BotCaiDat,
 } from '../lib/chat/bot-cai-dat';
 import { theCua, type BaoCao } from '../lib/chat/the-bao-cao';
-import { botCuaGoi, datNguoi, goiThemBot, luuBot, thuBot, trangBot, xemBot } from '../lib/zalo/bot-may-chu';
+import { botCuaGoi, datIm, datNguoi, goiThemBot, guiSo, luuBot, soBot, thuBot, trangBot, xemBot } from '../lib/zalo/bot-may-chu';
 import { BOSS_FIVE_KEY, type BossData, type BossPage } from '../lib/zalo/boss-report';
 import { GOI_KEY, cleanGoi, emptyGoi, nhanBot, type Goi } from '../lib/zalo/goi/goi';
 import { DEFAULT_REPORT_SCHEDULE } from '../lib/zalo/report-schedule';
@@ -226,19 +226,76 @@ void test('xem trước và gửi thử: thẻ từ số đã lưu, chỉ tới 
   await assert.rejects(thuBot(f.db, { id: 'viec', caiDat: macDinhBot('viec') }, 'u-toi', luc('10:30'), (async () => false) as never), /chưa nhận tin thử/);
 });
 
+void test('tạm im: trong lúc im không bot nào gửi, hết giờ tự gửi lại, mốc đã qua không gửi bù, cuộc họp chưa tới thì vẫn nhắc', async () => {
+  const f = await sep();
+  const im = (den: unknown, t: number) => datIm(f.db, { den }, t);
+  await assert.rejects(im('xx', luc('09:30')), /không hợp lệ/); await assert.rejects(im(new Date(luc('09:00')).toISOString(), luc('09:30')), /sau lúc này/);
+  await assert.rejects(im('2026-12-31T00:00:00Z', luc('09:30')), /tối đa 31 ngày/); await assert.rejects(im(undefined, luc('09:30')), /Thiếu giờ/);
+  await f.dat('zalo_photo_wait_v1', [{ imageId: 'x', chatId: f.a.id, caption: '', label: '8h', first: luc('08:00'), last: luc('08:00'), tries: 1 }]);
+  f.raw.prepare("INSERT INTO zalo_meetings (id,no,title,place,start_at,note,created_by,created_at,updated_at) VALUES ('h1',1,'Họp ảo','',?,'',?,'2026-10-24T00:00:00Z','2026-10-24T00:00:00Z')").run(new Date(luc('11:30')).toISOString(), f.a.id);
+  f.raw.prepare("INSERT INTO zalo_meeting_invites (meeting_id,contact_id) VALUES ('h1',?)").run(f.b.id);
+  assert.equal((await im(new Date(luc('11:00')).toISOString(), luc('09:30'))).imDen, new Date(luc('11:00')).toISOString());
+  assert.equal((await trangBot(f.db, true, luc('10:00'))).imDen, new Date(luc('11:00')).toISOString());
+  assert.ok((await trangBot(f.db, true, luc('10:00'))).bots.every((b) => b.caiDat.bat), 'cài đặt từng bot giữ nguyên lúc im');
+  assert.equal(f.raw.prepare("SELECT COUNT(*) AS n FROM app_settings WHERE key='zalo_photo_wait_v1'").get()!.n, 0, 'ảnh đang chờ gửi lại thì bỏ');
+  await f.tick(luc('10:00')); await f.tick(luc('10:45'));
+  assert.deepEqual([f.the.length, f.anh.length, f.chu.length], [0, 0, 0]);
+  await f.tick(luc('11:00'));
+  assert.deepEqual([f.the.length, f.chu.map((x) => [x.chat, x.bot])], [0, [[f.b.id, 'hop']]], 'hết im: nhắc họp sắp tới, không gửi bù báo cáo 10h');
+  f.xoa(); await f.tick(luc('12:00'));
+  assert.deepEqual(f.cua(f.a.id), ['tong', 'sale', 'cskh', 'mkt']);
+  // Tới khi bật lại; dữ liệu hỏng thì coi như không im.
+  await im(IM_VO_HAN, luc('13:00')); f.xoa(); await f.tick(luc('15:00')); assert.equal(f.the.length, 0);
+  assert.equal((await im(null, luc('15:10'))).imDen, null); await f.tick(luc('17:00')); assert.equal(f.cua(f.a.id).length, 5);
+  assert.equal(f.raw.prepare('SELECT COUNT(*) AS n FROM app_settings WHERE key=?').get(BOT_IM_KEY)!.n, 0);
+  assert.deepEqual(['{hỏng', null, { den: 5 }, { den: 'xx' }, { den: '2026-10-27T00:00:00Z' }].map((x) => docIm(x, luc('10:00'))), [null, null, null, null, null]);
+});
+
+void test('số bây giờ: tính tới lúc hỏi, giữ 5 phút cho mọi bot; vừa có lượt gửi thì dùng số đó; ảnh xem trước lưu lại số cũ không bị nhận nhầm', async () => {
+  const f = await sep();
+  const { env } = await import('cloudflare:workers'), cu = env.DEMO_MODE; (env as { DEMO_MODE?: string }).DEMO_MODE = '';
+  try {
+    const hoi: string[] = [], tinh = (async (day: string, h: string) => { hoi.push(`${day} ${h}`); await new Promise((r) => setTimeout(r, 5)); return so(day, `${Number(h.slice(0, 2))}h${h.slice(3)}`); }) as never;
+    const [a, b] = await Promise.all([soBot(f.db, 'sale', luc('11:43'), tinh), soBot(f.db, 'tong', luc('11:43'), tinh)]);
+    assert.deepEqual([hoi, a.the.loai, b.the.loai, a.luc], [['2026-10-27 11:43'], 'sale', 'tong', new Date(luc('11:43')).toISOString()]);
+    await soBot(f.db, 'mkt', luc('11:47'), tinh); assert.equal(hoi.length, 1);
+    await soBot(f.db, 'mkt', luc('11:49'), tinh); assert.equal(hoi.length, 2);
+    const luu = (id: string, data: BossData, at: number) => f.raw.prepare('INSERT OR REPLACE INTO app_settings (key,value,updated_at) VALUES (?,?,?)').run(`zalo_img:${id.repeat(32)}`, JSON.stringify({ kind: 'bossReport', part: 1, page: 'tong', data }), new Date(at).toISOString());
+    luu('a', so('2026-10-27', '12h'), luc('12:00'));
+    assert.equal((await soBot(f.db, 'sale', luc('12:03'), tinh)).luc, new Date(luc('12:00')).toISOString()); assert.equal(hoi.length, 2, 'dùng số của lượt 12h');
+    luu('b', so('2026-10-27', '8h'), luc('14:00'));
+    assert.equal((await soBot(f.db, 'sale', luc('14:01'), tinh)).luc, new Date(luc('14:01')).toISOString(), 'số 8h lưu lại lúc 14h không phải số lúc 14h');
+    assert.equal((await xemBot(f.db, 'sale', false, luc('14:01'))).luc, new Date(luc('08:00')).toISOString());
+    await assert.rejects(soBot(f.db, 'viec', luc('14:01'), tinh), /không báo số/);
+    await assert.rejects(soBot(f.db, 'sale', luc('16:00'), (async () => { throw new Error('SQL gì đó'); }) as never), /Chưa tính được số/);
+    assert.equal((await soBot(f.db, 'sale', luc('16:01'), tinh)).luc, new Date(luc('16:01')).toISOString(), 'lỗi một lần thì lần sau tính lại');
+    // Chuyển tiếp: thẻ do máy chủ dựng, vào phòng của chính người bấm, đúng tên và mục đang bật.
+    await f.dat(BOT_CAI_DAT_KEY, { bots: { sale: { ten: 'Trợ lý Sale', phan: tat('sale', 'nguoi') } } });
+    const goi: { path: string; body: { uid: string; bot: string; zbs: { senderTag: string; baoCao: BaoCao } } }[] = [];
+    const chat = (async (path: string, x: { body: never }) => { goi.push({ path, body: x.body }); return { status: 200, data: { ok: true, roomId: 'p1', msgId: 't1' } }; }) as never;
+    assert.deepEqual(await guiSo(f.db, { id: 'sale' }, 'u-toi', luc('16:02'), tinh, chat), { ok: true, roomId: 'p1', msgId: 't1', luc: new Date(luc('16:01')).toISOString() });
+    assert.deepEqual([goi.length, goi[0].path, goi[0].body.uid, goi[0].body.bot, goi[0].body.zbs.senderTag, goi[0].body.zbs.baoCao.muc.some((m) => m.id === 'nguoi')], [1, 'gui', 'u-toi', 'sale', 'Trợ lý Sale', false]);
+    await assert.rejects(guiSo(f.db, { id: 'sale' }, 'u-toi', luc('16:02'), tinh, (async () => ({ status: 400, data: {} })) as never), /chưa nhận thẻ/);
+  } finally { (env as { DEMO_MODE?: string }).DEMO_MODE = cu; }
+});
+
 void test('quyền: người được giao việc chỉ xem, chủ hệ thống mới lưu, thêm người, gửi thử', async () => {
   const f = await sep();
-  const url = 'https://web.test/api/giao-viec/bot', { GET, PUT } = await import('../app/api/giao-viec/bot/route'), { POST: NGUOI } = await import('../app/api/giao-viec/bot/nguoi/route'), { POST: THU } = await import('../app/api/giao-viec/bot/thu/route');
+  const url = 'https://web.test/api/giao-viec/bot', { GET, PUT } = await import('../app/api/giao-viec/bot/route'), { POST: NGUOI } = await import('../app/api/giao-viec/bot/nguoi/route'), { POST: THU } = await import('../app/api/giao-viec/bot/thu/route'), { GET: SO } = await import('../app/api/giao-viec/bot/so/route'), { POST: IM } = await import('../app/api/giao-viec/bot/im/route');
   const goi = (m: string, u: string, b: object) => new Request(u, { method: m, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
   try {
     assert.equal((await GET(new Request(url))).status, 401);
+    assert.deepEqual([(await SO(new Request(`${url}/so?id=sale`))).status, (await IM(goi('POST', `${url}/im`, { den: null }))).status], [401, 401]);
     const gd = await loginAs(f.raw, 'director'); await f.dat('zalo_bosses_v1', [gd]);
     const r = await (await GET(new Request(url))).json() as { owner: boolean };
     assert.equal(r.owner, false);
     assert.equal((await PUT(goi('PUT', url, { id: 'sale', caiDat: macDinhBot('sale') }))).status, 403);
     assert.equal((await NGUOI(goi('POST', `${url}/nguoi`, { bot: 'sale', nguoi: f.a.id, nhan: false }))).status, 403);
     assert.equal((await THU(goi('POST', `${url}/thu`, { id: 'sale', caiDat: macDinhBot('sale') }))).status, 403);
+    assert.equal((await IM(goi('POST', `${url}/im`, { den: 'vo-han' }))).status, 403);
+    assert.equal((await SO(new Request(`${url}/so?id=hop`))).status, 400, 'giám đốc hỏi được, nhưng bot Nhắc họp không có số');
     logout(); await loginAs(f.raw, 'owner');
+    assert.deepEqual([(await IM(goi('POST', `${url}/im`, { den: 'vo-han' }))).status, (await IM(goi('POST', `${url}/im`, { den: null }))).status, (await IM(goi('POST', `${url}/im`, {}))).status], [200, 200, 400]);
     assert.equal((await PUT(goi('PUT', url, { id: 'sale', caiDat: macDinhBot('sale') }))).status, 200);
     assert.equal((await NGUOI(goi('POST', `${url}/nguoi`, { bot: 'sale', nguoi: f.a.id, nhan: false }))).status, 200);
     assert.equal((await PUT(goi('PUT', url, { id: 'sale', caiDat: { ...macDinhBot('sale'), ten: '' } }))).status, 400);

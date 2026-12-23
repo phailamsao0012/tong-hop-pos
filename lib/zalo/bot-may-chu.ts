@@ -1,21 +1,25 @@
 // Phần máy chủ của trang cài đặt từng bot (Giao việc → Cài đặt báo cáo, anh Vũ 23/12/2026: "phải có phần setting, setting con bot nào tên gì,
 // báo cáo gì"). Cài đặt của bot ở lib/chat/bot-cai-dat.ts; ai nhận vẫn nằm ở gói từng người (lib/zalo/goi), trang này chỉ là cách nhìn theo bot.
 // Xem trước và gửi thử dùng số báo cáo đã lưu gần nhất, không quét đơn gốc ban ngày.
+import { env } from 'cloudflare:workers';
 import { BOT_IDS, isBotId, type BotId } from '@/lib/chat/bot';
-import { BOT_BAO_CAO, BOT_CAI_DAT_KEY, BOT_ICONS, BOT_ICON_TEN, BOT_MAUS, BOT_MAU_HEX, BOT_MAU_TEN, PHAN_BOT, coHomQua, docCaiDat, gioChonDuoc, kiemBot, laBotBaoCao, locPhan, macDinhBot, phanBat, theoLich, type BotBaoCao, type BotCaiDat, type LanGui } from '@/lib/chat/bot-cai-dat';
+import { BOT_BAO_CAO, BOT_CAI_DAT_KEY, BOT_IM_KEY, BOT_ICONS, BOT_ICON_TEN, BOT_MAUS, BOT_MAU_HEX, BOT_MAU_TEN, PHAN_BOT, coHomQua, docCaiDat, gioChonDuoc, kiemBot, kiemIm, laBotBaoCao, locPhan, macDinhBot, phanBat, theoLich, type BotBaoCao, type BotCaiDat, type LanGui } from '@/lib/chat/bot-cai-dat';
 import { theCua, type BaoCao } from '@/lib/chat/the-bao-cao';
 import { callChat } from '@/lib/chat/noi-bo';
 import { webOrigin } from '@/lib/notify/origin';
+import { backgroundQuery, withTimeout } from '@/lib/shared/heavy-query';
 import { analyzeSources, sourceAlertText, weakSourceText } from '@/lib/reports/sale-nguon';
 import { addDays, todayVn } from '@/lib/shared/report-time';
-import { loadBotCaiDat, loadDaGui } from '@/lib/zalo/bot-kho';
-import { bossImages } from '@/lib/zalo/boss-report';
+import { loadBotCaiDat, loadDaGui, loadIm } from '@/lib/zalo/bot-kho';
+import { bossReportData } from '@/lib/zalo/boss-data';
+import { bossImages, type BossData } from '@/lib/zalo/boss-report';
 import { loadGoiStore } from '@/lib/zalo/goi/chep';
 import { goiOf, goiTimeOptions, nhanBot, none, sendsAny, type Goi } from '@/lib/zalo/goi/goi';
 import { goiGroupKind, latestBossData, loadSchedule, saveGoi, type GoiPerson } from '@/lib/zalo/goi/may-chu';
 import { kenhOf, loadKenh, sendToApp, tomTatOf, type AppSend } from '@/lib/zalo/kenh';
 import { lowRateText } from '@/lib/zalo/low-rate';
 import { saveMorningImage } from '@/lib/zalo/morning-store';
+import { PHOTO_WAIT_KEY } from '@/lib/zalo/photo-wait';
 import { REPORT_SCHEDULE_KEY, TIME_OPTIONS, type ReportSchedule } from '@/lib/zalo/report-schedule';
 import { loadTat } from '@/lib/zalo/tat-bot';
 import { THE_KEY, theBaoCao, theBat } from '@/lib/zalo/the-bao-cao';
@@ -31,6 +35,8 @@ export type BotTrang = {
   lich: { guiSep: boolean; homQua: string | null; gioViec: string; hopTruoc: number; canhTu: string; canhToi: string };
   /** Bot Zalo đang tắt; báo cáo trong app đang bật dạng thẻ. */
   tatZalo: boolean; the: boolean; now: string;
+  /** Đang tạm im mọi bot tới lúc nào: giờ ISO, 'vo-han' = tới khi bật lại, null = không im. */
+  imDen: string | null;
   /** Tên mục, hình, màu để app vẽ, không viết cứng lại trong app. */
   danhMuc: { phan: typeof PHAN_BOT; hinh: { id: string; ten: string }[]; mau: { id: string; ten: string; hex: readonly [string, string] }[] };
 };
@@ -57,9 +63,9 @@ export function goiThemBot(g: Goi, bot: BotId, on: boolean, schedule: ReportSche
 
 export async function trangBot(db: D1Database, owner: boolean, now = Date.now()): Promise<BotTrang> {
   const schedule = await loadSchedule(db);
-  const [map, daGui, store, contacts, tatZalo, kenh, the, st] = await Promise.all([
+  const [map, daGui, store, contacts, tatZalo, kenh, the, st, imDen] = await Promise.all([
     loadBotCaiDat(db), loadDaGui(db), loadGoiStore(db, schedule, now), listContacts(db), loadTat(db), loadKenh(db),
-    db.prepare('SELECT value FROM app_settings WHERE key=?').bind(THE_KEY).first<{ value: string }>(), readZaloSetting(db, 'zalo_settings_v1', DEFAULT_ZALO_SETTINGS),
+    db.prepare('SELECT value FROM app_settings WHERE key=?').bind(THE_KEY).first<{ value: string }>(), readZaloSetting(db, 'zalo_settings_v1', DEFAULT_ZALO_SETTINGS), loadIm(db, now),
   ]);
   const bots = theoLich(map, schedule.boss), settings = { ...DEFAULT_ZALO_SETTINGS, ...st };
   const list = contacts.filter((c) => c.active && (owner || c.kind !== 'ngoai'));
@@ -78,7 +84,7 @@ export async function trangBot(db: D1Database, owner: boolean, now = Date.now())
       };
     }),
     lich: { guiSep: schedule.boss.send, homQua: schedule.boss.yesterdayTime, gioViec: schedule.overdue.time, hopTruoc: settings.remindBeforeMeetingMin, canhTu: settings.idleFrom, canhToi: settings.idleTo },
-    tatZalo, the: the ? theBat(the.value) : true, now: new Date(now).toISOString(),
+    tatZalo, the: the ? theBat(the.value) : true, now: new Date(now).toISOString(), imDen,
     danhMuc: { phan: PHAN_BOT, hinh: BOT_ICONS.map((id) => ({ id, ten: BOT_ICON_TEN[id] })), mau: BOT_MAUS.map((id) => ({ id, ten: BOT_MAU_TEN[id], hex: BOT_MAU_HEX[id] })) },
   };
 }
@@ -106,6 +112,17 @@ export async function luuBot(db: D1Database, body: { id?: unknown; caiDat?: unkn
   const doi = cu[id].ten !== moi.ten || cu[id].icon !== moi.icon || cu[id].mau !== moi.mau;
   const phong = doi ? (await chat('dong-bo', { method: 'POST', timeoutMs: 6000 }).catch(() => null))?.status === 200 : true;
   return { ok: true, caiDat: moi, phong };
+}
+
+/** Tạm im mọi bot tới giờ `den` (ISO, hoặc 'vo-han'); null = bật lại. Mốc báo cáo trong lúc im không gửi bù, ảnh đang chờ gửi lại thì bỏ. */
+export async function datIm(db: D1Database, body: { den?: unknown }, now = Date.now()) {
+  if (body.den === undefined) throw new Error('Thiếu giờ tạm im.');
+  const imDen = kiemIm(body.den, now);
+  const xoa = (key: string) => db.prepare('DELETE FROM app_settings WHERE key=?').bind(key).run();
+  if (!imDen) { await xoa(BOT_IM_KEY); return { ok: true, imDen }; }
+  await writeZaloSetting(db, BOT_IM_KEY, { den: imDen, at: new Date(now).toISOString() });
+  await xoa(PHOTO_WAIT_KEY);
+  return { ok: true, imDen };
 }
 
 /** Thêm, bỏ một người nhận của một bot. Ghi vào gói của người đó, các phần khác của gói giữ nguyên. */
@@ -141,6 +158,11 @@ function tinMau(bot: BotId, now: number): { phan: string; tin: string }[] {
   ];
 }
 
+/** Lúc cắt số ("10h", "11h43" của ngày đó). Không lấy giờ lưu ảnh: xem trước, gửi thử dạng ảnh lưu lại số cũ với giờ mới. */
+const gioCat = (d: BossData): number | null => {
+  const m = /^(\d{1,2})h(\d{2})?$/.exec(d.until ?? '');
+  return m ? Date.parse(`${d.day}T${m[1].padStart(2, '0')}:${m[2] ?? '00'}:00+07:00`) : null;
+};
 export type BotXem = { /** Thẻ đủ mọi mục, trang tự lọc theo mục đang chọn. */ the: BaoCao | null; anh: string | null; tin: { phan: string; tin: string }[]; luc: string | null };
 /** Xem trước một bot: thẻ dựng từ số báo cáo đã lưu gần nhất, hoặc ảnh khi chọn gửi dạng ảnh. Không gửi gì. */
 export async function xemBot(db: D1Database, id: unknown, anh: boolean, now = Date.now()): Promise<BotXem> {
@@ -149,7 +171,44 @@ export async function xemBot(db: D1Database, id: unknown, anh: boolean, now = Da
   const so = await latestBossData(db, now);
   if (!so) return { the: null, anh: null, tin: [], luc: null };
   const img = anh ? bossImages(so.data, true).find((x) => x.img.page === bot)?.img : undefined;
-  return { the: theBaoCao(so.data, bot), anh: img ? await saveMorningImage(db, img, now) : null, tin: [], luc: so.at };
+  return { the: theBaoCao(so.data, bot), anh: img ? await saveMorningImage(db, img, now) : null, tin: [], luc: new Date(gioCat(so.data) ?? Date.parse(so.at)).toISOString() };
+}
+
+type SoNay = { at: number; data: BossData };
+/** Số vừa tính dùng lại trong 5 phút cho mọi bot, mọi người hỏi, nên hỏi dồn dập cũng chỉ đọc đơn gốc tối đa 12 lần một giờ. */
+export const GIU_SO_MS = 5 * 60000;
+const DOI_TOI_DA_MS = 80_000;
+const kho = new WeakMap<D1Database, { xong?: SoNay; dang?: Promise<SoNay> }>();
+/** Số báo cáo từ 0h tới lúc hỏi, cùng hàm với báo cáo gửi theo giờ. Vừa có lượt gửi trong 5 phút thì lấy số của lượt đó. */
+async function soLucNay(db: D1Database, now: number, tinh: typeof bossReportData): Promise<SoNay> {
+  const day = todayVn(now), k = kho.get(db) ?? {};
+  kho.set(db, k);
+  const con = (x: SoNay) => x.data.day === day && !!x.data.until && now >= x.at && now - x.at < GIU_SO_MS;
+  if (k.xong && con(k.xong)) return k.xong;
+  k.dang ??= (async () => {
+    const luu = await latestBossData(db, now).catch(() => null), cu = luu && { at: gioCat(luu.data) ?? 0, data: luu.data };
+    // Bản xem thử (số ảo) chỉ có số của những ngày đã tạo sẵn.
+    if (cu && (con(cu) || env.DEMO_MODE === '1')) return cu;
+    // Luồng đọc của việc nền: không chiếm luồng của các trang đang mở.
+    return { at: now, data: await backgroundQuery(() => tinh(day, new Date(now + 7 * 3600000).toISOString().slice(11, 16), false, now, db), DOI_TOI_DA_MS) };
+  })().then((x) => (k.xong = x)).finally(() => { k.dang = undefined; });
+  const loi = 'Chưa tính được số lúc này, thử lại sau ít phút.';
+  return withTimeout(k.dang, DOI_TOI_DA_MS, loi).catch((e) => { console.error('bot so: tính số lỗi', e instanceof Error ? e.message : e); throw new Error(loi); });
+}
+/** Phím "Số bây giờ" trong phòng bot: thẻ đủ mọi mục như xemBot, app tự lọc theo mục đang bật. Không gửi tin nào. */
+export async function soBot(db: D1Database, id: unknown, now = Date.now(), tinh = bossReportData): Promise<{ the: BaoCao; luc: string }> {
+  const bot = idBot(id);
+  if (!laBotBaoCao(bot)) throw new Error('Bot này không báo số, không hỏi số được.');
+  const so = await soLucNay(db, now, tinh);
+  return { the: theBaoCao(so.data, bot), luc: new Date(so.at).toISOString() };
+}
+/** Muốn chuyển tiếp số vừa hỏi: đặt thẻ đó vào phòng bot của chính người bấm rồi trả mã tin, app mở màn chuyển tiếp có sẵn với tin này.
+ *  Số do máy chủ dựng lại, app không gửi số lên nên không sửa được. */
+export async function guiSo(db: D1Database, body: { id?: unknown }, userId: string, now = Date.now(), tinh = bossReportData, chat: typeof callChat = callChat) {
+  const { the, luc } = await soBot(db, body.id, now, tinh), c = (await loadBotCaiDat(db))[the.loai];
+  const r = await chat<{ ok?: boolean; roomId?: string; msgId?: string }>('gui', { body: { uid: userId, bot: the.loai, zbs: theCua(locPhan(the, c) ?? the, c.ten) }, timeoutMs: 20000 }).catch(() => null);
+  if (r?.status !== 200 || !r.data.roomId || !r.data.msgId) throw new Error('Máy chủ nhắn tin chưa nhận thẻ này. Thử lại sau ít phút.');
+  return { ok: true, roomId: r.data.roomId, msgId: r.data.msgId, luc };
 }
 
 /** Gửi thử bản đang chỉnh (chưa cần lưu) vào app của chính người bấm, không gửi ai khác. */

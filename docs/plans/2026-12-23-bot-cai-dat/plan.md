@@ -23,6 +23,13 @@ Mẫu bấm được: https://claude.ai/artifact/QHvrA1UhMmhrBFzaVfT2GA
 5. Trang web: Giao việc, Cài đặt báo cáo, thẻ "Bot báo cáo" ở đầu trang.
 6. App (Tổ iOS): màn Danh sách bot, Cài đặt bot, dùng cùng route.
 
+## Bổ sung 23/12 trưa: số lúc này, tạm im
+- `GET /api/giao-viec/bot/so?id=`: thẻ số từ 0h tới lúc hỏi, cùng hàm tính với báo cáo theo giờ. Tính một lần cho cả 5 bot, giữ 5 phút; vừa có lượt gửi thì dùng số của lượt đó. Câu đọc chạy ở luồng việc nền, không chiếm luồng của trang đang mở. Không tạo tin.
+- `POST /api/giao-viec/bot/so {id}`: đặt thẻ đó vào phòng bot của chính người bấm, trả `roomId`, `msgId` để app mở màn chuyển tiếp có sẵn. Số do máy chủ dựng, app không gửi số lên.
+- `POST /api/giao-viec/bot/im {den}`: `den` là giờ ISO (tối đa 31 ngày), `'vo-han'` = tới khi bật lại, `null` = bật lại ngay. Chỉ chủ hệ thống. Lưu `bot_im_v1`; `GET /api/giao-viec/bot` trả thêm `imDen`.
+- Lúc im mọi bot coi như tắt, cài đặt từng bot giữ nguyên. Mốc báo cáo bị lỡ không gửi bù. Hết im mà cuộc họp chưa bắt đầu thì vẫn nhắc. Đọc `bot_im_v1` lỗi thì coi như không im.
+- Kèm: danh sách đơn để đọc sẵn tên hãng (`van-don-sent.ts`) chỉ đọc trong chỉ mục, lúc web vừa khởi động không còn câu gần 10 giây.
+
 ## Tiêu chí xong
 - Test: chưa chỉnh thì người nhận, giờ và nội dung y như cũ; tắt bot thì không ai nhận bot đó, bot khác vẫn gửi; bỏ mục thì thẻ không có mục đó; đổi thứ tự đúng; người chỉ nhận 1 bot thì chỉ nhận bot đó; tên mới lên phòng chat.
 - `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm build` đạt.

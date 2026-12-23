@@ -75,13 +75,17 @@ void test('Vận đơn app: số bằng cách cũ, đơn chung chỉ mở JSON m
   clearSentPartnerCache(); resetSentPartnerWarm();
   const now = Date.parse('2026-10-12T09:40:00Z');
   const truoc = jsonIds.length;
-  assert.ok(await warmSentPartners(spy, posIds, now, 1) > 0);
+  const plan = raw.prepare("EXPLAIN QUERY PLAN SELECT o.rowid AS r FROM raw_pos_orders o WHERE o.pos_id IN ('a','b') AND o.first_sent_at IS NOT NULL AND o.first_sent_at>='x' AND o.first_sent_at<'y' AND o.status_code<>7 ORDER BY o.first_sent_at DESC").all().map((x) => String(x.detail)).join(' ');
+  assert.match(plan, /USING COVERING INDEX/, 'danh sách đơn đọc trọn trong chỉ mục, không mở từng dòng');
+  let luot = await warmSentPartners(spy, posIds, now, 1);
+  assert.ok(luot.doc > 0);
   assert.ok(jsonIds.slice(truoc).length > 0 && jsonIds.slice(truoc).every((n) => n <= 100), 'đọc từng ít, không giữ luồng cron lâu');
-  while (await warmSentPartners(spy, posIds, now, 1)) { /* đọc nốt */ }
+  while (!luot.xong) luot = await warmSentPartners(spy, posIds, now, 1); // đọc nốt
   const warmed = jsonIds.reduce((x, n) => x + n, 0);
   await check(monthStart, today);
   assert.equal(jsonIds.reduce((x, n) => x + n, 0), warmed, 'đã đọc sẵn đủ cả tháng');
   raw.prepare("UPDATE raw_pos_orders SET fetched_at='2026-10-12T09:41:00.000Z' WHERE id=?").run(one);
-  assert.equal(await warmSentPartners(spy, posIds, now + 60_000), 0, 'đang nghỉ');
-  assert.equal(await warmSentPartners(spy, posIds, now + 11 * 60_000), 1);
+  assert.deepEqual(await warmSentPartners(spy, posIds, now + 60_000), { doc: 0, xong: true }, 'đang nghỉ');
+  let moi = 0; do { luot = await warmSentPartners(spy, posIds, now + 11 * 60_000, 1); moi += luot.doc; } while (!luot.xong);
+  assert.equal(moi, 1, 'chỉ đọc lại đơn vừa đổi');
 });

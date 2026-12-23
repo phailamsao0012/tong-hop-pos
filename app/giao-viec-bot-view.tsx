@@ -4,14 +4,15 @@
 // chứ như này chung chung không quản lý được"). Trái: danh sách bot. Giữa: tên, hình, giờ, mục, người nhận của bot đang chọn. Phải: xem trước,
 // đổi theo từng lần bấm. Tên, hình, giờ, mục lưu bằng nút Lưu; người nhận lưu ngay khi bấm (ghi vào gói của người đó).
 import { useEffect, useRef, useState } from 'react';
-import { Bot, GripVertical, Plus, RotateCcw, Save, Search, Send, X } from 'lucide-react';
+import { BellOff, Bot, GripVertical, Plus, RefreshCw, RotateCcw, Save, Search, Send, X } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Switch } from '@/components/ui/switch';
 import { BOTS, type BotId } from '@/lib/chat/bot';
-import { BOT_ICONS, BOT_ICON_TEN, BOT_MAUS, BOT_MAU_TEN, PHAN_BOT, laBotBaoCao, lanToi, locPhan, macDinhBot, phanBat, type BotCaiDat } from '@/lib/chat/bot-cai-dat';
+import { BOT_ICONS, BOT_ICON_TEN, BOT_MAUS, BOT_MAU_TEN, IM_VO_HAN, PHAN_BOT, laBotBaoCao, lanToi, locPhan, macDinhBot, phanBat, type BotCaiDat } from '@/lib/chat/bot-cai-dat';
 import { TIME_OPTIONS, WEEKDAY_SHORT, timeLabel } from '@/lib/zalo/report-schedule';
 import type { BotNguoi, BotTrang, BotXem, NhanQua } from '@/lib/zalo/bot-may-chu';
 import type { Goi } from '@/lib/zalo/goi/goi';
@@ -112,12 +113,34 @@ function ChonNguoi({ bot, ten, nguoi, doiNguoi, dong, ban }: { bot: BotId; ten: 
   );
 }
 
+/** Tạm im mọi bot: 1 giờ, tới 7h sáng mai, tới khi bật lại. */
+function TamIm({ dat, ban }: { dat: (den: string) => void; ban: boolean }) {
+  const [mo, setMo] = useState(false);
+  const mai = () => `${new Date(Date.now() + 31 * 3600000).toISOString().slice(0, 10)}T00:00:00.000Z`;
+  const chon: [string, string, () => string][] = [
+    ['Trong 1 giờ', '', () => new Date(Date.now() + 3600000).toISOString()], ['Tới 7h sáng mai', '', mai], ['Tới khi tôi bật lại', 'Không tự gửi lại', () => IM_VO_HAN],
+  ];
+  return (
+    <Popover open={mo} onOpenChange={setMo}>
+      <PopoverTrigger className="btn tap" disabled={ban}><BellOff size={14} />Tạm im tất cả</PopoverTrigger>
+      <PopoverContent align="end" className="w-64 gap-1 p-2 text-[13px]">
+        <p className="m-0 px-2 pt-1 text-xs text-ink-3">Mọi bot ngừng gửi cho mọi người. Báo cáo bị lỡ không gửi bù.</p>
+        {chon.map(([ten, phu, den]) => (
+          <button key={ten} type="button" className="tap flex w-full items-baseline justify-between gap-2 rounded-lg px-2 py-2 text-left text-ink hover:bg-surface-2" onClick={() => { setMo(false); dat(den()); }}>
+            {ten}{phu && <span className="text-[11.5px] text-ink-3">{phu}</span>}
+          </button>
+        ))}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export function GiaoViecBot() {
   const [d, setD] = useState<BotTrang | null>(null), [error, setError] = useState('');
   const [sel, setSel] = useState<BotId>('tong');
   /** Bản đang chỉnh của từng bot, chưa lưu. */
   const [nhap, setNhap] = useState<Partial<Record<BotId, BotCaiDat>>>({}), [lich, setLich] = useState<Partial<Lich>>({});
-  const [xem, setXem] = useState<Record<string, BotXem | { loi: string }>>({}), [busy, setBusy] = useState(''), [chon, setChon] = useState(false), [ban, setBan] = useState('');
+  const [xem, setXem] = useState<Record<string, BotXem | { loi: string }>>({}), [busy, setBusy] = useState(''), [chon, setChon] = useState(false), [ban, setBan] = useState(''), [hoi, setHoi] = useState(false);
   const tai = () => void workApi<BotTrang>('/api/giao-viec/bot').then((x) => { setD(x); setError(''); }, (e: Error) => setError(e.message));
   useEffect(tai, []);
   // Khung Gói từng người vừa lưu: đọc lại ai nhận bot nào, giữ nguyên phần bot đang chỉnh dở.
@@ -141,9 +164,12 @@ export function GiaoViecBot() {
   const nguoiCua = (id: BotId) => d.nguoi.filter((p) => p.bots.includes(id));
   const nhan = nguoiCua(sel), toi = nhan.filter(nhanDuoc).length;
   const luc = vn(d.now), gioTin = sel === 'viec' ? [lichNay.gioViec] : bot.gio;
-  const lan = baoCao || sel === 'viec' ? lanToi(baoCao ? c : { ...c, gio: null }, gioTin, luc.slice(0, 10), luc.slice(11, 16)) : null;
+  // Đang tạm im: lần gửi tới tính từ lúc hết im (mốc đúng giờ hết im vẫn gửi nên lùi 1 phút).
+  const im = d.imDen, tu = im && im !== IM_VO_HAN ? vn(new Date(Date.parse(im) - 60000).toISOString()) : luc;
+  const lan = im !== IM_VO_HAN && (baoCao || sel === 'viec') ? lanToi(baoCao ? c : { ...c, gio: null }, gioTin, tu.slice(0, 10), tu.slice(11, 16)) : null;
+  const imChu = im && im !== IM_VO_HAN ? `tới ${timeLabel(vn(im).slice(11, 16))} ${vn(im).slice(0, 10) === luc.slice(0, 10) ? 'hôm nay' : `ngày ${ngay(vn(im))}`}` : 'tới khi bật lại';
   const lanChu = lan && `${timeLabel(lan.time)} ${lan.day === luc.slice(0, 10) ? 'hôm nay' : `ngày ${ngay(lan.day)}`}`;
-  const tinhTrang = (id: BotId, x: BotCaiDat): { chu: string; tone: 'green' | 'gray' | 'orange' } => !x.bat ? { chu: 'Đang tắt', tone: 'gray' }
+  const tinhTrang = (id: BotId, x: BotCaiDat): { chu: string; tone: 'green' | 'gray' | 'orange' } => !x.bat ? { chu: 'Đang tắt', tone: 'gray' } : im ? { chu: 'Đang tạm im', tone: 'orange' }
     : laBotBaoCao(id) && !d.lich.guiSep ? { chu: 'Lịch chung đang tắt', tone: 'orange' }
       : !nguoiCua(id).some(nhanDuoc) ? { chu: 'Chưa ai nhận', tone: 'orange' } : { chu: 'Đang chạy', tone: 'green' };
   const tt = tinhTrang(sel, c);
@@ -162,6 +188,15 @@ export function GiaoViecBot() {
     const r = await workApi<{ kieu: 'the' | 'anh' | 'chu' }>('/api/giao-viec/bot/thu', 'POST', { id: sel, caiDat: c });
     return `Đã gửi thử vào app của bạn${r.kieu === 'anh' && c.kieu === 'the' ? ', dạng ảnh vì máy chủ nhắn tin chưa nhận thẻ' : ''}. Không ai khác nhận.`;
   });
+  const datIm = (den: string | null) => chay('im', async () => {
+    const r = await workApi<{ imDen: string | null }>('/api/giao-viec/bot/im', 'POST', { den });
+    setD((x) => x && { ...x, imDen: r.imDen });
+    return r.imDen ? 'Đã tạm im mọi bot.' : 'Các bot gửi lại từ mốc kế tiếp.';
+  });
+  const hoiSo = () => {
+    setHoi(true);
+    void workApi<{ the: BotXem['the']; luc: string }>(`/api/giao-viec/bot/so?id=${sel}`).then((r) => setXem((o) => ({ ...o, [khoaXem]: { the: r.the, anh: null, tin: [], luc: r.luc } })), (e: Error) => toast(e.message, { kind: 'error' })).finally(() => setHoi(false));
+  };
   const doiNguoi = (p: BotNguoi, on: boolean) => {
     setBan(p.id);
     void workApi<{ bots: BotId[]; goi: Goi }>('/api/giao-viec/bot/nguoi', 'POST', { bot: sel, nguoi: p.id, nhan: on })
@@ -170,7 +205,14 @@ export function GiaoViecBot() {
   };
 
   return (
-    <ChartCard icon={Bot} title="Bot báo cáo" subtitle="Mỗi bot báo một loại: đặt tên, hình, giờ gửi, nội dung và người nhận">
+    <ChartCard icon={Bot} title="Bot báo cáo" subtitle="Mỗi bot báo một loại: đặt tên, hình, giờ gửi, nội dung và người nhận"
+      action={d.owner && !im ? <TamIm ban={khoa} dat={(den) => void datIm(den)} /> : undefined}>
+      {im && (
+        <output className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-warn-bg px-3 py-2.5 text-[13px] text-ink">
+          <BellOff size={16} className="shrink-0 text-warn" /><span className="min-w-0 flex-1"><b>Mọi bot đang tạm im {imChu}.</b> Không ai nhận báo cáo, nhắc việc, cảnh báo.</span>
+          {d.owner && <button type="button" className="btn tap" disabled={khoa} onClick={() => void datIm(null)}>Bật lại</button>}
+        </output>
+      )}
       <div className="grid gap-4 lg:grid-cols-[232px_minmax(0,1fr)] xl:grid-cols-[232px_minmax(0,1fr)_330px]">
         <ul className="m-0 grid list-none grid-cols-2 content-start gap-1 p-0 lg:grid-cols-1" aria-label="Danh sách bot">
           {d.bots.map((b) => {
@@ -274,7 +316,9 @@ export function GiaoViecBot() {
 
         <aside className="min-w-0 lg:col-start-2 lg:pl-4 xl:col-start-3 xl:pl-0" aria-label="Xem trước">
           <div className="rounded-2xl bg-surface-2 p-3">
-            <div className="mb-2 flex items-center gap-2"><BotHinh icon={c.icon} mau={c.mau} size={28} tat={!c.bat} /><div className="min-w-0 leading-tight"><b className="block truncate text-[13px] text-ink">{c.ten || 'Chưa đặt tên'}</b><span className="text-[11.5px] text-ink-3">Xem trước{dangXem && 'luc' in dangXem && dangXem.luc ? `, số lúc ${vn(dangXem.luc).slice(11, 16)} ngày ${ngay(vn(dangXem.luc))}` : baoCao ? '' : ', số mẫu'}</span></div></div>
+            <div className="mb-2 flex items-center gap-2"><BotHinh icon={c.icon} mau={c.mau} size={28} tat={!c.bat} /><div className="min-w-0 leading-tight"><b className="block truncate text-[13px] text-ink">{c.ten || 'Chưa đặt tên'}</b><span className="text-[11.5px] text-ink-3">Xem trước{dangXem && 'luc' in dangXem && dangXem.luc ? `, số lúc ${vn(dangXem.luc).slice(11, 16)} ngày ${ngay(vn(dangXem.luc))}` : baoCao ? '' : ', số mẫu'}</span></div>
+              {baoCao && !dangAnh && <button type="button" className={`btn sm tap ml-auto shrink-0 ${hoi ? 'is-busy' : ''}`} disabled={hoi} title="Tính số từ 0h tới lúc này, không gửi cho ai" onClick={hoiSo}><RefreshCw size={13} />{hoi ? 'Đang tính…' : 'Số lúc này'}</button>}
+            </div>
             {!dangXem ? <SkeletonTable rows={5} cols={2} /> : 'loi' in dangXem ? <ErrorBox error={dangXem.loi} />
               // Ảnh PNG vẽ sẵn của web theo mã, không qua next/image.
               // eslint-disable-next-line next/no-img-element

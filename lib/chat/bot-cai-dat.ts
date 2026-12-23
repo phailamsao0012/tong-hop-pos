@@ -6,6 +6,10 @@ import type { BaoCao, BaoCaoMuc, BaoCaoO } from './the-bao-cao';
 
 export const BOT_CAI_DAT_KEY = 'bot_cai_dat_v1';
 export const BOT_DA_GUI_KEY = 'bot_da_gui_v1';
+/** Tạm im mọi bot (23/12/2026): {den: giờ ISO hoặc 'vo-han' = tới khi bật lại}. Không có dòng này = không im. */
+export const BOT_IM_KEY = 'bot_im_v1';
+export const IM_VO_HAN = 'vo-han';
+export const IM_TOI_DA_NGAY = 31;
 
 /** Hình của bot (bộ icon Solar, vẽ ở app/bot-icon.tsx và trong app). */
 export const BOT_ICONS = ['bieu-do', 'dien-thoai', 'tai-nghe', 'loa', 'xe-tai', 'viec', 'lich', 'coi', 'cup', 'tien'] as const;
@@ -164,6 +168,26 @@ export function gioChonDuoc(id: BotId, boss: { times: readonly string[]; yesterd
 /** Lịch chung bỏ hết các mốc bot đang chọn thì bot theo mọi mốc còn lại (Vận đơn: mốc cuối ngày), để đổi lịch chung không làm bot im. */
 export const theoLich = (m: BotCaiDatMap, boss: { times: readonly string[]; yesterdayTime: string | null }): BotCaiDatMap =>
   Object.fromEntries(BOT_IDS.map((id) => { const c = m[id]; if (!c.gio) return [id, c]; const co = gioChonDuoc(id, boss), gio = c.gio.filter((t) => co.includes(t)); return [id, { ...c, gio: gio.length ? gio : id === 'vandon' && co.length ? co.slice(-1) : null }]; })) as BotCaiDatMap;
+
+/** Đang im tới lúc nào: giờ ISO, 'vo-han', hoặc null khi không im, đã hết giờ, dữ liệu hỏng (hỏng thì thà gửi còn hơn mất báo cáo). */
+export function docIm(raw: unknown, now: number): string | null {
+  let v = raw;
+  if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = null; } }
+  const den = vat(v).den;
+  return den === IM_VO_HAN ? den : typeof den === 'string' && Date.parse(den) > now ? den : null;
+}
+/** Kiểm giờ trang gửi lên: null = bật lại. */
+export function kiemIm(den: unknown, now: number): string | null {
+  if (den === null) return null;
+  if (den === IM_VO_HAN) return den;
+  const t = typeof den === 'string' ? Date.parse(den) : NaN;
+  if (!Number.isFinite(t)) throw new Error('Giờ tạm im không hợp lệ.');
+  if (t <= now) throw new Error('Giờ tạm im phải sau lúc này.');
+  if (t > now + IM_TOI_DA_NGAY * 86400000) throw new Error(`Tạm im tối đa ${IM_TOI_DA_NGAY} ngày. Muốn lâu hơn thì chọn tới khi bật lại.`);
+  return new Date(t).toISOString();
+}
+/** Cài đặt dùng để gửi lúc đang im: mọi bot coi như tắt, cài đặt đã lưu giữ nguyên. */
+export const botIm = (m: BotCaiDatMap): BotCaiDatMap => Object.fromEntries(BOT_IDS.map((id) => [id, { ...m[id], bat: false }])) as BotCaiDatMap;
 
 const thuCua = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
 /** Bot có gửi vào mốc giờ này của ngày này không (day: YYYY-MM-DD giờ VN). */

@@ -7,7 +7,7 @@ import { todayVn, addDays, vnDayStartUtc, vnRangeUtc } from '@/lib/shared/report
 import { chiNhanApp, kenhPhotoSender, kenhTextSender, kenhTheSender, nguoiNhanDuoc, sendToApp } from '@/lib/zalo/kenh';
 import type { BotId } from '@/lib/chat/bot';
 import { botGui, botGuiNgay, phanBat, theoLich, type LuotGui } from '@/lib/chat/bot-cai-dat';
-import { ghiDaGui, loadBotCaiDat } from '@/lib/zalo/bot-kho';
+import { ghiDaGui, loadBotCaiDat, loadBotChay, loadIm } from '@/lib/zalo/bot-kho';
 import { baoHanMuc, botCua, chuThich, gomAnh, loadGop, type KetQua } from '@/lib/zalo/gop-gui';
 import { parseGop, type GopSettings } from '@/lib/zalo/gop';
 import { pruneMorningImages } from '@/lib/zalo/morning-store';
@@ -214,7 +214,9 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   const db = options.db ?? env.DB;
   if (!options.db) await maybeBossNow(db);
   // Ảnh báo cáo sếp đang chờ gửi lại (2 phút một lần, tối đa 60 phút). Chạy mỗi phút, trước mọi điều kiện thoát sớm.
-  if (!options.db || options.photoWait) {
+  // Đang tạm im (nút Tạm im tất cả bot) thì không gửi lại; bấm im đã bỏ các ảnh đang chờ.
+  const im = await loadIm(db, now);
+  if (!im && (!options.db || options.photoWait)) {
     const retryPhoto = options.sendPhoto ?? kenhPhotoSender({ db }, now);
     const textSender = options.send ?? kenhTextSender({ db }, now);
     await retryWaitingPhotos(db, now, retryPhoto, (chatId, t, bot) => textSender(chatId, t, bot), (id) => `${webOrigin()}/api/zalo/anh/${id}`).catch((e) => console.error('zalo photo wait failed', e));
@@ -222,7 +224,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   // Sổ nhắc việc (lib/zalo/memo.ts): đóng sổ im 15 phút, nhắc việc có hẹn, tin 8h15. Lỗi không chặn phần còn lại.
   const memoSend = options.send ?? kenhTextSender({ db }, now);
   // Bot Nhắc việc đang tắt thì coi như không ai nhận được, giống khi bot Zalo khoá.
-  if (!options.db || options.memo) await memoTick(db, now, (chatId, t) => memoSend(chatId, t, 'viec'), async (l) => ((await loadBotCaiDat(db)).viec.bat ? nguoiNhanDuoc(db, l) : [])).catch((e) => console.error('zalo memo tick failed', e));
+  if (!options.db || options.memo) await memoTick(db, now, (chatId, t) => memoSend(chatId, t, 'viec'), async (l) => ((await loadBotChay(db, now)).viec.bat ? nguoiNhanDuoc(db, l) : [])).catch((e) => console.error('zalo memo tick failed', e));
   const local = new Date(now + 7 * 3600000).toISOString(), day = todayVn(now), time = local.slice(11, 16), hour = local.slice(11, 13);
   // One result row even when settings are absent. The indexed EXISTS also avoids a meeting read on quiet minutes.
   const row = await db.prepare(`WITH config AS (SELECT
@@ -261,9 +263,12 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   const bossYesterday = schedule.boss.send && !options.legacyBossSlot && time === schedule.boss.yesterdayTime && state.bossY !== day;
   // Ảnh tự chọn của gói (09/12/2026): chỉ ở các mốc ảnh sếp / ảnh hôm qua, dùng chung số của mốc đó.
   const goiTime = !options.legacyBossSlot && goiTimeOptions(schedule).custom.includes(time) && state.goi?.[time] !== day ? time : null;
-  if (!morning && !overdue && !slot && !idle && !row?.meeting && !prune && !morningTest && !lowRate && !bossTime && !bossYesterday && !goiTime) return;
+  // Đang tạm im thì chưa đánh dấu đã nhắc: hết im mà cuộc họp chưa bắt đầu thì vẫn nhắc.
+  const meeting = !!row?.meeting && !im;
+  if (!morning && !overdue && !slot && !idle && !meeting && !prune && !morningTest && !lowRate && !bossTime && !bossYesterday && !goiTime) return;
   // Cài đặt từng bot (Giao việc → Cài đặt báo cáo, 23/12/2026): bật tắt, giờ, thứ, mục, kiểu gửi. Chưa chỉnh thì mọi bot chạy như trước.
-  const bots = theoLich(await loadBotCaiDat(db), schedule.boss);
+  // Đang tạm im: mọi bot coi như tắt, mốc đã qua không gửi bù; số của team vẫn chụp để ca sau so sánh đúng.
+  const bots = theoLich(await loadBotChay(db, now), schedule.boss);
   const luot: LuotGui[] = [];
   // Bot Zalo đang tắt: người không nhận trong app coi như chưa nối, không gửi và không ghi tin cho họ (lib/zalo/tat-bot.ts).
   const contacts = (await nguoiNhanDuoc(db, await listContacts(db))).filter(c => c.active), leaders = contacts.filter(c => c.kind === 'leader');
@@ -368,7 +373,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
     const timesTo = bossTime ? contacts.filter((c) => c.chat_id && sendsAt(goi(c).boss, bossTime, day)) : [];
     const yesterdayTo = bossYesterday ? contacts.filter((c) => c.chat_id && sendsAt(goi(c).bossYesterday, schedule.boss.yesterdayTime!, day)) : [];
     if (timesTo.length || yesterdayTo.length) {
-      if (bossTime && timesTo.length) {
+      if (bossTime && timesTo.length && !im) {
         try {
           const data = await bossDataAt(bossTime), five = await bossFiveOn(db);
           // Trang Vận đơn theo giờ của bot Vận đơn (mặc định chỉ 17h).
@@ -377,7 +382,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
           for (const boss of timesTo) for (const { img, text, label } of list) if (!img.page || (botGui(bots[img.page], bossTime, day) && nhanBot(goi(boss), img.page))) sendImage(boss, img, text, label);
         } catch (e) { console.error('zalo boss report failed', e); }
       }
-      if (bossYesterday && yesterdayTo.length) {
+      if (bossYesterday && yesterdayTo.length && !im) {
         try {
           const data = await bossDataAt(schedule.boss.yesterdayTime!);
           const list = bossImages(data, true, BOSS_YESTERDAY_PAGES);
@@ -391,7 +396,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
   // Ảnh tự chọn (gói báo cáo từng người, 09/12/2026): số lọc từ đúng số ảnh sếp của mốc này (một lần đọc cho mọi gói), gói giống nhau vẽ một lần.
   if (goiTime) {
     const to = contacts.filter((c) => { const g = goi(c).custom; return !!c.chat_id && !!g && g.metrics.length > 0 && sendsAt(g, goiTime, day); });
-    if (to.length) {
+    if (to.length && !im) {
       try {
         const data = await bossDataAt(goiTime);
         const groups = new Map<string, { custom: NonNullable<Goi['custom']>; to: Contact[] }>();
@@ -464,7 +469,7 @@ export async function maybeZaloTick(now = Date.now(), options: { db?: D1Database
     }
     await writeZaloSetting(db, 'zalo_idle_v1', marks); state.idle = local.slice(0, 16);
   }
-  if (row?.meeting) {
+  if (meeting) {
     const invites = (await db.prepare(`SELECT m.*,i.contact_id FROM zalo_meetings m JOIN zalo_meeting_invites i ON i.meeting_id=m.id WHERE m.cancelled_at IS NULL AND m.start_at>? AND m.start_at<=? AND i.reminded_at IS NULL AND (i.answer IS NULL OR i.answer='co') ORDER BY m.start_at LIMIT 30`).bind(new Date(now).toISOString(), new Date(now + settings.remindBeforeMeetingMin * 60000).toISOString()).all<Meeting & { contact_id: string }>()).results;
     for (const m of invites) if (await (async () => {
       const c = contacts.find(x => x.id === m.contact_id);
