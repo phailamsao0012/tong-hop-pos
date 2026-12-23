@@ -145,3 +145,30 @@ Bốn người review độc lập soi đợt 2 và đợt 3, mỗi phát hiện
 3. Mép khung: lượt cron bắt đầu 17h59 và 21h29 không gọi sau giờ đóng.
 4. Vòng chốt: một người lỗi tới hết 21h30; ghi bảng lỗi một lượt; chuyển từ ban ngày sang.
 5. Sau khi lên: PC đếm theo log 3 giờ đầu và sáng hôm sau lúc mở khung 7h30, không cửa sổ 60 phút nào quá 100; không có dòng lỗi.
+
+## 8. Đã lên web đêm 23/12 (đợt 2, đợt 3 và yêu cầu ở mục 7)
+
+**Bản đang chạy:** nhánh `claude/chot-ngay-ghi-chu-2312`.
+- `1091880e` lên web 22h23: đợt 2, đợt 3 và các yêu cầu 1 đến 10 ở mục 7.
+- `ab16d01b` lên web 23h11: giờ của từng lượt gọi được lấy ngay lúc gọi, sau các câu đọc bảng. Bản 22h23 lấy giờ trước các câu đọc đó, nên khi câu đọc phải chờ hơn 5 giây thì mốc lượt gọi bị ghi sớm; ở nhịp cron 1 phút, một giờ sau có thể thành 101 đến 102 lượt trong 60 phút. Bản 22h23 chỉ chạy ban đêm, lúc bước quét đang nghỉ, nên chưa có lượt gọi nào theo cách cũ.
+- Lượt cron vắt qua 18h00 hoặc 21h30 trong lúc chờ đọc bảng thì POS bỏ lượt đó, lượt sau chạy đúng chế độ.
+
+**Làm rõ yêu cầu 4 ở mục 7:** nghỉ ít nhất 60 phút tính từ lúc **nhận** 429 theo giờ thật. Pancake trả `Retry-After` dài hơn thì theo thời gian đó, tối đa 6 giờ.
+
+**Kiểm trước khi lên:**
+1. Đủ bộ test: 1.469 bài ở `1091880e`, 1.480 bài ở `ab16d01b`, không bài nào hỏng. Typecheck, lint của các tệp đổi, `build`, `build:pc`, `build:chat` đều đạt.
+2. Review độc lập nhiều hướng cho từng bản, mỗi phát hiện có người khác dựng lại bằng mô phỏng. Ở `ab16d01b` không còn phát hiện mức chặn hay mức nặng.
+3. Mô phỏng trên `ab16d01b` với số đo thật của POS đông nhất, ở nhịp cron 1 phút và 5 phút, có và không có câu đọc phải chờ (tới 290 giây):
+   - 60 phút dày nhất đúng 100 lượt, mỗi lượt cron không quá 8 lượt;
+   - nghỉ 429 đủ 3.600 giây tính từ lúc nhận;
+   - không lượt gọi nào ngoài 7h30–21h30; công tắc tắt vòng chốt bật thì không lượt gọi nào từ 18h00;
+   - vòng chốt của POS đông nhất xong sau 55 đến 71 phút với 90 lượt gọi.
+
+**Lên web:** đổi bản ban đêm, ngoài khung quét và ngoài giờ báo cáo; web ngắt 18 giây (22h23) và 13 giây (23h11); mỗi lần đổi có tệp quay lại bản trước và bản sao sổ `notes_by_staff_v1`. Các lượt cron đầu sau mỗi lần đổi không có dòng lỗi mới.
+
+**Luật đổi bản:** bản chạy thử trên PC phải tắt cron (`THP_CRON=0`), để không có hai tiến trình cùng gọi Pancake. Từ bản trước 23/12 (sổ kiểu cũ) chỉ đổi sang bản mới ngoài 7h30–18h00.
+
+**Còn phải làm:**
+1. Sáng 24/12, lúc mở khung 7h30: PC đọc log các lượt đầu (kiểm 5 ở mục 7). Mỗi dòng phải có không quá 8 lượt gọi, 60 phút qua không quá 100, lỗi dưới 8.
+2. Tối 24/12: vòng chốt chạy lần đầu; xem dòng "vòng chốt ngày ... xong" và báo cáo 22h.
+3. Đợt sửa kế tiếp (đã viết xong, đang review, chưa lên): một POS gặp 429 thì mọi POS của bước này cùng nghỉ vì dùng chung khoá; đọc được Pancake mà ghi bảng lỗi thì POS nghỉ 15 phút; ban ngày người đọc lỗi được thử lại sau 10 phút; chỉ bắt đầu lượt gọi khi bước còn ít nhất 10 giây; đổi bản ban ngày từ sổ kiểu cũ không vượt trần; hết 21h30 chưa chốt thì có đúng một dòng báo mỗi POS; `Retry-After` đọc được dạng số giây, dạng lặp và dạng ngày giờ.
