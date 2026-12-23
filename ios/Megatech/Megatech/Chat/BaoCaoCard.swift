@@ -1079,6 +1079,7 @@ struct BaoCaoCardView: View {
     private func dongCanhBao(_ d: BaoCaoDong, motHang: Bool) -> some View {
         let so = d.so.map { an($0) }
         let coTen = (d.ten ?? "").isEmpty == false
+        let soDuoi = !motHang && typeSize.isAccessibilitySize
         let doc = coTen ? [d.ten, d.nhom, so].compactMap { $0 }.joined(separator: ", ") : an(d.t ?? "")
         return tappable(d.den, title: d.title) {
             HStack(spacing: 8) {
@@ -1094,12 +1095,14 @@ struct BaoCaoCardView: View {
                                 Text(d.ten ?? "").coChu(14, .semibold).foregroundStyle(Color.mtTextPrimary).lineLimit(2)
                                     .fixedSize(horizontal: false, vertical: true)
                                 if let nhom = d.nhom { Text(nhom).coChu(12).foregroundStyle(Color.mtTextSecondary).lineLimit(1) }
+                                // Cỡ chữ trợ năng: số xuống hàng dưới tên để tên có cả bề ngang, không bị cắt.
+                                if soDuoi, let so { Text(BaoCao.muiTen(so)).coChu(13.5, .bold).monospacedDigit().foregroundStyle(Color.mtDangerInk).lineLimit(1) }
                             }
                             .frame(minWidth: 0, idealWidth: 0)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    if let so { Text(BaoCao.muiTen(so)).coChu(13.5, .bold).monospacedDigit().foregroundStyle(Color.mtDangerInk).lineLimit(1).fixedSize() }
+                    if !soDuoi, let so { Text(BaoCao.muiTen(so)).coChu(13.5, .bold).monospacedDigit().foregroundStyle(Color.mtDangerInk).lineLimit(1).fixedSize() }
                 } else {
                     Text(an(d.t ?? "")).coChu(14).foregroundStyle(Color.mtTextPrimary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1412,30 +1415,46 @@ struct BaoCaoCardView: View {
             .khoiNoi()
     }
 
+    /// Chân thẻ (G8). Vừa một hàng thì một hàng; cỡ chữ thường được co nút chính tới 0,8.
+    /// Cỡ chữ trợ năng mà chữ nút chính không vừa nguyên cỡ thì Chuyển tiếp xuống hàng dưới, không cắt nút chính.
     private var chanThe: some View {
-        let dau = report.nut?.first
+        ViewThatFits(in: .horizontal) {
+            chanMotHang(coDinh: true)
+            if !typeSize.isAccessibilitySize { chanMotHang(coDinh: false) }
+            chanHaiHang
+        }
+    }
+
+    private var nutCachTinh: some View {
         let mo = ui.chuThich.contains(messageId)
-        return HStack(spacing: 8) {
-            if chuThich != nil {
-                Button {
-                    withAnimation(.snappy(duration: 0.2)) {
-                        if mo { ui.chuThich.remove(messageId) } else { ui.chuThich.insert(messageId) }
-                    }
-                } label: {
-                    Ico(mo ? "info.circle.fill" : "info.circle", size: 20)
-                        .foregroundStyle(mo ? Palette.mtBrandPrimary : Color.mtTextSecondary)
-                        .frame(width: 44, height: 46)
-                        .khoiNoi(bo: 14)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.bam)
-                .accessibilityLabel(mo ? "Ẩn cách tính" : "Xem cách tính")
+        return Button {
+            withAnimation(.snappy(duration: 0.2)) {
+                if mo { ui.chuThich.remove(messageId) } else { ui.chuThich.insert(messageId) }
             }
-            // Chữ nút chính dài ("Mở trang Marketing"): nút Chuyển tiếp gọn theo chữ, nút chính lấy phần còn lại.
-            let dai = (dau?.ten.count ?? 0) > 14 && onForward != nil
+        } label: {
+            Ico(mo ? "info.circle.fill" : "info.circle", size: 20)
+                .foregroundStyle(mo ? Palette.mtBrandPrimary : Color.mtTextSecondary)
+                .frame(width: 44, height: 46)
+                .khoiNoi(bo: 14)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.bam)
+        .accessibilityLabel(mo ? "Ẩn cách tính" : "Xem cách tính")
+    }
+
+    private func chanMotHang(coDinh: Bool) -> some View {
+        let dau = report.nut?.first
+        // Chữ nút chính dài ("Mở trang Marketing"): nút Chuyển tiếp gọn theo chữ, nút chính lấy phần còn lại.
+        let dai = (dau?.ten.count ?? 0) > 14 && onForward != nil
+        return HStack(spacing: 8) {
+            if chuThich != nil { nutCachTinh }
             if let dau {
                 Button { onOpen(dau.den, dau.ten) } label: {
-                    Text(dau.ten).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, dai ? -12 : -8)
+                    Group {
+                        if coDinh { Text(dau.ten).lineLimit(1).fixedSize() }
+                        else { Text(dau.ten).lineLimit(1).minimumScaleFactor(0.8).frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity) }
+                    }
+                    .padding(.horizontal, dai ? -12 : -8)
                 }
                 .buttonStyle(NutChinhStyle(cao: 46))
                 .layoutPriority(dai ? 1 : 0)
@@ -1447,10 +1466,15 @@ struct BaoCaoCardView: View {
                     .accessibilityLabel("Chuyển tiếp")
             } else if let onForward {
                 Button(action: onForward) {
-                    ViewThatFits(in: .horizontal) {
-                        Label("Chuyển tiếp", so: "arrowshape.turn.up.right").lineLimit(1)
-                        Text("Chuyển tiếp").lineLimit(1)
-                        Text("Chuyển tiếp").lineLimit(1).minimumScaleFactor(0.7)
+                    Group {
+                        if coDinh { Text("Chuyển tiếp").lineLimit(1).fixedSize() }
+                        else {
+                            ViewThatFits(in: .horizontal) {
+                                Label("Chuyển tiếp", so: "arrowshape.turn.up.right").lineLimit(1)
+                                Text("Chuyển tiếp").lineLimit(1)
+                                Text("Chuyển tiếp").lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                        }
                     }
                     .padding(.horizontal, -8)
                 }
@@ -1461,11 +1485,33 @@ struct BaoCaoCardView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    private var chanHaiHang: some View {
+        let dau = report.nut?.first
+        return VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                if chuThich != nil { nutCachTinh }
+                if let dau {
+                    Button { onOpen(dau.den, dau.ten) } label: {
+                        Text(dau.ten).lineLimit(2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, -8)
+                    }
+                    .buttonStyle(NutChinhStyle(cao: 46))
+                }
+            }
+            if let onForward {
+                Button(action: onForward) { Text("Chuyển tiếp").lineLimit(1) }
+                    .buttonStyle(NutPhuStyle(cao: 46))
+                    .accessibilityLabel("Chuyển tiếp")
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     // MARK: Phụ
 
     private var muiPhai: some View {
+        // Cỡ cố định: chữ lớn không làm mũi tên to ra, chừa chỗ cho tên.
         Image(systemName: "chevron.right")
-            .font(.footnote.weight(.semibold))
+            .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Color.mtTextSecondary)
             .accessibilityHidden(true)
     }

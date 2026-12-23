@@ -147,7 +147,7 @@ struct BotNguoi: Decodable, Hashable, Identifiable {
     let ten: String
     var nhom: String? = nil
     var phu: String? = nil
-    /// "app" | "zalo" | "chua-mo-app" | "chua-tai-khoan"
+    /// "app" | "zalo" | "chua-mo-app" | "chua-tai-khoan" | "chua-noi"
     var qua: String? = nil
     var bots: [String] = []
     private enum K: String, CodingKey { case id, ten, nhom, phu, qua, bots }
@@ -165,9 +165,11 @@ struct BotNguoi: Decodable, Hashable, Identifiable {
     /// Vì sao người này chưa nhận được (nil = nhận được).
     var viSaoChuaNhan: String? {
         switch qua {
-        case "chua-mo-app": return "chưa mở app lần nào, chưa nhận được"
-        case "chua-tai-khoan": return "chưa có tài khoản app, chưa nhận được"
-        default: return nil
+        // Cùng nghĩa với QUA ở app/giao-viec-bot-view.tsx trên web.
+        case "chua-mo-app": return "chưa bật nhận trong app, chưa nhận được"
+        case "chua-tai-khoan": return "chưa gắn tài khoản web, chưa nhận được"
+        case "app", "zalo": return nil
+        default: return "chưa nối, chưa nhận được"
         }
     }
 }

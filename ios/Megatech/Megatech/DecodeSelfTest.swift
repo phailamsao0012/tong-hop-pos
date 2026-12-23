@@ -684,6 +684,15 @@ enum DecodeSelfTest {
                 d.lich?.guiSep = nil
                 d.nguoi = d.nguoi.map { var p = $0; if p.bots.contains("sale") { p.qua = "zalo" }; return p }
                 r.check("C_BOT_ZALO_NHAN", d.trangThai(sale) == nil)
+                // Cùng nghĩa QUA trên web (giao-viec-bot-view.tsx).
+                func ly(_ q: String) -> String? {
+                    let js = #"{"id":"x","ten":"A","qua":"\#(q)","bots":["sale"]}"#
+                    return (try? JSONDecoder().decode(BotNguoi.self, from: Data(js.utf8)))?.viSaoChuaNhan
+                }
+                r.check("C_BOT_QUA_CHUA_MO_APP", ly("chua-mo-app") == "chưa bật nhận trong app, chưa nhận được")
+                r.check("C_BOT_QUA_CHUA_TAI_KHOAN", ly("chua-tai-khoan") == "chưa gắn tài khoản web, chưa nhận được")
+                r.check("C_BOT_QUA_CHUA_NOI", ly("chua-noi") == "chưa nối, chưa nhận được")
+                r.check("C_BOT_QUA_APP_ZALO", ly("app") == nil && ly("zalo") == nil)
             } else { r.check("C_BOT_SO_NGUOI", false) }
         }
 

@@ -827,7 +827,7 @@ private struct BotThemNguoiSheet: View {
                             botAvatar(p.ten)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(p.ten).coChu(16, .semibold).foregroundStyle(Palette.ink)
-                                Text(p.viSaoChuaNhan ?? (p.phu?.isEmpty == false ? p.phu! : "nhận qua app"))
+                                Text(p.viSaoChuaNhan ?? (p.phu?.isEmpty == false ? p.phu! : (p.qua == "zalo" ? "nhận qua Zalo" : "nhận qua app")))
                                     .coChu(13.5).foregroundStyle(p.viSaoChuaNhan == nil ? Palette.muted : Palette.warn)
                             }
                             Spacer()
