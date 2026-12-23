@@ -178,3 +178,11 @@ Bản nộp: máy chủ `codex/server-ios-lan-3` (`90573173`), app `codex/ios-ap
 - Chưa thử tay: chạm đúp, và phóng to trước khi ảnh đủ về. Hai việc này thử trên iPhone thật.
 - Hai chỗ nhỏ làm cùng phần E: nhiều ảnh liền nhau của một người chỉ hiện ảnh đại diện ở ảnh đầu; tin trả lời có kèm ảnh và chữ cũng phải khít khung.
 - 8h06 anh Vũ chọn "Chờ bản 22": không tải bản 21. Phần ảnh (K1–K5) đi chung với phần E (thẻ báo cáo) trong Build 22, kiểm đạt mới tải lên TestFlight nội bộ.
+
+### Lần kiểm 9, phần 3 (23/12/2026, app `codex/ios-app-lan-9` c566445a, bản 22)
+
+- Đầu não đọc hết mã thay đổi từ 9cfbdefc, xem ảnh nộp của các thẻ, 4 lần bấm thử và phim màn vào trên iPhone 17 Pro Max. Số ảo, máy ảo. Chưa thử trên iPhone thật.
+- C1–C7, C9–C11 (8 bot, thẻ đủ mục, bấm ra đúng trang và đúng ngày, che số tiền, chữ lớn): **Đạt**. Cỡ chữ lớn nhất mới xem được 4 trong 11 thẻ.
+- C8 chuyển tiếp: **Chưa đạt**. Gửi hỏng vẫn báo "Đã chuyển tiếp". Đã trả tổ sửa.
+- V1 màn vào kiểu B: **Đạt**. Việc nhỏ kèm theo: ô Mật khẩu cao hơn ô Email.
+- Hai việc nhỏ về ảnh (ảnh đại diện chỉ ở ảnh đầu cụm, tin trả lời có ảnh kèm chữ khít ảnh): **Đạt**.
