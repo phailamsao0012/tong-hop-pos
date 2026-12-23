@@ -189,6 +189,13 @@ Nền, icon, nút, đầu màn đạt. Không mất chỗ gọi nào. Sửa 7 ch
 6. Chữ trong `Nut.swift`, `TheXanh.swift`, `TabHeader`, `ChildHeader` là cỡ cứng, không lớn theo cỡ chữ của máy (trước đây có, nhờ `mtFont`). Dùng một modifier chung có `@ScaledMetric`, chặn trên 1,3 lần.
 7. App chưa có chỗ ghi nguồn bộ icon (CC BY 4.0 bắt buộc). Thêm dòng "Giấy phép" cuối màn Khác, mở trang chữ có câu ở A2.
 
+Thêm 4 chỗ thấy trên ảnh A (sửa luôn khi làm D):
+
+8. **Hình ruộng trên thẻ xanh gần như mất ở thẻ thấp** (thẻ tài khoản ở màn Khác chỉ còn một mẩu ở mép dưới). `TheXanhNen` đang lệch cố định -70. Đặt theo chiều cao thẻ: `y = chiều cao × 0,47 - 178`, để lá luôn bắt đầu ở khoảng nửa thẻ như mẫu.
+9. **Thẻ tài khoản ở màn Khác**: ảnh chữ cái thành cục đen, dòng "Chủ hệ thống" xám mờ, viên "Demo" xanh dương. Trên thẻ xanh: ảnh chữ cái nền trắng 18% chữ trắng, dòng phụ trắng 86%, viên dùng nền `nhanThe` chữ trắng.
+10. **Dòng trong thẻ đang có bo góc và bóng riêng** (màn Khác, "Cảnh báo khẩn hôm nay" ở Tổng quan), nhìn như thẻ chồng thẻ. Trong thẻ trắng, dòng phải phẳng: hàng lẻ tô xanh mờ kín hết chiều ngang, kẻ xanh mảnh, chỉ thẻ ngoài có bo và bóng. `OHinh` không có bóng.
+11. Hai thẻ xanh cạnh nhau (Doanh thu Sale, Doanh thu CSKH) ở Tổng quan phải hết khi xong D1: mỗi màn tối đa một thẻ xanh.
+
 Lưu ý cho mục D: chữ đỏ, xanh lá nằm trên thẻ xanh không đủ tương phản. Trên thẻ xanh mọi chữ là trắng; tốt hay xấu thể hiện bằng mũi tên và chữ. Cần tô đỏ (dưới ngưỡng) thì đặt trong viên nền `oBao` chữ `baoA`.
 
 ## Tiêu chí xong
