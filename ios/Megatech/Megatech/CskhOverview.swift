@@ -98,7 +98,7 @@ struct CskhOverviewView: View {
                 let spark = ((data?.current.series).map(byDay) ?? []).map(\.1)
 
                 MTPortfolioHero(
-                    kicker: "TỔNG QUAN ĐỘI CSKH",
+                    kicker: "Doanh thu CSKH",
                     subtitle: scope,
                     primaryValue: hideMoney ? "••• tr ₫" : Fmt.shortMoney(t.closedNet),
                     growthTier: growth?.tier,

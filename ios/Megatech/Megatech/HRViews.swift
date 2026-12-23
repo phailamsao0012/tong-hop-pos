@@ -322,7 +322,7 @@ struct HROverviewView: View {
             go("list")
         } label: {
             MTPortfolioHero(
-                kicker: "TỔNG QUAN QUÂN SỐ MEGATECH",
+                kicker: "Quân số MEGATECH",
                 subtitle: "\(periodLabel) · \(max(1, d.offices.count)) chi nhánh · Cuối kỳ",
                 primaryValue: "\(HRText.num(t.end)) nhân sự",
                 growthTier: sig.tier,

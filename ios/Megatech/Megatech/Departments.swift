@@ -16,7 +16,8 @@ extension API {
             let fromMkt: DeptMoney
             enum CodingKeys: String, CodingKey { case orders, net, aov, own = "self", fromMkt }
         }
-        struct Mkt: Decodable { let orders: Double; let net: Double; let aov: Double?; let cost: Double?; let created: Double; let closedNow: Double; let rate: Double? }
+        /// newNet: DT New (doanh thu khách mới của MKT, số KPI MKT); thiếu thì app ghi "Doanh thu MKT" trên net.
+        struct Mkt: Decodable { let orders: Double; let net: Double; let newNet: Double?; let aov: Double?; let cost: Double?; let created: Double; let closedNow: Double; let rate: Double? }
         /// other: người bán ngoài Sale / CSKH (số lưu trước 09/10 chưa có).
         struct Shipping: Decodable { let total: DeptShip; let sale: DeptShip; let cskh: DeptShip; let other: DeptShip? }
         let sale: Sale; let cskh: Cskh; let mkt: Mkt; let shipping: Shipping
@@ -1062,20 +1063,20 @@ struct VanDonView: View {
         let refundTier = MTSignalTier.refund(t.returnRate)
         let deliveryRate: Double? = t.sent > 0 ? t.delivered / t.sent * 100 : nil
         let stats: [MTPortfolioStat] = [
-            MTPortfolioStat(label: "Đơn đã gửi", value: Fmt.int(t.sent)),
+            MTPortfolioStat(label: "Doanh số chuyển đi", value: hideMoney ? "•••" : Fmt.shortVnd(t.sentNet)),
             MTPortfolioStat(label: "Đã giao nhận", value: Fmt.int(t.delivered), tier: MTSignalTier.deliverySuccess(deliveryRate)),
             MTPortfolioStat(label: "Chờ xác nhận", value: Fmt.int(t.waiting)),
         ]
         return MTPortfolioHero(
-            kicker: "TỔNG QUAN VẬN ĐƠN · TÍNH RIÊNG",
-            subtitle: dataScope + (basis == .sent ? " · Theo ngày gửi hàng" : ""),
-            primaryValue: hideMoney ? "••• tr ₫" : Fmt.shortVnd(t.sentNet),
+            kicker: "Đơn chuyển đi",
+            subtitle: dataScope + (basis == .sent ? " · Theo ngày gửi hàng" : "") + " · tính riêng",
+            primaryValue: "\(Fmt.int(t.sent)) đơn",
             growthTier: refundTier,
             growthText: t.returnRate.map { "Hoàn \(Fmt.pct($0))" },
             sparkPoints: [],
             stats: stats,
             onInfo: {
-                explain = Self.vdExplain(.sentNet, t, basis, short: short, scope: dataScope, hideMoney: hideMoney)
+                explain = Self.vdExplain(.sent, t, basis, short: short, scope: dataScope, hideMoney: hideMoney)
             }
         )
     }

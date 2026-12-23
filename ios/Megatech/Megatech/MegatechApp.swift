@@ -245,6 +245,7 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
         do {
             let m = try await API.me()
             guard current else { return }
+            if me?.userId != m.userId { BoNhoTheXanh.xoa() }
             me = m
             if !demoActive {
                 SessionStore.cachedMe = m
@@ -277,7 +278,7 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
         #endif
         epoch += 1
         let had = SessionStore.hasSession || state == .signedIn
-        SessionStore.clear(); API.purgeLocal(); me = nil
+        SessionStore.clear(); API.purgeLocal(); BoNhoTheXanh.xoa(); me = nil
         Task { await IslandCenter.shared.endAll() }
         if had { notice = "Phiên đã hết hạn, nhập mật khẩu một lần." }
         state = .signedOut
@@ -292,6 +293,7 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
             epoch += 1
             await IslandCenter.shared.endAll()
             ChatStore.shared.reset()
+            BoNhoTheXanh.xoa()
             me = nil; notice = nil; state = .signedOut
             return
         }
@@ -302,6 +304,7 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
         await IslandCenter.shared.endAll()
         await ChatStore.shared.signOut()
         await API.logout()
+        BoNhoTheXanh.xoa()
         me = nil; notice = nil; state = .signedOut
     }
     /// "Đổi tài khoản": bỏ phiên và email đã nhớ trên máy này.
@@ -312,6 +315,7 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
         await IslandCenter.shared.endAll()
         await ChatStore.shared.signOut()
         if SessionStore.hasSession { await API.logout() } else { API.purgeLocal() }
+        BoNhoTheXanh.xoa()
         SessionStore.lastEmail = nil; notice = nil; state = .signedOut
     }
 }

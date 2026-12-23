@@ -8,18 +8,24 @@ struct NenTren: View {
     var body: some View {
         // Vệt nằm trong overlay để không làm khung lớn ra (dùng được làm nền của đầu màn thấp).
         Palette.mtBackground
-            .overlay(alignment: .top) {
-                if scheme == .dark {
-                    LinearGradient(stops: [.init(color: Color(hex: 0x123321), location: 0), .init(color: Palette.mtBackground, location: 1)],
-                                   startPoint: .top, endPoint: .bottom).frame(height: 260)
-                } else {
-                    LinearGradient(stops: [.init(color: Color(hex: 0xCFEEB0), location: 0), .init(color: Color(hex: 0xE4F5D3), location: 110 / 340),
-                                           .init(color: Color(hex: 0xEEF6EC), location: 210 / 340), .init(color: Palette.mtBackground, location: 1)],
-                                   startPoint: .top, endPoint: .bottom).frame(height: 340)
-                }
-            }
+            .overlay(alignment: .top) { Self.vet }
             .clipped()
             .ignoresSafeArea().accessibilityHidden(true)
+    }
+    /// Vệt xanh đầu trang (sáng 340 pt, tối 260 pt).
+    static var vet: some View { VetXanh() }
+}
+private struct VetXanh: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        if scheme == .dark {
+            LinearGradient(stops: [.init(color: Color(hex: 0x123321), location: 0), .init(color: Palette.mtBackground, location: 1)],
+                           startPoint: .top, endPoint: .bottom).frame(height: 260)
+        } else {
+            LinearGradient(stops: [.init(color: Color(hex: 0xCFEEB0), location: 0), .init(color: Color(hex: 0xE4F5D3), location: 110 / 340),
+                               .init(color: Color(hex: 0xEEF6EC), location: 210 / 340), .init(color: Palette.mtBackground, location: 1)],
+                           startPoint: .top, endPoint: .bottom).frame(height: 340)
+        }
     }
 }
 

@@ -35,6 +35,8 @@ extension Optional {
 @MainActor enum BoNhoTheXanh {
     static var ref: [String: (Date, API.PancakeRef)] = [:]
     static var qua: [String: [Double]] = [:]
+    /// Đăng xuất, đổi tài khoản, thoát số ảo: bỏ hết số đã nhớ.
+    static func xoa() { ref = [:]; qua = [:] }
 }
 
 /// Thẻ xanh đầu Tổng quan.
@@ -112,11 +114,12 @@ struct TheDoanhThuCongTy: View {
         } else {
             do {
                 let v = try await API.pancakeRef(start: r.0, end: r.1, posIds: ids)
-                guard k == key else { return }
+                // self là bản chụp của view: kiểm lượt tải bị huỷ (đổi bộ lọc huỷ task cũ), không so k với key.
+                guard !Task.isCancelled else { return }
                 ref = SoKhoa(khoa: k, so: v); loiKhoa = nil
                 BoNhoTheXanh.ref[k] = (.now, v)
             } catch {
-                if !Task.isCancelled, k == key { loiKhoa = k }
+                if !Task.isCancelled { loiKhoa = k }
             }
         }
         guard hom, auth.me?.canView("shift") ?? false else { duong = nil; return }
@@ -126,9 +129,10 @@ struct TheDoanhThuCongTy: View {
         let qua: [Double]
         if let c = BoNhoTheXanh.qua[kq] { qua = c } else {
             qua = (try? await API.shift(date: hq, shift: "day", posIds: ids)).map { DoanhThuCongTy.congDon($0.hourly) } ?? []
+            guard !Task.isCancelled else { return }
             if !qua.isEmpty { BoNhoTheXanh.qua[kq] = qua }
         }
-        guard let x = await a, k == key else { return }
+        guard let x = await a, !Task.isCancelled else { return }
         var nay = DoanhThuCongTy.congDon(x.hourly)
         // Hôm nay chỉ vẽ tới giờ hiện tại, theo giờ Việt Nam.
         if x.isToday {
@@ -365,7 +369,9 @@ struct BonTheBoPhan: View {
                                      phu: data.flatMap { $0.sale.orders > 0 ? "\(Fmt.int($0.sale.orders)) đơn chốt" : nil })
         case .cskh: return TheBoPhan(title: "CSKH", value: data.map { Fmt.shortMoney($0.cskh.net) } ?? "000 tr", icon: "so_headphones_round_sound",
                                      phu: data.flatMap { $0.cskh.orders > 0 ? "\(Fmt.int($0.cskh.orders)) đơn chốt" : nil })
-        case .mkt: return TheBoPhan(title: "MKT, DT New", value: (mkt?.net ?? data?.mkt.net).map { Fmt.shortMoney($0) } ?? "000 tr", icon: "so_megaphone",
+        case .mkt:
+            let k = SoMkt.chon(mkt, data?.mkt)
+            return TheBoPhan(title: "MKT, \(k.nhan)", value: k.so.map { Fmt.shortMoney($0) } ?? "000 tr", icon: "so_megaphone",
                                     phu: mkt.flatMap { $0.phones > 0 ? "\(Fmt.int($0.phones)) số new" : nil })
         case .vandon: return TheBoPhan(title: "Đơn chuyển đi", value: data.map { Fmt.int($0.shipping.total.orders) } ?? "00", icon: "so_truck", money: false,
                                        phu: data.flatMap { $0.shipping.total.net > 0 ? "\(Fmt.shortMoney($0.shipping.total.net)) chuyển đi" : nil }, phuMoney: true)
@@ -414,5 +420,16 @@ struct CapNhatLuc: View {
             .accessibilityLabel("\(sync.title), \(syncedAt.map { "cập nhật " + Fmt.time($0) } ?? sync.subtitle)")
             .accessibilityHint("Mở Thông báo, phần Đồng bộ Pancake từng POS")
             .task { await sync.refresh(maxAge: Freshness.window) }
+    }
+}
+
+/// Số MKT trên app (plan "Chốt: số MKT trên app là DT New"): DT New = newNet, lấy từ mktAnalytics rồi tới sections.
+/// Không có newNet thì hiện net với nhãn "Doanh thu MKT", không bao giờ để nhãn "DT New" trên số net.
+enum SoMkt {
+    struct Ket: Equatable { let nhan: String; let so: Double?; let laNew: Bool }
+    static func chon(_ a: API.RoasMetrics?, _ s: API.Sections.Mkt?) -> Ket {
+        if let v = a?.newNet { return Ket(nhan: "DT New", so: v, laNew: true) }
+        if let v = s?.newNet { return Ket(nhan: "DT New", so: v, laNew: true) }
+        return Ket(nhan: "Doanh thu MKT", so: a?.net ?? s?.net, laNew: false)
     }
 }

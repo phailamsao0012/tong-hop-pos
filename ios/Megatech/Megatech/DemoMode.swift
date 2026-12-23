@@ -1254,6 +1254,7 @@ enum DemoMode {
             let mktDict: [String: Any] = [
                 "orders": Double(mktClosed.count),
                 "net": mktNet,
+                "newNet": mktClosed.filter { $0.team == "sale" }.reduce(0.0) { $0 + $1.net },
                 "aov": mktClosed.isEmpty ? 0.0 : (mktNet / Double(mktClosed.count)).rounded(),
                 "cost": totalAdCost,
                 "created": Double(mktAll.count),

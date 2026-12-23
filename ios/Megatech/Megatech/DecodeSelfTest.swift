@@ -14,6 +14,7 @@ enum DecodeSelfTest {
         staffDetail(&r)
         appB5(&r)
         appB6(&r)
+        app23(&r)
         appB7(&r)
         orderDetailS4(&r)
         demoWorldLan2(&r)
@@ -120,6 +121,35 @@ enum DecodeSelfTest {
         }
         if let d = r.decode("B7_KPI_EMPTY", API.Kpi2Report.self, #"{"month":"2026-11","items":{}}"#) {
             r.check("B7_KPI_EMPTY_ITEMS", d.items.isEmpty)
+        }
+    }
+    /// Bản 23: Doanh thu công ty = tổng total.revenue của pancake-ref; so kỳ trước chỉ khi prevCutoff; số MKT đi đôi với nhãn.
+    private static func app23(_ r: inout Run) {
+        func pos(_ id: String, _ rev: Double) -> String {
+            let b = "{\"orders\":1,\"sales\":\(rev),\"revenue\":\(rev),\"profit\":0,\"quantity\":1}"
+            let part = "{\"total\":\(b),\"online\":\(b),\"counter\":\(b),\"returned\":{\"orders\":0,\"revenue\":0,\"quantity\":0}}"
+            return "{\"posId\":\"\(id)\",\"source\":\"pancake\",\"web\":\(part),\"pancake\":\(part)}"
+        }
+        for cut in ["true", "false", "null"] {
+            let json = "{\"start\":\"2026-12-23\",\"end\":\"2026-12-23\",\"prevStart\":\"2026-12-22\",\"prevEnd\":\"2026-12-22\",\"prevCutoff\":\(cut),\"current\":[\(pos("a", 100)),\(pos("b", 50))],\"previous\":[\(pos("a", 80))]}"
+            if let d = r.decode("B23_REF_\(cut)", API.PancakeRef.self, json) {
+                let (now, delta) = DoanhThuCongTy.tinh(d)
+                r.check("B23_COMPANY_SUM_\(cut)", now == 150)
+                r.check("B23_COMPANY_DELTA_\(cut)", cut == "true" ? delta == 70 : delta == nil)
+            }
+        }
+        r.check("B23_CONGDON", DoanhThuCongTy.congDon([]) == [])
+        let m = #"{"cost":1,"net":30,"closed":1,"orders":1,"phones":1"#
+        if let a = r.decode("B23_MKT_A", API.RoasMetrics.self, m + #","newNet":12}"#),
+           let b = r.decode("B23_MKT_B", API.RoasMetrics.self, m + "}") {
+            let s1 = #"{"orders":1,"net":30,"newNet":9,"created":1,"closedNow":1}"#
+            let s2 = #"{"orders":1,"net":30,"created":1,"closedNow":1}"#
+            if let sa = r.decode("B23_MKT_S1", API.Sections.Mkt.self, s1), let sb = r.decode("B23_MKT_S2", API.Sections.Mkt.self, s2) {
+                r.check("B23_MKT_NEW_FROM_ANALYTICS", SoMkt.chon(a, sb) == .init(nhan: "DT New", so: 12, laNew: true))
+                r.check("B23_MKT_NEW_FROM_SECTIONS", SoMkt.chon(b, sa) == .init(nhan: "DT New", so: 9, laNew: true))
+                r.check("B23_MKT_NO_NEW", SoMkt.chon(b, sb) == .init(nhan: "Doanh thu MKT", so: 30, laNew: false))
+                r.check("B23_MKT_NONE", SoMkt.chon(nil, nil) == .init(nhan: "Doanh thu MKT", so: nil, laNew: false))
+            }
         }
     }
     private static func appB6(_ r: inout Run) {

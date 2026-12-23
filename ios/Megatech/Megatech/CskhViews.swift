@@ -1327,7 +1327,7 @@ struct CompareView: View {
     private func portfolioHero(_ d: API.Overview) -> some View {
         let t = d.current.total
         let closeTier = effTeam == "cskh" ? MTSignalTier.cskhClose(t.shownRate) : MTSignalTier.saleClose(t.shownRate)
-        let kickerText = effTeam == "cskh" ? "TỔNG QUAN CSKH" : effTeam == "sale" ? "TỔNG QUAN PHÒNG SALE" : "TỔNG QUAN ĐỘI NGŨ"
+        let kickerText = effTeam == "cskh" ? "Doanh thu CSKH" : effTeam == "sale" ? "Doanh thu Sale" : "Doanh thu đội ngũ"
         let scopeText = "\(period.title) · \(pos.isEmpty ? "Mọi POS" : (PosBreakdown.names[pos] ?? pos))"
             + (product == "all" ? "" : " · nhóm \(Fmt.productGroup(product))")
 

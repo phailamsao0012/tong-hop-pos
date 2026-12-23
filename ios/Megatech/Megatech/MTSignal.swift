@@ -258,86 +258,10 @@ struct MTSparkline: View {
 
 // MARK: - Thanh Chọn Khung Thời Gian 1 Chạm Kiểu App Chứng Khoán / Coin
 
+/// Bản 23: thanh kỳ dùng chung ThanhKy (Hôm nay, 7 ngày, Tháng, Khác: Hôm qua, Tháng trước, chọn ngày); bỏ mã 1N, HQ, 7N, 1T, TT.
 struct MTTimeframeBar: View {
     @Binding var period: Period
-    @State private var showCustom = false
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private let presets: [(Period, String)] = [
-        (.today, "1N"),
-        (.yesterday, "HQ"),
-        (.week, "7N"),
-        (.month, "1T"),
-        (.last, "TT"),
-    ]
-
-    private var isCustom: Bool {
-        !presets.contains { $0.0 == period }
-    }
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(presets, id: \.1) { item, shortLabel in
-                let active = period == item
-                Button {
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { period = item }
-                } label: {
-                    Text(shortLabel)
-                        .font(.system(size: 12.5, weight: .bold, design: .rounded))
-                        .foregroundStyle(active ? Color.white : Palette.muted)
-                        .frame(maxWidth: .infinity, minHeight: 34)
-                        .background {
-                            if active {
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(Palette.mtBrandPrimary)
-                            }
-                        }
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.bam)
-                .accessibilityLabel(item.title)
-                .accessibilityAddTraits(active ? .isSelected : [])
-            }
-
-            Button { showCustom = true } label: {
-                HStack(spacing: 3) {
-                    Ico("calendar")
-                        .font(.system(size: 11.5, weight: .bold))
-                    if isCustom {
-                        Text("Khác")
-                            .font(.system(size: 11.5, weight: .bold, design: .rounded))
-                    }
-                }
-                .foregroundStyle(isCustom ? Color.white : Palette.muted)
-                .padding(.horizontal, isCustom ? 9 : 10)
-                .frame(minHeight: 34)
-                .background {
-                    if isCustom {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(Palette.mtBrandPrimary)
-                    }
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.bam)
-            .accessibilityLabel(isCustom ? "Đang chọn khoảng ngày tuỳ chỉnh: \(period.title)" : "Chọn khoảng ngày tuỳ chỉnh")
-        }
-        .padding(3.5)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Palette.mtCardBorder, lineWidth: 1)
-        }
-        .sensoryFeedback(.selection, trigger: period)
-        .sheet(isPresented: $showCustom) {
-            MTFilterSheet(title: "Khoảng ngày tuỳ chọn", existingNavigation: true) {
-                CustomRangeSheet(initial: period.range) { start, end in
-                    period = .custom(start, end)
-                }
-            }
-        }
-    }
+    var body: some View { ThanhKy(period: $period) }
 }
 
 // MARK: - Thẻ Portfolio Hero Toàn Công Ty (Chuẩn Revolut / Binance / SSI)
@@ -360,102 +284,86 @@ struct MTPortfolioHero: View {
     var onInfo: (() -> Void)? = nil
     @Environment(\.thinking) private var thinking
 
-    private var sparkColor: Color {
-        growthTier?.heroColor ?? Color(hex: 0x34D399)
-    }
-
+    /// Bản 23: thẻ xanh (mọi chữ trắng). Nhãn có mắt ẩn số, số lớn, viên tăng/giảm, đường nhỏ, dải chỉ số ở chân thẻ.
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(sparkColor)
-                            .frame(width: 7, height: 7)
-                        Text(kicker.uppercased())
-                            .font(.system(size: 11, weight: .bold))
-                            .tracking(0.6)
-                            .foregroundStyle(Color.white.opacity(0.78))
-                    }
+                VStack(alignment: .leading, spacing: 4) {
+                    TheXanhNhan(text: Self.tenThuong(kicker))
                     if let subtitle, !subtitle.isEmpty {
-                        Text(subtitle)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Color.white.opacity(0.66))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                        Text(subtitle).coChu(13).foregroundStyle(.white.opacity(0.86)).lineLimit(2).minimumScaleFactor(0.85)
                     }
                 }
                 Spacer(minLength: 6)
-                if let growthTier {
-                    MTSignalPill(tier: growthTier, text: growthText, showTierName: true, onDarkHero: true)
-                }
                 if let onInfo {
                     Button(action: onInfo) {
-                        Ico("info.circle")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Color.white.opacity(0.78))
-                            .frame(width: 30, height: 30)
-                            .background(Color.white.opacity(0.10), in: Circle())
+                        Ico("info.circle", kieu: .net).coChu(17, .semibold).foregroundStyle(.white)
+                            .frame(width: 44, height: 44).contentShape(.circle)
                     }
-                    .buttonStyle(.bam)
+                    .buttonStyle(.bam).padding(.trailing, -10).padding(.top, -10)
                     .accessibilityLabel("Giải thích cách tính")
                 }
             }
-
-            Text(primaryValue)
-                .font(.system(size: 34, weight: .black, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(Color.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.55)
-                .contentTransition(.numericText())
-                .loadingPlaceholder(thinking)
-
-            if sparkPoints.count >= 2 {
-                MTSparkline(points: sparkPoints, color: sparkColor, showArea: true, lineWidth: 2.4, showEndDot: true)
-                    .frame(height: 52)
+            HStack(alignment: .bottom, spacing: 8) {
+                TheXanhSo(value: primaryValue, money: false, size: 40)
+                    .loadingPlaceholder(thinking)
+                Spacer(minLength: 0)
+                if sparkPoints.count >= 2 { TheXanhDuong(nay: sparkPoints).frame(width: 120, height: 40).padding(.bottom, 6) }
             }
-
-            if !stats.isEmpty {
-                Rectangle()
-                    .fill(Color.white.opacity(0.12))
-                    .frame(height: 1)
-
-                HStack(alignment: .top, spacing: 10) {
-                    ForEach(stats) { st in
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(st.label)
-                                .font(.system(size: 11.5, weight: .medium))
-                                .foregroundStyle(Color.white.opacity(0.65))
-                                .lineLimit(1)
-                            Text(st.value)
-                                .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundStyle(st.tier?.heroColor ?? Color.white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                                .loadingPlaceholder(thinking)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-            }
+            if let growthText, !growthText.isEmpty { vien(growthText) }
+            if !stats.isEmpty { chan.padding(.top, 6) }
         }
-        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(
-                colors: [Color(hex: 0x0B2E24), Color(hex: 0x0E2433), Color(hex: 0x0B1622)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: MT.rCard, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: MT.rCard, style: .continuous)
-                .strokeBorder(Color(hex: 0x34D399).opacity(0.28), lineWidth: 1)
+        .theXanh()
+    }
+
+    /// Viên tăng/giảm: trắng trên nền trắng mờ; yếu (dưới ngưỡng) thì nền oBao chữ baoA.
+    private func vien(_ t: String) -> some View {
+        let yeu = growthTier == .weak
+        return Text(t).coChu(13, .bold).monospacedDigit()
+            .foregroundStyle(yeu ? Palette.baoA : .white)
+            .padding(.horizontal, 10).frame(height: 25)
+            .background(yeu ? AnyShapeStyle(Palette.oBao) : AnyShapeStyle(.white.opacity(0.18)), in: .capsule)
+            .environment(\.colorScheme, .light)
+    }
+
+    private var chan: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(stats.enumerated()), id: \.element.id) { i, st in
+                if i > 0 { Rectangle().fill(.white.opacity(0.22)).frame(width: 1, height: 30) }
+                VStack(spacing: 2) {
+                    Text(st.label).coChu(12).foregroundStyle(.white.opacity(0.86)).lineLimit(1).minimumScaleFactor(0.75)
+                    Group {
+                        if st.tier == .weak {
+                            Text(st.value).foregroundStyle(Palette.baoA).padding(.horizontal, 7).padding(.vertical, 1)
+                                .background(Palette.oBao, in: .capsule).environment(\.colorScheme, .light)
+                        } else {
+                            Text(st.value).foregroundStyle(.white)
+                        }
+                    }
+                    .coChu(15, .bold, design: .rounded).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                    .loadingPlaceholder(thinking)
+                }
+                .frame(maxWidth: .infinity).padding(.horizontal, 4)
+                .accessibilityElement(children: .combine)
+            }
         }
-        .shadow(color: Color.black.opacity(0.18), radius: 14, y: 6)
+        .frame(minHeight: 58)
+        .background(Color(hex: 0x042813).opacity(0.30))
+        .padding(.horizontal, -17).padding(.bottom, -17)
+    }
+
+    /// "TỔNG QUAN MARKETING" → "Tổng quan Marketing": nhãn trên thẻ xanh viết thường, giữ chữ viết tắt.
+    static func tenThuong(_ s: String) -> String {
+        guard s == s.uppercased() else { return s }
+        let giu: Set<String> = ["CSKH", "MKT", "POS", "KPI", "SALE", "MEGATECH", "DT", "VĐ"]
+        let words = s.split(separator: " ").map(String.init)
+        return words.enumerated().map { i, w in
+            if giu.contains(w) { return w == "SALE" ? "Sale" : w }
+            let l = w.lowercased()
+            if i == 0 { return l.prefix(1).uppercased() + l.dropFirst() }
+            return w == "MARKETING" ? "Marketing" : l
+        }.joined(separator: " ")
     }
 }
 

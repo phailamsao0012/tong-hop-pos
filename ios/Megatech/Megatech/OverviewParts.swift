@@ -168,8 +168,8 @@ struct DeptProgressCard: View {
         default: return Kit20.mint
         }
     }
-    private func ringCell(_ dept: CompanyDept, _ key: String, _ count: String, _ net: Double) -> some View {
-        let k = kpi(key)
+    private func ringCell(_ dept: CompanyDept, _ key: String, _ count: String, _ net: Double, coKpi: Bool = true) -> some View {
+        let k = coKpi ? kpi(key) : nil
         let p = k.map { monthView && $0.goal > 0 ? net / $0.goal : 0 } ?? 0
         return VStack(spacing: 5) {
             MTActivityRing(progress: p, size: 72, lineWidth: 7.5, color: ringColor(dept), track: .white.opacity(0.16),
@@ -206,7 +206,9 @@ struct DeptProgressCard: View {
                         HStack(alignment: .top, spacing: 8) {
                             ringCell(.sale, "sale", "\(Fmt.int(d.sale.orders)) đơn chốt", d.sale.net)
                             ringCell(.cskh, "cskh", "\(Fmt.int(d.cskh.orders)) đơn chốt", d.cskh.net)
-                            ringCell(.mkt, "mkt", "\(Fmt.int(mkt?.closed ?? d.mkt.orders)) đơn XN", mkt?.net ?? d.mkt.net)
+                            // KPI MKT tính bằng DT New như web; thiếu newNet thì ghi số net, không phần trăm KPI.
+                            let m = SoMkt.chon(mkt, d.mkt)
+                            ringCell(.mkt, "mkt", "\(Fmt.int(mkt?.closed ?? d.mkt.orders)) đơn XN, \(m.nhan)", m.so ?? 0, coKpi: m.laNew)
                         }
                         if !pos.isEmpty {
                             Text("KPI của \(PosBreakdown.short[pos] ?? pos) = cộng KPI từng người của POS này."

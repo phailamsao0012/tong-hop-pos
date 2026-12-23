@@ -94,7 +94,10 @@ struct StatusBarBackdrop: ViewModifier {
     func body(content: Content) -> some View {
         // Bản 23: dải che vùng giờ cùng màu vệt xanh đầu trang (NenTren), nền trang cũng là NenTren.
         content.background { NenTren() }.overlay {
-            Palette.dynamic(0xD1EFB4, 0x123321).frame(height: topInset)
+            // Đúng đoạn đầu của vệt NenTren (cắt theo chiều cao vùng giờ): không lộ mép dải.
+            Color.clear.frame(height: topInset)
+                .overlay(alignment: .top) { NenTren.vet }
+                .clipped()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .ignoresSafeArea(edges: .top)
                 .allowsHitTesting(false).accessibilityHidden(true)
