@@ -20,6 +20,13 @@ void test('đường dẫn lệch dạng chuẩn bị chặn (trả 404 ở work
   assert.equal(canonicalPath('/api/%2e%2e/users'), null);
 });
 
+void test('đuôi .rsc chỉ dành cho trang: đường dẫn API mang đuôi này bị chặn dù viết kiểu nào', () => {
+  for (const p of ['/api/reports/live.rsc', '/api/reports/live.RSC', '/api/reports/live.rsc/', '/api/reports/live.rs%63', '/api/reports/live%2Ersc', '/api/reports.rsc/live', '/api/users.rsc'])
+    assert.equal(isCanonicalPath(pathOf(p)), false, p);
+  for (const p of ['/login.rsc', '/.rsc', '/cuoc-goi.rsc', '/api/reports/live', '/api/tep/a.rscx'])
+    assert.equal(isCanonicalPath(pathOf(p)), true, p);
+});
+
 void test('mọi đường dẫn đi qua được thì cổng kiểm quyền vẫn chặn đúng', () => {
   const staff = parseAccess({ role: 'staff', views_json: JSON.stringify(['overview']) });
   // Dạng có // bị worker chặn trước; nếu dạng chuẩn thì scopeApi chặn trang chỉ chủ hệ thống.

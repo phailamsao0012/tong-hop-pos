@@ -20,6 +20,8 @@ export function canonicalPath(pathname: string): string | null {
     try { decoded = decodeURIComponent(collapsed); } catch { return null; }
     for (let i = 0; i < decoded.length; i++) { const c = decoded.charCodeAt(i); if (c < 32 || c === 127) return null; }
     if (/[\s"<>\\`{}|^]/.test(decoded)) return null;
+    // Đuôi .rsc chỉ có ở trang (vinext tự gọi khi chuyển trang), không có ở API.
+    if (/\.rsc(?:\/|$)/i.test(decoded)) return null;
   }
   return collapsed;
 }

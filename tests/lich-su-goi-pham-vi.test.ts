@@ -14,7 +14,7 @@ import { POS } from '../lib/shared/report-model';
 import { withSegLens } from '../lib/shared/seg-lens';
 
 // Khung Lịch sử chỉ mở được người có thể nằm trong bảng Cuộc gọi của chính tài khoản đang xem. Số ảo, tên ảo.
-const D = '2026-11-10', PID = POS[0].id, T1 = 'wt_00000000-0000-4000-8000-000000000001', T2 = 'wt_00000000-0000-4000-8000-000000000002';
+const D = '2026-11-10', PID = POS[0].id, PID2 = POS[1].id, T1 = 'wt_00000000-0000-4000-8000-000000000001', T2 = 'wt_00000000-0000-4000-8000-000000000002';
 
 void test('lịch sử cuộc gọi theo đúng phạm vi của bảng: Leader, Mentor đã gán team; bộ phận của tài khoản; chủ hệ thống không giới hạn', async () => {
   const f = emptyDb();
@@ -131,9 +131,24 @@ void test('Khách theo nhân viên: Mentor, Leader đã gán team chỉ đọc �
       }
       for (const u of ['a', 'b', 's']) assert.equal((await goi(a, `/api/reports/care/ladder?posIds=${PID}&assigned=${u}`, bacThang)).status, nguoi.includes(u) ? 200 : 403, `${ten}: bậc thang của ${u}`);
     }
-    // Số của mọi người trong một POS: không trang nào gọi nữa, chỉ chủ hệ thống.
+    // Leader bên Sale được mở trang Khách theo nhân viên: bậc thang của người trong team mình, dù người đó là Sale.
+    f.raw.prepare("UPDATE app_settings SET value=? WHERE key='web_teams_v1'").run(JSON.stringify([{ id: T1, name: 'Team ảo', dept: 'cskh', memberIds: ['a'] }, { id: T2, name: 'Team ảo Sale', dept: 'sale', memberIds: ['s'] }]));
+    const benSale: Access = { role: 'lead', views: ['care'], posIds: null, team: 'all', teamScope: { ids: [T2], dept: 'sale' } };
+    for (const [u, dung] of [['s', 200], ['a', 403], ['b', 403]] as const) assert.equal((await goi(benSale, `/api/reports/care/ladder?posIds=${PID}&assigned=${u}`, bacThang)).status, dung, `Leader bên Sale: bậc thang của ${u}`);
+    // Hai POS có khách trùng mã: khách trong phạm vi ở POS này không mở đường sang khách cùng mã ở POS kia.
+    f.raw.exec(`INSERT INTO pos_shops(id,name,shop_id,enabled) VALUES ('${PID2}','POS 2','2',1) ON CONFLICT(id) DO NOTHING;
+      INSERT INTO pos_users(id,pos_id,user_id,name,is_active,fetched_at) VALUES ('${PID2}:b','${PID2}','b','Người B CSKH',1,'${D}');
+      INSERT INTO pos_customers(id,pos_id,customer_id,name,phone,assigned_user_id,fetched_at) VALUES ('${PID2}:ka','${PID2}','ka','Khách khác','0900000099','b','${D}');
+      INSERT INTO customer_notes(id,pos_id,customer_id,author_id,message,created_at,fetched_at) VALUES ('n2ka','${PID2}','ka','b','lời riêng POS 2','${D}T03:00:00','${D}')`);
+    const leader: Access = { role: 'lead', views: ['care'], posIds: null, team: 'all', teamScope: cskh };
+    for (const [pos, dung] of [[PID, 200], [PID2, 403]] as const) {
+      const res = await goi(leader, `/api/reports/care/notes?posId=${pos}&customerId=ka`, ghiChuKhach), chu = await res.text();
+      assert.equal(res.status, dung, `khách trùng mã ở ${pos}`);
+      assert.ok(!chu.includes('lời riêng POS 2'), 'ghi chú của khách cùng mã ở POS kia');
+    }
+    // Số của mọi người trong một POS, số cả công ty cho phần AI: không trang nào gọi nữa, chỉ chủ hệ thống.
     for (const a of [{ role: 'lead', views: ['shift', 'center'], posIds: null, team: 'all' }, { role: 'lead', views: [], posIds: null, team: 'all', teamScope: cskh }, { role: 'director', views: ['center'], posIds: null, team: 'cskh' }] as Access[])
-      assert.ok(scopeApi(a, 'GET', new URL(`https://x/api/reports/live?start=${D}&end=${D}`)).blocked);
-    assert.equal(scopeApi({ role: 'owner', views: null, posIds: null, team: 'all' }, 'GET', new URL(`https://x/api/reports/live?start=${D}&end=${D}`)).blocked, undefined);
+      for (const p of ['/api/reports/live', '/api/ai/trends']) assert.ok(scopeApi(a, 'GET', new URL(`https://x${p}?start=${D}&end=${D}`)).blocked, p);
+    for (const p of ['/api/reports/live', '/api/ai/trends']) assert.equal(scopeApi({ role: 'owner', views: null, posIds: null, team: 'all' }, 'GET', new URL(`https://x${p}?start=${D}&end=${D}`)).blocked, undefined, p);
   } finally { logout(); f.raw.close(); }
 });
