@@ -10,6 +10,7 @@ import { webOrigin } from '@/lib/notify/origin';
 import { backgroundQuery, withTimeout } from '@/lib/shared/heavy-query';
 import { analyzeSources, sourceAlertText, weakSourceText } from '@/lib/reports/sale-nguon';
 import { addDays, todayVn } from '@/lib/shared/report-time';
+import { khoaPhamVi, xemCaCongTy } from '@/lib/teams/team';
 import { loadBotCaiDat, loadDaGui, loadIm } from '@/lib/zalo/bot-kho';
 import { bossReportData } from '@/lib/zalo/boss-data';
 import { bossImages, type BossData } from '@/lib/zalo/boss-report';
@@ -178,15 +179,17 @@ type SoNay = { at: number; data: BossData };
 /** Số vừa tính dùng lại trong 5 phút cho mọi bot, mọi người hỏi, nên hỏi dồn dập cũng chỉ đọc đơn gốc tối đa 12 lần một giờ. */
 export const GIU_SO_MS = 5 * 60000;
 const DOI_TOI_DA_MS = 80_000;
-const kho = new WeakMap<D1Database, { xong?: SoNay; dang?: Promise<SoNay> }>();
-/** Số báo cáo từ 0h tới lúc hỏi, cùng hàm với báo cáo gửi theo giờ. Vừa có lượt gửi trong 5 phút thì lấy số của lượt đó. */
+type O = { xong?: SoNay; dang?: Promise<SoNay> };
+/** Mỗi phạm vi xem một ô nhớ (24/12/2026): Leader đã gán team hỏi trước thì chủ hệ thống không nhận số của riêng team đó. */
+const kho = new WeakMap<D1Database, Map<string, O>>();
+/** Số báo cáo từ 0h tới lúc hỏi, cùng hàm với báo cáo gửi theo giờ. Vừa có lượt gửi trong 5 phút thì lấy số của lượt đó (số cả công ty, nên chỉ cho người xem cả công ty). */
 async function soLucNay(db: D1Database, now: number, tinh: typeof bossReportData): Promise<SoNay> {
-  const day = todayVn(now), k = kho.get(db) ?? {};
-  kho.set(db, k);
+  const day = todayVn(now), caCongTy = xemCaCongTy(), pv = khoaPhamVi(), theoPv = kho.get(db) ?? new Map<string, O>(), k = theoPv.get(pv) ?? {};
+  kho.set(db, theoPv); theoPv.set(pv, k);
   const con = (x: SoNay) => x.data.day === day && !!x.data.until && now >= x.at && now - x.at < GIU_SO_MS;
   if (k.xong && con(k.xong)) return k.xong;
   k.dang ??= (async () => {
-    const luu = await latestBossData(db, now).catch(() => null), cu = luu && { at: gioCat(luu.data) ?? 0, data: luu.data };
+    const luu = caCongTy ? await latestBossData(db, now).catch(() => null) : null, cu = luu && { at: gioCat(luu.data) ?? 0, data: luu.data };
     // Bản xem thử (số ảo) chỉ có số của những ngày đã tạo sẵn.
     if (cu && (con(cu) || env.DEMO_MODE === '1')) return cu;
     // Luồng đọc của việc nền: không chiếm luồng của các trang đang mở.

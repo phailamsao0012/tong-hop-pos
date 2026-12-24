@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyDb } from './support/d1-sqlite';
 import { runScheduledSync } from '../lib/pancake/sync';
-import { customerBackfillProgress, customerStatements, parseCustomerCursor, type CustomerCursor } from '../lib/pancake/customers-sync';
+import { customerBackfillProgress, customerStatements, parseCustomerCursor, WALK_FILTER_IGNORED, type CustomerCursor } from '../lib/pancake/customers-sync';
 import { setPancakeTransport } from '../lib/pancake/pancake';
 import { POS } from '../lib/shared/report-model';
 
@@ -41,6 +41,11 @@ void test('G9 + mỗi đêm một vòng (10/12/2026): xong vòng thì chờ tớ
     assert.equal(next.next.startedAt, new Date(soon).toISOString());
     assert.equal(next.next.firstCompletedAt, completed.firstCompletedAt);
     assert.ok(next.result.stages.customers_backfill > 0);
+    // Lần nạp đầu dừng giữa chừng vì Pancake bỏ qua lọc thời gian: chưa phải là nạp xong, đêm sau đọc lại từ đầu chứ không chỉ 60 ngày.
+    const { firstCompletedAt: _bo, ...dungGiua } = { ...completed, stopReason: WALK_FILTER_IGNORED };
+    assert.equal((await run(dungGiua, soon)).next.firstCompletedAt, new Date(soon).toISOString());
+    const { firstCompletedAt: _bo2, ...banCu } = completed;
+    assert.equal((await run(banCu, soon)).next.firstCompletedAt, completed.completedAt);
     const first = await run(initial, start + hour);
     assert.equal(first.next.completed, true);
     assert.equal(first.next.startedAt, initial.startedAt);

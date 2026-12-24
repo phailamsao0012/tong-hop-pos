@@ -23,7 +23,13 @@ export type CustomerCursor = {
   /** Dấu trang vừa đọc (mã khách đầu + cuối) để nhận ra Pancake trả lại đúng trang cũ. */
   lastSig?: string;
   /** Lý do dừng vòng sớm (đã đủ số khách / đủ số ngày / Pancake bỏ qua lọc thời gian). */ stopReason?: string;
+  /** Số lượt cron liền mà trang đang đứng báo lỗi (không tính 429). */ errorRuns?: number;
 };
+/** Vòng dừng vì lý do này là chưa đọc hết cửa hàng: không tính là đã nạp xong lần đầu, đêm sau đọc lại từ đầu. */
+export const WALK_FILTER_IGNORED = 'Pancake bỏ qua lọc thời gian';
+/** Một trang lỗi chừng này lượt cron liền thì bỏ qua trang đó, để một trang hỏng không giữ vòng duyệt hết đêm này sang đêm khác. */
+export const CUSTOMER_WALK_ERROR_RUNS = 3;
+const statusOf = (error: unknown) => (error instanceof PancakeError ? error.status : undefined);
 /** Trần lượt gọi danh sách khách mỗi giờ mỗi POS khi nạp khách cũ (10/12/2026, sau cảnh báo truy cập bất thường của Pancake):
  *  150 lượt × 100 khách = 15 nghìn dòng/giờ (đêm 09/12 có POS đọc 250–330 nghìn dòng/giờ). */
 export const CUSTOMER_WALK_CALLS_PER_HOUR = 150;
@@ -31,6 +37,8 @@ export const CUSTOMER_WALK_CALLS_PER_HOUR = 150;
 export const CUSTOMER_WALK_MAX_PAGES_PER_WINDOW = 60;
 /** Vòng đêm, sau lần nạp đầu: chỉ đọc lại khách có sửa trong chừng này ngày (24/12/2026). Đủ rộng hơn 45 ngày của bước dò thiếu, và POS đông nhất vẫn xong trong một đêm. */
 export const CUSTOMER_WALK_REPEAT_DAYS = 60;
+/** Cửa hàng tới chừng này khách thì đêm nào cũng đọc hết danh sách như trước, không cắt ở 60 ngày (tối đa khoảng 100 lượt gọi). */
+export const CUSTOMER_WALK_FULL = 10_000;
 export const customerWalkHour = (ms: number) => new Date(ms + 7 * 3600000).toISOString().slice(0, 13);
 /** Số khách trong trang có updated_at nằm ngoài cửa sổ đã hỏi (giây Unix, nới 1 giờ hai đầu). */
 export function outsideWindow(rows: readonly SourceCustomer[], start: number, end: number) {
@@ -245,25 +253,32 @@ export async function syncCustomersBackfill(db: D1Database, shop: { id: string; 
   let windowDays = cursor.windowDays ?? 1;
   let page = cursor.windowEnd ? (cursor.page || 1) : 1;
   let fetched = cursor.fetched ?? 0, total = cursor.total, records = 0, completed = false, capped = false;
-  let lastSig = cursor.lastSig, stopReason: string | undefined;
-  const repeatFloor = cursor.firstCompletedAt ? Date.parse(cursor.startedAt ?? now) / 1000 - CUSTOMER_WALK_REPEAT_DAYS * 86400 : -Infinity;
+  let lastSig = cursor.lastSig, stopReason: string | undefined, pageError: unknown, errorRuns = cursor.errorRuns ?? 0;
+  if (errorRuns >= CUSTOMER_WALK_ERROR_RUNS) { console.warn(`customers backfill ${shop.id}: bỏ qua trang ${page} (lỗi ${errorRuns} lượt liền)`); page++; lastSig = undefined; errorRuns = 0; }
   // Trần lượt gọi mỗi giờ mỗi POS: sang giờ mới thì đếm lại.
   const hourKey = customerWalkHour(Date.now());
   let hourCalls = cursor.hourKey === hourKey ? cursor.hourCalls ?? 0 : 0;
   const canCall = () => { if (hourCalls >= callsPerHour) { capped = true; return false; } hourCalls++; return true; };
+  // Lỗi mạng, 5xx, 429 là pancakeGet đã gọi đủ 3 lượt: hai lượt gọi lại cũng tính vào trần. Lỗi 4xx khác thì chỉ gọi một lượt.
+  const countRetries = (error: unknown) => { const s = statusOf(error); if (!s || s === 429 || s >= 500) hourCalls += 2; };
   // Tổng số khách toàn cửa hàng (để hiện tiến độ và biết khi nào đã duyệt hết) lấy bằng một lời gọi không cửa sổ, chỉ khi chưa biết.
-  if (!total && canCall()) { try { const t = await listCustomersPage(shop.shop_id!, apiKey, { page_size: '1', page_number: '1' }); if (typeof t.total_entries === 'number') total = t.total_entries; } catch { /* bỏ qua */ } }
+  if (!total && canCall()) { try { const t = await listCustomersPage(shop.shop_id!, apiKey, { page_size: '1', page_number: '1' }); if (typeof t.total_entries === 'number') total = t.total_entries; } catch (error) { countRetries(error); } }
+  const repeatFloor = cursor.firstCompletedAt && !(total && total <= CUSTOMER_WALK_FULL) ? Date.parse(cursor.startedAt ?? now) / 1000 - CUSTOMER_WALK_REPEAT_DAYS * 86400 : -Infinity;
   const storedPage = new Map<string, StoredRow>();
   const queue = pending ?? await loadNotesPending(db);
   for (let i = 0; i < maxPages && canCall(); i++) {
     const windowStart = windowEnd - windowDays * 86400;
-    const result = await listCustomersPage(shop.shop_id!, apiKey, { page_size: String(PAGE_SIZE), page_number: String(page), start_time_updated_at: String(windowStart), end_time_updated_at: String(windowEnd) });
+    let result: Awaited<ReturnType<typeof listCustomersPage>>;
+    // Trang lỗi: vẫn lưu các trang đã đọc và số lượt đã gọi, lượt cron sau đọc tiếp từ đúng trang này; lỗi được báo sau khi lưu.
+    try { result = await listCustomersPage(shop.shop_id!, apiKey, { page_size: String(PAGE_SIZE), page_number: String(page), start_time_updated_at: String(windowStart), end_time_updated_at: String(windowEnd) }); }
+    catch (error) { pageError = error; countRetries(error); if (statusOf(error) !== 429) errorRuns++; break; }
+    errorRuns = 0;
     const rows = result.data ?? [];
     const sig = rows.length ? `${str(rows[0].id) ?? ''}|${str(rows.at(-1)!.id) ?? ''}|${rows.length}` : '';
     // Pancake trả lại đúng trang vừa đọc (trang sau không tiến): coi như hết cửa sổ, không ghi lại.
     const repeat = page > 1 && !!sig && sig === lastSig;
     // Pancake bỏ qua lọc thời gian (đa số khách ngoài cửa sổ): duyệt tiếp chỉ đọc lại cả cửa hàng nhiều lần, dừng vòng.
-    if (rows.length && outsideWindow(rows, windowStart, windowEnd) * 2 > rows.length) { completed = true; stopReason = 'Pancake bỏ qua lọc thời gian'; break; }
+    if (rows.length && outsideWindow(rows, windowStart, windowEnd) * 2 > rows.length) { completed = true; stopReason = WALK_FILTER_IGNORED; break; }
     if (!repeat) {
       lastSig = sig;
       const pendingIds: string[] = [];
@@ -290,11 +305,12 @@ export async function syncCustomersBackfill(db: D1Database, shop: { id: string; 
     if (total && fetched >= total) { completed = true; stopReason = 'đã đủ số khách'; break; }
   }
   if (stopReason) console.warn(`customers backfill ${shop.id}: dừng vòng (${stopReason}) ${fetched}/${total ?? '?'}`);
-  const next: CustomerCursor = { page, windowEnd, windowDays, fetched, completed, startedAt: cursor.startedAt ?? now, completedAt: completed ? now : undefined, firstCompletedAt: cursor.firstCompletedAt ?? (completed ? now : undefined), total,
-    hourKey, hourCalls, ...(lastSig ? { lastSig } : {}), ...(stopReason ? { stopReason } : {}) };
+  const next: CustomerCursor = { page, windowEnd, windowDays, fetched, completed, startedAt: cursor.startedAt ?? now, completedAt: completed ? now : undefined, firstCompletedAt: cursor.firstCompletedAt ?? (completed && stopReason !== WALK_FILTER_IGNORED ? now : undefined), total,
+    hourKey, hourCalls, ...(lastSig ? { lastSig } : {}), ...(stopReason ? { stopReason } : {}), ...(errorRuns ? { errorRuns } : {}) };
   statements.push(db.prepare('UPDATE pos_shops SET customer_cursor=? WHERE id=?').bind(JSON.stringify(next), shop.id));
   let writes = await write(db, statements);
   if (!pending) writes += await saveNotesPending(db, queue);
+  if (pageError) throw pageError;
   return { records, writes, cursor: next, completed, capped };
 }
 
@@ -302,6 +318,9 @@ export const NOTES_DRAIN_CAP = 40;
 /** Khách mà Pancake báo có ghi chú nhưng trả rỗng: vẫn giữ trong hàng chờ, nghỉ 3 giờ mới hỏi lại (hỏi ở mọi lượt cron thì một khách tốn gần 300 lượt gọi mỗi ngày). */
 export const NOTES_EMPTY_REST_MS = 3 * 3_600_000;
 const rongLuc = new Map<string, number>();
+/** Khách vừa dùng hết quỹ thời gian của lượt trước (Pancake treo, hoặc trả 5xx / 429 qua cả ba lần thử). */
+const hetQuy = new Set<string>();
+const nho = (id: string) => { if (rongLuc.size >= NOTES_PENDING_LIMIT) rongLuc.clear(); rongLuc.set(id, Date.now()); };
 
 /** Chỉ bỏ mã sau khi đã ghi đủ ghi chú. Khách lấy chưa được (báo lỗi, chưa có mã, trả rỗng) về ĐẦU hàng chờ: mỗi lượt lấy từ cuối, nên khách này không chặn khách khác.
  *  Pancake nhận mã source_customer_id (trường customer_id của khách), không nhận mã id ta lưu ở cột customer_id:
@@ -327,8 +346,12 @@ export async function drainPendingNotes(db: D1Database, shop: { id: string; shop
       notes = await loadCustomerNotes(shop.shop_id!, row?.source_customer_id ?? id, apiKey, deadline);
     } catch (error) {
       console.warn(`load_customer_notes pending ${shop.id}/${id} failed`, error instanceof Error ? error.message : error);
-      // Hết quỹ thời gian của lượt cron thì không phải tại khách: để nguyên chỗ, lượt sau hỏi lại ngay.
-      if (deadline - Date.now() > 50) veDau(id);
+      // Hết quỹ thời gian của lượt cron thì chưa chắc tại khách: lần đầu để nguyên chỗ, lượt sau hỏi lại ngay; hai lượt liền thì về đầu hàng như khách lỗi.
+      const lanHai = hetQuy.delete(khoa(id));
+      if (deadline - Date.now() > 50 || lanHai) veDau(id);
+      else { if (hetQuy.size >= NOTES_PENDING_LIMIT) hetQuy.clear(); hetQuy.add(khoa(id)); }
+      // Pancake nói không có khách này: hỏi lại ở mọi lượt cron cũng vô ích, nghỉ như khách trả rỗng.
+      if (statusOf(error) === 404) nho(khoa(id));
       // Quá 3 lỗi liền: dừng POS này; mã lỗi vẫn nằm trong hàng chờ, lượt sau thử khách khác trước.
       if (++consecutiveErrors > 3) break;
       continue;
@@ -337,15 +360,14 @@ export async function drainPendingNotes(db: D1Database, shop: { id: string; shop
     if (!notes.length && Number(row?.note_count ?? 0) > 0) {
       // Danh sách khách báo có ghi chú mà Pancake trả rỗng: không coi là xong; đưa về đầu hàng chờ, NOTES_EMPTY_REST_MS sau mới hỏi lại.
       empty++;
-      if (rongLuc.size >= NOTES_PENDING_LIMIT) rongLuc.clear();
-      rongLuc.set(khoa(id), Date.now());
+      nho(khoa(id));
       veDau(id);
       continue;
     }
     // Lỗi ghi D1 phải truyền ra ngoài, không coi là lỗi Pancake rồi tiếp tục ghi.
     writes += await write(db, noteStatements(db, shop.id, id, row?.phone ?? null, notes, new Date().toISOString(), 'customer'));
     removePendingNotes(pending, shop.id, [id]);
-    rongLuc.delete(khoa(id));
+    rongLuc.delete(khoa(id)); hetQuy.delete(khoa(id));
     fetched++;
   }
   if (empty) console.warn(`notes pending ${shop.id}: ${empty} khách có ghi chú trong danh sách nhưng load_customer_notes trả rỗng`);

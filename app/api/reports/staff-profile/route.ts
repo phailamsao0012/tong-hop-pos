@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { forbidden, getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { isOwner } from '@/lib/auth/access';
 import { DATE_RE, todayVn } from '@/lib/shared/report-time';
+import { ngoaiPhamVi } from '@/lib/shared/seg-lens';
 import { longOrNow } from '@/lib/ops/long-response';
 import { profilePeople, staffProfile } from '@/lib/reports/staff-profile';
 import { staffProfilePeriod } from '@/lib/reports/staff-profile-period';
@@ -14,6 +15,11 @@ export async function GET(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
   if (!isOwner(user)) return forbidden();
+  // Hồ sơ một người, thứ hạng và sổ huy hiệu là số cả công ty, có lưu lại dùng chung: không theo bộ phận đang chọn ở thanh trên.
+  return ngoaiPhamVi(() => hoSo(request, user.userId));
+}
+
+async function hoSo(request: Request, userId: string) {
   const params = new URL(request.url).searchParams;
   if (params.get('list') === '1') return Response.json({ people: await profilePeople(env.DB) }, { headers: { 'Cache-Control': 'private, max-age=300' } });
   const id = (params.get('id') ?? '').trim().slice(0, 100);
@@ -35,7 +41,7 @@ export async function GET(request: Request) {
     }
     if (span > 370) return Response.json({ error: 'Kỳ dài hơn 1 năm chỉ xem được khi đã có bản tính sẵn (tính ban đêm); chọn kỳ ngắn hơn hoặc đợi sáng mai.' }, { status: 400 });
     // Kỳ dài hơn 62 ngày: tính nền một lượt, nhớ 30 phút như báo cáo Marketing kỳ dài (lib/ops/long-job.ts).
-    return longOrNow(request, user.userId, start, end, async () => ({ status: 200, body: await staffProfilePeriod(env.DB, id, start, end, today, pos) }));
+    return longOrNow(request, userId, start, end, async () => ({ status: 200, body: await staffProfilePeriod(env.DB, id, start, end, today, pos) }));
   }
   // ?fresh=1: tính lại ngay và ghi đè bản tính sẵn của người này (trình duyệt gọi sau khi đã hiện bản tính sẵn; nút "Tính lại").
   if (cacheOn && params.get('fresh') === '1') {

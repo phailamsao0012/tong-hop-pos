@@ -64,6 +64,13 @@ void test('lượt xếp hàng tính đúng phạm vi của người đã hỏi,
   }
 });
 
+void test('mã dùng chung với trình duyệt không lấy AsyncResource: vinext không có bản giả của lớp này nên đóng gói web sẽ hỏng', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const hong = ['lib', 'app', 'components'].flatMap((d) => readdirSync(new URL(`../${d}/`, import.meta.url), { recursive: true, encoding: 'utf8' }).filter((p) => /\.tsx?$/.test(p)).map((p) => `${d}/${p}`))
+    .filter((p) => /import[^;]*\bAsyncResource\b[^;]*from 'node:async_hooks'/.test(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')));
+  assert.deepEqual(hong, []);
+});
+
 void test('nhớ 30 phút rồi bỏ; lỗi giữ 1 phút để Thử lại tính lượt mới', async () => {
   const { longJob, resetLongJobs, LONG_TTL_MS } = await import('../lib/ops/long-job');
   resetLongJobs();

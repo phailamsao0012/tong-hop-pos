@@ -18,3 +18,6 @@ export const withSegLens = <T>(url: URL, run: () => T): T => {
   const withSeg = () => seg === 'all' ? run() : store.run(seg, run);
   return scope ? scopeStore.run(scope, withSeg) : withSeg();
 };
+
+/** Chạy ngoài phạm vi và bộ phận của request: cho số của cả công ty được lưu lại dùng chung (hồ sơ tính sẵn, sổ huy hiệu), ai mở đầu tiên cũng ra cùng một số. */
+export const ngoaiPhamVi = <T>(run: () => T): T => scopeStore.run(undefined as never, () => store.run(undefined as never, run));

@@ -4,7 +4,7 @@ import { observeD1 } from '@/lib/ops/d1-usage';
 import { marketerStatements } from '@/lib/teams/marketer-ids';
 import { markDataChanged, trackDataWrites } from '@/lib/ops/data-version';
 import { normalizePhone } from '@/lib/reports/customer-stats';
-import { cskhStaffByPos, drainPendingNotes, HOLDER_WATCH_DAYS, holdersToWatch, loadCskhWatch, loadNotesByStaff, noteStatements, NOTES_BY_STAFF_STEP_MS, NOTES_BY_STAFF_CALLS_PER_RUN, notesByStaffOpen, notesAfterClose, notesDayCloseOff, notesDayClosing, notesUnclosed, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff, warnNotesNotClosed, warnNotesUnclosed } from '@/lib/pancake/customers-sync';
+import { cskhStaffByPos, drainPendingNotes, HOLDER_WATCH_DAYS, holdersToWatch, loadCskhWatch, loadNotesByStaff, noteStatements, NOTES_BY_STAFF_STEP_MS, NOTES_BY_STAFF_CALLS_PER_RUN, notesByStaffOpen, notesAfterClose, notesDayCloseOff, notesDayClosing, notesUnclosed, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, WALK_FILTER_IGNORED, syncCustomersRecent, syncNotesByStaff, warnNotesNotClosed, warnNotesUnclosed } from '@/lib/pancake/customers-sync';
 import { teamSubquery } from '@/lib/teams/team';
 import { doiChieuDon, loadDoiChieu, saveDoiChieu } from '@/lib/pancake/doi-chieu-don';
 import { enqueueNotesGaps, loadNotesPending, saveNotesPending } from '@/lib/pancake/notes-pending';
@@ -909,7 +909,7 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
     // Khoảng 1/5 ghi chú mới không làm đổi updated_at của khách trên Pancake: khách CSKH được canh riêng ở 2b'),
     // khách khác chờ vòng duyệt này, tối đa khoảng 1–2 giờ.
     // Đêm nào cũng hỏi lại tổng số khách (24/12/2026): giữ số của lần nạp đầu thì cửa hàng có thêm khách là vòng dừng sớm.
-    const customerCursors = new Map(shops.map((shop) => { const c = parseCustomerCursor(shop.customer_cursor ?? null) ?? { page: 1 }; return [shop.id, c.completed && Date.parse(c.completedAt ?? c.startedAt ?? '0') < customerWalkNightStart(now) ? { page: 1, firstCompletedAt: c.firstCompletedAt ?? c.completedAt, hourKey: c.hourKey, hourCalls: c.hourCalls } : c]; }));
+    const customerCursors = new Map(shops.map((shop) => { const c = parseCustomerCursor(shop.customer_cursor ?? null) ?? { page: 1 }; return [shop.id, c.completed && Date.parse(c.completedAt ?? c.startedAt ?? '0') < customerWalkNightStart(now) ? { page: 1, firstCompletedAt: c.firstCompletedAt ?? (c.stopReason === WALK_FILTER_IGNORED ? undefined : c.completedAt), hourKey: c.hourKey, hourCalls: c.hourCalls } : c]; }));
     const walkOpen = customerWalkOpen(now);
     // POS đã chạm trần lượt gọi trong giờ (CUSTOMER_WALK_CALLS_PER_HOUR, 10/12/2026) nghỉ tới giờ sau; vòng mới cũng tính chung trần.
     const walkCapped = new Set<string>();

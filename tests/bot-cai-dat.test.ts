@@ -8,6 +8,8 @@ import {
   BOT_CAI_DAT_KEY, BOT_DA_GUI_KEY, BOT_IM_KEY, IM_VO_HAN, PHAN_BOT, botGui, botVe, docBotVe, docCaiDat, docDaGui, docIm, gioChonDuoc, kiemBot, lanToi, locPhan, macDinhBot, macDinhMap, phanBat, theoLich, type BotCaiDat,
 } from '../lib/chat/bot-cai-dat';
 import { theCua, type BaoCao } from '../lib/chat/the-bao-cao';
+import { withSegLens } from '../lib/shared/seg-lens';
+import { khoaPhamVi } from '../lib/teams/team';
 import { botCuaGoi, datIm, datNguoi, goiThemBot, guiSo, luuBot, soBot, thuBot, trangBot, xemBot } from '../lib/zalo/bot-may-chu';
 import { BOSS_FIVE_KEY, type BossData, type BossPage } from '../lib/zalo/boss-report';
 import { GOI_KEY, cleanGoi, emptyGoi, nhanBot, type Goi } from '../lib/zalo/goi/goi';
@@ -276,6 +278,14 @@ void test('số bây giờ: tính tới lúc hỏi, giữ 5 phút cho mọi bot;
     assert.deepEqual(await guiSo(f.db, { id: 'sale' }, 'u-toi', luc('16:02'), tinh, chat), { ok: true, roomId: 'p1', msgId: 't1', luc: new Date(luc('16:01')).toISOString() });
     assert.deepEqual([goi.length, goi[0].path, goi[0].body.uid, goi[0].body.bot, goi[0].body.zbs.senderTag, goi[0].body.zbs.baoCao.muc.some((m) => m.id === 'nguoi')], [1, 'gui', 'u-toi', 'sale', 'Trợ lý Sale', false]);
     await assert.rejects(guiSo(f.db, { id: 'sale' }, 'u-toi', luc('16:02'), tinh, (async () => ({ status: 400, data: {} })) as never), /chưa nhận thẻ/);
+    // Leader đã gán team có ô nhớ riêng: không nhận số cả công ty, và không để lại số của team mình cho chủ hệ thống.
+    const leader = <T>(run: () => T) => withSegLens(new URL('https://x/api/giao-viec/bot/so?wscope=wt_00000000-0000-4000-8000-000000000002'), run), pv: string[] = [];
+    const tinhPv = (async (day: string, h: string) => { pv.push(khoaPhamVi()); return so(day, `${Number(h.slice(0, 2))}h${h.slice(3)}`); }) as never;
+    for (const g of ['18:00', '18:01']) { await leader(() => soBot(f.db, 'sale', luc(g), tinhPv)); await soBot(f.db, 'sale', luc(g), tinhPv); }
+    assert.deepEqual(pv, [leader(() => khoaPhamVi()), khoaPhamVi()]); assert.notEqual(pv[0], pv[1]);
+    luu('c', so('2026-10-27', '20h'), luc('20:00'));
+    await soBot(f.db, 'sale', luc('20:01'), tinhPv); assert.equal(pv.length, 2, 'người xem cả công ty dùng số vừa gửi');
+    await leader(() => soBot(f.db, 'sale', luc('20:01'), tinhPv)); assert.deepEqual([pv.length, pv[2]], [3, pv[0]]);
   } finally { (env as { DEMO_MODE?: string }).DEMO_MODE = cu; }
 });
 

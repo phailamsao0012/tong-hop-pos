@@ -3,7 +3,8 @@
 // người xem bấm Thử lại thì máy chủ tính chồng thêm một lượt và chiếm hết luồng đọc, làm cả web kẹt.
 // Cách làm: mỗi khoá (đường dẫn + bộ lọc + người xem) chỉ tính MỘT lượt ở nền; toàn web chỉ một lượt kỳ dài chạy cùng lúc, lượt khác xếp hàng;
 // API trả ngay "đang tính" (202), trình duyệt hỏi lại; tính xong nhớ kết quả 30 phút. Không đổi cách tính số nào.
-import { AsyncResource } from 'node:async_hooks';
+// AsyncLocalStorage chứ không phải AsyncResource: phần dựng cho trình duyệt của vinext chỉ có bản giả của lớp này.
+import { AsyncLocalStorage } from 'node:async_hooks';
 
 export const LONG_DAYS = 62;
 export const LONG_TTL_MS = 30 * 60_000;
@@ -18,6 +19,7 @@ export type LongStatus =
   | { state: 'error'; error: string }
   | { state: 'queued' | 'running'; waitedMs: number; ahead: number };
 
+const daXong = () => Promise.resolve(undefined);
 const jobs = new Map<string, Entry>();
 const waiting: string[] = [];
 let active: string | null = null;
@@ -47,6 +49,7 @@ function pump(clock: () => number) {
     (v) => { e.state = 'done'; e.value = v; },
     (err: unknown) => { e.state = 'error'; e.error = err instanceof Error ? err.message : String(err); },
   ).finally(() => {
+    e.run = daXong; // nhả ngữ cảnh của người hỏi, kết quả đã nằm ở e.value
     e.finishedAt = clock();
     const secs = Math.round((e.finishedAt - (e.startedAt ?? e.finishedAt)) / 1000);
     if (e.state === 'error') console.error(`long job error ${e.label} sau ${secs}s`);
@@ -71,7 +74,7 @@ export function longJob(key: string, run: () => Promise<unknown>, clock: () => n
   let e = jobs.get(key);
   if (!e) {
     // Giữ phạm vi của người hỏi (withSegLens) ngay lúc xếp hàng: lượt này thường được bật từ hẹn giờ hay lượt trước của người khác.
-    e = { label, prio, state: 'queued', queuedAt: now, startedAt: null, finishedAt: null, run: AsyncResource.bind(run) };
+    e = { label, prio, state: 'queued', queuedAt: now, startedAt: null, finishedAt: null, run: AsyncLocalStorage.bind(run) };
     jobs.set(key, e);
     // Chen vào hàng chờ theo mức ưu tiên: đứng sau mọi lượt cùng mức hoặc ưu tiên hơn đang chờ.
     const at = waiting.findIndex((k) => (jobs.get(k)?.prio ?? 2) > prio);

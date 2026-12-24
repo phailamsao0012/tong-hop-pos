@@ -115,6 +115,44 @@ void test('rút hàng chờ: hết quỹ thời gian giữa chừng thì khách 
   assert.deepEqual(calls.notes, ['src-moi', 'src-cu']);
 });
 
+void test('rút hàng chờ: khách Pancake luôn trả 500 làm hết quỹ thời gian hai lượt liền thì nhường chỗ, khách khác vẫn được lấy', async (t) => {
+  const f = fixture(t);
+  t.mock.method(console, 'warn', () => {});
+  const ds = ['tot-x', 'tot-y', 'hong-x'].map((id) => cust(id, 1));
+  for (const c of ds) await f.db.batch(customerStatements(f.db, 'p', { ...c, notes: [] }, at));
+  const calls = fakePancake(new Map(ds.map((c) => [c.customer_id!, c])), undefined, (key) => key === 'src-hong-x' ? Promise.resolve(new Response('', { status: 500 })) : null);
+  const queue = await loadNotesPending(f.db);
+  enqueueNotes(queue, 'p', ['tot-x', 'tot-y', 'hong-x']);
+  const luot = async () => (await drainPendingNotes(f.db, shop, 'fake', queue, Date.now() + 150)).fetched;
+  assert.equal(await luot(), 0);
+  assert.deepEqual(queue.customers.p, ['tot-x', 'tot-y', 'hong-x'], 'lượt đầu chưa chắc tại khách');
+  assert.equal(await luot(), 0);
+  assert.deepEqual(queue.customers.p, ['hong-x', 'tot-x', 'tot-y']);
+  assert.ok(calls.notes.every((k) => k === 'src-hong-x'));
+  assert.equal(await luot(), 2);
+  assert.deepEqual(queue.customers.p, ['hong-x'], 'khách lỗi vẫn chờ');
+});
+
+void test('rút hàng chờ: khách Pancake báo không có (404) nghỉ 3 giờ; hai cửa hàng trùng mã khách không nghỉ lây nhau', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-20T04:00:00Z') });
+  const f = fixture(t);
+  t.mock.method(console, 'warn', () => {});
+  f.raw.exec("INSERT INTO pos_shops (id,name,shop_id,enabled) VALUES ('q','POS ảo 2','2',1)");
+  const c = cust('trung-ma', 1);
+  await f.db.batch(customerStatements(f.db, 'p', { ...c, notes: [] }, at)); await f.db.batch(customerStatements(f.db, 'q', { ...c, notes: [] }, at));
+  let cuaHang = 'p';
+  const calls = fakePancake(new Map([[c.customer_id!, c]]), undefined, () => cuaHang === 'p' ? Promise.resolve(new Response('', { status: 404 })) : null);
+  const queue = await loadNotesPending(f.db);
+  enqueueNotes(queue, 'p', ['trung-ma']); enqueueNotes(queue, 'q', ['trung-ma']);
+  for (let i = 0; i < 12; i++) { await drainPendingNotes(f.db, shop, 'fake', queue); t.mock.timers.tick(5 * 60_000); }
+  assert.deepEqual([calls.notes.length, queue.customers.p], [1, ['trung-ma']]);
+  cuaHang = 'q';
+  assert.equal((await drainPendingNotes(f.db, { id: 'q', shop_id: '2' }, 'fake', queue)).fetched, 1);
+  cuaHang = 'p'; t.mock.timers.tick(NOTES_EMPTY_REST_MS);
+  await drainPendingNotes(f.db, shop, 'fake', queue);
+  assert.equal(calls.notes.length, 3, 'quá 3 giờ thì hỏi lại');
+});
+
 void test('rút hàng chờ: khách Pancake trả rỗng nghỉ 3 giờ mới hỏi lại, vẫn nằm trong hàng chờ', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-20T04:00:00Z') });
   const f = fixture(t);

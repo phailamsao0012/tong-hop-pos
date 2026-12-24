@@ -65,6 +65,25 @@ void test('badgeBook và staffProfile chạy được trên thế giới demo (c
   assert.ok(Array.isArray(p.badges));
 });
 
+void test('mở hồ sơ lúc thanh trên đang chọn bộ phận khác: sổ huy hiệu lưu cho cả ngày vẫn là của cả công ty', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-05T10:00:00Z') });
+  const { demoWorld } = await import('./support/d1-sqlite'), { loginAs, logout } = await import('./support/session');
+  const { badgeBook, BADGES_KEY } = await import('../lib/reports/staff-badges'), { withSegLens } = await import('../lib/shared/seg-lens');
+  const { GET } = await import('../app/api/reports/staff-profile/route');
+  const { raw, db } = await demoWorld(['2026-11-03', '2026-11-04', '2026-11-05'], Date.now());
+  const url = (seg: string) => new URL(`https://x/api/reports/staff-profile?id=${nguoi}${seg}`), xoa = () => raw.prepare('DELETE FROM app_settings WHERE key=?').run(BADGES_KEY);
+  const nguoi = String(raw.prepare("SELECT seller_id FROM stats_daily WHERE seller_id<>'' AND closed_orders>0 LIMIT 1").get()!.seller_id);
+  await loginAs(raw, 'owner', {});
+  try {
+    const dung = (await badgeBook(db, '2026-11-05')).people; xoa();
+    const lech = (await withSegLens(url('&seg=cskh'), () => badgeBook(db, '2026-11-05'))).people; xoa();
+    assert.notDeepEqual(lech, dung, 'tính trong phạm vi một bộ phận thì ra sổ khác');
+    const u = url('&seg=cskh'), res = await withSegLens(u, () => GET(new Request(u)));
+    assert.equal(res.status, 200);
+    assert.deepEqual((JSON.parse(String(raw.prepare('SELECT value FROM app_settings WHERE key=?').get(BADGES_KEY)!.value)) as { people: unknown }).people, dung);
+  } finally { logout(); raw.close(); }
+});
+
 void test('pickPos: chỉ nhận POS người đó có tài khoản, không chọn thì cộng mọi POS', () => {
   const [a, b, c] = POS.map((p) => p.id);
   assert.deepEqual(pickPos([a, b], [b, c]), { posIds: [b], posSel: [b] });

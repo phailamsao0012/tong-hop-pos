@@ -56,6 +56,8 @@ let scopeNow = (): string[] | null => null;
 export const setScopeCheck = (check: () => string[] | null) => { scopeNow = check; };
 /** Phần khoá bắt buộc của mọi số nhớ sẵn có lọc theo nhóm / team: cùng bộ lọc mà khác phạm vi Mentor / Leader, khác bộ phận đang soi hay khác nguồn team thì là số khác. */
 export const khoaPhamVi = () => `${scopeNow()?.join(',') ?? 'het'}|${lensNow() ?? ''}|${hrTeams ? 'hr' : 'pc'}`;
+/** Request này xem cả công ty: không phạm vi Mentor / Leader, không chọn bộ phận ở thanh trên. */
+export const xemCaCongTy = () => scopeNow() === null && lensNow() === null;
 const scopeSet = (ids: string[]) => ids.length ? webTeamMembers(ids) : '(SELECT NULL WHERE 0)';
 /** Thu hẹp một truy vấn con người dùng (hoặc "tất cả" = null) theo phạm vi Mentor / Leader đang áp. */
 const inScope = (q: string | null) => {
