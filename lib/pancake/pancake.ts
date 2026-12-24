@@ -31,6 +31,8 @@ export type SourceOrder = {
   order_sources?: string | null;
   warehouse_id?: string | null;
   note?: string | null;
+  /** Ghi chú để in (chỉ dùng để đọc mã voucher, lib/voucher/moc-dong-bo.ts). */
+  note_print?: string | null;
   tags?: { id?: number; name?: string }[] | null;
   status_history?: {
     old_status?: number;
