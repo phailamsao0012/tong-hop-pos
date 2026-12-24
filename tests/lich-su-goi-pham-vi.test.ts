@@ -5,13 +5,16 @@ import { loginAs, logout } from './support/session';
 import { GET as lichSuApp } from '../app/api/app/cuoc-goi-nv/route';
 import { GET as bang } from '../app/api/reports/calls/route';
 import { GET as lichSu } from '../app/api/reports/calls/history/route';
+import { GET as bangKhach } from '../app/api/reports/care/route';
+import { GET as bacThang } from '../app/api/reports/care/ladder/route';
+import { GET as ghiChuKhach } from '../app/api/reports/care/notes/route';
 import { scopeApi, type Access } from '../lib/auth/access';
 import { getSessionUser } from '../lib/auth/auth';
 import { POS } from '../lib/shared/report-model';
 import { withSegLens } from '../lib/shared/seg-lens';
 
 // Khung Lịch sử chỉ mở được người có thể nằm trong bảng Cuộc gọi của chính tài khoản đang xem. Số ảo, tên ảo.
-const D = '2026-11-10', PID = POS[0].id, T1 = 'wt_00000000-0000-4000-8000-000000000001';
+const D = '2026-11-10', PID = POS[0].id, T1 = 'wt_00000000-0000-4000-8000-000000000001', T2 = 'wt_00000000-0000-4000-8000-000000000002';
 
 void test('lịch sử cuộc gọi theo đúng phạm vi của bảng: Leader, Mentor đã gán team; bộ phận của tài khoản; chủ hệ thống không giới hạn', async () => {
   const f = emptyDb();
@@ -90,5 +93,47 @@ void test('lịch sử cuộc gọi trong app iPhone và trên web cùng một p
         if (u !== id) assert.deepEqual(await r.json(), { error: 'Tài khoản của bạn không được cấp quyền xem phần này.' });
       }
     }
+  } finally { logout(); f.raw.close(); }
+});
+
+void test('Khách theo nhân viên: Mentor, Leader đã gán team chỉ đọc được ghi chú và bậc thang của khách, của người trong phạm vi; tài khoản khác như trước', async () => {
+  const f = emptyDb();
+  try {
+    f.raw.exec(`INSERT INTO pos_shops(id,name,shop_id,enabled) VALUES ('${PID}','POS','1',1) ON CONFLICT(id) DO NOTHING;
+      INSERT INTO pos_users(id,pos_id,user_id,name,is_active,fetched_at) VALUES ${[['a', 'Người A CSKH'], ['b', 'Người B CSKH'], ['s', 'Người S SALE']].map(([u, n]) => `('${PID}:${u}','${PID}','${u}','${n}',1,'${D}')`).join(',')};
+      INSERT INTO app_settings(key,value,updated_at) VALUES ('web_teams_v1','${JSON.stringify([{ id: T1, name: 'Team ảo', dept: 'cskh', memberIds: ['a'] }])}','${D}');
+      INSERT INTO pos_customers(id,pos_id,customer_id,name,phone,assigned_user_id,fetched_at) VALUES ${[['ka', "'a'"], ['kb', "'b'"], ['ks', "'s'"], ['k0', 'NULL']].map(([k, u], i) => `('${PID}:${k}','${PID}','${k}','Khách ${k}','090000000${i}',${u},'${D}')`).join(',')};
+      INSERT INTO customer_notes(id,pos_id,customer_id,author_id,message,created_at,fetched_at) VALUES ${['ka', 'kb', 'ks', 'k0', 'la'].map((k) => `('n${k}','${PID}','${k}','b','lời riêng ${k}','${D}T03:00:00','${D}')`).join(',')}`);
+    await loginAs(f.raw, 'lead', { views: ['care'] });
+    const goi = async (a: Access, path: string, get: (r: Request) => Promise<Response>) => {
+      const r = scopeApi(a, 'GET', new URL(`https://x${path}`));
+      assert.equal(r.blocked, undefined, r.blocked);
+      return withSegLens(r.url, () => get(new Request(r.url)));
+    };
+    const cskh = { ids: [T1], dept: 'cskh' as const }, moi = ['ka', 'kb', 'ks', 'k0', 'la'];
+    for (const [ten, a, khach, nguoi] of [
+      ['Leader đã gán team', { role: 'lead', views: ['care'], posIds: null, team: 'all', teamScope: cskh }, ['ka', 'k0'], ['a']],
+      ['Mentor đã gán team', { role: 'mentor', views: ['care'], posIds: null, team: 'all', teamScope: cskh }, ['ka', 'k0'], ['a']],
+      ['gán vào không team nào', { role: 'lead', views: ['care'], posIds: null, team: 'all', teamScope: { ids: [], dept: 'cskh' } }, ['k0'], []],
+      ['Leader chưa gán team', { role: 'lead', views: ['care'], posIds: null, team: 'all' }, moi, ['a', 'b', 's']],
+      ['chủ hệ thống', { role: 'owner', views: [], posIds: null, team: 'all' }, moi, ['a', 'b', 's']],
+    ] as [string, Access, string[], string[]][]) {
+      if (a.teamScope) {
+        // Bảng và khung ghi chú phải cùng một phạm vi: khách nào bảng hiện thì mở được, khách khác thì không.
+        const hien = new Set<string>();
+        for (const assigned of ['all', '__none']) for (const r of (await (await goi(a, `/api/reports/care?posIds=${PID}&assigned=${assigned}`, bangKhach)).json() as { rows: { customerId: string }[] }).rows) hien.add(r.customerId);
+        assert.deepEqual([...hien].sort(), [...khach].sort(), `${ten}: bảng`);
+      }
+      for (const k of moi) {
+        const res = await goi(a, `/api/reports/care/notes?posId=${PID}&customerId=${k}&wscope=${T2}`, ghiChuKhach), chu = await res.text();
+        assert.equal(res.status, khach.includes(k) ? 200 : 403, `${ten}: ghi chú của ${k}`);
+        assert.equal(chu.includes(`lời riêng ${k}`), khach.includes(k), `${ten}: chữ của ${k}`);
+      }
+      for (const u of ['a', 'b', 's']) assert.equal((await goi(a, `/api/reports/care/ladder?posIds=${PID}&assigned=${u}`, bacThang)).status, nguoi.includes(u) ? 200 : 403, `${ten}: bậc thang của ${u}`);
+    }
+    // Số của mọi người trong một POS: không trang nào gọi nữa, chỉ chủ hệ thống.
+    for (const a of [{ role: 'lead', views: ['shift', 'center'], posIds: null, team: 'all' }, { role: 'lead', views: [], posIds: null, team: 'all', teamScope: cskh }, { role: 'director', views: ['center'], posIds: null, team: 'cskh' }] as Access[])
+      assert.ok(scopeApi(a, 'GET', new URL(`https://x/api/reports/live?start=${D}&end=${D}`)).blocked);
+    assert.equal(scopeApi({ role: 'owner', views: null, posIds: null, team: 'all' }, 'GET', new URL(`https://x/api/reports/live?start=${D}&end=${D}`)).blocked, undefined);
   } finally { logout(); f.raw.close(); }
 });

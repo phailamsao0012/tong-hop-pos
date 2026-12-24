@@ -1,5 +1,12 @@
 // Tách khỏi app/api/reports/care/notes/route.ts (cải tổ B4/B5, 05/11/2026): chỉ dời chỗ, câu SQL giữ nguyên.
 import { env } from 'cloudflare:workers';
+import { teamFilter } from '@/lib/teams/team';
+
+/** Khách này có thể nằm trong bảng Khách theo nhân viên của Mentor / Leader đang xem không: cùng bộ lọc với bảng (người trong team đang cầm, hoặc chưa ai cầm). */
+export async function khachTrongPhamVi(posId: string, customerId: string): Promise<boolean> {
+  return !!(await env.DB.prepare(`SELECT 1 AS co FROM pos_customers c WHERE c.id=? AND (c.assigned_user_id IS NULL OR (1=1${teamFilter('c.assigned_user_id', 'cskh', false)}))`)
+    .bind(`${posId}:${customerId}`).first());
+}
 
 // Toàn bộ ghi chú trao đổi của một khách (mới nhất trước), như khung xổ xuống ở cột Ghi chú trao đổi của Pancake.
 export async function customerNotesFull(posId: string, customerId: string) {

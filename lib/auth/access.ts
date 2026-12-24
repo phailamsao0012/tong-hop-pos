@@ -126,7 +126,7 @@ export function parseAccess(row: { role: unknown; views_json?: string | null; po
 }
 
 /** API nào cần trang nào (khớp tiền tố đường dẫn). Không có trong danh sách = mọi người đăng nhập đều gọi được (đã bị thu hẹp POS/nhóm). */
-const OWNER_ONLY = ['/api/ai/ask', '/api/ai/forecast/review', '/api/ai/pack', '/api/ai/insights', '/api/ai/pair', '/api/dispatch', '/api/users', '/api/config', '/api/connection', '/api/telegram', '/api/sync/scheduler', '/api/import', '/api/audit', '/api/hr-sync', '/api/backup', '/api/reports/growth', '/api/reports/staff-profile', '/api/luong', '/api/view-habits', '/api/chat/bao-cao', '/api/chat/kiem-duyet'];
+const OWNER_ONLY = ['/api/ai/ask', '/api/ai/forecast/review', '/api/ai/pack', '/api/ai/insights', '/api/ai/pair', '/api/dispatch', '/api/users', '/api/config', '/api/connection', '/api/telegram', '/api/sync/scheduler', '/api/import', '/api/audit', '/api/hr-sync', '/api/backup', '/api/reports/growth', '/api/reports/staff-profile', '/api/reports/live', '/api/luong', '/api/view-habits', '/api/chat/bao-cao', '/api/chat/kiem-duyet'];
 const VIEW_GATES: [string, string[]][] = [
   ['/api/reports/advisor', ['overview', 'sale-overview', 'cskh-overview', 'marketing', 'van-don']],
   ['/api/reports/trend-cards', ['overview', 'sale-overview', 'cskh-overview', 'marketing', 'van-don']],
@@ -147,7 +147,6 @@ const VIEW_GATES: [string, string[]][] = [
   ['/api/reports/batches', ['batches']],
   ['/api/reports/customers', ['customers', 'dormant', 'care', 'repurchase']],
   ['/api/reports/shift', ['shift', 'center']],
-  ['/api/reports/live', ['shift', 'center']],
   ['/api/raw', ['raw-orders']],
   ['/api/data', ['custom']],
   ['/api/presets', ['custom']],
