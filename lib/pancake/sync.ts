@@ -41,6 +41,7 @@ import { markKhachKyDirty } from '@/lib/reports/khach-ky';
 import { markSanPhamDirty } from '@/lib/reports/san-pham-ngay';
 import { toIso } from '@/lib/teams/hr-link';
 import { rawJsonJoin, rawJsonStatement } from '@/lib/pancake/raw-json';
+import { docVoucherTrongDon } from '@/lib/voucher/moc-dong-bo';
 
 // Lịch sử được lấy từ tháng hiện tại lùi dần về `oldestMonth` (đơn mới ưu tiên trước).
 export type BackfillCursor = { month: string; page: number; pageSize?: number; completed?: boolean; oldestMonth?: string };
@@ -350,6 +351,7 @@ export async function syncRecent(db: D1Database, shop: ShopRow, apiKey: string, 
       markDirtyCustomer(dirtyCustomers, shop.id, order.bill_phone_number);
     }
     writes += await writeBatched(db, statements);
+    writes += await docVoucherTrongDon(db, shop.id, fresh, now);
     records += changed;
   };
   const fetchPage = async (params: Record<string, string>) => {
@@ -517,6 +519,7 @@ export async function syncBackfill(db: D1Database, shop: ShopRow, apiKey: string
     : { month: cursor.month, page: cursor.page + used, pageSize, oldestMonth };
   if (next.month < oldestMonth) next.completed = true;
   let writes = await writeBatched(db, statements);
+  writes += await docVoucherTrongDon(db, shop.id, [first, ...rest].slice(0, used).flatMap((p) => p.data ?? []), now);
   writes += await markSanPhamDirty(db, dirty);
   writes += await rebuildStats(db, dirty);
   writes += await rebuildCustomerStats(db, dirtyCustomers);
@@ -566,7 +569,7 @@ export async function saveOrders(db: D1Database, shop: ShopRow, orders: SourceOr
     markDirtyOrder(dirty, shop.id, order);
     markDirtyCustomer(dirtyCustomers, shop.id, order.bill_phone_number);
   }
-  const writes = await writeBatched(db, statements);
+  const writes = await writeBatched(db, statements) + await docVoucherTrongDon(db, shop.id, orders, now);
   return { changed, writes: changed ? writes + await rebuildAfter(db, dirty, dirtyCustomers) : writes };
 }
 

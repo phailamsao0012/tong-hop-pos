@@ -1,0 +1,57 @@
+// Bốn bảng nhỏ của voucher giấy (plan docs/plans/2026-12-24-voucher-giay), tạo lúc chạy, không thuộc drizzle/.
+// Chỉ lệnh nạp mã trên PC (scripts/pc/nap-ma-voucher.mjs) và bản số ảo tạo bảng. Chưa nạp mã thì trang và lượt kéo đơn không ghi gì.
+import { chuanDau, type KhoMa } from '@/lib/voucher/nhan-ma';
+import type { Bo, To } from '@/lib/voucher/trang-thai';
+
+/** Công tắc trong app_settings: {"on":false} là ẩn trang và ngừng đọc mã, dữ liệu giữ nguyên. Không có dòng này = bật. */
+export const KHOA_BAT = 'voucher_v1';
+
+/** Câu tạo bảng. scripts/pc/nap-ma-voucher.mjs chép đúng danh sách này (tests/voucher-nap.test.ts so hai bên). */
+export const BANG_VOUCHER = [
+  "CREATE TABLE IF NOT EXISTS voucher_bo (id INTEGER PRIMARY KEY, ten TEXT NOT NULL, dau TEXT NOT NULL, tu_khoa TEXT NOT NULL DEFAULT '[]', han TEXT NOT NULL, tao_luc TEXT NOT NULL)",
+  'CREATE TABLE IF NOT EXISTS voucher_ma (ma TEXT PRIMARY KEY, bo INTEGER NOT NULL, stt INTEGER NOT NULL, don_phat TEXT, phat_luc TEXT, phat_boi TEXT, sdt TEXT, bo_luc TEXT, bo_ly_do TEXT, bo_boi TEXT) WITHOUT ROWID',
+  'CREATE UNIQUE INDEX IF NOT EXISTS voucher_ma_to ON voucher_ma (bo, stt)',
+  'CREATE UNIQUE INDEX IF NOT EXISTS voucher_ma_don_phat ON voucher_ma (don_phat) WHERE don_phat IS NOT NULL',
+  'CREATE TABLE IF NOT EXISTS voucher_don (ma TEXT NOT NULL, don TEXT NOT NULL, ghi_chu TEXT NOT NULL, thay_luc TEXT NOT NULL, PRIMARY KEY (ma, don)) WITHOUT ROWID',
+  'CREATE INDEX IF NOT EXISTS voucher_don_theo_don ON voucher_don (don)',
+  'CREATE TABLE IF NOT EXISTS voucher_quyet (ma TEXT NOT NULL, don TEXT NOT NULL, loai TEXT NOT NULL, chon TEXT NOT NULL, boi TEXT, luc TEXT NOT NULL, PRIMARY KEY (ma, don, loai)) WITHOUT ROWID',
+];
+export async function taoBangVoucher(db: D1Database) { await db.batch(BANG_VOUCHER.map((s) => db.prepare(s))); }
+
+export type DongDon = { ma: string; don: string; ghi_chu: string };
+export type DongQuyet = { ma: string; don: string; loai: string; chon: string };
+type DongMa = { ma: string; bo: number; stt: number; don_phat: string | null; phat_luc: string | null; phat_boi: string | null; sdt: string | null; bo_luc: string | null; bo_ly_do: string | null };
+type DongBo = { id: number; ten: string; dau: string; tu_khoa: string; han: string };
+
+/** Đang bật và đã có bảng. Một câu đọc theo khoá, nên trang gọi thẳng mỗi lần. */
+export async function voucherBat(db: D1Database): Promise<boolean> {
+  const r = await db.prepare("SELECT (SELECT value FROM app_settings WHERE key=?) AS v, (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('voucher_bo','voucher_ma','voucher_don','voucher_quyet')) AS n")
+    .bind(KHOA_BAT).first<{ v: string | null; n: number }>();
+  if (Number(r?.n) !== 4) return false;
+  try { return (JSON.parse(r?.v ?? '{}') as { on?: unknown } | null)?.on !== false; } catch { return true; }
+}
+
+const tuKhoa = (s: string) => { try { const a = JSON.parse(s) as unknown; return Array.isArray(a) ? a.map(String).filter(Boolean) : []; } catch { return []; } };
+export async function docBo(db: D1Database): Promise<Bo[]> {
+  return (await db.prepare('SELECT id,ten,dau,tu_khoa,han FROM voucher_bo ORDER BY id').all<DongBo>()).results.map((b) => ({ id: b.id, ten: b.ten, dau: b.dau, tuKhoa: tuKhoa(b.tu_khoa), han: b.han }));
+}
+export async function docTo(db: D1Database): Promise<To[]> {
+  return (await db.prepare('SELECT ma,bo,stt,don_phat,phat_luc,phat_boi,sdt,bo_luc,bo_ly_do FROM voucher_ma ORDER BY bo,stt').all<DongMa>()).results
+    .map((t) => ({ ma: t.ma, bo: t.bo, stt: t.stt, donPhat: t.don_phat, phatLuc: t.phat_luc, phatBoi: t.phat_boi, sdt: t.sdt, boLuc: t.bo_luc, boLyDo: t.bo_ly_do }));
+}
+export const khoTu = (bo: readonly Pick<Bo, 'dau'>[], ma: Iterable<string>): KhoMa => ({ ma: new Set(ma), dau: [...new Set(bo.map((b) => chuanDau(b.dau)))].filter(Boolean) });
+
+const GIU_MS = 60000;
+const nho = new WeakMap<D1Database, { luc: number; kho: KhoMa | null }>();
+/** Danh sách mã cho lượt kéo đơn, đọc một lần mỗi lượt (giữ 60 giây). null = chưa nạp mã hoặc đang tắt: lượt kéo đơn chạy y như không có voucher. */
+export async function khoMa(db: D1Database, now = Date.now()): Promise<KhoMa | null> {
+  const co = nho.get(db);
+  if (co && now - co.luc < GIU_MS) return co.kho;
+  let kho: KhoMa | null = null;
+  if (await voucherBat(db)) {
+    const [bo, ma] = await Promise.all([docBo(db), db.prepare('SELECT ma FROM voucher_ma').all<{ ma: string }>()]);
+    if (ma.results.length) kho = khoTu(bo, ma.results.map((r) => r.ma));
+  }
+  nho.set(db, { luc: now, kho });
+  return kho;
+}
