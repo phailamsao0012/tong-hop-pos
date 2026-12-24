@@ -3,7 +3,7 @@
 // Chiều cao tính trước theo số dòng (bossImageHeight) vì ImageResponse cần chiều cao cố định.
 import React from 'react';
 import {
-  BOSS_CANCEL_RED, BOSS_CLOSE_RED, BOSS_RETURN_RED, COACH_MIN_BASE, closeRate, coach, coachMkt, leadsSplitLines, money, num, prevWordOf, rateText, rateVsPrev, rateVsText, vsPrev, vsText, warnings,
+  BOSS_CANCEL_RED, BOSS_CLOSE_RED, BOSS_RETURN_RED, COACH_MIN_BASE, closeRate, coach, coachMkt, leadsSplitLines, money, num, prevWordOf, rateText, rateVsPrev, rateVsText, signed, vsPrev, vsText, warnings,
   oldDayOf, pct, bossPagesAt, type BossData, type BossImage, type BossPage, type ShipByPos, type ShipPosRow, type TeamRow } from '@/lib/zalo/boss-report';
 import { POS_SHORT } from '@/lib/shared/pos-short';
 import { SP_CHUA_RO, spRowsFit, type SpNewRow } from '@/lib/zalo/new-theo-sp';
@@ -387,7 +387,7 @@ function CskhPage({ d }: { d: BossData }) {
   // Đơn cũ (15/12/2026): có thì thêm cột "Đơn cũ" trong Top (tiền đơn tạo trước ngày báo cáo, chốt trong khung; không cộng vào Doanh thu).
   const old = d.cskh.old?.orders ? d.cskh.old : null, topList = topCskh(d), oldCol = !!old && topList.some((p) => p.old?.orders);
   const top: Cell[][] = topList.map((p, i) => [{ t: `${i + 1}. ${p.name}` }, { t: p.team }, { t: money(p.net) }, { t: num(p.orders) },
-    ...(oldCol ? [{ t: p.old?.orders ? `+${money(p.old.net)}` : '', tone: OLD_TONE }] : []), { t: aov(p.net, p.orders) }]);
+    ...(oldCol ? [{ t: p.old?.orders ? signed(p.old.net) : '', tone: OLD_TONE }] : []), { t: aov(p.net, p.orders) }]);
   return (
     <Frame title="MEGATECH · CSKH" d={d} foot="Ảnh 3/5. Đơn: đơn chốt của nhân viên CSKH. TB đơn: doanh thu ÷ đơn. KPI tháng: đã đạt ÷ KPI tháng của team. CSKH không xét tỉ lệ chốt.">
       <Box style={{ height: H.top }}>

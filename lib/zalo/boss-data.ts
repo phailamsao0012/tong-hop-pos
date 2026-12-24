@@ -198,13 +198,6 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
       cells: [...cellMap.values()], goals };
   };
   const s = deptRows('sale'), c = deptRows('cskh');
-  // Người đã nghỉ (mọi tài khoản Pancake đã khoá) hoặc trong danh sách "Không báo cáo" (anh Vũ duyệt 11/12/2026) không bị nêu tên ở "Cần kèm", "Cần chú ý";
-  // bảng theo người giữ dòng của họ để cộng vẫn ra ô tổng. Chỉ đọc danh sách khi có người đủ số để bị nêu tên (xét cả gói riêng của một POS, nơi tỉ lệ có thể
-  // thấp hơn tỉ lệ chung); đọc lỗi thì như chưa có danh sách.
-  if (s.people.some((p) => p.base >= COACH_MIN_BASE)) {
-    const an = await hiddenReportIds(db).catch(() => new Set<string>());
-    for (const p of s.people) if (p.id && an.has(p.id)) p.an = true;
-  }
 
   // MKT: chi phí, DT New theo trang Chi phí & ROAS (mktAnalytics); SỐ VỀ, ĐƠN NEW, TL CHỐT theo đúng trang Marketing trên web (marketingOverview,
   // anh Vũ 16/11/2026: "những số này nên lấy trên web"): số về = SĐT khác nhau trên đơn chia Sale (không cộng trùng theo marketer),
@@ -246,6 +239,13 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
   const webPeople = new Map(((wToday?.byMarketer ?? []) as WebM[]).map((x) => [x.marketerId, x]));
   const mktPeople: MktPersonRow[] = mToday.people.map((p) => ({ id: p.id, name: p.name, team: teamName(p.teamId), cost: p.cost, newNet: p.newNet,
     leads: Number(webPeople.get(p.id)?.createdNewPhones ?? 0), closed: Number(webPeople.get(p.id)?.newConfirmed ?? 0) }));
+  // Người đã nghỉ (mọi tài khoản Pancake đã khoá) hoặc trong danh sách "Không báo cáo" (anh Vũ duyệt 11/12/2026) không bị nêu tên ở "Cần kèm", "Cần chú ý";
+  // bảng theo người giữ dòng của họ để cộng vẫn ra ô tổng. Chỉ đọc danh sách khi có người đủ số để bị nêu tên (xét cả gói riêng của một POS, nơi tỉ lệ có thể
+  // thấp hơn tỉ lệ chung); đọc lỗi thì như chưa có danh sách.
+  if (s.people.some((p) => p.base >= COACH_MIN_BASE) || mktPeople.some((p) => p.leads >= COACH_MIN_BASE)) {
+    const an = await hiddenReportIds(db).catch(() => new Set<string>());
+    for (const p of [...s.people, ...mktPeople]) if (p.id && an.has(p.id)) p.an = true;
+  }
   // TL chốt theo sản phẩm (việc 10, anh chọn cách a 09/12/2026; lib/zalo/new-theo-sp.ts). Hai câu đọc gọn trong khoảng giờ báo cáo:
   // chi phí theo sản phẩm trên sheet trong ngày (ad_costs, chỉ mục theo ngày) và các cặp (đơn New, món) của đơn tạo trong khoảng đó
   // (cùng phạm vi đơn New của trang Marketing). Không thêm chỉ mục. Lỗi thì ảnh bỏ bảng, không chặn báo cáo.

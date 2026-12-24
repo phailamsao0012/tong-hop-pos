@@ -46,7 +46,7 @@ export const leadsSplitLines = (rows: LeadsByPos | undefined, maxChars: number):
 export type SalePosRow = { name: string; net: number; prevNet: number; orders: number; base: number; closed: number; prevBase: number; prevClosed: number };
 /** CSKH theo POS: doanh thu, đơn, doanh thu cùng khoảng giờ hôm qua. Cộng các dòng = ô CSKH. */
 export type CskhPosRow = { name: string; net: number; prevNet: number; orders: number };
-export type MktPersonRow = { name: string; team: string; cost: number; newNet: number; leads: number; /** Đơn New chốt (trang Marketing). */ closed?: number; /** Mã marketer (gói báo cáo, 09/12/2026). */ id?: string };
+export type MktPersonRow = { name: string; team: string; cost: number; newNet: number; leads: number; /** Đơn New chốt (trang Marketing). */ closed?: number; /** Mã marketer (gói báo cáo, 09/12/2026). */ id?: string; /** Như PersonRow.an. */ an?: true };
 export type PosRow = { name: string; net: number; orders: number; yesterday: number };
 export type DeptKpi = { goal: number | null; monthNet: number; todayNet: number };
 
@@ -137,7 +137,7 @@ export function withOutside<T extends { name: string }>(teams: T[], outside: T |
 
 /** "Cần kèm" MKT (Đầu não kiểm 17–18/11/2026, thay ROAS): marketer chốt thấp nhất, từ 20 số new trở lên, dưới ngưỡng đỏ. TL chốt = đơn New chốt ÷ số new. */
 export function coachMkt(people: MktPersonRow[]) {
-  return people.filter((p) => p.leads >= COACH_MIN_BASE).map((p) => ({ ...p, rate: closeRate({ base: p.leads, closed: p.closed ?? 0 }) ?? 0 }))
+  return people.filter((p) => p.leads >= COACH_MIN_BASE && !p.an).map((p) => ({ ...p, rate: closeRate({ base: p.leads, closed: p.closed ?? 0 }) ?? 0 }))
     .filter((p) => p.rate < BOSS_CLOSE_RED).sort((a, b) => a.rate - b.rate || b.leads - a.leads);
 }
 /** "Cần kèm": người chốt thấp nhất, có từ 20 số trở lên, chỉ khi dưới ngưỡng đỏ. Cùng tỉ lệ (hay gặp nhất là cùng 0%) thì ai được chia nhiều số hơn đứng trước. */

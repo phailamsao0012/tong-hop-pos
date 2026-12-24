@@ -9,8 +9,8 @@ import { maHang, posOfName as posIdOf } from '@/lib/zalo/goi/danh-muc';
 import { SP_CHUA_RO } from '@/lib/zalo/new-theo-sp';
 import { oldNote } from '@/lib/zalo/don-cu';
 import {
-  BOSS_CANCEL_RED, BOSS_CLOSE_RED, BOSS_RETURN_RED, COACH_MIN_BASE, OUTSIDE_TEAM, carrierLabel, closeRate, coach, coachMkt, deptKpi, leadsSplitText, money, num, oldDayOf, pct, posGiam, prevWordOf,
-  rateText, rateVsPrev, rateVsText, vsPrev, vsText, warningList, type BossData, type BossPage, type DeptKpi, type TeamRow, type WarningAt,
+  BOSS_CANCEL_RED, BOSS_CLOSE_RED, BOSS_RETURN_RED, COACH_MIN_BASE, OUTSIDE_TEAM, carrierLabel, closeRate, coach, coachMkt, deptKpi, leadsSplitText, money, num, oldDayOf, pct, posGiam, prevDay, prevWordOf,
+  rateText, rateVsPrev, rateVsText, signed, vsPrev, vsText, warningList, type BossData, type BossPage, type DeptKpi, type TeamRow, type WarningAt,
 } from '@/lib/zalo/boss-report';
 
 /** app_settings: {"on":false} thì báo cáo trong app quay lại dạng ảnh. Mặc định bật. */
@@ -94,9 +94,11 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
   const theoTien = <T extends { net: number; orders: number; base: number; old?: { orders: number; net: number } }>(list: T[], coChia = true) =>
     list.filter((p) => p.net || p.orders || (coChia && p.base) || p.old?.orders).sort((a, b) => b.net - a.net || (b.old?.net ?? 0) - (a.old?.net ?? 0) || b.base - a.base);
   /** Người bằng 0 không ghi thành dòng (danh sách ngắn), nhưng phải nói có bao nhiêu người như vậy: thẻ này thay luôn thẻ tự chọn vốn ghi cả họ (24/12/2026).
-   *  gi: tên các cột của bảng, để đọc câu là biết họ chưa có gì. Danh sách chỉ gồm người đã có đơn từ ngày 1 (mồng 1: từ hôm trước), không phải mọi nhân viên,
-   *  nên câu nói rõ điều đó. Bảng Marketing không ghi câu này: danh sách ở đó chỉ có người đã có đơn hoặc chi phí trong ngày, đếm sẽ sai người. */
-  const vang = (n: number, gi: string) => (n > 0 ? `${num(n)} người có đơn từ ${d.day.endsWith('-01') ? 'hôm trước' : 'đầu tháng'} nhưng ${d.until ? `trong ngày tới ${d.until} chưa có` : 'cả ngày không có'} ${gi}, không nằm trong bảng` : '');
+   *  Danh sách chỉ gồm người đã có đơn từ ngày 1 (mồng 1: từ hôm trước) và người được chia số trong ngày, không phải mọi nhân viên, nên câu nói rõ họ là ai.
+   *  Không viết "chưa có đơn chốt": thẻ chỉ đếm đơn tạo trong ngày, người chỉ chốt đơn tạo hôm trước cũng bằng 0 ở đây.
+   *  Bảng Marketing không ghi câu này: danh sách ở đó chỉ có người đã có đơn hoặc chi phí trong ngày, đếm sẽ sai người. */
+  const vang = (n: number, ai: string, gi: string) => (n > 0
+    ? `Không nằm trong bảng: ${num(n)} người có đơn từ ${d.day.endsWith('-01') ? `ngày ${prevDay(d.day)}` : 'đầu tháng'}${ai} (kể cả người đã nghỉ), ${d.until ? `từ 0h tới ${d.until} chưa` : 'cả ngày không'} ${gi}` : '');
   const ret = pct(d.sale.returned, d.sale.packed), can = pct(d.sale.cancelled, d.sale.packed);
   const hoan = (nhan: string, phan: string): BaoCaoO => o(nhan, num(d.sale.returned), { phan, phu: `${rateText(ret)} đơn đi của Sale`, ...(ret != null && ret >= BOSS_RETURN_RED ? { do: true, ly: `từ ${BOSS_RETURN_RED}% là đỏ` } : {}), den: donDi('di-hoan') });
   const huy = (nhan: string, phan: string): BaoCaoO => o(nhan, num(d.sale.cancelled), { phan, phu: `${rateText(can)} đơn đi của Sale`, ...(can != null && can >= BOSS_CANCEL_RED ? { do: true, ly: `từ ${BOSS_CANCEL_RED}% là đỏ` } : {}), den: donDi('di-huy') });
@@ -138,7 +140,7 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
       const r = closeRate(p);
       return { ten: p.name, so: money(p.net), phu: noi(p.team, `${num(p.orders)} đơn`, `${num(p.base)} số chia`), ...chot(r, p.base), ...nguoi(p.id, 'sale'), ...nhomCua(p.team), ...mucXau(doTl(r, p.base)),
         c: [oc(money(p.net)), oc(num(p.orders)), oc(num(p.base)), ocChot(r, p.base)] };
-    }), { hien: 5, ghiChu: vang(d.sale.people.length - sale.length, 'đơn chốt hay số chia'), cot: ['Nhân viên', 'Doanh thu', 'Đơn', 'Số chia', 'Chốt'], tab: 'Nhân viên' }));
+    }), { hien: 5, ghiChu: vang(d.sale.people.length - sale.length, '', 'được chia số'), cot: ['Nhân viên', 'Doanh thu', 'Đơn', 'Số chia', 'Chốt'], tab: 'Nhân viên' }));
     ghiChu = `Tỉ lệ chốt: đơn lên trong khoảng giờ đã chốt ÷ đơn lên (số chia). Đỏ: chốt dưới ${BOSS_CLOSE_RED}% (từ ${COACH_MIN_BASE} số).`;
   } else if (page === 'cskh') {
     const old = d.cskh.old?.orders ? d.cskh.old : null;
@@ -154,8 +156,8 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
     muc.push(...dongMuc('team', 'CSKH theo team', teams(d.cskh.teams).map((t) => teamDong('cskh', t)), { cot: COT_TEAM.cskh, tab: 'Team' }));
     // Cột "Đơn cũ" chỉ có khi trong các dòng được ghi có người chốt đơn cũ.
     const cskh = theoTien(d.cskh.people, false), coCu = cskh.slice(0, MAX_DONG).some((p) => p.old?.orders);
-    muc.push(...dongMuc('nguoi', 'Từng nhân viên CSKH', cskh.map((p) => ({ ten: p.name, so: money(p.net), phu: noi(p.team, `${num(p.orders)} đơn`, tb(p.net, p.orders), p.old?.orders ? `đơn cũ +${money(p.old.net)}` : null), ...nguoi(p.id, 'cskh'), ...nhomCua(p.team),
-      c: [oc(money(p.net)), oc(num(p.orders)), ocTb(p.net, p.orders), ...(coCu ? [oc(p.old?.orders ? `+${money(p.old.net)}` : '–')] : [])] })), { hien: 5, ghiChu: vang(d.cskh.people.length - cskh.length, 'đơn chốt'), cot: ['Nhân viên', 'Doanh thu', 'Đơn', 'TB đơn', ...(coCu ? ['Đơn cũ'] : [])], tab: 'Nhân viên' }));
+    muc.push(...dongMuc('nguoi', 'Từng nhân viên CSKH', cskh.map((p) => ({ ten: p.name, so: money(p.net), phu: noi(p.team, `${num(p.orders)} đơn`, tb(p.net, p.orders), p.old?.orders ? `đơn cũ ${signed(p.old.net)}` : null), ...nguoi(p.id, 'cskh'), ...nhomCua(p.team),
+      c: [oc(money(p.net)), oc(num(p.orders)), ocTb(p.net, p.orders), ...(coCu ? [oc(p.old?.orders ? signed(p.old.net) : '–')] : [])] })), { hien: 5, ghiChu: vang(d.cskh.people.length - cskh.length, ' hoặc vừa được chia số', 'có doanh thu'), cot: ['Nhân viên', 'Doanh thu', 'Đơn', 'TB đơn', ...(coCu ? ['Đơn cũ'] : [])], tab: 'Nhân viên' }));
     ghiChu = `Đơn: đơn chốt của nhân viên CSKH. CSKH không xét tỉ lệ chốt.${old ? ` Chốt đơn cũ: ${oldNote(oldDayOf(d))}, không cộng vào doanh thu ở trên.` : ''}`;
   } else if (page === 'mkt') {
     const chotNew = d.mkt.teams.reduce((a, t) => a + t.closed, 0), rate = closeRate({ base: d.mkt.leads, closed: chotNew });
