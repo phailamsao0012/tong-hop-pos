@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
-import { d1, emptyDb } from './support/d1-sqlite';
-import { customerStatements, noteStatements, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff, type CustomerCursor, type NotesByStaffState } from '../lib/pancake/customers-sync';
+import { d1 } from './support/d1-sqlite';
+import { POS_ID, cust, fixture, note, now, sau, shop, so, xoa } from './support/ghi-chu-ao';
+import { noteStatements, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff, type CustomerCursor } from '../lib/pancake/customers-sync';
 import { ensureNoteRemovedAt } from '../lib/pancake/note-removed';
 import { loadNotesPending } from '../lib/pancake/notes-pending';
 import { setPancakeTransport, type SourceCustomer, type SourceNote } from '../lib/pancake/pancake';
@@ -13,26 +14,6 @@ import { buildCallsDay, demCuocNhanh } from '../lib/reports/calls-daily';
 import { callsHistory } from '../lib/reports/calls-history';
 import { customerNotesFull } from '../lib/reports/care-notes';
 import { careReport } from '../lib/reports/care-report';
-
-const POS_ID = 'oxytetra', now = new Date('2026-12-24T03:00:00Z'); // 10h00 giờ VN
-const shop = { id: POS_ID, shop_id: '1' };
-const giay = (gio: string) => Date.parse(`2026-12-${gio}:00Z`) / 1000;
-const note = (id: string, gio: string, them: Partial<SourceNote> = {}): SourceNote => ({ id, message: `Ghi chú ảo ${id}`, created_at: giay(gio), created_by: { id: 'cs1', name: 'NV ảo' }, ...them });
-const xoa = (n: SourceNote, gio = '24T02:45'): SourceNote => ({ ...n, removed_at: giay(gio) });
-const cust = (id: string, notes: SourceNote[]): SourceCustomer => ({ id, customer_id: `${id}-src`, name: 'Khách ảo', assigned_user_id: 'cs1', updated_at: '2026-12-24T02:50:00', phone_numbers: ['0900000000'], notes });
-const so = (): NotesByStaffState => ({ at: {}, hot: {}, hour: {}, slowUntil: {}, pages: {}, next: {}, holders: {}, saved: '' });
-const sau = (phut: number) => new Date(now.getTime() + phut * 60000);
-
-function fixture(t: { after: (fn: () => void) => void }) {
-  const f = emptyDb();
-  t.after(() => { f.raw.close(); setPancakeTransport(async () => { throw new Error('Transport closed'); }); });
-  f.raw.prepare("INSERT INTO pos_shops (id,name,status,enabled) VALUES (?,?,'connected',1) ON CONFLICT DO NOTHING").run(POS_ID, 'POS ảo');
-  const dem = async (day = '2026-12-24') => { const r = await demCuocTheoNgay(f.db, { posIds: [POS_ID], start: day, end: day, now: now.getTime() }); return r.reduce((s, x) => [s[0] + x.notes, s[1] + x.tong.cuoc], [0, 0]); };
-  const con = () => (f.raw.prepare('SELECT id, removed_at IS NOT NULL AS xoa FROM customer_notes ORDER BY id').all() as { id: string; xoa: number }[]).map((r) => `${r.id}${r.xoa ? ' xoá' : ''}`);
-  const dong = (id: string) => { const r = f.raw.prepare('SELECT last_note_at AS luc, note_count AS so FROM pos_customers WHERE customer_id=?').get(id) as { luc: string | null; so: number }; return [r.luc, r.so]; };
-  const luu = async (l: SourceCustomer[]) => { for (const c of l) await f.db.batch(customerStatements(f.db, POS_ID, c, '2026-12-23T03:00:00.000Z')); };
-  return { ...f, dem, con, dong, luu };
-}
 
 void test('ghi chú đã xoá: quét lại thì thôi đếm và lùi lần note cuối, dòng vẫn giữ; khôi phục thì đếm lại', async (t) => {
   const f = fixture(t);
@@ -66,7 +47,7 @@ void test('ghi chú đã xoá: chưa từng lưu thì không thêm dòng; ghi ch
   await f.luu([cust('a', [chung]), cust('b', [note('b1', '24T01:10'), note('b2', '24T02:20')])]);
   setPancakeTransport(async () => Response.json({ success: true, data: [cust('a', [xoa(chung)]), cust('gop', [chung]), cust('b', [xoa(note('b1', '24T01:10')), note('b2', '24T02:20'), xoa(note('la', '24T01:20'))])] }));
   const r = await syncNotesByStaff(f.db, shop, 'k', ['cs1'], so(), now);
-  assert.deepEqual([r.removed, f.con(), f.dong('b')], [1, ['b1 xoá', 'b2', 'chung'], ['2026-12-24T02:20:00', 2]]);
+  assert.deepEqual([r.removed, f.con(), f.dong('b')], [1, ['b1 xoá', 'b2', 'chung'], ['2026-12-24T02:20:00', 1]]);
 });
 
 void test('ghi chú đã xoá: ghi chú kèm đơn và load_customer_notes chỉ được đánh dấu, không được bỏ dấu; danh sách khách thì được', async (t) => {
@@ -103,7 +84,7 @@ void test('ghi chú đã xoá: ghi chú của ngày cũ chỉ rà ở vòng ch�
   setPancakeTransport(async () => Response.json({ success: true, data: live, total_entries: 1 }));
   const quet = (luc: string) => syncNotesByStaff(f.db, shop, 'k', ['cs1'], so(), new Date(luc));
   assert.deepEqual([(await quet('2026-12-24T07:00:00Z')).removed, f.con()], [0, ['cu', 'moi', 'xa']], 'ban ngày chỉ hôm nay và hôm qua');
-  assert.deepEqual([(await quet('2026-12-24T11:05:00Z')).removed, f.con(), f.dong('a')], [1, ['cu xoá', 'moi', 'xa'], ['2026-12-20T03:00:00', 3]], 'vòng chốt 18h05: lùi 62 ngày');
+  assert.deepEqual([(await quet('2026-12-24T11:05:00Z')).removed, f.con(), f.dong('a')], [1, ['cu xoá', 'moi', 'xa'], ['2026-12-20T03:00:00', 1]], 'vòng chốt 18h05: lùi 62 ngày');
 
   // Vòng duyệt đêm: khách không đổi gì khác, danh sách khách vẫn giống bản đã lưu.
   f.raw.exec("UPDATE customer_notes SET removed_at=NULL");
@@ -115,14 +96,14 @@ void test('ghi chú đã xoá: ghi chú của ngày cũ chỉ rà ở vòng ch�
 });
 
 void test('ghi chú đã xoá: ngày cũ trong sổ đêm được tính lại, số bằng đếm thẳng', async (t) => {
-  const f = fixture(t), n = ['20T02:00', '20T03:00', '20T04:00'].map((g, i) => note(`c${i}`, g));
+  const f = fixture(t), n = ['10T02:00', '10T03:00', '10T04:00'].map((g, i) => note(`c${i}`, g));
   await f.db.batch(noteStatements(f.db, POS_ID, 'a', null, n, now.toISOString(), 'customer'));
-  const q = { posIds: [POS_ID], start: '2026-12-20', end: '2026-12-20', now: now.getTime() }, tong = async () => (await demCuocNhanh(f.db, q)).map((x) => [x.notes, x.tong.cuoc]);
-  await buildCallsDay(f.db, '2026-12-20', now.getTime());
+  const q = { posIds: [POS_ID], start: '2026-12-10', end: '2026-12-10', now: now.getTime() }, tong = async () => (await demCuocNhanh(f.db, q)).map((x) => [x.notes, x.tong.cuoc]);
+  await buildCallsDay(f.db, '2026-12-10', now.getTime());
   assert.deepEqual(await tong(), [[3, 3]]);
   await f.db.batch(noteStatements(f.db, POS_ID, 'a', null, [xoa(n[1])], now.toISOString(), 'customer'));
   assert.deepEqual(await tong(), [[2, 2]], 'ngày bẩn đọc thẳng ghi chú gốc');
-  await buildCallsDay(f.db, '2026-12-20', now.getTime());
+  await buildCallsDay(f.db, '2026-12-10', now.getTime());
   assert.deepEqual([await tong(), (await demCuocTheoNgay(f.db, q)).map((x) => [x.notes, x.tong.cuoc])], [[[2, 2]], [[2, 2]]]);
 });
 
@@ -151,8 +132,8 @@ void test('ghi chú đã xoá: mọi câu đọc bảng ghi chú đều loại g
   const root = new URL('../lib/', import.meta.url), files: string[] = [];
   const di = (dir: URL) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const u = new URL(e.name + (e.isDirectory() ? '/' : ''), dir); if (e.isDirectory()) di(u); else if (e.name.endsWith('.ts')) files.push(u.pathname.slice(root.pathname.length)); } };
   di(root);
-  // Vì sao được bỏ qua: chọn khách để hỏi lại Pancake (thừa thì chỉ hỏi thêm), giờ ghi chú đầu tiên, tổng số ghi chú web đã lấy, đếm bằng chỉ mục.
-  const ngoaiLe: Record<string, number> = { 'pancake/customers-sync.ts': 3, 'pancake/notes-pending.ts': 1, 'reports/calls-coverage.ts': 1, 'reports/calls-daily.ts': 1, 'reports/calls-report.ts': 3, 'teams/join-date.ts': 1 };
+  // Vì sao được bỏ qua: chọn khách để hỏi lại Pancake (thừa thì chỉ hỏi thêm), tìm ghi chú đang mang dấu để bỏ dấu, giờ ghi chú đầu tiên, tổng số ghi chú web đã lấy.
+  const ngoaiLe: Record<string, number> = { 'pancake/customers-sync.ts': 4, 'reports/calls-coverage.ts': 1, 'reports/calls-daily.ts': 1, 'reports/calls-report.ts': 3, 'teams/join-date.ts': 1 };
   const thieu: Record<string, number> = {};
   for (const p of files) {
     const src = readFileSync(new URL(p, root), 'utf8');

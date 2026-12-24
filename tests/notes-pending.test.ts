@@ -212,7 +212,7 @@ void test('tìm thiếu chỉ trong 45 ngày, đếm ghi chú mọi nguồn, đ�
   );
   assert.ok(
     plan.some((line) =>
-      /SEARCH n USING COVERING INDEX idx_customer_notes_customer/.test(line),
+      /SEARCH n USING INDEX idx_customer_notes_customer \(pos_id=\? AND customer_id=\?\)/.test(line),
     ),
   );
   assert.ok(

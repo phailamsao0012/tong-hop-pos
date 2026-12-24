@@ -1,3 +1,5 @@
+import { NOTE_LIVE } from '@/lib/pancake/note-removed';
+
 const PENDING_KEY = 'notes_pending_v1';
 const CHECKED_KEY = 'notes_gap_checked_v1';
 export const NOTES_PENDING_LIMIT = 5_000;
@@ -110,6 +112,7 @@ export async function saveNotesPending(db: D1Database, state: NotesPending) {
 // (ước <300.000 dòng, tùy mật độ thực tế); không đọc khách cũ, không quét raw_pos_orders.
 // Đếm ghi chú của MỌI nguồn (24/12/2026): ghi chú thấy ở đơn trước thì giữ nguồn 'order' mãi, dù cùng mã với ghi chú ở danh sách khách.
 // Chỉ đếm nguồn 'customer' thì khách đã đủ vẫn bị coi là thiếu, mỗi ngày lại hỏi Pancake một lượt và trang Cuộc gọi báo thiếu sai.
+// Không đếm ghi chú đã xoá (25/12/2026): note_count của Pancake không tính chúng, đếm thêm thì khách thiếu một ghi chú mà có một ghi chú đã xoá trông như đủ.
 export const NOTES_GAP_SQL = `WITH RECURSIVE assigned(id) AS (
   SELECT MIN(assigned_user_id) FROM pos_customers INDEXED BY idx_pos_customers_assigned WHERE pos_id=?
   UNION ALL
@@ -120,7 +123,7 @@ SELECT c.customer_id FROM assigned a
 CROSS JOIN pos_customers c INDEXED BY idx_pos_customers_assigned_note
 WHERE c.assigned_user_id IS a.id AND c.last_note_at>=? AND c.last_note_at<=? AND c.pos_id=?
   AND c.note_count > (SELECT COUNT(*) FROM customer_notes n INDEXED BY idx_customer_notes_customer
-    WHERE n.pos_id=c.pos_id AND n.customer_id=c.customer_id)
+    WHERE n.pos_id=c.pos_id AND n.customer_id=c.customer_id AND ${NOTE_LIVE('n.')})
 LIMIT ?`;
 
 export async function enqueueNotesGaps(

@@ -68,6 +68,8 @@ export type BossData = {
     /** Từ ngày 1 tới mốc báo cáo, theo dự án × Sale / CSKH (06/12/2026); số lưu cũ không có thì ảnh vẽ kiểu cũ. */ byPos?: ShipByPos };
   overdueTasks: number;
   /** Đang vẽ trong ảnh ghép: chân ảnh bỏ chữ "Ảnh n/5" (lib/zalo/gop.ts). Không lưu. */ gop?: boolean;
+  /** Người hỏi "Số bây giờ" là Leader đã gán team (lib/zalo/bot-may-chu.ts): Sale, CSKH, MKT chỉ là số của team đó. Chi phí QC, KPI theo POS, việc quá hạn vẫn là của
+   *  cả công ty nên không đem so với số của team. Báo cáo gửi theo giờ không có cờ này. Không lưu. */ chiTeam?: true;
 };
 
 /** Đơn xuất đi theo dự án (POS), chia theo bộ phận của người lên đơn. other = người lên đơn không thuộc Sale / CSKH. */
@@ -153,6 +155,9 @@ export const warnings = (d: BossData): string[] => warningList(d).map((x) => x.t
 export const POS_DROP_RED = 20;
 /** Phần trăm doanh thu POS đã giảm khi tới mức cảnh báo, null = chưa tới. Dòng "Cần chú ý" và mức xấu của thẻ kiểu B dùng chung một luật. */
 export const posGiam = (p: Pick<PosRow, 'net' | 'yesterday'>) => { const ch = pct(p.net - p.yesterday, p.yesterday); return ch != null && ch <= -POS_DROP_RED && p.yesterday >= 5e6 ? -ch : null; };
+/** Team marketing có chi phí mà chưa ra doanh thu New. Dòng "Cần chú ý" và mức xấu của bảng team dùng chung. Người chỉ xem một team thì không xét: chi phí là của cả công
+ *  ty, DT New chỉ là phần team đó bán, bằng 0 không có nghĩa là chi phí không ra đơn. */
+export const chiKhongRa = (d: Pick<BossData, 'chiTeam'>, t: Pick<MktTeamRow, 'cost' | 'newNet'>) => !d.chiTeam && t.cost > 0 && t.newNet === 0;
 /** Như warnings, kèm chỗ cần mở khi bấm vào dòng (thẻ báo cáo trong app, 22/12/2026). */
 export type WarningAt = { trang: 'sale' | 'mkt' | 'tong' | 'viec'; pos?: string; id?: string; don?: 'returned' | 'cancelled' };
 /** t: câu đủ (ảnh, app cũ). ten, so, nhom: cùng nội dung tách sẵn cho thẻ kiểu B (23/12/2026): tên việc bên trái, số bên phải, nhom = team.
@@ -168,12 +173,12 @@ export function warningList(d: BossData): WarningRow[] {
   const ret = pct(d.sale.returned, d.sale.packed), can = pct(d.sale.cancelled, d.sale.packed);
   if (ret != null && ret >= BOSS_RETURN_RED) out.push({ t: `Sale: tỉ lệ hoàn ${rateText(ret)} trên đơn đi (từ ${BOSS_RETURN_RED}% là đỏ)`, ten: 'Sale · tỉ lệ hoàn', so: rateText(ret), trang: 'sale', don: 'returned' });
   if (can != null && can >= BOSS_CANCEL_RED) out.push({ t: `Sale: tỉ lệ hủy ${rateText(can)} trên đơn đi (từ ${BOSS_CANCEL_RED}% là đỏ)`, ten: 'Sale · tỉ lệ hủy', so: rateText(can), trang: 'sale', don: 'cancelled' });
-  for (const t of d.mkt.teams) if (t.cost > 0 && t.newNet === 0) out.push({ t: `${t.name}: chi ${money(t.cost)} mà chưa ra doanh thu New`, ten: t.name, so: `chi ${money(t.cost)}, chưa ra DT New`, trang: 'mkt' });
+  for (const t of d.mkt.teams) if (chiKhongRa(d, t)) out.push({ t: `${t.name}: chi ${money(t.cost)} mà chưa ra doanh thu New`, ten: t.name, so: `chi ${money(t.cost)}, chưa ra DT New`, trang: 'mkt' });
   for (const p of d.pos) {
     const g = posGiam(p);
     if (g != null) out.push({ t: `${p.name}: doanh thu giảm ${Math.round(g)}% so ${d.until ? 'cùng giờ hôm qua' : `ngày ${prevDay(d.day)}`}`, ten: `${p.name} · doanh thu`, so: `▼ ${Math.round(g)}%`, trang: 'tong', pos: p.name });
   }
-  if (d.overdueTasks) out.push({ t: `${num(d.overdueTasks)} việc quá hạn (Giao việc)`, ten: 'Giao việc', so: `${num(d.overdueTasks)} việc quá hạn`, trang: 'viec' });
+  if (d.overdueTasks) out.push({ t: `${num(d.overdueTasks)} việc quá hạn (Giao việc${d.chiTeam ? ', cả công ty' : ''})`, ten: d.chiTeam ? 'Giao việc · cả công ty' : 'Giao việc', so: `${num(d.overdueTasks)} việc quá hạn`, trang: 'viec' });
   // Quá 8 dòng thì bỏ bớt dòng theo người trước (thẻ Sale đã có mục "Cần kèm"), để dòng POS giảm doanh thu, hoàn, hủy không bị đẩy ra (24/12/2026).
   for (let i = out.length - 1; i >= 0 && out.length > 8; i--) if (out[i].id) out.splice(i, 1);
   return out.slice(0, 8);

@@ -322,7 +322,7 @@ export async function handleCommand(text: string, defaultTeam: Team = 'all', sco
       env.DB.prepare('SELECT pos_id, COUNT(*) AS n, SUM(created_at>=?) AS last24, SUM(created_at>=?) AS today, MIN(created_at) AS first, MAX(fetched_at) AS last_fetch FROM customer_notes WHERE ' + NOTE_LIVE() + ' GROUP BY pos_id').bind(dayAgo, todayUtc),
       // Ghi chú mà người viết không khớp nhân viên nào trong pos_users → không lọc được theo bộ phận, rơi khỏi báo cáo Sale/CSKH.
       env.DB.prepare('SELECT COUNT(*) AS n, SUM(created_at>=?) AS last24 FROM customer_notes WHERE ' + NOTE_LIVE() + ' AND (author_id IS NULL OR author_id NOT IN (SELECT DISTINCT user_id FROM pos_users))').bind(dayAgo),
-      env.DB.prepare(`SELECT SUM(author_id IN ${teamSubquery('sale', false)}) AS sale, SUM(author_id IN ${teamSubquery('cskh', false)}) AS cskh FROM customer_notes WHERE created_at>=? AND ${NOTE_LIVE()}`).bind(todayUtc),
+      env.DB.prepare(`SELECT SUM(author_id IN ${teamSubquery('sale', false)}) AS sale, SUM(author_id IN ${teamSubquery('cskh', false)}) AS cskh FROM customer_notes WHERE pos_id IN (${POS.map(() => '?').join(',')}) AND created_at>=? AND ${NOTE_LIVE()}`).bind(...POS.map((p) => p.id), todayUtc),
     ]);
     const shopRows = shops.results as ShopRow[];
     const orderCount = new Map((orders.results as { pos_id: string; n: number }[]).map((r) => [r.pos_id, Number(r.n)]));
@@ -352,7 +352,7 @@ export async function handleCommand(text: string, defaultTeam: Team = 'all', sco
     const t = byTeam.results[0] as { sale: number | null; cskh: number | null } | undefined;
     lines.push(LINE, `Σ <b>${vi.format(totalNotes)}</b> ghi chú · hôm nay <b>${vi.format(totalToday)}</b> (Sale ${vi.format(Number(t?.sale ?? 0))} · CSKH ${vi.format(Number(t?.cskh ?? 0))})`);
     if (u && Number(u.n) > 0) lines.push(`⚠️ ${vi.format(Number(u.n))} ghi chú (24h: ${vi.format(Number(u.last24 ?? 0))}) có người viết không khớp nhân viên nào → không hiện khi lọc Sale/CSKH.`);
-    lines.push('<i>Ghi chú lấy từ danh sách khách hàng Pancake: khách vừa đổi mỗi 5 phút, và duyệt lại toàn bộ danh sách theo vòng. "Tối đa N ghi chú/khách" bằng nhau ở mọi POS là dấu hiệu Pancake chỉ trả về N ghi chú gần nhất mỗi khách.</i>');
+    lines.push('<i>Ghi chú lấy từ danh sách khách hàng Pancake: khách vừa đổi mỗi 5 phút, và duyệt lại toàn bộ danh sách theo vòng. Không tính ghi chú đã bị xoá trên Pancake. "Tối đa N ghi chú/khách" bằng nhau ở mọi POS là dấu hiệu Pancake chỉ trả về N ghi chú gần nhất mỗi khách.</i>');
     return [lines.join('\n')];
   }
   return [`Không hiểu lệnh "${esc(cmdRaw)}". Gõ /help để xem danh sách lệnh.`];

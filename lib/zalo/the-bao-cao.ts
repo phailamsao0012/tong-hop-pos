@@ -9,7 +9,7 @@ import { maHang, posOfName as posIdOf } from '@/lib/zalo/goi/danh-muc';
 import { SP_CHUA_RO } from '@/lib/zalo/new-theo-sp';
 import { oldNote } from '@/lib/zalo/don-cu';
 import {
-  BOSS_CANCEL_RED, BOSS_CLOSE_RED, BOSS_RETURN_RED, COACH_MIN_BASE, OUTSIDE_TEAM, carrierLabel, closeRate, coach, coachMkt, deptKpi, leadsSplitText, money, num, oldDayOf, pct, posGiam, prevDay, prevWordOf,
+  BOSS_CANCEL_RED, BOSS_CLOSE_RED, BOSS_RETURN_RED, COACH_MIN_BASE, OUTSIDE_TEAM, carrierLabel, chiKhongRa, closeRate, coach, coachMkt, deptKpi, leadsSplitText, money, num, oldDayOf, pct, posGiam, prevDay, prevWordOf,
   rateText, rateVsPrev, rateVsText, signed, vsPrev, vsText, warningList, type BossData, type BossPage, type DeptKpi, type TeamRow, type WarningAt,
 } from '@/lib/zalo/boss-report';
 
@@ -33,7 +33,7 @@ const tb = (net: number, n: number) => (n ? `TB ${num(net / n / 1000)}k/đơn` :
 export const noi = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(' · ');
 const doTl = (r: number | null, base: number) => r != null && base >= COACH_MIN_BASE && r < BOSS_CLOSE_RED;
 const chot = (r: number | null, base: number) => (r == null ? {} : { chip: { t: `Chốt ${rateText(r)}`, ...(doTl(r, base) ? { xau: true } : {}) } });
-const kpi = (k: { goal: number | null; monthNet: number }) => (k.goal ? `KPI tháng ${rateText(pct(k.monthNet, k.goal), 0)} · ${money(k.monthNet)}/${money(k.goal)}` : 'Chưa đặt KPI tháng');
+const chuKpi = (k: { goal: number | null; monthNet: number }, chiTeam?: true) => (k.goal ? `KPI tháng ${rateText(pct(k.monthNet, k.goal), 0)} · ${money(k.monthNet)}/${money(k.goal)}` : chiTeam ? 'Chưa có KPI riêng của team' : 'Chưa đặt KPI tháng');
 
 // Thẻ kiểu B (anh Vũ 23/12/2026: "k thấy được cái nào nên chú ý, cái nào tốt, xấu cái nào cần cải thiện"; anh chọn khối có tab, bảng theo cột).
 // Luật mức, dùng lại đúng các ngưỡng đỏ đang có, không thêm ngưỡng mới: tăng so kỳ trước = tốt, giảm = theo dõi, chạm ngưỡng đỏ = xấu.
@@ -64,6 +64,7 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
     const x = deptKpi(k, d);
     return x ? { kpi: { dat: lam1(x.pctMonth), can: lam1((x.mustByToday / x.goal) * 100), ...(x.diff < 0 ? { cham: true as const } : {}), t: `${money(k.monthNet)}/${money(x.goal)}` } } : {};
   };
+  const kpi = (k: DeptKpi) => chuKpi(k, d.chiTeam);
   const soCot = `So ${prevWordOf(d)}`;
   // Tên tài khoản có số điện thoại thì che: máy chủ nhắn tin từ chối cả thẻ có số điện thoại (lib/chat/the-bao-cao.ts).
   const dongMuc = (id: string, ten: string, dong: BaoCaoDong[], them: { hien?: number; ghiChu?: string; cot?: string[]; tab?: string } = {}): BaoCaoMuc[] => {
@@ -165,14 +166,14 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
       o('DT New', money(d.mkt.kpi.todayNet), { phan: 'dt-new', ...lech(vsPrev(d.mkt.kpi.todayNet, d.mkt.prevNewNet)), phu: kpi(d.mkt.kpi), ...kpiO(d.mkt.kpi), den: lien('mkt') }),
       o('Số new', num(d.mkt.leads), { phan: 'so-new', ...lech(vsPrev(d.mkt.leads, d.mkt.prevLeads), num), phu: leadsSplitText(d.mkt.leadsByPos).slice(0, 120), den: lien('mkt') }),
       o('Tỉ lệ chốt', rateText(rate), { phan: 'chot', phu: `${num(chotNew)} đơn New ÷ ${num(d.mkt.leads)} số new`, ...(doTl(rate, d.mkt.leads) ? { do: true, ly: `dưới ${BOSS_CLOSE_RED}%` } : {}), den: lien('mkt') }),
-      o('Chi phí QC', d.mkt.cost ? money(d.mkt.cost) : '–', { phan: 'chi-phi', phu: !d.mkt.cost ? 'chưa có chi phí' : d.mkt.kpi.todayNet ? `${rateText(pct(d.mkt.cost, d.mkt.kpi.todayNet), 0)} DT New` : 'chưa ra DT New', den: lien('mkt') }),
+      o('Chi phí QC', d.mkt.cost ? money(d.mkt.cost) : '–', { phan: 'chi-phi', phu: !d.mkt.cost ? 'chưa có chi phí' : d.chiTeam ? 'cả công ty' : d.mkt.kpi.todayNet ? `${rateText(pct(d.mkt.cost, d.mkt.kpi.todayNet), 0)} DT New` : 'chưa ra DT New', den: lien('mkt') }),
     ] });
     muc.push(...chuY('Cần kèm', coachMkt(d.mkt.people).slice(0, 5).map((p) => ({ t: `${p.name} (${p.team}): chốt ${rateText(p.rate, 0)} trên ${num(p.leads)} số new`, ten: p.name, ...nhomCua(p.team), so: `${rateText(p.rate, 0)} / ${num(p.leads)} số new`, ...nguoi(p.id, 'mkt') }))));
     muc.push(...dongMuc('team', 'Marketing theo team', d.mkt.teams.map((t) => {
       const r = closeRate({ base: t.leads, closed: t.closed }), x = vsText(vsPrev(t.leads, t.prevLeads), num), l = lech(vsPrev(t.newNet, t.prevNewNet));
       return { ten: t.name, so: money(t.newNet), ...l, phu: noi(`Chi ${t.cost ? money(t.cost) : '–'}`, `${num(t.leads)} số new${x === '–' ? '' : ` (${x})`}`, leadsSplitText(t.leadsByPos)).slice(0, 200), ...chot(r, t.leads), den: lien('mkt'),
         // Xấu: chốt dưới ngưỡng, hoặc có chi phí mà chưa ra DT New (cùng luật với dòng "Cần chú ý").
-        ...mucTu(l, doTl(r, t.leads) || (t.cost > 0 && t.newNet === 0)), c: [oc(money(t.newNet)), ocLech(l), ocTien(t.cost), oc(num(t.leads)), ocChot(r, t.leads)] };
+        ...mucTu(l, doTl(r, t.leads) || chiKhongRa(d, t)), c: [oc(money(t.newNet)), ocLech(l), ocTien(t.cost), oc(num(t.leads)), ocChot(r, t.leads)] };
     }), { cot: ['Team', 'DT New', soCot, 'Chi', 'Số new', 'Chốt'], tab: 'Team' }));
     muc.push(...dongMuc('san-pham', 'Tỉ lệ chốt theo sản phẩm', (d.mkt.bySp ?? []).map((r) => {
       const ro = r.kh !== SP_CHUA_RO, t = ro ? pct(r.closed, r.leads) : null;

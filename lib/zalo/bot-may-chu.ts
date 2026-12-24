@@ -179,6 +179,11 @@ type SoNay = { at: number; data: BossData };
 /** Số vừa tính dùng lại trong 5 phút cho mọi bot, mọi người hỏi, nên hỏi dồn dập cũng chỉ đọc đơn gốc tối đa 12 lần một giờ. */
 export const GIU_SO_MS = 5 * 60000;
 const DOI_TOI_DA_MS = 80_000;
+/** Người chỉ xem một team: KPI chỉ lấy KPI của từng người trong team. KPI đặt theo POS và KPI marketer là của cả bộ phận, so với số của một team thì ra "đạt 5%" oan. */
+const cuaTeam = (d: BossData): BossData => {
+  const goal = (g?: Record<string, number>) => Object.values(g ?? {}).reduce((a, b) => a + b, 0) || null;
+  return { ...d, chiTeam: true, sale: { ...d.sale, kpi: { ...d.sale.kpi, goal: goal(d.sale.goals) } }, cskh: { ...d.cskh, kpi: { ...d.cskh.kpi, goal: goal(d.cskh.goals) } }, mkt: { ...d.mkt, kpi: { ...d.mkt.kpi, goal: null } } };
+};
 type O = { xong?: SoNay; dang?: Promise<SoNay> };
 /** Mỗi phạm vi xem một ô nhớ (24/12/2026): Leader đã gán team hỏi trước thì chủ hệ thống không nhận số của riêng team đó. */
 const kho = new WeakMap<D1Database, Map<string, O>>();
@@ -193,7 +198,8 @@ async function soLucNay(db: D1Database, now: number, tinh: typeof bossReportData
     // Bản xem thử (số ảo) chỉ có số của những ngày đã tạo sẵn.
     if (cu && (con(cu) || env.DEMO_MODE === '1')) return cu;
     // Luồng đọc của việc nền: không chiếm luồng của các trang đang mở.
-    return { at: now, data: await backgroundQuery(() => tinh(day, new Date(now + 7 * 3600000).toISOString().slice(11, 16), false, now, db), DOI_TOI_DA_MS) };
+    const data = await backgroundQuery(() => tinh(day, new Date(now + 7 * 3600000).toISOString().slice(11, 16), false, now, db), DOI_TOI_DA_MS);
+    return { at: now, data: caCongTy ? data : cuaTeam(data) };
   })().then((x) => (k.xong = x)).finally(() => { k.dang = undefined; });
   const loi = 'Chưa tính được số lúc này, thử lại sau ít phút.';
   return withTimeout(k.dang, DOI_TOI_DA_MS, loi).catch((e) => { console.error('bot so: tính số lỗi', e instanceof Error ? e.message : e); throw new Error(loi); });
@@ -206,15 +212,13 @@ const CAU_TEAM: Record<BotBaoCao, string> = {
   mkt: 'Chỉ tính team của người hỏi, riêng chi phí QC là cả công ty',
   vandon: 'Đơn chuyển đi là cả công ty; riêng Hoàn, Hủy (tháng) chỉ tính team của người hỏi',
 };
-/** Chi phí QC là của cả công ty, DT New là của team: không chia hai số cho nhau. */
-const boPhanTramQc = (the: BaoCao): BaoCao => ({ ...the, muc: the.muc.map((m) => (m.kieu === 'o' ? { ...m, o: m.o.map((x) => (x.phan === 'chi-phi' ? { ...x, phu: 'cả công ty' } : x)) } : m)) });
 /** Phím "Số bây giờ" trong phòng bot: thẻ đủ mọi mục như xemBot, app tự lọc theo mục đang bật. Không gửi tin nào. */
 export async function soBot(db: D1Database, id: unknown, now = Date.now(), tinh = bossReportData): Promise<{ the: BaoCao; luc: string }> {
   const bot = idBot(id);
   if (!laBotBaoCao(bot)) throw new Error('Bot này không báo số, không hỏi số được.');
   const so = await soLucNay(db, now, tinh), the = theBaoCao(so.data, bot);
   // Leader đã gán team chỉ nhận số của team mình: thẻ phải nói rõ, để người được chuyển tiếp không hiểu là số cả công ty.
-  return { the: xemCaCongTy() ? the : { ...(bot === 'mkt' ? boPhanTramQc(the) : the), phu: `${the.phu}. ${CAU_TEAM[bot]}` }, luc: new Date(so.at).toISOString() };
+  return { the: so.data.chiTeam ? { ...the, phu: `${the.phu}. ${CAU_TEAM[bot]}` } : the, luc: new Date(so.at).toISOString() };
 }
 /** Muốn chuyển tiếp số vừa hỏi: đặt thẻ đó vào phòng bot của chính người bấm rồi trả mã tin, app mở màn chuyển tiếp có sẵn với tin này.
  *  Số do máy chủ dựng lại, app không gửi số lên nên không sửa được. */

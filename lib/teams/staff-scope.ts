@@ -176,7 +176,7 @@ async function mentorReportRun(db: D1Database, user: ScopeUser, request: Request
   if (path === '/api/reports/customer-detail') {
     if (!customerId || !customers.results.length) return json({ error: 'Không tìm thấy khách trong phạm vi.' }, 404);
     const customer = customers.results[0];
-    const notes = await db.prepare(`SELECT n.id,n.message,n.created_at AS at FROM customer_notes n JOIN pos_customers c ON c.pos_id=n.pos_id AND c.customer_id=n.customer_id
+    const notes = await db.prepare(`SELECT n.id,n.message,n.created_at AS at FROM customer_notes n INDEXED BY idx_customer_notes_customer JOIN pos_customers c ON c.pos_id=n.pos_id AND c.customer_id=n.customer_id
       WHERE c.id=? AND n.author_id IN (${ph(visibleIds)}) AND ${NOTE_LIVE('n.')} ORDER BY n.created_at DESC,n.id LIMIT 100`).bind(customerId, ...visibleIds).all<{ id: string; message: string; at: string }>();
     return json({ customer: { ...customer, name: maskPhonesIn(customer.name), phone: customer.phone ? maskPhone(customer.phone) : null },
       notes: notes.results.map((n) => ({ ...n, message: maskPhonesIn(n.message) })), definitions: MENTOR_DEFINITION });
