@@ -79,5 +79,16 @@ void test('lịch sử cuộc gọi trong app iPhone và trên web cùng một p
       }
       assert.equal((await hoi(`/api/app/cuoc-goi-nv?authorId=${id}`, lichSuApp)).status, 200, `${ten}: app, của chính mình`);
     }
+    // Không được cấp trang Cuộc gọi: web chặn ngay ở cổng, trong app cũng chỉ mở được của chính mình.
+    for (const [ten, role, sale] of [['Leader', 'lead', false], ['Leader đã gán team Sale', 'lead', true], ['giám đốc', 'director', false]] as const) {
+      const id = await loginAs(f.raw, role, { views: ['marketing'], team: 'all' });
+      f.raw.prepare("UPDATE app_settings SET value=? WHERE key='web_teams_v1'").run(JSON.stringify(sale ? [{ id: T1, name: 'Team ảo', dept: 'sale', memberIds: ['s'], leaderUserId: id }] : []));
+      assert.ok(scopeApi((await getSessionUser())!, 'GET', new URL(`https://x/api/reports/calls/history?authorId=s&start=${D}&end=${D}`)).blocked, `${ten}: web chặn ở cổng`);
+      for (const u of [...tatCa, id]) {
+        const r = await hoi(`/api/app/cuoc-goi-nv?authorId=${u}`, lichSuApp);
+        assert.equal(r.status, u === id ? 200 : 403, `${ten} không có trang Cuộc gọi: app, lịch sử của ${u}`);
+        if (u !== id) assert.deepEqual(await r.json(), { error: 'Tài khoản của bạn không được cấp quyền xem phần này.' });
+      }
+    }
   } finally { logout(); f.raw.close(); }
 });

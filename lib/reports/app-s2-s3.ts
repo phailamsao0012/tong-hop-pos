@@ -1,5 +1,5 @@
 import type { SessionUser } from '@/lib/auth/auth';
-import { allowedPos, isOwner, NO_POS } from '@/lib/auth/access';
+import { allowedPos, canView, isOwner, NO_POS, trangCuaDuong } from '@/lib/auth/access';
 import { phoneRef } from '@/lib/auth/phone-privacy';
 import { callsHistory, trongPhamViBang } from '@/lib/reports/calls-history';
 import { sentToday } from '@/lib/reports/chuyen-hom-nay';
@@ -364,9 +364,10 @@ export async function loadScopedStaffCallsS7(
       }
     }
   }
-  if ((user.role === 'director' || user.role === 'lead') && !(await trongPhamViBang(authorId, team))
-    && ![user.userId, ...(await ownPosUserIds(db, user))].includes(authorId)) {
-    return { status: 403, error: 'Nhân viên này ngoài phạm vi tài khoản của bạn.' };
+  // Cấp quản lý: đúng quyền của khung Lịch sử trên web (được cấp trang, rồi tới phạm vi của bảng). Cuộc gọi của chính mình thì luôn mở được.
+  if ((user.role === 'director' || user.role === 'lead') && ![user.userId, ...(await ownPosUserIds(db, user))].includes(authorId)) {
+    if (!trangCuaDuong('/api/reports/calls').some((v) => canView(user, v))) return { status: 403, error: 'Tài khoản của bạn không được cấp quyền xem phần này.' };
+    if (!(await trongPhamViBang(authorId, team))) return { status: 403, error: 'Nhân viên này ngoài phạm vi tài khoản của bạn.' };
   }
 
   const raw = await callsHistory(authorId, start, end, scopedPos);

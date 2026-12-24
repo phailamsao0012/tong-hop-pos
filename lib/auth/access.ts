@@ -190,6 +190,9 @@ const VIEW_GATES: [string, string[]][] = [
   ['/api/voucher', ['voucher']],
 ];
 
+/** Các trang mở được một đường API (cùng bảng VIEW_GATES với scopeApi), cho đường của app trả cùng dữ liệu với một đường trên web. */
+export const trangCuaDuong = (path: string): string[] => VIEW_GATES.find(([p]) => path === p || path.startsWith(`${p}/`))?.[1] ?? [];
+
 /** Đường /api/app/* đã tự kiểm phạm vi team (staffScope + ownPosUserIds) hoặc bản thân cho Mentor cũ (M3, 17/12/2026).
  *  Tuyệt đối KHÔNG mở /api/app/van-don-s3 hay /api/app/cskh-s2 cho Mentor cũ chưa gán teamScope. */
 export const MENTOR_APP_GET = [
