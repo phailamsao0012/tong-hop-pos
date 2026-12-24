@@ -5,7 +5,12 @@ import { khoMa } from '@/lib/voucher/bang';
 import { docMa } from '@/lib/voucher/nhan-ma';
 import { DA_GUI } from '@/lib/voucher/trang-thai';
 
-const DAI_GHI_CHU = 500;
+/** Giữ đủ dài để chữ "đổi", "kèm" đứng cạnh mã không bị cắt mất. */
+const DAI_GHI_CHU = 2000;
+/** Cắt ghi chú mà không cắt đôi một biểu tượng: nửa biểu tượng cất vào database đọc ra khác đi, lượt nào cũng tưởng ghi chú vừa đổi. */
+const catGhiChu = (s: string) => s.replace(/[\uD800-\uDFFF]/gu, '').slice(0, DAI_GHI_CHU).replace(/[\uD800-\uDBFF]$/, '');
+/** Gói hàng đã rời kho, kể cả đang hoàn hay đã hoàn: đơn đang hoàn có khi lại giao được. */
+const DA_ROI_KHO = [...DA_GUI, 4, 5];
 /** Hai ô ghi chú của đơn (nội bộ và để in). null = nguồn không trả ô nào: không kết luận gì về đơn này. */
 export function chuGhiChu(o: Pick<SourceOrder, 'note' | 'note_print'>): string | null {
   if (o.note === undefined && o.note_print === undefined) return null;
@@ -14,18 +19,18 @@ export function chuGhiChu(o: Pick<SourceOrder, 'note' | 'note_print'>): string |
 
 /**
  * Cập nhật bảng voucher_don theo ghi chú hiện tại của các đơn. Trả số dòng đã ghi (0 khi không có gì đổi).
- * Mã bị xoá khỏi ghi chú: đơn chưa gửi thì bỏ dòng; đơn đã gửi thì GIỮ, vì quà hoặc voucher đã đi theo gói, không được mở lại mã
+ * Mã bị xoá khỏi ghi chú: đơn chưa gửi thì bỏ dòng; đơn đã rời kho thì GIỮ, vì quà hoặc voucher đã đi theo gói, không được mở lại mã
  * (gõ nhầm thì bấm "Giữ đơn sau" ở Cần xem). Chữ ghi sai mã thì sửa lúc nào cũng bỏ được.
  */
 export async function docVoucherTrongDon(db: D1Database, posId: string, orders: readonly SourceOrder[], now: string): Promise<number> {
   try {
     const kho = await khoMa(db);
     if (!kho) return 0;
-    const don = new Map<string, { ghi: string; ma: Set<string>; daGui: boolean }>();
+    const don = new Map<string, { ghi: string; ma: Set<string>; roiKho: boolean }>();
     for (const o of orders) {
       const ghi = o.id === undefined || o.id === null ? null : chuGhiChu(o);
       if (ghi === null) continue;
-      don.set(`${posId}:${o.id}`, { ghi, ma: new Set(docMa(ghi, kho).map((x) => x.ma)), daGui: DA_GUI.includes(o.status ?? 0) });
+      don.set(`${posId}:${o.id}`, { ghi, ma: new Set(docMa(ghi, kho).map((x) => x.ma)), roiKho: DA_ROI_KHO.includes(o.status ?? 0) });
     }
     if (!don.size) return 0;
     const cu = new Map<string, Map<string, string>>();
@@ -33,10 +38,10 @@ export async function docVoucherTrongDon(db: D1Database, posId: string, orders: 
       cu.set(r.don, (cu.get(r.don) ?? new Map<string, string>()).set(r.ma, r.ghi_chu));
     const cau: D1PreparedStatement[] = [];
     for (const [id, d] of don) {
-      const truoc = cu.get(id), ghi = d.ghi.slice(0, DAI_GHI_CHU);
+      const truoc = cu.get(id), ghi = catGhiChu(d.ghi);
       for (const ma of d.ma) if (truoc?.get(ma) !== ghi)
         cau.push(db.prepare('INSERT INTO voucher_don (ma,don,ghi_chu,thay_luc) VALUES (?,?,?,?) ON CONFLICT(ma,don) DO UPDATE SET ghi_chu=excluded.ghi_chu').bind(ma, id, ghi, now));
-      for (const ma of truoc?.keys() ?? []) if (!d.ma.has(ma) && !(d.daGui && kho.ma.has(ma))) cau.push(db.prepare('DELETE FROM voucher_don WHERE ma=? AND don=?').bind(ma, id));
+      for (const ma of truoc?.keys() ?? []) if (!d.ma.has(ma) && !(d.roiKho && kho.ma.has(ma))) cau.push(db.prepare('DELETE FROM voucher_don WHERE ma=? AND don=?').bind(ma, id));
     }
     let ghi = 0;
     for (let i = 0; i < cau.length; i += 100) for (const r of await db.batch(cau.slice(i, i + 100))) ghi += Number(r.meta?.rows_written ?? 0);

@@ -4,24 +4,39 @@ import { test } from 'node:test';
 import { BO_AO, maAo, seedVoucher } from '../lib/demo/voucher';
 import { addDays, todayVn } from '../lib/shared/report-time';
 import { trangVoucher, type TrangVoucher } from '../lib/voucher/so-lieu';
-import { chonQr, laQrVoucher, oGiua } from '../lib/voucher/vung-quet';
+import { chonQr, duGo, laQrVoucher, laSoDon, oGiua, tachMa } from '../lib/voucher/vung-quet';
 import { demoWorld } from './support/d1-sqlite';
 import { nguoi } from './support/voucher-thu';
 
-const M = 'XX-YY-7K4MPA', M2 = 'XX-YY-9QX3TD', LINK = 'https://vidu.test/abc';
-void test('chỉ coi là QR voucher khi giống một mã: đường link, chữ dài, chữ quá ngắn thì không', () => {
-  for (const s of [M, '7K4MPA', ` ${M}\n`]) assert.equal(laQrVoucher(s), true, s);
-  for (const s of [LINK, 'http:/a', 'WIFI:S:kho;T:WPA;P:1234;;', 'a@b.vn', '12345', '', 'x'.repeat(41), 'shop=1&id=2']) assert.equal(laQrVoucher(s), false, s);
+const M = 'XX-YY-7K4MPA', M2 = 'XX-YY-9QX3TD', LINK = 'https://vidu.test/abc', DAU = ['XX-YY-', 'XX-ZW-'];
+void test('chỉ coi là QR voucher khi đúng dạng mã: mã vận đơn, đường link, số điện thoại, chữ khác thì không', () => {
+  for (const s of [M, '7K4MPA', ` ${M}\n`, 'xx-zw-9qx3td']) assert.equal(laQrVoucher(s, DAU), true, s);
+  for (const s of [LINK, 'http:/a', 'WIFI:S:kho;T:WPA;P:1234;;', 'a@b.vn', '12345', '123456', 'ABCDEF', '', 'x'.repeat(41), 'shop=1&id=2', 'SPXVN0612345678', '861234567890', 'GYN8Q4WK', '0900000001', 'QQ-YY-7K4MPA', 'XX-YY-', 'XX-YY-7K4MP', 'XX-YY-7K4MPAA']) assert.equal(laQrVoucher(s, DAU), false, s);
+  assert.equal(laQrVoucher(M, []), false, 'chưa có danh sách bộ thì chỉ nhận mã 6 ký tự'); assert.equal(laQrVoucher('7K4MPA', []), true);
+});
+
+void test('súng quét gõ nhầm ô: tách mã voucher khỏi số đơn, nhận ra số đơn ở ô mã', () => {
+  assert.deepEqual(tachMa(M, DAU), { ma: M, don: '' }); assert.deepEqual(tachMa('7K4MPA', DAU), { ma: '7K4MPA', don: '' });
+  assert.deepEqual(tachMa(`12345${M}`, DAU), { ma: M, don: '12345' }); assert.deepEqual(tachMa(`12345 ${M.toLowerCase()} `, DAU), { ma: M.toLowerCase(), don: '12345' });
+  for (const s of ['12345', '', '123457K4MPA', `${M}12345`, LINK, 'https://pos.pancake.vn/shop/1/orders?order_id=12']) assert.equal(tachMa(s, DAU), null, s);
+  for (const s of ['12345', ' #12345 ', 'https://pos.pancake.vn/shop/1/orders?order_id=12']) assert.equal(laSoDon(s), true, s);
+  for (const s of ['12', M, '7K4MPA', '123A', '', LINK]) assert.equal(laSoDon(s), false, s);
+});
+
+void test('gõ tới đâu thì hỏi máy chủ: đủ 6 ký tự cuối, đủ số điện thoại, hoặc chữ đã bị bộ gõ gộp phím', () => {
+  for (const s of ['7K4MPA', M, 'xx-yy-7k4mpa', '7K4 MPA', 'xxyy7k4mpa', '0900000001', '+84 900 000 001', 'R9J3Ũ', 'xx-yy-r9j3ũ', '7K4MPAX']) assert.equal(duGo(s, DAU), true, s);
+  for (const s of ['', '7K4MP', 'XX-YY-', 'XX-YY-7K4MP', 'XXYY7K', '09000', '0900 000', 'Ả7', '1234567']) assert.equal(duGo(s, DAU), false, s);
+  assert.equal(duGo('R9J3Ũ'.normalize('NFD'), DAU), true);
 });
 
 void test('nhiều QR trong khung: lấy mã voucher trước, rồi tới ô gần giữa nhất; Android bỏ ô nằm ngoài phần nhìn thấy', () => {
   assert.deepEqual(oGiua(1920, 1080), { x: 420, y: 0, canh: 1080 }); assert.deepEqual(oGiua(720, 1280), { x: 0, y: 280, canh: 720 });
   const o = (chu: string, x: number, y = 540) => ({ chu, x, y });
-  assert.equal(chonQr([], 1920, 1080), null); assert.equal(chonQr([o('', 960)], 1920, 1080), null);
-  assert.equal(chonQr([o(LINK, 960), o(M, 600)], 1920, 1080), M, 'link nằm giữa vẫn nhường mã voucher');
-  assert.equal(chonQr([o(M, 600), o(M2, 1000)], 1920, 1080), M2, 'hai tờ cạnh nhau: lấy tờ gần giữa');
-  assert.equal(chonQr([o(LINK, 960)], 1920, 1080), LINK, 'chỉ có link thì trả về để nhắc');
-  assert.equal(chonQr([o(M, 100)], 1920, 1080, true), null); assert.equal(chonQr([o(M, 100)], 1920, 1080), M); assert.equal(chonQr([o(M, 430)], 1920, 1080, true), M);
+  assert.equal(chonQr([], 1920, 1080, DAU), null); assert.equal(chonQr([o('', 960)], 1920, 1080, DAU), null);
+  for (const la of [LINK, 'SPXVN0612345678']) assert.equal(chonQr([o(la, 960), o(M, 600)], 1920, 1080, DAU), M, `${la} nằm giữa vẫn nhường mã voucher`);
+  assert.equal(chonQr([o(M, 600), o(M2, 1000)], 1920, 1080, DAU), M2, 'hai tờ cạnh nhau: lấy tờ gần giữa');
+  assert.equal(chonQr([o(LINK, 960)], 1920, 1080, DAU), LINK, 'chỉ có link thì trả về để nhắc');
+  assert.equal(chonQr([o(M, 100)], 1920, 1080, DAU, true), null); assert.equal(chonQr([o(M, 100)], 1920, 1080, DAU), M); assert.equal(chonQr([o(M, 430)], 1920, 1080, DAU, true), M);
 });
 
 void test('bản demo: 300 mã ảo khác nhau, đủ mọi tình huống, nạp lại không sinh thêm', async (t) => {

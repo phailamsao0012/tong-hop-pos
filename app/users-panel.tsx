@@ -32,7 +32,8 @@ const VIEW_GROUPS: [string, string[]][] = [
 // Gợi ý sẵn theo vai trò để bấm một phát là ra bộ quyền hợp lý, rồi chỉnh thêm nếu cần.
 const PRESETS: Record<Role, string[]> = {
   owner: ALL_VIEWS,
-  director: ALL_VIEWS,
+  // Trang Voucher cho thấy đủ mã đổi quà và số điện thoại khách, nên giám đốc cũng chỉ có khi chủ hệ thống tự tích.
+  director: ALL_VIEWS.filter((v) => v !== 'voucher'),
   lead: ['center', 'overview', 'shift', 'calls', 'care', 'repurchase', 'dormant', 'marketing', 'compare', 'batches', 'pipeline', 'customers'],
   mentor: ['mentor'],
   staff: ['overview', 'calls', 'care', 'customers'],

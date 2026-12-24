@@ -64,7 +64,7 @@ void test('tệp sai thì dừng, không ghi gì: chép sai mã, sai thứ tự,
   sai([dung1, bo(2, 4)], /mã 1-5 và 2-1 trùng nhau/);
   sai([{ ...dung1, so: 6, ma: `${dung1.ma} ${ma[0].replace(/[A-Z]/, (c) => (c === 'A' ? 'C' : 'A'))}` }], /chỉ khác một ký tự/);
   sai([{ ...dung1, ma: ['ABCDEF', ...ma.slice(1)].join(' ') }], /mã thứ 1 không đúng dạng/);
-  sai([{ ...dung1, han: '2027-02-30' }], /ngày hết hạn/); sai([{ ...dung1, dau: 'xx' }], /phần đầu mã/); sai([dung1, { ...bo(2, 5), dau: 'XX-Y1-' }], /trùng phần đầu/);
+  sai([{ ...dung1, han: '2027-02-30' }], /ngày hết hạn/); sai([{ ...dung1, han: '2027-13-01' }], /ngày hết hạn/); sai([{ ...dung1, dau: 'xx' }], /phần đầu mã/); sai([dung1, { ...bo(2, 5), dau: 'XX-Y1-' }], /trùng phần đầu/);
   const d = new DatabaseSync(f.db); d.exec('DROP TABLE raw_pos_orders'); d.close();
   sai([dung1], /không phải database của web tổng/);
 });

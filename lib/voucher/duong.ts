@@ -10,7 +10,8 @@ import type { TraLoi } from '@/lib/voucher/thao-tac';
  * kể cả câu báo lỗi, phải đi qua hàm này.
  */
 export async function guiVoucher<T extends object>(request: Request, viec: string, lam: (db: D1Database, user: SessionUser, vao: Record<string, unknown>) => Promise<TraLoi<T>>): Promise<Response> {
-  const ghi = (r: Response, cau: string) => { for (const [k, v] of Object.entries(auditHeaders(cau, viec))) r.headers.set(k, v); r.headers.set('Cache-Control', 'private, no-store'); return r; };
+  // Bỏ nửa biểu tượng (ký tự lẻ): encodeURIComponent gặp nó là báo lỗi, câu trả lời mất theo.
+  const ghi = (r: Response, cau: string) => { for (const [k, v] of Object.entries(auditHeaders(cau.replace(/[\uD800-\uDFFF]/gu, ''), viec))) r.headers.set(k, v); r.headers.set('Cache-Control', 'private, no-store'); return r; };
   try {
     const user = await getSessionUser();
     if (!user) return ghi(unauthorized(), 'Voucher: chưa đăng nhập');

@@ -14,6 +14,8 @@ import { findPages } from '../lib/shared/tim-kiem';
 import { laQrVoucher } from '../lib/voucher/vung-quet';
 import { du, ma, P, voucherThu } from './support/voucher-thu';
 import { loginAs, logout } from './support/session';
+import { vanDonReport } from '../lib/reports/van-don-report';
+import { sendStatic } from '../pc/http';
 
 const gui = (duong: string, body: unknown) => new Request(`http://local/api/voucher/${duong}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
 const hoi = (q: string) => new Request(`http://local/api/voucher/kiem?q=${encodeURIComponent(q)}`);
@@ -79,8 +81,26 @@ void test('Nhật ký: mọi câu trả lời của đường ghi đều tự kh
   const r = await ghiLai(await phat.POST(gui('phat', { ma: m, don: '1' }))); assert.equal(r.status, 500); assert.equal(loi.length, 1);
   for (const c of [...cau, ...loi]) for (const k of [m, m.toLowerCase(), sai, ma(1, 2), 'Khách A', '0900000001', '0900000002']) assert.ok(!c.includes(k), `lộ "${k}": ${c}`);
   assert.ok(cau.some((c) => c.startsWith('voucher.phat|Phát tờ số 1-1 cho đơn 1'))); assert.ok(cau.some((c) => c.includes('= là tờ số 1-1')));
-  // Đường tra mã: worker ghi tên việc và chuỗi hỏi đã che.
+  // Đường tra mã cũng tự khai: tra đúng, tra sai, tra số điện thoại, gõ thiếu, nửa biểu tượng.
+  f.db.prepare = that; const truoc = cau.length;
+  for (const q of [m, du(1, 1), sai, '0900000001', '0911111111', m.slice(0, 3), '', `\uD83D${m}`]) await ghiLai(await kiem.GET(hoi(q.toWellFormed())));
+  for (const c of cau.slice(truoc)) { assert.ok(c.startsWith('voucher.kiem|Kiểm voucher') || c.startsWith('voucher.kiem|Tìm voucher'), c); for (const k of [m, m.toLowerCase(), sai, 'Khách A', '0900000001', '0911111111']) assert.ok(!c.includes(k), `lộ "${k}": ${c}`); }
+  assert.ok(cau.some((c) => c === 'voucher.kiem|Tìm voucher theo số điện thoại •••001: không có tờ nào' || c.startsWith('voucher.kiem|Tìm voucher theo số điện thoại •••001: tờ số')));
+  // Worker ghi tên việc và chuỗi hỏi đã che.
   const u = new URL(hoi(du(1, 1)).url); assert.equal(classifyApi('GET', u.pathname, u.searchParams)?.action, 'voucher.kiem'); assert.ok(!scrubSearch(u.search).includes(m.slice(1))); assert.equal(classifyApi('POST', '/api/voucher/phat', new URLSearchParams())?.action, 'voucher.phat'.split('.')[0]);
+});
+
+void test('bảng gom ghi chú đơn không xác nhận được ở trang Vận đơn che mã voucher; chưa có voucher thì giữ nguyên văn', async (t) => {
+  const f = await dung(t), doc = async () => (await vanDonReport(f.db, [P], '2027-01-10', '2027-01-10', { unit: null }, false)).failedNotes;
+  for (const [i, note] of [`ĐỔI ${du(1, 1)}, giao trước 9h`, 'Khách không nghe máy'].entries()) { const d = f.don(20 + i, { ngay: '2027-01-10', status: 6 }); f.raw.prepare('UPDATE raw_pos_orders SET note=?,first_closed_at=created_at WHERE id=?').run(note, d); }
+  assert.deepEqual((await doc()).map((x) => x.label).sort(), ['Khách không nghe máy', `ĐỔI •••${ma(1, 1).slice(3)}, giao trước 9h`]);
+  f.raw.exec('DROP TABLE voucher_quyet'); t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 120000 }); assert.ok((await doc()).some((x) => x.label.includes(ma(1, 1))), 'tắt voucher thì báo cáo y như cũ');
+});
+
+void test('máy chủ PC trả tệp bộ đọc QR đúng kiểu wasm', () => {
+  const h: Record<string, unknown> = {}, res = { statusCode: 200, setHeader: (k: string, v: unknown) => { h[k] = v; }, hasHeader: () => true, end: () => {} };
+  sendStatic({ headers: {}, method: 'HEAD' } as never, res as never, new URL('../node_modules/zxing-wasm/dist/reader/zxing_reader.wasm', import.meta.url).pathname, []);
+  assert.equal(h['content-type'], 'application/wasm');
 });
 
 void test('tìm theo số điện thoại dùng chung hạn mức tìm khách; tra mã thì không vướng', async (t) => {
@@ -99,5 +119,5 @@ void test('chỉ ai được tick mới có trang; cổng chung chặn đúng; k
   for (const d of ['/api/voucher', '/api/voucher/kiem?q=1', '/api/voucher/phat', '/api/voucher/quyet', '/api/voucher/bo']) { assert.equal(cong(quyen('lead', ['overview']), d), true, d); assert.equal(cong(quyen('mentor', ['voucher']), d), true, d); assert.equal(cong(quyen('staff', ['voucher']), d), false, d); }
   for (const d of ['/api/voucher', '/api/voucher/kiem?q=1']) assert.equal(snapshotAllowed(d), false, d);
   assert.equal(findPages('đổi quà', (v) => v !== 'voucher').some((h) => h.route.view === 'voucher'), false, 'chưa được tick thì tìm không ra');
-  assert.equal(laQrVoucher(du(1, 1)), true);
+  assert.equal(laQrVoucher(du(1, 1), ['XX-Y1-', 'XX-Y2-']), true);
 });

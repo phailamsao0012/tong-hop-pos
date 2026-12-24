@@ -6,6 +6,7 @@ import { setPancakeTransport, type SourceOrder } from '../lib/pancake/pancake';
 import { loadShop, saveOrders, syncBackfill, syncRecent, type ShopRow } from '../lib/pancake/sync';
 import { KHOA_BAT, khoMa, taoBangVoucher, voucherBat } from '../lib/voucher/bang';
 import { chuGhiChu, docVoucherTrongDon } from '../lib/voucher/moc-dong-bo';
+import { ghiKieu } from '../lib/voucher/nhan-ma';
 
 const NOW = Date.parse('2027-01-20T03:00:00Z'), at = '2027-01-20T02:55:00';
 const P = 'sieu-vo-gao', Q = 'oxytetra';
@@ -55,6 +56,24 @@ void test('sửa ghi chú: đơn chưa gửi thì bỏ mã, đơn đã gửi th�
   await f.keo([order(1, { note: 'khách không đổi nữa', updated_at: '2027-01-20T02:56:00' }), order(2, { note: 'khách hẹn giao lại', status: 3, updated_at: '2027-01-20T02:56:00' }), order(3, { note: 'đổi C6HW4N', status: 2, updated_at: '2027-01-20T02:56:00' })]);
   assert.deepEqual(f.dong(), [`9QX3TD@${P}:2`, `C6HW4N@${P}:3`]);
   assert.equal(f.raw.prepare("SELECT ghi_chu FROM voucher_don WHERE ma='9QX3TD'").get()?.ghi_chu, 'đổi 9QX3TD');
+});
+
+void test('đơn đang hoàn, đã hoàn mà xoá mã khỏi ghi chú thì vẫn giữ mã; đơn huỷ thì bỏ', async (t) => {
+  const f = await dung(t), sua = { updated_at: '2027-01-20T02:56:00' };
+  for (const [status, con] of [[4, 1], [5, 1], [15, 1], [16, 1], [6, 0], [7, 0], [9, 0]] as const) {
+    f.raw.exec('DELETE FROM voucher_don; DELETE FROM raw_pos_orders');
+    await f.keo([order(1, { note: 'đổi 7K4MPA', status: 2 })]); await f.keo([order(1, { note: 'khách hẹn lại', status, ...sua })]); assert.equal(f.dong().length, con, `trạng thái ${status}`);
+  }
+});
+
+void test('ghi chú dài: mã nằm sau 500 chữ vẫn giữ được chữ "đổi"; biểu tượng ở chỗ cắt không làm lượt nào cũng ghi lại', async (t) => {
+  const f = await dung(t), doc = () => String(f.raw.prepare("SELECT ghi_chu FROM voucher_don WHERE ma='7K4MPA'").get()?.ghi_chu);
+  await f.keo([order(1, { note: `${'giao giờ hành chính, '.repeat(40)}ĐỔI 7K4MPA` })]); assert.ok(doc().endsWith('ĐỔI 7K4MPA')); assert.equal(ghiKieu(doc(), '7K4MPA', (await khoMa(f.db))!), 'doi');
+  for (const dau of [1999, 1998]) {
+    const don = [order(1, { note: `ĐỔI 7K4MPA ${'a'.repeat(dau - 11)}😀${'b'.repeat(50)}`, updated_at: `2027-01-20T02:5${dau - 1992}:00` })];
+    await f.keo(don); assert.doesNotThrow(() => encodeURIComponent(doc())); assert.ok(doc().length <= 2000);
+    assert.deepEqual((await f.keo(don)).ghi.filter((s) => s.includes('voucher_')), [], String(dau));
+  }
 });
 
 void test('nguồn không trả ô ghi chú thì không kết luận gì, không xoá mã đã thấy', async (t) => {
