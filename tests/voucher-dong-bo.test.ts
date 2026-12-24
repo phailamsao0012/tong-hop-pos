@@ -58,6 +58,13 @@ void test('sửa ghi chú: đơn chưa gửi thì bỏ mã, đơn đã gửi th�
   assert.equal(f.raw.prepare("SELECT ghi_chu FROM voucher_don WHERE ma='9QX3TD'").get()?.ghi_chu, 'đổi 9QX3TD');
 });
 
+void test('đơn đã gửi sửa ghi chú sang một mã thật khác gần giống: mã cũ cũng là mã thật nên vẫn giữ, phải có người xem', async (t) => {
+  const f = await dung(t); f.raw.prepare("INSERT INTO voucher_ma (ma,bo,stt) VALUES ('9QX3TE',1,9)").run();
+  await f.keo([order(1, { note: 'đổi 9QX3TD', status: 2 }), order(2, { note: 'đổi 9QX3TD' })]);
+  await f.keo([1, 2].map((id) => order(id, { note: 'đổi 9QX3TE', status: id === 1 ? 2 : 1, updated_at: '2027-01-20T02:56:00' })));
+  assert.deepEqual(f.dong(), [`9QX3TD@${P}:1`, `9QX3TE@${P}:1`, `9QX3TE@${P}:2`]);
+});
+
 void test('mã ghi sai ở đơn đã gửi: xoá hẳn chữ đó thì vẫn giữ, sửa thành mã đúng gần giống thì thay, đơn chưa gửi thì bỏ', async (t) => {
   const f = await dung(t), sua = { updated_at: '2027-01-20T02:56:00' }, lam = async (status: number, note: string, dau = 'đổi C6HW4M') => { f.raw.exec('DELETE FROM voucher_don; DELETE FROM raw_pos_orders'); await f.keo([order(1, { note: dau })]); await f.keo([order(1, { note, status, ...sua })]); return f.dong(); };
   for (const status of [2, 3, 4, 5, 15, 16]) {

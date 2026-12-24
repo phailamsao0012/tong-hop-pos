@@ -331,6 +331,19 @@ void test('màn hình mở từ trước: ghi chú đã đổi nghĩa hoặc đ�
   f.ghi(ma(1, 2), f.don(3, { ngay: '2027-01-12' }), `đổi ${ma(1, 2)}`); f.ghi(ma(1, 2), f.don(4, { ngay: '2027-01-13' }), `đổi ${ma(1, 2)}`); for (const v of (await f.trang()).can) for (const n of v.nut) assert.ok(n.gui.hoi, `${v.tieuDe}: ${n.nhan}`);
 });
 
+void test('màn hình mở từ trước: cùng loại câu hỏi mà đơn kia đã khác, hoặc ghi chú hết chữ "chưa đổi", thì nút cũ cũng bị từ chối', async (t) => {
+  const f = await dung(t), [nam, sau, bay] = [12, 13, 14].map((n, i) => f.don(5 + i, { ngay: `2027-01-${n}` })), dem = () => f.raw.prepare('SELECT COUNT(*) AS n FROM voucher_quyet').get()?.n;
+  const nut = async (viec: string, nhan: string) => { const v = (await f.trang()).can.find((x) => x.tieuDe === viec); assert.ok(v, viec); return v.nut.find((n) => n.nhan === nhan)!.gui; };
+  for (const d of [nam, bay]) f.ghi(ma(1, 1), d, `đổi ${ma(1, 1)}`);
+  // Đơn 5 huỷ, đơn 6 thế vào chỗ "đơn trước": bấm "Giữ đơn trước" ở màn hình cũ là muốn giữ đơn 5, không được hiểu thành giữ đơn 6.
+  const cu = await nut('Một mã ghi ở 2 đơn', 'Giữ đơn trước'); f.trangThai(nam, 6); f.ghi(ma(1, 1), sau, `đổi ${ma(1, 1)}`);
+  const moi = await nut('Một mã ghi ở 2 đơn', 'Giữ đơn trước'); assert.equal(moi.don, cu.don); assert.equal((await quyetViec(f.db, CHU, cu, NAY)).status, 409); assert.equal(dem(), 0); assert.equal((await quyetViec(f.db, CHU, moi, NAY)).body.ok, true);
+  // "Chưa đổi" sửa thành "KÈM": tên câu hỏi giữ nguyên nhưng ghi chú người bấm đã đọc không còn nữa.
+  f.phat(1, 2, f.don(1, { ngay: '2027-01-02', status: 3 })); const tam = f.don(8, { ngay: '2027-01-15' }), viec = 'Chưa rõ đơn này có đổi quà không'; f.ghi(ma(1, 2), tam, `chưa đổi ${ma(1, 2)}`);
+  const truoc = await nut(viec, 'Không phải đổi quà'), so = dem(); f.raw.prepare('UPDATE voucher_don SET ghi_chu=? WHERE don=?').run(`KÈM ${ma(1, 2)}`, tam);
+  assert.equal((await quyetViec(f.db, CHU, truoc, NAY)).status, 409); assert.equal(dem(), so); assert.equal((await quyetViec(f.db, CHU, await nut(viec, 'Không phải đổi quà'), NAY)).body.ok, true);
+});
+
 void test('một mã ở hai đơn: nói rõ gói nào đã gửi; nút chính giữ gói đã đi, câu nhắc nhắm vào gói còn chặn được', async (t) => {
   const f = await dung(t); f.phat(1, 1, f.don(1, { ngay: '2027-01-02', status: 3 })); const hai = f.don(2, { ngay: '2027-01-12' }), ba = f.don(3, { ngay: '2027-01-13', status: 3 }); for (const d of [hai, ba]) f.ghi(ma(1, 1), d, `đổi ${ma(1, 1)}`);
   const xem = async () => { const [v] = (await f.trang()).can; assert.equal(v.tieuDe, 'Một mã ghi ở 2 đơn'); return { dong: v.dong.filter((x) => /^(Trước|Sau)/.test(x)).map((x) => x.split(' · ').slice(0, 2).join(' · ')), chinh: v.nut.filter((n) => !n.phu).map((n) => n.nhan), nhac: v.nhac }; };

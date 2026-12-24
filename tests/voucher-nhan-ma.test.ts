@@ -91,6 +91,8 @@ void test('ghi chú nói đổi quà hay kèm gói', () => {
 void test('một từ dính liền dài bất thường không làm hỏng việc đọc ghi chú', () => {
   const dai = `${'7K4MPA'.repeat(5000)} ĐỔI 9QX3TD`; assert.equal(ghiKieu(dai, '9QX3TD', kho), 'doi'); assert.ok(docMa(dai, kho).some((x) => x.ma === '9QX3TD'));
   assert.equal(ghiKieu(`${'XXYY'.repeat(3000)}7K4MPA`, '7K4MPA', kho), null);
+  // Quá 300 ký tự dính liền thì để nguyên cả từ, không gỡ mã ra; vừa đủ 300 thì vẫn gỡ.
+  assert.deepEqual([294, 295].map((n) => docMa(`${'X'.repeat(n)}7K4MPA`, kho).map((x) => x.ma)), [['7K4MPA'], []]);
 });
 
 void test('chữ "không", "chưa" của câu khác không biến đơn đổi quà thành đơn chưa đổi', () => {
