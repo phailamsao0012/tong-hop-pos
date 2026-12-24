@@ -1,0 +1,1548 @@
+diff --git a/ios/Megatech/Megatech/AccountDelete.swift b/ios/Megatech/Megatech/AccountDelete.swift
+index ae3ca688..aaaa20d8 100644
+--- a/ios/Megatech/Megatech/AccountDelete.swift
++++ b/ios/Megatech/Megatech/AccountDelete.swift
+@@ -59,9 +59,9 @@ struct DeleteAccountView: View {
+                     .textInputAutocapitalization(.characters)
+                     .autocorrectionDisabled()
+             } header: {
+-                Text("Xác nhận")
++                MucDau("Xác nhận")
+             } footer: {
+-                Text("Gõ chữ XOA để xác nhận xoá vĩnh viễn tài khoản (chấp nhận cả XOÁ / XÓA khi bật bộ gõ tiếng Việt).")
++                MucDau("Gõ chữ XOA để xác nhận xoá vĩnh viễn tài khoản (chấp nhận cả XOÁ / XÓA khi bật bộ gõ tiếng Việt).")
+             }
+             if let notice { Text(notice).font(.caption).foregroundStyle(Color.good) }
+             if let error { Text(error).font(.caption).foregroundStyle(Color.bad) }
+@@ -92,9 +92,9 @@ struct DeleteAccountView: View {
+                 }
+             } footer: {
+                 if appleOnly {
+-                    Text("Tài khoản đăng nhập bằng Apple: xác nhận bằng Apple rồi chọn \"Xoá vĩnh viễn\" ở bước cuối để hoàn tất.")
++                    MucDau("Tài khoản đăng nhập bằng Apple: xác nhận bằng Apple rồi chọn \"Xoá vĩnh viễn\" ở bước cuối để hoàn tất.")
+                 } else if googleOnly {
+-                    Text("Tài khoản đăng nhập bằng Google: máy chủ yêu cầu phiên Google mới trong vòng 10 phút. Nếu phiên đã cũ, bấm \"Đăng nhập lại Google để xác nhận xoá\" ngay tại đây.")
++                    MucDau("Tài khoản đăng nhập bằng Google: máy chủ yêu cầu phiên Google mới trong vòng 10 phút. Nếu phiên đã cũ, bấm \"Đăng nhập lại Google để xác nhận xoá\" ngay tại đây.")
+                 }
+             }
+         }
+diff --git a/ios/Megatech/Megatech/AppSettings.swift b/ios/Megatech/Megatech/AppSettings.swift
+index db0d83e8..0fe08623 100644
+--- a/ios/Megatech/Megatech/AppSettings.swift
++++ b/ios/Megatech/Megatech/AppSettings.swift
+@@ -14,7 +14,7 @@ struct AppSettingsView: View {
+             HStack(spacing: 6) {
+                 MetricIcon("capsule.fill", size: 12, weight: .bold).foregroundStyle(Color.brand)
+                 Text("Dynamic Island và màn khoá").mtFont(.body).foregroundStyle(Color.ink)
+-            }.padding(.top, 4)
++            }.chuTrenNen().padding(.top, 4)
+             Toggle(isOn: $island) {
+                 VStack(alignment: .leading, spacing: 2) {
+                     Text("Hiện số hôm nay").font(.system(size: 14, weight: .medium)).foregroundStyle(Color.ink)
+@@ -35,7 +35,7 @@ struct AppSettingsView: View {
+                 HStack(spacing: 6) {
+                     MetricIcon("sparkles", size: 12, weight: .bold).foregroundStyle(Color.brand)
+                     Text("Màn logo khi mở app").mtFont(.body).foregroundStyle(Color.ink)
+-                }.padding(.top, 4)
++                }.chuTrenNen().padding(.top, 4)
+                 VStack(spacing: 0) {
+                     ForEach(Array(IntroMode.allCases.enumerated()), id: \.element) { i, m in
+                         let on = m == introMode
+@@ -57,7 +57,7 @@ struct AppSettingsView: View {
+                 HStack(spacing: 6) {
+                     MetricIcon("square.grid.2x2.fill", size: 12, weight: .bold).foregroundStyle(Color.brand)
+                     Text("Mở app vào").mtFont(.body).foregroundStyle(Color.ink)
+-                }.padding(.top, 4)
++                }.chuTrenNen().padding(.top, 4)
+                 VStack(spacing: 0) {
+                     ForEach(Array(OpenTab.allCases.enumerated()), id: \.element) { i, t in
+                         let on = t == openTab
+diff --git a/ios/Megatech/Megatech/Chat/BaoCaoCard.swift b/ios/Megatech/Megatech/Chat/BaoCaoCard.swift
+index 4f0cdc5b..04ff7150 100644
+--- a/ios/Megatech/Megatech/Chat/BaoCaoCard.swift
++++ b/ios/Megatech/Megatech/Chat/BaoCaoCard.swift
+@@ -463,17 +463,17 @@ struct BaoCaoDestination: View {
+                     .padding(.horizontal, 16)
+                     .padding(.vertical, 12)
+             }
+-            .background(Color.mtBackground)
+             .navigationTitle(team.isEmpty ? "Bảng nhân viên" : Self.personName(title))
+-            .navigationBarTitleDisplayMode(.inline)
++            .navigationBarTitleDisplayMode(.inline).brandNav()
+         case "viec":
+             // C6 (chốt 22/12): app chưa có trang Giao việc. Mở phòng Bot Nhắc việc; chưa có phòng thì hiện một câu.
+             if let room = ChatStore.shared.rooms.first(where: { $0.bot == "viec" }) {
+                 ChatRoomView(roomId: room.id)
+             } else {
+                 TrangRong("Xem việc quá hạn ở mục Giao việc trên web", icon: "checklist")
++                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                     .navigationTitle("Giao việc")
+-                    .navigationBarTitleDisplayMode(.inline)
++                    .navigationBarTitleDisplayMode(.inline).brandNav()
+             }
+         case "cskh":
+             DeptDestination(dept: .cskh, period: p, pos: pos)
+diff --git a/ios/Megatech/Megatech/Chat/BotViews.swift b/ios/Megatech/Megatech/Chat/BotViews.swift
+index 7edd5743..dba8a8b7 100644
+--- a/ios/Megatech/Megatech/Chat/BotViews.swift
++++ b/ios/Megatech/Megatech/Chat/BotViews.swift
+@@ -82,7 +82,7 @@ struct BotDanhSachView: View {
+                     theXanh(ds)
+                     if !ds.owner {
+                         Text("Chỉ chủ hệ thống đổi được cài đặt bot. Bạn đang xem.")
+-                            .coChu(13.5).foregroundStyle(Palette.muted).padding(.horizontal, 6)
++                            .coChu(13.5).foregroundStyle(Palette.muted).chuTrenNen().padding(.horizontal, 6)
+                     }
+                     danhSach(ds)
+                 } else if bots.khongQuyen {
+@@ -269,10 +269,11 @@ struct BotCaiDatView: View {
+             }
+         }
+         // Bản 25: mở như trang con thì nền khắc (NenTren); trong phiếu giữ nền trơn.
+-        .background { if trongPhieu { Palette.bg } else { NenTren() } }
++        .background { if trongPhieu { Palette.bg.ignoresSafeArea() } else { NenTren() } }
+         .navigationTitle("Cài đặt bot")
+         .navigationBarTitleDisplayMode(.inline)
+         .modifier(DauManBot(trongPhieu: trongPhieu))
++        .environment(\.trongThe, trongPhieu)  // phiếu nền trơn: chữ không cần quầng
+         .task { await bots.tai() }
+         .onChange(of: doi) { _, d in ChanVuotLui.khoa = d }
+         .onDisappear { ChanVuotLui.khoa = false }
+@@ -313,7 +314,7 @@ struct BotCaiDatView: View {
+                     .frame(width: 44, height: 44).contentShape(.rect)
+             }
+             .buttonStyle(.bam).accessibilityLabel("Quay lại").padding(.leading, -12)
+-            Text("Cài đặt bot").coChu(22, .bold).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
++            Text("Cài đặt bot").coChu(22, .bold).foregroundStyle(Palette.ink).chuTrenNen().accessibilityAddTraits(.isHeader)
+                 .frame(maxWidth: .infinity, alignment: .leading)
+         }
+     }
+@@ -324,7 +325,7 @@ struct BotCaiDatView: View {
+                 dauMan
+                 theXanh(b, ds: ds, c: c)
+                 if !chu {
+-                    Text("Chỉ chủ hệ thống đổi được cài đặt. Bạn đang xem.").coChu(13.5).foregroundStyle(Palette.muted)
++                    Text("Chỉ chủ hệ thống đổi được cài đặt. Bạn đang xem.").coChu(13.5).foregroundStyle(Palette.muted).chuTrenNen()
+                 }
+             }
+             .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+@@ -353,7 +354,7 @@ struct BotCaiDatView: View {
+                         BotDongLan(lan: l).listRowBackground(Palette.mtSurfaceCard)
+                     }
+                 }
+-            } header: { Text("Đã gửi gần đây").coChu(14, .semibold).foregroundStyle(Palette.muted).textCase(nil) }
++            } header: { Text("Đã gửi gần đây").coChu(14, .semibold).foregroundStyle(Palette.muted).chuTrenNen().textCase(nil) }
+ 
+             Color.clear.frame(height: doi ? 96 : 8).listRowBackground(Color.clear).listRowSeparator(.hidden)
+         }
+@@ -427,13 +428,13 @@ struct BotCaiDatView: View {
+             }
+         } header: {
+             HStack {
+-                Text("Báo cáo những gì").coChu(14, .semibold).foregroundStyle(Palette.muted)
++                Text("Báo cáo những gì").coChu(14, .semibold).foregroundStyle(Palette.muted).chuTrenNen()
+                 Spacer()
+-                Text("\(c.phan.filter(\.bat).count) trên \(c.phan.count)").coChu(14, .semibold).foregroundStyle(Palette.muted)
++                Text("\(c.phan.filter(\.bat).count) trên \(c.phan.count)").coChu(14, .semibold).foregroundStyle(Palette.muted).chuTrenNen()
+             }
+             .textCase(nil)
+         } footer: {
+-            if chu { Text("Giữ và kéo ≡ để đổi thứ tự trong thẻ.").coChu(12.5).foregroundStyle(Palette.muted) }
++            if chu { Text("Giữ và kéo ≡ để đổi thứ tự trong thẻ.").coChu(12.5).foregroundStyle(Palette.muted).chuTrenNen() }
+         }
+     }
+ 
+@@ -459,7 +460,7 @@ struct BotCaiDatView: View {
+             }
+             .padding(.vertical, 6)
+             .listRowBackground(Palette.mtSurfaceCard)
+-        } header: { Text("Gửi lúc nào").coChu(14, .semibold).foregroundStyle(Palette.muted).textCase(nil) }
++        } header: { Text("Gửi lúc nào").coChu(14, .semibold).foregroundStyle(Palette.muted).chuTrenNen().textCase(nil) }
+     }
+ 
+     private func vien(_ t: String, chon: Bool, tron: Bool = false, _ act: @escaping () -> Void) -> some View {
+@@ -507,15 +508,15 @@ struct BotCaiDatView: View {
+             }
+         } header: {
+             HStack {
+-                Text("Gửi cho ai").coChu(14, .semibold).foregroundStyle(Palette.muted)
++                Text("Gửi cho ai").coChu(14, .semibold).foregroundStyle(Palette.muted).chuTrenNen()
+                 Spacer()
+                 if chu {
+-                    Button("Thêm người") { themNguoi = true }.coChu(14.5, .bold).foregroundStyle(Palette.mtBrandPrimary)
++                    Button { themNguoi = true } label: { Text("Thêm người").coChu(14.5, .bold).foregroundStyle(Palette.mtBrandPrimary).chuTrenNen() }
+                 }
+             }
+             .textCase(nil)
+         } footer: {
+-            Text("Thêm, bỏ người có hiệu lực ngay, không cần bấm Lưu.").coChu(12.5).foregroundStyle(Palette.muted)
++            Text("Thêm, bỏ người có hiệu lực ngay, không cần bấm Lưu.").coChu(12.5).foregroundStyle(Palette.muted).chuTrenNen()
+         }
+     }
+ 
+@@ -530,7 +531,7 @@ struct BotCaiDatView: View {
+             .disabled(!chu)
+             .listRowInsets(EdgeInsets())
+             .listRowBackground(Color.clear)
+-        } header: { Text("Gửi kiểu gì").coChu(14, .semibold).foregroundStyle(Palette.muted).textCase(nil) }
++        } header: { Text("Gửi kiểu gì").coChu(14, .semibold).foregroundStyle(Palette.muted).chuTrenNen().textCase(nil) }
+     }
+ 
+     private var thanhLuu: some View {
+@@ -723,7 +724,7 @@ struct BotDoiHinhSheet: View {
+                 .disabled(tenGon.isEmpty)
+                 .padding(.horizontal, 20).padding(.bottom, 8)
+         }
+-        .background(Palette.phieu)
++        .background(Palette.phieu).environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
+     }
+ }
+ 
+@@ -783,7 +784,7 @@ struct BotXemThuSheet: View {
+             }
+             .padding(.horizontal, 18).padding(.bottom, 8)
+         }
+-        .background(Palette.phieu)
++        .background(Palette.phieu).environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
+         .task { await tai() }
+         .botBao($bao)
+     }
+@@ -959,7 +960,7 @@ struct BotSoSheet: View {
+                     .padding(.horizontal, 18).padding(.bottom, 8)
+             }
+         }
+-        .background(Palette.phieu)
++        .background(Palette.phieu).environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
+         .task { await tai() }
+         .sheet(item: $chuyen) { m in
+             if case .zbs(let z)? = m.card, let r = z.baoCao {
+diff --git a/ios/Megatech/Megatech/Chat/ChatExtras.swift b/ios/Megatech/Megatech/Chat/ChatExtras.swift
+index 3cf77caf..d1155b4b 100644
+--- a/ios/Megatech/Megatech/Chat/ChatExtras.swift
++++ b/ios/Megatech/Megatech/Chat/ChatExtras.swift
+@@ -853,6 +853,7 @@ struct ChatMediaVaultView: View {
+                     }
+                 }
+             }
++            .environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
+             .navigationTitle("Ảnh, file, link")
+             .navigationBarTitleDisplayMode(.inline)
+             .fullScreenCover(isPresented: Binding(get: { previewImage != nil }, set: { if !$0 { previewImage = nil } })) {
+@@ -1010,6 +1011,7 @@ struct ZaloPinnedMessagesScreen: View {
+                 }
+             }
+         }
++        .environment(\.trongThe, true)
+         .navigationTitle("Tin nhắn đã ghim")
+         .navigationBarTitleDisplayMode(.inline)
+     }
+@@ -1061,6 +1063,7 @@ struct ZaloGroupBoardScreen: View {
+                 }
+             }
+         }
++        .environment(\.trongThe, true)
+         .navigationTitle("Nhắc hẹn & Bình chọn")
+         .navigationBarTitleDisplayMode(.inline)
+     }
+diff --git a/ios/Megatech/Megatech/Chat/ChatList.swift b/ios/Megatech/Megatech/Chat/ChatList.swift
+index 633241b7..cc45c6a9 100644
+--- a/ios/Megatech/Megatech/Chat/ChatList.swift
++++ b/ios/Megatech/Megatech/Chat/ChatList.swift
+@@ -158,12 +158,12 @@ struct ChatHome: View {
+                 .frame(height: 44)
+                 .background(Palette.mtSurfaceCard, in: .capsule)
+ 
+-                Button("Đóng") {
++                Button {
+                     query = ""
+                     searchFocused = false
++                } label: {
++                    Text("Đóng").coChu(15, .semibold).foregroundStyle(Palette.mtBrandPrimary).chuTrenVet()
+                 }
+-                .coChu(15, .semibold)
+-                .foregroundStyle(Palette.mtBrandPrimary)
+             } else {
+                 // Bản 23 khuôn "Danh sách": tên trang 30 chữ mực, nút tròn trắng bên phải.
+                 Text("Tin nhắn")
+@@ -516,7 +516,7 @@ struct ChatHome: View {
+ 
+         return List {
+             if !matchedRooms.isEmpty {
+-                Section(k.isEmpty ? "Tìm gần đây / Hội thoại ghim" : "Nhóm & Trò chuyện (\(matchedRooms.count))") {
++                Section {
+                     ForEach(matchedRooms) { r in
+                         Button {
+                             searchFocused = false
+@@ -538,11 +538,11 @@ struct ChatHome: View {
+                         }
+                         .buttonStyle(.bam)
+                     }
+-                }
++                } header: { MucDau(k.isEmpty ? "Tìm gần đây / Hội thoại ghim" : "Nhóm & Trò chuyện (\(matchedRooms.count))") }
+             }
+ 
+             if !matchedPeople.isEmpty {
+-                Section("Đồng nghiệp trong danh bạ (\(matchedPeople.count))") {
++                Section {
+                     ForEach(matchedPeople) { p in
+                         Button {
+                             Task {
+@@ -557,11 +557,11 @@ struct ChatHome: View {
+                         }
+                         .buttonStyle(.bam)
+                     }
+-                }
++                } header: { MucDau("Đồng nghiệp trong danh bạ (\(matchedPeople.count))") }
+             }
+ 
+             if !matchedMessages.isEmpty {
+-                Section("Tin nhắn khớp nội dung (\(matchedMessages.count))") {
++                Section {
+                     ForEach(matchedMessages.prefix(30), id: \.msg.id) { hit in
+                         Button {
+                             searchFocused = false
+@@ -590,15 +590,16 @@ struct ChatHome: View {
+                         }
+                         .buttonStyle(.bam)
+                     }
+-                }
++                } header: { MucDau("Tin nhắn khớp nội dung (\(matchedMessages.count))") }
+             }
+ 
+             if !k.isEmpty && matchedRooms.isEmpty && matchedPeople.isEmpty && matchedMessages.isEmpty {
+                 TrangRong("Không tìm thấy kết quả", icon: "magnifyingglass", mota: "Thử tìm bằng từ khoá khác hoặc tên đồng nghiệp không dấu.")
+-                    .listRowSeparator(.hidden)
++                    .listRowSeparator(.hidden).listRowBackground(Color.clear)
+             }
+         }
+-        .listStyle(.plain)
++        // Bản 25: ẩn nền trơn của List để thấy nền khắc như danh sách hội thoại.
++        .listStyle(.insetGrouped).scrollContentBackground(.hidden)
+     }
+ 
+     private func openPendingRoom() {
+diff --git a/ios/Megatech/Megatech/Chat/ChatRoom.swift b/ios/Megatech/Megatech/Chat/ChatRoom.swift
+index 22139b12..208c68ad 100644
+--- a/ios/Megatech/Megatech/Chat/ChatRoom.swift
++++ b/ios/Megatech/Megatech/Chat/ChatRoom.swift
+@@ -186,6 +186,7 @@ struct ChatRoomView: View {
+             content(room)
+         } else {
+             TrangRong("Không còn cuộc trò chuyện này", icon: "bubble.left.and.exclamationmark.bubble.right")
++                .frame(maxWidth: .infinity, maxHeight: .infinity).brandNav()
+         }
+     }
+ 
+@@ -552,14 +553,14 @@ struct ChatRoomView: View {
+             .buttonStyle(.bam)
+ 
+             if selecting {
+-                Button("Xong") {
++                Button {
+                     withAnimation(.easeOut(duration: 0.2)) {
+                         selecting = false
+                         selected = []
+                     }
++                } label: {
++                    Text("Xong").font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.mtBrandPrimary).chuTrenVet()
+                 }
+-                .font(.system(size: 15, weight: .bold))
+-                .foregroundStyle(Palette.mtBrandPrimary)
+                 .padding(.horizontal, 8)
+             } else {
+                 HStack(spacing: 0) {
+@@ -838,6 +839,7 @@ struct ChatRoomView: View {
+                             Text("\(room.typing.map { store.name($0).split(separator: " ").last.map(String.init) ?? "" }.joined(separator: ", ")) đang soạn tin...")
+                                 .font(.system(size: 12.5).italic())
+                                 .foregroundStyle(Color.mtTextSecondary)
++                                .chuTrenNen(wpColor)
+                             Spacer()
+                         }
+                         .padding(.horizontal, 8)
+@@ -2859,6 +2861,7 @@ struct ChatRoomView: View {
+                 }
+                 .padding(.horizontal, 16)
+                 .padding(.bottom, 8)
++                .environment(\.trongThe, true)  // thanh tìm nền trơn
+             }
+             Divider()
+         }
+diff --git a/ios/Megatech/Megatech/Config.swift b/ios/Megatech/Megatech/Config.swift
+index d8b7730a..1c28e289 100644
+--- a/ios/Megatech/Megatech/Config.swift
++++ b/ios/Megatech/Megatech/Config.swift
+@@ -91,7 +91,7 @@ struct ConfigView: View {
+                         .cardShadow()
+                     }
+                 }
+-                if let e = sync.pos.first(where: { $0.lastError != nil })?.lastError { Text("Lỗi gần nhất: \(e)").mtFont(.caption).foregroundStyle(Color.bad) }
++                if let e = sync.pos.first(where: { $0.lastError != nil })?.lastError { Text("Lỗi gần nhất: \(e)").mtFont(.caption).foregroundStyle(Color.bad).chuTrenNen() }
+                 Panel(padding: 12) {
+                     HStack(spacing: 10) {
+                         Ico("clock.fill").mtFont(.body).foregroundStyle(Color.good).frame(width: 44, height: 44).background(Color.brandSoft, in: .rect(cornerRadius: MT.rCell))
+diff --git a/ios/Megatech/Megatech/CskhHubView.swift b/ios/Megatech/Megatech/CskhHubView.swift
+index 193c7f1a..15c33848 100644
+--- a/ios/Megatech/Megatech/CskhHubView.swift
++++ b/ios/Megatech/Megatech/CskhHubView.swift
+@@ -196,7 +196,7 @@ struct CskhHubHome: View {
+     @State private var undoTimerTask: Task<Void, Never>? = nil
+ 
+     private var posIds: [String] { nav.pos.isEmpty ? [] : [nav.pos] }
+-    private var loadKey: String { "\(nav.period.key)|\(nav.pos)" }
++    private var loadKey: String { "\(nav.period.khoa)|\(nav.pos)" }
+     private var monthYM: String { String(VNDate.string(.now).prefix(7)) }
+ 
+     var body: some View {
+@@ -1310,7 +1310,7 @@ struct CskhHubHome: View {
+         VStack(alignment: .leading, spacing: 10) {
+             Text("Quản lý chuyên sâu CSKH")
+                 .coChu(15, .bold)
+-                .foregroundStyle(Palette.ink)
++                .foregroundStyle(Palette.ink).chuTrenNen()
+                 .padding(.top, 4)
+ 
+             NavigationLink(value: Route.page("repurchase")) {
+diff --git a/ios/Megatech/Megatech/CskhOverview.swift b/ios/Megatech/Megatech/CskhOverview.swift
+index c54c29a9..fdb5ce6c 100644
+--- a/ios/Megatech/Megatech/CskhOverview.swift
++++ b/ios/Megatech/Megatech/CskhOverview.swift
+@@ -18,7 +18,7 @@ struct CskhOverviewView: View {
+     private var periodBinding: Binding<Period> {
+         Binding(get: { nav?.period ?? ownPeriod }, set: { ownPeriod = $0; nav?.period = $0 })
+     }
+-    private var loadKey: String { "\(activePeriod.key)|\(activePos)|\(applied?.id ?? "")" }
++    private var loadKey: String { "\(activePeriod.khoa)|\(activePos)|\(applied?.id ?? "")" }
+     @State private var ownPeriod: Period
+     @State private var ownPos: String
+     private let product: String
+@@ -165,7 +165,7 @@ struct CskhOverviewView: View {
+             if applied != nil {
+                 Text("Khối tiến độ KPI tháng tính trên toàn bộ phận CSKH.")
+                     .font(.caption)
+-                    .foregroundStyle(Color.inkSoft)
++                    .foregroundStyle(Color.inkSoft).chuTrenNen()
+             }
+         }
+         .id("team-cskh-kpi")
+@@ -177,7 +177,7 @@ struct CskhOverviewView: View {
+             HStack(alignment: .firstTextBaseline) {
+                 Text("Top 3 Nhân sự CSKH Dẫn đầu")
+                     .mtFont(.cardHeader)
+-                    .foregroundStyle(Palette.ink)
++                    .foregroundStyle(Palette.ink).chuTrenNen()
+                 Spacer(minLength: 8)
+                 Button {
+                     showFullStaffSheet = true
+@@ -187,7 +187,7 @@ struct CskhOverviewView: View {
+                         Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                     }
+                     .font(.system(size: 12.5, weight: .bold))
+-                    .foregroundStyle(Palette.accent)
++                    .foregroundStyle(Palette.accent).chuTrenNen()
+                 }
+                 .buttonStyle(.bam)
+             }
+@@ -250,7 +250,7 @@ struct CskhOverviewView: View {
+         return VStack(alignment: .leading, spacing: 10) {
+             Text("Nghiệp vụ & Phân tích chuyên sâu")
+                 .mtFont(.cardHeader)
+-                .foregroundStyle(Palette.ink)
++                .foregroundStyle(Palette.ink).chuTrenNen()
+                 .padding(.top, 2)
+ 
+             if me?.canView("repurchase") != false {
+@@ -332,7 +332,7 @@ struct CskhOverviewView: View {
+             if applied != nil, badge != nil {
+                 Text("Số cuộc gọi hôm nay và khách quá 20 ngày tính trên toàn đội CSKH.")
+                     .font(.caption)
+-                    .foregroundStyle(Color.inkSoft)
++                    .foregroundStyle(Color.inkSoft).chuTrenNen()
+             }
+         }
+     }
+@@ -383,7 +383,7 @@ struct CskhOverviewView: View {
+         .tint(Palette.accent)
+         .presentationDetents([.large])
+         .presentationCornerRadius(MT.rSheet)
+-        .presentationBackground(Palette.bg)
++        .presentationBackground(Palette.bg).environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
+         .presentationDragIndicator(.visible)
+     }
+ 
+diff --git a/ios/Megatech/Megatech/CskhViews.swift b/ios/Megatech/Megatech/CskhViews.swift
+index d103de74..a06de345 100644
+--- a/ios/Megatech/Megatech/CskhViews.swift
++++ b/ios/Megatech/Megatech/CskhViews.swift
+@@ -48,6 +48,18 @@ enum Period: Hashable, Identifiable {
+     var label: String { let r = range; return r.0 == r.1 ? Fmt.day(r.0) : "\(Fmt.day(r.0)) – \(Fmt.day(r.1))" }
+ }
+ 
++/// Ngày VN hôm nay, đổi khi quay lại app (MegatechApp): trang mở từ hôm qua, để qua đêm rồi mở lại thì tự tải số ngày mới
++/// (trước đây số hôm qua nằm dưới chữ "Hôm nay" tới khi kéo xuống).
++@Observable final class NgayMoi {
++    static let shared = NgayMoi()
++    private(set) var ymd = VNDate.string(.now)
++    func capNhat() { let n = VNDate.string(.now); if n != ymd { ymd = n } }
++}
++extension Period {
++    /// Khoá tải số của một trang: kỳ + ngày hôm nay. Chỉ dùng cho .task(id:) và so số đang hiện; lưu máy thì vẫn dùng key.
++    var khoa: String { "\(key)|\(NgayMoi.shared.ymd)" }
++}
++
+ /// Nút chọn kỳ như web: các mốc nhanh + "Khoảng tuỳ chọn…" mở bảng chọn 2 ngày.
+ struct PeriodMenu: View {
+     @Binding var period: Period
+@@ -208,7 +220,7 @@ struct CallsView: View {
+             ScopeFilterPill(period: periodBinding, pos: posBinding)
+             if let error, data == nil { StateView(error: error) { await load() } }
+             // Bản 25: mốc giờ web đã đếm tới (coverage.duToi), nguyên văn.
+-            if let moc = data?.coverage?.moc { MocGioDem(moc: moc).padding(.horizontal, 4) }
++            if let moc = data?.coverage?.moc { MocGioDem(moc: moc, trenNen: true).padding(.horizontal, 4) }
+             if let d = data {
+                 let rows = staffRows
+                 let notes = rows.reduce(0) { $0 + $1.callCount }, pn = prev?.staff.filter { !isSystemStaffAccount($0.name) && (dept.isEmpty || $0.department == dept) }.reduce(0) { $0 + $1.callCount }
+@@ -379,10 +391,10 @@ struct CallsView: View {
+                 } else if careLoading {
+                     StateView(loading: "Đang tải danh sách khách…", compact: true)
+                 }
+-                Text("Cuộc gọi = một ghi chú nhân viên viết trên hồ sơ khách ở Pancake. Đơn chốt tính theo người bán trên đơn, ngày xác nhận lần đầu.").mtFont(.caption).foregroundStyle(Color.inkSoft)
++                Text("Cuộc gọi = một ghi chú nhân viên viết trên hồ sơ khách ở Pancake. Đơn chốt tính theo người bán trên đơn, ngày xác nhận lần đầu.").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
+             } else if error == nil { SkeletonGrid(tiles: 2); Skeleton(height: 200) }
+         }
+-        .task(id: "\(period.key)|\(filter)|\(staffPick)|\(posIds.joined())") { await load() }
++        .task(id: "\(period.khoa)|\(filter)|\(staffPick)|\(posIds.joined())") { await load() }
+         .pullToReload { await load() }
+     }
+     /// Kỳ này, kỳ trước và danh sách khách (khi lọc) tải cùng lúc.
+@@ -524,7 +536,7 @@ struct CareView: View {
+                         NavigationLink(value: Route.calls(team: "cskh")) { HStack(spacing: 3) { Text("Xem chi tiết"); Image(systemName: "chevron.right").mtFont(.caption) }.mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line)) }.buttonStyle(.bam)
+                     }
+                 }
+-                Text("Phân loại theo mức độ ưu tiên").mtFont(.body).foregroundStyle(Color.ink)
++                Text("Phân loại theo mức độ ưu tiên").mtFont(.body).foregroundStyle(Color.ink).chuTrenNen()
+                 let over20 = cur?.over20 ?? d.summary.over20, over7 = cur?.over7 ?? cleanStaff.reduce(0) { $0 + $1.over7 }, never = cur?.neverNoted ?? d.summary.neverNoted, today = cur?.notedToday ?? cleanStaff.reduce(0) { $0 + $1.notedToday }
+                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: MT.cellGap) {
+                     PrioTile(label: "Cần chăm sóc", n: over20, tint: .bad, on: prio == "20") { prio = prio == "20" ? "" : "20"; minDays = prio.isEmpty ? 0 : 20; sort = "note_old" }
+@@ -715,7 +727,7 @@ struct RepurchaseView: View {
+                     FunnelLine(label: "Mua lại trong kỳ", n: d.summary.repurchase.customers, of: max(1, f.once), tint: .brand)
+                 }
+                 if !d.byTag.isEmpty {
+-                    HStack { Text("Sản phẩm mua lại nhiều").mtFont(.cardHeader); Spacer(); Hint(text: "Theo thẻ trên đơn") }
++                    HStack { Text("Sản phẩm mua lại nhiều").mtFont(.cardHeader).chuTrenNen(); Spacer(); Hint(text: "Theo thẻ trên đơn") }
+                     HStack(spacing: 10) {
+                         ForEach(d.byTag.sorted { $0.resaleOrders > $1.resaleOrders }.prefix(2), id: \.tag) { t in
+                             Panel(padding: 12) {
+@@ -729,7 +741,7 @@ struct RepurchaseView: View {
+                         }
+                     }
+                 }
+-                HStack { Text("Theo nhân viên").mtFont(.cardHeader); Spacer(); if !sellerId.isEmpty { Button("Bỏ lọc") { sellerId = "" }.mtFont(.caption).foregroundStyle(Color.brand) } }
++                HStack { Text("Theo nhân viên").mtFont(.cardHeader).chuTrenNen(); Spacer(); if !sellerId.isEmpty { Button { sellerId = "" } label: { Text("Bỏ lọc").mtFont(.caption).foregroundStyle(Color.brand).chuTrenNen() } } }
+                 VStack(spacing: 0) {
+                     let list = Array(d.byEmployee.filter { !isSystemStaffAccount($0.name) }.prefix(8))
+                     ForEach(Array(list.enumerated()), id: \.element.id) { i, e in
+@@ -744,7 +756,7 @@ struct RepurchaseView: View {
+                         .mtGreenRow(index: i, showTop: false, showBottom: i < list.count - 1)
+                     }
+                 }.cardSurface(radius: MT.rCard)
+-                HStack { Text("Khách vừa mua lại").mtFont(.cardHeader); Spacer(); Hint(text: "\(d.recent.count) đơn") }
++                HStack { Text("Khách vừa mua lại").mtFont(.cardHeader).chuTrenNen(); Spacer(); Hint(text: "\(d.recent.count) đơn") }
+                 VStack(spacing: 10) {
+                     ForEach(Array(d.recent.prefix(15).enumerated()), id: \.offset) { _, r in
+                         Panel(padding: 12) {
+@@ -766,7 +778,7 @@ struct RepurchaseView: View {
+                 }
+             } else if error == nil { SkeletonGrid(tiles: 2); Skeleton(height: 150) }
+         }
+-        .task(id: "\(period.key)|\(sellerId)|\(posIds.joined())") { await load() }
++        .task(id: "\(period.khoa)|\(sellerId)|\(posIds.joined())") { await load() }
+         .pullToReload { await load() }
+     }
+     /// Kỳ này và kỳ trước tải cùng lúc.
+@@ -1154,7 +1166,7 @@ struct CompareView: View {
+     private var periodBinding: Binding<Period> {
+         Binding(get: { nav?.period ?? ownPeriod }, set: { ownPeriod = $0; nav?.period = $0 })
+     }
+-    private var loadKey: String { "\(period.key)|\(effTeam)|\(pos)|\(product)|\(applied?.id ?? "")" }
++    private var loadKey: String { "\(period.khoa)|\(effTeam)|\(pos)|\(product)|\(applied?.id ?? "")" }
+     @State private var teamPick = "sale"
+     @State private var ownPeriod: Period
+     @State private var sort = "closedNet"
+@@ -1367,7 +1379,7 @@ struct CompareView: View {
+             HStack(alignment: .firstTextBaseline) {
+                 Text("Top 3 Nhân sự Dẫn đầu")
+                     .mtFont(.cardHeader)
+-                    .foregroundStyle(Palette.ink)
++                    .foregroundStyle(Palette.ink).chuTrenNen()
+                 Spacer(minLength: 8)
+                 Button {
+                     drillSheet = .ranking
+@@ -1377,7 +1389,7 @@ struct CompareView: View {
+                         Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                     }
+                     .font(.system(size: 12.5, weight: .bold))
+-                    .foregroundStyle(Palette.accent)
++                    .foregroundStyle(Palette.accent).chuTrenNen()
+                 }
+                 .buttonStyle(.bam)
+             }
+@@ -1432,7 +1444,7 @@ struct CompareView: View {
+         return VStack(alignment: .leading, spacing: 10) {
+             Text("Nghiệp vụ & Phân tích chuyên sâu")
+                 .mtFont(.cardHeader)
+-                .foregroundStyle(Palette.ink)
++                .foregroundStyle(Palette.ink).chuTrenNen()
+                 .padding(.top, 2)
+ 
+             Button {
+@@ -1519,7 +1531,7 @@ struct CompareView: View {
+             compactTable(rows)
+             Text("Cách tính: đơn chia = đơn có người bán được gán trong kỳ; đơn chốt theo ngày xác nhận lần đầu; tỷ lệ chốt = \(MetricPrefs.shared.rateShort).")
+                 .mtFont(.caption)
+-                .foregroundStyle(Color.inkSoft)
++                .foregroundStyle(Color.inkSoft).chuTrenNen()
+         } else if error == nil {
+             Skeleton(height: 180)
+             Skeleton(height: 240)
+@@ -1668,7 +1680,7 @@ struct CompareView: View {
+         .tint(Palette.accent)
+         .presentationDetents([.large])
+         .presentationCornerRadius(MT.rSheet)
+-        .presentationBackground(Palette.bg)
++        .presentationBackground(Palette.bg).environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
+         .presentationDragIndicator(.visible)
+     }
+ 
+@@ -1693,7 +1705,7 @@ struct CompareView: View {
+         .tint(Palette.accent)
+         .presentationDetents([.medium, .large])
+         .presentationCornerRadius(MT.rSheet)
+-        .presentationBackground(Palette.bg)
++        .presentationBackground(Palette.bg).environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
+         .presentationDragIndicator(.visible)
+     }
+ 
+@@ -1795,7 +1807,7 @@ struct CompareView: View {
+         @State private var missing = false
+         @State private var explanation: InfoText?
+         @State private var expandedGroups: Set<String> = []
+-        private var key: String { period.key + "|" + pos + "|" + (hrTeam ?? "") }
++        private var key: String { period.khoa + "|" + pos + "|" + (hrTeam ?? "") }
+         var body: some View {
+             VStack(alignment: .leading, spacing: MT.cardGap) {
+                 if let report {
+@@ -2104,7 +2116,7 @@ struct BatchesView: View {
+                 }
+             } else if error == nil { SkeletonGrid(tiles: 2); Skeleton(height: 120) }
+         }
+-        .task(id: "\(period.key)|\(effTeam)|\(posIds.joined())") { await load() }
++        .task(id: "\(period.khoa)|\(effTeam)|\(posIds.joined())") { await load() }
+         .pullToReload { await load() }
+     }
+     @MainActor private func load() async {
+diff --git a/ios/Megatech/Megatech/DashboardView.swift b/ios/Megatech/Megatech/DashboardView.swift
+index 66867bf5..0a29cb6b 100644
+--- a/ios/Megatech/Megatech/DashboardView.swift
++++ b/ios/Megatech/Megatech/DashboardView.swift
+@@ -100,7 +100,7 @@ struct PosBreakdown: View {
+     var series: [API.SeriesRow] = []
+     var body: some View {
+         VStack(alignment: .leading, spacing: 10) {
+-            HStack { Text("Theo POS").font(.title3.weight(.bold)).foregroundStyle(Palette.ink); Spacer(); Text("chạm để chỉ xem POS đó").font(.footnote).foregroundStyle(Palette.muted) }
++            HStack { Text("Theo POS").font(.title3.weight(.bold)).foregroundStyle(Palette.ink).chuTrenNen(); Spacer(); Text("chạm để chỉ xem POS đó").font(.footnote).foregroundStyle(Palette.muted).chuTrenNen() }
+             VStack(spacing: 12) {
+                 ForEach(rows.sorted { $0.closedNet > $1.closedNet }, id: \.posId) { r in
+                     Button { pick(r.posId) } label: {
+diff --git a/ios/Megatech/Megatech/Departments.swift b/ios/Megatech/Megatech/Departments.swift
+index 80b84933..2a661880 100644
+--- a/ios/Megatech/Megatech/Departments.swift
++++ b/ios/Megatech/Megatech/Departments.swift
+@@ -949,7 +949,7 @@ struct VanDonView: View {
+     private var periodBinding: Binding<Period> {
+         Binding(get: { nav?.period ?? ownPeriod }, set: { ownPeriod = $0; nav?.period = $0 })
+     }
+-    private var loadKey: String { "\(activePeriod.key)|\(activePos)|\(applied?.id ?? "")" }
++    private var loadKey: String { "\(activePeriod.khoa)|\(activePos)|\(applied?.id ?? "")" }
+     @State private var ownPeriod: Period
+     @State private var ownPos: String
+     @State private var data: API.VanDon?
+@@ -1008,7 +1008,7 @@ struct VanDonView: View {
+                     if let at = d.syncedAt {
+                         Text("Số Pancake · đồng bộ \(Fmt.dateTime(at))")
+                             .mtFont(.caption)
+-                            .foregroundStyle(Color.inkSoft)
++                            .foregroundStyle(Color.inkSoft).chuTrenNen()
+                     }
+                 } else if error == nil {
+                     SkeletonGrid(tiles: 4)
+@@ -1191,7 +1191,7 @@ struct VanDonView: View {
+         VStack(alignment: .leading, spacing: 10) {
+             Text("Phân tích & tra cứu chuyên sâu")
+                 .coChu(15, .bold)
+-                .foregroundStyle(Palette.ink)
++                .foregroundStyle(Palette.ink).chuTrenNen()
+                 .padding(.top, 2)
+ 
+             Button { activeSection = .confirmers } label: {
+diff --git a/ios/Megatech/Megatech/Frame.swift b/ios/Megatech/Megatech/Frame.swift
+index f8242a25..cf270e46 100644
+--- a/ios/Megatech/Megatech/Frame.swift
++++ b/ios/Megatech/Megatech/Frame.swift
+@@ -196,7 +196,7 @@ struct ChildHeader: View {
+ extension View {
+     /// Màn con: ẩn nav bar (đầu trang là ChildHeader), giữ vuốt từ mép trái để quay lại, che vùng thanh trạng thái.
+     func childChrome() -> some View {
+-        self.toolbar(.hidden, for: .navigationBar).modifier(StatusBarBackdrop())
++        self.toolbar(.hidden, for: .navigationBar).modifier(StatusBarBackdrop()).environment(\.trongThe, false)
+     }
+ }
+ 
+diff --git a/ios/Megatech/Megatech/HRViews.swift b/ios/Megatech/Megatech/HRViews.swift
+index 28b590a4..d62d05d9 100644
+--- a/ios/Megatech/Megatech/HRViews.swift
++++ b/ios/Megatech/Megatech/HRViews.swift
+@@ -232,7 +232,7 @@ struct HROverviewView: View {
+                     Text("Kỳ báo cáo: \(periodLabel)")
+                         .mtFont(.caption)
+                         .fontWeight(.semibold)
+-                        .foregroundStyle(Color.inkSoft)
++                        .foregroundStyle(Color.inkSoft).chuTrenNen()
+                     Spacer()
+                     periodMenu
+                 }
+@@ -242,7 +242,7 @@ struct HROverviewView: View {
+                 if let e = store.overviewError, store.overview == nil || stale {
+                     Label(stale ? "Không tải được số \(store.period.title.lowercased()). \(e)" : e, so: "wifi.exclamationmark")
+                         .foregroundStyle(Color.bad)
+-                        .font(.subheadline)
++                        .font(.subheadline).chuTrenNen()
+                 }
+ 
+                 if let d = store.overview, !stale {
+@@ -266,7 +266,7 @@ struct HROverviewView: View {
+                     }
+                     Text("Quân số = nhân sự đang làm việc ở cuối kỳ. Tỷ lệ biến động (nghỉ việc) = số nghỉ trong kỳ ÷ quân số bình quân đầu và cuối kỳ.")
+                         .mtFont(.caption)
+-                        .foregroundStyle(Color.inkSoft)
++                        .foregroundStyle(Color.inkSoft).chuTrenNen()
+                 } else if store.overviewError == nil {
+                     Skeleton(height: 190)
+                     Skeleton(height: 150)
+@@ -476,7 +476,7 @@ struct HROverviewView: View {
+         VStack(alignment: .leading, spacing: 10) {
+             Text("Phân hệ Quản trị Nhân sự")
+                 .mtFont(.cardHeader)
+-                .foregroundStyle(Palette.ink)
++                .foregroundStyle(Palette.ink).chuTrenNen()
+                 .padding(.top, 2)
+ 
+             Button {
+@@ -642,7 +642,7 @@ struct HRPeopleList: View {
+                 .padding(.leading, 12).padding(.trailing, store.q.isEmpty ? 12 : 2)
+                 .frame(minHeight: 44)
+                 .background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
+-                if let e = store.peopleError, store.people == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline) }
++                if let e = store.peopleError, store.people == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline).chuTrenNen() }
+                 if let d = store.people {
+                     filters(d)
+                     let list = rows(d)
+@@ -785,7 +785,7 @@ struct PersonView: View {
+     var body: some View {
+         ScrollView {
+             VStack(alignment: .leading, spacing: 12) {
+-                if let error, d == nil { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad) }
++                if let error, d == nil { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad).chuTrenNen() }
+                 if let d {
+                     header(d.employee)
+                     if auth.me?.role == "owner", d.performance?.posUserId != nil { profileContent }
+@@ -922,8 +922,8 @@ struct PersonView: View {
+         let rank = p.rank.map { "\($0)/\(p.peers ?? 0)" } ?? "—"
+         let since = (p.lifetime?.firstDay).map { " · từ \(Fmt.day($0))" } ?? ""
+         return VStack(alignment: .leading, spacing: 10) {
+-            HStack { Text("Bán hàng tháng \(Fmt.monthLabel(p.month))").mtFont(.cardHeader).foregroundStyle(Color.ink); Spacer(); Hint(text: "Từ dữ liệu POS") }
+-            Text("Tài khoản POS đang xem · Tổng từ trước tới nay không cộng nhiều tài khoản").mtFont(.caption).foregroundStyle(Color.mtTextSecondary)
++            HStack { Text("Bán hàng tháng \(Fmt.monthLabel(p.month))").mtFont(.cardHeader).foregroundStyle(Color.ink).chuTrenNen(); Spacer(); Hint(text: "Từ dữ liệu POS") }
++            Text("Tài khoản POS đang xem · Tổng từ trước tới nay không cộng nhiều tài khoản").mtFont(.caption).foregroundStyle(Color.mtTextSecondary).chuTrenNen()
+             MTMetricHeroCard(label: "Doanh thu tháng", value: hideMoney ? "•••" : (p.revenue.map(Fmt.shortMoney) ?? "—"),
+                 scope: Fmt.monthLabel(p.month) + " · Tài khoản POS đang xem",
+                 comparison: p.revenue.flatMap { Fmt.delta($0, p.prevSameDays) })
+@@ -932,7 +932,7 @@ struct PersonView: View {
+                 KpiCard(icon: "trophy.fill", tint: .warn, label: "Hạng trong bộ phận", value: rank, note: p.rank == nil ? "Chưa có doanh thu" : "Theo doanh thu tháng")
+                 KpiCard(icon: "sum", tint: Palette.mtRolePurpleInk, label: "Từ trước tới nay", value: hideMoney ? "•••" : Fmt.shortMoney(p.lifetime?.revenue ?? 0), note: "\(Fmt.int(p.lifetime?.closedOrders ?? 0)) đơn chốt\(since)")
+             }
+-            Text("So với cùng kỳ tháng trước (cùng số ngày): \(hideMoney ? "•••" : Fmt.shortMoney(p.prevSameDays ?? 0))").mtFont(.caption).foregroundStyle(Color.inkSoft)
++            Text("So với cùng kỳ tháng trước (cùng số ngày): \(hideMoney ? "•••" : Fmt.shortMoney(p.prevSameDays ?? 0))").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
+             if !pts.isEmpty {
+                 Panel {
+                     HStack { Text("Doanh thu 6 tháng").mtFont(.body); Spacer(); Hint(text: "Doanh thu đơn chốt theo tháng") }
+@@ -1091,7 +1091,7 @@ struct HROrgView: View {
+                 .padding(.leading, 12).padding(.trailing, q.isEmpty ? 12 : 2)
+                 .frame(minHeight: 44)
+                 .background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
+-                if let e = store.orgError, store.org == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline) }
++                if let e = store.orgError, store.org == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline).chuTrenNen() }
+                 if let d = store.org {
+                     if q.trimmingCharacters(in: .whitespaces).isEmpty {
+                         let totals = headcounts(d.units)
+@@ -1167,9 +1167,9 @@ struct HROrgView: View {
+         return VStack(alignment: .leading, spacing: 8) {
+             HStack(spacing: 6) {
+                 Ico(b.id == "__none" ? "building.columns.fill" : "building.2.fill").mtFont(.body).foregroundStyle(Color.brand)
+-                Text(b.name).mtFont(.body).foregroundStyle(Color.ink)
++                Text(b.name).mtFont(.body).foregroundStyle(Color.ink).chuTrenNen()
+                 Spacer()
+-                Text("\(b.units.count) phòng / team").mtFont(.caption).foregroundStyle(Color.inkSoft)
++                Text("\(b.units.count) phòng / team").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
+             }
+             VStack(spacing: 0) {
+                 ForEach(Array(rows.enumerated()), id: \.element.id) { i, l in
+@@ -1321,7 +1321,7 @@ struct HRApprovalsView: View {
+                     .frame(maxWidth: .infinity, alignment: .leading)
+                     .background((t.ok ? Color.good : Color.bad).opacity(0.1), in: .rect(cornerRadius: MT.rCell))
+                 }
+-                if let e = store.approvalsError, list == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline) }
++                if let e = store.approvalsError, list == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline).chuTrenNen() }
+                 if tab == "pending" && !mine.isEmpty {
+                     PrimaryButton(title: "Duyệt tất cả (\(mine.count))", icon: "checkmark.circle.fill", tint: .good) { confirmIds = mine.map(\.id); confirming = true }
+                         .disabled(!busy.isEmpty).opacity(busy.isEmpty ? 1 : 0.5)
+diff --git a/ios/Megatech/Megatech/Home.swift b/ios/Megatech/Megatech/Home.swift
+index 5437b869..753c084e 100644
+--- a/ios/Megatech/Megatech/Home.swift
++++ b/ios/Megatech/Megatech/Home.swift
+@@ -109,6 +109,8 @@ struct HomeView: View {
+                 // tăng lamMoi để thẻ xanh cũng tải ép, không dùng số nhớ của ngày cũ.
+                 .onChange(of: phase) { _, p in
+                     if p == .active, !dataKey.isEmpty, dataKey != key { lamMoi += 1 }
++                    // Lần trước mở lúc mất mạng (đang hiện khung lỗi, chưa có số): quay lại app thì tự thử lại.
++                    if p == .active, error != nil, sections == nil { Task { await load() } }
+                 }
+             }
+         }
+@@ -313,7 +315,7 @@ struct OverviewView: View {
+                         }.padding(.top, 4)
+                     }
+                     if activePos == nil && !hideMoney { PosBreakdown(rows: data?.current.byPos ?? [], total: t.closedNet, pick: { posBinding.wrappedValue = $0 }, prev: data?.compare?.byPos ?? []) }
+-                    if let synced = data?.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(synced))").font(.caption).foregroundStyle(Color.inkSoft) }
++                    if let synced = data?.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(synced))").font(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }
+                 } else if error == nil { SkeletonGrid(tiles: 4) }
+             }.padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
+         }
+@@ -379,7 +381,7 @@ struct CenterBlocks: View {
+     /// Lần tải gần nhất có phần chưa tải được: câu lỗi và số phần lỗi (trong 8 nguồn).
+     @State private var failText: String?
+     @State private var failCount = 0
+-    private var key: String { "\(period.key)|\(team)|\(pos)|\(product)|\(applied?.id ?? "")" }
++    private var key: String { "\(period.khoa)|\(team)|\(pos)|\(product)|\(applied?.id ?? "")" }
+     private var r: (String, String) { period.range }
+     /// Kỳ, POS, bộ phận, nhóm đơn của khối: chạm một nhân viên mở đơn chốt của người đó với đúng bộ lọc này (kế hoạch 1.6).
+     private var filters: OrderFilters { OrderFilters(range: r, pos: pos, team: team, product: product) }
+@@ -448,7 +450,7 @@ struct CenterBlocks: View {
+                         MTTrendChart(points: chartPoints(series), height: 150, value: { hideMoney ? "•••" : Fmt.shortVnd($0) }, scope: ScopeText.text(period: period, pos: nil) + filterSuffix)
+                     }
+                 }
+-                if applied != nil { Text("Số theo team đang chọn.").font(.caption).foregroundStyle(Palette.muted) }
++                if applied != nil { Text("Số theo team đang chọn.").font(.caption).foregroundStyle(Palette.muted).chuTrenNen() }
+             } else if let failText {
+                 StateView(error: failText) { await load(force: true) }
+             } else { StateView(loading: "Đang tải số theo POS…") }
+@@ -465,15 +467,15 @@ struct CenterBlocks: View {
+             if let t = report?.current.total {
+                 // Khung 03: hero "DOANH THU ĐƠN CHỐT" có biểu đồ và lưới 2×2, rồi thẻ Mục tiêu tháng.
+                 metricsHero(t, report?.compare?.total)
+-                if applied != nil { Text("Chốt nóng chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
++                if applied != nil { Text("Chốt nóng chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }
+                 if applied != nil { Color.clear.frame(height: 0).id("muc-tieu-team") }
+                 if applied != nil {
+-                    Text("Mục tiêu tháng chưa tính theo team").font(.subheadline).foregroundStyle(Color.inkSoft)
++                    Text("Mục tiêu tháng chưa tính theo team").font(.subheadline).foregroundStyle(Color.inkSoft).chuTrenNen()
+                 } else {
+                     goalCard(t)
+                 }
+                 PancakeRefCard(start: r.0, end: r.1, posIds: posIds)
+-                if applied != nil { Text("Số tham chiếu Pancake chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
++                if applied != nil { Text("Số tham chiếu Pancake chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }
+             } else if failText == nil || loading { SkeletonGrid(tiles: 6) }
+ 
+             // Xu hướng 30 ngày
+diff --git a/ios/Megatech/Megatech/HomeFeed.swift b/ios/Megatech/Megatech/HomeFeed.swift
+index a9be2978..2fce7e80 100644
+--- a/ios/Megatech/Megatech/HomeFeed.swift
++++ b/ios/Megatech/Megatech/HomeFeed.swift
+@@ -136,8 +136,8 @@ struct HomeFeed: View {
+         VStack(alignment: .leading, spacing: MT.cellGap) {
+             HStack(alignment: .center) {
+                 VStack(alignment: .leading, spacing: 2) {
+-                    Text("Theo bộ phận").mtFont(.cardHeader).foregroundStyle(Palette.ink)
+-                    Text("Xem riêng, không cộng lại · So cùng giờ hôm qua").mtFont(.caption).foregroundStyle(Palette.muted)
++                    Text("Theo bộ phận").mtFont(.cardHeader).foregroundStyle(Palette.ink).chuTrenNen()
++                    Text("Xem riêng, không cộng lại · So cùng giờ hôm qua").mtFont(.caption).foregroundStyle(Palette.muted).chuTrenNen()
+                 }
+                 Spacer(minLength: 8)
+                 InfoButton(deptInfo).modifier(HeaderSquare())
+@@ -145,7 +145,7 @@ struct HomeFeed: View {
+             if let error { StateView(error: error, compact: true) { await reload(force: true) } }
+             deptGrid
+             if !showSale && !showCskh && !canMkt {
+-                Text("Tài khoản chưa được cấp xem doanh thu bộ phận.").font(.footnote).foregroundStyle(Palette.muted)
++                Text("Tài khoản chưa được cấp xem doanh thu bộ phận.").font(.footnote).foregroundStyle(Palette.muted).chuTrenNen()
+             }
+         }.id("hom-nay-2")
+     }
+diff --git a/ios/Megatech/Megatech/HrTeam.swift b/ios/Megatech/Megatech/HrTeam.swift
+index 2cb4fcbe..92462a75 100644
+--- a/ios/Megatech/Megatech/HrTeam.swift
++++ b/ios/Megatech/Megatech/HrTeam.swift
+@@ -231,6 +231,8 @@ struct HrTeamErrorView: View {
+                 .font(.footnote.weight(.semibold)).foregroundStyle(Palette.ink).padding(.horizontal, 10).padding(.vertical, 7)
+                 .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.line) }
+         }.font(.subheadline).fixedSize(horizontal: false, vertical: true)
++            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
++            .background(Palette.mtSurfaceCard, in: .rect(cornerRadius: 14, style: .continuous))
+     }
+ }
+ 
+@@ -249,7 +251,7 @@ private struct HrNoticeModifier: ViewModifier {
+             content.safeAreaInset(edge: .top, spacing: 0) {
+                 HrTeamNotice(applies: false, deptLabel: dept)
+                     .padding(.horizontal, 16).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+-                    .background(Palette.bg)
++                    .background { DauManNen() }  // như đầu màn của TabPage: có hoạ tiết, mờ dần 14 pt, không cắt cứng
+             }
+         } else {
+             content
+diff --git a/ios/Megatech/Megatech/Kit.swift b/ios/Megatech/Megatech/Kit.swift
+index f772f91c..38d0d31f 100644
+--- a/ios/Megatech/Megatech/Kit.swift
++++ b/ios/Megatech/Megatech/Kit.swift
+@@ -121,7 +121,7 @@ private struct Surface: ViewModifier {
+     var tint: Color = Palette.accent
+     @Environment(\.colorScheme) private var scheme
+     func body(content: Content) -> some View {
+-        content.background(Palette.mtSurfaceCard, in: .rect(cornerRadius: radius, style: .continuous))
++        content.environment(\.trongThe, true).background(Palette.mtSurfaceCard, in: .rect(cornerRadius: radius, style: .continuous))
+             // Bản 23: cắt theo góc bo để nền sọc dòng đầu, dòng cuối không lòi góc vuông ra ngoài thẻ.
+             .clipShape(.rect(cornerRadius: radius, style: .continuous))
+             .overlay {
+@@ -695,8 +695,8 @@ struct SectionHead: View {
+             if let count { Text("\(count)").font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(Palette.badge, in: .capsule) }
+             Spacer()
+             if let action {
+-                if let route { NavigationLink(value: route) { HStack(spacing: 2) { Text(action); Image(systemName: "chevron.right").font(.caption2.weight(.bold)) }.font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent) } }
+-                else { Text(action).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent) }
++                if let route { NavigationLink(value: route) { HStack(spacing: 2) { Text(action); Image(systemName: "chevron.right").font(.caption2.weight(.bold)) }.font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent).chuTrenNen() } }
++                else { Text(action).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent).chuTrenNen() }
+             }
+         }
+         if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).chuTrenNen() }
+@@ -969,7 +969,7 @@ struct TabPage<Content: View>: View {
+             }
+             #endif
+             .scrollsToTopOnReselect(proxy, anchor: "tab-dau")
+-        }.refreshHost(outer: outer).background { NenTren() }
++        }.refreshHost(outer: outer).background { NenTren() }.environment(\.trongThe, false)
+         .navigationTitle(title).toolbar(.hidden, for: .navigationBar)
+     }
+ }
+@@ -981,6 +981,7 @@ extension View {
+         self.navigationBarTitleDisplayMode(.inline).toolbarBackground(.hidden, for: .navigationBar)
+             .overlay(alignment: .top) { DauConNen() }
+             .background { NenTren() }.scrollContentBackground(.hidden).tint(Palette.accent)
++            .environment(\.trongThe, false)  // trang mở từ trong thẻ (phiếu) thì bật quầng lại
+             .scrollDismissesKeyboard(.interactively)
+     }
+     func cardShadow() -> some View { modifier(CardShadow()) }
+diff --git a/ios/Megatech/Megatech/MTKit.swift b/ios/Megatech/Megatech/MTKit.swift
+index e75d4189..9a5f7670 100644
+--- a/ios/Megatech/Megatech/MTKit.swift
++++ b/ios/Megatech/Megatech/MTKit.swift
+@@ -346,6 +346,7 @@ struct MTFilterSheet<Content: View>: View {
+         }.tint(Palette.accent).presentationDetents([.medium, .large])
+             .presentationCornerRadius(MT.rSheet).presentationBackground(Palette.card).presentationDragIndicator(.visible)
+             .presentationContentInteraction(.scrolls)
++            .environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
+     }
+ }
+ 
+diff --git a/ios/Megatech/Megatech/MarketingView.swift b/ios/Megatech/Megatech/MarketingView.swift
+index 009a793e..0251f240 100644
+--- a/ios/Megatech/Megatech/MarketingView.swift
++++ b/ios/Megatech/Megatech/MarketingView.swift
+@@ -155,7 +155,7 @@ struct MarketingView: View {
+     private var isMktNvTour: Bool { ProcessInfo.processInfo.environment["MEGATECH_TOUR"] == "mktnv" }
+     #endif
+ 
+-    private var key: String { [period.key, pos, marketerId ?? "-", teamId ?? "-", product.map { "p:" + $0 } ?? "-"].joined(separator: "|") }
++    private var key: String { [period.khoa, pos, marketerId ?? "-", teamId ?? "-", product.map { "p:" + $0 } ?? "-"].joined(separator: "|") }
+     private var filtered: Bool { marketerId != nil || teamId != nil || product != nil || !pos.isEmpty }
+     private var posName: String { PosBreakdown.names[pos] ?? pos }
+     /// Tài khoản bị giới hạn POS: máy chủ tự thu hẹp số đơn về các POS được cấp (lib/access.ts).
+@@ -236,7 +236,7 @@ struct MarketingView: View {
+                 }
+                 #endif
+ 
+-                Text(source(d)).mtFont(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)
++                Text(source(d)).mtFont(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true).chuTrenNen()
+             } else if let error {
+                 StateView(error: error) { await load() }
+             } else {
+@@ -261,12 +261,12 @@ struct MarketingView: View {
+         if filtered {
+             ScrollView(.horizontal, showsIndicators: false) {
+                 HStack(spacing: 6) {
+-                    Text("Đang xem").mtFont(.body).foregroundStyle(Color.inkSoft)
++                    Text("Đang xem").mtFont(.body).foregroundStyle(Color.inkSoft).chuTrenNen()
+                     if !pos.isEmpty { chip("storefront", posName) { posBinding.wrappedValue = "" } }
+                     if let id = marketerId { chip("person.fill", d.filters.marketerName ?? d.people.first { $0.id == id }?.name ?? "Marketer") { marketerId = nil } }
+                     else if let id = teamId { chip("person.2.fill", d.filters.teamName ?? d.teams.first { $0.id == id }?.name ?? "Team") { teamId = nil } }
+                     if let p = product { chip("shippingbox.fill", Self.productName(p)) { product = nil } }
+-                    Button { marketerId = nil; teamId = nil; product = nil; posBinding.wrappedValue = "" } label: { Text("Bỏ lọc").mtFont(.body).foregroundStyle(Color.inkSoft).underline() }.buttonStyle(.bam)
++                    Button { marketerId = nil; teamId = nil; product = nil; posBinding.wrappedValue = "" } label: { Text("Bỏ lọc").mtFont(.body).foregroundStyle(Color.inkSoft).underline().chuTrenNen() }.buttonStyle(.bam)
+                 }
+             }
+         }
+@@ -370,7 +370,7 @@ struct MarketingView: View {
+         return VStack(alignment: .leading, spacing: 10) {
+             Text("Phân tích & Bảng xếp hạng chuyên sâu")
+                 .mtFont(.cardHeader)
+-                .foregroundStyle(Palette.ink)
++                .foregroundStyle(Palette.ink).chuTrenNen()
+                 .padding(.top, 2)
+ 
+             Button {
+@@ -469,7 +469,7 @@ struct MarketingView: View {
+         .tint(Palette.accent)
+         .presentationDetents([.large])
+         .presentationCornerRadius(MT.rSheet)
+-        .presentationBackground(Palette.bg)
++        .presentationBackground(Palette.bg).environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
+         .presentationDragIndicator(.visible)
+     }
+ 
+diff --git a/ios/Megatech/Megatech/MegatechApp.swift b/ios/Megatech/Megatech/MegatechApp.swift
+index 074c3482..3e4ce266 100644
+--- a/ios/Megatech/Megatech/MegatechApp.swift
++++ b/ios/Megatech/Megatech/MegatechApp.swift
+@@ -111,6 +111,7 @@ struct MegatechApp: App {
+             .task { auth.lock = lock; await auth.start() }
+             .onChange(of: phase, initial: true) { _, p in
+                 lock.phaseChanged(p, signedIn: auth.state == .signedIn)
++                if p == .active { NgayMoi.shared.capNhat() }  // sang ngày mới thì các trang tự tải lại
+                 #if DEBUG
+                 // Cờ chụp đảo số ảo (bản Debug): Activity.request chỉ chạy khi app đang hiện, nên gọi lúc phase active.
+                 if p == .active, IslandCenter.demoMode != nil { Task { await IslandCenter.shared.startDemo() } }
+diff --git a/ios/Megatech/Megatech/Metrics.swift b/ios/Megatech/Megatech/Metrics.swift
+index 48788781..c8bd11b9 100644
+--- a/ios/Megatech/Megatech/Metrics.swift
++++ b/ios/Megatech/Megatech/Metrics.swift
+@@ -155,7 +155,7 @@ struct MetricSettingsView: View {
+         ScrollView {
+             VStack(alignment: .leading, spacing: 12) {
+                 PageTitle(title: "Cách tính", subtitle: "Một cách tính cho mọi trang báo cáo")
+-                if let e = prefs.error { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).mtFont(.body) }
++                if let e = prefs.error { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).mtFont(.body).chuTrenNen() }
+                 group("Tỷ lệ chốt so với", icon: "ic_m_rate", keys: Self.rateKeys, bases: l.rateBases, selected: s.rateBase) { var n = s; n.rateBase = $0; return n }
+                 group("Tỷ lệ hoàn chia cho", icon: "ic_m_returned", keys: Self.returnKeys, bases: l.returnBases, selected: s.returnBase) { var n = s; n.returnBase = $0; return n }
+                 group("Mua thành công gồm", icon: "checkmark.seal", keys: Self.successKeys, bases: l.successBases, selected: s.success) { var n = s; n.success = $0; return n }
+@@ -181,7 +181,7 @@ struct MetricSettingsView: View {
+     }
+ 
+     @ViewBuilder private func group(_ title: String, icon: String, keys: [String], bases: [String: API.MetricBase], selected: String, make: @escaping (String) -> MetricSettings) -> some View {
+-        HStack(spacing: 6) { MetricIcon(icon, size: 12, weight: .bold).foregroundStyle(Color.brand); Text(title).mtFont(.body).foregroundStyle(Color.ink) }.padding(.top, 4)
++        HStack(spacing: 6) { MetricIcon(icon, size: 12, weight: .bold).foregroundStyle(Color.brand); Text(title).mtFont(.body).foregroundStyle(Color.ink) }.chuTrenNen().padding(.top, 4)
+         VStack(spacing: 0) {
+             let shown = keys.filter { bases[$0] != nil }
+             ForEach(Array(shown.enumerated()), id: \.element) { i, k in
+diff --git a/ios/Megatech/Megatech/MocGioDem.swift b/ios/Megatech/Megatech/MocGioDem.swift
+index 3ae5c892..4f04499e 100644
+--- a/ios/Megatech/Megatech/MocGioDem.swift
++++ b/ios/Megatech/Megatech/MocGioDem.swift
+@@ -42,6 +42,8 @@ typealias CallDuToi = API.CallDuToi
+ /// Dòng nhỏ dưới tên thẻ / tên màn: thuong xám, chu-y màu theo dõi, tot xanh. Dài thì xuống dòng. Có giai thì chạm để mở.
+ struct MocGioDem: View {
+     let moc: CallDuToi
++    /// true: dòng nằm thẳng trên nền khắc (trang Cuộc gọi CSKH), chữ cần quầng. Trong thẻ thì để false.
++    var trenNen = false
+     @State private var mo = false
+ 
+     private var mau: Color {
+@@ -61,7 +63,10 @@ struct MocGioDem: View {
+                 VStack(alignment: .leading, spacing: 4) {
+                     HStack(alignment: .firstTextBaseline, spacing: 5) {
+                         Ico(hinh, size: 12).foregroundStyle(mau).accessibilityHidden(true)
+-                        Text(chu).coChu(12.5, .semibold).foregroundStyle(mau)
++                        Group {
++                            if trenNen { Text(chu).coChu(12.5, .semibold).foregroundStyle(mau).chuTrenNen() }
++                            else { Text(chu).coChu(12.5, .semibold).foregroundStyle(mau) }
++                        }
+                             .multilineTextAlignment(.leading)
+                             .fixedSize(horizontal: false, vertical: true)
+                     }
+diff --git a/ios/Megatech/Megatech/MoreViews.swift b/ios/Megatech/Megatech/MoreViews.swift
+index 3151396a..431d5dc1 100644
+--- a/ios/Megatech/Megatech/MoreViews.swift
++++ b/ios/Megatech/Megatech/MoreViews.swift
+@@ -28,19 +28,19 @@ struct RawOrdersView: View {
+                     Text("Đây là dữ liệu đơn hàng nguồn được đồng bộ trực tiếp từ Pancake POS. Phục vụ đối soát, CSKH và vận hành nội bộ.").mtFont(.caption).foregroundStyle(Color.ink)
+                 }.padding(12).background(Color.brandSoft, in: .rect(cornerRadius: 14))
+                 HStack(spacing: 10) {
+-                    VStack(alignment: .leading, spacing: 4) { Text("POS").mtFont(.caption).foregroundStyle(Color.inkSoft)
++                    VStack(alignment: .leading, spacing: 4) { Text("POS").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
+                         Menu { Button("Tất cả POS") { setPos("") }; ForEach(PosBreakdown.order, id: \.self) { id in Button(PosBreakdown.names[id] ?? id) { setPos(id) } } } label: { SelectBox(text: pos.isEmpty ? "Tất cả POS" : (PosBreakdown.short[pos] ?? pos)) } }
+-                    VStack(alignment: .leading, spacing: 4) { Text("Khoảng thời gian").mtFont(.caption).foregroundStyle(Color.inkSoft)
++                    VStack(alignment: .leading, spacing: 4) { Text("Khoảng thời gian").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
+                         PeriodMenu(period: $period, options: [.today, .yesterday, .week, .month, .last, .d90]) }
+                 }
+                 VStack(alignment: .leading, spacing: 8) {
+-                    VStack(alignment: .leading, spacing: 4) { Text("Trạng thái đơn").mtFont(.caption).foregroundStyle(Color.inkSoft)
++                    VStack(alignment: .leading, spacing: 4) { Text("Trạng thái đơn").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
+                         Menu { ForEach(Self.groups, id: \.0) { k, l in Button(l) { group = k } } } label: { SelectBox(text: Self.groups.first { $0.0 == group }?.1 ?? "Tất cả") } }
+                     SearchField(prompt: "Tìm theo mã đơn, SĐT…", text: $q) {
+                         Task { await load(next: false) }
+                     }
+                 }
+-                HStack { Text("\(rows.count)\(hasMore ? "+" : "") đơn").mtFont(.body).foregroundStyle(Color.ink); Hint(text: period.label); Spacer(); VStack(alignment: .trailing, spacing: 1) { Text("Cập nhật gần nhất").mtFont(.caption).foregroundStyle(Color.inkSoft); HStack(spacing: 4) { Circle().fill(sync.tone == .lime ? Color.good : sync.tone).frame(width: 6, height: 6); Text(sync.subtitle).mtFont(.caption).foregroundStyle(Color.ink) } } }
++                HStack { Text("\(rows.count)\(hasMore ? "+" : "") đơn").mtFont(.body).foregroundStyle(Color.ink).chuTrenNen(); Hint(text: period.label); Spacer(); VStack(alignment: .trailing, spacing: 1) { Text("Cập nhật gần nhất").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen(); HStack(spacing: 4) { Circle().fill(sync.tone == .lime ? Color.good : sync.tone).frame(width: 6, height: 6); Text(sync.subtitle).mtFont(.caption).foregroundStyle(Color.ink).chuTrenNen() } } }
+                 if let error {
+                     StateView(error: error) { await load(next: false) }
+                 }
+@@ -60,7 +60,7 @@ struct RawOrdersView: View {
+                             }
+                         }.buttonStyle(.bam)
+                     }
+-                    if hasMore { Button { Task { await load(next: true) } } label: { Text("Tải thêm").mtFont(.body).foregroundStyle(Color.brand).frame(maxWidth: .infinity).padding(10) } }
++                    if hasMore { Button { Task { await load(next: true) } } label: { Text("Tải thêm").mtFont(.body).foregroundStyle(Color.brand).chuTrenNen().frame(maxWidth: .infinity).padding(10) } }
+                     if rows.isEmpty && !loading && error == nil {
+                         let dangLoc = !q.isEmpty || !group.isEmpty
+                         TrangRong(title: dangLoc ? "Không có đơn khớp bộ lọc" : "Chưa có đơn trong kỳ này", icon: "shippingbox", gon: true) {
+@@ -76,7 +76,7 @@ struct RawOrdersView: View {
+         .onChange(of: q) { old, new in
+             if !old.isEmpty && new.isEmpty { Task { await load(next: false) } }
+         }
+-        .task(id: "\(pos)|\(period.key)|\(group)") { await load(next: false) }
++        .task(id: "\(pos)|\(period.khoa)|\(group)") { await load(next: false) }
+     }
+     private func tone(_ c: Int?) -> Tone { switch c ?? -1 { case 3, 16: return .green; case 2: return .blue; case 4, 5, 15: return .orange; case 6, 7: return .red; case 0, 17: return .gray; default: return .orange } }
+     @MainActor private func load(next: Bool) async {
+@@ -229,7 +229,7 @@ struct MonthlyView: View {
+                     }
+                     PrimaryButton(title: "Xuất báo cáo", icon: "square.and.arrow.down") { share = true; API.logExport(view: "monthly", file: "Báo cáo \(month.2) (chữ)", rows: (data?.current.byPos ?? []).count) }
+                     HStack(alignment: .top, spacing: 8) { Ico("info.circle.fill").foregroundStyle(Color.mtBrandPrimary); VStack(alignment: .leading, spacing: 3) { Text("Ghi chú & Định nghĩa số liệu").mtFont(.body).foregroundStyle(Color.ink); Text("Doanh thu: tổng tiền hàng sau chiết khấu, chưa gồm phí vận chuyển. Đơn chốt tính theo giờ xác nhận lần đầu (như Pancake); đơn đã giao, đang xử lý, hoàn, hủy tính theo ngày tạo đơn trong tháng.").mtFont(.caption).foregroundStyle(Color.inkSoft) } }.padding(12).background(Color.mtBrandPrimary.opacity(0.08), in: .rect(cornerRadius: 14))
+-                    if let synced = data?.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(synced))").font(.caption).foregroundStyle(Color.inkSoft) }
++                    if let synced = data?.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(synced))").font(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }
+                 } else if error == nil { SkeletonGrid(tiles: 2); Skeleton(height: 200) }
+             }.padding(16)
+         }
+@@ -366,7 +366,7 @@ struct CustomReportView: View {
+             VStack(alignment: .leading, spacing: 12) {
+                 PageTitle(title: "Báo cáo tùy chỉnh", subtitle: "Tự chọn chỉ số, cách nhóm và kiểu hiển thị", trailing: AnyView(Button {
+                     metrics = [.closedNet, .closedOrders]; groupBy = "day"; dim = "time"; chart = "bar"; period = .month; pos = nil
+-                } label: { HStack(spacing: 4) { Ico("arrow.counterclockwise"); Text("Đặt lại") }.mtFont(.caption).foregroundStyle(Color.ink) }))
++                } label: { HStack(spacing: 4) { Ico("arrow.counterclockwise"); Text("Đặt lại") }.mtFont(.caption).foregroundStyle(Color.ink).chuTrenNen() }))
+                 Panel {
+                     StepTitle(n: 1, text: "Chọn chỉ số (Tối đa 3 chỉ số)")
+                     FlowChips {
+@@ -407,7 +407,7 @@ struct CustomReportView: View {
+                         ChartTypeTile(icon: "tablecells.fill", label: "Bảng tổng hợp", on: chart == "table") { chart = "table" }
+                     }
+                 }
+-                HStack { Text("Xem trước báo cáo").mtFont(.body); Spacer(); Menu { ForEach(metrics) { m in Button(m.rawValue) { metrics.removeAll { $0 == m }; metrics.insert(m, at: 0) } } } label: { SelectBox(text: "\(main.rawValue) theo \(dimLabel)").frame(width: 190) } }
++                HStack { Text("Xem trước báo cáo").mtFont(.body).chuTrenNen(); Spacer(); Menu { ForEach(metrics) { m in Button(m.rawValue) { metrics.removeAll { $0 == m }; metrics.insert(m, at: 0) } } } label: { SelectBox(text: "\(main.rawValue) theo \(dimLabel)").frame(width: 190) } }
+                 if let error, data == nil {
+                     StateView(error: error) { await load() }
+                 } else if let d = data {
+@@ -456,7 +456,7 @@ struct CustomReportView: View {
+             saved = !savedSignature.isEmpty && sig == savedSignature
+         }
+         .refreshable { await load() }
+-        .task(id: "\(period.key)|\(groupBy)|\(pos ?? "")|\(dim)|\(main == .delivered && dim == "pos")") { await load() }
++        .task(id: "\(period.khoa)|\(groupBy)|\(pos ?? "")|\(dim)|\(main == .delivered && dim == "pos")") { await load() }
+     }
+     private var dimLabel: String { dim == "time" ? (groupBy == "day" ? "ngày" : groupBy == "week" ? "tuần" : "tháng") : dim == "pos" ? "POS" : dim == "staff" ? "nhân viên" : "trạng thái" }
+     private func fmt(_ v: Double) -> String { main == .closedNet ? (hideMoney ? "•••" : Fmt.short(v)) : Fmt.int(v) }
+@@ -685,7 +685,7 @@ struct AuditView: View {
+                         if let d = data, Double(items.count) < d.total { Button { Task { await load(next: true) } } label: { Text("Tải thêm").mtFont(.body).foregroundStyle(Color.brand).frame(maxWidth: .infinity) } }
+                     }
+                 }
+-                if let d = data { Text("\(Fmt.int(d.total)) sự kiện").font(.caption).foregroundStyle(Color.inkSoft) }
++                if let d = data { Text("\(Fmt.int(d.total)) sự kiện").font(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }
+             }.padding(16)
+         }
+         .navigationTitle("Nhật ký hoạt động").navigationBarTitleDisplayMode(.inline).brandNav()
+diff --git a/ios/Megatech/Megatech/PipelineView.swift b/ios/Megatech/Megatech/PipelineView.swift
+index 0fe3443e..e105f336 100644
+--- a/ios/Megatech/Megatech/PipelineView.swift
++++ b/ios/Megatech/Megatech/PipelineView.swift
+@@ -35,7 +35,7 @@ struct PipelineView: View {
+ 
+     /// Gốc tab Đơn hàng: mở lại tab mà số chưa quá 60 giây thì không tải lại (kéo để làm mới thì luôn tải).
+     @State private var fresh = Freshness()
+-    private var mainKey: String { "\(period.key)|\(basis)|\(pos)" }
++    private var mainKey: String { "\(period.khoa)|\(basis)|\(pos)" }
+     private var hasSearchQuery: Bool { !typed.trimmingCharacters(in: .whitespaces).isEmpty }
+ 
+     private struct StageBar: Identifiable {
+@@ -273,7 +273,7 @@ struct PipelineView: View {
+         return VStack(alignment: .leading, spacing: 10) {
+             Text("Đề mục tra cứu chi tiết")
+                 .font(.system(size: 12, weight: .bold))
+-                .foregroundStyle(Palette.muted)
++                .foregroundStyle(Palette.muted).chuTrenNen()
+                 .padding(.horizontal, 2)
+                 .padding(.top, 2)
+ 
+diff --git a/ios/Megatech/Megatech/RecruitView.swift b/ios/Megatech/Megatech/RecruitView.swift
+index dfdcb4f7..1adc8923 100644
+--- a/ios/Megatech/Megatech/RecruitView.swift
++++ b/ios/Megatech/Megatech/RecruitView.swift
+@@ -69,7 +69,7 @@ struct RecruitView: View {
+                         FilterChip(label: "Lịch phỏng vấn", on: tab == "interviews") { tab = "interviews"; status = "booked" }
+                     }
+                 }
+-                if let error, data == nil { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad) }
++                if let error, data == nil { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad).chuTrenNen() }
+                 if let d = data {
+                     if tab == "overview" || tab == "positions" {
+                         MTMetricHeroCard(label: "Tổng ứng viên", value: Fmt.int(Double(d.candidates.count)) + " ứng viên",
+@@ -87,9 +87,9 @@ struct RecruitView: View {
+                         Panel { Text("Vị trí tuyển dụng").mtFont(.body); ForEach(positions, id: \.self) { p in let n = d.candidates.filter { $0.position == p }.count; Button { position = p; tab = "list" } label: { HStack { Text(p).mtFont(.body).foregroundStyle(Color.ink); Spacer(); Text("\(n) ứng viên").mtFont(.body); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(.vertical, 6).contentShape(.rect) }.buttonStyle(.bam); Divider() } }
+                     } else {
+                         HStack(spacing: 10) {
+-                            VStack(alignment: .leading, spacing: 4) { Text("Vị trí tuyển dụng").mtFont(.caption).foregroundStyle(Color.inkSoft); Menu { Button("Tất cả vị trí") { position = "" }; ForEach(positions, id: \.self) { p in Button(p) { position = p } } } label: { SelectBox(text: position.isEmpty ? "Tất cả vị trí" : position) } }
++                            VStack(alignment: .leading, spacing: 4) { Text("Vị trí tuyển dụng").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen(); Menu { Button("Tất cả vị trí") { position = "" }; ForEach(positions, id: \.self) { p in Button(p) { position = p } } } label: { SelectBox(text: position.isEmpty ? "Tất cả vị trí" : position) } }
+                             VStack(alignment: .leading, spacing: 4) {
+-                                Text("Trạng thái").mtFont(.caption).foregroundStyle(Color.inkSoft)
++                                Text("Trạng thái").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
+                                 Menu {
+                                     Button("Tất cả") { status = "" }
+                                     Divider()
+@@ -182,7 +182,7 @@ struct CandidateView: View {
+     var body: some View {
+         ScrollView {
+             VStack(alignment: .leading, spacing: 12) {
+-                if let error { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad) }
++                if let error { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad).chuTrenNen() }
+                 if let d {
+                     let c = d.candidate
+                     Panel {
+@@ -249,7 +249,7 @@ struct CvPreview: View {
+         NavigationStack {
+             Group {
+                 if let file { QuickLookView(url: file).ignoresSafeArea(edges: .bottom) }
+-                else if let error { TrangRong("Không mở được CV", icon: "exclamationmark.triangle", mota: error, bao: true) }
++                else if let error { TrangRong("Không mở được CV", icon: "exclamationmark.triangle", mota: error, bao: true).environment(\.trongThe, true) }
+                 else { Skeleton(height: 320).padding(16).frame(maxHeight: .infinity, alignment: .top) }
+             }
+             .navigationTitle(name).navigationBarTitleDisplayMode(.inline)
+diff --git a/ios/Megatech/Megatech/Security.swift b/ios/Megatech/Megatech/Security.swift
+index 6f9a5309..736cae2b 100644
+--- a/ios/Megatech/Megatech/Security.swift
++++ b/ios/Megatech/Megatech/Security.swift
+@@ -174,7 +174,7 @@ struct SecurityView: View {
+         ScrollView {
+             VStack(alignment: .leading, spacing: 12) {
+                 PageTitle(title: "Bảo mật tài khoản", subtitle: "Tài khoản an toàn – Công việc luôn thông suốt")
+-                if let error { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad) }
++                if let error { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad).chuTrenNen() }
+                 if let notice { Label(notice, so: "checkmark.circle.fill").foregroundStyle(Color.good).mtFont(.body).padding(10).background(Color.brandSoft, in: .rect(cornerRadius: 14)) }
+                 if let d {
+                     let ok = d.mfaEnabled
+@@ -186,7 +186,7 @@ struct SecurityView: View {
+                         }
+                     }.padding(12).background((ok ? Color.good : Color.warn).opacity(0.1), in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke((ok ? Color.good : Color.warn).opacity(0.25)))
+ 
+-                    Text("Bảo vệ trên máy này").mtFont(.body).foregroundStyle(Color.ink)
++                    Text("Bảo vệ trên máy này").mtFont(.body).foregroundStyle(Color.ink).chuTrenNen()
+                     Panel(padding: 12) {
+                         Toggle(isOn: Binding(
+                             get: { requireFaceIDOnLaunch },
+@@ -214,7 +214,7 @@ struct SecurityView: View {
+                         .tint(Color.good)
+                     }
+ 
+-                    Text("Phương thức đăng nhập").mtFont(.body).foregroundStyle(Color.ink)
++                    Text("Phương thức đăng nhập").mtFont(.body).foregroundStyle(Color.ink).chuTrenNen()
+                     VStack(spacing: 0) {
+                         MethodRow(icon: "faceid", tint: Palette.info, title: "Passkey (Face ID)", sub: d.passkeys.isEmpty ? "Chưa có passkey nào" : "\(d.passkeys.count) passkey · gỡ ở mục dưới", on: !d.passkeys.isEmpty)
+                         Divider().padding(.leading, 56)
+@@ -231,7 +231,7 @@ struct SecurityView: View {
+                     SessionsSection(isOwner: auth.me?.role == "owner", notice: $notice)
+                     if !d.devices.isEmpty {
+                         SectionHead(title: "Máy tin cậy", action: "\(d.devices.count) máy")
+-                        Text("Máy đã qua bước hai: đăng nhập lại trên các máy này không hỏi mã email. Gỡ để bắt xác minh lại.").mtFont(.caption).foregroundStyle(Color.inkSoft).padding(.top, -6)
++                        Text("Máy đã qua bước hai: đăng nhập lại trên các máy này không hỏi mã email. Gỡ để bắt xác minh lại.").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen().padding(.top, -6)
+                         VStack(spacing: 0) {
+                             ForEach(Array(d.devices.prefix(8).enumerated()), id: \.element.id) { i, dev in
+                                 HStack(spacing: 10) {
+@@ -418,21 +418,21 @@ struct SessionsSection: View {
+     @State private var revoking: API.LoginSession?
+     var body: some View {
+         HStack {
+-            Text("Thiết bị đang đăng nhập").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.ink)
++            Text("Thiết bị đang đăng nhập").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.ink).chuTrenNen()
+             if let rows { Text("\(rows.count)").mtFont(.caption).foregroundStyle(Color.inkSoft).padding(.horizontal, 6).padding(.vertical, 2).background(Color.mtSurfaceCell, in: .capsule) }
+             Spacer()
+-            if isOwner { Toggle(isOn: $all) { Text("Mọi tài khoản").mtFont(.caption).foregroundStyle(Color.inkSoft) }.toggleStyle(.switch).tint(.good).fixedSize() }
++            if isOwner { Toggle(isOn: $all) { Text("Mọi tài khoản").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }.toggleStyle(.switch).tint(.good).fixedSize() }
+         }
+-        if let error { Label(error, so: "wifi.exclamationmark").mtFont(.body).foregroundStyle(Color.bad) }
++        if let error { Label(error, so: "wifi.exclamationmark").mtFont(.body).foregroundStyle(Color.bad).chuTrenNen() }
+         if let rows {
+             if all {
+                 let groups = Dictionary(grouping: rows, by: \.userId).map { ($0.key, $0.value) }.sorted { ($0.1.first?.name ?? "") < ($1.1.first?.name ?? "") }
+                 ForEach(groups, id: \.0) { _, list in
+                     HStack(spacing: 8) {
+                         Avatar(name: list.first?.name ?? "?", size: 24)
+-                        Text(list.first?.name ?? Fmt.maskedEmail(list.first?.email)).mtFont(.body).foregroundStyle(Color.ink)
+-                        Text(Fmt.maskedEmail(list.first?.email)).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
+-                        Spacer(); Text("\(list.count) máy").mtFont(.caption).foregroundStyle(Color.inkSoft)
++                        Text(list.first?.name ?? Fmt.maskedEmail(list.first?.email)).mtFont(.body).foregroundStyle(Color.ink).chuTrenNen()
++                        Text(Fmt.maskedEmail(list.first?.email)).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1).chuTrenNen()
++                        Spacer(); Text("\(list.count) máy").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
+                     }.padding(.top, 4)
+                     card(list)
+                 }
+diff --git a/ios/Megatech/Megatech/Shared.swift b/ios/Megatech/Megatech/Shared.swift
+index d117472f..c96e56a9 100644
+--- a/ios/Megatech/Megatech/Shared.swift
++++ b/ios/Megatech/Megatech/Shared.swift
+@@ -1479,7 +1479,7 @@ struct CustomerSearchView: View {
+             EmptyView()
+         case .incomplete:
+             Label("Gõ SĐT đủ 9–11 số hoặc tên khách từ 3 chữ cái.", so: "info.circle")
+-                .mtFont(.caption).fontWeight(.medium).foregroundStyle(Color.inkSoft)
++                .mtFont(.caption).fontWeight(.medium).foregroundStyle(Color.inkSoft).chuTrenNen()
+         case .term(let t):
+             if found.loading { Skeleton(height: 180) }
+             else if let e = found.error { StateView(error: e, compact: true) { await retry() } }
+@@ -1492,7 +1492,7 @@ struct CustomerSearchView: View {
+                             .mtFont(.body).foregroundStyle(Color.inkSoft)
+                     }
+                 } else {
+-                    Text(countLine).mtFont(.caption).fontWeight(.medium).foregroundStyle(Color.inkSoft)
++                    Text(countLine).mtFont(.caption).fontWeight(.medium).foregroundStyle(Color.inkSoft).chuTrenNen()
+                     VStack(spacing: 10) {
+                         ForEach(found.rows) { r in
+                             NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone)) {
+diff --git a/ios/Megatech/Megatech/ShiftView.swift b/ios/Megatech/Megatech/ShiftView.swift
+index 233c6484..3e12a0c3 100644
+--- a/ios/Megatech/Megatech/ShiftView.swift
++++ b/ios/Megatech/Megatech/ShiftView.swift
+@@ -166,7 +166,7 @@ struct ShiftView: View {
+                         }.buttonStyle(.bam)
+                     }
+                 }
+-                if let s = d.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(s))").font(.caption).foregroundStyle(Color.inkSoft) }
++                if let s = d.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(s))").font(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }
+             } else if error == nil { Skeleton(height: 100); SkeletonGrid(tiles: 4) }
+         }
+         .sheet(isPresented: $pickingDate) {
+diff --git a/ios/Megatech/Megatech/StaffTable.swift b/ios/Megatech/Megatech/StaffTable.swift
+index 59c6e027..52a0eced 100644
+--- a/ios/Megatech/Megatech/StaffTable.swift
++++ b/ios/Megatech/Megatech/StaffTable.swift
+@@ -174,7 +174,7 @@ struct StaffTableBlock: View {
+     @Environment(AppNav.self) private var tourNav: AppNav?
+     @State private var tourAppeared = false
+     #endif
+-    private var key: String { "\(period.key)|\(pos)|\(team)|\(hrTeam?.id ?? "")" }
++    private var key: String { "\(period.khoa)|\(pos)|\(team)|\(hrTeam?.id ?? "")" }
+     private var subtitle: String {
+         let department: String = team == "sale" ? StaffTerms.saleSubtitle : StaffTerms.cskhSubtitle
+         return "\(department)\(StaffTerms.subtitleSuffix)"
+diff --git a/ios/Megatech/Megatech/Tabs.swift b/ios/Megatech/Megatech/Tabs.swift
+index 689ccbb8..cc70c91c 100644
+--- a/ios/Megatech/Megatech/Tabs.swift
++++ b/ios/Megatech/Megatech/Tabs.swift
+@@ -897,9 +897,9 @@ struct AlertsPage: View {
+         }()
+ 
+         return VStack(alignment: .leading, spacing: 12) {
+-            Text("Thẻ thông báo & báo cáo").mtFont(.caption).fontWeight(.bold).foregroundStyle(Palette.muted)
++            Text("Thẻ thông báo & báo cáo").mtFont(.caption).fontWeight(.bold).foregroundStyle(Palette.muted).chuTrenNen()
+             ForEach(cardsToRender) { card in
+-                MTZbsNotificationCard(card: card) { act in
++                MTZbsNotificationCard(card: card, trenNen: true) { act in
+                     ZbsActionRouter.handle(act, nav: nav)
+                 }
+             }
+@@ -1473,7 +1473,7 @@ struct MoreHome: View {
+         VStack(alignment: .leading, spacing: 8) {
+             Text("Phiên đăng nhập & Tài khoản")
+                 .font(.system(size: 13.5, weight: .bold))
+-                .foregroundStyle(Palette.muted)
++                .foregroundStyle(Palette.muted).chuTrenNen()
+                 .padding(.horizontal, 4)
+                 .padding(.top, 2)
+ 
+@@ -1613,7 +1613,7 @@ struct SatelliteSection: View {
+     var body: some View {
+         let list = rows
+         if !list.isEmpty {
+-            Text("Web vệ tinh").mtFont(.body).foregroundStyle(Color.inkSoft).padding(.top, 4)
++            Text("Web vệ tinh").mtFont(.body).foregroundStyle(Color.inkSoft).chuTrenNen().padding(.top, 4)
+             VStack(spacing: 0) {
+                 ForEach(Array(list.enumerated()), id: \.element.id) { i, m in
+                     if SatelliteCenter.known.contains(m.id) {
+diff --git a/ios/Megatech/Megatech/TheXanh.swift b/ios/Megatech/Megatech/TheXanh.swift
+index 9e5c0c25..4a52c923 100644
+--- a/ios/Megatech/Megatech/TheXanh.swift
++++ b/ios/Megatech/Megatech/TheXanh.swift
+@@ -126,17 +126,21 @@ struct HoaTietThe: View {
+         }
+     }
+ }
++/// true khi đang ở trong thẻ hay phiếu nền trơn: chữ không cần quầng. Thẻ (cardSurface) bật, khung trang (brandNav, childChrome, TabPage) tắt lại.
++private struct TrongTheKey: EnvironmentKey { static let defaultValue = false }
++extension EnvironmentValues { var trongThe: Bool { get { self[TrongTheKey.self] } set { self[TrongTheKey.self] = newValue } } }
+ /// Chữ nằm thẳng trên nền khắc: quầng màu nền để nét khắc không cắt ngang chữ.
+ struct ChuTrenNen: ViewModifier {
+     /// nil: lấy đúng màu nền khắc tại chỗ chữ đang đứng (vệt xanh đầu màn nhạt dần xuống mtBackground, xem NenTren.mauTai).
+     var mau: Color? = nil
+     @Environment(\.colorSchemeContrast) private var tuongPhan
+     @Environment(\.colorScheme) private var scheme
++    @Environment(\.trongThe) private var trongThe
+     @ViewBuilder func body(content: Content) -> some View {
+         // Bản 25: quầng đặc tô đúng màu nền rồi cắt theo hình chữ nở 2,5 pt (8 bản sao lệch quanh nét), làm mềm 1,2 pt.
+         // Cách cũ (.brightness(1) rồi nhân màu) vượt mức trắng: viền trắng ở màn sáng, hào quang xanh ở màn tối.
+         // Tăng tương phản thì hoạ tiết đã ẩn (HoaTietNen), nên không cần quầng.
+-        if tuongPhan == .increased {
++        if tuongPhan == .increased || trongThe {
+             content
+         } else {
+             content.background {
+@@ -151,7 +155,8 @@ struct ChuTrenNen: ViewModifier {
+                                     content.offset(x: 2.5 * cos(a), y: 2.5 * sin(a))
+                                 }
+                             }
+-                            .padding(6).blur(radius: 1.2)
++                            // Không thêm .padding ở đây: mask đã nhận đúng khung w × h của chữ, phần lệch 2,5 pt và làm mềm tràn ra ngoài không bị cắt.
++                            .blur(radius: 1.2)
+                         }
+                 }
+                 .allowsHitTesting(false).accessibilityHidden(true)
+@@ -456,13 +461,13 @@ struct TenMuc: View {
+                 Group {
+                     if let route { NavigationLink(value: route) { tLabel(trailing) } }
+                     else if let action { Button(action: action) { tLabel(trailing) } }
+-                    else { Text(trailing).coChu(15, .semibold).foregroundStyle(Palette.muted) }
++                    else { Text(trailing).coChu(15, .semibold).foregroundStyle(Palette.muted).chuTrenNen() }
+                 }.buttonStyle(.bam)
+             }
+         }.padding(.horizontal, 4).padding(.top, 6)
+     }
+     private func tLabel(_ t: String) -> some View {
+-        Text(t).coChu(15, .semibold).foregroundStyle(Palette.accent)
++        Text(t).coChu(15, .semibold).foregroundStyle(Palette.accent).chuTrenNen()
+             .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(.rect)
+     }
+ }
+diff --git a/ios/Megatech/Megatech/TongQuan23.swift b/ios/Megatech/Megatech/TongQuan23.swift
+index 3bdf16bf..929a1f73 100644
+--- a/ios/Megatech/Megatech/TongQuan23.swift
++++ b/ios/Megatech/Megatech/TongQuan23.swift
+@@ -467,7 +467,7 @@ struct CapNhatLuc: View {
+                 Text(syncedAt.map { "Cập nhật \(Fmt.time($0))" } ?? (dauTai ? "Đang tải số" : sync.subtitle)).coChu(13, .medium).foregroundStyle(Palette.muted)
+                     .chuTrenNen()
+                 if !dauTai {
+-                    Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted.opacity(0.8)).chuTrenNen()
++                    Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted).chuTrenNen()
+                 }
+             }
+             .padding(.horizontal, 6).frame(minHeight: 44, alignment: .leading).contentShape(.rect)
+diff --git a/ios/Megatech/Megatech/VanDonTabView.swift b/ios/Megatech/Megatech/VanDonTabView.swift
+index 9a3361e3..985df6b6 100644
+--- a/ios/Megatech/Megatech/VanDonTabView.swift
++++ b/ios/Megatech/Megatech/VanDonTabView.swift
+@@ -419,7 +419,7 @@ struct VanDonTabView: View {
+     @State private var error: String?
+ 
+     private static let s3Periods: [Period] = [.today, .yesterday, .week, .month]
+-    private var loadKey: String { "\(period.key)|\(pos)" }
++    private var loadKey: String { "\(period.khoa)|\(pos)" }
+ 
+     var body: some View {
+         Embed(embedded: embedded, title: "Vận đơn") {
+@@ -961,11 +961,11 @@ struct VanDonTabView: View {
+             HStack(alignment: .firstTextBaseline) {
+                 Text("Theo từng đơn vị vận chuyển (\(period.title))")
+                     .coChu(15, .bold)
+-                    .foregroundStyle(Palette.ink)
++                    .foregroundStyle(Palette.ink).chuTrenNen()
+                 Spacer()
+                 Text("Chạm thẻ mở trang riêng")
+                     .mtFont(.caption)
+-                    .foregroundStyle(Palette.muted)
++                    .foregroundStyle(Palette.muted).chuTrenNen()
+             }
+             .padding(.top, 6)
+ 
+@@ -1066,7 +1066,7 @@ struct VanDonTabView: View {
+         return VStack(alignment: .leading, spacing: 10) {
+             Text("Đối soát xác nhận & bước đơn")
+                 .coChu(15, .bold)
+-                .foregroundStyle(Palette.ink)
++                .foregroundStyle(Palette.ink).chuTrenNen()
+                 .padding(.top, 6)
+ 
+             NavigationLink(value: Route.dept(.vandon)) {
+@@ -1440,7 +1440,7 @@ struct GioSoDong: View {
+                 Circle().fill(cu ? Palette.warn : Palette.mtBrandPrimary).frame(width: 7, height: 7)
+             }
+             Text("Cập nhật \(GioSo.ngay(luc).map { Fmt.hm($0) } ?? "")").coChu(13, .medium).foregroundStyle(cu ? Palette.warn : Palette.muted).chuTrenNen()
+-            Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted.opacity(0.8)).chuTrenNen()
++            Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted).chuTrenNen()
+         }
+         .padding(.horizontal, 6)
+         .accessibilityElement(children: .combine)
+diff --git a/ios/Megatech/Megatech/Voucher.swift b/ios/Megatech/Megatech/Voucher.swift
+index df8e1653..d9a094ac 100644
+--- a/ios/Megatech/Megatech/Voucher.swift
++++ b/ios/Megatech/Megatech/Voucher.swift
+@@ -243,7 +243,7 @@ struct VoucherView: View {
+                     TrangRong("Chưa dùng được Quét voucher", icon: "lock.fill", mota: "Tài khoản này chưa được mở trang voucher.").cardSurface()
+                 } else {
+                     khungQuet
+-                    if dangHoi { HStack(spacing: 10) { ProgressView(); Text("Đang kiểm mã…").coChu(15).foregroundStyle(Palette.muted) }.padding(.horizontal, 6) }
++                    if dangHoi { HStack(spacing: 10) { ProgressView(); Text("Đang kiểm mã…").coChu(15).foregroundStyle(Palette.muted).chuTrenNen() }.padding(.horizontal, 6) }
+                     if let ketQua, !dangHoi { theKetQua(ketQua) }
+                     if !dangQuet {
+                         // Đang ghi (phát, gỡ) thì khoá: bấm quét tờ khác giữa chừng là mất câu trả lời của tờ này.
+diff --git a/ios/Megatech/Megatech/WidgetProbe.swift b/ios/Megatech/Megatech/WidgetProbe.swift
+index da6a8d8b..74a094ed 100644
+--- a/ios/Megatech/Megatech/WidgetProbe.swift
++++ b/ios/Megatech/Megatech/WidgetProbe.swift
+@@ -297,7 +297,7 @@ struct WidgetDiagnosticsView: View {
+                 } else {
+                     ProgressView().frame(maxWidth: .infinity).padding(40)
+                 }
+-                Text("Không có số liệu hay thông tin cá nhân trong màn này").mtFont(.caption).foregroundStyle(Color.inkSoft)
++                Text("Không có số liệu hay thông tin cá nhân trong màn này").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
+             }
+             .padding(16)
+         }
+diff --git a/ios/Megatech/Megatech/ZbsNotificationCard.swift b/ios/Megatech/Megatech/ZbsNotificationCard.swift
+index 5bcc8d2e..159c31a1 100644
+--- a/ios/Megatech/Megatech/ZbsNotificationCard.swift
++++ b/ios/Megatech/Megatech/ZbsNotificationCard.swift
+@@ -39,6 +39,8 @@ struct ZbsCardData: Codable, Hashable, Identifiable {
+ struct MTZbsNotificationCard: View {
+     let card: ZbsCardData
+     var showTopTimePill: Bool = false
++    /// true: thẻ nằm trên trang có nền khắc (Thông báo), giờ dưới thẻ cần quầng.
++    var trenNen = false
+     var onAction: (String) -> Void
+ 
+     @Environment(\.colorScheme) private var scheme
+@@ -213,10 +215,8 @@ struct MTZbsNotificationCard: View {
+             }
+ 
+             if let t = card.timeText, !t.isEmpty {
+-                Text(t)
+-                    .font(.caption2.weight(.medium))
+-                    .monospacedDigit()
+-                    .foregroundStyle(Palette.muted)
++                let gio = Text(t).font(.caption2.weight(.medium)).monospacedDigit().foregroundStyle(Palette.muted)
++                Group { if trenNen { gio.chuTrenNen() } else { gio } }
+                     .padding(.trailing, 4)
+             }
+         }

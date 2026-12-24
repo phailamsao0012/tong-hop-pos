@@ -24,7 +24,7 @@ Bản đã kiểm: nhánh `codex/ios-app-lan-11`, commit `75b52c75`. Nền Vân 
            ZStack { ForEach(0..<8, id: \.self) { i in
                let g = Double(i) * .pi / 4
                content.offset(x: 2.5 * cos(g), y: 2.5 * sin(g))
-           } }.padding(6).blur(radius: 1.2)
+           } }.blur(radius: 1.2)   // không thêm .padding ở đây: quầng sẽ nhỏ hơn chữ (sửa ở lần 2)
        }
        .allowsHitTesting(false).accessibilityHidden(true)
    }
