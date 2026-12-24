@@ -104,6 +104,12 @@ const groupBy = (cells: GoiCell[], key: (c: GoiCell) => string, name: (c: GoiCel
   return [...m.values()].sort((a, b) => b.net - a.net);
 };
 
+/** Người Sale trong phạm vi để xét "Cần kèm", cảnh báo: ai bị ẩn tên ở báo cáo sếp thì cũng không nêu tên ở gói riêng. */
+const saleKem = (d: BossData, people: ReturnType<typeof groupBy>): PersonRow[] => {
+  const an = new Set(d.sale.people.filter((p) => p.an).map((p) => p.id));
+  return people.map((p) => ({ id: p.key, name: p.name, team: p.team, net: p.net, orders: p.orders, base: p.base, closed: p.closed, ...(an.has(p.key) ? { an: true as const } : {}) }));
+};
+
 /** Ô của bộ phận nằm trong phạm vi: POS (rỗng = mọi POS) và team / người (cả hai rỗng = cả bộ phận). */
 export function scopeCells(cells: GoiCell[], scope: Pick<GoiScope, 'pos' | 'teams' | 'people'>) {
   const teams = new Set(scope.teams.map((t) => t.id)), people = new Set(scope.people.map((p) => p.id));
@@ -215,7 +221,7 @@ export function buildGoiReport(d: BossData, scope: GoiScope, metrics: readonly s
     if (has('nguoi')) put({ kind: 'table', title: `${name} THEO NGƯỜI`, head, widths, rows: personRows(people.slice(0, toiDa), false), textCols: [0, 1], ...mu(people.length) });
     if (has('top')) put({ kind: 'table', title: `TOP ${TOP} ${name}`, head, widths, rows: personRows(people.slice(0, TOP), true), textCols: [0, 1] });
     if (dept === 'sale' && has('kem')) {
-      const c = coach(people.map((p): PersonRow => ({ id: p.key, name: p.name, team: p.team, net: p.net, orders: p.orders, base: p.base, closed: p.closed })))[0];
+      const c = coach(saleKem(d, people))[0];
       put({ kind: 'note', text: c ? `Cần kèm: ${c.name} · chốt ${rateText(c.rate, 0)} / ${num(c.base)} số` : 'Cần kèm: không có', bad: !!c, ref: nv(c?.id, 'sale') });
     }
     if (has('team')) {
@@ -304,7 +310,7 @@ export function buildGoiReport(d: BossData, scope: GoiScope, metrics: readonly s
         const names = new Set(scope.pos.map(posName));
         for (const p of d.sale.byPos ?? []) { const r = closeRate(p); if ((!names.size || names.has(p.name)) && redRate(r, p.base)) w.push({ t: `Sale ${p.name}: chốt ${rateText(r)} (dưới ${BOSS_CLOSE_RED}%)`, ref: { host: 'sale', q: { pos: posOfName(p.name) } } }); }
       }
-      const people = cells ? groupBy(cells, (c) => c.id, (c) => c.name).map((p): PersonRow => ({ id: p.key, name: p.name, team: p.team, net: p.net, orders: p.orders, base: p.base, closed: p.closed })) : d.sale.people;
+      const people = cells ? saleKem(d, groupBy(cells, (c) => c.id, (c) => c.name)) : d.sale.people;
       for (const p of coach(people).slice(0, 3)) w.push({ t: `Sale ${p.name} (${p.team}): chốt ${rateText(p.rate, 0)} trên ${num(p.base)} số`, ref: nv(p.id, 'sale') });
     }
     const ret = pct(d.sale.returned, d.sale.packed), can = pct(d.sale.cancelled, d.sale.packed);

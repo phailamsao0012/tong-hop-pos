@@ -24,7 +24,8 @@ const ngayChu = (day: string) => `${THU[new Date(`${day}T00:00:00Z`).getUTCDay()
 function bang(id: string, ten: string, dong: BaoCaoDong[], them: { hien?: number; ghiChu?: string; con?: number } = {}): BaoCaoMuc[] {
   if (!dong.length) return [];
   const du = Math.max(0, dong.length - MAX_DONG) + (them.con ?? 0), ghiChu = noi(them.ghiChu, du > 0 && `Còn ${num(du)} dòng, xem ở trang của bộ phận`);
-  return [{ id, kieu: 'dong', ten, dong: dong.slice(0, MAX_DONG), ...(them.hien && dong.length > them.hien ? { hien: them.hien } : {}), ...(ghiChu ? { ghiChu } : {}) }];
+  // Tên tài khoản có số điện thoại thì che, như thẻ theo giờ: máy chủ nhắn tin từ chối cả thẻ có số điện thoại.
+  return [{ id, kieu: 'dong', ten, dong: dong.slice(0, MAX_DONG).map((x) => ({ ...x, ten: cheSdt(x.ten) })), ...(them.hien && dong.length > them.hien ? { hien: them.hien } : {}), ...(ghiChu ? { ghiChu } : {}) }];
 }
 
 export function theTeam(r: MorningReport): BaoCao {
@@ -126,7 +127,7 @@ function dungTheGoi(d: BossData, scope: GoiScope, metrics: readonly string[], da
           ...(phu ? { phu: phu.slice(0, 120) } : {}), ...(t.red ? { do: true } : {}), ...mo(t.ref) });
       } else if (b.kind === 'note') {
         // Một người vừa ở "Cần kèm" vừa ở "Cảnh báo" thì ghi một dòng.
-        const x = { t: b.text.slice(0, 200), ...mo(b.ref) };
+        const x = { t: cheSdt(b.text).slice(0, 200), ...mo(b.ref) };
         if (!b.bad) { if (!b.head) ghi.push(b.text); } else if (!x.den || !chuY.some((y) => y.den === x.den)) chuY.push(x);
       } else if (!(coNguoi && b.title.startsWith('TOP '))) {
         const chinh = b.head.findIndex((h) => COT_CHINH.includes(h));

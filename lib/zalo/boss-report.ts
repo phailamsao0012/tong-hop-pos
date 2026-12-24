@@ -17,7 +17,9 @@ export type Money = { today: number; month: number; yesterday: number };
 export type TeamRow = { name: string; net: number; orders: number; base: number; closed: number; monthNet: number; goal: number | null };
 export type PersonRow = { name: string; team: string; net: number; orders: number; base: number; closed: number;
   /** CSKH: đơn cũ chốt trong khung (lib/zalo/don-cu.ts, 15/12/2026); không cộng vào net. */ old?: OldClosed;
-  /** Mã người bán (thẻ báo cáo trong app bấm vào mở chi tiết, 22/12/2026); số lưu cũ không có. */ id?: string };
+  /** Mã người bán (thẻ báo cáo trong app bấm vào mở chi tiết, 22/12/2026); số lưu cũ không có. */ id?: string;
+  /** Đã nghỉ hoặc nằm trong danh sách "Không báo cáo" (lib/zalo/khong-bao-cao.ts): không nêu tên ở "Cần kèm", "Cần chú ý"; bảng theo người vẫn có dòng để
+   *  cộng ra ô tổng (24/12/2026). */ an?: true };
 /** Số của một người ở một POS (gói báo cáo từng người, 09/12/2026): cộng các ô theo POS / team / người của gói. teamId '' = Ngoài team.
  *  Cộng mọi ô của bộ phận = ô tổng bộ phận. Số lưu trước ngày này không có. */
 export type GoiCell = { id: string; name: string; teamId: string; team: string; pos: string; net: number; orders: number; month: number; prev: number; base: number; closed: number };
@@ -140,7 +142,7 @@ export function coachMkt(people: MktPersonRow[]) {
 }
 /** "Cần kèm": người chốt thấp nhất, có từ 20 số trở lên, chỉ khi dưới ngưỡng đỏ. Cùng tỉ lệ (hay gặp nhất là cùng 0%) thì ai được chia nhiều số hơn đứng trước. */
 export function coach(people: PersonRow[]) {
-  return people.filter((p) => p.base >= COACH_MIN_BASE).map((p) => ({ ...p, rate: closeRate(p) ?? 0 }))
+  return people.filter((p) => p.base >= COACH_MIN_BASE && !p.an).map((p) => ({ ...p, rate: closeRate(p) ?? 0 }))
     .filter((p) => p.rate < BOSS_CLOSE_RED).sort((a, b) => a.rate - b.rate || b.base - a.base);
 }
 
@@ -172,6 +174,8 @@ export function warningList(d: BossData): WarningRow[] {
     if (g != null) out.push({ t: `${p.name}: doanh thu giảm ${Math.round(g)}% so ${d.until ? 'cùng giờ hôm qua' : `ngày ${prevDay(d.day)}`}`, ten: `${p.name} · doanh thu`, so: `▼ ${Math.round(g)}%`, trang: 'tong', pos: p.name });
   }
   if (d.overdueTasks) out.push({ t: `${num(d.overdueTasks)} việc quá hạn (Giao việc)`, ten: 'Giao việc', so: `${num(d.overdueTasks)} việc quá hạn`, trang: 'viec' });
+  // Quá 8 dòng thì bỏ bớt dòng theo người trước (thẻ Sale đã có mục "Cần kèm"), để dòng POS giảm doanh thu, hoàn, hủy không bị đẩy ra (24/12/2026).
+  for (let i = out.length - 1; i >= 0 && out.length > 8; i--) if (out[i].id) out.splice(i, 1);
   return out.slice(0, 8);
 }
 
