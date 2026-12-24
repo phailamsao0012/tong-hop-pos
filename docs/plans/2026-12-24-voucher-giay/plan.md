@@ -171,3 +171,15 @@ Cả bốn việc đã xong trong ngày 24/12: tên quà và hạn theo chữ in
 - **Bảng gom ghi chú của báo cáo Vận đơn che mã** (còn 3 ký tự cuối). Ghi chú của từng đơn ở các báo cáo khác vẫn hiện nguyên, vì nhân viên đọc được đúng ghi chú đó trên Pancake.
 - **Không làm**: hỏi lại khi đơn ghi "kèm" mà có tên quà. Đơn đầu tiên của khách hay được tặng sẵn quà, hỏi thì ra quá nhiều câu thừa.
 - **Bài kiểm**: 53 lên 77 bài, có bài mô phỏng 4.000 mã bấm nút ngẫu nhiên. Ngoài repo: thử mọi trạng thái của 3 đơn cùng một mã (38.113 tình huống), không còn chỗ nào tặng quà hai lần mà web không hỏi.
+
+### Sửa sau vòng soi thứ hai và thứ ba (24/12, commit `4043f179` và `59628fff`)
+
+- **Câu đã bấm ở "Cần xem" là trả lời cho ghi chú lúc đó.** Ghi chú đổi nghĩa ("KÈM" thành "ĐỔI", "chưa đổi" thành "ĐỔI") thì web hỏi lại. Màn hình mở sẵn từ trước mà câu hỏi đã khác thì nút đó không được nhận, trang tự tải lại.
+- **Bấm "Giữ đơn trước" hoặc "Giữ đơn sau" là chốt luôn đơn đó là đơn đổi quà.** Sau này đơn được giữ hoá ra là đơn phát thì đơn từng bị bỏ được xét lại, mã không tự mở. Đơn bị bỏ mà đã gửi thì web hỏi trong gói có quà không.
+- **Bấm nhầm thì mở lại được mã**, có nút riêng cho chủ hệ thống và giám đốc.
+- **Phát vào đơn khách đã nhận hàng thì hỏi lại**, giống đơn cũ.
+- **Quét liên tục bằng súng**: các gói gửi lần lượt theo hàng, mạng chậm không lệch cặp tờ và đơn. Gói bị từ chối không nằm lại ở ô quét. Quét sót tờ hoặc số đơn thì web khoá ô, kêu và hỏi. Đổi chiều quét (đang tờ trước lại thành đơn trước) cũng bị hỏi một lần, nên kho quét theo một chiều cố định.
+- **Gõ mã khi chữ đang có dấu** thì web đợi bấm Kiểm, không tự tra giữa chừng. Mỗi lần chỉ kiểm một mã; tra theo số điện thoại đếm lượt riêng.
+- **Che mã thêm ở "Đơn gần đây" của trang Marketing.** Tắt công tắc `voucher_v1` vẫn che.
+- **Lưu ý vận hành**: tắt rồi bật lại `voucher_v1`, hoặc nạp mã muộn, thì ghi chú viết trong lúc đó chỉ được đọc khi đơn có thay đổi hoặc tới lượt đối chiếu đêm.
+- **Bài kiểm**: 100 bài riêng cho voucher, cộng một bộ mô phỏng 180.000 chuỗi thao tác ngẫu nhiên, không có chuỗi nào web tự cho quà hai lần.
