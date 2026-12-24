@@ -239,7 +239,7 @@ Máy chủ soạn sẵn câu chữ để web và app luôn giống nhau, sau nà
 - Chữ dưới tên (`duToiNhan`): `web mới lấy tới 13:05` khi người đó chậm hơn 60 phút; `web chưa lấy được hôm nay` từ 9h00 khi chưa đọc được; `web ngừng lấy từ 12:05` khi bị khoá tài khoản giữa ngày.
 - Giờ ghi theo giờ VN, dạng `HH:MM`, làm tròn **xuống** phút.
 - Kỳ nhiều ngày có hôm nay: thêm chữ đầu câu, `Hôm nay đã đếm tới 14:05`. Bộ lọc `team=all`: `CSKH: đã đếm tới 14:05`, vì Sale không được đọc theo cách này.
-- `giai`: "Muốn đếm lại trên Pancake thì so các ghi chú viết trước 14:05. Số đang hiện có thể đã gồm vài ghi chú viết sau giờ đó. Vài ghi chú viết trên khách của người ngoài CSKH, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về." Có người chưa đọc được, người chậm hoặc còn người phải đọc lại buổi tối thì thêm số người.
+- `giai`: "Muốn đếm lại trên Pancake thì chỉ đếm ghi chú viết trước 14:05. Số trên web có thể nhiều hơn, vì web đã lấy thêm ghi chú viết sau giờ đó. Một số ghi chú viết trên khách của người ngoài CSKH, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về." Có người chưa đọc được, người chậm hoặc còn người phải đọc lại buổi tối thì thêm số người.
 
 ### 9.4. Hiện trên màn hình
 - **Web, trang Cuộc gọi** (`app/calls-view.tsx`): một `StatusChip` cạnh tiêu đề, chữ là `chu`, màu theo `muc`, có dấu ⓘ; rê chuột, bấm hoặc chạm thì hiện `giai`. Dưới tên từng người hiện `duToiNhan`. Khung Lịch sử của một nhân viên có cùng dấu này. Kỳ có hôm nay thì trang tự tải lại 10 phút một lần khi đang mở.
@@ -264,6 +264,13 @@ Bước quét, trần lượt gọi, cách đếm cuộc, bảng dữ liệu, d�
 
 ### 9.7. Lên web
 Nhánh `claude/len-toi-2412` (gộp `claude/du-toi-2412` và phần sửa sau khi soi), lên web tối 24/12 sau 22h15 cùng bản voucher.
+
+### 9.8. Đối chiếu trên dữ liệu thật (chỉ đọc)
+Hai lệnh trong thư mục `do/`, chạy trên máy đặt web, mở database chế độ chỉ đọc, chỉ in câu chữ và số đếm:
+- `xem-moc-that.ts`: chạy đúng mã tính mốc trên database thật để xem trước web sẽ ghi gì. Gói bằng esbuild trước khi đưa sang máy đặt web.
+- `kiem-moc.mjs`: chụp danh sách ghi chú trong ngày và mốc của từng người, vài giờ sau so lại. Ghi chú viết trước mốc của một người, trên khách của chính người đó, mà lúc chụp chưa có thì mốc đã hứa sai: phải bằng 0.
+
+Chiều 24/12 chạy thử: mọi POS ra mốc, trễ 20 đến 50 phút so với giờ xem, không ai chậm hơn 60 phút, tính hết dưới 10 mili giây. Trong sổ có vài người đã thôi là người giữ khách, mốc cũ từ sáng; mã tính mốc bỏ qua họ đúng như luật.
 
 ## 10. Đợt 5 (24/12): ghi chú trên khách của người giữ quá nhiều trang
 
