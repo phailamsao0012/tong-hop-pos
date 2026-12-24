@@ -109,6 +109,8 @@ Lên theo luật cũ: thư mục mới, ngoài giờ báo cáo, có đường qu
 2. Sau khi lên: đêm đầu đọc log dòng "vòng chốt ngày"; sáng hôm sau đếm lại số ghi chú của ngày hôm trước về web sau 22h, phải dưới 1,5% (chỉ còn ghi chú viết buổi tối).
 3. So thẳng Pancake 13 nhân viên CSKH lúc đã chốt ngày: phải bằng nhau, trừ ghi chú viết sau mốc chốt.
 
+Công cụ đo cho kiểm 2 và số chậm trong ngày: `do-ghi-chu.mjs` cùng thư mục này (chỉ đọc database, chỉ in số đếm, không gọi Pancake).
+
 **Việc tiếp sau đợt 3:**
 - Vòng chốt lần 2 lúc 21h cho nhân viên CSKH nếu số ghi chú buổi tối tăng.
 - Mỗi sáng web tự đo lại hai con số trên của hôm qua và hiện ở thẻ "Dữ liệu ghi chú đã gom", để không phải đếm tay.
