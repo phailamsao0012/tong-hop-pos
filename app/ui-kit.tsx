@@ -176,7 +176,7 @@ export function InfoTip({ text, label = 'Cách tính', side = 'bottom', classNam
   const hook = useTip(<span className="block whitespace-normal">{text}</span>, { side, auto: true });
   return (
     <button type="button" aria-label={label} {...hook.props}
-      onClick={(e) => { e.stopPropagation(); hook.show(e.currentTarget, true); }}
+      onClick={(e) => { e.stopPropagation(); hook.tap(e.currentTarget); }}
       className={`grid size-5 shrink-0 place-items-center rounded-full text-ink-4 max-md:-m-1.5 max-md:size-8 pointer-coarse:-m-1.5 pointer-coarse:size-8 transition-colors duration-150 hover:bg-surface-2 hover:text-primary ${className}`}>
       <Info size={14} />{hook.node}
     </button>
@@ -812,7 +812,7 @@ export function SyncPill({ lastSyncAt, label = 'Đồng bộ', detail, state = '
   if (!detail) return <span className={cls} role="status">{inner}</span>;
   return (
     <button type="button" className={cls} aria-label={`${busy ? 'Đang làm mới số liệu · ' : ''}${label} ${lastSyncAt ? timeOnly(lastSyncAt) : 'chưa có'} · xem chi tiết từng POS`}
-      onClick={(e) => hook.show(e.currentTarget, true)} {...hook.props}>
+      onClick={(e) => hook.tap(e.currentTarget)} {...hook.props}>
       {inner}
     </button>
   );
