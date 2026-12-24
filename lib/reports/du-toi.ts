@@ -35,8 +35,9 @@ const gio = (ms: number) => new Date(ms + VN).toISOString().slice(11, 16);
 /** Mọi câu chữ của mốc nằm ở đây; web và app hiện đúng chữ máy chủ trả. */
 const CHU = {
   dangDocDau: (da: number, tong: number) => `Số còn thiếu · web mới lấy xong ${da}/${tong} người`,
-  // Không nói "chưa lấy được" cạnh con số: vài ghi chú vẫn về qua bước khách mới và đơn nên số hôm nay thường lớn hơn 0.
-  chuaAi: (nhieuNgay: boolean) => (nhieuNgay ? 'Số còn thiếu' : 'Số hôm nay còn thiếu'),
+  // Không nói "chưa lấy được" cạnh con số: vài ghi chú vẫn về qua bước khách mới và đơn nên số hôm nay thường lớn hơn 0. Câu nào cũng nói rõ là
+  // web thiếu, không thì dễ hiểu là nhân viên gọi chưa đủ.
+  chuaAi: (nhieuNgay: boolean) => (nhieuNgay ? 'Web chưa lấy đủ số' : 'Web chưa lấy đủ số hôm nay'),
   duToi: (luc: number) => `Đã đếm tới ${gio(luc)}`,
   xong: (luc: number) => `Đã đếm xong tới ${gio(luc)}`,
   tru: (n: number) => (n ? `, trừ ${n} người web chưa lấy được` : ''),
@@ -44,10 +45,10 @@ const CHU = {
   layNot: ' · web đang lấy nốt',
   chuaXongToi: ' · tối nay web chưa lấy xong',
   nhanCham: (luc: number) => `web mới lấy tới ${gio(luc)}`,
-  nhanChuaDoc: 'số hôm nay còn thiếu',
+  nhanChuaDoc: 'web chưa lấy đủ số',
   nhanNgung: (luc: number) => `web ngừng lấy từ ${gio(luc)}`,
   giaiChuaCo: 'Hôm nay web chưa lấy xong ghi chú trên khách của nhân viên CSKH nào, nên số hôm nay còn thiếu.',
-  giaiDangDocDau: 'Mỗi sáng web lấy lại ghi chú trên khách của từng nhân viên CSKH. Lượt đầu chưa xong nên số hôm nay còn thiếu.',
+  giaiDangDocDau: 'Mỗi sáng web lấy lại ghi chú trên khách của mọi nhân viên CSKH ở các POS đang xem, kể cả ngoài team đang xem. Lượt đầu chưa xong nên số hôm nay còn thiếu.',
   // Mốc xét mọi nhân viên CSKH của POS, nên người chậm có khi không nằm trong bảng đang xem (Leader, lọc team, xem riêng một người).
   giai: (luc: number, { chuaDoc = 0, cham = 0, con = 0 } = {}) => [
     `Muốn đếm lại trên Pancake thì chỉ đếm ghi chú viết trước ${gio(luc)}. Số trên web có thể nhiều hơn, vì web đã lấy thêm ghi chú viết sau giờ đó.`,

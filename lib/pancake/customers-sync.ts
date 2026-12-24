@@ -558,7 +558,7 @@ export async function syncCskhNotedWatch(db: D1Database, shop: { id: string; sho
 // Thêm ghi chú thì Pancake KHÔNG đổi updated_at của khách, nên ban ngày web thiếu khoảng 2/3 ghi chú "1 ngày".
 // Ở đây hỏi thẳng danh sách khách theo người được giao (assigned_user_id, 1000 khách/trang): mỗi khách kèm đủ ghi chú.
 // Chỉ chạy 7h30–18h00 giờ VN; mỗi người NOTES_BY_STAFF_EVERY_MIN phút một lần (anh chốt 30 phút, 17/12 16h59); trần riêng 100 lượt/giờ/POS
-// (không cộng trần 150 của vòng duyệt khách); Pancake trả 429 thì POS đó giãn lên 60 phút/lần trong 1 giờ. Chỉ lấy ghi chú viết hôm nay / hôm qua (giờ VN).
+// (không cộng trần 150 của vòng duyệt khách); Pancake trả 429 ở một POS thì mọi POS nghỉ hẳn ít nhất 60 phút (notesSlowUntil). Chỉ lấy ghi chú viết hôm nay / hôm qua (giờ VN).
 export const NOTES_BY_STAFF_KEY = 'notes_by_staff_v1';
 /** Chu kỳ quét mỗi người (phút). Anh chốt 30 (17/12/2026 16h59); đổi số này nếu anh chọn lại. */
 export const NOTES_BY_STAFF_EVERY_MIN = 30;
