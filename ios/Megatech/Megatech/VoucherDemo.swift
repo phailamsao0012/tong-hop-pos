@@ -19,19 +19,39 @@ enum VoucherDemo {
         if ProcessInfo.processInfo.environment["MEGATECH_VOUCHER_KHONG_QUYEN"] == "1" {
             return (["error": "Tài khoản chưa được mở trang voucher"], 403)
         }
+        // MEGATECH_VOUCHER_MANG=1: máy chủ bận (503) như mạng chập chờn.
+        if ProcessInfo.processInfo.environment["MEGATECH_VOUCHER_MANG"] == "1" { return (["error": "Service Unavailable"], 503) }
         switch (method, path) {
         case ("GET", "/api/voucher/kiem"):
-            return (kiem(duoi(q["q"] ?? "")), 200)
+            let raw = (q["q"] ?? "").trimmingCharacters(in: .whitespaces)
+            if raw.contains(where: { !$0.isASCII }) {
+                return (["mau": "luu_y", "tieuDe": "Chữ đang có dấu", "dong": ["Chữ đang có dấu: tắt bộ gõ tiếng Việt rồi gõ lại."], "ma": NSNull(), "ghiChu": NSNull(), "phatDuoc": false], 200)
+            }
+            return (kiem(duoi(raw)), 200)
         case ("POST", "/api/voucher/phat"):
             if body["huy"] as? Bool == true {
-                guard body["to"] as? String == "to-ao-chu004", daPhat.contains("AO-QT-CHU004") else {
-                    return (["ok": false, "mau": "xau", "tieuDe": "Không gỡ được", "dong": ["Tờ này không còn gắn với đơn nào."], "chonPos": NSNull(), "to": NSNull()], 200)
+                guard body["to"] as? String == "to-ao-chu004" else {
+                    return (["ok": false, "mau": "xau", "tieuDe": "Không gỡ được", "dong": ["Không thấy tờ này."], "chonPos": NSNull(), "to": NSNull()], 200)
+                }
+                // Gỡ lần hai: tờ đã chưa phát, máy chủ vẫn trả ok.
+                guard daPhat.contains("AO-QT-CHU004") else {
+                    return (["ok": true, "mau": "thuong", "tieuDe": "Tờ số 4 đang chưa phát", "dong": ["Không phải gỡ nữa."], "chonPos": NSNull(), "to": NSNull()], 200)
                 }
                 daPhat.remove("AO-QT-CHU004")
                 return (["ok": true, "mau": "thuong", "tieuDe": "Đã gỡ, tờ về lại chưa phát", "dong": ["Tờ AO-QT-CHU004 không còn gắn với đơn nào (số ảo)."], "chonPos": NSNull(), "to": NSNull()], 200)
             }
             let ma = body["ma"] as? String ?? "", don = body["don"] as? String ?? ""
             guard ma == "AO-QT-CHU004" else { return (["ok": false, "mau": "xau", "tieuDe": "Không phát được", "dong": ["Tờ này không ở trạng thái chưa phát."], "chonPos": NSNull()], 200) }
+            if don == "2222", body["pos"] == nil {
+                return (["ok": false, "mau": "luu_y", "tieuDe": "Đơn này tạo quá 30 ngày", "dong": ["Đúng cửa hàng và khách thì bấm để ghi."],
+                         "chonPos": [["pos": "pos-a", "ten": "Cửa hàng mẫu A", "khach": "Khách Mẫu 1 · 10/11"]], "to": NSNull()], 200)
+            }
+            if don == "9999" {
+                return (["ok": false, "mau": "xau", "tieuDe": "Không thấy đơn 9999", "dong": ["Xem lại số đơn trên gói hàng."], "chonPos": NSNull(), "to": NSNull(), "canSua": "don"], 200)
+            }
+            if don == "8888" {
+                return (["ok": false, "mau": "xau", "tieuDe": "Tờ này không dùng được", "dong": ["Lấy tờ khác bỏ vào gói."], "chonPos": NSNull(), "to": NSNull(), "canSua": "ma"], 200)
+            }
             if don == "1111", body["pos"] == nil {
                 return (["ok": false, "mau": "luu_y", "tieuDe": "Chọn cửa hàng", "dong": ["Số đơn này có ở hai cửa hàng."],
                          "chonPos": [["pos": "pos-a", "ten": "Cửa hàng mẫu A", "khach": "Khách Mẫu 1"], ["pos": "pos-b", "ten": "Cửa hàng mẫu B", "khach": "Khách Mẫu 2"]]], 200)

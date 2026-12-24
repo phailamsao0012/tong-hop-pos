@@ -62,7 +62,12 @@ struct VoucherPhat: Decodable, Equatable {
     var chonPos: [VoucherCuaHang]?
     /// Khoá của tờ vừa phát: gỡ tờ phát nhầm thì gửi lại { to, huy: true }.
     var to: String?
-    private enum K: String, CodingKey { case ok, mau, tieuDe, dong, chonPos, to }
+    /// Máy chủ báo chỗ phải sửa: "ma" = lấy tờ khác; "don" = sửa số đơn (bôi đen ô). Thiếu hay lạ thì bỏ qua.
+    var canSua: String?
+    private enum K: String, CodingKey { case ok, mau, tieuDe, dong, chonPos, to, canSua }
+    init(ok: Bool, mau: String?, tieuDe: String, dong: [String], chonPos: [VoucherCuaHang]? = nil, to: String? = nil, canSua: String? = nil) {
+        self.ok = ok; self.mau = mau; self.tieuDe = tieuDe; self.dong = dong; self.chonPos = chonPos; self.to = to; self.canSua = canSua
+    }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         ok = (try? c.decode(Bool.self, forKey: .ok)) ?? false
@@ -71,36 +76,84 @@ struct VoucherPhat: Decodable, Equatable {
         dong = ((try? c.decode([Lenient<String>].self, forKey: .dong)) ?? []).compactMap(\.value)
         chonPos = (try? c.decode([Lenient<VoucherCuaHang>].self, forKey: .chonPos))?.compactMap(\.value)
         to = try? c.decode(String.self, forKey: .to)
+        canSua = try? c.decode(String.self, forKey: .canSua)
     }
+    /// Phải lấy tờ khác: ẩn ô số đơn, chỉ còn "Quét tờ khác".
+    var layToKhac: Bool { !ok && canSua == "ma" }
+    /// Số đơn sai: bôi đen ô số đơn để gõ lại.
+    var suaDon: Bool { !ok && canSua == "don" }
     /// Phát xong và có khoá tờ: hiện nút gỡ.
     var goDuoc: Bool { ok && !(to ?? "").isEmpty }
-    /// Phải chọn một cửa hàng rồi gửi lại.
+    /// Phải chọn một cửa hàng rồi gửi lại. Một cửa hàng cũng hỏi (đơn cũ quá 30 ngày hoặc đã giao): không tự chọn.
     var phaiChonPos: Bool { !(chonPos ?? []).isEmpty }
 }
 
 enum VoucherMa {
-    /// Ký tự chỉ có trong đường link, không có trong mã voucher (như laQrVoucher ở lib/voucher/vung-quet.ts).
-    static let kyTuCam: Set<Character> = [":", "/", "?", "=", "&", "@"]
-    /// QR của tờ voucher chỉ chứa mã: dài 6–40 ký tự và không có : / ? = & @. Link hay đoạn chữ dài là QR của thứ khác.
-    static func laQrVoucher(_ s: String) -> Bool {
-        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        return (6...40).contains(t.count) && !t.contains(where: { kyTuCam.contains($0) })
+    static let daiMa = 6
+    /// Phần đầu của một bộ mã: "XX-YY-".
+    private static let dau = try! NSRegularExpression(pattern: "^[A-Z0-9]{2}-[A-Z0-9]{2}-")
+    /// Như laQrVoucher (lib/voucher/vung-quet.ts): QR của tờ là "XX-YY-" rồi đúng 6 ký tự, hoặc chỉ 6 ký tự;
+    /// 6 ký tự đó chỉ gồm chữ, số và có cả chữ lẫn số. Mã vận đơn, số điện thoại, link là QR của thứ khác.
+    static func laQrVoucher(_ chu: String) -> Bool {
+        let s = chu.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let r = NSRange(s.startIndex..., in: s)
+        let ma = dau.firstMatch(in: s, range: r).map { String(s.dropFirst($0.range.length)) } ?? s
+        return ma.count == daiMa && ma.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
+            && ma.contains(where: \.isNumber) && ma.contains(where: \.isLetter)
     }
-    /// Chữ đọc từ QR: là voucher thì gửi nguyên văn (bỏ khoảng trắng đầu cuối), không phải thì nil (không gọi máy chủ).
+    /// Chữ đọc từ QR: là voucher thì gửi nguyên văn (bỏ khoảng trắng đầu cuối), không phải thì nil (không gọi máy chủ, quét tiếp).
     static func tuQR(_ s: String) -> String? {
         laQrVoucher(s) ? s.trimmingCharacters(in: .whitespacesAndNewlines) : nil
     }
-    /// Gõ tay 6 ký tự cuối của mã: viết hoa, bỏ dấu cách, gạch; đủ đúng 6 chữ hoặc số mới gửi.
-    static func goTay(_ s: String) -> String? {
-        let t = s.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
-        return t.count == 6 ? t : nil
+    /// Như mucGo (web): ô gõ tay đủ chữ để hỏi máy chủ chưa. 2 = đủ (6 ký tự cuối, hoặc đủ số điện thoại);
+    /// 1 = có chữ mang dấu từ 3 ký tự (bộ gõ tiếng Việt gộp phím), để máy chủ nhắc tắt bộ gõ; 0 = chưa đủ.
+    static func mucGo(_ q: String) -> Int {
+        let s = q.precomposedStringWithCanonicalMapping.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !s.isEmpty, s.allSatisfy({ $0.isNumber || $0 == " " || $0 == "." || $0 == "+" || $0 == "-" }) {
+            return s.filter(\.isNumber).count >= 9 ? 2 : 0
+        }
+        let gon: (Substring) -> String = { String($0.filter { $0.isLetter || $0.isNumber }).uppercased() }
+        let ma: String = {
+            let hoa = s.uppercased()
+            if let m = dau.firstMatch(in: hoa, range: NSRange(hoa.startIndex..., in: hoa)) { return gon(Substring(hoa).dropFirst(m.range.length)) }
+            return gon(s.split(separator: "-", omittingEmptySubsequences: false).last ?? "")
+        }()
+        if ma.count >= daiMa { return 2 }
+        return ma.count >= 3 && ma.contains(where: { !($0.isASCII && ($0.isLetter || $0.isNumber)) }) ? 1 : 0
     }
-    /// Lọc ô gõ tay khi đang gõ: chỉ chữ, số ASCII viết hoa, tối đa 6 ký tự.
-    static func locGo(_ s: String) -> String {
-        String(s.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(6))
-    }
+    static func duGo(_ q: String) -> Bool { mucGo(q) > 0 }
     /// Số đơn của gói hàng: chỉ giữ chữ số.
     static func locDon(_ s: String) -> String { String(s.filter { $0.isASCII && $0.isNumber }.prefix(20)) }
+}
+
+/// Lỗi gọi máy chủ thành câu trả lời hiện trong thẻ (như cauLoi, chuaGui ở app/voucher-chung.tsx).
+enum VoucherLoi {
+    static let tieuDeMang = "Chưa nhận được trả lời"
+    static let cauMang = "Mạng chập chờn. Bấm lại sau vài giây."
+    /// Rớt mạng, chờ quá lâu, máy chủ bận (5xx): bấm lại được. Máy chủ đã trả lời "không" (4xx) thì câu của máy chủ.
+    static func thuLai(_ e: Error) -> Bool {
+        if e is URLError { return true }
+        if let a = e as? API.APIError { return a.status >= 500 || a.status == 0 }
+        return false
+    }
+    static func cau(_ e: Error) -> String {
+        if thuLai(e) { return cauMang }
+        if let a = e as? API.APIError, !a.message.isEmpty { return a.message }
+        return "Không gửi được, thử lại."
+    }
+    static func kiem(_ e: Error) -> VoucherKiem {
+        VoucherKiem(mau: "xau", tieuDe: thuLai(e) ? tieuDeMang : "Chưa kiểm được mã", dong: [cau(e)])
+    }
+    static func phat(_ e: Error) -> VoucherPhat {
+        VoucherPhat(ok: false, mau: "xau", tieuDe: thuLai(e) ? tieuDeMang : "Chưa gửi được", dong: [cau(e)])
+    }
+}
+
+/// Khoá lượt: mỗi lần kiểm hay quét tờ khác là một lượt mới; câu trả lời về muộn của lượt cũ bị bỏ, không hiện đè lên tờ sau.
+struct VoucherLuot {
+    private(set) var so = 0
+    mutating func moi() -> Int { so += 1; return so }
+    func conLa(_ lan: Int) -> Bool { lan == so }
 }
 
 @MainActor @Observable
@@ -153,7 +206,6 @@ struct VoucherView: View {
     @State private var dangQuet = true
     @State private var dangHoi = false
     @State private var ketQua: VoucherKiem?
-    @State private var loi: String?
     @State private var goTay = ""
     @State private var soDon = ""
     @State private var dangPhat = false
@@ -167,6 +219,10 @@ struct VoucherView: View {
     @State private var hoiGo = false
     @State private var dangGo = false
     @State private var daGo: VoucherPhat?
+    @State private var loiGo: String?
+    /// Chữ vừa kiểm mà mạng hỏng: nút "Kiểm lại".
+    @State private var hong: String?
+    @State private var luot = VoucherLuot()
     @FocusState private var oGo: Bool
     @FocusState private var oDon: Bool
     @Environment(\.scenePhase) private var phase
@@ -180,9 +236,12 @@ struct VoucherView: View {
                 } else {
                     khungQuet
                     if dangHoi { HStack(spacing: 10) { ProgressView(); Text("Đang kiểm mã…").coChu(15).foregroundStyle(Palette.muted) }.padding(.horizontal, 6) }
-                    if let loi { TrangRong("Chưa kiểm được", icon: "wifi.exclamationmark", mota: loi, bao: true).cardSurface() }
-                    if let ketQua { theKetQua(ketQua) }
-                    if !dangQuet { Button { quetLai() } label: { Label("Quét tờ khác", so: "qrcode.viewfinder") }.buttonStyle(NutChinhStyle()) }
+                    if let ketQua, !dangHoi { theKetQua(ketQua) }
+                    if !dangQuet {
+                        // Đang ghi (phát, gỡ) thì khoá: bấm quét tờ khác giữa chừng là mất câu trả lời của tờ này.
+                        Button { quetLai() } label: { Label(dangPhat || dangGo ? "Đang ghi…" : "Quét tờ khác", so: "qrcode.viewfinder") }
+                            .buttonStyle(NutChinhStyle()).disabled(dangPhat || dangGo)
+                    }
                     oGoTay
                 }
             }
@@ -276,7 +335,10 @@ struct VoucherView: View {
             ForEach(Array(k.dong.enumerated()), id: \.offset) { _, d in
                 Text(d).coChu(15).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true)
             }
-            if k.coGhiChu, let g = k.ghiChu {
+            if let h = hong {
+                Button { Task { await kiem(h) } } label: { Label("Kiểm lại", so: "arrow.clockwise") }
+                    .buttonStyle(NutPhuStyle(full: false))
+            } else if k.coGhiChu, let g = k.ghiChu {
                 Button {
                     UIPasteboard.general.string = g
                     daChep = true
@@ -284,7 +346,7 @@ struct VoucherView: View {
                 .buttonStyle(NutPhuStyle(full: false))
             }
             // Phát xong thì ẩn ô số đơn (như web): chỉ còn câu trả lời và nút gỡ.
-            if k.choPhat, daGo == nil, phat?.ok != true { khoiPhat(k) }
+            if k.choPhat, daGo == nil, phat?.ok != true, phat?.layToKhac != true { khoiPhat(k) }
             if let phat, daGo == nil { kqPhat(phat); if phat.goDuoc { khoiGo(phat) } }
             if let daGo { kqPhat(daGo) }
         }
@@ -302,7 +364,11 @@ struct VoucherView: View {
                 .coChu(18, .semibold).monospacedDigit()
                 .padding(.horizontal, 14).frame(height: 50)
                 .background(Palette.mtSurfaceCell, in: .rect(cornerRadius: 14, style: .continuous))
-                .onChange(of: soDon) { _, v in let l = VoucherMa.locDon(v); if l != v { soDon = l } }
+                .disabled(dangPhat)
+                .onChange(of: soDon) { _, v in
+                    let l = VoucherMa.locDon(v); if l != v { soDon = l }
+                    if phat?.ok != true { phat = nil }
+                }
             Button { Task { await guiPhat(k, pos: nil) } } label: {
                 if dangPhat { ProgressView().tint(.white) } else { Text("Phát tờ này") }
             }
@@ -329,6 +395,7 @@ struct VoucherView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Gỡ tờ này khỏi đơn \(soDon)? Tờ về lại chưa phát.").coChu(14.5, .semibold).foregroundStyle(Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let loiGo { Text(loiGo).coChu(13.5).foregroundStyle(Palette.mtDangerInk).fixedSize(horizontal: false, vertical: true) }
                     HStack(spacing: 8) {
                         Button { Task { await guiGo(p) } } label: {
                             if dangGo { ProgressView() } else { Text("Gỡ khỏi đơn") }
@@ -349,18 +416,19 @@ struct VoucherView: View {
     private var oGoTay: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("QR mờ, không quét được?").coChu(15, .semibold)
-            Text("Gõ 6 ký tự cuối của mã in dưới QR.").coChu(13.5).foregroundStyle(Palette.muted)
+            Text("Gõ 6 ký tự cuối của mã ở mặt trước.").coChu(13.5).foregroundStyle(Palette.muted)
             HStack(spacing: 8) {
-                TextField("6 ký tự", text: $goTay)
-                    .textInputAutocapitalization(.characters).autocorrectionDisabled().keyboardType(.asciiCapable)
+                // Không lọc chữ: gõ có dấu thì máy chủ nhắc tắt bộ gõ tiếng Việt (câu của máy chủ).
+                TextField("6 ký tự cuối", text: $goTay)
+                    .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     .focused($oGo).submitLabel(.search).onSubmit { kiemGoTay() }
                     .coChu(20, .bold).monospaced()
                     .padding(.horizontal, 14).frame(height: 50)
                     .background(Palette.mtSurfaceCell, in: .rect(cornerRadius: 14, style: .continuous))
-                    .onChange(of: goTay) { _, v in let l = VoucherMa.locGo(v); if l != v { goTay = l } }
+                    .onChange(of: goTay) { _, v in if v.count > 40 { goTay = String(v.prefix(40)) } }
                 Button { kiemGoTay() } label: { Text("Kiểm") }
                     .buttonStyle(NutChinhStyle(full: false))
-                    .disabled(VoucherMa.goTay(goTay) == nil || dangHoi)
+                    .disabled(!VoucherMa.duGo(goTay) || dangHoi)
             }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
@@ -422,49 +490,76 @@ struct VoucherView: View {
     }
 
     private func kiemGoTay() {
-        guard let q = VoucherMa.goTay(goTay), !dangHoi else { return }
+        let q = goTay.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard VoucherMa.duGo(q), !dangHoi else { return }
         oGo = false
         dangQuet = false
         Task { await kiem(q) }
     }
 
     private func kiem(_ q: String) async {
-        dangHoi = true; loi = nil; ketQua = nil; phat = nil; soDon = ""; daChep = false; hoiGo = false; daGo = nil
-        defer { dangHoi = false }
-        do { ketQua = try await store.kiem(q) }
-        catch let e as API.APIError where e.status == 403 { }
-        catch { loi = LoadError.text(error) ?? "Chưa kiểm được mã, thử lại." }
+        let lan = luot.moi()
+        dangHoi = true; ketQua = nil; phat = nil; soDon = ""; daChep = false; hoiGo = false; daGo = nil; hong = nil; loiGo = nil
+        let kq: VoucherKiem?
+        var hongMoi: String?
+        do { kq = try await store.kiem(q) }
+        catch let e as API.APIError where e.status == 403 { kq = nil }
+        catch is CancellationError { kq = nil }
+        catch { kq = VoucherLoi.kiem(error); hongMoi = q }
+        // Lượt đã cũ (bấm Quét tờ khác hay kiểm mã khác trong lúc chờ): bỏ câu trả lời này.
+        guard luot.conLa(lan) else { return }
+        ketQua = kq; hong = hongMoi
+        dangHoi = false
     }
 
     private func guiPhat(_ k: VoucherKiem, pos: String?) async {
         guard let ma = k.ma, !soDon.isEmpty else { return }
+        guard !dangPhat else { return }
         oDon = false
+        let lan = luot.so
         dangPhat = true
         defer { dangPhat = false }
-        do {
-            let p = try await store.phat(ma: ma, don: soDon, pos: pos)
-            if p.phaiChonPos { chonPos = p.chonPos } else { phat = p }
-        } catch {
-            phat = nil
-            loi = LoadError.text(error) ?? "Chưa phát được, thử lại."
+        let p: VoucherPhat
+        do { p = try await store.phat(ma: ma, don: soDon, pos: pos) }
+        catch let e as API.APIError where e.status == 403 { return }
+        catch { p = VoucherLoi.phat(error) }
+        guard luot.conLa(lan) else { return }
+        phat = p
+        if p.phaiChonPos { chonPos = p.chonPos }
+        if p.suaDon { boiDenSoDon() }
+    }
+
+    /// canSua = "don": đưa con trỏ vào ô số đơn và bôi đen cả ô để gõ đè.
+    private func boiDenSoDon() {
+        oDon = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil)
         }
     }
 
     private func guiGo(_ p: VoucherPhat) async {
-        guard let to = p.to else { return }
-        dangGo = true
+        guard let to = p.to, !dangGo else { return }
+        let lan = luot.so
+        dangGo = true; loiGo = nil
         defer { dangGo = false }
         do {
-            daGo = try await store.go(to: to)
-            hoiGo = false
-            if daGo?.ok == true { phat = nil }
+            // Gỡ lần hai: máy chủ trả ok kèm "Tờ số N đang chưa phát", coi là xong.
+            let r = try await store.go(to: to)
+            guard luot.conLa(lan) else { return }
+            if r.ok { daGo = r; hoiGo = false; phat = nil } else { loiGo = ([r.tieuDe] + r.dong).joined(separator: " ") }
+        } catch let e as API.APIError where e.status == 403 {
         } catch {
-            loi = LoadError.text(error) ?? "Chưa gỡ được, thử lại."
+            guard luot.conLa(lan) else { return }
+            loiGo = VoucherLoi.cau(error)
         }
     }
 
     private func quetLai() {
-        ketQua = nil; phat = nil; loi = nil; goTay = ""; soDon = ""; daChep = false; hoiGo = false; daGo = nil; lac = false
+        guard !dangPhat, !dangGo else { return }
+        _ = luot.moi()
+        dangHoi = false; hong = nil; loiGo = nil
+        ketQua = nil; phat = nil; goTay = ""; soDon = ""; daChep = false; hoiGo = false; daGo = nil; lac = false
         dangQuet = true
     }
 

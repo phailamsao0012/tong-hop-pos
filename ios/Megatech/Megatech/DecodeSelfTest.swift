@@ -698,18 +698,19 @@ enum DecodeSelfTest {
 
         // Bản 24: Quét voucher — giải mã chữ QR, ô gõ tay, chọn màu và nút theo dữ liệu máy chủ (số ảo).
         do {
-            r.check("V_QR_NGUYEN_VAN", VoucherMa.tuQR("  AO-QT-TOT001\n") == "AO-QT-TOT001")
-            r.check("V_QR_RONG", VoucherMa.tuQR(" \n ") == nil)
-            // Bộ lọc QR như laQrVoucher (lib/voucher/vung-quet.ts): 6–40 ký tự, không có : / ? = & @.
-            r.check("V_QR_6_40", VoucherMa.laQrVoucher("ABCDEF") && VoucherMa.laQrVoucher(String(repeating: "A", count: 40))
-                    && !VoucherMa.laQrVoucher("ABCDE") && !VoucherMa.laQrVoucher(String(repeating: "A", count: 41)))
-            r.check("V_QR_BO_KHOANG_TRANG", VoucherMa.laQrVoucher("  ABCDEF  ") && !VoucherMa.laQrVoucher("  ABCDE \n"))
-            for c in [":", "/", "?", "=", "&", "@"] { r.check("V_QR_CAM_\(c)", !VoucherMa.laQrVoucher("AO-QT\(c)TOT001") && VoucherMa.tuQR("AO-QT\(c)TOT001") == nil) }
-            r.check("V_QR_LINK", VoucherMa.tuQR("https://vi-du.vn/v?ma=AO-QT-TOT001") == nil && VoucherMa.tuQR("mailto:a@b") == nil)
-            r.check("V_QR_GACH_DUOC", VoucherMa.tuQR("AO-QT-TOT001") == "AO-QT-TOT001")
-            r.check("V_GO_TAY_6", VoucherMa.goTay("tot 001") == "TOT001" && VoucherMa.goTay("ab-cd-ef") == "ABCDEF")
-            r.check("V_GO_TAY_THIEU", VoucherMa.goTay("TOT01") == nil && VoucherMa.goTay("TOT0012") == nil && VoucherMa.goTay("ĐÔI002") == nil)
-            r.check("V_LOC_GO", VoucherMa.locGo("ab-cd-efgh") == "ABCDEF" && VoucherMa.locGo("tô1") == "T1")
+            // Bộ lọc QR như laQrVoucher (web 59628fff): "XX-YY-" + đúng 6 ký tự, hoặc đúng 6 ký tự; có cả chữ lẫn số.
+            r.check("V_QR_BO", VoucherMa.tuQR("  AO-QT-TOT001\n") == "AO-QT-TOT001" && VoucherMa.tuQR("ao-qt-tot001") == "ao-qt-tot001")
+            r.check("V_QR_6_KY_TU", VoucherMa.laQrVoucher("TOT001") && VoucherMa.laQrVoucher(" r9j3ux "))
+            r.check("V_QR_THIEU_THUA", !VoucherMa.laQrVoucher("TOT01") && !VoucherMa.laQrVoucher("TOT0012") && !VoucherMa.laQrVoucher("AO-QT-TOT01") && !VoucherMa.laQrVoucher("AO-QT-TOT0012"))
+            r.check("V_QR_CHU_LAN_SO", !VoucherMa.laQrVoucher("ABCDEF") && !VoucherMa.laQrVoucher("123456") && !VoucherMa.laQrVoucher("AO-QT-ABCDEF") && !VoucherMa.laQrVoucher("AO-QT-123456"))
+            r.check("V_QR_VAN_DON", !VoucherMa.laQrVoucher("SPXVN0123456789") && !VoucherMa.laQrVoucher("GHN-12AB34CD"))
+            r.check("V_QR_SDT", !VoucherMa.laQrVoucher("0901234567") && !VoucherMa.laQrVoucher("+84901234567"))
+            r.check("V_QR_LINK", VoucherMa.tuQR("https://vi-du.vn/v?ma=AO-QT-TOT001") == nil && VoucherMa.tuQR("AO-QT/TOT001") == nil && VoucherMa.tuQR("AO:QT-TOT001") == nil)
+            r.check("V_QR_KY_TU_LA", !VoucherMa.laQrVoucher("TOT-01") && !VoucherMa.laQrVoucher("TÔT001") && !VoucherMa.laQrVoucher("AO-QT-TOT 01"))
+            // Ô gõ tay như mucGo (web): đủ 6 ký tự cuối hoặc đủ số điện thoại; có dấu từ 3 ký tự thì vẫn hỏi để máy chủ nhắc.
+            r.check("V_GO_DU", VoucherMa.mucGo("tot001") == 2 && VoucherMa.mucGo("AO-QT-TOT001") == 2 && VoucherMa.mucGo("0901 234 567") == 2)
+            r.check("V_GO_CHUA_DU", VoucherMa.mucGo("TOT01") == 0 && VoucherMa.mucGo("09012") == 0 && VoucherMa.mucGo("") == 0)
+            r.check("V_GO_CO_DAU", VoucherMa.mucGo("R9J3Ũ") == 1 && VoucherMa.duGo("R9J3Ũ") && !VoucherMa.duGo("AB"))
             r.check("V_LOC_DON", VoucherMa.locDon("12 34-5a") == "12345")
             r.check("V_MAU", VoucherMau(may: "tot") == .tot && VoucherMau(may: "luu_y") == .luuY && VoucherMau(may: "xau") == .xau
                     && VoucherMau(may: "thuong") == .thuong && VoucherMau(may: nil) == .thuong && VoucherMau(may: "do") == .thuong)
@@ -740,7 +741,30 @@ enum DecodeSelfTest {
             let (g2, _) = VoucherDemo.reply(path: "/api/voucher/phat", method: "POST", q: [:], body: ["to": "to-ao-chu004", "huy": true])
             let (g3, _) = VoucherDemo.reply(path: "/api/voucher/kiem", method: "GET", q: ["q": "CHU004"], body: [:])
             r.check("V_GO_TO", (g0 as? [String: Any])?["to"] as? String == "to-ao-chu004" && (g1 as? [String: Any])?["ok"] as? Bool == true
-                    && (g2 as? [String: Any])?["ok"] as? Bool == false && (g3 as? [String: Any])?["phatDuoc"] as? Bool == true)
+                    && (g2 as? [String: Any])?["ok"] as? Bool == true && (g3 as? [String: Any])?["phatDuoc"] as? Bool == true)
+            // Gỡ lần hai: ok kèm "Tờ số N đang chưa phát" là xong, không báo lỗi.
+            let (g4, _) = VoucherDemo.reply(path: "/api/voucher/phat", method: "POST", q: [:], body: ["to": "to-ao-chu004", "huy": true])
+            let lan2 = (try? JSONSerialization.data(withJSONObject: g4)).flatMap { try? JSONDecoder().decode(VoucherPhat.self, from: $0) }
+            r.check("V_GO_LAN_HAI", lan2?.ok == true && lan2?.tieuDe == "Tờ số 4 đang chưa phát")
+            // chonPos chỉ một cửa hàng vẫn hỏi, không tự chọn.
+            let mot = p(#"{"ok":false,"mau":"luu_y","tieuDe":"Đơn này tạo quá 30 ngày","dong":[],"chonPos":[{"pos":"pos-a","ten":"Cửa hàng mẫu A","khach":"Khách Mẫu 1"}]}"#)
+            r.check("V_CHON_POS_MOT", mot?.phaiChonPos == true && mot?.chonPos?.count == 1)
+            // canSua: "ma" lấy tờ khác, "don" bôi đen ô số đơn, thiếu hay lạ thì bỏ qua.
+            let suaMa = p(#"{"ok":false,"mau":"xau","tieuDe":"Tờ này không dùng được","dong":[],"chonPos":null,"canSua":"ma"}"#)
+            let suaDon = p(#"{"ok":false,"mau":"xau","tieuDe":"Không thấy đơn","dong":[],"chonPos":null,"canSua":"don"}"#)
+            let suaLa = p(#"{"ok":false,"mau":"xau","tieuDe":"x","dong":[],"canSua":"khac"}"#)
+            let suaSai = p(#"{"ok":false,"mau":"xau","tieuDe":"x","dong":[],"canSua":3}"#)
+            r.check("V_CAN_SUA", suaMa?.layToKhac == true && suaMa?.suaDon == false && suaDon?.suaDon == true && suaDon?.layToKhac == false
+                    && suaLa?.layToKhac == false && suaLa?.suaDon == false && suaSai?.canSua == nil && xong?.canSua == nil)
+            // Mất mạng, máy chủ bận: "Chưa nhận được trả lời" + "Mạng chập chờn…", bấm lại được; 4xx thì câu của máy chủ.
+            let mang = VoucherLoi.kiem(URLError(.notConnectedToInternet)), ban = VoucherLoi.phat(API.APIError(message: "x", status: 503))
+            let tuChoi = VoucherLoi.phat(API.APIError(message: "Mỗi lần chỉ kiểm một mã", status: 400))
+            r.check("V_MAT_MANG", mang.tieuDe == "Chưa nhận được trả lời" && mang.dong == ["Mạng chập chờn. Bấm lại sau vài giây."] && mang.kieu == .xau
+                    && ban.tieuDe == "Chưa nhận được trả lời" && tuChoi.tieuDe == "Chưa gửi được" && tuChoi.dong == ["Mỗi lần chỉ kiểm một mã"])
+            // Khoá lượt: câu trả lời về muộn của lượt cũ không hiện đè lên tờ sau.
+            var luot = VoucherLuot()
+            let l1 = luot.moi(); let l2 = luot.moi()
+            r.check("V_LUOT_TRE", !luot.conLa(l1) && luot.conLa(l2))
             r.check("V_DEMO_DUOI", VoucherDemo.duoi("ao-qt-tot001") == "TOT001" && VoucherDemo.duoi("TOT001") == "TOT001")
         }
 
