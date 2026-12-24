@@ -53,12 +53,15 @@ struct TheDoanhThuCongTy: View {
     @State private var loiKhoa: String?
     @State private var thuLai = 0
     @State private var daLamMoi = 0
+    /// Bản 25: lượt Thử lại đã chạy; chỉ lượt thử lại mới tải ép, sau đó đổi bộ lọc vẫn dùng bộ nhớ 60 giây.
+    @State private var daThuLai = 0
     /// Bản 25: số đang hiện là số đã nhớ từ lúc này (tải lỗi hay đang tải lại), hiện "số lúc HH:mm".
     @State private var cu: SoKhoa<Date>?
     /// Bản 25: lượt tải lại tự động khi mở lại app / số bộ phận vừa về: chỉ một lượt gọi.
     @State private var motLuot = false
     @Environment(\.scenePhase) private var phase
-    private var key: String { "\(period.key)|\(pos)" }
+    /// Bản 25: khoá có cả ngày của kỳ: app nằm nền qua đêm, mở lại là khoá đổi, ô tự tải lại, số hôm qua không khớp khoá mới.
+    private var key: String { "\(period.key)|\(period.range.0)|\(period.range.1)|\(pos)" }
     private var hom: Bool { period == .today }
 
     var body: some View {
@@ -82,7 +85,8 @@ struct TheDoanhThuCongTy: View {
                                 .redacted(reason: so == nil ? .placeholder : [])
                         }.buttonStyle(.theBam).disabled(so == nil)
                             .accessibilityLabel("Doanh thu công ty, \(so.map { Fmt.shortMoney($0.0) } ?? "đang tải"), mở số theo POS")
-                        if so != nil, let t = cu.cua(key) {
+                        // Bản 25: "số lúc" chỉ hiện khi lượt tải đã lỗi (không hiện lúc đang tải, thẻ không nhảy cao thấp).
+                        if so != nil, loiKhoa == key, let t = cu.cua(key) {
                             Text(TaiLaiDoanhThu.soLuc(t)).coChu(12, .medium).foregroundStyle(.white.opacity(0.85))
                         }
                     }
@@ -98,8 +102,8 @@ struct TheDoanhThuCongTy: View {
         }
         .theXanh()
         .task(id: "\(key)|\(lamMoi)|\(thuLai)") {
-            let ep = lamMoi != daLamMoi || thuLai > 0
-            daLamMoi = lamMoi
+            let ep = lamMoi != daLamMoi || thuLai != daThuLai
+            daLamMoi = lamMoi; daThuLai = thuLai
             await load(force: ep)
         }
         // Bản 25: đang lỗi mà mở lại app, hay số bộ phận vừa về, thì tự tải lại một lượt.
@@ -123,7 +127,7 @@ struct TheDoanhThuCongTy: View {
     }
 
     @MainActor private func load(force: Bool) async {
-        let k = key, r = period.range, ids = pos.isEmpty ? [] : [pos]
+        let k = key, r = period.range, ids = pos.isEmpty ? [] : [pos], uid = auth.me?.userId ?? ""
         if !force, let (t, v) = BoNhoTheXanh.ref[k], Date.now.timeIntervalSince(t) < Freshness.window {
             ref = SoKhoa(khoa: k, so: v); cu = nil
         } else {
@@ -136,7 +140,7 @@ struct TheDoanhThuCongTy: View {
                 let v = try await TaiLaiDoanhThu.chay(
                     toiDa: toiDa,
                     // Cùng bộ lọc đang có lượt chạy (kể cả lượt tải sẵn lúc mở khoá) thì chờ chung, không gọi thêm.
-                    lay: { try await DoanhThuChung.ref.lay(k) { try await API.pancakeRef(start: r.0, end: r.1, posIds: ids) } },
+                    lay: { try await DoanhThuChung.ref.lay("\(uid)|\(k)") { try await API.pancakeRef(start: r.0, end: r.1, posIds: ids) } },
                     ngu: { try await Task.sleep(for: .seconds($0)) },
                     ghi: { lan, e, giay in print("[DTCT] luot \(lan) loi \(TaiLaiDoanhThu.maLoi(e)) sau \(String(format: "%.1f", giay)) giay") }
                 )

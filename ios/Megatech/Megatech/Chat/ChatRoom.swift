@@ -528,6 +528,7 @@ struct ChatRoomView: View {
                             .coChu(17, .bold)
                             .foregroundStyle(Palette.ink)
                             .lineLimit(1)
+                            .chuTrenVet()
                         if let tag {
                             Ico("bookmark.fill")
                                 .font(.system(size: 10.5))
@@ -542,7 +543,7 @@ struct ChatRoomView: View {
                         }
                     }
 
-                    headerSubtitle(room)
+                    headerSubtitle(room).chuTrenVet()
                 }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

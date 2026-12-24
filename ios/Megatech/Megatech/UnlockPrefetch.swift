@@ -84,7 +84,8 @@ final class UnlockPrefetch: @unchecked Sendable {
         let canOverview = me.canView("overview")
         switch NavMemory.launchTab {
         case .overview where canOverview:
-            let r = NavMemory.period.range, pos = NavMemory.pos, ids = pos.isEmpty ? [] : [pos]
+            // Bản 25: "Mở app vào: Tổng quan (kỳ Hôm nay)" thì app mở kỳ Hôm nay (AppNav.openForcesToday), tải sẵn đúng kỳ đó.
+            let r = (NavMemory.open == .home ? Period.today : NavMemory.period).range, pos = NavMemory.pos, ids = pos.isEmpty ? [] : [pos]
             var out = [API.sectionsPath(start: r.0, end: r.1, posIds: ids, product: NavMemory.product)]
             // Bản 25: ô Doanh thu công ty dùng chung kết quả này (cùng lúc với sections), không gọi thêm.
             out.append(API.pancakeRefPath(start: r.0, end: r.1, posIds: ids))

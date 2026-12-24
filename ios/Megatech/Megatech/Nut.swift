@@ -393,8 +393,8 @@ struct TrangRong<Nut: View>: View {
             HStack(spacing: 12) {
                 hinh
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).coChu(14.5, .semibold).foregroundStyle(Palette.ink)
-                    if let mota, !mota.isEmpty { Text(mota).coChu(12.5).foregroundStyle(Palette.muted) }
+                    Text(title).coChu(14.5, .semibold).foregroundStyle(Palette.ink).chuTrenNen()
+                    if let mota, !mota.isEmpty { Text(mota).coChu(12.5).foregroundStyle(Palette.muted).chuTrenNen() }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 6)
@@ -406,8 +406,8 @@ struct TrangRong<Nut: View>: View {
             VStack(spacing: 14) {
                 hinh
                 VStack(spacing: 5) {
-                    Text(title).coChu(16, .bold).foregroundStyle(Palette.ink)
-                    if let mota, !mota.isEmpty { Text(mota).coChu(14).foregroundStyle(Palette.muted) }
+                    Text(title).coChu(16, .bold).foregroundStyle(Palette.ink).chuTrenNen()
+                    if let mota, !mota.isEmpty { Text(mota).coChu(14).foregroundStyle(Palette.muted).chuTrenNen() }
                 }
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

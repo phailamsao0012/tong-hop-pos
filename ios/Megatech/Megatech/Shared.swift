@@ -153,6 +153,7 @@ struct OrderListView: View {
                             .foregroundStyle(Palette.warn)
                     }
                 }
+                .chuTrenNen()
                 .padding(.horizontal, 4)
 
                 if let error, rows.isEmpty {
@@ -227,7 +228,6 @@ struct OrderListView: View {
         }
         .overlay(alignment: .top) { if loading && rows.isEmpty && error == nil { Skeleton(height: 320).padding(.horizontal, 16).padding(.top, 120) } }
         .navigationTitle(active.title)
-        .background(Palette.mtBackground)
         .navigationBarTitleDisplayMode(.inline).brandNav()
         .toolbar { if filterable { ToolbarItem(placement: .primaryAction) { Button { showFilter = true } label: { Label("Lọc", so: "line.3.horizontal.decrease.circle") } } } }
         .sheet(isPresented: $showFilter) { MTFilterSheet(title: "Lọc đơn", existingNavigation: true) { OrderFilterSheet(query: active) { edited = $0 } } }
@@ -551,7 +551,7 @@ struct OrderDetailView: View {
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .first { !$0.isEmpty } ?? "Chưa gắn NV"
 
-        Section("Phản hồi & phụ trách đơn") {
+        Section {
             if isConfirmed {
                 HStack(spacing: 10) {
                     IconSquare("checkmark.seal.fill", tint: MTSignalTier.strong.color, size: 36)
@@ -596,7 +596,7 @@ struct OrderDetailView: View {
             if let src = d.source?.trimmingCharacters(in: .whitespacesAndNewlines), !src.isEmpty {
                 row("Nguồn đơn", src)
             }
-        }
+        } header: { MucDau("Phản hồi & phụ trách đơn") }
     }
 
     var body: some View {
@@ -746,7 +746,7 @@ struct OrderDetailView: View {
                 }
 
                 if !d.items.isEmpty {
-                    Section("Sản phẩm · \(d.items.count) món") {
+                    Section {
                         ForEach(Array(d.items.enumerated()), id: \.offset) { _, i in
                             HStack(alignment: .firstTextBaseline) {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -767,10 +767,10 @@ struct OrderDetailView: View {
                                 Text(money(i.total ?? 0)).font(.subheadline.weight(.semibold)).monospacedDigit()
                             }
                         }
-                    }
+                    } header: { MucDau("Sản phẩm · \(d.items.count) món") }
                 }
 
-                Section("Chi tiết tiền đơn hàng") {
+                Section {
                     HStack {
                         Text("Tổng thanh toán (sau giảm)")
                             .font(.subheadline.weight(.semibold))
@@ -785,11 +785,11 @@ struct OrderDetailView: View {
                     row("Phí vận chuyển (ship)", money(d.shippingFee ?? 0))
                     row("Tổng thực thu (Doanh thu)", money(d.net ?? 0), bold: true)
                     if let c = d.cod, c > 0 { row("Tiền thu hộ (COD)", money(c)) }
-                }
+                } header: { MucDau("Chi tiết tiền đơn hàng") }
 
                 confirmationAuditSection(d)
 
-                Section("Mốc thời gian từng bước") {
+                Section {
                     row("1. Tạo đơn", OrderAuditTime.dateTime(d.createdAt))
                     if let a = d.sellerAssignedAt { row("   Chia người bán", OrderAuditTime.dateTime(a)) }
                     row("2. Xác nhận đơn", d.firstConfirmedAt != nil ? OrderAuditTime.dateTime(d.firstConfirmedAt) : "Chưa xác nhận", bold: d.firstConfirmedAt != nil)
@@ -797,9 +797,9 @@ struct OrderDetailView: View {
                     row("4. Giao thành công", d.deliveredAt != nil ? OrderAuditTime.dateTime(d.deliveredAt) : "—")
                     if let a = d.returnedAt { row("Hoàn hàng", OrderAuditTime.dateTime(a), bold: true) }
                     if let a = d.cancelledAt { row("Huỷ đơn", OrderAuditTime.dateTime(a), bold: true) }
-                }
+                } header: { MucDau("Mốc thời gian từng bước") }
 
-                Section("Vận đơn & ghi chú") {
+                Section {
                     HStack {
                         Text("Đơn vị vận chuyển").foregroundStyle(.secondary)
                         Spacer()
@@ -841,9 +841,9 @@ struct OrderDetailView: View {
                     } else {
                         row("Ghi chú đơn", "Không có ghi chú")
                     }
-                }
+                } header: { MucDau("Vận đơn & ghi chú") }
 
-                Section("Cuộc gọi liên quan (CSKH)") {
+                Section {
                     let calls = LocalCallLedger.mergedCustomerCallLogs(
                         serverCalls: d.calls,
                         customerRef: d.phoneRef,
@@ -874,24 +874,23 @@ struct OrderDetailView: View {
                             .padding(.vertical, 2)
                         }
                     }
-                }
+                } header: { MucDau("Cuộc gọi liên quan (CSKH)") }
 
                 if !d.history.isEmpty {
-                    Section("Lịch sử chuyển trạng thái") {
+                    Section {
                         ForEach(Array(d.history.enumerated()), id: \.offset) { _, h in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(h.fromName ?? "—") → \(h.toName ?? "—")").font(.subheadline)
                                 Text("\(h.by ?? "Hệ thống") · \(OrderAuditTime.dateTime(h.at))").font(.caption).foregroundStyle(.secondary)
                             }
                         }
-                    }
+                    } header: { MucDau("Lịch sử chuyển trạng thái") }
                 }
                 if let u = d.pancakeUrl.flatMap(URL.init) { Section { Link(destination: u) { Label("Mở trên Pancake POS", so: "arrow.up.right.square") } } }
             } else if error == nil && !forbidden { Skeleton(height: 260).listRowBackground(Color.clear) }
         }
         .navigationTitle("Chi tiết đơn hàng")
         .scrollContentBackground(.hidden)
-        .background(Palette.mtBackground)
         .listRowBackground(Palette.mtSurfaceCard)
         .navigationBarTitleDisplayMode(.inline).brandNav()
         .toolbar {
@@ -2029,4 +2028,11 @@ struct CallDelegationSheet: View {
             errorText = error.localizedDescription
         }
     }
+}
+
+/// Bản 25: tên mục của List nằm thẳng trên nền khắc, có quầng để nét khắc không gạch chữ.
+struct MucDau: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).chuTrenNen() }
 }

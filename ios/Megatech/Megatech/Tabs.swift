@@ -315,6 +315,21 @@ struct RootTabs: View {
             try? await Task.sleep(for: .milliseconds(1200))
             handleDeepLink(u)
         }
+        // Lượt chụp ảnh (số ảo): MEGATECH_DBG_MO mở một tab / trang không có đường dẫn riêng.
+        .task {
+            guard let m = ProcessInfo.processInfo.environment["MEGATECH_DBG_MO"] else { return }
+            try? await Task.sleep(for: .milliseconds(1200))
+            switch m {
+            case "sale": nav.main = .sale
+            case "mkt": nav.main = .mkt
+            case "van-don": nav.main = .ops
+            case "tin-nhan": nav.main = .chat
+            case "khac": nav.main = .more
+            case "thong-bao": nav.main = .overview; nav.overviewPath = [.alerts]
+            case "don": nav.main = .overview; nav.overviewPath = [.orders(OrderQuery(start: Period.month.range.0, end: Period.month.range.1))]
+            default: break
+            }
+        }
         #endif
     }
     @MainActor private func handleDeepLink(_ url: URL) {
@@ -1365,6 +1380,7 @@ struct MoreHome: View {
                 Text(versionLabel)
                     .mtFont(.caption)
                     .foregroundStyle(Color.inkSoft)
+                    .chuTrenNen()
                     .frame(maxWidth: .infinity)
                     .padding(.top, 4)
             }
@@ -1423,6 +1439,7 @@ struct MoreHome: View {
             Text(title)
                 .font(.system(size: 13.5, weight: .bold))
                 .foregroundStyle(Palette.muted)
+                .chuTrenNen()
                 .padding(.horizontal, 4)
                 .padding(.top, 2)
 

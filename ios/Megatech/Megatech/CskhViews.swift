@@ -276,7 +276,7 @@ struct CallsView: View {
                     }
                 }
                 if filter == "all" || !isCskh {
-                    HStack { Text("Theo nhân viên · \(rows.count) người").mtFont(.cardHeader).foregroundStyle(Color.ink); Spacer(); ExportButton(view: "calls", filename: "cuoc-goi-\(isCskh ? "cskh" : "sale")-\(period.range.0)-\(period.range.1)", headers: ["Nhân viên", "Bộ phận", "Cuộc gọi", "Khách đã gọi", "Đơn chốt", "Doanh thu", "Data đang cầm", "Ngày hoạt động"]) { rows.map { [$0.name, $0.department ?? "", Fmt.int($0.callCount), Fmt.int($0.customers), Fmt.int($0.orders), Fmt.int($0.net), Fmt.int($0.assigned), Fmt.int($0.activeDays)] } } }
+                    HStack { Text("Theo nhân viên · \(rows.count) người").mtFont(.cardHeader).foregroundStyle(Color.ink).chuTrenNen(); Spacer(); ExportButton(view: "calls", filename: "cuoc-goi-\(isCskh ? "cskh" : "sale")-\(period.range.0)-\(period.range.1)", headers: ["Nhân viên", "Bộ phận", "Cuộc gọi", "Khách đã gọi", "Đơn chốt", "Doanh thu", "Data đang cầm", "Ngày hoạt động"]) { rows.map { [$0.name, $0.department ?? "", Fmt.int($0.callCount), Fmt.int($0.customers), Fmt.int($0.orders), Fmt.int($0.net), Fmt.int($0.assigned), Fmt.int($0.activeDays)] } } }
                     VStack(spacing: 0) {
                         let list = rows.sorted { countBy == "customers" ? $0.customers > $1.customers : $0.callCount > $1.callCount }
                         ForEach(Array(list.enumerated()), id: \.element.id) { i, s in

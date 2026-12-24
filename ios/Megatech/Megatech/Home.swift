@@ -27,7 +27,9 @@ struct HomeView: View {
     @State private var dataPos = ""
     /// Mở lại tab mà số chưa quá 60 giây thì không tải lại (kéo để làm mới thì luôn tải).
     @State private var fresh = Freshness()
-    private var key: String { "\(period.key)|\(pos)|\(product)" }
+    /// Bản 25: khoá có cả ngày của kỳ, sang ngày mới mở lại app thì task(id: key) tải lại, số hôm qua không còn khớp khoá.
+    private var key: String { "\(period.key)|\(period.range.0)|\(period.range.1)|\(pos)|\(product)" }
+    @Environment(\.scenePhase) private var phase
     /// 4 bảng đọc /api/reports/sections, web chỉ mở cho người xem được Tổng quan POS.
     private var allowed: Bool { auth.me?.canView("overview") ?? false }
     /// Đang xem một số POS (chọn POS hoặc tài khoản giới hạn POS): chi phí quảng cáo là của mọi POS nên không chia được.
@@ -103,6 +105,11 @@ struct HomeView: View {
                 .appRoutes()
                 .refreshable { lamMoi += 1; await load(force: true) }
                 .task(id: key) { await load() }
+                // Bản 25: quay lại app sang ngày mới (như HomeFeed): khoá đổi thì task(id: key) đã tải lại số;
+                // tăng lamMoi để thẻ xanh cũng tải ép, không dùng số nhớ của ngày cũ.
+                .onChange(of: phase) { _, p in
+                    if p == .active, !dataKey.isEmpty, dataKey != key { lamMoi += 1 }
+                }
             }
         }
     }

@@ -268,7 +268,8 @@ struct BotCaiDatView: View {
                 ScrollView { VStack(spacing: 12) { TheXanhCho(); Skeleton(height: 300) }.padding(MT.gutter) }
             }
         }
-        .background(Palette.bg)
+        // Bản 25: mở như trang con thì nền khắc (NenTren); trong phiếu giữ nền trơn.
+        .background { if trongPhieu { Palette.bg } else { NenTren() } }
         .navigationTitle("Cài đặt bot")
         .navigationBarTitleDisplayMode(.inline)
         .modifier(DauManBot(trongPhieu: trongPhieu))

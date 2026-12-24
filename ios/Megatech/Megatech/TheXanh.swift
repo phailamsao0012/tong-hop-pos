@@ -5,16 +5,34 @@ import SwiftUI
 /// Vệt xanh nhạt ở đầu mọi màn, đứng yên khi cuộn (đặt làm nền của màn).
 struct NenTren: View {
     @Environment(\.colorScheme) private var scheme
+    /// Hệ số độ đậm hoạ tiết (1 = HoaTietNen.dam). Đầu trang con dùng thấp hơn để nét khắc không gạch tiêu đề của thanh máy.
+    var hoaTiet: Double = 1
     var body: some View {
         // Vệt nằm trong overlay để không làm khung lớn ra (dùng được làm nền của đầu màn thấp).
         Palette.mtBackground
             .overlay(alignment: .top) { Self.vet }
-            .overlay { HoaTietNen() }
+            .overlay { HoaTietNen().opacity(hoaTiet) }
             .clipped()
             .ignoresSafeArea().accessibilityHidden(true)
     }
     /// Vệt xanh đầu trang (sáng 340 pt, tối 260 pt).
     static var vet: some View { VetXanh() }
+    /// Màu nền trang tại toạ độ y trên màn (khớp VetXanh và mtBackground), cho quầng chữ.
+    static func mauTai(_ y: CGFloat, toi: Bool) -> Color {
+        let moc: [(CGFloat, UInt32)] = toi
+            ? [(0, 0x123321), (260, 0x08120F)]
+            : [(0, 0xCFEEB0), (110, 0xE4F5D3), (210, 0xEEF6EC), (340, 0xF2F6F3)]
+        func rgb(_ h: UInt32) -> (Double, Double, Double) { (Double(h >> 16 & 0xFF) / 255, Double(h >> 8 & 0xFF) / 255, Double(h & 0xFF) / 255) }
+        guard let cuoi = moc.last else { return Palette.mtBackground }
+        if y >= cuoi.0 { let c = rgb(cuoi.1); return Color(red: c.0, green: c.1, blue: c.2) }
+        let yy = max(0, y)
+        for k in 1..<moc.count where yy <= moc[k].0 {
+            let (y0, h0) = moc[k - 1], (y1, h1) = moc[k]
+            let t = Double((yy - y0) / (y1 - y0)), a = rgb(h0), b = rgb(h1)
+            return Color(red: a.0 + (b.0 - a.0) * t, green: a.1 + (b.1 - a.1) * t, blue: a.2 + (b.2 - a.2) * t)
+        }
+        return Palette.mtBackground
+    }
 }
 private struct VetXanh: View {
     @Environment(\.colorScheme) private var scheme
@@ -110,27 +128,42 @@ struct HoaTietThe: View {
 }
 /// Chữ nằm thẳng trên nền khắc: quầng màu nền để nét khắc không cắt ngang chữ.
 struct ChuTrenNen: ViewModifier {
-    var mau: Color = Palette.mtBackground
-    func body(content: Content) -> some View {
-        // Quầng đặc: 8 bản sao chữ lệch 2,5 pt quanh nét, đổi sang màu nền (sáng hết rồi nhân màu), làm mềm 1,2 pt.
-        // Bóng đổ (shadow) mỏng quá, nét khắc vẫn cắt qua chữ; cách này nở nét chữ thành một vùng nền liền.
-        content.background {
-            ZStack {
-                ForEach(0..<8, id: \.self) { i in
-                    let g = Double(i) * .pi / 4
-                    content.offset(x: 2.5 * cos(g), y: 2.5 * sin(g))
+    /// nil: lấy đúng màu nền khắc tại chỗ chữ đang đứng (vệt xanh đầu màn nhạt dần xuống mtBackground, xem NenTren.mauTai).
+    var mau: Color? = nil
+    @Environment(\.colorSchemeContrast) private var tuongPhan
+    @Environment(\.colorScheme) private var scheme
+    @ViewBuilder func body(content: Content) -> some View {
+        // Bản 25: quầng đặc tô đúng màu nền rồi cắt theo hình chữ nở 2,5 pt (8 bản sao lệch quanh nét), làm mềm 1,2 pt.
+        // Cách cũ (.brightness(1) rồi nhân màu) vượt mức trắng: viền trắng ở màn sáng, hào quang xanh ở màn tối.
+        // Tăng tương phản thì hoạ tiết đã ẩn (HoaTietNen), nên không cần quầng.
+        if tuongPhan == .increased {
+            content
+        } else {
+            content.background {
+                GeometryReader { g in
+                    // Nền trang đứng yên, vệt neo mép trên màn: màu tại toạ độ màn của chữ (đổi theo khi cuộn).
+                    (mau ?? NenTren.mauTai(g.frame(in: .global).midY, toi: scheme == .dark))
+                        .padding(-6)
+                        .mask {
+                            ZStack {
+                                ForEach(0..<8, id: \.self) { i in
+                                    let a = Double(i) * .pi / 4
+                                    content.offset(x: 2.5 * cos(a), y: 2.5 * sin(a))
+                                }
+                            }
+                            .padding(6).blur(radius: 1.2)
+                        }
                 }
+                .allowsHitTesting(false).accessibilityHidden(true)
             }
-            .brightness(1).colorMultiply(mau).blur(radius: 1.2)
-            .allowsHitTesting(false).accessibilityHidden(true)
         }
     }
 }
 extension View {
     /// Quầng màu nền cho chữ nằm thẳng trên nền khắc (bản 25).
-    func chuTrenNen(_ mau: Color = Palette.mtBackground) -> some View { modifier(ChuTrenNen(mau: mau)) }
+    func chuTrenNen(_ mau: Color? = nil) -> some View { modifier(ChuTrenNen(mau: mau)) }
     /// Quầng theo vệt xanh đầu trang (sáng 0xDCF1C5, tối 0x102C1D), cho tiêu đề đầu màn.
-    func chuTrenVet() -> some View { modifier(ChuTrenNen(mau: Palette.dynamic(0xDCF1C5, 0x102C1D))) }
+    func chuTrenVet() -> some View { modifier(ChuTrenNen()) }  // Bản 25: màu tự lấy theo vệt tại chỗ chữ
 }
 extension View {
     /// Nền thẻ xanh (bo 24, lề 17). Chân thẻ dùng TheXanhChan đặt cuối cùng trong VStack với lề âm.

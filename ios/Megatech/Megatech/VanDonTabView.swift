@@ -938,6 +938,7 @@ struct VanDonTabView: View {
             .font(.system(size: 12, weight: .regular))
             .foregroundStyle(Palette.muted)
             .fixedSize(horizontal: false, vertical: true)
+            .chuTrenNen()
             .padding(.horizontal, 2)
     }
 
@@ -1438,8 +1439,8 @@ struct GioSoDong: View {
             } else {
                 Circle().fill(cu ? Palette.warn : Palette.mtBrandPrimary).frame(width: 7, height: 7)
             }
-            Text("Cập nhật \(GioSo.ngay(luc).map { Fmt.hm($0) } ?? "")").coChu(13, .medium).foregroundStyle(cu ? Palette.warn : Palette.muted)
-            Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted.opacity(0.8))
+            Text("Cập nhật \(GioSo.ngay(luc).map { Fmt.hm($0) } ?? "")").coChu(13, .medium).foregroundStyle(cu ? Palette.warn : Palette.muted).chuTrenNen()
+            Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted.opacity(0.8)).chuTrenNen()
         }
         .padding(.horizontal, 6)
         .accessibilityElement(children: .combine)

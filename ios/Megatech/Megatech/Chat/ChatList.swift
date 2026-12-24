@@ -169,6 +169,7 @@ struct ChatHome: View {
                 Text("Tin nhắn")
                     .coChu(30, .bold)
                     .foregroundStyle(Palette.ink)
+                    .chuTrenVet()
                     .accessibilityAddTraits(.isHeader)
 
                 Spacer(minLength: 8)
@@ -348,7 +349,7 @@ struct ChatHome: View {
                             .offset(x: heId == r.id ? -164 : 0)
                     }
                     .listRowInsets(EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14))
-                    .listRowBackground(r.pinnedRoom ? Palette.mtRowStripe : Color.mtSurfaceCard)
+                    .listRowBackground(Color.mtSurfaceCard.overlay(r.pinnedRoom ? Palette.mtRowStripe : .clear)) // Bản 25: sọc ghim trong suốt, lót nền thẻ để nét khắc không xuyên
                     .listRowSeparatorTint(Palette.mtRowDivider)
                     .alignmentGuide(.listRowSeparatorLeading) { _ in 66 }
                     // Bản 23 (B): vuốt trái Ghim, Tắt báo, Thêm (Ẩn nằm trong Thêm và menu bấm giữ).

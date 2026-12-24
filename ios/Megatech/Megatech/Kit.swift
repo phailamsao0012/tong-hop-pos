@@ -39,7 +39,7 @@ struct GroupTitle: View {
     var info: InfoText? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack { Text(title).mtFont(.cardHeader).chuTrenNen(); if let info { InfoButton(info) } }
+            HStack { Text(title).mtFont(.cardHeader).chuTrenNen(); if let info { InfoButton(info).chuTrenNen() } }
             if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).chuTrenNen() }
         }.foregroundStyle(Palette.ink)
     }
@@ -534,20 +534,21 @@ struct TabHeader: View {
 struct DauConNen: View {
     var body: some View {
         GeometryReader { g in
-            DauManNen().frame(height: g.safeAreaInsets.top).frame(maxHeight: .infinity, alignment: .top)
+            DauManNen(hoaTiet: 0.3 / HoaTietNen.dam).frame(height: max(0, g.safeAreaInsets.top - 14)).frame(maxHeight: .infinity, alignment: .top)
                 .ignoresSafeArea(edges: .top)
         }
         .allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 struct DauManNen: View {
+    var hoaTiet: Double = 1
     var body: some View {
-        NenTren()
+        NenTren(hoaTiet: hoaTiet)
             .mask {
                 VStack(spacing: 0) {
                     Rectangle()
                     LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
-                }.padding(.bottom, -14).ignoresSafeArea(edges: .top)
+                }.ignoresSafeArea(edges: .top)
             }
             .padding(.bottom, -14)
             .allowsHitTesting(false)
@@ -642,14 +643,14 @@ struct PageTitle: View {
             if embedded && !title.isEmpty {
                 HStack(spacing: 8) {
                     if let icon { MetricIcon(icon, size: 16).foregroundStyle(Palette.accent) }
-                    Text(title).mtFont(.cardHeader).foregroundStyle(Palette.ink)
+                    Text(title).mtFont(.cardHeader).foregroundStyle(Palette.ink).chuTrenNen()
                     Spacer(minLength: 8)
                     if subtitle == nil, let trailing { trailing }
                 }
             }
             if subtitle != nil || (trailing != nil && !(embedded && subtitle == nil)) {
                 HStack(alignment: .top) {
-                    if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
+                    if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).chuTrenNen() }
                     Spacer(minLength: 8)
                     if let trailing { trailing }
                 }
@@ -689,8 +690,8 @@ struct SectionHead: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
         HStack {
-            Text(title).mtFont(.cardHeader).foregroundStyle(Color.ink)
-            if let info { InfoButton(info) }
+            Text(title).mtFont(.cardHeader).foregroundStyle(Color.ink).chuTrenNen()
+            if let info { InfoButton(info).chuTrenNen() }
             if let count { Text("\(count)").font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(Palette.badge, in: .capsule) }
             Spacer()
             if let action {
@@ -698,7 +699,7 @@ struct SectionHead: View {
                 else { Text(action).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent) }
             }
         }
-        if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
+        if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).chuTrenNen() }
         }
     }
 }
