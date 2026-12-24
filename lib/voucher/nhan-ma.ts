@@ -15,9 +15,11 @@ const sach = (s: string) => s.normalize('NFKC').replace(/[\u200B-\u200D\u2060\uF
 const hoa = (s: string) => sach(s).toUpperCase();
 const TU = /[\p{L}\p{N}]+/gu;
 const tachTu = (s: string) => hoa(s).match(TU) ?? [];
+/** Từ dài hơn chừng này không phải chữ người gõ: để nguyên, không gỡ. */
+const DAI_TU = 300;
 /** Gỡ phần đầu của bộ và mã có thật ra khỏi một từ dính liền: "ĐỔI7K4MPA" thành "ĐỔI" + "7K4MPA". */
 function goDinh(t: string, kho: KhoMa): string[] {
-  if (t.length <= DAI_MA) return t ? [t] : [];
+  if (t.length <= DAI_MA || t.length > DAI_TU) return t ? [t] : [];
   const dau = kho.dau.find((d) => t.startsWith(d));
   if (dau) return [dau, ...goDinh(t.slice(dau.length), kho)];
   if (kho.ma.has(t.slice(-DAI_MA))) return [...goDinh(t.slice(0, -DAI_MA), kho), t.slice(-DAI_MA)];
@@ -216,6 +218,8 @@ const GIUA = new Set(['MỚI', 'MOI', 'SẼ', 'SE', 'MUỐN', 'MUON', 'ĐƯỢC'
 const DE_DANH: readonly (readonly [readonly string[], readonly string[]])[] = [
   [['CHƯA', 'CHUA', 'KHÔNG', 'KHONG', 'KO'], ['DÙNG', 'DUNG', 'SỬ', 'SU', 'XÀI', 'XAI']], [['ĐỂ', 'DE'], ['DÀNH', 'DANH', 'SAU', 'LẦN', 'LAN', 'ĐƠN', 'DON']], [['GIỮ', 'GIU'], ['LẠI', 'LAI']],
 ];
+/** Chữ đếm món quà: "tặng 1 gói men kèm theo mã". */
+const DON_VI = new Set(['GÓI', 'GOI', 'KG', 'KÍ', 'KÝ', 'KI', 'LÍT', 'LIT', 'CHAI', 'HỘP', 'HOP', 'BAO', 'TÚI', 'CAN', 'LỌ', 'BỊCH']);
 /** Một, hai...: "1 đôi ủng" không phải đổi. */
 const DEM = (tu: string) => /^\d+$/.test(tu) || ['MỘT', 'MOT', 'HAI', 'BA', 'MẤY', 'MAY', 'VÀI', 'VAI', 'CẶP', 'CAP'].includes(tu);
 /** Chữ gọi tờ voucher. */
@@ -225,6 +229,7 @@ const NOI = (tu: string) => /^\d+$/.test(tu) || TO_GIAY.has(tu) || ['VÀ', 'VA',
 /**
  * Xét 6 từ đứng trước mã và chữ "đổi" trong 5 từ đứng sau, không lấn sang mã khác. Các mã viết liền nhau ("ĐỔI A và B") dùng chung chữ đứng trước.
  * Chữ "kèm", "dùng" chỉ tính khi nói tới tờ voucher ("kèm voucher A", "kèm A"), không tính "tặng kèm 1 gói men theo voucher A".
+ * "Tặng 1 gói men kèm theo mã A" là quà đi cùng mã, có cả hai nghĩa. "ĐỔI A, B để lần sau": chữ đứng sau là của riêng mã cuối.
  * "Chưa đổi", "không dùng" là đơn không đổi quà. "Không" phải liền câu với "đổi": "Cho xem hàng, không thử. ĐỔI A" là đơn đổi quà.
  */
 export function ghiKieu(ghiChu: string | null | undefined, ma: string, kho: KhoMa): Kieu {
@@ -252,6 +257,12 @@ export function ghiKieu(ghiChu: string | null | undefined, ma: string, kho: KhoM
     return i > tuDau && lien(i) && (am(i - 1) || (i > tuDau + 1 && lien(i - 1) && GIUA.has(t[i - 1]) && am(i - 2)));
   };
   const deDanh = (i: number) => DE_DANH.some(([a, b]) => a.includes(t[i]) && b.includes(t[i + 1] ?? '') && lien(i + 1));
+  /** Trước chữ "kèm" ở từ thứ i, trong cùng câu, có "tặng" một món đếm được. "Tặng kèm voucher" thì không có món nào ở giữa. */
+  const tangMon = (i: number, tuDau: number) => {
+    let mon = false;
+    for (let j = i - 1; j >= tuDau && lien(j + 1); j--) { if (t[j] === 'TẶNG' || t[j] === 'TANG') return mon; mon ||= /^\d/.test(t[j]) || DON_VI.has(t[j]); }
+    return false;
+  };
   /** Từ `a` tới `b` có sang câu mới, dòng mới không. */
   const sangCau = (a: number, b: number) => truoc.slice(a, b + 1).some((x) => /[\n\r.;!?]/.test(x));
 
@@ -263,17 +274,19 @@ export function ghiKieu(ghiChu: string | null | undefined, ma: string, kho: KhoM
     if (n && t.slice(n.den, x.tu).every(NOI) && (!n.kem || !sangCau(n.den, x.tu))) { n.den = x.den; n.ma.push(x.ma); continue; }
     const dau = Math.max(n?.den ?? 0, x.tu - 6), tu = Array.from({ length: x.tu - dau }, (_, i) => dau + i);
     const viec = tu.filter((i) => laDoi(i) || laDung(i, x.tu)), kem = tu.filter((i) => KEM.has(t[i]) && chi(i, x.tu)), am = [...viec, ...kem].some((i) => phuDinh(i, dau)) || (!viec.length && !kem.length && tu.some((i) => i + 1 < x.tu && deDanh(i)));
-    nhom.push({ den: x.den, ma: [x.ma], doi: viec.some((i) => !phuDinh(i, dau)), kem: kem.some((i) => !phuDinh(i, dau)), khong: am, dau: Math.min(x.tu, ...viec, ...kem) });
+    nhom.push({ den: x.den, ma: [x.ma], doi: viec.some((i) => !phuDinh(i, dau)) || kem.some((i) => !phuDinh(i, dau) && tangMon(i, Math.max(n?.den ?? 0, i - 8))), kem: kem.some((i) => !phuDinh(i, dau)), khong: am, dau: Math.min(x.tu, ...viec, ...kem) });
   }
   let doi = false, kem = false, khong = false;
   nhom.forEach((n, k) => {
     if (!n.ma.includes(ma)) return;
+    const maCuoi = n.ma.length > 1 && n.ma.at(-1) === ma, het = nhom[k + 1]?.dau ?? t.length;
+    if (n.doi && maCuoi) for (let i = n.den; i < Math.min(het, n.den + 5) && !sangCau(i, i); i++) if ((laDoi(i) && phuDinh(i, n.den)) || (i + 1 < het && deDanh(i))) { khong = true; return; }
     kem ||= n.kem; doi ||= n.doi; khong ||= n.khong;
     // Chữ "đổi" đứng sau mã: chỉ xét khi trước mã không nói gì, và chữ đó không phải của mã kế tiếp.
     // "KÈM A, B đổi quà": chữ "đổi" liền câu với mã cuối nhóm thì không chắc là kèm nữa.
-    const cuoi = n.kem && n.ma.length > 1 && n.ma.at(-1) === ma;
+    const cuoi = n.kem && maCuoi;
     if (n.doi || n.khong || (n.kem && !cuoi)) return;
-    for (let i = n.den; i < Math.min(nhom[k + 1]?.dau ?? t.length, n.den + 5); i++) {
+    for (let i = n.den; i < Math.min(het, n.den + 5); i++) {
       if (cuoi && sangCau(i, i)) return;
       if (laDoi(i)) { if (phuDinh(i, n.den)) khong = true; else doi = true; }
       else if (deDanh(i)) khong = true;

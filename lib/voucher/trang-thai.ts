@@ -33,6 +33,8 @@ export const conSong = (d: Don) => !DON_CHET.includes(d.status);
 export const DA_GUI = [2, 3, 15, 16];
 export const daGui = (d: Don) => DA_GUI.includes(d.status);
 export const chuaGui = (d: Don) => conSong(d) && !daGui(d);
+/** Khách đã nhận hàng: không thể là gói đang đóng. */
+export const daToi = (d: Don) => d.status === 3 || d.status === 16;
 
 const ms = (iso: string) => Date.parse(/Z$|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`);
 /** Ngày giờ VN của một mốc UTC (Pancake trả không có đuôi Z). */
@@ -42,6 +44,8 @@ export const soSdt = (s: string | null | undefined) => { const n = (s ?? '').rep
 const theoTao = (a: Don, b: Don) => ms(a.tao) - ms(b.tao) || a.id.localeCompare(b.id);
 const TU_CHOI: LoaiViec[] = ['hai_don', 'khach_khac', 'qua_han'];
 
+/** Dấu của một câu hỏi: loại việc, đơn, đơn kia. Nút gửi kèm dấu này: màn hình để mở từ trước mà câu hỏi đã khác thì máy chủ không nhận. */
+export const dauHoi = (v: Viec) => [v.loai, v.don.id, v.donKhac?.id ?? '', v.chuaDoi ? 'chua' : ''].join('|');
 /** Việc này có đang hỏi câu `loai` cho đơn `don` không. Nút bấm từ màn hình cũ, khi việc đã có người xử lý, thì không. */
 export function dangHoi(v: Viec, loai: string, don: string): boolean {
   if (loai === 'khong_ro') return v.loai === 'khong_ro' ? (v.donKhac ?? v.don).id === don : ['chua_phat', 'kem_hai'].includes(v.loai) && v.don.id === don;
@@ -58,8 +62,8 @@ export function tinhTo(to: To, bo: Bo, cac: readonly DonCoMa[], phatTay: Don | n
   // "Giữ đơn trước" chỉ có nghĩa khi đơn trước còn đó và còn giữ mã. Đơn được giữ huỷ, hoàn, bị "Không cho", hoặc hoá ra là lúc phát thì xét lại
   // đơn từng bị bỏ: quà có khi vẫn nằm trong đơn đó, không được để mã mở lại cho người khác. Gói đã gửi mà không có quà thì thôi.
   // Xét lại rồi anh bấm "Có quà" thì câu "không tính" cũ hết hẳn: đơn được giữ có sống lại cũng không âm thầm lấy lại mã.
-  const don = new Map(cac.map((c) => [c.don.id, c.don])), hoi = (d: string, l: LoaiViec) => (l === 'hai_don' && quyet(to.ma, d, 'tinh_lai') === 'co' ? undefined : quyet(to.ma, d, l));
-  const giuDuoc = (k: Don | undefined): k is Don => !!k && conSong(k) && hoi(k.id, 'khach_khac') !== 'khong' && hoi(k.id, 'qua_han') !== 'khong' && hoi(k.id, 'khong_ro') !== 'phat';
+  const don = new Map(cac.map((c) => [c.don.id, c.don])), kieuGhi = new Map(cac.map((c) => [c.don.id, c.kieu])), hoi = (d: string, l: LoaiViec) => (l === 'hai_don' && quyet(to.ma, d, 'tinh_lai') === 'co' ? undefined : quyet(to.ma, d, l));
+  const laPhat = new Set<string>(), giuDuoc = (k: Don | undefined): k is Don => !!k && conSong(k) && !laPhat.has(k.id) && hoi(k.id, 'khach_khac') !== 'khong' && hoi(k.id, 'qua_han') !== 'khong' && (hoi(k.id, 'khong_ro') ?? kieuGhi.get(k.id)) !== 'phat';
   const hetNghia = (d: string): boolean => {
     const boDi = don.get(d), qua = new Set([d]);
     if (!boDi || !conSong(boDi) || hoi(d, 'go_qua') === 'xem') return false;
@@ -71,7 +75,11 @@ export function tinhTo(to: To, bo: Bo, cac: readonly DonCoMa[], phatTay: Don | n
     }
     return true;
   };
-  return tinh(to, bo, cac, phatTay, (_m, d, l) => { const q = hoi(d, l); return l === 'hai_don' && q === 'khong' && hetNghia(d) ? undefined : q; }, homNay, (d) => hoi(d, 'hai_don') === 'khong');
+  const tinhLai = () => tinh(to, bo, cac, phatTay, (_m, d, l) => { const q = hoi(d, l); return l === 'hai_don' && q === 'khong' && hetNghia(d) ? undefined : q; }, homNay, (d) => hoi(d, 'hai_don') === 'khong');
+  // Tính ra đơn được giữ lại chính là đơn phát (ghi chú của nó vừa sửa từ "đổi" thành mã trơn): đơn bị bỏ phải xét lại, tính thêm lần nữa.
+  let r = tinhLai();
+  for (let p = r.donPhat?.id; p && !laPhat.has(p) && cac.some((c) => hoi(c.don.id, 'hai_don') === 'khong' && giu(to.ma, c.don.id) === p); p = r.donPhat?.id) { laPhat.add(p); r = tinhLai(); }
+  return r;
 }
 
 /** `tungBo` = đơn này từng bị bỏ ở việc "Một mã ghi ở 2 đơn"; `quyet` đã bỏ những câu hết nghĩa. */

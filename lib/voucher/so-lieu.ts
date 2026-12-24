@@ -9,7 +9,7 @@ import { phoneVariants } from '@/lib/shared/search-query';
 import { shownPhone } from '@/lib/shared/tim-ban-ghi';
 import { docBo, docTo, khoTu, voucherBat, type DongDon, type DongQuyet } from '@/lib/voucher/bang';
 import { coTuKhoa, ghiKieu, maGan, quanhMa, type KhoMa } from '@/lib/voucher/nhan-ma';
-import { conSong, daGui, DON_CHET, ngayVn, soSdt, tinhTo, tongTo, type Bo, type Don, type DonCoMa, type KetQuaTo, type LoaiViec, type TinhTrang, type To, type Tong, type Viec } from '@/lib/voucher/trang-thai';
+import { conSong, daGui, dauHoi, DON_CHET, ngayVn, soSdt, tinhTo, tongTo, type Bo, type Don, type DonCoMa, type KetQuaTo, type LoaiViec, type TinhTrang, type To, type Tong, type Viec } from '@/lib/voucher/trang-thai';
 
 /** Người xem: đủ để biết được thấy gì. `userId` để đếm lượt thử mã sai. */
 export type NguoiXem = Pick<SessionUser, 'role' | 'views' | 'posIds' | 'team' | 'teamScope'> & { displayName?: string; userId?: string };
@@ -92,8 +92,8 @@ export async function napVoucher(db: D1Database, now = Date.now()): Promise<Nap 
 
 export type DonXem = { so: string; pos: string; ngay: string; khach: string; sdt: string; nguoi: string; link: string | null } | { an: true };
 export type ToXem = { khoa: string; bo: number; stt: number; ma: string; tt: TinhTrang; phat: DonXem | null; tu: 'trang' | 'ghi_chu' | null; doi: DonXem | null; lyDo: string | null; huyDuoc: boolean; /** Nút "gói này không có quà, mở lại mã" của tờ đã đổi, chỉ cho người được quyết. */ moLai: GuiQuyet | null };
-/** Nội dung một nút: gửi nguyên lên POST /api/voucher/quyet. */
-export type GuiQuyet = { don: string; loai: LoaiViec; chon: string; to?: string; chu?: string };
+/** Nội dung một nút: gửi nguyên lên POST /api/voucher/quyet. `hoi` = dấu của câu hỏi đang hiện (dauHoi). */
+export type GuiQuyet = { don: string; loai: LoaiViec; chon: string; to?: string; chu?: string; hoi?: string };
 export type ViecXem = { khoa: string; muc: 'do' | 'cam'; tieuDe: string; dong: string[]; nut: { nhan: string; phu?: boolean; gui: GuiQuyet }[]; mo: { nhan: string; link: string }[]; nhac: string | null };
 /** Một nút đã bấm, để bấm nhầm thì hoàn tác được. Gửi lại `gui` với chon = null. */
 export type DaQuyet = { khoa: string; nhan: string; dong: string; gui: Omit<GuiQuyet, 'chon'> };
@@ -135,7 +135,7 @@ const them = (...s: (string | null | undefined | false)[]) => s.filter(Boolean).
 /** Chữ và nút của một việc "Cần xem". Nút chỉ có khi được quyết. */
 function viecXem(nap: Nap, u: NguoiXem, k: KetQuaTo, v: Viec, shop: ReadonlyMap<string, string>): ViecXem {
   const { don, donKhac } = v, qua = nap.bo.get(k.to.bo)?.ten ?? '', ma = maXem(nap, u, k.to), to = khoaTo(k.to);
-  const nut = (nhan: string, d: Don, loai: LoaiViec, chon: string, phu = false) => ({ nhan, phu, gui: { to, don: d.id, loai, chon } });
+  const nut = (nhan: string, d: Don, loai: LoaiViec, chon: string, phu = false) => ({ nhan, phu, gui: { to, don: d.id, loai, chon, hoi: dauHoi(v) } });
   const dau = `${ma} · ${qua}`, nguoi = (d: Don) => d.nguoi || 'chưa rõ người lên đơn', guiChua = (d: Don) => (daGui(d) ? 'đã gửi' : 'chưa gửi');
   /** Hai cửa hàng trùng số đơn thì phải nói thêm tên cửa hàng. */
   const soDon = (d: Don) => (donKhac && donKhac.id !== don.id && donKhac.so === don.so ? `${d.so} ${posShortName(d.pos)}` : d.so);
@@ -209,8 +209,9 @@ const CAU: Record<string, string> = {
 /** Mọi câu "không tính", "không cho" luôn còn để sửa lại, dù bấm từ lâu; các câu khác chỉ giữ 20 câu gần nhất. */
 const SO_DA_QUYET = 20, NHIEU_NHAT = 100;
 function daQuyetXem(nap: Nap, u: NguoiXem): DaQuyet[] {
-  const thay = thayPos(u);
-  return nap.nhatKy.filter((x) => x.loai !== 'goi' && thay(posCua(x.don))).filter((x, i) => i < SO_DA_QUYET || x.chon === 'khong').slice(0, NHIEU_NHAT).map((x) => {
+  // Bấm "Giữ đơn trước/sau" thì web tự ghi luôn đơn được giữ là đơn đổi quà: một lần bấm, một dòng, hoàn tác cả hai.
+  const thay = thayPos(u), keo = new Set(nap.nhatKy.flatMap((x) => (x.loai === 'hai_don' && x.giu ? [`${x.ma}|${x.giu}|${x.luc}`] : [])));
+  return nap.nhatKy.filter((x) => x.loai !== 'goi' && !(x.loai === 'khong_ro' && x.chon === 'doi' && keo.has(`${x.ma}|${x.don}|${x.luc}`)) && thay(posCua(x.don))).filter((x, i) => i < SO_DA_QUYET || x.chon === 'khong').slice(0, NHIEU_NHAT).map((x) => {
     const k = nap.theoMa.get(x.ma), la = x.chon.startsWith('la:') ? nap.theoMa.get(x.chon.slice(3)) : null, so = x.don.slice(x.don.indexOf(':') + 1);
     return { khoa: khoaQuyet(k ? khoaTo(k.to) : x.ma, x.don, x.loai), nhan: la ? `"${x.ma}" là ${nap.dauDu(la.to)}` : CAU[`${x.loai}=${x.chon}`] ?? x.chon,
       dong: them(k ? nap.dauDu(k.to) : `"${x.ma}"`, `đơn ${so}`, x.boi, `${ngayGon(x.luc)}`), gui: { ...(k ? { to: khoaTo(k.to) } : { chu: x.ma }), don: x.don, loai: x.loai as LoaiViec } };

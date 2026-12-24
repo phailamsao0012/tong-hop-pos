@@ -73,6 +73,9 @@ void test('ghi chú nói đổi quà hay kèm gói', () => {
   // "Gửi", "bỏ", "tặng" dùng cho cả hai việc; "doi 3 thon 5" là địa chỉ; "kèm 1 gói men" không nói về tờ voucher.
   for (const s of ['7K4MPA', 'voucher XX-YY-7K4MPA', 'tặng voucher 7K4MPA', 'khách đổi địa chỉ 7K4MPA', 'đổi hàng cho khách, mã 7K4MPA', 'đã bỏ voucher 7K4MPA vào gói', 'gửi voucher XX-YY-7K4MPA', 'khách gửi mã 7K4MPA', 'doi 3 thon 5, 7K4MPA', 'tặng kèm 1 gói men theo voucher 7K4MPA']) assert.equal(k(s), null, s);
   assert.equal(k('khách đổi quà, kèm voucher 7K4MPA'), 'lan');
+  // Quà đi cùng mã trong một câu: đọc được cả hai nghĩa thì phải hỏi. "Tặng kèm voucher", hay quà ở câu khác, vẫn là lúc phát.
+  for (const s of ['Tặng 1 gói men kèm theo mã 7K4MPA', 'tặng 2kg men kèm voucher 7K4MPA', 'tang 1 chai kem ma 7K4MPA', 'tặng khách hộp men kèm mã 7K4MPA']) assert.equal(k(s), 'lan', s);
+  for (const s of ['tặng kèm voucher 7K4MPA', 'tặng khách kèm voucher 7K4MPA', 'Tặng 1 gói men. Kèm voucher 7K4MPA', 'tặng 1 gói men\nKÈM 7K4MPA', 'giao 2 gói kèm voucher 7K4MPA']) assert.equal(k(s), 'phat', s);
   // Mỗi mã xét phần chữ của riêng nó.
   const hai = 'ĐỔI 9QX3TD, kèm voucher mới 7K4MPA';
   assert.equal(k(hai, '9QX3TD'), 'doi'); assert.equal(k(hai), 'phat');
@@ -81,6 +84,13 @@ void test('ghi chú nói đổi quà hay kèm gói', () => {
   assert.deepEqual([k('KÈM 9QX3TD, ĐỔI 7K4MPA', '9QX3TD'), k('KÈM 9QX3TD, ĐỔI 7K4MPA')], ['phat', 'doi']);
   assert.equal(k('đổi 7K4MPA. Khách đọc lại 7K4MPA'), 'doi');
   assert.equal(k('không có mã'), null);
+  // "ĐỔI A, B để lần sau": chữ đứng sau là của mã cuối, mã đó chưa đổi. Sang câu mới thì xét như câu riêng.
+  for (const [s, a, b] of [['ĐỔI 9QX3TD, 7K4MPA để lần sau', 'doi', 'khong'], ['ĐỔI 9QX3TD và 7K4MPA chưa dùng', 'doi', 'khong'], ['đổi 9QX3TD. 7K4MPA lần sau đổi', 'doi', 'khong'], ['ĐỔI 9QX3TD, 7K4MPA. Để lần sau giao sớm', 'doi', 'doi'], ['ĐỔI 9QX3TD, 7K4MPA giao sáng', 'doi', 'doi']] as const) assert.deepEqual([k(s, '9QX3TD'), k(s)], [a, b], s);
+});
+
+void test('một từ dính liền dài bất thường không làm hỏng việc đọc ghi chú', () => {
+  const dai = `${'7K4MPA'.repeat(5000)} ĐỔI 9QX3TD`; assert.equal(ghiKieu(dai, '9QX3TD', kho), 'doi'); assert.ok(docMa(dai, kho).some((x) => x.ma === '9QX3TD'));
+  assert.equal(ghiKieu(`${'XXYY'.repeat(3000)}7K4MPA`, '7K4MPA', kho), null);
 });
 
 void test('chữ "không", "chưa" của câu khác không biến đơn đổi quà thành đơn chưa đổi', () => {

@@ -16,6 +16,7 @@ import { RANK_STAGES, type RankStage } from '@/lib/reports/mkt-rank';
 import { mktReadSource, withItems, type MktSource } from '@/lib/reports/mkt-source';
 import { saleTeamSql } from '@/lib/teams/sale-team-filter';
 import { mktClosedSql } from '@/lib/reports/mkt-closed';
+import { hamChe } from '@/lib/voucher/bang';
 
 /** Đã xác nhận lần đầu, kể cả sau đó hủy / hoàn (chỉ trừ mới / chờ / xoá). */
 export const EVER_CONFIRMED = "(o.first_confirmed_at IS NOT NULL AND o.status_code NOT IN (0,17,7))";
@@ -194,6 +195,8 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
     ? src.from('o', 'idx_raw_orders_pos_confirmed_status_money')
     : src.from('o', 'idx_raw_orders_pos_created_status_phone');
   const rankWhere = `${scoped} AND ${period}`;
+  // Ghi chú ở bảng "Đơn gần đây" có khi có mã voucher đủ, đổi được quà: che như báo cáo Vận đơn.
+  const che = await hamChe(env.DB);
   const [selected, cohort, selectedMarketers, cohortMarketers, selectedTeams, cohortTeams, products, productOptions, peopleOptions, sourceOptions, recentOrders, names, ...rankResults] = await env.DB.batch([
     env.DB.prepare(`SELECT ${sums} FROM ${src.orders} o WHERE ${selectedWhere}`).bind(...selectedBinds),
     env.DB.prepare(`SELECT ${sums} FROM ${src.orders} o WHERE ${cohortWhere}`).bind(...cohortBinds),
@@ -319,7 +322,7 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
       marketer: r.marketer_id ? nameMap.get(r.marketer_id) ?? `MKT ${r.marketer_id.slice(0, 8)}` : null,
       seller: r.seller_id ? nameMap.get(r.seller_id) ?? `NV ${r.seller_id.slice(0, 8)}` : null,
       care: r.care_id ? nameMap.get(r.care_id) ?? `NV ${r.care_id.slice(0, 8)}` : null,
-      net: num(r.net), source: r.source, note: r.note,
+      net: num(r.net), source: r.source, note: r.note === null ? null : che ? che(r.note) : '',
     })),
     marketerOptions: personOptions('marketer_id'), sellerOptions: personOptions('seller_id'), careOptions: personOptions('care_id'),
     sourceOptions: [...new Set(sources.map((r) => r.source).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b, 'vi')),

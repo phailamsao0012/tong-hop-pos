@@ -71,9 +71,9 @@ void test('ghi chú đổi nghĩa thì câu đã bấm ở Cần xem hết hiệ
   const f = await dung(t); let phut = 0;
   const LOAI = ['khong_ro', 'hai_don', 'go_qua', 'tinh_lai', 'khach_khac', 'goi', 'doc_sai'];
   /** Kéo đơn với ghi chú `a`, sếp trả lời đủ loại câu cho đơn đó (và một câu ở đơn khác), rồi kéo lại với ghi chú `b`. Trả các câu còn lại của đơn. */
-  const con = async (a: string, b: string, status = 1, m = '7K4MPA') => {
+  const con = async (a: string, b: string, status = 1, m = '7K4MPA', chon = 'phat') => {
     f.raw.exec('DELETE FROM voucher_don; DELETE FROM raw_pos_orders; DELETE FROM voucher_quyet'); await f.keo([order(1, { note: a, status, updated_at: `2027-01-20T01:${String(phut++).padStart(2, '0')}:00` })]);
-    for (const [d, l] of [...LOAI.map((x) => [1, x] as const), [2, 'khong_ro'] as const]) f.raw.prepare("INSERT INTO voucher_quyet (ma,don,loai,chon,boi,luc) VALUES (?,?,?,'phat','Chủ','x')").run(m, `${P}:${d}`, l);
+    for (const [d, l] of [...LOAI.map((x) => [1, x] as const), [2, 'khong_ro'] as const]) f.raw.prepare("INSERT INTO voucher_quyet (ma,don,loai,chon,boi,luc) VALUES (?,?,?,?,'Chủ','x')").run(m, `${P}:${d}`, l, chon);
     await f.keo([order(1, { note: b, status, updated_at: `2027-01-20T01:${String(phut++).padStart(2, '0')}:00` })]);
     const ds = f.raw.prepare('SELECT don,loai FROM voucher_quyet').all(); assert.ok(ds.some((x) => x.don === `${P}:2`), 'câu của đơn khác không bị đụng');
     return ds.filter((x) => x.don === `${P}:1`).map((x) => String(x.loai)).sort().join(' ');
@@ -84,6 +84,8 @@ void test('ghi chú đổi nghĩa thì câu đã bấm ở Cần xem hết hiệ
   // Nghĩa còn nguyên: đơn chưa gửi thì hỏi lại "phát hay đổi" vì quà có khi vừa thêm vào gói; đơn đã gửi thì không đụng câu nào.
   assert.equal(await con('KÈM 7K4MPA', 'KÈM 7K4MPA, giao trước 9h'), LOAI.filter((x) => x !== 'khong_ro').sort().join(' ')); for (const status of [2, 3]) assert.equal(await con('KÈM 7K4MPA', 'KÈM 7K4MPA, giao trước 9h', status), HET, String(status));
   assert.equal(await con('ĐỔI 7K4MPA', 'ĐỔI 7K4MPA'), HET, 'ghi chú không đổi');
+  // Câu "là đổi quà" thì viết thêm chữ không bỏ: bỏ đi là mã đã đổi lại mở ra.
+  assert.equal(await con('KÈM 7K4MPA', 'KÈM 7K4MPA, giao trước 9h', 1, '7K4MPA', 'doi'), HET); assert.equal(await con('KÈM 7K4MPA', 'ĐỔI 7K4MPA', 1, '7K4MPA', 'doi'), CHI_GOI);
   // Mã bị xoá khỏi ghi chú: đơn chưa gửi thì bỏ hết câu của đơn đó, chỉ giữ dấu "Đã gọi"; đơn đã gửi thì dòng còn, câu cũng còn.
   assert.equal(await con('ĐỔI 7K4MPA', 'khách thôi đổi'), 'goi'); assert.equal(await con('ĐỔI 7K4MPA', 'khách thôi đổi', 3), HET);
 });

@@ -1,6 +1,6 @@
 // Bốn bảng nhỏ của voucher giấy (plan docs/plans/2026-12-24-voucher-giay), tạo lúc chạy, không thuộc drizzle/.
 // Chỉ lệnh nạp mã trên PC (scripts/pc/nap-ma-voucher.mjs) và bản số ảo tạo bảng. Chưa nạp mã thì trang và lượt kéo đơn không ghi gì.
-import { chuanDau, type KhoMa } from '@/lib/voucher/nhan-ma';
+import { cheMa, chuanDau, type KhoMa } from '@/lib/voucher/nhan-ma';
 import type { Bo, To } from '@/lib/voucher/trang-thai';
 
 /** Công tắc trong app_settings: {"on":false} là ẩn trang và ngừng đọc mã, dữ liệu giữ nguyên. Không có dòng này = bật. */
@@ -65,3 +65,6 @@ async function docKho(db: D1Database, now: number) {
 export async function khoMa(db: D1Database, now = Date.now()): Promise<KhoMa | null> { const k = await docKho(db, now); return k.bat ? k.kho : null; }
 /** Danh sách mã để che trong báo cáo, không theo công tắc: tắt trang thì tờ khách đang giữ vẫn đổi được quà. null = chưa nạp mã. */
 export const khoChe = async (db: D1Database, now = Date.now()): Promise<KhoMa | null> => (await docKho(db, now)).kho;
+/** Hàm che mã trong ghi chú đơn cho các báo cáo: mã đủ là đổi được quà. Không đọc được danh sách mã thì trả null, nơi gọi bỏ trống ghi chú. */
+export const hamChe = (db: D1Database): Promise<((s: string) => string) | null> =>
+  khoChe(db).then((kho) => (s: string) => cheMa(s, kho), (e: unknown) => { console.error('voucher: không đọc được danh sách mã để che', e); return null; });
