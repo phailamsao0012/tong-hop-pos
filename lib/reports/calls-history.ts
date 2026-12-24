@@ -5,6 +5,7 @@ import { POS } from '@/lib/shared/report-model';
 import { vnRangeUtc } from '@/lib/shared/report-time';
 import { CLOSED, revenueDate } from '@/lib/reports/stats';
 import { docDuToi } from '@/lib/reports/du-toi';
+import { teamSubquery, type Team } from '@/lib/teams/team';
 import { DAI_GIO_SO_O, hetCaPhut, khoaKhach, luatNgay, ngayVn, type DongCuoc, type TongNgay } from '@/lib/reports/calls-rules';
 
 // Lịch sử cuộc gọi (ghi chú) của một nhân viên trong kỳ, kèm đơn chốt cùng ngày của khách đó (để xuất Excel).
@@ -12,6 +13,12 @@ const VN_DAY = (col: string) => `date(datetime(${col},'+7 hours'))`;
 const NET = 'COALESCE(o.net_total,COALESCE(o.current_total,0)-COALESCE(o.total_discount,0))';
 type Note = { id: string; pos_id: string; customer_id: string | null; phone: string | null; author_name: string | null; message: string; order_id: string | null; created_at: string; source: string; customer_name: string | null; assigned_user_id: string | null; succeed_order_count: number | null; purchased_amount: number | null };
 type Order = { id: string; source_order_id: string; pos_id: string; phone: string; status_code: number; created_at: string; first_confirmed_at: string | null; net: number; seller_id: string | null; items: string | null; day: string };
+
+/** Người này có thể nằm trong bảng Cuộc gọi của người đang xem không: cùng bộ lọc với bảng (bộ phận và team phụ trách do scopeApi ghi vào URL). */
+export async function trongPhamViBang(authorId: string, team: Team): Promise<boolean> {
+  const q = teamSubquery(team, false);
+  return !q || !!(await env.DB.prepare(`SELECT 1 AS co WHERE ? IN ${q}`).bind(authorId).first());
+}
 
 export async function callsHistory(authorId: string, start: string, end: string, posIds: string[], now = Date.now()) {
   // Chờ xong mới đọc ghi chú: mốc không bao giờ mới hơn số. Người không thuộc CSKH thì web không quét khách của họ, nên không có mốc.
