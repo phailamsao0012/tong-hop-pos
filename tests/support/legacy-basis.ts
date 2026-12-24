@@ -21,3 +21,8 @@ export function legacyRevenueBasis(file: string, source: string) {
   }
   return source;
 }
+
+/** Bản cũ lấy cả ghi chú đã xoá trên Pancake làm lần note cuối (bản mới bỏ, 25/12/2026, xem tests/ghi-chu-da-xoa.test.ts). Bài so cách GHI vì vậy trả dữ liệu ảo không có ghi chú đã xoá. */
+export const pancakeCu = (body: unknown, status: number) => new Response(
+  JSON.stringify(body, (key, value: unknown) => (key === 'notes' && Array.isArray(value) ? value.filter((n: { removed_at?: unknown } | null) => !n?.removed_at) : value)),
+  { status, headers: { 'Content-Type': 'application/json' } });

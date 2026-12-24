@@ -40,12 +40,13 @@ void test('D1: đúng POS và tổng customer_stats; 20 đơn mới; không đ�
   try {
     raw.exec('CREATE TABLE customer_stats (pos_id TEXT,phone TEXT,name TEXT,seller_id TEXT,orders INTEGER,success_orders INTEGER,success_net INTEGER,returned_orders INTEGER,cancelled_orders INTEGER);'
       + 'CREATE TABLE raw_pos_orders (id TEXT,source_order_id TEXT,pos_id TEXT,phone TEXT,seller_id TEXT,created_at TEXT,status_history_json TEXT);'
-      + 'CREATE TABLE customer_notes (id TEXT,pos_id TEXT,phone TEXT,customer_id TEXT,created_at TEXT,message TEXT,author_name TEXT);'
+      + 'CREATE TABLE customer_notes (id TEXT,pos_id TEXT,phone TEXT,customer_id TEXT,created_at TEXT,message TEXT,author_name TEXT,removed_at TEXT);'
       + 'CREATE TABLE pos_customers (pos_id TEXT,customer_id TEXT,phone TEXT);'
       + 'CREATE TABLE audit_log (id TEXT,at TEXT,action TEXT,name TEXT,target TEXT);');
     for (const pos of ['thuy-san', 'other']) raw.prepare('INSERT INTO customer_stats VALUES (?,?,?,?,?,?,?,?,?)').run(pos, phone, 'Khách A', 'nv-a', 25, 10, 1000, 2, 3);
-    raw.prepare('INSERT INTO customer_notes VALUES (?,?,?,?,?,?,?)').run('n', 'thuy-san', phone, null, '2026-10-15', 'Ghi chú A', 'NV A');
-    raw.prepare('INSERT INTO customer_notes VALUES (?,?,?,?,?,?,?)').run('hidden', 'other', phone, null, '2026-10-15', 'Ngoài POS', 'NV A');
+    raw.prepare('INSERT INTO customer_notes VALUES (?,?,?,?,?,?,?,?)').run('n', 'thuy-san', phone, null, '2026-10-15', 'Ghi chú A', 'NV A', null);
+    raw.prepare('INSERT INTO customer_notes VALUES (?,?,?,?,?,?,?,?)').run('hidden', 'other', phone, null, '2026-10-15', 'Ngoài POS', 'NV A', null);
+    raw.prepare('INSERT INTO customer_notes VALUES (?,?,?,?,?,?,?,?)').run('xoa', 'thuy-san', phone, null, '2026-10-15', 'Đã xoá trên Pancake', 'NV A', '2026-10-16T01:00:00');
     for (let i = 1; i <= 21; i++) raw.prepare('INSERT INTO raw_pos_orders VALUES (?,?,?,?,?,?,?)').run(String(i), 'D' + i, 'thuy-san', phone, 'nv-a', '2026-10-' + String(i).padStart(2, '0'), JSON.stringify([{ old_status: 0, status: 17, updated_at: '2026-10-15T01:00:00Z' }]));
     const target = await customerAuditTarget(phone, ['thuy-san']);
     raw.prepare('INSERT INTO audit_log VALUES (?,?,?,?,?)').run('a', '2026-10-15T03:00:00Z', 'customer.view', 'NV A', target);
@@ -56,6 +57,7 @@ void test('D1: đúng POS và tổng customer_stats; 20 đơn mới; không đ�
     assert.equal(result?.timeline.filter((i) => i.kind === 'status').length, 20);
     assert.equal(result?.timeline.some((i) => i.id.startsWith('status:1:')), false);
     assert.equal(result?.timeline.some((i) => i.id === 'note:hidden'), false);
+    assert.equal(result?.timeline.some((i) => i.id === 'note:xoa'), false, 'ghi chú đã xoá trên Pancake không hiện ở dòng thời gian');
     assert.equal(result?.timeline.filter((i) => i.kind === 'audit').length, 1);
     assert.equal(await loadCustomerTimeline(d1(raw), access, phone, ['other']), null);
     const staff = await loadCustomerTimeline(d1(raw), { ...access, role: 'staff' }, phone, []);

@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from 'node
 import { env } from 'cloudflare:workers';
 import { emptyDb } from './support/d1-sqlite';
 import { libPath } from './support/lib-path';
-import { legacyRevenueBasis } from './support/legacy-basis';
+import { legacyRevenueBasis, pancakeCu } from './support/legacy-basis';
 import { SHOPS, dayData, toSourceOrder } from '../lib/demo/world';
 import { fakePancake } from '../lib/demo/fake-pancake';
 import { setPancakeTransport } from '../lib/pancake/pancake';
@@ -38,7 +38,7 @@ void test('K2: three demo days and 24 hours of all sync stages, HR and dispatch 
     t.mock.timers.enable({ apis: ['Date'], now: start });
     setPancakeTransport(async (url, init) => {
       const [status, body] = fakePancake(init.method ?? 'GET', url);
-      return Response.json(body, { status });
+      return pancakeCu(body, status);
     });
     const run = async (sync: typeof currentSync, hr: typeof currentHr, dispatch: typeof currentDispatch, customers: typeof currentCustomers) => {
       let stage = 'seed';
