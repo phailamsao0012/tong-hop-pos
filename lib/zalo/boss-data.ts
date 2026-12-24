@@ -104,9 +104,17 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     x.today_net += Number(r.today_net); x.today_orders += Number(r.today_orders); x.month_net += Number(r.month_net); x.prev_net += Number(r.prev_net); x.prev_orders += Number(r.prev_orders);
     sellerMap.set(String(r.id), x);
   }
-  const sellers = [...sellerMap.values()];
   const ratePos = (ratesToday.results as { id: string | null; pos: string; dept: string; base: number; closed: number }[])
     .filter((r) => r.id).map((r) => ({ id: String(r.id), pos: r.pos, dept: r.dept, base: Number(r.base), closed: Math.min(Number(r.base), Number(r.closed)) }));
+  // Người được chia số trong khoảng giờ mà chưa có đơn chốt nào từ ngày 1 (nhân viên mới, người chưa chốt được đơn nào): bySeller chỉ đọc đơn đã chốt nên
+  // không có họ. Thiếu họ thì cộng "Số chia" từng người không ra ô tổng, và người chốt 0% không lên "Cần kèm" (24/12/2026). Tên lỗi thì ghi mã ngắn như cũ.
+  const chuaChot = new Map(ratePos.filter((r) => r.dept && !sellerMap.has(r.id)).map((r) => [r.id, r.dept] as const));
+  if (chuaChot.size) {
+    const ten = await db.prepare("SELECT user_id AS id, MAX(name) AS name FROM pos_users WHERE name<>'' AND user_id IN (SELECT value FROM json_each(?)) GROUP BY user_id")
+      .bind(JSON.stringify([...chuaChot.keys()])).all<{ id: string; name: string }>().then((x) => new Map(x.results.map((r) => [String(r.id), r.name])), () => new Map<string, string>());
+    for (const [id, dept] of chuaChot) sellerMap.set(id, { id, dept, name: ten.get(id) ?? null, today_net: 0, today_orders: 0, month_net: 0, prev_net: 0, prev_orders: 0 });
+  }
+  const sellers = [...sellerMap.values()];
   const rate = new Map<string, { base: number; closed: number }>();
   for (const r of ratePos) { const x = rate.get(r.id) ?? { base: 0, closed: 0 }; x.base += r.base; x.closed += r.closed; rate.set(r.id, x); }
   const splits = await loadPersonSplits(db, month, posIds, cut);

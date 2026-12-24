@@ -86,9 +86,11 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
       c: dept === 'sale' ? [oc(money(t.net)), oc(num(t.orders)), oc(num(t.base)), ocChot(r, t.base), k] : [oc(money(t.net)), oc(num(t.orders)), ocTb(t.net, t.orders), k] };
   };
   const COT_TEAM = { sale: ['Team', 'Doanh thu', 'Đơn', 'Số chia', 'Chốt', 'KPI'], cskh: ['Team', 'Doanh thu', 'Đơn', 'TB đơn', 'KPI'] };
-  // "Ngoài team" luôn đứng cuối, như ảnh.
-  const teams = (list: TeamRow[]) => [...list.filter((t) => t.name !== OUTSIDE_TEAM), ...list.filter((t) => t.name === OUTSIDE_TEAM)].filter((t) => t.net || t.base || t.orders);
-  const theoTien = <T extends { net: number; orders: number; base: number }>(list: T[]) => list.filter((p) => p.net || p.orders || p.base).sort((a, b) => b.net - a.net);
+  // "Ngoài team" luôn đứng cuối, như ảnh. Team đã đặt KPI thì chưa có số trong khoảng giờ vẫn ghi dòng, để còn phần trăm KPI tháng.
+  const teams = (list: TeamRow[]) => [...list.filter((t) => t.name !== OUTSIDE_TEAM), ...list.filter((t) => t.name === OUTSIDE_TEAM)].filter((t) => t.net || t.base || t.orders || (t.goal && t.name !== OUTSIDE_TEAM));
+  const theoTien = <T extends { net: number; orders: number; base: number; old?: { orders: number } }>(list: T[]) => list.filter((p) => p.net || p.orders || p.base || p.old?.orders).sort((a, b) => b.net - a.net);
+  /** Người bằng 0 không ghi thành dòng (danh sách ngắn), nhưng phải nói có bao nhiêu người như vậy: thẻ này thay luôn thẻ tự chọn vốn ghi cả họ (24/12/2026). */
+  const vang = (n: number) => (n > 0 ? `${num(n)} người ${d.until ? 'chưa có số hôm nay' : 'không có số trong ngày'}, không ghi ở đây` : '');
   const ret = pct(d.sale.returned, d.sale.packed), can = pct(d.sale.cancelled, d.sale.packed);
   const hoan = (nhan: string, phan: string): BaoCaoO => o(nhan, num(d.sale.returned), { phan, phu: `${rateText(ret)} đơn đi của Sale`, ...(ret != null && ret >= BOSS_RETURN_RED ? { do: true, ly: `từ ${BOSS_RETURN_RED}% là đỏ` } : {}), den: donDi('di-hoan') });
   const huy = (nhan: string, phan: string): BaoCaoO => o(nhan, num(d.sale.cancelled), { phan, phu: `${rateText(can)} đơn đi của Sale`, ...(can != null && can >= BOSS_CANCEL_RED ? { do: true, ly: `từ ${BOSS_CANCEL_RED}% là đỏ` } : {}), den: donDi('di-huy') });
@@ -125,11 +127,12 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
         c: [oc(money(p.net)), ocLech(l), oc(num(p.orders)), oc(num(p.base)), ocChot(r, p.base)] };
     }), { cot: ['POS', 'Doanh thu', soCot, 'Đơn', 'Số chia', 'Chốt'], tab: 'POS' }));
     muc.push(...dongMuc('team', 'Sale theo team', teams(d.sale.teams).map((t) => teamDong('sale', t)), { cot: COT_TEAM.sale, tab: 'Team' }));
-    muc.push(...dongMuc('nguoi', 'Từng nhân viên Sale', theoTien(d.sale.people).map((p) => {
+    const sale = theoTien(d.sale.people);
+    muc.push(...dongMuc('nguoi', 'Từng nhân viên Sale', sale.map((p) => {
       const r = closeRate(p);
       return { ten: p.name, so: money(p.net), phu: noi(p.team, `${num(p.orders)} đơn`, `${num(p.base)} số chia`), ...chot(r, p.base), ...nguoi(p.id, 'sale'), ...nhomCua(p.team), ...mucXau(doTl(r, p.base)),
         c: [oc(money(p.net)), oc(num(p.orders)), oc(num(p.base)), ocChot(r, p.base)] };
-    }), { hien: 5, cot: ['Nhân viên', 'Doanh thu', 'Đơn', 'Số chia', 'Chốt'], tab: 'Nhân viên' }));
+    }), { hien: 5, ghiChu: vang(d.sale.people.length - sale.length), cot: ['Nhân viên', 'Doanh thu', 'Đơn', 'Số chia', 'Chốt'], tab: 'Nhân viên' }));
     ghiChu = `Tỉ lệ chốt: đơn lên trong khoảng giờ đã chốt ÷ đơn lên (số chia). Đỏ: chốt dưới ${BOSS_CLOSE_RED}% (từ ${COACH_MIN_BASE} số).`;
   } else if (page === 'cskh') {
     const old = d.cskh.old?.orders ? d.cskh.old : null;
@@ -146,15 +149,15 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
     // Cột "Đơn cũ" chỉ có khi trong danh sách có người chốt đơn cũ.
     const cskh = theoTien(d.cskh.people), coCu = cskh.some((p) => p.old?.orders);
     muc.push(...dongMuc('nguoi', 'Từng nhân viên CSKH', cskh.map((p) => ({ ten: p.name, so: money(p.net), phu: noi(p.team, `${num(p.orders)} đơn`, tb(p.net, p.orders), p.old?.orders ? `đơn cũ +${money(p.old.net)}` : null), ...nguoi(p.id, 'cskh'), ...nhomCua(p.team),
-      c: [oc(money(p.net)), oc(num(p.orders)), ocTb(p.net, p.orders), ...(coCu ? [oc(p.old?.orders ? `+${money(p.old.net)}` : '–')] : [])] })), { hien: 5, cot: ['Nhân viên', 'Doanh thu', 'Đơn', 'TB đơn', ...(coCu ? ['Đơn cũ'] : [])], tab: 'Nhân viên' }));
+      c: [oc(money(p.net)), oc(num(p.orders)), ocTb(p.net, p.orders), ...(coCu ? [oc(p.old?.orders ? `+${money(p.old.net)}` : '–')] : [])] })), { hien: 5, ghiChu: vang(d.cskh.people.length - cskh.length), cot: ['Nhân viên', 'Doanh thu', 'Đơn', 'TB đơn', ...(coCu ? ['Đơn cũ'] : [])], tab: 'Nhân viên' }));
     ghiChu = `Đơn: đơn chốt của nhân viên CSKH. CSKH không xét tỉ lệ chốt.${old ? ` Chốt đơn cũ: ${oldNote(oldDayOf(d))}, không cộng vào doanh thu ở trên.` : ''}`;
   } else if (page === 'mkt') {
-    const rate = closeRate({ base: d.mkt.leads, closed: d.mkt.teams.reduce((a, t) => a + t.closed, 0) });
+    const chotNew = d.mkt.teams.reduce((a, t) => a + t.closed, 0), rate = closeRate({ base: d.mkt.leads, closed: chotNew });
     muc.push({ id: 'so', kieu: 'o', ten: 'Số chính', o: [
       o('DT New', money(d.mkt.kpi.todayNet), { phan: 'dt-new', ...lech(vsPrev(d.mkt.kpi.todayNet, d.mkt.prevNewNet)), phu: kpi(d.mkt.kpi), ...kpiO(d.mkt.kpi), den: lien('mkt') }),
       o('Số new', num(d.mkt.leads), { phan: 'so-new', ...lech(vsPrev(d.mkt.leads, d.mkt.prevLeads), num), phu: leadsSplitText(d.mkt.leadsByPos).slice(0, 120), den: lien('mkt') }),
-      o('Tỉ lệ chốt', rateText(rate), { phan: 'chot', phu: 'đơn New chốt ÷ số new', ...(doTl(rate, d.mkt.leads) ? { do: true, ly: `dưới ${BOSS_CLOSE_RED}%` } : {}), den: lien('mkt') }),
-      o('Chi phí QC', d.mkt.cost ? money(d.mkt.cost) : '–', { phan: 'chi-phi', phu: d.mkt.cost && d.mkt.kpi.todayNet ? `${rateText(pct(d.mkt.cost, d.mkt.kpi.todayNet), 0)} DT New` : 'chưa có chi phí', den: lien('mkt') }),
+      o('Tỉ lệ chốt', rateText(rate), { phan: 'chot', phu: `${num(Math.min(d.mkt.leads, chotNew))}/${num(d.mkt.leads)} số new đã chốt`, ...(doTl(rate, d.mkt.leads) ? { do: true, ly: `dưới ${BOSS_CLOSE_RED}%` } : {}), den: lien('mkt') }),
+      o('Chi phí QC', d.mkt.cost ? money(d.mkt.cost) : '–', { phan: 'chi-phi', phu: !d.mkt.cost ? 'chưa có chi phí' : d.mkt.kpi.todayNet ? `${rateText(pct(d.mkt.cost, d.mkt.kpi.todayNet), 0)} DT New` : 'chưa ra DT New', den: lien('mkt') }),
     ] });
     muc.push(...chuY('Cần kèm', coachMkt(d.mkt.people).slice(0, 5).map((p) => ({ t: `${p.name} (${p.team}): chốt ${rateText(p.rate, 0)} trên ${num(p.leads)} số new`, ten: p.name, ...nhomCua(p.team), so: `${rateText(p.rate, 0)} / ${num(p.leads)} số new`, ...nguoi(p.id, 'mkt') }))));
     muc.push(...dongMuc('team', 'Marketing theo team', d.mkt.teams.map((t) => {
@@ -168,12 +171,13 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
       return { ten: r.prior ? `${r.ten} *` : r.ten, so: `${num(r.closed)} đơn`, phu: noi(`${num(r.leads)} số new`, `Chi ${r.cost ? money(r.cost) : '–'}`), ...chot(t, r.leads), den: lien('mkt'), ...mucXau(doTl(t, r.leads)),
         c: [oc(num(r.closed)), oc(num(r.leads)), ocTien(r.cost), ocChot(t, r.leads)] };
     }), { hien: 6, ghiChu: noi('Số new chia theo sản phẩm marketer chạy, là số ước tính', d.mkt.bySp?.some((r) => r.prior) && '* theo ngày gần nhất có chi phí'), cot: ['Sản phẩm', 'Đơn chốt', 'Số new', 'Chi', 'Chốt'], tab: 'Sản phẩm' }));
-    muc.push(...dongMuc('nguoi', 'Từng marketer', d.mkt.people.filter((p) => p.newNet || p.leads || p.cost).sort((a, b) => b.newNet - a.newNet).map((p) => {
+    const mkt = d.mkt.people.filter((p) => p.newNet || p.leads || p.cost).sort((a, b) => b.newNet - a.newNet);
+    muc.push(...dongMuc('nguoi', 'Từng marketer', mkt.map((p) => {
       const r = closeRate({ base: p.leads, closed: p.closed ?? 0 });
       return { ten: p.name, so: money(p.newNet), phu: noi(p.team, `${num(p.leads)} số new`, `Chi ${p.cost ? money(p.cost) : '–'}`), ...chot(r, p.leads), ...nguoi(p.id, 'mkt'), ...nhomCua(p.team), ...mucXau(doTl(r, p.leads)),
         c: [oc(money(p.newNet)), oc(num(p.leads)), ocTien(p.cost), ocChot(r, p.leads)] };
-    }), { hien: 5, cot: ['Marketer', 'DT New', 'Số new', 'Chi', 'Chốt'], tab: 'Marketer' }));
-    ghiChu = `DT New: doanh thu đơn New. Số new: số điện thoại mới chia cho Sale. Đỏ: chốt dưới ${BOSS_CLOSE_RED}% (từ ${COACH_MIN_BASE} số new).`;
+    }), { hien: 5, ghiChu: vang(d.mkt.people.length - mkt.length), cot: ['Marketer', 'DT New', 'Số new', 'Chi', 'Chốt'], tab: 'Marketer' }));
+    ghiChu = `DT New: doanh thu đơn New. Số new: số điện thoại mới chia cho Sale. Tỉ lệ chốt: đơn New đã chốt ÷ số new. Đỏ: chốt dưới ${BOSS_CLOSE_RED}% (từ ${COACH_MIN_BASE} số new).`;
   } else {
     const b = d.ship.byPos, tu = `từ 01/${d.day.slice(5, 7)}`;
     // Tên cột của Vận đơn giữ chữ "chuyển đi" (luật gọi tên số: Đơn chuyển đi, Doanh số chuyển đi), không ghi "Đơn đi" vì đó là số khác của Sale.
