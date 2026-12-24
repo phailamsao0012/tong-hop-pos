@@ -696,6 +696,34 @@ enum DecodeSelfTest {
             } else { r.check("C_BOT_SO_NGUOI", false) }
         }
 
+        // Bản 24: Quét voucher — giải mã chữ QR, ô gõ tay, chọn màu và nút theo dữ liệu máy chủ (số ảo).
+        do {
+            r.check("V_QR_NGUYEN_VAN", VoucherMa.tuQR("  AO-QT-TOT001\n") == "AO-QT-TOT001")
+            r.check("V_QR_RONG", VoucherMa.tuQR(" \n ") == nil)
+            r.check("V_QR_QUA_DAI", VoucherMa.tuQR(String(repeating: "A", count: 65)) == nil && VoucherMa.tuQR(String(repeating: "A", count: 64)) != nil)
+            r.check("V_GO_TAY_6", VoucherMa.goTay("tot 001") == "TOT001" && VoucherMa.goTay("ab-cd-ef") == "ABCDEF")
+            r.check("V_GO_TAY_THIEU", VoucherMa.goTay("TOT01") == nil && VoucherMa.goTay("TOT0012") == nil && VoucherMa.goTay("ĐÔI002") == nil)
+            r.check("V_LOC_GO", VoucherMa.locGo("ab-cd-efgh") == "ABCDEF" && VoucherMa.locGo("tô1") == "T1")
+            r.check("V_LOC_DON", VoucherMa.locDon("12 34-5a") == "12345")
+            r.check("V_MAU", VoucherMau(may: "tot") == .tot && VoucherMau(may: "luu_y") == .luuY && VoucherMau(may: "xau") == .xau
+                    && VoucherMau(may: "thuong") == .thuong && VoucherMau(may: nil) == .thuong && VoucherMau(may: "do") == .thuong)
+            func k(_ js: String) -> VoucherKiem? { try? JSONDecoder().decode(VoucherKiem.self, from: Data(js.utf8)) }
+            let tot = k(#"{"mau":"tot","tieuDe":"Dùng được","dong":["Quà: Bộ quà mẫu A","Hạn dùng tới 31/03/2027"],"ma":"AO-QT-TOT001","ghiChu":"Ghi chú mẫu","phatDuoc":false}"#)
+            r.check("V_KIEM_DOC", tot?.tieuDe == "Dùng được" && tot?.dong.count == 2 && tot?.kieu == .tot && tot?.coGhiChu == true && tot?.choPhat == false)
+            let chua = k(#"{"mau":"luu_y","tieuDe":"Chưa phát","dong":["Chưa gắn đơn"],"ma":"AO-QT-CHU004","ghiChu":null,"phatDuoc":true}"#)
+            r.check("V_KIEM_CHO_PHAT", chua?.choPhat == true && chua?.coGhiChu == false && chua?.kieu == .luuY)
+            let khongMa = k(#"{"mau":"luu_y","tieuDe":"Chưa phát","dong":[],"ma":null,"ghiChu":"   ","phatDuoc":true}"#)
+            r.check("V_KIEM_PHAT_KHONG_MA", khongMa?.choPhat == false && khongMa?.coGhiChu == false)
+            let la = k(#"{"mau":"tim","tieuDe":"Không có mã này","dong":["Dòng 1",5,null,"Dòng 2"]}"#)
+            r.check("V_KIEM_THIEU_TRUONG", la?.kieu == .thuong && la?.dong == ["Dòng 1", "Dòng 2"] && la?.ma == nil && la?.phatDuoc == false)
+            func p(_ js: String) -> VoucherPhat? { try? JSONDecoder().decode(VoucherPhat.self, from: Data(js.utf8)) }
+            let chon = p(#"{"ok":false,"mau":"luu_y","tieuDe":"Chọn cửa hàng","dong":[],"chonPos":[{"pos":"pos-a","ten":"Cửa hàng mẫu A","khach":"Khách Mẫu 1"},{"pos":"pos-b","ten":"Cửa hàng mẫu B","khach":null}]}"#)
+            r.check("V_PHAT_CHON_POS", chon?.phaiChonPos == true && chon?.chonPos?.map(\.pos) == ["pos-a", "pos-b"] && chon?.chonPos?.last?.khach == nil)
+            let xong = p(#"{"ok":true,"mau":"tot","tieuDe":"Đã phát tờ này","dong":["Gắn với đơn 12345."],"chonPos":null}"#)
+            r.check("V_PHAT_XONG", xong?.ok == true && xong?.phaiChonPos == false && xong?.dong.count == 1)
+            r.check("V_DEMO_DUOI", VoucherDemo.duoi("ao-qt-tot001") == "TOT001" && VoucherDemo.duoi("TOT001") == "TOT001")
+        }
+
         // 3. S9.2, S9.3: Bảng Ngày × Hãng + khớp 100% thẻ ĐVVC == chi tiết == danh sách đơn
         // Bản 23: gói Vận đơn có và không có `luc` (web cũ) đều đọc được; `moi=1` cho giờ mới.
         do {

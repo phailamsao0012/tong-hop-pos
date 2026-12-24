@@ -1090,6 +1090,7 @@ struct PageDestination: View {
             case "app-settings": AppSettingsView()
             case "shift": DeptPage(title: "Điều hành trong ca") { ShiftView() }
             case "bot-bao-cao": BotDanhSachView()
+            case "voucher": VoucherView()
             default: MissingPage(title: p.title)
             }
         }
@@ -1655,6 +1656,12 @@ struct SatelliteDestination: View {
 /// MEGATECH_TOUR_SEARCH=1: ô tìm tab Đơn hàng và Hồ sơ khách (xem search).
 enum DebugTour {
     @MainActor static func run(nav: AppNav) async {
+        // Bản 24: lượt chụp Quét voucher (số ảo) mở thẳng màn quét.
+        if ProcessInfo.processInfo.environment["MEGATECH_VOUCHER_MO"] == "1" {
+            try? await Task.sleep(for: .milliseconds(600))
+            nav.main = .overview; nav.overviewPath = [.page("voucher")]
+            return
+        }
         if let shot = ProcessInfo.processInfo.environment["MEGATECH_SHOT"], !shot.isEmpty {
             if shot == "lan3-sequence" {
                 let flagURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("shot_ready.txt")

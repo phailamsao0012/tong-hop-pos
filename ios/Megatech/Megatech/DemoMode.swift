@@ -124,7 +124,7 @@ enum DemoMode {
         let method = req.httpMethod ?? "GET"
 
         // Bản 23 (C): bot báo cáo ảo chỉ trong bộ nhớ app, không gọi web (không đổi lịch báo cáo thật).
-        if BotDemo.handles(path) {
+        if BotDemo.handles(path) || VoucherDemo.handles(path) {
             await BotDemo.cho(path, method: method)
             return offlineSeedReply(for: req)
         }
@@ -266,6 +266,8 @@ enum DemoMode {
         }()
         let (jsonObject, status) = BotDemo.handles(path)
             ? BotDemo.reply(path: path, method: req.httpMethod ?? "GET", q: q, body: bodyDict)
+            : VoucherDemo.handles(path)
+            ? VoucherDemo.reply(path: path, method: req.httpMethod ?? "GET", q: q, body: bodyDict)
             : buildPayload(path: path, method: req.httpMethod ?? "GET", q: q, body: bodyDict)
         let data = (try? JSONSerialization.data(withJSONObject: jsonObject)) ?? Data("{}".utf8)
         return (data, status)

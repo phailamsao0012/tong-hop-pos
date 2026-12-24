@@ -5,7 +5,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>Quét mã QR để đăng nhập trên máy tính và chụp ảnh tài liệu công việc trong MEGATECH.</string>
+	<string>Quét mã QR để đăng nhập trên máy tính, quét voucher tặng quà và chụp ảnh tài liệu công việc trong MEGATECH.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Lưu hình ảnh báo cáo và tài liệu công việc về thư viện ảnh của bạn.</string>
 	<key>NSMicrophoneUsageDescription</key>

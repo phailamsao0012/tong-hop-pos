@@ -222,9 +222,11 @@ struct LuoiChucNang: View {
         static func == (a: O, b: O) -> Bool { a.id == b.id }
     }
     /// Mọi ô tài khoản này được mở, theo thứ tự mặc định.
-    static func tatCa(_ me: API.Me, pos: String, period: Period, coBot: Bool = true) -> [O] {
+    static func tatCa(_ me: API.Me, pos: String, period: Period, coBot: Bool = true, coVoucher: Bool = false) -> [O] {
         let r = period.range
         var out: [O] = []
+        // Bản 24: Quét voucher đứng đầu để có sẵn ở Trang chủ; ẩn khi không được tick trang "voucher" hoặc máy chủ trả 403.
+        if coVoucher { out.append(O(id: "voucher", title: "Quét voucher", icon: "qrcode.viewfinder", route: .page("voucher"))) }
         if me.canView("customers") { out.append(O(id: "khach", title: "Khách hàng", icon: "person.2.fill", route: .page("customers"))) }
         if me.canView("raw-orders") { out.append(O(id: "don", title: "Đơn hàng", icon: "shippingbox.fill", route: .orders(OrderQuery(start: r.0, end: r.1, posIds: pos.isEmpty ? [] : [pos])))) }
         if me.canView("calls") { out.append(O(id: "goi", title: "Cuộc gọi", icon: "phone.badge.waveform.fill", route: .dept(.cskh, page: "calls"))) }
@@ -253,7 +255,7 @@ struct LuoiChucNang: View {
         return p.count == 2 && p[0] == khoa ? p[1] : ""
     }
     var body: some View {
-        let all = Self.tatCa(me, pos: pos, period: period, coBot: !BotStore.shared.khongQuyen)
+        let all = Self.tatCa(me, pos: pos, period: period, coBot: !BotStore.shared.khongQuyen, coVoucher: VoucherStore.coLoiVao(me))
         let o = Self.dangDung(all, luu: daLuu)
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6, alignment: .top), count: 4), spacing: 14) {
             ForEach(o) { x in
