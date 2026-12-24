@@ -413,6 +413,7 @@ export async function loadScopedStaffCallsS7(
       totalCalls,
       uniqueCustomers,
       totalNotes: maskedItems.length,
+      duToi: raw.duToi,
       days: raw.days,
       items: maskedItems,
     },

@@ -10,6 +10,7 @@ import { customerBackfillProgress } from '@/lib/pancake/customers-sync';
 import { countPendingNotes } from '@/lib/pancake/notes-pending';
 import { CLOSED, revenueDate } from '@/lib/reports/stats';
 import { demCuocNhanh } from '@/lib/reports/calls-daily';
+import { docDuToi, type DuToiNguoi } from '@/lib/reports/du-toi';
 import { gopKy, tongKyRong, type TongKy, type TongNgay } from '@/lib/reports/calls-rules';
 
 const VN_DAY = (col: string) => `date(datetime(${col},'+7 hours'))`;
@@ -68,14 +69,16 @@ async function loadCoverage(db: D1Database, posIds: string[], key: string, now: 
   return cov;
 }
 
-export async function callsReport({ posIds, start, end, team, unit }: CallsOpts) {
+export async function callsReport({ posIds, start, end, team, unit }: CallsOpts, now = Date.now()) {
+  // Chờ xong mới đọc ghi chú bên dưới: mốc không bao giờ mới hơn số.
+  const duToi = await docDuToi(env.DB, { posIds, start, end, team, now });
   const { startUtc, endUtc } = vnRangeUtc(start, end);
   const ph = posIds.map(() => '?').join(',');
   const tf = teamFilter('n.author_id', team, false, unit);
   const [daily, [orders, names, assigned, cursors, unknownAuthors], pendingCustomers, cov] = await Promise.all([
     // Ghi chú theo người viết × ngày: số ghi chú, số khách (như cũ) và số cuộc theo luật 30/11/2026 (calls-count.ts, đọc từng ngày, gộp ngay).
     // Sổ đêm (06/12/2026): ngày đã qua có sổ sạch đọc calls_daily, hôm nay và ngày chưa có sổ đọc ghi chú gốc; cùng số (calls-daily.ts).
-    demCuocNhanh(env.DB, { posIds, start, end, authorSql: tf }),
+    demCuocNhanh(env.DB, { posIds, start, end, authorSql: tf, now }),
     env.DB.batch([
     // Đơn chốt / doanh thu theo NGƯỜI BÁN trên đơn, ngày tạo đơn (từ 27/11/2026; đơn từ Chờ xác nhận) — cùng cách tính với Tổng quan POS.
     env.DB.prepare(`SELECT o.seller_id AS author_id, ${VN_DAY(revenueDate('o.'))} AS day, COUNT(*) AS orders, SUM(${NET}) AS net
@@ -94,10 +97,10 @@ export async function callsReport({ posIds, start, end, team, unit }: CallsOpts)
   const days: string[] = [];
   for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
   type DayStat = { notes: number; customers: number; orders: number; net: number; cuoc: number; khongNgheMay: number; goiDuoc: number };
-  type StaffRow = { authorId: string; name: string; department: string | null; assigned: number; notes: number; customers: number; orders: number; net: number; activeDays: number; byDay: Record<string, DayStat> } & TongKy;
+  type StaffRow = { authorId: string; name: string; department: string | null; assigned: number; notes: number; customers: number; orders: number; net: number; activeDays: number; byDay: Record<string, DayStat> } & DuToiNguoi & TongKy;
   const staff = new Map<string, StaffRow>();
   const perDay = new Map<string, { day: string; tong: TongNgay }[]>();
-  const newStaff = (id: string, fallbackName: string | null): StaffRow => ({ authorId: id, name: nameMap.get(id)?.name ?? fallbackName ?? 'Không rõ', department: nameMap.get(id)?.department ?? null, assigned: assignedMap.get(id) ?? 0, notes: 0, customers: 0, orders: 0, net: 0, activeDays: 0, byDay: {}, ...tongKyRong() });
+  const newStaff = (id: string, fallbackName: string | null): StaffRow => ({ authorId: id, name: nameMap.get(id)?.name ?? fallbackName ?? 'Không rõ', department: nameMap.get(id)?.department ?? null, assigned: assignedMap.get(id) ?? 0, notes: 0, customers: 0, orders: 0, net: 0, activeDays: 0, byDay: {}, duToi: duToi.nguoi.get(id)?.duToi ?? null, cham: duToi.nguoi.get(id)?.cham ?? false, ...tongKyRong() });
   for (const r of daily) {
     const id = r.authorId;
     if (!staff.has(id)) staff.set(id, newStaff(id, r.authorName));
@@ -129,6 +132,7 @@ export async function callsReport({ posIds, start, end, team, unit }: CallsOpts)
       backfill: customerBackfillProgress(cursors.results as { id: string; customer_cursor: string | null }[]),
       pendingCustomers,
       unknownAuthorNotes: Number(unknown?.n ?? 0), unknownAuthors: Number(unknown?.authors ?? 0),
+      duToi: duToi.the,
     },
     definitions: {
       call: 'Đếm theo ghi chú Pancake, không phải nhật ký cuộc gọi. Một cuộc = các ghi chú liền nhau của cùng nhân viên cho cùng một khách, mỗi ghi chú cách ghi chú trước dưới 30 phút, trong cùng ngày (giờ VN). Có ghi chú cho khách khác chen giữa, hoặc cách từ 30 phút trở lên (sáng gọi, chiều gọi lại), là cuộc mới. "Số khách" = số khách khác nhau được ghi chú trong ngày.',

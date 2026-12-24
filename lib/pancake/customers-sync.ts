@@ -8,6 +8,7 @@ import { normalizePhone } from '@/lib/reports/customer-stats';
 import { listCustomersPage, loadCustomerNotes, PancakeError, type SourceCustomer, type SourceNote } from '@/lib/pancake/pancake';
 import { enqueueNotes, loadNotesPending, removePendingNotes, saveNotesPending, type NotesPending } from '@/lib/pancake/notes-pending';
 import { addDays, todayVn, vnDayStartUtc } from '@/lib/shared/report-time';
+import { teamSubqueryFull } from '@/lib/teams/team';
 
 const PAGE_SIZE = 100;
 const OVERLAP_MS = 30 * 60000;
@@ -578,10 +579,21 @@ export const NOTES_PAGE_YIELD_MIN = 5;
 const objOf = <T>(v: unknown): Record<string, T> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, T> : {});
 const notesByStaffJson = (s: NotesByStaffData) => JSON.stringify({ at: s.at, hot: s.hot, hour: s.hour, slowUntil: s.slowUntil, pages: s.pages, next: s.next, holders: s.holders, fail: s.fail ?? {}, from: s.from ?? {}, closed: s.closed ?? {}, closeCalls: s.closeCalls ?? {}, calls: s.calls ?? {}, hold: s.hold ?? {}, rest: s.rest ?? {}, unclosed: s.unclosed ?? {} });
 
-export async function loadNotesByStaff(db: D1Database): Promise<NotesByStaffState> {
+/** Nhân viên CSKH còn hoạt động theo từng POS: danh sách mà bước quét ghi chú đọc và mốc "Đủ tới" xét. Có `posIds` thì chỉ các POS đó, đang được đồng bộ. */
+export async function cskhStaffByPos(db: D1Database, posIds?: readonly string[]): Promise<Map<string, string[]>> {
+  const { results } = await db.prepare(`SELECT DISTINCT pos_id, user_id FROM pos_users WHERE user_id IN ${teamSubqueryFull('cskh', false)} AND COALESCE(is_active,1)=1 ORDER BY pos_id, user_id`).all<{ pos_id: string; user_id: string }>();
+  const synced = posIds && new Set((await db.prepare('SELECT id, shop_id FROM pos_shops WHERE enabled=1 AND shop_id IS NOT NULL').all<{ id: string; shop_id: string }>()).results.filter((s) => posIds.includes(s.id) && /^\d+$/.test(s.shop_id)).map((s) => s.id));
+  const out = new Map<string, string[]>();
+  for (const r of results) if (!synced || synced.has(r.pos_id)) { const l = out.get(r.pos_id); if (l) l.push(r.user_id); else out.set(r.pos_id, [r.user_id]); }
+  return out;
+}
+
+/** `strict`: chưa có sổ hoặc sổ hỏng JSON thì ném lỗi, để nơi chỉ đọc (mốc "Đủ tới") không hiểu nhầm là chưa đọc được ai. */
+export async function loadNotesByStaff(db: D1Database, strict = false): Promise<NotesByStaffState> {
   const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(NOTES_BY_STAFF_KEY).first<{ value: string }>();
   let v: Record<string, unknown> = {};
-  try { v = objOf(row ? JSON.parse(row.value) : {}); } catch (error) { console.error(`${NOTES_BY_STAFF_KEY} hỏng JSON, quét lại từ đầu`, error); }
+  if (strict && !row) throw new Error(`Chưa có ${NOTES_BY_STAFF_KEY}`);
+  try { v = objOf(row ? JSON.parse(row.value) : {}); } catch (error) { if (strict) throw error; console.error(`${NOTES_BY_STAFF_KEY} hỏng JSON, quét lại từ đầu`, error); }
   const data: NotesByStaffData = { at: objOf(v.at), hot: objOf(v.hot), hour: objOf(v.hour), slowUntil: objOf(v.slowUntil), pages: objOf(v.pages), next: objOf(v.next), holders: objOf(v.holders), fail: objOf(v.fail), from: objOf(v.from), closed: objOf(v.closed), closeCalls: objOf(v.closeCalls), calls: objOf(v.calls), hold: objOf(v.hold), rest: objOf(v.rest), unclosed: objOf(v.unclosed) };
   return { ...data, saved: notesByStaffJson(data) };
 }

@@ -98,6 +98,7 @@ import { Th,
   useSort,
   vi,
 } from './ui-kit';
+import type { DuToi } from '@/lib/reports/du-toi';
 
 type Team = 'sale' | 'cskh';
 type Metrics = OverviewReport['current']['total'];
@@ -111,6 +112,7 @@ type Calls = {
     activeDays: number;
   }[];
   period: { days: string[] };
+  coverage?: { duToi?: DuToi | null };
 };
 const TITLE: Record<Team, string> = {
   sale: 'Tổng quan Sale',
@@ -523,7 +525,7 @@ export function TeamOverviewView({
               <KpiCard icon={PhoneCall} tone="gray" label="Cuộc gọi trong kỳ"
                 className="!p-3 [&_.val]:!text-xl"
                 value={calls ? vi.format(calls.calls) : '—'} loading={callsApi.loading && !calls}
-                note={callsApi.error ? 'Không tải được ghi chú' : calls ? `Đếm theo ghi chú Pancake · ${vi.format(calls.notes)} ghi chú` : 'Đếm theo ghi chú Pancake'}
+                note={callsApi.error ? 'Không tải được ghi chú' : calls ? `Đếm theo ghi chú Pancake · ${vi.format(calls.notes)} ghi chú${callsApi.data?.coverage?.duToi ? ` · ${callsApi.data.coverage.duToi.chu}` : ''}` : 'Đếm theo ghi chú Pancake'}
                 onClick={() => onNavigate('calls')}
                 tooltip={tip('Đếm theo ghi chú Pancake, không phải nhật ký cuộc gọi. Ghi chú liền nhau cho cùng khách dưới 30 phút tính một cuộc; không nghe máy vẫn tính cuộc. Cùng số với trang Cuộc gọi.', calls ? `${vi.format(calls.calls)} cuộc từ ${vi.format(calls.notes)} ghi chú` : '—')} />
             )}
