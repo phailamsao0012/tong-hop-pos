@@ -72,7 +72,8 @@ function HourStrip({ counts, active, onPick, size = 'md' }: { counts: number[]; 
   // Ô nhỏ trong bảng: dưới 137.5rem khoảng 10px, khe 1px (11 ô ≤ 120px); từ 137.5rem (2200px) rộng hơn. Dưới 1024px bảng thành thẻ: dải chiếm
   // cả bề ngang thẻ, 11 ô chia đều và có số như khung Lịch sử (trước đó ô nở 32px theo vùng chạm nên bị cắt mất nửa sau).
   const cell = size === 'sm' ? 'h-3.5 w-2.5 text-[9px] max-lg:h-8 max-lg:!min-w-0 max-lg:flex-1 max-lg:text-[11px] min-[137.5rem]:h-4 min-[137.5rem]:w-3.5' : 'h-7 min-w-7 px-1 text-[11px]';
-  const so = (n: number) => (size === 'md' ? n || '' : <span className="lg:hidden">{n || ''}</span>);
+  // Số ba chữ (dòng Tổng) thu nhỏ cho vừa ô, màn quá hẹp hoặc từ 1.000 thì chỉ còn màu.
+  const so = (n: number) => (size === 'md' ? n || '' : <span className={`whitespace-nowrap lg:hidden ${n >= 100 ? 'text-[9.5px] tracking-tighter max-[22.5rem]:hidden' : ''}`}>{n && n < 1000 ? n : ''}</span>);
   return (
     <span className={`inline-flex ${size === 'sm' ? 'gap-px max-lg:w-full max-lg:max-w-[26rem] max-lg:gap-0.5 min-[137.5rem]:gap-0.5' : 'gap-0.5'}`} role={onPick ? 'group' : undefined} aria-label="Số cuộc theo giờ 7h–17h">
       {counts.map((n, i) => {
