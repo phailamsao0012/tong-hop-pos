@@ -5,6 +5,7 @@ export const PAGE_LIST = [
   { id: 'growth', label: 'Tăng trưởng nhân viên' },
   { id: 'ho-so', label: 'Hồ sơ nhân sự' },
   { id: 'luong', label: 'Lương' },
+  { id: 'voucher', label: 'Voucher giấy' },
   { id: 'ai-ask', label: 'Hỏi AI' },
   { id: 'center', label: 'Điều hành' },
   { id: 'overview', label: 'Tổng quan POS' },

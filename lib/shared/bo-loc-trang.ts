@@ -60,6 +60,8 @@ export const BO_LOC_TRANG: Record<string, readonly BoLoc[]> = {
   growth: [P, B],
   'ho-so': [P, B],
   luong: [P],
+  // Voucher giấy đếm theo tờ, cả công ty: không theo kỳ, không theo POS.
+  voucher: [],
   mentor: [P, S],
   // Không lọc chung: trang có bộ lọc riêng hoặc không có số theo kỳ.
   'giao-viec': [],
