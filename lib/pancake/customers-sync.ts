@@ -405,19 +405,22 @@ async function watchBatch(db: D1Database, shop: { id: string; shop_id: string | 
 
 /** Người giữ khách quá nhiều trang: ban ngày hỏi thêm khách của họ có ghi chú trong chừng này ngày. */
 export const HOLDER_WATCH_DAYS = 90;
-/** Từ chừng này trang trở xuống thì bước quét theo trang (mỗi lượt một trang) đọc hết trong một giờ, không cần hỏi thêm. */
+/** Mọi người giữ khách của một POS dùng chung một trang mỗi lượt. Không ai quá chừng này trang thì cả nhóm được đọc hết trong khoảng một giờ. */
 export const HOLDER_WATCH_MIN_PAGES = 12;
 /**
  * Ban ngày bước quét theo người (syncNotesByStaff) đã đọc hết khách của từng nhân viên CSKH, nên lượt xoay vòng khách CSKH gần như không tìm
- * thêm được ghi chú nào; còn khách của người ngoài CSKH giữ quá nhiều trang thì mỗi lượt chỉ đọc được một trang, một vòng mất vài giờ. Vậy ban
- * ngày các lượt gọi xoay vòng đổi sang khách của những người này (24/12/2026): số lượt gọi không đổi. Trả danh sách rỗng là xoay vòng như cũ:
- * ngoài 7h30–18h00, bước quét đang nghỉ vì 429, hoặc danh sách người giữ khách đã quá một ngày không lập lại.
+ * thêm được ghi chú nào; còn POS có người ngoài CSKH giữ quá nhiều trang khách thì mỗi lượt chỉ đọc được một trang, một vòng mất vài giờ. Vậy ban
+ * ngày các lượt gọi xoay vòng của POS đó đổi sang khách của mọi người giữ khách (24/12/2026): số lượt gọi không đổi. `staffIds` là nhân viên CSKH
+ * còn hoạt động của POS (đã được quét theo người). Trả danh sách rỗng là xoay vòng như cũ: ngoài 7h30–18h00, bước quét đang nghỉ vì 429, hoặc
+ * danh sách người giữ khách đã quá một ngày không lập lại.
  */
 export function holdersToWatch(posId: string, staffIds: readonly string[], state: NotesByStaffData, now = new Date()): string[] {
   if (!notesByStaffOpen(now) || notesDayClosing(now) || notesByStaffPaused(state, now)) return [];
   const h = state.holders[posId];
-  if (!h || !(now.getTime() - Date.parse(h.at) < 26 * 3600000)) return [];
-  return h.ids.filter((u) => !staffIds.includes(u) && (state.pages[`${posId}:${u}`] ?? 0) > HOLDER_WATCH_MIN_PAGES);
+  if (!Array.isArray(h?.ids) || !(now.getTime() - Date.parse(h.at) < 26 * 3600000)) return [];
+  const ids = h.ids.filter((u) => !staffIds.includes(u));
+  // Xếp theo mã: danh sách lập lại mỗi giờ theo số khách, đổi chỗ giữa vòng thì con trỏ chỉ sang người khác.
+  return ids.some((u) => (state.pages[`${posId}:${u}`] ?? 0) > HOLDER_WATCH_MIN_PAGES) ? ids.sort((a, b) => a.localeCompare(b)) : [];
 }
 
 /**
@@ -442,7 +445,10 @@ export async function syncCskhWatch(db: D1Database, shop: { id: string; shop_id:
     if (!all.length) {
       // Hết khách của người này: sang người tiếp theo; hết danh sách là xong một vòng.
       skips++; cur.u++; cur.r = 0;
-      if (cur.u >= staffIds.length) { cur.u = 0; cur.lapAt = now; cur.lapStartedAt = now; }
+      if (cur.u >= staffIds.length) {
+        cur.u = 0; cur.lapAt = now; cur.lapStartedAt = now;
+        if (noteSince && out.batches) break; // danh sách ngắn: không hỏi lại đúng nhóm này trong cùng một lượt
+      }
       continue;
     }
     skips = 0;
@@ -450,7 +456,12 @@ export async function syncCskhWatch(db: D1Database, shop: { id: string; shop_id:
     if (rows.length) {
       out.batches++; out.asked += rows.length;
       const r = await watchBatch(db, shop, apiKey, rows, storedPage, pending, now, label);
-      if (!r) { out.empty++; break; }
+      if (!r) {
+        out.empty++;
+        // Lô cuối của một người mà không khách nào còn trên Pancake (đã xoá hoặc gộp): bỏ qua, không thì lượt nào cũng dừng ở đúng lô này.
+        if (all.length < 100) cur.r = all[all.length - 1].r;
+        break;
+      }
       out.writes += r.writes; out.checked += r.got; out.changed += r.changed;
     }
     cur.r = all[all.length - 1].r;
@@ -802,9 +813,45 @@ export async function notesHolders(db: D1Database, posId: string, staffIds: read
 /** Ghi chú viết từ đầu ngày hôm qua (giờ VN) tới nay, chưa bị xoá. Ghi chú đã xoá (removed_at) bỏ qua như các bước khác. */
 export function recentDayNotes(c: SourceCustomer, now = new Date()): SourceNote[] {
   const since = Date.parse(`${vnDayStartUtc(addDays(todayVn(now.getTime()), -1))}Z`);
+  return listedNotes(c).filter((n) => !!n?.id && !n.removed_at && (noteMs(n.created_at) ?? 0) >= since);
+}
+
+/** Ghi chú kèm theo khách trong danh sách của Pancake: thường ở `notes`, có khi ở `shop_customer.notes`. */
+function listedNotes(c: SourceCustomer): SourceNote[] {
   const raw = c as SourceCustomer & { shop_customer?: { notes?: SourceNote[] | null } | null };
-  const notes = Array.isArray(c.notes) ? c.notes : Array.isArray(raw.shop_customer?.notes) ? raw.shop_customer.notes : [];
-  return notes.filter((n) => !!n?.id && !n.removed_at && (noteMs(n.created_at) ?? 0) >= since);
+  return Array.isArray(c.notes) ? c.notes : Array.isArray(raw.shop_customer?.notes) ? raw.shop_customer.notes : [];
+}
+
+/**
+ * Khách vừa có ghi chú mới: ghi luôn lần note cuối và số ghi chú lên dòng khách, để cột "Note hôm nay", "Cần note" ở mục CSKH theo kịp số cuộc
+ * gọi, không phải chờ các lượt hỏi customer_ids (24/12/2026). Chỉ ghi khi Pancake có ghi chú mới hơn bản đang lưu, kèm mọi ghi chú có trong danh
+ * sách. Số ghi chú web giữ khác số Pancake vừa báo (danh sách có thể chỉ kèm vài ghi chú gần nhất) thì xếp vào hàng chờ lấy đủ như các lượt hỏi khách.
+ */
+async function writeLastNotes(db: D1Database, posId: string, customers: Iterable<SourceCustomer>, now: string, pending?: NotesPending) {
+  const rows = new Map<string, { row: StoredRow; notes: SourceNote[] }>();
+  for (const c of customers) {
+    const notes = listedNotes(c).filter((n) => !!n && typeof n === 'object'), row = customerRow(posId, { ...c, notes }, now);
+    if (row?.last_note_at) rows.set(String(row.id), { row, notes });
+  }
+  const ids = [...rows.keys()], changed: string[] = [], statements: D1PreparedStatement[] = [];
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const stored = await db.prepare(`SELECT id, phone, last_note_at FROM pos_customers WHERE id IN (${chunk.map(() => '?').join(',')})`).bind(...chunk).all<{ id: string; phone: string | null; last_note_at: string | null }>();
+    for (const s of stored.results) {
+      const { row, notes } = rows.get(s.id)!, last = String(row.last_note_at);
+      if ((s.last_note_at ?? '') >= last) continue;
+      changed.push(s.id);
+      statements.push(db.prepare("UPDATE pos_customers SET last_note_at=?,note_count=? WHERE id=? AND COALESCE(last_note_at,'')<?").bind(last, row.note_count, s.id, last), ...noteStatements(db, posId, String(row.customer_id), s.phone, notes, now, 'customer'));
+    }
+  }
+  const writes = await write(db, statements);
+  if (pending) for (let i = 0; i < changed.length; i += 90) {
+    const chunk = changed.slice(i, i + 90);
+    const uneven = await db.prepare(`SELECT c.customer_id FROM pos_customers c WHERE c.id IN (${chunk.map(() => '?').join(',')})
+      AND c.note_count<>(SELECT COUNT(*) FROM customer_notes n INDEXED BY idx_customer_notes_customer WHERE n.pos_id=c.pos_id AND n.customer_id=c.customer_id)`).bind(...chunk).all<{ customer_id: string }>();
+    enqueueNotes(pending, posId, uneven.results.map((r) => r.customer_id));
+  }
+  return writes;
 }
 
 /**
@@ -812,10 +859,10 @@ export function recentDayNotes(c: SourceCustomer, now = new Date()): SourceNote[
  * Ghi đè / thêm customer_notes theo id ghi chú. Hết trần lượt gọi giờ này, gặp 429 hoặc hết giờ thì người còn lại để lượt sau.
  * Ngoài 7h30–18h00 không gọi gì (vòng đêm lo phần còn lại).
  */
-export async function syncNotesByStaff(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: readonly string[], state: NotesByStaffState, now = new Date(), deadline = Infinity, callsPerHour = NOTES_BY_STAFF_CALLS_PER_HOUR, callsThisRun = NOTES_BY_STAFF_CALLS_PER_RUN): Promise<NotesByStaffResult> {
+export async function syncNotesByStaff(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: readonly string[], state: NotesByStaffState, now = new Date(), deadline = Infinity, callsPerHour = NOTES_BY_STAFF_CALLS_PER_HOUR, callsThisRun = NOTES_BY_STAFF_CALLS_PER_RUN, pending?: NotesPending): Promise<NotesByStaffResult> {
   const read = { any: false, held: false };
   try {
-    return await scanNotesByStaff(db, shop, apiKey, staffIds, state, now, deadline, callsPerHour, callsThisRun, read);
+    return await scanNotesByStaff(db, shop, apiKey, staffIds, state, now, deadline, callsPerHour, callsThisRun, read, pending);
   } catch (error) {
     // Đã đọc Pancake mà không ghi được vào bảng: nghỉ, không đọc lại đúng nhóm này ở từng lượt cho tới khi bảng ghi được.
     if (read.any) (state.rest ??= {})[shop.id] = new Date(now.getTime() + NOTES_WRITE_REST_MS).toISOString();
@@ -828,7 +875,7 @@ export async function syncNotesByStaff(db: D1Database, shop: { id: string; shop_
   }
 }
 
-async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: readonly string[], state: NotesByStaffState, now: Date, deadline: number, callsPerHour: number, callsThisRun: number, read: { any: boolean; held: boolean }): Promise<NotesByStaffResult> {
+async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: readonly string[], state: NotesByStaffState, now: Date, deadline: number, callsPerHour: number, callsThisRun: number, read: { any: boolean; held: boolean }, pending?: NotesPending): Promise<NotesByStaffResult> {
   const out: NotesByStaffResult = { writes: 0, staff: 0, calls: 0, hourCalls: 0, notes: 0, newNotes: 0, capped: false, throttled: false, errors: 0, due: 0, left: 0, oldestMin: 0, holderOldestMin: 0, holderPages: '', closed: null };
   if (!shop.shop_id || !notesByStaffOpen(now)) return out;
   // Giờ thật trong lúc chạy: `now` là lúc bước này bắt đầu.
@@ -859,7 +906,7 @@ async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: str
   read.held = true;
   if (room) out.writes += await saveNotesByStaff(db, state);
   const found = new Map<string, { customerId: string | null; phone: string | null; note: SourceNote }>();
-  const foundBy = new Map<string, string[]>();
+  const foundBy = new Map<string, string[]>(), noted = new Map<string, SourceCustomer>();
   // Mốc quét của từng người chỉ ghi vào sổ sau khi ghi chú đã vào bảng.
   const settle: (() => void)[] = [];
   let consecutiveErrors = 0, staffTripped = false, anyPage = false;
@@ -925,7 +972,7 @@ async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: str
       for (const c of list) {
         const customerId = str(c.id) ?? str(c.customer_id);
         const phone = (Array.isArray(c.phone_numbers) ? c.phone_numbers : []).map((p) => normalizePhone(String(p))).find(Boolean) ?? null;
-        for (const note of recentDayNotes(c, now)) { found.set(String(note.id), { customerId, phone, note }); mine.push(String(note.id)); }
+        for (const note of recentDayNotes(c, now)) { found.set(String(note.id), { customerId, phone, note }); mine.push(String(note.id)); if (customerId) noted.set(customerId, c); }
       }
       perPage[page - 1] = mine.length - before;
       // Pancake bỏ qua bộ lọc (đa số khách của người khác): không đọc tiếp cả cửa hàng.
@@ -972,6 +1019,8 @@ async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: str
   out.writes += await write(db, statements);
   for (const [uid, mine] of foundBy) if (mine.some((id) => !known.has(id))) state.hot[`${shop.id}:${uid}`] = nowIso;
   for (const f of settle) f();
+  // Hai cột trên dòng khách chỉ là phần kèm: ghi lỗi thì số cuộc gọi vẫn đủ, lượt sau ghi lại.
+  try { out.writes += await writeLastNotes(db, shop.id, noted.values(), nowIso, pending); } catch (error) { console.error(`notes by staff ${shop.id}: chưa ghi được lần note cuối của khách`, error); }
   // Còn lại bao nhiêu người tới hạn mà chưa quét xong, và người trễ nhất đã bao nhiêu phút (để đọc log là biết có ai bị bỏ).
   const waiting = closing ? notesCloseLeft(shop.id, [...staffIds, ...holders], state, now) : due.filter((u) => state.at[`${shop.id}:${u}`] !== nowIso);
   out.left = waiting.length;

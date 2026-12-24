@@ -797,12 +797,12 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
       if (staff.length) {
         const watch = await loadCskhWatch(db);
         // Ban ngày, POS có người ngoài CSKH giữ quá nhiều trang khách: lượt xoay vòng đổi sang khách của họ, số lượt gọi không đổi (holdersToWatch).
-        const byStaff = notesByStaffOpen(now) && !notesDayClosing(now) ? await loadNotesByStaff(db) : null;
+        const byStaff = notesByStaffOpen(now) && !notesDayClosing(now) ? await loadNotesByStaff(db) : null, active = byStaff && await cskhStaffByPos(db);
         const noteSince = new Date(now.getTime() - HOLDER_WATCH_DAYS * 86400000).toISOString().slice(0, 19);
         const watchDeadline = Date.now() + Math.floor((budgetMs - (Date.now() - started)) * 0.2);
         await Promise.all(shops.map(async (shop) => {
           const hot = await guard(shop, 'cron_cskh_watch', () => syncCskhHotWatch(db, shop, apiKey, staff, watch, notesPending, now, watchDeadline));
-          const holders = byStaff ? holdersToWatch(shop.id, staff, byStaff, now) : [];
+          const holders = byStaff && active ? holdersToWatch(shop.id, active.get(shop.id) ?? [], byStaff, now) : [];
           if (holders.length) {
             const g = await guard(shop, 'cron_cskh_watch', () => syncCskhWatch(db, shop, apiKey, holders, watch, notesPending, watchDeadline, undefined, noteSince));
             if (g?.asked) console.log(`giu khach ${shop.id}: hỏi ${g.asked} khách, Pancake trả ${g.checked}, ${g.changed} có ghi chú mới`);
@@ -840,7 +840,7 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
             const staff = staffOf(shop.id), at = realNow();
             // Công tắc xét trên đúng mốc giờ truyền vào: sang 18h00 khi công tắc tắt thì không gọi.
             if (!staff.length || (closeOff && notesDayClosing(at))) return;
-            const r = await guard(shop, 'cron_notes_by_staff', () => syncNotesByStaff(db, shop, apiKey, staff, byStaff, at, staffDeadline, undefined, NOTES_BY_STAFF_CALLS_PER_RUN));
+            const r = await guard(shop, 'cron_notes_by_staff', () => syncNotesByStaff(db, shop, apiKey, staff, byStaff, at, staffDeadline, undefined, NOTES_BY_STAFF_CALLS_PER_RUN, notesPending));
             if (r?.due) console.log(`notes by staff ${shop.id}: quét xong ${r.staff}/${r.due} người tới hạn, còn ${r.left} người, CSKH trễ nhất ${r.oldestMin} phút, người giữ khách trễ nhất ${r.holderOldestMin} phút${r.holderPages ? ` (đang dở ${r.holderPages} trang)` : ''}, ${r.calls} lượt gọi (60 phút qua ${r.hourCalls}), ${r.newNotes} ghi chú mới${r.errors ? `, ${r.errors} lỗi` : ''}${r.capped ? ' · chạm trần lượt gọi' : ''}${r.throttled ? ' · Pancake trả 429, đang nghỉ' : ''}, ${Date.now() - t0}ms`);
           }));
           warn();
