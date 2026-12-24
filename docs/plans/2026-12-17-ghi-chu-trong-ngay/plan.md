@@ -253,3 +253,20 @@ Bước quét, trần lượt gọi, cách đếm cuộc, bảng dữ liệu, d�
 
 ### 9.7. Lên web
 Nhánh `claude/du-toi-2412`, tách từ bản lên web tối 24/12. Đầu não kiểm rồi mới lên, sau khi đo xong số chậm thật của ngày 24/12. Số đo cho thấy phần ghi chú trên khách chưa giao cho ai đáng kể thì sửa câu `giai` trước khi lên.
+
+## 10. Đợt 5 (24/12): ghi chú trên khách của người giữ quá nhiều trang
+
+**Hiện trạng đo được.** Phần lớn ghi chú về web trong 10 đến 30 phút. Riêng ghi chú mà CSKH viết trên khách đứng tên một người ngoài CSKH (khoảng 3% số ghi chú) thì chậm: người đó giữ rất nhiều khách, bước quét chỉ dành cho họ một trang mỗi lượt 5 phút, đọc xong lại nghỉ 60 phút, nên một vòng mất hơn 3 giờ.
+
+**Không làm.** Không tăng trần 100 lượt gọi mỗi giờ mỗi POS, không bớt lượt của nhân viên CSKH.
+
+**Cách làm.** Mỗi lượt đồng bộ, web vẫn dành 5 lượt gọi (mỗi lượt 100 khách, `customer_ids`) để xoay vòng khách của nhân viên CSKH. Từ khi có bước quét theo người, ban ngày phần xoay vòng này gần như làm trùng việc. Vậy từ 7h30 đến 18h00, ở POS có người ngoài CSKH giữ hơn 12 trang khách, 5 lượt gọi đó đổi sang hỏi khách của người ấy có ghi chú trong 90 ngày. Số lượt gọi không đổi.
+- `holdersToWatch` (`lib/pancake/customers-sync.ts`) quyết định có đổi hay không. Ngoài khung giờ, bước quét đang nghỉ vì 429, hoặc danh sách người giữ khách quá một ngày không lập lại thì xoay vòng như cũ.
+- `syncCskhWatch` thêm tham số `noteSince`; con trỏ riêng `giu:<pos>` nên vòng của CSKH không bị lệch.
+- Log mỗi lượt: `giu khach <pos>: hỏi N khách, Pancake trả N, n có ghi chú mới`.
+
+**Dự kiến.** Khoảng 7 trên 8 ghi chú loại này rơi vào khách đã có ghi chú trong 90 ngày, hỏi hết nhóm đó mất khoảng 65 phút. Độ trễ trung bình của loại này từ khoảng 80 phút còn khoảng 35 phút. Số còn lại vẫn đi theo bước quét từng trang, xấu nhất vẫn hơn 3 giờ. Đo lại trên máy thật sau ngày đầu rồi mới coi là xong.
+
+**Không đổi.** Trần lượt gọi, bước quét theo người, vòng chốt ngày, cách đếm cuộc, mốc "Đủ tới" (mốc của người giữ khách vẫn tính theo bước quét từng trang, nên vẫn là lời hứa chắc chắn).
+
+**Bài kiểm.** `tests/cskh-watch.test.ts`: khung giờ, ngưỡng số trang, nghỉ 429, danh sách cũ; chỉ hỏi khách trong 90 ngày, hết vòng quay lại, không đụng con trỏ của CSKH; chạy cả lượt đồng bộ nền ban ngày và buổi tối, đếm số lượt gọi bằng nhau.
