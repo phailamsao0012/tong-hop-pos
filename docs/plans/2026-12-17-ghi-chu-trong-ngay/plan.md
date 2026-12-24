@@ -308,5 +308,13 @@ Chạy thêm bốn tình huống (Pancake trả chậm, Pancake lỗi 429, 500 v
 - `tests/lan-note-cuoi.test.ts`: hai cột theo kịp ngay ở bước quét theo người, danh sách chỉ kèm vài ghi chú, ghi chú bị xoá, không ghi lùi, ghi lỗi không chặn bước quét; "Note hôm nay" đủ ngay sau một lượt đồng bộ ban ngày.
 - Cố tình làm hỏng 20 chỗ trong phần mới: bài kiểm phát hiện cả 20.
 
-### 10.5. Đo lại trên máy thật
-Sáng 25/12: độ trễ của ghi chú trên khách của người giữ (dòng log `giu khach`, trần lượt gọi vẫn dưới 100 mỗi giờ mỗi POS). Chiều 25/12: chạy lại `do/note-hom-nay.ts` để so cột "Note hôm nay" với số ghi chú đã về. Đo xong mới coi là xong.
+### 10.5. Đo trên máy thật
+Trước khi lên (24/12 lúc 17h16, chỉ đọc, bằng `do/note-hom-nay.ts`), so cột "Note hôm nay" với số khách có ghi chú mà web đã giữ:
+- POS lớn nhất cột mới đếm được 88%, các POS khác 99% đến 100%. Thực tế nhẹ hơn bản giả lập (68%), nhưng cùng một chỗ hụt.
+- Danh sách khách của Pancake kèm đủ ghi chú, không cắt còn vài ghi chú gần nhất, nên số ghi chú ghi theo danh sách là đúng.
+- Khách của nhân viên CSKH đã khoá tài khoản: cả tuần không có ghi chú mới nào, không cần làm gì thêm.
+- POS lớn nhất hỏi hết khách của người giữ khách (có ghi chú trong 90 ngày) mất khoảng 65 phút một vòng.
+
+Sau khi lên:
+- Sáng 25/12: độ trễ của ghi chú trên khách của người giữ (dòng log `giu khach`, trần lượt gọi vẫn dưới 100 mỗi giờ mỗi POS).
+- Chiều 25/12: chạy lại `do/note-hom-nay.ts`; cột phải đạt từ 99% ở mọi POS. Đo xong mới coi là xong.
