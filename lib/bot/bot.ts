@@ -8,6 +8,7 @@ import { hotCloseByEmployee } from '@/lib/kpi/hot-close';
 import { POS } from '@/lib/shared/report-model';
 import { todayVn } from '@/lib/shared/report-time';
 import { repurchaseReport } from '@/lib/reports/repurchase-report';
+import { NOTE_LIVE } from '@/lib/pancake/note-removed';
 import { normalizeName } from '@/lib/pancake/shop-map';
 import { loadRules, shiftWindow } from '@/lib/bot/alerts';
 import { KEYBOARD, parsePeriod, parsePos, parseTeam, splitMessage, type Period } from '@/lib/bot/bot-parse';
@@ -318,10 +319,10 @@ export async function handleCommand(text: string, defaultTeam: Team = 'all', sco
       env.DB.prepare('SELECT id,status,last_sync_at,cursor,last_error,customers_synced_at,customer_cursor FROM pos_shops'),
       env.DB.prepare('SELECT pos_id, COUNT(*) AS n FROM raw_pos_orders GROUP BY pos_id'),
       env.DB.prepare('SELECT pos_id, COUNT(*) AS n, MAX(note_count) AS max_notes, SUM(assigned_user_id IS NOT NULL) AS assigned FROM pos_customers GROUP BY pos_id'),
-      env.DB.prepare('SELECT pos_id, COUNT(*) AS n, SUM(created_at>=?) AS last24, SUM(created_at>=?) AS today, MIN(created_at) AS first, MAX(fetched_at) AS last_fetch FROM customer_notes GROUP BY pos_id').bind(dayAgo, todayUtc),
+      env.DB.prepare('SELECT pos_id, COUNT(*) AS n, SUM(created_at>=?) AS last24, SUM(created_at>=?) AS today, MIN(created_at) AS first, MAX(fetched_at) AS last_fetch FROM customer_notes WHERE ' + NOTE_LIVE() + ' GROUP BY pos_id').bind(dayAgo, todayUtc),
       // Ghi chú mà người viết không khớp nhân viên nào trong pos_users → không lọc được theo bộ phận, rơi khỏi báo cáo Sale/CSKH.
-      env.DB.prepare('SELECT COUNT(*) AS n, SUM(created_at>=?) AS last24 FROM customer_notes WHERE author_id IS NULL OR author_id NOT IN (SELECT DISTINCT user_id FROM pos_users)').bind(dayAgo),
-      env.DB.prepare(`SELECT SUM(author_id IN ${teamSubquery('sale', false)}) AS sale, SUM(author_id IN ${teamSubquery('cskh', false)}) AS cskh FROM customer_notes WHERE created_at>=?`).bind(todayUtc),
+      env.DB.prepare('SELECT COUNT(*) AS n, SUM(created_at>=?) AS last24 FROM customer_notes WHERE ' + NOTE_LIVE() + ' AND (author_id IS NULL OR author_id NOT IN (SELECT DISTINCT user_id FROM pos_users))').bind(dayAgo),
+      env.DB.prepare(`SELECT SUM(author_id IN ${teamSubquery('sale', false)}) AS sale, SUM(author_id IN ${teamSubquery('cskh', false)}) AS cskh FROM customer_notes WHERE created_at>=? AND ${NOTE_LIVE()}`).bind(todayUtc),
     ]);
     const shopRows = shops.results as ShopRow[];
     const orderCount = new Map((orders.results as { pos_id: string; n: number }[]).map((r) => [r.pos_id, Number(r.n)]));

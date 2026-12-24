@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STAFF, dayData, findOrder, hrSnapshot, listCustomers, listOrders, toSourceOrder } from '../lib/demo/world';
+import { STAFF, customerNotes, dayData, findOrder, hrSnapshot, listCustomers, listOrders, toSourceOrder } from '../lib/demo/world';
 import { fakePancake } from '../lib/demo/fake-pancake';
 import { computePosTeams } from '../lib/teams/hr-copy';
 import { POS } from '../lib/shared/report-model';
@@ -89,4 +89,16 @@ void test('demo: ghi chú của POS mới nằm khung riêng 7h00–7h59 (không
   assert.ok(early('ho-hap-combo-2').length > 0);
   assert.equal(early('ho-hap-combo-2').length, rest.length, 'mọi ghi chú thường của POS mới trong khung 7h');
   assert.ok(early('ho-hap-combo-2').every((m) => m % 2 === 0), 'lưới 2 phút');
+});
+
+void test('demo: mỗi POS mỗi ngày có một ghi chú đã xoá, Pancake giả vẫn trả về kèm giờ xoá như thật', () => {
+  const day = '2026-10-03', at = Date.parse(`${day}T17:00:00Z`);
+  for (const p of POS) {
+    const d = dayData(p.id, day), gone = d.removed[0];
+    assert.equal(d.removed.length, 1);
+    assert.ok(gone.note.removed_at && !d.notes.some((n) => n.note.id === gone.note.id || n.note.removed_at));
+    const c = listCustomers(p.id, new URLSearchParams({ page_size: '500' }), at).data.find((x) => x.id === gone.customer.customerId);
+    assert.ok(c?.notes?.some((n) => n.id === gone.note.id && n.removed_at) && c.notes.some((n) => !n.removed_at));
+    assert.ok(customerNotes(p.id, gone.customer.customerId, at).some((n) => n.id === gone.note.id));
+  }
 });

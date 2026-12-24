@@ -212,7 +212,8 @@ export type DemoOrder = {
   /** Thẻ gắn sau khi tạo đơn (vd lý do không xác nhận được), chỉ hiện từ thời điểm gắn. */ laterTags?: { name: string; at: number }[];
   /** Đơn mua lần đầu của khách (data từ quảng cáo). */ lead: boolean;
 };
-type DayData = { orders: DemoOrder[]; notes: { posId: string; customer: DemoOrder; note: SourceNote; at: number }[] };
+type DayNote = { posId: string; customer: DemoOrder; note: SourceNote; at: number };
+type DayData = { orders: DemoOrder[]; notes: DayNote[]; /** Ghi chú gõ nhầm đã xoá: Pancake vẫn trả về kèm giờ xoá, web không được đếm. */ removed: DayNote[] };
 
 const branchOf = (sellerId: string | null) => STAFF.find((s) => s.id === sellerId)?.branch ?? 'HN';
 /** CSKH giữ khách: theo chi nhánh người bán đầu tiên, chia đều theo mã khách trong số CSKH đang làm ngày đó. */
@@ -382,7 +383,7 @@ export function dayData(posId: string, day: string): DayData {
   const ck = `${posId}|${day}`;
   const hit = dayCache.get(ck);
   if (hit) return hit;
-  const out: DayData = { orders: [...leadDay(posId, day)], notes: [] };
+  const out: DayData = { orders: [...leadDay(posId, day)], notes: [], removed: [] };
   if (day < DEMO_START) return out;
   const di = dayIndex(day);
   const start = vnDayStartMs(day);
@@ -487,6 +488,12 @@ export function dayData(posId: string, day: string): DayData {
         });
       });
     }
+  }
+  // 5) Một ghi chú gõ nhầm rồi xoá mỗi ngày, ngay sau ghi chú đầu tiên, trên cùng khách.
+  const first = out.notes[0];
+  if (first) {
+    const at = first.at + MIN;
+    out.removed.push({ ...first, at, note: { ...first.note, id: uuidOf(`note-removed:${posId}:${day}`), message: 'Gõ nhầm khách.', created_at: Math.floor(at / 1000), updated_at: Math.floor(at / 1000), removed_at: Math.floor((at + 2 * MIN) / 1000) } });
   }
   dayCache.set(ck, out);
   return out;
@@ -625,7 +632,7 @@ export function listCustomers(posId: string, params: URLSearchParams, now: numbe
         const src = toSourceOrder(o, now);
         if (src && (src.status === 3 || src.status === 16)) { a.ok++; a.amount += src.total_price_after_sub_discount ?? 0; }
       }
-      for (const n of data.notes) if (n.at <= now) touch(n.customer, n.at).notes.push(n.note);
+      for (const n of [...data.notes, ...data.removed]) if (n.at <= now) touch(n.customer, n.at).notes.push(n.note);
     }
     const rows = [...acc.values()].sort((a, b) => b.updated - a.updated);
     snapshot = rows.map((a) => {
@@ -653,7 +660,10 @@ export function listCustomers(posId: string, params: URLSearchParams, now: numbe
 /** Ghi chú của một khách (load_customer_notes): các ghi chú viết trong 45 ngày gần nhất. */
 export function customerNotes(posId: string, customerId: string, now: number): SourceNote[] {
   const out: SourceNote[] = [];
-  for (const d of daysIn(now - 45 * DAY_MS, now)) for (const n of dayData(posId, d).notes) if (n.customer.customerId === customerId && n.at <= now) out.push(n.note);
+  for (const d of daysIn(now - 45 * DAY_MS, now)) {
+    const data = dayData(posId, d);
+    for (const n of [...data.notes, ...data.removed]) if (n.customer.customerId === customerId && n.at <= now) out.push(n.note);
+  }
   return out;
 }
 

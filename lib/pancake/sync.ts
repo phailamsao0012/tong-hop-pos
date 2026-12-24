@@ -7,6 +7,7 @@ import { normalizePhone } from '@/lib/reports/customer-stats';
 import { cskhStaffByPos, drainPendingNotes, HOLDER_WATCH_DAYS, holdersToWatch, loadCskhWatch, loadNotesByStaff, noteStatements, NOTES_BY_STAFF_STEP_MS, NOTES_BY_STAFF_CALLS_PER_RUN, notesByStaffOpen, notesAfterClose, notesDayCloseOff, notesDayClosing, notesUnclosed, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, WALK_FILTER_IGNORED, syncCustomersRecent, syncNotesByStaff, warnNotesNotClosed, warnNotesUnclosed } from '@/lib/pancake/customers-sync';
 import { teamSubquery } from '@/lib/teams/team';
 import { doiChieuDon, loadDoiChieu, saveDoiChieu } from '@/lib/pancake/doi-chieu-don';
+import { ensureNoteRemovedAt } from '@/lib/pancake/note-removed';
 import { enqueueNotesGaps, loadNotesPending, saveNotesPending } from '@/lib/pancake/notes-pending';
 // 03/12/2026 (anh Vũ: "quét liên tục") duyệt lại ngay khi xong vòng; 09/12 thu về khung đêm (A5).
 // 10/12/2026: POS nhỏ "xong" hơn 260 lần/đêm và Pancake báo truy cập bất thường → mỗi POS chỉ một vòng mỗi đêm:
@@ -720,6 +721,7 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
     stages[stage] = (stages[stage] ?? 0) + Number(meta.rows_written ?? 0);
     sizeBytes = typeof meta.size_after === 'number' ? meta.size_after : null;
   });
+  await ensureNoteRemovedAt(env.DB);
   const apiKey = env.PANCAKE_POS_API_KEY?.trim();
   let writes = 0;
   const result = () => ({ backfillPending: pendingLeft(), writes, writeLimitHit, stages, sizeBytes });
@@ -841,7 +843,7 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
             // Công tắc xét trên đúng mốc giờ truyền vào: sang 18h00 khi công tắc tắt thì không gọi.
             if (!staff.length || (closeOff && notesDayClosing(at))) return;
             const r = await guard(shop, 'cron_notes_by_staff', () => syncNotesByStaff(db, shop, apiKey, staff, byStaff, at, staffDeadline, undefined, NOTES_BY_STAFF_CALLS_PER_RUN, notesPending));
-            if (r?.due) console.log(`notes by staff ${shop.id}: quét xong ${r.staff}/${r.due} người tới hạn, còn ${r.left} người, CSKH trễ nhất ${r.oldestMin} phút, người giữ khách trễ nhất ${r.holderOldestMin} phút${r.holderPages ? ` (đang dở ${r.holderPages} trang)` : ''}, ${r.calls} lượt gọi (60 phút qua ${r.hourCalls}), ${r.newNotes} ghi chú mới${r.errors ? `, ${r.errors} lỗi` : ''}${r.capped ? ' · chạm trần lượt gọi' : ''}${r.throttled ? ' · Pancake trả 429, đang nghỉ' : ''}, ${Date.now() - t0}ms`);
+            if (r?.due) console.log(`notes by staff ${shop.id}: quét xong ${r.staff}/${r.due} người tới hạn, còn ${r.left} người, CSKH trễ nhất ${r.oldestMin} phút, người giữ khách trễ nhất ${r.holderOldestMin} phút${r.holderPages ? ` (đang dở ${r.holderPages} trang)` : ''}, ${r.calls} lượt gọi (60 phút qua ${r.hourCalls}), ${r.newNotes} ghi chú mới${r.removed ? `, ${r.removed} ghi chú vừa bị xoá trên Pancake` : ''}${r.errors ? `, ${r.errors} lỗi` : ''}${r.capped ? ' · chạm trần lượt gọi' : ''}${r.throttled ? ' · Pancake trả 429, đang nghỉ' : ''}, ${Date.now() - t0}ms`);
           }));
           warn();
           writes += await saveNotesByStaff(db, byStaff);

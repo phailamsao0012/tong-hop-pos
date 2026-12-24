@@ -2,6 +2,7 @@ import { addDays, daysBetween, todayVn, vnRangeUtc } from '@/lib/shared/report-t
 import { leadSellerFilter, teamFilter, WORKING } from '@/lib/teams/team';
 import type { TrendOptions, TrendDept, TrendPoint } from '@/lib/reports/trend-period';
 import { POS } from '@/lib/shared/report-model';
+import { NOTE_LIVE } from '@/lib/pancake/note-removed';
 import { rawJsonJoin } from '@/lib/pancake/raw-json';
 const RJ = rawJsonJoin('o');
 
@@ -97,7 +98,7 @@ export function advisorReasonQuery(posIds: string[], start: string, end: string,
   return { sql: `SELECT o.id, COALESCE(o.seller_id,'') AS staff,
     COALESCE((SELECT department_id FROM hr_pos_team WHERE pos_user_id=o.seller_id LIMIT 1),'') AS team,
     COALESCE((SELECT group_concat(n.message,' ') FROM customer_notes n WHERE n.pos_id=o.pos_id
-      AND (n.customer_id=o.customer_id OR n.order_id=o.source_order_id) AND n.created_at>=? AND n.created_at<?),'')
+      AND (n.customer_id=o.customer_id OR n.order_id=o.source_order_id) AND n.created_at>=? AND n.created_at<? AND ${NOTE_LIVE('n.')}),'')
       || ' ' || COALESCE(CASE WHEN json_valid(${RJ.expr}) THEN json_extract(${RJ.expr},'$.note') END,'') AS messages
     FROM raw_pos_orders o INDEXED BY idx_raw_orders_pos_closed_status_money ${RJ.join}
     WHERE o.pos_id IN (${posIds.map(() => '?').join(',')}) AND o.first_closed_at>=? AND o.first_closed_at<?
@@ -145,7 +146,7 @@ export async function advisorReport(db: D1Database, opts: TrendOptions, depts: T
       for (const b of capacity.buckets) items.push({ dept, title: `Tỷ lệ chốt theo tải ${b.label}`, value: b.rate === null ? 'Chưa đủ số' : `${(b.rate * 100).toFixed(1)}%`, why: `${b.closed} đơn chốt trong ${b.assigned} số được chia, từ ${b.days} ngày/người trong 60 ngày đã kết thúc. Cùng nhóm số được chia; chưa điều chỉnh độ trễ chốt.` });
     } else {
       const range = vnRangeUtc(opts.start, opts.end < todayVn() ? opts.end : todayVn());
-      const notes = opts.mktTeam ? null : await db.prepare(`SELECT COUNT(*) AS n FROM customer_notes n WHERE pos_id IN (${ph}) AND created_at>=? AND created_at<?${scopeSql({ ...scope, team: 'cskh' }, { seller: 'n.author_id' })}`).bind(...opts.posIds, range.startUtc, range.endUtc).first<{ n: number }>();
+      const notes = opts.mktTeam ? null : await db.prepare(`SELECT COUNT(*) AS n FROM customer_notes n WHERE pos_id IN (${ph}) AND created_at>=? AND created_at<? AND ${NOTE_LIVE()}${scopeSql({ ...scope, team: 'cskh' }, { seller: 'n.author_id' })}`).bind(...opts.posIds, range.startUtc, range.endUtc).first<{ n: number }>();
       const days = daysBetween(opts.start, opts.end < todayVn() ? opts.end : todayVn());
       const capacity = careCapacity(have, null, notes?.n ?? 0, days, []);
       viz.cskh = { have, notes: capacity.notes, days, notesPerPerson: notes ? capacity.notesPerPerson : null };

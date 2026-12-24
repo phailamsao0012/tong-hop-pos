@@ -2,6 +2,7 @@ import { allowedPos, MENTOR_REPORTS, mentorPage, scopeApi, type Access } from '@
 import { MENTOR_SQL } from '@/lib/teams/hr-teams';
 import { maskPhone } from '@/lib/bot/bot-guard-core';
 import { maskPhonesIn } from '@/lib/ops/audit';
+import { NOTE_LIVE } from '@/lib/pancake/note-removed';
 import { DATE_RE, todayVn, vnRangeUtc } from '@/lib/shared/report-time';
 import { CLOSED, revenueDate } from '@/lib/reports/stats';
 import { COUNTED_STAFF, WORKING, teamFilter, webTeamMembers } from '@/lib/teams/team';
@@ -176,7 +177,7 @@ async function mentorReportRun(db: D1Database, user: ScopeUser, request: Request
     if (!customerId || !customers.results.length) return json({ error: 'Không tìm thấy khách trong phạm vi.' }, 404);
     const customer = customers.results[0];
     const notes = await db.prepare(`SELECT n.id,n.message,n.created_at AS at FROM customer_notes n JOIN pos_customers c ON c.pos_id=n.pos_id AND c.customer_id=n.customer_id
-      WHERE c.id=? AND n.author_id IN (${ph(visibleIds)}) ORDER BY n.created_at DESC,n.id LIMIT 100`).bind(customerId, ...visibleIds).all<{ id: string; message: string; at: string }>();
+      WHERE c.id=? AND n.author_id IN (${ph(visibleIds)}) AND ${NOTE_LIVE('n.')} ORDER BY n.created_at DESC,n.id LIMIT 100`).bind(customerId, ...visibleIds).all<{ id: string; message: string; at: string }>();
     return json({ customer: { ...customer, name: maskPhonesIn(customer.name), phone: customer.phone ? maskPhone(customer.phone) : null },
       notes: notes.results.map((n) => ({ ...n, message: maskPhonesIn(n.message) })), definitions: MENTOR_DEFINITION });
   }

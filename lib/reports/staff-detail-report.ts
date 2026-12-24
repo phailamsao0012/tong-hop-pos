@@ -10,6 +10,7 @@ import { closedWhere, orderFilterSql, parseOrderFilters } from '@/lib/pancake/or
 import { POS } from '@/lib/shared/report-model';
 import { vnRangeUtc } from '@/lib/shared/report-time';
 import { teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
+import { NOTE_LIVE } from '@/lib/pancake/note-removed';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { aggregateReasons, definitions, groupOf, noteBatches, reasonOf, STATUS_LABELS } from '@/lib/reports/staff-detail';
 import { hideCskhAssigned } from '@/lib/reports/overview-api';
@@ -57,7 +58,7 @@ export async function staffDetailReport(user: { role: Role }, p: URLSearchParams
   const raw = p.get('limit');
   const value = raw ? Number(raw) : 200, limit = Number.isFinite(value) ? Math.max(1,Math.min(300,Math.trunc(value))) : 200;
   const selected = allOrders.slice(0,limit), batches = noteBatches(selected);
-  const notes = batches.length ? await db.batch(batches.map(batch => db.prepare(`SELECT pos_id,customer_id,message,author_name,created_at FROM (SELECT *,ROW_NUMBER() OVER (PARTITION BY pos_id,customer_id ORDER BY created_at DESC,id DESC) AS rn FROM customer_notes WHERE TRIM(message, ' '||char(9)||char(10)||char(13)||char(160))<>'' AND (${batch.map(() => '(pos_id=? AND customer_id=?)').join(' OR ')})) WHERE rn=1`).bind(...batch.flatMap(pair => [pair.pos_id,pair.customer_id])))) : [];
+  const notes = batches.length ? await db.batch(batches.map(batch => db.prepare(`SELECT pos_id,customer_id,message,author_name,created_at FROM (SELECT *,ROW_NUMBER() OVER (PARTITION BY pos_id,customer_id ORDER BY created_at DESC,id DESC) AS rn FROM customer_notes WHERE ${NOTE_LIVE()} AND TRIM(message, ' '||char(9)||char(10)||char(13)||char(160))<>'' AND (${batch.map(() => '(pos_id=? AND customer_id=?)').join(' OR ')})) WHERE rn=1`).bind(...batch.flatMap(pair => [pair.pos_id,pair.customer_id])))) : [];
   const noteMap = new Map(notes.flatMap(result => (result.results as Note[]).map(n => [JSON.stringify([n.pos_id,n.customer_id]),n] as const)));
   const textOut = (s: string | null) => s ? (assignedVisible ? s : maskPhonesIn(s)).slice(0,300) : null;
   const summaryOf = (row: typeof current) => row ? {

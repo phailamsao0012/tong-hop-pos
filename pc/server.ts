@@ -11,6 +11,7 @@
 //   Bản xem thử không còn chuyển qua web chính (10/12/2026, pc/xem-thu.ts): chỉ ở link thu-moi (cổng 8790, đường hầm riêng).
 import { withQueryOrigin } from '../lib/shared/query-origin';
 import { backgroundQuery } from '../lib/shared/heavy-query';
+import { ensureNoteRemovedAt } from '../lib/pancake/note-removed';
 import { RAW_JSON_TABLE_SQL } from '../lib/pancake/raw-json';
 import { markPcRuntime } from '../lib/shared/pc-runtime';
 import { setFreeMemReader } from '../lib/ops/lich-nang';
@@ -72,6 +73,8 @@ setFreeMemReader(freemem);
 const db = await openD1(resolve(DB_FILE), { readers: Number(process.env.THP_READERS ?? 6) });
 // Đợt B (09/12/2026): bảng JSON gốc đơn phải có trước khi phục vụ (đọc dùng COALESCE bảng mới → cột cũ).
 await db.prepare(RAW_JSON_TABLE_SQL).run();
+// Cột giờ xoá của ghi chú cũng vậy: mọi câu đếm cuộc gọi đều đọc cột này (25/12/2026).
+await ensureNoteRemovedAt(db);
 Object.assign(env, vars, { DB: db });
 register(new URL(import.meta.url.endsWith('.ts') ? './hooks.ts' : './hooks.js', import.meta.url));
 const worker = (await import(pathToFileURL(join(DIST, 'server', 'index.js')).href)) as WorkerModule;

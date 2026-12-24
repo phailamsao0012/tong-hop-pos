@@ -57,7 +57,7 @@ void test('lần note cuối: quét thấy ghi chú mới thì ghi luôn lên d�
   // Chỉ hai cột này đổi, các cột khác giữ nguyên.
   assert.deepEqual({ ...f.dong('moi')!, luc: '', so: 0 }, { luc: '', so: 0, giu: 'cs1', phone: '0900000000', sua: '2026-12-01T02:00:00' });
   assert.ok(f.raw.prepare("SELECT 1 FROM customer_notes WHERE id='m0' AND customer_id='moi' AND phone='0900000000'").get(), 'ghi chú cũ có trong danh sách thì lấy luôn');
-  assert.deepEqual((pending.customers.p ?? []).sort((a, b) => a.localeCompare(b)), ['cat', 'da-xoa'], 'số ghi chú lệch thì xếp vào hàng chờ lấy đủ');
+  assert.deepEqual((pending.customers.p ?? []).sort((a, b) => a.localeCompare(b)), ['cat'], 'số ghi chú lệch thì xếp vào hàng chờ lấy đủ; ghi chú đã xoá không làm lệch');
   // Lượt sau không có gì mới: không ghi lại, không xếp thêm.
   pending.customers.p = [];
   await syncNotesByStaff(f.db, shop, 'k', ['cs1'], state, new Date(now.getTime() + 31 * 60000), Infinity, undefined, undefined, pending);

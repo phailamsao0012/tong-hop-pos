@@ -1,6 +1,7 @@
 import type { Access } from '@/lib/auth/access';
 import { allowedPos } from '@/lib/auth/access';
 import { maskPhone } from '@/lib/bot/bot-guard-core';
+import { NOTE_LIVE } from '@/lib/pancake/note-removed';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { teamFilter } from '@/lib/teams/team';
 
@@ -56,7 +57,7 @@ export async function loadCustomerTimeline(db: D1Database, user: Access, phone: 
   // Mọi nguồn dùng cùng phạm vi khách; không đọc JSON gốc của đơn.
   const [notes, orders] = await db.batch([
     db.prepare('SELECT n.id,n.created_at,n.message,n.author_name FROM customer_notes n WHERE n.pos_id IN (' + placeholders
-      + ') AND (n.phone=? OR EXISTS (SELECT 1 FROM pos_customers c WHERE c.pos_id=n.pos_id AND c.customer_id=n.customer_id AND c.phone=?)) ORDER BY n.created_at DESC,n.id').bind(...scoped, phone, phone),
+      + ') AND (n.phone=? OR EXISTS (SELECT 1 FROM pos_customers c WHERE c.pos_id=n.pos_id AND c.customer_id=n.customer_id AND c.phone=?)) AND ' + NOTE_LIVE('n.') + ' ORDER BY n.created_at DESC,n.id').bind(...scoped, phone, phone),
     db.prepare('SELECT id,source_order_id,status_history_json FROM raw_pos_orders WHERE phone=? AND pos_id IN (' + placeholders + ')'
       + teamFilter('seller_id', user.team, false) + ' ORDER BY created_at DESC,id DESC LIMIT 20').bind(phone, ...scoped),
   ]);

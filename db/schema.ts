@@ -529,6 +529,7 @@ export const customerNotes = sqliteTable(
     updatedAt: text('updated_at'),
     fetchedAt: text('fetched_at').notNull(),
     source: text('source').notNull().default('customer'),
+    removedAt: text('removed_at'), // giờ bị xoá trên Pancake; có giờ thì không đếm (lib/pancake/note-removed.ts)
   },
   (t) => [index('idx_customer_notes_author_created').on(t.authorId, t.createdAt), index('idx_customer_notes_pos_created').on(t.posId, t.createdAt), index('idx_customer_notes_customer').on(t.posId, t.customerId)],
 );

@@ -5,6 +5,7 @@ import { env } from 'cloudflare:workers';
 import { POS } from '@/lib/shared/report-model';
 import { teamFilter, type Team } from '@/lib/teams/team';
 import { customerBackfillProgress } from '@/lib/pancake/customers-sync';
+import { NOTE_LIVE } from '@/lib/pancake/note-removed';
 import { careBasketSql, parseCareBasket, type CareBasket } from '@/lib/reports/care-basket';
 
 type Row = { id: string; pos_id: string; customer_id: string; name: string; phone: string | null; assigned_user_id: string | null; level: string | null; order_count: number; succeed_order_count: number; purchased_amount: number; last_order_at: string | null; inserted_at: string | null; tags_json: string; note_count: number; last_note_at: string | null; days_since_note: number | null };
@@ -102,7 +103,7 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
       const chunk = ids.slice(i, i + 90);
       const r = await env.DB.prepare(`SELECT id, pos_id, customer_id, author_id, author_name, message, created_at, rn FROM (
           SELECT n.id, n.pos_id, n.customer_id, n.author_id, n.author_name, n.message, n.created_at, ROW_NUMBER() OVER (PARTITION BY n.customer_id ORDER BY n.created_at DESC) AS rn
-          FROM customer_notes n WHERE n.pos_id=? AND n.customer_id IN (${chunk.map(() => '?').join(',')})
+          FROM customer_notes n WHERE n.pos_id=? AND n.customer_id IN (${chunk.map(() => '?').join(',')}) AND ${NOTE_LIVE('n.')}
         ) WHERE rn<=3 ORDER BY customer_id, rn`).bind(posId, ...chunk).all<NoteRow>();
       for (const n of r.results) { const k = `${n.pos_id}:${n.customer_id}`; notesByCustomer.set(k, [...(notesByCustomer.get(k) ?? []), n]); }
     }

@@ -9,6 +9,7 @@ import { parseTeam, teamFilter, type HrUnit, type Team } from '@/lib/teams/team'
 import { customerBackfillProgress } from '@/lib/pancake/customers-sync';
 import { countPendingNotes } from '@/lib/pancake/notes-pending';
 import { CLOSED, revenueDate } from '@/lib/reports/stats';
+import { NOTE_LIVE } from '@/lib/pancake/note-removed';
 import { demCuocNhanh } from '@/lib/reports/calls-daily';
 import { docDuToi, type DuToiNguoi } from '@/lib/reports/du-toi';
 import { gopKy, tongKyRong, type TongKy, type TongNgay } from '@/lib/reports/calls-rules';
@@ -89,7 +90,7 @@ export async function callsReport({ posIds, start, end, team, unit }: CallsOpts,
     env.DB.prepare(`SELECT assigned_user_id AS author_id, COUNT(*) AS assigned FROM pos_customers WHERE pos_id IN (${ph}) AND assigned_user_id IS NOT NULL${teamFilter('assigned_user_id', team, false, unit)} GROUP BY 1`).bind(...posIds),
     env.DB.prepare(`SELECT id, customer_cursor FROM pos_shops WHERE id IN (${ph})`).bind(...posIds),
     // Ghi chú trong kỳ mà người viết không khớp nhân viên nào (pos_users) → bị bỏ khi lọc Sale/CSKH; hiện để biết vì sao số lệch.
-    env.DB.prepare(`SELECT COUNT(*) AS n, COUNT(DISTINCT author_name) AS authors FROM customer_notes WHERE pos_id IN (${ph}) AND created_at>=? AND created_at<? AND (author_id IS NULL OR author_id NOT IN (SELECT DISTINCT user_id FROM pos_users))`).bind(...posIds, startUtc, endUtc),
+    env.DB.prepare(`SELECT COUNT(*) AS n, COUNT(DISTINCT author_name) AS authors FROM customer_notes WHERE pos_id IN (${ph}) AND created_at>=? AND created_at<? AND ${NOTE_LIVE()} AND (author_id IS NULL OR author_id NOT IN (SELECT DISTINCT user_id FROM pos_users))`).bind(...posIds, startUtc, endUtc),
   ]), countPendingNotes(env.DB, posIds), callsCoverage(env.DB, posIds)]);
   const nameMap = new Map((names.results as { user_id: string; name: string; department: string | null }[]).map((r) => [r.user_id, r]));
   const assignedMap = new Map((assigned.results as { author_id: string; assigned: number }[]).map((r) => [r.author_id, Number(r.assigned)]));
@@ -135,7 +136,7 @@ export async function callsReport({ posIds, start, end, team, unit }: CallsOpts,
       duToi: duToi.the,
     },
     definitions: {
-      call: 'Đếm theo ghi chú Pancake, không phải nhật ký cuộc gọi. Một cuộc = các ghi chú liền nhau của cùng nhân viên cho cùng một khách, mỗi ghi chú cách ghi chú trước dưới 30 phút, trong cùng ngày (giờ VN). Có ghi chú cho khách khác chen giữa, hoặc cách từ 30 phút trở lên (sáng gọi, chiều gọi lại), là cuộc mới. "Số khách" = số khách khác nhau được ghi chú trong ngày.',
+      call: 'Đếm theo ghi chú Pancake, không phải nhật ký cuộc gọi. Một cuộc = các ghi chú liền nhau của cùng nhân viên cho cùng một khách, mỗi ghi chú cách ghi chú trước dưới 30 phút, trong cùng ngày (giờ VN). Ghi chú đã bị xoá trên Pancake thì không tính. Có ghi chú cho khách khác chen giữa, hoặc cách từ 30 phút trở lên (sáng gọi, chiều gọi lại), là cuộc mới. "Số khách" = số khách khác nhau được ghi chú trong ngày.',
       knm: 'Không nghe máy = cuộc mà mọi ghi chú chỉ ghi "knm" hoặc "knm x N" (có thể có ngày ở đầu, như "31/10 knm"). Ghi "knm" kèm nội dung khác là gọi được. "knmx2" vẫn là 1 cuộc. Không nghe máy vẫn tính là cuộc gọi; chỉ tiêu và lọc "dưới N/ngày" dùng tổng cuộc. % nghe máy = gọi được ÷ tổng cuộc.',
       hours: 'Theo giờ: số cuộc bắt đầu trong từng giờ 7h–17h (cả kỳ cộng lại). Giờ có ghi = số giờ làm (8h–11h, 13h–17h) có ít nhất một cuộc, trên 9; kỳ nhiều ngày lấy trung bình các ngày có ghi chú. Quãng trống dài nhất = khoảng dài nhất trong giờ làm (8h–12h, 13h30–17h30, trừ nghỉ trưa) không có ghi chú nào, lấy ngày tệ nhất; vàng từ 60 phút, đỏ từ 120 phút. Hôm nay chỉ tính tới 3 giờ trước (ghi chú về web chậm).',
       flags: 'Cần soi (chỉ để xem, không trừ khỏi tổng): nội dung trùng ghi chú trước trong ngày (không tính knm), hai khách khác nhau cách nhau dưới 1 phút, ghi ngoài giờ (trước 7h, từ 18h).',

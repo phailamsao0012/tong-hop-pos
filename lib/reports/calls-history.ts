@@ -1,5 +1,6 @@
 // Tách khỏi app/api/reports/calls/history/route.ts (cải tổ B4/B5, 05/11/2026): chỉ dời chỗ, câu SQL giữ nguyên.
 import { env } from 'cloudflare:workers';
+import { NOTE_LIVE } from '@/lib/pancake/note-removed';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { POS } from '@/lib/shared/report-model';
 import { vnRangeUtc } from '@/lib/shared/report-time';
@@ -29,7 +30,7 @@ export async function callsHistory(authorId: string, start: string, end: string,
     env.DB.prepare(`SELECT n.id, n.pos_id, n.customer_id, n.phone, n.author_name, n.message, n.order_id, n.created_at, n.source,
         c.name AS customer_name, c.assigned_user_id, c.succeed_order_count, c.purchased_amount
       FROM customer_notes n LEFT JOIN pos_customers c ON c.id = n.pos_id||':'||n.customer_id
-      WHERE n.pos_id IN (${ph}) AND n.author_id=? AND n.created_at>=? AND n.created_at<? ORDER BY n.created_at DESC LIMIT 5000`).bind(...posIds, authorId, startUtc, endUtc),
+      WHERE n.pos_id IN (${ph}) AND n.author_id=? AND n.created_at>=? AND n.created_at<? AND ${NOTE_LIVE('n.')} ORDER BY n.created_at DESC LIMIT 5000`).bind(...posIds, authorId, startUtc, endUtc),
     env.DB.prepare("SELECT user_id, MAX(name) AS name FROM pos_users WHERE name<>'' GROUP BY user_id"),
     // Đơn chốt theo người bán (cùng cách tính với bảng nhân viên và Tổng quan).
     env.DB.prepare(`SELECT ${VN_DAY(revenueDate('o.'))} AS day, COUNT(*) AS orders, SUM(${NET}) AS net FROM raw_pos_orders o

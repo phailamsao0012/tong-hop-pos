@@ -7,6 +7,7 @@
 // bỏ các dòng của ngày đó. Không bao giờ giữ mọi ghi chú của cả kỳ trong bộ nhớ:
 //   bộ nhớ ≈ NGAY_SONG_SONG ngày × số ghi chú một ngày × (vài trường ngắn + tối đa 80 ký tự nội dung).
 // Mỗi ngày là một khoảng chỉ mục riêng, không quét lại ngày khác; chỉ ngày quá một trang mới đọc lại phần cùng giây ở mép trang.
+import { NOTE_LIVE } from '@/lib/pancake/note-removed';
 import { addDays, vnRangeUtc } from '@/lib/shared/report-time';
 import { hetCaPhut, khoaKhach, luatNgay, rutGonNoiDung, NOI_DUNG_DOC_KY_TU, type GhiChu, type TongNgay } from '@/lib/reports/calls-rules';
 
@@ -53,7 +54,7 @@ export async function docNgay(db: D1Database, posIds: string[], day: string, aut
     const keyset: string = after ? ' AND n.created_at>=? AND (n.created_at>? OR n.id>?)' : '';
     const binds: string[] = [...posIds, startUtc, endUtc, ...(after ? [after.at, after.at, after.id] : [])];
     const page: Row[] = (await db.prepare(`SELECT n.id, n.pos_id, n.customer_id, n.phone, n.author_id, n.author_name, n.created_at, n.source, substr(n.message,1,${NOI_DUNG_DOC_KY_TU}) AS m
-      FROM customer_notes n WHERE n.pos_id IN (${ph}) AND n.created_at>=? AND n.created_at<?${keyset}${authorSql} ORDER BY n.created_at, n.id LIMIT ${TRANG_GHI_CHU}`)
+      FROM customer_notes n WHERE n.pos_id IN (${ph}) AND n.created_at>=? AND n.created_at<? AND ${NOTE_LIVE('n.')}${keyset}${authorSql} ORDER BY n.created_at, n.id LIMIT ${TRANG_GHI_CHU}`)
       .bind(...binds).all<Row>()).results;
     for (const r of page) {
       // Như COUNT(DISTINCT pos_id||':'||COALESCE(customer_id,phone)): thiếu cả hai thì không tính khách.
