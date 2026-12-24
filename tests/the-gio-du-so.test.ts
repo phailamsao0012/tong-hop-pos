@@ -25,7 +25,7 @@ const theoNguoi = (d: BossData, dept: 'sale' | 'cskh') => {
   return m;
 };
 /** Câu chú thích: n người bằng 0 không có dòng. */
-const vangCau = (n: number, d: BossData, dept: 'sale' | 'cskh') => (n ? `Không nằm trong bảng: ${n} người có đơn từ ${d.day.endsWith('-01') ? 'ngày 30/09' : 'đầu tháng'}${dept === 'cskh' ? ' hoặc vừa được chia số' : ''} (kể cả người đã nghỉ), ${d.until ? `từ 0h tới ${d.until} chưa` : 'cả ngày không'} ${dept === 'sale' ? 'được chia số' : 'có doanh thu'}` : '');
+const vangCau = (n: number, d: BossData, dept: 'sale' | 'cskh') => (n ? `Không nằm trong bảng: ${n} người có đơn từ ${d.day.endsWith('-01') ? 'ngày 30/09' : 'đầu tháng'}${dept === 'cskh' ? ' hoặc được chia số trong ngày' : ''} (kể cả người đã nghỉ), ${d.until ? `từ 0h tới ${d.until} chưa` : 'cả ngày không'} ${dept === 'sale' ? 'được chia số' : 'có doanh thu'}` : '');
 /** Ai có số ở ô người × POS thì có đúng một dòng ở thẻ theo giờ, cùng số; ai bằng 0 thì nằm trong số người ghi ở chú thích. CSKH không xét số chia
  *  (bảng không có cột đó); CSKH chỉ chốt đơn cũ vẫn có dòng. */
 function duNguoi(d: BossData, dept: 'sale' | 'cskh', khi: string) {
@@ -145,10 +145,10 @@ void test('team có KPI mà chưa có số vẫn ghi dòng; "Ngoài team" bằng
   assert.deepEqual(muc(sale, 'team')!.dong.map((x) => [x.ten, x.so, x.c!.at(-1)!.t]), [['Team ảo 1', '2 tr', '50%'], ['Team ảo 2', '0', '70%']]);
   assert.equal(muc(sale, 'nguoi')!.ghiChu, 'Không nằm trong bảng: 2 người có đơn từ đầu tháng (kể cả người đã nghỉ), từ 0h tới 8h chưa được chia số');
   assert.deepEqual(muc(cskh, 'nguoi')!.dong.map((x) => [x.ten, x.so, x.c!.at(-1)!.t]), [['NV ảo d', '1 tr', '–'], ['NV ảo e', '0', '+3 tr']]);
-  assert.equal(muc(cskh, 'nguoi')!.ghiChu, 'Không nằm trong bảng: 2 người có đơn từ đầu tháng hoặc vừa được chia số (kể cả người đã nghỉ), từ 0h tới 8h chưa có doanh thu', 'người chỉ được chia số không có dòng vì bảng CSKH không có cột đó');
+  assert.equal(muc(cskh, 'nguoi')!.ghiChu, 'Không nằm trong bảng: 2 người có đơn từ đầu tháng hoặc được chia số trong ngày (kể cả người đã nghỉ), từ 0h tới 8h chưa có doanh thu', 'người chỉ được chia số không có dòng vì bảng CSKH không có cột đó');
   assert.equal(muc(theBaoCao({ ...d, day: '2026-10-01' }, 'sale'), 'nguoi')!.ghiChu, 'Không nằm trong bảng: 2 người có đơn từ ngày 30/09 (kể cả người đã nghỉ), từ 0h tới 8h chưa được chia số');
   assert.equal(muc(theBaoCao({ ...d, until: null }, 'sale'), 'nguoi')!.ghiChu, 'Không nằm trong bảng: 2 người có đơn từ đầu tháng (kể cả người đã nghỉ), cả ngày không được chia số');
-  assert.equal(muc(theBaoCao({ ...d, until: null }, 'cskh'), 'nguoi')!.ghiChu, 'Không nằm trong bảng: 2 người có đơn từ đầu tháng hoặc vừa được chia số (kể cả người đã nghỉ), cả ngày không có doanh thu');
+  assert.equal(muc(theBaoCao({ ...d, until: null }, 'cskh'), 'nguoi')!.ghiChu, 'Không nằm trong bảng: 2 người có đơn từ đầu tháng hoặc được chia số trong ngày (kể cả người đã nghỉ), cả ngày không có doanh thu');
   // Chỉ mồng 1 mới ghi ngày hôm trước (ngày 11, 21, 31 thì không); không ai vắng thì không có câu.
   assert.deepEqual(['2026-10-01', '2026-10-11', '2026-10-21', '2026-10-31'].map((day) => muc(theBaoCao({ ...d, day }, 'sale'), 'nguoi')!.ghiChu!.includes('từ đầu tháng')), [false, true, true, true]);
   assert.equal(muc(theBaoCao({ ...d, sale: { ...d.sale, people: d.sale.people.slice(0, 1) } }, 'sale'), 'nguoi')!.ghiChu, undefined);
@@ -247,10 +247,17 @@ void test('người đã nghỉ hoặc trong danh sách "Không báo cáo" khôn
     const dTot = await bossReportData('2026-10-16', '15', false, vn('2026-10-16T15:00'), db);
     assert.deepEqual(ds.map((x) => dTot.sale.people.find((p) => p.id === x.id)!).map((p) => [p.base, p.closed, p.an]), [[20, 20, true], [20, 20, true], [20, 20, undefined]]);
     // Ngược lại: không Sale nào đủ 20 số, chỉ marketer đủ.
-    raw.prepare('DELETE FROM raw_pos_orders WHERE rowid%2=0').run();
+    raw.prepare('DELETE FROM raw_pos_orders WHERE rowid%3<>0').run();
     raw.prepare('UPDATE raw_pos_orders SET marketer_id=?').run(mkt[0].id);
     const dMkt = await bossReportData('2026-10-16', '12', false, vn('2026-10-16T12:00'), db);
-    assert.deepEqual([Math.max(...dMkt.sale.people.map((p) => p.base)), dMkt.mkt.people.map((p) => [p.id, p.leads, p.an])], [10, [[mkt[0].id, 30, true]]]);
+    assert.deepEqual([Math.max(...dMkt.sale.people.map((p) => p.base)), dMkt.mkt.people.map((p) => [p.id, p.leads, p.an])], [7, [[mkt[0].id, 20, true]]]);
+    // Web nhân sự ghi marketer đã nghỉ mà tài khoản Pancake còn mở: cũng không bị nêu tên, vẫn có dòng.
+    raw.prepare("INSERT INTO hr_pos_team(pos_user_id,employee_id,employee_name,team,status) VALUES (?,'nv-ao-2','NV ảo 2','mkt','da_nghi') ON CONFLICT(pos_user_id) DO UPDATE SET status='da_nghi'").run(mkt[1].id);
+    raw.prepare('UPDATE raw_pos_orders SET marketer_id=?').run(mkt[1].id);
+    const dNghi = await bossReportData('2026-10-16', '10', false, vn('2026-10-16T10:00'), db), theNghi = theBaoCao(dNghi, 'mkt');
+    assert.deepEqual(dNghi.mkt.people.map((p) => [p.id, p.leads, p.an]), [[mkt[1].id, 20, true]]);
+    assert.ok(!JSON.stringify(theNghi.muc.filter((m) => m.kieu === 'chu-y')).includes(mkt[1].id));
+    assert.ok(dongCua(muc(theNghi, 'nguoi')!.dong, mkt[1].id));
   } finally { raw.close(); }
 });
 
@@ -277,6 +284,8 @@ const bang = (d: BossData, page: 'sale' | 'cskh') => { const m = theBaoCao(d, pa
 void test('thứ tự người cùng 0 đồng: Sale nhiều số chia trước, CSKH nhiều tiền đơn cũ trước', () => {
   assert.deepEqual(bang(the([nguoi('a', { base: 3 }), nguoi('b', { base: 30 }), nguoi('c', { net: 1e6, orders: 1, base: 1 }), nguoi('d', { base: 12 })], []), 'sale').dong.map((x) => x.ten.at(-1)), ['c', 'b', 'd', 'a']);
   assert.deepEqual(bang(the([], [nguoi('a', { old: { orders: 1, net: 1e6 } }), nguoi('b', { old: { orders: 1, net: 5e6 } }), nguoi('c', { net: 1e6, orders: 1 })]), 'cskh').dong.map((x) => x.ten.at(-1)), ['c', 'b', 'a']);
+  // Có đơn 0 đồng trong ngày thì đứng trước người chỉ chốt đơn cũ: bảng chỉ ghi 30 dòng, người có đơn không được rơi ra ngoài.
+  assert.deepEqual(bang(the([], [nguoi('a', { old: { orders: 1, net: 5e6 } }), nguoi('b', { orders: 1 })]), 'cskh').dong.map((x) => x.ten.at(-1)), ['b', 'a']);
 });
 void test('cột "Đơn cũ" của CSKH: có khi người trong 30 dòng chốt đơn cũ (kể cả dòng thứ 7), không có khi người đó nằm ngoài 30 dòng', () => {
   const ds = (n: number) => Array.from({ length: n }, (_, i) => nguoi(`n${i}`, { net: (99 - i) * 1e5, orders: 1 })), cu = nguoi('cu', { old: { orders: 2, net: 3e6 } });

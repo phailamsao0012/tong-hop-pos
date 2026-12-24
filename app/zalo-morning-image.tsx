@@ -7,6 +7,7 @@ import {
 } from '@/lib/zalo/morning-report';
 import type { ReportSection } from '@/lib/zalo/report-schedule';
 import { kpi2RowText } from '@/lib/zalo/kpi2-report';
+import { signed } from '@/lib/zalo/boss-report';
 import { oldNote, oldSuffix } from '@/lib/zalo/don-cu';
 
 const C = {
@@ -69,7 +70,7 @@ function StaffTable({ r }: { r: MorningReport }) {
   const kpi = (x: NonNullable<MorningReport['staffTotal']>) => (x.goal ? `${tr(x.monthNet)}/${tr(x.goal)}` : '—');
   const line = (x: NonNullable<MorningReport['staffTotal']>, bold: boolean, i: number) => {
     const zero = !bold && x.orders === 0;
-    const oldCell = x.old?.orders ? `+${tr(x.old.net)} tr` : '';
+    const oldCell = x.old?.orders ? `${signed(x.old.net, tr)} tr` : '';
     const cells = [x.name.slice(0, withOld ? (fs > 15 ? 21 : 25) : 26), millions(x.net), String(x.orders), ...(withOld ? [oldCell] : []), kpi(x), x.missing === null ? '—' : x.missing === 0 ? 'Đạt' : tr(x.missing)];
     const miss = cells.length - 1;
     return (

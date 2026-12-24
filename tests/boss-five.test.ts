@@ -32,6 +32,14 @@ void test('5 ảnh: thứ tự Tổng quan, Sale, CSKH, MKT, Vận đơn; chưa 
   assert.deepEqual(old.map((x) => [x.img.part, x.img.page]), [[1, undefined], [2, undefined]]);
 });
 
+void test('ảnh CSKH: tiền đơn cũ âm ghi một dấu trừ, không ghi "+−"', async () => {
+  const { BossImageView } = await import('../app/zalo-boss-image');
+  const d = blank('2026-10-27', '17', false), p = (name: string, net: number) => ({ name, team: 'Team ảo', net: 1e6, orders: 1, base: 0, closed: 0, old: { orders: 1, net } });
+  d.cskh = { ...d.cskh, old: { orders: 2, net: 27e5 }, people: [p('NV ảo a', 3e6), p('NV ảo b', -3e5)] };
+  const html = renderToStaticMarkup(React.createElement(BossImageView, { img: bossImages(d, true)[2].img }));
+  assert.ok(html.includes('+3 tr') && html.includes('−300k') && !html.includes('+−'));
+});
+
 void test('5 ảnh vẽ được với số demo và số rỗng; chiều cao đủ cho số dòng; tổng POS ảnh Tổng quan = doanh thu công ty', async () => {
   const { raw, db } = await demoWorld(['2026-10-15', '2026-10-16'], Date.parse('2026-10-17T03:00:00Z'));
   try {

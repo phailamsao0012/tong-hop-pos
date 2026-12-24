@@ -8,7 +8,7 @@ import { addDays } from '@/lib/shared/report-time';
 import type { ReportSection } from '@/lib/zalo/report-schedule';
 import { MAX_DONG, TRANG, lienCua, noi } from '@/lib/zalo/the-bao-cao';
 import { oldNote } from '@/lib/zalo/don-cu';
-import { BOSS_CLOSE_RED, COACH_MIN_BASE, money, num, prevWordOf, type BossData } from '@/lib/zalo/boss-report';
+import { BOSS_CLOSE_RED, COACH_MIN_BASE, money, num, prevWordOf, signed, type BossData } from '@/lib/zalo/boss-report';
 import { buildGoiReport, scopeLabel, type GoiBlock, type GoiBlockDept, type GoiRef } from '@/lib/zalo/goi/danh-muc';
 import type { GoiScope } from '@/lib/zalo/goi/goi';
 import type { MorningReport } from '@/lib/zalo/morning-report';
@@ -66,9 +66,9 @@ export function theTeam(r: MorningReport): BaoCao {
   if (co('best') && r.staff?.length) {
     const t = r.staffTotal;
     muc.push(...bang('nguoi', 'Từng nhân viên trong team', r.staff.map((p) => ({ ten: p.name, so: tien(p.net), ...cua(p.id),
-      phu: noi(`${num(p.orders)} đơn`, p.old?.orders ? `đơn cũ +${tien(p.old.net)}` : null, p.goal ? `KPI tháng ${Math.round((p.monthNet / p.goal) * 100)}%` : 'chưa đặt KPI', p.missing ? `thiếu ${tien(p.missing)}` : null) })),
+      phu: noi(`${num(p.orders)} đơn`, p.old?.orders ? `đơn cũ ${signed(p.old.net, tien)}` : null, p.goal ? `KPI tháng ${Math.round((p.monthNet / p.goal) * 100)}%` : 'chưa đặt KPI', p.missing ? `thiếu ${tien(p.missing)}` : null) })),
     { hien: 10, ghiChu: t ? noi(`Tổng team: ${tien(t.net)}`, `${num(t.orders)} đơn`, t.goal ? `KPI tháng ${tien(t.monthNet)}/${tien(t.goal)}` : null, t.missing ? `thiếu ${tien(t.missing)}` : null) : '' }));
-  } else if (co('best')) muc.push(...bang('nguoi', 'Tốt nhất', r.best.map((p) => ({ ten: p.name, so: tien(p.net), phu: noi(`${num(p.orders)} đơn`, p.old?.orders ? `đơn cũ +${tien(p.old.net)}` : null), ...cua(p.id) }))));
+  } else if (co('best')) muc.push(...bang('nguoi', 'Tốt nhất', r.best.map((p) => ({ ten: p.name, so: tien(p.net), phu: noi(`${num(p.orders)} đơn`, p.old?.orders ? `đơn cũ ${signed(p.old.net, tien)}` : null), ...cua(p.id) }))));
   if (co('coach') && !r.staff) muc.push(...bang('can-kem', 'Cần kèm: chưa có đơn nào', r.coach.map((ten) => ({ ten })), { hien: 6 }));
 
   if (co('chart') && r.chart) {

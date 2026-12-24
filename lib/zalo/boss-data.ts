@@ -12,7 +12,7 @@ import { addDays, vnRangeUtc } from '@/lib/shared/report-time';
 import { REVENUE_AT, revenueDate } from '@/lib/reports/stats';
 import { oldClosedSql, sumOld } from '@/lib/zalo/don-cu';
 import { hiddenReportIds } from '@/lib/zalo/khong-bao-cao';
-import { COUNTED_STAFF, MKT_STAFF, notSan, teamSubquery } from '@/lib/teams/team';
+import { COUNTED_STAFF, LEFT_STAFF_SQL, MKT_STAFF, notSan, teamSubquery } from '@/lib/teams/team';
 import { WEB_TEAMS_KEY, parseWebTeams } from '@/lib/teams/web-teams';
 import { mktAnalytics } from '@/lib/reports/mkt-analytics';
 import { marketingOverview } from '@/lib/reports/marketing-overview';
@@ -244,6 +244,9 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
   // thấp hơn tỉ lệ chung); đọc lỗi thì như chưa có danh sách.
   if (s.people.some((p) => p.base >= COACH_MIN_BASE) || mktPeople.some((p) => p.leads >= COACH_MIN_BASE)) {
     const an = await hiddenReportIds(db).catch(() => new Set<string>());
+    // Web nhân sự ghi đã nghỉ mà tài khoản Pancake còn mở: danh sách Sale đã bỏ họ từ đầu (teamSubquery), danh sách marketer lấy theo đơn nên còn.
+    const nghi = (await db.prepare(LEFT_STAFF_SQL).all<{ user_id: string }>().catch(() => ({ results: [] as { user_id: string }[] }))).results;
+    for (const r of nghi) an.add(String(r.user_id));
     for (const p of [...s.people, ...mktPeople]) if (p.id && an.has(p.id)) p.an = true;
   }
   // TL chốt theo sản phẩm (việc 10, anh chọn cách a 09/12/2026; lib/zalo/new-theo-sp.ts). Hai câu đọc gọn trong khoảng giờ báo cáo:

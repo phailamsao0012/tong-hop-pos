@@ -92,7 +92,7 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
   /** Người có số, nhiều doanh thu trước; cùng bằng 0 thì ai được chia nhiều số hơn đứng trước. Bảng CSKH không có cột "Số chia" nên không xét số chia
    *  (coChia = false): giữ họ thì ra dòng toàn 0. */
   const theoTien = <T extends { net: number; orders: number; base: number; old?: { orders: number; net: number } }>(list: T[], coChia = true) =>
-    list.filter((p) => p.net || p.orders || (coChia && p.base) || p.old?.orders).sort((a, b) => b.net - a.net || (b.old?.net ?? 0) - (a.old?.net ?? 0) || b.base - a.base);
+    list.filter((p) => p.net || p.orders || (coChia && p.base) || p.old?.orders).sort((a, b) => b.net - a.net || b.orders - a.orders || (b.old?.net ?? 0) - (a.old?.net ?? 0) || b.base - a.base);
   /** Người bằng 0 không ghi thành dòng (danh sách ngắn), nhưng phải nói có bao nhiêu người như vậy: thẻ này thay luôn thẻ tự chọn vốn ghi cả họ (24/12/2026).
    *  Danh sách chỉ gồm người đã có đơn từ ngày 1 (mồng 1: từ hôm trước) và người được chia số trong ngày, không phải mọi nhân viên, nên câu nói rõ họ là ai.
    *  Không viết "chưa có đơn chốt": thẻ chỉ đếm đơn tạo trong ngày, người chỉ chốt đơn tạo hôm trước cũng bằng 0 ở đây.
@@ -157,7 +157,7 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
     // Cột "Đơn cũ" chỉ có khi trong các dòng được ghi có người chốt đơn cũ.
     const cskh = theoTien(d.cskh.people, false), coCu = cskh.slice(0, MAX_DONG).some((p) => p.old?.orders);
     muc.push(...dongMuc('nguoi', 'Từng nhân viên CSKH', cskh.map((p) => ({ ten: p.name, so: money(p.net), phu: noi(p.team, `${num(p.orders)} đơn`, tb(p.net, p.orders), p.old?.orders ? `đơn cũ ${signed(p.old.net)}` : null), ...nguoi(p.id, 'cskh'), ...nhomCua(p.team),
-      c: [oc(money(p.net)), oc(num(p.orders)), ocTb(p.net, p.orders), ...(coCu ? [oc(p.old?.orders ? signed(p.old.net) : '–')] : [])] })), { hien: 5, ghiChu: vang(d.cskh.people.length - cskh.length, ' hoặc vừa được chia số', 'có doanh thu'), cot: ['Nhân viên', 'Doanh thu', 'Đơn', 'TB đơn', ...(coCu ? ['Đơn cũ'] : [])], tab: 'Nhân viên' }));
+      c: [oc(money(p.net)), oc(num(p.orders)), ocTb(p.net, p.orders), ...(coCu ? [oc(p.old?.orders ? signed(p.old.net) : '–')] : [])] })), { hien: 5, ghiChu: vang(d.cskh.people.length - cskh.length, ' hoặc được chia số trong ngày', 'có doanh thu'), cot: ['Nhân viên', 'Doanh thu', 'Đơn', 'TB đơn', ...(coCu ? ['Đơn cũ'] : [])], tab: 'Nhân viên' }));
     ghiChu = `Đơn: đơn chốt của nhân viên CSKH. CSKH không xét tỉ lệ chốt.${old ? ` Chốt đơn cũ: ${oldNote(oldDayOf(d))}, không cộng vào doanh thu ở trên.` : ''}`;
   } else if (page === 'mkt') {
     const chotNew = d.mkt.teams.reduce((a, t) => a + t.closed, 0), rate = closeRate({ base: d.mkt.leads, closed: chotNew });

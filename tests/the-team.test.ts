@@ -69,6 +69,12 @@ void test('báo cáo team theo mốc: chỉ số hôm nay bấm được, ngày 
   assert.deepEqual([b.loai, b.tieuDe, b.phu], ['cskh', 'Team ảo A: báo cáo 12h thứ Ba 27/10', 'Số từ 0h tới 12h']);
   assert.match(o(b, 'Doanh số tới 12h')!.den!, /period=today&ngay=2026-10-27/);
   assert.deepEqual([o(b, 'Chốt đơn cũ')!.so, o(b, 'Chốt đơn cũ')!.phu], ['6 đơn', '6,6 tr']);
+  // Đơn cũ của một người có thể âm: ghi một dấu trừ, không ghi "+−". Hai dạng bảng: có KPI từng người, và "Tốt nhất".
+  const cu = (net: number, goal?: number): MorningData['people'][number] => ({ id: 'nv-1', name: 'NV ảo 1 CSKH', net: 2e6, orders: 1, ...(goal ? { monthNet: 2e6, goal } : {}), old: { orders: 1, net } });
+  for (const goal of [undefined, 8e6]) for (const [net, chu] of [[-3e5, 'đơn cũ −300k'], [3e5, 'đơn cũ +300k']] as const) {
+    const t = qua(theTeam(buildMorningReport(nen({ slotHour: '12', dept: 'cskh', old: { orders: 1, net }, people: [cu(net, goal)] }))));
+    assert.equal(dong(t, 'nguoi')[0].phu!.split(' · ')[1], chu);
+  }
   assert.deepEqual(dong(b, 'tuan').map((x) => !!x.den), [true, false, false, false, false, false, false]);
   const it = qua(theTeam(withHidden(buildMorningReport(nen({ teamId: undefined, goal: null })), ['tiles', 'kpi', 'best', 'tasks', 'meetings', 'chart'])));
   assert.deepEqual(it.muc.map((m) => [m.id, m.kieu === 'o' ? m.o.length : 0]), [['so', 1]]);

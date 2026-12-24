@@ -348,7 +348,7 @@ export function GiaoViecGoi() {
                 {trungGio.length > 0 && (
                   <p className="text-xs text-ink-3">
                     Mốc {trungGio.map(hourLabel).join(', ')}: người nhận trong app đã có thẻ báo cáo sếp đủ mục của bot nào thì không nhận thêm ảnh tự chọn của
-                    bot đó, vì trùng số.{custom.metrics.includes('sale.don') && ' Riêng ô tổng Đơn chốt của Sale chỉ có ở ảnh tự chọn; các mốc này xem số đơn chốt ở ô Tỉ lệ chốt.'}
+                    bot đó, vì trùng số.{custom.metrics.includes('sale.don') && ' Riêng ô tổng Đơn chốt của Sale chỉ có ở ảnh tự chọn; ở các mốc này số đó là cột Đơn trong bảng nhân viên của thẻ Sale.'}
                   </p>
                 )}
                 <Row label="Kiểu gửi">
