@@ -37,3 +37,4 @@ do-nguoi-giu.mjs (24/12): lệnh đo CHỈ ĐỌC, không phải bản web. Đ�
 kiem-moc.mjs (24/12): lệnh đo CHỈ ĐỌC, không phải bản web. Chụp danh sách ghi chú hôm nay và mốc đọc của từng nhân viên, vài giờ sau so lại để biết lúc chụp còn thiếu bao nhiêu ghi chú viết trước mốc. Chỉ in số đếm. Chạy: node kiem-moc.mjs --db <thp.sqlite> --chup <tệp mới .json>, sau đó node kiem-moc.mjs --db <thp.sqlite> --so <tệp đó>.
 
 xem-moc-that.mjs (24/12): lệnh xem trước CHỈ ĐỌC, không phải bản web. Chạy đúng mã tính mốc giờ của mục Cuộc gọi trên database, in câu mà web sẽ hiện và số đếm. Chạy: node xem-moc-that.mjs --db <thp.sqlite>.
+note-hom-nay.mjs (24/12): lệnh đo CHỈ ĐỌC, không phải bản web. Đối chiếu số khách có ghi chú trong 24 giờ giữa bảng ghi chú và dòng khách, và đếm khách của người giữ khách; chỉ in số đếm. Chạy: node note-hom-nay.mjs --db <thp.sqlite>.
