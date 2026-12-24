@@ -108,6 +108,8 @@ export async function saveNotesPending(db: D1Database, state: NotesPending) {
 // bằng idx_pos_customers_assigned_note; đếm ghi chú bằng idx_customer_notes_customer.
 // Ước đọc/ngày cho 6 POS: số nhóm + khách được ghi chú trong 45 ngày + ghi chú của các khách đó
 // (ước <300.000 dòng, tùy mật độ thực tế); không đọc khách cũ, không quét raw_pos_orders.
+// Đếm ghi chú của MỌI nguồn (24/12/2026): ghi chú thấy ở đơn trước thì giữ nguồn 'order' mãi, dù cùng mã với ghi chú ở danh sách khách.
+// Chỉ đếm nguồn 'customer' thì khách đã đủ vẫn bị coi là thiếu, mỗi ngày lại hỏi Pancake một lượt và trang Cuộc gọi báo thiếu sai.
 export const NOTES_GAP_SQL = `WITH RECURSIVE assigned(id) AS (
   SELECT MIN(assigned_user_id) FROM pos_customers INDEXED BY idx_pos_customers_assigned WHERE pos_id=?
   UNION ALL
@@ -118,7 +120,7 @@ SELECT c.customer_id FROM assigned a
 CROSS JOIN pos_customers c INDEXED BY idx_pos_customers_assigned_note
 WHERE c.assigned_user_id IS a.id AND c.last_note_at>=? AND c.last_note_at<=? AND c.pos_id=?
   AND c.note_count > (SELECT COUNT(*) FROM customer_notes n INDEXED BY idx_customer_notes_customer
-    WHERE n.pos_id=c.pos_id AND n.customer_id=c.customer_id AND n.source='customer')
+    WHERE n.pos_id=c.pos_id AND n.customer_id=c.customer_id)
 LIMIT ?`;
 
 export async function enqueueNotesGaps(

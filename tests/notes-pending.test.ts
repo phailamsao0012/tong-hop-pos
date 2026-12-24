@@ -152,7 +152,7 @@ void test('duyệt toàn bộ so ghi chú trước khi cập nhật bản lưu, 
   assert.equal(count(f), 3);
 });
 
-void test('tìm thiếu chỉ trong 45 ngày, đếm source customer, đúng POS, mỗi ngày một lần và dùng chỉ mục', async (t) => {
+void test('tìm thiếu chỉ trong 45 ngày, đếm ghi chú mọi nguồn, đúng POS, mỗi ngày một lần và dùng chỉ mục', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse(at) });
   const f = fixture(t);
   for (const id of [
@@ -160,6 +160,7 @@ void test('tìm thiếu chỉ trong 45 ngày, đếm source customer, đúng POS
     'full',
     'old',
     'order-only',
+    'order-full',
     'null-assigned',
     'other-pos',
   ]) {
@@ -172,9 +173,10 @@ void test('tìm thiếu chỉ trong 45 ngày, đếm source customer, đúng POS
     );
   }
   f.raw.exec(
-    "UPDATE pos_customers SET note_count=2 WHERE customer_id<>'full'; UPDATE pos_customers SET last_note_at='2026-08-01T00:00:00' WHERE customer_id='old'; UPDATE customer_notes SET source='order' WHERE customer_id='order-only'",
+    "UPDATE pos_customers SET note_count=2 WHERE customer_id NOT IN ('full','order-full'); UPDATE pos_customers SET last_note_at='2026-08-01T00:00:00' WHERE customer_id='old'; UPDATE customer_notes SET source='order' WHERE customer_id IN ('order-only','order-full')",
   );
   const queue = await loadNotesPending(f.db);
+  // 'order-full': ghi chú duy nhất thấy ở đơn trước (nguồn 'order') vẫn là đủ, không hỏi lại Pancake mỗi ngày.
   assert.equal(await enqueueNotesGaps(f.db, queue, 'p'), 3);
   assert.deepEqual(
     new Set(queue.customers.p),
@@ -210,7 +212,7 @@ void test('tìm thiếu chỉ trong 45 ngày, đếm source customer, đúng POS
   );
   assert.ok(
     plan.some((line) =>
-      /SEARCH n USING INDEX idx_customer_notes_customer/.test(line),
+      /SEARCH n USING COVERING INDEX idx_customer_notes_customer/.test(line),
     ),
   );
   assert.ok(
