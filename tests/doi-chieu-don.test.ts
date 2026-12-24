@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyDb } from './support/d1-sqlite';
 import { setPancakeTransport, type SourceOrder } from '../lib/pancake/pancake';
-import { DOI_CHIEU_DAYS, DOI_CHIEU_MAX_HIDE, doiChieuDon, loadDoiChieu, saveDoiChieu, type DoiChieuState } from '../lib/pancake/doi-chieu-don';
+import { DOI_CHIEU_DAYS, DOI_CHIEU_KEY, DOI_CHIEU_MAX_HIDE, doiChieuDon, loadDoiChieu, REFUSED_ASK_DAYS, REFUSED_NIGHTS, saveDoiChieu, type DoiChieuState } from '../lib/pancake/doi-chieu-don';
 import { customerWalkNightStart, DEFAULT_BUDGET, hideOrders, loadShop, runScheduledSync, saveOrders, type ShopRow } from '../lib/pancake/sync';
 import { POS } from '../lib/shared/report-model';
 
@@ -98,6 +98,87 @@ void test('đơn chưa rõ được ghi lại mã, ngày, lý do để người 
   body = { success: true, data: null };
   await f.run(state, new Date(now.getTime() + 86400000));
   assert.deepEqual(state.unclear.map((u) => u.id), ['oxytetra:9']);
+});
+
+// ----- Đơn Pancake từ chối cho xem (plan 2026-12-22-kiem-so, phần 24/12/2026) -----
+const TU_CHOI = 'Bạn không có quyền xem đơn hàng này';
+const dem = (n: number) => new Date(now.getTime() + n * 86400000);
+/** Trả lời hỏi thẳng: đơn trong `tuChoi` bị từ chối quyền, `mat` là đã xoá, còn lại xem được. */
+const traLoi = (d: string, tuChoi: string[], mat: string[] = []): Ask => (id) => (tuChoi.includes(id) ? Response.json({ success: false, message: TU_CHOI })
+  : mat.includes(id) ? new Response('', { status: 404 }) : Response.json({ success: true, data: order(id, d) }));
+
+void test('đơn Pancake từ chối: đủ 3 đêm mới gắn nhãn, rồi 7 đêm hỏi lại một lần; đơn vẫn được đếm', async (t) => {
+  const d = '2026-12-21T03:00:00';
+  // Đơn 1 đã xoá nhưng còn trong danh sách ngày: không được lấy làm đơn đối chứng.
+  const f = setup(t, [order(1, d, { status: 7 }), order(3, d)], traLoi(d, ['1', '2']));
+  await f.seed([order(2, d), order(3, d)]);
+  let state = await loadDoiChieu(f.db);
+  for (let n = 0; n < REFUSED_NIGHTS; n++) {
+    f.asked.length = 0;
+    const r = await f.run(state, dem(n)), xong = n === REFUSED_NIGHTS - 1;
+    assert.deepEqual(f.asked, ['2', '3'], `đêm ${n + 1}: hỏi đơn bị từ chối rồi một đơn đối chứng`);
+    assert.deepEqual([r.unclear, r.refused, state.unclear.length], xong ? [0, 1, 0] : [1, 0, 1], `đêm ${n + 1}`);
+    // Chạy lại cùng đêm (sổ ghi hụt) thì không tính thêm đêm.
+    state.cursors[POS_ID].next = '2026-12-21'; state.cursors[POS_ID].done = false;
+    await f.run(state, dem(n));
+    assert.equal(state.refused[0].nights, n + 1);
+    await saveDoiChieu(f.db, state); state = await loadDoiChieu(f.db);
+  }
+  assert.deepEqual(state.refused, [{ id: `${POS_ID}:2`, pos: POS_ID, day: '2026-12-21', status: 0, first: '2026-12-22', last: '2026-12-24', nights: 3 }]);
+  f.asked.length = 0;
+  for (let n = REFUSED_NIGHTS; n < REFUSED_NIGHTS - 1 + REFUSED_ASK_DAYS; n++) assert.equal((await f.run(state, dem(n))).refused, 1);
+  assert.deepEqual(f.asked, [], 'chưa tới hẹn thì không hỏi');
+  const lai = await f.run(state, dem(REFUSED_NIGHTS - 1 + REFUSED_ASK_DAYS));
+  assert.deepEqual([f.asked, lai.unclear, lai.refused], [['2', '3'], 0, 1]);
+  assert.equal(state.refused[0].last, '2026-12-31');
+  assert.deepEqual(f.status(), { 2: 0, 3: 0, 1: 7 }, 'không đơn nào đổi trạng thái vì bị từ chối');
+});
+
+void test('đơn đối chứng cũng bị từ chối, hoặc ngày không có đơn nào để đối chứng: không tính đêm', async (t) => {
+  const d = '2026-12-21T03:00:00';
+  for (const [source, ask] of [[[order(3, d)], traLoi(d, ['2', '3'])], [[], traLoi(d, ['2'])]] as [SourceOrder[], Ask][]) {
+    const f = setup(t, source, ask);
+    await f.seed([order(2, d)]);
+    const state = await loadDoiChieu(f.db);
+    for (let n = 0; n < 4; n++) assert.equal((await f.run(state, dem(n))).unclear, 1);
+    assert.deepEqual(state.refused, []);
+    assert.equal(state.unclear.length, 1);
+  }
+});
+
+void test('đêm lỗi mạng xen giữa không làm mất số đêm; đơn xem được lại, hiện lại hoặc đã xoá thì ra khỏi sổ', async (t) => {
+  const d = '2026-12-21T03:00:00';
+  let ask = traLoi(d, ['2', '4', '5']);
+  const source = [order(3, d)], f = setup(t, source, (id) => ask(id));
+  await f.seed([order(2, d), order(3, d), order(4, d), order(5, d)]);
+  const state = await loadDoiChieu(f.db), so = () => Object.fromEntries(state.refused.map((u) => [u.id.split(':')[1], u.nights]));
+  await f.run(state, dem(0));
+  ask = (id) => (id === '3' ? Response.json({ success: true, data: order(3, d) }) : Response.json({ success: false, message: 'Hệ thống bận' }));
+  await f.run(state, dem(1));
+  assert.deepEqual(so(), { 2: 1, 4: 1, 5: 1 });
+  ask = traLoi(d, ['2'], ['4']);
+  source.push(order(5, d));
+  await f.run(state, dem(2));
+  assert.deepEqual(so(), { 2: 2 }, 'đơn 4 đã xoá, đơn 5 hiện lại');
+  assert.deepEqual(f.status(), { 2: 0, 3: 0, 4: 7, 5: 0 });
+  ask = traLoi(d, []);
+  await f.run(state, dem(3));
+  assert.deepEqual(so(), {}, 'Pancake cho xem lại thì gỡ');
+});
+
+void test('đơn đã gắn nhãn không chiếm chỗ của đơn cần hỏi; ra khỏi 35 ngày thì thôi theo dõi; sổ cũ chưa có mục này vẫn đọc được', async (t) => {
+  const d = '2026-12-21T03:00:00', tuChoi = ['100', '101', '102', '103', '104', '105', '106', '107'];
+  const f = setup(t, [order(3, d)], traLoi(d, tuChoi, ['108']));
+  await f.seed([order(3, d), ...tuChoi.map((id) => order(id, d)), order(108, d)]);
+  f.raw.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?)').run(DOI_CHIEU_KEY, JSON.stringify({ cursors: {}, hidden: [{ id: 'cu', status: 0, at: 'x' }], unclear: [] }), 'x');
+  const state = await loadDoiChieu(f.db);
+  assert.deepEqual([state.refused, state.hidden.length], [[], 1]);
+  state.refused = [{ id: `${POS_ID}:1`, pos: POS_ID, day: '2026-11-16', status: 0, first: '2026-12-01', last: '2026-12-20', nights: 5 }, { id: 'oxytetra:1', pos: 'oxytetra', day: '2026-11-01', status: 0, first: '2026-12-01', last: '2026-12-20', nights: 5 }];
+  for (let n = 0; n < REFUSED_NIGHTS; n++) { await f.run(state, dem(n)); assert.equal(f.status()['108'], 0, 'tám đơn chưa rõ thì thôi hỏi ngày đó'); }
+  assert.deepEqual(state.refused.filter((u) => u.nights === 5).map((u) => u.id), ['oxytetra:1'], 'POS khác thì để nguyên tới lượt của nó');
+  await f.run(state, dem(REFUSED_NIGHTS));
+  assert.equal(f.status()['108'], 7);
+  assert.equal(state.refused.filter((u) => u.pos === POS_ID).length, 8);
 });
 
 void test('đơn sàn đổi mã: bản cũ chỉ bị ẩn khi mã mới đã có trong danh sách', async (t) => {

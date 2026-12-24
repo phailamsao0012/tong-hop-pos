@@ -900,7 +900,7 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
           const r = await guard(shop, 'cron_doi_chieu', () => doiChieuDon(db, shop, apiKey, checks, night, now, checkDeadline, {
             save: (orders) => saveOrders(db, shop, orders), hide: (ids) => hideOrders(db, shop, ids),
           }));
-          if (r) console.log(`doi chieu ${shop.id}: ${r.days} ngày, ${r.calls} lượt gọi, ghi lại ${r.fixed} đơn, thôi đếm ${r.hidden} đơn, chưa rõ ${r.unclear}${r.done ? ' done' : ''}`);
+          if (r) console.log(`doi chieu ${shop.id}: ${r.days} ngày, ${r.calls} lượt gọi, ghi lại ${r.fixed} đơn, thôi đếm ${r.hidden} đơn, chưa rõ ${r.unclear}${r.refused ? `, ${r.refused} đơn Pancake từ chối cho xem` : ''}${r.done ? ' done' : ''}`);
         }
         writes += await saveDoiChieu(db, checks);
       }

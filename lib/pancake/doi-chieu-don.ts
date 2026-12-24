@@ -20,27 +20,36 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 100;
 const HIDDEN_KEEP = 3000;
 const UNCLEAR_KEEP = 500;
+/** Đơn Pancake từ chối cho xem (24/12/2026): đủ chừng này đêm thì gắn nhãn, sau đó cách chừng này ngày mới hỏi lại. */
+export const REFUSED_NIGHTS = 3;
+export const REFUSED_ASK_DAYS = 7;
+const REFUSED_KEEP = 500;
+const REFUSED_TEXT = /không có quyền xem/i;
 
 /** night: mốc mở đêm đang làm; next: ngày tạo đơn (VN) sẽ đọc tiếp; hid: số đơn thôi đếm đêm nay. */
 export type DoiChieuCursor = { night: number; next: string; done?: boolean; fails?: number; hid?: number };
 export type HiddenOrder = { id: string; status: number | null; at: string };
 /** Đơn web còn đếm mà hỏi thẳng Pancake không ra câu trả lời rõ. Chỉ ghi lại để người xem, không đụng tới đơn. `why`: Pancake trả gì. */
 export type UnclearOrder = { id: string; pos: string; day: string; status: number | null; why: string };
-export type DoiChieuState = { cursors: Record<string, DoiChieuCursor>; hidden: HiddenOrder[]; unclear: UnclearOrder[]; saved: string };
+/** Đơn web còn đếm mà Pancake từ chối cho xem, trong khi đơn khác cùng ngày vẫn xem được. Chưa chứng minh được là đơn đã xoá nên đơn vẫn được đếm;
+ *  chỉ tách khỏi `unclear` khi đủ REFUSED_NIGHTS đêm. `first`, `last`: đêm đầu, đêm gần nhất (ngày VN). */
+export type RefusedOrder = { id: string; pos: string; day: string; status: number | null; first: string; last: string; nights: number };
+export type DoiChieuState = { cursors: Record<string, DoiChieuCursor>; hidden: HiddenOrder[]; unclear: UnclearOrder[]; refused: RefusedOrder[]; saved: string };
 /** Phần ghi đơn nằm ở lib/pancake/sync.ts (cùng đường ghi với đồng bộ thường), truyền vào để hai file không gọi vòng. */
 export type DoiChieuIo = {
   save: (orders: SourceOrder[]) => Promise<{ changed: number; writes: number }>;
   hide: (ids: string[]) => Promise<number>;
 };
-export type DoiChieuResult = { writes: number; days: number; calls: number; fixed: number; hidden: number; unclear: number; done: boolean };
+/** `refused`: số đơn của POS này đang mang nhãn "Pancake từ chối", không tính là chưa rõ. */
+export type DoiChieuResult = { writes: number; days: number; calls: number; fixed: number; hidden: number; unclear: number; refused: number; done: boolean };
 
-const json = (s: Pick<DoiChieuState, 'cursors' | 'hidden' | 'unclear'>) => JSON.stringify({ cursors: s.cursors, hidden: s.hidden, unclear: s.unclear });
+const json = (s: Omit<DoiChieuState, 'saved'>) => JSON.stringify({ cursors: s.cursors, hidden: s.hidden, unclear: s.unclear, refused: s.refused });
 
 export async function loadDoiChieu(db: D1Database): Promise<DoiChieuState> {
   const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(DOI_CHIEU_KEY).first<{ value: string }>();
   // Sổ hỏng thì báo lỗi, không ghi đè: mất sổ là mất đường đặt lại.
   const v = (row ? JSON.parse(row.value) : {}) as Partial<DoiChieuState>;
-  const data = { cursors: v.cursors ?? {}, hidden: Array.isArray(v.hidden) ? v.hidden : [], unclear: Array.isArray(v.unclear) ? v.unclear : [] };
+  const data = { cursors: v.cursors ?? {}, hidden: Array.isArray(v.hidden) ? v.hidden : [], unclear: Array.isArray(v.unclear) ? v.unclear : [], refused: Array.isArray(v.refused) ? v.refused : [] };
   return { ...data, saved: json(data) };
 }
 
@@ -80,14 +89,15 @@ async function readDay(shopId: string, apiKey: string, day: string) {
   return { orders, calls, complete: complete && total === orders.size };
 }
 
-/** Hỏi thẳng Pancake một đơn: 'gone' = không còn; SourceOrder = còn; { why } = không rõ, không được đụng tới đơn. */
-async function askOrder(shopId: string, apiKey: string, orderId: string, listed: ReadonlySet<string>): Promise<'gone' | { order: SourceOrder } | { why: string }> {
+/** Hỏi thẳng Pancake một đơn: 'gone' = không còn; SourceOrder = còn; { why } = không rõ, không được đụng tới đơn (`refused`: đúng câu từ chối quyền). */
+async function askOrder(shopId: string, apiKey: string, orderId: string, listed: ReadonlySet<string>): Promise<'gone' | { order: SourceOrder } | { why: string; refused?: boolean }> {
   try {
     const r = await pancakeGet<({ success?: boolean; message?: unknown; data?: SourceOrder | null } & SourceOrder) | null>(`/shops/${shopId}/orders/${encodeURIComponent(orderId)}`, apiKey, {}, 15000);
     // Chỉ "thành công mà không có đơn" mới là không còn. HTTP 200 kèm success=false có thể là lỗi quyền hay quá tải: không rõ, không ẩn.
     if (r?.success === true && r.data === null) return 'gone';
     const o = r?.data ?? r;
-    if (r?.success === false || !o || o.id === undefined || o.id === null) return { why: `200 success=${String(r?.success)} ${typeof r?.message === 'string' ? r.message : ''}`.trim().slice(0, 120) };
+    const message = typeof r?.message === 'string' ? r.message : '';
+    if (r?.success === false || !o || o.id === undefined || o.id === null) return { why: `200 success=${String(r?.success)} ${message}`.trim().slice(0, 120), refused: r?.success === false && REFUSED_TEXT.test(message.normalize('NFC')) };
     if (String(o.id) === orderId) return { order: o };
     // Pancake trả đơn mang mã khác (đơn sàn đổi mã): bản cũ là bản thừa chỉ khi mã mới đã có trong danh sách ngày này.
     return listed.has(String(o.id)) ? 'gone' : { why: 'trả về đơn mang mã khác' };
@@ -99,11 +109,15 @@ async function askOrder(shopId: string, apiKey: string, orderId: string, listed:
 
 /** Đọc lại các ngày kế tiếp của một POS tới khi hết giờ hoặc đủ DOI_CHIEU_DAYS ngày. Mỗi ngày làm trọn rồi mới lùi con trỏ. */
 export async function doiChieuDon(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, state: DoiChieuState, nightStart: number, now: Date, deadline: number, io: DoiChieuIo): Promise<DoiChieuResult> {
-  const out: DoiChieuResult = { writes: 0, days: 0, calls: 0, fixed: 0, hidden: 0, unclear: 0, done: false };
+  const out: DoiChieuResult = { writes: 0, days: 0, calls: 0, fixed: 0, hidden: 0, unclear: 0, refused: 0, done: false };
   const cur = doiChieuCursor(state.cursors[shop.id], nightStart, now);
-  const oldest = addDays(todayVn(nightStart), -DOI_CHIEU_DAYS);
-  // Đêm mới của POS này: bỏ danh sách "chưa rõ" đêm trước, đêm nay hỏi lại từ đầu.
-  if (state.cursors[shop.id]?.night !== nightStart) state.unclear = state.unclear.filter((u) => u.pos !== shop.id);
+  const tonight = todayVn(nightStart), oldest = addDays(tonight, -DOI_CHIEU_DAYS);
+  const labelled = (x: RefusedOrder | undefined) => !!x && x.nights >= REFUSED_NIGHTS;
+  // Đêm mới của POS này: bỏ danh sách "chưa rõ" đêm trước, đêm nay hỏi lại từ đầu; đơn từ chối đã ra khỏi khoảng ngày đối chiếu thì thôi theo dõi.
+  if (state.cursors[shop.id]?.night !== nightStart) {
+    state.unclear = state.unclear.filter((u) => u.pos !== shop.id);
+    state.refused = state.refused.filter((u) => u.pos !== shop.id || u.day >= oldest);
+  }
   state.cursors[shop.id] = cur;
   while (!cur.done && out.days < DOI_CHIEU_DAYS_PER_RUN && Date.now() < deadline) {
     if (cur.next < oldest) { cur.done = true; break; }
@@ -127,6 +141,11 @@ export async function doiChieuDon(db: D1Database, shop: { id: string; shop_id: s
       const listed = new Set(read.orders.keys());
       const gone: HiddenOrder[] = [], alive: SourceOrder[] = [];
       let missing = rows.filter((x) => !listed.has(String(x.source_order_id)));
+      // Đơn hiện lại trong danh sách hoặc web đã thôi đếm: ra khỏi sổ từ chối. Đơn đã gắn nhãn chưa tới hẹn thì đêm nay không hỏi, không chiếm chỗ của đơn khác.
+      const absent = new Set(missing.map((x) => x.id));
+      state.refused = state.refused.filter((u) => u.pos !== shop.id || u.day !== day || absent.has(u.id));
+      const known = new Map(state.refused.map((u) => [u.id, u])), refused: typeof missing = [];
+      missing = missing.filter((x) => { const u = known.get(x.id); return !(u && labelled(u) && tonight < addDays(u.last, REFUSED_ASK_DAYS)); });
       const room = Math.max(0, DOI_CHIEU_MAX_HIDE - (cur.hid ?? 0));
       if (missing.length > room) {
         console.warn(`doi chieu ${shop.id}: quá ${DOI_CHIEU_MAX_HIDE} đơn không có trong danh sách Pancake, phần còn lại để đêm sau`);
@@ -138,14 +157,32 @@ export async function doiChieuDon(db: D1Database, shop: { id: string; shop_id: s
         out.calls += part.length;
         const answers = await Promise.all(part.map((r) => askOrder(shop.shop_id!, apiKey, String(r.source_order_id), listed)));
         for (const [n, found] of answers.entries()) {
+          if (found === 'gone' || 'order' in found) state.refused = state.refused.filter((u) => u.id !== part[n].id);
           if (found === 'gone') gone.push({ id: part[n].id, status: part[n].status_code, at: now.toISOString() });
           else if ('order' in found) alive.push(found.order);
           else {
+            if (found.refused) refused.push(part[n]);
+            if (found.refused && labelled(known.get(part[n].id))) continue;
             unclear++;
             console.warn(`doi chieu ${shop.id} ngày ${day}: chưa rõ đơn ${part[n].id}: ${found.why}`);
             state.unclear = [...state.unclear.filter((u) => u.id !== part[n].id), { id: part[n].id, pos: shop.id, day, status: part[n].status_code, why: found.why }].slice(-UNCLEAR_KEEP);
           }
         }
+      }
+      // Tính một đêm bị từ chối chỉ khi khoá vẫn xem được một đơn khác của ngày này (đơn đối chứng): cả hai đều bị từ chối là khoá thiếu quyền.
+      const control = refused.length ? [...read.orders].find(([, o]) => Number(o.status) !== 7)?.[0] : undefined;
+      if (control) {
+        out.calls++;
+        const probe = await askOrder(shop.shop_id!, apiKey, control, listed);
+        if (typeof probe === 'object' && 'order' in probe) {
+          for (const x of refused) {
+            const u = known.get(x.id) ?? { id: x.id, pos: shop.id, day, status: x.status_code, first: tonight, last: '', nights: 0 }, before = labelled(u);
+            if (u.last !== tonight) { u.nights++; u.last = tonight; }
+            u.status = x.status_code;
+            state.refused = [...state.refused.filter((o) => o.id !== x.id), u].slice(-REFUSED_KEEP);
+            if (!before && labelled(u)) { unclear--; state.unclear = state.unclear.filter((o) => o.id !== x.id); }
+          }
+        } else console.warn(`doi chieu ${shop.id} ngày ${day}: đơn đối chứng cũng không xem được, chưa tính đêm cho ${refused.length} đơn bị từ chối`);
       }
       out.unclear += unclear;
       if (alive.length) { const s = await io.save(alive); out.fixed += s.changed; out.writes += s.writes; }
@@ -163,5 +200,6 @@ export async function doiChieuDon(db: D1Database, shop: { id: string; shop_id: s
     cur.fails = 0;
   }
   out.done = !!cur.done;
+  out.refused = state.refused.filter((u) => u.pos === shop.id && labelled(u)).length;
   return out;
 }
