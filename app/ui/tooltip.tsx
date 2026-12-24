@@ -2,7 +2,7 @@
 
 // Tooltip dùng chung: một phần tử nổi (portal vào body, toạ độ màn hình), hiện dưới phần tử neo +10px, kẹp cách mép 16px.
 // Rê chuột chờ 120 ms rồi hiện (quét ngang dải 7 thẻ không loé); rời chuột / cuộn / Esc ẩn ngay; focus hiện ngay; giảm chuyển động không chờ.
-// Màn cảm ứng (24/12/2026): chạm để mở và giữ; chạm lại, chạm ra ngoài, chạm vào khung hoặc cuộn khuất phần tử neo thì tắt.
+// Màn cảm ứng (24/12/2026), chỗ dùng tap(): chạm để mở và giữ; chạm lại, chạm ra ngoài, chạm vào khung hoặc cuộn khuất phần tử neo thì tắt.
 import { cloneElement, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type HTMLAttributes, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motionOK } from './motion';
@@ -54,19 +54,22 @@ export function useTip(content: ReactNode | null | undefined, opts: { delay?: nu
   const byFocus = useRef(false);
   // Khung đang mở mà chạm lại đúng phần tử neo: lượt bấm theo sau là để tắt.
   const chamLai = useRef(false);
+  // Chỉ khung mở bằng tap() trên màn cảm ứng mới giữ lại và nhận cú chạm: khung của thẻ, viên bấm được thì cú chạm kế tiếp phải lọt xuống nút bên dưới.
+  const giuCham = useRef(false);
   const [bangCham, setBangCham] = useState(false);
   const [tick, setTick] = useState(0);
   const clear = () => { if (timer.current) { clearTimeout(timer.current); timer.current = null; } };
-  const hide = useCallback(() => { clear(); pending.current = null; byFocus.current = false; setAnchor(null); setShown(false); setPos(null); }, []);
-  const show = useCallback((el: Anchor, immediate: boolean) => {
+  const hide = useCallback(() => { clear(); pending.current = null; byFocus.current = false; giuCham.current = false; setAnchor(null); setShown(false); setPos(null); }, []);
+  const show = useCallback((el: Anchor, immediate: boolean, cham = false) => {
     clear();
-    pending.current = el; byFocus.current = immediate; setBangCham(vuaCham());
+    giuCham.current = cham || (giuCham.current && pending.current === el);
+    pending.current = el; byFocus.current = immediate; setBangCham(giuCham.current);
     const go = () => { if (pending.current === el) setAnchor(el); };
     if (immediate || !motionOK()) go(); else timer.current = window.setTimeout(go, delay);
   }, [delay]);
   const toggle = useCallback((el: Anchor) => { if (anchor) hide(); else show(el, true); }, [anchor, hide, show]);
   /** Cho onClick của nút mở khung: chuột thì mở và giữ, chạm lần hai thì tắt. */
-  const tap = useCallback((el: Anchor) => { if (chamLai.current) { chamLai.current = false; hide(); } else show(el, true); }, [hide, show]);
+  const tap = useCallback((el: Anchor) => { if (chamLai.current) { chamLai.current = false; hide(); } else show(el, true, vuaCham()); }, [hide, show]);
 
   // Đo và đặt vị trí sau khi gắn; khung hình sau thêm .show để chạy transition.
   useLayoutEffect(() => {
@@ -101,7 +104,7 @@ export function useTip(content: ReactNode | null | undefined, opts: { delay?: nu
       chamLai.current = e.pointerType === 'touch' && anchor.contains(el);
       if (!anchor.contains(el) && !tipRef.current?.contains(el)) hide();
     };
-    // Mở bằng chạm thì khung nhận cú chạm (pointer-events: auto) để tắt, không cho lọt xuống nút nằm dưới.
+    // Mở bằng tap() thì khung nhận cú chạm (pointer-events: auto) để tắt, không cho lọt xuống nút nằm dưới.
     const onClick = (e: globalThis.MouseEvent) => { if (tipRef.current?.contains(e.target as Node | null)) { e.stopPropagation(); hide(); } };
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', hide);
@@ -118,7 +121,7 @@ export function useTip(content: ReactNode | null | undefined, opts: { delay?: nu
   const has = content !== null && content !== undefined && content !== false;
   const props: TipProps = has ? {
     onMouseEnter: (e) => show(e.currentTarget, false),
-    onMouseLeave: () => { if (!vuaCham()) hide(); },
+    onMouseLeave: () => { if (!(giuCham.current && vuaCham())) hide(); },
     onFocus: (e) => show(e.currentTarget, true),
     onBlur: hide,
     'aria-describedby': id,

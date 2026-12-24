@@ -34,7 +34,7 @@ void test('ban ngày: đọc lượt đầu, còn người chưa đọc, đủ m
   assert.deepEqual([ca.chu, ca.muc, ca.cham], ['Đã đếm tới 13:02, trừ 1 người web chưa lấy được', 'chu-y', 1]);
   assert.match(ca.giai, /chưa lấy được phần khách của 1 nhân viên CSKH.*lấy trễ hơn 60 phút phần khách của 1 nhân viên CSKH/);
   // Từ 9h mà chưa đọc được ai.
-  assert.deepEqual(the('09:30', {}), ['Web chưa lấy được ghi chú hôm nay', 'chu-y', null]);
+  assert.deepEqual(the('09:30', {}), ['Số hôm nay còn thiếu', 'chu-y', null]);
 });
 
 void test('đúng 60 phút chưa chậm, 60 phút 1 giây là chậm', () => {
@@ -45,9 +45,9 @@ void test('đúng 60 phút chưa chậm, 60 phút 1 giây là chậm', () => {
 
 void test('chữ dưới tên từng người: web lấy tới đâu, hoặc chưa lấy được; trước 9h chưa ghi', () => {
   const nhan = (now: string, from: Record<string, string>) => [...xet(now, from).nguoi].map(([u, n]) => `${u}: ${n.duToiNhan}`);
-  assert.deepEqual(nhan('14:30', { 'p:a': iso('13:05:59'), 'p:b': iso('14:10') }), ['a: web mới lấy tới 13:05', 'b: null', 'c: web chưa lấy được hôm nay']);
+  assert.deepEqual(nhan('14:30', { 'p:a': iso('13:05:59'), 'p:b': iso('14:10') }), ['a: web mới lấy tới 13:05', 'b: null', 'c: số hôm nay còn thiếu']);
   assert.deepEqual(nhan('08:59:59', { 'p:a': iso('07:40') }), ['a: web mới lấy tới 07:40', 'b: null', 'c: null']);
-  assert.deepEqual(nhan('09:00', {}), ['a: web chưa lấy được hôm nay', 'b: web chưa lấy được hôm nay', 'c: web chưa lấy được hôm nay']);
+  assert.deepEqual(nhan('09:00', {}), ['a: số hôm nay còn thiếu', 'b: số hôm nay còn thiếu', 'c: số hôm nay còn thiếu']);
 });
 
 void test('đúng các mốc giờ 7h30, 9h00, 18h00, 21h30', () => {
@@ -103,7 +103,7 @@ void test('buổi tối còn người cả ngày chưa đọc được: câu nà
   assert.deepEqual(the('18:20', thieu)!.slice(0, 2), ['Đã đếm tới 17:25, trừ 1 người web chưa lấy được · web đang lấy nốt', 'chu-y']);
   assert.deepEqual(the('22:00', thieu)!.slice(0, 2), ['Đã đếm tới 17:25, trừ 1 người web chưa lấy được · tối nay web chưa lấy xong', 'chu-y']);
   assert.deepEqual(the('19:00', thieu, { closeOff: true })!.slice(0, 2), ['Đã đếm tới 17:25, trừ 1 người web chưa lấy được', 'chu-y']);
-  for (const [h, them] of [['19:00', {}], ['19:00', { closeOff: true }], ['22:00', {}]] as const) assert.deepEqual(the(h, {}, them), ['Web chưa lấy được ghi chú hôm nay', 'chu-y', null]);
+  for (const [h, them] of [['19:00', {}], ['19:00', { closeOff: true }], ['22:00', {}]] as const) assert.deepEqual(the(h, {}, them), ['Số hôm nay còn thiếu', 'chu-y', null]);
 });
 
 void test('đã chốt mà danh sách có người chưa đủ tới 18:00 (vào CSKH sau giờ chốt, giờ chốt hỏng): không hứa 18:00 thay họ', () => {
@@ -116,7 +116,7 @@ void test('đã chốt mà danh sách có người chưa đủ tới 18:00 (vào
 void test('mốc không bao giờ muộn hơn giờ đang xem; muộn hơn 5 phút là đồng hồ sai, coi như chưa đọc', () => {
   assert.deepEqual(the('14:20', ba('14:20:03', '14:24', '14:25'))!, ['Đã đếm tới 14:20', 'thuong', iso('14:20')]);
   assert.deepEqual(the('14:20', ba('14:10', '14:15', '16:40')), ['Đã đếm tới 14:10, trừ 1 người web chưa lấy được', 'chu-y', iso('14:10')]);
-  assert.deepEqual(the('14:20', ba('19:00', '19:00', '19:00')), ['Web chưa lấy được ghi chú hôm nay', 'chu-y', null]);
+  assert.deepEqual(the('14:20', ba('19:00', '19:00', '19:00')), ['Số hôm nay còn thiếu', 'chu-y', null]);
 });
 
 void test('chữ đầu câu theo kỳ và bộ lọc; câu giải thích', () => {
@@ -124,14 +124,14 @@ void test('chữ đầu câu theo kỳ và bộ lọc; câu giải thích', () =
   assert.equal(the('14:30', m, { nhieuNgay: true })![0], 'Hôm nay đã đếm tới 14:05');
   assert.equal(the('14:30', m, { tatCa: true })![0], 'CSKH: đã đếm tới 14:05');
   assert.equal(the('14:30', m, { tatCa: true, nhieuNgay: true })![0], 'CSKH hôm nay: đã đếm tới 14:05');
-  assert.equal(xet('14:30', m).the!.giai, 'Muốn đếm lại trên Pancake thì chỉ đếm ghi chú viết trước 14:05. Số trên web có thể nhiều hơn, vì web đã lấy thêm ghi chú viết sau giờ đó. Một số ghi chú viết trên khách của người ngoài CSKH, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về.');
+  assert.equal(xet('14:30', m).the!.giai, 'Muốn đếm lại trên Pancake thì chỉ đếm ghi chú viết trước 14:05. Số trên web có thể nhiều hơn, vì web đã lấy thêm ghi chú viết sau giờ đó. Một số ghi chú viết trên khách của người ngoài CSKH, người đã nghỉ, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về.');
   assert.equal(the('08:10', { 'p:a': iso('07:40') }, { nhieuNgay: true })![0], 'Hôm nay số còn thiếu · web mới lấy xong 1/3 người');
   assert.equal(the('08:10', { 'p:a': iso('07:40') }, { tatCa: true, nhieuNgay: true })![0], 'CSKH hôm nay: số còn thiếu · web mới lấy xong 1/3 người');
   // Đã có "Hôm nay" ở đầu câu thì không lặp ở cuối.
-  assert.equal(the('09:30', {}, { nhieuNgay: true })![0], 'Hôm nay web chưa lấy được ghi chú');
-  assert.equal(the('09:30', {}, { tatCa: true })![0], 'CSKH: web chưa lấy được ghi chú hôm nay');
+  assert.equal(the('09:30', {}, { nhieuNgay: true })![0], 'Hôm nay số còn thiếu');
+  assert.equal(the('09:30', {}, { tatCa: true })![0], 'CSKH: số hôm nay còn thiếu');
   // Người chậm có khi ngoài bảng đang xem (Leader, lọc team): câu phải nói trước.
-  assert.equal(xet('14:30', ba('13:02', '13:20', '14:10')).the!.giai, 'Muốn đếm lại trên Pancake thì chỉ đếm ghi chú viết trước 13:02. Số trên web có thể nhiều hơn, vì web đã lấy thêm ghi chú viết sau giờ đó. Web lấy trễ hơn 60 phút phần khách của 2 nhân viên CSKH, có thể ngoài team đang xem. Một số ghi chú viết trên khách của người ngoài CSKH, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về.');
+  assert.equal(xet('14:30', ba('13:02', '13:20', '14:10')).the!.giai, 'Muốn đếm lại trên Pancake thì chỉ đếm ghi chú viết trước 13:02. Số trên web có thể nhiều hơn, vì web đã lấy thêm ghi chú viết sau giờ đó. Web lấy trễ hơn 60 phút phần khách của 2 nhân viên CSKH, có thể ngoài team đang xem. Một số ghi chú viết trên khách của người ngoài CSKH, người đã nghỉ, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về.');
   const giu = { so: { holders: { p: { at: iso('08:00'), ids: ['h', 'k'] } } } };
   assert.deepEqual(xet('14:30', { ...m, 'p:h': iso('13:20') }, giu).the, xet('14:30', m).the, 'người giữ khách ngoài CSKH không kéo mốc của thẻ');
 });
@@ -142,8 +142,8 @@ void test('người ở 2 POS lấy mốc cũ nhất, xem 1 POS chỉ xét POS �
   assert.deepEqual([hai.the!.chu, hai.the!.nguoi, hai.nguoi.get('a')!.duToi], ['Đã đếm tới 13:50', 1, iso('13:50')]);
   assert.equal(the('14:20', from, { staff: new Map([['p', ['a']]]) })![0], 'Đã đếm tới 14:10');
   const thieuPos = xet('14:20', { 'p:a': iso('14:10') }, { staff: new Map([['p', ['a']], ['q', ['a']]]) });
-  assert.deepEqual([thieuPos.the!.chu, thieuPos.nguoi.get('a')!.duToi], ['Web chưa lấy được ghi chú hôm nay', null], 'thiếu một POS là chưa đủ');
-  const chua = { duToi: null, cham: false, duToiNhan: 'web chưa lấy được hôm nay' };
+  assert.deepEqual([thieuPos.the!.chu, thieuPos.nguoi.get('a')!.duToi], ['Số hôm nay còn thiếu', null], 'thiếu một POS là chưa đủ');
+  const chua = { duToi: null, cham: false, duToiNhan: 'số hôm nay còn thiếu' };
   const cu = xet('14:20', { 'p:a': iso('14:10'), 'p:b': iso('14:00'), 'p:c': iso('17:50', HOM_QUA) });
   assert.deepEqual([cu.the!.chu, cu.nguoi.get('c')], ['Đã đếm tới 14:00, trừ 1 người web chưa lấy được', chua]);
   // Đọc không đủ (có `at`, không có `from`) cũng là chưa đọc.

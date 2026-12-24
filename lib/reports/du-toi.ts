@@ -35,7 +35,8 @@ const gio = (ms: number) => new Date(ms + VN).toISOString().slice(11, 16);
 /** Mọi câu chữ của mốc nằm ở đây; web và app hiện đúng chữ máy chủ trả. */
 const CHU = {
   dangDocDau: (da: number, tong: number) => `Số còn thiếu · web mới lấy xong ${da}/${tong} người`,
-  chuaAi: (nhieuNgay: boolean) => `Web chưa lấy được ghi chú${nhieuNgay ? '' : ' hôm nay'}`,
+  // Không nói "chưa lấy được" cạnh con số: vài ghi chú vẫn về qua bước khách mới và đơn nên số hôm nay thường lớn hơn 0.
+  chuaAi: (nhieuNgay: boolean) => (nhieuNgay ? 'Số còn thiếu' : 'Số hôm nay còn thiếu'),
   duToi: (luc: number) => `Đã đếm tới ${gio(luc)}`,
   xong: (luc: number) => `Đã đếm xong tới ${gio(luc)}`,
   tru: (n: number) => (n ? `, trừ ${n} người web chưa lấy được` : ''),
@@ -43,7 +44,7 @@ const CHU = {
   layNot: ' · web đang lấy nốt',
   chuaXongToi: ' · tối nay web chưa lấy xong',
   nhanCham: (luc: number) => `web mới lấy tới ${gio(luc)}`,
-  nhanChuaDoc: 'web chưa lấy được hôm nay',
+  nhanChuaDoc: 'số hôm nay còn thiếu',
   nhanNgung: (luc: number) => `web ngừng lấy từ ${gio(luc)}`,
   giaiChuaCo: 'Hôm nay web chưa lấy xong ghi chú trên khách của nhân viên CSKH nào, nên số hôm nay còn thiếu.',
   giaiDangDocDau: 'Mỗi sáng web lấy lại ghi chú trên khách của từng nhân viên CSKH. Lượt đầu chưa xong nên số hôm nay còn thiếu.',
@@ -53,7 +54,7 @@ const CHU = {
     chuaDoc && `Web chưa lấy được phần khách của ${chuaDoc} nhân viên CSKH, có thể ngoài team đang xem.`,
     cham && `Web lấy trễ hơn 60 phút phần khách của ${cham} nhân viên CSKH, có thể ngoài team đang xem.`,
     con && `Web còn lấy nốt phần khách của ${con} người.`,
-    'Một số ghi chú viết trên khách của người ngoài CSKH, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về.',
+    'Một số ghi chú viết trên khách của người ngoài CSKH, người đã nghỉ, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về.',
   ].filter(Boolean).join(' '),
 };
 
