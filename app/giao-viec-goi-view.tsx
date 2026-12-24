@@ -347,8 +347,8 @@ export function GiaoViecGoi() {
                 <Sched label="Giờ nhận ảnh" value={custom} options={data.times.custom} disabled={ro} onChange={(s) => setCustom({ times: s.times, days: s.days })} />
                 {trungGio.length > 0 && (
                   <p className="text-xs text-ink-3">
-                    Mốc {trungGio.map(hourLabel).join(', ')} trùng báo cáo theo giờ, và gói này xem cả công ty nên số giống nhau: người nhận trong app chỉ nhận thẻ
-                    theo giờ của bot đó, không nhận thêm thẻ tự chọn cùng bot. Bot nào không gửi thẻ theo giờ ở mốc đó thì thẻ tự chọn vẫn gửi.
+                    Mốc {trungGio.map(hourLabel).join(', ')}: người nhận trong app đã có thẻ báo cáo sếp đủ mục của bot nào thì không nhận thêm ảnh tự chọn của
+                    bot đó, vì trùng số. Riêng ô tổng Đơn chốt của Sale chỉ có ở ảnh tự chọn.
                   </p>
                 )}
                 <Row label="Kiểu gửi">
