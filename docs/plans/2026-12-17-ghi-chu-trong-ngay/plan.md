@@ -185,3 +185,71 @@ Bốn người review độc lập soi đợt 2 và đợt 3, mỗi phát hiện
    - `Retry-After` đọc được dạng số giây, dạng lặp và dạng ngày giờ.
    Kiểm trên `1f77875e`: typecheck và lint sạch, `build`, `build:pc`, `build:chat` đạt, gói chạy thử mở được trang. Đủ bộ 1.544 bài: 1.542 đạt; 2 bài còn lại là bài có sẵn của phần khác, không ghim giờ nên chỉ hỏng khi chạy trong khoảng 0h đến 5h, đổi giờ máy ra ngoài khoảng đó thì đạt. Mô phỏng nhiều ngày với số đo thật: 60 phút dày nhất vẫn đúng 100 lượt, không lượt gọi nào ngoài 7h30–21h30, vòng chốt của POS đông nhất xong sau khoảng 60 phút với 90 lượt gọi.
 4. Sau đợt đó: một commit chỉ thêm bài kiểm cho các ngưỡng chưa có bài giữ (không đổi mã chạy, không cần lên web), và ghim giờ cho 2 bài nói trên.
+
+## 9. Đợt 4 (24/12): mốc "Đủ tới HH:MM" ở mục Cuộc gọi
+
+Thay cho ý 2 và ý 3 của mục 6. Mục đích: anh Vũ đếm lại số cuộc gọi trong ngày với Pancake thì biết phải so tới giờ nào. Con số trên web và app gồm **mọi** ghi chú viết trước mốc này và có thể đã có thêm vài ghi chú viết sau mốc. Vì vậy chữ là "Đủ tới", không phải "Tính tới".
+
+### 9.1. Luật tính mốc (máy chủ)
+- Nhân viên xét: đúng câu mà bước quét đang dùng (`teamSubquery('cskh', false)`, `COALESCE(is_active,1)=1`), chỉ ở POS đang xem **và** đang được đồng bộ (`pos_shops.enabled=1`, `shop_id` là số). Tách câu này trong `lib/pancake/sync.ts` (`notesStaff`) thành hàm dùng chung ở `lib/pancake/customers-sync.ts`; không chép lại lần hai.
+- Mốc của một người ở một POS: `from["<pos>:<mã>"]` trong sổ `notes_by_staff_v1`, chỉ nhận mốc của hôm nay (giờ VN). Người ở nhiều POS: mốc cũ nhất.
+- Mốc của cả thẻ: mốc **cũ nhất của mọi nhân viên CSKH** ở các POS đang xem, kể cả người không nằm trong bảng vì bộ lọc team. Lý do: một người có thể ghi chú trên khách của người khác, phần đó chỉ đủ khi khách của người kia đã được đọc lại.
+- Người giữ khách ngoài CSKH (`holders`) được đọc mỗi 60 phút, nên không đưa vào mốc của thẻ trong ngày; mốc cũ nhất của họ ghi ở câu giải thích.
+- **Đọc sổ trước, đọc ghi chú sau.** Trong `callsReport` hiện mọi câu nằm chung một `Promise.all`; phải `await loadNotesByStaff(...)` xong rồi mới chạy các câu còn lại. Đọc ngược thứ tự thì mốc có thể mới hơn số.
+- `now` là tham số của `callsReport` (mặc định giờ hiện tại) để bài kiểm ghim được giờ.
+
+### 9.2. Trường trả về
+`/api/reports/calls`: `coverage.duToi` và `staff[].duToi`, `staff[].cham`. `/api/reports/calls/history` và đường chi tiết cuộc gọi của app (`lib/reports/app-s2-s3.ts`): `duToi` ở gốc, cùng cách tính. Chỉ thêm trường, không đổi hay bỏ trường nào.
+
+```ts
+type DuToi = {
+  chu: string;                          // câu hiện nguyên văn trên web và app
+  muc: 'thuong' | 'chu-y' | 'tot';      // xám, màu theo dõi, xanh
+  luc: string | null;                   // mốc trong câu (ISO UTC)
+  giai: string;                         // một hai câu giải thích khi rê chuột hoặc chạm
+  nguoi: number;                        // số nhân viên CSKH đang xét
+  cham: number;                         // số người chậm hơn 60 phút
+};
+// staff[].duToi: mốc của riêng người đó (ISO) | null;  staff[].cham: true khi người đó chậm hơn 60 phút
+```
+Máy chủ soạn sẵn câu chữ để web và app luôn giống nhau, sau này sửa chữ không phải ra bản app mới.
+
+`coverage.duToi = null` (không hiện gì) khi: kỳ xem không có hôm nay; bộ lọc `team=sale`; không có nhân viên CSKH nào ở POS đang xem; sổ chưa có mốc nào của hôm nay mà chưa tới 7h30; bản demo.
+
+### 9.3. Các trạng thái
+
+| Lúc | Điều kiện | `chu` | `muc` |
+|---|---|---|---|
+| 7h30–18h00 | trước 9h00 và còn người chưa được đọc hôm nay | `Đang đọc lượt đầu trong ngày: 19/57 người` | thuong |
+| 7h30–18h00 | từ 9h00 mà còn n người chưa được đọc hôm nay | `Đủ tới 13:35 · n người chưa đọc được` (mốc của những người còn lại) | chu-y |
+| 7h30–18h00 | đủ mốc, không ai quá 60 phút | `Đủ tới 14:05` | thuong |
+| 7h30–18h00 | đủ mốc, n người quá 60 phút | `Đủ tới 13:02 · n người chậm hơn 60 phút` | chu-y |
+| 18h00–21h30 | chưa chốt đủ mọi POS đang xem | `Đủ tới 17:25 · đang đọc lại lượt cuối, còn n người` | thuong |
+| từ 18h00 | mọi POS đang xem đã chốt (`notesClosedAt`) | `Đủ tới 18:00` | tot |
+| từ 21h30 | còn POS chưa chốt | `Đủ tới 17:25 · chưa đọc lại xong buổi tối` | chu-y |
+| từ 18h00 | công tắc `notes_day_close_off` đang bật | `Đủ tới 17:25` | thuong |
+
+- Giờ ghi theo giờ VN, dạng `HH:MM`, làm tròn **xuống** phút.
+- Kỳ nhiều ngày có hôm nay: thêm chữ đầu câu, ví dụ `Hôm nay đủ tới 14:05`. Bộ lọc `team=all`: `CSKH đủ tới 14:05`, vì Sale không được đọc theo cách này.
+- `giai`: "Mọi ghi chú viết trước 14:05 trên khách của nhân viên CSKH đã được đếm. Ghi chú trên khách của người ngoài CSKH đủ tới 13:20; khách chưa giao cho ai thì đủ trong đêm." Không có người giữ khách nào thì bỏ vế giữa. Trạng thái `tot`: "Khách của nhân viên CSKH và của người giữ khách đã được đọc lại sau 18:00. Ghi chú viết sau 18:00 và ghi chú trên khách chưa giao cho ai về trong đêm."
+
+### 9.4. Hiện trên màn hình
+- **Web, trang Cuộc gọi** (`app/calls-view.tsx`): một `StatusChip` cạnh tiêu đề, chữ là `chu`, màu theo `muc`, rê chuột hiện `giai`. Dòng của người có `cham` ghi thêm chữ nhỏ `đủ tới HH:MM` dưới tên. Khung Lịch sử của một nhân viên có cùng dấu này.
+- **Web, Tổng quan CSKH** (`app/team-overview-view.tsx`): nối `chu` vào dòng ghi chú của ô Cuộc gọi.
+- **App** (Tổ app iOS, bản 24, làm sau khi máy chủ có trường): một dòng dưới tên thẻ "Cuộc gọi · Hôm nay", ở màn Chi tiết và màn lịch sử của từng người; chạm vào dòng thì hiện `giai`. Không có trường thì không hiện gì.
+- Không thêm hiệu ứng, không thêm màu mới.
+
+### 9.5. Bài kiểm bắt buộc (`tests/`)
+1. Mỗi dòng trong bảng 9.3 một ca, giờ ghim, đúng nguyên văn `chu` và `muc`; thêm ca đúng 60 phút (chưa chậm) và 60 phút 1 giây (chậm); ca đúng 7h30:00, 9h00:00, 18h00:00, 21h30:00.
+2. Người ở 2 POS lấy mốc cũ nhất; chỉ xem 1 POS thì chỉ xét POS đó; mốc của hôm qua không được nhận; POS tắt đồng bộ không làm thẻ đứng mãi ở "chưa đọc được".
+3. Bộ lọc theo team con: bảng chỉ có người của team nhưng mốc vẫn tính trên mọi nhân viên CSKH của POS.
+4. Đọc sổ trước ghi chú: dựng D1 giả ghi lại thứ tự câu, câu đọc `notes_by_staff_v1` phải xong trước câu đọc `customer_notes` đầu tiên.
+5. Sổ hỏng JSON hoặc câu đọc sổ lỗi: báo cáo vẫn ra đủ số, `duToi = null`.
+6. Kỳ không có hôm nay: không đọc sổ (không thêm câu nào), kết quả giống hệt trước.
+7. Hai lượt gọi liên tiếp ra cùng kết quả khi `now` như nhau (`tests/giam-tai-2`, `tests/so-dem-cuoc-goi` giữ nguyên, vẫn đạt).
+
+### 9.6. Không đổi
+Bước quét, trần lượt gọi, cách đếm cuộc, bảng dữ liệu, dạng sổ `notes_by_staff_v1`, quyền xem, thẻ báo cáo của bot.
+
+### 9.7. Lên web
+Nhánh `claude/du-toi-2412`, tách từ bản lên web tối 24/12. Đầu não kiểm rồi mới lên, sau khi đo xong số chậm thật của ngày 24/12. Số đo cho thấy phần ghi chú trên khách chưa giao cho ai đáng kể thì sửa câu `giai` trước khi lên.
