@@ -155,7 +155,7 @@ struct TheDoanhThuCongTy: View {
             } catch {
                 if !Task.isCancelled {
                     loiKhoa = k
-                    print("[DTCT] dung sau \(toiDa) luot: \(TaiLaiDoanhThu.maLoi(error))")
+                    print("[DTCT] dung, hien nut thu lai: \(TaiLaiDoanhThu.maLoi(error))")
                 }
             }
         }
@@ -461,8 +461,9 @@ struct CapNhatLuc: View {
                     Circle().fill(sync.tone).frame(width: 7, height: 7)
                 }
                 Text(syncedAt.map { "Cập nhật \(Fmt.time($0))" } ?? (dauTai ? "Đang tải số" : sync.subtitle)).coChu(13, .medium).foregroundStyle(Palette.muted)
+                    .chuTrenNen()
                 if !dauTai {
-                    Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted.opacity(0.8))
+                    Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted.opacity(0.8)).chuTrenNen()
                 }
             }
             .padding(.horizontal, 6).frame(minHeight: 44, alignment: .leading).contentShape(.rect)

@@ -562,13 +562,14 @@ struct StaffCallHistoryView: View {
                         .mtFont(.caption)
                         .foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
+                        .chuTrenNen()
                 }
             }
             .padding(.horizontal, 16)
             .padding(.top, 10)
             .padding(.bottom, 24)
         }
-        .background(Palette.bg)
+        .background(NenTren())
         .navigationTitle(screenTitle)
         .navigationBarTitleDisplayMode(.inline)
         .brandNav()

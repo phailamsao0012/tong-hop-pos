@@ -309,6 +309,12 @@ struct RootTabs: View {
         .onChange(of: auth.me?.userId) { _, _ in validateAccess() }
         #if DEBUG
         .task { await DebugTour.run(nav: nav) }
+        // Lượt chụp ảnh (số ảo): MEGATECH_LINK=megatech://… mở thẳng như bấm đường dẫn.
+        .task {
+            guard let s = ProcessInfo.processInfo.environment["MEGATECH_LINK"], let u = URL(string: s) else { return }
+            try? await Task.sleep(for: .milliseconds(1200))
+            handleDeepLink(u)
+        }
         #endif
     }
     @MainActor private func handleDeepLink(_ url: URL) {

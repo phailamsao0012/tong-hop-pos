@@ -97,6 +97,8 @@ struct StatusBarBackdrop: ViewModifier {
             // Đúng đoạn đầu của vệt NenTren (cắt theo chiều cao vùng giờ): không lộ mép dải.
             Color.clear.frame(height: topInset)
                 .overlay(alignment: .top) { NenTren.vet }
+                // Bản 25: cùng hoạ tiết, cùng neo mép trên màn với NenTren, để vùng giờ không lộ dải trơn.
+                .overlay(alignment: .top) { HoaTietNen() }
                 .clipped()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .ignoresSafeArea(edges: .top)
@@ -170,6 +172,7 @@ struct ChildHeader: View {
             }
             // Trang gốc của một mục ở thanh dưới: cùng cỡ 30 với TabHeader (bốn trang bộ phận một kiểu đầu).
             Text(title).coChu(back ? 22 : 30, .bold).foregroundStyle(Palette.ink).lineLimit(back ? 2 : 1).minimumScaleFactor(0.7)
+                .chuTrenVet()
                 .accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let info { InfoButton(info).modifier(HeaderSquare()) }

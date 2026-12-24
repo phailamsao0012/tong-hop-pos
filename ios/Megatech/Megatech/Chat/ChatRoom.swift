@@ -782,7 +782,7 @@ struct ChatRoomView: View {
                     .padding(.bottom, 4)
                 }
             }
-            .background(wpColor)
+            .background { wpColor.overlay { HoaTietNenNeo() } }
         }
     }
 
@@ -861,7 +861,7 @@ struct ChatRoomView: View {
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { viewMaxY = $0; checkBottom() }
         .scrollDismissesKeyboard(.interactively)
         .defaultScrollAnchor(.bottom)
-        .background(wpColor)
+        .background { wpColor.overlay { HoaTietNenNeo() } }
         .overlay(alignment: .bottomTrailing) {
             if !atBottom {
                 Button {

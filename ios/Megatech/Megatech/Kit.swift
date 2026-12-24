@@ -39,8 +39,8 @@ struct GroupTitle: View {
     var info: InfoText? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack { Text(title).mtFont(.cardHeader); if let info { InfoButton(info) } }
-            if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
+            HStack { Text(title).mtFont(.cardHeader).chuTrenNen(); if let info { InfoButton(info) } }
+            if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).chuTrenNen() }
         }.foregroundStyle(Palette.ink)
     }
 }
@@ -501,8 +501,8 @@ struct TabHeader: View {
                 if let chao {
                     Avatar(name: chao.1, size: 44)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(chao.0).coChu(14).foregroundStyle(Palette.muted).lineLimit(1)
-                        Text(chao.1).coChu(17, .bold).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(chao.0).coChu(14).foregroundStyle(Palette.muted).lineLimit(1).chuTrenVet()
+                        Text(chao.1).coChu(17, .bold).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.8).chuTrenVet()
                             .accessibilityAddTraits(.isHeader)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityElement(children: .combine)
@@ -511,9 +511,9 @@ struct TabHeader: View {
                     VStack(alignment: .leading, spacing: 2) {
                         if let greeting {
                             Text(greeting).coChu(14, .medium).foregroundStyle(Palette.muted)
-                                .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+                                .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true).chuTrenVet()
                         }
-                        Text(title).coChu(30, .bold).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(title).coChu(30, .bold).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.7).chuTrenVet()
                             .accessibilityAddTraits(.isHeader)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -525,11 +525,21 @@ struct TabHeader: View {
                     if actions.contains(.qr) { QRHeaderButton() }
                 }
             }
-            if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
+            if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).chuTrenVet() }
         }
     }
 }
 /// Nền của đầu màn đứng yên: cùng vệt xanh với nền trang, mờ dần 14 pt ở mép dưới để nội dung cuộn qua không bị cắt cứng.
+/// Nền đầu màn con (thanh điều hướng của máy): cao đúng vùng giờ + thanh, cùng NenTren nên không có mép.
+struct DauConNen: View {
+    var body: some View {
+        GeometryReader { g in
+            DauManNen().frame(height: g.safeAreaInsets.top).frame(maxHeight: .infinity, alignment: .top)
+                .ignoresSafeArea(edges: .top)
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
 struct DauManNen: View {
     var body: some View {
         NenTren()
@@ -965,7 +975,10 @@ struct TabPage<Content: View>: View {
 extension View {
     /// Màn con dùng thanh điều hướng của máy: ở đầu trang trong suốt trên vệt xanh, cuộn xuống thì có nền mờ; nút quay lại chỉ có mũi tên.
     func brandNav() -> some View {
-        self.navigationBarTitleDisplayMode(.inline).toolbarBackground(.automatic, for: .navigationBar)
+        // Bản 25: bỏ nền mờ có viền của thanh máy; thay bằng đúng phần đầu NenTren (có hoạ tiết, neo mép trên màn)
+        // phủ vùng giờ + thanh, mờ dần 14 pt ở dưới như đầu tab. Nét hoạ tiết vì thế liền với nền trang khi cuộn.
+        self.navigationBarTitleDisplayMode(.inline).toolbarBackground(.hidden, for: .navigationBar)
+            .overlay(alignment: .top) { DauConNen() }
             .background { NenTren() }.scrollContentBackground(.hidden).tint(Palette.accent)
             .scrollDismissesKeyboard(.interactively)
     }

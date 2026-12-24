@@ -97,7 +97,7 @@ struct BotDanhSachView: View {
             }
             .padding(MT.gutter)
         }
-        .background(Palette.bg)
+        .background(NenTren())
         .navigationTitle("Bot báo cáo")
         .navigationBarTitleDisplayMode(.inline)
         .brandNav()

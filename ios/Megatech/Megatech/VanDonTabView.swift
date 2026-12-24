@@ -1162,7 +1162,7 @@ struct CarrierDetailView: View {
             }
             .padding(MT.gutter)
         }
-        .background(Palette.bg)
+        .background(NenTren())
         .navigationTitle(carrier.fullName)
         .navigationBarTitleDisplayMode(.inline)
         .brandNav()

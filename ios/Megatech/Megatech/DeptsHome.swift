@@ -30,7 +30,7 @@ struct DeptsPushedView: View {
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
-        .background(Palette.bg)
+        .background(NenTren())
         .childChrome()
         .refreshable { await satellites.refresh(maxAge: 0) }
     }

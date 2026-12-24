@@ -9,6 +9,7 @@ struct NenTren: View {
         // Vệt nằm trong overlay để không làm khung lớn ra (dùng được làm nền của đầu màn thấp).
         Palette.mtBackground
             .overlay(alignment: .top) { Self.vet }
+            .overlay { HoaTietNen() }
             .clipped()
             .ignoresSafeArea().accessibilityHidden(true)
     }
@@ -51,17 +52,85 @@ struct TheXanhNen: ViewModifier {
                 LinearGradient(stops: [.init(color: Color(hex: 0x0D4D27), location: 0), .init(color: Color(hex: 0x186932), location: 0.48), .init(color: Color(hex: 0x26803B), location: 1)],
                                startPoint: UnitPoint(x: 0, y: 0.68), endPoint: UnitPoint(x: 1, y: 0.32))
                 RadialGradient(colors: [Color(hex: 0x96D642).opacity(scheme == .dark ? 0.25 : 0.55), .clear], center: .topTrailing, startRadius: 0, endRadius: g.size.width * 0.62)
-                LogoField().fill(.white.opacity(0.15)).frame(width: 380, height: 380 * LogoArt.height / LogoArt.width)
-                    .offset(x: 120, y: g.size.height * 0.47 - 178)
+                HoaTietThe()
             }
         }.accessibilityIgnoresInvertColors().allowsHitTesting(false)
     }
 }
-/// Hình ruộng của logo, co theo khung.
-private struct LogoField: Shape {
-    func path(in rect: CGRect) -> Path {
-        LogoArt.field.applying(CGAffineTransform(scaleX: rect.width / LogoArt.width, y: rect.height / LogoArt.height))
+/// Bản 25: hoạ tiết khắc chìm của nền (kiểu Vân ruộng). Neo mép trên, co theo bề ngang 440 pt,
+/// để nền trang, đầu màn và dải che vùng giờ khớp nhau. Đổi kiểu sau này: đổi `lat` và ảnh NenKhac, TheKhac.
+struct HoaTietNen: View {
+    /// true: ảnh nhỏ lát đều. false: ảnh phủ cả màn (vân ruộng).
+    static let lat = false
+    static let dam = 0.68, damThe = 0.78
+    @Environment(\.colorSchemeContrast) private var tuongPhan
+    var body: some View {
+        if tuongPhan != .increased {
+            Group {
+                if Self.lat {
+                    Image(decorative: "NenKhac").resizable(resizingMode: .tile)
+                } else {
+                    GeometryReader { g in
+                        let k = max(1, g.size.width / 440)
+                        Image(decorative: "NenKhac").resizable()
+                            .frame(width: 440 * k, height: 956 * k)
+                            .frame(width: g.size.width, height: g.size.height, alignment: .top)
+                    }
+                }
+            }
+            .opacity(Self.dam).allowsHitTesting(false).accessibilityHidden(true)
+        }
     }
+}
+/// Hoạ tiết nền cho khung không nằm sát mép trên màn (thân phòng chat, thanh ghim): lùi lên đúng bằng khoảng cách tới mép trên,
+/// để nét khớp với đầu màn và vùng giờ.
+struct HoaTietNenNeo: View {
+    var body: some View {
+        GeometryReader { g in
+            let y = max(0, g.frame(in: .global).minY)
+            HoaTietNen()
+                .frame(width: g.size.width, height: g.size.height + y)
+                .offset(y: -y)
+        }
+        .clipped().allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+/// Hoạ tiết trên thẻ xanh, neo góc trên phải: thẻ cao bao nhiêu cũng không lộ mép.
+struct HoaTietThe: View {
+    @Environment(\.colorSchemeContrast) private var tuongPhan
+    var body: some View {
+        if tuongPhan != .increased {
+            Group {
+                if HoaTietNen.lat { Image(decorative: "TheKhac").resizable(resizingMode: .tile) }
+                else { Color.clear.overlay(alignment: .topTrailing) { Image(decorative: "TheKhac") } }
+            }
+            .opacity(HoaTietNen.damThe).allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+}
+/// Chữ nằm thẳng trên nền khắc: quầng màu nền để nét khắc không cắt ngang chữ.
+struct ChuTrenNen: ViewModifier {
+    var mau: Color = Palette.mtBackground
+    func body(content: Content) -> some View {
+        // Quầng đặc: 8 bản sao chữ lệch 2,5 pt quanh nét, đổi sang màu nền (sáng hết rồi nhân màu), làm mềm 1,2 pt.
+        // Bóng đổ (shadow) mỏng quá, nét khắc vẫn cắt qua chữ; cách này nở nét chữ thành một vùng nền liền.
+        content.background {
+            ZStack {
+                ForEach(0..<8, id: \.self) { i in
+                    let g = Double(i) * .pi / 4
+                    content.offset(x: 2.5 * cos(g), y: 2.5 * sin(g))
+                }
+            }
+            .brightness(1).colorMultiply(mau).blur(radius: 1.2)
+            .allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+}
+extension View {
+    /// Quầng màu nền cho chữ nằm thẳng trên nền khắc (bản 25).
+    func chuTrenNen(_ mau: Color = Palette.mtBackground) -> some View { modifier(ChuTrenNen(mau: mau)) }
+    /// Quầng theo vệt xanh đầu trang (sáng 0xDCF1C5, tối 0x102C1D), cho tiêu đề đầu màn.
+    func chuTrenVet() -> some View { modifier(ChuTrenNen(mau: Palette.dynamic(0xDCF1C5, 0x102C1D))) }
 }
 extension View {
     /// Nền thẻ xanh (bo 24, lề 17). Chân thẻ dùng TheXanhChan đặt cuối cùng trong VStack với lề âm.
@@ -348,7 +417,7 @@ struct TenMuc: View {
     var action: (() -> Void)? = nil
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).coChu(15, .semibold).foregroundStyle(Palette.muted).accessibilityAddTraits(.isHeader)
+            Text(title).coChu(15, .semibold).foregroundStyle(Palette.muted).chuTrenNen().accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             if let trailing {
                 Group {

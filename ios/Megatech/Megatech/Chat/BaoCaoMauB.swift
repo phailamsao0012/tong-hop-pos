@@ -4059,7 +4059,7 @@ enum BaoCaoDemo {
      }
     ],
     "hien": 6,
-    "ghiChu": "Số new chia theo sản phẩm marketer chạy, là số ước tính · * theo ngày gần nhất có chi phí",
+    "ghiChu": "Số new chia theo sản phẩm marketer chạy, là số ước tính · * theo ngày gần nhất có chi phí · Một SĐT về từ nhiều team thì tính cho từng team, nên cộng các team có thể lớn hơn tổng. Số ảo dùng để thử chữ dài.",
     "cot": [
      "Sản phẩm",
      "Đơn chốt",

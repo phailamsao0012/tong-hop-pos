@@ -138,7 +138,7 @@ struct Embed<Content: View>: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: MT.cardGap) { content }.padding(MT.gutter)
                 }
-                .background(Palette.bg)
+                .background(NenTren())
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .brandNav()
