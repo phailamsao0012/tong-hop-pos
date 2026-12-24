@@ -598,19 +598,20 @@ export const NOTES_PAGE_YIELD_MIN = 5;
 const objOf = <T>(v: unknown): Record<string, T> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, T> : {});
 const notesByStaffJson = (s: NotesByStaffData) => JSON.stringify({ at: s.at, hot: s.hot, hour: s.hour, slowUntil: s.slowUntil, pages: s.pages, next: s.next, holders: s.holders, fail: s.fail ?? {}, from: s.from ?? {}, closed: s.closed ?? {}, closeCalls: s.closeCalls ?? {}, calls: s.calls ?? {}, hold: s.hold ?? {}, rest: s.rest ?? {}, unclosed: s.unclosed ?? {} });
 
-/** Nhân viên CSKH còn hoạt động theo từng POS: danh sách mà bước quét ghi chú đọc và mốc "Đủ tới" xét. Có `posIds` thì chỉ các POS đó, đang được đồng bộ. */
-export async function cskhStaffByPos(db: D1Database, posIds?: readonly string[]): Promise<Map<string, string[]>> {
+/** Nhân viên CSKH còn hoạt động theo từng POS: danh sách mà bước quét ghi chú đọc và mốc "Đã đếm tới" xét. Có `posIds` thì chỉ các POS đó, đang được đồng bộ.
+ *  Có `khoa` thì ghi thêm vào đó người đã bị khoá tài khoản. */
+export async function cskhStaffByPos(db: D1Database, posIds?: readonly string[], khoa?: Map<string, string[]>): Promise<Map<string, string[]>> {
   const [{ results }, shops] = await Promise.all([
-    db.prepare(`SELECT DISTINCT pos_id, user_id FROM pos_users WHERE user_id IN ${teamSubqueryFull('cskh', false)} AND COALESCE(is_active,1)=1 ORDER BY pos_id, user_id`).all<{ pos_id: string; user_id: string }>(),
+    db.prepare(`SELECT DISTINCT pos_id, user_id${khoa ? ', COALESCE(is_active,1) AS con' : ''} FROM pos_users WHERE user_id IN ${teamSubqueryFull('cskh', false)}${khoa ? '' : ' AND COALESCE(is_active,1)=1'} ORDER BY pos_id, user_id`).all<{ pos_id: string; user_id: string; con?: number }>(),
     posIds ? db.prepare('SELECT id, shop_id FROM pos_shops WHERE enabled=1 AND shop_id IS NOT NULL').all<{ id: string; shop_id: string }>() : null,
   ]);
   const synced = posIds && shops && new Set(shops.results.filter((s) => posIds.includes(s.id) && /^\d+$/.test(s.shop_id)).map((s) => s.id));
   const out = new Map<string, string[]>();
-  for (const r of results) if (!synced || synced.has(r.pos_id)) { const l = out.get(r.pos_id); if (l) l.push(r.user_id); else out.set(r.pos_id, [r.user_id]); }
+  for (const r of results) if (!synced || synced.has(r.pos_id)) { const to = khoa && !r.con ? khoa : out, l = to.get(r.pos_id); if (l) l.push(r.user_id); else to.set(r.pos_id, [r.user_id]); }
   return out;
 }
 
-/** `strict`: chưa có sổ hoặc sổ hỏng JSON thì ném lỗi, để nơi chỉ đọc (mốc "Đủ tới") không hiểu nhầm là chưa đọc được ai. */
+/** `strict`: chưa có sổ hoặc sổ hỏng JSON thì ném lỗi, để nơi chỉ đọc (mốc "Đã đếm tới") không hiểu nhầm là chưa đọc được ai. */
 export async function loadNotesByStaff(db: D1Database, strict = false): Promise<NotesByStaffState> {
   const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(NOTES_BY_STAFF_KEY).first<{ value: string }>();
   let v: Record<string, unknown> = {};

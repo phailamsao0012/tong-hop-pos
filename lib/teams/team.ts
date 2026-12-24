@@ -136,7 +136,7 @@ export const teamSubquery = (team: Team, counted = true) => {
   const other = baseTeamSubquery(lens, counted)!;
   return inScope(own ? both(own, other) : other);
 };
-/** Mọi người của bộ phận, không theo bộ phận đang soi hay phạm vi Mentor / Leader của request (việc nền và mốc "Đủ tới" cần đủ người). */
+/** Mọi người của bộ phận, không theo bộ phận đang soi hay phạm vi Mentor / Leader của request (việc nền và mốc "Đã đếm tới" cần đủ người). */
 export const teamSubqueryFull = (team: Exclude<Team, 'all'>, counted = true) => baseTeamSubquery(team, counted)!;
 /** Biểu thức SQL team Pancake của một dòng pos_users ('sale' / 'cskh' / NULL), dùng khi đối chiếu với web nhân sự. */
 /** Người đã xếp vào team Sale/CSKH trên web tổng thuộc bộ phận đó dù bộ phận Pancake khác (lead, mentor; 03/11/2026). */

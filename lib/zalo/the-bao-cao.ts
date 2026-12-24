@@ -89,7 +89,7 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
   const COT_TEAM = { sale: ['Team', 'Doanh thu', 'Đơn', 'Số chia', 'Chốt', 'KPI'], cskh: ['Team', 'Doanh thu', 'Đơn', 'TB đơn', 'KPI'] };
   // "Ngoài team" luôn đứng cuối, như ảnh. Team đã đặt KPI thì chưa có số trong khoảng giờ vẫn ghi dòng, để còn phần trăm KPI tháng.
   const teams = (list: TeamRow[]) => [...list.filter((t) => t.name !== OUTSIDE_TEAM), ...list.filter((t) => t.name === OUTSIDE_TEAM)].filter((t) => t.net || t.base || t.orders || (t.goal && t.name !== OUTSIDE_TEAM));
-  /** Người có số, nhiều doanh thu trước; cùng bằng 0 thì ai được chia nhiều số hơn đứng trước. Bảng CSKH không có cột "Số chia" nên không xét số chia
+  /** Người có số, nhiều doanh thu trước; bằng nhau thì xét số đơn, tiền đơn cũ, rồi mới tới số được chia. Bảng CSKH không có cột "Số chia" nên không xét số chia
    *  (coChia = false): giữ họ thì ra dòng toàn 0. */
   const theoTien = <T extends { net: number; orders: number; base: number; old?: { orders: number; net: number } }>(list: T[], coChia = true) =>
     list.filter((p) => p.net || p.orders || (coChia && p.base) || p.old?.orders).sort((a, b) => b.net - a.net || b.orders - a.orders || (b.old?.net ?? 0) - (a.old?.net ?? 0) || b.base - a.base);

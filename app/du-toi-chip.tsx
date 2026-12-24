@@ -1,6 +1,6 @@
 'use client';
 
-// Dấu "Đã đếm đủ tới HH:MM" của mục Cuộc gọi (24/12/2026): chữ và lời giải thích do máy chủ soạn (lib/reports/du-toi.ts).
+// Dấu "Đã đếm tới HH:MM" của mục Cuộc gọi (24/12/2026): chữ và lời giải thích do máy chủ soạn (lib/reports/du-toi.ts).
 import { Info } from 'lucide-react';
 import type { DuToi } from '@/lib/reports/du-toi';
 import { StatusChip, useTip } from './ui-kit';

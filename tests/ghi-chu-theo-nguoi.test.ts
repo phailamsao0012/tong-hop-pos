@@ -355,6 +355,14 @@ void test('ghi chú theo người: người giữ khách 26 trang không chặn 
   assert.ok(state.from!['p:giu'] < state.at['p:giu']);
 });
 
+void test('ghi chú theo người: bị cắt hai lần hay đọc xong muộn thì mốc "đủ tới" vẫn là lúc bắt đầu đọc trang 1', async (t) => {
+  const f = fixture(t), start = now.getTime(), c = timed(t, start, 9000, (uid, page) => (uid === 'a' && page < 10 ? fullPage(uid, page) : empty()));
+  let state = emptyState();
+  for (const min of [0, 5, 10]) { c.t = start + min * 60000; state = await viaTable(f, c.t, ['a', 'b']); }
+  assert.deepEqual(c.asked, ['a:1', 'a:2', 'a:3', 'a:4', 'b:1', 'a:5', 'a:6', 'a:7', 'a:8', 'a:9', 'a:10']);
+  assert.deepEqual([state.from?.['p:a'], state.from?.['p:b']], [now.toISOString(), now.toISOString()]);
+});
+
 void test('ghi chú theo người: "đủ tới" là mốc bắt đầu quét cũ nhất, thiếu một người hoặc mốc hôm trước thì chưa rõ', () => {
   const s = emptyState();
   s.from = { 'p:a': '2026-12-17T02:30:00.000Z', 'p:b': '2026-12-17T02:10:00.000Z', 'p:c': '2026-12-16T10:00:00.000Z' };
@@ -1218,7 +1226,7 @@ void test('gọi Pancake: thử lại sau 429 luôn chờ 1–5 giây, kể cả
   }
 });
 
-// Người lành đủ đông để lượt nào cũng dùng hết 8 lượt gọi: người giữ khách chỉ tiến được nhờ trang giữ chỗ.
+// Hai dòng đầu có 40 người lành để gần như lượt nào cũng dùng hết 8 lượt gọi: người giữ khách chỉ tiến được nhờ trang giữ chỗ.
 for (const [n, healthy] of [[4, 40], [6, 40], [12, 12]]) {
   void test(`ghi chú theo người: ${n} nhân viên lỗi mãi không làm người giữ khách và người lành mất lượt`, async (t) => {
     const f = fixture(t);

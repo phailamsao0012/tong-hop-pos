@@ -133,7 +133,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
 
   // Số "lần cuối" hiện ngay từ trình duyệt (useApi), máy chủ trả số mới thì thay; đổi kỳ / POS thì tải lại theo URL mới (request cũ bị huỷ).
   const url = useMemo(() => `/api/reports/calls?${new URLSearchParams({ start, end, posIds: posIds.join(','), team })}`, [start, end, posIds, team]);
-  // Kỳ có hôm nay thì tự tải lại 10 phút một lần khi trang đang hiện, để mốc "Đã đếm đủ tới" không đứng yên trên trang mở cả ngày.
+  // Kỳ có hôm nay thì tự tải lại 10 phút một lần khi trang đang hiện, để mốc "Đã đếm tới" không đứng yên trên trang mở cả ngày.
   const homNay = todayVn();
   const { data: report, at, stale, loading, error, reload: refetch } = useApi<Report>(url, { refreshMs: start <= homNay && end >= homNay ? 10 * 60000 : 0 });
   // "Tải lại" báo toast khi tải xong không lỗi (như trước).
