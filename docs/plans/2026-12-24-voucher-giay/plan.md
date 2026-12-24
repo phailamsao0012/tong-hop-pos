@@ -159,3 +159,15 @@ Cả bốn việc đã xong trong ngày 24/12: tên quà và hạn theo chữ in
 - **"KÈM" và "ĐỔI" thay cho dòng quà**: đơn trên Pancake gần như không có dòng quà, nên luật 2, 9, 10 đọc chữ trong ghi chú.
 - **Nhân viên chỉ thấy 3 ký tự cuối** của mọi tờ. Tài khoản giới hạn theo Sale hoặc CSKH không thấy khách và tiền trên trang này; tài khoản của kho phải là "Tất cả bộ phận".
 - **Nạp mã** bằng `scripts/pc/nap-ma-voucher.mjs` trên PC, từ một tệp nằm ngoài repo. Lệnh có dấu kiểm SHA-256, chép sai một ký tự là dừng, không in mã ra màn hình, không ghi đè tờ đã có.
+
+### Sửa sau vòng soi độc lập (24/12, commit `c5626244` trên `claude/voucher-2412`)
+
+- **Đọc mã rộng hơn**: nhận mã dính liền chữ khác ("ĐỔI7K4MPA", "7K4MPAx1"), bộ gõ Telex/VNI đổi chữ hoặc dời dấu thanh. Cách nào cũng chỉ nhận khi ra đúng một mã có thật. "Không đổi", "chưa dùng" không tính là đổi quà. "ĐỔI A và B" tính cho cả hai mã.
+- **Đơn tạo sau đơn đã đổi quà không bao giờ thành đơn phát.** Hai đơn cùng ghi "kèm" một mã thì hỏi, không tự khoá mã.
+- **Bấm phát nhầm vào chính đơn đổi quà** (ghi chú đơn đó viết "đổi") thì hỏi; trả lời "đổi quà" là gỡ luôn chỗ phát nhầm.
+- **"Giữ đơn trước", "Giữ đơn sau" nhớ đơn được giữ** (cột `giu` của `voucher_quyet`). Đơn được giữ mà huỷ hoặc hoàn thì đơn từng bị bỏ được xét lại, không để một đơn thứ ba dùng mã mà web im lặng.
+- **Phát vào đơn cũ quá 30 ngày thì hỏi lại**, vì đơn mới của gói có khi chưa kịp về web. Tờ rách đã bỏ thì đơn đó nhận được tờ thay.
+- **Chống dò mã**: tài khoản chỉ thấy 3 ký tự cuối, gõ sai 20 lần trong 10 phút hoặc 60 lần trong ngày thì phải chờ. Đếm trong bộ nhớ, khởi động lại web là về 0. Các tài khoản này không được web gợi ý "gần giống mã có thật".
+- **Bảng gom ghi chú của báo cáo Vận đơn che mã** (còn 3 ký tự cuối). Ghi chú của từng đơn ở các báo cáo khác vẫn hiện nguyên, vì nhân viên đọc được đúng ghi chú đó trên Pancake.
+- **Không làm**: hỏi lại khi đơn ghi "kèm" mà có tên quà. Đơn đầu tiên của khách hay được tặng sẵn quà, hỏi thì ra quá nhiều câu thừa.
+- **Bài kiểm**: 53 lên 77 bài, có bài mô phỏng 4.000 mã bấm nút ngẫu nhiên. Ngoài repo: thử mọi trạng thái của 3 đơn cùng một mã (38.113 tình huống), không còn chỗ nào tặng quà hai lần mà web không hỏi.
