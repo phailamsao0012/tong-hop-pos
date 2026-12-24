@@ -106,9 +106,15 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
   }
   const ratePos = (ratesToday.results as { id: string | null; pos: string; dept: string; base: number; closed: number }[])
     .filter((r) => r.id).map((r) => ({ id: String(r.id), pos: r.pos, dept: r.dept, base: Number(r.base), closed: Math.min(Number(r.base), Number(r.closed)) }));
-  // Người được chia số trong khoảng giờ mà chưa có đơn chốt nào từ ngày 1 (nhân viên mới, người chưa chốt được đơn nào): bySeller chỉ đọc đơn đã chốt nên
-  // không có họ. Thiếu họ thì cộng "Số chia" từng người không ra ô tổng, và người chốt 0% không lên "Cần kèm" (24/12/2026). Tên lỗi thì ghi mã ngắn như cũ.
-  const chuaChot = new Map(ratePos.filter((r) => r.dept && !sellerMap.has(r.id)).map((r) => [r.id, r.dept] as const));
+  // CSKH "Chốt đơn cũ" (anh Vũ chọn 15/12/2026): đơn tạo trước ngày báo cáo, chốt lần đầu trong khung giờ báo cáo. Chỉ để đối chiếu với
+  // màn POS theo ngày chốt; không cộng vào số nào. Báo cáo sáng: khung là trọn ngày hôm qua. Lỗi thì bỏ dòng, không chặn báo cáo.
+  const oldRows = await db.prepare(oldClosedSql(posIds.length, REVENUE_AT, ` AND o.seller_id IN ${cskh}`))
+    .bind(...posIds, dayR.startUtc, morning ? dayR.endUtc : cut, dayR.startUtc).all<{ id: string; orders: number; net: number }>().then((x) => x.results).catch(() => []);
+  const cskhOld = sumOld(oldRows);
+  // Người có số trong khoảng giờ mà chưa có đơn chốt nào từ ngày 1: được chia số (nhân viên mới, người chưa chốt được đơn nào), hoặc CSKH mới chỉ chốt đơn
+  // tạo từ tháng trước. bySeller chỉ đọc đơn tạo từ ngày 1 đã chốt nên không có họ. Thiếu họ thì cộng từng người không ra ô tổng "Số chia", "Chốt đơn cũ",
+  // và người chốt 0% không lên "Cần kèm" (24/12/2026). Đọc tên lỗi thì ghi mã ngắn như cũ.
+  const chuaChot = new Map([...Object.keys(cskhOld.byId).map((id) => [id, 'cskh'] as const), ...ratePos.filter((r) => r.dept).map((r) => [r.id, r.dept] as const)].filter(([id]) => !sellerMap.has(id)));
   if (chuaChot.size) {
     const ten = await db.prepare("SELECT user_id AS id, MAX(name) AS name FROM pos_users WHERE name<>'' AND user_id IN (SELECT value FROM json_each(?)) GROUP BY user_id")
       .bind(JSON.stringify([...chuaChot.keys()])).all<{ id: string; name: string }>().then((x) => new Map(x.results.map((r) => [String(r.id), r.name])), () => new Map<string, string>());
@@ -131,11 +137,6 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     return people || deptPos(dept) || null;
   };
 
-  // CSKH "Chốt đơn cũ" (anh Vũ chọn 15/12/2026): đơn tạo trước ngày báo cáo, chốt lần đầu trong khung giờ báo cáo. Chỉ để đối chiếu với
-  // màn POS theo ngày chốt; không cộng vào số nào. Báo cáo sáng: khung là trọn ngày hôm qua. Lỗi thì bỏ dòng, không chặn báo cáo.
-  const oldRows = await db.prepare(oldClosedSql(posIds.length, REVENUE_AT, ` AND o.seller_id IN ${cskh}`))
-    .bind(...posIds, dayR.startUtc, morning ? dayR.endUtc : cut, dayR.startUtc).all<{ id: string; orders: number; net: number }>().then((x) => x.results).catch(() => []);
-  const cskhOld = sumOld(oldRows);
   const deptRows = (dept: 'sale' | 'cskh') => {
     const own = teams.filter((t) => t.dept === dept), split = splits.get(dept)!;
     const firstTeam = new Map<string, string>();

@@ -136,12 +136,12 @@ export function withOutside<T extends { name: string }>(teams: T[], outside: T |
 /** "Cần kèm" MKT (Đầu não kiểm 17–18/11/2026, thay ROAS): marketer chốt thấp nhất, từ 20 số new trở lên, dưới ngưỡng đỏ. TL chốt = đơn New chốt ÷ số new. */
 export function coachMkt(people: MktPersonRow[]) {
   return people.filter((p) => p.leads >= COACH_MIN_BASE).map((p) => ({ ...p, rate: closeRate({ base: p.leads, closed: p.closed ?? 0 }) ?? 0 }))
-    .filter((p) => p.rate < BOSS_CLOSE_RED).sort((a, b) => a.rate - b.rate);
+    .filter((p) => p.rate < BOSS_CLOSE_RED).sort((a, b) => a.rate - b.rate || b.leads - a.leads);
 }
-/** "Cần kèm": người chốt thấp nhất, có từ 20 số trở lên, chỉ khi dưới ngưỡng đỏ. */
+/** "Cần kèm": người chốt thấp nhất, có từ 20 số trở lên, chỉ khi dưới ngưỡng đỏ. Cùng tỉ lệ (hay gặp nhất là cùng 0%) thì ai được chia nhiều số hơn đứng trước. */
 export function coach(people: PersonRow[]) {
   return people.filter((p) => p.base >= COACH_MIN_BASE).map((p) => ({ ...p, rate: closeRate(p) ?? 0 }))
-    .filter((p) => p.rate < BOSS_CLOSE_RED).sort((a, b) => a.rate - b.rate);
+    .filter((p) => p.rate < BOSS_CLOSE_RED).sort((a, b) => a.rate - b.rate || b.base - a.base);
 }
 
 /** Dòng "Cần chú ý" ở ảnh 2 (tối đa 8), theo thứ tự nặng trước. Mẫu rút gọn 17/11/2026: cảnh báo tỉ lệ chốt theo POS (không theo team),
