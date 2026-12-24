@@ -24,21 +24,21 @@ const gio = (ms: number) => new Date(ms + VN).toISOString().slice(11, 16);
 
 /** Mọi câu chữ của mốc nằm ở đây; web và app hiện đúng chữ máy chủ trả. */
 const CHU = {
-  dangDocDau: (da: number, tong: number) => `Đang đọc lượt đầu trong ngày: ${da}/${tong} người`,
-  chuaAi: (tong: number) => `Chưa đọc được người nào trong ${tong} người hôm nay`,
+  dangDocDau: (da: number, tong: number) => `Web đang đọc lượt đầu trong ngày, xong ${da}/${tong} người`,
+  chuaAi: (tong: number) => `Web chưa đọc được người nào trong ${tong} người hôm nay`,
   duToi: (luc: number) => `Đủ tới ${gio(luc)}`,
-  chuaDoc: (n: number) => ` · ${n} người chưa đọc được`,
-  cham: (n: number) => ` · ${n} người chậm hơn 60 phút`,
-  dangChot: (n: number) => (n ? ` · đang đọc lại lượt cuối, còn ${n} người` : ' · đang đọc lại lượt cuối'),
-  chuaXongToi: ' · chưa đọc lại xong buổi tối',
-  chuaChotAi: (n: number) => `Đang đọc lại lượt cuối, còn ${n} người`,
-  chuaXongToiAi: 'Chưa đọc lại xong buổi tối',
+  chuaDoc: (n: number) => ` · web chưa đọc được ${n} người`,
+  cham: (n: number) => ` · web đọc chậm ${n} người`,
+  dangChot: (n: number) => (n ? ` · web đang đọc lại lượt cuối, còn ${n} người` : ' · web đang đọc lại lượt cuối'),
+  chuaXongToi: ' · web chưa đọc lại xong buổi tối',
+  chuaChotAi: (n: number) => `Web đang đọc lại lượt cuối, còn ${n} người`,
+  chuaXongToiAi: 'Web chưa đọc lại xong buổi tối',
   giaiTot: 'Khách của nhân viên CSKH và của người giữ khách đã được đọc lại sau 18:00. Ghi chú viết sau 18:00 và ghi chú trên khách chưa giao cho ai về trong đêm.',
   giaiChuaCo: 'Web chưa đọc xong khách của nhân viên CSKH lần nào trong hôm nay, nên số hôm nay còn thiếu.',
   giaiDangDocDau: 'Web đang đọc khách của từng nhân viên CSKH lần đầu trong ngày, nên số hôm nay còn thiếu.',
-  giai: (luc: number, chuaDoc: number, giuKhach: number | null | undefined) =>
+  giai: (luc: number, chuaDoc: number, cham: number, giuKhach: number | null | undefined) =>
     `Mọi ghi chú viết trước ${gio(luc)} trên khách của nhân viên CSKH${chuaDoc ? ` (trừ ${chuaDoc} người chưa đọc được)` : ''} đã được đếm. ${
-      giuKhach === undefined ? 'Khách' : giuKhach === null ? 'Ghi chú trên khách của người ngoài CSKH chưa đọc hết trong hôm nay; khách' : `Ghi chú trên khách của người ngoài CSKH đủ tới ${gio(giuKhach)}; khách`} chưa giao cho ai thì đủ trong đêm.`,
+      giuKhach === undefined ? 'Khách' : giuKhach === null ? 'Ghi chú trên khách của người ngoài CSKH chưa đọc hết trong hôm nay; khách' : `Ghi chú trên khách của người ngoài CSKH đủ tới ${gio(giuKhach)}; khách`} chưa giao cho ai thì đủ trong đêm.${cham ? ` Web đọc ${cham} người chậm hơn 60 phút, trang Cuộc gọi ghi giờ dưới tên họ.` : ''}`,
 };
 
 export type XetDuToi = {
@@ -75,9 +75,9 @@ export function tinhDuToi({ now, staff, state, closeOff, tatCa = false, nhieuNga
 
   const giuKhachs = pos.flatMap(([posId, ids]) => (state.holders[posId]?.ids ?? []).filter((u) => !ids.includes(u)).map((u) => moc(posId, u)));
   const giuKhach = giuKhachs.length ? cuNhat(giuKhachs) : undefined;
-  const ra = (chu: string, muc: DuToi['muc'], l = luc, giai = l === null ? CHU.giaiChuaCo : CHU.giai(l, chuaDoc, giuKhach)): KetQuaDuToi => {
+  const ra = (chu: string, muc: DuToi['muc'], l = luc, giai = l === null ? CHU.giaiChuaCo : CHU.giai(l, chuaDoc, cham, giuKhach)): KetQuaDuToi => {
     const dau = [nhieuNgay && 'Hôm nay', tatCa && 'CSKH'].filter(Boolean).join(' ');
-    return { the: { chu: dau ? `${dau} ${chu[0].toLowerCase()}${chu.slice(1)}` : chu, muc, luc: l === null ? null : new Date(l).toISOString(), giai, nguoi: tong, cham }, nguoi };
+    return { the: { chu: dau ? `${dau}${chu.startsWith('Web') ? ':' : ''} ${chu[0].toLowerCase()}${chu.slice(1)}` : chu, muc, luc: l === null ? null : new Date(l).toISOString(), giai, nguoi: tong, cham }, nguoi };
   };
 
   if (buoiToi) {
