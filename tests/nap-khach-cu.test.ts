@@ -198,3 +198,12 @@ void test('trần lượt gọi mỗi giờ mỗi POS: chạm trần thì nghỉ
     for (const [h, n] of perHour) assert.ok(n <= CUSTOMER_WALK_CALLS_PER_HOUR, `${h}: ${n} lượt`);
   } finally { setPancakeTransport(async () => { throw new Error('Transport closed'); }); }
 });
+
+void test('lời gọi nhẹ trước khi bỏ trang chỉ một lượt HTTP dù Pancake trả 5xx, và được đếm đúng một lượt', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  t.mock.method(console, 'warn', () => {});
+  let goi = 0, cuoi: CustomerCursor | undefined;
+  setPancakeTransport(async (url) => { goi++; return new Response('', { status: url.searchParams.get('page_size') === '1' ? 500 : 400 }); });
+  await tungLuot(3, (_i, c) => { cuoi = c; });
+  assert.deepEqual([cuoi!.errorRuns, cuoi!.hourCalls, goi], [3, 13, 13]);
+});

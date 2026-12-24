@@ -198,13 +198,23 @@ async function soLucNay(db: D1Database, now: number, tinh: typeof bossReportData
   const loi = 'Chưa tính được số lúc này, thử lại sau ít phút.';
   return withTimeout(k.dang, DOI_TOI_DA_MS, loi).catch((e) => { console.error('bot so: tính số lỗi', e instanceof Error ? e.message : e); throw new Error(loi); });
 }
+const CHI_TEAM = 'Chỉ tính team của người hỏi, không phải cả công ty';
+/** Câu phụ khi người hỏi là Leader đã gán team. Doanh thu công ty, theo POS, chi phí QC, đơn chuyển đi không lọc theo team (lib/zalo/boss-data.ts) nên phải nói rõ. */
+const CAU_TEAM: Record<BotBaoCao, string> = {
+  tong: 'Sale, CSKH, MKT chỉ tính team của người hỏi; doanh thu công ty và theo POS là cả công ty',
+  sale: CHI_TEAM, cskh: CHI_TEAM,
+  mkt: 'Chỉ tính team của người hỏi, riêng chi phí QC là cả công ty',
+  vandon: 'Đơn chuyển đi là cả công ty; riêng Hoàn, Hủy (tháng) chỉ tính team của người hỏi',
+};
+/** Chi phí QC là của cả công ty, DT New là của team: không chia hai số cho nhau. */
+const boPhanTramQc = (the: BaoCao): BaoCao => ({ ...the, muc: the.muc.map((m) => (m.kieu === 'o' ? { ...m, o: m.o.map((x) => (x.phan === 'chi-phi' ? { ...x, phu: 'cả công ty' } : x)) } : m)) });
 /** Phím "Số bây giờ" trong phòng bot: thẻ đủ mọi mục như xemBot, app tự lọc theo mục đang bật. Không gửi tin nào. */
 export async function soBot(db: D1Database, id: unknown, now = Date.now(), tinh = bossReportData): Promise<{ the: BaoCao; luc: string }> {
   const bot = idBot(id);
   if (!laBotBaoCao(bot)) throw new Error('Bot này không báo số, không hỏi số được.');
   const so = await soLucNay(db, now, tinh), the = theBaoCao(so.data, bot);
   // Leader đã gán team chỉ nhận số của team mình: thẻ phải nói rõ, để người được chuyển tiếp không hiểu là số cả công ty.
-  return { the: xemCaCongTy() ? the : { ...the, phu: `${the.phu}. Chỉ tính team của người hỏi, không phải cả công ty` }, luc: new Date(so.at).toISOString() };
+  return { the: xemCaCongTy() ? the : { ...(bot === 'mkt' ? boPhanTramQc(the) : the), phu: `${the.phu}. ${CAU_TEAM[bot]}` }, luc: new Date(so.at).toISOString() };
 }
 /** Muốn chuyển tiếp số vừa hỏi: đặt thẻ đó vào phòng bot của chính người bấm rồi trả mã tin, app mở màn chuyển tiếp có sẵn với tin này.
  *  Số do máy chủ dựng lại, app không gửi số lên nên không sửa được. */

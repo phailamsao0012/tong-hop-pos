@@ -289,6 +289,13 @@ void test('số bây giờ: tính tới lúc hỏi, giữ 5 phút cho mọi bot;
     // Thẻ của Leader nói rõ là số của riêng team, kể cả khi chuyển tiếp; người xem cả công ty thì câu phụ giữ như cũ.
     const phu = async (x: Promise<{ the: BaoCao }>) => (await x).the.phu, caCty = await phu(soBot(f.db, 'sale', luc('20:02'), tinhPv));
     assert.equal(await phu(leader(() => soBot(f.db, 'sale', luc('20:02'), tinhPv))), `${caCty}. Chỉ tính team của người hỏi, không phải cả công ty`);
+    assert.match(await phu(leader(() => soBot(f.db, 'tong', luc('20:02'), tinhPv))), /doanh thu công ty và theo POS là cả công ty$/);
+    assert.match(await phu(leader(() => soBot(f.db, 'vandon', luc('20:02'), tinhPv))), /Đơn chuyển đi là cả công ty/);
+    const qc = async (x: Promise<{ the: BaoCao }>) => { const { the } = await x, m = the.muc.find((y) => y.kieu === 'o'); return [the.phu, m?.kieu === 'o' ? m.o.find((y) => y.nhan === 'Chi phí QC')?.phu : undefined]; };
+    const [phuMkt, phuQc] = await qc(leader(() => soBot(f.db, 'mkt', luc('20:02'), tinhPv)));
+    assert.match(phuMkt ?? '', /riêng chi phí QC là cả công ty$/);
+    assert.equal(phuQc, 'cả công ty', 'không chia chi phí cả công ty cho DT New của một team');
+    assert.notEqual((await qc(soBot(f.db, 'mkt', luc('20:02'), tinhPv)))[1], 'cả công ty', 'người xem cả công ty giữ nguyên ô Chi phí QC');
     await leader(() => guiSo(f.db, { id: 'sale' }, 'u-leader', luc('20:02'), tinhPv, chat));
     assert.match(goi.at(-1)!.body.zbs.baoCao.phu, /Chỉ tính team của người hỏi/); assert.doesNotMatch(caCty, /team của người hỏi/);
   } finally { (env as { DEMO_MODE?: string }).DEMO_MODE = cu; }
