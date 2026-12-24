@@ -49,11 +49,11 @@ const CHU = {
   giaiDangDocDau: 'Mỗi sáng web lấy lại ghi chú trên khách của từng nhân viên CSKH. Lượt đầu chưa xong nên số hôm nay còn thiếu.',
   // Mốc xét mọi nhân viên CSKH của POS, nên người chậm có khi không nằm trong bảng đang xem (Leader, lọc team, xem riêng một người).
   giai: (luc: number, { chuaDoc = 0, cham = 0, con = 0 } = {}) => [
-    `Muốn đếm lại trên Pancake thì so các ghi chú viết trước ${gio(luc)}. Số đang hiện có thể đã gồm vài ghi chú viết sau giờ đó.`,
+    `Muốn đếm lại trên Pancake thì chỉ đếm ghi chú viết trước ${gio(luc)}. Số trên web có thể nhiều hơn, vì web đã lấy thêm ghi chú viết sau giờ đó.`,
     chuaDoc && `Web chưa lấy được phần khách của ${chuaDoc} nhân viên CSKH, có thể ngoài team đang xem.`,
     cham && `Web lấy trễ hơn 60 phút phần khách của ${cham} nhân viên CSKH, có thể ngoài team đang xem.`,
     con && `Web còn lấy nốt phần khách của ${con} người.`,
-    'Vài ghi chú viết trên khách của người ngoài CSKH, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về.',
+    'Một số ghi chú viết trên khách của người ngoài CSKH, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về.',
   ].filter(Boolean).join(' '),
 };
 

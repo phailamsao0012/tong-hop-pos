@@ -124,14 +124,14 @@ void test('chữ đầu câu theo kỳ và bộ lọc; câu giải thích', () =
   assert.equal(the('14:30', m, { nhieuNgay: true })![0], 'Hôm nay đã đếm tới 14:05');
   assert.equal(the('14:30', m, { tatCa: true })![0], 'CSKH: đã đếm tới 14:05');
   assert.equal(the('14:30', m, { tatCa: true, nhieuNgay: true })![0], 'CSKH hôm nay: đã đếm tới 14:05');
-  assert.equal(xet('14:30', m).the!.giai, 'Muốn đếm lại trên Pancake thì so các ghi chú viết trước 14:05. Số đang hiện có thể đã gồm vài ghi chú viết sau giờ đó. Vài ghi chú viết trên khách của người ngoài CSKH, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về.');
+  assert.equal(xet('14:30', m).the!.giai, 'Muốn đếm lại trên Pancake thì chỉ đếm ghi chú viết trước 14:05. Số trên web có thể nhiều hơn, vì web đã lấy thêm ghi chú viết sau giờ đó. Một số ghi chú viết trên khách của người ngoài CSKH, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về.');
   assert.equal(the('08:10', { 'p:a': iso('07:40') }, { nhieuNgay: true })![0], 'Hôm nay số còn thiếu · web mới lấy xong 1/3 người');
   assert.equal(the('08:10', { 'p:a': iso('07:40') }, { tatCa: true, nhieuNgay: true })![0], 'CSKH hôm nay: số còn thiếu · web mới lấy xong 1/3 người');
   // Đã có "Hôm nay" ở đầu câu thì không lặp ở cuối.
   assert.equal(the('09:30', {}, { nhieuNgay: true })![0], 'Hôm nay web chưa lấy được ghi chú');
   assert.equal(the('09:30', {}, { tatCa: true })![0], 'CSKH: web chưa lấy được ghi chú hôm nay');
   // Người chậm có khi ngoài bảng đang xem (Leader, lọc team): câu phải nói trước.
-  assert.equal(xet('14:30', ba('13:02', '13:20', '14:10')).the!.giai, 'Muốn đếm lại trên Pancake thì so các ghi chú viết trước 13:02. Số đang hiện có thể đã gồm vài ghi chú viết sau giờ đó. Web lấy trễ hơn 60 phút phần khách của 2 nhân viên CSKH, có thể ngoài team đang xem. Vài ghi chú viết trên khách của người ngoài CSKH, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về.');
+  assert.equal(xet('14:30', ba('13:02', '13:20', '14:10')).the!.giai, 'Muốn đếm lại trên Pancake thì chỉ đếm ghi chú viết trước 13:02. Số trên web có thể nhiều hơn, vì web đã lấy thêm ghi chú viết sau giờ đó. Web lấy trễ hơn 60 phút phần khách của 2 nhân viên CSKH, có thể ngoài team đang xem. Một số ghi chú viết trên khách của người ngoài CSKH, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về.');
   const giu = { so: { holders: { p: { at: iso('08:00'), ids: ['h', 'k'] } } } };
   assert.deepEqual(xet('14:30', { ...m, 'p:h': iso('13:20') }, giu).the, xet('14:30', m).the, 'người giữ khách ngoài CSKH không kéo mốc của thẻ');
 });
