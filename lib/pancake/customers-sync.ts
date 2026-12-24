@@ -929,8 +929,8 @@ async function restoredIn(db: D1Database, customers: SourceCustomer[], marks: No
     for (const r of rows.results) {
       const x = live.get(r.id)!, { c, note } = x;
       if (r.gone) marks.back.set(r.id, x);
-      // Chỉ giữ mã và số điện thoại của khách, không giữ cả hồ sơ.
-      else if (marks.other && marks.other.size < NOTES_OTHER_MAX && !ownedBy(r.customer_id, c)) marks.other.set(r.id, { c: { id: c.id, customer_id: c.customer_id, phone_numbers: c.phone_numbers } as SourceCustomer, note, at: Date.now() });
+      // Chỉ giữ mã và số điện thoại của khách, không giữ cả hồ sơ. Chỗ nhớ đầy thì ghi chú đang nhớ vẫn được cập nhật giờ vừa thấy.
+      else if (marks.other && (marks.other.size < NOTES_OTHER_MAX || marks.other.has(r.id)) && !ownedBy(r.customer_id, c)) marks.other.set(r.id, { c: { id: c.id, customer_id: c.customer_id, phone_numbers: c.phone_numbers } as SourceCustomer, note, at: Date.now() });
     }
   } catch (error) { console.error('chưa rà được ghi chú khôi phục', error); }
 }
@@ -940,8 +940,9 @@ export const NOTES_LIVE_CHECK_SQL = `SELECT n.id, n.customer_id, n.removed_at IS
 /** Giờ Pancake ghi là đã xoá (ms). Không đọc được thì coi như vừa xoá. */
 const removedMs = (n: SourceNote) => { const t = Date.parse(`${isoOf(n.removed_at) ?? ''}Z`); return Number.isFinite(t) ? t : Infinity; };
 /** Chuyển dòng ghi chú sang khách còn giữ nó, đổi luôn số điện thoại (khách đó không có số thì để trống): Lịch sử cuộc gọi, hồ sơ khách tìm ghi chú và đơn cùng ngày theo cột
- *  này, giữ số cũ thì hiện tên khách này với số và đơn của khách kia. ?4 = mã Pancake còn lại của chính khách đó: không phải đổi khách. */
-const NOTE_MOVE_SQL = 'UPDATE customer_notes SET customer_id=?1,phone=?2 WHERE id=?3 AND customer_id NOT IN (?1,?4)';
+ *  này, giữ số cũ thì hiện tên khách này với số và đơn của khách kia. ?4 = mã Pancake còn lại của chính khách đó: không phải đổi khách. Bỏ dấu đã xoá ngay ở câu này: lần ghi
+ *  dừng giữa câu này và câu ghi nội dung thì dòng không kẹt ở khách mới với dấu cũ. */
+const NOTE_MOVE_SQL = 'UPDATE customer_notes SET customer_id=?1,phone=?2,removed_at=NULL WHERE id=?3 AND customer_id NOT IN (?1,?4)';
 /** Câu ghi sau khi đọc xong lượt: bỏ dấu ghi chú còn sống, đánh dấu ghi chú đã xoá mà web vẫn đang đếm ở đúng khách đó. `forget` chỉ gọi khi đã ghi xong: lần ghi hỏng thì lượt
  *  chạy lại còn cần chỗ nhớ. */
 async function markStatements(db: D1Database, posId: string, marks: NoteMarks, now: string) {

@@ -49,7 +49,7 @@ export function dung(t: T) {
   for (const k of ['log', 'warn'] as const) t.mock.method(console, k, (...x: unknown[]) => { log.push(x.join(' ')); });
   t.mock.timers.enable({ apis: ['Date'], now });
   const f = fixture(t), s = so();
-  const quet = async (luc: number) => { t.mock.timers.setTime(luc); return syncNotesByStaff(f.db, shop, 'k', ['cs1', 'cs2'], s, new Date(luc), Infinity, 100, 1); };
+  const quet = async (luc: number, db = f.db) => { t.mock.timers.setTime(luc); return syncNotesByStaff(db, shop, 'k', ['cs1', 'cs2'], s, new Date(luc), Infinity, 100, 1); };
   const duyet = async (luc: number, db = f.db) => { t.mock.timers.setTime(luc); await syncCustomersBackfill(db, shop, 'k', { page: 1 } as CustomerCursor, 1, await loadNotesPending(f.db)); };
   return { f, log, quet, duyet };
 }
