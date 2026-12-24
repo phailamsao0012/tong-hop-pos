@@ -140,8 +140,8 @@ void test('ghi chú đã xoá: mọi câu đọc bảng ghi chú đều loại g
   // Chính bài này phải bắt được các kiểu câu thiếu điều kiện.
   const du = 'db.prepare(`SELECT 1 FROM customer_notes WHERE removed_at IS NULL`)';
   for (const [cau, n] of [[du, 0], ['db.prepare(`SELECT 1 FROM customer_notes n`)', 1], ['db.prepare(`SELECT 1 FROM x JOIN customer_notes n ON n.id=x.id`)', 1], ['`SELECT 1 from\n  customer_notes n`', 1], [`db.batch([db.prepare(\`SELECT 1 FROM customer_notes\`), ${du}])`, 1]] as const) assert.equal(thieuTrong(cau), n, cau);
-  // Vì sao được bỏ qua: chọn khách để hỏi lại Pancake (thừa thì chỉ hỏi thêm), tìm ghi chú đang mang dấu để bỏ dấu, giờ ghi chú đầu tiên, tổng số ghi chú web đã lấy.
-  const ngoaiLe: Record<string, number> = { 'lib/pancake/customers-sync.ts': 4, 'lib/reports/calls-coverage.ts': 1, 'lib/reports/calls-daily.ts': 1, 'lib/reports/calls-report.ts': 3, 'lib/teams/join-date.ts': 1 };
+  // Vì sao được bỏ qua: chọn khách để hỏi lại Pancake (thừa thì chỉ hỏi thêm), tìm ghi chú đang mang dấu để bỏ dấu (2 câu), giờ ghi chú đầu tiên, tổng số ghi chú web đã lấy.
+  const ngoaiLe: Record<string, number> = { 'lib/pancake/customers-sync.ts': 5, 'lib/reports/calls-coverage.ts': 1, 'lib/reports/calls-daily.ts': 1, 'lib/reports/calls-report.ts': 3, 'lib/teams/join-date.ts': 1 };
   const thieu: Record<string, number> = {};
   for (const p of files) { const n = thieuTrong(readFileSync(new URL(p, root), 'utf8')); if (n) thieu[p] = n; }
   assert.deepEqual(thieu, ngoaiLe);

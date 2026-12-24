@@ -14,7 +14,8 @@ export const OUTSIDE_TEAM = 'Ngoài team';
 
 export type Money = { today: number; month: number; yesterday: number };
 /** Dòng team Sale / CSKH. kpi: KPI tháng của team (cộng KPI người); null = chưa đặt. */
-export type TeamRow = { name: string; net: number; orders: number; base: number; closed: number; monthNet: number; goal: number | null };
+export type TeamRow = { name: string; net: number; orders: number; base: number; closed: number; monthNet: number; goal: number | null;
+  /** Leader có người đứng chung với team này: dòng chỉ gồm phần của người đó. */ phanChung?: true };
 export type PersonRow = { name: string; team: string; net: number; orders: number; base: number; closed: number;
   /** CSKH: đơn cũ chốt trong khung (lib/zalo/don-cu.ts, 15/12/2026); không cộng vào net. */ old?: OldClosed;
   /** Mã người bán (thẻ báo cáo trong app bấm vào mở chi tiết, 22/12/2026); số lưu cũ không có. */ id?: string;

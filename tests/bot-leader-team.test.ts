@@ -113,6 +113,9 @@ void test('số bây giờ của Leader: không lấy KPI theo POS hay KPI của
       for (const [l, minh] of [[cuaA, 'Team ảo A'], [cuaB, 'Team ảo B']] as const) {
         const a = l.find((x) => x.ten === minh)!, b = tatCa.find((x) => x.ten === minh)!, kia = l.find((x) => x.ten !== minh)!;
         assert.deepEqual([a.so, a.phu], [b.so, b.phu]); assert.match(a.phu!, /KPI tháng/); assert.doesNotMatch(kia.phu!, /KPI/);
+        // Bấm dòng nào cũng mở bảng nhân viên của đúng team đó, như người xem cả công ty bấm.
+        const den = (x: { ten: string; den?: string }) => new URL(x.den!).searchParams.get('team'), kiaTatCa = tatCa.find((x) => kia.ten.startsWith(x.ten))!;
+        assert.deepEqual([den(a), den(kia), den(b), den(kiaTatCa)], minh === 'Team ảo A' ? [WT, B, WT, B] : [B, WT, B, WT]);
       }
     });
   } finally { (env as { DEMO_MODE?: string }).DEMO_MODE = cu; raw.close(); }

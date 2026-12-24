@@ -4,23 +4,13 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { d1 } from './support/d1-sqlite';
-import { POS_ID, cust, fixture, note, now, pancake, sau, shop, so, xoa } from './support/ghi-chu-ao';
+import { GIO, H, NGAY, PHUT, POS_ID, cust, dung, fixture, note, now, pancake, sau, shop, so, xoa, type T } from './support/ghi-chu-ao';
 import { NOTES_LIVE_CHECK_SQL, noteStatements, syncCustomersBackfill, syncNotesByStaff, type CustomerCursor } from '../lib/pancake/customers-sync';
 import { ensureNoteRemovedAt } from '../lib/pancake/note-removed';
 import { loadNotesPending } from '../lib/pancake/notes-pending';
 import { type SourceCustomer, type SourceNote } from '../lib/pancake/pancake';
 
-const CHOT = Date.parse('2026-12-24T11:05:00Z'), DEM = Date.parse('2026-12-24T16:00:00Z'), PHUT = 60000, GIO = 60 * PHUT, NGAY = 24 * GIO; // 18h05 và 23h00 giờ VN
-type T = { after: (fn: () => void) => void; mock: typeof import('node:test').mock };
-/** Đồng hồ giả, không in log; `chot` đọc một người (cs1 trước, cs2 sau) ở vòng chốt, `dem` là một lượt vòng duyệt đêm. */
-function dung(t: T) {
-  for (const k of ['log', 'warn'] as const) t.mock.method(console, k, () => {});
-  t.mock.timers.enable({ apis: ['Date'], now });
-  const f = fixture(t), s = so();
-  const quet = async (luc: number) => { t.mock.timers.setTime(luc); await syncNotesByStaff(f.db, shop, 'k', ['cs1', 'cs2'], s, new Date(luc), Infinity, 100, 1); };
-  const dem = async (luc: number) => { t.mock.timers.setTime(luc); await syncCustomersBackfill(f.db, shop, 'k', { page: 1 } as CustomerCursor, 1, await loadNotesPending(f.db)); };
-  return { f, quet, duyet: dem };
-}
+const CHOT = H(18, 5), DEM = H(23);
 const muoiLam = (gio: string) => note('chung', gio);
 
 void test('ghi chú đã xoá: một mã ở hai khách của hai người, đọc ở hai lượt chốt khác nhau: bên còn đọc trước thì không mất phút nào, đọc sau thì lượt kế tiếp có lại ngay', async (t) => {
@@ -61,6 +51,7 @@ void test('ghi chú đã xoá: chỗ nhớ "còn ở khách khác" dùng chung c
   for (const [ten, luc, ds, ra] of [
     ['đêm cùng ngày, trang chỉ có bên đã xoá', DEM, [b], ['chung', 'a']],
     ['quá 12 tiếng', CHOT + 13 * GIO, [b], ['chung xoá', 'b']],
+    ['đồng hồ máy bị chỉnh lùi', CHOT - GIO, [b], ['chung xoá', 'b']],
     ['bên kia cũng xoá rồi, đọc bên kia trước', DEM, [cust('a', [xoa(chung)], 'cs1'), b], ['chung xoá', 'b']],
     ['bên kia cũng xoá rồi, đọc bên kia sau', DEM, [b, cust('a', [xoa(chung)], 'cs1')], ['chung xoá', 'b']],
   ] as [string, number, SourceCustomer[], string[]][]) await t.test(ten, async (u) => {

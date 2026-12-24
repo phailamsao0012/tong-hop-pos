@@ -1,6 +1,7 @@
 // Pancake giả cho bài kiểm ghi chú bị xoá (tests/ghi-chu-da-xoa*.test.ts): một POS, khách và ghi chú ảo.
 import { emptyDb } from './d1-sqlite';
-import { customerStatements, forgetOtherSeen, type NotesByStaffState } from '../../lib/pancake/customers-sync';
+import { customerStatements, forgetOtherSeen, syncCustomersBackfill, syncNotesByStaff, type CustomerCursor, type NotesByStaffState } from '../../lib/pancake/customers-sync';
+import { loadNotesPending } from '../../lib/pancake/notes-pending';
 import { setPancakeTransport, type SourceCustomer, type SourceNote } from '../../lib/pancake/pancake';
 import { demCuocTheoNgay } from '../../lib/reports/calls-count';
 
@@ -37,4 +38,18 @@ export function fixture(t: { after: (fn: () => void) => void }) {
   const dong = (id: string) => { const r = f.raw.prepare('SELECT last_note_at AS luc, note_count AS so FROM pos_customers WHERE customer_id=?').get(id) as { luc: string | null; so: number }; return [r.luc, r.so]; };
   const luu = async (l: SourceCustomer[]) => { for (const c of l) await f.db.batch(customerStatements(f.db, POS_ID, c, '2026-12-23T03:00:00.000Z')); };
   return { ...f, dem, con, cua, dong, luu };
+}
+export const PHUT = 60000, GIO = 60 * PHUT, NGAY = 24 * GIO;
+/** Giờ VN của ngày 24/12 (`ngay` = 1 là hôm sau). */
+export const H = (gio: number, phut = 0, ngay = 0) => Date.parse('2026-12-23T17:00:00Z') + ngay * NGAY + gio * GIO + phut * PHUT;
+export type T = { after: (fn: () => void) => void; mock: typeof import('node:test').mock };
+/** Đồng hồ giả, log giữ lại trong `log` chứ không in; `quet` đọc một người mỗi lượt (cs1 trước, cs2 sau), `duyet` là một lượt vòng duyệt đêm. */
+export function dung(t: T) {
+  const log: string[] = [];
+  for (const k of ['log', 'warn'] as const) t.mock.method(console, k, (...x: unknown[]) => { log.push(x.join(' ')); });
+  t.mock.timers.enable({ apis: ['Date'], now });
+  const f = fixture(t), s = so();
+  const quet = async (luc: number) => { t.mock.timers.setTime(luc); return syncNotesByStaff(f.db, shop, 'k', ['cs1', 'cs2'], s, new Date(luc), Infinity, 100, 1); };
+  const duyet = async (luc: number, db = f.db) => { t.mock.timers.setTime(luc); await syncCustomersBackfill(db, shop, 'k', { page: 1 } as CustomerCursor, 1, await loadNotesPending(f.db)); };
+  return { f, log, quet, duyet };
 }

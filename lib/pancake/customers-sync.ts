@@ -334,6 +334,7 @@ export async function syncCustomersBackfill(db: D1Database, shop: { id: string; 
     hourKey, hourCalls, ...(lastSig ? { lastSig } : {}), ...(stopReason ? { stopReason } : {}), ...(errorRuns ? { errorRuns } : {}) };
   statements.push(db.prepare('UPDATE pos_shops SET customer_cursor=? WHERE id=?').bind(JSON.stringify(next), shop.id));
   let writes = await write(db, statements);
+  marked.forget();
   if (!pending) writes += await saveNotesPending(db, queue);
   if (pageError) throw pageError;
   return { records, writes, cursor: next, completed, capped };
@@ -891,7 +892,8 @@ type SeenAt = Gone & { at: number };
  * Ghi chú vừa thấy còn ở một khách mà web đang ghi ở khách khác (một mã ở hai khách, hoặc Pancake đã gộp khách), nhớ từ vòng chốt 18h00 tới hết vòng duyệt đêm theo từng POS.
  * Hai khách thường được đọc ở hai lượt khác nhau: đọc bên còn trước, tới bên đang đứng tên mà Pancake báo đã xoá thì chuyển dòng sang bên còn, không đánh dấu nhầm (25/12/2026).
  */
-const NOTES_OTHER_KEEP_MS = 12 * 3600000, NOTES_OTHER_MAX = 2000;
+const NOTES_OTHER_KEEP_MS = 12 * 3600000;
+export const NOTES_OTHER_MAX = 2000;
 const otherSeen = new Map<string, Map<string, SeenAt>>();
 /** Chỉ cho bài kiểm: quên phần nhớ giữa các lượt. */
 export const forgetOtherSeen = () => otherSeen.clear();
@@ -903,7 +905,7 @@ function otherOf(posId: string, now: number) {
 }
 const noteMarks = (since: number): NoteMarks => ({ since, gone: new Map(), alive: new Map(), back: new Map() });
 /** Đọc log là biết cửa hàng có nhiều ghi chú nằm ở hai khách, hay khách đã bị gộp trên Pancake, hay không: những khách đó web thấy thiếu ghi chú mãi. */
-const otherText = (marks: Pick<NoteMarks, 'other'>) => (marks.other?.size ? `, ${marks.other.size} ghi chú web đang ghi ở khách khác` : '');
+const otherText = (marks: Pick<NoteMarks, 'other'>) => (marks.other?.size ? `, ${marks.other.size}${marks.other.size >= NOTES_OTHER_MAX ? ' trở lên' : ''} ghi chú web đang ghi ở khách khác` : '');
 const sourceIdOf = (c: SourceCustomer) => str(c.id) ?? str(c.customer_id);
 /** Dòng ghi chú đang đứng tên đúng khách này không: dòng ghi từ đơn có thể mang mã Pancake còn lại của cùng khách, hoặc chưa có mã khách. */
 const ownedBy = (customerId: string | null, c: SourceCustomer) => !customerId || customerId === str(c.id) || customerId === str(c.customer_id);
@@ -935,26 +937,38 @@ async function restoredIn(db: D1Database, customers: SourceCustomer[], marks: No
 /** Trong các ghi chú Pancake trả như còn (mã ghi chú → mã khách): ghi chú web đang mang dấu đã xoá, và ghi chú web đang ghi ở khách khác. */
 export const NOTES_LIVE_CHECK_SQL = `SELECT n.id, n.customer_id, n.removed_at IS NOT NULL AS gone FROM json_each(?) j CROSS JOIN customer_notes n
   WHERE n.id=j.key AND (n.removed_at IS NOT NULL OR n.customer_id IS NOT j.value)`;
-/** Câu ghi sau khi đọc xong lượt: bỏ dấu ghi chú còn sống, đánh dấu ghi chú đã xoá mà web vẫn đang đếm ở đúng khách đó. */
+/** Giờ Pancake ghi là đã xoá (ms). Không đọc được thì coi như vừa xoá. */
+const removedMs = (n: SourceNote) => { const t = Date.parse(`${isoOf(n.removed_at) ?? ''}Z`); return Number.isFinite(t) ? t : Infinity; };
+/** Chuyển dòng ghi chú sang khách còn giữ nó, đổi luôn số điện thoại (khách đó không có số thì để trống): Lịch sử cuộc gọi, hồ sơ khách tìm ghi chú và đơn cùng ngày theo cột
+ *  này, giữ số cũ thì hiện tên khách này với số và đơn của khách kia. ?4 = mã Pancake còn lại của chính khách đó: không phải đổi khách. */
+const NOTE_MOVE_SQL = 'UPDATE customer_notes SET customer_id=?1,phone=?2 WHERE id=?3 AND customer_id NOT IN (?1,?4)';
+/** Câu ghi sau khi đọc xong lượt: bỏ dấu ghi chú còn sống, đánh dấu ghi chú đã xoá mà web vẫn đang đếm ở đúng khách đó. `forget` chỉ gọi khi đã ghi xong: lần ghi hỏng thì lượt
+ *  chạy lại còn cần chỗ nhớ. */
 async function markStatements(db: D1Database, posId: string, marks: NoteMarks, now: string) {
-  const restored = marks.back.size, statements: D1PreparedStatement[] = [];
+  const restored = marks.back.size, statements: D1PreparedStatement[] = [], moved: string[] = [];
   // Còn ở một khách khác (đọc trong cùng lượt, hoặc ở lượt trước của buổi tối) thì không đánh dấu, mà chuyển hẳn dòng sang khách đó: hôm sau đọc bên nào trước cũng đúng.
-  // Ghi lại bản còn sau cùng: câu ghi của khách bên đã xoá (customerStatements) có thể vừa đánh dấu nó.
-  const moved: Gone[] = [];
-  for (const id of marks.gone.keys()) { const con = marks.alive.get(id) ?? marks.other?.get(id); if (con) { marks.gone.delete(id); marks.back.set(id, con); moved.push(con); } }
-  for (const { c, note } of marks.back.values()) statements.push(...noteStatements(db, posId, sourceIdOf(c), phoneOf(c), [note], now, 'customer'));
-  for (const { c, note } of moved) if (sourceIdOf(c)) statements.push(db.prepare('UPDATE customer_notes SET customer_id=? WHERE id=? AND customer_id IS NOT ?').bind(sourceIdOf(c), String(note.id), sourceIdOf(c)));
+  const move = (id: string, to: Gone) => { marks.gone.delete(id); marks.back.set(id, to); moved.push(id); };
+  for (const id of marks.gone.keys()) { const to = marks.alive.get(id); if (to) move(id, to); }
   const ids = [...marks.gone.keys()];
   let removed = 0;
   for (let i = 0; i < ids.length; i += 80) {
     const chunk = ids.slice(i, i + 80);
-    const rows = await db.prepare(`SELECT id, customer_id FROM customer_notes WHERE id IN (${chunk.map(() => '?').join(',')}) AND ${NOTE_LIVE()}`).bind(...chunk).all<{ id: string; customer_id: string | null }>();
+    const rows = await db.prepare(`SELECT id, customer_id, removed_at IS NOT NULL AS gone FROM customer_notes WHERE id IN (${chunk.map(() => '?').join(',')})`).bind(...chunk).all<{ id: string; customer_id: string | null; gone: number }>();
     for (const r of rows.results) {
-      const own = marks.gone.get(r.id)!.find(({ c }) => ownedBy(r.customer_id, c));
-      if (own) { removed++; statements.push(...noteStatements(db, posId, r.customer_id, null, [own.note], now, 'customer')); }
+      const own = marks.gone.get(r.id)!.find(({ c }) => ownedBy(r.customer_id, c)), to = marks.other?.get(r.id);
+      if (!own) continue;
+      // Chỗ nhớ có thể đã cũ. Bên này xoá TRƯỚC lúc thấy bên kia còn thì bên kia còn thật; xoá SAU lúc đó thì có thể cả hai bên cùng bị xoá: đánh dấu, đọc lại bên kia mà còn thì bỏ dấu.
+      if (to && removedMs(own.note) <= to.at) move(r.id, to);
+      else if (!r.gone) { removed++; statements.push(...noteStatements(db, posId, r.customer_id, null, [own.note], now, 'customer')); }
     }
   }
-  return { statements, removed, restored };
+  // Ghi lại bản còn sau cùng: câu ghi của khách bên đã xoá (customerStatements) có thể vừa đánh dấu nó.
+  for (const { c, note } of marks.back.values()) {
+    const id = sourceIdOf(c), phone = phoneOf(c);
+    if (id) statements.push(db.prepare(NOTE_MOVE_SQL).bind(id, phone, String(note.id), str(c.customer_id) ?? id));
+    statements.push(...noteStatements(db, posId, id, phone, [note], now, 'customer'));
+  }
+  return { statements, removed, restored, forget: () => { for (const id of moved) marks.other?.delete(id); } };
 }
 
 /** Ghi chú kèm theo khách trong danh sách của Pancake: thường ở `notes`, có khi ở `shop_customer.notes`. */
@@ -1192,16 +1206,20 @@ async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: str
   for (const { customerId, phone, note } of found.values()) statements.push(...noteStatements(db, shop.id, customerId, phone, [note], nowIso, 'customer'));
   out.notes = ids.length;
   out.newNotes = ids.filter((id) => !known.has(id)).length;
-  // Ban ngày chỉ rà hôm nay, hôm qua. Khách có ghi chú vừa bị xoá thì rà luôn ghi chú cũ hơn của chính khách đó: dòng khách sắp hạ về đúng số còn lại, lượt sau không còn
-  // thấy gì khác để rà nên ngày cũ sẽ đếm thừa tới vòng chốt.
+  // Ban ngày chỉ rà hôm nay, hôm qua. Khách có ghi chú vừa bị xoá thì rà luôn ghi chú cũ hơn của chính khách đó, cả cái bị xoá lẫn cái được khôi phục: dòng khách sắp hạ về
+  // đúng số còn lại, lượt sau không còn thấy gì khác để rà nên ngày cũ sẽ đếm thừa tới vòng chốt. Ghi chú cũ còn ở khách của người khác mà người đó đọc ở lượt khác thì ngày cũ
+  // thiếu 1 tới vòng chốt: rất hiếm, để vậy.
   if (!closing && marks.gone.size) {
-    const older = noteMarks(backMs);
-    removedIn([...new Set([...marks.gone.values()].flat().map((x) => x.c))], older);
+    const older = noteMarks(backMs), khach = [...new Set([...marks.gone.values()].flat().map((x) => x.c))];
+    removedIn(khach, older);
     for (const [id, l] of older.gone) if (!marks.gone.has(id) && !liveIds.has(id)) marks.gone.set(id, l);
+    await restoredIn(db, khach, older);
+    marks.back = older.back;
   }
   // Bị xoá trên Pancake sau khi web đã lưu. Ghi chú vừa thấy còn ở một khách khác trong lượt này thì thôi.
   const removedSeen = [...marks.gone.values()].flat(), marked = await markStatements(db, shop.id, marks, nowIso);
   statements.push(...marked.statements);
+  settle.push(marked.forget);
   out.removed = marked.removed; out.restored = marked.restored;
   out.writes += await write(db, statements);
   for (const [uid, mine] of foundBy) if (mine.some((id) => !known.has(id))) state.hot[`${shop.id}:${uid}`] = nowIso;

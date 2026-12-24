@@ -83,7 +83,7 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
   const teamId = new Map([...(d.sale.cells ?? []).map((c) => [`sale ${c.team}`, c.teamId] as const), ...(d.cskh.cells ?? []).map((c) => [`cskh ${c.team}`, c.teamId] as const)]);
   const teamDong = (dept: 'sale' | 'cskh', t: TeamRow): BaoCaoDong => {
     const r = closeRate(t), id = teamId.get(`${dept} ${t.name}`), k = oc(t.goal ? rateText(pct(t.monthNet, t.goal), 0) : '–');
-    return { ten: t.name, so: money(t.net), phu: noi(`${num(t.orders)} đơn`, dept === 'sale' ? `${num(t.base)} số chia` : tb(t.net, t.orders), t.goal ? `KPI tháng ${rateText(pct(t.monthNet, t.goal), 0)}` : null),
+    return { ten: t.phanChung ? `${t.name} (phần của người đứng chung)` : t.name, so: money(t.net), phu: noi(`${num(t.orders)} đơn`, dept === 'sale' ? `${num(t.base)} số chia` : tb(t.net, t.orders), t.goal ? `KPI tháng ${rateText(pct(t.monthNet, t.goal), 0)}` : null),
       ...(dept === 'sale' ? chot(r, t.base) : {}), den: id ? lien('sale-team', { team: id, dept }) : lien(dept), ...mucXau(dept === 'sale' && doTl(r, t.base)),
       c: dept === 'sale' ? [oc(money(t.net)), oc(num(t.orders)), oc(num(t.base)), ocChot(r, t.base), k] : [oc(money(t.net)), oc(num(t.orders)), ocTb(t.net, t.orders), k] };
   };
