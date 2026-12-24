@@ -81,3 +81,9 @@ Khi đã xác nhận là đơn xoá thì chuyển sang mã 7 qua sổ `hidden` n
 
 ### Quay lại
 Bỏ bản code là web chạy như cũ; ô `refused` thừa không ai đọc.
+
+### Chốt với Đầu não 24/12 (làm ở đợt sau, chưa code)
+- Bước 0 đã chạy, chỉ đọc: mọi đơn bị từ chối đều ở trạng thái Mới, 0 đ. Chỉ lệch số đếm đơn, không lệch doanh thu.
+- Bảng lệch vẫn hiện một dòng nhỏ "N đơn Pancake từ chối, không tính".
+- Pancake trả lời đơn bình thường trở lại thì tự gỡ nhãn.
+- Không xoá đơn nào trong database.
