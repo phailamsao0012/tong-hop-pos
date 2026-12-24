@@ -611,6 +611,8 @@ struct CskhHubHome: View {
         let calls: Int
         let orders: Double
         let isLocalDeviceRow: Bool
+        /// Bản 25: duToiNhan nguyên văn dưới tên.
+        var mocNhan: String? = nil
     }
 
     private var callsTodaySection: some View {
@@ -640,7 +642,8 @@ struct CskhHubHome: View {
                 customers: s.customers,
                 calls: Int(s.callCount),
                 orders: s.orders,
-                isLocalDeviceRow: s.authorId == LocalCallLedger.localDeviceAuthorId
+                isLocalDeviceRow: s.authorId == LocalCallLedger.localDeviceAuthorId,
+                mocNhan: s.mocNhan
             )
         }
 
@@ -696,11 +699,15 @@ struct CskhHubHome: View {
         let maxHourVal = max(1, hourlyPoints.map(\.1).max() ?? 1)
 
         return VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            HStack(alignment: .top) {
                 // Q8 #12 (17/12/2026): Tên thẻ đi đúng theo kỳ đang lọc ("CUỘC GỌI · HÔM NAY", "CUỘC GỌI · THÁNG NÀY"...).
-                Text("Cuộc gọi · \(period.title)")
-                    .coChu(15, .bold)
-                    .foregroundStyle(Palette.ink)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Cuộc gọi · \(period.title)")
+                        .coChu(15, .bold)
+                        .foregroundStyle(Palette.ink)
+                    // Bản 25: mốc giờ web đã đếm tới, nguyên văn máy chủ; thiếu thì không hiện.
+                    if let moc = callsToday?.coverage?.moc { MocGioDem(moc: moc) }
+                }
                 Spacer()
                 Button {
                     nav.push(.calls(team: "cskh"))
@@ -800,7 +807,7 @@ struct CskhHubHome: View {
                                 nav.push(callRoute)
                             } label: {
                                 HStack(spacing: 4) {
-                                    MTPersonNameCell(rawName: row.rawName, fontSize: 13.5)
+                                    MTPersonNameCell(rawName: row.rawName, subtitle: row.mocNhan, fontSize: 13.5)
                                     Text(Fmt.int(row.customers))
                                         .frame(width: 46, alignment: .trailing)
                                     Text(Fmt.int(Double(row.calls)))
@@ -843,7 +850,7 @@ struct CskhHubHome: View {
                             openCallLogger(prefill: nil)
                         } label: {
                             HStack(spacing: 4) {
-                                MTPersonNameCell(rawName: row.rawName, fontSize: 13.5)
+                                MTPersonNameCell(rawName: row.rawName, subtitle: row.mocNhan, fontSize: 13.5)
                                 Text(Fmt.int(row.customers))
                                     .frame(width: 46, alignment: .trailing)
                                 Text(Fmt.int(Double(row.calls)))

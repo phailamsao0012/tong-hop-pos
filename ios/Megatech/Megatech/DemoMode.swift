@@ -2011,19 +2011,29 @@ enum DemoMode {
                     "byDay": byDay
                 ]
             }
+            // Bản 25: mốc giờ web đã đếm tới (câu mẫu ảo). Tên người thứ hai và ba có chữ nhỏ dưới tên.
+            var staffMoc = staffRows
+            if DemoMoc.coMoc {
+                for (i, t) in DemoMoc.duoiTen.enumerated() where i + 1 < staffMoc.count { staffMoc[i + 1]["duToiNhan"] = t }
+            }
+            var coverage: [String: Any] = [
+                "customers": Double(Set(pCalls.map(\.customerRef)).count),
+                "notes": Double(pCalls.count),
+                "cuoc": Double(pCalls.count),
+                "firstNote": days.first ?? start,
+                "lastFetch": w.syncedAt
+            ]
+            if let moc = DemoMoc.duToi { coverage["duToi"] = moc }
             return ([
-                "staff": staffRows,
-                "coverage": [
-                    "customers": Double(Set(pCalls.map(\.customerRef)).count),
-                    "notes": Double(pCalls.count),
-                    "cuoc": Double(pCalls.count),
-                    "firstNote": days.first ?? start,
-                    "lastFetch": w.syncedAt
-                ],
+                "staff": staffMoc,
+                "coverage": coverage,
                 "period": ["days": days]
             ], 200)
 
         case "/api/app/cuoc-goi-nv", "/api/reports/calls/history":
+            if path == "/api/app/cuoc-goi-nv", ProcessInfo.processInfo.environment["MEGATECH_DEMO_GOI_403"] == "1" {
+                return (["error": "Bạn chỉ xem được cuộc gọi của mình và team mình."], 403)
+            }
             let authorId = q["authorId"] ?? "cskh-1"
             let staffSpec = w.staffList.first { $0.id == authorId || $0.name == authorId } ?? w.staffList.first { $0.teamKey == "cskh" }!
             let myCalls = filterCalls(w.calls, posIds: posIds, start: start, end: end)
@@ -2057,7 +2067,8 @@ enum DemoMode {
                 "items": items,
                 "rows": items,
                 "total": items.count,
-                "uniqueCustomers": uniqueCustomers
+                "uniqueCustomers": uniqueCustomers,
+                "duToi": (DemoMoc.duToi as Any?) ?? NSNull()
             ], 200)
 
         case "/api/reports/care":
@@ -3652,3 +3663,19 @@ enum DemoMode {
     }
 }
 #endif
+
+/// Bản 25: câu mẫu mốc giờ Cuộc gọi cho demo (số ảo). MEGATECH_DEMO_MOC = 0 (không có), 1…6 (câu mẫu), mặc định 1.
+enum DemoMoc {
+    static let mau: [[String: Any]] = [
+        ["chu": "Đã đếm tới 14:05", "muc": "thuong", "luc": "14:05", "giai": "Số cuộc gọi tính tới lúc web lấy lần gần nhất."],
+        ["chu": "Đã đếm tới 13:02 · web đang lấy trễ", "muc": "chu-y", "luc": "13:02", "giai": "Web lấy số trễ hơn thường lệ. Số sẽ tự cập nhật khi web lấy xong."],
+        ["chu": "Đã đếm tới 13:35, trừ 3 người web chưa lấy được", "muc": "chu-y", "luc": "13:35", "nguoi": 3, "giai": "Ba người này chưa có số mới. Tên của họ có chữ nhỏ ở dưới."],
+        ["chu": "Số còn thiếu · web mới lấy xong 19/57 người", "muc": "chu-y", "nguoi": 38, "giai": "Web đang lấy số từng người. Số trên thẻ còn thấp hơn thật."],
+        ["chu": "Web chưa lấy đủ số hôm nay", "muc": "la-moi", "giai": "Mức lạ: app coi như mức thường."],
+        ["chu": "Đã đếm xong tới 18:00", "muc": "tot", "luc": "18:00", "giai": "Đã lấy đủ số của mọi người tới 18:00."]
+    ]
+    static let duoiTen = ["web mới lấy tới 13:05", "web chưa lấy đủ số"]
+    static var so: Int { Int(ProcessInfo.processInfo.environment["MEGATECH_DEMO_MOC"] ?? "1") ?? 1 }
+    static var coMoc: Bool { (1...mau.count).contains(so) }
+    static var duToi: [String: Any]? { coMoc ? mau[so - 1] : nil }
+}

@@ -149,6 +149,14 @@ enum VoucherLoi {
     }
 }
 
+/// Bản 25: khi nào được bấm. Đang ghi (phát, gỡ) thì khoá cả "Quét tờ khác", nút "Kiểm" và phím Tìm ở ô gõ tay.
+enum VoucherDieuKhien {
+    static func kiemDuoc(_ q: String, dangHoi: Bool, dangGhi: Bool) -> Bool {
+        VoucherMa.duGo(q.trimmingCharacters(in: .whitespacesAndNewlines)) && !dangHoi && !dangGhi
+    }
+    static func quetLaiDuoc(dangGhi: Bool) -> Bool { !dangGhi }
+}
+
 /// Khoá lượt: mỗi lần kiểm hay quét tờ khác là một lượt mới; câu trả lời về muộn của lượt cũ bị bỏ, không hiện đè lên tờ sau.
 struct VoucherLuot {
     private(set) var so = 0
@@ -240,7 +248,7 @@ struct VoucherView: View {
                     if !dangQuet {
                         // Đang ghi (phát, gỡ) thì khoá: bấm quét tờ khác giữa chừng là mất câu trả lời của tờ này.
                         Button { quetLai() } label: { Label(dangPhat || dangGo ? "Đang ghi…" : "Quét tờ khác", so: "qrcode.viewfinder") }
-                            .buttonStyle(NutChinhStyle()).disabled(dangPhat || dangGo)
+                            .buttonStyle(NutChinhStyle()).disabled(!VoucherDieuKhien.quetLaiDuoc(dangGhi: dangPhat || dangGo))
                     }
                     oGoTay
                 }
@@ -422,13 +430,14 @@ struct VoucherView: View {
                 TextField("6 ký tự cuối", text: $goTay)
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     .focused($oGo).submitLabel(.search).onSubmit { kiemGoTay() }
+                    .disabled(dangPhat || dangGo)
                     .coChu(20, .bold).monospaced()
                     .padding(.horizontal, 14).frame(height: 50)
                     .background(Palette.mtSurfaceCell, in: .rect(cornerRadius: 14, style: .continuous))
                     .onChange(of: goTay) { _, v in if v.count > 40 { goTay = String(v.prefix(40)) } }
                 Button { kiemGoTay() } label: { Text("Kiểm") }
                     .buttonStyle(NutChinhStyle(full: false))
-                    .disabled(!VoucherMa.duGo(goTay) || dangHoi)
+                    .disabled(!VoucherDieuKhien.kiemDuoc(goTay, dangHoi: dangHoi, dangGhi: dangPhat || dangGo))
             }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
@@ -491,7 +500,8 @@ struct VoucherView: View {
 
     private func kiemGoTay() {
         let q = goTay.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard VoucherMa.duGo(q), !dangHoi else { return }
+        // Đang phát hay đang gỡ thì không kiểm mã khác: kiểm lúc này là mất câu trả lời của lần phát.
+        guard VoucherDieuKhien.kiemDuoc(q, dangHoi: dangHoi, dangGhi: dangPhat || dangGo) else { return }
         oGo = false
         dangQuet = false
         Task { await kiem(q) }
@@ -556,7 +566,7 @@ struct VoucherView: View {
     }
 
     private func quetLai() {
-        guard !dangPhat, !dangGo else { return }
+        guard VoucherDieuKhien.quetLaiDuoc(dangGhi: dangPhat || dangGo) else { return }
         _ = luot.moi()
         dangHoi = false; hong = nil; loiGo = nil
         ketQua = nil; phat = nil; goTay = ""; soDon = ""; daChep = false; hoiGo = false; daGo = nil; lac = false

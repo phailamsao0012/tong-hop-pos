@@ -308,6 +308,14 @@ extension BaoCao {
         return out
     }
 
+    /// Bản 25: ghi chú của mục (nguyên văn, bỏ khoảng trắng đầu cuối); rỗng thì không hiện.
+    static func ghiChuMuc(_ m: BaoCaoMuc) -> String? {
+        guard let t = m.ghiChu?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
+        return t
+    }
+    /// Số dòng hiện của ghi chú mục: chưa mở thì 2, mở rồi thì hết.
+    static let ghiChuSoDong = 2
+    static func ghiChuGioiHan(mo: Bool) -> Int? { mo ? nil : ghiChuSoDong }
     static func soDongHien(_ n: Int, moHet: Bool) -> Int { n > 10 && !moHet ? 8 : n }
 }
 
@@ -530,6 +538,8 @@ enum BaoCaoMask {
     /// Bản 23 (G4): khoá "messageId|tab" → id mục đang chọn.
     var tab: [String: String] = [:]
     var chuThich: Set<String> = []
+    /// Bản 25: "messageId|mục" đã bấm Xem thêm ghi chú mục.
+    var ghiChuMo: Set<String> = []
 }
 
 // MARK: - Thẻ kiểu B: khay và khối có tab (Bản 23, mục G)
@@ -636,6 +646,14 @@ struct BaoCaoCardView: View {
             if !report.oPhu.isEmpty { luoiO }
             if tabs.count > 1 { thanhTab }
             if let m = tabChon { khoiTab(m) }
+            // Bản 25: ghi chú của mục hiện ngay dưới bảng, 2 dòng rồi "Xem thêm"; không chỉ nằm sau dấu ⓘ.
+            if let m = tabChon, let g = BaoCao.ghiChuMuc(m) {
+                GhiChuMuc(text: an(g), mo: Binding(
+                    get: { ui.ghiChuMo.contains("\(messageId)|\(m.id)") },
+                    set: { v in if v { ui.ghiChuMo.insert("\(messageId)|\(m.id)") } else { ui.ghiChuMo.remove("\(messageId)|\(m.id)") } }
+                ))
+                .padding(.horizontal, 6)
+            }
             if ui.chuThich.contains(messageId), let ct = chuThich { khoiChuThich(ct) }
             chanThe
             if let timeText {
@@ -1403,7 +1421,8 @@ struct BaoCaoCardView: View {
     // MARK: G8. Chú thích và chân thẻ
 
     private var chuThich: String? {
-        let t = [tabChon?.ghiChu, report.ghiChu].compactMap { $0 }.filter { !$0.isEmpty }
+        // Ghi chú của mục đã hiện dưới bảng (bản 25), ⓘ chỉ còn ghi chú chung của thẻ.
+        let t = [report.ghiChu].compactMap { $0 }.filter { !$0.isEmpty }
         return t.isEmpty ? nil : t.joined(separator: "\n")
     }
 
@@ -1822,5 +1841,42 @@ extension BaoCao {
         let o = shownMuc.filter { $0.kieu == "o" }.flatMap { $0.o ?? [] }
         guard !o.isEmpty else { return nil }
         return ([tieuDe] + o.map { x in "\(x.nhan): \(x.so)" + (x.lech.map { " (\($0))" } ?? "") }).joined(separator: "\n")
+    }
+}
+
+/// Bản 25: ghi chú của mục dưới bảng. Tối đa 2 dòng; chữ dài hơn thì có "Xem thêm", bấm mở hết.
+struct GhiChuMuc: View {
+    let text: String
+    @Binding var mo: Bool
+    @State private var caoHet: CGFloat = 0
+    @State private var caoGon: CGFloat = 0
+    private var dai: Bool { caoHet > caoGon + 1 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(text).coChu(12).foregroundStyle(Color.mtTextSecondary)
+                .lineLimit(BaoCao.ghiChuGioiHan(mo: mo))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !mo { caoGon = $0 } }
+                .background(alignment: .topLeading) {
+                    // Bản đo: cao khi không giới hạn dòng, để biết có cần "Xem thêm".
+                    Text(text).coChu(12).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .hidden()
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { caoHet = $0 }
+                        .accessibilityHidden(true)
+                }
+            if dai || mo {
+                Button { withAnimation(.snappy(duration: 0.2)) { mo.toggle() } } label: {
+                    Text(mo ? "Thu gọn" : "Xem thêm").coChu(12.5, .semibold).foregroundStyle(Palette.mtBrandPrimary)
+                        .frame(minHeight: 32).contentShape(.rect)
+                }
+                .buttonStyle(.bam)
+            }
+        }
+        #if DEBUG
+        .task { if ProcessInfo.processInfo.environment["MEGATECH_DEMO_GHICHU_MO"] == "1" { mo = true } }
+        #endif
     }
 }

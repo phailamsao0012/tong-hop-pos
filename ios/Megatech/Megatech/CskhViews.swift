@@ -207,6 +207,8 @@ struct CallsView: View {
             PageTitle(title: isCskh ? "Cuộc gọi CSKH" : "Cuộc gọi Sale", subtitle: "Kết nối nhiều hơn. Khách hàng hài lòng hơn.", icon: "phone.fill")
             ScopeFilterPill(period: periodBinding, pos: posBinding)
             if let error, data == nil { StateView(error: error) { await load() } }
+            // Bản 25: mốc giờ web đã đếm tới (coverage.duToi), nguyên văn.
+            if let moc = data?.coverage?.moc { MocGioDem(moc: moc).padding(.horizontal, 4) }
             if let d = data {
                 let rows = staffRows
                 let notes = rows.reduce(0) { $0 + $1.callCount }, pn = prev?.staff.filter { !isSystemStaffAccount($0.name) && (dept.isEmpty || $0.department == dept) }.reduce(0) { $0 + $1.callCount }
@@ -303,7 +305,7 @@ struct CallsView: View {
                                     Avatar(name: s.name, size: 38, tint: Palette.cskh)
                                     MTPersonNameCell(
                                         rawName: s.name,
-                                        subtitle: "Đang cầm \(Fmt.int(s.assigned)) data · hoạt động \(Fmt.int(s.activeDays)) ngày",
+                                        subtitle: ["Đang cầm \(Fmt.int(s.assigned)) data · hoạt động \(Fmt.int(s.activeDays)) ngày", s.mocNhan].compactMap { $0 }.joined(separator: "\n"),
                                         fontSize: 14.5
                                     )
                                 }

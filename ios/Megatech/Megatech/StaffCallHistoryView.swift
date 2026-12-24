@@ -76,8 +76,11 @@ extension API {
         let authorName: String?
         let summary: StaffCallsS7Summary
         let items: [StaffCallS7Item]
+        /// Bản 25: mốc giờ web đã đếm tới (nguyên văn máy chủ). Thiếu hay hỏng thì không hiện.
+        var duToi: CallDuToi? = nil
 
-        init(authorId: String, authorName: String?, summary: StaffCallsS7Summary, items: [StaffCallS7Item]) {
+        init(authorId: String, authorName: String?, summary: StaffCallsS7Summary, items: [StaffCallS7Item], duToi: CallDuToi? = nil) {
+            self.duToi = duToi
             self.authorId = authorId
             self.authorName = authorName
             self.summary = summary
@@ -85,7 +88,7 @@ extension API {
         }
 
         private enum CodingKeys: String, CodingKey {
-            case authorId, authorName, summary, totalCalls, uniqueCustomers, items
+            case authorId, authorName, summary, totalCalls, uniqueCustomers, items, duToi
         }
 
         init(from decoder: Decoder) throws {
@@ -93,6 +96,7 @@ extension API {
             authorId = (try? c.decode(String.self, forKey: .authorId)) ?? ""
             authorName = try? c.decodeIfPresent(String.self, forKey: .authorName)
             items = (try? c.decode([StaffCallS7Item].self, forKey: .items)) ?? []
+            duToi = (try? c.decodeIfPresent(CallDuToi.self, forKey: .duToi)) ?? nil
             if let s = try? c.decode(StaffCallsS7Summary.self, forKey: .summary) {
                 summary = s
             } else {
@@ -385,7 +389,7 @@ enum LocalCallLedger {
                     zalo: nextZalo
                 )
             }
-            return API.CallStaff(
+            var gop = API.CallStaff(
                 authorId: s.authorId,
                 name: s.name,
                 department: s.department,
@@ -402,6 +406,8 @@ enum LocalCallLedger {
                 sim: s.hasChannelCounts ? (s.simCount + addSim) : nil,
                 zalo: s.hasChannelCounts ? (s.zaloCount + addZalo) : nil
             )
+            gop.duToiNhan = s.duToiNhan
+            return gop
         }
         if let deviceOnly = grouped[localDeviceAuthorId], !deviceOnly.isEmpty {
             let uniqueCusts = Double(Set(deviceOnly.map { "\($0.posId)|\($0.customerRef.isEmpty ? $0.maskedPhone : $0.customerRef)" }).count)
@@ -533,12 +539,11 @@ struct StaffCallHistoryView: View {
                                 .font(.title3)
                                 .foregroundStyle(Palette.warn)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Không có quyền xem lịch sử cuộc gọi này")
+                                // Bản 25: máy chủ gửi kèm error thì hiện nguyên văn câu đó, không thêm câu nào khác.
+                                Text(error ?? "Không có quyền xem lịch sử cuộc gọi này")
                                     .mtFont(.cardHeader)
                                     .foregroundStyle(Palette.ink)
-                                Text(error ?? "Máy chủ giới hạn phạm vi xem theo cấp bậc (nhân viên xem của mình, mentor xem team, leader xem bộ phận, giám đốc theo POS).")
-                                    .mtFont(.caption)
-                                    .foregroundStyle(Palette.muted)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }
@@ -587,6 +592,7 @@ struct StaffCallHistoryView: View {
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let moc = data?.duToi { MocGioDem(moc: moc) }
                 }
             }
 
@@ -782,7 +788,8 @@ struct StaffCallHistoryView: View {
                         totalCalls: fetched.summary.totalCalls + extra.count,
                         uniqueCustomers: max(fetched.summary.uniqueCustomers, uc)
                     ),
-                    items: combinedItems
+                    items: combinedItems,
+                    duToi: fetched.duToi
                 )
             }
             error = nil

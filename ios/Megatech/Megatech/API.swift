@@ -153,6 +153,13 @@ enum API {
     /// - mã 3xx chuyển hướng, hoặc URL cuối cùng khác đường đã gọi (ví dụ bị đẩy về `/login`);
     /// - `Content-Type` trả về không phải JSON (ví dụ trang HTML mã 200);
     /// - giải mã JSON hỏng (`DecodingError`) trên một đường mới có khai đường dự phòng (`hasFallback: true`).
+    /// Câu "error" máy chủ gửi kèm mã lỗi, nguyên văn (bản 25: 403 hiện đúng câu này, không đổi thành lỗi mạng).
+    static func loiMayChu(_ data: Data) -> String? {
+        guard let t = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? String,
+              !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return t
+    }
+
     static func isEndpointUnavailable(_ error: Error, allowMethodNotAllowed: Bool = false) -> Bool {
         if error is ServerEndpointOutdatedError { return true }
         if let chatErr = error as? ChatLiveError {
@@ -303,7 +310,7 @@ enum API {
         }
 
         guard (200..<300).contains(code) else {
-            let msg = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
+            let msg = loiMayChu(data)
             switch code {
             case 401:
                 notifySessionExpiredIfCurrent(sent: sent, inDemo: inDemo, isAuthCheck: isAuthCheck)
@@ -419,7 +426,7 @@ enum API {
             }
         }
         guard (200..<300).contains(code) else {
-            let msg = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
+            let msg = loiMayChu(data)
             if code == 401 {
                 notifySessionExpiredIfCurrent(sent: sent, inDemo: inDemo, isAuthCheck: false)
                 throw APIError(message: msg ?? "Phiên đã hết, đăng nhập lại", status: 401, reason: .unauthorized)
@@ -1566,6 +1573,9 @@ enum API {
         let authorId: String; let name: String; let department: String?; let assigned: Double; let notes: Double; let customers: Double; let orders: Double; let net: Double; let activeDays: Double; let byDay: [String: CallDay]?; let cuoc: Double?
         let goiDuoc: Double?; let khongNgheMay: Double?
         let sim: Double?; let zalo: Double?
+        /// Bản 25: chữ nhỏ dưới tên người ("web mới lấy tới 13:05"), nguyên văn máy chủ. Thiếu, null, hỏng thì không hiện.
+        var duToiNhan: Lenient<String>? = nil
+        var mocNhan: String? { CallDuToi.gon(duToiNhan?.value) }
         init(
             authorId: String, name: String, department: String?, assigned: Double, notes: Double,
             customers: Double, orders: Double, net: Double, activeDays: Double,
@@ -1620,7 +1630,12 @@ enum API {
             return 0
         }
     }
-    struct CallCoverage: Decodable { let customers: Double; let notes: Double; let firstNote: String?; let lastFetch: String? }
+    struct CallCoverage: Decodable {
+        let customers: Double; let notes: Double; let firstNote: String?; let lastFetch: String?
+        /// Bản 25: mốc giờ web đã đếm tới. Đọc mềm: hỏng thì coi như không có.
+        var duToi: Lenient<CallDuToi>? = nil
+        var moc: CallDuToi? { duToi?.value.flatMap { $0.coChu ? $0 : nil } }
+    }
     struct CallPeriod: Decodable { let days: [String] }
     struct Calls: Decodable { let staff: [CallStaff]; let coverage: CallCoverage?; let period: CallPeriod? }
     static func calls(start: String, end: String, team: String = "cskh", posIds: [String] = []) async throws -> Calls { try await request("/api/reports/calls?posIds=\(posIds.map(encodeParam).joined(separator: ","))&start=\(encodeParam(start))&end=\(encodeParam(end))&team=\(encodeParam(team))") }

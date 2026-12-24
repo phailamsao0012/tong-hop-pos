@@ -768,6 +768,48 @@ enum DecodeSelfTest {
             r.check("V_DEMO_DUOI", VoucherDemo.duoi("ao-qt-tot001") == "TOT001" && VoucherDemo.duoi("TOT001") == "TOT001")
         }
 
+        // Bản 25: mốc giờ Cuộc gọi (duToi, duToiNhan), 403 nguyên văn, khoá nút voucher, ghi chú mục.
+        do {
+            func jd<T: Decodable>(_ t: T.Type, _ j: String) -> T? { try? JSONDecoder().decode(T.self, from: Data(j.utf8)) }
+            let cov = #""customers":1,"notes":2,"firstNote":null,"lastFetch":null"#
+            let du = jd(API.CallCoverage.self, "{\(cov)," + #""duToi":{"chu":"Đã đếm tới 13:35, trừ 3 người web chưa lấy được","muc":"chu-y","luc":"13:35","giai":"Giải thích","nguoi":3,"cham":12}}"#)
+            r.check("B25_DUTOI_DU", du?.moc?.chuHien == "Đã đếm tới 13:35, trừ 3 người web chưa lấy được" && du?.moc?.kieu == .chuY && du?.moc?.giaiHien == "Giải thích" && du?.moc?.nguoi == 3)
+            let thieu = jd(API.CallCoverage.self, "{\(cov)}")
+            let rong = jd(API.CallCoverage.self, "{\(cov)," + #""duToi":null}"#)
+            let khongChu = jd(API.CallCoverage.self, "{\(cov)," + #""duToi":{"muc":"tot"}}"#)
+            let hong = jd(API.CallCoverage.self, "{\(cov)," + #""duToi":"lạ"}"#)
+            r.check("B25_DUTOI_THIEU_NULL", thieu != nil && thieu?.moc == nil && rong != nil && rong?.moc == nil && khongChu?.moc == nil && hong != nil && hong?.moc == nil)
+            let la = jd(API.CallDuToi.self, #"{"chu":"Web chưa lấy đủ số hôm nay","muc":"khac"}"#)
+            let tot = jd(API.CallDuToi.self, #"{"chu":"Đã đếm xong tới 18:00","muc":"tot"}"#)
+            let sai = jd(API.CallDuToi.self, #"{"chu":"Đã đếm tới 14:05","muc":5,"luc":7,"nguoi":"ba"}"#)
+            r.check("B25_DUTOI_MUC", la?.kieu == .thuong && tot?.kieu == .tot && sai?.kieu == .thuong && sai?.chuHien == "Đã đếm tới 14:05" && sai?.nguoi == nil)
+            let dai = "Số còn thiếu · web mới lấy xong 19/57 người, câu dài để thử xuống dòng không cắt"
+            r.check("B25_DUTOI_NGUYEN_VAN", API.CallDuToi(chu: "  \(dai)\n").chuHien == dai && API.CallDuToi(chu: "   ").coChu == false)
+            let nv = #""authorId":"a","name":"NV901 - NV Mẫu 1","department":null,"assigned":1,"notes":1,"customers":1,"orders":0,"net":0,"activeDays":1,"byDay":null,"cuoc":1"#
+            let n1 = jd(API.CallStaff.self, "{\(nv)," + #""duToiNhan":"web mới lấy tới 13:05"}"#)
+            let n2 = jd(API.CallStaff.self, "{\(nv)," + #""duToiNhan":null}"#)
+            let n3 = jd(API.CallStaff.self, "{\(nv)," + #""duToiNhan":5}"#)
+            let n4 = jd(API.CallStaff.self, "{\(nv)}")
+            r.check("B25_DUOI_TEN", n1?.mocNhan == "web mới lấy tới 13:05" && n2 != nil && n2?.mocNhan == nil && n3 != nil && n3?.mocNhan == nil && n4 != nil && n4?.mocNhan == nil)
+            let s7 = jd(API.StaffCallsS7Response.self, #"{"authorId":"a","items":[],"duToi":{"chu":"Đã đếm tới 14:05","muc":"thuong"}}"#)
+            let s7n = jd(API.StaffCallsS7Response.self, #"{"authorId":"a","items":[],"duToi":null}"#)
+            let s7h = jd(API.StaffCallsS7Response.self, #"{"authorId":"a","items":[],"duToi":[1]}"#)
+            r.check("B25_S7_DUTOI", s7?.duToi?.chuHien == "Đã đếm tới 14:05" && s7n != nil && s7n?.duToi == nil && s7h != nil && s7h?.duToi == nil)
+            let cau = "Bạn chỉ xem được cuộc gọi của mình và team mình."
+            r.check("B25_403_NGUYEN_VAN", API.loiMayChu(Data(#"{"error":"\#(cau)"}"#.utf8)) == cau
+                    && API.loiMayChu(Data(#"{"error":""}"#.utf8)) == nil && API.loiMayChu(Data("<html>".utf8)) == nil)
+            r.check("B25_VOUCHER_KHOA", VoucherDieuKhien.kiemDuoc("TOT001", dangHoi: false, dangGhi: false) && !VoucherDieuKhien.kiemDuoc("TOT001", dangHoi: false, dangGhi: true)
+                    && !VoucherDieuKhien.kiemDuoc("TOT001", dangHoi: true, dangGhi: false) && !VoucherDieuKhien.kiemDuoc("TO", dangHoi: false, dangGhi: false)
+                    && VoucherDieuKhien.quetLaiDuoc(dangGhi: false) && !VoucherDieuKhien.quetLaiDuoc(dangGhi: true))
+            let mGhi = BaoCaoMuc(id: "m", kieu: "bang", ten: "Sale", ghiChu: "  Tỉ lệ chốt: đơn lên ÷ số chia.  ")
+            let mRong = BaoCaoMuc(id: "n", kieu: "bang", ten: "x", ghiChu: " ")
+            let mKhong = BaoCaoMuc(id: "k", kieu: "bang", ten: "x")
+            r.check("B25_GHICHU_MUC", BaoCao.ghiChuMuc(mGhi) == "Tỉ lệ chốt: đơn lên ÷ số chia." && BaoCao.ghiChuMuc(mRong) == nil && BaoCao.ghiChuMuc(mKhong) == nil
+                    && BaoCao.ghiChuGioiHan(mo: false) == 2 && BaoCao.ghiChuGioiHan(mo: true) == nil)
+            let demo = DemoMoc.mau.compactMap { (try? JSONSerialization.data(withJSONObject: $0)).flatMap { try? JSONDecoder().decode(API.CallDuToi.self, from: $0) } }
+            r.check("B25_DEMO_MAU", demo.count == 6 && demo.map(\.kieu) == [.thuong, .chuY, .chuY, .chuY, .thuong, .tot] && demo.allSatisfy(\.coChu))
+        }
+
         // 3. S9.2, S9.3: Bảng Ngày × Hãng + khớp 100% thẻ ĐVVC == chi tiết == danh sách đơn
         // Bản 23: gói Vận đơn có và không có `luc` (web cũ) đều đọc được; `moi=1` cho giờ mới.
         do {
