@@ -36,11 +36,17 @@ async function sameAsRaw(label: string, opts: { periods?: [string, string][]; po
 
 /** Đơn demo của (POS, ngày) như Pancake trả lúc này, lọc theo điều kiện. */
 function demoOrder(pos: string, day: string, ok: (o: SourceOrder) => boolean) {
-  for (const d of dayData(pos, day).orders) {
-    const s = toSourceOrder(d, now);
-    if (s && ok(s)) return s;
+  return orderOn(pos, [day], ok).order;
+}
+/** Đơn hợp điều kiện ở ngày đầu tiên có (trạng thái đơn ảo đổi theo giờ chạy: 0h50 ngày 25/12/2026 cả ngày 21/12 chưa có đơn đã nhận). Lấy ngày nào thì bỏ khỏi `days`. */
+function orderOn(pos: string, days: string[], ok: (o: SourceOrder) => boolean) {
+  for (const day of days) for (const d of dayData(pos, day).orders) {
+    const order = toSourceOrder(d, now);
+    if (!order || !ok(order)) continue;
+    days.splice(days.indexOf(day), 1);
+    return { day, order };
   }
-  throw new Error(`không có đơn hợp ở ${pos} ${day}`);
+  throw new Error(`không có đơn hợp ở ${pos} ${days.join(', ')}`);
 }
 const saleItems = (o: SourceOrder) => (o.items ?? []).filter((i) => !i.is_bonus_product && Number(i.quantity) > 0);
 
@@ -104,16 +110,17 @@ void test('Sản phẩm: sổ đêm ra đúng số đơn gốc (kỳ, POS, cắt
 
     // 5. Đơn cũ đổi sau khi dựng, qua lượt đồng bộ thật: hoàn cả đơn, trả một phần, xoá đơn, bớt một dòng hàng.
     const pos = ALL[0];
-    const returned = demoOrder(pos, DAYS[8], (o) => o.status === 3 && saleItems(o).length > 0);
+    const older = [DAYS[8], DAYS[9], DAYS[7]], newer = [DAYS[10], DAYS[11], DAYS[12]];
+    const { day: day1, order: returned } = orderOn(pos, older, (o) => o.status === 3 && saleItems(o).length > 0);
     returned.status = 5; returned.updated_at = new Date(now).toISOString().slice(0, 19);
     for (const i of returned.items ?? []) i.returned_count = i.quantity;
-    const partial = demoOrder(pos, DAYS[9], (o) => o.status === 3 && saleItems(o).some((i) => Number(i.quantity) >= 1));
+    const { day: day2, order: partial } = orderOn(pos, older, (o) => o.status === 3 && saleItems(o).some((i) => Number(i.quantity) >= 1));
     const pi = saleItems(partial)[0];
     pi.returned_count = 1;
     partial.updated_at = returned.updated_at;
-    const deleted = demoOrder(pos, DAYS[10], (o) => ![0, 6, 7].includes(Number(o.status)) && saleItems(o).length > 0);
+    const { day: day3, order: deleted } = orderOn(pos, newer, (o) => ![0, 6, 7].includes(Number(o.status)) && saleItems(o).length > 0);
     deleted.status = 7; deleted.updated_at = returned.updated_at;
-    const fewer = demoOrder(pos, DAYS[11], (o) => ![0, 6, 7].includes(Number(o.status)) && (o.items ?? []).length > 1 && saleItems(o).length > 0);
+    const { day: day4, order: fewer } = orderOn(pos, newer, (o) => ![0, 6, 7].includes(Number(o.status)) && (o.items ?? []).length > 1 && saleItems(o).length > 0);
     fewer.items = (fewer.items ?? []).filter((i) => i !== saleItems(fewer)[0]);
     fewer.updated_at = returned.updated_at;
 
@@ -122,7 +129,7 @@ void test('Sản phẩm: sổ đêm ra đúng số đơn gốc (kỳ, POS, cắt
     await syncOrders(db, pos, [returned, partial]);
     await syncOrders(db, pos, [deleted, fewer], true);
     const dirtyDays = (raw.prepare('SELECT day FROM san_pham_ngay_dirty WHERE pos_id=? ORDER BY day').all(pos) as { day: string }[]).map((r) => r.day);
-    for (const d of [DAYS[8], DAYS[9], DAYS[10], DAYS[11]]) assert.ok(dirtyDays.includes(d), `ngày ${d} bẩn sau đồng bộ`);
+    for (const d of [day1, day2, day3, day4]) assert.ok(dirtyDays.includes(d), `ngày ${d} bẩn sau đồng bộ`);
     assert.ok(!dirtyDays.includes(today), 'không đánh dấu hôm nay');
     const fresh = await productsReport(qPos, { soDem: false, now });
     assert.notDeepEqual(fresh, oldNumbers, 'đơn đổi làm đổi số');
