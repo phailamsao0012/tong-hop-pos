@@ -100,7 +100,7 @@ export async function callsReport({ posIds, start, end, team, unit }: CallsOpts,
   type StaffRow = { authorId: string; name: string; department: string | null; assigned: number; notes: number; customers: number; orders: number; net: number; activeDays: number; byDay: Record<string, DayStat> } & DuToiNguoi & TongKy;
   const staff = new Map<string, StaffRow>();
   const perDay = new Map<string, { day: string; tong: TongNgay }[]>();
-  const newStaff = (id: string, fallbackName: string | null): StaffRow => ({ authorId: id, name: nameMap.get(id)?.name ?? fallbackName ?? 'Không rõ', department: nameMap.get(id)?.department ?? null, assigned: assignedMap.get(id) ?? 0, notes: 0, customers: 0, orders: 0, net: 0, activeDays: 0, byDay: {}, duToi: duToi.nguoi.get(id)?.duToi ?? null, cham: duToi.nguoi.get(id)?.cham ?? false, ...tongKyRong() });
+  const newStaff = (id: string, fallbackName: string | null): StaffRow => ({ authorId: id, name: nameMap.get(id)?.name ?? fallbackName ?? 'Không rõ', department: nameMap.get(id)?.department ?? null, assigned: assignedMap.get(id) ?? 0, notes: 0, customers: 0, orders: 0, net: 0, activeDays: 0, byDay: {}, ...(duToi.nguoi.get(id) ?? { duToi: null, cham: false, duToiNhan: null }), ...tongKyRong() });
   for (const r of daily) {
     const id = r.authorId;
     if (!staff.has(id)) staff.set(id, newStaff(id, r.authorName));

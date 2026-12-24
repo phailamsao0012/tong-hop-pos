@@ -15,6 +15,8 @@ const g = globalThis as { [KEY]?: AsyncLocalStorage<Mark> };
 const store = (g[KEY] ??= new AsyncLocalStorage<Mark>());
 /** Chạy fn với mọi câu D1 bên trong được coi là câu nặng. */
 export const heavyQuery = <T>(fn: () => T): T => store.run(true, fn);
+/** Vài câu nhỏ (dưới chục ms) nằm trong một báo cáo nặng: đi luồng thường để không xếp hàng lại từng câu sau các báo cáo khác (24/12/2026). */
+export const lightQuery = <T>(fn: () => T): T => store.run(undefined as unknown as Mark, fn);
 export const isHeavyQuery = () => store.getStore() === true;
 /** Câu của việc nền đang chạy: giới hạn (ms); undefined = không phải việc nền. */
 export const backgroundTimeoutMs = () => { const v = store.getStore(); return typeof v === 'object' ? v.timeoutMs : undefined; };

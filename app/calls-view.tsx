@@ -20,11 +20,12 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { POS } from '@/lib/shared/report-model';
+import { todayVn } from '@/lib/shared/report-time';
 import { PeriodToolbar, PosChips } from './overview-view';
 import { useTeam } from './team-store';
 import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
-import { DuToiChip, gioVn } from './du-toi-chip';
+import { DuToiChip } from './du-toi-chip';
 import type { DuToi } from '@/lib/reports/du-toi';
 import { Th,
   BackfillNotice, ChartCard, Definitions, ErrorBox, EmptyState, HoverReveal, KpiCard, PageHeader, ProgressBar, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, Sparkline, StatusChip, TableWrap,
@@ -37,7 +38,7 @@ import { DAI_GIO_SO_O, DAI_GIO_TU, NHAN_SOI_TEN, mucTrong, tiLeNgheMay, type Nha
 // cuoc… (luật đếm cuộc 30/11/2026) tuỳ chọn: số "lần cuối" lưu trên trình duyệt từ bản cũ chưa có; thiếu thì lấy số ghi chú.
 type DayStat = { notes: number; customers: number; orders: number; net: number; cuoc?: number; khongNgheMay?: number; goiDuoc?: number };
 type StaffRaw = { authorId: string; name: string; department: string | null; assigned: number; notes: number; customers: number; orders: number; net: number; activeDays: number; byDay: Record<string, DayStat>;
-  cuoc?: number; khongNgheMay?: number; goiDuoc?: number; canSoi?: number; theoGio?: number[]; gioCoGhiTB?: number | null; quangTrongPhut?: number | null; quangTrongNgay?: string | null; ngayDo?: number; duToi?: string | null; cham?: boolean };
+  cuoc?: number; khongNgheMay?: number; goiDuoc?: number; canSoi?: number; theoGio?: number[]; gioCoGhiTB?: number | null; quangTrongPhut?: number | null; quangTrongNgay?: string | null; ngayDo?: number; duToiNhan?: string | null };
 type Staff = StaffRaw & { calls: number; knm: number; reached: number; flags: number; hours: number[] };
 const callsOfDay = (d: DayStat | undefined) => d ? d.cuoc ?? d.notes : 0;
 const withCalls = (s: StaffRaw): Staff => {
@@ -132,7 +133,9 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
 
   // Số "lần cuối" hiện ngay từ trình duyệt (useApi), máy chủ trả số mới thì thay; đổi kỳ / POS thì tải lại theo URL mới (request cũ bị huỷ).
   const url = useMemo(() => `/api/reports/calls?${new URLSearchParams({ start, end, posIds: posIds.join(','), team })}`, [start, end, posIds, team]);
-  const { data: report, at, stale, loading, error, reload: refetch } = useApi<Report>(url);
+  // Kỳ có hôm nay thì tự tải lại 10 phút một lần khi trang đang hiện, để mốc "Đã đếm đủ tới" không đứng yên trên trang mở cả ngày.
+  const homNay = todayVn();
+  const { data: report, at, stale, loading, error, reload: refetch } = useApi<Report>(url, { refreshMs: start <= homNay && end >= homNay ? 10 * 60000 : 0 });
   // "Tải lại" báo toast khi tải xong không lỗi (như trước).
   const manualRef = useRef(false);
   const reload = () => { manualRef.current = true; refetch(); };
@@ -275,7 +278,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
               tooltip={{ period: periodLabel, current: `${vi.format(totals.customers)} khách`, definition: 'Số khách khác nhau có ít nhất một ghi chú trong ngày; một khách được gọi nhiều lần trong ngày chỉ tính một.' }} />
             <KpiCard icon={ICON.calls} tone="blue" label="Cuộc gọi/người/ngày" value={vi.format(avgCalls)} countUp rawValue={avgCalls} note={threshold ? `Đang lọc dưới ${threshold}/ngày` : 'Trung bình toàn nhóm'}
               tooltip={{ period: periodLabel, current: `${vi.format(avgCalls)} cuộc/người/ngày`, definition: 'Tổng cuộc (sau gộp, gồm không nghe máy) ÷ số nhân viên đang hiện trong bảng ÷ số ngày trong kỳ.' }} />
-            <KpiCard icon={Database} tone="gray" label="Dữ liệu ghi chú đã gom" value={vi.format(report.coverage.notes)} countUp rawValue={report.coverage.notes} note={`${vi.format(report.coverage.customers)} khách · cập nhật ${dt(report.coverage.lastFetch, true)}`}
+            <KpiCard icon={Database} tone="gray" label="Dữ liệu ghi chú đã gom" value={vi.format(report.coverage.notes)} countUp rawValue={report.coverage.notes} note={`${vi.format(report.coverage.customers)} khách · ghi chú mới nhất về lúc ${dt(report.coverage.lastFetch, true)}`}
               tooltip={{ current: `${vi.format(report.coverage.notes)} ghi chú · ${vi.format(report.coverage.customers)} khách`, definition: report.definitions.coverage }} />
           </div>
           <BackfillNotice backfill={report.coverage.backfill} />
@@ -334,7 +337,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                           <td className="min-w-[12rem] font-medium text-ink">
                             {/* Tên hiện đủ (anh Vũ 16/12/2026 "sao tên bị cắt"): không cắt, màn hẹp thì xuống dòng; nút Lịch sử thành icon nhỏ sau tên, không che tên. */}
                             <span className="flex items-start gap-1.5"><span className="min-w-0 leading-snug [overflow-wrap:anywhere]" title={s.name}><StaffName id={s.authorId} name={s.name}/></span><HoverReveal className="mt-px shrink-0"><span className="grid size-5 place-items-center rounded-[5px] text-ink-3" title="Lịch sử cuộc gọi"><History size={13} aria-hidden="true" /></span></HoverReveal></span>
-                            {s.cham && s.duToi && <span className="block text-[11px] font-normal text-warn">đủ tới {gioVn(s.duToi)}</span>}
+                            {s.duToiNhan && <span className="block text-[11px] font-normal text-warn">{s.duToiNhan}</span>}
                           </td>
                           {mixedDept && <td className="mut hidden text-xs min-[137.5rem]:table-cell">{s.department ?? '—'}</td>}
                           <td className="n hidden min-[137.5rem]:table-cell">{s.activeDays}</td>

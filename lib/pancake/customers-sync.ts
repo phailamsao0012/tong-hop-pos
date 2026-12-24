@@ -600,8 +600,11 @@ const notesByStaffJson = (s: NotesByStaffData) => JSON.stringify({ at: s.at, hot
 
 /** Nhân viên CSKH còn hoạt động theo từng POS: danh sách mà bước quét ghi chú đọc và mốc "Đủ tới" xét. Có `posIds` thì chỉ các POS đó, đang được đồng bộ. */
 export async function cskhStaffByPos(db: D1Database, posIds?: readonly string[]): Promise<Map<string, string[]>> {
-  const { results } = await db.prepare(`SELECT DISTINCT pos_id, user_id FROM pos_users WHERE user_id IN ${teamSubqueryFull('cskh', false)} AND COALESCE(is_active,1)=1 ORDER BY pos_id, user_id`).all<{ pos_id: string; user_id: string }>();
-  const synced = posIds && new Set((await db.prepare('SELECT id, shop_id FROM pos_shops WHERE enabled=1 AND shop_id IS NOT NULL').all<{ id: string; shop_id: string }>()).results.filter((s) => posIds.includes(s.id) && /^\d+$/.test(s.shop_id)).map((s) => s.id));
+  const [{ results }, shops] = await Promise.all([
+    db.prepare(`SELECT DISTINCT pos_id, user_id FROM pos_users WHERE user_id IN ${teamSubqueryFull('cskh', false)} AND COALESCE(is_active,1)=1 ORDER BY pos_id, user_id`).all<{ pos_id: string; user_id: string }>(),
+    posIds ? db.prepare('SELECT id, shop_id FROM pos_shops WHERE enabled=1 AND shop_id IS NOT NULL').all<{ id: string; shop_id: string }>() : null,
+  ]);
+  const synced = posIds && shops && new Set(shops.results.filter((s) => posIds.includes(s.id) && /^\d+$/.test(s.shop_id)).map((s) => s.id));
   const out = new Map<string, string[]>();
   for (const r of results) if (!synced || synced.has(r.pos_id)) { const l = out.get(r.pos_id); if (l) l.push(r.user_id); else out.set(r.pos_id, [r.user_id]); }
   return out;
