@@ -34,15 +34,16 @@ export async function seedVoucher(db: D1Database, now = Date.now()): Promise<boo
   const daGiao = (d: D) => d.status === 3 || d.status === 16, theoSdt = new Map<string, D[]>();
   for (const d of ds) theoSdt.set(soSdt(d.sdt), [...(theoSdt.get(soSdt(d.sdt)) ?? []), d]);
   // Khách mua lại: đơn đầu đã giao (đơn phát), đơn sau cách ít nhất 4 ngày (đơn đổi quà).
-  const cap = [...theoSdt.values()].flatMap((x) => { const a = x.find(daGiao), b = a && x.find((d) => d.tao > `${addDays(a.tao.slice(0, 10), 4)}T` && d.status !== 4 && d.status !== 5 && d.status !== 6 && d.status !== 7); return a && b ? [{ a, b }] : []; });
+  const cap = [...theoSdt.values()].flatMap((x) => { const a = x.find(daGiao), b = a && x.find((d) => d.tao > `${addDays(a.tao.slice(0, 10), 4)}T` && d.status !== 4 && d.status !== 5 && d.status !== 6 && d.status !== 7); return a && b ? [{ a, b }] : []; })
+    .sort((x, y) => x.b.tao.localeCompare(y.b.tao));
   const mot = [...theoSdt.values()].flatMap((x) => (x.length === 1 && daGiao(x[0]) ? [x[0]] : [])), cho = ds.filter((d) => chuaGui(d as unknown as Don) && d.tao >= moc(4)), huy = ds.filter((d) => d.status === 6 && d.tao >= moc(8));
   const tongPhat = BO_AO.reduce((s, b) => s + b.phat, 0), tongDoi = BO_AO.reduce((s, b) => s + b.doi, 0);
-  if (cap.length < tongDoi + 6 || mot.length < tongPhat || cho.length < 8 || huy.length < 1) return false;
+  if (cap.length < tongDoi + 6 || mot.length < tongPhat || cho.length < 16 || huy.length < 1) return false;
 
   const ma = maAo(), luc = new Date(now).toISOString().slice(0, 19), lay = <T>(a: T[], i: number, n: number) => a[Math.floor((i * a.length) / n)];
   const cau: D1PreparedStatement[] = ['voucher_quyet', 'voucher_don', 'voucher_ma', 'voucher_bo'].map((t) => db.prepare(`DELETE FROM ${t}`));
   for (const b of BO_AO) cau.push(db.prepare('INSERT INTO voucher_bo (id,ten,dau,tu_khoa,han,tao_luc) VALUES (?,?,?,?,?,?)').bind(b.id, b.ten, b.dau, JSON.stringify(b.tuKhoa), addDays(nay, 32), luc));
-  const phat = new Map<string, D>(), ghi: { ma: string; don: string; chu: string }[] = [], maCua = (b: number, i: number) => ma[(b - 1) * SO_TO + i], dau = (b: number) => BO_AO[b - 1].dau;
+  const phat = new Map<string, D>(), nayPhat = new Map<string, string>(), ghi: { ma: string; don: string; chu: string }[] = [], maCua = (b: number, i: number) => ma[(b - 1) * SO_TO + i], dau = (b: number) => BO_AO[b - 1].dau;
   let iCap = 0, iMot = 0;
   for (const b of BO_AO) for (let i = 0; i < b.phat; i++) {
     const m = maCua(b.id, i), doi = i < b.doi, { a, b: sau } = doi ? cap[iCap++] : { a: lay(mot, iMot++, tongPhat), b: null };
@@ -51,20 +52,21 @@ export async function seedVoucher(db: D1Database, now = Date.now()): Promise<boo
     if (sau) ghi.push({ ma: m, don: sau.id, chu: `ĐỔI ${dau(b.id)}${m}, tặng ${b.ten}` });
   }
   // Các tình huống "Cần xem", mỗi loại một tờ.
-  const la = cap.slice(iCap), dung = (b: number, i: number) => `${dau(b)}${maCua(b, i)}`;
-  ghi.push({ ma: maCua(1, 0), don: cho[0].id, chu: `đổi ${dung(1, 0)}, tặng ${BO_AO[0].ten}` }); // một mã hai đơn
+  const la = cap.slice(iCap), dung = (b: number, i: number) => `${dau(b)}${maCua(b, i)}`, kip = la.filter((x) => chuaGui(x.b as unknown as Don)), xong = la.filter((x) => !kip.includes(x));
+  ghi.push({ ma: maCua(1, 0), don: cho[7].id, chu: `đổi ${dung(1, 0)}, tặng ${BO_AO[0].ten}` }); // một mã hai đơn
   ghi.push({ ma: maCua(2, 40), don: cho[1].id, chu: `đổi voucher ${maCua(2, 40)}, tặng ${BO_AO[1].ten}` }); // khách khác cầm mã
-  phat.set(maCua(3, 80), la[0].a); ghi.push({ ma: maCua(3, 80), don: la[0].b.id, chu: `đổi ${dung(3, 80)}` }); // chưa thấy ghi quà (chỉ báo khi đơn chưa gửi)
+  if (kip.length) { phat.set(maCua(3, 80), kip[0].a); ghi.push({ ma: maCua(3, 80), don: kip[0].b.id, chu: `đổi ${dung(3, 80)}` }); } // đơn chưa gửi mà chưa ghi quà
   ghi.push({ ma: maCua(1, 90), don: cho[2].id, chu: `đổi ${dung(1, 90)}, tặng ${BO_AO[0].ten}` }); // tờ chưa ghi là đã phát
   ghi.push({ ma: maCua(2, 41), don: huy[0].id, chu: `đổi ${dung(2, 41)}, tặng ${BO_AO[1].ten}` }); // đơn đổi quà bị huỷ
-  ghi.push({ ma: maCua(3, 81), don: la[1].a.id, chu: dung(3, 81) }, { ma: maCua(3, 81), don: la[1].b.id, chu: `đổi ${dung(3, 81)}, tặng ${BO_AO[2].ten}` }); // đơn trước chỉ ghi mã
+  if (xong.length) ghi.push({ ma: maCua(3, 81), don: xong[0].a.id, chu: dung(3, 81) }, { ma: maCua(3, 81), don: xong[0].b.id, chu: `đổi ${dung(3, 81)}, tặng ${BO_AO[2].ten}` }); // đơn trước chỉ ghi mã
   const sai = `${maCua(1, 45).slice(0, 5)}${maCua(1, 45)[5] === 'A' ? 'C' : 'A'}`;
   if (!ma.includes(sai)) ghi.push({ ma: sai, don: cho[3].id, chu: `đổi ${dau(1)}${sai}, tặng ${BO_AO[0].ten}` }); // đọc sai một ký tự
-  ghi.push({ ma: maCua(2, 42), don: cho[4].id, chu: `đổi ${dung(2, 42)}` });
+  // Sáu tờ vừa phát ở trang trong hôm nay, cho các đơn đang chờ gửi.
+  ([[1, 91], [2, 90], [1, 92], [3, 90], [1, 93], [2, 91]] as const).forEach(([b, i], n) => { phat.set(maCua(b, i), cho[cho.length - 1 - n]); nayPhat.set(maCua(b, i), new Date(now - (4 + n * 9) * 60000).toISOString().slice(0, 19)); });
 
   BO_AO.forEach((b) => { for (let i = 0; i < SO_TO; i++) {
     const m = maCua(b.id, i), p = phat.get(m) ?? null, bo = b.id === 3 && i >= 98;
-    cau.push(db.prepare('INSERT INTO voucher_ma (ma,bo,stt,don_phat,phat_luc,phat_boi,sdt,bo_luc,bo_ly_do) VALUES (?,?,?,?,?,?,?,?,?)').bind(m, b.id, i + 1, p?.id ?? null, p?.tao.slice(0, 19) ?? null, p ? 'Kho (demo)' : null, p ? soSdt(p.sdt) : null, bo ? luc : null, bo ? 'In hỏng' : null));
+    cau.push(db.prepare('INSERT INTO voucher_ma (ma,bo,stt,don_phat,phat_luc,phat_boi,sdt,bo_luc,bo_ly_do) VALUES (?,?,?,?,?,?,?,?,?)').bind(m, b.id, i + 1, p?.id ?? null, nayPhat.get(m) ?? p?.tao.slice(0, 19) ?? null, p ? 'Kho (demo)' : null, p ? soSdt(p.sdt) : null, bo ? luc : null, bo ? 'In hỏng' : null));
   } });
   for (const g of ghi) cau.push(db.prepare('INSERT OR IGNORE INTO voucher_don (ma,don,ghi_chu,thay_luc) VALUES (?,?,?,?)').bind(g.ma, g.don, g.chu, luc));
   for (let i = 0; i < cau.length; i += 100) await db.batch(cau.slice(i, i + 100));

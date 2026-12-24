@@ -39,7 +39,7 @@ function HangTab<T extends string>({ ds, chon, doi, nhan, lon = false, className
     <div role="tablist" tabIndex={-1} aria-label={nhan} onKeyDown={phim} className={`flex min-w-0 gap-1 rounded-[14px] p-1 ${lon ? 'bg-surface-3' : 'bg-surface-2'} ${className}`}>
       {ds.map((x) => (
         <button key={x.id} type="button" role="tab" aria-selected={x.id === chon} tabIndex={x.id === chon ? 0 : -1} onClick={() => doi(x.id)}
-          className={`min-w-0 flex-1 rounded-[11px] px-1.5 font-semibold leading-tight transition-colors duration-[var(--dur)] ${lon ? 'min-h-11 text-sm' : 'min-h-10 text-[13.5px]'} ${x.id === chon ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(20,50,30,.18)]' : 'text-ink-2 hover:text-ink'}`}>{x.nhan}</button>
+          className={`min-w-0 flex-1 rounded-[11px] px-0.5 font-semibold leading-tight transition-colors duration-[var(--dur)] sm:px-1.5 ${lon ? 'min-h-11 text-[13.5px] sm:text-sm' : 'min-h-10 text-[13.5px]'} ${x.id === chon ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(20,50,30,.18)]' : 'text-ink-2 hover:text-ink'}`}>{x.nhan}</button>
       ))}
     </div>
   );
@@ -283,18 +283,22 @@ function QuanLy({ t, gui }: { t: TrangVoucher; gui: Gui }) {
 
 // ----- Phát cho khách -----
 
-/** Hình một tờ voucher: chỉ để thấy mã nằm ở đâu. */
+/** Hình một tờ voucher: mã chữ ở mặt trước, ô QR ở mặt sau. */
 function HinhTo() {
   return (
     <svg viewBox="0 0 500 200" className="block h-auto w-full rounded-xl border border-line" aria-hidden="true">
       <rect width="500" height="200" fill="#F3FAEC" /><rect width="112" height="200" fill="#E3F2D5" /><line x1="112" y1="8" x2="112" y2="192" stroke="#186932" strokeWidth="1.5" strokeDasharray="5 5" />
       <rect x="14" y="16" width="84" height="16" rx="8" fill="#186932" /><rect x="14" y="44" width="58" height="6" rx="3" fill="#9BB79E" /><rect x="14" y="56" width="76" height="9" rx="3" fill="#C62828" />
       {[84, 106, 128, 150].map((y) => <g key={y}><rect x="14" y={y} width="44" height="5" rx="2.5" fill="#9BB79E" /><line x1="14" y1={y + 12} x2="98" y2={y + 12} stroke="#B9CDB8" strokeDasharray="3 3" /></g>)}
-      <rect x="136" y="22" width="190" height="30" rx="8" fill="#C62828" /><rect x="158" y="33" width="146" height="8" rx="4" fill="#fff" opacity=".9" /><rect x="136" y="64" width="150" height="20" rx="6" fill="#186932" />
-      <rect x="136" y="96" width="206" height="13" rx="5" fill="#186932" opacity=".75" /><rect x="136" y="117" width="170" height="13" rx="5" fill="#186932" opacity=".55" />
-      <path d="M392 52h72a8 8 0 0 1 8 8v58a8 8 0 0 1-8 8h-72a8 8 0 0 1-8-8V60a8 8 0 0 1 8-8z" fill="#8CC94A" /><path d="M424 52h8v74h-8z" fill="#C62828" /><path d="M384 78h88v8h-88z" fill="#C62828" /><path d="M428 52c-10-22-34-14-22 0zm0 0c10-22 34-14 22 0z" fill="none" stroke="#C62828" strokeWidth="5" />
-      <rect x="136" y="150" width="236" height="34" rx="8" fill="#fff" stroke="#FF7A1A" strokeWidth="3" className="motion-safe:animate-pulse" /><text x="148" y="172" fontSize="14" fontWeight="700" fill="#4A6153">Mã:</text><text x="178" y="172.5" fontSize="16" fontWeight="800" fill="#C62828" letterSpacing=".5">•• •• 6 KÝ TỰ CUỐI</text>
-      <rect x="384" y="140" width="50" height="50" rx="5" fill="#fff" stroke="#186932" strokeWidth="1.5" />{[[389, 145], [417, 145], [389, 173]].map(([x, y]) => <g key={`${x}-${y}`}><rect x={x} y={y} width="12" height="12" fill="#0F2318" /><rect x={x + 3} y={y + 3} width="6" height="6" fill="#fff" /></g>)}<path d="M405 147h4v4h-4zm0 9h8v4h-8zm-14 6h6v4h-6zm14 6h4v8h-4zm9-4h6v4h-6zm8 6h6v6h-6zm-8 7h5v5h-5zm-9 3h4v5h-4z" fill="#0F2318" />
+      <rect x="130" y="22" width="176" height="30" rx="8" fill="#C62828" /><rect x="152" y="33" width="132" height="8" rx="4" fill="#fff" opacity=".9" /><rect x="130" y="64" width="138" height="20" rx="6" fill="#186932" />
+      <rect x="130" y="96" width="176" height="13" rx="5" fill="#186932" opacity=".75" /><rect x="130" y="117" width="146" height="13" rx="5" fill="#186932" opacity=".55" />
+      <rect x="128" y="150" width="190" height="34" rx="8" fill="#fff" stroke="#FF7A1A" strokeWidth="3" className="motion-safe:animate-pulse" /><text x="138" y="172" fontSize="13" fontWeight="700" fill="#4A6153">Mã:</text><text x="165" y="172.5" fontSize="14.5" fontWeight="800" fill="#C62828">•• 6 KÝ TỰ CUỐI</text>
+      <g transform="rotate(4 412 104)">
+        <rect x="342" y="26" width="142" height="156" rx="10" fill="#fff" stroke="#B9CDB8" strokeWidth="1.5" /><path d="M342 36a10 10 0 0 1 10-10h122a10 10 0 0 1 10 10v20H342z" fill="#186932" /><text x="413" y="46.5" fontSize="14.5" fontWeight="800" fill="#fff" textAnchor="middle">MẶT SAU</text>
+        <rect x="367" y="66" width="92" height="92" rx="9" fill="#fff" stroke="#FF7A1A" strokeWidth="3" className="motion-safe:animate-pulse" />
+        <g transform="translate(-318.2 -174) scale(1.8)">{[[389, 141], [417, 141], [389, 169]].map(([x, y]) => <g key={`${x}-${y}`}><rect x={x} y={y} width="12" height="12" fill="#0F2318" /><rect x={x + 3} y={y + 3} width="6" height="6" fill="#fff" /></g>)}<path d="M405 143h4v4h-4zm0 9h8v4h-8zm-14 6h6v4h-6zm14 6h4v8h-4zm9-4h6v4h-6zm8 6h6v6h-6zm-8 7h5v5h-5zm-9 3h4v5h-4z" fill="#0F2318" /></g>
+        <rect x="380" y="166" width="66" height="7" rx="3.5" fill="#9BB79E" />
+      </g>
     </svg>
   );
 }
@@ -317,7 +321,7 @@ function PhatCho({ t, tai, gui, maSan, quet }: { t: TrangVoucher; tai: () => voi
         <HinhTo />
         <form className="mt-3 grid gap-3" onSubmit={(e) => { e.preventDefault(); void phat(); }}>
           <label className="grid gap-1 text-sm font-semibold text-ink">Mã voucher, gõ 6 ký tự cuối là đủ
-            <input ref={oMa} className={O_NHAP} value={ma} onChange={(e) => setMa(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="next" placeholder="6 ký tự cuối in trên tờ"
+            <input ref={oMa} className={O_NHAP} value={ma} onChange={(e) => setMa(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="next" placeholder="6 ký tự cuối, in ở mặt trước"
               onKeyDown={(e) => { if (e.key === 'Enter' && !don.trim()) { e.preventDefault(); oDon.current?.focus(); } }} />
           </label>
           <label className="grid gap-1 text-sm font-semibold text-ink">Số đơn Pancake của gói hàng
@@ -325,7 +329,7 @@ function PhatCho({ t, tai, gui, maSan, quet }: { t: TrangVoucher; tai: () => voi
           </label>
           <div className="flex flex-wrap gap-2"><Button type="submit" className="h-11" disabled={p.dangGui}>{p.dangGui ? 'Đang ghi…' : 'Phát tờ này'}</Button><Button type="button" variant="outline" className="h-11" onClick={quet}><ScanLine aria-hidden="true" />Quét bằng camera</Button></div>
         </form>
-        <p className="mt-3 text-[13px] leading-snug text-ink-3">Tên, số điện thoại khách web tự lấy từ đơn, không phải ghi tay cuống lưu. Có súng quét thì quét QR trên tờ rồi quét mã đơn.</p>
+        <p className="mt-3 text-[13px] leading-snug text-ink-3">Tên, số điện thoại khách web tự lấy từ đơn, không phải ghi tay cuống lưu. Có súng quét thì quét QR ở mặt sau rồi quét mã đơn.</p>
         <p className="mt-1.5 text-[13px] leading-snug text-ink-3">Người gói không có tài khoản web thì ghi <b className="text-ink-2">KÈM + mã</b> vào ghi chú đơn trên Pancake, khoảng 5 phút sau web tự nhận.</p>
       </section>
       <div className="grid min-w-0 gap-3">
@@ -337,7 +341,7 @@ function PhatCho({ t, tai, gui, maSan, quet }: { t: TrangVoucher; tai: () => voi
         <section className={`min-w-0 p-3.5 ${KHOI}`}>
           <h2 className="mb-1 text-[17px] font-bold text-ink">Vừa phát <span className="text-[13px] font-normal text-ink-3">hôm qua và hôm nay, {vi.format(vua.length)} tờ</span></h2>
           {!vua.length && <EmptyState className="mt-2" text="Chưa phát tờ nào từ hôm qua tới giờ." />}
-          <ul className="max-h-[420px] divide-y divide-line overflow-y-auto">
+          <ul className="-mx-1 max-h-[420px] divide-y divide-line overflow-y-auto px-1">
             {vua.map((x) => (
               <li key={x.khoa} className={`flex items-center justify-between gap-3 py-2.5 ${VACH}`} style={{ '--v': '#8CC94A' } as React.CSSProperties}>
                 <div className="min-w-0"><b className="tracking-[.02em] text-ink">{x.ma}</b><p className="text-[13px] leading-snug text-ink-3">{x.phat && !('an' in x.phat) ? `Đơn ${x.phat.so} · ${x.phat.khach}${x.phat.sdt ? ` · ${x.phat.sdt}` : ''}` : 'Đơn ngoài phạm vi của bạn'}</p></div>

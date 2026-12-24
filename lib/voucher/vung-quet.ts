@@ -1,22 +1,22 @@
-// Vùng hình đưa vào bộ đọc QR của nút Quét voucher (24/12/2026). QR in chỉ 13 mm: thu nhỏ cả khung hình thì ô QR vỡ, nên lượt chẵn đọc giữa khung
-// ở đúng độ nét của camera, lượt lẻ đọc cả ô vuông đang hiện (tờ đưa sát hoặc lệch giữa).
-export const CANH_DOC = 640;
-export type Vung = { x: number; y: number; canh: number; ra: number };
-
-/** Ô vuông cần cắt từ khung hình rong x cao, và cạnh hình đưa vào bộ đọc. */
-export function vungDoc(rong: number, cao: number, luot: number): Vung {
-  const het = Math.min(rong, cao), canh = luot % 2 === 0 ? Math.min(het, CANH_DOC) : het;
-  return { x: Math.round((rong - canh) / 2), y: Math.round((cao - canh) / 2), canh, ra: Math.min(canh, CANH_DOC) };
-}
-
-/** Ảnh chụp: thử cả ảnh thu nhỏ, rồi từng ô lớn ở độ nét gốc (ô chồng nhau một nửa để QR không bị cắt đôi). */
-export function vungAnh(rong: number, cao: number, toi = 1400): { x: number; y: number; rong: number; cao: number; tyLe: number }[] {
-  const ca = { x: 0, y: 0, rong, cao, tyLe: Math.min(1, toi / Math.max(rong, cao)) };
-  if (ca.tyLe === 1) return [ca];
-  const o = Math.min(toi, rong, cao), buoc = (dai: number) => { const n = Math.max(1, Math.ceil((dai - o) / (o / 2)) + 1); return Array.from({ length: n }, (_, i) => (n === 1 ? 0 : Math.round((i * (dai - o)) / (n - 1)))); };
-  const giua = (v: number, dai: number) => Math.abs(v + o / 2 - dai / 2);
-  return [ca, ...buoc(rong).flatMap((x) => buoc(cao).map((y) => ({ x, y, rong: o, cao: o, tyLe: 1 }))).sort((a, b) => giua(a.x, rong) + giua(a.y, cao) - giua(b.x, rong) - giua(b.y, cao))];
-}
+// Chọn ô QR trong khung hình của nút Quét voucher (24/12/2026). Hàm thuần, để thử được không cần camera.
 
 /** QR của tờ voucher chỉ chứa mã. Đường link hay đoạn chữ dài là QR của thứ khác. */
 export const laQrVoucher = (chu: string) => { const s = chu.trim(); return s.length >= 6 && s.length <= 40 && !/[:/?=&@]/.test(s); };
+
+/** Ô vuông giữa khung hình: đúng phần người quét đang nhìn thấy. */
+export function oGiua(rong: number, cao: number): { x: number; y: number; canh: number } {
+  const canh = Math.min(rong, cao);
+  return { x: Math.round((rong - canh) / 2), y: Math.round((cao - canh) / 2), canh };
+}
+
+/** Một QR đọc được: chữ và tâm ô QR (điểm ảnh của khung hình). */
+export type QrThay = { chu: string; x: number; y: number };
+/**
+ * Trong khung có nhiều QR (nhiều tờ cạnh nhau, QR in trên bao hàng): lấy QR giống voucher trước, rồi tới ô gần giữa khung nhất.
+ * `trongO` = bỏ QR nằm ngoài ô vuông đang nhìn thấy (bộ đọc của Android đọc cả phần khung bị cắt đi).
+ */
+export function chonQr(ds: readonly QrThay[], rong: number, cao: number, trongO = false): string | null {
+  const o = oGiua(rong, cao), xa = (d: QrThay) => Math.hypot(d.x - rong / 2, d.y - cao / 2);
+  const co = ds.filter((d) => d.chu && (!trongO || (d.x >= o.x && d.x <= o.x + o.canh && d.y >= o.y && d.y <= o.y + o.canh)));
+  return [...co].sort((a, b) => Number(laQrVoucher(b.chu)) - Number(laQrVoucher(a.chu)) || xa(a) - xa(b))[0]?.chu ?? null;
+}

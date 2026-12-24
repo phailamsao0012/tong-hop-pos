@@ -82,7 +82,9 @@ export function tinhTo(to: To, bo: Bo, cac: readonly DonCoMa[], phatTay: Don | n
   if (!to.boLuc && ghi && kieu(ghi) === 'lan') them('khong_ro', ghi.don);
   if (!doi && !to.boLuc) for (const d of huy) if (quyet(to.ma, d.id, 'doi_huy') !== 'xem') them('doi_huy', d);
   const tt: TinhTrang = to.boLuc ? 'bo' : doi ? 'doi' : !phat ? 'chua' : homNay > bo.han ? 'qua_han' : 'giu';
-  return { to, tt, donPhat: phat, phatTu: phat ? (tay ? 'trang' : 'ghi_chu') : null, donDoi: to.boLuc ? null : doi, viec };
+  // Đang hỏi giữ đơn nào thì chưa hỏi khách của đơn trước: "Giữ đơn sau" là câu đó hết cần. Việc "2 đơn" đã ghi sẵn tờ phát cho ai.
+  const haiDon = viec.some((v) => v.loai === 'hai_don');
+  return { to, tt, donPhat: phat, phatTu: phat ? (tay ? 'trang' : 'ghi_chu') : null, donDoi: to.boLuc ? null : doi, viec: haiDon ? viec.filter((v) => v.loai !== 'khach_khac') : viec };
 }
 
 export type Tong = { tong: number; chua: number; giu: number; doi: number; quaHan: number; bo: number; phat: number; khachDoi: number };
