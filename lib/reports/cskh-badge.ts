@@ -3,19 +3,20 @@
 import { env } from 'cloudflare:workers';
 import { POS } from '@/lib/shared/report-model';
 import { todayVn } from '@/lib/shared/report-time';
-import { teamFilter } from '@/lib/teams/team';
+import { khoaPhamVi, teamFilter } from '@/lib/teams/team';
 import { demCuocTheoNgay } from '@/lib/reports/calls-count';
 import { ensureCareIndex } from '@/lib/reports/care-report';
 
 // Hai con số nhỏ hiện dưới nhóm CSKH trên menu: cuộc gọi hôm nay (sau gộp, gồm không nghe máy) và khách quá 20 ngày chưa note (của nhân viên CSKH).
-/** Mọi màn đang mở hỏi lại 2 phút/lần: số cuộc hôm nay nhớ chung 2 phút theo (bộ POS, ngày), gộp các lượt hỏi cùng lúc. */
+/** Mọi màn đang mở hỏi lại 2 phút/lần: số cuộc hôm nay nhớ chung 2 phút theo (bộ POS, ngày, phạm vi người xem), gộp các lượt hỏi cùng lúc. */
 export const BADGE_CALLS_TTL_MS = 2 * 60000;
 const callsMemo = new WeakMap<D1Database, Map<string, { at: number; value: Promise<number> }>>();
+const callsKey = (ids: string[], today: string) => `${(ids.length ? [...new Set(ids)].sort() : POS.map((p) => p.id)).join(',')}|${today}|${khoaPhamVi()}`;
 
 export function callsTodayShared(db: D1Database, posIds: string[], now = Date.now()): Promise<number> {
   const today = todayVn(now);
   const ids = posIds.length ? [...new Set(posIds)].sort() : POS.map((p) => p.id);
-  const key = `${ids.join(',')}|${today}`;
+  const key = callsKey(posIds, today);
   const memo = callsMemo.get(db) ?? new Map<string, { at: number; value: Promise<number> }>();
   callsMemo.set(db, memo);
   const hit = memo.get(key);
@@ -31,7 +32,7 @@ export function callsTodayShared(db: D1Database, posIds: string[], now = Date.no
 
 /** Giờ của số cuộc đang nhớ (callsTodayShared nhớ tối đa 2 phút), để huy hiệu ghi đúng giờ của số cũ hơn. */
 const callsAt = (db: D1Database, posIds: string[], now: number) =>
-  callsMemo.get(db)?.get(`${(posIds.length ? [...new Set(posIds)].sort() : POS.map((p) => p.id)).join(',')}|${todayVn(now)}`)?.at ?? now;
+  callsMemo.get(db)?.get(callsKey(posIds, todayVn(now)))?.at ?? now;
 
 /** posIds: POS đang chọn (quy tắc POS 12/11/2026); rỗng = mọi POS. */
 export async function cskhBadge(posIds: string[] = []) {

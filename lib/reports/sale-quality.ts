@@ -11,7 +11,7 @@ import { POS } from '@/lib/shared/report-model';
 import { productTags } from '@/lib/reports/product-groups';
 import { vnRangeUtc } from '@/lib/shared/report-time';
 import { STATUS_GROUPS } from '@/lib/reports/stats';
-import { teamOf, teamSubquery } from '@/lib/teams/team';
+import { khoaPhamVi, teamOf, teamSubquery } from '@/lib/teams/team';
 
 const CLOSED_CODES = [...STATUS_GROUPS.confirmed, ...STATUS_GROUPS.shipping, ...STATUS_GROUPS.delivered, ...STATUS_GROUPS.returned];
 const RETURNED = new Set<number>(STATUS_GROUPS.returned);
@@ -51,7 +51,7 @@ export type SaleQuality = Awaited<ReturnType<typeof computeSaleQuality>>;
 
 type Opts = { posIds: string[]; start: string; end: string; staffId?: string | null };
 export async function saleQuality(opts: Opts) {
-  const key = `${opts.posIds.join(',')}|${opts.start}|${opts.end}|${opts.staffId ?? ''}`;
+  const key = `${opts.posIds.join(',')}|${opts.start}|${opts.end}|${opts.staffId ?? ''}|${khoaPhamVi()}`;
   const hit = memo.get(key);
   if (hit && Date.now() - hit.at < 10 * 60000) return hit.value as SaleQuality;
   const value = await computeSaleQuality(opts);

@@ -10,7 +10,7 @@ import { env } from 'cloudflare:workers';
 import { POS } from '@/lib/shared/report-model';
 import { groupsOf, itemNames } from '@/lib/reports/product-groups';
 import { STATUS_GROUPS } from '@/lib/reports/stats';
-import { teamSubquery } from '@/lib/teams/team';
+import { khoaPhamVi, teamSubquery } from '@/lib/teams/team';
 import { PRODUCT_SEGMENTS, SEGMENT_RULE_TEXT, isSegment, segmentKeyExpr, segmentsFor, type SegmentKey } from '@/lib/pancake/order-segments';
 
 export const LADDER_GROUPS = ['Kháng sinh', 'Combo'] as const;
@@ -243,7 +243,7 @@ export function cskhLadder(opts: { staffId: string; posIds: string[] }) {
 
 /** Sale: khách mới Sale đưa về (T0 do người bán thuộc Sale), theo tháng của T0, 6 tháng gần nhất. */
 export function saleLadder(opts: { posIds: string[]; staffId?: string | null; group?: LadderGroup | null; today: string }) {
-  return remember(`sale|${opts.posIds.join(',')}|${opts.staffId ?? ''}|${opts.group ?? ''}|${opts.today}`, 30 * 60000, async () => {
+  return remember(`sale|${opts.posIds.join(',')}|${opts.staffId ?? ''}|${opts.group ?? ''}|${opts.today}|${khoaPhamVi()}`, 30 * 60000, async () => {
     const [y, m] = opts.today.split('-').map(Number);
     const months = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(y, m - 1 - i, 1)).toISOString().slice(0, 7)).reverse();
     const startUtc = new Date(Date.parse(`${months[0]}-01T00:00:00Z`) - 7 * 3600000).toISOString().slice(0, 19);
@@ -279,7 +279,7 @@ export function saleLadder(opts: { posIds: string[]; staffId?: string | null; gr
 /** Sale theo nhóm sản phẩm (yêu cầu 30/09/2026, chia như bên CSKH): khách mới Sale đưa về có T0 trong kỳ đang chọn,
  * mỗi dòng một nhóm của đơn T0 (Kháng sinh / Combo), kèm up sang nhóm kia và đơn / tiền mua tiếp. */
 export function saleGroupLadder(opts: { posIds: string[]; staffId?: string | null; startUtc: string; endUtc: string }) {
-  return remember(`saleg|${opts.posIds.join(',')}|${opts.staffId ?? ''}|${opts.startUtc}|${opts.endUtc}`, 15 * 60000, async () => {
+  return remember(`saleg|${opts.posIds.join(',')}|${opts.staffId ?? ''}|${opts.startUtc}|${opts.endUtc}|${khoaPhamVi()}`, 15 * 60000, async () => {
     const ph = opts.posIds.map(() => '?').join(',');
     const anchors = (await env.DB.prepare(`SELECT DISTINCT o.phone AS p FROM raw_pos_orders o INDEXED BY idx_raw_orders_pos_status_phone_tags
       WHERE o.pos_id IN (${ph}) AND o.status_code IN (${DELIVERED}) AND o.created_at>=? AND o.created_at<? AND o.phone IS NOT NULL AND o.phone<>''
