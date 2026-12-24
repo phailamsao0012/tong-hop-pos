@@ -194,15 +194,15 @@ function daQuyetXem(nap: Nap): DaQuyet[] {
   });
 }
 
-/** Đơn mới hơn đơn phát của các khách trong danh sách gọi: khách đã mua lại mà đơn không ghi mã. */
-async function donSauPhat(db: D1Database, nap: Nap, ds: { don: Don }[]): Promise<Map<string, { so: string; pos: string; tao: string }>> {
-  const ra = new Map<string, { so: string; pos: string; tao: string }>(), sdt = new Map(ds.map((x) => [soSdt(x.don.sdt), x.don]).filter((x): x is [string, Don] => !!x[0]));
+/** Đơn mới nhất của các khách trong danh sách gọi, tạo sau tờ phát cuối (`cuoi`): khách đã mua lại mà đơn không ghi mã. */
+async function donSauPhat(db: D1Database, nap: Nap, ds: { don: Don; cuoi: string }[]): Promise<Map<string, { so: string; pos: string; tao: string }>> {
+  const ra = new Map<string, { so: string; pos: string; tao: string }>(), sdt = new Map(ds.flatMap((x) => { const s = soSdt(x.don.sdt); return s ? [[s, x.cuoi] as const] : []; }));
   if (!sdt.size) return ra;
   const r = await db.prepare(`SELECT o.id,o.pos_id,o.source_order_id,o.phone,o.created_at FROM pos_shops p CROSS JOIN json_each(?) s CROSS JOIN raw_pos_orders o ON o.pos_id=p.id AND o.phone=s.value
-    WHERE o.status_code NOT IN (${DON_CHET.join(',')}) ORDER BY o.created_at`).bind(JSON.stringify([...sdt.keys()].flatMap((s) => [...new Set([s, ...phoneVariants(s)])]))).all<{ id: string; pos_id: string; source_order_id: string; phone: string; created_at: string }>();
+    WHERE o.status_code NOT IN (${DON_CHET.join(',')}) ORDER BY o.created_at DESC`).bind(JSON.stringify([...sdt.keys()].flatMap((s) => [...new Set([s, ...phoneVariants(s)])]))).all<{ id: string; pos_id: string; source_order_id: string; phone: string; created_at: string }>();
   for (const o of r.results) {
-    const s = soSdt(o.phone.replace(/^\+/, '')), phat = sdt.get(s);
-    if (!phat || o.id === phat.id || nap.donCoMa.has(o.id) || o.created_at <= phat.tao || ra.has(s)) continue;
+    const s = soSdt(o.phone.replace(/^\+/, '')), cuoi = sdt.get(s);
+    if (!cuoi || nap.donCoMa.has(o.id) || o.created_at <= cuoi || ra.has(s)) continue;
     ra.set(s, { so: o.source_order_id, pos: o.pos_id, tao: o.created_at });
   }
   return ra;
@@ -210,14 +210,14 @@ async function donSauPhat(db: D1Database, nap: Nap, ds: { don: Don }[]): Promise
 
 const DA_NHAN = [3, 15, 16];
 async function nenGoi(db: D1Database, nap: Nap, u: NguoiXem, shop: ReadonlyMap<string, string>, xem: (d: Don) => DonXem): Promise<NenGoi[]> {
-  const nhom = new Map<string, { don: Don; to: KetQuaTo[]; nhan: string }>(), thay = thayDon(u);
+  const nhom = new Map<string, { don: Don; to: KetQuaTo[]; nhan: string; cuoi: string }>(), thay = thayDon(u);
   for (const k of nap.ket) {
     const d = k.donPhat;
     if (k.tt !== 'giu' || !d || !DA_NHAN.includes(d.status) || !thay(d)) continue;
     const nhan = ngayVn(d.giaoLuc ?? d.tao);
     if (cachNgay(nhan, nap.homNay) < NGAY_NEN_GOI) continue;
     const khoa = soSdt(d.sdt) || d.id, co = nhom.get(khoa);
-    if (co) co.to.push(k); else nhom.set(khoa, { don: d, to: [k], nhan });
+    if (co) { co.to.push(k); if (d.tao > co.cuoi) co.cuoi = d.tao; } else nhom.set(khoa, { don: d, to: [k], nhan, cuoi: d.tao });
   }
   const sau = await donSauPhat(db, nap, [...nhom.values()]);
   return [...nhom.values()].map(({ don, to, nhan }) => {
