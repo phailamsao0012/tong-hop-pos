@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import { emptyDb } from './support/d1-sqlite';
 import {
   loadNotesByStaff, notesByStaffFast, notesHolders, NOTES_BY_STAFF_FAST_MIN, NOTES_HOLDER_EVERY_MIN, NOTES_BY_STAFF_CALLS_PER_HOUR, NOTES_BY_STAFF_EVERY_MIN, NOTES_BY_STAFF_PAGE_SIZE,
-  notesByStaffDue, notesByStaffOpen, notesFullUntil, notesClosedAt, notesDayCloseStart, NOTES_BY_STAFF_CALLS_PER_RUN, NOTES_BY_STAFF_STEP_MS, recentDayNotes, saveNotesByStaff, syncNotesByStaff as syncNotesDefault, warnNotesNotClosed, type NotesByStaffState,
+  notesByStaffDue, notesByStaffOpen, notesFullUntil, notesClosedAt, notesDayCloseStart, NOTES_BY_STAFF_CALLS_PER_RUN, NOTES_HOLDERS_SQL, NOTES_BY_STAFF_STEP_MS, recentDayNotes, saveNotesByStaff, syncNotesByStaff as syncNotesDefault, warnNotesNotClosed, type NotesByStaffState,
 } from '../lib/pancake/customers-sync';
 import { DEFAULT_BUDGET, runScheduledSync } from '../lib/pancake/sync';
+import { NOTES_GAP_SQL } from '../lib/pancake/notes-pending';
 import { listCustomersPage, pancakeGet, setPancakeTransport, type SourceCustomer, type SourceNote } from '../lib/pancake/pancake';
 
 // 17/12/2026 10h00 giờ VN (03:00Z): trong khung 7h30–18h00.
@@ -1129,10 +1130,10 @@ void test('vòng chốt ngày: nhân viên đã đủ mà người giữ khách 
 });
 
 /** POS ảo với `n` nhân viên CSKH cho các bài chạy cả lượt đồng bộ nền. */
-function backgroundPos(f: ReturnType<typeof emptyDb>, n: number) {
+function backgroundPos(f: ReturnType<typeof emptyDb>, n: number, budgetMs = 0) {
   f.raw.exec(`INSERT INTO pos_shops(id,name,shop_id,status,enabled) VALUES ('sieu-vo-gao','POS ảo','1','connected',1)`);
   for (const u of many(n)) f.raw.exec(`INSERT INTO pos_users(id,pos_id,user_id,name,department,is_active,fetched_at) VALUES ('s:${u}','sieu-vo-gao','${u}','Người ảo ${u} CSKH','CSKH',1,'2026-12-17')`);
-  return (at: number) => runScheduledSync({ DB: f.db, PANCAKE_POS_API_KEY: 'k' } as Cloudflare.Env, new Date(at), 0, DEFAULT_BUDGET);
+  return (at: number) => runScheduledSync({ DB: f.db, PANCAKE_POS_API_KEY: 'k' } as Cloudflare.Env, new Date(at), budgetMs, DEFAULT_BUDGET);
 }
 /** `before`: các bước trước mất bao lâu; `reply`: trả lời cho lượt hỏi theo người. */
 function background(t: Parameters<typeof timed>[0], startMs: number, before: number, reply: () => Response = empty) {
@@ -1207,19 +1208,22 @@ void test('đồng bộ nền: dòng báo sau 21h30 kể cả người giữ kh�
 
 void test('gọi Pancake: thử lại sau 429 luôn chờ 1–5 giây, kể cả Retry-After dạng ngày giờ hay chuỗi lạ', async (t) => {
   t.after(() => setPancakeTransport(async () => { throw new Error('Transport closed'); }));
-  for (const [value, min, max] of [['linh tinh', 950, 2500], ['8', 4900, 5900], [new Date(Date.now() + 3 * 1000).toUTCString(), 950, 5500]] as const) {
+  for (const [value, min, max] of [['linh tinh', 950, 2500], ['8', 4900, 5900], ['ngày giờ', 1900, 5500]] as const) {
+    // Dựng ngày giờ ngay trước khi gọi, không thì tới lượt nó đã là quá khứ.
+    const header = value === 'ngày giờ' ? new Date(Date.now() + 3 * 1000).toUTCString() : value;
     const at: number[] = [];
-    setPancakeTransport(async () => { at.push(Date.now()); return at.length === 1 ? new Response('nhiều quá', { status: 429, headers: { 'retry-after': value } }) : Response.json({ ok: 1 }); });
+    setPancakeTransport(async () => { at.push(Date.now()); return at.length === 1 ? new Response('nhiều quá', { status: 429, headers: { 'retry-after': header } }) : Response.json({ ok: 1 }); });
     await pancakeGet('/x', 'fake');
     assert.ok(at[1] - at[0] >= min && at[1] - at[0] <= max, `${value}: chờ ${at[1] - at[0]} ms`);
   }
 });
 
-for (const n of [4, 6, 12]) {
+// Người lành đủ đông để lượt nào cũng dùng hết 8 lượt gọi: người giữ khách chỉ tiến được nhờ trang giữ chỗ.
+for (const [n, healthy] of [[4, 40], [6, 40], [12, 12]]) {
   void test(`ghi chú theo người: ${n} nhân viên lỗi mãi không làm người giữ khách và người lành mất lượt`, async (t) => {
     const f = fixture(t);
     t.mock.method(console, 'warn', () => {});
-    const start = now.getTime(), bad = Array.from({ length: n }, (_, i) => `loi${i}`), good = many(12), staff = [...bad, ...good];
+    const start = now.getTime(), bad = Array.from({ length: n }, (_, i) => `loi${i}`), good = many(healthy), staff = [...bad, ...good];
     const c = timed(t, start, 1000, (uid, page) => (uid.startsWith('loi') ? denied(403) : uid === 'giu' && page < 26 ? fullPage(uid, page) : empty()));
     const seed = emptyState();
     seed.fail = Object.fromEntries(bad.map((u) => [`p:${u}`, new Date(start - 3600000).toISOString()]));
@@ -1300,7 +1304,7 @@ void test('ghi chú theo người: nhân viên lỗi liền đứng đầu hàng
   s2.holders.p = { at: now.toISOString(), ids: ['giu'] };
   setPancakeTransport(async (url) => { c2.asked.push(url.searchParams.get('assigned_user_id')!); return denied(403); });
   await syncNotesDefault(f.db, shop, 'fake', many(8), s2, now);
-  assert.equal(c2.asked.length, 4);
+  assert.deepEqual(c2.asked, ['u000', 'u001', 'u002', 'u003']);
 });
 
 for (const lag of [0, 3000, 4900]) {
@@ -1333,41 +1337,81 @@ void test('đồng bộ nền: đọc bảng chậm 8 giây thì sổ vẫn ghi 
 });
 
 void test('ghi chú theo người: chỗ giữ do web tắt giữa chừng để lại không bị mất khi lượt sau trả về sớm', async (t) => {
-  const f = fixture(t), at = now.getTime(), iso = (min: number) => new Date(at + min * 60000).toISOString();
-  setPancakeTransport(async () => { throw new Error('không được gọi'); });
-  for (const [label, extra] of [
-    ['POS khác đang nghỉ 429', { slowUntil: { q: iso(30) } }],
-    ['đang nghỉ sau lỗi', { rest: { p: iso(3) } }],
-    ['không ai tới hạn', { at: { 'p:a': iso(-1) }, holders: { p: { at: iso(-1), ids: [] } } }],
-  ] as const) {
-    const state = { ...emptyState(), ...structuredClone(extra), calls: { p: Array.from({ length: 92 }, (_, i) => at / 1000 - 3000 + i * 30) }, hold: { p: { at: at / 1000 - 30, n: 8 } } } as NotesByStaffState;
+  const f = fixture(t), prepare = f.db.prepare.bind(f.db);
+  let holdersFail = false;
+  t.mock.method(f.db, 'prepare', (sql: string) => { if (holdersFail && sql === NOTES_HOLDERS_SQL) throw new Error('lỗi đọc bảng'); return prepare(sql); });
+  const c = timed(t, now.getTime(), 0, () => empty());
+  const day = now.getTime(), before730 = Date.parse('2026-12-17T00:29:00Z');
+  for (const [label, at, extra] of [
+    ['POS khác đang nghỉ 429', day, (iso) => ({ slowUntil: { q: iso(30) } })],
+    ['đang nghỉ sau lỗi', day, (iso) => ({ rest: { p: iso(3) } })],
+    ['không ai tới hạn', day, (iso) => ({ at: { 'p:a': iso(-1) }, holders: { p: { at: iso(-1), ids: [] } } })],
+    ['ngoài khung giờ', before730, () => ({})],
+    ['đọc người giữ khách lỗi', day, () => ({})],
+  ] as [string, number, (iso: (min: number) => string) => Partial<NotesByStaffState>][]) for (const n of [8, 1]) {
+    const nowS = at / 1000, old = Array.from({ length: 100 - n }, (_, i) => nowS - 60 + (i % 50));
     f.raw.exec('DELETE FROM app_settings');
-    await saveNotesByStaff(f.db, state);
+    await saveNotesByStaff(f.db, { ...emptyState(), ...extra((min) => new Date(at + min * 60000).toISOString()), calls: { p: old }, hold: { p: { at: nowS - 40, n } } });
+    c.t = at; holdersFail = label === 'đọc người giữ khách lỗi';
     await viaTable(f, at, ['a']);
+    holdersFail = false;
     const again = await loadNotesByStaff(f.db);
-    assert.equal((again.calls?.p.length ?? 0) + (again.hold?.p?.n ?? 0), 100, label);
+    // Không rõ lượt đã gọi lúc nào nên tính như vừa gọi xong.
+    assert.deepEqual(again.calls?.p, [...old, ...Array.from({ length: n }, () => nowS)], `${label}, giữ ${n}`);
+    assert.equal(again.hold?.p, undefined, `${label}, giữ ${n}`);
+    // Phút 59 cả 100 lượt vẫn trong 60 phút: người tới hạn cũng chưa được gọi. Hết 60 phút thì gọi lại được.
+    c.t = at + 59 * 60000; await viaTable(f, c.t, ['a']);
+    assert.deepEqual(c.http, [], `${label}, giữ ${n}`);
+    c.t = at + 61 * 60000; await viaTable(f, c.t, ['a']);
+    assert.equal(c.http.length, 1, `${label}, giữ ${n}`);
+    c.http.length = 0;
   }
+});
+
+void test('ghi chú theo người: web tắt giữa lượt rồi lịch 1 phút chạy lệch pha thì 60 phút dày nhất vẫn không quá trần', async (t) => {
+  const f = fixture(t), start = now.getTime(), staff = many(300), c = timed(t, start, 0, () => empty());
+  let ms = 9100;
+  setPancakeTransport(async () => { c.http.push(c.t); c.t += ms; return empty(); });
+  // Web tắt: sổ cuối bước không được lưu, chỉ còn chỗ giữ.
+  await syncNotesDefault(f.db, shop, 'fake', staff, await loadNotesByStaff(f.db), new Date(start), start + NOTES_BY_STAFF_STEP_MS);
+  assert.equal(c.http.length, 7);
+  assert.equal((await loadNotesByStaff(f.db)).hold?.p.n, 8);
+  ms = 4200;
+  for (let i = 1; i <= 61; i++) { c.t = start + i * 60000 + 6000; await viaTable(f, c.t, staff); }
+  assert.ok(c.http.length >= 99);
+  assert.ok(busiestHourClosed(c.http) <= 100, `60 phút dày nhất ${busiestHourClosed(c.http)} lượt`);
 });
 
 void test('đồng bộ nền: đọc sổ vắt qua 0h00 thì không báo nhầm POS đã chốt là chưa xong', async (t) => {
   const midnight = Date.parse('2026-12-17T17:00:00Z'), { c, f, run } = slowBackground(t, 2, midnight, empty, 'câu đọc sổ');
   const warns = t.mock.method(console, 'warn', () => {}), seed = emptyState();
   seed.closed = { 'sieu-vo-gao': '2026-12-17T11:05:00.000Z' };
+  // POS thứ hai chưa chốt, còn đúng một người: vẫn phải báo, theo ngày vừa hết.
+  f.raw.exec("INSERT INTO pos_shops(id,name,shop_id,status,enabled) VALUES ('thuy-san','POS ảo 2','2','connected',1)");
+  for (const u of ['v0', 'v1']) f.raw.exec(`INSERT INTO pos_users(id,pos_id,user_id,name,department,is_active,fetched_at) VALUES ('t:${u}','thuy-san','${u}','Người ảo ${u} CSKH','CSKH',1,'2026-12-17')`);
+  seed.from = { 'thuy-san:v0': '2026-12-17T11:30:00.000Z' };
   await saveNotesByStaff(f.db, seed);
   await run(midnight - 3000, 7000);
   assert.ok(c.t > midnight);
-  assert.equal(warns.mock.calls.filter((x) => String(x.arguments[0]).includes('CHƯA xong')).length, 0);
-  assert.deepEqual((await loadNotesByStaff(f.db)).unclosed, {});
+  const lines = warns.mock.calls.map((x) => String(x.arguments[0])).filter((x) => x.includes('CHƯA xong'));
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /thuy-san.*còn 1 người: v1$/);
+  assert.deepEqual((await loadNotesByStaff(f.db)).unclosed, { 'thuy-san': new Date(midnight - 3000).toISOString() });
 });
 
 void test('đồng bộ nền: sau 21h30 không ghi được sổ thì lượt đồng bộ vẫn chạy tiếp', async (t) => {
-  const f = fixture(t), run = backgroundPos(f, 2), at = Date.parse('2026-12-17T21:31:00+07:00');
+  const f = fixture(t), run = backgroundPos(f, 2, 50000), at = Date.parse('2026-12-17T21:31:00+07:00'), log: string[] = [];
   t.mock.method(console, 'warn', () => {});
-  const errors = t.mock.method(console, 'error', () => {});
+  t.mock.method(console, 'error', (...a: unknown[]) => { log.push(String(a[0])); });
+  const prepare = f.db.prepare.bind(f.db);
+  t.mock.method(f.db, 'prepare', (sql: string) => { log.push(sql); return prepare(sql); });
   background(t, at, 0);
   f.raw.exec("CREATE TRIGGER s1 BEFORE INSERT ON app_settings WHEN NEW.key='notes_by_staff_v1' BEGIN SELECT RAISE(ABORT,'khoá'); END");
   await run(at);
-  assert.ok(errors.mock.calls.some((x) => String(x.arguments[0]).includes('chưa lưu được')));
+  const failed = log.findIndex((x) => x.includes('chưa lưu được'));
+  assert.ok(failed >= 0);
+  // Bước lấp ghi chú thiếu nằm ngay sau câu lưu lỗi.
+  assert.ok(log.slice(failed + 1).includes(NOTES_GAP_SQL));
 });
 
 void test('ghi chú theo người: ghi bảng lỗi lúc 10h00 thì 10h05 và 10h10 nghỉ, 10h15 chạy lại', async (t) => {
@@ -1421,13 +1465,74 @@ void test('ghi chú theo người: ghi chú có mốc giờ hỏng không làm m
   const f = fixture(t);
   setPancakeTransport(async (url) => {
     const uid = url.searchParams.get('assigned_user_id')!, ok = note(`n-${uid}`, '2026-12-17T01:00:00Z');
-    const notes = uid === 'a' ? [note('hong-tao', '2026-12-17T01:00:00Z', { created_at: 1e19 }), note('hong-sua', '2026-12-17T01:00:00Z', { updated_at: 1e19 }), ok] : [ok];
+    const notes = uid === 'a' ? [note('hong-tao', '2026-12-17T01:00:00Z', { created_at: 1e19 }), note('hong-sua', '2026-12-17T01:00:00Z', { updated_at: 1e19 }), note('am-tao', '2026-12-17T01:00:00Z', { created_at: -1e19 }), note('am-sua', '2026-12-17T01:00:00Z', { updated_at: -1e19 }), ok] : [ok];
     return Response.json({ success: true, data: [cust(`k-${uid}`, uid, notes)] });
   });
   const state = emptyState();
   const r = await syncNotesByStaff(f.db, shop, 'fake', ['a', 'b'], state, now, Infinity, undefined, 8);
   // Hỏng giờ tạo thì bỏ ghi chú đó; hỏng giờ sửa thì vẫn giữ, để trống giờ sửa.
-  assert.deepEqual(noteIds(f), ['hong-sua', 'n-a', 'n-b']);
-  assert.equal(r.notes, 3);
+  assert.deepEqual(noteIds(f), ['am-sua', 'hong-sua', 'n-a', 'n-b']);
+  assert.deepEqual((f.raw.prepare("SELECT updated_at FROM customer_notes WHERE id IN ('am-sua','hong-sua')").all() as { updated_at: string | null }[]).map((x) => x.updated_at), [null, null]);
+  assert.equal(r.notes, 4);
   assert.ok(state.from?.['p:a'] && state.from['p:b'] && !state.rest?.p);
+});
+
+void test('ghi chú theo người: đọc được một trang rồi mới lỗi 4 lượt liền thì vẫn nghỉ, nghỉ tính từ lúc lượt bắt đầu', async (t) => {
+  const f = fixture(t), start = now.getTime(), staff = ['a', 'loi1', 'loi2', 'loi3', 'loi4', 'loi5'];
+  t.mock.method(console, 'warn', () => {});
+  const c = timed(t, start, 9000, (uid) => (uid === 'a' ? empty() : denied(403))), seed = emptyState();
+  seed.holders.p = { at: now.toISOString(), ids: [] };
+  await saveNotesByStaff(f.db, seed);
+  const state = await viaTable(f, start, staff);
+  assert.deepEqual(c.asked, ['a:1', 'loi1:1', 'loi2:1', 'loi3:1', 'loi4:1']);
+  assert.equal(state.rest?.p, new Date(start + 4 * 60000).toISOString());
+  // Lượt kế của lịch 5 phút bắt đầu sớm nửa phút vẫn chạy.
+  c.t = start + 4.5 * 60000;
+  await viaTable(f, c.t, staff);
+  assert.ok(c.asked.length > 5);
+});
+
+void test('ghi chú theo người: ghi bảng lỗi ở lượt dài 64 giây thì mốc nghỉ vẫn tính từ lúc lượt bắt đầu', async (t) => {
+  const f = fixture(t), start = now.getTime();
+  const c = timed(t, start, 8000, (uid) => Response.json({ success: true, data: [cust(`k-${uid}`, uid, [note(`n-${uid}`, '2026-12-17T01:00:00Z')])] }));
+  f.raw.exec("CREATE TRIGGER chan BEFORE INSERT ON customer_notes BEGIN SELECT RAISE(ABORT,'lỗi ghi'); END");
+  const state = await viaTable(f, start, many(8));
+  assert.deepEqual([c.http.length, c.t - start], [8, 64000]);
+  assert.equal(state.rest?.p, new Date(start + 14 * 60000).toISOString());
+  f.raw.exec('DROP TRIGGER chan');
+  c.t = start + 15 * 60000;
+  await viaTable(f, c.t, many(8));
+  assert.equal(c.http.length, 16);
+  assert.equal(noteIds(f).length, 8);
+});
+
+void test('ghi chú theo người: một lượt gọi lỗi thì không nghỉ, từ 2 lượt không đọc được trang nào thì nghỉ, tính cả lượt bị cắt vì hết giờ', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const start = now.getTime(), rest = (from: number) => new Date(from + 4 * 60000).toISOString();
+  const c = timed(t, start, 0, () => denied(403));
+  const scan = async (n: number, begin: number, deadline: number) => {
+    const f = fixture(t), state = emptyState(), r = await syncNotesDefault(f.db, shop, 'fake', many(n), state, new Date(begin), deadline);
+    return [r.calls, r.errors, state.rest?.p];
+  };
+  assert.deepEqual(await scan(1, start, start + NOTES_BY_STAFF_STEP_MS), [1, 1, undefined]);
+  setPancakeTransport(async () => denied(403));
+  assert.deepEqual(await scan(2, start, start + NOTES_BY_STAFF_STEP_MS), [2, 2, rest(start)]);
+  // Mỗi lượt gọi treo 30 giây hoặc tới lúc bước hết giờ.
+  const end = start + NOTES_BY_STAFF_STEP_MS;
+  const hang = async () => { c.t = Math.min(c.t + 30000, end); throw new Error('hết giờ'); };
+  // Các bước đọc bảng lấy mất 30 giây: một lượt lỗi thật, một lượt bị cắt ngang.
+  setPancakeTransport(hang); c.t = start + 30000;
+  assert.deepEqual(await scan(8, start + 30000, end), [2, 1, rest(start + 30000)]);
+  // Pancake treo, lượt đầu trễ 5 ms như thật: lượt thứ 3 không còn đủ giờ để bắt đầu.
+  c.t = start + 5; setPancakeTransport(hang);
+  assert.deepEqual(await scan(8, start, end), [2, 2, rest(start)]);
+});
+
+void test('ghi chú theo người: sổ trống mà 3 người đầu hàng lỗi liền thì người chưa có mốc nào vẫn được đọc', async (t) => {
+  const f = fixture(t), bad = new Set(['u000', 'u001', 'u002']), state = emptyState();
+  t.mock.method(console, 'warn', () => {});
+  const c = timed(t, now.getTime(), 1000, (uid) => (bad.has(uid) ? denied(403) : empty()));
+  state.holders.p = { at: now.toISOString(), ids: ['giu'] };
+  await syncNotesDefault(f.db, shop, 'fake', many(8), state, now, now.getTime() + NOTES_BY_STAFF_STEP_MS);
+  assert.deepEqual(c.asked, [...many(7), 'giu'].map((u) => `${u}:1`));
 });

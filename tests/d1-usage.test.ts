@@ -125,7 +125,9 @@ void test('usage route owner receives history and cycle without D1 writes', asyn
   } finally { logout(); raw.close(); }
 });
 
-void test('scheduler records stats in Durable Object storage without D1 usage writes', async () => {
+void test('scheduler records stats in Durable Object storage without D1 usage writes', async (t) => {
+  // 10h00 giờ VN: 0h–5h bộ hẹn giờ dọn mã marketer, ghi thêm dòng ngoài bài này.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-18T03:00:00Z') });
   const { raw, db } = emptyDb();
   raw.exec('CREATE TABLE usage_fixture (value INTEGER)');
   const { SyncScheduler } = await import('../lib/ops/scheduler');
