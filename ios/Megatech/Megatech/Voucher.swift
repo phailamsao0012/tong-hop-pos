@@ -41,9 +41,9 @@ struct VoucherKiem: Decodable, Equatable {
         phatDuoc = (try? c.decode(Bool.self, forKey: .phatDuoc)) ?? false
     }
     var kieu: VoucherMau { VoucherMau(may: mau) }
-    /// Nút "Chép ghi chú" chỉ hiện khi máy chủ gửi ghi chú.
-    var coGhiChu: Bool { !(ghiChu ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-    /// Ô "Số đơn Pancake" + nút "Phát tờ này" chỉ khi máy chủ cho phát và có mã.
+    /// Nút "Chép ghi chú đơn" chỉ hiện khi máy chủ gửi ghi chú và tờ không ở bước phát (như web quet-ma.tsx).
+    var coGhiChu: Bool { !phatDuoc && !(ghiChu ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    /// Ô "Số đơn của gói hàng" + nút "Phát tờ này" chỉ khi máy chủ cho phát và có mã.
     var choPhat: Bool { phatDuoc && !(ma ?? "").isEmpty }
 }
 
@@ -60,7 +60,9 @@ struct VoucherPhat: Decodable, Equatable {
     var tieuDe: String
     var dong: [String]
     var chonPos: [VoucherCuaHang]?
-    private enum K: String, CodingKey { case ok, mau, tieuDe, dong, chonPos }
+    /// Khoá của tờ vừa phát: gỡ tờ phát nhầm thì gửi lại { to, huy: true }.
+    var to: String?
+    private enum K: String, CodingKey { case ok, mau, tieuDe, dong, chonPos, to }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         ok = (try? c.decode(Bool.self, forKey: .ok)) ?? false
@@ -68,17 +70,25 @@ struct VoucherPhat: Decodable, Equatable {
         tieuDe = (try? c.decode(String.self, forKey: .tieuDe)) ?? ""
         dong = ((try? c.decode([Lenient<String>].self, forKey: .dong)) ?? []).compactMap(\.value)
         chonPos = (try? c.decode([Lenient<VoucherCuaHang>].self, forKey: .chonPos))?.compactMap(\.value)
+        to = try? c.decode(String.self, forKey: .to)
     }
+    /// Phát xong và có khoá tờ: hiện nút gỡ.
+    var goDuoc: Bool { ok && !(to ?? "").isEmpty }
     /// Phải chọn một cửa hàng rồi gửi lại.
     var phaiChonPos: Bool { !(chonPos ?? []).isEmpty }
 }
 
 enum VoucherMa {
-    /// Chữ đọc từ QR: gửi nguyên văn (bỏ khoảng trắng đầu cuối). Rỗng hoặc quá dài (không phải voucher) thì bỏ qua.
-    static func tuQR(_ s: String) -> String? {
+    /// Ký tự chỉ có trong đường link, không có trong mã voucher (như laQrVoucher ở lib/voucher/vung-quet.ts).
+    static let kyTuCam: Set<Character> = [":", "/", "?", "=", "&", "@"]
+    /// QR của tờ voucher chỉ chứa mã: dài 6–40 ký tự và không có : / ? = & @. Link hay đoạn chữ dài là QR của thứ khác.
+    static func laQrVoucher(_ s: String) -> Bool {
         let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty, t.count <= 64 else { return nil }
-        return t
+        return (6...40).contains(t.count) && !t.contains(where: { kyTuCam.contains($0) })
+    }
+    /// Chữ đọc từ QR: là voucher thì gửi nguyên văn (bỏ khoảng trắng đầu cuối), không phải thì nil (không gọi máy chủ).
+    static func tuQR(_ s: String) -> String? {
+        laQrVoucher(s) ? s.trimmingCharacters(in: .whitespacesAndNewlines) : nil
     }
     /// Gõ tay 6 ký tự cuối của mã: viết hoa, bỏ dấu cách, gạch; đủ đúng 6 chữ hoặc số mới gửi.
     static func goTay(_ s: String) -> String? {
@@ -89,7 +99,7 @@ enum VoucherMa {
     static func locGo(_ s: String) -> String {
         String(s.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(6))
     }
-    /// Số đơn Pancake: chỉ giữ chữ số.
+    /// Số đơn của gói hàng: chỉ giữ chữ số.
     static func locDon(_ s: String) -> String { String(s.filter { $0.isASCII && $0.isNumber }.prefix(20)) }
 }
 
@@ -122,6 +132,16 @@ final class VoucherStore {
             throw e
         }
     }
+
+    /// Gỡ tờ phát nhầm: tờ về lại chưa phát.
+    func go(to: String) async throws -> VoucherPhat {
+        do {
+            return try await API.request("/api/voucher/phat", method: "POST", body: ["to": to, "huy": true], as: VoucherPhat.self)
+        } catch let e as API.APIError where e.status == 403 {
+            khongQuyen = true
+            throw e
+        }
+    }
 }
 
 // MARK: - Màn quét
@@ -141,6 +161,12 @@ struct VoucherView: View {
     @State private var chonPos: [VoucherCuaHang]?
     @State private var daChep = false
     @State private var rung = 0
+    /// QR vừa thấy không phải voucher: nhắc trong khung, vẫn quét tiếp.
+    @State private var lac = false
+    @State private var lanLac = 0
+    @State private var hoiGo = false
+    @State private var dangGo = false
+    @State private var daGo: VoucherPhat?
     @FocusState private var oGo: Bool
     @FocusState private var oDon: Bool
     @Environment(\.scenePhase) private var phase
@@ -183,7 +209,7 @@ struct VoucherView: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Quét QR trên voucher").coChu(18, .bold)
-                Text("Đưa ô QR vào giữa khung, cách chừng một gang tay.").coChu(13.5).foregroundStyle(.white.opacity(0.85))
+                Text("Ô QR ở mặt sau của tờ, mã chữ ở mặt trước.").coChu(13.5).foregroundStyle(.white.opacity(0.85))
             }
             ZStack {
                 RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.black.opacity(0.55))
@@ -192,6 +218,15 @@ struct VoucherView: View {
                     VoucherCameraView { s in daQuet(s) }
                         .clipShape(.rect(cornerRadius: 20, style: .continuous))
                     KhungNgam().stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round)).padding(28).accessibilityHidden(true)
+                    VStack {
+                        Spacer()
+                        Text(lac ? "QR này không phải voucher" : "Lật mặt sau của tờ, đưa ô QR vào khung")
+                            .coChu(13.5, .semibold).foregroundStyle(.white).multilineTextAlignment(.center)
+                            .padding(.horizontal, 12).padding(.vertical, 6)
+                            .background(lac ? Palette.mtWarningInk.opacity(0.85) : Color.black.opacity(0.45), in: Capsule())
+                            .padding(.bottom, 10).padding(.horizontal, 8)
+                            .accessibilityAddTraits(.updatesFrequently)
+                    }
                 case .duoc:
                     HStack(spacing: 8) {
                         Ico("pause.circle.fill", size: 22).foregroundStyle(.white.opacity(0.9))
@@ -245,11 +280,13 @@ struct VoucherView: View {
                 Button {
                     UIPasteboard.general.string = g
                     daChep = true
-                } label: { Label(daChep ? "Đã chép ghi chú" : "Chép ghi chú", so: daChep ? "checkmark" : "doc.on.doc") }
+                } label: { Label(daChep ? "Đã chép, dán vào ghi chú đơn Pancake" : "Chép ghi chú đơn", so: daChep ? "checkmark" : "doc.on.doc") }
                 .buttonStyle(NutPhuStyle(full: false))
             }
-            if k.choPhat { khoiPhat(k) }
-            if let phat { kqPhat(phat) }
+            // Phát xong thì ẩn ô số đơn (như web): chỉ còn câu trả lời và nút gỡ.
+            if k.choPhat, daGo == nil, phat?.ok != true { khoiPhat(k) }
+            if let phat, daGo == nil { kqPhat(phat); if phat.goDuoc { khoiGo(phat) } }
+            if let daGo { kqPhat(daGo) }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -259,8 +296,8 @@ struct VoucherView: View {
 
     private func khoiPhat(_ k: VoucherKiem) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Số đơn Pancake").coChu(14, .semibold).foregroundStyle(Palette.muted)
-            TextField("Ví dụ 12345", text: $soDon)
+            Text("Số đơn của gói hàng").coChu(14, .semibold).foregroundStyle(Palette.muted)
+            TextField("Số đơn của gói hàng", text: $soDon)
                 .keyboardType(.numberPad).focused($oDon)
                 .coChu(18, .semibold).monospacedDigit()
                 .padding(.horizontal, 14).frame(height: 50)
@@ -283,6 +320,30 @@ struct VoucherView: View {
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
         .background(m.nen, in: .rect(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .combine)
+    }
+
+    /// Gỡ tờ phát nhầm: hỏi lại ngay trong màn rồi mới gửi.
+    private func khoiGo(_ p: VoucherPhat) -> some View {
+        Group {
+            if hoiGo {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Gỡ tờ này khỏi đơn \(soDon)? Tờ về lại chưa phát.").coChu(14.5, .semibold).foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 8) {
+                        Button { Task { await guiGo(p) } } label: {
+                            if dangGo { ProgressView() } else { Text("Gỡ khỏi đơn") }
+                        }
+                        .buttonStyle(NutPhuStyle(full: true)).tint(Palette.mtDangerInk).disabled(dangGo)
+                        Button("Thôi") { hoiGo = false }.buttonStyle(NutPhuStyle(full: true)).disabled(dangGo)
+                    }
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Palette.mtDangerBg, in: .rect(cornerRadius: 14, style: .continuous))
+            } else {
+                Button { hoiGo = true } label: { Label("Gỡ khỏi đơn này", so: "arrow.uturn.backward") }
+                    .buttonStyle(NutPhuStyle(full: false))
+            }
+        }
     }
 
     private var oGoTay: some View {
@@ -341,11 +402,23 @@ struct VoucherView: View {
         }
     }
 
-    private func daQuet(_ s: String) {
-        guard dangQuet, !dangHoi, let q = VoucherMa.tuQR(s) else { return }
+    /// Camera đọc được một QR. Trả true khi nhận (camera dừng), false để quét tiếp.
+    @discardableResult
+    private func daQuet(_ s: String) -> Bool {
+        guard dangQuet, !dangHoi else { return false }
+        guard let q = VoucherMa.tuQR(s) else {
+            // Không phải voucher: nhắc trong khung, không gọi máy chủ, không dừng camera.
+            lac = true
+            lanLac += 1
+            let lan = lanLac
+            Task { try? await Task.sleep(for: .seconds(2.5)); if lanLac == lan { lac = false } }
+            return false
+        }
+        lac = false
         rung += 1
         dangQuet = false
         Task { await kiem(q) }
+        return true
     }
 
     private func kiemGoTay() {
@@ -356,7 +429,7 @@ struct VoucherView: View {
     }
 
     private func kiem(_ q: String) async {
-        dangHoi = true; loi = nil; ketQua = nil; phat = nil; soDon = ""; daChep = false
+        dangHoi = true; loi = nil; ketQua = nil; phat = nil; soDon = ""; daChep = false; hoiGo = false; daGo = nil
         defer { dangHoi = false }
         do { ketQua = try await store.kiem(q) }
         catch let e as API.APIError where e.status == 403 { }
@@ -377,8 +450,21 @@ struct VoucherView: View {
         }
     }
 
+    private func guiGo(_ p: VoucherPhat) async {
+        guard let to = p.to else { return }
+        dangGo = true
+        defer { dangGo = false }
+        do {
+            daGo = try await store.go(to: to)
+            hoiGo = false
+            if daGo?.ok == true { phat = nil }
+        } catch {
+            loi = LoadError.text(error) ?? "Chưa gỡ được, thử lại."
+        }
+    }
+
     private func quetLai() {
-        ketQua = nil; phat = nil; loi = nil; goTay = ""; soDon = ""; daChep = false
+        ketQua = nil; phat = nil; loi = nil; goTay = ""; soDon = ""; daChep = false; hoiGo = false; daGo = nil; lac = false
         dangQuet = true
     }
 
@@ -386,6 +472,11 @@ struct VoucherView: View {
     /// Lượt chụp ảnh (số ảo): MEGATECH_VOUCHER_THU=<mã> kiểm sẵn một mã; MEGATECH_VOUCHER_DON=<số> phát luôn.
     private func thuTuDong() async {
         let env = ProcessInfo.processInfo.environment
+        if let qr = env["MEGATECH_VOUCHER_QR_LA"] {
+            try? await Task.sleep(for: .milliseconds(900))
+            daQuet(qr)
+            return
+        }
         guard let ma = env["MEGATECH_VOUCHER_THU"], !ma.isEmpty else { return }
         try? await Task.sleep(for: .milliseconds(400))
         dangQuet = false
@@ -393,6 +484,10 @@ struct VoucherView: View {
         if let don = env["MEGATECH_VOUCHER_DON"], let k = ketQua, k.choPhat {
             soDon = don
             await guiPhat(k, pos: env["MEGATECH_VOUCHER_POS"])
+            if let g = env["MEGATECH_VOUCHER_GO"], let p = phat, p.goDuoc {
+                hoiGo = true
+                if g == "1" { await guiGo(p) }
+            }
         }
     }
     #endif
@@ -412,12 +507,13 @@ private struct KhungNgam: Shape {
 
 /// Camera quét QR: chỉ nhận loại qr, zoom 2x (QR in chừng 13 mm), lấy nét gần; quét trúng thì dừng camera.
 struct VoucherCameraView: UIViewControllerRepresentable {
-    let found: (String) -> Void
+    let found: (String) -> Bool
     func makeUIViewController(context: Context) -> VC { let vc = VC(); vc.found = found; return vc }
     func updateUIViewController(_ vc: VC, context: Context) { vc.found = found }
 
     final class VC: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
-        var found: (String) -> Void = { _ in }
+        var found: (String) -> Bool = { _ in false }
+        private var daBo = ""
         private let session = AVCaptureSession()
         private var preview: AVCaptureVideoPreviewLayer?
         private let out = AVCaptureMetadataOutput()
@@ -471,12 +567,10 @@ struct VoucherCameraView: UIViewControllerRepresentable {
         func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput objs: [AVMetadataObject], from connection: AVCaptureConnection) {
             guard !xong else { return }
             for o in objs {
-                if let r = o as? AVMetadataMachineReadableCodeObject, r.type == .qr, let v = r.stringValue, VoucherMa.tuQR(v) != nil {
-                    xong = true
-                    dung()
-                    found(v)
-                    return
-                }
+                guard let r = o as? AVMetadataMachineReadableCodeObject, r.type == .qr, let v = r.stringValue else { continue }
+                // QR không phải voucher: báo một lần cho tới khi thấy QR khác, camera vẫn chạy.
+                if VoucherMa.tuQR(v) == nil { if v != daBo { daBo = v; _ = found(v) }; continue }
+                if found(v) { xong = true; dung(); return }
             }
         }
     }

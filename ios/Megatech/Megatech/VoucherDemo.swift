@@ -23,6 +23,13 @@ enum VoucherDemo {
         case ("GET", "/api/voucher/kiem"):
             return (kiem(duoi(q["q"] ?? "")), 200)
         case ("POST", "/api/voucher/phat"):
+            if body["huy"] as? Bool == true {
+                guard body["to"] as? String == "to-ao-chu004", daPhat.contains("AO-QT-CHU004") else {
+                    return (["ok": false, "mau": "xau", "tieuDe": "Không gỡ được", "dong": ["Tờ này không còn gắn với đơn nào."], "chonPos": NSNull(), "to": NSNull()], 200)
+                }
+                daPhat.remove("AO-QT-CHU004")
+                return (["ok": true, "mau": "thuong", "tieuDe": "Đã gỡ, tờ về lại chưa phát", "dong": ["Tờ AO-QT-CHU004 không còn gắn với đơn nào (số ảo)."], "chonPos": NSNull(), "to": NSNull()], 200)
+            }
             let ma = body["ma"] as? String ?? "", don = body["don"] as? String ?? ""
             guard ma == "AO-QT-CHU004" else { return (["ok": false, "mau": "xau", "tieuDe": "Không phát được", "dong": ["Tờ này không ở trạng thái chưa phát."], "chonPos": NSNull()], 200) }
             if don == "1111", body["pos"] == nil {
@@ -30,7 +37,7 @@ enum VoucherDemo {
                          "chonPos": [["pos": "pos-a", "ten": "Cửa hàng mẫu A", "khach": "Khách Mẫu 1"], ["pos": "pos-b", "ten": "Cửa hàng mẫu B", "khach": "Khách Mẫu 2"]]], 200)
             }
             daPhat.insert(ma)
-            return (["ok": true, "mau": "tot", "tieuDe": "Đã phát tờ này", "dong": ["Gắn với đơn \(don)\(body["pos"].map { " · \($0)" } ?? "").", "Hạn dùng tới 31/03/2027."], "chonPos": NSNull()], 200)
+            return (["ok": true, "mau": "tot", "tieuDe": "Đã phát tờ này", "dong": ["Gắn với đơn \(don)\(body["pos"].map { " · \($0)" } ?? "").", "Hạn dùng tới 31/03/2027."], "chonPos": NSNull(), "to": "to-ao-chu004"], 200)
         default:
             return (["error": "Không có"], 404)
         }
@@ -51,7 +58,7 @@ enum VoucherDemo {
             if daPhat.contains("AO-QT-CHU004") {
                 return ["mau": "tot", "tieuDe": "Dùng được", "dong": ["Vừa phát trong phiên này (số ảo)"], "ma": "AO-QT-CHU004", "ghiChu": NSNull(), "phatDuoc": false]
             }
-            return ["mau": "luu_y", "tieuDe": "Chưa phát", "dong": ["Tờ này chưa gắn với đơn nào.", "Nhập số đơn Pancake để phát."],
+            return ["mau": "luu_y", "tieuDe": "Chưa phát", "dong": ["Tờ này chưa gắn với đơn nào.", "Nhập số đơn của gói hàng để phát."],
                     "ma": "AO-QT-CHU004", "ghiChu": NSNull(), "phatDuoc": true]
         default:
             return ["mau": "thuong", "tieuDe": "Không có mã này", "dong": ["Mã không nằm trong 300 voucher đã in. Xem lại chữ in dưới QR."],

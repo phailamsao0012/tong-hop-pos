@@ -700,7 +700,13 @@ enum DecodeSelfTest {
         do {
             r.check("V_QR_NGUYEN_VAN", VoucherMa.tuQR("  AO-QT-TOT001\n") == "AO-QT-TOT001")
             r.check("V_QR_RONG", VoucherMa.tuQR(" \n ") == nil)
-            r.check("V_QR_QUA_DAI", VoucherMa.tuQR(String(repeating: "A", count: 65)) == nil && VoucherMa.tuQR(String(repeating: "A", count: 64)) != nil)
+            // Bộ lọc QR như laQrVoucher (lib/voucher/vung-quet.ts): 6–40 ký tự, không có : / ? = & @.
+            r.check("V_QR_6_40", VoucherMa.laQrVoucher("ABCDEF") && VoucherMa.laQrVoucher(String(repeating: "A", count: 40))
+                    && !VoucherMa.laQrVoucher("ABCDE") && !VoucherMa.laQrVoucher(String(repeating: "A", count: 41)))
+            r.check("V_QR_BO_KHOANG_TRANG", VoucherMa.laQrVoucher("  ABCDEF  ") && !VoucherMa.laQrVoucher("  ABCDE \n"))
+            for c in [":", "/", "?", "=", "&", "@"] { r.check("V_QR_CAM_\(c)", !VoucherMa.laQrVoucher("AO-QT\(c)TOT001") && VoucherMa.tuQR("AO-QT\(c)TOT001") == nil) }
+            r.check("V_QR_LINK", VoucherMa.tuQR("https://vi-du.vn/v?ma=AO-QT-TOT001") == nil && VoucherMa.tuQR("mailto:a@b") == nil)
+            r.check("V_QR_GACH_DUOC", VoucherMa.tuQR("AO-QT-TOT001") == "AO-QT-TOT001")
             r.check("V_GO_TAY_6", VoucherMa.goTay("tot 001") == "TOT001" && VoucherMa.goTay("ab-cd-ef") == "ABCDEF")
             r.check("V_GO_TAY_THIEU", VoucherMa.goTay("TOT01") == nil && VoucherMa.goTay("TOT0012") == nil && VoucherMa.goTay("ĐÔI002") == nil)
             r.check("V_LOC_GO", VoucherMa.locGo("ab-cd-efgh") == "ABCDEF" && VoucherMa.locGo("tô1") == "T1")
@@ -712,6 +718,9 @@ enum DecodeSelfTest {
             r.check("V_KIEM_DOC", tot?.tieuDe == "Dùng được" && tot?.dong.count == 2 && tot?.kieu == .tot && tot?.coGhiChu == true && tot?.choPhat == false)
             let chua = k(#"{"mau":"luu_y","tieuDe":"Chưa phát","dong":["Chưa gắn đơn"],"ma":"AO-QT-CHU004","ghiChu":null,"phatDuoc":true}"#)
             r.check("V_KIEM_CHO_PHAT", chua?.choPhat == true && chua?.coGhiChu == false && chua?.kieu == .luuY)
+            // Nút "Chép ghi chú đơn": chỉ khi ghiChu khác null VÀ phatDuoc = false.
+            let chuaCoGhi = k(#"{"mau":"luu_y","tieuDe":"Chưa phát","dong":[],"ma":"AO-QT-CHU004","ghiChu":"Ghi chú mẫu","phatDuoc":true}"#)
+            r.check("V_CHEP_THEO_PHAT_DUOC", chuaCoGhi?.coGhiChu == false && chuaCoGhi?.choPhat == true && tot?.coGhiChu == true)
             let khongMa = k(#"{"mau":"luu_y","tieuDe":"Chưa phát","dong":[],"ma":null,"ghiChu":"   ","phatDuoc":true}"#)
             r.check("V_KIEM_PHAT_KHONG_MA", khongMa?.choPhat == false && khongMa?.coGhiChu == false)
             let la = k(#"{"mau":"tim","tieuDe":"Không có mã này","dong":["Dòng 1",5,null,"Dòng 2"]}"#)
@@ -720,7 +729,18 @@ enum DecodeSelfTest {
             let chon = p(#"{"ok":false,"mau":"luu_y","tieuDe":"Chọn cửa hàng","dong":[],"chonPos":[{"pos":"pos-a","ten":"Cửa hàng mẫu A","khach":"Khách Mẫu 1"},{"pos":"pos-b","ten":"Cửa hàng mẫu B","khach":null}]}"#)
             r.check("V_PHAT_CHON_POS", chon?.phaiChonPos == true && chon?.chonPos?.map(\.pos) == ["pos-a", "pos-b"] && chon?.chonPos?.last?.khach == nil)
             let xong = p(#"{"ok":true,"mau":"tot","tieuDe":"Đã phát tờ này","dong":["Gắn với đơn 12345."],"chonPos":null}"#)
-            r.check("V_PHAT_XONG", xong?.ok == true && xong?.phaiChonPos == false && xong?.dong.count == 1)
+            r.check("V_PHAT_XONG", xong?.ok == true && xong?.phaiChonPos == false && xong?.dong.count == 1 && xong?.goDuoc == false)
+            // Gỡ tờ phát nhầm: có `to` thì hiện nút gỡ; gửi { to, huy: true }.
+            let coTo = p(#"{"ok":true,"mau":"tot","tieuDe":"Đã phát tờ này","dong":[],"chonPos":null,"to":"to-ao-chu004"}"#)
+            r.check("V_PHAT_CO_TO", coTo?.to == "to-ao-chu004" && coTo?.goDuoc == true)
+            let hongTo = p(#"{"ok":false,"mau":"xau","tieuDe":"Không phát được","dong":[],"chonPos":null,"to":"to-ao-chu004"}"#)
+            r.check("V_GO_CHI_KHI_OK", hongTo?.goDuoc == false)
+            let (g0, _) = VoucherDemo.reply(path: "/api/voucher/phat", method: "POST", q: [:], body: ["ma": "AO-QT-CHU004", "don": "12345"])
+            let (g1, _) = VoucherDemo.reply(path: "/api/voucher/phat", method: "POST", q: [:], body: ["to": "to-ao-chu004", "huy": true])
+            let (g2, _) = VoucherDemo.reply(path: "/api/voucher/phat", method: "POST", q: [:], body: ["to": "to-ao-chu004", "huy": true])
+            let (g3, _) = VoucherDemo.reply(path: "/api/voucher/kiem", method: "GET", q: ["q": "CHU004"], body: [:])
+            r.check("V_GO_TO", (g0 as? [String: Any])?["to"] as? String == "to-ao-chu004" && (g1 as? [String: Any])?["ok"] as? Bool == true
+                    && (g2 as? [String: Any])?["ok"] as? Bool == false && (g3 as? [String: Any])?["phatDuoc"] as? Bool == true)
             r.check("V_DEMO_DUOI", VoucherDemo.duoi("ao-qt-tot001") == "TOT001" && VoucherDemo.duoi("TOT001") == "TOT001")
         }
 
