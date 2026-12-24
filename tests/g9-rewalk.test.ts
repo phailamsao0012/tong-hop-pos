@@ -61,3 +61,28 @@ void test('G9 + mỗi đêm một vòng (10/12/2026): xong vòng thì chờ tớ
     assert.ok(!dayHalf.result.stages.customers_backfill);
   } finally { setPancakeTransport(async () => { throw new Error('Transport closed'); }); }
 });
+
+void test('vòng đêm mới hỏi lại tổng số khách: cửa hàng thêm khách thì khách cũ nhất vẫn được đọc lại', async (t) => {
+  const now = Date.parse('2026-11-18T16:00:00Z');
+  t.mock.timers.enable({ apis: ['Date'], now });
+  const f = emptyDb({}, { estimateIndexes: true });
+  // Lần nạp đầu cửa hàng có 100 khách, nay có 250; ghi chú mới nằm ở khách lâu nhất chưa sửa.
+  const live = Array.from({ length: 250 }, (_, i) => ({ id: `k${i}`, customer_id: `src-k${i}`, name: 'Khách ảo', updated_at: new Date(now - (i + 1) * 3600000).toISOString().slice(0, 19),
+    notes: i === 249 ? [{ id: 'n1', message: 'Ghi chú ảo', created_at: now / 1000 - 7200 }] : [] }));
+  setPancakeTransport(async (url) => {
+    if (!url.pathname.endsWith('/customers')) return Response.json({ success: true, data: [], total_entries: 0, customer_notes: [{ notes: [] }] });
+    const q = url.searchParams, size = Number(q.get('page_size')), page = Number(q.get('page_number')), s = Number(q.get('start_time_updated_at') ?? -Infinity), e = Number(q.get('end_time_updated_at') ?? Infinity);
+    if (q.has('assigned_user_id') || q.has('customer_ids')) return Response.json({ success: true, data: [], total_entries: 0 });
+    const data = live.filter((c) => { const at = Date.parse(`${c.updated_at}Z`) / 1000; return at >= s && at <= e; });
+    return Response.json({ success: true, data: data.slice((page - 1) * size, page * size), total_entries: data.length });
+  });
+  try {
+    for (const [i, p] of POS.entries()) f.raw.prepare('INSERT INTO pos_shops (id,name,shop_id,enabled,users_synced_at,products_synced_at,customers_synced_at,cursor,customer_cursor) VALUES (?,?,?,?,?,?,?,?,?)')
+      .run(p.id, 'POS ảo', String(i + 1), i === 0 ? 1 : 0, new Date(now).toISOString(), new Date(now).toISOString(), new Date(now).toISOString(), JSON.stringify({ month: '2026-11', page: 1, completed: true }),
+        JSON.stringify({ page: 1, total: 100, fetched: 100, completed: true, startedAt: '2026-11-17T15:30:00.000Z', completedAt: '2026-11-17T15:32:00.000Z', firstCompletedAt: '2026-09-19T00:00:00.000Z' }));
+    await runScheduledSync({ DB: f.db, PANCAKE_POS_API_KEY: 'fake' } as Cloudflare.Env, new Date(now));
+    const c = parseCustomerCursor(String(f.raw.prepare('SELECT customer_cursor FROM pos_shops WHERE id=?').get(POS[0].id)!.customer_cursor))!;
+    assert.deepEqual([c.completed, c.total, c.fetched], [true, 250, 250]);
+    assert.equal(Number(f.raw.prepare('SELECT COUNT(*) AS n FROM customer_notes').get()!.n), 1);
+  } finally { f.raw.close(); setPancakeTransport(async () => { throw new Error('Transport closed'); }); }
+});

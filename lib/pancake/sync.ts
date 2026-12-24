@@ -908,7 +908,8 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
     // Từ 09/12/2026 chỉ trong khung đêm CUSTOMER_WALK_VN (22h30–05h30 VN); từ 10/12 mỗi POS một vòng mỗi đêm (customerWalkNightStart).
     // Khoảng 1/5 ghi chú mới không làm đổi updated_at của khách trên Pancake: khách CSKH được canh riêng ở 2b'),
     // khách khác chờ vòng duyệt này, tối đa khoảng 1–2 giờ.
-    const customerCursors = new Map(shops.map((shop) => { const c = parseCustomerCursor(shop.customer_cursor ?? null) ?? { page: 1 }; return [shop.id, c.completed && Date.parse(c.completedAt ?? c.startedAt ?? '0') < customerWalkNightStart(now) ? { page: 1, total: c.total, firstCompletedAt: c.firstCompletedAt ?? c.completedAt, hourKey: c.hourKey, hourCalls: c.hourCalls } : c]; }));
+    // Đêm nào cũng hỏi lại tổng số khách (24/12/2026): giữ số của lần nạp đầu thì cửa hàng có thêm khách là vòng dừng sớm.
+    const customerCursors = new Map(shops.map((shop) => { const c = parseCustomerCursor(shop.customer_cursor ?? null) ?? { page: 1 }; return [shop.id, c.completed && Date.parse(c.completedAt ?? c.startedAt ?? '0') < customerWalkNightStart(now) ? { page: 1, firstCompletedAt: c.firstCompletedAt ?? c.completedAt, hourKey: c.hourKey, hourCalls: c.hourCalls } : c]; }));
     const walkOpen = customerWalkOpen(now);
     // POS đã chạm trần lượt gọi trong giờ (CUSTOMER_WALK_CALLS_PER_HOUR, 10/12/2026) nghỉ tới giờ sau; vòng mới cũng tính chung trần.
     const walkCapped = new Set<string>();

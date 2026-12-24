@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyDb } from './support/d1-sqlite';
-import { CUSTOMER_WALK_CALLS_PER_HOUR, CUSTOMER_WALK_MAX_PAGES_PER_WINDOW, syncCustomersBackfill, type CustomerCursor } from '../lib/pancake/customers-sync';
+import { CUSTOMER_WALK_CALLS_PER_HOUR, CUSTOMER_WALK_MAX_PAGES_PER_WINDOW, CUSTOMER_WALK_REPEAT_DAYS, outsideWindow, syncCustomersBackfill, type CustomerCursor } from '../lib/pancake/customers-sync';
 import { setPancakeTransport } from '../lib/pancake/pancake';
 
 // Sửa nạp khách cũ đọc lặp vòng (10/12/2026): một POS ~13,7 nghìn khách mà bộ đếm vòng lên 19 nghìn, đọc hàng trăm nghìn dòng/giờ.
@@ -24,9 +24,9 @@ function fakePancake(n: number, opts: { ignoreWindow?: boolean; stuckPage?: bool
   });
   return fake;
 }
-async function walk(fake: Fake, opts: { maxBatches?: number; hourStepMs?: number; callsPerHour?: number } = {}, t?: { mock: { timers: { setTime(n: number): void } } }) {
+async function walk(fake: Fake, opts: { maxBatches?: number; hourStepMs?: number; callsPerHour?: number; tu?: CustomerCursor } = {}, t?: { mock: { timers: { setTime(n: number): void } } }) {
   const f = emptyDb({}, { estimateIndexes: true });
-  let cursor: CustomerCursor = { page: 1 }, batches = 0, clock = NOW;
+  let cursor: CustomerCursor = opts.tu ?? { page: 1 }, batches = 0, clock = NOW;
   const perHour = new Map<string, number>();
   try {
     for (; batches < (opts.maxBatches ?? 500); batches++) {
@@ -64,6 +64,34 @@ void test('Pancake bỏ qua lọc thời gian: dừng ngay sau trang đầu, kh�
     assert.equal(cursor.completed, true);
     assert.equal(cursor.stopReason, 'Pancake bỏ qua lọc thời gian');
     assert.ok(fake.calls <= 3, `số lượt gọi ${fake.calls}`);
+  } finally { setPancakeTransport(async () => { throw new Error('Transport closed'); }); }
+});
+
+void test('giờ Pancake không có chữ Z là giờ UTC: máy đặt giờ Việt Nam không coi khách sửa lúc nửa đêm là ngoài cửa sổ', () => {
+  const cu = process.env.TZ, dau = Date.parse('2026-12-16T15:33:06Z') / 1000, cuoi = dau + 86400;
+  const trang = (gio: string) => Array.from({ length: 100 }, (_, i) => ({ id: `k${i}`, updated_at: gio }));
+  try {
+    for (const tz of ['UTC', 'Asia/Ho_Chi_Minh', 'America/Los_Angeles']) {
+      process.env.TZ = tz;
+      assert.equal(outsideWindow(trang('2026-12-16T17:00:00'), dau, cuoi), 0, `${tz}: 0h đêm giờ Việt Nam, trong cửa sổ`);
+      assert.equal(outsideWindow(trang('2026-12-16T17:00:00.000Z'), dau, cuoi), 0, tz);
+      assert.equal(outsideWindow(trang('2026-12-16T14:00:00'), dau, cuoi), 100, `${tz}: trước cửa sổ hơn một giờ`);
+      assert.equal(outsideWindow(trang('2026-12-17T17:00:00'), dau, cuoi), 100, `${tz}: sau cửa sổ hơn một giờ`);
+    }
+  } finally { if (cu === undefined) delete process.env.TZ; else process.env.TZ = cu; }
+});
+
+void test('vòng đêm sau lần nạp đầu chỉ đọc lại khách có sửa trong 60 ngày; lần nạp đầu vẫn đọc hết', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  try {
+    const n = 24 * 200; // mỗi giờ một khách, 200 ngày
+    const dau = await walk(fakePancake(n), { callsPerHour: Infinity });
+    assert.equal(dau.cursor.fetched, n);
+    const fake = fakePancake(n), { cursor } = await walk(fake, { callsPerHour: Infinity, tu: { page: 1, firstCompletedAt: '2026-09-19T00:00:00.000Z' } });
+    assert.deepEqual([cursor.completed, cursor.stopReason, cursor.firstCompletedAt], [true, 'đủ 60 ngày', '2026-09-19T00:00:00.000Z']);
+    const canDoc = 24 * CUSTOMER_WALK_REPEAT_DAYS;
+    for (let i = 0; i < canDoc; i++) assert.ok(fake.listed.has(`kh-${i}`), `khách sửa ${i} giờ trước`);
+    assert.ok(fake.listed.size <= canDoc + 24 * 31, `đọc ${fake.listed.size} khách`);
   } finally { setPancakeTransport(async () => { throw new Error('Transport closed'); }); }
 });
 
