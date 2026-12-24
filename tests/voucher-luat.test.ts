@@ -107,6 +107,8 @@ void test('luật 7: đơn phát hoàn hoặc huỷ thì tờ về lại chưa p
     assert.equal(r.tt, 'chua', String(status)); assert.deepEqual(r.viec, []);
     assert.equal(tinh(to(), [co(A({ status }), 'phat')]).tt, 'chua');
   }
+  // Phát ở trang mà ghi chú của chính đơn đó lỡ viết "đổi": đơn hoàn thì chỉ là tờ về lại, không phải đơn đổi quà bị huỷ.
+  const nham = tinh(to({ donPhat: 'p:A' }), [co(A({ status: 5 }), 'doi')], { phat: A({ status: 5 }) }); assert.equal(nham.tt, 'chua'); assert.deepEqual(nham.viec, []);
   // Phát lại cho khách khác ở trang: đơn cũ đã hoàn không bị coi là đơn đổi quà huỷ.
   const lai = tinh(to({ donPhat: 'p:B', sdt: '0900000002' }), [co(A({ status: 5 }), 'phat')], { phat: B({ sdt: '0900000002' }) });
   assert.equal(lai.tt, 'giu'); assert.deepEqual(lai.viec, []);
@@ -121,6 +123,7 @@ void test('luật 8: khách khác cầm mã đi đổi vẫn ghi nhận và hỏ
   assert.equal(khong.tt, 'giu'); assert.deepEqual(viec(khong), ['go_qua:p:B']);
   // Số viết kiểu 84, có dấu cách; số trên đơn phát đã sửa sau khi phát: vẫn là đúng khách. Thiếu số thì không kết luận.
   assert.equal(soSdt('+84 900 000 001'), '0900000001');
+  assert.deepEqual(viec(tinh(t, [co(B({ sdt: '0900000001' }), 'doi')], { phat: A({ sdt: '0900000009' }) })), [], 'số lúc phát đúng khách, đơn phát sửa số sau đó');
   for (const sdt of ['+84 900 000 001', '84900000001', '']) assert.deepEqual(viec(tinh(t, [co(B({ sdt }), 'doi')], { phat: A() })), [], sdt);
   assert.deepEqual(viec(tinh(t, cac, { phat: A({ sdt: '0900000002' }) })), []);
   // Phát bằng ghi chú cũng so khách theo đơn phát.

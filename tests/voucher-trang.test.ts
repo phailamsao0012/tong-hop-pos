@@ -49,8 +49,10 @@ void test('ai thấy gì: chủ, giám đốc thấy đủ mã và số điện 
   const f = await dung(t);
   const a = f.don(1, { ngay: '2027-01-02', status: 3, ten: 'Khách bí mật' }), b = f.don(2, { ngay: '2027-01-12' }), c = f.don(3, { pos: Q, ngay: '2027-01-03', status: 3, sdt: KHAC, ten: 'Khách cửa hàng khác' });
   f.phat(1, 1, a); f.ghi(ma(1, 1), b, `đổi ${ma(1, 1)}`); f.phat(1, 2, c); f.ghi(ma(1, 3), f.don(4, { sdt: KHAC }), `đổi ${ma(1, 3)}`); f.ghi('ZZZZZ9', f.don(5), 'đổi XX-Y1-ZZZZZ9');
+  f.ghi('YYYYY9', f.don(6), 'đổi XX-Y1-YYYYY9'); f.phat(1, 4, f.don(7, { ngay: '2027-01-02', status: 3 })); const khac = f.don(8, { sdt: KHAC }); f.ghi(ma(1, 4), khac, `đổi ${ma(1, 4)}`);
+  await quyetViec(f.db, CHU, { to: '1-4', don: khac, loai: 'khach_khac', chon: 'cho' }, NAY);
   const moi = await f.trang(CHU);
-  assert.equal(moi.to[0].ma, du(1, 1)); assert.ok(moi.to[0].phat && 'sdt' in moi.to[0].phat && moi.to[0].phat.sdt === '0900000001' && moi.to[0].phat.link?.endsWith('/shop/1/orders?order_id=1')); assert.deepEqual(moi.bo[0].tuKhoa, []);
+  assert.equal(moi.daQuyet.length, 1); assert.ok(moi.daQuyet[0].dong.includes(du(1, 4))); assert.equal(moi.to[0].ma, du(1, 1)); assert.ok(moi.to[0].phat && 'sdt' in moi.to[0].phat && moi.to[0].phat.sdt === '0900000001' && moi.to[0].phat.link?.endsWith('/shop/1/orders?order_id=1')); assert.deepEqual(moi.bo[0].tuKhoa, []);
   const gd = await f.trang(GD);
   assert.equal(gd.to[0].ma, du(1, 1)); assert.deepEqual(gd.quyen, { quyet: true, sua: false, tien: true }); assert.equal(gd.bo[0].tuKhoa, undefined); assert.ok(gd.can.every((v) => v.nut.length > 0));
   for (const u of [NV, nguoi('lead'), nguoi('staff', { posIds: [P] }), nguoi('staff', { team: 'sale' }), nguoi('lead', { team: 'cskh' })]) {
@@ -58,10 +60,10 @@ void test('ai thấy gì: chủ, giám đốc thấy đủ mã và số điện 
     for (let i = 1; i <= 10; i++) for (const bo of [1, 2] as const) assert.ok(!chu.includes(ma(bo, i)), `lộ mã ${bo}-${i}`);
     assert.ok(!chu.includes('0900000001') && !chu.includes(KHAC), 'lộ số điện thoại'); assert.equal(r.to[0].ma, `XX-Y1-•••${ma(1, 1).slice(3)}`);
     assert.deepEqual(r.daQuyet, []); assert.ok(r.can.every((v) => !v.nut.length), 'không có nút quyết'); assert.equal(r.quyen.quyet, false);
-    assert.equal(r.tong.doi, 2, 'số tờ thì ai cũng thấy như nhau');
+    assert.equal(r.tong.doi, 3, 'số tờ thì ai cũng thấy như nhau');
   }
   const pos = await f.trang(nguoi('staff', { posIds: [P] }));
-  assert.deepEqual(pos.to[1].phat, { an: true }); assert.ok(!JSON.stringify(pos).includes('Khách cửa hàng khác')); assert.equal(pos.tong.doanhThu, 200);
+  assert.deepEqual(pos.to[1].phat, { an: true }); assert.ok(!JSON.stringify(pos).includes('Khách cửa hàng khác')); assert.equal(pos.tong.doanhThu, 300);
   for (const u of [nguoi('staff', { team: 'sale' }), nguoi('lead', { teamScope: { team: 'x' } as never })]) {
     const r = await f.trang(u);
     assert.equal(r.tong.doanhThu, null); assert.equal(r.quyen.tien, false); assert.deepEqual(r.can, []); assert.deepEqual(r.goi, []); assert.ok(!JSON.stringify(r).includes('Khách bí mật')); assert.deepEqual(r.to[0].doi, { an: true });
@@ -192,10 +194,13 @@ void test('Nên gọi: khách nhận hàng đủ 14 ngày mà chưa đổi, sắ
   f.phat(1, 3, f.don(3, { ngay: '2027-01-01', status: 2, sdt: '0900000003' })); // chưa nhận hàng
   f.phat(1, 4, f.don(4, { ngay: '2026-12-26', status: 3, sdt: '0900000004', ten: 'Khách D' })); f.phat(2, 4, f.don(5, { ngay: '2026-12-27', status: 3, sdt: '84900000004', ten: 'Khách D' })); // một khách hai tờ
   f.phat(1, 5, f.don(6, { ngay: '2026-12-26', status: 3, sdt: '0900000005' })); f.ghi(ma(1, 5), f.don(7, { ngay: '2027-01-12', sdt: '0900000005' }), `đổi ${ma(1, 5)}`); // đã đổi
-  f.don(8, { ngay: '2027-01-15', sdt: '0900000004' }); f.don(9, { ngay: '2026-12-20', sdt: '0900000001' }); f.don(10, { ngay: '2027-01-16', sdt: '0900000001', status: 6 });
+  f.don(80, { ngay: '2027-01-13', sdt: '0900000004' }); f.don(8, { ngay: '2027-01-15', sdt: '0900000004' }); f.don(9, { ngay: '2026-12-20', sdt: '0900000001' }); f.don(10, { ngay: '2027-01-16', sdt: '0900000001', status: 6 });
   const r = await f.trang();
   assert.deepEqual(r.goi.map((g) => [g.khoa, g.to.length, g.donMoi?.so ?? null, g.nhanNgay, g.conNgay]), [['1-4', 2, '8', '2026-12-26', 26], ['1-1', 1, null, '2027-01-06', 26]]);
   assert.equal(r.goi[0].qua, 'Quà 1, Quà 2');
+  // Đơn có ghi một mã bất kỳ thì không phải "mua lại mà quên ghi mã".
+  f.ghi(ma(2, 4), f.don(12, { ngay: '2027-01-17', sdt: '0900000004' }), `đổi ${ma(2, 4)}`); assert.deepEqual((await f.trang()).goi.map((g) => [g.khoa, g.to.length, g.donMoi?.so ?? null])[0], ['1-4', 1, '8']);
+  f.raw.exec("DELETE FROM voucher_don WHERE don LIKE '%:12'"); f.raw.exec("DELETE FROM raw_pos_orders WHERE id LIKE '%:12'");
   assert.equal((await quyetViec(f.db, NV, { to: '1-4', loai: 'goi', chon: 'roi' }, NAY)).body.ok, true, 'ai có trang cũng đánh dấu đã gọi được');
   assert.deepEqual((await f.trang()).goi.map((g) => [g.khoa, g.daGoi]), [['1-1', false], ['1-4', true]]);
   assert.equal((await quyetViec(f.db, nguoi('staff', { posIds: [Q] }), { to: '1-1', loai: 'goi', chon: 'roi' }, NAY)).status, 403);

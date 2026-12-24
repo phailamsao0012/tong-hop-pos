@@ -31,6 +31,10 @@ void test('bộ gõ tiếng Việt đổi chữ thành dấu vẫn ra đúng mã
   assert.deepEqual(dung('đổi 6tảnh'), ['6TA3NH']);
   assert.deepEqual(dung('đổi 3ưx9fd'), ['3WX9FD']);
   assert.deepEqual(dung('đổi 6TẢNH'.normalize('NFD')), ['6TA3NH']);
+  // Hai mã có thật cùng gõ ra một chữ (Telex "7AR4KP", VNI "7A34KP" đều thành "7Ả4KP") thì không đoán hộ.
+  const doi: KhoMa = { ma: new Set(['7AR4KP', '7A34KP']), dau: ['XXYY'] };
+  assert.deepEqual(docMa('đổi 7Ả4KP', doi), []); assert.deepEqual(docMa('đổi XX-YY-7Ả4KP', doi).map((x) => x.dung), [false]);
+  assert.deepEqual(docMa('đổi 7Ả4KP', { ...doi, ma: new Set(['7A34KP']) }), [{ ma: '7A34KP', dung: true }]);
   assert.deepEqual(phimDaGo('7K4MPA'), []);
   assert.deepEqual(phimDaGo('Ả'), []);
 });
