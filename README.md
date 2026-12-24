@@ -35,3 +35,5 @@ nap-ma-voucher.mjs: lệnh nạp danh sách mã vào database trên máy chạy 
 do-nguoi-giu.mjs (24/12): lệnh đo CHỈ ĐỌC, không phải bản web. Đếm ghi chú cuộc gọi viết trên khách đứng tên người ngoài CSKH rơi vào loại khách nào (có ghi chú, có đơn, mới tạo trong mấy ngày), để tìm cách đọc các ghi chú đó nhanh hơn. Chỉ in số đếm, không in mã người, tên, số điện thoại. Chạy: node do-nguoi-giu.mjs --db <thp.sqlite>.
 
 kiem-moc.mjs (24/12): lệnh đo CHỈ ĐỌC, không phải bản web. Chụp danh sách ghi chú hôm nay và mốc đọc của từng nhân viên, vài giờ sau so lại để biết lúc chụp còn thiếu bao nhiêu ghi chú viết trước mốc. Chỉ in số đếm. Chạy: node kiem-moc.mjs --db <thp.sqlite> --chup <tệp mới .json>, sau đó node kiem-moc.mjs --db <thp.sqlite> --so <tệp đó>.
+
+xem-moc-that.mjs (24/12): lệnh xem trước CHỈ ĐỌC, không phải bản web. Chạy đúng mã tính mốc giờ của mục Cuộc gọi trên database, in câu mà web sẽ hiện và số đếm. Chạy: node xem-moc-that.mjs --db <thp.sqlite>.
