@@ -69,18 +69,20 @@ function GapBadge({ minutes }: { minutes: number | null | undefined }) {
 /** Dải 11 ô 7h–17h: đậm theo số cuộc, ô trắng là trống, ô 12h (nghỉ trưa) gạch chéo; bấm một ô để lọc giờ đó, bấm lại để bỏ. */
 function HourStrip({ counts, active, onPick, size = 'md' }: { counts: number[]; active?: number | null; onPick?: (hour: number | null) => void; size?: 'sm' | 'md' }) {
   const max = Math.max(1, ...counts);
-  // Ô nhỏ trong bảng: dưới 137.5rem khoảng 10px, khe 1px (11 ô ≤ 120px); từ 137.5rem (2200px) rộng hơn.
-  const cell = size === 'sm' ? 'h-3.5 w-2.5 text-[9px] min-[137.5rem]:h-4 min-[137.5rem]:w-3.5' : 'h-7 min-w-7 px-1 text-[11px]';
+  // Ô nhỏ trong bảng: dưới 137.5rem khoảng 10px, khe 1px (11 ô ≤ 120px); từ 137.5rem (2200px) rộng hơn. Dưới 1024px bảng thành thẻ: dải chiếm
+  // cả bề ngang thẻ, 11 ô chia đều và có số như khung Lịch sử (trước đó ô nở 32px theo vùng chạm nên bị cắt mất nửa sau).
+  const cell = size === 'sm' ? 'h-3.5 w-2.5 text-[9px] max-lg:h-8 max-lg:!min-w-0 max-lg:flex-1 max-lg:text-[11px] min-[137.5rem]:h-4 min-[137.5rem]:w-3.5' : 'h-7 min-w-7 px-1 text-[11px]';
+  const so = (n: number) => (size === 'md' ? n || '' : <span className="lg:hidden">{n || ''}</span>);
   return (
-    <span className={`inline-flex ${size === 'sm' ? 'gap-px min-[137.5rem]:gap-0.5' : 'gap-0.5'}`} role={onPick ? 'group' : undefined} aria-label="Số cuộc theo giờ 7h–17h">
+    <span className={`inline-flex ${size === 'sm' ? 'gap-px max-lg:w-full max-lg:max-w-[26rem] max-lg:gap-0.5 min-[137.5rem]:gap-0.5' : 'gap-0.5'}`} role={onPick ? 'group' : undefined} aria-label="Số cuộc theo giờ 7h–17h">
       {counts.map((n, i) => {
         const hour = DAI_GIO_TU + i, lunch = hour === 12, on = active === hour;
         const style = n ? { background: `color-mix(in oklab, var(--primary) ${Math.round(18 + (n / max) * 72)}%, transparent)` } : undefined;
         const cls = `num inline-flex items-center justify-center rounded-[4px] border ${on ? 'border-ink' : 'border-line'} ${cell} ${n / max > 0.55 ? 'text-white' : 'text-ink-2'} ${!n && lunch ? 'bg-[repeating-linear-gradient(45deg,var(--line)_0_2px,transparent_2px_6px)]' : ''}`;
         const title = `${hour}h${lunch ? ' (nghỉ trưa)' : ''}: ${n} cuộc`;
         return onPick
-          ? <button key={hour} type="button" className={`${cls} cursor-pointer`} style={style} title={title} aria-pressed={on} onClick={(e) => { e.stopPropagation(); onPick(on ? null : hour); }}>{size === 'md' ? (n || '') : ''}</button>
-          : <span key={hour} className={cls} style={style} title={title}>{size === 'md' ? (n || '') : ''}</span>;
+          ? <button key={hour} type="button" className={`${cls} cursor-pointer`} style={style} title={title} aria-pressed={on} onClick={(e) => { e.stopPropagation(); onPick(on ? null : hour); }}>{so(n)}</button>
+          : <span key={hour} className={cls} style={style} title={title}>{so(n)}</span>;
       })}
     </span>
   );
@@ -348,7 +350,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                           <td className={`n hidden min-[137.5rem]:table-cell ${low ? 'text-bad' : ''}`}>{vi.format(Math.round(v))}</td>
                           <td className="hidden min-[137.5rem]:table-cell"><ProgressBar value={v} max={maxPerDay} size="sm" width={56} low={low} /></td>
                           {days.length > 1 && <td className="hidden min-[137.5rem]:table-cell"><Sparkline data={days.map((d) => metricOfDay(s.byDay[d]))} width={72} height={22} reveal /></td>}
-                          <td><HourStrip counts={s.hours} size="sm" onPick={(h) => void openHistory(s, h)} /></td>
+                          <td className="max-lg:col-span-full"><HourStrip counts={s.hours} size="sm" onPick={(h) => void openHistory(s, h)} /></td>
                           <td className="n text-xs">{hoursText(s)}</td>
                           <td className="n text-xs" title={s.quangTrongNgay ? `Ngày tệ nhất ${dmy(s.quangTrongNgay)}${multiDay ? ` · ${s.ngayDo ?? 0} ngày có quãng đỏ (từ 120 phút)` : ''}` : undefined}>
                             <GapBadge minutes={s.quangTrongPhut} />
@@ -370,7 +372,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                       <td className="n leading-tight"><div>{vi.format(totals.knm)}</div><div className={`text-[11px] font-normal ${totals.flags ? 'text-bad' : 'text-ink-4'}`}>{vi.format(totals.flags)} cần soi</div></td>
                       <td className="n">{vi.format(totals.customers)}</td>
                       <td colSpan={days.length > 1 ? 3 : 2} className="mut hidden text-xs min-[137.5rem]:table-cell">TB {vi.format(avgCalls)} cuộc/người/ngày</td>
-                      <td><HourStrip counts={totals.hours} size="sm" /></td>
+                      <td className="max-lg:col-span-full"><HourStrip counts={totals.hours} size="sm" /></td>
                       <td className="n text-xs">{teamHoursText}</td>
                       <td className="n text-xs">{vi.format(redPeople)} người đỏ</td>
                       {showDayCols && days.map((d) => <td key={d} className="n hidden text-xs min-[137.5rem]:table-cell">{metric === 'calls' ? dailyTotals.find((x) => x.day === d)?.calls : dailyTotals.find((x) => x.day === d)?.customers}</td>)}
