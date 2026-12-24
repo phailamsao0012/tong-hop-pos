@@ -15,6 +15,7 @@ export async function guiVoucher<T extends object>(request: Request, viec: strin
     const user = await getSessionUser();
     if (!user) return ghi(unauthorized(), 'Voucher: chưa đăng nhập');
     if (!canView(user, 'voucher')) return ghi(forbidden('Tài khoản của bạn chưa được mở trang Voucher.'), 'Voucher: tài khoản chưa được mở trang');
+    if (user.actingAs) return ghi(forbidden('Đang "Xem như" tài khoản khác. Thoát chế độ này trước.'), 'Voucher: đang xem như tài khoản khác');
     const vao = await request.json().catch(() => null) as unknown;
     if (!vao || typeof vao !== 'object' || Array.isArray(vao)) return ghi(Response.json({ error: 'Dữ liệu gửi lên không đúng.' }, { status: 400 }), 'Voucher: dữ liệu gửi lên không đúng');
     const r = await lam(env.DB, user, vao as Record<string, unknown>);

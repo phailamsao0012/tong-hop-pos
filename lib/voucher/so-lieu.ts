@@ -135,9 +135,14 @@ function viecXem(nap: Nap, u: NguoiXem, k: KetQuaTo, v: Viec, shop: ReadonlyMap<
   const nut = (nhan: string, d: Don, loai: LoaiViec, chon: string, phu = false) => ({ nhan, phu, gui: { to, don: d.id, loai, chon } });
   const dau = `${ma} · ${qua}`, nguoi = (d: Don) => d.nguoi || 'chưa rõ người lên đơn';
   const NOI: Record<Exclude<LoaiViec, 'doc_sai'>, () => Pick<ViecXem, 'muc' | 'tieuDe' | 'dong' | 'nut' | 'nhac'>> = {
-    hai_don: () => ({ muc: 'do', tieuDe: 'Một mã ghi ở 2 đơn', dong: [dau, ...(donKhac ? [`Trước: ${them(tenDon(donKhac), phanKhach(u, donKhac), nguoi(donKhac))}`] : []), `Sau: ${them(tenDon(don), phanKhach(u, don), nguoi(don))}`],
-      nut: [nut('Giữ đơn trước', don, 'hai_don', 'khong'), ...(donKhac ? [nut('Giữ đơn sau', donKhac, 'hai_don', 'khong', true)] : [])],
-      nhac: `Đơn ${don.so}: mã voucher này đã đổi ở đơn ${donKhac?.so ?? 'khác'}, kiểm lại giúp em trước khi gửi quà.` }),
+    hai_don: () => {
+      // Tờ phát cho ai thì nút chính là giữ đơn của người đó; không rõ thì giữ đơn trước.
+      const chu = k.donPhat, cung = (d: Don | null) => !!d && !!chu && !!soSdt(chu.sdt) && soSdt(d.sdt) === soSdt(chu.sdt), giuSau = cung(don) && !cung(donKhac);
+      return { muc: 'do', tieuDe: 'Một mã ghi ở 2 đơn', dong: [dau, ...(chu && thayDon(u)(chu) && !(cung(don) && cung(donKhac)) ? [`Phát cho: ${them(phanKhach(u, chu), tenDon(chu))}`] : []),
+        ...(donKhac ? [`Trước: ${them(tenDon(donKhac), phanKhach(u, donKhac), nguoi(donKhac))}`] : []), `Sau: ${them(tenDon(don), phanKhach(u, don), nguoi(don))}`],
+        nut: [nut('Giữ đơn trước', don, 'hai_don', 'khong', giuSau), ...(donKhac ? [nut('Giữ đơn sau', donKhac, 'hai_don', 'khong', !giuSau)] : [])],
+        nhac: `Đơn ${don.so}: mã voucher này đã đổi ở đơn ${donKhac?.so ?? 'khác'}, kiểm lại giúp em trước khi gửi quà.` };
+    },
     khong_ro: () => {
       const d = donKhac ?? don;
       return { muc: 'cam', tieuDe: donKhac ? 'Chưa rõ đơn trước là phát hay đổi quà' : 'Ghi chú có cả chữ kèm và chữ đổi',
@@ -160,7 +165,7 @@ function viecXem(nap: Nap, u: NguoiXem, k: KetQuaTo, v: Viec, shop: ReadonlyMap<
   };
   const n = NOI[v.loai as Exclude<LoaiViec, 'doc_sai'>](), quyet = duocQuyet(u);
   const mo = [donKhac, don].flatMap((d) => { const link = d && linkDon(shop, d.pos, d.so); return d && link ? [{ nhan: `Mở đơn ${d.so}`, link }] : []; });
-  return { khoa: `${to}|${don.id}|${v.loai}`, ...n, nut: quyet ? n.nut : [], mo };
+  return { khoa: `${to}|${don.id}|${v.loai}`, ...n, dong: n.dong.map((d) => d.charAt(0).toUpperCase() + d.slice(1)), nut: quyet ? n.nut : [], mo };
 }
 
 function saiXem(nap: Nap, u: NguoiXem, s: Nap['sai'][number], shop: ReadonlyMap<string, string>): ViecXem {
