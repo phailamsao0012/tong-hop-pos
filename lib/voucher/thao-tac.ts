@@ -1,20 +1,22 @@
 // Việc làm trên trang Voucher: kiểm một mã, phát một tờ, bấm nút ở "Cần xem", bỏ tờ, sửa bộ. Không ghi gì lên Pancake.
 // Mỗi hàm trả `ghi` = câu vào Nhật ký: chỉ có số thứ tự tờ, không bao giờ có mã (route đặt vào auditHeaders).
 import { allowedPos, isOwner } from '@/lib/auth/access';
+import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { posShortName } from '@/lib/shared/pos-short';
 import { addDays } from '@/lib/shared/report-time';
 import { orderKeys, phoneVariants } from '@/lib/shared/search-query';
 import { shownPhone } from '@/lib/shared/tim-ban-ghi';
-import { DAI_MA, docMa, maGan, type KhoMa } from '@/lib/voucher/nhan-ma';
-import { docDon, duocQuyet, khoaTo, napVoucher, ngayDu, ngayGon, thayDon, toTheoKhoa, type Nap, type NguoiXem } from '@/lib/voucher/so-lieu';
-import { conSong, ngayVn, soSdt, type Don, type KetQuaTo } from '@/lib/voucher/trang-thai';
+import { ghiSai, phaiCho } from '@/lib/voucher/han-thu';
+import { boPhanDau, DAI_MA, docMa, maGan, type KhoMa } from '@/lib/voucher/nhan-ma';
+import { docDon, duocQuyet, goDuoc, hepTheoNguoi, khachCua, khoaTo, napVoucher, ngayDu, ngayGon, posCua, thayDon, thayPos, toTheoKhoa, type Nap, type NguoiXem } from '@/lib/voucher/so-lieu';
+import { conSong, dangHoi, ngayVn, soSdt, type Don, type KetQuaTo } from '@/lib/voucher/trang-thai';
 
 export type Mau = 'tot' | 'luu_y' | 'xau' | 'thuong';
 type Loi = { mau: Mau; tieuDe: string; dong: string[] };
 /** Dạng trả về của GET /api/voucher/kiem (app iPhone đọc cùng dạng này, đừng đổi tên trường). */
 export type KetQuaKiem = Loi & { ma: string | null; ghiChu: string | null; phatDuoc: boolean };
-/** Dạng trả về của POST /api/voucher/phat. */
-export type KetQuaPhat = Loi & { ok: boolean; chonPos: { pos: string; ten: string; khach: string }[] | null; to: string | null };
+/** Dạng trả về của POST /api/voucher/phat. `canSua` = ô phải gõ lại: tờ này không phát được, hay số đơn không đúng. */
+export type KetQuaPhat = Loi & { ok: boolean; chonPos: { pos: string; ten: string; khach: string }[] | null; to: string | null; canSua?: 'ma' | 'don' | null };
 export type TraLoi<T> = { status?: number; body: T; ghi: string };
 
 const CHUA_BAT: Loi = { mau: 'thuong', tieuDe: 'Chưa có mã voucher nào', dong: ['Phần voucher đang tắt hoặc chưa nạp mã.'] };
@@ -27,52 +29,78 @@ function kyTuKhongCo(kho: KhoMa): string | null {
   const co = new Set([...kho.ma].flatMap((m) => m.split(''))), ds = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter((c) => !co.has(c));
   return ds.length ? `Mã không bao giờ có: ${ds.join(' ')}.` : null;
 }
+/** Dài nhất: câu ghi chú "ĐỔI + mã, tặng + tên quà". Dán cả đoạn thì không phải tra mã. */
+const DAI_TRA = 80;
+const donPhatXem = (k: KetQuaTo, d: Don) => `đơn ${d.so} ngày ${ngayGon(k.phatTu === 'trang' ? k.to.phatLuc ?? d.tao : d.tao)}`;
 /** Đúng một mã có thật trong chữ gõ hoặc quét được. */
 function timTo(nap: Nap, chu: string): KetQuaTo | null {
-  const co = docMa(chu.slice(0, 200), nap.kho).filter((x) => x.dung);
+  const co = docMa(chu.slice(0, DAI_TRA), nap.kho).filter((x) => x.dung);
   return co.length === 1 ? nap.theoMa.get(co[0].ma) ?? null : null;
 }
-const saiMa = (nap: Nap, chu: string): Loi => {
-  const cum = chu.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(-DAI_MA);
-  const gan = cum.length === DAI_MA && maGan(cum, nap.kho).length > 0;
-  return { mau: 'xau', tieuDe: `Không có mã này trong ${nap.ket.length} tờ`, dong: [gan ? 'Gần giống một mã có thật: nhờ khách đọc lại từng ký tự.' : 'Xem lại 6 ký tự cuối in trên tờ.', kyTuKhongCo(nap.kho)].filter((x): x is string => !!x) };
-};
+/** Không có mã này. Đếm lượt sai của người không được thấy đủ mã, và không nói cho họ biết chữ gõ gần giống mã thật: câu đó giúp dò mã. */
+function saiMa(nap: Nap, u: NguoiXem, chu: string, now: number): Loi {
+  const cum = chu.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(-DAI_MA), quyet = duocQuyet(u);
+  if (!quyet && u.userId) ghiSai(u.userId, Math.ceil(boPhanDau(chu.slice(0, DAI_TRA), nap.kho).length / DAI_MA) || 1, now);
+  const gan = quyet && cum.length === DAI_MA && maGan(cum, nap.kho).length > 0;
+  return { mau: 'xau', tieuDe: `Không có mã này trong ${nap.ket.length} tờ`, dong: [gan ? 'Gần giống một mã có thật: nhờ khách đọc lại từng ký tự.' : 'Xem lại từng ký tự, 6 ký tự cuối in ở mặt trước của tờ.', kyTuKhongCo(nap.kho)].filter((x): x is string => !!x) };
+}
+/** Sai nhiều lần quá thì phải chờ, kể cả khi lần này gõ đúng. null = kiểm được. */
+function dangCho(u: NguoiXem, now: number): Loi | null {
+  const phut = duocQuyet(u) || !u.userId ? 0 : phaiCho(u.userId, now);
+  return phut ? { mau: 'luu_y', tieuDe: 'Thử sai nhiều lần quá', dong: [`Chờ ${phut > 90 ? `${Math.ceil(phut / 60)} giờ` : `${phut} phút`} rồi kiểm lại.`, 'Cần gấp thì nhờ chủ hệ thống hoặc giám đốc kiểm hộ.'] } : null;
+}
 
 // ----- Kiểm mã -----
 
 function kiemTo(nap: Nap, u: NguoiXem, k: KetQuaTo): KetQuaKiem {
   const bo = nap.bo.get(k.to.bo)!, ma = nap.dauDu(k.to), tang = `Tặng ${bo.ten}`, han = `Hạn đến hết ${ngayDu(bo.han)}`;
-  const thay = coDon(u, k.donPhat), ghiChu = `ĐỔI ${ma}, tặng ${bo.ten}`, chung = { ma, ghiChu: null, phatDuoc: false };
+  const ghiChu = `ĐỔI ${ma}, tặng ${bo.ten}`, chung = { ma, ghiChu: null, phatDuoc: false };
   if (k.tt === 'bo') return { mau: 'xau', tieuDe: 'Tờ này đã bỏ, không dùng được', dong: [k.to.boLyDo ? `Lý do: ${k.to.boLyDo}` : '', 'Đừng tặng quà theo mã này.'].filter(Boolean), ...chung };
   if (k.tt === 'doi' && k.donDoi) return { mau: 'xau', tieuDe: coDon(u, k.donDoi) ? `Mã đã đổi ở đơn ${k.donDoi.so}` : 'Mã đã đổi ở một đơn khác',
     dong: [[`Ngày ${ngayGon(k.donDoi.tao)}`, coDon(u, k.donDoi) ? k.donDoi.nguoi : ''].filter(Boolean).join(' · '), 'Đơn khác thì đừng tặng quà theo mã này nữa.'], ...chung };
   if (k.tt === 'qua_han' || nap.homNay > bo.han) return { mau: 'xau', tieuDe: `Hết hạn từ ngày ${ngayDu(addDays(bo.han, 1))}`, dong: [tang, 'Muốn cho đổi thì hỏi sếp trước khi hứa với khách.'], ...chung };
-  if (k.tt === 'chua') return { mau: 'luu_y', tieuDe: 'Mã thật nhưng chưa ghi là đã phát', dong: [tang, han, 'Đang đóng gói thì bấm phát. Khách đọc mã thì hỏi khách nhận tờ này từ gói hàng nào.'], ma, ghiChu, phatDuoc: true };
-  return { mau: 'tot', tieuDe: 'Dùng được', dong: [tang, ...(thay && k.donPhat ? [`Phát cho ${khach(u, k.donPhat)}`] : []), han], ma, ghiChu, phatDuoc: false };
+  if (k.tt === 'chua') return { mau: 'luu_y', tieuDe: 'Mã thật, chưa ghi là đã phát', dong: [tang, han, 'Đang đóng gói: bấm phát cho gói này.', 'Khách đọc mã để đổi quà: đừng bấm phát, ghi ĐỔI + mã vào đơn mới.'], ma, ghiChu, phatDuoc: true };
+  const phat = coDon(u, k.donPhat) ? `Phát cho ${khach(u, k.donPhat)}, ${donPhatXem(k, k.donPhat)}` : '';
+  // Đang có câu hỏi "đơn kia là phát hay đã đổi quà" thì chưa chắc mã còn dùng được.
+  if (k.viec.some((v) => v.loai === 'khong_ro' || v.loai === 'kem_hai')) return { mau: 'luu_y', tieuDe: 'Mã này đang có một việc chưa rõ',
+    dong: [duocQuyet(u) ? 'Trả lời việc đó ở phần Cần xem trước khi hứa với khách.' : 'Hỏi chủ hệ thống hoặc giám đốc trước khi hứa với khách.', tang, phat, han].filter(Boolean), ...chung };
+  // Câu này cho cả hai người: người nghe khách đọc mã, và người đang đóng gói cầm nhầm tờ đã phát.
+  return { mau: 'tot', tieuDe: 'Dùng được để đổi quà', dong: [tang, phat, han, 'Đang đóng gói thì lấy tờ khác, tờ này đã phát rồi.'].filter(Boolean), ma, ghiChu, phatDuoc: false };
 }
 
 const UU_TIEN = ['giu', 'doi', 'qua_han', 'chua', 'bo'];
 /** Khách làm mất tờ: tra bằng số điện thoại đủ số, chỉ trong các đơn người này được xem. */
-function kiemSdt(nap: Nap, u: NguoiXem, sdt: string): KetQuaKiem {
+function kiemSdt(nap: Nap, u: NguoiXem, sdt: string): { r: KetQuaKiem; to: KetQuaTo[] } {
+  const rong = { ma: null, ghiChu: null, phatDuoc: false };
+  if (hepTheoNguoi(u)) return { to: [], r: { mau: 'thuong', tieuDe: 'Tài khoản này không tra được theo số điện thoại', dong: ['Nhờ khách đọc 6 ký tự cuối in trên tờ.'], ...rong } };
   const ds = nap.ket.filter((k) => coDon(u, k.donPhat) && (soSdt(k.donPhat.sdt) === sdt || (k.phatTu === 'trang' && soSdt(k.to.sdt) === sdt))).sort((a, b) => UU_TIEN.indexOf(a.tt) - UU_TIEN.indexOf(b.tt));
-  if (!ds.length) return { mau: 'thuong', tieuDe: 'Chưa thấy tờ nào phát cho số này', dong: ['Có thể lúc gói hàng chưa ghi mã. Nhờ khách đọc mã trên tờ.'], ma: null, ghiChu: null, phatDuoc: false };
+  if (!ds.length) return { to: [], r: { mau: 'thuong', tieuDe: `Chưa thấy tờ nào phát cho số này${u.posIds ? ' ở các cửa hàng bạn xem được' : ''}`, dong: ['Có thể lúc gói hàng chưa ghi mã. Nhờ khách đọc mã trên tờ.'], ...rong } };
   const [dau, ...con] = ds, r = kiemTo(nap, u, dau), giu = con.filter((k) => k.tt === 'giu');
-  return { ...r, dong: [...r.dong, `Mã: ${nap.dauDu(dau.to)}`, ...(giu.length ? [`Khách còn giữ: ${giu.map((k) => `${nap.dauDu(k.to)} (${nap.bo.get(k.to.bo)?.ten ?? ''})`).join(', ')}`] : [])] };
+  return { to: ds, r: { ...r, dong: [...r.dong, `Mã: ${nap.dauDu(dau.to)}`, ...(giu.length ? [`Khách còn giữ: ${giu.map((k) => `${nap.dauDu(k.to)} (${nap.bo.get(k.to.bo)?.ten ?? ''})`).join(', ')}`] : [])] } };
 }
 
 export const laSdt = (q: string) => phoneVariants(q).length > 0;
-/** Tra một mã (gõ, quét) hoặc một số điện thoại. */
-export async function kiemMa(db: D1Database, u: NguoiXem, q: string, now = Date.now()): Promise<KetQuaKiem> {
-  const rong = { ma: null, ghiChu: null, phatDuoc: false }, chu = q.trim().slice(0, 200), nap = await napVoucher(db, now);
-  if (!nap) return { ...CHUA_BAT, ...rong };
-  if (!chu) return { mau: 'thuong', tieuDe: 'Gõ 6 ký tự cuối của mã', dong: ['Hoặc gõ đủ số điện thoại của khách.'], ...rong };
+const TT: Record<KetQuaTo['tt'], string> = { chua: 'chưa phát', giu: 'khách đang giữ', doi: 'đã đổi quà', qua_han: 'quá hạn', bo: 'đã bỏ' };
+/** Tra một mã (gõ, quét) hoặc một số điện thoại. `ghi` = câu vào Nhật ký, không có mã và không có đủ số điện thoại. */
+export async function kiemGhi(db: D1Database, u: NguoiXem, q: string, now = Date.now()): Promise<TraLoi<KetQuaKiem>> {
+  const chu = q.trim(), nap = await napVoucher(db, now);
+  const tra = (l: Loi, ghi: string): TraLoi<KetQuaKiem> => ({ body: { ...l, ma: null, ghiChu: null, phatDuoc: false }, ghi: `Kiểm voucher: ${ghi}` });
+  if (!nap) return tra(CHUA_BAT, 'chưa nạp mã');
+  if (!chu) return tra({ mau: 'thuong', tieuDe: 'Gõ 6 ký tự cuối của mã', dong: ['Hoặc gõ đủ số điện thoại của khách.'] }, 'chưa gõ gì');
+  if (chu.length > DAI_TRA) return tra({ mau: 'thuong', tieuDe: 'Chữ dài quá', dong: ['Chỉ gõ 6 ký tự cuối của mã, hoặc số điện thoại của khách.'] }, 'chữ dài quá');
+  if (laSdt(chu) && !docMa(chu, nap.kho).length) {
+    const { r, to } = kiemSdt(nap, u, soSdt(phoneVariants(chu)[0]));
+    return { body: r, ghi: `Tìm voucher theo số điện thoại •••${chu.replace(/\D/g, '').slice(-3)}: ${to.length ? `tờ số ${to.map((k) => khoaTo(k.to)).join(', ')}` : 'không có tờ nào'}` };
+  }
+  const cho = dangCho(u, now);
+  if (cho) return tra(cho, 'sai nhiều lần, đang phải chờ');
   const to = timTo(nap, chu);
-  if (to) return kiemTo(nap, u, to);
-  if (laSdt(chu)) return kiemSdt(nap, u, soSdt(phoneVariants(chu)[0]));
-  if (/^[\d\s.+-]+$/.test(chu)) return { mau: 'thuong', tieuDe: 'Gõ đủ số điện thoại', dong: ['Mã trên tờ luôn có cả chữ lẫn số, 6 ký tự.'], ...rong };
-  if (chu.replace(/[^\p{L}\p{N}]/gu, '').length < DAI_MA - 1) return { mau: 'thuong', tieuDe: 'Gõ đủ 6 ký tự cuối của mã', dong: [], ...rong };
-  return { ...saiMa(nap, chu), ...rong };
+  if (to) return { body: kiemTo(nap, u, to), ghi: `Kiểm voucher tờ số ${khoaTo(to.to)}: ${TT[to.tt]}` };
+  if (/^[\d\s.+-]+$/.test(chu)) return tra({ mau: 'thuong', tieuDe: 'Gõ đủ số điện thoại', dong: ['Mã trên tờ luôn có cả chữ lẫn số, 6 ký tự.'] }, 'chưa đủ số điện thoại');
+  if (boPhanDau(chu, nap.kho).length < DAI_MA - 1) return tra({ mau: 'thuong', tieuDe: 'Gõ đủ 6 ký tự cuối của mã', dong: [] }, 'chưa đủ ký tự');
+  return tra(saiMa(nap, u, chu, now), 'không có mã này');
 }
+export const kiemMa = async (...vao: Parameters<typeof kiemGhi>): Promise<KetQuaKiem> => (await kiemGhi(...vao)).body;
 
 // ----- Phát một tờ -----
 
@@ -82,50 +110,57 @@ const soDon = (s: string) => /[?&]order_id=([A-Za-z0-9]+)/.exec(s)?.[1] ?? s.tri
 
 /** Gắn tờ với đơn của gói hàng. Hai người bấm cùng lúc thì chỉ một người được (câu UPDATE kiểm lại trạng thái cũ). */
 export async function phatTo(db: D1Database, u: NguoiXem, vao: { ma: string; don: string; pos?: string }, now = Date.now()): Promise<TraLoi<KetQuaPhat>> {
-  const nap = await napVoucher(db, now), tra = (l: Loi, to: string | null, ghi: string, chonPos: KetQuaPhat['chonPos'] = null, ok = false): TraLoi<KetQuaPhat> => ({ body: { ok, ...l, chonPos, to }, ghi });
+  const nap = await napVoucher(db, now), tra = (l: Loi, to: string | null, ghi: string, canSua: KetQuaPhat['canSua'] = null, chonPos: KetQuaPhat['chonPos'] = null, ok = false): TraLoi<KetQuaPhat> => ({ body: { ok, ...l, chonPos, to, canSua }, ghi });
   if (!nap) return tra(CHUA_BAT, null, 'Phát voucher: chưa nạp mã');
-  const k = timTo(nap, vao.ma);
-  if (!k) return tra(saiMa(nap, vao.ma), null, 'Phát voucher: mã không có trong danh sách');
+  const cho = dangCho(u, now), k = cho ? null : timTo(nap, vao.ma);
+  if (cho) return tra(cho, null, 'Phát voucher: sai nhiều lần, đang phải chờ');
+  if (!k) return tra(saiMa(nap, u, vao.ma, now), null, 'Phát voucher: mã không có trong danh sách', 'ma');
+  const cuaDon = (d: Don) => [`Đơn ${d.so}`, posShortName(d.pos), coDon(u, d) ? khach(u, d) : ''].filter(Boolean).join(' · ');
   const to = khoaTo(k.to), ma = nap.dauDu(k.to), bo = nap.bo.get(k.to.bo)!, so = soDon(vao.don), xem = `Phát tờ số ${to}`;
-  if (!so) return tra({ mau: 'luu_y', tieuDe: 'Thiếu số đơn', dong: ['Gõ số đơn Pancake của gói hàng này.'] }, to, `${xem}: thiếu số đơn`);
+  if (!so) return tra({ mau: 'luu_y', tieuDe: 'Thiếu số đơn', dong: ['Gõ số đơn Pancake của gói hàng này.'] }, to, `${xem}: thiếu số đơn`, 'don');
 
   const keys = orderKeys(so, vao.pos ? allowedPos(u).filter((p) => p === vao.pos) : allowedPos(u)), dsDon = keys.length ? [...(await docDon(db, keys)).values()] : [];
   if (k.tt !== 'chua') {
     const cung = k.donPhat && dsDon.some((d) => d.id === k.donPhat?.id);
-    if (k.tt === 'giu' && cung) return tra({ mau: 'tot', tieuDe: `Tờ ${ma} đã ghi cho đơn ${so} rồi`, dong: ['Không cần làm gì nữa.'] }, to, `${xem}: đã phát cho chính đơn ${so}`, null, true);
+    if (k.tt === 'giu' && k.donPhat && cung) return tra({ mau: 'tot', tieuDe: `Tờ ${ma} đã ghi cho đơn ${so} rồi`, dong: [cuaDon(k.donPhat), dsDon.filter(conSong).length > 1 ? 'Gói của cửa hàng khác thì lấy tờ khác.' : 'Không cần làm gì nữa.'] }, to, `${xem}: đã phát cho chính đơn ${so}`, null, null, true);
     const r = kiemTo(nap, u, k);
-    if (k.tt === 'giu') return tra({ mau: 'xau', tieuDe: `Tờ ${ma} đã phát rồi`, dong: [coDon(u, k.donPhat) ? `Phát cho ${khach(u, k.donPhat)}, đơn ${k.donPhat.so} ngày ${ngayGon(k.to.phatLuc ?? k.donPhat.tao)}.` : '', 'Lấy tờ khác.'].filter(Boolean) }, to, `${xem}: đã phát từ trước`);
-    return tra({ mau: 'xau', tieuDe: r.tieuDe, dong: ['Lấy tờ khác.'] }, to, `${xem}: tờ không phát được (${k.tt})`);
+    if (k.tt === 'giu') return tra({ mau: 'xau', tieuDe: `Tờ ${ma} đã phát rồi`, dong: [coDon(u, k.donPhat) ? `Phát cho ${khach(u, k.donPhat)}, ${donPhatXem(k, k.donPhat)}.` : '', 'Lấy tờ khác.'].filter(Boolean) }, to, `${xem}: đã phát từ trước`, 'ma');
+    return tra({ mau: 'xau', tieuDe: r.tieuDe, dong: ['Lấy tờ khác.'] }, to, `${xem}: tờ không phát được (${k.tt})`, 'ma');
   }
-  if (nap.homNay > bo.han) return tra({ mau: 'xau', tieuDe: `Tờ này hết hạn ngày ${ngayDu(bo.han)}`, dong: ['Đừng phát tờ hết hạn cho khách.'] }, to, `${xem}: hết hạn`);
-  if (!dsDon.length) return tra({ mau: 'luu_y', tieuDe: `Chưa thấy đơn ${so.slice(0, 20)}`, dong: ['Đơn mới tạo thì đợi khoảng 5 phút rồi bấm lại. Hoặc xem lại số đơn.'] }, to, `${xem}: không thấy đơn`);
+  if (nap.homNay > bo.han) return tra({ mau: 'xau', tieuDe: `Tờ này hết hạn ngày ${ngayDu(bo.han)}`, dong: ['Đừng phát tờ hết hạn cho khách.'] }, to, `${xem}: hết hạn`, 'ma');
+  if (!dsDon.length) return tra({ mau: 'luu_y', tieuDe: `Chưa thấy đơn ${so.slice(0, 20)}`, dong: ['Đơn mới tạo thì đợi khoảng 5 phút rồi bấm lại. Hoặc xem lại số đơn.'] }, to, `${xem}: không thấy đơn`, 'don');
   const song = dsDon.filter(conSong);
-  if (!song.length) return tra({ mau: 'xau', tieuDe: `Đơn ${so} đã huỷ hoặc hoàn`, dong: ['Không bỏ voucher vào gói này.'] }, to, `${xem}: đơn ${so} đã huỷ hoặc hoàn`);
-  // Hai cửa hàng trùng số đơn: đơn cũ quá 30 ngày thì bỏ qua; vẫn còn hơn một thì hỏi.
-  const moi = song.filter((d) => ngayVn(d.tao) >= addDays(nap.homNay, -NGAY_DON_GOI)), hop = moi.length ? moi : song;
-  if (hop.length > 1) return tra({ mau: 'luu_y', tieuDe: `Có ${hop.length} đơn cùng số ${so}`, dong: ['Chọn đúng cửa hàng của gói này.'] }, to, `${xem}: hỏi cửa hàng của đơn ${so}`,
-    hop.map((d) => ({ pos: d.pos, ten: posShortName(d.pos), khach: [`Đơn ngày ${ngayGon(d.tao)}`, coDon(u, d) && khach(u, d)].filter(Boolean).join(' · ') })));
-  const don = hop[0], coRoi = nap.ket.find((x) => x.donPhat?.id === don.id), TRUNG: Loi = { mau: 'luu_y', tieuDe: `Đơn ${so} đã có một tờ`, dong: ['Mỗi gói hàng bỏ một tờ.'] };
-  if (coRoi) return tra({ ...TRUNG, dong: [`Tờ đã ghi: ${khoaTo(coRoi.to) === to ? ma : `${nap.bo.get(coRoi.to.bo)?.ten ?? ''} số ${coRoi.to.stt}`}.`, ...TRUNG.dong] }, to, `${xem}: đơn ${so} đã có tờ khác`);
+  if (!song.length) return tra({ mau: 'xau', tieuDe: `Đơn ${so} đã huỷ hoặc hoàn`, dong: ['Không bỏ voucher vào gói này.'] }, to, `${xem}: đơn ${so} đã huỷ hoặc hoàn`, 'don');
+  // Hai cửa hàng trùng số đơn: đơn cũ quá 30 ngày thì bỏ qua; vẫn còn hơn một thì hỏi. Chỉ có đơn cũ thì cũng hỏi: đơn mới của gói này có khi chưa về
+  // web, tự ghi vào đơn cũ là phát nhầm khách mà không ai biết.
+  const moi = song.filter((d) => ngayVn(d.tao) >= addDays(nap.homNay, -NGAY_DON_GOI)), cu = !moi.length, hop = cu ? song : moi;
+  if (hop.length > 1 || (cu && !vao.pos)) return tra(cu ? { mau: 'luu_y', tieuDe: `Đơn ${so} là đơn cũ, đúng gói này không?`, dong: ['Đơn mới tạo thì đợi khoảng 5 phút rồi bấm lại.', 'Đúng đơn cũ thì chọn bên dưới.'] } : { mau: 'luu_y', tieuDe: `Có ${hop.length} đơn cùng số ${so}`, dong: ['Chọn đúng cửa hàng của gói này.'] },
+    to, `${xem}: hỏi lại đơn ${so}`, null, hop.map((d) => ({ pos: d.pos, ten: posShortName(d.pos), khach: [`Đơn ngày ${cu ? ngayDu(ngayVn(d.tao)) : ngayGon(d.tao)}`, ORDER_STATUS[d.status], coDon(u, d) && khach(u, d)].filter(Boolean).join(' · ') })));
+  const don = hop[0], coRoi = nap.ket.find((x) => x.tt !== 'bo' && x.donPhat?.id === don.id), TRUNG: Loi = { mau: 'luu_y', tieuDe: `Đơn ${so} đã có một tờ`, dong: ['Mỗi gói hàng bỏ một tờ.'] };
+  if (coRoi) return tra({ ...TRUNG, dong: [`Tờ đã ghi: ${khoaTo(coRoi.to) === to ? ma : `${nap.bo.get(coRoi.to.bo)?.ten ?? ''} số ${coRoi.to.stt}`}.`, ...TRUNG.dong] }, to, `${xem}: đơn ${so} đã có tờ khác`, 'don');
   let doi = 0;
   try {
     doi = Number((await db.prepare('UPDATE voucher_ma SET don_phat=?,phat_luc=?,phat_boi=?,sdt=? WHERE ma=? AND bo_luc IS NULL AND don_phat IS ?')
       .bind(don.id, new Date(now).toISOString().slice(0, 19), u.displayName ?? null, soSdt(don.sdt) || null, k.to.ma, k.to.donPhat).run()).meta.changes);
-  } catch (error) { if (!/UNIQUE/i.test(String(error))) throw error; return tra(TRUNG, to, `${xem}: đơn ${so} vừa có tờ khác`); }
-  if (!doi) return tra({ mau: 'luu_y', tieuDe: 'Tờ này vừa có người phát', dong: ['Bấm kiểm lại mã để xem.'] }, to, `${xem}: vừa có người phát`);
+  } catch (error) { if (!/UNIQUE/i.test(String(error))) throw error; return tra(TRUNG, to, `${xem}: đơn ${so} vừa có tờ khác`, 'don'); }
+  if (!doi) return tra({ mau: 'luu_y', tieuDe: 'Tờ này vừa có người phát', dong: ['Bấm kiểm lại mã để xem.'] }, to, `${xem}: vừa có người phát`, 'ma');
   const con = nap.ket.filter((x) => x.to.bo === k.to.bo && x.tt === 'chua').length - 1;
-  return tra({ mau: 'tot', tieuDe: `Đã phát ${ma}`, dong: [[`Đơn ${so}`, posShortName(don.pos), coDon(u, don) ? khach(u, don) : ''].filter(Boolean).join(' · '), `Còn ${con} tờ ${bo.ten} chưa phát.`] }, to, `${xem} cho đơn ${so} (${posShortName(don.pos)})`, null, true);
+  return tra({ mau: 'tot', tieuDe: `Đã phát ${ma}`, dong: [cuaDon(don), `Còn ${con} tờ ${bo.ten} chưa phát.`] }, to, `${xem} cho đơn ${so} (${posShortName(don.pos)})`, null, null, true);
 }
 
-/** Bỏ gắn một tờ phát nhầm: người có trang làm được trong ngày, chủ hệ thống và giám đốc lúc nào cũng được. Đã đổi quà thì thôi. */
+/** Bỏ gắn một tờ phát nhầm (ai gỡ được: goDuoc ở so-lieu.ts). Đã đổi quà thì thôi. */
 export async function huyPhat(db: D1Database, u: NguoiXem, khoa: string, now = Date.now()): Promise<TraLoi<KetQuaPhat>> {
   const nap = await napVoucher(db, now), k = nap && toTheoKhoa(nap, khoa), tra = (ok: boolean, mau: Mau, tieuDe: string, dong: string[], ghi: string, status?: number): TraLoi<KetQuaPhat> => ({ status, body: { ok, mau, tieuDe, dong, chonPos: null, to: k ? khoa : null }, ghi: `Hoàn tác phát tờ số ${k ? khoa : '?'}: ${ghi}` });
   if (!nap || !k) return tra(false, 'xau', 'Không thấy tờ này', [], 'không có tờ', 404);
   if (k.phatTu !== 'trang' || !k.to.donPhat) return tra(false, 'luu_y', 'Tờ này không phát ở trang Voucher', ['Phát bằng ghi chú đơn thì xoá mã khỏi ghi chú trên Pancake.'], 'không phát ở trang');
   if (k.tt === 'doi') return tra(false, 'xau', 'Khách đã đổi quà bằng tờ này', ['Không gỡ được nữa.'], 'đã đổi quà');
-  if (!duocQuyet(u) && ngayVn(k.to.phatLuc ?? '1970-01-01T00:00:00') !== nap.homNay) return tra(false, 'xau', 'Chỉ sửa được tờ phát trong hôm nay', ['Tờ cũ hơn thì nhờ chủ hệ thống hoặc giám đốc.'], 'quá ngày');
+  const vi = goDuoc(nap, u, k);
+  if (vi === 'pham_vi') return tra(false, 'xau', 'Tờ này không thuộc phạm vi của bạn', ['Nhờ người đã phát, chủ hệ thống hoặc giám đốc gỡ.'], 'ngoài phạm vi', 403);
+  if (vi) return tra(false, 'xau', 'Chỉ sửa được tờ phát trong hôm nay', ['Tờ cũ hơn thì nhờ chủ hệ thống hoặc giám đốc.'], 'quá ngày');
+  const conGhi = await db.prepare('SELECT 1 AS co FROM voucher_don WHERE ma=? AND don=?').bind(k.to.ma, k.to.donPhat).first();
   const r = await db.prepare('UPDATE voucher_ma SET don_phat=NULL,phat_luc=NULL,phat_boi=NULL,sdt=NULL WHERE ma=? AND don_phat=?').bind(k.to.ma, k.to.donPhat).run();
-  return Number(r.meta.changes) ? tra(true, 'tot', `Đã gỡ tờ số ${k.to.stt}`, ['Tờ về lại số chưa phát.'], 'xong') : tra(false, 'luu_y', 'Tờ này vừa có người sửa', ['Tải lại trang để xem.'], 'vừa có người sửa');
+  const so = k.to.donPhat.slice(k.to.donPhat.indexOf(':') + 1);
+  return Number(r.meta.changes) ? tra(true, conGhi ? 'luu_y' : 'tot', `Đã gỡ tờ số ${k.to.stt}`, [conGhi ? `Ghi chú đơn ${so} vẫn còn mã này: xoá mã ở Pancake nữa thì tờ mới về số chưa phát.` : 'Tờ về lại số chưa phát.'], 'xong') : tra(false, 'luu_y', 'Tờ này vừa có người sửa', ['Tải lại trang để xem.'], 'vừa có người sửa');
 }
 
 // ----- Nút ở "Cần xem" và "Nên gọi" -----
@@ -135,7 +170,8 @@ const CHON: Record<string, readonly string[]> = {
   hai_don: ['khong'], khong_ro: ['phat', 'doi'], khach_khac: ['cho', 'khong'], qua_han: ['cho', 'khong'], chua_phat: ['dung'], chua_qua: ['xem'], doi_huy: ['xem'], go_qua: ['xem'], da_bo: ['xem'], goi: ['roi'],
 };
 export type VaoQuyet = { to?: unknown; chu?: unknown; don?: unknown; loai?: unknown; chon?: unknown };
-const chuoi = (x: unknown, dai = 80) => (typeof x === 'string' ? x.trim().slice(0, dai) : '');
+/** Cắt theo ký tự, không cắt đôi một biểu tượng: nửa biểu tượng làm hỏng câu ghi Nhật ký. */
+const chuoi = (x: unknown, dai = 80) => (typeof x === 'string' ? Array.from(x.trim().replace(/[\uD800-\uDFFF]/gu, '')).slice(0, dai).join('') : '');
 
 /** Ghi một câu trả lời; `chon` rỗng (null) = hoàn tác câu đã bấm. */
 export async function quyetViec(db: D1Database, u: NguoiXem, vao: VaoQuyet, now = Date.now()): Promise<TraLoi<{ ok: boolean; error?: string }>> {
@@ -144,28 +180,41 @@ export async function quyetViec(db: D1Database, u: NguoiXem, vao: VaoQuyet, now 
   if (loai !== 'goi' && !duocQuyet(u)) return loi('Chỉ chủ hệ thống và giám đốc bấm được nút này.', 403);
   const nap = await napVoucher(db, now);
   if (!nap) return loi('Chưa có mã voucher nào.', 404);
-  let ma: string, idDon = don, ten: string;
+  const thay = thayDon(u);
+  let ma: string, idDon = don, ten: string, k: KetQuaTo | null = null;
+  if (loai !== 'goi' && !thayPos(u)(posCua(don))) return loi('Đơn này không thuộc phạm vi của bạn.', 403);
   if (loai === 'doc_sai') {
     if (!chu || (chon !== null && chon !== 'bo' && !(chon.startsWith('la:') && nap.kho.ma.has(chon.slice(3))))) return loi('Lựa chọn không hợp lệ.', 400);
     if (chon !== null && !nap.sai.some((s) => s.chu === chu && s.don.id === don)) return loi('Việc này vừa có người xử lý hoặc ghi chú đã sửa. Tải lại trang.', 409);
     ma = chu; ten = 'mã ghi sai';
   } else {
-    const k = toTheoKhoa(nap, khoa);
+    k = toTheoKhoa(nap, khoa);
     if (!k) return loi('Không thấy tờ này.', 404);
     if (!Object.hasOwn(CHON, loai) || (chon !== null && !CHON[loai].includes(chon))) return loi('Lựa chọn không hợp lệ.', 400);
     if (loai === 'goi') { if (!coDon(u, k.donPhat)) return loi('Tờ này không thuộc phạm vi của bạn.', 403); idDon = k.donPhat.id; }
-    else if (chon !== null && !k.viec.some((v) => v.don.id === don || v.donKhac?.id === don)) return loi('Việc này vừa có người xử lý hoặc đơn đã đổi. Tải lại trang.', 409);
+    else if (chon !== null && !k.viec.some((v) => dangHoi(v, loai, don) && thay(v.don) && (!v.donKhac || thay(v.donKhac)))) return loi('Việc này vừa có người xử lý hoặc đơn đã đổi. Tải lại trang.', 409);
     ma = k.to.ma; ten = `tờ số ${khoa}`;
   }
   const so = idDon.slice(idDon.indexOf(':') + 1), cau = `Voucher ${ten}, đơn ${so}: ${loai}`;
   if (chon === null) {
-    await db.prepare('DELETE FROM voucher_quyet WHERE ma=? AND don=? AND loai=?').bind(ma, idDon, loai).run();
+    // "Đã gọi" tính cho cả khách, nên hoàn tác thì bỏ dấu ở mọi tờ của khách đó.
+    const ai = loai === 'goi' && k?.donPhat ? khachCua(k.donPhat) : null;
+    const ds = ai ? nap.ket.flatMap((x) => (coDon(u, x.donPhat) && khachCua(x.donPhat) === ai ? [[x.to.ma, x.donPhat.id]] : [])) : [[ma, idDon]];
+    await db.batch(ds.map(([m, d]) => db.prepare('DELETE FROM voucher_quyet WHERE ma=? AND don=? AND loai=?').bind(m, d, loai)));
     return { body: { ok: true }, ghi: `${cau}, hoàn tác` };
   }
-  await db.prepare('INSERT INTO voucher_quyet (ma,don,loai,chon,boi,luc) VALUES (?,?,?,?,?,?) ON CONFLICT(ma,don,loai) DO UPDATE SET chon=excluded.chon,boi=excluded.boi,luc=excluded.luc')
-    .bind(ma, idDon, loai, chon, u.displayName ?? null, new Date(now).toISOString().slice(0, 19)).run();
+  // Đơn này là đơn đổi quà mà tờ lại đang ghi là phát cho chính nó: gỡ luôn chỗ phát nhầm.
+  const goPhat = loai === 'khong_ro' && chon === 'doi' && k?.to.donPhat === idDon;
+  // Bỏ một đơn là giữ đơn kia: ghi lại đơn được giữ, và xoá câu "không tính" cũ của chính nó, không thì hai đơn cùng bị bỏ.
+  const hai = loai === 'hai_don' ? k?.viec.find((v) => dangHoi(v, loai, don)) : undefined, giu = hai ? (hai.don.id === idDon ? hai.donKhac : hai.don)?.id ?? null : null;
+  await db.batch([
+    db.prepare('INSERT INTO voucher_quyet (ma,don,loai,chon,giu,boi,luc) VALUES (?,?,?,?,?,?,?) ON CONFLICT(ma,don,loai) DO UPDATE SET chon=excluded.chon,giu=excluded.giu,boi=excluded.boi,luc=excluded.luc')
+      .bind(ma, idDon, loai, chon, giu, u.displayName ?? null, new Date(now).toISOString().slice(0, 19)),
+    ...(giu ? [db.prepare("DELETE FROM voucher_quyet WHERE ma=? AND don=? AND loai='hai_don'").bind(ma, giu)] : []),
+    ...(goPhat ? [db.prepare('UPDATE voucher_ma SET don_phat=NULL,phat_luc=NULL,phat_boi=NULL,sdt=NULL WHERE ma=? AND don_phat=?').bind(ma, idDon)] : []),
+  ]);
   const la = chon.startsWith('la:') ? nap.theoMa.get(chon.slice(3)) : null;
-  return { body: { ok: true }, ghi: `${cau} = ${la ? `là tờ số ${khoaTo(la.to)}` : chon}` };
+  return { body: { ok: true }, ghi: `${cau} = ${la ? `là tờ số ${khoaTo(la.to)}` : chon}${goPhat ? ', gỡ chỗ phát nhầm' : ''}` };
 }
 
 // ----- Chủ hệ thống: bỏ tờ, sửa bộ -----
@@ -182,13 +231,16 @@ export async function suaBo(db: D1Database, u: NguoiXem, vao: VaoBo, now = Date.
     if (viec === 'bo_to' && k.tt === 'doi') return loi('Khách đã đổi quà bằng tờ này, không bỏ được.', 409);
     const lyDo = chuoi(vao.lyDo, 120) || 'Mất hoặc in hỏng';
     if (viec === 'bo_to') await db.prepare('UPDATE voucher_ma SET bo_luc=?,bo_ly_do=?,bo_boi=? WHERE ma=?').bind(new Date(now).toISOString().slice(0, 19), lyDo, u.displayName ?? null, k.to.ma).run();
-    else await db.prepare('UPDATE voucher_ma SET bo_luc=NULL,bo_ly_do=NULL,bo_boi=NULL WHERE ma=?').bind(k.to.ma).run();
+    else {
+      try { await db.prepare('UPDATE voucher_ma SET bo_luc=NULL,bo_ly_do=NULL,bo_boi=NULL WHERE ma=?').bind(k.to.ma).run(); }
+      catch (error) { if (!/UNIQUE/i.test(String(error))) throw error; return loi('Đơn của tờ này đã có tờ thay. Gỡ tờ thay trước rồi mở lại.', 409); }
+    }
     return { body: { ok: true }, ghi: viec === 'bo_to' ? `Bỏ tờ voucher số ${khoa}: ${lyDo}` : `Mở lại tờ voucher số ${khoa}` };
   }
   if (viec !== 'sua') return loi('Việc không hợp lệ.', 400);
   const b = nap.bo.get(Number(vao.bo)), ten = chuoi(vao.ten), han = chuoi(vao.han), tuKhoa = Array.isArray(vao.tuKhoa) ? [...new Set(vao.tuKhoa.map((x) => chuoi(x, 40)).filter((x) => x.length > 1))].slice(0, 10) : null;
   if (!b) return loi('Không thấy loại quà này.', 404);
-  if (!ten || !tuKhoa || !/^20\d{2}-\d{2}-\d{2}$/.test(han) || addDays(han, 0) !== han) return loi('Thiếu tên quà hoặc ngày hết hạn chưa đúng.', 400);
+  if (!ten || !tuKhoa || !/^20\d{2}-\d{2}-\d{2}$/.test(han) || Number.isNaN(Date.parse(han)) || addDays(han, 0) !== han) return loi('Thiếu tên quà hoặc ngày hết hạn chưa đúng.', 400);
   await db.prepare('UPDATE voucher_bo SET ten=?,han=?,tu_khoa=? WHERE id=?').bind(ten, han, JSON.stringify(tuKhoa), b.id).run();
   return { body: { ok: true }, ghi: `Sửa loại quà voucher ${b.id}: "${b.ten}", hạn ${b.han} thành "${ten}", hạn ${han}` };
 }

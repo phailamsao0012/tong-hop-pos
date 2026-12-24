@@ -4,6 +4,8 @@ import { teamOf, unitSubquery, type HrUnit } from '@/lib/teams/team';
 import { DELIVERED_CODES, RETURNED_CODES, SENT_CODES } from '@/lib/reports/shipping-lines';
 import { SENT_ESTIMATED_KEY } from '@/lib/reports/stats';
 import { PACKED_SQL, WH_CONFIRMED_SQL, buildVanDon, deptFor, type VdPerson, type VdRow } from '@/lib/reports/van-don';
+import { khoMa } from '@/lib/voucher/bang';
+import { cheMa } from '@/lib/voucher/nhan-ma';
 
 // Đo team Vận đơn, xem lib/van-don.ts. Đơn vào Chờ xác nhận trong kỳ theo ngày vào Chờ XN, xét trạng thái hiện tại.
 // Đơn chuyển đi, đã nhận, hoàn theo ngày gửi hàng (lần đầu giao cho đơn vị vận chuyển, anh Vũ 10/10/2026), khi đã điền đủ giờ gửi cho đơn cũ.
@@ -76,6 +78,8 @@ export async function vanDonCard(db: D1Database, posIds: string[], start: string
 export async function vanDonReport(db: D1Database, posIds: string[], start: string, end: string, unitScope: { unit: HrUnit | null; dropped?: unknown }, bySent: boolean) {
   const unit = unitScope.unit;
   const { startUtc, endUtc, ph, failedWhere, unitSql } = vdScope(posIds, start, end, unit);
+  // Mã voucher trong ghi chú đổi được quà: bảng gom ghi chú này ai mở trang cũng thấy, nên chỉ để lại 3 ký tự cuối.
+  const kho = await khoMa(db);
   const [orders, hr, depts, users, sync, failedTags, failedNotes, estimated, sentOrders] = await db.batch([
     db.prepare(`SELECT o.seller_id, o.first_confirmed_by AS confirm_by, ${CANCEL_BY} AS cancel_by, ${CONFIRMED} AS confirmed, ${PACKED_SQL()} AS packed, o.status_code, ${REASON} AS reason,
         COUNT(*) AS n, COALESCE(SUM(${NET}),0) AS net
@@ -103,7 +107,7 @@ export async function vanDonReport(db: D1Database, posIds: string[], start: stri
     // Đơn thiếu lịch sử bước gửi (giờ gửi ước tính) trong các tháng tạo đơn chạm kỳ: trang ghi chú khi khác 0.
     sentEstimated: bySent ? estimatedIn(estimated.results[0] as { value?: string } | undefined, start, end) : 0,
     ...buildVanDon(orders.results as VdRow[], people, bySent ? sentOrders.results as VdRow[] : undefined),
-    failedTags: failedTags.results as { label: string; n: number }[], failedNotes: failedNotes.results as { label: string; n: number }[],
+    failedTags: failedTags.results as { label: string; n: number }[], failedNotes: (failedNotes.results as { label: string; n: number }[]).map((x) => ({ ...x, label: cheMa(x.label, kho) })),
     definitions: {
       'Người lên đơn': 'Người Sale hoặc CSKH đứng tên trên đơn. Đơn vào Chờ xác nhận = đơn người lên đơn đưa sang Vận đơn (từ Chờ xác nhận trở đi), theo ngày vào Chờ xác nhận.',
       'Người xác nhận': 'Người bấm Đã xác nhận lần đầu trên Pancake (thường là Vận đơn gọi khách). Đơn không xác nhận được tính cho người bấm hủy.',

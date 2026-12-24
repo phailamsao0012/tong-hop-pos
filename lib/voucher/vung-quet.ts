@@ -1,7 +1,34 @@
-// Chọn ô QR trong khung hình của nút Quét voucher (24/12/2026). Hàm thuần, để thử được không cần camera.
+// Phần thuần của nút Quét voucher và các ô gõ mã (24/12/2026): chọn ô QR trong khung hình, nhận ra chữ của voucher. Thử được không cần camera.
 
-/** QR của tờ voucher chỉ chứa mã. Đường link hay đoạn chữ dài là QR của thứ khác. */
-export const laQrVoucher = (chu: string) => { const s = chu.trim(); return s.length >= 6 && s.length <= 40 && !/[:/?=&@]/.test(s); };
+const DAI_MA = 6;
+/**
+ * QR của tờ voucher chứa đúng chữ của mã: phần đầu của một bộ rồi 6 ký tự, hoặc chỉ 6 ký tự có cả chữ lẫn số. `dau` = phần đầu của các bộ ("XX-YY-").
+ * Mã vận đơn dán trên gói hàng, đường link, số điện thoại là QR của thứ khác: chỉ nhắc rồi quét tiếp.
+ */
+export function laQrVoucher(chu: string, dau: readonly string[]): boolean {
+  const s = chu.trim().toUpperCase(), d = dau.find((x) => s.startsWith(x.toUpperCase())), ma = d ? s.slice(d.length) : s;
+  return ma.length === DAI_MA && /^[A-Z0-9]+$/.test(ma) && /\d/.test(ma) && /[A-Z]/.test(ma);
+}
+
+/** Súng quét gõ vào ô đang đứng: ô số đơn mà có lẫn một mã voucher thì tách hai thứ ra. null = không có mã nào. */
+export function tachMa(chu: string, dau: readonly string[]): { ma: string; don: string } | null {
+  if (laQrVoucher(chu, dau)) return { ma: chu.trim(), don: '' };
+  const hoa = chu.toUpperCase(), i = Math.max(-1, ...dau.map((d) => hoa.lastIndexOf(d.toUpperCase())));
+  return i > 0 && laQrVoucher(chu.slice(i), dau) ? { ma: chu.slice(i).trim(), don: chu.slice(0, i).trim() } : null;
+}
+/** Số đơn quét nhầm vào ô mã: chỉ có chữ số, hoặc đường dẫn đơn Pancake. */
+export const laSoDon = (chu: string) => /^\s*#?\d{3,}\s*$/.test(chu) || /[?&]order_id=/.test(chu);
+
+/**
+ * Đủ chữ để hỏi máy chủ: 6 ký tự cuối của mã, hoặc đủ số điện thoại. Chưa đủ thì đợi gõ tiếp, khỏi báo sai giữa chừng.
+ * Bộ gõ tiếng Việt gộp phím thành dấu nên mã ngắn đi ("R9J3UX" thành "R9J3Ũ"): có chữ mang dấu thì từ 3 ký tự là hỏi.
+ */
+export function duGo(q: string, dau: readonly string[]): boolean {
+  const s = q.normalize('NFC').trim(), gon = (x: string) => x.replace(/[^\p{L}\p{N}]/gu, '').toUpperCase();
+  if (/^[\d\s.+-]+$/.test(s)) return s.replace(/\D/g, '').length >= 9;
+  const lien = gon(s), d = dau.map(gon).find((x) => x && lien.startsWith(x)), ma = d ? lien.slice(d.length) : gon(s.split('-').pop() ?? '');
+  return ma.length >= DAI_MA || (ma.length >= 3 && /[^A-Z0-9]/.test(ma));
+}
 
 /** Ô vuông giữa khung hình: đúng phần người quét đang nhìn thấy. */
 export function oGiua(rong: number, cao: number): { x: number; y: number; canh: number } {
@@ -12,11 +39,11 @@ export function oGiua(rong: number, cao: number): { x: number; y: number; canh: 
 /** Một QR đọc được: chữ và tâm ô QR (điểm ảnh của khung hình). */
 export type QrThay = { chu: string; x: number; y: number };
 /**
- * Trong khung có nhiều QR (nhiều tờ cạnh nhau, QR in trên bao hàng): lấy QR giống voucher trước, rồi tới ô gần giữa khung nhất.
+ * Trong khung có nhiều QR (nhiều tờ cạnh nhau, QR in trên bao hàng): lấy QR của voucher trước, rồi tới ô gần giữa khung nhất.
  * `trongO` = bỏ QR nằm ngoài ô vuông đang nhìn thấy (bộ đọc của Android đọc cả phần khung bị cắt đi).
  */
-export function chonQr(ds: readonly QrThay[], rong: number, cao: number, trongO = false): string | null {
+export function chonQr(ds: readonly QrThay[], rong: number, cao: number, dau: readonly string[], trongO = false): string | null {
   const o = oGiua(rong, cao), xa = (d: QrThay) => Math.hypot(d.x - rong / 2, d.y - cao / 2);
   const co = ds.filter((d) => d.chu && (!trongO || (d.x >= o.x && d.x <= o.x + o.canh && d.y >= o.y && d.y <= o.y + o.canh)));
-  return [...co].sort((a, b) => Number(laQrVoucher(b.chu)) - Number(laQrVoucher(a.chu)) || xa(a) - xa(b))[0]?.chu ?? null;
+  return [...co].sort((a, b) => Number(laQrVoucher(b.chu, dau)) - Number(laQrVoucher(a.chu, dau)) || xa(a) - xa(b))[0]?.chu ?? null;
 }

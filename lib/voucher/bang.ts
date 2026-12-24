@@ -11,15 +11,17 @@ export const BANG_VOUCHER = [
   "CREATE TABLE IF NOT EXISTS voucher_bo (id INTEGER PRIMARY KEY, ten TEXT NOT NULL, dau TEXT NOT NULL, tu_khoa TEXT NOT NULL DEFAULT '[]', han TEXT NOT NULL, tao_luc TEXT NOT NULL)",
   'CREATE TABLE IF NOT EXISTS voucher_ma (ma TEXT PRIMARY KEY, bo INTEGER NOT NULL, stt INTEGER NOT NULL, don_phat TEXT, phat_luc TEXT, phat_boi TEXT, sdt TEXT, bo_luc TEXT, bo_ly_do TEXT, bo_boi TEXT) WITHOUT ROWID',
   'CREATE UNIQUE INDEX IF NOT EXISTS voucher_ma_to ON voucher_ma (bo, stt)',
-  'CREATE UNIQUE INDEX IF NOT EXISTS voucher_ma_don_phat ON voucher_ma (don_phat) WHERE don_phat IS NOT NULL',
+  // Mỗi gói hàng một tờ. Tờ đã bỏ (rách, in hỏng) không tính, để phát được tờ thay cho cùng đơn.
+  'CREATE UNIQUE INDEX IF NOT EXISTS voucher_ma_don_phat ON voucher_ma (don_phat) WHERE don_phat IS NOT NULL AND bo_luc IS NULL',
   'CREATE TABLE IF NOT EXISTS voucher_don (ma TEXT NOT NULL, don TEXT NOT NULL, ghi_chu TEXT NOT NULL, thay_luc TEXT NOT NULL, PRIMARY KEY (ma, don)) WITHOUT ROWID',
   'CREATE INDEX IF NOT EXISTS voucher_don_theo_don ON voucher_don (don)',
-  'CREATE TABLE IF NOT EXISTS voucher_quyet (ma TEXT NOT NULL, don TEXT NOT NULL, loai TEXT NOT NULL, chon TEXT NOT NULL, boi TEXT, luc TEXT NOT NULL, PRIMARY KEY (ma, don, loai)) WITHOUT ROWID',
+  // `giu` = đơn được giữ lúc bấm "Giữ đơn trước/sau".
+  'CREATE TABLE IF NOT EXISTS voucher_quyet (ma TEXT NOT NULL, don TEXT NOT NULL, loai TEXT NOT NULL, chon TEXT NOT NULL, giu TEXT, boi TEXT, luc TEXT NOT NULL, PRIMARY KEY (ma, don, loai)) WITHOUT ROWID',
 ];
 export async function taoBangVoucher(db: D1Database) { await db.batch(BANG_VOUCHER.map((s) => db.prepare(s))); }
 
 export type DongDon = { ma: string; don: string; ghi_chu: string };
-export type DongQuyet = { ma: string; don: string; loai: string; chon: string; boi: string | null; luc: string };
+export type DongQuyet = { ma: string; don: string; loai: string; chon: string; giu: string | null; boi: string | null; luc: string };
 type DongMa = { ma: string; bo: number; stt: number; don_phat: string | null; phat_luc: string | null; phat_boi: string | null; sdt: string | null; bo_luc: string | null; bo_ly_do: string | null };
 type DongBo = { id: number; ten: string; dau: string; tu_khoa: string; han: string };
 

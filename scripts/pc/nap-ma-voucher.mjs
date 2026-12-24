@@ -14,10 +14,10 @@ const BANG = [
   "CREATE TABLE IF NOT EXISTS voucher_bo (id INTEGER PRIMARY KEY, ten TEXT NOT NULL, dau TEXT NOT NULL, tu_khoa TEXT NOT NULL DEFAULT '[]', han TEXT NOT NULL, tao_luc TEXT NOT NULL)",
   'CREATE TABLE IF NOT EXISTS voucher_ma (ma TEXT PRIMARY KEY, bo INTEGER NOT NULL, stt INTEGER NOT NULL, don_phat TEXT, phat_luc TEXT, phat_boi TEXT, sdt TEXT, bo_luc TEXT, bo_ly_do TEXT, bo_boi TEXT) WITHOUT ROWID',
   'CREATE UNIQUE INDEX IF NOT EXISTS voucher_ma_to ON voucher_ma (bo, stt)',
-  'CREATE UNIQUE INDEX IF NOT EXISTS voucher_ma_don_phat ON voucher_ma (don_phat) WHERE don_phat IS NOT NULL',
+  'CREATE UNIQUE INDEX IF NOT EXISTS voucher_ma_don_phat ON voucher_ma (don_phat) WHERE don_phat IS NOT NULL AND bo_luc IS NULL',
   'CREATE TABLE IF NOT EXISTS voucher_don (ma TEXT NOT NULL, don TEXT NOT NULL, ghi_chu TEXT NOT NULL, thay_luc TEXT NOT NULL, PRIMARY KEY (ma, don)) WITHOUT ROWID',
   'CREATE INDEX IF NOT EXISTS voucher_don_theo_don ON voucher_don (don)',
-  'CREATE TABLE IF NOT EXISTS voucher_quyet (ma TEXT NOT NULL, don TEXT NOT NULL, loai TEXT NOT NULL, chon TEXT NOT NULL, boi TEXT, luc TEXT NOT NULL, PRIMARY KEY (ma, don, loai)) WITHOUT ROWID',
+  'CREATE TABLE IF NOT EXISTS voucher_quyet (ma TEXT NOT NULL, don TEXT NOT NULL, loai TEXT NOT NULL, chon TEXT NOT NULL, giu TEXT, boi TEXT, luc TEXT NOT NULL, PRIMARY KEY (ma, don, loai)) WITHOUT ROWID',
 ];
 
 const thoi = (cau) => { console.error(`DUNG: ${cau}`); process.exit(1); };
@@ -35,7 +35,7 @@ const bo = vao.bo.map((b, i) => {
   const o = { id: Number(b?.id), ten: chu(b?.ten), dau: chu(b?.dau), tuKhoa: Array.isArray(b?.tuKhoa) ? b.tuKhoa.map(chu).filter(Boolean) : [], han: chu(b?.han), ma: chu(b?.ma).split(/\s+/).filter(Boolean) };
   if (!Number.isInteger(o.id) || o.id < 1) thoi(`bộ thứ ${i + 1}: thiếu id.`);
   if (!o.ten || !/^[A-Z0-9]+(-[A-Z0-9]+)*-$/.test(o.dau)) thoi(`bộ ${o.id}: thiếu tên hoặc phần đầu mã chưa đúng dạng XX-YY-.`);
-  if (!/^20\d\d-\d\d-\d\d$/.test(o.han) || new Date(`${o.han}T00:00:00Z`).toISOString().slice(0, 10) !== o.han) thoi(`bộ ${o.id}: ngày hết hạn chưa đúng.`);
+  if (!/^20\d\d-\d\d-\d\d$/.test(o.han) || Number.isNaN(Date.parse(o.han)) || new Date(`${o.han}T00:00:00Z`).toISOString().slice(0, 10) !== o.han) thoi(`bộ ${o.id}: ngày hết hạn chưa đúng.`);
   if (!Number.isInteger(b.so) || o.ma.length !== b.so) thoi(`bộ ${o.id}: có ${o.ma.length} mã, cần ${b.so}.`);
   const sai = o.ma.findIndex((m) => !/^[A-Z0-9]{6}$/.test(m) || !/\d/.test(m) || !/[A-Z]/.test(m));
   if (sai >= 0) thoi(`bộ ${o.id}: mã thứ ${sai + 1} không đúng dạng 6 ký tự có cả chữ lẫn số.`);

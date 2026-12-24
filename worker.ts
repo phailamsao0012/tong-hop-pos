@@ -428,7 +428,9 @@ export default {
       auditKind = pathname === '/api/activity' ? null : classifyApi(request.method, pathname, url.searchParams);
       if (auditKind) {
         auditUser = user;
-        if (request.method !== 'GET') auditBody = await request.clone().text().catch(() => '');
+        // Mã voucher đổi được quà: nội dung và từ khoá của /api/voucher không bao giờ vào nhật ký, kể cả khi route hỏng giữa chừng. Route tự viết câu ghi.
+        if (pathname.startsWith('/api/voucher')) auditBody = '';
+        else if (request.method !== 'GET') auditBody = await request.clone().text().catch(() => '');
         else auditBody = scrubSearch(url.search);
       }
       const r = scopeApi(user, request.method, url);
