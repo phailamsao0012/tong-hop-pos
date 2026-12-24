@@ -86,6 +86,10 @@ export const CAU_THAT: [string, string[]][] = [
   ['hỏi ai', ['ai-ask']],
   ['doanh thu ngoài hậu tố', ['uncounted']],
   ['team của tôi', ['mentor']],
+  ['voucher', ['voucher']],
+  ['quét voucher', ['voucher']],
+  ['đổi quà', ['voucher']],
+  ['phiếu quà tặng', ['voucher']],
 ];
 
 const all = () => true;
