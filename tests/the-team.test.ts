@@ -124,6 +124,16 @@ const soAo = (): BossData => ({ day: '2026-10-27', until: '17h', title: '17h th�
   mkt: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, leads: 0, monthLeads: 0, leadsGoal: null, cost: 0, teams: [], people: [] },
   pos: [], ship: { packed: 0, closed: 0, vtp: 0, spx: 0 }, overdueTasks: 0 });
 
+void test('tên người có số điện thoại ở "Tới hạn hôm nay" và ở dòng Phạm vi thì che, thẻ vẫn được máy chủ nhắn tin nhận', () => {
+  const ten = 'NV ảo 0900000000 SALE', team = theTeam(buildMorningReport(nen({ dueToday: [{ who: ten, title: 'Gọi khách' }] })));
+  qua(team);
+  assert.equal(dong(team, 'toi-han')[0].phu, 'NV ảo số đã ẩn SALE');
+  // Thẻ Vận đơn không lọc theo người nên ghi "mọi dự án".
+  const cac = theGoi(soAo(), scope({ people: [{ id: 'a', name: ten }] }), MA).map(qua).filter((b) => b.loai !== 'vandon');
+  assert.ok(cac.length);
+  for (const b of cac) assert.ok(b.phu!.includes('Phạm vi: NV ảo số đã ẩn SALE'), b.phu);
+});
+
 void test('gửi trong app: thẻ team và thẻ tự chọn, mỗi thẻ một lần; máy chủ không nhận thẻ thì gửi đủ ảnh như cũ; người dùng Zalo vẫn nhận ảnh', async () => {
   const { raw, db } = emptyDb({ DEMO_MODE: '1' });
   const d = soAo(), ma = ['sale.dt', 'sale.nguoi', 'sale.top', 'sale.pos', 'sale.team', 'cskh.dt', 'cskh.nguoi', 'cskh.top', 'cskh.pos', 'cskh.team', 'mkt.team', 'mkt.top'];

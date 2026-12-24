@@ -56,7 +56,7 @@ export function theTeam(r: MorningReport): BaoCao {
   // Tên việc, tên họp do người dùng gõ: che số điện thoại và cắt ngắn, để máy chủ chat không trả lại cả thẻ.
   const viec = (list: { who: string; title: string }[]) => list.map((t) => cheSdt(noi(t.who, t.title)).slice(0, 180)).filter(Boolean);
   if (co('tasks') && r.overdue.length) muc.push({ id: 'chu-y', kieu: 'chu-y', ten: `Việc quá hạn: ${num(r.overdue.length)}`, dong: viec(r.overdue).slice(0, MAX_DONG).map((t) => ({ t, den: lien('viec') })) });
-  if (co('tasks')) muc.push(...bang('toi-han', `Tới hạn hôm nay: ${num(r.dueToday.length)}`, r.dueToday.map((t) => ({ ten: cheSdt(t.title).slice(0, 100) || 'Việc chưa có tên', ...(t.who ? { phu: t.who } : {}), den: lien('viec') })), { hien: 5 }));
+  if (co('tasks')) muc.push(...bang('toi-han', `Tới hạn hôm nay: ${num(r.dueToday.length)}`, r.dueToday.map((t) => ({ ten: cheSdt(t.title).slice(0, 100) || 'Việc chưa có tên', ...(t.who ? { phu: cheSdt(t.who) } : {}), den: lien('viec') })), { hien: 5 }));
   if (co('meetings')) muc.push(...bang('hop', 'Họp hôm nay', r.meetings.map((t) => ({ ten: hoaDau(cheSdt(t).slice(0, 100)) }))));
 
   if (co('kpi')) muc.push(...bang('chi-tieu', 'Chỉ tiêu tháng', r.kpi2.map((k) => ({
@@ -154,7 +154,7 @@ function dungTheGoi(d: BossData, scope: GoiScope, metrics: readonly string[], da
     muc.push(...bangs);
     if (!muc.length) muc.push({ id: 'ket-qua', kieu: 'dong', ten: n.ten, dong: (ghi.length ? ghi.splice(0) : ['Không có số trong phạm vi']).map((ten) => ({ ten: ten.slice(0, 100) })) });
     return { v: 1, loai: n.bot, ngay: d.day, tieuDe: `${dau}${d.until ? `Báo cáo riêng ${n.ten} ${d.title}` : `${n.ten}: ${d.title}`}`.slice(0, 120),
-      phu: `${hoaDau(d.range)}. Phạm vi: ${k === 'vandon' && !scope.pos.length ? 'mọi dự án' : scopeLabel(scope)}`.slice(0, 240), muc, ghiChu: noi(...ghi, chanCua(k, r.foot)).slice(0, 800),
+      phu: `${hoaDau(d.range)}. Phạm vi: ${k === 'vandon' && !scope.pos.length ? 'mọi dự án' : cheSdt(scopeLabel(scope))}`.slice(0, 240), muc, ghiChu: noi(...ghi, chanCua(k, r.foot)).slice(0, 800),
       nut: [{ ten: trang.nut, den: lien(trang.den) }] };
   });
 }
