@@ -82,6 +82,21 @@ void test('Data cầm: khách đổi người phụ trách trong ngày thì bư�
   assert.deepEqual([goi, moved], [2, 0], 'không ai đổi thì không ghi');
 });
 
+void test('Data cầm: vòng chốt ngày so số khách đang giữ với tổng Pancake vừa báo, không gọi thêm; ban ngày và khi Pancake không báo tổng thì thôi', async (t) => {
+  const f = fixture(t);
+  // cs1: thêm "nhan" vừa chuyển sang, còn thiếu một khách web chưa có. cs2: web còn giữ "da-xoa" mà Pancake không còn. POS khác không lẫn vào.
+  await f.luu('p', [cust('a', []), cust('nhan', [], 'cs2'), cust('x', [], 'cs2'), cust('da-xoa', [], 'cs2')]);
+  await f.luu('q', [cust('khac', [])]);
+  const ds: Record<string, SourceCustomer[]> = { cs1: [cust('a', []), cust('nhan', []), cust('la', [])], cs2: [cust('x', [], 'cs2')] };
+  let goi = 0, tong = true;
+  setPancakeTransport(async (url) => { goi++; const l = ds[url.searchParams.get('assigned_user_id')!]; return Response.json({ success: true, data: l, ...(tong ? { total_entries: l.length } : {}) }); });
+  const luot = async (gio: string) => (await syncNotesByStaff(f.db, shop, 'k', ['cs1', 'cs2'], so(), new Date(`2026-12-24T${gio}:00Z`))).held;
+  assert.equal(await luot('03:00'), null, 'ban ngày không so');
+  assert.deepEqual([await luot('12:00'), goi], [{ staff: 2, pancake: 4, missing: 1, extra: 1 }, 4]);
+  tong = false;
+  assert.equal(await luot('12:00'), null);
+});
+
 void test('lần note cuối: ghi hai cột này lỗi thì số cuộc gọi vẫn đủ, bước quét không nghỉ, lượt sau tự ghi lại', async (t) => {
   const f = fixture(t);
   await f.luu('p', [cust('a', [note('a1', '10T03:00')])]);
