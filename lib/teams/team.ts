@@ -45,6 +45,8 @@ export const usingHrTeams = () => hrTeams;
  * thì số tự ra 0. Cờ theo từng request, worker đặt qua lib/seg-lens.ts (file này dùng cả ở trình duyệt nên không import node:).
  */
 let lensNow = (): Exclude<Team, 'all'> | null => null;
+/** Bộ phận đang soi của request này (null khi không có). */
+export const lensTeam = () => lensNow();
 export const setLensCheck = (check: () => Exclude<Team, 'all'> | null) => { lensNow = check; };
 /**
  * Phạm vi Mentor / Leader (anh Vũ 31/10/2026): mã team web tổng mà tài khoản phụ trách, theo từng request (worker đặt qua lib/seg-lens.ts từ
@@ -134,6 +136,8 @@ export const teamSubquery = (team: Team, counted = true) => {
   const other = baseTeamSubquery(lens, counted)!;
   return inScope(own ? both(own, other) : other);
 };
+/** Mọi người của bộ phận, không theo bộ phận đang soi hay phạm vi Mentor / Leader của request (việc nền và mốc "Đủ tới" cần đủ người). */
+export const teamSubqueryFull = (team: Exclude<Team, 'all'>, counted = true) => baseTeamSubquery(team, counted)!;
 /** Biểu thức SQL team Pancake của một dòng pos_users ('sale' / 'cskh' / NULL), dùng khi đối chiếu với web nhân sự. */
 /** Người đã xếp vào team Sale/CSKH trên web tổng thuộc bộ phận đó dù bộ phận Pancake khác (lead, mentor; 03/11/2026). */
 const inWebTeamOf = (team: Exclude<Team, 'all'>) => `user_id IN (SELECT m.value FROM app_settings s, json_each(s.value) t, json_each(t.value, '$.memberIds') m WHERE s.key='web_teams_v1' AND json_valid(s.value) AND json_extract(t.value, '$.dept')='${team}')`;

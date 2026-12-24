@@ -4,7 +4,7 @@ import { observeD1 } from '@/lib/ops/d1-usage';
 import { marketerStatements } from '@/lib/teams/marketer-ids';
 import { markDataChanged, trackDataWrites } from '@/lib/ops/data-version';
 import { normalizePhone } from '@/lib/reports/customer-stats';
-import { drainPendingNotes, loadCskhWatch, loadNotesByStaff, noteStatements, NOTES_BY_STAFF_STEP_MS, NOTES_BY_STAFF_CALLS_PER_RUN, notesByStaffOpen, notesAfterClose, notesDayCloseOff, notesDayClosing, notesUnclosed, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff, warnNotesNotClosed, warnNotesUnclosed } from '@/lib/pancake/customers-sync';
+import { cskhStaffByPos, drainPendingNotes, loadCskhWatch, loadNotesByStaff, noteStatements, NOTES_BY_STAFF_STEP_MS, NOTES_BY_STAFF_CALLS_PER_RUN, notesByStaffOpen, notesAfterClose, notesDayCloseOff, notesDayClosing, notesUnclosed, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff, warnNotesNotClosed, warnNotesUnclosed } from '@/lib/pancake/customers-sync';
 import { teamSubquery } from '@/lib/teams/team';
 import { doiChieuDon, loadDoiChieu, saveDoiChieu } from '@/lib/pancake/doi-chieu-don';
 import { enqueueNotesGaps, loadNotesPending, saveNotesPending } from '@/lib/pancake/notes-pending';
@@ -814,9 +814,8 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
     // Giờ thật (các bước trước có thể đã chạy gần một phút). Mỗi POS lấy lại giờ ngay lúc gọi, sau mọi lần đọc bảng, để không gọi sau giờ đóng.
     const realNow = () => new Date(now.getTime() + Date.now() - begun);
     const notesStaff = async () => {
-      const cskhSub = teamSubquery('cskh', false);
-      const rows = cskhSub ? (await db.prepare(`SELECT DISTINCT pos_id, user_id FROM pos_users WHERE user_id IN ${cskhSub} AND COALESCE(is_active,1)=1 ORDER BY pos_id, user_id`).all<{ pos_id: string; user_id: string }>()).results : [];
-      return (posId: string) => rows.filter((r) => r.pos_id === posId).map((r) => r.user_id);
+      const byPos = await cskhStaffByPos(db);
+      return (posId: string) => byPos.get(posId) ?? [];
     };
     const closeOff = notesByStaffOpen(realNow()) || notesAfterClose(realNow()) ? await notesDayCloseOff(db) : false;
     if (notesByStaffOpen(realNow()) && !(closeOff && notesDayClosing(realNow()))) {

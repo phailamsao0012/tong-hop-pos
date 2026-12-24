@@ -4,6 +4,7 @@ import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { POS } from '@/lib/shared/report-model';
 import { vnRangeUtc } from '@/lib/shared/report-time';
 import { CLOSED, revenueDate } from '@/lib/reports/stats';
+import { docDuToi } from '@/lib/reports/du-toi';
 import { DAI_GIO_SO_O, hetCaPhut, khoaKhach, luatNgay, ngayVn, type DongCuoc, type TongNgay } from '@/lib/reports/calls-rules';
 
 // Lịch sử cuộc gọi (ghi chú) của một nhân viên trong kỳ, kèm đơn chốt cùng ngày của khách đó (để xuất Excel).
@@ -12,7 +13,9 @@ const NET = 'COALESCE(o.net_total,COALESCE(o.current_total,0)-COALESCE(o.total_d
 type Note = { id: string; pos_id: string; customer_id: string | null; phone: string | null; author_name: string | null; message: string; order_id: string | null; created_at: string; source: string; customer_name: string | null; assigned_user_id: string | null; succeed_order_count: number | null; purchased_amount: number | null };
 type Order = { id: string; source_order_id: string; pos_id: string; phone: string; status_code: number; created_at: string; first_confirmed_at: string | null; net: number; seller_id: string | null; items: string | null; day: string };
 
-export async function callsHistory(authorId: string, start: string, end: string, posIds: string[]) {
+export async function callsHistory(authorId: string, start: string, end: string, posIds: string[], now = Date.now()) {
+  // Chờ xong mới đọc ghi chú: mốc không bao giờ mới hơn số. Người không thuộc CSKH thì web không quét khách của họ, nên không có mốc.
+  const duToi = await docDuToi(env.DB, { posIds, start, end, team: 'cskh', now });
   const { startUtc, endUtc } = vnRangeUtc(start, end);
   const ph = posIds.map(() => '?').join(',');
   const [notes, names, sold] = await env.DB.batch([
@@ -51,7 +54,6 @@ export async function callsHistory(authorId: string, start: string, end: string,
   for (const n of rows) { const d = ngayVn(n.created_at); const l = byDay.get(d); if (l) l.push(n); else byDay.set(d, [n]); }
   const rule = new Map<string, DongCuoc>();
   const ruleDay = new Map<string, TongNgay>();
-  const now = Date.now();
   for (const [d, list] of byDay) {
     const r = luatNgay(list.map((n) => ({ id: n.id, at: n.created_at, khach: khoaKhach(n.pos_id, n.customer_id, n.phone), text: n.message })), { hetCa: hetCaPhut(d, now) });
     for (const x of r.dong) rule.set(x.id, x);
@@ -87,6 +89,7 @@ export async function callsHistory(authorId: string, start: string, end: string,
   }
   return {
     authorId, author: nameMap.get(authorId) ?? rows[0]?.author_name ?? authorId, period: { start, end },
+    duToi: duToi.nguoi.has(authorId) ? duToi.the : null,
     // calls = số ghi chú (giữ như cũ); cuoc… theo luật đếm cuộc 30/11/2026.
     days: [...daysMap.values()].sort((a, b) => b.day.localeCompare(a.day)).map((d) => {
       const t = ruleDay.get(d.day);

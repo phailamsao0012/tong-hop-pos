@@ -24,6 +24,8 @@ import { PeriodToolbar, PosChips } from './overview-view';
 import { useTeam } from './team-store';
 import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
+import { DuToiChip, gioVn } from './du-toi-chip';
+import type { DuToi } from '@/lib/reports/du-toi';
 import { Th,
   BackfillNotice, ChartCard, Definitions, ErrorBox, EmptyState, HoverReveal, KpiCard, PageHeader, ProgressBar, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, Sparkline, StatusChip, TableWrap,
   dmy, dt, posVar, short, timeOnly, toast, useMotionOK, vi, type SortState,
@@ -35,7 +37,7 @@ import { DAI_GIO_SO_O, DAI_GIO_TU, NHAN_SOI_TEN, mucTrong, tiLeNgheMay, type Nha
 // cuoc… (luật đếm cuộc 30/11/2026) tuỳ chọn: số "lần cuối" lưu trên trình duyệt từ bản cũ chưa có; thiếu thì lấy số ghi chú.
 type DayStat = { notes: number; customers: number; orders: number; net: number; cuoc?: number; khongNgheMay?: number; goiDuoc?: number };
 type StaffRaw = { authorId: string; name: string; department: string | null; assigned: number; notes: number; customers: number; orders: number; net: number; activeDays: number; byDay: Record<string, DayStat>;
-  cuoc?: number; khongNgheMay?: number; goiDuoc?: number; canSoi?: number; theoGio?: number[]; gioCoGhiTB?: number | null; quangTrongPhut?: number | null; quangTrongNgay?: string | null; ngayDo?: number };
+  cuoc?: number; khongNgheMay?: number; goiDuoc?: number; canSoi?: number; theoGio?: number[]; gioCoGhiTB?: number | null; quangTrongPhut?: number | null; quangTrongNgay?: string | null; ngayDo?: number; duToi?: string | null; cham?: boolean };
 type Staff = StaffRaw & { calls: number; knm: number; reached: number; flags: number; hours: number[] };
 const callsOfDay = (d: DayStat | undefined) => d ? d.cuoc ?? d.notes : 0;
 const withCalls = (s: StaffRaw): Staff => {
@@ -45,13 +47,13 @@ const withCalls = (s: StaffRaw): Staff => {
 const pctText = (r: number | null) => r === null ? '—' : `${Math.round(r * 100)}%`;
 const oneDecimal = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 type Backfill = { posId: string; completed: boolean; page: number; done: number; total: number | null; percent: number | null }[];
-type Report = { period: { start: string; end: string; days: string[] }; staff: StaffRaw[]; coverage: { customers: number; notes: number; firstNote: string | null; lastFetch: string | null; backfill?: Backfill; pendingCustomers?: number; unknownAuthorNotes?: number; unknownAuthors?: number }; definitions: Record<string, string> };
+type Report = { period: { start: string; end: string; days: string[] }; staff: StaffRaw[]; coverage: { customers: number; notes: number; firstNote: string | null; lastFetch: string | null; backfill?: Backfill; pendingCustomers?: number; unknownAuthorNotes?: number; unknownAuthors?: number; duToi?: DuToi | null }; definitions: Record<string, string> };
 // Trường luật đếm cuộc (30/11/2026) đều tuỳ chọn: số "lần cuối" lưu trên trình duyệt từ bản cũ không có, không được làm vỡ trang.
 type HistoryItem = { id: string; posId: string; posName: string; day: string; createdAt: string; author: string; customer: string; phone: string | null; message: string; source: string; assignedTo: string | null; customerSuccessOrders: number | null; customerPurchased: number | null; orders: { id: string; orderId: string; statusName: string; net: number; confirmedAt: string | null; items: string; seller: string | null }[];
   nhan?: NhanSoi[]; khongNgheMayLan?: number | null; gopVao?: string | null; gopVaoLuc?: string | null; gio?: number | null };
 type HistoryDay = { day: string; calls: number; customers: number; orders: number; net: number; aov: number | null;
   cuoc?: number; khongNgheMay?: number; goiDuoc?: number; theoGio?: number[]; gioCoGhi?: number; quangTrongPhut?: number | null; canSoi?: number };
-type History = { authorId: string; author: string; period: { start: string; end: string }; days: HistoryDay[]; items: HistoryItem[] };
+type History = { authorId: string; author: string; period: { start: string; end: string }; duToi?: DuToi | null; days: HistoryDay[]; items: HistoryItem[] };
 const SCOPE_LINE = 'Đếm theo ghi chú Pancake, không phải nhật ký cuộc gọi';
 const knmLabel = (n: number) => n > 1 ? `không nghe máy ${n} lần` : 'không nghe máy';
 const gapText = (m: number | null | undefined) => m == null ? '—' : m >= 60 ? `${Math.floor(m / 60)} giờ ${m % 60 ? `${m % 60} phút` : ''}`.trim() : `${m} phút`;
@@ -227,7 +229,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`} title="Cuộc gọi CSKH" subtitle={SCOPE_LINE}
+      <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`} title="Cuộc gọi CSKH" subtitle={SCOPE_LINE} badge={report?.coverage.duToi ? <DuToiChip duToi={report.coverage.duToi} /> : undefined}
         actions={<><StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />{canExport && <Button variant="outline" onClick={exportStaff} disabled={!report}><FileDown size={14} />Xuất Excel bảng nhân viên</Button>}</>} />
       <CskhFocusBar />
       <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset}
@@ -332,6 +334,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                           <td className="min-w-[12rem] font-medium text-ink">
                             {/* Tên hiện đủ (anh Vũ 16/12/2026 "sao tên bị cắt"): không cắt, màn hẹp thì xuống dòng; nút Lịch sử thành icon nhỏ sau tên, không che tên. */}
                             <span className="flex items-start gap-1.5"><span className="min-w-0 leading-snug [overflow-wrap:anywhere]" title={s.name}><StaffName id={s.authorId} name={s.name}/></span><HoverReveal className="mt-px shrink-0"><span className="grid size-5 place-items-center rounded-[5px] text-ink-3" title="Lịch sử cuộc gọi"><History size={13} aria-hidden="true" /></span></HoverReveal></span>
+                            {s.cham && s.duToi && <span className="block text-[11px] font-normal text-warn">đủ tới {gioVn(s.duToi)}</span>}
                           </td>
                           {mixedDept && <td className="mut hidden text-xs min-[137.5rem]:table-cell">{s.department ?? '—'}</td>}
                           <td className="n hidden min-[137.5rem]:table-cell">{s.activeDays}</td>
@@ -383,6 +386,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                   <div className="min-w-0">
                     <DialogTitle className="flex items-center gap-2 text-base"><PhoneCall size={16} className="shrink-0 text-primary" />Lịch sử cuộc gọi · {selected.name}</DialogTitle>
                     <DialogDescription className="mt-0.5 text-xs">{`${periodLabel} · ${SCOPE_LINE.toLowerCase()} · mỗi dòng một ghi chú; ghi chú cùng khách liền nhau dưới 30 phút gộp một cuộc; đơn chốt cùng ngày của khách đó gắn vào ghi chú đầu tiên trong ngày · tổng đơn chốt/doanh thu theo ngày tính theo người bán trên đơn`}</DialogDescription>
+                    <DuToiChip duToi={history?.duToi} className="mt-1.5" />
                   </div>
                   <div className="flex shrink-0 items-center gap-2">{canExport && <Button size="sm" onClick={exportHistory} disabled={!history}><FileDown size={14} />Xuất Excel lịch sử</Button>}<Button size="sm" variant="ghost" onClick={closeHistory}>Đóng</Button></div>
                 </div>
