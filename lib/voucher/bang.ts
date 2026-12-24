@@ -19,7 +19,7 @@ export const BANG_VOUCHER = [
 export async function taoBangVoucher(db: D1Database) { await db.batch(BANG_VOUCHER.map((s) => db.prepare(s))); }
 
 export type DongDon = { ma: string; don: string; ghi_chu: string };
-export type DongQuyet = { ma: string; don: string; loai: string; chon: string };
+export type DongQuyet = { ma: string; don: string; loai: string; chon: string; boi: string | null; luc: string };
 type DongMa = { ma: string; bo: number; stt: number; don_phat: string | null; phat_luc: string | null; phat_boi: string | null; sdt: string | null; bo_luc: string | null; bo_ly_do: string | null };
 type DongBo = { id: number; ten: string; dau: string; tu_khoa: string; han: string };
 

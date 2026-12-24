@@ -21,6 +21,7 @@ export const VIEW_LABELS: Record<string, string> = {
   customers: 'Hồ sơ khách hàng', monthly: 'Báo cáo cuối tháng', custom: 'Báo cáo tùy chỉnh', 'raw-orders': 'Đơn nguồn Pancake POS',
   recruit: 'Tuyển dụng', 'cskh-analytics': 'Phân tích CSKH', 'sale-analytics': 'Phân tích Sale', 'sale-quality': 'Chất lượng khách Sale', 'mkt-roas': 'Chi phí & ROAS', 'customer360': 'Khách hàng 360', products: 'Sản phẩm',
   'sale-teams': 'Sale theo team', 'cskh-teams': 'CSKH theo team', uncounted: 'Doanh thu ngoài hậu tố',
+  voucher: 'Voucher giấy',
 };
 export const ALL_VIEWS = Object.keys(VIEW_LABELS);
 
@@ -185,6 +186,8 @@ const VIEW_GATES: [string, string[]][] = [
   // M2 (17/12/2026): các đường báo cáo riêng của app iPhone phải qua đúng quyền xem trang như web.
   ['/api/app/van-don-s3', ['van-don']],
   ['/api/app/cskh-s2', ['calls', 'cskh-overview', 'care']],
+  // Voucher giấy tặng quà (24/12/2026): trang riêng, ai được tick mới mở được mọi đường.
+  ['/api/voucher', ['voucher']],
 ];
 
 /** Đường /api/app/* đã tự kiểm phạm vi team (staffScope + ownPosUserIds) hoặc bản thân cho Mentor cũ (M3, 17/12/2026).
