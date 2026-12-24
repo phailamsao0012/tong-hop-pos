@@ -171,6 +171,7 @@ export const PAGE_WORDS: Record<string, string[]> = {
     'cơ chế lương',
     'thưởng doanh số',
   ],
+  voucher: ['voucher', 'phiếu quà', 'quà tặng', 'đổi quà', 'phát voucher', 'quét voucher', 'kiểm mã voucher', 'mã voucher'],
   'ai-ask': ['hỏi ai', 'trợ lý', 'ai'],
   people: ['nhân sự', 'danh sách nhân viên'],
   person: ['hồ sơ nhân viên', 'thông tin nhân viên'],
