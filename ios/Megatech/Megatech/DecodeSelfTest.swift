@@ -810,6 +810,60 @@ enum DecodeSelfTest {
             r.check("B25_DEMO_MAU", demo.count == 6 && demo.map(\.kieu) == [.thuong, .chuY, .chuY, .chuY, .thuong, .tot] && demo.allSatisfy(\.coChu))
         }
 
+        // Bản 25 (việc 4): ô Doanh thu công ty tự tải lại.
+        do {
+            final class Hop: @unchecked Sendable { var v: [String: Bool] = [:] }
+            let hop = Hop(), xong = DispatchSemaphore(value: 0)
+            Task.detached {
+                struct Loi: Error {}
+                let mang = URLError(.timedOut), ban = API.APIError(message: "x", status: 503), cam = API.APIError(message: "x", status: 403)
+                // Lần 1 lỗi mạng, lần 2 có số.
+                var goi = 0, ngu: [Double] = []
+                let a = try? await TaiLaiDoanhThu.chay(lay: { goi += 1; if goi == 1 { throw mang }; return 42 }, ngu: { ngu.append($0) })
+                hop.v["B25_DT_LAN2_CO_SO"] = a == 42 && goi == 2 && ngu == [2]
+                // Lỗi 3 lần (5xx): chờ 2 giây rồi 6 giây, hết lượt thì ném lỗi (ô hiện nút thử lại).
+                goi = 0; ngu = []
+                var nem = false
+                do { _ = try await TaiLaiDoanhThu.chay(lay: { () async throws -> Int in goi += 1; throw ban }, ngu: { ngu.append($0) }) } catch { nem = true }
+                hop.v["B25_DT_HET_3_LUOT"] = nem && goi == 3 && ngu == [2, 6]
+                // 403, 401 và lỗi lạ: không gọi lại.
+                goi = 0; ngu = []
+                _ = try? await TaiLaiDoanhThu.chay(lay: { () async throws -> Int in goi += 1; throw cam }, ngu: { ngu.append($0) })
+                let g403 = goi
+                goi = 0
+                _ = try? await TaiLaiDoanhThu.chay(lay: { () async throws -> Int in goi += 1; throw Loi() }, ngu: { ngu.append($0) })
+                hop.v["B25_DT_403_KHONG_GOI_LAI"] = g403 == 1 && goi == 1 && ngu.isEmpty
+                    && !TaiLaiDoanhThu.goiLaiDuoc(API.APIError(message: "x", status: 401)) && TaiLaiDoanhThu.goiLaiDuoc(URLError(.notConnectedToInternet))
+                // Tự tải lại một lượt (mở lại app): toiDa 1.
+                goi = 0
+                _ = try? await TaiLaiDoanhThu.chay(toiDa: 1, lay: { () async throws -> Int in goi += 1; throw mang }, ngu: { _ in })
+                hop.v["B25_DT_MOT_LUOT"] = goi == 1 && TaiLaiDoanhThu.nenTaiLai(loiKhoa: "today|", key: "today|") && !TaiLaiDoanhThu.nenTaiLai(loiKhoa: "week|", key: "today|")
+                    && !TaiLaiDoanhThu.nenTaiLai(loiKhoa: nil, key: "today|")
+                // Không chạy 2 lượt cùng lúc: cùng khoá chờ chung một lượt; khác khoá thì số của khoá nào về khoá đó.
+                let chung = MotLuotChung<Int>()
+                async let x = chung.lay("today|") { try await Task.sleep(for: .milliseconds(300)); return 1 }
+                async let y = chung.lay("today|") { try await Task.sleep(for: .milliseconds(300)); return 2 }
+                async let z = chung.lay("week|") { try await Task.sleep(for: .milliseconds(100)); return 7 }
+                let (xx, yy, zz) = (try? await x, try? await y, try? await z)
+                let so = await chung.soLuotGoi
+                hop.v["B25_DT_KHONG_2_LUOT"] = so == 2 && xx == yy && (xx == 1 || xx == 2) && zz == 7
+                // Gọi lại sau khi lượt trước xong thì là lượt mới.
+                _ = try? await chung.lay("today|") { 3 }
+                let so2 = await chung.soLuotGoi
+                hop.v["B25_DT_LUOT_MOI"] = so2 == 3
+                xong.signal()
+            }
+            let kip = xong.wait(timeout: .now() + 20) == .success
+            r.check("B25_DT_KIP", kip)
+            for (k, v) in hop.v.sorted(by: { $0.key < $1.key }) { r.check(k, v) }
+            // Số đã nhớ: cùng ngày giữ (kể cả quá hạn), khác ngày bỏ; "số lúc HH:mm" theo giờ Việt Nam.
+            let gocVN = ISO8601DateFormatter().date(from: "2026-12-24T10:55:00Z")!
+            r.check("B25_DT_SO_CU", TaiLaiDoanhThu.giuSoCu(luc: gocVN.addingTimeInterval(-2400), bayGio: gocVN)
+                    && !TaiLaiDoanhThu.giuSoCu(luc: gocVN.addingTimeInterval(-86_400), bayGio: gocVN)
+                    && TaiLaiDoanhThu.soLuc(gocVN) == "số lúc 17:55")
+            r.check("B25_DT_MA_LOI", TaiLaiDoanhThu.maLoi(URLError(.timedOut)) == "URLError -1001" && TaiLaiDoanhThu.maLoi(API.APIError(message: "1.234.000 ₫", status: 503)) == "HTTP 503")
+        }
+
         // 3. S9.2, S9.3: Bảng Ngày × Hãng + khớp 100% thẻ ĐVVC == chi tiết == danh sách đơn
         // Bản 23: gói Vận đơn có và không có `luc` (web cũ) đều đọc được; `moi=1` cho giờ mới.
         do {

@@ -117,6 +117,11 @@ enum DemoMode {
         if DebugNet.shouldFail(req) {
             throw API.APIError(message: "Demo cần có mạng", status: 0)
         }
+        // Bản 25: thử ô Doanh thu công ty tự tải lại. MEGATECH_DEMO_REF_LOI = N (N lượt đầu lỗi 503), "tu2" (từ lượt 2 lỗi), "mai" (luôn lỗi), "403".
+        if req.url?.path == "/api/reports/pancake-ref", let ma = DemoRefLoi.ma() {
+            try await Task.sleep(for: .milliseconds(600))
+            return (Data(#"{"error":"Máy chủ bận (số ảo)"}"#.utf8), ma)
+        }
         guard let url = req.url else {
             throw API.APIError(message: "Đường dẫn không hợp lệ.", status: 0)
         }
@@ -3678,4 +3683,21 @@ enum DemoMoc {
     static var so: Int { Int(ProcessInfo.processInfo.environment["MEGATECH_DEMO_MOC"] ?? "1") ?? 1 }
     static var coMoc: Bool { (1...mau.count).contains(so) }
     static var duToi: [String: Any]? { coMoc ? mau[so - 1] : nil }
+}
+
+/// Bản 25: lỗi giả cho /api/reports/pancake-ref trong demo.
+enum DemoRefLoi {
+    nonisolated(unsafe) static var lan = 0
+    private static let khoa = NSLock()
+    static func ma() -> Int? {
+        guard let v = ProcessInfo.processInfo.environment["MEGATECH_DEMO_REF_LOI"] else { return nil }
+        khoa.lock(); lan += 1; let n = lan; khoa.unlock()
+        print("[DTCT] demo pancake-ref luot \(n)")
+        switch v {
+        case "mai": return 503
+        case "403": return 403
+        case "tu2": return n >= 2 ? 503 : nil
+        default: return n <= (Int(v) ?? 0) ? 503 : nil
+        }
+    }
 }

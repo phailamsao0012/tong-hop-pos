@@ -86,6 +86,8 @@ final class UnlockPrefetch: @unchecked Sendable {
         case .overview where canOverview:
             let r = NavMemory.period.range, pos = NavMemory.pos, ids = pos.isEmpty ? [] : [pos]
             var out = [API.sectionsPath(start: r.0, end: r.1, posIds: ids, product: NavMemory.product)]
+            // Bản 25: ô Doanh thu công ty dùng chung kết quả này (cùng lúc với sections), không gọi thêm.
+            out.append(API.pancakeRefPath(start: r.0, end: r.1, posIds: ids))
             if me.canView("mkt-roas") { out.append(API.mktAnalyticsPath(start: r.0, end: r.1, posIds: ids, marketerId: nil, teamId: nil, product: nil)) }
             return out
         case .overview, .home:

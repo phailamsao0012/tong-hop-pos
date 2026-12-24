@@ -53,6 +53,11 @@ struct TheDoanhThuCongTy: View {
     @State private var loiKhoa: String?
     @State private var thuLai = 0
     @State private var daLamMoi = 0
+    /// Bản 25: số đang hiện là số đã nhớ từ lúc này (tải lỗi hay đang tải lại), hiện "số lúc HH:mm".
+    @State private var cu: SoKhoa<Date>?
+    /// Bản 25: lượt tải lại tự động khi mở lại app / số bộ phận vừa về: chỉ một lượt gọi.
+    @State private var motLuot = false
+    @Environment(\.scenePhase) private var phase
     private var key: String { "\(period.key)|\(pos)" }
     private var hom: Bool { period == .today }
 
@@ -77,6 +82,9 @@ struct TheDoanhThuCongTy: View {
                                 .redacted(reason: so == nil ? .placeholder : [])
                         }.buttonStyle(.theBam).disabled(so == nil)
                             .accessibilityLabel("Doanh thu công ty, \(so.map { Fmt.shortMoney($0.0) } ?? "đang tải"), mở số theo POS")
+                        if so != nil, let t = cu.cua(key) {
+                            Text(TaiLaiDoanhThu.soLuc(t)).coChu(12, .medium).foregroundStyle(.white.opacity(0.85))
+                        }
                     }
                 }
                 Spacer(minLength: 0)
@@ -94,6 +102,13 @@ struct TheDoanhThuCongTy: View {
             daLamMoi = lamMoi
             await load(force: ep)
         }
+        // Bản 25: đang lỗi mà mở lại app, hay số bộ phận vừa về, thì tự tải lại một lượt.
+        .onChange(of: phase) { _, p in
+            if p == .active, TaiLaiDoanhThu.nenTaiLai(loiKhoa: loiKhoa, key: key) { motLuot = true; thuLai += 1 }
+        }
+        .onChange(of: sections == nil) { _, rong in
+            if !rong, TaiLaiDoanhThu.nenTaiLai(loiKhoa: loiKhoa, key: key) { motLuot = true; thuLai += 1 }
+        }
     }
 
     private var chan: [TheXanhO] {
@@ -110,16 +125,38 @@ struct TheDoanhThuCongTy: View {
     @MainActor private func load(force: Bool) async {
         let k = key, r = period.range, ids = pos.isEmpty ? [] : [pos]
         if !force, let (t, v) = BoNhoTheXanh.ref[k], Date.now.timeIntervalSince(t) < Freshness.window {
-            ref = SoKhoa(khoa: k, so: v)
+            ref = SoKhoa(khoa: k, so: v); cu = nil
         } else {
+            // Số đã nhớ cùng bộ lọc, cùng ngày (kể cả quá hạn): giữ số kèm "số lúc", không đổi thành "—".
+            if let (t, v) = BoNhoTheXanh.ref[k], TaiLaiDoanhThu.giuSoCu(luc: t) { ref = SoKhoa(khoa: k, so: v); cu = SoKhoa(khoa: k, so: t) }
+            let toiDa = motLuot ? 1 : TaiLaiDoanhThu.toiDa
+            motLuot = false
+            if loiKhoa == k { loiKhoa = nil }
             do {
-                let v = try await API.pancakeRef(start: r.0, end: r.1, posIds: ids)
+                let v = try await TaiLaiDoanhThu.chay(
+                    toiDa: toiDa,
+                    // Cùng bộ lọc đang có lượt chạy (kể cả lượt tải sẵn lúc mở khoá) thì chờ chung, không gọi thêm.
+                    lay: { try await DoanhThuChung.ref.lay(k) { try await API.pancakeRef(start: r.0, end: r.1, posIds: ids) } },
+                    ngu: { try await Task.sleep(for: .seconds($0)) },
+                    ghi: { lan, e, giay in print("[DTCT] luot \(lan) loi \(TaiLaiDoanhThu.maLoi(e)) sau \(String(format: "%.1f", giay)) giay") }
+                )
                 // self là bản chụp của view: kiểm lượt tải bị huỷ (đổi bộ lọc huỷ task cũ), không so k với key.
                 guard !Task.isCancelled else { return }
-                ref = SoKhoa(khoa: k, so: v); loiKhoa = nil
+                ref = SoKhoa(khoa: k, so: v); loiKhoa = nil; cu = nil
                 BoNhoTheXanh.ref[k] = (.now, v)
+                #if DEBUG
+                // Lượt chụp ảnh: số đã nhớ lùi 40 phút rồi tải lại (MEGATECH_DEMO_REF_CU=1, đi cùng REF_LOI=tu2).
+                if ProcessInfo.processInfo.environment["MEGATECH_DEMO_REF_CU"] == "1", thuLai == 0 {
+                    BoNhoTheXanh.ref[k] = (Date.now.addingTimeInterval(-2400), v)
+                    try? await Task.sleep(for: .seconds(1))
+                    thuLai += 1
+                }
+                #endif
             } catch {
-                if !Task.isCancelled { loiKhoa = k }
+                if !Task.isCancelled {
+                    loiKhoa = k
+                    print("[DTCT] dung sau \(toiDa) luot: \(TaiLaiDoanhThu.maLoi(error))")
+                }
             }
         }
         guard hom, auth.me?.canView("shift") ?? false else { duong = nil; return }
