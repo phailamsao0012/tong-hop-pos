@@ -58,6 +58,45 @@ void test('sửa ghi chú: đơn chưa gửi thì bỏ mã, đơn đã gửi th�
   assert.equal(f.raw.prepare("SELECT ghi_chu FROM voucher_don WHERE ma='9QX3TD'").get()?.ghi_chu, 'đổi 9QX3TD');
 });
 
+void test('mã ghi sai ở đơn đã gửi: xoá hẳn chữ đó thì vẫn giữ, sửa thành mã đúng gần giống thì thay, đơn chưa gửi thì bỏ', async (t) => {
+  const f = await dung(t), sua = { updated_at: '2027-01-20T02:56:00' }, lam = async (status: number, note: string, dau = 'đổi C6HW4M') => { f.raw.exec('DELETE FROM voucher_don; DELETE FROM raw_pos_orders'); await f.keo([order(1, { note: dau })]); await f.keo([order(1, { note, status, ...sua })]); return f.dong(); };
+  for (const status of [2, 3, 4, 5, 15, 16]) {
+    assert.deepEqual(await lam(status, 'khách hẹn lại'), [`C6HW4M@${P}:1`], `xoá hẳn (${status})`); assert.deepEqual(await lam(status, 'đổi C6HW4N'), [`C6HW4N@${P}:1`], `sửa đúng (${status})`);
+    assert.deepEqual(await lam(status, 'đổi 9QX3TD'), [`9QX3TD@${P}:1`, `C6HW4M@${P}:1`], `ghi thêm mã khác hẳn thì chữ cũ còn đó (${status})`);
+  }
+  for (const status of [1, 6, 7]) assert.deepEqual(await lam(status, 'khách hẹn lại'), [], String(status));
+});
+
+void test('ghi chú đổi nghĩa thì câu đã bấm ở Cần xem hết hiệu lực; nghĩa còn nguyên thì giữ', async (t) => {
+  const f = await dung(t); let phut = 0;
+  const LOAI = ['khong_ro', 'hai_don', 'go_qua', 'tinh_lai', 'khach_khac', 'goi', 'doc_sai'];
+  /** Kéo đơn với ghi chú `a`, sếp trả lời đủ loại câu cho đơn đó (và một câu ở đơn khác), rồi kéo lại với ghi chú `b`. Trả các câu còn lại của đơn. */
+  const con = async (a: string, b: string, status = 1, m = '7K4MPA') => {
+    f.raw.exec('DELETE FROM voucher_don; DELETE FROM raw_pos_orders; DELETE FROM voucher_quyet'); await f.keo([order(1, { note: a, status, updated_at: `2027-01-20T01:${String(phut++).padStart(2, '0')}:00` })]);
+    for (const [d, l] of [...LOAI.map((x) => [1, x] as const), [2, 'khong_ro'] as const]) f.raw.prepare("INSERT INTO voucher_quyet (ma,don,loai,chon,boi,luc) VALUES (?,?,?,'phat','Chủ','x')").run(m, `${P}:${d}`, l);
+    await f.keo([order(1, { note: b, status, updated_at: `2027-01-20T01:${String(phut++).padStart(2, '0')}:00` })]);
+    const ds = f.raw.prepare('SELECT don,loai FROM voucher_quyet').all(); assert.ok(ds.some((x) => x.don === `${P}:2`), 'câu của đơn khác không bị đụng');
+    return ds.filter((x) => x.don === `${P}:1`).map((x) => String(x.loai)).sort().join(' ');
+  };
+  const HET = [...LOAI].sort().join(' '), CHI_GOI = 'doc_sai goi';
+  // "KÈM", "chưa đổi", mã trơn sửa thành "ĐỔI" và ngược lại; viết nối thêm câu đổi quà.
+  for (const status of [1, 2, 3]) for (const [a, b] of [['KÈM 7K4MPA', 'ĐỔI 7K4MPA'], ['khách chưa đổi 7K4MPA', 'ĐỔI 7K4MPA'], ['7K4MPA', 'ĐỔI 7K4MPA'], ['ĐỔI 7K4MPA', 'khách chưa đổi 7K4MPA'], ['khách có voucher 7K4MPA chưa đổi', 'khách có voucher 7K4MPA chưa đổi\nĐỔI 7K4MPA']]) assert.equal(await con(a, b, status), CHI_GOI, `${a} → ${b} (${status})`);
+  // Nghĩa còn nguyên: đơn chưa gửi thì hỏi lại "phát hay đổi" vì quà có khi vừa thêm vào gói; đơn đã gửi thì không đụng câu nào.
+  assert.equal(await con('KÈM 7K4MPA', 'KÈM 7K4MPA, giao trước 9h'), LOAI.filter((x) => x !== 'khong_ro').sort().join(' ')); for (const status of [2, 3]) assert.equal(await con('KÈM 7K4MPA', 'KÈM 7K4MPA, giao trước 9h', status), HET, String(status));
+  assert.equal(await con('ĐỔI 7K4MPA', 'ĐỔI 7K4MPA'), HET, 'ghi chú không đổi');
+  // Mã bị xoá khỏi ghi chú: đơn chưa gửi thì bỏ hết câu của đơn đó, chỉ giữ dấu "Đã gọi"; đơn đã gửi thì dòng còn, câu cũng còn.
+  assert.equal(await con('ĐỔI 7K4MPA', 'khách thôi đổi'), 'goi'); assert.equal(await con('ĐỔI 7K4MPA', 'khách thôi đổi', 3), HET);
+});
+
+void test('chữ ghi sai đã được chỉ đúng tờ: sửa ghi chú thì câu bấm ở tờ đó cũng bỏ theo, câu chỉ tờ còn thì còn', async (t) => {
+  const f = await dung(t), dem = () => f.raw.prepare('SELECT ma,loai FROM voucher_quyet').all().map((x) => `${String(x.ma)} ${String(x.loai)}`).sort();
+  const dat = async (note: string, status = 1) => { f.raw.exec('DELETE FROM voucher_don; DELETE FROM raw_pos_orders; DELETE FROM voucher_quyet'); await f.keo([order(1, { note, status, updated_at: '2027-01-20T01:00:00' })]);
+    for (const [m, l, c] of [['7K4MPC', 'doc_sai', 'la:7K4MPA'], ['7K4MPA', 'khong_ro', 'phat'], ['7K4MPA', 'goi', 'roi'], ['9QX3TD', 'khong_ro', 'phat']]) f.raw.prepare("INSERT INTO voucher_quyet (ma,don,loai,chon,boi,luc) VALUES (?,?,?,?,'Chủ','x')").run(m, `${P}:1`, l, c); };
+  await dat('KÈM 7K4MPC'); await f.keo([order(1, { note: 'ĐỔI 7K4MPC', updated_at: '2027-01-20T02:00:00' })]); assert.deepEqual(dem(), ['7K4MPA goi', '7K4MPC doc_sai', '9QX3TD khong_ro']);
+  await dat('KÈM 7K4MPC'); await f.keo([order(1, { note: 'khách hẹn lại', updated_at: '2027-01-20T02:00:00' })]); assert.deepEqual(dem(), ['7K4MPA goi', '9QX3TD khong_ro']); assert.deepEqual(f.dong(), []);
+  await dat('KÈM 7K4MPC', 2); await f.keo([order(1, { note: 'khách hẹn lại', status: 2, updated_at: '2027-01-20T02:00:00' })]); assert.deepEqual(dem(), ['7K4MPA goi', '7K4MPA khong_ro', '7K4MPC doc_sai', '9QX3TD khong_ro']); assert.deepEqual(f.dong(), [`7K4MPC@${P}:1`]);
+});
+
 void test('đơn đang hoàn, đã hoàn mà xoá mã khỏi ghi chú thì vẫn giữ mã; đơn huỷ thì bỏ', async (t) => {
   const f = await dung(t), sua = { updated_at: '2027-01-20T02:56:00' };
   for (const [status, con] of [[4, 1], [5, 1], [15, 1], [16, 1], [6, 0], [7, 0], [9, 0]] as const) {

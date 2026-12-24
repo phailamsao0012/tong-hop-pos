@@ -74,5 +74,8 @@ void test('đã nạp rồi mà đưa danh sách khác cho cùng một bộ thì
   f.chay([bo(1, 0)]);
   const r = f.chay([bo(1, 10)]); assert.equal(r.ma, 1); assert.match(r.ra, /Không ghi đè/);
   const trung = f.chay([bo(4, 3)]); assert.equal(trung.ma, 1); assert.match(trung.ra, /đã có trong bộ 1/);
+  // Bộ mới có mã chỉ lệch một ký tự với tờ đã nạp của bộ khác: gõ nhầm một ký tự là ra tờ của người khác, nên không nhận.
+  const [dau0] = MA, gan = `${dau0.slice(0, 5)}${dau0[5] === '3' ? '4' : '3'}`, lech = f.chay([{ ...bo(4, 10), ma: [...MA.slice(10, 14), gan].join(' ') }]);
+  assert.equal(lech.ma, 1); assert.match(lech.ra, /mã 4-5 chỉ khác một ký tự với tờ 1-1 đã có trong database/); assert.ok(!lech.ra.includes(gan), 'không in mã');
   assert.equal(f.doc<{ n: number }>('SELECT COUNT(*) AS n FROM voucher_ma')[0].n, 5);
 });

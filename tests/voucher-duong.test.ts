@@ -1,5 +1,6 @@
 // Quyền và rò mã của các đường /api/voucher (24/12/2026). Mã voucher đổi được quà thật: ai chưa được mở trang thì không lấy được gì, và mã không bao giờ vào Nhật ký.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test, type TestContext } from 'node:test';
 import { env } from 'cloudflare:workers';
 import * as bo from '../app/api/voucher/bo/route';
@@ -90,11 +91,23 @@ void test('Nhật ký: mọi câu trả lời của đường ghi đều tự kh
   const u = new URL(hoi(du(1, 1)).url); assert.equal(classifyApi('GET', u.pathname, u.searchParams)?.action, 'voucher.kiem'); assert.ok(!scrubSearch(u.search).includes(m.slice(1))); assert.equal(classifyApi('POST', '/api/voucher/phat', new URLSearchParams())?.action, 'voucher.phat'.split('.')[0]);
 });
 
+void test('worker không chép nội dung gửi lên của các đường voucher vào Nhật ký', () => {
+  const src = readFileSync(new URL('../worker.ts', import.meta.url), 'utf8'), che = src.indexOf("if (pathname.startsWith('/api/voucher')) auditBody = '';"), chep = src.indexOf('auditBody = await request.clone().text()');
+  assert.ok(che > 0, 'worker.ts phải bỏ trống auditBody của /api/voucher'); assert.ok(che < chep, 'phải xét voucher trước khi chép nội dung'); assert.match(src.slice(che, chep), /auditBody = '';\s*else if \(request\.method !== 'GET'\)\s*$/);
+});
+
 void test('bảng gom ghi chú đơn không xác nhận được ở trang Vận đơn che mã voucher; chưa có voucher thì giữ nguyên văn', async (t) => {
   const f = await dung(t), doc = async () => (await vanDonReport(f.db, [P], '2027-01-10', '2027-01-10', { unit: null }, false)).failedNotes;
   for (const [i, note] of [`ĐỔI ${du(1, 1)}, giao trước 9h`, 'Khách không nghe máy'].entries()) { const d = f.don(20 + i, { ngay: '2027-01-10', status: 6 }); f.raw.prepare('UPDATE raw_pos_orders SET note=?,first_closed_at=created_at WHERE id=?').run(note, d); }
   assert.deepEqual((await doc()).map((x) => x.label).sort(), ['Khách không nghe máy', `ĐỔI •••${ma(1, 1).slice(3)}, giao trước 9h`]);
-  f.raw.exec('DROP TABLE voucher_quyet'); t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 120000 }); assert.ok((await doc()).some((x) => x.label.includes(ma(1, 1))), 'tắt voucher thì báo cáo y như cũ');
+  // Tắt trang thì tờ khách đang giữ vẫn đổi được quà: vẫn che. Danh sách mã giữ 60 giây nên mỗi bước nhảy qua 2 phút.
+  let luc = Date.now(); t.mock.timers.enable({ apis: ['Date'], now: luc }); const sau = async () => { luc += 120000; t.mock.timers.setTime(luc); return (await doc()).map((x) => x.label).sort(); }, CHE = ['Khách không nghe máy', `ĐỔI •••${ma(1, 1).slice(3)}, giao trước 9h`];
+  f.raw.exec("INSERT INTO app_settings (key,value,updated_at) VALUES ('voucher_v1','{\"on\":false}','x')"); assert.deepEqual(await sau(), CHE, 'tắt bằng công tắc'); f.raw.exec('DROP TABLE voucher_quyet'); assert.deepEqual(await sau(), CHE, 'thiếu bảng nút đã bấm');
+  // Đọc danh sách mã bị lỗi: bỏ trống bảng ghi chú chứ không lộ mã, các số khác vẫn ra.
+  const loi: unknown[] = []; t.mock.method(console, 'error', (...a: unknown[]) => { loi.push(a[0]); }); f.raw.exec('ALTER TABLE voucher_bo RENAME COLUMN dau TO dau_cu'); assert.deepEqual(await sau(), []); assert.equal(loi.length, 1);
+  luc += 120000; t.mock.timers.setTime(luc); const r = await vanDonReport(f.db, [P], '2027-01-10', '2027-01-10', { unit: null }, false); assert.ok(r.sellers.length > 0 && r.total.failed === 2, JSON.stringify(r.total));
+  // Chưa từng nạp mã (không có bảng) thì báo cáo y như cũ.
+  f.raw.exec('DROP TABLE voucher_ma; DROP TABLE voucher_bo'); assert.ok((await sau()).some((x) => x.includes(ma(1, 1))));
 });
 
 void test('máy chủ PC trả tệp bộ đọc QR đúng kiểu wasm', () => {

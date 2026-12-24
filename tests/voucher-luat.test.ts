@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Kieu } from '@/lib/voucher/nhan-ma';
-import { conSong, dangHoi, ngayVn, soSdt, tinhTo, tongTo, type Bo, type Don, type DonCoMa, type LoaiViec, type To } from '@/lib/voucher/trang-thai';
+import { conSong, daGui, dangHoi, ngayVn, soSdt, tinhTo, tongTo, type Bo, type Don, type DonCoMa, type LoaiViec, type To } from '@/lib/voucher/trang-thai';
 
 const MA = '7K4MPA', bo: Bo = { id: 1, ten: 'Quà A', dau: 'XX-YY', tuKhoa: [], han: '2027-02-15' };
 const to = (x: Partial<To> = {}): To => ({ ma: MA, bo: 1, stt: 1, donPhat: null, phatLuc: null, phatBoi: null, sdt: null, boLuc: null, boLyDo: null, ...x });
@@ -46,6 +46,22 @@ void test('đơn trước chỉ ghi mã trơn, đơn sau đổi quà: hỏi đơ
   assert.deepEqual(viec(phat), []); assert.equal(phat.donDoi?.id, 'p:B');
   const doi = tinh(to(), cac, { quyet: { 'p:A': { khong_ro: 'doi' } } });
   assert.equal(doi.donDoi?.id, 'p:A'); assert.deepEqual(viec(doi), ['hai_don:p:B']);
+  // Đơn sau của số điện thoại khác: vẫn hỏi đơn trước trước đã, không thì "Cho đổi" xong là một mã hai phần quà mà web im.
+  const khac = [co(A()), co(B({ sdt: '0900000002' }), 'doi')]; assert.deepEqual(viec(tinh(to(), khac)), ['khong_ro:p:B']);
+  assert.deepEqual(viec(tinh(to(), khac, { quyet: { 'p:A': { khong_ro: 'phat' } } })), ['khach_khac:p:B']);
+});
+
+void test('ghi chú chỉ nói "chưa đổi", "không đổi": hỏi, không tự khoá mã cũng không im lặng', () => {
+  // Tờ chưa ghi là đã phát.
+  const r = tinh(to(), [co(A(), 'khong')]); assert.equal(r.tt, 'giu'); assert.deepEqual(viec(r), ['khong_ro:p:A']); assert.equal(r.viec[0].chuaDoi, true);
+  // Tờ đã phát ở trang, hoặc đã phát bằng ghi chú của đơn khác.
+  for (const [t, cac, phat] of [[to({ donPhat: 'p:A' }), [co(B(), 'khong')], A()], [to(), [co(A(), 'phat'), co(B(), 'khong')], null]] as const) {
+    const x = tinh(t, [...cac], { phat }); assert.equal(x.tt, 'giu'); assert.deepEqual(viec(x), ['kem_hai:p:B']); assert.equal(x.viec[0].chuaDoi, true); assert.equal(x.viec[0].donKhac?.id, 'p:A');
+    const thoi = tinh(t, [...cac], { phat, quyet: { 'p:B': { khong_ro: 'phat' } } }); assert.equal(thoi.tt, 'giu'); assert.deepEqual(viec(thoi), []);
+    const doi = tinh(t, [...cac], { phat, quyet: { 'p:B': { khong_ro: 'doi' } } }); assert.equal(doi.donDoi?.id, 'p:B'); assert.deepEqual(viec(doi), []);
+  }
+  assert.equal(tinh(to({ donPhat: 'p:A' }), [co(B(), 'phat')], { phat: A() }).viec[0].chuaDoi, undefined, 'ghi "kèm" thì không phải "chưa đổi"');
+  assert.deepEqual(viec(tinh(to({ donPhat: 'p:A' }), [co(B({ status: 6 }), 'khong')], { phat: A() })), [], 'đơn huỷ thì thôi');
 });
 
 void test('ghi chú có cả chữ kèm lẫn chữ đổi: hỏi ngay, chưa khoá mã', () => {
@@ -81,28 +97,38 @@ void test('luật 5: một mã ở hai đơn, đơn tạo trước giữ, đơn 
   // Giữ đơn sau.
   const giuSau = tinh(t, cac, { phat: A(), quyet: { 'p:B': { hai_don: 'khong' } }, giu: { 'p:B': 'p:C' } });
   assert.equal(giuSau.donDoi?.id, 'p:C'); assert.deepEqual(viec(giuSau), ['go_qua:p:B']);
-  const xem = tinh(t, cac, { phat: A(), quyet: { 'p:C': { hai_don: 'khong', go_qua: 'xem' } }, giu: { 'p:C': 'p:B' } });
-  assert.deepEqual(viec(xem), []);
-  // Đơn bị từ chối đã gửi đi rồi thì không nhắc gỡ quà nữa.
-  assert.deepEqual(viec(tinh(t, [co(C({ status: 2 }), 'doi'), co(B(), 'doi')], { phat: A(), quyet: { 'p:C': { hai_don: 'khong' } }, giu: { 'p:C': 'p:B' } })), []);
+  // Chưa gửi thì không bấm cho qua được: việc tự hết khi nhân viên xoá mã khỏi ghi chú.
+  assert.ok(!dangHoi(giuTruoc.viec[0], 'go_qua', 'p:C')); assert.deepEqual(viec(tinh(t, [co(B(), 'doi')], { phat: A(), quyet: { 'p:C': { hai_don: 'khong' } }, giu: { 'p:C': 'p:B' } })), []);
+  // Đơn bị từ chối đã gửi đi rồi: hỏi trong gói có quà không, trả lời câu nào cũng hết việc.
+  for (const status of [2, 3, 15, 16]) {
+    const gui = (go_qua?: string) => tinh(t, [co(C({ status }), 'doi'), co(B(), 'doi')], { phat: A(), quyet: { 'p:C': { hai_don: 'khong', ...(go_qua ? { go_qua } : {}) } }, giu: { 'p:C': 'p:B' } });
+    assert.deepEqual(viec(gui()), ['go_qua:p:C'], String(status)); assert.ok(dangHoi(gui().viec[0], 'go_qua', 'p:C')); for (const x of ['xem', 'co']) { assert.deepEqual(viec(gui(x)), [], x); assert.equal(gui(x).donDoi?.id, 'p:B'); }
+  }
+  for (const status of [4, 5, 6, 7]) assert.deepEqual(viec(tinh(t, [co(C({ status }), 'doi'), co(B(), 'doi')], { phat: A(), quyet: { 'p:C': { hai_don: 'khong' } }, giu: { 'p:C': 'p:B' } })), [], `đơn bị bỏ đã huỷ hoặc hoàn (${status})`);
 });
 
 void test('luật 5: đơn được giữ không còn giữ mã nữa thì xét lại đơn từng bị bỏ, không để mã mở lại im lặng', () => {
   const t = to({ donPhat: 'p:A' }), quyet = { 'p:C': { hai_don: 'khong' } }, giu = { 'p:C': 'p:B' }, D = don({ id: 'p:D', so: 'D', tao: '2027-01-18T03:00:00' });
   for (const status of [4, 5, 6, 7]) {
-    const r = tinh(t, [co(B({ status }), 'doi'), co(C(), 'doi')], { phat: A(), quyet, giu }); assert.equal(r.tt, 'doi', String(status)); assert.equal(r.donDoi?.id, 'p:C'); assert.deepEqual(viec(r), []);
+    const r = tinh(t, [co(B({ status }), 'doi'), co(C(), 'doi')], { phat: A(), quyet, giu }); assert.equal(r.tt, 'doi', String(status)); assert.equal(r.donDoi?.id, 'p:C');
+    // Quà có khi đã gỡ ra rồi, nên hỏi "đơn này có quà không". Đơn chưa gửi thì chỉ có nút "có quà"; không tặng nữa thì xoá mã khỏi ghi chú.
+    assert.deepEqual(viec(r), ['tinh_lai:p:C']); assert.ok(dangHoi(r.viec[0], 'tinh_lai', 'p:C') && !dangHoi(r.viec[0], 'go_qua', 'p:C') && !dangHoi(r.viec[0], 'tinh_lai', 'p:B'));
+    const co_ = tinh(t, [co(B({ status }), 'doi'), co(C(), 'doi')], { phat: A(), quyet: { 'p:C': { hai_don: 'khong', tinh_lai: 'co' } }, giu }); assert.equal(co_.donDoi?.id, 'p:C'); assert.deepEqual(viec(co_), []);
     // Mã lại xuất hiện ở đơn thứ ba: phải hỏi, vì đơn C đã nhận quà.
-    const ba = tinh(t, [co(B({ status }), 'doi'), co(C({ status: 3 }), 'doi'), co(D, 'doi')], { phat: A(), quyet, giu }); assert.equal(ba.donDoi?.id, 'p:C'); assert.deepEqual(viec(ba), ['hai_don:p:D']);
+    const ba = tinh(t, [co(B({ status }), 'doi'), co(C({ status: 3 }), 'doi'), co(D, 'doi')], { phat: A(), quyet, giu }); assert.equal(ba.donDoi?.id, 'p:C'); assert.deepEqual(viec(ba), ['tinh_lai:p:C', 'hai_don:p:D']); assert.ok(dangHoi(ba.viec[0], 'go_qua', 'p:C'), 'đã gửi thì có thêm nút "không có quà"');
   }
+  // Đã trả lời "có quà" (lúc xét lại, hoặc lúc hỏi gói đã gửi) thì câu "không tính" cũ hết hẳn: đơn được giữ sống lại là hỏi lại hai đơn, không âm thầm lấy lại mã.
+  for (const status of [1, 2, 3]) assert.deepEqual(viec(tinh(t, [co(B({ status }), 'doi'), co(C({ status: 3 }), 'doi')], { phat: A(), quyet: { 'p:C': { hai_don: 'khong', tinh_lai: 'co' } }, giu })), ['hai_don:p:C'], String(status));
+  const daCo = tinh(t, [co(B({ status: 6 }), 'doi'), co(C({ status: 3 }), 'doi')], { phat: A(), quyet: { 'p:C': { hai_don: 'khong', go_qua: 'co' } }, giu }); assert.equal(daCo.donDoi?.id, 'p:C'); assert.deepEqual(viec(daCo), []);
   // Ghi chú của đơn được giữ đã xoá mã, hoặc đơn đó bị "Không cho", hoặc hoá ra là lúc phát.
   assert.equal(tinh(t, [co(C(), 'doi')], { phat: A(), quyet, giu }).donDoi?.id, 'p:C');
   for (const x of [{ khach_khac: 'khong' }, { qua_han: 'khong' }, { khong_ro: 'phat' }]) assert.equal(tinh(t, [co(B(), 'doi'), co(C(), 'doi')], { phat: A(), quyet: { ...quyet, 'p:B': x }, giu }).donDoi?.id, 'p:C', JSON.stringify(x));
-  // Đã gỡ quà khỏi đơn bị bỏ thì đơn đó không còn quà: mã trả về cho khách.
-  const go = tinh(t, [co(B({ status: 6 }), 'doi'), co(C(), 'doi')], { phat: A(), quyet: { 'p:C': { hai_don: 'khong', go_qua: 'xem' } }, giu }); assert.equal(go.tt, 'giu'); assert.deepEqual(viec(go), ['doi_huy:p:B']);
+  // Gói đã gửi mà không có quà thì không xét lại: mã trả về cho khách.
+  const go = tinh(t, [co(B({ status: 6 }), 'doi'), co(C({ status: 3 }), 'doi')], { phat: A(), quyet: { 'p:C': { hai_don: 'khong', go_qua: 'xem' } }, giu }); assert.equal(go.tt, 'giu'); assert.deepEqual(viec(go), ['doi_huy:p:B']);
   // Ba đơn: bỏ B giữ C, rồi bỏ C giữ D thì D giữ mã, không hỏi lại B. Hai câu giữ chéo nhau thì không câu nào tính.
   const ba = [co(B(), 'doi'), co(C(), 'doi'), co(D, 'doi')], bo2 = { 'p:B': { hai_don: 'khong' }, 'p:C': { hai_don: 'khong' } };
   const noi = tinh(t, ba, { phat: A(), quyet: bo2, giu: { 'p:B': 'p:C', 'p:C': 'p:D' } }); assert.equal(noi.donDoi?.id, 'p:D'); assert.deepEqual(viec(noi), ['go_qua:p:B', 'go_qua:p:C']);
-  assert.deepEqual(viec(tinh(t, ba.slice(0, 2), { phat: A(), quyet: bo2, giu: { 'p:B': 'p:C', 'p:C': 'p:B' } })), ['hai_don:p:C']);
+  assert.deepEqual(viec(tinh(t, ba.slice(0, 2), { phat: A(), quyet: bo2, giu: { 'p:B': 'p:C', 'p:C': 'p:B' } })), ['tinh_lai:p:B', 'hai_don:p:C']);
   // Đơn bị bỏ mà sau đó cũng huỷ thì không báo "đơn đổi quà đã huỷ".
   assert.deepEqual(viec(tinh(t, [co(B({ status: 6 }), 'doi'), co(C({ status: 6 }), 'doi')], { phat: A(), quyet, giu })), ['doi_huy:p:B']);
 });
@@ -156,6 +182,8 @@ void test('luật 6: đơn đổi quà huỷ, xoá, hoàn cả đơn thì mã m�
   // Đơn "kèm" bị huỷ rồi tờ bỏ sang gói tạo sớm hơn: không có ai đổi quà nên không báo. Đơn ghi mã trơn tạo sau đơn phát thì vẫn báo.
   assert.deepEqual(viec(tinh(t, [co(B({ status: 6 }), 'phat')], { phat: A() })), []);
   assert.deepEqual(viec(tinh(t, [co(B({ status: 6 }))], { phat: A() })), ['doi_huy:p:B']);
+  // Tờ chưa hề ghi là đã phát mà đơn ghi "đổi" huỷ: tờ vẫn là chưa phát, nhưng vẫn báo để khỏi bỏ sót.
+  const chua = tinh(to(), [co(B({ status: 6 }), 'doi')]); assert.equal(chua.tt, 'chua'); assert.deepEqual(viec(chua), ['doi_huy:p:B']);
 });
 
 void test('luật 7: đơn phát hoàn hoặc huỷ thì tờ về lại chưa phát, đơn đó không bao giờ là đơn đổi', () => {
@@ -224,27 +252,30 @@ void test('luật 11 và số tổng: hai tờ đổi trong một đơn là hai 
 
 void test('mô phỏng 4.000 mã: bấm nút nào ở Cần xem thì việc đó cũng hết, và không còn đơn mang quà nào mà mã vẫn dùng được', () => {
   let hat = 20261224; const chon = <T>(ds: readonly T[]): T => { hat = (hat * 1103515245 + 12345) % 2147483648; return ds[Math.floor((hat / 2147483648) * ds.length)]; };
-  const NUT: Partial<Record<LoaiViec, readonly string[]>> = { hai_don: ['truoc', 'sau'], khong_ro: ['phat', 'doi'], kem_hai: ['phat', 'doi'], khach_khac: ['cho', 'khong'], qua_han: ['cho', 'khong'], chua_phat: ['dung', 'phat'] };
+  const NUT: Partial<Record<LoaiViec, readonly string[]>> = { hai_don: ['truoc', 'sau'], khong_ro: ['phat', 'doi'], kem_hai: ['phat', 'doi'], khach_khac: ['cho', 'khong'], qua_han: ['cho', 'khong'], chua_phat: ['dung', 'phat'], go_qua: ['xem', 'co'] };
   for (let n = 0; n < 4000; n++) {
-    const dem = chon([1, 2, 3]), cac = Array.from({ length: dem }, (_, i) => co(don({ id: `p:${i + 1}`, so: String(i + 1), tao: `2027-01-${10 + i}T03:00:00`, status: chon([1, 2, 3, 6]), sdt: chon(['0900000001', '0900000002']) }), chon(['doi', 'phat', 'lan', null] as const)));
+    const dem = chon([1, 2, 3]), cac = Array.from({ length: dem }, (_, i) => co(don({ id: `p:${i + 1}`, so: String(i + 1), tao: `2027-01-${10 + i}T03:00:00`, status: chon([1, 2, 3, 6]), sdt: chon(['0900000001', '0900000002']) }), chon(['doi', 'phat', 'lan', 'khong', null] as const)));
     let t = to(chon([{}, { donPhat: 'p:A', sdt: '0900000001' }, { donPhat: 'p:1', sdt: '0900000001' }])); const quyet: Record<string, Q> = {}, giu: Record<string, string> = {}, vet: string[] = [];
     const xem = () => tinh(t, cac, { phat: t.donPhat ? cac.find((c) => c.don.id === t.donPhat)?.don ?? A() : null, quyet, giu });
     for (let vong = 0; vong < 3; vong++) {
       let r = xem();
       for (let i = 0; r.viec.length; i++, r = xem()) {
-        const v = chon(r.viec), nut = chon(NUT[v.loai] ?? ['xem']); vet.push(`${v.loai}:${v.don.id}=${nut}`); assert.ok(i < 14, `bấm mãi không hết: ${vet.join(' ')}`);
+        const v = chon(r.viec), gui = daGui(v.don), nut = v.loai === 'tinh_lai' ? chon(gui ? ['co', 'xem'] : ['co', 'xoa']) : v.loai === 'go_qua' && !gui ? 'xoa' : chon(NUT[v.loai] ?? ['xem']); vet.push(`${v.loai}:${v.don.id}=${nut}`); assert.ok(i < 18, `bấm mãi không hết: ${vet.join(' ')}`);
+        // Đơn chưa gửi mà không tặng nữa: nhân viên xoá mã khỏi ghi chú, lượt kéo đơn bỏ dòng và các câu đã bấm của đơn đó (moc-dong-bo.ts).
+        if (nut === 'xoa') { assert.ok(!r.viec.some((x) => dangHoi(x, 'go_qua', v.don.id)), 'không có nút cho qua'); cac.splice(cac.findIndex((c) => c.don.id === v.don.id), 1); delete quyet[v.don.id]; delete giu[v.don.id]; continue; }
         // Như quyetViec: "giữ đơn trước" là bỏ đơn sau và nhớ đơn được giữ.
-        const loai = v.loai === 'kem_hai' || (v.loai === 'chua_phat' && nut === 'phat') ? 'khong_ro' : v.loai, d = (v.loai === 'hai_don' && nut === 'sau') || (v.loai === 'khong_ro' && v.donKhac) ? v.donKhac!.id : v.don.id;
-        assert.ok(r.viec.some((x) => dangHoi(x, loai, d)), vet.join(' ')); (quyet[d] ??= {})[loai] = loai === 'hai_don' ? 'khong' : nut;
+        const loai = v.loai === 'kem_hai' || (v.loai === 'chua_phat' && nut === 'phat') ? 'khong_ro' : v.loai === 'tinh_lai' && nut === 'xem' ? 'go_qua' : v.loai, d = (v.loai === 'hai_don' && nut === 'sau') || (v.loai === 'khong_ro' && v.donKhac) ? v.donKhac!.id : v.don.id;
+        assert.ok(r.viec.some((x) => dangHoi(x, loai, d)), vet.join(' ')); (quyet[d] ??= {})[loai] = loai === 'hai_don' ? 'khong' : nut; if (loai === 'hai_don') delete quyet[d].tinh_lai;
         if (loai === 'hai_don') { const h = r.viec.find((x) => dangHoi(x, loai, d))!, kia = h.don.id === d ? h.donKhac!.id : h.don.id; giu[d] = kia; delete quyet[kia]?.hai_don; }
         if (loai === 'khong_ro' && nut === 'doi' && t.donPhat === d) t = to();
         assert.ok(!xem().viec.some((x) => x.loai === v.loai && x.don.id === v.don.id && x.donKhac?.id === v.donKhac?.id), `bấm rồi mà việc còn nguyên: ${vet.join(' ')}`);
       }
       for (const { don: d } of cac) {
-        const q = quyet[d.id] ?? {}; if (q.hai_don !== 'khong' || !conSong(d) || q.go_qua === 'xem' || q.khong_ro === 'phat' || q.khach_khac === 'khong' || q.qua_han === 'khong' || d.id === r.donDoi?.id || d.id === r.donPhat?.id) continue;
+        const q = quyet[d.id] ?? {}; if (q.hai_don !== 'khong' || q.tinh_lai === 'co' || !conSong(d) || q.go_qua === 'xem' || q.khong_ro === 'phat' || q.khach_khac === 'khong' || q.qua_han === 'khong' || d.id === r.donDoi?.id || d.id === r.donPhat?.id) continue;
         let k = giu[d.id]; for (let i = 0; i < 4 && quyet[k]?.hai_don === 'khong'; i++) k = giu[k];
         assert.ok(k === r.donDoi?.id || k === r.donPhat?.id, `đơn ${d.id} bị bỏ vì giữ đơn ${k}, mà đơn đổi quà giờ là ${r.donDoi?.id}: ${vet.join(' ')}`);
       }
+      if (!cac.length) break;
       const c = chon(cac); c.don = { ...c.don, status: chon([1, 2, 3, 5, 6]) }; vet.push(`${c.don.id}->${c.don.status}`);
     }
   }

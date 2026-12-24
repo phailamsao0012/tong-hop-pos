@@ -124,11 +124,16 @@ export function installApiFetch() {
   };
 }
 
+/** Lỗi có câu báo của máy chủ, kèm mã HTTP để biết gửi lại có ích không (5xx = máy chủ bận). */
+export class LoiApi extends Error {
+  readonly status: number;
+  constructor(cau: string, status: number) { super(cau); this.status = status; }
+}
 /** Gọi API trả JSON cho trang mới (luật 3, tests/arch): lỗi thì ném câu báo của máy chủ. */
 export async function apiJson<T>(path: `/api/${string}`, method: 'GET' | 'PUT' | 'POST' | 'DELETE' = 'GET', body?: unknown): Promise<T> {
   const r = await fetch(path, method === 'GET' ? { cache: 'no-store' } : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
   const d = await r.json().catch(() => ({})) as T & { error?: string };
-  if (!r.ok) throw new Error(d.error ?? `Lỗi máy chủ (${r.status}).`);
+  if (!r.ok) throw new LoiApi(d.error ?? `Lỗi máy chủ (${r.status}).`, r.status);
   return d;
 }
 

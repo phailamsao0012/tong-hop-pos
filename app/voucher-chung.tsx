@@ -1,10 +1,11 @@
 'use client';
 
 // Mảnh dùng chung của trang Voucher giấy (app/voucher-view.tsx) và cửa sổ quét (app/quet-ma.tsx).
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { taoHang, type Goi } from '@/lib/voucher/hang-phat';
 import type { KetQuaPhat, Mau } from '@/lib/voucher/thao-tac';
-import { apiJson } from './api-fetch';
+import { apiJson, LoiApi } from './api-fetch';
 import { toast } from './ui-kit';
 
 /** Khối nổi, tách khỏi nền. */
@@ -39,6 +40,51 @@ export const ChonPos = ({ ds, khoa, chon }: { ds: KetQuaPhat['chonPos']; khoa: b
   <Button key={x.pos} variant="outline" className="!h-auto min-h-11 max-w-full !whitespace-normal py-1.5 text-left" disabled={khoa} onClick={() => chon(x.pos)}><span className="grid"><b>{x.ten}</b><span className="text-[12.5px] font-normal text-ink-3">{x.khach}</span></span></Button>
 ));
 
+const chuaGui = (e: unknown): KetQuaPhat => ({ ok: false, mau: 'xau', tieuDe: 'Chưa gửi được', dong: [cauLoi(e)], chonPos: null, to: null });
+async function guiGoi(g: Goi): Promise<KetQuaPhat> {
+  const r = await apiJson<KetQuaPhat>('/api/voucher/phat', 'POST', g);
+  if (typeof r.tieuDe !== 'string') throw new TypeError('Câu trả lời bị cắt giữa chừng');
+  return r;
+}
+/** Rớt mạng, chờ quá lâu, máy chủ bận: gửi lại được. Máy chủ đã trả lời "không" (4xx) thì gửi lại cũng vậy. */
+const thuLai = (e: unknown) => (e instanceof LoiApi ? e.status >= 500 : e instanceof TypeError || (e instanceof DOMException && e.name === 'TimeoutError'));
+
+/** Câu trả lời của một gói, kèm đúng cặp tờ + đơn đã gửi: nút chọn cửa hàng gửi lại cặp đó, không lấy chữ đang có trong ô. */
+export type KetGoi = { id: number; goi: Goi; kq: KetQuaPhat };
+/**
+ * Phát liền tay: mỗi cặp tờ + đơn vào hàng đợi và gửi lần lượt, người gói quét tiếp gói sau ngay, không phải chờ (lib/voucher/hang-phat.ts).
+ * Gói bị từ chối nằm lại ở `chuaGhi` tới khi ghi được hoặc bấm Bỏ qua. `nhanLai` trả true khi đã đưa cặp đó về hai ô để sửa; người gói đã
+ * sang gói khác thì trả false, web báo thêm một câu nổi.
+ */
+export function useHangPhat(xong: () => void) {
+  const [vua, setVua] = useState<KetGoi | null>(null), [con, setCon] = useState(0), [chuaGhi, setChuaGhi] = useState<KetGoi[]>([]);
+  const xongRef = useRef(xong), nhanLai = useRef<((k: KetGoi) => boolean) | null>(null), hang = useRef<ReturnType<typeof taoHang<KetQuaPhat>> | null>(null);
+  useEffect(() => { xongRef.current = xong; });
+  const phat = useCallback((g: Goi) => {
+    let so = 0;
+    /** Ghi được (tờ, đơn) thì cặp hỏng cũ của tờ đó hoặc của đơn đó hết cần. Đang hỏi cửa hàng thì cùng số đơn vẫn là gói khác. */
+    const cung = (cu: KetGoi, g: Goi) => cu.goi.ma === g.ma || (cu.goi.don === g.don && !cu.kq.chonPos);
+    const bao = (goi: Goi, kq: KetQuaPhat) => {
+      const k = { id: ++so, goi, kq };
+      if (kq.ok) { setVua(k); setChuaGhi((x) => x.filter((y) => !cung(y, goi))); xongRef.current(); return; }
+      setChuaGhi((x) => [k, ...x.filter((y) => !(y.goi.ma === goi.ma && y.goi.don === goi.don))]);
+      if (!nhanLai.current?.(k)) toast(`Chưa ghi đơn ${goi.don}: ${kq.tieuDe}`, { kind: 'error', duration: 12000 });
+    };
+    hang.current ??= taoHang<KetQuaPhat>({ gui: guiGoi, thuLai, xong: bao, hong: (x, e) => bao(x, chuaGui(e)), doi: setCon });
+    hang.current.them(g);
+  }, []);
+  // Còn cặp chưa ghi mà đóng trang thì trình duyệt hỏi lại.
+  useEffect(() => {
+    if (!con) return;
+    const giu = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', giu);
+    return () => window.removeEventListener('beforeunload', giu);
+  }, [con]);
+  const boQua = useCallback((id: number) => setChuaGhi((x) => x.filter((k) => k.id !== id)), []), xoaVua = useCallback(() => setVua(null), []);
+  return { vua, con, chuaGhi, phat, boQua, xoaVua, datNhanLai: useCallback((f: ((k: KetGoi) => boolean) | null) => { nhanLai.current = f; }, []) };
+}
+export type HangPhat = ReturnType<typeof useHangPhat>;
+
 /** Phát một tờ: gửi mã + số đơn, giữ câu trả lời. Đang gửi thì bấm nữa không gửi hai lần; đã sang tờ khác thì câu trả lời của tờ trước không hiện đè lên. */
 export function usePhat(xong: () => void) {
   const [kq, setKq] = useState<KetQuaPhat | null>(null), [dangGui, setDangGui] = useState(false), ban = useRef(false), luot = useRef(0);
@@ -52,7 +98,7 @@ export function usePhat(xong: () => void) {
       if (so !== luot.current) return null;
       setKq(r);
       return r;
-    } catch (e) { if (so === luot.current) setKq({ ok: false, mau: 'xau', tieuDe: 'Chưa gửi được', dong: [cauLoi(e)], chonPos: null, to: null }); return null; }
+    } catch (e) { if (so === luot.current) setKq(chuaGui(e)); return null; }
     finally { ban.current = false; setDangGui(false); }
   }, [xong]);
   return { kq, dangGui, phat, xoa: useCallback(() => { luot.current++; setKq(null); }, []) };

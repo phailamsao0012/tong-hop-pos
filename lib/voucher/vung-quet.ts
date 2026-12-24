@@ -10,8 +10,13 @@ export function laQrVoucher(chu: string, dau: readonly string[]): boolean {
   return ma.length === DAI_MA && /^[A-Z0-9]+$/.test(ma) && /\d/.test(ma) && /[A-Z]/.test(ma);
 }
 
-/** Súng quét gõ vào ô đang đứng: ô số đơn mà có lẫn một mã voucher thì tách hai thứ ra. null = không có mã nào. */
+/**
+ * Súng quét gõ vào ô đang đứng: ô số đơn mà có lẫn một mã voucher thì tách hai thứ ra. null = không có mã nào.
+ * Súng gõ từng chữ một: số đơn rồi tới đoạn đầu của phần đầu mã ("2001XX") thì đợi gõ tiếp, chưa phải mã 6 ký tự.
+ */
 export function tachMa(chu: string, dau: readonly string[]): { ma: string; don: string } | null {
+  const do_ = /^\s*\d{3,}([A-Za-z][A-Za-z0-9]*)$/.exec(chu)?.[1].toUpperCase();
+  if (do_ && dau.some((d) => d.toUpperCase().startsWith(do_))) return null;
   if (laQrVoucher(chu, dau)) return { ma: chu.trim(), don: '' };
   const hoa = chu.toUpperCase(), i = Math.max(-1, ...dau.map((d) => hoa.lastIndexOf(d.toUpperCase())));
   return i > 0 && laQrVoucher(chu.slice(i), dau) ? { ma: chu.slice(i).trim(), don: chu.slice(0, i).trim() } : null;

@@ -6,10 +6,10 @@ import { posShortName } from '@/lib/shared/pos-short';
 import { addDays } from '@/lib/shared/report-time';
 import { orderKeys, phoneVariants } from '@/lib/shared/search-query';
 import { shownPhone } from '@/lib/shared/tim-ban-ghi';
-import { ghiSai, phaiCho } from '@/lib/voucher/han-thu';
+import { ghiSai, phaiCho, type SoDem } from '@/lib/voucher/han-thu';
 import { boPhanDau, DAI_MA, docMa, maGan, type KhoMa } from '@/lib/voucher/nhan-ma';
 import { docDon, duocQuyet, goDuoc, hepTheoNguoi, khachCua, khoaTo, napVoucher, ngayDu, ngayGon, posCua, thayDon, thayPos, toTheoKhoa, type Nap, type NguoiXem } from '@/lib/voucher/so-lieu';
-import { conSong, dangHoi, ngayVn, soSdt, type Don, type KetQuaTo } from '@/lib/voucher/trang-thai';
+import { conSong, daGui, dangHoi, ngayVn, soSdt, type Don, type KetQuaTo } from '@/lib/voucher/trang-thai';
 
 export type Mau = 'tot' | 'luu_y' | 'xau' | 'thuong';
 type Loi = { mau: Mau; tieuDe: string; dong: string[] };
@@ -32,22 +32,43 @@ function kyTuKhongCo(kho: KhoMa): string | null {
 /** Dài nhất: câu ghi chú "ĐỔI + mã, tặng + tên quà". Dán cả đoạn thì không phải tra mã. */
 const DAI_TRA = 80;
 const donPhatXem = (k: KetQuaTo, d: Don) => `đơn ${d.so} ngày ${ngayGon(k.phatTu === 'trang' ? k.to.phatLuc ?? d.tao : d.tao)}`;
+/** Chữ của câu ghi chú mẫu "ĐỔI + mã, tặng + tên quà". */
+const CHU_MAU = ['ĐỔI', 'DOI', 'KÈM', 'KEM', 'TẶNG', 'TANG', 'VOUCHER', 'MÃ', 'MA'];
+const tachChu = (s: string) => s.normalize('NFKC').toUpperCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+/** Số chữ có dấu: mỗi dấu là một phím không rõ gõ ở đâu, nên một chữ có dấu là thử được nhiều mã cùng lúc. */
+const soDau = (s: string) => (s.normalize('NFD').match(/[\p{M}Đđ]/gu) ?? []).length;
+/**
+ * Người không được thấy đủ mã thì mỗi câu chỉ tra được MỘT mã. Dán một mã thật kèm mấy mã đoán mà cũng tra thì câu trả lời khác đi khi có mã đoán
+ * trúng, và không lượt nào bị đếm. Câu có hơn một cụm (sau khi bỏ chữ của câu ghi chú mẫu và tên quà) thì trả null: không tra, câu trả lời
+ * giống hệt nhau dù bên trong có mã thật hay không.
+ */
+function motCum(nap: Nap, u: NguoiXem, chu: string): string | null {
+  if (duocQuyet(u)) return chu;
+  const mau = new Set([...CHU_MAU, ...[...nap.bo.values()].flatMap((b) => tachChu(b.ten))]), vua = (s: string) => boPhanDau(s, nap.kho).length <= DAI_MA + 1;
+  const boDau = tachChu(chu).filter((t) => !(soDau(t) && mau.has(t))).join(' '); // chữ có dấu của câu mẫu không bao giờ là mã
+  if (vua(boDau)) return boDau;
+  const gon = tachChu(chu).filter((t) => !mau.has(t)).join(' ');
+  return vua(gon) ? gon : null;
+}
+const MOT_MA: Loi = { mau: 'luu_y', tieuDe: 'Mỗi lần chỉ kiểm một mã', dong: ['Gõ 6 ký tự cuối của mã, không thêm chữ khác.'] };
 /** Đúng một mã có thật trong chữ gõ hoặc quét được. */
 function timTo(nap: Nap, chu: string): KetQuaTo | null {
   const co = docMa(chu.slice(0, DAI_TRA), nap.kho).filter((x) => x.dung);
   return co.length === 1 ? nap.theoMa.get(co[0].ma) ?? null : null;
 }
+/** Một cụm thử được mấy mã: 7 ký tự là hai mã (6 đầu, 6 cuối), mỗi dấu thêm một lượt. */
+const luotThu = (nap: Nap, chu: string) => Math.max(1, boPhanDau(chu, nap.kho).length - DAI_MA + 1) + soDau(chu);
 /** Không có mã này. Đếm lượt sai của người không được thấy đủ mã, và không nói cho họ biết chữ gõ gần giống mã thật: câu đó giúp dò mã. */
 function saiMa(nap: Nap, u: NguoiXem, chu: string, now: number): Loi {
   const cum = chu.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(-DAI_MA), quyet = duocQuyet(u);
-  if (!quyet && u.userId) ghiSai(u.userId, Math.ceil(boPhanDau(chu.slice(0, DAI_TRA), nap.kho).length / DAI_MA) || 1, now);
+  if (!quyet && u.userId) ghiSai(u.userId, luotThu(nap, chu), now);
   const gan = quyet && cum.length === DAI_MA && maGan(cum, nap.kho).length > 0;
   return { mau: 'xau', tieuDe: `Không có mã này trong ${nap.ket.length} tờ`, dong: [gan ? 'Gần giống một mã có thật: nhờ khách đọc lại từng ký tự.' : 'Xem lại từng ký tự, 6 ký tự cuối in ở mặt trước của tờ.', kyTuKhongCo(nap.kho)].filter((x): x is string => !!x) };
 }
 /** Sai nhiều lần quá thì phải chờ, kể cả khi lần này gõ đúng. null = kiểm được. */
-function dangCho(u: NguoiXem, now: number): Loi | null {
-  const phut = duocQuyet(u) || !u.userId ? 0 : phaiCho(u.userId, now);
-  return phut ? { mau: 'luu_y', tieuDe: 'Thử sai nhiều lần quá', dong: [`Chờ ${phut > 90 ? `${Math.ceil(phut / 60)} giờ` : `${phut} phút`} rồi kiểm lại.`, 'Cần gấp thì nhờ chủ hệ thống hoặc giám đốc kiểm hộ.'] } : null;
+function dangCho(u: NguoiXem, now: number, so: SoDem = 'ma'): Loi | null {
+  const phut = duocQuyet(u) || !u.userId ? 0 : phaiCho(u.userId, now, so);
+  return phut ? { mau: 'luu_y', tieuDe: so === 'ma' ? 'Thử sai nhiều lần quá' : 'Tra nhiều số không có tờ nào', dong: [`Chờ ${phut > 90 ? `${Math.ceil(phut / 60)} giờ` : `${phut} phút`} rồi kiểm lại.`, 'Cần gấp thì nhờ chủ hệ thống hoặc giám đốc kiểm hộ.'] } : null;
 }
 
 // ----- Kiểm mã -----
@@ -83,21 +104,32 @@ export const laSdt = (q: string) => phoneVariants(q).length > 0;
 const TT: Record<KetQuaTo['tt'], string> = { chua: 'chưa phát', giu: 'khách đang giữ', doi: 'đã đổi quà', qua_han: 'quá hạn', bo: 'đã bỏ' };
 /** Tra một mã (gõ, quét) hoặc một số điện thoại. `ghi` = câu vào Nhật ký, không có mã và không có đủ số điện thoại. */
 export async function kiemGhi(db: D1Database, u: NguoiXem, q: string, now = Date.now()): Promise<TraLoi<KetQuaKiem>> {
-  const chu = q.trim(), nap = await napVoucher(db, now);
+  const nap = await napVoucher(db, now);
+  let chu = q.trim();
   const tra = (l: Loi, ghi: string): TraLoi<KetQuaKiem> => ({ body: { ...l, ma: null, ghiChu: null, phatDuoc: false }, ghi: `Kiểm voucher: ${ghi}` });
   if (!nap) return tra(CHUA_BAT, 'chưa nạp mã');
   if (!chu) return tra({ mau: 'thuong', tieuDe: 'Gõ 6 ký tự cuối của mã', dong: ['Hoặc gõ đủ số điện thoại của khách.'] }, 'chưa gõ gì');
   if (chu.length > DAI_TRA) return tra({ mau: 'thuong', tieuDe: 'Chữ dài quá', dong: ['Chỉ gõ 6 ký tự cuối của mã, hoặc số điện thoại của khách.'] }, 'chữ dài quá');
   if (laSdt(chu) && !docMa(chu, nap.kho).length) {
+    const choSo = dangCho(u, now, 'sdt');
+    if (choSo) return tra(choSo, 'tra nhiều số không có tờ nào, đang phải chờ');
     const { r, to } = kiemSdt(nap, u, soSdt(phoneVariants(chu)[0]));
+    if (!to.length && u.userId && !duocQuyet(u) && !hepTheoNguoi(u)) ghiSai(u.userId, 1, now, 'sdt');
     return { body: r, ghi: `Tìm voucher theo số điện thoại •••${chu.replace(/\D/g, '').slice(-3)}: ${to.length ? `tờ số ${to.map((k) => khoaTo(k.to)).join(', ')}` : 'không có tờ nào'}` };
   }
   const cho = dangCho(u, now);
   if (cho) return tra(cho, 'sai nhiều lần, đang phải chờ');
+  const cum = motCum(nap, u, chu);
+  if (cum === null) return tra(MOT_MA, 'có hơn một cụm chữ');
+  chu = cum;
   const to = timTo(nap, chu);
   if (to) return { body: kiemTo(nap, u, to), ghi: `Kiểm voucher tờ số ${khoaTo(to.to)}: ${TT[to.tt]}` };
   if (/^[\d\s.+-]+$/.test(chu)) return tra({ mau: 'thuong', tieuDe: 'Gõ đủ số điện thoại', dong: ['Mã trên tờ luôn có cả chữ lẫn số, 6 ký tự.'] }, 'chưa đủ số điện thoại');
-  if (boPhanDau(chu, nap.kho).length < DAI_MA - 1) return tra({ mau: 'thuong', tieuDe: 'Gõ đủ 6 ký tự cuối của mã', dong: [] }, 'chưa đủ ký tự');
+  if (boPhanDau(chu, nap.kho).length < DAI_MA - 1) {
+    // Chữ ngắn mà có dấu thì đã được thử là mã bị bộ gõ gộp phím: không ra mã nào thì cũng là một lượt sai.
+    if (soDau(chu) && u.userId && !duocQuyet(u)) ghiSai(u.userId, luotThu(nap, chu), now);
+    return tra({ mau: 'thuong', tieuDe: 'Gõ đủ 6 ký tự cuối của mã', dong: [] }, 'chưa đủ ký tự');
+  }
   return tra(saiMa(nap, u, chu, now), 'không có mã này');
 }
 export const kiemMa = async (...vao: Parameters<typeof kiemGhi>): Promise<KetQuaKiem> => (await kiemGhi(...vao)).body;
@@ -112,9 +144,10 @@ const soDon = (s: string) => /[?&]order_id=([A-Za-z0-9]+)/.exec(s)?.[1] ?? s.tri
 export async function phatTo(db: D1Database, u: NguoiXem, vao: { ma: string; don: string; pos?: string }, now = Date.now()): Promise<TraLoi<KetQuaPhat>> {
   const nap = await napVoucher(db, now), tra = (l: Loi, to: string | null, ghi: string, canSua: KetQuaPhat['canSua'] = null, chonPos: KetQuaPhat['chonPos'] = null, ok = false): TraLoi<KetQuaPhat> => ({ body: { ok, ...l, chonPos, to, canSua }, ghi });
   if (!nap) return tra(CHUA_BAT, null, 'Phát voucher: chưa nạp mã');
-  const cho = dangCho(u, now), k = cho ? null : timTo(nap, vao.ma);
+  const cho = dangCho(u, now), cum = motCum(nap, u, vao.ma), k = cho || cum === null ? null : timTo(nap, cum);
   if (cho) return tra(cho, null, 'Phát voucher: sai nhiều lần, đang phải chờ');
-  if (!k) return tra(saiMa(nap, u, vao.ma, now), null, 'Phát voucher: mã không có trong danh sách', 'ma');
+  if (cum === null) return tra({ ...MOT_MA, tieuDe: 'Mỗi lần chỉ phát một tờ' }, null, 'Phát voucher: có hơn một cụm chữ', 'ma');
+  if (!k) return tra(saiMa(nap, u, cum, now), null, 'Phát voucher: mã không có trong danh sách', 'ma');
   const cuaDon = (d: Don) => [`Đơn ${d.so}`, posShortName(d.pos), coDon(u, d) ? khach(u, d) : ''].filter(Boolean).join(' · ');
   const to = khoaTo(k.to), ma = nap.dauDu(k.to), bo = nap.bo.get(k.to.bo)!, so = soDon(vao.don), xem = `Phát tờ số ${to}`;
   if (!so) return tra({ mau: 'luu_y', tieuDe: 'Thiếu số đơn', dong: ['Gõ số đơn Pancake của gói hàng này.'] }, to, `${xem}: thiếu số đơn`, 'don');
@@ -152,6 +185,8 @@ export async function phatTo(db: D1Database, u: NguoiXem, vao: { ma: string; don
 export async function huyPhat(db: D1Database, u: NguoiXem, khoa: string, now = Date.now()): Promise<TraLoi<KetQuaPhat>> {
   const nap = await napVoucher(db, now), k = nap && toTheoKhoa(nap, khoa), tra = (ok: boolean, mau: Mau, tieuDe: string, dong: string[], ghi: string, status?: number): TraLoi<KetQuaPhat> => ({ status, body: { ok, mau, tieuDe, dong, chonPos: null, to: k ? khoa : null }, ghi: `Hoàn tác phát tờ số ${k ? khoa : '?'}: ${ghi}` });
   if (!nap || !k) return tra(false, 'xau', 'Không thấy tờ này', [], 'không có tờ', 404);
+  // Bấm đúp nút Hoàn tác: lần hai tờ đã về số chưa phát rồi, đúng ý người bấm.
+  if (k.tt === 'chua') return tra(true, 'luu_y', `Tờ số ${k.to.stt} đang chưa phát`, ['Không phải gỡ nữa.'], 'đang chưa phát');
   if (k.phatTu !== 'trang' || !k.to.donPhat) return tra(false, 'luu_y', 'Tờ này không phát ở trang Voucher', ['Phát bằng ghi chú đơn thì xoá mã khỏi ghi chú trên Pancake.'], 'không phát ở trang');
   if (k.tt === 'doi') return tra(false, 'xau', 'Khách đã đổi quà bằng tờ này', ['Không gỡ được nữa.'], 'đã đổi quà');
   const vi = goDuoc(nap, u, k);
@@ -167,7 +202,7 @@ export async function huyPhat(db: D1Database, u: NguoiXem, khoa: string, now = D
 
 /** Các câu trả lời hợp lệ của từng loại việc. */
 const CHON: Record<string, readonly string[]> = {
-  hai_don: ['khong'], khong_ro: ['phat', 'doi'], khach_khac: ['cho', 'khong'], qua_han: ['cho', 'khong'], chua_phat: ['dung'], chua_qua: ['xem'], doi_huy: ['xem'], go_qua: ['xem'], da_bo: ['xem'], goi: ['roi'],
+  hai_don: ['khong'], khong_ro: ['phat', 'doi'], khach_khac: ['cho', 'khong'], qua_han: ['cho', 'khong'], chua_phat: ['dung'], chua_qua: ['xem'], doi_huy: ['xem'], go_qua: ['xem', 'co'], tinh_lai: ['co'], da_bo: ['xem'], goi: ['roi'],
 };
 export type VaoQuyet = { to?: unknown; chu?: unknown; don?: unknown; loai?: unknown; chon?: unknown };
 /** Cắt theo ký tự, không cắt đôi một biểu tượng: nửa biểu tượng làm hỏng câu ghi Nhật ký. */
@@ -192,7 +227,9 @@ export async function quyetViec(db: D1Database, u: NguoiXem, vao: VaoQuyet, now 
     if (!k) return loi('Không thấy tờ này.', 404);
     if (!Object.hasOwn(CHON, loai) || (chon !== null && !CHON[loai].includes(chon))) return loi('Lựa chọn không hợp lệ.', 400);
     if (loai === 'goi') { if (!coDon(u, k.donPhat)) return loi('Tờ này không thuộc phạm vi của bạn.', 403); idDon = k.donPhat.id; }
-    else if (chon !== null && !k.viec.some((v) => dangHoi(v, loai, don) && thay(v.don) && (!v.donKhac || thay(v.donKhac)))) return loi('Việc này vừa có người xử lý hoặc đơn đã đổi. Tải lại trang.', 409);
+    // "Gói này không có quà, mở lại mã": sửa tay một tờ đang ghi là đã đổi. Đơn chưa gửi thì xoá mã khỏi ghi chú là mã tự mở lại.
+    else if (chon !== null && !(loai === 'khong_ro' && chon === 'phat' && k.tt === 'doi' && k.donDoi?.id === don && daGui(k.donDoi) && thay(k.donDoi))
+      && !k.viec.some((v) => dangHoi(v, loai, don) && thay(v.don) && (!v.donKhac || thay(v.donKhac)))) return loi('Việc này vừa có người xử lý hoặc đơn đã đổi. Tải lại trang.', 409);
     ma = k.to.ma; ten = `tờ số ${khoa}`;
   }
   const so = idDon.slice(idDon.indexOf(':') + 1), cau = `Voucher ${ten}, đơn ${so}: ${loai}`;
@@ -211,6 +248,8 @@ export async function quyetViec(db: D1Database, u: NguoiXem, vao: VaoQuyet, now 
     db.prepare('INSERT INTO voucher_quyet (ma,don,loai,chon,giu,boi,luc) VALUES (?,?,?,?,?,?,?) ON CONFLICT(ma,don,loai) DO UPDATE SET chon=excluded.chon,giu=excluded.giu,boi=excluded.boi,luc=excluded.luc')
       .bind(ma, idDon, loai, chon, giu, u.displayName ?? null, new Date(now).toISOString().slice(0, 19)),
     ...(giu ? [db.prepare("DELETE FROM voucher_quyet WHERE ma=? AND don=? AND loai='hai_don'").bind(ma, giu)] : []),
+    // Lại bỏ một đơn mà lần trước đã tính lại: câu "có quà, tính đơn này" của lần trước hết nghĩa.
+    ...(loai === 'hai_don' ? [db.prepare("DELETE FROM voucher_quyet WHERE ma=? AND don=? AND loai='tinh_lai'").bind(ma, idDon)] : []),
     ...(goPhat ? [db.prepare('UPDATE voucher_ma SET don_phat=NULL,phat_luc=NULL,phat_boi=NULL,sdt=NULL WHERE ma=? AND don_phat=?').bind(ma, idDon)] : []),
   ]);
   const la = chon.startsWith('la:') ? nap.theoMa.get(chon.slice(3)) : null;
