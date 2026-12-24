@@ -114,3 +114,17 @@ void test('team có KPI mà chưa có số vẫn ghi dòng; "Ngoài team" bằng
   const voi = (cost: number, todayNet: number) => o(theBaoCao({ ...d, mkt: { ...d.mkt, cost, kpi: { ...d.mkt.kpi, todayNet } } }, 'mkt'), 'Chi phí QC')!.phu;
   assert.deepEqual([voi(0, 0), voi(0, 9e6), voi(5e6, 10e6)], ['chưa có chi phí', 'chưa có chi phí', '50% DT New']);
 });
+
+void test('Marketing: marketer chỉ có chi phí hoặc chỉ có số new vẫn có dòng, người bằng 0 được đếm ở chú thích, tỉ lệ chốt không vượt 100%', () => {
+  const nguoi = (id: string, x: { newNet?: number; leads?: number; cost?: number; closed?: number } = {}) => ({ id, name: `MKT ảo ${id}`, team: 'Team MKT ảo', newNet: 0, leads: 0, cost: 0, closed: 0, ...x });
+  const people = [nguoi('chi', { cost: 2e6 }), nguoi('khong'), nguoi('so', { leads: 9 }), nguoi('khong-2'), nguoi('ra-don', { newNet: 5e6, leads: 20, cost: 1e6, closed: 11 })];
+  const the = (until: string | null, closed = 11) => theBaoCao({ day: '2026-10-27', until, title: 't', range: 'số từ 0h tới 8h', mkt: { kpi: { goal: null, monthNet: 0, todayNet: 5e6 }, leads: 29, monthLeads: 0, leadsGoal: null, cost: 3e6,
+    teams: [{ name: 'Team MKT ảo', cost: 3e6, newNet: 5e6, leads: 29, closed, receivedNet: 0, leadsGoal: null }], people }, sale: { packed: 0, returned: 0, cancelled: 0 }, cskh: {}, pos: [], ship: {} } as unknown as BossData, 'mkt');
+  const m = muc(the('8h'), 'nguoi')!;
+  assert.deepEqual(m.dong.map((x) => [x.ten, x.so]), [['MKT ảo ra-don', '5 tr'], ['MKT ảo chi', '0'], ['MKT ảo so', '0']]);
+  assert.equal(m.ghiChu, '2 người chưa có số hôm nay, không ghi ở đây');
+  assert.equal(muc(the(null), 'nguoi')!.ghiChu, '2 người không có số trong ngày, không ghi ở đây');
+  // Đơn New chốt trong ngày có thể nhiều hơn số new của ngày (số cũ chốt muộn): không ghi quá tổng số new.
+  assert.deepEqual([o(the('8h'), 'Tỉ lệ chốt')!.phu, o(the('8h', 40), 'Tỉ lệ chốt')!.phu], ['11/29 số new đã chốt', '29/29 số new đã chốt']);
+  assert.ok(the('8h').ghiChu!.includes('Tỉ lệ chốt: đơn New đã chốt ÷ số new.'));
+});
