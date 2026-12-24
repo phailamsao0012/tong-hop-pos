@@ -208,7 +208,7 @@ export function QuetVoucher({ dau, dong, xong }: { dau: readonly string[]; dong:
         )}
         {!dang && kq?.phatDuoc && kq.ma && !daPhat && (
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void gui(); }}>
-            <input ref={oDon} className={O_NHAP} aria-label="Số đơn của gói hàng" placeholder="Số đơn của gói hàng" inputMode="numeric" autoComplete="off" value={don} onChange={(e) => setDon(e.target.value)} />
+            <input ref={oDon} className={O_NHAP} aria-label="Số đơn của gói hàng" placeholder="Số đơn của gói hàng" inputMode="numeric" autoComplete="off" value={don} readOnly={p.dangGui} onChange={(e) => { setDon(e.target.value); xoaPhat(); }} />
             <Button type="submit" className="h-[46px]" disabled={!don.trim() || p.dangGui}>Phát tờ này</Button>
           </form>
         )}

@@ -8,8 +8,8 @@ import { addDays, daysBetween, todayVn } from '@/lib/shared/report-time';
 import { phoneVariants } from '@/lib/shared/search-query';
 import { shownPhone } from '@/lib/shared/tim-ban-ghi';
 import { docBo, docTo, khoTu, voucherBat, type DongDon, type DongQuyet } from '@/lib/voucher/bang';
-import { coTuKhoa, ghiKieu, maGan, type KhoMa } from '@/lib/voucher/nhan-ma';
-import { conSong, DON_CHET, ngayVn, soSdt, tinhTo, tongTo, type Bo, type Don, type DonCoMa, type KetQuaTo, type LoaiViec, type TinhTrang, type To, type Tong, type Viec } from '@/lib/voucher/trang-thai';
+import { coTuKhoa, ghiKieu, maGan, quanhMa, type KhoMa } from '@/lib/voucher/nhan-ma';
+import { conSong, daGui, DON_CHET, ngayVn, soSdt, tinhTo, tongTo, type Bo, type Don, type DonCoMa, type KetQuaTo, type LoaiViec, type TinhTrang, type To, type Tong, type Viec } from '@/lib/voucher/trang-thai';
 
 /** Người xem: đủ để biết được thấy gì. `userId` để đếm lượt thử mã sai. */
 export type NguoiXem = Pick<SessionUser, 'role' | 'views' | 'posIds' | 'team' | 'teamScope'> & { displayName?: string; userId?: string };
@@ -27,6 +27,8 @@ export type Nap = {
   don: Map<string, Don>; quyet: Map<string, string>; dauDu: (to: Pick<To, 'ma' | 'bo'>) => string;
   /** Chữ ghi giống mã mà không có trong danh sách. */
   sai: { chu: string; don: Don; ghiChu: string }[];
+  /** Ghi chú của đơn đang có mã, khoá "<mã>|<đơn>"; `chu` = mã như nhân viên đã ghi. */
+  ghi: Map<string, { chu: string; ghiChu: string }>;
   /** Mọi đơn có ghi một mã bất kỳ. */
   donCoMa: Set<string>;
   /** Các nút đã bấm, mới nhất trước. */
@@ -65,7 +67,7 @@ export async function napVoucher(db: D1Database, now = Date.now()): Promise<Nap 
     for (const x of r.results) mon.set(x.order_id, [...(mon.get(x.order_id) ?? []), x.name ?? '']);
   }
 
-  const boCua = new Map(dsTo.map((t) => [t.ma, t.bo])), cac = new Map<string, DonCoMa[]>(), sai: Nap['sai'] = [], donCoMa = new Set<string>();
+  const boCua = new Map(dsTo.map((t) => [t.ma, t.bo])), cac = new Map<string, DonCoMa[]>(), sai: Nap['sai'] = [], ghi: Nap['ghi'] = new Map(), donCoMa = new Set<string>();
   for (const x of co.results) {
     const d = don.get(x.don);
     if (!d) continue; // đơn không còn trong web (POS đã gỡ): không kết luận gì
@@ -77,19 +79,19 @@ export async function napVoucher(db: D1Database, now = Date.now()): Promise<Nap 
     const b = bo.get(boCua.get(ma) ?? -1), tuKhoa = b?.tuKhoa ?? [];
     const coQua = !!tuKhoa.length && (coTuKhoa(x.ghi_chu, tuKhoa) || (mon.get(d.id) ?? []).some((ten) => coTuKhoa(ten, tuKhoa)));
     const ds = cac.get(ma) ?? [];
-    if (!ds.some((c) => c.don.id === d.id)) ds.push({ don: d, kieu: ghiKieu(x.ghi_chu, x.ma, kho), coQua });
+    if (!ds.some((c) => c.don.id === d.id)) { ds.push({ don: d, kieu: ghiKieu(x.ghi_chu, x.ma, kho), coQua }); ghi.set(`${ma}|${d.id}`, { chu: x.ma, ghiChu: x.ghi_chu }); }
     cac.set(ma, ds);
   }
 
   const homNay = todayVn(now), traQuyet = (ma: string, id: string, loai: LoaiViec) => quyet.get(khoaQuyet(ma, id, loai)), traGiu = (ma: string, id: string) => giu.get(khoaQuyet(ma, id, ''));
   const ket = dsTo.flatMap((t) => { const b = bo.get(t.bo); return b ? [tinhTo(t, b, cac.get(t.ma) ?? [], t.donPhat ? don.get(t.donPhat) ?? null : null, traQuyet, traGiu, homNay)] : []; });
-  return { homNay, kho, bo, ket, theoMa: new Map(ket.map((k) => [k.to.ma, k])), don, quyet, sai, donCoMa, nhatKy: q.results, dauDu: (t) => `${bo.get(t.bo)?.dau ?? ''}${t.ma}` };
+  return { homNay, kho, bo, ket, theoMa: new Map(ket.map((k) => [k.to.ma, k])), don, quyet, sai, ghi, donCoMa, nhatKy: q.results, dauDu: (t) => `${bo.get(t.bo)?.dau ?? ''}${t.ma}` };
 }
 
 // ----- Phần theo người xem -----
 
 export type DonXem = { so: string; pos: string; ngay: string; khach: string; sdt: string; nguoi: string; link: string | null } | { an: true };
-export type ToXem = { khoa: string; bo: number; stt: number; ma: string; tt: TinhTrang; phat: DonXem | null; tu: 'trang' | 'ghi_chu' | null; doi: DonXem | null; lyDo: string | null; huyDuoc: boolean };
+export type ToXem = { khoa: string; bo: number; stt: number; ma: string; tt: TinhTrang; phat: DonXem | null; tu: 'trang' | 'ghi_chu' | null; doi: DonXem | null; lyDo: string | null; huyDuoc: boolean; /** Nút "gói này không có quà, mở lại mã" của tờ đã đổi, chỉ cho người được quyết. */ moLai: GuiQuyet | null };
 /** Nội dung một nút: gửi nguyên lên POST /api/voucher/quyet. */
 export type GuiQuyet = { don: string; loai: LoaiViec; chon: string; to?: string; chu?: string };
 export type ViecXem = { khoa: string; muc: 'do' | 'cam'; tieuDe: string; dong: string[]; nut: { nhan: string; phu?: boolean; gui: GuiQuyet }[]; mo: { nhan: string; link: string }[]; nhac: string | null };
@@ -134,25 +136,32 @@ const them = (...s: (string | null | undefined | false)[]) => s.filter(Boolean).
 function viecXem(nap: Nap, u: NguoiXem, k: KetQuaTo, v: Viec, shop: ReadonlyMap<string, string>): ViecXem {
   const { don, donKhac } = v, qua = nap.bo.get(k.to.bo)?.ten ?? '', ma = maXem(nap, u, k.to), to = khoaTo(k.to);
   const nut = (nhan: string, d: Don, loai: LoaiViec, chon: string, phu = false) => ({ nhan, phu, gui: { to, don: d.id, loai, chon } });
-  const dau = `${ma} · ${qua}`, nguoi = (d: Don) => d.nguoi || 'chưa rõ người lên đơn';
+  const dau = `${ma} · ${qua}`, nguoi = (d: Don) => d.nguoi || 'chưa rõ người lên đơn', guiChua = (d: Don) => (daGui(d) ? 'đã gửi' : 'chưa gửi');
+  /** Hai cửa hàng trùng số đơn thì phải nói thêm tên cửa hàng. */
+  const soDon = (d: Don) => (donKhac && donKhac.id !== don.id && donKhac.so === don.so ? `${d.so} ${posShortName(d.pos)}` : d.so);
+  /** Nguyên văn đoạn ghi chú quanh mã, chỉ cho người được thấy đủ mã. */
+  const vanGhi = (d: Don) => { const g = duocQuyet(u) ? nap.ghi.get(`${k.to.ma}|${d.id}`) : undefined; return g ? `Ghi chú: "${quanhMa(g.ghiChu, g.chu, nap.kho)}"` : ''; };
   const NOI: Record<Exclude<LoaiViec, 'doc_sai'>, () => Pick<ViecXem, 'muc' | 'tieuDe' | 'dong' | 'nut' | 'nhac'>> = {
     hai_don: () => {
       // Tờ phát cho ai thì nút chính là giữ đơn của người đó; không rõ thì giữ đơn trước.
-      const chu = k.donPhat, cung = (d: Don | null) => !!d && !!chu && !!soSdt(chu.sdt) && soSdt(d.sdt) === soSdt(chu.sdt), giuSau = cung(don) && !cung(donKhac);
+      // Một gói đã đi rồi thì nút chính là giữ gói đó: quà đã ra khỏi kho, còn kịp chặn gói kia.
+      const chu = k.donPhat, cung = (d: Don | null) => !!d && !!chu && !!soSdt(chu.sdt) && soSdt(d.sdt) === soSdt(chu.sdt), motDi = !!donKhac && daGui(don) !== daGui(donKhac);
+      const giuSau = motDi ? daGui(don) : cung(don) && !cung(donKhac), giu = giuSau ? don : donKhac, sua = giuSau ? donKhac : don;
       return { muc: 'do', tieuDe: 'Một mã ghi ở 2 đơn', dong: [dau, ...(chu && thayDon(u)(chu) && !(cung(don) && cung(donKhac)) ? [`Phát cho: ${them(phanKhach(u, chu), tenDon(chu))}`] : []),
-        ...(donKhac ? [`Trước: ${them(tenDon(donKhac), phanKhach(u, donKhac), nguoi(donKhac))}`] : []), `Sau: ${them(tenDon(don), phanKhach(u, don), nguoi(don))}`],
+        ...(donKhac ? [`Trước: ${them(`đơn ${soDon(donKhac)} ngày ${ngayGon(donKhac.tao)}`, guiChua(donKhac), phanKhach(u, donKhac), nguoi(donKhac))}`] : []), `Sau: ${them(`đơn ${soDon(don)} ngày ${ngayGon(don.tao)}`, guiChua(don), phanKhach(u, don), nguoi(don))}`],
         nut: [nut('Giữ đơn trước', don, 'hai_don', 'khong', giuSau), ...(donKhac ? [nut('Giữ đơn sau', donKhac, 'hai_don', 'khong', !giuSau)] : [])],
-        nhac: `Đơn ${don.so}: mã voucher này đã đổi ở đơn ${donKhac?.so ?? 'khác'}, kiểm lại giúp em trước khi gửi quà.` };
+        nhac: !giu || !sua ? null : daGui(sua) ? `Đơn ${soDon(giu)} và đơn ${soDon(sua)} cùng ghi một mã voucher, kiểm lại giúp em xem gói nào có quà.` : `Đơn ${soDon(sua)}: mã voucher này đã đổi ở đơn ${soDon(giu)}, kiểm lại giúp em trước khi gửi quà.` };
     },
-    kem_hai: () => ({ muc: 'cam', tieuDe: 'Chưa rõ đơn này có đổi quà không', dong: [dau, ...(donKhac ? [`Phát cho: ${them(phanKhach(u, donKhac), tenDon(donKhac))}`] : []), `Đơn ${don.so} ngày ${ngayGon(don.tao)} cũng có mã này, ghi chú viết "kèm" hoặc "chưa đổi". ${phanKhach(u, don)}`],
-      nut: [nut('Không phải đổi quà', don, 'khong_ro', 'phat'), nut('Là đổi quà', don, 'khong_ro', 'doi', true)], nhac: `Đơn ${don.so}: ghi chú có mã voucher đã phát cho đơn khác, kiểm lại giúp em xem ghi nhầm hay khách đổi quà.` }),
+    kem_hai: () => ({ muc: 'cam', tieuDe: 'Chưa rõ đơn này có đổi quà không', dong: [dau, ...(donKhac ? [`Phát cho: ${them(phanKhach(u, donKhac), tenDon(donKhac))}`] : []), them(`Đơn ${don.so} ngày ${ngayGon(don.tao)} cũng có mã này`, guiChua(don), phanKhach(u, don)), vanGhi(don) || `Ghi chú viết ${v.chuaDoi ? '"không" hoặc "chưa" cạnh chữ đổi' : '"kèm"'}.`],
+      nut: [nut('Không phải đổi quà', don, 'khong_ro', 'phat', v.chuaDoi), nut('Là đổi quà', don, 'khong_ro', 'doi', true)], nhac: `Đơn ${don.so}: ghi chú có mã voucher đã phát cho đơn khác, kiểm lại giúp em xem ghi nhầm hay khách đổi quà.` }),
     khong_ro: () => {
       const d = donKhac ?? don;
       if (!donKhac && k.phatTu === 'trang') return { muc: 'cam', tieuDe: 'Đã phát cho đơn này mà ghi chú lại viết "đổi"', dong: [dau, them(tenDon(d), phanKhach(u, d), nguoi(d)), 'Có khi bấm phát nhầm vào đơn khách đang đổi quà.'],
         nut: [nut('Là lúc phát', d, 'khong_ro', 'phat'), nut('Là đổi quà', d, 'khong_ro', 'doi', true)], nhac: null };
-      return { muc: 'cam', tieuDe: donKhac ? 'Chưa rõ đơn trước là phát hay đổi quà' : 'Ghi chú có cả chữ kèm và chữ đổi',
-        dong: [dau, donKhac ? `Đơn ${d.so} ngày ${ngayGon(d.tao)} chỉ ghi mã, không ghi "kèm" hay "đổi". Đơn ${don.so} ngày ${ngayGon(don.tao)} ghi lại mã này.` : them(tenDon(d), phanKhach(u, d), nguoi(d))],
-        nut: [nut(donKhac ? 'Đơn trước là lúc phát' : 'Là lúc phát', d, 'khong_ro', 'phat'), nut(donKhac ? 'Đơn trước đã đổi quà' : 'Là đổi quà', d, 'khong_ro', 'doi', true)], nhac: null };
+      // Chữ "không", "chưa" có khi nói việc khác: hai nút ngang nhau, đọc ghi chú rồi chọn.
+      return { muc: 'cam', tieuDe: donKhac ? 'Chưa rõ đơn trước là phát hay đổi quà' : v.chuaDoi ? 'Ghi chú viết "không" hoặc "chưa" cạnh chữ đổi' : 'Ghi chú có cả chữ kèm và chữ đổi',
+        dong: [dau, donKhac ? `Đơn ${d.so} ngày ${ngayGon(d.tao)} chỉ ghi mã, không ghi "kèm" hay "đổi". Đơn ${don.so} ngày ${ngayGon(don.tao)} ghi lại mã này.` : them(tenDon(d), phanKhach(u, d), nguoi(d)), vanGhi(d)].filter(Boolean),
+        nut: [nut(donKhac ? 'Đơn trước là lúc phát' : v.chuaDoi ? 'Không phải đổi quà' : 'Là lúc phát', d, 'khong_ro', 'phat', v.chuaDoi), nut(donKhac ? 'Đơn trước đã đổi quà' : 'Là đổi quà', d, 'khong_ro', 'doi', true)], nhac: null };
     },
     khach_khac: () => ({ muc: 'cam', tieuDe: 'Mã phát cho khách khác', dong: [dau, ...(donKhac ? [`Phát cho: ${them(phanKhach(u, donKhac), tenDon(donKhac))}`] : []), `Đang đổi: ${them(phanKhach(u, don), tenDon(don), nguoi(don))}`],
       nut: [nut('Cho đổi', don, 'khach_khac', 'cho'), nut('Không cho', don, 'khach_khac', 'khong', true)], nhac: null }),
@@ -163,8 +172,13 @@ function viecXem(nap: Nap, u: NguoiXem, k: KetQuaTo, v: Viec, shop: ReadonlyMap<
     chua_qua: () => ({ muc: 'cam', tieuDe: 'Có mã mà chưa thấy ghi quà trong đơn', dong: [dau, them(tenDon(don), nguoi(don)), 'Đơn chưa gửi đi, còn kịp thêm quà.'],
       nut: [nut('Đã xem', don, 'chua_qua', 'xem', true)], nhac: `Đơn ${don.so}: khách đổi voucher, nhớ thêm quà ${qua} trước khi gửi hàng.` }),
     doi_huy: () => ({ muc: 'cam', tieuDe: 'Đơn đổi quà đã huỷ hoặc hoàn', dong: [dau, them(tenDon(don), phanKhach(u, don)), 'Mã đã tự mở lại cho khách.'], nut: [nut('Đã xem', don, 'doi_huy', 'xem', true)], nhac: null }),
-    go_qua: () => ({ muc: 'do', tieuDe: 'Nhớ gỡ quà khỏi đơn này', dong: [dau, them(tenDon(don), nguoi(don)), 'Mã không được đổi ở đơn này, đơn chưa gửi đi.'],
-      nut: [nut('Đã gỡ', don, 'go_qua', 'xem')], nhac: `Đơn ${don.so}: mã voucher không dùng được ở đơn này, bỏ quà ${qua} ra giúp em.` }),
+    go_qua: () => (daGui(don)
+      ? { muc: 'cam', tieuDe: 'Gói đã gửi, trong gói có quà không?', dong: [dau, them(tenDon(don), phanKhach(u, don), nguoi(don)), 'Mã không được đổi ở đơn này mà đơn đã gửi đi. Hỏi kho rồi trả lời.'],
+        nut: [nut('Không có quà', don, 'go_qua', 'xem', true), nut('Có quà', don, 'go_qua', 'co', true)], nhac: `Đơn ${don.so}: trong gói có bỏ quà ${qua} không, kiểm lại giúp em.` }
+      : { muc: 'do', tieuDe: 'Nhớ gỡ quà khỏi đơn này', dong: [dau, them(tenDon(don), nguoi(don)), 'Mã không được đổi ở đơn này. Bỏ quà ra và xoá mã khỏi ghi chú đơn, khoảng 5 phút sau việc này tự hết.'],
+        nut: [], nhac: `Đơn ${don.so}: mã voucher không dùng được ở đơn này, bỏ quà ${qua} ra và xoá mã khỏi ghi chú giúp em.` }),
+    tinh_lai: () => ({ muc: 'cam', tieuDe: 'Đơn này có quà không?', dong: [dau, them(tenDon(don), guiChua(don), phanKhach(u, don), nguoi(don)), `Đơn được giữ lần trước không còn, nên web tính lại đơn này là đơn đổi quà.${daGui(don) ? '' : ' Không tặng nữa thì xoá mã khỏi ghi chú đơn.'}`],
+      nut: [nut('Có quà, tính đơn này', don, 'tinh_lai', 'co'), ...(daGui(don) ? [nut('Không có quà', don, 'go_qua', 'xem', true)] : [])], nhac: `Đơn ${don.so}: khách đổi voucher ở đơn này, nhớ có quà ${qua}. Không tặng nữa thì xoá mã khỏi ghi chú giúp em.` }),
     da_bo: () => ({ muc: 'do', tieuDe: 'Tờ đã bỏ mà vẫn có người dùng', dong: [dau, them(tenDon(don), phanKhach(u, don), nguoi(don)), k.to.boLyDo ? `Lý do bỏ: ${k.to.boLyDo}` : ''].filter(Boolean),
       nut: [nut('Đã xem', don, 'da_bo', 'xem', true)], nhac: `Đơn ${don.so}: tờ voucher này đã bỏ, không tặng quà theo mã này nữa.` }),
   };
@@ -190,7 +204,7 @@ function saiXem(nap: Nap, u: NguoiXem, s: Nap['sai'][number], thu: number, shop:
 const CAU: Record<string, string> = {
   'hai_don=khong': 'Không tính đơn này', 'khong_ro=phat': 'Đơn này không phải đổi quà', 'khong_ro=doi': 'Đơn này là đổi quà', 'khach_khac=cho': 'Cho khách khác đổi', 'khach_khac=khong': 'Không cho khách khác đổi',
   'qua_han=cho': 'Cho đổi sau hạn', 'qua_han=khong': 'Không cho đổi sau hạn', 'chua_phat=dung': 'Đúng, khách có tờ này', 'chua_qua=xem': 'Đã xem: đơn chưa thấy ghi quà', 'doi_huy=xem': 'Đã xem: đơn đổi quà huỷ',
-  'go_qua=xem': 'Đã gỡ quà', 'da_bo=xem': 'Đã xem: tờ đã bỏ', 'doc_sai=bo': 'Không phải voucher',
+  'go_qua=xem': 'Gói đã gửi không có quà', 'go_qua=co': 'Gói đã gửi có quà', 'tinh_lai=co': 'Có quà, tính đơn này', 'da_bo=xem': 'Đã xem: tờ đã bỏ', 'doc_sai=bo': 'Không phải voucher',
 };
 /** Mọi câu "không tính", "không cho" luôn còn để sửa lại, dù bấm từ lâu; các câu khác chỉ giữ 20 câu gần nhất. */
 const SO_DA_QUYET = 20, NHIEU_NHAT = 100;
@@ -277,6 +291,7 @@ export async function trangVoucher(db: D1Database, u: NguoiXem, now = Date.now()
     to: nap.ket.map((k) => ({
       khoa: khoaTo(k.to), bo: k.to.bo, stt: k.to.stt, ma: maXem(nap, u, k.to), tt: k.tt, phat: k.donPhat ? xem(k.donPhat) : null, tu: k.phatTu, doi: k.donDoi ? xem(k.donDoi) : null, lyDo: k.to.boLyDo,
       huyDuoc: k.phatTu === 'trang' && k.tt !== 'doi' && k.tt !== 'bo' && goDuoc(nap, u, k) === null,
+      moLai: quyet && k.tt === 'doi' && k.donDoi && daGui(k.donDoi) && thay(k.donDoi) ? { to: khoaTo(k.to), don: k.donDoi.id, loai: 'khong_ro', chon: 'phat' } : null,
     })),
     // Phát ở trang từ hôm qua tới giờ, mới nhất trước.
     vua: nap.ket.filter((k) => k.phatTu === 'trang' && k.tt !== 'bo' && (k.to.phatLuc ?? '') >= homQuaTu).sort((a, b) => (b.to.phatLuc ?? '').localeCompare(a.to.phatLuc ?? '')).map((k) => khoaTo(k.to)),

@@ -23,6 +23,14 @@ void test('súng quét gõ nhầm ô: tách mã voucher khỏi số đơn, nhậ
   for (const s of ['12', M, '7K4MPA', '123A', '', LINK]) assert.equal(laSoDon(s), false, s);
 });
 
+void test('súng quét gõ từng chữ vào ô số đơn: số đơn mấy chữ số cũng chỉ tách đúng một lần, khi mã đã đủ', () => {
+  // Như ô "Số đơn": chữ tới đâu xét tới đó, tách được thì ô còn lại số đơn, chữ gõ sau nối tiếp vào đó.
+  const go = (so: string, ma: string) => { let don = '', maO = ''; for (const c of so + ma) { don += c; const x = tachMa(don, DAU); if (x) { maO = x.ma; don = x.don; } } return { don, ma: maO }; };
+  for (const so of ['101', '2001', '20012', '200123', '2001234', '20012345']) for (const ma of [M, M.toLowerCase(), 'XX-ZW-9QX3TD']) assert.deepEqual(go(so, ma), { don: so, ma }, `${so} + ${ma}`);
+  for (const so of ['101', '2001', '20012', '200123', '2001234', '20012345']) assert.deepEqual(go(so, ''), { don: so, ma: '' });
+  assert.deepEqual(go('', M), { don: '', ma: M }); assert.equal(tachMa('2001XX', DAU), null); assert.deepEqual(tachMa('2001QQ', DAU), { ma: '2001QQ', don: '' }, 'không phải đoạn đầu của phần đầu mã thì vẫn là một mã 6 ký tự');
+});
+
 void test('gõ tới đâu thì hỏi máy chủ: đủ 6 ký tự cuối, đủ số điện thoại, hoặc chữ đã bị bộ gõ gộp phím', () => {
   for (const s of ['7K4MPA', M, 'xx-yy-7k4mpa', '7K4 MPA', 'xxyy7k4mpa', '0900000001', '+84 900 000 001', 'R9J3Ũ', 'xx-yy-r9j3ũ', '7K4MPAX']) assert.equal(duGo(s, DAU), true, s);
   for (const s of ['', '7K4MP', 'XX-YY-', 'XX-YY-7K4MP', 'XXYY7K', '09000', '0900 000', 'Ả7', '1234567']) assert.equal(duGo(s, DAU), false, s);

@@ -25,13 +25,16 @@ export type DongQuyet = { ma: string; don: string; loai: string; chon: string; g
 type DongMa = { ma: string; bo: number; stt: number; don_phat: string | null; phat_luc: string | null; phat_boi: string | null; sdt: string | null; bo_luc: string | null; bo_ly_do: string | null };
 type DongBo = { id: number; ten: string; dau: string; tu_khoa: string; han: string };
 
-/** Đang bật và đã có bảng. Một câu đọc theo khoá, nên trang gọi thẳng mỗi lần. */
-export async function voucherBat(db: D1Database): Promise<boolean> {
-  const r = await db.prepare("SELECT (SELECT value FROM app_settings WHERE key=?) AS v, (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('voucher_bo','voucher_ma','voucher_don','voucher_quyet')) AS n")
-    .bind(KHOA_BAT).first<{ v: string | null; n: number }>();
-  if (Number(r?.n) !== 4) return false;
-  try { return (JSON.parse(r?.v ?? '{}') as { on?: unknown } | null)?.on !== false; } catch { return true; }
+/** `bat` = đủ bảng và công tắc không tắt; `coMa` = có hai bảng giữ danh sách mã, kể cả khi đang tắt. */
+async function xemBang(db: D1Database): Promise<{ bat: boolean; coMa: boolean }> {
+  const r = await db.prepare("SELECT (SELECT value FROM app_settings WHERE key=?) AS v, (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('voucher_bo','voucher_ma')) AS m, (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('voucher_don','voucher_quyet')) AS n")
+    .bind(KHOA_BAT).first<{ v: string | null; m: number; n: number }>();
+  const coMa = Number(r?.m) === 2;
+  if (!coMa || Number(r?.n) !== 2) return { bat: false, coMa };
+  try { return { bat: (JSON.parse(r?.v ?? '{}') as { on?: unknown } | null)?.on !== false, coMa }; } catch { return { bat: true, coMa }; }
 }
+/** Đang bật và đã có bảng. Một câu đọc theo khoá, nên trang gọi thẳng mỗi lần. */
+export const voucherBat = async (db: D1Database): Promise<boolean> => (await xemBang(db)).bat;
 
 const tuKhoa = (s: string) => { try { const a = JSON.parse(s) as unknown; return Array.isArray(a) ? a.map(String).filter(Boolean) : []; } catch { return []; } };
 export async function docBo(db: D1Database): Promise<Bo[]> {
@@ -44,16 +47,21 @@ export async function docTo(db: D1Database): Promise<To[]> {
 export const khoTu = (bo: readonly Pick<Bo, 'dau'>[], ma: Iterable<string>): KhoMa => ({ ma: new Set(ma), dau: [...new Set(bo.map((b) => chuanDau(b.dau)))].filter(Boolean) });
 
 const GIU_MS = 60000;
-const nho = new WeakMap<D1Database, { luc: number; kho: KhoMa | null }>();
-/** Danh sách mã cho lượt kéo đơn, đọc một lần mỗi lượt (giữ 60 giây). null = chưa nạp mã hoặc đang tắt: lượt kéo đơn chạy y như không có voucher. */
-export async function khoMa(db: D1Database, now = Date.now()): Promise<KhoMa | null> {
+const nho = new WeakMap<D1Database, { luc: number; bat: boolean; kho: KhoMa | null }>();
+async function docKho(db: D1Database, now: number) {
   const co = nho.get(db);
-  if (co && now - co.luc < GIU_MS) return co.kho;
+  if (co && now - co.luc < GIU_MS) return co;
+  const { bat, coMa } = await xemBang(db);
   let kho: KhoMa | null = null;
-  if (await voucherBat(db)) {
+  if (coMa) {
     const [bo, ma] = await Promise.all([docBo(db), db.prepare('SELECT ma FROM voucher_ma').all<{ ma: string }>()]);
     if (ma.results.length) kho = khoTu(bo, ma.results.map((r) => r.ma));
   }
-  nho.set(db, { luc: now, kho });
-  return kho;
+  const moi = { luc: now, bat, kho };
+  nho.set(db, moi);
+  return moi;
 }
+/** Danh sách mã cho lượt kéo đơn, đọc một lần mỗi lượt (giữ 60 giây). null = chưa nạp mã hoặc đang tắt: lượt kéo đơn chạy y như không có voucher. */
+export async function khoMa(db: D1Database, now = Date.now()): Promise<KhoMa | null> { const k = await docKho(db, now); return k.bat ? k.kho : null; }
+/** Danh sách mã để che trong báo cáo, không theo công tắc: tắt trang thì tờ khách đang giữ vẫn đổi được quà. null = chưa nạp mã. */
+export const khoChe = async (db: D1Database, now = Date.now()): Promise<KhoMa | null> => (await docKho(db, now)).kho;

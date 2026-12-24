@@ -44,9 +44,9 @@ const bo = vao.bo.map((b, i) => {
 if (new Set(bo.map((b) => b.id)).size !== bo.length || new Set(bo.map((b) => b.dau)).size !== bo.length) thoi('hai bộ trùng id hoặc trùng phần đầu.');
 const tatCa = bo.flatMap((b) => b.ma.map((ma, i) => ({ bo: b.id, stt: i + 1, ma })));
 // Hai mã phải khác nhau ít nhất 2 ký tự: gõ nhầm một ký tự không bao giờ ra mã của tờ khác.
+const soKhac = (a, b) => { let n = 0; for (let k = 0; k < 6; k++) if (a[k] !== b[k]) n++; return n; };
 for (let i = 0; i < tatCa.length; i++) for (let j = i + 1; j < tatCa.length; j++) {
-  let khac = 0;
-  for (let k = 0; k < 6; k++) if (tatCa[i].ma[k] !== tatCa[j].ma[k]) khac++;
+  const khac = soKhac(tatCa[i].ma, tatCa[j].ma);
   if (khac < 2) thoi(`mã ${tatCa[i].bo}-${tatCa[i].stt} và ${tatCa[j].bo}-${tatCa[j].stt} ${khac ? 'chỉ khác một ký tự' : 'trùng nhau'}.`);
 }
 const sha = createHash('sha256').update(bo.map((b) => `${b.id}|${b.dau}|${b.han}|${b.ma.join(' ')}`).join('\n')).digest('hex');
@@ -64,6 +64,8 @@ try {
   for (const t of cu) {
     if (boMoi.has(t.bo) && moi.get(`${t.bo}-${t.stt}`) !== t.ma) thoi(`bộ ${t.bo} đã nạp trước đó với danh sách khác. Không ghi đè.`);
     if (!boMoi.has(t.bo) && maMoi.has(t.ma)) thoi(`mã ${maMoi.get(t.ma)} đã có trong bộ ${t.bo}.`);
+    const gan = boMoi.has(t.bo) ? undefined : tatCa.find((x) => soKhac(x.ma, t.ma) < 2);
+    if (gan) thoi(`mã ${gan.bo}-${gan.stt} chỉ khác một ký tự với tờ ${t.bo}-${t.stt} đã có trong database.`);
   }
   const daCo = new Set(cu.map((t) => `${t.bo}-${t.stt}`)), can = tatCa.filter((t) => !daCo.has(`${t.bo}-${t.stt}`));
   console.log(`Database: đang có ${cu.length} tờ, cần thêm ${can.length} tờ.`);

@@ -1,7 +1,7 @@
 // Đọc mã voucher trong ghi chú đơn (lib/voucher/nhan-ma.ts). Mọi mã ở đây là mã giả.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { boPhanDau, cheMa, chuanDau, coTuKhoa, docMa, ghiKieu, maGan, phimDaGo, type KhoMa } from '@/lib/voucher/nhan-ma';
+import { boPhanDau, cheMa, chuanDau, coTuKhoa, docMa, ghiKieu, maGan, phimDaGo, quanhMa, type KhoMa } from '@/lib/voucher/nhan-ma';
 
 const kho: KhoMa = { ma: new Set(['7K4MPA', '9QX3TD', 'C6HW4N', 'RT7Y3K', '4AR7KM', '3WX9FD', '6TA3NH']), dau: ['XX-YY', 'XX-ZW'].map(chuanDau) };
 const dung = (s: string) => docMa(s, kho).filter((x) => x.dung).map((x) => x.ma);
@@ -69,7 +69,7 @@ void test('ghi chú nói đổi quà hay kèm gói', () => {
     assert.equal(k(s), 'doi', s);
   for (const s of ['kèm voucher 7K4MPA', 'KEM 7K4MPA', 'khách đổi địa chỉ, kèm voucher 7K4MPA', 'đổi số nhà, kèm 7K4MPA', 'kèm voucher đổi quà 7K4MPA', 'phát thêm 1 tờ 7K4MPA']) assert.equal(k(s), 'phat', s);
   // "Chưa đổi", "không dùng" là đơn không đổi quà.
-  for (const s of ['khách chưa đổi 7K4MPA', 'không dùng voucher 7K4MPA', '7K4MPA khách chưa đổi', 'ko đổi 7K4MPA']) assert.equal(k(s), 'phat', s);
+  for (const s of ['khách chưa đổi 7K4MPA', 'không dùng voucher 7K4MPA', '7K4MPA khách chưa đổi', 'ko đổi 7K4MPA']) assert.equal(k(s), 'khong', s);
   // "Gửi", "bỏ", "tặng" dùng cho cả hai việc; "doi 3 thon 5" là địa chỉ; "kèm 1 gói men" không nói về tờ voucher.
   for (const s of ['7K4MPA', 'voucher XX-YY-7K4MPA', 'tặng voucher 7K4MPA', 'khách đổi địa chỉ 7K4MPA', 'đổi hàng cho khách, mã 7K4MPA', 'đã bỏ voucher 7K4MPA vào gói', 'gửi voucher XX-YY-7K4MPA', 'khách gửi mã 7K4MPA', 'doi 3 thon 5, 7K4MPA', 'tặng kèm 1 gói men theo voucher 7K4MPA']) assert.equal(k(s), null, s);
   assert.equal(k('khách đổi quà, kèm voucher 7K4MPA'), 'lan');
@@ -81,6 +81,35 @@ void test('ghi chú nói đổi quà hay kèm gói', () => {
   assert.deepEqual([k('KÈM 9QX3TD, ĐỔI 7K4MPA', '9QX3TD'), k('KÈM 9QX3TD, ĐỔI 7K4MPA')], ['phat', 'doi']);
   assert.equal(k('đổi 7K4MPA. Khách đọc lại 7K4MPA'), 'doi');
   assert.equal(k('không có mã'), null);
+});
+
+void test('chữ "không", "chưa" của câu khác không biến đơn đổi quà thành đơn chưa đổi', () => {
+  const k = (s: string, ma = '7K4MPA') => ghiKieu(s, ma, kho);
+  for (const s of ['Cho xem hàng, không thử. ĐỔI 7K4MPA', 'KO THU\nĐỔI XX-YY-7K4MPA, tặng Quà A', 'không thử hàng ĐỔI 7K4MPA', 'ship 30 k. ĐỔI 7K4MPA', 'ship 30 k ĐỔI 7K4MPA', 'khách chưa ck\nĐỔI 7K4MPA', 'khách chưa ck ĐỔI 7K4MPA', 'khách không nghe máy, đổi 7K4MPA', 'giao hôm sau, ĐỔI 7K4MPA', 'nhà đối diện chợ, ĐỔI 7K4MPA', 'ĐỔI 7K4MPA, lần sau hết', 'ĐỔI 7K4MPA để dành cho mẹ'])
+    assert.equal(k(s), 'doi', s);
+  for (const s of ['nhà đối diện chợ, KÈM 7K4MPA', '1 đôi ủng, KÈM 7K4MPA', 'đối với khách quen KÈM 7K4MPA', 'KÈM 7K4MPA để lần sau đổi', 'kèm voucher 7K4MPA cho khách đơn sau đổi quà', 'đơn sau kèm voucher 7K4MPA']) assert.equal(k(s), 'phat', s);
+  for (const s of ['nhà đối diện chợ 7K4MPA', '1 đôi ủng 7K4MPA', 'khách có voucher 7K4MPA']) assert.equal(k(s), null, s);
+  // Khách chưa đổi: không tự coi là lần đổi quà, cũng không im lặng bỏ qua.
+  for (const s of ['không muốn đổi 7K4MPA', 'chưa được đổi 7K4MPA', 'lần sau đổi voucher 7K4MPA', 'để lần sau mới đổi 7K4MPA', 'khách có mã 7K4MPA chưa dùng', '7K4MPA chưa sử dụng', 'voucher 7K4MPA để dành', 'khách để dành voucher 7K4MPA', '7K4MPA khách giữ lại', '7K4MPA để lần sau đổi']) assert.equal(k(s), 'khong', s);
+  assert.equal(k('khách có voucher 7K4MPA chưa đổi\nĐỔI 7K4MPA, tặng Quà A'), 'lan', 'viết nối thêm câu đổi quà thì phải hỏi');
+  // "KÈM A", rồi "B đổi quà": sang câu mới là việc của mã B, liền câu thì hỏi.
+  for (const [s, a, b] of [['KÈM 9QX3TD\n7K4MPA đổi quà', 'phat', 'doi'], ['KÈM 9QX3TD. 7K4MPA đổi quà', 'phat', 'doi'], ['KÈM 9QX3TD, 7K4MPA đổi quà', 'phat', 'lan'], ['KÈM 9QX3TD, 7K4MPA', 'phat', 'phat']] as const) assert.deepEqual([k(s, '9QX3TD'), k(s)], [a, b], s);
+});
+
+void test('bộ gõ nuốt mất một phím dấu: chỉ nhận khi ra đúng một mã', () => {
+  // Hai phím dấu cho cùng một nguyên âm thì phím sau thay phím trước: "AFJ4UH" gõ ra "Ạ4UH", "E34VNY" gõ ra "ẼVNY".
+  const nuot = (...ma: string[]): KhoMa => ({ ma: new Set(ma), dau: ['XXYY'] });
+  for (const [go, m] of [['ạ4uh', 'AFJ4UH'], ['ẽvny', 'E34VNY']]) { assert.deepEqual(docMa(`đổi ${go}`, nuot(m)), [{ ma: m, dung: true }], go); assert.deepEqual(docMa(`đổi xx-yy-${go}`, nuot(m)), [{ ma: m, dung: true }], go); }
+  assert.deepEqual(docMa('đổi ạ4uh', nuot('AFJ4UH', 'ASJ4UH')), [], 'hai mã cùng ra một chữ thì không đoán hộ'); assert.deepEqual(docMa('đổi xx-yy-ạ4uh', nuot('AFJ4UH', 'ASJ4UH')).map((x) => x.dung), [false]);
+  assert.deepEqual(docMa('đổi quà cho mẹ, để ở cổng', nuot('AFJ4UH', 'E34VNY')), []);
+});
+
+void test('đoạn ghi chú quanh mã: một dòng, cắt gọn hai bên', () => {
+  assert.equal(quanhMa('đổi 7k4mpa', '7K4MPA', kho), 'đổi 7k4mpa');
+  assert.equal(quanhMa(`${'a'.repeat(100)} khách hẹn \n\n ĐỔI XX-YY-7K4MPA, tặng quà ${'b'.repeat(100)}`, '7K4MPA', kho, 20), '…aa khách hẹn / ĐỔI XX-YY-7K4MPA, tặng quà bbbbbbbbb…');
+  assert.equal(quanhMa('ĐỔI 7K4MPA abc😀 xyz', '7K4MPA', kho, 5), 'ĐỔI 7K4MPA abc…', 'không để lại nửa biểu tượng ở chỗ cắt');
+  assert.equal(quanhMa(`ĐỔI 9QX3TD ${'c'.repeat(90)} KÈM 7K4MPA`, '7K4MPA', kho, 5), '…KÈM 7K4MPA', 'đúng mã đang hỏi');
+  assert.equal(quanhMa('không có mã nào', '7K4MPA', kho, 5), 'không…');
 });
 
 void test('che mã trong ghi chú trước khi đưa ra báo cáo; bỏ phần đầu của bộ', () => {

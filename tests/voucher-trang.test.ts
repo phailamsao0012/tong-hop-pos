@@ -1,7 +1,7 @@
 // Số của trang Voucher và các nút trên trang (lib/voucher/so-lieu.ts, thao-tac.ts). Mã, tên, số điện thoại đều giả.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { SAI_10_PHUT, xoaHanThu } from '../lib/voucher/han-thu';
+import { SAI_10_PHUT, SAI_MOT_NGAY, SO_10_PHUT, xoaHanThu } from '../lib/voucher/han-thu';
 import { huyPhat, kiemMa, phatTo, quyetViec, suaBo } from '../lib/voucher/thao-tac';
 import { trangVoucher, type GuiQuyet, type TrangVoucher, type ViecXem } from '../lib/voucher/so-lieu';
 import { du, HAN, ma, NAY, nguoi, P, Q, voucherThu } from './support/voucher-thu';
@@ -123,12 +123,37 @@ void test('chống dò mã: sai nhiều lần thì phải chờ, kể cả khi g
   assert.equal((await phatTo(f.db, nv, { ma: ma(1, 2), don: '1' }, NAY)).body.tieuDe, 'Thử sai nhiều lần quá');
   assert.equal(await kiem('0900000001'), 'Dùng được để đổi quà'); assert.equal(await kiem(ma(1, 1), NAY, nguoi('staff', { userId: 'u10' })), 'Dùng được để đổi quà', 'người khác không vướng');
   assert.equal(await kiem(ma(1, 1), NAY + 10 * PHUT - 1), 'Thử sai nhiều lần quá'); assert.equal(await kiem(ma(1, 1), NAY + 10 * PHUT), 'Dùng được để đổi quà');
-  // Dán một câu nhiều mã là nhiều lượt; đủ 60 lượt trong 24 giờ thì chờ tới khi lượt cũ nhất qua ngày.
-  const cau = Array.from({ length: 11 }, (_, i) => sai(i)).join(' '); assert.ok(cau.length <= 80);
-  await kiem(cau, NAY + 20 * PHUT); await kiem(cau, NAY + 20 * PHUT); assert.equal(await kiem(ma(1, 1), NAY + 20 * PHUT), 'Thử sai nhiều lần quá');
-  await kiem(cau, NAY + 31 * PHUT); await kiem(cau, NAY + 31 * PHUT); const ngay = await kiemMa(f.db, nv, ma(1, 1), NAY + 60 * PHUT); assert.equal(ngay.tieuDe, 'Thử sai nhiều lần quá'); assert.equal(ngay.dong[0], 'Chờ 23 giờ rồi kiểm lại.');
+  // Đủ 60 lượt trong 24 giờ thì chờ tới khi lượt cũ nhất qua ngày.
+  for (const luc of [20, 31]) for (let i = 0; i < SAI_10_PHUT; i++) assert.match(await kiem(sai(i), NAY + luc * PHUT), /^Không có mã này/);
+  assert.equal(SAI_MOT_NGAY, 3 * SAI_10_PHUT); const ngay = await kiemMa(f.db, nv, ma(1, 1), NAY + 60 * PHUT); assert.equal(ngay.tieuDe, 'Thử sai nhiều lần quá'); assert.equal(ngay.dong[0], 'Chờ 23 giờ rồi kiểm lại.');
   assert.equal(await kiem(ma(1, 1), NAY + 24 * 60 * PHUT + 32 * PHUT), 'Dùng được để đổi quà');
   for (const vai of ['owner', 'director'] as const) { const u = nguoi(vai, { userId: 'u11' }); for (let i = 0; i < 70; i++) await kiem(sai(i), NAY, u); assert.equal(await kiem(ma(1, 1), NAY, u), 'Dùng được để đổi quà', vai); }
+});
+
+void test('chống dò mã: dán nhiều mã một lúc thì không tra, câu trả lời giống hệt nhau dù bên trong có mã thật hay không', async (t) => {
+  xoaHanThu(); t.after(xoaHanThu);
+  const f = await dung(t), nv = nguoi('staff', { userId: 'u9' }), that = ma(1, 1), S = ['Q9Q901', 'Q9Q902', 'Q9Q903'];
+  f.phat(1, 1, f.don(1, { ngay: '2027-01-02', status: 3 })); f.don(2, { ngay: '2027-01-20' });
+  const cau = (m: string) => [`${m} ${S[0]}`, `${S[0]} ${m}`, `${m},${S[0]}`, `${m}\n${S[0]}`, `${m}${S[0]}`, `${S[0]}${m}${S[1]}`, `XX-Y1-${m} XX-Y1-${S[0]}`, `${m} ${S[0]} ${S[1]} ${S[2]}`, `đổi ${m} ${S[0]}`, `${m}x${S[0]}`];
+  const co = cau(that), khong = cau(S[2]); let mau = '';
+  for (let i = 0; i < co.length; i++) { const [a, b] = [await kiemMa(f.db, nv, co[i], NAY), await kiemMa(f.db, nv, khong[i], NAY)]; mau ||= JSON.stringify(a); assert.equal(a.tieuDe, 'Mỗi lần chỉ kiểm một mã', JSON.stringify(co[i].replaceAll(that, '<mã>'))); assert.equal(JSON.stringify(a), mau); assert.equal(JSON.stringify(b), mau); }
+  for (const x of [co[0], khong[0]]) { const r = (await phatTo(f.db, nv, { ma: x, don: '2' }, NAY)).body; assert.deepEqual([r.ok, r.tieuDe, r.canSua], [false, 'Mỗi lần chỉ phát một tờ', 'ma']); }
+  // Câu ghi chú mẫu chép nguyên, mã gõ kiểu nào cũng vẫn tra được một mã.
+  for (const x of [`ĐỔI ${du(1, 1)}, tặng Quà 1`, `đổi ${that}`, `doi voucher ${that.toLowerCase()}`, `xx y1 ${that.slice(0, 3)} ${that.slice(3)}`]) assert.equal((await kiemMa(f.db, nv, x, NAY)).tieuDe, 'Dùng được để đổi quà', x);
+  // Chủ hệ thống và giám đốc vốn thấy đủ mã nên không vướng câu này.
+  assert.equal((await kiemMa(f.db, CHU, `${that} ${S[0]}`, NAY)).tieuDe, 'Dùng được để đổi quà');
+});
+
+void test('chống dò mã: chữ có dấu thử được nhiều mã nên tính nhiều lượt; dò số điện thoại đếm riêng', async (t) => {
+  const f = await dung(t), nv = nguoi('staff', { userId: 'u9' }), kiem = async (q: string, u = nv) => (await kiemMa(f.db, u, q, NAY)).tieuDe; f.phat(1, 1, f.don(1, { ngay: '2027-01-02', status: 3 }));
+  // Mỗi dấu là một phím không rõ gõ ở đâu: chữ sáu ký tự một dấu là hai lượt, chữ ngắn có dấu cũng bị đếm.
+  for (const [chu, luot] of [['Q9QẢ9', 2], ['Q9Q9ẢẢ', 3], ['QẢ9', 2], ['Q9Q9099', 2], ['Q9Q901', 1]] as const) { xoaHanThu(); for (let i = 0; i < Math.ceil(SAI_10_PHUT / luot) - 1; i++) await kiem(chu); assert.notEqual(await kiem(ma(1, 1)), 'Thử sai nhiều lần quá', chu); await kiem(chu); assert.equal(await kiem(ma(1, 1)), 'Thử sai nhiều lần quá', chu); }
+  // Số điện thoại: số có tờ thì không đếm, số không có tờ đủ 40 lần thì chờ, và không lẫn với lượt gõ mã.
+  xoaHanThu(); t.after(xoaHanThu); const la = (i: number) => `09111111${String(i).padStart(2, '0')}`;
+  for (let i = 0; i < SO_10_PHUT + 5; i++) assert.equal(await kiem('0900000001'), 'Dùng được để đổi quà');
+  for (let i = 0; i < SO_10_PHUT; i++) assert.equal(await kiem(la(i)), 'Chưa thấy tờ nào phát cho số này');
+  assert.equal(await kiem(la(99)), 'Tra nhiều số không có tờ nào'); assert.equal(await kiem('0900000001'), 'Tra nhiều số không có tờ nào', 'số đúng cũng phải chờ'); assert.equal(await kiem(ma(1, 1)), 'Dùng được để đổi quà', 'gõ mã vẫn được');
+  assert.equal(await kiem('0900000001', nguoi('owner', { userId: 'u9' })), 'Dùng được để đổi quà');
 });
 
 void test('phát một tờ: gắn đơn, báo lại đúng, không phát hai lần, một đơn một tờ', async (t) => {
@@ -198,6 +223,8 @@ void test('gỡ tờ phát nhầm: trong ngày ai có trang cũng gỡ được,
   f.phat(1, 1, f.don(1, { ngay: '2027-01-20' }), '2027-01-19T17:00:00'); f.phat(1, 2, f.don(2, { ngay: '2027-01-19' }), '2027-01-19T16:59:59'); f.phat(1, 3, f.don(3, { ngay: '2027-01-02', status: 3 })); f.ghi(ma(1, 3), f.don(4), `đổi ${ma(1, 3)}`); f.ghi(ma(1, 4), f.don(5), `kèm ${ma(1, 4)}`);
   const r = await f.trang(NV); assert.deepEqual(r.to.slice(0, 4).map((x) => x.huyDuoc), [true, false, false, false]); assert.deepEqual((await f.trang(GD)).to.slice(0, 4).map((x) => x.huyDuoc), [true, true, false, false]);
   assert.equal((await huy('1-1')).ok, true); assert.equal(f.tt(await f.trang(), '1-1'), 'chua');
+  // Bấm đúp nút Hoàn tác: lần hai không báo lỗi, tờ vẫn ở số chưa phát.
+  const lai = await huy('1-1'); assert.equal(lai.ok, true); assert.equal(lai.tieuDe, 'Tờ số 1 đang chưa phát'); assert.equal(f.tt(await f.trang(), '1-1'), 'chua');
   assert.equal((await huy('1-2')).tieuDe, 'Chỉ sửa được tờ phát trong hôm nay'); assert.equal((await huy('1-2', GD)).ok, true);
   // Ghi chú của đơn vẫn còn mã: nói rõ là tờ chưa về số chưa phát.
   f.phat(1, 6, f.don(6, { ngay: '2027-01-20' }), '2027-01-20T01:00:00'); f.ghi(ma(1, 6), `${P}:6`, `kèm ${ma(1, 6)}`); const con = await huy('1-6'); assert.equal(con.ok, true); assert.equal(con.mau, 'luu_y'); assert.match(con.dong[0], /^Ghi chú đơn 6 vẫn còn mã này/); assert.equal(f.tt(await f.trang(), '1-6'), 'giu');
@@ -235,7 +262,10 @@ void test('Cần xem: mỗi nút làm hết đúng việc đó, hoàn tác thì 
   await f.bam((await f.trang()).can[0], 'Giữ đơn trước'); r = await f.trang(); assert.ok(r.to[0].doi && 'so' in r.to[0].doi && r.to[0].doi.so === '2');
   // Giữ đơn trước mà tờ phát cho khách khác thì giờ mới hỏi chuyện khách khác.
   assert.deepEqual(r.can.map((x) => x.tieuDe), ['Nhớ gỡ quà khỏi đơn này', 'Mã phát cho khách khác']);
-  await f.bam(r.can[1], 'Cho đổi'); await f.bam((await f.trang()).can[0], 'Đã gỡ'); assert.deepEqual(await f.tieuDe(), []);
+  await f.bam(r.can[1], 'Cho đổi'); [v] = (await f.trang()).can; assert.deepEqual(v.nut, [], 'đơn chưa gửi thì không bấm cho qua được'); assert.match(v.dong.at(-1)!, /xoá mã khỏi ghi chú đơn/);
+  // Gửi đi mất rồi thì đổi thành câu hỏi trong gói có quà không.
+  f.trangThai(sau, 2); [v] = (await f.trang()).can; assert.equal(v.tieuDe, 'Gói đã gửi, trong gói có quà không?'); assert.deepEqual(v.nut.map((n) => n.nhan), ['Không có quà', 'Có quà']);
+  await f.bam(v, 'Có quà'); assert.deepEqual(await f.tieuDe(), []); assert.ok((await f.trang()).daQuyet.some((x) => x.nhan === 'Gói đã gửi có quà')); f.raw.exec("DELETE FROM voucher_quyet WHERE loai='go_qua'"); await f.bam((await f.trang()).can[0], 'Không có quà'); assert.deepEqual(await f.tieuDe(), []);
   // Quên ghi quà (chỉ bộ có từ khoá quà mới kiểm), đơn chưa gửi.
   f.phat(1, 2, f.don(5, { ngay: '2027-01-02', status: 3 })); const quen = f.don(6, { ngay: '2027-01-14' }); f.ghi(ma(1, 2), quen, `đổi ${ma(1, 2)}`);
   f.phat(2, 2, f.don(7, { ngay: '2027-01-02', status: 3 })); f.ghi(ma(2, 2), f.don(8, { ngay: '2027-01-14' }), `đổi ${ma(2, 2)}`);
@@ -251,16 +281,72 @@ void test('Cần xem: mỗi nút làm hết đúng việc đó, hoàn tác thì 
   assert.equal((await quyetViec(f.db, CHU, { ...v.nut[0].gui, chon: 'bậy' }, NAY)).status, 400); assert.equal((await quyetViec(f.db, CHU, { to: '1-4', don: `${P}:9`, loai: '__proto__', chon: 'khong' }, NAY)).status, 400); assert.equal((await quyetViec(f.db, CHU, { to: '1-4', don: 'x', loai: 'hai_don', chon: 'khong' }, NAY)).status, 403);
 });
 
+void test('nút bấm phải đúng việc đang hỏi, và người bấm phải thấy cả hai đơn', async (t) => {
+  const f = await dung(t), so = () => Number(f.raw.prepare('SELECT COUNT(*) AS n FROM voucher_quyet').get()?.n);
+  // Tờ 1-1 đang hỏi "khách khác" cho đơn 2: gửi câu của việc khác cho đúng đơn đó thì không nhận.
+  f.phat(1, 1, f.don(1, { ngay: '2027-01-02', status: 3 })); const hai = f.don(2, { ngay: '2027-01-12', sdt: KHAC }); f.ghi(ma(1, 1), hai, `đổi ${ma(1, 1)}`);
+  assert.deepEqual(await f.tieuDe(), ['Mã phát cho khách khác']);
+  for (const [loai, chon] of [['hai_don', 'khong'], ['qua_han', 'cho'], ['chua_phat', 'dung'], ['doi_huy', 'xem'], ['go_qua', 'xem'], ['khong_ro', 'doi']]) assert.equal((await quyetViec(f.db, CHU, { to: '1-1', don: hai, loai, chon }, NAY)).status, 409, loai);
+  assert.equal(so(), 0);
+  // Tờ 1-2 ghi ở hai đơn, đơn sau ở cửa hàng khác: người chỉ có một cửa hàng không tự chọn đơn nào được giữ.
+  f.phat(1, 2, f.don(3, { ngay: '2027-01-02', status: 3 })); const p = f.don(4, { ngay: '2027-01-12' }), q = f.don(5, { pos: Q, ngay: '2027-01-13' }); for (const d of [p, q]) f.ghi(ma(1, 2), d, `đổi ${ma(1, 2)}`);
+  const gdQ = nguoi('director', { posIds: [Q] }), gui = { to: '1-2', don: q, loai: 'hai_don', chon: 'khong' };
+  assert.equal((await quyetViec(f.db, gdQ, gui, NAY)).status, 409); assert.equal(so(), 0);
+  assert.equal((await quyetViec(f.db, GD, gui, NAY)).body.ok, true); assert.equal(so(), 1);
+});
+
 void test('một mã ở hai đơn: hai màn hình cùng bấm thì câu sau bị từ chối; đơn được giữ huỷ thì đơn kia giữ lại mã, đơn thứ ba phải hỏi', async (t) => {
   const f = await dung(t); f.phat(1, 1, f.don(1, { ngay: '2027-01-02', status: 3 })); const hai = f.don(2, { ngay: '2027-01-12', status: 2 }), ba = f.don(3, { ngay: '2027-01-13', status: 2, sdt: KHAC }); for (const d of [hai, ba]) f.ghi(ma(1, 1), d, `đổi ${ma(1, 1)}`);
   const doi = async () => { const d = (await f.trang()).to[0].doi; return d && 'so' in d ? d.so : null; }, gui = (don: string) => quyetViec(f.db, CHU, { to: '1-1', don, loai: 'hai_don', chon: 'khong' }, NAY), giu = () => f.raw.prepare("SELECT don,giu FROM voucher_quyet WHERE loai='hai_don' ORDER BY don").all().map((x) => `${String(x.don)}>${String(x.giu)}`);
   assert.equal((await gui(ba)).body.ok, true); assert.deepEqual(giu(), [`${ba}>${hai}`]); assert.equal(await doi(), '2');
   assert.equal((await gui(hai)).status, 409, 'màn hình cũ'); assert.equal(await doi(), '2');
   // Đơn 2 huỷ: đơn 3 đã gửi kèm quà nên mã vẫn là đã đổi, rồi đơn 4 dùng lại mã thì hỏi.
-  f.trangThai(hai, 6); assert.equal(await doi(), '3'); assert.deepEqual(await f.tieuDe(), ['Mã phát cho khách khác']); assert.equal((await kiemMa(f.db, CHU, ma(1, 1), NAY)).tieuDe, 'Mã đã đổi ở đơn 3');
+  f.trangThai(hai, 6); assert.equal(await doi(), '3'); assert.deepEqual(await f.tieuDe(), ['Đơn này có quà không?', 'Mã phát cho khách khác']); assert.equal((await kiemMa(f.db, CHU, ma(1, 1), NAY)).tieuDe, 'Mã đã đổi ở đơn 3');
   const bon = f.don(4, { ngay: '2027-01-16' }); f.ghi(ma(1, 1), bon, `đổi ${ma(1, 1)}`); const [v] = (await f.trang()).can; assert.equal(v.tieuDe, 'Một mã ghi ở 2 đơn');
   // Bấm giữ đơn trước thì hết hẳn việc hai đơn, không hiện lại; câu cũ của đơn được giữ bị xoá.
   await f.bam(v, 'Giữ đơn trước'); assert.deepEqual(giu(), [`${bon}>${ba}`]); assert.equal(await doi(), '3'); assert.deepEqual(await f.tieuDe(), ['Nhớ gỡ quà khỏi đơn này', 'Mã phát cho khách khác']);
+});
+
+void test('một mã ở hai đơn: nói rõ gói nào đã gửi; nút chính giữ gói đã đi, câu nhắc nhắm vào gói còn chặn được', async (t) => {
+  const f = await dung(t); f.phat(1, 1, f.don(1, { ngay: '2027-01-02', status: 3 })); const hai = f.don(2, { ngay: '2027-01-12' }), ba = f.don(3, { ngay: '2027-01-13', status: 3 }); for (const d of [hai, ba]) f.ghi(ma(1, 1), d, `đổi ${ma(1, 1)}`);
+  const xem = async () => { const [v] = (await f.trang()).can; assert.equal(v.tieuDe, 'Một mã ghi ở 2 đơn'); return { dong: v.dong.filter((x) => /^(Trước|Sau)/.test(x)).map((x) => x.split(' · ').slice(0, 2).join(' · ')), chinh: v.nut.filter((n) => !n.phu).map((n) => n.nhan), nhac: v.nhac }; };
+  assert.deepEqual(await xem(), { dong: ['Trước: đơn 2 ngày 12/01 · chưa gửi', 'Sau: đơn 3 ngày 13/01 · đã gửi'], chinh: ['Giữ đơn sau'], nhac: 'Đơn 2: mã voucher này đã đổi ở đơn 3, kiểm lại giúp em trước khi gửi quà.' });
+  f.trangThai(hai, 2); assert.deepEqual(await xem(), { dong: ['Trước: đơn 2 ngày 12/01 · đã gửi', 'Sau: đơn 3 ngày 13/01 · đã gửi'], chinh: ['Giữ đơn trước'], nhac: 'Đơn 2 và đơn 3 cùng ghi một mã voucher, kiểm lại giúp em xem gói nào có quà.' });
+  f.trangThai(ba, 1); assert.deepEqual(await xem(), { dong: ['Trước: đơn 2 ngày 12/01 · đã gửi', 'Sau: đơn 3 ngày 13/01 · chưa gửi'], chinh: ['Giữ đơn trước'], nhac: 'Đơn 3: mã voucher này đã đổi ở đơn 2, kiểm lại giúp em trước khi gửi quà.' });
+  // Hai cửa hàng trùng số đơn: thêm tên cửa hàng, không thì đọc không ra đơn nào.
+  f.phat(1, 2, f.don(4, { ngay: '2027-01-02', status: 3 })); for (const [i, pos] of [P, Q].entries()) f.ghi(ma(1, 2), f.don(21, { pos, ngay: `2027-01-1${4 + i}` }), `đổi ${ma(1, 2)}`);
+  const trung = (await f.trang()).can.find((v) => v.khoa.startsWith('1-2|'))!, ten = trung.nhac!.match(/Đơn 21 (.+): mã voucher này đã đổi ở đơn 21 (.+), kiểm/); assert.ok(ten && ten[1] !== ten[2], trung.nhac!); assert.ok(trung.dong.some((x) => x.startsWith(`Trước: đơn 21 ${ten[2]} ngày 14/01`)));
+});
+
+void test('đơn được giữ huỷ: hỏi đơn kia có quà không, trả lời xong thì hết, đơn cũ sống lại là hỏi lại', async (t) => {
+  const f = await dung(t); f.phat(1, 1, f.don(1, { ngay: '2027-01-02', status: 3 })); const hai = f.don(2, { ngay: '2027-01-12' }), ba = f.don(3, { ngay: '2027-01-13' }); for (const d of [hai, ba]) f.ghi(ma(1, 1), d, `đổi ${ma(1, 1)}`);
+  await f.bam((await f.trang()).can[0], 'Giữ đơn trước'); f.trangThai(hai, 6);
+  let [v] = (await f.trang()).can; assert.equal(v.tieuDe, 'Đơn này có quà không?'); assert.deepEqual(v.nut.map((n) => n.nhan), ['Có quà, tính đơn này'], 'chưa gửi thì không tặng nữa là xoá mã khỏi ghi chú'); assert.equal((await kiemMa(f.db, CHU, ma(1, 1), NAY)).tieuDe, 'Mã đã đổi ở đơn 3', 'chưa trả lời thì mã vẫn khoá');
+  assert.equal((await quyetViec(f.db, CHU, { to: '1-1', don: ba, loai: 'go_qua', chon: 'xem' }, NAY)).status, 409, 'chưa gửi thì không nhận câu "không có quà"');
+  f.trangThai(ba, 2); [v] = (await f.trang()).can; assert.deepEqual(v.nut.map((n) => n.nhan), ['Có quà, tính đơn này', 'Không có quà']); await f.bam(v, 'Có quà, tính đơn này'); assert.deepEqual(await f.tieuDe(), []);
+  f.trangThai(hai, 1); assert.deepEqual(await f.tieuDe(), ['Một mã ghi ở 2 đơn'], 'đơn từng được giữ mở lại thì không âm thầm lấy lại mã');
+  // Lại bỏ đơn 3 thì câu "có quà" của lần trước hết nghĩa.
+  await f.bam((await f.trang()).can[0], 'Giữ đơn trước'); assert.equal(f.raw.prepare("SELECT COUNT(*) AS n FROM voucher_quyet WHERE loai='tinh_lai'").get()?.n, 0); const r = await f.trang(); assert.deepEqual(r.can.map((x) => x.tieuDe), ['Gói đã gửi, trong gói có quà không?']); assert.ok(r.to[0].doi && 'so' in r.to[0].doi && r.to[0].doi.so === '2');
+  // Trả lời "không có quà" thì đơn 2 huỷ là mã về lại khách, không xét lại đơn 3 nữa.
+  await f.bam(r.can[0], 'Không có quà'); f.trangThai(hai, 6); assert.equal(f.tt(await f.trang(), '1-1'), 'giu'); assert.deepEqual(await f.tieuDe(), ['Đơn đổi quà đã huỷ hoặc hoàn']);
+});
+
+void test('tờ "đã đổi" ở một đơn không có quà: chủ và giám đốc mở lại được mã, bấm nhầm thì hoàn tác được', async (t) => {
+  const f = await dung(t); f.phat(1, 1, f.don(1, { ngay: '2027-01-02', status: 3 })); const hai = f.don(2, { ngay: '2027-01-12' }); f.ghi(ma(1, 1), hai, `khách có voucher ${ma(1, 1)}`);
+  const nut = async (u = CHU) => (await f.trang(u)).to[0].moLai; assert.equal(f.tt(await f.trang(), '1-1'), 'doi'); assert.equal(await nut(), null, 'đơn chưa gửi thì xoá mã khỏi ghi chú là xong');
+  assert.equal((await quyetViec(f.db, CHU, { to: '1-1', don: hai, loai: 'khong_ro', chon: 'phat' }, NAY)).status, 409);
+  f.trangThai(hai, 3); const gui = await nut(); assert.deepEqual(gui, { to: '1-1', don: hai, loai: 'khong_ro', chon: 'phat' }); assert.deepEqual(await nut(GD), gui); for (const u of [NV, nguoi('director', { posIds: [Q] })]) assert.equal(await nut(u), null, u.role);
+  assert.equal((await quyetViec(f.db, NV, gui!, NAY)).status, 403); assert.equal((await quyetViec(f.db, nguoi('director', { posIds: [Q] }), gui!, NAY)).status, 403); assert.equal((await quyetViec(f.db, CHU, { ...gui!, chon: 'doi' }, NAY)).status, 409, 'chỉ nhận đúng câu mở lại');
+  assert.equal((await quyetViec(f.db, GD, gui!, NAY)).body.ok, true); let r = await f.trang(); assert.equal(f.tt(r, '1-1'), 'giu'); assert.deepEqual(r.can, []); assert.equal((await kiemMa(f.db, NV, ma(1, 1), NAY)).tieuDe, 'Dùng được để đổi quà');
+  assert.equal(r.daQuyet[0].nhan, 'Đơn này không phải đổi quà'); assert.equal((await quyetViec(f.db, CHU, { ...r.daQuyet[0].gui, chon: null }, NAY)).body.ok, true); r = await f.trang(); assert.equal(f.tt(r, '1-1'), 'doi');
+});
+
+void test('ghi chú viết "chưa đổi": hai nút ngang nhau, kèm nguyên văn ghi chú; người không thấy đủ mã thì không có nguyên văn', async (t) => {
+  const f = await dung(t); f.phat(1, 1, f.don(1, { ngay: '2027-01-02', status: 3 })); f.ghi(ma(1, 1), f.don(2, { ngay: '2027-01-12' }), `khách có voucher ${ma(1, 1)} chưa đổi, gọi lại hỏi`); f.ghi(ma(1, 2), f.don(3, { ngay: '2027-01-13' }), `không đổi ${ma(1, 2)}`);
+  const can = (await f.trang()).can; assert.deepEqual(can.map((v) => v.tieuDe), ['Ghi chú viết "không" hoặc "chưa" cạnh chữ đổi', 'Chưa rõ đơn này có đổi quà không']);
+  for (const [i, chu] of [`Ghi chú: "không đổi ${ma(1, 2)}"`, `Ghi chú: "khách có voucher ${ma(1, 1)} chưa đổi, gọi lại hỏi"`].entries()) { assert.deepEqual(can[i].nut.map((n) => [n.nhan, !!n.phu]), [['Không phải đổi quà', true], ['Là đổi quà', true]]); assert.ok(can[i].dong.includes(chu), can[i].dong.join(' | ')); }
+  for (const v of (await f.trang(NV)).can) { assert.ok(!v.dong.some((x) => x.startsWith('Ghi chú: "'))); assert.ok(!JSON.stringify(v).includes(ma(1, 1)) && !JSON.stringify(v).includes(ma(1, 2))); assert.deepEqual(v.nut, []); }
+  await f.bam(can[1], 'Không phải đổi quà'); assert.equal(f.tt(await f.trang(), '1-1'), 'giu'); await f.bam(can[0], 'Là đổi quà'); assert.equal(f.tt(await f.trang(), '1-2'), 'doi'); assert.deepEqual(await f.tieuDe(), []);
 });
 
 void test('đơn khác cũng ghi "kèm", phát nhầm vào chính đơn đổi quà: hỏi, trả lời xong là hết', async (t) => {

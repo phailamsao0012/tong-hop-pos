@@ -13,9 +13,10 @@ export type Don = {
 /** Đơn có ghi mã. `kieu` = ghi chú nói là đổi quà hay kèm gói; `coQua` = đơn đã ghi quà của bộ này (dòng món 0đ hoặc chữ trong ghi chú). */
 export type DonCoMa = { don: Don; kieu: Kieu; coQua: boolean };
 
-export const LOAI_VIEC = ['doc_sai', 'hai_don', 'khong_ro', 'kem_hai', 'khach_khac', 'qua_han', 'chua_phat', 'chua_qua', 'doi_huy', 'go_qua', 'da_bo'] as const;
+export const LOAI_VIEC = ['doc_sai', 'hai_don', 'khong_ro', 'kem_hai', 'khach_khac', 'qua_han', 'chua_phat', 'chua_qua', 'doi_huy', 'go_qua', 'tinh_lai', 'da_bo'] as const;
 export type LoaiViec = (typeof LOAI_VIEC)[number];
-export type Viec = { loai: LoaiViec; ma: string; don: Don; donKhac: Don | null };
+/** `chuaDoi` = việc 'khong_ro' hay 'kem_hai' vì ghi chú chỉ nói "không đổi", "chưa đổi". */
+export type Viec = { loai: LoaiViec; ma: string; don: Don; donKhac: Don | null; chuaDoi?: true };
 /** Nút đã bấm cho (mã, đơn, loại việc). */
 export type TraQuyet = (ma: string, don: string, loai: LoaiViec) => string | undefined;
 /** Đơn được giữ lúc bấm "Giữ đơn trước/sau" để bỏ đơn `don`. */
@@ -30,7 +31,8 @@ export const DON_CHET = [4, 5, 6, 7];
 export const conSong = (d: Don) => !DON_CHET.includes(d.status);
 /** Đã giao cho đơn vị vận chuyển: gói hàng đi rồi, không sửa quà được nữa. */
 export const DA_GUI = [2, 3, 15, 16];
-export const chuaGui = (d: Don) => conSong(d) && !DA_GUI.includes(d.status);
+export const daGui = (d: Don) => DA_GUI.includes(d.status);
+export const chuaGui = (d: Don) => conSong(d) && !daGui(d);
 
 const ms = (iso: string) => Date.parse(/Z$|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`);
 /** Ngày giờ VN của một mốc UTC (Pancake trả không có đuôi Z). */
@@ -43,6 +45,8 @@ const TU_CHOI: LoaiViec[] = ['hai_don', 'khach_khac', 'qua_han'];
 /** Việc này có đang hỏi câu `loai` cho đơn `don` không. Nút bấm từ màn hình cũ, khi việc đã có người xử lý, thì không. */
 export function dangHoi(v: Viec, loai: string, don: string): boolean {
   if (loai === 'khong_ro') return v.loai === 'khong_ro' ? (v.donKhac ?? v.don).id === don : ['chua_phat', 'kem_hai'].includes(v.loai) && v.don.id === don;
+  // "Trong gói có quà không" chỉ hỏi khi gói đã đi. Chưa gửi thì việc tự hết lúc nhân viên xoá mã khỏi ghi chú, không có nút nào bấm cho qua.
+  if (loai === 'go_qua') return ['go_qua', 'tinh_lai'].includes(v.loai) && v.don.id === don && daGui(v.don);
   return v.loai === loai && (v.don.id === don || (loai === 'hai_don' && v.donKhac?.id === don));
 }
 
@@ -52,8 +56,9 @@ export function dangHoi(v: Viec, loai: string, don: string): boolean {
  */
 export function tinhTo(to: To, bo: Bo, cac: readonly DonCoMa[], phatTay: Don | null, quyet: TraQuyet, giu: TraGiu, homNay: string): KetQuaTo {
   // "Giữ đơn trước" chỉ có nghĩa khi đơn trước còn đó và còn giữ mã. Đơn được giữ huỷ, hoàn, bị "Không cho", hoặc hoá ra là lúc phát thì xét lại
-  // đơn từng bị bỏ: quà vẫn nằm trong đơn đó, không được để mã mở lại cho người khác. Đã bấm "Đã gỡ" quà rồi thì thôi.
-  const don = new Map(cac.map((c) => [c.don.id, c.don])), hoi = (d: string, l: LoaiViec) => quyet(to.ma, d, l);
+  // đơn từng bị bỏ: quà có khi vẫn nằm trong đơn đó, không được để mã mở lại cho người khác. Gói đã gửi mà không có quà thì thôi.
+  // Xét lại rồi anh bấm "Có quà" thì câu "không tính" cũ hết hẳn: đơn được giữ có sống lại cũng không âm thầm lấy lại mã.
+  const don = new Map(cac.map((c) => [c.don.id, c.don])), hoi = (d: string, l: LoaiViec) => (l === 'hai_don' && quyet(to.ma, d, 'tinh_lai') === 'co' ? undefined : quyet(to.ma, d, l));
   const giuDuoc = (k: Don | undefined): k is Don => !!k && conSong(k) && hoi(k.id, 'khach_khac') !== 'khong' && hoi(k.id, 'qua_han') !== 'khong' && hoi(k.id, 'khong_ro') !== 'phat';
   const hetNghia = (d: string): boolean => {
     const boDi = don.get(d), qua = new Set([d]);
@@ -66,11 +71,12 @@ export function tinhTo(to: To, bo: Bo, cac: readonly DonCoMa[], phatTay: Don | n
     }
     return true;
   };
-  return tinh(to, bo, cac, phatTay, (m, d, l) => { const q = quyet(m, d, l); return l === 'hai_don' && q === 'khong' && hetNghia(d) ? undefined : q; }, homNay);
+  return tinh(to, bo, cac, phatTay, (_m, d, l) => { const q = hoi(d, l); return l === 'hai_don' && q === 'khong' && hetNghia(d) ? undefined : q; }, homNay, (d) => hoi(d, 'hai_don') === 'khong');
 }
 
-function tinh(to: To, bo: Bo, cac: readonly DonCoMa[], phatTay: Don | null, quyet: TraQuyet, homNay: string): KetQuaTo {
-  const viec: Viec[] = [], them = (loai: LoaiViec, don: Don, donKhac: Don | null = null) => viec.push({ loai, ma: to.ma, don, donKhac });
+/** `tungBo` = đơn này từng bị bỏ ở việc "Một mã ghi ở 2 đơn"; `quyet` đã bỏ những câu hết nghĩa. */
+function tinh(to: To, bo: Bo, cac: readonly DonCoMa[], phatTay: Don | null, quyet: TraQuyet, homNay: string, tungBo: (don: string) => boolean): KetQuaTo {
+  const viec: Viec[] = [], them = (loai: LoaiViec, don: Don, donKhac: Don | null = null, chuaDoi = false) => viec.push({ loai, ma: to.ma, don, donKhac, ...(chuaDoi ? { chuaDoi: true as const } : {}) });
   const biTuChoi = (d: Don) => TU_CHOI.some((l) => quyet(to.ma, d.id, l) === 'khong');
   /** Anh đã trả lời "đơn này là lúc phát hay là đổi quà" thì theo câu đó, không theo chữ trong ghi chú. */
   const traLoi = (d: Don) => quyet(to.ma, d.id, 'khong_ro') as 'phat' | 'doi' | undefined;
@@ -92,26 +98,30 @@ function tinh(to: To, bo: Bo, cac: readonly DonCoMa[], phatTay: Don | null, quye
     if (don.id === phat?.id) continue;
     if (!conSong(don)) {
       // Luật 6: đơn đổi quà bị huỷ, xoá, hoàn cả đơn thì mã tự mở lại; chỉ báo cho biết.
-      if ((k === 'doi' || (k !== 'phat' && phat && theoTao(phat, don) < 0)) && !biTuChoi(don)) huy.push(don);
+      if ((k === 'doi' || (k !== 'phat' && k !== 'khong' && phat && theoTao(phat, don) < 0)) && !biTuChoi(don)) huy.push(don);
       continue;
     }
     if (traLoi(don) === 'phat') continue;
-    if (biTuChoi(don)) { if (chuaGui(don) && quyet(to.ma, don.id, 'go_qua') !== 'xem') them('go_qua', don); continue; }
+    // Đơn không được đổi mà còn ghi mã: chưa gửi thì nhắc gỡ quà tới khi ghi chú hết mã, đã gửi thì hỏi trong gói có quà không.
+    if (biTuChoi(don)) { if (!quyet(to.ma, don.id, 'go_qua')) them('go_qua', don); continue; }
     if (to.boLuc) { if (quyet(to.ma, don.id, 'da_bo') !== 'xem') them('da_bo', don); continue; } // luật 12
     // Đơn khác cũng ghi "kèm" mã này (chép đơn, tách đơn, gõ nhầm): hỏi, không tự coi là khách đã đổi quà.
-    if (k === 'phat' && !doi) { them('kem_hai', don, phat); continue; }
+    if ((k === 'phat' || k === 'khong') && !doi) { them('kem_hai', don, phat, k === 'khong'); continue; }
     if (ngayVn(don.tao) > bo.han && quyet(to.ma, don.id, 'qua_han') !== 'cho') { them('qua_han', don); continue; } // luật 4
     if (doi) { them('hai_don', don, doi); continue; } // luật 5
     doi = don;
+    // Đơn từng bị bỏ, giờ tính lại vì đơn được giữ không còn: có khi quà đã gỡ ra rồi, nên hỏi.
+    if (tungBo(don.id) && !quyet(to.ma, don.id, 'go_qua')) them('tinh_lai', don);
     // Số lúc phát hoặc số đang ghi trên đơn phát (có thể đã sửa sau): trùng một trong hai là đúng khách.
     const sdtPhat = [tay ? to.sdt : null, phat?.sdt].map(soSdt).filter(Boolean), sdtDoi = soSdt(don.sdt);
     if (!phat) { if (quyet(to.ma, don.id, 'chua_phat') !== 'dung' && traLoi(don) !== 'doi') them('chua_phat', don); } // luật 10
-    else if (sdtPhat.length && sdtDoi && !sdtPhat.includes(sdtDoi)) { if (quyet(to.ma, don.id, 'khach_khac') !== 'cho') them('khach_khac', don, phat); } // luật 8
-    // Đơn trước chỉ ghi mã, không nói phát hay đổi: có thể đó mới là lần đổi quà, và đây là lần dùng thứ hai của cùng một mã.
+    // Đơn trước chỉ ghi mã, không nói phát hay đổi: có thể đó mới là lần đổi quà, và đây là lần dùng thứ hai của cùng một mã. Hỏi trước câu "khách khác".
     else if (ghi && kieu(ghi) === null) them('khong_ro', don, phat);
+    else if (sdtPhat.length && sdtDoi && !sdtPhat.includes(sdtDoi)) { if (quyet(to.ma, don.id, 'khach_khac') !== 'cho') them('khach_khac', don, phat); } // luật 8
     if (bo.tuKhoa.length && !c.coQua && chuaGui(don) && quyet(to.ma, don.id, 'chua_qua') !== 'xem') them('chua_qua', don); // luật 9
   }
-  if (!to.boLuc && ghi && kieu(ghi) === 'lan') them('khong_ro', ghi.don);
+  // Ghi chú chỉ nói "không đổi", "chưa đổi" mà tờ chưa ghi là đã phát: đọc lệch câu là một mã đổi được hai lần, nên hỏi, không tự coi là lúc phát.
+  if (!to.boLuc && ghi && (kieu(ghi) === 'lan' || kieu(ghi) === 'khong')) them('khong_ro', ghi.don, null, kieu(ghi) === 'khong');
   // Phát ở trang cho đúng đơn mà ghi chú lại viết "đổi": có khi bấm phát nhầm vào đơn đổi quà.
   if (!to.boLuc && tay && !traLoi(tay) && cac.some((c) => c.don.id === tay.id && c.kieu === 'doi')) them('khong_ro', tay);
   if (!doi && !to.boLuc) for (const d of huy) if (quyet(to.ma, d.id, 'doi_huy') !== 'xem') them('doi_huy', d);
