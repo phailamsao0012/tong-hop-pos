@@ -80,3 +80,13 @@ void test('bot tắt thì thẻ của bot đó trong gói cả công ty không g
   assert.deepEqual(f.the, ['riêng:cskh', 'riêng:mkt', 'riêng:vandon']);
   f.raw.close();
 });
+void test('gói đã gộp bớt mà thẻ còn lại gửi lỗi thì phải thành ảnh, không coi là đã gửi xong', async () => {
+  const the: string[] = [];
+  const f = lap({ the: async (_c, b) => { if (laRieng(b) && b.loai === 'vandon') return false; the.push(`${laRieng(b) ? 'riêng' : 'giờ'}:${b.loai}`); return true; } });
+  for (const { img, text, label } of bossImages(d, true, undefined, true)) if (img.page !== 'vandon') f.gop.them(nguoi('sep'), { report: img, text, label });
+  themGoi(f.gop, [nguoi('sep')], buildGoiReport(d, pv(), MA)!, 'anh', 'gói', theGoi(d, pv(), MA), true);
+  await f.gop.gui();
+  assert.deepEqual(the, ['giờ:tong', 'giờ:sale', 'giờ:cskh', 'giờ:mkt']);
+  assert.ok(f.anh.length > 0, 'phần Vận đơn vẫn tới tay người nhận bằng ảnh');
+  f.raw.close();
+});
