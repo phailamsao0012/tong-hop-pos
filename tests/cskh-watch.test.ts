@@ -126,7 +126,7 @@ void test('người giữ khách: hết danh sách ngắn thì dừng lượt; l
   const live = new Map(stored.filter((c) => !['b', 'd'].includes(String(c.assigned_user_id))).map((c) => [String(c.customer_id), c])), asked: string[] = [];
   setPancakeTransport(async (url) => { const ids = (url.searchParams.get('customer_ids') ?? '').split(',').filter(Boolean); asked.push(`${ids[0][0]}${ids.length}`); return Response.json({ success: true, data: ids.map((id) => live.get(id)!).filter(Boolean) }); });
   t.mock.method(console, 'warn', () => {});
-  const watch = await loadCskhWatch(f.db), pending = await loadNotesPending(f.db), luot = async (ai: string[]) => { asked.length = 0; await syncCskhWatch(f.db, shop, 'fake', ai, watch, pending, Infinity, 5, moc); return asked.join(' '); };
+  const watch = await loadCskhWatch(f.db), pending = await loadNotesPending(f.db), luot = async (ai: string[]) => { asked.length = 0; await syncCskhWatch(f.db, shop, 'fake', ai, watch, pending, Date.now() + 5000, 5, moc); return asked.join(' '); };
   assert.equal(await luot(['a', 'c']), 'a30 c20', 'hết vòng thì thôi, không hỏi lại đúng nhóm này cho đủ 5 lô');
   assert.ok(watch.cursors['giu:p'].lapAt);
   assert.equal(await luot(['a', 'b', 'c']), 'a30 b5', 'gặp lô trống thì dừng lượt');
@@ -136,6 +136,10 @@ void test('người giữ khách: hết danh sách ngắn thì dừng lượt; l
   delete watch.cursors['giu:p'];
   assert.equal(await luot(['d', 'a']), 'd100');
   assert.equal(await luot(['d', 'a']), 'd100');
+  // 100 khách đầu chưa có mã nguồn thì bước qua luôn, khách đứng sau vẫn được hỏi trong lượt đó.
+  delete watch.cursors['giu:p'];
+  f.raw.exec("UPDATE pos_customers SET source_customer_id=NULL WHERE assigned_user_id='d'");
+  assert.equal(await luot(['d', 'a']), 'a30');
   // Hết giờ của bước thì không gọi lượt nào.
   asked.length = 0;
   assert.equal((await syncCskhWatch(f.db, shop, 'fake', ['a'], watch, pending, Date.now() - 1, 5, moc)).batches, 0);

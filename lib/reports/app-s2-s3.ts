@@ -1,7 +1,7 @@
 import type { SessionUser } from '@/lib/auth/auth';
 import { allowedPos, isOwner, NO_POS } from '@/lib/auth/access';
 import { phoneRef } from '@/lib/auth/phone-privacy';
-import { callsHistory } from '@/lib/reports/calls-history';
+import { callsHistory, trongPhamViBang } from '@/lib/reports/calls-history';
 import { sentToday } from '@/lib/reports/chuyen-hom-nay';
 import { maskMiddlePhone, ownPosUserIds } from '@/lib/reports/order-access';
 import { revenueDate, sentAtReady } from '@/lib/reports/stats';
@@ -13,7 +13,7 @@ import { POS } from '@/lib/shared/report-model';
 import { giuSan } from '@/lib/shared/heavy-query';
 import { todayVn, vnRangeUtc } from '@/lib/shared/report-time';
 import { staffScope } from '@/lib/teams/staff-scope';
-import { teamFilter } from '@/lib/teams/team';
+import { teamFilter, type Team } from '@/lib/teams/team';
 import { oldClosedSql, sumOld } from '@/lib/zalo/don-cu';
 
 const posNameOf = (id: string) => POS.find((p) => p.id === id)?.name ?? id;
@@ -329,6 +329,7 @@ export async function buildCskhS2Addon(db: D1Database, user: SessionUser, posIds
  * - Leader CSKH / Trưởng phòng (role === 'lead'): xem nhân viên thuộc khối CSKH/kinh doanh trong các POS được cấp.
  * - Mentor: xem bản thân + các thành viên trong team mentor.
  * - Nhân viên: chỉ xem chính các mã nhân viên POS của bản thân; xem người khác → 403.
+ * Giám đốc, Leader: thêm đúng phạm vi bảng Cuộc gọi trên web (`team` lấy từ URL đã qua scopeApi, team phụ trách theo phiên); của chính mình thì luôn xem được.
  */
 export async function loadScopedStaffCallsS7(
   db: D1Database,
@@ -337,6 +338,7 @@ export async function loadScopedStaffCallsS7(
   start: string,
   end: string,
   requestedPosIds: string[],
+  team: Team = 'all',
 ): Promise<{ status: 200; body: unknown } | { status: 403; error: string }> {
   const validAll: string[] = POS.map((p) => p.id);
   const userPos = allowedPos(user);
@@ -361,6 +363,10 @@ export async function loadScopedStaffCallsS7(
         return { status: 403, error: 'Nhân viên chỉ được xem lịch sử cuộc gọi của chính mình.' };
       }
     }
+  }
+  if ((user.role === 'director' || user.role === 'lead') && !(await trongPhamViBang(authorId, team))
+    && ![user.userId, ...(await ownPosUserIds(db, user))].includes(authorId)) {
+    return { status: 403, error: 'Nhân viên này ngoài phạm vi tài khoản của bạn.' };
   }
 
   const raw = await callsHistory(authorId, start, end, scopedPos);

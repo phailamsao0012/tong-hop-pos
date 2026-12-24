@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyDb } from './support/d1-sqlite';
 import { loginAs, logout } from './support/session';
+import { GET as lichSuApp } from '../app/api/app/cuoc-goi-nv/route';
 import { GET as bang } from '../app/api/reports/calls/route';
 import { GET as lichSu } from '../app/api/reports/calls/history/route';
 import { scopeApi, type Access } from '../lib/auth/access';
+import { getSessionUser } from '../lib/auth/auth';
 import { POS } from '../lib/shared/report-model';
 import { withSegLens } from '../lib/shared/seg-lens';
 
@@ -41,6 +43,41 @@ void test('lịch sử cuộc gọi theo đúng phạm vi của bảng: Leader, 
         const body = await res.json() as { items?: unknown[]; error?: string };
         if (duoc.includes(u)) assert.equal(body.items!.length, 1); else assert.deepEqual(Object.keys(body), ['error']);
       }
+    }
+  } finally { logout(); f.raw.close(); }
+});
+
+void test('lịch sử cuộc gọi trong app iPhone và trên web cùng một phạm vi, theo đúng phiên đăng nhập', async () => {
+  const f = emptyDb();
+  try {
+    f.raw.exec(`INSERT INTO pos_shops(id,name,shop_id,enabled) VALUES ('${PID}','POS','1',1) ON CONFLICT(id) DO NOTHING;
+      INSERT INTO pos_users(id,pos_id,user_id,name,is_active,fetched_at) VALUES ${[['a', 'Người A CSKH'], ['b', 'Người B CSKH'], ['s', 'Người S SALE'], ['m', 'Người M MKT']].map(([u, n]) => `('${PID}:${u}','${PID}','${u}','${n}',1,'${D}')`).join(',')};
+      INSERT INTO app_settings(key,value,updated_at) VALUES ('web_teams_v1','[]','${D}');
+      INSERT INTO customer_notes(id,pos_id,customer_id,author_id,message,created_at,fetched_at) VALUES ${['a', 'b', 's', 'm'].map((u) => `('n${u}','${PID}','k${u}','${u}','gọi','${D}T03:00:00','${D}')`).join(',')}`);
+    const hoi = async (duong: string, get: (r: Request) => Promise<Response>) => {
+      const r = scopeApi((await getSessionUser())!, 'GET', new URL(`https://x${duong}${duong.includes('?') ? '&' : '?'}start=${D}&end=${D}&posIds=${PID}`));
+      assert.equal(r.blocked, undefined);
+      return withSegLens(r.url, () => get(new Request(r.url)));
+    };
+    const tatCa = ['a', 'b', 's', 'm'];
+    for (const [ten, role, team, gan, duoc] of [
+      ['Leader đã gán team', 'lead', 'all', 'leaderUserId', ['a']],
+      ['Leader bộ phận CSKH, chưa gán team', 'lead', 'cskh', null, ['a', 'b']],
+      ['Leader chưa gán bộ phận', 'lead', 'all', null, tatCa],
+      ['giám đốc chỉ xem CSKH', 'director', 'cskh', null, ['a', 'b']],
+      ['giám đốc', 'director', 'all', null, tatCa],
+      ['chủ hệ thống', 'owner', 'all', null, tatCa],
+    ] as const) {
+      const id = await loginAs(f.raw, role, { views: ['calls'], team });
+      f.raw.prepare("UPDATE app_settings SET value=? WHERE key='web_teams_v1'").run(JSON.stringify([{ id: T1, name: 'Team ảo', dept: 'cskh', memberIds: ['a'], ...(gan ? { [gan]: id } : {}) }]));
+      const b = await (await hoi('/api/reports/calls', bang)).json() as { staff: { authorId: string }[] };
+      assert.deepEqual(b.staff.map((x) => x.authorId).sort(), [...duoc].sort(), `${ten}: bảng trên web`);
+      for (const u of tatCa) {
+        const dung = (duoc as readonly string[]).includes(u) ? 200 : 403;
+        assert.equal((await hoi(`/api/reports/calls/history?authorId=${u}`, lichSu)).status, dung, `${ten}: web, lịch sử của ${u}`);
+        assert.equal((await hoi(`/api/app/cuoc-goi-nv?authorId=${u}`, lichSuApp)).status, dung, `${ten}: app, lịch sử của ${u}`);
+      }
+      assert.equal((await hoi(`/api/app/cuoc-goi-nv?authorId=${id}`, lichSuApp)).status, 200, `${ten}: app, của chính mình`);
     }
   } finally { logout(); f.raw.close(); }
 });
