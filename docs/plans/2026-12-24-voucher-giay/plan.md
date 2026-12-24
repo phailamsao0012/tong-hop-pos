@@ -1,6 +1,6 @@
 # Voucher giấy tặng quà: phát, khoá mã, theo dõi
 
-Anh Vũ giao ngày 24/12/2026. Trạng thái: **chờ anh duyệt, chưa viết dòng code nào.**
+Anh Vũ giao ngày 24/12/2026. Trạng thái: **anh duyệt 10h30 ngày 24/12/2026, code xong trên nhánh `claude/voucher-2412`.** Các chỗ đổi sau khi duyệt nằm ở mục 12.
 
 Bản bấm thử (số ảo): https://claude.ai/artifact/1BaYS6kVXgVfz87ekawsar
 
@@ -17,8 +17,8 @@ Làm xong thì anh có:
 ### Nhân viên phải làm gì
 | Lúc nào | Ai | Làm gì |
 |---|---|---|
-| Bỏ voucher vào gói hàng | Người đóng gói | Vào trang Voucher, gõ 6 ký tự cuối của mã và số đơn, bấm "Phát tờ này". Không có tài khoản web thì ghi mã vào ô ghi chú của chính đơn đó trên Pancake, web tự hiểu là đã phát. |
-| Khách mua đơn sau và đọc mã | Sale, CSKH | Thêm quà vào đơn (Quà tặng, 0đ) và ghi mã vào ô ghi chú của đơn trên Pancake. Không cần mở trang nào khác. |
+| Bỏ voucher vào gói hàng | Người đóng gói | Vào trang Voucher, gõ 6 ký tự cuối của mã và số đơn, bấm "Phát tờ này". Hoặc bấm "Quét voucher" rồi quét ô QR. Không có tài khoản web thì ghi chữ **KÈM** và mã vào ô ghi chú của chính đơn đó trên Pancake, web tự hiểu là đã phát. |
+| Khách mua đơn sau và đọc mã | Sale, CSKH | Ghi vào ô ghi chú của đơn trên Pancake: chữ **ĐỔI**, mã, tên quà. Không cần mở trang nào khác. |
 | Có chuyện lạ | Anh hoặc người anh giao | Mở mục "Cần xem", bấm một nút cho mỗi việc. |
 
 ## 2. Không được đổi
@@ -42,17 +42,18 @@ Làm xong thì anh có:
 Anh duyệt plan là duyệt luôn các luật này. Muốn khác chỗ nào thì nói số của dòng đó.
 
 1. **Nhận mã** theo 6 ký tự cuối, không phân biệt hoa thường, có hay không có dấu gạch đều được. Ghi thiếu phần đầu vẫn nhận.
-2. **Đơn nào là phát, đơn nào là đổi**: tờ đã phát ở trang Voucher thì mọi đơn khác ghi mã đó là đổi quà. Tờ chưa phát mà mã nằm trong ghi chú của một đơn không có dòng quà voucher thì đơn đó là đơn phát.
+2. **Đơn nào là phát, đơn nào là đổi**: tờ đã phát ở trang Voucher thì mọi đơn khác ghi mã đó là đổi quà. Tờ chưa phát ở trang thì đọc chữ cạnh mã: "kèm" (hoặc chỉ ghi mã trơn) là đơn phát, "đổi" là đơn đổi quà. Ghi cả hai chữ, hoặc đơn trước chỉ ghi mã trơn rồi đơn sau ghi "đổi", thì vào "Cần xem" để hỏi.
 3. **Đọc sai mã**: có phần đầu đúng mà 6 ký tự cuối không có trong danh sách thì vào "Cần xem". Sai đúng một ký tự thì web gợi ý mã gần nhất.
 4. **Hạn dùng** tính theo ngày tạo đơn đổi quà, tới hết ngày in trên tờ. Đơn tạo sau ngày đó vào "Cần xem", cho đổi hay không là quyền anh.
 5. **Một mã ở hai đơn**: đơn tạo trước được giữ, đơn sau vào "Cần xem".
 6. **Đơn đổi quà bị huỷ, xoá hoặc hoàn cả đơn**: mã tự mở lại cho khách. Hoàn một phần thì mã vẫn coi là đã dùng.
 7. **Đơn phát bị hoàn hoặc huỷ** (khách chưa cầm được tờ voucher): tờ đó về lại số chưa phát.
 8. **Khách khác cầm mã đi đổi** (số điện thoại không trùng khách được phát): vẫn ghi nhận, vào "Cần xem" với hai nút "Cho đổi" và "Không cho". Bấm "Không cho" thì mã trả về khách cũ và web nhắc gỡ quà khỏi đơn.
-9. **Có mã mà đơn chưa thêm quà**: báo khi đơn chưa gửi đi để còn kịp thêm.
-10. **Tờ chưa phát mà đơn đã có quà voucher**: vào "Cần xem", vì tờ đó đáng lẽ còn ở kho. Nếu thật ra là lúc phát thì bấm "Đây là lúc phát".
+9. **Có mã mà đơn chưa ghi quà**: tìm từ khoá của loại quà trong ghi chú và trong tên món 0đ. Không thấy thì báo khi đơn chưa gửi đi để còn kịp thêm. Loại quà không khai từ khoá thì không kiểm.
+10. **Tờ chưa ghi là đã phát mà đơn đã ghi "đổi"**: vào "Cần xem", vì tờ đó đáng lẽ còn ở kho. Nếu thật ra là lúc phát thì bấm "Đây là lúc phát".
 11. **Một đơn ghi hai mã khác nhau**: đổi được hai quà, khoá cả hai mã.
 12. **Tờ mất hoặc in hỏng**: chủ hệ thống bấm "Bỏ tờ này", mã hết dùng được.
+13. **Đơn đã gửi thì giữ mã**, dù ghi chú sau đó bị xoá hay sửa: quà hoặc voucher đã đi theo gói. Gõ nhầm mã thì xử lý ở "Cần xem".
 
 ## 5. Thiết kế
 
@@ -143,8 +144,18 @@ Bước 1 tới 6 làm liền một mạch khi anh duyệt. Khách mua lại s�
 3. Ngày hết hạn in trên tờ.
 4. Khi có tệp in: gửi em soát toàn bộ mã và QR trước khi in.
 
+Cả bốn việc đã xong trong ngày 24/12: tên quà và hạn theo chữ in trên tờ, đủ 300 QR và 300 mã chữ khớp danh sách gốc.
+
 ## 11. Để sau (không làm trong lần này)
 
 - Đợt voucher kế tiếp: web tự tạo mã và xuất tệp cho nhà in.
-- Quét QR bằng camera điện thoại.
 - Dòng voucher trong báo cáo hằng ngày trên app.
+
+## 12. Đổi sau khi duyệt (24/12/2026)
+
+- **Nút "Quét voucher" bằng camera**, làm luôn cho web và app iPhone (anh nhắn 10h37). Web: nằm ngay trên trang Voucher, chỉ mở camera khi bấm, không gửi hình đi đâu. App iPhone gọi `GET /api/voucher/kiem` và `POST /api/voucher/phat`.
+- **QR ở mặt sau, mã chữ ở mặt trước** của tờ in. QR chỉ chứa mã, không phải đường link.
+- **Bộ đọc QR là ZXing** (`zxing-wasm`, miễn phí, tệp wasm nằm trên web mình). Bộ jsQR thử trước đó không đọc được khi hình có nhiễu. Android có sẵn bộ đọc của máy thì dùng bộ đó. Không có camera thì chụp ảnh, hoặc gõ 6 ký tự.
+- **"KÈM" và "ĐỔI" thay cho dòng quà**: đơn trên Pancake gần như không có dòng quà, nên luật 2, 9, 10 đọc chữ trong ghi chú.
+- **Nhân viên chỉ thấy 3 ký tự cuối** của mọi tờ. Tài khoản giới hạn theo Sale hoặc CSKH không thấy khách và tiền trên trang này; tài khoản của kho phải là "Tất cả bộ phận".
+- **Nạp mã** bằng `scripts/pc/nap-ma-voucher.mjs` trên PC, từ một tệp nằm ngoài repo. Lệnh có dấu kiểm SHA-256, chép sai một ký tự là dừng, không in mã ra màn hình, không ghi đè tờ đã có.
