@@ -1,7 +1,7 @@
 # Nền khắc chìm cho app iPhone (bản 25)
 
 Anh Vũ nhắn 24/12/2026 17h58, kèm ảnh màn Tổng quan bản 24: "T muốn phần nền có dạng hoạ tiết khắc chìm ấy, có được k".
-Anh đang chọn trên trang bấm thử "Nền khắc chìm" (4 kiểu, số ảo). Trong lúc chờ, làm trước theo kiểu **1. Trống đồng** (kiểu Đầu não khuyên). Anh chọn kiểu khác thì Đầu não thay ảnh trong thư mục này, code chỉ đổi một hằng số `lat`.
+Anh chọn kiểu **4. Vân ruộng** trên trang bấm thử "Nền khắc chìm" (4 kiểu, số ảo).
 
 Phạm vi: chỉ đổi hình nền. Không đổi số, chữ, nút, thứ tự khối hay quyền xem.
 
