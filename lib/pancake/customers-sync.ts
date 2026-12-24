@@ -403,23 +403,42 @@ async function watchBatch(db: D1Database, shop: { id: string; shop_id: string | 
   return { writes, got: got.length, changed: pendingIds.length };
 }
 
+/** Người giữ khách quá nhiều trang: ban ngày hỏi thêm khách của họ có ghi chú trong chừng này ngày. */
+export const HOLDER_WATCH_DAYS = 90;
+/** Từ chừng này trang trở xuống thì bước quét theo trang (mỗi lượt một trang) đọc hết trong một giờ, không cần hỏi thêm. */
+export const HOLDER_WATCH_MIN_PAGES = 12;
+/**
+ * Ban ngày bước quét theo người (syncNotesByStaff) đã đọc hết khách của từng nhân viên CSKH, nên lượt xoay vòng khách CSKH gần như không tìm
+ * thêm được ghi chú nào; còn khách của người ngoài CSKH giữ quá nhiều trang thì mỗi lượt chỉ đọc được một trang, một vòng mất vài giờ. Vậy ban
+ * ngày các lượt gọi xoay vòng đổi sang khách của những người này (24/12/2026): số lượt gọi không đổi. Trả danh sách rỗng là xoay vòng như cũ:
+ * ngoài 7h30–18h00, bước quét đang nghỉ vì 429, hoặc danh sách người giữ khách đã quá một ngày không lập lại.
+ */
+export function holdersToWatch(posId: string, staffIds: readonly string[], state: NotesByStaffData, now = new Date()): string[] {
+  if (!notesByStaffOpen(now) || notesDayClosing(now) || notesByStaffPaused(state, now)) return [];
+  const h = state.holders[posId];
+  if (!h || !(now.getTime() - Date.parse(h.at) < 26 * 3600000)) return [];
+  return h.ids.filter((u) => !staffIds.includes(u) && (state.pages[`${posId}:${u}`] ?? 0) > HOLDER_WATCH_MIN_PAGES);
+}
+
 /**
  * Hỏi lại tối đa `maxBatches` × 100 khách đang giao cho nhân viên CSKH (`staffIds`, đã sắp xếp), đi tiếp từ con trỏ.
  * Mỗi lô: một SELECT theo chỉ mục (pos_id, assigned_user_id) (~100 dòng), một lời gọi Pancake, ghi chỉ khách đổi.
  * Khách chưa có source_customer_id (chưa được vòng duyệt gặp lại) bị bỏ qua lượt này.
+ * Có `noteSince` (người giữ khách, xem holdersToWatch): chỉ khách có ghi chú từ mốc đó, con trỏ riêng để không làm lệch vòng của CSKH.
  */
-export async function syncCskhWatch(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: string[], state: CskhWatchState, pending: NotesPending, deadline = Infinity, maxBatches = CSKH_WATCH_BATCHES): Promise<WatchResult> {
+export async function syncCskhWatch(db: D1Database, shop: { id: string; shop_id: string | null }, apiKey: string, staffIds: string[], state: CskhWatchState, pending: NotesPending, deadline = Infinity, maxBatches = CSKH_WATCH_BATCHES, noteSince?: string): Promise<WatchResult> {
   await ensureSourceCustomerId(db);
   const now = new Date().toISOString();
-  const cur: CskhWatchCursor = state.cursors[shop.id] ? { ...state.cursors[shop.id] } : { u: 0, r: 0 };
+  const key = noteSince ? `giu:${shop.id}` : shop.id, label = noteSince ? 'giu khach' : 'cskh watch';
+  const sql = `SELECT rowid AS r, customer_id, source_customer_id FROM pos_customers${noteSince ? ' INDEXED BY idx_pos_customers_assigned' : ''} WHERE pos_id=? AND assigned_user_id=? AND rowid>?${noteSince ? ' AND last_note_at>=?' : ''} ORDER BY rowid LIMIT 100`;
+  const cur: CskhWatchCursor = state.cursors[key] ? { ...state.cursors[key] } : { u: 0, r: 0 };
   if (cur.u >= staffIds.length) { cur.u = 0; cur.r = 0; }
   const out: WatchResult = { writes: 0, asked: 0, checked: 0, changed: 0, batches: 0, empty: 0 };
   let skips = 0;
   const storedPage = new Map<string, StoredRow>();
   if (!cur.lapStartedAt) cur.lapStartedAt = now;
   while (staffIds.length && out.batches < maxBatches && Date.now() < deadline && skips <= staffIds.length) {
-    const all = (await db.prepare('SELECT rowid AS r, customer_id, source_customer_id FROM pos_customers WHERE pos_id=? AND assigned_user_id=? AND rowid>? ORDER BY rowid LIMIT 100')
-      .bind(shop.id, staffIds[cur.u], cur.r).all<{ r: number; customer_id: string; source_customer_id: string | null }>()).results;
+    const all = (await db.prepare(sql).bind(shop.id, staffIds[cur.u], cur.r, ...(noteSince ? [noteSince] : [])).all<{ r: number; customer_id: string; source_customer_id: string | null }>()).results;
     if (!all.length) {
       // Hết khách của người này: sang người tiếp theo; hết danh sách là xong một vòng.
       skips++; cur.u++; cur.r = 0;
@@ -430,13 +449,13 @@ export async function syncCskhWatch(db: D1Database, shop: { id: string; shop_id:
     const rows = all.filter((x): x is { r: number; customer_id: string; source_customer_id: string } => !!x.source_customer_id);
     if (rows.length) {
       out.batches++; out.asked += rows.length;
-      const r = await watchBatch(db, shop, apiKey, rows, storedPage, pending, now, 'cskh watch');
+      const r = await watchBatch(db, shop, apiKey, rows, storedPage, pending, now, label);
       if (!r) { out.empty++; break; }
       out.writes += r.writes; out.checked += r.got; out.changed += r.changed;
     }
     cur.r = all[all.length - 1].r;
   }
-  state.cursors[shop.id] = cur;
+  state.cursors[key] = cur;
   return out;
 }
 

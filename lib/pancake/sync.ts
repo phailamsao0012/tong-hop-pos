@@ -4,7 +4,7 @@ import { observeD1 } from '@/lib/ops/d1-usage';
 import { marketerStatements } from '@/lib/teams/marketer-ids';
 import { markDataChanged, trackDataWrites } from '@/lib/ops/data-version';
 import { normalizePhone } from '@/lib/reports/customer-stats';
-import { cskhStaffByPos, drainPendingNotes, loadCskhWatch, loadNotesByStaff, noteStatements, NOTES_BY_STAFF_STEP_MS, NOTES_BY_STAFF_CALLS_PER_RUN, notesByStaffOpen, notesAfterClose, notesDayCloseOff, notesDayClosing, notesUnclosed, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff, warnNotesNotClosed, warnNotesUnclosed } from '@/lib/pancake/customers-sync';
+import { cskhStaffByPos, drainPendingNotes, HOLDER_WATCH_DAYS, holdersToWatch, loadCskhWatch, loadNotesByStaff, noteStatements, NOTES_BY_STAFF_STEP_MS, NOTES_BY_STAFF_CALLS_PER_RUN, notesByStaffOpen, notesAfterClose, notesDayCloseOff, notesDayClosing, notesUnclosed, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff, warnNotesNotClosed, warnNotesUnclosed } from '@/lib/pancake/customers-sync';
 import { teamSubquery } from '@/lib/teams/team';
 import { doiChieuDon, loadDoiChieu, saveDoiChieu } from '@/lib/pancake/doi-chieu-don';
 import { enqueueNotesGaps, loadNotesPending, saveNotesPending } from '@/lib/pancake/notes-pending';
@@ -796,10 +796,18 @@ async function syncAll(env: Cloudflare.Env, now: Date, budgetMs: number, budget:
       const staff = cskhSub ? (await db.prepare(`SELECT DISTINCT user_id FROM pos_users WHERE user_id IN ${cskhSub} ORDER BY user_id`).all<{ user_id: string }>()).results.map((r) => r.user_id) : [];
       if (staff.length) {
         const watch = await loadCskhWatch(db);
+        // Ban ngày, POS có người ngoài CSKH giữ quá nhiều trang khách: lượt xoay vòng đổi sang khách của họ, số lượt gọi không đổi (holdersToWatch).
+        const byStaff = notesByStaffOpen(now) && !notesDayClosing(now) ? await loadNotesByStaff(db) : null;
+        const noteSince = new Date(now.getTime() - HOLDER_WATCH_DAYS * 86400000).toISOString().slice(0, 19);
         const watchDeadline = Date.now() + Math.floor((budgetMs - (Date.now() - started)) * 0.2);
         await Promise.all(shops.map(async (shop) => {
           const hot = await guard(shop, 'cron_cskh_watch', () => syncCskhHotWatch(db, shop, apiKey, staff, watch, notesPending, now, watchDeadline));
-          const r = await guard(shop, 'cron_cskh_watch', () => syncCskhWatch(db, shop, apiKey, staff, watch, notesPending, watchDeadline));
+          const holders = byStaff ? holdersToWatch(shop.id, staff, byStaff, now) : [];
+          if (holders.length) {
+            const g = await guard(shop, 'cron_cskh_watch', () => syncCskhWatch(db, shop, apiKey, holders, watch, notesPending, watchDeadline, undefined, noteSince));
+            if (g?.asked) console.log(`giu khach ${shop.id}: hỏi ${g.asked} khách, Pancake trả ${g.checked}, ${g.changed} có ghi chú mới`);
+          }
+          const r = holders.length ? null : await guard(shop, 'cron_cskh_watch', () => syncCskhWatch(db, shop, apiKey, staff, watch, notesPending, watchDeadline));
           // Mỗi lượt một dòng để đối chiếu: số khách hỏi Pancake và số Pancake trả (0 trả mà có hỏi = bộ lọc sai mã).
           if (hot?.asked || r?.asked) console.log(`cskh watch ${shop.id}: hỏi ${(hot?.asked ?? 0) + (r?.asked ?? 0)} khách, Pancake trả ${(hot?.checked ?? 0) + (r?.checked ?? 0)}, ${(hot?.changed ?? 0) + (r?.changed ?? 0)} có ghi chú mới`);
         }));
