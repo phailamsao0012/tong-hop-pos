@@ -64,6 +64,24 @@ void test('lần note cuối: quét thấy ghi chú mới thì ghi luôn lên d�
   assert.deepEqual([goi.length, pending.customers.p, xem()], [2, [], dung]);
 });
 
+void test('Data cầm: khách đổi người phụ trách trong ngày thì bước quét theo người ghi luôn, không gọi thêm Pancake', async (t) => {
+  const f = fixture(t), giu = (pos: string) => Object.fromEntries((f.raw.prepare('SELECT customer_id AS k, assigned_user_id AS u FROM pos_customers WHERE pos_id=? ORDER BY 1').all(pos) as { k: string; u: string | null }[]).map((r) => [r.k, r.u]));
+  const chuaGiao = { ...cust('chua-giao', []), assigned_user_id: null };
+  await f.luu('p', [cust('cu', []), cust('nhan', [note('n1', '10T03:00')], 'cs2'), chuaGiao, cust('nguoi-khac', [], 'cs3')]);
+  await f.luu('q', [cust('nhan', [], 'cs2')]);
+  const truoc = f.dong('nhan')!;
+  let goi = 0;
+  // Trong danh sách của cs1 có lẫn một khách Pancake ghi là của cs2: không đụng tới. Khách "moi" chưa có trên web.
+  setPancakeTransport(async () => { goi++; return Response.json({ success: true, data: [cust('cu', []), cust('nhan', [note('n1', '10T03:00')]), cust('chua-giao', []), cust('nguoi-khac', [], 'cs2'), cust('moi', []), null] }); });
+  const state = so(), r = await syncNotesByStaff(f.db, shop, 'k', ['cs1'], state, now);
+  assert.deepEqual([goi, r.moved, r.errors], [1, 2, 0]);
+  assert.deepEqual(giu('p'), { 'chua-giao': 'cs1', cu: 'cs1', 'nguoi-khac': 'cs3', nhan: 'cs1' });
+  assert.deepEqual(giu('q'), { nhan: 'cs2' }, 'POS khác có khách trùng mã thì giữ nguyên');
+  assert.deepEqual({ ...f.dong('nhan')! }, { ...truoc, giu: 'cs1' }, 'chỉ đổi người phụ trách');
+  const { moved } = await syncNotesByStaff(f.db, shop, 'k', ['cs1'], state, new Date(now.getTime() + 31 * 60000));
+  assert.deepEqual([goi, moved], [2, 0], 'không ai đổi thì không ghi');
+});
+
 void test('lần note cuối: ghi hai cột này lỗi thì số cuộc gọi vẫn đủ, bước quét không nghỉ, lượt sau tự ghi lại', async (t) => {
   const f = fixture(t);
   await f.luu('p', [cust('a', [note('a1', '10T03:00')])]);
