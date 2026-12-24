@@ -51,7 +51,7 @@ export function AdvisorPanel({ dept }: { dept?: TrendDept }) {
     {/* Tiêu đề và kỳ chung một dòng (anh Vũ 21/10/2026). */}
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
       <h2 className="font-semibold text-ink">Dự đoán & khuyến nghị</h2>
-      {data && <p className="text-xs text-ink-3">{advisorDemNote(data.builtAt, data.day)}</p>}
+      {data && <p className="text-xs text-ink-3">{advisorDemNote(data.builtAt, data.day)}{data.chung ? ' · số của cả bộ phận, không riêng team của bạn' : ''}</p>}
     </div>
     {res.data?.status === 'scope' && <p className="text-sm text-ink-3">Phân tích chỉ có khi xem tất cả POS hoặc một POS.</p>}
     {res.data?.status === 'missing' && <p className="text-sm text-ink-3">Sẽ có sau lần tính đêm nay.</p>}
@@ -102,7 +102,7 @@ export function AdvisorPanel({ dept }: { dept?: TrendDept }) {
   </section>;
 }
 
-type AdvisorDemResponse = { status: 'scope' | 'missing' } | ({ status: 'ok'; day: string; builtAt: string } & AdvisorReport);
+type AdvisorDemResponse = { status: 'scope' | 'missing' } | ({ status: 'ok'; day: string; builtAt: string; /** Người xem chỉ được xem một team, còn số là của cả bộ phận. */ chung?: boolean } & AdvisorReport);
 /** "Tính lúc hh:mm ngày dd/mm · số tới hết hôm qua (dd/mm) · không theo kỳ đang chọn" (giờ VN). */
 function advisorDemNote(builtAt: string, day: string, today = todayVn()) {
   const vn = new Date(Date.parse(builtAt) + 7 * 3600000).toISOString();

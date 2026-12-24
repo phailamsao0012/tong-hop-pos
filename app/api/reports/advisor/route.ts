@@ -29,5 +29,6 @@ export async function GET(request: Request) {
   if (!key) return Response.json({ status: 'scope' }, { headers });
   const saved = await readAdvisorDem(env.DB, key);
   if (!saved) return Response.json({ status: 'missing' }, { headers });
-  return Response.json({ status: 'ok', day: saved.day, builtAt: saved.builtAt, ...(saved.body as object) }, { headers });
+  // Bản tính đêm là số của cả bộ phận: Mentor, Leader đã gán team phải được báo rõ, để không hiểu là số của team mình.
+  return Response.json({ status: 'ok', day: saved.day, builtAt: saved.builtAt, ...(user.teamScope ? { chung: true } : {}), ...(saved.body as object) }, { headers });
 }

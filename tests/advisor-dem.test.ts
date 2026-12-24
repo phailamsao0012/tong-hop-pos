@@ -89,6 +89,17 @@ void test('tính đêm: chỉ trong 04h30–06h; bản lưu bằng số tính tr
       assert.deepEqual(rec.seen.filter((s) => HEAVY.test(s)), [], q);
     }
     assert.equal((await GET(url('depts=no'))).status, 403);
+
+    // Leader đã gán team: bản tính đêm là số cả bộ phận nên phải kèm dấu `chung`; người xem cả bộ phận thì không có dấu này.
+    const chung = async () => (await (await GET(url('team=sale&depts=sale'))).json() as { status: string; chung?: boolean });
+    assert.equal((await chung()).chung, undefined);
+    const saleLead = () => loginAs(raw, 'lead', { team: 'sale', views: ['sale-overview'] });
+    await saleLead();
+    assert.deepEqual([(await chung()).status, (await chung()).chung], ['ok', undefined], 'Leader cả bộ phận');
+    const lead = await saleLead();
+    raw.prepare("INSERT INTO app_settings(key,value,updated_at) VALUES ('web_teams_v1',?,'2026-12-25') ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+      .run(JSON.stringify([{ id: 'wt_00000000-0000-4000-8000-000000000001', name: 'Team ảo', dept: 'sale', memberIds: ['s'], leaderUserId: lead }]));
+    assert.deepEqual([(await chung()).status, (await chung()).chung], ['ok', true], 'Leader đã gán team');
   } finally { logout(); raw.close(); }
 });
 
