@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const p = new URL(request.url).searchParams;
   const staffId = (p.get('assigned') ?? '').trim().slice(0, 100);
   if (!staffId || staffId === 'all' || staffId === '__none') return Response.json({ error: 'Chọn một nhân viên.' }, { status: 400 });
-  if (p.has('wscope') && !(await trongPhamViBang(staffId, 'cskh'))) return Response.json({ error: 'Nhân viên này ngoài phạm vi tài khoản của bạn.' }, { status: 403 });
+  if (p.has('wscope') && !(await trongPhamViBang(staffId, 'all'))) return Response.json({ error: 'Nhân viên này ngoài phạm vi tài khoản của bạn.' }, { status: 403 });
   const valid = new Set<string>(POS.map((x) => x.id));
   const requested = (p.get('posIds') ?? '').split(',').filter(Boolean);
   if (requested.some((id) => !valid.has(id))) return Response.json({ error: 'POS không hợp lệ.' }, { status: 400 });

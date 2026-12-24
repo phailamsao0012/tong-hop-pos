@@ -47,6 +47,23 @@ void test('toàn web một lượt cùng lúc: khoá thứ hai xếp hàng, ch�
   assert.deepEqual(longJob('b', async () => 0), { state: 'done', value: 2 });
 });
 
+void test('lượt xếp hàng tính đúng phạm vi của người đã hỏi, dù được bật từ lượt trước hay nhịp gom của người khác', async () => {
+  const { longJob, resetLongJobs } = await import('../lib/ops/long-job');
+  const { withSegLens } = await import('../lib/shared/seg-lens');
+  const { khoaPhamVi } = await import('../lib/teams/team');
+  const leader = new URL('https://x/a?wscope=wt_00000000-0000-4000-8000-000000000002'), chu = new URL('https://x/a'), seg = new URL('https://x/a?seg=cskh');
+  const dung = (u: URL) => withSegLens(u, () => khoaPhamVi());
+  assert.equal(new Set([leader, chu, seg].map(dung)).size, 3);
+  for (const gom of [0, 5]) for (const thuTu of [[leader, chu, seg], [chu, seg, leader], [seg, leader, chu]]) {
+    resetLongJobs(gom);
+    const tinh = async () => { await tick(); return khoaPhamVi(); };
+    for (const u of thuTu) withSegLens(u, () => longJob(u.href, tinh));
+    const cho = () => thuTu.map((u) => longJob(u.href, tinh));
+    for (let i = 0; i < 200 && cho().some((s) => s.state !== 'done'); i++) await new Promise((r) => setTimeout(r, 2));
+    assert.deepEqual(cho(), thuTu.map((u) => ({ state: 'done', value: dung(u) })), `nhịp gom ${gom} ms, ${thuTu.map((u) => u.search || 'chủ').join(' rồi ')}`);
+  }
+});
+
 void test('nhớ 30 phút rồi bỏ; lỗi giữ 1 phút để Thử lại tính lượt mới', async () => {
   const { longJob, resetLongJobs, LONG_TTL_MS } = await import('../lib/ops/long-job');
   resetLongJobs();

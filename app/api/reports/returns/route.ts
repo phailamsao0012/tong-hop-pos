@@ -2,7 +2,7 @@ import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { canView, scopeApi } from '@/lib/auth/access';
 import { POS } from '@/lib/shared/report-model';
 import { DATE_RE } from '@/lib/shared/report-time';
-import { parseTeam } from '@/lib/teams/team';
+import { khoaPhamVi, parseTeam } from '@/lib/teams/team';
 import { returnsReport } from '@/lib/reports/returns-report';
 export async function GET(request: Request) {
   const user = await getSessionUser();
@@ -15,6 +15,6 @@ export async function GET(request: Request) {
   const requested = [...new Set((p.get('posIds') ?? '').split(',').filter(Boolean))];
   if (requested.some(id => !POS.some(pos => pos.id===id))) return Response.json({error:'POS không hợp lệ.'},{status:400});
   const posIds = requested.length ? requested : POS.map(p => p.id), team = parseTeam(p.get('team'));
-  const key = JSON.stringify([user.role,user.views,user.posIds,user.team,posIds.sort(),team,start,end]);
+  const key = JSON.stringify([user.role,user.views,user.posIds,user.team,posIds.sort(),team,start,end,khoaPhamVi()]);
   return Response.json(await returnsReport(key, posIds, start, end, team),{headers:{'Cache-Control':'private, max-age=600'}});
 }

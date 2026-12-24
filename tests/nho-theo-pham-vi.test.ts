@@ -3,18 +3,21 @@ import { test } from 'node:test';
 import { emptyDb } from './support/d1-sqlite';
 import { loginAs, logout } from './support/session';
 import { GET as huyHieu } from '../app/api/reports/cskh-badge/route';
+import { GET as tongQuan } from '../app/api/reports/overview/route';
+import { GET as lyDoHoan } from '../app/api/reports/returns/route';
 import { GET as bacThangSale } from '../app/api/reports/sale-ladder/route';
 import { GET as chatLuongSo } from '../app/api/reports/sale-quality/route';
+import { GET as xuHuong } from '../app/api/reports/trend-cards/route';
 import { scopeApi, type Access } from '../lib/auth/access';
 import { POS } from '../lib/shared/report-model';
-import { todayVn } from '../lib/shared/report-time';
+import { addDays, todayVn, vnDayStartUtc } from '../lib/shared/report-time';
 import { withSegLens } from '../lib/shared/seg-lens';
 
 // Số được nhớ vài phút trong máy chủ phải nhớ riêng theo phạm vi: người xem sau không bao giờ nhận số của phạm vi người xem trước. Số ảo.
 const PID = POS[0].id, T1 = 'wt_00000000-0000-4000-8000-000000000001', T2 = 'wt_00000000-0000-4000-8000-000000000002';
 
 void test('số nhớ sẵn không lẫn giữa Leader đã gán team, chủ hệ thống và bộ phận đang chọn ở thanh trên', async () => {
-  const f = emptyDb(), nay = new Date(), luc = new Date(nay.getTime() - 60_000).toISOString().slice(0, 19), don = `${todayVn(nay.getTime())}T00:00:01`;
+  const f = emptyDb(), nay = new Date(), dauNgay = Date.parse(`${vnDayStartUtc(todayVn(nay.getTime()))}Z`), luc = new Date(Math.max(nay.getTime() - 60_000, dauNgay)).toISOString().slice(0, 19), don = `${todayVn(nay.getTime())}T00:00:01`;
   try {
     f.raw.exec(`INSERT INTO pos_shops(id,name,shop_id,enabled) VALUES ('${PID}','POS','1',1) ON CONFLICT(id) DO NOTHING;
       INSERT INTO pos_users(id,pos_id,user_id,name,is_active,fetched_at) VALUES ${[['a', 'Người A CSKH'], ['b', 'Người B CSKH'], ['s', 'Người S SALE'], ['t', 'Người T SALE']].map(([u, n]) => `('${PID}:${u}','${PID}','${u}','${n}',1,'${luc}')`).join(',')};
@@ -45,4 +48,53 @@ void test('số nhớ sẵn không lẫn giữa Leader đã gán team, chủ h�
     ] as [string, (a: Access, them?: string) => Promise<number>, [Access, string, number][]][])
       for (const [i, [a, them, dung]] of thu.entries()) assert.equal(await doc(a, them), dung, `${ten}: lượt ${i + 1}, ${a.role}${them}`);
   } finally { logout(); f.raw.close(); }
+});
+
+void test('Tổng quan khi lọc, Lý do hoàn và dự đoán theo giờ cũng không lẫn phạm vi người xem trước', async (t) => {
+  // 12h trưa giờ VN một ngày cố định: phần dự đoán phụ thuộc giờ trong ngày.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-19T05:00:00Z') });
+  const nay = todayVn(), at = new Date().toISOString().slice(0, 19), luc = (ngay: string, gio: number) => new Date(Date.parse(`${vnDayStartUtc(ngay)}Z`) + gio * 3_600_000).toISOString().slice(0, 19);
+  const chu: Access = { role: 'owner', views: [], posIds: null, team: 'all' };
+  const leader: Access = { role: 'lead', views: ['overview', 'sale-overview', 'returns'], posIds: null, team: 'all', teamScope: { ids: [T2], dept: 'sale' } };
+  const dung = async () => {
+    const f = emptyDb();
+    f.raw.exec(`INSERT INTO pos_shops(id,name,shop_id,enabled) VALUES ('${PID}','POS','1',1) ON CONFLICT(id) DO NOTHING;
+      INSERT INTO pos_users(id,pos_id,user_id,name,is_active,fetched_at) VALUES ('${PID}:s','${PID}','s','Người S SALE',1,'${at}'),('${PID}:t','${PID}','t','Người T SALE',1,'${at}');
+      INSERT INTO app_settings(key,value,updated_at) VALUES ('web_teams_v1','${JSON.stringify([{ id: T2, name: 'Team ảo Sale', dept: 'sale', memberIds: ['s'] }])}','${at}')`);
+    const ghi = f.raw.prepare(`INSERT INTO raw_pos_orders(id,pos_id,shop_id,source_order_id,phone,seller_id,status_code,net_total,created_at,first_confirmed_at,first_closed_at,returned_at,fetched_at,tags_json) VALUES (?,'${PID}','1',?,?,?,?,?,?,?,?,?,'${at}','[]')`);
+    let n = 0;
+    const don = (nguoi: string, code: number, tien: number, tao: string, hoan: string | null = null) => { n++; ghi.run(`${PID}:d${n}`, `d${n}`, `09${10_000_000 + n}`, nguoi, code, tien, tao, tao, tao, hoan); };
+    // Hôm nay: S một đơn 100k, T một đơn 900k; hoàn hôm nay: S một đơn, T hai đơn. 28 ngày trước: S chỉ bán buổi sáng, T chỉ bán buổi tối.
+    don('s', 3, 100_000, luc(nay, 8)); don('t', 3, 900_000, luc(nay, 8));
+    for (const nguoi of ['s', 't', 't']) don(nguoi, 5, 1, luc(addDays(nay, -40), 9), luc(nay, 9));
+    for (let i = 1; i <= 28; i++) { don('s', 3, 100_000, luc(addDays(nay, -i), 8)); don('t', 3, 900_000, luc(addDays(nay, -i), 20)); }
+    await loginAs(f.raw, 'owner', {});
+    return f;
+  };
+  const goi = async <T>(a: Access, path: string, get: (r: Request) => Promise<Response>) => {
+    const r = scopeApi(a, 'GET', new URL(`https://x${path}`));
+    assert.equal(r.blocked, undefined, r.blocked);
+    const res = await withSegLens(r.url, () => get(new Request(r.url)));
+    assert.equal(res.status, 200, path);
+    return await res.json() as T;
+  };
+  const ky = `start=${nay}&end=${nay}&posIds=${PID}&team=sale`, loc = encodeURIComponent(JSON.stringify([{ f: 'status', m: 'in', v: ['3'] }]));
+  const cacSo = [
+    ['Tổng quan khi lọc Bao gồm / Loại trừ', (a: Access, them = '') => goi<{ current: { total: { closedNet: number } } }>(a, `/api/reports/overview?${ky}&loc=${loc}${them}`, tongQuan).then((r) => r.current.total.closedNet), 100_000, 1_000_000],
+    ['Lý do hoàn', (a: Access, them = '') => goi<{ total: number }>(a, `/api/reports/returns?${ky}${them}`, lyDoHoan).then((r) => r.total), 1, 3],
+    // Leader: tới trưa S đã bán xong cả ngày. Chủ hệ thống: mới xong một phần mười.
+    ['dự đoán cả ngày', (a: Access, them = '') => goi<{ cards: { sale: { forecast: number | null } } }>(a, `/api/reports/trend-cards?${ky}&depts=sale${them}`, xuHuong).then((r) => Math.round(r.cards.sale.forecast ?? 0)), 100_000, 10_000_000],
+  ] as [string, (a: Access, them?: string) => Promise<number>, number, number][];
+  try {
+    for (const thuTu of [[leader, chu], [chu, leader]]) {
+      const f = await dung();
+      try {
+        for (const [ten, doc, cuaLeader, cuaChu] of cacSo) {
+          for (const a of thuTu) assert.equal(await doc(a), a === chu ? cuaChu : cuaLeader, `${ten}: ${thuTu.map((x) => x.role).join(' rồi ')}, lượt của ${a.role}`);
+          assert.equal(await doc(chu, '&seg=cskh'), 0, `${ten}: đang chọn CSKH ở thanh trên`);
+          assert.equal(await doc(chu), cuaChu, `${ten}: bỏ chọn CSKH`);
+        }
+      } finally { logout(); f.raw.close(); }
+    }
+  } finally { t.mock.timers.reset(); }
 });

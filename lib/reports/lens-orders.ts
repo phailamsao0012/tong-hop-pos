@@ -6,7 +6,7 @@ import { POS } from '@/lib/shared/report-model';
 import { compareWindow, comparePeriod, vnRangeUtc } from '@/lib/shared/report-time';
 import { PRODUCT_COLUMNS, STAT_COLUMNS, STATUS_GROUPS, sellerProductStatsReady, type GroupKey } from '@/lib/reports/stats';
 import { parseCursor } from '@/lib/pancake/sync';
-import { HIDDEN_STAFF_SQL, countedFilter, teamFilter, usingHrTeams, type HrUnit, type Team } from '@/lib/teams/team';
+import { HIDDEN_STAFF_SQL, countedFilter, khoaPhamVi, teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
 
 import { readDoiChieuDem } from '@/lib/reports/so-dem-doi-chieu';
 import { SEGMENT_RULE_TEXT, segmentsFor, EMPTY_ORDER_FILTERS, closedDate, closedWhere, orderFilterSql, segmentedStats, type OrderFilters } from '@/lib/pancake/order-segments';
@@ -263,7 +263,7 @@ const memo = new WeakMap<D1Database, Map<string, { at: number; report: LensRepor
 export async function lensOrders(database: D1Database, options: OverviewOptions, lens: MktLens): Promise<LensReport> {
   let entries = memo.get(database);
   if (!entries) { entries = new Map(); memo.set(database, entries); }
-  const key = JSON.stringify([options, lens.sql, lens.rawSql ?? '', usingHrTeams()]);
+  const key = JSON.stringify([options, lens.sql, lens.rawSql ?? '', khoaPhamVi()]);
   const cached = entries.get(key);
   if (cached && Date.now() - cached.at < 5 * 60000) return structuredClone(cached.report);
   const report = await buildLensReport(database, options, lens);

@@ -1,6 +1,6 @@
 import { addDays, daysBetween, todayVn, vnDayStartUtc, vnRangeUtc } from '@/lib/shared/report-time';
 import { periodKind } from '@/lib/shared/period-kind';
-import { MKT_STAFF, teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
+import { MKT_STAFF, khoaPhamVi, teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
 import { CLOSED, REVENUE_AT, sentAtReady } from '@/lib/reports/stats';
 import { SENT_CODES } from '@/lib/reports/shipping-lines';
 import { MARKETING_TEAMS_KEY, marketingTeamFilter, parseMarketingTeams } from '@/lib/teams/marketing-teams';
@@ -123,7 +123,7 @@ export async function trendCards(db: D1Database, opts: TrendOptions, depts: Tren
   const bySent = await sentAtReady(db);
   // Hồ sơ độc lập theo POS/bộ lọc/bộ phận; không tái dùng hồ sơ toàn công ty cho team nhỏ.
   const profileKey = `trend_profile:${today}`;
-  const scopeKey = JSON.stringify(['v2', opts.posIds.slice().sort(), opts.team, opts.unit?.id, opts.mktTeam, opts.branch, bySent]);
+  const scopeKey = JSON.stringify(['v2', opts.posIds.slice().sort(), opts.team, opts.unit?.id, opts.mktTeam, opts.branch, bySent, khoaPhamVi()]);
   const cached = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(profileKey).first<{ value: string }>();
   let profiles: Record<string, Partial<Record<TrendDept, Profile>>> = {};
   try { profiles = JSON.parse(cached?.value ?? '{}'); } catch { /* dựng lại hồ sơ hỏng */ }
