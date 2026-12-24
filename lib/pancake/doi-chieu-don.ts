@@ -23,7 +23,8 @@ const UNCLEAR_KEEP = 500;
 /** Đơn Pancake từ chối cho xem (24/12/2026): đủ chừng này đêm thì gắn nhãn, sau đó cách chừng này ngày mới hỏi lại. */
 export const REFUSED_NIGHTS = 3;
 export const REFUSED_ASK_DAYS = 7;
-const REFUSED_KEEP = 500;
+/** Chung cho mọi POS. Tràn thì đơn cũ bị đẩy ra trước khi đủ số đêm, không đơn nào gắn được nhãn, nên để rộng như sổ đơn ẩn. */
+const REFUSED_KEEP = 3000;
 const REFUSED_TEXT = /không có quyền xem/i;
 
 /** night: mốc mở đêm đang làm; next: ngày tạo đơn (VN) sẽ đọc tiếp; hid: số đơn thôi đếm đêm nay. */

@@ -1,6 +1,6 @@
 // Pancake giả cho bài kiểm ghi chú bị xoá (tests/ghi-chu-da-xoa*.test.ts): một POS, khách và ghi chú ảo.
 import { emptyDb } from './d1-sqlite';
-import { customerStatements, type NotesByStaffState } from '../../lib/pancake/customers-sync';
+import { customerStatements, forgetOtherSeen, type NotesByStaffState } from '../../lib/pancake/customers-sync';
 import { setPancakeTransport, type SourceCustomer, type SourceNote } from '../../lib/pancake/pancake';
 import { demCuocTheoNgay } from '../../lib/reports/calls-count';
 
@@ -26,6 +26,7 @@ export function pancake(khach: () => SourceCustomer[], day?: (id: string) => Sou
 }
 export function fixture(t: { after: (fn: () => void) => void }) {
   const f = emptyDb();
+  forgetOtherSeen();
   t.after(() => { f.raw.close(); setPancakeTransport(async () => { throw new Error('Transport closed'); }); });
   f.raw.prepare("INSERT INTO pos_shops (id,name,status,enabled) VALUES (?,?,'connected',1) ON CONFLICT DO NOTHING").run(POS_ID, 'POS ảo');
   /** [số ghi chú, số cuộc] của một ngày. */

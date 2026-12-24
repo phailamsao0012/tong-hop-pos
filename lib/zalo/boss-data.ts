@@ -12,7 +12,7 @@ import { addDays, vnRangeUtc } from '@/lib/shared/report-time';
 import { REVENUE_AT, revenueDate } from '@/lib/reports/stats';
 import { oldClosedSql, sumOld } from '@/lib/zalo/don-cu';
 import { hiddenReportIds } from '@/lib/zalo/khong-bao-cao';
-import { COUNTED_STAFF, LEFT_STAFF_SQL, MKT_STAFF, notSan, teamSubquery } from '@/lib/teams/team';
+import { COUNTED_STAFF, LEFT_STAFF_SQL, MKT_STAFF, notSan, scopeTeams, teamSubquery } from '@/lib/teams/team';
 import { WEB_TEAMS_KEY, parseWebTeams } from '@/lib/teams/web-teams';
 import { mktAnalytics } from '@/lib/reports/mkt-analytics';
 import { marketingOverview } from '@/lib/reports/marketing-overview';
@@ -160,6 +160,9 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
       const sp = split.get(id), parts = sp ? splitAmount(g, sp.share) : { [firstTeam.get(id) ?? OUT]: g };
       for (const [k, v] of Object.entries(parts)) if (v) { const t = at(k); t.goal = (t.goal ?? 0) + v; }
     }
+    // Leader có người đứng chung với team khác: dòng của team kia chỉ gồm phần của người đó, nên nói rõ và không so KPI (25/12/2026).
+    const pv = scopeTeams();
+    if (pv) for (const [k, t] of acc) if (k !== OUT && !pv.includes(k)) { t.name = `${t.name} (phần của người đứng chung)`; t.goal = null; }
     const teamRows = [...acc].filter(([k, t]) => k !== OUT && (t.net || t.base || t.goal || t.monthNet)).map(([, t]) => t).sort((x, y) => y.net - x.net);
     const outside = acc.get(OUT);
     if (outside && (outside.net || outside.base || outside.goal || outside.monthNet)) teamRows.push(outside);

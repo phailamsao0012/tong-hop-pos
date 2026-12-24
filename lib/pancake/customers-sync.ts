@@ -276,7 +276,7 @@ export async function syncCustomersBackfill(db: D1Database, shop: { id: string; 
   const repeatFloor = cursor.firstCompletedAt && !(total && total <= CUSTOMER_WALK_FULL) ? Date.parse(cursor.startedAt ?? now) / 1000 - CUSTOMER_WALK_REPEAT_DAYS * 86400 : -Infinity;
   const storedPage = new Map<string, StoredRow>();
   const queue = pending ?? await loadNotesPending(db);
-  const marks = noteMarks(Date.now() - NOTES_REMOVED_BACK_DAYS * 86400000);
+  const marks: NoteMarks = { ...noteMarks(Date.now() - NOTES_REMOVED_BACK_DAYS * 86400000), other: otherOf(shop.id, Date.now()) };
   for (let i = 0; i < maxPages && canCall(); i++) {
     const windowStart = windowEnd - windowDays * 86400;
     let result: Awaited<ReturnType<typeof listCustomersPage>>;
@@ -329,7 +329,7 @@ export async function syncCustomersBackfill(db: D1Database, shop: { id: string; 
   const marked = await markStatements(db, shop.id, marks, now);
   statements.push(...marked.statements);
   if (marked.removed || marked.restored) console.log(`customers backfill ${shop.id}: ${marked.removed} ghi chú vừa bị xoá trên Pancake, ${marked.restored} ghi chú được bỏ dấu đã xoá`);
-  if (stopReason) console.warn(`customers backfill ${shop.id}: dừng vòng (${stopReason}) ${fetched}/${total ?? '?'}`);
+  if (stopReason) console.warn(`customers backfill ${shop.id}: dừng vòng (${stopReason}) ${fetched}/${total ?? '?'}${otherText(marks)}`);
   const next: CustomerCursor = { page, windowEnd, windowDays, fetched, completed, startedAt: cursor.startedAt ?? now, completedAt: completed ? now : undefined, firstCompletedAt: cursor.firstCompletedAt ?? (completed && stopReason !== WALK_FILTER_IGNORED ? now : undefined), total,
     hourKey, hourCalls, ...(lastSig ? { lastSig } : {}), ...(stopReason ? { stopReason } : {}), ...(errorRuns ? { errorRuns } : {}) };
   statements.push(db.prepare('UPDATE pos_shops SET customer_cursor=? WHERE id=?').bind(JSON.stringify(next), shop.id));
@@ -884,43 +884,73 @@ export function recentDayNotes(c: SourceCustomer, now = new Date()): SourceNote[
 export const NOTES_REMOVED_BACK_DAYS = 62;
 type Gone = { c: SourceCustomer; note: SourceNote };
 /** Sổ rà của một lượt đọc danh sách khách, chỉ xét ghi chú viết từ mốc `since`: `gone` = Pancake báo đã xoá (một mã có thể ở nhiều khách), `alive` = còn ở một khách nào
- *  đó trong lượt, `back` = còn mà web đang mang dấu đã xoá. */
-type NoteMarks = { since: number; gone: Map<string, Gone[]>; alive: Map<string, Gone>; back: Map<string, Gone> };
+ *  đó trong lượt, `back` = còn mà web đang mang dấu đã xoá, `other` = còn ở một khách mà dòng trên web đang đứng tên khách khác (nhớ qua các lượt, xem otherOf). */
+type NoteMarks = { since: number; gone: Map<string, Gone[]>; alive: Map<string, Gone>; back: Map<string, Gone>; other?: Map<string, SeenAt> };
+type SeenAt = Gone & { at: number };
+/**
+ * Ghi chú vừa thấy còn ở một khách mà web đang ghi ở khách khác (một mã ở hai khách, hoặc Pancake đã gộp khách), nhớ từ vòng chốt 18h00 tới hết vòng duyệt đêm theo từng POS.
+ * Hai khách thường được đọc ở hai lượt khác nhau: đọc bên còn trước, tới bên đang đứng tên mà Pancake báo đã xoá thì chuyển dòng sang bên còn, không đánh dấu nhầm (25/12/2026).
+ */
+const NOTES_OTHER_KEEP_MS = 12 * 3600000, NOTES_OTHER_MAX = 2000;
+const otherSeen = new Map<string, Map<string, SeenAt>>();
+/** Chỉ cho bài kiểm: quên phần nhớ giữa các lượt. */
+export const forgetOtherSeen = () => otherSeen.clear();
+function otherOf(posId: string, now: number) {
+  const m = otherSeen.get(posId) ?? new Map<string, SeenAt>();
+  for (const [id, x] of m) if (now - x.at > NOTES_OTHER_KEEP_MS || x.at > now) m.delete(id);
+  otherSeen.set(posId, m);
+  return m;
+}
 const noteMarks = (since: number): NoteMarks => ({ since, gone: new Map(), alive: new Map(), back: new Map() });
+/** Đọc log là biết cửa hàng có nhiều ghi chú nằm ở hai khách, hay khách đã bị gộp trên Pancake, hay không: những khách đó web thấy thiếu ghi chú mãi. */
+const otherText = (marks: Pick<NoteMarks, 'other'>) => (marks.other?.size ? `, ${marks.other.size} ghi chú web đang ghi ở khách khác` : '');
 const sourceIdOf = (c: SourceCustomer) => str(c.id) ?? str(c.customer_id);
+/** Dòng ghi chú đang đứng tên đúng khách này không: dòng ghi từ đơn có thể mang mã Pancake còn lại của cùng khách, hoặc chưa có mã khách. */
+const ownedBy = (customerId: string | null, c: SourceCustomer) => !customerId || customerId === str(c.id) || customerId === str(c.customer_id);
 /** Ghi chú mà Pancake báo đã xoá, theo mã ghi chú. */
 function removedIn(customers: SourceCustomer[], marks: NoteMarks) {
   for (const c of customers) for (const note of listedNotes(c)) if (note?.id && note.removed_at && (noteMs(note.created_at) ?? 0) >= marks.since) {
-    const id = String(note.id), l = marks.gone.get(id);
+    const id = String(note.id), l = marks.gone.get(id), o = marks.other?.get(id);
     if (l) l.push({ c, note }); else marks.gone.set(id, [{ c, note }]);
+    if (o && sourceIdOf(o.c) === sourceIdOf(c)) marks.other!.delete(id);
   }
 }
 /** Ghi chú danh sách trả như còn mà web đang mang dấu đã xoá: được khôi phục trên Pancake, hoặc còn ở khách khác. Khách không đổi gì thì không bước nào khác bỏ dấu.
  *  Tra bảng lỗi thì bỏ qua trang này, vòng duyệt đêm sau rà lại: số vừa đọc từ Pancake không được mất theo. */
 async function restoredIn(db: D1Database, customers: SourceCustomer[], marks: NoteMarks) {
   const live = new Map<string, Gone>();
-  for (const c of customers) for (const note of listedNotes(c)) if (note?.id && !note.removed_at && (noteMs(note.created_at) ?? 0) >= marks.since) live.set(String(note.id), { c, note });
+  for (const c of customers) if (sourceIdOf(c)) for (const note of listedNotes(c)) if (note?.id && !note.removed_at && (noteMs(note.created_at) ?? 0) >= marks.since) live.set(String(note.id), { c, note });
   if (!live.size) return;
   for (const [id, x] of live) marks.alive.set(id, x);
   try {
-    const rows = await db.prepare('SELECT id FROM customer_notes WHERE id IN (SELECT value FROM json_each(?)) AND removed_at IS NOT NULL').bind(JSON.stringify([...live.keys()])).all<{ id: string }>();
-    for (const r of rows.results) marks.back.set(r.id, live.get(r.id)!);
+    const rows = await db.prepare(NOTES_LIVE_CHECK_SQL).bind(JSON.stringify(Object.fromEntries([...live].map(([id, x]) => [id, sourceIdOf(x.c)])))).all<{ id: string; customer_id: string | null; gone: number }>();
+    for (const r of rows.results) {
+      const x = live.get(r.id)!, { c, note } = x;
+      if (r.gone) marks.back.set(r.id, x);
+      // Chỉ giữ mã và số điện thoại của khách, không giữ cả hồ sơ.
+      else if (marks.other && marks.other.size < NOTES_OTHER_MAX && !ownedBy(r.customer_id, c)) marks.other.set(r.id, { c: { id: c.id, customer_id: c.customer_id, phone_numbers: c.phone_numbers } as SourceCustomer, note, at: Date.now() });
+    }
   } catch (error) { console.error('chưa rà được ghi chú khôi phục', error); }
 }
+/** Trong các ghi chú Pancake trả như còn (mã ghi chú → mã khách): ghi chú web đang mang dấu đã xoá, và ghi chú web đang ghi ở khách khác. */
+export const NOTES_LIVE_CHECK_SQL = `SELECT n.id, n.customer_id, n.removed_at IS NOT NULL AS gone FROM json_each(?) j CROSS JOIN customer_notes n
+  WHERE n.id=j.key AND (n.removed_at IS NOT NULL OR n.customer_id IS NOT j.value)`;
 /** Câu ghi sau khi đọc xong lượt: bỏ dấu ghi chú còn sống, đánh dấu ghi chú đã xoá mà web vẫn đang đếm ở đúng khách đó. */
 async function markStatements(db: D1Database, posId: string, marks: NoteMarks, now: string) {
   const restored = marks.back.size, statements: D1PreparedStatement[] = [];
-  // Còn ở một khách khác đọc trong cùng lượt thì không đánh dấu. Ghi lại bản còn sau cùng: câu ghi của khách bên đã xoá (customerStatements) có thể vừa đánh dấu nó.
-  for (const id of marks.gone.keys()) { const con = marks.alive.get(id); if (con) { marks.gone.delete(id); marks.back.set(id, con); } }
+  // Còn ở một khách khác (đọc trong cùng lượt, hoặc ở lượt trước của buổi tối) thì không đánh dấu, mà chuyển hẳn dòng sang khách đó: hôm sau đọc bên nào trước cũng đúng.
+  // Ghi lại bản còn sau cùng: câu ghi của khách bên đã xoá (customerStatements) có thể vừa đánh dấu nó.
+  const moved: Gone[] = [];
+  for (const id of marks.gone.keys()) { const con = marks.alive.get(id) ?? marks.other?.get(id); if (con) { marks.gone.delete(id); marks.back.set(id, con); moved.push(con); } }
   for (const { c, note } of marks.back.values()) statements.push(...noteStatements(db, posId, sourceIdOf(c), phoneOf(c), [note], now, 'customer'));
+  for (const { c, note } of moved) if (sourceIdOf(c)) statements.push(db.prepare('UPDATE customer_notes SET customer_id=? WHERE id=? AND customer_id IS NOT ?').bind(sourceIdOf(c), String(note.id), sourceIdOf(c)));
   const ids = [...marks.gone.keys()];
   let removed = 0;
   for (let i = 0; i < ids.length; i += 80) {
     const chunk = ids.slice(i, i + 80);
     const rows = await db.prepare(`SELECT id, customer_id FROM customer_notes WHERE id IN (${chunk.map(() => '?').join(',')}) AND ${NOTE_LIVE()}`).bind(...chunk).all<{ id: string; customer_id: string | null }>();
     for (const r of rows.results) {
-      // Dòng ghi từ đơn có thể mang mã Pancake còn lại của cùng khách.
-      const own = marks.gone.get(r.id)!.find(({ c }) => !r.customer_id || r.customer_id === str(c.id) || r.customer_id === str(c.customer_id));
+      const own = marks.gone.get(r.id)!.find(({ c }) => ownedBy(r.customer_id, c));
       if (own) { removed++; statements.push(...noteStatements(db, posId, r.customer_id, null, [own.note], now, 'customer')); }
     }
   }
@@ -985,8 +1015,10 @@ async function writeLastNotes(db: D1Database, posId: string, customers: Iterable
 }
 
 /** Khách trong danh sách của một người mà web còn ghi đang giao cho người khác hoặc chưa giao ai: đổi sang người này, để cột "Data cầm" và "Cần note" theo kịp
- *  trong ngày (25/12/2026). Danh sách đã đọc sẵn nên không gọi Pancake thêm lượt nào. Khách chưa có trên web thì để bước đồng bộ khách thêm. */
-export const NOTES_MOVED_SQL = "UPDATE pos_customers SET assigned_user_id=? WHERE id IN (SELECT ?||':'||value FROM json_each(?)) AND assigned_user_id IS NOT ?";
+ *  trong ngày (25/12/2026). Danh sách đã đọc sẵn nên không gọi Pancake thêm lượt nào. Khách chưa có trên web thì để bước đồng bộ khách thêm.
+ *  Đọc trước rồi mới ghi đúng những khách lệch: trang nào không ai đổi thì không giữ luồng ghi, người đang bấm lưu trên web không phải chờ. */
+const NOTES_MOVED_SQL = "SELECT id FROM pos_customers WHERE id IN (SELECT ?||':'||value FROM json_each(?)) AND assigned_user_id IS NOT ?";
+const NOTES_MOVE_SQL = 'UPDATE pos_customers SET assigned_user_id=?1 WHERE id IN (SELECT value FROM json_each(?2)) AND assigned_user_id IS NOT ?1';
 /** Số khách web đang ghi là của từng người. */
 const HELD_SQL = 'SELECT assigned_user_id AS u, COUNT(*) AS n FROM pos_customers INDEXED BY idx_pos_customers_assigned WHERE pos_id=? AND assigned_user_id IN (SELECT value FROM json_each(?)) GROUP BY 1';
 
@@ -1025,7 +1057,7 @@ async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: str
     const people = [...new Set([...staffIds, ...holders])];
     if (!closing || !staffIds.length || notesClosedAt(shop.id, state, now) || notesCloseLeft(shop.id, people, state, now).length) return;
     (state.closed ??= {})[shop.id] = out.closed = clock().toISOString();
-    console.log(`vòng chốt ngày ${shop.id} xong ${vnClock(out.closed)}, ${people.length} người, ${state.closeCalls?.[shop.id]?.calls ?? 0} lượt`);
+    console.log(`vòng chốt ngày ${shop.id} xong ${vnClock(out.closed)}, ${people.length} người, ${state.closeCalls?.[shop.id]?.calls ?? 0} lượt${otherText({ other: otherOf(shop.id, Date.now()) })}`);
   };
   const due = notesByStaffDue(shop.id, staffIds, state, now, holders, callsPerHour);
   if (!due.length) { close(); return out; }
@@ -1042,8 +1074,9 @@ async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: str
   read.held = true;
   if (room) out.writes += await saveNotesByStaff(db, state);
   const found = new Map<string, { customerId: string | null; phone: string | null; note: SourceNote }>();
-  const foundBy = new Map<string, string[]>(), noted = new Map<string, SourceCustomer>(), moved: D1PreparedStatement[] = [], totals = new Map<string, number>();
-  const marks = noteMarks(closing ? now.getTime() - NOTES_REMOVED_BACK_DAYS * 86400000 : yesterdayMs(now));
+  const foundBy = new Map<string, string[]>(), noted = new Map<string, SourceCustomer>(), lists: { uid: string; ids: string }[] = [], totals = new Map<string, number>();
+  const backMs = now.getTime() - NOTES_REMOVED_BACK_DAYS * 86400000, marks = noteMarks(closing ? backMs : yesterdayMs(now)), liveIds = new Set<string>();
+  if (closing) marks.other = otherOf(shop.id, Date.now());
   // Mốc quét của từng người chỉ ghi vào sổ sau khi ghi chú đã vào bảng.
   const settle: (() => void)[] = [];
   let consecutiveErrors = 0, staffTripped = false, anyPage = false;
@@ -1114,8 +1147,9 @@ async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: str
       removedIn(list, marks);
       // Ban ngày chỉ xét hôm nay, hôm qua: ghi chú còn sống của hai ngày này đã được ghi lại ở trên, dấu tự mất.
       if (closing) await restoredIn(db, list, marks);
+      else for (const c of list) for (const n of listedNotes(c)) if (n?.id && !n.removed_at) liveIds.add(String(n.id));
       const held = list.filter((c) => str(c.assigned_user_id) === uid).map((c) => str(c.id) ?? str(c.customer_id)).filter(Boolean);
-      if (held.length) moved.push(db.prepare(NOTES_MOVED_SQL).bind(uid, shop.id, JSON.stringify(held), uid));
+      if (held.length) lists.push({ uid, ids: JSON.stringify(held) });
       perPage[page - 1] = mine.length - before;
       // Pancake bỏ qua bộ lọc (đa số khách của người khác): không đọc tiếp cả cửa hàng.
       const others = list.filter((c) => { const a = str(c.assigned_user_id); return !!a && a !== uid; }).length;
@@ -1158,6 +1192,13 @@ async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: str
   for (const { customerId, phone, note } of found.values()) statements.push(...noteStatements(db, shop.id, customerId, phone, [note], nowIso, 'customer'));
   out.notes = ids.length;
   out.newNotes = ids.filter((id) => !known.has(id)).length;
+  // Ban ngày chỉ rà hôm nay, hôm qua. Khách có ghi chú vừa bị xoá thì rà luôn ghi chú cũ hơn của chính khách đó: dòng khách sắp hạ về đúng số còn lại, lượt sau không còn
+  // thấy gì khác để rà nên ngày cũ sẽ đếm thừa tới vòng chốt.
+  if (!closing && marks.gone.size) {
+    const older = noteMarks(backMs);
+    removedIn([...new Set([...marks.gone.values()].flat().map((x) => x.c))], older);
+    for (const [id, l] of older.gone) if (!marks.gone.has(id) && !liveIds.has(id)) marks.gone.set(id, l);
+  }
   // Bị xoá trên Pancake sau khi web đã lưu. Ghi chú vừa thấy còn ở một khách khác trong lượt này thì thôi.
   const removedSeen = [...marks.gone.values()].flat(), marked = await markStatements(db, shop.id, marks, nowIso);
   statements.push(...marked.statements);
@@ -1167,7 +1208,12 @@ async function scanNotesByStaff(db: D1Database, shop: { id: string; shop_id: str
   for (const f of settle) f();
   // Mấy cột trên dòng khách chỉ là phần kèm: ghi lỗi thì số cuộc gọi vẫn đủ, lượt sau ghi lại.
   try {
-    for (const statement of moved) { const { meta } = await statement.run(); out.moved += Number(meta?.changes ?? 0); out.writes += Number(meta?.rows_written ?? 0); }
+    for (const { uid, ids } of lists) {
+      const lech = (await db.prepare(NOTES_MOVED_SQL).bind(shop.id, ids, uid).all<{ id: string }>()).results.map((r) => r.id);
+      if (!lech.length) continue;
+      const { meta } = await db.prepare(NOTES_MOVE_SQL).bind(uid, JSON.stringify(lech)).run();
+      out.moved += Number(meta?.changes ?? 0); out.writes += Number(meta?.rows_written ?? 0);
+    }
     out.writes += await writeLastNotes(db, shop.id, noted.values(), nowIso, pending) + await write(db, lowerLastNotes(db, shop.id, removedSeen, nowIso));
     // Vòng chốt ngày so luôn số khách đang giữ với tổng Pancake vừa báo, không gọi thêm: đọc log là biết cột "Data cầm" có theo kịp không.
     if (totals.size) {

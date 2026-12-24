@@ -127,21 +127,22 @@ void test('ghi chú đã xoá: dữ liệu cũ chưa có cột thì thêm cột 
   raw.close();
 });
 
-// Câu mới đọc customer_notes mà quên điều kiện thì số lại lệch với Pancake: bài này bắt ngay.
+// Câu mới đọc customer_notes mà quên điều kiện thì số lại lệch với Pancake: bài này bắt ngay. Tìm cả JOIN, cả câu xuống dòng, trong mọi thư mục có thể chạy SQL.
 void test('ghi chú đã xoá: mọi câu đọc bảng ghi chú đều loại ghi chú đã xoá, trừ các câu ghi rõ lý do', () => {
-  const root = new URL('../lib/', import.meta.url), files: string[] = [];
-  const di = (dir: URL) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const u = new URL(e.name + (e.isDirectory() ? '/' : ''), dir); if (e.isDirectory()) di(u); else if (e.name.endsWith('.ts')) files.push(u.pathname.slice(root.pathname.length)); } };
-  di(root);
+  const root = new URL('../', import.meta.url), files: string[] = [];
+  const di = (dir: URL) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const u = new URL(e.name + (e.isDirectory() ? '/' : ''), dir); if (e.isDirectory()) di(u); else if (/\.tsx?$/.test(e.name)) files.push(u.pathname.slice(root.pathname.length)); } };
+  for (const x of ['lib/', 'app/', 'chat/', 'pc/']) di(new URL(x, root));
+  const thieuTrong = (src: string) => [...src.matchAll(/\b(?:FROM|JOIN)\s+customer_notes\b/gi)].filter((m) => {
+    // Tới hết câu: chỗ gán tham số, chỗ chạy, câu kế tiếp trong cùng một lô, hoặc hết câu con có đặt tên.
+    const cau = src.slice(m.index, m.index + 900).split(/\.bind\(|\.(?:all|first|run)[<(]|\.prepare\(|\) AS (?:customers|notes|first_note|last_fetch)\b|[`'"];\n|\.map\(\(id\)/)[0];
+    return !/removed_at IS NULL|NOTE_LIVE\(/.test(cau);
+  }).length;
+  // Chính bài này phải bắt được các kiểu câu thiếu điều kiện.
+  const du = 'db.prepare(`SELECT 1 FROM customer_notes WHERE removed_at IS NULL`)';
+  for (const [cau, n] of [[du, 0], ['db.prepare(`SELECT 1 FROM customer_notes n`)', 1], ['db.prepare(`SELECT 1 FROM x JOIN customer_notes n ON n.id=x.id`)', 1], ['`SELECT 1 from\n  customer_notes n`', 1], [`db.batch([db.prepare(\`SELECT 1 FROM customer_notes\`), ${du}])`, 1]] as const) assert.equal(thieuTrong(cau), n, cau);
   // Vì sao được bỏ qua: chọn khách để hỏi lại Pancake (thừa thì chỉ hỏi thêm), tìm ghi chú đang mang dấu để bỏ dấu, giờ ghi chú đầu tiên, tổng số ghi chú web đã lấy.
-  const ngoaiLe: Record<string, number> = { 'pancake/customers-sync.ts': 4, 'reports/calls-coverage.ts': 1, 'reports/calls-daily.ts': 1, 'reports/calls-report.ts': 3, 'teams/join-date.ts': 1 };
+  const ngoaiLe: Record<string, number> = { 'lib/pancake/customers-sync.ts': 4, 'lib/reports/calls-coverage.ts': 1, 'lib/reports/calls-daily.ts': 1, 'lib/reports/calls-report.ts': 3, 'lib/teams/join-date.ts': 1 };
   const thieu: Record<string, number> = {};
-  for (const p of files) {
-    const src = readFileSync(new URL(p, root), 'utf8');
-    for (const m of src.matchAll(/FROM customer_notes\b/g)) {
-      // Tới hết câu: chỗ gán tham số, chỗ chạy, hoặc hết câu con có đặt tên.
-      const cau = src.slice(m.index, m.index + 900).split(/\.bind\(|\.all[<(]|\.first[<(]|\) AS (?:customers|notes|first_note|last_fetch)\b|`;\n|\.map\(\(id\)/)[0];
-      if (!/removed_at IS NULL|NOTE_LIVE\(/.test(cau)) thieu[p] = (thieu[p] ?? 0) + 1;
-    }
-  }
+  for (const p of files) { const n = thieuTrong(readFileSync(new URL(p, root), 'utf8')); if (n) thieu[p] = n; }
   assert.deepEqual(thieu, ngoaiLe);
 });

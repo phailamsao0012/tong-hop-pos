@@ -78,21 +78,23 @@ void test('Data cầm: khách đổi người phụ trách trong ngày thì bư�
   assert.deepEqual(giu('p'), { 'chua-giao': 'cs1', cu: 'cs1', 'nguoi-khac': 'cs3', nhan: 'cs1' });
   assert.deepEqual(giu('q'), { nhan: 'cs2' }, 'POS khác có khách trùng mã thì giữ nguyên');
   assert.deepEqual({ ...f.dong('nhan')! }, { ...truoc, giu: 'cs1' }, 'chỉ đổi người phụ trách');
-  const { moved } = await syncNotesByStaff(f.db, shop, 'k', ['cs1'], state, new Date(now.getTime() + 31 * 60000));
-  assert.deepEqual([goi, moved], [2, 0], 'không ai đổi thì không ghi');
+  // Không ai đổi thì chỉ đọc, không gửi câu ghi nào: câu ghi dù không đổi dòng nào vẫn giữ luồng ghi của cả web.
+  const cau: string[] = [], theo = { batch: f.db.batch.bind(f.db), prepare: (sql: string) => { cau.push(sql); return f.db.prepare(sql); } } as unknown as D1Database;
+  const { moved } = await syncNotesByStaff(theo, shop, 'k', ['cs1'], state, new Date(now.getTime() + 31 * 60000));
+  assert.deepEqual([goi, moved, cau.filter((x) => /assigned_user_id/.test(x)).map((x) => x.split(' ')[0])], [2, 0, ['SELECT']]);
 });
 
 void test('Data cầm: vòng chốt ngày so số khách đang giữ với tổng Pancake vừa báo, không gọi thêm; ban ngày và khi Pancake không báo tổng thì thôi', async (t) => {
   const f = fixture(t);
-  // cs1: thêm "nhan" vừa chuyển sang, còn thiếu một khách web chưa có. cs2: web còn giữ "da-xoa" mà Pancake không còn. POS khác không lẫn vào.
+  // cs1: thêm "nhan" vừa chuyển sang, còn thiếu hai khách web chưa có. cs2: web còn giữ "da-xoa" mà Pancake không còn. POS khác không lẫn vào.
   await f.luu('p', [cust('a', []), cust('nhan', [], 'cs2'), cust('x', [], 'cs2'), cust('da-xoa', [], 'cs2')]);
   await f.luu('q', [cust('khac', [])]);
-  const ds: Record<string, SourceCustomer[]> = { cs1: [cust('a', []), cust('nhan', []), cust('la', [])], cs2: [cust('x', [], 'cs2')] };
+  const ds: Record<string, SourceCustomer[]> = { cs1: [cust('a', []), cust('nhan', []), cust('la', []), cust('la-2', [])], cs2: [cust('x', [], 'cs2')] };
   let goi = 0, tong = true;
   setPancakeTransport(async (url) => { goi++; const l = ds[url.searchParams.get('assigned_user_id')!]; return Response.json({ success: true, data: l, ...(tong ? { total_entries: l.length } : {}) }); });
   const luot = async (gio: string) => (await syncNotesByStaff(f.db, shop, 'k', ['cs1', 'cs2'], so(), new Date(`2026-12-24T${gio}:00Z`))).held;
   assert.equal(await luot('03:00'), null, 'ban ngày không so');
-  assert.deepEqual([await luot('12:00'), goi], [{ staff: 2, pancake: 4, missing: 1, extra: 1 }, 4]);
+  assert.deepEqual([await luot('12:00'), goi], [{ staff: 2, pancake: 5, missing: 2, extra: 1 }, 4]);
   tong = false;
   assert.equal(await luot('12:00'), null);
 });

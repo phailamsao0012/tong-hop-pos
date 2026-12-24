@@ -142,7 +142,7 @@ export async function callsReport({ posIds, start, end, team, unit }: CallsOpts,
       flags: 'Cần soi (chỉ để xem, không trừ khỏi tổng): nội dung trùng ghi chú trước trong ngày (không tính knm), hai khách khác nhau cách nhau dưới 1 phút, ghi ngoài giờ (trước 7h, từ 18h).',
       orders: 'Đơn chốt / Doanh thu = đơn có người bán là nhân viên đó, tính theo ngày tạo đơn (từ Chờ xác nhận trở đi), cùng cách tính với Tổng quan POS (không tính Mới/Hủy). AOV = doanh thu ÷ số đơn.',
       assigned: 'Data đang cầm = số khách đang được phân công cho nhân viên trong mục Khách hàng Pancake (cập nhật theo đồng bộ khách hàng).',
-      coverage: 'Ghi chú được gom từ API khách hàng (khách vừa thay đổi vài phút một lần, và duyệt lại toàn bộ danh sách vài giờ một vòng vì khoảng 1/5 ghi chú mới không làm đổi thời điểm cập nhật của khách trên Pancake) và từ dữ liệu khách kèm trong đơn hàng. Những ngày trước khi bật đồng bộ chỉ có ghi chú mà Pancake còn trả về trong hồ sơ khách.',
+      coverage: 'Ghi chú được gom từ API khách hàng (khách vừa thay đổi vài phút một lần, và duyệt lại toàn bộ danh sách vài giờ một vòng vì khoảng 1/5 ghi chú mới không làm đổi thời điểm cập nhật của khách trên Pancake) và từ dữ liệu khách kèm trong đơn hàng. Những ngày trước khi bật đồng bộ chỉ có ghi chú mà Pancake còn trả về trong hồ sơ khách. Số ghi chú đã gom tính cả ghi chú đã bị xoá trên Pancake, còn số cuộc thì không.',
     },
   };
 }

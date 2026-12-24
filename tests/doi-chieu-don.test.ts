@@ -181,6 +181,15 @@ void test('đơn đã gắn nhãn không chiếm chỗ của đơn cần hỏi; 
   assert.equal(state.refused.filter((u) => u.pos === POS_ID).length, 8);
 });
 
+void test('sổ đơn bị từ chối chung cho mọi POS: POS khác có cả nghìn đơn đang đếm đêm thì không đơn nào bị đẩy ra trước khi đủ đêm', async (t) => {
+  const d = '2026-12-21T03:00:00', f = setup(t, [order(3, d)], traLoi(d, ['2']));
+  await f.seed([order(2, d), order(3, d)]);
+  let state = await loadDoiChieu(f.db);
+  state.refused = Array.from({ length: 1200 }, (_, i) => ({ id: `oxytetra:${i}`, pos: 'oxytetra', day: '2026-12-10', status: 0, first: '2026-12-20', last: '2026-12-21', nights: 2 }));
+  for (let n = 0; n < REFUSED_NIGHTS; n++) { await f.run(state, dem(n)); await saveDoiChieu(f.db, state); state = await loadDoiChieu(f.db); }
+  assert.deepEqual([state.refused.length, state.refused[0].id, state.refused.at(-1)!.nights], [1201, 'oxytetra:0', REFUSED_NIGHTS]);
+});
+
 void test('đơn sàn đổi mã: bản cũ chỉ bị ẩn khi mã mới đã có trong danh sách', async (t) => {
   const d = '2026-12-21T03:00:00';
   const ask: Ask = (id) => Response.json({ success: true, data: order(id === 'C100.10' ? 8 : 9, d) });

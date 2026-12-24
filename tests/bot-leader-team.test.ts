@@ -71,3 +71,49 @@ void test('số bây giờ của Leader có team: KPI chỉ của người trong
     for (const { page } of BOSS_PAGES) assert.deepEqual(theBaoCao(gui, page), ca[page], page);
   } finally { (env as { DEMO_MODE?: string }).DEMO_MODE = cu; raw.close(); }
 });
+
+void test('số bây giờ của Leader: không lấy KPI theo POS hay KPI của marketer thay cho team; người đứng chung hai team thì dòng của team kia nói rõ chỉ là phần của người đó', async (t) => {
+  const { raw, db } = await demoWorld(['2026-10-15', '2026-10-16'], LUC);
+  const { env } = await import('cloudflare:workers'), cu = env.DEMO_MODE; (env as { DEMO_MODE?: string }).DEMO_MODE = '';
+  try {
+    const nv = (raw.prepare(`SELECT o.seller_id AS id FROM raw_pos_orders o JOIN hr_pos_team h ON h.pos_user_id=o.seller_id AND h.team='sale'
+      WHERE o.first_closed_at IS NOT NULL AND o.created_at>='2026-10-15T17:00:00' GROUP BY 1 ORDER BY SUM(o.net_total) DESC LIMIT 3`).all() as { id: string }[]).map((r) => r.id);
+    const B = `${WT.slice(0, -1)}b`, team = (id: string, name: string, memberIds: string[]) => ({ id, name, dept: 'sale', office: null, memberIds });
+    // Người thứ hai đứng chung hai team.
+    raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('web_teams_v1',?,?)").run(JSON.stringify([team(WT, 'Team ảo A', [nv[0], nv[1]]), team(B, 'Team ảo B', [nv[1], nv[2]])]), STAMP);
+    const datKpi = (rows: [string, string, number][]) => {
+      raw.exec("DELETE FROM targets WHERE month='2026-10'");
+      for (const [s, r, v] of rows) raw.prepare("INSERT INTO targets (id,month,scope,ref_id,revenue,updated_at) VALUES (?,'2026-10',?,?,?,?)").run(`${s}:${r}`, s, r, v, STAMP);
+    };
+    raw.exec('PRAGMA foreign_keys=OFF');
+    raw.prepare("INSERT INTO zalo_tasks (id,no,title,detail,assignee_id,assigner_id,status,due_date,created_at,updated_at) VALUES ('t1',1,'Việc ảo','','x','x','dang_lam','2026-10-10',?,?)").run(STAMP, STAMP);
+    // Mỗi lần hỏi cách nhau 6 phút để không gặp số nhớ sẵn của lần trước.
+    let lan = 0;
+    const hoi = async (page: BotBaoCao, scope: string[] | null, luc = LUC + lan++ * 360000) => (await withSegLens(new URL(`https://x/api/giao-viec/bot/so${scope ? `?wscope=${scope.join(',')}` : ''}`), () => soBot(db, page, luc))).the;
+
+    const mkt = (raw.prepare("SELECT DISTINCT marketer_id AS id FROM raw_pos_orders WHERE NULLIF(marketer_id,'') IS NOT NULL").all() as { id: string }[]).map((r) => r.id);
+    datKpi([['dept_pos', 'sale:mycos', 5e9], ...mkt.map((m): [string, string, number] => ['employee', m, 40e6])]);
+    const [sale, m, tong, ca] = [await hoi('sale', [WT]), await hoi('mkt', [WT]), await hoi('tong', [WT]), await hoi('tong', null)];
+    await t.test('KPI theo POS, KPI của marketer là của cả công ty', () => {
+      for (const [b, nhan] of [[sale, 'Doanh thu Sale'], [tong, 'Sale'], [m, 'DT New'], [tong, 'MKT (DT New)']] as const) assert.deepEqual([oCua(b).get(nhan)!.phu, oCua(b).get(nhan)!.kpi], ['Chưa có KPI riêng của team', undefined], nhan);
+      assert.match(oCua(ca).get('Sale')!.phu!, /\/5 tỷ$/); assert.match(oCua(ca).get('MKT (DT New)')!.phu!, /^KPI tháng/);
+    });
+    await t.test('câu đủ của dòng việc quá hạn', () => {
+      const cau = (b: BaoCao) => b.muc.flatMap((x) => (x.kieu === 'chu-y' ? x.dong : [])).map((x) => x.t).filter((x) => /việc quá hạn/.test(x));
+      assert.deepEqual([cau(tong), cau(ca)], [['1 việc quá hạn (Giao việc, cả công ty)'], ['1 việc quá hạn (Giao việc)']]);
+    });
+
+    datKpi([['employee', nv[0], 100e6], ['employee', nv[1], 50e6], ['employee', nv[2], 70e6]]);
+    const dongTeam = async (scope: string[] | null) => { const b = await hoi('sale', scope); return b.muc.flatMap((x) => (x.id === 'team' && x.kieu === 'dong' ? x.dong : [])).filter((x) => x.ten !== OUTSIDE_TEAM); };
+    await t.test('dòng của team khác khi có người đứng chung', async () => {
+      const tatCa = await dongTeam(null), cuaA = await dongTeam([WT]), cuaB = await dongTeam([B]), haiTeam = await dongTeam([WT, B]);
+      const chung = ' (phần của người đứng chung)', ten = (l: typeof tatCa) => l.map((x) => x.ten).sort();
+      assert.deepEqual([ten(tatCa), ten(cuaA), ten(cuaB), ten(haiTeam)], [['Team ảo A', 'Team ảo B'], ['Team ảo A', `Team ảo B${chung}`], [`Team ảo A${chung}`, 'Team ảo B'], ['Team ảo A', 'Team ảo B']]);
+      // Dòng của team mình y như người xem cả công ty thấy; dòng của team kia không so KPI.
+      for (const [l, minh] of [[cuaA, 'Team ảo A'], [cuaB, 'Team ảo B']] as const) {
+        const a = l.find((x) => x.ten === minh)!, b = tatCa.find((x) => x.ten === minh)!, kia = l.find((x) => x.ten !== minh)!;
+        assert.deepEqual([a.so, a.phu], [b.so, b.phu]); assert.match(a.phu!, /KPI tháng/); assert.doesNotMatch(kia.phu!, /KPI/);
+      }
+    });
+  } finally { (env as { DEMO_MODE?: string }).DEMO_MODE = cu; raw.close(); }
+});

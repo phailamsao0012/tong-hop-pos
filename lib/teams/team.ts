@@ -54,6 +54,8 @@ export const setLensCheck = (check: () => Exclude<Team, 'all'> | null) => { lens
  */
 let scopeNow = (): string[] | null => null;
 export const setScopeCheck = (check: () => string[] | null) => { scopeNow = check; };
+/** Mã các team đang áp cho request này (null = xem mọi team). */
+export const scopeTeams = () => scopeNow();
 /** Phần khoá bắt buộc của mọi số nhớ sẵn có lọc theo nhóm / team: cùng bộ lọc mà khác phạm vi Mentor / Leader, khác bộ phận đang soi hay khác nguồn team thì là số khác. */
 export const khoaPhamVi = () => `${scopeNow()?.join(',') ?? 'het'}|${lensNow() ?? ''}|${hrTeams ? 'hr' : 'pc'}`;
 /** Request này xem cả công ty: không phạm vi Mentor / Leader, không chọn bộ phận ở thanh trên. */

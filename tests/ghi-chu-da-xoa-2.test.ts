@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { d1 } from './support/d1-sqlite';
 import { POS_ID, cust, fixture, note, now, pancake, sau, shop, so, xoa } from './support/ghi-chu-ao';
-import { drainPendingNotes, noteStatements, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff, type CustomerCursor } from '../lib/pancake/customers-sync';
+import { NOTES_LIVE_CHECK_SQL, drainPendingNotes, noteStatements, syncCustomersBackfill, syncCustomersRecent, syncNotesByStaff, type CustomerCursor } from '../lib/pancake/customers-sync';
 import { ensureNoteRemovedAt } from '../lib/pancake/note-removed';
 import { enqueueNotes, enqueueNotesGaps, loadNotesPending } from '../lib/pancake/notes-pending';
 import { orderStatements, runScheduledSync } from '../lib/pancake/sync';
@@ -58,7 +58,7 @@ void test('ghi chú đã xoá: ghi chú cũ được khôi phục trên Pancake 
   assert.deepEqual(f.con(), ['cu', 'moi']);
   // Tra bảng lỗi thì vẫn ghi được khách và ghi chú vừa đọc.
   xoaLai();
-  const loi: string[] = [], hong = { batch: f.db.batch.bind(f.db), prepare: (sql: string) => { if (sql.endsWith('removed_at IS NOT NULL')) throw new Error('đọc lỗi'); return f.db.prepare(sql); } } as unknown as D1Database;
+  const loi: string[] = [], hong = { batch: f.db.batch.bind(f.db), prepare: (sql: string) => { if (sql === NOTES_LIVE_CHECK_SQL) throw new Error('đọc lỗi'); return f.db.prepare(sql); } } as unknown as D1Database;
   t.mock.method(console, 'error', (m: string) => { loi.push(m); });
   pancake(() => [cust('a', [cu, moi, note('them', '24T01:00')])]);
   assert.equal((await syncCustomersBackfill(hong, shop, 'k', { page: 1 } as CustomerCursor, 1, await loadNotesPending(f.db))).records, 1);
