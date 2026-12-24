@@ -94,8 +94,9 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
   const theoTien = <T extends { net: number; orders: number; base: number; old?: { orders: number; net: number } }>(list: T[], coChia = true) =>
     list.filter((p) => p.net || p.orders || (coChia && p.base) || p.old?.orders).sort((a, b) => b.net - a.net || (b.old?.net ?? 0) - (a.old?.net ?? 0) || b.base - a.base);
   /** Người bằng 0 không ghi thành dòng (danh sách ngắn), nhưng phải nói có bao nhiêu người như vậy: thẻ này thay luôn thẻ tự chọn vốn ghi cả họ (24/12/2026).
-   *  gi: tên các cột của bảng, để đọc câu là biết họ chưa có gì. */
-  const vang = (n: number, gi: string) => (n > 0 ? `${num(n)} người ${d.until ? `tới ${d.until} chưa có` : 'cả ngày không có'} ${gi}, không nằm trong bảng` : '');
+   *  gi: tên các cột của bảng, để đọc câu là biết họ chưa có gì. Danh sách chỉ gồm người đã có đơn từ ngày 1 (mồng 1: từ hôm trước), không phải mọi nhân viên,
+   *  nên câu nói rõ điều đó. Bảng Marketing không ghi câu này: danh sách ở đó chỉ có người đã có đơn hoặc chi phí trong ngày, đếm sẽ sai người. */
+  const vang = (n: number, gi: string) => (n > 0 ? `${num(n)} người có đơn từ ${d.day.endsWith('-01') ? 'hôm trước' : 'đầu tháng'} nhưng ${d.until ? `trong ngày tới ${d.until} chưa có` : 'cả ngày không có'} ${gi}, không nằm trong bảng` : '');
   const ret = pct(d.sale.returned, d.sale.packed), can = pct(d.sale.cancelled, d.sale.packed);
   const hoan = (nhan: string, phan: string): BaoCaoO => o(nhan, num(d.sale.returned), { phan, phu: `${rateText(ret)} đơn đi của Sale`, ...(ret != null && ret >= BOSS_RETURN_RED ? { do: true, ly: `từ ${BOSS_RETURN_RED}% là đỏ` } : {}), den: donDi('di-hoan') });
   const huy = (nhan: string, phan: string): BaoCaoO => o(nhan, num(d.sale.cancelled), { phan, phu: `${rateText(can)} đơn đi của Sale`, ...(can != null && can >= BOSS_CANCEL_RED ? { do: true, ly: `từ ${BOSS_CANCEL_RED}% là đỏ` } : {}), den: donDi('di-huy') });
@@ -181,7 +182,7 @@ export function theBaoCao(d: BossData, page: BossPage): BaoCao {
       const r = closeRate({ base: p.leads, closed: p.closed ?? 0 });
       return { ten: p.name, so: money(p.newNet), phu: noi(p.team, `${num(p.leads)} số new`, `Chi ${p.cost ? money(p.cost) : '–'}`), ...chot(r, p.leads), ...nguoi(p.id, 'mkt'), ...nhomCua(p.team), ...mucXau(doTl(r, p.leads)),
         c: [oc(money(p.newNet)), oc(num(p.leads)), ocTien(p.cost), ocChot(r, p.leads)] };
-    }), { hien: 5, ghiChu: vang(d.mkt.people.length - mkt.length, 'chi phí, số new hay DT New'), cot: ['Marketer', 'DT New', 'Số new', 'Chi', 'Chốt'], tab: 'Marketer' }));
+    }), { hien: 5, cot: ['Marketer', 'DT New', 'Số new', 'Chi', 'Chốt'], tab: 'Marketer' }));
     ghiChu = `DT New: doanh thu đơn New. Số new: số điện thoại mới chia cho Sale. Tỉ lệ chốt: đơn New đã chốt ÷ số new. Đỏ: chốt dưới ${BOSS_CLOSE_RED}% (từ ${COACH_MIN_BASE} số new).`;
   } else {
     const b = d.ship.byPos, tu = `từ 01/${d.day.slice(5, 7)}`;

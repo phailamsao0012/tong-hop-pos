@@ -11,6 +11,7 @@ import { POS } from '@/lib/shared/report-model';
 import { addDays, vnRangeUtc } from '@/lib/shared/report-time';
 import { REVENUE_AT, revenueDate } from '@/lib/reports/stats';
 import { oldClosedSql, sumOld } from '@/lib/zalo/don-cu';
+import { hiddenReportIds } from '@/lib/zalo/khong-bao-cao';
 import { COUNTED_STAFF, MKT_STAFF, notSan, teamSubquery } from '@/lib/teams/team';
 import { WEB_TEAMS_KEY, parseWebTeams } from '@/lib/teams/web-teams';
 import { mktAnalytics } from '@/lib/reports/mkt-analytics';
@@ -25,7 +26,7 @@ import { posCode } from '@/lib/shared/pos-short';
 import { spKhSql } from '@/lib/shared/san-pham-chung';
 import { mktClosedSql } from '@/lib/reports/mkt-closed';
 import { SP_PRIOR_DAYS, closedBySp, leadsBySp, spNewRows, type SpCostRow, type SpPriorRow } from '@/lib/zalo/new-theo-sp';
-import { OUTSIDE_TEAM, carrierLabel, leadsSplit, shipMonthRows, type BossData, type CskhPosRow, type GoiCell, type MktPersonRow, type MktTeamRow, type PersonRow, type PosRow, type SalePosRow, type TeamRow } from '@/lib/zalo/boss-report';
+import { COACH_MIN_BASE, OUTSIDE_TEAM, carrierLabel, leadsSplit, shipMonthRows, type BossData, type CskhPosRow, type GoiCell, type MktPersonRow, type MktTeamRow, type PersonRow, type PosRow, type SalePosRow, type TeamRow } from '@/lib/zalo/boss-report';
 
 const NET = 'COALESCE(o.net_total,COALESCE(o.current_total,0)-COALESCE(o.total_discount,0))';
 /** Tài khoản MKT: tên có hậu tố MKT, hoặc đã xếp vào team MKT (Cài đặt → Chia team). */
@@ -197,6 +198,13 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
       cells: [...cellMap.values()], goals };
   };
   const s = deptRows('sale'), c = deptRows('cskh');
+  // Người đã nghỉ (mọi tài khoản Pancake đã khoá) hoặc trong danh sách "Không báo cáo" (anh Vũ duyệt 11/12/2026) không bị nêu tên ở "Cần kèm", "Cần chú ý";
+  // bảng theo người giữ dòng của họ để cộng vẫn ra ô tổng. Chỉ đọc danh sách khi có người đủ số để bị nêu tên (xét cả gói riêng của một POS, nơi tỉ lệ có thể
+  // thấp hơn tỉ lệ chung); đọc lỗi thì như chưa có danh sách.
+  if (s.people.some((p) => p.base >= COACH_MIN_BASE)) {
+    const an = await hiddenReportIds(db).catch(() => new Set<string>());
+    for (const p of s.people) if (p.id && an.has(p.id)) p.an = true;
+  }
 
   // MKT: chi phí, DT New theo trang Chi phí & ROAS (mktAnalytics); SỐ VỀ, ĐƠN NEW, TL CHỐT theo đúng trang Marketing trên web (marketingOverview,
   // anh Vũ 16/11/2026: "những số này nên lấy trên web"): số về = SĐT khác nhau trên đơn chia Sale (không cộng trùng theo marketer),
