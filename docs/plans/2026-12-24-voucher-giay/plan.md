@@ -1,6 +1,6 @@
 # Voucher giấy tặng quà: phát, khoá mã, theo dõi
 
-Anh Vũ giao ngày 24/12/2026. Trạng thái: **anh duyệt 10h30 ngày 24/12/2026, code xong trên nhánh `claude/voucher-2412`.** Các chỗ đổi sau khi duyệt nằm ở mục 12.
+Anh Vũ giao ngày 24/12/2026. Trạng thái: **anh duyệt 10h30, lên web 15h16 ngày 24/12/2026** (bản `59628fff`, nhánh `claude/voucher-2412`), đã nạp đủ 300 mã. Nút quét trên app iPhone nằm ở bản 24, chưa đẩy TestFlight. Các chỗ đổi sau khi duyệt nằm ở mục 12.
 
 Bản bấm thử (số ảo): https://claude.ai/artifact/1BaYS6kVXgVfz87ekawsar
 
@@ -183,3 +183,10 @@ Cả bốn việc đã xong trong ngày 24/12: tên quà và hạn theo chữ in
 - **Che mã thêm ở "Đơn gần đây" của trang Marketing.** Tắt công tắc `voucher_v1` vẫn che.
 - **Lưu ý vận hành**: tắt rồi bật lại `voucher_v1`, hoặc nạp mã muộn, thì ghi chú viết trong lúc đó chỉ được đọc khi đơn có thay đổi hoặc tới lượt đối chiếu đêm.
 - **Bài kiểm**: 100 bài riêng cho voucher, cộng một bộ mô phỏng 180.000 chuỗi thao tác ngẫu nhiên, không có chuỗi nào web tự cho quà hai lần.
+
+### Lên web (24/12, 15h16)
+- Gói `dist-59628fff.tgz`: 3 lần dựng, đủ bộ kiểm thử đạt 1.604 bài, chạy thử với đủ 300 mã trên máy tách riêng rồi mới đổi. Web ngắt 15 giây.
+- Ba lượt đồng bộ đầu 42 đến 46 giây, bằng lúc trước khi đổi; không lỗi mới.
+- Nạp mã bằng `scripts/pc/nap-ma-voucher.mjs`: 3 bộ, mỗi bộ 100 tờ; chạy lại lần hai không ghi gì thêm.
+- Trước khi nạp đã đếm: chưa đơn nào trong ngày có ghi sẵn mã, nên không có đơn nào bị đọc sót.
+- Lùi lại: đổi về bản trước, hoặc tắt riêng trang bằng cài đặt `voucher_v1` (mã đã nạp vẫn còn).
