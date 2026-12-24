@@ -226,7 +226,7 @@ Máy chủ soạn sẵn câu chữ để web và app luôn giống nhau, sau nà
 | Lúc | Điều kiện | `chu` | `muc` |
 |---|---|---|---|
 | trước 9h00 | còn người chưa được đọc hôm nay | `Số còn thiếu · web mới lấy xong 19/57 người` | thuong |
-| từ 9h00 | chưa đọc được ai | `Web chưa lấy được ghi chú hôm nay` | chu-y |
+| từ 9h00 | chưa đọc được ai | `Số hôm nay còn thiếu` | chu-y |
 | 9h00–18h00 | còn 3 người chưa được đọc hôm nay | `Đã đếm tới 13:35, trừ 3 người web chưa lấy được` (mốc của những người còn lại) | chu-y |
 | 7h30–18h00 | đủ mốc, không ai quá 60 phút | `Đã đếm tới 14:05` | thuong |
 | 7h30–18h00 | đủ mốc, có người quá 60 phút | `Đã đếm tới 13:02 · web đang lấy trễ` | chu-y |
@@ -236,14 +236,14 @@ Máy chủ soạn sẵn câu chữ để web và app luôn giống nhau, sau nà
 | từ 18h00 | công tắc `notes_day_close_off` đang bật | `Đã đếm tới 17:25` | thuong |
 
 - Buổi tối còn người cả ngày chưa đọc được thì câu nào cũng thêm `, trừ n người web chưa lấy được`, màu `chu-y`, không bao giờ xanh.
-- Chữ dưới tên (`duToiNhan`): `web mới lấy tới 13:05` khi người đó chậm hơn 60 phút; `web chưa lấy được hôm nay` từ 9h00 khi chưa đọc được; `web ngừng lấy từ 12:05` khi bị khoá tài khoản giữa ngày.
+- Chữ dưới tên (`duToiNhan`): `web mới lấy tới 13:05` khi người đó chậm hơn 60 phút; `số hôm nay còn thiếu` từ 9h00 khi chưa đọc được (không ghi "chưa lấy được", vì vài ghi chú vẫn về qua bước khách mới và đơn nên số bên cạnh thường lớn hơn 0); `web ngừng lấy từ 12:05` khi bị khoá tài khoản giữa ngày.
 - Giờ ghi theo giờ VN, dạng `HH:MM`, làm tròn **xuống** phút.
 - Kỳ nhiều ngày có hôm nay: thêm chữ đầu câu, `Hôm nay đã đếm tới 14:05`. Bộ lọc `team=all`: `CSKH: đã đếm tới 14:05`, vì Sale không được đọc theo cách này.
-- `giai`: "Muốn đếm lại trên Pancake thì chỉ đếm ghi chú viết trước 14:05. Số trên web có thể nhiều hơn, vì web đã lấy thêm ghi chú viết sau giờ đó. Một số ghi chú viết trên khách của người ngoài CSKH, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về." Có người chưa đọc được, người chậm hoặc còn người phải đọc lại buổi tối thì thêm số người.
+- `giai`: "Muốn đếm lại trên Pancake thì chỉ đếm ghi chú viết trước 14:05. Số trên web có thể nhiều hơn, vì web đã lấy thêm ghi chú viết sau giờ đó. Một số ghi chú viết trên khách của người ngoài CSKH, người đã nghỉ, khách chưa giao hoặc khách mới đổi người hôm nay có thể tới đêm mới về." Có người chưa đọc được, người chậm hoặc còn người phải đọc lại buổi tối thì thêm số người.
 
 ### 9.4. Hiện trên màn hình
 - **Web, trang Cuộc gọi** (`app/calls-view.tsx`): một `StatusChip` cạnh tiêu đề, chữ là `chu`, màu theo `muc`, có dấu ⓘ; rê chuột, bấm hoặc chạm thì hiện `giai`. Dưới tên từng người hiện `duToiNhan`. Khung Lịch sử của một nhân viên có cùng dấu này. Kỳ có hôm nay thì trang tự tải lại 10 phút một lần khi đang mở.
-- **Khung chú thích dùng chung** (`app/ui/tooltip.tsx`): trên màn cảm ứng chạm để mở và giữ; chạm lại, chạm ra ngoài, chạm vào khung hoặc cuộn khuất thì tắt; chạm vào khung không bấm nhầm nút nằm dưới.
+- **Khung chú thích dùng chung** (`app/ui/tooltip.tsx`): ở chỗ có nút riêng để mở khung (mốc giờ, dấu [i], nút Đồng bộ), trên màn cảm ứng chạm để mở và giữ; chạm lại, chạm ra ngoài, chạm vào khung hoặc cuộn khuất thì tắt; chạm vào khung không bấm nhầm nút nằm dưới. Viên POS và thẻ số giữ như cũ: khung không chặn cú chạm kế tiếp.
 - **Web, Tổng quan CSKH** (`app/team-overview-view.tsx`): nối `chu` vào dòng ghi chú của ô Cuộc gọi.
 - **App** (Tổ app iOS, bản 24, làm sau khi máy chủ có trường): một dòng dưới tên thẻ "Cuộc gọi · Hôm nay", ở màn Chi tiết và màn lịch sử của từng người; chạm vào dòng thì hiện `giai`; dưới tên từng người hiện `duToiNhan`. Hiện nguyên văn chữ máy chủ trả, không tự ghép câu. Không có trường thì không hiện gì.
 - Không thêm hiệu ứng, không thêm màu mới.
@@ -272,19 +272,41 @@ Hai lệnh trong thư mục `do/`, chạy trên máy đặt web, mở database c
 
 Chiều 24/12 chạy thử: mọi POS ra mốc, trễ 20 đến 50 phút so với giờ xem, không ai chậm hơn 60 phút, tính hết dưới 10 mili giây. Trong sổ có vài người đã thôi là người giữ khách, mốc cũ từ sáng; mã tính mốc bỏ qua họ đúng như luật.
 
-## 10. Đợt 5 (24/12): ghi chú trên khách của người giữ quá nhiều trang
+## 10. Đợt 5 (24/12): ghi chú trên khách của người ngoài CSKH, và cột "Note hôm nay"
 
-**Hiện trạng đo được.** Phần lớn ghi chú về web trong 10 đến 30 phút. Riêng ghi chú mà CSKH viết trên khách đứng tên một người ngoài CSKH (khoảng 3% số ghi chú) thì chậm: người đó giữ rất nhiều khách, bước quét chỉ dành cho họ một trang mỗi lượt 5 phút, đọc xong lại nghỉ 60 phút, nên một vòng mất hơn 3 giờ.
+**Hiện trạng đo được.** Phần lớn ghi chú về web trong 10 đến 30 phút. Riêng ghi chú mà CSKH viết trên khách đứng tên một người ngoài CSKH (khoảng 3% số ghi chú) thì chậm: người đó giữ rất nhiều khách, bước quét chỉ dành cho mọi người giữ khách một trang mỗi lượt 5 phút, đọc xong lại nghỉ 60 phút, nên một vòng mất hơn 3 giờ.
 
 **Không làm.** Không tăng trần 100 lượt gọi mỗi giờ mỗi POS, không bớt lượt của nhân viên CSKH.
 
-**Cách làm.** Mỗi lượt đồng bộ, web vẫn dành 5 lượt gọi (mỗi lượt 100 khách, `customer_ids`) để xoay vòng khách của nhân viên CSKH. Từ khi có bước quét theo người, ban ngày phần xoay vòng này gần như làm trùng việc. Vậy từ 7h30 đến 18h00, ở POS có người ngoài CSKH giữ hơn 12 trang khách, 5 lượt gọi đó đổi sang hỏi khách của người ấy có ghi chú trong 90 ngày. Số lượt gọi không đổi.
-- `holdersToWatch` (`lib/pancake/customers-sync.ts`) quyết định có đổi hay không. Ngoài khung giờ, bước quét đang nghỉ vì 429, hoặc danh sách người giữ khách quá một ngày không lập lại thì xoay vòng như cũ.
-- `syncCskhWatch` thêm tham số `noteSince`; con trỏ riêng `giu:<pos>` nên vòng của CSKH không bị lệch.
-- Log mỗi lượt: `giu khach <pos>: hỏi N khách, Pancake trả N, n có ghi chú mới`.
+### 10.1. Lượt xoay vòng ban ngày đổi sang khách của người giữ khách
+Mỗi lượt đồng bộ, web vẫn dành 5 lượt gọi (mỗi lượt 100 khách, `customer_ids`) để xoay vòng khách của nhân viên CSKH. Từ khi có bước quét theo người, ban ngày phần xoay vòng này gần như làm trùng việc. Vậy từ 7h30 đến 18h00, ở POS có người ngoài CSKH giữ hơn 12 trang khách, 5 lượt gọi đó đổi sang hỏi khách có ghi chú trong 90 ngày của **mọi** người giữ khách ở POS đó (cả người giữ ít, vì họ cùng chờ một trang mỗi lượt; cả nhân viên CSKH đã khoá tài khoản mà CSKH khác vẫn gọi khách của họ). Số lượt gọi không đổi.
+- `holdersToWatch` (`lib/pancake/customers-sync.ts`) quyết định có đổi hay không, danh sách xếp theo mã để con trỏ không trỏ sang người khác khi danh sách lập lại mỗi giờ. Ngoài khung giờ, bước quét đang nghỉ vì 429, sổ thiếu danh sách, hoặc danh sách quá một ngày không lập lại thì xoay vòng như cũ.
+- `syncCskhWatch` thêm tham số `noteSince`; con trỏ riêng `giu:<pos>` nên vòng của CSKH không bị lệch. Hết một vòng trong lượt thì dừng lượt đó, không hỏi lại đúng nhóm vừa hỏi. Lô cuối của một người mà không khách nào còn trên Pancake (đã xoá hoặc gộp) thì lượt sau đi tiếp, trước đây kẹt mãi ở đó.
+- Log mỗi lượt: `giu khach <pos>: hỏi N khách, Pancake trả M, K có ghi chú mới`.
 
-**Dự kiến.** Khoảng 7 trên 8 ghi chú loại này rơi vào khách đã có ghi chú trong 90 ngày, hỏi hết nhóm đó mất khoảng 65 phút. Độ trễ trung bình của loại này từ khoảng 80 phút còn khoảng 35 phút. Số còn lại vẫn đi theo bước quét từng trang, xấu nhất vẫn hơn 3 giờ. Đo lại trên máy thật sau ngày đầu rồi mới coi là xong.
+### 10.2. Cột "Note hôm nay", "Cần note" ở mục CSKH
+Hai cột này (và số trên menu, app) đọc `last_note_at`, `note_count` ở dòng khách. Trước đợt này chỉ các lượt hỏi `customer_ids` ghi hai cột đó, nên ban ngày cột chậm hơn số cuộc gọi vài giờ; bỏ lượt xoay vòng mà không sửa chỗ này thì cột còn thiếu nặng hơn. Vậy bước quét theo người ghi luôn hai cột (`writeLastNotes`): khách nào Pancake có ghi chú mới hơn bản đang lưu thì ghi lần note cuối, số ghi chú và mọi ghi chú có trong danh sách. Số ghi chú web giữ khác số Pancake vừa báo thì xếp vào hàng chờ lấy đủ như trước. Bước này lỗi thì chỉ ghi log, số cuộc gọi và mốc giờ vẫn đúng.
 
-**Không đổi.** Trần lượt gọi, bước quét theo người, vòng chốt ngày, cách đếm cuộc, mốc "Đã đếm tới" (mốc của người giữ khách vẫn tính theo bước quét từng trang, nên vẫn là lời hứa chắc chắn).
+### 10.3. Kết quả chạy giả lập cả ngày (Pancake giả, số ảo, chạy đúng mã đồng bộ)
 
-**Bài kiểm.** `tests/cskh-watch.test.ts`: khung giờ, ngưỡng số trang, nghỉ 429, danh sách cũ; chỉ hỏi khách trong 90 ngày, hết vòng quay lại, không đụng con trỏ của CSKH; chạy cả lượt đồng bộ nền ban ngày và buổi tối, đếm số lượt gọi bằng nhau.
+| | Bản đang chạy | Bản mới |
+|---|---|---|
+| "Note hôm nay" lúc 17h so với Pancake giả | 68% | 97% |
+| Ghi chú trên khách của người giữ, khách có ghi chú trong 90 ngày: trung bình, 90% dưới | 73 phút, 163 phút | 30 phút, 64 phút |
+| Ghi chú trên khách của nhân viên CSKH: trung bình | 18 phút | 18 phút |
+| Lượt gọi Pancake 7h30–18h ở POS lớn | 3.601 | 2.890 |
+| 60 phút dày nhất ở POS lớn | 409 | 289 |
+
+Chạy thêm bốn tình huống (Pancake trả chậm, Pancake lỗi 429, 500 và 503, ghi chú bị xoá, POS không có người giữ khách): không tình huống nào có 60 phút dày nhất nhiều lượt gọi hơn bản đang chạy.
+
+**Phần còn chậm.** Khách của người giữ mà quá 90 ngày chưa ai ghi chú, khách chưa giao, khách của nhân viên đã nghỉ mà ít người gọi: vẫn đi theo bước quét từng trang hoặc vòng đêm, xấu nhất vài giờ tới đêm mới về. Câu giải thích của mốc giờ nói rõ điều này.
+
+**Không đổi.** Trần lượt gọi, vòng chốt ngày, cách đếm cuộc, mốc "Đã đếm tới" (mốc của người giữ khách vẫn tính theo bước quét từng trang, nên vẫn là lời hứa chắc chắn), quyền xem.
+
+### 10.4. Bài kiểm
+- `tests/cskh-watch.test.ts`: khung giờ, ngưỡng số trang, nghỉ 429, danh sách cũ, sổ hỏng; chỉ hỏi khách trong 90 ngày, hết vòng thì dừng lượt, lô trống cuối đi tiếp, lô trống đủ 100 khách giữ nguyên con trỏ, hết quỹ giờ thì dừng; chạy cả lượt đồng bộ nền ban ngày và buổi tối, đếm số lượt gọi.
+- `tests/lan-note-cuoi.test.ts`: hai cột theo kịp ngay ở bước quét theo người, danh sách chỉ kèm vài ghi chú, ghi chú bị xoá, không ghi lùi, ghi lỗi không chặn bước quét; "Note hôm nay" đủ ngay sau một lượt đồng bộ ban ngày.
+- Cố tình làm hỏng 20 chỗ trong phần mới: bài kiểm phát hiện cả 20.
+
+### 10.5. Đo lại trên máy thật
+Sáng 25/12: độ trễ của ghi chú trên khách của người giữ (dòng log `giu khach`, trần lượt gọi vẫn dưới 100 mỗi giờ mỗi POS). Chiều 25/12: chạy lại `do/note-hom-nay.ts` để so cột "Note hôm nay" với số ghi chú đã về. Đo xong mới coi là xong.
