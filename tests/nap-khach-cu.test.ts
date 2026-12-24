@@ -8,7 +8,7 @@ import { setPancakeTransport } from '../lib/pancake/pancake';
 // Pancake giả: khách ảo với updated_at rải đều; lọc theo cửa sổ tính cả hai đầu (giống Pancake), đếm số lượt gọi.
 const NOW = Date.parse('2026-12-09T16:00:00Z'); // 23h VN
 type Fake = { calls: number; listed: Map<string, number> };
-function fakePancake(n: number, opts: { ignoreWindow?: boolean; stuckPage?: boolean; spacingSec?: number; total?: number; loi?: (page: number, windowEnd: number) => number | null } = {}): Fake {
+function fakePancake(n: number, opts: { ignoreWindow?: boolean; stuckPage?: boolean; spacingSec?: number; total?: number; loi?: (page: number, windowEnd: number) => number | null; chet?: (size: number) => boolean } = {}): Fake {
   const spacing = opts.spacingSec ?? 3600;
   // Mốc trùng ranh giới cửa sổ: khách cách nhau đúng số giây tròn, nhiều khách rơi đúng mốc đầu/cuối cửa sổ.
   const all = Array.from({ length: n }, (_, i) => ({ id: `kh-${i}`, customer_id: `src-${i}`, name: 'Khách ảo', notes: [], updated_at: new Date((Math.floor(NOW / 1000) - 60 - i * spacing) * 1000).toISOString() }));
@@ -17,7 +17,7 @@ function fakePancake(n: number, opts: { ignoreWindow?: boolean; stuckPage?: bool
     fake.calls++;
     const q = url.searchParams, size = Number(q.get('page_size')), page = Number(q.get('page_number'));
     const s = Number(q.get('start_time_updated_at') ?? -Infinity), e = Number(q.get('end_time_updated_at') ?? Infinity);
-    const hong = size > 1 ? opts.loi?.(page, e) : null;
+    const hong = opts.chet?.(size) ? 403 : size > 1 ? opts.loi?.(page, e) : null;
     if (hong) return new Response('', { status: hong });
     const inWin = opts.ignoreWindow ? all : all.filter((c) => { const t = Date.parse(c.updated_at) / 1000; return t >= s && t <= e; });
     const data = opts.stuckPage ? inWin.slice(0, size) : inWin.slice((page - 1) * size, page * size);
@@ -137,9 +137,32 @@ void test('một trang lỗi mãi: sau 3 lượt cron liền thì bỏ qua trang
   const fake = fakePancake(2000, { spacingSec: 60, loi: (page, e) => { cuoi ||= e; return page === 2 && e === cuoi ? 400 : null; } });
   const loi: number[] = [];
   const { cursor, khach } = await tungLuot(50, (i, c, e) => { if (e) loi.push(c.errorRuns ?? 0); });
-  assert.deepEqual(loi, Array.from({ length: CUSTOMER_WALK_ERROR_RUNS }, (_, i) => i + 1));
+  assert.deepEqual(loi, [...Array.from({ length: CUSTOMER_WALK_ERROR_RUNS - 1 }, (_, i) => i + 1), 0]);
   assert.deepEqual([cursor.completed, cursor.fetched, khach, fake.listed.size], [true, 1900, 1900, 1900], 'chỉ thiếu 100 khách của trang hỏng, đêm sau hỏi lại');
-  assert.ok(canh.mock.calls.some((c) => String(c.arguments[0]).includes('bỏ qua trang 2')));
+  assert.equal(cursor.hourCalls, fake.calls, 'lỗi 4xx chỉ gọi một lượt; lời gọi nhẹ trước khi bỏ trang cũng tính vào trần');
+  assert.equal(canh.mock.calls.filter((c) => String(c.arguments[0]).includes('bỏ qua trang 2')).length, 1);
+});
+
+void test('cả Pancake hay mạng hỏng nhiều lượt cron liền rồi chạy lại: giữ nguyên trang đang đứng, không bỏ sót khách nào', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  const canh = t.mock.method(console, 'warn', () => {});
+  let chet = false;
+  const loi: number[] = [], trang = new Set<number>();
+  const fake = fakePancake(2000, { spacingSec: 60, chet: () => chet });
+  const { cursor, khach } = await tungLuot(50, (i, c, e) => { if (e) { loi.push(c.errorRuns ?? 0); trang.add(c.page!); } chet = i < 6; });
+  assert.deepEqual([loi, trang.size], [[1, 2, 3, 4, 5, 6], 1]);
+  assert.deepEqual([cursor.completed, cursor.fetched, cursor.errorRuns, khach], [true, 2000, undefined, 2000]);
+  assert.equal(cursor.hourCalls, fake.calls);
+  assert.ok(!canh.mock.calls.some((c) => String(c.arguments[0]).includes('bỏ qua trang')));
+});
+
+void test('hỏi tổng số khách bị lỗi: cửa hàng đã nạp xong lần đầu vẫn chỉ đọc lại 60 ngày, lượt gọi vẫn đếm đủ', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  try {
+    const fake = fakePancake(24 * 200, { chet: (size) => size === 1 });
+    const { cursor } = await walk(fake, { callsPerHour: Infinity, tu: { page: 1, firstCompletedAt: '2026-09-19T00:00:00.000Z' } });
+    assert.deepEqual([cursor.completed, cursor.stopReason, cursor.total, cursor.hourCalls], [true, 'đủ 60 ngày', undefined, fake.calls]);
+  } finally { setPancakeTransport(async () => { throw new Error('Transport closed'); }); }
 });
 
 void test('Pancake báo quá nhiều lượt (429) thì không tính là trang hỏng', async (t) => {

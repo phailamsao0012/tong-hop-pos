@@ -27,7 +27,7 @@ export type CustomerCursor = {
 };
 /** Vòng dừng vì lý do này là chưa đọc hết cửa hàng: không tính là đã nạp xong lần đầu, đêm sau đọc lại từ đầu. */
 export const WALK_FILTER_IGNORED = 'Pancake bỏ qua lọc thời gian';
-/** Một trang lỗi chừng này lượt cron liền thì bỏ qua trang đó, để một trang hỏng không giữ vòng duyệt hết đêm này sang đêm khác. */
+/** Một trang lỗi chừng này lượt cron liền mà Pancake vẫn trả lời lời gọi khác thì bỏ qua trang đó, để một trang hỏng không giữ vòng duyệt hết đêm này sang đêm khác. */
 export const CUSTOMER_WALK_ERROR_RUNS = 3;
 const statusOf = (error: unknown) => (error instanceof PancakeError ? error.status : undefined);
 /** Trần lượt gọi danh sách khách mỗi giờ mỗi POS khi nạp khách cũ (10/12/2026, sau cảnh báo truy cập bất thường của Pancake):
@@ -37,7 +37,7 @@ export const CUSTOMER_WALK_CALLS_PER_HOUR = 150;
 export const CUSTOMER_WALK_MAX_PAGES_PER_WINDOW = 60;
 /** Vòng đêm, sau lần nạp đầu: chỉ đọc lại khách có sửa trong chừng này ngày (24/12/2026). Đủ rộng hơn 45 ngày của bước dò thiếu, và POS đông nhất vẫn xong trong một đêm. */
 export const CUSTOMER_WALK_REPEAT_DAYS = 60;
-/** Cửa hàng tới chừng này khách thì đêm nào cũng đọc hết danh sách như trước, không cắt ở 60 ngày (tối đa khoảng 100 lượt gọi). */
+/** Cửa hàng tới chừng này khách thì đêm nào cũng đọc hết danh sách như trước, không cắt ở 60 ngày (tối đa khoảng 200 lượt gọi). */
 export const CUSTOMER_WALK_FULL = 10_000;
 export const customerWalkHour = (ms: number) => new Date(ms + 7 * 3600000).toISOString().slice(0, 13);
 /** Số khách trong trang có updated_at nằm ngoài cửa sổ đã hỏi (giây Unix, nới 1 giờ hai đầu). */
@@ -254,7 +254,6 @@ export async function syncCustomersBackfill(db: D1Database, shop: { id: string; 
   let page = cursor.windowEnd ? (cursor.page || 1) : 1;
   let fetched = cursor.fetched ?? 0, total = cursor.total, records = 0, completed = false, capped = false;
   let lastSig = cursor.lastSig, stopReason: string | undefined, pageError: unknown, errorRuns = cursor.errorRuns ?? 0;
-  if (errorRuns >= CUSTOMER_WALK_ERROR_RUNS) { console.warn(`customers backfill ${shop.id}: bỏ qua trang ${page} (lỗi ${errorRuns} lượt liền)`); page++; lastSig = undefined; errorRuns = 0; }
   // Trần lượt gọi mỗi giờ mỗi POS: sang giờ mới thì đếm lại.
   const hourKey = customerWalkHour(Date.now());
   let hourCalls = cursor.hourKey === hourKey ? cursor.hourCalls ?? 0 : 0;
@@ -271,7 +270,15 @@ export async function syncCustomersBackfill(db: D1Database, shop: { id: string; 
     let result: Awaited<ReturnType<typeof listCustomersPage>>;
     // Trang lỗi: vẫn lưu các trang đã đọc và số lượt đã gọi, lượt cron sau đọc tiếp từ đúng trang này; lỗi được báo sau khi lưu.
     try { result = await listCustomersPage(shop.shop_id!, apiKey, { page_size: String(PAGE_SIZE), page_number: String(page), start_time_updated_at: String(windowStart), end_time_updated_at: String(windowEnd) }); }
-    catch (error) { pageError = error; countRetries(error); if (statusOf(error) !== 429) errorRuns++; break; }
+    catch (error) {
+      pageError = error; countRetries(error);
+      // Chỉ bỏ qua trang khi Pancake còn trả lời một lời gọi nhẹ: cả Pancake hay mạng đang hỏng thì giữ nguyên trang, không bỏ nhầm trang tốt.
+      if (statusOf(error) !== 429 && ++errorRuns >= CUSTOMER_WALK_ERROR_RUNS && canCall() && await listCustomersPage(shop.shop_id!, apiKey, { page_size: '1', page_number: '1' }, { attempts: 1 }).then(() => true, () => false)) {
+        console.warn(`customers backfill ${shop.id}: bỏ qua trang ${page} (lỗi ${errorRuns} lượt liền)`);
+        page++; lastSig = undefined; errorRuns = 0;
+      }
+      break;
+    }
     errorRuns = 0;
     const rows = result.data ?? [];
     const sig = rows.length ? `${str(rows[0].id) ?? ''}|${str(rows.at(-1)!.id) ?? ''}|${rows.length}` : '';
