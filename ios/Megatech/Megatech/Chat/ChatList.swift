@@ -118,6 +118,10 @@ struct ChatHome: View {
         }
         .onChange(of: store.openRoomId, initial: true) { _, _ in openPendingRoom() }
         .onChange(of: store.rooms.count) { _, _ in openPendingRoom() }
+        #if DEBUG
+        // Lượt chụp ảnh (số ảo): MEGATECH_DBG_TIM_TN=<chữ> mở sẵn ô tìm trong Tin nhắn với chữ đó.
+        .task { if let q = ProcessInfo.processInfo.environment["MEGATECH_DBG_TIM_TN"] { query = q } }
+        #endif
         .onChange(of: scenePhase) { old, phase in
             if phase == .active && old != .active {
                 Task {
@@ -158,12 +162,12 @@ struct ChatHome: View {
                 .frame(height: 44)
                 .background(Palette.mtSurfaceCard, in: .capsule)
 
-                Button("Đóng") {
+                Button {
                     query = ""
                     searchFocused = false
+                } label: {
+                    Text("Đóng").coChu(15, .semibold).foregroundStyle(Palette.mtBrandPrimary).chuTrenVet()
                 }
-                .coChu(15, .semibold)
-                .foregroundStyle(Palette.mtBrandPrimary)
             } else {
                 // Bản 23 khuôn "Danh sách": tên trang 30 chữ mực, nút tròn trắng bên phải.
                 Text("Tin nhắn")
@@ -516,7 +520,7 @@ struct ChatHome: View {
 
         return List {
             if !matchedRooms.isEmpty {
-                Section(k.isEmpty ? "Tìm gần đây / Hội thoại ghim" : "Nhóm & Trò chuyện (\(matchedRooms.count))") {
+                Section {
                     ForEach(matchedRooms) { r in
                         Button {
                             searchFocused = false
@@ -538,11 +542,11 @@ struct ChatHome: View {
                         }
                         .buttonStyle(.bam)
                     }
-                }
+                } header: { MucDau(k.isEmpty ? "Tìm gần đây / Hội thoại ghim" : "Nhóm & Trò chuyện (\(matchedRooms.count))") }
             }
 
             if !matchedPeople.isEmpty {
-                Section("Đồng nghiệp trong danh bạ (\(matchedPeople.count))") {
+                Section {
                     ForEach(matchedPeople) { p in
                         Button {
                             Task {
@@ -557,11 +561,11 @@ struct ChatHome: View {
                         }
                         .buttonStyle(.bam)
                     }
-                }
+                } header: { MucDau("Đồng nghiệp trong danh bạ (\(matchedPeople.count))") }
             }
 
             if !matchedMessages.isEmpty {
-                Section("Tin nhắn khớp nội dung (\(matchedMessages.count))") {
+                Section {
                     ForEach(matchedMessages.prefix(30), id: \.msg.id) { hit in
                         Button {
                             searchFocused = false
@@ -590,15 +594,16 @@ struct ChatHome: View {
                         }
                         .buttonStyle(.bam)
                     }
-                }
+                } header: { MucDau("Tin nhắn khớp nội dung (\(matchedMessages.count))") }
             }
 
             if !k.isEmpty && matchedRooms.isEmpty && matchedPeople.isEmpty && matchedMessages.isEmpty {
                 TrangRong("Không tìm thấy kết quả", icon: "magnifyingglass", mota: "Thử tìm bằng từ khoá khác hoặc tên đồng nghiệp không dấu.")
-                    .listRowSeparator(.hidden)
+                    .listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
         }
-        .listStyle(.plain)
+        // Bản 25: ẩn nền trơn của List để thấy nền khắc như danh sách hội thoại.
+        .listStyle(.insetGrouped).scrollContentBackground(.hidden)
     }
 
     private func openPendingRoom() {

@@ -419,7 +419,7 @@ struct VanDonTabView: View {
     @State private var error: String?
 
     private static let s3Periods: [Period] = [.today, .yesterday, .week, .month]
-    private var loadKey: String { "\(period.key)|\(pos)" }
+    private var loadKey: String { "\(period.khoa)|\(pos)" }
 
     var body: some View {
         Embed(embedded: embedded, title: "Vận đơn") {
@@ -961,11 +961,11 @@ struct VanDonTabView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Theo từng đơn vị vận chuyển (\(period.title))")
                     .coChu(15, .bold)
-                    .foregroundStyle(Palette.ink)
+                    .foregroundStyle(Palette.ink).chuTrenNen()
                 Spacer()
                 Text("Chạm thẻ mở trang riêng")
                     .mtFont(.caption)
-                    .foregroundStyle(Palette.muted)
+                    .foregroundStyle(Palette.muted).chuTrenNen()
             }
             .padding(.top, 6)
 
@@ -1066,7 +1066,7 @@ struct VanDonTabView: View {
         return VStack(alignment: .leading, spacing: 10) {
             Text("Đối soát xác nhận & bước đơn")
                 .coChu(15, .bold)
-                .foregroundStyle(Palette.ink)
+                .foregroundStyle(Palette.ink).chuTrenNen()
                 .padding(.top, 6)
 
             NavigationLink(value: Route.dept(.vandon)) {
@@ -1440,7 +1440,7 @@ struct GioSoDong: View {
                 Circle().fill(cu ? Palette.warn : Palette.mtBrandPrimary).frame(width: 7, height: 7)
             }
             Text("Cập nhật \(GioSo.ngay(luc).map { Fmt.hm($0) } ?? "")").coChu(13, .medium).foregroundStyle(cu ? Palette.warn : Palette.muted).chuTrenNen()
-            Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted.opacity(0.8)).chuTrenNen()
+            Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted).chuTrenNen()
         }
         .padding(.horizontal, 6)
         .accessibilityElement(children: .combine)

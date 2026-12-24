@@ -61,7 +61,7 @@ struct TheDoanhThuCongTy: View {
     @State private var motLuot = false
     @Environment(\.scenePhase) private var phase
     /// Bản 25: khoá có cả ngày của kỳ: app nằm nền qua đêm, mở lại là khoá đổi, ô tự tải lại, số hôm qua không khớp khoá mới.
-    private var key: String { "\(period.key)|\(period.range.0)|\(period.range.1)|\(pos)" }
+    private var key: String { "\(period.khoa)|\(period.range.0)|\(period.range.1)|\(pos)" }
     private var hom: Bool { period == .today }
 
     var body: some View {
@@ -467,7 +467,7 @@ struct CapNhatLuc: View {
                 Text(syncedAt.map { "Cập nhật \(Fmt.time($0))" } ?? (dauTai ? "Đang tải số" : sync.subtitle)).coChu(13, .medium).foregroundStyle(Palette.muted)
                     .chuTrenNen()
                 if !dauTai {
-                    Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted.opacity(0.8)).chuTrenNen()
+                    Text("· kéo xuống để tải lại").coChu(13).foregroundStyle(Palette.muted).chuTrenNen()
                 }
             }
             .padding(.horizontal, 6).frame(minHeight: 44, alignment: .leading).contentShape(.rect)

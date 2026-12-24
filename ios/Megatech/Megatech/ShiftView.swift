@@ -166,7 +166,7 @@ struct ShiftView: View {
                         }.buttonStyle(.bam)
                     }
                 }
-                if let s = d.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(s))").font(.caption).foregroundStyle(Color.inkSoft) }
+                if let s = d.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(s))").font(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }
             } else if error == nil { Skeleton(height: 100); SkeletonGrid(tiles: 4) }
         }
         .sheet(isPresented: $pickingDate) {

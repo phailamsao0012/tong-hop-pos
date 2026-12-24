@@ -28,7 +28,7 @@ struct HomeView: View {
     /// Mở lại tab mà số chưa quá 60 giây thì không tải lại (kéo để làm mới thì luôn tải).
     @State private var fresh = Freshness()
     /// Bản 25: khoá có cả ngày của kỳ, sang ngày mới mở lại app thì task(id: key) tải lại, số hôm qua không còn khớp khoá.
-    private var key: String { "\(period.key)|\(period.range.0)|\(period.range.1)|\(pos)|\(product)" }
+    private var key: String { "\(period.khoa)|\(period.range.0)|\(period.range.1)|\(pos)|\(product)" }
     @Environment(\.scenePhase) private var phase
     /// 4 bảng đọc /api/reports/sections, web chỉ mở cho người xem được Tổng quan POS.
     private var allowed: Bool { auth.me?.canView("overview") ?? false }
@@ -109,6 +109,8 @@ struct HomeView: View {
                 // tăng lamMoi để thẻ xanh cũng tải ép, không dùng số nhớ của ngày cũ.
                 .onChange(of: phase) { _, p in
                     if p == .active, !dataKey.isEmpty, dataKey != key { lamMoi += 1 }
+                    // Lần trước mở lúc mất mạng (đang hiện khung lỗi, chưa có số): quay lại app thì tự thử lại.
+                    if p == .active, error != nil, sections == nil { Task { await load() } }
                 }
             }
         }
@@ -313,7 +315,7 @@ struct OverviewView: View {
                         }.padding(.top, 4)
                     }
                     if activePos == nil && !hideMoney { PosBreakdown(rows: data?.current.byPos ?? [], total: t.closedNet, pick: { posBinding.wrappedValue = $0 }, prev: data?.compare?.byPos ?? []) }
-                    if let synced = data?.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(synced))").font(.caption).foregroundStyle(Color.inkSoft) }
+                    if let synced = data?.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(synced))").font(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }
                 } else if error == nil { SkeletonGrid(tiles: 4) }
             }.padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
         }
@@ -379,7 +381,7 @@ struct CenterBlocks: View {
     /// Lần tải gần nhất có phần chưa tải được: câu lỗi và số phần lỗi (trong 8 nguồn).
     @State private var failText: String?
     @State private var failCount = 0
-    private var key: String { "\(period.key)|\(team)|\(pos)|\(product)|\(applied?.id ?? "")" }
+    private var key: String { "\(period.khoa)|\(team)|\(pos)|\(product)|\(applied?.id ?? "")" }
     private var r: (String, String) { period.range }
     /// Kỳ, POS, bộ phận, nhóm đơn của khối: chạm một nhân viên mở đơn chốt của người đó với đúng bộ lọc này (kế hoạch 1.6).
     private var filters: OrderFilters { OrderFilters(range: r, pos: pos, team: team, product: product) }
@@ -448,7 +450,7 @@ struct CenterBlocks: View {
                         MTTrendChart(points: chartPoints(series), height: 150, value: { hideMoney ? "•••" : Fmt.shortVnd($0) }, scope: ScopeText.text(period: period, pos: nil) + filterSuffix)
                     }
                 }
-                if applied != nil { Text("Số theo team đang chọn.").font(.caption).foregroundStyle(Palette.muted) }
+                if applied != nil { Text("Số theo team đang chọn.").font(.caption).foregroundStyle(Palette.muted).chuTrenNen() }
             } else if let failText {
                 StateView(error: failText) { await load(force: true) }
             } else { StateView(loading: "Đang tải số theo POS…") }
@@ -465,15 +467,15 @@ struct CenterBlocks: View {
             if let t = report?.current.total {
                 // Khung 03: hero "DOANH THU ĐƠN CHỐT" có biểu đồ và lưới 2×2, rồi thẻ Mục tiêu tháng.
                 metricsHero(t, report?.compare?.total)
-                if applied != nil { Text("Chốt nóng chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
+                if applied != nil { Text("Chốt nóng chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }
                 if applied != nil { Color.clear.frame(height: 0).id("muc-tieu-team") }
                 if applied != nil {
-                    Text("Mục tiêu tháng chưa tính theo team").font(.subheadline).foregroundStyle(Color.inkSoft)
+                    Text("Mục tiêu tháng chưa tính theo team").font(.subheadline).foregroundStyle(Color.inkSoft).chuTrenNen()
                 } else {
                     goalCard(t)
                 }
                 PancakeRefCard(start: r.0, end: r.1, posIds: posIds)
-                if applied != nil { Text("Số tham chiếu Pancake chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
+                if applied != nil { Text("Số tham chiếu Pancake chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }
             } else if failText == nil || loading { SkeletonGrid(tiles: 6) }
 
             // Xu hướng 30 ngày

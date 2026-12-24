@@ -35,7 +35,7 @@ struct PipelineView: View {
 
     /// Gốc tab Đơn hàng: mở lại tab mà số chưa quá 60 giây thì không tải lại (kéo để làm mới thì luôn tải).
     @State private var fresh = Freshness()
-    private var mainKey: String { "\(period.key)|\(basis)|\(pos)" }
+    private var mainKey: String { "\(period.khoa)|\(basis)|\(pos)" }
     private var hasSearchQuery: Bool { !typed.trimmingCharacters(in: .whitespaces).isEmpty }
 
     private struct StageBar: Identifiable {
@@ -273,7 +273,7 @@ struct PipelineView: View {
         return VStack(alignment: .leading, spacing: 10) {
             Text("Đề mục tra cứu chi tiết")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Palette.muted)
+                .foregroundStyle(Palette.muted).chuTrenNen()
                 .padding(.horizontal, 2)
                 .padding(.top, 2)
 

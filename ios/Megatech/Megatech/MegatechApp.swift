@@ -111,6 +111,7 @@ struct MegatechApp: App {
             .task { auth.lock = lock; await auth.start() }
             .onChange(of: phase, initial: true) { _, p in
                 lock.phaseChanged(p, signedIn: auth.state == .signedIn)
+                if p == .active { NgayMoi.shared.capNhat() }  // sang ngày mới thì các trang tự tải lại
                 #if DEBUG
                 // Cờ chụp đảo số ảo (bản Debug): Activity.request chỉ chạy khi app đang hiện, nên gọi lúc phase active.
                 if p == .active, IslandCenter.demoMode != nil { Task { await IslandCenter.shared.startDemo() } }

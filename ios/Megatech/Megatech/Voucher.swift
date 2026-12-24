@@ -243,7 +243,7 @@ struct VoucherView: View {
                     TrangRong("Chưa dùng được Quét voucher", icon: "lock.fill", mota: "Tài khoản này chưa được mở trang voucher.").cardSurface()
                 } else {
                     khungQuet
-                    if dangHoi { HStack(spacing: 10) { ProgressView(); Text("Đang kiểm mã…").coChu(15).foregroundStyle(Palette.muted) }.padding(.horizontal, 6) }
+                    if dangHoi { HStack(spacing: 10) { ProgressView(); Text("Đang kiểm mã…").coChu(15).foregroundStyle(Palette.muted).chuTrenNen() }.padding(.horizontal, 6) }
                     if let ketQua, !dangHoi { theKetQua(ketQua) }
                     if !dangQuet {
                         // Đang ghi (phát, gỡ) thì khoá: bấm quét tờ khác giữa chừng là mất câu trả lời của tờ này.

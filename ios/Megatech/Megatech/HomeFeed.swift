@@ -136,8 +136,8 @@ struct HomeFeed: View {
         VStack(alignment: .leading, spacing: MT.cellGap) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Theo bộ phận").mtFont(.cardHeader).foregroundStyle(Palette.ink)
-                    Text("Xem riêng, không cộng lại · So cùng giờ hôm qua").mtFont(.caption).foregroundStyle(Palette.muted)
+                    Text("Theo bộ phận").mtFont(.cardHeader).foregroundStyle(Palette.ink).chuTrenNen()
+                    Text("Xem riêng, không cộng lại · So cùng giờ hôm qua").mtFont(.caption).foregroundStyle(Palette.muted).chuTrenNen()
                 }
                 Spacer(minLength: 8)
                 InfoButton(deptInfo).modifier(HeaderSquare())
@@ -145,7 +145,7 @@ struct HomeFeed: View {
             if let error { StateView(error: error, compact: true) { await reload(force: true) } }
             deptGrid
             if !showSale && !showCskh && !canMkt {
-                Text("Tài khoản chưa được cấp xem doanh thu bộ phận.").font(.footnote).foregroundStyle(Palette.muted)
+                Text("Tài khoản chưa được cấp xem doanh thu bộ phận.").font(.footnote).foregroundStyle(Palette.muted).chuTrenNen()
             }
         }.id("hom-nay-2")
     }

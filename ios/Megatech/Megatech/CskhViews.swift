@@ -48,6 +48,31 @@ enum Period: Hashable, Identifiable {
     var label: String { let r = range; return r.0 == r.1 ? Fmt.day(r.0) : "\(Fmt.day(r.0)) – \(Fmt.day(r.1))" }
 }
 
+/// Ngày VN hôm nay, đổi khi quay lại app (MegatechApp): trang mở từ hôm qua, để qua đêm rồi mở lại thì tự tải số ngày mới
+/// (trước đây số hôm qua nằm dưới chữ "Hôm nay" tới khi kéo xuống).
+@Observable final class NgayMoi {
+    static let shared = NgayMoi()
+    private(set) var ymd = VNDate.string(.now)
+    #if DEBUG
+    /// Thử tay "app để qua đêm" (giờ máy ảo đi theo máy Mac, không đổi riêng được): lùi ngày đã nhớ một ngày,
+    /// đưa app xuống nền rồi mở lại là capNhat() thấy sang ngày mới (MEGATECH_DBG_NGAY_CU=1, xem Tabs.swift).
+    func luiMotNgay() { ymd = VNDate.string(.now.addingTimeInterval(-86_400)); print("[NGAY] lui ve \(ymd)") }
+    #endif
+    func capNhat() {
+        let n = VNDate.string(.now)
+        if n != ymd {
+            #if DEBUG
+            print("[NGAY] sang ngay moi: \(ymd) -> \(n)")
+            #endif
+            ymd = n
+        }
+    }
+}
+extension Period {
+    /// Khoá tải số của một trang: kỳ + ngày hôm nay. Chỉ dùng cho .task(id:) và so số đang hiện; lưu máy thì vẫn dùng key.
+    var khoa: String { "\(key)|\(NgayMoi.shared.ymd)" }
+}
+
 /// Nút chọn kỳ như web: các mốc nhanh + "Khoảng tuỳ chọn…" mở bảng chọn 2 ngày.
 struct PeriodMenu: View {
     @Binding var period: Period
@@ -208,7 +233,7 @@ struct CallsView: View {
             ScopeFilterPill(period: periodBinding, pos: posBinding)
             if let error, data == nil { StateView(error: error) { await load() } }
             // Bản 25: mốc giờ web đã đếm tới (coverage.duToi), nguyên văn.
-            if let moc = data?.coverage?.moc { MocGioDem(moc: moc).padding(.horizontal, 4) }
+            if let moc = data?.coverage?.moc { MocGioDem(moc: moc, trenNen: true).padding(.horizontal, 4) }
             if let d = data {
                 let rows = staffRows
                 let notes = rows.reduce(0) { $0 + $1.callCount }, pn = prev?.staff.filter { !isSystemStaffAccount($0.name) && (dept.isEmpty || $0.department == dept) }.reduce(0) { $0 + $1.callCount }
@@ -379,10 +404,10 @@ struct CallsView: View {
                 } else if careLoading {
                     StateView(loading: "Đang tải danh sách khách…", compact: true)
                 }
-                Text("Cuộc gọi = một ghi chú nhân viên viết trên hồ sơ khách ở Pancake. Đơn chốt tính theo người bán trên đơn, ngày xác nhận lần đầu.").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                Text("Cuộc gọi = một ghi chú nhân viên viết trên hồ sơ khách ở Pancake. Đơn chốt tính theo người bán trên đơn, ngày xác nhận lần đầu.").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
             } else if error == nil { SkeletonGrid(tiles: 2); Skeleton(height: 200) }
         }
-        .task(id: "\(period.key)|\(filter)|\(staffPick)|\(posIds.joined())") { await load() }
+        .task(id: "\(period.khoa)|\(filter)|\(staffPick)|\(posIds.joined())") { await load() }
         .pullToReload { await load() }
     }
     /// Kỳ này, kỳ trước và danh sách khách (khi lọc) tải cùng lúc.
@@ -524,7 +549,7 @@ struct CareView: View {
                         NavigationLink(value: Route.calls(team: "cskh")) { HStack(spacing: 3) { Text("Xem chi tiết"); Image(systemName: "chevron.right").mtFont(.caption) }.mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line)) }.buttonStyle(.bam)
                     }
                 }
-                Text("Phân loại theo mức độ ưu tiên").mtFont(.body).foregroundStyle(Color.ink)
+                Text("Phân loại theo mức độ ưu tiên").mtFont(.body).foregroundStyle(Color.ink).chuTrenNen()
                 let over20 = cur?.over20 ?? d.summary.over20, over7 = cur?.over7 ?? cleanStaff.reduce(0) { $0 + $1.over7 }, never = cur?.neverNoted ?? d.summary.neverNoted, today = cur?.notedToday ?? cleanStaff.reduce(0) { $0 + $1.notedToday }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: MT.cellGap) {
                     PrioTile(label: "Cần chăm sóc", n: over20, tint: .bad, on: prio == "20") { prio = prio == "20" ? "" : "20"; minDays = prio.isEmpty ? 0 : 20; sort = "note_old" }
@@ -715,7 +740,7 @@ struct RepurchaseView: View {
                     FunnelLine(label: "Mua lại trong kỳ", n: d.summary.repurchase.customers, of: max(1, f.once), tint: .brand)
                 }
                 if !d.byTag.isEmpty {
-                    HStack { Text("Sản phẩm mua lại nhiều").mtFont(.cardHeader); Spacer(); Hint(text: "Theo thẻ trên đơn") }
+                    HStack { Text("Sản phẩm mua lại nhiều").mtFont(.cardHeader).chuTrenNen(); Spacer(); Hint(text: "Theo thẻ trên đơn") }
                     HStack(spacing: 10) {
                         ForEach(d.byTag.sorted { $0.resaleOrders > $1.resaleOrders }.prefix(2), id: \.tag) { t in
                             Panel(padding: 12) {
@@ -729,7 +754,7 @@ struct RepurchaseView: View {
                         }
                     }
                 }
-                HStack { Text("Theo nhân viên").mtFont(.cardHeader); Spacer(); if !sellerId.isEmpty { Button("Bỏ lọc") { sellerId = "" }.mtFont(.caption).foregroundStyle(Color.brand) } }
+                HStack { Text("Theo nhân viên").mtFont(.cardHeader).chuTrenNen(); Spacer(); if !sellerId.isEmpty { Button { sellerId = "" } label: { Text("Bỏ lọc").mtFont(.caption).foregroundStyle(Color.brand).chuTrenNen() } } }
                 VStack(spacing: 0) {
                     let list = Array(d.byEmployee.filter { !isSystemStaffAccount($0.name) }.prefix(8))
                     ForEach(Array(list.enumerated()), id: \.element.id) { i, e in
@@ -744,7 +769,7 @@ struct RepurchaseView: View {
                         .mtGreenRow(index: i, showTop: false, showBottom: i < list.count - 1)
                     }
                 }.cardSurface(radius: MT.rCard)
-                HStack { Text("Khách vừa mua lại").mtFont(.cardHeader); Spacer(); Hint(text: "\(d.recent.count) đơn") }
+                HStack { Text("Khách vừa mua lại").mtFont(.cardHeader).chuTrenNen(); Spacer(); Hint(text: "\(d.recent.count) đơn") }
                 VStack(spacing: 10) {
                     ForEach(Array(d.recent.prefix(15).enumerated()), id: \.offset) { _, r in
                         Panel(padding: 12) {
@@ -766,7 +791,7 @@ struct RepurchaseView: View {
                 }
             } else if error == nil { SkeletonGrid(tiles: 2); Skeleton(height: 150) }
         }
-        .task(id: "\(period.key)|\(sellerId)|\(posIds.joined())") { await load() }
+        .task(id: "\(period.khoa)|\(sellerId)|\(posIds.joined())") { await load() }
         .pullToReload { await load() }
     }
     /// Kỳ này và kỳ trước tải cùng lúc.
@@ -1154,7 +1179,7 @@ struct CompareView: View {
     private var periodBinding: Binding<Period> {
         Binding(get: { nav?.period ?? ownPeriod }, set: { ownPeriod = $0; nav?.period = $0 })
     }
-    private var loadKey: String { "\(period.key)|\(effTeam)|\(pos)|\(product)|\(applied?.id ?? "")" }
+    private var loadKey: String { "\(period.khoa)|\(effTeam)|\(pos)|\(product)|\(applied?.id ?? "")" }
     @State private var teamPick = "sale"
     @State private var ownPeriod: Period
     @State private var sort = "closedNet"
@@ -1367,7 +1392,7 @@ struct CompareView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Top 3 Nhân sự Dẫn đầu")
                     .mtFont(.cardHeader)
-                    .foregroundStyle(Palette.ink)
+                    .foregroundStyle(Palette.ink).chuTrenNen()
                 Spacer(minLength: 8)
                 Button {
                     drillSheet = .ranking
@@ -1377,7 +1402,7 @@ struct CompareView: View {
                         Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
                     }
                     .font(.system(size: 12.5, weight: .bold))
-                    .foregroundStyle(Palette.accent)
+                    .foregroundStyle(Palette.accent).chuTrenNen()
                 }
                 .buttonStyle(.bam)
             }
@@ -1432,7 +1457,7 @@ struct CompareView: View {
         return VStack(alignment: .leading, spacing: 10) {
             Text("Nghiệp vụ & Phân tích chuyên sâu")
                 .mtFont(.cardHeader)
-                .foregroundStyle(Palette.ink)
+                .foregroundStyle(Palette.ink).chuTrenNen()
                 .padding(.top, 2)
 
             Button {
@@ -1519,7 +1544,7 @@ struct CompareView: View {
             compactTable(rows)
             Text("Cách tính: đơn chia = đơn có người bán được gán trong kỳ; đơn chốt theo ngày xác nhận lần đầu; tỷ lệ chốt = \(MetricPrefs.shared.rateShort).")
                 .mtFont(.caption)
-                .foregroundStyle(Color.inkSoft)
+                .foregroundStyle(Color.inkSoft).chuTrenNen()
         } else if error == nil {
             Skeleton(height: 180)
             Skeleton(height: 240)
@@ -1668,7 +1693,7 @@ struct CompareView: View {
         .tint(Palette.accent)
         .presentationDetents([.large])
         .presentationCornerRadius(MT.rSheet)
-        .presentationBackground(Palette.bg)
+        .presentationBackground(Palette.bg).environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
         .presentationDragIndicator(.visible)
     }
 
@@ -1693,7 +1718,7 @@ struct CompareView: View {
         .tint(Palette.accent)
         .presentationDetents([.medium, .large])
         .presentationCornerRadius(MT.rSheet)
-        .presentationBackground(Palette.bg)
+        .presentationBackground(Palette.bg).environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
         .presentationDragIndicator(.visible)
     }
 
@@ -1795,7 +1820,7 @@ struct CompareView: View {
         @State private var missing = false
         @State private var explanation: InfoText?
         @State private var expandedGroups: Set<String> = []
-        private var key: String { period.key + "|" + pos + "|" + (hrTeam ?? "") }
+        private var key: String { period.khoa + "|" + pos + "|" + (hrTeam ?? "") }
         var body: some View {
             VStack(alignment: .leading, spacing: MT.cardGap) {
                 if let report {
@@ -2104,7 +2129,7 @@ struct BatchesView: View {
                 }
             } else if error == nil { SkeletonGrid(tiles: 2); Skeleton(height: 120) }
         }
-        .task(id: "\(period.key)|\(effTeam)|\(posIds.joined())") { await load() }
+        .task(id: "\(period.khoa)|\(effTeam)|\(posIds.joined())") { await load() }
         .pullToReload { await load() }
     }
     @MainActor private func load() async {

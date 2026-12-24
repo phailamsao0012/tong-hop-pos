@@ -59,9 +59,9 @@ struct DeleteAccountView: View {
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
             } header: {
-                Text("Xác nhận")
+                MucDau("Xác nhận")
             } footer: {
-                Text("Gõ chữ XOA để xác nhận xoá vĩnh viễn tài khoản (chấp nhận cả XOÁ / XÓA khi bật bộ gõ tiếng Việt).")
+                MucDau("Gõ chữ XOA để xác nhận xoá vĩnh viễn tài khoản (chấp nhận cả XOÁ / XÓA khi bật bộ gõ tiếng Việt).")
             }
             if let notice { Text(notice).font(.caption).foregroundStyle(Color.good) }
             if let error { Text(error).font(.caption).foregroundStyle(Color.bad) }
@@ -92,9 +92,9 @@ struct DeleteAccountView: View {
                 }
             } footer: {
                 if appleOnly {
-                    Text("Tài khoản đăng nhập bằng Apple: xác nhận bằng Apple rồi chọn \"Xoá vĩnh viễn\" ở bước cuối để hoàn tất.")
+                    MucDau("Tài khoản đăng nhập bằng Apple: xác nhận bằng Apple rồi chọn \"Xoá vĩnh viễn\" ở bước cuối để hoàn tất.")
                 } else if googleOnly {
-                    Text("Tài khoản đăng nhập bằng Google: máy chủ yêu cầu phiên Google mới trong vòng 10 phút. Nếu phiên đã cũ, bấm \"Đăng nhập lại Google để xác nhận xoá\" ngay tại đây.")
+                    MucDau("Tài khoản đăng nhập bằng Google: máy chủ yêu cầu phiên Google mới trong vòng 10 phút. Nếu phiên đã cũ, bấm \"Đăng nhập lại Google để xác nhận xoá\" ngay tại đây.")
                 }
             }
         }

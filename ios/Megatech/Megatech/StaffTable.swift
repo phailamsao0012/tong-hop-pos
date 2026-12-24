@@ -174,7 +174,7 @@ struct StaffTableBlock: View {
     @Environment(AppNav.self) private var tourNav: AppNav?
     @State private var tourAppeared = false
     #endif
-    private var key: String { "\(period.key)|\(pos)|\(team)|\(hrTeam?.id ?? "")" }
+    private var key: String { "\(period.khoa)|\(pos)|\(team)|\(hrTeam?.id ?? "")" }
     private var subtitle: String {
         let department: String = team == "sale" ? StaffTerms.saleSubtitle : StaffTerms.cskhSubtitle
         return "\(department)\(StaffTerms.subtitleSuffix)"

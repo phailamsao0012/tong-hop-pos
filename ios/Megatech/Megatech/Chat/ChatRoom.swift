@@ -186,6 +186,7 @@ struct ChatRoomView: View {
             content(room)
         } else {
             TrangRong("Không còn cuộc trò chuyện này", icon: "bubble.left.and.exclamationmark.bubble.right")
+                .frame(maxWidth: .infinity, maxHeight: .infinity).brandNav()
         }
     }
 
@@ -552,14 +553,14 @@ struct ChatRoomView: View {
             .buttonStyle(.bam)
 
             if selecting {
-                Button("Xong") {
+                Button {
                     withAnimation(.easeOut(duration: 0.2)) {
                         selecting = false
                         selected = []
                     }
+                } label: {
+                    Text("Xong").font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.mtBrandPrimary).chuTrenVet()
                 }
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(Palette.mtBrandPrimary)
                 .padding(.horizontal, 8)
             } else {
                 HStack(spacing: 0) {
@@ -838,6 +839,7 @@ struct ChatRoomView: View {
                             Text("\(room.typing.map { store.name($0).split(separator: " ").last.map(String.init) ?? "" }.joined(separator: ", ")) đang soạn tin...")
                                 .font(.system(size: 12.5).italic())
                                 .foregroundStyle(Color.mtTextSecondary)
+                                .chuTrenNen(wpColor)
                             Spacer()
                         }
                         .padding(.horizontal, 8)
@@ -2859,6 +2861,7 @@ struct ChatRoomView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
+                .environment(\.trongThe, true)  // thanh tìm nền trơn
             }
             Divider()
         }

@@ -232,7 +232,7 @@ struct HROverviewView: View {
                     Text("Kỳ báo cáo: \(periodLabel)")
                         .mtFont(.caption)
                         .fontWeight(.semibold)
-                        .foregroundStyle(Color.inkSoft)
+                        .foregroundStyle(Color.inkSoft).chuTrenNen()
                     Spacer()
                     periodMenu
                 }
@@ -242,7 +242,7 @@ struct HROverviewView: View {
                 if let e = store.overviewError, store.overview == nil || stale {
                     Label(stale ? "Không tải được số \(store.period.title.lowercased()). \(e)" : e, so: "wifi.exclamationmark")
                         .foregroundStyle(Color.bad)
-                        .font(.subheadline)
+                        .font(.subheadline).chuTrenNen()
                 }
 
                 if let d = store.overview, !stale {
@@ -266,7 +266,7 @@ struct HROverviewView: View {
                     }
                     Text("Quân số = nhân sự đang làm việc ở cuối kỳ. Tỷ lệ biến động (nghỉ việc) = số nghỉ trong kỳ ÷ quân số bình quân đầu và cuối kỳ.")
                         .mtFont(.caption)
-                        .foregroundStyle(Color.inkSoft)
+                        .foregroundStyle(Color.inkSoft).chuTrenNen()
                 } else if store.overviewError == nil {
                     Skeleton(height: 190)
                     Skeleton(height: 150)
@@ -476,7 +476,7 @@ struct HROverviewView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Phân hệ Quản trị Nhân sự")
                 .mtFont(.cardHeader)
-                .foregroundStyle(Palette.ink)
+                .foregroundStyle(Palette.ink).chuTrenNen()
                 .padding(.top, 2)
 
             Button {
@@ -642,7 +642,7 @@ struct HRPeopleList: View {
                 .padding(.leading, 12).padding(.trailing, store.q.isEmpty ? 12 : 2)
                 .frame(minHeight: 44)
                 .background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
-                if let e = store.peopleError, store.people == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline) }
+                if let e = store.peopleError, store.people == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline).chuTrenNen() }
                 if let d = store.people {
                     filters(d)
                     let list = rows(d)
@@ -785,7 +785,7 @@ struct PersonView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                if let error, d == nil { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad) }
+                if let error, d == nil { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad).chuTrenNen() }
                 if let d {
                     header(d.employee)
                     if auth.me?.role == "owner", d.performance?.posUserId != nil { profileContent }
@@ -922,8 +922,8 @@ struct PersonView: View {
         let rank = p.rank.map { "\($0)/\(p.peers ?? 0)" } ?? "—"
         let since = (p.lifetime?.firstDay).map { " · từ \(Fmt.day($0))" } ?? ""
         return VStack(alignment: .leading, spacing: 10) {
-            HStack { Text("Bán hàng tháng \(Fmt.monthLabel(p.month))").mtFont(.cardHeader).foregroundStyle(Color.ink); Spacer(); Hint(text: "Từ dữ liệu POS") }
-            Text("Tài khoản POS đang xem · Tổng từ trước tới nay không cộng nhiều tài khoản").mtFont(.caption).foregroundStyle(Color.mtTextSecondary)
+            HStack { Text("Bán hàng tháng \(Fmt.monthLabel(p.month))").mtFont(.cardHeader).foregroundStyle(Color.ink).chuTrenNen(); Spacer(); Hint(text: "Từ dữ liệu POS") }
+            Text("Tài khoản POS đang xem · Tổng từ trước tới nay không cộng nhiều tài khoản").mtFont(.caption).foregroundStyle(Color.mtTextSecondary).chuTrenNen()
             MTMetricHeroCard(label: "Doanh thu tháng", value: hideMoney ? "•••" : (p.revenue.map(Fmt.shortMoney) ?? "—"),
                 scope: Fmt.monthLabel(p.month) + " · Tài khoản POS đang xem",
                 comparison: p.revenue.flatMap { Fmt.delta($0, p.prevSameDays) })
@@ -932,7 +932,7 @@ struct PersonView: View {
                 KpiCard(icon: "trophy.fill", tint: .warn, label: "Hạng trong bộ phận", value: rank, note: p.rank == nil ? "Chưa có doanh thu" : "Theo doanh thu tháng")
                 KpiCard(icon: "sum", tint: Palette.mtRolePurpleInk, label: "Từ trước tới nay", value: hideMoney ? "•••" : Fmt.shortMoney(p.lifetime?.revenue ?? 0), note: "\(Fmt.int(p.lifetime?.closedOrders ?? 0)) đơn chốt\(since)")
             }
-            Text("So với cùng kỳ tháng trước (cùng số ngày): \(hideMoney ? "•••" : Fmt.shortMoney(p.prevSameDays ?? 0))").mtFont(.caption).foregroundStyle(Color.inkSoft)
+            Text("So với cùng kỳ tháng trước (cùng số ngày): \(hideMoney ? "•••" : Fmt.shortMoney(p.prevSameDays ?? 0))").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
             if !pts.isEmpty {
                 Panel {
                     HStack { Text("Doanh thu 6 tháng").mtFont(.body); Spacer(); Hint(text: "Doanh thu đơn chốt theo tháng") }
@@ -1091,7 +1091,7 @@ struct HROrgView: View {
                 .padding(.leading, 12).padding(.trailing, q.isEmpty ? 12 : 2)
                 .frame(minHeight: 44)
                 .background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
-                if let e = store.orgError, store.org == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline) }
+                if let e = store.orgError, store.org == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline).chuTrenNen() }
                 if let d = store.org {
                     if q.trimmingCharacters(in: .whitespaces).isEmpty {
                         let totals = headcounts(d.units)
@@ -1167,9 +1167,9 @@ struct HROrgView: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Ico(b.id == "__none" ? "building.columns.fill" : "building.2.fill").mtFont(.body).foregroundStyle(Color.brand)
-                Text(b.name).mtFont(.body).foregroundStyle(Color.ink)
+                Text(b.name).mtFont(.body).foregroundStyle(Color.ink).chuTrenNen()
                 Spacer()
-                Text("\(b.units.count) phòng / team").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                Text("\(b.units.count) phòng / team").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
             }
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { i, l in
@@ -1321,7 +1321,7 @@ struct HRApprovalsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background((t.ok ? Color.good : Color.bad).opacity(0.1), in: .rect(cornerRadius: MT.rCell))
                 }
-                if let e = store.approvalsError, list == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline) }
+                if let e = store.approvalsError, list == nil { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).font(.subheadline).chuTrenNen() }
                 if tab == "pending" && !mine.isEmpty {
                     PrimaryButton(title: "Duyệt tất cả (\(mine.count))", icon: "checkmark.circle.fill", tint: .good) { confirmIds = mine.map(\.id); confirming = true }
                         .disabled(!busy.isEmpty).opacity(busy.isEmpty ? 1 : 0.5)

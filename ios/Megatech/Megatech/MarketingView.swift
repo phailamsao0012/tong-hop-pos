@@ -155,7 +155,7 @@ struct MarketingView: View {
     private var isMktNvTour: Bool { ProcessInfo.processInfo.environment["MEGATECH_TOUR"] == "mktnv" }
     #endif
 
-    private var key: String { [period.key, pos, marketerId ?? "-", teamId ?? "-", product.map { "p:" + $0 } ?? "-"].joined(separator: "|") }
+    private var key: String { [period.khoa, pos, marketerId ?? "-", teamId ?? "-", product.map { "p:" + $0 } ?? "-"].joined(separator: "|") }
     private var filtered: Bool { marketerId != nil || teamId != nil || product != nil || !pos.isEmpty }
     private var posName: String { PosBreakdown.names[pos] ?? pos }
     /// Tài khoản bị giới hạn POS: máy chủ tự thu hẹp số đơn về các POS được cấp (lib/access.ts).
@@ -236,7 +236,7 @@ struct MarketingView: View {
                 }
                 #endif
 
-                Text(source(d)).mtFont(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text(source(d)).mtFont(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true).chuTrenNen()
             } else if let error {
                 StateView(error: error) { await load() }
             } else {
@@ -261,12 +261,12 @@ struct MarketingView: View {
         if filtered {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    Text("Đang xem").mtFont(.body).foregroundStyle(Color.inkSoft)
+                    Text("Đang xem").mtFont(.body).foregroundStyle(Color.inkSoft).chuTrenNen()
                     if !pos.isEmpty { chip("storefront", posName) { posBinding.wrappedValue = "" } }
                     if let id = marketerId { chip("person.fill", d.filters.marketerName ?? d.people.first { $0.id == id }?.name ?? "Marketer") { marketerId = nil } }
                     else if let id = teamId { chip("person.2.fill", d.filters.teamName ?? d.teams.first { $0.id == id }?.name ?? "Team") { teamId = nil } }
                     if let p = product { chip("shippingbox.fill", Self.productName(p)) { product = nil } }
-                    Button { marketerId = nil; teamId = nil; product = nil; posBinding.wrappedValue = "" } label: { Text("Bỏ lọc").mtFont(.body).foregroundStyle(Color.inkSoft).underline() }.buttonStyle(.bam)
+                    Button { marketerId = nil; teamId = nil; product = nil; posBinding.wrappedValue = "" } label: { Text("Bỏ lọc").mtFont(.body).foregroundStyle(Color.inkSoft).underline().chuTrenNen() }.buttonStyle(.bam)
                 }
             }
         }
@@ -370,7 +370,7 @@ struct MarketingView: View {
         return VStack(alignment: .leading, spacing: 10) {
             Text("Phân tích & Bảng xếp hạng chuyên sâu")
                 .mtFont(.cardHeader)
-                .foregroundStyle(Palette.ink)
+                .foregroundStyle(Palette.ink).chuTrenNen()
                 .padding(.top, 2)
 
             Button {
@@ -469,7 +469,7 @@ struct MarketingView: View {
         .tint(Palette.accent)
         .presentationDetents([.large])
         .presentationCornerRadius(MT.rSheet)
-        .presentationBackground(Palette.bg)
+        .presentationBackground(Palette.bg).environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
         .presentationDragIndicator(.visible)
     }
 

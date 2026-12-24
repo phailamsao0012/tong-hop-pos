@@ -14,7 +14,7 @@ struct AppSettingsView: View {
             HStack(spacing: 6) {
                 MetricIcon("capsule.fill", size: 12, weight: .bold).foregroundStyle(Color.brand)
                 Text("Dynamic Island và màn khoá").mtFont(.body).foregroundStyle(Color.ink)
-            }.padding(.top, 4)
+            }.chuTrenNen().padding(.top, 4)
             Toggle(isOn: $island) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Hiện số hôm nay").font(.system(size: 14, weight: .medium)).foregroundStyle(Color.ink)
@@ -35,7 +35,7 @@ struct AppSettingsView: View {
                 HStack(spacing: 6) {
                     MetricIcon("sparkles", size: 12, weight: .bold).foregroundStyle(Color.brand)
                     Text("Màn logo khi mở app").mtFont(.body).foregroundStyle(Color.ink)
-                }.padding(.top, 4)
+                }.chuTrenNen().padding(.top, 4)
                 VStack(spacing: 0) {
                     ForEach(Array(IntroMode.allCases.enumerated()), id: \.element) { i, m in
                         let on = m == introMode
@@ -57,7 +57,7 @@ struct AppSettingsView: View {
                 HStack(spacing: 6) {
                     MetricIcon("square.grid.2x2.fill", size: 12, weight: .bold).foregroundStyle(Color.brand)
                     Text("Mở app vào").mtFont(.body).foregroundStyle(Color.ink)
-                }.padding(.top, 4)
+                }.chuTrenNen().padding(.top, 4)
                 VStack(spacing: 0) {
                     ForEach(Array(OpenTab.allCases.enumerated()), id: \.element) { i, t in
                         let on = t == openTab

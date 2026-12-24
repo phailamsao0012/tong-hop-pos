@@ -121,7 +121,7 @@ private struct Surface: ViewModifier {
     var tint: Color = Palette.accent
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.background(Palette.mtSurfaceCard, in: .rect(cornerRadius: radius, style: .continuous))
+        content.environment(\.trongThe, true).background(Palette.mtSurfaceCard, in: .rect(cornerRadius: radius, style: .continuous))
             // Bản 23: cắt theo góc bo để nền sọc dòng đầu, dòng cuối không lòi góc vuông ra ngoài thẻ.
             .clipShape(.rect(cornerRadius: radius, style: .continuous))
             .overlay {
@@ -695,8 +695,8 @@ struct SectionHead: View {
             if let count { Text("\(count)").font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(Palette.badge, in: .capsule) }
             Spacer()
             if let action {
-                if let route { NavigationLink(value: route) { HStack(spacing: 2) { Text(action); Image(systemName: "chevron.right").font(.caption2.weight(.bold)) }.font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent) } }
-                else { Text(action).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent) }
+                if let route { NavigationLink(value: route) { HStack(spacing: 2) { Text(action); Image(systemName: "chevron.right").font(.caption2.weight(.bold)) }.font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent).chuTrenNen() } }
+                else { Text(action).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent).chuTrenNen() }
             }
         }
         if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).chuTrenNen() }
@@ -969,7 +969,7 @@ struct TabPage<Content: View>: View {
             }
             #endif
             .scrollsToTopOnReselect(proxy, anchor: "tab-dau")
-        }.refreshHost(outer: outer).background { NenTren() }
+        }.refreshHost(outer: outer).background { NenTren() }.environment(\.trongThe, false)
         .navigationTitle(title).toolbar(.hidden, for: .navigationBar)
     }
 }
@@ -981,6 +981,7 @@ extension View {
         self.navigationBarTitleDisplayMode(.inline).toolbarBackground(.hidden, for: .navigationBar)
             .overlay(alignment: .top) { DauConNen() }
             .background { NenTren() }.scrollContentBackground(.hidden).tint(Palette.accent)
+            .environment(\.trongThe, false)  // trang mở từ trong thẻ (phiếu) thì bật quầng lại
             .scrollDismissesKeyboard(.interactively)
     }
     func cardShadow() -> some View { modifier(CardShadow()) }

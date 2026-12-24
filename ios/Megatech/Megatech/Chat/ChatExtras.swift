@@ -853,6 +853,7 @@ struct ChatMediaVaultView: View {
                     }
                 }
             }
+            .environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
             .navigationTitle("Ảnh, file, link")
             .navigationBarTitleDisplayMode(.inline)
             .fullScreenCover(isPresented: Binding(get: { previewImage != nil }, set: { if !$0 { previewImage = nil } })) {
@@ -1010,6 +1011,7 @@ struct ZaloPinnedMessagesScreen: View {
                 }
             }
         }
+        .environment(\.trongThe, true)
         .navigationTitle("Tin nhắn đã ghim")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -1061,6 +1063,7 @@ struct ZaloGroupBoardScreen: View {
                 }
             }
         }
+        .environment(\.trongThe, true)
         .navigationTitle("Nhắc hẹn & Bình chọn")
         .navigationBarTitleDisplayMode(.inline)
     }

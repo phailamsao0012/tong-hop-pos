@@ -196,7 +196,7 @@ struct ChildHeader: View {
 extension View {
     /// Màn con: ẩn nav bar (đầu trang là ChildHeader), giữ vuốt từ mép trái để quay lại, che vùng thanh trạng thái.
     func childChrome() -> some View {
-        self.toolbar(.hidden, for: .navigationBar).modifier(StatusBarBackdrop())
+        self.toolbar(.hidden, for: .navigationBar).modifier(StatusBarBackdrop()).environment(\.trongThe, false)
     }
 }
 

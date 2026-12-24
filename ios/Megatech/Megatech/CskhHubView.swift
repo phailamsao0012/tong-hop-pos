@@ -196,7 +196,7 @@ struct CskhHubHome: View {
     @State private var undoTimerTask: Task<Void, Never>? = nil
 
     private var posIds: [String] { nav.pos.isEmpty ? [] : [nav.pos] }
-    private var loadKey: String { "\(nav.period.key)|\(nav.pos)" }
+    private var loadKey: String { "\(nav.period.khoa)|\(nav.pos)" }
     private var monthYM: String { String(VNDate.string(.now).prefix(7)) }
 
     var body: some View {
@@ -1310,7 +1310,7 @@ struct CskhHubHome: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Quản lý chuyên sâu CSKH")
                 .coChu(15, .bold)
-                .foregroundStyle(Palette.ink)
+                .foregroundStyle(Palette.ink).chuTrenNen()
                 .padding(.top, 4)
 
             NavigationLink(value: Route.page("repurchase")) {

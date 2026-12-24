@@ -39,6 +39,8 @@ struct ZbsCardData: Codable, Hashable, Identifiable {
 struct MTZbsNotificationCard: View {
     let card: ZbsCardData
     var showTopTimePill: Bool = false
+    /// true: thẻ nằm trên trang có nền khắc (Thông báo), giờ dưới thẻ cần quầng.
+    var trenNen = false
     var onAction: (String) -> Void
 
     @Environment(\.colorScheme) private var scheme
@@ -213,10 +215,8 @@ struct MTZbsNotificationCard: View {
             }
 
             if let t = card.timeText, !t.isEmpty {
-                Text(t)
-                    .font(.caption2.weight(.medium))
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.muted)
+                let gio = Text(t).font(.caption2.weight(.medium)).monospacedDigit().foregroundStyle(Palette.muted)
+                Group { if trenNen { gio.chuTrenNen() } else { gio } }
                     .padding(.trailing, 4)
             }
         }

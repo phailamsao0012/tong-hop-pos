@@ -42,6 +42,8 @@ typealias CallDuToi = API.CallDuToi
 /// Dòng nhỏ dưới tên thẻ / tên màn: thuong xám, chu-y màu theo dõi, tot xanh. Dài thì xuống dòng. Có giai thì chạm để mở.
 struct MocGioDem: View {
     let moc: CallDuToi
+    /// true: dòng nằm thẳng trên nền khắc (trang Cuộc gọi CSKH), chữ cần quầng. Trong thẻ thì để false.
+    var trenNen = false
     @State private var mo = false
 
     private var mau: Color {
@@ -61,7 +63,10 @@ struct MocGioDem: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Ico(hinh, size: 12).foregroundStyle(mau).accessibilityHidden(true)
-                        Text(chu).coChu(12.5, .semibold).foregroundStyle(mau)
+                        Group {
+                            if trenNen { Text(chu).coChu(12.5, .semibold).foregroundStyle(mau).chuTrenNen() }
+                            else { Text(chu).coChu(12.5, .semibold).foregroundStyle(mau) }
+                        }
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }

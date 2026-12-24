@@ -297,7 +297,7 @@ struct WidgetDiagnosticsView: View {
                 } else {
                     ProgressView().frame(maxWidth: .infinity).padding(40)
                 }
-                Text("Không có số liệu hay thông tin cá nhân trong màn này").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                Text("Không có số liệu hay thông tin cá nhân trong màn này").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
             }
             .padding(16)
         }

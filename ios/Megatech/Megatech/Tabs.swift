@@ -315,6 +315,12 @@ struct RootTabs: View {
             try? await Task.sleep(for: .milliseconds(1200))
             handleDeepLink(u)
         }
+        // Thử tay app để qua đêm: 8 giây sau khi mở, lùi ngày đã nhớ (NgayMoi.luiMotNgay).
+        .task {
+            guard ProcessInfo.processInfo.environment["MEGATECH_DBG_NGAY_CU"] == "1" else { return }
+            try? await Task.sleep(for: .seconds(8))
+            NgayMoi.shared.luiMotNgay()
+        }
         // Lượt chụp ảnh (số ảo): MEGATECH_DBG_MO mở một tab / trang không có đường dẫn riêng.
         .task {
             guard let m = ProcessInfo.processInfo.environment["MEGATECH_DBG_MO"] else { return }
@@ -897,9 +903,9 @@ struct AlertsPage: View {
         }()
 
         return VStack(alignment: .leading, spacing: 12) {
-            Text("Thẻ thông báo & báo cáo").mtFont(.caption).fontWeight(.bold).foregroundStyle(Palette.muted)
+            Text("Thẻ thông báo & báo cáo").mtFont(.caption).fontWeight(.bold).foregroundStyle(Palette.muted).chuTrenNen()
             ForEach(cardsToRender) { card in
-                MTZbsNotificationCard(card: card) { act in
+                MTZbsNotificationCard(card: card, trenNen: true) { act in
                     ZbsActionRouter.handle(act, nav: nav)
                 }
             }
@@ -1473,7 +1479,7 @@ struct MoreHome: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Phiên đăng nhập & Tài khoản")
                 .font(.system(size: 13.5, weight: .bold))
-                .foregroundStyle(Palette.muted)
+                .foregroundStyle(Palette.muted).chuTrenNen()
                 .padding(.horizontal, 4)
                 .padding(.top, 2)
 
@@ -1613,7 +1619,7 @@ struct SatelliteSection: View {
     var body: some View {
         let list = rows
         if !list.isEmpty {
-            Text("Web vệ tinh").mtFont(.body).foregroundStyle(Color.inkSoft).padding(.top, 4)
+            Text("Web vệ tinh").mtFont(.body).foregroundStyle(Color.inkSoft).chuTrenNen().padding(.top, 4)
             VStack(spacing: 0) {
                 ForEach(Array(list.enumerated()), id: \.element.id) { i, m in
                     if SatelliteCenter.known.contains(m.id) {

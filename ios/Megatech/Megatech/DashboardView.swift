@@ -100,7 +100,7 @@ struct PosBreakdown: View {
     var series: [API.SeriesRow] = []
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack { Text("Theo POS").font(.title3.weight(.bold)).foregroundStyle(Palette.ink); Spacer(); Text("chạm để chỉ xem POS đó").font(.footnote).foregroundStyle(Palette.muted) }
+            HStack { Text("Theo POS").font(.title3.weight(.bold)).foregroundStyle(Palette.ink).chuTrenNen(); Spacer(); Text("chạm để chỉ xem POS đó").font(.footnote).foregroundStyle(Palette.muted).chuTrenNen() }
             VStack(spacing: 12) {
                 ForEach(rows.sorted { $0.closedNet > $1.closedNet }, id: \.posId) { r in
                     Button { pick(r.posId) } label: {

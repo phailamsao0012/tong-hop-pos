@@ -69,7 +69,7 @@ struct RecruitView: View {
                         FilterChip(label: "Lịch phỏng vấn", on: tab == "interviews") { tab = "interviews"; status = "booked" }
                     }
                 }
-                if let error, data == nil { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad) }
+                if let error, data == nil { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad).chuTrenNen() }
                 if let d = data {
                     if tab == "overview" || tab == "positions" {
                         MTMetricHeroCard(label: "Tổng ứng viên", value: Fmt.int(Double(d.candidates.count)) + " ứng viên",
@@ -87,9 +87,9 @@ struct RecruitView: View {
                         Panel { Text("Vị trí tuyển dụng").mtFont(.body); ForEach(positions, id: \.self) { p in let n = d.candidates.filter { $0.position == p }.count; Button { position = p; tab = "list" } label: { HStack { Text(p).mtFont(.body).foregroundStyle(Color.ink); Spacer(); Text("\(n) ứng viên").mtFont(.body); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) }.padding(.vertical, 6).contentShape(.rect) }.buttonStyle(.bam); Divider() } }
                     } else {
                         HStack(spacing: 10) {
-                            VStack(alignment: .leading, spacing: 4) { Text("Vị trí tuyển dụng").mtFont(.caption).foregroundStyle(Color.inkSoft); Menu { Button("Tất cả vị trí") { position = "" }; ForEach(positions, id: \.self) { p in Button(p) { position = p } } } label: { SelectBox(text: position.isEmpty ? "Tất cả vị trí" : position) } }
+                            VStack(alignment: .leading, spacing: 4) { Text("Vị trí tuyển dụng").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen(); Menu { Button("Tất cả vị trí") { position = "" }; ForEach(positions, id: \.self) { p in Button(p) { position = p } } } label: { SelectBox(text: position.isEmpty ? "Tất cả vị trí" : position) } }
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Trạng thái").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                Text("Trạng thái").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
                                 Menu {
                                     Button("Tất cả") { status = "" }
                                     Divider()
@@ -182,7 +182,7 @@ struct CandidateView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                if let error { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad) }
+                if let error { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad).chuTrenNen() }
                 if let d {
                     let c = d.candidate
                     Panel {
@@ -249,7 +249,7 @@ struct CvPreview: View {
         NavigationStack {
             Group {
                 if let file { QuickLookView(url: file).ignoresSafeArea(edges: .bottom) }
-                else if let error { TrangRong("Không mở được CV", icon: "exclamationmark.triangle", mota: error, bao: true) }
+                else if let error { TrangRong("Không mở được CV", icon: "exclamationmark.triangle", mota: error, bao: true).environment(\.trongThe, true) }
                 else { Skeleton(height: 320).padding(16).frame(maxHeight: .infinity, alignment: .top) }
             }
             .navigationTitle(name).navigationBarTitleDisplayMode(.inline)

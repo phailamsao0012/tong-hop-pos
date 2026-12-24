@@ -126,17 +126,21 @@ struct HoaTietThe: View {
         }
     }
 }
+/// true khi đang ở trong thẻ hay phiếu nền trơn: chữ không cần quầng. Thẻ (cardSurface) bật, khung trang (brandNav, childChrome, TabPage) tắt lại.
+private struct TrongTheKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues { var trongThe: Bool { get { self[TrongTheKey.self] } set { self[TrongTheKey.self] = newValue } } }
 /// Chữ nằm thẳng trên nền khắc: quầng màu nền để nét khắc không cắt ngang chữ.
 struct ChuTrenNen: ViewModifier {
     /// nil: lấy đúng màu nền khắc tại chỗ chữ đang đứng (vệt xanh đầu màn nhạt dần xuống mtBackground, xem NenTren.mauTai).
     var mau: Color? = nil
     @Environment(\.colorSchemeContrast) private var tuongPhan
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.trongThe) private var trongThe
     @ViewBuilder func body(content: Content) -> some View {
         // Bản 25: quầng đặc tô đúng màu nền rồi cắt theo hình chữ nở 2,5 pt (8 bản sao lệch quanh nét), làm mềm 1,2 pt.
         // Cách cũ (.brightness(1) rồi nhân màu) vượt mức trắng: viền trắng ở màn sáng, hào quang xanh ở màn tối.
         // Tăng tương phản thì hoạ tiết đã ẩn (HoaTietNen), nên không cần quầng.
-        if tuongPhan == .increased {
+        if tuongPhan == .increased || trongThe {
             content
         } else {
             content.background {
@@ -151,7 +155,8 @@ struct ChuTrenNen: ViewModifier {
                                     content.offset(x: 2.5 * cos(a), y: 2.5 * sin(a))
                                 }
                             }
-                            .padding(6).blur(radius: 1.2)
+                            // Không thêm .padding ở đây: mask đã nhận đúng khung w × h của chữ, phần lệch 2,5 pt và làm mềm tràn ra ngoài không bị cắt.
+                            .blur(radius: 1.2)
                         }
                 }
                 .allowsHitTesting(false).accessibilityHidden(true)
@@ -456,13 +461,13 @@ struct TenMuc: View {
                 Group {
                     if let route { NavigationLink(value: route) { tLabel(trailing) } }
                     else if let action { Button(action: action) { tLabel(trailing) } }
-                    else { Text(trailing).coChu(15, .semibold).foregroundStyle(Palette.muted) }
+                    else { Text(trailing).coChu(15, .semibold).foregroundStyle(Palette.muted).chuTrenNen() }
                 }.buttonStyle(.bam)
             }
         }.padding(.horizontal, 4).padding(.top, 6)
     }
     private func tLabel(_ t: String) -> some View {
-        Text(t).coChu(15, .semibold).foregroundStyle(Palette.accent)
+        Text(t).coChu(15, .semibold).foregroundStyle(Palette.accent).chuTrenNen()
             .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(.rect)
     }
 }

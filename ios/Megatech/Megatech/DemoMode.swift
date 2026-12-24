@@ -3668,6 +3668,7 @@ enum DemoMode {
     }
 }
 #endif
+#if DEBUG  // Bản 25: mẫu số ảo và lỗi giả chỉ có trong bản Debug (Release không có DemoMode).
 
 /// Bản 25: câu mẫu mốc giờ Cuộc gọi cho demo (số ảo). MEGATECH_DEMO_MOC = 0 (không có), 1…6 (câu mẫu), mặc định 1.
 enum DemoMoc {
@@ -3701,3 +3702,4 @@ enum DemoRefLoi {
         }
     }
 }
+#endif

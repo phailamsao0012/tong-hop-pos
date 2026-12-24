@@ -231,6 +231,8 @@ struct HrTeamErrorView: View {
                 .font(.footnote.weight(.semibold)).foregroundStyle(Palette.ink).padding(.horizontal, 10).padding(.vertical, 7)
                 .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.line) }
         }.font(.subheadline).fixedSize(horizontal: false, vertical: true)
+            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.mtSurfaceCard, in: .rect(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -249,7 +251,7 @@ private struct HrNoticeModifier: ViewModifier {
             content.safeAreaInset(edge: .top, spacing: 0) {
                 HrTeamNotice(applies: false, deptLabel: dept)
                     .padding(.horizontal, 16).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Palette.bg)
+                    .background { DauManNen() }  // như đầu màn của TabPage: có hoạ tiết, mờ dần 14 pt, không cắt cứng
             }
         } else {
             content

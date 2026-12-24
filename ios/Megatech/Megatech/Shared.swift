@@ -1479,7 +1479,7 @@ struct CustomerSearchView: View {
             EmptyView()
         case .incomplete:
             Label("Gõ SĐT đủ 9–11 số hoặc tên khách từ 3 chữ cái.", so: "info.circle")
-                .mtFont(.caption).fontWeight(.medium).foregroundStyle(Color.inkSoft)
+                .mtFont(.caption).fontWeight(.medium).foregroundStyle(Color.inkSoft).chuTrenNen()
         case .term(let t):
             if found.loading { Skeleton(height: 180) }
             else if let e = found.error { StateView(error: e, compact: true) { await retry() } }
@@ -1492,7 +1492,7 @@ struct CustomerSearchView: View {
                             .mtFont(.body).foregroundStyle(Color.inkSoft)
                     }
                 } else {
-                    Text(countLine).mtFont(.caption).fontWeight(.medium).foregroundStyle(Color.inkSoft)
+                    Text(countLine).mtFont(.caption).fontWeight(.medium).foregroundStyle(Color.inkSoft).chuTrenNen()
                     VStack(spacing: 10) {
                         ForEach(found.rows) { r in
                             NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone)) {

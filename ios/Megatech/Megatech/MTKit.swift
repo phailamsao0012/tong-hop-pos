@@ -346,6 +346,7 @@ struct MTFilterSheet<Content: View>: View {
         }.tint(Palette.accent).presentationDetents([.medium, .large])
             .presentationCornerRadius(MT.rSheet).presentationBackground(Palette.card).presentationDragIndicator(.visible)
             .presentationContentInteraction(.scrolls)
+            .environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
     }
 }
 

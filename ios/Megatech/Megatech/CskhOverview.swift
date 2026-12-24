@@ -18,7 +18,7 @@ struct CskhOverviewView: View {
     private var periodBinding: Binding<Period> {
         Binding(get: { nav?.period ?? ownPeriod }, set: { ownPeriod = $0; nav?.period = $0 })
     }
-    private var loadKey: String { "\(activePeriod.key)|\(activePos)|\(applied?.id ?? "")" }
+    private var loadKey: String { "\(activePeriod.khoa)|\(activePos)|\(applied?.id ?? "")" }
     @State private var ownPeriod: Period
     @State private var ownPos: String
     private let product: String
@@ -165,7 +165,7 @@ struct CskhOverviewView: View {
             if applied != nil {
                 Text("Khối tiến độ KPI tháng tính trên toàn bộ phận CSKH.")
                     .font(.caption)
-                    .foregroundStyle(Color.inkSoft)
+                    .foregroundStyle(Color.inkSoft).chuTrenNen()
             }
         }
         .id("team-cskh-kpi")
@@ -177,7 +177,7 @@ struct CskhOverviewView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Top 3 Nhân sự CSKH Dẫn đầu")
                     .mtFont(.cardHeader)
-                    .foregroundStyle(Palette.ink)
+                    .foregroundStyle(Palette.ink).chuTrenNen()
                 Spacer(minLength: 8)
                 Button {
                     showFullStaffSheet = true
@@ -187,7 +187,7 @@ struct CskhOverviewView: View {
                         Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
                     }
                     .font(.system(size: 12.5, weight: .bold))
-                    .foregroundStyle(Palette.accent)
+                    .foregroundStyle(Palette.accent).chuTrenNen()
                 }
                 .buttonStyle(.bam)
             }
@@ -250,7 +250,7 @@ struct CskhOverviewView: View {
         return VStack(alignment: .leading, spacing: 10) {
             Text("Nghiệp vụ & Phân tích chuyên sâu")
                 .mtFont(.cardHeader)
-                .foregroundStyle(Palette.ink)
+                .foregroundStyle(Palette.ink).chuTrenNen()
                 .padding(.top, 2)
 
             if me?.canView("repurchase") != false {
@@ -332,7 +332,7 @@ struct CskhOverviewView: View {
             if applied != nil, badge != nil {
                 Text("Số cuộc gọi hôm nay và khách quá 20 ngày tính trên toàn đội CSKH.")
                     .font(.caption)
-                    .foregroundStyle(Color.inkSoft)
+                    .foregroundStyle(Color.inkSoft).chuTrenNen()
             }
         }
     }
@@ -383,7 +383,7 @@ struct CskhOverviewView: View {
         .tint(Palette.accent)
         .presentationDetents([.large])
         .presentationCornerRadius(MT.rSheet)
-        .presentationBackground(Palette.bg)
+        .presentationBackground(Palette.bg).environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
         .presentationDragIndicator(.visible)
     }
 

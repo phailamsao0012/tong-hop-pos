@@ -155,7 +155,7 @@ struct MetricSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 PageTitle(title: "Cách tính", subtitle: "Một cách tính cho mọi trang báo cáo")
-                if let e = prefs.error { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).mtFont(.body) }
+                if let e = prefs.error { Label(e, so: "wifi.exclamationmark").foregroundStyle(Color.bad).mtFont(.body).chuTrenNen() }
                 group("Tỷ lệ chốt so với", icon: "ic_m_rate", keys: Self.rateKeys, bases: l.rateBases, selected: s.rateBase) { var n = s; n.rateBase = $0; return n }
                 group("Tỷ lệ hoàn chia cho", icon: "ic_m_returned", keys: Self.returnKeys, bases: l.returnBases, selected: s.returnBase) { var n = s; n.returnBase = $0; return n }
                 group("Mua thành công gồm", icon: "checkmark.seal", keys: Self.successKeys, bases: l.successBases, selected: s.success) { var n = s; n.success = $0; return n }
@@ -181,7 +181,7 @@ struct MetricSettingsView: View {
     }
 
     @ViewBuilder private func group(_ title: String, icon: String, keys: [String], bases: [String: API.MetricBase], selected: String, make: @escaping (String) -> MetricSettings) -> some View {
-        HStack(spacing: 6) { MetricIcon(icon, size: 12, weight: .bold).foregroundStyle(Color.brand); Text(title).mtFont(.body).foregroundStyle(Color.ink) }.padding(.top, 4)
+        HStack(spacing: 6) { MetricIcon(icon, size: 12, weight: .bold).foregroundStyle(Color.brand); Text(title).mtFont(.body).foregroundStyle(Color.ink) }.chuTrenNen().padding(.top, 4)
         VStack(spacing: 0) {
             let shown = keys.filter { bases[$0] != nil }
             ForEach(Array(shown.enumerated()), id: \.element) { i, k in

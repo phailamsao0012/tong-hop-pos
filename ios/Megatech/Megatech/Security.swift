@@ -174,7 +174,7 @@ struct SecurityView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 PageTitle(title: "Bảo mật tài khoản", subtitle: "Tài khoản an toàn – Công việc luôn thông suốt")
-                if let error { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad) }
+                if let error { Label(error, so: "wifi.exclamationmark").foregroundStyle(Color.bad).chuTrenNen() }
                 if let notice { Label(notice, so: "checkmark.circle.fill").foregroundStyle(Color.good).mtFont(.body).padding(10).background(Color.brandSoft, in: .rect(cornerRadius: 14)) }
                 if let d {
                     let ok = d.mfaEnabled
@@ -186,7 +186,7 @@ struct SecurityView: View {
                         }
                     }.padding(12).background((ok ? Color.good : Color.warn).opacity(0.1), in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke((ok ? Color.good : Color.warn).opacity(0.25)))
 
-                    Text("Bảo vệ trên máy này").mtFont(.body).foregroundStyle(Color.ink)
+                    Text("Bảo vệ trên máy này").mtFont(.body).foregroundStyle(Color.ink).chuTrenNen()
                     Panel(padding: 12) {
                         Toggle(isOn: Binding(
                             get: { requireFaceIDOnLaunch },
@@ -214,7 +214,7 @@ struct SecurityView: View {
                         .tint(Color.good)
                     }
 
-                    Text("Phương thức đăng nhập").mtFont(.body).foregroundStyle(Color.ink)
+                    Text("Phương thức đăng nhập").mtFont(.body).foregroundStyle(Color.ink).chuTrenNen()
                     VStack(spacing: 0) {
                         MethodRow(icon: "faceid", tint: Palette.info, title: "Passkey (Face ID)", sub: d.passkeys.isEmpty ? "Chưa có passkey nào" : "\(d.passkeys.count) passkey · gỡ ở mục dưới", on: !d.passkeys.isEmpty)
                         Divider().padding(.leading, 56)
@@ -231,7 +231,7 @@ struct SecurityView: View {
                     SessionsSection(isOwner: auth.me?.role == "owner", notice: $notice)
                     if !d.devices.isEmpty {
                         SectionHead(title: "Máy tin cậy", action: "\(d.devices.count) máy")
-                        Text("Máy đã qua bước hai: đăng nhập lại trên các máy này không hỏi mã email. Gỡ để bắt xác minh lại.").mtFont(.caption).foregroundStyle(Color.inkSoft).padding(.top, -6)
+                        Text("Máy đã qua bước hai: đăng nhập lại trên các máy này không hỏi mã email. Gỡ để bắt xác minh lại.").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen().padding(.top, -6)
                         VStack(spacing: 0) {
                             ForEach(Array(d.devices.prefix(8).enumerated()), id: \.element.id) { i, dev in
                                 HStack(spacing: 10) {
@@ -418,21 +418,21 @@ struct SessionsSection: View {
     @State private var revoking: API.LoginSession?
     var body: some View {
         HStack {
-            Text("Thiết bị đang đăng nhập").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.ink)
+            Text("Thiết bị đang đăng nhập").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.ink).chuTrenNen()
             if let rows { Text("\(rows.count)").mtFont(.caption).foregroundStyle(Color.inkSoft).padding(.horizontal, 6).padding(.vertical, 2).background(Color.mtSurfaceCell, in: .capsule) }
             Spacer()
-            if isOwner { Toggle(isOn: $all) { Text("Mọi tài khoản").mtFont(.caption).foregroundStyle(Color.inkSoft) }.toggleStyle(.switch).tint(.good).fixedSize() }
+            if isOwner { Toggle(isOn: $all) { Text("Mọi tài khoản").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }.toggleStyle(.switch).tint(.good).fixedSize() }
         }
-        if let error { Label(error, so: "wifi.exclamationmark").mtFont(.body).foregroundStyle(Color.bad) }
+        if let error { Label(error, so: "wifi.exclamationmark").mtFont(.body).foregroundStyle(Color.bad).chuTrenNen() }
         if let rows {
             if all {
                 let groups = Dictionary(grouping: rows, by: \.userId).map { ($0.key, $0.value) }.sorted { ($0.1.first?.name ?? "") < ($1.1.first?.name ?? "") }
                 ForEach(groups, id: \.0) { _, list in
                     HStack(spacing: 8) {
                         Avatar(name: list.first?.name ?? "?", size: 24)
-                        Text(list.first?.name ?? Fmt.maskedEmail(list.first?.email)).mtFont(.body).foregroundStyle(Color.ink)
-                        Text(Fmt.maskedEmail(list.first?.email)).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
-                        Spacer(); Text("\(list.count) máy").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                        Text(list.first?.name ?? Fmt.maskedEmail(list.first?.email)).mtFont(.body).foregroundStyle(Color.ink).chuTrenNen()
+                        Text(Fmt.maskedEmail(list.first?.email)).mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1).chuTrenNen()
+                        Spacer(); Text("\(list.count) máy").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
                     }.padding(.top, 4)
                     card(list)
                 }

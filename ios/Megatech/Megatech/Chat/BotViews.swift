@@ -82,7 +82,7 @@ struct BotDanhSachView: View {
                     theXanh(ds)
                     if !ds.owner {
                         Text("Chỉ chủ hệ thống đổi được cài đặt bot. Bạn đang xem.")
-                            .coChu(13.5).foregroundStyle(Palette.muted).padding(.horizontal, 6)
+                            .coChu(13.5).foregroundStyle(Palette.muted).chuTrenNen().padding(.horizontal, 6)
                     }
                     danhSach(ds)
                 } else if bots.khongQuyen {
@@ -269,10 +269,11 @@ struct BotCaiDatView: View {
             }
         }
         // Bản 25: mở như trang con thì nền khắc (NenTren); trong phiếu giữ nền trơn.
-        .background { if trongPhieu { Palette.bg } else { NenTren() } }
+        .background { if trongPhieu { Palette.bg.ignoresSafeArea() } else { NenTren() } }
         .navigationTitle("Cài đặt bot")
         .navigationBarTitleDisplayMode(.inline)
         .modifier(DauManBot(trongPhieu: trongPhieu))
+        .environment(\.trongThe, trongPhieu)  // phiếu nền trơn: chữ không cần quầng
         .task { await bots.tai() }
         .onChange(of: doi) { _, d in ChanVuotLui.khoa = d }
         .onDisappear { ChanVuotLui.khoa = false }
@@ -313,7 +314,7 @@ struct BotCaiDatView: View {
                     .frame(width: 44, height: 44).contentShape(.rect)
             }
             .buttonStyle(.bam).accessibilityLabel("Quay lại").padding(.leading, -12)
-            Text("Cài đặt bot").coChu(22, .bold).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            Text("Cài đặt bot").coChu(22, .bold).foregroundStyle(Palette.ink).chuTrenNen().accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -324,7 +325,7 @@ struct BotCaiDatView: View {
                 dauMan
                 theXanh(b, ds: ds, c: c)
                 if !chu {
-                    Text("Chỉ chủ hệ thống đổi được cài đặt. Bạn đang xem.").coChu(13.5).foregroundStyle(Palette.muted)
+                    Text("Chỉ chủ hệ thống đổi được cài đặt. Bạn đang xem.").coChu(13.5).foregroundStyle(Palette.muted).chuTrenNen()
                 }
             }
             .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
@@ -353,7 +354,7 @@ struct BotCaiDatView: View {
                         BotDongLan(lan: l).listRowBackground(Palette.mtSurfaceCard)
                     }
                 }
-            } header: { Text("Đã gửi gần đây").coChu(14, .semibold).foregroundStyle(Palette.muted).textCase(nil) }
+            } header: { Text("Đã gửi gần đây").coChu(14, .semibold).foregroundStyle(Palette.muted).chuTrenNen().textCase(nil) }
 
             Color.clear.frame(height: doi ? 96 : 8).listRowBackground(Color.clear).listRowSeparator(.hidden)
         }
@@ -427,13 +428,13 @@ struct BotCaiDatView: View {
             }
         } header: {
             HStack {
-                Text("Báo cáo những gì").coChu(14, .semibold).foregroundStyle(Palette.muted)
+                Text("Báo cáo những gì").coChu(14, .semibold).foregroundStyle(Palette.muted).chuTrenNen()
                 Spacer()
-                Text("\(c.phan.filter(\.bat).count) trên \(c.phan.count)").coChu(14, .semibold).foregroundStyle(Palette.muted)
+                Text("\(c.phan.filter(\.bat).count) trên \(c.phan.count)").coChu(14, .semibold).foregroundStyle(Palette.muted).chuTrenNen()
             }
             .textCase(nil)
         } footer: {
-            if chu { Text("Giữ và kéo ≡ để đổi thứ tự trong thẻ.").coChu(12.5).foregroundStyle(Palette.muted) }
+            if chu { Text("Giữ và kéo ≡ để đổi thứ tự trong thẻ.").coChu(12.5).foregroundStyle(Palette.muted).chuTrenNen() }
         }
     }
 
@@ -459,7 +460,7 @@ struct BotCaiDatView: View {
             }
             .padding(.vertical, 6)
             .listRowBackground(Palette.mtSurfaceCard)
-        } header: { Text("Gửi lúc nào").coChu(14, .semibold).foregroundStyle(Palette.muted).textCase(nil) }
+        } header: { Text("Gửi lúc nào").coChu(14, .semibold).foregroundStyle(Palette.muted).chuTrenNen().textCase(nil) }
     }
 
     private func vien(_ t: String, chon: Bool, tron: Bool = false, _ act: @escaping () -> Void) -> some View {
@@ -507,15 +508,15 @@ struct BotCaiDatView: View {
             }
         } header: {
             HStack {
-                Text("Gửi cho ai").coChu(14, .semibold).foregroundStyle(Palette.muted)
+                Text("Gửi cho ai").coChu(14, .semibold).foregroundStyle(Palette.muted).chuTrenNen()
                 Spacer()
                 if chu {
-                    Button("Thêm người") { themNguoi = true }.coChu(14.5, .bold).foregroundStyle(Palette.mtBrandPrimary)
+                    Button { themNguoi = true } label: { Text("Thêm người").coChu(14.5, .bold).foregroundStyle(Palette.mtBrandPrimary).chuTrenNen() }
                 }
             }
             .textCase(nil)
         } footer: {
-            Text("Thêm, bỏ người có hiệu lực ngay, không cần bấm Lưu.").coChu(12.5).foregroundStyle(Palette.muted)
+            Text("Thêm, bỏ người có hiệu lực ngay, không cần bấm Lưu.").coChu(12.5).foregroundStyle(Palette.muted).chuTrenNen()
         }
     }
 
@@ -530,7 +531,7 @@ struct BotCaiDatView: View {
             .disabled(!chu)
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
-        } header: { Text("Gửi kiểu gì").coChu(14, .semibold).foregroundStyle(Palette.muted).textCase(nil) }
+        } header: { Text("Gửi kiểu gì").coChu(14, .semibold).foregroundStyle(Palette.muted).chuTrenNen().textCase(nil) }
     }
 
     private var thanhLuu: some View {
@@ -723,7 +724,7 @@ struct BotDoiHinhSheet: View {
                 .disabled(tenGon.isEmpty)
                 .padding(.horizontal, 20).padding(.bottom, 8)
         }
-        .background(Palette.phieu)
+        .background(Palette.phieu).environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
     }
 }
 
@@ -783,7 +784,7 @@ struct BotXemThuSheet: View {
             }
             .padding(.horizontal, 18).padding(.bottom, 8)
         }
-        .background(Palette.phieu)
+        .background(Palette.phieu).environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
         .task { await tai() }
         .botBao($bao)
     }
@@ -959,7 +960,7 @@ struct BotSoSheet: View {
                     .padding(.horizontal, 18).padding(.bottom, 8)
             }
         }
-        .background(Palette.phieu)
+        .background(Palette.phieu).environment(\.trongThe, true)  // phiếu nền trơn: chữ không cần quầng
         .task { await tai() }
         .sheet(item: $chuyen) { m in
             if case .zbs(let z)? = m.card, let r = z.baoCao {

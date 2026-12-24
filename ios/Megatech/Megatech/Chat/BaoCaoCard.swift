@@ -463,17 +463,17 @@ struct BaoCaoDestination: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
             }
-            .background(Color.mtBackground)
             .navigationTitle(team.isEmpty ? "Bảng nhân viên" : Self.personName(title))
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.inline).brandNav()
         case "viec":
             // C6 (chốt 22/12): app chưa có trang Giao việc. Mở phòng Bot Nhắc việc; chưa có phòng thì hiện một câu.
             if let room = ChatStore.shared.rooms.first(where: { $0.bot == "viec" }) {
                 ChatRoomView(roomId: room.id)
             } else {
                 TrangRong("Xem việc quá hạn ở mục Giao việc trên web", icon: "checklist")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .navigationTitle("Giao việc")
-                    .navigationBarTitleDisplayMode(.inline)
+                    .navigationBarTitleDisplayMode(.inline).brandNav()
             }
         case "cskh":
             DeptDestination(dept: .cskh, period: p, pos: pos)

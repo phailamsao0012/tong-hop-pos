@@ -28,19 +28,19 @@ struct RawOrdersView: View {
                     Text("Đây là dữ liệu đơn hàng nguồn được đồng bộ trực tiếp từ Pancake POS. Phục vụ đối soát, CSKH và vận hành nội bộ.").mtFont(.caption).foregroundStyle(Color.ink)
                 }.padding(12).background(Color.brandSoft, in: .rect(cornerRadius: 14))
                 HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 4) { Text("POS").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                    VStack(alignment: .leading, spacing: 4) { Text("POS").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
                         Menu { Button("Tất cả POS") { setPos("") }; ForEach(PosBreakdown.order, id: \.self) { id in Button(PosBreakdown.names[id] ?? id) { setPos(id) } } } label: { SelectBox(text: pos.isEmpty ? "Tất cả POS" : (PosBreakdown.short[pos] ?? pos)) } }
-                    VStack(alignment: .leading, spacing: 4) { Text("Khoảng thời gian").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                    VStack(alignment: .leading, spacing: 4) { Text("Khoảng thời gian").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
                         PeriodMenu(period: $period, options: [.today, .yesterday, .week, .month, .last, .d90]) }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 4) { Text("Trạng thái đơn").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                    VStack(alignment: .leading, spacing: 4) { Text("Trạng thái đơn").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
                         Menu { ForEach(Self.groups, id: \.0) { k, l in Button(l) { group = k } } } label: { SelectBox(text: Self.groups.first { $0.0 == group }?.1 ?? "Tất cả") } }
                     SearchField(prompt: "Tìm theo mã đơn, SĐT…", text: $q) {
                         Task { await load(next: false) }
                     }
                 }
-                HStack { Text("\(rows.count)\(hasMore ? "+" : "") đơn").mtFont(.body).foregroundStyle(Color.ink); Hint(text: period.label); Spacer(); VStack(alignment: .trailing, spacing: 1) { Text("Cập nhật gần nhất").mtFont(.caption).foregroundStyle(Color.inkSoft); HStack(spacing: 4) { Circle().fill(sync.tone == .lime ? Color.good : sync.tone).frame(width: 6, height: 6); Text(sync.subtitle).mtFont(.caption).foregroundStyle(Color.ink) } } }
+                HStack { Text("\(rows.count)\(hasMore ? "+" : "") đơn").mtFont(.body).foregroundStyle(Color.ink).chuTrenNen(); Hint(text: period.label); Spacer(); VStack(alignment: .trailing, spacing: 1) { Text("Cập nhật gần nhất").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen(); HStack(spacing: 4) { Circle().fill(sync.tone == .lime ? Color.good : sync.tone).frame(width: 6, height: 6); Text(sync.subtitle).mtFont(.caption).foregroundStyle(Color.ink).chuTrenNen() } } }
                 if let error {
                     StateView(error: error) { await load(next: false) }
                 }
@@ -60,7 +60,7 @@ struct RawOrdersView: View {
                             }
                         }.buttonStyle(.bam)
                     }
-                    if hasMore { Button { Task { await load(next: true) } } label: { Text("Tải thêm").mtFont(.body).foregroundStyle(Color.brand).frame(maxWidth: .infinity).padding(10) } }
+                    if hasMore { Button { Task { await load(next: true) } } label: { Text("Tải thêm").mtFont(.body).foregroundStyle(Color.brand).chuTrenNen().frame(maxWidth: .infinity).padding(10) } }
                     if rows.isEmpty && !loading && error == nil {
                         let dangLoc = !q.isEmpty || !group.isEmpty
                         TrangRong(title: dangLoc ? "Không có đơn khớp bộ lọc" : "Chưa có đơn trong kỳ này", icon: "shippingbox", gon: true) {
@@ -76,7 +76,7 @@ struct RawOrdersView: View {
         .onChange(of: q) { old, new in
             if !old.isEmpty && new.isEmpty { Task { await load(next: false) } }
         }
-        .task(id: "\(pos)|\(period.key)|\(group)") { await load(next: false) }
+        .task(id: "\(pos)|\(period.khoa)|\(group)") { await load(next: false) }
     }
     private func tone(_ c: Int?) -> Tone { switch c ?? -1 { case 3, 16: return .green; case 2: return .blue; case 4, 5, 15: return .orange; case 6, 7: return .red; case 0, 17: return .gray; default: return .orange } }
     @MainActor private func load(next: Bool) async {
@@ -229,7 +229,7 @@ struct MonthlyView: View {
                     }
                     PrimaryButton(title: "Xuất báo cáo", icon: "square.and.arrow.down") { share = true; API.logExport(view: "monthly", file: "Báo cáo \(month.2) (chữ)", rows: (data?.current.byPos ?? []).count) }
                     HStack(alignment: .top, spacing: 8) { Ico("info.circle.fill").foregroundStyle(Color.mtBrandPrimary); VStack(alignment: .leading, spacing: 3) { Text("Ghi chú & Định nghĩa số liệu").mtFont(.body).foregroundStyle(Color.ink); Text("Doanh thu: tổng tiền hàng sau chiết khấu, chưa gồm phí vận chuyển. Đơn chốt tính theo giờ xác nhận lần đầu (như Pancake); đơn đã giao, đang xử lý, hoàn, hủy tính theo ngày tạo đơn trong tháng.").mtFont(.caption).foregroundStyle(Color.inkSoft) } }.padding(12).background(Color.mtBrandPrimary.opacity(0.08), in: .rect(cornerRadius: 14))
-                    if let synced = data?.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(synced))").font(.caption).foregroundStyle(Color.inkSoft) }
+                    if let synced = data?.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(synced))").font(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }
                 } else if error == nil { SkeletonGrid(tiles: 2); Skeleton(height: 200) }
             }.padding(16)
         }
@@ -366,7 +366,7 @@ struct CustomReportView: View {
             VStack(alignment: .leading, spacing: 12) {
                 PageTitle(title: "Báo cáo tùy chỉnh", subtitle: "Tự chọn chỉ số, cách nhóm và kiểu hiển thị", trailing: AnyView(Button {
                     metrics = [.closedNet, .closedOrders]; groupBy = "day"; dim = "time"; chart = "bar"; period = .month; pos = nil
-                } label: { HStack(spacing: 4) { Ico("arrow.counterclockwise"); Text("Đặt lại") }.mtFont(.caption).foregroundStyle(Color.ink) }))
+                } label: { HStack(spacing: 4) { Ico("arrow.counterclockwise"); Text("Đặt lại") }.mtFont(.caption).foregroundStyle(Color.ink).chuTrenNen() }))
                 Panel {
                     StepTitle(n: 1, text: "Chọn chỉ số (Tối đa 3 chỉ số)")
                     FlowChips {
@@ -407,7 +407,7 @@ struct CustomReportView: View {
                         ChartTypeTile(icon: "tablecells.fill", label: "Bảng tổng hợp", on: chart == "table") { chart = "table" }
                     }
                 }
-                HStack { Text("Xem trước báo cáo").mtFont(.body); Spacer(); Menu { ForEach(metrics) { m in Button(m.rawValue) { metrics.removeAll { $0 == m }; metrics.insert(m, at: 0) } } } label: { SelectBox(text: "\(main.rawValue) theo \(dimLabel)").frame(width: 190) } }
+                HStack { Text("Xem trước báo cáo").mtFont(.body).chuTrenNen(); Spacer(); Menu { ForEach(metrics) { m in Button(m.rawValue) { metrics.removeAll { $0 == m }; metrics.insert(m, at: 0) } } } label: { SelectBox(text: "\(main.rawValue) theo \(dimLabel)").frame(width: 190) } }
                 if let error, data == nil {
                     StateView(error: error) { await load() }
                 } else if let d = data {
@@ -456,7 +456,7 @@ struct CustomReportView: View {
             saved = !savedSignature.isEmpty && sig == savedSignature
         }
         .refreshable { await load() }
-        .task(id: "\(period.key)|\(groupBy)|\(pos ?? "")|\(dim)|\(main == .delivered && dim == "pos")") { await load() }
+        .task(id: "\(period.khoa)|\(groupBy)|\(pos ?? "")|\(dim)|\(main == .delivered && dim == "pos")") { await load() }
     }
     private var dimLabel: String { dim == "time" ? (groupBy == "day" ? "ngày" : groupBy == "week" ? "tuần" : "tháng") : dim == "pos" ? "POS" : dim == "staff" ? "nhân viên" : "trạng thái" }
     private func fmt(_ v: Double) -> String { main == .closedNet ? (hideMoney ? "•••" : Fmt.short(v)) : Fmt.int(v) }
@@ -685,7 +685,7 @@ struct AuditView: View {
                         if let d = data, Double(items.count) < d.total { Button { Task { await load(next: true) } } label: { Text("Tải thêm").mtFont(.body).foregroundStyle(Color.brand).frame(maxWidth: .infinity) } }
                     }
                 }
-                if let d = data { Text("\(Fmt.int(d.total)) sự kiện").font(.caption).foregroundStyle(Color.inkSoft) }
+                if let d = data { Text("\(Fmt.int(d.total)) sự kiện").font(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }
             }.padding(16)
         }
         .navigationTitle("Nhật ký hoạt động").navigationBarTitleDisplayMode(.inline).brandNav()

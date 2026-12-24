@@ -91,7 +91,7 @@ struct ConfigView: View {
                         .cardShadow()
                     }
                 }
-                if let e = sync.pos.first(where: { $0.lastError != nil })?.lastError { Text("Lỗi gần nhất: \(e)").mtFont(.caption).foregroundStyle(Color.bad) }
+                if let e = sync.pos.first(where: { $0.lastError != nil })?.lastError { Text("Lỗi gần nhất: \(e)").mtFont(.caption).foregroundStyle(Color.bad).chuTrenNen() }
                 Panel(padding: 12) {
                     HStack(spacing: 10) {
                         Ico("clock.fill").mtFont(.body).foregroundStyle(Color.good).frame(width: 44, height: 44).background(Color.brandSoft, in: .rect(cornerRadius: MT.rCell))

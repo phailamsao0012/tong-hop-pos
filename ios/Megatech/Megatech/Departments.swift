@@ -949,7 +949,7 @@ struct VanDonView: View {
     private var periodBinding: Binding<Period> {
         Binding(get: { nav?.period ?? ownPeriod }, set: { ownPeriod = $0; nav?.period = $0 })
     }
-    private var loadKey: String { "\(activePeriod.key)|\(activePos)|\(applied?.id ?? "")" }
+    private var loadKey: String { "\(activePeriod.khoa)|\(activePos)|\(applied?.id ?? "")" }
     @State private var ownPeriod: Period
     @State private var ownPos: String
     @State private var data: API.VanDon?
@@ -1008,7 +1008,7 @@ struct VanDonView: View {
                     if let at = d.syncedAt {
                         Text("Số Pancake · đồng bộ \(Fmt.dateTime(at))")
                             .mtFont(.caption)
-                            .foregroundStyle(Color.inkSoft)
+                            .foregroundStyle(Color.inkSoft).chuTrenNen()
                     }
                 } else if error == nil {
                     SkeletonGrid(tiles: 4)
@@ -1191,7 +1191,7 @@ struct VanDonView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Phân tích & tra cứu chuyên sâu")
                 .coChu(15, .bold)
-                .foregroundStyle(Palette.ink)
+                .foregroundStyle(Palette.ink).chuTrenNen()
                 .padding(.top, 2)
 
             Button { activeSection = .confirmers } label: {
