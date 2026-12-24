@@ -286,6 +286,11 @@ void test('số bây giờ: tính tới lúc hỏi, giữ 5 phút cho mọi bot;
     luu('c', so('2026-10-27', '20h'), luc('20:00'));
     await soBot(f.db, 'sale', luc('20:01'), tinhPv); assert.equal(pv.length, 2, 'người xem cả công ty dùng số vừa gửi');
     await leader(() => soBot(f.db, 'sale', luc('20:01'), tinhPv)); assert.deepEqual([pv.length, pv[2]], [3, pv[0]]);
+    // Thẻ của Leader nói rõ là số của riêng team, kể cả khi chuyển tiếp; người xem cả công ty thì câu phụ giữ như cũ.
+    const phu = async (x: Promise<{ the: BaoCao }>) => (await x).the.phu, caCty = await phu(soBot(f.db, 'sale', luc('20:02'), tinhPv));
+    assert.equal(await phu(leader(() => soBot(f.db, 'sale', luc('20:02'), tinhPv))), `${caCty}. Chỉ tính team của người hỏi, không phải cả công ty`);
+    await leader(() => guiSo(f.db, { id: 'sale' }, 'u-leader', luc('20:02'), tinhPv, chat));
+    assert.match(goi.at(-1)!.body.zbs.baoCao.phu, /Chỉ tính team của người hỏi/); assert.doesNotMatch(caCty, /team của người hỏi/);
   } finally { (env as { DEMO_MODE?: string }).DEMO_MODE = cu; }
 });
 

@@ -11,7 +11,7 @@ import { NET } from '@/lib/reports/stats';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { STAGES, SOURCE_FIELD, itemKey, productExists, saleItemPredicate, stageSql, type MarketingStage } from '@/lib/reports/marketing-report';
 import { MARKETING_TEAMS_KEY, parseMarketingTeams, UNASSIGNED_TEAM, marketingTeamFilter, marketingTeamGroupSql } from '@/lib/teams/marketing-teams';
-import { parseTeam, MKT_STAFF, teamFilter, teamSubquery, leadSellerFilter, notSan } from '@/lib/teams/team';
+import { parseTeam, MKT_STAFF, khoaPhamVi, teamFilter, teamSubquery, leadSellerFilter, notSan } from '@/lib/teams/team';
 import { RANK_STAGES, type RankStage } from '@/lib/reports/mkt-rank';
 import { mktReadSource, withItems, type MktSource } from '@/lib/reports/mkt-source';
 import { saleTeamSql } from '@/lib/teams/sale-team-filter';
@@ -59,7 +59,8 @@ const caches = new WeakMap<object, Map<string, { at: number; value: Promise<Awai
 /** Trang Tổng quan MKT. Trả null khi team Marketing trên URL không còn tồn tại. */
 export function marketingOverview(user: { role: Role }, p: URLSearchParams, posIds: string[], start: string, end: string, checkedLens: Lens) {
   const q = new URLSearchParams(p); q.sort();
-  const key = JSON.stringify([user.role, q.toString(), [...posIds].sort(), start, end, checkedLens ? JSON.stringify(checkedLens) : '']);
+  // Kèm phạm vi người xem: Leader đã gán team hỏi bot Marketing trong phút gửi báo cáo thì báo cáo gửi sếp không lấy nhầm số của riêng team đó.
+  const key = JSON.stringify([khoaPhamVi(), user.role, q.toString(), [...posIds].sort(), start, end, checkedLens ? JSON.stringify(checkedLens) : '']);
   const now = Date.now(), db = env.DB as unknown as object;
   let cache = caches.get(db);
   if (!cache) caches.set(db, cache = new Map());

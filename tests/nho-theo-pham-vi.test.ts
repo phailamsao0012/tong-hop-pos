@@ -9,6 +9,7 @@ import { GET as bacThangSale } from '../app/api/reports/sale-ladder/route';
 import { GET as chatLuongSo } from '../app/api/reports/sale-quality/route';
 import { GET as xuHuong } from '../app/api/reports/trend-cards/route';
 import { scopeApi, type Access } from '../lib/auth/access';
+import { marketingOverview } from '../lib/reports/marketing-overview';
 import { POS } from '../lib/shared/report-model';
 import { addDays, todayVn, vnDayStartUtc } from '../lib/shared/report-time';
 import { withSegLens } from '../lib/shared/seg-lens';
@@ -97,4 +98,20 @@ void test('Tổng quan khi lọc, Lý do hoàn và dự đoán theo giờ cũng 
       } finally { logout(); f.raw.close(); }
     }
   } finally { t.mock.timers.reset(); }
+});
+
+void test('số Marketing nhớ 60 giây: Leader đã gán team hỏi trước thì báo cáo gửi sếp vẫn là số cả công ty, và ngược lại', async () => {
+  const f = emptyDb(), nay = todayVn(), at = new Date().toISOString().slice(0, 19), luc = `${vnDayStartUtc(nay).slice(0, 19)}`;
+  try {
+    f.raw.exec(`INSERT INTO pos_shops(id,name,shop_id,enabled) VALUES ('${PID}','POS','1',1) ON CONFLICT(id) DO NOTHING;
+      INSERT INTO pos_users(id,pos_id,user_id,name,is_active,fetched_at) VALUES ('${PID}:s','${PID}','s','Người S SALE',1,'${at}'),('${PID}:t','${PID}','t','Người T SALE',1,'${at}'),('${PID}:m','${PID}','m','Người M MKT',1,'${at}');
+      INSERT INTO app_settings(key,value,updated_at) VALUES ('web_teams_v1','${JSON.stringify([{ id: T2, name: 'Team ảo Sale', dept: 'sale', memberIds: ['s'] }])}','${at}');
+      INSERT INTO raw_pos_orders(id,pos_id,shop_id,source_order_id,phone,seller_id,marketer_id,status_code,net_total,created_at,first_confirmed_at,first_closed_at,fetched_at,tags_json) VALUES ${['s', 't', 't'].map((u, i) => `('${PID}:d${i}','${PID}','1','d${i}','091000000${i}','${u}','m',3,100000,'${luc}','${luc}','${luc}','${at}','[]')`).join(',')}`);
+    await loginAs(f.raw, 'owner', {});
+    // Cùng lời gọi như báo cáo theo giờ (lib/zalo/boss-data.ts): lượt gửi chạy ở vai chủ hệ thống, không có bộ lọc nào.
+    const tinh = () => marketingOverview({ role: 'owner' }, new URLSearchParams({ basis: 'created', stage: 'confirmed', team: 'all' }), [PID], nay, nay, null);
+    const leader = () => withSegLens(new URL(`https://x/api/giao-viec/bot/so?wscope=${T2}`), tinh), soNew = async (x: ReturnType<typeof tinh>) => (await x)!.summary.newPhones;
+    assert.deepEqual([await soNew(leader()), await soNew(tinh()), await soNew(leader()), await soNew(tinh())], [1, 3, 1, 3]);
+    assert.equal(tinh(), tinh(), 'cùng phạm vi thì web và báo cáo vẫn dùng chung một lần tính');
+  } finally { logout(); f.raw.close(); }
 });

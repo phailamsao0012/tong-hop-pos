@@ -202,8 +202,9 @@ async function soLucNay(db: D1Database, now: number, tinh: typeof bossReportData
 export async function soBot(db: D1Database, id: unknown, now = Date.now(), tinh = bossReportData): Promise<{ the: BaoCao; luc: string }> {
   const bot = idBot(id);
   if (!laBotBaoCao(bot)) throw new Error('Bot này không báo số, không hỏi số được.');
-  const so = await soLucNay(db, now, tinh);
-  return { the: theBaoCao(so.data, bot), luc: new Date(so.at).toISOString() };
+  const so = await soLucNay(db, now, tinh), the = theBaoCao(so.data, bot);
+  // Leader đã gán team chỉ nhận số của team mình: thẻ phải nói rõ, để người được chuyển tiếp không hiểu là số cả công ty.
+  return { the: xemCaCongTy() ? the : { ...the, phu: `${the.phu}. Chỉ tính team của người hỏi, không phải cả công ty` }, luc: new Date(so.at).toISOString() };
 }
 /** Muốn chuyển tiếp số vừa hỏi: đặt thẻ đó vào phòng bot của chính người bấm rồi trả mã tin, app mở màn chuyển tiếp có sẵn với tin này.
  *  Số do máy chủ dựng lại, app không gửi số lên nên không sửa được. */
